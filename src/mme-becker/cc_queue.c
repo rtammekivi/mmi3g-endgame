@@ -499,7 +499,10 @@ int _updatetrackposition(struct cc *cc)
         MME_LOG(2, "_updatetrackposition", 6163, 0, ((const char *)0x0821a710));
         return -1;
     }
-    if (cc->trk.playflags & 2) {
+    if (bt_track(&cc->trk)) {
+        cc->x48 = 0;
+        cc->x50 = 0;
+    } else if (cc->trk.playflags & 2) {
         if (iom_get_device_info(cc->graph, info) == -1) {
             MME_LOG(2, "_updatetrackposition", 6171, 0, "Could not request device info from io-media.  %d", errno);
             return -1;

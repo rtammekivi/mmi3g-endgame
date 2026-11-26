@@ -320,3 +320,11 @@ int _addoutput(struct cc *cc, struct cc_output **out, int type, uint64_t id, int
 int _delalloutputdevices(struct cc *cc) __asm__("FUN_081b9840");
 int _setoutputattr(struct cc *cc, uint64_t outputid, struct cc_outputattr *attr) __asm__("FUN_081b9900");
 int _validatenexttrack(struct cc *cc) __asm__("FUN_081ba3e0");
+
+extern const char graph_a2dp_player[] __asm__("s_08202924");
+int strcmp(const char *a, const char *b);
+
+static __inline__ int bt_track(struct cc_track *t)
+{
+    return t->state == 5 && t->mstype != 0 && strcmp(t->mstype, graph_a2dp_player) == 0;
+}
