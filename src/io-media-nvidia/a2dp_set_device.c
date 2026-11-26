@@ -42,6 +42,7 @@ extern const char str_wms_control[] __asm__("s_08298678");
 extern const char msg_couldn_t_load_the_wms_control_filter[] __asm__("s_08298684");
 extern const char msg_finalized[] __asm__("s_082986ac");
 extern const char msg_wmspath_set_to_s[] __asm__("s_082986d4");
+extern const char str_mm_wms_path[] __asm__("s_082a295c");
 extern const char msg_attaching_input[] __asm__("s_0829871c");
 extern const char msg_input_attached[] __asm__("s_08298750");
 extern const char msg_input_attach_failed[] __asm__("s_08298774");
@@ -65,6 +66,7 @@ void *MmCreateGraph(const char *type);
 void *MmFindFilter(void *graph, const char *name);
 int MmFinalizeGraph(void *graph);
 int MmDestroyGraph(void *graph);
+int MmSetResourceValue(void *mm, const char *name, void *value);
 void graph_set_error(void *c, int err, const char *msg) __asm__("FUN_08056080");
 void iom_set_error(void *owner, int *err, const char *msg) __asm__("FUN_0807c5e0");
 void *a2dp_status_thread(void *arg) __asm__("FUN_08050cf4");
@@ -107,8 +109,9 @@ int a2dp_set_device(struct a2dp *c, const char *device)
     }
     MmFinalizeGraph(c->graph);
     TRACE(fmt_trace, msg_finalized);
-    free(url);
+    MmSetResourceValue(c->filter, str_mm_wms_path, url);
     TRACE(msg_wmspath_set_to_s, url);
+    free(url);
     if (pthread_create(&c->thread, 0, a2dp_status_thread, c) != 0)
         goto thread;
     TRACE(fmt_trace, msg_attaching_input);

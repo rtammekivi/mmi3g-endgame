@@ -1,0 +1,6 @@
+08051294 src/io-media-nvidia/a2dp_set_device.c
+0805eaf8 src/io-media-nvidia/nvaudio_track_prepare.cc
+#: patch FUN_08051294
+#: inplace 0805eaf8
+080549a0 src/io-media-nvidia/nvaudio_on_ptm.c
+#: patch FUN_080549a0
