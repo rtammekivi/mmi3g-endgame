@@ -34,6 +34,44 @@ How much each action was traced:
 | 6 Track info | Traced end to end |
 | 7 Interruptions | Only what falls out of 3 and 5. HFP preemption was not traced. |
 
+## Build a2dp_1 (2026-11-26, not yet run on the car)
+
+`HNav_EU_K0257_6_D1_a2dp_1`, ifs-root and efs-system 1090, on branch `a2dp`. It holds only the fixes the car logs
+or the code show to be required:
+
+| Where | Fix | Evidence |
+|---|---|---|
+| `src/a2dp-config/pss.cfg` → efs-system `etc/pss.cfg`, started by `PSSBSSProcess.sh` | A2DP/AVRCP in `Bluetooth.Services`, external SBC decoder, device list `/HBpersistence/bss_a2dp.ddb`, device name `player10` | the config of the 2026-11-13 runs, unchanged |
+| `mme_data.sql` | slot `/dev/wms/player10`, type 9 | section 2; `player10` is the name the car runs used |
+| PSSBSSProcess `history_event.c` | no connection history for A2DP/AVRCP services | HMI looped on those entries (car, 2026-11-13) |
+| io-media `a2dp_set_device.c` | `MM_WMS_PATH` set on the filter | "could not open , error=2" |
+| io-media `nvaudio_track_prepare.cc` | URL buffer `strlen + 20` | SIGBUS with `player1` |
+| io-media `nvaudio_on_ptm.c` | no end-of-track checks on a graph with a `wms_control` filter | EOF after 1 s |
+| mme-becker `cc.c` | Bluetooth row always through `iom_set_device`; next/prev to `iom_send_command` | section 3, 5 |
+| mme-becker `cc_queue.c` | no device-info polling for the Bluetooth row | "Could not request device info from io-media. 5" |
+| MMI3GApplication `CPMediaPlayerDefaultCtrl.cc` | device type 9: `setDeviceIsReadyForPlayback` with `select fid from library where msid=%lld and ftype=5` | section 3 |
+| Java `MediaSlot`, `AudioStreamContent`, `SysConstManager` | slot type 13 → content 7, scan finished for type 13, controls, hard keys and auto-play for source 11, `media.config.bt` defaults to installed | sections 2, 3 |
+
+Left out until the car shows they are needed: track info (section 6), the mixer route rule and the dead restart
+branch (sections 4, 5), `graph_input_restore`, the HFP and reconnect items of section 7.
+
+`PSSBSSProcess.sh` no longer runs `/HBpersistence/startUsrPssBss.sh`, so a hook left by the earlier cards cannot
+start the stack with their config.
+
+### Pinned layout
+
+A function that grows cannot go through the whole link: ld moves everything behind it, and the asm that is left
+holds `bsr` displacements and address-like words (`tools/linkasm.py` makes every aligned word that falls into the
+image symbolic) that are only right at the stock addresses. So a binary with `layout/<name>.pinned` is built by
+`tools/pinned.py` instead: the stock file keeps every byte, the listed objects are linked into pages added below
+`0x08040000` (the text segment starts lower, the file grows at the front), and `#: patch <function>` writes a
+12-byte jump at the stock entry. `#: inplace <address>` links an object whose size did not change at its stock
+address. Data sections with an address on the object line stay where they are and must match the stock bytes.
+`make <name>-verify` reports these binaries as differing.
+
+The card was packed with `tools/pack_fw.sh` and only the changed files, not `make fw`: 7 files in ifs-root, 4 in
+efs-system. Unpacked again, every other file equals stock (ELF load addresses aside).
+
 ## 1. Phone connects
 
 Hops: Java `BluetoothDefaultListener.checkAudioProfile` → GCF → stack `MCtrl_BssA2dp*`/`BssAvrcp*` → `a2dp_conn*`,
