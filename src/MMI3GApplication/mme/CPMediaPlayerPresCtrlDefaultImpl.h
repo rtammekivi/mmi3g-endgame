@@ -277,6 +277,7 @@ public:
     void setPlaybackMode(const CPlaybackMode &mode) __asm__("FUN_0879874c");
     void setPlayPosition(const CPlayPosition &position) __asm__("FUN_08798924");
     void setFileName(const CHBString &name) __asm__("FUN_08798d70");
+    void streamMediumReady();
     int mmePlayState() __asm__("FUN_08798808");
     void onPositionUpdate(const CMmePlaybackUpdate &update) __asm__("FUN_087989ac");
 
