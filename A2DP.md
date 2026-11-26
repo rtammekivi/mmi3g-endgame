@@ -58,6 +58,43 @@ branch (sections 4, 5), `graph_input_restore`, the HFP and reconnect items of se
 `PSSBSSProcess.sh` no longer runs `/HBpersistence/startUsrPssBss.sh`, so a hook left by the earlier cards cannot
 start the stack with their config.
 
+### Potential bugs (static review, 2026-11-26)
+
+Found by reading the code paths of a2dp_1; none has been seen on the car. Drop an entry when the car run settles it.
+
+1. **Java auto-play can stall.** `AudioStreamContent.activate()` calls `play()` before c21 is established, and
+   `AbstractMultiMediaContent.play()` returns when the audio isn't established.
+   - The only retry is `SourceListener.updatePlaybackState`: state 1 calls `play()` once, states 4-7 only while the
+     audio is audible (up to 5 tries).
+   - `AudioStreamContent.enableControls()` is empty, so `AbstractMediaSource.enableContentControls()` does not
+     start playback when the audio becomes audible.
+   - If the native state update comes before c21, nothing calls `play()` again: Bluetooth screen, no sound.
+   - Fix if seen: `enableControls()` calls `play()` for source 11.
+2. **Play needs AVRCP (stock).** `wms_open` sends `0x514`; `MediaRm_io_devctl` answers 89 unless `state == 1` and
+   the `rcHandle` from the connection-state event is set. `MmStart` then fails and `nv_track_open` returns -1. A
+   phone without AVRCP, or a play before the HMI's AVRCP connect is done, gives no audio.
+3. **Stream must start within 5 s (stock).** `nv_track_prepare` polls `wms_bt_rate` 5 times, 1 s apart, and
+   `0x400c0520` reports valid only while the ring is playing. Otherwise it returns `0x40001`.
+4. **HMI to MME transport not traced.** Where DSI `resume()` and `skip(0/1)` reach `mme_play`/`mme_next` for the
+   default controller is unread. `CPMediaPlayerDefaultCtrl`'s other virtuals (slots 3-7, 11, 12, 14) are empty
+   stubs. If transport goes through them, play and the `_msgnext`/`_msgprev` fix never fire.
+5. **Vtable guard fails silently.** `setMedium` calls `streamMediumReady` only if `this - 0x948` holds vtable
+   `0x095fb50c`. Only the constructor `FUN_087974c0` and the two destructors install it; a derived class would make
+   the fix a no-op with no trace.
+6. **Config side effects (certain).**
+   - `BSSService.DeviceListFilename = /HBpersistence/bss_a2dp.ddb`: the stack starts with no paired devices, so
+     phones are paired again.
+   - `mme_data.sql` only seeds a new MME database. If the car's database persists, the `player10` slot row is
+     missing until the database is rebuilt.
+
+What to look for in the car logs, in order (io-media and MME verbose):
+
+1. The Bluetooth source is in the media list (slot row, MME probe of `/dev/wms/player10`).
+2. HMI trace: `setDeviceIsReadyForPlayback` and a track session. Missing: 5.
+3. MME: `_attachinput` calls `iom_set_device`. Session but no attach: 1 or 4.
+4. io-media: "wmspath set to /dev/wms/player10", then `MmStart`. `MmStart` fails: 2. Rate query fails: 3.
+5. io-media: `nVAudio_send_command` on next/prev. Missing: 4.
+
 ### Pinned layout
 
 A function that grows cannot go through the whole link: ld moves everything behind it, and the asm that is left
