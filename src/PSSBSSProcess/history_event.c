@@ -10,13 +10,17 @@ void history_event(unsigned *event) __asm__("FUN_081d7484");
 
 void history_event(unsigned *event)
 {
+    const char *service;
+
     switch (event[0]) {
     case 0x22:
         break;
     case 0x23:
         device_connected(event[1]);
-        if (StarRec_PAL_strcmp((const char *)event[2], service_sdap) != 0)
-            history_add_entry(event[1], (const char *)event[2]);
+        service = (const char *)event[2];
+        if (StarRec_PAL_strcmp(service, service_sdap) != 0 &&
+            !(service[0] == 'A' && (service[1] == '2' || service[1] == 'V')))
+            history_add_entry(event[1], service);
         break;
     case 0x24:
         device_disconnected(event[1]);
