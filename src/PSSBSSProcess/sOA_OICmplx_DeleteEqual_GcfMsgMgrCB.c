@@ -1,0 +1,50 @@
+/* asmtree-cflags: -gcc=3.4 -Os -fno-gcse */
+struct OA {
+    void *owner;
+    char pad4[0x14 - 4];
+    void *db;
+};
+
+struct OA_sysCall {
+    struct OA *pOA;
+    void *pRespGCFStruct;
+    int f8;
+    int f12;
+    int f16;
+};
+
+int CDispatcher_SendInfo2Router(void *owner, const char *msg) __asm__("FUN_08049084");
+int CDispatcher_SendError2Router(void *owner, const char *msg) __asm__("FUN_080477b0");
+int GCFStruct_FreeGCFStruct(void *gcf) __asm__("FUN_08047c2c");
+void internStarRec_PAL_free(void *p) __asm__("FUN_08047b30");
+int ObjectAccessCore_OICmplx_DeleteEqual(void *db, int a1, int a2) __asm__("FUN_08078e28");
+int sOA_OICmplx_DeleteEqual_SysCallResp(struct OA_sysCall *pData) __asm__("FUN_0807397c");
+void sOA_OICmplx_DeleteEqual_GcfMsgMgrCB(void *pCtx, int cmd) __asm__("FUN_08073a44");
+
+extern const char msg_respFailed[] __asm__("s_08281098");
+extern const char msg_aborted[] __asm__("s_082810fc");
+extern const char msg_discarded[] __asm__("s_0828115c");
+
+void sOA_OICmplx_DeleteEqual_GcfMsgMgrCB(void *pCtx, int cmd)
+{
+    struct OA_sysCall *pData = pCtx;
+
+    if (pCtx == 0)
+        return;
+    if (pData->pOA != 0) {
+        if (cmd == 1) {
+            pData->f16 = ObjectAccessCore_OICmplx_DeleteEqual(pData->pOA->db, pData->f8, pData->f12);
+            if (sOA_OICmplx_DeleteEqual_SysCallResp(pData) != 0)
+                CDispatcher_SendError2Router(pData->pOA->owner, msg_respFailed);
+        } else if (cmd == 2) {
+            pData->f16 = 11;
+            if (sOA_OICmplx_DeleteEqual_SysCallResp(pData) != 0)
+                CDispatcher_SendError2Router(pData->pOA->owner, msg_respFailed);
+            CDispatcher_SendInfo2Router(pData->pOA->owner, msg_aborted);
+        } else
+            CDispatcher_SendInfo2Router(pData->pOA->owner, msg_discarded);
+    }
+    if (pData->pRespGCFStruct != 0)
+        GCFStruct_FreeGCFStruct(pData->pRespGCFStruct);
+    internStarRec_PAL_free(pData);
+}

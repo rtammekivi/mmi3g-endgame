@@ -1,0 +1,8 @@
+.cvsignore
+gcc/c-parse.c
+gcc/c-parse.y
+gcc/cp/parse.c
+gcc/cp/parse.h
+gcc/gengtype-lex.c
+gcc/gengtype-yacc.c
+gcc/gengtype-yacc.h

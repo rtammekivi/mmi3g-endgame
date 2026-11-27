@@ -1,0 +1,162 @@
+/* asmtree-cflags: -gcc=2.95 -O2 */
+/* asmtree-syms: AoLog=0x080453f0 select=0x080453b4 __get_errno_ptr=0x08045684 pthread_mutex_lock=0x08045c48 pthread_mutex_unlock=0x08045a5c */
+struct timeval {
+    long tv_sec;
+    long tv_usec;
+};
+
+typedef struct fd_set {
+    int fds_bits[8];
+} fd_set;
+
+#define FD_SET(fd, p)   ((p)->fds_bits[(fd)/(sizeof(int)*8)] |= (1 << ((fd) % ((sizeof(int))*8))))
+#define FD_ISSET(fd, p) ((p)->fds_bits[(fd)/(sizeof(int)*8)] & (1 << ((fd) % (sizeof(int)*8))))
+
+struct wms_priv {
+    int fd;
+    char path[0x800];
+    int quit;
+    struct { int x[4]; } mutex;
+    int connected;
+    int media;
+    int system;
+    int battery;
+    char pad[0x854 - 0x828];
+    int params;
+};
+
+struct wms {
+    int type;
+    char *name;
+    int pad[2];
+    struct wms_priv *priv;
+    int pad2;
+    void *graph;
+};
+
+extern const char msg_select[] __asm__("s_082a2bf8");
+extern const char msg_thread_exit[] __asm__("s_082a2a94");
+extern const char msg_stream[] __asm__("s_082a2c20");
+extern const char msg_position[] __asm__("s_082a2c48");
+extern const char msg_command[] __asm__("s_082a2c74");
+extern const char msg_track[] __asm__("s_082a2c9c");
+extern const char msg_connect[] __asm__("s_082a2cc4");
+extern const char msg_media[] __asm__("s_082a2cec");
+extern const char msg_battery[] __asm__("s_082a2d14");
+extern const char msg_battery_err[] __asm__("s_082a2d3c");
+extern const char msg_system[] __asm__("s_082a2d6c");
+extern const char msg_params[] __asm__("s_082a2d94");
+extern const char msg_not_set[] __asm__("s_082a2dc8");
+
+void *memset(void *p, int c, unsigned n);
+void AoLog(int level, const char *fmt, ...);
+int select(int n, fd_set *r, fd_set *w, fd_set *e, struct timeval *tv);
+int *__get_errno_ptr(void);
+int pthread_mutex_lock(void *m);
+int pthread_mutex_unlock(void *m);
+int wms_dcmd(void *fd, int dcmd, void *data, int size) __asm__("FUN_08088b60");
+void wms_notify(struct wms *h, int ev, int a, int b) __asm__("FUN_08088dc0");
+int wms_get_params(void *graph, int *params) __asm__("FUN_080959e0");
+
+void *wms_poller(struct wms *h) __asm__("FUN_0808a020");
+
+void *wms_poller(struct wms *h)
+{
+    fd_set fds;
+    struct timeval tv;
+    unsigned state = 0;
+    int conn;
+    int media;
+    int batt;
+    int sys;
+    int r;
+
+    for (;;) {
+        tv.tv_sec = 0;
+        tv.tv_usec = 200;
+        state = 0;
+        memset(&fds, 0, sizeof(fds));
+        FD_SET(h->priv->fd, &fds);
+        r = select(h->priv->fd + 1, 0, 0, &fds, &tv);
+        if (r == -1) {
+            AoLog(2, msg_select, h->priv->path, *__get_errno_ptr());
+            if (h->priv->quit == 0)
+                continue;
+            return 0;
+        } else if (r == 0) {
+            if (h->priv->quit == 0)
+                continue;
+            return 0;
+        } else {
+            if (!FD_ISSET(h->priv->fd, &fds))
+                goto notset;
+            pthread_mutex_lock(&h->priv->mutex);
+            if (wms_dcmd(h->priv, 0x400405c8, &state, 4) != 0) {
+                AoLog(2, msg_thread_exit);
+                pthread_mutex_unlock(&h->priv->mutex);
+                return 0;
+            }
+            pthread_mutex_unlock(&h->priv->mutex);
+            if (state & 4)
+                AoLog(2, msg_stream);
+            if (state & 32)
+                AoLog(2, msg_position);
+            if (state & 8)
+                AoLog(2, msg_command);
+            if (state & 16) {
+                AoLog(2, msg_track);
+                wms_notify(h, 4, 0, 0);
+            }
+            if (state & 1) {
+                AoLog(2, msg_connect);
+                pthread_mutex_lock(&h->priv->mutex);
+                if (wms_dcmd(h->priv, 0x4004051e, &conn, 4) != 0) {
+                    AoLog(2, msg_thread_exit);
+                    pthread_mutex_unlock(&h->priv->mutex);
+                    return 0;
+                }
+                h->priv->connected = conn;
+                pthread_mutex_unlock(&h->priv->mutex);
+            }
+            if (state & 2) {
+                AoLog(2, msg_media);
+                pthread_mutex_lock(&h->priv->mutex);
+                if (wms_dcmd(h->priv, 0x4004051f, &media, 4) != 0) {
+                    AoLog(2, msg_thread_exit);
+                    pthread_mutex_unlock(&h->priv->mutex);
+                    return 0;
+                }
+                h->priv->media = media;
+                pthread_mutex_unlock(&h->priv->mutex);
+            }
+            if (state & 64) {
+                AoLog(2, msg_battery);
+                pthread_mutex_lock(&h->priv->mutex);
+                if (wms_dcmd(h->priv, 0x4004057a, &batt, 4) == 0)
+                    h->priv->battery = batt;
+                else
+                    AoLog(2, msg_battery_err);
+                pthread_mutex_unlock(&h->priv->mutex);
+            }
+            if (state & 128) {
+                AoLog(2, msg_system);
+                pthread_mutex_lock(&h->priv->mutex);
+                if (wms_dcmd(h->priv, 0x4004057b, &sys, 4) != 0) {
+                    AoLog(2, msg_thread_exit);
+                    pthread_mutex_unlock(&h->priv->mutex);
+                    return 0;
+                }
+                h->priv->system = sys;
+                pthread_mutex_unlock(&h->priv->mutex);
+            }
+            r = wms_get_params(h->graph, &h->priv->params);
+            if (r)
+                AoLog(2, msg_params, r);
+        }
+        if (h->priv->quit == 0)
+            continue;
+        return 0;
+notset:
+        AoLog(2, msg_not_set);
+    }
+}

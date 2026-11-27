@@ -1,0 +1,119 @@
+--- a/bfd/elf32-sh.c	2026-11-18 11:26:22.687620763 +0200
++++ b/bfd/elf32-sh.c	2026-11-18 11:26:22.689659258 +0200
+@@ -3731,6 +3731,8 @@
+   enum {
+     GOT_UNKNOWN = 0, GOT_NORMAL, GOT_TLS_GD, GOT_TLS_IE
+   } tls_type;
++
++  unsigned int got_seq;
+ };
+ 
+ #define sh_elf_hash_entry(ent) ((struct elf_sh_link_hash_entry *)(ent))
+@@ -3832,6 +3834,7 @@
+       ret->datalabel_got.refcount = ret->root.got.refcount;
+ #endif
+       ret->tls_type = GOT_UNKNOWN;
++      ret->got_seq = 0;
+     }
+ 
+   return (struct bfd_hash_entry *) ret;
+@@ -4474,6 +4477,76 @@
+   return TRUE;
+ }
+ 
++struct sh_got_order
++{
++  struct elf_sh_link_hash_entry **ent;
++  bfd_vma *off;
++  unsigned int count;
++};
++
++static bfd_boolean
++sh_elf_collect_got (struct elf_link_hash_entry *h, void *inf)
++{
++  struct sh_got_order *o = (struct sh_got_order *) inf;
++  struct elf_sh_link_hash_entry *eh = (struct elf_sh_link_hash_entry *) h;
++
++  if (h->root.type == bfd_link_hash_warning)
++    h = (struct elf_link_hash_entry *) h->root.u.i.link;
++  if (h->got.offset == (bfd_vma) -1 || eh->got_seq == 0
++      || eh->tls_type > GOT_NORMAL)
++    return TRUE;
++  if (o->ent != NULL)
++    {
++      o->ent[o->count] = eh;
++      o->off[o->count] = h->got.offset;
++    }
++  o->count++;
++  return TRUE;
++}
++
++static int
++sh_elf_cmp_seq (const void *a, const void *b)
++{
++  const struct elf_sh_link_hash_entry *x = *(const struct elf_sh_link_hash_entry **) a;
++  const struct elf_sh_link_hash_entry *y = *(const struct elf_sh_link_hash_entry **) b;
++
++  return x->got_seq < y->got_seq ? -1 : x->got_seq > y->got_seq;
++}
++
++static int
++sh_elf_cmp_off (const void *a, const void *b)
++{
++  bfd_vma x = *(const bfd_vma *) a, y = *(const bfd_vma *) b;
++
++  return x < y ? -1 : x > y;
++}
++
++static void
++sh_elf_order_got (struct elf_sh_link_hash_table *htab)
++{
++  struct sh_got_order o;
++  unsigned int i;
++
++  o.ent = NULL;
++  o.off = NULL;
++  o.count = 0;
++  elf_link_hash_traverse (&htab->root, sh_elf_collect_got, &o);
++  if (o.count < 2)
++    return;
++  o.ent = bfd_malloc (o.count * sizeof (*o.ent));
++  o.off = bfd_malloc (o.count * sizeof (*o.off));
++  if (o.ent == NULL || o.off == NULL)
++    return;
++  o.count = 0;
++  elf_link_hash_traverse (&htab->root, sh_elf_collect_got, &o);
++  qsort (o.ent, o.count, sizeof (*o.ent), sh_elf_cmp_seq);
++  qsort (o.off, o.count, sizeof (*o.off), sh_elf_cmp_off);
++  for (i = 0; i < o.count; i++)
++    o.ent[i]->root.got.offset = o.off[i];
++  free (o.ent);
++  free (o.off);
++}
++
+ /* Set the sizes of the dynamic sections.  */
+ 
+ static bfd_boolean
+@@ -4588,6 +4661,7 @@
+   /* Allocate global sym .plt and .got entries, and space for global
+      sym dynamic relocs.  */
+   elf_link_hash_traverse (&htab->root, allocate_dynrelocs, info);
++  sh_elf_order_got (htab);
+ 
+   /* We now have determined the sizes of the various dynamic sections.
+      Allocate memory for them.  */
+@@ -6575,7 +6649,13 @@
+ 		}
+ 	      else
+ #endif
+-		h->got.refcount += 1;
++		{
++		  static unsigned int got_seq;
++
++		  if (sh_elf_hash_entry (h)->got_seq == 0)
++		    sh_elf_hash_entry (h)->got_seq = ++got_seq;
++		  h->got.refcount += 1;
++		}
+ 	      old_tls_type = sh_elf_hash_entry (h)->tls_type;
+ 	    }
+ 	  else

@@ -1,0 +1,48 @@
+/*
+ * Decompiled with CFR 0.152.
+ */
+package de.audi.tghu.tone.hmi.evolution;
+
+import de.audi.atip.base.Framework;
+import de.audi.tghu.fwhmi.HMITerminalRegistry;
+import de.audi.tghu.hmi.view.ATIPFont;
+import de.audi.tghu.hmi.view.FontLoader;
+import de.audi.tghu.hmi.view.HMITerminalImpl;
+
+public class FontFactory {
+    private static final FontLoader fontLoader = ((HMITerminalImpl)HMITerminalRegistry.getTerminal(0)).getFontLoader();
+    private static ATIPFont[][] fontArrays = new ATIPFont[5][];
+
+    public static ATIPFont[] getFonts(int n) {
+        if (fontArrays[n] != null) {
+            return fontArrays[n];
+        }
+        switch (n) {
+            case 0: {
+                FontFactory.fontArrays[0] = new ATIPFont[]{fontLoader.getATIPFont(FontLoader.STANDARD_FONT_PLAIN, 0, 29)};
+                break;
+            }
+            case 1: {
+                FontFactory.fontArrays[1] = new ATIPFont[]{fontLoader.getATIPFont(FontLoader.STANDARD_FONT_PLAIN, 0, 29), fontLoader.getATIPFont(FontLoader.STANDARD_FONT_PLAIN, 0, 29)};
+                break;
+            }
+            case 2: {
+                FontFactory.fontArrays[2] = new ATIPFont[]{fontLoader.getATIPFont(FontLoader.STANDARD_FONT_PLAIN, 0, 27)};
+                break;
+            }
+            case 3: {
+                FontFactory.fontArrays[3] = new ATIPFont[]{fontLoader.getATIPFont(FontLoader.STANDARD_FONT_PLAIN, 0, 21)};
+                break;
+            }
+            case 4: {
+                FontFactory.fontArrays[4] = new ATIPFont[]{fontLoader.getATIPFont(FontLoader.STANDARD_FONT_PLAIN, 0, 32)};
+                break;
+            }
+            default: {
+                Framework.getLogChannel("FontFactory").log(10000, "Invalid font array id " + n + ".");
+            }
+        }
+        return fontArrays[n];
+    }
+}
+

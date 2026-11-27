@@ -1,0 +1,3 @@
+COMPONENTS += tagit
+tagit.out := tagit
+tagit.orig := 3gh-k0257/0257_6---5th_3_MU9308_efs-system_41/usr/bin/tagit

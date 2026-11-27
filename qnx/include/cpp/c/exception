@@ -1,0 +1,204 @@
+
+
+
+#ifndef _EXCEPTION_
+#define _EXCEPTION_
+#include <xstddef>
+
+ #if __GNUC__ < 3 && !defined(__APPLE__) && !defined(__MINGW32__)
+_X_STD_BEGIN
+
+ #else
+namespace std {
+ #endif
+
+
+class exception;
+typedef void (*_Prhand)(const exception&);
+extern _Prhand _Raise_handler;
+void _Throw(const exception&);
+
+ #if __EDG__ || defined(__SUNPRO_CC)
+
+class exception
+	{
+public:
+	static _Prhand _Set_raise_handler(_Prhand _Pnew)
+		{
+		const _Prhand _Pold = _Raise_handler;
+		_Raise_handler = _Pnew;
+		return (_Pold);
+		}
+
+	explicit exception(const char *_Message = _MESG("unknown")) _THROW0()
+		: _Ptr(_Message)
+		{
+		}
+
+	exception(const exception& _Right) _THROW0()
+		: _Ptr(_Right._Ptr)
+		{
+		}
+
+	exception& operator=(const exception& _Right) _THROW0()
+		{
+		_Ptr = _Right._Ptr;
+		return (*this);
+		}
+
+	virtual ~exception()
+		{
+		}
+
+ #if _HAS_TRADITIONAL_STL
+	virtual const char *what() const
+
+ #else
+	virtual const char *what() const _THROW0()
+ #endif
+
+		{
+		return (_Ptr);
+		}
+
+ #if _HAS_EXCEPTIONS
+protected:
+
+ #else
+	void _Raise() const
+		{
+		if (_Raise_handler != 0)
+			(*_Raise_handler)(*this);
+
+		_Doraise();
+		_RAISE(*this);
+		}
+
+protected:
+	virtual void _Doraise() const
+		{
+		}
+ #endif
+
+	const char *_Ptr;
+	};
+
+
+class bad_exception
+	: public exception
+	{
+public:
+	bad_exception(const char *_Message = "bad exception")
+		_THROW0()
+		: exception(_Message)
+		{
+		}
+
+	virtual ~bad_exception() _THROW0()
+		{
+		}
+
+ #if _HAS_EXCEPTIONS
+
+ #else
+
+protected:
+	virtual void _Doraise() const
+		{
+		_RAISE(*this);
+		}
+ #endif
+
+	};
+
+ #else
+
+class exception
+	{
+public:
+	static _Prhand _Set_raise_handler(_Prhand _Pnew);
+
+	exception()  _THROW0()
+		{
+		}
+
+	virtual ~exception();
+
+ #if _HAS_TRADITIONAL_STL
+	virtual const char *what() const;
+
+ #else
+	virtual const char *what() const _THROW0();
+ #endif
+
+ #if _HAS_EXCEPTIONS
+
+ #else
+
+	void _Raise() const;
+
+protected:
+	virtual void _Doraise() const;
+ #endif
+
+	};
+
+
+class bad_exception
+	: public exception
+	{
+public:
+	bad_exception() _THROW0()
+		{
+		}
+
+	virtual ~bad_exception() _THROW0()
+		{
+		}
+
+ #if _HAS_EXCEPTIONS
+
+ #else
+
+protected:
+	virtual void _Doraise() const
+		{
+		_RAISE(*this);
+		}
+ #endif
+
+	};
+ #endif
+
+
+typedef void (*terminate_handler)();
+typedef void (*unexpected_handler)();
+
+
+terminate_handler set_terminate(terminate_handler) _THROW0();
+unexpected_handler set_unexpected(unexpected_handler) _THROW0();
+bool uncaught_exception();
+_NO_RETURN(terminate());
+_NO_RETURN(unexpected());
+
+ #if __GNUC__ < 3 && !defined(__APPLE__) && !defined(__MINGW32__)
+_X_STD_END
+
+ #else
+}
+
+ #if _HAS_NAMESPACE
+
+ #else
+using std::_Prhand; using std::_Raise_handler;
+using std::_Throw;
+
+using std::exception; using std::bad_exception;
+using std::terminate_handler; using std::unexpected_handler;
+using std::set_terminate; using std::set_unexpected;
+using std::terminate; using std::unexpected;
+using std::uncaught_exception;
+ #endif
+
+ #endif
+#endif

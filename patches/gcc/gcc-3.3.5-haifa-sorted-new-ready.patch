@@ -1,0 +1,71 @@
+--- a/gcc/haifa-sched.c
++++ b/gcc/haifa-sched.c
+@@ -838,6 +838,8 @@
+    y is preferred.  Should never return 0, since that will make the sort
+    unstable.  */
+ 
++static int rank_ignores_luid;
++
+ static int
+ rank_for_schedule (x, y)
+      const PTR x;
+@@ -881,6 +883,8 @@
+   /* If insns are equally good, sort by INSN_LUID (original insn order),
+      so that we make the sort stable.  This minimizes instruction movement,
+      thus minimizing sched's effect on debugging and cross-jumping.  */
++  if (rank_ignores_luid)
++    return 0;
+   return INSN_LUID (tmp) - INSN_LUID (tmp2);
+ }
+ 
+@@ -1066,6 +1070,33 @@
+     }
+ }
+ 
++static void
++merge_new_ready (ready, n_before)
++     struct ready_list *ready;
++     int n_before;
++{
++  rtx *base = ready_lastpos (ready);
++  int k = ready->n_ready - n_before, n = ready->n_ready, i, j, m;
++  rtx *tmp = (rtx *) alloca (n * sizeof (rtx));
++
++  rank_ignores_luid = 1;
++  for (i = 1; i < k; i++)
++    {
++      rtx t = base[i];
++
++      for (j = i; j > 0 && rank_for_schedule (&base[j - 1], &t) > 0; j--)
++	base[j] = base[j - 1];
++      base[j] = t;
++    }
++  for (i = 0, j = k, m = 0; i < k || j < n;)
++    if (j >= n || (i < k && rank_for_schedule (&base[i], &base[j]) <= 0))
++      tmp[m++] = base[i++];
++    else
++      tmp[m++] = base[j++];
++  rank_ignores_luid = 0;
++  memcpy (base, tmp, n * sizeof (rtx));
++}
++
+ /* Clock at which the previous instruction was issued.  */
+ static int last_clock_var;
+ 
+@@ -1082,6 +1113,7 @@
+ {
+   rtx link;
+   int unit = 0;
++  int n_before = ready->n_ready;
+ 
+   if (!targetm.sched.use_dfa_pipeline_interface
+       || !(*targetm.sched.use_dfa_pipeline_interface) ())
+@@ -1159,6 +1191,8 @@
+ 	    queue_insn (next, effective_cost);
+ 	}
+     }
++  if (ready->n_ready > n_before)
++    merge_new_ready (ready, n_before);
+ 
+   /* Annotate the instruction with issue information -- TImode
+      indicates that the instruction is expected not to be able

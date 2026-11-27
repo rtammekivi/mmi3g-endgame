@@ -1,0 +1,487 @@
+# PSSBSSProcess link: output section ranges not owned by crt objects, real objects in link order,
+# symbols the executable exports (.dynsym) and imports (PLT entries, copy relocations).
+section .text 080493dc 0823d0e0
+section .rodata 0823d16c 0839cef0
+section .data 0839e030 083b74cc
+section .bss 083b7c14 083eb2d4
+object sqlite1 .text 080c8e7c 080d7358 .rodata 082e471c 082e5bea .data 083a0850 083a08ac .bss 083b7c30 083b7d33
+object sqlite2 .text 080dae6c 080fc3e0 .rodata 082e60b0 082eb0a4
+object qnx-static .text 082321a0 082321a0 .rodata 0839c1ac 0839c1ac .data 083b747c 083b747c
+object qnx-static2 .text 0823c5c0 0823c5c0 .rodata 0839cedc 0839cedc .data 083b74c0 083b74c0
+export main 080493dc function 1072
+export dynstring_init 080fc438 function 112
+export dynstring_allocAppendBuffer 080fc4a8 function 56
+export dynstring_reset 080fc4e0 function 56
+export dynstring_deInit 080fc518 function 84
+export dynstring_sprintf 080fc56c function 240
+export dynstring_append 080fc65c function 236
+export dynstring_nappend 080fc748 function 116
+export dynstring_copyBuffer 080fc7bc function 72
+export dynstring_stringSize 080fc804 function 22
+export dynstring_freeSize 080fc81a function 26
+export StarRec_utf8vsnprintf 080fc834 function 1176
+export itostr 080fcccc function 256
+export strtoi 080fcdcc function 332
+export utf8_To_base64 08105220 function 68
+export utf8_To_base64_size 08105264 function 64
+export base64_To_utf8 081052a4 function 68
+export base64_To_utf8_size 081052e8 function 64
+export iso8859_1_To_utf8 081054ac function 68
+export iso8859_1_To_utf8_size 081054f0 function 64
+export utf8_To_iso8859_1 08105530 function 72
+export utf8_To_iso8859_1_size 08105578 function 68
+export iso8859_1_quotedPrintable_To_utf8 081059f0 function 68
+export iso8859_1_quotedPrintable_To_utf8_size 08105a34 function 64
+export iso8859_15_quotedPrintable_To_utf8 08105a74 function 68
+export iso8859_15_quotedPrintable_To_utf8_size 08105ab8 function 64
+export utf8_quotedPrintable_To_utf8 08105af8 function 68
+export utf8_quotedPrintable_To_utf8_size 08105b3c function 64
+export shift_jis_quotedPrintable_To_utf8 08105b7c function 352
+export shiftJIS_To_utf8 08106648 function 68
+export shiftJIS_To_utf8_size 0810668c function 64
+export utf8_To_shiftJIS 081066cc function 72
+export utf8_To_shiftJIS_size 08106714 function 68
+export UTF8_To_UTF16 08106934 function 68
+export UTF8_To_UTF16_size 08106978 function 64
+export UTF16_To_UTF8 081069b8 function 68
+export UTF16_To_UTF8_size 081069fc function 64
+export StarRec_UTF8_strlen 08106a3c function 76
+export StarRec_UTF8_strsize 08106a88 function 38
+export StarRec_UTF8_strncpy 08106ab0 function 124
+export StarRec_UTF8_strnlen 08106b2c function 94
+export StarRec_UTF8_strsizecpy 08106b8c function 84
+export StarRec_UTF8_strnsize 08106be0 function 116
+export StarRec_UTF8_strncat 08106c54 function 52
+export StarRec_UTF8_strncmp 08106c88 function 92
+export StarRec_UTF8_strsizecmp 08106ce4 function 120
+export StarRec_UTF8_check 08106d5c function 124
+export CSet_UTF8_Decode 08106dd8 function 98
+export CSet_UTF8_Encode 08106e3c function 116
+export CSet_UTF8hex_To_UTF8 08106eb0 function 288
+export CSet_UTF8_To_UTF8hex 08106fd0 function 184
+export bin2hex 081201ec function 90
+export hex2bin 08120246 function 178
+export pmd_power 0823b700 function 464
+export __set_fpscr 0823c4e0 function 48
+export __fpscr_values 083b74b8 object 8
+import StarRec_LL_remove 08046710
+import SAM_Init 0804672c
+import TcpCom_InitServer 08046748
+import GCFStruct_AppendStringFV 08046764
+import strcpy 08046780
+import monitorSvcDeInit 0804679c
+import StarRec_PAL_BT_RegisterBssFunctions 080467b8
+import StarRec_PAL_BT_TransportInit 080467d4
+import GCFStrArray_AllocateNew 080467f0
+import dispatch_handler 0804680c
+import StarRec_PAL_BT_StopHw 08046828
+import gsm_To_utf8 08046844
+import __sdivsi3_i4 08046860
+import StarRec_PAL_NADOpen 0804687c
+import StarRec_PAL_AudioOut_Abort 08046898
+import StarRec_PAL_strcat 080468b4
+import StarRec_PAL_strlen 080468d0
+import ConfigMgr_GetNumValueElems 080468ec
+import StarRec_PAL_SerialPortWrite 08046908
+import StarRec_PAL_MutexDeInit 08046924
+import StarRec_PAL_vsnprintf 08046940
+import __floatdidf 0804695c
+import StarRec_PAL_strspn 08046978
+import getgid 08046994
+import StarRec_PAL_AudioIn_Open 080469b0
+import printf 080469cc
+import StarRec_DynArray_DeInit 080469e8
+import MsgSend 08046a04
+import atomic_toggle 08046a20
+import GCFStruct_AppendStringListFV 08046a3c
+import StarRec_PAL_ThreadDeInit 08046a58
+import iofunc_devctl_default 08046a74
+import StarRec_DynArray_Init 08046a90
+import StarRec_PAL_AudioIn_Close 08046aac
+import TcpCom_Init 08046ac8
+import GCFMsgMgr_DiscardAll 08046ae4
+import StarRec_PAL_TimerStart 08046b00
+import pthread_create 08046b1c
+import sigemptyset 08046b38
+import GCFMsgMgr_AbortAll 08046b54
+import StarRec_PAL_msleep 08046b70
+import strerror 08046b8c
+import StarRec_Crc32Calc 08046ba8
+import CSet_UCS2hex_To_UTF8 08046bc4
+import StarRec_LL_deInit 08046be0
+import pthread_attr_init 08046bfc
+import snprintf 08046c18
+import StarRec_PAL_BT_Init 08046c34
+import munmap 08046c50
+import Alive_DeInit 08046c6c
+import StarRec_PAL_TimerInit 08046c88
+import StarRec_PAL_MutexWait 08046ca4
+import MsgQueue_Reset 08046cc0
+import ConnectClientInfo 08046cdc
+import ConfigMgr_LoadFile 08046cf8
+import internStarRec_PAL_calloc 08046d14
+import StarRec_PAL_AudioOut_Close 08046d30
+import StarRec_LL_removeFirst 08046d4c
+import GCFMsgMgr_DeInit 08046d68
+import StarRec_PAL_NADReset 08046d84
+import StarRec_PAL_strncmp 08046da0
+import StarRec_PAL_TimerDeInit 08046dbc
+import StarRec_PAL_Audio_DeInitImplementation 08046dd8
+import GCFStrArray_GetAsInteger 08046df4
+import ConfigMgr_StoreFile 08046e10
+import pci_detach_device 08046e2c
+import StarRec_PAL_AudioOut_GetErrorText 08046e48
+import iofunc_attr_init 08046e64
+import monitorSvcInit 08046e80
+import gsm0_To_utf8 08046e9c
+import GCFStruct_GetFVString 08046eb8
+import pulse_attach 08046ed4
+import resmgr_devino 08046ef0
+import StarRec_SRC_AddrOfMedFilterIIR2ParamSet 08046f0c
+import StarRec_SRC_Write_open 08046f28
+import StarRec_DynArray_GetSize 08046f44
+import getpid 08046f60
+import dispatch_unblock 08046f7c
+import SysCallMgr_CreateAbrtHeader 08046f98
+import SysCallMgr_GetNextCallId 08046fb4
+import GCFStruct_Init 08046fd0
+import GCFStrArray_Contained 08046fec
+import SysCallMgr_DeInit 08047008
+import StarRec_PAL_TimerUninitializeTiming 08047024
+import memcpy 08047040
+import iofunc_ocb_detach 0804705c
+import atomic_add 08047078
+import resmgr_attach 08047094
+import GCFStruct_AppendIntFV 080470b0
+import __movstr_i4_odd 080470cc
+import StarRec_SRC_Write_getParam 080470e8
+import pthread_mutexattr_destroy 08047104
+import StarRec_PAL_SemaInit 08047120
+import StarRec_PAL_Audio_CreateAudioOptionsParam 0804713c
+import StarRec_PAL_fprintf 08047158
+import StarRec_PAL_memset 08047174
+import getuid 08047190
+import GCFStruct_AppendFV 080471ac
+import StarRec_PAL_printf 080471c8
+import malloc 080471e4
+import iofunc_notify_trigger 08047200
+import HostAgent_Init 0804721c
+import resmgr_msgread 08047238
+import sleep 08047254
+import CDispatcher_AddRespMsgListenerSrc 08047270
+import vsnprintf 0804728c
+import GCFMsgMgr_InsertSysCall 080472a8
+import StarRecUniConv_Deinit 080472c4
+import strtoul 080472e0
+import StarRec_PAL_ThreadWait 080472fc
+import select 08047318
+import GCFStrArray_Get 08047334
+import GCFMsgMgr_Init 08047350
+import StarRec_Base64Decode 0804736c
+import GCFStruct_AppendIdentListFV 08047388
+import CDispatcher_AddEvntMsgListener 080473a4
+import StarRec_HexCodecEncode 080473c0
+import GCFStrArray_RemoveAll 080473dc
+import StarRec_Rmss_DeInit 080473f8
+import __stackavail 08047414
+import TcpCom_DeInit 08047430
+import ftruncate 0804744c
+import StarRec_PAL_NADGetStatus 08047468
+import lseek 08047484
+import sigaddset 080474a0
+import internStarRec_PAL_assert 080474bc
+import pci_attach_device 080474d8
+import mmap 080474f4
+import StarRec_PAL_fwrite 08047510
+import SysCallMgr_CreateCallHeader 0804752c
+import ConfigMgr_Init 08047548
+import SpeechApiServer_Init 08047564
+import GCFStrArray_GetNumOfItems 08047580
+import EventMgr_Init 0804759c
+import StarRec_DynArray_Inc 080475b8
+import CDChannel_DeInit 080475d4
+import StarRec_LL_addFirst 080475f0
+import __udivsi3_i4 0804760c
+import StarRec_LL_isEmpty 08047628
+import ConnectClientInfo_r 08047644
+import GCFStruct_GetNextFV4Name 08047660
+import StarRec_PAL_fclose 0804767c
+import pipe 08047698
+import MsgSendPulse 080476b4
+import SSSMonitor_Init 080476d0
+import EventMgr_RegisterEvent 080476ec
+import StarRec_PAL_NADWakeup 08047708
+import HostAgent_DeInit 08047724
+import StarRecUniConv_Init 08047740
+import StarRec_PAL_NADEnableOutputs 0804775c
+import basename 08047778
+import atomic_clr 08047794
+import CDispatcher_SendError2Router 080477b0
+import _connect 080477cc
+import StarRec_PAL_BT_Query_Diag 080477e8
+import StarRec_PAL_srand 08047804
+import StarRec_NoneCodecEncode 08047820
+import StarRec_DynArray_Get 0804783c
+import write 08047858
+import StarRec_PAL_AudioOut_Open 08047874
+import StarRec_PAL_BT_Set_Diag_init 08047890
+import MsgError 080478ac
+import fstat 080478c8
+import fprintf 080478e4
+import MsgQueue_DeInit 08047900
+import CSet_UCS2_To_UTF8 0804791c
+import kill 08047938
+import StarRec_SRC_Write_process 08047954
+import message_connect 08047970
+import StarRec_PAL_rand 0804798c
+import strcat 080479a8
+import utf8_To_gsm 080479c4
+import StarRec_PAL_BT_GetShutdownCommandList 080479e0
+import iofunc_attr_lock 080479fc
+import CDispatcher_SendMsg2Router 08047a18
+import StarRec_StrCodecMgrDecode 08047a34
+import pthread_once 08047a50
+import GCFStruct_InitFV 08047a6c
+import atomic_sub_value 08047a88
+import __divdi3_i4 08047aa4
+import SSSConfigMgr_Free 08047ac0
+import MsgQueue_ReceiveMsg 08047adc
+import MsgQueue_Init 08047af8
+import StarRec_PAL_BT_Deinit 08047b14
+import internStarRec_PAL_free 08047b30
+import StarRec_PAL_AudioIn_Start 08047b4c
+import internStarRec_PAL_malloc 08047b68
+import GCFStruct_AppendIdentFV 08047b84
+import dispatch_destroy 08047ba0
+import __get_errno_ptr 08047bbc
+import GCFStrArray_DeInit 08047bd8
+import spawnv 08047bf4
+import GCFStrArray_Add 08047c10
+import GCFStruct_FreeGCFStruct 08047c2c
+import StarRec_StrCodecMgrInit 08047c48
+import StarRec_PAL_BT_DeregisterBssFunctions 08047c64
+import iofunc_attr_unlock 08047c80
+import StarRec_PAL_getRealTime 08047c9c
+import PDIParser_GetInterface 08047cb8
+import IPC_Com_DeInit_MQUEUE_QNX 08047cd4
+import iofunc_notify 08047cf0
+import SSSConfigMgr_Request 08047d0c
+import read 08047d28
+import SAM_Run 08047d44
+import StarRec_PAL_SerialPortOpen 08047d60
+import GCFMsgMgr_InsertEvent 08047d7c
+import StarRec_LL_removeLast 08047d98
+import strncmp 08047db4
+import StarRec_PAL_SemaWait 08047dd0
+import iofunc_pathconf_default 08047dec
+import SSSMonitor_DeInit 08047e08
+import StarRec_PAL_SemaSignal 08047e24
+import EventMgr_DeRegisterEvent 08047e40
+import StarRec_LL_getNext 08047e5c
+import ConfigMgr_GetValueIntegerElem 08047e78
+import strncpy 08047e94
+import unlink 08047eb0
+import resmgr_msgwritev 08047ecc
+import procmgr_daemon 08047ee8
+import SAM_Stop 08047f04
+import rsrcdbmgr_devno_detach 08047f20
+import StarRec_PAL_AudioIn_Stop 08047f3c
+import realloc 08047f58
+import dispatch_context_alloc 08047f74
+import iofunc_notify_remove 08047f90
+import SysCallMgr_InitSysCallRespData 08047fac
+import rsrcdbmgr_devno_attach 08047fc8
+import StarRec_LL_search 08047fe4
+import ConfigMgr_GetValueStringDef 08048000
+import StarRec_LL_init 0804801c
+import memcmp 08048038
+import ConfigMgr_GetValueString 08048054
+import ConfigMgr_GetValueStringElem 08048070
+import CDispatcher_AddCtrlMsgListener 0804808c
+import StarRec_PAL_SemaDeInit 080480a8
+import StarRec_PAL_BT_get_next_action 080480c4
+import SysCallMgr_RecvResp 080480e0
+import StarRec_LL_getFirst 080480fc
+import sigaction 08048118
+import CDispatcher_SendGCFStruct2Router 08048134
+import fread 08048150
+import StarRec_PAL_strcmp 0804816c
+import StarRec_PAL_fread 08048188
+import StarRec_LL_addLast 080481a4
+import CDispatcher_AddCallMsgListener 080481c0
+import gettimeofday 080481dc
+import _init_libc 080481f8
+import localtime 08048214
+import memset 08048230
+import TimerCreate 0804824c
+import GCFStruct_GetString 08048268
+import SSSMonitor_Write 08048284
+import StarRec_PAL_TimerInitializeTiming 080482a0
+import StarRec_PAL_strchr 080482bc
+import iofunc_read_verify 080482d8
+import StarRec_HexCodecDecode 080482f4
+import time 08048310
+import pthread_sleepon_signal 0804832c
+import MsgSendv 08048348
+import StarRec_SRC_Write_setParam 08048364
+import StarRec_PAL_MutexInit 08048380
+import SysCallMgr_AbortSysCall 0804839c
+import EventMgr_Send 080483b8
+import atomic_sub 080483d4
+import MsgSendsv 080483f0
+import StarRec_PAL_strncat 0804840c
+import MsgQueue_GetStatus 08048428
+import CSet_UTF8_To_UCS2hex 08048444
+import dispatch_context_free 08048460
+import MsgSendPulse_r 0804847c
+import pthread_sleepon_wait 08048498
+import GCFStruct_FreeFV 080484b4
+import ConfigMgr_GetValueIntegerElemDef 080484d0
+import utf8_To_gsm0 080484ec
+import strcmp 08048508
+import StarRec_PAL_SemaTryWait 08048524
+import pthread_mutex_unlock 08048540
+import StarRec_PAL_TimerStop 0804855c
+import iofunc_close_ocb_default 08048578
+import StarRec_SRC_Write_getData 08048594
+import StarRec_PAL_fseek 080485b0
+import iso8859_15_To_utf8 080485cc
+import getcwd 080485e8
+import __fixunsdfdi 08048604
+import GCFStruct_GetIdentifier 08048620
+import iofunc_write_verify 0804863c
+import sprintf 08048658
+import iofunc_ocb_free 08048674
+import __fixdfdi 08048690
+import atexit 080486ac
+import ThreadCtl 080486c8
+import StarRec_PAL_Audio_InitImplementation 080486e4
+import getsubopt 08048700
+import procmgr_session 0804871c
+import GCFStruct_InitListFV 08048738
+import SpeechApiServer_DeInit 08048754
+import StarRec_PAL_ThreadInit 08048770
+import Alive_Init 0804878c
+import resmgr_detach 080487a8
+import StarRec_PAL_NADClose 080487c4
+import SignalWaitinfo 080487e0
+import dispatch_create 080487fc
+import getRadioType 08048818
+import GCFStruct_AppendListFV 08048834
+import fsync 08048850
+import GCFStruct_setFVValueIdentifier 0804886c
+import StarRec_PAL_remove 08048888
+import EventMgr_DeInit 080488a4
+import StarRec_PAL_strcpy 080488c0
+import StarRec_LL_getLast 080488dc
+import internStarRec_PAL_realloc 080488f8
+import __udivdi3_i4 08048914
+import pthread_mutexattr_init 08048930
+import SysCallMgr_Send 0804894c
+import pthread_mutexattr_setrecursive 08048968
+import StarRec_PAL_ThreadCreate 08048984
+import GCFStruct_CreateRespHeader 080489a0
+import StarRec_LL_size 080489bc
+import StarRec_SRC_Write_close 080489d8
+import stat 080489f4
+import ConfigMgr_DeInit 08048a10
+import isdigit 08048a2c
+import GCFStrArray_AddByInteger 08048a48
+import StarRec_PAL_atoi32 08048a64
+import GCFStrArray_AddGcfFvStringList 08048a80
+import access 08048a9c
+import GCFStruct_CreateEvnt 08048ab8
+import ConfigMgr_SetValueString 08048ad4
+import StarRec_PAL_SerialPortClose 08048af0
+import resmgr_msgwrite 08048b0c
+import StarRec_Rmss_Init 08048b28
+import HostAgent_SetSamHandle 08048b44
+import ISCore_DeInit 08048b60
+import StarRec_PAL_MutexSignal 08048b7c
+import CDispatcher_AddRoutingAddr 08048b98
+import pthread_mutex_lock 08048bb4
+import StarRec_Crc32Update 08048bd0
+import iofunc_func_init 08048bec
+import pthread_sleepon_unlock 08048c08
+import exit 08048c24
+import StarRec_PAL_strncpy 08048c40
+import StarRec_DynArray_Set 08048c5c
+import MsgQueue_TrySendMsg 08048c78
+import MsgQueue_SendMsg 08048c94
+import GCFStrArray_AddGcfFvStringListAsInteger 08048cb0
+import pthread_sleepon_broadcast 08048ccc
+import resmgr_msg_again 08048ce8
+import StarRec_PAL_SerialPortReadTO 08048d04
+import pthread_atfork 08048d20
+import SysCallMgr_Init 08048d3c
+import GCFStruct_AppendIntListFV 08048d58
+import StarRec_PAL_rename 08048d74
+import GCFMsgMgr_AbortSysCall 08048d90
+import atoi 08048dac
+import StarRec_PAL_AudioOut_Write 08048dc8
+import MsgSendvs 08048de4
+import GCFStruct_AddGCFAddr 08048e00
+import StarRec_StrCodecMgrDeInit 08048e1c
+import StarRec_PAL_memcpy 08048e38
+import CDispatcher_AddAbrtMsgListener 08048e54
+import getSpeedOption 08048e70
+import StarRec_PAL_BT_TransportDeinit 08048e8c
+import GCFStrArray_Init 08048ea8
+import gmtime 08048ec4
+import StarRec_PAL_abs 08048ee0
+import _mmap 08048efc
+import pthread_mutex_init 08048f18
+import strlen 08048f34
+import open 08048f50
+import GCFStrArray_Remove 08048f6c
+import TimerSettime 08048f88
+import CDChannel_Init 08048fa4
+import GCFStruct_GetInteger 08048fc0
+import StarRec_PAL_BT_GetStartupCommandList 08048fdc
+import GCFMsgMgr_GetFillLevel 08048ff8
+import strchr 08049014
+import StarRec_NoneCodecDecode 08049030
+import resmgr_msgreadv 0804904c
+import StarRec_PAL_BT_ResumeHw 08049068
+import CDispatcher_SendInfo2Router 08049084
+import ISCore_Init 080490a0
+import StarRec_PAL_getCurrentTime 080490bc
+import SysCallMgr_AbortAll 080490d8
+import StarRec_PAL_strstr 080490f4
+import MsgReply 08049110
+import pthread_attr_setdetachstate 0804912c
+import SAM_DeInit 08049148
+import pthread_sleepon_lock 08049164
+import StarRec_PAL_sleep 08049180
+import fcntl 0804919c
+import StarRec_PAL_fopen 080491b8
+import StarRec_PAL_strrchr 080491d4
+import IPC_Com_Init_MQUEUE_QNX 080491f0
+import StarRec_PAL_sscanf 0804920c
+import close 08049228
+import StarRec_StrCodecMgrEncode 08049244
+import GCFStruct_GetFVInteger 08049260
+import __movstrSI12_i4 0804927c
+import StarRec_PAL_sprintf 08049298
+import atomic_set 080492b4
+import GCFStruct_CountListElements 080492d0
+import StarRec_PAL_memcmp 080492ec
+import dispatch_block 08049308
+import free 08049324
+import StarRec_PAL_memmove 08049340
+import __shadow_imask 083b7b30
+import _Stdout 083b7b38
+import errno 083b7b88
+import _Tolotab 083b7b8c
+import _Ctype 083b7b90
+import _Touptab 083b7b94
+import _curbrk 083b7b98
+import optarg 083b7b9c
+import _Salloc_mutex 083b7ba0
+import _Sfree_list 083b7ba8
+import _Salloc_once 083b7bb0
+import _Stderr 083b7bc0
+import _amblksiz 083b7c10
+export __ashldi3 0823c500 function 0
+export __ashrdi3 0823c560 function 0
+gcref 0 putchar puts StarRec_PAL_SerialPortSetBitRate StarRec_PAL_SerialPortRead StarRec_PAL_BT_GetDiagCommandList

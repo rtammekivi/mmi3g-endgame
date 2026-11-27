@@ -1,0 +1,38 @@
+--- a/mk_image_fsys.c
++++ b/mk_image_fsys.c
+@@ -821,34 +821,9 @@
+ 		case PT_DYNAMIC:
+ 		case PT_PHDR:
+ 		case PT_INTERP:
++		case PT_NOTE:
+ 			//NYI: have to shift starting offsets as appropriate
+ 			break;
+-		case PT_NOTE:
+-			// Major league kludge here. Sometimes PT_NOTE's are contained
+-			// within a PT_LOAD segment, sometimes not. Really we should
+-			// make a map of all the segments that we want included in
+-			// the destination file and copy the bits identified by that
+-			// data structure. That would deal with all cases of overlap.
+-			// For right now, we'll just scan the this PT_NOTE's range
+-			// and see if it overlaps with a PT_LOAD's :-(.
+-			for(j = 0; j < num; ++j) {
+-				Elf32_Phdr	*p;
+-				unsigned	l_start;
+-				unsigned	l_end;
+-
+-				p = &phdrv[j];
+-				if(EHost32(fip, p->p_type) == PT_LOAD) {
+-					l_start = EHost32(fip, p->p_offset);
+-					l_end   = l_start + EHost32(fip, phdr->p_filesz) - 1;
+-					if((sinfo[i].off >= l_start) && (sinfo[i].off <= l_end)) {
+-						// already covered by a PT_LOAD, we don't
+-						// have to write it out seperately
+-						continue;
+-					}
+-				}
+-			}
+-			// We need to write this segment out on it's own.
+-			goto do_load;
+ 
+ 		case PT_SEGREL:
+ 			if(fip->flags & FILE_FLAGS_STRIP_RELOCS) {

@@ -1,0 +1,107 @@
+devn-mlb
+en
+?
+devn-mlb: Can't unregister from io-net
+trace: could not write slog event
+%u - %08u: 
+devn-mlb: Tx thread started
+devn-mlb: 'writev' error (%s)
+   Header: %s)
+devn-mlb: No valid tx IOV structure
+devn-mlb: Can't release tx io-net packet ('%s')
+devn-mlb: Tx packet too long (length: %u, max: 1008)
+devn-mlb: Error in waiting for tx pulse
+devn-mlb: Tx thread terminated
+devn-mlb: Allocate new tx IOV array
+devn-mlb: Retry
+devn-mlb: Tx ethernet header incomplete
+devn-mlb: 'writev' error (transmission retry over %d ms)
+devn-mlb: PM sent (len: %u, to: %02X%02X, frame: %u)
+devn-mlb: Can't allocate tx IOV array
+devn-mlb: Message type not supported
+devn-mlb: Packet completely received by io-net
+devn-mlb: Can't release rx io-net packet ('%s')
+devn-mlb: Device control request
+devn-mlb: Shutdown1
+devn-mlb: Shutdown2
+devn-mlb: Can't free rx io-net packet ('%s')
+devn-mlb: Advertise
+devn-mlb: Can't give advertise packet to io-net ('%s')
+devn-mlb: Can't free advertise io-net packet ('%s')
+devn-mlb: Can't free advertise buffer ('%s')
+rxMod
+txMod
+filter
+delay
+broadcast
+/dev/mlb/mod2
+/dev/mlb/mod3
+MLB network driver
+%x
+PLABEL
+devn-mlb: Label: %s
+QNX_LABEL
+devn-mlb: QNX  : %s
+DATE
+devn-mlb: Built: %s
+devn-mlb: Options:
+devn-mlb:   Verbose level:  %u
+devn-mlb:   Filter library: '%s'
+devn-mlb:   Broadcast addr: 0x%04X
+devn-mlb:   Rx module id:   '%s'
+devn-mlb:   Tx module id:   '%s'
+devn-mlb: Can't register device
+devn-mlb: Can't open MLB rx module '%s'
+devn-mlb: Unable to set queue size %u ('%s')
+devn-mlb: Unable to load filter '%s' ('%s')
+devn-mlb: Can't open MLB tx module '%s'
+devn-mlb: Can't create trace instance\n
+devn-mlb: Can't create tx mutex
+devn-mlb: Unable to set transmission delay %u ('%s')
+devn-mlb: Can't advertise to io-net
+devn-mlb: Can't register with io-net
+devn-mlb: Can't start receiver thread
+devn-mlb: Can't start transmitter thread
+devn-mlb: Rx PM too small
+devn-mlb: Wrong data length (read: %u, expected: %u)
+devn-mlb: PM read (len: %u, from: %04X)
+   Header: %s
+devn-mlb: Control frame rcvd (0x%02X%02X, %d)
+devn-mlb: Change MAC address to %02X-%02X-%02X-%02X-%02X-%02X
+devn-mlb: Link down
+devn-mlb: Can't allocate rx packet to give to io-net
+devn-mlb: 'readv' error (%s)
+devn-mlb: Wrong packet type received (type: 0x%01X)
+devn-mlb: Nothing to read
+devn-mlb: Broadcast rcvd (type: 0x%02X, addr: 0x%04X)
+devn-mlb: Give %d bytes to io-net
+devn-mlb: Can't give packet to io-net
+devn-mlb: Link up
+devn-mlb: Rx thread started
+devn-mlb: 'ionotify' error ('%s')
+devn-mlb: Can't create rx event
+devn-mlb: Error in waiting for rx pulse
+devn-mlb: Rx thread terminated
+devn-mlb: Flush
+Mutex: Unable to initialize ('%s')
+Mutex: Unable to destroy ('%s')
+Mutex: Unable to lock ('%s')
+Mutex: Unable to unlock ('%s')
+Thread: Can't start thread
+Thread: Unable to wait %u us
+Thread: Can't create channel ('%s')
+Thread: Can't destroy channel ('%s')
+Thread: Can't connect to channel ('%s')
+Thread: Can't disconnect from channel ('%s')
+Thread: MsgReceivePulse error ('%s')
+Thread: Can't create terminate event
+Thread: Can't send pulse ('%s')
+Thread: usleep error ('%s')
+Thread: Can't send termination pulse ('%s')
+Thread: Can't detach thread
+Thread: Timeout terminating thread
+Thread: No thread function available (terminated)
+NO STRING
+%02X 
+...
+\n%s

@@ -1,0 +1,4 @@
+/* asmtree-cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-optimize-sibling-calls -fomit-frame-pointer */
+extern "C" {
+extern char R_FUN_080642b0[] __asm__("FUN_080642b0"); int C1_FUN_080642b0(int) __asm__("FUN_080642b0"); int C4_FUN_080642b0(int, int, int, int) __asm__("FUN_080642b0"); int FUN_08c87b04(int r4, int r5, int r6, int r7) { int r0, r1, r8, r9, t; r1 = 0; r8 = r4; r9 = (int)R_FUN_080642b0; *(int *)(r4) = r1; *(int *)(r4 + 4) = r1; *(int *)(r4 + 8) = r1; r4 += 52; r0 = C4_FUN_080642b0(r4, r5, r6, r7); r4 = r8; r4 += 68; r0 = C1_FUN_080642b0(r4); r4 = r8; r4 += 84; r0 = C1_FUN_080642b0(r4); r4 = r8; r4 += 100; r0 = C1_FUN_080642b0(r4); r8 += 116; r4 = r8; r4 += 32; r0 = C1_FUN_080642b0(r4); r4 = r8; r4 += 48; r0 = C1_FUN_080642b0(r4); r4 = r8; r4 += 64; r0 = C1_FUN_080642b0(r4); r4 = r8; r4 += 80; r0 = C1_FUN_080642b0(r4);  return r0; }
+}

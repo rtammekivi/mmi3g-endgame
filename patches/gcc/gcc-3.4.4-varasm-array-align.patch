@@ -1,0 +1,24 @@
+--- a/gcc/varasm.c
++++ b/gcc/varasm.c
+@@ -1528,11 +1528,16 @@
+     DECL_IN_TEXT_SECTION (decl) = 1;
+ 
+   /* Output the alignment of this data.  */
+-  if (align > BITS_PER_UNIT)
+-    {
+-      ASM_OUTPUT_ALIGN (asm_out_file,
+-			floor_log2 (DECL_ALIGN (decl) / BITS_PER_UNIT));
+-    }
++  {
++    unsigned int out_align = DECL_ALIGN (decl);
++    if (TREE_CODE (TREE_TYPE (decl)) == ARRAY_TYPE
++	&& (TYPE_ALIGN (TREE_TYPE (TREE_TYPE (decl))) == BITS_PER_UNIT
++	    || TREE_UNSIGNED (TREE_TYPE (TREE_TYPE (decl))))
++	&& out_align < BITS_PER_WORD)
++      out_align = BITS_PER_WORD;
++    if (out_align > BITS_PER_UNIT)
++      ASM_OUTPUT_ALIGN (asm_out_file, floor_log2 (out_align / BITS_PER_UNIT));
++  }
+ 
+   /* Do any machine/system dependent processing of the object.  */
+ #ifdef ASM_DECLARE_OBJECT_NAME

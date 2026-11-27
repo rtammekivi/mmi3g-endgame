@@ -1,0 +1,30 @@
+--- a/ant/org/apache/tools/ant/taskdefs/ExecuteStreamHandler.java
++++ b/de/audi/tghu/dsitrace/extension/mmecli/ExecuteStreamHandler.java
+@@ -15,11 +15,10 @@
+  *
+  */
+ 
+-package org.apache.tools.ant.taskdefs;
++package de.audi.tghu.dsitrace.extension.mmecli;
+ 
+ import java.io.IOException;
+ import java.io.InputStream;
+-import java.io.OutputStream;
+ 
+ /**
+  * Used by <code>Execute</code> to handle input and output stream of
+@@ -30,14 +29,6 @@
+ public interface ExecuteStreamHandler {
+ 
+     /**
+-     * Install a handler for the input stream of the subprocess.
+-     *
+-     * @param os output stream to write to the standard input stream of the
+-     *           subprocess
+-     */
+-    void setProcessInputStream(OutputStream os) throws IOException;
+-
+-    /**
+      * Install a handler for the error stream of the subprocess.
+      *
+      * @param is input stream to read from the error stream from the subprocess

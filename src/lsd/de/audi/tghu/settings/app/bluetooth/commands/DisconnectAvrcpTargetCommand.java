@@ -1,0 +1,65 @@
+/*
+ * Decompiled with CFR 0.152.
+ */
+package de.audi.tghu.settings.app.bluetooth.commands;
+
+import de.audi.atip.log.LogChannel;
+import de.audi.tghu.commandlist.CommandList;
+import de.audi.tghu.settings.app.ModelAccess;
+import de.audi.tghu.settings.app.SettingsModelBank;
+import de.audi.tghu.settings.app.bluetooth.BluetoothApplication;
+import de.audi.tghu.settings.app.bluetooth.BluetoothDefaultListener;
+import de.audi.tghu.settings.app.bluetooth.commands.BluetoothCommand;
+import org.dsi.ifc.bluetooth.TranslateElement;
+
+public class DisconnectAvrcpTargetCommand
+extends BluetoothCommand {
+    private String deviceAddress;
+
+    private DisconnectAvrcpTargetCommand(BluetoothApplication bluetoothApplication, String string, LogChannel logChannel) {
+        super(bluetoothApplication, logChannel);
+        this.deviceAddress = string;
+        this.logger.log(10000000, 721801);
+    }
+
+    public String toString() {
+        return this.getClass().getName();
+    }
+
+    public void execute() {
+        this.logger.log(10000000, 721802, (Object)this.deviceAddress);
+        this.btApp.disconnectBTService(this.deviceAddress, 262144);
+    }
+
+    public void updateTranslate(TranslateElement[] translateElementArray, int n) {
+        ((BluetoothDefaultListener)this.defaultListener).updateTranslateWithoutCheckingAudio(translateElementArray, n);
+    }
+
+    public void responseDisconnectService(String string, int n, int n2) {
+        this.logger.log(10000000, 721803, (Object)string, (long)n2);
+        SettingsModelBank settingsModelBank = ModelAccess.getModels();
+        switch (n2) {
+            case 0: {
+                this.logger.log(10000000, 721804);
+                settingsModelBank.btDisconnectStateChoice.setValue(1);
+                settingsModelBank.btDisconnectStateChoice.setStatus(1);
+                break;
+            }
+            default: {
+                this.logger.log(10000000, 721805);
+                settingsModelBank.btDisconnectStateChoice.setValue(-1);
+                settingsModelBank.btDisconnectStateChoice.setStatus(2);
+            }
+        }
+        this.commandList.commandFinished();
+    }
+
+    public static void createDisconnectAvrcpTargetCmd(BluetoothApplication bluetoothApplication, String string, LogChannel logChannel) {
+        logChannel.log(10000000, 721806);
+        DisconnectAvrcpTargetCommand disconnectAvrcpTargetCommand = new DisconnectAvrcpTargetCommand(bluetoothApplication, string, logChannel);
+        CommandList commandList = new CommandList(bluetoothApplication.getCmdListManager());
+        commandList.add(disconnectAvrcpTargetCommand);
+        bluetoothApplication.getCmdListManager().setActiveCommandList(commandList);
+    }
+}
+

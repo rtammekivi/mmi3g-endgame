@@ -1,0 +1,82 @@
+/* asmtree-cflags: -gcc=3.4 -Os -fno-gcse */
+#include "gremotectrl.h"
+
+struct ATCtx {
+    char pad0[12];
+    struct GRemoteCtrl *grc;
+};
+
+int AT_ParamString(void *args, int idx, char *buf, int len, unsigned int *outlen) __asm__("FUN_08158330");
+int AT_ParamInt(void *args, int idx, int *out) __asm__("FUN_0815852c");
+unsigned int GRemoteCtrl_NameToId(const char *name) __asm__("FUN_0810762c");
+struct GRemoteCtrl_Elem *GRemoteCtrl_Elem(struct GRemoteCtrl *grc, unsigned int i) __asm__("FUN_081075b0");
+void AT_HexDecode(char *s) __asm__("FUN_08114c74");
+unsigned long AT_strtoul(const char *nptr, char **endptr, unsigned int base) __asm__("FUN_08117080");
+unsigned int StarRec_PAL_strlen(const char *s) __asm__("FUN_080468d0");
+int StarRec_UTF8_strlen(const char *s) __asm__("StarRec_UTF8_strlen");
+void AT_Error(struct ATCtx *at, unsigned int code) __asm__("FUN_08114bf8");
+int GRemoteCtrl_SendCmd(struct GRemoteCtrl *grc, unsigned int cmd, const void *data, int len) __asm__("FUN_081074e4");
+int AT_Result(struct ATCtx *at, int rc) __asm__("FUN_08114cec");
+int ATCmd_CPBW1(struct ATCtx *at, void *args) __asm__("FUN_081174bc");
+
+int ATCmd_CPBW1(struct ATCtx *at, void *args)
+{
+    char name[4];
+    char buf[52];
+    unsigned int len;
+    char *end;
+    struct GRemoteCtrl_Elem *e;
+    struct GRemoteCtrl_Pb *pb;
+    unsigned long id;
+    int rc;
+
+    rc = AT_ParamString(args, 0, name, 3, &len);
+    end = 0;
+    if (rc != 0)
+        goto out;
+    rc = AT_ParamString(args, 1, buf, 51, &len);
+    if (rc != 0)
+        goto out;
+    AT_HexDecode(buf);
+    rc = 3;
+    id = AT_strtoul(buf, &end, 16);
+    if (*end != 0)
+        goto out;
+    rc = 0;
+    e = GRemoteCtrl_Elem(at->grc, GRemoteCtrl_NameToId(name));
+    rc = 3;
+    if (e == 0)
+        goto out;
+    e->mode = 1;
+    pb = &e->pb;
+    if (id != e->ident)
+        goto out;
+    rc = AT_ParamString(args, 2, pb->entry[0].number, 41, &len);
+    if (rc != 0)
+        goto out;
+    rc = 3;
+    if (StarRec_PAL_strlen(pb->entry[0].number) > 80)
+        goto out;
+    if (pb->entry[0].number[0] == '+')
+        pb->entry[0].numType = 145;
+    else
+        pb->entry[0].numType = 129;
+    rc = AT_ParamString(args, 3, pb->entry[0].name, 401, &len);
+    if (rc != 0)
+        goto out;
+    pb->entry[0].name[len] = 0;
+    AT_HexDecode(pb->entry[0].name);
+    if (StarRec_UTF8_strlen(pb->entry[0].name) > 80) {
+        AT_Error(at, 24);
+        return 1;
+    }
+    rc = AT_ParamInt(args, 4, &pb->entry[0].entryId);
+    if (rc != 0)
+        goto out;
+    pb->entry[0].index = e->used;
+    pb->entry[0].category = 9;
+    if (GRemoteCtrl_SendCmd(at->grc, 68, e, 4) == 0)
+        rc = 2;
+out:
+    return AT_Result(at, rc);
+}

@@ -1,0 +1,434 @@
+08077220 src/mme-becker/main.c -gcc=2.95 -qnx -O1 -fno-function-cse -fno-delayed-branch
+08077240 src/mme-becker/fildes_streamer_init.c -gcc=2.95 -qnx -O1 -fno-function-cse -fno-delayed-branch
+08077280 src/mme-becker/fildes_open.c .rodata=081dbfdc -gcc=2.95 -qnx -O2 -fno-function-cse -fno-delayed-branch -fno-builtin
+08077500 src/mme-becker/fildes_streamer.c -gcc=2.95 -qnx -O2 -fno-function-cse -fno-delayed-branch
+080777c0 src/mme-becker/stream_reader_init.c -gcc=2.95 -qnx -O1 -fno-function-cse -fno-delayed-branch
+08077800 src/mme-becker/reader_ops.c -gcc=2.95 -qnx -O2 -fno-function-cse -fno-delayed-branch
+08077880 src/mme-becker/reader_ops2.c -gcc=2.95 -qnx -O2 -fno-function-cse -fno-delayed-branch
+080779e0 src/mme-becker/reader_seek.c -gcc=2.95 -qnx -O2 -fno-function-cse -fno-delayed-branch
+08077ae0 src/mme-becker/stream_reader.c .rodata=081dc078 -gcc=2.95 -qnx -O2 -fno-function-cse -fno-delayed-branch
+08077ee0 src/mme-becker/stream_reader_pad.c -gcc=2.95 -qnx -O2 -fno-function-cse -fno-delayed-branch
+080789e0 src/mme-becker/stream_reader_connect.c .rodata=081dc284 -gcc=2.95 -qnx -O2 -fno-function-cse -fno-delayed-branch
+08078ac0 src/mme-becker/stream_reader_ops.c -gcc=2.95 -qnx -O2 -fno-function-cse -fno-delayed-branch
+08078c40 src/mme-becker/stream_reader_state.c .rodata=081dc29c -gcc=2.95 -qnx -O2 -fno-function-cse -fno-delayed-branch
+080790a0 src/mme-becker/wav_parser_init.c -gcc=2.95 -qnx -O1 -fno-function-cse -fno-delayed-branch
+080790e0 src/mme-becker/wav_parser_create.c .rodata=081dc438 -gcc=2.95 -qnx -O2 -fno-function-cse -fno-delayed-branch
+080792c0 src/mme-becker/wav_parser.c -gcc=2.95 -qnx -O2 -fno-function-cse -fno-delayed-branch
+08079a80 src/mme-becker/wav_pad.c -gcc=2.95 -qnx -O2 -fno-function-cse -fno-delayed-branch
+08079e00 src/mme-becker/wav_codec.c -gcc=2.95 -qnx -O2 -fno-function-cse -fno-delayed-branch
+08079f00 src/mme-becker/wav_ima_block.c -gcc=2.95 -qnx -O2 -fno-function-cse -fno-delayed-branch -fno-builtin
+0807a0a0 src/mme-becker/wav_adpcm.c -gcc=2.95 -qnx -O2 -fno-function-cse -fno-delayed-branch
+0807a9a0 src/mme-becker/wav_parser_get_state.c -gcc=2.95 -qnx -O2 -fno-function-cse -fno-delayed-branch
+0807a9c0 src/mme-becker/wav_set_position.c -gcc=2.95 -qnx -O2 -fno-function-cse -fno-delayed-branch
+0807aa40 src/mme-becker/wav_time.c -gcc=2.95 -qnx -O2 -fno-function-cse -fno-delayed-branch
+0807aca0 src/mme-becker/wav_stream.c -gcc=2.95 -qnx -O2 -fno-function-cse -fno-delayed-branch
+0807b5a0 src/mme-becker/wav_iface.c -gcc=2.95 -qnx -O2 -fno-function-cse -fno-delayed-branch
+0807b760 src/mme-becker/gsm_decompress.c -gcc=2.95 -qnx -O2 -fno-delayed-branch -DNeedFunctionPrototypes=1 -I.cache/libgsm-1.0.10/inc
+0807b8e0 src/libgsm/gsm_create.c -gcc=2.95 -qnx -O2 -fno-delayed-branch -DNDEBUG -DWAV49 -DNeedFunctionPrototypes=1 -I.cache/libgsm-1.0.10/inc
+0807b980 .cache/libgsm-1.0.10/src/gsm_decode.c -gcc=2.95 -qnx -O2 -fno-delayed-branch -DNDEBUG -DWAV49 -DNeedFunctionPrototypes=1 -I.cache/libgsm-1.0.10/inc
+0807c900 .cache/libgsm-1.0.10/src/gsm_destroy.c -gcc=2.95 -qnx -O2 -fno-delayed-branch -DNDEBUG -DWAV49 -DNeedFunctionPrototypes=1 -I.cache/libgsm-1.0.10/inc
+0807c920 .cache/libgsm-1.0.10/src/gsm_option.c -gcc=2.95 -qnx -O2 -fno-delayed-branch -DNDEBUG -DWAV49 -DNeedFunctionPrototypes=1 -I.cache/libgsm-1.0.10/inc
+0807c9c0 .cache/libgsm-1.0.10/src/decode.c -gcc=2.95 -qnx -O2 -fno-delayed-branch -DNDEBUG -DWAV49 -DNeedFunctionPrototypes=1 -I.cache/libgsm-1.0.10/inc
+0807cb80 .cache/libgsm-1.0.10/src/long_term.c -gcc=2.95 -qnx -O2 -fno-delayed-branch -DNDEBUG -DWAV49 -DNeedFunctionPrototypes=1 -I.cache/libgsm-1.0.10/inc
+0807db40 .cache/libgsm-1.0.10/src/rpe.c -gcc=2.95 -qnx -O2 -fno-delayed-branch -DNDEBUG -DWAV49 -DNeedFunctionPrototypes=1 -I.cache/libgsm-1.0.10/inc
+0807e6a0 .cache/libgsm-1.0.10/src/short_term.c -gcc=2.95 -qnx -O2 -fno-delayed-branch -DNDEBUG -DWAV49 -DNeedFunctionPrototypes=1 -I.cache/libgsm-1.0.10/inc
+0807f500 .cache/libgsm-1.0.10/src/add.c .rodata=081dc664 -gcc=2.95 -qnx -O2 -fno-delayed-branch -DNDEBUG -DWAV49 -DNeedFunctionPrototypes=1 -I.cache/libgsm-1.0.10/inc
+0807fa20 src/mme-becker/wma9_parser_init.c -gcc=2.95 -qnx -O1 -fno-function-cse -fno-delayed-branch
+0807fa60 src/mme-becker/wma9_parser.c .rodata=081dc980 -gcc=2.95 -qnx -O2 -fno-function-cse -fno-delayed-branch
+08080040 src/mme-becker/wma9_parser_start.c .rodata=081dcb5c -gcc=2.95 -qnx -O2 -fno-function-cse -fno-delayed-branch
+08080440 src/mme-becker/wma9_pad.c .rodata=081dcc9c -gcc=2.95 -qnx -O2 -fno-function-cse -fno-delayed-branch
+08080780 src/mme-becker/wma9_parser_process.c .rodata=081dccc4 -gcc=2.95 -qnx -O2 -fno-function-cse -fno-delayed-branch
+08080e00 src/mme-becker/wma9_time.c -gcc=2.95 -qnx -O2 -fno-function-cse -fno-delayed-branch
+080811c0 src/mme-becker/wma9_stream.c -gcc=2.95 -qnx -O2 -fno-function-cse -fno-delayed-branch
+080817e0 src/mme-becker/wma9_list.c -gcc=2.95 -qnx -O2 -fno-function-cse -fno-delayed-branch
+08082980 src/mme-becker/wma9_meta.c -gcc=2.95 -qnx -O2 -fno-function-cse -fno-delayed-branch
+080a7da0 src/mme-becker/mp4_parser_init.c -gcc=2.95 -qnx -O1 -fno-function-cse -fno-delayed-branch
+080a7de0 src/mme-becker/mp4_vstream.c .rodata=081ea2e8 .data=0822544c -gcc=2.95 -qnx -fno-delayed-branch
+080a9b00 src/mme-becker/mp4_probe.c .rodata=081ea3c4 -gcc=2.95 -qnx -fno-delayed-branch -ftest-coverage
+080aa4c0 src/mme-becker/mp4_meta.c .rodata=081ea3f4 .data=0822547c -gcc=2.95 -qnx -fno-delayed-branch
+080ac660 src/mme-becker/mp4_tracks.c .rodata=081ea574 -gcc=2.95 -qnx -fno-delayed-branch
+080b1220 src/mme-becker/mp4_channel.c -gcc=2.95 -qnx -fno-delayed-branch
+080b4640 src/mme-becker/mp4_output_read.c .rodata=081ea96c -gcc=2.95 -qnx -fno-delayed-branch -ftest-coverage
+080b6880 src/mme-becker/mp4_seek.c .rodata=081ea9d8 -gcc=2.95 -qnx -fno-delayed-branch -ftest-coverage
+080b9c00 src/mme-becker/mp4_control.c .rodata=081eaaf0 .data=08225568 -gcc=2.95 -qnx -fno-delayed-branch
+080ba620 src/mme-becker/mp4av/aac.cpp -gcc=2.95 -Isrc/mme-becker/mp4v2 -qnx -fno-delayed-branch -fno-exceptions -fcheck-new -fhonor-std -fno-builtin -linkonce=
+080bade0 src/mme-becker/mp4av/adts.cpp .rodata=081ead68 .data=08225690 .bss=0822cca0 -gcc=2.95 -Isrc/mme-becker/mp4v2 -qnx -fno-delayed-branch -fno-exceptions -fcheck-new -fhonor-std -fno-builtin -linkonce=__16CMemoryBitstream,GetBuffer__16CMemoryBitstream
+080bb940 src/mme-becker/mp4av/iso639.c .rodata=081eadd8 -gcc=2.95 -qnx -fno-delayed-branch
+080bba00 src/mme-becker/mp4av/mbs.cpp -gcc=2.95 -Isrc/mme-becker/mp4v2 -qnx -fno-delayed-branch -fno-exceptions -fcheck-new -fhonor-std -fno-builtin -linkonce=
+080bbda0 src/mme-becker/mp4v2/mp4.cpp .rodata=081ebdb0 -gcc=2.95 -qnx -fno-delayed-branch -fno-exceptions -fcheck-new -fhonor-std -fno-builtin -filepath=/home/builder/cruisecontrol-bin/projects/mediaware_12.7/svn/lib/mmedia/filters/parsers/mp4_parser -linkonce=MP4Malloc__FUi,MP4Free__FPv,GetVerbosity__7MP4File,SetVerbosity__7MP4FileUi
+080c4220 src/mme-becker/mp4v2/mp4file.cpp .rodata=081ebfb0 .data=082256d8 -gcc=2.95 -qnx -fno-delayed-branch -fno-exceptions -fcheck-new -fhonor-std -fno-builtin -filepath=/home/builder/cruisecontrol-bin/projects/mediaware_12.7/svn/lib/mmedia/filters/parsers/mp4_parser -linkonce=MP4Stralloc__FPCc,MP4GetAbsTimestamp__Fv,Size__8MP4Array,__17MP4Integer32Array,_._17MP4Integer32Array,Add__17MP4Integer32ArrayUi,Delete__17MP4Integer32ArrayUi,__vc__17MP4Integer32ArrayUi,__13MP4TrackArray,_._13MP4TrackArray,Add__13MP4TrackArrayP8MP4Track,Delete__13MP4TrackArrayUi,__vc__13MP4TrackArrayUi,ATOMID__FPCc,STRTOINT32__FPCc,__8MP4Array,Insert__17MP4Integer32ArrayUiUi,Insert__13MP4TrackArrayP8MP4TrackUi,MP4Realloc__FPvUi
+080cf280 src/mme-becker/mp4v2/mp4file_io.cpp .rodata=081ed6dc .data=082256e4 -gcc=2.95 -qnx -fno-delayed-branch -fno-exceptions -fcheck-new -fhonor-std -fno-builtin -filepath=/home/builder/cruisecontrol-bin/projects/mediaware_12.7/svn/lib/mmedia/filters/parsers/mp4_parser -linkonce=
+080d1a40 src/mme-becker/mp4v2/mp4meta.cpp .rodata=081ed8ec .data=082256e8 -gcc=2.95 -qnx -fno-delayed-branch -fno-exceptions -fcheck-new -fhonor-std -fno-builtin -filepath=/home/builder/cruisecontrol-bin/projects/mediaware_12.7/svn/lib/mmedia/filters/parsers/mp4_parser -linkonce=
+080d49e0 src/mme-becker/mp4v2/mp4property.cpp .rodata=081ee58c .gnu.linkonce.d._vt.11MP4Property=08225d70 .gnu.linkonce.d._vt.16MP4BytesProperty=08225a10 .gnu.linkonce.d._vt.16MP4TableProperty=082259a0 .gnu.linkonce.d._vt.17MP4StringProperty=08225a70 .gnu.linkonce.d._vt.18MP4Float32Property=08225ad0 .gnu.linkonce.d._vt.18MP4IntegerProperty=08225dd0 .gnu.linkonce.d._vt.19MP4BitfieldProperty=08225b30 .gnu.linkonce.d._vt.19MP4Integer8Property=08225d10 .gnu.linkonce.d._vt.20MP4Integer16Property=08225cb0 .gnu.linkonce.d._vt.20MP4Integer24Property=08225c50 .gnu.linkonce.d._vt.20MP4Integer32Property=08225bf0 .gnu.linkonce.d._vt.20MP4Integer64Property=08225b90 .gnu.linkonce.d._vt.21MP4DescriptorProperty=08225938 -gcc=2.95 -qnx -fno-delayed-branch -fno-exceptions -fcheck-new -fhonor-std -fno-builtin -filepath=/home/builder/cruisecontrol-bin/projects/mediaware_12.7/svn/lib/mmedia/filters/parsers/mp4_parser -linkonce=__tf11MP4Property,_._19MP4Integer8Property,__tf19MP4Integer8Property,_._20MP4Integer16Property,__tf20MP4Integer16Property,_._20MP4Integer24Property,__tf20MP4Integer24Property,_._20MP4Integer32Property,__tf20MP4Integer32Property,__tf20MP4Integer64Property,_._19MP4BitfieldProperty,__tf19MP4BitfieldProperty,_._18MP4Float32Property,__tf18MP4Float32Property,__tf17MP4StringProperty,__tf16MP4BytesProperty,__tf16MP4TableProperty,__tf21MP4DescriptorProperty,Indent__FP6_FiletUc,MP4Calloc__FUi,_._16MP4Integer8Array,__vc__16MP4Integer8ArrayUi,_._17MP4Integer16Array,__vc__17MP4Integer16ArrayUi,Resize__17MP4Integer32ArrayUi,__vc__17MP4Integer64ArrayUi,_._15MP4Float32Array,__vc__15MP4Float32ArrayUi,__14MP4StringArray,_._14MP4StringArray,Resize__14MP4StringArrayUi,__vc__14MP4StringArrayUi,__13MP4BytesArray,_._13MP4BytesArray,Resize__13MP4BytesArrayUi,__vc__13MP4BytesArrayUi,__18MP4DescriptorArray,_._18MP4DescriptorArray,Add__18MP4DescriptorArrayP13MP4Descriptor,Delete__18MP4DescriptorArrayUi,__vc__18MP4DescriptorArrayUi,_._11MP4Property,GetParentAtom__11MP4Property,SetParentAtom__11MP4PropertyP7MP4Atom,GetName__11MP4Property,IsReadOnly__11MP4Property,SetReadOnly__11MP4Propertyb,IsImplicit__11MP4Property,SetImplicit__11MP4Propertyb,Generate__11MP4Property,__16MP4PropertyArray,_._16MP4PropertyArray,Add__16MP4PropertyArrayP11MP4Property,__vc__16MP4PropertyArrayUi,_._18MP4IntegerProperty,__19MP4Integer8PropertyPc,GetType__19MP4Integer8Property,GetCount__19MP4Integer8Property,SetCount__19MP4Integer8PropertyUi,GetValue__19MP4Integer8PropertyUi,SetValue__19MP4Integer8PropertyUcUi,AddValue__19MP4Integer8PropertyUc,InsertValue__19MP4Integer8PropertyUcUi,DeleteValue__19MP4Integer8PropertyUi,IncrementValue__19MP4Integer8PropertyiUi,Read__19MP4Integer8PropertyP7MP4FileUi,Write__19MP4Integer8PropertyP7MP4FileUi,__20MP4Integer16PropertyPc,GetType__20MP4Integer16Property,GetCount__20MP4Integer16Property,SetCount__20MP4Integer16PropertyUi,GetValue__20MP4Integer16PropertyUi,SetValue__20MP4Integer16PropertyUsUi,AddValue__20MP4Integer16PropertyUs,InsertValue__20MP4Integer16PropertyUsUi,DeleteValue__20MP4Integer16PropertyUi,IncrementValue__20MP4Integer16PropertyiUi,Read__20MP4Integer16PropertyP7MP4FileUi,Write__20MP4Integer16PropertyP7MP4FileUi,__20MP4Integer24PropertyPc,GetType__20MP4Integer24Property,GetCount__20MP4Integer24Property,SetCount__20MP4Integer24PropertyUi,GetValue__20MP4Integer24PropertyUi,SetValue__20MP4Integer24PropertyUiUi,AddValue__20MP4Integer24PropertyUi,InsertValue__20MP4Integer24PropertyUiUi,DeleteValue__20MP4Integer24PropertyUi,IncrementValue__20MP4Integer24PropertyiUi,Read__20MP4Integer24PropertyP7MP4FileUi,Write__20MP4Integer24PropertyP7MP4FileUi,__20MP4Integer32PropertyPc,GetType__20MP4Integer32Property,GetCount__20MP4Integer32Property,SetCount__20MP4Integer32PropertyUi,GetValue__20MP4Integer32PropertyUi,SetValue__20MP4Integer32PropertyUiUi,AddValue__20MP4Integer32PropertyUi,InsertValue__20MP4Integer32PropertyUiUi,DeleteValue__20MP4Integer32PropertyUi,IncrementValue__20MP4Integer32PropertyiUi,Read__20MP4Integer32PropertyP7MP4FileUi,Write__20MP4Integer32PropertyP7MP4FileUi,_._20MP4Integer64Property,__20MP4Integer64PropertyPc,GetType__20MP4Integer64Property,GetCount__20MP4Integer64Property,SetCount__20MP4Integer64PropertyUi,GetValue__20MP4Integer64PropertyUi,SetValue__20MP4Integer64PropertyUxUi,AddValue__20MP4Integer64PropertyUx,InsertValue__20MP4Integer64PropertyUxUi,DeleteValue__20MP4Integer64PropertyUi,IncrementValue__20MP4Integer64PropertyiUi,Read__20MP4Integer64PropertyP7MP4FileUi,Write__20MP4Integer64PropertyP7MP4FileUi,__19MP4BitfieldPropertyPcUc,GetNumBits__19MP4BitfieldProperty,SetNumBits__19MP4BitfieldPropertyUc,__18MP4Float32PropertyPc,GetType__18MP4Float32Property,GetCount__18MP4Float32Property,SetCount__18MP4Float32PropertyUi,GetValue__18MP4Float32PropertyUi,SetValue__18MP4Float32PropertyfUi,AddValue__18MP4Float32Propertyf,InsertValue__18MP4Float32PropertyfUi,IsFixed16Format__18MP4Float32Property,SetFixed16Format__18MP4Float32Propertyb,IsFixed32Format__18MP4Float32Property,SetFixed32Format__18MP4Float32Propertyb,GetType__17MP4StringProperty,GetCount__17MP4StringProperty,GetValue__17MP4StringPropertyUi,AddValue__17MP4StringPropertyPCc,IsCountedFormat__17MP4StringProperty,SetCountedFormat__17MP4StringPropertyb,IsExpandedCountedFormat__17MP4StringProperty,SetExpandedCountedFormat__17MP4StringPropertyb,IsUnicode__17MP4StringProperty,SetUnicode__17MP4StringPropertyb,GetFixedLength__17MP4StringProperty,SetFixedLength__17MP4StringPropertyUi,GetType__16MP4BytesProperty,GetCount__16MP4BytesProperty,GetValue__16MP4BytesPropertyPPUcPUiUi,CopyValue__16MP4BytesPropertyPUcUi,AddValue__16MP4BytesPropertyPCUcUi,GetValueSize__16MP4BytesPropertyUiUi,GetFixedSize__16MP4BytesProperty,GetType__16MP4TableProperty,SetParentAtom__16MP4TablePropertyP7MP4Atom,GetProperty__16MP4TablePropertyUi,GetCount__16MP4TableProperty,SetCount__16MP4TablePropertyUi,GetType__21MP4DescriptorProperty,SetSizeLimit__21MP4DescriptorPropertyUx,GetCount__21MP4DescriptorProperty,SetCount__21MP4DescriptorPropertyUi,SetTags__21MP4DescriptorPropertyUcUc,AppendDescriptor__21MP4DescriptorPropertyP13MP4Descriptor,__tf18MP4IntegerProperty,__16MP4Integer8Array,Add__16MP4Integer8ArrayUc,Insert__16MP4Integer8ArrayUcUi,Delete__16MP4Integer8ArrayUi,Resize__16MP4Integer8ArrayUi,__17MP4Integer16Array,Add__17MP4Integer16ArrayUs,Insert__17MP4Integer16ArrayUsUi,Delete__17MP4Integer16ArrayUi,Resize__17MP4Integer16ArrayUi,__17MP4Integer64Array,_._17MP4Integer64Array,Add__17MP4Integer64ArrayUx,Insert__17MP4Integer64ArrayUxUi,Delete__17MP4Integer64ArrayUi,Resize__17MP4Integer64ArrayUi,__15MP4Float32Array,Add__15MP4Float32Arrayf,Insert__15MP4Float32ArrayfUi,Resize__15MP4Float32ArrayUi,Insert__18MP4DescriptorArrayP13MP4DescriptorUi,Resize__18MP4DescriptorArrayUi,Insert__16MP4PropertyArrayP11MP4PropertyUi,__18MP4IntegerPropertyPc,_vt.11MP4Property,_vt.16MP4BytesProperty,_vt.16MP4TableProperty,_vt.17MP4StringProperty,_vt.18MP4Float32Property,_vt.18MP4IntegerProperty,_vt.19MP4BitfieldProperty,_vt.19MP4Integer8Property,_vt.20MP4Integer16Property,_vt.20MP4Integer24Property,_vt.20MP4Integer32Property,_vt.20MP4Integer64Property,_vt.21MP4DescriptorProperty
+080dc8c0 src/mme-becker/mp4v2/mp4track.cpp .rodata=081eeb58 .gnu.linkonce.d._vt.8MP4Track=08225e30 -gcc=2.95 -qnx -fno-delayed-branch -fno-exceptions -fcheck-new -fhonor-std -fno-builtin -filepath=/home/builder/cruisecontrol-bin/projects/mediaware_12.7/svn/lib/mmedia/filters/parsers/mp4_parser -linkonce=__tf8MP4Track,GetId__8MP4Track,GetFile__8MP4Track,GetTrakAtom__8MP4Track,GetMode__7MP4File,_vt.8MP4Track
+080e1740 src/mme-becker/mp4v2/mp4util.cpp .rodata=081ef6a0 -gcc=2.95 -qnx -fno-delayed-branch -fno-exceptions -fcheck-new -fhonor-std -fno-builtin -filepath=/home/builder/cruisecontrol-bin/projects/mediaware_12.7/svn/lib/mmedia/filters/parsers/mp4_parser -linkonce=tolower=FUN_080e2be0
+080e2c40 src/mme-becker/mp4v2/rtphint.cpp .rodata=081ef9ac .gnu.linkonce.d._vt.15MP4RtpHintTrack=08225e50 .gnu.linkonce.d._vt.10MP4RtpHint=08225e70 .gnu.linkonce.d._vt.12MP4RtpPacket=08225ea0 .gnu.linkonce.d._vt.27MP4RtpSampleDescriptionData=08225ed0 .gnu.linkonce.d._vt.16MP4RtpSampleData=08225f18 .gnu.linkonce.d._vt.19MP4RtpImmediateData=08225f60 .gnu.linkonce.d._vt.14MP4RtpNullData=08225fa8 .gnu.linkonce.d._vt.10MP4RtpData=08225ff0 -gcc=2.95 -qnx -fno-delayed-branch -fno-exceptions -fcheck-new -fhonor-std -fno-builtin -filepath=/home/builder/cruisecontrol-bin/projects/mediaware_12.7/svn/lib/mmedia/filters/parsers/mp4_parser -linkonce=__tf10MP4RtpData,_._14MP4RtpNullData,__tf14MP4RtpNullData,_._19MP4RtpImmediateData,__tf19MP4RtpImmediateData,__tf16MP4RtpSampleData,_._27MP4RtpSampleDescriptionData,__tf27MP4RtpSampleDescriptionData,__tf12MP4RtpPacket,__tf10MP4RtpHint,__tf15MP4RtpHintTrack,strchr__3stdPci,_._10MP4RtpData,GetPacket__10MP4RtpData,WriteEmbeddedData__10MP4RtpDataP7MP4FileUx,__15MP4RtpDataArray,_._15MP4RtpDataArray,Add__15MP4RtpDataArrayP10MP4RtpData,__vc__15MP4RtpDataArrayUi,GetDataSize__14MP4RtpNullData,GetData__14MP4RtpNullDataPUc,_._16MP4RtpSampleData,GetHint__12MP4RtpPacket,__17MP4RtpPacketArray,_._17MP4RtpPacketArray,Add__17MP4RtpPacketArrayP12MP4RtpPacket,__vc__17MP4RtpPacketArrayUi,GetTrack__10MP4RtpHint,GetNumberOfPackets__10MP4RtpHint,IsBFrame__10MP4RtpHint,SetBFrame__10MP4RtpHintb,GetTimestampOffset__10MP4RtpHint,SetTimestampOffset__10MP4RtpHintUi,GetPacket__10MP4RtpHintUs,GetCurrentPacket__10MP4RtpHint,GetRefTrack__15MP4RtpHintTrack,Insert__15MP4RtpDataArrayP10MP4RtpDataUi,Insert__17MP4RtpPacketArrayP12MP4RtpPacketUi,_vt.15MP4RtpHintTrack,_vt.10MP4RtpHint,_vt.12MP4RtpPacket,_vt.27MP4RtpSampleDescriptionData,_vt.16MP4RtpSampleData,_vt.19MP4RtpImmediateData,_vt.14MP4RtpNullData,_vt.10MP4RtpData
+080e9080 src/mme-becker/mp4v2/3gp.cpp .rodata=081f01dc -gcc=2.95 -qnx -fno-delayed-branch -fno-exceptions -fcheck-new -fhonor-std -fno-builtin -filepath=/home/builder/cruisecontrol-bin/projects/mediaware_12.7/svn/lib/mmedia/filters/parsers/mp4_parser -linkonce=
+080e9500 src/mme-becker/mp4v2/atom_root.cpp .rodata=081f03b4 .gnu.linkonce.d._vt.11MP4RootAtom=08226038 -gcc=2.95 -qnx -fno-delayed-branch -fno-exceptions -fcheck-new -fhonor-std -fno-builtin -filepath=/home/builder/cruisecontrol-bin/projects/mediaware_12.7/svn/lib/mmedia/filters/parsers/mp4_parser -linkonce=_._11MP4RootAtom,__tf11MP4RootAtom,__vc__12MP4AtomArrayUi,_vt.11MP4RootAtom
+080e9d80 src/mme-becker/mp4v2/descriptors.cpp .rodata=081f0550 .gnu.linkonce.d._vt.14MP4ODescriptor=08226408 .gnu.linkonce.d._vt.15MP4ESDescriptor=08226348 .gnu.linkonce.d._vt.15MP4IODescriptor=08226448 .gnu.linkonce.d._vt.17MP4IPMPDescriptor=08226148 .gnu.linkonce.d._vt.19MP4IPIPtrDescriptor=08226248 .gnu.linkonce.d._vt.20MP4ESIDIncDescriptor=082263c8 .gnu.linkonce.d._vt.20MP4ESIDRefDescriptor=08226388 .gnu.linkonce.d._vt.20MP4IPMPPtrDescriptor=08226188 .gnu.linkonce.d._vt.21MP4SLConfigDescriptor=08226288 .gnu.linkonce.d._vt.22MP4ContentIdDescriptor=08226208 .gnu.linkonce.d._vt.22MP4DecConfigDescriptor=08226308 .gnu.linkonce.d._vt.22MP4ExtensionDescriptor=08226088 .gnu.linkonce.d._vt.24MP4DecSpecificDescriptor=082262c8 .gnu.linkonce.d._vt.25MP4RegistrationDescriptor=08226108 .gnu.linkonce.d._vt.27MP4SupplContentIdDescriptor=082261c8 .gnu.linkonce.d._vt.28MP4ExtProfileLevelDescriptor=082260c8 -gcc=2.95 -qnx -fno-delayed-branch -fno-exceptions -fcheck-new -fhonor-std -fno-builtin -filepath=/home/builder/cruisecontrol-bin/projects/mediaware_12.7/svn/lib/mmedia/filters/parsers/mp4_parser -linkonce=_._15MP4IODescriptor,__tf15MP4IODescriptor,_._14MP4ODescriptor,__tf14MP4ODescriptor,_._20MP4ESIDIncDescriptor,__tf20MP4ESIDIncDescriptor,_._20MP4ESIDRefDescriptor,__tf20MP4ESIDRefDescriptor,_._15MP4ESDescriptor,__tf15MP4ESDescriptor,_._22MP4DecConfigDescriptor,__tf22MP4DecConfigDescriptor,_._24MP4DecSpecificDescriptor,__tf24MP4DecSpecificDescriptor,_._21MP4SLConfigDescriptor,__tf21MP4SLConfigDescriptor,_._19MP4IPIPtrDescriptor,__tf19MP4IPIPtrDescriptor,_._22MP4ContentIdDescriptor,__tf22MP4ContentIdDescriptor,_._27MP4SupplContentIdDescriptor,__tf27MP4SupplContentIdDescriptor,_._20MP4IPMPPtrDescriptor,__tf20MP4IPMPPtrDescriptor,_._17MP4IPMPDescriptor,__tf17MP4IPMPDescriptor,_._25MP4RegistrationDescriptor,__tf25MP4RegistrationDescriptor,_._28MP4ExtProfileLevelDescriptor,__tf28MP4ExtProfileLevelDescriptor,_._22MP4ExtensionDescriptor,__tf22MP4ExtensionDescriptor,_vt.14MP4ODescriptor,_vt.15MP4ESDescriptor,_vt.15MP4IODescriptor,_vt.17MP4IPMPDescriptor,_vt.19MP4IPIPtrDescriptor,_vt.20MP4ESIDIncDescriptor,_vt.20MP4ESIDRefDescriptor,_vt.20MP4IPMPPtrDescriptor,_vt.21MP4SLConfigDescriptor,_vt.22MP4ContentIdDescriptor,_vt.22MP4DecConfigDescriptor,_vt.22MP4ExtensionDescriptor,_vt.24MP4DecSpecificDescriptor,_vt.25MP4RegistrationDescriptor,_vt.27MP4SupplContentIdDescriptor,_vt.28MP4ExtProfileLevelDescriptor
+080eda40 src/mme-becker/mp4av/h264.cpp .rodata=081f0d98 .data=08226488 -gcc=2.95 -Isrc/mme-becker/mp4v2 -qnx -fno-delayed-branch -fno-exceptions -fcheck-new -fhonor-std -fno-builtin -linkonce=__10CBitstream,_._10CBitstream,init__10CBitstreamPCUcUi,init__10CBitstreamPCUci,GetBits__10CBitstreamUi,PeekBits__10CBitstreamUi,bits_remain__10CBitstream,bookmark__10CBitstreami
+080f03a0 src/mme-becker/mp4v2/isma.cpp .rodata=081f0f54 -gcc=2.95 -qnx -fno-delayed-branch -fno-exceptions -fcheck-new -fhonor-std -fno-builtin -filepath=/home/builder/cruisecontrol-bin/projects/mediaware_12.7/svn/lib/mmedia/filters/parsers/mp4_parser -linkonce=
+080f3380 src/mme-becker/mp4v2/mp4atom.cpp .rodata=081f1604 .gnu.linkonce.d._vt.7MP4Atom=08226588 -gcc=2.95 -qnx -fno-delayed-branch -fno-exceptions -fcheck-new -fhonor-std -fno-builtin -filepath=/home/builder/cruisecontrol-bin/projects/mediaware_12.7/svn/lib/mmedia/filters/parsers/mp4_parser -linkonce=__tf7MP4Atom,isalnum=FUN_080f7e00,__12MP4AtomArray,_._12MP4AtomArray,__16MP4AtomInfoArray,_._16MP4AtomInfoArray,Add__16MP4AtomInfoArrayP11MP4AtomInfo,__vc__16MP4AtomInfoArrayUi,GetFile__7MP4Atom,SetFile__7MP4AtomP7MP4File,GetStart__7MP4Atom,SetStart__7MP4AtomUx,GetEnd__7MP4Atom,SetEnd__7MP4AtomUx,GetSize__7MP4Atom,SetSize__7MP4AtomUx,GetType__7MP4Atom,SetType__7MP4AtomPCc,GetExtendedType__7MP4AtomPUc,SetExtendedType__7MP4AtomPUc,IsUnknownType__7MP4Atom,SetUnknownType__7MP4Atomb,IsRootAtom__7MP4Atom,GetParentAtom__7MP4Atom,SetParentAtom__7MP4AtomP7MP4Atom,AddChildAtom__7MP4AtomP7MP4Atom,InsertChildAtom__7MP4AtomP7MP4AtomUi,DeleteChildAtom__7MP4AtomP7MP4Atom,GetNumberOfChildAtoms__7MP4Atom,GetChildAtom__7MP4AtomUi,GetProperty__7MP4AtomUi,Add__12MP4AtomArrayP7MP4Atom,Insert__12MP4AtomArrayP7MP4AtomUi,Delete__12MP4AtomArrayUi,Insert__16MP4AtomInfoArrayP11MP4AtomInfoUi,_vt.7MP4Atom
+080f8760 src/mme-becker/mp4v2/mp4container.cpp .rodata=081f1d6c .gnu.linkonce.d._vt.12MP4Container=082265d8 -gcc=2.95 -qnx -fno-delayed-branch -fno-exceptions -fcheck-new -fhonor-std -fno-builtin -filepath=/home/builder/cruisecontrol-bin/projects/mediaware_12.7/svn/lib/mmedia/filters/parsers/mp4_parser -linkonce=__tf12MP4Container,__12MP4Container,GetProperty__12MP4ContainerUi,_vt.12MP4Container
+080f94e0 src/mme-becker/mp4v2/mp4descriptor.cpp .rodata=081f1f00 .gnu.linkonce.d._vt.13MP4Descriptor=08226608 -gcc=2.95 -qnx -fno-delayed-branch -fno-exceptions -fcheck-new -fhonor-std -fno-builtin -filepath=/home/builder/cruisecontrol-bin/projects/mediaware_12.7/svn/lib/mmedia/filters/parsers/mp4_parser -linkonce=__tf13MP4Descriptor,GetTag__13MP4Descriptor,SetTag__13MP4DescriptorUc,SetParentAtom__13MP4DescriptorP7MP4Atom,GetProperty__13MP4DescriptorUi,SetProperty__13MP4DescriptorUiP11MP4Property,FindProperty__13MP4DescriptorPCcPP11MP4PropertyPUi,SetReadMutate__13MP4DescriptorUi,Mutate__13MP4Descriptor,_vt.13MP4Descriptor
+080fa580 src/mme-becker/mp4v2/ocidescriptors.cpp .rodata=081f2138 .gnu.linkonce.d._vt.19MP4RatingDescriptor=08226878 .gnu.linkonce.d._vt.20MP4CreatorDescriptor=08226778 .gnu.linkonce.d._vt.20MP4KeywordDescriptor=082268b8 .gnu.linkonce.d._vt.21MP4CreationDescriptor=08226738 .gnu.linkonce.d._vt.21MP4LanguageDescriptor=08226838 .gnu.linkonce.d._vt.22MP4ShortTextDescriptor=082267f8 .gnu.linkonce.d._vt.23MP4UnknownOCIDescriptor=082266b8 .gnu.linkonce.d._vt.24MP4SmpteCameraDescriptor=082266f8 .gnu.linkonce.d._vt.25MP4ContentClassDescriptor=082268f8 .gnu.linkonce.d._vt.25MP4ExpandedTextDescriptor=082267b8 -gcc=2.95 -qnx -fno-delayed-branch -fno-exceptions -fcheck-new -fhonor-std -fno-builtin -filepath=/home/builder/cruisecontrol-bin/projects/mediaware_12.7/svn/lib/mmedia/filters/parsers/mp4_parser -linkonce=_._25MP4ContentClassDescriptor,__tf25MP4ContentClassDescriptor,_._20MP4KeywordDescriptor,__tf20MP4KeywordDescriptor,_._19MP4RatingDescriptor,__tf19MP4RatingDescriptor,_._21MP4LanguageDescriptor,__tf21MP4LanguageDescriptor,_._22MP4ShortTextDescriptor,__tf22MP4ShortTextDescriptor,_._25MP4ExpandedTextDescriptor,__tf25MP4ExpandedTextDescriptor,_._20MP4CreatorDescriptor,__tf20MP4CreatorDescriptor,_._21MP4CreationDescriptor,__tf21MP4CreationDescriptor,_._24MP4SmpteCameraDescriptor,__tf24MP4SmpteCameraDescriptor,_._23MP4UnknownOCIDescriptor,__tf23MP4UnknownOCIDescriptor,_._23MP4CreatorTableProperty,__tf23MP4CreatorTableProperty,__23MP4CreatorTablePropertyPcP19MP4Integer8Property,_vt.19MP4RatingDescriptor,_vt.20MP4CreatorDescriptor,_vt.20MP4KeywordDescriptor,_vt.21MP4CreationDescriptor,_vt.21MP4LanguageDescriptor,_vt.22MP4ShortTextDescriptor,_vt.23MP4UnknownOCIDescriptor,_vt.24MP4SmpteCameraDescriptor,_vt.25MP4ContentClassDescriptor,_vt.25MP4ExpandedTextDescriptor
+080fc580 src/mme-becker/mp4v2/odcommands.cpp .rodata=081f252c .gnu.linkonce.d._vt.21MP4ESRemoveDescriptor=08226938 .gnu.linkonce.d._vt.21MP4ESUpdateDescriptor=08226978 .gnu.linkonce.d._vt.21MP4ODRemoveDescriptor=082269b8 .gnu.linkonce.d._vt.21MP4ODUpdateDescriptor=082269f8 -gcc=2.95 -qnx -fno-delayed-branch -fno-exceptions -fcheck-new -fhonor-std -fno-builtin -filepath=/home/builder/cruisecontrol-bin/projects/mediaware_12.7/svn/lib/mmedia/filters/parsers/mp4_parser -linkonce=_._21MP4ODUpdateDescriptor,__tf21MP4ODUpdateDescriptor,_._21MP4ODRemoveDescriptor,__tf21MP4ODRemoveDescriptor,_._21MP4ESUpdateDescriptor,__tf21MP4ESUpdateDescriptor,_._21MP4ESRemoveDescriptor,__tf21MP4ESRemoveDescriptor,_vt.21MP4ESRemoveDescriptor,_vt.21MP4ESUpdateDescriptor,_vt.21MP4ODRemoveDescriptor,_vt.21MP4ODUpdateDescriptor
+080fce80 src/mme-becker/mp4v2/qosqualifiers.cpp .rodata=081f2698 .gnu.linkonce.d._vt.16MP4QosDescriptor=08226c38 .gnu.linkonce.d._vt.22MP4UnknownQosQualifier=08226a38 .gnu.linkonce.d._vt.23MP4LossProbQosQualifier=08226b78 .gnu.linkonce.d._vt.23MP4MaxDelayQosQualifier=08226bf8 .gnu.linkonce.d._vt.24MP4AvgAUSizeQosQualifier=08226ab8 .gnu.linkonce.d._vt.24MP4MaxAURateQosQualifier=08226a78 .gnu.linkonce.d._vt.24MP4MaxAUSizeQosQualifier=08226af8 .gnu.linkonce.d._vt.25MP4MaxGapLossQosQualifier=08226b38 .gnu.linkonce.d._vt.27MP4PrefMaxDelayQosQualifier=08226bb8 -gcc=2.95 -qnx -fno-delayed-branch -fno-exceptions -fcheck-new -fhonor-std -fno-builtin -filepath=/home/builder/cruisecontrol-bin/projects/mediaware_12.7/svn/lib/mmedia/filters/parsers/mp4_parser -linkonce=_._23MP4QosQualifierProperty,__tf23MP4QosQualifierProperty,_._16MP4QosDescriptor,__tf16MP4QosDescriptor,_._23MP4MaxDelayQosQualifier,__tf23MP4MaxDelayQosQualifier,_._27MP4PrefMaxDelayQosQualifier,__tf27MP4PrefMaxDelayQosQualifier,_._23MP4LossProbQosQualifier,__tf23MP4LossProbQosQualifier,_._25MP4MaxGapLossQosQualifier,__tf25MP4MaxGapLossQosQualifier,_._24MP4MaxAUSizeQosQualifier,__tf24MP4MaxAUSizeQosQualifier,_._24MP4AvgAUSizeQosQualifier,__tf24MP4AvgAUSizeQosQualifier,_._24MP4MaxAURateQosQualifier,__tf24MP4MaxAURateQosQualifier,_._22MP4UnknownQosQualifier,__tf22MP4UnknownQosQualifier,__23MP4QosQualifierPropertyPcUcUcbT4,_vt.16MP4QosDescriptor,_vt.22MP4UnknownQosQualifier,_vt.23MP4LossProbQosQualifier,_vt.23MP4MaxDelayQosQualifier,_vt.24MP4AvgAUSizeQosQualifier,_vt.24MP4MaxAURateQosQualifier,_vt.24MP4MaxAUSizeQosQualifier,_vt.25MP4MaxGapLossQosQualifier,_vt.27MP4PrefMaxDelayQosQualifier
+080fdde0 src/mme-becker/mp4v2/atom_amr.cpp .rodata=081f28f4 .data=08226ce0 .gnu.linkonce.d._vt.10MP4AmrAtom=08226cf0 -gcc=2.95 -qnx -fno-delayed-branch -fno-exceptions -fcheck-new -fhonor-std -fno-builtin -linkonce=_._10MP4AmrAtom,__tf10MP4AmrAtom,_vt.10MP4AmrAtom -filepath=/home/builder/cruisecontrol-bin/projects/mediaware_12.7/svn/lib/mmedia/filters/parsers/mp4_parser
+080fe0a0 src/mme-becker/mp4v2/atom_avc1.cpp .rodata=081f2a20 .data=08226d40 .gnu.linkonce.d._vt.11MP4Avc1Atom=08226d54 -gcc=2.95 -qnx -fno-delayed-branch -fno-exceptions -fcheck-new -fhonor-std -fno-builtin -filepath=/home/builder/cruisecontrol-bin/projects/mediaware_12.7/svn/lib/mmedia/filters/parsers/mp4_parser -linkonce=_._11MP4Avc1Atom,__tf11MP4Avc1Atom,_vt.11MP4Avc1Atom
+080fe4a0 src/mme-becker/mp4v2/atom_avcC.cpp .rodata=081f2b88 .gnu.linkonce.d._vt.11MP4AvcCAtom=08226da4 -gcc=2.95 -qnx -fno-delayed-branch -fno-exceptions -fcheck-new -fhonor-std -fno-builtin -filepath=/home/builder/cruisecontrol-bin/projects/mediaware_12.7/svn/lib/mmedia/filters/parsers/mp4_parser -linkonce=_._11MP4AvcCAtom,__tf11MP4AvcCAtom,__17SizeTablePropertyPcP18MP4IntegerProperty,_._17SizeTableProperty,__tf17SizeTableProperty,ReadEntry__17SizeTablePropertyP7MP4FileUi,_vt.11MP4AvcCAtom
+080fed00 src/mme-becker/mp4v2/atom_d263.cpp .rodata=081f2dd4 .gnu.linkonce.d._vt.11MP4D263Atom=08226e64 -gcc=2.95 -qnx -fno-delayed-branch -fno-exceptions -fcheck-new -fhonor-std -fno-builtin -filepath=/home/builder/cruisecontrol-bin/projects/mediaware_12.7/svn/lib/mmedia/filters/parsers/mp4_parser -linkonce=_._11MP4D263Atom,__tf11MP4D263Atom,_vt.11MP4D263Atom
+080ff100 src/mme-becker/mp4v2/atom_damr.cpp .rodata=081f2f98 .gnu.linkonce.d._vt.11MP4DamrAtom=08226eb4 -gcc=2.95 -qnx -fno-delayed-branch -fno-exceptions -fcheck-new -fhonor-std -fno-builtin -filepath=/home/builder/cruisecontrol-bin/projects/mediaware_12.7/svn/lib/mmedia/filters/parsers/mp4_parser -linkonce=_._11MP4DamrAtom,__tf11MP4DamrAtom,_vt.11MP4DamrAtom
+080ff3c0 src/mme-becker/mp4v2/atom_dref.cpp .rodata=081f30c4 .gnu.linkonce.d._vt.11MP4DrefAtom=08226f04 -gcc=2.95 -qnx -fno-delayed-branch -fno-exceptions -fcheck-new -fhonor-std -fno-builtin -filepath=/home/builder/cruisecontrol-bin/projects/mediaware_12.7/svn/lib/mmedia/filters/parsers/mp4_parser -linkonce=_._11MP4DrefAtom,__tf11MP4DrefAtom,_vt.11MP4DrefAtom
+080ff740 src/mme-becker/mp4v2/atom_elst.cpp .rodata=081f3204 .gnu.linkonce.d._vt.11MP4ElstAtom=08226f54 -gcc=2.95 -qnx -fno-delayed-branch -fno-exceptions -fcheck-new -fhonor-std -fno-builtin -filepath=/home/builder/cruisecontrol-bin/projects/mediaware_12.7/svn/lib/mmedia/filters/parsers/mp4_parser -linkonce=_._11MP4ElstAtom,__tf11MP4ElstAtom,_vt.11MP4ElstAtom
+080ffc00 src/mme-becker/mp4v2/atom_enca.cpp .rodata=081f3334 .data=08226fa4 .gnu.linkonce.d._vt.11MP4EncaAtom=08226fb4 -gcc=2.95 -qnx -fno-delayed-branch -fno-exceptions -fcheck-new -fhonor-std -fno-builtin -filepath=/home/builder/cruisecontrol-bin/projects/mediaware_12.7/svn/lib/mmedia/filters/parsers/mp4_parser -linkonce=_._11MP4EncaAtom,__tf11MP4EncaAtom,_vt.11MP4EncaAtom
+080ffee0 src/mme-becker/mp4v2/atom_encv.cpp .rodata=081f3470 .data=08227004 .gnu.linkonce.d._vt.11MP4EncvAtom=08227018 -gcc=2.95 -qnx -fno-delayed-branch -fno-exceptions -fcheck-new -fhonor-std -fno-builtin -filepath=/home/builder/cruisecontrol-bin/projects/mediaware_12.7/svn/lib/mmedia/filters/parsers/mp4_parser -linkonce=_._11MP4EncvAtom,__tf11MP4EncvAtom,_vt.11MP4EncvAtom
+081002e0 src/mme-becker/mp4v2/atom_free.cpp .rodata=081f35d0 .gnu.linkonce.d._vt.11MP4FreeAtom=08227068 -gcc=2.95 -qnx -fno-delayed-branch -fno-exceptions -fcheck-new -fhonor-std -fno-builtin -filepath=/home/builder/cruisecontrol-bin/projects/mediaware_12.7/svn/lib/mmedia/filters/parsers/mp4_parser -linkonce=_._11MP4FreeAtom,__tf11MP4FreeAtom,_vt.11MP4FreeAtom
+08100580 src/mme-becker/mp4v2/atom_ftyp.cpp .rodata=081f373c .gnu.linkonce.d._vt.11MP4FtypAtom=082270b8 -gcc=2.95 -qnx -fno-delayed-branch -fno-exceptions -fcheck-new -fhonor-std -fno-builtin -filepath=/home/builder/cruisecontrol-bin/projects/mediaware_12.7/svn/lib/mmedia/filters/parsers/mp4_parser -linkonce=_._11MP4FtypAtom,__tf11MP4FtypAtom,_vt.11MP4FtypAtom
+08100ac0 src/mme-becker/mp4v2/atom_hdlr.cpp .rodata=081f3908 .gnu.linkonce.d._vt.11MP4HdlrAtom=08227108 -gcc=2.95 -qnx -fno-delayed-branch -fno-exceptions -fcheck-new -fhonor-std -fno-builtin -filepath=/home/builder/cruisecontrol-bin/projects/mediaware_12.7/svn/lib/mmedia/filters/parsers/mp4_parser -linkonce=_._11MP4HdlrAtom,__tf11MP4HdlrAtom,_vt.11MP4HdlrAtom
+08100e00 src/mme-becker/mp4v2/atom_hinf.cpp .rodata=081f3a1c .gnu.linkonce.d._vt.11MP4HinfAtom=08227158 -gcc=2.95 -qnx -fno-delayed-branch -fno-exceptions -fcheck-new -fhonor-std -fno-builtin -filepath=/home/builder/cruisecontrol-bin/projects/mediaware_12.7/svn/lib/mmedia/filters/parsers/mp4_parser -linkonce=_._11MP4HinfAtom,__tf11MP4HinfAtom,_vt.11MP4HinfAtom
+081010e0 src/mme-becker/mp4v2/atom_hnti.cpp .rodata=081f3b64 .gnu.linkonce.d._vt.11MP4HntiAtom=082271a8 -gcc=2.95 -qnx -fno-delayed-branch -fno-exceptions -fcheck-new -fhonor-std -fno-builtin -filepath=/home/builder/cruisecontrol-bin/projects/mediaware_12.7/svn/lib/mmedia/filters/parsers/mp4_parser -linkonce=_._11MP4HntiAtom,__tf11MP4HntiAtom,_vt.11MP4HntiAtom
+08101320 src/mme-becker/mp4v2/atom_href.cpp .rodata=081f3ce4 .gnu.linkonce.d._vt.11MP4HrefAtom=082271f8 -gcc=2.95 -qnx -fno-delayed-branch -fno-exceptions -fcheck-new -fhonor-std -fno-builtin -filepath=/home/builder/cruisecontrol-bin/projects/mediaware_12.7/svn/lib/mmedia/filters/parsers/mp4_parser -linkonce=_._11MP4HrefAtom,__tf11MP4HrefAtom,_vt.11MP4HrefAtom
+08101500 src/mme-becker/mp4v2/atom_mdat.cpp .rodata=081f3dec .gnu.linkonce.d._vt.11MP4MdatAtom=08227248 -gcc=2.95 -qnx -fno-delayed-branch -fno-exceptions -fcheck-new -fhonor-std -fno-builtin -filepath=/home/builder/cruisecontrol-bin/projects/mediaware_12.7/svn/lib/mmedia/filters/parsers/mp4_parser -linkonce=_._11MP4MdatAtom,__tf11MP4MdatAtom,_vt.11MP4MdatAtom
+081016a0 src/mme-becker/mp4v2/atom_mdhd.cpp .rodata=081f3f4c .gnu.linkonce.d._vt.11MP4MdhdAtom=08227298 -gcc=2.95 -qnx -fno-delayed-branch -fno-exceptions -fcheck-new -fhonor-std -fno-builtin -filepath=/home/builder/cruisecontrol-bin/projects/mediaware_12.7/svn/lib/mmedia/filters/parsers/mp4_parser -linkonce=_._11MP4MdhdAtom,__tf11MP4MdhdAtom,_vt.11MP4MdhdAtom
+08101d20 src/mme-becker/mp4v2/atom_meta.cpp .rodata=081f4088 .gnu.linkonce.d._vt.11MP4DataAtom=08227388 .gnu.linkonce.d._vt.11MP4MeanAtom=08227338 .gnu.linkonce.d._vt.11MP4NameAtom=082272e8 -gcc=2.95 -qnx -fno-delayed-branch -fno-exceptions -fcheck-new -fhonor-std -fno-builtin -filepath=/home/builder/cruisecontrol-bin/projects/mediaware_12.7/svn/lib/mmedia/filters/parsers/mp4_parser -linkonce=_._11MP4DataAtom,__tf11MP4DataAtom,_._11MP4MeanAtom,__tf11MP4MeanAtom,_._11MP4NameAtom,__tf11MP4NameAtom,_vt.11MP4DataAtom,_vt.11MP4MeanAtom,_vt.11MP4NameAtom
+08102280 src/mme-becker/mp4v2/atom_mp4s.cpp .rodata=081f41b8 .gnu.linkonce.d._vt.11MP4Mp4sAtom=082273d8 -gcc=2.95 -qnx -fno-delayed-branch -fno-exceptions -fcheck-new -fhonor-std -fno-builtin -filepath=/home/builder/cruisecontrol-bin/projects/mediaware_12.7/svn/lib/mmedia/filters/parsers/mp4_parser -linkonce=_._11MP4Mp4sAtom,__tf11MP4Mp4sAtom,_vt.11MP4Mp4sAtom
+08102480 src/mme-becker/mp4v2/atom_mp4v.cpp .rodata=081f42c8 .data=08227428 .gnu.linkonce.d._vt.11MP4Mp4vAtom=0822743c -gcc=2.95 -qnx -fno-delayed-branch -fno-exceptions -fcheck-new -fhonor-std -fno-builtin -filepath=/home/builder/cruisecontrol-bin/projects/mediaware_12.7/svn/lib/mmedia/filters/parsers/mp4_parser -linkonce=_._11MP4Mp4vAtom,__tf11MP4Mp4vAtom,_vt.11MP4Mp4vAtom
+08102860 src/mme-becker/mp4v2/atom_mvhd.cpp .rodata=081f4420 .data=0822748c .gnu.linkonce.d._vt.11MP4MvhdAtom=082274d4 -gcc=2.95 -qnx -fno-delayed-branch -fno-exceptions -fcheck-new -fhonor-std -fno-builtin -filepath=/home/builder/cruisecontrol-bin/projects/mediaware_12.7/svn/lib/mmedia/filters/parsers/mp4_parser -linkonce=_._11MP4MvhdAtom,__tf11MP4MvhdAtom,_vt.11MP4MvhdAtom
+08103240 src/mme-becker/mp4v2/atom_rtp.cpp .rodata=081f456c .gnu.linkonce.d._vt.10MP4RtpAtom=08227524 -gcc=2.95 -qnx -fno-delayed-branch -fno-exceptions -fcheck-new -fhonor-std -fno-builtin -filepath=/home/builder/cruisecontrol-bin/projects/mediaware_12.7/svn/lib/mmedia/filters/parsers/mp4_parser -linkonce=_._10MP4RtpAtom,__tf10MP4RtpAtom,_vt.10MP4RtpAtom
+08103d00 src/mme-becker/mp4v2/atom_s263.cpp .rodata=081f476c .data=08227574 .gnu.linkonce.d._vt.11MP4S263Atom=082275a8 -gcc=2.95 -qnx -fno-delayed-branch -fno-exceptions -fcheck-new -fhonor-std -fno-builtin -filepath=/home/builder/cruisecontrol-bin/projects/mediaware_12.7/svn/lib/mmedia/filters/parsers/mp4_parser -linkonce=_._11MP4S263Atom,__tf11MP4S263Atom,_vt.11MP4S263Atom
+08104000 src/mme-becker/mp4v2/atom_sdp.cpp .rodata=081f48a4 .gnu.linkonce.d._vt.10MP4SdpAtom=082275f8 -gcc=2.95 -qnx -fno-delayed-branch -fno-exceptions -fcheck-new -fhonor-std -fno-builtin -filepath=/home/builder/cruisecontrol-bin/projects/mediaware_12.7/svn/lib/mmedia/filters/parsers/mp4_parser -linkonce=_._10MP4SdpAtom,__tf10MP4SdpAtom,_vt.10MP4SdpAtom
+081042c0 src/mme-becker/mp4v2/atom_smi.cpp .rodata=081f4994 .gnu.linkonce.d._vt.10MP4SmiAtom=08227648 -gcc=2.95 -qnx -fno-delayed-branch -fno-exceptions -fcheck-new -fhonor-std -fno-builtin -filepath=/home/builder/cruisecontrol-bin/projects/mediaware_12.7/svn/lib/mmedia/filters/parsers/mp4_parser -linkonce=_._10MP4SmiAtom,__tf10MP4SmiAtom,_vt.10MP4SmiAtom
+08104460 src/mme-becker/mp4v2/atom_sound.cpp .rodata=081f4a88 .data=08227698 .gnu.linkonce.d._vt.12MP4SoundAtom=082276a0 -gcc=2.95 -qnx -fno-delayed-branch -fno-exceptions -fcheck-new -fhonor-std -fno-builtin -filepath=/home/builder/cruisecontrol-bin/projects/mediaware_12.7/svn/lib/mmedia/filters/parsers/mp4_parser -linkonce=_._12MP4SoundAtom,__tf12MP4SoundAtom,_vt.12MP4SoundAtom
+08104b20 src/mme-becker/mp4v2/atom_standard.cpp .rodata=081f4c34 .gnu.linkonce.d._vt.15MP4StandardAtom=082276f0 -gcc=2.95 -qnx -fno-delayed-branch -fno-exceptions -fcheck-new -fhonor-std -fno-builtin -filepath=/home/builder/cruisecontrol-bin/projects/mediaware_12.7/svn/lib/mmedia/filters/parsers/mp4_parser -linkonce=_._15MP4StandardAtom,__tf15MP4StandardAtom,_vt.15MP4StandardAtom
+08106ec0 src/mme-becker/mp4v2/atom_stbl.cpp .rodata=081f5240 .gnu.linkonce.d._vt.11MP4StblAtom=08227740 -gcc=2.95 -qnx -fno-delayed-branch -fno-exceptions -fcheck-new -fhonor-std -fno-builtin -filepath=/home/builder/cruisecontrol-bin/projects/mediaware_12.7/svn/lib/mmedia/filters/parsers/mp4_parser -linkonce=_._11MP4StblAtom,__tf11MP4StblAtom,_vt.11MP4StblAtom
+081071a0 src/mme-becker/mp4v2/atom_stdp.cpp .rodata=081f5378 .gnu.linkonce.d._vt.11MP4StdpAtom=08227790 -gcc=2.95 -qnx -fno-delayed-branch -fno-exceptions -fcheck-new -fhonor-std -fno-builtin -filepath=/home/builder/cruisecontrol-bin/projects/mediaware_12.7/svn/lib/mmedia/filters/parsers/mp4_parser -linkonce=_._11MP4StdpAtom,__tf11MP4StdpAtom,_vt.11MP4StdpAtom
+08107480 src/mme-becker/mp4v2/atom_stsc.cpp .rodata=081f5480 .gnu.linkonce.d._vt.11MP4StscAtom=082277e0 -gcc=2.95 -qnx -fno-delayed-branch -fno-exceptions -fcheck-new -fhonor-std -fno-builtin -filepath=/home/builder/cruisecontrol-bin/projects/mediaware_12.7/svn/lib/mmedia/filters/parsers/mp4_parser -linkonce=_._11MP4StscAtom,__tf11MP4StscAtom,_vt.11MP4StscAtom
+08107940 src/mme-becker/mp4v2/atom_stsd.cpp .rodata=081f55bc .gnu.linkonce.d._vt.11MP4StsdAtom=08227830 -gcc=2.95 -qnx -fno-delayed-branch -fno-exceptions -fcheck-new -fhonor-std -fno-builtin -filepath=/home/builder/cruisecontrol-bin/projects/mediaware_12.7/svn/lib/mmedia/filters/parsers/mp4_parser -linkonce=_._11MP4StsdAtom,__tf11MP4StsdAtom,_vt.11MP4StsdAtom
+08107ca0 src/mme-becker/mp4v2/atom_stsz.cpp .rodata=081f5734 .gnu.linkonce.d._vt.11MP4StszAtom=08227880 -gcc=2.95 -qnx -fno-delayed-branch -fno-exceptions -fcheck-new -fhonor-std -fno-builtin -filepath=/home/builder/cruisecontrol-bin/projects/mediaware_12.7/svn/lib/mmedia/filters/parsers/mp4_parser -linkonce=_._11MP4StszAtom,__tf11MP4StszAtom,_vt.11MP4StszAtom
+08108040 src/mme-becker/mp4v2/atom_tfhd.cpp .rodata=081f583c .gnu.linkonce.d._vt.11MP4TfhdAtom=082278d0 -gcc=2.95 -qnx -fno-delayed-branch -fno-exceptions -fcheck-new -fhonor-std -fno-builtin -filepath=/home/builder/cruisecontrol-bin/projects/mediaware_12.7/svn/lib/mmedia/filters/parsers/mp4_parser -linkonce=_._11MP4TfhdAtom,__tf11MP4TfhdAtom,_vt.11MP4TfhdAtom
+08108460 src/mme-becker/mp4v2/atom_tkhd.cpp .rodata=081f5994 .data=08227920 .gnu.linkonce.d._vt.11MP4TkhdAtom=08227948 -gcc=2.95 -qnx -fno-delayed-branch -fno-exceptions -fcheck-new -fhonor-std -fno-builtin -filepath=/home/builder/cruisecontrol-bin/projects/mediaware_12.7/svn/lib/mmedia/filters/parsers/mp4_parser -linkonce=_._11MP4TkhdAtom,__tf11MP4TkhdAtom,_vt.11MP4TkhdAtom
+08108d80 src/mme-becker/mp4v2/atom_treftype.cpp .rodata=081f5af0 .gnu.linkonce.d._vt.15MP4TrefTypeAtom=08227998 -gcc=2.95 -qnx -fno-delayed-branch -fno-exceptions -fcheck-new -fhonor-std -fno-builtin -filepath=/home/builder/cruisecontrol-bin/projects/mediaware_12.7/svn/lib/mmedia/filters/parsers/mp4_parser -linkonce=_._15MP4TrefTypeAtom,__tf15MP4TrefTypeAtom,_vt.15MP4TrefTypeAtom
+08109080 src/mme-becker/mp4v2/atom_trun.cpp .rodata=081f5bf0 .gnu.linkonce.d._vt.11MP4TrunAtom=082279e8 -gcc=2.95 -qnx -fno-delayed-branch -fno-exceptions -fcheck-new -fhonor-std -fno-builtin -filepath=/home/builder/cruisecontrol-bin/projects/mediaware_12.7/svn/lib/mmedia/filters/parsers/mp4_parser -linkonce=_._11MP4TrunAtom,__tf11MP4TrunAtom,_vt.11MP4TrunAtom
+081094e0 src/mme-becker/mp4v2/atom_udta.cpp .rodata=081f5d50 .gnu.linkonce.d._vt.11MP4UdtaAtom=08227a38 -gcc=2.95 -qnx -fno-delayed-branch -fno-exceptions -fcheck-new -fhonor-std -fno-builtin -filepath=/home/builder/cruisecontrol-bin/projects/mediaware_12.7/svn/lib/mmedia/filters/parsers/mp4_parser -linkonce=_._11MP4UdtaAtom,__tf11MP4UdtaAtom,_vt.11MP4UdtaAtom
+081096c0 src/mme-becker/mp4v2/atom_url.cpp .rodata=081f5e60 .gnu.linkonce.d._vt.10MP4UrlAtom=08227a88 -gcc=2.95 -qnx -fno-delayed-branch -fno-exceptions -fcheck-new -fhonor-std -fno-builtin -filepath=/home/builder/cruisecontrol-bin/projects/mediaware_12.7/svn/lib/mmedia/filters/parsers/mp4_parser -linkonce=_._10MP4UrlAtom,__tf10MP4UrlAtom,_vt.10MP4UrlAtom
+08109980 src/mme-becker/mp4v2/atom_urn.cpp .rodata=081f5f4c .gnu.linkonce.d._vt.10MP4UrnAtom=08227ad8 -gcc=2.95 -qnx -fno-delayed-branch -fno-exceptions -fcheck-new -fhonor-std -fno-builtin -filepath=/home/builder/cruisecontrol-bin/projects/mediaware_12.7/svn/lib/mmedia/filters/parsers/mp4_parser -linkonce=_._10MP4UrnAtom,__tf10MP4UrnAtom,_vt.10MP4UrnAtom
+08109be0 src/mme-becker/mp4v2/atom_video.cpp .rodata=081f6048 .data=08227b28 .gnu.linkonce.d._vt.12MP4VideoAtom=08227b38 -gcc=2.95 -qnx -fno-delayed-branch -fno-exceptions -fcheck-new -fhonor-std -fno-builtin -filepath=/home/builder/cruisecontrol-bin/projects/mediaware_12.7/svn/lib/mmedia/filters/parsers/mp4_parser -linkonce=_._12MP4VideoAtom,__tf12MP4VideoAtom,_vt.12MP4VideoAtom
+0810a020 src/mme-becker/mp4v2/atom_vmhd.cpp .rodata=081f61a4 .gnu.linkonce.d._vt.11MP4VmhdAtom=08227b88 -gcc=2.95 -qnx -fno-delayed-branch -fno-exceptions -fcheck-new -fhonor-std -fno-builtin -filepath=/home/builder/cruisecontrol-bin/projects/mediaware_12.7/svn/lib/mmedia/filters/parsers/mp4_parser -linkonce=_._11MP4VmhdAtom,__tf11MP4VmhdAtom,_vt.11MP4VmhdAtom
+0810a1a0 src/mme-becker/mpega_parser_init.c -gcc=2.95 -qnx -O1 -fno-function-cse -fno-delayed-branch
+0810a1e0 src/mme-becker/mpega_parser_util.c -gcc=2.95 -qnx -O2 -fno-function-cse -fno-delayed-branch
+0810a540 src/mme-becker/mpega_xing_parse.c -gcc=2.95 -qnx -O2 -fno-delayed-branch
+0810a6e0 src/mme-becker/mpega_destroy.c -gcc=2.95 -qnx -O2 -fno-function-cse -fno-delayed-branch
+0810a7c0 src/mme-becker/mpega_create.c .rodata=081f6b5c -gcc=2.95 -qnx -O2 -fno-delayed-branch
+0810a980 src/mme-becker/mpega_scansize.c .rodata=081f6b8c -gcc=2.95 -qnx -O2 -fno-function-cse -fno-delayed-branch
+0810b120 src/mme-becker/mpega_count_frames.c -gcc=2.95 -qnx -O2 -fno-function-cse -fno-delayed-branch
+0810b1a0 src/mme-becker/mpega_sync_frame_size.c -gcc=2.95 -qnx -O2 -fno-function-cse -fno-delayed-branch
+0810b280 src/mme-becker/mpega_find_header.c -gcc=2.95 -qnx -O2 -fno-function-cse -fno-delayed-branch
+0810b4e0 src/mme-becker/mpega_memdup.c -gcc=2.95 -qnx -O2 -fno-function-cse -fno-delayed-branch
+0810b540 src/mme-becker/mpega_tags_free.c -gcc=2.95 -qnx -O2 -fno-function-cse -fno-delayed-branch
+0810b5e0 src/mme-becker/mpega_genre.c -gcc=2.95 -qnx -O2 -fno-function-cse -fno-delayed-branch
+0810d980 src/mme-becker/mpega_scan.c .rodata=081f6dec -gcc=2.95 -qnx -O2 -fno-function-cse -fno-delayed-branch
+0810dec0 src/mme-becker/mpega_read_metadata.c -gcc=2.95 -qnx -O2 -fno-function-cse -fno-delayed-branch
+0810e000 src/mme-becker/mpega_iface.c .rodata=081f6ea4 -gcc=2.95 -qnx -O2 -fno-function-cse -fno-delayed-branch
+0810eda0 src/mme-becker/mpega_pad.c -gcc=2.95 -qnx -O2 -fno-function-cse -fno-delayed-branch
+0810f740 src/mme-becker/mpega_time.c -gcc=2.95 -qnx -O2 -fno-function-cse -fno-delayed-branch
+0810faa0 src/mme-becker/mpega_stream.c .rodata=081f6f3c -gcc=2.95 -qnx -O2 -fno-function-cse -fno-delayed-branch
+08110460 src/mme-becker/mpega_parser_ifaces.c .rodata=081f6f80 -gcc=2.95 -qnx -O2 -fno-function-cse -fno-delayed-branch
+08110620 src/mme-becker/plss_none.c -gcc=2.95 -qnx -O1 -fno-function-cse -fno-delayed-branch
+08110680 src/mme-becker/plss_m3u.c .rodata=081f7110 -gcc=2.95 -qnx -O1 -fno-function-cse -fno-delayed-branch
+08110cc0 src/mme-becker/plss_pls.c .rodata=081f72c4 -gcc=2.95 -qnx -O1 -fno-function-cse -fno-delayed-branch
+08111520 src/mme-becker/plss_mediafsdir.c .rodata=081f74f0 -gcc=2.95 -qnx -O1 -fno-function-cse -fno-delayed-branch
+08111c20 src/mme-becker/mds_none.c .rodata=081f77c8 .data=08228074 -gcc=2.95 -qnx -O1 -fno-function-cse -fno-delayed-branch
+08112360 src/qdb/qdb_connect.c .rodata=081f7a9c -gcc=2.95 -qnx -O1 -fno-function-cse -fno-delayed-branch
+08112800 src/qdb/qdb.c .rodata=081f7aac -gcc=2.95 -qnx -O1 -fno-function-cse -fno-delayed-branch
+08114840 src/qdb/printf.c .rodata=081f7c64 -gcc=2.95 -qnx -O1 -fno-function-cse -fno-delayed-branch
+08115ea0 src/mme-becker/dvdifo_parental_level.c .rodata=081f7d80 -gcc=2.95 -qnx -O1 -fno-function-cse -fno-delayed-branch
+081168a0 src/mme-becker/dvdifo_getRating.c -gcc=2.95 -qnx -O1 -fno-function-cse -fno-delayed-branch
+0811dbc0 src/mme-becker/mmf_init.c .rodata=081f9710 -gcc=2.95 -qnx -O1 -fno-function-cse -fno-delayed-branch
+0811dc80 src/mme-becker/mmf_getRating.c -gcc=2.95 -qnx -O1 -fno-function-cse -fno-delayed-branch
+0811dcc0 src/mme-becker/mmf_getFileMetaData.c .rodata=081f971c -gcc=2.95 -qnx -O1 -fno-function-cse -fno-delayed-branch
+0811e1e0 src/mme-becker/getFileField.c .rodata=081f98d0 -gcc=2.95 -qnx -O1 -fno-function-cse -fno-delayed-branch
+0811e4c0 src/mme-becker/mds_cdtext.c .rodata=081f9994 -gcc=2.95 -qnx -O1 -fno-function-cse -fno-delayed-branch
+0811f480 src/mme-becker/mediafs.c .rodata=081f9dc4 -gcc=2.95 -qnx -O1 -fno-function-cse -fno-delayed-branch
+0811f880 src/mme-becker/gracenote_load_classical_config.c .rodata=081f9f18 -gcc=2.95 -qnx -O1 -fno-function-cse -fno-delayed-branch
+0811fb00 src/mme-becker/gracenote_genre_is_classical.c -gcc=2.95 -qnx -O1 -fno-function-cse -fno-delayed-branch
+0811fb80 src/mme-becker/gracenote_getRating.c -gcc=2.95 -qnx -O1 -fno-function-cse -fno-delayed-branch
+0811fea0 src/mme-becker/gracenote_dolookup.c .rodata=081fa17c -gcc=2.95 -qnx -O1 -fno-function-cse -fno-delayed-branch
+08120ce0 src/mme-becker/gracenote_updateMediastoreMetaData.c .rodata=081fa458 -gcc=2.95 -qnx -O1 -fno-function-cse -fno-delayed-branch
+08154bc0 .cache/zlib-1.1.3/compress.c .rodata=081fc6e0 -gcc=nto2.95 -qnx -O -fno-delayed-branch -fno-function-cse -include=src/gnzlib/gnzlib.h -redefine-sym=memcpy=gnmem_memcpy -I.cache/zlib-1.1.3
+0815c360 src/gnzlib/deflate.c .rodata=081fc738 .data=08229ea0 -gcc=2.95 -qnx -O -fno-delayed-branch -fno-function-cse -fno-builtin -leaf=putShortMSB,longest_match -include=src/gnzlib/gnzlib.h -redefine-sym=memcpy=gnmem_memcpy -I.cache/zlib-1.1.3
+08161420 .cache/zlib-1.1.3/trees.c .rodata=081fc984 .data=08229ee4 -gcc=2.95 -qnx -O -fno-delayed-branch -fno-function-cse -leaf=tr_static_init,init_block,pqdownheap,gen_bitlen,scan_tree,send_tree,compress_block,gnzlib__tr_tally,set_data_type,bi_reverse,bi_flush,bi_windup -include=src/gnzlib/gnzlib.h -redefine-sym=memcpy=gnmem_memcpy -I.cache/zlib-1.1.3
+08163200 .cache/zlib-1.1.3/uncompr.c .rodata=081fd3b4 -gcc=nto2.95 -qnx -O -fno-delayed-branch -fno-function-cse -include=src/gnzlib/gnzlib.h -redefine-sym=memcpy=gnmem_memcpy -I.cache/zlib-1.1.3
+081632a0 src/gnzlib/zutil.c .rodata=081fd3bc .data=08229f20 -gcc=2.95 -leaf=gnzlib_zlibVersion,gnzlib_zError -qnx -O -fno-delayed-branch -fno-function-cse -include=src/gnzlib/gnzlib.h -redefine-sym=memcpy=gnmem_memcpy -I.cache/zlib-1.1.3
+08163360 .cache/zlib-1.1.3/adler32.c -gcc=nto2.95 -qnx -O -fno-delayed-branch -fno-function-cse -include=src/gnzlib/gnzlib.h -redefine-sym=memcpy=gnmem_memcpy -I.cache/zlib-1.1.3
+08163680 src/gnltc/dh.c .rodata=081fd44e -gcc=2.95 -qnx -O -fno-delayed-branch -fno-function-cse -include=src/gnltc/tommath.h
+081640a0 .cache/zlib-1.1.3/inflate.c .rodata=081fd4b4 -gcc=nto2.95 -qnx -O -fno-delayed-branch -fno-function-cse -include=src/gnzlib/gnzlib.h -redefine-sym=memcpy=gnmem_memcpy -I.cache/zlib-1.1.3
+08164fc0 src/gnltc/bn_mp_exptmod.c -gcc=2.95 -qnx -O -fno-delayed-branch -fno-function-cse -include=src/gnltc/tommath.h
+081661c0 .cache/libtommath-0.30/bn_mp_montgomery_setup.c -gcc=2.95 -qnx -O -fno-delayed-branch -fno-function-cse -fcall-used-pr -include=src/gnltc/tommath.h
+081662c0 .cache/zlib-1.1.3/infblock.c .rodata=081fd528 -gcc=nto2.95 -qnx -O -fno-delayed-branch -fno-function-cse -include=src/gnzlib/gnzlib.h -redefine-sym=memcpy=gnmem_memcpy -I.cache/zlib-1.1.3
+08167040 .cache/zlib-1.1.3/infcodes.c .rodata=081fd5e8 -gcc=nto2.95 -qnx -O -fno-delayed-branch -fno-function-cse -include=src/gnzlib/gnzlib.h -redefine-sym=memcpy=gnmem_memcpy -I.cache/zlib-1.1.3
+08167600 .cache/zlib-1.1.3/inffast.c .rodata=081fd61c -gcc=nto2.95 -qnx -O -fno-delayed-branch -fno-function-cse -include=src/gnzlib/gnzlib.h -redefine-sym=memcpy=gnmem_memcpy -I.cache/zlib-1.1.3
+08167960 .cache/zlib-1.1.3/inftrees.c .rodata=081fd650 .data=08229f48 -gcc=nto2.95 -qnx -O -fno-delayed-branch -fno-function-cse -include=src/gnzlib/gnzlib.h -redefine-sym=memcpy=gnmem_memcpy -I.cache/zlib-1.1.3
+08168080 .cache/zlib-1.1.3/infutil.c .data=0822b050 -gcc=nto2.95 -qnx -O -fno-delayed-branch -fno-function-cse -include=src/gnzlib/gnzlib.h -redefine-sym=memcpy=gnmem_memcpy -I.cache/zlib-1.1.3
+0816c740 src/mme-becker/mss_devb.c -gcc=2.95 -qnx -O1 -fno-function-cse -fno-delayed-branch
+0816c8a0 src/mme-becker/mss_fsrecurse.c -gcc=2.95 -qnx -O1 -fno-function-cse -fno-delayed-branch
+0816c940 src/mme-becker/mss_fsrecurse_sync_files.c -gcc=2.95 -qnx -O1 -fno-function-cse -fno-delayed-branch
+0816ca00 src/mme-becker/mss_fsrecurse_sync_metadata.c .rodata=081ff268 -gcc=2.95 -qnx -O1 -fno-function-cse -fno-delayed-branch
+0816cca0 src/mme-becker/mss_bfs_sync_pass1.c .rodata=081ff378 -gcc=2.95 -qnx -O1 -fno-function-cse -fno-delayed-branch
+0816efe0 src/mme-becker/mss_bfsrecurse_sync_file_1.c .rodata=081ffffc -gcc=2.95 -qnx -O1 -fno-function-cse -fno-delayed-branch
+0816fa40 src/mme-becker/mss_bfsrecurse_sync_file_2.c .rodata=082002fc -gcc=2.95 -qnx -O1 -fno-function-cse -fno-delayed-branch
+0816fd20 src/mme-becker/mss_bfsrecurse_sync_playlists.c .rodata=0820037c -gcc=2.95 -qnx -O1 -fno-function-cse -fno-delayed-branch
+08171140 src/mme-becker/mss_fsrecurse_syncplaylists.c .rodata=08200c3c -gcc=2.95 -qnx -O1 -fno-function-cse -fno-delayed-branch
+08171340 src/mme-becker/db_list_delete.c .rodata=08200ca0 -gcc=2.95 -qnx -O1 -fno-function-cse -fno-delayed-branch
+08171780 src/mme-becker/folder_has_changed.c .rodata=08200eb8 -gcc=2.95 -qnx -O1 -fno-function-cse -fno-delayed-branch
+081739e0 src/mme-becker/mss_audiocd.c .rodata=0820145c -gcc=2.95 -qnx -O1 -fno-function-cse -fno-delayed-branch
+08173e40 src/mme-becker/mss_dvdvideo.c .rodata=082015c0 -gcc=2.95 -qnx -O1 -fno-function-cse -fno-delayed-branch
+08174320 src/mme-becker/mss_dvdaudio.c .rodata=082017ac -gcc=2.95 -qnx -O1 -fno-function-cse -fno-delayed-branch
+08174720 src/mme-becker/mss_vcd.c .rodata=082018b8 -gcc=2.95 -qnx -O1 -fno-function-cse -fno-delayed-branch
+08174ac0 src/mme-becker/mss_ipod.c .rodata=08201a2c .data=0822b904 -gcc=2.95 -qnx -O1 -fno-function-cse -fno-delayed-branch
+081771e0 src/mme-becker/mss_mediafs.c .rodata=08202500 -gcc=2.95 -qnx -O1 -fno-function-cse -fno-delayed-branch
+08177580 src/mme-becker/mss_mediafs2wire.c .rodata=082025f0 -gcc=2.95 -qnx -O1 -fno-function-cse -fno-delayed-branch
+08177a60 src/mme-becker/mss_bluetooth_init.c -gcc=2.95 -O1 -fno-function-cse -fno-delayed-branch
+08177a80 src/mme-becker/mss_bluetooth_probe.c -gcc=2.95 -O1 -fno-function-cse -fno-delayed-branch
+08177ac0 src/mme-becker/mss_bluetooth_getid.c -gcc=2.95 -O1 -fno-function-cse -fno-delayed-branch
+08177b00 src/mme-becker/mss_bluetooth_iswritable.c -gcc=2.95 -O1 -fno-function-cse -fno-delayed-branch
+08177b20 src/mme-becker/mss_bluetooth_getcapabilities.c -gcc=2.95 -O1 -fno-function-cse -fno-delayed-branch
+08177b60 src/mme-becker/mss_bluetooth_getname.c -gcc=2.95 -O1 -fno-function-cse -fno-delayed-branch
+08177ba0 src/mme-becker/mss_bluetooth_sync.c -gcc=2.95 -O1 -fno-function-cse -fno-delayed-branch
+08177d40 src/mme-becker/mss_bluetooth_getgraphtype.c -gcc=2.95 -O1 -fno-function-cse -fno-delayed-branch
+08177d60 src/mme-becker/mss_nosync.c .rodata=08202970 -gcc=2.95 -qnx -O1 -fno-function-cse -fno-delayed-branch
+08178340 src/mme-becker/mmdev_fs_changer.c .rodata=08202b30 .data=0822b930 -gcc=2.95 -qnx -O1 -fno-function-cse -fno-delayed-branch
+0817a7a0 src/mme-becker/mmdev_hb_srvr_changer.c .rodata=082038e8 .data=0822b9b4 -gcc=2.95 -qnx -O1 -fno-function-cse -fno-delayed-branch
+0817d060 src/mme-becker/browse_fs.c .rodata=082046a8 -gcc=2.95 -qnx -O1 -fno-function-cse -fno-delayed-branch
+0817e420 src/mme-becker/ievents_limit_max_avail_msid.c .rodata=08204d60 -gcc=2.95 -qnx -O1 -fno-function-cse -fno-delayed-branch
+0817e500 src/mme-becker/ievents_prune_mediastores.c .rodata=08204e2c -gcc=2.95 -qnx -O1 -fno-function-cse -fno-delayed-branch
+0817e760 src/mme-becker/ievents_syncedinterval.c .rodata=08205008 -gcc=2.95 -qnx -O1 -fno-function-cse -fno-delayed-branch
+0817e7a0 src/mme-becker/msx_ipod.c .rodata=0820502c .data=0822b9e0 -gcc=2.95 -qnx -O1 -fno-function-cse -fno-delayed-branch
+0817f360 src/mme-becker/audiocd.c .rodata=08205404 -gcc=2.95 -qnx -O1 -fno-function-cse -fno-delayed-branch
+0817f820 src/mme-becker/browse.c .rodata=08205498 .data=0822b9e4 -gcc=2.95 -qnx -O1 -fno-function-cse -fno-delayed-branch
+081807c0 src/mme-becker/browse_getbid.c .rodata=08205ae4 -gcc=2.95 -qnx -O1 -fno-function-cse -fno-delayed-branch
+08181020 src/mme-becker/char_convert.c .rodata=08205dac .data=0822b9f4 -gcc=2.95 -qnx -O1 -fno-function-cse -fno-delayed-branch
+08181780 src/mme-becker/conf.c .rodata=08206284 .data=0822ba00 -gcc=2.95 -qnx -O1 -fno-function-cse -fno-delayed-branch
+08182e60 src/mme-becker/conf_get.c .rodata=082076cc -gcc=2.95 -qnx -O1 -fno-function-cse -fno-delayed-branch
+08183c60 src/mme-becker/device_detection.c .rodata=082079d0 .data=0822bb40 -gcc=2.95 -qnx -O1 -fno-function-cse -fno-delayed-branch
+08184340 src/mme-becker/device_detection_stop.c .rodata=08207d74 -gcc=2.95 -qnx -O1 -fno-function-cse -fno-delayed-branch
+081844c0 src/mme-becker/explore.c .rodata=08207df4 .data=0822bb50 -gcc=2.95 -qnx -O1 -fno-function-cse -fno-delayed-branch
+08184ce0 src/mme-becker/explore_session.c .rodata=08208144 -gcc=2.95 -qnx -O1 -fno-function-cse -fno-delayed-branch
+081858e0 src/mme-becker/explore_dispatch.c .rodata=08208690 -gcc=2.95 -qnx -O1 -fno-function-cse -fno-delayed-branch
+08185a20 src/mme-becker/mme_util.c .rodata=082086c8 .data=0822bb60 -gcc=2.95 -qnx -O1 -fno-function-cse -fno-delayed-branch
+08186300 src/mme-becker/fs_id.c .rodata=082089ec .data=0822bb68 -gcc=2.95 -qnx -O1 -fno-function-cse -fno-delayed-branch
+08186ee0 src/mme-becker/mcd_monitor.c .rodata=08208da8 .data=0822bb74 -gcc=2.95 -qnx -O1 -fno-function-cse -fno-delayed-branch
+08188d00 src/md5/md5.c -gcc=2.95 -qnx -O -fno-delayed-branch
+081897e0 src/mme-becker/md5_file_hash.c -gcc=2.95 -qnx -O1 -fno-function-cse -fno-delayed-branch
+081898e0 src/mme-becker/metadata.c .rodata=08209750 -gcc=2.95 -qnx -O1 -fno-function-cse -fno-delayed-branch
+08189e60 src/mme-becker/mme_load_mds.c .rodata=08209820 -gcc=2.95 -qnx -O1 -fno-function-cse -fno-delayed-branch
+0818a180 src/mme-becker/mme_main.c .rodata=08209964 .data=0822bb90 -gcc=2.95 -qnx -O1 -fno-function-cse -fno-delayed-branch
+0818afa0 src/mme-becker/mmpl_sync_status.c .rodata=08209e38 .data=0822bbc0 -gcc=2.95 -qnx -O1 -fno-function-cse -fno-delayed-branch
+0818b300 src/mme-becker/mmpl_connect.c .rodata=08209edc .data=0822bbd8 -gcc=2.95 -qnx -O1 -fno-function-cse -fno-delayed-branch
+0818bd80 src/mme-becker/mmpl_ms.c .rodata=0820a3c4 -gcc=2.95 -qnx -O1 -fno-function-cse -fno-delayed-branch
+0818c620 src/mme-becker/mmpl_folders.c .rodata=0820a6c8 -gcc=2.95 -qnx -O1 -fno-function-cse -fno-delayed-branch
+0818d140 src/mme-becker/mmpl_folders_sync.c .rodata=0820ad10 -gcc=2.95 -qnx -O1 -fno-function-cse -fno-delayed-branch
+0818e100 src/mme-becker/mmpl_ms_sync.c .rodata=0820b2c8 -gcc=2.95 -qnx -O1 -fno-function-cse -fno-delayed-branch
+0818e520 src/mme-becker/mmpl_ms_info.c .rodata=0820b478 -gcc=2.95 -qnx -O1 -fno-function-cse -fno-delayed-branch
+0818f140 src/mme-becker/mmpl_lookup.c .rodata=0820bd30 -gcc=2.95 -qnx -O1 -fno-function-cse -fno-delayed-branch
+0818f7c0 src/mme-becker/mmpl_plugins.c .rodata=0820c00c -gcc=2.95 -qnx -O1 -fno-function-cse -fno-delayed-branch
+0818fa20 src/mme-becker/mmpl_audiocd.c .rodata=0820c0a8 -gcc=2.95 -qnx -O1 -fno-function-cse -fno-delayed-branch
+08191cc0 src/mme-becker/mmpl_folder_make.c .rodata=0820ceb4 -gcc=2.95 -qnx -O1 -fno-function-cse -fno-delayed-branch
+08192600 src/mme-becker/mmpl_languages.c .rodata=0820d438 -gcc=2.95 -qnx -O1 -fno-function-cse -fno-delayed-branch
+08193100 src/mme-becker/mmpl_metadata.c .rodata=0820db28 -gcc=2.95 -qnx -O1 -fno-function-cse -fno-delayed-branch
+08193360 src/mme-becker/mme_ms_lock.c .rodata=0820dc30 .data=0822bbe0 -gcc=2.95 -qnx -O1 -fno-function-cse -fno-delayed-branch
+08193c60 src/mme-becker/ms_cache.c .rodata=0820dea4 -gcc=2.95 -qnx -O1 -fno-function-cse -fno-delayed-branch
+08194060 src/mme-becker/ms_slots.c .rodata=0820df70 -gcc=2.95 -qnx -O1 -fno-function-cse -fno-delayed-branch
+081944c0 src/mme-becker/ms_entry_update.c .rodata=0820e2e4 -gcc=2.95 -qnx -O1 -fno-function-cse -fno-delayed-branch
+08194780 src/mme-becker/ms_event_emit.c .rodata=0820e564 -gcc=2.95 -qnx -O1 -fno-function-cse -fno-delayed-branch
+08194900 src/mme-becker/ms_attempt_sync.c .rodata=0820e600 -gcc=2.95 -qnx -O1 -fno-function-cse -fno-delayed-branch
+08194a60 src/mme-becker/ms_id_instance.c .rodata=0820e67c -gcc=2.95 -qnx -O1 -fno-function-cse -fno-delayed-branch
+08194ca0 src/mme-becker/update_identifier.c .rodata=0820e744 -gcc=2.95 -qnx -O1 -fno-function-cse -fno-delayed-branch
+08194fc0 src/mme-becker/ms_mount.c .rodata=0820e98c -gcc=2.95 -qnx -O1 -fno-function-cse -fno-delayed-branch
+081952c0 src/mme-becker/ms_device_type.c .rodata=0820eb3c -gcc=2.95 -qnx -O1 -fno-function-cse -fno-delayed-branch
+08195560 src/mme-becker/ms_state_trans.c .rodata=0820ecb4 -gcc=2.95 -qnx -O1 -fno-function-cse -fno-delayed-branch
+08196080 src/mme-becker/ms_state_change_internal.c .rodata=0820edec -gcc=2.95 -qnx -O1 -fno-function-cse -fno-delayed-branch
+081967e0 src/mme-becker/ms_ejected.c .rodata=0820f0d8 -gcc=2.95 -qnx -O1 -fno-function-cse -fno-delayed-branch
+08196b40 src/mme-becker/ms_capability.c .rodata=0820f22c -gcc=2.95 -qnx -O1 -fno-function-cse -fno-delayed-branch
+08196d20 src/mme-becker/ms_create.c .rodata=0820f32c -gcc=2.95 -qnx -O1 -fno-function-cse -fno-delayed-branch
+081971e0 src/mme-becker/ms_instance_id_adjust.c .rodata=0820f528 -gcc=2.95 -qnx -O1 -fno-function-cse -fno-delayed-branch
+081972a0 src/mme-becker/ms_active_find.c .rodata=0820f570 -gcc=2.95 -qnx -O1 -fno-function-cse -fno-delayed-branch
+08197d40 src/mme-becker/ms_find_create.c -gcc=2.95 -qnx -O1 -fno-function-cse -fno-delayed-branch
+08197dc0 src/mme-becker/ms_available.c .rodata=0820fb6c -gcc=2.95 -qnx -O1 -fno-function-cse -fno-delayed-branch
+08198400 src/mme-becker/ms_inserted.c .rodata=0820fe68 -gcc=2.95 -qnx -O1 -fno-function-cse -fno-delayed-branch
+08199500 src/mme-becker/ms_state_change.c .rodata=082105c4 -gcc=2.95 -qnx -O1 -fno-function-cse -fno-delayed-branch
+081998c0 src/mme-becker/ms_delete.c .rodata=0821065c -gcc=2.95 -qnx -O1 -fno-function-cse -fno-delayed-branch
+08199bc0 src/mme-becker/purgeable.c .rodata=08210984 -gcc=2.95 -qnx -O1 -fno-function-cse -fno-delayed-branch
+08199e40 src/mme-becker/ntfy.c .rodata=08210a84 -gcc=2.95 -qnx -O1 -fno-function-cse -fno-delayed-branch
+0819a760 src/mme-becker/ntfy_log.c .rodata=08210c40 -gcc=2.95 -qnx -O1 -fno-function-cse -fno-delayed-branch
+0819b580 src/mme-becker/folder_sync_event.c -gcc=2.95 -qnx -O1 -fno-function-cse -fno-delayed-branch
+0819b700 src/mme-becker/ocb.c .rodata=082116d4 -gcc=2.95 -qnx -O1 -fno-function-cse -fno-delayed-branch
+0819bba0 src/mme-becker/fd_node.c -gcc=2.95 -qnx -O1 -fno-function-cse -fno-delayed-branch
+0819be60 src/mme-becker/pathmonitor_ctl.c .rodata=08211870 -gcc=2.95 -qnx -O1 -fno-function-cse -fno-delayed-branch
+0819cc00 src/mme-becker/pathmonitor.c .rodata=08211c64 -gcc=2.95 -qnx -O1 -fno-function-cse -fno-delayed-branch
+0819d3a0 src/mme-becker/mme_status.c -gcc=2.95 -qnx -O1 -fno-function-cse -fno-delayed-branch
+0819d5c0 src/mme-becker/plss.c .rodata=08211e98 -gcc=2.95 -qnx -O1 -fno-function-cse -fno-delayed-branch
+0819df00 src/mme-becker/plss_playlist.c .rodata=08212498 -gcc=2.95 -qnx -O1 -fno-function-cse -fno-delayed-branch
+0819e220 src/mme-becker/hbdrv_wait_for_eject.c .rodata=082125f8 -gcc=2.95 -qnx -O1 -fno-function-cse -fno-delayed-branch
+0819e9e0 src/mme-becker/prune.c .rodata=08212820 -gcc=2.95 -qnx -O1 -fno-function-cse -fno-delayed-branch
+0819ef60 src/mme-becker/renderers_set_resource.c .rodata=08212f38 -gcc=2.95 -qnx -O1 -fno-function-cse -fno-delayed-branch
+0819f2e0 src/mme-becker/mme_shutdown.c .data=0822bc74 -gcc=2.95 -qnx -O1 -fno-function-cse -fno-delayed-branch
+0819f400 src/mme-becker/sql.c .rodata=082130ac .data=0822bc78 -gcc=2.95 -qnx -O1 -fno-function-cse -fno-delayed-branch
+0819fd20 src/mme-becker/sync_context.c .rodata=082133c4 -gcc=2.95 -qnx -O1 -fno-function-cse -fno-delayed-branch
+081a0da0 src/mme-becker/sync_context_release.c .rodata=082137e4 -gcc=2.95 -qnx -O1 -fno-function-cse -fno-delayed-branch
+081a1460 src/mme-becker/sync_background_manager.c .rodata=082139e0 -gcc=2.95 -qnx -O1 -fno-function-cse -fno-delayed-branch
+081a1700 src/mme-becker/sync_pass_queue.c .rodata=08213afc -gcc=2.95 -qnx -O1 -fno-function-cse -fno-delayed-branch
+081a2020 src/mme-becker/sync_pass.c .rodata=08213da0 -gcc=2.95 -qnx -O1 -fno-function-cse -fno-delayed-branch
+081a3ae0 src/mme-becker/sync_prioritized_folderid.c .rodata=08214be0 -gcc=2.95 -qnx -O1 -fno-function-cse -fno-delayed-branch
+081a3e60 src/mme-becker/ms_sync_start.c .rodata=08214d4c -gcc=2.95 -qnx -O1 -fno-function-cse -fno-delayed-branch
+081a3fa0 src/mme-becker/sync_resync_msid.c .rodata=08214dbc -gcc=2.95 -qnx -O1 -fno-function-cse -fno-delayed-branch
+081a4080 src/mme-becker/sync_directed.c .rodata=08214e0c -gcc=2.95 -qnx -O1 -fno-function-cse -fno-delayed-branch
+081a41c0 src/mme-becker/sync_file.c .rodata=08214e7c -gcc=2.95 -qnx -O1 -fno-function-cse -fno-delayed-branch
+081a4520 src/mme-becker/sync_get_dir_signature.c .rodata=0821504c -gcc=2.95 -qnx -O1 -fno-function-cse -fno-delayed-branch
+081a4980 src/mme-becker/sync_has_folder_changed.c .rodata=082150c0 -gcc=2.95 -qnx -O1 -fno-function-cse -fno-delayed-branch
+081a4a20 src/mme-becker/sync_stat.c -gcc=2.95 -qnx -O1 -fno-function-cse -fno-delayed-branch
+081a4ae0 src/mme-becker/sync_ms_metadata.c .rodata=08215100 -gcc=2.95 -qnx -O1 -fno-function-cse -fno-delayed-branch
+081a4d80 src/mme-becker/sync_setup_skip_file.c .rodata=082151e0 -gcc=2.95 -qnx -O1 -fno-function-cse -fno-delayed-branch
+081a4e80 src/mme-becker/sync_file_immediately.c .rodata=0821521c -gcc=2.95 -qnx -O1 -fno-function-cse -fno-delayed-branch
+081a5520 src/mme-becker/sync_fid_get_metadata.c .rodata=082154bc -gcc=2.95 -qnx -O1 -fno-function-cse -fno-delayed-branch
+081a58a0 src/mme-becker/sync_update_file_metadata.c .rodata=082157e8 -gcc=2.95 -qnx -O1 -fno-function-cse -fno-delayed-branch
+081a5ce0 src/mme-becker/sync_fid_immediately.c -gcc=2.95 -qnx -O1 -fno-function-cse -fno-delayed-branch
+081a5ee0 src/mme-becker/sync_max_lib_entries_get.c .rodata=08215968 -gcc=2.95 -qnx -O1 -fno-function-cse -fno-delayed-branch
+081a60a0 src/mme-becker/sync_control.c .rodata=08215a34 -gcc=2.95 -qnx -O1 -fno-function-cse -fno-delayed-branch
+081a6c40 src/mme-becker/trkview.c .rodata=08215fb0 -gcc=2.95 -qnx -O1 -fno-function-cse -fno-delayed-branch
+081a6e20 src/mme-becker/trkview_load.c .rodata=082160bc -gcc=2.95 -qnx -O1 -fno-function-cse -fno-delayed-branch
+081a75a0 src/mme-becker/trkview_unload.c .rodata=082163ec -gcc=2.95 -qnx -O1 -fno-function-cse -fno-delayed-branch
+081a7860 src/mme-becker/trk_init.c .rodata=082164a0 -gcc=2.95 -qnx -O1 -fno-function-cse -fno-delayed-branch
+081a7960 src/mme-becker/trkmngr_do_job.c .rodata=082164e8 -gcc=2.95 -qnx -O1 -fno-function-cse -fno-delayed-branch
+081a7c00 src/mme-becker/trkmngr.c .rodata=08216694 -gcc=2.95 -qnx -O1 -fno-function-cse -fno-delayed-branch
+081a8000 src/mme-becker/trk_getoffset.c .rodata=08216784 -gcc=2.95 -qnx -O1 -fno-function-cse -fno-delayed-branch
+081a8140 src/mme-becker/trk_rm.c .rodata=082167ec -gcc=2.95 -qnx -O1 -fno-function-cse -fno-delayed-branch
+081a8320 src/mme-becker/trk_new.c .rodata=082168fc -gcc=2.95 -qnx -O1 -fno-function-cse -fno-delayed-branch
+081a8540 src/mme-becker/trk_reload.c .rodata=08216a1c -gcc=2.95 -qnx -O1 -fno-function-cse -fno-delayed-branch
+081a86a0 src/mme-becker/trk_set.c .rodata=08216a64 -gcc=2.95 -qnx -O1 -fno-function-cse -fno-delayed-branch
+081a8b80 src/mme-becker/trk_info.c .rodata=08216db0 -gcc=2.95 -qnx -O1 -fno-function-cse -fno-delayed-branch
+081a99a0 src/mme-becker/trk_savestate.c .rodata=0821714c -gcc=2.95 -qnx -O1 -fno-function-cse -fno-delayed-branch
+081a9c00 src/mme-becker/trk_offset.c .rodata=08217260 -gcc=2.95 -qnx -O1 -fno-function-cse -fno-delayed-branch
+081aa0a0 src/mme-becker/trk_request.c .rodata=08217584 -gcc=2.95 -qnx -O1 -fno-function-cse -fno-delayed-branch
+081aa580 src/mme-becker/trk_state.c .rodata=08217634 -gcc=2.95 -qnx -O1 -fno-function-cse -fno-delayed-branch
+081aaae0 src/mme-becker/io_unblock.c .rodata=08217834 -gcc=2.95 -qnx -O1 -fno-function-cse -fno-delayed-branch
+081aac60 src/mme-becker/mme_trim_line.c -gcc=2.95 -qnx -O1 -fno-function-cse -fno-delayed-branch
+081aad00 src/mme-becker/addMMtoMMEMetadata.c .rodata=08217878 -gcc=2.95 -qnx -O1 -fno-function-cse -fno-delayed-branch
+081aaec0 src/mme-becker/xml_util.c .rodata=082178ac -gcc=2.95 -qnx -O1 -fno-function-cse -fno-delayed-branch
+081ab5e0 src/mme-becker/xml_node.c .rodata=082178f4 -gcc=2.95 -qnx -O1 -fno-function-cse -fno-delayed-branch
+081abd20 src/mme-becker/xml_code.c .rodata=08217914 -gcc=2.95 -qnx -O1 -fno-function-cse -fno-delayed-branch
+081ac180 src/mme-becker/xml_add.c .rodata=08217964 -gcc=2.95 -qnx -O1 -fno-function-cse -fno-delayed-branch
+081ac640 src/mme-becker/xml_load.c .rodata=08217988 -gcc=2.95 -qnx -O1 -fno-function-cse -fno-delayed-branch
+081acc60 src/mme-becker/xml_save.c .rodata=082179c8 -gcc=2.95 -qnx -O1 -fno-function-cse -fno-delayed-branch
+081ad540 src/mme-becker/xml_section.c -gcc=2.95 -qnx -O1 -fno-function-cse -fno-delayed-branch
+081ada80 src/mme-becker/cc_api.c .rodata=08217a8c -gcc=2.95 -qnx -O1 -fno-function-cse -fno-delayed-branch
+081afa60 src/mme-becker/cc.c .rodata=0821800c .data=0822bd5c .bss=08233c9c -gcc=2.95 -qnx -O1 -fno-function-cse -fno-delayed-branch
+081b9360 src/mme-becker/cc_play.c .rodata=0821b0d4 -gcc=2.95 -qnx -O1 -fno-function-cse -fno-delayed-branch
+081b9900 src/mme-becker/cc_output.c .rodata=0821b238 -gcc=2.95 -qnx -O1 -fno-function-cse -fno-delayed-branch
+081b9c80 src/mme-becker/map_iom_error.c -gcc=2.95 -O1 -fno-function-cse -fno-delayed-branch
+081b9f20 src/mme-becker/iom_error.c -gcc=2.95 -O1 -fno-function-cse -fno-delayed-branch
+081b9f80 src/mme-becker/play_error.c -gcc=2.95 -O1 -fno-function-cse -fno-delayed-branch
+081ba100 src/mme-becker/cc_queue.c .rodata=0821b3e4 -gcc=2.95 -qnx -O1 -fno-function-cse -fno-delayed-branch
+081bb960 src/mme-becker/db_cleanup.c .rodata=0821ca40 -gcc=2.95 -qnx -O1 -fno-function-cse -fno-delayed-branch
+081bc360 src/mme-becker/db_cleanup_ctl.c .rodata=0821cddc -gcc=2.95 -qnx -O1 -fno-function-cse -fno-delayed-branch
+081bc7c0 src/mme-becker/io_devctl.c .rodata=0821cf80 -gcc=2.95 -qnx -O1 -fno-function-cse -fno-delayed-branch
+081bd7c0 src/mme-becker/init_dynamic_columns.c .rodata=0821d404 -gcc=2.95 -qnx -O1 -fno-function-cse -fno-delayed-branch
+081bd980 src/mme-becker/ievent.c .rodata=0821d4e0 -gcc=2.95 -qnx -O1 -fno-function-cse -fno-delayed-branch
+081bdb00 src/mme-becker/io_msg.c .rodata=0821d50c -gcc=2.95 -qnx -O1 -fno-function-cse -fno-delayed-branch
+081c0140 src/mme-becker/lang.c .rodata=0821e6a0 -gcc=2.95 -qnx -O1 -fno-function-cse -fno-delayed-branch
+081c0580 src/mme-becker/mediacopier.c .rodata=0821e79c -gcc=2.95 -qnx -O1 -fno-function-cse -fno-delayed-branch
+081c12a0 src/mme-becker/mediacopier_event.c .rodata=0821ea68 -gcc=2.95 -qnx -O1 -fno-function-cse -fno-delayed-branch
+081c15a0 src/mme-becker/mediacopier_api.c .rodata=0821eb60 -gcc=2.95 -qnx -O1 -fno-function-cse -fno-delayed-branch
+081c1e60 src/mme-becker/mediacopier_folder.c .rodata=0821f060 .data=0822be90 -gcc=2.95 -qnx -O1 -fno-function-cse -fno-delayed-branch
+081c2580 src/mme-becker/mediacopier_thread.c .rodata=0821f2f0 -gcc=2.95 -qnx -O1 -fno-function-cse -fno-delayed-branch
+081c3f00 src/mme-becker/mediacopier_metadata.c .rodata=0821facc -gcc=2.95 -qnx -O1 -fno-function-cse -fno-delayed-branch
+081c5ca0 src/mme-becker/updatenowplaying.c .rodata=08221110 -gcc=2.95 -qnx -O1 -fno-function-cse -fno-delayed-branch
+081c6e40 src/mme-becker/outputdevices.c .rodata=0822202c -gcc=2.95 -qnx -O1 -fno-function-cse -fno-delayed-branch
+081c7500 src/mme-becker/mme_getphoto.c .rodata=0822229c -gcc=2.95 -qnx -O1 -fno-function-cse -fno-delayed-branch
+081c7b00 src/mme-becker/mme_dvd.c .rodata=08222538 .data=0822be98 -gcc=2.95 -qnx -O1 -fno-function-cse -fno-delayed-branch
+081c7de0 src/iomedia-client/core.c .rodata=0822261c -O -fno-delayed-branch -fno-function-cse
+081c94c0 src/iomedia-client/events.c -O -fno-delayed-branch -fno-function-cse
+081c95e0 src/iomedia-client/dvd.c .rodata=08222670 -O -fno-delayed-branch -fno-function-cse
+081c9800 src/mmf/MmInitialize.c .rodata=082226b8 -gcc=2.95 -qnx -O2 -fno-delayed-branch
+081c9880 src/aoi/aoi.cc .rodata=082226d4 .ctors=0822c850 .dtors=0822c85c .bss=08234268 -gcc=2.95 -qnx -O2 -fno-delayed-branch
+081ca620 src/aoi/aoi_util.cc .rodata=082227a0 .data=0822beac -gcc=2.95 -qnx -O2 -fno-delayed-branch
+081cad00 src/mmf/mmf.c .rodata=0822280c -gcc=2.95 -qnx -O2 -fno-delayed-branch
+081cb260 src/mmf/mmf_mra.c -gcc=2.95 -qnx -O2 -fno-delayed-branch
+081cb900 src/mmf/mmf_single.c -gcc=2.95 -qnx -O2 -fno-delayed-branch
+081d5700 .cache/gcc_2_95_branch/gcc/cp/tinfo2.cc .rodata=08222d90 .bss=0823429c .gnu.linkonce.d._vt.17__array_type_info=0822c54c .gnu.linkonce.d._vt.16__ptmd_type_info=0822c564 .gnu.linkonce.d._vt.16__ptmf_type_info=0822c57c .gnu.linkonce.d._vt.16__func_type_info=0822c594 .gnu.linkonce.d._vt.19__builtin_type_info=0822c5ac .gnu.linkonce.d._vt.16__attr_type_info=0822c5c4 .gnu.linkonce.d._vt.19__pointer_type_info=0822c5dc -gcc=2.95 -I.cache/gcc_2_95_branch/gcc/cp/inc -I.cache/gcc_2_95_branch/gcc/cp -qnx -nopad -O2 -fno-delayed-branch
+081d30a0 .cache/gcc_2_95_branch/gcc/cp/tinfo.cc .rodata=08222bec .gnu.linkonce.d._vt.17__class_type_info=0822c41c .gnu.linkonce.d._vt.14__si_type_info=0822c43c .gnu.linkonce.d._vt.16__user_type_info=0822c45c .gnu.linkonce.d._vt.10bad_typeid=0822c47c .gnu.linkonce.d._vt.8bad_cast=0822c49c .gnu.linkonce.d._vt.9type_info=0822c4bc -gcc=2.95 -I.cache/gcc_2_95_branch/gcc/cp/inc -I.cache/gcc_2_95_branch/gcc/cp -qnx -nopad -O2 -fno-delayed-branch
+081d54c0 .cache/gcc_2_95_branch/gcc/cp/new.cc .rodata=08222d78 .gnu.linkonce.d._vt.9bad_alloc=0822c52c .bss=08234298 -gcc=2.95 -I.cache/gcc_2_95_branch/gcc/cp/inc -I.cache/gcc_2_95_branch/gcc/cp -qnx -nopad -O2 -fno-delayed-branch
+081d4780 .cache/gcc_2_95_branch/gcc/cp/exception.cc .rodata=08222d5c .data=0822c4e8 .gnu.linkonce.d._vt.13bad_exception=0822c4ec .gnu.linkonce.d._vt.9exception=0822c50c -gcc=2.95 -I.cache/gcc_2_95_branch/gcc/cp/inc -I.cache/gcc_2_95_branch/gcc/cp -qnx -nopad -O2 -fno-delayed-branch -I.cache/gcc_2_95_branch/gcc -I.cache/gcc_2_95_branch/gcc/config/sh -I.cache/gcc_2_95_branch/include
+081d26a0 .cache/gcc_2_95_branch/gcc/cp/new2.cc .rodata=08222bbc -DL_op_delete -gcc=2.95 -I.cache/gcc_2_95_branch/gcc/cp/inc -I.cache/gcc_2_95_branch/gcc/cp -I.cache/gcc_2_95_branch/gcc -I.cache/gcc_2_95_branch/gcc/config/sh -I.cache/gcc_2_95_branch/include -qnx -nopad -O2 -fno-delayed-branch
+081d2880 .cache/gcc_2_95_branch/gcc/cp/new1.cc .rodata=08222bc8 -DL_op_new -gcc=2.95 -I.cache/gcc_2_95_branch/gcc/cp/inc -I.cache/gcc_2_95_branch/gcc/cp -I.cache/gcc_2_95_branch/gcc -I.cache/gcc_2_95_branch/gcc/config/sh -I.cache/gcc_2_95_branch/include -qnx -nopad -O2 -fno-delayed-branch
+081d2ce0 .cache/gcc_2_95_branch/gcc/cp/new2.cc .rodata=08222bd4 -DL_op_vdel -gcc=2.95 -I.cache/gcc_2_95_branch/gcc/cp/inc -I.cache/gcc_2_95_branch/gcc/cp -I.cache/gcc_2_95_branch/gcc -I.cache/gcc_2_95_branch/gcc/config/sh -I.cache/gcc_2_95_branch/include -qnx -nopad -O2 -fno-delayed-branch
+081d2ec0 .cache/gcc_2_95_branch/gcc/cp/new2.cc .rodata=08222be0 -DL_op_vnew -gcc=2.95 -I.cache/gcc_2_95_branch/gcc/cp/inc -I.cache/gcc_2_95_branch/gcc/cp -I.cache/gcc_2_95_branch/gcc -I.cache/gcc_2_95_branch/gcc/config/sh -I.cache/gcc_2_95_branch/include -qnx -nopad -O2 -fno-delayed-branch
+081d2580 .cache/gcc_2_95_branch/gcc/libgcc2.c  -gcc=2.95 -Isrc/mme-becker/libgcc -I.cache/gcc_2_95_branch/gcc -I.cache/gcc_2_95_branch/gcc/config -I.cache/gcc_2_95_branch/include -qnx -nopad -D_PTHREADS -DIN_GCC -DIN_LIBGCC2 -D__GCC_FLOAT_NOT_NEEDED -Dinhibit_libc -DL_pure -O2 -fno-delayed-branch
+081d2440 .cache/gcc_2_95_branch/gcc/libgcc2.c .rodata=08222bac -gcc=2.95 -Isrc/mme-becker/libgcc -I.cache/gcc_2_95_branch/gcc -I.cache/gcc_2_95_branch/gcc/config -I.cache/gcc_2_95_branch/include -qnx -nopad -D_PTHREADS -DIN_GCC -DIN_LIBGCC2 -D__GCC_FLOAT_NOT_NEEDED -Dinhibit_libc -DL_floatdisf -O2 -fno-delayed-branch
+081d24c0 .cache/gcc_2_95_branch/gcc/libgcc2.c  -gcc=2.95 -Isrc/mme-becker/libgcc -I.cache/gcc_2_95_branch/gcc -I.cache/gcc_2_95_branch/gcc/config -I.cache/gcc_2_95_branch/include -qnx -nopad -D_PTHREADS -DIN_GCC -DIN_LIBGCC2 -D__GCC_FLOAT_NOT_NEEDED -Dinhibit_libc -DL_lshrdi3 -O2 -fno-delayed-branch
+081d4260 .cache/gcc_2_95_branch/gcc/libgcc2.c .rodata=08222c5c -gcc=2.95 -Isrc/mme-becker/libgcc -I.cache/gcc_2_95_branch/gcc -I.cache/gcc_2_95_branch/gcc/config -I.cache/gcc_2_95_branch/include -qnx -nopad -D_PTHREADS -DIN_GCC -DIN_LIBGCC2 -D__GCC_FLOAT_NOT_NEEDED -Dinhibit_libc -DL_udivmoddi4 -O2 -fno-delayed-branch
+081d3cc0 .cache/gcc_2_95_branch/gcc/libgcc2.c .data=0822c4d4 .bss=08234278 -gcc=2.95 -Isrc/mme-becker/libgcc -I.cache/gcc_2_95_branch/gcc -I.cache/gcc_2_95_branch/gcc/config -I.cache/gcc_2_95_branch/include -qnx -nopad -D_PTHREADS -DIN_GCC -DIN_LIBGCC2 -D__GCC_FLOAT_NOT_NEEDED -Dinhibit_libc -DL_eh -O2 -fno-delayed-branch
+081d2600 .cache/gcc_2_95_branch/gcc/config/sh/divdi.c -gcc=2.95 -qnx -nopad -O2 -fno-delayed-branch
+081d259c .cache/gcc_2_95_branch/gcc/config/sh/lib1nto.asm -gcc=2.95 -Isrc/mme-becker/libgcc -I.cache/gcc_2_95_branch/gcc -I.cache/gcc_2_95_branch/gcc/config -qnx -nopad -D__SH4__ -D__sh__ -D__LITTLEENDIAN__ -DL_sdivsi3_i4
+081d2520 .cache/gcc_2_95_branch/gcc/config/sh/lib1nto.asm -gcc=2.95 -Isrc/mme-becker/libgcc -I.cache/gcc_2_95_branch/gcc -I.cache/gcc_2_95_branch/gcc/config -qnx -nopad -D__SH4__ -D__sh__ -D__LITTLEENDIAN__ -DL_movstr_i4
+081d25ac .cache/gcc_2_95_branch/gcc/config/sh/lib1nto.asm .data=0822c414 -gcc=2.95 -Isrc/mme-becker/libgcc -I.cache/gcc_2_95_branch/gcc -I.cache/gcc_2_95_branch/gcc/config -qnx -nopad -D__SH4__ -D__sh__ -D__LITTLEENDIAN__ -DL_set_fpscr
+081d25c8 .cache/gcc_2_95_branch/gcc/config/sh/lib1nto.asm -gcc=2.95 -Isrc/mme-becker/libgcc -I.cache/gcc_2_95_branch/gcc -I.cache/gcc_2_95_branch/gcc/config -qnx -nopad -D__SH4__ -D__sh__ -D__LITTLEENDIAN__ -DL_udivsi3_i4
+081d2380 .cache/gcc_2_95_branch/gcc/libgcc2.c  -gcc=2.95 -Isrc/mme-becker/libgcc -I.cache/gcc_2_95_branch/gcc -I.cache/gcc_2_95_branch/gcc/config -I.cache/gcc_2_95_branch/include -qnx -nopad -D_PTHREADS -DIN_GCC -DIN_LIBGCC2 -D__GCC_FLOAT_NOT_NEEDED -Dinhibit_libc -DL_ashldi3 -O2 -fno-delayed-branch
+081d23e0 .cache/gcc_2_95_branch/gcc/libgcc2.c  -gcc=2.95 -Isrc/mme-becker/libgcc -I.cache/gcc_2_95_branch/gcc -I.cache/gcc_2_95_branch/gcc/config -I.cache/gcc_2_95_branch/include -qnx -nopad -D_PTHREADS -DIN_GCC -DIN_LIBGCC2 -D__GCC_FLOAT_NOT_NEEDED -Dinhibit_libc -DL_ashrdi3 -O2 -fno-delayed-branch
+081cba80 .cache/libupnp-1.4.1/ixml/src/document.c .rodata=0822282c -gcc=2.95 -I.cache/libupnp-1.4.1/ixml/inc -I.cache/libupnp-1.4.1/ixml/src/inc -I.cache/libupnp-1.4.1/upnp/inc -I.cache/libupnp-1.4.1/threadutil/inc -I.cache/libupnp-1.4.1/upnp/src/inc -qnx -O2 -fno-delayed-branch
+081cc400 .cache/libupnp-1.4.1/ixml/src/element.c .rodata=08222850 -gcc=2.95 -I.cache/libupnp-1.4.1/ixml/inc -I.cache/libupnp-1.4.1/ixml/src/inc -I.cache/libupnp-1.4.1/upnp/inc -I.cache/libupnp-1.4.1/threadutil/inc -I.cache/libupnp-1.4.1/upnp/src/inc -qnx -DNDEBUG -O2 -fno-delayed-branch
+081cd020 .cache/libupnp-1.4.1/ixml/src/ixml.c .rodata=082228a4 -gcc=2.95 -I.cache/libupnp-1.4.1/ixml/inc -I.cache/libupnp-1.4.1/ixml/src/inc -I.cache/libupnp-1.4.1/upnp/inc -I.cache/libupnp-1.4.1/threadutil/inc -I.cache/libupnp-1.4.1/upnp/src/inc -qnx -DNDEBUG -O2 -fno-delayed-branch
+081cdb20 src/mme-becker/ixml_result.c .rodata=08222908 -gcc=2.95 -I.cache/libupnp-1.4.1/ixml/inc -qnx -O2 -fno-delayed-branch
+081cdf60 .cache/libupnp-1.4.1/ixml/src/ixmlmembuf.c -gcc=2.95 -I.cache/libupnp-1.4.1/ixml/inc -I.cache/libupnp-1.4.1/ixml/src/inc -I.cache/libupnp-1.4.1/upnp/inc -I.cache/libupnp-1.4.1/threadutil/inc -I.cache/libupnp-1.4.1/upnp/src/inc -qnx -DNDEBUG -O2 -fno-delayed-branch
+081ce260 .cache/libupnp-1.4.1/ixml/src/ixmlparser.c .rodata=08222abc .data=0822beb0 -gcc=2.95 -I.cache/libupnp-1.4.1/ixml/inc -I.cache/libupnp-1.4.1/ixml/src/inc -I.cache/libupnp-1.4.1/upnp/inc -I.cache/libupnp-1.4.1/threadutil/inc -I.cache/libupnp-1.4.1/upnp/src/inc -qnx -DNDEBUG -O2 -fno-delayed-branch
+081d0a40 .cache/libupnp-1.4.1/ixml/src/namedNodeMap.c  -gcc=2.95 -I.cache/libupnp-1.4.1/ixml/inc -I.cache/libupnp-1.4.1/ixml/src/inc -I.cache/libupnp-1.4.1/upnp/inc -I.cache/libupnp-1.4.1/threadutil/inc -I.cache/libupnp-1.4.1/upnp/src/inc -qnx -DNDEBUG -O2 -fno-delayed-branch
+081d0ca0 .cache/libupnp-1.4.1/ixml/src/node.c .rodata=08222b9c -gcc=2.95 -I.cache/libupnp-1.4.1/ixml/inc -I.cache/libupnp-1.4.1/ixml/src/inc -I.cache/libupnp-1.4.1/upnp/inc -I.cache/libupnp-1.4.1/threadutil/inc -I.cache/libupnp-1.4.1/upnp/src/inc -qnx -DNDEBUG -O2 -fno-delayed-branch
+081d21a0 .cache/libupnp-1.4.1/ixml/src/nodeList.c  -gcc=2.95 -I.cache/libupnp-1.4.1/ixml/inc -I.cache/libupnp-1.4.1/ixml/src/inc -I.cache/libupnp-1.4.1/upnp/inc -I.cache/libupnp-1.4.1/threadutil/inc -I.cache/libupnp-1.4.1/upnp/src/inc -qnx -DNDEBUG -O2 -fno-delayed-branch
+081d2320 .cache/libupnp-1.4.1/ixml/src/attr.c  -gcc=2.95 -I.cache/libupnp-1.4.1/ixml/inc -I.cache/libupnp-1.4.1/ixml/src/inc -I.cache/libupnp-1.4.1/upnp/inc -I.cache/libupnp-1.4.1/threadutil/inc -I.cache/libupnp-1.4.1/upnp/src/inc -qnx -DNDEBUG -O2 -fno-delayed-branch
+081d6da0 $OPENQNX/trunk/lib/c/1a/regcomp.c .rodata=08222e74 .bss=08234324 -gcc=2.95 -nopad -qnx -O2 -fdelayed-branch -msmallpools -leaf=othercase,seterr,freeset,firstch,nch,mcinvert,mccase,isinsets,samesets,dofwd,pluscount
+081d8f20 $OPENQNX/trunk/lib/c/1a/regerror.c .rodata=082237c4 .data=0822c5f4 -gcc=2.95 -nopad -qnx -O2 -fdelayed-branch -msmallpools
+081d9080 $OPENQNX/trunk/lib/c/1a/regexec.c -gcc=2.95 -nopad -qnx -O2 -fdelayed-branch -msmallpools -leaf=sstep,lstep
+081db640 $OPENQNX/trunk/lib/c/1a/regfree.c -gcc=2.95 -nopad -qnx -O2 -fdelayed-branch -msmallpools
+081db6c0 $QNX_SLOG/slog.c .rodata=08223a7c .data=0822c6c0 .bss=08234330 -gcc=2.95 -qnx -O2 -fdelayed-branch -msmallpools
+081dbac0 $OPENQNX/trunk/lib/c/xopen/random.c .rodata=08223a88 .data=0822c6c4 -gcc=2.95 -nopad -qnx -O2 -fdelayed-branch -msmallpools -leaf=random
+08164840 .cache/libtommath-0.30/bn_mp_add.c -gcc=nto2.95 -qnx -O -fno-delayed-branch -fno-function-cse -include=src/gnltc/tommath.h
+081648e0 .cache/libtommath-0.30/bn_mp_clamp.c -gcc=nto2.95 -qnx -O -fno-delayed-branch -fno-function-cse -include=src/gnltc/tommath.h
+08164a20 .cache/libtommath-0.30/bn_mp_cmp.c -gcc=nto2.95 -qnx -O -fno-delayed-branch -fno-function-cse -include=src/gnltc/tommath.h
+08164a80 .cache/libtommath-0.30/bn_mp_cmp_mag.c -gcc=nto2.95 -qnx -O -fno-delayed-branch -fno-function-cse -include=src/gnltc/tommath.h
+08164b60 .cache/libtommath-0.30/bn_mp_count_bits.c -gcc=nto2.95 -qnx -O -fno-delayed-branch -fno-function-cse -include=src/gnltc/tommath.h
+08164f60 .cache/libtommath-0.30/bn_mp_exch.c -gcc=nto2.95 -qnx -O -fno-delayed-branch -fno-function-cse -include=src/gnltc/tommath.h
+08165160 .cache/libtommath-0.30/bn_mp_grow.c -gcc=nto2.95 -qnx -O -fno-delayed-branch -fno-function-cse -include=src/gnltc/tommath.h
+081651e0 .cache/libtommath-0.30/bn_mp_init.c -gcc=nto2.95 -qnx -O -fno-delayed-branch -fno-function-cse -include=src/gnltc/tommath.h
+08165240 .cache/libtommath-0.30/bn_mp_init_copy.c -gcc=nto2.95 -qnx -O -fno-delayed-branch -fno-function-cse -include=src/gnltc/tommath.h
+08165400 .cache/libtommath-0.30/bn_mp_init_size.c -gcc=nto2.95 -qnx -O -fno-delayed-branch -fno-function-cse -include=src/gnltc/tommath.h
+08165480 .cache/libtommath-0.30/bn_mp_lshd.c -gcc=nto2.95 -qnx -O -fno-delayed-branch -fno-function-cse -include=src/gnltc/tommath.h
+08165520 .cache/libtommath-0.30/bn_mp_mod.c -gcc=nto2.95 -qnx -O -fno-delayed-branch -fno-function-cse -include=src/gnltc/tommath.h
+08165860 .cache/libtommath-0.30/bn_mp_mulmod.c -gcc=nto2.95 -qnx -O -fno-delayed-branch -fno-function-cse -include=src/gnltc/tommath.h
+081658e0 .cache/libtommath-0.30/bn_mp_read_unsigned_bin.c -gcc=nto2.95 -qnx -O -fno-delayed-branch -fno-function-cse -include=src/gnltc/tommath.h
+08165980 .cache/libtommath-0.30/bn_mp_rshd.c -gcc=nto2.95 -qnx -O -fno-delayed-branch -fno-function-cse -include=src/gnltc/tommath.h
+08165a00 .cache/libtommath-0.30/bn_mp_set.c -gcc=nto2.95 -qnx -O -fno-delayed-branch -fno-function-cse -include=src/gnltc/tommath.h
+08165a40 .cache/libtommath-0.30/bn_mp_sub.c -gcc=nto2.95 -qnx -O -fno-delayed-branch -fno-function-cse -include=src/gnltc/tommath.h
+08165b60 .cache/libtommath-0.30/bn_mp_submod.c -gcc=nto2.95 -qnx -O -fno-delayed-branch -fno-function-cse -include=src/gnltc/tommath.h
+08165be0 .cache/libtommath-0.30/bn_mp_to_unsigned_bin.c -gcc=nto2.95 -qnx -O -fno-delayed-branch -fno-function-cse -include=src/gnltc/tommath.h
+08165cc0 .cache/libtommath-0.30/bn_mp_unsigned_bin_size.c -gcc=nto2.95 -qnx -O -fno-delayed-branch -fno-function-cse -include=src/gnltc/tommath.h
+08165d00 .cache/libtommath-0.30/bn_mp_zero.c -gcc=nto2.95 -qnx -O -fno-delayed-branch -fno-function-cse -include=src/gnltc/tommath.h
+08165d40 .cache/libtommath-0.30/bn_s_mp_add.c -gcc=nto2.95 -qnx -O -fno-delayed-branch -fno-function-cse -include=src/gnltc/tommath.h
+08165f00 .cache/libtommath-0.30/bn_s_mp_sub.c -gcc=nto2.95 -qnx -O -fno-delayed-branch -fno-function-cse -include=src/gnltc/tommath.h
+08164de0 .cache/libtommath-0.30/bn_mp_div_2d.c -gcc=2.95 -qnx -O -fno-delayed-branch -fno-function-cse -include=src/gnltc/tommath.h
+081655c0 .cache/libtommath-0.30/bn_mp_mod_2d.c -gcc=2.95 -qnx -O -fno-delayed-branch -fno-function-cse -include=src/gnltc/tommath.h
+081656e0 .cache/libtommath-0.30/bn_mp_mul_2d.c -gcc=2.95 -qnx -O -fno-delayed-branch -fno-function-cse -include=src/gnltc/tommath.h
+08166240 .cache/libtommath-0.30/bn_mp_2expt.c -gcc=2.95 -qnx -O -fno-delayed-branch -fno-function-cse -include=src/gnltc/tommath.h
+08164940 src/gnltc/bn_mp_clear.c -gcc=nto2.95 -qnx -O -fno-delayed-branch -fno-function-cse -include=src/gnltc/tommath.h
+08164980 src/gnltc/bn_mp_clear_multi.c -gcc=nto2.95 -qnx -O -fno-delayed-branch -fno-function-cse -include=src/gnltc/tommath.h
+08165280 src/gnltc/bn_mp_init_multi.c -gcc=nto2.95 -qnx -O -fno-delayed-branch -fno-function-cse -include=src/gnltc/tommath.h
+08164ae0 src/gnltc/bn_mp_copy.c -gcc=nto2.95 -qnx -O -fno-delayed-branch -fno-function-cse -include=src/gnltc/tommath.h
+081657e0 src/gnltc/bn_mp_mul_d.c -gcc=nto2.95 -qnx -O -fno-delayed-branch -fno-function-cse -include=src/gnltc/tommath.h
+08165ae0 src/gnltc/bn_mp_sub_d.c -gcc=nto2.95 -qnx -O -fno-delayed-branch -fno-function-cse -include=src/gnltc/tommath.h
+081656a0 src/gnltc/bn_mp_mul.c -gcc=nto2.95 -qnx -O -fno-delayed-branch -fno-function-cse -include=src/gnltc/tommath.h
+08165e20 src/gnltc/bn_s_mp_mul_digs.c -gcc=2.95 -qnx -O -fno-delayed-branch -fno-function-cse -include=src/gnltc/tommath.h
+08165fc0 .cache/libtommath-0.30/bn_reverse.c -gcc=nto2.95 -qnx -O -fno-delayed-branch -fno-function-cse -include=src/gnltc/tommath.h
+08166000 src/gnltc/bn_mp_montgomery_calc_normalization.c -gcc=2.95 -qnx -O -fno-delayed-branch -fno-function-cse -include=src/gnltc/tommath.h
+081660c0 src/gnltc/bn_mp_montgomery_reduce.c -gcc=2.95 -qnx -O -fno-delayed-branch -fno-function-cse -include=src/gnltc/tommath.h
+08164ba0 src/gnltc/bn_mp_div.c -gcc=2.95 -qnx -O -fno-delayed-branch -fno-function-cse -include=src/gnltc/tommath.h
+081635a0 src/gnltc/mpi_to_ltc_error.c .rodata=081fd448 -gcc=nto2.95 -qnx -O -fno-delayed-branch -fno-function-cse -include=src/gnltc/tommath.h
+081635e0 src/gnltc/packet.c -gcc=nto2.95 -qnx -O -fno-delayed-branch -fno-function-cse -include=src/gnltc/tommath.h

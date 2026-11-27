@@ -1,0 +1,220 @@
+#!/usr/bin/env bash
+set -euo pipefail
+root=$(cd "$(dirname "$0")/../.." && pwd)
+ifs=$root/firmware/3gh-k0257/0257_6---5th_3_MU9308_ifs-root_41
+sdk=$("$root/tools/qnxsdk.sh")
+out=${1:?usage: build.sh <outdir>}
+gen=$out/gen
+image=$out/image
+link=$root/layout/MMI3GApplication.link
+bu=$BINUTILS_2_16_1
+as=("$bu/gas/as-new" -little)
+ld=$bu/ld/ld-new
+inc=$QNX_INCLUDE
+
+fetch() {
+    local name=$1 url=$2 sha=$3 tarball=$root/.cache/src/$(basename "$2")
+    [ ! -d "$root/.cache/$name" ] || return 0
+    mkdir -p "$root/.cache/src"
+    [ -f "$tarball" ] || curl -sSfL -o "$tarball" "$url"
+    echo "$sha  $tarball" | sha256sum -c --quiet
+    rm -rf "$root/.cache/$name.tmp"
+    mkdir -p "$root/.cache/$name.tmp"
+    tar -C "$root/.cache/$name.tmp" -xzf "$tarball"
+    mv "$root/.cache/$name.tmp/$name" "$root/.cache/$name"
+    rmdir "$root/.cache/$name.tmp"
+}
+fetch zlib-1.2.3 https://zlib.net/fossils/zlib-1.2.3.tar.gz \
+    1795c7d067a43174113fdf03447532f373e1c6c57c08d61d9e4e9be5e244b05e
+fetch jpeg-6b https://www.ijg.org/files/jpegsrc.v6b.tar.gz \
+    75c3ec241e9996504fe02a9ed4d12f16b74ade713972f3db9e65ce95cd27e35d
+
+rm -rf "$out"
+mkdir -p "$out/units"
+cd "$out"
+pinned=$root/layout/MMI3GApplication.pinned
+cobjects=$root/layout/MMI3GApplication.cobjects
+[ ! -f "$pinned" ] || cobjects=$pinned
+if [ ! -f "$pinned" ]; then
+
+variant=(--defsym VARIANT_a=1 --defsym VARIANT_le=1 --defsym VARIANT_startup=1)
+pic=(--defsym __PIC__=1)
+sdk_obj() {
+    local name=$1 abs=$2
+    shift 2
+    "${as[@]}" "$@" -o "$name.o" "$sdk/$name.s"
+    if [ "$abs" = abs ]; then
+        sh4-unknown-linux-gnu-objcopy --add-symbol '*ABS*=0,local' "$name.o"
+    fi
+}
+sdk_obj crt1 abs "${variant[@]}"
+sdk_obj crti - "${pic[@]}" "${variant[@]}" --defsym SHARED=1
+sdk_obj crtn - "${pic[@]}" "${variant[@]}" --defsym SHARED=1
+sdk_obj crtbegin abs "${pic[@]}" "${variant[@]}" --defsym SHARED=1
+sdk_obj crtend abs "${pic[@]}" "${variant[@]}" --defsym SHARED=1
+fi
+
+qnxdefs=(-D__LANGUAGE_C -D_LANGUAGE_C -D__QNX__ -D__QNXNTO__ -D__unix__ -D__unix -D__ELF__ -D__SH__ -D__SH4__ -D__sh__
+         -D__LITTLEENDIAN__)
+mkdir -p c cs objs zlib
+if [ ! -f "$pinned" ]; then
+zsrc=$out/zlib-1.2.3
+jsrc=$out/jpeg-6b
+cp -r "$root/.cache/zlib-1.2.3" "$zsrc"
+cp -r "$root/.cache/jpeg-6b" "$jsrc"
+patch -s -d "$zsrc" -p1 < "$root/src/MMI3GApplication/zlib-1.2.3.patch"
+patch -s -d "$jsrc" -p1 < "$root/src/MMI3GApplication/jpeg-6b.patch"
+zlib=(inflate inffast deflate crc32 adler32 zutil trees inftrees)
+for name in "${zlib[@]}"; do
+    "$GCC_3_4_4/gcc/xgcc" -B"$GCC_3_4_4/gcc/" -m4 -ml -fno-leading-underscore -nostdinc -I"$inc" "${qnxdefs[@]}" \
+        -I"$zsrc" -Os -fdelayed-branch -fno-crossjumping -fno-strict-aliasing \
+        -fno-rerun-cse-after-loop -ffunction-sections -fdata-sections -S -o "zlib/$name.s" "$zsrc/$name.c"
+    "${as[@]}" --isa=sh4 -o "zlib/$name.o" "zlib/$name.s"
+    ln -sf "$out/zlib/$name.o" objs/
+done
+{ printf 'zlib'; printf ' zlib/%s.o' "${zlib[@]}"; echo; } > members.txt
+mkdir -p jpeg
+cp "$jsrc/jconfig.doc" jpeg/jconfig.h
+jpeg1=(jdapimin jdapistd jdinput jdmarker jdmaster jdmerge jdphuff jdpostct jdsample)
+jpeg2=(jmemnobs jquant1 jquant2)
+jpeg3=(jutils)
+jpeg4=(jcomapi jdcoefct jdcolor jddctmgr jdhuff jdmainct jidctflt jidctfst jidctint jidctred)
+jpegsyms=$(awk '{printf " -D%s=FUN_%s", $1, $2}' "$root/layout/MMI3GApplication.jpegsyms")
+for name in "${jpeg1[@]}" "${jpeg2[@]}" "${jpeg3[@]}" "${jpeg4[@]}"; do
+    "$GCC_3_4_4/gcc/xgcc" -B"$GCC_3_4_4/gcc/" -m4a -ml -fno-leading-underscore -nostdinc -I"$inc" "${qnxdefs[@]}" \
+        -I"$out/jpeg" -I"$jsrc" -Os -fno-regmove -fno-omit-frame-pointer -fno-delayed-branch \
+        -fno-strict-aliasing -ffunction-sections -fdata-sections $jpegsyms -S -o "jpeg/$name.s" "$jsrc/$name.c"
+    "${as[@]}" --isa=sh4 -o "jpeg/$name.o" "jpeg/$name.s"
+    ln -sf "$out/jpeg/$name.o" objs/
+done
+for g in 1 2 3 4; do
+    eval "names=(\"\${jpeg$g[@]}\")"
+    { printf 'jpeg%s' "$g"; printf ' jpeg/%s.o' "${names[@]}"; echo; } >> members.txt
+done
+fi
+cp "$root/layout/MMI3GApplication.placement" placement.txt
+: > cobjects.txt
+{ cat "$root/layout/MMI3GApplication.extern"; awk '{print "FUN_" $2, $2}' "$root/layout/MMI3GApplication.jpegsyms"; } > extern.txt
+: > cplace.txt
+: > splits.txt
+awk '$1=="export" {print $2}' "$link" | sort -u > exports.txt
+while read -r addr src rest; do
+    case $addr in ''|'#'*) continue ;; esac
+    name=c_$addr
+    sections=
+    flags=
+    for f in $rest; do
+        case $f in
+            .*=*) sections+=" $f" ;;
+            *) flags+=" $f" ;;
+        esac
+    done
+    [ -n "$flags" ] || flags=$(sed -n 's|^/\* \(asmtree-\)\{0,1\}cflags: \(.*\) \*/$|\2|p' "$root/$src" | head -1)
+    redef=$(sed -n 's|^/\* asmtree-syms: \(.*\) \*/$|\1|p' "$root/$src" | tr ' ' '\n' |
+        awk -F= '$1 !~ /^(FUN|d|s)_[0-9a-f]{8}$/ && $2 != "" {a=sprintf("%08x", strtonum($2)); printf " --redefine-sym=%s=%s_%s", $1, (strtonum($2) < 0x093caf60 ? "FUN" : "d"), a}')
+    cc=$GCC_3_4_4/gcc
+    cflags=()
+    asflags=()
+    for f in $flags; do
+        case $f in
+            -gcc=2.95) cc=$GCC_2_95_3/gcc ;;
+            -gcc=3.3) cc=$GCC_3_3_5/gcc ;;
+            -gcc=3.4) cc=$GCC_3_4_4/gcc ;;
+            -nopad) asflags=(--no-pad-sections) ;;
+            -qnx) cflags+=(-nostdinc -I"$QNX_INCLUDE" "${qnxdefs[@]}") ;;
+            -include=*) cflags+=(-include "$root/${f#-include=}") ;;
+            -redefine-sym=*) redef+=" --redefine-sym=${f#-redefine-sym=}" ;;
+            -I/*) cflags+=("$f") ;;
+            -I*) cflags+=(-I"$root/${f#-I}") ;;
+            *) cflags+=("$f") ;;
+        esac
+    done
+    if [ "$addr" = split ]; then
+        base=$(basename "$src")
+        "$cc/xgcc" -B"$cc/" -m4 -ml -fno-leading-underscore -I"$(dirname "$root/$src")" "${cflags[@]}" \
+            -ffunction-sections -S -o "cs/${base%.*}.s" "$root/$src"
+        sed -n 's|^/\* asmtree-syms: \(.*\) \*/$|\1|p' "$root/$src" | tr ' ' '\n' | tr '=' ' ' |
+            awk 'NF == 2 {printf "%s %08x\n", $1, strtonum($2)}' > "cs/${base%.*}.syms"
+        python3 -I "$root/tools/splitfuncs.py" "cs/${base%.*}.s" cs exports.txt "$link" "cs/${base%.*}.syms" >> splits.txt
+        continue
+    fi
+    "$cc/xgcc" -B"$cc/" -m4 -ml -fno-leading-underscore -I"$(dirname "$root/$src")" "${cflags[@]}" \
+        -S -o "c/$name.s" "$root/$src"
+    "${as[@]}" --isa=sh4 "${asflags[@]}" -o "c/$name.o" "c/$name.s"
+    [ -z "$redef" ] || sh4-unknown-linux-gnu-objcopy $redef "c/$name.o"
+    sh4-unknown-linux-gnu-nm -g --defined-only "c/$name.o" | awk '{print $3}' | sort -u |
+        comm -23 - exports.txt | sed 's/^/\t.hidden /' >> "c/$name.s"
+    "${as[@]}" --isa=sh4 "${asflags[@]}" -o "c/$name.o" "c/$name.s"
+    [ -z "$redef" ] || sh4-unknown-linux-gnu-objcopy $redef "c/$name.o"
+    imp=$(sh4-unknown-linux-gnu-nm -u "c/$name.o" | awk '{print $2}' |
+        awk 'NR==FNR {if ($1=="import") imp[$3]=$2; next} /^(FUN|d)_[0-9a-f]{8}$/ {a=substr($1,length($1)-7); if (a in imp) print "--redefine-sym=" $1 "=" imp[a]}' \
+        "$link" -)
+    [ -z "$imp" ] || sh4-unknown-linux-gnu-objcopy $imp "c/$name.o"
+    echo "$name c/$name.o $addr$sections" >> cplace.txt
+done < "$cobjects"
+if [ -f "$pinned" ]; then
+    python3 -I "$root/tools/pinned.py" --link "$link" --pinned "$pinned" --objects cplace.txt --ld "$ld" \
+        "$ifs/mnt/ifs-root/usr/apps/MMI3GApplication" MMI3GApplication
+    exit
+fi
+awk '{print substr($2, 1, length($2) - 2) ".s"}' splits.txt | xargs -r -P "$(nproc)" -n 200 sh -c \
+    'for s; do "$0" -little --isa=sh4 -o "${s%.s}.o" "$s" || exit 255; done' "$bu/gas/as-new"
+cat splits.txt >> cplace.txt
+python3 -I "$root/tools/cplace.py" "$link" cplace.txt c
+awk '{print "c/" $1 ".place"}' cplace.txt | xargs -r cat > places.txt
+grep '^object ' places.txt >> cobjects.txt || true
+awk '$1=="place" {print $2, $3, $4}' places.txt >> placement.txt
+awk '{print $1, $2}' cplace.txt >> members.txt
+awk '$1=="extern" {print $2, $3}' places.txt >> extern.txt
+awk -v out="$out" '{print out "/" $2}' cplace.txt | xargs -r ln -sf -t objs
+order=$(python3 -I "$root/tools/link_order.py" "$link" cobjects.txt members.txt link.txt)
+"$root/tools/fwasm.sh" "$ifs/mnt/ifs-root/usr/apps/MMI3GApplication" MMI3GApplication link.txt "$out"
+shopt -s nullglob
+python3 -I "$root/tools/pss_alias.py" placement.txt extern.txt c/*.o | while read -r o args; do
+    sh4-unknown-linux-gnu-objcopy $args "$o"
+done
+{ printf '%s\n' c/*.o zlib/*.o jpeg/*.o; awk '{print $2}' splits.txt; } | xargs sh4-unknown-linux-gnu-nm --defined-only |
+    awk 'NF==3 {print $3}' | sort -u > defined.txt
+{ printf '%s\n' c/*.o zlib/*.o jpeg/*.o; awk '{print $2}' splits.txt; } | xargs sh4-unknown-linux-gnu-nm -u |
+    awk 'NF==2 {print $2}' | sort -u > undefined.txt
+sort -u extern.txt | awk 'NR==FNR {def[$1]=1; next} FILENAME=="undefined.txt" {und[$1]=1; next} ($1 in und) && !($1 in def)' \
+    defined.txt undefined.txt - > need.txt
+python3 "$root/tools/linkasm.py" --align-units --objects objs --placement placement.txt --need-file need.txt \
+    "$image" "$gen" link.txt units
+printf '%s\n' units/unit*.s | xargs -P "$(nproc)" -n 50 sh -c \
+    'for u; do "$0" -little --isa=sh4 --no-pad-sections -o "${u%.s}.o" "$u" || exit 255; done' "$bu/gas/as-new"
+
+libs1=(usr/lib/libned.so.6 usr/lib/libEGL.so.6 usr/lib/libpal_core.so usr/lib/libparsercreator.so usr/lib/libsac.so
+       usr/lib/libpdiparser.so usr/lib/libthirdparty_qdb_icu_3_5.so)
+libs2=(usr/lib/libsqlite3.so.1 usr/lib/libm.so.2 usr/lib/libasound.so.2 usr/lib/libGLES_CM.so.6 usr/lib/libgf.so.1
+       lib/libusbdi.so.2 lib/libFF-T2K.so.2 lib/libFF-T2K-cache.so.2 lib/libFF-T2K-fm.so.1)
+libs3=(usr/lib/libthirdparty_icu_3_5.so)
+libs4=(usr/lib/libsocket.so.2 lib/libecpp-ne.so.4 ../../proc/boot/libc.so.2)
+for l in "${libs1[@]}" "${libs2[@]}" "${libs3[@]}" "${libs4[@]}"; do
+    python3 "$root/tools/soshdr.py" --sizes-from "$image" "$ifs/mnt/ifs-root/$l" "$(basename "$l")"
+done
+names() { for l in "$@"; do basename "$l"; done; }
+inputs=()
+for x in $order; do
+    case $x in
+        @LIBS1A) inputs+=($(names "${libs1[@]}")) ;;
+        @LIBS1B) inputs+=($(names "${libs2[@]}")) ;;
+        @ICU) inputs+=($(names "${libs3[@]}")) ;;
+        @LIBS2) inputs+=($(names "${libs4[@]}")) ;;
+        *) inputs+=("$x") ;;
+    esac
+done
+{
+    printf 'EXTERN('
+    printf '%s\n' units/unit*.s | xargs sed -n 's/^\(__unit[0-9]*_[a-z]*\):$/\1/p'
+    for o in c/*.o; do
+        sh4-unknown-linux-gnu-nm -g --defined-only "$o" | awk '$2=="T" {print $3}'
+    done
+    awk '{print "FUN_" $3}' splits.txt
+    echo ')'
+    printf 'INPUT('
+    printf '%s\n' crt1.o crti.o crtbegin.o "${inputs[@]}" crtend.o crtn.o
+    echo ')'
+} > inputs.ld
+"$ld" -EL -m shlelf_nto -dynamic-linker /usr/lib/ldqnx.so.2 -z now --gc-sections -o MMI3GApplication.elf inputs.ld
+python3 "$root/tools/mkifs_strip.py" --paddr 0x0a5c9000 --size 0x1d6b000 --fill-bss MMI3GApplication.elf MMI3GApplication

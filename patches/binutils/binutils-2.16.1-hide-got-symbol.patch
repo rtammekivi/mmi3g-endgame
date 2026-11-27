@@ -1,0 +1,10 @@
+--- a/bfd/elflink.c
++++ b/bfd/elflink.c
+@@ -89,6 +89,7 @@
+       h->def_regular = 1;
+       h->type = STT_OBJECT;
+       h->other = STV_HIDDEN;
++      (*bed->elf_backend_hide_symbol) (info, h, TRUE);
+ 
+       if (! info->executable
+ 	  && ! bfd_elf_link_record_dynamic_symbol (info, h))

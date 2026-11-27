@@ -1,0 +1,224 @@
+--- a/ant/org/apache/tools/ant/DirectoryScanner.java
++++ b/de/audi/tghu/dsitrace/appender/DirectoryScanner.java
+@@ -15,10 +15,12 @@
+  *
+  */
+ 
+-package org.apache.tools.ant;
++package de.audi.tghu.dsitrace.appender;
+ 
+ import java.io.File;
+ import java.io.IOException;
++import java.io.PrintStream;
++import java.io.PrintWriter;
+ import java.util.Map;
+ import java.util.Set;
+ import java.util.Arrays;
+@@ -29,13 +31,6 @@
+ import java.util.Hashtable;
+ import java.util.Enumeration;
+ 
+-import org.apache.tools.ant.taskdefs.condition.Os;
+-import org.apache.tools.ant.types.Resource;
+-import org.apache.tools.ant.types.ResourceFactory;
+-import org.apache.tools.ant.types.selectors.FileSelector;
+-import org.apache.tools.ant.types.selectors.SelectorUtils;
+-import org.apache.tools.ant.types.selectors.SelectorScanner;
+-import org.apache.tools.ant.util.FileUtils;
+ 
+ /**
+  * Class for scanning a directory for files/directories which match certain
+@@ -120,11 +115,10 @@
+  * files in all proper subdirectories of a directory called "modules"
+  *
+  */
+-public class DirectoryScanner
+-       implements FileScanner, SelectorScanner, ResourceFactory {
++public class DirectoryScanner {
+ 
+     /** Is OpenVMS the operating system we're running on? */
+-    private static final boolean ON_VMS = Os.isFamily("openvms");
++    private static final boolean ON_VMS = FileUtils.Os.isFamily("openvms");
+ 
+     /**
+      * Patterns which should be excluded by default.
+@@ -193,9 +187,6 @@
+     /** The patterns for the files to be excluded. */
+     protected String[] excludes;
+ 
+-    /** Selectors that will filter which files are in our candidate list. */
+-    protected FileSelector[] selectors = null;
+-
+     /**
+      * The files which matched at least one include and no excludes
+      * and were selected.
+@@ -721,15 +712,6 @@
+     }
+ 
+     /**
+-     * Set the selectors that will select the filelist.
+-     *
+-     * @param selectors specifies the selectors to be invoked on a scan.
+-     */
+-    public synchronized void setSelectors(FileSelector[] selectors) {
+-        this.selectors = selectors;
+-    }
+-
+-    /**
+      * Return whether or not the scanner has included all the files or
+      * directories it has come across so far.
+      *
+@@ -749,7 +731,7 @@
+      *            incorrectly (i.e. if it is <code>null</code>, doesn't exist,
+      *            or isn't a directory).
+      */
+-    public void scan() throws IllegalStateException {
++    public void scan() throws IllegalStateException, RuntimeException {
+         synchronized (scanLock) {
+             if (scanning) {
+                 while (scanning) {
+@@ -843,7 +825,7 @@
+             try {
+                 canonBase = basedir.getCanonicalFile();
+             } catch (IOException ex) {
+-                throw new BuildException(ex);
++                throw new ScannerException(ex);
+             }
+             while (enum2.hasMoreElements()) {
+                 String currentelement = (String) enum2.nextElement();
+@@ -867,7 +849,7 @@
+                             }
+                         }
+                     } catch (IOException ex) {
+-                        throw new BuildException(ex);
++                        throw new ScannerException(ex);
+                     }
+                 }
+                 if ((myfile == null || !myfile.exists()) && !isCaseSensitive()) {
+@@ -1015,11 +997,11 @@
+      */
+     protected void scandir(File dir, String vpath, boolean fast) {
+         if (dir == null) {
+-            throw new BuildException("dir must not be null.");
++            throw new ScannerException("dir must not be null.");
+         } else if (!dir.exists()) {
+-            throw new BuildException(dir + " doesn't exists.");
++            throw new ScannerException(dir + " doesn't exists.");
+         } else if (!dir.isDirectory()) {
+-            throw new BuildException(dir + " is not a directory.");
++            throw new ScannerException(dir + " is not a directory.");
+         }
+         // avoid double scanning of directories, can only happen in fast mode
+         if (fast && hasBeenScanned(vpath)) {
+@@ -1035,7 +1017,7 @@
+              * (2) an IO error occurred (why doesn't it throw an exception
+              *     then???)
+              */
+-            throw new BuildException("IO error scanning directory "
++            throw new ScannerException("IO error scanning directory "
+                                      + dir.getAbsolutePath());
+         }
+         if (!followSymlinks) {
+@@ -1272,13 +1254,6 @@
+      *         should not be selected, <code>true</code> otherwise.
+      */
+     protected boolean isSelected(String name, File file) {
+-        if (selectors != null) {
+-            for (int i = 0; i < selectors.length; i++) {
+-                if (!selectors[i].isSelected(basedir, name, file)) {
+-                    return false;
+-                }
+-            }
+-        }
+         return true;
+     }
+ 
+@@ -1468,19 +1443,6 @@
+     }
+ 
+     /**
+-     * Get the named resource.
+-     * @param name path name of the file relative to the dir attribute.
+-     *
+-     * @return the resource with the given name.
+-     * @since Ant 1.5.2
+-     */
+-    public synchronized Resource getResource(String name) {
+-        File f = FILE_UTILS.resolveFile(basedir, name);
+-        return new Resource(name, f.exists(), f.lastModified(),
+-                            f.isDirectory(), f.length());
+-    }
+-
+-    /**
+      * Return a cached result of list performed on file, if
+      * available.  Invokes the method and caches the result otherwise.
+      *
+@@ -1533,7 +1495,7 @@
+         }
+         String[] files = list(base);
+         if (files == null) {
+-            throw new BuildException("IO error scanning directory "
++            throw new ScannerException("IO error scanning directory "
+                                      + base.getAbsolutePath());
+         }
+         String current = (String) pathElements.remove(0);
+@@ -1655,4 +1617,59 @@
+             : (String[]) al.toArray(new String[al.size()]);
+     }
+ 
++
++    static class ScannerException extends RuntimeException
++    {
++        private static final long serialVersionUID = 7543477723992407164L;
++        private Throwable cause;
++        
++        public ScannerException() {
++        }
++        
++        public ScannerException(final String message) {
++            super(message);
++        }
++        
++        public ScannerException(final String message, final Throwable cause) {
++            super(message);
++            this.cause = cause;
++        }
++        
++        public ScannerException(final Throwable cause) {
++            super(cause.toString());
++            this.cause = cause;
++        }
++        
++        public Throwable getException() {
++            return this.cause;
++        }
++        
++        public String toString() {
++            return this.getMessage();
++        }
++        
++        public void printStackTrace() {
++            this.printStackTrace(System.err);
++        }
++        
++        public void printStackTrace(final PrintStream printStream) {
++            synchronized (printStream) {
++                super.printStackTrace(printStream);
++                if (this.cause != null) {
++                    printStream.println("--- Nested Exception ---");
++                    this.cause.printStackTrace(printStream);
++                }
++            }
++        }
++        
++        public void printStackTrace(final PrintWriter printWriter) {
++            synchronized (printWriter) {
++                super.printStackTrace(printWriter);
++                if (this.cause != null) {
++                    printWriter.println("--- Nested Exception ---");
++                    this.cause.printStackTrace(printWriter);
++                }
++            }
++        }
++    }
+ }

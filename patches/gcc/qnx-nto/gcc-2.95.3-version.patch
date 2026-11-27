@@ -1,0 +1,5 @@
+--- a/gcc/version.c	2026-11-17 00:54:10.791267913 +0200
++++ b/gcc/version.c	2026-11-17 00:54:10.798045624 +0200
+@@ -1 +1 @@
+-char *version_string = "2.95.3 20010315 (release)";
++char *version_string = "2.95.3qnx-nto.20030930 20010315 (release)";

@@ -1,0 +1,11 @@
+--- a/bfd/elf32-sh.c
++++ b/bfd/elf32-sh.c
+@@ -3784,7 +3784,7 @@
+       s = bfd_make_section (abfd, ".dynbss");
+       htab->sdynbss = s;
+       if (s == NULL
+-	  || ! bfd_set_section_flags (abfd, s, SEC_ALLOC))
++	  || ! bfd_set_section_flags (abfd, s, SEC_ALLOC | SEC_LINKER_CREATED))
+ 	return FALSE;
+ 
+       /* The .rel[a].bss section holds copy relocs.  This section is not

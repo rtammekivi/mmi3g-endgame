@@ -1,0 +1,14 @@
+--- a/bfd/elf32-sh.c
++++ b/bfd/elf32-sh.c
+@@ -6655,6 +6655,11 @@
+ 		  if (sh_elf_hash_entry (h)->got_seq == 0)
+ 		    sh_elf_hash_entry (h)->got_seq = ++got_seq;
+ 		  h->got.refcount += 1;
++		  if (h->dynindx == -1
++		      && (h->root.type == bfd_link_hash_undefined
++			  || h->root.type == bfd_link_hash_undefweak)
++		      && ! bfd_elf_link_record_dynamic_symbol (info, h))
++		    return FALSE;
+ 		}
+ 	      old_tls_type = sh_elf_hash_entry (h)->tls_type;
+ 	    }

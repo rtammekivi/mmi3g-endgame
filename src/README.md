@@ -1,0 +1,42 @@
+# 3GH library descriptions
+
+- `libi2c-hbfpga.so.1`: INIC flasher FPGA I2C layer
+- `libjprof.so.1`: HMI kernel trace events
+- `libsac.so`: SSS data device access
+- `libmmap.so.1`: QNX mmap with tracing
+- `libpal_nad_ctrl.so`: NAD GPIO control
+- `libpal_bt.so`: CSR BlueCore HCI transport
+- `libpal_core.so`: StarRec platform layer
+- `libparsercreator.so`: GCF message parser and creator
+- `libpdiparser.so`: StarRec vCard/vCalendar parser
+- `deva-ctrl-hbfab.so`: FPGA audio card driver
+- `deva-ctrl-hbfacb.so`: FPGA audio capture driver
+- `libmamacfilter.so.1`: MAMAC packet filter
+- `libmhpfilter.so.1`: MHP packet filter
+- `test-dev-nvram`: NVRAM pattern test
+- `ipc-test`: IPC channel test tool
+- `hbhogs`: busiest threads monitor
+- `checkPersistence`: persistence flash check and restore
+- `readsmart`: hard disk S.M.A.R.T. reader
+- `usbPowerMonitor`: USB port overcurrent monitor
+- `ShowDisplayables`: layer manager displayable switcher
+- `tagit`: timestamped profiling tags
+- `HDDSpinDown`: hard disk spin-down
+- `motif`: kernel trace thread names
+- `getTime`: adjusted system time printer
+- `fileset`: CRC-checked file set copier
+- `testapp-file`: io-media test player
+- `testapp-rip`: io-media test ripper
+- `ShowVideoMemory`: free video memory printer
+- `libsysutil.so`: HMI thread and time JNI
+- `libpal_audio.so`: StarRec io-audio in/out
+- `libaoi.so.1`: MME addon interface system
+- `iofs-usb-ipod.so`: iPod USB HID transport
+- `iofs-ser-ipod.so`: iPod serial transport
+- `iofs-ipod.so`: iPod filesystem driver
+- `iofs-hbextdrive.so`: External MOST drive filesystem driver
+- `libmmfilter.so.1`: io-media filter support library
+- `libqdb_cldr.so.1`: QDB CLDR collation
+- `libthirdparty_qdb_icu_3_5.so`: QDB ICU collation and conversion
+- `libmldr.so`: Harman ATAPI/CAM media loader
+- `inic-flasher`: INIC firmware flash client

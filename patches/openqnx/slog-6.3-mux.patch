@@ -1,0 +1,18 @@
+--- a/slog.c
++++ b/slog.c
+@@ -53,7 +53,8 @@
+ // back to opening the device ourselves on a failure.
+ //
+
+-extern	pthread_mutex_t	__slog_mux;
++int _slogfd = SYSMGR_COID;
++static pthread_mutex_t	__slog_mux = PTHREAD_MUTEX_INITIALIZER;
+
+ //
+ // This function sends the message. It assumes that iov[0] is free
+@@ -216,5 +217,3 @@
+
+ 	return(ret);
+ }
+-
+-__SRCVERSION("slog.c $Rev: 170432 $");

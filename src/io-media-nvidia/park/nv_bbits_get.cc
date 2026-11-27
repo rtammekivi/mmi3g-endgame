@@ -1,0 +1,41 @@
+/* asmtree-cflags: -gcc=q3.3 -O2 -fomit-frame-pointer -frename-registers */
+extern const unsigned gv_mask[] __asm__("d_082bec08");
+
+struct gv_bbits {
+    const unsigned char *buf;
+    unsigned size;
+    unsigned bitpos;
+    unsigned bytepos;
+    int left;
+
+    gv_bbits(const unsigned char *p, unsigned n);
+    ~gv_bbits();
+    unsigned get(unsigned n) __asm__("FUN_082318a0");
+    void skip(unsigned n);
+    void align();
+    unsigned tell();
+    unsigned show(unsigned n);
+    void reset(const unsigned char *p, unsigned n);
+    int seek(unsigned n);
+};
+
+unsigned gv_bbits::get(unsigned n)
+{
+    bitpos += n;
+    if (left == 0) {
+        left = 8;
+        bytepos++;
+    }
+    if (n <= (unsigned)left) {
+        left -= n;
+        return (buf[bytepos] >> left) & gv_mask[n];
+    }
+    unsigned v = buf[bytepos++] & gv_mask[left];
+    unsigned r = n - left;
+    v <<= r;
+    for (; r > 8; r -= 8)
+        v |= buf[bytepos++] << (r - 8);
+    left = 8 - r;
+    v |= buf[bytepos] >> left;
+    return v;
+}

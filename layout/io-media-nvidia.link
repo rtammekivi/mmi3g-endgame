@@ -1,0 +1,430 @@
+# io-media-nvidia link: unit section ranges, library positions on the link line (object @...), then the symbols it
+# exports and imports, newest .dynsym entry last.
+section .text 08045fe0 08296020
+section .rodata 08296098 082c31e2
+section .data 082c41ec 0837a6d0
+section .gcc_except_table 0837a6d4 0837ff08
+section .ctors 0838000c 0838001c
+section .dtors 08380024 08380030
+section .bss 083806f0 08383470
+object @ASOUND .text 0804a978 0804a978 .rodata 08296098 08296098 .data 082c41ec 082c41ec .gcc_except_table 0837a6d4 0837a6d4 .ctors 0838000c 0838000c .dtors 08380024 08380024 .bss 083806f0 083806f0
+object @SOCKET .text 0808cda0 0808cda0 .rodata 082c31d8 082c31d8 .data 0837a6b4 0837a6b4 .gcc_except_table 0837a6d4 0837a6d4 .ctors 0838001c 0838001c .dtors 08380030 08380030 .bss 0838345c 0838345c
+object @LIBS1 .text 080f5d20 080f5d20 .rodata 082c31d8 082c31d8 .data 0837a6b4 0837a6b4 .gcc_except_table 0837a6d4 0837a6d4 .ctors 0838001c 0838001c .dtors 08380030 08380030 .bss 0838345c 0838345c
+object @LIBS2 .text 08294fa0 08294fa0 .rodata 082c31d8 082c31d8 .data 0837a6b4 0837a6b4 .gcc_except_table 0837a6d4 0837a6d4 .ctors 0838001c 0838001c .dtors 08380030 08380030 .bss 0838345c 0838345c
+object @LIBC .text 08295c20 08295c20 .rodata 082c31d8 082c31d8 .data 0837a6cc 0837a6cc .gcc_except_table 0837a6d4 0837a6d4 .ctors 0838001c 0838001c .dtors 08380030 08380030 .bss 08383464 08383464
+hashorder split
+import _ZNSs6appendEPKcj 08045e70
+import free 08045e64
+import dispatch_block 08045e58
+import pthread_setspecific 08045e4c
+import iofunc_client_info 08045e40
+export MmStart 08085de0 function 236
+import vfprintf 08045e34
+import mbtowc 08045e28
+export MmSetInputPosition 08086440 function 452
+import _ZnajRKSt9nothrow_t 08045e1c
+import close 08045e10
+import pwrite 08045e04
+import snd_pcm_plugin_flush 08045df8
+import __register_frame_info 00000000 weak
+import mkdir 08045dec
+import pthread_cond_timedwait 08045de0
+import TimerTimeout 08045dd4
+import pthread_join 08045dc8
+export MmIterateFilters 08084ce0 function 42
+import sched_yield 08045dbc
+import fcntl 08045db0
+export MmGetResourceValue 08086d00 function 40
+import _ZNSs4_Rep10_M_destroyERKSaIcE 08045da4
+import MsgReply 08045d98
+import closedir 08045d8c
+import AoOpenFilespec 08045d80
+import pthread_attr_setschedparam 08045d74
+export _Unwind_GetDataRelBase 08295420 function 14
+import iofunc_open 08045d68
+import fputs 08045d5c
+import strchr 08045d50
+export MmFindFilter 08087640 function 96
+export MmPause 08086000 function 68
+import snd_mixer_open 08045d44
+import open 08045d38
+export __set_fpscr 08294fa0 function 48
+import lseek64 08045d2c
+import strlen 08045d20
+import pthread_mutex_init 08045d14
+import _ZnwjRKSt9nothrow_t 08045d08
+import gmtime 08045cfc
+import _ZSt20__throw_out_of_rangePKc 08045cf0
+import listen 08045ce4
+export MmIterateMimeReaders 08086e20 function 44
+import _setjmp 08045cd8
+export MmFindGraph 080844c0 function 46
+import snd_mixer_group_read 08045ccc
+import pthread_attr_setschedpolicy 08045cc0
+export MmSetResourceValue 08086d40 function 204
+import pthread_cond_destroy 08045cb4
+import atoi 08045ca8
+export MmSetOutputStream 08087b80 function 92
+import _ZdlPvRKSt9nothrow_t 08045c9c
+import pthread_mutex_trylock 08045c90 weak
+export MmAcquireInputChannel 08087ac0 function 168
+import AoGetInterface 08045c84
+export _Unwind_SetGR 08295360 function 20
+import exit 08045c78
+import iofunc_func_init 08045c6c
+import _Znwj 08045c60
+import pthread_cond_wait 08045c54
+import pthread_mutex_lock 08045c48
+export MmFinalizeGraph 080853a0 function 324
+export MmSetGraphString 08083800 function 372
+export MmCreateGraph 080849a0 function 180
+import pthread_mutex_destroy 08045c3c
+import htons 08045c30
+import __gxx_personality_sj0 08045c24
+# linker _end 08383470
+import _ZSt7nothrow 083806d0
+# linker _GLOBAL_OFFSET_TABLE_ 08380034
+import _edata 08380540
+import access 08045c18
+import fwrite 08045c0c
+import __cxa_allocate_exception 08045c00
+import stat 08045bf4
+export MmSetGraphParams 080837c0 function 38
+import gethostbyname 08045be8
+import strftime 08045bdc
+import pthread_mutexattr_setrecursive 08045bd0
+export MmFindChannelsFilter 08086ea0 function 608
+import pthread_mutexattr_init 08045bc4
+import __cxa_begin_catch 08045bb8
+import __udivdi3_i4 08045bac
+import pthread_self 08045ba0
+import pread 08045b94
+export _Unwind_GetLanguageSpecificData 082953c0 function 16
+import _ZN9__gnu_cxx17_Atomic_add_mutexE 083806c8 size=8
+import socket 08045b88
+import fputc 08045b7c
+import strnicmp 08045b70
+import _Stderr 08380678 size=80
+export MmTryChannelsFilter 08087100 function 652
+import dispatch_create 08045b64
+export MmDestroyFilter 08084c60 function 100
+import devctlv 08045b58
+import _ZNSsC1ERKSsjj 08045b4c
+export MmFindMetadataWriter 08087420 function 228
+export MmFindMimetypesFilter 080875e0 function 92
+import umount 08045b40
+import _ZTVN10__cxxabiv121__vmi_class_type_infoE 08380648 weak size=44
+export _Unwind_GetTextRelBase 08295440 function 14
+import flockfile 08045b34
+import MsgReceive 08045b28
+import atexit 08045b1c
+export MmInitialize 08083740 function 104
+import __fixdfdi 08045b10
+import msync 08045b04
+import _ZNSs12_M_leak_hardEv 08045af8
+import sprintf 08045aec
+import gethostname 08045ae0
+import fgetc 08045ad4
+import _ZNSt24__default_alloc_templateILb1ELi0EE10deallocateEPvj 08045ac8
+# linker _fini 08296060
+import send 08045abc
+import name_attach 08045ab0
+import ConnectServerInfo 08045aa4
+import __fixunsdfdi 08045a98
+import delay 08045a8c
+import getpeername 08045a80
+import _ZNSsC1EPKcRKSaIcE 08045a74
+import getpwuid 08045a68
+import pthread_mutex_unlock 08045a5c
+import strcmp 08045a50
+import shm_unlink 08045a44
+import mount 08045a38
+export MmMimeInfo 08086e60 function 36
+import atomic_sub 08045a2c
+import inet_ntoa 08045a20
+import poll 08045a14
+import mem_offset 08045a08
+import connect 080459fc
+import MsgSendv 080459f0
+import opendir 080459e4
+import time 080459d8
+import iofunc_read_verify 080459cc
+import ChannelCreate 080459c0
+import MsgReplyv 080459b4
+import ntohs 080459a8
+import open64 0804599c
+import fclose 08045990
+import _ZdaPv 08045984
+import ionotify 08045978
+import srand 0804596c
+import ftell 08045960
+export main 08045fe0 function 32
+import memset 08045954
+import localtime 08045948
+export MmReleaseChannel 08084e60 function 332
+import getopt 0804593c
+import __bss_start 08380540
+import fopen 08045930
+import _init_libc 08045924
+import recvfrom 08045918
+export MmFindMediaReader 08087840 function 184
+import gettimeofday 0804590c
+import ChannelDestroy 08045900
+import name_close 080458f4
+export _Unwind_SetIP 082953a0 function 18
+import __cxa_throw 080458e8
+import _ZTVN10__cxxabiv117__class_type_infoE 08380618 weak size=44
+import recv 080458dc
+import strdup 080458d0
+import _ZSt19__throw_logic_errorPKc 080458c4
+import dlsym 080458b8
+import _ZNSs6resizeEjc 080458ac
+import MsgReceivePulse 080458a0
+import fread 08045894
+import resmgr_pathname 08045888
+export MmEventSubscriptionSetPriority 08084500 function 168
+import strncat 0804587c
+import statvfs 08045870
+export _Unwind_SjLj_Resume_or_Rethrow 082959e0 function 300
+# linker _btext 08045e80
+import sscanf 08045864
+import ConnectAttach 08045858
+import iofunc_ocb_attach 0804584c
+export MmEventPost 080845c0 function 164
+export _default_media_memory_allocator 082c47b4 object 28
+import AoHoldAll 08045840
+import sched_get_priority_min 08045834
+import memcmp 08045828
+export __fpscr_values 0837a6b4 object 8
+import pthread_cond_init 0804581c
+import _ZNSs6appendEjc 08045810
+export MmEventList 08084340 function 156
+import __fixsfdi 08045804
+import _ZTVN10__cxxabiv116__enum_type_infoE 083805f8 weak size=32
+import AoIterateHoldGet 080457f8
+import _ZNSs20_S_empty_rep_storageE 083805e8 weak size=16
+import iofunc_notify_remove 080457ec
+import dispatch_context_alloc 080457e0
+import realloc 080457d4
+import atoh 080457c8
+import funlockfile 080457bc
+import sched_get_priority_max 080457b0
+import procmgr_daemon 080457a4
+import htonl 08045798
+import accept 0804578c
+import resmgr_msgwritev 08045780
+export _Unwind_SjLj_Resume 082958a0 function 300
+import sync 08045774
+import unlink 08045768
+import strncpy 0804575c
+export _Unwind_SjLj_RaiseException 08295500 function 360
+import pow 08045750
+import mmap_device_memory 08045744
+import dlopen 08045738
+import strncmp 0804572c
+export MmAttachChannels 08085800 function 612
+export MmScanBackward 08086880 function 364
+import MsgReplyv_r 08045720
+import read 08045714
+import signal 08045708
+import ftello 080456fc
+import iofunc_notify 080456f0
+import __cxa_pure_virtual 080456e4
+import iofunc_attr_unlock 080456d8
+export _ZSt26__uninitialized_fill_n_auxIPSsjSsET_S1_T0_RKT1_12__false_type 080c6600 function 524 weak
+import strstr 080456cc
+import ferror 080456c0
+import lstat 080456b4
+import __progname 083805e0
+export MmDetachChannel 08085a80 function 84
+import sendto 080456a8
+import sem_init 0804569c
+import devctl 08045690
+import __get_errno_ptr 08045684
+import AoFindName 08045678
+import memchr 0804566c
+import pthread_key_create 08045660
+import optind 083805dc
+import memccpy 08045654
+export _ZSt24__uninitialized_copy_auxIN9__gnu_cxx17__normal_iteratorIPKSsSt6vectorISsSaISsEEEEPSsET0_T_SA_S9_12__false_type 080c58c0 function 556 weak
+export MmFindStreamsFilter 080873a0 function 100
+import pthread_setschedparam 08045648
+import fseek 0804563c
+import __divdi3_i4 08045630
+export _Unwind_DeleteException 08295b20 function 42
+import AoFindMetadataParser 08045624
+import fseeko 08045618
+import AoFindMime 0804560c
+import pthread_attr_setinheritsched 08045600
+import __deregister_frame_info 00000000 weak
+import pthread_once 080455e8
+import pthread_cond_broadcast 080455dc
+import _ZNSaIcED1Ev 080455d0
+import iofunc_attr_lock 080455c4
+import ntohl 080455b8
+import inet_addr 080455ac
+export MmResume 08086120 function 68
+import strcat 080455a0
+import ConnectDetach 08045594
+import ctime 08045588
+export MmFindMetadataReader 08087900 function 228
+import fprintf 0804557c
+import fstat 08045570
+import MsgError 08045564
+import mem_offset64 08045558
+import stricmp 0804554c
+import snd_mixer_group_write 08045540
+import write 08045534
+import strtod 08045528
+import _ZNSs7reserveEj 0804551c
+import calloc 08045510
+import AoAddDirectory 08045504
+import strrchr 080454f8
+export MmCreateFilter 08084bc0 function 160
+export MmGetGraphError 08083980 function 20
+export MmEventSubscribe 080843e0 function 220
+import _ZNSs7replaceEjjPKcj 080454ec
+import AoFindFormats 080454e0
+import pthread_getschedparam 080454d4
+import MsgSendPulse 080454c8
+import strtol 080454bc
+# linker _init 08044f40
+import AoHold 080454b0
+import fstat64 080454a4
+export MmGetResources 08086be0 function 88
+import MsgReply_r 08045498
+import __udivsi3_i4 0804548c
+import __cxa_end_catch 08045480
+import abort 08045474
+import _ZSt20__throw_length_errorPKc 08045468
+import pthread_detach 0804545c
+import dlclose 08045450
+export _Unwind_SjLj_Register 08295200 function 132
+import strncasecmp 08045444
+import mmap 08045438
+import name_open 0804542c
+import _ZdlPv 08045420
+import lseek 08045414
+import snd_mixer_close 08045408
+import _ZTVN10__cxxabiv120__si_class_type_infoE 083805b0 weak size=44
+import realpath 080453fc
+import AoLog 080453f0
+import _ZNSs6assignERKSs 080453e4
+import __stackavail 080453d8
+import fflush 080453cc
+export MmIterateChannels 08084d20 function 124
+import readdir 080453c0
+import select 080453b4
+import rmdir 080453a8
+import wctomb 0804539c
+import sem_post 08045390
+import itoa 08045384
+# linker __dso_handle 082c41e4
+import strtoul 08045378
+import AoAdd 0804536c
+import sem_wait 08045360
+import AoFindStreams 08045354
+import _Mbcurmax 083805ac
+import vsnprintf 08045348
+import strtoll 0804533c
+export MmFindExtEncoder 08087520 function 184
+export MmSeek 08086240 function 512
+import optarg 083805a8
+import sleep 08045330
+import siglongjmp 08045324
+import iofunc_notify_trigger 08045318
+import remove 0804530c
+import malloc 08045300
+export MmAcquireOutputChannel 08087a00 function 164
+import feof 080452f4
+import system 080452e8
+import AoSetLogger 080452dc
+import getuid 080452d0
+export MmStatus 08086a00 function 456
+import _ZNKSs4findEPKcjj 080452c4
+import sem_destroy 080452b8
+import puts 080452ac
+import _Touptab 083805a4
+import readlink 080452a0
+import snd_pcm_open_preferred 08045294
+import pthread_mutexattr_destroy 08045288
+import __movstr_i4_odd 0804527c
+import resmgr_attach 08045270
+import atomic_add 08045264
+import getsockname 08045258
+import memcpy 0804524c
+import iofunc_fdinfo 08045240
+export MmAcquireChannel 08084da0 function 164
+import fgets 08045234
+import __cxa_call_unexpected 08045228
+import _Ctype 083805a0
+import qsort 0804521c
+import getpid 08045210
+import getsockopt 08045204
+import usleep 080451f8
+import bsearch 080451ec
+import _ZNSaIcE8allocateEjPKv 080451e0
+import _ZNSaIcE10deallocateEPcj 080451d4
+import _Tolotab 0838059c
+import _ZNSsC1ERKSs 080451c8
+import _ZNKSs7compareEPKc 080451bc
+import _ZNSs7replaceEN9__gnu_cxx17__normal_iteratorIPcSsEES2_jc 080451b0
+import errno 08380598
+import iofunc_attr_init 080451a4
+import _Stdout 08380548 size=80
+export MmSetClock 080877c0 function 128
+export MmStop 08085ca0 function 164
+export MmGetResource 08086c40 function 168
+import getenv 08045198
+import setsockopt 0804518c
+export _Unwind_GetRegionStart 082953e0 function 14
+import iofunc_check_access 08045180
+import AoAddStatic 08045174
+import _ZNSs4_Rep11_S_terminalE 08380540 weak
+import AoReleaseAll 08045168
+import iofunc_unlink 0804515c
+import atol 08045150
+import shm_open 08045144
+# linker _DYNAMIC 0837ff08
+export MmPrintGraph 080876a0 function 268
+import AoRelease 08045138
+import sched_getparam 0804512c
+import bind 08045120
+import iofunc_close_ocb 08045114
+import munmap 08045108
+import snprintf 080450fc
+import name_detach 080450f0
+import pthread_exit 080450e4
+import memmove 080450d8
+import stat64 080450cc
+export _ZNSt15basic_streambufIcSt11char_traitsIcEE13_S_pback_sizeE 082b1df0 object 4 weak
+import pthread_attr_init 080450c0
+import strerror 080450b4
+import pthread_getspecific 080450a8
+import snd_pcm_close 0804509c
+import pthread_create 08045090
+export MmScanForward 08086700 function 364
+import iofunc_devctl_default 08045084
+import pthread_attr_destroy 08045078
+import __movstr_i4_even 0804506c
+import utime 08045060
+import MsgSend 08045054
+import vsprintf 08045048
+import printf 0804503c
+import __floatdidf 08045030
+export _Unwind_GetIP 08295380 function 18
+export _Unwind_SjLj_Unregister 082952a0 function 128
+import pthread_cond_signal 08045024
+import ioctl 08045018
+import __cxa_rethrow 0804500c
+import __sdivsi3_i4 08045000
+export MmDestroyGraph 08084a60 function 348
+import sqrt 08044ff4
+import _ZNSs6assignEPKcj 08044fe8
+import _Znaj 08044fdc
+import dispatch_handler 08044fd0
+import asctime 08044fc4
+import strcpy 08044fb8
+import clock_gettime 08044fac
+import _ZNSt24__default_alloc_templateILb1ELi0EE8allocateEj 08044fa0
+import mphys 08044f94

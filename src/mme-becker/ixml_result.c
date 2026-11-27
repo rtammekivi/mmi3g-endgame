@@ -1,0 +1,32 @@
+#include "ixml.h"
+
+#define CASE(CODE) case IXML_ ## CODE: return #CODE
+
+const char *ixmlResultString(IXML_ERRORCODE code)
+{
+    switch (code) {
+        CASE(INDEX_SIZE_ERR);
+        CASE(DOMSTRING_SIZE_ERR);
+        CASE(HIERARCHY_REQUEST_ERR);
+        CASE(WRONG_DOCUMENT_ERR);
+        CASE(INVALID_CHARACTER_ERR);
+        CASE(NO_DATA_ALLOWED_ERR);
+        CASE(NO_MODIFICATION_ALLOWED_ERR);
+        CASE(NOT_FOUND_ERR);
+        CASE(NOT_SUPPORTED_ERR);
+        CASE(INUSE_ATTRIBUTE_ERR);
+        CASE(INVALID_STATE_ERR);
+        CASE(SYNTAX_ERR);
+        CASE(INVALID_MODIFICATION_ERR);
+        CASE(NAMESPACE_ERR);
+        CASE(INVALID_ACCESS_ERR);
+        CASE(SUCCESS);
+        CASE(NO_SUCH_FILE);
+        CASE(INSUFFICIENT_MEMORY);
+        CASE(FILE_DONE);
+        CASE(INVALID_PARAMETER);
+        CASE(FAILED);
+        CASE(INVALID_ITEM_NUMBER);
+    }
+    return "** UNKNOWN EROR CODE !! **";
+}

@@ -1,0 +1,11 @@
+--- a/ant/org/apache/tools/ant/util/Watchdog.java
++++ b/de/audi/tghu/dsitrace/appender/Watchdog.java
+@@ -15,7 +15,7 @@
+  *
+  */
+ 
+-package org.apache.tools.ant.util;
++package de.audi.tghu.dsitrace.appender;
+ 
+ import java.util.Enumeration;
+ import java.util.Vector;

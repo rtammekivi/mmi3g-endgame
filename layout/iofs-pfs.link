@@ -1,0 +1,19 @@
+# iofs-pfs.so link: output section ranges not owned by crt objects, real objects in link order, exports, GOT names.
+section .text 00002620 000197cc
+section .rodata 00019854 0001d84a
+section .data 0001e854 0001ec54
+section .bss 0001ef40 0001ef50
+export iofs_module 0001ebd8 object 68
+object pfs .text 00002620 00004280 .rodata 00019854 00019b1c .data 0001e854 0001e89c
+object mtp_api .text 00004280 00009420 .rodata 00019b1c 0001a12c
+object mtp_datasets .text 00009420 0000d9a0 .rodata 0001a12c 0001a25c .data 0001e89c 0001e8a0
+object mtp_errors .text 0000d9a0 0000da60 .rodata 0001a25c 0001a878 .data 0001e8a0 0001e9d4
+object pfs_fsys .text 0000da60 0000e100 .rodata 0001a878 0001a8a0
+object mtp_serialize .text 0000e100 0000ef20 .rodata 0001a8a0 0001a8b8
+object pfs_mtp .text 0000ef20 00015b20 .rodata 0001a8b8 0001cb14 .data 0001e9d4 0001ec1c .bss 0001ef40 0001ef44
+object ptp .text 00015b20 00017e80 .rodata 0001cb14 0001d568 .data 0001ec1c 0001ec4c .bss 0001ef44 0001ef48
+object pfs_readlink .text 00017e80 00017ee0
+object mtp_usb .text 00017ee0 00018f80 .rodata 0001d568 0001d838 .data 0001ec4c 0001ec50
+object mtp_propval .text 00018f80 00019380 .rodata 0001d838 0001d840
+object slog .text 00019380 000197cc .rodata 0001d840 0001d84a .data 0001ec50 0001ec54 .bss 0001ef48 0001ef50
+got 0001ec50 =_slogfd

@@ -1,0 +1,66 @@
+diff -ru a/gas/as.c b/gas/as.c
+--- a/gas/as.c	2026-11-17 14:27:52.450067000 +0200
++++ b/gas/as.c	2026-11-17 14:27:52.476555436 +0200
+@@ -426,7 +426,9 @@
+       OPTION_EXECSTACK,
+       OPTION_NOEXECSTACK,
+       OPTION_ALTERNATE,
+-      OPTION_WARN_FATAL
++      OPTION_WARN_FATAL,
++      OPTION_NO_PAD_SECTIONS,
++      OPTION_NO_PAD_DATA_SECTIONS
+     /* When you add options here, check that they do
+        not collide with OPTION_MD_BASE.  See as.h.  */
+     };
+@@ -450,6 +451,8 @@
+     ,{"noexecstack", no_argument, NULL, OPTION_NOEXECSTACK}
+ #endif
+     ,{"fatal-warnings", no_argument, NULL, OPTION_WARN_FATAL}
++    ,{"no-pad-sections", no_argument, NULL, OPTION_NO_PAD_SECTIONS}
++    ,{"no-pad-data-sections", no_argument, NULL, OPTION_NO_PAD_DATA_SECTIONS}
+     ,{"gdwarf-2", no_argument, NULL, OPTION_GDWARF2}
+     /* GCC uses --gdwarf-2 but GAS uses to use --gdwarf2,
+        so we keep it here for backwards compatibility.  */
+@@ -760,6 +762,14 @@
+ 	  flag_fatal_warnings = 1;
+ 	  break;
+ 
++	case OPTION_NO_PAD_SECTIONS:
++	  flag_no_pad_sections = 1;
++	  break;
++
++	case OPTION_NO_PAD_DATA_SECTIONS:
++	  flag_no_pad_sections = 2;
++	  break;
++
+ #if defined BFD_ASSEMBLER && (defined OBJ_ELF || defined OBJ_MAYBE_ELF)
+ 	case OPTION_EXECSTACK:
+ 	  flag_execstack = 1;
+diff -ru a/gas/as.h b/gas/as.h
+--- a/gas/as.h	2026-11-17 14:27:52.453405306 +0200
++++ b/gas/as.h	2026-11-17 14:27:52.476338429 +0200
+@@ -445,6 +445,9 @@
+ /* TRUE if .note.GNU-stack section with SEC_CODE should be created */
+ COMMON int flag_noexecstack;
+ 
++/* 1 if the end of sections should not be padded to their alignment, 2 for all but code sections */
++COMMON int flag_no_pad_sections;
++
+ /* name of emitted object file */
+ COMMON char *out_file_name;
+ 
+diff -ru a/gas/write.c b/gas/write.c
+--- a/gas/write.c	2026-11-17 14:27:52.456688621 +0200
++++ b/gas/write.c	2026-11-17 14:27:52.476794985 +0200
+@@ -1383,7 +1383,10 @@
+          if we are generating a listing.  */
+       if (!had_errors ())
+ 	{
+-	  alignment = SUB_SEGMENT_ALIGN (now_seg, frchainP);
++	  alignment = (flag_no_pad_sections == 1
++		       || (flag_no_pad_sections == 2
++			   && !(bfd_get_section_flags (stdoutput, now_seg) & SEC_CODE)))
++		      ? 0 : SUB_SEGMENT_ALIGN (now_seg, frchainP);
+ #ifdef BFD_ASSEMBLER
+ 	  if ((bfd_get_section_flags (now_seg->owner, now_seg) & SEC_MERGE)
+ 	      && now_seg->entsize)

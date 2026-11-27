@@ -1,0 +1,355 @@
+# MMI3GApplication
+
+Working notes for the MMI3GApplication whole link (`PLAN.md`): build facts and the functions tried and left in asm.
+The procedure and the general source shapes are in `WHOLE-BINARY.md`.
+
+## Link
+
+- New layout, ld 2.16.1 `-z now --gc-sections`, ifs-root form (`mkifs_strip.py --fill-bss --size 0x1d6b000`), runtime
+  as PSSBSSProcess: QNX `crt1`, and `crti crtn crtbegin crtend` with `SHARED=1`. No libgcc, QNX libc or usage
+  sections: every helper (`__sdivsi3_i4`, `__set_fpscr`, `__udivdi3_i4`) is imported.
+- Link line: `crt1 crti crtbegin A1 libned libEGL libpal_core libparsercreator libsac libpdiparser libqdb_icu A2
+  libsqlite3 libm libasound libGLES_CM libgf libusbdi libFF-T2K libFF-T2K-cache libFF-T2K-fm B libicu C libsocket
+  libecpp-ne libc E crtend crtn`, all libraries the firmware copies. A1 ends at 0x805dc60 (after the object with the
+  first `.ctors` entry), A2 is the allocator (`malloc`/`free`/`calloc`/`realloc`) up to
+  0x805e960, B/C at 0x89f11d8 (zero fill), C/E at 0x93ca504. E is C++ library code with the last `.ctors`/`.dtors`
+  entries and the `fdopen`/`fwide`/`pathfind_r` references, linked after libc (not identified yet).
+- The section spans of A1, A2 and C/E come from the code's references and only decide which unit a name is first
+  seen in; the B/C `.rodata` (0x9728384) and `.data` (0x9a504f0) boundaries are the best splits of the references,
+  not object starts. All `.bss` is in B.
+- The original was built with `-ffunction-sections`: 23 imports in `.dynsym` have no reference left, and 30 names in
+  `.dynstr` come before their first remaining reference. Both get `gcname` lines with the position from the
+  original's `.dynstr`.
+- `.data` of A1 starts 8-aligned (`align .data 3` with `linkasm.py --align-units`).
+
+## C objects
+
+- `layout/MMI3GApplication.cobjects`, one object per source at its `.text` address; compiler `$GCC_3_4_4` unless
+  `-gcc=2.95`/`-gcc=3.3`, flags from the `asmtree-cflags:` comment on top of `-m4 -ml`. `asmtree-syms:` names that
+  are not addresses (constructors and destructors, whose `__asm__` labels GCC ignores) are renamed to `FUN_`/`d_` of
+  their address with objcopy; calls to a PLT entry's `FUN_` address are renamed to the import.
+- A `split <source>` line compiles the source once with `-ffunction-sections` and links every `FUN_xxxxxxxx` in it
+  as its own object at its address (`tools/splitfuncs.py`), for scattered functions that use no data sections.
+  `src/MMI3GApplication/leaf/` holds generated, byte-checked C++: `tools/liftsimple.py` (empty functions, constant and
+  parameter returns, single field loads and stores), `tools/liftstraight.py` (branch-free code by symbolic execution,
+  `calls`/`fields`) and `tools/liftgoto.py` (one statement per instruction, registers as variables, branches as
+  `goto`). `*_nosib.cc` adds `-fno-optimize-sibling-calls`, which a large share of the HMI was built with.
+- Rerun a lifter on the pruned tree with the leaf directory as output; it adds only functions that match.
+
+## Classes
+
+- `tools/classdb.py` lists the vtables from the firmware (`layout/MMI3GApplication.bodies` and pool loads): primary
+  vtables (0, 0, functions) with their secondary vtables (-offset, 0, thunks), the constructors and destructors that
+  store them, a base from those functions' calls, and class names from `Class::method`, `path_Class_method` trace
+  and `Class.cpp` strings. No RTTI (`-fno-rtti`); slot 0/1 are the complete and deleting destructors.
+- Real classes are `split` sources (`src/MMI3GApplication/hb/`). Headers use `#pragma interface`, so GCC emits no
+  vtable and refers to `_ZTV...`; methods take their address with an `__asm__("FUN_...")` label. Names GCC picks itself
+  (C2/D2/D1/D0, `_ZThn16_` thunks, `_ZTV`, `_ZdlPv` = `FUN_0807e414`) go in the `asmtree-syms:` comment, which
+  `splitfuncs.py` applies before splitting; functions left without an address (the unused C1 copy) are dropped.
+- `tools/clscheck.py <source>` compares every addressed function with the firmware; `tools/leafdrop.py` then removes
+  the leaf one-liners it replaces (`clscheck.py -s` writes its input).
+- The HMI classes need `-fno-rerun-cse-after-loop` on top of the HMI flags: without it a secondary vptr within
+  `add #imm` range of the primary is computed from it instead of loaded.
+- `tools/genclientbase.py` writes the DSI `*ClientBase` classes (base at 0, `CHBListener_093d4d2c` at 16, broker
+  attach/detach, stubs to `FUN_08070064`) and keeps those that match. `CSGTelephonyClientBase`,
+  `CSGTelephonyDevicePhoneClientBase` and `CHddMgrIntClientBase` have a second method after `request` and are not
+  generated. The message dispatcher (vtable slot 2) of each stays in asm.
+- `tools/genclass.py classes.txt <vtable> <out.h>` writes a class skeleton (bases, every slot with its label) and
+  checks the emitted vtables word for word. `--base-len N` synthesizes a primary base of N slots when its vtable is
+  not in the listing (the media player controllers). Trace infos (`d_09c...`) are named by the module initializers'
+  `project_..._Class_method` strings, which gives method names.
+- GCC 3.4 ignores `__asm__` labels on constructors and destructors: map them in `asmtree-syms:`
+  (`hb/CHBString.h`). So do `new[]`/`delete[]` (`_Znaj=0x0807e760 _ZdaPv=0x0807e79c`, like `_Znwj`/`_ZdlPv`):
+  without them `clscheck.py` reports their callers as differing.
+
+- `CBluetoothPresCtrl.cc` needs `-fcheck-new`: the list `reserve`s null-check the `new[]` result.
+- `CBluetoothPrioListHandler.cc` needs `-fno-builtin` (`strlen("CollisionGrp=")` is called) and defines
+  `CHBLIST_CTOR_OUT_OF_LINE`: `CHBList` then has an empty base with a destructor and an out-of-line default
+  constructor, which gives the firmware's `CHBList<T>()` instances (`WHOLE-BINARY.md` section 8). Its priority
+  list is a sorted list of (collision group, object) items with a comparator object (`CHBSortedList`,
+  `CHBCompare`); the element accessors at lines 851/872 are the plain `operator[]` pair.
+- GCC 3.4 crashes (segfault in the thunk) when the first function a source defines is a method reached through a
+  `_ZThn` thunk; any other function before it avoids that.
+- The `CGMmePlaybackMainFSM` triggers (`devFileEnd`, `devTimePos`, `continuePlay`, `devListEnd`,
+  `onTimerStopPendingCheck` in `CGMmePlaybackImpl.cc`, class in `mme/CGMmePlaybackMainFSM.h`) run their state chain
+  in a run-once loop: `bool done = false; do { m_inAction = 1; bool processed = true; if (isInState(...)) ...
+  else processed = false; <"Not processed" trace>; m_inAction = 0; done = true; } while (!done);`. That is what
+  makes the final "Not processed in state" `info` call reload its address while every arm calls through one
+  register (`WHOLE-BINARY.md` item 9), in triggers of any length: the one-arm `onTimerStopPendingCheck` shows it
+  too, and the ten tests of 0x8405954 share one `isInState` register, so the cse path starts at the first test.
+  The triggers still in asm at 0x8403df0 and 0x840509c show the same reload.
+  `CGMmePlaybackSkipFSM::abort` and `notPlayable` (same file) have the same loop.
+- Source shapes from the `CGMmePlaybackImpl` helpers:
+  - The event value converters (`onEvent9`, `onEvent10`) are `int value = (int)ev.m_data; int mode = 0;
+    switch (value) { ...; default: mode = 0; break; }`. The redundant `default` store keeps the zero in a register
+    of its own (r3) across the range check and puts the first store in the `bt.s` delay slot; without it the zero
+    shares r1 with the bound and is stored before the index is loaded.
+  - Comparisons through a `const int &` getter are not merged: `getDevicePlayState() == 4 || ... == 5 || ... == 8
+    || ... == 9` stays a `cmp/eq` chain (`onEvent4`), where the same test on the member becomes a range and a bit
+    test. `int fast = state == 5 || state == 9; if (fast)` gives `movt`/`or`/`tst` without the `extu.b` that
+    testing the `||` directly adds.
+  - `CGMmePlaybackMainFSM::setStatus` with four `const int &` parameters reads the fields relative to the event
+    pointer (`processFileChange`); a pointer or array parameter gets a base register of its own.
+  - A 64-bit reference parameter copied to a local before the first test (`unsigned long long id = fid; int pos =
+    s_invalidPos; if (id == 0) return pos;`, `getAbsoluteTracksessionPos`) loads it before the global.
+  - `CHBList<unsigned long long>` members that stay in asm are declared as explicit specializations
+    (`template <> void CHBList<unsigned long long>::reserve(int n);`) and mapped in `asmtree-syms`, so the
+    source emits no copy of them. `clear()` is written as `resize(0, 0ULL)`: the firmware has it inline.
+- FSM state helpers (`isInState`, `exitState`, `enterState`, `transition` of both FSMs, `CGMmePlaybackImpl.cc`):
+  - `exitState`/`enterState` take `const int state`. With a plain `int` regmove shifts the dying parameter in place
+    for `m_activeSubstate[state] = X` in the jump-table arms (`shll2 r8`), the firmware copies it first
+    (`mov r8,r1; shll2 r1`). The arms index with `state`, not with the case constant.
+  - `isInState` compares `state == s` (parameter first) while walking the parent table.
+  - `devPlayState` tests the fast/slow play states through an `int`-valued inline predicate
+    (`isFastSlowState(const int &)`); the `||` chain written into the `if` adds an `extu.b` after the `or`.
+  - The timers are 16 bytes with their interval behind them (`m_timerB8.start(m_intervalB8, -1)`).
+- `CGMmePlaybackImpl` helpers reach the FSM and interface members through inline accessors (`mMainFSM.get134()`,
+  `setNextFileId`, `mPlaybackIf.get70()`): that gives the sub-object base register (`r8 = this + 28`) where direct
+  member access indexes from `this`. `mSkipFSM.setA0(1)` takes `const int &`, which keeps the last call of
+  `trackSessionViewUpdated` from becoming a sibling call.
+- `CGMmeZoneNotifyMsg::create` is `new CGMmeZoneNotifyMsg(ev)` with a class `operator new(unsigned) throw()`
+  (mapped to `0x807e738`) for the null check.
+- QNX `libmme` client (`src/MMI3GApplication/libmme/`, 0x93bd740-0x93c29e0, 134 functions, each aligned to
+  32 bytes): QNX GCC 2.95 `-O1 -fno-delayed-branch`, placed by address (`split` cannot take 2.95 output, whose
+  function sections are named `.<function>`). 0x93c29e0 and 0x93c2a80 have delay slots filled and belong to another
+  library. The message header is filled by `MME_HDR`, a `do { } while (0)` block of four field stores (`type`,
+  `mgrid`, `subtype`, `combine_len`): written out as plain statements the register allocation around 64-bit fields
+  and `&msg` differs. The error path is the early `if (MsgSend(...) == -1) { mme_timeout_check(hdl); return -1; }`,
+  and `errno` needs the `const` attribute.
+- `__get_errno_ptr` has to be declared `__attribute__((const))`, as QNX `errno.h` does: only then a load that
+  both arms need (`m_name` in the `CMmeApi` wrappers, `mme/CMmeApi.cc`) is hoisted above the `rc != -1` branch.
+- `hbFatalError` (0x807eebc, `hb/hbFatalError.cc`) picks its format into a local first (`const char *fmt = A;
+  if (!text) fmt = B;`); `text ? A : B` as the argument moves the stack adjustment in front of the test.
+
+- Zone event worker (`mme/CGMmeZoneEventWorker.cc`) and player request shapes:
+  - Events are temporaries, `post(CGMmeZoneNotifyEvent(payload))`. A temporary's stack slot is free again after the
+    statement, and a later block-scoped payload struct and the next event are carved from it (event at `sp+104`
+    behind a 104-byte payload). A named `CGMmeZoneNotifyEvent ev(payload)` gets a fresh slot (`sp+112`).
+  - One `int result` takes every API call's return value. With a second variable CSE knows the first one is 0 in
+    its success arm and stores that register where the firmware loads a fresh `mov #0`.
+  - 8-byte payloads of two ints are filled field by field (`s.a = msg.m_low; s.b = msg.m_high;`): load and store
+    through one register. A 64-bit copy loads both words first.
+  - `if (result == 0 && ((flags >> 2) & 1)) { } else { ... }` with the empty arm gives the firmware's
+    `shlr2`/`and #1`/`tst`/`bf`; the negated condition gives `xor #1`, a bitfield gives `and #4`.
+  - A `const unsigned long long &` argument made from a 32-bit constant is a DImode constant in `.rodata`. A split
+    source has no data sections: declare it `extern const long long x __asm__("d_...")`, the conversion makes the
+    temporary.
+  - `strncpy` and `memcpy` are builtins and ignore `__asm__` labels: map them in `asmtree-syms:`.
+  - A by-value parameter handed to an inline `const T &` setter has its address taken, which stops the sibling
+    call: `CPMMEPlayer::changeTrack` and `resume` end in `jsr`/`rts`, the neighbours that only pass references
+    through end in `jmp`. The request parameters are a sub-object at `+56` used through a reference (base
+    register `request + 56`).
+- Framework helpers (`hb/CHBTrace.cc`, `CHBTraceCommand.cc`, `CHBString.cc`, `CHBStringList.cc`, `CHBTimer.cc`,
+  `CHBVariant.cc`, `CHBDmsRow.cc`, `CHBBitArray.cc`, `CHBAttribute.cc`, `CHBEventHandlerList.cc`) and their shapes:
+  - `CHBTrace::info`/`error`/`warning` test `isEnabled` themselves; `CHBTrace::debug` (0x8079b9c) writes at level
+    64 unchecked and is called as `if (trace.isEnabled(64)) trace.debug(...)`. `va_list` is passed by value to the
+    text formatter (a 20-byte `memcpy` to the stack); headers are not on the include path, so the sources use
+    `__builtin_va_list`/`__builtin_va_start` and map `memcpy`/`strlen` in `asmtree-syms`.
+  - A callee whose address is loaded into r0 (`jsr @r0`) returns a value, one called through r1 returns `void`,
+    also when the result is unused (`CHBVariantListBuilder::add`, the statement infos' `assign`).
+  - `delete p; p = 0;` twice keeps one zero register for all stores; with explicit `if (p)` around the `delete`
+    the last store gets a fresh `mov #0` (`~CHBTraceCommand`).
+  - `bool valid = isValid(); if (m_value != value || !valid)` stays two branches; an `int` result or `!(a && b)`
+    becomes `negc`/`movt`/`or` (`CHBByteAttribute::set`). A masked compare written `mask == (data & mask)` puts the
+    mask first in `cmp/eq` (`CHBBitArray::test`).
+  - `CHBString::mid(n)` (0x807923c) returns the last `n` UTF-8 characters: the continuation test is on `char`,
+    `(*p & (char)0xc0) == (char)0x80` (`and #-64`, `cmp/eq #-128`).
+  - `CHBList<CHBString>::operator=` (0x80b1208, copy and swap) is in a unit built with `-fomit-frame-pointer`.
+  - Data in the asm tree's `.rodata` with no label of its own (`std::nothrow` at 0x93d5930, the variant format
+    strings at 0x9489cd0) is the nearest label plus an offset, `*(const nothrow_t *)(nothrowData + 2)`: a `d_`
+    name for the address itself is undefined at link time.
+  - Tables in `.data` must not be declared `const`: a load from a `const` table moves above a store through a
+    pointer parameter (`findChannelMapping`).
+  - `CHBDmsStatementData`'s full constructor (`08315eb0`) takes `const int b`, its first stack argument: then the
+    load of `b` is scheduled ahead of the `m_a` store.
+  - An address held in one register by every `case` while the code after the `switch` reloads it from the pool is
+    a dead first load, `int options = syncOptionFiles;` before the `switch` whose cases assign it again
+    (`mediaSyncOptions`, `mme/CPMediaList.cc`): classic gcse replaces each case's load, and gives up after the join.
+  - The asm tree's `mov.w` comments give the pool value in hex: `mov.w ...,r4 ! 120` before `hbAssertFailed` is
+    line 288.
+  - Two type tests that fall into one arm (`CHBVariant::formatText`) are `bool ok` set in an `if`/`else if`; `a ||
+    b` on the type folds into a range check (`add #-5`, `cmp/hi`). `CHBDmsSqlViewQueue::add` needs `bool` flags:
+    with `int` flags `!a && b && c` becomes `xor`/`and`.
+  - `CHBDmsSqlViewQueue::process` keeps the list address in a register only through a `CHBDmsSqlViewList *views =
+    &m_views` local, and the list holds `CHBDmsSqlViewBase *`: appending the derived pointer copies it into a
+    temporary instead of making the parameter addressable.
+  - An `hbAssertFailed` call in tail position that the firmware reaches with `jsr` and falls into the epilogue
+    (the `CHBAddress` constructor) needs the `noreturn` declaration, which GCC 3.4 does not sibcall.
+  - `CHBList<CHBEventHandler>::insert` tests the `new[]` result: the unit needs `-fcheck-new`.
+  - `CHBStubBase::send` (0x806f2a0) declares `CHBStubClientList &list = m_clients;` at the top of its loop body
+    and uses it for every call but the `clone` argument, which spells `m_clients`: classic gcse (the `-Os` variant)
+    replaces that block's own `this + 16` with `list`, and two computations then reach the code after the loop,
+    which recomputes it. The `at` address and `list` then rank into r8 and r10.
+  - `CHBString::replace` (0x8078ccc) tests its copy loop as `notEnd(p) & below(count, n)`, two `int`-returning
+    inlines: `&` of two comparisons is shortened to `bool` (`and`/`extu.b`/`tst`), the inline results keep it SImode
+    (`tst r1,r2`). The range checks are nested `if` blocks with `return *this` after each, not early returns:
+    no label then sits between the entry reload of `at` and the `insert` call, which reuses it.
+- Harman's layermanager client (`lmgr/`, 0x85131b0-0x8513a8c) is the C of `src/ShowDisplayables` with the HMI flags
+  (no `-fno-rtti` for C). This copy returns `LMGR_ERR_OPEN` when `pthread_key_create` fails (mutex still held) and
+  times out after 20 s. Its two 64-bit constants are read through different labels (`d_09548762 + 2`,
+  `s_09548750 + 28`): from one label GCC shares the base register.
+- QNX's io-media graph client (`iom/devctl.c`, `iom/open.c`, `iom/graph.c`, `iom/graph_state.c`, the graph calls
+  over `devctl`, with the qdb client in `qdb/`) is QNX
+  GCC 2.95 `-O1 -fno-delayed-branch` with 32-byte aligned functions and labels after barriers. 2.95 names function
+  sections after the C identifier, so these cannot be `split` sources: they are address objects, one per run of
+  adjacent functions, and gas's `nop` padding to the next 32-byte boundary is part of the match. The error path
+  comes first with `if ((err = devctl(...)) == 0) return value; errno = err; return -1;`.
+- `CPAudiMMEQueryCatalog` (`mme/CPAudiMMEQueryCatalog.cc`) is the media player's DMS statement set: 240
+  `CHBList<CMMEQueryPart>` members (32 bytes each, 20-byte parts of SQL text, argument, type and two flags) and a
+  name map. The constructor is one basic block of 240 `reserve`/`append`/`insert` groups, generated from the asm
+  (parts and `$name` strings in pool order); it holds SQL text only and runs no query.
+  - `m_queries.insert(CHBString(name), &m_x)` binds the address to a `CMMEQuery *const &`: every such temporary
+    keeps a frame slot of its own (240 slots), while the `CHBString` and `CMMEQueryPart` temporaries share one.
+  - `insert` returns a value nobody uses. A call that returns one sets `r0`, so the later calls no longer depend
+    on the `mov.w <spill offset>,r0` in front of it; with a `void` `insert` that load has more dependents than
+    the `add r14,r6` of the slot address and sched2 issues it first in every group whose slot is past the
+    displacement range. Check the return type of every callee in a long call sequence, used or not.
+- `CGMmeDvdImpl`, its stub (`mme/CGMmeDvdStub.cc`) and the `CMmeApi` wrappers under the zone worker:
+  - A stack-passed parameter that the firmware copies into a frame slot of its own at entry (`mov.l @(40,r14),r1;
+    mov.l r1,@(4,r14)`, the slot behind the trace object) is a C++ reference: `getTitleChapter(unsigned long long
+    &title, ...)` with `&title` handed to `mme_get_title_chapter`. The same function with pointer parameters reads
+    the incoming slot. `updateReconnectLists` below shows the same copy.
+  - The event value comes out of the payload by value: `unsigned long long data = p.data(); if ((int)data != -1)
+    f((int)data);` keeps it in the argument register and copies it to r0 for the compare (`onEvent1010`); an `int`
+    read of the low word lands in r0 and is copied to r5 after the test.
+  - Reference locals declared first (`CGMmeDvdStub &stub = m_stub; const int &available = m_stub.m_108;`) give the
+    address computations ahead of the first test (`onEvent2`), and a typed reference to the payload body
+    (`const CEventWords &d = p.words();`) the `p + 8` base register next to `p` (`onEvent22`, `onEvent1009`).
+    Stub fields read through an inline getter (`subtitleState()`) are addressed from the stub pointer, a direct
+    `m_stub.m_11c` from `this`.
+  - A temporary whose address is kept in a call-saved register across its own constructor (`CDvdLanguage(a, b)`
+    in `onEvent1007`/`1008`) has an inline constructor that calls an out-of-line `set(a, b)`. With the
+    constructor itself out of line the address is recomputed for the copy.
+  - Two member stores after a varargs trace call with the stack adjustment ahead of them (`tst; add #4,r15; mov.l;
+    bt.s; mov.l`) are an inline setter (`CMmeApi::setConnected` in `connect`); written in place the adjustment
+    goes into the delay slot.
+  - `int result = 0` sits where the firmware's `mov #0` is: before the trace object in `playGetOutputAttr`
+    and `connect` (`int result = 1`), after `m_call = name` in the other wrappers, after `startCall` in
+    `videoGetAngleInfo`.
+  - The DVD list constructors `CHBList<CDvdSubtitle>(int)` and `CHBList<CDvdAudioStream>(int)` (0x83f3710,
+    0x83f377c) run `hbListInit`, then `new T[m_capacity]` with a null check, store `m_data` and construct
+    `m_default` last, ending in `jsr`/`rts`: explicit specializations `: m_data((hbListInit(this, capacity), new
+    T[m_capacity])), m_default() {}` in `CGMmeDvdImpl.cc`, which needs `-fcheck-new` and
+    `CHBLIST_CTOR_OUT_OF_LINE` (without the base's destructor the last call is a sibling call). The header's
+    `m_default = T()` body constructs `m_default` first. The four `operator[]` are specializations there too.
+
+- `CSGMmeInternalProxy::info` (0x8452d60, `mme/CSGMmeInternalProxy.cc`) fills the interface info on the first call
+  and sets its "done" flag last in the source; set first, the flag store is scheduled ahead of the method table store.
+- The `CMmeApi` constructor (0x8f95a20, `mme/CMmeApi.cc`) needs `boolName` (0x8f95a00, a static of the unit)
+  declared `pure` and its stack argument declared `const unsigned b`.
+- Two zeroed words in a constructor stored from different zero registers, the higher offset first, are one
+  `unsigned long long` member (`CVideoWatchdogWorker` +56, `video/CVideoWatchdogWorker.cc`); two `int` members
+  share one zero.
+- Media player controller (`mme/CPMediaPlayerPresCtrlDefaultImpl.cc`, base methods in `CPMediaPlayerPresCtrlImpl.cc`):
+  - Varargs trace arguments whose calls all run before the `add #-N,r15` while the field loads from their results
+    come after it read the fields through inline `const int &` getters (`path[i].contentType()`,
+    `setPlaybackFolderPath`); plain members interleave the calls with the argument stores.
+  - A member at an offset past the displacement range read as `mov.w #off,r0; mov.l @(r0,rN)` where the plain member
+    gives `add #124; mov.l @(28,..)`, and `mov.l @rN` where it gives `mov.l @(0,rN)`, go through an inline
+    `const int &` getter (`m_player->random()`, `m_dvd->videoDomain()`).
+  - Two switches on one field whose default warnings reload it switch on `update.id()` (inline `const unsigned &`)
+    and print `update.id()`; with the plain member the default passes the index register (`onPlaybackUpdate`).
+  - `CPlayPosition::m_id` is `unsigned long long`: handed to a `const long long &` parameter it makes the frame temp
+    copies of `onPlaybackUpdate` and `onPositionUpdate`.
+  - A `char text[200]` used after an `if` block is declared after it, so the block's `CPlayerStatus` takes the
+    lower frame slot (`mmePlayState`).
+  - Two `extern` declarations of one name with different `__asm__` labels compile silently with the later label:
+    the code matches and only a pool word differs.
+- Audio management controller (`mme/CAudioManagementPresCtrl.cc`): bases at 0 (11 slots), +108 (the DSI
+  audiomanagement provider, `request*` at slots 5-10, the responses `stopConnection` ... at 11-17, `m_available` at
+  +108) and +0x284 (`CAudioRouter`). The `request*` overrides of the +108 base are virtual (primary slots 17-22,
+  after six placeholders), so GCC also emits `_ZThn108_` thunks; the firmware's sit in the pools of the preceding
+  functions, and ours have no address and are dropped. Connection and sound requests map the connection with
+  `findChannelMapping` and call the amplifier proxy at +0x3ac (`CSGAudioManagementProxy`) or the stub at +0x3b0.
+  - `!updateMixerControl(...)` adds `xor #1`/`extu.b`; the firmware's plain `tst`/`bf` is `if (...) { } else`.
+- `setDeviceIsReadyForPlayback` (0x879910c) declares `const int b`; with a plain `int` sched2 puts the `b` store in
+  the trace constructor's delay slot instead of `mov r14,r4`.
+- `CBTReconnect::updateReconnectLists` (0x8809a60) declares `const int result` and copies it into a local `int
+  error` first: the copy gets a frame slot of its own at entry. Without `const` the copy folds into the parameter
+  and the code reads the incoming slot.
+- `CPMMETracksessionManager::isTracksessionSet` returns `1 - T` of an `or` of two `movt` (`mov r1,r0; subc r1,r0;
+  add #1`) with no `extu.b`: `bool set = a || b; return set ? 1 : 0;` inside the outer `if`. An `int set` gives
+  `negc`, the `||` in the `?:` adds an `extu.b`.
+- `src/MMI3GApplication/bt/parked.cc` (not in the build) holds the near-miss C++ of four functions left in asm:
+  - `~CBTCarInfoNotificationHandler` (D1 0x8808f98, D0 0x880909c): same instructions, but the firmware computes
+    `this + 44` (the power management listener) and `this + 64` from the callee-saved copy of `this` after the vptr
+    stores, where ours reuses the `this + 44` of the vptr store (from r4). Ruled out: listener pointers or a
+    reference as locals, a null-checked inline conversion, `-fno-gcse`, `-fno-cse-follow-jumps
+    -fno-cse-skip-blocks`, `-frerun-cse-after-loop`.
+  - `CReconnectListHandler::getLRUHeadset` (0x880fc70): the firmware keeps the found arm inside the trusted-device
+    search loop, hoists `CHBString::operator==` into r9 and tests a fresh zero on the loop's first pass. A flag with
+    `break` gives the arm out of line and no hoist; an index test after the loop gives the hoist and the inline arm
+    but the index register in the first test; `goto`, a flag in the loop condition and the flag set first in the
+    arm change nothing.
+  - `CReconnectListHandler::addReconnectTask` (0x8810dc4) and `reconnectListsRestore` (0x88110e8): first drafts
+    with the same search loops, not worked on further.
+  - Nine `CBthsCradle` functions, first drafts with one or two fix rounds: the address and passkey hex parsers
+    (0x8807654, 0x88076f0: the firmware shifts by 4 with `mov #4; shld`, ours with two `shll2`), `onPasskeyResp`
+    (0x88078a0: arm layout), `getCounts` (0x8807a04: order of two argument moves), `stopAutopairing` (0x8807f98),
+    `meassurementFsm` (0x880814c), `responseCradleCount` (0x880834c: `value & 15` in r0 in the firmware, in the
+    parameter's register in ours), `responseMeassurement` (0x8808488) and `startAutopairing` (0x8808700). The
+    measurement flags are a plain `unsigned short` tested in value context (`int unexpected = (flags & 1) == 0;`,
+    which gives the firmware's `not`/`and`); a bitfield union reads them as a 32-bit word.
+- `qdb_setflags` (0x89f1be0, QNX qdb client, 2.95, draft in `qdb/parked.c`): the firmware keeps the handle in
+  r10, the old flags and `err` in r8 and the new flags in r9. The draft shares one variable for the old flags and
+  `err` (8 refs over 146 insns, 0.164, above `new` at 0.123) and copies the handle to `h` after the `fd` check, so
+  `h` (5 refs over 98, 0.102) ranks last and gets r10: everything matches but the entry, where the handle is tested
+  in r4 and `mov r4,r10` follows the `fd` check. With one handle pseudo it ranks first (9 refs over 138, 0.196);
+  the firmware needs it at 7 refs or fewer. Ruled out also: one shared `seterror` (computes `-err` after the join),
+  `do { } while (0)` around the body, the `oflag` computation, the flags store or the errno store, a validity
+  inline, an `fd` local, the `flags` parameter reused as `new`, `unsigned` parameters, `fcntl(...) == -1` with an
+  `else`, the copy at the top (cse folds it back), separate `old` and `err`, `new` as `old & ~mask` then `|=` (or
+  the reverse), -O2 and the single `-f` switches. A `do { } while (0)` around the `new`/`oflag` lines gets r8-r10
+  right, but the loop depth moves r0/r1/r2 temporaries and, around `err = EINVAL`, loses the `-22` constant.
+- `iom_graph_query` (0x89f66e0) shares its `""` with `iom_graph_alias` (`d_097288b4`, followed by its 3-entry
+  field table). Draft in `iom/parked.c` (with `iom_query_t`); its `grow = size + size / 4; size = grow + 64`
+  matches the firmware's sum in r1 and the pool. What still differs: the table pointer `f` (both loops) is r4 in the
+  firmware and the data pointer `p` r5, and loop 1's hoisted `&req.sizes` takes r5 too: global alloc ranks `f` (22
+  refs over 336 insns, 0.262) above `p` (11 over 173, 0.19) and the invariant, the firmware below both. A separate
+  pointer for loop 2 gets loop 2 exact, but loop 1's pointer (11 over 140) then outranks `&req.mask` and takes r7;
+  the firmware's loop 1 needs `f` kept out of r5 by `p`, i.e. one `f` ranked below `p` (`p` at 16 refs or `f` at 15).
+  Ruled out: a `goto` loop, field and bit locals, `1U <<`, a `!=` bound, a separate result, declaration orders,
+  `p = s + strlen(s) + 1`, `p += strlen(s) + 1`, `p = p + strlen(p) + 1`, `p += strlen(p); p++`, `p += strlen(s = p)
+  + 1`, `unsigned short bit`, `f->bit` without the local, `(mask >> bit) & 1`, an `int`/`unsigned long` size.
+- `CSPHIOControllerBroker::requestIoctrl` (0x9181874): the closest form stores a `{type, id, command}` byte key to
+  the frame, takes the request (`09181460(this, 0)`), copies `key.type` from the frame and `id`/`command` from the
+  parameters to `+56`, assigns the persistence data at `+60` (`08444368`) and posts it; the firmware has `id` in r10
+  and `command` in r9, ours the reverse. Ruled out: all orders of the key and copy stores, parameter types,
+  a field-wise copy (reloads all three), `operator=`/constructor key, a byte array, a struct copy (`memcpy`),
+  `const` on every combination of the parameters (also as `int`), local copies of `id` and/or `command` in either
+  order (also from `int` parameters), an inline setter on the request, a `const` aggregate-initialized key,
+  and the usual `-f` switches. The function is one block, so local-alloc decides: `id` (3 refs, dies at
+  the `+57` store) outranks `command` (3 refs, dies two insns later); the firmware needs `command` first, e.g. a
+  fourth reference to it before allocation. Draft in `src/MMI3GApplication/hb/parked.cc`.
+- The element getters of `CReconnectListHandler` (`getNextListElement`, the four per-stage getters,
+  `getNextValidElement`) return `bool`, and the list masks go through `const unsigned &`
+  (`WHOLE-BINARY.md` section 8).
+
+## Upstream libraries
+
+- zlib 1.2.3 (fetched into `.cache`, sha256-checked) links in C at 0x8f4c7e4 with `-Os -fdelayed-branch
+  -fno-crossjumping -fno-strict-aliasing -fno-rerun-cse-after-loop -ffunction-sections -fdata-sections`.
+  `layout/MMI3GApplication.placement` is `tools/gcplace.py` output: the gc'd section layout from the entry points.
+- IJG libjpeg 6b (decoder only, `jconfig.doc` as `jconfig.h`): `-m4a -Os -fno-regmove -fno-omit-frame-pointer
+  -fno-delayed-branch -fno-strict-aliasing -ffunction-sections -fdata-sections`. `-m4a` only for the divide calls
+  (`__sdivsi3_i4` clobbers r0/r1); the objects assemble as SH4. It came from one archive with libpng and Harman image
+  code, pulled in over several passes, so it links as four groups (jpeg1-4 in `layout/MMI3GApplication.link`).
+  Source-level `memset`, `memcpy`, `malloc` and `free` go to local copies (`layout/MMI3GApplication.jpegsyms`, by
+  `-D`); struct copies GCC turns into `memcpy` still call the import.
+- Harman-changed libjpeg, still asm (0x8bc98d0-0x8bca5f8): jerror's `error_exit` (no `exit`), `output_message`,
+  `emit_message` and `format_message` (empty), and jmemmgr's `alloc_small`, `alloc_large` and `jinit_memory_mgr`
+  (signed size checks); the rest of jmemmgr matches upstream but cannot link without them.
+- libpng 1.2.5 is parked in asm (read side 0x8beac60-0x8bf04xx, write side from 0x8c3e49c). Same flags as
+  libjpeg; `png_struct` (0x178 bytes) comes out exactly with `PNG_SETJMP_NOT_SUPPORTED` and `PNG_NO_` `READ_USER_TRANSFORM`,
+  `WRITE_USER_TRANSFORM`, `STDIO`, `READ_GAMMA`, `READ_BACKGROUND`, `WRITE_FLUSH`, `FLOATING_POINT_SUPPORTED`,
+  `READ_DITHER`, `WRITE_WEIGHTED_FILTER`, `READ_hIST`/`WRITE_hIST`, `READ_TEXT`/`WRITE_TEXT`, `READ_RGB_TO_GRAY`,
+  `ASSEMBLER_CODE`, and gAMA, cHRM, sRGB, pHYs, oFFs, pCAL, tIME off for read and write (the progressive reader
+  handles only IHDR, PLTE, IDAT, IEND, iCCP, sPLT, tRNS, bKGD, sCAL and unknown chunks). That config still has sBIT,
+  but the firmware's `png_info` (116 bytes, `trans` at 0x28) has no `sig_bit` while `png_struct` keeps it (`trans`
+  at 0xf8, `background` at 0xe2). Upstream png.h (1.2.5 to 1.2.8) cannot do both, and sBIT off does not compile
+  (pngrtran reads `png_ptr->sig_bit` under `PNG_READ_SHIFT_SUPPORTED`), so Harman's png.h was changed. With
+  `sig_bit` dropped from `png_info` by hand (diagnosis only), 122 functions match; `png_set_tRNS` and its
+  neighbours still swap r11/r12 under every flag set tried (`-Os`/`-O2`, with and without `-fno-regmove`, `-m4`).
+- MD5 (transform 0x8a74c64, Init 0x8a755f4, Update 0x8a7562c, Final 0x8a75714) is parked: not the RFC 1321 code but
+  Colin Plumb's public-domain `MD5Init`/`MD5Update`/`MD5Final` shape. Init matches with
+  `ctx->bits[0] = ctx->bits[1] = 0;`; Update and Final differ in structure under the libjpeg and HMI flags.

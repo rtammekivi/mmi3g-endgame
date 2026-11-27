@@ -1,0 +1,12 @@
+/* asmtree-cflags: -gcc=3.4 -Os -fno-gcse */
+#include "gremotectrl.h"
+
+struct ATCtx;
+int AT_Exec(struct ATCtx *at, unsigned int cmd) __asm__("FUN_08114c40");
+
+int ATCmd_CPMSRead(struct ATCtx *at, void *arg) __asm__("FUN_081168b8");
+
+int ATCmd_CPMSRead(struct ATCtx *at, void *arg)
+{
+    return AT_Exec(at, 47);
+}

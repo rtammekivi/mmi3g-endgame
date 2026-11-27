@@ -1,0 +1,11 @@
+--- a/gcc/config/sh/sh.c	2026-11-15 00:13:17.272027655 +0200
++++ b/gcc/config/sh/sh.c	2026-11-15 00:13:17.292090309 +0200
+@@ -4488,6 +4488,8 @@
+ 	   & ~ CALL_COOKIE_RET_TRAMP (1))
+ 	  || current_function_has_nonlocal_label))
+     pr_live = 1;
++  if (! TARGET_SHMEDIA && frame_pointer_needed)
++    pr_live = 1;
+   for (count = 0, reg = FIRST_PSEUDO_REGISTER - 1; reg >= 0; reg--)
+     {
+       if (reg == (TARGET_SHMEDIA ? PR_MEDIA_REG : PR_REG)

@@ -1,0 +1,11 @@
+--- a/mk_image_fsys.c
++++ b/mk_image_fsys.c
+@@ -1322,7 +1322,7 @@
+ 	}
+ 
+ 	fip->size = off;
+-	if(pad_phdr != NULL) {
++	if(pad_phdr != NULL && !(fip->flags & FILE_FLAGS_STARTUP)) {
+ 
+ 		off = RUP(off, booter.pagesize);
+ 		if(split_image) {

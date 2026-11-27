@@ -1,0 +1,52 @@
+--- a/struct.h
++++ b/struct.h
+@@ -157,6 +157,8 @@
+ 	unsigned					 page_align : 1;
+ 	unsigned					 phys_align;
+ 	int					         phys_align_group;
++	unsigned					 has_mtime : 1;
++	unsigned					 mtime;
+ };
+ 
+ struct attr_file_list {
+--- a/parse_file_attr.c
++++ b/parse_file_attr.c
+@@ -56,7 +56,8 @@
+ 	ATTR_TYPE,
+ 	ATTR_UID,
+ 	ATTR_FOLLOWLINK,
+-	ATTR_DPERMS
++	ATTR_DPERMS,
++	ATTR_MTIME
+ };
+ 
+ struct attr_types common_attr_table[] = {
+@@ -73,6 +74,7 @@
+ 	{ "uid=",		ATTR_UID },
+ 	{ "followlink",	ATTR_FOLLOWLINK },
+ 	{ "dperms=",	ATTR_DPERMS },
++	{ "mtime=",		ATTR_MTIME },
+ 	{ NULL }
+ };
+ 
+@@ -278,6 +280,10 @@
+ 			add_symbolic_perms_spec(&attrp->dperms_mask, &attrp->dperms_set, sval);
+ 		}
+ 		break;
++	case ATTR_MTIME:
++		attrp->has_mtime = 1;
++		attrp->mtime = strtoul(sval, NULL, 0);
++		break;
+ 	case -2: /* attribute was conditional - we're ignoring it - see decode_attr*/
+ 		return -1;
+ 	default:
+--- a/mkxfs.c
++++ b/mkxfs.c
+@@ -1006,6 +1006,7 @@
+ 	fip->host_uid = sbuf->st_uid;
+ 	fip->host_gid = sbuf->st_gid;
+ 	fip->host_mtime = no_time > 1 ? 0 : sbuf->st_mtime;
++	if(attrp->has_mtime) fip->host_mtime = attrp->mtime;
+ 
+ 	if(S_ISREG(attrp->mode) && !(attrp->scriptfile)) {
+ 		if (crc32_fn(fip->hostpath, &fip->host_file_crc) != -1) {

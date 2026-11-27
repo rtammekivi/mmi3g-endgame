@@ -1,0 +1,783 @@
+# MMI3GApplication link: unit section ranges, library positions on the link line (object @...), then the symbols it
+# exports and imports, newest .dynsym entry last, and where names only gc'd code referenced go (gcname).
+section .text 0804d37c 093caf60
+section .rodata 093cafec 09a29cd4
+section .ctors 09a2acd8 09a2db48
+section .dtors 09a2db50 09a30858
+section .data 09a309d8 09a60654
+section .bss 09a61774 09daa920
+object @LIBS1A .text 0805dc60 0805dc60 .rodata 093d2a18 093d2a18 .ctors 09a2acdc 09a2acdc .dtors 09a2db54 09a2db54 .data 09a3121c 09a3121c .bss 09a61774 09a61774
+object @LIBS1B .text 0805e960 0805e960 .rodata 093d2ad0 093d2ad0 .ctors 09a2acdc 09a2acdc .dtors 09a2db54 09a2db54 .data 09a31228 09a31228 .bss 09a61774 09a61774
+object @ICU .text 089f11d8 089f11d8 .rodata 09728384 09728384 .ctors 09a2db44 09a2db44 .dtors 09a30854 09a30854 .data 09a504f0 09a504f0 .bss 09daa920 09daa920
+object @LIBS2 .text 093ca504 093ca504 .rodata 09a29af4 09a29af4 .ctors 09a2db44 09a2db44 .dtors 09a30854 09a30854 .data 09a6064c 09a6064c .bss 09daa920 09daa920
+object zlib .text 08f4c7e4 08f514c0 .rodata 0992ae14 0992e528 .data 09a5c41c 09a5c458
+object jpeg1 .text 08bc53e0 08bc98d0 .rodata 0979c794 0979c814
+object jpeg2 .text 08bca5f8 08bcc198 .rodata 0979dca4 0979ddb0
+object jpeg3 .text 08be8cb0 08be8d80 .rodata 097a0f84 097a10c4
+object jpeg4 .text 08c3772c 08c3af66 .rodata 097a6038 097a6178
+align .data 3
+hashorder split
+# linker _end 09daa920
+# linker _edata 09a6108c
+# linker _fini 093caf60
+# linker __bss_start 09a6108c
+# linker _btext 0804d300
+# linker _init 08048b50
+# linker _DYNAMIC 09a3085c
+import sigprocmask 0804d2d0
+export free 0805e7a0 function 132
+import dispatch_block 0804d2b4
+import sigsuspend 0804d298
+import GCFStruct_CountListElements 0804d27c
+import glFrustumf 0804d260
+import pthread_setspecific 0804d244
+import sqlite3_exec 0804d228
+import strpbrk 0804d20c
+import InterruptAttachEvent 0804d1f0
+import vfprintf 0804d1d4
+import telldir 0804d1b8
+import atomic_set 00000000
+import StarRec_PAL_sprintf 0804d19c
+export _ZnajRKSt9nothrow_t 0807e774 function 20
+import sqlite3_bind_parameter_index 00000000
+import __movstrSI12_i4 0804d180
+import pthread_attr_getschedparam 0804d164
+import pulse_detach 0804d148
+import close 0804d12c
+import mkdir 0804d110
+import glActiveTexture 0804d0f4
+import timer_settime 0804d0d8
+import TimerTimeout 0804d0bc
+import pthread_join 0804d0a0
+import glBlendFunc 0804d084
+import MsgWrite_r 0804d068
+import sched_yield 0804d04c
+import tzset 0804d030
+import sqlite3_column_decltype 0804d014
+import fcntl 0804cff8
+import tsi_SHAPET_BOLD_METRICS 0804cfdc
+import T2K_TransformXFunits 0804cfc0
+import gf_context_set_penwidth 0804cfa4
+import gf_draw_finish 0804cf88
+import MsgReply 0804cf6c
+import snd_pcm_plugin_info 0804cf50
+import glColor4x 0804cf34
+import glColor4f 0804cf18
+import acos 0804cefc
+import closedir 0804cee0
+import snd_pcm_get_format_name 0804cec4
+import asinf 0804cea8
+import pthread_attr_setschedparam 0804ce8c
+import eglBindTexImage 0804ce70
+import eglGetConfigAttrib 0804ce54
+import fputs 0804ce38
+import __realloc 0804ce1c
+import strchr 0804ce00
+import floorf 0804cde4
+import snd_pcm_plugin_prepare 0804cdc8
+import abs 0804cdac
+import eglInitialize 0804cd90
+import div 0804cd74
+import glTranslatef 0804cd58
+import GCFStruct_GetInteger 0804cd3c
+import __assert 0804cd20
+import sqlite3PagerPagecount 0804cd04
+import TimerSettime 0804cce8
+import clock 0804cccc
+import atoll 0804ccb0
+import _argc 09a61770
+import glLightModelfv 0804cc94
+import snd_mixer_open 0804cc78
+import open 0804cc5c
+import __set_fpscr 0804cc40
+import lseek64 0804cc24
+import strlen 0804cc08
+import ClockTime_r 0804cbec
+import glDeleteTextures 0804cbd0
+import pthread_mutex_init 0804cbb4
+import tempnam 0804cb98
+export _ZnwjRKSt9nothrow_t 0807e74c function 20
+import strspn 0804cb7c
+import gf_draw_bitmap 0804cb60
+import u_cleanup_3_5 00000000
+import sqlite3_create_collation 0804cb44
+import listen 0804cb28
+import _setjmp 0804cb0c
+import pthread_attr_setschedpolicy 0804caf0
+import fileno 0804cad4
+import iofunc_unblock_default 0804cab8
+import GCFStruct_AddGCFAddr 0804ca9c
+import MsgSendvs 0804ca80
+import pthread_cond_destroy 0804ca64
+import eglMakeCurrent 0804ca48
+import ClockId 0804ca2c
+import gf_draw_end 0804ca10
+import gf_display_query 0804c9f4
+import atoi 0804c9d8
+export _ZdlPvRKSt9nothrow_t 0807e788 function 20
+import GCFStruct_AppendIntListFV 0804c9bc
+import glNormalPointer 0804c9a0
+import atanf 0804c984
+import glScalef 0804c968
+import pthread_mutex_trylock 0804c94c
+import glShadeModel 0804c930
+import ClockId_r 0804c914
+import SignalProcmask_r 0804c8f8
+import snd_strerror 0804c8dc
+import glColorPointer 0804c8c0
+import StarRec_PAL_strncpy 0804c8a4
+import exit 0804c888
+import glMaterialfv 0804c86c
+import gf_surface_reattach 0804c850
+import iofunc_func_init 0804c834
+export _Znwj 0807e738 function 20
+import gf_context_set_surface 0804c818
+import gf_context_free 0804c7fc
+import pthread_cond_wait 0804c7e0
+import _stricmp 0804c7c4
+import sem_getvalue 0804c7a8
+import GCFStruct_FreeGCFAddr 0804c78c
+import pthread_mutex_lock 0804c770
+import freopen 0804c754
+import sqlite3_bind_text 0804c738
+import gf_surface_attach 0804c71c
+import rewind 0804c700
+import resmgr_msgwrite 0804c6e4
+import pthread_mutex_destroy 0804c6c8
+import htons 0804c6ac
+import tsi_NewMemhandler 0804c690
+import sqlite3_free 0804c674
+export _ZSt7nothrow 093d5930 object 1
+import glDisableClientState 0804c658
+import GCFStruct_CreateEvnt 0804c63c
+import access 0804c620
+import glStencilOp 0804c604
+import fwrite 0804c5e8
+import gf_context_disable_chroma 0804c5cc
+import tanf 0804c5b0
+import ceilf 0804c594
+import __sigjmp_prolog 0804c578
+import stat 0804c55c
+import gethostbyname 0804c540
+import sqlite3_libversion 00000000
+import FF_Delete_sfntClass 0804c524
+import GCFStruct_CreateRespHeader 0804c508
+import pthread_mutexattr_setrecursive 0804c4ec
+import sopen 0804c4d0
+import GCFParse_Init 0804c4b4
+import snd_pcm_open 0804c498
+import glClear 0804c47c
+import T2K_PurgeMemory 0804c460
+import pthread_mutexattr_init 0804c444
+import __udivdi3_i4 0804c428
+import fwide 0804c40c
+import pthread_self 0804c3f0
+import usbd_disconnect 0804c3d4
+import GCFCreator_Create 0804c3b8
+import StarRec_PAL_strcpy 0804c39c
+import socket 0804c380
+import sqlite3_prepare 0804c364
+import mallinfo 0804c348
+import _LSin 0804c32c
+import sqlite3MallocRaw 0804c310
+import fputc 0804c2f4
+import FF_CM_RenderGlyph 0804c2d8
+import strnicmp 0804c2bc
+import freeaddrinfo 0804c2a0
+import fsync 0804c284
+import GCFStruct_AppendListFV 0804c268
+import _Stderr 09a61720 size=80
+import glCullFace 0804c24c
+import sigismember 0804c230
+import ldiv 0804c214
+import glEnable 0804c1f8
+import spawnp 0804c1dc
+import dispatch_create 0804c1c0
+import glBindTexture 0804c1a4
+import devctlv 0804c188
+import munmap_device_memory 0804c16c
+import snd_pcm_plugin_write 0804c150
+import strsep 0804c134
+import sss_errorno 0804c118
+import snd_pcm_info 0804c0fc
+import resmgr_detach 0804c0e0
+import eglDestroySurface 0804c0c4
+import glPushMatrix 0804c0a8
+import GCFStruct_InitListFV 0804c08c
+import umount 0804c070
+import glTexEnvf 0804c054
+import asin 0804c038
+import MsgReceive 0804c01c
+import strcspn 0804c000
+import ThreadCtl 0804bfe4
+import sqlite3_value_double 0804bfc8
+import atexit 0804bfac
+import __fixdfdi 0804bf90
+import msync 0804bf74
+import sprintf 0804bf58
+import memalign 0804bf3c
+import iofunc_write_verify 0804bf20
+import fgetc 0804bf04
+import atan 0804bee8
+import snd_pcm_open_name 0804becc
+import GCFStruct_GetIdentifier 0804beb0
+import send 0804be94
+import acosf 0804be78
+import gf_dev_get_meminfo 0804be5c
+import __fixunsdfdi 0804be40
+import glGetString 0804be24
+import delay 0804be08
+import getcwd 0804bdec
+import glDepthFunc 0804bdd0
+import pathfind_r 0804bdb4
+import sqlite3_column_name 0804bd98
+import usbd_configuration_descriptor 0804bd7c
+import iofunc_close_ocb_default 0804bd60
+import tan 0804bd44
+import pthread_mutex_unlock 0804bd28
+import sqlite3_profile 0804bd0c
+import sqlite3_column_int 0804bcf0
+import strcmp 0804bcd4
+import shm_unlink 0804bcb8
+import TimerDestroy_r 0804bc9c
+import GCFStruct_FreeFV 0804bc80
+import dispatch_context_free 0804bc64
+export _ZdaPvRKSt9nothrow_t 0807e7b0 function 20
+import mount 0804bc48
+import sqlite3_interrupt 0804bc2c
+import __fixunssfdi 0804bc10
+import exp 0804bbf4
+import MsgSendsv 0804bbd8
+import eglGetDisplay 0804bbbc
+import gf_display_wait_vsync 0804bba0
+import glTexSubImage2D 0804bb84
+import atomic_sub 0804bb68
+import u_setDataDirectory_3_5 0804bb4c
+import pthread_mutexattr_setpshared 0804bb30
+import mem_offset 0804bb14
+import connect 0804baf8
+import sqlite3_prepare_v2 0804badc
+import MsgSendv 0804bac0
+import MsgRead_r 0804baa4
+import opendir 0804ba88
+import time 0804ba6c
+import _ZN7icu_3_56LocaleD1Ev 0804ba50
+import iofunc_read_verify 0804ba34
+import ChannelCreate 0804ba18
+import sys_errlist 09a61238 size=1256
+import pthread_mutexattr_settype 0804b9fc
+import ntohs 0804b9e0
+import TraceEvent 0804b9c4
+import open64 0804b9a8
+import fclose 0804b98c
+export _ZdaPv 0807e79c function 20
+import glClearColor 0804b970
+import ionotify 0804b954
+import sqlite3_free_table 0804b938
+import ChannelDestroy_r 0804b91c
+import timer_timeout 0804b900
+import srand 0804b8e4
+import T2K_NewTransformation 0804b8c8
+import ftell 0804b8ac
+import sqlite3_bind_int64 0804b890
+import GCFStruct_GetString 0804b874
+import _Log 0804b858
+import usbd_interface_descriptor 0804b83c
+import TimerCreate 0804b820
+import gf_context_set_rop 0804b804
+export main 08058f04 function 4248
+import _LDtest 0804b7e8
+import memset 0804b7cc
+import localtime 0804b7b0
+import getopt 00000000
+import asctime_r 0804b794
+import fopen 0804b778
+import _init_libc 0804b75c
+import recvfrom 0804b740
+import gettimeofday 0804b724
+import symlink 0804b708
+import strtoull 00000000
+import eglTerminate 0804b6ec
+import ChannelDestroy 0804b6d0
+import recv 0804b6b4
+import strdup 0804b698
+import dlsym 0804b67c
+import slogf 0804b660
+import eglGetError 0804b644
+import iofunc_close_dup_default 0804b628
+import StarRec_PAL_strcmp 0804b60c
+import MsgReceivePulse 0804b5f0
+import fread 0804b5d4
+import glVertexPointer 0804b5b8
+import _msize 0804b59c
+import sigaction 0804b580
+import glPopMatrix 0804b564
+import sem_trywait 00000000
+import gf_surface_create 0804b548
+import strncat 0804b52c
+import sqlite3_result_text 0804b510
+import statvfs 0804b4f4
+import sscanf 0804b4d8
+import readblock 0804b4bc
+import ConnectAttach 0804b4a0
+import TimerTimeout_r 0804b484
+import fdopen 0804b468
+import memcmp 0804b44c
+import sqlite3_get_table 0804b430
+import sigfillset 0804b414
+import glLoadIdentity 0804b3f8
+import __fpscr_values 09a61230 size=8
+import strtok 0804b3dc
+import message_attach 00000000
+import pthread_cond_init 0804b3c0
+import __fixsfdi 0804b3a4
+import sqlite3_column_int64 0804b388
+import atomic_set_value 0804b36c
+import convert_to_utf8 0804b350
+import sqlite3_errcode 0804b334
+import dispatch_context_alloc 0804b318
+import iofunc_notify_remove 0804b2fc
+import sqlite3_busy_timeout 00000000
+export realloc 0805e680 function 276
+import tsi_SHAPET_BOLD_GLYPH 0804b2e0
+import glGetIntegerv 0804b2c4
+import sched_get_priority_max 00000000
+import sqlite3_last_insert_rowid 0804b2a8
+import glGetError 0804b28c
+import procmgr_daemon 00000000
+import clock_getcpuclockid 0804b270
+import glLightfv 0804b254
+import htonl 0804b238
+import strcasecmp 0804b21c
+import accept 0804b200
+import unlink 0804b1e4
+import atomic_add_value 0804b1c8
+import strncpy 0804b1ac
+import sss_read 0804b190
+import pow 0804b174
+import sqlite3_bind_parameter_count 00000000
+import SyncSemWait_r 0804b158
+import wcsrtombs 0804b13c
+import mmap_device_memory 0804b120
+import gai_strerror 0804b104
+import dlopen 0804b0e8
+import strncmp 0804b0cc
+import NewT2K 0804b0b0
+import gf_draw_polyline 0804b094
+import pthread_attr_setstacksize 0804b078
+import glLightf 0804b05c
+import pread64 0804b040
+import MsgReplyv_r 0804b024
+import shm_ctl 0804b008
+import gf_context_disable_clipping 0804afec
+import snd_pcm_plugin_setup 0804afd0
+import sqlite3_value_int64 0804afb4
+import read 0804af98
+import signal 0804af7c
+import atan2 0804af60
+import New_InputStream3 0804af44
+import _Dbl 09a611e8 size=72
+import iofunc_notify 0804af28
+import PDIParser_GetInterface 0804af0c
+import pthread_kill 0804aef0
+import __cxa_pure_virtual 0804aed4
+import SyncMutexLock_r 0804aeb8
+import rand 0804ae9c
+import gf_display_attach 0804ae80
+import iofunc_attr_unlock 0804ae64
+import gf_surface_attach_by_sid 0804ae48
+import strstr 0804ae2c
+import ferror 0804ae10
+import gf_display_detach 0804adf4
+import lstat 0804add8
+import _ZN7icu_3_56LocaleC1EPKcS2_S2_S2_ 0804adbc
+import glLoadMatrixf 0804ada0
+import sqlite3_step 0804ad84
+import timezone 09a611e4
+import __progname 09a611e0
+import GCFStruct_FreeGCFStruct 0804ad68
+import sendto 0804ad4c
+import mktime 0804ad30
+import sss_write 0804ad14
+import sem_init 0804acf8
+import devctl 0804acdc
+import __get_errno_ptr 0804acc0
+import dispatch_destroy 0804aca4
+import wait 00000000
+import __ashrdi3 0804ac88
+import memchr 0804ac6c
+import pthread_key_create 0804ac50
+import GCFStruct_AppendIdentFV 0804ac34
+import fmod 0804ac18
+import eglChooseConfig 0804abfc
+import eglReleaseTexImage 0804abe0
+import sqlite3_errmsg 0804abc4
+import pthread_setschedparam 0804aba8
+import fseek 0804ab8c
+import __divdi3_i4 0804ab70
+import fstatvfs 0804ab54
+import sqlite3_reset 0804ab38
+import __free 0804ab1c
+import modf 0804ab00
+import tell 0804aae4
+import atomic_sub_value 0804aac8
+import sqlite3_trace 0804aaac
+import glCopyTexSubImage2D 0804aa90
+import ClockTime 0804aa74
+import pthread_attr_setinheritsched 0804aa58
+import chdir 0804aa3c
+import sqlite3_column_blob 0804aa20
+import gf_context_disable_alpha 0804aa04
+import __malloc 0804a9e8
+import pthread_once 0804a9cc
+import pthread_cond_broadcast 0804a9b0
+import mkfifo 0804a994
+import vprintf 0804a978
+import iofunc_attr_lock 0804a95c
+import inet_addr 0804a940
+import nanospin_ns 00000000
+import T2K_SetNameString 0804a924
+import __tls 0804a908
+import strcat 0804a8ec
+import SyncMutexUnlock_r 0804a8d0
+import sqlite3_column_count 0804a8b4
+import T2K_MeasureTextInX 0804a898
+import ConnectDetach 0804a87c
+import _Stdin 09a61190 size=80
+import message_connect 0804a860
+import gf_dev_register_thread 0804a844
+import eglCreatePbufferSurface 0804a828
+import kill 0804a80c
+import fprintf 0804a7f0
+import fstat 0804a7d4
+import MsgError 0804a7b8
+import mem_offset64 0804a79c
+import usbd_attach 0804a780
+import _Flt 09a61148 size=72
+import stricmp 0804a764
+import glTexEnvx 0804a748
+import write 0804a72c
+import glPolygonOffset 0804a710
+import pthread_condattr_destroy 0804a6f4
+import GCFCreator_FreeGCFMsg 0804a6d8
+import statvfs64 0804a6bc
+import gf_context_create 0804a6a0
+import iofunc_open_default 0804a684
+import strtod 0804a668
+import _devctl 0804a64c
+import atomic_clr 0804a630
+export calloc 0805e840 function 172
+import glOrthof 0804a614
+import nanosleep 0804a5f8
+import sqlite3_busy_handler 0804a5dc
+import snd_pcm_plugin_params 0804a5c0
+import basename 0804a5a4
+import SignalWaitinfo_r 0804a588
+import glLineWidth 0804a56c
+import strrchr 0804a550
+import pthread_setcancelstate 00000000
+import rename 0804a534
+import glScissor 0804a518
+import pthread_getschedparam 0804a4fc
+import MsgSendPulse 0804a4e0
+import usbd_detach 0804a4c4
+import spawn 0804a4a8
+import _Ldbl 09a61100 size=72
+import getaddrinfo 0804a48c
+import SignalKill 0804a470
+import convert_setup 0804a454
+import eglDestroyContext 0804a438
+import pipe 0804a41c
+import strtol 0804a400
+import pathmgr_symlink 0804a3e4
+import GCFStruct_GetNextFV4Name 0804a3c8
+import glViewport 0804a3ac
+import gf_surface_free 0804a390
+import iofunc_stat_default 00000000
+import fstat64 0804a374
+import MsgReply_r 0804a358
+import __udivsi3_i4 0804a33c
+import chmod 0804a320
+import gmtime_r 0804a304
+import DeleteT2K 0804a2e8
+import eof 0804a2cc
+import _ZN7icu_3_58Collator14createInstanceERKNS_6LocaleER10UErrorCode 0804a2b0
+import abort 0804a294
+import pthread_detach 00000000
+import dlclose 0804a278
+import strncasecmp 0804a25c
+import mmap 0804a240
+import eglGetProcAddress 0804a224
+export _ZdlPv 0807e414 function 20
+import sigaddset 0804a208
+import sqlite3_result_int64 0804a1ec
+import ClockAdjust 0804a1d0
+import glColorMask 0804a1b4
+import sqlite3BtreeGetPageSize 0804a198
+import lseek 0804a17c
+import snd_mixer_close 0804a160
+import usbd_topology_ext 0804a144
+import sqlite3_column_text 0804a128
+import _FSin 0804a10c
+import realpath 0804a0f0
+import glMatrixMode 0804a0d4
+import ftruncate 0804a0b8
+import sss_open 0804a09c
+import __stackavail 0804a080
+import glDepthMask 0804a064
+import sqlite3_finalize 0804a048
+import fflush 0804a02c
+import FF_FontTypeFromStream 0804a010
+import glDisable 08049ff4
+import usbd_connect 08049fd8
+import glTexParameterf 08049fbc
+import gf_surface_sidlist 08049fa0
+import GCFStruct_AppendIdentListFV 08049f84
+import fabsf 08049f68
+import readdir 08049f4c
+import select 08049f30
+import SchedYield 08049f14
+import rmdir 08049ef8
+import glClearStencil 08049edc
+import FF_CM_New 08049ec0
+import glMultMatrixf 08049ea4
+import pthread_testcancel 00000000
+import GCFParse_FreeGCFStruct 08049e88
+import atomic_clr_value 08049e6c
+import glDrawArrays 08049e50
+import sem_post 08049e34
+import itoa 08049e18
+import strtoul 08049dfc
+import gf_dev_detach 08049de0
+import gf_draw_begin 08049dc4
+import sem_wait 08049da8
+import gf_context_set_alpha 08049d8c
+import vsnprintf 08049d70
+import sqlite3_value_int 08049d54
+import gf_surface_get_info 08049d38
+import optarg 00000000
+import sleep 08049d1c
+import glCopyTexImage2D 08049d00
+import SignalProcmask 08049ce4
+import gf_dev_attach 08049cc8
+import siglongjmp 08049cac
+import confstr 08049c90
+import resmgr_msgread 08049c74
+import gf_draw_poly_fill 08049c58
+import snd_pcm_playback_flush 08049c3c
+import iofunc_notify_trigger 08049c20
+import remove 08049c04
+export malloc 0805e5e0 function 132
+import feof 08049be8
+import system 08049bcc
+import gf_draw_blit1 08049bb0
+import sqlite3_changes 08049b94
+import GCFStruct_AppendFV 08049b78
+import rewinddir 08049b5c
+import sqlite3_bind_null 08049b40
+import sem_destroy 08049b24
+import pthread_abort 08049b08
+import FF_CM_Flush 08049aec
+import u_strFromUTF8_3_5 08049ad0
+import TimerDestroy 08049ab4
+import puts 00000000
+import gf_draw_rect 08049a98
+import MsgSend_r 08049a7c
+import _Touptab 09a610f8
+import glTexParameterx 08049a60
+import readlink 08049a44
+import creat 08049a28
+import pthread_mutexattr_destroy 08049a0c
+import perror 080499f0
+import _syspage_ptr 09a610f4
+import glEnableClientState 080499d4
+import sqlite3_result_double 080499b8
+import seekdir 0804999c
+import sqlite3_create_function 08049980
+import GCFStruct_AppendIntFV 08049964
+import resmgr_attach 08049948
+import atomic_add 0804992c
+import pthread_cancel 00000000
+import memcpy 08049910
+import InterruptUnmask 080498f4
+import glFinish 080498d8
+import GCFStruct_Init 080498bc
+import sss_close 080498a0
+import shutdown 08049884
+import snd_pcm_plugin_status 08049868
+import eglCreatePixmapSurface 0804984c
+import MsgWrite 08049830
+import pthread_key_delete 08049814
+import sqlite3_vmprintf 080497f8
+import spawnlp 00000000
+import dirname 080497dc
+import eglCreateContext 080497c0
+import fgets 080497a4
+import sqrtf 08049788
+import fscanf 0804976c
+import gf_context_set_clipping 08049750
+import _Ctype 09a610f0
+import sqlite3_db_handle 08049734
+import qsort 08049718
+import Delete_InputStream 080496fc
+import glFlush 080496e0
+import dispatch_unblock 080496c4
+import pthread_getcpuclockid 080496a8
+import getpid 0804968c
+import pthread_condattr_init 08049670
+import sqlite3FreeX 08049654
+import usleep 08049638
+import sqlite3_open 0804961c
+import bsearch 08049600
+import glStencilFunc 080495e4
+import pthread_setname_np 080495c8
+import pulse_attach 080495ac
+import glRotatef 08049590
+import labs 08049574
+import _Tolotab 09a610ec
+import floor 08049558
+import errno 09a610e8
+import glClearDepthf 0804953c
+import iofunc_attr_init 08049520
+import _Stdout 09a61098 size=80
+import tsi_DeleteMemhandler 08049504
+import glAlphaFunc 080494e8
+import sqlite3_column_bytes 080494cc
+import ceil 080494b0
+import getenv 08049494
+import setsockopt 08049478
+import sqlite3_value_text 0804945c
+import StarRec_PAL_strncmp 08049440
+import gf_draw_blitscaled 08049424
+import timer_create 08049408
+import atol 080493ec
+import shm_open 080493d0
+import pthread_condattr_setpshared 080493b4
+import FF_CM_Delete 08049398
+import sched_getparam 0804937c
+import bind 08049360
+import munmap 08049344
+import sqlite3BtreeGetMeta 08049328
+import sqlite3_close 0804930c
+import snprintf 080492f0
+import pthread_exit 080492d4
+import sqlite3_value_type 080492b8
+import memmove 0804929c
+import sqlite3_result_null 08049280
+import stat64 08049264
+import sqlite3_column_type 08049248
+import glGenTextures 0804922c
+import pthread_attr_init 08049210
+import ClockPeriod 080491f4
+import sqlite3_bind_blob 080491d8
+import strerror 080491bc
+import pthread_getspecific 080491a0
+import sigemptyset 08049184
+import snd_pcm_close 08049168
+import pthread_create 0804914c
+import usbd_string 08049130
+import ungetc 00000000
+import ConnectDetach_r 08049114
+import glTexImage2D 080490f8
+import iofunc_devctl_default 080490dc
+import _Sin 080490c0
+import __movstr_i4_even 080490a4
+import pthread_attr_destroy 08049088
+import sqlite3_result_int 0804906c
+import snd_pcm_playback_drain 08049050
+import GCFStruct_AppendStringListFV 08049034
+import MsgSend 08049018
+import vsprintf 08048ffc
+import iofunc_time_update 08048fe0
+import printf 08048fc4
+import __floatdidf 08048fa8
+import glFogf 08048f8c
+import strtok_r 08048f70
+import gf_context_set_fgcolor 08048f54
+import sqlite3_bind_int 08048f38
+import gf_draw_flush 08048f1c
+import StarRec_PAL_strlen 08048f00
+import pthread_cond_signal 08048ee4
+import writev 08048ec8
+import ioctl 08048eac
+import glHint 08048e90
+import waitpid 08048e74
+import glPixelStorei 08048e58
+import __sdivsi3_i4 08048e3c
+import GCFParse_Parse 08048e20
+import GCFParse_DeInit 08048e04
+import MsgError_r 08048de8
+import sqrt 08048dcc
+import chsize 08048db0
+import gf_draw_blit2 08048d94
+import fabs 08048d78
+export _Znaj 0807e760 function 20
+import dispatch_handler 08048d5c
+import fmodf 08048d40
+import glFogfv 08048d24
+import sqlite3BtreePager 08048d08
+import __ashldi3 08048cec
+import strcpy 08048cd0
+import _fullpath 08048cb4
+import FF_New_sfntClass 08048c98
+import usbd_device_descriptor 08048c7c
+import GCFStruct_AppendStringFV 08048c60
+import _argv 09a61090
+import glTexCoordPointer 08048c44
+import clock_gettime 08048c28
+import glDrawElements 08048c0c
+import gf_context_set_chroma 08048bf0
+import FF_GlyphExists 08048bd4
+gcname atomic_set 0820d0e9 1
+gcname getopt 08e85d11 1
+gcname iofunc_stat_default 09029a29 1
+gcname message_attach 081fc445 1
+gcname nanospin_ns 0807f045 1
+gcname optarg 0807ff19 1
+gcname procmgr_daemon 08e88195 1
+gcname pthread_cancel 08ee9719 2
+gcname pthread_detach 0907db7d 1
+gcname pthread_setcancelstate 08ee9719 1
+gcname pthread_testcancel 0820b921 1
+gcname puts 0805e961
+gcname sched_get_priority_max 083ec8b1 1
+gcname sem_trywait 0807faed 1
+gcname spawnlp 083d7369 1
+gcname sqlite3_bind_parameter_count 08323e8d 1
+gcname sqlite3_bind_parameter_index 08323d1d 1
+gcname sqlite3_busy_timeout 0832490d 1
+gcname sqlite3_libversion 08323e8d 2
+gcname strtoull 0870267d 1
+gcname u_cleanup_3_5 08c785fd 1
+gcname ungetc 0805e961 1
+gcname wait 0805e961
+gcname sem_trywait 0807fb33 999
+gcname atomic_set 082387ff 999
+gcname sss_errorno 08300e5f 999
+gcname sqlite3_bind_parameter_index 08323d67 999
+gcname sqlite3_bind_parameter_count 0832482f 996
+gcname sqlite3_libversion 0832482f 997
+gcname sqlite3_vmprintf 0832482f 998
+gcname sqlite3_free 0832482f 999
+gcname sqlite3_busy_timeout 0832494b 999
+gcname fwrite 083bf99b 999
+gcname sched_get_priority_max 0851861b 997
+gcname MsgReplyv_r 0851861b 998
+gcname MsgReply_r 0851861b 999
+gcname iofunc_devctl_default 08518913 999
+gcname dispatch_context_free 0854c0db 994
+gcname dispatch_create 0854c0db 995
+gcname resmgr_attach 0854c0db 996
+gcname dispatch_context_alloc 0854c0db 997
+gcname dispatch_block 0854c0db 998
+gcname dispatch_handler 0854c0db 999
+gcname snd_pcm_plugin_status 0854d3c3 999
+gcname GCFStruct_CreateRespHeader 086036af 998
+gcname GCFStruct_AppendIdentFV 086036af 999
+gcname ftruncate 086e9953 998
+gcname fsync 086e9953 999
+gcname u_cleanup_3_5 08c78beb 999
+gcname pthread_setcancelstate 08f711d7 998
+gcname pthread_cancel 08f711d7 999
+gcname GCFStruct_AppendListFV 08fbdf8f 999
+gcname iofunc_stat_default 0922ccdb 999

@@ -1,0 +1,75 @@
+# devn-mlb.so link: output section ranges not owned by crt objects, real objects in link order, exports.
+section .text 00002040 0000ade0
+section .rodata 0000ae54 0000bfd2
+section .data 0000d0bc 0000d1a4
+section .bss 0000d2d8 0000d2ec
+export mutexCreate 000075c0 function 312
+export mutexDestroy 00007700 function 328
+export mutexLock 00007860 function 272
+export mutexUnlock 00007980 function 272
+export threadInit 00007aa0 function 56
+export threadDestroyEvent 00007ae0 function 48
+export threadStart 00007b20 function 416
+export threadSetState 00007cc0 function 10
+export threadGetState 00007ce0 function 12
+export threadSetIOPrivileges 00007d00 function 32
+export threadWaitUs 00007d20 function 348
+export threadCreateChannel 00007e80 function 300
+export threadDestroyChannel 00007fc0 function 260
+export threadConnectToChannel 000080e0 function 304
+export threadDisconnectFromChannel 00008220 function 260
+export threadWaitForEvents 00008340 function 500
+export threadCreateEvent 00008540 function 104
+export threadCreateTerminationEvent 000085c0 function 356
+export threadSendEvent 00008740 function 324
+export threadSleepUs 000088a0 function 548
+export threadDestroy 00008ae0 function 940
+export traceInit 00008fa0 function 92
+export traceDestroy 00009000 function 48
+export traceSetLevel 00009040 function 10
+export traceGetLevel 00009060 function 12
+export traceSetChannel 00009080 function 16
+export traceGetTime 000090a0 function 100
+export traceGetDataString 00009120 function 200
+export traceGetDataStringExt 00009200 function 352
+export nic_strtomac 00009360 function 228
+export nic_parse_options 00009460 function 1596
+export nic_slogf 00009aa0 function 388
+export nic_get_syspage_mac 00009c40 function 144
+export nic_dump_config 00009ce0 function 480
+export nic_ether_mcast_valid 00009ec0 function 118
+export hwi_find_item 0000a720 function 248
+export hwi_find_tag 0000a820 function 152
+export hwi_off2tag 0000a8c0 function 44
+export slogb 0000aa20 function 68
+export slogi 0000aa80 function 240
+export vslogf 0000ab80 function 344
+export slogf 0000ace0 function 108
+export __hwi_base 0000ad60 function 52
+export __hwi_find_string 0000ada0 function 52
+export _QNX_info_devn_mlb 0000ae54 object 256
+export io_net_dll_entry 0000d0bc object 12
+export nic_drvr_opts 0000d130 object 112
+export _slogfd 0000d1a0 object 4
+export nic_flags_t 0000d2e4 object 4
+export TRACE_DEFAULT 0000d2e8 object 4
+object @DATA .text 00002040 00002040 .rodata 0000af54 0000af54 .data 0000d12c 0000d12c .bss 0000d2d8 0000d2d8
+object ionet .text 00002040 00002200 .rodata 0000af64 0000afc0
+object txthread .text 00002200 00003480 .rodata 0000afc0 0000b1d8
+object funcs .text 00003480 000044e0 .rodata 0000b1d8 0000b38c
+object init .text 000044e0 00005cc0 .rodata 0000b3b8 0000b6f8
+object rxproc .text 00005cc0 00006e60 .rodata 0000b6f8 0000b948
+object rxthread .text 00006e60 000074c0 .rodata 0000b948 0000b9f0
+object flush .text 000074c0 000075c0 .rodata 0000b9f0 0000ba00
+object mutex .text 000075c0 00007aa0 .rodata 0000ba00 0000ba84
+object thread .text 00007aa0 00008fa0 .rodata 0000ba84 0000bc90 .bss 0000d2d8 0000d2dc
+object trace .text 00008fa0 00009360 .rodata 0000bc90 0000bcac
+object nic .text 00009360 00009f36 .rodata 0000bcac 0000bec8 .data 0000d130 0000d1a0
+object libgcc .text 00009f40 0000a690 .rodata 0000bec8 0000bfc8 .data 0000d1a0 0000d1a0 .bss 0000d2dc 0000d2dc
+object hwi_find_item .text 0000a6a0 0000a818
+object hwi_find_tag .text 0000a820 0000a8b8
+object hwi_off2tag .text 0000a8c0 0000a8ec
+object slog .text 0000a900 0000ad4c .rodata 0000bfc8 0000bfd2 .data 0000d1a0 0000d1a4 .bss 0000d2dc 0000d2e4
+got 0000a660 =__udivsi3_i4
+got 0000bec8 =__clz_tab
+provide __udivdi3_i4

@@ -1,0 +1,93 @@
+--- a/struct.h
++++ b/struct.h
+@@ -346,3 +346,5 @@
+ #define RDN(n, pagesize)	((n) & ~((pagesize)-1))
+ 
+ #define ATTRIBUTE_SET		(~0u ^ (~0u >> 1))
++
++time_t mkxfs_time(void);
+--- a/mkxfs.c
++++ b/mkxfs.c
+@@ -297,6 +297,13 @@
+ }
+ 
+ 
++time_t
++mkxfs_time(void) {
++	char	*epoch = getenv("SOURCE_DATE_EPOCH");
++
++	return (epoch != NULL) ? (time_t)strtoul(epoch, NULL, 10) : time(NULL);
++}
++
+ static void
+ set_target_name(struct file_entry *fip) {
+ 	char *	tbuf = NULL;
+@@ -1684,7 +1691,7 @@
+ 				sbuf.st_mode = S_IRWXU | S_IRWXG | S_IRWXO;
+ 				sbuf.st_uid = 0;
+ 				sbuf.st_gid = 0;
+-				sbuf.st_mtime = no_time ? 0 : time(NULL);
++				sbuf.st_mtime = no_time ? 0 : mkxfs_time();
+ 				host = linkbuf;
+ 			}
+ 		} else {
+@@ -1695,13 +1702,13 @@
+ 		sbuf.st_mode = S_IRUSR | S_IWUSR | S_IRGRP | S_IWGRP | S_IROTH | S_IWOTH;
+ 		sbuf.st_uid = 0;
+ 		sbuf.st_gid = 0;
+-		sbuf.st_mtime = no_time ? 0 : time(NULL);
++		sbuf.st_mtime = no_time ? 0 : mkxfs_time();
+ 		break;
+ 	case S_IFLNK:
+ 		sbuf.st_mode = S_IRWXU | S_IRWXG | S_IRWXO;
+ 		sbuf.st_uid = 0;
+ 		sbuf.st_gid = 0;
+-		sbuf.st_mtime = no_time ? 0 : time(NULL);
++		sbuf.st_mtime = no_time ? 0 : mkxfs_time();
+ 		break;
+ 	}
+ 
+@@ -1915,7 +1922,7 @@
+ 				file.host_perms = S_IRWXU | S_IRWXG | S_IROTH | S_IXOTH;
+ 				file.host_uid = 0;
+ 				file.host_gid = 0;
+-				file.host_mtime = no_time ? 0 : time(NULL);
++				file.host_mtime = no_time ? 0 : mkxfs_time();
+ 			}
+ 			trp->fip = &file;
+ 		}
+--- a/mkffs.c
++++ b/mkffs.c
+@@ -108,8 +108,8 @@
+ 	sort_add->level = 0;
+ 	sort_add->sibling = NULL;
+ 	sort_add->parent = NULL;
+-	sort_add->ffs_mtime = no_time ? 0 : time(NULL);
+-	sort_add->ffs_ftime = no_time ? 0 : time(NULL);
++	sort_add->ffs_mtime = no_time ? 0 : mkxfs_time();
++	sort_add->ffs_ftime = no_time ? 0 : mkxfs_time();
+ 
+ 	// 
+ 	//	mode, uid and gid are hard coded for root entry
+--- a/mk_image_fsys.c
++++ b/mk_image_fsys.c
+@@ -2254,7 +2254,7 @@
+ 	dent->attr.extattr_offset = 0;
+ 	dent->attr.ino = swap32(target_endian, 1);
+ 	dent->attr.mode = swap32(target_endian, S_IFDIR | S_IRWXU | S_IRGRP | S_IXGRP | S_IROTH | S_IXOTH);
+-	dent->attr.mtime = no_time ? 0 : swap32(target_endian, time(NULL));
++	dent->attr.mtime = no_time ? 0 : swap32(target_endian, mkxfs_time());
+ 	dent->attr.gid = 0;
+ 	dent->attr.uid = 0;
+ 	iwrite(dent, n, dst_fp, "Image-directory");
+--- a/mk_et_fsys.c
++++ b/mk_et_fsys.c
+@@ -142,7 +142,7 @@
+ 	struct file_entry			*fip;
+ 	unsigned					perms;
+ 	struct etfs_ftable_file		*fep;
+-	time_t						now = no_time ? 0 : time(NULL);
++	time_t						now = no_time ? 0 : mkxfs_time();
+ 
+ 	// We make a special case for the root of the filesystem and
+ 	// the special files.

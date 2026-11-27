@@ -1,0 +1,11 @@
+--- a/ant/org/apache/tools/ant/taskdefs/ProcessDestroyer.java
++++ b/de/audi/tghu/dsitrace/extension/mmecli/ProcessDestroyer.java
+@@ -15,7 +15,7 @@
+  *
+  */
+ 
+-package org.apache.tools.ant.taskdefs;
++package de.audi.tghu.dsitrace.extension.mmecli;
+ 
+ import java.lang.reflect.InvocationTargetException;
+ import java.lang.reflect.Method;

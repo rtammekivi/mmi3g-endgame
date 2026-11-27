@@ -1,0 +1,24 @@
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+#define FLTNOFPU	(_FIRST_CPU_FAULT+0)
+#define FLTBUSERR	(_FIRST_CPU_FAULT+1)
+#define FLTBUSTIMOUT 	(_FIRST_CPU_FAULT+2)
+
+

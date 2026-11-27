@@ -1,0 +1,140 @@
+
+
+
+#ifndef _NEW_
+#define _NEW_
+#include <exception>
+
+ #if __GNUC__ < 3
+_X_STD_BEGIN
+
+ #else
+namespace std {
+ #endif
+
+
+class bad_alloc
+	: public _XSTD exception
+	{
+public:
+
+ #if __EDG__ || defined(__SUNPRO_CC)
+	bad_alloc(const char *_Message = _MESG("bad allocation")) _THROW0()
+		: exception(_Message)
+		{
+		}
+
+ #else
+	bad_alloc() _THROW0()
+		{
+		}
+
+	virtual const char *what() const _THROW0()
+		{
+		return ("bad allocation");
+		}
+ #endif
+
+
+
+
+ #if _HAS_EXCEPTIONS
+
+ #else
+
+protected:
+	virtual void _Doraise() const
+		{
+		_RAISE(*this);
+		}
+ #endif
+
+	};
+
+ #if __GNUC__ < 3
+_X_STD_END
+
+ #else
+}
+
+ #if _HAS_NAMESPACE
+
+ #else
+using std::bad_alloc;
+ #endif
+
+ #endif
+
+_STD_BEGIN
+
+typedef void (*new_handler)();
+
+struct nothrow_t
+	{
+	};
+
+extern const nothrow_t nothrow;
+
+
+new_handler set_new_handler(new_handler)
+	_THROW0();
+
+extern new_handler _New_hand;
+_STD_END
+
+
+
+ #if defined(__SUNPRO_CC)
+void operator delete(void *) throw();
+
+void *operator new(_CSTD size_t)
+	throw(std::bad_alloc);
+
+ #else
+void operator delete(void *) _THROW0();
+
+void *operator new(_CSTD size_t)
+	_THROW1(_XSTD bad_alloc);
+ #endif
+
+void *operator new(_CSTD size_t, const _STD nothrow_t&)
+	_THROW0();
+
+inline void *operator new(_CSTD size_t, void *_Where) _THROW0()
+	{
+	return (_Where);
+	}
+
+ #if defined(__SUNPRO_CC)
+void operator delete[](void *) throw();
+
+void *operator new[](_CSTD size_t)
+	throw(std::bad_alloc);
+
+ #else
+void operator delete[](void *) _THROW0();
+
+void *operator new[](_CSTD size_t)
+	_THROW1(_XSTD bad_alloc);
+ #endif
+
+void *operator new[](_CSTD size_t, const _STD nothrow_t&)
+	_THROW0();
+
+inline void *operator new[](_CSTD size_t, void *_Where) _THROW0()
+	{
+	return (_Where);
+	}
+
+void operator delete(void *, const _STD nothrow_t&)
+	_THROW0();
+
+void operator delete[](void *, const _STD nothrow_t&)
+	_THROW0();
+
+void operator delete(void *, void *) _THROW0();
+
+
+void operator delete[](void *, void *) _THROW0();
+
+#endif

@@ -1,0 +1,24 @@
+--- a/mk_image_fsys.c
++++ b/mk_image_fsys.c
+@@ -662,6 +662,7 @@
+ 		char				*name;
+ 		struct name_list	*chk;
+ 		struct keep_section	*ks;
++		struct keep_section	**tail;
+ 
+ 		read(fd, &shdr, sizeof(shdr));
+ 		name = &strtab[EHost32(fip, shdr.sh_name)];
+@@ -671,10 +672,11 @@
+ 				if(ks == NULL) {
+ 					error_exit("No memory for keep section information.\n");
+ 				}
+-				ks->next = fip->sect;
++				ks->next = NULL;
+ 				ks->name = chk->name;
+ 				ks->shdr = shdr;
+-				fip->sect = ks;
++				for(tail = &fip->sect; *tail != NULL; tail = &(*tail)->next) {}
++				*tail = ks;
+ 				size += sizeof(shdr) + EHost32(fip, shdr.sh_size);
+ 				strtab_size += strlen(name) + 1;
+ 				break;

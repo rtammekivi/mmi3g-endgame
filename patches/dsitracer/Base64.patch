@@ -1,0 +1,120 @@
+--- a/codec/org/apache/commons/codec/binary/Base64.java
++++ b/de/audi/tghu/dsitrace/Base64.java
+@@ -14,12 +14,8 @@
+  * limitations under the License.
+  */ 
+ 
+-package org.apache.commons.codec.binary;
++package de.audi.tghu.dsitrace;
+ 
+-import org.apache.commons.codec.BinaryDecoder;
+-import org.apache.commons.codec.BinaryEncoder;
+-import org.apache.commons.codec.DecoderException;
+-import org.apache.commons.codec.EncoderException;
+ 
+ /**
+  * Provides Base64 encoding and decoding as defined by RFC 2045.
+@@ -33,7 +29,7 @@
+  * @since 1.0-dev
+  * @version $Id: Base64.java,v 1.20 2004/05/24 00:21:24 ggregory Exp $
+  */
+-public class Base64 implements BinaryEncoder, BinaryDecoder {
++public class Base64 {
+ 
+     /**
+      * Chunk size per RFC 2045 section 6.8.
+@@ -50,7 +46,7 @@
+      * 
+      * @see <a href="http://www.ietf.org/rfc/rfc2045.txt">RFC 2045 section 2.1</a>
+      */
+-    static final byte[] CHUNK_SEPARATOR = "\r\n".getBytes();
++    static final byte[] CHUNK_SEPARATOR = "\n".getBytes();
+ 
+     /**
+      * The base length.
+@@ -189,37 +185,6 @@
+         return encodeBase64(binaryData, true);
+     }
+ 
+-
+-    /**
+-     * Decodes an Object using the base64 algorithm.  This method
+-     * is provided in order to satisfy the requirements of the
+-     * Decoder interface, and will throw a DecoderException if the
+-     * supplied object is not of type byte[].
+-     *
+-     * @param pObject Object to decode
+-     * @return An object (of type byte[]) containing the 
+-     *         binary data which corresponds to the byte[] supplied.
+-     * @throws DecoderException if the parameter supplied is not
+-     *                          of type byte[]
+-     */
+-    public Object decode(Object pObject) throws DecoderException {
+-        if (!(pObject instanceof byte[])) {
+-            throw new DecoderException("Parameter supplied to Base64 decode is not a byte[]");
+-        }
+-        return decode((byte[]) pObject);
+-    }
+-
+-    /**
+-     * Decodes a byte[] containing containing
+-     * characters in the Base64 alphabet.
+-     *
+-     * @param pArray A byte array containing Base64 character data
+-     * @return a byte array containing binary data
+-     */
+-    public byte[] decode(byte[] pArray) {
+-        return decodeBase64(pArray);
+-    }
+-
+     /**
+      * Encodes binary data using the base64 algorithm, optionally
+      * chunking the output into 76 character blocks.
+@@ -229,7 +194,7 @@
+      *                  the base64 output into 76 character blocks
+      * @return Base64-encoded data.
+      */
+-    public static byte[] encodeBase64(byte[] binaryData, boolean isChunked) {
++    private static byte[] encodeBase64(byte[] binaryData, boolean isChunked) {
+         int lengthDataBits = binaryData.length * EIGHTBIT;
+         int fewerThan24bits = lengthDataBits % TWENTYFOURBITGROUP;
+         int numberTriplets = lengthDataBits / TWENTYFOURBITGROUP;
+@@ -487,38 +452,4 @@
+         return packedData;
+     }
+ 
+-
+-    // Implementation of the Encoder Interface
+-
+-    /**
+-     * Encodes an Object using the base64 algorithm.  This method
+-     * is provided in order to satisfy the requirements of the
+-     * Encoder interface, and will throw an EncoderException if the
+-     * supplied object is not of type byte[].
+-     *
+-     * @param pObject Object to encode
+-     * @return An object (of type byte[]) containing the 
+-     *         base64 encoded data which corresponds to the byte[] supplied.
+-     * @throws EncoderException if the parameter supplied is not
+-     *                          of type byte[]
+-     */
+-    public Object encode(Object pObject) throws EncoderException {
+-        if (!(pObject instanceof byte[])) {
+-            throw new EncoderException(
+-                "Parameter supplied to Base64 encode is not a byte[]");
+-        }
+-        return encode((byte[]) pObject);
+-    }
+-
+-    /**
+-     * Encodes a byte[] containing binary data, into a byte[] containing
+-     * characters in the Base64 alphabet.
+-     *
+-     * @param pArray a byte array containing binary data
+-     * @return A byte array containing only Base64 character data
+-     */
+-    public byte[] encode(byte[] pArray) {
+-        return encodeBase64(pArray, false);
+-    }
+-
+ }

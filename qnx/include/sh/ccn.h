@@ -1,0 +1,80 @@
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+#define	SH_CCN_BASE				0xff000000
+#define SH_MMR_CCN_PTEH_OFF		0x0
+#define SH_MMR_CCN_PTEL_OFF		0x4
+#define SH_MMR_CCN_TTB_OFF		0x8
+#define SH_MMR_CCN_TEA_OFF		0xc
+#define SH_MMR_CCN_MMUCR_OFF	0x10
+#define SH_MMR_CCN_PTEA_OFF		0x34
+
+
+#define	SH_CCN_MMUCR_LRUI_M		_BITFIELD32L(26, 0x3f)
+#define	SH_CCN_MMUCR_LRUI(x)	_BITFIELD32L(26, x)
+#define	SH_CCN_MMUCR_URB_M		_BITFIELD32L(18, 0x3f)
+#define	SH_CCN_MMUCR_URB(x)		_BITFIELD32L(18, x)
+#define	SH_CCN_MMUCR_URC_M		_BITFIELD32L(10, 0x3f)
+#define	SH_CCN_MMUCR_URC(x)		_BITFIELD32L(10, x)
+#define	SH_CCN_MMUCR_SQMD		_ONEBIT32L(9)
+#define	SH_CCN_MMUCR_SV			_ONEBIT32L(8)
+#define	SH_CCN_MMUCR_TI			_ONEBIT32L(2)
+#define	SH_CCN_MMUCR_AT			_ONEBIT32L(0)
+
+
+#define	SH_CCN_PTEH_VPN_M		0xfffffc00
+#define	SH_CCN_PTEH_VPN(x)		(0xffffc00 & (x<<10))
+#define	SH_CCN_PTEH_ASID_M		_BITFIELD32L(0, 0xff)
+#define	SH_CCN_PTEH_ASID(x)		_BITFIELD32L(0, x)
+
+
+#define	SH_CCN_PTEL_PRN_M		0x1ffffc00
+#define	SH_CCN_PTEL_PRN(x)		(0xffffc00 & (x<<10))
+#define	SH_CCN_PTEL_V			_ONEBIT32L(8)
+#define	SH_CCN_PTEL_SZ_M		(_ONEBIT32L(7) | _ONEBIT32L(4))
+#define	SH_CCN_PTEL_SZ0			_ONEBIT32L(4)
+#define	SH_CCN_PTEL_SZ1			_ONEBIT32L(7)
+#define	SH_CCN_PTEL_PR_M		_BITFIELD32L(5, 0x3)
+#define	SH_CCN_PTEL_PR(x)		_BITFIELD32L(5, x)
+#define	SH_CCN_PTEL_C			_ONEBIT32L(3)
+#define	SH_CCN_PTEL_D			_ONEBIT32L(2)
+#define	SH_CCN_PTEL_SH			_ONEBIT32L(1)
+#define	SH_CCN_PTEL_WT			_ONEBIT32L(0)
+
+
+#define	SH_CCN_CCR_EMODE		_ONEBIT32L(31)
+#define	SH_CCN_CCR_IIX			_ONEBIT32L(15)
+#define	SH_CCN_CCR_ICI			_ONEBIT32L(11)
+#define	SH_CCN_CCR_ICE			_ONEBIT32L(8)
+#define	SH_CCN_CCR_OIX			_ONEBIT32L(7)
+#define	SH_CCN_CCR_ORA			_ONEBIT32L(5)
+#define	SH_CCN_CCR_OCI			_ONEBIT32L(3)
+#define	SH_CCN_CCR_CB			_ONEBIT32L(2)
+#define	SH_CCN_CCR_WT			_ONEBIT32L(1)
+#define	SH_CCN_CCR_OCE			_ONEBIT32L(0)
+
+
+
+#define	SH_CCN_QACR_AREA_M		_BITFIELD32L(2, 0x7)
+#define	SH_CCN_QACR_AREA(x)		_BITFIELD32L(2, x)
+
+
+
+

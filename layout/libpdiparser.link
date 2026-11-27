@@ -1,0 +1,13 @@
+# libpdiparser.so link: output section ranges not owned by crt objects, real objects in link order, exports.
+section .text 00000f88 00008b60
+section .rodata 00008bec 000091c0
+section .data 0000a2e0 00019ec4
+export PDIParser_GetVersion 00000f88 function 36
+export PDIParser_GetInterface 00000fac function 292
+object pdiparser .text 00000f88 00004e30 .rodata 00008bec 00009124 .data 0000a2e0 0000aa5c
+object codec .text 00004e30 000083a0 .rodata 00009124 000091a4 .data 0000aa5c 00019ebc
+object utf8 .text 000083a0 00008b1c .rodata 000091a4 000091c0
+object libgcc .text 00008b1c 00008b60 .rodata 000091c0 000091c0 .data 00019ebc 00019ec4
+got 00019ebc =__fpscr_values
+gotwalk single
+textalign 2

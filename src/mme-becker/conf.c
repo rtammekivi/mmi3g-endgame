@@ -1,0 +1,451 @@
+#include <unistd.h>
+#include "mmeint.h"
+
+struct conf_strval {
+    int val;
+    const char *name;
+};
+
+void *xml_open_document(const char *fname);
+void xml_close_document(void *doc);
+void *xml_find_node(void *node, const char *path);
+void *xml_get_child(void *node);
+void *xml_get_next_sibling(void *node);
+int xml_get_node_value_int(void *node, const char *name, int *value);
+int xml_get_node_value_uint64(void *node, const char *name, uint64_t *value);
+int xml_get_node_value_string(void *node, const char *name, char *buf, int *len);
+int xml_get_node_attr_value_int(void *node, const char *attr, int *value);
+int xml_get_node_attr_value_string(void *node, const char *attr, char *buf, unsigned *len);
+void *ixmlNode_getAttributes(void *node);
+void *ixmlNamedNodeMap_getNamedItem(void *map, const char *name);
+const char *ixmlNode_getNodeValue(void *node);
+const char *ixmlNode_getNodeName(void *node);
+int sync_setup_skip_file(const char *pattern);
+int browse_setup_skip_file(const char *pattern);
+int purgeable_init(void *node);
+int mme_util_init_extensions(void);
+int conf_get_attr_str(const char *path, const char *attr, char *buf, int size);
+int conf_get_bool_from_attr(const char *path, const char *attr, char *out, char def);
+int conf_get_int32_from_element(void *el, const char *path, int *out, int def);
+int conf_get_int32(const char *path, int *out, int def);
+int conf_get_int32_from_strings_from_element(void *el, const char *path, int *out, struct conf_strval *tab, int def);
+int conf_get_int32_from_strings(const char *path, int *out, struct conf_strval *tab, int def);
+int conf_get_uint64_from_element(void *el, const char *path, uint64_t *out, uint64_t def);
+int conf_get_uint64(const char *path, uint64_t *out, uint64_t def);
+int conf_get_str_from_element(void *el, const char *path, char *buf, int size, const char *def);
+int conf_get_str_len_from_element(void *el, const char *path);
+int conf_get_str(const char *path, char *buf, int size, const char *def);
+int conf_get_str_from_element_attr(void *el, const char *path, const char *attr, char *buf, int size, const char *def);
+
+extern char _mmedb[];
+extern char _setname[];
+extern char option_external_char_convert_dll[];
+extern char mediacopier_dstfolder[];
+extern char mediacopier_dstfilename[];
+
+int prune_max_mediastores = 0;
+int prune_max_avail_msid = 0;
+int prune_max_dbbytes = 0;
+int prune_db_syncinterval = 0;
+char prune_on_ejection_enabled = 0;
+int option_sync_buffer = 50;
+int option_sync_max_recurse = 8;
+int max_sync_threads = 8;
+char auto_sync = 1;
+char option_force_accurate_after_full_sync = 0;
+char option_unknown_titles_null = 1;
+int sync_prio = 0;
+int max_controlcontexts = 10;
+int consecutive_play_errors_before_stop = 5;
+char sync_folder_events_enabled = 0;
+int max_folder_items = 0;
+char cd_changer_internal = 0;
+char cd_changer_external = 0;
+int play_at_end_of_seek = 0;
+int mediacopier_mode = 0;
+uint64_t mediacopier_dstmsid = 1;
+uint64_t mediacopier_encodeformatid = 2;
+char mediacopier_preserve_path = 0;
+char mediacopier_file_overwrite = 0;
+char mediacopier_ignore_nonaccurate = 0;
+char *mmedb = _mmedb;
+char *setname = _setname;
+char start_dev_detection = 1;
+int pathmonitor_prio = 0;
+uint64_t database_timeout_ms = 0;
+char prequeueing_enabled = 1;
+unsigned maximum_playlist_lines = 5000;
+int trksessionview_writesize = 1000;
+unsigned short metadata_string_max_artist = 1024;
+unsigned short metadata_string_max_album = 1024;
+unsigned short metadata_string_max_genre = 1024;
+unsigned short metadata_string_max_composer = 1024;
+unsigned short metadata_string_max_category = 1024;
+unsigned short metadata_string_max_title = 1024;
+unsigned short metadata_string_max_conductor = 1024;
+unsigned short metadata_string_max_soloist = 1024;
+unsigned short metadata_string_max_ensemble = 1024;
+unsigned short metadata_string_max_opus = 1024;
+unsigned short metadata_string_max_description = 1024;
+int option_delay_after_sync_merge_ms = 0;
+int option_delay_after_trksessionview_write_ms = 0;
+char option_update_library_from_nowplaying = 0;
+char trksessionview_autowrite = 1;
+char option_copy_update_metadata = 1;
+char option_undocumented_disable_play_file_and_device_fid = 0;
+char option_undocumented_playlistdata_no_duplicate_fids = 0;
+char option_pass2_sets_last_sync = 1;
+char io_unblock_handling = 0;
+char mme_conf_device_removal_saves_state = 1;
+char option_skip_unplayable = 0;
+
+static char *sync_mask = NULL;
+static char *browse_mask = NULL;
+void *conf_doc = NULL;
+void *conf_root = NULL;
+const char *def_config_fname = "/etc/mme.conf";
+
+static struct conf_strval conf_seek_strings[] = {
+    { 0, "seek" },
+    { 1, "play" },
+    { 0, NULL },
+};
+
+static struct conf_strval conf_copy_strings[] = {
+    { 0, "background" },
+    { 1, "priority" },
+    { 0, NULL },
+};
+
+const char conf_str_yes[] = "yes";
+const char conf_str_true[] = "true";
+const char conf_str_enabled[] = "enabled";
+const char conf_str_on[] = "on";
+const char conf_str_no[] = "no";
+const char conf_str_false[] = "false";
+const char conf_str_disabled[] = "disabled";
+const char conf_str_off[] = "off";
+
+struct conf_strval conf_bool_strings[] = {
+    { 0, conf_str_off },
+    { 0, conf_str_disabled },
+    { 0, conf_str_false },
+    { 0, conf_str_no },
+    { 1, conf_str_on },
+    { 1, conf_str_enabled },
+    { 1, conf_str_true },
+    { 1, conf_str_yes },
+    { 0, NULL },
+};
+
+int conf_metadata_string_maximums(void) __asm__("FUN_081828e0");
+
+int get_config_file(const char *fname, const char **out)
+{
+    if (fname == NULL) {
+        if (eaccess(def_config_fname, R_OK) == 0)
+            *out = def_config_fname;
+        else
+            *out = NULL;
+    } else {
+        if (eaccess(fname, R_OK) != 0)
+            return -1;
+        *out = fname;
+    }
+    return 0;
+}
+
+int conf_init(const char *fname)
+{
+    int rc = -1;
+    const char *cfg = NULL;
+    void *el;
+    int len;
+
+    option_external_char_convert_dll[0] = 0;
+    if (conf_doc != NULL) {
+        if (verbose >= 0)
+            MME_LOG(3, "conf_init", 237, 0, "Configuration already loaded.");
+        return 0;
+    }
+    if (get_config_file(fname, &cfg) == -1) {
+        MME_LOG(2, "conf_init", 243, 0, "Invalid configuration file \"%s\": %s (%d).", fname ? fname : "", strerror(errno), errno);
+        return -1;
+    }
+    if (cfg != NULL) {
+        MME_VLOG(0, 5, "conf_init", 249, 1, "Attempting to load configuration from \"%s\".", cfg);
+        while ((conf_doc = xml_open_document(cfg)) != NULL) {
+            conf_root = xml_find_node(conf_doc, "Configuration");
+            if (conf_root == NULL) {
+                MME_LOG(2, "conf_init", 264, 0, "Failed to find configuration element in \"%s\".", fname);
+                break;
+            }
+            if (conf_get_bool_from_attr("UndocumentedDisablePlayFileAndDeviceFid", conf_str_enabled, &option_undocumented_disable_play_file_and_device_fid, 0) == -1) {
+                MME_LOG(2, "conf_init", 270, 0, "Failed to get UndocumentedDisablePlayFileAndDeviceFid setting.");
+                break;
+            }
+            if (conf_get_int32("ControlContext/Maximum", &max_controlcontexts, 10) == -1) {
+                MME_LOG(2, "conf_init", 277, 0, "Failed to set maximum control contexts.");
+                break;
+            }
+            if (conf_get_bool_from_attr("ControlContext/Unblock", conf_str_enabled, &io_unblock_handling, 0) == -1) {
+                MME_LOG(2, "conf_init", 283, 0, "Failed to get unblock setting.");
+                break;
+            }
+            if (conf_get_int32("Playback/ConsecutivePlayErrorsBeforeStop", &consecutive_play_errors_before_stop, 5) == -1) {
+                MME_LOG(2, "conf_init", 292, 0, "Failed to set the number of consecutive play errors before stopping");
+                break;
+            }
+            if (conf_get_bool_from_attr("Playback/DeviceRemovalSavesState", conf_str_enabled, &mme_conf_device_removal_saves_state, 1) == -1) {
+                MME_LOG(2, "conf_init", 299, 0, "Failed to get auto-save on device removal setting.");
+                break;
+            }
+            if (conf_get_bool_from_attr("Playback/SkipUnplayable", conf_str_enabled, &option_skip_unplayable, 0) == -1) {
+                MME_LOG(2, "conf_init", 305, 0, "Failed to get SkipUnplayable configuration setting");
+                break;
+            }
+            if (conf_get_str("Database/Mountpath", mmedb, 256, "/dev/qdb/mme") == -1) {
+                MME_LOG(2, "conf_init", 312, 0, "Failed to get database mountpath.");
+                break;
+            }
+            if (conf_get_uint64("Database/Timeout", &database_timeout_ms, 0) == -1) {
+                MME_LOG(2, "conf_init", 327, 0, "Failed to get the database timeout value.");
+                break;
+            }
+            if (database_timeout_ms == 0)
+                database_timeout_ms = 0x7fffffff;
+            el = conf_get_element("Database");
+            if (el != NULL && conf_get_str_from_element_attr(el, "CharacterEncodingConverter", "dll", option_external_char_convert_dll, 256, "") == -1) {
+                MME_LOG(2, "conf_init", 340, 0, "Failed to get the CharacterEncodingConverter value");
+                break;
+            }
+            el = conf_get_element("Database/Synchronization");
+            if (el != NULL) {
+                MME_VLOG(1, 5, "conf_init", 349, 2, "\"Database/Synchronization\" configuration.");
+                if (conf_get_bool_from_element_attr(el, "Automatic", conf_str_enabled, &auto_sync, 1) == -1) {
+                    MME_LOG(2, "conf_init", 355, 0, "Failed to get synchronization mode.");
+                    break;
+                }
+                if (!auto_sync)
+                    MME_VLOG(0, 5, "conf_init", 359, 1, "Automatic synchronization disabled.");
+                if (conf_get_int32_from_element(el, "Priority", &sync_prio, 0) == -1) {
+                    MME_LOG(2, "conf_init", 366, 0, "Failed to get synchronization thread priority.");
+                    break;
+                }
+                if (sync_prio != 0 && (sync_prio < 2 || sync_prio > 255)) {
+                    MME_VLOG(-1, 5, "conf_init", 371, 0, "Sychronization Priority in config file %d invalid, falling back to default.", sync_prio);
+                    sync_prio = 0;
+                }
+                if (conf_get_int32_from_element(el, "DelayAfterMerge", &option_delay_after_sync_merge_ms, 0) == -1) {
+                    MME_LOG(2, "conf_init", 379, 0, "Failed to get DelayAfterMerge value.");
+                    break;
+                }
+                if (conf_get_bool_from_element_attr(el, "DeviceDetection", conf_str_enabled, &start_dev_detection, 1) == -1) {
+                    MME_LOG(2, "conf_init", 388, 0, "Failed to get control for start of device detection.");
+                    break;
+                }
+                if (!start_dev_detection)
+                    MME_VLOG(0, 5, "conf_init", 392, 1, "Device detection disabled.");
+                if (conf_get_bool_from_element_attr(el, "UpdateLibraryFromNowplaying", conf_str_enabled, &option_update_library_from_nowplaying, 0) == -1) {
+                    MME_LOG(2, "conf_init", 399, 0, "Failed to get configuration for UpdateLibraryFromNowplaying");
+                    break;
+                }
+                if (conf_get_int32_from_element(el, "MonitorPriority", &pathmonitor_prio, 0) == -1) {
+                    MME_LOG(2, "conf_init", 408, 0, "Failed to get device detection thread priority.");
+                    break;
+                }
+                if (pathmonitor_prio != 0 && (pathmonitor_prio < 2 || pathmonitor_prio > 255)) {
+                    MME_VLOG(-1, 5, "conf_init", 415, 0, "Monitor Priority in config file %d invalid, falling back to default.", pathmonitor_prio);
+                    pathmonitor_prio = 0;
+                }
+                if (conf_get_int32_from_element(el, "MaxThreads", &max_sync_threads, 8) == -1) {
+                    MME_LOG(2, "conf_init", 424, 0, "Failed to get maximum number of sync threads.");
+                    break;
+                }
+                if (conf_get_int32_from_element(el, "MaxRecursionDepth", &option_sync_max_recurse, 8) == -1) {
+                    MME_LOG(2, "conf_init", 431, 0, "Failed to get maximum sync recursion depth.");
+                    break;
+                }
+                if (conf_get_int32_from_element(el, "MaxSyncBuffers", &option_sync_buffer, 50) == -1) {
+                    MME_LOG(2, "conf_init", 438, 0, "Failed to get number of sync buffers.");
+                    break;
+                }
+                len = conf_get_str_len_from_element(el, "SyncFileMask");
+                if (len >= 0) {
+                    sync_mask = calloc(1, len + 1);
+                    if (conf_get_str_from_element(el, "SyncFileMask", sync_mask, len + 1, 0) == -1) {
+                        MME_LOG(2, "conf_init", 448, 0, "Failed to get SyncFileMask.");
+                        break;
+                    }
+                    sync_mask[len] = 0;
+                    rc = sync_setup_skip_file(sync_mask);
+                    if (rc == -1) {
+                        MME_LOG(2, "conf_init", 454, 0, "Failed to initialize SyncFileMask.");
+                        break;
+                    }
+                }
+                if (conf_get_bool_from_element_attr(el, "UnknownTitlesNull", conf_str_enabled, &option_unknown_titles_null, 1) == -1) {
+                    MME_LOG(2, "conf_init", 465, 0, "Failed to get null titles control.");
+                    break;
+                }
+                if (conf_get_bool_from_element_attr(el, "Events", "folder", &sync_folder_events_enabled, 0) == -1) {
+                    MME_LOG(2, "conf_init", 474, 0, "Failed to get sync folder events control.");
+                    break;
+                }
+                if (conf_get_int32_from_element(el, "MaxFolderItems", &max_folder_items, 0) == -1) {
+                    MME_LOG(2, "conf_init", 479, 0, "Failed to get MaxFolderItems value.");
+                    break;
+                }
+                if (max_folder_items == 0)
+                    max_folder_items = -1;
+                else
+                    max_folder_items += 2;
+                conf_get_bool_from_element_attr(el, "PassTwoSetsLastSync", conf_str_enabled, &option_pass2_sets_last_sync, 1);
+                conf_get_bool_from_element_attr(el, "ForceAccurateAfterFullSync", conf_str_enabled, &option_force_accurate_after_full_sync, 0);
+            }
+            conf_metadata_string_maximums();
+            el = conf_get_element("Browse");
+            if (el != NULL) {
+                len = conf_get_str_len_from_element(el, "FileMask");
+                if (len >= 0) {
+                    browse_mask = calloc(1, len + 1);
+                    if (conf_get_str_from_element(el, "FileMask", browse_mask, len + 1, 0) == -1) {
+                        MME_LOG(2, "conf_init", 518, 0, "Failed to get Browse/FileMask.");
+                        break;
+                    }
+                    browse_mask[len] = 0;
+                    rc = browse_setup_skip_file(browse_mask);
+                    if (rc == -1) {
+                        MME_LOG(2, "conf_init", 524, 0, "Failed to initialize Browse/FileMask.");
+                        break;
+                    }
+                }
+            }
+            el = conf_get_element("Database/Synchronization/PLSS");
+            if (el != NULL) {
+                MME_VLOG(1, 5, "conf_init", 536, 2, "\"Database/Synchronization/PLSS\" configuration.");
+                if (conf_get_int32_from_element(el, "MaxLines", &maximum_playlist_lines, 5000) == -1) {
+                    MME_LOG(2, "conf_init", 543, 0, "Failed to get the maxium number of playlist lines.");
+                    break;
+                }
+                if (conf_get_bool_from_element_attr(el, "UndocumentedDisableDuplicatePlaylistdataFids", conf_str_enabled, &option_undocumented_playlistdata_no_duplicate_fids, 0) == -1) {
+                    MME_LOG(2, "conf_init", 553, 0, "Failed to playlistdata duplicate fid setting");
+                    break;
+                }
+            }
+            el = conf_get_element("Database/Prune");
+            if (el != NULL) {
+                MME_VLOG(1, 5, "conf_init", 562, 2, "\"Database/Prune\" configuration.");
+                if (conf_get_int32_from_element(el, "MaxMediastores", &prune_max_mediastores, 0) == -1) {
+                    MME_LOG(2, "conf_init", 567, 0, "Failed to get maximum number of media stores.");
+                    break;
+                }
+                if (conf_get_int32_from_element(el, "MaxAvailableMediastores", &prune_max_avail_msid, 0) == -1) {
+                    MME_LOG(2, "conf_init", 575, 0, "Failed to get maximum number of available media stores.");
+                    break;
+                }
+                if (conf_get_int32_from_element(el, "MaxDatabaseSize", &prune_max_dbbytes, 0) == -1) {
+                    MME_LOG(2, "conf_init", 582, 0, "Failed to get maximum database size.");
+                    break;
+                }
+                prune_max_dbbytes *= 1024;
+                if (conf_get_int32_from_element(el, "SyncInterval", &prune_db_syncinterval, 0) == -1) {
+                    MME_LOG(2, "conf_init", 593, 0, "Failed to get sync interval for pruning.");
+                    break;
+                }
+            }
+            if (conf_get_bool_from_element_attr(el, "WhenUnavailable", "OnEject", &prune_on_ejection_enabled, 0) == -1) {
+                MME_LOG(2, "conf_init", 604, 0, "Failed to get prune on ejection setting.");
+                break;
+            }
+            el = conf_get_element("Database/Prune/WhenUnavailable");
+            if (el != NULL && purgeable_init(el) == -1)
+                break;
+            if (conf_get_bool_from_attr("Devices/InternalChanger", conf_str_enabled, &cd_changer_internal, 0) == -1) {
+                MME_LOG(2, "conf_init", 619, 0, "Failed to get internal device changer setting.");
+                break;
+            }
+            if (conf_get_bool_from_attr("Devices/ExternalChanger", conf_str_enabled, &cd_changer_external, 0) == -1) {
+                MME_LOG(2, "conf_init", 626, 0, "Failed to get external device changer setting.");
+                break;
+            }
+            el = conf_get_element("Copying");
+            if (el != NULL) {
+                MME_VLOG(1, 5, "conf_init", 634, 2, "\"Copying\" configuration.");
+                if (conf_get_int32_from_strings_from_element(el, "Mode", &mediacopier_mode, conf_copy_strings, 0) == -1) {
+                    MME_LOG(2, "conf_init", 641, 0, "Failed to get copying mode.");
+                    break;
+                }
+                if (conf_get_bool_from_element_attr(el, "UpdateMetadata", conf_str_enabled, &option_copy_update_metadata, 1) == -1) {
+                    MME_LOG(2, "conf_init", 651, 0, "Failed to get null titles control.");
+                    break;
+                }
+                if (conf_get_uint64_from_element(el, "Destination/MSID", &mediacopier_dstmsid, 1) == -1) {
+                    MME_LOG(2, "conf_init", 660, 0, "Failed to get copying destination media store ID.");
+                    break;
+                }
+                if (conf_get_str_from_element(el, "Destination/Folder", mediacopier_dstfolder, 4000, "/ripped/$ARTIST/$ALBUM/") == -1) {
+                    MME_LOG(2, "conf_init", 668, 0, "Failed to get copying destination folder name.");
+                    break;
+                }
+                if (conf_get_str_from_element(el, "Destination/Filename", mediacopier_dstfilename, 4000, "$0TRACK-$TITLE(date=$DATESTAMP,time=$TIMESTAMP,srcfid=$SRCFID)") == -1) {
+                    MME_LOG(2, "conf_init", 676, 0, "Failed to get copying destination file name.");
+                    break;
+                }
+                if (conf_get_bool_from_element_attr(el, "Destination/PreservePath", conf_str_enabled, &mediacopier_preserve_path, 0) == -1) {
+                    MME_LOG(2, "conf_init", 683, 0, "Failed to get copy preserve path setting.");
+                    break;
+                }
+                if (conf_get_bool_from_element_attr(el, "Destination/FileOverwrite", conf_str_enabled, &mediacopier_file_overwrite, 0) == -1) {
+                    MME_LOG(2, "conf_init", 690, 0, "Failed to get copy file overwrite setting.");
+                    break;
+                }
+                if (conf_get_bool_from_element_attr(el, "Destination/IgnoreNonAccurate", conf_str_enabled, &mediacopier_ignore_nonaccurate, 0) == -1) {
+                    MME_LOG(2, "conf_init", 697, 0, "Failed to get copy ignore nonaccurate setting.");
+                    break;
+                }
+                if (conf_get_uint64_from_element(el, "Encoding/ENCODEFORMATID", &mediacopier_encodeformatid, 2) == -1) {
+                    MME_LOG(2, "conf_init", 704, 0, "Failed to get copying ENCODEFORMATID value.");
+                    break;
+                }
+            }
+            if (conf_get_int32("Playback/TrksessionViewWriteSize", &trksessionview_writesize, 1000) == -1) {
+                MME_LOG(2, "conf_init", 713, 0, "Failed to get the trksessionview chunk size.");
+                break;
+            }
+            if (conf_get_int32("Playback/TrksessionViewDelayAfterWrite", &option_delay_after_trksessionview_write_ms, 0) == -1) {
+                MME_LOG(2, "conf_init", 720, 0, "Failed to get the TrksessionViewDelayAfterWrite value.");
+                break;
+            }
+            if (conf_get_bool_from_element_attr(conf_root, "Playback/TrksessionViewAutoWrite", conf_str_enabled, &trksessionview_autowrite, 1) == -1) {
+                MME_LOG(2, "conf_init", 728, 0, "Failed to get trksessionview autowrite option.");
+                break;
+            }
+            if (conf_get_int32_from_strings("Playback/AtEndOfSeek", &play_at_end_of_seek, conf_seek_strings, 0) == -1) {
+                MME_LOG(2, "conf_init", 737, 0, "Failed to get play at end of seek control.");
+                break;
+            }
+            if (conf_get_bool_from_element_attr(conf_root, "Playback/PreQueueing", conf_str_enabled, &prequeueing_enabled, 1) == -1) {
+                MME_LOG(2, "conf_init", 745, 0, "Failed to get prequeueing control.");
+                break;
+            }
+            rc = mme_util_init_extensions();
+            if (rc != 0) {
+                MME_LOG(2, "conf_init", 754, 0, "Failed to configure extensions!");
+                break;
+            }
+            rc = 0;
+            break;
+        }
+    } else {
+        MME_VLOG(0, 5, "conf_init", 768, 1, "No configuration found; using internal defaults.");
+        strcpy(mmedb, "/dev/qdb/mme");
+        strcpy(mediacopier_dstfolder, "/ripped/$ARTIST/$ALBUM/");
+        strcpy(mediacopier_dstfilename, "$0TRACK-$TITLE(date=$DATESTAMP,time=$TIMESTAMP,srcfid=$SRCFID)");
+        strcpy(setname, "mme");
+        if (database_timeout_ms == 0)
+            database_timeout_ms = 0x7fffffff;
+        rc = 0;
+    }
+    return rc;
+}

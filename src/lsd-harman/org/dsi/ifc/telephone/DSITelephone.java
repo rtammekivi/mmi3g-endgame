@@ -1,0 +1,364 @@
+/*
+ * Decompiled with CFR 0.152.
+ */
+package org.dsi.ifc.telephone;
+
+import org.dsi.ifc.base.DSIFatalException;
+import org.dsi.ifc.base.DSINonFatalException;
+import org.dsi.ifc.global.DSIGlobal;
+import org.dsi.ifc.telephone.CFData1;
+import org.dsi.ifc.telephone.FACData1;
+
+public interface DSITelephone
+extends DSIGlobal {
+    public static final int VERSION_MAJOR = 10;
+    public static final int VERSION_MINOR = 0;
+    public static final int VERSION_BUILD = 0;
+    public static final int GENERATOR_MAJOR = 1;
+    public static final int GENERATOR_MINOR = 138;
+    public static final int GENERATOR_PATCH = 3;
+    public static final int ATTR_ACTIVATIONSTATE = 1;
+    public static final int ATTR_NADSTATE = 2;
+    public static final int ATTR_NADTEMPERATURE = 3;
+    public static final int ATTR_LOCKSTATE = 4;
+    public static final int ATTR_SIGNALQUALITY = 5;
+    public static final int ATTR_REGISTERSTATE = 6;
+    public static final int ATTR_NETWORKPROVIDER = 7;
+    public static final int ATTR_NETWORKTYPE = 8;
+    public static final int ATTR_NETWORKIDENTIFIERS = 9;
+    public static final int ATTR_CALLLIST = 10;
+    public static final int ATTR_CALLDURATIONLIST = 11;
+    public static final int ATTR_DISCONNECTREASON = 12;
+    public static final int ATTR_HANDSFREEMODE = 13;
+    public static final int ATTR_MICMUTESTATE = 14;
+    public static final int ATTR_POWERDOWNDELAY = 15;
+    public static final int ATTR_SUPPSERVICERESPONSE = 16;
+    public static final int ATTR_SERVICECODETYPE = 17;
+    public static final int ATTR_CRADLEPLUGINSTATE = 18;
+    public static final int ATTR_CONFERENCECALLID = 19;
+    public static final int ATTR_TELEMERNUMSATTR = 20;
+    public static final int ATTR_CDMATHREEWAYCALLINGSETTING = 21;
+    public static final int ACTIVATIONSTATE_INIT = 0;
+    public static final int ACTIVATIONSTATE_NOT_ATTACHED = 1;
+    public static final int ACTIVATIONSTATE_SWITCHING_OFF = 2;
+    public static final int ACTIVATIONSTATE_SWITCHING_ON = 3;
+    public static final int ACTIVATIONSTATE_POWER_OFF = 4;
+    public static final int ACTIVATIONSTATE_PHONE_ON = 5;
+    public static final int ACTIVATIONSTATE_POWER_OFF_HIGHTEMP = 6;
+    public static final int ACTIVATIONSTATE_ATTACHED_NOT_READY = 7;
+    public static final int ACTIVATIONSTATE_OFF_NO_SWITCH_ON = 8;
+    public static final int ACTIVATIONSTATE_ATTACHED_NOT_FUNC = 9;
+    public static final int ACTIVATIONSTATE_DIAGNOSE_NOT_ON_ALLOWED = 10;
+    public static final int ACTIVATIONSTATE_NAD_NOT_FUNC = 11;
+    public static final int TELM_INTERNAL_SIM = 0;
+    public static final int TELM_SIMAP_BTHS = 1;
+    public static final int TELM_EXTERNAL_SIMAP = 2;
+    public static final int TELM_HFP = 3;
+    public static final int TELM_NO_SIM_AVAILABLE = 4;
+    public static final int TFEAT_UNKNOWN = 0;
+    public static final int TFEAT_INBAND = 1;
+    public static final int TFEAT_REJECTCALL = 2;
+    public static final int TFEAT_RESPHOLD = 4;
+    public static final int TFEAT_3WAY = 8;
+    public static final int TFEAT_ENHCALL = 16;
+    public static final int TFEAT_ENHSTAT = 32;
+    public static final int TFEAT_ADD_TO_CONFERENCE = 64;
+    public static final int TFEAT_ENHCONFERENCE_TRANSFER = 128;
+    public static final int TFEAT_REJECTMOBILE = 129;
+    public static final int DEVICE_HMI = 0;
+    public static final int DEVICE_BTHS1 = 1;
+    public static final int DEVICE_BTHS2 = 2;
+    public static final int NAD_N_A = 0;
+    public static final int NAD_READY = 1;
+    public static final int NAD_TEMP_NORMAL = 0;
+    public static final int NAD_TEMP_UNDER = 1;
+    public static final int NAD_TEMP_WARNING = 2;
+    public static final int NAD_TEMP_HIGH = 3;
+    public static final int NAD_TEMP_UNKNOWN = 4;
+    public static final int POWER_OFF = 0;
+    public static final int POWER_ON = 1;
+    public static final int POWER_OFF_PERS = 2;
+    public static final int POWER_ON_PERS = 3;
+    public static final int LOCKSTATE_UNKNOWN = 0;
+    public static final int LOCKSTATE_UNLOCK_INPR = 1;
+    public static final int LOCKSTATE_NO_LOCK = 2;
+    public static final int LOCKSTATE_PIN_REQUIRED = 3;
+    public static final int LOCKSTATE_PIN2_REQUIRED = 4;
+    public static final int LOCKSTATE_PUK_REQUIRED = 5;
+    public static final int LOCKSTATE_PUK2_REQUIRED = 6;
+    public static final int LOCKSTATE_PUK_BLOCKED = 7;
+    public static final int LOCKSTATE_PUK2_BLOCKED = 8;
+    public static final int LOCKSTATE_SECCO_REQUIRED = 9;
+    public static final int LOCKSTATE_SECCO_BLOCKED = 10;
+    public static final int LOCKSTATE_SIMNOTFUNC = 11;
+    public static final int REGISTERSTATE_UNKNOWN = 0;
+    public static final int REGISTERSTATE_REGISTERED = 1;
+    public static final int REGISTERSTATE_ROAMING = 2;
+    public static final int REGISTERSTATE_SEARCHING = 3;
+    public static final int REGISTERSTATE_NOT_SEARCHING = 4;
+    public static final int REGISTERSTATE_DENIED = 5;
+    public static final int REGMODE_MANUAL = 0;
+    public static final int REGMODE_AUTOMATIC = 1;
+    public static final int NETTYPE_UNKNOWN = 0;
+    public static final int NETTYPE_GSM = 1;
+    public static final int NETTYPE_CDMA = 2;
+    public static final int NETTYPE_PDC = 3;
+    public static final int NETTYPE_UMTS = 4;
+    public static final int NTYPE_NOINT = 129;
+    public static final int NTYPE_INT = 145;
+    public static final int ACCEPTMODE_SINGLE = 0;
+    public static final int ACCEPTMODE_REPLACE = 1;
+    public static final int ACCEPTMODE_HOLD = 2;
+    public static final int HANGUP_REJECT = 0;
+    public static final int HANGUP_CONFERENCE = 254;
+    public static final int HANGUP_ALLCALLS = 255;
+    public static final int DREASON_NORMAL = 0;
+    public static final int DREASON_NOLINE = 1;
+    public static final int DREASON_SYSTEM_BUSY = 2;
+    public static final int DREASON_NUMBER_BUSY = 3;
+    public static final int DREASON_NUMBER_NOT_ASSIGNED = 4;
+    public static final int DREASON_NUMBER_NOT_REACHABLE = 5;
+    public static final int DREASON_NETWORK_FAILURE = 6;
+    public static final int DREASON_CALL_BARRING_ACTIVE = 7;
+    public static final int DREASON_USER_NOT_RESPONDING = 8;
+    public static final int DREASON_CALL_REJECTED = 9;
+    public static final int DREASON_NUMBER_CHANGED = 10;
+    public static final int DREASON_NUMBER_INVALID_INCOMPLETE = 11;
+    public static final int DREASON_SERVICE_NOT_AVAILABLE = 12;
+    public static final int DREASON_NO_INFO_AVAILABLE = 13;
+    public static final int DREASON_NUMBER_TEMP_FORBIDDEN = 14;
+    public static final int HFMODE_HANDSFREE = 0;
+    public static final int HFMODE_PRIVATE_BTHS1 = 1;
+    public static final int HFMODE_PRIVATE_BTHS2 = 2;
+    public static final int HFMODE_PRIVATE_HS = 3;
+    public static final int HFMODE_PRIVATE_HFP = 4;
+    public static final int MICMUTE_ON = 0;
+    public static final int MICMUTE_OFF = 1;
+    public static final int LOCKCODE_PIN = 0;
+    public static final int LOCKCODE_PIN2 = 1;
+    public static final int LOCKCODE_PUK = 2;
+    public static final int LOCKCODE_PUK2 = 3;
+    public static final int LOCKCODE_SECCO = 4;
+    public static final int POWERDOWNDELAY_OFF = 0;
+    public static final int POWERDOWNDELAY_ON = 1;
+    public static final int CLASS_VOICE = 1;
+    public static final int CLASS_DATA = 2;
+    public static final int CLASS_FAX = 4;
+    public static final int CLASS_SMS = 8;
+    public static final int CLASS_DCS = 16;
+    public static final int CLASS_DCA = 32;
+    public static final int CLASS_DDPA = 64;
+    public static final int CLASS_DDPADA = 128;
+    public static final int CLASS_UNCONDITIONAL = 255;
+    public static final int CWMODE_DISABLE = 0;
+    public static final int CWMODE_ENABLE = 1;
+    public static final int CWMODE_QUERY = 2;
+    public static final int CLIR_PRESENTATION = 0;
+    public static final int CLIR_INVOCATION = 1;
+    public static final int CLIR_SUPPRESSION = 2;
+    public static final int CLIR_QUERY = 3;
+    public static final int CLIR_OFF = 0;
+    public static final int CLIR_ON = 1;
+    public static final int CLIR_UNKNOWN = 2;
+    public static final int CLIR_RESTRICTED = 3;
+    public static final int CLIR_ALLOWED = 4;
+    public static final int SERVICE_IDLE = 0;
+    public static final int SERVICE_SESSION = 1;
+    public static final int SERVICE_TERMINATED = 2;
+    public static final int SERVICE_RESPONDED = 3;
+    public static final int SERVICE_NOSUP = 4;
+    public static final int SERVICE_ERROR = 5;
+    public static final int RESULT_OK = 0;
+    public static final int RESULT_INTERMEDIATE = 1;
+    public static final int RESULT_NOSUP_PHONE = 2;
+    public static final int RESULT_NOSUP_NW = 3;
+    public static final int ERROR_UNSPECIFIED = 4;
+    public static final int ERROR_CODE_WRONG = 5;
+    public static final int ERROR_SERV_BUSY = 6;
+    public static final int ERROR_NOT_ALLOWED = 7;
+    public static final int ERROR_SIM_FAILURE = 8;
+    public static final int ERROR_INCORRECT_PWD = 9;
+    public static final int ERROR_PIN_BLOCKED = 10;
+    public static final int ERROR_STRING_TOO_LONG = 11;
+    public static final int ERROR_NO_NW_REPLY = 12;
+    public static final int ERROR_NO_NW_ACCESS = 13;
+    public static final int CALLSTATE_IDLE = 0;
+    public static final int CALLSTATE_DIALING = 1;
+    public static final int CALLSTATE_ALERTING = 2;
+    public static final int CALLSTATE_RINGING = 3;
+    public static final int CALLSTATE_ACTIVE = 4;
+    public static final int CALLSTATE_DISCONNECTING = 5;
+    public static final int CALLSTATE_HOLD = 6;
+    public static final int MPTY_SINGLE = 0;
+    public static final int MPTY_CONFERENCE = 1;
+    public static final int CALLTYPE_VOICE = 0;
+    public static final int CALLTYPE_DATA = 1;
+    public static final int CALLTYPE_FAX = 2;
+    public static final int CALLTYPE_EMERGENCY = 3;
+    public static final int PROVIDERSTATE_UNKNOWN = 0;
+    public static final int PROVIDERSTATE_SELECTED = 1;
+    public static final int PROVIDERSTATE_FORBIDDEN = 2;
+    public static final int PROVIDERSTATE_AVAILABLE = 3;
+    public static final int CW_NOT_ACTIVE = 0;
+    public static final int CW_ACTIVE = 1;
+    public static final int CFMODE_DISABLE = 0;
+    public static final int CFMODE_ENABLE = 1;
+    public static final int CFMODE_QUERY = 2;
+    public static final int CFMODE_REGISTRATION = 3;
+    public static final int CFMODE_ERASURE = 4;
+    public static final int CFMODE_UNKNOWN = 5;
+    public static final int CFCON_UNCONDITIONAL = 0;
+    public static final int CFCON_MOBILE_BUSY = 1;
+    public static final int CFCON_NO_REPLY = 2;
+    public static final int CFCON_NOT_REACHABLE = 3;
+    public static final int CFCON_ALL_CFWD = 4;
+    public static final int CFCON_ALL_CCFWD = 5;
+    public static final int CF_NOT_ACTIVE = 0;
+    public static final int CF_ACTIVE = 1;
+    public static final int FMODE_LOCK = 0;
+    public static final int FMODE_UNLOCK = 1;
+    public static final int FMODE_QUERY = 2;
+    public static final int FAC_UNKNOWN = 0;
+    public static final int FAC_BA = 1;
+    public static final int FAC_BO = 2;
+    public static final int FAC_BOE = 3;
+    public static final int FAC_BAI = 4;
+    public static final int FAC_BIR = 5;
+    public static final int FAC_AB = 6;
+    public static final int FAC_AOB = 7;
+    public static final int FAC_AIB = 8;
+    public static final int FAC_FD = 9;
+    public static final int FAC_SC = 10;
+    public static final int FAC_LP = 11;
+    public static final int FAC_SECCO = 12;
+    public static final int FACILITY_NOT_ACTIVE = 0;
+    public static final int FACILITY_ACTIVE = 1;
+    public static final int NETID_IMSI_TEMP_NOT_AVAIL = 0;
+    public static final int NETID_IMSI_NOT_AVAIL = 1;
+    public static final int NETID_IMSI_AVAIL = 2;
+    public static final int NETID_SIMID_TEMP_NOT_AVAIL = 0;
+    public static final int NETID_SIMID_NOT_AVAIL = 1;
+    public static final int NETID_SIMID_AVAIL = 2;
+    public static final int NETID_NAD_IMEI_TEMP_NOT_AVAIL = 0;
+    public static final int NETID_NAD_IMEI_NOT_AVAIL = 1;
+    public static final int NETID_NAD_IMEI_AVAIL = 2;
+    public static final int NETID_ME_IMEI_TEMP_NOT_AVAIL = 0;
+    public static final int NETID_ME_IMEI_NOT_AVAIL = 1;
+    public static final int NETID_ME_IMEI_AVAIL = 2;
+    public static final int NETID_ME_BDADDR_TEMP_NOT_AVAIL = 0;
+    public static final int NETID_ME_BDADDR_NOT_AVAIL = 1;
+    public static final int NETID_ME_BDADDR_AVAIL = 2;
+    public static final int DIAL_NORMALCALL = 0;
+    public static final int DIAL_USSD = 1;
+    public static final int DIAL_SSD = 2;
+    public static final int SC_UNKNOWN = 0;
+    public static final int SC_ACTIVATION = 1;
+    public static final int SC_DEACTIVATION = 2;
+    public static final int SC_INTERROGATION = 3;
+    public static final int SC_REGISTRATION = 4;
+    public static final int SC_ERASURE = 5;
+    public static final int CRADLEPLUGINSTATE_UNPLUGGED = 0;
+    public static final int CRADLEPLUGINSTATE_PLUGGED = 1;
+    public static final int CRADLEPLUGINSTATE_UNKNOWN = 2;
+    public static final int CALLLIST_NAMENUMBER_VALID = 0;
+    public static final int CALLLIST_NAMENUMBER_TEMPINVALID = 1;
+    public static final short RT_REQUESTNETWORKREGISTRATION = 1000;
+    public static final short RT_REQUESTABORTNETWORKREGISTRATION = 1001;
+    public static final short RT_REQUESTNETWORKSEARCH = 1002;
+    public static final short RT_REQUESTABORTNETWORKSEARCH = 1003;
+    public static final short RT_DIALNUMBER = 1004;
+    public static final short RT_ACCEPTCALL = 1005;
+    public static final short RT_HANGUPCALL = 1006;
+    public static final short RT_SETHANDSFREEMODE = 1007;
+    public static final short RT_SETMICMUTESTATE = 1008;
+    public static final short RT_SWAPCALLS = 1009;
+    public static final short RT_JOINCALLS = 1010;
+    public static final short RT_SPLITCALL = 1011;
+    public static final short RT_SENDDTMF = 1012;
+    public static final short RT_STARTPHONEENABLE = 1013;
+    public static final short RT_CHANGECODE = 1014;
+    public static final short RT_SETPOWERDOWNDELAY = 1015;
+    public static final short RT_RESTOREFACTORYSETTINGS = 1016;
+    public static final short RT_REQUESTCALLWAITING = 1017;
+    public static final short RT_REQUESTCALLFORWARD = 1018;
+    public static final short RT_REQUESTFACILITYLOCK = 1019;
+    public static final short RT_REQUESTCLIR = 1020;
+    public static final short RT_REQUESTTELPOWER = 1021;
+    public static final short RT_REQUESTSERVICECODEABORT = 1022;
+    public static final short RT_REQUESTEMERGENCYNUMBERS = 1023;
+    public static final short RT_SETLANGUAGE = 1024;
+    public static final short RT_REQUESTSETCDMATHREEWAYCALLINGSETTING = 1025;
+    public static final short RP_RESPONSENETWORKREGISTRATION = 2000;
+    public static final short RP_RESPONSENETWORKSEARCH = 2001;
+    public static final short RP_RESPONSEABORTNETWORKREGISTRATION = 2002;
+    public static final short RP_RESPONSEABORTNETWORKSEARCH = 2003;
+    public static final short RP_RESPONSEDIALNUMBER = 2004;
+    public static final short RP_RESPONSEACCEPTCALL = 2005;
+    public static final short RP_RESPONSEHANGUPCALL = 2006;
+    public static final short RP_RESPONSESWAPCALLS = 2007;
+    public static final short RP_RESPONSEJOINCALLS = 2008;
+    public static final short RP_RESPONSESPLITCALL = 2009;
+    public static final short RP_RESPONSEPHONEENABLE = 2010;
+    public static final short RP_RESPONSECHANGECODE = 2011;
+    public static final short RP_RESPONSERESTOREFACTORYSETTINGS = 2012;
+    public static final short RP_RESPONSECALLWAITING = 2013;
+    public static final short RP_RESPONSECALLFORWARD = 2014;
+    public static final short RP_RESPONSEFACILITYLOCK = 2015;
+    public static final short RP_RESPONSECLIR = 2016;
+    public static final short RP_RESPONSETELPOWER = 2017;
+    public static final short RP_RESPONSESERVICECODEABORT = 2018;
+    public static final short RP_RESPONSEEMERGENCYNUMBERS = 2019;
+
+    public void requestNetworkRegistration(String var1, int var2) throws DSINonFatalException, DSIFatalException;
+
+    public void requestAbortNetworkRegistration() throws DSINonFatalException, DSIFatalException;
+
+    public void requestNetworkSearch() throws DSINonFatalException, DSIFatalException;
+
+    public void requestAbortNetworkSearch() throws DSINonFatalException, DSIFatalException;
+
+    public void dialNumber(String var1, int var2) throws DSINonFatalException, DSIFatalException;
+
+    public void acceptCall(int var1) throws DSINonFatalException, DSIFatalException;
+
+    public void hangupCall(int var1) throws DSINonFatalException, DSIFatalException;
+
+    public void setHandsFreeMode(int var1) throws DSINonFatalException, DSIFatalException;
+
+    public void setMICMuteState(int var1) throws DSINonFatalException, DSIFatalException;
+
+    public void swapCalls() throws DSINonFatalException, DSIFatalException;
+
+    public void joinCalls() throws DSINonFatalException, DSIFatalException;
+
+    public void splitCall(short var1) throws DSINonFatalException, DSIFatalException;
+
+    public void sendDTMF(String var1) throws DSINonFatalException, DSIFatalException;
+
+    public void startPhoneEnable(int var1, String var2, String var3) throws DSINonFatalException, DSIFatalException;
+
+    public void changeCode(int var1, String var2, String var3) throws DSINonFatalException, DSIFatalException;
+
+    public void setPowerDownDelay(int var1) throws DSINonFatalException, DSIFatalException;
+
+    public void restoreFactorySettings() throws DSINonFatalException, DSIFatalException;
+
+    public void requestCallWaiting(int var1, short var2) throws DSINonFatalException, DSIFatalException;
+
+    public void requestCallForward(CFData1[] var1) throws DSINonFatalException, DSIFatalException;
+
+    public void requestFacilityLock(FACData1[] var1) throws DSINonFatalException, DSIFatalException;
+
+    public void requestCLIR(int var1) throws DSINonFatalException, DSIFatalException;
+
+    public void requestTelPower(int var1) throws DSINonFatalException, DSIFatalException;
+
+    public void requestServiceCodeAbort() throws DSINonFatalException, DSIFatalException;
+
+    public void requestEmergencyNumbers() throws DSINonFatalException, DSIFatalException;
+
+    public void setLanguage(String var1) throws DSINonFatalException, DSIFatalException;
+
+    public void requestSetCDMAThreeWayCallingSetting(boolean var1) throws DSINonFatalException, DSIFatalException;
+}
+

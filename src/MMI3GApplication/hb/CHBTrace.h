@@ -1,0 +1,22 @@
+#ifndef CHBTRACE_H
+#define CHBTRACE_H
+
+#pragma interface
+
+struct CHBTraceInfo;
+
+class CHBTrace {
+public:
+    CHBTrace(const CHBTraceInfo *info);
+    ~CHBTrace();
+    void error(const char *fmt, ...) __asm__("FUN_08079c54");
+    void warning(const char *fmt, ...) __asm__("FUN_08079d18");
+    void info(const char *fmt, ...) __asm__("FUN_08079ddc");
+    bool isEnabled(int level) __asm__("FUN_080796b0");
+    void debug(const char *fmt, ...) __asm__("FUN_08079b9c");
+
+private:
+    const CHBTraceInfo *m_info;
+};
+
+#endif

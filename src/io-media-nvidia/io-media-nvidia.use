@@ -1,0 +1,24 @@
+%C options
+Options:
+ -B                      Do not detach to background
+ -S                      Log to stderr instead of slogger
+ -G <graph>,<setting>    Apply the <setting> to <graph>
+ -M <module>,<setting>   Apply the <setting> to <module>
+ -o <setting>            Apply the <setting> to global options
+ -D                      Log more debug info
+ -q                      Log less info
+ -c file                 Use that config file instead of the builtin defaults
+ -C                      Print out the builtin default configuration and then exit
+
+<setting> can be one of:
+
+  <attribute>=<value>    Set the <attribute> to <value>
+  <attribute>=           Delete the <attribute>
+  <attribute>            Set the <attribute> to 1
+
+
+Options for module "mmf":
+
+ -M mmf,dlldir=<directory>              Search <directory> for filter DLLs
+ -M mmf,keepdlls=none|used|all          Keep DLLs in memory when not in use
+ -M mmf,audio_writer=<filter>           Use <filter> as the audio writer

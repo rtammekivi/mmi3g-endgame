@@ -1,0 +1,3 @@
+release=HNav_EU_K0257_6_D1
+ifs-root=1076
+efs-system=1076

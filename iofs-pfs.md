@@ -1,0 +1,49 @@
+# iofs-pfs
+
+Working notes for the iofs-pfs.so whole link (`PLAN.md`); the `linkso.py` procedure is in `WHOLE-BINARY.md` section 6.
+
+## Adding an object
+
+- Add an `object` line with its section spans to `layout/iofs-pfs.link`, and grow it as functions of the same unit are
+  added.
+- `linkso.py --from-image` gives the addresses of the asm functions it calls; declare those names
+  `__asm__("FUN_<address>")` in `pfs.h`.
+- Park non-identical functions with `linkso.py --park`, run on freshly compiled objects, not the build's renamed ones,
+  and add the bodies to `layout/iofs-pfs.park` with `tools/parkspec.py`.
+- Then `make iofs-pfs`.
+
+## Source conventions
+
+- Static names follow the firmware's `Mtp<Dataset>_<Method>` (`__FUNCTION__` strings).
+- Parsers use `DATASET_READ(x)` = `do { hr = (x); if (hr != 0) goto out; } while (0)`; getters test the success case
+  first (`if (v != NULL) {...} else hr = 24`), string getters `return 24` early.
+- `mtp_api.c` is generated: `out/pfs/gen_api.py` writes it from `out/pfs/api_body.c` and `out/pfs/enum.c`, and
+  `mtp_datasets.c` is the concatenation of the per-dataset files there. `out/pfs/` is ignored, so those inputs exist
+  only in the checkout that made them; where they are present, edit them and regenerate.
+
+## Parked
+
+- pfs_get_object_info (10e00, 175/992 aligned diffs): frame, layout, and all four callee-saved registers (`i` r8, `p`
+  r9, `hr` r10, `flags` r11) match once `wchar_t *str` caches `list[i].val.u.str` across the test and `wcstombs` call
+  in the `0xdc09`/`0xdc99` cases. Remaining diffs share one register-allocation pattern: the original builds the load
+  address in the destination argument register (`mov r14,r4; add #84/92/100/104,r4; mov.l @r4,r4` and `r5` at all 11
+  post-`&` stack-pointer loads — though not at `10e96` before `&list` is parsed, which uses `r1` — and `mov r1,r5; add
+  r2/r3,r5; mov.l @(24,r5),r5` for `list[i].val.u.str`), loads `list[i].code` into `r1` vs our `r2` against the
+  constant, and compares `cmp/hs r1,r8` at `10f04` where ours reuses known-zero `hr` (`r10`). Swapped compares,
+  `switch`, split `&&`, `if (hr != 0) goto`, and 14 `-f*` flags were ruled out.
+- MtpDevice_Connect, MtpDevice_Disconnect (4840, 4960; 89/144 and 57/112 off): same destination-register address
+  pattern — where `dev->d->t` is loaded as a call argument (except the first `if (dev->d->t != NULL)` in Disconnect)
+  the original keeps `d` in r1 and builds `d + 124` in r4 (`mov r1,r4; add #124,r4; mov.l @(48,r4),r4`), uses `mov
+  r1,r2; add #124,r2` for `dev->d->t = NULL` in Disconnect, and picks `r4` for `dev->d` at `4914` (Connect) and
+  `dev + 0xfc` at `49ec` (Disconnect). In Connect `48d6`, `dev->d->buf.alloc` is also loaded before `0x2000`. All 18
+  other functions in `mtp_api.c` match `add #124,r1`. Local `d`/`t`, `do { ... } while (0)`, `static inline` helper,
+  and `-f*` flags were ruled out.
+
+## pfs_mtp.c
+
+- Check a function without a full build with `out/pfs/cm.sh src/iofs-pfs/pfs_mtp.c ef20` (text) and
+  `out/pfs/ro.sh` (strings in `.rodata` order).
+- `TRACE((...))` is `if (0) fs_log(...)`: the original was built with its traces compiled out, but their format
+  strings are in `.rodata`, so each one has to sit at its place in the source. The option table strings carry their
+  usage hint behind an embedded NUL (`"debug\0?=<level>"`), and both option tables are static locals of
+  pfs_options, declared after the three default DRM file names.

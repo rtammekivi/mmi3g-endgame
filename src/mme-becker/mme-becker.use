@@ -1,0 +1,13 @@
+%C - Multi Media Engine
+
+mme [options]
+
+Options:
+   -c: path to configuration file
+   -v: Increase verbosity
+   -s: Print logs to stderr
+   -D: Turn on debugging output
+   -F: stay in the foreground (background)
+   -S: Log synchronization statistics (off)
+   -V: Prints expected schema versions to stderr and then quits
+

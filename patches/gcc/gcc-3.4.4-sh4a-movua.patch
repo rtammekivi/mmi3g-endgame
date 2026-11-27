@@ -1,0 +1,189 @@
+--- a/gcc/config/sh/sh-protos.h
++++ b/gcc/config/sh/sh-protos.h
+@@ -78,6 +78,7 @@
+ extern int general_movsrc_operand (rtx, enum machine_mode);
+ extern int general_movdst_operand (rtx, enum machine_mode);
+ extern int arith_reg_operand (rtx, enum machine_mode);
++extern int unaligned_load_operand (rtx, enum machine_mode);
+ extern int fp_arith_reg_operand (rtx, enum machine_mode);
+ extern int arith_operand (rtx, enum machine_mode);
+ extern int arith_reg_or_0_operand (rtx, enum machine_mode);
+--- a/gcc/config/sh/sh.c
++++ b/gcc/config/sh/sh.c
+@@ -9366,3 +9366,24 @@
+ }
+ 
+ #include "gt-sh.h"
++
++/* Nonzero if OP is a MEM whose address is a register or a post-increment
++   of one, as movua.l needs.  */
++int
++unaligned_load_operand (rtx op, enum machine_mode mode)
++{
++  rtx inside;
++
++  if (GET_CODE (op) != MEM || GET_MODE (op) != mode)
++    return 0;
++
++  inside = XEXP (op, 0);
++
++  if (GET_CODE (inside) == POST_INC)
++    inside = XEXP (inside, 0);
++
++  if (GET_CODE (inside) == REG)
++    return 1;
++
++  return 0;
++}
+--- a/gcc/config/sh/sh.h
++++ b/gcc/config/sh/sh.h
+@@ -59,6 +59,8 @@
+       break; \
+     case PROCESSOR_SH4: \
+       builtin_define (TARGET_FPU_SINGLE ? "__SH4_SINGLE__" : "__SH4__"); \
++      if (TARGET_SH4A_ARCH) \
++	builtin_define ("__SH4A__"); \
+       break; \
+     case PROCESSOR_SH5: \
+       { \
+@@ -138,6 +140,7 @@
+ #define HARD_SH4_BIT	(1<<5)
+ #define FPU_SINGLE_BIT	(1<<7)
+ #define SH4_BIT	       	(1<<12)
++#define SH4A_BIT	(1<<3)
+ #define FMOVD_BIT	(1<<4)
+ #define SH5_BIT		(1<<0)
+ #define SPACE_BIT 	(1<<13)
+@@ -200,6 +203,9 @@
+ /* Nonzero if we should generate code using type 4 insns.  */
+ #define TARGET_SH4 ((target_flags & SH4_BIT) && (target_flags & SH1_BIT))
+ 
++/* Nonzero if we should generate code using SH4a instructions.  */
++#define TARGET_SH4A_ARCH (target_flags & SH4A_BIT)
++
+ /* Nonzero if we should generate code for a SH5 CPU (either ISA).  */
+ #define TARGET_SH5 (target_flags & SH5_BIT)
+ 
+@@ -271,6 +277,7 @@
+ #define SELECT_SH4_NOFPU         (HARD_SH4_BIT | SELECT_SH3)
+ #define SELECT_SH4_SINGLE_ONLY   (HARD_SH4_BIT | SELECT_SH3E)
+ #define SELECT_SH4               (SH4_BIT | SH_E_BIT | HARD_SH4_BIT | SELECT_SH3)
++#define SELECT_SH4A              (SH4A_BIT | SELECT_SH4)
+ #define SELECT_SH4_SINGLE        (FPU_SINGLE_BIT | SELECT_SH4)
+ #define SELECT_SH5_64            (SH5_BIT | SH4_BIT)
+ #define SELECT_SH5_64_NOFPU      (SH5_BIT)
+@@ -281,7 +288,7 @@
+ 
+ /* Reset all target-selection flags.  */
+ #define TARGET_NONE -(SH1_BIT | SH2_BIT | SH3_BIT | SH_E_BIT | SH4_BIT \
+-		      | HARD_SH4_BIT | FPU_SINGLE_BIT | SH5_BIT)
++		      | HARD_SH4_BIT | FPU_SINGLE_BIT | SH5_BIT | SH4A_BIT)
+ 
+ #define TARGET_SWITCHES  			\
+ { {"1",	        TARGET_NONE, "" },		\
+@@ -302,6 +309,8 @@
+   {"4-nofpu",	SELECT_SH4_NOFPU, "Generate SH4 FPU-less code" },		\
+   {"4",	        TARGET_NONE, "" },		\
+   {"4",	        SELECT_SH4, "Generate SH4 code" }, 		\
++  {"4a",	TARGET_NONE, "" },		\
++  {"4a",	SELECT_SH4A, "Generate SH4a code" },		\
+   {"5-64media",	TARGET_NONE, "" },		\
+   {"5-64media", SELECT_SH5_64, "Generate 64-bit SHmedia code" }, \
+   {"5-64media-nofpu", TARGET_NONE, "" },	\
+@@ -3138,6 +3147,7 @@
+ 
+ /* Define the codes that are matched by predicates in sh.c.  */
+ #define PREDICATE_CODES \
++  {"unaligned_load_operand", {MEM}},					\
+   {"and_operand", {SUBREG, REG, CONST_INT}},				\
+   {"any_register_operand", {SUBREG, REG}},				\
+   {"arith_operand", {SUBREG, REG, CONST_INT}},				\
+--- a/gcc/config/sh/sh.md
++++ b/gcc/config/sh/sh.md
+@@ -1522,6 +1522,22 @@
+    (set_attr "fp_mode" "double")
+    (set_attr "needs_delay_slot" "yes")])
+ 
++(define_insn "divsi3_i4_sh4a"
++  [(set (match_operand:SI 0 "register_operand" "=y")
++	(div:SI (reg:SI R4_REG) (reg:SI R5_REG)))
++   (clobber (reg:SI PR_REG))
++   (clobber (reg:DF DR0_REG))
++   (clobber (reg:DF DR2_REG))
++   (clobber (reg:SI R0_REG))
++   (clobber (reg:SI R1_REG))
++   (use (reg:PSI FPSCR_REG))
++   (use (match_operand:SI 1 "arith_reg_operand" "r"))]
++  "TARGET_SH4A_ARCH && ! TARGET_FPU_SINGLE"
++  "jsr	@%1%#"
++  [(set_attr "type" "sfunc")
++   (set_attr "fp_mode" "double")
++   (set_attr "needs_delay_slot" "yes")])
++
+ (define_insn "divsi3_i4_single"
+   [(set (match_operand:SI 0 "register_operand" "=y")
+ 	(div:SI (reg:SI R4_REG) (reg:SI R5_REG)))
+@@ -1561,7 +1577,9 @@
+       if (TARGET_FPU_SINGLE)
+ 	last = gen_divsi3_i4_single (operands[0], operands[3]);
+       else
+-	last = gen_divsi3_i4 (operands[0], operands[3]);
++	last = (TARGET_SH4A_ARCH
++		? gen_divsi3_i4_sh4a (operands[0], operands[3])
++		: gen_divsi3_i4 (operands[0], operands[3]));
+     }
+   else if (TARGET_SHMEDIA_FPU)
+     {
+@@ -9264,6 +9282,52 @@
+   [(set_attr "type" "fp")
+    (set_attr "fp_mode" "double")])
+ 
++;; SH4a unaligned 32-bit loads of packed fields.
++
++(define_insn "movua"
++  [(set (match_operand:SI 0 "register_operand" "=z")
++	(sign_extract:SI (match_operand:SI 1 "unaligned_load_operand" "m>")
++			 (const_int 32) (const_int 0)))]
++  "TARGET_SH4A_ARCH"
++  "movua.l	%1,%0"
++  [(set_attr "type" "move")])
++
++(define_expand "extv"
++  [(set (match_operand:SI 0 "register_operand" "")
++	(sign_extract:SI (match_operand:QI 1 "unaligned_load_operand" "")
++			 (match_operand 2 "const_int_operand" "")
++			 (match_operand 3 "const_int_operand" "")))]
++  "TARGET_SH4A_ARCH"
++{
++  if (INTVAL (operands[2]) == 32
++      && INTVAL (operands[3]) == -24 * (BITS_BIG_ENDIAN != BYTES_BIG_ENDIAN)
++      && GET_CODE (operands[1]) == MEM && MEM_ALIGN (operands[1]) < 32)
++    {
++      emit_insn (gen_movua (operands[0],
++			    adjust_address (operands[1], SImode, 0)));
++      DONE;
++    }
++  FAIL;
++})
++
++(define_expand "extzv"
++  [(set (match_operand:SI 0 "register_operand" "")
++	(zero_extract:SI (match_operand:QI 1 "unaligned_load_operand" "")
++			 (match_operand 2 "const_int_operand" "")
++			 (match_operand 3 "const_int_operand" "")))]
++  "TARGET_SH4A_ARCH"
++{
++  if (INTVAL (operands[2]) == 32
++      && INTVAL (operands[3]) == -24 * (BITS_BIG_ENDIAN != BYTES_BIG_ENDIAN)
++      && GET_CODE (operands[1]) == MEM && MEM_ALIGN (operands[1]) < 32)
++    {
++      emit_insn (gen_movua (operands[0],
++			    adjust_address (operands[1], SImode, 0)));
++      DONE;
++    }
++  FAIL;
++})
++
+ ;; Bit field extract patterns.  These give better code for packed bitfields,
+ ;; because they allow auto-increment addresses to be generated.
+ 

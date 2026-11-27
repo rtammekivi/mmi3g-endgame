@@ -1,0 +1,25 @@
+diff -ru a/gas/config/tc-sh.h b/gas/config/tc-sh.h
+--- a/gas/config/tc-sh.h
++++ b/gas/config/tc-sh.h
+@@ -103,7 +103,6 @@
+ 
+ #define md_operand(x)
+ 
+-extern const struct relax_type md_relax_table[];
+ #define TC_GENERIC_RELAX_TABLE md_relax_table
+ 
+ /* We record, for each section, whether we have most recently output a
+diff -ru a/gas/tc.h b/gas/tc.h
+--- a/gas/tc.h
++++ b/gas/tc.h
+@@ -43,6 +43,10 @@
+ 
+ typedef struct relax_type relax_typeS;
+ 
++#ifdef TC_GENERIC_RELAX_TABLE
++extern const relax_typeS md_relax_table[];
++#endif
++
+ extern const int md_reloc_size;	/* Size of a relocation record */
+ 
+ char *md_atof (int what_statement_type, char *literalP, int *sizeP);

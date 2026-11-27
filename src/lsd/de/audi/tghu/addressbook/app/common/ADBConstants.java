@@ -1,0 +1,82 @@
+/*
+ * Decompiled with CFR 0.152.
+ */
+package de.audi.tghu.addressbook.app.common;
+
+public interface ADBConstants {
+    public static final String ADB_MAIN_LOG_CHANNEL = "App.AddressBook.Main";
+    public static final String ADB_CLUSTER_LOG_CHANNEL = "App.AddressBook.Combi";
+    public static final String ADB_PROFILES_LOG_CHANNEL = "App.AddressBook.Profiles";
+    public static final String ADB_SDS_LOG_CHANNEL = "App.AddressBook.SDS";
+    public static final String IMPORT_EXPORT_LOG_CHANNEL = "App.AddressBook.vCardExchange";
+    public static final int PHONE_NUMBER_NOT_AVAILABLE = 0;
+    public static final int PHONE_NUMBER_AVAILABLE = 1;
+    public static final int NAVI_DEST_NOT_AVAILABLE = 0;
+    public static final int NAVI_DEST_AVAILABLE = 1;
+    public static final int PHONETYPE_BUSINESS = 0;
+    public static final int PHONETYPE_PRIVATE = 1;
+    public static final int PHONETYPE_NONE = 2;
+    public static final int PHONECAT_ISDN = 0;
+    public static final int PHONECAT_MOBILE = 1;
+    public static final int PHONECAT_FAX = 2;
+    public static final int PHONECAT_NONE = 3;
+    public static final int ENTRY_TYPE_ME_MIRROR = 0;
+    public static final int ENTRY_TYPE_LOCAL_STORAGE = 1;
+    public static final int ENTRY_TYPE_SIM_MIRROR = 2;
+    public static final int PHONE_ICON_ISDN = 0;
+    public static final int PHONE_ICON_ISDN_PRIVATE = 1;
+    public static final int PHONE_ICON_ISDN_BUSINESS = 2;
+    public static final int PHONE_ICON_MOBILE = 3;
+    public static final int PHONE_ICON_MOBILE_PRIVATE = 4;
+    public static final int PHONE_ICON_MOBILE_BUSINESS = 5;
+    public static final int PHONE_ICON_FAX = 6;
+    public static final int PHONE_ICON_FAX_PRIVATE = 7;
+    public static final int PHONE_ICON_FAX_BUSINESS = 8;
+    public static final int PHONE_ICON_NONE = 9;
+    public static final int PHONE_ICON_PRIVATE = 10;
+    public static final int PHONE_ICON_BUSINESS = 11;
+    public static final int PHONETYPES_NONE = 0;
+    public static final int NEW_ENTRY_UID = 0;
+    public static final int NO_ADB_ENTRY_FOCUSED = 0;
+    public static final int MAX_PHONE_NUMBERS = 5;
+    public static final int PHONETYPES_ALL_CATS_PATTERN = 8184;
+    public static final int PHONETYPES_ALL_TYPES_PATTERN = 6;
+    public static final int NAV_BUSINESS_INDEX = 0;
+    public static final int NAV_PRIVATE_INDEX = 1;
+    public static final int MAX_TEXT_FIELD_LENGTH = 64;
+    public static final int MAX_LENGTH_NAME_FAMILY = 40;
+    public static final int MAX_LENGTH_NAME_GIVEN = 40;
+    public static final int MAX_LENGTH_EMAIL = 64;
+    public static final int MAX_LENGTH_URL = 64;
+    public static final int MAX_LENGTH_POSITION = 40;
+    public static final int MAX_LENGTH_ORG = 30;
+    public static final int MAX_LENGTH_COUNTRY = 30;
+    public static final int MAX_LENGTH_REGION = 30;
+    public static final int MAX_LENGTH_ZIPCODE = 15;
+    public static final int MAX_LENGTH_LOCALITY = 40;
+    public static final int MAX_LENGTH_STREET = 40;
+    public static final int MAX_LENGTH_PHONE_NUMBER = 40;
+    public static final int MAX_LENGTH_NAME_FAMILY_PHONETIC = 40;
+    public static final int MAX_LENGTH_NAME_GIVEN_PHONETIC = 40;
+    public static final int MIN_PROFILE_PIN_LENGTH = 4;
+    public static final int MAX_PROFILE_PIN_LENGTH = 8;
+    public static final int MAX_PROFILE_NAME_LENGTH = 20;
+    public static final int MAX_ADMIN_PASSWORD_LENGTH = 20;
+    public static final int MAX_IMPORT_PATH_LENGTH = 64;
+    public static final int PROFILE_LOCK_TIME = 60000;
+    public static final int MAX_NUM_PROFILES = 5;
+    public static final int ADB_INIT_ADB_STATE_READY = 1;
+    public static final int ADB_INIT_GOT_HOME_PROFILE = 2;
+    public static final int ADB_INIT_GOT_ACTIVE_PROFILE = 4;
+    public static final int ADB_INIT_GOT_PROFILE_INFO = 8;
+    public static final int ADB_INIT_GOT_VIEW_RESULT = 16;
+    public static final int CURSOR_POS_START = 0;
+    public static final int CURSOR_POS_NAV_PRIVATE = 1;
+    public static final int CURSOR_POS_NAV_BUSINESS = 2;
+    public static final int ENTRYTYPES_LOCAL_STORAGE = 0;
+    public static final String SDS_MANAGER_APP_NAME = "AppSDSManager";
+    public static final String PHONE_APP_NAME = "AppPhone";
+    public static final String NAVI_APP_NAME = "AppNavi";
+    public static final String NAV_ASIA_APP_NAME = "de.audi.tghu.navasia.app.NavAsiaApplication";
+}
+

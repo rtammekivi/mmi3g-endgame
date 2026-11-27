@@ -1,0 +1,10 @@
+--- a/gcc/config/sh/sh.md	2026-11-17 14:36:09.029961841 +0200
++++ b/gcc/config/sh/sh.md	2026-11-17 14:36:09.031739192 +0200
+@@ -876,6 +876,7 @@
+    (clobber (reg:DF 28))
+    (clobber (reg:SI 0))
+    (clobber (reg:SI 1))
++   (clobber (reg:SI 2))
+    (clobber (reg:SI 4))
+    (clobber (reg:SI 5))
+    (use (reg:PSI 48))

@@ -1,0 +1,51 @@
+# Flashing a build to the car
+
+How a card built here gets onto the 3G High (K0257). Taken from `../car/CAR.md` ("Flashing", "Incident: hminative"),
+where each step was done on the car; that file stays the log of what is installed.
+
+## Card
+
+- `make fw` packs the card into `out/build/fw/card`: `metainfo2.txt`, `MU9307`, `MU9308` (65 MB). It replaces
+  `ifs-root` and `efs-system` only.
+- The update only offers a module whose version differs from the installed one, so `version.txt` gets a new
+  `ifs-root`/`efs-system` number for every card.
+- Copy the card directory to the root of a FAT32 SD card and compare every file afterwards.
+- Remove `copie_scr.sh` from the card first if an older card left one: the MMI runs it on insert. Other loose
+  scripts (`nativetrace.sh`, `pss3gp.sh`) run only when called.
+
+## Update
+
+1. Card into SD slot 1, MMI fully booted.
+2. Red engineering menu → Update → SD1 → Standard. The main unit's `ifs-root` and `efs-system` are pre-selected.
+3. Start download. The unit flashes and restarts by itself.
+4. Over serial: `cat /etc/version/ifs-root-version.txt` shows the card's version.
+
+The customer update (without the red menu) needs an `AudiUpdate.txt` and is not used.
+
+Back to stock: the stock K0257_6 card with a version that differs again (`tools/flash_sd.sh stock` in `../car`), same
+menu.
+
+## What the flash resets
+
+| Reset | Kept |
+|---|---|
+| everything in ifs-root | `/HBpersistence` |
+| `/mnt/efs-system`: `lsd.sh`, `mme_data.sql`, `mmelauncher.cfg`, `DefaultScope.hbtc`, `etc/` | `/mnt/efs-persist` |
+| the MME database backup (`delMmeBackups = "true"`): slots come fresh from `mme_data.sql`, MME rebuilds its library | `/mnt/persistence` (HDD) |
+| | ifs-emg, so the emergency update stays available |
+
+Files the earlier cards left in the kept places are listed in `../car/CAR.md` ("Installed now"). A binary that reads
+a hook or override from there picks it up again after the flash.
+
+## If it does not boot
+
+- **Emergency update:** hold SETUP + control knob + top-right soft key until the emergency screen, then flash the
+  stock K0257_6 root update from SD slot 1. The same three keys restart a running MMI.
+- **Serial console:** ser1 gives a root shell in the normal boot, a few minutes after power-up. The default shell has
+  no `;` or `$?`; start `ksh` first.
+  - Pins: MMI RxD = top pin 5, TxD = bottom pin 5, GND = bottom pin 10. 3.3 V TTL, 115200 8N1.
+  - `../car/tools/mmi.py '<command>'` runs one command and returns its output and exit code.
+  - If the adapter is unplugged while the MMI powers up, it stops in IPL (`=>`): `boot 780000`.
+- SD card scripts need a running HMI (`proc_scriptlauncher` and `devb-sdc` start on its request), so they are no
+  undo for a build that hangs before the HMI is up.
+- `/tmp` is `/dev/shmem` and has no directories; stage files in `/fs/tmpfs`.

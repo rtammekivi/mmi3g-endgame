@@ -1,0 +1,146 @@
+--- a/bfd/elf32-sh.c
++++ b/bfd/elf32-sh.c
+@@ -3645,6 +3645,50 @@
+ #define elf_sh_plt_reloc_offset(info) 24
+ #endif
+ 
++#ifdef __QNXTARGET__
++#define NTO_NOW_PLT_ENTRY_SIZE 12
++#define nto_now_plt(info) (((info)->flags_1 & DF_1_NOW) != 0)
++
++static const bfd_byte nto_now_plt_entry_be[NTO_NOW_PLT_ENTRY_SIZE] =
++{
++  0xd1, 0x01,	/* mov.l 1f,r1 */
++  0x61, 0x12,	/* mov.l @r1,r1 */
++  0x41, 0x2b,	/* jmp @r1 */
++  0x00, 0x09,	/*  nop */
++  0, 0, 0, 0,	/* 1: replaced with address of this symbol in .got.  */
++};
++
++static const bfd_byte nto_now_plt_entry_le[NTO_NOW_PLT_ENTRY_SIZE] =
++{
++  0x01, 0xd1,	/* mov.l 1f,r1 */
++  0x12, 0x61,	/* mov.l @r1,r1 */
++  0x2b, 0x41,	/* jmp @r1 */
++  0x09, 0x00,	/*  nop */
++  0, 0, 0, 0,	/* 1: replaced with address of this symbol in .got.  */
++};
++
++static const bfd_byte nto_now_pic_plt_entry_be[NTO_NOW_PLT_ENTRY_SIZE] =
++{
++  0xd0, 0x01,	/* mov.l 1f,r0 */
++  0x00, 0xce,	/* mov.l @(r0,r12),r0 */
++  0x40, 0x2b,	/* jmp @r0 */
++  0x00, 0x09,	/*  nop */
++  0, 0, 0, 0,	/* 1: replaced with offset of this symbol in .got.  */
++};
++
++static const bfd_byte nto_now_pic_plt_entry_le[NTO_NOW_PLT_ENTRY_SIZE] =
++{
++  0x01, 0xd0,	/* mov.l 1f,r0 */
++  0xce, 0x00,	/* mov.l @(r0,r12),r0 */
++  0x2b, 0x40,	/* jmp @r0 */
++  0x09, 0x00,	/*  nop */
++  0, 0, 0, 0,	/* 1: replaced with offset of this symbol in .got.  */
++};
++#else
++#define nto_now_plt(info) 0
++#define NTO_NOW_PLT_ENTRY_SIZE PLT_ENTRY_SIZE
++#endif
++
+ /* The sh linker needs to keep track of the number of relocs that it
+    decides to copy as dynamic relocs in check_relocs for each symbol.
+    This is so that it can later discard them if they are found to be
+@@ -4241,7 +4285,7 @@
+ 	    }
+ 
+ 	  /* Make room for this entry.  */
+-	  s->_raw_size += PLT_ENTRY_SIZE;
++	  s->_raw_size += nto_now_plt (info) ? NTO_NOW_PLT_ENTRY_SIZE : PLT_ENTRY_SIZE;
+ 
+ 	  /* We also need to make an entry in the .got.plt section, which
+ 	     will be placed in the .got section by the linker script.  */
+@@ -6987,7 +7031,10 @@
+ 	 corresponds to this symbol.  This is the index of this symbol
+ 	 in all the symbols for which we are making plt entries.  The
+ 	 first entry in the procedure linkage table is reserved.  */
+-      plt_index = h->plt.offset / elf_sh_sizeof_plt (info) - 1;
++      if (nto_now_plt (info))
++	plt_index = (h->plt.offset - PLT_ENTRY_SIZE) / NTO_NOW_PLT_ENTRY_SIZE;
++      else
++	plt_index = h->plt.offset / elf_sh_sizeof_plt (info) - 1;
+ 
+       /* Get the offset into the .got table of the entry that
+ 	 corresponds to this function.  Each .got entry is 4 bytes.
+@@ -7000,6 +7047,28 @@
+ #endif
+ 
+       /* Fill in the entry in the procedure linkage table.  */
++#ifdef __QNXTARGET__
++      if (nto_now_plt (info) && info->shared)
++	{
++	  memcpy (splt->contents + h->plt.offset,
++		  bfd_big_endian (output_bfd) ? nto_now_pic_plt_entry_be
++		  : nto_now_pic_plt_entry_le, NTO_NOW_PLT_ENTRY_SIZE);
++	  bfd_put_32 (output_bfd, got_offset,
++		      splt->contents + h->plt.offset + 8);
++	}
++      else if (nto_now_plt (info))
++	{
++	  memcpy (splt->contents + h->plt.offset,
++		  bfd_big_endian (output_bfd) ? nto_now_plt_entry_be
++		  : nto_now_plt_entry_le, NTO_NOW_PLT_ENTRY_SIZE);
++	  bfd_put_32 (output_bfd,
++		      (sgot->output_section->vma
++		       + sgot->output_offset
++		       + got_offset),
++		      splt->contents + h->plt.offset + 8);
++	}
++      else
++#endif
+       if (! info->shared)
+ 	{
+ 	  if (elf_sh_plt_entry == NULL)
+@@ -7069,12 +7138,14 @@
+ 			 (splt->contents + h->plt.offset
+ 			  + elf_sh_plt_reloc_offset (info)));
+ #else
++      if (! nto_now_plt (info))
+       bfd_put_32 (output_bfd, plt_index * sizeof (Elf32_External_Rela),
+ 		  (splt->contents + h->plt.offset
+ 		   + elf_sh_plt_reloc_offset (info)));
+ #endif
+ 
+       /* Fill in the entry in the global offset table.  */
++      if (! nto_now_plt (info))
+       bfd_put_32 (output_bfd,
+ 		  (splt->output_section->vma
+ 		   + splt->output_offset
+@@ -7340,7 +7411,14 @@
+       splt = htab->splt;
+       if (splt && splt->_raw_size > 0)
+ 	{
+-	  if (info->shared)
++	  if (info->shared && nto_now_plt (info))
++	    {
++	      memset (splt->contents, 0, PLT_ENTRY_SIZE);
++	      memcpy (splt->contents,
++		      bfd_big_endian (output_bfd) ? nto_now_pic_plt_entry_be
++		      : nto_now_pic_plt_entry_le, NTO_NOW_PLT_ENTRY_SIZE);
++	    }
++	  else if (info->shared)
+ 	    {
+ 	      if (elf_sh_pic_plt_entry == NULL)
+ 		{
+--- a/ld/emultempl/elf32.em
++++ b/ld/emultempl/elf32.em
+@@ -1638,7 +1638,9 @@
+ 	link_info.flags_1 |= (bfd_vma) DF_1_NODUMP;
+       else if (strcmp (optarg, "now") == 0)
+ 	{
++#ifndef __QNXTARGET__
+ 	  link_info.flags |= (bfd_vma) DF_BIND_NOW;
++#endif
+ 	  link_info.flags_1 |= (bfd_vma) DF_1_NOW;
+ 	}
+       else if (strcmp (optarg, "origin") == 0)

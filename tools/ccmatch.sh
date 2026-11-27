@@ -1,0 +1,44 @@
+#!/usr/bin/env bash
+set -euo pipefail
+usage="usage: ccmatch.sh [-g 3.3|3.4|q3.3|2.95|nto2.95] [-d function]... [-v] <source.c> <address> [cflags...]
+Compiles source.c with function sections and compares each function, in source order, with the PSSBSSProcess
+firmware starting at address (hex). Default compiler: the patched GCC 3.3.5; cflags default to the Harman set."
+root=$(cd "$(dirname "$0")/.." && pwd)
+if ! command -v sh4-unknown-linux-gnu-objcopy >/dev/null; then
+    exec nix develop "$root" -c bash "$0" "$@"
+fi
+gcc=3.3
+dis=()
+verbose=
+while getopts g:d:vh opt; do
+    case $opt in
+        g) gcc=$OPTARG ;;
+        d) dis+=(--dis "$OPTARG") ;;
+        v) verbose=-v ;;
+        *) echo "$usage" >&2; exit 1 ;;
+    esac
+done
+shift $((OPTIND - 1))
+[ $# -ge 2 ] || { echo "$usage" >&2; exit 1; }
+src=$1 addr=$2
+shift 2
+[ $# -gt 0 ] || set -- -Os -fno-reorder-blocks -fno-regmove
+case $gcc in
+    3.3) G=$GCC_3_3_5/gcc ;;
+    3.4) G=$GCC_3_4_4/gcc ;;
+    q3.3) G=$GCC_3_3_QNX/gcc ;;
+    2.95) G=$GCC_2_95_3/gcc ;;
+    nto2.95) G=$GCC_2_95_3_QNX_NTO/gcc ;;
+    *) echo "unknown compiler $gcc" >&2; exit 1 ;;
+esac
+G=${CCMATCH_GCC:-$G}
+inc=(-nostdinc -I"$QNX_INCLUDE" -D__LANGUAGE_C -D_LANGUAGE_C -D__QNX__
+     -D__QNXNTO__ -D__unix__ -D__unix -D__ELF__ -D__SH__ -D__SH4__ -D__sh__ -D__LITTLEENDIAN__)
+case $gcc in q3.3) inc+=(-D__GNUC__=3 -D__GNUC_MINOR__=3 -D__GNUC_PATCHLEVEL__=5) ;; esac
+tmp=$(mktemp -d)
+trap 'rm -rf "$tmp"' EXIT
+"$G/xgcc" -B"$G/" -m4 -ml -fno-leading-underscore "${inc[@]}" -ffunction-sections -fdelayed-branch "$@" \
+    -S -o "$tmp/f.s" "$src"
+"$BINUTILS_2_16_1/gas/as-new" --isa=sh4 -little -o "$tmp/f.o" "$tmp/f.s"
+python3 -I "$root/tools/objmatch.py" $verbose "${dis[@]}" --bodies "$root/layout/PSSBSSProcess.bodies" \
+    "$root/firmware/3gh-k0257/0257_6---5th_3_MU9308_ifs-root_41/mnt/ifs-root/usr/bin/PSSBSSProcess" "$tmp/f.o" "$addr"

@@ -1,0 +1,20 @@
+--- a/ant/org/apache/tools/ant/taskdefs/StreamPumper.java
++++ b/de/audi/tghu/dsitrace/extension/mmecli/StreamPumper.java
+@@ -15,7 +15,7 @@
+  *
+  */
+ 
+-package org.apache.tools.ant.taskdefs;
++package de.audi.tghu.dsitrace.extension.mmecli;
+ 
+ import java.io.IOException;
+ import java.io.InputStream;
+@@ -36,7 +36,7 @@
+     private OutputStream os;
+     private boolean finished;
+     private boolean closeWhenExhausted;
+-    private boolean autoflush = false;
++    private boolean autoflush = true;
+ 
+     /**
+      * Create a new stream pumper.

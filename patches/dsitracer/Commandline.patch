@@ -1,0 +1,133 @@
+--- a/ant/org/apache/tools/ant/types/Commandline.java
++++ b/de/audi/tghu/dsitrace/extension/mmecli/Commandline.java
+@@ -15,7 +15,7 @@
+  *
+  */
+ 
+-package org.apache.tools.ant.types;
++package de.audi.tghu.dsitrace.extension.mmecli;
+ 
+ import java.io.File;
+ import java.util.StringTokenizer;
+@@ -25,9 +25,6 @@
+ import java.util.ListIterator;
+ import java.util.LinkedList;
+ 
+-import org.apache.tools.ant.BuildException;
+-import org.apache.tools.ant.ProjectComponent;
+-import org.apache.tools.ant.util.StringUtils;
+ 
+ 
+ /**
+@@ -62,13 +59,6 @@
+      */
+     private String executable = null;
+ 
+-    protected static final String DISCLAIMER =
+-        StringUtils.LINE_SEP
+-        + "The \' characters around the executable and arguments are"
+-        + StringUtils.LINE_SEP
+-        + "not part of the command."
+-        + StringUtils.LINE_SEP;
+-
+     /**
+      * create a command line from a string
+      * @param toProcess the line: the first element becomes the executable, the rest
+@@ -95,7 +85,7 @@
+     /**
+      * Used for nested xml command line definitions.
+      */
+-    public static class Argument extends ProjectComponent {
++    public static class Argument {
+ 
+         private String[] parts;
+ 
+@@ -121,30 +111,6 @@
+         }
+ 
+         /**
+-         * Sets a single commandline argument and treats it like a
+-         * PATH - ensures the right separator for the local platform
+-         * is used.
+-         *
+-         * @param value a single commandline argument.
+-         */
+-        public void setPath(Path value) {
+-            parts = new String[] {value.toString()};
+-        }
+-
+-        /**
+-         * Sets a single commandline argument from a reference to a
+-         * path - ensures the right separator for the local platform
+-         * is used.
+-         *
+-         * @param value a single commandline argument.
+-         */
+-        public void setPathref(Reference value) {
+-            Path p = new Path(getProject());
+-            p.setRefid(value);
+-            parts = new String[] {p.toString()};
+-        }
+-
+-        /**
+          * Sets a single commandline argument to the absolute filename
+          * of the given file.
+          *
+@@ -328,13 +294,13 @@
+      * as is. If it contains double quotes, use single quotes - else
+      * surround the argument by double quotes.</p>
+      *
+-     * @exception BuildException if the argument contains both, single
++     * @exception ExecException if the argument contains both, single
+      *                           and double quotes.
+      */
+     public static String quoteArgument(String argument) {
+         if (argument.indexOf("\"") > -1) {
+             if (argument.indexOf("\'") > -1) {
+-                throw new BuildException("Can\'t handle single and double"
++                throw new ExecException("Can\'t handle single and double"
+                         + " quotes in same argument");
+             } else {
+                 return '\'' + argument + '\'';
+@@ -434,7 +400,7 @@
+         }
+ 
+         if (state == inQuote || state == inDoubleQuote) {
+-            throw new BuildException("unbalanced quotes in " + toProcess);
++            throw new ExecException("unbalanced quotes in " + toProcess);
+         }
+ 
+         String[] args = new String[v.size()];
+@@ -461,7 +427,7 @@
+             c.arguments = (Vector) arguments.clone();
+             return c;
+         } catch (CloneNotSupportedException e) {
+-            throw new BuildException(e);
++            throw new ExecException(e);
+         }
+     }
+ 
+@@ -556,8 +522,6 @@
+         if (args.length > 0) {
+             buf.append(" with ");
+             buf.append(describeArguments(args, 1));
+-        } else {
+-            buf.append(DISCLAIMER);
+         }
+         return buf.toString();
+     }
+@@ -591,12 +555,11 @@
+         if (args.length > offset) {
+             buf.append("s");
+         }
+-        buf.append(":").append(StringUtils.LINE_SEP);
++        buf.append(":").append("\n");
+         for (int i = offset; i < args.length; i++) {
+             buf.append("\'").append(args[i]).append("\'")
+-                .append(StringUtils.LINE_SEP);
++                .append("\n");
+         }
+-        buf.append(DISCLAIMER);
+         return buf.toString();
+     }
+ }

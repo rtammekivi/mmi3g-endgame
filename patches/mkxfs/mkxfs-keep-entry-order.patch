@@ -1,0 +1,11 @@
+--- a/mk_image_fsys.c
++++ b/mk_image_fsys.c
+@@ -1735,7 +1735,7 @@
+ 			}
+ 			offset = fip->file_offset + fip->size;
+ 			owner = &fip->next;
+-		} else if(fip->attr->page_align) {
++		} else if(fip->attr->page_align || fip->attr->mode != S_IFREG) {
+ 			fip->file_offset = RUP(offset, booter.pagesize);
+ 			offset = fip->file_offset + fip->size;
+ 			owner = &fip->next;

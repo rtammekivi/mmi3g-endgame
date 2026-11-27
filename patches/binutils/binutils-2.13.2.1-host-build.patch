@@ -1,0 +1,37 @@
+diff -ru a/gas/config/tc-sh.h b/gas/config/tc-sh.h
+--- a/gas/config/tc-sh.h
++++ b/gas/config/tc-sh.h
+@@ -87,7 +87,6 @@
+ 
+ #define md_operand(x)
+ 
+-extern const struct relax_type md_relax_table[];
+ #define TC_GENERIC_RELAX_TABLE md_relax_table
+ 
+ /* We record, for each section, whether we have most recently output a
+diff -ru a/gas/tc.h b/gas/tc.h
+--- a/gas/tc.h
++++ b/gas/tc.h
+@@ -43,6 +43,10 @@
+ 
+ typedef struct relax_type relax_typeS;
+ 
++#ifdef TC_GENERIC_RELAX_TABLE
++extern const relax_typeS md_relax_table[];
++#endif
++
+ extern const int md_reloc_size;	/* Size of a relocation record */
+ 
+ char *md_atof PARAMS ((int what_statement_type, char *literalP, int *sizeP));
+diff -ru a/bfd/elf32-sh64.c b/bfd/elf32-sh64.c
+--- a/bfd/elf32-sh64.c
++++ b/bfd/elf32-sh64.c
+@@ -317,7 +317,7 @@
+ 	= (elf_section_data (isec)->this_hdr.sh_flags
+ 	   & (SHF_SH5_ISA32 | SHF_SH5_ISA32_MIXED));
+ 
+-      sh64_elf_section_data (osec) = sh64_sec_data;
++      elf_section_data (osec)->tdata = sh64_sec_data;
+     }
+ 
+   return true;

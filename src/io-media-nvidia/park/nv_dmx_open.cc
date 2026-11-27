@@ -1,0 +1,125 @@
+/* asmtree-cflags: -gcc=q3.3 -O2 -fomit-frame-pointer -frename-registers */
+struct NvDmxCtl;
+struct NvDmxCtlVt {
+    void *v0;
+    void *v1;
+    void *v2;
+    int (*seek)(NvDmxCtl *c, void *h, long long pos);
+};
+struct NvDmxCtl {
+    NvDmxCtlVt *vt;
+};
+
+struct NvDemux {
+    void *h;
+    long long pos;
+    long long xc;
+    int x14;
+    char pad18[0x450];
+    int opened;
+    NvDmxCtl *ctl;
+    int x470;
+    int x474;
+    int x478;
+    int x47c;
+    int x480;
+    int x484;
+    int x488;
+    double x48c;
+    double x494;
+    long long x49c;
+    int x4a4;
+    int x4a8;
+    int x4ac;
+    int x4b0;
+    char pad4b4[0x460];
+    int x914;
+    int x918;
+    long long x91c;
+    int x924;
+    unsigned char x928;
+    char pad929[7];
+    unsigned char x930;
+    char pad931[3];
+    int x934;
+    int x938;
+    unsigned char *x93c;
+    int x940;
+    int x944;
+    int x948;
+    int x94c;
+    int x950;
+    int x954;
+    unsigned char *a958[2];
+    int x960;
+    int x964;
+    int x968;
+    int x96c;
+    unsigned char *a970[2];
+    int x978;
+    int x97c;
+    int x980;
+    int x984;
+    int x988;
+    unsigned char *x98c;
+    int x990;
+};
+
+int nv_dmx_open(NvDemux *d, NvDmxCtl *ctl) __asm__("FUN_08113d40");
+int nv_dmx_close(NvDemux *d) __asm__("FUN_08113e60");
+
+int nv_dmx_open(NvDemux *d, NvDmxCtl *ctl)
+{
+    if (d->opened)
+        nv_dmx_close(d);
+    d->x97c = 0;
+    d->x470 = 0;
+    d->x918 = 0;
+    d->x914 = 0;
+    d->x934 = 0;
+    d->x938 = 0;
+    d->x924 = 1;
+    d->x474 = 0;
+    d->x478 = 0;
+    d->x988 = 0;
+    d->x950 = 0;
+    d->x94c = 0;
+    d->x954 = 0;
+    d->a970[1] = 0;
+    d->a970[0] = 0;
+    d->x978 = 0;
+    d->x984 = 0;
+    d->x980 = 0;
+    d->x968 = 0;
+    d->x96c = 0;
+    d->a958[1] = 0;
+    d->a958[0] = 0;
+    d->x964 = 0;
+    d->x960 = 0;
+    d->x93c = 0;
+    d->x940 = 0;
+    d->x944 = 0;
+    d->x480 = 100;
+    d->x47c = 100;
+    d->x488 = 0;
+    d->x484 = 0;
+    d->x494 = 1.0;
+    d->x928 = 100;
+    d->x48c = 1.0;
+    d->x4a4 = 0;
+    d->x4a8 = 0;
+    d->x4ac = 0;
+    d->x4b0 = 0;
+    d->x49c = 0;
+    d->opened = 1;
+    d->ctl = ctl;
+    d->x91c = 0;
+    d->x98c = 0;
+    d->x990 = 0;
+    d->x948 = 0;
+    d->x930 = 0;
+    d->pos = 0;
+    d->xc = 0;
+    d->x14 = 1;
+    return 0;
+}

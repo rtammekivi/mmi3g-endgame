@@ -1,0 +1,11 @@
+--- a/ant/org/apache/tools/ant/util/TimeoutObserver.java
++++ b/de/audi/tghu/dsitrace/appender/TimeoutObserver.java
+@@ -15,7 +15,7 @@
+  *
+  */
+ 
+-package org.apache.tools.ant.util;
++package de.audi.tghu.dsitrace.appender;
+ 
+ /**
+  * Interface for classes that want to be notified by Watchdog.

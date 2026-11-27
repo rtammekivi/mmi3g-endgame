@@ -1,0 +1,13 @@
+--- a/gcc/config/sh/elf.h	2026-11-17 00:54:10.792890701 +0200
++++ b/gcc/config/sh/elf.h	2026-11-17 00:54:17.311578341 +0200
+@@ -111,10 +111,6 @@
+   fprintf ((FILE), "\t.stabs \"\",%d,0,0,Letext\nLetext:\n", N_SO);	\
+ } while (0)
+ 
+-/* Arrange to call __main, rather than using crtbegin.o and crtend.o
+-   and relying on .init and .fini being executed at appropriate times.  */
+-#undef INIT_SECTION_ASM_OP
+-#undef FINI_SECTION_ASM_OP
+ #undef STARTFILE_SPEC
+ #undef ENDFILE_SPEC
+ 

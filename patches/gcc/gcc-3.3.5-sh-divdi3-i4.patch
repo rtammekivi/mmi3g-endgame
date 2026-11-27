@@ -1,0 +1,39 @@
+--- a/gcc/config/sh/sh.md
++++ b/gcc/config/sh/sh.md
+@@ -1327,6 +1327,36 @@
+   [(set_attr "type" "sfunc")
+    (set_attr "needs_delay_slot" "yes")])
+ 
++(define_expand "udivdi3"
++  [(set (match_operand:DI 0 "register_operand" "")
++	(udiv:DI (match_operand:DI 1 "general_operand" "")
++		 (match_operand:DI 2 "general_operand" "")))]
++  "TARGET_HARD_SH4 && TARGET_SH3E"
++  "
++{
++  rtx v = emit_library_call_value (gen_rtx_SYMBOL_REF (SImode, \"__udivdi3_i4\"),
++				   operands[0], LCT_NORMAL, DImode, 2,
++				   operands[1], DImode, operands[2], DImode);
++  if (v != operands[0])
++    emit_move_insn (operands[0], v);
++  DONE;
++}")
++
++(define_expand "divdi3"
++  [(set (match_operand:DI 0 "register_operand" "")
++	(div:DI (match_operand:DI 1 "general_operand" "")
++		(match_operand:DI 2 "general_operand" "")))]
++  "TARGET_HARD_SH4 && TARGET_SH3E"
++  "
++{
++  rtx v = emit_library_call_value (gen_rtx_SYMBOL_REF (SImode, \"__divdi3_i4\"),
++				   operands[0], LCT_NORMAL, DImode, 2,
++				   operands[1], DImode, operands[2], DImode);
++  if (v != operands[0])
++    emit_move_insn (operands[0], v);
++  DONE;
++}")
++
+ (define_expand "udivsi3"
+   [(set (match_dup 3) (symbol_ref:SI "__udivsi3"))
+    (set (reg:SI R4_REG) (match_operand:SI 1 "general_operand" ""))
