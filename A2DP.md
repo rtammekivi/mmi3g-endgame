@@ -1,0 +1,484 @@
+# A2DP on the 3G High (K0257): gap list
+
+The 3G High firmware ships a dormant, unfinished A2DP sink path. The goal is to make it work by fixing the firmware's
+own code in source, without bringing back the old patches.
+
+This file lists every place where that code is missing, stubbed or inconsistent. Fixes are written against the list.
+
+Each user action is followed top down. At each hop the entry and the return value are recorded, with the gaps
+found there and their evidence.
+
+- A gap is any of these:
+  - a handler missing from a table, or a stub
+  - a state that is never reached
+  - a message that one side never sends or never handles
+  - a value one side writes and the other rejects
+- Evidence is a source file and line, or a binary address. Tables and switches are checked against the binary
+  (`tools/disasm.py`, `tools/pool.py`), not trusted from the decompile.
+- Asm-only hops are read in the Ghidra export (`out/ghidra`, `tools/ghidra.sh export`). A function goes on the "Needs C" list when a
+  fix has to change it.
+- Addresses are load addresses in the stock binary.
+- A gap tagged **(stock)** is in the firmware's own code and config, not in our rebuild.
+- 3G+ (K0942, not part of the build: its binaries through `tools/ghidra.sh export`, its `lsd.jxe` through jxe2jar) is
+  the reference for a finished hop.
+
+How much each action was traced:
+
+| Action | State |
+|---|---|
+| 1 Connect | Partly traced. The HMI side was read in the earlier research. The stack's GCF A2DP/AVRCP handlers are asm and were not read in this pass. |
+| 2 Source appears | Traced end to end |
+| 3 Select and play | Traced end to end, io-media included (`attach_input`, `nv_track_open`, `nv_track_prepare` in C) |
+| 4 Audio | Traced as far as the io-media decoder and mixer route. The DSP side is asm and was not read. |
+| 5 Transport control | Traced from MME down to the stack devctl switch, including the io-media status thread and command handlers. `avctp_sendKey`, `avctp_kick`, `avctp_vendorCmd`, `avctp_vendorRsp` and `avctp_chanEvent` are C. |
+| 6 Track info | Traced end to end |
+| 7 Interruptions | Only what falls out of 3 and 5. HFP preemption was not traced. |
+
+## 1. Phone connects
+
+Hops: Java `BluetoothDefaultListener.checkAudioProfile` → GCF → stack `MCtrl_BssA2dp*`/`BssAvrcp*` → `a2dp_conn*`,
+`avrcp_conn*`; history `src/PSSBSSProcess/history_event.c`.
+
+- **Config (stock):** the active `pss.cfg:322` `Bluetooth.Services` does not list A2DP or AVRCP.
+  - The commented-out line above it (`:320`) is the full list with
+    `A2DP_SINK,A2DP_SOURCE,AVRCP_TARGET,AVRCP_CONTROLLER,A2DP,AVRCP`.
+  - `BSS_A2DP.AudioSink1` (`pss.cfg:397`), `Media1.Type = MEDIA_TYPE_BT_PLAYER` (`:424`) and `MediaRm*`
+    (`:439-447`) are configured.
+  - So the service is set up but not enabled.
+- **AVRCP (stock):** `Media1.ControllerAutoConnect = 0` (`pss.cfg:426`). Java connects the AVRCP target itself
+  after A2DP. With 1, the stack's own AVRCP connection collides with the HMI's (`BSS_GAP_ERROR_DEFAULT`) and Java
+  drops A2DP (car trace diag29). Keep 0.
+- **HMI:** `CBluetoothPresCtrl` in MMI3GApplication has A2DP/AVRCP connect handling. It lacks the 3G+
+  `MMI3GTelephone` additions: the "lonely AVRCP" rejection with a 5 s timer, the `A2DP_UserSetting` flag and the
+  `A2DP_SINK` reconnect lists. Without them, reconnect after an ignition cycle depends on the phone (see 7).
+- **History:** `history_event.c` (FUN_081d7484) records every 0x23 connect except SDAP. Not a gap.
+- Not read: the stack's GCF A2DP/AVRCP connect handlers (`FUN_081da514` a2dp_addEndpoint, `FUN_0820a3f4`, the
+  `callAvrcp*` helpers, MCtrl `FUN_0822a14c..FUN_0822e36c`). They are on the needs-C list only if the car trace
+  shows a connect failure.
+
+## 2. Source appears
+
+Hops: stack MediaRm resmgr `/dev/wms/player1` (`MediaRm1.DeviceName = player1`) → MME slot →
+`mss_bluetooth_probe` → `_sync` → library row → MMI3GApplication media list → Java `MediaSlot`, source 11.
+
+- **No slot (stock):** `mme_data.sql:61` has the Bluetooth slot commented out:
+  `--INSERT INTO slots(path,...) VALUES('/dev/wms/player1', 1, '', 9 );`. With no slot row, MME never probes the
+  device.
+- **MME probe and sync:**
+  - `mss_bluetooth_probe.c` accepts `strstr(path, "wms/player")` as storage type 12, confidence 80.
+  - `mss_bluetooth_getcapabilities.c` returns `0x441|0x80`.
+  - `mss_bluetooth_getgraphtype.c` returns `a2dp_player` (s_08202924).
+  - `mss_bluetooth_sync.c` inserts one library row with `ftype = 5`.
+  - These are consistent among themselves.
+- **ftype 5 never makes a session (stock):** every native track-session query in the HMI filters it out:
+  - `ftype != 5 and library_extra.playable = 1` (7 times)
+  - `ftype!= 5 and l.msid=? ...`
+  - `ftype!=5 and msid=%lld`
+
+  These are in the generated `asm/seg0/data_09613b08.S`, `data_0962704c.S` and `data_09602c44.S`. The only
+  row MME creates for Bluetooth is invisible to the session builder. 3G+ uses ftype 1 rows from `iofs-mediabt`.
+  - Keep ftype 5. The filter also keeps the stream out of every browse and track list, which is wanted for a
+    streaming source.
+  - The fix belongs in the slot-type-9 session, which should start from the device's single row without the
+    filtered query, not in the row's ftype.
+- **Media list (stock):** the native builder `0x876dd64` maps slot type 9 to `+0x2c/+0x30` = 9/1. The `+0x30`
+  value 1 sends the source to the DEFAULT controller (see 3).
+- **Java gate (stock):**
+  - `SysConstManager.java:127` reads `media.config.bt` with default `"notinstalled"`. That default forces the BT
+    source off whatever the coding bit says.
+  - Stock `lsd/lsd.sh` sets no `media.*` property.
+  - When enabled, `SourceController.java:1017` creates `ExternalSource(..., "Bluetooth", 8)` for source 11. Not a
+    gap.
+- **Data screen instead of the AUX screen (stock):**
+  - `MediaSlot.getContentType()` (`MediaSlot.java:106`) puts slot type 13 in the content-1 group (`case 13` at
+    `:126`). Slot type 13 comes from DSI `MEDIATYPE_RCP`, which only the Bluetooth slot reports.
+  - Content 1 is `DataContent`: track list, folder browser and file-info tooltip, the same screens as USB/HDD/SD.
+  - The screen is chosen from the content type (`contentTypeChoice` 20030), so the number has to change.
+  - Fix: move `case 13` to the content-7 group alongside 14/15. That's `AudioStreamContent`, AUX screen
+    `mediaMvAuxMain` 20031: no browsing, next/previous as DSI `skip(0/1)`.
+  - Everything else keyed on slot type 13 stays as it is, so Java still knows the source is Bluetooth, not AUX:
+    - name text 7010 (`MediaSlot.java:235`)
+    - entry types 34/15/48 (`AbstractMediaSource.java:510`, `:588`, `:618`)
+    - `DataContent`/`MainDataListRow`/`I18NEntryTypeMap` row handling
+  - The native alternative (report Bluetooth as `MEDIATYPE_RAW`) would make Java treat it exactly as AUX, name
+    and icon included.
+
+## 3. Source selected and play
+
+Hops: Java `ExternalSource` → DSI → native `PlayerPresCtrlDefImpl` (`0x8798df8`) → MME `cc.c` play →
+`_attachinput` → io-media `a2dp_player` → `wms_control` → `/dev/wms` devctls → stack. In parallel: audio connection
+c21.
+
+- **No native controller (stock):**
+  - `PlayerPresCtrlDefImpl` picks the sub-controller from the media list entry's `+0x30`: 0/2 → DBL or Folder,
+    3 → iPod, anything else → "DEFAULT controller".
+  - The DEFAULT controller never calls `setDeviceIsReadyForPlayback` (`0x87afe6c`), so no track session is created
+    and the playback state stays s2.
+  - 3G+ has a dedicated `A2DPPlayerPresCtrl` (MMI3GMedia), which falls back to AVRCP 1.0 with a dummy folder and
+    no folder skip.
+  - Don't switch to the Folder/DBL controller (9/1 → 9/0 in `0x876dd64`); that brings a folder browser back in
+    natively.
+  - The fix is a minimal streaming controller for `+0x30` 1:
+    - build the session from the slot's single ftype-5 row
+    - call `setDeviceIsReadyForPlayback`
+    - send play
+    - no folder or track-list logic; next/previous go to the device (see 5)
+- **MME graph:** `mss_bluetooth_getgraphtype` → `a2dp_player`. In io-media, the `a2dp_player` descriptor at
+  `0x829bb6c` (`data_0829a8f0.S`) reuses the trackplayer graph method tables (`0x829ba68`, `d_0829ba58`). Its
+  device interface `0x829bb48` has only SETDEVICE (`FUN_08051294`); all other slots are 0.
+- **MME first play vs replay** (`cc.c` ~2240, `_attachinput`):
+  - The first play of a device in state 5 goes to `iom_set_device(graph, t->mountpath)`.
+  - A replay of the same msid (`cc->x25d8 == t->msid`) goes to `iom_attach_input(graph, play_url(...), fid)`.
+    - `play_url` (`cc.c:3214`) returns the plain row path for the Bluetooth row, with no `wms:` prefix.
+    - `attach_input` (`nvaudio_attach_input.cc`) only treats `wms:` URLs as Bluetooth (format 40). Any other URL
+      goes to the file branch, `access()` + `nv_uni` media type, which fails with "does not exist" or "unknown
+      media".
+  - `graph_input_restore` (`cc.c:3242`) always uses `iom_attach_input`, so a restore after an interruption takes
+    the same wrong path.
+- **`a2dp_set_device`** (`src/io-media-nvidia/a2dp_set_device.c`, FUN_08051294, stock bytes):
+  - It builds `url` and `name`, creates the graph, finds `wms_control` and finalizes the graph.
+  - Then it runs `free(url); TRACE("wmspath set to %s", url)`. Nothing hands the path to the filter, and the trace
+    prints freed memory.
+  - **`MM_WMS_PATH` is never set (stock):**
+    - The filter's resource-set handler `FUN_08089d40` takes `MM_WMS_PATH` (s_082a295c, the only copy of the
+      string in the binary).
+    - Nothing sets it: not `a2dp_set_device`, not `attach_input` (`nvaudio_attach_input.cc` strips `wms:`, runs
+      `wms_bt_rate` on the path and stores it as the decoder's `next_path`), not `nVAudio_send_command`, which
+      only sets `MM_WMS_NEXT`/`PREV`. Neither MME nor the HMI has the string.
+    - So `wms_open` (`wms_device.c:137`) opens the empty path, fails and returns 2. The `MmStart` in
+      `nv_track_open` (`nvaudio_track_open.cc:297`) then fails, and the control half of the graph never runs.
+    - The "wmspath set to %s" trace right after `free(url)` shows where a `MmSetResourceValue(c->filter,
+      "MM_WMS_PATH", url)` belonged.
+  - The "already running" check returns 0 only when `name` equals `run.a`/`run.b`. Any other second SETDEVICE
+    fails with 0x10.
+- **URL buffer overflow (stock):**
+  - `nv_track_prepare` (`nvaudio_track_prepare.cc`, FUN_0805eaf8) allocas `(strlen(path)+16+3)&~3`.
+  - It formats `"BT@%d.16.2.%s:%s"` (s_0829abc0) into that buffer, which needs `strlen(path)+19`:
+    `BT@` 3, rate 5, `.16.2.` 6, codec 3 (`PCM`/`SBC`, table `d_082c4378`), `:` 1, NUL 1.
+  - It is 1-3 bytes short unless `strlen(path) % 4 == 1`.
+  - The alloca block sits right under the frame pointer slot holding `t`. The overrun overwrites the low bytes of
+    `t` with the path tail or the NUL, and every later `t->` access goes through a corrupted pointer, starting
+    with `free(t->a.bt_path)`.
+  - For `/dev/wms/player1` (16 chars) it is 3 bytes short.
+  - Fix: `alloca(strlen(path) + 20)`.
+- **Rate query:** `wms_bt_rate.c` (FUN_0805e828) needs devctl `0x4004051e` to report connected, then reads
+  `0x400c0520` (`{valid, codec, rate}`). It makes up to 5 tries 1 s apart. The stack handles both (switch below).
+  Not a gap.
+- **`wms_open` check (stock):**
+  - `wms_device.c:155` reads `err = wms_dcmd(..., 0x4004051f, &mode, 4) == 0;`.
+  - If the devctl succeeds, it goes on to `0x514`.
+  - If the devctl fails, `err` is 0 and `wms_open` returns success with `state` still unset (not 3).
+  - The stack does handle `0x4004051f` (switch below), so this only bites on a stack error.
+- **Stack devctl switch** `FUN_081ff080` (`MediaRm_io_devctl`, now C), decoded from the compare chain at `0x81ff0f4..0x81ff1b0`:
+
+  | Handled | Not handled (ENOTTY via `0x81ff7b4`) |
+  |---|---|
+  | `0x4004051e`, `0x4004051f`, `0x40040528`, `0x4004057a`, `0x4004057b`, `0x400405c8`, `0x4008056e`, `0x400c0520`, `0x80080578`, `0xc0080579`, `0x40010564..`, `0x40040568..` | `0x50b`, `0x512`, `0x513`, `0x515..0x518` |
+  | commands `0x50a`, `0x50c..0x511`, `0x514` | |
+
+  Every devctl io-media sends during play has a case.
+- **Audio connection c21 (stock):**
+  - Java `ExternalSource.updateActiveMedia` → `AudioManager.establishAudio(11, 21)` → `requestConnection(21)`.
+  - Content 1 (`DataContent`, what the Bluetooth slot maps to) waits for a playing state before it fades in.
+  - With the DEFAULT controller no playing state ever comes, so the fade-in watchdog (`FUN_083796dc`) fails c21
+    with error 6. This was seen on `endgame_0`.
+  - c21 itself is fully defined for variant 2 (`eSRC_MUOUT51_BT` → `eSNK_DTCP51`, registration key 118).
+  - Content 7 establishes c21 and fades it in on `updateActiveMedia`, without waiting for a playing state. So the
+    Java content change alone removes the error-6 timeout. Audio still needs the native controller to start MME
+    playback.
+
+## 4. Audio
+
+Hops: stack `a2dp_connData` → `MediaRm_WriterThread` → `/dev/wms` read → io-media BT source (`nv_bt_src_*.cc`) →
+SBC decode → mixer route (`dsp_mixer_route.cc`, `nv_set_routes`) → DSP output.
+
+- **Stack:** `BSS_A2DP.UseInternalSbcDecoder = YES` (`pss.cfg:393`) with `AudioSink1 ... STREAM, SRC_Config1`.
+  The stack decodes SBC and resamples, and passes PCM unless the device reports codec 1. That matches the
+  `0x400c0520` codec field.
+- **End of stream (stock):** `nvaudio_on_ptm.c` (FUN_080549a0, C) has two near-end checks:
+  - `remain <= 2999` sends EOF.
+  - `remain <= 249` calls `on_end`.
+
+  Both also run for the BT graph, whose duration is 0, so `remain` is ≤ 0 from the start. A stream with no
+  duration therefore ends right away unless the BT graph never reaches this path. **Check on the car (io-media
+  verbose); if it fires, the duration-0 case needs a guard here.**
+- **Position:** `_updatetrackposition` (`cc_queue.c:489`, FUN_081bb800) calls `iom_get_device_info` and
+  `iom_get_chapter_time`. Both fail with EIO on `a2dp_player`, because its device interface has no slots after
+  SETDEVICE. This is log noise every tick, and it would stop playback if MME treats the error as fatal.
+- **Mixer route (stock):**
+  - The HMI's own mixer graph for an entertainment connection (`updateMixerControl` `FUN_087e86c4` in
+    `src/MMI3GApplication/mme/CAudioManagementPresCtrl.cc`, variant ≠ 3) holds input 3 on `DSPOUT_TDM1_51_SAD`.
+  - It calls `CMixerControl::connect` (stop: `disconnect`, in C) and `CPAMEngineering`'s connection
+    started/stopped (in C). `connect` returns 0 untouched for inputs above 4; otherwise it detaches the output's old
+    graph, attaches and starts the new one, and returns 1 on any failure.
+  - The stock route rule gives the decoder (input 7) the output only while that graph is stopped.
+  - `nv_set_routes`, `dsp_mixer_route.cc` and `dsp_amixer_route.cc` (`FUN_08146f60`) are in C/C++.
+- **BT demux** `FUN_080f5400`: in C++ (`src/io-media-nvidia/nv_bt_src_parse.cc`).
+  - It parses `BT@<rate>.<bits>.<channels>.<PCM|SBC>:<file>`. That's the shape `nv_track_prepare` builds with
+    `"BT@%d.16.2.%s:%s"`, so the two sides agree.
+  - PCM gives format 31 and SBC 36. Anything else returns `0x8000000a`. Not a gap.
+
+## 5. Transport control
+
+Hops: MMI / steering wheel → DSI → native controller → MME `_msgcmd` / `_msgnext` / `_msgprev` → io-media
+`FUN_08089d40` → `wms_dcmd` → stack switch → AVRCP passthrough.
+
+- **Next/previous (stock):**
+  - `_msgnext` (`cc.c:1773`) and `_msgprev` (`cc.c:1822`) walk the MME track session (`trk_fid_next`).
+  - The BT session holds one row (once 2 is fixed), so both end in "No more files to play", send event 5 and call
+    `play_stop`.
+  - Only `_msgcmd` (`cc.c:1329`, the button path) reaches `iom_send_command`.
+  - 3G+ handles this in `A2DPPlayerPresCtrl` by sending AVRCP next/prev instead of moving through the session.
+- **io-media command map:** `FUN_08089d40` maps:
+  - `MM_WMS_NEXT` → `0x50e` (FUN_08088de0)
+  - `PREV` → `0x50f`
+  - `SCAN_FWD` → `0x510`
+  - `SCAN_RWD` → `0x511`
+  - `NEXT_GROUP` → `0x517` (FUN_08088e60)
+  - `PREV_GROUP` → `0x518` (FUN_08088ea0)
+  - Equalizer/Repeat/Shuffle/Scan → `FUN_08088d20`
+
+  The stack has no case for `0x517`/`0x518`, so group skip fails with ENOTTY. That's harmless for AVRCP 1.0 phones.
+- **Pause/resume:** `wms_pause` (`wms_device.c`) sends `0x50c` only if `connected == 1`. Play and resume use
+  `0x514`. Both have stack cases. Not a gap.
+- **MME button commands:** `nVAudio_send_command` (`nvaudio_send_command.c`) accepts only cmd 0 (`MM_WMS_NEXT`) and
+  1 (`MM_WMS_PREV`). Anything else returns 0x30, so pause, FF and REW can't go through `iom_send_command` on this
+  graph.
+- **Phone-side changes:**
+  - The `wms_poller` thread (`wms_poller.c`, FUN_0808a020) dispatches the `HBWMS_STATE_CHANGE_*` bits.
+  - `a2dp_status_thread.c` maps the filter status to graph state.
+  - When that state becomes playing, it calls `FUN_08059164`. That function is `nv_track_open`
+    (`nvaudio_track_open.cc`), not a graph stop: `a2dp_status_thread.c:65` still declares it as `graph_stop`.
+    So a play pressed on the phone starts the decoder.
+  - **Dead branch (stock):** the restart on "stopped" (`a2dp_status_thread.c:116-125`) sits inside
+    `state != c->state` with `state == 1` and tests `c->state == 1`, which can never be true there. A track that
+    ends on the phone side is never reopened from `run.next`.
+
+## 6. Track info
+
+Hops: AVRCP element attributes → stack devctls `0x40010564..67`, `0x40040568/69` → `wms_metadata.c` → io-media
+metadata event → MME `handle_iom_ev_metadata` → DSI → Java.
+
+- io-media `wms_metadata.c:118-128` reads all six fields. The stack switch has range cases for `0x40010564..` and
+  `0x40040568..`. Consistent.
+- **Only the first track's metadata gets through (stock):**
+  - `handle_iom_ev_metadata` (`cc.c:171`) runs only if `(cc->trk.flags & 0x100) || cc->trk.md_synced != 1`.
+  - It also needs `ti->fid == cc->curfid`.
+  - After the first update `md_synced` is 1, and the BT fid never changes, so later track changes are dropped.
+  - 3G+ pushes track changes through `iofs-mediabt` as new rows.
+- **MME to HMI:**
+  - `updatenowplaying_metadata` (`updatenowplaying.c:251`) writes title, artist, album, genre and track number
+    into MME's `nowplaying` table.
+  - It then sends notification 0x29.
+  - The native HMI reads `nowplaying` in several queries, none of them filtered by ftype. Examples: `select fid,
+    filename, title, tracknum, album, artist, ... from nowplaying limit 1`, and the join with `library` on fid.
+  - So the data reaches the HMI's database layer.
+  - 0x29 is `EVENT_METADATA_AVAILABLE`: the event-name switch `FUN_08f9c55c` maps case 41 to it.
+  - The zone event worker `CGMmeZoneEventWorker::processMsg` (`FUN_08400c8c`, `mme/CGMmeZoneEventWorker.cc`)
+    forwards 41 (with 5, 12, 16, 21, 45) and 42-44 through identical generic bodies: `FUN_083ffba0` builds a
+    `CGMmeZoneNotifyEvent`, `FUN_083fffd8` posts it to the zone DevCtrl, `FUN_083ffdf0` frees it.
+  - Receiver (static trace, not run on the car): 0x29 never goes to Java directly. It marks the table
+    `mmetemp.nowplaying` changed.
+    1. `FUN_083fffd8` posts a `CGMmeZoneNotifyEvent` (vtable `0x9503150`) to the worker's owner, MmeDevCtrl
+       (vtable `0x9501d38`; worker thread started in `0x83f0284`).
+    2. Its `+20` interface, slot 2, thunks to `FUN_083efb7c` ("Zone[%s]: NotifyEvent type=%s"):
+       - Types 1000 and 1001 have their own arms.
+       - Every other type is forwarded to the sub-objects `+0xb0` (`0x83fa7c8`), `+0x504` (`0x83f56a8`), `+0x5ac`
+         (`0x83f41d8`) and `+0x718` (`0x83f0664`).
+       - It also goes to `+0x9c` (`FUN_083ffa74`), but only while the DevCtrl state at `+0x818` is 2 or 3.
+    3. `FUN_083ffa74`, case 41, appends `mmetemp.nowplaying` (`0x9d76a5c`, set by `0x8f74e84` from
+       `s_09933918`) to a changed-tables list. `FUN_08f95828(this+12, list)` then broadcasts the change.
+       `0x83fa7c8` is `CGMmePlaybackImpl::notifyEvent` (`mme/CGMmePlaybackImpl.cc`). Its case 41,
+       `processMetadataAvailable`, only calls `doSetAutoPause(!autoPause)` and sends PlayEvent 5 with the FSM's
+       device and played file ids to the zone's playback interface; it touches no metadata.
+    4. The readers aren't listeners. They register `mmetemp.nowplaying` as a dependency of their `nowplaying`
+       query, so the change re-runs the live queries through the DMS layer:
+       - `CPMMEPlayerFolderCtrl::selectDetailInfo` `0x87bcb04`
+       - `CPMMEDirectedSyncCtrl` detail-info transaction `0x87ce488` ("$DSSelectTrackDetailsFromNowplaying")
+       - `0x87c4e2c` doesn't use the name.
+  - **No live query during Bluetooth playback (stock):**
+    - `requestSetActiveMedia` sends slot type 9 to `CPMediaPlayerDefaultCtrl` (`mme/CPMediaPlayerDefaultCtrl.cc`,
+      C++).
+    - Its `requestTrackInfo` answers at once with an empty `CPMediaTrackInfo(id)`, and `requestPlaylist` with an
+      empty `CPlaylist`. `setMedium` sends only the slot type, browse state and source key.
+    - It never queries the DMS.
+    - Only two methods open a dependent query on `mmetemp.nowplaying`, and neither runs for slot type 9:
+      - `CPMMEPlayerFolderCtrl::requestDetailInfo` `0x87bcbf8` → `selectDetailInfo` `0x87bcb04`, reached only
+        through the folder controller's vtables
+      - `CPMMEDirectedSyncCtrl::requestDetailInfo` `0x8793fa4` → `0x87ce488`, reached only from
+        `CPCDCPlayerPresCtrl::requestDetailInfo` `0x879b078` (CDC)
+  - **Fix:** the streaming controller's `requestTrackInfo` does what `selectDetailInfo` does:
+    1. Call `mDMSFacade` vtable slot 2 (`CHBDmsSqlClientFacade::selectQuery` `0x8f5c440`,
+       `hb/CHBDmsSqlClientFacade.cc`; it returns the new view's interface) with:
+       - listener `this+4`
+       - the `select fid, filename, title, tracknum, album, artist, genre, composer, ... from nowplaying` query
+       - a deps list holding `mmetemp.nowplaying` (`0x9d76a5c`)
+    2. Keep the returned cookie.
+    3. Answer `responseTrackInfo` from the result callback.
+
+    Unconfirmed: whether the facade re-runs a query when a table in its deps list changes. If it doesn't,
+    re-issue the query on 0x29.
+  - **State gate:** `+0x818` is the zone readyState, set by `FUN_083f0380` on notification `0xc0000001` with the
+    names from `FUN_08f75968`. The `+0x9c` path needs state 2 or 3 (OPERATIONAL or LIMITED), so it's open whenever
+    MME runs normally. Not a gap.
+- **No track fields on the AUX screen (stock):**
+  - `mediaMvAuxMain` is a 6-row `MultilineLabelWidget` with the fixed text 27193 ("External audio source is
+    selected.").
+  - Content 7 needs a Java change that binds a label to the current track's title and artist, for source 11 only.
+  - `ipodTitleLabel` (20126) is registered and unused, and can carry it.
+  - The data should come from what the HMI serves for the active entry (`nowplaying`). The earlier `BtAux` read a
+    side file instead (`/tmp/btmeta`, filled by polling the devctls).
+- **Instrument cluster:** `CombiHandler.updateTitleLines` (`CombiHandler.java:122`) uses `trackNameLabel` for
+  every content type except 1 and 4, so also for 7. Filling `trackNameLabel` for source 11 shows the track there
+  with no further change.
+
+## 7. Interruptions
+
+- **Replay/restore:** after a call, a source switch or a pause long enough to stop the graph, MME takes the
+  `iom_attach_input` path (`_attachinput` replay, `graph_input_restore`); see 3. Bluetooth playback comes back
+  only if the graph is destroyed and SETDEVICE runs again.
+- **Disconnect:** the status thread never stops the graph; its only graph call is `nv_track_open`. Whether MME gets
+  a device-removed event to clear `cc->x25d8` is open: it depends on the stack removing the `/dev/wms/player1`
+  node and MME's mediastore removal, not on io-media.
+- **Ignition cycle:** with no `A2DP_SINK` reconnect list in `CBluetoothPresCtrl`, A2DP comes back only if the phone
+  reconnects it.
+- HFP preemption was not traced.
+
+## Fix order the gaps imply
+
+1. Config: enable A2DP/AVRCP in `Bluetooth.Services`, add the `/dev/wms/player1` slot to `mme_data.sql`, and set
+   `-Dmedia.config.bt=installed` in `lsd.sh`.
+2. Java: slot type 13 → content 7 in `MediaSlot.getContentType()` (AUX screen, immediate c21 fade-in); a track
+   label on that screen for source 11, plus `trackNameLabel` for the instrument cluster.
+3. Native streaming controller for slot type 9: builds the session from the single ftype-5 row (ftype stays 5),
+   marks the device ready and plays, with no folder logic; pushes `nowplaying` changes to Java.
+4. MME: route replay/restore of storage type 12 through `iom_set_device`; send next/prev on storage type 12 to
+   `iom_send_command`; let metadata through for a fid that doesn't change; skip position polling for
+   `a2dp_player`.
+5. io-media: set `MM_WMS_PATH` in `a2dp_set_device`; fix the URL alloca; fix the dead restart branch in
+   `a2dp_status_thread`; guard `nvaudio_on_ptm` for duration 0; change the route rule.
+
+## Binaries and libraries on the path
+
+Checked 2026-11-26 against `layout/*.cobjects` and `src/*/asm`. Imports were resolved from each binary's dynamic
+symbols.
+
+| Piece | Role here | Source state |
+|---|---|---|
+| `PSSBSSProcess` | stack: A2DP, AVDTP, AVRCP, AVCTP, MediaRm `/dev/wms`, MCtrl | part asm, see below |
+| `libscp_core.so` | `ConfigMgr_*` (reads `pss.cfg`), `GCFMsgMgr`, `CDispatcher`, `SysCallMgr`, `MsgQueue`, `IPC_Com_*` (GCF to the HMI) | **no source**: no `src/` directory, not in `PLAN.md`; Ghidra export only (`out/ghidra/libscp_core.so.c`) |
+| `libtools.so` | `StarRec_SRC_Write_*` (the sink's sample rate converter, `SRC_Config1`), `StarRec_LL_*`, `StarRec_DynArray_*`, charset codecs | **no source**, same as above (`libtools.so.c`) |
+| `libpal_core.so`, `libpal_bt.so`, `libpal_audio.so`, `libpal_nad_ctrl.so`, `libparsercreator.so` | platform layer, HCI transport, GCF structs | C, finished |
+| `mme-becker` | slot, mediastore, track session, play | MME code C; statically linked, no Harman library |
+| `io-media-nvidia` | `a2dp_player` graph, `wms_control`, BT source, decoder, routes | part asm, see below |
+| `libaoi.so.1` | io-media addon lookup | C, finished |
+| `libmmedia.so.1` | io-media filter API | QNX's own (`HOST=ccbuild`), out of scope |
+| `MMI3GApplication` | media list, controllers, DMS, audio management, `CBluetoothPresCtrl` | part asm, see below |
+| `lsd.jxe` | Java HMI | source (`src/lsd`, `src/lsd-harman`) |
+| `pss.cfg`, `mme_data.sql`, `lsd.sh` | fix 1 | **not in the repo**, see below |
+
+- **Config files:** `pss.cfg` is in the `sss/general` package, `mme_data.sql` and `lsd.sh` in efs-system. None is
+  checked in, and no component produces them.
+- **`make fw`:** `tools/pack_fw.sh` stages only component outputs into ifs-root and efs-system, and copies
+  `metainfo2.txt`, `MU9307` and `MU9308`. So fix 1 and fix 2 have no route into the card yet:
+  - `lsd.jxe` is built by `tools/lsd.py`, not by a component with a `.fw` target.
+  - The `sss` package isn't copied at all.
+- **`libscp_core.so` and `libtools.so`:** no fix in the list changes them. They matter only if a fix has to change
+  config parsing, the GCF transport or the sample rate converter.
+
+## Needs C
+
+Every function named in sections 1-7 is C/C++, except the ones in the tables below. The lists come from a
+call-graph walk (pool words, `bsr`, `bsrf`) from the path's C functions into `src/<binary>/asm`. Virtual calls and
+tables in data aren't followed, so C++ code can hide more.
+
+**PSSBSSProcess:** no asm function is reachable from the A2DP, AVDTP, AVRCP, AVCTP, MediaRm, MCtrl and SBC C
+objects any more. `btport_*`/`btpc_*` are
+the RFCOMM serial port used by `btser`/`crdser`, not by A2DP, so the RFCOMM link, DLC and channel code under them is
+left out. Names are from the strings each one uses.
+
+| Address | What | Matters for |
+|---|---|---|
+| `0820a3f4` | `avrcp_connAvctpEvent`: C now | 5, 6: AVRCP responses and notifications |
+| `081ccab0` | A2DP GCF callback (`BSS_A2DP_OK`/`ERROR`): C now (`a2dp_ioCallback.c`) | 1 |
+| `081f7f48` | `sdp_parse` under `btp_svcFound` and `avctp_sdpResult`: C now | 1 |
+| `0821b9a8` | `avct_chEvent` under `avct_smEvent`: C now | 5 |
+| `08222d38`, `0821c150`, `0821e1a8`, `0821daf8` | `avdt_chSendFrag` under `avdt_chSend` (C now), `avdt_sepAdd` (C now), `avdt_rxEvent`, the signalling receive switch under `avdt_connEvent` (C now, like `avdt_rxParse`), and `avdt_rxConfig`, its SET_CONFIGURATION/RECONFIGURE parser (C now) | 1, 4 |
+| `08208ce0` | `a2dp_avdtpEvent`, the AVDTP event switch with the sink media-data case ("%d packets dropped"): C now | 4 |
+| `08205b5c`, `082075b8`, `082055b8` | `a2dp_audioOpen` and `a2dp_audioClose`, audio/media stream device open and close, and `a2dp_adaptBitrate`: C now | 4 |
+| `08215c2c`, `0821893c` | `sbc_decode` and `sbc_encode`, the two 10 KB SBC kernels (both C; the bit allocation `sbc_bitAlloc`, `sbc_bitAllocStereo` they share, the header packer `sbc_packHeader` and the quantize/packer `sbc_packSamples` are C); the sink and source SBC threads `08208330`, `082084f8` are C (`a2dp_sbcDecThread`, `a2dp_sbcEncThread`) | 4 |
+| `08220100` | `avctp_vendorCmd`: C now, like `avctp_kick`, `avctp_vendorRsp`, `avctp_chanEvent`, `avrc_sdpAdd` | 5 |
+| `081cd324` | `AVRCP_GcfInit`: C now | 1 |
+| `0822f5a8` | `MediaRm_RingEncodeFormat`, called from `a2dp_audioOpen`: C now | 4 |
+| `08213c64`, `08214490`, `08214850`, `08214dec`, `0821c4c0` | AVDTP/btp below `btp_open` and `a2dp_connRegister`: C now (`avdtp_register`, `btp_txStart`, `btp_svcFound`, `btp_devEvent`, `avdt_setConfigRsp` in `avdt_sep.c`) | 1 |
+
+The stack core these C functions call into (`bt_l2*`, `bt_hci*`, `bt_lnk*`, `sdp*`) still has asm below it; its
+parked functions are in `PSSBSSProcess.md`.
+
+**io-media-nvidia**
+
+| Address | What | Matters for |
+|---|---|---|
+| `080f5d20` | BT source read ("Bluetooth device has stopped streaming"): C++ now (`nv_bt_src_read.cc`) | 4 |
+| `080f4d40`, `080f5060`, `080f6be0`-`080f73a0` | `CDemuxBts` C2/C1 ctors and the `CDemuxBase` ctors and dtors: C++ now (`nv_bt_src_ctor.cc`, `nv_demux_base.cc`); the factory `080f62a0`, the sink setter and the thunks are C++ | 4 |
+| `080f6400`, `080f67e0` | `CDemuxBts` D1/D0: C++ now (`nv_bt_src_dtor.cc`) | 4 |
+| `080dc1a0`, `080dc2a0` | `SbcDecoder` (`CMediaAudioSbcDsp`) C2 and C1 constructors: C++ now (`nv_sbc_dsp_ctor.cc`) | 4, only for codec 1 |
+| `0805b6d0`, `08058e10` | `nvAudio_stop` and the ripper start that disables the routes, called from `nv_track_open`: C++ now (`nvaudio_stop.cc`, `nvaudio_track_rip.cc`) | 3, 7 |
+| `0807b580` | io-media event queue ("Too many held events"): C now (`event_post` in `read_ocb.c`) | 5, 6 |
+| `081596e0` | `nvDspSendMessage` under `dsp_amixer_route`: C++ now | 4 |
+
+The DSP and mixer classes under the path's C++ are asm.
+
+**mme-becker**
+
+| Address | What | Matters for |
+|---|---|---|
+| `081a9200` | `trk_getfid`: C now (`trk_info.c`) | 3, 5: reads the track session |
+| `081c5ae0` | `updatenowplaying_find_current_fid`: C now (`mediacopier_metadata.c`) | 6 |
+
+Everything else reachable from `cc*.c`, `trk*.c`, `mss_bluetooth_*.c` and `updatenowplaying.c` is a vendor library
+that stays asm (qdb printf, regex, slog, libgcc).
+
+**MMI3GApplication**
+
+| Address | What | Matters for |
+|---|---|---|
+| `087aef38`, `087afb1c`, `087aea38`, `087b0a34`, `087b0bb4` | `CPMMETracksessionManager`: create session, medium established, playback state, change active medium: C++ now (`mme/CPMMETracksessionManager.cc`) | 3: fix 3 needs C here if the ftype filter can't be bypassed from the controller |
+| `083f7194` | `CGMmePlaybackImpl::processErrorEvent`: C++ now (`mme/CGMmePlaybackImpl.cc`) | 6 |
+| `0840380c`, `08403a10`, `084055dc` | `CGMmePlaybackMainFSM::devFileEnd`, `devTimePos`, `devListEnd`: C++ now (`mme/CGMmePlaybackImpl.cc`) | 3, 4 |
+| `083796dc`, `0836f564`, `0837627c` | `CAudioMixer::missingFadeInDetectionStart`, `CAmpLC::startMissingFadeInTimer` and the connection name table: C++ now (`audio/CAudioMixer.cc`) | 3: read only |
+| `087ed8c4` | `CMixerControl::connect`, the graph attach under `updateMixerControl`: C++ now (`mme/CAudioManagementPresCtrl.cc`) | 4 |
+| `08f74e84` | DMS table name setup (`mmetemp.nowplaying`): C++ now (`mme/CGMmeTableNames.cc`) | 6: read only |
+| `083f56a8`, `083f41d8` | `CGMmeExploreImpl::notifyEvent` (`+0x504`: browse events) and `CGMmeDvdImpl::notifyEvent` (`+0x5ac`: DVD events), the `CGMmeDevCtrl` notify handlers: C++ now (`mme/CGMmeExploreImpl.cc`, `mme/CGMmeDvdImpl.cc`) | 6: read only |
+| `087c4e2c`, `087c4da4` | `CPAudiMMEQueryCatalog`, the media player's DMS statement set: the constructor registers the SQL text of 240 named statements (`$getNowPlaying` reads only the msid mounted at `/fs/cd0`) and runs no query, `getQuery` copies a statement's parts out by name: C++ now (`mme/CPAudiMMEQueryCatalog.cc`) | 6: read only |
+| `CBluetoothPresCtrl` helpers | reconnect list / A2DP user setting: `CBTReconnect`, `CReconnectListHandler`, `CBTPersistenceData`, `CBTCarInfoNotificationHandler`, `CBluetoothPrioManagementImpl`, `CBluetoothPrioListHandler`, `CBthsCradle`, the service class names (`bt/CBTDeviceList.cc`) and the IRC Bluetooth notifiers (`irc/IIrcNewLogEntry.cc`) are C++ now (`bt/`), parked functions in `MMI3GApplication.md` | 7, only if needed |
+
+The direct callees of `CGMmePlaybackImpl`, `CGMmeZoneEventWorker`, `CGMmeDevCtrl` and `CPMMETracksessionManager` are
+C++ too, and so are the `CGMmePlaybackIf` setters, the FSM state helpers and triggers, the Dms helpers and the
+`CMmeApi` internals under them. Asm starts one call further down: none under `CGMmePlaybackImpl` and
+`CMmeApi` (the static QNX `mme_*` client is all C in `libmme/`; the `CHBWorkerThread` constructor under `CMmeWorker`,
+the stub message sender, the stub client lookup and the thread manager
+helpers under them (`hb/CHBWorkerThread.cc`, `hb/CHBStubBase.cc`, `hb/CHBThread.cc`), the play mode setters, the interface's update sender, `CMmeApiEvents::open` and `hbLog` are
+C++), only `hb` framework helpers under the zone worker and the `CGMmeDevCtrl` sub-objects (the thread helpers, the
+worker thread constructor, the `+0xb0` sub-object's start, the message queue lookup, the DVD attribute invalidation
+and the play error event constructor are C++: `hb/CHBThread.cc`, `mme/CGMmeZoneEventWorker.cc`,
+`mme/CGMmePlaybackImpl.cc`, `mme/CSGMmeInternalProxy.cc`, `mme/CGMmeDvdStub.cc`; so are the `CGMmeDvdImpl`
+handlers, the DVD and explore stub notifiers and the `CMmeApi` wrappers they call: `mme/CGMmeExploreStub.cc`,
+`mme/CMmeApi.cc`), none under `media_list.cc` (its helpers are C++: `mme/CPMediaList.cc`,
+`mme/CPMMESyncMachine.cc`, `hb/CHBVariant.cc`, `hb/CHBDmsRow.cc`). The helpers that `CAudioManagementPresCtrl`, the DMS
+facade and `CAudioMixer` call directly are C++ as well, with the framework under them (`CHBTrace`, `CHBString`,
+`CHBTimer`, the io-media graph client in `iom/` and `qdb/` but for `iom_graph_query` and the qdb flag
+setter, the DMS statement infos and statement lists); asm is left one call
+below those: `CAudioManagementPresCtrl`, the sync machine, `CAudioMixer` and the DMS facade have no asm callee (the
+SQL view queue and proxy, the client registry and constructor, the `CDmsStringList` destructor, the `CDmsSelect` and
+`CDmsUpdate` copies, `CHBAddress`'s constructor and the variant list getter are C++: `hb/CHBDmsSqlViewQueue.cc`,
+`hb/CHBDmsSqlViewProxy.cc`, `hb/CHBDmsClientRegistry.cc`, `hb/CHBDmsClient.cc`, `hb/CDmsSelect.cc`,
+`hb/CDmsUpdate.cc`, `hb/CHBComponentAddress.cc`, `hb/CHBVariant.cc`). The `hb` framework under the path (`CHBTrace`,
+`CHBTracer`, `CHBTraceCommand`, `CHBString`, `CHBFormatString`, `CHBList`, `CHBTimer`, `CHBThread`, the event handler
+list, the byte attributes, `CHBVariant`, `hbFatal` and its log writer `hbLogV`) is C++. The media player
+controllers (`CPMediaPlayerPresCtrlDefaultImpl` with its base and the update handlers, `mme/CPMediaPlayerPresCtrl*.cc`)
+are C++, and so are the `CPMMEPlayer` and DVD request senders, the tracksession manager's play controls, the folder
+path index, the play position, medium and video info assignments, the model's `setInvalid`, the name tables and the
+file name setter (`mme/CPMMEPlayer.cc`, `mme/CPDvdPlayer.cc`, `mme/CPMediaPlayerModel.cc`, `mme/CPFolderPath.cc`
+and the like), and `CLastMode::makeEmpty` (`mme/CLastMode.cc`). Its playlist `clear` and `append` are
+C++ too (`mme/CPlaylist.cc`), and so is the `hb` client lookup and send under them (`hb/CHBStubBase.cc`).
