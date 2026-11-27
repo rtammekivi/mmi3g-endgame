@@ -3,6 +3,9 @@
 Rebuilding Audi MMI 3G High (MU9308, QNX 6.3.2 on SH-4) firmware components from source we control: first
 byte-identical rebuilds of single functions, then patched variants, eventually an upgraded OS image.
 
+The firmware is the K0257_6 update (HNav_EU_K0257_6_D1) for the B8-platform cars with MMI 3G High: Audi A4 B8,
+A5 and Q5 (head units 8R0 906 961). The 3G High units of the A6 C6, A8 D3 and Q7 run other firmware.
+
 Android Auto lives in `../mmi3g-aa`.
 
 ## Setup
