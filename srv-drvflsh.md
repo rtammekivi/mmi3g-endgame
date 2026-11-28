@@ -12,12 +12,23 @@ procedure is in `WHOLE-BINARY.md`.
   description), `crtend crtn`. `.comment` tags give the object list: crtbegin, 30 Harman units (3.4.4), 7 Dinkumware
   objects (`3.3.1 (qnx-nto)`, `src/libcpp`), 14 libsupc++/unwinder objects (3.4.4), slog (2.95.3), crtend.
 - Harman's C++ is `$GCC_3_4_4_SJLJ` `-m4a -Os -fdelayed-branch -fomit-frame-pointer -fno-builtin -fno-crossjumping
-  -fno-regmove -fno-rtti -fno-strict-aliasing`, unit-at-a-time, exceptions on, `bool` one byte, one class per file
+  -fno-regmove -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop`, unit-at-a-time, exceptions on, `bool` one byte, one class per file
   in alphabetical order. Vtables are linkonce in every unit that needs them; the kept copy is the first unit's.
 - A namespace-scope `const` with an initializer emits `.rodata` at the top of the unit, before the vtables; in the
   firmware the vtables come first, so such definitions go at the end of the file (`mpsEmptyString`).
 - A constructor's clones go where their first caller pulls them: `CHBMediaDriveString(const char *, unsigned,
   unsigned)` is defined after `trim()`, its `C1` sits before `trim` and its `C2` after.
+- A getter that returns `CHBMediaDriveString(...).trim()` assigned to its result has the temporary of `trim` at
+  `sp+0` and the constructed one at `sp+8`; a named local for the latter swaps the two slots.
+- `static const` data members with a value used in the code get the value in the class
+  (`InquiryInfo::msDefaultDataSize = 0x3a`) and their definition at the end of the file.
+- Without `-fno-rerun-cse-after-loop` the address of the singleton is kept in a register across the inlined
+  `getInstance()` guards; the firmware reloads it from the pool at each use. `HBVERBOSE(...)` in
+  `CHBMediaDriveVerboseOutput.h` is the `if (getInstance().isEnabled()) getInstance().printF(...)` the units inline;
+  `printF` returns `void` (a call whose `int` result is dropped goes through `r0`, the firmware's through `r1`).
+- A function called by every destructor clone (`CHBMediaDriveFile::close`) defined after the destructor puts the
+  clones `D0 D1 D2`; defined before it, `D2 D1 D0`.
+- `isOpened() == true` (an inline `mpFile != 0`) is the `negc`/`cmp/eq #1` test of `CHBMediaDriveFile`.
 - `bool` is four bytes (QNX's `BOOL_TYPE_SIZE`): `CHBMediaDriveCRC::mReflected` is a `mov.l`, passed on to a
   `bool` parameter as is.
 - A constructor's `C2` comes before its `C1` unless a call to `C1` was built earlier in the unit: the CRC header's
@@ -38,8 +49,3 @@ Bodies spliced from `layout/srv-drvflsh.park`:
   in `r6` and the table value in `r7` (ours swap them) and takes the zero for the entry test from `index`'s `r12`.
   Tried the declaration order of `crc`, `index` and `i`, `for` against `while`, a `value` local and both
   `getValue` shapes (an early `return` or `?:` is much worse).
-
-- `CHBMediaDriveSenseData::setData` (0x0805f714, unit at 0x0805f618): 11 of 24 halfwords differ in the best shape
-  (`int valid = (data != 0 && size != 0);` then the clamp and `memcpy`, else `memset`). The firmware keeps `this` in
-  `r3`, `mSize` in `r1`, clamps `size` in `r6` and reloads `mpData` (`@(8,r3)`) in `memcpy`'s delay slot; plain `&&`
-  as the condition adds an `extu.b`.
