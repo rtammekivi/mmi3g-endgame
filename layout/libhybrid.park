@@ -30,3 +30,7 @@
 	.long	glTexParameterx@PLT-(hglDrawMesh+0x12a-(.))
 @half d548 d550
 	.long	glDrawElements@PLT-(hglDrawMesh+0x170-(.))
+== park/hglMeshCreate
+@half d840 dca4
+	.long	memset@PLT-(hglMeshCreate+0x278-(.))
+@half dca8 dcd4

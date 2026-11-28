@@ -1,4 +1,5 @@
 #include <string.h>
+#include <pthread.h>
 #include "hg.h"
 #include "hgl.h"
 
@@ -404,4 +405,300 @@ void hglResetStencil(HGLRenderer *r)
     glEnable(GL_BLEND);
     glStencilFunc(GL_EQUAL, 1, 1);
     glStencilOp(GL_KEEP, GL_KEEP, GL_KEEP);
+}
+
+void hglBeginStencil(HGLRenderer *r)
+{
+    r->stencil = 1;
+    glEnable(GL_STENCIL_TEST);
+    glEnable(GL_ALPHA_TEST);
+    glDisable(GL_BLEND);
+    glColorMask(0, 0, 0, 0);
+    glStencilFunc(GL_ALWAYS, 1, 1);
+    glStencilOp(GL_REPLACE, GL_REPLACE, GL_REPLACE);
+    glAlphaFunc(GL_GREATER, 0.0f);
+}
+
+void hglClear(HGLRenderer *r, unsigned int argb)
+{
+    if (r->stencil) {
+        glClear(GL_STENCIL_BUFFER_BIT);
+        return;
+    }
+    glClearColor(hgByteToFloat((argb >> 16) & 0xff), hgByteToFloat((argb >> 8) & 0xff), hgByteToFloat(argb & 0xff),
+                 hgByteToFloat(argb >> 24));
+    glClear(GL_COLOR_BUFFER_BIT);
+}
+
+HGLMesh *hglMeshCreate(HGLRenderer *r, HGLQuad *q, int n)
+{
+    void *ctx = r->ctx;
+    int k = 0;
+    int nparts = 0;
+    int ok = 1;
+    HGLBuffer vb = {0, 0, 0}, tb = {0, 0, 0};
+    int i, j;
+    char *buf;
+    float *verts, *tcs;
+    HGLTexture **textures;
+    int *counts;
+    HGLMeshPart *parts;
+    HGLMesh *mesh;
+
+    buf = hgTempAlloc(ctx, n * 72);
+    if (buf == 0)
+        return 0;
+    verts = (float *)buf;
+    tcs = (float *)(buf + n * 32);
+    textures = (HGLTexture **)(buf + n * 64);
+    counts = (int *)(textures + n);
+    for (i = 0; i < n; i++) {
+        HGLTexture *t = q[i].texture;
+        int isNew = 1;
+        float *v = verts + k * 2;
+        float *c;
+
+        v[0] = v[4] = q[i].x;
+        v[1] = v[3] = q[i].y;
+        v[2] = v[6] = q[i].x + q[i].w;
+        v[5] = v[7] = q[i].y + q[i].h;
+        c = tcs + k * 2;
+        if (r->texTarget == GL_TEXTURE_2D) {
+            c[0] = c[4] = (float)q[i].sx / t->width;
+            c[1] = c[3] = (float)q[i].sy / t->height;
+            c[2] = c[6] = (float)(q[i].sx + q[i].sw) / t->width;
+            c[5] = c[7] = (float)(q[i].sy + q[i].sh) / t->height;
+        } else {
+            c[0] = c[4] = q[i].sx;
+            c[1] = c[3] = q[i].sy;
+            c[2] = c[6] = q[i].sx + q[i].sw;
+            c[5] = c[7] = q[i].sy + q[i].sh;
+        }
+        k += 4;
+        for (j = 0; j < nparts; j++) {
+            if (textures[j] == t) {
+                counts[j]++;
+                isNew = 0;
+                break;
+            }
+        }
+        if (isNew) {
+            textures[nparts] = t;
+            counts[nparts] = 1;
+            nparts++;
+        }
+    }
+    parts = hgAlloc(ctx, nparts * 16, 0, 0, 0);
+    if (parts == 0) {
+        hgTempFree(ctx, buf);
+        return 0;
+    }
+    memset(parts, 0, nparts * 16);
+    for (i = 0; i < nparts; i++) {
+        int m = 0;
+        int count = counts[i] * 6;
+        unsigned short *idx = hgTempAlloc(ctx, count * 2);
+
+        if (idx == 0)
+            return 0;
+        for (j = 0; j < n; j++) {
+            if (q[j].texture == textures[i]) {
+                unsigned short b = j * 4;
+
+                idx[m++] = b;
+                idx[m++] = b + 1;
+                idx[m++] = b + 2;
+                idx[m++] = b + 1;
+                idx[m++] = b + 2;
+                idx[m++] = b + 3;
+            }
+        }
+        parts[i].texture = textures[i];
+        ok = hglBufferCreate(r, &parts[i].indices, idx, count, 2, 2);
+        hgTempFree(ctx, idx);
+        if (!ok)
+            break;
+    }
+    if (ok) {
+        ok = hglBufferCreate(r, &vb, verts, n * 8, 4, 0);
+        if (ok)
+            ok = hglBufferCreate(r, &tb, tcs, n * 8, 4, 1);
+    }
+    hgTempFree(ctx, buf);
+    if (ok) {
+        mesh = hgAlloc(ctx, sizeof(HGLMesh), 0, 0, 0);
+        ok = mesh != 0;
+    }
+    if (!ok) {
+        for (i = 0; i < nparts; i++)
+            hglBufferDestroy(r, &parts[i].indices);
+        hglBufferDestroy(r, &vb);
+        hglBufferDestroy(r, &tb);
+        hgFree(ctx, parts);
+        return 0;
+    }
+    mesh->nparts = nparts;
+    mesh->parts = parts;
+    mesh->colors = 0;
+    mesh->vertices = vb;
+    mesh->texcoords = tb;
+    return mesh;
+}
+
+int hglMeshSetColors(HGLRenderer *r, HGLMesh *m, const void *colors)
+{
+    if (colors == 0) {
+        if (m->colors != 0) {
+            hglBufferDestroy(r, m->colors);
+            m->colors = (HGLBuffer *)colors;
+        }
+    } else if (m->colors == 0) {
+        HGLBuffer *b = hgAlloc(r->ctx, sizeof(HGLBuffer), 0, 0, 0);
+        int n = m->vertices.count >> 1;
+
+        if (b != 0 && hglBufferCreate(r, b, colors, n, 4, 4))
+            m->colors = b;
+        if (m->colors == 0) {
+            if (b != 0)
+                hgFree(r->ctx, b);
+            return 0;
+        }
+    } else
+        memcpy(m->colors->data, colors, m->colors->count * 4);
+    return 1;
+}
+
+void hglMeshDestroy(HGLRenderer *r, HGLMesh *m)
+{
+    int i;
+
+    for (i = 0; i < m->nparts; i++)
+        hglBufferDestroy(r, &m->parts[i].indices);
+    if (m->colors != 0) {
+        hglBufferDestroy(r, m->colors);
+        hgFree(r->ctx, m->colors);
+    }
+    hglBufferDestroy(r, &m->vertices);
+    hglBufferDestroy(r, &m->texcoords);
+    hgFree(r->ctx, m->parts);
+    hgFree(r->ctx, m);
+}
+
+void hglReadPixels(HGLRenderer *r, unsigned int *buf, int w, int h)
+{
+    int y;
+
+    glFinish();
+    for (y = 0; y < h; y++)
+        glReadPixels(0, h - y - 1, w, 1, GL_BGRA, GL_UNSIGNED_BYTE, buf + y * w);
+}
+
+int hglGetTextureMemory(HGLRenderer *r)
+{
+    return r->texMemory;
+}
+
+int hglHasError(HGLRenderer *r)
+{
+    return glGetError() != 0;
+}
+
+static void *hglFunctions[] = {
+    hglRendererCreate,
+    hglRendererDestroy,
+    hglSetViewport,
+    hglSetScissor,
+    hglSetColor,
+    hglSetTransform,
+    hglClear,
+    hglReadPixels,
+    hglSetStencilTest,
+    hglTextureCreate,
+    hglTextureDestroy,
+    hglTextureUpload,
+    hglMeshCreate,
+    hglMeshSetColors,
+    hglMeshDestroy,
+    hglDrawMeshBlended,
+    hglGetMaxTextureSize,
+    hglBeginCopy,
+    hglEndCopy,
+    hglBeginStencil,
+    hglResetStencil,
+    hglGetTextureMemory,
+    hglHasError,
+};
+
+void *hglGetFunctions(void)
+{
+    return hglFunctions;
+}
+
+typedef int img_lib_t;
+extern int img_lib_attach(img_lib_t *ilib);
+extern void img_lib_detach(img_lib_t ilib);
+
+typedef struct HGIImageLib {
+    img_lib_t lib;
+    void *ctx;
+    pthread_mutex_t mutex;
+} HGIImageLib;
+
+extern int hgMutexCreate(pthread_mutex_t *m) __asm__("FUN_0000f4f8");
+extern void hgMutexDestroy(pthread_mutex_t *m) __asm__("FUN_0000f528");
+
+HGIImageLib *hgiCreate(void *ctx);
+void hgiDestroy(HGIImageLib *l);
+extern void hgiLoadFile(void) __asm__("FUN_0000e094");
+extern void hgiLoadMemory(void) __asm__("FUN_0000e168");
+extern void hgiFunc3(void) __asm__("FUN_0000e208");
+extern void hgiFunc4(void) __asm__("FUN_0000e254");
+
+static void *hgiFunctions[] = {
+    hgiCreate,
+    hgiDestroy,
+    hgiLoadFile,
+    hgiLoadMemory,
+    hgiFunc3,
+    hgiFunc4,
+};
+
+void *hgiGetFunctions(void)
+{
+    return hgiFunctions;
+}
+
+void *hglGetNull(void)
+{
+    return 0;
+}
+
+HGIImageLib *hgiCreate(void *ctx)
+{
+    HGIImageLib *l = hgAlloc(ctx, sizeof(HGIImageLib), 0, 0, 0);
+
+    if (l == 0) {
+        hgOutOfMemory(ctx);
+        return 0;
+    }
+    l->ctx = ctx;
+    l->lib = 0;
+    if (img_lib_attach(&l->lib) != 0) {
+        hgError(ctx, 6, "Couldn't open image lib.");
+        hgFree(ctx, l);
+        return 0;
+    }
+    if (hgMutexCreate(&l->mutex))
+        return l;
+    hgError(ctx, 6, "Could't create mutex.");
+    img_lib_detach(l->lib);
+    hgFree(ctx, l);
+    return 0;
+}
+
+void hgiDestroy(HGIImageLib *l)
+{
+    hgMutexDestroy(&l->mutex);
+    img_lib_detach(l->lib);
+    hgFree(l->ctx, l);
 }

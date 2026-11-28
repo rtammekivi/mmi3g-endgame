@@ -9,11 +9,10 @@ generated from the firmware file.
   `libFF-T2K.so.2 libimg.so.1` before `0x46bbc` (`.dynstr` order). The GLES stub is built from `libGLES_CM.so.6`
   with soname `libGLES_CM.so.1`. crt objects are PIC but not `SHARED`; there is no libgcc object and
   `__fpscr_values` comes from libc. `usemsg` adds the `hb_high\libhybrid.so` note and `QNX_usage`.
-- `.comment` has three `GCC: (GNU) 3.4.4` entries, so three C units at most; each C object brings one and unit0
-  makes up the rest. Only the
+- `.comment` has three `GCC: (GNU) 3.4.4` entries, written by the build; the objects are `-fno-ident`. Only the
   first unit with `.rodata` gets `.p2align 3`.
-- Code is GCC 3.3.5 `-O -fno-delayed-branch -fPIC` (see `build.sh`). `0x46bbc` to the end is a separately built non-PIC object
-  (filled delay slots, text relocations), not yet looked at.
+- Code is `$GCC_3_3_QNX` `-O -fno-delayed-branch -fPIC -ffunction-sections`. `0x46bbc` to the end is a separately
+  built non-PIC object (filled delay slots, text relocations), not yet looked at.
 - `jni.c` (`0x758c`-`0xc31c`, `.rodata` `0x47960`-`0x4797c`) is the JNI glue in one unit: the a2dg and hwg
   wrappers, the array and string accessors the core calls through the descriptors, and the `commons` natives.
   Wrappers are `if (h == -1) return 0;` (`||` for two handles), `ctx = *(void **)h`, the `HGJArray`/`HGJString`
@@ -23,7 +22,8 @@ generated from the firmware file.
   `HGJArray.type` selects the Release function (byte, short, int, float), `write` its mode (`0` or `JNI_ABORT`).
 - `platform.c` (from `0xc31c`, `.rodata` from `0x4797c`) is the OpenGL ES renderer (`hgl.h`): extension checks,
   the `GL_OES_vertex_buffer_object` and `GL_NV_register_combiners` entry points, state, viewport and textures.
-  Helpers shared by two functions (texture bind, power-of-two rounding) are `static __inline__`.
+  Helpers shared by two functions (texture bind, power-of-two rounding) are `static __inline__`. Its `.data` is the
+  two function tables the core reaches through `hglGetFunctions` and `hgiGetFunctions` (`0x4b948`-`0x4b9bc`).
 
 ## Parked
 
@@ -40,3 +40,5 @@ generated from the firmware file.
   one for the bind and `GL_LINEAR` calls, one for `GL_NEAREST`; the wrap calls recompute it. Ours spills the index.
   The bind inline, a nested filter inline, a select inline around bind and `GL_LINEAR`, and the bind written out
   with only `GL_NEAREST` inline get no closer.
+- `hglMeshCreate` (465 of 586): a first pass. The zeroed buffers as initializers and the counters declared before
+  them got the prologue close; the frame slots of `buf` and its views still differ.

@@ -8,6 +8,7 @@ typedef int GLint;
 typedef int GLsizei;
 typedef unsigned int GLuint;
 typedef float GLfloat;
+typedef float GLclampf;
 typedef int GLfixed;
 typedef int GLintptr;
 typedef int GLsizeiptr;
@@ -24,6 +25,10 @@ typedef void GLvoid;
 #define GL_ALPHA 0x1906
 #define GL_RGB 0x1907
 #define GL_NONE 0
+#define GL_ALWAYS 0x0207
+#define GL_GREATER 0x0204
+#define GL_REPLACE 0x1e01
+#define GL_STENCIL_BUFFER_BIT 0x0400
 #define GL_SMOOTH 0x1d01
 #define GL_COLOR_ARRAY 0x8076
 #define GL_LINEAR 0x2601
@@ -103,6 +108,10 @@ extern void glViewport(GLint x, GLint y, GLsizei w, GLsizei h);
 extern void glScissor(GLint x, GLint y, GLsizei w, GLsizei h);
 extern void glColor4f(GLfloat r, GLfloat g, GLfloat b, GLfloat a);
 extern void glClearStencil(GLint s);
+extern void glFinish(void);
+extern GLenum glGetError(void);
+extern void glReadPixels(GLint x, GLint y, GLsizei w, GLsizei h, GLenum format, GLenum type, GLvoid *pixels);
+extern void glAlphaFunc(GLenum func, GLclampf ref);
 extern void glStencilFunc(GLenum func, GLint ref, GLuint mask);
 extern void glStencilOp(GLenum fail, GLenum zfail, GLenum zpass);
 extern void glDrawElements(GLenum mode, GLsizei count, GLenum type, const GLvoid *indices);
@@ -180,5 +189,17 @@ typedef struct HGLMesh {
     HGLBuffer *colors;
     int nparts;
 } HGLMesh;
+
+typedef struct HGLQuad {
+    HGLTexture *texture;
+    int sx;
+    int sy;
+    int sw;
+    int sh;
+    float x;
+    float y;
+    float w;
+    float h;
+} HGLQuad;
 
 #endif

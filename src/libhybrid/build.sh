@@ -38,7 +38,7 @@ stub "$ifs/proc/boot/libc.so.2" libc.so.2
 
 objects=($(awk '$1=="object" {print $2}' "$root/layout/libhybrid.link"))
 mkdir -p objs
-gcc=$GCC_3_3_5/gcc
+gcc=$GCC_3_3_QNX/gcc
 for name in "${objects[@]}"; do
     case $name in @*) continue ;; esac
     "$gcc/xgcc" -B"$gcc/" -m4 -ml -fno-leading-underscore -nostdinc -I"$QNX_INCLUDE" -I"$root/src/libsysutil/include" \
