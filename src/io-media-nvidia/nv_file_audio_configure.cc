@@ -1,12 +1,33 @@
-/* asmtree-cflags: -gcc=q3.3 -O2 -fomit-frame-pointer -frename-registers */
+/* asmtree-cflags: -gcc=q3.3 -O2 -fomit-frame-pointer -frename-registers -nopad */
 /* asmtree-syms: fprintf=0x0804557c _Znaj=0x08044fdc atexit=0x08045b1c memcpy=0x0804524c strlen=0x08045d20 _ZNSs6assignEPKcj=0x08044fe8 __gxx_personality_sj0=0x08045c24 _Unwind_SjLj_Register=0x08295200 _Unwind_SjLj_Unregister=0x082952a0 _Unwind_SjLj_Resume=0x082958a0 */
-#include "../nv_file_audio.h"
+#include "nv_file_audio.h"
 
 extern const char s_fa_demux_failed[] __asm__("s_082a9950");
 extern const char s_fa_conf_failed[] __asm__("s_082a997c");
 extern const char s_fa_audio_failed[] __asm__("s_082a99a8");
 
 __asm__(".set _ZN8NvFaConfC1Ev, FUN_080e0280");
+
+inline void *operator new(unsigned int, void *p) { return p; }
+
+struct NvTraceInit {
+    int x0;
+    int x4;
+    int level;
+    const int size;
+    char *buf;
+    NvTraceInit() : x0(1), x4(0), level(3), size(0x2000), buf((char *)_Znaj(0x2000)) {}
+};
+
+static inline struct nv_trace *nv_trace_init(void)
+{
+    if (nv_trace_guard == 0) {
+        new (&nv_trace_obj) NvTraceInit;
+        nv_trace_guard = 1;
+        atexit(nvcap_trace_tcf);
+    }
+    return &nv_trace_obj;
+}
 
 int nv_file_audio_configure(NvFileAudio *const f, const char *url, int arg) __asm__("FUN_080ccee0");
 int nv_file_audio_configure(NvFileAudio *const f, const char *url, int arg)
@@ -30,7 +51,7 @@ int nv_file_audio_configure(NvFileAudio *const f, const char *url, int arg)
     if (!f->conf.channels || !f->conf.rate)
         return 0x80000018;
     if (NV_FAILED(r)) {
-        nv_trace_print(nv_trace_get(), 1, s_fa_conf_failed);
+        nv_trace_print(nv_trace_init(), 1, s_fa_conf_failed);
         return r;
     }
     if (r == 0) {

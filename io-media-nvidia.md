@@ -673,14 +673,6 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   pointers in a local right before the call; `NvAtapi::Command` as a real virtual (slot 6) rather than a
   function-pointer wrapper; results as `bool ok = ... >= 0`; unrolled byte copies; helpers returning `void`
   (`css_lfsr`) when their result is unused.
-- `FUN_080ccee0` (FileAudio Configure, `src/io-media-nvidia/park/file_audio_configure.cc`): 2 halfwords, in the
-  `conf` failure trace (`nv_trace_get` inline), the only one of the three with a SjLj call-site store before
-  `_Znaj`: the original loads `_Znaj`'s address before `0x2000`, ours after, because the alias-set-0 call-site
-  store has an output dependence on the `size` store and raises the `0x2000` load to a tie with it. The
-  closing stores (`start`, `saved`, `pts`, `speed` in that source order) and the `started = 0` path (`started` in
-  a union) match. Ruled out there: `rc` for the second result, `r < 0`, `conf->` for the checks, a `t` local for
-  the trace, `else if`, `started = 1` plain or through the union, an empty `__asm__ volatile` after `memcpy`
-  (6 halfwords).
 - FileAudio (`nv_file_audio.h`, vtable 0x82a96a4): store and load order in these units comes from alias sets. A field
   written through a union (`id`, `speed`/`saved`, `sink`, `started`, `((NvFaTime *)&f->pts)->t`) gets alias set 0
   and stays ordered against the SjLj stack slots; the plain field moves past them. In PlayStart the plain
@@ -688,6 +680,9 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   keeps both before the `NvFaScope` reload without making `pts` depend on `running` (the priorities tie and the
   `pts` base load goes first). Read the priorities off `-dR -fsched-verbose=6` (the `prio` column of the
   dependence table).
+- The inlined NvTrace init in an SjLj block before `_Znaj` (Configure's `conf` failure) needs `size` as a `const`
+  member set by a constructor (`NvTraceInit` placed with a non-`throw()` placement new): otherwise the `size` store
+  has an output dependence on the call-site store and the `0x2000` load outranks the `_Znaj` address load.
 
 ## NVIDIA DSP decoder and mixer classes (0x81439c0 on)
 
@@ -964,10 +959,15 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   materialises `err >> 31` with `shld` + `tst`; `FUN_081923c0` sink load order), `nv_spu_scope_open.cc` (SjLj `FUN_08193160`/`FUN_08193360`/`FUN_081934c0`, LSDAs from
   0x837cff8: scheduling and r1/r3 renames), `nv_spu_palette.cc` (`FUN_08193aa0`: `@(r0,src)` indexing with r0 += 3
   vs post-increment), `nv_spu_clear.cc` (SjLj `FUN_08193d40`, one try).
-- `FUN_0818ee00` (shared DSP decoder Open, SjLj, LSDA 0x837cf0a, `park/nvdec_base_open.cc`): normalized-identical
-  but for sched2 order in four places: the `&m->priv` spill store against the `sink` reload after the new-expression,
-  the `c_str()` data load against the `&m->priv` reload before the codec load, and the `0x2000` load with its `size`
-  store in the last two inlined trace inits (the original stores `x0`, `x4`, `level`, `size` in that order there).
+- `FUN_0818ee00` (shared DSP decoder Open, SjLj, LSDA 0x837cf0a, `park/nvdec_base_open.cc`): 6 halfwords, two
+  sched2 spots. The trace inits match with the const-`size` constructor (`FpTraceInit`, placement new with a tag so
+  `<new>`'s `throw()` one is not used). Left: (1) after the new-expression the `&m->priv` spill store (prio 1) and the
+  `sink` reload (prio 4, feeds `tst` and its own spill): the original stores first. Reading `sink` through a union
+  (alias set 0) makes the reload depend on the spill and gets that pair right, but raises the whole `&m->priv`
+  chain and reorders the block above (13 halfwords); an empty `__asm__ volatile` after the assignment gives 13,
+  a `FpSink *s` local with it 282. (2) before the codec load, the `&m->priv` reload (prio 47, heads the `sink` and
+  vtable chain) against the `c_str()` data load (prio 43, only its spill after it): both depend on the byte store
+  before them and are ready in the same cycle, so the original's order needs a priority the source does not give.
   `int Stop()`, `FpMedia *const m`, `NV_FAILED` on the SetInfo result (it still compiles to `cmp/pz`) and
   `__builtin_expect(!sink, 0)` got it there. Ruled out: a member function on `this`, locals for the priv block, sink
   and name, other callee and parameter types, `-fno-strict-aliasing`, `-fno-gcse`, `-fno-sched-*`;
