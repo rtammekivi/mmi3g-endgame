@@ -7,7 +7,14 @@ namespace NDrvUpd
 {
     enum tAtaCmdStates
     {
-        eAtaCmdIdle = 0x800
+        eAtaCmdIdle = 0x800,
+        eAtaCmdEject = 0x810,
+        eAtaCmdReset = 0x820,
+        eAtaCmdPLoad = 0x830,
+        eAtaCmdELoad = 0x840,
+        eAtaCmdStatus = 0x850,
+        eAtaCmdBusy = 0x860,
+        eAtaCmdSpeed = 0x870
     };
 
     struct tDrvStates
