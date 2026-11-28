@@ -1,3 +1,10 @@
+# Branches
+
+- `source` rebuilds the firmware 1:1, byte for byte: only work that moves code to source (asm into C/C++, matching,
+  its build and docs) goes there.
+- `main` is `source` plus improvements (functional changes to the firmware). Merge `source` into `main` after every
+  `source` commit; never merge `main` into `source`.
+
 # Java
 
 `JAVA-BYTE-MATCH.md` is the procedure for rebuilding firmware Java byte for byte: the components (HMI and libraries in
