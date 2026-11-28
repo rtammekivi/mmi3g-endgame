@@ -910,8 +910,8 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   rd_str (one `mov #-31` hoisted), rd_line, wr_u16/u32 (vtable load before the swap), wr_u64 (r14 vs r13), wr_line),
   `nv_fk_pair_ok/first/second.cc` (`FUN_08175f80`/`FUN_081762c0`/`FUN_08176600`: r2 vs r1/r0 around `not`; pair_ok
   re-materialises the `>= 0` as 0/1), `nv_fk_rate_probe.cc` (`FUN_08178f40`: fr2/fr3 around fdiv/fmul and the
-  last two stores; `-fno-strict-aliasing` fixes the stores, `10000.0 * r`, a double `r` and one expression don't
-  move the fdiv to fr2).
+  last two stores; `-fno-strict-aliasing` fixes the stores, `10000.0 * r`, a double `r`, one expression and `r /=
+  delta` don't move the fdiv to fr2 or load 10000.0 into dr6 before the `fcnvsd`).
 - The listener notify (`if (listener && id != -1) listener->notify(id, ev)`) loads id into r2 and copies it to r0
   for `cmp/eq #-1` because `notify` returns `int`: its call address takes r0 (`nv_fk_player_src_*.cc`). The
   same holds for any `mov.l @(r0,rN),r2; mov r2,r0; cmp/eq #-1,r0` before a virtual call through r0.
