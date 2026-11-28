@@ -3229,7 +3229,9 @@ and its choices say what the source was.
   different choice shifts every later one. Fix the first differing register, not the later ones.
 - A call address restricted to call-saved registers (`mov.l f,r8; jsr @r8`) had its pseudo in r0, which reload
   picks when the call's value is used or just returned in r0: the callee returns `int`. An address in a low
-  scratch register (`jsr @r3`) means a `void` callee.
+  scratch register (`jsr @r3`) means a `void` callee. The same r0 pseudo pushes an argument out of r0: a value
+  loaded into r2 and copied to r0 for `cmp/eq #imm` before such a call (`if (l && id != -1) l->notify(id, ev)`)
+  means the callee returns `int` (`nv_fk_player_src_a.cc`).
 - A temporary that sits in an argument register the call doesn't seem to need (`mov.l @r11,r6; mov.l @(20,r6),r5`
   before a two-argument call) is a further argument: hard-register arguments are not renamed.
 - To see the chains, ticks and available sets, build a diagnostic stock 3.3.5 (it renames like QNX's, only the
