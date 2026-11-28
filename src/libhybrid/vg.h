@@ -10,6 +10,9 @@ typedef VGHandle VGPaint;
 
 #define VG_MATRIX_MODE 0x1100
 #define VG_FILL_RULE 0x1101
+#define VG_IMAGE_QUALITY 0x1102
+#define VG_BLEND_MODE 0x1104
+#define VG_IMAGE_MODE 0x1105
 #define VG_RENDERING_QUALITY 0x1103
 #define VG_SCISSOR_RECTS 0x1106
 #define VG_STROKE_LINE_WIDTH 0x1110
@@ -18,8 +21,14 @@ typedef VGHandle VGPaint;
 #define VG_STROKE_MITER_LIMIT 0x1113
 #define VG_STROKE_DASH_PATTERN 0x1114
 #define VG_STROKE_DASH_PHASE 0x1115
+#define VG_TILE_FILL_COLOR 0x1120
 #define VG_CLEAR_COLOR 0x1121
+#define VG_MASKING 0x1130
 #define VG_SCISSORING 0x1131
+#define VG_PIXEL_LAYOUT 0x1140
+#define VG_FILTER_FORMAT_LINEAR 0x1150
+#define VG_FILTER_FORMAT_PREMULTIPLIED 0x1151
+#define VG_FILTER_CHANNEL_MASK 0x1152
 #define VG_MAX_DASH_COUNT 0x1161
 #define VG_MAX_COLOR_RAMP_STOPS 0x1164
 
@@ -79,6 +88,7 @@ extern void vgDrawPath(VGPath path, int modes) __asm__("FUN_00028cbc");
 extern VGPaint vgCreatePaint(void) __asm__("FUN_00029b24");
 extern void vgDestroyPaint(VGPaint paint) __asm__("FUN_00029bd0");
 extern void vgSetPaint(VGPaint paint, int modes) __asm__("FUN_00029c64");
+extern VGPaint vgGetPaint(int mode) __asm__("FUN_00029d80");
 extern void vgSetColor(VGPaint paint, unsigned rgba) __asm__("FUN_00029df4");
 extern unsigned vgGetColor(VGPaint paint) __asm__("FUN_00029f1c");
 extern int vguLine(VGPath path, float x0, float y0, float x1, float y1) __asm__("FUN_0003e178");

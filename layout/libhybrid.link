@@ -197,6 +197,7 @@ object paint .text 00011134 000112b0
 object path .text 000112b0 00012154 .rodata 00047e30 00047f74
 object radialgradientpaint .text 00012154 0001239c .bss 0004bde8 0004be24
 object solidpaint .text 0001239c 00012408
+object targetmanager .text 00012408 00013464 .data 0004ba1c 0004ba30
 object transform .text 00013464 00013aa4 .rodata 00047f74 00047f98
 object @libimg .text 00046bbc 00046bbc
 textalign 2

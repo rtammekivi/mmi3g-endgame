@@ -1,11 +1,11 @@
 #include "a2dg.h"
 
-extern void *hgTargetManagerCreate(void *ctx) __asm__("FUN_000126d0");
-extern void hgTargetManagerDestroy(void *tm) __asm__("FUN_00012870");
-extern void hgTargetManagerRelease(void *tm) __asm__("FUN_00013220");
-extern int hgTargetManagerBind(void *tm, void *target) __asm__("FUN_00013298");
-extern int hgTargetManagerHeight(void *tm) __asm__("FUN_00013444");
-extern int hgTargetManagerWidth(void *tm) __asm__("FUN_00013454");
+extern void *hgTargetManagerCreate(void *ctx);
+extern void hgTargetManagerDestroy(void *tm);
+extern void hgTargetManagerRelease(void *tm);
+extern int hgTargetManagerBind(void *tm, void *target);
+extern int hgTargetManagerHeight(void *tm);
+extern int hgTargetManagerWidth(void *tm);
 
 typedef struct A2DGGraphics2D {
     void *ctx;

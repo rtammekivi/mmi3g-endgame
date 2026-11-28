@@ -47,7 +47,10 @@ generated from the firmware file.
   ahead of their function's strings, so they are file-scope, declared at the top and defined at the end. Failed
   reallocations are `if (o != 0) { ... } else { error }`. The parameter arrays of the gradient setters are
   function-scope statics in `.bss`.
-  `solidpaint.c` ends at `0x12408`; the target manager behind it (to `0x13464`) is not placed yet.
+- `targetmanager.c` (`0x12408`-`0x13464`, `.data` the pbuffer attributes `0x4ba1c`-`0x4ba30`) keeps one EGL
+  surface per bound image in ten slots, evicting the oldest. Its EGL is the library's own (`hgegl.h`, from
+  `0x1e774`), not libEGL. Attribute lists are filled through a pointer (`*a++ = ...`); a switch value only used in
+  one store is an inline helper. `if (s != tm->current) { ... } return 0;` gives the shared `return 0`.
 - `transform.c` (`0x13464`-`0x13aa4`, `.rodata` `0x47f74`-`0x47f98`) covers the matrix helpers and the Transform
   natives up to `multiply`; `postTranslate`, `postRotate` and `postScale` behind it are still asm. The product
   only matches with every operand read into a local in the original's load order.
@@ -56,6 +59,13 @@ generated from the firmware file.
 
 - `A2DGPath_appendData` (96 of 350): parked at first sight for its switch table (`9`-`12` swapped in pairs).
   Its C keeps the strings in order.
+- `hgTargetManagerChooseConfig` (6 of 112): the original reloads `n` from its slot after the `alloca` for the
+  count argument (`r11`, shared with the loop index); ours reuses the register it computed the size from. A VLA
+  (block or function scope) saves `sp`; `i = n` after the alloca gets this close.
+- `hgTargetManagerRelease` (26 of 58), `hgTargetManagerBind` (174 of 202): the original stores the image flags
+  twice (`&= ~0x80`, then `|= 8`), ours merges them into one store; plain fields, bitfields, a pointer to the
+  field and an inline helper all merge. Bind also tests the lock bits with `negc` into `r9`/`r3` and hoists
+  `t->buffer`, the size, the stamps and the clock out of the slot loop; locals for them made it longer.
 - `GradientPaint_setStopList`, `Path_appendData`, `Path_getPointAndTangentOnPath` (7 of 70-74): the two-array
   wrappers. The original keeps `ctx` in `r8` and the handle in `r9`, ours the other way round. Declaring `ctx`
   first, an array of descriptors, temporaries, a pointer local, an inline init and block scope don't change it.
