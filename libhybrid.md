@@ -87,6 +87,10 @@ generated from the firmware file.
   to the zero stores of the locals declared after it. A `return` inside the `if` whose branch skips it shows as
   a branch past the following code. A stack pop that comes straight after a call, ahead of the next store, is
   the call wrapped in an inline function (`A2DGGraphics2D_create`'s `hgObjectInit`).
+- `error.c` (`0x19b98`-`0x19c34`) is the `HGError` helpers; a result register set to `0` on every path is a
+  `switch` with `case 0: return 0;`. `loadqueue.c` (`0x19c34`-`0x1a184`, `.rodata` `0x485bc`-`0x485d8`) is the
+  loader thread and its two batch lists, ending with its own context getter. A loop test reached from the bottom
+  that jumps back to a test at the top of the body is a `for` with `if (...) break;` first.
 
 ## Parked
 

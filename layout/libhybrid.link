@@ -207,6 +207,8 @@ object drawable .text 00016620 000185e4 .rodata 00048398 00048478
 object font .text 000185e4 00018f1c .rodata 00048478 000484c4
 object glyphcache .text 00018f1c 000196a4 .rodata 000484c4 000485a8
 object hash .text 000196a4 00019b98 .rodata 000485a8 000485bc
+object error .text 00019b98 00019c34
+object loadqueue .text 00019c34 0001a184 .rodata 000485bc 000485d8
 object @libimg .text 00046bbc 00046bbc
 textalign 2
 gotwalk single

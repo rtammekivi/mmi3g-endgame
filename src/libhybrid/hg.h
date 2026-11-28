@@ -15,9 +15,9 @@ typedef struct HGError {
     char msg[128];
 } HGError;
 
-extern int hgErrorInit(HGError *e) __asm__("FUN_00019b98");
-extern int hgErrorSet(HGError *e, int code, const char *msg) __asm__("FUN_00019bb0");
-extern int hgErrorReport(HGError *e, void *ctx) __asm__("FUN_00019be4");
+int hgErrorInit(HGError *e);
+int hgErrorSet(HGError *e, int code, const char *msg);
+int hgErrorReport(HGError *e, void *ctx);
 
 extern unsigned hgStrLen(const char *s) __asm__("FUN_0001c338");
 extern void hgStrCpy(char *d, const char *s) __asm__("FUN_0001c354");
