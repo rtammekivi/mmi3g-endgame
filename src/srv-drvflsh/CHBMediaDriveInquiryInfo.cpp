@@ -21,13 +21,14 @@ CHBMediaDriveInquiryInfo::~CHBMediaDriveInquiryInfo()
 
 void CHBMediaDriveInquiryInfo::setData(const unsigned char *data, unsigned int size)
 {
-    bool valid = (data != 0 && size != 0);
-    if (valid) {
-        if (size > mSize)
-            size = mSize;
-        memcpy(mpData, data, size);
-    } else
+    if (data != 0 && size != 0) {
+        unsigned int length = size;
+        if (length > mSize)
+            length = mSize;
+        memcpy(mpData, data, length);
+    } else {
         memset(mpData, 0, mSize);
+    }
 }
 
 CHBMediaDriveString CHBMediaDriveInquiryInfo::getVendorId() const

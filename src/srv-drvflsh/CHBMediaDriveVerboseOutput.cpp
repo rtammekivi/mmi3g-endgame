@@ -6,7 +6,7 @@
 extern char *__progname;
 
 CHBMediaDriveVerboseOutput::CHBMediaDriveVerboseOutput()
-    : mEnabled(0), mUseStdOut(1)
+    : mEnabled(false), mUseStdOut(true)
 {
 }
 
@@ -45,15 +45,13 @@ int CHBMediaDriveVerboseOutput::printFSLog(const char *format, va_list args) con
     return ret;
 }
 
-int CHBMediaDriveVerboseOutput::printF(const char *format, ...) const
+void CHBMediaDriveVerboseOutput::printF(const char *format, ...) const
 {
-    int ret;
     va_list args;
     va_start(args, format);
-    if (mUseStdOut != 0)
-        ret = printFStdOut(format, args);
+    if (mUseStdOut)
+        printFStdOut(format, args);
     else
-        ret = printFSLog(format, args);
+        printFSLog(format, args);
     va_end(args);
-    return ret;
 }

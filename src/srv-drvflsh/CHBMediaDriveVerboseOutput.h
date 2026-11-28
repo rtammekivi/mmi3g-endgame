@@ -15,7 +15,7 @@ public:
 
     ~CHBMediaDriveVerboseOutput();
 
-    int printF(const char *format, ...) const;
+    void printF(const char *format, ...) const;
     int printFStdOut(const char *format, va_list args) const;
     int printFSLog(const char *format, va_list args) const;
 
@@ -27,8 +27,14 @@ private:
     CHBMediaDriveVerboseOutput();
 
     CHBMediaDriveSystemTime mSystemTime;
-    int mEnabled;
-    int mUseStdOut;
+    bool mEnabled;
+    bool mUseStdOut;
 };
+
+#define HBVERBOSE(...)                                                                                       \
+    do {                                                                                                   \
+        if (CHBMediaDriveVerboseOutput::getInstance().isEnabled())                                         \
+            CHBMediaDriveVerboseOutput::getInstance().printF(__VA_ARGS__);                                 \
+    } while (0)
 
 #endif
