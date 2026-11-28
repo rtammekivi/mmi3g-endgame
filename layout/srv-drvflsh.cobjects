@@ -11,3 +11,4 @@
 08060548 src/srv-drvflsh/CHBMediaDriveSystemTime.cpp .gnu.linkonce.r._ZTV23CHBMediaDriveSystemTime=080701f4
 080605e4 src/srv-drvflsh/CHBMediaDriveVerboseOutput.cpp .rodata=08070204
 08061620 src/srv-drvflsh/NDrvUpd.cpp .bss=08093830
+080618f0 src/srv-drvflsh/hbslog.c .rodata=08070818
