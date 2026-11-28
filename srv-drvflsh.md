@@ -11,8 +11,8 @@ procedure is in `WHOLE-BINARY.md`.
 - Link order: `crt1 crti crtbegin libc.so.2`, then the objects in `.text` order, slog (`object slog` in the link
   description), `crtend crtn`. `.comment` tags give the object list: crtbegin, 30 Harman units (3.4.4), 7 Dinkumware
   objects (`3.3.1 (qnx-nto)`, `src/libcpp`), 14 libsupc++/unwinder objects (3.4.4), slog (2.95.3), crtend.
-- The Dinkumware objects are `src/libcpp`'s build, placed by `layout/srv-drvflsh.libcpp` with their own `.comment`
-  stripped (the `.comment` unit keeps theirs). `newop` repeats `newaop`'s `bad_alloc` typeinfo; both copies get the
+- The Dinkumware objects are `src/libcpp`'s build, placed by `layout/srv-drvflsh.libcpp`. The C objects' `.comment`
+  is stripped and the `.comment` unit keeps every tag but crtbegin's, slog's and crtend's. `newop` repeats `newaop`'s `bad_alloc` typeinfo; both copies get the
   same address and ld keeps the first.
 - Harman's C++ is `$GCC_3_4_4_SJLJ` `-m4a -Os -fdelayed-branch -fomit-frame-pointer -fno-builtin -fno-crossjumping
   -fno-regmove -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop`, unit-at-a-time, exceptions on, one class per file
@@ -34,6 +34,20 @@ procedure is in `WHOLE-BINARY.md`.
   `initPassThroughStructure` defined after them, each comes out `C1 C2` and the constructors in reverse
   definition order.
 - `isOpened() == true` (an inline `mpFile != 0`) is the `negc`/`cmp/eq #1` test of `CHBMediaDriveFile`.
+- An unnamed 4-byte constant in `.rodata` after a function's strings is a `static const` local of that function
+  (`getUpdateResultCategory`'s count of `msUpdateResultCotegories`), emitted with the function. A 2-byte one
+  before a function's strings is the same (`FTenDVBase::getMediaBCAcode`'s `0xc0`).
+- `(a < b) & flag` (non-short-circuit) is the `movt`/`and` loop test; the firmware writes loop bounds as
+  `count > i` (`cmp/hi`) where `i < count` gives `cmp/hs`.
+- A unit with a static object array (`FTenDV05`'s IdStrings) gets `.ctors`/`.dtors` slots: give their addresses in
+  the cobjects line like the other sections.
+- A unit's `__tcf_0` can sit at the end of the previous unit's range (`FTenDV04` starts at its `__tcf_0`,
+  0x08051228, not at its first method).
+- In a sjlj frame, a constant that equals a variable already in memory is loaded from that variable:
+  `FTenDV0115::setDriveSpeed` stores `*speed` (known 1) as the call-site index and `updateDriveFirmware` passes
+  `open()`'s result as the page count 1.
+- `SHBFirmwareUpdatePage page = {0x20000, &crc}` stores `0x20000` and `0`, then `&crc`; all-constant
+  initializers are copied from `.rodata` instead.
 - `bool` is four bytes (QNX's `BOOL_TYPE_SIZE`): `CHBMediaDriveCRC::mReflected` is a `mov.l`, passed on to a
   `bool` parameter as is.
 - A constructor's `C2` comes before its `C1` unless a call to `C1` was built earlier in the unit: the CRC header's
@@ -54,3 +68,19 @@ Bodies spliced from `layout/srv-drvflsh.park`:
   in `r6` and the table value in `r7` (ours swap them) and takes the zero for the entry test from `index`'s `r12`.
   Tried the declaration order of `crc`, `index` and `i`, `for` against `while`, a `value` local and both
   `getValue` shapes (an early `return` or `?:` is much worse).
+- `CHBMediaDriveSpecificImplBase::loadFirmwareFile` (0x0805f8ac): 832 bytes against 844, register allocation and
+  spills: the firmware keeps `totalBytesRead`, `ok` and the buffer in stack slots from the start, the file in `r14`
+  and `bufferSize` in `r9`, and reloads `1` for the guard store where ours reuses the `seek() == true` result. The
+  retry read is written out twice (its size is `fileSize - totalBytesRead`), both tests non-short-circuit.
+- `CHBMediaDriveSpecificImplBase::checkFileCRCAndCalcDriveCRC` (0x0805fbf8): 524 bytes against 580, a sjlj frame
+  with every local in memory; the firmware copies the stack arguments (`type`, `pages`, `pageCount`) into frame
+  slots first and has 16 bytes more frame, probably a current-page pointer (`pages + pageIndex`).
+- `CHBMediaDriveFTenDV0115::updateDriveFirmware` (0x08050448) and `CHBMediaDriveFTenDVBase::updateDriveFirmware`
+  (0x08052b10): 7 halfwords differ in each, all scheduling of `fileCRC` (`r7`): the firmware stores the four
+  argument registers in order and loads `fileCRC` for `checkFileCRCAndCalcDriveCRC` before the call-site store;
+  ours stores `r7` first and loads it after `r5`.
+- `CHBMediaDriveFTenDVBase::getMediaBCAcode` (0x08053780): 1264 bytes against 1260, only the clamp of `code` to
+  the BCA length: the firmware loads `code` into `r2`, compares its sign extension and overwrites `r2` with the
+  length when `code >= length`, then stores; `?:` puts the length in the delay slot and copies `r2` after it,
+  `if (code >= length) code = length;` stores only on that path, and a `size` local keeps the length in a
+  register.

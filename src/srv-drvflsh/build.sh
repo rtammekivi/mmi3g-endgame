@@ -71,6 +71,7 @@ while read -r addr file rest; do
     sh4-unknown-linux-gnu-nm -g --defined-only "c/$name.o" | awk '{print $3}' | sort -u |
         comm -23 - exports.txt | sed 's/^/\t.hidden /' >> "c/$name.s"
     "${as[@]}" --isa=sh4a -o "c/$name.o" "c/$name.s"
+    sh4-unknown-linux-gnu-objcopy -R .comment "c/$name.o"
     echo "$name c/$name.o $addr$sections" >> cplace.txt
 done < <(cat "$cobjects" 2>/dev/null || true)
 "$root/src/libcpp/build.sh" "$out/libcpp" > /dev/null
@@ -112,7 +113,7 @@ sort -u extern.txt | awk 'NR==FNR {def[$1]=1; next} FILENAME=="undefined.txt" {u
     defined.txt undefined.txt - > need.txt
 python3 "$root/tools/linkasm.py" --pic "$original" --object-refs --objects objs --placement placement.txt --need-file need.txt \
     "$image" "$gen" link.txt units
-python3 -I "$root/tools/comment_unit.py" "$original" 18 $((37 + 18 * $(grep -c "^c_" cplace.txt))) units/comment.s
+python3 -I "$root/tools/comment_unit.py" "$original" 18 37 units/comment.s
 for u in units/unit*.s units/align.s units/comment.s; do
     [ -f "$u" ] || continue
     "${as[@]}" --isa=sh4a --no-pad-sections -o "${u%.s}.o" "$u"

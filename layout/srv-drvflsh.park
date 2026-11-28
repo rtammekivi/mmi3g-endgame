@@ -1,2 +1,310 @@
 == park/_ZN16CHBMediaDriveCRC7calcCRCERKNS_17CHBCRCLookupTableEPKhj
 @half f550 f5cc
+== park/_ZNK29CHBMediaDriveSpecificImplBase16loadFirmwareFileER17CHBMediaDriveFilePhj
+@half 1f8ac 1fbb4
+@word 1fbb4
+@word 1fbb8
+@word 1fbbc
+@word 1fbc0
+@word 1fbc4
+@word 1fbc8
+@word 1fbcc
+@word 1fbd0
+@word 1fbd4
+@word 1fbd8
+@word 1fbdc
+@word 1fbe0
+@word 1fbe4
+@word 1fbe8
+@word 1fbec
+@word 1fbf0
+@word 1fbf4
+== park/_ZNK29CHBMediaDriveSpecificImplBase27checkFileCRCAndCalcDriveCRCEPKhjjN16CHBMediaDriveCRC8CRCTypesEPKNS_21SHBFirmwareUpdatePageEj
+@half 1fbf8 1fdc8
+@word 1fdc8
+@word 1fdcc
+@word 1fdd0
+@word 1fdd4
+@word 1fdd8
+@word 1fddc
+@word 1fde0
+@word 1fde4
+@word 1fde8
+@word 1fdec
+@word 1fdf0
+@word 1fdf4
+@word 1fdf8
+@word 1fdfc
+@word 1fe00
+@word 1fe04
+@word 1fe08
+@word 1fe0c
+@word 1fe10
+@word 1fe14
+@word 1fe18
+@word 1fe1c
+@word 1fe20
+@word 1fe24
+@word 1fe28
+@word 1fe2c
+@word 1fe30
+@word 1fe34
+@word 1fe38
+== park/_ZN23CHBMediaDriveFTenDV011519updateDriveFirmwareERK24CHBMediaDriveAtapiDeviceRK19CHBMediaDriveStringjN16CHBMediaDriveCRC8CRCTypesE
+@half 10448 10648
+@word 10648
+@word 1064c
+@word 10650
+@word 10654
+@word 10658
+@word 1065c
+@word 10660
+@word 10664
+@word 10668
+@word 1066c
+@word 10670
+@word 10674
+@word 10678
+@word 1067c
+@word 10680
+@word 10684
+@word 10688
+@word 1068c
+@word 10690
+@word 10694
+@word 10698
+@half 1069c 107b0
+@word 107b0
+@word 107b4
+@word 107b8
+@word 107bc
+@word 107c0
+@word 107c4
+@word 107c8
+@word 107cc
+@word 107d0
+@word 107d4
+@word 107d8
+@half 107dc 10988
+@word 10988
+@word 1098c
+@word 10990
+@word 10994
+@word 10998
+@word 1099c
+@word 109a0
+@word 109a4
+@word 109a8
+@word 109ac
+@half 109b0 10b5c
+@word 10b5c
+@word 10b60
+@word 10b64
+@word 10b68
+@word 10b6c
+@word 10b70
+@word 10b74
+@word 10b78
+@word 10b7c
+@word 10b80
+@half 10b84 10d5c
+@word 10d5c
+@word 10d60
+@word 10d64
+@word 10d68
+@word 10d6c
+@word 10d70
+@word 10d74
+@word 10d78
+@word 10d7c
+@word 10d80
+@word 10d84
+@half 10d88 10f4c
+@word 10f4c
+@word 10f50
+@word 10f54
+@word 10f58
+@word 10f5c
+@word 10f60
+@word 10f64
+@word 10f68
+@word 10f6c
+@word 10f70
+@word 10f74
+@word 10f78
+@word 10f7c
+@word 10f80
+@word 10f84
+@half 10f88 11080
+@word 11080
+@word 11084
+@word 11088
+@word 1108c
+@word 11090
+@word 11094
+@word 11098
+@word 1109c
+@word 110a0
+@word 110a4
+@word 110a8
+== park/_ZN23CHBMediaDriveFTenDVBase19updateDriveFirmwareERK24CHBMediaDriveAtapiDeviceRK19CHBMediaDriveStringjN16CHBMediaDriveCRC8CRCTypesE
+@half 12b10 12d14
+@word 12d14
+@word 12d18
+@word 12d1c
+@word 12d20
+@word 12d24
+@word 12d28
+@word 12d2c
+@word 12d30
+@word 12d34
+@word 12d38
+@word 12d3c
+@word 12d40
+@word 12d44
+@word 12d48
+@word 12d4c
+@half 12d50 12e80
+@word 12e80
+@word 12e84
+@word 12e88
+@word 12e8c
+@word 12e90
+@word 12e94
+@word 12e98
+@word 12e9c
+@word 12ea0
+@word 12ea4
+@word 12ea8
+@word 12eac
+@half 12eb0 1305c
+@word 1305c
+@word 13060
+@word 13064
+@word 13068
+@word 1306c
+@word 13070
+@word 13074
+@word 13078
+@word 1307c
+@word 13080
+@half 13084 13090
+@word 13090
+@half 13094 13124
+@word 13124
+@half 13128 1314c
+@word 1314c
+@half 13150 13230
+@word 13230
+@word 13234
+@word 13238
+@word 1323c
+@word 13240
+@word 13244
+@word 13248
+@word 1324c
+@word 13250
+@word 13254
+@half 13258 13388
+@word 13388
+@half 1338c 133d4
+@word 133d4
+@half 133d8 13430
+@word 13430
+@word 13434
+@word 13438
+@word 1343c
+@word 13440
+@word 13444
+@word 13448
+@word 1344c
+@word 13450
+@word 13454
+@word 13458
+@half 1345c 134c8
+@word 134c8
+@half 134cc 13504
+@word 13504
+@half 13508 135c0
+@word 135c0
+@half 135c4 135e8
+@word 135e8
+@half 135ec 13624
+@word 13624
+@word 13628
+@word 1362c
+@word 13630
+@word 13634
+@word 13638
+@word 1363c
+@word 13640
+@word 13644
+@word 13648
+@word 1364c
+@word 13650
+@word 13654
+@word 13658
+@half 1365c 13668
+@word 13668
+@half 1366c 136d8
+@word 136d8
+@half 136dc 13754
+@word 13754
+@word 13758
+@word 1375c
+@word 13760
+@word 13764
+@word 13768
+@word 1376c
+@word 13770
+@word 13774
+@word 13778
+@word 1377c
+== park/_ZN23CHBMediaDriveFTenDVBase15getMediaBCAcodeERsPh
+@half 13780 1383c
+@word 1383c
+@word 13840
+@word 13844
+@word 13848
+@word 1384c
+@word 13850
+@word 13854
+@word 13858
+@word 1385c
+@word 13860
+@word 13864
+@half 13868 13a38
+@word 13a38
+@word 13a3c
+@word 13a40
+@word 13a44
+@word 13a48
+@word 13a4c
+@word 13a50
+@word 13a54
+@word 13a58
+@word 13a5c
+@word 13a60
+@word 13a64
+@word 13a68
+@word 13a6c
+@word 13a70
+@word 13a74
+@word 13a78
+@half 13a7c 13b28
+@word 13b28
+@half 13b2c 13c34
+@word 13c34
+@word 13c38
+@word 13c3c
+@word 13c40
+@word 13c44
+@word 13c48
+@word 13c4c
+@word 13c50
+@word 13c54
+@word 13c58
+@word 13c5c
+@word 13c60
+@word 13c64
+@word 13c68
