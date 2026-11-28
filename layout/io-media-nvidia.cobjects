@@ -378,7 +378,9 @@
 080d6e00 src/io-media-nvidia/wmadec_release.cc
 080d7860 src/io-media-nvidia/mpadec_data.cc
 080d7bc0 src/io-media-nvidia/mpadec_tcf.cc
+080d8060 src/io-media-nvidia/nv_lpcm_dsp_ctor.cc .gcc_except_table=0837b728
 080d83a0 src/io-media-nvidia/lpcmdec_data.cc
+080d85c0 src/io-media-nvidia/nv_lpcm_dsp_create.cc .gcc_except_table=0837b738
 080d8700 src/io-media-nvidia/lpcmdec_tcf.cc
 080d8e20 src/io-media-nvidia/dtsdec_ops.cc
 080d92c0 src/io-media-nvidia/dtsdec_tcf.cc
@@ -390,6 +392,7 @@
 080db820 src/io-media-nvidia/media_e_release.cc
 080dc1a0 src/io-media-nvidia/nv_sbc_dsp_ctor.cc .gcc_except_table=0837b930
 080dc3a0 src/io-media-nvidia/media_e_data.cc
+080dc420 src/io-media-nvidia/nv_sbc_dsp_create.cc .gcc_except_table=0837b93c
 080dc920 src/io-media-nvidia/nv_pes_parser_dtor.cc
 080dd680 src/io-media-nvidia/nv_video_base.cc
 080dd800 src/io-media-nvidia/nv_video_base_b.cc

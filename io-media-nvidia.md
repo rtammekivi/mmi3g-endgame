@@ -316,7 +316,10 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   `src/io-media-nvidia/park/lpcmdec_configure.cc`): with the sink union only the first short field copies are
   scheduled differently (~32/36 lines; `6800` stores x8, x12, x14 where ours puts x14 first, `82e0` needs order x0,
   x16, x14, x12, x8). All field orders, unions on the shorts, callee return types and scheduling/aliasing flags
-  were tried.
+  were tried. For `82e0`, all 120 store orders with and without `-fno-strict-aliasing` and loading every field into
+  a local first stay at 26+ lines: the original loads x16, x56, x20, x12, x68 and stores x8, x0, x14, x12, x16, with
+  `r` in r10 and the priv base in r9; orders that reach that store order swap r9/r10 and chain the field addresses
+  off one register (`add #20`, `add #-8`, `add #56`).
 - NV ctors (`media_video_base.cc`, `nv_enc.cc`): write stores in natural member order (the scheduler moves the last
   one first), as direct members rather than sub-structs; type pointer fields as pointers, not `int`; put the main
   path first in if/else so regrename sees blocks in source order.
@@ -343,8 +346,10 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
 - DSP audio decoder constructors: `CMediaAudioSbcDsp : CDspMediaAudioBase : CMediaAudioBase : INvRefCountImpl
   (virtual INvRefCount), CMedia (+8: CNvThread, two ICallbacks at +72/+76), INvAudio::ICallback (+200),
   CBuffersFixed::ICallback (+204)` in `media_audio_base.h`; the SBC C2/C1 (`nv_sbc_dsp_ctor.cc`) match with
-  dummy virtuals for the group sizes (22, 35, 4, 4, 5, 3). The other decoders' C2/C1 pairs from 0x80d6600 to
-  0x80daba0 call the same base constructor (0x818c6a0) and should go the same way; not tried.
+  dummy virtuals for the group sizes (22, 35, 4, 4, 5, 3). LPCM (`nv_lpcm_dsp_ctor.cc`) has the same groups plus a
+  PES parser member at 0x7b4 (ctor `FUN_080dc920`), whose landing pad calls the base D2 `FUN_0818d420`: declaring
+  `~CDspMediaAudioBase()` in the header gives it. The other decoders' C2/C1 pairs from 0x80d6600 to 0x80daba0 call
+  the same base constructor (0x818c6a0) and should go the same way; not tried.
   The base C2/C1 (`nv_dsp_audio_base_ctor.cc`, 0x818c6a0/0x818cd80) need the bases' real destructors for the
   landing pad, in `dsp_media_audio_base.h`: `CMediaAudioBase` has an inline `~CMediaAudioBase() {}` (an implicit
   one is called out of line and the call-site numbers start at 6 instead of 11) over `CBuffersFixed` at 0x73c and
@@ -352,9 +357,14 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   `~INvRefCountImpl` carries the unit's own NV_ASSERT strings. `this + 0x77c` in the code is only the base register
   for the members from 0x7a4 on. Own vtables: `CMediaAudioBase` 0x82ad784, `CDspMediaAudioBase` 0x82b8b20 (VTT
   0x82b8c84).
-- `FUN_080df700` (adec configure, `src/io-media-nvidia/park/nv_adec_configure.cc`): ~117 normalized lines: one
-  call-saved register fewer, store scheduling, `negc` vs our `xor #1` for `ac3 > 0 ? 0 : 2`, branchy `ok` vs our
-  `movt`. `FUN_080dfc20` (adec get info, `nv_adec_get_info.cc`): only r3/r5 temps for `o + 64`/`o + 68`. Store
+- `FUN_080df700` (adec configure, `src/io-media-nvidia/park/nv_adec_configure.cc`): one cause left. The park source
+  (fields written as `a->x.y` rather than through sub-struct pointers except `out`/`mix`, `-fno-strict-aliasing`,
+  case 3 as `if (probe) ok = 0; else ok = 1;` stores, `int big = ac3 > 0; x28 = big ? 0 : 2;`) is identical when
+  `ac3 = 1` in case 1 is replaced by a value combine can't see (`ac3 = c->x0`, diagnostic only). With the real
+  constant 1, combine knows `ac3` is 0/1 and folds `ac3 > 0` to `ac3 ^ 1` (86 raw lines); the original keeps
+  `cmp/pl; negc`, so its `ac3` had unknown nonzero bits. An uninitialised `ac3` matches everything but drops the
+  `mov #0,r12`; `unsigned`/`char`/`short`/`bool`, a parameter, `++`/`|=`/`+=`, `(void)&ac3`, a one-int struct,
+  per-case assignments and reading `a->x2dc` back don't help. `FUN_080dfc20` (adec get info, `nv_adec_get_info.cc`): only r3/r5 temps for `o + 64`/`o + 68`. Store
   and local orders, flipped if/else, unions, aliases, callee types and `-fno-regmove` don't help either.
 - `FUN_080e2c80` (vdev configure, `src/io-media-nvidia/park/nv_vdev_configure.cc`): as member `NvVdev::configure`
   with `goto fail`, normalized-identical but for 4 prologue lines: the original copies `this` to r9 then r10 and adds
