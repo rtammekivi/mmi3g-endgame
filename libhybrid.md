@@ -41,9 +41,12 @@ generated from the firmware file.
   `r1` to `r0` in `setPaint`.
 - `graphics2d.c` (`0xffb0`-`0x11020`, `.rodata` `0x47cc8`-`0x47e14`, `.data` the flip matrix `0x4b9f8`-`0x4ba1c`,
   `.bss` the clear colour `0x4bdc8`-`0x4bdd8`).
-- `lineargradientpaint.c`, `paint.c`, `radialgradientpaint.c` and `solidpaint.c` follow. `path.c` so far covers
-  `0x112b0`-`0x114a4` (create, destroy, counts); the rest of Path to `0x12154` is asm. Its `.rodata` starts with a
-  13-word coordinate count table (`0x47e30`), then the strings, then the segment arrays of the shape appenders. The parameter arrays of the gradient setters are function-scope statics in `.bss`.
+- `lineargradientpaint.c`, `paint.c`, `path.c` (`0x112b0`-`0x12154`, `.rodata` `0x47e30`-`0x47f74`),
+  `radialgradientpaint.c` and `solidpaint.c` follow. Path's `.rodata` starts with the file-scope coordinate count
+  table, then the strings, then the segment offset arrays of the shape appenders: function-scope statics would go
+  ahead of their function's strings, so they are file-scope, declared at the top and defined at the end. Failed
+  reallocations are `if (o != 0) { ... } else { error }`. The parameter arrays of the gradient setters are
+  function-scope statics in `.bss`.
   `solidpaint.c` ends at `0x12408`; the target manager behind it (to `0x13464`) is not placed yet.
 - `transform.c` (`0x13464`-`0x13aa4`, `.rodata` `0x47f74`-`0x47f98`) covers the matrix helpers and the Transform
   natives up to `multiply`; `postTranslate`, `postRotate` and `postScale` behind it are still asm. The product
@@ -51,6 +54,8 @@ generated from the firmware file.
 
 ## Parked
 
+- `A2DGPath_appendData` (96 of 350): parked at first sight for its switch table (`9`-`12` swapped in pairs).
+  Its C keeps the strings in order.
 - `GradientPaint_setStopList`, `Path_appendData`, `Path_getPointAndTangentOnPath` (7 of 70-74): the two-array
   wrappers. The original keeps `ctx` in `r8` and the handle in `r9`, ours the other way round. Declaring `ctx`
   first, an array of descriptors, temporaries, a pointer local, an inline init and block scope don't change it.

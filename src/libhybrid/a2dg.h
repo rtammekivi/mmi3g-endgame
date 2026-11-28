@@ -6,6 +6,7 @@
 #include "vg.h"
 
 extern int hgjArrayLength(HGJArray *a);
+extern void *hgjArrayBytes(HGJArray *a, int i, int n);
 extern int *hgjArrayInts(HGJArray *a, int i, int n);
 extern int *hgjArrayIntsRW2(HGJArray *a, int i, int n);
 extern float *hgjArrayFloats(HGJArray *a, int i, int n);
