@@ -285,13 +285,6 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   pointer, v, this), shifting every register. Declaration order, `int` comp, if/else for the step, a DImode pair and
   a goto-shared insert (closest, 68 lines) don't help. The 18 stubs, vptr setter and deleting dtor hidden in its
   padding stay in asm with it.
-- `FUN_080b2820` (media time conversion, `src/io-media-nvidia/park/au_media_time.c`): the original reloads `dir`,
-  0.0 and `self + 124` for the second direction test where ours reuses them, and self/t registers differ. `||`,
-  nested and else-if forms, test order, one return, volatile `dir` and `-fno-gcse` don't help.
-- `FUN_080b3360` (14-case command switch to vtable slots 29-43, `src/io-media-nvidia/park/au_cmd_exec.cc`): the
-  original keeps self in r8 and moves cmd to r4; ours the reverse, shifting the jump table by 2. Real virtual calls,
-  a member function, an inline `apply`, self/type/reference locals, a `default:` case and scheduling/gcse/sibcall
-  flags don't help.
 - "Copy q before `add #N`" (`mov r4,rX; add #N,rX`) comes from converting `this` to a base class at offset N inside a
   member function (`nv_vqueue_put.cc`: `struct NvVq : NvVqBase, NvVqHost` with member `put` labelled
   `__asm__("FUN_080e6de0")`); a free function with `static_cast` emits a null check instead. Try it on TS/PS
@@ -917,8 +910,8 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   rd_str (one `mov #-31` hoisted), rd_line, wr_u16/u32 (vtable load before the swap), wr_u64 (r14 vs r13), wr_line),
   `nv_fk_pair_ok/first/second.cc` (`FUN_08175f80`/`FUN_081762c0`/`FUN_08176600`: r2 vs r1/r0 around `not`; pair_ok
   re-materialises the `>= 0` as 0/1), `nv_fk_rate_probe.cc` (`FUN_08178f40`: fr2/fr3 around fdiv/fmul and the
-  last two stores; `-fno-strict-aliasing` fixes the stores, `10000.0 * r`, a double `r` and one expression don't
-  move the fdiv to fr2).
+  last two stores; `-fno-strict-aliasing` fixes the stores, `10000.0 * r`, a double `r`, one expression and `r /=
+  delta` don't move the fdiv to fr2 or load 10000.0 into dr6 before the `fcnvsd`).
 - The listener notify (`if (listener && id != -1) listener->notify(id, ev)`) loads id into r2 and copies it to r0
   for `cmp/eq #-1` because `notify` returns `int`: its call address takes r0 (`nv_fk_player_src_*.cc`). The
   same holds for any `mov.l @(r0,rN),r2; mov r2,r0; cmp/eq #-1,r0` before a virtual call through r0.
@@ -1223,12 +1216,7 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   bytes, ctor `FUN_08178cc0`, vtable 0x82b7314) that holds a wrapper at +0xf4. Its base class (0x80b24c0..0x80b4880)
   posts Start/SetRate/Stop as commands to a clock thread (`au_cmd_post.c`, `au_cmd_send.cc`); the thread loop
   `FUN_080b2d20` runs them through `FUN_080b3360`, fires the queued events and calls every listener's slot 3 with
-  `Time()` every 22500 ticks. Still asm: that loop, `FUN_080b3360` and `FUN_080b2820` (parked), the ctor/dtor and
-  `FUN_08178f40` (parked).
-- `FUN_080b2d20` (clock thread loop, `src/io-media-nvidia/park/au_clock_run.cc`, first try): the control flow, the
-  inlined heap pops and the stack slots of the event copies match; 370+ lines differ in the loop-invariant
-  addresses kept in the frame (the original keeps this+0xbc, this+0xc0, this+0xb0 and this+12 at sp+0xb4..0xc0),
-  register choice and the listener loop's shape. `signal` (this+76, slot 7) is `void`.
+  `Time()` every 22500 ticks. Still asm: the ctor/dtor and `FUN_08178f40` (parked).
 - Parked in `park/`: `nv_rm_reg_read.cc` (0x8227b20: scratch registers), `nv_minirm_gpio_set.cc` (0x82288a0:
   trace-guard load before the stack struct stores). The virtual-base ctors/dtors (SjLj) and 0x8228d60..0x8229360 are
   left in asm.

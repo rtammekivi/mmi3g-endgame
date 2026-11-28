@@ -1,8 +1,10 @@
-/* asmtree-cflags: -gcc=q3.3 -O2 -fomit-frame-pointer -frename-registers */
+/* asmtree-cflags: -gcc=q3.3 -O2 -fomit-frame-pointer -frename-registers -nostdinc -D__GNUC__=3 -D__GNUC_MINOR__=3 -D__LANGUAGE_C -D_LANGUAGE_C -D__QNX__ -D__QNXNTO__ -D__unix__ -D__unix -D__ELF__ -D__SH__ -D__SH4__ -D__sh__ -D__LITTLEENDIAN__ -I.cache/qnx-target/usr/include/c++/3.3.5 -I.cache/qnx-target/usr/include/c++/3.3.5/sh-unknown-nto-qnx6.3.0 -I.cache/qnx-target/usr/include */
 /* asmtree-syms: __udivdi3_i4=0x08045bac */
+#include <list>
+
 struct ev32 {
     unsigned long long key;
-    int d[6];
+    char d[24];
 };
 
 struct ev36 {
@@ -85,7 +87,7 @@ template <class T, class C> struct heap_queue {
 struct au_cmd {
     int type;
     int u[5];
-    unsigned ev;
+    void *ev;
     int *res;
 };
 
@@ -102,45 +104,6 @@ struct au_ptm_sink {
     virtual void on_ptm(long long ptm);
 };
 
-struct au_link {
-    au_link *next;
-    au_link *prev;
-};
-
-struct au_node {
-    au_link link;
-    au_ptm_sink *obj;
-};
-
-struct au_it {
-    au_link *n;
-};
-
-static inline void au_begin(au_it *it, au_node **l)
-{
-    it->n = (*l)->link.next;
-}
-
-static inline void au_end(au_it *it, au_node **l)
-{
-    it->n = (au_link *)*l;
-}
-
-static inline int au_ne(const au_it *a, const au_it *b)
-{
-    return a->n != b->n;
-}
-
-static inline au_ptm_sink *au_deref(const au_it *it)
-{
-    return ((au_node *)*(au_link *volatile *)&it->n)->obj;
-}
-
-static inline void au_next(au_it *it)
-{
-    it->n = it->n->next;
-}
-
 struct au_thr {
     virtual void v0();
     virtual void v1();
@@ -149,7 +112,7 @@ struct au_thr {
     virtual void v4();
     virtual void v5();
     virtual void v6();
-    virtual void signal(unsigned ev);
+    virtual int signal(void *ev);
 };
 
 struct au_base0 {
@@ -181,7 +144,7 @@ struct au_base0 {
     virtual void b25();
     virtual void b26();
     virtual void b27();
-    virtual void wait(int ms);
+    virtual int wait(int ms);
     virtual void b29();
     virtual void b30();
     virtual void b31();
@@ -224,13 +187,13 @@ struct au_clock : au_base0, au_event {
     char pad[60];
     au_thr *thr;
     char lock[16];
-    int flushing;
+    int __attribute__((may_alias)) flushing;
     au_cmdq cmdq;
     char pad2[52];
     heap_queue<ev32, ev32_less> q32;
     heap_queue<ev36, ev36_less> q36;
     char pad3[4];
-    au_node *list;
+    std::list<au_ptm_sink *> list;
     float rate;
     float dir;
     char pad4[8];
@@ -241,9 +204,7 @@ struct au_clock : au_base0, au_event {
 
 int au_clock::run()
 {
-    for (;;) {
-        if (quit())
-            return 1;
+    while (!quit()) {
         if (!q36.empty()) {
             ev36 e = q36.top();
             if (now() >= to_clock(e.key)) {
@@ -272,16 +233,8 @@ int au_clock::run()
         unsigned long long t = now();
         if (!flushing && t - last > 22500) {
             long long p = time();
-            au_it it;
-            au_it end;
-            au_begin(&it, &list);
-            for (;;) {
-                au_end(&end, &list);
-                if (!au_ne(&it, &end))
-                    break;
-                au_deref(&it)->on_ptm(p);
-                au_next(&it);
-            }
+            for (std::list<au_ptm_sink *>::iterator it = list.begin(); it != list.end(); ++it)
+                (*it)->on_ptm(p);
             last = t;
         }
         if (q36.empty() && q32.empty() && flushing) {
@@ -298,15 +251,31 @@ int au_clock::run()
         }
         if (last + 22500 < next)
             next = last + 22500;
-        t = now();
-        if (next > t) {
-            unsigned long long d = (next - t) / 90;
-            if (d > 0xfffffffeULL)
-                wait(-1);
-            else
+        unsigned long long t2 = now();
+        if (next > t2) {
+            unsigned long long d = (next - t2) / 90;
+            if (d <= 0xfffffffeULL)
                 wait(d);
+            else
+                wait(-1);
         }
     }
+    return 1;
+}
+
+bool ev32_after(const ev32 &a, const ev32 &b) __asm__("FUN_080b31c0");
+bool ev36_after(const ev36 &a, const ev36 &b) __asm__("FUN_080b31e0");
+
+bool ev32_after(const ev32 &a, const ev32 &b)
+{
+    return a.key > b.key;
+}
+
+bool ev36_after(const ev36 &a, const ev36 &b)
+{
+    if (a.rev)
+        return b.key > a.key;
+    return a.key > b.key;
 }
 
 extern "C" int au_clock_run(au_clock *c) __asm__("FUN_080b2d20");
