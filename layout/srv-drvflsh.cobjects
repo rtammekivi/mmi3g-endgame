@@ -7,6 +7,7 @@
 08051b28 src/srv-drvflsh/CHBMediaDriveFTenDV05B3.cpp .gnu.linkonce.r._ZTV23CHBMediaDriveFTenDV05B3=0806d4d8 .rodata=0806d520 .bss=080932cc .gcc_except_table=08072280 .ctors=08072534 .dtors=08072564
 08051e54 src/srv-drvflsh/CHBMediaDriveFTenDV05B3F.cpp .gnu.linkonce.r._ZTV24CHBMediaDriveFTenDV05B3F=0806d538 .rodata=0806d580 .bss=080932dc .gcc_except_table=0807228c .ctors=08072538 .dtors=08072568
 08052180 src/srv-drvflsh/CHBMediaDriveFTenDV05FT2.cpp .gnu.linkonce.r._ZTV24CHBMediaDriveFTenDV05FT2=0806d59c .rodata=0806d5e4 .bss=080932ec .gcc_except_table=08072298 .ctors=0807253c .dtors=0807256c
+080524ac src/srv-drvflsh/CHBMediaDriveFTenDVBase.cpp .gnu.linkonce.r._ZTV23CHBMediaDriveFTenDVBase=0806d600 .rodata=0806d648 .gcc_except_table=080722a4
 08053c6c src/srv-drvflsh/CHBMediaDriveFile.cpp .gnu.linkonce.r._ZTV17CHBMediaDriveFile=0806dacc .rodata=0806dadc .data=08072c40
 08053ff8 src/srv-drvflsh/CHBMediaDriveIdStrings.cpp .rodata=0806db14 .gcc_except_table=080722d2
 080544fc src/srv-drvflsh/CHBMediaDriveInquiryInfo.cpp .gnu.linkonce.r._ZTV24CHBMediaDriveInquiryInfo=0806db48 .rodata=0806db58 .gcc_except_table=080722f6

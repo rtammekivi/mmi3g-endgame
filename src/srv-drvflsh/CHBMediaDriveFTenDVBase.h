@@ -22,7 +22,7 @@ public:
     virtual bool isUpdatePossible(unsigned int &bufferSize) const = 0;
 
 protected:
-    int mLoaderState;
+    int mTemperatureStatus;
 };
 
 #endif
