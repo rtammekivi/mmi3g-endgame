@@ -1,3 +1,3 @@
 release=HNav_EU_K0257_6_D1_a2dp_1
-ifs-root=1094
-efs-system=1094
+ifs-root=1095
+efs-system=1095

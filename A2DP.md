@@ -686,6 +686,17 @@ stream:
   the flush's `notify` (`MediaRm_ReplyPending`) answers io-media's parked first read with 0 bytes.
 - Card 1094 drops that STOP; `wms_open` still sets state 3, and the start (`0x50a`) resumes a paused phone.
 
+Card 1094 on the car (PCM, `verbose = 4` in `/mnt/efs-system/etc/iom.cfg`, stock copy in `iom.cfg.stock`): no
+"stopped streaming", the graph is built with `ROUTE 0 ADDED ::: 7 -> Enabled -> 1`, but stays at `playstate =
+PAUSED, speed = 0`; no io-media thread reads from the stack.
+- `a2dp_status_thread` takes the graph state from the `wms_control` status: `wms_open` leaves flags `0x40`
+  (paused), only the start (`FUN_08089480`) sets `0x100` (playing), and it returned -1 without setting it when
+  `0x50a` failed with 25 (AVRCP not up yet at that boot). The poller's media-state change only stores
+  `priv->media`, so a play pressed on the phone never moves the graph.
+- Card 1095: the start sets state 1 and flags `0x100` whether or not the AVRCP command goes through.
+- Still open: a pause that makes the phone suspend flushes the ring and ends the BT source with EOF (as on 1093);
+  a later resume does not reopen it.
+
 ### Deferred / incomplete feature paths
 
 - **Track metadata:** `mme-becker/cc.c:177` (`handle_iom_ev_metadata`) drops updates after `md_synced == 1`;
