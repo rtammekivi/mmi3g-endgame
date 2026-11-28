@@ -410,8 +410,38 @@ SBC decode → mixer route (`dsp_mixer_route.cc`, `nv_set_routes`) → DSP outpu
   - Read loop: `nv_bt_src_read` (C) takes a buffer with `CBuffersFixed::get` (`FUN_08106bc0`, C) and blocks in
     `fread(buf, 1, 0x10000)` until 64 KB arrive (0.37 s of PCM, about 1.6 s of SBC at bitpool 53). Then it calls
     `FileAudio`'s deliver (`FUN_080ceb00`, C). The first buffer creates the decoder by format: LPCM create
-    `FUN_080d85c0` and C1 `FUN_080d81a0` (asm), LPCM start `FUN_080d82e0` (asm, parked); SBC create `FUN_080dc420`
-    (asm), SBC C1 and start `FUN_0818f520` (C); both go through `fp_base_configure` `FUN_080df700` (asm, parked).
+    `FUN_080d85c0` and C1 `FUN_080d81a0` (C++), LPCM start `FUN_080d82e0` (asm, parked); SBC create `FUN_080dc420`
+    (C++), SBC C1 and start `FUN_0818f520` (C); both go through `fp_base_configure` `FUN_080df700` (asm, parked).
+  - How a decoder gets its sink (`p->sink`, the `CNvDspDecoderInstance` at `+0x7a8`), from the code:
+    - Deliver runs, while `started == 0`, `nv_dev_open` then `nv_enc_start`. That creates the decoder for the
+      format (31 LPCM, 36 SBC) and calls its Open (vtable slot 9, `FUN_0818ee00`, shared, asm), then its start
+      (slot 5). `started = 1` only when both succeed; a failure logs "*** FileAudio: Failed to get audio conf!" or
+      "... Failed to configure audio!", releases a decoder whose Open failed, and the next buffer tries again.
+    - Open: `nv_adec_open` opens the DSP decoder handle. An empty codec tag (`+0x7a0`) returns 0 with no sink (not
+      the case here: the tags are "PCM" and "SBCDEC"). Then it boots the DSP ("*** Unable to boot DSP"), makes
+      the instance with `new (nothrow)` (fails with "*** Unable to instantiate decoder instance", 0x80000010),
+      stores it as the sink, copies the mode block to it, and loads the codec by tag ("*** Unable to load codec").
+      Loading fails when the DSP can't load a codec of that name, and also when it can't attach the codec to
+      the DSP avsync ("Failed to attach dsp codec to dsp avsync"). After a load failure the sink is already set,
+      but Open returns the error and the decoder is released.
+    - So data only reaches `lpcmdec_data` / `media_e_data` after Open and start succeeded, and then the sink is
+      set. A null sink there means the decoder was closed (Close clears it) with blocks still queued. Every Open
+      or start failure prints a level-1 line first, so a car log without those lines rules them out.
+    - `dsp_codec_id` knows "PCM" (12) but not "SBCDEC" (24, the unknown id). That id only goes to the DSP usage
+      accounting; the DSP loads the codec by its name.
+  - What the start sends (slot 5):
+    - Both run `fp_base_configure` on FileAudio's conf block (+4 dual flag, +12 channels, +16 rate, +20 bits,
+      +0x48 sample format). It fails with 0x8000000a when the assigned mode (`+0x15c`) is above 3 or mode2
+      (`+0x160`) above 2, and with 0x80000024 when the sample format is above 2. It returns the error of the DSP
+      decoder handle's query (vtable slot 2) on {sync, ok, format, dual, channels, rate, bits}. For a BT stream
+      that is {0, ?, fmt, 0, 2, 44100, 16}. It then sets the output, mixer and clock blocks (two channels or
+      fewer takes the stereo branch) and copies the conf.
+    - LPCM then sends the codec a 44-byte config through the sink (`dsp_codec_configure`, slot 4): +0 = conf
+      +56, +8 = rate, +12 = channels (short), +14 = bits (short), +16 = conf +68 (short). The other bytes are
+      stack garbage. It fails with 0x8000000a, and the decoder never starts, when the codec isn't loaded, when its
+      config size isn't 44 (traced as a size mismatch) or when the DSP write fails.
+    - SBC's start is the plain `fp_base_configure`: no codec config goes to the DSP, so the SBC codec gets no rate,
+      channel or bitpool from io-media.
   - Decoder: `nv_enc_write` → CMedia push (C) → worker step `FUN_080e1300` (C) → `lpcmdec_data` /
     `media_e_data` (C) → `CNvDspDecoderInstance::Send` (C) → `dsp_send_data` `FUN_08146320` and ring write
     `FUN_081461e0` (C, `dsp_ti_send.cc`, `dsp_ti_ring_write.cc`) into the DSP's input ring.
