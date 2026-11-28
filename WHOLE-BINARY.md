@@ -598,6 +598,10 @@ the old-SDK one (test-dev-nvram, ipc-test).
    - The type of a frame-struct field decides whether its store may be scheduled across a load through another
      pointer (alias sets): `struct CDispatcher *owner` vs `void *owner`, `long` vs `int`, `void *` request fields
      before SysCallMgr_InitSysCallRespData. Try field types before reordering statements.
+   - A `GCC: (GNU) 3.4.4` binary whose argument loads sit at their computation (`mov.l @(8,r4),r5` before the
+     function pointer load, `sts macl,r5` right after the `mul.l`) where 3.4.4 moves them to the argument copy was
+     built with 3.3's combine: 3.4 refuses to combine into a hard register only when its class is likely spilled.
+     GCC 3.3.5 with `-fno-ident` and the `.comment` entries written by the build matches it (libhybrid).
    - A parameter held in two callee-saved registers at once (`mov r6,r10; mov r6,r9`) is used under two names:
      a local copy (`ctx = (void *)h;`) for some uses, the parameter for the others (libhybrid's `Platform` wrappers
      lock with the copy and pass the parameter).

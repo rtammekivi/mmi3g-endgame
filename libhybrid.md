@@ -30,15 +30,3 @@ generated from the firmware file.
 - `Composite_setGroupOpacityModeEnabled` (4 of 58): the inlined invalidate uses `r2`/`r3` where ours uses
   `r1`/`r2`. Writing the `|= 0x100` through a pointer, a temporary, a setter helper or a copied pointer doesn't
   move it.
-- `ContextImpl_createTextElementString` (39 of 74), `ContextImpl_createTextElementArray` (47 of 82): two-handle
-  wrappers with a descriptor. The original loads a fresh `mov #0,r1` for the zero fields; ours reuses `r1`, known
-  zero from the `movt`/`or`/`tst` handle check. An inline init and casted zeros don't change it.
-- The accessors `0xbbf4`-`0xc0dc` except `0xbff0` (`hgjArrayLength`, the ten element getters, `hgjArrayRelease`,
-  `hgjStringUTF`, `hgjStringChars`, `hgjStringRelease`; 3-77 halfwords each): wherever the `JNIEnv` comes from a
-  descriptor field (`(*a->env)->Fn(a->env, a->array, ...)`), the original loads the stack and register arguments
-  from the descriptor before the function pointer (`mov.l @(8,r4),r5` ahead of `mov.l @(r0,r1),r0`) and keeps
-  the descriptor in `r4`; ours combines the argument loads into the hard-register moves after the function
-  pointer. With the `JNIEnv` in a parameter (`getVersion`) the orders agree. Locals for env, table, function
-  pointer and arguments, a `const` descriptor, a non-const table, inline helpers, C++'s `JNIEnv_` and the flags
-  `-fschedule-insns`, `-fno-force-mem`, `-fforce-addr`, `-fno-regmove`, `-O2` don't reproduce it. The RTL
-  before combine has the original's order (`out/rtl.sh -dr`: array load, then function pointer).

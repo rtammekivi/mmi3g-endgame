@@ -38,14 +38,12 @@ stub "$ifs/proc/boot/libc.so.2" libc.so.2
 
 objects=($(awk '$1=="object" {print $2}' "$root/layout/libhybrid.link"))
 mkdir -p objs
-gcc=$GCC_3_4_4/gcc
-c=()
+gcc=$GCC_3_3_5/gcc
 for name in "${objects[@]}"; do
     case $name in @*) continue ;; esac
-    c+=($name)
     "$gcc/xgcc" -B"$gcc/" -m4 -ml -fno-leading-underscore -nostdinc -I"$QNX_INCLUDE" -I"$root/src/libsysutil/include" \
         -D__LANGUAGE_C -D_LANGUAGE_C -D__QNX__ -D__QNXNTO__ -D__unix__ -D__unix -D__ELF__ -D__SH__ -D__SH4__ \
-        -D__sh__ -D__LITTLEENDIAN__ -O -fno-delayed-branch -fPIC -I"$src" -S -o objs/$name.s "$src/$name.c"
+        -D__sh__ -D__LITTLEENDIAN__ -O -fno-delayed-branch -fPIC -ffunction-sections -fno-ident -I"$src" -S -o objs/$name.s "$src/$name.c"
     python3 -I "$root/tools/splicefn.py" objs/$name.s fw/park
     "${as[@]}" -o objs/$name.o objs/$name.s
 done
@@ -55,7 +53,7 @@ sed -i -e '/^\t\.section \.ident$/,+1d' -e '/^\t\.section \.comment$/,+1d' units
 sed -i -e '/^\t\.section \.rodata,/{n;s/^\t\.p2align 2$/\t.p2align 3/}' \
     "$(grep -l '^\s\.section \.rodata,' units/unit*.s | sort -V | head -1)"
 printf '\t.section .comment\n' >> units/unit0.s
-for ((k = ${#c[@]}; k < 3; k++)); do
+for k in 1 2 3; do
     printf '\t.byte 0\n\t.string "GCC: (GNU) 3.4.4"\n' >> units/unit0.s
 done
 for u in units/unit*.s; do

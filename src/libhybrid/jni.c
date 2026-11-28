@@ -2630,18 +2630,20 @@ GET(hgjArrayFloatsRW2, GetFloatArrayElements, jfloat, 3, 1)
 
 void hgjArrayRelease(HGJArray *a)
 {
+    int mode = a->write ? 0 : JNI_ABORT;
+
     switch (a->type) {
     case 0:
-        (*a->env)->ReleaseByteArrayElements(a->env, a->array, a->data, a->write ? 0 : JNI_ABORT);
+        (*a->env)->ReleaseByteArrayElements(a->env, a->array, a->data, mode);
         break;
     case 1:
-        (*a->env)->ReleaseShortArrayElements(a->env, a->array, a->data, a->write ? 0 : JNI_ABORT);
+        (*a->env)->ReleaseShortArrayElements(a->env, a->array, a->data, mode);
         break;
     case 2:
-        (*a->env)->ReleaseIntArrayElements(a->env, a->array, a->data, a->write ? 0 : JNI_ABORT);
+        (*a->env)->ReleaseIntArrayElements(a->env, a->array, a->data, mode);
         break;
     case 3:
-        (*a->env)->ReleaseFloatArrayElements(a->env, a->array, a->data, a->write ? 0 : JNI_ABORT);
+        (*a->env)->ReleaseFloatArrayElements(a->env, a->array, a->data, mode);
         break;
     }
     a->data = 0;
@@ -2649,12 +2651,13 @@ void hgjArrayRelease(HGJArray *a)
 
 void *hgjStringUTF(HGJString *s, int len, int arg)
 {
-    const char *utf;
+    const char *utf, *end;
 
     utf = (*s->env)->GetStringUTFChars(s->env, s->string, 0);
     if (utf == 0)
         return 0;
-    s->utf = hgjStringDecode(3, arg, utf, utf + (*s->env)->GetStringUTFLength(s->env, s->string), len, s->ctx);
+    end = utf + (*s->env)->GetStringUTFLength(s->env, s->string);
+    s->utf = hgjStringDecode(3, arg, utf, end, len, s->ctx);
     (*s->env)->ReleaseStringUTFChars(s->env, s->string, utf);
     return (void *)s->utf;
 }
