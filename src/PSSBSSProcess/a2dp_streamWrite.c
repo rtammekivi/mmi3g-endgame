@@ -45,10 +45,10 @@ int a2dp_connSendMsg(struct a2dp_conn *c, void *p, int b) __asm__("FUN_082030b0"
 int a2dp_connMediaMsg(struct a2dp_conn *c, void *p, int b) __asm__("FUN_08203138");
 int a2dp_connMediaAbort(struct a2dp_conn *c) __asm__("FUN_082031c4");
 int a2dp_connMediaDiscover(struct a2dp_conn *c) __asm__("FUN_08203220");
-int a2dp_connMediaClose(struct a2dp_conn *c) __asm__("FUN_08203280");
-int a2dp_connMediaOpen(struct a2dp_conn *c, const char *name) __asm__("FUN_082032e0");
-int a2dp_connMediaOpenDiscover(struct a2dp_conn *c) __asm__("FUN_08203358");
-int a2dp_connMediaDisconnect(struct a2dp_conn *c) __asm__("FUN_082033bc");
+int a2dp_connStart(struct a2dp_conn *c) __asm__("FUN_08203280");
+int a2dp_connStartAccept(struct a2dp_conn *c, const char *name) __asm__("FUN_082032e0");
+int a2dp_connStartReject(struct a2dp_conn *c) __asm__("FUN_08203358");
+int a2dp_connSuspend(struct a2dp_conn *c) __asm__("FUN_082033bc");
 int a2dp_connDisconnect(struct a2dp_conn *c) __asm__("FUN_08203414");
 int a2dp_connRelease(struct a2dp_conn *c) __asm__("FUN_0820346c");
 int a2dp_connReject(struct a2dp_conn *c) __asm__("FUN_08203520");
@@ -406,7 +406,7 @@ static __inline__ int a2dp_writeMediaClose(struct a2dp_wmsg *msg, struct a2dp_re
             ret = -1;
         else {
             dev->resp = msg->resp;
-            r = a2dp_connMediaClose(dev->conn);
+            r = a2dp_connStart(dev->conn);
             if (r != 0) {
                 ev.type = 6;
                 ev.status = 1;
@@ -450,7 +450,7 @@ static __inline__ int a2dp_writeMediaOpen(struct a2dp_wmsg *msg, struct a2dp_ref
             ret = -1;
         else {
             dev->resp = msg->resp;
-            r = a2dp_connMediaOpen(dev->conn, msg->str);
+            r = a2dp_connStartAccept(dev->conn, msg->str);
             if (r != 0) {
                 ev.type = 11;
                 ev.status = 1;
@@ -497,7 +497,7 @@ static __inline__ int a2dp_writeMediaOpenDiscover(struct a2dp_wmsg *msg, struct 
             ret = -1;
         else {
             dev->resp = msg->resp;
-            r = a2dp_connMediaOpenDiscover(dev->conn);
+            r = a2dp_connStartReject(dev->conn);
             if (r != 0) {
                 ev.type = 12;
                 ev.status = 1;
@@ -544,7 +544,7 @@ static __inline__ int a2dp_writeMediaDisconnect(struct a2dp_wmsg *msg, struct a2
             ret = -1;
         else {
             dev->resp = msg->resp;
-            r = a2dp_connMediaDisconnect(dev->conn);
+            r = a2dp_connSuspend(dev->conn);
             if (r != 0) {
                 ev.type = 13;
                 ev.status = 1;

@@ -4156,10 +4156,10 @@
 08203138 src/PSSBSSProcess/a2dp_connMediaMsg.c
 082031c4 src/PSSBSSProcess/a2dp_connMediaAbort.c
 08203220 src/PSSBSSProcess/a2dp_connMediaDiscover.c
-08203280 src/PSSBSSProcess/a2dp_connMediaClose.c
-082032e0 src/PSSBSSProcess/a2dp_connMediaOpen.c
-08203358 src/PSSBSSProcess/a2dp_connMediaOpenDiscover.c
-082033bc src/PSSBSSProcess/a2dp_connMediaDisconnect.c
+08203280 src/PSSBSSProcess/a2dp_connStart.c
+082032e0 src/PSSBSSProcess/a2dp_connStartAccept.c
+08203358 src/PSSBSSProcess/a2dp_connStartReject.c
+082033bc src/PSSBSSProcess/a2dp_connSuspend.c
 08203414 src/PSSBSSProcess/a2dp_connDisconnect.c
 0820346c src/PSSBSSProcess/a2dp_connRelease.c
 082034cc src/PSSBSSProcess/a2dp_connFree.c
