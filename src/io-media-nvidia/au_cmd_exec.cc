@@ -41,7 +41,7 @@ struct au_player {
     virtual void v27();
     virtual void v28();
     virtual int play();
-    virtual int seek(int a, int b, long long c);
+    virtual long long seek(int a, int b, long long c);
     virtual int set_rate(float f);
     virtual int set_repeat(int a);
     virtual int set_window(int a, int b, int c, int d, int e);
@@ -55,12 +55,11 @@ struct au_player {
     virtual int v41();
     virtual int pause();
     virtual int stop();
-    int exec(au_cmd *c);
 };
 
-int au_cmd_exec(au_player *self, au_cmd *c) __asm__("FUN_080b3360");
+int au_cmd_exec(au_player *self, au_cmd *const c) __asm__("FUN_080b3360");
 
-int au_cmd_exec(au_player *self, au_cmd *c)
+int au_cmd_exec(au_player *self, au_cmd *const c)
 {
     switch (c->type) {
     case 0:
