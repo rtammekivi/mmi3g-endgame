@@ -27,7 +27,9 @@ procedure is in `WHOLE-BINARY.md`.
   `CHBMediaDriveVerboseOutput.h` is the `if (getInstance().isEnabled()) getInstance().printF(...)` the units inline;
   `printF` returns `void` (a call whose `int` result is dropped goes through `r0`, the firmware's through `r1`).
 - A function called by every destructor clone (`CHBMediaDriveFile::close`) defined after the destructor puts the
-  clones `D0 D1 D2`; defined before it, `D2 D1 D0`.
+  clones `D0 D1 D2`; defined before it, `D2 D1 D0`. The same for constructors: with
+  `initPassThroughStructure` defined after them, each comes out `C1 C2` and the constructors in reverse
+  definition order.
 - `isOpened() == true` (an inline `mpFile != 0`) is the `negc`/`cmp/eq #1` test of `CHBMediaDriveFile`.
 - `bool` is four bytes (QNX's `BOOL_TYPE_SIZE`): `CHBMediaDriveCRC::mReflected` is a `mov.l`, passed on to a
   `bool` parameter as is.
