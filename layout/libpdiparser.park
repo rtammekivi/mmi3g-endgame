@@ -33,8 +33,6 @@
 	.long StarRec_PAL_memset@PLT-(.Lplt128e+2-(.))
 @half 12e8 12ec
 	.long StarRec_PAL_memset@PLT-(.Lplt129e+2-(.))
-== park/PDI_HexEncode
-@half 89a2 8a5a
 == park/PDI_ParamValues
 @half 1b04 1b4a
 .Lplt1b4a:
@@ -262,7 +260,3 @@
 @half 814c 8250
 	.align 2
 @half 8250 8258
-== park/PDI_Utf8ToUtf16
-@half 8060 8140
-	.align 2
-@half 8140 814c

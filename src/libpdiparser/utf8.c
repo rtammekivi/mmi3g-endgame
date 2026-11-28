@@ -307,41 +307,48 @@ int PDI_HexDecode(const char *src, int len, unsigned char *dst, unsigned int siz
     return 0;
 }
 
+static __inline__ int PDI_HexEncodeImpl(const unsigned char *src, char *dst, unsigned int *size)
+{
+    unsigned int pos = 0;
+
+    if (src == NULL || size == NULL)
+        return 3;
+    if (dst == NULL)
+        *size = 0;
+    while (*src != 0) {
+        if (dst == NULL) {
+            *size += 2;
+        } else {
+            unsigned char c = *src++;
+            unsigned char hi = (c & 0xf0) >> 4;
+            unsigned char lo = c & 0x0f;
+            if (hi <= 9)
+                dst[pos++] = hi + 48;
+            else
+                dst[pos++] = hi + 55;
+            if (lo <= 9)
+                dst[pos++] = lo + 48;
+            else
+                dst[pos++] = lo + 55;
+        }
+    }
+    if (dst == NULL) {
+        (*size)++;
+    } else if (pos < *size) {
+        dst[pos] = '\0';
+    } else {
+        return 4;
+    }
+    return 0;
+}
+
 int PDI_HexEncode(const unsigned char *src, char *dst, unsigned int size)
 {
-    unsigned int *psize = &size;
-    unsigned int pos = 0;
     int err;
 
     if (src == NULL || dst == NULL)
         return 3;
-    err = 3;
-    if (src != NULL) {
-        if (dst == NULL)
-            size = 0;
-        while (*src != 0) {
-            if (dst == NULL) {
-                *psize += 2;
-            } else {
-                unsigned char c = *src++;
-                unsigned char hi = (c & 0xf0) >> 4;
-                unsigned char lo = c & 0x0f;
-                dst[pos++] = hi > 9 ? hi + 55 : hi + 48;
-                dst[pos++] = lo > 9 ? lo + 55 : lo + 48;
-            }
-        }
-        if (dst == NULL) {
-            (*psize)++;
-        } else {
-            if (pos >= *psize) {
-                err = 4;
-                goto out;
-            }
-            dst[pos] = '\0';
-        }
-        err = 0;
-    }
-out:
+    err = PDI_HexEncodeImpl(src, dst, &size);
     if (err != 0) {
         *dst = '\0';
         return err;

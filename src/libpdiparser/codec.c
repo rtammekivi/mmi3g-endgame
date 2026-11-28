@@ -2920,8 +2920,11 @@ static int PDI_Utf8ToUtf16(const char *src, char *dst, unsigned int *size)
             return 1;
         unit = code;
         if (code & 0x1f0000) {
-            high = ((((code & 0x1f0000) >> 16) - 1) & 0xf) * 0x40 + ((code >> 10) & 0x3f) + 0xd800;
-            unit = (code & 0x3ff) + 0xdc00;
+            unsigned int h1 = ((((code & 0x1f0000) >> 16) - 1) & 0xf) * 0x40;
+            unsigned int h2 = (code >> 10) & 0x3f;
+            unsigned int lo = code & 0x3ff;
+            high = h1 + h2 + 0xd800;
+            unit = lo + 0xdc00;
             if (dst == NULL) {
                 *size += 2;
             } else if (pos < *size) {

@@ -75,12 +75,6 @@
 - `PDI_ParseLines` (4792 of 5322 halfwords): ours is 10128 bytes against 10644, with every callee called as often
   as in the original; register allocation and frame layout differ throughout, so nothing lines up.
 
-- `PDI_HexEncode` (66 of 92): the original keeps the size through a pointer to the stack argument and a second copy
-  of `dst` for the loop; with a `static __inline__` helper checking `src == NULL || size == NULL`, only `dst` and
-  `pos` swap `r3`/`r7`.
-- `PDI_Utf8ToUtf16` (14 of 118): only scheduling in the surrogate arithmetic; the original masks `code & 0x3ff`
-  before adding `0xd800` to the high unit. Splitting the expressions, a `plane` temporary and operand order don't
-  move it.
 - `PDI_Utf16ToUtf8` (11 of 134): the original keeps the lead byte in `r2` and copies it for the arithmetic; ours
   computes in place. Separate or reused byte variables, their types and declaration order don't change it.
 - Park files are generated from the original image (`linkso.py ... <original .so> ... --park`), not the rebuilt
