@@ -33,13 +33,13 @@ done
 
 stub() {
     local lib=$1 soname
-    soname=$("$root/tools/sostub.py" --sizes-from "$original" "$lib" stub.s)
+    soname=$("$root/tools/sostub.py" --sizes-from "$root/layout/so/sdk2.sizes" "$lib" stub.s)
     "${as[@]}" -o stub.o stub.s
     "$ld" -EL -m shlelf_nto -shared -soname "$soname" -o "$soname" stub.o
 }
-stub "$ifs/mnt/ifs-root/usr/lib/libthirdparty_icu_3_5.so"
-stub "$ifs/mnt/ifs-root/lib/libecpp-ne.so.4"
-stub "$ifs/proc/boot/libc.so.2"
+stub "$root/layout/so/libthirdparty_icu_3_5.so"
+stub "$root/layout/so/libecpp-ne.so.4"
+stub "$root/layout/so/libc.so.2"
 
 "${as[@]}" --isa=sh3e -o slog.o "$QNX_SLOG/slog-mux.s"
 

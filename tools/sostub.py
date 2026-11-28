@@ -1,10 +1,12 @@
 #!/usr/bin/env python3
 """Write an assembly link stub for a QNX shared library from its dynamic symbol table.
 
-Works on mkifs-stripped images (no section headers): the table is found through PT_DYNAMIC.
+The library is an ELF file or the text spec `--dump` writes from one (layout/so/<name>). ELF works on mkifs-stripped
+images (no section headers): the table is found through PT_DYNAMIC.
 Defined symbols keep their type, binding and size; undefined ones are referenced so they stay undefined
 in the stub's own dynamic symbol table, as in the original. --sizes-from takes symbol sizes from the undefined
-entries of a program linked against the library, which record the sizes in the SDK's link-time copy.
+entries of a program linked against the library, which record the sizes in the SDK's link-time copy: the program's
+ELF file or the list `--imports` writes from it (layout/<component>.imports).
 --version-script writes the library's symbol versions (DT_VERDEF/DT_VERSYM) as an ld version script for the stub link.
 --bss puts objects that lie in a PT_LOAD's bss into .bss, so a program's common of the same name is not resolved to them.
 """
@@ -64,12 +66,62 @@ def dynsyms(d):
     return string(tags[14]) if 14 in tags else None, syms, versions
 
 
+def bss_ranges(d):
+    phoff, = struct.unpack_from("<I", d, 0x1C)
+    phnum, = struct.unpack_from("<H", d, 0x2C)
+    return [(va + fs, va + ms) for t, _, va, _, fs, ms, _, _ in
+            (struct.unpack_from("<8I", d, phoff + 32 * i) for i in range(phnum)) if t == 1 and ms > fs]
+
+
+def load(path):
+    d = open(path, "rb").read()
+    if d[:4] == b"\x7fELF":
+        soname, syms, versions = dynsyms(d)
+        return soname, syms, versions, bss_ranges(d)
+    soname, syms, versions, bss = None, [], {}, []
+    for line in d.decode().splitlines():
+        p = line.split()
+        if p[0] == "soname":
+            soname = p[1]
+        elif p[0] == "bss":
+            bss.append((int(p[1], 16), int(p[2], 16)))
+        else:
+            syms.append((p[0], int(p[1], 16), int(p[2]), int(p[3], 16), int(p[4], 16)))
+            if len(p) > 5:
+                versions.setdefault(p[5], []).append(p[0])
+    return soname, syms, versions, bss
+
+
+def imports(path):
+    d = open(path, "rb").read()
+    if d[:4] == b"\x7fELF":
+        return {name: size for name, _, size, _, shndx in dynsyms(d)[1] if shndx == 0 and size}
+    return {name: int(size) for name, size in (line.split() for line in d.decode().splitlines())}
+
+
+def dump(path):
+    soname, syms, versions, bss = load(path)
+    version = {m: name for name, members in versions.items() for m in members}
+    if soname:
+        print("soname", soname)
+    for lo, hi in bss:
+        print("bss %#x %#x" % (lo, hi))
+    for name, value, size, info, shndx in syms:
+        if name:
+            print(" ".join(["%s %#x %d %#x %#x" % (name, value, size, info, shndx)] + ([version[name]] if name in version else [])))
+
+
 def main():
     args = sys.argv[1:]
+    if args[0] == "--dump":
+        return dump(args[1])
+    if args[0] == "--imports":
+        for name, size in imports(args[1]).items():
+            print(name, size)
+        return
     sizes = {}
     if args[0] == "--sizes-from":
-        _, imports, _ = dynsyms(open(args[1], "rb").read())
-        sizes = {name: size for name, _, size, _, shndx in imports if shndx == 0 and size}
+        sizes = imports(args[1])
         args = args[2:]
     script = None
     if args[0] == "--version-script":
@@ -80,13 +132,9 @@ def main():
         args = args[1:]
         bss = None
     path, out = args
-    d = open(path, "rb").read()
-    soname, syms, versions = dynsyms(d)
+    soname, syms, versions, ranges = load(path)
     if bss is None:
-        phoff, = struct.unpack_from("<I", d, 0x1C)
-        phnum, = struct.unpack_from("<H", d, 0x2C)
-        bss = [(va + fs, va + ms) for t, _, va, _, fs, ms, _, _ in
-               (struct.unpack_from("<8I", d, phoff + 32 * i) for i in range(phnum)) if t == 1 and ms > fs]
+        bss = ranges
     if script:
         with open(script, "w") as f:
             for name, members in versions.items():

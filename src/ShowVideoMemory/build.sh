@@ -1,8 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 root=$(cd "$(dirname "$0")/../.." && pwd)
-original=$root/firmware/3gh-k0257/0257_6---5th_3_MU9308_efs-system_41/tools/ShowVideoMemory
-libc=$root/firmware/3gh-k0257/0257_6---5th_3_MU9308_ifs-root_41/proc/boot/libc.so.2
+libc=$root/layout/so/libc.so.2
 src=$root/src/ShowVideoMemory
 gf=$root/src/libgf
 sdk=$("$root/tools/qnxsdk.sh")
@@ -47,7 +46,7 @@ for f in movstr_i4 udivsi3_i4 set_fpscr; do
 done
 "$bu/binutils/ar" rc libgcc.a _movstr_i4.o _udivsi3_i4.o _set_fpscr.o
 
-"$root/tools/sostub.py" --sizes-from "$original" "$libc" libc.s > /dev/null
+"$root/tools/sostub.py" --sizes-from "$root/layout/so/sdk1.sizes" "$libc" libc.s > /dev/null
 "${as[@]}" -o libc.o libc.s
 "$ld" -EL -m shlelf_nto -shared -soname libc.so.2 -o libc.so.2 libc.o
 

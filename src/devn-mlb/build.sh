@@ -29,7 +29,7 @@ sed '/\.global\t__ashldi3/,/\.size\t__ashldi3/d' "$sdk/libgcc-3.4-fpic.s" > libg
 "${as[@]}" --isa=sh4 -o _udivsi3_i4.o "$sdk/_udivsi3_i4.s"
 "$bu/binutils/ar" rc libgcc.a libgcc2.o _udivsi3_i4.o
 
-"$root/tools/sostub.py" --sizes-from "$image" "$ifs/proc/boot/libc.so.2" libc.s > /dev/null
+"$root/tools/sostub.py" --sizes-from "$root/layout/so/sdk1.sizes" "$root/layout/so/libc.so.2" libc.s > /dev/null
 "${as[@]}" -o libc.o libc.s
 "$ld" -EL -m shlelf_nto -shared -soname libc.so.2 -o libc.so.2 libc.o
 

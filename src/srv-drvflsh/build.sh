@@ -2,7 +2,7 @@
 set -euo pipefail
 root=$(cd "$(dirname "$0")/../.." && pwd)
 original=$root/firmware/3gh-k0257/0257_6---5th_3_MU9308_efs-system_41/usr/bin/srv-drvflsh
-libc=$root/firmware/3gh-k0257/0257_6---5th_3_MU9308_ifs-root_41/proc/boot/libc.so.2
+libc=$root/layout/so/libc.so.2
 src=$root/src/srv-drvflsh
 sdk=$("$root/tools/qnxsdk.sh")
 out=${1:?usage: build.sh <outdir>}
@@ -119,7 +119,7 @@ for u in units/unit*.s units/align.s units/comment.s; do
     "${as[@]}" --isa=sh4a --no-pad-sections -o "${u%.s}.o" "$u"
 done
 
-"$root/tools/sostub.py" --sizes-from "$image" "$libc" libc.s > /dev/null
+"$root/tools/sostub.py" --sizes-from "$root/layout/so/sdk4.sizes" "$libc" libc.s > /dev/null
 "${as[@]}" -o libc.o libc.s
 "$ld" -EL -m shlelf_nto -shared -soname libc.so.2 -o libc.so.2 libc.o
 

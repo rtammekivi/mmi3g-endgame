@@ -1,8 +1,6 @@
 #!/usr/bin/env bash
 set -euo pipefail
 root=$(cd "$(dirname "$0")/../.." && pwd)
-ifs=$root/firmware/3gh-k0257/0257_6---5th_3_MU9308_ifs-root_41
-original=$ifs/mnt/ifs-root/lib/dll/iofs-hbextdrive.so
 src=$root/src/iofs-hbextdrive
 sdk=$("$root/tools/qnxsdk.sh")
 out=${1:?usage: build.sh <outdir>}
@@ -22,7 +20,7 @@ for name in crti crtbegin crtend; do
 done
 "${as[@]}" "${pic[@]}" "${variant[@]}" -o crtn.o "$sdk/crtn.s"
 
-"$root/tools/sostub.py" --sizes-from "$original" "$ifs/proc/boot/libc.so.2" libc.s > /dev/null
+"$root/tools/sostub.py" --sizes-from "$root/layout/so/sdk1.sizes" "$root/layout/so/libc.so.2" libc.s > /dev/null
 "${as[@]}" -o libc.o libc.s
 "$ld" -EL -m shlelf_nto -shared -soname libc.so.2 -o libc.so.2 libc.o
 

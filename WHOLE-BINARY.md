@@ -130,7 +130,8 @@ each has a file of its own for build facts and parked functions (`PSSBSSProcess.
 - Code padding: gas pads the end of a section to its alignment with `nop` (`0x0009`); ld pads between input
   sections with the output section fill (zero). Zeros between functions mean an object boundary.
 - Undefined dynsym entries carry the sizes of the SDK's link-time `libc.so`, which differ from the firmware's
-  runtime libc (`munmap` 92 vs 44). `sostub.py --sizes-from <original>` takes them from the original binary.
+  runtime libc (`munmap` 92 vs 44). `layout/so/sdk<N>.sizes` holds each SDK's sizes that differ from the firmware
+  library (`sostub.py --sizes-from`); `sostub.py --imports <original>` prints a binary's own, to find its SDK.
 - A program-defined symbol that the firmware libc also defines (`main`, `_btext`, `__set_fpscr`,
   `__fpscr_values`) is exported in `.dynsym`; so is anything reached through the GOT.
 - A libgcc helper after the last function and in `.dynsym` that no program code calls (`__sdivsi3_i4` in motif) is
@@ -141,7 +142,7 @@ each has a file of its own for build facts and parked functions (`PSSBSSProcess.
 - Every `DT_NEEDED` library counts, not only libc: `_init`/`_fini` in `.dynsym` come from a library that defines them,
   and `.dynstr` lists names in the order ld meets them, library by library (HDDSpinDown: `libgf.so.1`, then the
   libgf imports the program shares, ..., then `libc.so.2` and the rest). Link a `sostub.py` stub of each firmware
-  library in the `DT_NEEDED` order; weak undefined symbols stay weak in the stub, so the link does not fail on them.
+  library (`layout/so/<name>`, its dynamic symbol table written by `sostub.py --dump`) in the `DT_NEEDED` order; weak undefined symbols stay weak in the stub, so the link does not fail on them.
 - Each `.dynstr` block after a `DT_NEEDED` string first lists, in that library's `.dynsym` order, the names it
   defines or imports that earlier inputs referenced, then the names that objects linked after it reference, in
   their order of first reference (`.text` order). So a run of names sorted by first reference shows an object range
@@ -362,11 +363,9 @@ each has a file of its own for build facts and parked functions (`PSSBSSProcess.
 ## 4. QNX runtime objects (`tools/qnxsdk.sh`)
 
 Builds assemble the runtime objects from `$sdk`, the directory `tools/qnxsdk.sh` prints: the GCC runtime pieces of
-`qnx/libgcc/` copied, and QNX's `crt1`, `crti`, `crtn`, `crtbegin`, `crtend`, `slog-nopic` and `slog-1.17-nopic`
-written by `tools/parkgen.py` from `layout/qnx-sdk.park` with the firmware's bytes. That spec keeps labels,
-directives, relocated words and instructions naming a label as text (gas orders local symbols by first reference)
-and everything else as `@byte` ranges of `tagit` and `readsmart`; `tools/sdkspec.py <as> <firmware file> <name>
-<file.s> [as flags]` writes a section of it, and the objects must stay identical in every variant the builds use.
+`qnx/libgcc/`, QNX's `crt1`, `crti`, `crtn`, `crtbegin`, `crtend` from `qnx/crt/` and `slog-nopic` and
+`slog-1.17-nopic` from `qnx/slog/` (gas orders local symbols by first reference, so labels stay where they are). The
+objects must stay identical in every variant the builds use.
 
 `crt1.s`, `crti.s`, `crtn.s`, `crtbegin.s`, `crtend.s`, `libgcc1.s` reproduce the QNX 6.3 SH objects, including their
 symbol tables: `--defsym VARIANT_startup/le/a=1` (and `__PIC__=1` for the PIC ones), FILE symbols with the QNX build
@@ -1570,10 +1569,11 @@ the only argument and writes nothing outside it. Next to it, `src/<dir>/build.mk
 and `<name>.orig` (the file under `firmware/` it rebuilds: `make <name>-verify` checks it against
 `layout/firmware.sha256`, and `make fw` packs it there when it is in ifs-root or efs-system). `make <name>` builds into
 `out/build/<name>/` and reruns only when a file in those dirs, `layout/<name>.*`, a `tools/` script it names or the
-toolchain changed.
+toolchain changed. Only a build whose script or tools name `firmware/` waits for `make firmware`; the others
+build from the repo alone.
 
 Shared libraries: `-shared -soname`, a version script for the exports (`local: *` hides everything else, including
-libgcc's symbols), and one stub per `DT_NEEDED` built from the firmware copy (`sostub.py --sizes-from <original>`;
+libgcc's symbols), and one stub per `DT_NEEDED` built from the firmware copy (`sostub.py --sizes-from layout/so/sdk<N>.sizes layout/so/<library>`;
 `--version-script` for libraries with `DT_VERDEF` such as libpal_core, whose stub must define `VERSION` so the
 rebuilt library gets the same `DT_VERNEED`). Put libgcc.a before the libc stub: libc.so.2 also exports
 `__set_fpscr`/`__udivsi3_i4`, and whatever is found first wins. A shared library's 64-bit division comes from the
@@ -1660,7 +1660,7 @@ for executables zeroes `p_paddr` on `PT_PHDR` and the writable `PT_LOAD`.
 Such executables have a file size that is not page-rounded (`--size`). `--pack` moves every `PT_LOAD` after the first
 up to the end of the data before it (readsmart: the data `PT_LOAD` 2 bytes up, to the end of `.rodata`) while
 `PT_DYNAMIC` keeps ld's offset, so tools that read the dynamic section must go through its vaddr (`sostub.py
---sizes-from` does).
+--imports` does).
 
 For usemsg'd binaries add `tools/qnx_usemsg.py <ld output> <out> <file with #ifdef __USAGE> KEY=value...` after the
 link. It packs the non-alloc sections unaligned starting 4 bytes past the loaded data, appends `QNX_usage` (the
@@ -1855,7 +1855,7 @@ first (section 1); MME tools (`mmecli`, `testapp-*`), `qconn`, io-media and libg
    the firmware libraries (`tools/sostub.py`), add the usage/info sections with `tools/qnx_usemsg.py`.
 4. Compare with `tools/elfcmp.py`; where a function differs, diff the 6.4 source against what the 6.3.2 code does
    and put the backport in the patch. Script: `src/<name>/build.sh` with its `build.mk`, ending with `cmp`.
-5. `trunk/lib/c/startup/sh/crt*.S` is the 6.4 source of the crt objects in `layout/qnx-sdk.park`; check it there first.
+5. `trunk/lib/c/startup/sh/crt*.S` is the 6.4 source of the crt objects in `qnx/crt`; check it there first.
 
 ## 8. More source shapes
 

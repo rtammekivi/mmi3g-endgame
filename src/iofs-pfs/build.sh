@@ -25,9 +25,9 @@ for name in crti crtbegin crtend; do
 done
 "${as[@]}" "${pic[@]}" "${variant[@]}" -o crtn.o "$sdk/crtn.s"
 
-for l in proc/boot/libc.so.2 mnt/ifs-root/lib/libusbdi.so.2; do
+for l in libc.so.2 libusbdi.so.2; do
     n=$(basename "$l")
-    "$root/tools/sostub.py" --sizes-from "$image" "$ifs/$l" ${n%.so.2}.s > /dev/null
+    "$root/tools/sostub.py" --sizes-from "$root/layout/so/sdk1.sizes" "$root/layout/so/$l" ${n%.so.2}.s > /dev/null
     "${as[@]}" -o ${n%.so.2}.o ${n%.so.2}.s
     "$ld" -EL -m shlelf_nto -shared -soname $n -o $n ${n%.so.2}.o
 done

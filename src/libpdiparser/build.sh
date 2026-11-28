@@ -28,17 +28,17 @@ done
 stub() {
     local lib=$1 soname
     shift
-    soname=$("$root/tools/sostub.py" --sizes-from "$image" "$@" "$lib" stub.s)
+    soname=$("$root/tools/sostub.py" --sizes-from "$root/layout/so/sdk2.sizes" "$@" "$lib" stub.s)
     "${as[@]}" -o stub.o stub.s
     "$ld" -EL -m shlelf_nto -shared -soname "$soname" "${map[@]}" -o "$soname" stub.o
 }
 map=()
-stub "$ifs/mnt/ifs-root/usr/lib/libm.so.2"
-stub "$ifs/mnt/ifs-root/usr/lib/libasound.so.2"
-stub "$ifs/mnt/ifs-root/usr/lib/libsocket.so.2"
-stub "$ifs/proc/boot/libc.so.2"
+stub "$root/layout/so/libm.so.2"
+stub "$root/layout/so/libasound.so.2"
+stub "$root/layout/so/libsocket.so.2"
+stub "$root/layout/so/libc.so.2"
 map=(--version-script pal_core.map)
-stub "$ifs/mnt/ifs-root/usr/lib/libpal_core.so" --version-script pal_core.map
+stub "$root/layout/so/libpal_core.so" --version-script pal_core.map
 
 objects=($(awk '$1=="object" {print $2}' "$root/layout/libpdiparser.link"))
 mkdir -p objs
