@@ -142,12 +142,6 @@ cobjects. "N/M off" counts differing halfwords of the function's M.
   MME_VLOG for the rest (all 512 mixes tried). Left: the original gives fp r13 and spills the hoisted 0x2340 constant;
   ours gives that constant r13 (priority 430 against fp's 417, 16 and 14 refs) and spills fp. Operand order, `int`
   types, `!fgets`, store order, a `while` loop and fopen as its own statement did not change the counts.
-- dvdifo_init (081168e0, 15/400 off, `src/mme-becker/near/dvdifo_init.c`, would be `.rodata=081f828c`): four
-  `conf_get_bool_from_element_attr` calls on the dvdifo element, each failing with `MME_LOG`-style log and `return
-  -1`, then `conf_get_bool_from_attr` for skipdurationzero. Left: a register swap. The original holds the element in
-  r9 and the per-call `1` (def argument, cross-jumped as `mov r8,r7` in the error logs) in r8; ours has them the other
-  way round, as matched none_init does. A goto for the NULL element, `e = NULL` first and a `path` variable for the
-  config path did not help (the last is 111 off).
 - gracenote_init (0811fbc0, 3/368 off, own TU with `.rodata=081fa068`): the literals shared with
   gracenote_load_classical_config's TU are cast addresses, the gn config is a struct at 0x082281d8, and `char *path =
   gracenote_dbpath;` gives the original's `path[1024] = 0` as `@(r0,r11)`. Left: `strncat(regfile, "reg.xml", 1024 -
@@ -183,7 +177,7 @@ cobjects. "N/M off" counts differing halfwords of the function's M.
   level equals a variable's known value load the level from that variable's slot (CSE), and the stack-limited
   path buffer is QNX `alloca` (`__stackavail() > 4000`). The tail is a `do { } while (n == 0x100)` subfolder loop
   recursing with `depth + 1`, then `sync_set_complete_pass1`.
-- folder_trim (FUN_08171dc0, `bfs_trim_folder` in `src/mme-becker/near/mss_bfsrecurse_folder_trim.c`, not started in C):
+- folder_trim (FUN_08171dc0, `bfs_trim_folder` in `src/mme-becker/mss_bfsrecurse_folder_trim.c`, not started in C):
   `(c, folderid, path, depth)`, strings from 08201020, frame 0x218; three pairs of 0x2000/0x200 `malloc`s, a 0x10000
   dirent block for `populate_dirent_block`, `folder_has_changed` first, and the 32-byte aligned `return 0x85`
   stubs after barriers.
@@ -217,12 +211,6 @@ cobjects. "N/M off" counts differing halfwords of the function's M.
   `char *` forms all combine to `+ 15`); and `return done != 0` loses its test because combine knows done is 0 or 1
   (the original keeps `tst; bf; mov #0; bra; mov #1`; `char`/`short` done, `== 1`, `> 0` and `? 1 : 0` change
   nothing, `if (done) return 1; return 0;` reshuffles every register).
-- mss_bfsrecurse_folder_trim (08173620, 6/240 off, own TU with `.rodata=0820131c`): uses `struct sync_thread` from
-  `sync.h` (`lib_entries`/`max_lib_entries` at 0x2f18/0x2f1c, which legitimize to 0x2efc+28/32); the snprintf error
-  log is `MME_LOG`. Left: in the final `verbose > 4` log, local-alloc puts the reloaded thread pointer in r1 and the
-  0x2efc constant in r2, the original the other way round. A block-local `s = c->thread` loads it too early (13 off);
-  reusing `t` is 119 off. Indexing `(&...->lib_entries)[0]`/`[1]`, an `int *` block local (78 off), `verbose >= 5`
-  and a `t` copy for the limit event did not move it.
 - mss_audiocd_init (08173800, 14/240 off; `mss_audiocd.c` starts at 081739e0): matched so far are the `while (node)`
   loop with `if (s == NULL) return 1;` (a `break` lets expand_end_loop rotate memset/malloc into the exit test),
   `strlen(p) >= strlen("Slot-")` then `p += strlen("Slot-")`, `audiocd_slots = last = s;` and `name = s->graph =

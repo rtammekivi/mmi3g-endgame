@@ -43,6 +43,6 @@ int mss_bfsrecurse_folder_trim(struct sync_ctx *c, uint64_t folderid, const char
         return 7;
     }
     if (verbose > 4)
-        mme_log(5, "mss_bfsrecurse_folder_trim", 1458, 5, "Media store %llu has %u library entries; is limited to %u.", c->msid, ((struct sync_thread *)c->thread)->lib_entries, ((struct sync_thread *)c->thread)->max_lib_entries);
+        MME_LOG(5, "mss_bfsrecurse_folder_trim", 1458, 5, "Media store %llu has %u library entries; is limited to %u.", c->msid, ((struct sync_thread *)c->thread)->lib_entries, ((struct sync_thread *)c->thread)->max_lib_entries);
     return 0;
 }
