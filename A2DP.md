@@ -368,6 +368,38 @@ SBC decode → mixer route (`dsp_mixer_route.cc`, `nv_set_routes`) → DSP outpu
   - It parses `BT@<rate>.<bits>.<channels>.<PCM|SBC>:<file>`. That's the shape `nv_track_prepare` builds with
     `"BT@%d.16.2.%s:%s"`, so the two sides agree.
   - PCM gives format 31 and SBC 36. Anything else returns `0x8000000a`. Not a gap.
+- **io-media path for a BT track** (survey 2026-11-28, from the code; C = in C/C++, asm = still asm):
+  - Prepare: `nv_track_prepare` (C) builds the URL and calls the audio player `FileAudio` (vtable 0x82a96a4):
+    create `FUN_080ced40`, ctor `FUN_080cb400`, Open `FUN_080cc7c0`, SetConf `FUN_080ccda0`, Configure
+    `FUN_080ccee0`, GetInfo `FUN_080cd400`, PlayStart `FUN_080cd5e0`, PlayStop `FUN_080cd840`, SetSpeed
+    `FUN_080cda00` (MME's play is `set_speed(1.0)`), SetPosition `FUN_080ce340`: all asm. Its sink side
+    (`nv_enc_sink*.cc`) and the slot forwarders (`nv_dev_slot.cc`, `nv_enc.cc`) are C.
+  - Source: Configure → `nv_sdev_create(40)` → `CDemuxBts` create/ctor/open/parse (C). The pool is 320 buffers of
+    64 KB (21 MB). PlayStart sends the demux a start command; `nv_src_process` (C) runs it through
+    `FUN_080f79a0` (asm, parked) and reads only while `state == 1`.
+  - Read loop: `nv_bt_src_read` (C) takes a buffer with `CBuffersFixed::get` (`FUN_08106bc0`, C) and blocks in
+    `fread(buf, 1, 0x10000)` until 64 KB arrive (0.37 s of PCM, about 1.6 s of SBC at bitpool 53). Then it calls
+    `FileAudio`'s deliver (`FUN_080ceb00`, C). The first buffer creates the decoder by format: LPCM create
+    `FUN_080d85c0` and C1 `FUN_080d81a0` (asm), LPCM start `FUN_080d82e0` (asm, parked); SBC create `FUN_080dc420`
+    (asm), SBC C1 and start `FUN_0818f520` (C); both go through `fp_base_configure` `FUN_080df700` (asm, parked).
+  - Decoder: `nv_enc_write` → CMedia push (C) → worker step `FUN_080e1300` (C) → `lpcmdec_data` /
+    `media_e_data` (C) → `CNvDspDecoderInstance::Send` (C) → `dsp_send_data` `FUN_08146320` and ring write
+    `FUN_081461e0` (asm) into the DSP's input ring.
+  - PTM: the avsync clock's IEventPtm (C) → `FileAudio` thunk → graph `nv_dev_on_ptm` → `nvaudio_on_ptm` (all C).
+    The first call only sets PTM_SEEN; only later calls store `pos.ptm`, the value "Playspeed set to %d at PTM
+    %lld" prints. So "PTM 0" means at most one PTM event, or only events with PTS 0.
+  - What the code shows:
+    - `nv_bt_src_read` sets every buffer's time (`+0x14`) to 0, overwriting the invalid time
+      (`0x8000000000000000`) the pool's get puts there. For PCM, `lpcmdec_data` turns that into a valid PTS 0 on
+      every block it sends to the DSP. The clock can then only report PTM 0, and all blocks after the first look
+      late. CDDA computes a 90 kHz PTS from the byte position instead. SBC (`media_e_data`) always sends "no PTS",
+      so this explains the PCM case only.
+    - Both decoders return 0 and drop the data without a log when no DSP decoder instance is attached
+      (`if (!p->sink) return 0;`).
+    - The 21 MB pool lets the demux run about 2 minutes of PCM ahead of a stalled decoder. A reader REPLY-blocked on
+      PSSBSSProcess therefore does not show that the decoder is consuming.
+    - The clock and demux start (`SetSpeed`/`PlayStart`) and the DSP ring write are still asm. `a2dp_dbg bt read`
+      (main's `nv_bt_src_read`) shows whether 64 KB reads complete on the car.
 
 ## 5. Transport control
 
