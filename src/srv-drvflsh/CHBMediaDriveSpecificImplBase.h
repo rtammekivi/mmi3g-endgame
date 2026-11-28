@@ -69,6 +69,9 @@ public:
 
     static int getUpdateResultCategory(EHBDriveFirmwareUpdateResult result);
 
+    EHBDriveFirmwareUpdateResult getUpdateResult() const { return mUpdateResult; }
+    int getUpdateProgress() const { return mUpdateProgress; }
+
     static const SHBUpdateResultCategory msUpdateResultCotegories[18];
 
 protected:
