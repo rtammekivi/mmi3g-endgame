@@ -316,6 +316,18 @@ SBC decode → mixer route (`dsp_mixer_route.cc`, `nv_set_routes`) → DSP outpu
 - **Stack:** `BSS_A2DP.UseInternalSbcDecoder = YES` (`pss.cfg:393`) with `AudioSink1 ... STREAM, SRC_Config1`.
   The stack decodes SBC and resamples, and passes PCM unless the device reports codec 1. That matches the
   `0x400c0520` codec field.
+- **Stack pipeline, run natively** (the stack's C decode and play threads, queues, ring and read path against
+  mocks, branch `a2dp-test`; the resampler in `libtools.so` is a linear stand-in):
+  - Pools from the sink init (`FUN_082047a8`): q0 20 × f14 (672 B, SBC in), q2 20 × f1c (8192 B, decoded),
+    q4 20 × 2·f1c (16384 B, out), split/join buffers f1c. `a2dp_evMediaData` copies the payload without a length
+    check, so a media MTU above 672 overruns q0. Q0 holds about 290 ms of audio at bitpool 53, and longer bursts drop
+    packets.
+  - SBC passthrough: the reader gets the input stream byte for byte (120 s, steady and 100-200 ms bursts).
+  - PCM: decode is clean (no gaps or glitches), but playback runs up to 1% off speed. `a2dp_playThread` calls
+    `a2dp_adaptBitrate` once at start with q3 empty, so even a 44.1 kHz stream is resampled. The rate then steps
+    ±2 Hz per buffer while q3 is below 25% or above 74% and holds in between, clamped to ±1% of the base. Over
+    600 s: 44541 Hz (-1.0%) for 140 s, 43849 Hz (+0.6%) for 100 s, then 44147 Hz with q3 creeping up again. DAC
+    skew of ±300 ppm barely changes it. Upsampling makes 8196 B per 8192 B buffer, which fits the 16384 B q4.
 - **End of stream (stock):** `nvaudio_on_ptm.c` (FUN_080549a0, C) has two near-end checks:
   - `remain <= 2999` sends EOF.
   - `remain <= 249` calls `on_end`.
