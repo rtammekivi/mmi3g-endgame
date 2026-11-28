@@ -1,4 +1,4 @@
-/* asmtree-cflags: -gcc=q3.3 -O2 -fomit-frame-pointer -frename-registers */
+/* asmtree-cflags: -gcc=q3.3 -O2 -fomit-frame-pointer -frename-registers -fno-regmove */
 /* asmtree-syms: __movstr_i4_odd=0x0804527c */
 struct gj_Rect {
     char pad[16];

@@ -561,6 +561,7 @@
 0812c5c0 src/io-media-nvidia/dvd_attr.cc
 0812cd60 src/io-media-nvidia/mp4_track_ref_add.cc
 0812ce80 src/io-media-nvidia/mp4_track_duration.cc
+0812cf80 src/io-media-nvidia/mp4_track_set_matrix.cc
 0812d000 src/io-media-nvidia/mp4_track_api.cc
 0812d420 src/io-media-nvidia/mp4_track_udta.cc
 0812d700 src/io-media-nvidia/mp4_track_ops.cc
@@ -579,6 +580,7 @@
 08131240 src/io-media-nvidia/mp4_media_api.cc
 08131ae0 src/io-media-nvidia/mp4_media_desc.cc
 08131e20 src/io-media-nvidia/mp4_media_dcd.cc
+08132100 src/io-media-nvidia/mp4_media_decoder_info.cc
 081322c0 src/io-media-nvidia/mp4_media_dref.cc
 081325e0 src/io-media-nvidia/mp4_media_time.cc
 081329c0 src/io-media-nvidia/mp4_media_ind_sample.cc
@@ -764,6 +766,7 @@
 08164860 src/io-media-nvidia/nv_thread_tree.cc
 08165260 src/io-media-nvidia/nv_threading_classes.cc
 08166680 src/io-media-nvidia/nv_threading_timer.cc
+081667c0 src/io-media-nvidia/nv_timer_pause.cc
 08166900 src/io-media-nvidia/nv_threading_timer_stop.cc
 08166c20 src/io-media-nvidia/nv_threading_timer_cb.cc
 08167e40 src/io-media-nvidia/nv_cthread.cc
@@ -831,6 +834,7 @@
 08182a00 src/io-media-nvidia/nv_strm_buf_dtor.cc
 08182bc0 src/io-media-nvidia/nv_bitpos.cc
 08183ca0 src/io-media-nvidia/nv_guid.cc
+08183d60 src/io-media-nvidia/nv_guid_eq.cc
 08183de0 src/io-media-nvidia/nv_guid_dtor.cc
 08185c60 src/io-media-nvidia/nv_aes_ecb.cc
 08187de0 src/io-media-nvidia/nv_sub_call16.cc
@@ -969,6 +973,7 @@
 081d9960 src/io-media-nvidia/nv_h264_cabac_engine.cc
 081d9b00 src/io-media-nvidia/nv_h264_cabac_term.cc
 081d9de0 src/io-media-nvidia/nv_h264_cabac_cbp.cc
+081d9f60 src/io-media-nvidia/nv_h264_cabac_cbf_dc.cc
 081dab00 src/io-media-nvidia/nv_h264_bits_peek.cc
 081daca0 src/io-media-nvidia/nv_h264_bits_rd.cc
 081db3c0 src/io-media-nvidia/nv_h264_dec2_create.cc .gcc_except_table=0837de0a
@@ -1033,6 +1038,7 @@
 081f8040 src/io-media-nvidia/nv_field_get.cc
 081fb360 src/io-media-nvidia/nv_dec_seek.cc .gcc_except_table=0837e158
 081fb580 src/io-media-nvidia/nv_dec_media_if.cc
+081fb7c0 src/io-media-nvidia/nv_dec_read_sector.cc
 081fb840 src/io-media-nvidia/nv_dec_media_get.cc
 081fbaa0 src/io-media-nvidia/nv_dec_queue_ctor.cc .gcc_except_table=0837e17e
 081fc960 src/io-media-nvidia/nv_dec_queue_get.cc
@@ -1053,11 +1059,13 @@
 082054e0 src/io-media-nvidia/nv_dec_err.cc
 082059a0 src/io-media-nvidia/nv_vid_cfg_init.cc
 08205aa0 src/io-media-nvidia/nv_vid_cfg.cc
+08205b60 src/io-media-nvidia/nv_vid_cfg_fmt.cc
 08205bc0 src/io-media-nvidia/nv_vid_cfg_set.cc
 08206040 src/io-media-nvidia/nv_vplay_a.cc
 082063c0 src/io-media-nvidia/nv_vplay_time.cc
 08206660 src/io-media-nvidia/nv_vplay_set.cc
 08206aa0 src/io-media-nvidia/nv_vplay_ctor.cc
+08206ae0 src/io-media-nvidia/nv_vplay_open.cc
 08206b80 src/io-media-nvidia/nv_vplay_cmd.cc
 08206dc0 src/io-media-nvidia/nv_vplay_disp.cc
 08207340 src/io-media-nvidia/nv_vplay_dev.cc
@@ -1065,6 +1073,7 @@
 08207a60 src/io-media-nvidia/nv_vplay_pos.cc
 082080c0 src/io-media-nvidia/nv_vplay_run.cc
 08208520 src/io-media-nvidia/nv_vplay_ctl2.cc
+08208560 src/io-media-nvidia/nv_vplay_seek.cc
 082085c0 src/io-media-nvidia/nv_vplay_halt.cc
 08208ba0 src/io-media-nvidia/nv_vplay_rx.cc
 08209200 src/io-media-nvidia/nv_vplay_rx2.cc
@@ -1072,8 +1081,10 @@
 0820a840 src/io-media-nvidia/nv_dlist.cc
 0820b8a0 src/io-media-nvidia/nv_navhal_cb.cc
 0820c040 src/io-media-nvidia/nv_navq.cc
+0820c640 src/io-media-nvidia/nv_navq_post1.cc
 0820c9a0 src/io-media-nvidia/nv_navinit.cc
 0820d1e0 src/io-media-nvidia/nv_navctl.cc
+0820d320 src/io-media-nvidia/nv_navctl_go.cc
 0820d620 src/io-media-nvidia/nv_navctl_ops.cc
 0820e120 src/io-media-nvidia/nv_nav_audio.cc
 0820e540 src/io-media-nvidia/nv_nav_angle.cc

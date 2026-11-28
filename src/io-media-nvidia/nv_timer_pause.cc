@@ -1,4 +1,4 @@
-/* asmtree-cflags: -gcc=q3.3 -O2 -fomit-frame-pointer -frename-registers */
+/* asmtree-cflags: -gcc=q3.3 -O2 -fomit-frame-pointer -frename-registers -fno-cse-skip-blocks */
 /* asmtree-syms: fprintf=0x0804557c */
 extern "C" int fprintf(void *f, const char *fmt, ...);
 

@@ -1,4 +1,4 @@
-/* asmtree-cflags: -gcc=q3.3 -O2 -fomit-frame-pointer -frename-registers */
+/* asmtree-cflags: -gcc=q3.3 -O2 -fomit-frame-pointer -frename-registers -fno-regmove */
 /* asmtree-syms: memcmp=0x08045828 */
 extern "C" int memcmp(const void *a, const void *b, unsigned n);
 
