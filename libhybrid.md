@@ -75,6 +75,10 @@ generated from the firmware file.
   blur and the renderer. A setter whose flag constant is loaded before the field (`mov.w ...,r7` first) keeps the
   flag in a local (`int f = 0x2000;`); the engine's float cleaner `0x42ea8` and unit-to-byte `0x4229c` take bits.
   SH4 little-endian passes float arguments in `fr5`, `fr4`, `fr7`, `fr6`, `fr9`, `fr8`, `fr11`.
+- `font.c` (`0x185e4`-`0x18f1c`, `.rodata` `0x48478`-`0x484c4`) is `HWGFont` over the T2K wrappers below `0x758c`
+  and the glyph cache. A clamp that stores its register in both paths (`cmp/ge`, `bt`, `mov r2,r1`) is an inline
+  `if (b < a) a = b; return a;`; a pair of zero words stored with two registers is one `long long` store. The
+  array accessors take `(a, offset, count)`.
 
 ## Parked
 
@@ -124,6 +128,9 @@ generated from the firmware file.
   hoisted field addresses) don't give it.
 - `HWGContextImpl_createFont` (2 of 108): the original zeroes `end` through `r0`, ours through `r1`. Declaring it
   later or casting don't move it. Its park entry carries `hwgFontMode@GOT` and `_Stderr@GOT` by hand.
+- `HWGFont_create` (1 of 360): the original copies the stacked `size` into a frame slot and keeps `name` in `r13`;
+  as a parameter ours stores `f->size` from the incoming slot, and a local copy takes `r13` from `name` (copy at
+  the top, after the locals, name copied too).
 - Drawable, parked at first sight or after a try or two: `HWGDrawable_updateShadow` (`0x16f3c`),
   `updateFade` (`0x1758c`), `drawShadow` (`0x17918`), `blurShadow` (`0x17a44`), `validate` (`0x17bfc`) and `render`
   (`0x17dc4`) are large float functions, their C is a stub keeping the two kernel tables; `drawSelf` and `fadeStops`

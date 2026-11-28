@@ -204,6 +204,7 @@ object bitmap .text 00014504 000150e4 .rodata 00047fb8 000481f8
 object composite .text 000150e4 00015b28 .rodata 000481f8 00048270
 object context .text 00015b28 00016620 .rodata 00048270 00048398 .data 0004ba30 0004ba34
 object drawable .text 00016620 000185e4 .rodata 00048398 00048478
+object font .text 000185e4 00018f1c .rodata 00048478 000484c4
 object @libimg .text 00046bbc 00046bbc
 textalign 2
 gotwalk single
