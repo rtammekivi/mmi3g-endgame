@@ -5,13 +5,12 @@ int PDI_Utf8Decode(const char **pos, unsigned int *code);
 int PDI_Utf8Length(const char *text)
 {
     int count = 0;
-    const char *pos = text;
     unsigned int code;
 
     if (text == NULL)
         return 0;
-    while (*pos != '\0') {
-        if (PDI_Utf8Decode(&pos, &code) != 0)
+    while (*text != '\0') {
+        if (PDI_Utf8Decode(&text, &code) != 0)
             return 0;
         count++;
     }
@@ -60,22 +59,14 @@ int PDI_Utf8CharsInBytes(const char *text, unsigned int bytes)
         return 0;
     while (*text != '\0') {
         unsigned char c = *text;
-        int len = 1;
-        if ((signed char)c < 0) {
-            len = 2;
-            if (c > 0xdf) {
-                len = 3;
-                if (c > 0xef)
-                    len = 4;
-            }
-        }
+        int len = ((signed char)c >= 0) ? 1 : (c <= 0xdf ? 2 : (c <= 0xef ? 3 : 4));
         total += len;
-        text += len;
         if (total >= bytes) {
             if (total > bytes)
                 return count;
             return count + 1;
         }
+        text += len;
         count++;
     }
     return count;
@@ -100,18 +91,20 @@ int PDI_Utf8BytesOfChars(const char *text, unsigned int chars)
 {
     unsigned int count = 0;
     int bytes = 0;
-    const char *pos = text;
     const char *prev;
     unsigned int code;
 
     if (text == NULL)
         return 0;
-    while (*pos != '\0' && count < chars) {
-        prev = pos;
-        if (PDI_Utf8Decode(&pos, &code) != 0)
-            return 0;
-        count++;
-        bytes += pos - prev;
+    {
+        unsigned int limit = chars;
+        while (*text != '\0' && count < limit) {
+            prev = text;
+            if (PDI_Utf8Decode(&text, &code) != 0)
+                return 0;
+            count++;
+            bytes += text - prev;
+        }
     }
     return bytes;
 }
@@ -148,7 +141,6 @@ int PDI_Utf8CompareBytes(const char *a, const char *b, unsigned int bytes)
 int PDI_Utf8IsValid(const char *text)
 {
     int follow = 0;
-    int ok = 1;
 
     if (text == NULL)
         return 0;
@@ -171,9 +163,9 @@ int PDI_Utf8IsValid(const char *text)
         text++;
         follow--;
     }
-    if (follow != 0)
-        ok = 0;
-    return ok;
+    if (follow == 0)
+        return 1;
+    return 0;
 }
 
 int PDI_Utf8Decode(const char **pos, unsigned int *code)
@@ -242,74 +234,72 @@ int PDI_Utf8Encode(unsigned int code, char *out)
     return 0;
 }
 
-int PDI_HexDecode(const char *src, int len, unsigned char *dst, unsigned int size)
+static __inline__ int PDI_HexDecodeImpl(const char *src, int len, unsigned char *dst, unsigned int *size)
 {
-    unsigned int *psize = &size;
     unsigned int pos = 0;
-    int err;
     unsigned char hi, lo;
 
-    if (src == NULL || dst == NULL)
-        return 3;
     if (dst == NULL)
-        size = 0;
+        *size = 0;
     while (*src != '\0' && len != 0) {
-        unsigned char c = *src++;
         len--;
-        switch (c) {
-        case 'a' ... 'z':
-            hi = c - 'a' + 10;
-            break;
-        case 'A' ... 'Z':
-            hi = c - 'A' + 10;
-            break;
-        case '*' ... '9':
-            hi = c - '0';
-            break;
-        default:
-            err = 1;
-            goto out;
-        }
-        if (src == NULL) {
-            err = 4;
-            goto out;
-        }
-        c = *src++;
-        switch (c) {
-        case 'a' ... 'z':
-            lo = c - 'a' + 10;
-            break;
-        case 'A' ... 'Z':
-            lo = c - 'A' + 10;
-            break;
-        case '*' ... '9':
-            lo = c - '0';
-            break;
-        default:
-            err = 1;
-            goto out;
-        }
+        hi = *src++;
+        if (hi > 'z')
+            return 1;
+        else if (hi >= 'a')
+            hi -= 87;
+        else if (hi > 'Z')
+            return 1;
+        else if (hi >= 'A')
+            hi -= 55;
+        else if (hi > '9')
+            return 1;
+        else if (hi >= '*')
+            hi -= 48;
+        else
+            return 1;
+        if (src == NULL)
+            return 4;
+        lo = *src++;
+        if (lo > 'z')
+            return 1;
+        else if (lo >= 'a')
+            lo -= 87;
+        else if (lo > 'Z')
+            return 1;
+        else if (lo >= 'A')
+            lo -= 55;
+        else if (lo > '9')
+            return 1;
+        else if (lo >= '*')
+            lo -= 48;
+        else
+            return 1;
         if (dst == NULL) {
-            (*psize)++;
+            (*size)++;
+        } else if (pos < *size) {
+            dst[pos++] = lo | (hi << 4);
         } else {
-            if (pos >= *psize) {
-                err = 4;
-                goto out;
-            }
-            dst[pos++] = hi << 4 | lo;
+            return 4;
         }
     }
     if (dst == NULL) {
-        (*psize)++;
-    } else {
-        if (pos >= *psize) {
-            err = 4;
-            goto out;
-        }
+        (*size)++;
+    } else if (pos < *size) {
         dst[pos] = '\0';
+    } else {
+        return 4;
     }
-    err = 0;
-out:
+    return 0;
+}
+
+int PDI_HexDecode(const char *src, int len, unsigned char *dst, unsigned int size)
+{
+    int err;
+
+    if (src == NULL || dst == NULL)
+        return 3;
+    err = PDI_HexDecodeImpl(src, len, dst, &size);
     if (err != 0) {
         *dst = '\0';
         return err;

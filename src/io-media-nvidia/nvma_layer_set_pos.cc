@@ -1,4 +1,4 @@
-/* asmtree-cflags: -gcc=q3.3 -O2 -fomit-frame-pointer -frename-registers */
+/* asmtree-cflags: -gcc=q3.3 -O2 -fomit-frame-pointer -frename-registers -fno-strict-aliasing */
 extern int nvma_error __asm__("d_0838215c");
 
 struct nvma_head {
@@ -39,7 +39,7 @@ struct nvma_ops {
     int (*set_alpha)(nvma_layer *l, float a);
     void *pad34[18];
     int (*lut_update)(nvma_layer *l, int f);
-    void (*set_pos)(nvma_layer *l, int x, int y);
+    int (*set_pos)(nvma_layer *l, int x, int y);
     void *pad84;
     int (*set_key)(nvma_layer *l, int k);
     void *pad8c[6];

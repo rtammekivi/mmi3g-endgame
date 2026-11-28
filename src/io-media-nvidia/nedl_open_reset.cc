@@ -8,7 +8,7 @@ struct nedl_req {
 
 struct nedl {
     char pad0[0x220];
-    int x220;
+    long x220;
     int x224;
     int x228;
     char pad22c[0x308 - 0x22c];

@@ -222,9 +222,6 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
 - `FUN_0808f060` (stream reader seek, `src/io-media-nvidia/park/stream_reader_seek.c`): instructions match; `a`/`b`
   (r10/r11 in the original) and `pos` (r12/r13) swap. An unused r7 parameter, `pos` as two ints, a `pos` copy,
   declaration or assignment order, `register`, `o->ch` in the call and `+ 0` on the arguments don't help.
-- `FUN_0808b780` (CDDA READ CD CCB build, `src/io-media-nvidia/park/cdda_read_cd.c`): identical but for `cdb[5] =
-  lba >> 24`, an arithmetic `mov #-24; shad` in the original and `shlr16; shlr8` in ours. `(signed char)`/`(short)`
-  casts, `(lba >> 16) >> 8`, a packed-struct field and other byte-swap spellings don't help.
 - `FUN_0808b920` (CDDA read loop with retries, `src/io-media-nvidia/park/cdda_streamer_read.c`): the original keeps
   `lba` in r13 and spills `nsectors` to @16; ours spills `lba` and keeps `nsectors` in r12, a 48 vs 44 byte frame.
   `mtx`/`cam` locals, `register`, declaration order and forms of the min don't help.
@@ -264,9 +261,6 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   as a struct don't help.
 - `FUN_0809f7c0`, `FUN_0809fa60`, `FUN_0809fba0` (NEDL worker), `FUN_0809b4a0`, `FUN_0809b9a0` (NEDL capture):
   SjLj, like `FUN_08098520`. Not tried.
-- `FUN_0809bf00` (NEDL open reset, `src/io-media-nvidia/park/nedl_open_reset.cc`): 2 lines, the x220 store
-  scheduled after x224/x228. Needs both callees `void` (with `int` the call address leaves r6); moving the x220
-  store or `-fno-regmove` makes it worse.
 - `FUN_0809abc0` (NVMA init, `src/io-media-nvidia/park/nedl_nvma_init.c`): registers in two inline trace-init
   blocks. The original holds 3 in r6 (ours r5) after the resource manager version check, and stores `x4` from r0
   with the guard in r4 after the NVMA version check (ours from the guard byte in r1). Return types, dropping
@@ -738,8 +732,7 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   `FUN_0814c280`/`FUN_0814c4e0` (`nvma_rgb_surf_io.cc`: one stack slot more), `FUN_0814c720`/`FUN_0814c820`
   (`nvma_rgb_surf_map.cc`: error-address registers), `FUN_0814c980` (`nvma_layer_create.cc`: `fmt` vs `h` spill),
   `FUN_0814cd80` (`nvma_layer_flush.cc`: 64-bit timestamp build), `FUN_0814cec0` (`nvma_layer_surf_stamp.cc`: `l` copy
-  to r8), `FUN_0814d0a0` (`nvma_layer_surf_poll.cc`: r3/r7 swap), `FUN_0814d9e0` (`nvma_layer_set_pos.cc`: x/y store
-  order).
+  to r8), `FUN_0814d0a0` (`nvma_layer_surf_poll.cc`: r3/r7 swap).
 
 ## NVMA vmix, decoder RPC and RM memory (0x814db60 on)
 
@@ -876,8 +869,7 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
 
 - Socket API wrappers (vtable 0x82b6090), q3.3 C++. `int fd = s->fd;` copied before the other locals fixes the
   get/setsockopt schedules; `bool` parameters give `movt; xor` where int tests give `negc`; `struct in_addr` must be
-  `__attribute__((__packed__))` as in the SDK. Parked in `park/`: `FUN_0816e1a0` (`nv_socket_linger.cc`: zero-extend
-  vs fd load order), `FUN_0816e420` (`nv_socket_recv.cc`: fd loaded once before the peek branch, errno address kept
+  `__attribute__((__packed__))` as in the SDK. Parked in `park/`: `FUN_0816e420` (`nv_socket_recv.cc`: fd loaded once before the peek branch, errno address kept
   out of r14), `FUN_0816e5c0` (`nv_socket_send.cc`: same loop shape), `FUN_0816e780` (`nv_socket_host_info.cc`:
   address loop registers and stack temp base), `FUN_0816efc0` (`nv_socket_select_lists.cc`: constant register setup,
   ~79 lines).
@@ -950,8 +942,7 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
 - `out/fp_lsda.py SRC.cc ADDR` compares an object's LSDA with the firmware. A SjLj lock ctor/dtor without `throw()`
   gets the call-site -1 stores; a notify-scope `Notify` must return `int`. Parked in `park/`: `nvdec_base_close.cc`
   (`FUN_0818f320`: string rep in r8, length r7), `nvdec_base2_close.cc` (`FUN_08192080` same; `FUN_08192280` tail
-  materialises `err >> 31` with `shld` + `tst`; `FUN_081923c0` sink load order), `nv_spu_flush.cc` (`FUN_08193120`:
-  `jmp @r0` vs `@r3`), `nv_spu_scope_open.cc` (SjLj `FUN_08193160`/`FUN_08193360`/`FUN_081934c0`, LSDAs from
+  materialises `err >> 31` with `shld` + `tst`; `FUN_081923c0` sink load order), `nv_spu_scope_open.cc` (SjLj `FUN_08193160`/`FUN_08193360`/`FUN_081934c0`, LSDAs from
   0x837cff8: scheduling and r1/r3 renames), `nv_spu_palette.cc` (`FUN_08193aa0`: `@(r0,src)` indexing with r0 += 3
   vs post-increment), `nv_spu_clear.cc` (SjLj `FUN_08193d40`, one try).
 
@@ -960,8 +951,7 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
 - The inlined NvTrace getter matches without `__builtin_expect` on its guard; error checks then want
   `__builtin_expect(r < 0, 1)`. `if ((unsigned)r >> 31) return r;` gives `cmp/pz` first and `shld #-31` later. A
   `std::vector` member explains a ctor's `add #-4,r15`; `FUN_0819dc00` needs its 64-bit offset as two ints.
-- Parked in `park/`: `nv_seek_wrap_dtor.cc` (`FUN_0819a700` D1/`FUN_0819a7c0` D0: the original has no D2, so its
-  dtor was implicit and emitted with the vtable), `nv_dsp_thread_dtor.cc` (0x81a0300/0x81a0500/0x81a0700: 72-byte
+- Parked in `park/`: `nv_dsp_thread_dtor.cc` (0x81a0300/0x81a0500/0x81a0700: 72-byte
   frame vs 64, `_ZThn64_` thunks in linkonce, guessed layout). Large SjLj left in asm: `FUN_08199120`,
   `FUN_0819a440`, `FUN_0819b8e0`, `FUN_0819be60`, `FUN_0819cda0`, `FUN_0819de60`, `FUN_0819fc40`/`FUN_0819ffa0`.
 
@@ -1111,7 +1101,7 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   reproduces the r10/r11 allocation. The asm splits at 0x820f2e2, f902, 10142, 10222, 10262, 10f42 are 2 bytes late.
 - Parked in `park/`: `nv_nav_spu.cc` (`FUN_0820e280`), `nv_nav_mode.cc` (0x820e940: `p+124` copied into r0),
   `nv_nav_ptt.cc` (`FUN_0820f4e0`: compare order vs block order), `nv_nav_next.cc` (0x820f5c0/0x820f7c0: scratch
-  renames), `nv_nav_ret.cc` (`FUN_082118e0`: r5 vs r3), `nv_nav_seek_ptt.cc` (`FUN_08211ae0`: `p+144` in r11 vs r8).
+  renames), `nv_nav_seek_ptt.cc` (`FUN_08211ae0`: `p+144` in r11 vs r8).
   Bookmark resume 0x820fb60, 0x8210f60 and the trace-macro functions 0x8210b60/0x8211dc0 are left in asm.
 
 ## Navigation lists, queue and control (0x820a000 on)
@@ -1182,8 +1172,7 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
 
 - The 25 virtual-base thunks after Release come out in definition order, so they are plain functions. The
   uninitialized-copy pair only matched with a `const_iterator` input and raw pointer output.
-- Parked in `park/`: `nv_vb_pair_dtor.cc` (SjLj `FUN_08245c40`: the D2 body matches, but an explicit instantiation
-  also emits D1 and the original has one implicit out-of-line copy). The large member 0x8243e40 is left in asm.
+- The large member 0x8243e40 is left in asm.
 
 ## Directory objects and bit/byte streams (0x822e000 on)
 
@@ -1291,8 +1280,7 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   interface needs real multiple inheritance; queue get/put need `*v = q->buf[q->rd]; q->rd++;` as two statements;
   ctors bind with `.set _ZN..C1Ev` because asm labels on ctors are ignored. Seek is `throw(int)` with
   `.set _ZTIi, d_082a9f28`; fp_lsda shows the typeinfo word as 0 since it is a relocation.
-- Parked in `park/`: `nv_dec_read_sector.cc` (`FUN_081fb7c0`: prologue schedule of the 64-bit position),
-  `nv_dec_queue_ctor.cc` (`FUN_081fbaa0`: C1 matches, but explicit instantiation also emits a C2 the original lacks).
+- Parked in `park/`: `nv_dec_read_sector.cc` (`FUN_081fb7c0`: prologue schedule of the 64-bit position).
   The queue ctors/dtors and other SjLj functions are left in asm.
 
 ## H.264 deblocking and SPU render (0x81e8520 on)
