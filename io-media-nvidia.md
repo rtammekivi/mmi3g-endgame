@@ -317,7 +317,10 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   aliasing. Short/int/union types on each of r's x12/x20/x68 and short/char-union info fields over all 120 orders
   reach 22 at best; loading into locals over all 120x120 load/store orders reaches 20 (loads x12, x16, x68, x20,
   x56; stores x8, x0, x14, x12, x16); an `NvSinkInfo *pi = &info` pointer stays at 23; `-fno-regmove`,
-  `-fno-rename-registers` and `-fno-schedule-insns2` are worse (51/33/37).
+  `-fno-rename-registers` and `-fno-schedule-insns2` are worse (51/33/37). The park source is that 20-line form.
+  Empty-asm barriers (volatile, with `memory`, after all loads, between the two groups of the original's
+  interleaved load/store pairs) are 26-39: the original pairs each load with its store, which no barrier keeps; a
+  `"+r"` asm on the loaded locals is 23-38.
 - NV ctors (`media_video_base.cc`, `nv_enc.cc`): write stores in natural member order (the scheduler moves the last
   one first), as direct members rather than sub-structs; type pointer fields as pointers, not `int`; put the main
   path first in if/else so regrename sees blocks in source order.
@@ -372,7 +375,10 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   registers in the later blocks (51 off); `*p ? 0 : 2` gives `tst; movt`. Copies (`int v = ac3`, with a dead
   reassign), inline helpers (by value, `const int &`, `int *`/`int &` out-parameter around the switch: not inlined,
   or `ac3` on the stack with always_inline), a `{1}` struct constructor, an int/short union, a two-int struct and
-  `long long` (register pairs) don't help.
+  `long long` (register pairs) don't help. `-fno-gcse` has no basis in the unit: the objects around it
+  (`nv_adec_ops/open/close/start/get/put_data/ext.cc`, `media_video_base.cc`) are all plain `-O2
+  -fomit-frame-pointer -frename-registers` (only the H.264 units use `-fno-gcse`), and moving it into
+  `nv_adec_start.cc` (its predecessor) changes nothing, as q3.3 compiles each function on its own.
 - `FUN_080dfc20` (adec get info, `nv_adec_get_info.cc`): only r3/r5 temps for `o + 64`/`o + 68`. Store
   and local orders, flipped if/else, unions, aliases, callee types and `-fno-regmove` don't help either.
 - `FUN_080e2c80` (vdev configure, `src/io-media-nvidia/park/nv_vdev_configure.cc`): as member `NvVdev::configure`
@@ -927,7 +933,12 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   `nv_fk_pair_ok/first/second.cc` (`FUN_08175f80`/`FUN_081762c0`/`FUN_08176600`: r2 vs r1/r0 around `not`; pair_ok
   re-materialises the `>= 0` as 0/1), `nv_fk_rate_probe.cc` (`FUN_08178f40`: fr2/fr3 around fdiv/fmul and the
   last two stores; `-fno-strict-aliasing` fixes the stores, `10000.0 * r`, a double `r`, one expression and `r /=
-  delta` don't move the fdiv to fr2 or load 10000.0 into dr6 before the `fcnvsd`).
+  delta` don't move the fdiv to fr2 or load 10000.0 into dr6 before the `fcnvsd`; with `-fno-strict-aliasing`
+  in the park source 9 lines are left). Lreg puts the quotient in fr0, the converted value in dr2 and the constant
+  in dr4, and regrename turns them into fr3/dr6/dr2. A `double x = r` copy, `x *= 10000.0`, an `int` or `double`
+  intermediate, `static const double`, `(double)10000`, `(double)10000.0f`, operand order of the multiply and a
+  `float` dividend local stay at 9; a `double` constant local, `int k = 10000`, a double `v` and `d * (1.0f /
+  delta)` are worse.
 - The listener notify (`if (listener && id != -1) listener->notify(id, ev)`) loads id into r2 and copies it to r0
   for `cmp/eq #-1` because `notify` returns `int`: its call address takes r0 (`nv_fk_player_src_*.cc`). The
   same holds for any `mov.l @(r0,rN),r2; mov r2,r0; cmp/eq #-1,r0` before a virtual call through r0.
