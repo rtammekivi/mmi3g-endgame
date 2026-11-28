@@ -1,14 +1,14 @@
 #include "hgj.h"
 
-extern void A2DGGradientPaint_setStopList(void *, HGJArray *, HGJArray *) __asm__("FUN_0000f8bc");
-extern int A2DGGradientPaint_getNumStops(void *) __asm__("FUN_0000faf8");
-extern void A2DGGradientPaint_adjustStop(void *, int, float, int) __asm__("FUN_0000fb44");
-extern float A2DGGradientPaint_getStopOffset(void *, int) __asm__("FUN_0000fc84");
-extern int A2DGGradientPaint_getStopColor(void *, int) __asm__("FUN_0000fcec");
-extern void A2DGGradientPaint_setSpreadMethod(void *, int) __asm__("FUN_0000fea4");
-extern int A2DGGradientPaint_getSpreadMethod(void *) __asm__("FUN_0000ff00");
-extern void A2DGGradientPaint_setGradientTransform(void *, void *) __asm__("FUN_0000ff30");
-extern int A2DGGradientPaint_getGradientTransform(void *) __asm__("FUN_0000ffa0");
+extern void A2DGGradientPaint_setStopList(void *, HGJArray *, HGJArray *);
+extern int A2DGGradientPaint_getNumStops(void *);
+extern void A2DGGradientPaint_adjustStop(void *, int, float, int);
+extern float A2DGGradientPaint_getStopOffset(void *, int);
+extern int A2DGGradientPaint_getStopColor(void *, int);
+extern void A2DGGradientPaint_setSpreadMethod(void *, int);
+extern int A2DGGradientPaint_getSpreadMethod(void *);
+extern void A2DGGradientPaint_setGradientTransform(void *, void *);
+extern int A2DGGradientPaint_getGradientTransform(void *);
 extern int A2DGGraphics2D_create(int) __asm__("FUN_0001014c");
 extern void A2DGGraphics2D_getIntProperties(void *, HGJArray *) __asm__("FUN_00010440");
 extern void A2DGGraphics2D_bindTarget(void *, void *) __asm__("FUN_00010f6c");

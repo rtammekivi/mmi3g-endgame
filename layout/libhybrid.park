@@ -62,3 +62,5 @@
 @half f2b4 f2d4
 	.long	readdir@PLT-(hgListScan+0x174-(.))
 	.long	closedir@PLT-(hgListScan+0x184-(.))
+== park/A2DGGradientPaint_setStopList
+@half f8bc faf8

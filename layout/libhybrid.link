@@ -190,6 +190,7 @@ object platform .text 0000c31c 0000e688 .rodata 0004797c 00047bf8 .data 0004b948
 object gf .text 0000e688 0000f318 .rodata 00047bf8 00047c64 .data 0004b9bc 0004b9f8
 object sys .text 0000f318 0000f7e0 .rodata 00047c64 00047c6c
 object @libm .text 0000f7e0 0000f7e0
+object gradientpaint .text 0000f7e0 0000ffb0 .rodata 00047c6c 00047cc8
 object @libimg .text 00046bbc 00046bbc
 textalign 2
 gotwalk single

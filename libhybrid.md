@@ -33,6 +33,9 @@ generated from the firmware file.
   tail of platform's `"...file."` strings. `"error with clock"` has no user left and is a top-level `.string`.
 - `sys.c` (`0xf318`-`0xf7e0`, `.rodata` `0x47c64`-`0x47c6c`) wraps threads, mutexes, condition variables, the
   console and slog output and `malloc`.
+- The engine from `0xf7e0` is one object per `A2DG` class in alphabetical order, each with its own strings:
+  `gradientpaint.c` (`0xf7e0`-`0xffb0`, `.rodata` `0x47c6c`-`0x47cc8`) starts with four unused stubs. The next
+  object, Graphics2D, starts with a static helper at `0xffb0` and has `.data` from `0x4b9f8`.
 
 ## Parked
 
@@ -61,3 +64,5 @@ generated from the firmware file.
 - `hgListScan` (202 of 250, most of it a shift): the original keeps a `0` in `r13` for both the allocator's stack
   argument and `n->next`, which pushes `suffix` into `fr13`. Ours loads `0` twice. A zero local in the loop or at
   function scope is propagated away.
+- `A2DGGradientPaint_setStopList` (230 of 298): the original spills both array parameters and keeps `max`, `k`
+  and the buffer in `r8`-`r10`; ours keeps the arrays in registers and spills the counters.
