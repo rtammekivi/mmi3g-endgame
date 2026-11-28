@@ -43,6 +43,7 @@ or the code show to be required:
 |---|---|---|
 | `src/a2dp-config/pss.cfg` → efs-system `etc/pss.cfg`, started by `PSSBSSProcess.sh` | A2DP/AVRCP in `Bluetooth.Services`, external SBC decoder, device list `/HBpersistence/bss_a2dp.ddb`, device name `player10` | the config of the 2026-11-13 runs, unchanged |
 | `mme_data.sql` | slot `/dev/wms/player10`, type 9 | section 2; `player10` is the name the car runs used |
+| `lsd.sh` | `-Dmedia.config.bt=installed` | no Bluetooth source and handsfree-only pairing on the car without it (2026-11-28) |
 | PSSBSSProcess `history_event.c` | no connection history for A2DP/AVRCP services | HMI looped on those entries (car, 2026-11-13) |
 | io-media `a2dp_set_device.c` | `MM_WMS_PATH` set on the filter | "could not open , error=2" |
 | io-media `nvaudio_track_prepare.cc` | URL buffer `strlen + 20` | SIGBUS with `player1` |
