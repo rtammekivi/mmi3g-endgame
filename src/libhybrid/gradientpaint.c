@@ -1,23 +1,6 @@
-#include "hg.h"
-#include "hgj.h"
+#include "a2dg.h"
 
-extern int hgjArrayLength(HGJArray *a);
-extern int *hgjArrayInts(HGJArray *a, int i, int n);
-extern float *hgjArrayFloats(HGJArray *a, int i, int n);
-extern void hgjArrayRelease(HGJArray *a);
-
-typedef struct A2DGTransform {
-    int unk00[14];
-    int dirty;
-    int changed;
-} A2DGTransform;
-
-typedef struct A2DGGradientPaint {
-    void *ctx;
-    int unk04[3];
-    void *props;
-    A2DGTransform *transform;
-} A2DGGradientPaint;
+typedef A2DGPaint A2DGGradientPaint;
 
 unsigned A2DG_getMagic(void)
 {
@@ -40,7 +23,7 @@ static float *gradientGetStops(A2DGGradientPaint *p, int n, void *ctx)
 {
     float *v;
 
-    if (n > hgPropCount(p->props, 0x1a03)) {
+    if (n > vgGetParameterVectorSize(p->paint, VG_PAINT_COLOR_RAMP_STOPS)) {
         hgError(ctx, 5, "Requested index doesn't exist");
         return 0;
     }
@@ -49,7 +32,7 @@ static float *gradientGetStops(A2DGGradientPaint *p, int n, void *ctx)
         hgError(ctx, 3, 0);
         return 0;
     }
-    hgPropGetv(p->props, 0x1a03, n, v);
+    vgGetParameterfv(p->paint, VG_PAINT_COLOR_RAMP_STOPS, n, v);
     return v;
 }
 
@@ -60,7 +43,7 @@ void A2DGGradientPaint_setStopList(A2DGGradientPaint *p, HGJArray *offsets, HGJA
     int *col = 0;
     int k = 0;
     int ok = 1;
-    int max = hgGetLimit(0x1164);
+    int max = vgGeti(VG_MAX_COLOR_RAMP_STOPS);
     int n, m, i;
     float *buf;
 
@@ -103,19 +86,19 @@ void A2DGGradientPaint_setStopList(A2DGGradientPaint *p, HGJArray *offsets, HGJA
     }
     hgjArrayRelease(offsets);
     hgjArrayRelease(colors);
-    hgPropSetv(p->props, 0x1a03, k, buf);
+    vgSetParameterfv(p->paint, VG_PAINT_COLOR_RAMP_STOPS, k, buf);
     hgTempFree(ctx, buf);
 }
 
 int A2DGGradientPaint_getNumStops(A2DGGradientPaint *p)
 {
-    return hgPropCount(p->props, 0x1a03) / 5;
+    return vgGetParameterVectorSize(p->paint, VG_PAINT_COLOR_RAMP_STOPS) / 5;
 }
 
 void A2DGGradientPaint_adjustStop(A2DGGradientPaint *p, int index, float offset, int color)
 {
     void *ctx = p->ctx;
-    int n = hgPropCount(p->props, 0x1a03);
+    int n = vgGetParameterVectorSize(p->paint, VG_PAINT_COLOR_RAMP_STOPS);
     int k = index * 5;
     float *buf;
 
@@ -128,13 +111,13 @@ void A2DGGradientPaint_adjustStop(A2DGGradientPaint *p, int index, float offset,
         hgError(ctx, 3, 0);
         return;
     }
-    hgPropGetv(p->props, 0x1a03, n, buf);
+    vgGetParameterfv(p->paint, VG_PAINT_COLOR_RAMP_STOPS, n, buf);
     buf[k++] = offset;
     buf[k++] = hgByteToUnit((color >> 16) & 0xff);
     buf[k++] = hgByteToUnit((color >> 8) & 0xff);
     buf[k++] = hgByteToUnit(color & 0xff);
     buf[k] = hgByteToUnit((color >> 24) & 0xff);
-    hgPropSetv(p->props, 0x1a03, n, buf);
+    vgSetParameterfv(p->paint, VG_PAINT_COLOR_RAMP_STOPS, n, buf);
     hgTempFree(ctx, buf);
 }
 
@@ -174,16 +157,16 @@ void A2DGGradientPaint_setSpreadMethod(A2DGGradientPaint *p, int method)
 {
     void *ctx = p->ctx;
 
-    if ((unsigned)(method - 0x1c00) > 2) {
+    if ((unsigned)(method - VG_COLOR_RAMP_SPREAD_PAD) > 2) {
         hgError(ctx, 2, "Invalid spread method");
         return;
     }
-    hgPropSeti(p->props, 0x1a02, method);
+    vgSetParameteri(p->paint, VG_PAINT_COLOR_RAMP_SPREAD_MODE, method);
 }
 
 int A2DGGradientPaint_getSpreadMethod(A2DGGradientPaint *p)
 {
-    return hgPropGeti(p->props, 0x1a02);
+    return vgGetParameteri(p->paint, VG_PAINT_COLOR_RAMP_SPREAD_MODE);
 }
 
 void A2DGGradientPaint_setGradientTransform(A2DGGradientPaint *p, A2DGTransform *t)
@@ -196,8 +179,8 @@ void A2DGGradientPaint_setGradientTransform(A2DGGradientPaint *p, A2DGTransform 
         hgUnref(p, p->transform);
     hgRef(p, t);
     p->transform = t;
-    t->changed = 1;
-    t->dirty = 1;
+    t->fillDirty = 1;
+    t->strokeDirty = 1;
 }
 
 A2DGTransform *A2DGGradientPaint_getGradientTransform(A2DGGradientPaint *p)

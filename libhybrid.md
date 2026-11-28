@@ -36,6 +36,11 @@ generated from the firmware file.
 - The engine from `0xf7e0` is one object per `A2DG` class in alphabetical order, each with its own strings:
   `gradientpaint.c` (`0xf7e0`-`0xffb0`, `.rodata` `0x47c6c`-`0x47cc8`) starts with four unused stubs. The next
   object, Graphics2D, starts with a static helper at `0xffb0` and has `.data` from `0x4b9f8`.
+  The engine underneath is OpenVG (`vg.h`: `vgSeti`, paths and paints from `0x27480`), `a2dg.h` holds the shared
+  object layouts. `hgRef`, `hgUnref` and `hgObjectInit` are declared `int`: as `void` the call address moves from
+  `r1` to `r0` in `setPaint`.
+- `graphics2d.c` (`0xffb0`-`0x11020`, `.rodata` `0x47cc8`-`0x47e14`, `.data` the flip matrix `0x4b9f8`-`0x4ba1c`,
+  `.bss` the clear colour `0x4bdc8`-`0x4bdd8`).
 
 ## Parked
 
@@ -66,3 +71,8 @@ generated from the firmware file.
   function scope is propagated away.
 - `A2DGGradientPaint_setStopList` (230 of 298): the original spills both array parameters and keeps `max`, `k`
   and the buffer in `r8`-`r10`; ours keeps the arrays in registers and spills the counters.
+- `A2DGGraphics2D_create` (129 of 306): the original zeroes the first four rectangle words with `r1`/`r2` in turn
+  through a fresh `r3` and keeps a fifth zero in `r8`, and its pool has one more word. Word stores, `memset` and a
+  float store don't give it.
+- `A2DGGraphics2D_clearRect` (107 of 140): the original loads the stacked `h` into `r13` and keeps `x` and `w` in
+  `fr12`/`fr13`; ours reads `h` from its stack slot and needs one float register fewer.

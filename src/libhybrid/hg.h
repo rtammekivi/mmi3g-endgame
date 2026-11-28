@@ -26,14 +26,8 @@ extern int hgStrAppend(char **ps, const char *s, void *ctx) __asm__("FUN_0001c37
 extern char *hgStrConcat(const char *a, const char *b, void *ctx) __asm__("FUN_0001c420");
 extern int hgStrEndsWith(const char *s, const char *suffix) __asm__("FUN_0001c4d8");
 
-extern int hgGetLimit(int what) __asm__("FUN_000277f4");
-extern int hgPropCount(void *props, int prop) __asm__("FUN_00027e10");
-extern void hgPropGetv(void *props, int prop, int n, void *values) __asm__("FUN_00027c5c");
-extern void hgPropSetv(void *props, int prop, int n, const void *values) __asm__("FUN_00027d90");
-extern void hgPropSeti(void *props, int prop, int value) __asm__("FUN_00027d14");
-extern int hgPropGeti(void *props, int prop) __asm__("FUN_00027b98");
-extern void hgRef(void *owner, void *obj) __asm__("FUN_0001da18");
-extern void hgUnref(void *owner, void *obj) __asm__("FUN_0001da80");
+extern int hgRef(void *owner, void *obj) __asm__("FUN_0001da18");
+extern int hgUnref(void *owner, void *obj) __asm__("FUN_0001da80");
 extern float hgByteToUnit(int b) __asm__("FUN_00013d6c");
 
 extern void hgLog(int level, const char *msg) __asm__("FUN_0001d434");
