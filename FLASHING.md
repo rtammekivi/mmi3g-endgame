@@ -52,6 +52,9 @@ Files left in the kept places survive the flash; a binary that reads a hook or o
     ```
 
     Output collects in `serial.log`. Only one program may read the port at a time.
+  - Never send Ctrl-C: the console shares its process group with the boot services, and SIGINT stops multicored,
+    dev-nvram and the HMI's IPC until the next restart.
+  - A restart drops the console back to the default shell: start `ksh` again after every boot.
 - SD card scripts need a running HMI (`proc_scriptlauncher` and `devb-sdc` start on its request), so they are no
   undo for a build that hangs before the HMI is up.
 - `/tmp` is `/dev/shmem` and has no directories; stage files in `/fs/tmpfs`.
