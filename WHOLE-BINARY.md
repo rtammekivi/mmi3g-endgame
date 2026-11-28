@@ -215,6 +215,18 @@ each has a file of its own for build facts and parked functions (`PSSBSSProcess.
   (qnx-nto)` (`patches/gcc/qnx-nto/gcc-3.3.6-version-3.3.5.patch`) and `HAVE_AS_LEB128` undefined (LSDA lengths as
   `.byte`, not `.uleb128`) it also gives QNX 6.3.2's shipped 3.3.5 `cc1`/`cc1plus` code for all 1260 io-media-nvidia
   units, so it is the `-gcc=q3.3` compiler.
+- `$GCC_3_4_4_SJLJ` is FSF 3.4.4 configured `--enable-sjlj-exceptions` with `HAVE_AS_LEB128` undefined, for C++ with
+  exceptions from QNX 6.3.2 PSP3's 3.4.4 (srv-drvflsh): `__gxx_personality_sj0` and `_Unwind_SjLj_Register` calls,
+  no `.eh_frame`, and every LSDA's call-site format byte `0x03` (`udata4`; with `.uleb128` it is `0x01`). Its
+  `$GCC_3_4_4_SRC` tree has the runtime sources (`gcc/crtstuff.c`, `libstdc++-v3/libsupc++`, `gcc/unwind-sjlj.c`).
+  Harman's C++ there takes the QNX C++ headers with `-nostdinc -nostdinc++ -I$inc/cpp/c -I$inc/cpp -I$inc`: as
+  `-isystem` the sh-elf compiler wraps them in an implicit `extern "C"`, which breaks `<string.h>`'s C++ overloads.
+  GCC 3.4's `crtbegin.o`/`crtend.o` (`.jcr`, `frame_dummy`, `__cxa_finalize` through the GOT, no frame registry)
+  come from `crtstuff.c` with small shim headers (`src/srv-drvflsh/crtstuff`), `-O2 -fPIC -fno-delayed-branch
+  -DCRTSTUFFS_O` plus libgcc's crtstuff flags and `-D_Bool=int`: QNX's compiler has a pointer-sized `bool`
+  (`completed` is a `mov.l`).
+- `$BINUTILS_2_17` links PSP3 executables (srv-drvflsh): no empty `.sbss` output section and no `_btext` export,
+  unlike 2.16.1, with otherwise the same layout.
 - gas 2.16.1 infers each object's ISA and can flag one `sh2a-nofpu-or-sh3-nommu` (code using `shld`/`shad`, output of
   `$GCC_2_95_3`), which ld 2.15 rejects as "File format not recognized": assemble with `--isa=sh3` (the merged
   `e_flags` stays SH3E from libgcc1) or, for `$GCC_2_95_3` output, `--isa=sh4`.
@@ -1680,6 +1692,24 @@ a reference in a `.text.gcref` section of the unit that owns the address, which 
 with `linkasm.py --align-units` aligns the unit section that starts on that boundary instead of adding a separate
 section, which `--gc-sections` would drop. An executable needs `mkifs_strip.py --size`: the default size is meant
 for libraries linked at 0.
+
+An executable with PIC objects linked in (srv-drvflsh: libsupc++, the SjLj unwinder and crtstuff, next to non-PIC
+Harman code) has `.rela.got` and PLT entries only those objects ask for. `linkasm.py --pic <original>` names their
+pool words like linkso does (`sym@GOT` from the original's `GLOB_DAT` slots, `bsrf` targets as `sym@PLT`), and
+`hashorder split` then counts those references for the name order. With ld 2.17 an import goes into `.dynstr` when
+an object references it after `libc.so.2` was loaded, in the object's symbol order, and when the library is
+loaded, in the library's order, for names seen before it: the PSP3 link has `libc.so.2` right after `crtbegin.o`
+(`errno __cxa_finalize _init_libc main atexit __set_fpscr` open its `.dynstr`). `-E` exports go in by hash bucket,
+newest entry first, so their order is the order in which ld first saw each name. `--object-refs` counts a word
+pointing inside an exported object (a vtable's `+8`) as a reference to that object; a vtable or other weak
+`.rodata` object first seen in an earlier unit than its own address says (an inherited virtual referenced from
+another class's vtable, a `const` member only defined in `.rodata`) takes a `namepos <name> <address>` line in the
+link description, which moves its first sighting there. A C++ object's vtables and other `.gnu.linkonce` copies are
+kept only when the cobjects line gives their section an address (`.gnu.linkonce.r._ZTV...=ADDR`), the rest become
+weak references (`drop_linkonce.py`). Each object of the original has its `.comment` entry, so the build writes the
+units' share of the original's `.comment` with `tools/comment_unit.py` minus the real objects' own entries.
+`qnx_usemsg.py --psp3` is that release's usemsg: only `PT_PHDR` loses its `p_paddr`, the non-alloc sections start
+right at the end of the loaded data, the QNX sections are 1-aligned and the section headers 4-aligned.
 
 C objects in such a link go in `layout/<name>.cobjects`, one `address source flags` line each (flags from the
 `cflags:` comment when the line has none): `-gcc=2.95|nto2.95`, `-qnx` (QNX 6.3.2 headers and defines),

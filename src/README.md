@@ -40,3 +40,4 @@
 - `libthirdparty_qdb_icu_3_5.so`: QDB ICU collation and conversion
 - `libmldr.so`: Harman ATAPI/CAM media loader
 - `inic-flasher`: INIC firmware flash client
+- `srv-drvflsh`: disc drive firmware update manager
