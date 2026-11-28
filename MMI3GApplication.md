@@ -107,6 +107,9 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   `setNextFileId`, `mPlaybackIf.get70()`): that gives the sub-object base register (`r8 = this + 28`) where direct
   member access indexes from `this`. `mSkipFSM.setA0(1)` takes `const int &`, which keeps the last call of
   `trackSessionViewUpdated` from becoming a sibling call.
+- `CGMmePlaybackImpl::skipOnPlay` (MainFSM action, slot 16) ends in `if (err == 0) m_3f4 = 1; else
+  handleError(err);`: with `if (err)` first, the sibling call to `handleError` is the fall-through arm and the store
+  is moved out of line, where the firmware has it the other way round.
 - `CGMmeZoneNotifyMsg::create` is `new CGMmeZoneNotifyMsg(ev)` with a class `operator new(unsigned) throw()`
   (mapped to `0x807e738`) for the null check.
 - QNX `libmme` client (`src/MMI3GApplication/libmme/`, 0x93bd740-0x93c29e0, 134 functions, each aligned to

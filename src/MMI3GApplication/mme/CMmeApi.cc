@@ -40,6 +40,12 @@ extern const char msgTrksessionviewReadFailed[] __asm__("s_09946814");
 extern const char nameStop[] __asm__("s_09946620");
 extern const char msgStopOk[] __asm__("s_0994662c");
 extern const char msgStopFailed[] __asm__("s_09946650");
+extern const char namePrev[] __asm__("s_099464ec");
+extern const char msgPrevOk[] __asm__("s_099464f8");
+extern const char msgPrevFailed[] __asm__("s_0994651c");
+extern const char nameNext[] __asm__("s_09946548");
+extern const char msgNextOk[] __asm__("s_09946554");
+extern const char msgNextFailed[] __asm__("s_09946578");
 extern const char namePlayGetOutputAttr[] __asm__("s_09943a44");
 extern const char msgPlayGetOutputAttrOk[] __asm__("s_09943a60");
 extern const char msgPlayGetOutputAttrFailed[] __asm__("s_09943a98");
@@ -137,6 +143,8 @@ int mme_setscanmode(mme_hdl_t *hdl, unsigned long long time) __asm__("FUN_093bfe
 int mme_getrandom(mme_hdl_t *hdl) __asm__("FUN_093bfb40");
 int mme_trksessionview_get_info(mme_hdl_t *hdl, int a, int b, mme_trksessionview_info_t *info) __asm__("FUN_093c20c0");
 int mme_stop(mme_hdl_t *hdl) __asm__("FUN_093bfcc0");
+int mme_next(mme_hdl_t *hdl) __asm__("FUN_093bfd40");
+int mme_prev(mme_hdl_t *hdl) __asm__("FUN_093bfdc0");
 int mme_play_get_output_attr(mme_hdl_t *hdl, unsigned long long id, mme_output_attr_t *attr) __asm__("FUN_093be820");
 int mme_dvd_get_disc_region(mme_hdl_t *hdl, unsigned long long id, unsigned *region) __asm__("FUN_093c1880");
 int mme_dvd_get_status(mme_hdl_t *hdl, mme_dvd_status_t *status) __asm__("FUN_093c1660");
@@ -206,6 +214,8 @@ public:
     int getRandom(int *random) __asm__("FUN_08f9a6d0");
     int trksessionviewGetInfo(int a, int b, mme_trksessionview_info_t *info) __asm__("FUN_08f9a998");
     int stop() __asm__("FUN_08f9b328");
+    int prev() __asm__("FUN_08f9b078");
+    int next() __asm__("FUN_08f9b158");
     int trksessionviewRead(unsigned long long *fids, int offset, int count, int *delivered) __asm__("FUN_08f9b710");
     int playGetOutputAttr(unsigned long long id, mme_output_attr_t *attr) __asm__("FUN_08f9651c");
     int getTitleChapter(unsigned long long &title, unsigned long long &titles, unsigned long long &chapter,
@@ -462,6 +472,52 @@ int CMmeApi::stop()
     } else {
         int error = *__get_errno_ptr();
         trace.warning(msgStopFailed, m_name.c_str(), error);
+        result = mapError(error);
+    }
+    return result;
+}
+
+int CMmeApi::prev()
+{
+    CHBTrace trace(&traceMmeApi);
+    if (!m_connected) {
+        trace.warning(msgNotConnected, m_name.c_str(), namePrev);
+        return 4;
+    }
+    if (m_busy)
+        return 2;
+    m_call = namePrev;
+    int result = 0;
+    setApiTimeout(m_timeout);
+    int rc = mme_prev(m_hdl);
+    if (rc != -1) {
+        trace.info(msgPrevOk, m_name.c_str());
+    } else {
+        int error = *__get_errno_ptr();
+        trace.warning(msgPrevFailed, m_name.c_str(), error);
+        result = mapError(error);
+    }
+    return result;
+}
+
+int CMmeApi::next()
+{
+    CHBTrace trace(&traceMmeApi);
+    if (!m_connected) {
+        trace.warning(msgNotConnected, m_name.c_str(), nameNext);
+        return 4;
+    }
+    if (m_busy)
+        return 2;
+    m_call = nameNext;
+    int result = 0;
+    setApiTimeout(m_timeout);
+    int rc = mme_next(m_hdl);
+    if (rc != -1) {
+        trace.info(msgNextOk, m_name.c_str());
+    } else {
+        int error = *__get_errno_ptr();
+        trace.warning(msgNextFailed, m_name.c_str(), error);
         result = mapError(error);
     }
     return result;
