@@ -92,6 +92,13 @@ Card 1091 (Bluetooth source on c20, `ExternalSource.java` case 11):
   sent as `rc_handle` by `sMediaPlayer_SendConnectionState`; it stays -1 until an AVRCP service connects
   (`sMCtrl_Connect` states 8-10 reopen the player with `_Update`).
 - So play never reaches the phone, the phone never streams, and `nv_track_prepare` gives `Error 40001` after 5 s.
+- With AVRCP: the HMI maps 262144 to UUID `0x110C`, profile and service class 44 (`0x2C`), instance 1, the profile
+  `pss.cfg` registers to `MediaPlayer` next to A2DP's 47 (`0x2F`). `MCtrl` gets it as `AVRCP_TARGET` (type 4),
+  `MCtrl_BssAvrcpAccept_Call` stores the handle and `_Update` hands it to MediaRm.
+- Commands: `0x514` is `MEDIA_COMMAND_STOP` (AVRCP STOP, status STOPPED), sent on open (`wms_device.c`).
+  `FUN_08089480` (`wms_stop.c`, really the start) reads the media state through `0x4004051f`: STOPPED sends `0x50a`
+  (START → AVRCP PLAY), otherwise `0x50d` (RESUME → PLAY only from PAUSED or seeking). A start that reads the state
+  before the STOPPED event lands sends no key; io-media retries the open on its own after `Play failed`.
 - The io-media route is right: `nv_io_enable` opens the DSP gate and output 0 (`DSPOUT_TDM1_51_SAD`) goes to input
   7, the decoder, which is what jukebox gets through `nv_route_alloc` too.
 - Card 1092: `BluetoothItemManager.updateSupportedBTProfiles` adds `0x400 | 0x40000` to the HMI mask under AMI, and
