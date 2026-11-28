@@ -279,20 +279,16 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
     stores, where ours reuses the `this + 44` of the vptr store (from r4). Ruled out: listener pointers or a
     reference as locals, a null-checked inline conversion, `-fno-gcse`, `-fno-cse-follow-jumps
     -fno-cse-skip-blocks`, `-frerun-cse-after-loop`.
-  - `CReconnectListHandler::getLRUHeadset` (0x880fc70): the firmware keeps the found arm inside the trusted-device
-    search loop, hoists `CHBString::operator==` into r9 and tests a fresh zero on the loop's first pass. A flag with
-    `break` gives the arm out of line and no hoist; an index test after the loop gives the hoist and the inline arm
-    but the index register in the first test; `goto`, a flag in the loop condition and the flag set first in the
-    arm change nothing.
-  - `CReconnectListHandler::addReconnectTask` (0x8810dc4) and `reconnectListsRestore` (0x88110e8): first drafts
-    with the same search loops, not worked on further.
-  - Nine `CBthsCradle` functions, first drafts with one or two fix rounds: the address and passkey hex parsers
-    (0x8807654, 0x88076f0: the firmware shifts by 4 with `mov #4; shld`, ours with two `shll2`), `onPasskeyResp`
-    (0x88078a0: arm layout), `getCounts` (0x8807a04: order of two argument moves), `stopAutopairing` (0x8807f98),
-    `meassurementFsm` (0x880814c), `responseCradleCount` (0x880834c: `value & 15` in r0 in the firmware, in the
-    parameter's register in ours), `responseMeassurement` (0x8808488) and `startAutopairing` (0x8808700). The
-    measurement flags are a plain `unsigned short` tested in value context (`int unexpected = (flags & 1) == 0;`,
-    which gives the firmware's `not`/`and`); a bitfield union reads them as a 32-bit word.
+  - `CReconnectListHandler::addReconnectTask` (0x8810dc4): matches 324/326 insns with `if (!trusted) ... else`,
+    `MAX_LIST_31 = 5`, `isNotService(...) & isNotService(...)`, and `int skip = ...;` before `if (skip) ... else`;
+    only `trace.info(msgAddAdding, ...)` reloads GCSE-hoisted `FUN_08079ddc` into `r2` instead of `r1`.
+  - `CReconnectListHandler::reconnectListsRestore` (0x88110e8): `ST_UNSPECIFIED = 1`, `unsigned short uuid`, shared
+    `int j` across both trusted-device loops; remaining diffs are `shlr2; shlr2; tst #1,r0` (ours emits `and #1,r0;
+    tst r0,r0`) and `extu.w` ordering in the UUID lookup loop.
+  - Two remaining `CBthsCradle` functions: `getCounts` (0x8807a04: deferred stack pop and argument move order)
+    and `responseMeassurement` (0x8808488: early-return block placement). The measurement flags are a plain
+    `unsigned short` tested in value context (`int unexpected = (flags & 1) == 0;`, which gives the firmware's
+    `not`/`and`); a bitfield union reads them as a 32-bit word.
 - `qdb_setflags` (0x89f1be0, QNX qdb client, 2.95, draft in `qdb/parked.c`): the firmware keeps the handle in
   r10, the old flags and `err` in r8 and the new flags in r9. The draft shares one variable for the old flags and
   `err` (8 refs over 146 insns, 0.164, above `new` at 0.123) and copies the handle to `h` after the `fd` check, so

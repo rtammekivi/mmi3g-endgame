@@ -204,19 +204,3 @@ void fz_cparser::BuildTotalZeros()
         }
     }
 }
-
-void fz_cparser::BuildRunBefore()
-{
-    memset(ctx.rb, 0, sizeof(ctx.rb));
-    for (int i = 0; i < 7; i++) {
-        for (int j = 0; j < 7; j++) {
-            unsigned code = fz_bits(fz_rb_codes[i][j]);
-            int len = strlen(fz_rb_codes[i][j]);
-            if (len) {
-                unsigned k = code << (3 - len), end = k + (1 << (3 - len));
-                for (; k < end; k++)
-                    ctx.set_rb(j, k, i, len);
-            }
-        }
-    }
-}

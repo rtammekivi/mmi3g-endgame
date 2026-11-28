@@ -6,7 +6,6 @@ struct hc_Obj {
 #define hc_adj(p, off) ((hc_Obj *)((char *)(p) + *(int *)((char *)(p)->vt + (off))))
 
 int hc_release(hc_Obj *p) __asm__("hc_release_aea0");
-__asm__(".set hc_release_aea0, FUN_0824aea4 - 4");
 
 int hc_f_46de0(hc_Obj *p, int a, int b, int c) __asm__("FUN_08246de0");
 int hc_f_471e0(hc_Obj *p, int a, int b, int c) __asm__("FUN_082471e0");
