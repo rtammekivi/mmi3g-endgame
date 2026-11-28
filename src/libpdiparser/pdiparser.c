@@ -607,7 +607,7 @@ static int PDI_PropertyName(int id, const char **name)
         ret = -1;
     } else {
         *name = NULL;
-        while (p[i].id < 0x2f && ret != -1) {
+        while (p[i].id < 0x2f && ret == 0) {
             if (id == p[i].id) {
                 *name = p[i].name;
                 break;
@@ -657,7 +657,7 @@ static int PDI_ParamName(int id, const char **name)
         ret = -1;
     } else {
         *name = NULL;
-        while (p[i].id < 0x55 && ret != -1) {
+        while (p[i].id < 0x55 && ret == 0) {
             if (id == p[i].id) {
                 *name = p[i].name;
                 break;
@@ -708,14 +708,16 @@ static PDIParam *PDI_Params(void)
 
 int PDI_NewNode(PDINode **out)
 {
-    int ret = -2;
+    int ret;
 
-    if (out != NULL) {
+    if (out == NULL) {
+        ret = -2;
+    } else {
         PDINode *node = internStarRec_PAL_malloc(sizeof(PDINode));
         *out = node;
-        ret = -1;
-        if (node != NULL) {
-            ret = 0;
+        if (node == NULL) {
+            ret = -1;
+        } else {
             node->group = NULL;
             node->grouplen = 0;
             node->prop = -1;
@@ -725,6 +727,7 @@ int PDI_NewNode(PDINode **out)
             node->text = NULL;
             node->len = 0;
             node->next = NULL;
+            ret = 0;
         }
     }
     return ret;
@@ -826,17 +829,19 @@ int PDI_Equal(const char *a, int alen, const char *b, int blen)
     return 0;
 }
 
-void PDI_ToUpper(char *text, int len)
+char *PDI_ToUpper(char *text, int len)
 {
     int i = 0;
 
     if (text != NULL) {
-        while (text[i] != '\0' && i < len) {
-            if ((unsigned char)(text[i] - 'a') < 26)
-                text[i] -= 0x20;
+        while (*text != '\0' && i < len) {
+            if (*text >= 'a' && *text <= 'z')
+                *text -= 0x20;
+            text++;
             i++;
         }
     }
+    return text;
 }
 
 int PDI_ParamLookup(char *name, int len)

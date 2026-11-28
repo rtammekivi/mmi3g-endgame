@@ -5,13 +5,12 @@ int PDI_Utf8Decode(const char **pos, unsigned int *code);
 int PDI_Utf8Length(const char *text)
 {
     int count = 0;
-    const char *pos = text;
     unsigned int code;
 
     if (text == NULL)
         return 0;
-    while (*pos != '\0') {
-        if (PDI_Utf8Decode(&pos, &code) != 0)
+    while (*text != '\0') {
+        if (PDI_Utf8Decode(&text, &code) != 0)
             return 0;
         count++;
     }
@@ -60,22 +59,14 @@ int PDI_Utf8CharsInBytes(const char *text, unsigned int bytes)
         return 0;
     while (*text != '\0') {
         unsigned char c = *text;
-        int len = 1;
-        if ((signed char)c < 0) {
-            len = 2;
-            if (c > 0xdf) {
-                len = 3;
-                if (c > 0xef)
-                    len = 4;
-            }
-        }
+        int len = ((signed char)c >= 0) ? 1 : (c <= 0xdf ? 2 : (c <= 0xef ? 3 : 4));
         total += len;
-        text += len;
         if (total >= bytes) {
             if (total > bytes)
                 return count;
             return count + 1;
         }
+        text += len;
         count++;
     }
     return count;
@@ -100,18 +91,20 @@ int PDI_Utf8BytesOfChars(const char *text, unsigned int chars)
 {
     unsigned int count = 0;
     int bytes = 0;
-    const char *pos = text;
     const char *prev;
     unsigned int code;
 
     if (text == NULL)
         return 0;
-    while (*pos != '\0' && count < chars) {
-        prev = pos;
-        if (PDI_Utf8Decode(&pos, &code) != 0)
-            return 0;
-        count++;
-        bytes += pos - prev;
+    {
+        unsigned int limit = chars;
+        while (*text != '\0' && count < limit) {
+            prev = text;
+            if (PDI_Utf8Decode(&text, &code) != 0)
+                return 0;
+            count++;
+            bytes += text - prev;
+        }
     }
     return bytes;
 }
@@ -148,7 +141,6 @@ int PDI_Utf8CompareBytes(const char *a, const char *b, unsigned int bytes)
 int PDI_Utf8IsValid(const char *text)
 {
     int follow = 0;
-    int ok = 1;
 
     if (text == NULL)
         return 0;
@@ -171,9 +163,9 @@ int PDI_Utf8IsValid(const char *text)
         text++;
         follow--;
     }
-    if (follow != 0)
-        ok = 0;
-    return ok;
+    if (follow == 0)
+        return 1;
+    return 0;
 }
 
 int PDI_Utf8Decode(const char **pos, unsigned int *code)
