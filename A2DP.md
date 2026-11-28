@@ -328,6 +328,20 @@ SBC decode → mixer route (`dsp_mixer_route.cc`, `nv_set_routes`) → DSP outpu
     ±2 Hz per buffer while q3 is below 25% or above 74% and holds in between, clamped to ±1% of the base. Over
     600 s: 44541 Hz (-1.0%) for 140 s, 43849 Hz (+0.6%) for 100 s, then 44147 Hz with q3 creeping up again. DAC
     skew of ±300 ppm barely changes it. Upsampling makes 8196 B per 8192 B buffer, which fits the 16384 B q4.
+  - Start and suspend: AVDTP START (signal 7, either side) reaches `a2dp_avdtpEvent` as 10 (`a2dp_audioOpen`),
+    SUSPEND (9) as 11 (`a2dp_audioClose`), via `avdt_rxEvent`/`avdt_rej` events 15/16 and `btp_devEvent`. Run
+    through the real `a2dp_avdtpEvent` with RTP packets, 25 cycles each:
+    - Every suspend can lose a q4 out buffer for good. At stop `a2dp_playThread` gets 0 from `a2dp_q3Get` (`running`
+      is 0) but a buffer from `a2dp_q4Get`, skips the `out && in` block and exits holding it; `a2dp_encThread` does
+      the same with its separate `in`/`out`. PCM: q4 went 20 → 4 in 25 cycles (one per suspend while q3 was
+      empty); SBC: 20 → 14. At 0 the play thread blocks for good and audio stays silent until PSSBSSProcess
+      restarts.
+    - `a2dp_audioClose` clears `c->name` (`memset 0x100`); only `a2dp_connConnect` and `a2dp_connMediaOpen` set it.
+      A START the phone sends after a pause (the source normally starts the stream) calls `a2dp_audioOpen` with an
+      empty name. `a2dp_reserve` then never matches: its loop (`e != 0; e++`) has no bound, and the table
+      (`FUN_082047a8`, `calloc(count, 0xd64)` at `d_083b7084`, count at `d_083b7080`) has no terminator, so it walks
+      the heap until a stray match or a fault. That fits "a later resume does not reopen it" (cards 1093-1095).
+    - The semB of q0, q5 and q1 counts up (their gets run with `wait` 0); nothing waits on them, so harmless.
 - **End of stream (stock):** `nvaudio_on_ptm.c` (FUN_080549a0, C) has two near-end checks:
   - `remain <= 2999` sends EOF.
   - `remain <= 249` calls `on_end`.
