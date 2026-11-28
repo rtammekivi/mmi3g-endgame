@@ -209,6 +209,8 @@ object glyphcache .text 00018f1c 000196a4 .rodata 000484c4 000485a8
 object hash .text 000196a4 00019b98 .rodata 000485a8 000485bc
 object error .text 00019b98 00019c34
 object loadqueue .text 00019c34 0001a184 .rodata 000485bc 000485d8
+object hwgplatform .text 0001a184 0001ab54 .rodata 000485d8 000487bc
+object surface .text 0001ab54 0001ace4 .rodata 000487bc 000487dc
 object @libimg .text 00046bbc 00046bbc
 textalign 2
 gotwalk single

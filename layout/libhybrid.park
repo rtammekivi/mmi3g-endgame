@@ -117,3 +117,5 @@
 @half 1884c 18890
 	.long	memset@PLT-(HWGFont_create+0x1c2-(.))
 @half 18894 188b4
+== park/HWGPlatform_deinitDisplays
+@half 1a614 1a684

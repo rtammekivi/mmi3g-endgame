@@ -268,7 +268,7 @@ static EGLint hgfConfigAttribs[] = {
     0x302e, 0, 0x3024, 1, 0x3023, 1, 0x3022, 1, 0x3021, 1, 0x3026, 1, 0x3025, 0, 0x3038,
 };
 
-static void hgfDisplayDestroy(HGFDisplay *d);
+void hgfDisplayDestroy(HGFDisplay *d);
 
 HGFDisplay *hgfDisplayCreate(HGFPlatform *p, int idx)
 {
@@ -313,7 +313,7 @@ HGFDisplay *hgfDisplayCreate(HGFPlatform *p, int idx)
     return d;
 }
 
-static void hgfDisplayDestroy(HGFDisplay *d)
+void hgfDisplayDestroy(HGFDisplay *d)
 {
     if (d->dpy != 0)
         eglTerminate(d->dpy);

@@ -24,6 +24,8 @@ extern void HWGTextElement_setFont(void *t, void *f) __asm__("FUN_0001b350");
 extern const jchar *hgjStringChars(HGJString *s, const jchar **end);
 extern char *hgjStringUTFDefault(HGJString *s);
 extern void hgjStringRelease(HGJString *s);
+extern int HWGPlatformSurfaceImpl_getWidth(void *s);
+extern int HWGPlatformSurfaceImpl_getHeight(void *s);
 
 int hwgFontMode = 0;
 
@@ -111,8 +113,8 @@ void *HWGContextImpl_getPlatformImpl(HWGContextImpl *c)
 void HWGContextImpl_setSurface(HWGContextImpl *c, void *s)
 {
     if (HWGContextImpl_getRenderer(c) != 0) {
-        c->width = hwgSurfaceWidth(s);
-        c->height = hwgSurfaceHeight(s);
+        c->width = HWGPlatformSurfaceImpl_getWidth(s);
+        c->height = HWGPlatformSurfaceImpl_getHeight(s);
     }
 }
 

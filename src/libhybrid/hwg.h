@@ -77,13 +77,11 @@ extern void *hgSysMalloc(int size);
 extern void hgSysFree(void *p);
 extern int hgHasError(void *ctx) __asm__("FUN_0001ce54");
 
-extern void *hwgPlatformImpl(HWGPlatform *p) __asm__("FUN_0001a6f0");
-extern void *hwgPlatformGL(HWGPlatform *p) __asm__("FUN_0001a6fe");
-extern HWGContextImpl *hwgPlatformCurrent(HWGPlatform *p) __asm__("FUN_0001a70c");
-extern HWGImageCodec *hwgPlatformCodec(HWGPlatform *p) __asm__("FUN_0001ab28");
-extern void *hwgPlatformImageLib(HWGPlatform *p) __asm__("FUN_0001ab38");
-extern int hwgSurfaceWidth(void *s) __asm__("FUN_0001ac84");
-extern int hwgSurfaceHeight(void *s) __asm__("FUN_0001acb4");
+extern void *hwgPlatformImpl(HWGPlatform *p);
+extern void *hwgPlatformGL(HWGPlatform *p);
+extern HWGContextImpl *hwgPlatformCurrent(HWGPlatform *p);
+extern HWGImageCodec *hwgPlatformCodec(HWGPlatform *p);
+extern void *hwgPlatformImageLib(HWGPlatform *p);
 
 typedef struct HWGFontPages {
     int n;

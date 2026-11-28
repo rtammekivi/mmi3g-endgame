@@ -91,6 +91,10 @@ generated from the firmware file.
   `switch` with `case 0: return 0;`. `loadqueue.c` (`0x19c34`-`0x1a184`, `.rodata` `0x485bc`-`0x485d8`) is the
   loader thread and its two batch lists, ending with its own context getter. A loop test reached from the bottom
   that jumps back to a test at the top of the body is a `for` with `if (...) break;` first.
+- `hwgplatform.c` (`0x1a184`-`0x1ab54`, `.rodata` `0x485d8`-`0x487bc`) is `HWGPlatform` (version check, font
+  path list, displays, current context and surface, image backend, load queue) and `HWGDisplay`; `surface.c`
+  (`0x1ab54`-`0x1ace4`, `.rodata` `0x487bc`-`0x487dc`) is `HWGPlatformSurfaceImpl`. `HWGDisplay_create` frees
+  and clears the platform instead of the display on failure, as in the original.
 
 ## Parked
 
@@ -139,6 +143,9 @@ generated from the firmware file.
 - `HWGFont_create` (1 of 360): the original copies the stacked `size` into a frame slot and keeps `name` in `r13`;
   as a parameter ours stores `f->size` from the incoming slot, and a local copy takes `r13` from `name` (copy at
   the top, after the locals, name copied too).
+- `HWGPlatform_deinitDisplays` (3 of 56): the original keeps `p + i * 4` in `r8` built as `i * 4` plus `p`;
+  `&p->displays[i]` recomputes it after the call, an `int *` or a shifted `HWGPlatform *` keeps it but adds in the
+  other order, an inline slot helper loses it.
 - Drawable, parked at first sight or after a try or two: `HWGDrawable_updateShadow` (`0x16f3c`),
   `updateFade` (`0x1758c`), `drawShadow` (`0x17918`), `blurShadow` (`0x17a44`), `validate` (`0x17bfc`) and `render`
   (`0x17dc4`) are large float functions, their C is a stub keeping the two kernel tables; `drawSelf` and `fadeStops`
