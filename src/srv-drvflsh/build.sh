@@ -61,7 +61,9 @@ while read -r addr file rest; do
             *) flags+=("$f") ;;
         esac
     done
-    "$gcc/xgcc" -B"$gcc/" "${cxxflags[@]}" -I"$src" "${flags[@]}" -S -o "c/$name.s" "$root/$file"
+    langflags=("${cxxflags[@]}")
+    case $file in *.c) langflags=($(printf '%s\n' "${cxxflags[@]}" | grep -vx -e -fno-rtti -e -nostdinc++)) ;; esac
+    "$gcc/xgcc" -B"$gcc/" "${langflags[@]}" -I"$src" "${flags[@]}" -S -o "c/$name.s" "$root/$file"
     [ ! -d fw/park ] || python3 -I "$root/tools/splicefn.py" "c/$name.s" fw/park
     keep=$(printf '%s\n' $sections | sed -n 's/^\.gnu\.linkonce\.[a-z]*\.\([^=]*\)=.*/\1/p' | paste -sd,)
     python3 -I "$root/tools/drop_linkonce.py" "c/$name.s" "$keep"
@@ -71,6 +73,19 @@ while read -r addr file rest; do
     "${as[@]}" --isa=sh4a -o "c/$name.o" "c/$name.s"
     echo "$name c/$name.o $addr$sections" >> cplace.txt
 done < <(cat "$cobjects" 2>/dev/null || true)
+"$root/src/libcpp/build.sh" "$out/libcpp" > /dev/null
+while read -r addr name rest; do
+    sections=
+    drop=()
+    for f in $rest; do
+        case $f in
+            -*) drop+=(-R "${f#-}") ;;
+            *) sections+=" $f" ;;
+        esac
+    done
+    sh4-unknown-linux-gnu-objcopy -R .comment "${drop[@]}" "libcpp/$name.o" "c/libcpp_$name.o"
+    echo "libcpp_$name c/libcpp_$name.o $addr$sections" >> cplace.txt
+done < "$root/layout/srv-drvflsh.libcpp"
 if [ -s cplace.txt ]; then
     python3 -I "$root/tools/cplace.py" "$link" cplace.txt c
     awk '{print "c/" $1 ".place"}' cplace.txt | xargs cat > places.txt
@@ -97,7 +112,7 @@ sort -u extern.txt | awk 'NR==FNR {def[$1]=1; next} FILENAME=="undefined.txt" {u
     defined.txt undefined.txt - > need.txt
 python3 "$root/tools/linkasm.py" --pic "$original" --object-refs --objects objs --placement placement.txt --need-file need.txt \
     "$image" "$gen" link.txt units
-python3 -I "$root/tools/comment_unit.py" "$original" 18 $((37 + 18 * $(wc -l < cplace.txt))) units/comment.s
+python3 -I "$root/tools/comment_unit.py" "$original" 18 $((37 + 18 * $(grep -c "^c_" cplace.txt))) units/comment.s
 for u in units/unit*.s units/align.s units/comment.s; do
     [ -f "$u" ] || continue
     "${as[@]}" --isa=sh4a --no-pad-sections -o "${u%.s}.o" "$u"

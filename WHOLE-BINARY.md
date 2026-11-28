@@ -214,7 +214,8 @@ each has a file of its own for build facts and parked functions (`PSSBSSProcess.
   the `*ABS*` symbol of an object with an exception table before `.comment`). With the version string `3.3.5
   (qnx-nto)` (`patches/gcc/qnx-nto/gcc-3.3.6-version-3.3.5.patch`) and `HAVE_AS_LEB128` undefined (LSDA lengths as
   `.byte`, not `.uleb128`) it also gives QNX 6.3.2's shipped 3.3.5 `cc1`/`cc1plus` code for all 1260 io-media-nvidia
-  units, so it is the `-gcc=q3.3` compiler.
+  units, so it is the `-gcc=q3.3` compiler. The `3.3.1` objects had `HAVE_AS_LEB128`: their LSDA call-site format
+  byte is `0x01`, which `tools/lsda_uleb128.py` sets in the `.s` (the entries are the same bytes).
 - `$GCC_3_4_4_SJLJ` is FSF 3.4.4 configured `--enable-sjlj-exceptions` with `HAVE_AS_LEB128` undefined and QNX's
   4-byte `bool` (`patches/gcc/psp3`), for C++ with exceptions from QNX 6.3.2 PSP3's 3.4.4 (srv-drvflsh): a `bool`
   member is a `mov.l` and a `bool` field passed on needs no `extu.b`; `__gxx_personality_sj0` and `_Unwind_SjLj_Register` calls,
