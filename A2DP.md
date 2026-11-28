@@ -705,7 +705,8 @@ Card 1095 on the car (io-media verbose, then Java media logs in `lsd.sh`, stock 
   after it logged `Playspeed set to 0 at PTM 0`: the decoder never presented a sample. A `cat /dev/wms/player10`
   with the graph closed gave 44.1 kHz 16-bit stereo PCM (music, lowpass at ~0.36 fs), so the stack's PCM format is
   right and real PCM reaches a reader. The `cat` ran 8 s (radio on, phone playing) and got 335868 bytes, 1.9 s at
-  176400 B/s, and the size didn't change in the last second. io-media was still REPLY-blocked before it started.
+  176400 B/s, and the size didn't change in the last second. io-media had one REPLY thread just before; which
+  server it waited on wasn't recorded (on card 1094 it was io-net, pid 36878).
 - SBC (`/HBpersistence/a2dp_sbc`): graphs #1-#4 were rebuilt within 15 s, each by an MME `_play` (`play_stop`, then
   `_getgraph`). `HBWMS_STATE_CHANGE_MEDIA` follows the `DCMD STOP`, so it is a result, not the trigger. The rebuilds
   line up with Java calls: `call resume` at 20.6 s and 25.1 s (after device state s1 and s4) and the user's two
@@ -714,15 +715,30 @@ Card 1095 on the car (io-media verbose, then Java media logs in `lsd.sh`, stock 
   about once a second, so the phone was playing. The pause at 01:44 logged `Playspeed set to 0 at PTM 0`, then
   `OnDemuxEnd` / `SUPRESSED INPUT_EOF`. Not one sample reached the renderer. PCM showed the same over 80 s. Ending
   the rebuilds therefore does not bring audio back.
-- io-media's reader sits REPLY-blocked on PSSBSSProcess while the graph plays. `MediaRm_RingPush` calls the ring's
-  notify, and `MediaRm_ReplyPending` answers a parked read with the data. So a blocked reader means no push to the
-  sink ring: the stack gets no AVDTP media or doesn't decode it into the ring while io-media holds the device.
+- In the SBC run with the graph PLAYING (from 01:52), io-media thread 11 (prio 10) was REPLY-blocked on
+  PSSBSSProcess in six `pidin` samples 1 s apart; no thread was SEND-blocked. Only two MediaRm handlers keep a
+  client in REPLY: a read parked on an empty ring, or an AVRCP devctl (`0x50a`-`0x514`) waiting in
+  `SysCallMgr_Send(..., 60)` for the stack's answer. Which one thread 11 was is not known.
+- Read path (stock code, `MediaRm_io_read.c`, `MediaRm_ReplyPending.c`, ring created in `FUN_081ffa94` with
+  `ReplyPending` as notify and the device record as its argument):
+  - All opens of a device share one record and one parked-read slot (`pending`, `ctp`). A second reader
+    overwrites the first's rcvid, so the first never gets a reply. A `cat` next to a playing graph does this.
+  - `ReplyPending` runs on the pushing thread (`a2dp_playThread`, out mode 1). It does `MsgReply` and only then
+    `pending = 0`, without a lock against `io_read`. If the reader preempts it and its next read parks first, that
+    `pending = 0` drops the new read, and every later push sees `pending == 0`: the reader blocks forever. It fires
+    only when the reader runs above the pusher (reader 10; most PSSBSSProcess threads are 11, PAL level 6 for
+    the play thread, mapping to a QNX priority not worked out).
+  - `close_ocb` does not clear `pending`; a reader that goes away leaves a stale rcvid, and the next push writes to
+    it and consumes the ring entry.
+  - A flush with an empty ring replies 0 bytes. io-media reads with `fread(buf, 1, 0x10000)`, so that is EOF on the
+    FILE (`bt stopped`, `OnDemuxEnd`), and nothing reaches the renderer until 64 KB have arrived.
 - Java: c20 for MS-11 is requested, paused by the audio management and released during startup, then established
   and faded in (`audio for MS-11 audible`) from the first device-list update on. MME logs nothing to slog at this
   level.
-- Next: show whether AVDTP is started and media packets reach the stack while a graph is PLAYING (count the sink
-  ring pushes or the `a2dp_avdtpEvent` start/suspend events). Only once data flows does the SBC/PCMDEC path in
-  io-media matter.
+- Next: name io-media thread 11 (`pidin -p io-media-nvidia -F "%I %h %N %J %B"` or its stack) and count sink
+  ring pushes and `a2dp_avdtpEvent` start/suspend events while a graph is PLAYING. Pushes with a parked read never
+  answered mean a lost wakeup; no pushes mean AVDTP isn't streaming. Only once data flows does the SBC/PCMDEC path
+  in io-media matter.
 
 ### Deferred / incomplete feature paths
 
