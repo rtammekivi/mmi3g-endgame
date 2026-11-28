@@ -342,6 +342,10 @@ SBC decode → mixer route (`dsp_mixer_route.cc`, `nv_set_routes`) → DSP outpu
       (`FUN_082047a8`, `calloc(count, 0xd64)` at `d_083b7084`, count at `d_083b7080`) has no terminator, so it walks
       the heap until a stray match or a fault. That fits "a later resume does not reopen it" (cards 1093-1095).
     - The semB of q0, q5 and q1 counts up (their gets run with `wait` 0); nothing waits on them, so harmless.
+    - From card 1097: the play and passthrough threads put back a buffer they hold when the other get fails (and
+      both when `a2dp_resample` or `a2dp_bufCopy` fails), `a2dp_audioClose` keeps `c->name`, and `a2dp_reserve`
+      stops at the table count. The same 25 cycles keep all pools at 20 in both modes with the name set only
+      once, and an open with an empty name fails with 15.
 - **End of stream (stock):** `nvaudio_on_ptm.c` (FUN_080549a0, C) has two near-end checks:
   - `remain <= 2999` sends EOF.
   - `remain <= 249` calls `on_end`.

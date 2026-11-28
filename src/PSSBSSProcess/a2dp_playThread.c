@@ -66,8 +66,11 @@ int a2dp_playThread(struct a2dp_conn *c)
             in = a2dp_q3Get(c, 1);
             out = a2dp_q4Get(c, 1);
             if (out != 0 && in != 0) {
-                if (a2dp_resample(c, in, out) != 0)
+                if (a2dp_resample(c, in, out) != 0) {
+                    a2dp_q2Put(c, in);
+                    a2dp_q4Put(c, out);
                     continue;
+                }
                 fail = 0;
                 if (c->encoder->running == 1) {
                     if (c->encoder->outMode == 0) {
@@ -88,8 +91,13 @@ int a2dp_playThread(struct a2dp_conn *c)
                     a2dp_q2Put(c, in);
                     a2dp_q4Put(c, out);
                 }
-            } else
+            } else {
+                if (in != 0)
+                    a2dp_q2Put(c, in);
+                if (out != 0)
+                    a2dp_q4Put(c, out);
                 StarRec_PAL_msleep(10);
+            }
         }
     }
     if (e->resample != 0) {

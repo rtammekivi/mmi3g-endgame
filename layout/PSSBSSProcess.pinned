@@ -12,3 +12,11 @@
 #: patch FUN_081ff894
 081ffa94 src/PSSBSSProcess/MediaRm_ResMgr_Init.c
 #: patch FUN_081ffa94
+08205b5c src/PSSBSSProcess/a2dp_audioOpen.c
+#: patch FUN_08205b5c
+082075b8 src/PSSBSSProcess/a2dp_audioClose.c
+#: patch FUN_082075b8
+08207ba4 src/PSSBSSProcess/a2dp_playThread.c
+#: patch FUN_08207ba4
+08207dfc src/PSSBSSProcess/a2dp_encThread.c
+#: patch FUN_08207dfc
