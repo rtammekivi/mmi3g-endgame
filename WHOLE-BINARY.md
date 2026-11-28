@@ -215,8 +215,9 @@ each has a file of its own for build facts and parked functions (`PSSBSSProcess.
   (qnx-nto)` (`patches/gcc/qnx-nto/gcc-3.3.6-version-3.3.5.patch`) and `HAVE_AS_LEB128` undefined (LSDA lengths as
   `.byte`, not `.uleb128`) it also gives QNX 6.3.2's shipped 3.3.5 `cc1`/`cc1plus` code for all 1260 io-media-nvidia
   units, so it is the `-gcc=q3.3` compiler.
-- `$GCC_3_4_4_SJLJ` is FSF 3.4.4 configured `--enable-sjlj-exceptions` with `HAVE_AS_LEB128` undefined, for C++ with
-  exceptions from QNX 6.3.2 PSP3's 3.4.4 (srv-drvflsh): `__gxx_personality_sj0` and `_Unwind_SjLj_Register` calls,
+- `$GCC_3_4_4_SJLJ` is FSF 3.4.4 configured `--enable-sjlj-exceptions` with `HAVE_AS_LEB128` undefined and QNX's
+  4-byte `bool` (`patches/gcc/psp3`), for C++ with exceptions from QNX 6.3.2 PSP3's 3.4.4 (srv-drvflsh): a `bool`
+  member is a `mov.l` and a `bool` field passed on needs no `extu.b`; `__gxx_personality_sj0` and `_Unwind_SjLj_Register` calls,
   no `.eh_frame`, and every LSDA's call-site format byte `0x03` (`udata4`; with `.uleb128` it is `0x01`). Its
   `$GCC_3_4_4_SRC` tree has the runtime sources (`gcc/crtstuff.c`, `libstdc++-v3/libsupc++`, `gcc/unwind-sjlj.c`).
   Harman's C++ there takes the QNX C++ headers with `-nostdinc -nostdinc++ -I$inc/cpp/c -I$inc/cpp -I$inc`: as
@@ -2627,7 +2628,7 @@ section 5 hold the earlier ones.
   offsets into `this`. A `const int &` getter and a value getter of the same field legitimize the address
   differently (`@(r0,rN)` against `base + 0xfc; @(48,...)`): try both. A 64-bit copy as load-lo/store/load-hi/store
   through one register is two 32-bit assignments; a `long long` or 8-byte struct copy loads both words first.
-  `mov.l; xor #1` on a field passed on is `f ^ 1` on an `int` (3.4.4's `bool` is one byte). A DImode member store
+  `mov.l; xor #1` on a field passed on is `f ^ 1` on an `int` (`$GCC_3_4_4`'s `bool` is one byte). A DImode member store
   whose halves sched2 issues hi-first where the firmware stores lo-first: MEM_EXPR proved the store independent of
   a later load of another member of the same class; with the loaded member in a base class the dependence stays
   (`CGMmeZoneComponent` in `CGMmePlaybackImpl`, processTracksessionChange).
