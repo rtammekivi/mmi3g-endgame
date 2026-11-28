@@ -156,7 +156,6 @@ bool nv_bt_src_read(NvBtSrc *s)
         ret = true;
         goto out;
     }
-    s->ptr->t0 = 0;
     s->ptr->t1 = 0;
     s->ptr->len = 0;
     r = s->file.read(s->ptr->data, 0x10000, &s->ptr->len);

@@ -35,8 +35,13 @@ int nv_file_audio_set_speed(NvFileAudio *const f, float speed)
         nv_trace_print(nv_trace_get(), 1, s_fa_info_failed);
         return r;
     }
-    if (!i.seekable || !i.x12)
-        return 1;
+    if (!i.seekable || !i.x12) {
+        if (speed != 1.0f)
+            return 1;
+        f->speed = speed;
+        f->clock->SetRate(speed);
+        return 0;
+    }
     f->clock->Stop();
     nv_demux_stop(&f->demux);
     f->enc.Flush();
