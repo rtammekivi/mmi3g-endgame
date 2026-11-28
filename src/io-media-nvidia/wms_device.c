@@ -155,13 +155,10 @@ int wms_open(struct wms *h)
         err = wms_dcmd(h->priv, 0x4004051f, &mode, 4) == 0;
         if (err) {
         h->priv->mode = mode;
-        err = wms_dcmd(h->priv, 0x514, 0, 0);
-        if (err == 0) {
-            h->priv->state = 3;
-            h->priv->flags = 64;
-            pthread_mutex_unlock(&h->priv->mutex);
-            return 0;
-        }
+        h->priv->state = 3;
+        h->priv->flags = 64;
+        pthread_mutex_unlock(&h->priv->mutex);
+        return 0;
         }
     }
     pthread_mutex_unlock(&h->priv->mutex);

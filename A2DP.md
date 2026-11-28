@@ -678,6 +678,14 @@ rate and the shell stops answering:
   io-media logged "Bluetooth device has stopped streaming" (`nv_bt_src_read`: the first `fread` of the stream
   returned 0 bytes).
 
+Card 1093 on the car (PCM): no flood, AVRCP works (MMI next/previous and source changes pause and resume the
+phone), still no audio. io-media again logs "Bluetooth device has stopped streaming" right after opening the
+stream:
+- `wms_open` (`wms_device.c`, FUN_080890e0) sends `0x514` (STOP). With AVRCP up the phone pauses and suspends
+  the stream; the stack's suspend (`a2dp_avdtpEvent` case 11) calls `a2dp_audioClose`, which flushes the ring, and
+  the flush's `notify` (`MediaRm_ReplyPending`) answers io-media's parked first read with 0 bytes.
+- Card 1094 drops that STOP; `wms_open` still sets state 3, and the start (`0x50a`) resumes a paused phone.
+
 ### Deferred / incomplete feature paths
 
 - **Track metadata:** `mme-becker/cc.c:177` (`handle_iom_ev_metadata`) drops updates after `md_synced == 1`;

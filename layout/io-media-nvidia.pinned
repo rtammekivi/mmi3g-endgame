@@ -10,3 +10,5 @@
 #: patch FUN_080585cc
 08089480 src/io-media-nvidia/wms_stop.c
 #: patch FUN_08089480
+08088ee0 src/io-media-nvidia/wms_device.c
+#: patch FUN_080890e0
