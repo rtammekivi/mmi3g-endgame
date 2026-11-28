@@ -51,8 +51,8 @@ struct gb_dpb {
 int gb_dpb::Reset() throw()
 {
     memset(fs, 0, sizeof(fs));
-    hc = 0;
     out_idx = 0;
+    hc = 0;
     x162c = -1;
     return 0;
 }

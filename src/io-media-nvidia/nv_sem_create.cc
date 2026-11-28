@@ -112,8 +112,8 @@ int nv_sem_create(CNvThreadingQnx *t, NvSem **out, unsigned int count, unsigned 
         return 0x80000015;
     if (count > max)
         count = max;
-    s->count = count;
     s->max = max;
+    s->count = count;
     if (pthread_mutex_init(s->mutex, 0))
         goto fail;
     if (pthread_cond_init(s->cond, 0)) {

@@ -82,10 +82,6 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
 - `FUN_0804a080` (mediafs set parameter, `src/io-media-nvidia/park/mediafs_set_param.c`): register allocation. The
   original spills `name`, the counter `i` and `&p->count` to the stack and keeps `value` in r13; ours keeps `i` in a
   register and spills `value`. A `volatile` counter lands at the wrong slot; declaration order does not help.
-- `FUN_08062f3c` (`std::string::get_allocator`, 44 bytes): returns an `allocator<char>` by value, built in the
-  caller's `r2` slot by the out-of-line copy constructor `FUN_08062f68`. The call needs the mangled
-  `_ZN5allocC1ERKS_` (an `__asm__` label on a constructor is ignored) and `cplace.py` resolves only layout imports,
-  exports and `<kind>_<address>` names; defining the constructor inline emits it into a `.gnu.linkonce` section.
 - `FUN_0806525c`, `FUN_08065324` (discplayer DVD audio/subpicture attribute getters) and `FUN_080653ea` (language
   setter, starts 2-aligned so it shares their object), `src/io-media-nvidia/park/discplayer_dvd_attr.cc`: all but the
   title-count read in `case 5`. The original loads `d` into r7 before `d->title`, adds `0x56e` after the multiply
@@ -104,10 +100,6 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   `unsigned char[4]`, bitfields, `volatile`, casts on either side, `-`, `!(==)`, `(&g->vol)->`, comma). `^` and a
   `({ (int)g->vol.level; })` statement expression give the load order, but they turn the jump into `xor` or a
   `negc`/`tst` value. `get_volume` is `memcpy(v, g + 0x19c, 4); return 0;`.
-- `FUN_08077898` and `FUN_080778d8` (destructors setting the vtables `0x082b2b70` and `0x082a0358`), with the
-  constructor `FUN_080778c4` between them, and `FUN_08077d28`/`FUN_08077d54` (`and #2`, `and #3`): each dtor ends `mov #1,r0; and #0,r0; tst r0,r0; bt` before a skipped
-  `operator delete`, the unfolded delete flag of a g++ 3.3 destructor clone. C folds `1 & 0` away, and an inline
-  C++ destructor lands in `.gnu.linkonce` along with its other clones.
 - `FUN_08079260` and `FUN_080792c0` (io-media graph devctl set-string handlers, `src/io-media-nvidia/park/graph_devctl_set.c`):
   register allocation. The original keeps `p = &msg->h` in r0, the data pointer in r8 and `data + p->b` straight in
   r5, and sums `(a + 8) + b`; every order of the `p`/`data`/`value` locals, `(char *)(p + 1)` and `sizeof + p->a +
@@ -304,9 +296,6 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   member function (`nv_vqueue_put.cc`: `struct NvVq : NvVqBase, NvVqHost` with member `put` labelled
   `__asm__("FUN_080e6de0")`); a free function with `static_cast` emits a null check instead. Try it on TS/PS
   functions that build a large-offset base.
-- `FUN_080b42a0`, `FUN_080b4300` (listener event dispatchers, `src/io-media-nvidia/park/nv_listener_dispatch.cc`, no
-  layout slot, object 0x80b42a0-0x80b4360): one line each in the C++ draft; the base-class member form gives the
-  `mov r4,r0; add #64,r0` copy but then loads `e->out` late into r4 (original r2 before the copy), 12 lines.
 - NV media C++ (`media_*.cc`): virtual thunks match as plain functions, `return f(p + *(int *)(*(char **)p - 16),
   ...)`; Release needs nested ifs (`if (r == 0) if (o) o->vt->del(o);`), `&&` goes branch-free; a union read
   through a sub-struct pointer orders a store before a load (type-correct stand-in for `-fno-strict-aliasing`). For
@@ -694,7 +683,7 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   `FUN_08159600` returns `void` there, and the size is read through the message pointer (`r->size`). The rename
   choices gave all three away (`WHOLE-BINARY.md`, "GCC 3.3.5 `-frename-registers`").
 - Parked in `park/`: `FUN_08147580` (`dsp_shm_release.cc`: `b*4` recomputed per use), `FUN_081476c0`-`FUN_081477c0` (`dsp_shm_msg.cc`:
-  40-byte message store schedule), `FUN_081478e0` (`dsp_ipc_server_run.cc`: r10/r11 swap), `FUN_08147b00`
+  40-byte message store schedule), `FUN_08147b00`
   (`dsp_ipc_send.cc`: argument move schedule), `FUN_08147c20` (`nvma_yuv_surf.cc`: `pitch` kept in memory, frame 12 vs
   8), `FUN_081482e0` (`nvma_yuv_surf_fill.cc`: r4/r5 swap in the first blit setup).
 
@@ -820,7 +809,7 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   TimerDestroy, ThreadCreate, ThreadPriorityGet, ThreadPrioritySet, ThreadDestroy, ThreadGetCurrent, GetTimeMs,
   ThreadGetId. `IsSucceeded` must be a `static inline bool` (a macro folds to cmp/pz). first.sh/ms.sh only find free
   functions defined at line start, so methods are written as labelled free functions. Parked: `FUN_08167fa0`/`FUN_081680e0` (`park/nv_cthread_start.cc`: registry vcall setup).
-- Parked: `FUN_08163d40` (`park/nv_sem_create.cc`: `count`/`max` in r10/r9), `FUN_08163fc0`
+- Parked: `FUN_08163fc0`
   (`park/nv_timer_thread.cc`: rename-register choices), `FUN_081608c0` (`park/nvma_ring_term.cc`: unused 4-byte frame,
   fill and busy loops left unrotated).
 
@@ -1040,7 +1029,7 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   stores in register pairs are struct clears done as 64-bit pieces.
 - Parked in `park/`: `nv_h264_bsp_init.cc` (`FUN_081db920`: `&bits` from a copy of p), `nv_h264_bsp_more_data.cc`
   (`FUN_081dddc0`: extra `mov r1,r2`), `nv_h264_dpb_create.cc` (SjLj `FUN_081dde40` with C2/C1: three zero
-  registers; the asm file runs to 0x81ddf24), `nv_h264_dpb_reset.cc` (`FUN_081ddfc0`: anchor and -1 registers),
+  registers; the asm file runs to 0x81ddf24),
   `nv_h264_bsp_sps.cc` (`FUN_081dc4a0`: 20 vs 16 byte frame, `negc` vs `tst/movt`). The three-base SjLj dtors,
   decode, PPS and slice header are left in asm.
 

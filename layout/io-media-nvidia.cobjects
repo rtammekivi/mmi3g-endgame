@@ -49,6 +49,7 @@
 080604bc src/io-media-nvidia/nvaudio_send_command.c
 08060610 src/io-media-nvidia/nvaudio_track_seek.cc
 080624a4 src/io-media-nvidia/nvaudio_runtime.cc
+08062f3c src/io-media-nvidia/nvaudio_get_allocator.cc
 08062f68 src/io-media-nvidia/nvaudio_string_inlines.cc
 08063388 src/io-media-nvidia/nv_props_assign.cc
 080635c4 src/io-media-nvidia/nv_vector_dtor.cc
@@ -82,8 +83,10 @@
 08077040 src/io-media-nvidia/discplayer_register.cc
 080770b4 src/io-media-nvidia/dp_mutex_dbg.cc
 08077500 src/io-media-nvidia/dp_runtime.cc
+08077898 src/io-media-nvidia/dp_base_dtor.cc
 08077904 src/io-media-nvidia/discplayer_block.cc
 08077c98 src/io-media-nvidia/dp_nvptr.cc
+08077d28 src/io-media-nvidia/dp_base_dtor_d1d0.cc
 08077d80 src/io-media-nvidia/attr_node.c
 08078440 src/io-media-nvidia/mm_object.c
 08079040 src/io-media-nvidia/graph_devctl.c
@@ -294,6 +297,7 @@
 080b3560 src/io-media-nvidia/au_event_flush.cc
 080b3680 src/io-media-nvidia/au_rate_get.c
 080b4200 src/io-media-nvidia/nv_listener_ops.c
+080b42a0 src/io-media-nvidia/nv_listener_dispatch.cc
 080b4360 src/io-media-nvidia/nv_listener_iface.c
 080b49c0 src/io-media-nvidia/nv_event_heap.c
 080b4c60 src/io-media-nvidia/nv_event_adjust_heap.cc
@@ -695,6 +699,7 @@
 08147260 src/io-media-nvidia/dsp_amixer_unload.cc
 08147320 src/io-media-nvidia/dsp_shm_attach.cc
 08147840 src/io-media-nvidia/dsp_ipc_server.cc
+081478e0 src/io-media-nvidia/dsp_ipc_server_run.cc
 081479c0 src/io-media-nvidia/dsp_ipc_stop.cc
 08147bc0 src/io-media-nvidia/dsp_ipc_close.cc
 08148520 src/io-media-nvidia/nvma_yuv_surf_size.cc
@@ -764,6 +769,7 @@
 0815fe00 src/io-media-nvidia/nv_pb_overlay_frame.cc
 08162ec0 src/io-media-nvidia/nv_threading_get.cc
 081638e0 src/io-media-nvidia/nv_threading_qnx.cc
+08163d40 src/io-media-nvidia/nv_sem_create.cc
 08163de0 src/io-media-nvidia/nv_threading_sem.cc
 081641c0 src/io-media-nvidia/nv_threading_thread.cc
 08164560 src/io-media-nvidia/nv_thread_join.cc
@@ -995,6 +1001,7 @@
 081dd800 src/io-media-nvidia/nv_h264_bsp_pwt.cc
 081ddb00 src/io-media-nvidia/nv_h264_bsp_mmco.cc
 081ddfa0 src/io-media-nvidia/nv_h264_dpb_ops.cc
+081ddfc0 src/io-media-nvidia/nv_h264_dpb_reset.cc
 081de000 src/io-media-nvidia/nv_h264_dpb_flush.cc
 081de120 src/io-media-nvidia/nv_h264_bsp_set.cc
 081de8e0 src/io-media-nvidia/nv_h264_dpb_get.cc

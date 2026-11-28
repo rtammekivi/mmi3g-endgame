@@ -1,4 +1,4 @@
-/* asmtree-cflags: -gcc=q3.3 -O2 -fomit-frame-pointer -frename-registers */
+/* asmtree-cflags: -gcc=q3.3 -O2 -fomit-frame-pointer -frename-registers -fno-defer-pop */
 /* asmtree-syms: malloc=0x08045300 free=0x08045e64 memcpy=0x0804524c close=0x08045e10 munmap=0x08045108 sem_wait=0x08045360 name_attach=0x08045ab0 name_detach=0x080450f0 name_open=0x0804542c name_close=0x080458f4 MsgReceive=0x08045b28 MsgReply=0x08045d98 MsgSend=0x08045054 ConnectAttach=0x08045858 ConnectDetach=0x08045594 */
 extern "C" {
 void *malloc(unsigned int n);
