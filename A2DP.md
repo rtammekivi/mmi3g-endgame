@@ -400,8 +400,10 @@ SBC decode → mixer route (`dsp_mixer_route.cc`, `nv_set_routes`) → DSP outpu
   - Prepare: `nv_track_prepare` (C) builds the URL and calls the audio player `FileAudio` (vtable 0x82a96a4):
     create `FUN_080ced40`, ctor `FUN_080cb400`, Open `FUN_080cc7c0`, SetConf `FUN_080ccda0`, Configure
     `FUN_080ccee0`, GetInfo `FUN_080cd400`, PlayStart `FUN_080cd5e0`, PlayStop `FUN_080cd840`, SetSpeed
-    `FUN_080cda00` (MME's play is `set_speed(1.0)`), SetPosition `FUN_080ce340`: all asm. Its sink side
-    (`nv_enc_sink*.cc`) and the slot forwarders (`nv_dev_slot.cc`, `nv_enc.cc`) are C.
+    `FUN_080cda00` (MME's play is `set_speed(1.0)`), SetPosition `FUN_080ce340`. All but the ctor, Configure and
+    PlayStart are C++ (`nv_file_audio_*.cc`); Configure and PlayStart are parked
+    (`src/io-media-nvidia/park/file_audio_*.cc`, the logic is complete). Its sink side (`nv_enc_sink*.cc`) and the
+    slot forwarders (`nv_dev_slot.cc`, `nv_enc.cc`) are C.
   - Source: Configure → `nv_sdev_create(40)` → `CDemuxBts` create/ctor/open/parse (C). The pool is 320 buffers of
     64 KB (21 MB). PlayStart sends the demux a start command; `nv_src_process` (C) runs it through
     `FUN_080f79a0` (asm, parked) and reads only while `state == 1`.
@@ -426,8 +428,27 @@ SBC decode → mixer route (`dsp_mixer_route.cc`, `nv_set_routes`) → DSP outpu
       (`if (!p->sink) return 0;`).
     - The 21 MB pool lets the demux run about 2 minutes of PCM ahead of a stalled decoder. A reader REPLY-blocked on
       PSSBSSProcess therefore does not show that the decoder is consuming.
-    - The clock and demux start (`SetSpeed`/`PlayStart`) and the DSP ring write are still asm. `a2dp_dbg bt read`
-      (main's `nv_bt_src_read`) shows whether 64 KB reads complete on the car.
+    - The DSP ring write is still asm. `a2dp_dbg bt read` (main's `nv_bt_src_read`) shows whether 64 KB reads
+      complete on the car.
+  - Starting a BT track (`FileAudio`, from the C++):
+    - Configure (not running): opens the demux, resets the audio conf and asks the demux for it (0x80000018 if
+      channels or rate is 0). If that returns 0 it starts the decoder (`enc.Start(conf)`, `started = 1`); a positive
+      result leaves the decoder to the first delivered buffer. Then `start = 0`, `pts = MAX`, `speed = saved = 0`,
+      demux speed 1.0 and **clock rate 0.0**.
+    - PlayStart: PlayStop, then clock `Start(start, 9000)` (preroll, 0.1 s if 90 kHz), then the demux start command.
+      It waits for neither: no rate change, no wait for data, the decoder or a PTM. On a demux failure it logs
+      "Failed to start demux" and returns the error with the clock already started; else `running = 1`.
+    - SetSpeed(s): equal speed → 0; `speed == 0 && s == saved` → resume (`SetRate(s)`); `s == 0` → pause
+      (`saved = speed`, `SetRate(0)`); not running → 1; |s| < 1 → 1. Anything else is a trick-play restart that
+      needs the demux info to say seekable: stop clock, demux and decoder, seek, `Start(start, 0)`, `SetRate(s)`,
+      demux speed and start. Nothing here waits either.
+    - **PLAYING with PTM 0**: after Configure, `speed = saved = 0`, so MME's `set_speed(1.0)` takes none of the
+      quick paths. It gets to the info check, and `CDemuxBts`'s info (`FUN_080f5ca0`) returns duration 0, not
+      seekable, so SetSpeed returns 1 without touching the clock. The clock keeps rate 0.0 from Configure: it never
+      advances, and PTM stays 0 whatever the demux and DSP do. The 1 is not an error (`NV_FAILED` is `< 0`). A fix
+      on `main` would be a `SetRate(s)` on that path when not seekable, or Configure leaving the rate at 1.0 for BT.
+    - SetPosition needs seekable and `0 <= pos < duration`, else returns 1; `CDemuxBts` seek (slot 13) returns
+      `0x8000000a`, so seeking a BT track is a no-op.
 
 ## 5. Transport control
 
