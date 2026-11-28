@@ -72,8 +72,7 @@ Card a2dp_1 flashed, `lsd.sh` edited live over serial. Serial log only (no verbo
 - With the phone already streaming the graph comes up on every source switch: `wms_control: opened
   /dev/wms/player10`, `Opening file /dev/wms/player10, sampling rate = 44100, ... 2`, no error after. No audio.
 - `wms_control` devctls `0x514` and `0x50D` return 25 on every open and play, while `0x4004051e`, `0x400c0520` and
-  `0x4004051f` succeed. 25 is the `default:` of `MediaRm_io_devctl` (stock bytes, not relinked), so the handler does
-  not see those dcmds as `0x514`/`0x50d`. Not traced further.
+  `0x4004051f` succeed (see card 1091 below for the cause).
 - Verbose io-media (`verbose = 4` in `iom.cfg`): the Bluetooth graph reaches PLAYING with `ROUTE 0 ADDED ::: 7 ->
   Enabled -> 1` on `DSPOUT_TDM1_51_SAD` and no other graph on that output. Not the mixer route.
 - Java media logs (`-DSLOG=...,App.Media.Audio=5,...` in `lsd.sh`): c21 is requested, started and faded in (`audio
@@ -85,10 +84,18 @@ Card 1091 (Bluetooth source on c20, `ExternalSource.java` case 11):
 - The phone's AVRCP connect (service `0x40000`) is refused (`Incoming request accepted: false`): the HMI's allowed
   mask is `0x1FFFFF & <stack's supported profiles>`, and `updateSupportedBTProfiles` adds `0x400 | 0x40000` for AMI
   only to the SDP mask.
-- The HMI shows the phone disconnected while the phone shows A2DP connected. `DeviceAddressProfileMap`
-  `isAtLeastOneProfileActive` counts a profile only with state 2; A2DP, both AVRCP and HFP all stay at state 1
-  (`Connected mask: 0`). Open whether the stack ever reports state 2 to the HMI.
-- Open: whether audio reaches the DSP at all; the stack's AVRCP handle (`rcHandle`) and the `0x514`/`0x50D` 25.
+- After the phone connects, A2DP and HFP reach state 2 (`Connected mask: 5`); only AVRCP stays at 1.
+- The HMI never connects AVRCP itself: `updateTranslate(..., int)` always passes `false`, so `checkAudioProfile`
+  (and its `ConnectAvrcpTarget2Command`) never runs. The phone's request is the only AVRCP path.
+- The 25 on `0x514`/`0x50D` is the stack's 89: libc `devctl` turns `ENOSYS` into `ENOTTY`. `MediaRm_io_devctl`
+  answers 89 while `handle == -1`. That handle is MCtrl's `avrcpHandle` (`0x13c + 0x34` in `MCtrl_MediaOpen_Call`),
+  sent as `rc_handle` by `sMediaPlayer_SendConnectionState`; it stays -1 until an AVRCP service connects
+  (`sMCtrl_Connect` states 8-10 reopen the player with `_Update`).
+- So play never reaches the phone, the phone never streams, and `nv_track_prepare` gives `Error 40001` after 5 s.
+- The io-media route is right: `nv_io_enable` opens the DSP gate and output 0 (`DSPOUT_TDM1_51_SAD`) goes to input
+  7, the decoder, which is what jukebox gets through `nv_route_alloc` too.
+- Card 1092: `BluetoothItemManager.updateSupportedBTProfiles` adds `0x400 | 0x40000` to the HMI mask under AMI, and
+  `a2dp_set_device` starts the status thread only after `attach_input` succeeds.
 
 ### Potential bugs (static review, 2026-11-26)
 

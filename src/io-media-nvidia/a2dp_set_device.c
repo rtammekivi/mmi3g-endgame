@@ -112,16 +112,16 @@ int a2dp_set_device(struct a2dp *c, const char *device)
     MmSetResourceValue(c->filter, str_mm_wms_path, url);
     TRACE(msg_wmspath_set_to_s, url);
     free(url);
+    TRACE(fmt_trace, msg_attaching_input);
+    if (attach_input(c, name, 1, 0) != 0) {
+        TRACE(fmt_trace, msg_input_attach_failed);
+        goto destroy;
+    }
+    TRACE(fmt_trace, msg_input_attached);
     if (pthread_create(&c->thread, 0, a2dp_status_thread, c) != 0)
         goto thread;
-    TRACE(fmt_trace, msg_attaching_input);
-    if (attach_input(c, name, 1, 0) == 0) {
-        TRACE(fmt_trace, msg_input_attached);
-        nvaudio_emit_status(c);
-        return 0;
-    }
-    TRACE(fmt_trace, msg_input_attach_failed);
-    goto destroy;
+    nvaudio_emit_status(c);
+    return 0;
 thread:
     err[0] = *__get_errno_ptr();
     iom_set_error(c->owner, err, msg_couldn_t_create_bluetooth_status_thr);
