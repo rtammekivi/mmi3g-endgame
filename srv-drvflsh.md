@@ -1,0 +1,56 @@
+# srv-drvflsh
+
+Working notes for the srv-drvflsh whole link (`PLAN.md`): build facts and the functions tried and left in asm. The
+procedure is in `WHOLE-BINARY.md`.
+
+## Build facts
+
+- `efs-system/usr/bin/srv-drvflsh`, PSP3 (`QNX_LABEL=RL_qnx_632_PSP3_10174A`, `GCC_VERSION=3.4.4`): non-PIC EXEC
+  linked `-E -z now -z nocombreloc` with ld 2.17, usemsg'd (`qnx_usemsg.py --psp3`, usage text in
+  `src/srv-drvflsh/srv-drvflsh.use`).
+- Link order: `crt1 crti crtbegin libc.so.2`, then the objects in `.text` order, slog (`object slog` in the link
+  description), `crtend crtn`. `.comment` tags give the object list: crtbegin, 30 Harman units (3.4.4), 7 Dinkumware
+  objects (`3.3.1 (qnx-nto)`, `src/libcpp`), 14 libsupc++/unwinder objects (3.4.4), slog (2.95.3), crtend.
+- The Dinkumware objects are `src/libcpp`'s build, placed by `layout/srv-drvflsh.libcpp` with their own `.comment`
+  stripped (the `.comment` unit keeps theirs). `newop` repeats `newaop`'s `bad_alloc` typeinfo; both copies get the
+  same address and ld keeps the first.
+- Harman's C++ is `$GCC_3_4_4_SJLJ` `-m4a -Os -fdelayed-branch -fomit-frame-pointer -fno-builtin -fno-crossjumping
+  -fno-regmove -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop`, unit-at-a-time, exceptions on, one class per file
+  in alphabetical order. Vtables are linkonce in every unit that needs them; the kept copy is the first unit's.
+- A namespace-scope `const` with an initializer emits `.rodata` at the top of the unit, before the vtables; in the
+  firmware the vtables come first, so such definitions go at the end of the file (`mpsEmptyString`).
+- A constructor's clones go where their first caller pulls them: `CHBMediaDriveString(const char *, unsigned,
+  unsigned)` is defined after `trim()`, its `C1` sits before `trim` and its `C2` after.
+- A getter that returns `CHBMediaDriveString(...).trim()` assigned to its result has the temporary of `trim` at
+  `sp+0` and the constructed one at `sp+8`; a named local for the latter swaps the two slots.
+- `static const` data members with a value used in the code get the value in the class
+  (`InquiryInfo::msDefaultDataSize = 0x3a`) and their definition at the end of the file.
+- Without `-fno-rerun-cse-after-loop` the address of the singleton is kept in a register across the inlined
+  `getInstance()` guards; the firmware reloads it from the pool at each use. `HBVERBOSE(...)` in
+  `CHBMediaDriveVerboseOutput.h` is the `if (getInstance().isEnabled()) getInstance().printF(...)` the units inline;
+  `printF` returns `void` (a call whose `int` result is dropped goes through `r0`, the firmware's through `r1`).
+- A function called by every destructor clone (`CHBMediaDriveFile::close`) defined after the destructor puts the
+  clones `D0 D1 D2`; defined before it, `D2 D1 D0`. The same for constructors: with
+  `initPassThroughStructure` defined after them, each comes out `C1 C2` and the constructors in reverse
+  definition order.
+- `isOpened() == true` (an inline `mpFile != 0`) is the `negc`/`cmp/eq #1` test of `CHBMediaDriveFile`.
+- `bool` is four bytes (QNX's `BOOL_TYPE_SIZE`): `CHBMediaDriveCRC::mReflected` is a `mov.l`, passed on to a
+  `bool` parameter as is.
+- A constructor's `C2` comes before its `C1` unless a call to `C1` was built earlier in the unit: the CRC header's
+  inline `create()` puts `C1` first. The four `static` lookup tables in the `calcCRC*` functions come out in
+  reverse definition order, with their `__tcf_*` after the table class's `D1`.
+- `CHBMediaDriveVerboseOutput::getInstance()` is defined in the class. A unit that uses it starts with its own
+  `__tcf_0` (the `atexit` destructor of `singleInstance`), made when the header is parsed; units that don't use it
+  have none, and its guard and object are linkonce `.bss`.
+- The runtime after the Harman units: libsupc++ (`eh_alloc` .. `eh_type`, `cp-demangle`), `unwind-sjlj`, all PIC
+  `-O2` with frame pointers, 32-byte aligned, weak, from QNX's own 3.4.4 build; QNX's slog is the SDK's
+  `slog-1.17-nopic` with `__slog_mux` local.
+
+## Parked
+
+Bodies spliced from `layout/srv-drvflsh.park`:
+
+- `CHBMediaDriveCRC::calcCRC` (0x0804f550): 10 of 62 halfwords differ, all register choice: the firmware keeps `i`
+  in `r6` and the table value in `r7` (ours swap them) and takes the zero for the entry test from `index`'s `r12`.
+  Tried the declaration order of `crc`, `index` and `i`, `for` against `while`, a `value` local and both
+  `getValue` shapes (an early `return` or `?:` is much worse).

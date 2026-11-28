@@ -41,6 +41,12 @@ Links with ld 2.15. Graph code (`nv-audio.cc`) is GCC 3.3.5 `-O0 -fomit-frame-po
 
 The Harman code in C; SQLite 3.3.7 is built from its source. The Harman code is GCC 3.4.4 `-Os -fno-gcse`.
 
+## srv-drvflsh
+
+Harman's disc drive update resource manager, C++ with SjLj exceptions (`$GCC_3_4_4_SJLJ`), linked with ld 2.17 `-E`.
+crtstuff, slog, the Dinkumware objects (`src/libcpp`) and the first Harman units are built from source; left in asm: the
+other Harman units and libsupc++, `cp-demangle` and `unwind-sjlj`, to build from `$GCC_3_4_4_SRC` as PIC `-O2`.
+
 ## devn-mlb
 
 Harman's io-net driver for MOST over the MediaLB low-level driver. All driver code is in C units (`tools/linkso.py`,

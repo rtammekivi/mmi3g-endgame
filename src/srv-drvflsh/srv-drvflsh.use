@@ -1,0 +1,167 @@
+#ifdef __USAGE
+%C is a Resource Manager for DriveUpdate, DriveTemperatureRead, read BCA Code, set DriveSpeed
+ and includes a "flashit" device
+
+Get versioninformation with "use -i"
+
+Call
+%C [-A] [-U] [-v] &
+Options:
+ -A                  Atapidevicename  ( /dev/cam0/000 )
+ -U                  Updatedevicename ( /dev/cd0 )
+ -v                  Verbosemode 
+                     (relevant if TRACE_MODE_PRINTF is defined, see common.mk)
+                     more "v" results in a more verbose output.
+                     Hint: any "v" is a performance killer!
+Examples:
+ srv-drvflshV -A /dev/cam0/000 -U /dev/cd0 -v &    --or--
+ srv-drvflshV -A /dev/cam0/000 -U /dev/cd0 -vvv &  --or--
+ srv-drvflsh  -A /dev/cam0/000 -U /dev/cd0 &
+
+The Resource Manager takes over following devices:
+ /dev/ddrv/updd      (UPdateDiscdriveDriver,          rd/wr )
+ /dev/ddrv/tmpd      (TeMPeratureDiskdrive,           rd )
+ /dev/ddrv/ovtd      (OVerTemperaturestateDiskdrive,  rd )
+ /dev/ddrv/state     (Available states as string,     rd )
+ /dev/ddrv/cmdd      (CoMmanDDiskdrive,                rd/wr )
+ /dev/ddrv/bcad      (BCA code of Disk,               rd )
+ /dev/ddrv/flsh      (FLaSHit,                        wr )
+
+Read on
+/dev/ddrv/updd    returns the current Update[progress]State
+                     as Integer (HiByte: Category, LowByte: 0..100% or Errorstates -1..-47)
+/dev/ddrv/tmpd    returns the current temperature of Diskdrive
+                     as Integer (0.0..650.0 degree celsius or Errorstates -1..-9)
+/dev/ddrv/ovtd    returns the current overtemperature state of Diskdrive
+                     as Integer (0=normal, 1=high, -1= StateReadError)
+/dev/ddrv/state   returns Status of Drive
+                     as String  (Update[progress]State, Overtemp.State, Curr.Temperature)
+/dev/ddrv/cmdd    returns the OccuppiedSlots, CurrentSlot and the LoaderState of the DiskDrive
+
+/dev/ddrv/bcad    returns the BCA information on DVD media,
+                     the length of BCA Information is in the range of 12 to 188 bytes
+                     if an error occurs (read return -1) errno is set:
+                     EBUSY     if already a BCA read request is running
+                     EAGAIN    if BCA code is currently not available
+                               (no disk or a disk without BCA caode inserted) 
+                     ETIMEDOUT if the unblock handler cancled the read operation
+
+/dev/ddrv/flsh    Write Only!, returns NonSense Status String
+
+Write on
+/dev/ddrv/updd    needs a DriveUpdateFileName and optional a Checksum '[Checksum]/filename'
+                    e.g. 12345/HBpersistence/F-TEN_DV-01-15_B212.BIN ;
+                    !! the filename must begin with a "/" !!
+                  returns EOK/EBUSY/EINVAL/ENXIO/...)
+/dev/ddrv/tmpd    does nothing  (returns ENOTSUP)
+/dev/ddrv/ovtd    does nothing  (returns ENOTSUP)
+/dev/ddrv/state   does nothing  (returns ENOTSUP)
+/dev/ddrv/cmdd    needs a command string (e.g. d-eject/d-pload/... ; returns EOK/ENOTSUP )
+/dev/ddrv/bcad    executes internal a bca read ["d-eload84" results in sloginfo] (returns EOK/ENOTSUP) 
+/dev/ddrv/flsh    needs a command string (e.g. '-d -b -a 0xWriteStartAdres -v -l 10 -f FileName' ; returns EOK/EINVAL )
+                    default -a 0xWriteStartAdres = 0x35FFFFFF (Invalid Adress ~@900MB)
+
+Read/Write Examples from Shell:
+echo -n "/HBpersistence/F-TEN_DV-01-15_B212.BIN" > /dev/ddrv/updd
+echo -n "-d -b -a 0x140000 -v -l 10 -f ifs1.ifs" > /dev/ddrv/flsh
+
+cat /dev/ddrv/state
+head -c -n2 /dev/ddrv/cmdd  | od -An -txI
+
+echo -n "d-eject" > /dev/ddrv/cmdd
+echo -n "d-eload" >  /dev/ddrv/cmdd
+
+Valid commands:
+  "d-eject"  := Eject disc from current slot (Also for single DVD)
+
+  "d-pload"  := Prepare Load on CurrentSlot => open door for load  (Not for Single DVD)
+  "d-eload"  := Execute Load on CurrentSlot => take disc on pickup (Not for Single DVD)
+  "d-ploadN" := Prepare Load on Slot N (N > 0 !)=> open door for load , example: d-pload2
+  "d-eloadN" := Execute Load on Slot N (N > 0 !)=> take disc on pickup, example: d-eload4
+
+  "d-reset"  := DiscDrive HardReset
+  "d-speedN" := setSpeed N=0 NORMAL SPEED, N=1 HIGH SPEED, setting is invalid after reset or eject
+
+ special Commands for debug purposes:
+  "d-eload78" := Execute Initial DriveAction (Changer & SingleDiscDrive)
+  "d-eload79" := Execute Changer InitAction
+  "d-eload80" := Execute Load to Slot 0
+  "d-eload83" := Request SlotMask (Changer & SingleDiscDrive)
+  "d-eload84" := Request BCA-Code (Changer & SingleDiscDrive)
+
+UpdateResults:
+
+   CategoryNoError                  =   1
+   CategoryUpdateRunning            =   0
+   CategoryRecoverableErrorWait     = -20  (0xEC)
+   CategoryRecoverableErrorReset    = -21  (0xEB)
+   CategoryRenewFirmwareFile        = -30  (0xE2)
+   CategoryFatal                    = -40  (0xD8)
+
+   DdrvUpdFirmwareBusy              =   0 .. 100(% Upd. Progress)
+   UpdateFirmwareNoResourceMgr      =   -1,
+   UpdateFirmwareNoSupport          =   -2,
+   UpdateFirmwareATAPIError         =   -3,
+   UpdateFirmwareFileOpenError      =   -4,
+   UpdateFirmwareUnknownDrive       =   -5,
+   UpdateFirmwareSameVersion        =   -6,
+   UpdateFirmwareErrorUnknownSense  =   -7,
+   UpdateFirmwareCheckSumError      =   -8,
+   UpdateFirmwareCurrentVersionOld  =   -9,
+   UpdateFirmwareFileReadError      =  -10,
+   UpdateFirmwareFileCRCError       =  -11,
+   UpdateFirmwareNoMemoryError      =  -12,
+   UpdateFirmwareInOperationError   =  -13,
+   UpdateFirmwareWrongFirmwareData  =  -14,
+   UpdateFirmwareATAPICommandError  =  -15,
+   UpdateFirmwareError              =  -16,
+
+   DdrvUpdFwOkDVCPB                 =  -37,  (0xDB) DVD-Changer (Pana 6379)
+   DdrvUpdFwOkDVCPA                 =  -38,  (0xDA) DVD-Changer (Pana 1329)
+   DdrvUpdFwOkDV05FT2               =  -39,  (0xD9) DVD single  (FTEN DV05FT2)
+   DdrvUpdFwOkDV05B3F               =  -40,  (0xD8) DVD single  (FTEN DV05B3F)
+   DdrvUpdFwOkDV055                 =  -41,  (0xD7) DVD-Single  (FTEN DV05-05)
+   DdrvUpdFwOkDVM50                 =  -42,  (0xD6) DVD-Single  (Philips M5)
+   DdrvUpdFwOkDV050                 =  -43,  (0xD5) DVD-Single  (FTEN DV05)
+   DdrvUpdFwOkDV042                 =  -44,  (0xD4) DVD-Single  (FTEN DV04FT2)
+   DdrvUpdFwOkDV041                 =  -45,  (0xD3) DVD-Single  (FTEN DV04FT1)
+   DdrvUpdFwOkDV040                 =  -46,  (0xD2) DVD-Single  (FTEN DV04)
+   DdrvUpdFwOkDV010                 =  -47,  (0xD1) DVD-Single  (FTEN DV01)
+
+
+Valid loader states:
+   LoaderState_Invalid                 = 0x10,
+   LoaderState_DiskEject               = 0x11,
+   LoaderState_NoDisk                  = 0x12,
+   LoaderState_DiskCompletlyInserted   = 0x13,
+   LoaderState_EjectingInProgress      = 0x14,
+   LoaderState_InsertingInProgress     = 0x15,
+   LoaderState_IncompatibleDisk        = 0x16,
+   LoaderState_MechanismMoving         = 0x17,
+   LoaderState_DiskInSlot              = 0x18,
+   LoaderState_LoadingInProgress       = 0x19,
+
+   ChngrLdrState_Invalid               = 0x40,
+   ChngrLdrState_Processing            = 0x41,
+   ChngrLdrState_RdyForLoad            = 0x42,
+   ChngrLdrState_DoorClosed            = 0x43,
+   ChngrLdrState_DiscOnPickUp          = 0x44,
+   ChngrLdrState_EjectProcessing       = 0x45,
+   ChngrLdrState_RdyForRemove          = 0x46,
+   ChngrLdrState_DiscRemoved           = 0x47  //Door Open => RdyForLoad
+
+Internal loader states (just available with ../ddrv/state)
+   DdrvLdrStateInvalid                 = 0xFA, // -6: LoaderState Change InProgress Results as:
+   DdrvLdrStateReading                 = 0xFB, // -5: Results as Read return NULL on ../cmdd
+   DdrvLdrStateErrBusy                 = 0xFC  // -4: Results as Read Error on ../cmdd
+
+Valid Temperature Read Results:
+   Temperature_Ok                   =  1, ///< Temperature was read successful
+   Temperature_Error                =  0, ///< An unspecified error occurred during temperature read
+   Temperature_DriveNotIdentified   = -1, ///< The connected drive has not been identified yet or is unknown
+   Temperature_NotSupported         = -2, ///< The connected drive does not support this feature
+   Temperature_Invalid              = -3, ///< The drive declares the returned temperature as invalid
+   Temperature_DataAquireError      = -4  ///< An error occurred while trying to aquire the drive's value
+
+
+#endif

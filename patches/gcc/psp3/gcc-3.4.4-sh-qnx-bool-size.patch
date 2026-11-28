@@ -1,0 +1,9 @@
+--- a/gcc/config/sh/elf.h
++++ b/gcc/config/sh/elf.h
+@@ -110,3 +110,6 @@
+ /* ASM_OUTPUT_CASE_LABEL is defined in elfos.h.  With it,
+    a redundant .align was generated.  */
+ #undef  ASM_OUTPUT_CASE_LABEL
++
++#undef BOOL_TYPE_SIZE
++#define BOOL_TYPE_SIZE POINTER_SIZE

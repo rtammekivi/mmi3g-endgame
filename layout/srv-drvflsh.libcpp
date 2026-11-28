@@ -1,0 +1,7 @@
+08061dc0 delaop
+08061de0 delop
+08061e00 newaop .gcc_except_table=08072454 .gnu.linkonce.r._ZTISt9bad_alloc=0807097c .gnu.linkonce.r._ZTSSt9bad_alloc=08070988
+08061ee0 newop .bss=08093870 .gcc_except_table=08072468 .gnu.linkonce.r._ZTVSt9bad_alloc=08070998 .rodata.str1.4=080709ac .gnu.linkonce.r._ZTISt9bad_alloc=0807097c .gnu.linkonce.r._ZTSSt9bad_alloc=08070988
+08062120 gccex .rodata=080709bc .gnu.linkonce.r._ZTVSt9exception=080709c0 .gnu.linkonce.r._ZTISt9exception=080709d4 .gnu.linkonce.r._ZTSSt9exception=080709dc
+080621c0 new .bss=0809387c .gcc_except_table=0807247c
+080622c0 raisehan .bss=08093880

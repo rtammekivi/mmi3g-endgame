@@ -214,7 +214,21 @@ each has a file of its own for build facts and parked functions (`PSSBSSProcess.
   the `*ABS*` symbol of an object with an exception table before `.comment`). With the version string `3.3.5
   (qnx-nto)` (`patches/gcc/qnx-nto/gcc-3.3.6-version-3.3.5.patch`) and `HAVE_AS_LEB128` undefined (LSDA lengths as
   `.byte`, not `.uleb128`) it also gives QNX 6.3.2's shipped 3.3.5 `cc1`/`cc1plus` code for all 1260 io-media-nvidia
-  units, so it is the `-gcc=q3.3` compiler.
+  units, so it is the `-gcc=q3.3` compiler. The `3.3.1` objects had `HAVE_AS_LEB128`: their LSDA call-site format
+  byte is `0x01`, which `tools/lsda_uleb128.py` sets in the `.s` (the entries are the same bytes).
+- `$GCC_3_4_4_SJLJ` is FSF 3.4.4 configured `--enable-sjlj-exceptions` with `HAVE_AS_LEB128` undefined and QNX's
+  4-byte `bool` (`patches/gcc/psp3`), for C++ with exceptions from QNX 6.3.2 PSP3's 3.4.4 (srv-drvflsh): a `bool`
+  member is a `mov.l` and a `bool` field passed on needs no `extu.b`; `__gxx_personality_sj0` and `_Unwind_SjLj_Register` calls,
+  no `.eh_frame`, and every LSDA's call-site format byte `0x03` (`udata4`; with `.uleb128` it is `0x01`). Its
+  `$GCC_3_4_4_SRC` tree has the runtime sources (`gcc/crtstuff.c`, `libstdc++-v3/libsupc++`, `gcc/unwind-sjlj.c`).
+  Harman's C++ there takes the QNX C++ headers with `-nostdinc -nostdinc++ -I$inc/cpp/c -I$inc/cpp -I$inc`: as
+  `-isystem` the sh-elf compiler wraps them in an implicit `extern "C"`, which breaks `<string.h>`'s C++ overloads.
+  GCC 3.4's `crtbegin.o`/`crtend.o` (`.jcr`, `frame_dummy`, `__cxa_finalize` through the GOT, no frame registry)
+  come from `crtstuff.c` with small shim headers (`src/srv-drvflsh/crtstuff`), `-O2 -fPIC -fno-delayed-branch
+  -DCRTSTUFFS_O` plus libgcc's crtstuff flags and `-D_Bool=int`: QNX's compiler has a pointer-sized `bool`
+  (`completed` is a `mov.l`).
+- `$BINUTILS_2_17` links PSP3 executables (srv-drvflsh): no empty `.sbss` output section and no `_btext` export,
+  unlike 2.16.1, with otherwise the same layout.
 - gas 2.16.1 infers each object's ISA and can flag one `sh2a-nofpu-or-sh3-nommu` (code using `shld`/`shad`, output of
   `$GCC_2_95_3`), which ld 2.15 rejects as "File format not recognized": assemble with `--isa=sh3` (the merged
   `e_flags` stays SH3E from libgcc1) or, for `$GCC_2_95_3` output, `--isa=sh4`.
@@ -538,6 +552,11 @@ the old-SDK one (test-dev-nvram, ipc-test).
      `-fno-builtin-strlen` keeps `strlen` of a constant string a call.
    - With unit-at-a-time every `static` function called once is inlined; drop `static` when the binary has them
      out of line.
+   - GCC 3.4 unit-at-a-time output order is the age of the call-graph nodes (oldest first, a callee before its
+     callers, `cgraph_postorder`). A node is made when the function is finalized or when a call to it is first
+     built, so a header's in-class inline function with a static local puts its `__tcf_0` first in every unit that
+     uses it (`-dU` dumps the graph). Find unit boundaries from the users of each `__tcf_*` before deciding one is
+     out of place.
    - At `-Os` `REG_FREQ_FROM_BB` is constant, so global priority is `floor_log2(refs) * refs / live_length` and
      loop depth does not matter; count refs and `across N insns` in the `-dl` dump to predict the order.
    - A VLA saves `r15` into a pseudo; a `return` inside its scope adds a restore and raises that pseudo's priority
@@ -847,6 +866,16 @@ the old-SDK one (test-dev-nvram, ipc-test).
      the switch. A trailing `default:` of its own, `continue`, or no default each move a label.
    - At `-O0`, `!(x & (1 << n))` folds into `(x >> n) & 1` (`neg`, `shad`, `xor #1`, `and #1`); a cast on the
      shift, `!(x & (unsigned)(1 << n))`, keeps the `shld` mask and `and`.
+   - GCC 3.3 `-O0` (dspwatch): a `switch` index gets a frame slot after all the variables, inner switches before
+     outer ones (in the order the switches end), and the return value a slot after those. `x = f()` where `f`'s
+     return type differs from `x`'s (an `int` into an `unsigned`) computes `x`'s address before the call. File-scope
+     statics in `.bss` follow declaration order.
+   - GCC 3.3 `-O0`: a constant pool that lands 12 bytes off in a long function is a branch counted differently by
+     `sh_reorg`'s `find_barrier`: a conditional branch counts 6 bytes, a jump over 990 bytes away 14. `if (err) goto
+     fail; break; fail:` threads into one conditional branch that is later split as a far branch.
+   - A large data blob in a C object (a DSP image in dspwatch) is read from the firmware at build time:
+     `tools/symbytes.py <elf> <symbol> <out.inc>` writes the symbol's bytes as an initializer list for
+     `#include` inside the array definition.
 6. GCC 2.95 `-O`/`-O1` (testapp-*, QNX's MME code; section 8 has more). Flag clues: register allocation with a frame
    pointer and every delay slot a `nop` → `-O -fno-delayed-branch`; function address loaded right before each `jsr`
    but still hoisted out of loops → `-fno-function-cse`. Each `-O2` sub-flag broke other functions. Source shapes:
@@ -1688,6 +1717,24 @@ a reference in a `.text.gcref` section of the unit that owns the address, which 
 with `linkasm.py --align-units` aligns the unit section that starts on that boundary instead of adding a separate
 section, which `--gc-sections` would drop. An executable needs `mkifs_strip.py --size`: the default size is meant
 for libraries linked at 0.
+
+An executable with PIC objects linked in (srv-drvflsh: libsupc++, the SjLj unwinder and crtstuff, next to non-PIC
+Harman code) has `.rela.got` and PLT entries only those objects ask for. `linkasm.py --pic <original>` names their
+pool words like linkso does (`sym@GOT` from the original's `GLOB_DAT` slots, `bsrf` targets as `sym@PLT`), and
+`hashorder split` then counts those references for the name order. With ld 2.17 an import goes into `.dynstr` when
+an object references it after `libc.so.2` was loaded, in the object's symbol order, and when the library is
+loaded, in the library's order, for names seen before it: the PSP3 link has `libc.so.2` right after `crtbegin.o`
+(`errno __cxa_finalize _init_libc main atexit __set_fpscr` open its `.dynstr`). `-E` exports go in by hash bucket,
+newest entry first, so their order is the order in which ld first saw each name. `--object-refs` counts a word
+pointing inside an exported object (a vtable's `+8`) as a reference to that object; a vtable or other weak
+`.rodata` object first seen in an earlier unit than its own address says (an inherited virtual referenced from
+another class's vtable, a `const` member only defined in `.rodata`) takes a `namepos <name> <address>` line in the
+link description, which moves its first sighting there. A C++ object's vtables and other `.gnu.linkonce` copies are
+kept only when the cobjects line gives their section an address (`.gnu.linkonce.r._ZTV...=ADDR`), the rest become
+weak references (`drop_linkonce.py`). Each object of the original has its `.comment` entry, so the build writes the
+units' share of the original's `.comment` with `tools/comment_unit.py` minus the real objects' own entries.
+`qnx_usemsg.py --psp3` is that release's usemsg: only `PT_PHDR` loses its `p_paddr`, the non-alloc sections start
+right at the end of the loaded data, the QNX sections are 1-aligned and the section headers 4-aligned.
 
 C objects in such a link go in `layout/<name>.cobjects`, one `address source flags` line each (flags from the
 `cflags:` comment when the line has none): `-gcc=2.95|nto2.95`, `-qnx` (QNX 6.3.2 headers and defines),
@@ -2600,7 +2647,7 @@ section 5 hold the earlier ones.
   offsets into `this`. A `const int &` getter and a value getter of the same field legitimize the address
   differently (`@(r0,rN)` against `base + 0xfc; @(48,...)`): try both. A 64-bit copy as load-lo/store/load-hi/store
   through one register is two 32-bit assignments; a `long long` or 8-byte struct copy loads both words first.
-  `mov.l; xor #1` on a field passed on is `f ^ 1` on an `int` (3.4.4's `bool` is one byte). A DImode member store
+  `mov.l; xor #1` on a field passed on is `f ^ 1` on an `int` (`$GCC_3_4_4`'s `bool` is one byte). A DImode member store
   whose halves sched2 issues hi-first where the firmware stores lo-first: MEM_EXPR proved the store independent of
   a later load of another member of the same class; with the loaded member in a base class the dependence stays
   (`CGMmeZoneComponent` in `CGMmePlaybackImpl`, processTracksessionChange).
