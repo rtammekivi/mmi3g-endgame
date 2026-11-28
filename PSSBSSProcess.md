@@ -606,10 +606,6 @@ noted. Halfword and line counts are the size of the difference.
 - btvnd_cmdDone (08212c00): after `ev == 1` the original rematerialises the constant 1 for the state store and the
   callback's first argument; ours keeps `ev` in r9 across the calls whichever of the constant, `ev`, a switch or other
   state types is written.
-- btvnd_init (082134ac): every case's call result reaches the shared epilogue in r0 in the original; ours copies it to
-  r2 (a `ret` variable) or turns the calls into sibcalls (`return f()`), and a narrower return type does not help. The
-  radio-type switch needs explicit `return 0` cases for its table and the 57/115 choice as an `if`/`else` of stores so
-  the value is reloaded.
 - btio_connect (0820e934): only the prologue's interleaving of `mov #0,r12` and one `lnk` store differs, over all 120
   orders of the setup stores.
 - obapp_unregister/obapp_respond/obapp_setTarget (0822346c, 08223570, 08223610): the original keeps testing the handle

@@ -4363,6 +4363,9 @@
 082131e0 src/PSSBSSProcess/btvnd_setBaud3.c
 082132c8 src/PSSBSSProcess/btvnd_cmdDone3.c
 082133f4 src/PSSBSSProcess/btvnd_setBaud4.c
+082134ac src/PSSBSSProcess/btvnd_stop.c
+082135f4 src/PSSBSSProcess/btvnd_cmdDone4.c
+08213768 src/PSSBSSProcess/btvnd_event.c
 08213900 src/PSSBSSProcess/btvnd_sendCfg.c
 08213940 src/PSSBSSProcess/btvnd_strlcpy.c
 08213974 src/PSSBSSProcess/btvnd_cfgGetString.c
