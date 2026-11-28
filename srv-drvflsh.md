@@ -60,6 +60,12 @@ procedure is in `WHOLE-BINARY.md`.
   `-O2` with frame pointers, 32-byte aligned, weak, from QNX's own 3.4.4 build; QNX's slog is the SDK's
   `slog-1.17-nopic` with `__slog_mux` local.
 
+- A parked body's pool words that point at PLT entries or copy-relocated data (`_Stdout`) are written as
+  `.long <name>` in the park file instead of `@word`, so the unit still references those imports and they keep
+  their `.dynsym`/`.dynstr` place.
+- An inline virtual defined in the class (`CHBMediaDriveAtapiDevice::loadMedia`, `ejectMedia`) is a weak
+  `.gnu.linkonce.t` copy at the end of its unit; give it an address in the cobjects line.
+
 ## Parked
 
 Bodies spliced from `layout/srv-drvflsh.park`:
@@ -84,3 +90,8 @@ Bodies spliced from `layout/srv-drvflsh.park`:
   length when `code >= length`, then stores; `?:` puts the length in the delay slot and copies `r2` after it,
   `if (code >= length) code = length;` stores only on that path, and a `size` local keeps the length in a
   register.
+- `CFlashIt::pickOptsAndFlash` (0x0804d6fc): 1220 bytes against 1256, register allocation: the firmware keeps the
+  device name in `r14` and the `-d` flag in `r13`, spills the address, size, file name, file handle and verbose flag
+  to frame slots (0x184-byte frame) and rematerializes the `0` for each `length = 0`; ours keeps `0` and the size in
+  registers and spills the device name. Tried nested `if`s for the option tests (needed: `&&` becomes the `negc`
+  form), random orders of the locals, `bool` flags, a `length` per option block and a `const char *` device.
