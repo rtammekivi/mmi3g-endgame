@@ -1,0 +1,51 @@
+/* asmtree-cflags: -gcc=q3.3 -O2 -fomit-frame-pointer -frename-registers */
+/* asmtree-syms: fprintf=0x0804557c _Znaj=0x08044fdc atexit=0x08045b1c memcpy=0x0804524c strlen=0x08045d20 _ZNSs6assignEPKcj=0x08044fe8 __gxx_personality_sj0=0x08045c24 _Unwind_SjLj_Register=0x08295200 _Unwind_SjLj_Unregister=0x082952a0 _Unwind_SjLj_Resume=0x082958a0 */
+#include "../nv_file_audio.h"
+
+extern const char s_fa_demux_failed[] __asm__("s_082a9950");
+extern const char s_fa_conf_failed[] __asm__("s_082a997c");
+extern const char s_fa_audio_failed[] __asm__("s_082a99a8");
+
+__asm__(".set _ZN8NvFaConfC1Ev, FUN_080e0280");
+
+int nv_file_audio_configure(NvFileAudio *const f, const char *url, int arg) __asm__("FUN_080ccee0");
+int nv_file_audio_configure(NvFileAudio *const f, const char *url, int arg)
+{
+    NvFaScope s(f->notify, f->id, 3);
+    if (f->running) {
+        f->next.assign(url, strlen(url));
+        f->next_arg = arg;
+        return 0;
+    }
+    f->started = 0;
+    int r = nv_demux_open(&f->demux, url, arg);
+    if (NV_FAILED(r)) {
+        nv_trace_print(nv_trace_get(), 1, s_fa_demux_failed);
+        return r;
+    }
+    NvFaConf *conf = &f->conf;
+    NvFaConf c;
+    memcpy(conf, &c, 94);
+    r = nv_demux_conf(&f->demux, conf);
+    if (!f->conf.channels || !f->conf.rate)
+        return 0x80000018;
+    if (NV_FAILED(r)) {
+        nv_trace_print(nv_trace_get(), 1, s_fa_conf_failed);
+        return r;
+    }
+    if (r == 0) {
+        r = f->enc.Start(&f->conf);
+        if (NV_FAILED(r)) {
+            nv_trace_print(nv_trace_get(), 1, s_fa_audio_failed);
+            return r;
+        }
+        f->started = 1;
+    }
+    f->start = 0;
+    f->pts = 0x7fffffffffffffffLL;
+    f->saved = 0.0f;
+    f->speed = 0.0f;
+    nv_demux_speed(&f->demux, 0, 1.0f);
+    f->clock->SetRate(0.0f);
+    return 0;
+}

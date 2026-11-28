@@ -338,9 +338,16 @@
 080ca3e0 src/io-media-nvidia/dvd_atapi_reset.cc
 080ca460 src/io-media-nvidia/dvd_tcf.c
 080ca820 src/io-media-nvidia/dvd_css_crypt.cc
+080cc7c0 src/io-media-nvidia/nv_file_audio_open.cc .gcc_except_table=0837b42d
+080ccda0 src/io-media-nvidia/nv_file_audio_set_conf.cc .gcc_except_table=0837b439
+080cd400 src/io-media-nvidia/nv_file_audio_get_info.cc .gcc_except_table=0837b445
+080cd840 src/io-media-nvidia/nv_file_audio_play_stop.cc .gcc_except_table=0837b451
+080cda00 src/io-media-nvidia/nv_file_audio_set_speed.cc .gcc_except_table=0837b457
+080ce340 src/io-media-nvidia/nv_file_audio_set_position.cc .gcc_except_table=0837b45d
 080ce9a0 src/io-media-nvidia/nv_enc_sink.cc
 080cecc0 src/io-media-nvidia/nv_enc_sink_stop.cc
 080ced00 src/io-media-nvidia/nv_enc_sink_ops.cc
+080ced40 src/io-media-nvidia/nv_file_audio_create.cc .gcc_except_table=0837b463
 080cee80 src/io-media-nvidia/nv_enc_sink_thunks.cc
 080cf5c0 src/io-media-nvidia/nv_ctl.cc
 080cf6a0 src/io-media-nvidia/nv_ctl_stop.cc
