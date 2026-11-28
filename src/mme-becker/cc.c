@@ -174,7 +174,7 @@ int handle_iom_ev_metadata(struct cc *cc)
     char md[0x1870];
     struct iom_track_info *ti;
 
-    if ((cc->trk.flags & 0x100) || cc->trk.md_synced != 1) {
+    if ((cc->trk.flags & 0x100) || cc->trk.md_synced != 1 || bt_track(&cc->trk)) {
         if ((ti = iom_get_track_info(cc->graph, 0, 0)) == 0) {
             MME_LOG(2, "handle_iom_ev_metadata", 449, 0, "Failed iom_get_track_info");
             return -1;

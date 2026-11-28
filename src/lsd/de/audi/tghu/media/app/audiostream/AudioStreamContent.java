@@ -4,7 +4,11 @@
 
 package de.audi.tghu.media.app.audiostream;
 
+import org.dsi.ifc.base.DSIFatalException;
+import org.dsi.ifc.base.DSINonFatalException;
+import org.dsi.ifc.media.EntryInfo;
 import org.dsi.ifc.media.ListEntry;
+import de.audi.tghu.media.app.ATIPServices;
 import de.audi.atip.hmi.model.ButtonListener;
 import de.audi.tghu.media.app.MediaSource;
 import de.audi.tghu.media.app.MediaPlayer;
@@ -13,6 +17,7 @@ import de.audi.tghu.media.app.content.AbstractMultiMediaContent;
 public class AudioStreamContent extends AbstractMultiMediaContent
 {
     private static final int BLUETOOTH = 11;
+    private static final int TEXT_EXTERNAL_SOURCE = 27193;
     private final ButtonListener btKeys = new BtKeys();
     
     public AudioStreamContent(final MediaPlayer mediaPlayer) {
@@ -38,8 +43,43 @@ public class AudioStreamContent extends AbstractMultiMediaContent
         super.mediaSrc.setDataState(false, true);
         super.modelBank.controlsEnabledChoice.setValue(0);
         super.controlsEnabled = this.isBluetooth();
+        this.showTrack(null, null);
         if (this.isBluetooth()) {
             this.play();
+            this.requestTrack();
+        }
+    }
+
+    private void requestTrack() {
+        if (super.sourceDSI == null) {
+            return;
+        }
+        try {
+            super.sourceDSI.requestDetailInfo(super.currentTrackID);
+        }
+        catch (DSINonFatalException ex) {
+            super.logger.dsi.log(10000, 131699, (Object)super.CONTENT_NAME, (Throwable)ex);
+        }
+        catch (DSIFatalException ex) {
+            super.logger.dsi.log(10000, 131700, (Object)super.CONTENT_NAME, (Throwable)ex);
+        }
+    }
+
+    private void showTrack(String title, String artist) {
+        if (title == null) {
+            title = "";
+        }
+        if (artist == null) {
+            artist = "";
+        }
+        if (this.isBluetooth() && title.length() > 0) {
+            super.modelBank.ipodTitleLabel.setText(artist.length() > 0 ? title + "\n" + artist : title);
+        } else {
+            super.modelBank.ipodTitleLabel.setText(ATIPServices.getHMIService().getText(TEXT_EXTERNAL_SOURCE));
+        }
+        super.modelBank.trackNameLabel.setText(this.isBluetooth() ? title : "");
+        if (super.mediaPlayer.combiHandler != null) {
+            super.mediaPlayer.combiHandler.updateTitleLines();
         }
     }
     
@@ -129,6 +169,12 @@ public class AudioStreamContent extends AbstractMultiMediaContent
         }
         
         public void updatePlayPosition(final long n, final int n2, final int n3) {
+        }
+
+        public void responseDetailInfo(final EntryInfo entryInfo) {
+            if (AudioStreamContent.this.isBluetooth()) {
+                AudioStreamContent.this.showTrack(entryInfo.getTitle(), entryInfo.getArtist());
+            }
         }
         
         public void updateListSize(final long n, final int n2) {

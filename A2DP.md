@@ -754,12 +754,19 @@ Bluetooth session (stop and a new graph: the phone pauses and resumes). Only mod
 CD changer, so the skip reaches `_msgnext`/`_msgprev` and AVRCP. Mode 0 only adds library features (track-session
 views, auto-skip of unplayable files, the empty-playlist error, random/repeat above 99).
 
+Track info: MME's `handle_iom_ev_metadata` also runs for the Bluetooth track (`bt_track`), so every AVRCP track
+change rewrites `nowplaying` and sends 0x29. `CPMediaPlayerDefaultCtrl::requestTrackInfo` builds, for device type 9
+only, one `CPMMEDirectedSyncDetailTr` (the CDC's `nowplaying` detail query, ctor `FUN_087939a8`, vtable
+`0x096257ec`) on the folder controller's DMS facade (`m_folderCtrl + 0x408`) and keeps it in the default
+controller's `m_8`, which only `setActive` wrote and nothing read (`setActive` is now empty). Its vtable copy wraps
+the result handler (`FUN_087cd438`, slot 5) and answers `responseTrackInfo` from the parsed row on every delivery,
+whatever the entry id, while Bluetooth is the active medium. `AudioStreamContent` requests it on activation and on
+`responseDetailInfo` sets `trackNameLabel` (cluster) and `ipodTitleLabel` (20126); the AUX screen's label now shows
+that model, which holds text 27193 for the other AUX sources. Unconfirmed: that the DMS re-runs the live query when
+`mmetemp.nowplaying` changes, and that the phone sends AVRCP 1.3 metadata.
+
 ### Deferred / incomplete feature paths
 
-- **Track metadata:** `mme-becker/cc.c:177` (`handle_iom_ev_metadata`) drops updates after `md_synced == 1`;
-  `CPMediaPlayerDefaultCtrl::requestTrackInfo` (`:43-47`) returns an empty `CPMediaTrackInfo` without querying
-  `mmetemp.nowplaying`; `AudioStreamContent.java` does not populate a screen label or `trackNameLabel` for
-  `CombiHandler`.
 - **Phone-side stop/restart and disconnect:** `a2dp_status_thread.c:116-125` still has the dead `c->state == 1`
   branch inside `state != c->state` / `state == 1`, and does not tear down on BT disconnect.
 - **Java HMI edge cases:** `AudioStreamContent.java` leaves `enableControls()` empty, skips `super.deactivate()`
