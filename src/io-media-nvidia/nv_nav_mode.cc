@@ -1,4 +1,4 @@
-/* asmtree-cflags: -gcc=q3.3 -O2 -fomit-frame-pointer -frename-registers */
+/* asmtree-cflags: -gcc=q3.3 -O2 -fomit-frame-pointer -frename-registers -fno-regmove */
 struct gn_If {
     virtual void f0();
     virtual void f1();
@@ -115,6 +115,7 @@ static inline void gn_mode_set(int *m, int n)
     m[4] = n;
 }
 
+int gn_set_e940(char *p, int n) __asm__("FUN_0820e940");
 int gn_set_e940(char *p, int n)
 {
     if (n > 2)

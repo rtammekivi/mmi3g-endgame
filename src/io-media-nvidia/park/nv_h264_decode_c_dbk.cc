@@ -81,16 +81,3 @@ void gd_dbk_setup(void *self, unsigned mb, void *x, gd_mbi *mbs)
         m->left = 1;
     }
 }
-
-void gd_decode_c_dtor1(gd_dec *d)
-{
-    d->vt = gd_decode_c_vt + 8;
-    d->m.Destroy();
-}
-
-void gd_decode_c_dtor0(gd_dec *d)
-{
-    d->vt = gd_decode_c_vt + 8;
-    d->m.Destroy();
-    operator delete(d);
-}

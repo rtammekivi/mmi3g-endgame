@@ -105,8 +105,3 @@ int NvtiAtapiQnx::Disable()
     } while (failed);
     return 0;
 }
-
-void NvtiAtapiQnx::ClearStatus()
-{
-    status = 0;
-}

@@ -97,19 +97,3 @@ int nvma_vmix_render(nvma_vmix *v, unsigned char field, unsigned short flags, nv
     hw->render(v, f, flags, cur, prev, next, a, b, c, d);
     return 1;
 }
-
-int nvma_vmix_set_mode(nvma_vmix *v, unsigned int mode) __asm__("FUN_0814dd80");
-int nvma_vmix_set_mode(nvma_vmix *v, unsigned int mode)
-{
-    nvma_vmix_hw *hw = v->dev->vmix;
-    if (!v->active) {
-        nvma_error = 0x2bf;
-        return 0;
-    }
-    if (mode > 1) {
-        nvma_error = 0x2c0;
-        return 0;
-    }
-    hw->mode = mode;
-    return 1;
-}
