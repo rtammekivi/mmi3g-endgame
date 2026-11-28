@@ -14,8 +14,6 @@ extern const char nv_rc_file[] __asm__("s_082a97fc");
 #include "nv_file_audio_class.h"
 
 extern const char s_fa_name[] __asm__("s_082a9820");
-extern const char s_fa_m_pt[] __asm__("s_082a9830");
-extern const char s_fa_nvptr_h[] __asm__("s_082a9838");
 extern const char s_fa_open[] __asm__("s_082a9850");
 extern const char s_fa_close[] __asm__("s_082a9858");
 extern const char s_fa_set_audio_conf[] __asm__("s_082a9860");
@@ -27,75 +25,10 @@ extern const char s_fa_set_speed[] __asm__("s_082a989c");
 extern const char s_fa_set_position[] __asm__("s_082a98a8");
 extern const char s_fa_wait[] __asm__("s_082a98b4");
 
-template <class T> struct NvPtr {
-    T *m_pT;
-    NvPtr() : m_pT(0) {}
-    ~NvPtr()
-    {
-        T *p = m_pT;
-        if (p) {
-            m_pT = 0;
-            p->Release();
-        }
-    }
-    T **operator&()
-    {
-        (!m_pT) || (fprintf(_Stderr, nv_rc_fmt, s_fa_nvptr_h, 106, s_fa_m_pt) && --*(volatile int *)0);
-        return &m_pT;
-    }
-};
-
 INvProfiler *nv_profiler() __asm__("FUN_080bde80");
 int NvAvSyncCreate(INvAvSync **p) __asm__("FUN_08179f40");
 
 static inline bool NV_SUCCEEDED(int r) { return r >= 0; }
-
-class CFileAudio : public INvmFileAudio,
-                   INvRefCountImpl,
-                   CMediaAudio::ICallback,
-                   CDemux::ICallback,
-                   INvAvSync::ICallback {
-public:
-    CFileAudio();
-    ~CFileAudio();
-    int AddRef();
-    int Release();
-    int Open(void *sink);
-    int Close();
-    int SetAudioConf(void *conf);
-    int Configure(const char *url, int arg);
-    int GetInfo(void *info);
-    int PlayStart();
-    int PlayStop();
-    int SetSpeed(float speed);
-    int SetPosition(long long t);
-    int a0();
-    int a1();
-    int a2();
-    int d0();
-    int d1();
-    int d2();
-    int d3();
-    int d4();
-    int OnPtm(long long t);
-
-private:
-    int m_running;
-    long long m_pts;
-    long long m_start;
-    float m_speed;
-    float m_saved;
-    void *m_sink;
-    NvPtr<INvAvSync> m_clock;
-    CDemux m_demux;
-    CMediaAudio m_audio;
-    CMediaAudio::Conf m_conf;
-    int m_started;
-    std::string m_next;
-    int m_next_arg;
-    INvProfiler *m_prof;
-    int m_id;
-};
 
 __asm__(".set _ZTV11INvRefCount, 0x082a6894");
 __asm__(".set _ZTV13INvmFileAudio, 0x082a9b40");

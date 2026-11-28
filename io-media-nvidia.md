@@ -956,6 +956,14 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   materialises `err >> 31` with `shld` + `tst`; `FUN_081923c0` sink load order), `nv_spu_scope_open.cc` (SjLj `FUN_08193160`/`FUN_08193360`/`FUN_081934c0`, LSDAs from
   0x837cff8: scheduling and r1/r3 renames), `nv_spu_palette.cc` (`FUN_08193aa0`: `@(r0,src)` indexing with r0 += 3
   vs post-increment), `nv_spu_clear.cc` (SjLj `FUN_08193d40`, one try).
+- `FUN_0818ee00` (shared DSP decoder Open, SjLj, LSDA 0x837cf0a, `park/nvdec_base_open.cc`): normalized-identical
+  but for sched2 order in four places: the `&m->priv` spill store against the `sink` reload after the new-expression,
+  the `c_str()` data load against the `&m->priv` reload before the codec load, and the `0x2000` load with its `size`
+  store in the last two inlined trace inits (the original stores `x0`, `x4`, `level`, `size` in that order there).
+  `int Stop()`, `FpMedia *const m`, `NV_FAILED` on the SetInfo result (it still compiles to `cmp/pz`) and
+  `__builtin_expect(!sink, 0)` got it there. Ruled out: a member function on `this`, locals for the priv block, sink
+  and name, other callee and parameter types, `-fno-strict-aliasing`, `-fno-gcse`, `-fno-sched-*`;
+  `-fno-schedule-insns` changes nothing, so the order comes from sched2.
 
 ## Directory and sector files, seek wrapper, message commands (0x8198e80 on)
 
