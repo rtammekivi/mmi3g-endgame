@@ -312,7 +312,12 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   were tried. For `82e0`, all 120 store orders with and without `-fno-strict-aliasing` and loading every field into
   a local first stay at 26+ lines: the original loads x16, x56, x20, x12, x68 and stores x8, x0, x14, x12, x16, with
   `r` in r10 and the priv base in r9; orders that reach that store order swap r9/r10 and chain the field addresses
-  off one register (`add #20`, `add #-8`, `add #56`).
+  off one register (`add #20`, `add #-8`, `add #56`). The order is set by false dependencies on the hard registers
+  reload and regrename hand out (sched2 keeps the x16 load behind a short copy that reuses its register), not by
+  aliasing. Short/int/union types on each of r's x12/x20/x68 and short/char-union info fields over all 120 orders
+  reach 22 at best; loading into locals over all 120x120 load/store orders reaches 20 (loads x12, x16, x68, x20,
+  x56; stores x8, x0, x14, x12, x16); an `NvSinkInfo *pi = &info` pointer stays at 23; `-fno-regmove`,
+  `-fno-rename-registers` and `-fno-schedule-insns2` are worse (51/33/37).
 - NV ctors (`media_video_base.cc`, `nv_enc.cc`): write stores in natural member order (the scheduler moves the last
   one first), as direct members rather than sub-structs; type pointer fields as pointers, not `int`; put the main
   path first in if/else so regrename sees blocks in source order.
@@ -357,7 +362,18 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   constant 1, combine knows `ac3` is 0/1 and folds `ac3 > 0` to `ac3 ^ 1` (86 raw lines); the original keeps
   `cmp/pl; negc`, so its `ac3` had unknown nonzero bits. An uninitialised `ac3` matches everything but drops the
   `mov #0,r12`; `unsigned`/`char`/`short`/`bool`, a parameter, `++`/`|=`/`+=`, `(void)&ac3`, a one-int struct,
-  per-case assignments and reading `a->x2dc` back don't help. `FUN_080dfc20` (adec get info, `nv_adec_get_info.cc`): only r3/r5 temps for `o + 64`/`o + 68`. Store
+  per-case assignments and reading `a->x2dc` back don't help. Combine's nonzero bits for `ac3` are the union over
+  its sets, so one set from a load, a multi-set register of another block or a live-at-start pseudo hides them, but
+  no pass after combine turns that source into `mov #0`/`mov #1` (local-alloc only folds single-set single-use
+  REG_EQUIV registers, which combine sees through too; postreload cselib is cleared at the case label). Nearest:
+  `ac3++` in case 1 with `-fno-gcse` is 1 halfword off (`add #1,r12`; with gcse, cprop folds it to 1); `int md =
+  a->mode; switch (md)` with `ac3 = md` is 9 off (`mov r2,r12`, the dispatch keeps the index); `a->x2dc = ac3; int
+  *p = &a->x2dc; int big = *p > 0;` gives the exact else branch (postreload turns the load into r12) but shifts
+  registers in the later blocks (51 off); `*p ? 0 : 2` gives `tst; movt`. Copies (`int v = ac3`, with a dead
+  reassign), inline helpers (by value, `const int &`, `int *`/`int &` out-parameter around the switch: not inlined,
+  or `ac3` on the stack with always_inline), a `{1}` struct constructor, an int/short union, a two-int struct and
+  `long long` (register pairs) don't help.
+- `FUN_080dfc20` (adec get info, `nv_adec_get_info.cc`): only r3/r5 temps for `o + 64`/`o + 68`. Store
   and local orders, flipped if/else, unions, aliases, callee types and `-fno-regmove` don't help either.
 - `FUN_080e2c80` (vdev configure, `src/io-media-nvidia/park/nv_vdev_configure.cc`): as member `NvVdev::configure`
   with `goto fail`, normalized-identical but for 4 prologue lines: the original copies `this` to r9 then r10 and adds
