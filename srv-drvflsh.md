@@ -131,3 +131,9 @@ Bodies spliced from `layout/srv-drvflsh.park`:
 - `CHBMediaDrivePanaYGFD63790`: the same nine as `PanaYGFD13290` with the same differences, from `setActiveSlot`
   (0x08059144) to `getMechanicalStatus` (0x0805c394); its source is `PanaYGFD13290`'s but for the temperature
   functions and the one id string.
+- `CHBMediaDrivePhilipsM5::uploadPagesTrackUpdPrgress` (0x0805d814) and `updateDriveFirmware` (0x0805e344):
+  2784/2312 bytes against 2864/2308, first drafts from the decompile with the firmware's strings, error codes and
+  exception table. Both save `fr12`-`fr15`; `updateDriveFirmware` passes `0` as the page count to both
+  `checkFileCRCAndCalcDriveCRC` calls and the firmware data starts 0x24 bytes into the file.
+- `CHBMediaDrivePhilipsM5::getMediaBCAcode` (0x0805ec48): 1356 bytes against 1352, the same clamp of `code` as
+  `FTenDVBase::getMediaBCAcode`.
