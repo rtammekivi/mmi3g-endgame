@@ -704,8 +704,8 @@ Card 1095 on the car (io-media verbose, then Java media logs in `lsd.sh`, stock 
 - PCM (`pss_pcm.cfg`): one graph stayed PLAYING for 80 s with `ROUTE 0 ADDED ::: 7 -> Enabled -> 1`, and the pause
   after it logged `Playspeed set to 0 at PTM 0`: the decoder never presented a sample. A `cat /dev/wms/player10`
   with the graph closed gave 44.1 kHz 16-bit stereo PCM (music, lowpass at ~0.36 fs), so the stack's PCM format is
-  right. That `cat` ran 8 s but got only 335868 bytes (1.9 s) and then blocked: the stack delivered a backlog, not a
-  continuous stream.
+  right and real PCM reaches a reader. The `cat` ran 8 s (radio on, phone playing) and got 335868 bytes, 1.9 s at
+  176400 B/s, and the size didn't change in the last second. io-media was still REPLY-blocked before it started.
 - SBC (`/HBpersistence/a2dp_sbc`): graphs #1-#4 were rebuilt within 15 s, each by an MME `_play` (`play_stop`, then
   `_getgraph`). `HBWMS_STATE_CHANGE_MEDIA` follows the `DCMD STOP`, so it is a result, not the trigger. The rebuilds
   line up with Java calls: `call resume` at 20.6 s and 25.1 s (after device state s1 and s4) and the user's two
