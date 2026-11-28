@@ -759,7 +759,10 @@ Card 1096 also changes the parked read's lifetime (QNX VM scenarios on branch `a
 - `MediaRm_ResMgr_Init` sets an unblock handler (`MediaRm_io_unblock`): a signal, timeout or cancel on the parked
   reader gets EINTR and frees the slot. Before, the client stayed blocked until the next push.
 - `close_ocb` drops a read parked on the closing connection (matched on `scoid`/`coid`) with EBADF, so no push
-  replies to a stale rcvid.
+  replies to a stale rcvid. Closing another fd of the same process leaves the read parked.
+- A reader process that dies (SIGKILL in the VM) stays REPLY-blocked until the server answers the kernel's unblock
+  pulse; stock never did, so the process lingered until the next push. Now the unblock handler frees the slot first,
+  then the disconnect's `close_ocb` follows with `scoid` and `coid` filled in.
 - A read that parks while another is parked fails the older one with EBUSY: the newest reader (a rebuilt graph)
   wins.
 
