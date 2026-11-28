@@ -24,6 +24,12 @@ public:
     void setCdbValue(unsigned char index, unsigned char value);
     unsigned char getCdbValue(unsigned char index) const;
 
+    unsigned int getDataSize() const { return mDataSize; }
+    unsigned char *getData() const
+    {
+        return mDataSize != 0 ? (unsigned char *)mpPassThru + mSenseSize + sizeof(CAM_PASS_THRU) : 0;
+    }
+
 private:
     void initPassThroughStructure();
 

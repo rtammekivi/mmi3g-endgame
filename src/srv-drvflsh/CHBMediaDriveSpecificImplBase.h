@@ -35,7 +35,8 @@ public:
 
     enum EHBDriveSpeeds
     {
-        eSpeedDefault
+        eSpeedDefault,
+        eSpeedHigh
     };
 
     enum EHBSetActiveSlotCommand
@@ -71,6 +72,16 @@ public:
     static const SHBUpdateResultCategory msUpdateResultCotegories[18];
 
 protected:
+    void setUpdateProgress(int progress)
+    {
+        if (progress < 0)
+            mUpdateProgress = -100;
+        else if (progress > 99)
+            mUpdateProgress = 100;
+        else
+            mUpdateProgress = progress;
+    }
+
     EHBDriveFirmwareUpdateResult mUpdateResult;
     int mUpdateProgress;
     const CHBMediaDriveIdStrings *mpIdStrings;
