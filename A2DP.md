@@ -468,6 +468,19 @@ SBC decode → mixer route (`dsp_mixer_route.cc`, `nv_set_routes`) → DSP outpu
       on `main` would be a `SetRate(s)` on that path when not seekable, or Configure leaving the rate at 1.0 for BT.
     - SetPosition needs seekable and `0 <= pos < duration`, else returns 1; `CDemuxBts` seek (slot 13) returns
       `0x8000000a`, so seeking a BT track is a no-op.
+  - The avsync clock (`FUN_08179f40`'s class, from the C++ of 0x80b2xxx and 0x8179xxx; units are 90 kHz ticks):
+    - `Time() = base + (now - t0) * rate`, `now` the system clock. `Start(t, preroll)` sets `base = t - preroll`
+      and `t0 = now`; `SetRate` first folds the elapsed time into `base` at the old rate, then sets the new one.
+    - The 9000 is a preroll of 0.1 s: after `Start(0, 9000)` Time is -9000. At rate 0.0 it stays there; once
+      `SetRate(1.0)` runs it rises in real time and passes 0 after 0.1 s.
+    - PTM events come from the clock thread, not from the DSP or the data: every 22500 ticks (0.25 s) while
+      started (the ctor and Stop set a flag, Start clears it) it sends `Time()` to every attached listener, at
+      any rate. The first comes right after Start and only sets PTM_SEEN; `nvaudio_on_ptm` turns negative values
+      into 0, so at rate 0.0 every event reads 0.
+    - The `SetRate(speed)` fix on main is enough for the clock: SetRate sets the rate before it calls the DSP
+      avsync (`0x8000000a` without one, ignored). PTM then advances even with no audio. If it still reads 0, SetSpeed
+      never got that far: `running` is 0 (PlayStart failed), or the graph drops the events (`a.flags & 0x60` in
+      `nv_dev_on_ptm`).
 
 ## 5. Transport control
 
