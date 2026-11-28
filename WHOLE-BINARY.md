@@ -733,7 +733,8 @@ the old-SDK one (test-dev-nvram, ipc-test).
    - The source order of `switch` cases decides which arm of the compare tree is out of line; try the cases in
      descending order when the tree matches and the placement does not. It also decides scratch registers inside
      the case bodies: devn-mlb's devctl had r1 and r2 swapped between its two `memcpy` calls until `GET_STATS`
-     came before `GET_CONFIG`.
+     came before `GET_CONFIG`. The default counts too: a2dp_streamWrite's reason switches needed `case 14`
+     before `case 1` (and `case 14, 1, 12, default` in one), all 24 body orders tried by script.
    - A fresh `mov #0` into a callee-saved register right after a `tst r0,r0` branch, reused for later zero
      arguments where CSE would have taken the known-zero `r0`, is a flag variable that outlives the block: the QNX
      DDK idiom `int error = 0; if (!error && (x = f()) == NULL) error++; ... if (!error) return 0; return -1;`.
@@ -2761,6 +2762,12 @@ section 5 hold the earlier ones.
   and index in local-alloc registers, `mov.b r1,@(r0,r14)`) was shared by cse with a function-wide `int result = 0;`
   that every exit returns (`return result;` ... `result = 1; return result;`): the pseudo spans the calls and loses
   its register (`loadPrioList`).
+  The same `mov #0,r0` for zeroing address-taken locals, followed by a parameter load into r0, came from the
+  helper's call-result local written `int r = 0;` ahead of them: cse stores its zero, and the pseudo takes r0
+  because its other set is the call's return (a2dp_streamWrite's connect and send cases).
+- A spill slot has an alias set of its own, so sched2 hoists any typed load above a spill store; a load the original
+  keeps behind one (`mov.l r2,@(r0,r14)` of a spilled flag, then `mov.l @(12,r10),r1`) reads a union member, whose
+  alias set is 0.
 - An address-taken `char` local takes the first frame slot whatever the declaration order; wrapped in a one-member
   struct it keeps its place among the `int`s (`channelMask`).
 - `negc`/`negc`/`tst` on two inequalities without the `and`/`extu.b` of a `bool` conjunction:

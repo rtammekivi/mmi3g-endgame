@@ -3476,6 +3476,7 @@
 081d853c src/PSSBSSProcess/a2dp_streamOpen.c
 081d863c src/PSSBSSProcess/a2dp_streamClose.c
 081d86c0 src/PSSBSSProcess/a2dp_findByAddr.c
+081d87b4 src/PSSBSSProcess/a2dp_streamWrite.c
 081d9348 src/PSSBSSProcess/a2dp_cmpSeid.c
 081d9360 src/PSSBSSProcess/a2dp_readFrequencies.c
 081d945c src/PSSBSSProcess/a2dp_addEndpoint.c
