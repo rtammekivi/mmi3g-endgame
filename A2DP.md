@@ -766,6 +766,10 @@ screen shows that list in the file-info tooltip's row style (title, artist, albu
 get the lines of text 27193. Unconfirmed: that the DMS re-runs the live query when `mmetemp.nowplaying` changes, and
 that the phone sends AVRCP 1.3 metadata.
 
+The stack's SDP records (`avrc_sdpAdd`) said AVRCP 1.0 although it implements the 1.3 PDUs on both sides
+(`avctp_vendorCmd`, `avrcp_conn*`); they now say 1.3 (`0x0103`), so phones that gate metadata on the version send
+it. Stay below 1.4: no browsing or absolute volume. A phone paired before may need re-pairing to see it.
+
 Settings: on the AUX screen the SE soft key (event 134) goes to `AmplifierTLS` (AUX input level) and the SETUP key
 (111, proxy 20138) to "Setup AUX". With `sourceChoice` (20167) 11, transitions 20102 and 20233 now go to the
 Bluetooth settings proxy 20139 (`SETTINGS_BLUETOOTH`), and its return (20241) to 20059 instead of the media setup.
