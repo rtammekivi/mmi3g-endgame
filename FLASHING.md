@@ -14,7 +14,8 @@ How a card built here gets onto the 3G High (K0257).
 ## Update
 
 1. Card into SD slot 1, MMI fully booted.
-2. Red engineering menu (hold SETUP + RETURN) → Update → SD1 → Standard. The main unit's `ifs-root` and `efs-system` are pre-selected.
+2. Red engineering menu (hold SETUP + RETURN) → Update → SD1 → Standard. The main unit's `ifs-root` and
+   `efs-system` are pre-selected.
 3. Start download. The unit flashes and restarts by itself.
 4. Over serial: `cat /etc/version/ifs-root-version.txt` shows the card's version.
 
