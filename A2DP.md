@@ -747,6 +747,13 @@ ring everywhere; `ReplyData` takes the attr lock with `dev->mutex` released. The
 overwrites the first) and `close_ocb` leaving a parked read are unchanged: waking a reader of a destroyed graph
 could crash io-media.
 
+Next/previous: the HMI's skip goes to the zone's `CGMmePlaybackImpl::skipOnPlay` (`FUN_083f793c`). With enhanced
+skip enabled (zone config) and play mode LIBRARY it runs `CGMmePlaybackSkipFSM`, which replays the one-row
+Bluetooth session (stop and a new graph: the phone pauses and resumes). Only modes DEVICE/IPOD call
+`mme_next`/`mme_prev`. `CPMMETracksessionManager::setPlaymode` now gives Bluetooth (device type 9) DEVICE, like the
+CD changer, so the skip reaches `_msgnext`/`_msgprev` and AVRCP. Mode 0 only adds library features (track-session
+views, auto-skip of unplayable files, the empty-playlist error, random/repeat above 99).
+
 ### Deferred / incomplete feature paths
 
 - **Track metadata:** `mme-becker/cc.c:177` (`handle_iom_ev_metadata`) drops updates after `md_synced == 1`;

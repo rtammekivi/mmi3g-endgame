@@ -2,3 +2,5 @@
 #: patch FUN_0879cc84
 087979d8 src/MMI3GApplication/mme/CPMediaPlayerPresCtrlDefaultImpl.cc
 #: patch FUN_087979d8
+087aedf0 src/MMI3GApplication/mme/CPMMETracksessionManager.cc
+#: patch FUN_087aedf0
