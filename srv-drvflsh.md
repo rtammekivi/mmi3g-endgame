@@ -11,8 +11,11 @@ procedure is in `WHOLE-BINARY.md`.
 - Link order: `crt1 crti crtbegin libc.so.2`, then the objects in `.text` order, slog (`object slog` in the link
   description), `crtend crtn`. `.comment` tags give the object list: crtbegin, 30 Harman units (3.4.4), 7 Dinkumware
   objects (`3.3.1 (qnx-nto)`, `src/libcpp`), 14 libsupc++/unwinder objects (3.4.4), slog (2.95.3), crtend.
+- The Dinkumware objects are `src/libcpp`'s build, placed by `layout/srv-drvflsh.libcpp` with their own `.comment`
+  stripped (the `.comment` unit keeps theirs). `newop` repeats `newaop`'s `bad_alloc` typeinfo; both copies get the
+  same address and ld keeps the first.
 - Harman's C++ is `$GCC_3_4_4_SJLJ` `-m4a -Os -fdelayed-branch -fomit-frame-pointer -fno-builtin -fno-crossjumping
-  -fno-regmove -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop`, unit-at-a-time, exceptions on, `bool` one byte, one class per file
+  -fno-regmove -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop`, unit-at-a-time, exceptions on, one class per file
   in alphabetical order. Vtables are linkonce in every unit that needs them; the kept copy is the first unit's.
 - A namespace-scope `const` with an initializer emits `.rodata` at the top of the unit, before the vtables; in the
   firmware the vtables come first, so such definitions go at the end of the file (`mpsEmptyString`).

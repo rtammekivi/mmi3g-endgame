@@ -20,6 +20,7 @@ for f in "$src"/*.cpp; do
         -isystem "$inc/cpp" -idirafter "$inc" -D__QNX__ -D__QNXNTO__ -D__NO_INLINE__ -D__unix__ -D__unix -D__ELF__ \
         -D__SH__ -D__SH4__ -D__sh__ -D__LITTLEENDIAN__ -O2 -fno-ident -S -o $name.s "$f"
     printf '\t.ident\t"GCC: (GNU) 3.3.1 (qnx-nto)"\n' >> $name.s
+    python3 -I "$root/tools/lsda_uleb128.py" $name.s
     "$BINUTILS_2_13_2_1/gas/as-new" -little -o $name.o $name.s
     objs+=($name.o)
 done
