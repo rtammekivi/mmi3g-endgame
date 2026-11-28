@@ -18,15 +18,22 @@ extern "C" void *_Znaj(unsigned int n);
 void fp_dec_trace_tcf(void) __asm__("FUN_0818f6c0");
 void fp_trace_print(fp_trace *t, int level, const char *fmt, ...) __asm__("FUN_080a2960");
 
+struct FpTraceInit {
+    int x0;
+    int x4;
+    int level;
+    const int size;
+    char *buf;
+    FpTraceInit() : x0(1), x4(0), level(3), size(0x2000), buf((char *)_Znaj(0x2000)) {}
+};
+
+enum fp_trace_tag { fp_trace_init };
+inline void *operator new(std::size_t, void *p, fp_trace_tag) { return p; }
+
 static inline fp_trace *fp_trace_get(void)
 {
     if (__builtin_expect(fp_trace_guard == 0, 0)) {
-        fp_trace *t = &fp_trace_obj;
-        t->x0 = 1;
-        t->x4 = 0;
-        t->level = 3;
-        t->size = 0x2000;
-        t->buf = (char *)_Znaj(0x2000);
+        new (&fp_trace_obj, fp_trace_init) FpTraceInit;
         fp_trace_guard = 1;
         atexit(fp_dec_trace_tcf);
     }
@@ -86,6 +93,10 @@ struct FpPriv {
         if (notify && id != -1)
             notify->Notify(id, what);
     }
+};
+
+union FpSinkRef {
+    FpSink *p;
 };
 
 struct FpMedia {
