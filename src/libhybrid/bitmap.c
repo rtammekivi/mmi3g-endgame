@@ -17,10 +17,6 @@ typedef struct HWGResource {
     unsigned data[1];
 } HWGResource;
 
-extern void *hgPoolAlloc(void *pool, int format, int w, int h) __asm__("FUN_0001c030");
-extern void *hgPoolTexture(void *e) __asm__("FUN_0001bf64");
-extern void hgPoolOffset(void *e, int *x, int *y) __asm__("FUN_0001bfac");
-extern void hgPoolFree(void *pool, void *e) __asm__("FUN_0001c13c");
 extern int hgResourceSize(int id, int *size) __asm__("FUN_00047804");
 extern int hgResourceRead(int id, void *buf, int *got, int size) __asm__("FUN_00047768");
 

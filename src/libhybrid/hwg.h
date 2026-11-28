@@ -85,6 +85,105 @@ extern void *hwgPlatformImageLib(HWGPlatform *p) __asm__("FUN_0001ab38");
 extern int hwgSurfaceWidth(void *s) __asm__("FUN_0001ac84");
 extern int hwgSurfaceHeight(void *s) __asm__("FUN_0001acb4");
 
+typedef struct HWGFontPages {
+    int n;
+    void **slots;
+} HWGFontPages;
+
+typedef struct HWGFont {
+    void *ctx;
+    int unk04;
+    int refs;
+    HWGContextImpl *context;
+    void *face;
+    int size;
+    int ascent;
+    int descent;
+    int height;
+    int leading;
+    int maxAscent;
+    int maxDescent;
+    int maxAdvance;
+    struct HWGGlyphCache *cache;
+    int maxW;
+    int maxH;
+    HWGFontPages pages;
+} HWGFont;
+
+typedef struct HWGGlyph {
+    short w;
+    short h;
+    float advance;
+    int unk08[2];
+} HWGGlyph;
+
+typedef struct HWGGlyphEntry {
+    int page;
+    int x;
+    int y;
+    short ch;
+    unsigned index;
+    int refs;
+    struct HWGGlyphEntry *next;
+    struct HWGGlyphEntry *prev;
+    HWGGlyph glyph;
+} HWGGlyphEntry;
+
+typedef struct HWGHashAlloc {
+    void *ctx;
+    void *(*alloc)(void *ctx, int size, const char *what);
+    void (*free)(void *ctx, void *p);
+} HWGHashAlloc;
+
+typedef struct HWGHash {
+    unsigned (*hash)(int key);
+    int (*equals)(int a, int b);
+    int capacity;
+    int count;
+    int used;
+    void *block;
+    int *keys;
+    void **values;
+    unsigned *hashes;
+    int error;
+    HWGHashAlloc alloc;
+} HWGHash;
+
+typedef struct HWGGlyphCache {
+    HWGFont *font;
+    void *ctx;
+    unsigned used;
+    int w;
+    int h;
+    int perPage;
+    int cols;
+    int rows;
+    HWGGlyphEntry *lru;
+    HWGHash *hash;
+} HWGGlyphCache;
+
+extern void hgFontSetSize(void *face, int size) __asm__("FUN_00006f50");
+extern void *hgPoolAlloc(void *pool, int format, int w, int h) __asm__("FUN_0001c030");
+extern void hgPoolFree(void *pool, void *e) __asm__("FUN_0001c13c");
+extern void *hgPoolTexture(void *e) __asm__("FUN_0001bf64");
+extern void hgPoolOffset(void *e, int *x, int *y) __asm__("FUN_0001bfac");
+
+void *HWGContextImpl_getPlatformImpl(HWGContextImpl *c);
+void *HWGFont_getPage(HWGFont *f, unsigned i);
+HWGGlyphCache *hwgGlyphCacheCreate(HWGFont *f, int w, int h);
+void hwgGlyphCacheDestroy(HWGGlyphCache *c);
+void hwgGlyphCacheAdd(HWGGlyphCache *c, short ch);
+void hwgGlyphCacheRelease(HWGGlyphCache *c, short ch);
+void hwgGlyphCacheGet(HWGGlyphCache *c, short ch, HWGGlyphEntry **e);
+unsigned hwgHashInt(int key);
+int hwgHashIntEquals(int a, int b);
+int hwgHashInit(HWGHash *h, unsigned (*hash)(int), int (*equals)(int, int), HWGHashAlloc *a);
+void hwgHashDone(HWGHash *h);
+void *hwgHashGet(HWGHash *h, int key);
+int hwgHashPut(HWGHash *h, int key, void *value);
+int hwgHashRemove(HWGHash *h, int key, int *k, void **v);
+int hwgHashNext(HWGHash *h, int i);
+
 void HWGDrawable_init(HWGDrawable *d, HWGContextImpl *c);
 void HWGDrawable_done(HWGDrawable *d);
 void HWGDrawable_commit(HWGDrawable *d);

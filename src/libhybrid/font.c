@@ -1,51 +1,12 @@
 #include <string.h>
 #include "hwg.h"
 
-typedef struct HWGGlyph {
-    int unk00[9];
-    float advance;
-} HWGGlyph;
-
-typedef struct HWGFontPages {
-    int n;
-    void **slots;
-} HWGFontPages;
-
-typedef struct HWGFont {
-    void *ctx;
-    int unk04;
-    int refs;
-    HWGContextImpl *context;
-    void *face;
-    int size;
-    int ascent;
-    int descent;
-    int height;
-    int leading;
-    int maxAscent;
-    int maxDescent;
-    int maxAdvance;
-    void *cache;
-    int maxW;
-    int maxH;
-    HWGFontPages pages;
-} HWGFont;
-
-extern void *HWGContextImpl_getPlatformImpl(HWGContextImpl *c);
-extern void *hgPoolAlloc(void *pool, int format, int w, int h) __asm__("FUN_0001c030");
-extern void hgPoolFree(void *pool, void *e) __asm__("FUN_0001c13c");
 extern void *hgFontOpen(void *impl, const jchar *name, int n, int style) __asm__("FUN_00006ec4");
 extern const jchar *hgFontFamilyName(void *face, int *len) __asm__("FUN_00006f30");
 extern int hgFontStyle(void *face) __asm__("FUN_00006f42");
-extern void hgFontSetSize(void *face, int size) __asm__("FUN_00006f50");
 extern void hgFontGetMetrics(void *face, int *m) __asm__("FUN_00006fc0");
 extern void hgFontGetMaxGlyph(void *face, int *w, int *h) __asm__("FUN_0000709c");
 extern int hgFontKerning(void *face, short a, short b, float *k, int flags) __asm__("FUN_00007124");
-extern void *hwgGlyphCacheCreate(HWGFont *f, int w, int h) __asm__("FUN_00018f78");
-extern void hwgGlyphCacheDestroy(void *c) __asm__("FUN_000190ac");
-extern void hwgGlyphCacheAdd(void *c, short ch) __asm__("FUN_00019504");
-extern void hwgGlyphCacheRelease(void *c, short ch) __asm__("FUN_00019588");
-extern void hwgGlyphCacheGet(void *c, short ch, HWGGlyph **g) __asm__("FUN_00019600");
 extern int hgFloor(int x) __asm__("FUN_0004306c");
 extern int hgFloatToInt(int x) __asm__("FUN_00042440");
 extern int hgjArrayLength(HGJArray *a);
@@ -217,21 +178,21 @@ int HWGFont_getStyle(HWGFont *f)
 
 int HWGFont_charWidth(HWGFont *f, jchar ch)
 {
-    HWGGlyph *g;
+    HWGGlyphEntry *g;
 
     if (!HWGContextImpl_checkIsCurrent(f->context))
         return 0;
     hwgGlyphCacheAdd(f->cache, ch);
     hwgGlyphCacheGet(f->cache, ch, &g);
     hwgGlyphCacheRelease(f->cache, ch);
-    return hwgCeil(g->advance);
+    return hwgCeil(g->glyph.advance);
 }
 
 int HWGFont_charsWidth(HWGFont *f, HGJArray *a, int off, int n)
 {
     void *ctx = f->ctx;
     float w = 0;
-    HWGGlyph *g;
+    HWGGlyphEntry *g;
     float k;
     jshort *s;
     int i;
@@ -256,7 +217,7 @@ int HWGFont_charsWidth(HWGFont *f, HGJArray *a, int off, int n)
         hwgGlyphCacheAdd(f->cache, s[i]);
         hwgGlyphCacheGet(f->cache, s[i], &g);
         hwgGlyphCacheRelease(f->cache, s[i]);
-        w += g->advance;
+        w += g->glyph.advance;
         if (i > 0 && hgFontKerning(f->face, s[i - 1], s[i], &k, 0))
             w += k;
     }
@@ -271,7 +232,7 @@ int HWGFont_stringWidth(HWGFont *f, HGJString *str)
     const jchar *s = 0;
     const jchar *end = 0;
     const jchar *prev = 0;
-    HWGGlyph *g;
+    HWGGlyphEntry *g;
     float k;
 
     if (!HWGContextImpl_checkIsCurrent(f->context))
@@ -286,7 +247,7 @@ int HWGFont_stringWidth(HWGFont *f, HGJString *str)
         hwgGlyphCacheAdd(f->cache, *s);
         hwgGlyphCacheGet(f->cache, *s, &g);
         hwgGlyphCacheRelease(f->cache, *s);
-        w += g->advance;
+        w += g->glyph.advance;
         if (prev != 0 && hgFontKerning(f->face, *prev, *s, &k, 0))
             w += k;
     }

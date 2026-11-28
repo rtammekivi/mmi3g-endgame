@@ -79,6 +79,13 @@ generated from the firmware file.
   and the glyph cache. A clamp that stores its register in both paths (`cmp/ge`, `bt`, `mov r2,r1`) is an inline
   `if (b < a) a = b; return a;`; a pair of zero words stored with two registers is one `long long` store. The
   array accessors take `(a, offset, count)`.
+- `glyphcache.c` (`0x18f1c`-`0x196a4`, `.rodata` `0x484c4`-`0x485a8`) is the font's glyph cache, `hash.c`
+  (`0x196a4`-`0x19b98`, `.rodata` `0x485a8`-`0x485bc`) the open-addressing hash under it (Jenkins mix on the key).
+  Zero stores alternating between two registers (`r2`, `r1`, ...) are an inlined `memset(p, 0, sizeof *p)`:
+  GCC clears it in `DImode` pieces, split after CSE, and drops the pieces later stores overwrite; an explicit
+  zero store after it gets its own register. A local initialised to `0` and assigned later gives its register
+  to the zero stores of the locals declared after it. A `return` inside the `if` whose branch skips it shows as
+  a branch past the following code.
 
 ## Parked
 
