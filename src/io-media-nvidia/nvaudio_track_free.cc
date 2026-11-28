@@ -78,14 +78,16 @@ struct track_info {
 struct nv_track {
     void *owner;
     struct nv_drv *drv;
-    char pad[20 - 8];
+    int x8;
+    void *graph;
+    void *filter;
     char ptm_mutex[8];
     char file_mutex[8];
     char mutex[8];
     char ev_mutex[8];
     char ev_cond[8];
     char cond[8];
-    char pad2[72 - 68];
+    int status_thread;
     int thread_a;
     int thread_b;
     char pad3[88 - 80];
