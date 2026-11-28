@@ -315,24 +315,24 @@ static inline void a2dp_evReleased(struct a2dp_conn *c)
             c->ev.b2 = -2;
             a2dp_connEmit(c);
         }
-        while (c->nmediaClose > 0) {
-            c->nmediaClose--;
+        while (c->nstart > 0) {
+            c->nstart--;
             c->nsent--;
             c->ev.type = 3;
             c->ev.b1 = 1;
             c->ev.b2 = -2;
             a2dp_connEmit(c);
         }
-        while (c->nmediaOpen > 0) {
-            c->nmediaOpen--;
+        while (c->nstartRsp > 0) {
+            c->nstartRsp--;
             c->nsent--;
             c->ev.type = 6;
             c->ev.b1 = 1;
             c->ev.b2 = -2;
             a2dp_connEmit(c);
         }
-        while (c->nmediaDisconnect > 0) {
-            c->nmediaDisconnect--;
+        while (c->nsuspend > 0) {
+            c->nsuspend--;
             c->nsent--;
             c->ev.type = 8;
             c->ev.b1 = 1;
@@ -388,8 +388,8 @@ static inline void a2dp_evSuspended(struct a2dp_conn *c, struct a2dp_avdtpEv *ev
         return;
     if (ev->status == 0)
         a2dp_audioClose(c);
-    if (c->nmediaDisconnect > 0) {
-        c->nmediaDisconnect--;
+    if (c->nsuspend > 0) {
+        c->nsuspend--;
         c->nsent--;
         c->ev.type = 8;
     } else

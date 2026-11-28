@@ -651,24 +651,24 @@ void a2dp_audioOpen(struct a2dp_conn *c, void *arg)
     if (arg != 0) {
         ret = a2dp_openDev(btp_info(c), c);
         c->ev.b1 = ret;
-        if (c->nmediaClose > 0) {
+        if (c->nstart > 0) {
             if (ret != 0) {
                 c->ev.b2 = '1';
                 a2dp_connData(c, "Audio device could not be opened; the stream will be closed");
                 avdtp_respond(c, 1);
             } else
                 c->ev.b2 = -1;
-            c->nmediaClose--;
+            c->nstart--;
             c->nsent--;
             c->ev.type = 3;
-        } else if (c->nmediaOpen > 0) {
+        } else if (c->nstartRsp > 0) {
             if (ret != 0) {
                 c->ev.b2 = '1';
                 a2dp_connData(c, "Audio device could not be opened; the stream will be closed");
                 avdtp_respond(c, 1);
             } else
                 c->ev.b2 = -1;
-            c->nmediaOpen--;
+            c->nstartRsp--;
             c->nsent--;
             c->ev.type = 6;
         }
