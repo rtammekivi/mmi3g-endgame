@@ -31,7 +31,6 @@ public:
                                     unsigned char *status4);
     void executeInitialDriveAction();
 
-private:
     CHBMediaDriveSpecificImpl *mpImpl;
     CHBMediaDriveAtapiDevice mAtapiDevice;
     CHBMediaDriveAtapiDevice mUpdateDevice;

@@ -95,3 +95,15 @@ Bodies spliced from `layout/srv-drvflsh.park`:
   to frame slots (0x184-byte frame) and rematerializes the `0` for each `length = 0`; ours keeps `0` and the size in
   registers and spills the device name. Tried nested `if`s for the option tests (needed: `&&` becomes the `negc`
   form), random orders of the locals, `bool` flags, a `length` per option block and a `const char *` device.
+- `CAtaDrvUpd::initDVDChangerDrive` (0x0804b874): 492 bytes against 488, register allocation: the firmware keeps
+  the drive result in `r8` and the slot byte pointer in `r9` (ours swap them) and has one pool word less.
+- `CAtaDrvUpd::attachAtaDrive` (0x0804ba5c): 3880 bytes against 3560. The ten function-local statics and their
+  `__tcf_*` come out right (from a file-static helper inlined after `~CAtaDrvUpd`), and the error branches are
+  written in the order of the firmware's strings, but the sjlj frame is smaller (0xbc against our 0x7c + 92) and the
+  `checkDevice` chain is longer; not looked into further.
+- `CAtaDrvUpd::requestAtaDrvLoaderState` (0x0804cb44): 35 of 86 halfwords differ, register choice: the firmware
+  loads the getter address into `r9` once and builds the packed state in `r8`; ours swap the two.
+- `CAtaDrvUpd::AtaDiscEject` (0x0804d064): 136 bytes against 132: ours keeps the `0` of the `memset` in a second
+  callee-saved register (`r9`); the firmware uses `r8` alone. Declaring `fd` first fixed the rest.
+- `CAtaDrvUpd::AtaCmdThread` (0x0804d0e8): 111 of 672 halfwords differ, starting with the firmware clearing `r11`
+  before the command dispatch where ours compares the command (`cmp/eq #79`) first.

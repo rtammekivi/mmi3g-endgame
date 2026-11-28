@@ -82,8 +82,8 @@ def main():
         spans = {}
         for sec, addr in placed.items():
             size = next(s[6] for s in secs if s[0] == sec)
-            lo = re.match(r"\.gnu\.linkonce\.([trd])\.", sec)
-            out = {"t": ".text", "r": ".rodata", "d": ".data"}[lo.group(1)] if lo else "." + sec.split(".")[1]
+            lo = re.match(r"\.gnu\.linkonce\.([trdb])\.", sec)
+            out = {"t": ".text", "r": ".rodata", "d": ".data", "b": ".bss"}[lo.group(1)] if lo else "." + sec.split(".")[1]
             a, b = spans.get(out, (addr, addr + size))
             spans[out] = (min(a, addr), max(b, addr + size))
         with open(os.path.join(args.outdir, name + ".place"), "w") as f:
