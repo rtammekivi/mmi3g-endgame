@@ -25,12 +25,16 @@ typedef struct HWGDrawable {
     void *ctx;
     int unk04;
     int refs;
-    int unk0c[3];
+    struct HWGContextImpl *context;
+    int unk10[2];
     int width;
     int height;
     int unk20;
     int color;
-    int unk28[5];
+    float scaleX;
+    float scaleY;
+    float rotation;
+    int unk34[2];
     int flags;
 } HWGDrawable;
 

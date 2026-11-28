@@ -1157,15 +1157,15 @@ JNIEXPORT void JNICALL Java_fi_hybrid_a2dg_Transform_postScale(JNIEnv *env, jcla
 }
 
 
-extern int HWGBitmap_processImageStream(void *, HGJArray *, int) __asm__("FUN_00014d98");
-extern int HWGBitmap_setTextureBuffer(void *, HGJArray *) __asm__("FUN_00014f48");
-extern int HWGBitmap_getTextureBuffer(void *, HGJArray *) __asm__("FUN_00015018");
-extern int HWGComposite_addDrawable(void *, void *, int) __asm__("FUN_000154a4");
-extern int HWGComposite_removeDrawable(void *, void *) __asm__("FUN_000156bc");
-extern void HWGComposite_clearDrawables(void *) __asm__("FUN_00015764");
-extern int HWGComposite_getNumDrawables(void *) __asm__("FUN_00015844");
-extern void HWGComposite_getDrawableHandles(void *, HGJArray *) __asm__("FUN_00015854");
-extern void HWGComposite_setMask(void *, void *) __asm__("FUN_000158e0");
+extern int HWGBitmap_processImageStream(void *, HGJArray *, int);
+extern int HWGBitmap_setTextureBuffer(void *, HGJArray *);
+extern int HWGBitmap_getTextureBuffer(void *, HGJArray *);
+extern int HWGComposite_addDrawable(void *, void *, int);
+extern int HWGComposite_removeDrawable(void *, void *);
+extern void HWGComposite_clearDrawables(void *);
+extern int HWGComposite_getNumDrawables(void *);
+extern void HWGComposite_getDrawableHandles(void *, HGJArray *);
+extern void HWGComposite_setMask(void *, void *);
 extern void HWGContextImpl_initBitmapPool(void *, int, int, int, int, int) __asm__("FUN_00015d64");
 extern void HWGContextImpl_printPoolStats(void *) __asm__("FUN_00015d38");
 extern int HWGContextImpl_createComposite(void *, int, int) __asm__("FUN_00016204");

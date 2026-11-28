@@ -59,7 +59,13 @@ generated from the firmware file.
   whole. Float results moved through an integer (`lds`/`fsts` to `fr2`, then `fmov`) come from an `HGFloat` union
   copied into a float local; the engine's sine and cosine at `0x42b24`/`0x42b7c` take and return the bits in
   `r4`/`r0`, wrapped in inline helpers. A size computed before the stack argument is pushed is a local; a field
-  read before a test that only feeds an inline helper is that helper's local. Bitmap starts at `0x14504`.
+  read before a test that only feeds an inline helper is that helper's local.
+- `bitmap.c` (`0x14504`-`0x150e4`, `.rodata` `0x47fb8`-`0x481f8`) and `composite.c` (`0x150e4`-`0x15b28`, `.rodata`
+  `0x481f8`-`0x48270`) are the HWG drawables. Their objects embed `HWGDrawable` (`hgj.h`) as `base`; flag updates go
+  through inline helpers taking a `HWGDrawable *` (`hwgSetFlag(d, f, on)`): written on `b->base.flags` directly the
+  next field is not reloaded and constant `|=` merge. Flag tests are an inline `hwgHasFlag(flags, mask)` returning
+  `!= 0` (`negc`), a null test `!(p == 0)` an inline `hwgIsNull`. A parameter copied into a local after the first
+  field load (`int id = rid;`) moves its register copy behind that load.
 
 ## Parked
 
@@ -104,5 +110,8 @@ generated from the firmware file.
   float store don't give it.
 - `A2DGGraphics2D_clearRect` (107 of 140): the original loads the stacked `h` into `r13` and keeps `x` and `w` in
   `fr12`/`fr13`; ours reads `h` from its stack slot and needs one float register fewer.
+- `HWGComposite_grow` (2 of 46): the original tests the result before loading the `0` for its `ok` flag, ours
+  after. `ok` declared first, assigned after the call, `if`/`else`, `e ? 1 : 0` and early returns (which lose the
+  hoisted field addresses) don't give it.
 - The OpenVG implementation (from `0x27480`) has no strings or structure of a published one (Khronos RI, AmanithVG):
   the only paths are Hybrid's own `libs/hgjava/src/c/core/*.c`, so it is Hybrid's in-house engine, decompiled by hand.
