@@ -370,6 +370,10 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   registers; an if-assign of a time before a field test lets CSE skip the block (`-fno-cse-skip-blocks` or a
   ternary `long long tt = x ? invalid : t;` fixes it). `out/ms.sh` can't find `T::f(` definitions: write `int
   NvVsink:: push(` with a space.
+- `nv_vsink_step.cc` (`FUN_080e1300`, the CMedia worker step, SjLj with a notify scope per branch): a test the
+  original branches on twice (`r >= 0 || r == 0x80000013`) is `if (__builtin_expect(r < 0, 0) && r != X) {
+  error(r); return 0; } return 1;`; the `||` forms go branch-free or re-store the call site. The data `int r` is
+  declared at the top (its slot then sits below the exception pointer's), the command branch keeps its own.
 - `FUN_080e3b40` (source process, `src/io-media-nvidia/park/nv_src_process.cc`): a member of `NvSrcN : NvSrcBaseN,
   NvSrcHostN` with `Poll`/`Eos`/`Error` inlines and `NvPtr::get()` gives the `this + 0xc0` in r8 (212 normalized
   lines); the final `r >= 0 || r == 0x8000001c` becomes branch-free `movt`/`or` where the original branches twice.
@@ -440,6 +444,8 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   Parked in `src/io-media-nvidia/park/`: `FUN_08106f00` (`CBuffersHeap::get`, `cbuffers_heap_get.cc`): q3.3 threads
   the constant result into the fail block where the original keeps it in r10 and tests `cmp/pz`; `FUN_08107240`
   (`CBuffersReference::get`, `cbuffers_ref_get.cc`): only the inlined buffer-fill stores schedule differently.
+  `CBuffersFixed::get` (`FUN_08106bc0`) matches as the client file's inline get, `pos` stored before `size`; the
+  reference get in that order is still 12 lines off.
 - CCdda (`nv_cdda_*.cc`, `ccdda_refcount.cc`, vtable 0x82b0d80): sink 28, NvPtr device 36, audio queue 40, TOC at 80
   (`long long` total, `vector<long long>` starts at 88/92/96), conf 0x8c, open 0xec, track 0xf0, start 0xf4. The vector
   bases come from a libstdc++-style iterator `explicit It(long long *const &i)`; `-fno-strict-aliasing` in ops/track.
@@ -578,7 +584,8 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
 - `FUN_080f79a0` (source command exec, `src/io-media-nvidia/park/nv_src_cmd_exec.cc`, class in `nv_src_cmd.cc`):
   13 lines with expect on both cases and `-fno-if-conversion -fno-if-conversion2` (stops the 0x8000000c hoist);
   left are the `mov #0,r0` returns going to a shared exit and case 0 not cross-jumping into case 1's `state = r1`
-  store. Switch forms, shared tails, NV forms and sched/gcse/reorder/crossjump/aliasing flags don't help.
+  store. Switch forms, shared tails, NV forms and sched/gcse/reorder/crossjump/aliasing flags don't help, nor
+  does a result variable set to 0 before the chain (24+ lines).
 - NV demux (ASF/AVI) source (`nv_dmx_src*.cc`): ctl 0x88, demux 0x8c, ev 0xa20, queue 0xa3c, NvPtrs 0xaa4/0xaa8, dur
   0xaac, step 0xab4, skip 0xabc, trick 0xac0, has_audio 0xac8, video info 0xacc-0xae0, blob flag 0xae4 + 1024 bytes,
   format tag 0xee8, audio 0xeec-0xef8, time 0xefc, valid 0xf04. Needs `-fno-strict-aliasing`. `FUN_080f8ba0` (set

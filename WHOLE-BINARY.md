@@ -3248,6 +3248,10 @@ and its choices say what the source was.
   temporary before the store (`int on = val != 0; p->b = on;`, `FUN_081e7fa0`).
 - `mov rN,r0` right before the epilogue is a result variable returned once (`ret = X; goto out;` ... `out: return
   ret;`). Plain `return X;` statements load r0 directly.
+- `r >= 0 || r == X` that the original tests with two branches (`cmp/pz; bt; cmp/eq; bt`) is the negated
+  `if (__builtin_expect(r < 0, 0) && r != X) { ...; return 0; } return 1;`; written with `||` it goes branch-free
+  (`not`/`shld`/`movt`), and in SjLj code a label in front of the next call re-stores the call-site number.
+- SjLj call-site numbers count up from the last cleanup region in the source: the first scope gets the highest.
 - SjLj functions keep every pseudo in the frame, in pseudo order, so the slot offsets give the declaration order.
   The exception-pointer slot is made at the first cleanup: a loop counter whose slot sits below it was declared
   before the first destructible local (`unsigned i;` at the top of `nv_uni_media_type`), not in the `for`.
