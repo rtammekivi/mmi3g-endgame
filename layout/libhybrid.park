@@ -46,3 +46,11 @@
 @half ec38 ec40
 	.long	eglChooseConfig@PLT-(hgfDisplayCreate+0xf2-(.))
 @half ec44 ec48
+== park/hgfTargetCreate
+@half eda8 ee98
+== park/hgfMakeCurrent
+@half eec4 ef7c
+	.long	eglMakeCurrent@PLT-(hgfMakeCurrent+0x3e-(.))
+	.long	eglMakeCurrent@PLT-(hgfMakeCurrent+0x74-(.))
+	.long	eglGetError@PLT-(hgfMakeCurrent+0x7a-(.))
+	.long	gf_context_set_surface@PLT-(hgfMakeCurrent+0x9c-(.))

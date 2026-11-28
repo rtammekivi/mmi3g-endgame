@@ -47,6 +47,10 @@ generated from the firmware file.
   with only `GL_NEAREST` inline get no closer.
 - `hglMeshCreate` (465 of 586): a first pass. The zeroed buffers as initializers and the counters declared before
   them got the prologue close; the frame slots of `buf` and its views still differ.
-- `hgfDisplayCreate` (2 of 170 once laid out): the original clears `width`..`config` with two zero registers in
+- `hgfDisplayCreate` (118 of 170, most of it a shift): the original copies `r5` before `r4` and clears `width`..`config` with two zero registers in
   turn (`r2`, `r1`) and `disp` with a fresh one; field stores, `memset`, a nested struct copied from a zeroed local
   or a compound literal don't give it.
+- `hgfTargetCreate` (2 of 120), `hgfMakeCurrent` (3 of 100): the original copies the last parameter into its
+  callee-saved register first (`mov r5,r10; mov r4,r9`, `mov r6,r9` ahead of `r4`, `r5`), ours in order. A
+  `p = d->p` local, assigning the allocation as a statement, local order, `&`/`|` conditions, a local copy of the
+  parameter and a K&R definition with the declarations reordered don't move it.

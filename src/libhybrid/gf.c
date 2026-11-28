@@ -7,6 +7,7 @@ extern void *hglGetFunctions(void);
 typedef void *EGLDisplay;
 typedef void *EGLConfig;
 typedef void *EGLSurface;
+typedef void *EGLContext;
 typedef int EGLint;
 typedef unsigned int EGLBoolean;
 
@@ -18,10 +19,15 @@ extern EGLBoolean eglChooseConfig(EGLDisplay dpy, const EGLint *attribs, EGLConf
 extern EGLSurface eglCreatePixmapSurface(EGLDisplay dpy, EGLConfig config, void *pixmap, const EGLint *attribs);
 extern EGLBoolean eglDestroySurface(EGLDisplay dpy, EGLSurface surface);
 extern EGLint eglGetError(void);
+extern EGLContext eglCreateContext(EGLDisplay dpy, EGLConfig config, EGLContext share, const EGLint *attribs);
+extern EGLBoolean eglDestroyContext(EGLDisplay dpy, EGLContext ctx);
+extern EGLBoolean eglMakeCurrent(EGLDisplay dpy, EGLSurface draw, EGLSurface read, EGLContext ctx);
+extern EGLBoolean eglWaitGL(void);
 
 typedef void *gf_dev_t;
 typedef void *gf_surface_t;
 typedef void *gf_display_t;
+typedef void *gf_context_t;
 
 typedef struct gf_dev_info_t {
     int unk00[2];
@@ -43,10 +49,16 @@ extern int gf_surface_attach_by_sid(gf_surface_t *psurf, gf_dev_t dev, unsigned 
 extern void gf_surface_free(gf_surface_t surf);
 extern int gf_display_attach(gf_display_t *pdisp, gf_dev_t dev, int idx, gf_display_info_t *info);
 extern void gf_display_detach(gf_display_t disp);
+extern int gf_context_create(gf_context_t *pctx);
+extern void gf_context_free(gf_context_t ctx);
+extern int gf_context_set_surface(gf_context_t ctx, gf_surface_t surf);
+extern void gf_context_init(gf_context_t ctx);
 
 extern int hgfInit(void) __asm__("FUN_00046d3c");
 extern void hgfDone(void) __asm__("FUN_00046d50");
 extern int hgfSurfaceInfo(void *s, unsigned *info) __asm__("FUN_00046f84");
+extern int hgfSurfaceCreate(void *s, int w, int h, int flags) __asm__("FUN_00046d8c");
+extern int hgfSurfaceSync(void *s) __asm__("FUN_00046ffc");
 
 typedef struct HGFPlatform {
     void *ctx;
@@ -65,6 +77,11 @@ typedef struct HGFDisplay {
     gf_display_t disp;
 } HGFDisplay;
 
+struct HGFContext {
+    HGFPlatform *p;
+    void *handle;
+};
+
 typedef struct HGFSlot {
     int id;
     unsigned age;
@@ -72,10 +89,12 @@ typedef struct HGFSlot {
     gf_surface_t surf;
 } HGFSlot;
 
+typedef struct HGFContext HGFContext;
+
 typedef struct HGFTarget {
     void *src;
     int counter;
-    int unk08;
+    HGFContext *context;
     int cur;
     HGFSlot slots[3];
 } HGFTarget;
@@ -304,4 +323,171 @@ static void hgfDisplayDestroy(HGFDisplay *d)
     if (d->disp != 0)
         gf_display_detach(d->disp);
     hgFree(d->p->ctx, d);
+}
+
+HGFContext *hgfContextCreate(HGFDisplay *d)
+{
+    HGFContext *c = hgAlloc(d->p->ctx, sizeof(HGFContext), 0, 0, 0);
+    int r;
+
+    if (c == 0)
+        return 0;
+    c->p = d->p;
+    if (d->p->mode == 1) {
+        c->handle = eglCreateContext(d->dpy, d->config, 0, 0);
+        if (c->handle == 0) {
+            c->p->error = eglGetError();
+            return 0;
+        }
+    } else {
+        r = gf_context_create((gf_context_t *)&c->handle);
+        if (r != 0) {
+            c->p->error = r;
+            return 0;
+        }
+        gf_context_init(c->handle);
+    }
+    return c;
+}
+
+void hgfContextDestroy(HGFDisplay *d, HGFContext *c)
+{
+    if (d->p->mode == 1)
+        eglDestroyContext(d->dpy, c->handle);
+    else
+        gf_context_free(c->handle);
+    hgFree(d->p->ctx, c);
+}
+
+HGFTarget *hgfTargetCreate(HGFDisplay *d, void *src)
+{
+    HGFTarget *t = hgAlloc(d->p->ctx, sizeof(HGFTarget), 0, 0, 0);
+    int flags, i, r;
+
+    if (t == 0)
+        return 0;
+    t->context = 0;
+    t->cur = -1;
+    t->src = src;
+    t->counter = 1;
+    flags = 34;
+    if (d->p->mode == 1)
+        flags = 54;
+    r = hgfSurfaceCreate(t->src, d->width, d->height, flags);
+    if (r != 0) {
+        d->p->error = r;
+        hgFree(d->p->ctx, t);
+        return 0;
+    }
+    for (i = 0; i < 3; i++) {
+        t->slots[i].surf = 0;
+        t->slots[i].egl = 0;
+        t->slots[i].age = 0;
+        t->slots[i].id = -1;
+    }
+    r = hgfTargetBind(d, t);
+    if (r == 0)
+        return t;
+    d->p->error = r;
+    hgFree(d->p->ctx, t);
+    return 0;
+}
+
+void hgfTargetDestroy(HGFDisplay *d, HGFTarget *t)
+{
+    hgFree(d->p->ctx, t);
+}
+
+int hgfMakeCurrent(HGFDisplay *d, HGFTarget *t, HGFContext *c)
+{
+    if (c == 0 && t == 0) {
+        if (d->p->mode == 1)
+            eglMakeCurrent(d->dpy, 0, 0, 0);
+        return 1;
+    }
+    if (c == 0 || t == 0)
+        return 0;
+    if (c != 0) {
+        if (d->p->mode == 1) {
+            EGLSurface s = t->slots[t->cur].egl;
+            EGLint err;
+
+            eglMakeCurrent(d->dpy, s, s, c->handle);
+            err = eglGetError();
+            if (err != 0x3000) {
+                d->p->error = err;
+                return 0;
+            }
+        } else
+            gf_context_set_surface(c->handle, t->slots[t->cur].surf);
+    }
+    t->context = c;
+    return 1;
+}
+
+int hgfSwap(HGFDisplay *d, HGFTarget *t)
+{
+    HGFDisplay *disp = d;
+    HGFTarget *tgt = t;
+    int r;
+
+    if (disp->p->mode == 1)
+        eglWaitGL();
+    r = hgfSurfaceSync(tgt->src);
+    if (r == 0)
+        r = hgfTargetBind(disp, tgt);
+    if (r != 0) {
+        disp->p->error = r;
+        return 0;
+    }
+    if (tgt->context != 0 && !hgfMakeCurrent(d, t, tgt->context))
+        return 0;
+    return 1;
+}
+
+int hgfDisplayWidth(HGFDisplay *d)
+{
+    return d->width;
+}
+
+int hgfDisplayHeight(HGFDisplay *d)
+{
+    return d->height;
+}
+
+typedef struct HGNode {
+    char unk00[0x104];
+    struct HGNode *next;
+} HGNode;
+
+typedef struct HGList {
+    HGNode *head;
+    int count;
+    void *ctx;
+} HGList;
+
+void hgListClear(HGList *l)
+{
+    HGNode *n = l->head;
+
+    while (n != 0) {
+        HGNode *cur = n;
+
+        n = n->next;
+        hgFree(l->ctx, cur);
+    }
+    l->head = 0;
+    l->count = 0;
+}
+
+HGList *hgListCreate(void *ctx)
+{
+    HGList *l = hgAlloc(ctx, sizeof(HGList), 0, 0, 0);
+
+    if (l == 0)
+        return 0;
+    l->head = 0;
+    l->count = 0;
+    l->ctx = ctx;
+    return l;
 }
