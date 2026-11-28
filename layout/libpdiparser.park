@@ -33,100 +33,6 @@
 	.long StarRec_PAL_memset@PLT-(.Lplt128e+2-(.))
 @half 12e8 12ec
 	.long StarRec_PAL_memset@PLT-(.Lplt129e+2-(.))
-== park/PDI_ParamValues
-@half 1b04 1b4a
-.Lplt1b4a:
-@half 1b4a 1bd4
-.Lplt1bd4:
-@half 1bd4 1be8
-.Lplt1be8:
-@half 1be8 1bfc
-.Lplt1bfc:
-@half 1bfc 1c20
-.Lplt1c20:
-@half 1c20 1c3a
-.Lplt1c3a:
-@half 1c3a 1c56
-.Lplt1c56:
-@half 1c56 1c70
-.Lplt1c70:
-@half 1c70 1c86
-.Lplt1c86:
-@half 1c86 1ca4
-.Lplt1ca4:
-@half 1ca4 1cbe
-.Lplt1cbe:
-@half 1cbe 1cd8
-.Lplt1cd8:
-@half 1cd8 1cf2
-.Lplt1cf2:
-@half 1cf2 1d0c
-.Lplt1d0c:
-@half 1d0c 1d26
-.Lplt1d26:
-@half 1d26 1d40
-.Lplt1d40:
-@half 1d40 1d5a
-.Lplt1d5a:
-@half 1d5a 1d74
-.Lplt1d74:
-@half 1d74 1dc4
-	.long StarRec_PAL_memset@PLT-(.Lplt1b4a+2-(.))
-@half 1dc8 1dd0
-	.long StarRec_PAL_strncmp@PLT-(.Lplt1bd4+2-(.))
-	.long StarRec_PAL_strncmp@PLT-(.Lplt1be8+2-(.))
-@half 1dd8 1de0
-	.long StarRec_PAL_strncmp@PLT-(.Lplt1bfc+2-(.))
-	.long StarRec_PAL_strncmp@PLT-(.Lplt1c20+2-(.))
-@half 1de8 1df0
-	.long StarRec_PAL_strncmp@PLT-(.Lplt1c3a+2-(.))
-@half 1df4 1df8
-	.long StarRec_PAL_strncmp@PLT-(.Lplt1c56+2-(.))
-	.long StarRec_PAL_strncmp@PLT-(.Lplt1c70+2-(.))
-@half 1e00 1e08
-	.long StarRec_PAL_strncmp@PLT-(.Lplt1c86+2-(.))
-	.long StarRec_PAL_strncmp@PLT-(.Lplt1ca4+2-(.))
-@half 1e10 1e18
-	.long StarRec_PAL_strncmp@PLT-(.Lplt1cbe+2-(.))
-	.long StarRec_PAL_strncmp@PLT-(.Lplt1cd8+2-(.))
-@half 1e20 1e28
-	.long StarRec_PAL_strncmp@PLT-(.Lplt1cf2+2-(.))
-	.long StarRec_PAL_strncmp@PLT-(.Lplt1d0c+2-(.))
-@half 1e30 1e38
-	.long StarRec_PAL_strncmp@PLT-(.Lplt1d26+2-(.))
-	.long StarRec_PAL_strncmp@PLT-(.Lplt1d40+2-(.))
-@half 1e40 1e48
-	.long StarRec_PAL_strncmp@PLT-(.Lplt1d5a+2-(.))
-	.long StarRec_PAL_strncmp@PLT-(.Lplt1d74+2-(.))
-@half 1e50 1e54
-== park/PDI_Parse
-@half 1350 13c8
-.Lplt13c8:
-@half 13c8 13fc
-.Lplt13fc:
-@half 13fc 146c
-	.long StarRec_PAL_memcpy@PLT-(.Lplt13c8+2-(.))
-	.long StarRec_PAL_memcpy@PLT-(.Lplt13fc+2-(.))
-@half 1474 14bc
-.Lplt14bc:
-@half 14bc 14ce
-.Lplt14ce:
-@half 14ce 14fc
-.Lplt14fc:
-@half 14fc 150e
-.Lplt150e:
-@half 150e 1520
-.Lplt1520:
-@half 1520 1532
-.Lplt1532:
-@half 1532 15b8
-	.long StarRec_PAL_memmove@PLT-(.Lplt14bc+2-(.))
-	.long StarRec_PAL_memset@PLT-(.Lplt14ce+2-(.))
-	.long StarRec_PAL_memmove@PLT-(.Lplt14fc+2-(.))
-	.long StarRec_PAL_memset@PLT-(.Lplt150e+2-(.))
-	.long StarRec_PAL_memset@PLT-(.Lplt1520+2-(.))
-	.long StarRec_PAL_memset@PLT-(.Lplt1532+2-(.))
-@half 15d0 15d4
 == park/PDI_ParseLines
 @half 249c 25a8
 	.align 2
@@ -256,7 +162,3 @@
 	.long StarRec_PAL_memset@PLT-(.Lplt1f3e+2-(.))
 	.long StarRec_PAL_strlen@PLT-(.Lplt1f9e+2-(.))
 	.long internStarRec_PAL_free@PLT-(.Lplt1fac+2-(.))
-== park/PDI_Utf16ToUtf8
-@half 814c 8250
-	.align 2
-@half 8250 8258

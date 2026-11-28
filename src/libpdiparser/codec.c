@@ -2959,7 +2959,7 @@ static int PDI_Utf16ToUtf8(const char *src, int len, char *dst, unsigned int *si
     unsigned int code;
     int i;
     char c;
-    unsigned char c2;
+    union { signed char s; unsigned char u; } c2;
     char *b;
 
     if (dst == NULL)
@@ -2976,10 +2976,18 @@ static int PDI_Utf16ToUtf8(const char *src, int len, char *dst, unsigned int *si
             if (i >= len)
                 goto full;
             src++;
-            c2 = *src++;
-            code = ((((c << 2) & 0xc | (((signed char)c2 >> 6) & 3)) + 1) << 16) | ((c2 & 0x3f) << 10);
-            code |= (*src++ & 3) << 8;
-            code |= (unsigned char)*src++;
+            code = (c << 2) & 0xc;
+            c2.s = *src++;
+            {
+                unsigned int t1 = (((code | ((c2.s >> 6) & 3)) + 1) << 16);
+                unsigned int t2 = (c2.u & 0x3f) << 10;
+                unsigned int t3 = *src++;
+                t3 &= 3;
+                t3 <<= 8;
+                code = t1 | t2 | t3;
+                t3 = (unsigned char)*src++;
+                code |= t3;
+            }
         }
         if (PDI_Utf8Encode(code, buf) != 0)
             return 1;

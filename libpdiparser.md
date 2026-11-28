@@ -63,11 +63,6 @@
   second zero local are worse.
 - `PDI_Create` (70 of 100): the original copies the user pointer and the two stack arguments (`encoding`, `out`)
   into frame slots of its own; ours reads the incoming argument slots. Local copies of them coalesce away.
-- `PDI_Parse` (275 of 322): register allocation differs throughout (the original keeps `data`, `size`, `used` and
-  `result` in frame slots and tests `data`/`size` from memory); the control flow follows the original.
-- `PDI_ParamValues` (238 of 424): the decision tree of the `switch` matches; the original cross-jumps the
-  stores of the `strncmp` chains differently (the `VALUE` arm stores through one shared `bra`) and fills delay
-  slots differently.
 - `PDI_Unescape` (128 of 166): the original computes `len > 0` once into a frame slot and uses it as the
   precheck of the copy loop, sign-extends the character for the `switch`, and keeps unused `switch` constants.
 - `PDI_SplitValue` (227 of 264): the original keeps `ret` and `type` in frame slots; control flow follows it.
@@ -75,7 +70,5 @@
 - `PDI_ParseLines` (4792 of 5322 halfwords): ours is 10128 bytes against 10644, with every callee called as often
   as in the original; register allocation and frame layout differ throughout, so nothing lines up.
 
-- `PDI_Utf16ToUtf8` (11 of 134): the original keeps the lead byte in `r2` and copies it for the arithmetic; ours
-  computes in place. Separate or reused byte variables, their types and declaration order don't change it.
 - Park files are generated from the original image (`linkso.py ... <original .so> ... --park`), not the rebuilt
   one, which has no bytes for removed asm. They lose the `.align 2` a constant pool gives the function's section; add it before the GOT word.
