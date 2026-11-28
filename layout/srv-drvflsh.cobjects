@@ -18,6 +18,7 @@
 08054acc src/srv-drvflsh/CHBMediaDrivePanaYGFD13290.cpp .gnu.linkonce.r._ZTV26CHBMediaDrivePanaYGFD13290=0806db60 .rodata=0806dba4 .bss=080932fc .gcc_except_table=08072314 .ctors=08072540 .dtors=08072570
 08058950 src/srv-drvflsh/CHBMediaDrivePanaYGFD63790.cpp .gnu.linkonce.r._ZTV26CHBMediaDrivePanaYGFD63790=0806e880 .rodata=0806e8c4 .bss=0809331c .gcc_except_table=0807238a .ctors=08072544 .dtors=08072574
 0805c934 src/srv-drvflsh/CHBMediaDrivePassThrough.cpp .gnu.linkonce.r._ZTV24CHBMediaDrivePassThrough=0806f5c4
+0805cbd4 src/srv-drvflsh/CHBMediaDrivePhilipsM5.cpp .gnu.linkonce.r._ZTV22CHBMediaDrivePhilipsM5=0806f5d8 .rodata=0806f61c .bss=0809332c .gcc_except_table=08072406 .ctors=08072548 .dtors=08072578
 0805f30c src/srv-drvflsh/CHBMediaDriveSLogInfo.cpp .rodata=0806fe78 .bss=0809333c
 0805f618 src/srv-drvflsh/CHBMediaDriveSenseData.cpp .gnu.linkonce.r._ZTV22CHBMediaDriveSenseData=0806fe80 .rodata=0806fe90
 0805f7b0 src/srv-drvflsh/CHBMediaDriveSpecificImpl.cpp .gnu.linkonce.r._ZTV29CHBMediaDriveSpecificImplBase=0806fe94 .gnu.linkonce.r._ZTV25CHBMediaDriveSpecificImpl=0806fea4 .rodata=0806fee8 .gcc_except_table=08072446
