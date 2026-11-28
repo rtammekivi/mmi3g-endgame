@@ -48,6 +48,8 @@ int mmeGetRepeat(int handle, unsigned *repeat) __asm__("FUN_08f9a4f0");
 int mmeGetRandom(int handle, unsigned *random) __asm__("FUN_08f9a6d0");
 int mmeTrksessionviewGetInfo(int handle, int a, int b, void *status) __asm__("FUN_08f9a998");
 int mmeStop(int handle) __asm__("FUN_08f9b328");
+int mmeNext(int handle) __asm__("FUN_08f9b158");
+int mmePrev(int handle) __asm__("FUN_08f9b078");
 int mmeSetRandom(int handle, int mode) __asm__("FUN_08f9a7c0");
 int mmeSetRepeat(int handle, int mode) __asm__("FUN_08f9a5e0");
 int mmeSetScan(int handle, int time) __asm__("FUN_08f9a3fc");
@@ -229,6 +231,8 @@ public:
     void notPlayable(const unsigned long long &fid) __asm__("FUN_08401dd0");
     void filePos(const unsigned long long &fid) __asm__("FUN_08402008");
     void trackSessionViewChange() __asm__("FUN_084022d8");
+    void forceskip(const int &dir) __asm__("FUN_0840279c");
+    void skip(const int &dir) __asm__("FUN_08402a24");
 
     void reset(const unsigned long long &noFileId)
     {
@@ -573,6 +577,7 @@ private:
     void onEvent42(const CGMmeZoneNotifyEvent &ev) __asm__("FUN_083f70d0");
     void checkError(int err) __asm__("FUN_083ff8e8");
     void handleError(int err) __asm__("FUN_083f6bfc");
+    void skipOnPlay(const int &direction, const int &force) __asm__("FUN_083f793c");
     void doSetAutoPause(int pause) __asm__("FUN_083f79d8");
     const char *advSkipAbortName(int reason) __asm__("FUN_083f7154");
     void updateNextFileId() __asm__("FUN_083f8718");
@@ -1019,6 +1024,26 @@ void CGMmePlaybackImpl::handleError(int err)
 {
     checkError(err);
     mPlaybackIf.notifyError(1, 0, 0ULL);
+}
+
+void CGMmePlaybackImpl::skipOnPlay(const int &direction, const int &force)
+{
+    if (mDevCtrl->getConfig().getEnhancedSkipEnabled() && mMainFSM.getPlayMode() == 0) {
+        if (force)
+            mSkipFSM.forceskip(direction);
+        else
+            mSkipFSM.skip(direction);
+        return;
+    }
+    int err;
+    if (direction == 0)
+        err = mmeNext(mHandle);
+    else
+        err = mmePrev(mHandle);
+    if (err == 0)
+        m_3f4 = 1;
+    else
+        handleError(err);
 }
 
 void CGMmePlaybackImpl::processFileChange(const CGMmeZoneNotifyEvent &ev)
