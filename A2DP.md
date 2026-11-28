@@ -761,9 +761,14 @@ only, one `CPMMEDirectedSyncDetailTr` (the CDC's `nowplaying` detail query, ctor
 controller's `m_8`, which only `setActive` wrote and nothing read (`setActive` is now empty). Its vtable copy wraps
 the result handler (`FUN_087cd438`, slot 5) and answers `responseTrackInfo` from the parsed row on every delivery,
 whatever the entry id, while Bluetooth is the active medium. `AudioStreamContent` requests it on activation and on
-`responseDetailInfo` sets `trackNameLabel` (cluster) and `ipodTitleLabel` (20126); the AUX screen's label now shows
-that model, which holds text 27193 for the other AUX sources. Unconfirmed: that the DMS re-runs the live query when
-`mmetemp.nowplaying` changes, and that the phone sends AVRCP 1.3 metadata.
+`responseDetailInfo` sets `trackNameLabel` (cluster) and `auxTrackInfoList` (20012, new; model count 319). The AUX
+screen shows that list in the file-info tooltip's row style (title, artist, album, "-" when empty); other AUX sources
+get the lines of text 27193. Unconfirmed: that the DMS re-runs the live query when `mmetemp.nowplaying` changes, and
+that the phone sends AVRCP 1.3 metadata.
+
+Settings: on the AUX screen the SE soft key (event 134) goes to `AmplifierTLS` (AUX input level) and the SETUP key
+(111, proxy 20138) to "Setup AUX". With `sourceChoice` (20167) 11, transitions 20102 and 20233 now go to the
+Bluetooth settings proxy 20139 (`SETTINGS_BLUETOOTH`), and its return (20241) to 20059 instead of the media setup.
 
 ### Deferred / incomplete feature paths
 
