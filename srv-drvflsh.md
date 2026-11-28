@@ -42,6 +42,11 @@ procedure is in `WHOLE-BINARY.md`.
   the cobjects line like the other sections.
 - A unit's `__tcf_0` can sit at the end of the previous unit's range (`FTenDV04` starts at its `__tcf_0`,
   0x08051228, not at its first method).
+- In a sjlj frame, a constant that equals a variable already in memory is loaded from that variable:
+  `FTenDV0115::setDriveSpeed` stores `*speed` (known 1) as the call-site index and `updateDriveFirmware` passes
+  `open()`'s result as the page count 1.
+- `SHBFirmwareUpdatePage page = {0x20000, &crc}` stores `0x20000` and `0`, then `&crc`; all-constant
+  initializers are copied from `.rodata` instead.
 - `bool` is four bytes (QNX's `BOOL_TYPE_SIZE`): `CHBMediaDriveCRC::mReflected` is a `mov.l`, passed on to a
   `bool` parameter as is.
 - A constructor's `C2` comes before its `C1` unless a call to `C1` was built earlier in the unit: the CRC header's
@@ -69,3 +74,6 @@ Bodies spliced from `layout/srv-drvflsh.park`:
 - `CHBMediaDriveSpecificImplBase::checkFileCRCAndCalcDriveCRC` (0x0805fbf8): 524 bytes against 580, a sjlj frame
   with every local in memory; the firmware copies the stack arguments (`type`, `pages`, `pageCount`) into frame
   slots first and has 16 bytes more frame, probably a current-page pointer (`pages + pageIndex`).
+- `CHBMediaDriveFTenDV0115::updateDriveFirmware` (0x08050448): 7 of 1586 halfwords differ, all scheduling of
+  `fileCRC` (`r7`): the firmware stores the four argument registers in order and loads `fileCRC` for
+  `checkFileCRCAndCalcDriveCRC` before the call-site store; ours stores `r7` first and loads it after `r5`.
