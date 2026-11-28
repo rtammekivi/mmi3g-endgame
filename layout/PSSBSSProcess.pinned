@@ -1,2 +1,4 @@
 081d7484 src/PSSBSSProcess/history_event.c
 #: patch FUN_081d7484
+081ff080 src/PSSBSSProcess/MediaRm_io_devctl.c
+#: patch FUN_081ff080

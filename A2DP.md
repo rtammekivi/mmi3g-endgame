@@ -665,8 +665,18 @@ Status on card 1092 (all checked against the code first):
 - 4: the start (`FUN_08089480`, `wms_stop.c`) sends `0x50a` unless the state is seeking, so a stale state no longer
   ends in a RESUME the player rejects. `nv_track_prepare` waits 15 s for the stream.
 - 5: `etc/pss_pcm.cfg` is `pss.cfg` with the stock decoder lines (internal SBC decoder, `SRC_Config1`).
-  `PSSBSSProcess.sh` uses it while `/HBpersistence/a2dp_pcm` exists: `touch` it or `rm` it over serial, then
-  restart. io-media then gets `BT@44100.16.2.PCM` (format 31, `PCMDEC`) instead of SBC.
+  io-media then gets `BT@44100.16.2.PCM` (format 31, `PCMDEC`) instead of SBC. From card 1093
+  `PSSBSSProcess.sh` uses it by default and `pss.cfg` (SBC) while `/HBpersistence/a2dp_sbc` exists.
+
+Card 1092 on the car: no audio. The console floods with `wms_control: HBWMS_STATE_CHANGE_TRACK/POSITION` at line
+rate and the shell stops answering:
+- The stack sets `avail` bits 16 (track) and 32 (position) on AVRCP events and clears them only in the metadata
+  (`0x4001056x`, `0x4004056x`) and time (`0x4008056e`) devctls. io-media's `wms_poller` reads the bits
+  (`0x400405c8`) and nothing reads the time, so `MediaRm_io_notify` arms on every select and the poller logs each
+  wake through `AoLog`. From card 1093 `0x400405c8` clears bits 16 and 32 once it has reported them.
+- At boot MME's `_attachinput` on `/dev/wms/player10` failed with EIO (no phone yet). After the reconnect
+  io-media logged "Bluetooth device has stopped streaming" (`nv_bt_src_read`: the first `fread` of the stream
+  returned 0 bytes).
 
 ### Deferred / incomplete feature paths
 
