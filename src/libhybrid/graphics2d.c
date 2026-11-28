@@ -1,3 +1,4 @@
+#include <string.h>
 #include "a2dg.h"
 
 extern void *hgTargetManagerCreate(void *ctx);
@@ -87,6 +88,11 @@ static void g2dPrepare(A2DGGraphics2D *g, int modes)
     }
 }
 
+static __inline__ void a2dgGraphics2DInit(A2DGGraphics2D *g, void *ctx)
+{
+    hgObjectInit(g, 4, 0, (void (*)(void *))A2DGGraphics2D_destroy, ctx);
+}
+
 A2DGGraphics2D *A2DGGraphics2D_create(void *ctx)
 {
     A2DGGraphics2D *g = hgAlloc(ctx, sizeof(A2DGGraphics2D), 0, 0, 0);
@@ -97,7 +103,7 @@ A2DGGraphics2D *A2DGGraphics2D_create(void *ctx)
         hgError(ctx, 3, 0);
         return 0;
     }
-    hgObjectInit(g, 4, 0, (void (*)(void *))A2DGGraphics2D_destroy, ctx);
+    a2dgGraphics2DInit(g, ctx);
     g->unk08 = 0;
     g->targets = hgTargetManagerCreate(ctx);
     if (g->targets == 0) {
@@ -123,14 +129,7 @@ A2DGGraphics2D *A2DGGraphics2D_create(void *ctx)
     g->rectSegments[2] = 9;
     g->rectSegments[3] = 7;
     g->rectSegments[4] = 0;
-    {
-        int *z = (int *)g->rect;
-        z[0] = 0;
-        z[1] = 0;
-        z[2] = 0;
-        z[3] = 0;
-        z[4] = 0;
-    }
+    memset(g->rect, 0, 20);
     vgAppendPathData(g->rectPath, 5, g->rectSegments, g->rect);
     g->fillPaint = 0;
     g->strokePaint = 0;

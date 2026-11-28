@@ -64,10 +64,6 @@
 	.long	closedir@PLT-(hgListScan+0x184-(.))
 == park/A2DGGradientPaint_setStopList
 @half f8bc faf8
-== park/A2DGGraphics2D_create
-@half 1014c 10344
-	.long	A2DGGraphics2D_destroy@GOT
-@half 10348 103b4
 == park/A2DGGraphics2D_clearRect
 @half 105cc 106f0
 == park/A2DGPath_appendData

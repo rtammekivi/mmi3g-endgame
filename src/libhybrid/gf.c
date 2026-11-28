@@ -279,12 +279,7 @@ HGFDisplay *hgfDisplayCreate(HGFPlatform *p, int idx)
 
     if (d == 0)
         return 0;
-    d->width = 0;
-    d->height = 0;
-    d->format = 0;
-    d->dpy = 0;
-    d->config = 0;
-    d->disp = 0;
+    memset(d, 0, sizeof(HGFDisplay));
     d->p = p;
     r = gf_display_attach(&d->disp, p->dev, idx, &info);
     if (r != 0) {
