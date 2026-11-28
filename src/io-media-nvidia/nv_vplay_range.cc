@@ -63,7 +63,7 @@ struct gl_Play {
     NvHmsf p1;
     NvHmsf p2;
     NvHmsf p3;
-    int y;
+    long y;
     int z;
     int w0;
     int w1;

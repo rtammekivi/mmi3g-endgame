@@ -819,8 +819,7 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   microsecond clock and CNvSpyRequestListenerThread state setters. CNvThreading vtable slots from 14: TimerCreate,
   TimerDestroy, ThreadCreate, ThreadPriorityGet, ThreadPrioritySet, ThreadDestroy, ThreadGetCurrent, GetTimeMs,
   ThreadGetId. `IsSucceeded` must be a `static inline bool` (a macro folds to cmp/pz). first.sh/ms.sh only find free
-  functions defined at line start, so methods are written as labelled free functions. Parked: `FUN_081665a0`
-  (`park/nv_thread_set_args.cc`: autolock store schedule), `FUN_08167fa0`/`FUN_081680e0` (`park/nv_cthread_start.cc`: registry vcall setup).
+  functions defined at line start, so methods are written as labelled free functions. Parked: `FUN_08167fa0`/`FUN_081680e0` (`park/nv_cthread_start.cc`: registry vcall setup).
 - Parked: `FUN_08163d40` (`park/nv_sem_create.cc`: `count`/`max` in r10/r9), `FUN_08163fc0`
   (`park/nv_timer_thread.cc`: rename-register choices), `FUN_081608c0` (`park/nvma_ring_term.cc`: unused 4-byte frame,
   fill and busy loops left unrotated).
@@ -1119,7 +1118,7 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
 - The name builders come in pairs (hidden copy, then the called copy) and tail-call `sprintf`; the `VIDEO_TS`/
   `AUDIO_*` formats are called without the trailing number. A virtual base needs a data member, or it becomes the
   primary base and the offset changes (-16 vs -12).
-- Parked in `park/`: `nv_spu_ent_show.cc` (0x825a760: `e->b` load above two stores), `nv_spu_blit.cc` (0x825a160:
+- Parked in `park/`: `nv_spu_blit.cc` (0x825a160:
   register choice; hides 0x825a2e0), `nv_vplay_scope.cc` (SjLj 0x825c460: trace-scope wrapper, same failure as
   `nv_dev_trace_scope.cc`; 0x825c020..0x825de80 are the same shape).
 
@@ -1170,8 +1169,7 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
 - Labels bound with `.set` to a mangled member need their own `.global`, or objects linked earlier lose the
   reference (`FUN_08231880` from `c_081bd860`). The directory factory matched with a real class with five virtual
   bases; its ctor binds to `FUN_08232120`.
-- Parked in `park/`: `nv_bits_get.cc` (0x8231480: `cur` vs mask load order), `nv_bits_show.cc` (0x8231520: `next`
-  store vs `shll2`), `nv_bbits_get.cc` (0x82318a0: `left` reload, 4 bytes shorter). The pthread/mutex, catch-block,
+- Parked in `park/`: `nv_bits_get.cc` (0x8231480: `cur` vs mask load order), `nv_bbits_get.cc` (0x82318a0: `left` reload, 4 bytes shorter). The pthread/mutex, catch-block,
   NvRefCountImpl and VTT ctor functions (SjLj) are left in asm.
 
 ## Connection and UTF-16 string wrappers (0x8232000 on)
@@ -1212,7 +1210,7 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
 - SjLj call-site numbers follow the source order of `return`s; read the `mov #n` stores and write the returns in that
   order. The path helpers have no exception spec: `throw()` adds 4 bytes of frame and an extra call site.
 - Parked in `park/`: `mp4_sl_config_read.cc` (0x821dfa0: `is->ptr` loaded before the stack adjust),
-  `mp4_mvhd_read.cc` (0x821ef00) and `mp4_mdhd_read.cc` (0x82215a0) (version-0 high-word store order),
+  `mp4_mdhd_read.cc` (0x82215a0: version-0 high-word store order),
   `mp4_mdat_atom.cc` (0x82219a0/0x8221a60: function-pointer store order, `err` on the stack), `nv_path_info.cc`
   (0x822af00: argument loads vs call-site store, high words from r0). Realpath 0x822c6c0 and 0x822d3a0 are left in
   asm.
@@ -1240,8 +1238,7 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
 - Fields past offset 60 reached through a struct pointer (0x33c, +64) need a real sub-struct or pointer local to give
   the original base register. The asm splits around 0x8208f46..0x82095e0 are off; check those objects with
   `FN=`/`ADDR=`.
-- Parked in `park/`: `nv_vplay_sel.cc` (`FUN_08206160`), `nv_vplay_range.cc` (`FUN_08206540`: x reload before the
-  stack-arg loads), `nv_vplay_find.cc`
+- Parked in `park/`: `nv_vplay_sel.cc` (`FUN_08206160`), `nv_vplay_find.cc`
   (`FUN_08207440`) and `nv_vplay_span.cc` (`FUN_08209340`) (path loop register allocation), `nv_vplay_attr.cc`
   (0x82079a0/0x8207a00: `tst/movt/tst/movt` bool),
   `nv_vplay_load.cc` (`FUN_08209080`: `this+0x33c` kept live), `nv_vplay_spans.cc` (0x8209500/0x8209680: hoisted

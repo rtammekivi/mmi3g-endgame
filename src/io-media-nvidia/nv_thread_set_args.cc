@@ -21,7 +21,7 @@ struct CNvThreading {
 
 struct CNvMutex {
     CNvThreading *m_pThreading;
-    unsigned m_uHandle;
+    unsigned long m_uHandle;
 };
 
 struct CNvAutoLock {

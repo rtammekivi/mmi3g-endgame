@@ -8,7 +8,7 @@ struct hg_ent {
     int a;
     int b;
     char pad20[40 - 20];
-    int id;
+    long id;
     int t;
 };
 

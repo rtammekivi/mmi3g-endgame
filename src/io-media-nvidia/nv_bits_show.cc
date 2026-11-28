@@ -7,7 +7,7 @@ struct gv_bits {
     int left;
     unsigned bits;
     unsigned cur;
-    unsigned next;
+    unsigned long next;
     unsigned val;
 
     gv_bits(const unsigned char *p, int n);

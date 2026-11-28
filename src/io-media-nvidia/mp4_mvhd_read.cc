@@ -30,7 +30,20 @@ struct Mp4Atom {
     void (*destroy)(Mp4Atom *self);
 };
 
-struct Mp4MvhdAtom : Mp4Atom {
+struct Mp4MvhdAtom {
+    u32 type;
+    u8 uuid[16];
+    u32 size;
+    u64 size64;
+    u32 bytes_read;
+    u32 bytes_written;
+    const char *name;
+    Mp4Atom *super;
+    int (*create_from)(Mp4Atom *self, Mp4Atom *proto, Mp4Stream *is);
+    const char *(*get_name)(Mp4Atom *self);
+    int (*serialize)(Mp4Atom *self, char *buf);
+    int (*calc_size)(Mp4Atom *self);
+    void (*destroy)(Mp4Atom *self);
     u32 version;
     u32 flags;
     u64 creation_time;
