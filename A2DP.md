@@ -703,16 +703,26 @@ Card 1095 on the car (io-media verbose, then Java media logs in `lsd.sh`, stock 
   both reach io-media as MME stop + new play (`Destroying nVAudio graph`), not as `0x50e`/`0x50f`.
 - PCM (`pss_pcm.cfg`): one graph stayed PLAYING for 80 s with `ROUTE 0 ADDED ::: 7 -> Enabled -> 1`, and the pause
   after it logged `Playspeed set to 0 at PTM 0`: the decoder never presented a sample. A `cat /dev/wms/player10`
-  with the graph closed gave 44.1 kHz 16-bit stereo PCM (music, lowpass at ~0.36 fs), so the stack's PCM output is
-  right and io-media's PCM path (format 31) is what fails.
-- SBC (`/HBpersistence/a2dp_sbc`): MME stops and rebuilds the Bluetooth graph every 2-8 s (graph #10 within 2
-  minutes), each time right after `HBWMS_STATE_CHANGE_MEDIA`. The stop op's `0x514` pauses the phone and the
-  next start resumes it, so the stream never settles; io-media's reader sits REPLY-blocked on PSSBSSProcess.
+  with the graph closed gave 44.1 kHz 16-bit stereo PCM (music, lowpass at ~0.36 fs), so the stack's PCM format is
+  right. That `cat` ran 8 s but got only 335868 bytes (1.9 s) and then blocked: the stack delivered a backlog, not a
+  continuous stream.
+- SBC (`/HBpersistence/a2dp_sbc`): graphs #1-#4 were rebuilt within 15 s, each by an MME `_play` (`play_stop`, then
+  `_getgraph`). `HBWMS_STATE_CHANGE_MEDIA` follows the `DCMD STOP`, so it is a result, not the trigger. The rebuilds
+  line up with Java calls: `call resume` at 20.6 s and 25.1 s (after device state s1 and s4) and the user's two
+  `skip(fwd)`. Java calls `set active media` once, so `setMedium` / `streamMediumReady` runs once and is not a loop.
+- Graph #5 then stayed PLAYING for 35 s (01:09 to 01:44) with no rebuild, and a `HBWMS_STATE_CHANGE_POSITION`
+  about once a second, so the phone was playing. The pause at 01:44 logged `Playspeed set to 0 at PTM 0`, then
+  `OnDemuxEnd` / `SUPRESSED INPUT_EOF`. Not one sample reached the renderer. PCM showed the same over 80 s. Ending
+  the rebuilds therefore does not bring audio back.
+- io-media's reader sits REPLY-blocked on PSSBSSProcess while the graph plays. `MediaRm_RingPush` calls the ring's
+  notify, and `MediaRm_ReplyPending` answers a parked read with the data. So a blocked reader means no push to the
+  sink ring: the stack gets no AVDTP media or doesn't decode it into the ring while io-media holds the device.
 - Java: c20 for MS-11 is requested, paused by the audio management and released during startup, then established
-  and faded in (`audio for MS-11 audible`) from the first device-list update on. The HMI makes no play or stop call
-  of its own during the restarts; MME's state goes s1, s3, s2, s3, s4, s3. MME logs nothing to slog at this level.
-- Next: find what restarts the track on a media-state change (MME `mss_bluetooth` or `setMedium` /
-  `streamMediumReady`, which starts a new track session on every call), and why PCMDEC presents nothing.
+  and faded in (`audio for MS-11 audible`) from the first device-list update on. MME logs nothing to slog at this
+  level.
+- Next: show whether AVDTP is started and media packets reach the stack while a graph is PLAYING (count the sink
+  ring pushes or the `a2dp_avdtpEvent` start/suspend events). Only once data flows does the SBC/PCMDEC path in
+  io-media matter.
 
 ### Deferred / incomplete feature paths
 
