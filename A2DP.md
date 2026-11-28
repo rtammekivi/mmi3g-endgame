@@ -59,6 +59,24 @@ branch (sections 4, 5), `graph_input_restore`, the HFP and reconnect items of se
 `PSSBSSProcess.sh` no longer runs `/HBpersistence/startUsrPssBss.sh`, so a hook left by the earlier cards cannot
 start the stack with their config.
 
+### Car run (2026-11-28)
+
+Card a2dp_1 flashed, `lsd.sh` edited live over serial. Serial log only (no verbose io-media, no native trace).
+
+- Without `-Dmedia.config.bt=installed` there is no Bluetooth source and pairing offers handsfree only. With it the
+  source appears and the phone shows media audio connected.
+- Boot auto-play of the Bluetooth source before the phone streams: `attach_input` fails (`No bluetooth device
+  available`, `nvaudio_attach_input.cc:178`), `a2dp_set_device` destroys the graph with `a2dp_status_thread` still
+  running. Every later Bluetooth graph that boot fails in `MmFindFilter(..., "wms_control")` with errno 30, source
+  switches included. Restart is the only recovery.
+- With the phone already streaming the graph comes up on every source switch: `wms_control: opened
+  /dev/wms/player10`, `Opening file /dev/wms/player10, sampling rate = 44100, ... 2`, no error after. No audio.
+- `wms_control` devctls `0x514` and `0x50D` return 25 on every open and play, while `0x4004051e`, `0x400c0520` and
+  `0x4004051f` succeed. 25 is the `default:` of `MediaRm_io_devctl` (stock bytes, not relinked), so the handler does
+  not see those dcmds as `0x514`/`0x50d`. Not traced further.
+- Open: whether the no-audio is the mixer route (2026-11-13 runs) or the failed transport devctls. Next run needs
+  verbose io-media (`-G mixer,verbose=4`) and the native trace for the c21 connection.
+
 ### Potential bugs (static review, 2026-11-26)
 
 Found by reading the code paths of a2dp_1; none has been seen on the car. Drop an entry when the car run settles it.
