@@ -839,6 +839,16 @@ the old-SDK one (test-dev-nvram, ipc-test).
      the switch. A trailing `default:` of its own, `continue`, or no default each move a label.
    - At `-O0`, `!(x & (1 << n))` folds into `(x >> n) & 1` (`neg`, `shad`, `xor #1`, `and #1`); a cast on the
      shift, `!(x & (unsigned)(1 << n))`, keeps the `shld` mask and `and`.
+   - GCC 3.3 `-O0` (dspwatch): a `switch` index gets a frame slot after all the variables, inner switches before
+     outer ones (in the order the switches end), and the return value a slot after those. `x = f()` where `f`'s
+     return type differs from `x`'s (an `int` into an `unsigned`) computes `x`'s address before the call. File-scope
+     statics in `.bss` follow declaration order.
+   - GCC 3.3 `-O0`: a constant pool that lands 12 bytes off in a long function is a branch counted differently by
+     `sh_reorg`'s `find_barrier`: a conditional branch counts 6 bytes, a jump over 990 bytes away 14. `if (err) goto
+     fail; break; fail:` threads into one conditional branch that is later split as a far branch.
+   - A large data blob in a C object (a DSP image in dspwatch) is read from the firmware at build time:
+     `tools/symbytes.py <elf> <symbol> <out.inc>` writes the symbol's bytes as an initializer list for
+     `#include` inside the array definition.
 6. GCC 2.95 `-O`/`-O1` (testapp-*, QNX's MME code; section 8 has more). Flag clues: register allocation with a frame
    pointer and every delay slot a `nop` → `-O -fno-delayed-branch`; function address loaded right before each `jsr`
    but still hoisted out of loops → `-fno-function-cse`. Each `-O2` sub-flag broke other functions. Source shapes:
