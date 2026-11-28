@@ -1,2 +1,6 @@
 == park/_ZN16CHBMediaDriveCRC7calcCRCERKNS_17CHBCRCLookupTableEPKhj
 @half f550 f5cc
+== park/_ZN22CHBMediaDriveSenseData7setDataEPKhj
+@half 1f714 1f73c
+@word 1f73c
+@word 1f740

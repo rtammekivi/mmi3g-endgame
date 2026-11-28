@@ -39,7 +39,7 @@ Bodies spliced from `layout/srv-drvflsh.park`:
   Tried the declaration order of `crc`, `index` and `i`, `for` against `while`, a `value` local and both
   `getValue` shapes (an early `return` or `?:` is much worse).
 
-- `CHBMediaDriveSenseData::setData` (0x0805f714, unit at 0x0805f618): 11 of 24 halfwords differ in the best shape
-  (`int valid = (data != 0 && size != 0);` then the clamp and `memcpy`, else `memset`). The firmware keeps `this` in
-  `r3`, `mSize` in `r1`, clamps `size` in `r6` and reloads `mpData` (`@(8,r3)`) in `memcpy`'s delay slot; plain `&&`
-  as the condition adds an `extu.b`.
+- `CHBMediaDriveSenseData::setData` (0x0805f714): 11 of 24 halfwords differ. The firmware computes `(data != 0) &
+  (size != 0)` with two `negc` (any of `bool valid = ... && ...`, `&` or a plain `&&` gives that), keeps `this` in
+  `r3`, `mSize` in `r1` and clamps `size` in `r6`, and reloads `mpData` (`@(8,r3)`) in `memcpy`'s delay slot; ours
+  clamps in `r3` and loads `mpData` once. A `?:` clamp in the call is worse.

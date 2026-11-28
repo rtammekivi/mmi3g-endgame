@@ -22,8 +22,13 @@ CHBMediaDriveSenseData::~CHBMediaDriveSenseData()
 
 void CHBMediaDriveSenseData::setData(const unsigned char *data, unsigned int size)
 {
-    int valid = (data != 0 && size != 0);
-    if (valid) { if (size > mSize) size = mSize; memcpy(mpData, data, size); } else memset(mpData, 0, mSize);
+    bool valid = (data != 0 && size != 0);
+    if (valid) {
+        if (size > mSize)
+            size = mSize;
+        memcpy(mpData, data, size);
+    } else
+        memset(mpData, 0, mSize);
 }
 
 bool CHBMediaDriveSenseData::isValid() const
