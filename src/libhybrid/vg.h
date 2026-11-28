@@ -73,5 +73,6 @@ extern VGPaint vgCreatePaint(void) __asm__("FUN_00029b24");
 extern void vgDestroyPaint(VGPaint paint) __asm__("FUN_00029bd0");
 extern void vgSetPaint(VGPaint paint, int modes) __asm__("FUN_00029c64");
 extern void vgSetColor(VGPaint paint, unsigned rgba) __asm__("FUN_00029df4");
+extern unsigned vgGetColor(VGPaint paint) __asm__("FUN_00029f1c");
 
 #endif

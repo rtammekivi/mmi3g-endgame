@@ -194,6 +194,8 @@ object gradientpaint .text 0000f7e0 0000ffb0 .rodata 00047c6c 00047cc8
 object graphics2d .text 0000ffb0 00011020 .rodata 00047cc8 00047e14 .data 0004b9f8 0004ba1c .bss 0004bdc8 0004bdd8
 object lineargradientpaint .text 00011020 00011134 .rodata 00047e14 00047e30 .bss 0004bdd8 0004bde8
 object paint .text 00011134 000112b0
+object radialgradientpaint .text 00012154 0001239c .bss 0004bde8 0004be24
+object solidpaint .text 0001239c 00012408
 object @libimg .text 00046bbc 00046bbc
 textalign 2
 gotwalk single

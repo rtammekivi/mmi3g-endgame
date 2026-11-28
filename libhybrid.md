@@ -41,6 +41,9 @@ generated from the firmware file.
   `r1` to `r0` in `setPaint`.
 - `graphics2d.c` (`0xffb0`-`0x11020`, `.rodata` `0x47cc8`-`0x47e14`, `.data` the flip matrix `0x4b9f8`-`0x4ba1c`,
   `.bss` the clear colour `0x4bdc8`-`0x4bdd8`).
+- `lineargradientpaint.c`, `paint.c`, `radialgradientpaint.c` and `solidpaint.c` follow; `Path` (`0x112b0`-`0x12154`)
+  between them is still asm. The parameter arrays of the gradient setters are function-scope statics in `.bss`.
+  `solidpaint.c` ends at `0x12408`; what follows up to `Transform` (`0x13690`) is not placed yet.
 
 ## Parked
 
