@@ -41,7 +41,7 @@ or the code show to be required:
 
 | Where | Fix | Evidence |
 |---|---|---|
-| `src/a2dp-config/pss.cfg` → efs-system `etc/pss.cfg`, started by `PSSBSSProcess.sh` | A2DP/AVRCP in `Bluetooth.Services`, external SBC decoder, device list `/HBpersistence/bss_a2dp.ddb`, device name `player10` | the config of the 2026-11-13 runs, unchanged |
+| `src/config/pss.cfg` → efs-system `etc/pss.cfg`, started by `PSSBSSProcess.sh` | A2DP/AVRCP in `Bluetooth.Services`, external SBC decoder, device list `/HBpersistence/bss_a2dp.ddb`, device name `player10` | the config of the 2026-11-13 runs, unchanged |
 | `mme_data.sql` | slot `/dev/wms/player10`, type 9 | section 2; `player10` is the name the car runs used |
 | `lsd.sh` | `-Dmedia.config.bt=installed` | no Bluetooth source and handsfree-only pairing on the car without it (2026-11-28) |
 | PSSBSSProcess `history_event.c` | no connection history for A2DP/AVRCP services | HMI looped on those entries (car, 2026-11-13) |
@@ -74,8 +74,21 @@ Card a2dp_1 flashed, `lsd.sh` edited live over serial. Serial log only (no verbo
 - `wms_control` devctls `0x514` and `0x50D` return 25 on every open and play, while `0x4004051e`, `0x400c0520` and
   `0x4004051f` succeed. 25 is the `default:` of `MediaRm_io_devctl` (stock bytes, not relinked), so the handler does
   not see those dcmds as `0x514`/`0x50d`. Not traced further.
-- Open: whether the no-audio is the mixer route (2026-11-13 runs) or the failed transport devctls. Next run needs
-  verbose io-media (`-G mixer,verbose=4`) and the native trace for the c21 connection.
+- Verbose io-media (`verbose = 4` in `iom.cfg`): the Bluetooth graph reaches PLAYING with `ROUTE 0 ADDED ::: 7 ->
+  Enabled -> 1` on `DSPOUT_TDM1_51_SAD` and no other graph on that output. Not the mixer route.
+- Java media logs (`-DSLOG=...,App.Media.Audio=5,...` in `lsd.sh`): c21 is requested, started and faded in (`audio
+  for MS-11 audible`) while io-media plays on the MME output, which jukebox, SD and USB reach through c20.
+
+Card 1091 (Bluetooth source on c20, `ExternalSource.java` case 11):
+
+- c20 is established and audible for MS-11, io-media still PLAYING on the same route. No audio.
+- The phone's AVRCP connect (service `0x40000`) is refused (`Incoming request accepted: false`): the HMI's allowed
+  mask is `0x1FFFFF & <stack's supported profiles>`, and `updateSupportedBTProfiles` adds `0x400 | 0x40000` for AMI
+  only to the SDP mask.
+- The HMI shows the phone disconnected while the phone shows A2DP connected. `DeviceAddressProfileMap`
+  `isAtLeastOneProfileActive` counts a profile only with state 2; A2DP, both AVRCP and HFP all stay at state 1
+  (`Connected mask: 0`). Open whether the stack ever reports state 2 to the HMI.
+- Open: whether audio reaches the DSP at all; the stack's AVRCP handle (`rcHandle`) and the `0x514`/`0x50D` 25.
 
 ### Potential bugs (static review, 2026-11-26)
 
