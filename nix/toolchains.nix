@@ -220,6 +220,7 @@ rec {
   '';
   gcc-3_4_4-sjlj = (gcc34 "3.4.4").overrideAttrs (o: {
     pname = "gcc-sh-sjlj";
+    patches = o.patches ++ [ ../patches/gcc/psp3/gcc-3.4.4-sh-qnx-bool-size.patch ];
     buildPhase = builtins.replaceStrings [ "--disable-threads" "gcc_cv_as_leb128=yes" ]
       [ "--disable-threads --enable-sjlj-exceptions" "gcc_cv_as_leb128=no" ] o.buildPhase;
   });
