@@ -28,7 +28,11 @@ generated from the firmware file.
   The empty string and `hgiEndian` are plain `.rodata` behind the merged strings, in the order GCC emits them: a
   file-scope `static const` where it is defined, a literal with its function. That `.rodata` sitting between
   strings is what ends the object at `0xe688`: ld only drops duplicate strings and keeps each object's in place.
-- `gf.c` (from `0xe688`, `.rodata` from `0x47bf8`, `.data` from `0x4b9bc`) is the gf/EGL display backend.
+- `gf.c` (`0xe688`-`0xf318`, `.rodata` `0x47bf8`-`0x47c64`, `.data` from `0x4b9bc`) is the gf/EGL display
+  backend and the directory listing. Its `"."` is a `static const char[]`: as a literal ld would merge it into the
+  tail of platform's `"...file."` strings. `"error with clock"` has no user left and is a top-level `.string`.
+- `sys.c` (`0xf318`-`0xf7e0`, `.rodata` `0x47c64`-`0x47c6c`) wraps threads, mutexes, condition variables, the
+  console and slog output and `malloc`.
 
 ## Parked
 
@@ -54,3 +58,6 @@ generated from the firmware file.
   callee-saved register first (`mov r5,r10; mov r4,r9`, `mov r6,r9` ahead of `r4`, `r5`), ours in order. A
   `p = d->p` local, assigning the allocation as a statement, local order, `&`/`|` conditions, a local copy of the
   parameter and a K&R definition with the declarations reordered don't move it.
+- `hgListScan` (202 of 250, most of it a shift): the original keeps a `0` in `r13` for both the allocator's stack
+  argument and `n->next`, which pushes `suffix` into `fr13`. Ours loads `0` twice. A zero local in the loop or at
+  function scope is propagated away.

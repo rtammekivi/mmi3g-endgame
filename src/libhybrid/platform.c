@@ -648,12 +648,12 @@ typedef struct HGIImageLib {
     pthread_mutex_t mutex;
 } HGIImageLib;
 
-extern int hgMutexCreate(pthread_mutex_t *m) __asm__("FUN_0000f4f8");
-extern void hgMutexDestroy(pthread_mutex_t *m) __asm__("FUN_0000f528");
-extern int hgMutexLock(pthread_mutex_t *m) __asm__("FUN_0000f550");
-extern int hgMutexUnlock(pthread_mutex_t *m) __asm__("FUN_0000f578");
-extern void *hgSysMalloc(int size) __asm__("FUN_0000f780");
-extern void hgSysFree(void *p) __asm__("FUN_0000f7a8");
+extern int hgMutexCreate(pthread_mutex_t *m);
+extern void hgMutexDestroy(pthread_mutex_t *m);
+extern int hgMutexLock(pthread_mutex_t *m);
+extern int hgMutexUnlock(pthread_mutex_t *m);
+extern void *hgSysMalloc(int size);
+extern void hgSysFree(void *p);
 
 HGIImageLib *hgiCreate(void *ctx);
 void hgiDestroy(HGIImageLib *l);

@@ -54,3 +54,11 @@
 	.long	eglMakeCurrent@PLT-(hgfMakeCurrent+0x74-(.))
 	.long	eglGetError@PLT-(hgfMakeCurrent+0x7a-(.))
 	.long	gf_context_set_surface@PLT-(hgfMakeCurrent+0x9c-(.))
+== park/hgListScan
+@half f0e4 f2a4
+	.long	opendir@PLT-(hgListScan+0x7e-(.))
+@half f2a8 f2b0
+	.long	lstat@PLT-(hgListScan+0xba-(.))
+@half f2b4 f2d4
+	.long	readdir@PLT-(hgListScan+0x174-(.))
+	.long	closedir@PLT-(hgListScan+0x184-(.))

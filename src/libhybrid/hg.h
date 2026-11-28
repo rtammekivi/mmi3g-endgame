@@ -19,6 +19,13 @@ extern int hgErrorInit(HGError *e) __asm__("FUN_00019b98");
 extern int hgErrorSet(HGError *e, int code, const char *msg) __asm__("FUN_00019bb0");
 extern int hgErrorReport(HGError *e, void *ctx) __asm__("FUN_00019be4");
 
+extern unsigned hgStrLen(const char *s) __asm__("FUN_0001c338");
+extern void hgStrCpy(char *d, const char *s) __asm__("FUN_0001c354");
+extern char *hgStrDup(const char *s, void *ctx) __asm__("FUN_0001c2e0");
+extern int hgStrAppend(char **ps, const char *s, void *ctx) __asm__("FUN_0001c37c");
+extern char *hgStrConcat(const char *a, const char *b, void *ctx) __asm__("FUN_0001c420");
+extern int hgStrEndsWith(const char *s, const char *suffix) __asm__("FUN_0001c4d8");
+
 extern void hgLog(int level, const char *msg) __asm__("FUN_0001d434");
 
 extern float hgByteToFloat(int b) __asm__("FUN_0001c700");
