@@ -2,7 +2,8 @@
 #include "dlist.h"
 
 struct a2dp_buf {
-    char pad0[12];
+    struct dl node;
+    int index;
     void *data;
     unsigned short len;
     unsigned short cap;
@@ -60,6 +61,20 @@ struct a2dp_srcParams {
     void *filter;
 };
 
+struct a2dp_audioCfg {
+    char name[0x100];
+    int f04;
+    int f08;
+    char f0c[0x100];
+    int f10;
+    int f14;
+    int f18;
+    int f1c;
+    int f20;
+    int outMode;
+    unsigned short rates[10];
+};
+
 struct a2dp_encoder {
     const char *name;
     int f04;
@@ -85,19 +100,19 @@ struct a2dp_encoder {
     unsigned short seq;
     int seqValid;
     int resample;
-    int padc18;
+    struct a2dp_buf *pool0;
     struct a2dp_bufq q0;
     struct a2dp_bufq q1;
     int n0;
     int n1;
-    int padc4c;
+    struct a2dp_buf *pool2;
     struct a2dp_bufq q2;
     struct a2dp_bufq q3;
     unsigned short rate;
     short padc7a;
     int n2;
     int n3;
-    int padc84;
+    struct a2dp_buf *pool4;
     struct a2dp_bufq q4;
     struct a2dp_bufq q5;
     int n4;
@@ -139,19 +154,19 @@ struct a2dp_decoder {
     char pad851[3];
     int f854;
     int resample;
-    int pad85c;
+    struct a2dp_buf *pool0;
     struct a2dp_bufq q0;
     struct a2dp_bufq q1;
     unsigned short rate;
     short pad88a;
     int n0;
     int n1;
-    int pad894;
+    struct a2dp_buf *pool2;
     struct a2dp_bufq q2;
     struct a2dp_bufq q3;
     int n2;
     int n3;
-    int pad8c8;
+    struct a2dp_buf *pool4;
     struct a2dp_bufq q4;
     struct a2dp_bufq q5;
     int n4;

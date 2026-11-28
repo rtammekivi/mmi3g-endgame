@@ -1121,3 +1121,10 @@ noted. Halfword and line counts are the size of the difference.
 - bt_hciConnRequest (081ee1b4, C in out/wip/h3d): 3 halfwords; in the reject block the original puts the
   bt_connRejBusy address in r2 and the 13 in r1, ours swaps them. A char/array/volatile/bt_glob-offset busy, a struct
   around bt_connRej, a shared `n` tail and inlining the reject block into the SCO branch tried.
+- a2dp_srcInit (082047a8, C in out/wip/a2dp_srcInit.c): a2dp_sinkInit's C with the encoder's sizes (buffers of f1c,
+  q4 pool f20 x 2*f1c, q4.semB/q5.semA counted from f20, baseRate zeroed) gives the right code apart from
+  register allocation: the original gives the helper's zero r9 and the d copy r10 (ours r10/r9), d r11 and malloc
+  r12, keeps the `d + 0xd3c` base of outL/outR/running in r13 and spills the 0xc3c and 0xbfc bases, so MutexInit's
+  address stays in r13. Ours spills 0xd3c and keeps 0xc3c. Writing the malloc result through a local moves the
+  0xd3c base after the call as in the original; zero-store orders, `running` at every position and the pool
+  callocs outside the helper tried.

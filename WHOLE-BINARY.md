@@ -2791,6 +2791,16 @@ section 5 hold the earlier ones.
   `CAudioManagementPresCtrl`).
 - A virtual call whose vtable load comes before the store of its by-reference argument passes a compound literal
   (`requestRequestConnection((CConn){6})`); a named local or a constructor temporary stores the argument first.
+- A `mov #1,rN; tst rN,rN` test that survives optimization is a local set once to a constant (`int ok = 1;`) whose
+  pseudo got no hard register: reload puts the constant back at the use. A `bt` over a `bra` to a large block that
+  comes after a small one is `if (ok == 0) { small } else { large }` with the large arm out of `bt` range
+  (a2dp_sinkInit).
+- A loop body that copies its struct pointer into a second call-saved register halfway and uses both from then on is
+  a static helper taking the pointer, inlined because it is called once; a `return` in the helper is the jump to the
+  loop's increment (a2dp_sinkInit).
+- `s->buf.data = f(...)` computes the field's base address before the call when the offset needs a new base; an
+  original that adds the base only after the call stores through a local (`p = f(...); s->buf.data = p;`)
+  (a2dp_srcInit).
 
 ### QNX GCC 2.95 `-O1` (QNX MME code: mme-becker, iofs-pfs)
 

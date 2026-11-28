@@ -4172,6 +4172,7 @@
 082038e0 src/PSSBSSProcess/a2dp_lock.c
 08203938 src/PSSBSSProcess/a2dp_sinkStop.c
 08203d18 src/PSSBSSProcess/a2dp_srcStop.c
+08204104 src/PSSBSSProcess/a2dp_sinkInit.c
 08204e3c src/PSSBSSProcess/a2dp_sbcSetup.c
 08204f88 src/PSSBSSProcess/a2dp_channelModeStr.c
 08204fd8 src/PSSBSSProcess/a2dp_codecParams.c
