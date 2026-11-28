@@ -635,8 +635,12 @@ the old-SDK one (test-dev-nvram, ipc-test).
      with a narrower return type than the function (`unsigned char` for a 0/1 result, `char g()` under `int f(p) {
      return g(p); }`, obsrv_close), call through a local pointer initialised to the callee (SH only sibcalls a known
      callee decl, and CSE still loads its literal; MediaRm_io_close_ocb), or make the function `int` and let it fall
-     off the end after the call (btmgr_scoDefaultPktType). A void call at the very end that stays a `jsr` while its
-     neighbours tail-call means the file was compiled with `-fno-optimize-sibling-calls` (sdap_sendRequest).
+     off the end after the call (btmgr_scoDefaultPktType). When no return-position call in the whole function is a
+     sibcall and every result reaches the shared epilogue in r0, a local's address held in a pointer (`int *p = &t;
+     switch (*p)`) does it: the sibcall pass runs before CSE and sees the ADDRESSOF outside a MEM, which turns
+     sibcalls off for the function, and purge_addressof later keeps `t` in a register (btvnd_stop). A void call at
+     the very end that stays a `jsr` while its neighbours tail-call means the file was compiled with
+     `-fno-optimize-sibling-calls` (sdap_sendRequest).
    - A constant hoisted into a callee-saved register before a loop (`mov #2,r11` feeding `*status = 2`) comes from
      the same store written in two separate branches inside the loop; a field pointer copied before a loop is
      loop.c hoisting an invariant load (`r->data[i]` read in the loop, not a local `p`; avctp_vendorRsp). `a | b` between two compares gives the
