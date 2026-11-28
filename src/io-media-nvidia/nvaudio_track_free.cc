@@ -78,14 +78,16 @@ struct track_info {
 struct nv_track {
     void *owner;
     struct nv_drv *drv;
-    char pad[20 - 8];
+    int x8;
+    void *graph;
+    void *filter;
     char ptm_mutex[8];
     char file_mutex[8];
     char mutex[8];
     char ev_mutex[8];
     char ev_cond[8];
     char cond[8];
-    char pad2[72 - 68];
+    int status_thread;
     int thread_a;
     int thread_b;
     char pad3[88 - 80];
@@ -129,6 +131,10 @@ void free(void *p);
 int pthread_join(int t, void **v);
 int pthread_mutex_destroy(void *m);
 int pthread_cond_destroy(void *c);
+int pthread_mutex_lock(void *m);
+int pthread_mutex_unlock(void *m);
+int pthread_cond_signal(void *c);
+int MmDestroyGraph(void *graph);
 void *memset(void *d, int c, unsigned n);
 int MmPause(void *x);
 int MmResume(void *x);
@@ -188,6 +194,15 @@ void nv_track_free(struct nv_track *t)
 {
     struct nv_drv *d = t->drv;
 
+    if (t->filter) {
+        pthread_mutex_lock(t->ev_mutex);
+        t->filter = 0;
+        pthread_cond_signal(t->ev_cond);
+        pthread_mutex_unlock(t->ev_mutex);
+        pthread_join(t->status_thread, 0);
+        MmDestroyGraph(t->graph);
+        t->graph = 0;
+    }
     TRACE(0, msg_track_free, t->id);
     nv_lock(d->mutex, msg_drv_mutex, src_file, 1828);
     t->b.flags |= 0x200;

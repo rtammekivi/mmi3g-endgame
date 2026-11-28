@@ -93,16 +93,21 @@ int a2dp_set_device(struct a2dp *c, const char *device)
         name = (char *)device;
     }
     if (c->graph) {
-        if ((c->run.b && __builtin_strcmp(c->run.b, name) == 0) || (c->run.a && __builtin_strcmp(c->run.a, name) == 0))
+        if ((c->run.b && __builtin_strcmp(c->run.b, url) == 0) || (c->run.a && __builtin_strcmp(c->run.a, url) == 0)) {
+            free(url);
             return 0;
+        }
+        free(url);
         graph_set_error(c, 0x10, msg_a2dp_graph_already_running);
         goto fail;
     }
     if (!(c->graph = MmCreateGraph(str_a2dp_player))) {
+        free(url);
         graph_set_error(c, *__get_errno_ptr(), msg_a2dp_mmf_control_graph_create_failed);
         goto fail;
     }
     if (!(c->filter = MmFindFilter(c->graph, str_wms_control))) {
+        free(url);
         err[0] = *__get_errno_ptr();
         iom_set_error(c->owner, err, msg_couldn_t_load_the_wms_control_filter);
         goto destroy;

@@ -111,7 +111,9 @@ while read -r addr src rest; do
     done
     [ -n "$flags" ] || flags=$(sed -n 's|^/\* \(asmtree-\)\{0,1\}cflags: \(.*\) \*/$|\2|p' "$root/$src" | head -1)
     redef=$(sed -n 's|^/\* asmtree-syms: \(.*\) \*/$|\1|p' "$root/$src" | tr ' ' '\n' |
-        awk -F= '$1 !~ /^(FUN|d|s)_[0-9a-f]{8}$/ && $2 != "" {a=sprintf("%08x", strtonum($2)); printf " --redefine-sym=%s=%s_%s", $1, (strtonum($2) < 0x093caf60 ? "FUN" : "d"), a}')
+        awk -F= '$1 !~ /^(FUN|d|s)_[0-9a-f]{8}$/ && $2 != "" {a=sprintf("%08x", strtonum($2)); t=(strtonum($2) < 0x093caf60 ? "FUN" : "d") "_" a; if (!(t in seen)) printf " --redefine-sym=%s=%s", $1, t; seen[t]=1}')
+    sets=$(sed -n 's|^/\* asmtree-syms: \(.*\) \*/$|\1|p' "$root/$src" | tr ' ' '\n' |
+        awk -F= '$1 !~ /^(FUN|d|s)_[0-9a-f]{8}$/ && $2 != "" {a=sprintf("%08x", strtonum($2)); t=(strtonum($2) < 0x093caf60 ? "FUN" : "d") "_" a; if (t in first) printf "\t.set %s, %s\n", $1, first[t]; else first[t]=$1}')
     cc=$GCC_3_4_4/gcc
     cflags=()
     asflags=()
@@ -140,6 +142,7 @@ while read -r addr src rest; do
     fi
     "$cc/xgcc" -B"$cc/" -m4 -ml -fno-leading-underscore -I"$(dirname "$root/$src")" "${cflags[@]}" \
         -S -o "c/$name.s" "$root/$src"
+    [ -z "$sets" ] || printf '%s\n' "$sets" >> "c/$name.s"
     "${as[@]}" --isa=sh4 "${asflags[@]}" -o "c/$name.o" "c/$name.s"
     [ -z "$redef" ] || sh4-unknown-linux-gnu-objcopy $redef "c/$name.o"
     sh4-unknown-linux-gnu-nm -g --defined-only "c/$name.o" | awk '{print $3}' | sort -u |

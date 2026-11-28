@@ -3252,6 +3252,10 @@ int _restoreinput(struct cc *cc)
     struct iom_time time;
     char *url;
 
+    if (bt_track(&cc->trk)) {
+        cc->x25d0 = 0;
+        return 0;
+    }
     if (VERBOSE > 2)
         MME_LOG(5, "graph_input_restore", 4749, 3, "Attempting to restore playing track %llu to input queue.", cc->trk.fid);
     if (iom_set_play_speed(cc->graph, 0) == -1) {

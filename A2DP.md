@@ -603,3 +603,96 @@ path index, the play position, medium and video info assignments, the model's `s
 file name setter (`mme/CPMMEPlayer.cc`, `mme/CPDvdPlayer.cc`, `mme/CPMediaPlayerModel.cc`, `mme/CPFolderPath.cc`
 and the like), and `CLastMode::makeEmpty` (`mme/CLastMode.cc`). Its playlist `clear` and `append` are
 C++ too (`mme/CPlaylist.cc`), and so is the `hb` client lookup and send under them (`hb/CHBStubBase.cc`).
+
+## Antigravity findings (main `a6525be13`, 2026-11-28)
+
+Static audit of `main` (version 1092) against `source` across config, `PSSBSSProcess`, `io-media-nvidia`,
+`mme-becker`, `MMI3GApplication` and `lsd.jxe`.
+
+### Broken / missing critical paths
+
+1. **Graph teardown UAF and leak on every source switch or replay (`io-media-nvidia`):**
+   - `a2dp_player`'s graph method table (`0x0829ba68` slot 1) uses `nv_track_free` (`0x080585cc`,
+     `src/io-media-nvidia/nvaudio_track_free.cc:187-222`).
+   - Commit `a6525be13` fixed only the failed-attach cleanup in `a2dp_set_device.c`. On normal graph teardown
+     (`_destroygraph` → `nv_track_free`, triggered on every source switch and every BT replay because
+     `mme-becker/cc.c:2162` `_samegraph` returns `0` when `state == 5`):
+     - `MmDestroyGraph` is never called on `t->mm` (`+0x0c`), leaking the MMF graph, `wms_control` filter,
+       `/dev/wms/player10` fd and `wms_poller` thread.
+     - `a2dp_status_thread` (`+0x44`) is never stopped or joined (`nv_track_free` skips `+0x44` via `pad2` and
+       only joins `thread_a`/`thread_b` at `+0x48`/`+0x4c`).
+     - `nv_track_free` destroys `ev_mutex`/`ev_cond` (`+0x2c`/`+0x34`, the `bt_mutex`/`cond` `a2dp_status_thread`
+       waits on) and calls `free(t)` while `a2dp_status_thread` is still running and waking every 500 ms.
+2. **Next/Previous track never reaches MME (`MMI3GApplication`):**
+   - `AudioStreamContent.java` (`BtKeys`) sends DSI `skip(0/1)` and `mme-becker/cc.c` patches `_msgnext`/`_msgprev`,
+     but `CPMediaPlayerPresCtrlDefaultImpl::requestSkip` (`src/MMI3GApplication/mme/CPMediaPlayerPresCtrlDefaultImpl.cc:192-245`)
+     takes the `!buttons` path for `m_deviceType == 9`.
+   - With Bluetooth's 1-row tracksession (`m_count == 1`, `m_index == 1`), once `m_player->m_118 == 2 && m_player->m_120 == 2`
+     and `random == 0`, both `mode == 0` (`m_count != m_index` false) and `mode == 1` (`m_index != 1` false) fall
+     through to `m_activeCtrl->skipFolder` (`CPMediaPlayerDefaultCtrl::skipFolder`, `FUN_0879cb58` in
+     `src/MMI3GApplication/leaf/fields.cc:3208`), which is an empty stub `{ }`. `m_player->skip(0/1, 0)` is never
+     called.
+3. **Same-graph `a2dp_set_device` mismatch and unpatched `_restoreinput` (`io-media-nvidia`, `mme-becker`):**
+   - `a2dp_set_device.c:86-100` compares `c->run.a`/`c->run.b` against `name` (`"wms:/dev/wms/player10"`), but
+     `attach_input` (`nvaudio_attach_input.cc:151-154`) strips `"wms:"` before storing `next_path`/`current`. Any
+     second `iom_set_device` on a live graph therefore fails with `0x10` ("a2dp graph already running") and leaks
+     `url`.
+   - `_restoreinput` (`graph_input_restore`, `mme-becker/cc.c:3249-3309`) still uses `play_url` (no `wms:` prefix)
+     with `iom_attach_input`.
+4. **AVRCP connect dependency and `MmStart`→`MmResume` race (`lsd`, `io-media-nvidia`, `PSSBSSProcess`):**
+   - `BluetoothDefaultListener.updateTranslate(..., int)` (`:159-166`) still passes `false` so `checkAudioProfile`
+     (`ConnectAvrcpTarget2Command`) never runs, and `pss.cfg` keeps `Media1.ControllerAutoConnect = 0`. Accepting
+     incoming `0x40000` in `BluetoothItemManager.java:132` only works if the phone initiates AVRCP itself;
+     otherwise `m->handle == -1` and `MediaRm_io_devctl` returns `89` (`ENOTTY` = 25).
+   - In `nvaudio_track_open.cc:295-310`, `MmStart` (`wms_open`, `wms_device.c:158`) sends `0x514`
+     (`MEDIA_COMMAND_STOP`) and then immediately calls `nv_set_speed(t->mm, 1000)` → `MmResume` (`0x08089480`,
+     `wms_stop.c:51-65`). If `0x4004051f` runs before `MediaRm` receives the async GCF `MediaState` (`3` =
+     `STOPPED`), it sends `0x50d` (`MEDIA_COMMAND_RESUME`) instead of `0x50a` (`MEDIA_COMMAND_START`), which
+     `sMediaPlayer_SendCommand.c:161-185` `case 5` rejects with `ret = 3` (`MEDIA_CTRL_PARAMETER_ERROR`) while
+     `playStatus` is `0` or `3`.
+5. **External SBC decoder unverified on hardware (`pss.cfg`, `io-media-nvidia`):**
+   - `src/config/pss.cfg:393-398` uses `UseInternalSbcDecoder = NO` (raw SBC, format `36`, to `CMediaAudioSbcDsp`)
+     rather than stock `YES` (PCM). Card 1091 still had no audio with `c20` audible and the graph `PLAYING`; card
+     1092 has not yet confirmed audio output with AVRCP connected.
+
+Status on card 1092 (all checked against the code first):
+
+- 1: `nv_track_free` stops the status thread (`filter` cleared under `ev_mutex`, cond signalled, thread joined) and
+  destroys the MMF graph before anything else; the status thread no longer detaches itself.
+- 2: `requestSkip` calls `m_player->skip` directly for device type 9.
+- 3: `a2dp_set_device` compares the stored path with the stripped URL; `_restoreinput` only clears `x25d0` for
+  the Bluetooth track.
+- 4: the start (`FUN_08089480`, `wms_stop.c`) sends `0x50a` unless the state is seeking, so a stale state no longer
+  ends in a RESUME the player rejects. `nv_track_prepare` waits 15 s for the stream.
+- 5: `etc/pss_pcm.cfg` is `pss.cfg` with the stock decoder lines (internal SBC decoder, `SRC_Config1`).
+  `PSSBSSProcess.sh` uses it while `/HBpersistence/a2dp_pcm` exists: `touch` it or `rm` it over serial, then
+  restart. io-media then gets `BT@44100.16.2.PCM` (format 31, `PCMDEC`) instead of SBC.
+
+### Deferred / incomplete feature paths
+
+- **Track metadata:** `mme-becker/cc.c:177` (`handle_iom_ev_metadata`) drops updates after `md_synced == 1`;
+  `CPMediaPlayerDefaultCtrl::requestTrackInfo` (`:43-47`) returns an empty `CPMediaTrackInfo` without querying
+  `mmetemp.nowplaying`; `AudioStreamContent.java` does not populate a screen label or `trackNameLabel` for
+  `CombiHandler`.
+- **Phone-side stop/restart and disconnect:** `a2dp_status_thread.c:116-125` still has the dead `c->state == 1`
+  branch inside `state != c->state` / `state == 1`, and does not tear down on BT disconnect.
+- **Java HMI edge cases:** `AudioStreamContent.java` leaves `enableControls()` empty, skips `super.deactivate()`
+  in `deactivate()`, and `BtKeys.keyReleased` does not check `audioMgr.isStandbyMuted()`; FF/REW is unwired
+  (`nVAudio_send_command` only accepts cmd `0`/`1`); `ExternalSource.java:59` still sets `DEFAULT_CONTENT = 1`
+  for source 11 until slot type 13 loads.
+- **Reconnect & HFP preemption:** `CBluetoothPresCtrl.cc` has no `A2DP_SINK` reconnect list (ignition-cycle
+  reconnect depends on the phone); HFP interruption/resume is untraced and hits `_restoreinput`/`nv_track_free`.
+- **Persistent state caveats:** `mme_data.sql` only seeds `/dev/wms/player10` on a fresh MME DB;
+  `BSSService.DeviceListFilename = /HBpersistence/bss_a2dp.ddb` starts with no existing paired devices.
+
+### Verified complete / consistent in `main`
+
+- **Build & packaging:** `Makefile`, `tools/pack_fw.sh`, `src/config/build.mk`, `src/lsd/build.mk` and all four
+  `layout/*.pinned` files properly build and pack every changed binary, `lsd.jxe` and config file (`etc/pss.cfg`,
+  `PSSBSSProcess.sh`, `lsd.sh`, `mme_data.sql`).
+- **Native patch assumptions:** Every modified function is listed in its `.pinned` file; `s_095f44e0` is
+  `"select fid from library where msid=%lld and ftype=5"`, `d_095fb50c` is `vtable + 8` (`0x879760c`, matching
+  vptr), and `FUN_0879d0f0` dispatches to `setMedium`.
+- **Auto-play audio-order safety:** `AudioStreamContent` inherits `AbstractMultiMediaContent.audioEstablished`
+  (`:963-967`) and `audioAudible` (`:993-1003`), which call `play()` when `c20` comes up even if
+  `updatePlaybackState(1)` arrived earlier.

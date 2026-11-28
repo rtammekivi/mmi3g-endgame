@@ -52,7 +52,7 @@ int wms_stop(struct wms *h)
         pthread_mutex_unlock(&h->priv->mutex);
         return -1;
     }
-    if (h->priv->mode == 3) {
+    if (h->priv->mode != 4) {
         if (wms_dcmd(h->priv, 0x50a, 0, 0) != 0) {
             pthread_mutex_unlock(&h->priv->mutex);
             return -1;
