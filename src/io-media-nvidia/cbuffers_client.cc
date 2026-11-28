@@ -166,5 +166,11 @@ int cbuffers_fixed_destroy(CBuffersFixed *p)
     return cbuffers_destroy(p);
 }
 
+int cbuffers_fixed_get(CBuffersFixed *p, CBuffer **out) __asm__("FUN_08106bc0");
+int cbuffers_fixed_get(CBuffersFixed *p, CBuffer **out)
+{
+    return cbuffers_get(p, out);
+}
+
 __asm__(".set _ZN8CBuffersC2Ej, FUN_08105d00\n\t.set _ZTV14CBuffersClient, d_082b0b20\n\t"
         ".set _ZTV13CBuffersFixed, d_082b0b08");

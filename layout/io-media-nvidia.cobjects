@@ -399,6 +399,7 @@
 080e1140 src/io-media-nvidia/nv_vsink_msgs.cc
 080e1280 src/io-media-nvidia/nv_vsink_push.cc
 080e12e0 src/io-media-nvidia/nv_vsink_release.cc
+080e1300 src/io-media-nvidia/nv_vsink_step.cc .gcc_except_table=0837b9f8
 080e16a0 src/io-media-nvidia/nv_vsink_ctl.cc
 080e1920 src/io-media-nvidia/nv_vsink_proc.cc
 080e2240 src/io-media-nvidia/nv_ptr_queue_put.cc
