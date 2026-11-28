@@ -128,3 +128,6 @@ Bodies spliced from `layout/srv-drvflsh.park`:
   does (a local copy of `status4`, or assigning it, does not give it).
 - `CHBMediaDrivePanaYGFD13290::getMediaBCAcode` (0x08057e94): 1264 bytes against 1260, the same clamp of `code`
   as `FTenDVBase::getMediaBCAcode`.
+- `CHBMediaDrivePanaYGFD63790`: the same nine as `PanaYGFD13290` with the same differences, from `setActiveSlot`
+  (0x08059144) to `getMechanicalStatus` (0x0805c394); its source is `PanaYGFD13290`'s but for the temperature
+  functions and the one id string.
