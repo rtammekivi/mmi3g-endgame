@@ -13,3 +13,20 @@
 	.long	glTexParameterx@PLT-(hglTextureCreate+0xc6-(.))
 	.long	glTexParameterx@PLT-(hglTextureCreate+0xd2-(.))
 	.long	glTexImage2D@PLT-(hglTextureCreate+0xfa-(.))
+== park/hglDrawMesh
+@half d35c d508
+	.long	glShadeModel@PLT-(hglDrawMesh+0x40-(.))
+@half d50c d514
+	.long	glEnableClientState@PLT-(hglDrawMesh+0x52-(.))
+	.long	glShadeModel@PLT-(hglDrawMesh+0x5e-(.))
+	.long	glDisableClientState@PLT-(hglDrawMesh+0x66-(.))
+@half d520 d52c
+	.long	glBindTexture@PLT-(hglDrawMesh+0xbe-(.))
+	.long	glTexParameterx@PLT-(hglDrawMesh+0xd2-(.))
+	.long	glTexParameterx@PLT-(hglDrawMesh+0xe4-(.))
+	.long	glTexParameterx@PLT-(hglDrawMesh+0xfc-(.))
+	.long	glTexParameterx@PLT-(hglDrawMesh+0x10c-(.))
+	.long	glTexParameterx@PLT-(hglDrawMesh+0x11c-(.))
+	.long	glTexParameterx@PLT-(hglDrawMesh+0x12a-(.))
+@half d548 d550
+	.long	glDrawElements@PLT-(hglDrawMesh+0x170-(.))

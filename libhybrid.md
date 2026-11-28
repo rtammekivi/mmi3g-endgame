@@ -12,7 +12,7 @@ generated from the firmware file.
 - `.comment` has three `GCC: (GNU) 3.4.4` entries, so three C units at most; each C object brings one and unit0
   makes up the rest. Only the
   first unit with `.rodata` gets `.p2align 3`.
-- Code is GCC 3.4.4 `-O -fno-delayed-branch -fPIC`. `0x46bbc` to the end is a separately built non-PIC object
+- Code is GCC 3.3.5 `-O -fno-delayed-branch -fPIC` (see `build.sh`). `0x46bbc` to the end is a separately built non-PIC object
   (filled delay slots, text relocations), not yet looked at.
 - `jni.c` (`0x758c`-`0xc31c`, `.rodata` `0x47960`-`0x4797c`) is the JNI glue in one unit: the a2dg and hwg
   wrappers, the array and string accessors the core calls through the descriptors, and the `commons` natives.
@@ -36,3 +36,7 @@ generated from the firmware file.
 - `hglTextureCreate` (2 of 172): the original loads `0` into `r1` for both the border and pixels arguments of
   `glTexImage2D`, ours keeps one `r2` for both. `GL_NONE`, a cast null pointer, an `int` format, a split
   `nextTexture++`, an `if (t != 0)` block and an inline size helper don't change it.
+- `hglDrawMesh` (122 of 252): the original keeps the part index in `r11` and two spilled copies of `&r->texTarget`,
+  one for the bind and `GL_LINEAR` calls, one for `GL_NEAREST`; the wrap calls recompute it. Ours spills the index.
+  The bind inline, a nested filter inline, a select inline around bind and `GL_LINEAR`, and the bind written out
+  with only `GL_NEAREST` inline get no closer.

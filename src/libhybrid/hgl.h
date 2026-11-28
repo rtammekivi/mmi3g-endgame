@@ -24,6 +24,18 @@ typedef void GLvoid;
 #define GL_ALPHA 0x1906
 #define GL_RGB 0x1907
 #define GL_NONE 0
+#define GL_SMOOTH 0x1d01
+#define GL_COLOR_ARRAY 0x8076
+#define GL_LINEAR 0x2601
+#define GL_TEXTURE_WRAP_S 0x2802
+#define GL_TEXTURE_WRAP_T 0x2803
+#define GL_CLAMP_TO_EDGE 0x812f
+#define GL_TRIANGLES 4
+#define GL_UNSIGNED_SHORT 0x1403
+#define GL_SRC_ALPHA 0x0302
+#define GL_EQUAL 0x0202
+#define GL_KEEP 0x1e00
+#define GL_COLOR_BUFFER_BIT 0x4000
 #define GL_BGRA 0x80e1
 #define GL_NEAREST 0x2600
 #define GL_TEXTURE_MAG_FILTER 0x2800
@@ -91,6 +103,14 @@ extern void glViewport(GLint x, GLint y, GLsizei w, GLsizei h);
 extern void glScissor(GLint x, GLint y, GLsizei w, GLsizei h);
 extern void glColor4f(GLfloat r, GLfloat g, GLfloat b, GLfloat a);
 extern void glClearStencil(GLint s);
+extern void glStencilFunc(GLenum func, GLint ref, GLuint mask);
+extern void glStencilOp(GLenum fail, GLenum zfail, GLenum zpass);
+extern void glDrawElements(GLenum mode, GLsizei count, GLenum type, const GLvoid *indices);
+extern void glClearColor(GLfloat r, GLfloat g, GLfloat b, GLfloat a);
+extern void glClear(GLbitfield mask);
+extern void glRotatef(GLfloat angle, GLfloat x, GLfloat y, GLfloat z);
+extern void glCopyTexSubImage2D(GLenum target, GLint level, GLint xoffset, GLint yoffset, GLint x, GLint y, GLsizei w,
+                                GLsizei h);
 extern void glGenTextures(GLsizei n, GLuint *textures);
 extern void glDeleteTextures(GLsizei n, const GLuint *textures);
 extern void glBindTexture(GLenum target, GLuint texture);
@@ -125,8 +145,11 @@ typedef struct HGLRenderer {
     void (*finalCombinerInput)(GLenum variable, GLenum input, GLenum mapping, GLenum usage);
     int nextTexture;
     int yUp;
-    int unk44;
-    int unk48[4];
+    int stencil;
+    int copyX;
+    int copyY;
+    int copyW;
+    int copyH;
     unsigned int flags;
     GLenum texTarget;
 } HGLRenderer;
@@ -144,5 +167,18 @@ typedef struct HGLTexture {
     int width;
     int height;
 } HGLTexture;
+
+typedef struct HGLMeshPart {
+    HGLBuffer indices;
+    HGLTexture *texture;
+} HGLMeshPart;
+
+typedef struct HGLMesh {
+    HGLBuffer vertices;
+    HGLBuffer texcoords;
+    HGLMeshPart *parts;
+    HGLBuffer *colors;
+    int nparts;
+} HGLMesh;
 
 #endif

@@ -157,7 +157,7 @@ HGLRenderer *hglRendererCreate(void *ctx)
     r->height = -1;
     r->nextTexture = 1;
     r->yUp = 0;
-    r->unk44 = 0;
+    r->stencil = 0;
     r->texTarget = GL_TEXTURE_2D;
     r->vbo = hglHasExtension("GL_OES_vertex_buffer_object");
     if (r->vbo) {
@@ -294,4 +294,114 @@ void hglTextureUpload(HGLRenderer *r, HGLTexture *t, int x, int y, int w, int h,
 {
     hglTextureBind(r, t);
     glTexSubImage2D(r->texTarget, 0, x, y, w, h, t->format != 3 ? GL_BGRA : GL_ALPHA, GL_UNSIGNED_BYTE, data);
+}
+
+void hglBeginCopy(HGLRenderer *r, HGLTexture *t, int x, int y, int w, int h, float scale)
+{
+    float s = scale * 2.0f;
+
+    glScissor(0, 0, w, h);
+    glMatrixMode(GL_PROJECTION);
+    glLoadIdentity();
+    glTranslatef(-1.0f, -1.0f, 0.0f);
+    glScalef(s / r->width, s / r->height, 1.0f);
+    glMatrixMode(GL_MODELVIEW);
+    glClearColor(0.0f, 0.0f, 0.0f, 0.0f);
+    glClear(GL_COLOR_BUFFER_BIT);
+    r->yUp = 1;
+    r->copyX = x;
+    r->copyY = y;
+    r->copyW = w;
+    r->copyH = h;
+}
+
+void hglEndCopy(HGLRenderer *r, HGLTexture *t)
+{
+    hglTextureBind(r, t);
+    glCopyTexSubImage2D(r->texTarget, 0, r->copyX, r->copyY, 0, 0, r->copyW, r->copyH);
+    glScissor(0, 0, r->width, r->height);
+    hglSetProjection(r);
+    r->yUp = 0;
+}
+
+void hglSetTransform(HGLRenderer *r, float tx, float ty, float sx, float sy, float angle, float cx, float cy)
+{
+    int rotate;
+
+    glLoadIdentity();
+    glTranslatef(tx, ty, 0.0f);
+    rotate = angle != 0.0f;
+    if (rotate) {
+        float dx = sx * cx;
+        float dy = sy * cy;
+
+        glTranslatef(dx, dy, 0.0f);
+        glRotatef(angle, 0.0f, 0.0f, 1.0f);
+        glTranslatef(-dx, -dy, 0.0f);
+    }
+    glScalef(sx, sy, 1.0f);
+}
+
+void hglDrawMesh(HGLRenderer *r, HGLMesh *m, int colored, int smooth)
+{
+    int i;
+
+    if (m->nparts == 0)
+        return;
+    if (m->colors != 0) {
+        glShadeModel(GL_SMOOTH);
+        hglBufferBind(r, m->colors);
+        glEnableClientState(GL_COLOR_ARRAY);
+    } else {
+        glShadeModel(GL_FLAT);
+        glDisableClientState(GL_COLOR_ARRAY);
+    }
+    hglBufferBind(r, &m->vertices);
+    hglBufferBind(r, &m->texcoords);
+    for (i = 0; i < m->nparts; i++) {
+        hglTextureBind(r, m->parts[i].texture);
+        if (smooth) {
+            glTexParameterx(r->texTarget, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
+            glTexParameterx(r->texTarget, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
+        }
+        glTexParameterx(r->texTarget, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
+        glTexParameterx(r->texTarget, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
+        hglBufferBind(r, &m->parts[i].indices);
+        hglCombinerSetup(r, colored == 0, m->parts[i].texture->format == 3);
+        glDrawElements(GL_TRIANGLES, m->parts[i].indices.count, GL_UNSIGNED_SHORT, m->parts[i].indices.data);
+    }
+}
+
+void hglDrawMeshBlended(HGLRenderer *r, HGLMesh *m, int colored, int smooth)
+{
+    if (((r->flags & 1) | colored) || r->stencil) {
+        hglDrawMesh(r, m, colored, smooth);
+        return;
+    }
+    glColorMask(1, 1, 1, 0);
+    glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
+    hglDrawMesh(r, m, colored, smooth);
+    glColorMask(0, 0, 0, 1);
+    glBlendFunc(GL_ONE, GL_ONE_MINUS_SRC_ALPHA);
+    hglDrawMesh(r, m, colored, smooth);
+    glColorMask(1, 1, 1, 1);
+}
+
+void hglSetStencilTest(HGLRenderer *r, int enable)
+{
+    if (enable)
+        glEnable(GL_STENCIL_TEST);
+    else
+        glDisable(GL_STENCIL_TEST);
+}
+
+void hglResetStencil(HGLRenderer *r)
+{
+    r->stencil = 0;
+    glColorMask(1, 1, 1, 1);
+    glDisable(GL_STENCIL_TEST);
+    glDisable(GL_ALPHA_TEST);
+    glEnable(GL_BLEND);
+    glStencilFunc(GL_EQUAL, 1, 1);
+    glStencilOp(GL_KEEP, GL_KEEP, GL_KEEP);
 }
