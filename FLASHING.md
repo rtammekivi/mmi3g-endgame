@@ -1,7 +1,6 @@
 # Flashing a build to the car
 
-How a card built here gets onto the 3G High (K0257). Taken from `../car/CAR.md` ("Flashing", "Incident: hminative"),
-where each step was done on the car; that file stays the log of what is installed.
+How a card built here gets onto the 3G High (K0257).
 
 ## Card
 
@@ -10,8 +9,7 @@ where each step was done on the car; that file stays the log of what is installe
 - The update only offers a module whose version differs from the installed one, so `version.txt` gets a new
   `ifs-root`/`efs-system` number for every card.
 - Copy the card directory to the root of a FAT32 SD card and compare every file afterwards.
-- Remove `copie_scr.sh` from the card first if an older card left one: the MMI runs it on insert. Other loose
-  scripts (`nativetrace.sh`, `pss3gp.sh`) run only when called.
+- Remove `copie_scr.sh` from the card first if an older card left one: the MMI runs it on insert.
 
 ## Update
 
@@ -22,8 +20,7 @@ where each step was done on the car; that file stays the log of what is installe
 
 The customer update (without the red menu) needs an `AudiUpdate.txt` and is not used.
 
-Back to stock: the stock K0257_6 card with a version that differs again (`tools/flash_sd.sh stock` in `../car`), same
-menu.
+Back to stock: the stock K0257_6 card with a version that differs from the installed one, same menu.
 
 ## What the flash resets
 
@@ -34,8 +31,7 @@ menu.
 | the MME database backup (`delMmeBackups = "true"`): slots come fresh from `mme_data.sql`, MME rebuilds its library | `/mnt/persistence` (HDD) |
 | | ifs-emg, so the emergency update stays available |
 
-Files the earlier cards left in the kept places are listed in `../car/CAR.md` ("Installed now"). A binary that reads
-a hook or override from there picks it up again after the flash.
+Files left in the kept places survive the flash; a binary that reads a hook or override from there picks it up again.
 
 ## If it does not boot
 
@@ -44,7 +40,6 @@ a hook or override from there picks it up again after the flash.
 - **Serial console:** ser1 gives a root shell in the normal boot, a few minutes after power-up. The default shell has
   no `;` or `$?`; start `ksh` first.
   - Pins: MMI RxD = top pin 5, TxD = bottom pin 5, GND = bottom pin 10. 3.3 V TTL, 115200 8N1.
-  - `../car/tools/mmi.py '<command>'` runs one command and returns its output and exit code.
   - If the adapter is unplugged while the MMI powers up, it stops in IPL (`=>`): `boot 780000`.
 - SD card scripts need a running HMI (`proc_scriptlauncher` and `devb-sdc` start on its request), so they are no
   undo for a build that hangs before the HMI is up.

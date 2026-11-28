@@ -1,6 +1,8 @@
 # Reference sources
 
-- `../openqnx` — openQNX, QNX Neutrino 6.4.0 source (mirror of github.com/vocho/openqnx). Newer than the 6.3.2 on the MMI, so use it as a reference, not for byte-exact matching. Covers procnto (`trunk/services/system/ker/sh/`), libc (`trunk/lib/c/`, SH builds in `trunk/lib/c/1/sh/`), core services and utils. No io-pkt, io-media, filesystems, graphics, libgcc or Harman code.
+Optional checkouts for reading; no build uses them (the flake fetches its own openQNX and GCC sources).
+
+- `../openqnx` — openQNX, QNX Neutrino 6.4.0 source (`git clone https://github.com/vocho/openqnx ../openqnx`). Newer than the 6.3.2 on the MMI, so use it as a reference, not for byte-exact matching. Covers procnto (`trunk/services/system/ker/sh/`), libc (`trunk/lib/c/`, SH builds in `trunk/lib/c/1/sh/`), core services and utils. No io-pkt, io-media, filesystems, graphics, libgcc or Harman code.
 - `.cache/qnx-bsp` — QNX BSP and driver packages from the Foundry27 "BSP and Drivers" group, unpacked (gitignored). The
   Renesas SH7785 SDK/EDOSK7780/SH7723 BSPs (6.4.0) have startup and IPL with libstartup, mtd-flash, devc-sersci, SPI
   master and sample deva/devg/i2c drivers; also 6.5.0 devb-eide and devf. No io-char, libdrvr or libcam source.
