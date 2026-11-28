@@ -173,7 +173,10 @@ struct NvFileAudio {
     NvFaDemux demux;
     NvFaEnc enc;
     NvFaConf conf;
-    int started;
+    union {
+        int started;
+        float fstarted;
+    };
     NvFaStr next;
     int next_arg;
     NvFaNotify *notify;

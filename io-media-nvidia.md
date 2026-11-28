@@ -664,22 +664,21 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   pointers in a local right before the call; `NvAtapi::Command` as a real virtual (slot 6) rather than a
   function-pointer wrapper; results as `bool ok = ... >= 0`; unrolled byte copies; helpers returning `void`
   (`css_lfsr`) when their result is unused.
-- `FUN_080cd5e0` (FileAudio PlayStart, `src/io-media-nvidia/park/file_audio_play_start.cc`): two loads of `f` from
-  its SjLj spill slot swap: the original loads the `pts` base (r4) before the `running` base (r1); ours loads r1
-  first, because the alias-set-0 `pts` store depends on the `running` store and lengthens r1's chain. A plain `pts`
-  gives the right load order but lets the `running` store sink past the `NvFaScope` reload. Ruled out: swapping
-  the stores, `NvFileAudio *const`, `-fno-regmove` and a sweep of scheduling flags, pointers to the fields taken
-  first, `pts` as two words, through a union cast or an in-struct union (also with a `NvFaNotify *` member),
-  `running` through a union, an if/else on success, a real member function on `this`.
-- `FUN_080ccee0` (FileAudio Configure, `src/io-media-nvidia/park/file_audio_configure.cc`): 36 halfwords,
-  scheduling only. The `running` path's `next`/`next_arg` stores interleave differently with the SjLj context
-  stores, and the closing stores come out as `speed`, `start`, `pts`, `saved`; the original stores `start` high,
-  `pts` high, `pts` low, `start` low, `saved`, `speed`, reloading `f` twice. `saved = speed = 0.0f` before `start`/`pts`
-  halved the diff (72 halfwords before). Ruled out: `start`/`pts` through a union, word stores in the original order
-  through `NvFaTime` or `int *` casts (108 halfwords), `speed` and `saved` as ints, either store order.
+- `FUN_080ccee0` (FileAudio Configure, `src/io-media-nvidia/park/file_audio_configure.cc`): 2 halfwords, in the
+  `conf` failure trace (`nv_trace_get` inline), the only one of the three with a SjLj call-site store before
+  `_Znaj`: the original loads `_Znaj`'s address before `0x2000`, ours after, because the alias-set-0 call-site
+  store has an output dependence on the `size` store and raises the `0x2000` load to a tie with it. The
+  closing stores (`start`, `saved`, `pts`, `speed` in that source order) and the `started = 0` path (`started` in
+  a union) match. Ruled out there: `rc` for the second result, `r < 0`, `conf->` for the checks, a `t` local for
+  the trace, `else if`, `started = 1` plain or through the union, an empty `__asm__ volatile` after `memcpy`
+  (6 halfwords).
 - FileAudio (`nv_file_audio.h`, vtable 0x82a96a4): store and load order in these units comes from alias sets. A field
-  written through a union (`id`, `speed`/`saved`, `sink`, `((NvFaTime *)&f->pts)->t`) gets alias set 0 and stays
-  ordered against the SjLj stack slots; the plain field moves past them.
+  written through a union (`id`, `speed`/`saved`, `sink`, `started`, `((NvFaTime *)&f->pts)->t`) gets alias set 0
+  and stays ordered against the SjLj stack slots; the plain field moves past them. In PlayStart the plain
+  `running` and `pts` stores followed by an empty `__asm__ volatile("")` give the original's order: the barrier
+  keeps both before the `NvFaScope` reload without making `pts` depend on `running` (the priorities tie and the
+  `pts` base load goes first). Read the priorities off `-dR -fsched-verbose=6` (the `prio` column of the
+  dependence table).
 
 ## NVIDIA DSP decoder and mixer classes (0x81439c0 on)
 
