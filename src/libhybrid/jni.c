@@ -1231,14 +1231,14 @@ extern void HWGPlatform_makeCurrent(void *, void *, void *);
 extern void HWGPlatform_swapBuffers(void *, void *);
 extern int HWGPlatformSurfaceImpl_getWidth(void *);
 extern int HWGPlatformSurfaceImpl_getHeight(void *);
-extern void HWGTextElement_setFont(void *, void *) __asm__("FUN_0001b350");
-extern int HWGTextElement_getFont(void *) __asm__("FUN_0001b484");
-extern void HWGTextElement_setStringFromString(void *, HGJString *) __asm__("FUN_0001afd8");
-extern void HWGTextElement_setStringFromArray(void *, HGJArray *, int, int) __asm__("FUN_0001b16c");
-extern void HWGTextElement_setColor(void *, int) __asm__("FUN_0001b328");
-extern int HWGTextElement_getColor(void *) __asm__("FUN_0001b340");
-extern void HWGTextElement_setBaselinePos(void *, int, int) __asm__("FUN_0001b494");
-extern int HWGTextElement_getWidth(void *) __asm__("FUN_0001b4b8");
+extern void HWGTextElement_setFont(void *, void *);
+extern int HWGTextElement_getFont(void *);
+extern void HWGTextElement_setStringFromString(void *, HGJString *);
+extern void HWGTextElement_setStringFromArray(void *, HGJArray *, int, int);
+extern void HWGTextElement_setColor(void *, int);
+extern int HWGTextElement_getColor(void *);
+extern void HWGTextElement_setBaselinePos(void *, int, int);
+extern int HWGTextElement_getWidth(void *);
 
 JNIEXPORT jboolean JNICALL Java_fi_hybrid_hwg_Bitmap_isMutable(JNIEnv *env, jclass cls, jint p0)
 {

@@ -95,6 +95,9 @@ generated from the firmware file.
   path list, displays, current context and surface, image backend, load queue) and `HWGDisplay`; `surface.c`
   (`0x1ab54`-`0x1ace4`, `.rodata` `0x487bc`-`0x487dc`) is `HWGPlatformSurfaceImpl`. `HWGDisplay_create` frees
   and clears the platform instead of the display on failure, as in the original.
+- `textelement.c` (`0x1ace4`-`0x1b9a0`, `.rodata` `0x487dc`-`0x488dc`) is `HWGTextElement`. Its glyph
+  reference loops are inline helpers taking the font, characters and count: their parameters get their own frame
+  slots, which is how they show.
 
 ## Parked
 
@@ -146,6 +149,10 @@ generated from the firmware file.
 - `HWGPlatform_deinitDisplays` (3 of 56): the original keeps `p + i * 4` in `r8` built as `i * 4` plus `p`;
   `&p->displays[i]` recomputes it after the call, an `int *` or a shifted `HWGPlatform *` keeps it but adds in the
   other order, an inline slot helper loses it.
+- `HWGTextElement_setStringFromString` (2 of 202): the original zeroes `end` through `r0`, ours through `r1`
+  (like `HWGContextImpl_createFont`); `== 0` tests, assigning it after the declarations or from an inline don't move
+  it. `HWGTextElement_updateDrawList` (`0x1b504`) is a large float function parked at first sight; its C is a
+  stub keeping the warning string.
 - Drawable, parked at first sight or after a try or two: `HWGDrawable_updateShadow` (`0x16f3c`),
   `updateFade` (`0x1758c`), `drawShadow` (`0x17918`), `blurShadow` (`0x17a44`), `validate` (`0x17bfc`) and `render`
   (`0x17dc4`) are large float functions, their C is a stub keeping the two kernel tables; `drawSelf` and `fadeStops`

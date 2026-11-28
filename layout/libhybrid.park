@@ -119,3 +119,11 @@
 @half 18894 188b4
 == park/HWGPlatform_deinitDisplays
 @half 1a614 1a684
+== park/HWGTextElement_setStringFromString
+@half 1afd8 1b164
+	.long	memcpy@PLT-(HWGTextElement_setStringFromString+0x12a-(.))
+@half 1b168 1b16c
+== park/HWGTextElement_updateDrawList
+@half 1b504 1b8e4
+	.long	fprintf@PLT-(HWGTextElement_updateDrawList+0xa2-(.))
+@half 1b8e8 1b934
