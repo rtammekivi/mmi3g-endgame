@@ -214,6 +214,15 @@ rec {
     cxx = true;
   };
   gcc-3_4_4 = gcc34 "3.4.4";
+  gcc-3_4_4-src = pkgs.runCommand "gcc-3.4.4-src" { } ''
+    mkdir $out
+    for s in ${lib.concatStringsSep " " gcc34src."3.4.4"}; do tar -xf $s -C $out --strip-components=1; done
+  '';
+  gcc-3_4_4-sjlj = (gcc34 "3.4.4").overrideAttrs (o: {
+    pname = "gcc-sh-sjlj";
+    buildPhase = builtins.replaceStrings [ "--disable-threads" "gcc_cv_as_leb128=yes" ]
+      [ "--disable-threads --enable-sjlj-exceptions" "gcc_cv_as_leb128=no" ] o.buildPhase;
+  });
   gcc-3_4_6 = gcc34 "3.4.6";
 
   qnx-target = pkgs.runCommand "qnx-target" { } ''

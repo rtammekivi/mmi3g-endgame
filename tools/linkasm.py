@@ -53,6 +53,7 @@ def load_regions(gendir):
 
 interior = {}
 gcnames = {}
+namepos = {}
 
 
 def load_config(path):
@@ -60,6 +61,7 @@ def load_config(path):
     weak, order, aligns = set(), [], []
     interior.clear()
     gcnames.clear()
+    namepos.clear()
     for line in open(path):
         p = line.split("#", 1)[0].split()
         if not p:
@@ -91,6 +93,8 @@ def load_config(path):
                 weak.add("")
         elif p[0] == "gcref":
             gcrefs.setdefault(int(p[1]), []).extend(p[2:])
+        elif p[0] == "namepos":
+            namepos[p[1]] = int(p[2], 16) + (int(p[3]) / 1000 if len(p) > 3 else 0)
         elif p[0] == "gcname":
             gcnames[p[1]] = int(p[2], 16) + (int(p[3]) / 1000 if len(p) > 3 else 0)
     return secs, units, syms, imports, gcrefs, weak, order, aligns
@@ -120,6 +124,9 @@ def main():
     ap.add_argument("--need-file", help="FUN_/d_/s_xxxxxxxx names the real objects reference, one per line")
     ap.add_argument("--align-units", action="store_true",
                     help="give `align` alignments to the unit sections that start on such a boundary")
+    ap.add_argument("--object-refs", action="store_true",
+                    help="in hashorder split, a word pointing inside an exported object counts as a reference to it")
+    ap.add_argument("--pic", metavar="ORIGINAL", help="the original ELF: name the GOT and PLT words of PIC code")
     args = ap.parse_args()
 
     img = Image(args.binary, args.gendir)
@@ -208,6 +215,24 @@ def main():
                         if t != u:
                             globl.add(v)
 
+    after = {}
+    if args.pic:
+        from linkso import Dyn, scan_pool
+        dyn = Dyn(open(args.pic, "rb").read())
+        gotslots = {off - dyn.got: n for off, t, n, _ in dyn.relas(7, 8) if t == 163}
+        pltrel = [n for off, t, n, _ in dyn.relas(23, 2)]
+        o = dyn.d
+        osecs = sections(o)
+        pltbase = next(s[4] for s in osecs if s[0] == ".plt")
+        plt = {pltbase + 28 * (i + 1): n for i, n in enumerate(pltrel)}
+        for u, g in gaps.items():
+            if ".text" in g:
+                a, b = g[".text"]
+                pool, aft = scan_pool(img, a, b, plt, gotslots)
+                for t, e in pool.items():
+                    refs[t] = e
+                after.update(aft)
+
     first = {}
     if "" in weak:
         for v, (n, _, _) in exports.items():
@@ -216,13 +241,23 @@ def main():
         pos = {}
         for v, (n, _, _) in exports.items():
             pos[n] = v
+        objs = sorted((v, v + size, n) for v, (n, typ, size) in exports.items() if typ == "object" and size)
+        ostart = [o[0] for o in objs]
         for w, n in refs.items():
-            n = n.split("+")[0]
+            n = n.split("+")[0].split("@")[0]
+            if n.startswith("A_") and args.object_refs:
+                t = int(n[2:], 16)
+                k = bisect.bisect_right(ostart, t) - 1
+                if k >= 0 and objs[k][0] < t < objs[k][1]:
+                    n = objs[k][2]
             u = unit_of(w)
             if u is not None and first.get(n, nunits) > u:
                 first[n] = u
             if u is not None and first[n] == u:
                 pos[n] = min(pos.get(n, w), w) if unit_of(pos.get(n, w)) == u else w
+        for n, a in namepos.items():
+            first[n] = unit_of(int(a) & ~1)
+            pos[n] = a
         for n, a in gcnames.items():
             u = unit_of(int(a) & ~1)
             if u is None:
@@ -282,7 +317,7 @@ def main():
                     if v < b:
                         emit_label(out, v, exports, need)
                 continue
-            emit_bytes(out, img, a, b, marks, refs, exports, need)
+            emit_bytes(out, img, a, b, marks, refs, exports, need, after)
         if u in gcrefs:
             out.write('\n\t.section .text.gcref,"ax",@progbits\n')
             out.write("".join("\t.ualong %s\n" % n for n in gcrefs[u]))
@@ -302,7 +337,7 @@ def emit_label(out, v, exports, need):
     out.write("A_%08x:\n" % v)
 
 
-def emit_bytes(out, img, a, b, marks, refs, exports, need):
+def emit_bytes(out, img, a, b, marks, refs, exports, need, after={}):
     mi = 0
     cur = a
     data = img.get(a, b - a)
@@ -311,13 +346,15 @@ def emit_bytes(out, img, a, b, marks, refs, exports, need):
             if marks[mi] == cur:
                 emit_label(out, cur, exports, need)
             mi += 1
+        if cur in after:
+            out.write("%s:\n" % after[cur])
         nxt = marks[mi] if mi < len(marks) else b
         if cur in refs and cur + 4 <= nxt:
             out.write("\t.ualong %s\n" % refs[cur])
             cur += 4
             continue
         end = min(nxt, b)
-        r = next((x for x in range(cur + 1, end) if x in refs), end)
+        r = next((x for x in range(cur + 1, end) if x in refs or x in after), end)
         chunk = data[cur - a:r - a]
         for i in range(0, len(chunk), 16):
             out.write("\t.byte %s\n" % ",".join("0x%02x" % c for c in chunk[i:i + 16]))

@@ -23,12 +23,15 @@
             BINUTILS_2_13_2_1 = tc.binutils-2_13_2_1;
             BINUTILS_2_15 = tc.binutils-2_15;
             BINUTILS_2_16_1 = tc.binutils-2_16_1;
+            BINUTILS_2_17 = tc.binutils-2_17;
             GCC_2_95_3 = tc.gcc-2_95_3;
             GCC_2_95_3_QNX_NTO = tc.gcc-2_95_3-qnx-nto;
             GCC_2_95_QNX_SRC = tc.gcc-2_95-qnx-src;
             GCC_3_3_5 = tc.gcc-3_3_5;
             GCC_3_3_QNX = tc.gcc-3_3_qnx;
             GCC_3_4_4 = tc.gcc-3_4_4;
+            GCC_3_4_4_SJLJ = tc.gcc-3_4_4-sjlj;
+            GCC_3_4_4_SRC = tc.gcc-3_4_4-src;
             QNX_INCLUDE = "${tc.qnx-target}/usr/include";
             QNX_SLOG = tc.qnx-slog;
             OPENQNX = openqnx;

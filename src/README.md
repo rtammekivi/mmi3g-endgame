@@ -41,3 +41,4 @@
 - `libmldr.so`: Harman ATAPI/CAM media loader
 - `inic-flasher`: INIC firmware flash client
 - `dspwatch`: DSP debug area monitor
+- `srv-drvflsh`: disc drive firmware update manager
