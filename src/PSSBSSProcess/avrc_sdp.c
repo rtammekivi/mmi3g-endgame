@@ -25,11 +25,11 @@ struct avrc_sdp {
 
 extern struct avrc_sdp avrc_sdp[2] __asm__("d_083d5ea8");
 extern const struct avrc_attr avrc_sdpAttrs[5] __asm__("d_08390c6c");
-extern const unsigned char avrc_ctClass[] __asm__("d_08390ca8");
-extern const unsigned char avrc_tgClass[] __asm__("d_08390cdc");
+extern const unsigned char avrc_tgClass[] __asm__("d_08390ca8");
+extern const unsigned char avrc_ctClass[] __asm__("d_08390cdc");
 extern const unsigned char avrc_protos[] __asm__("d_08390cc8");
-extern const unsigned char avrc_profiles[] __asm__("d_08390cc0");
-extern const unsigned char avrc_name[] __asm__("d_08390cb4");
+extern const unsigned char avrc_browseGroup[] __asm__("d_08390cc0");
+extern const unsigned char avrc_profileDesc[] __asm__("d_08390cb4");
 extern const unsigned char avrc_features[] __asm__("d_08390cb0");
 
 void bt_memcpy(void *d, const void *s, int n) __asm__("FUN_081d5c38");
@@ -50,14 +50,14 @@ int avrc_sdpAdd(unsigned short *uuid)
         if (++avrc_sdp[0].refs != 1)
             return ret;
         bt_memcpy(avrc_sdp[0].attrs, avrc_sdpAttrs, sizeof(avrc_sdpAttrs));
-        avrc_sdp[0].attrs[0].val = avrc_tgClass;
+        avrc_sdp[0].attrs[0].val = avrc_ctClass;
         avrc_sdp[0].attrs[0].len = 5;
         avrc_sdp[0].rec.attrs = avrc_sdp[0].attrs;
         avrc_sdp[0].attrs[1].val = avrc_protos;
         avrc_sdp[0].attrs[1].len = 0x12;
-        avrc_sdp[0].attrs[2].val = avrc_profiles;
+        avrc_sdp[0].attrs[2].val = avrc_browseGroup;
         avrc_sdp[0].attrs[2].len = 5;
-        avrc_sdp[0].attrs[3].val = avrc_name;
+        avrc_sdp[0].attrs[3].val = avrc_profileDesc;
         avrc_sdp[0].attrs[3].len = 10;
         avrc_sdp[0].attrs[4].val = avrc_features;
         avrc_sdp[0].attrs[4].len = 3;
@@ -67,14 +67,14 @@ int avrc_sdpAdd(unsigned short *uuid)
         if (++avrc_sdp[1].refs != 1)
             return ret;
         bt_memcpy(avrc_sdp[1].attrs, avrc_sdpAttrs, sizeof(avrc_sdpAttrs));
-        avrc_sdp[1].attrs[0].val = avrc_ctClass;
+        avrc_sdp[1].attrs[0].val = avrc_tgClass;
         avrc_sdp[1].attrs[0].len = 5;
         avrc_sdp[1].rec.attrs = avrc_sdp[1].attrs;
         avrc_sdp[1].attrs[1].val = avrc_protos;
         avrc_sdp[1].attrs[1].len = 0x12;
-        avrc_sdp[1].attrs[2].val = avrc_profiles;
+        avrc_sdp[1].attrs[2].val = avrc_browseGroup;
         avrc_sdp[1].attrs[2].len = 5;
-        avrc_sdp[1].attrs[3].val = avrc_name;
+        avrc_sdp[1].attrs[3].val = avrc_profileDesc;
         avrc_sdp[1].attrs[3].len = 10;
         avrc_sdp[1].attrs[4].val = avrc_features;
         avrc_sdp[1].attrs[4].len = 3;
