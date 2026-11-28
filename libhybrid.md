@@ -41,8 +41,9 @@ generated from the firmware file.
   `r1` to `r0` in `setPaint`.
 - `graphics2d.c` (`0xffb0`-`0x11020`, `.rodata` `0x47cc8`-`0x47e14`, `.data` the flip matrix `0x4b9f8`-`0x4ba1c`,
   `.bss` the clear colour `0x4bdc8`-`0x4bdd8`).
-- `lineargradientpaint.c`, `paint.c`, `radialgradientpaint.c` and `solidpaint.c` follow; `Path` (`0x112b0`-`0x12154`)
-  between them is still asm. The parameter arrays of the gradient setters are function-scope statics in `.bss`.
+- `lineargradientpaint.c`, `paint.c`, `radialgradientpaint.c` and `solidpaint.c` follow. `path.c` so far covers
+  `0x112b0`-`0x114a4` (create, destroy, counts); the rest of Path to `0x12154` is asm. Its `.rodata` starts with a
+  13-word coordinate count table (`0x47e30`), then the strings, then the segment arrays of the shape appenders. The parameter arrays of the gradient setters are function-scope statics in `.bss`.
   `solidpaint.c` ends at `0x12408`; the target manager behind it (to `0x13464`) is not placed yet.
 - `transform.c` (`0x13464`-`0x13aa4`, `.rodata` `0x47f74`-`0x47f98`) covers the matrix helpers and the Transform
   natives up to `multiply`; `postTranslate`, `postRotate` and `postScale` behind it are still asm. The product
@@ -82,3 +83,5 @@ generated from the firmware file.
   float store don't give it.
 - `A2DGGraphics2D_clearRect` (107 of 140): the original loads the stacked `h` into `r13` and keeps `x` and `w` in
   `fr12`/`fr13`; ours reads `h` from its stack slot and needs one float register fewer.
+- The OpenVG implementation (from `0x27480`) has no strings or structure of a published one (Khronos RI, AmanithVG):
+  the only paths are Hybrid's own `libs/hgjava/src/c/core/*.c`, so it is Hybrid's in-house engine, decompiled by hand.

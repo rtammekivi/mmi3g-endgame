@@ -45,10 +45,10 @@ extern void A2DGLinearGradientPaint_setGradientVector(void *, float, float, floa
 extern void A2DGLinearGradientPaint_getGradientVector(void *, HGJArray *);
 extern int A2DGPaint_create(int, int);
 extern int A2DGPaint_getType(void *);
-extern int A2DGPath_create(int, int, int) __asm__("FUN_000112b0");
+extern int A2DGPath_create(int, int, int);
 extern void A2DGPath_clear(void *) __asm__("FUN_000118b0");
-extern int A2DGPath_getNumSegments(void *) __asm__("FUN_00011464");
-extern int A2DGPath_getNumCoordinates(void *) __asm__("FUN_00011474");
+extern int A2DGPath_getNumSegments(void *);
+extern int A2DGPath_getNumCoordinates(void *);
 extern void A2DGPath_modifyData(void *, int, int, HGJArray *, int) __asm__("FUN_000114a4");
 extern void A2DGPath_appendData(void *, HGJArray *, HGJArray *) __asm__("FUN_000115f4");
 extern void A2DGPath_getBoundingBox(void *, HGJArray *) __asm__("FUN_000118ec");
