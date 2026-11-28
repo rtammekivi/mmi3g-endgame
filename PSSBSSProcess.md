@@ -1130,7 +1130,13 @@ noted. Halfword and line counts are the size of the difference.
     nearest earlier `bra` to the same destination insn, so in the original ret = 8's jump had another destination
     at mach time. Nesting the chain in ret = 8's `else`, an empty `count <= 0` arm and `--param
     max-cse-path-length` 6-11 tried; `count > 0 && ctrl == 0` fills the slot but turns the tests into
-    `movt`/`and`.
+    `movt`/`and` (fold makes the `&&` a `&` because `ctrl == 0` is a simple operand; an inline `p == 0` keeps
+    the branches, but count <= 0 then lands on a second count test). Without an earlier jump in range,
+    `split_branches` leaves a pending label that goes before the next `bra` to the join, ret = 3's, as in the
+    original. So at mach time ret = 8's jump probably went to another jump (a forwarder in front of ret = 3's
+    `bra`) that reorg's `follow_jumps` then threaded to the join. A `goto out` or a do/while(0) `break` for
+    ret = 8, `if (ret == 0)` after the LL_init pair and the two LL_init tests as separate `else if`s give the
+    same code or worse.
   - The loop's `i = 0`: the original stores it from `ret`'s r12. Ours reloads a `mov #0,r0`, and that one extra
     reload shifts reload's round-robin, so the first two GetIntArrayItem calls load the function address into the
     other one of r1/r2 and the latch and Init call use r0 instead of r2 as the frame base. cse keeps a constant
@@ -1140,3 +1146,9 @@ noted. Halfword and line counts are the size of the difference.
     argument) gives the original's call and latch registers (0.985). But the loop test's load then stays in a
     register around the loop (`mov #0,r6` and `mov r0,r6` copies). A real stack `i` (volatile) moves the frame.
     `ret = 0` before the helper call (cse drops it) and a do/while with an `if` guard also tried.
+    When cse does not know `ret` is 0 at the loop (`--param max-cse-path-length=3` as a diagnosis, with the
+    helper starting `i` from a parameter fed `ret`), the init becomes the original's `mov.l rX,@(32,r1)` and
+    `cmp/ge rN,rX` pair. But the zero stores before the calloc then lose r12 too. So the original's cse knew
+    `ret` = 0 at those stores and not at the init, which is in the same block. A `(set i ret)` from the addressof
+    purge that cse2 can't fold would do that, so cse2's path to that block is probably cut. `unsigned` `i`,
+    `int i = 0` at the declaration, `for (i = 0, c = cfgs; ...; i++, c++)` and a `while` loop give no change.
