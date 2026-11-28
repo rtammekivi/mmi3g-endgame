@@ -20,6 +20,7 @@ enum {
     ST_SPP = 0x20000
 };
 enum { RECONNECT_COUNT = 3 };
+enum { UUID_HEADSET = 0x1108 };
 
 extern const CHBTraceInfo traceLogReconnectLists __asm__("d_09cfc258");
 extern const CHBTraceInfo traceReconnectListsRemove __asm__("d_09cfc24c");
@@ -61,6 +62,13 @@ extern const char msgDeleteElement[] __asm__("s_096513cc");
 extern const char msgDeleteAll[] __asm__("s_09651428");
 extern const char msgRemoveFrom[] __asm__("s_0965147c");
 extern const char msgRemoveUnspecified[] __asm__("s_096514b8");
+extern const char strEmpty[] __asm__("d_09651218");
+extern const char msgLRUIsHeadset[] __asm__("s_0965121c");
+extern const char msgLRUNotTrusted[] __asm__("s_09651254");
+extern const char strNo[] __asm__("s_09651294");
+extern const char strMoreThanOne[] __asm__("s_09651298");
+extern const char strOnlyThis[] __asm__("s_096512a8");
+extern const char msgLRUFound[] __asm__("s_096512b4");
 
 template <class T> void hbListCopy(T *dst, const T *src, int n)
 {
@@ -149,6 +157,36 @@ void CReconnectListHandler::logAll()
 }
 
 template CBTConnectionHistoryEntry &CHBList<CBTConnectionHistoryEntry>::operator[](int i);
+
+int CReconnectListHandler::getLRUHeadset(CHBString &address)
+{
+    CHBTrace trace(&traceGetLRUHeadset);
+    int moreThanOne = 0;
+    address = strEmpty;
+    for (int i = mHistory.count() - 1; i >= 0; i--) {
+        if (mHistory[i].profile.uuid == UUID_HEADSET) {
+            trace.info(msgLRUIsHeadset, mHistory[i].device.getAddress().c_str());
+            CHBString headset = mHistory[i].device.getAddress();
+            bool trusted = false;
+            for (int j = 0; j < mTrustedDevices.count(); j++) {
+                if (headset == mTrustedDevices[j].address) {
+                    trusted = true;
+                    break;
+                }
+            }
+            if (trusted) {
+                if (address == CHBString(strEmpty))
+                    address = headset;
+                else
+                    moreThanOne = 1;
+            } else {
+                trace.info(msgLRUNotTrusted);
+            }
+        }
+    }
+    trace.info(msgLRUFound, address == CHBString(strEmpty) ? strNo : moreThanOne ? strMoreThanOne : strOnlyThis);
+    return moreThanOne;
+}
 
 template const CReconnectElement &CHBList<CReconnectElement>::operator[](int i) const;
 
