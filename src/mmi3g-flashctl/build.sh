@@ -1,8 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 root=$(cd "$(dirname "$0")/../.." && pwd)
-original=$root/firmware/3gh-k0257/0257_6---5th_3_MU9308_efs-system_41/usr/sbin/mmi3g-flashctl
-libc=$root/firmware/3gh-k0257/0257_6---5th_3_MU9308_ifs-root_41/proc/boot/libc.so.2
+libc=$root/layout/so/libc.so.2
 src=$root/src/mmi3g-flashctl
 sdk=$("$root/tools/qnxsdk.sh")
 out=${1:?usage: build.sh <outdir>}
@@ -35,7 +34,7 @@ sh4-unknown-linux-gnu-objcopy --strip-symbol L_set_fpscr _set_fpscr.o
 sed 's/\$IQ: slog.c,v 1.17 \$/$IQ$/' "$sdk/slog-1.17-nopic.s" > slog.s
 "${as[@]}" --isa=sh3e -o slog.o slog.s
 
-"$root/tools/sostub.py" --sizes-from "$original" "$libc" libc.s > /dev/null
+"$root/tools/sostub.py" --sizes-from "$root/layout/so/sdk2.sizes" "$libc" libc.s > /dev/null
 "${as[@]}" -o libc.o libc.s
 "$ld" -EL -m shlelf_nto -shared -soname libc.so.2 -o libc.so.2 libc.o
 

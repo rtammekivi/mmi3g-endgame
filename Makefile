@@ -18,16 +18,17 @@ QNX_PROGS := $(sort $(patsubst qnx/%/,%,$(dir $(wildcard qnx/*/*.c))))
 files = $(subst $$,$$$$,$(shell find $1 -type f 2>/dev/null))
 tools_of = $(sort $(wildcard $(shell grep -ho 'tools/[A-Za-z0-9_.-]*' $1 $(wildcard $(shell grep -o 'tools/[A-Za-z0-9_.-]*\.sh' $1)))))
 VERIFIED = $(foreach c,$(COMPONENTS),$(if $($c.orig),$c))
-TOOLCHAIN := flake.nix flake.lock layout/qnx-sdk.park $(wildcard nix/* qnx/libgcc/*)
+TOOLCHAIN := flake.nix flake.lock $(wildcard nix/* qnx/libgcc/* qnx/crt/* qnx/slog/*)
 
 .DEFAULT_GOAL := all
 .PHONY: all trees firmware fw verify fw-verify clean list $(COMPONENTS) $(VERIFIED:%=%-verify) $(TREES:%=%.ref) $(QNX_PROGS:%=qnx-%)
 
 FIRMWARE := firmware/$(word 2,$(shell head -1 layout/firmware.sha256))
+reads_fw = $(shell grep -lqs 'firmware/' $1 && echo $(FIRMWARE))
 
 define component
 $1: $O/$1/$($1.out)
-$O/$1/$($1.out): $(call files,$($1.dir) $($1.deps)) $(wildcard layout/$1.*) $(call tools_of,$($1.dir)/build.sh) $(TOOLCHAIN) | $(FIRMWARE)
+$O/$1/$($1.out): $(call files,$($1.dir) $($1.deps)) $(wildcard layout/$1.* layout/so/*) $(call tools_of,$($1.dir)/build.sh) $(TOOLCHAIN) | $(call reads_fw,$($1.dir)/build.sh $(call tools_of,$($1.dir)/build.sh))
 	$($1.dir)/build.sh $(CURDIR)/$O/$1
 endef
 $(foreach c,$(COMPONENTS),$(eval $(call component,$c)))

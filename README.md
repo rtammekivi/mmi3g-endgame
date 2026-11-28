@@ -37,8 +37,9 @@ nix store add --mode flat --name b8-0257_6.rar "B8 firmware package to 0257_6.ra
 
 The build links `fw/` to `nix build .#fw-k0257` (the archive's `0257_6 - 5th` metainfo2.txt, `MU9307/` and `MU9308/`,
 checked against `layout/fw.sha256`); `FW_PKG=<dir>` points at an unpacked copy instead. `make firmware` unpacks
-ifs-root, ifs-emg and efs-system into `firmware/` and checks every file against `layout/firmware.sha256`; builds run
-it when `firmware/` is missing.
+ifs-root, ifs-emg and efs-system into `firmware/` and checks every file against `layout/firmware.sha256`; a build
+that reads the firmware (a binary still partly in asm, the Java) runs it when `firmware/` is missing. Binaries fully
+in source build and verify without it.
 
 ## Build
 

@@ -1,8 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 root=$(cd "$(dirname "$0")/../.." && pwd)
-original=$root/firmware/3gh-k0257/0257_6---5th_3_MU9308_efs-system_41/usr/sbin/testapp-file
-libc=$root/firmware/3gh-k0257/0257_6---5th_3_MU9308_ifs-root_41/proc/boot/libc.so.2
+libc=$root/layout/so/libc.so.2
 src=$root/src/testapp-file
 lib=$root/src/iomedia-client
 sdk=$("$root/tools/qnxsdk.sh")
@@ -38,7 +37,7 @@ sdk_obj crtend abs note "${pic[@]}" "${variant[@]}"
 sdk_obj libgcc1 abs note --isa=sh3e
 "$bu/binutils/ar" rc libgcc.a libgcc1.o
 
-"$root/tools/sostub.py" --sizes-from "$original" "$libc" libc.s > /dev/null
+"$root/tools/sostub.py" --sizes-from "$root/layout/so/sdk1.sizes" "$libc" libc.s > /dev/null
 "${as[@]}" -o libc.o libc.s
 "$ld" -EL -m shlelf_nto -shared -soname libc.so.2 -o libc.so.2 libc.o
 

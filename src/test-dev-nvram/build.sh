@@ -1,8 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 root=$(cd "$(dirname "$0")/../.." && pwd)
-original=$root/firmware/3gh-k0257/0257_6---5th_3_MU9308_ifs-root_41/mnt/ifs-root/usr/bin/test-dev-nvram
-libc=$root/firmware/3gh-k0257/0257_6---5th_3_MU9308_ifs-root_41/proc/boot/libc.so.2
+libc=$root/layout/so/libc.so.2
 src=$root/src/test-dev-nvram
 sdk=$("$root/tools/qnxsdk.sh")
 out=${1:?usage: build.sh <outdir>}
@@ -43,7 +42,7 @@ sh4-unknown-linux-gnu-objcopy --strip-symbol L_set_fpscr _set_fpscr.o
 add_abs _set_fpscr.o
 "$bu/binutils/ar" rc libgcc.a _set_fpscr.o
 
-"$root/tools/sostub.py" --sizes-from "$original" "$libc" libc.s > /dev/null
+"$root/tools/sostub.py" --sizes-from "$root/layout/so/sdk2.sizes" "$libc" libc.s > /dev/null
 "${as[@]}" -o libc.o libc.s
 "$ld" -EL -m shlelf_nto -shared -soname libc.so.2 -o libc.so.2 libc.o
 

@@ -1,9 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 root=$(cd "$(dirname "$0")/../.." && pwd)
-original=$root/firmware/3gh-k0257/0257_6---5th_3_MU9308_efs-system_41/usr/bin/HDDSpinDown
-libc=$root/firmware/3gh-k0257/0257_6---5th_3_MU9308_ifs-root_41/proc/boot/libc.so.2
-lib=$root/firmware/3gh-k0257/0257_6---5th_3_MU9308_ifs-root_41/mnt/ifs-root
+libc=$root/layout/so/libc.so.2
 src=$root/src/HDDSpinDown
 sdk=$("$root/tools/qnxsdk.sh")
 out=${1:?usage: build.sh <outdir>}
@@ -37,9 +35,9 @@ sdk_obj crtbegin abs "${pic[@]}" "${variant[@]}" --defsym SHARED=1
 sdk_obj crtend abs "${pic[@]}" "${variant[@]}" --defsym SHARED=1
 
 needed=()
-for so in "$lib/usr/lib/libgf.so.1" "$lib/lib/libFF-T2K.so.2" "$lib/usr/lib/libsocket.so.2" "$lib/lib/libecpp-ne.so.4" "$libc"; do
+for so in "$root/layout/so/libgf.so.1" "$root/layout/so/libFF-T2K.so.2" "$root/layout/so/libsocket.so.2" "$root/layout/so/libecpp-ne.so.4" "$libc"; do
     name=$(basename "$so")
-    "$root/tools/sostub.py" --sizes-from "$original" "$so" "$name.s" > /dev/null
+    "$root/tools/sostub.py" --sizes-from "$root/layout/so/sdk2.sizes" "$so" "$name.s" > /dev/null
     "${as[@]}" -o "$name.o" "$name.s" 2> /dev/null
     "$ld" -EL -m shlelf_nto -shared -soname "$name" -o "$name" "$name.o"
     needed+=("$name")

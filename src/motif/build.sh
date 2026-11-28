@@ -1,9 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 root=$(cd "$(dirname "$0")/../.." && pwd)
-original=$root/firmware/3gh-k0257/0257_6---5th_3_MU9308_efs-system_41/usr/bin/motif
-libc=$root/firmware/3gh-k0257/0257_6---5th_3_MU9308_ifs-root_41/proc/boot/libc.so.2
-lib=$root/firmware/3gh-k0257/0257_6---5th_3_MU9308_ifs-root_41/mnt/ifs-root
+libc=$root/layout/so/libc.so.2
 src=$root/src/motif
 sdk=$("$root/tools/qnxsdk.sh")
 inc=$QNX_INCLUDE
@@ -39,9 +37,9 @@ for f in sdivsi3_i4 set_fpscr; do
 done
 "$bu/binutils/ar" rc libgcc.a _sdivsi3_i4.o _set_fpscr.o
 
-for so in "$lib/lib/libecpp-ne.so.4" "$libc"; do
+for so in "$root/layout/so/libecpp-ne.so.4" "$libc"; do
     name=$(basename "$so")
-    "$root/tools/sostub.py" --sizes-from "$original" "$so" "$name.s" > /dev/null
+    "$root/tools/sostub.py" --sizes-from "$root/layout/so/sdk3.sizes" "$so" "$name.s" > /dev/null
     "${as[@]}" -o "$name.o" "$name.s" 2> /dev/null
     "$ld" -EL -m shlelf_nto -shared -soname "$name" -o "$name" "$name.o"
 done

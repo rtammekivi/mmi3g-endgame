@@ -1,8 +1,6 @@
 #!/usr/bin/env bash
 set -euo pipefail
 root=$(cd "$(dirname "$0")/../.." && pwd)
-ifs=$root/firmware/3gh-k0257/0257_6---5th_3_MU9308_ifs-root_41
-original=$ifs/mnt/ifs-root/usr/lib/libmldr.so
 sdk=$("$root/tools/qnxsdk.sh")
 out=${1:?usage: build.sh <outdir>}
 src=$root/src/libmldr
@@ -38,13 +36,13 @@ done
 
 stub() {
     local lib=$1 soname
-    soname=$("$root/tools/sostub.py" --sizes-from "$original" "$lib" stub.s)
+    soname=$("$root/tools/sostub.py" --sizes-from "$root/layout/so/sdk2.sizes" "$lib" stub.s)
     "${as[@]}" -o stub.o stub.s
     "$ld" -EL -m shlelf_nto -shared -soname "$soname" -o "$soname" stub.o
 }
-stub "$ifs/mnt/ifs-root/usr/lib/libsocket.so.2"
-stub "$ifs/mnt/ifs-root/lib/libecpp-ne.so.4"
-stub "$ifs/proc/boot/libc.so.2"
+stub "$root/layout/so/libsocket.so.2"
+stub "$root/layout/so/libecpp-ne.so.4"
+stub "$root/layout/so/libc.so.2"
 
 "${as[@]}" --isa=sh3e -o slog.o "$QNX_SLOG/slog-mux.s"
 for name in "${units[@]}"; do
@@ -58,4 +56,4 @@ done
 
 "$ld" -EL -m shlelf_nto -shared -soname libmldr.so -z now -z nocombreloc -o libmldr.elf \
     crti.o crtbegin.o "${units[@]/%/.o}" libsocket.so.2 libecpp-ne.so.4 libgcc.a libc.so.2 slog.o crtend.o crtn.o
-"$root/tools/mkifs_strip.py" --paddr 0x08e66000 --size "$(stat -c %s "$original")" libmldr.elf libmldr.so
+"$root/tools/mkifs_strip.py" --paddr 0x08e66000 --size 49152 libmldr.elf libmldr.so

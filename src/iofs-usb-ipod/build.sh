@@ -1,8 +1,6 @@
 #!/usr/bin/env bash
 set -euo pipefail
 root=$(cd "$(dirname "$0")/../.." && pwd)
-ifs=$root/firmware/3gh-k0257/0257_6---5th_3_MU9308_ifs-root_41
-original=$ifs/mnt/ifs-root/lib/dll/iofs-usb-ipod.so
 src=$root/src/iofs-usb-ipod
 sdk=$("$root/tools/qnxsdk.sh")
 out=${1:?usage: build.sh <outdir>}
@@ -22,9 +20,9 @@ for name in crti crtbegin crtend; do
 done
 "${as[@]}" "${pic[@]}" "${variant[@]}" -o crtn.o "$sdk/crtn.s"
 
-for lib in "$ifs/mnt/ifs-root/lib/libusbdi.so.2" "$ifs/proc/boot/libc.so.2"; do
+for lib in "$root/layout/so/libusbdi.so.2" "$root/layout/so/libc.so.2"; do
     name=$(basename "$lib")
-    "$root/tools/sostub.py" --sizes-from "$original" "$lib" ${name%%.so*}.s > /dev/null
+    "$root/tools/sostub.py" --sizes-from "$root/layout/so/sdk1.sizes" "$lib" ${name%%.so*}.s > /dev/null
     "${as[@]}" -o ${name%%.so*}.o ${name%%.so*}.s
     "$ld" -EL -m shlelf_nto -shared -soname $name -o $name ${name%%.so*}.o
 done

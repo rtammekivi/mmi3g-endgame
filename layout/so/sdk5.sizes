@@ -1,0 +1,3 @@
+__get_errno_ptr 40
+mmap 56
+munmap 92
