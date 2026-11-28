@@ -34,3 +34,15 @@
 @half d840 dca4
 	.long	memset@PLT-(hglMeshCreate+0x278-(.))
 @half dca8 dcd4
+== park/hgfDisplayCreate
+@half eaf0 ec1c
+	.long	gf_display_attach@PLT-(hgfDisplayCreate+0x5c-(.))
+@half ec20 ec24
+	.long	eglGetDisplay@PLT-(hgfDisplayCreate+0x94-(.))
+	.long	eglGetError@PLT-(hgfDisplayCreate+0xa0-(.))
+@half ec2c ec30
+	.long	eglInitialize@PLT-(hgfDisplayCreate+0xba-(.))
+	.long	eglGetError@PLT-(hgfDisplayCreate+0xc4-(.))
+@half ec38 ec40
+	.long	eglChooseConfig@PLT-(hgfDisplayCreate+0xf2-(.))
+@half ec44 ec48

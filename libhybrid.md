@@ -20,12 +20,15 @@ generated from the firmware file.
   natives that take the context as an argument copy it into their own `ctx` local. Flag accessors are
   `static __inline__` helpers in `hgj.h` (the setter's invalidate is an inlined parameter copy, `mov r8,r6`).
   `HGJArray.type` selects the Release function (byte, short, int, float), `write` its mode (`0` or `JNI_ABORT`).
-- `platform.c` (from `0xc31c`, `.rodata` from `0x4797c`) is the OpenGL ES renderer (`hgl.h`): extension checks,
-  the `GL_OES_vertex_buffer_object` and `GL_NV_register_combiners` entry points, state, viewport and textures.
+- `platform.c` (`0xc31c`-`0xe688`, `.rodata` `0x4797c`-`0x47bf8`) is the OpenGL ES renderer (`hgl.h`): extension
+  checks, the `GL_OES_vertex_buffer_object` and `GL_NV_register_combiners` entry points, state, viewport, textures
+  and meshes, then the libimg image loader.
   Helpers shared by two functions (texture bind, power-of-two rounding) are `static __inline__`. Its `.data` is the
   two function tables the core reaches through `hglGetFunctions` and `hgiGetFunctions` (`0x4b948`-`0x4b9bc`).
   The empty string and `hgiEndian` are plain `.rodata` behind the merged strings, in the order GCC emits them: a
-  file-scope `static const` where it is defined, a literal with its function.
+  file-scope `static const` where it is defined, a literal with its function. That `.rodata` sitting between
+  strings is what ends the object at `0xe688`: ld only drops duplicate strings and keeps each object's in place.
+- `gf.c` (from `0xe688`, `.rodata` from `0x47bf8`, `.data` from `0x4b9bc`) is the gf/EGL display backend.
 
 ## Parked
 
@@ -44,3 +47,6 @@ generated from the firmware file.
   with only `GL_NEAREST` inline get no closer.
 - `hglMeshCreate` (465 of 586): a first pass. The zeroed buffers as initializers and the counters declared before
   them got the prologue close; the frame slots of `buf` and its views still differ.
+- `hgfDisplayCreate` (2 of 170 once laid out): the original clears `width`..`config` with two zero registers in
+  turn (`r2`, `r1`) and `disp` with a fresh one; field stores, `memset`, a nested struct copied from a zeroed local
+  or a compound literal don't give it.
