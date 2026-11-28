@@ -51,9 +51,13 @@ generated from the firmware file.
   surface per bound image in ten slots, evicting the oldest. Its EGL is the library's own (`hgegl.h`, from
   `0x1e774`), not libEGL. Attribute lists are filled through a pointer (`*a++ = ...`); a switch value only used in
   one store is an inline helper. `if (s != tm->current) { ... } return 0;` gives the shared `return 0`.
-- `transform.c` (`0x13464`-`0x13aa4`, `.rodata` `0x47f74`-`0x47f98`) covers the matrix helpers and the Transform
-  natives up to `multiply`; `postTranslate`, `postRotate` and `postScale` behind it are still asm. The product
-  only matches with every operand read into a local in the original's load order.
+- `transform.c` (`0x13464`-`0x13d6c`, `.rodata` `0x47f74`-`0x47f98`) is the matrix helpers and the Transform
+  natives. The products only match with every operand read into a local in the original's load order. A
+  comparison whose value is tested (`negc`) is an inline helper returning `a != b`.
+- `util.c` (`0x13d6c`-`0x13fb4`) is `hgByteToUnit` and a job list whose entries are `volatile`. Float results
+  moved through an integer (`lds`/`fsts` to `fr2`, then `fmov`) come from an `HGFloat` union copied into a float
+  local; the engine's sine and cosine at `0x42b24`/`0x42b7c` take and return the bits in `r4`/`r0`, wrapped in
+  inline helpers. A size computed before the stack argument is pushed is a local.
 
 ## Parked
 

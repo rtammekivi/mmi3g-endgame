@@ -76,9 +76,9 @@ extern int A2DGTransform_isIdentity(void *);
 extern void A2DGTransform_preMultiply(void *, void *);
 extern void A2DGTransform_postMultiply(void *, void *);
 extern int A2DGTransform_multiply(void *, void *);
-extern void A2DGTransform_postTranslate(void *, float, float) __asm__("FUN_00013aa4");
-extern void A2DGTransform_postRotate(void *, float) __asm__("FUN_00013b88");
-extern void A2DGTransform_postScale(void *, float, float) __asm__("FUN_00013ccc");
+extern void A2DGTransform_postTranslate(void *, float, float);
+extern void A2DGTransform_postRotate(void *, float);
+extern void A2DGTransform_postScale(void *, float, float);
 
 JNIEXPORT void JNICALL Java_fi_hybrid_a2dg_GradientPaint_setStopList(JNIEnv *env, jclass cls, jint p0, jfloatArray p1, jintArray p2)
 {

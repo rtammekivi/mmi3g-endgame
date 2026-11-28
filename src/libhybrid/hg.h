@@ -28,9 +28,17 @@ extern int hgStrEndsWith(const char *s, const char *suffix) __asm__("FUN_0001c4d
 
 extern int hgRef(void *owner, void *obj) __asm__("FUN_0001da18");
 extern int hgUnref(void *owner, void *obj) __asm__("FUN_0001da80");
-extern float hgByteToUnit(int b) __asm__("FUN_00013d6c");
+extern float hgByteToUnit(unsigned char b);
 
 extern void hgLog(int level, const char *msg) __asm__("FUN_0001d434");
+
+typedef union HGFloat {
+    int i;
+    float f;
+} HGFloat;
+
+extern int hgSin(int x) __asm__("FUN_00042b24");
+extern int hgCos(int x) __asm__("FUN_00042b7c");
 
 extern float hgByteToFloat(int b) __asm__("FUN_0001c700");
 

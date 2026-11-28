@@ -197,3 +197,112 @@ A2DGTransform *A2DGTransform_multiply(A2DGTransform *t, A2DGTransform *o)
     A2DGTransform_mul(r, t, o);
     return r;
 }
+
+static __inline__ int A2DGFloatDiffers(float a, float b)
+{
+    return a != b;
+}
+
+static __inline__ float A2DGSin(float x)
+{
+    HGFloat u;
+    float f;
+
+    u.f = x;
+    u.i = hgSin(u.i);
+    f = u.f;
+    return f;
+}
+
+static __inline__ float A2DGCos(float x)
+{
+    HGFloat u;
+    float f;
+
+    u.f = x;
+    u.i = hgCos(u.i);
+    f = u.f;
+    return f;
+}
+
+void A2DGTransform_postTranslate(A2DGTransform *t, float tx, float ty)
+{
+    float *m;
+
+    if (tx == 0.0f && ty == 0.0f)
+        return;
+    m = t->m;
+    if (t->identity) {
+        t->m[6] = tx;
+        t->m[7] = ty;
+        t->identity = !A2DGFloatDiffers(tx, 0.0f) && !A2DGFloatDiffers(ty, 0.0f);
+    } else {
+        float m6 = m[6];
+        float m0 = m[0];
+        float m3 = m[3];
+        float m7;
+        float m1;
+        float m4;
+
+        m[6] = m6 + (m0 * tx + m3 * ty);
+        m7 = m[7];
+        m1 = m[1];
+        m4 = m[4];
+        m[7] = m7 + (m1 * tx + m4 * ty);
+        A2DGTransform_update(t);
+    }
+    A2DGTransform_changed(t);
+}
+
+void A2DGTransform_postRotate(A2DGTransform *t, float degrees)
+{
+    float r = degrees * 0.017453292f;
+    float s;
+    float c;
+    float ns;
+    float *m;
+
+    s = A2DGSin(r);
+    c = A2DGCos(r);
+    ns = -s;
+    m = t->m;
+    if (t->identity) {
+        t->m[4] = c;
+        m[0] = c;
+        t->m[3] = ns;
+        t->m[1] = s;
+        if (A2DGFloatDiffers(degrees, 0.0f))
+            t->identity = 0;
+        else
+            A2DGTransform_update(t);
+    } else {
+        float m0 = m[0];
+        float m3 = m[3];
+        float m1 = m[1];
+        float m4 = m[4];
+
+        m[0] = m0 * c + m3 * s;
+        m[3] = m0 * ns + m3 * c;
+        m[1] = m1 * c + m4 * s;
+        m[4] = m1 * ns + m4 * c;
+        A2DGTransform_update(t);
+    }
+    A2DGTransform_changed(t);
+}
+
+void A2DGTransform_postScale(A2DGTransform *t, float sx, float sy)
+{
+    float *m = t->m;
+
+    if (t->identity) {
+        m[0] = sx;
+        t->m[4] = sy;
+        t->identity = !A2DGFloatDiffers(sx, 1.0f) && !A2DGFloatDiffers(sy, 1.0f);
+    } else {
+        m[0] *= sx;
+        m[3] *= sy;
+        m[1] *= sx;
+        m[4] *= sy;
+    }
+    A2DGTransform_changed(t);
+}
