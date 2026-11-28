@@ -59,8 +59,76 @@ struct CDemux {
 
 struct INvProfiler {
     virtual int Create(const char *name, int *id);
-    virtual int p1();
+    virtual int Destroy(int id);
     virtual int SetCount(int id, int n);
     virtual int SetName(int id, int i, const char *name);
     virtual int Enable(int id, int on);
+};
+
+extern const char s_fa_m_pt[] __asm__("s_082a9830");
+extern const char s_fa_nvptr_h[] __asm__("s_082a9838");
+
+template <class T> struct NvPtr {
+    T *m_pT;
+    NvPtr() : m_pT(0) {}
+    ~NvPtr()
+    {
+        T *p = m_pT;
+        if (p) {
+            m_pT = 0;
+            p->Release();
+        }
+    }
+    T **operator&()
+    {
+        (!m_pT) || (fprintf(_Stderr, nv_rc_fmt, s_fa_nvptr_h, 106, s_fa_m_pt) && --*(volatile int *)0);
+        return &m_pT;
+    }
+};
+
+class CFileAudio : public INvmFileAudio,
+                   INvRefCountImpl,
+                   CMediaAudio::ICallback,
+                   CDemux::ICallback,
+                   INvAvSync::ICallback {
+public:
+    CFileAudio();
+    ~CFileAudio();
+    int AddRef();
+    int Release();
+    int Open(void *sink);
+    int Close();
+    int SetAudioConf(void *conf);
+    int Configure(const char *url, int arg);
+    int GetInfo(void *info);
+    int PlayStart();
+    int PlayStop();
+    int SetSpeed(float speed);
+    int SetPosition(long long t);
+    int a0();
+    int a1();
+    int a2();
+    int d0();
+    int d1();
+    int d2();
+    int d3();
+    int d4();
+    int OnPtm(long long t);
+
+private:
+    int m_running;
+    long long m_pts;
+    long long m_start;
+    float m_speed;
+    float m_saved;
+    void *m_sink;
+    NvPtr<INvAvSync> m_clock;
+    CDemux m_demux;
+    CMediaAudio m_audio;
+    CMediaAudio::Conf m_conf;
+    int m_started;
+    std::string m_next;
+    int m_next_arg;
+    INvProfiler *m_prof;
+    int m_id;
 };
