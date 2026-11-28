@@ -337,10 +337,18 @@ SBC decode → mixer route (`dsp_mixer_route.cc`, `nv_set_routes`) → DSP outpu
       empty); SBC: 20 → 14. At 0 the play thread blocks for good and audio stays silent until PSSBSSProcess
       restarts.
     - `a2dp_audioClose` clears `c->name` (`memset 0x100`); only `a2dp_connConnect` and `a2dp_connMediaOpen` set it.
-      A START the phone sends after a pause (the source normally starts the stream) calls `a2dp_audioOpen` with an
-      empty name. `a2dp_reserve` then never matches: its loop (`e != 0; e++`) has no bound, and the table
+      A START after a pause that did not go through StartAccept (below) calls `a2dp_audioOpen` with an empty name. `a2dp_reserve` then never matches: its loop (`e != 0; e++`) has no bound, and the table
       (`FUN_082047a8`, `calloc(count, 0xd64)` at `d_083b7084`, count at `d_083b7080`) has no terminator, so it walks
       the heap until a stray match or a fault. That fits "a later resume does not reopen it" (cards 1093-1095).
+    - Who sets the name again: `a2dp_streamWrite` (FUN_081d87b4, C) runs the MMI's commands and reacts to no stack
+      event, so neither the suspend (52, `BSS_A2DP_SUSPENDED`) nor the start indication (50,
+      `BSS_A2DP_START_REQUEST`) reopens anything by itself. Only command 7 (`callA2dpStartAcceptCb`) reaches
+      `a2dp_connMediaOpen`, which copies its `audioConf` into `c->name` and then sends the START accept
+      (`avdt_startRsp`); command 4 (connect) sets it through `a2dp_connConnect`. `avdt_rxStart` holds the phone's
+      START until that accept, and `a2dp_audioOpen` runs on its tx confirmation, so a phone resume gets the name back
+      whenever the HMI answers the request with StartAccept. A car resume does not: command 6 (`callA2dpStartCb`)
+      goes to `a2dp_connMediaClose`, which sends AVDTP START (`avdt_start`) and sets no name. The `connMedia*` names
+      are off: MediaClose sends START, MediaOpen/MediaOpenDiscover accept/reject one, MediaDisconnect sends SUSPEND.
     - The semB of q0, q5 and q1 counts up (their gets run with `wait` 0); nothing waits on them, so harmless.
     - From card 1097: the play and passthrough threads put back a buffer they hold when the other get fails (and
       both when `a2dp_resample` or `a2dp_bufCopy` fails), `a2dp_audioClose` keeps `c->name`, and `a2dp_reserve`
