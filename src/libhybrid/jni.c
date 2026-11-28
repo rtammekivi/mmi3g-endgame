@@ -1166,21 +1166,21 @@ extern void HWGComposite_clearDrawables(void *);
 extern int HWGComposite_getNumDrawables(void *);
 extern void HWGComposite_getDrawableHandles(void *, HGJArray *);
 extern void HWGComposite_setMask(void *, void *);
-extern void HWGContextImpl_initBitmapPool(void *, int, int, int, int, int) __asm__("FUN_00015d64");
-extern void HWGContextImpl_printPoolStats(void *) __asm__("FUN_00015d38");
-extern int HWGContextImpl_createComposite(void *, int, int) __asm__("FUN_00016204");
-extern int HWGContextImpl_createEmptyBitmap(void *, int, int, int) __asm__("FUN_00015f70");
-extern int HWGContextImpl_createBitmapFromFile(void *, int, HGJString *, int) __asm__("FUN_00015ff0");
-extern int HWGContextImpl_createBitmapFromResource(void *, int, int, int) __asm__("FUN_000160b0");
-extern int HWGContextImpl_createBitmapFromStream(void *, int, int) __asm__("FUN_00016130");
-extern int HWGContextImpl_createUninitializedBitmap(void *, int, int) __asm__("FUN_000161a8");
-extern int HWGContextImpl_createTextElementString(void *, void *, HGJString *, int) __asm__("FUN_00016254");
-extern int HWGContextImpl_createTextElementArray(void *, void *, HGJArray *, int, int, int) __asm__("FUN_00016300");
-extern void HWGContextImpl_clear(void *, int) __asm__("FUN_000163b0");
-extern void HWGContextImpl_draw(void *, void *) __asm__("FUN_000163ec");
-extern void HWGContextImpl_readPixels(void *, HGJArray *) __asm__("FUN_000164f4");
-extern int HWGContextImpl_checkIsCurrent(void *) __asm__("FUN_00015b28");
-extern int HWGContextImpl_allocatedVidMem(void *) __asm__("FUN_000165d4");
+extern void HWGContextImpl_initBitmapPool(void *, int, int, int, int, int);
+extern void HWGContextImpl_printPoolStats(void *);
+extern int HWGContextImpl_createComposite(void *, int, int);
+extern int HWGContextImpl_createEmptyBitmap(void *, int, int, int);
+extern int HWGContextImpl_createBitmapFromFile(void *, int, HGJString *, int);
+extern int HWGContextImpl_createBitmapFromResource(void *, int, int, int);
+extern int HWGContextImpl_createBitmapFromStream(void *, int, int);
+extern int HWGContextImpl_createUninitializedBitmap(void *, int, int);
+extern int HWGContextImpl_createTextElementString(void *, void *, HGJString *, int);
+extern int HWGContextImpl_createTextElementArray(void *, void *, HGJArray *, int, int, int);
+extern void HWGContextImpl_clear(void *, int);
+extern void HWGContextImpl_draw(void *, void *);
+extern void HWGContextImpl_readPixels(void *, HGJArray *);
+extern int HWGContextImpl_checkIsCurrent(void *);
+extern int HWGContextImpl_allocatedVidMem(void *);
 extern void HWGDrawable_setPosition(void *, int, int) __asm__("FUN_00016800");
 extern void HWGDrawable_getPosition(void *, HGJArray *) __asm__("FUN_0001681c");
 extern void HWGDrawable_setScale(void *, float, float) __asm__("FUN_00016884");
@@ -1670,7 +1670,7 @@ JNIEXPORT jint JNICALL Java_fi_hybrid_hwg_ContextImpl_createTextElementArray(JNI
     return r;
 }
 
-extern int HWGContextImpl_createFont(void *, HGJString *, int, int) __asm__("FUN_00015e98");
+extern int HWGContextImpl_createFont(void *, HGJString *, int, int);
 
 JNIEXPORT jint JNICALL Java_fi_hybrid_hwg_ContextImpl_createFont(JNIEnv *env, jclass cls, jint p0, jstring p1, jint p2, jint p3)
 {

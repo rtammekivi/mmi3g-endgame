@@ -11,7 +11,8 @@ generated from the firmware file.
   `__fpscr_values` comes from libc. `usemsg` adds the `hb_high\libhybrid.so` note and `QNX_usage`.
 - `.comment` has three `GCC: (GNU) 3.4.4` entries, written by the build; the objects are `-fno-ident`. Only the
   first unit with `.rodata` gets `.p2align 3`.
-- Code is `$GCC_3_3_QNX` `-O -fno-delayed-branch -fno-merge-constants -fPIC -ffunction-sections`: the engine
+- Code is `$GCC_3_3_QNX` `-O -fno-delayed-branch -fno-merge-constants -fno-zero-initialized-in-bss -fPIC
+  -ffunction-sections` (context's zero `hwgFontMode` is in `.data`): the engine
   objects keep their own copies of `"Null array"` and the like, so no string is merged across objects. `0x46bbc` to
   the end is a separately
   built non-PIC object (filled delay slots, text relocations), not yet looked at.
@@ -66,6 +67,9 @@ generated from the firmware file.
   next field is not reloaded and constant `|=` merge. Flag tests are an inline `hwgHasFlag(flags, mask)` returning
   `!= 0` (`negc`), a null test `!(p == 0)` an inline `hwgIsNull`. A parameter copied into a local after the first
   field load (`int id = rid;`) moves its register copy behind that load.
+- `context.c` (`0x15b28`-`0x16620`, `.rodata` `0x48270`-`0x48398`, `.data` `0x4ba30`-`0x4ba34`) is `HWGContextImpl`
+  (`hwg.h`: the renderer function table is `platform.c`'s `hglFunctions`, the display behind `context->display`).
+  A product used twice is a local; a struct filled for a call reads its fields into locals first.
 
 ## Parked
 
@@ -113,5 +117,7 @@ generated from the firmware file.
 - `HWGComposite_grow` (2 of 46): the original tests the result before loading the `0` for its `ok` flag, ours
   after. `ok` declared first, assigned after the call, `if`/`else`, `e ? 1 : 0` and early returns (which lose the
   hoisted field addresses) don't give it.
+- `HWGContextImpl_createFont` (2 of 108): the original zeroes `end` through `r0`, ours through `r1`. Declaring it
+  later or casting don't move it. Its park entry carries `hwgFontMode@GOT` and `_Stderr@GOT` by hand.
 - The OpenVG implementation (from `0x27480`) has no strings or structure of a published one (Khronos RI, AmanithVG):
   the only paths are Hybrid's own `libs/hgjava/src/c/core/*.c`, so it is Hybrid's in-house engine, decompiled by hand.

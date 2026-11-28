@@ -1,4 +1,4 @@
-#include "a2dg.h"
+#include "hwg.h"
 
 typedef struct HWGCompositeEntry {
     HWGDrawable *drawable;
@@ -14,28 +14,10 @@ typedef struct HWGComposite {
     int capacity;
 } HWGComposite;
 
-extern void hwgDrawableInit(void *d, void *src) __asm__("FUN_00016664");
-extern void hwgDrawableDone(void *d) __asm__("FUN_000166e8");
-extern int hwgDrawableValidate(HWGDrawable *d) __asm__("FUN_00017bfc");
-extern void hwgDrawableRender(HWGDrawable *d, void *g) __asm__("FUN_00017dc4");
-extern int hgHasError(void *ctx) __asm__("FUN_0001ce54");
 extern int hgRefAdd(void *owner, void *obj) __asm__("FUN_0001dbd4");
 extern int hgRefRemove(void *owner, void *obj) __asm__("FUN_0001dc18");
 extern int hgRefRemoveAll(void *owner, void **objs, int n) __asm__("FUN_0001dae8");
 extern int hgRefReplace(void *owner, void *old, void *obj) __asm__("FUN_0001db60");
-
-static __inline__ int hwgHasFlag(unsigned f, unsigned m)
-{
-    return (f & m) != 0;
-}
-
-static __inline__ void hwgSetFlag(HWGDrawable *d, int f, int on)
-{
-    if (on)
-        d->flags |= f;
-    else
-        d->flags &= ~f;
-}
 
 int HWGComposite_grow(HWGComposite *c)
 {
@@ -295,7 +277,7 @@ void HWGComposite_setMask(HWGComposite *c, HWGDrawable *m)
     c->base.flags |= 0x100;
 }
 
-void HWGComposite_render(HWGComposite *c, void *g)
+void HWGComposite_render(HWGComposite *c, HWGRenderState *g)
 {
     int i;
 

@@ -1,33 +1,5 @@
 #include <string.h>
-#include "a2dg.h"
-#include "hgl.h"
-
-typedef struct HWGImageCodec {
-    void (*loadFile)(void *lib, HGError *err, void *bitmap, const char *path);
-    void *(*streamCreate)(void *lib, void *bitmap);
-    void (*streamDestroy)(void *s);
-    int (*streamWrite)(void *s, const void *data, int n);
-} HWGImageCodec;
-
-typedef struct HWGRendererFunctions {
-    void *unk00[11];
-    void (*textureUpload)(void *r, void *t, int x, int y, int w, int h, const void *data);
-    void *(*meshCreate)(void *r, HGLQuad *q, int n);
-} HWGRendererFunctions;
-
-typedef struct HWGPlatform {
-    int unk00[3];
-    void *loader;
-} HWGPlatform;
-
-typedef struct HWGContextImpl {
-    int unk00[3];
-    HWGPlatform *platform;
-    int unk10[2];
-    HWGRendererFunctions *renderer;
-    int unk1c;
-    void *pool;
-} HWGContextImpl;
+#include "hwg.h"
 
 typedef struct HWGBitmapImpl {
     HWGDrawable base;
@@ -48,25 +20,12 @@ typedef struct HWGResource {
     unsigned data[1];
 } HWGResource;
 
-extern void *hgSysMalloc(int size);
-extern void hgSysFree(void *p);
-extern int hgHasError(void *ctx) __asm__("FUN_0001ce54");
-extern void *hwgContextRenderer(HWGContextImpl *c) __asm__("FUN_00015e3c");
 extern void *hgPoolAlloc(void *pool, int format, int w, int h) __asm__("FUN_0001c030");
 extern void *hgPoolTexture(void *e) __asm__("FUN_0001bf64");
 extern void hgPoolOffset(void *e, int *x, int *y) __asm__("FUN_0001bfac");
 extern void hgPoolFree(void *pool, void *e) __asm__("FUN_0001c13c");
-extern HWGImageCodec *hwgLoaderCodec(void *l) __asm__("FUN_0001ab28");
-extern void *hwgLoaderLib(void *l) __asm__("FUN_0001ab38");
-extern void hwgDrawableInit(void *d, void *src) __asm__("FUN_00016664");
-extern void hwgDrawableDone(void *d) __asm__("FUN_000166e8");
 extern int hgResourceSize(int id, int *size) __asm__("FUN_00047804");
 extern int hgResourceRead(int id, void *buf, int *got, int size) __asm__("FUN_00047768");
-
-static __inline__ int hwgHasFlag(unsigned f, unsigned m)
-{
-    return (f & m) != 0;
-}
 
 static __inline__ int HWGBitmap_keep(HWGBitmapImpl *b)
 {
@@ -86,7 +45,7 @@ static __inline__ int hwgIsNull(void *p)
 int HWGBitmap_createTexture(HWGBitmapImpl *b)
 {
     HWGContextImpl *c = b->base.context;
-    void *r = hwgContextRenderer(c);
+    void *r = HWGContextImpl_getRenderer(c);
     HGLQuad q;
 
     b->image = hgPoolAlloc(c->pool, b->format, b->base.width, b->base.height);
@@ -101,19 +60,19 @@ int HWGBitmap_createTexture(HWGBitmapImpl *b)
     hgPoolOffset(b->image, &q.sx, &q.sy);
     q.sw = b->base.width;
     q.sh = b->base.height;
-    b->mesh = c->renderer->meshCreate(r, &q, 1);
+    b->mesh = c->funcs->meshCreate(r, &q, 1);
     return !hwgIsNull(b->mesh);
 }
 
 int HWGBitmap_uploadTexture(HWGBitmapImpl *b)
 {
     HWGContextImpl *c = b->base.context;
-    void *r = hwgContextRenderer(c);
+    void *r = HWGContextImpl_getRenderer(c);
     int x, y;
 
     if (b->pixels != 0) {
         hgPoolOffset(b->image, &x, &y);
-        c->renderer->textureUpload(r, hgPoolTexture(b->image), x, y, b->base.width, b->base.height, b->pixels);
+        c->funcs->textureUpload(r, hgPoolTexture(b->image), x, y, b->base.width, b->base.height, b->pixels);
         if (!HWGBitmap_keep(b)) {
             hgSysFree(b->buffer);
             b->pixels = 0;
@@ -155,7 +114,7 @@ void HWGBitmap_destroy(HWGBitmapImpl *b)
     if (b->image != 0)
         hgPoolFree(b->base.context->pool, b->image);
     if (b->stream != 0)
-        hwgLoaderCodec(b->base.context->platform->loader)->streamDestroy(b->stream);
+        hwgPlatformCodec(b->base.context->display->platform)->streamDestroy(b->stream);
     hgObjectDone(b);
     hgFree(ctx, b);
 }
@@ -175,14 +134,6 @@ static __inline__ int HWGBitmap_bytesPerPixel(unsigned format)
 static __inline__ void hwgOr(HWGDrawable *d, int f)
 {
     d->flags |= f;
-}
-
-static __inline__ void hwgSetFlag(HWGDrawable *d, int f, int on)
-{
-    if (on)
-        d->flags |= f;
-    else
-        d->flags &= ~f;
 }
 
 int HWGBitmap_initEmpty(HWGBitmapImpl *b, unsigned format, int w, int h)
@@ -219,7 +170,7 @@ int HWGBitmap_initEmpty(HWGBitmapImpl *b, unsigned format, int w, int h)
 int HWGBitmap_initFromFile(HWGBitmapImpl *b, unsigned format, const char *path, int keep)
 {
     void *ctx = b->base.ctx;
-    void *l;
+    HWGPlatform *l;
     void *lib;
     HGError err;
 
@@ -234,10 +185,10 @@ int HWGBitmap_initFromFile(HWGBitmapImpl *b, unsigned format, const char *path, 
     b->format = format;
     b->stream = 0;
     hwgSetFlag(&b->base, 0x40, keep);
-    l = b->base.context->platform->loader;
-    lib = hwgLoaderLib(l);
+    l = b->base.context->display->platform;
+    lib = hwgPlatformImageLib(l);
     hgErrorInit(&err);
-    hwgLoaderCodec(l)->loadFile(lib, &err, b, path);
+    hwgPlatformCodec(l)->loadFile(lib, &err, b, path);
     hgErrorReport(&err, ctx);
     if (hgHasError(ctx))
         return 0;
@@ -325,7 +276,7 @@ int HWGBitmap_initFromResource(HWGBitmapImpl *b, int high, int rid, int keep)
 int HWGBitmap_initStream(HWGBitmapImpl *b, unsigned format, int keep)
 {
     void *ctx = b->base.ctx;
-    void *l;
+    HWGPlatform *l;
     void *lib;
 
     if (format - 1 > 2) {
@@ -334,19 +285,19 @@ int HWGBitmap_initStream(HWGBitmapImpl *b, unsigned format, int keep)
     }
     b->format = format;
     hwgSetFlag(&b->base, 0x40, keep);
-    l = b->base.context->platform->loader;
-    lib = hwgLoaderLib(l);
-    b->stream = hwgLoaderCodec(l)->streamCreate(lib, b);
+    l = b->base.context->display->platform;
+    lib = hwgPlatformImageLib(l);
+    b->stream = hwgPlatformCodec(l)->streamCreate(lib, b);
     return b->stream != 0;
 }
 
 int HWGBitmap_processImageStream(HWGBitmapImpl *b, HGJArray *a, int n)
 {
-    void *l = b->base.context->platform->loader;
+    void *l = b->base.context->display->platform;
     int r;
     void *data = 0;
     void *ctx = b->base.ctx;
-    HWGImageCodec *codec = hwgLoaderCodec(l);
+    HWGImageCodec *codec = hwgPlatformCodec(l);
 
     if (n == 0)
         return 1;
