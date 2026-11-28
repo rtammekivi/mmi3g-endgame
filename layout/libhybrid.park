@@ -1,0 +1,12 @@
+== park/Java_fi_hybrid_a2dg_GradientPaint_setStopList
+@half 758c 7618
+== park/Java_fi_hybrid_a2dg_Path_appendData
+@half 8964 89f0
+== park/Java_fi_hybrid_a2dg_Path_getPointAndTangentOnPath
+@half 8b74 8c08
+== park/Java_fi_hybrid_hwg_Composite_setGroupOpacityModeEnabled
+@half 9bf0 9c64
+== park/Java_fi_hybrid_hwg_ContextImpl_createTextElementString
+@half a04c a0e4
+== park/Java_fi_hybrid_hwg_ContextImpl_createTextElementArray
+@half a0e4 a18c

@@ -16,6 +16,7 @@ pic=(--defsym __PIC__=1)
 rm -rf "$out"
 mkdir -p "$out"
 cd "$out"
+python3 -I "$root/tools/parkgen.py" "$original" "$root/layout/libhybrid.park" fw
 "$root/tools/fwasm.sh" "$original" libhybrid - "$out"
 
 for name in crti crtn crtbegin crtend; do
@@ -38,19 +39,23 @@ stub "$ifs/proc/boot/libc.so.2" libc.so.2
 objects=($(awk '$1=="object" {print $2}' "$root/layout/libhybrid.link"))
 mkdir -p objs
 gcc=$GCC_3_4_4/gcc
+c=()
 for name in "${objects[@]}"; do
     case $name in @*) continue ;; esac
-    "$gcc/xgcc" -B"$gcc/" -m4 -ml -fno-leading-underscore -nostdinc -I"$QNX_INCLUDE" \
+    c+=($name)
+    "$gcc/xgcc" -B"$gcc/" -m4 -ml -fno-leading-underscore -nostdinc -I"$QNX_INCLUDE" -I"$root/src/libsysutil/include" \
         -D__LANGUAGE_C -D_LANGUAGE_C -D__QNX__ -D__QNXNTO__ -D__unix__ -D__unix -D__ELF__ -D__SH__ -D__SH4__ \
         -D__sh__ -D__LITTLEENDIAN__ -O -fno-delayed-branch -fPIC -I"$src" -S -o objs/$name.s "$src/$name.c"
+    python3 -I "$root/tools/splicefn.py" objs/$name.s fw/park
     "${as[@]}" -o objs/$name.o objs/$name.s
 done
 
 python3 -I "$root/tools/linkso.py" --objects objs "$image" "$root/layout/libhybrid.link" units
-sed -i -e '/^\t\.section \.ident$/,+1d' -e '/^\t\.section \.comment$/,+1d' \
-    -e '/^\t\.section \.rodata,/{n;s/^\t\.p2align 2$/\t.p2align 3/}' units/unit*.s
+sed -i -e '/^\t\.section \.ident$/,+1d' -e '/^\t\.section \.comment$/,+1d' units/unit*.s
+sed -i -e '/^\t\.section \.rodata,/{n;s/^\t\.p2align 2$/\t.p2align 3/}' \
+    "$(grep -l '^\s\.section \.rodata,' units/unit*.s | sort -V | head -1)"
 printf '\t.section .comment\n' >> units/unit0.s
-for k in 1 2 3; do
+for ((k = ${#c[@]}; k < 3; k++)); do
     printf '\t.byte 0\n\t.string "GCC: (GNU) 3.4.4"\n' >> units/unit0.s
 done
 for u in units/unit*.s; do

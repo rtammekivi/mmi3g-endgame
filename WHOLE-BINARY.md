@@ -598,6 +598,9 @@ the old-SDK one (test-dev-nvram, ipc-test).
    - The type of a frame-struct field decides whether its store may be scheduled across a load through another
      pointer (alias sets): `struct CDispatcher *owner` vs `void *owner`, `long` vs `int`, `void *` request fields
      before SysCallMgr_InitSysCallRespData. Try field types before reordering statements.
+   - A parameter held in two callee-saved registers at once (`mov r6,r10; mov r6,r9`) is used under two names:
+     a local copy (`ctx = (void *)h;`) for some uses, the parameter for the others (libhybrid's `Platform` wrappers
+     lock with the copy and pass the parameter).
    - Several functions in one C file share one `.text`, so a function whose size is not a multiple of 4 leaves no gap
      before the next and ccmatch (which compares per symbol) still passes; the full build then has every later
      symbol 2 bytes early. End the file after that function and register the next one in its own file; when the
@@ -1783,6 +1786,12 @@ object's pre-rename names into `<outdir>/park/<function>.s`. Run it on freshly c
 `tools/parkspec.py <original> park/<function> <body.s>` writes it as a section of `layout/<name>.park`, its raw
 `.short`/`.long`/`.byte` runs as `@half`/`@word`/`@byte` file-offset ranges. The build expands the spec from the
 firmware file with `tools/parkgen.py <original> layout/<name>.park fw` and splices from `fw/park`.
+A PIC function that calls only functions of the binary through `bsrf` and reaches data through GOT-relative
+words, with no GOT slot of its own, parks as one `@half <start> <end>` range: every word is position-relative and
+comes out right once the layout matches (libhybrid's JNI wrappers).
+Each C object's `.ident` is one `.comment` entry; unit0 adds only the ones the original has beyond them. When the
+original's `.rodata` is 8-aligned only at its start, raise the alignment in the first unit that has `.rodata`, not in
+every unit, or a unit behind a C object's 4-aligned strings pads by 4.
 Object boundaries in such a binary show in the fill before a function: zeros end an object, nops are alignment inside
 one. A C object that ends where the original object ended adds `-nopad` to its cflags line (gas `--no-pad-sections`);
 one that stops before the next function of the same original object keeps gas's nop padding. `ccmatch.sh` compares
