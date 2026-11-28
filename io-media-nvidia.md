@@ -660,13 +660,18 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   function-pointer wrapper; results as `bool ok = ... >= 0`; unrolled byte copies; helpers returning `void`
   (`css_lfsr`) when their result is unused.
 - `FUN_080cd5e0` (FileAudio PlayStart, `src/io-media-nvidia/park/file_audio_play_start.cc`): two loads of `f` from
-  its SjLj spill slot swap: the original loads the `running` base (r1) before the `pts` base (r4). Swapping the two
-  stores, `NvFileAudio *const`, `-fno-regmove`, pointers taken before the demux start, `pts` as two words or through
-  a union, `running` through a union and an if/else on success don't help.
-- `FUN_080ccee0` (FileAudio Configure, `src/io-media-nvidia/park/file_audio_configure.cc`): 72 halfwords, scheduling
-  only. The `running` path's `next`/`next_arg` stores and the closing `start`/`pts`/`saved`/`speed` stores interleave
-  differently (the original stores `pts` low, `start`, `pts` high, `saved`, `speed`). `start`/`pts` through a union,
-  either store order and `speed` before `saved` don't help.
+  its SjLj spill slot swap: the original loads the `pts` base (r4) before the `running` base (r1); ours loads r1
+  first, because the alias-set-0 `pts` store depends on the `running` store and lengthens r1's chain. A plain `pts`
+  gives the right load order but lets the `running` store sink past the `NvFaScope` reload. Ruled out: swapping
+  the stores, `NvFileAudio *const`, `-fno-regmove` and a sweep of scheduling flags, pointers to the fields taken
+  first, `pts` as two words, through a union cast or an in-struct union (also with a `NvFaNotify *` member),
+  `running` through a union, an if/else on success, a real member function on `this`.
+- `FUN_080ccee0` (FileAudio Configure, `src/io-media-nvidia/park/file_audio_configure.cc`): 36 halfwords,
+  scheduling only. The `running` path's `next`/`next_arg` stores interleave differently with the SjLj context
+  stores, and the closing stores come out as `speed`, `start`, `pts`, `saved`; the original stores `start` high,
+  `pts` high, `pts` low, `start` low, `saved`, `speed`, reloading `f` twice. `saved = speed = 0.0f` before `start`/`pts`
+  halved the diff (72 halfwords before). Ruled out: `start`/`pts` through a union, word stores in the original order
+  through `NvFaTime` or `int *` casts (108 halfwords), `speed` and `saved` as ints, either store order.
 - FileAudio (`nv_file_audio.h`, vtable 0x82a96a4): store and load order in these units comes from alias sets. A field
   written through a union (`id`, `speed`/`saved`, `sink`, `((NvFaTime *)&f->pts)->t`) gets alias set 0 and stays
   ordered against the SjLj stack slots; the plain field moves past them.
