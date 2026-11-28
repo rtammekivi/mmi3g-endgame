@@ -7,6 +7,18 @@ extern void *hgTempAlloc(void *ctx, int size) __asm__("FUN_0001cc5c");
 extern void hgTempFree(void *ctx, void *p) __asm__("FUN_0001cc88");
 extern void hgOutOfMemory(void *ctx) __asm__("FUN_0001cd7c");
 extern void hgError(void *ctx, int code, const char *msg) __asm__("FUN_0001cda8");
+extern void *hgAllocChecked(void *ctx, int size, int a, int b, int c) __asm__("FUN_0001cbb8");
+extern void *hgRealloc(void *ctx, void *p, int size) __asm__("FUN_0001cc30");
+
+typedef struct HGError {
+    int code;
+    char msg[128];
+} HGError;
+
+extern int hgErrorInit(HGError *e) __asm__("FUN_00019b98");
+extern int hgErrorSet(HGError *e, int code, const char *msg) __asm__("FUN_00019bb0");
+extern int hgErrorReport(HGError *e, void *ctx) __asm__("FUN_00019be4");
+
 extern void hgLog(int level, const char *msg) __asm__("FUN_0001d434");
 
 extern float hgByteToFloat(int b) __asm__("FUN_0001c700");

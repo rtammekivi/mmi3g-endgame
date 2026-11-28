@@ -24,6 +24,8 @@ generated from the firmware file.
   the `GL_OES_vertex_buffer_object` and `GL_NV_register_combiners` entry points, state, viewport and textures.
   Helpers shared by two functions (texture bind, power-of-two rounding) are `static __inline__`. Its `.data` is the
   two function tables the core reaches through `hglGetFunctions` and `hgiGetFunctions` (`0x4b948`-`0x4b9bc`).
+  The empty string and `hgiEndian` are plain `.rodata` behind the merged strings, in the order GCC emits them: a
+  file-scope `static const` where it is defined, a literal with its function.
 
 ## Parked
 
