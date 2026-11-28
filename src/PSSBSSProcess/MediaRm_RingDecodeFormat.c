@@ -28,7 +28,6 @@ struct MediaRm_ring {
     void (*notify)(void *arg);
     void *notifyArg;
     struct MediaRm_ringEntry *buf;
-    int flushing;
 };
 
 int StarRec_PAL_MutexWait(void *mutex) __asm__("FUN_08046ca4");
@@ -329,10 +328,8 @@ int MediaRm_RingFlush(struct MediaRm_ring *r)
         }
         if (StarRec_PAL_MutexSignal(r->mutex) != 0)
             ret = 2;
-        r->flushing = 1;
         if (r->notify != 0)
             r->notify(r->notifyArg);
-        r->flushing = 0;
     }
     return ret;
 }

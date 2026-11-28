@@ -8,6 +8,7 @@
 #: patch FUN_081fedb0
 08222720 src/PSSBSSProcess/avrc_sdp.c
 #: patch FUN_08222720
-0822f65c src/PSSBSSProcess/MediaRm_RingDecodeFormat.c
-#: patch FUN_0822f804
-#: patch FUN_0822fac8
+081ff894 src/PSSBSSProcess/MediaRm_io_close_ocb.c
+#: patch FUN_081ff894
+081ffa94 src/PSSBSSProcess/MediaRm_ResMgr_Init.c
+#: patch FUN_081ffa94

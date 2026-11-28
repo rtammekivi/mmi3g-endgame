@@ -750,10 +750,18 @@ could crash io-media.
 Also on card 1096, a spurious EOF: `MediaRm_RingPush` calls the notify after releasing the ring mutex. If io-media's
 read takes that entry directly in between and its next read parks on the empty ring, the late notify's
 `ReplyPending` finds nothing and replies 0 bytes, which io-media reads as EOF ("Bluetooth device has stopped
-streaming"). A native run of the read path with forced preemption (branch `a2dp-test`) gave it on about 5% of reads.
-Now `MediaRm_RingFlush` sets the ring's `flushing` (new field at `0x40`, `RingCreate` allocates it) around its
-notify, and `ReplyPending` replies 0 bytes only then; otherwise the read stays parked and the notify counts as
-`idle` in `a2dp_dbg.txt`. A flush (stream suspend) still ends the stream with EOF.
+streaming"). A native run of the read path with forced preemption (branch `a2dp-test`) gave it on about 5% of reads;
+on QNX 6.3 (VM, real resmgr) only with the window widened, with the reader above the pusher and draining the ring.
+
+Card 1096 also changes the parked read's lifetime (QNX VM scenarios on branch `a2dp-test`: all pass, stock fails all):
+- `ReplyPending` never replies 0 bytes. A flush (stream suspend) leaves the read parked, and the first push after
+  the resume answers it, so a phone pause no longer ends the BT source.
+- `MediaRm_ResMgr_Init` sets an unblock handler (`MediaRm_io_unblock`): a signal, timeout or cancel on the parked
+  reader gets EINTR and frees the slot. Before, the client stayed blocked until the next push.
+- `close_ocb` drops a read parked on the closing connection (matched on `scoid`/`coid`) with EBADF, so no push
+  replies to a stale rcvid.
+- A read that parks while another is parked fails the older one with EBUSY: the newest reader (a rebuilt graph)
+  wins.
 
 Next/previous: the HMI's skip goes to the zone's `CGMmePlaybackImpl::skipOnPlay` (`FUN_083f793c`). With enhanced
 skip enabled (zone config) and play mode LIBRARY it runs `CGMmePlaybackSkipFSM`, which replays the one-row
