@@ -30,6 +30,8 @@ public:
         return mSenseSize != 0 ? (unsigned char *)mpPassThru + sizeof(CAM_PASS_THRU) : 0;
     }
     unsigned int getDataSize() const { return mDataSize; }
+    unsigned int getSize() const { return mSize; }
+    CAM_PASS_THRU *getPassThru() const { return mpPassThru; }
     unsigned char *getData() const
     {
         return mDataSize != 0 ? (unsigned char *)mpPassThru + mSenseSize + sizeof(CAM_PASS_THRU) : 0;
