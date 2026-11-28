@@ -550,6 +550,11 @@ the old-SDK one (test-dev-nvram, ipc-test).
      `-fno-builtin-strlen` keeps `strlen` of a constant string a call.
    - With unit-at-a-time every `static` function called once is inlined; drop `static` when the binary has them
      out of line.
+   - GCC 3.4 unit-at-a-time output order is the age of the call-graph nodes (oldest first, a callee before its
+     callers, `cgraph_postorder`). A node is made when the function is finalized or when a call to it is first
+     built, so a header's in-class inline function with a static local puts its `__tcf_0` first in every unit that
+     uses it (`-dU` dumps the graph). Find unit boundaries from the users of each `__tcf_*` before deciding one is
+     out of place.
    - At `-Os` `REG_FREQ_FROM_BB` is constant, so global priority is `floor_log2(refs) * refs / live_length` and
      loop depth does not matter; count refs and `across N insns` in the `-dl` dump to predict the order.
    - A VLA saves `r15` into a pseudo; a `return` inside its scope adds a restore and raises that pseudo's priority
