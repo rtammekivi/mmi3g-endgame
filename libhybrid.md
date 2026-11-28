@@ -43,7 +43,10 @@ generated from the firmware file.
   `.bss` the clear colour `0x4bdc8`-`0x4bdd8`).
 - `lineargradientpaint.c`, `paint.c`, `radialgradientpaint.c` and `solidpaint.c` follow; `Path` (`0x112b0`-`0x12154`)
   between them is still asm. The parameter arrays of the gradient setters are function-scope statics in `.bss`.
-  `solidpaint.c` ends at `0x12408`; what follows up to `Transform` (`0x13690`) is not placed yet.
+  `solidpaint.c` ends at `0x12408`; the target manager behind it (to `0x13464`) is not placed yet.
+- `transform.c` (`0x13464`-`0x13aa4`, `.rodata` `0x47f74`-`0x47f98`) covers the matrix helpers and the Transform
+  natives up to `multiply`; `postTranslate`, `postRotate` and `postScale` behind it are still asm. The product
+  only matches with every operand read into a local in the original's load order.
 
 ## Parked
 
