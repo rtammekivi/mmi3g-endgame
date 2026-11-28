@@ -12,15 +12,24 @@ struct btvnd_cmd {
     struct btvnd_buf *buf;
 };
 
+struct btvnd_step {
+    unsigned short op;
+    unsigned char len;
+    unsigned char *data;
+    unsigned char ev;
+    int (*check)(struct btvnd_cmd *c, int status);
+    void (*done)(struct btvnd_cmd *c, int status);
+};
+
 struct btvnd_cfg {
     int type;
-    unsigned char on;
-    int f8;
+    unsigned char nsteps;
+    struct btvnd_step *steps;
 };
 
 struct btvnd_seq {
     struct btvnd_cfg *cfg;
-    int f4;
+    struct btvnd_step *cur;
     int step;
 };
 
