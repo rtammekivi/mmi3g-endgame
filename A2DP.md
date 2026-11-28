@@ -400,8 +400,8 @@ SBC decode → mixer route (`dsp_mixer_route.cc`, `nv_set_routes`) → DSP outpu
   - Prepare: `nv_track_prepare` (C) builds the URL and calls the audio player `FileAudio` (vtable 0x82a96a4):
     create `FUN_080ced40`, ctor `FUN_080cb400`, Open `FUN_080cc7c0`, SetConf `FUN_080ccda0`, Configure
     `FUN_080ccee0`, GetInfo `FUN_080cd400`, PlayStart `FUN_080cd5e0`, PlayStop `FUN_080cd840`, SetSpeed
-    `FUN_080cda00` (MME's play is `set_speed(1.0)`), SetPosition `FUN_080ce340`. All but the ctor, Configure and
-    PlayStart are C++ (`nv_file_audio_*.cc`); Configure and PlayStart are parked
+    `FUN_080cda00` (MME's play is `set_speed(1.0)`), SetPosition `FUN_080ce340`. All but Configure and PlayStart
+    are C++ (`nv_file_audio_*.cc`); Configure and PlayStart are parked
     (`src/io-media-nvidia/park/file_audio_*.cc`, the logic is complete). Its sink side (`nv_enc_sink*.cc`) and the
     slot forwarders (`nv_dev_slot.cc`, `nv_enc.cc`) are C.
   - Source: Configure → `nv_sdev_create(40)` → `CDemuxBts` create/ctor/open/parse (C). The pool is 320 buffers of
@@ -447,6 +447,9 @@ SBC decode → mixer route (`dsp_mixer_route.cc`, `nv_set_routes`) → DSP outpu
       known statically). The ring write then publishes a partial type-1 packet and waits. A DSP that waits for
       whole packets would deadlock with it: the DSP waits for the rest, the writer for space.
   - Starting a BT track (`FileAudio`, from the C++):
+    - Ctor (`nv_file_audio_ctor.cc`): `running = 0`, `pts = MAX`, `speed = 1.0`; `start`, `saved`, `sink`,
+      `started` and `next_arg` are left uninitialized. It registers "FileAudio#%p" with the profiler and creates
+      the avsync clock (`FUN_08179f40`) without setting a rate; Configure later sets `speed = saved = 0` and rate 0.0.
     - Configure (not running): opens the demux, resets the audio conf and asks the demux for it (0x80000018 if
       channels or rate is 0). If that returns 0 it starts the decoder (`enc.Start(conf)`, `started = 1`); a positive
       result leaves the decoder to the first delivered buffer. Then `start = 0`, `pts = MAX`, `speed = saved = 0`,
