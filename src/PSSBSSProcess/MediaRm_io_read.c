@@ -14,6 +14,8 @@ struct MediaRm_ocb {
 
 int iofunc_read_verify(struct resmgr_context *ctp, struct io_read *msg, struct MediaRm_ocb *ocb, int *nonblock) __asm__("FUN_080482d8");
 void *StarRec_PAL_memcpy(void *d, const void *s, int n) __asm__("FUN_08048e38");
+int StarRec_PAL_MutexWait(void *m) __asm__("FUN_08046ca4");
+int StarRec_PAL_MutexSignal(void *m) __asm__("FUN_08048b7c");
 
 int MediaRm_io_read(struct resmgr_context *ctp, struct io_read *msg, struct MediaRm_ocb *ocb) __asm__("FUN_081fedb0");
 
@@ -44,14 +46,22 @@ int MediaRm_io_read(struct resmgr_context *ctp, struct io_read *msg, struct Medi
         ret = 89;
         goto out;
     }
-    if (MediaRm_RingGet(buf->ring, &data, msg->nbytes, &len) == 14)
+    if (StarRec_PAL_MutexWait(dev->mutex) != 0) {
+        ret = 14;
         goto out;
+    }
+    if (MediaRm_RingGet(buf->ring, &data, msg->nbytes, &len) == 14) {
+        StarRec_PAL_MutexSignal(dev->mutex);
+        goto out;
+    }
     if (len == 0) {
-        dev->pending = 1;
         StarRec_PAL_memcpy(&dev->ctp, ctp, sizeof(dev->ctp));
-        ret = 0x80000000;
         dev->nbytes = msg->nbytes;
+        dev->pending = 1;
+        StarRec_PAL_MutexSignal(dev->mutex);
+        ret = 0x80000000;
     } else {
+        StarRec_PAL_MutexSignal(dev->mutex);
         ret = MediaRm_ReplyData(dev, ctp, data, len);
         if (MediaRm_RingRelease(buf->ring) != 0)
             ret = 89;

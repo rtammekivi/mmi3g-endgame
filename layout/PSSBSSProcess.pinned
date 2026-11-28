@@ -2,3 +2,7 @@
 #: patch FUN_081d7484
 081ff080 src/PSSBSSProcess/MediaRm_io_devctl.c
 #: patch FUN_081ff080
+081fed0c src/PSSBSSProcess/MediaRm_ReplyPending.c
+#: patch FUN_081fed0c
+081fedb0 src/PSSBSSProcess/MediaRm_io_read.c
+#: patch FUN_081fedb0

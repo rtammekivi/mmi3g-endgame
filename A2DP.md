@@ -740,6 +740,13 @@ Card 1095 on the car (io-media verbose, then Java media logs in `lsd.sh`, stock 
   answered mean a lost wakeup; no pushes mean AVDTP isn't streaming. Only once data flows does the SBC/PCMDEC path
   in io-media matter.
 
+Card 1096: `MediaRm_ReplyPending` and `MediaRm_io_read` take `dev->mutex` around the parked-read slot.
+`io_read` checks the ring and parks under it; `ReplyPending` claims the read (copies `ctp`, `pending = 0`) under
+it and replies after unlocking, so a reader that preempts the pusher parks again cleanly. Lock order is dev, then
+ring everywhere; `ReplyData` takes the attr lock with `dev->mutex` released. The single slot (a second reader
+overwrites the first) and `close_ocb` leaving a parked read are unchanged: waking a reader of a destroyed graph
+could crash io-media.
+
 ### Deferred / incomplete feature paths
 
 - **Track metadata:** `mme-becker/cc.c:177` (`handle_iom_ev_metadata`) drops updates after `md_synced == 1`;
