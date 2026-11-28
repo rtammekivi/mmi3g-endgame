@@ -5,15 +5,12 @@ efs=$root/firmware/3gh-k0257/0257_6---5th_3_MU9308_efs-system_41
 out=${1:?usage: build.sh <outdir>}
 rm -rf "$out"
 mkdir -p "$out"
-cp "$root/src/a2dp-config/pss.cfg" "$root/src/a2dp-config/PSSBSSProcess.sh" "$out/"
+cp "$root/src/a2dp-config/pss.cfg" "$root/src/a2dp-config/PSSBSSProcess.sh" "$root/src/a2dp-config/lsd.sh" "$out/"
 old="--INSERT INTO slots(path,zoneid, name, slottype) VALUES('/dev/wms/player1', 1, '', 9 );"
 [ "$(grep -cxF -- "$old" "$efs/mme/db/mme_data.sql")" = 1 ]
 sed "s|^--INSERT INTO slots(path,zoneid, name, slottype) VALUES('/dev/wms/player1', 1, '', 9 );\$|INSERT INTO slots(path,zoneid, name, slottype) VALUES('/dev/wms/player10', 1, '', 9 );|" \
     "$efs/mme/db/mme_data.sql" > "$out/mme_data.sql"
 ! cmp -s "$efs/mme/db/mme_data.sql" "$out/mme_data.sql"
-[ "$(grep -cx '## images reside in file-system' "$efs/lsd/lsd.sh")" = 1 ]
-sed '/^## images reside in file-system$/i VMOPTIONS="$VMOPTIONS -Dmedia.config.bt=installed"' "$efs/lsd/lsd.sh" > "$out/lsd.sh"
-grep -qx 'VMOPTIONS="$VMOPTIONS -Dmedia.config.bt=installed"' "$out/lsd.sh"
 ifs=$root/firmware/3gh-k0257/0257_6---5th_3_MU9308_ifs-root_41
 iv=$(sed -n 's/^ifs-root=//p' "$root/version.txt")
 ev=$(sed -n 's/^efs-system=//p' "$root/version.txt")
