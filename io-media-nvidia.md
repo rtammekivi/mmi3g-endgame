@@ -1226,6 +1226,10 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   `FUN_080b2d20` runs them through `FUN_080b3360`, fires the queued events and calls every listener's slot 3 with
   `Time()` every 22500 ticks. Still asm: that loop, `FUN_080b3360` and `FUN_080b2820` (parked), the ctor/dtor and
   `FUN_08178f40` (parked).
+- `FUN_080b2d20` (clock thread loop, `src/io-media-nvidia/park/au_clock_run.cc`, first try): the control flow, the
+  inlined heap pops and the stack slots of the event copies match; 370+ lines differ in the loop-invariant
+  addresses kept in the frame (the original keeps this+0xbc, this+0xc0, this+0xb0 and this+12 at sp+0xb4..0xc0),
+  register choice and the listener loop's shape. `signal` (this+76, slot 7) is `void`.
 - Parked in `park/`: `nv_rm_reg_read.cc` (0x8227b20: scratch registers), `nv_minirm_gpio_set.cc` (0x82288a0:
   trace-guard load before the stack struct stores). The virtual-base ctors/dtors (SjLj) and 0x8228d60..0x8229360 are
   left in asm.
