@@ -1,5 +1,7 @@
-/* asmtree-cflags: -gcc=q3.3 -O2 -fomit-frame-pointer -frename-registers -nopad */
+/* asmtree-cflags: -gcc=q3.3 -O2 -fomit-frame-pointer -frename-registers -nopad -linkonce=_ZN8gh_QueueI6gh_E16EC1Ej=FUN_081fbaa0 */
 /* asmtree-syms: __gxx_personality_sj0=0x08045c24 _Unwind_SjLj_Register=0x08295200 _Unwind_SjLj_Unregister=0x082952a0 _Unwind_SjLj_Resume=0x082958a0 _Znaj=0x08044fdc _ZdaPv=0x08045984 */
+inline void *operator new(unsigned, void *p) throw() { return p; }
+
 struct gh_Mutex {
     int d[2];
     gh_Mutex();
@@ -55,4 +57,5 @@ template <class T> gh_Queue<T>::~gh_Queue()
         delete[] buf;
 }
 
-template gh_Queue<gh_E16>::gh_Queue(unsigned n);
+template <class T> void _dq_root(void *p, unsigned n) { new (p) gh_Queue<T>(n); }
+template void _dq_root<gh_E16>(void *p, unsigned n);

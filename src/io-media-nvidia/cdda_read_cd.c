@@ -86,7 +86,7 @@ int FUN_0808b780(struct cd_dev *d, char *buf, unsigned count, int off, int readc
 
     if (readcd && d->s3a4) {
         unsigned v;
-        unsigned char *cdb = ccb->cdb;
+        volatile unsigned char *cdb = ccb->cdb;
         int lba, len;
         memset(ccb, 0, 52);
         v = d->lba;

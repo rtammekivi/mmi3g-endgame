@@ -39,8 +39,9 @@ struct Linger {
 int nv_socket_set_linger(NvSocket *s, unsigned short on, unsigned short t) __asm__("FUN_0816e1a0");
 int nv_socket_set_linger(NvSocket *s, unsigned short on, unsigned short t)
 {
+    int fd = s->fd;
     Linger l;
-    l.onoff = on;
     l.linger = t;
-    return setsockopt(s->fd, 0xffff, 0x80, &l, 8) ? 0x8000000a : 0;
+    l.onoff = on;
+    return setsockopt(fd, 0xffff, 0x80, &l, 8) ? 0x8000000a : 0;
 }
