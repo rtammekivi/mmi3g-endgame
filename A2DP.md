@@ -424,6 +424,11 @@ SBC decode → mixer route (`dsp_mixer_route.cc`, `nv_set_routes`) → DSP outpu
       Loading fails when the DSP can't load a codec of that name, and also when it can't attach the codec to
       the DSP avsync ("Failed to attach dsp codec to dsp avsync"). After a load failure the sink is already set,
       but Open returns the error and the decoder is released.
+    - Open in C++ (`park/nvdec_base_open.cc`, parked on scheduling): the codec load is the instance's vtable slot 2
+      with (tag, mode block word 3 at `+0x168`, Open's cfg). Open sets no ring size and passes SBC no rate, channels
+      or bitpool. The mode-block copy (SetInfo) always returns 0, so "Unable to set audio conf" cannot fire. An Open
+      with a sink still attached logs "*** Trying to open codec without closing!", then stops, closes and deletes
+      the old instance and goes on; it does not fail.
     - So data only reaches `lpcmdec_data` / `media_e_data` after Open and start succeeded, and then the sink is
       set. A null sink there means the decoder was closed (Close clears it) with blocks still queued. Every Open
       or start failure prints a level-1 line first, so a car log without those lines rules them out.
