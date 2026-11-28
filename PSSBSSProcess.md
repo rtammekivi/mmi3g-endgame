@@ -1132,3 +1132,14 @@ noted. Halfword and line counts are the size of the difference.
   wrapper tried. As a diagnosis only, `--param max-cse-path-length=9` gives the original's zero, copy, d and malloc
   registers (the copy loses 10 uses that cse adds through its longer path), so the original's cse path to the
   helper is one branch shorter than ours; the 0xd3c spill stays even then, through all zero-store orders.
+- a2dp_sinkProfileInit (081d95a4, AudioSourceN into a2dp_sinkInit) and its twin a2dp_srcProfileInit (081d9c6c,
+  AudioSinkN into a2dp_srcInit), C in out/wip: 0.94/0.93 of the instructions line up, frame (104 bytes, slots in
+  declaration order) and loop body match. The entry parse is a flat `if (...) ok = 0; else if (...) ok = 0; ...`
+  ladder with one test per field (an `&&` chain lets cse merge the function and section addresses across the body
+  and spills `ok`/`idx`), `r == 9` defaults for the features under `if (r != 0)`, and GetArrayCount tested as `r !=
+  0` first. Left: the original keeps the section address of the Config_GetInt call live in r11 across the call (ours
+  loads it into r5), stores the loop's `i = 0` from `ret`'s zero register, loads `i` into r0 with the frame base in
+  r2 at the latch and before the Init call (ours base r0), shares the `ok != 1` `ret = 5` block with the
+  GetValueStringDef failure, keeps `(count & 1) == 1` as `cmp/eq #1` (ours folds it to `tst`; `% 2`, `!= 0`, signed
+  `count` tried) and fills the `ret = 8` branch slot with the `mov #8`. `-fno-cse-skip-blocks` helps the `&&` form
+  only; `c = &cfgs[i]`, `i++, c++` and declaration orders tried.

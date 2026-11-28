@@ -316,6 +316,27 @@ SBC decode → mixer route (`dsp_mixer_route.cc`, `nv_set_routes`) → DSP outpu
 - **Stack:** `BSS_A2DP.UseInternalSbcDecoder = YES` (`pss.cfg:393`) with `AudioSink1 ... STREAM, SRC_Config1`.
   The stack decodes SBC and resamples, and passes PCM unless the device reports codec 1. That matches the
   `0x400c0520` codec field.
+- **AudioSinkN parse** (`FUN_081d9c6c`, the init beside `a2dp_srcDeinit`; near-miss C in `out/wip`): one 0x234-byte
+  `a2dp_audioCfg` per `MaxSinkConnections`, copied 1:1 into the encoder by `FUN_082047a8`. The fields of
+  `AudioSink1 = 0, 0, Sample, 3, 672, 20, 8192, 20, STREAM, SRC_Config1`:
+  - `0` → f04 (device identifier, 0..15), `0` → f08 (api type, 0..1).
+  - `Sample` → f0c (mux type string, must start with `Sample` or `Frame`).
+  - `3` → f10 (thread prio, -3..3).
+  - `672` → f14 (in buffsize), `20` → f18 (in buffers), `8192` → f1c (out buffsize), `20` → f20 (out buffers).
+  - `STREAM` → outMode 1, `DIRECT` → 0 (7 bytes compared).
+  - `SRC_Config1` → rates[]: up to 10 values of `BSS_A2DP.SRC_Config1_frequencies`. With no 10th field, rates[0] =
+    0; a named list that is missing fails the init.
+  - resample is not in the config: the encoder init zeroes it, `a2dp_audioClose` and friends set it at run time.
+  - Any bad or missing field fails the whole init (5), and the profile stays down.
+  - The same entry also needs a codec endpoint: `UseInternalSbcDecoder = YES` with `InternalSbcDecoderFeatures`
+    (default `0xFFFF0260`), or `AdditionalDecoders` pairs (SEID, hex caps). With neither the init fails. The
+    AudioSourceN twin (`FUN_081d95a4`) reads the `Encoder` keys and `MaxSourceConnections`.
+- **MediaRm device** (`MediaRm_Init`, C): `DevicePath` (default `/dev/wms`) + `/` + `DeviceName`, ring index
+  `StreamingDevice` (0..15, default 0). `Type` other than `MEDIA_TYPE_BT_PLAYER` makes it a writer ring. For
+  `/dev/wms/player10`, `src/config/pss.cfg` sets only `MediaRm1.DeviceName = player10`; its `Type` and
+  `StreamingDevice` lines say `MediaRm2`, so MediaRm1 runs on the defaults: reader ring 0. AudioSink1's device 0
+  (f04) is the device nibble (bits 4-7) of the option word `MediaRm_RingEncodeFormat` builds for
+  `MediaRm_RingOpen`; that it selects ring 0 is not checked.
 - **Stack pipeline, run natively** (the stack's C decode and play threads, queues, ring and read path against
   mocks, branch `a2dp-test`; the resampler in `libtools.so` is a linear stand-in):
   - Pools from the sink init (`FUN_082047a8`): q0 20 × f14 (672 B, SBC in), q2 20 × f1c (8192 B, decoded),
