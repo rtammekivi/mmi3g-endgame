@@ -6,3 +6,5 @@
 #: patch FUN_081fed0c
 081fedb0 src/PSSBSSProcess/MediaRm_io_read.c
 #: patch FUN_081fedb0
+08222720 src/PSSBSSProcess/avrc_sdp.c
+#: patch FUN_08222720

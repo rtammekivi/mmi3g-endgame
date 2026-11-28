@@ -29,7 +29,7 @@ extern const unsigned char avrc_ctClass[] __asm__("d_08390ca8");
 extern const unsigned char avrc_tgClass[] __asm__("d_08390cdc");
 extern const unsigned char avrc_protos[] __asm__("d_08390cc8");
 extern const unsigned char avrc_profiles[] __asm__("d_08390cc0");
-extern const unsigned char avrc_name[] __asm__("d_08390cb4");
+static const unsigned char avrc_profileDesc[] = { 0x35, 0x08, 0x35, 0x06, 0x19, 0x11, 0x0e, 0x09, 0x01, 0x03 };
 extern const unsigned char avrc_features[] __asm__("d_08390cb0");
 
 void bt_memcpy(void *d, const void *s, int n) __asm__("FUN_081d5c38");
@@ -57,7 +57,7 @@ int avrc_sdpAdd(unsigned short *uuid)
         avrc_sdp[0].attrs[1].len = 0x12;
         avrc_sdp[0].attrs[2].val = avrc_profiles;
         avrc_sdp[0].attrs[2].len = 5;
-        avrc_sdp[0].attrs[3].val = avrc_name;
+        avrc_sdp[0].attrs[3].val = avrc_profileDesc;
         avrc_sdp[0].attrs[3].len = 10;
         avrc_sdp[0].attrs[4].val = avrc_features;
         avrc_sdp[0].attrs[4].len = 3;
@@ -74,7 +74,7 @@ int avrc_sdpAdd(unsigned short *uuid)
         avrc_sdp[1].attrs[1].len = 0x12;
         avrc_sdp[1].attrs[2].val = avrc_profiles;
         avrc_sdp[1].attrs[2].len = 5;
-        avrc_sdp[1].attrs[3].val = avrc_name;
+        avrc_sdp[1].attrs[3].val = avrc_profileDesc;
         avrc_sdp[1].attrs[3].len = 10;
         avrc_sdp[1].attrs[4].val = avrc_features;
         avrc_sdp[1].attrs[4].len = 3;
