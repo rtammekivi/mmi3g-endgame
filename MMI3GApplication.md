@@ -286,13 +286,10 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
     arm change nothing.
   - `CReconnectListHandler::addReconnectTask` (0x8810dc4) and `reconnectListsRestore` (0x88110e8): first drafts
     with the same search loops, not worked on further.
-  - Nine `CBthsCradle` functions, first drafts with one or two fix rounds: the address and passkey hex parsers
-    (0x8807654, 0x88076f0: the firmware shifts by 4 with `mov #4; shld`, ours with two `shll2`), `onPasskeyResp`
-    (0x88078a0: arm layout), `getCounts` (0x8807a04: order of two argument moves), `stopAutopairing` (0x8807f98),
-    `meassurementFsm` (0x880814c), `responseCradleCount` (0x880834c: `value & 15` in r0 in the firmware, in the
-    parameter's register in ours), `responseMeassurement` (0x8808488) and `startAutopairing` (0x8808700). The
-    measurement flags are a plain `unsigned short` tested in value context (`int unexpected = (flags & 1) == 0;`,
-    which gives the firmware's `not`/`and`); a bitfield union reads them as a 32-bit word.
+  - Two remaining `CBthsCradle` functions: `getCounts` (0x8807a04: deferred stack pop and argument move order)
+    and `responseMeassurement` (0x8808488: early-return block placement). The measurement flags are a plain
+    `unsigned short` tested in value context (`int unexpected = (flags & 1) == 0;`, which gives the firmware's
+    `not`/`and`); a bitfield union reads them as a 32-bit word.
 - `qdb_setflags` (0x89f1be0, QNX qdb client, 2.95, draft in `qdb/parked.c`): the firmware keeps the handle in
   r10, the old flags and `err` in r8 and the new flags in r9. The draft shares one variable for the old flags and
   `err` (8 refs over 146 insns, 0.164, above `new` at 0.123) and copies the handle to `h` after the `fd` check, so

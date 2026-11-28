@@ -1,5 +1,5 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fcheck-new -fno-strict-aliasing -fno-rerun-cse-after-loop -Isrc/MMI3GApplication/hb */
-/* asmtree-syms: _ZdlPv=0x0807e414 _ZN8CHBTraceC1EPK12CHBTraceInfo=0x08079758 _ZN8CHBTraceD1Ev=0x0807970c _ZN9CHBStringC1EPKc=0x08078040 _ZN9CHBStringD1Ev=0x08077774 _ZN16CHBTimerListenerC2Ev=0x0808581c _ZN16CHBTimerListenerD2Ev=0x080857fc _ZN25CSPHPersistenceClientBaseC2EPv=0x08718948 _ZN25CSPHPersistenceClientBaseD2Ev=0x087189b4 _ZN8CHBTimerC1EP16CHBTimerListener=0x08094968 _ZN8CHBTimerD1Ev=0x08094ab4 _ZN17CBTPasskeyRequestC1Ev=0x08807614 _ZN17CBTPasskeyRequestD1Ev=0x0880762c _ZN11CHandleListD1Ev=0x080728e0 _ZN11CHandleListC1Ev=0x08099b5c _ZN19CSPHPersistenceDataC1Ei=0x08386b84 _ZN19CSPHPersistenceDataD1Ev=0x0835cd58 _ZTV11CBthsCradle=0x0964a370 _ZN11CBthsCradleC1EP18CBluetoothPresCtrl=0x08807c3c _ZN11CBthsCradleD1Ev=0x08807ba0 _ZN11CBthsCradleD0Ev=0x08807ae4 _ZThn16_N11CBthsCradle15responseReadIntEixiRKi=0x08807988 */
+/* asmtree-syms: _ZdlPv=0x0807e414 _ZN8CHBTraceC1EPK12CHBTraceInfo=0x08079758 _ZN8CHBTraceD1Ev=0x0807970c _ZN9CHBStringC1EPKc=0x08078040 _ZN9CHBStringD1Ev=0x08077774 _ZN16CHBTimerListenerC2Ev=0x0808581c _ZN16CHBTimerListenerD2Ev=0x080857fc _ZN25CSPHPersistenceClientBaseC2EPv=0x08718948 _ZN25CSPHPersistenceClientBaseD2Ev=0x087189b4 _ZN8CHBTimerC1EP16CHBTimerListener=0x08094968 _ZN8CHBTimerD1Ev=0x08094ab4 _ZN17CBTPasskeyRequestC1Ev=0x08807614 _ZN17CBTPasskeyRequestD1Ev=0x0880762c _ZN11CHandleListD1Ev=0x080728e0 _ZN11CHandleListC1Ev=0x08099b5c _ZN19CSPHPersistenceDataC1Ei=0x08386b84 _ZN19CSPHPersistenceDataD1Ev=0x0835cd58 _ZTV11CBthsCradle=0x0964a370 _ZN11CBthsCradleC1EP18CBluetoothPresCtrl=0x08807c3c _ZN11CBthsCradleD1Ev=0x08807ba0 _ZN11CBthsCradleD0Ev=0x08807ae4 _ZThn16_N11CBthsCradle15responseReadIntEixiRKi=0x08807988 memset=0x0804b7cc sprintf=0x0804bf58 */
 #include "CHBTrace.h"
 #include "CBluetoothPresCtrl.h"
 
@@ -344,4 +344,248 @@ void staticInit(int initialize, int priority)
         traceInfoFini(&traceStartAutopairing);
     if (int c = g)
         traceInfoFini(&traceRequestBthsAutopairing);
+}
+
+extern "C" {
+void *memset(void *, int, unsigned);
+int sprintf(char *, const char *, ...);
+}
+
+extern const char msgPasskeyResp[] __asm__("s_0964a4ec");
+extern const char msgPasskeyRespNotRunning[] __asm__("s_0964a53c");
+extern const char msgStopTimer[] __asm__("s_0964a6e4");
+extern const char msgStopStillRunning[] __asm__("s_0964a71c");
+extern const char msgStopCradleCount[] __asm__("s_0964a768");
+extern const char msgStopBthsCount[] __asm__("s_0964a7c0");
+extern const char msgFsmRunning[] __asm__("s_0964a81c");
+extern const char msgFsmStopTimer[] __asm__("s_0964a858");
+extern const char msgFsmStillRunning[] __asm__("s_0964a890");
+extern const char msgFsmCounts[] __asm__("s_0964a8dc");
+extern const char msgFsmCradleCount[] __asm__("s_0964a918");
+extern const char msgFsmBthsCount[] __asm__("s_0964a970");
+extern const char msgFsmConnected[] __asm__("s_0964a9cc");
+extern const char msgFsmWait[] __asm__("s_0964aa0c");
+extern const char msgFsmStartTimer[] __asm__("s_0964aa50");
+extern const char msgCradleCount[] __asm__("s_0964aa90");
+extern const char msgCradleCountUnexpected[] __asm__("s_0964aac0");
+extern const char msgCradleCountShortCut[] __asm__("s_0964ab20");
+extern const char msgStartTimer[] __asm__("s_0964acfc");
+extern const char msgStartByte[] __asm__("s_0964ad38");
+extern const char msgStartDatagram[] __asm__("s_0964ad40");
+
+void hbSleep(int ms) __asm__("FUN_08080784");
+
+static inline int cradleAddrMore(const char *text, unsigned char index)
+{
+    return *text && index;
+}
+
+void CBthsCradle::parseAddress(const char *text, unsigned char *out)
+{
+    unsigned char value = 0;
+    unsigned char index = 6;
+    while (cradleAddrMore(text, index)) {
+        if (*text >= '0' && *text <= '9') {
+            value = value * 16 + *text - '0';
+        } else if (*text >= 'A' && *text <= 'F') {
+            value = value * 16 + *text - 'A' + 10;
+        } else if (*text >= 'a' && *text <= 'f') {
+            value = value * 16 + *text - 'a' + 10;
+        } else {
+            out[--index] = value;
+            value = 0;
+        }
+        text++;
+    }
+    if (index == 1)
+        out[0] = value;
+}
+
+int CBthsCradle::parseHex(const char *text, int count, unsigned char *out)
+{
+    int ret = 0;
+    for (int i = 0; i < count; i++) {
+        if (*text >= '0' && *text <= '9')
+            *out = ((*text - '0') & 15) * 16;
+        else if (*text >= 'A' && *text <= 'F')
+            *out = ((*text - 'A' + 10) & 15) * 16;
+        else
+            ret = 4;
+        text++;
+        if (*text >= '0' && *text <= '9')
+            *out++ += (*text - '0') & 15;
+        else if (*text >= 'A' && *text <= 'F')
+            *out++ += (*text - 'A' + 10) & 15;
+        else
+            ret = 4;
+        text++;
+    }
+    return ret;
+}
+
+const CBTPasskeyRequest *CBthsCradle::onPasskeyResp(const CHBString &address)
+{
+    CHBTrace trace(&traceOnPasskeyResp);
+    trace.info(msgPasskeyResp, address.c_str(), mCurrentPasskeyReq.address.c_str(),
+               mPendingPasskeyReq.address.c_str());
+    if (!mAutopairingState) {
+        trace.error(msgPasskeyRespNotRunning);
+        mCurrentPasskeyReq.address = strEmpty;
+        mPendingPasskeyReq.address = strEmpty;
+        return 0;
+    }
+    if (mCurrentPasskeyReq.address == address) {
+        if (mPendingPasskeyReq.address.isEmpty()) {
+            mCurrentPasskeyReq.address = strEmpty;
+        } else {
+            mCurrentPasskeyReq = mPendingPasskeyReq;
+            mPendingPasskeyReq.address = strEmpty;
+            return &mCurrentPasskeyReq;
+        }
+    }
+    return 0;
+}
+
+void CBthsCradle::onIoctrlError()
+{
+    CHBTrace trace(&traceStopAutopairing);
+    int i;
+    mIsMeassurementRunning = 0;
+    trace.error(msgStopTimer);
+    mTimerCradle.stop();
+    mTimerRunning = 0;
+    if (mTimerCradle.isActive())
+        trace.error(msgStopStillRunning);
+    mPassKey = strEmpty;
+    if (mAutopairingState) {
+        m_presCtrl->onFinishedBthsAutopairing();
+        for (i = 0; i < mAutopairingRequests.count(); i++) {
+            int &handle = mAutopairingRequests[i];
+            m_presCtrl->responseBthsAutopairing(handle);
+        }
+        mAutopairingRequests.resize(0, 0);
+        mAutopairingState = AUTOPAIRING_IDLE;
+    }
+    for (i = 0; i < mCradleCountRequests.count(); i++) {
+        trace.info(msgStopCradleCount, mCradleCountRequests[i], mCradleCount);
+        int &handle = mCradleCountRequests[i];
+        m_presCtrl->responseGetCradleCount(handle, mCradleCount);
+    }
+    if (mCradleCountRequests.count())
+        mCradleCountRequests.resize(0, 0);
+    for (i = 0; i < mBthsCountRequests.count(); i++) {
+        trace.info(msgStopBthsCount, mBthsCountRequests[i], mBthsCount);
+        int &handle = mBthsCountRequests[i];
+        m_presCtrl->responseGetBthsInCradleCount(handle, mBthsCount);
+    }
+    if (mBthsCountRequests.count())
+        mBthsCountRequests.resize(0, 0);
+}
+
+int CBthsCradle::meassurementFsm()
+{
+    CHBTrace trace(&traceMeassurementFsm);
+    int i;
+    if (mIsMeassurementRunning != 0) {
+        trace.info(msgFsmRunning, mIsMeassurementRunning);
+    } else {
+        trace.error(msgFsmStopTimer);
+        mTimerCradle.stop();
+        mTimerRunning = 0;
+        if (mTimerCradle.isActive())
+            trace.error(msgFsmStillRunning);
+        trace.info(msgFsmCounts, mCradleCount, mBthsCount);
+        for (i = 0; i < mCradleCountRequests.count(); i++) {
+            trace.info(msgFsmCradleCount, mCradleCountRequests[i], mCradleCount);
+            int &handle = mCradleCountRequests[i];
+            m_presCtrl->responseGetCradleCount(handle, mCradleCount);
+        }
+        if (mCradleCountRequests.count())
+            mCradleCountRequests.resize(0, 0);
+        for (i = 0; i < mBthsCountRequests.count(); i++) {
+            trace.info(msgFsmBthsCount, mBthsCountRequests[i], mBthsCount);
+            int &handle = mBthsCountRequests[i];
+            m_presCtrl->responseGetBthsInCradleCount(handle, mBthsCount);
+        }
+        if (mBthsCountRequests.count())
+            mBthsCountRequests.resize(0, 0);
+        if (mAutopairingState == AUTOPAIRING_MEASSUREMENT) {
+            trace.info(msgFsmConnected, mConnectedBths, mBthsCount);
+            mAutopairingState = AUTOPAIRING_RUNNING;
+            if (mConnectedBths >= mBthsCount) {
+                onIoctrlError();
+            } else {
+                mWaitForPowerUp = 1;
+                mRetrailCounter = 0;
+                switchOn();
+                trace.info(msgFsmWait);
+                trace.error(msgFsmStartTimer);
+                mTimerCradle.start(5000, 1);
+                mTimerRunning = 1;
+            }
+        }
+    }
+    return 1;
+}
+
+void CBthsCradle::responseCradleCount(const unsigned value)
+{
+    CHBTrace trace(&traceResponseCradleCount);
+    trace.info(msgCradleCount, value);
+    int unexpected = (mIsMeassurementRunning & MEASSUREMENT_HUC) == 0;
+    if (unexpected) {
+        trace.error(msgCradleCountUnexpected);
+    } else {
+        mIsMeassurementRunning &= ~MEASSUREMENT_HUC;
+        if (value == 0xff) {
+            trace.error(msgCradleCountShortCut);
+            mCradleCount = 0;
+            mBthsCount = 0;
+        } else {
+            mCradleCount = (int)value >> 4;
+            mBthsCount = value & 15;
+        }
+        meassurementFsm();
+    }
+}
+
+int CBthsCradle::startAutopairing()
+{
+    CHBTrace trace(&traceStartAutopairing);
+    int i;
+    unsigned char datagram[20];
+    unsigned short words[10];
+    unsigned char address[8];
+    CSPHPersistenceData data(DATAGRAM_SIZE);
+    char text[100];
+    mAutopairingState = AUTOPAIRING_RUNNING;
+    mCountExpected = mBthsCount;
+    m_presCtrl->requestIoctrl(IOCTRL_HUC, 1, IOCTRL_START, data);
+    hbSleep(1000);
+    parseAddress(mBtDevAddress.c_str(), address);
+    memset(datagram, 0, DATAGRAM_SIZE);
+    datagram[0] = ((mSequence++ & 7) << 2) | 0x10;
+    datagram[1] = 14;
+    if (parseHex(mPassKey.c_str(), 8, datagram + 4) != 0) {
+        onIoctrlError();
+        return 4;
+    }
+    for (i = 0; i < 6; i++)
+        datagram[12 + i] = address[5 - i];
+    unsigned short sum = 0;
+    for (i = 0; i < 9; i++) {
+        words[i] = (datagram[2 * i] << 8) | datagram[2 * i + 1];
+        sum += ~words[i];
+    }
+    datagram[2] = ~sum >> 8;
+    datagram[3] = ~sum;
+    trace.error(msgStartTimer, 6000);
+    mTimerCradle.start(6000, 1);
+    mTimerRunning = 1;
+    for (i = 0; i < DATAGRAM_SIZE; i++)
+        sprintf(text + 5 * i, msgStartByte, datagram[i]);
+    trace.info(msgStartDatagram, text);
+    data.insert(0, DATAGRAM_SIZE, datagram);
+    m_presCtrl->requestIoctrl(IOCTRL_HUC, 1, IOCTRL_DATAGRAM, data);
+    return 0;
 }
