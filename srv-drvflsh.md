@@ -35,7 +35,8 @@ procedure is in `WHOLE-BINARY.md`.
   definition order.
 - `isOpened() == true` (an inline `mpFile != 0`) is the `negc`/`cmp/eq #1` test of `CHBMediaDriveFile`.
 - An unnamed 4-byte constant in `.rodata` after a function's strings is a `static const` local of that function
-  (`getUpdateResultCategory`'s count of `msUpdateResultCotegories`), emitted with the function.
+  (`getUpdateResultCategory`'s count of `msUpdateResultCotegories`), emitted with the function. A 2-byte one
+  before a function's strings is the same (`FTenDVBase::getMediaBCAcode`'s `0xc0`).
 - `(a < b) & flag` (non-short-circuit) is the `movt`/`and` loop test; the firmware writes loop bounds as
   `count > i` (`cmp/hi`) where `i < count` gives `cmp/hs`.
 - A unit with a static object array (`FTenDV05`'s IdStrings) gets `.ctors`/`.dtors` slots: give their addresses in
@@ -74,6 +75,12 @@ Bodies spliced from `layout/srv-drvflsh.park`:
 - `CHBMediaDriveSpecificImplBase::checkFileCRCAndCalcDriveCRC` (0x0805fbf8): 524 bytes against 580, a sjlj frame
   with every local in memory; the firmware copies the stack arguments (`type`, `pages`, `pageCount`) into frame
   slots first and has 16 bytes more frame, probably a current-page pointer (`pages + pageIndex`).
-- `CHBMediaDriveFTenDV0115::updateDriveFirmware` (0x08050448): 7 of 1586 halfwords differ, all scheduling of
-  `fileCRC` (`r7`): the firmware stores the four argument registers in order and loads `fileCRC` for
-  `checkFileCRCAndCalcDriveCRC` before the call-site store; ours stores `r7` first and loads it after `r5`.
+- `CHBMediaDriveFTenDV0115::updateDriveFirmware` (0x08050448) and `CHBMediaDriveFTenDVBase::updateDriveFirmware`
+  (0x08052b10): 7 halfwords differ in each, all scheduling of `fileCRC` (`r7`): the firmware stores the four
+  argument registers in order and loads `fileCRC` for `checkFileCRCAndCalcDriveCRC` before the call-site store;
+  ours stores `r7` first and loads it after `r5`.
+- `CHBMediaDriveFTenDVBase::getMediaBCAcode` (0x08053780): 1264 bytes against 1260, only the clamp of `code` to
+  the BCA length: the firmware loads `code` into `r2`, compares its sign extension and overwrites `r2` with the
+  length when `code >= length`, then stores; `?:` puts the length in the delay slot and copies `r2` after it,
+  `if (code >= length) code = length;` stores only on that path, and a `size` local keeps the length in a
+  register.
