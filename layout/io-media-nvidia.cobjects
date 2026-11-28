@@ -480,6 +480,7 @@
 080f6400 src/io-media-nvidia/nv_bt_src_dtor.cc
 080f6be0 src/io-media-nvidia/nv_demux_base.cc .gcc_except_table=0837be80
 080f75a0 src/io-media-nvidia/nv_src_cmd.cc
+080f79a0 src/io-media-nvidia/nv_src_cmd_exec.cc
 080f7a60 src/io-media-nvidia/nv_src_cmd_tcf.cc
 080f7e20 src/io-media-nvidia/nv_frame_queue.cc
 080f86c0 src/io-media-nvidia/nv_dmx_src.cc

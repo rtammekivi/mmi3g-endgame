@@ -2388,6 +2388,10 @@ section 5 hold the earlier ones.
   `if (len != 0) { ...; if (f()) return 4; } ret = 0;`. Plain `return K;` statements do the same through GCC 3.3's
   return-value pseudo (`mov #0,r2; bf; ...; mov r2,r0`); returns that share one block stay unhoisted and in r0:
   `if (wait) { ...; if (id != ack) { if (id != nack) { ...; } return -1; } } return 0;` (`nvdsp_send_msg`).
+- Some `return K;` arms hoisted above their branch (`mov #0,r0; bf`) and one not (`bf L; ...; L: mov.l K,r0; bra
+  exit`): ce2/ce3 speculate an arm that jumps to the return label, never one that falls through into it. Put the
+  tests last behind a `goto dispatch;` with the cases as labels above, so the unhoisted `return K;` is the last block
+  (`FUN_080f79a0` in io-media-nvidia, `nv_src_cmd_exec.cc`). The `-fno-if-conversion` flags lose the other hoists.
 - A test on a parameter's copy (`mov r5,r9; tst r9,r9`) instead of the incoming register means another pseudo got
   r5 before the test, so postreload could not substitute it back. Fix the allocation that gives that pseudo r5, not
   the test.
