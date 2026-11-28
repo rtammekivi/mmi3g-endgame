@@ -1,4 +1,4 @@
-/* asmtree-cflags: -gcc=q3.3 -O2 -fomit-frame-pointer -frename-registers */
+/* asmtree-cflags: -gcc=q3.3 -O2 -fomit-frame-pointer -frename-registers -fno-strict-aliasing */
 extern "C" void *memcpy(void *d, const void *s, unsigned int n);
 
 struct nv_dsp;
@@ -150,14 +150,11 @@ int nv_adec_configure(nv_adec *a, nv_acfg *c)
         a->info.sync = 0;
         break;
     case 3:
-        {
-            nv_ainfo *i = &a->info;
-            int ok = 1;
-            i->sync = ok;
-            if (a->vt->probe(a))
-                ok = 0;
-            i->ok = ok;
-        }
+        a->info.sync = 1;
+        if (a->vt->probe(a))
+            a->info.ok = 0;
+        else
+            a->info.ok = 1;
         break;
     default:
         return 0x8000000a;
@@ -175,8 +172,7 @@ int nv_adec_configure(nv_adec *a, nv_acfg *c)
     default:
         return 0x80000024;
     }
-    nv_adec_dsp *d = &a->d;
-    int r = d->dsp->vt->query(d->dsp, d->h, &a->info.sync);
+    int r = a->d.dsp->vt->query(a->d.dsp, a->d.h, &a->info.sync);
     if (r)
         return r;
     if (a->info.rate > 2) {
@@ -202,7 +198,8 @@ int nv_adec_configure(nv_adec *a, nv_acfg *c)
         m->x1c = 6;
         a->clk.x18 = 0;
         a->x2dc = ac3;
-        m->x28 = ac3 > 0 ? 0 : 2;
+        int big = ac3 > 0;
+        m->x28 = big ? 0 : 2;
     }
     switch (a->mode2) {
     case 0:
@@ -227,32 +224,26 @@ int nv_adec_configure(nv_adec *a, nv_acfg *c)
         a->pcm.x10 = 0;
     else
         a->pcm.x10 = 2;
-    nv_apcm *p = &a->pcm;
-    p->rate = c->rate;
-    p->chans = c->chans;
-    p->bps = c->chans >> 3;
-    p->bits = c->bits;
-    p->z[0] = 0;
-    p->z[1] = 0;
-    p->z[2] = 0;
-    p->z[3] = 0;
-    p->z[4] = 0;
-    p->z[5] = 0;
+    a->pcm.rate = c->rate;
+    a->pcm.chans = c->chans;
+    a->pcm.bps = c->chans >> 3;
+    a->pcm.bits = c->bits;
+    a->pcm.z[0] = 0;
+    a->pcm.z[1] = 0;
+    a->pcm.z[2] = 0;
+    a->pcm.z[3] = 0;
+    a->pcm.z[4] = 0;
+    a->pcm.z[5] = 0;
     a->pcm2.eos = 0;
     if (a->info.sync == 1 && a->info.ok == 0)
         a->pcm2.x28 = 1;
     else
         a->pcm2.x28 = 0;
-    nv_ainfo *s = &a->info;
-    nv_apcm2 *q = &a->pcm2;
-    unsigned int rate = s->rate;
-    unsigned int chans = s->chans;
-    int bits = s->bits;
-    q->chans = chans;
-    q->rate = rate;
-    q->bps = chans >> 3;
-    q->bits = bits;
-    q->x3c = 0;
+    a->pcm2.rate = a->info.rate;
+    a->pcm2.chans = a->info.chans;
+    a->pcm2.bps = a->info.chans >> 3;
+    a->pcm2.bits = a->info.bits;
+    a->pcm2.x3c = 0;
     memcpy(a->cfg, c, 94);
     return 0;
 }
