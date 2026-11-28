@@ -21,6 +21,9 @@ generated from the firmware file.
   natives that take the context as an argument copy it into their own `ctx` local. Flag accessors are
   `static __inline__` helpers in `hgj.h` (the setter's invalidate is an inlined parameter copy, `mov r8,r6`).
   `HGJArray.type` selects the Release function (byte, short, int, float), `write` its mode (`0` or `JNI_ABORT`).
+- `platform.c` (from `0xc31c`, `.rodata` from `0x4797c`) is the OpenGL ES renderer (`hgl.h`): extension checks,
+  the `GL_OES_vertex_buffer_object` and `GL_NV_register_combiners` entry points, state, viewport and textures.
+  Helpers shared by two functions (texture bind, power-of-two rounding) are `static __inline__`.
 
 ## Parked
 
@@ -30,3 +33,6 @@ generated from the firmware file.
 - `Composite_setGroupOpacityModeEnabled` (4 of 58): the inlined invalidate uses `r2`/`r3` where ours uses
   `r1`/`r2`. Writing the `|= 0x100` through a pointer, a temporary, a setter helper or a copied pointer doesn't
   move it.
+- `hglTextureCreate` (2 of 172): the original loads `0` into `r1` for both the border and pixels arguments of
+  `glTexImage2D`, ours keeps one `r2` for both. `GL_NONE`, a cast null pointer, an `int` format, a split
+  `nextTexture++`, an `if (t != 0)` block and an inline size helper don't change it.

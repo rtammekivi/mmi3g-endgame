@@ -6,3 +6,10 @@
 @half 8b74 8c08
 == park/Java_fi_hybrid_hwg_Composite_setGroupOpacityModeEnabled
 @half 9bf0 9c64
+== park/hglTextureCreate
+@half cde0 cf24
+	.long	glGenTextures@PLT-(hglTextureCreate+0x9a-(.))
+	.long	glBindTexture@PLT-(hglTextureCreate+0xb2-(.))
+	.long	glTexParameterx@PLT-(hglTextureCreate+0xc6-(.))
+	.long	glTexParameterx@PLT-(hglTextureCreate+0xd2-(.))
+	.long	glTexImage2D@PLT-(hglTextureCreate+0xfa-(.))

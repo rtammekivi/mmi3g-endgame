@@ -148,14 +148,14 @@ HGLRenderer *hglRendererCreate(void *ctx)
 
     if (r == 0)
         return 0;
-    r->unk04 = 0;
+    r->texMemory = 0;
     r->flags = 0;
     r->vbo = 0;
     r->ctx = ctx;
-    r->unk08 = 0;
+    r->boundTexture = 0;
     r->width = -1;
     r->height = -1;
-    r->unk3c = 1;
+    r->nextTexture = 1;
     r->yUp = 0;
     r->unk44 = 0;
     r->texTarget = GL_TEXTURE_2D;
@@ -227,4 +227,71 @@ void hglSetColor(HGLRenderer *r, unsigned int argb)
 {
     glColor4f(hgByteToFloat((argb >> 16) & 0xff), hgByteToFloat((argb >> 8) & 0xff), hgByteToFloat(argb & 0xff),
               hgByteToFloat(argb >> 24));
+}
+
+static __inline__ int hglPow2(int v)
+{
+    int p = 1;
+
+    while (p < v)
+        p += p;
+    return p;
+}
+
+static __inline__ void hglTextureBind(HGLRenderer *r, HGLTexture *t)
+{
+    if (r->boundTexture != t->id) {
+        glBindTexture(r->texTarget, t->name);
+        r->boundTexture = t->id;
+    }
+    glTexParameterx(r->texTarget, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
+    glTexParameterx(r->texTarget, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
+}
+
+HGLTexture *hglTextureCreate(HGLRenderer *r, int w, int h, int format)
+{
+    void *ctx = r->ctx;
+    HGLTexture *t = hgAlloc(ctx, sizeof(HGLTexture), 0, 0, 0);
+    GLenum fmt = format != 3 ? GL_BGRA : GL_ALPHA;
+    int size;
+
+    if (t == 0)
+        return 0;
+    if (r->texTarget == GL_TEXTURE_2D) {
+        t->width = hglPow2(w);
+        t->height = hglPow2(h);
+    } else {
+        t->width = w;
+        t->height = h;
+    }
+    t->format = format;
+    t->id = r->nextTexture++;
+    glGenTextures(1, &t->name);
+    hglTextureBind(r, t);
+    glTexImage2D(r->texTarget, 0, fmt, t->width, t->height, GL_NONE, fmt, GL_UNSIGNED_BYTE, 0);
+    size = t->width * t->height;
+    if (t->format != 3)
+        size <<= 2;
+    r->texMemory += size;
+    return t;
+}
+
+void hglTextureDestroy(HGLRenderer *r, HGLTexture *t)
+{
+    int size;
+
+    if (r->boundTexture == t->id)
+        r->boundTexture = 0;
+    glDeleteTextures(1, &t->name);
+    size = t->width * t->height;
+    if (t->format != 3)
+        size <<= 2;
+    r->texMemory -= size;
+    hgFree(r->ctx, t);
+}
+
+void hglTextureUpload(HGLRenderer *r, HGLTexture *t, int x, int y, int w, int h, const void *data)
+{
+    hglTextureBind(r, t);
+    glTexSubImage2D(r->texTarget, 0, x, y, w, h, t->format != 3 ? GL_BGRA : GL_ALPHA, GL_UNSIGNED_BYTE, data);
 }

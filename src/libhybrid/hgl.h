@@ -24,6 +24,10 @@ typedef void GLvoid;
 #define GL_ALPHA 0x1906
 #define GL_RGB 0x1907
 #define GL_NONE 0
+#define GL_BGRA 0x80e1
+#define GL_NEAREST 0x2600
+#define GL_TEXTURE_MAG_FILTER 0x2800
+#define GL_TEXTURE_MIN_FILTER 0x2801
 #define GL_MAX_TEXTURE_SIZE 0x0d33
 #define GL_MODELVIEW 0x1700
 #define GL_PROJECTION 0x1701
@@ -87,6 +91,14 @@ extern void glViewport(GLint x, GLint y, GLsizei w, GLsizei h);
 extern void glScissor(GLint x, GLint y, GLsizei w, GLsizei h);
 extern void glColor4f(GLfloat r, GLfloat g, GLfloat b, GLfloat a);
 extern void glClearStencil(GLint s);
+extern void glGenTextures(GLsizei n, GLuint *textures);
+extern void glDeleteTextures(GLsizei n, const GLuint *textures);
+extern void glBindTexture(GLenum target, GLuint texture);
+extern void glTexParameterx(GLenum target, GLenum pname, GLfixed param);
+extern void glTexImage2D(GLenum target, GLint level, GLint internalformat, GLsizei w, GLsizei h, GLint border,
+                         GLenum format, GLenum type, const GLvoid *pixels);
+extern void glTexSubImage2D(GLenum target, GLint level, GLint x, GLint y, GLsizei w, GLsizei h, GLenum format,
+                            GLenum type, const GLvoid *pixels);
 extern void glVertexPointer(GLint size, GLenum type, GLsizei stride, const GLvoid *p);
 extern void glTexCoordPointer(GLint size, GLenum type, GLsizei stride, const GLvoid *p);
 extern void glColorPointer(GLint size, GLenum type, GLsizei stride, const GLvoid *p);
@@ -95,8 +107,8 @@ extern void (*eglGetProcAddress(const char *name))(void);
 
 typedef struct HGLRenderer {
     void *ctx;
-    int unk04;
-    int unk08;
+    int texMemory;
+    int boundTexture;
     int width;
     int height;
     int vbo;
@@ -111,7 +123,7 @@ typedef struct HGLRenderer {
     void (*combinerOutput)(GLenum stage, GLenum portion, GLenum ab, GLenum cd, GLenum sum, GLenum scale,
                            GLenum bias, GLboolean abDot, GLboolean cdDot, GLboolean muxSum);
     void (*finalCombinerInput)(GLenum variable, GLenum input, GLenum mapping, GLenum usage);
-    int unk3c;
+    int nextTexture;
     int yUp;
     int unk44;
     int unk48[4];
@@ -124,5 +136,13 @@ typedef struct HGLBuffer {
     int count;
     unsigned int type;
 } HGLBuffer;
+
+typedef struct HGLTexture {
+    int id;
+    GLuint name;
+    int format;
+    int width;
+    int height;
+} HGLTexture;
 
 #endif

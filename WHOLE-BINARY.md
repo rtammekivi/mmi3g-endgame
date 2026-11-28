@@ -1793,6 +1793,8 @@ firmware file with `tools/parkgen.py <original> layout/<name>.park fw` and splic
 A PIC function that calls only functions of the binary through `bsrf` and reaches data through GOT-relative
 words, with no GOT slot of its own, parks as one `@half <start> <end>` range: every word is position-relative and
 comes out right once the layout matches (libhybrid's JNI wrappers).
+If the parked function holds the only call to an import, a raw word drops its PLT entry: write that pool word as a
+spec line `.long f@PLT-(<function>+<bsrf offset + 4>-(.))` between `@half` ranges (libhybrid's `hglTextureCreate`).
 Each C object's `.ident` is one `.comment` entry; unit0 adds only the ones the original has beyond them. When the
 original's `.rodata` is 8-aligned only at its start, raise the alignment in the first unit that has `.rodata`, not in
 every unit, or a unit behind a C object's 4-aligned strings pads by 4.
