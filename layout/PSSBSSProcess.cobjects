@@ -4074,6 +4074,7 @@
 081fe5a4 src/PSSBSSProcess/sMediaPlayer_EvntAvrcpSystemStatusChanged.c
 081fe6b4 src/PSSBSSProcess/MediaRm_Nop.c
 081fe6c4 src/PSSBSSProcess/MediaRm_DeInit.c
+081fe7dc src/PSSBSSProcess/MediaRm_Init.c
 081fec1c src/PSSBSSProcess/MediaRm_ResMgrThread.c
 081fec9c src/PSSBSSProcess/MediaRm_ReplyData.c
 081fed0c src/PSSBSSProcess/MediaRm_ReplyPending.c
