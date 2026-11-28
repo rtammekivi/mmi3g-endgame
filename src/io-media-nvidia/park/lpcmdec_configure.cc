@@ -65,11 +65,16 @@ int lpcmdec_configure(NvMedia *m, NvFmtReq *r)
     int err = media_c_base_configure(m, r);
     if (err >= 0 && p->sink) {
         NvSinkInfo info;
-        info.x0 = r->x56;
-        info.x16 = r->x68;
-        info.x14 = r->x20.s;
-        info.x12 = r->x12;
-        info.x8 = r->x16;
+        short d = r->x12;
+        int a = r->x16;
+        short e = r->x68;
+        short c = r->x20.s;
+        int b = r->x56;
+        info.x8 = a;
+        info.x0 = b;
+        info.x14 = c;
+        info.x12 = d;
+        info.x16 = e;
         err = p->sink->Info(&info, sizeof(info));
     }
     return err;

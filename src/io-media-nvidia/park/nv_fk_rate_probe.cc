@@ -1,4 +1,4 @@
-/* asmtree-cflags: -gcc=q3.3 -O2 -fomit-frame-pointer -frename-registers */
+/* asmtree-cflags: -gcc=q3.3 -O2 -fomit-frame-pointer -frename-registers -fno-strict-aliasing -fno-strict-aliasing */
 /* asmtree-syms: __floatdisf=0x08295080 __fpscr_values=0x0837a6b4 */
 struct fk_clock {
     virtual void c0();
