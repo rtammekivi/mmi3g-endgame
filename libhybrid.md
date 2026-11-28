@@ -54,10 +54,12 @@ generated from the firmware file.
 - `transform.c` (`0x13464`-`0x13d6c`, `.rodata` `0x47f74`-`0x47f98`) is the matrix helpers and the Transform
   natives. The products only match with every operand read into a local in the original's load order. A
   comparison whose value is tested (`negc`) is an inline helper returning `a != b`.
-- `util.c` (`0x13d6c`-`0x13fb4`) is `hgByteToUnit` and a job list whose entries are `volatile`. Float results
-  moved through an integer (`lds`/`fsts` to `fr2`, then `fmov`) come from an `HGFloat` union copied into a float
-  local; the engine's sine and cosine at `0x42b24`/`0x42b7c` take and return the bits in `r4`/`r0`, wrapped in
-  inline helpers. A size computed before the stack argument is pushed is a local.
+- `loadqueuebatch.c` (`0x13d6c`-`0x14504`, `.rodata` `0x47f98`-`0x47fb8`) is `hgByteToUnit` and
+  `HWGLoadQueueBatch`, whose entries are `volatile`; its flags are bitfields, read into a local and stored back
+  whole. Float results moved through an integer (`lds`/`fsts` to `fr2`, then `fmov`) come from an `HGFloat` union
+  copied into a float local; the engine's sine and cosine at `0x42b24`/`0x42b7c` take and return the bits in
+  `r4`/`r0`, wrapped in inline helpers. A size computed before the stack argument is pushed is a local; a field
+  read before a test that only feeds an inline helper is that helper's local. Bitmap starts at `0x14504`.
 
 ## Parked
 
