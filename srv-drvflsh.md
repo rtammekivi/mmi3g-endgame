@@ -40,6 +40,8 @@ procedure is in `WHOLE-BINARY.md`.
   `count > i` (`cmp/hi`) where `i < count` gives `cmp/hs`.
 - A unit with a static object array (`FTenDV05`'s IdStrings) gets `.ctors`/`.dtors` slots: give their addresses in
   the cobjects line like the other sections.
+- A unit's `__tcf_0` can sit at the end of the previous unit's range (`FTenDV04` starts at its `__tcf_0`,
+  0x08051228, not at its first method).
 - `bool` is four bytes (QNX's `BOOL_TYPE_SIZE`): `CHBMediaDriveCRC::mReflected` is a `mov.l`, passed on to a
   `bool` parameter as is.
 - A constructor's `C2` comes before its `C1` unless a call to `C1` was built earlier in the unit: the CRC header's
