@@ -13,6 +13,9 @@ extern float *hgjArrayFloatsRW2(HGJArray *a, int i, int n);
 extern void hgjArrayRelease(HGJArray *a);
 
 extern int hgObjectInit(void *obj, int type, int a, void (*destroy)(void *), void *ctx) __asm__("FUN_0001d904");
+extern int hgObjectCreate(void *obj, int type, int a, void (*destroy)(void *), void *ctx) __asm__("FUN_0001d970");
+extern void hgObjectDone(void *obj) __asm__("FUN_0001d9b8");
+extern int hgObjectAbort(void *obj) __asm__("FUN_0001d9c4");
 
 typedef struct A2DGTransform {
     int unk00[3];

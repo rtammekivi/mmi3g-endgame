@@ -11,7 +11,9 @@ generated from the firmware file.
   `__fpscr_values` comes from libc. `usemsg` adds the `hb_high\libhybrid.so` note and `QNX_usage`.
 - `.comment` has three `GCC: (GNU) 3.4.4` entries, written by the build; the objects are `-fno-ident`. Only the
   first unit with `.rodata` gets `.p2align 3`.
-- Code is `$GCC_3_3_QNX` `-O -fno-delayed-branch -fPIC -ffunction-sections`. `0x46bbc` to the end is a separately
+- Code is `$GCC_3_3_QNX` `-O -fno-delayed-branch -fno-merge-constants -fPIC -ffunction-sections`: the engine
+  objects keep their own copies of `"Null array"` and the like, so no string is merged across objects. `0x46bbc` to
+  the end is a separately
   built non-PIC object (filled delay slots, text relocations), not yet looked at.
 - `jni.c` (`0x758c`-`0xc31c`, `.rodata` `0x47960`-`0x4797c`) is the JNI glue in one unit: the a2dg and hwg
   wrappers, the array and string accessors the core calls through the descriptors, and the `commons` natives.
@@ -25,12 +27,10 @@ generated from the firmware file.
   and meshes, then the libimg image loader.
   Helpers shared by two functions (texture bind, power-of-two rounding) are `static __inline__`. Its `.data` is the
   two function tables the core reaches through `hglGetFunctions` and `hgiGetFunctions` (`0x4b948`-`0x4b9bc`).
-  The empty string and `hgiEndian` are plain `.rodata` behind the merged strings, in the order GCC emits them: a
-  file-scope `static const` where it is defined, a literal with its function. That `.rodata` sitting between
-  strings is what ends the object at `0xe688`: ld only drops duplicate strings and keeps each object's in place.
+  Its `.rodata` is in the order GCC emits it: a file-scope `static const` (`hgiEndian`) where it is defined, a
+  literal with its function.
 - `gf.c` (`0xe688`-`0xf318`, `.rodata` `0x47bf8`-`0x47c64`, `.data` from `0x4b9bc`) is the gf/EGL display
-  backend and the directory listing. Its `"."` is a `static const char[]`: as a literal ld would merge it into the
-  tail of platform's `"...file."` strings. `"error with clock"` has no user left and is a top-level `.string`.
+  backend and the directory listing. `"error with clock"` has no user left and is a top-level `.string`.
 - `sys.c` (`0xf318`-`0xf7e0`, `.rodata` `0x47c64`-`0x47c6c`) wraps threads, mutexes, condition variables, the
   console and slog output and `malloc`.
 - The engine from `0xf7e0` is one object per `A2DG` class in alphabetical order, each with its own strings:

@@ -494,9 +494,7 @@ HGList *hgListCreate(void *ctx)
     return l;
 }
 
-__asm__(".section .rodata.str1.4,\"aMS\",@progbits,1\n\t.align 2\n\t.string \"error with clock\"\n\t.text");
-
-static const char hgDot[] = ".";
+__asm__(".section .rodata\n\t.align 2\n\t.string \"error with clock\"\n\t.text");
 
 void hgListScan(HGList *l, const char *path, int mode, const char *suffix)
 {
@@ -510,7 +508,7 @@ void hgListScan(HGList *l, const char *path, int mode, const char *suffix)
     dir = hgStrDup(path, l->ctx);
     if (dir == 0)
         return;
-    if (!hgStrAppend(&dir, hgDot, l->ctx)) {
+    if (!hgStrAppend(&dir, ".", l->ctx)) {
         hgFree(l->ctx, dir);
         return;
     }
