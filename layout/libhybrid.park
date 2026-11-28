@@ -89,3 +89,29 @@
 	.long	_Stderr@GOT
 	.long	fwrite@PLT-(HWGContextImpl_createFont+0x8c-(.))
 @half 15f6c 15f70
+== park/HWGDrawable_getScale
+@half 168e0 16974
+== park/HWGDrawable_setOpacity
+@half 16a64 16ac0
+== park/HWGDrawable_intersect
+@half 16bb0 16c44
+== park/HWGDrawable_drawSelf
+@half 16c44 16dc8
+== park/HWGDrawable_fadeStops
+@half 16dc8 16ecc
+== park/HWGDrawable_fadeAlpha
+@half 16ecc 16f3c
+== park/HWGDrawable_updateShadow
+@half 16f3c 1758c
+== park/HWGDrawable_updateFade
+@half 1758c 17918
+== park/HWGDrawable_drawShadow
+@half 17918 17a44
+== park/HWGDrawable_blurShadow
+@half 17a44 17bfc
+== park/HWGDrawable_validate
+@half 17bfc 17dc4
+== park/HWGDrawable_render
+@half 17dc4 183d4
+== park/HWGDrawable_setFadeOutRamp
+@half 1853e 185a2

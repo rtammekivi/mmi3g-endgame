@@ -297,7 +297,7 @@ void HWGContextImpl_draw(HWGContextImpl *c, HWGDrawable *d)
     }
     r = HWGContextImpl_getRenderer(c);
     c->funcs->setViewport(r, c->width, c->height);
-    hwgDrawableValidate(d);
+    HWGDrawable_validate(d);
     c->funcs->clear(r, c->clearColor);
     w = c->width;
     h = c->height;
@@ -309,8 +309,8 @@ void HWGContextImpl_draw(HWGContextImpl *c, HWGDrawable *d)
     s.ty = 0.0f;
     s.opacity = 1.0f;
     s.mask = 0;
-    hwgDrawableRender(d, &s);
-    hwgDrawableCommit(d);
+    HWGDrawable_render(d, &s);
+    HWGDrawable_commit(d);
     if (c->funcs->hasError(r))
         hgError(c->ctx, 6, "Drawbackend error");
 }

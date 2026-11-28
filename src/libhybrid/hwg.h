@@ -85,11 +85,11 @@ extern void *hwgPlatformImageLib(HWGPlatform *p) __asm__("FUN_0001ab38");
 extern int hwgSurfaceWidth(void *s) __asm__("FUN_0001ac84");
 extern int hwgSurfaceHeight(void *s) __asm__("FUN_0001acb4");
 
-extern void hwgDrawableInit(void *d, void *src) __asm__("FUN_00016664");
-extern void hwgDrawableDone(void *d) __asm__("FUN_000166e8");
-extern void hwgDrawableCommit(HWGDrawable *d) __asm__("FUN_00016ad0");
-extern int hwgDrawableValidate(HWGDrawable *d) __asm__("FUN_00017bfc");
-extern void hwgDrawableRender(HWGDrawable *d, HWGRenderState *s) __asm__("FUN_00017dc4");
+void HWGDrawable_init(HWGDrawable *d, HWGContextImpl *c);
+void HWGDrawable_done(HWGDrawable *d);
+void HWGDrawable_commit(HWGDrawable *d);
+int HWGDrawable_validate(HWGDrawable *d);
+void HWGDrawable_render(HWGDrawable *d, HWGRenderState *s);
 
 void *HWGContextImpl_getRenderer(HWGContextImpl *c);
 int HWGContextImpl_checkIsCurrent(HWGContextImpl *c);

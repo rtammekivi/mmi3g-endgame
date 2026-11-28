@@ -7,7 +7,6 @@ typedef struct HWGCompositeEntry {
 
 typedef struct HWGComposite {
     HWGDrawable base;
-    int unk40[13];
     HWGDrawable *mask;
     HWGCompositeEntry *entries;
     int count;
@@ -91,7 +90,7 @@ HWGComposite *HWGComposite_create(void **src, int w, int h)
         hgFree(ctx, c);
         return 0;
     }
-    hwgDrawableInit(c, src);
+    HWGDrawable_init((HWGDrawable *)c, src);
     hwgSetFlag(&c->base, 1, 1);
     hwgSetFlag(&c->base, 8, 1);
     c->base.width = w;
@@ -109,7 +108,7 @@ void HWGComposite_destroy(HWGComposite *c)
     int i;
     HWGDrawable *m;
 
-    hwgDrawableDone(c);
+    HWGDrawable_done((HWGDrawable *)c);
     if (c->entries != 0) {
         for (i = 0; i < c->count; i++)
             c->entries[i].drawable->refs--;
@@ -282,7 +281,7 @@ void HWGComposite_render(HWGComposite *c, HWGRenderState *g)
     int i;
 
     for (i = c->count - 1; i >= 0; i--)
-        hwgDrawableRender(c->entries[i].drawable, g);
+        HWGDrawable_render(c->entries[i].drawable, g);
 }
 
 static __inline__ int hwgDrawableTransformed(HWGDrawable *d)
@@ -296,12 +295,12 @@ int HWGComposite_validate(HWGComposite *c)
     int i;
 
     for (i = c->count - 1; i >= 0; i--) {
-        changed |= hwgDrawableValidate(c->entries[i].drawable);
+        changed |= HWGDrawable_validate(c->entries[i].drawable);
         if (hgHasError(c->base.ctx))
             return 0;
     }
     if (c->mask != 0) {
-        if (hwgDrawableValidate(c->mask))
+        if (HWGDrawable_validate(c->mask))
             c->base.flags |= 0x100;
         if (hgHasError(c->base.ctx))
             return 0;

@@ -3,9 +3,6 @@
 
 typedef struct HWGBitmapImpl {
     HWGDrawable base;
-    int unk40[6];
-    void *mesh;
-    int unk5c[6];
     void *buffer;
     void *pixels;
     int format;
@@ -60,8 +57,8 @@ int HWGBitmap_createTexture(HWGBitmapImpl *b)
     hgPoolOffset(b->image, &q.sx, &q.sy);
     q.sw = b->base.width;
     q.sh = b->base.height;
-    b->mesh = c->funcs->meshCreate(r, &q, 1);
-    return !hwgIsNull(b->mesh);
+    b->base.mesh = c->funcs->meshCreate(r, &q, 1);
+    return !hwgIsNull(b->base.mesh);
 }
 
 int HWGBitmap_uploadTexture(HWGBitmapImpl *b)
@@ -95,7 +92,7 @@ HWGBitmapImpl *HWGBitmap_create(void **src)
         hgFree(ctx, b);
         return 0;
     }
-    hwgDrawableInit(b, src);
+    HWGDrawable_init((HWGDrawable *)b, src);
     b->base.flags |= 2;
     b->buffer = 0;
     b->pixels = 0;
@@ -108,7 +105,7 @@ void HWGBitmap_destroy(HWGBitmapImpl *b)
 {
     void *ctx = b->base.ctx;
 
-    hwgDrawableDone(b);
+    HWGDrawable_done((HWGDrawable *)b);
     if (b->buffer != 0)
         hgSysFree(b->buffer);
     if (b->image != 0)

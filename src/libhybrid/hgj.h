@@ -26,21 +26,36 @@ typedef struct HWGDrawable {
     int unk04;
     int refs;
     struct HWGContextImpl *context;
-    int unk10[2];
+    int x;
+    int y;
     int width;
     int height;
-    int unk20;
+    float opacity;
     int color;
     float scaleX;
     float scaleY;
     float rotation;
-    int unk34[2];
+    int rotX;
+    int rotY;
     int flags;
+    int fadeStart;
+    int fadeLength;
+    unsigned shadowColor;
+    float shadowIntensity;
+    float shadowDx;
+    float shadowDy;
+    void *mesh;
+    void *shadowImage;
+    void *shadowMesh;
+    int unk64;
+    void *fadeImage;
+    void *fadeMesh;
+    int unk70;
 } HWGDrawable;
 
 typedef struct HWGBitmap {
     HWGDrawable base;
-    int unk40[15];
+    int unk74[2];
     int format;
 } HWGBitmap;
 

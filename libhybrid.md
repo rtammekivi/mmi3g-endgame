@@ -70,6 +70,11 @@ generated from the firmware file.
 - `context.c` (`0x15b28`-`0x16620`, `.rodata` `0x48270`-`0x48398`, `.data` `0x4ba30`-`0x4ba34`) is `HWGContextImpl`
   (`hwg.h`: the renderer function table is `platform.c`'s `hglFunctions`, the display behind `context->display`).
   A product used twice is a local; a struct filled for a call reads its fields into locals first.
+- `drawable.c` (`0x16620`-`0x185e4`, `.rodata` `0x48398`-`0x48478`) is the `HWGDrawable` base (full layout in
+  `hgj.h`). Its `.rodata` ends with two function-scope `float[18]` 3x3 offset tables (`1.5`, `2.25`) of the shadow
+  blur and the renderer. A setter whose flag constant is loaded before the field (`mov.w ...,r7` first) keeps the
+  flag in a local (`int f = 0x2000;`); the engine's float cleaner `0x42ea8` and unit-to-byte `0x4229c` take bits.
+  SH4 little-endian passes float arguments in `fr5`, `fr4`, `fr7`, `fr6`, `fr9`, `fr8`, `fr11`.
 
 ## Parked
 
@@ -119,5 +124,15 @@ generated from the firmware file.
   hoisted field addresses) don't give it.
 - `HWGContextImpl_createFont` (2 of 108): the original zeroes `end` through `r0`, ours through `r1`. Declaring it
   later or casting don't move it. Its park entry carries `hwgFontMode@GOT` and `_Stderr@GOT` by hand.
+- Drawable, parked at first sight or after a try or two: `HWGDrawable_updateShadow` (`0x16f3c`),
+  `updateFade` (`0x1758c`), `drawShadow` (`0x17918`), `blurShadow` (`0x17a44`), `validate` (`0x17bfc`) and `render`
+  (`0x17dc4`) are large float functions, their C is a stub keeping the two kernel tables; `drawSelf` and `fadeStops`
+  are drafts (structure differs). `getScale` (9 of 74): `d`, the array and the pointer sit in `r8`-`r10` in the
+  other order; local order doesn't move them. `setOpacity` (32 of 46): the original copies `d` into `r3` for an
+  inlined setter and loads both clamp bounds first; an inline setter, a clamp inline (`if` or `?:`), a pointer
+  clamp and bound locals don't give it. `fadeAlpha` (33 of 54): the original computes `x - start` into a fresh
+  register and keeps `fadeLength` in `r3`. `intersect` (55 of 65) and `setFadeOutRamp` (39 of 43): the original
+  clamps with `mov #0; cmp/gt; movt; tst; movt; neg; and` (`x & -!(0 > x)` unfolded); every `max`, mask and
+  ternary form tried folds to `cmp/pz` or a branch.
 - The OpenVG implementation (from `0x27480`) has no strings or structure of a published one (Khronos RI, AmanithVG):
   the only paths are Hybrid's own `libs/hgjava/src/c/core/*.c`, so it is Hybrid's in-house engine, decompiled by hand.
