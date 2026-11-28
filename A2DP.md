@@ -414,7 +414,7 @@ SBC decode → mixer route (`dsp_mixer_route.cc`, `nv_set_routes`) → DSP outpu
     (asm), SBC C1 and start `FUN_0818f520` (C); both go through `fp_base_configure` `FUN_080df700` (asm, parked).
   - Decoder: `nv_enc_write` → CMedia push (C) → worker step `FUN_080e1300` (C) → `lpcmdec_data` /
     `media_e_data` (C) → `CNvDspDecoderInstance::Send` (C) → `dsp_send_data` `FUN_08146320` and ring write
-    `FUN_081461e0` (asm) into the DSP's input ring.
+    `FUN_081461e0` (C, `dsp_ti_send.cc`, `dsp_ti_ring_write.cc`) into the DSP's input ring.
   - PTM: the avsync clock's IEventPtm (C) → `FileAudio` thunk → graph `nv_dev_on_ptm` → `nvaudio_on_ptm` (all C).
     The first call only sets PTM_SEEN; only later calls store `pos.ptm`, the value "Playspeed set to %d at PTM
     %lld" prints. So "PTM 0" means at most one PTM event, or only events with PTS 0.
@@ -428,8 +428,24 @@ SBC decode → mixer route (`dsp_mixer_route.cc`, `nv_set_routes`) → DSP outpu
       (`if (!p->sink) return 0;`).
     - The 21 MB pool lets the demux run about 2 minutes of PCM ahead of a stalled decoder. A reader REPLY-blocked on
       PSSBSSProcess therefore does not show that the decoder is consuming.
-    - The DSP ring write is still asm. `a2dp_dbg bt read` (main's `nv_bt_src_read`) shows whether 64 KB reads
-      complete on the car.
+    - `a2dp_dbg bt read` (main's `nv_bt_src_read`) shows whether 64 KB reads complete on the car.
+  - DSP send (`dsp_send_data`, ring write, from the C++):
+    - One call writes the whole block as packets: with `valid`, a type-2 packet {PTS low 32 bits, bytes sent so
+      far including this block}; then type 1 {len, data}; then type 6 {MD5 of the data}. Without `valid` no
+      timestamp packet goes to the DSP at all (SBC, and PCM on main since `8ee1e1bfa`).
+    - The first send after the codec reset (`x98` flag) first sends codec command `0x800b | type` (a = b = 0),
+      result ignored, no reply waited for.
+    - The DSP only sees the data when the write pointer is published: at the end of the send, or when the ring is
+      full. A full ring (`size - used - 4 == 0`) blocks: publish, `poll` the codec fd for `ci->x24` µs (7 ms
+      for `pcm`, 156 ms for `sbcdec`), recheck, forever. Nothing is dropped and nothing times out: a DSP that
+      never reads (decoder not started or not configured) parks the media worker thread in the ring write.
+    - It never checks the codec state or whether it was configured. The only failure is the watch closing
+      during a wait: the ring write then returns without advancing the position, the send writes the rest over
+      it and still returns 0. `dsp_send_data` always returns 0, so "send failed" never logs;
+      `CNvDspDecoderInstance::Send` fails (`0x8000000a`) only with no codec instance (`x4 == 0`).
+    - A 64 KB block is larger than the ring if the DSP's init reply gave a smaller size (`min(a, b)`, not
+      known statically). The ring write then publishes a partial type-1 packet and waits. A DSP that waits for
+      whole packets would deadlock with it: the DSP waits for the rest, the writer for space.
   - Starting a BT track (`FileAudio`, from the C++):
     - Configure (not running): opens the demux, resets the audio conf and asks the demux for it (0x80000018 if
       channels or rate is 0). If that returns 0 it starts the decoder (`enc.Start(conf)`, `started = 1`); a positive
