@@ -591,14 +591,6 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   load outside a split 64-bit store where file-wide `-fno-strict-aliasing` breaks the NvPtr releases. `FUN_080fd3e0`
   (seek to time, `src/io-media-nvidia/park/nv_src_g_seek.cc`): ~430 normalized lines; `this` in r14 with all pushes
   first, a 20-byte frame spilling `this + 0x33c` and x350, and shared `0x8000000a` returns.
-- `FUN_080f79a0` (source command exec, `src/io-media-nvidia/park/nv_src_cmd_exec.cc`, class in `nv_src_cmd.cc`):
-  13 lines with expect on both cases and `-fno-if-conversion -fno-if-conversion2` (stops the 0x8000000c hoist);
-  left are the `mov #0,r0` returns going to a shared exit and case 0 not cross-jumping into case 1's `state = r1`
-  store. Switch forms, shared tails, NV forms and sched/gcse/reorder/crossjump/aliasing flags don't help, nor
-  does a result variable set to 0 before the chain (24+ lines). With either if-conversion pass on, the `mov #0,r0`
-  hoists and case 0 cross-jumps as in the original, but the 0x8000000c load hoists above the `bf` too (40+
-  lines); expects on either test, `else return`, switch with or without `default`, per-case result variables, a
-  goto-shared `state = v` and the default tested first don't keep it out.
 - NV demux (ASF/AVI) source (`nv_dmx_src*.cc`): ctl 0x88, demux 0x8c, ev 0xa20, queue 0xa3c, NvPtrs 0xaa4/0xaa8, dur
   0xaac, step 0xab4, skip 0xabc, trick 0xac0, has_audio 0xac8, video info 0xacc-0xae0, blob flag 0xae4 + 1024 bytes,
   format tag 0xee8, audio 0xeec-0xef8, time 0xefc, valid 0xf04. Needs `-fno-strict-aliasing`. `FUN_080f8ba0` (set
@@ -964,6 +956,14 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   materialises `err >> 31` with `shld` + `tst`; `FUN_081923c0` sink load order), `nv_spu_scope_open.cc` (SjLj `FUN_08193160`/`FUN_08193360`/`FUN_081934c0`, LSDAs from
   0x837cff8: scheduling and r1/r3 renames), `nv_spu_palette.cc` (`FUN_08193aa0`: `@(r0,src)` indexing with r0 += 3
   vs post-increment), `nv_spu_clear.cc` (SjLj `FUN_08193d40`, one try).
+- `FUN_0818ee00` (shared DSP decoder Open, SjLj, LSDA 0x837cf0a, `park/nvdec_base_open.cc`): normalized-identical
+  but for sched2 order in four places: the `&m->priv` spill store against the `sink` reload after the new-expression,
+  the `c_str()` data load against the `&m->priv` reload before the codec load, and the `0x2000` load with its `size`
+  store in the last two inlined trace inits (the original stores `x0`, `x4`, `level`, `size` in that order there).
+  `int Stop()`, `FpMedia *const m`, `NV_FAILED` on the SetInfo result (it still compiles to `cmp/pz`) and
+  `__builtin_expect(!sink, 0)` got it there. Ruled out: a member function on `this`, locals for the priv block, sink
+  and name, other callee and parameter types, `-fno-strict-aliasing`, `-fno-gcse`, `-fno-sched-*`;
+  `-fno-schedule-insns` changes nothing, so the order comes from sched2.
 
 ## Directory and sector files, seek wrapper, message commands (0x8198e80 on)
 

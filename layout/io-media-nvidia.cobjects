@@ -342,7 +342,9 @@
 080ca460 src/io-media-nvidia/dvd_tcf.c
 080ca820 src/io-media-nvidia/dvd_css_crypt.cc
 080cada0 src/io-media-nvidia/nv_file_audio_ctor.cc .gcc_except_table=0837b3bc
+080cba60 src/io-media-nvidia/nv_file_audio_dtor.cc .gcc_except_table=0837b3f1
 080cc7c0 src/io-media-nvidia/nv_file_audio_open.cc .gcc_except_table=0837b42d
+080ccbe0 src/io-media-nvidia/nv_file_audio_close.cc .gcc_except_table=0837b433
 080ccda0 src/io-media-nvidia/nv_file_audio_set_conf.cc .gcc_except_table=0837b439
 080cd400 src/io-media-nvidia/nv_file_audio_get_info.cc .gcc_except_table=0837b445
 080cd840 src/io-media-nvidia/nv_file_audio_play_stop.cc .gcc_except_table=0837b451
@@ -480,6 +482,7 @@
 080f6400 src/io-media-nvidia/nv_bt_src_dtor.cc
 080f6be0 src/io-media-nvidia/nv_demux_base.cc .gcc_except_table=0837be80
 080f75a0 src/io-media-nvidia/nv_src_cmd.cc
+080f79a0 src/io-media-nvidia/nv_src_cmd_exec.cc
 080f7a60 src/io-media-nvidia/nv_src_cmd_tcf.cc
 080f7e20 src/io-media-nvidia/nv_frame_queue.cc
 080f86c0 src/io-media-nvidia/nv_dmx_src.cc
