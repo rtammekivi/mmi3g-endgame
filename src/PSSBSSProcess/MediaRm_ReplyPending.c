@@ -20,6 +20,8 @@ struct a2dp_ring {
     char pad1c[0x28 - 0x1c];
     unsigned int head;
     unsigned int tail;
+    char pad30[0x40 - 0x30];
+    int flushing;
 };
 
 struct a2dp_dbg {
@@ -124,6 +126,14 @@ void MediaRm_ReplyPending(struct MediaRm_dev *dev)
     }
     if (MediaRm_RingGet(buf->ring, &data, dev->nbytes, &len) != 0)
         len = 0;
+    if (len == 0 && (r == 0 || r->flushing == 0)) {
+        if (d != 0)
+            d->idle++;
+        n = a2dp_dbg_line(dev, d, line);
+        StarRec_PAL_MutexSignal(dev->mutex);
+        a2dp_dbg_write(line, n);
+        return;
+    }
     if (d != 0) {
         if (len != 0) {
             d->replies++;

@@ -747,6 +747,14 @@ ring everywhere; `ReplyData` takes the attr lock with `dev->mutex` released. The
 overwrites the first) and `close_ocb` leaving a parked read are unchanged: waking a reader of a destroyed graph
 could crash io-media.
 
+Also on card 1096, a spurious EOF: `MediaRm_RingPush` calls the notify after releasing the ring mutex. If io-media's
+read takes that entry directly in between and its next read parks on the empty ring, the late notify's
+`ReplyPending` finds nothing and replies 0 bytes, which io-media reads as EOF ("Bluetooth device has stopped
+streaming"). A native run of the read path with forced preemption (branch `a2dp-test`) gave it on about 5% of reads.
+Now `MediaRm_RingFlush` sets the ring's `flushing` (new field at `0x40`, `RingCreate` allocates it) around its
+notify, and `ReplyPending` replies 0 bytes only then; otherwise the read stays parked and the notify counts as
+`idle` in `a2dp_dbg.txt`. A flush (stream suspend) still ends the stream with EOF.
+
 Next/previous: the HMI's skip goes to the zone's `CGMmePlaybackImpl::skipOnPlay` (`FUN_083f793c`). With enhanced
 skip enabled (zone config) and play mode LIBRARY it runs `CGMmePlaybackSkipFSM`, which replays the one-row
 Bluetooth session (stop and a new graph: the phone pauses and resumes). Only modes DEVICE/IPOD call
