@@ -66,6 +66,12 @@ procedure is in `WHOLE-BINARY.md`.
 - An inline virtual defined in the class (`CHBMediaDriveAtapiDevice::loadMedia`, `ejectMedia`) is a weak
   `.gnu.linkonce.t` copy at the end of its unit; give it an address in the cobjects line.
 
+- A parked function's strings still come from the C source, in the order its literals are expanded, so its
+  branches must follow the firmware's string order: the success path first, each error in the `else` of its test
+  (`PanaYGFD13290::updateWithNewMechanism`). A literal used twice is emitted once, at its first expansion.
+- A 2- or 4-byte gap before a function's strings that holds a small value is a `static const` local of that function
+  used for a size or limit (`PanaYGFD13290`'s `statusSize = 4`, `maxRetries = 2`, `bcaSize = 0xc0`).
+
 ## Parked
 
 Bodies spliced from `layout/srv-drvflsh.park`:
@@ -107,3 +113,18 @@ Bodies spliced from `layout/srv-drvflsh.park`:
   callee-saved register (`r9`); the firmware uses `r8` alone. Declaring `fd` first fixed the rest.
 - `CAtaDrvUpd::AtaCmdThread` (0x0804d0e8): 111 of 672 halfwords differ, starting with the firmware clearing `r11`
   before the command dispatch where ours compares the command (`cmp/eq #79`) first.
+- `CHBMediaDrivePanaYGFD13290::setActiveSlot` (0x08055130) and `setAutoSpindleOffTimeout` (0x080555f4): 17 and 11
+  halfwords differ, only the order of the argument stores to the sjlj frame (the firmware stores `this` before
+  `command`, and `timeout` in the delay slot of the `_Unwind_SjLj_Register` call), the same as the two
+  `updateDriveFirmware`s above. Tried `key`/`asc` as `int` and their declaration order.
+- `CHBMediaDrivePanaYGFD13290::getUpdateCommandAndOptionCode` (0x080558c4): 7 halfwords differ: the firmware fills
+  the delay slot of the `version == 0.74` branch with the `fcmp/gt` of the next test; ours with the `0xf7` store.
+  Tried a nested `>= 0.74`, `0.74 < version`, `option` set by `?:` and the stores hoisted.
+- `CHBMediaDrivePanaYGFD13290::updateWithOldMechanism` (0x08055a18), `updateWithNewMechanism` (0x08056140),
+  `updateDriveFirmware` (0x08057560), `executeInitialDriveAction` (0x08057904) and `getMechanicalStatus`
+  (0x08058380): 1820/5160/868/1412/1056 bytes against 1832/5152/880/1424/1060, first drafts from the decompile with
+  the firmware's strings and sense-code tests. The firmware's sjlj frames are 4 to 16 bytes larger;
+  `getMechanicalStatus` copies its stack argument `status4` into a frame slot, as `checkFileCRCAndCalcDriveCRC`
+  does (a local copy of `status4`, or assigning it, does not give it).
+- `CHBMediaDrivePanaYGFD13290::getMediaBCAcode` (0x08057e94): 1264 bytes against 1260, the same clamp of `code`
+  as `FTenDVBase::getMediaBCAcode`.
