@@ -1048,7 +1048,7 @@ the old-SDK one (test-dev-nvram, ipc-test).
      in more than one block, for example one `id` assigned in both branches, each with its own call: global alloc
      honours the copy preference for `r0`, local alloc does not. A nested call in an argument list gives the copy.
    - Global alloc's pass 0 only takes registers in `regs_used_so_far`, which holds the first register of every
-     local-alloc pseudo (`global.c`, QNX source in `../qnx-gcc`). A pseudo in `r10` where the original has `r9`
+     local-alloc pseudo (`global.c` in QNX's GCC branch). A pseudo in `r10` where the original has `r9`
      usually means a locally allocated DImode value sits at `r10:r11`.
    - A large constant operand (`mov.w #150,r1`) loaded inside a loop between the index arithmetic and the load it is
      added to was not hoisted: a `do { } while (0)` log macro anywhere in the loop body stops loop.c from moving it
@@ -1794,13 +1794,13 @@ functions (SH gas stores the addend in place).
 ## 7. Stock QNX binaries from openQNX source
 
 Stock QNX binaries in the firmware (`touch`, `qkcp`, `vi` = elvis, `fdisk`, `dcheck`, `dloader`, ...) are not decompiled;
-build them from `../openqnx` and patch the 6.4 source back to what the 6.3.2 binary does. Harman/Audi binaries come
+build them from openQNX (`$OPENQNX`, the flake's input) and patch the 6.4 source back to what the 6.3.2 binary does. Harman/Audi binaries come
 first (section 1); MME tools (`mmecli`, `testapp-*`), `qconn`, io-media and libgcc have no source there.
 
 1. Find the source: `trunk/utils/<letter>/<name>/` (e.g. `utils/t/touch`, `utils/q/qkcp`, `utils/e/elvis`). `common.mk`
    gives the libraries (`LIBS`), the `PINFO` text (→ `QNX_info` section) and `USEFILE` (→ `QNX_usage` section, text
    between `#ifdef __USAGE` and `#endif` in the source or the `.use` file).
-2. Never copy openQNX source into this repo (QNX licence). The build script compiles straight from `../openqnx`;
+2. Never copy openQNX source into this repo (QNX licence). The build script compiles straight from `$OPENQNX`;
    6.3.2 differences go into `patches/openqnx/<name>.patch`, applied to a copy under `.cache/`.
 3. Build like a Harman binary (sections 2-6): identify the link layout (old ld 2.15 vs new ld 2.16.1) and
    the SDK runtime from the symbol table, compile with GCC 2.95.3 (start from QNX's own MME flags

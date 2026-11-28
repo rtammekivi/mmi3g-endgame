@@ -1,13 +1,3 @@
-# Reference sources
-
-Optional checkouts for reading; no build uses them (the flake fetches its own openQNX and GCC sources).
-
-- `../openqnx` — openQNX, QNX Neutrino 6.4.0 source (`git clone https://github.com/vocho/openqnx ../openqnx`). Newer than the 6.3.2 on the MMI, so use it as a reference, not for byte-exact matching. Covers procnto (`trunk/services/system/ker/sh/`), libc (`trunk/lib/c/`, SH builds in `trunk/lib/c/1/sh/`), core services and utils. No io-pkt, io-media, filesystems, graphics, libgcc or Harman code.
-- `.cache/qnx-bsp` — QNX BSP and driver packages from the Foundry27 "BSP and Drivers" group, unpacked (gitignored). The
-  Renesas SH7785 SDK/EDOSK7780/SH7723 BSPs (6.4.0) have startup and IPL with libstartup, mtd-flash, devc-sersci, SPI
-  master and sample deva/devg/i2c drivers; also 6.5.0 devb-eide and devf. No io-char, libdrvr or libcam source.
-- `../qnx-gcc` — QNX's own GCC trees from Foundry27 (`gcc_2_95_branch`, `gcc_3_3_branch`), the same trees as `$GCC_2_95_QNX_SRC` and `nix build .#gcc-3_3-qnx-src` (GNU releases plus `patches/gcc/qnx-branch/`). The 2.95 branch is `$GCC_2_95_3`, unpatched.
-
 # Java
 
 `JAVA-BYTE-MATCH.md` is the procedure for rebuilding firmware Java byte for byte: the components (HMI and libraries in
@@ -17,7 +7,7 @@ what the original was. Read it before matching Java code, and add anything gener
 # Whole-binary rebuilds
 
 `WHOLE-BINARY.md` is the procedure for rebuilding a firmware binary byte for byte from source: Harman/Audi binaries
-by decompiling, stock QNX binaries from `../openqnx` (section 7). Read it before starting one, and add anything
+by decompiling, stock QNX binaries from openQNX (section 7). Read it before starting one, and add anything
 general that a binary teaches to it. It holds no per-binary write-ups: a finished binary is its build script and
 sources, and a partly finished one gets its own file (`PSSBSSProcess.md`) for build facts and parked functions.
 
