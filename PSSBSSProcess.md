@@ -1115,13 +1115,28 @@ noted. Halfword and line counts are the size of the difference.
   registers (the copy loses 10 uses that cse adds through its longer path), so the original's cse path to the
   helper is one branch shorter than ours; the 0xd3c spill stays even then, through all zero-store orders.
 - a2dp_sinkProfileInit (081d95a4, AudioSourceN into a2dp_sinkInit) and its twin a2dp_srcProfileInit (081d9c6c,
-  AudioSinkN into a2dp_srcInit), C in out/wip: 0.94/0.93 of the instructions line up, frame (104 bytes, slots in
-  declaration order) and loop body match. The entry parse is a flat `if (...) ok = 0; else if (...) ok = 0; ...`
-  ladder with one test per field (an `&&` chain lets cse merge the function and section addresses across the body
-  and spills `ok`/`idx`), `r == 9` defaults for the features under `if (r != 0)`, and GetArrayCount tested as `r !=
-  0` first. Left: the original keeps the section address of the Config_GetInt call live in r11 across the call (ours
-  loads it into r5), stores the loop's `i = 0` from `ret`'s zero register, loads `i` into r0 with the frame base in
-  r2 at the latch and before the Init call (ours base r0), shares the `ok != 1` `ret = 5` block with the
-  GetValueStringDef failure, keeps `(count & 1) == 1` as `cmp/eq #1` (ours folds it to `tst`; `% 2`, `!= 0`, signed
-  `count` tried) and fills the `ret = 8` branch slot with the `mov #8`. `-fno-cse-skip-blocks` helps the `&&` form
-  only; `c = &cfgs[i]`, `i++, c++` and declaration orders tried.
+  AudioSinkN into a2dp_srcInit), C in out/wip: 0.96/0.95 of the instructions line up, frame (104 bytes) and loop
+  body match. The entry parse is a flat `if (...) ok = 0; else if (...) ok = 0; ...` ladder with one test per field
+  (an `&&` chain lets cse merge the function and section addresses across the body and spills `ok`/`idx`). The
+  AudioXN loop through the Init call is a `static inline int` helper `(cfg, sec, n)` returning `ok`, called with
+  `a2dpconf_current, sec_a2dp, a2dp_count[1]` ([0] for src) and tested `!= 1` for `ret = 5`: the inlined `sec`
+  copy keeps the Config_GetInt section address in r11 and `&a2dpconf_current` in r13. The additional-endpoint
+  part sits inside the `else` of the GetValueStringDef test, so that failure and `ok != 1` share one `ret = 5`
+  block. The count tests end `else if ((r = count & 1) != 1) { int half = count >> 1; loop } else ret = 5;`, which
+  keeps `cmp/eq #1` and puts the shared `ret = 5` before the exit (`(count & 1) == 1`, `% 2`, `!= 0`, signed `count`
+  fold to `tst`). Two things are left:
+  - `ret = 8`: the original has `bra; mov #8` and sends the count <= 0 branch to ret = 3's `bra`. Ours sends it to
+    ret = 8's `bra`, which then gets `mov #8; bra; tst`. sh.c `split_branches` gives a far conditional branch the
+    nearest earlier `bra` to the same destination insn, so in the original ret = 8's jump had another destination
+    at mach time. Nesting the chain in ret = 8's `else`, an empty `count <= 0` arm and `--param
+    max-cse-path-length` 6-11 tried; `count > 0 && ctrl == 0` fills the slot but turns the tests into
+    `movt`/`and`.
+  - The loop's `i = 0`: the original stores it from `ret`'s r12. Ours reloads a `mov #0,r0`, and that one extra
+    reload shifts reload's round-robin, so the first two GetIntArrayItem calls load the function address into the
+    other one of r1/r2 and the latch and Init call use r0 instead of r2 as the frame base. cse keeps a constant
+    over an equal register, and cse2 turns a purged `i = ret` back into `i = 0`; the slot (after `n` and `cfgs`)
+    still says `i` is a spilled pseudo.
+    A dummy `&i` through an inline (`*p = 0` for the init, or a read in the test, the latch or the sprintf
+    argument) gives the original's call and latch registers (0.985). But the loop test's load then stays in a
+    register around the loop (`mov #0,r6` and `mov r0,r6` copies). A real stack `i` (volatile) moves the frame.
+    `ret = 0` before the helper call (cse drops it) and a do/while with an `if` guard also tried.
