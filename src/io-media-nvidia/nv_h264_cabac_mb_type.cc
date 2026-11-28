@@ -1,4 +1,4 @@
-/* asmtree-cflags: -gcc=q3.3 -O2 -fomit-frame-pointer -frename-registers */
+/* asmtree-cflags: -gcc=q3.3 -O2 -fomit-frame-pointer -frename-registers -fno-gcse */
 /* asmtree-syms: memset=0x08045954 */
 extern "C" void *memset(void *, int, unsigned int);
 
@@ -87,14 +87,14 @@ int ga_mb_type(ga_parser *p)
     int r = 0;
     ga_ctx *c = &p->c;
     switch (c->slice_type) {
+    case 2:
+        r = ga_mb_b(p);
+        break;
     case 0:
         r = ga_mb_p(p);
         break;
     case 1:
         r = ga_mb_si(p);
-        break;
-    case 2:
-        r = ga_mb_b(p);
         break;
     }
     c->info->type = r;

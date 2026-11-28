@@ -24,7 +24,7 @@ struct nvma_obj {
 
 struct nvma_ops {
     void *pad0;
-    void (*close)(nvma_dev *dev);
+    int (*close)(nvma_dev *dev);
     void *pad8[20];
     void (*fifo_close)(void *fifo);
 };

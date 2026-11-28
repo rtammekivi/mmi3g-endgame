@@ -4,7 +4,7 @@ extern "C" void *memcpy(void *d, const void *s, unsigned n);
 
 struct NvDescString {
     char *s;
-    void assign(const char *c) __asm__("FUN_080b72e0");
+    int assign(const char *c) __asm__("FUN_080b72e0");
 };
 
 int fu_str_convert(unsigned charset, unsigned char *src, unsigned len, NvDescString *out) __asm__("FUN_08231280");

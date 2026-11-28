@@ -20,7 +20,7 @@ struct DspIface {
     virtual void v17();
     virtual void v18();
     virtual void start();
-    virtual void stop();
+    virtual int stop();
     char pad[176];
     int ready;
     int pad2;

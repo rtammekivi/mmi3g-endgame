@@ -15,7 +15,7 @@ struct nvma_mem {
     int handle;
 };
 
-void nvma_rm_free(int op, void *m) __asm__("FUN_0815b060");
+int nvma_rm_free(int op, void *m) __asm__("FUN_0815b060");
 
 int nvma_heap_free(nvma_rm_dev *d, nvma_mem *mem) __asm__("FUN_0814f2a0");
 int nvma_heap_free(nvma_rm_dev *d, nvma_mem *mem)

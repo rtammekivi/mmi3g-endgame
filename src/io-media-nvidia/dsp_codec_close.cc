@@ -84,7 +84,7 @@ int dsp_codec_cmd_d40(int dev, DspHandle *h) __asm__("FUN_08146d40");
 int dsp_codec_cmd_7c0(int dev, DspHandle *h) __asm__("FUN_081467c0");
 int dsp_codec_cmd_ce0(int dev, DspHandle *h) __asm__("FUN_08146ce0");
 void *dsp_usage_get0(void) __asm__("FUN_080b0900");
-void dsp_usage_release(void *u, int id) __asm__("FUN_080b07a0");
+int dsp_usage_release(void *u, int id) __asm__("FUN_080b07a0");
 
 int dsp_codec_close(DspCodec *c) __asm__("FUN_08144500");
 int dsp_codec_close(DspCodec *c)

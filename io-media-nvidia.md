@@ -670,8 +670,8 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   Real C++ dtors emit an extra D2 copy, so the decoder dtors are plain functions; D1 needs an empty `__asm__
   volatile("")` after its call. `bool v; if (x) v = true; else v = false;` gives movt/tst/movt where `x != 0` gives
   negc. The codec-name strcmp chain needs `__builtin_expect(!strcmp(...), 0)` on each test.
-- Parked: `FUN_08144500` (codec uninit, `park/dsp_codec_close.cc`), `FUN_08144c00`/`FUN_08144d40` (mixer load/unload,
-  `park/dsp_mixer_load.cc`). All three put the final call's address in the last-freed callee-saved register (r10/r11)
+- Parked: `FUN_08144c00`/`FUN_08144d40` (mixer load/unload,
+  `park/dsp_mixer_load.cc`). Both put the final call's address in the last-freed callee-saved register (r10/r11)
   where ours picks r6; the mixer prologue also orders `sts.l pr` before the guard literal load.
 
 ## NVIDIA DSP mixer, watch and TI codec API (0x81450c0 on)
@@ -715,7 +715,7 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
 - `nvma_hw.c` is plain C on q3.3 (C++ rejects its goto into the block holding the message initializer); the fifo wait
   needs a `volatile` get pointer. Calls kept out of tail position as `r = f(o); break;`. Left in asm: `FUN_08150b80`,
   `FUN_081514a0` (large).
-- Parked in `park/`: `FUN_08151ee0` (`nvma_destroy.cc`: registers after the loop), `FUN_081519c0` (`nvma_open.cc`:
+- Parked in `park/`: `FUN_081519c0` (`nvma_open.cc`:
   info-copy schedule, ~88 lines), `FUN_08150340` (`nvma_recs_init.c`: `ok` kept live after memcpy, `i < 2` via
   `cmp/hs`), `FUN_081504e0`/`FUN_081505c0` (`nvma_rm_ops.c`: constants kept in r14/r8).
 
@@ -740,7 +740,7 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
 - Parked in `park/`: `FUN_0814dc40` (`nvma_vmix_render.cc`, with hidden `FUN_0814dd80`: register allocation),
   `FUN_0814dfa0` (`nvma_chan_request.cc`: zero high word stored first, error-block registers), `FUN_0814eea0`
   (`nvma_vid_free.cc`: `mov r15,r5` duplicated per branch), `FUN_0814ef40` (`nvma_heap_alloc.cc`: heap-caps block
-  duplicated for `id == 1`), `FUN_0814f2a0` (`nvma_heap_free.cc`: store schedule), `FUN_0814f5c0` (`nvma_surf_free.cc`:
+  duplicated for `id == 1`), `FUN_0814f5c0` (`nvma_surf_free.cc`:
   callee-saved permutation), `FUN_0814fa60` (`nvma_rm_heap_create.cc`: a constant-false compare emitted as
   `clrt; movt`).
 
@@ -965,8 +965,7 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
 - COM-style `AddRef`/`Release` declared returning `unsigned long` fix rename-register choices (0x81a2de0, 0x81a4680,
   0x81a0b60); a release through an inline helper taking `T *&` keeps the original `&member` register. A function
   called only by address may be a C2 constructor copy (`FUN_081810c0` is `FmNamed` C2, not C1).
-- Parked in `park/`: `nv_pts_get.cc`/`nv_pts_play.cc`/`nv_pts_seek_time.cc` (0x81945a0, 0x8194620, 0x81947c0: the
-  mutex-unlock address register), `nv_dvd_file_data.cc` (GetData 0x8196b40 and ReadSector 0x81971a0: trace guard and
+- Parked in `park/`: `nv_dvd_file_data.cc` (GetData 0x8196b40 and ReadSector 0x81971a0: trace guard and
   object swap r12/r13; Open 0x8196e40: constant 1 in r4 vs r12; Read 0x8196fe0: `cmp/pz` vs `shld`),
   `nv_strm_dev_rewind.cc` (SjLj 0x8198740, LSDA 0x837d120: pool order and scheduling), `nv_cdda_demux_play.cc`
   (0x81a3840: constant 1 kept in r14 vs reloaded per cold block), `nv_cdda_demux_speed.cc` (0x81a3d20: `m_speed`
@@ -984,7 +983,7 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   (0x81b4360), `nv_desc_content.cc` (0x81b8540/0x81b8740), `nv_desc_parental.cc` (0x81b88c0/0x81b8a80),
   `nv_desc_subtitling.cc` (0x81b99e0), `nv_desc_freq_list.cc` (OnFreqList 0x81bc660), `nv_desc_language.cc` (0x81b20a0:
   spill slots).
-- Parked otherwise: `nv_desc_convert_string.cc` (0x81b5b00: `str_assign` in r0 vs r8), `nv_desc_name_pair.cc`,
+- Parked otherwise: `nv_desc_name_pair.cc`,
   `nv_desc_short_event.cc`, `nv_desc_component.cc` (0x81b4aa0, 0x81b5ba0, 0x81b7fe0: `&i->field` arguments added in
   place instead of `mov i,rN; add #k,rN`), `nv_desc_ts_desc.cc` (0x81bd3e0/0x81bd440: memcpy destination and byte store
   order).
@@ -1010,7 +1009,7 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   (`FUN_081cf4a0`: two loop register pairs), `nv_h264p_ev_picture.cc` (`FUN_081d3fe0`: `bufs` load order),
   `nv_h264p_getnbr.cc` (0x81d39e0..0x81d3a60: non-AFF neighbour registers; 0x81d3a60 is no valid split),
   `nv_h264p_mbpart.cc` (`FUN_081d11e0`: original recomputes `c+64` and keeps an `exts.w`),
-  `nv_h264_cabac_mb_type.cc` (`FUN_081d7d60`: register permutation from the loop on), `nv_h264_cabac_init_one.cc`
+  `nv_h264_cabac_init_one.cc`
   (`FUN_081d98e0`: clip constant 1 shares the result register), `nv_h264_cabac_decision.cc` (`FUN_081d99c0`: one more
   saved register), `nv_h264_cabac_cbp_luma.cc` (`FUN_081d9b60`: neighbour tail renames). Large context derivations, the slice header `FUN_081cfbe0`, the
   start-code scanner and CAVLC residual are left in asm.

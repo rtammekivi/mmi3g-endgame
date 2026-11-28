@@ -75,7 +75,7 @@ struct fq_obj {
 };
 
 fq_ent *fq_lock(void *pool, unsigned idx, int w) __asm__("FUN_081efc80");
-void fq_unlock(void *pool) __asm__("FUN_081f0020");
+int fq_unlock(void *pool) __asm__("FUN_081f0020");
 fq_ipc *fq_ipc_get(void) __asm__("FUN_08096760");
 int fq_done(fq_obj *o) __asm__("FUN_080e1b80");
 
