@@ -10,3 +10,33 @@
 @half a04c a0e4
 == park/Java_fi_hybrid_hwg_ContextImpl_createTextElementArray
 @half a0e4 a18c
+== park/hgjArrayLength
+@half bbf4 bc16
+== park/hgjArrayBytes
+@half bc16 bc58
+== park/hgjArrayBytesRW
+@half bc58 bc9c
+== park/hgjArrayShorts
+@half bc9c bce4
+== park/hgjArrayShortsRW
+@half bce4 bd2a
+== park/hgjArrayInts
+@half bd2a bd72
+== park/hgjArrayIntsRW
+@half bd72 bdba
+== park/hgjArrayIntsRW2
+@half bdba be02
+== park/hgjArrayFloats
+@half be02 be4a
+== park/hgjArrayFloatsRW
+@half be4a be92
+== park/hgjArrayFloatsRW2
+@half be92 bedc
+== park/hgjArrayRelease
+@half bedc bf58
+== park/hgjStringUTF
+@half bf58 bff0
+== park/hgjStringChars
+@half c01c c070
+== park/hgjStringRelease
+@half c070 c0dc

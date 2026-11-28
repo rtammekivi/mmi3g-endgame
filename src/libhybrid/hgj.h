@@ -9,7 +9,7 @@ typedef struct HGJArray {
     jarray array;
     void *data;
     int type;
-    int copy;
+    int write;
 } HGJArray;
 
 typedef struct HGJString {
