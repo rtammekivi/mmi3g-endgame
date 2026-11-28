@@ -11,8 +11,8 @@ procedure is in `WHOLE-BINARY.md`.
 - Link order: `crt1 crti crtbegin libc.so.2`, then the objects in `.text` order, slog (`object slog` in the link
   description), `crtend crtn`. `.comment` tags give the object list: crtbegin, 30 Harman units (3.4.4), 7 Dinkumware
   objects (`3.3.1 (qnx-nto)`, `src/libcpp`), 14 libsupc++/unwinder objects (3.4.4), slog (2.95.3), crtend.
-- The Dinkumware objects are `src/libcpp`'s build, placed by `layout/srv-drvflsh.libcpp` with their own `.comment`
-  stripped (the `.comment` unit keeps theirs). `newop` repeats `newaop`'s `bad_alloc` typeinfo; both copies get the
+- The Dinkumware objects are `src/libcpp`'s build, placed by `layout/srv-drvflsh.libcpp`. The C objects' `.comment`
+  is stripped and the `.comment` unit keeps every tag but crtbegin's, slog's and crtend's. `newop` repeats `newaop`'s `bad_alloc` typeinfo; both copies get the
   same address and ld keeps the first.
 - Harman's C++ is `$GCC_3_4_4_SJLJ` `-m4a -Os -fdelayed-branch -fomit-frame-pointer -fno-builtin -fno-crossjumping
   -fno-regmove -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop`, unit-at-a-time, exceptions on, one class per file
@@ -38,6 +38,8 @@ procedure is in `WHOLE-BINARY.md`.
   (`getUpdateResultCategory`'s count of `msUpdateResultCotegories`), emitted with the function.
 - `(a < b) & flag` (non-short-circuit) is the `movt`/`and` loop test; the firmware writes loop bounds as
   `count > i` (`cmp/hi`) where `i < count` gives `cmp/hs`.
+- A unit with a static object array (`FTenDV05`'s IdStrings) gets `.ctors`/`.dtors` slots: give their addresses in
+  the cobjects line like the other sections.
 - `bool` is four bytes (QNX's `BOOL_TYPE_SIZE`): `CHBMediaDriveCRC::mReflected` is a `mov.l`, passed on to a
   `bool` parameter as is.
 - A constructor's `C2` comes before its `C1` unless a call to `C1` was built earlier in the unit: the CRC header's

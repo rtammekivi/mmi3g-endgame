@@ -1,6 +1,7 @@
 0804f3e8 src/srv-drvflsh/CHBMediaDriveCRC.cpp .gnu.linkonce.r._ZTV16CHBMediaDriveCRC=0806c8c4 .gnu.linkonce.r._ZTVN16CHBMediaDriveCRC17CHBCRCLookupTableE=0806c8d4 .rodata=0806c8e4 .bss=0809322c
 0804f9c8 src/srv-drvflsh/CHBMediaDriveClockTime.cpp
 0804faa8 src/srv-drvflsh/CHBMediaDriveDeviceInfo.cpp .gnu.linkonce.r._ZTV23CHBMediaDriveDeviceInfo=0806c99c
+080517f0 src/srv-drvflsh/CHBMediaDriveFTenDV05.cpp .gnu.linkonce.r._ZTV21CHBMediaDriveFTenDV05=0806d278 .rodata=0806d2c0 .bss=080932bc .gcc_except_table=08072274 .ctors=08072530 .dtors=08072560
 08053c6c src/srv-drvflsh/CHBMediaDriveFile.cpp .gnu.linkonce.r._ZTV17CHBMediaDriveFile=0806dacc .rodata=0806dadc .data=08072c40
 08053ff8 src/srv-drvflsh/CHBMediaDriveIdStrings.cpp .rodata=0806db14 .gcc_except_table=080722d2
 080544fc src/srv-drvflsh/CHBMediaDriveInquiryInfo.cpp .gnu.linkonce.r._ZTV24CHBMediaDriveInquiryInfo=0806db48 .rodata=0806db58 .gcc_except_table=080722f6
