@@ -688,8 +688,7 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   distance alone can turn a matching body into `bt; bra` pairs, so judge by normalized diffs.
 - Parked in `park/`: `FUN_08145300`/`FUN_08145420` (`dsp_mixer_dtcp.cc`: int-to-bool as `tst; movt; tst; movt`, no
   spelling reproduces it), `FUN_08145da0` (`dsp_ti_codec_load.cc`: `*pc` registers after malloc), `FUN_08145f40`
-  (`dsp_ti_codec_init.cc`: one extra callee-saved register), `FUN_081461e0` (`dsp_ti_ring_write.cc`: wait-block
-  schedule), `FUN_08146320` (`dsp_ti_send.cc`: `mov #0,r0` in the prologue, no return value), `FUN_081464a0`/
+  (`dsp_ti_codec_init.cc`: one extra callee-saved register), `FUN_081464a0`/
   `FUN_08146580` (`dsp_ti_read.cc`: register order; codec read down to 5 lines).
 
 ## NVIDIA DSP API and IPC (0x8146d40 on)

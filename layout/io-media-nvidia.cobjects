@@ -698,6 +698,8 @@
 08145540 src/io-media-nvidia/dsp_mixer_route.cc
 081456c0 src/io-media-nvidia/dsp_watch.cc
 08146100 src/io-media-nvidia/dsp_ti_codec.cc
+081461e0 src/io-media-nvidia/dsp_ti_ring_write.cc
+08146320 src/io-media-nvidia/dsp_ti_send.cc
 08146700 src/io-media-nvidia/dsp_ti_recv.cc
 081469a0 src/io-media-nvidia/dsp_ti_cmd.cc
 08146d40 src/io-media-nvidia/dsp_codec_ctl.cc
