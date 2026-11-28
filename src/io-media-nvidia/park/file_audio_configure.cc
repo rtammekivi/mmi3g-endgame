@@ -41,10 +41,9 @@ int nv_file_audio_configure(NvFileAudio *const f, const char *url, int arg)
         }
         f->started = 1;
     }
+    f->saved = f->speed = 0.0f;
     f->start = 0;
     f->pts = 0x7fffffffffffffffLL;
-    f->saved = 0.0f;
-    f->speed = 0.0f;
     nv_demux_speed(&f->demux, 0, 1.0f);
     f->clock->SetRate(0.0f);
     return 0;

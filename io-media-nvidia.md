@@ -595,7 +595,10 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   13 lines with expect on both cases and `-fno-if-conversion -fno-if-conversion2` (stops the 0x8000000c hoist);
   left are the `mov #0,r0` returns going to a shared exit and case 0 not cross-jumping into case 1's `state = r1`
   store. Switch forms, shared tails, NV forms and sched/gcse/reorder/crossjump/aliasing flags don't help, nor
-  does a result variable set to 0 before the chain (24+ lines).
+  does a result variable set to 0 before the chain (24+ lines). With either if-conversion pass on, the `mov #0,r0`
+  hoists and case 0 cross-jumps as in the original, but the 0x8000000c load hoists above the `bf` too (40+
+  lines); expects on either test, `else return`, switch with or without `default`, per-case result variables, a
+  goto-shared `state = v` and the default tested first don't keep it out.
 - NV demux (ASF/AVI) source (`nv_dmx_src*.cc`): ctl 0x88, demux 0x8c, ev 0xa20, queue 0xa3c, NvPtrs 0xaa4/0xaa8, dur
   0xaac, step 0xab4, skip 0xabc, trick 0xac0, has_audio 0xac8, video info 0xacc-0xae0, blob flag 0xae4 + 1024 bytes,
   format tag 0xee8, audio 0xeec-0xef8, time 0xefc, valid 0xf04. Needs `-fno-strict-aliasing`. `FUN_080f8ba0` (set
@@ -670,13 +673,18 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   function-pointer wrapper; results as `bool ok = ... >= 0`; unrolled byte copies; helpers returning `void`
   (`css_lfsr`) when their result is unused.
 - `FUN_080cd5e0` (FileAudio PlayStart, `src/io-media-nvidia/park/file_audio_play_start.cc`): two loads of `f` from
-  its SjLj spill slot swap: the original loads the `running` base (r1) before the `pts` base (r4). Swapping the two
-  stores, `NvFileAudio *const`, `-fno-regmove`, pointers taken before the demux start, `pts` as two words or through
-  a union, `running` through a union and an if/else on success don't help.
-- `FUN_080ccee0` (FileAudio Configure, `src/io-media-nvidia/park/file_audio_configure.cc`): 72 halfwords, scheduling
-  only. The `running` path's `next`/`next_arg` stores and the closing `start`/`pts`/`saved`/`speed` stores interleave
-  differently (the original stores `pts` low, `start`, `pts` high, `saved`, `speed`). `start`/`pts` through a union,
-  either store order and `speed` before `saved` don't help.
+  its SjLj spill slot swap: the original loads the `pts` base (r4) before the `running` base (r1); ours loads r1
+  first, because the alias-set-0 `pts` store depends on the `running` store and lengthens r1's chain. A plain `pts`
+  gives the right load order but lets the `running` store sink past the `NvFaScope` reload. Ruled out: swapping
+  the stores, `NvFileAudio *const`, `-fno-regmove` and a sweep of scheduling flags, pointers to the fields taken
+  first, `pts` as two words, through a union cast or an in-struct union (also with a `NvFaNotify *` member),
+  `running` through a union, an if/else on success, a real member function on `this`.
+- `FUN_080ccee0` (FileAudio Configure, `src/io-media-nvidia/park/file_audio_configure.cc`): 36 halfwords,
+  scheduling only. The `running` path's `next`/`next_arg` stores interleave differently with the SjLj context
+  stores, and the closing stores come out as `speed`, `start`, `pts`, `saved`; the original stores `start` high,
+  `pts` high, `pts` low, `start` low, `saved`, `speed`, reloading `f` twice. `saved = speed = 0.0f` before `start`/`pts`
+  halved the diff (72 halfwords before). Ruled out: `start`/`pts` through a union, word stores in the original order
+  through `NvFaTime` or `int *` casts (108 halfwords), `speed` and `saved` as ints, either store order.
 - FileAudio (`nv_file_audio.h`, vtable 0x82a96a4): store and load order in these units comes from alias sets. A field
   written through a union (`id`, `speed`/`saved`, `sink`, `((NvFaTime *)&f->pts)->t`) gets alias set 0 and stays
   ordered against the SjLj stack slots; the plain field moves past them.
@@ -698,8 +706,7 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   distance alone can turn a matching body into `bt; bra` pairs, so judge by normalized diffs.
 - Parked in `park/`: `FUN_08145300`/`FUN_08145420` (`dsp_mixer_dtcp.cc`: int-to-bool as `tst; movt; tst; movt`, no
   spelling reproduces it), `FUN_08145da0` (`dsp_ti_codec_load.cc`: `*pc` registers after malloc), `FUN_08145f40`
-  (`dsp_ti_codec_init.cc`: one extra callee-saved register), `FUN_081461e0` (`dsp_ti_ring_write.cc`: wait-block
-  schedule), `FUN_08146320` (`dsp_ti_send.cc`: `mov #0,r0` in the prologue, no return value), `FUN_081464a0`/
+  (`dsp_ti_codec_init.cc`: one extra callee-saved register), `FUN_081464a0`/
   `FUN_08146580` (`dsp_ti_read.cc`: register order; codec read down to 5 lines).
 
 ## NVIDIA DSP API and IPC (0x8146d40 on)
@@ -918,10 +925,14 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   `nv_file_stream.cc` (rd_u16/u24/u32/u64 0x8173260..0x8173400: `long long` count stored high word first; rd_f32,
   rd_str (one `mov #-31` hoisted), rd_line, wr_u16/u32 (vtable load before the swap), wr_u64 (r14 vs r13), wr_line),
   `nv_fk_pair_ok/first/second.cc` (`FUN_08175f80`/`FUN_081762c0`/`FUN_08176600`: r2 vs r1/r0 around `not`; pair_ok
-  re-materialises the `>= 0` as 0/1), `nv_fk_player_src_a.cc`/`nv_fk_player_src_b.cc` (0x8179940..0x8179a80,
-  0x8179dc0..0x8179ea0: the inlined listener notify loads id into r2 and copies to r0 for `cmp/eq #-1`, ours loads
-  r0), `nv_fk_rate_probe.cc` (`FUN_08178f40`: fr2/fr3 around fdiv/fmul and the last two stores). `FUN_08179780`
-  (same notify prologue) is untried.
+  re-materialises the `>= 0` as 0/1), `nv_fk_rate_probe.cc` (`FUN_08178f40`: fr2/fr3 around fdiv/fmul and the
+  last two stores; `-fno-strict-aliasing` fixes the stores, `10000.0 * r`, a double `r` and one expression don't
+  move the fdiv to fr2).
+- The listener notify (`if (listener && id != -1) listener->notify(id, ev)`) loads id into r2 and copies it to r0
+  for `cmp/eq #-1` because `notify` returns `int`: its call address takes r0 (`nv_fk_player_src_*.cc`). The
+  same holds for any `mov.l @(r0,rN),r2; mov r2,r0; cmp/eq #-1,r0` before a virtual call through r0.
+- The AV clock's own units (`au_clock_time.cc`, `au_clock_seek.cc`, `nv_fk_src_now.cc`) need
+  `-fno-strict-aliasing` for their store order; `au_cmd_send.cc` needs it off.
 
 ## NVTI audio callbacks, CNvAtapiQnx and byte I/O (0x817b000 on)
 
@@ -1209,6 +1220,12 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
 - AVSync wrapper and nvTiAVSync DSP clock, then the Minirm RM/GPIO class with virtual bases. The SjLj factories use
   `new (std::nothrow)` with the ctor bound by `.set _ZN…C1Eii, FUN_…`. The wrapper's C2/C1/dtor at 0x8225fa0..0x8226000
   have the same body as 0x82260a0 and can match as their own object.
+- The players' clock (`FileAudio`'s `clock`) is not this wrapper but the class created by `FUN_08179f40` (0x124
+  bytes, ctor `FUN_08178cc0`, vtable 0x82b7314) that holds a wrapper at +0xf4. Its base class (0x80b24c0..0x80b4880)
+  posts Start/SetRate/Stop as commands to a clock thread (`au_cmd_post.c`, `au_cmd_send.cc`); the thread loop
+  `FUN_080b2d20` runs them through `FUN_080b3360`, fires the queued events and calls every listener's slot 3 with
+  `Time()` every 22500 ticks. Still asm: that loop, `FUN_080b3360` and `FUN_080b2820` (parked), the ctor/dtor and
+  `FUN_08178f40` (parked).
 - Parked in `park/`: `nv_rm_reg_read.cc` (0x8227b20: scratch registers), `nv_minirm_gpio_set.cc` (0x82288a0:
   trace-guard load before the stack struct stores). The virtual-base ctors/dtors (SjLj) and 0x8228d60..0x8229360 are
   left in asm.

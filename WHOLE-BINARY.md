@@ -3229,7 +3229,9 @@ and its choices say what the source was.
   different choice shifts every later one. Fix the first differing register, not the later ones.
 - A call address restricted to call-saved registers (`mov.l f,r8; jsr @r8`) had its pseudo in r0, which reload
   picks when the call's value is used or just returned in r0: the callee returns `int`. An address in a low
-  scratch register (`jsr @r3`) means a `void` callee.
+  scratch register (`jsr @r3`) means a `void` callee. The same r0 pseudo pushes an argument out of r0: a value
+  loaded into r2 and copied to r0 for `cmp/eq #imm` before such a call (`if (l && id != -1) l->notify(id, ev)`)
+  means the callee returns `int` (`nv_fk_player_src_a.cc`).
 - A temporary that sits in an argument register the call doesn't seem to need (`mov.l @r11,r6; mov.l @(20,r6),r5`
   before a two-argument call) is a further argument: hard-register arguments are not renamed.
 - To see the chains, ticks and available sets, build a diagnostic stock 3.3.5 (it renames like QNX's, only the
@@ -3255,6 +3257,10 @@ and its choices say what the source was.
   temporary before the store (`int on = val != 0; p->b = on;`, `FUN_081e7fa0`).
 - `mov rN,r0` right before the epilogue is a result variable returned once (`ret = X; goto out;` ... `out: return
   ret;`). Plain `return X;` statements load r0 directly.
+- A `mov #0,r0` in the prologue that later blocks store as their literal 0s, in a function with no result load
+  before `rts`, is `int rc = 0;` at the top and `rc = last_call(...); ...; return rc;`: CSE reuses `rc` for the
+  0 constants, and `rc` gets r0 from the returned call (`dsp_ti_send.cc`). With r0 taken, offsets past the
+  displacement range go through an `add` instead of `@(r0,rN)`.
 - `r >= 0 || r == X` that the original tests with two branches (`cmp/pz; bt; cmp/eq; bt`) is the negated
   `if (__builtin_expect(r < 0, 0) && r != X) { ...; return 0; } return 1;`; written with `||` it goes branch-free
   (`not`/`shld`/`movt`), and in SjLj code a label in front of the next call re-stores the call-site number.

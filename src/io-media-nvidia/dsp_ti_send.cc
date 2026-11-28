@@ -147,17 +147,17 @@ void dsp_mem_map(int id, int client, int a, int addr, int size, DspMemMap *m) __
 void dsp_cache_flush(void *p, unsigned int n) __asm__("FUN_08159840");
 void dsp_cache_inval(void *p, unsigned int n) __asm__("FUN_08159860");
 void dsp_wait_init(DspWait *t, int a, unsigned int n) __asm__("FUN_08159880");
-int dsp_ring_write(DspWatch *w, DspCodec *c, unsigned int *pos, const char *src, unsigned int len) __asm__("FUN_081461e0");
 int dsp_msg_wait(DspWatch *w, int id, int ctx, DspWait *t) __asm__("FUN_08159640");
 void dsp_sum(const void *p, unsigned int n, char *sum) __asm__("FUN_08159ba0");
 
+int dsp_ring_write(DspWatch *w, DspCodec *c, unsigned int *pos, const char *src, unsigned int len) __asm__("FUN_081461e0");
 int dsp_send_data(DspWatch *w, DspCodec *c, const void *src, unsigned int len, bool valid, int ts) __asm__("FUN_08146320");
 int dsp_send_data(DspWatch *w, DspCodec *c, const void *src, unsigned int len, bool valid, int ts)
 {
-    DspStream *s = &c->s;
-    unsigned int pos = *s->wrp;
+    int rc = 0;
+    unsigned int pos = *c->s.wrp;
     int hdr[2];
-    s->x94 += len;
+    c->s.x94 += len;
     if (c->s.x98) {
         c->s.x98 = 0;
         dsp_codec_cmd(w, c, 0, 11, 0, 0);
@@ -167,7 +167,7 @@ int dsp_send_data(DspWatch *w, DspCodec *c, const void *src, unsigned int len, b
         hdr[1] = 8;
         dsp_ring_write(w, c, &pos, (const char *)hdr, 8);
         dsp_ring_write(w, c, &pos, (const char *)&ts, 4);
-        dsp_ring_write(w, c, &pos, (const char *)&s->x94, 4);
+        dsp_ring_write(w, c, &pos, (const char *)&c->s.x94, 4);
     }
     hdr[0] = 1;
     hdr[1] = len;
@@ -177,6 +177,7 @@ int dsp_send_data(DspWatch *w, DspCodec *c, const void *src, unsigned int len, b
     hdr[0] = 6;
     hdr[1] = 16;
     dsp_ring_write(w, c, &pos, (const char *)hdr, 8);
-    dsp_ring_write(w, c, &pos, c->sum, 16);
-    *s->wrp = pos;
+    rc = dsp_ring_write(w, c, &pos, c->sum, 16);
+    *c->s.wrp = pos;
+    return rc;
 }

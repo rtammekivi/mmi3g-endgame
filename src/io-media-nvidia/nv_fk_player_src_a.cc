@@ -4,7 +4,7 @@ struct fk_listener {
     virtual void l1();
     virtual void l2();
     virtual void l3();
-    virtual void notify(int id, int ev);
+    virtual int notify(int id, int ev);
 };
 
 struct fk_player;
@@ -80,20 +80,20 @@ int fk_src_rate(fk_src *s, void *a)
 {
     s->notify(5);
     int r = fk_base_rate(s, a);
-    if (r)
+    if (__builtin_expect(r, 0))
         return r;
-    if (__builtin_expect(s->player == 0, 0))
-        return 0x8000000a;
-    return fk_player_rate(s->player, a);
+    if (__builtin_expect(s->player != 0, 1))
+        return fk_player_rate(s->player, a);
+    return 0x8000000a;
 }
 
 int fk_src_stop(fk_src *s)
 {
     s->notify(8);
     int r = fk_base_flush(s);
-    if (r)
+    if (__builtin_expect(r, 1))
         return r;
-    if (!s->started)
+    if (__builtin_expect(!s->started, 0))
         s->start();
     if (s->player)
         fk_player_stop(s->player);
