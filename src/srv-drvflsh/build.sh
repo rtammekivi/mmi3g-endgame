@@ -61,6 +61,8 @@ while read -r addr file rest; do
         esac
     done
     "$gcc/xgcc" -B"$gcc/" "${cxxflags[@]}" -I"$src" "${flags[@]}" -S -o "c/$name.s" "$root/$file"
+    keep=$(printf '%s\n' $sections | sed -n 's/^\.gnu\.linkonce\.[a-z]*\.\([^=]*\)=.*/\1/p' | paste -sd,)
+    python3 -I "$root/tools/drop_linkonce.py" "c/$name.s" "$keep"
     "${as[@]}" --isa=sh4a -o "c/$name.o" "c/$name.s"
     sh4-unknown-linux-gnu-nm -g --defined-only "c/$name.o" | awk '{print $3}' | sort -u |
         comm -23 - exports.txt | sed 's/^/\t.hidden /' >> "c/$name.s"
@@ -93,7 +95,7 @@ sort -u extern.txt | awk 'NR==FNR {def[$1]=1; next} FILENAME=="undefined.txt" {u
     defined.txt undefined.txt - > need.txt
 python3 "$root/tools/linkasm.py" --pic "$original" --object-refs --objects objs --placement placement.txt --need-file need.txt \
     "$image" "$gen" link.txt units
-python3 -I "$root/tools/comment_unit.py" "$original" 18 37 units/comment.s
+python3 -I "$root/tools/comment_unit.py" "$original" 18 $((37 + 18 * $(wc -l < cplace.txt))) units/comment.s
 for u in units/unit*.s units/align.s units/comment.s; do
     [ -f "$u" ] || continue
     "${as[@]}" --isa=sh4a --no-pad-sections -o "${u%.s}.o" "$u"
