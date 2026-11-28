@@ -4084,6 +4084,7 @@
 081ff7f4 src/PSSBSSProcess/MediaRm_io_notify.c
 081ff894 src/PSSBSSProcess/MediaRm_io_close_ocb.c
 081ff8e8 src/PSSBSSProcess/MediaRm_ResMgr_DeInit.c
+081ffa94 src/PSSBSSProcess/MediaRm_ResMgr_Init.c .rodata=0838e560
 081ffd38 src/PSSBSSProcess/MediaRm_ResMgr_StatusChange.c
 081ffda8 src/PSSBSSProcess/MediaRm_RegisterCallbacks.c
 081fff74 src/PSSBSSProcess/sMediaRm_MediaRm_SysCallCB.c
