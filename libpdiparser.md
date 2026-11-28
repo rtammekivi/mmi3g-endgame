@@ -75,18 +75,9 @@
 - `PDI_ParseLines` (4792 of 5322 halfwords): ours is 10128 bytes against 10644, with every callee called as often
   as in the original; register allocation and frame layout differ throughout, so nothing lines up.
 
-- `PDI_HexDecode` (123 of 149) and `PDI_HexEncode` (66 of 92): the original keeps the size through a pointer to
-  the stack argument and a second copy of `dst` for the loop, which points to an inlined helper; a static inline
-  helper taking `&size` did not reproduce it.
-- `PDI_Base64Encode` (145 of 176): control flow and block order match; the original keeps `src` and `len` in frame
-  slots and `state`/`carry`/`i` in `r13`/`r2`/`r3`. Declaration order and `int`/`char` types don't change it.
-- `PDI_GsmToUtf8` (148 of 224): the original strength-reduces `dst + pos` into pointers whose setup sits after the
-  loop's entry test (`out` for the whole loop, a second one in the UTF-8 copy loop); explicit pointers set up
-  before the loops, plain `dst[pos]` and a mix of the two all differ. `PDI_GsmToUtf8N` (141 of 234) is the
-  length-bounded copy of it and differs the same way.
-- `PDI_Utf8ToGsm` (202 of 242) and `PDI_Utf8ToGsmZ` (223 of 258): the table searches match; the original reloads
-  `*src` for the plain-ASCII arm where ours reuses the first load, and keeps the character in one register where
-  ours splits signed and unsigned copies. A shared `src++` with a `goto` past it is closest.
+- `PDI_HexEncode` (66 of 92): the original keeps the size through a pointer to the stack argument and a second copy
+  of `dst` for the loop; with a `static __inline__` helper checking `src == NULL || size == NULL`, only `dst` and
+  `pos` swap `r3`/`r7`.
 - `PDI_Utf8ToUtf16` (14 of 118): only scheduling in the surrogate arithmetic; the original masks `code & 0x3ff`
   before adding `0xd800` to the high unit. Splitting the expressions, a `plane` temporary and operand order don't
   move it.

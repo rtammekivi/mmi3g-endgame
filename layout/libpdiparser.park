@@ -21,10 +21,6 @@
 	.long memcpy@PLT-(.Lplt106c+2-(.))
 	.long memcpy@PLT-(.Lplt107e+2-(.))
 	.long memcpy@PLT-(.Lplt1088+2-(.))
-== park/PDI_Base64Encode
-@half 4e78 4ec0
-	.align 2
-@half 4ec0 4fd8
 == park/PDI_Create
 @half 1228 127a
 .Lplt127a:
@@ -37,28 +33,6 @@
 	.long StarRec_PAL_memset@PLT-(.Lplt128e+2-(.))
 @half 12e8 12ec
 	.long StarRec_PAL_memset@PLT-(.Lplt129e+2-(.))
-== park/PDI_GsmToUtf8
-@half 5340 54e4
-	.align 2
-@half 54e4 54e8
-	.long gsm_escape_chars@GOT
-@half 54ec 54f0
-	.long gsm_escape_codes@GOT
-@half 54f4 54f8
-	.long gsm_7b@GOT
-@half 54fc 5500
-== park/PDI_GsmToUtf8N
-@half 56e4 589c
-	.align 2
-@half 589c 58a0
-	.long gsm_escape_chars_901@GOT
-	.long gsm_00_62@GOT
-	.long gsm_escape_codes_3376@GOT
-	.long gsm_5b_1852@GOT
-	.long gsm_7b_3486@GOT
-@half 58b4 58b8
-== park/PDI_HexDecode
-@half 8878 89a2
 == park/PDI_HexEncode
 @half 89a2 8a5a
 == park/PDI_ParamValues
@@ -288,24 +262,6 @@
 @half 814c 8250
 	.align 2
 @half 8250 8258
-== park/PDI_Utf8ToGsm
-@half 5500 56c4
-	.align 2
-@half 56c4 56d0
-	.long gsm_00_62@GOT
-	.long gsm_5b_1852@GOT
-	.long gsm_7b_3486@GOT
-	.long gsm_escape_codes_3376@GOT
-	.long gsm_escape_chars_901@GOT
-== park/PDI_Utf8ToGsmZ
-@half 58b8 5a9c
-	.align 2
-@half 5a9c 5aa8
-	.long gsm_00_62@GOT
-	.long gsm_5b_1852@GOT
-	.long gsm_7b_3486@GOT
-	.long gsm_escape_codes_3376@GOT
-	.long gsm_escape_chars_901@GOT
 == park/PDI_Utf8ToUtf16
 @half 8060 8140
 	.align 2

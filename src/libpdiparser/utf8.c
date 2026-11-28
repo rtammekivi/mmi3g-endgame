@@ -234,74 +234,72 @@ int PDI_Utf8Encode(unsigned int code, char *out)
     return 0;
 }
 
-int PDI_HexDecode(const char *src, int len, unsigned char *dst, unsigned int size)
+static __inline__ int PDI_HexDecodeImpl(const char *src, int len, unsigned char *dst, unsigned int *size)
 {
-    unsigned int *psize = &size;
     unsigned int pos = 0;
-    int err;
     unsigned char hi, lo;
 
-    if (src == NULL || dst == NULL)
-        return 3;
     if (dst == NULL)
-        size = 0;
+        *size = 0;
     while (*src != '\0' && len != 0) {
-        unsigned char c = *src++;
         len--;
-        switch (c) {
-        case 'a' ... 'z':
-            hi = c - 'a' + 10;
-            break;
-        case 'A' ... 'Z':
-            hi = c - 'A' + 10;
-            break;
-        case '*' ... '9':
-            hi = c - '0';
-            break;
-        default:
-            err = 1;
-            goto out;
-        }
-        if (src == NULL) {
-            err = 4;
-            goto out;
-        }
-        c = *src++;
-        switch (c) {
-        case 'a' ... 'z':
-            lo = c - 'a' + 10;
-            break;
-        case 'A' ... 'Z':
-            lo = c - 'A' + 10;
-            break;
-        case '*' ... '9':
-            lo = c - '0';
-            break;
-        default:
-            err = 1;
-            goto out;
-        }
+        hi = *src++;
+        if (hi > 'z')
+            return 1;
+        else if (hi >= 'a')
+            hi -= 87;
+        else if (hi > 'Z')
+            return 1;
+        else if (hi >= 'A')
+            hi -= 55;
+        else if (hi > '9')
+            return 1;
+        else if (hi >= '*')
+            hi -= 48;
+        else
+            return 1;
+        if (src == NULL)
+            return 4;
+        lo = *src++;
+        if (lo > 'z')
+            return 1;
+        else if (lo >= 'a')
+            lo -= 87;
+        else if (lo > 'Z')
+            return 1;
+        else if (lo >= 'A')
+            lo -= 55;
+        else if (lo > '9')
+            return 1;
+        else if (lo >= '*')
+            lo -= 48;
+        else
+            return 1;
         if (dst == NULL) {
-            (*psize)++;
+            (*size)++;
+        } else if (pos < *size) {
+            dst[pos++] = lo | (hi << 4);
         } else {
-            if (pos >= *psize) {
-                err = 4;
-                goto out;
-            }
-            dst[pos++] = hi << 4 | lo;
+            return 4;
         }
     }
     if (dst == NULL) {
-        (*psize)++;
-    } else {
-        if (pos >= *psize) {
-            err = 4;
-            goto out;
-        }
+        (*size)++;
+    } else if (pos < *size) {
         dst[pos] = '\0';
+    } else {
+        return 4;
     }
-    err = 0;
-out:
+    return 0;
+}
+
+int PDI_HexDecode(const char *src, int len, unsigned char *dst, unsigned int size)
+{
+    int err;
+
+    if (src == NULL || dst == NULL)
+        return 3;
+    err = PDI_HexDecodeImpl(src, len, dst, &size);
     if (err != 0) {
         *dst = '\0';
         return err;

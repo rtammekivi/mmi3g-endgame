@@ -23,38 +23,41 @@ static unsigned char PDI_Base64Char(unsigned char v)
 
 static int PDI_Base64Encode(const unsigned char *src, unsigned int len, char *dst, unsigned int *size)
 {
-    unsigned int pos = 0;
-    unsigned int i = 0;
-    unsigned int state = 0;
     unsigned char v = 0;
     unsigned char carry = 0;
-    int c;
+    unsigned int state = 0;
+    unsigned int pos = 0;
+    unsigned int i;
 
     if (dst == NULL)
         *size = 0;
-    while (i < len) {
+    for (i = 0; i < len; ) {
         switch (state) {
-        case 0:
-            c = *src++;
+        case 0: {
+            unsigned char c = *src++;
+            carry = c & 0x03;
+            carry <<= 4;
             v = c >> 2;
-            carry = (c & 0x03) << 4;
             state++;
             i++;
             break;
-        case 1:
-            c = *src++;
+        }
+        case 1: {
+            unsigned char c = *src++;
             v = (c >> 4) | carry;
             carry = (c & 0x0f) << 2;
             state++;
             i++;
             break;
-        case 2:
-            c = *src++;
+        }
+        case 2: {
+            unsigned char c = *src++;
             v = (((c & 0xc0) >> 6) & 0x03) | carry;
             carry = c & 0x3f;
             state++;
             i++;
             break;
+        }
         case 3:
             v = carry;
             state = 0;
@@ -62,48 +65,40 @@ static int PDI_Base64Encode(const unsigned char *src, unsigned int len, char *ds
         }
         if (dst == NULL) {
             (*size)++;
+        } else if (pos < *size) {
+            *dst++ = PDI_Base64Char(v);
+            pos++;
         } else {
-            if (pos < *size) {
-                *dst++ = PDI_Base64Char(v);
-                pos++;
-            } else {
-                return 4;
-            }
+            return 4;
         }
     }
     if (state != 0) {
         if (dst == NULL) {
             (*size)++;
+        } else if (pos < *size) {
+            *dst++ = PDI_Base64Char(carry);
+            pos++;
         } else {
-            if (pos < *size) {
-                *dst++ = PDI_Base64Char(carry);
-                pos++;
-            } else {
-                return 4;
-            }
+            return 4;
         }
         while (state <= 2) {
             if (dst == NULL) {
                 (*size)++;
+            } else if (pos < *size) {
+                *dst++ = '=';
+                pos++;
             } else {
-                if (pos < *size) {
-                    *dst++ = '=';
-                    pos++;
-                } else {
-                    return 4;
-                }
+                return 4;
             }
             state++;
         }
     }
     if (dst == NULL) {
         (*size)++;
+    } else if (pos < *size) {
+        *dst = '\0';
     } else {
-        if (pos < *size) {
-            *dst = '\0';
-        } else {
-            return 4;
-        }
+        return 4;
     }
     return 0;
 }
@@ -344,21 +339,15 @@ static int PDI_GsmToUtf8(const char *src, unsigned int len, char *dst, unsigned 
     unsigned int pos = 0;
     unsigned int i;
     unsigned int j;
-    unsigned int k;
-    char c;
     unsigned short code;
-    char *out;
-    char *p;
     char buf[8];
 
     if (dst == NULL)
         *size = 0;
-    out = dst;
     for (i = 0; i < len; i++) {
-        c = src[i];
         code = 0;
-        if ((unsigned char)c <= 31) {
-            if (c == 27 && i < len - 1) {
+        if ((unsigned char)src[i] <= 31) {
+            if (src[i] == 27 && i < len - 1) {
                 for (j = 0; j <= 9; j++) {
                     if (src[i + 1] == gsm_escape_chars[j]) {
                         i++;
@@ -369,28 +358,37 @@ static int PDI_GsmToUtf8(const char *src, unsigned int len, char *dst, unsigned 
             }
             if (code == 0)
                 code = gsm_00[(int)src[i]];
-        } else if ((unsigned char)c <= 'Z') {
-            code = c == '$' ? 0xa4 : c == '@' ? 0xa1 : 0;
-        } else if ((unsigned char)c <= '`') {
-            code = gsm_5b[c - 0x5b];
-        } else if ((unsigned char)c > 'z') {
-            if (c < 0)
+        } else if ((unsigned char)src[i] <= 'Z') {
+            switch (src[i]) {
+            case '$':
+                code = 0xa4;
+                break;
+            case '@':
+                code = 0xa1;
+                break;
+            default:
+                code = 0;
+                break;
+            }
+        } else if ((unsigned char)src[i] <= '`') {
+            code = gsm_5b[src[i] - 0x5b];
+        } else if ((unsigned char)src[i] > 'z') {
+            if (src[i] < 0)
                 return 1;
-            code = gsm_7b[c - 0x7b];
+            code = gsm_7b[src[i] - 0x7b];
         }
         if (code != 0) {
             if (PDI_Utf8Encode(code, buf) != 0)
                 return 1;
-            p = &dst[pos];
-            for (k = 0; buf[k] != '\0'; k++) {
+            j = 0;
+            while (buf[j] != '\0') {
                 if (dst == NULL) {
+                    j++;
                     (*size)++;
                 } else if (pos < *size) {
-                    *p++ = buf[k];
-                    pos++;
-                    out++;
+                    dst[pos++] = buf[j++];
                 } else {
-                    *p = '\0';
+                    dst[pos] = '\0';
                     return 4;
                 }
             }
@@ -398,8 +396,7 @@ static int PDI_GsmToUtf8(const char *src, unsigned int len, char *dst, unsigned 
             if (dst == NULL) {
                 (*size)++;
             } else if (pos < *size) {
-                *out++ = src[i];
-                pos++;
+                dst[pos++] = src[i];
             } else {
                 return 4;
             }
@@ -421,36 +418,41 @@ static int PDI_Utf8ToGsm(const char *src, char *dst, unsigned int *size, char re
     unsigned char gsm = 0;
     unsigned short code;
     unsigned char j;
-    char c;
-    unsigned char u;
     unsigned int ucs;
 
     if (dst == NULL)
         *size = 0;
-    for (;;) {
-        c = *src;
-        if (c == '\0')
-            return 0;
+    while (*src != '\0') {
         code = 0;
-        if (c >= 0) {
-            u = c;
-            if (u < 0x20) {
+        if (*src >= 0) {
+            unsigned char u = *src;
+            if (u <= 31) {
                 code = u;
-            } else if (u < 0x5b) {
-                if (u == '$') {
+                src++;
+            } else if (u <= 'Z') {
+                switch (u) {
+                case '$':
                     gsm = 2;
-                } else if (u == '@') {
+                    src++;
+                    break;
+                case '@':
                     gsm = 0;
-                } else {
+                    src++;
+                    break;
+                default:
                     gsm = *src++;
-                    goto found;
+                    break;
                 }
-            } else if (u < 0x61 || u > 0x7a) {
+            } else if (u <= '`') {
                 code = u;
-            } else {
+                src++;
+            } else if (u <= 'z') {
                 gsm = u;
+                src++;
+            } else {
+                code = u;
+                src++;
             }
-            src++;
         } else {
             if (PDI_Utf8Decode(&src, &ucs) != 0)
                 return 1;
@@ -458,7 +460,6 @@ static int PDI_Utf8ToGsm(const char *src, char *dst, unsigned int *size, char re
                 ucs = 0xffff - 2;
             code = ucs;
         }
-found:
         if (code != 0) {
             gsm = 0;
             for (j = 0; j < 32; j++) {
@@ -498,8 +499,14 @@ found:
                     }
                 }
             }
-            if (gsm == 0)
-                gsm = code == 0xa1 ? '@' : code == 0xa4 ? '$' : repl;
+            if (gsm == 0) {
+                if (code == 0xa1)
+                    gsm = '@';
+                else if (code == 0xa4)
+                    gsm = '$';
+                else
+                    gsm = repl;
+            }
         }
         if (dst == NULL) {
             (*size)++;
@@ -509,22 +516,19 @@ found:
             return 4;
         }
     }
+    return 0;
 }
 
 static int PDI_GsmToUtf8N(const char *src, int len, char *dst, unsigned int *size)
 {
     unsigned int pos = 0;
     unsigned int j;
-    unsigned int k;
     unsigned char c;
     unsigned short code;
-    char *out;
-    char *p;
     char buf[8];
 
     if (dst == NULL)
         *size = 0;
-    out = dst;
     while (*src != '\0' && len != 0) {
         c = *src++;
         len--;
@@ -543,31 +547,40 @@ static int PDI_GsmToUtf8N(const char *src, int len, char *dst, unsigned int *siz
             if (code == 0)
                 code = gsm_00[c];
         } else if (c <= 'Z') {
-            code = c == '$' ? 0xa4 : c == '@' ? 0xa1 : 0;
+            switch (c) {
+            case '$':
+                code = 0xa4;
+                break;
+            case '@':
+                code = 0xa1;
+                break;
+            default:
+                code = 0;
+                break;
+            }
         } else if (c <= '`') {
             code = gsm_5b[c - 0x5b];
         } else if (c > 'z') {
-            if ((signed char)c < 0) {
-                if (c != 0x80)
-                    return 1;
+            if ((signed char)c >= 0) {
+                code = gsm_7b[c - 0x7b];
+            } else if (c == 0x80) {
                 code = '@';
             } else {
-                code = gsm_7b[c - 0x7b];
+                return 1;
             }
         }
         if (code != 0) {
             if (PDI_Utf8Encode(code, buf) != 0)
                 return 1;
-            p = &dst[pos];
-            for (k = 0; buf[k] != '\0'; k++) {
+            j = 0;
+            while (buf[j] != '\0') {
                 if (dst == NULL) {
+                    j++;
                     (*size)++;
                 } else if (pos < *size) {
-                    *p++ = buf[k];
-                    pos++;
-                    out++;
+                    dst[pos++] = buf[j++];
                 } else {
-                    *p = '\0';
+                    dst[pos] = '\0';
                     return 4;
                 }
             }
@@ -575,8 +588,7 @@ static int PDI_GsmToUtf8N(const char *src, int len, char *dst, unsigned int *siz
             if (dst == NULL) {
                 (*size)++;
             } else if (pos < *size) {
-                *out++ = c;
-                pos++;
+                dst[pos++] = c;
             } else {
                 return 4;
             }
@@ -598,44 +610,41 @@ static int PDI_Utf8ToGsmZ(const char *src, char *dst, unsigned int *size, char r
     unsigned char gsm = 0;
     unsigned short code;
     unsigned char j;
-    char c;
-    unsigned char u;
     unsigned int ucs;
 
     if (dst == NULL)
         *size = 0;
-    for (;;) {
-        c = *src;
-        if (c == '\0') {
-            if (dst == NULL) {
-                (*size)++;
-            } else if (pos < *size) {
-                dst[pos] = '\0';
-            } else {
-                return 4;
-            }
-            return 0;
-        }
+    while (*src != '\0') {
         code = 0;
-        if (c >= 0) {
-            u = c;
-            if (u < 0x20) {
+        if (*src >= 0) {
+            unsigned char u = *src;
+            if (u <= 31) {
                 code = u;
-            } else if (u < 0x5b) {
-                if (u == '$') {
+                src++;
+            } else if (u <= 'Z') {
+                switch (u) {
+                case '$':
                     gsm = 2;
-                } else if (u == '@') {
+                    src++;
+                    break;
+                case '@':
                     gsm = 0x80;
-                } else {
+                    src++;
+                    break;
+                default:
                     gsm = *src++;
-                    goto found_z;
+                    break;
                 }
-            } else if (u < 0x61 || u > 0x7a) {
+            } else if (u <= '`') {
                 code = u;
-            } else {
+                src++;
+            } else if (u <= 'z') {
                 gsm = u;
+                src++;
+            } else {
+                code = u;
+                src++;
             }
-            src++;
         } else {
             if (PDI_Utf8Decode(&src, &ucs) != 0)
                 return 1;
@@ -643,7 +652,6 @@ static int PDI_Utf8ToGsmZ(const char *src, char *dst, unsigned int *size, char r
                 ucs = 0xffff - 2;
             code = ucs;
         }
-found_z:
         if (code != 0) {
             gsm = 0;
             for (j = 0; j < 32; j++) {
@@ -683,8 +691,14 @@ found_z:
                     }
                 }
             }
-            if (gsm == 0)
-                gsm = code == 0xa1 ? '@' : code == 0xa4 ? '$' : repl;
+            if (gsm == 0) {
+                if (code == 0xa1)
+                    gsm = '@';
+                else if (code == 0xa4)
+                    gsm = '$';
+                else
+                    gsm = repl;
+            }
         }
         if (dst == NULL) {
             (*size)++;
@@ -694,6 +708,14 @@ found_z:
             return 4;
         }
     }
+    if (dst == NULL) {
+        (*size)++;
+    } else if (pos < *size) {
+        dst[pos] = '\0';
+    } else {
+        return 4;
+    }
+    return 0;
 }
 
 int PDI_GsmToUtf8To(const char *src, unsigned int len, char *dst, unsigned int size)
