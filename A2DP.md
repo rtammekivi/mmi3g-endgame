@@ -993,6 +993,18 @@ missing from `layout/*.pinned`. No audio on either; PSSBSSProcess and io-media n
 - A second A2DP connection in the same boot does not come up: after suspend and release (events 11, 7) the phone's
   reconnect reaches configured (1) and is released (7) 16 s later with no open (2). HFP reconnects.
 
+Card 1098:
+- `nv_file_audio_set_speed.cc` was changed on main (`8ee1e1bfa`) but not listed in `layout/io-media-nvidia.pinned`,
+  so 1096 and 1097 ran with the clock at rate 0.0 and only the "no timestamp" half of that commit. 1098 has it. A
+  DSP avsync that never gets a rate fits the stall: the decoder fills its buffer and stops reading. CD audio
+  (`cddadec_data`) also sends no timestamp, so that alone does not stop the DSP.
+- `tools/pinned.py` moves a changed function's `.gcc_except_table` into the patch pages with it (the set-speed
+  function is the first pinned one with a table).
+- `a2dp_set_device` asks `wms_bt_rate` before it creates the graph and fails without one when no phone is connected.
+  Unverified guess at the boot-source failure: the graph created and destroyed by the failed first attempt is what
+  blocks the later ones.
+- Still open: the second A2DP connection in a boot, empty `nowplaying`, the blank track list.
+
 Next/previous: the HMI's skip goes to the zone's `CGMmePlaybackImpl::skipOnPlay` (`FUN_083f793c`). With enhanced
 skip enabled (zone config) and play mode LIBRARY it runs `CGMmePlaybackSkipFSM`, which replays the one-row
 Bluetooth session (stop and a new graph: the phone pauses and resumes). Only modes DEVICE/IPOD call

@@ -71,6 +71,7 @@ void graph_set_error(void *c, int err, const char *msg) __asm__("FUN_08056080");
 void iom_set_error(void *owner, int *err, const char *msg) __asm__("FUN_0807c5e0");
 void *a2dp_status_thread(void *arg) __asm__("FUN_08050cf4");
 int attach_input(void *c, const char *name, int a, int b) __asm__("FUN_0805d66c");
+int wms_bt_rate(const char *url, int *mode) __asm__("FUN_0805e828");
 void nvaudio_emit_status(void *c) __asm__("FUN_08050a24");
 
 int a2dp_set_device(struct a2dp *c, const char *device) __asm__("FUN_08051294");
@@ -99,6 +100,11 @@ int a2dp_set_device(struct a2dp *c, const char *device)
         }
         free(url);
         graph_set_error(c, 0x10, msg_a2dp_graph_already_running);
+        goto fail;
+    }
+    if (wms_bt_rate(name, 0) < 0) {
+        free(url);
+        graph_set_error(c, 5, "No bluetooth device connected");
         goto fail;
     }
     if (!(c->graph = MmCreateGraph(str_a2dp_player))) {
