@@ -255,15 +255,6 @@ cobjects. "N/M off" counts differing halfwords of the function's M.
 - plss_inaccuratize_playlists (0819dda0, 7/176 off): db and rows swap r11/r12 (db 7 refs over 361 insns, rows 4 over
   189). Declaration orders, loop forms, `rows = 0` and `return -1` changed nothing; moving `rows = qdb_rows()` above
   the args setup fixes the registers but not the code order.
-- db_cleanup_start (081bbec0, 1/536 off, `src/mme-becker/near/db_cleanup_start.c`, appended to `db_cleanup.c` to try):
-  the 397 path ends in its own `mmpl_disconnect; return -1`, the 405 path calls `ChannelDestroy` and jumps there,
-  the timer and thread failures fall into a full `ConnectDetach; ChannelDestroy; mmpl_disconnect` tail, and
-  cross-jumping merges them as in the original. Left: the original's 405 path loads `&cleanup` into r8 (dead) before
-  `&cleanup.thread`, like the tail's dead r9 load. Shared `goto` labels, a full copy of the cleanup in the 405 path
-  (it then passes r8 to `mmpl_disconnect`), an inline close helper and a `c = &cleanup` local did not give it.
-  In ours jump2 merges the 397 block into the tail first and `do_cross_jump` drops the tail's REG_EQUAL note, so a 405
-  copy ending in its own `r4 = r8` no longer matches at r4; the original merged 405 first. A label inside the 405
-  block, `goto nocoid` into the tail, do-while wrappers around its call or jump and `if (&cleanup) goto` keep the order.
 - mediacopier_copy (FUN_081c0900, 2/853 off, `src/mme-becker/near/mediacopier_copy.c`): the last function of the
   `mediacopier.c` unit. Left: `case 5: done = 1;` stores through reload registers `mov #1,r1; mov.w 0x1050,r0;
   mov.l r1,@(r0,r14)` in the original, ours `mov #1,r0` with `r3 = r14 + 0x103c` and `@(20,r3)`, one insn longer;

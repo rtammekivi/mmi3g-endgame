@@ -3308,6 +3308,12 @@ section 5 hold the earlier ones.
   after it), is a plain call followed by a `do { free(p); p = NULL; } while (0)` macro: the macro's loop start
   flushes the pending pop, and CSE only stops at its end. `MME_LOG`'s own `do { } while (0)` stops CSE right after
   the call (browse_setup_skip_file).
+- A global's address loaded into a register that ends up dead in front of a cross-jumped error block: that block
+  had its own copy of the tail's `f(&g)` and cross-jumping matched it through the `REG_EQUAL` notes. Declare the
+  global as a symbol (`extern struct x g __asm__("d_<address>")`), not as a cast address: `do_cross_jump` keeps the
+  target's note only when the jumping copy's note is the same rtx, which a decl's shared `symbol_ref` is and a
+  fresh `const_int` is not, so with a cast address the first merge drops the note and a later copy no longer matches
+  (db_cleanup_start).
 
 ### GCC 3.3.5 `-frename-registers` (io-media-nvidia)
 
