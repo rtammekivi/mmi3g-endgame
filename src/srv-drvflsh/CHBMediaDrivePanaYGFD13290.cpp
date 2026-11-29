@@ -240,8 +240,8 @@ void CHBMediaDrivePanaYGFD13290::getUpdateCommandAndOptionCode(const CHBMediaDri
 
 bool CHBMediaDrivePanaYGFD13290::updateWithOldMechanism(const CHBMediaDriveAtapiDevice &atapiDevice)
 {
+    mUpdateProgress = 0;
     bool ret = false;
-    setUpdateProgress(0);
     HBVERBOSE("Starting update of the DVD changer (old style)...");
     CHBMediaDrivePassThrough info(0, 0x32);
     info.setCommand(0xf1);
@@ -263,9 +263,8 @@ bool CHBMediaDrivePanaYGFD13290::updateWithOldMechanism(const CHBMediaDriveAtapi
                     unsigned char key = senseData.getSenseKey();
                     unsigned char asc = senseData.getAdditionalSenseCode();
                     unsigned char ascq = senseData.getAdditionalSenseCodeQualifier();
-                    bool success = key == 0 && asc == 0 && ascq == 0;
-                    ret = success;
-                    if (success) {
+                    ret = key == 0 && asc == 0 && ascq == 0;
+                    if (ret == true) {
                         setUpdateProgress(100);
                         HBVERBOSE("Old update procedure finished successfully!!!");
                     } else {

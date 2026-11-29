@@ -102,8 +102,12 @@ Bodies spliced from `layout/srv-drvflsh.park`:
   written in the order of the firmware's strings, but the sjlj frame is smaller (0xbc against our 0x7c + 92) and the
   `checkDevice` chain is longer; not looked into further.
 - `CHBMediaDrivePanaYGFD13290::updateWithOldMechanism` (0x08055a18), `updateWithNewMechanism` (0x08056140) and
-  `getMechanicalStatus` (0x08058380): 1820/5160/1056 bytes against 1832/5152/1060, first drafts from the decompile
+  `getMechanicalStatus` (0x08058380): 1808/5160/1056 bytes against 1832/5152/1060, first drafts from the decompile
   with the firmware's strings and sense-code tests. The firmware's sjlj frames are 4 to 16 bytes larger;
+  `updateWithOldMechanism` (`mUpdateProgress = 0` first, `ret = key == 0 && ...; if (ret == true)`) differs only
+  after the sense-code test: the firmware spills the `movt` result to an extra slot, reloads it as the call-site
+  `1` and guard byte in the second `HBVERBOSE` and drops the first call-site store. Tried a separate `bool`,
+  `int` or `unsigned` `success`, `(key | asc | ascq) == 0`, `ret = true` in the branch, `== 1`, `!= false`;
   `getMechanicalStatus` copies its stack argument `status4` into a frame slot, as `checkFileCRCAndCalcDriveCRC`
   does (a local copy of `status4`, or assigning it, does not give it).
 - `CHBMediaDrivePanaYGFD63790`: the same three as `PanaYGFD13290` with the same differences, from
