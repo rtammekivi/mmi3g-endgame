@@ -20,8 +20,8 @@ struct nvdsp_query {
 
 struct nvdsp_msg {
     char data[0x2000];
-    int a;
-    unsigned int len;
+    long a;
+    unsigned long len;
 };
 
 struct nvdsp_fw {
@@ -60,11 +60,17 @@ int nvdsp_fw_load(int id, int dev)
     nvdsp_client *f = nvdsp_find(id, dev);
     if (!f)
         return 2;
-    unsigned int magic;
-    for (unsigned int i = 0; i < 20; i++)
-        magic = nvdsp_fw_hdr.magic[0] << 24 | nvdsp_fw_hdr.magic[1] << 16 | nvdsp_fw_hdr.magic[2] << 8 | nvdsp_fw_hdr.magic[3];
+    const unsigned char *p = nvdsp_fw_hdr.magic;
+    unsigned int magic = p[0] << 24 | p[1] << 16 | p[2] << 8 | p[3];
+    __asm__("" : "+r"(p));
+    unsigned int i;
+    for (i = 0; i < 20; i++)
+        ;
     m.a = magic;
-    m.len = 20;
-    memcpy(m.data, nvdsp_fw_hdr.data, 20);
-    return devctl(f->fd, 0xa0080107, &m, sizeof m, 0) == -1;
+    m.len = i;
+    int fd = f->fd;
+    memcpy(m.data, p + 8, 20);
+    int t = devctl(fd, 0xa0080107, &m, sizeof m, 0) == -1;
+    __asm__("" : "+r"(t));
+    return t != 0;
 }

@@ -166,13 +166,14 @@ void dsp_ring_read(DspCodec *c, char *dst, unsigned int n)
         rd += n;
         memcpy(dst, src, n);
     } else {
-        unsigned int first = end - src;
-        dsp_cache_inval(src, first);
-        n -= first;
-        memcpy(dst, src, first);
-        dsp_cache_inval(buf, n);
-        memcpy(dst + first, buf, n);
+        rd = end - src;
+        dsp_cache_inval(src, rd);
+        n -= rd;
+        memcpy(dst, src, rd);
         rd = n;
+        dsp_cache_inval(buf, n);
+        __asm__ __volatile__("" : "+r"(dst));
+        memcpy((char *)((int)dst + (int)end - (int)src), buf, n);
     }
     if (rd >= size)
         rd = 0;

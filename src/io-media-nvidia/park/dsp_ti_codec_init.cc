@@ -41,7 +41,7 @@ struct DspMemMap {
 struct DspRing {
     int x0;
     char *buf;
-    int x8;
+    char *x8;
     int dev;
     int client;
     unsigned int *rdp;
@@ -54,8 +54,8 @@ struct DspRing {
     unsigned int sizem1;
     int x52;
     int x56;
-    int x60;
-    int x64;
+    long x60;
+    long x64;
     int x68;
     int pad[9];
 };
@@ -153,10 +153,10 @@ int dsp_codec_init(DspWatch *w, DspCodec *c, int cfg)
         puts(s_init_failed);
         return -1;
     }
-    if (__builtin_expect((unsigned int)m->a > (unsigned int)m->b, 0))
-        c->ci->x4 = m->b;
-    else
+    if ((unsigned int)m->a <= (unsigned int)m->b)
         c->ci->x4 = m->a;
+    else
+        c->ci->x4 = m->b;
     c->ci->x8 = m->b;
     c->size = c->ci->x4;
     if (r)
@@ -165,25 +165,29 @@ int dsp_codec_init(DspWatch *w, DspCodec *c, int cfg)
     r->x32 = 0;
     r->x36 = 0;
     r->buf = 0;
-    r->x8 = 0;
     r->dev = w->dev;
+    r->x8 = 0;
     r->client = w->client;
+    r->x64 = 0;
     r->size = c->size;
     r->sizew = (c->size >> 2) - 1;
     r->sizem1 = c->size - 1;
     r->x60 = 0;
-    r->x64 = 0;
     r->x68 = 1;
     if (c->type == 0xa00 || c->type == 0x1500)
-        c->x8 = ch;
+    {
+        register int t __asm__("r2") = ch + 0x80000000;
+        __asm__("" : "+r"(t));
+        c->x8 = t;
+    }
     else
-        c->x8 = ch + 0x80000000;
+        c->x8 = ch;
     dsp_ring_attach(r, c->x8, c->ci);
     c->wrp = r->wrp;
+    c->buf = r->buf;
     c->rdp = r->rdp;
     *c->wrp = 0;
     *c->rdp = 0;
-    c->buf = r->buf;
     memset(c->buf, 0, c->size);
     if (__builtin_expect(dsp_codec_cmd(w, c, 0x4000, 29, ch, 0) < 0, 0)) {
         puts(s_init_failed);

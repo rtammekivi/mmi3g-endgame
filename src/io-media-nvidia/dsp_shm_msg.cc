@@ -56,7 +56,7 @@ struct IpcSem {
 typedef int (*IpcHandler)(int cmd, void *in, int inlen, void *out, int outlen, void *arg);
 
 extern int shm_pid __asm__("d_08382148");
-extern ShmEntry **shm_tab[] __asm__("d_0838214c");
+extern void **shm_tab[] __asm__("d_0838214c");
 
 int ipc_send(int *c, int cmd, void *msg, int len, void *reply, int rlen) __asm__("FUN_08147b00");
 int ipc_close(int *c) __asm__("FUN_08147c00");
@@ -66,16 +66,16 @@ struct ShmMsg {
     int a;
     int b;
     int c;
-    int d;
+    void *d;
     int e;
     int f;
     int g;
-    int h;
+    union { int h; void **hp; };
     int i;
 };
 
-int shm_get(int a, int b, int c, int d, void **out) __asm__("FUN_081476c0");
-int shm_get(int a, int b, int c, int d, void **out)
+int shm_get(int a, int b, int c, void *d, void **out) __asm__("FUN_081476c0");
+int shm_get(int a, int b, int c, void *d, void **out)
 {
     ShmMsg m;
     int reply[4];
@@ -84,10 +84,14 @@ int shm_get(int a, int b, int c, int d, void **out)
     m.b = b;
     m.c = c;
     m.d = d;
-    int r = ipc_send(shm_tab[a][b]->conn, 1, &m, 40, reply, 16);
+    void **t = shm_tab[a];
+    __asm__("" : "+r"(d) : "r"(t));
+    int r = ipc_send(((ShmEntry *)t[b])->conn, 1, &m, 40, reply, 16);
     if (reply[0] == 0)
         r = 0x80000000;
-    *out = shm_tab[a][b]->map + c * 80;
+    void **t2 = shm_tab[a];
+    __asm__("" : "+r"(r) : "r"(t2));
+    *out = ((ShmEntry *)t2[b])->map + c * 80;
     return r;
 }
 
@@ -100,14 +104,16 @@ int shm_put(int a, int b, int c)
     m.a = a;
     m.b = b;
     m.c = c;
-    int r = ipc_send(shm_tab[a][b]->conn, 3, &m, 40, reply, 16);
+    void **t = shm_tab[a];
+    __asm__("" : "+r"(c) : "r"(t));
+    int r = ipc_send(((ShmEntry *)t[b])->conn, 3, &m, 40, reply, 16);
     if (reply[0] == 0)
         r = 0x80000000;
     return r;
 }
 
-int shm_cmd(int a, int b, int c, int d, int h, int e, int f, int g, int i, int *out) __asm__("FUN_081477c0");
-int shm_cmd(int a, int b, int c, int d, int h, int e, int f, int g, int i, int *out)
+int shm_cmd(int a, int b, int c, void *d, int h, int e, int f, int g, int i, int *out) __asm__("FUN_081477c0");
+int shm_cmd(int a, int b, int c, void *d, int h, int e, int f, int g, int i, int *out)
 {
     ShmMsg m;
     int reply[4];
@@ -116,12 +122,14 @@ int shm_cmd(int a, int b, int c, int d, int h, int e, int f, int g, int i, int *
     m.b = b;
     m.c = c;
     m.d = d;
+    m.h = h;
     m.e = e;
     m.f = f;
-    m.g = g;
-    m.h = h;
-    m.i = i;
-    int r = ipc_send(shm_tab[a][b]->conn, 2, &m, 40, reply, 16);
+    *(void **)&m.g = (void *)g;
+    *(void **)&m.i = (void *)i;
+    void **t = shm_tab[a];
+    __asm__("" : "+r"(c) : "r"(t));
+    int r = ipc_send(((ShmEntry *)t[b])->conn, 2, &m, 40, reply, 16);
     if (reply[0] == 0)
         r = 0x80000000;
     *out = reply[0];

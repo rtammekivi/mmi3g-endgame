@@ -57,6 +57,7 @@ int shm_release(int a, int b)
 {
     int err = 0;
     ShmEntry **tab = shm_tab[a];
+    __asm__("" : "+r"(tab));
     if (tab) {
         ShmEntry *e = tab[b];
         if (e) {
@@ -74,10 +75,12 @@ int shm_release(int a, int b)
                     if (e->conn && ipc_close(e->conn))
                         err = 0x80000000;
                     free(e);
+                    __asm__("" : "+r"(b));
                     tab[b] = 0;
                 }
             }
         }
+        __asm__("" : "+r"(b));
         if (tab) {
             unsigned j;
             for (j = 0; j < 15; j++)

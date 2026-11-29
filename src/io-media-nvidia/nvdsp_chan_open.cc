@@ -25,8 +25,8 @@ struct nvdsp_triple {
 
 struct nvdsp_chan {
     int x00;
-    int put;
-    int get;
+    long put;
+    long get;
     nvdsp_ids ids;
     long long x14;
     int flags;
@@ -35,10 +35,10 @@ struct nvdsp_chan {
     int size;
     int x2c;
     int x30;
-    int pb;
-    int base;
-    int x3c;
-    int x40;
+    long pb;
+    long base;
+    long x3c;
+    long x40;
 };
 
 struct nvdsp_chan_cfg {
@@ -54,7 +54,7 @@ struct nvdsp_chan_req {
     int client;
     int dev;
     int arg;
-    int type;
+    long type;
     int ev0;
     int ev1;
     int flags;
@@ -68,7 +68,7 @@ struct nvdsp_chan_req {
 
 int nvdsp_call(int cmd, void *p, int n) __asm__("FUN_081570c0");
 int nvdsp_call_free(int cmd, void *p) __asm__("FUN_08157640");
-int nvdsp_mem_alloc(nvdsp_chan *x, int flags, int size, int *out, int *out2) __asm__("FUN_081592a0");
+int nvdsp_mem_alloc(nvdsp_chan *x, int flags, int size, long *out, long *out2) __asm__("FUN_081592a0");
 
 int nvdsp_chan_open(nvdsp_chan *c, int arg, nvdsp_chan_cfg *g) __asm__("FUN_08159060");
 int nvdsp_chan_open(nvdsp_chan *c, int arg, nvdsp_chan_cfg *g)
@@ -82,11 +82,11 @@ int nvdsp_chan_open(nvdsp_chan *c, int arg, nvdsp_chan_cfg *g)
         puts(s_pb_fail);
         goto fail;
     }
-    c->x40 = c->base;
+    memset(&q, 0, sizeof q);
     c->put = c->base;
     c->get = c->base;
     c->x3c = c->base;
-    memset(&q, 0, sizeof q);
+    c->x40 = c->base;
     q.a = c->ids.client;
     q.b = c->ids.dev;
     q.c = 0;
@@ -100,29 +100,30 @@ int nvdsp_chan_open(nvdsp_chan *c, int arg, nvdsp_chan_cfg *g)
     if (nvdsp_call(6, &q, 16))
         puts(s_ev_fail);
     c->ev1 = q.c;
+    memset(&s, 0, sizeof s);
     s.client = c->ids.client;
     s.dev = c->ids.dev;
     s.arg = arg;
-    s.type = 2;
     s.ev0 = c->ev0;
     s.ev1 = c->ev1;
     s.flags = c->flags;
+    s.type = 2;
     s.a = g->a;
     s.c = g->c;
     s.b = g->b;
     s.d = g->d;
-    s.x2c = 0;
-    s.x30 = 0;
     if (nvdsp_call(4, &s, 56) == 0) {
         c->x14 = s.x30;
         return 0;
     }
 fail:
     if (c->ids.client && c->ids.dev) {
+        memset(&t, 0, sizeof t);
         t.a = c->ids.client;
         t.b = c->ids.dev;
         t.c = arg;
         nvdsp_call_free(4, &t);
+        memset(&t, 0, sizeof t);
         t.a = c->ids.client;
         t.b = c->ids.dev;
         t.c = arg;

@@ -1461,6 +1461,16 @@ the old-SDK one (test-dev-nvram, ipc-test).
      stores' priority below an unrelated add, as no load depends on them (BssGap_ExecDeviceSearchS1). The other
      way, zero stores to two named fields that schedule too late are `((int *)&d->lnk)[1] = 0;`, which keeps them
      ordered with the struct's other stores (btio_devConnect).
+   - Postreload replaces a reload of a spilled value with the register or constant it knows the frame word holds.
+     A stack message declared as a union of a raw byte array and the field struct keeps those reloads, as the field
+     stores no longer leave the frame words known (nvdsp_msg_write). Zero-filling a whole stack struct with
+     `memset` before its field stores, instead of zero stores per field, leaves the zeros dead stores remove and
+     gives the original's zero-pair registers (nvdsp_chan_open). A table of `{function, 0}` pairs filled in a
+     constructor is an array of pointers to member functions (`ops[i] = &C::f;`, ddsp_c).
+   - sched2 raises a store's priority when it may alias a later load on the critical path, so the store order of a
+     stack message follows alias sets: a `void *` field aliases a `void **` table load, a store through a union
+     member or `*(void **)&m.f = (void *)x` gets alias set 0 and ties to every load (dsp_shm_msg; `__may_alias__`
+     did nothing in q3.3 C++).
    - An or-term and a widened byte both taken from r0 in the original are two `register unsigned int x asm("r0")`
      locals, the byte widened from a `signed char` temporary (`t = (unsigned char)b`; an `unsigned char b` is
      propagated and loses the pin) (bt_utf16ToUtf8).
@@ -3287,6 +3297,7 @@ section 5 hold the earlier ones.
   only merges those whose insns stay equal (plss_m3u_updateDevicePlaylists).
 - The per-function compares (objmatch, ccmatch) do not check call targets or pool symbols: `fopen` against `fopen64`,
   `open` against `open64` or `strncmp` against `StarRec_PAL_strncmp` passes them and fails only in the full build.
+  matchsrc also prints no differing lines when the compile fails: count a match only from its "identical" line.
 - At `-O2` the copy of a loop's exit test at the entry gives cross-jumping a second identical tail: a test block
   that the original keeps once may come out merged into or duplicated beside an error block, so change the loop form
   and the error tail together when the layout around a loop entry is off (the mpega parser).
