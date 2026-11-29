@@ -1077,7 +1077,8 @@ Card 1098:
     one-element `calloc` (`0x080576b4`); no other allocation uses that size. `0x1998` there is sound.
   - Fixed: a second SETDEVICE, or one whose attach failed (no phone yet), left the first status thread running
     with its device open and started another on the same state. `avrcp_set_device` now closes what is open first
-    and closes again when the attach fails.
+    (thread, open flag or a device object left from a failed open) and closes again on every failure after the
+    device object is created: open, stream name, thread or attach.
   - Fixed: the thread slept up to 1 s for the metadata event with `bt_mutex` held, which stalls the mediafs notify
     thread and the teardown; the mutex is released around the delay and the event.
   - Locking as read: the mediafs device functions take no lock themselves except `mdev_open` (takes the mutex and

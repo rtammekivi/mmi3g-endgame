@@ -92,7 +92,7 @@ static int avrcp_set_device(struct a2dp *c, const char *device)
     int fd;
     int i;
 
-    if (v->started || v->open)
+    if (v->started || v->open || v->mdev)
         a2dp_avrcp_close(g);
     if (v->ctl) {
         close(v->ctl - 1);
@@ -117,6 +117,7 @@ static int avrcp_set_device(struct a2dp *c, const char *device)
     v->open = 1;
     if (pthread_create(&c->thread, 0, a2dp_avrcp_thread, c) != 0) {
         v->open = 0;
+        a2dp_avrcp_close(g);
         graph_set_error(c, 0x80002, msg_couldn_t_create_bluetooth_status_thr);
         return -1;
     }
@@ -139,6 +140,7 @@ static int avrcp_set_device(struct a2dp *c, const char *device)
     nvaudio_emit_status(c);
     return 0;
 access:
+    a2dp_avrcp_close(g);
     ((void (*)(void *, int, const char *, ...))graph_set_error)(
         c, 0x40001, "Couldn't access provide control device for AVRCP protocol: %s", device);
     return -1;
