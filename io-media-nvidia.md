@@ -473,10 +473,10 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   not asmtree-syms.
   Object parsers whose original copies the object pointer before the last field `add` take it as `T *const o`
   (`nv_asf_codec_name.cc`, `nv_asf_content_desc.cc`, `nv_asf_guid_name*.cc`); extended content
-  (`nv_asf_ext_content.cc`) has `__builtin_expect(r == 1, 0)` on its first test. Parked in
-  `src/io-media-nvidia/park/`, all a few instructions off: `FUN_0811b6c0`/`FUN_0811b860` (`nv_asf_bitrate.cc`, an inline u16 read into a stack local and argument order
-  before `ReadAStr`), `FUN_0811c8a0` (`nv_asf_priorities.cc`, `mov #2,r0` order, set before scheduling).
-  `-fno-regmove` fixes objects whose original computes a field address afresh for the last call
+  (`nv_asf_ext_content.cc`) has `__builtin_expect(r == 1, 0)` on its first test. The template reader inlined by
+  `Read(T &)` takes the size first, `NvRead(sizeof(T), cur, v)`: with the size last the `mov #2,r0` of a u16 read
+  into a stack local comes after `&v` (`nv_asf_priorities.cc`, `nv_asf_bitrate.cc`; the matched object parsers give
+  the same code either way); the object after the bitrate one also takes `*const o`. `-fno-regmove` fixes objects whose original computes a field address afresh for the last call
   (`nv_asf_obj_bytes.cc`).
   `FUN_0811be40` (1076 lines) not tried.
   Reader helpers parked: `FUN_0811fc20` (skip, `nv_asf_parser_skip.cc`): seek result copied to r7 in the original;

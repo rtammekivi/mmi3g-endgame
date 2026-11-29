@@ -562,10 +562,12 @@
 0811af80 src/io-media-nvidia/nv_asf_guid_data.cc
 0811b040 src/io-media-nvidia/nv_asf_content_desc.cc
 0811b2a0 src/io-media-nvidia/nv_asf_ext_content.cc
+0811b6c0 src/io-media-nvidia/nv_asf_bitrate.cc
 0811ba40 src/io-media-nvidia/nv_asf_content_enc.cc
 0811bc20 src/io-media-nvidia/nv_asf_obj_bytes.cc
 0811c6a0 src/io-media-nvidia/nv_asf_guid_name.cc
 0811c760 src/io-media-nvidia/nv_asf_obj_records.cc
+0811c8a0 src/io-media-nvidia/nv_asf_priorities.cc
 0811ca20 src/io-media-nvidia/nv_asf_guid_name2.cc
 0811cb80 src/io-media-nvidia/nv_asf_langs.cc
 0811d6a0 src/io-media-nvidia/nv_asf_obj_lists.cc
