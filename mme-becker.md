@@ -237,10 +237,6 @@ cobjects. "N/M off" counts differing halfwords of the function's M.
   spills db, mss, best and plugin (16-byte frame) and does not hoist the `mdstable` address or `i*4`; ours gives best
   and plugin registers and hoists both. Loop shapes, a pointer walk, a block-scoped `r` and a struct for best/plugin
   did not help.
-- mmpl_mk_folder (08192360, 2/336 off, `rc = -1` form): the original keeps two separate `errno = EINVAL; bra ret0`
-  blocks (null check and empty-name log, the latter `MME_LOG`). `return 0` in both gets cross-jumped through the label
-  before the final `return 0`; `rc = -1` in the log branch leaves a `mov #-1,r0`; `goto out` and an early `if (rc ==
-  -1) return 0;` reshuffle the layout.
 - pathmonitor_check_change (FUN_0819c240, 313/1248 off, `src/mme-becker/near/pathmonitor_check_change.c`, the whole TU
   from 0819c240; the three functions after it are the committed `pathmonitor.c`): `err = errno; if (errno == EIO &&
   ...)` and the nested fstat-error path fixed the layout. Left: loop.c hoists the constant 4 of `verbose > 4` out

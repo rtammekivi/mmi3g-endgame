@@ -3314,6 +3314,11 @@ section 5 hold the earlier ones.
   target's note only when the jumping copy's note is the same rtx, which a decl's shared `symbol_ref` is and a
   fresh `const_int` is not, so with a cast address the first merge drops the note and a later copy no longer matches
   (db_cleanup_start).
+- Two identical error blocks (`errno = EINVAL; return 0;`) that both survive and jump to one spot: jump2 merges two
+  jumps to the same label only when that label existed before jump2 started (`INSN_UID < max_uid`), so the shared
+  `return 0` had no label of its own: an early `if (rc == -1) return 0;` instead of `if (rc != -1) { ... } return
+  0;`, whose end-of-`if` label lets the copies merge. The tail `if (id == 0) log; else return id; return 0;` then
+  keeps `return id` first; `if (id != 0) return id; log; return 0;` gets its arms swapped (mmpl_mk_folder).
 
 ### GCC 3.3.5 `-frename-registers` (io-media-nvidia)
 
