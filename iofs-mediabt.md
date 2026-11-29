@@ -69,9 +69,29 @@ Boundaries read from literals that `.rodata` holds twice, from `@GOTOFF` calls a
 
 ## In C
 
-- `send_msg.c`: `send_Msg`.
+- `service.c`: `send_Msg`, `sendInfoGCF`, `IOFSMedia_BT_regS`, `startTimer`, `stopTimer`, `IOFSMedia_BT_init`. The
+  `wms_log` calls carry the original line numbers of `gcfstub.c` through `#line`.
 - `send_cmd.c`: `waitResponse`, `send_CMD`.
 - `devio.c`: the whole devio unit.
+
+## Not matched yet
+
+- `IOFSMedia_BT_shutdown` (c4b4, 540 bytes; the C in two tries came out 536): the original loads a zero into r8
+  before the `internStarRec_PAL_free(pRespGcfString)` call and stores it to `thread_shutdown` after it, and loads
+  the GOT addresses of `lastDevice` and `medialist` again inside the list loop. A local zero variable does not
+  give that.
+
+## Source shapes
+
+- An assignment whose right side is a call of another type than the left side (`err_result = sss_write(...)`,
+  `size_t` to `int`; a `pal_result` into `int`) loads the left side's GOT address before the call and keeps it in a
+  callee-saved register; with equal types the address is loaded after the call.
+- A result variable returned on one path only as its initial constant stays a register (`mov #-1,r10` at the
+  top of `IOFSMedia_BT_init`) when that path and the assigning path join in one `return`; the block order follows
+  the source order of the `if`/`else` arms and decides the renamed registers.
+- `return err_result;` right after a log call reads the global through the address register of the assignment
+  before it; one shared `return` at the end loads the GOT address again.
+- `waitResponse`: the result is a second variable set in both arms of the final `if`/`else`.
 
 ## What the module does
 

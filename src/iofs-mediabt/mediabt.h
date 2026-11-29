@@ -3,7 +3,14 @@
 
 #include <pthread.h>
 #include <semaphore.h>
+#include <stddef.h>
 #include <time.h>
+
+#define PAL_ASSERT(x) ((x) ? (void)0 : internStarRec_PAL_assert(0, __FILE__, __LINE__, #x))
+
+typedef enum {
+	PAL_OK
+} pal_result;
 
 struct mediabt {
 	char					_pad0[0x870];
@@ -15,6 +22,13 @@ struct mediabt_dev {
 	struct mediabt			*bt;
 };
 
+struct media_device {
+	const char				*name;
+	int						type;
+	int						_unk8;
+	struct media_device		*next;
+};
+
 extern int fildes;
 extern int startActivated;
 extern void *devctlData;
@@ -22,11 +36,54 @@ extern int devctlNBytes;
 extern int currentCallId;
 extern struct timespec tm;
 extern sem_t gSemaResponse;
+extern sem_t gSemaParseRespReady;
+extern char *pRespGcfString;
+extern char *pTempFileNameBuffer;
+extern char *resp;
+extern struct media_device *lastDevice;
+extern struct media_device medialist;
+extern int timID;
+extern int *timerID;
+extern void *timer;
+extern pal_result timErr;
+extern int tserr;
+extern int err_result;
+extern pal_result tError;
+extern int thread_shutdown;
+extern int timeOutFlalg;
+extern void *thrd;
+extern int ThreadExitCode;
+extern char *infoCALLMsg;
+extern char *regSMsg;
+extern char *regAMsg;
+extern char *regFMsg;
 
-int sss_write(int fd, const char *buf, int len);
+int sss_open(const char *path, int flags);
+size_t sss_write(int fd, const char *buf, int len);
+int sss_close(int fd);
+int sss_errorno(int fd, int *err);
 int StarRec_PAL_strlen(const char *s);
+char *StarRec_PAL_strcat(char *dst, const char *src);
+void *internStarRec_PAL_malloc(int size);
+void *internStarRec_PAL_calloc(int n, int size);
+void internStarRec_PAL_free(void *p);
+void internStarRec_PAL_assert(int cond, const char *file, int line, const char *expr);
+pal_result StarRec_PAL_TimerInitializeTiming(void);
+pal_result StarRec_PAL_TimerUninitializeTiming(void);
+pal_result StarRec_PAL_TimerInit(void **timer, int ms);
+pal_result StarRec_PAL_TimerStart(void *timer, int ms, int (*callback)(void), int arg, int *id);
+pal_result StarRec_PAL_TimerStop(void *timer, int id);
+pal_result StarRec_PAL_ThreadWait(void *thread, int *exitcode);
+pal_result StarRec_PAL_ThreadDeInit(void **thread);
 
+void wms_log(void *dev, int level, const char *func, int line, const char *fmt, ...);
 int send_Msg(char *msg);
+void sendInfoGCF(char *msg);
+int IOFSMedia_BT_regS(void);
+void startTimer(void);
+void stopTimer(void);
+int IOFSMedia_BT_init(void);
+void IOFSMedia_BT_shutdown(void);
 int create_GCFCommand_CALL(struct mediabt_dev *dev, int cmd);
 int waitResponse(int sec);
 int send_CMD(struct mediabt_dev *dev, int cmd, void *data, int nbytes, int wait);

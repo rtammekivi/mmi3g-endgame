@@ -169,7 +169,7 @@ export gSemaResponse 0001906c object 8
 export _nbytes 00019074 object 4
 export _data 00019078 object 4
 export tError 0001907c object 4
-object send_msg .text 0000bf7c 0000bfc0
+object service .text 0000bf7c 0000c4b4 .rodata 00015e94 000161f8
 object send_cmd .text 0000d5ac 0000d710
 object devio .text 000112b8 00011474 .rodata 0001782c 00017860
 object slog .text 00012a80 00012f20 .rodata 000178dc 000178e8 .data 00018bdc 00018be8
