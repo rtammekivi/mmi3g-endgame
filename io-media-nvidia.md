@@ -754,11 +754,12 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   `d_082c53a3` (+0x18b/+0x1b5 query/program param tables, +0x1c9 lock, +0x1d9 closed flag). 64-bit zero pairs come
   from a `long long` field or union; `{0}` plus an explicit field store; struct copies to load both words before
   storing. Left in asm: `FUN_081570c0`, `FUN_08157640` (large). `FUN_081596e0`'s reply check keeps `ev | low` in a
-  variable and ORs `0x80`/`0x40` at each use; `0x80 | ev | low` in a variable sets r12 before the `m->id` load.
+  variable and ORs `0x80`/`0x40` at each use; `0x80 | ev | low` in a variable sets r12 before the `m->id` load. The map
+  entry's start/end are `char *` (as `unsigned` the stores schedule differently); a `const` length parameter keeps regmove from adding into it.
 - Parked in `park/`: `FUN_08157de0` (`nvdsp_msg_write.cc`: n/src/err spilled and reloaded), `FUN_08157f20`
   (`nvdsp_fw_load.cc`: up-counting `cmp/hi 19` loop becomes `dt`), `FUN_081580e0` (`nvdsp_rm_ctl.cc`: r8/r9 swap),
   `FUN_08158660`/`FUN_08158760` (`nvdsp_map_fb.cc`: r8/r9 swap),
-  `FUN_08158be0` (`nvdsp_map_add.cc`: allocation order), `FUN_08158c80` (`nvdsp_mmap.cc`: temp registers),
+  `FUN_08158c80` (`nvdsp_mmap.cc`: temp registers),
   `FUN_08159060` (`nvdsp_chan_open.cc`: &q/zero-pair registers), `FUN_08156da0` (`nvma_bsurf_upload.cc`: register pressure, one round only).
 
 ## NVRM client layer (0x8159ba0 on)

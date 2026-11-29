@@ -777,6 +777,7 @@
 08158320 src/io-media-nvidia/nvdsp_rm_open.cc
 08158440 src/io-media-nvidia/nvdsp_map.cc
 08158860 src/io-media-nvidia/nvdsp_client_dev.cc
+08158be0 src/io-media-nvidia/nvdsp_map_add.cc
 08158e20 src/io-media-nvidia/nvdsp_client_free.cc
 081592a0 src/io-media-nvidia/nvdsp_chan.cc
 08159800 src/io-media-nvidia/nvdsp_slots.cc
