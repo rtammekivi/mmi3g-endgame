@@ -1021,3 +1021,11 @@ noted. Halfword and line counts are the size of the difference.
   PLT stubs): 38 of 100 halfwords; the original keeps the MutexWait result (0) in r9, stores it as the `obj = 0` of a
   failed getLast and reloads r9 with 0 at the loop end, and recomputes `vc + 0xfc` (list, mutex at +0x20) per
   iteration. A list/mutex sub-struct, `obj = r` and a reset `r = 0` tried.
+- DataAccess_Call_SelectModelCB (080b7ab4, C in out/wip/pss2): 7 halfwords, r9 and r10 swapped between `str` and
+  the 0xbc base constant. All orders of the locals and a block-scoped `str` tried.
+- sDataAccess_Synchronize_AbortCB (080661e4, C in out/wip/pss2): 14 halfwords, `ret` and `str` swapped (the
+  original gives `ret` r11, `str` r10). Local orders, `str = 0` and late `ret = 0` inits, `const` parameters, a
+  `return 1` for the null tests and the order of `ret = 1` against the `str` stores tried.
+- sVCard_SendAbort_SysCallCB (080510c4, C in out/wip/pss2): 16 halfwords, `ret` and `result` swapped (the original
+  gives `ret` r10, `result` r9). A `void *` first parameter fixed the prologue; all local orders, `char *`/unsigned
+  types and an if/else `result` init tried.
