@@ -315,6 +315,16 @@ Read from asm (the `str2*` tables, the driver unit):
   `alternatives buffer too small` when one does not fit); otherwise both are empty. `mediaBt_GetCapabilities(dev,
   writer)` writes the capabilities (`no capablilities available` when it does not give 3). With a buffer the text
   is copied (`min(use, nbytes)` bytes) and ended at `min(use, nbytes - 1)`; the return value is the text length + 1.
+- `iofsmediabt_getItemAttr(dev, handpath, &attr)` (61b0, from `getitemattr.c`, the same calls and tests as the
+  original): logs the handle path; version <= 0x100 gives 48 (`no metadata for avrcp version 0x%x`). The device
+  holds two attribute buffers of 0x7d8 bytes (`scope`, `uid`, the seven strings, `result`): the playing track's
+  at `dev + 0x21c` and a browsed item's at `dev + 0xa1c`. A pending `MEDIA_EV_TRACK_CHANGED` (`dev + 0x9f4`)
+  clears the first buffer's uid and the flag. Without a handle path (`handpath[0]` or `handpath[1]` zero) it asks
+  for scope 1 (now playing) and the uid of the last track event (`dev + 0x9fc`) into the first buffer; with one for
+  uid `handpath[1]`, scope 1 when `handpath[handpath[0]]` is 0, else scope 0 (file system), into the second. Scope
+  and uid pointer equal to what the buffer holds: `attributes up to date`, no call. Otherwise, with version > 0x103
+  and another slot browsed, `mediaBt_SetBrowsedPlayer` (a result other than 3, and other than 2 for scope 1, gives
+  48), then command 17 with the buffer and 0x400 bytes; its -1 is returned after `error getting attributes`.
 - `iofsmediabt_readnowplaying(dev, handpath, pos, count)` (6024, verified): 0 with version <= 0x103. When the
   state's addressed player id (0x14) is set and differs from the slot's `player_id`: log `now playing requested
   for playerId=%s but current playerId=%s`, `errno = ENOENT`, -1. When the browsed player is another slot:
@@ -371,6 +381,15 @@ Read from asm (the `str2*` tables, the driver unit):
   loops (same code or other code), the version test as an enclosing `if`, a local copy of the device pointer
   declared behind `i`, a `do { } while (0)` around the log, a second variable copied into `i` (CSE folds the
   constant and the loop's entry tests go).
+- `iofsmediabt_getItemAttr` (61b0, 556 bytes; `getitemattr.c` gives 552). With the object line `object getitemattr
+  .text 000061b0 000063dc .rodata 000131f4 00013298` it compiles. Settled: the scope is set in three arms (no
+  handle path, a handle path under now playing, one under the file system), whose common tail crossjumping merges
+  (a `? 1 : 0` gives `movt`); `ret` and the `attr` parameter are plain spills. What differs: the original copies
+  the zero it stored to `ret` into `i` (`mov r0,r8` behind the store) where ours loads a second zero at the top,
+  although the loop has no entry test, so `i` is a known 0 there (`i = ret` with `ret` addressable brings the copy
+  and the entry test, 560 bytes; `i = ret = 0` is folded); the load of `ret` for the `if (ret == 0)` join sits in
+  the delay slot of the version test too (the branch around the `mediaBt_SetBrowsedPlayer` block is predicted
+  taken there); the arguments of the three log calls are stored in another order.
 - `iofsmediabt_devctl` (6b7c, 7448 bytes with `wms_build_xml` inlined; `devctl.c` gives 7488). With the object
   line `object devctl .text 00006b7c 00008894 .rodata 00013600 00013d8c` and the strings lines `devctl 1320c
   "handpath[%d]: 0x%x"`, `13100 "device"`, `13108 "type"`, `130f0 "media"`, `130f8 "AVRCP"`, `13120 "name"`, `13158

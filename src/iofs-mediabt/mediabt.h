@@ -106,6 +106,20 @@ struct uid_string {
 	int						size;
 };
 
+struct item_attributes {
+	int						scope;
+	const char				*uid;
+	char					_pad0[0x105 - 8];
+	char					title[0xf9];
+	char					artist[0xf9];
+	char					album[0xf9];
+	char					track_number[0xf9];
+	char					total_number[0xf9];
+	char					genre[0xf9];
+	char					duration[0xf9];
+	int						result;
+};
+
 struct mediabt_dev {
 	char					_pad0[4];
 	struct mediabt_driver	*driver;
@@ -130,12 +144,11 @@ struct mediabt_dev {
 	int						nitems;
 	struct uid_string		*uid_strings;
 	int						uid_counter;
-	char					_pad6[0x321 - 0x21c];
-	char					title[0x9f4 - 0x321];
+	struct item_attributes	current;
 	int						track_changed;
 	int						shuffle_changed;
 	char					uid[0x20];
-	char					_pad7[0x11f4 - 0xa1c];
+	struct item_attributes	item;
 	int						initialized;
 	int						pulse_code;
 	int						change_count;
@@ -153,17 +166,6 @@ struct device_info {
 	int						version;
 };
 
-struct item_attributes {
-	char					_pad0[0x105];
-	char					title[0xf9];
-	char					artist[0xf9];
-	char					album[0xf9];
-	char					track_number[0xf9];
-	char					total_number[0xf9];
-	char					genre[0xf9];
-	char					duration[0xf9];
-	int						result;
-};
 
 struct stream_info {
 	int						_unk0[5];

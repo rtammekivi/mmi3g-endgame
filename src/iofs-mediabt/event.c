@@ -98,7 +98,7 @@ int processMsgEVNT(struct gcf_msg *msg, struct mediabt_dev *dev)
 			wms_log(dev, 5, __FUNCTION__, __LINE__, "MEDIA STATE CHANGED state=%s", media_state);
 			if (dev->bt->media_state == 1) {
 				dev->track_changed = 1;
-				if (StarRec_PAL_strlen(dev->title) == 0)
+				if (StarRec_PAL_strlen(dev->current.title) == 0)
 					dev->change_count++;
 			}
 			notify = 1;
