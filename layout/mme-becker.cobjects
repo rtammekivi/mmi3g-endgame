@@ -156,6 +156,7 @@
 0811fb80 src/mme-becker/gracenote_getRating.c -gcc=2.95 -qnx -O1 -fno-function-cse -fno-delayed-branch
 0811fea0 src/mme-becker/gracenote_dolookup.c .rodata=081fa17c -gcc=2.95 -qnx -O1 -fno-function-cse -fno-delayed-branch
 08120ce0 src/mme-becker/gracenote_updateMediastoreMetaData.c .rodata=081fa458 -gcc=2.95 -qnx -O1 -fno-function-cse -fno-delayed-branch
+08153780 src/mme-becker/otp.c -gcc=2.95 -qnx -O -fno-delayed-branch -fcall-used-pr
 081537c0 src/mme-becker/tea128.c -gcc=2.95 -qnx -O -fno-delayed-branch -leaf=tea128_unpad,tea128_encrypted_size,tea128_unencrypted_size
 08154bc0 .cache/zlib-1.1.3/compress.c .rodata=081fc6e0 -gcc=nto2.95 -qnx -O -fno-delayed-branch -fno-function-cse -include=src/gnzlib/gnzlib.h -redefine-sym=memcpy=gnmem_memcpy -I.cache/zlib-1.1.3
 0815c360 src/gnzlib/deflate.c .rodata=081fc738 .data=08229ea0 -gcc=2.95 -qnx -O -fno-delayed-branch -fno-function-cse -fno-builtin -leaf=putShortMSB,longest_match -include=src/gnzlib/gnzlib.h -redefine-sym=memcpy=gnmem_memcpy -I.cache/zlib-1.1.3
