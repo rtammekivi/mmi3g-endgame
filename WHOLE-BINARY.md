@@ -2448,6 +2448,9 @@ section 5 hold the earlier ones.
   `add`, another field store) while a later load through a pointer follows can be a union member: a union field has
   alias set 0, so the later load depends on the store and lifts its priority. `union { unsigned short op; } u;` in
   bt_hciCoreEvent, `union { struct bt_ldev *dev; } u;` in bt_ldevRemove.
+- A shared store block of an if/else-if chain that the original lays out right after one middle arm is a label
+  inside that arm, reached by `goto` from the others: `if (x) { v = 3; goto set; } if (y) { v = 2; set: out = v;
+  break; } ... goto set;` (bt_hciInitDone's version byte).
 - A switch case that branches into the middle of the shared call tail, past its `&tab[id]` computation, has its
   own copy of the tail (`tab[id].cb(&ev, tab[id].ctx); reset(id); return 2;`): cse reuses the case's own address
   for the call and crossjump merges the rest (bt_stepStatus).
