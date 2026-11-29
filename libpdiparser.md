@@ -58,9 +58,6 @@
 
 ## Parked
 
-- `PDIParser_GetInterface` (45 of 146): the original recomputes `&pdi_none` for the second copy and keeps the
-  struct-return pointer in `r13`; ours keeps `&pdi_none` in `r13` and spills the return pointer. `= {{0}}` and a
-  second zero local are worse.
 - `PDI_ParseLines` (4792 of 5322 halfwords): ours is 10128 bytes against 10644, with every callee called as often
   as in the original; register allocation and frame layout differ throughout, so nothing lines up.
 

@@ -1,26 +1,3 @@
-== park/PDIParser_GetInterface
-@half fac fd8
-.Lpltfd8:
-@half fd8 1016
-.Lplt1016:
-@half 1016 1034
-.Lplt1034:
-@half 1034 106c
-.Lplt106c:
-@half 106c 107e
-.Lplt107e:
-@half 107e 1088
-.Lplt1088:
-@half 1088 10ac
-	.long memcpy@PLT-(.Lpltfd8+2-(.))
-@half 10b0 10b4
-	.long StarRec_PAL_sscanf@PLT-(.Lplt1016+2-(.))
-@half 10b8 10bc
-	.long StarRec_PAL_sscanf@PLT-(.Lplt1034+2-(.))
-@half 10c0 10c4
-	.long memcpy@PLT-(.Lplt106c+2-(.))
-	.long memcpy@PLT-(.Lplt107e+2-(.))
-	.long memcpy@PLT-(.Lplt1088+2-(.))
 == park/PDI_ParseLines
 @half 249c 25a8
 	.align 2

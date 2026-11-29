@@ -199,7 +199,7 @@ PDIInterface PDIParser_GetInterface(const char *version, int *ok)
     PDIInterface iface = pdi_none;
 
     if (version != NULL && ok != NULL) {
-        int compatible = 0;
+        int compatible;
         int major = 0;
         int minor = 0;
         int patch = 0;
@@ -207,7 +207,9 @@ PDIInterface PDIParser_GetInterface(const char *version, int *ok)
         int my_minor = 0;
         int my_patch = 0;
 
-        if (version != NULL) {
+        if (version == NULL) {
+            compatible = 0;
+        } else {
             compatible = StarRec_PAL_sscanf(version, "%d.%d.%d", &major, &minor, &patch) == 3;
             if (StarRec_PAL_sscanf("2.0.10", "%d.%d.%d", &my_major, &my_minor, &my_patch) != 3)
                 compatible = 0;
