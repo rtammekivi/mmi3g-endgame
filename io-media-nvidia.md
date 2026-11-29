@@ -205,9 +205,6 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
 - `FUN_0808b920` (CDDA read loop with retries, `src/io-media-nvidia/park/cdda_streamer_read.c`): the original keeps
   `lba` in r13 and spills `nsectors` to @16; ours spills `lba` and keeps `nsectors` in r12, a 48 vs 44 byte frame.
   `mtx`/`cam` locals, `register`, declaration order and forms of the min don't help.
-- `FUN_0808bea0` (CDDA stream info, `src/io-media-nvidia/park/cdda_info.c`): the original builds the fourcc
-  `0x43000000 | (68 << 16) | (68 << 8) | 'P'` at run time from `mov #68` in each branch; ours folds it. A `'D'`
-  local, an inline `mk4cc`, a statement expression, a `long long` cast and `+` all fold or hoist the 68.
 - `FUN_0808f6a0`, `FUN_0808f780` (MPEG audio header bitrate/rate and frame length,
   `src/io-media-nvidia/park/mpa_header.c`): register allocation in the first ~15 instructions. The original computes
   `b & 6` as `mov #6,r1; and b,r1` and in `0808f6a0` copies `rate` into r8 and keeps `m25` in r5; ours uses `and
