@@ -317,13 +317,14 @@ int CAtaDrvUpd::execAtaCmd(const char *command) const
 
 unsigned int CAtaDrvUpd::requestAtaDrvLoaderState()
 {
-    unsigned int state = ((NDrvUpd::aquireAvailableDiscs() << 8 | (NDrvUpd::aquireCurrSlotNum() & 0xff)) << 8) |
-                         (NDrvUpd::aquireDrvLdrStateBackUp() & 0xff);
+    unsigned int state = NDrvUpd::aquireAvailableDiscs();
+    state = state << 8 | (NDrvUpd::aquireCurrSlotNum() & 0xff);
+    state = state << 8 | (NDrvUpd::aquireDrvLdrStateBackUp() & 0xff);
     if (NDrvUpd::aquireDrvLdrStateBackUp() == 0xfa) {
         if (NDrvUpd::getUpdTrackable() == 0 && NDrvUpd::getAtaCmdState() == NDrvUpd::eAtaCmdIdle &&
             sAtaCmdState == NDrvUpd::eAtaCmdIdle) {
-            state = 0xfb;
             NDrvUpd::setDrvLdrStateBackUp(0xfb);
+            state = 0xfb;
             NDrvUpd::setAtaCmdState(NDrvUpd::eAtaCmdStatus);
         } else
             state = 0xfc;

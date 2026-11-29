@@ -1124,16 +1124,6 @@
 @word c838
 @word c83c
 @word c840
-== park/_ZN10CAtaDrvUpd24requestAtaDrvLoaderStateEv
-@half cb44 cbd0
-@word cbd0
-@word cbd4
-@word cbd8
-@word cbdc
-@word cbe0
-@word cbe4
-@word cbe8
-@word cbec
 == park/_ZN10CAtaDrvUpd12AtaCmdThreadEPv
 @half d0e8 d128
 @word d128

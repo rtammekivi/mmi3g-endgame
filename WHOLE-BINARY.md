@@ -2919,6 +2919,11 @@ section 5 hold the earlier ones.
   second, and stores the first use from the register a later local is assigned to (`mov #0,r8`, then `fd` in `r8`):
   the store reads that local before its assignment, `int fd = 0; ... p.cam_timeout = fd; fd = open(...)`
   (srv-drvflsh `CAtaDrvUpd::AtaDiscEject`).
+- A value packed from several calls in one callee-saved register (`shll8 r8; or r0,r8` after each) is built one
+  statement per call (`state = getA(); state = state << 8 | (getB() & 0xff); ...`); one expression keeps the
+  partial result in another register. A constant loaded twice, once for an argument and once for a local, is the call
+  before the assignment (`set(0xfb); state = 0xfb;`); the other order copies the local (srv-drvflsh
+  `requestAtaDrvLoaderState`).
 
 ### QNX GCC 2.95 `-O1` (QNX MME code: mme-becker, iofs-pfs)
 
