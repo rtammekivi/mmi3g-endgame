@@ -284,11 +284,25 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   The this-adjust and vcall thunks after 0x80d3d60 and 0x80d4980 need the real hierarchy with virtual bases.
 - MPEG configure (`mpgdec_configure.cc`): the interlace `switch` needs explicit cases 0, 1 and default, and the sink
   test `__builtin_expect(p->sink != 0, 0)`, which puts `m` in r9 ahead of `r`.
+- The parked entries from here to the end of this section also went through a greedy search, up to four steps of
+  one change each: `__builtin_expect(..., 0/1)` on each `if`/`while` condition and on each `&&`/`||` operand,
+  `T *const` on each pointer parameter, and one of `-fno-regmove`, `-fno-gcse`, `-f[no-]strict-aliasing`,
+  `-fno-cse-skip-blocks`, `-fno-cse-follow-jumps`, `-fno-rerun-cse-after-loop`, `-fno-if-conversion`,
+  `-fno-crossjumping`, `-fno-reorder-blocks`, `-fno-rename-registers`, `-fno-optimize-sibling-calls`,
+  `-fno-loop-optimize`, `-fno-force-mem` or `-fno-schedule-insns2`. Partial gains, in differing lines: CSS open
+  `-fno-gcse` plus expect 0 on the `Open` failure (117 to 46), ASF index build expect 0 on `!entries` (82 to 56), DVD
+  sector read expect 1 on the `Command` failure (90 to 53), H.264 SetParam expect 1 on `!dec` plus `-fno-regmove`
+  (97 to 64), AVI index seek `-fno-loop-optimize` (120 to 72), source G seek expect 0 on `!s->x328` (296 to 206),
+  avcC builder expect 1 on the last `if (err)` (37 to 25), reader read-prev expect 1 on `*flags & 1` (149 to 116),
+  MPA find end expect 0 on `s->dur < s->hdr.x1c` (74 to 67), MPA start `*const s` (14 to 10), ASF ReadStream
+  `*const o` (20 to 16), region check expect 1 on the final test (15 to 13).
 - `FUN_080d6800` (WMA configure, `src/io-media-nvidia/park/wmadec_configure.cc`): with `__restrict__` short
   copies as in `lpcmdec_configure.cc` (x8 plain, x14 through a restrict destination, then x12 through restrict
   source and destination) two lines are left: the x8 store comes before the x12 load in the original. The 96
   restrict/plain/order combinations of the three copies, a restrict `int *` for x8 and the 120 orders of the
-  other five stores were tried.
+  other five stores were tried, and the 64 combinations of a `may_alias` x12 (and x14) source with restrict or
+  plain pointers in both orders: a `may_alias` x12 load does wait for the x8 store, but then the x14 load goes
+  first (6 lines).
 - NV ctors (`media_video_base.cc`, `nv_enc.cc`): write stores in natural member order (the scheduler moves the last
   one first), as direct members rather than sub-structs; type pointer fields as pointers, not `int`; put the main
   path first in if/else so regrename sees blocks in source order.
@@ -412,7 +426,8 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   0x338, stream ids 0x340/0x344, packet size 0x350, `NvAsfIndex {ull interval; unsigned count; unsigned *entries}` at
   0x578. No `-fno-strict-aliasing`; `ctl->done` returns `void`; `.set __lshrdi3, FUN_08294fc0`. Parked in
   `src/io-media-nvidia/park/`: `FUN_08101320` (put, `nv_asf_src_put.cc`): the original copies stack arg `out` to its
-  own frame slot and uses `movt` for the release zero; `FUN_08101640` (build index, `nv_asf_src_build_index.cc`): the
+  own frame slot and uses `movt` for the release zero (`NvPtr<NvBuf> *const out` and `__builtin_expect(..., 1)` on
+  `p->key` in the first two tests bring it from 133 to 19 lines); `FUN_08101640` (build index, `nv_asf_src_build_index.cc`): the
   id loads into r1 then r6, sharing the final `mov #0,r1`; `FUN_08101780` (`NvAsfIndex::build`,
   `nv_asf_index_build.cc`): call-saved registers only (base r11:r12, d r13, this r14). `FUN_08100f60` (325 lines)
   not tried.
@@ -480,7 +495,8 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   (`nv_asf_obj_bytes.cc`).
   `FUN_0811be40` (1076 lines) not tried.
   Reader helpers parked: `FUN_0811fc20` (skip, `nv_asf_parser_skip.cc`): seek result copied to r7 in the original;
-  `FUN_0811fce0` (`nv_asf_parser_readvar.cc`): Need argument scheduling; `FUN_0811fe60`, `FUN_081201e0`
+  `FUN_0811fce0` (`nv_asf_parser_readvar.cc`): Need argument scheduling, the original sets r6 before r4 (`this->`,
+  `r` declared up front, an assignment in the `if`, the size-first reader don't help); `FUN_0811fe60`, `FUN_081201e0`
   (`nv_asf_parser_wchars.cc`, `nv_asf_parser_wstr.cc`): `mov #2,r0`/`mov r15,r4` order in the inlined u16 read;
   `FUN_08120020` (`nv_asf_parser_qwords.cc`): renamed registers. `NvAStr::p` must be `const char *` so it doesn't alias
   `cur`.
@@ -518,7 +534,8 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   form, `||` gives movt/or; `-fno-strict-aliasing` for load-before-store order. Parked: `FUN_0812d2c0`
   (`park/mp4_track_add_udta.cc`): the original's `!a && !b` is `movt; movt; and; tst`, ours folds it;
   `FUN_0812d5c0` (`park/mp4_track_map_time.cc`): `out`/`time` registers swapped by the duplicated `*out` store;
-  `FUN_08130e40` (`park/mp4_open.cc`): a/b parameter registers swapped. A hidden tail call at 0x8130de0 sits at the end
+  `FUN_08130e40` (`park/mp4_open.cc`): a/b parameter registers swapped and their argument copies in the other order
+  (C instead of C++, a copy of `b`, `*const a` and declaration order don't help). A hidden tail call at 0x8130de0 sits at the end
   of `FUN_08130b80.S`.
   The library (0x812c000-0x8130900) and the plain-C reader/file layer above it need `-fno-optimize-sibling-calls`
   (no sibcalls in the original) and often `-fno-strict-aliasing`. Parked: `FUN_08130960` (avc1 check,
@@ -541,8 +558,8 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   set (`long`); reads keep stream order under strict aliasing with the stream ptr as `u32`. Parked:
   `FUN_08138320`/`FUN_08138ba0` (ftyp/bpcc reads, `park/mp4_ftyp_read.cc`, `park/mp4_j2k_bpcc_read.cc`: `sub` vs
   bytes_read store in the unrotated loop, the `sub` outranks the store through its edge to the back-edge jump;
-  upstream `while` loops rotate, and moving `items++`, splitting the subtraction, `GET32(list[items++])` and `int`
-  casts don't help). bpcc create (`mp4_j2k_bpcc_create.cc`) has `count` in an anonymous union, which orders its
+  upstream `while` loops rotate, and in ftyp moving `items++`, splitting the subtraction, `GET32(list[items++])`
+  and `int` casts don't help). bpcc create (`mp4_j2k_bpcc_create.cc`) has `count` in an anonymous union, which orders its
   `1` store behind `bits[0] = 0`.
   A flat atom struct (base fields copied in, not `: Mp4Atom`) keeps `bytes_read` apart from subclass fields even under
   `-fno-strict-aliasing`. Harman changes: dref
@@ -552,7 +569,8 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   fields from 112, samr `damr` @148), and their reads scan for "esds"/"damr" by sliding an 8-byte `char` buffer with
   memmove. Values packed or converted before a bounds check (avcC packed bytes, elst `media_time`/`media_rate`) are
   computed into locals first. Parked: `FUN_0813b160` (elst calcSize, `park/mp4_edit_list_size.c`: every register one
-  higher).
+  higher, from the `self + 64` base on; strict aliasing on and the rename/regmove/schedule flags don't help, and the
+  upstream shape with `err = MP4NoErr`, `entrySize += 4` and an inline entry count is worse).
   Upstream is github.com/MPEGGroup/isobmff `IsoLib/libisomediafile/src` (history starts 2012; the firmware base is
   older, with unsigned `u64`). Starting from the upstream function verbatim (statement order, locals like
   `val`/`sval`, per-branch checks, `BAIL` placement) matched elst getTimeAndRate/read, ctts getOffsetForSampleNumber,
@@ -600,7 +618,10 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
 - `FUN_080baa60` (`basic_string<unsigned short>::assign(const ushort *, n)`, `src/io-media-nvidia/park/
   ustr_assign_buf.c`): an inline `is_shared` fixes block order; the original keeps `s->p` in r4 and stores the
   terminator as `mov r11,r0; mov.w r5,@(r0,r4)`, ours keeps it in r0 and adds `mov r0,r4` before the copies.
-  Terminator forms, copy/move wrappers, by-reference compares and iterator wrappers don't help.
+  Terminator forms, copy/move wrappers, by-reference compares and iterator wrappers don't help;
+  `-fno-strict-aliasing` keeps `s->p` in r4 (8 lines) but reloads it after the length store. An explicit
+  instantiation of the real 3.3 `assign` calls `char_traits` copy/move out of line, where the original has them
+  inlined.
 - q3.3 C standing in for libstdc++ templates: route by-reference arguments (iterators, `std::min`, `char_traits`
   characters) through their address in an inline (`T *const *r = &p; return *r;`, `*umin(&t, &n)`) to keep
   C++'s stack temporaries, late CSE and sibcalls; wrap `size()` in an inline; give stack-argument loads room to
