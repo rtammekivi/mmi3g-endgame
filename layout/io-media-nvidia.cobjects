@@ -659,6 +659,7 @@
 08138140 src/io-media-nvidia/mp4_ftyp_atom.cc
 08138520 src/io-media-nvidia/mp4_j2k_colr_atom.cc
 081387e0 src/io-media-nvidia/mp4_j2k_colr_read.cc
+08138920 src/io-media-nvidia/mp4_j2k_bpcc_create.cc
 08138a00 src/io-media-nvidia/mp4_j2k_bpcc_atom.cc
 08138ca0 src/io-media-nvidia/mp4_hmhd_atom.cc
 08139000 src/io-media-nvidia/mp4_hdlr_atom.cc

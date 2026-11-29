@@ -540,7 +540,10 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   Subclass fields loaded before the `bytes_written`/`size` store need strict aliasing and a type outside `u32`'s alias
   set (`long`); reads keep stream order under strict aliasing with the stream ptr as `u32`. Parked:
   `FUN_08138320`/`FUN_08138ba0` (ftyp/bpcc reads, `park/mp4_ftyp_read.cc`, `park/mp4_j2k_bpcc_read.cc`: `sub` vs
-  bytes_read store in the unrotated loop; upstream `while` loops rotate), `FUN_08138920` (bpcc create, `park/mp4_j2k_bpcc_create.cc`: one store swap).
+  bytes_read store in the unrotated loop, the `sub` outranks the store through its edge to the back-edge jump;
+  upstream `while` loops rotate, and moving `items++`, splitting the subtraction, `GET32(list[items++])` and `int`
+  casts don't help). bpcc create (`mp4_j2k_bpcc_create.cc`) has `count` in an anonymous union, which orders its
+  `1` store behind `bits[0] = 0`.
   A flat atom struct (base fields copied in, not `: Mp4Atom`) keeps `bytes_read` apart from subclass fields even under
   `-fno-strict-aliasing`. Harman changes: dref
   read replaces non-`url ` entries with a url atom; urn destroy frees only +108; co64 calcSize omits the +4.

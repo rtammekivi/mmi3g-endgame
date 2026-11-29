@@ -29,7 +29,7 @@ struct Mp4Atom {
 
 struct Mp4J2kBpcc : Mp4Atom {
     int (*add_bits)(Mp4J2kBpcc *self, u8 bits);
-    long count;
+    union { long count; };
     u32 *bits;
 };
 

@@ -27,7 +27,7 @@ struct db_cleanup {
     char complete;
 };
 
-#define cleanup (*(struct db_cleanup *)0x08233ca0)
+extern struct db_cleanup cleanup __asm__("d_08233ca0");
 #define cleanup_initialized (*(char *)0x0822bdec)
 #define cleanup_priority (*(int *)0x0822bdf0)
 #define cleanup_chunk (*(unsigned *)0x0822bdf4)
