@@ -1111,8 +1111,8 @@ noted. Halfword and line counts are the size of the difference.
   registers (the copy loses 10 uses that cse adds through its longer path), so the original's cse path to the
   helper is one branch shorter than ours; the 0xd3c spill stays even then, through all zero-store orders.
 - a2dp_sinkProfileInit (081d95a4, AudioSourceN into a2dp_sinkInit) and its twin a2dp_srcProfileInit (081d9c6c,
-  AudioSinkN into a2dp_srcInit), C in out/wip: 0.96/0.95 of the instructions line up, frame (104 bytes) and loop
-  body match. The entry parse is a flat `if (...) ok = 0; else if (...) ok = 0; ...` ladder with one test per field
+  AudioSinkN into a2dp_srcInit), C in out/wip: everything but the loop init matches (frame of 104 bytes, loop
+  body). The entry parse is a flat `if (...) ok = 0; else if (...) ok = 0; ...` ladder with one test per field
   (an `&&` chain lets cse merge the function and section addresses across the body and spills `ok`/`idx`). The
   AudioXN loop through the Init call is a `static inline int` helper `(cfg, sec, n)` returning `ok`, called with
   `a2dpconf_current, sec_a2dp, a2dp_count[1]` ([0] for src) and tested `!= 1` for `ret = 5`: the inlined `sec`
@@ -1120,19 +1120,11 @@ noted. Halfword and line counts are the size of the difference.
   part sits inside the `else` of the GetValueStringDef test, so that failure and `ok != 1` share one `ret = 5`
   block. The count tests end `else if ((r = count & 1) != 1) { int half = count >> 1; loop } else ret = 5;`, which
   keeps `cmp/eq #1` and puts the shared `ret = 5` before the exit (`(count & 1) == 1`, `% 2`, `!= 0`, signed `count`
-  fold to `tst`). Two things are left:
-  - `ret = 8`: the original has `bra; mov #8` and sends the count <= 0 branch to ret = 3's `bra`. Ours sends it to
-    ret = 8's `bra`, which then gets `mov #8; bra; tst`. sh.c `split_branches` gives a far conditional branch the
-    nearest earlier `bra` to the same destination insn, so in the original ret = 8's jump had another destination
-    at mach time. Nesting the chain in ret = 8's `else`, an empty `count <= 0` arm and `--param
-    max-cse-path-length` 6-11 tried; `count > 0 && ctrl == 0` fills the slot but turns the tests into
-    `movt`/`and` (fold makes the `&&` a `&` because `ctrl == 0` is a simple operand; an inline `p == 0` keeps
-    the branches, but count <= 0 then lands on a second count test). Without an earlier jump in range,
-    `split_branches` leaves a pending label that goes before the next `bra` to the join, ret = 3's, as in the
-    original. So at mach time ret = 8's jump probably went to another jump (a forwarder in front of ret = 3's
-    `bra`) that reorg's `follow_jumps` then threaded to the join. A `goto out` or a do/while(0) `break` for
-    ret = 8, `if (ret == 0)` after the LL_init pair and the two LL_init tests as separate `else if`s give the
-    same code or worse.
+  fold to `tst`). The whole body sits in `if (a2dp_sinkActive != 1) { ... } else ret = 8;` (srcActive for src):
+  the `ret = 8` block then lies far behind the test, sh `split_branches` turns the `bt` into `bf.s; bra`, reorg
+  moves the owned `mov #8` into the `bra` slot, and the count <= 0 branch finds no earlier `bra` to the join, so
+  it goes to ret = 3's as in the original. With that and the `&i` variant below, both twins differ only in the
+  loop's `i = 0`:
   - The loop's `i = 0`: the original stores it from `ret`'s r12. Ours reloads a `mov #0,r0`, and that one extra
     reload shifts reload's round-robin, so the first two GetIntArrayItem calls load the function address into the
     other one of r1/r2 and the latch and Init call use r0 instead of r2 as the frame base. cse keeps a constant
@@ -1148,3 +1140,9 @@ noted. Halfword and line counts are the size of the difference.
     `ret` = 0 at those stores and not at the init, which is in the same block. A `(set i ret)` from the addressof
     purge that cse2 can't fold would do that, so cse2's path to that block is probably cut. `unsigned` `i`,
     `int i = 0` at the declaration, `for (i = 0, c = cfgs; ...; i++, c++)` and a `while` loop give no change.
+    With the `ret = 8` fix in place: `i` started from a helper parameter fed `ret` (with and without `&i`), a
+    `goto` into a bottom-tested loop, a label loop (`again: if (i < n) { ...; goto again; }`), `if (ret == 0)` or
+    `ret != 0 ||` around the helper call, the LL_init pair as separate tests or as `goto` to the helper's
+    `ret = 5`, and `--param max-cse-path-length` 2-11 all keep `mov #0,r0` (or get worse). cse1 already knows
+    `start` = `ret` = 0 at the init, so a parameter alone cannot carry `ret` into it; the init would need a merge
+    label between the calloc and the loop that no pass removes before cse2.
