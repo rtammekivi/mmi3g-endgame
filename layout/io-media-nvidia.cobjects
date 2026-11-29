@@ -94,12 +94,12 @@
 08079560 src/io-media-nvidia/utf8_codec.c
 08079c80 src/io-media-nvidia/graph_devctl_misc.c
 0807a080 src/io-media-nvidia/mm_devctl_ops.c
-0807a700 src/io-media-nvidia/mm_devctl.c
+0807a580 src/io-media-nvidia/mm_devctl.c
 0807ac00 src/io-media-nvidia/read_blocks.c
 0807b3a0 src/io-media-nvidia/read_ocb.c
 0807ba00 src/io-media-nvidia/mm_util.c
 0807bd60 src/io-media-nvidia/mm_options.c
-0807c260 src/io-media-nvidia/mm_log.c
+0807c0e0 src/io-media-nvidia/mm_log.c
 0807c980 src/io-media-nvidia/config_load.c
 0807cb00 src/io-media-nvidia/obj_lookup.c
 0807cd40 src/io-media-nvidia/mm_ocb.c
@@ -118,6 +118,7 @@
 0807ee20 src/io-media-nvidia/mediafs_buf.c
 0807f060 src/io-media-nvidia/xml_node.c
 0807f3a0 src/io-media-nvidia/xml_error.c
+0807f480 src/io-media-nvidia/xml_name.c
 0807f500 src/io-media-nvidia/xml_unescape.c
 0807f700 src/io-media-nvidia/xml_escape.c
 0807f960 src/io-media-nvidia/xml_tree.c
@@ -186,7 +187,7 @@
 08087840 src/io-media-nvidia/mm_find_reader.c
 08087ca0 src/io-media-nvidia/mm_clock.c
 08088320 src/io-media-nvidia/mm_media_allocator.c
-08088880 src/io-media-nvidia/mm_media_buf_ref.c
+080887a0 src/io-media-nvidia/mm_media_buf_ref.c
 08088920 src/io-media-nvidia/aoi_vlog.c
 08088b60 src/io-media-nvidia/wms_dcmd.c
 08088be0 src/io-media-nvidia/meta_tag_add.c
