@@ -205,7 +205,7 @@ Verified (the functions are in C):
   The function also builds `wms:` + `netmgr_ndtostr(ND2S_DIR_SHOW, 0, ...)` + the device path in a local buffer
   and does not use it.
 
-Read from asm (the `str2*` tables, the driver unit):
+Read from asm or from near-miss C (the `str2*` tables, the driver unit):
 
 - `result` values (`str2mediaResult`): `MEDIA_RESULT_NOT_ALLOWED` 0, `NOT_OPEN` 1, `NOT_SUPPORTED` 2, `OK` 3,
   `PARAMETER_ERROR` 4, `SYSTEM_ERROR` 5, `TIMEOUT` 6; the `mediaBt_*` calls go on only with 3.
@@ -414,6 +414,12 @@ Read from asm (the `str2*` tables, the driver unit):
   arms have the original's instructions with other scratch registers and some stores on the other side of a call
   (`ret = 0` in `READ_EVENTS`).
 
+- `mediaBt_BrowseFolderCreateMsg(dev, scope, start, num, text)` (ee7c, 652 bytes, next in `players.c`): the
+  `mediaBt_GetPlayerListCreateMsg` template with `scope2GCF(scope)` and the lines 3438, 3443, 3449, 3454, 3459,
+  3465 gives 640 bytes. It is not the same chain: a failed source address skips `GCFCreator_Create` (the log is
+  followed by the free; 644 bytes with the rest of the chain nested in that `else`), the failure logs of `scope`
+  and `num_items` lie in line behind their calls and those of the destination and `start_item_num` behind them,
+  and `dev` is in r9 with `ret` in r10 (ours the other way round).
 - `IOFSMedia_BT_shutdown` (c4b4, 540 bytes; the C in two tries came out 536): the original loads a zero into r8
   before the `internStarRec_PAL_free(pRespGcfString)` call and stores it to `thread_shutdown` after it, and loads
   the GOT addresses of `lastDevice` and `medialist` again inside the list loop. A local zero variable does not
