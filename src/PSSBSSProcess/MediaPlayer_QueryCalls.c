@@ -227,10 +227,10 @@ static const char *query_callResult(int ret, int bssResult)
 {
     if (ret == 4)
         return res_timeout;
-    if (bssResult != 0)
-        return res_notSupported;
     if (ret != 0)
         return res_systemError;
+    if (bssResult != 0)
+        return res_notSupported;
     return res_ok;
 }
 
