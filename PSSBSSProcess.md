@@ -460,8 +460,6 @@ noted. Halfword and line counts are the size of the difference.
   and the `lnkTbl[i]` multiply, `mov r3,r10; add #1,r10; ...; mov r10,r3`) and schedules the `dl.next = dl.prev = 0`
   stores after the `lnkTbl` multiply; ours has one index register and hoists the stores. Index types, an inline helper
   for the table pointer and do/while/continue loop forms do not change it.
-- bt_inqCancel (081effd4): registers only; `&f50` and its value land in r7/r3, the original uses r3/r2. A local
-  pointer, a `g` base, early returns and nesting did not move them.
 - bt_lnkConnect (081f0514): two spots; the original stores `psm` from a fresh `mov #0` (ours reuses the zero `page`
   register, as both do for `clkoff`) and loads `&bt_glob.hq[1]` as its own literal (ours adds 8 to the bt_glob base
   still live from the `f2018[0]++`). Needs `f74`/`f75` in bt_lnk.
@@ -637,7 +635,8 @@ noted. Halfword and line counts are the size of the difference.
   it in r0 like the original, and a separate `ret` set at each exit gives the final `mov r2,r0` shape. Still
   different: `q`/`ret` take r2/r1 instead of r1/r2, and ours chains the `len`/`hlen` addresses (`add #12` twice) where
   the original forms `p + 12` and `p + 24` separately and derives `&flags` from `&extra` (`add #-17`). Declaration
-  order, a chained `len = hlen = 0` and a direct `&bt_glob.sigq` don't fix it.
+  order, a chained `len = hlen = 0`, a direct `&bt_glob.sigq` and all orders of the len/hlen/flags stores after
+  `extra` don't fix it.
 - rf_fcsCheck (08229cd0): 8 halfwords. The original keeps `fcs` in r6 and computes `f ^ fcs` into r0 (where the loop
   left `f`); ours copies `fcs` to r2 and xors into it, or (with `f ^ fcs`) keeps `f` in r2 for the whole loop. Operand
   order, `f ^= fcs`, a result variable, `int f`, `? 1 : 0` and an inlined static loop helper don't fix it. rf_fcsCalc

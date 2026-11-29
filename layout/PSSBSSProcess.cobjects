@@ -3867,6 +3867,7 @@
 081efef0 src/PSSBSSProcess/bt_regRemove.c
 081eff24 src/PSSBSSProcess/bt_regSetMask.c
 081eff60 src/PSSBSSProcess/bt_inqStart.c
+081effd4 src/PSSBSSProcess/bt_inqCancel.c
 081f0068 src/PSSBSSProcess/bt_lnkSetPktType.c
 081f03f4 src/PSSBSSProcess/bt_nameRequest.c
 081f0488 src/PSSBSSProcess/bt_setName.c
