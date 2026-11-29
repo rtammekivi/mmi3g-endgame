@@ -202,9 +202,9 @@ void CAtaDrvUpd::initDVDChangerDrive()
         result = NDrvUpd::aquireMediaDrivePointer()->getMechanicalStatus(&mechanismState, &currentSlot, 0, 0);
         if (result != 1 || (unsigned char)(mechanismState - 0x83) > 1)
             break;
-        delay(2);
+        sleep(2);
         HBVERBOSE("Retry to get the Mechanical Status 0x%X", mechanismState);
-    } while ((unsigned char)(mechanismState - 0x83) < 2);
+    } while (result == 1 && (unsigned char)(mechanismState - 0x83) < 2);
     HBVERBOSE("CAtaDrvUpd::initDVDC MT:0x%X,MS:0x%X,CS:0x%X", mechanismState, result, currentSlot);
     if (result == 1)
         NDrvUpd::setCurrSlotNum(currentSlot);
@@ -212,7 +212,7 @@ void CAtaDrvUpd::initDVDChangerDrive()
         HBVERBOSE("CAtaDrvUpd::initDVDC Slots are invalid -> InitAction");
         if (NDrvUpd::aquireMediaDrivePointer()->mAtapiDevice.loadMediaDirect(
                 (CHBMediaDriveAtapiDevice::EHBAtapiLoadTypes)15, 0) == 0)
-            delay(12);
+            sleep(12);
     }
     NDrvUpd::aquireMediaDrivePointer()->checkSlotBitsAtMechanismState(slotBits);
     NDrvUpd::setAvailableDiscs(slotBits);

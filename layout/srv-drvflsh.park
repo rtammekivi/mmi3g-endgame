@@ -269,23 +269,6 @@
 	.long	printf
 @word dbdc
 	.long	close
-== park/_ZN10CAtaDrvUpd19initDVDChangerDriveEv
-@half b874 ba20
-@word ba20
-@word ba24
-@word ba28
-	.long	sleep
-@word ba30
-@word ba34
-@word ba38
-	.long	atexit
-@word ba40
-@word ba44
-@word ba48
-@word ba4c
-@word ba50
-@word ba54
-@word ba58
 == park/_ZN10CAtaDrvUpd14attachAtaDriveEPKcS1_
 @half ba5c bb34
 @word bb34

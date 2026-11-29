@@ -2924,6 +2924,10 @@ section 5 hold the earlier ones.
   partial result in another register. A constant loaded twice, once for an argument and once for a local, is the call
   before the assignment (`set(0xfb); state = 0xfb;`); the other order copies the local (srv-drvflsh
   `requestAtaDrvLoaderState`).
+- A loop test that compares with the register of a variable known to equal the constant there (`cmp/hi r8,r1`,
+  `r8` the call result tested `== 1` at the top) where ours loads `mov #1` repeats that test in the condition:
+  `while (result == 1 && x < 2)`; the known-true test folds away and cse keeps the equivalence (srv-drvflsh
+  `CAtaDrvUpd::initDVDChangerDrive`).
 
 ### QNX GCC 2.95 `-O1` (QNX MME code: mme-becker, iofs-pfs)
 
