@@ -77,6 +77,8 @@ Boundaries read from literals that `.rodata` holds twice, from `@GOTOFF` calls a
 ## In C
 
 - `responses.c`: `processMediaCtrl_GetMediaPlayers`, `_SendCommand`, `_GetConnectionState`, `_GetMediaState`.
+- `streaminfo.c`: `processMediaCtrl_ListPlayerSettingAttributes`, `processMediaCtrl_ListPlayerSettingValues`,
+  `str2AInterface`, `processMediaCtrl_GetStreamInfo`. `channelinfo.c`: `processMediaCtrl_GetStreamChannelInfo`.
 - `deviceinfo.c`: `processMediaCtrl_GetDeviceInfo`.
 - `itemattr.c`: `processMediaCtrl_GetItemAttributesInfo`.
 - `settings.c`: `processMediaCtrl_GetMediaPlayerSettings`, `processMediaCtrl_GetRole`.
@@ -145,6 +147,17 @@ Verified (the functions are in C):
     `total_number` (0x4e9, `atoi` to 0x890), `duration` (0x6db, as the stack sends it, a string), `genre` (0x5e2).
     A missing field is logged (level 5, `result` level 2), the others are still copied, and the return value is 1;
     without a buffer 6. Nothing is cleared first: a field the reply lacks keeps what the caller put there.
+  - `_GetStreamInfo` (command 18, 20-byte buffer): `result` (`str2mediaResult`, to `+12`), `audio_interface`
+    (identifier, `STREAM` 0, `DIRECT` 1, to `+16`), `audio_codec` (identifier, `str2AudioCodec`, to `+0`),
+    `num_channels` (integer, `+8`), `sample_rate` (integer, `+4`). Each missing field is logged and makes the
+    return value 1, the others are still stored; without a buffer 6.
+  - `_GetStreamChannelInfo` (command 19): `result` (to `+0x404`), `oflag` (identifier, `str2Oflag`, to `+0x400`),
+    `uri` (string, `strcpy` to the buffer start). Same error handling.
+  - `_GetListPlayerSettingAttributes` and `_GetListPlayerSettingValues` (commands 15, 16; the first is never
+    decoded, see above): `result` (present, unused), then the list `playerAttribIdList` or `playerValueIdList`,
+    whose elements' values go through a four-word local array to `devctlData[1..4]`. The copy loop runs over
+    `GCFStruct_CountListElements` without a bound: a list of more than four elements writes over the function's
+    other locals. No test of `devctlData`.
   - `_GetMediaPlayerSettings`: `result` (stored), `value` (integer). `_SetMediaPlayerSettings`: `result` (stored).
   - `_SendCommand`: `result` read, unused (twice: the second pass hands `str2mediaResult(result)` to
     `handle_SendCmd_RESP`). `_SetEventDestination`: `result` read, unused.
@@ -542,6 +555,14 @@ Read from asm or from near-miss C (the driver unit):
 - A static function of the original that one C object defines and another C object references by its
   `FUN_<address>` name: define it global and add `__asm__("\t.hidden\tFUN_<address>");`, else linkso's added symbol
   is exported.
+- The first zero store through a register of its own and every later one through the result variable's register:
+  the result variable is declared (with `= 0`) behind the first pointer (`char *result = 0; int ret = 0; ...`), or
+  first of all when every store uses its register (`processMediaCtrl_GetStreamInfo`). CSE takes `ret` as the
+  canonical zero from its assignment on because it lives to the end of the function.
+- An array cleared by `int values[4] = { 0, 0, 0, 0 }` (also `memset`) gets zero registers of its own; the
+  original's four stores through the `ret` register are four assignments `values[0] = 0; ...`, and a pointer
+  loaded behind them in the call's delay slot is assigned there, not in its declaration
+  (`processMediaCtrl_ListPlayerSettingAttributes`).
 - `cmp/hs len,size` with `bt` to the good arm: `size < (unsigned)StarRec_PAL_strlen(value)` with an `int size`
   (`mediaBt_GetAddressedPlayer`); two unsigned operands give `cmp/hi` and `bf`.
 - A byte load from the `short` table of `tolower`: `*p = tolower(*p) & 0xff` (`mediaBt_GetCapabilities`); without

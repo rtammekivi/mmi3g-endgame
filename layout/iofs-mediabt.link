@@ -177,9 +177,11 @@ object test .text 0000912c 00009170 .rodata 00014124 00014150
 object timeout .text 00009758 00009790
 object enums .text 00009840 0000a39c .rodata 00014590 00014d1c
 object responses .text 0000a39c 0000a77c .rodata 00014d1c 00014f44
+object streaminfo .text 0000a77c 0000ac8c .rodata 00014f44 000153e4
 object deviceinfo .text 0000ac8c 0000ae60 .rodata 000153e4 00015524
 object itemattr .text 0000ae60 0000b23c .rodata 00015524 000157e0
 object settings .text 0000b23c 0000b470 .rodata 000157e0 00015938
+object channelinfo .text 0000b470 0000b5f0 .rodata 00015938 00015a40
 object instances .text 0000b5f0 0000bf7c .rodata 00015a40 00015e94
 object service .text 0000bf7c 0000c4b4 .rodata 00015e94 000161f8
 object gcfstr .text 0000c6d0 0000c808 .rodata 00016344 00016364

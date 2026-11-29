@@ -179,7 +179,17 @@ struct device_info {
 
 
 struct stream_info {
-	int						_unk0[5];
+	int						codec;
+	int						sample_rate;
+	int						num_channels;
+	int						result;
+	int						interface;
+};
+
+struct channel_info {
+	char					uri[0x400];
+	int						oflag;
+	int						result;
 };
 
 struct playback_status {
@@ -315,6 +325,10 @@ int GCFStruct_GetIdentifier(struct gcf_msg *msg, const char *name, char **value)
 int GCFStruct_GetString(struct gcf_msg *msg, const char *name, char **value);
 int GCFStruct_GetInteger(struct gcf_msg *msg, const char *name, int **value);
 int str2mediaResult(const char *s);
+int str2AInterface(const char *s);
+int str2AudioCodec(const char *s);
+int str2Oflag(const char *s);
+int GCFStruct_CountListElements(struct gcf_fv *list, int *count);
 int str2MediaRole(const char *s);
 int addDevice(char *name, int type);
 int str2MediaType(const char *s);
