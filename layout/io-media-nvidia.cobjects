@@ -851,6 +851,7 @@
 08176cc0 src/io-media-nvidia/ustr_entry_insert.cc
 08177060 src/io-media-nvidia/ustr_entry_median.cc
 081786a0 src/io-media-nvidia/ustr_entry_push_heap.cc
+08178f40 src/io-media-nvidia/nv_fk_rate_probe.cc
 081790e0 src/io-media-nvidia/nv_fk_src_now.cc .gcc_except_table=0837c8dc
 08179780 src/io-media-nvidia/nv_fk_src_set_rate.cc
 08179940 src/io-media-nvidia/nv_fk_player_src_a.cc

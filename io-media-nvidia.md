@@ -926,20 +926,7 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   `nv_file_stream.cc` (rd_u16/u24/u32/u64 0x8173260..0x8173400: `long long` count stored high word first; rd_f32,
   rd_str (one `mov #-31` hoisted), rd_line, wr_u16/u32 (vtable load before the swap), wr_u64 (r14 vs r13), wr_line),
   `nv_fk_pair_ok/first/second.cc` (`FUN_08175f80`/`FUN_081762c0`/`FUN_08176600`: r2 vs r1/r0 around `not`; pair_ok
-  re-materialises the `>= 0` as 0/1), `nv_fk_rate_probe.cc` (`FUN_08178f40`: fr2/fr3 around fdiv/fmul and the
-  last two stores; `-fno-strict-aliasing` fixes the stores, `10000.0 * r`, a double `r`, one expression and `r /=
-  delta` don't move the fdiv to fr2 or load 10000.0 into dr6 before the `fcnvsd`; with `-fno-strict-aliasing`
-  in the park source 9 lines are left). Lreg puts the quotient in fr0, the converted value in dr2 and the constant
-  in dr4, and regrename turns them into fr3/dr6/dr2. A `double x = r` copy, `x *= 10000.0`, an `int` or `double`
-  intermediate, `static const double`, `(double)10000`, `(double)10000.0f`, operand order of the multiply and a
-  `float` dividend local stay at 9; a `double` constant local, `int k = 10000`, a double `v` and `d * (1.0f /
-  delta)` are worse. Regrename takes the block's chains in reverse closing order and moves a chain only to a
-  register with a strictly lower tick: the product stays in the converted value's chain (`fmul` ties it), so that
-  chain is renamed before the constant's and cannot reach dr4 while the constant sits there. The original's
-  fr2/dr4/dr6 needs lreg to put the converted value in dr4 and the constant elsewhere; local-alloc ranks the
-  converted pseudo (4 refs) above the constant (2 refs) and gives it dr2. `(float)d; r = r / delta`, a separate
-  `v` assignment, `int i = (int)(10000.0 * r)`, `const double k`, `10000.0 * 1.0` and `(double)10000.0f` keep the
-  RTL and stay at 9; a `float q = (float)delta` before the dividend reorders the calls.
+  re-materialises the `>= 0` as 0/1).
 - The listener notify (`if (listener && id != -1) listener->notify(id, ev)`) loads id into r2 and copies it to r0
   for `cmp/eq #-1` because `notify` returns `int`: its call address takes r0 (`nv_fk_player_src_*.cc`). The
   same holds for any `mov.l @(r0,rN),r2; mov r2,r0; cmp/eq #-1,r0` before a virtual call through r0.
@@ -1236,7 +1223,7 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   bytes, ctor `FUN_08178cc0`, vtable 0x82b7314) that holds a wrapper at +0xf4. Its base class (0x80b24c0..0x80b4880)
   posts Start/SetRate/Stop as commands to a clock thread (`au_cmd_post.c`, `au_cmd_send.cc`); the thread loop
   `FUN_080b2d20` runs them through `FUN_080b3360`, fires the queued events and calls every listener's slot 3 with
-  `Time()` every 22500 ticks. Still asm: the ctor/dtor and `FUN_08178f40` (parked).
+  `Time()` every 22500 ticks. Still asm: the ctor/dtor.
 - Parked in `park/`: `nv_rm_reg_read.cc` (0x8227b20: scratch registers), `nv_minirm_gpio_set.cc` (0x82288a0:
   trace-guard load before the stack struct stores). The virtual-base ctors/dtors (SjLj) and 0x8228d60..0x8229360 are
   left in asm.
