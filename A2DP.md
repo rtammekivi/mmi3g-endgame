@@ -1218,7 +1218,9 @@ Card 1098:
     player ("BT connection issues ... we re-instantiate"): the autoplay thread reopens the track. A failed result
     is an error event and -1 with the state unchanged; else state 2 with speed 0, or state 4, and a status event.
     Ours: the same in `nv_track_set_speed` (`FUN_0805fc80`), with `mdev_set_speed` (`FUN_0807e840`) and
-    `nv_track_open(t, 0)` in place of the autoplay thread, only for a speed other than 0.
+    `nv_track_open(t, 0)` in place of the autoplay thread, only for a speed other than 0. Differences: a failed
+    device call skips the player's set speed and stays the result, and a failed `nv_track_open` returns -1 with
+    the state unchanged (the open sends its own error event where it has one).
   - The device layer's set speed (`FUN_0808d400`, ours `FUN_0807e840`): speed 0 sends `0xe0c`; 1 to 1000 sends
     `0x80040e10` with 1 when a fast mode is on (layer flag 8), then `0xe0d`, or `0xe0a` on the second fd while
     layer flag `0x10` is set (nothing on this path sets it); above 1000 `0x80040e10` and below 0 `0x80040e11`

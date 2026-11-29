@@ -168,8 +168,10 @@ int nv_track_set_speed(struct nv_track *t, int speed, int apply)
         nv_unlock(t->file_mutex, msg_file_mutex);
         if (v->open && v->mdev) {
             if (t->graph->audio == 0) {
-                if (speed != 0)
-                    ret = nv_track_open(t, 0);
+                if (speed != 0 && (ret = nv_track_open(t, 0)) != 0) {
+                    nv_unlock(t->ptm_mutex, msg_ptm_mutex);
+                    return -1;
+                }
             } else {
                 old = t->pos.speed;
                 TRACE(0, fmt_s, "iomm_mediafs_applyspeed");
@@ -178,7 +180,7 @@ int nv_track_set_speed(struct nv_track *t, int speed, int apply)
                     hr = 0x8000000d;
                     TRACE(0, fmt_s, "iomm_mediafs_applyspeed failed!");
                 }
-                if (speed != 0)
+                if (speed != 0 && !nv_failed(hr))
                     hr = t->graph->audio->set_speed(1.0f);
                 if (ret == 0 && old == 0)
                     g->last += g->interval;
