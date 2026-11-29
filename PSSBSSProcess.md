@@ -1029,3 +1029,7 @@ noted. Halfword and line counts are the size of the difference.
 - sVCard_SendAbort_SysCallCB (080510c4, C in out/wip/pss2): 16 halfwords, `ret` and `result` swapped (the original
   gives `ret` r10, `result` r9). A `void *` first parameter fixed the prologue; all local orders, `char *`/unsigned
   types and an if/else `result` init tried.
+- PB_GcfMsgMgr_Call_SetProfileCB (08058664, C in out/wip/pss2): 81 halfwords, one register too many: `ctx->m` is
+  loaded into r4 and copied for the inlined sPhonebook_SetProfile, where the original loads it straight into r9.
+  The DeviceData twin with two profile names matches with the same shape; this one compares four. `const` and
+  `void *` inline parameters, passing ctx, a local `m` and writing the body in the callback tried.
