@@ -20,3 +20,5 @@
 #: patch FUN_08207ba4
 08207dfc src/PSSBSSProcess/a2dp_encThread.c
 #: patch FUN_08207dfc
+08208ce0 src/PSSBSSProcess/a2dp_avdtpEvent.c
+#: patch FUN_08208ce0

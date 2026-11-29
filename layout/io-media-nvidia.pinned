@@ -14,3 +14,9 @@
 #: patch FUN_080890e0
 080f5d20 src/io-media-nvidia/nv_bt_src_read.cc
 #: patch FUN_080f5d20
+081461e0 src/io-media-nvidia/dsp_ti_ring_write.cc
+#: patch FUN_081461e0
+080d83a0 src/io-media-nvidia/lpcmdec_data.cc
+#: patch FUN_080d83a0
+080dc3a0 src/io-media-nvidia/media_e_data.cc
+#: patch FUN_080dc3a0
