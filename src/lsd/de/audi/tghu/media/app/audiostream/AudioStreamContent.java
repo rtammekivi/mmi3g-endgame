@@ -8,9 +8,6 @@ import org.dsi.ifc.base.DSIFatalException;
 import org.dsi.ifc.base.DSINonFatalException;
 import org.dsi.ifc.media.EntryInfo;
 import org.dsi.ifc.media.ListEntry;
-import de.audi.atip.hmi.model.IntegerListCell;
-import de.audi.atip.hmi.model.ListCell;
-import de.audi.atip.hmi.model.TextListCell;
 import de.audi.tghu.media.app.ATIPServices;
 import de.audi.atip.hmi.model.ButtonListener;
 import de.audi.tghu.media.app.MediaSource;
@@ -72,25 +69,10 @@ public class AudioStreamContent extends AbstractMultiMediaContent
         if (title == null) {
             title = "";
         }
-        super.modelBank.auxTrackInfoList.setMaxColumns(3);
-        super.modelBank.auxTrackInfoList.setMaxRows(6);
-        super.modelBank.auxTrackInfoList.clear();
         if (this.isBluetooth() && title.length() > 0) {
-            this.addInfoRow(title);
-            this.addInfoRow(artist == null || artist.length() == 0 ? "-" : artist);
-            this.addInfoRow(album == null || album.length() == 0 ? "-" : album);
+            super.modelBank.ipodTitleLabel.setText(title + "\n" + (artist == null || artist.length() == 0 ? "-" : artist) + "\n" + (album == null || album.length() == 0 ? "-" : album));
         } else {
-            String text = ATIPServices.getHMIService().getText(TEXT_EXTERNAL_SOURCE);
-            if (text == null) {
-                text = "";
-            }
-            int start = 0;
-            int end;
-            while ((end = text.indexOf('\n', start)) >= 0) {
-                this.addInfoRow(text.substring(start, end));
-                start = end + 1;
-            }
-            this.addInfoRow(text.substring(start));
+            super.modelBank.ipodTitleLabel.setText(ATIPServices.getHMIService().getText(TEXT_EXTERNAL_SOURCE));
         }
         super.modelBank.trackNameLabel.setText(this.isBluetooth() ? title : "");
         if (super.mediaPlayer.combiHandler != null) {
@@ -114,10 +96,6 @@ public class AudioStreamContent extends AbstractMultiMediaContent
     public void resetControls() {
     }
     
-    private void addInfoRow(final String text) {
-        super.modelBank.auxTrackInfoList.addRow(new ListCell[]{new IntegerListCell(0), new TextListCell(text), new TextListCell("")});
-    }
-
     public ButtonListener getHardKeyListener() {
         return this.isBluetooth() ? this.btKeys : null;
     }

@@ -1014,7 +1014,9 @@ Card 1098:
 - New `a2dp_dbg.txt` lines (`t= tag a b c`): `connev` type status state and `conn48` index busy count
   (`a2dp_connEvent`), `swrite` command slot result (`a2dp_streamWrite`), `iocb` type status active
   (`a2dp_ioCallback`), `connstate` state handle up, `trackchg`, `meta` devctl handle valid.
-- Still open: the blank track list instead of "-".
+- AUX screen: the `ListWidget` on a new list model (20012) showed nothing on 1097, neither the track rows nor the
+  lines of text 27193; why was not found. 1098 goes back to the stock `MultilineLabelWidget`, bound to
+  `ipodTitleLabel` (20126): text 27193 until a title arrives, then title, artist and album on three lines.
 
 Next/previous: the HMI's skip goes to the zone's `CGMmePlaybackImpl::skipOnPlay` (`FUN_083f793c`). With enhanced
 skip enabled (zone config) and play mode LIBRARY it runs `CGMmePlaybackSkipFSM`, which replays the one-row
@@ -1030,10 +1032,9 @@ only, one `CPMMEDirectedSyncDetailTr` (the CDC's `nowplaying` detail query, ctor
 controller's `m_8`, which only `setActive` wrote and nothing read (`setActive` is now empty). Its vtable copy wraps
 the result handler (`FUN_087cd438`, slot 5) and answers `responseTrackInfo` from the parsed row on every delivery,
 whatever the entry id, while Bluetooth is the active medium. `AudioStreamContent` requests it on activation and on
-`responseDetailInfo` sets `trackNameLabel` (cluster) and `auxTrackInfoList` (20012, new; model count 319). The AUX
-screen shows that list in the file-info tooltip's row style (title, artist, album, "-" when empty); other AUX sources
-get the lines of text 27193. Unconfirmed: that the DMS re-runs the live query when `mmetemp.nowplaying` changes, and
-that the phone sends AVRCP 1.3 metadata.
+`responseDetailInfo` sets `trackNameLabel` (cluster) and `ipodTitleLabel` (20126): title, artist and album on three
+lines ("-" when empty). Without a title, and for other AUX sources, it holds text 27193. Unconfirmed: that the
+DMS re-runs the live query when `mmetemp.nowplaying` changes, and that the phone sends AVRCP 1.3 metadata.
 
 The stack's SDP records (`avrc_sdpAdd`) said AVRCP 1.0 although it implements the 1.3 PDUs on both sides
 (`avctp_vendorCmd`, `avrcp_conn*`); they now say 1.3 (`0x0103`), so phones that gate metadata on the version send

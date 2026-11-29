@@ -1568,17 +1568,16 @@ public class MediaScreenBag1 {
     public static Screen mediaMvAuxMain(MediaScreenFactory mediaScreenFactory) {
         CursorBarWidgetEvolution cursorBarWidgetEvolution = new CursorBarWidgetEvolution(61, 79, 115, 321);
         cursorBarWidgetEvolution.setBitmaps(new int[]{8073, 8074, -1});
-        ListLineDescription listLineDescription = CommonWidgetTemplates.createDefaultLLD(1, new int[]{1, 1}, CommonWidgetTemplates.getDefault2ColListLineCellAttributes(), new int[]{10, 10}, null, null, new int[][]{{1, 0, 0, -1}, {3, 0, 0, -1}}, new int[]{1, 2});
-        ListWidget listWidget = new ListWidget();
-        listWidget.setLineDescriptions(new ListLineDescription[]{listLineDescription});
-        listWidget.setRecordSetColumn(0);
-        listWidget.setModelID(20012);
+        MultilineLabelWidget multilineLabelWidget = new MultilineLabelWidget();
+        multilineLabelWidget.setModelID(20126);
+        multilineLabelWidget.setFixedNumberOfRows(6);
         MenuWidget menuWidget = new MenuWidget(59, 92, 594, 321);
         menuWidget.setVisibleRows(6);
         menuWidget.notifyFocused(true);
         menuWidget.setToolTipTime(10000);
+        menuWidget.setCursorInitPos(5);
         menuWidget.add(cursorBarWidgetEvolution);
-        menuWidget.add(listWidget);
+        menuWidget.add(multilineLabelWidget);
         FishcanWidgetEvolution fishcanWidgetEvolution = new FishcanWidgetEvolution(0, 100, 60, 600, 362);
         fishcanWidgetEvolution.setBitmaps(new int[]{8121, 8122, 8123});
         fishcanWidgetEvolution.add(menuWidget);

@@ -418,7 +418,6 @@ extends AbstractModelBank {
     public ChoiceModelApp dataPlayingPlaylistChoice = new ChoiceModel(20350);
     public ListModelApp dataRepeatModeList = new ListModel(20041, 20028);
     public LabelModelApp dataTitleLabel = new LabelModel(20042);
-    public ListModel auxTrackInfoList = new ListModel(20012);
     public TooltipModelApp dataTrackInfoTooltip = new TooltipModel(20043);
     public ChoiceModelApp dataTrackInfoDisplayChoice = new ChoiceModel(20044);
     public LabelModelApp deleteFilenameLabel = new LabelModel(20046);
@@ -670,7 +669,7 @@ extends AbstractModelBank {
     public ButtonModelApp videofwFullscreenButton = new ButtonModel(20348, 20116);
 
     public MediaModelBank() {
-        super(2, 373, 319);
+        super(2, 373, 318);
         this.models[1] = (HMIModel)((Object)this.activeDiscLabel);
         this.models[2] = (HMIModel)((Object)this.activeDiscChoice);
         this.models[3] = (HMIModel)((Object)this.activeMediaChoice);
@@ -740,7 +739,6 @@ extends AbstractModelBank {
         this.models[350] = (HMIModel)((Object)this.dataPlayingPlaylistChoice);
         this.models[41] = (HMIModel)((Object)this.dataRepeatModeList);
         this.models[42] = (HMIModel)((Object)this.dataTitleLabel);
-        this.models[12] = (HMIModel)((Object)this.auxTrackInfoList);
         this.models[43] = (HMIModel)((Object)this.dataTrackInfoTooltip);
         this.models[44] = (HMIModel)((Object)this.dataTrackInfoDisplayChoice);
         this.models[46] = (HMIModel)((Object)this.deleteFilenameLabel);
