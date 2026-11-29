@@ -105,15 +105,14 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   p->b` against `p->b + (a + 8)` gives the data pointer r0 and the sum `(b + 8) + a`. The `ops` stack argument is
   loaded at entry into r9, which `struct dev_ops *f = ops;` reproduces.
 - `FUN_08079780` (graph devctl metadata get, `src/io-media-nvidia/park/graph_md_get.c`, goes at the start of
-  `graph_devctl_misc.c`): flow, frame and spill slots match. The frame is one struct (header, wide strings, `iov[49]`,
-  lengths, UTF-8 pointers) and the spill slots follow the declaration order `f, d, name, h, buf, k, total, mask`.
-  Left: scratch registers (bit index r3 and flags r6 in the original, r7/r3 in ours, the zero for `buf` in r6),
-  `&iov[k]` built as `k * 8 + fp + 88` instead of `@(r0,r14)`, the table loop's `t->max` reload, and the second
-  half not checked yet. A block-scoped `b = t->bit`, `t->bit` used directly and `unsigned short b` don't change the
-  scratch registers. With the length and pointer arrays inside the frame struct, cse relates `&strs` to a hoisted
-  `fp + 508` (`add #36`); as separate arrays loop.c hoists the bare `0x220`/`0x260` offsets into two more spilled
-  pseudos. The original keeps a hoisted `&strs`/`&lens` in slots 0x290/0x294 and also rebuilds `fp + 0x220` in r11
-  inside the loop for the `strs[i]` stores.
+  `graph_devctl_misc.c`): matches up to the string-length loop. The frame is one struct (header, wide strings,
+  `iov[49]`, lengths, UTF-8 pointers) and the spill slots follow the declaration order `f, d, name, h, buf, k, total,
+  mask`; `t->max` is read once into a local, the iov slot is `(char *)&md + k * sizeof *io + 88` (`&md.iov[k]` and
+  `md.iov + k` build `k * 8 + 88` and index off fp) and the mask test shifts `(unsigned)*mask`. Left: the original
+  hoists `&strs` (slot 0x290, read for `s - strs[i]`) and `&lens` (0x294, for the `lens[i]` store) and rebuilds `fp
+  + 0x220` in r11 for the `strs[i]` stores; ours hoists the split base `fp + 0x1fc` (stores at `+ 36`) and `&strs`,
+  builds `&lens` in place, and swaps `n` and the store base (r12/r11). Pointer locals for `strs`/`lens` after `mask`
+  add a third slot; `*(strs + i)`, a separate `s` store, `int i` and moving the `memset` don't help.
 - `FUN_0807ada0` (reader reply, iov gather over the read block chain, `src/io-media-nvidia/park/reader_reply.c`):
   same blocks and branches, registers permuted from the start (`rcvid` r12 for r13, the block r6 for r4, the
   hoisted `-8` r11 for r12). Two `mov #0` in the inner loop (`iov->len = 0` and `off = 0` in r0 and r5) suggest
