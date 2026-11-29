@@ -1811,7 +1811,10 @@ A builtin `memcpy` that calls a renamed function means the object was renamed af
 A library the vendor changed throughout goes in as a checked-in copy of the upstream files, edited to match
 (mme-becker's mpeg4ip in `src/mme-becker/mp4v2`). Code the binary lacks against a release is usually an older
 release, not a vendor deletion: date the base from the upstream history (CVS imports on GitHub keep per-file logs
-when the tarballs are gone) before editing. `-filepath=<dir>` preprocesses first and replaces the source
+when the tarballs are gone) before editing. Code the binary has beyond a release can be a distribution security patch of the era (libpng
+1.2.5's 2004 `all-patches`). A struct size that matches says little: check the field offsets the code reads before
+changing a header (libpng's `png_struct` size came out right with the wrong fields). `a == NULL && b == NULL` on two
+pointer types folds to `(a | b) == 0` only when `NULL` is `((void *)0)`; QNX's is `0`. `-filepath=<dir>` preprocesses first and replaces the source
 directory in the output with the original build directory, for the `__FILE__` in asserts (an expanded string by
 then, so the linemarkers alone are not enough). `-linkonce=<a,b>` keeps only those `.gnu.linkonce` sections (inline
 functions, vtables, typeinfo) and leaves the rest as undefined weak symbols, for the copies ld kept from an earlier
