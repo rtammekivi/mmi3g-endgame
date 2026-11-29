@@ -157,7 +157,8 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   (r11 in the original) and the found `MediaSetInputPosition` interface (r13) swapping registers. Declaration order,
   assignments instead of initialisers, `flt = (void *)(sp = 0)` and flipping the final `sp == 0` test don't change it.
   Ours has `sp` at 7 references (loop-weighted) against `a` at 4, so `sp` wins; `if (sp)` around the final call,
-  `continue`, a copy of `a` or of `sp` don't change the counts enough.
+  `continue`, a copy of `a` or of `sp` don't change the counts enough. Neither do block-local temps for the call
+  results, `goto out`, testing `sp` before the `flt` store, `register` on `a` or `sp`, or an early `return 0`.
 - `FUN_08085500` (format negotiation between two channels' ops, two 0x460-byte format structs on the frame,
   `src/io-media-nvidia/park/mm_format_negotiate.c`): register allocation. The original keeps the inner iterator's
   frame offset `0x8c0` in r12 and adds r14 at each call, and spills `sops` (frame 0x8dc). A plain `&diter` gives
