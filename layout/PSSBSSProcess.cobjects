@@ -128,6 +128,7 @@
 08060f6c src/PSSBSSProcess/sDataCtrl_DataCtrl_SysCallCB.c
 08060fb4 src/PSSBSSProcess/sDataCtrl_Common_EvntCB.c
 08061084 src/PSSBSSProcess/sDataCtrl_Common_RespCB.c
+080610d0 src/PSSBSSProcess/sDataCtrl_SendData_SysCallCB.c
 080612a8 src/PSSBSSProcess/sDataCtrl_Ctrl_ResetCB.c
 08061304 src/PSSBSSProcess/sDataCtrl_Common_AbortCB.c
 08061380 src/PSSBSSProcess/sDataCtrl_PhoneConnected_Evnt.c
@@ -142,6 +143,7 @@
 08062750 src/PSSBSSProcess/DataAccess_enumtabFromStr.c
 080627b0 src/PSSBSSProcess/DataAccess_enumFromStr.c
 08062b4c src/PSSBSSProcess/sDataAccess_ProtocolClose.c
+08063740 src/PSSBSSProcess/DataAccess_VCardParserInit.c
 0806388c src/PSSBSSProcess/DataAccess_VCardParserDeInit.c
 0806445c src/PSSBSSProcess/sDataAccess_Common_AbortCB.c
 08065c18 src/PSSBSSProcess/DataAccess_SendGCFResp.c
@@ -526,6 +528,7 @@
 080b4570 src/PSSBSSProcess/Unidb_GetDb.c
 080b4648 src/PSSBSSProcess/Unidb_exec.c
 080b4c08 src/PSSBSSProcess/Unidb_api.c
+080b4f0c src/PSSBSSProcess/DCtrl_GcfMsgMgr_Call_SendDataCB.c
 080b5490 src/PSSBSSProcess/DCtrl_GcfMsgMgr_Event_PhoneConnectedCB.c
 080b55e0 src/PSSBSSProcess/DCtrl_GcfMsgMgr_Event_PhoneDisconnectedCB.c
 080b5710 src/PSSBSSProcess/DCtrl_GcfMsgMgr_Event_StartupCB.c
@@ -575,12 +578,15 @@
 080b84cc src/PSSBSSProcess/DataAccess_Call_GetSystemStatusCB.c
 080ba1a0 src/PSSBSSProcess/DataAccess_Handle_IrmcEvntCB.c
 080ba200 src/PSSBSSProcess/DataAccess_Handle_FBusEvntCB.c
+080ba504 src/PSSBSSProcess/sDataAccess_Build_SyscallName.c
 080bad5c src/PSSBSSProcess/DataAccess_BssServiceRead_SendCall.c
 080baeb8 src/PSSBSSProcess/DataAccess_BssServiceReadAbort_SendCall.c
 080bb234 src/PSSBSSProcess/DataAccess_BssIrmcPull_SendCall.c
 080bb3c4 src/PSSBSSProcess/DataAccess_BssPBAP_PullPhoneBook_SendCall.c
 080bb5bc src/PSSBSSProcess/DataAccess_BssIrmcAbort_SendCall.c
 080bb6d4 src/PSSBSSProcess/DataAccess_BssPBAPAbort_SendCall.c
+080bb7ec src/PSSBSSProcess/DataAccess_BssFBusReadCB.c
+080bb8fc src/PSSBSSProcess/DataAccess_BssFBusL2cReadCB.c
 080bbce8 src/PSSBSSProcess/DataAccess_OppWrite_Call.c
 080bbfe4 src/PSSBSSProcess/sDA_BssOppWrite_respDataDecompFunc.c
 080bc64c src/PSSBSSProcess/sDA_StrToUpper.c
