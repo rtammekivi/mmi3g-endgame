@@ -84,6 +84,8 @@ Boundaries read from literals that `.rodata` holds twice, from `@GOTOFF` calls a
 - `service.c`: `send_Msg`, `sendInfoGCF`, `IOFSMedia_BT_regS`, `startTimer`, `stopTimer`, `IOFSMedia_BT_init`. The
   `wms_log` calls carry the original line numbers of `gcfstub.c` through `#line`.
 - `gcfstr.c`: `getMEDIASTATE_GCFSTR`, `getMEDIACOMMAND_GCFSTR`.
+- `call.c`: `create_GCFCommand_CALL`. Its `char dest[50] = "\0"` shares the two-byte constant of
+  `processMsgRESP`'s 150-byte array; the error arms are plain `return -1` (the result lives in the frame).
 - `send_cmd.c`: `waitResponse`, `send_CMD`.
 - `reader.c`: `sGCF_ReaderThread`.
 - `players.c`: `iofsmediabt_completion_callback`, `mediaBt_GetPlayerListCreateMsg`. The object has to grow in
@@ -126,19 +128,37 @@ Verified (the functions are in C):
   `VOLUME_DOWN` 10, `NEXT_GROUP` 11, `PREVIOUS_GROUP` 12. Media states: 0 `MEDIA_STATE_UNKNOWN`, 1 `PLAYING`, 2
   `PAUSED`, 3 `STOPPED`.
 
-Read from asm (`create_GCFCommand_CALL` at c808, the `str2*` tables, the driver unit):
+- `create_GCFCommand_CALL(dev, cmd)` builds `CALL IOFSMediaBT:<++callIDs> <dest> <params>;` and writes it with
+  `send_Msg`; it returns the byte count, or -1 when a struct call fails, the text is empty or nothing was written.
+  `<dest>` is the instance name plus a suffix, parameters come from `devctlData`:
+
+  | cmd | destination | parameters |
+  | --- | --- | --- |
+  | 1-12 | `_SendCommand` | `media_command=<getMEDIACOMMAND_GCFSTR(cmd)>` (identifier) |
+  | 13 | `_GetMediaState` | - |
+  | 14 | `_GetConnectionState` | - |
+  | 15 | `_GetListPlayerSettingAttributes` | `handle=<int data[0]>` |
+  | 16 | `_GetListPlayerSettingValues` | `handle=<int data[1]>`, `playerAttribId=<int data[0]>` |
+  | 17 | `_GetItemAttributes` | `scope=<scope2GCF(data[0])>` (identifier), `uid='<string data[1]>'`, `uid_counter=<int, device + 0x218>` |
+  | 18 | `_GetStreamInfo` | - |
+  | 19 | `_GetStreamChannelInfo` | - |
+  | 20 | `_GetDeviceInfo` | - |
+  | 21 | `_GetMediaPlayerSettings` | `attrib=<int data[0]>` |
+  | 22 | `_GetRole` | - |
+  | 23 | `_SetMediaPlayerSettings` | `attrib=<int data[0]>`, `value=<int data[1]>` |
+  | 26 | `MediaCtrl_GetMediaInstances` (no instance prefix) | - |
+  | 27 | `_SetEventDestination` | `destination='IOFSMediaBT'` (string) |
+
+  24, 25 and anything above 27 log `Undefined Command Parameter. Can not send any Command` and still send the call
+  without a destination.
+
+Read from asm (the `str2*` tables, the driver unit):
 
 - `result` values (`str2mediaResult`): `MEDIA_RESULT_NOT_ALLOWED` 0, `NOT_OPEN` 1, `NOT_SUPPORTED` 2, `OK` 3,
   `PARAMETER_ERROR` 4, `SYSTEM_ERROR` 5, `TIMEOUT` 6; the `mediaBt_*` calls go on only with 3.
   `CONNECTION_STATE_DISCONNECTED` is 0, the three `CONNECTED_*` states are not; `MEDIA_ROLE_PLAYER` is 1,
   `MEDIA_ROLE_HEADPHONE` 2.
 
-- Command numbers of `send_CMD`: 1-12 `_SendCommand` (`media_command`), 13 `_GetMediaState`, 14
-  `_GetConnectionState`, 15 `_GetListPlayerSettingAttributes` (`handle`), 16 `_GetListPlayerSettingValues`
-  (`handle`, `playerAttribId`), 17 `_GetItemAttributes` (`scope`, `uid`, `uid_counter`), 18 `_GetStreamInfo`, 19
-  `_GetStreamChannelInfo`, 20 `_GetDeviceInfo`, 21 `_GetMediaPlayerSettings` (`attrib`), 22 `_GetRole`, 23 set
-  player setting (`attrib`, `value`), 26 `MediaCtrl_GetMediaInstances`, 27 `_SetEventDestination`
-  (`destination='IOFSMediaBT'`). 24, 25 and anything else log `Undefined Command Parameter`.
 - Startup (`iofsmediabt_checkConnectedDevice`, run from the poll timer): 26, 27, 14, then only when connected 22,
   13, 20. A call that fails (-1) is logged (`GCF_HBWMS_GET_INSTANCIES`, `..._SET_EVENT_DESTINATION`,
   `..._GET_CONNECTIONSTATE`, `..._GET_ROLE`, `..._GET_DEVICE_INFO`) and ends the pass; nothing is mounted.

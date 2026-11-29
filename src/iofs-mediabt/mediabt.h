@@ -47,6 +47,8 @@ struct gcf_fv {
 struct mediabt_dev {
 	char					_pad0[0x80];
 	struct mediabt			*bt;
+	char					_pad1[0x218 - 0x84];
+	int						uid_counter;
 };
 
 struct device_info {
@@ -60,6 +62,16 @@ struct player_setting {
 	int						attrib;
 	int						value;
 	int						result;
+};
+
+struct setting_list {
+	int						attrib;
+	int						handle;
+};
+
+struct item_ref {
+	int						scope;
+	char					*uid;
 };
 
 struct media_role {
@@ -138,6 +150,7 @@ int str2MediaType(const char *s);
 int str2ConnState(const char *s);
 int str2MediaState(const char *s);
 const char *scope2GCF(int scope);
+const char *getMEDIACOMMAND_GCFSTR(unsigned command);
 char *StarRec_PAL_strcpy(char *dst, const char *src);
 int StarRec_PAL_strcmp(const char *a, const char *b);
 int StarRec_PAL_strlen(const char *s);

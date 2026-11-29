@@ -175,6 +175,7 @@ object settings .text 0000b23c 0000b470 .rodata 000157e0 00015938
 object instances .text 0000b5f0 0000bf7c .rodata 00015a40 00015e94
 object service .text 0000bf7c 0000c4b4 .rodata 00015e94 000161f8
 object gcfstr .text 0000c6d0 0000c808 .rodata 00016344 00016364
+object call .text 0000c808 0000d330 .rodata 00016364 00016754
 object send_cmd .text 0000d5ac 0000d710
 object reader .text 0000e584 0000e7d8 .rodata 00017010 000170c0
 object players .text 0000e7d8 0000ea64 .rodata 000170c0 00017190

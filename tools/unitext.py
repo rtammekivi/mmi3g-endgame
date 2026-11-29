@@ -37,6 +37,8 @@ def main():
             rename[lines[i + 1][:-1]] = shared[text]
             used.add(text)
             i += 3
+            while i < len(lines) and lines[i].startswith("\t.string\t"):
+                i += 1
             if i < len(lines) and re.fullmatch(r"\t\.zero\t\d+", lines[i]):
                 i += 1
             continue
