@@ -8,9 +8,13 @@ int xml_is_name(const char *s, unsigned n)
 {
     if (!(_Ctype[*s] & 0x212) && *s != '_' && *s != ':')
         return 0;
-    while ((n == 0 || --n != 0) && *++s) {
-        if (!(_Ctype[*s] & 0x232) && *s != '.' && *s != '-' && *s != '_' && *s != ':')
-            return 0;
+    if ((n == 0 || --n != 0) && *++s) {
+        do {
+            if (!(_Ctype[*s] & 0x232) && *s != '.' && *s != '-' && *s != '_' && *s != ':')
+                return 0;
+            if (n != 0 && --n == 0)
+                break;
+        } while (*++s);
     }
     return 1;
 }

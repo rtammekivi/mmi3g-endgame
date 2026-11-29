@@ -1,5 +1,5 @@
 /* asmtree-cflags: -gcc=q3.3 -O2 -fomit-frame-pointer -frename-registers */
-/* asmtree-syms: __ashldi3=0x08295020 */
+__asm__(".set __ashldi3, FUN_08295020");
 static inline bool NV_FAILED(int r) { return r < 0; }
 
 struct NvGuid {
@@ -67,7 +67,7 @@ int CNvAsfParser::ExtContent(NvAsfExtContent *o)
     if (NV_FAILED(r) || r == 1)
         return r;
     r = Alloc(o->count * sizeof(NvAsfExtEntry));
-    if (NV_FAILED(r) || r == 1)
+    if (NV_FAILED(r) || __builtin_expect(r == 1, 0))
         return r;
     o->entries = (NvAsfExtEntry *)alloc;
     for (unsigned i = 0; i < o->count; i++) {

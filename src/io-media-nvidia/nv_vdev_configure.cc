@@ -35,7 +35,7 @@ int NvVdev::configure(int *a)
         obj = 0;
     }
     r = nv_vdev_obj_create(*a, &obj);
-    if (r)
+    if (__builtin_expect(r != 0, 1))
         return r;
     r = obj->configure(a);
     if (r)

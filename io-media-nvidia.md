@@ -106,11 +106,6 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   r5, and sums `(a + 8) + b`; every order of the `p`/`data`/`value` locals, `(char *)(p + 1)` and `sizeof + p->a +
   p->b` against `p->b + (a + 8)` gives the data pointer r0 and the sum `(b + 8) + a`. The `ops` stack argument is
   loaded at entry into r9, which `struct dev_ops *f = ops;` reproduces.
-- `FUN_0807a580` (io-media dcmd lookup, `src/io-media-nvidia/park/dcmd_lookup.c`): registers and layout match;
-  the two `io_log(mod, 3, fmt, x)` failures cross-jump the wrong way round. The original keeps the invalid-dcmd
-  call and sends the not-null-terminated one into it (`bra 0x807a5c8`); `goto fail` from both, an if/else chain
-  ending in one `return 0`, and `do { ... break; } while (0)` (adds loop weight, wrong registers) all redirect the
-  first call into the second.
 - `FUN_08079780` and `FUN_08079e60` (graph devctl metadata get/set, 0x2a0 and 0x130 byte frames with UTF-8
   conversion of 16 string slots): not tried yet.
 - `FUN_0807ada0` (reader reply, iov gather over the read block chain, `src/io-media-nvidia/park/reader_reply.c`):
@@ -120,16 +115,8 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   list unlink all spill the iov array (frame 0x84).
 - `FUN_0807b2e0` (io_unblock, `src/io-media-nvidia/park/io_unblock.c`): identical but for `ctp` (r10 for r11) and
   the `_RESMGR_NOREPLY` result (r11 for r10) swapping call-saved registers. Operand order of the rcvid compare,
-  `unsigned`/`register`/cast on the result and an extra `ctp` copy change nothing.
-- `FUN_0807c0e0` (main, `src/io-media-nvidia/park/main.c`): identical but for the server address 0x08380808. The
-  original loads it once into r8 for `mm_server_init` and reads `dpp` as `@(r0,r8)`; ours loads it straight into
-  r4 and rematerialises it for `dpp`. A `srv` local (plain, `register`, set before `parse_options` or inside the
-  call), `server.dpp`, an absolute address and a `d_08380800` struct holding `got_signal`, the stats flag and the
-  server change nothing or make it worse.
-- `FUN_0807f480` (XML name check, `src/io-media-nvidia/park/xml_name.c`): the original's `while` loop is rotated,
-  with the exit test (`n == 0 || --n`, then `*++s`) copied above the loop and the `_Ctype` and `0x232` loads hoisted
-  between; ours keeps one test at the bottom behind a `bra`. `!n || --n`, a `for`, `> 0`, a `char` local, an
-  `unsigned` length and a hand-rotated `if (...) do { } while (...)` (rethreaded into a mid-loop entry) don't help.
+  `unsigned`/`register`/cast on the result and an extra `ctp` copy change nothing; nor do setting the result after
+  the declarations or an `else` arm that resets it (that adds a load).
 - `FUN_0807fa40` (XML PI node, `src/io-media-nvidia/park/xml_pi.c`) and `FUN_0807fb00` (XML text node,
   `src/io-media-nvidia/park/xml_add_text.c`): both keep each `mbuf_append` result in a call-saved register
   (`mov r0,r9`) that nothing reads, and that register is the dead string parameter's. Ours drops the copy and
@@ -144,10 +131,6 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   original also saving r13, which nothing uses. The unused 8-byte frame is the `tmp[8]` array. Moving `d`/`p` to
   function scope, a `tmp[4]` plus an unused `int`, and the swap flag in `fcc` itself (that makes it `movt`) don't
   add r13.
-- `FUN_08083160` (queue filter setup, `src/io-media-nvidia/park/mmf_add_queue.c`): identical but for
-  cross-jumping. The original has the attach and output-channel error logs both jump into the input-channel log's
-  `mov #2,r5; jsr`. Ours merges the attach log into the output log's call instead, and the output log keeps its
-  own. Gotos to a shared `fail:` and a nested `if (ch) { if/else if/else } else` give the same result.
 - `FUN_080835a0` (charconvert controller init, `src/io-media-nvidia/park/charconvert_init.c`): register allocation.
   The original loads the addresses of the `d_0838098c`/`d_08380990` hook pointers into r8 before each `dlsym` call
   and keeps the dll handle in r12, the node in r11 and the path in r10. Ours stores through r1 after the call and is
@@ -181,10 +164,6 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   frame offset `0x8c0` in r12 and adds r14 at each call, and spills `sops` (frame 0x8dc). A plain `&diter` gives
   `sops` the register and a 0x8d8 frame. `int *dp = &diter` in the outer loop gets the frame and spills right but
   holds the full address. Assignment and declaration order, loop forms, `memcpy` and a one-element array don't help.
-- `FUN_080887a0` (default media allocator release, `src/io-media-nvidia/park/mm_alloc_release.c`): ours keeps
-  `&a->mutex` in its own register and saves r11; the original recomputes `a + 8`/`a + 16` each time. It also has a
-  stray `tst r1,r1` in the delay slot after `a->used = e->next`. Loading `b->desc` before the lock, if/else and goto
-  forms, a dead test and `(char *)a + 8` don't help; reloading `a` before signal/unlock adds loads.
 - `FUN_08088960` (AOI config loader, `src/io-media-nvidia/park/aoi_load.c`, 2.95 `-O1`; `-O2` turns the first loop
   into a pointer walk): the original indexes the static table with the spilled `ret` slot (`mov.l @(4,r14),r0;
   mov.l @(r0,r1),r4`) where ours folds it to `@r1`, and reloads `strcmp` at each call where ours keeps it in a
@@ -218,9 +197,6 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
 - `FUN_0808b920` (CDDA read loop with retries, `src/io-media-nvidia/park/cdda_streamer_read.c`): the original keeps
   `lba` in r13 and spills `nsectors` to @16; ours spills `lba` and keeps `nsectors` in r12, a 48 vs 44 byte frame.
   `mtx`/`cam` locals, `register`, declaration order and forms of the min don't help.
-- `FUN_0808bea0` (CDDA stream info, `src/io-media-nvidia/park/cdda_info.c`): the original builds the fourcc
-  `0x43000000 | (68 << 16) | (68 << 8) | 'P'` at run time from `mov #68` in each branch; ours folds it. A `'D'`
-  local, an inline `mk4cc`, a statement expression, a `long long` cast and `+` all fold or hoist the 68.
 - `FUN_0808f6a0`, `FUN_0808f780` (MPEG audio header bitrate/rate and frame length,
   `src/io-media-nvidia/park/mpa_header.c`): register allocation in the first ~15 instructions. The original computes
   `b & 6` as `mov #6,r1; and b,r1` and in `0808f6a0` copies `rate` into r8 and keeps `m25` in r5; ours uses `and
@@ -352,10 +328,8 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   0x82b8c84).
 - The declaration order of member-pointer locals (`nv_adec_get_info.cc`: `m`, `t`, `p`) picks which of two
   scratch registers gets each address temporary, even when the locals are used in another order.
-- `FUN_080e2c80` (vdev configure, `src/io-media-nvidia/park/nv_vdev_configure.cc`): as member `NvVdev::configure`
-  with `goto fail`, normalized-identical but for 4 prologue lines: the original copies `this` to r9 then r10 and adds
-  64 to r10; ours puts `this + 64` in r9. Free-function forms, locals, casts, an inline `reset()`, `void` release
-  and regmove/schedule/gcse/rename flags don't help.
+- Vdev configure (`nv_vdev_configure.cc`): member `NvVdev::configure` with `goto fail`; the success test
+  `__builtin_expect(r != 0, 1)` puts `this` in r9 and `this + 64` in r10.
 - `-fno-regmove` also fixes an early `sts.l pr` (`nv_buf_queue.cc`, `nv_ctl_stop.cc`).
 - NV source C++ (`nv_stream_src*.cc`, `nv_src_*.cc`): the `mov #-31; shld; tst` error test needs NV_FAILED on every
   test in the function, the first too (`__builtin_expect(NV_FAILED(r), 1)` on early returns), since combine folds
@@ -388,9 +362,8 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   `T **`; `if (t != A) { if (__builtin_expect(t != B, 0)) return err; v = ...; } else v = ...;` gives an out-of-line
   block plus shared store; merging conditions into one `||` gives a shared `mov #0,r0` exit.
 - `FUN_080e9260` (TS open/probe, `src/io-media-nvidia/park/nv_ts_open.cc`): flow decoded, ~490 lines off; the original
-  puts the first `open()` success path out of line and hoists `-31` into r9. `FUN_080e95c0` (TS seek,
-  `nv_ts_seek.cc`): 63 normalized lines; `this` in r14 and the `FUN_080e9c60` address rematerialised in the PCR loop
-  where ours hoists it and spills `this`. `FUN_080e97e0` (TS process, `nv_ts_process.cc`): a member with host inlines
+  puts the first `open()` success path out of line and hoists `-31` into r9. TS seek (`nv_ts_seek.cc`) needs
+  `-fno-strict-aliasing` and `__builtin_expect(pos < s->i.first, 1)`. `FUN_080e97e0` (TS process, `nv_ts_process.cc`): a member with host inlines
   and a `{ Fail(r); goto out; }` per site is 19 raw lines off: the original loads demux after rp/rlen before `parse`.
   `-fno-strict-aliasing` fixes that but breaks the NvPtr release order.
 - `FUN_080ebb60` (PS trick-play process, `src/io-media-nvidia/park/nv_ps_src_process.cc`): blocks match; the original
@@ -499,9 +472,9 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   separate declaration once used three or more times. libgcc helpers are `.set` aliases (`__ashldi3, FUN_08295020`),
   not asmtree-syms.
   Object parsers whose original copies the object pointer before the last field `add` take it as `T *const o`
-  (`nv_asf_codec_name.cc`, `nv_asf_content_desc.cc`, `nv_asf_guid_name*.cc`). Parked in `src/io-media-nvidia/park/`,
-  all a few instructions off: `FUN_0811b2a0` (`nv_asf_ext_content.cc`, `this` in r9 vs r10),
-  `FUN_0811b6c0`/`FUN_0811b860` (`nv_asf_bitrate.cc`, an inline u16 read into a stack local and argument order
+  (`nv_asf_codec_name.cc`, `nv_asf_content_desc.cc`, `nv_asf_guid_name*.cc`); extended content
+  (`nv_asf_ext_content.cc`) has `__builtin_expect(r == 1, 0)` on its first test. Parked in
+  `src/io-media-nvidia/park/`, all a few instructions off: `FUN_0811b6c0`/`FUN_0811b860` (`nv_asf_bitrate.cc`, an inline u16 read into a stack local and argument order
   before `ReadAStr`), `FUN_0811c8a0` (`nv_asf_priorities.cc`, `mov #2,r0` order, set before scheduling).
   `-fno-regmove` fixes objects whose original computes a field address afresh for the last call
   (`nv_asf_obj_bytes.cc`).
@@ -514,7 +487,8 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
 - NV ES demux (`NvEsDmx`, `nv_es_*.cc`): `NvEsInfo` (88 bytes) at 0, name 0x58, need_hdr 0x70, mode 0x84, per-stream
   obj 0x90, rate 0xa0 (float), type 0xa8 (5 = closed), eos 0xc0, pos 0xd0. `Reset()` needs `throw()` or the ctor gets
   SjLj. `FUN_081211a0` (Read, `src/io-media-nvidia/park/nv_es_demux_read.cc`): `p`/`this + 64` swap r8/r9.
-  Seek (`nv_es_seek.cc`) takes `NvEsDemux *const d`. `FUN_08122080` (MP4 track select, `park/mp4_select_tracks.cc`): `count` pointer in r12 vs r14.
+  Seek (`nv_es_seek.cc`) takes `NvEsDemux *const d`; MP4 track select (`mp4_select_tracks.cc`) has
+  `__builtin_expect(mp4_track_count(f, &n) != 0, 0)`.
 - CNvMpegPsParser (vtable 0x82b2378, `nv_mpeg_ps_parser_*.cc`, `nv_ps_parser_*.cc`): sink at 0x190, state 0x198, input
   buffer 0x1a0 (0x800), 64-bit times 0x9bc-0xa04, video streams 0xae8 (8 x 32), audio 0xbe8 (28 each). Parked, best
   drafts in `src/io-media-nvidia/park/nv_mpeg_ps_parser.cc` and `park/nv_ps_parser.cc`: `FUN_08122780` (Init: `cur_off`
@@ -530,8 +504,8 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   original's `NV_SUCCEEDED(r)` after some calls is `not; mov #-31; shld; tst` where every spelling tried gives
   `not; cmp/pz`: parked `FUN_08128560` (find, `park/nv_ps_stream_find.cc`), `FUN_08129bc0` (MPEG-2 PES header,
   `park/nv_ps_stream_mpeg2_header.cc`). Also parked: `FUN_08128c40` (system header, shared 0x8000000a/0x80000013
-  exits), `FUN_081297e0` (ReadPts, `out`/`p[4]` swap r10/r11), `FUN_08129900` (MPEG-1 header, ~290 lines: `b == 0xff`
-  becomes a signed compare).
+  exits), `FUN_08129900` (MPEG-1 header, ~290 lines: `b == 0xff` becomes a signed compare). ReadPts
+  (`nv_ps_stream_pts.cc`) has `__builtin_expect(..., 0)` on the first marker-bit test.
 - CNvH264dec (`nv_h264dec_*.cc`, vtable d_082b29cc; bases at 0, thread +4, interface +68): owner 72, decoder 76,
   event 80, free queue 88, message queue 92, params[11] 0x8c, flushing 184. `__builtin_memset` on params gives the
   alternating zero stores; queue instances want `q->buf[q->wr] = *v; q->wr++;`. `FUN_0812ad20` (SetParam,

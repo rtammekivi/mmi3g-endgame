@@ -55,7 +55,7 @@ int NvMpegPsStreamParser:: ReadPts(long long *out, unsigned off)
 {
     unsigned char *p = (unsigned char *)cur + off;
     if (__builtin_expect(p + 5 <= (unsigned char *)end, 1)) {
-        if ((p[0] & 1) == 0 || (p[2] & 1) == 0 || (p[4] & 1) == 0)
+        if (__builtin_expect((p[0] & 1) == 0, 0) || (p[2] & 1) == 0 || (p[4] & 1) == 0)
             return 0x8000000a;
         long long t = (long long)(p[0] & 0x0e) << 29 | (long long)p[1] << 22 | (long long)(p[2] & 0xfe) << 14
                 | (long long)p[3] << 7 | (unsigned long long)(p[4] & 0xfe) >> 1;
