@@ -385,6 +385,7 @@
 080d5500 src/io-media-nvidia/h264dec_set_time.cc
 080d55a0 src/io-media-nvidia/h264dec_configure.cc
 080d6240 src/io-media-nvidia/h264dec_tcf.cc
+080d6800 src/io-media-nvidia/wmadec_configure.cc
 080d68c0 src/io-media-nvidia/wmadec_set_time.cc
 080d6e00 src/io-media-nvidia/wmadec_release.cc
 080d7860 src/io-media-nvidia/mpadec_data.cc

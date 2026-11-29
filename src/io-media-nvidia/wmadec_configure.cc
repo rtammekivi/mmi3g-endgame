@@ -12,7 +12,7 @@ struct NvNotify {
 struct NvSinkInfo {
     int x0;
     int x4;
-    int x8;
+    union { int x8; };
     short x12;
     short x14;
     int x16;
