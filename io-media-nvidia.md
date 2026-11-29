@@ -138,10 +138,6 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   and keeps the dll handle in r12, the node in r11 and the path in r10. Ours stores through r1 after the call and is
   one call-saved register short. Moving the success path before the log, `||` chains, separate assignment and test,
   and `goto` all give the same allocation.
-- `FUN_08083b40` (int set collect, `src/io-media-nvidia/park/intset_collect.c`, 2.95 `-O2`): identical but for the
-  array (r9 in the original) and the count (r10) swapping registers. The order of the local declarations, plain
-  assignments instead of initialisers, `int n`, `v[n] = val; n++`, `n % 4`, `sizeof *v`, and `for (;;)` or
-  `while (!next())` loops change nothing.
 - `FUN_08083f20` (event route build, called from `MmFinalizeGraph`, `src/io-media-nvidia/park/event_routes.c`, 2.95
   `-O2`): same instructions, but call-saved registers rotated (graph r10, event r12, inner index r13, buffer cursor
   r11 in the original; ours r11, r13, r10, r12) and the spilled `i * 28` offset and `first` flag swap their slots
