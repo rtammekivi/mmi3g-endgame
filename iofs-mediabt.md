@@ -140,13 +140,14 @@ Read from the asm and Ghidra's output unless a function is listed under "In C".
   with the current call id goes to `processMsgRESP`, type 4 (`EVNT`) to `processMsgEVNT`.
 - `create_GCFCommand_CALL` suffixes: `_SetEventDestination` (`destination`), `_GetStreamChannelInfo`,
   `_GetStreamInfo`, `_GetItemAttributes` (`scope`, `uid`, `uid_counter`), `_GetListPlayerSettingValues`
-  (`handle`, `playerAttribId`), `_SetMediaPlayerSettings` (`attrib`, `value`), `_GetRole`,
-  `_GetListPlayerSettingAttributes` (`handle`), `_GetConnectionState`, `_GetMediaState`, `_SendCommand`
-  (`media_command` = `MEDIA_COMMAND_STOP`, `PREVIOUS`, `FASTFORWARD`, `START`, `PAUSE`, `RESUME`, `REWIND`,
-  `VOLUME_UP`, `VOLUME_DOWN`, `NEXT_GROUP`, `NEXT`, `PREVIOUS_GROUP`), `_GetMediaPlayerSettings` (`attrib`),
-  `_GetDeviceInfo`, `_GetMediaPlayers`.
-- `mediaBt_*` suffixes: `_GetItemList` (`scope`, `start_item_num`, `num_items`; player list with scope
-  `MEDIA_SCOPE_PLAYERLIST`, folders with the browsed scope; answers `uid_counter`, `player_list` of
+  (`handle`, `playerAttribId`), `_GetRole`, `_GetListPlayerSettingAttributes` (`handle`),
+  `_GetConnectionState`, `_GetMediaState`, `_SendCommand` (`media_command` = `MEDIA_COMMAND_STOP`, `PREVIOUS`,
+  `FASTFORWARD`, `START`, `PAUSE`, `RESUME`, `REWIND`, `VOLUME_UP`, `VOLUME_DOWN`, `NEXT_GROUP`, `NEXT`,
+  `PREVIOUS_GROUP`), `_GetMediaPlayerSettings` (`attrib`), `_GetDeviceInfo`. One more call sets a player
+  setting (`attrib`, `value`); `processMsgRESP` also knows the answers `_SetMediaPlayerSettings` and
+  `_GetMediaPlayers`, whose senders were not traced.
+- `mediaBt_*` suffixes: `_GetItemList` (`scope` = `MEDIA_SCOPE_FILESYSTEM`, `SEARCH`, `NOWPLAYING` or
+  `PLAYERLIST` through `scope2GCF`, `start_item_num`, `num_items`; used for the player list and for folders; answers `uid_counter`, `player_list` of
   `player_name`/`player_id`, or `item_list` of `item_type`/`item_name`/`uid`), `_ChangePath` (`direction` =
   `MEDIA_DIRECTION_UP`/`DOWN`, `uid`, `uid_counter`), `_SetBrowsedPlayer` (`player_id`; answers `num_items`,
   `uid_counter`, `folder_list`), `_PlayItem` (`scope`, `uid`, `uid_counter`), `_GetCapabilities` (`player_id`;
