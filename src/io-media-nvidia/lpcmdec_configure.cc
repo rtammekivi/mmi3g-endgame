@@ -46,10 +46,10 @@ struct NvMedia {
 struct NvFmtReq {
     char pad[8];
     int x8;
-    short x12;
+    short chans;
     short pad14;
-    int x16;
-    short x20;
+    int rate;
+    short bits;
     short pad22;
     char pad24[32];
     NvSinkVt *x56;
@@ -68,10 +68,10 @@ int lpcmdec_configure(NvMedia *m, const NvFmtReq *const r)
     if (err >= 0 && p->sink) {
         NvSinkInfo info;
         info.x0 = r->x56;
-        info.x8 = r->x16;
-        info.x14 = r->x20;
+        info.x8 = r->rate;
+        info.x14 = r->bits;
         short *__restrict__ p12 = &info.x12;
-        *p12 = r->x12;
+        *p12 = r->chans;
         const short *__restrict__ r68 = &r->x68;
         short *__restrict__ p16 = &info.x16;
         *p16 = *r68;

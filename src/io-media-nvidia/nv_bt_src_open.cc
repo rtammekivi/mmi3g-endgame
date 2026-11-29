@@ -79,10 +79,10 @@ struct NvBtSrc {
     int x8c;
     NvStr name;
     int fmt;
-    int size;
-    int a;
-    int b;
-    int c;
+    int codec;
+    int chans;
+    int bits;
+    int rate;
     char queue[4];
 };
 
@@ -93,12 +93,12 @@ struct NvBtPair {
 };
 
 struct NvBtInfo {
-    int size;
+    int codec;
     int x4;
     int x8;
-    int a;
-    int c;
-    int b;
+    int chans;
+    int rate;
+    int bits;
     int pad[8];
     int valid;
 };
@@ -147,11 +147,11 @@ int nv_bt_src_one(NvBtSrc *s)
 int nv_bt_src_get_info(NvBtSrc *s, NvBtInfo *i) __asm__("FUN_080f5ce0");
 int nv_bt_src_get_info(NvBtSrc *s, NvBtInfo *i)
 {
-    i->size = s->size;
+    i->codec = s->codec;
     i->x8 = 0;
-    i->b = s->b;
-    i->a = s->a;
-    i->c = s->c;
+    i->bits = s->bits;
+    i->chans = s->chans;
+    i->rate = s->rate;
     i->valid = 1;
     return 0;
 }
