@@ -1074,6 +1074,22 @@ Card 1098:
     stack does not have.
   - So the 3G+ `a2dp_player` is the iPod-style mediafs control path plus a Bluetooth audio input, and
     `iofs-mediabt` must answer `0x40010e6e` with the stream device and provide `.FS_info./control`.
+- Review of the `/fs/avrcp` path in our io-media (2026-11-29, read against the stock binary; never run):
+  - The graph allocation: the word at `0x08057778` is the `mov.w` literal `0x0ef8` that `nVAudio_create` passes to a
+    one-element `calloc` (`0x080576b4`); no other allocation uses that size. `0x1998` there is sound.
+  - Fixed: a second SETDEVICE, or one whose attach failed (no phone yet), left the first status thread running
+    with its device open and started another on the same state. `avrcp_set_device` now closes what is open first
+    and closes again when the attach fails.
+  - Fixed: the thread slept up to 1 s for the metadata event with `bt_mutex` held, which stalls the mediafs notify
+    thread and the teardown; the mutex is released around the delay and the event.
+  - Locking as read: the mediafs device functions take no lock themselves except `mdev_open` (takes the mutex and
+    waits on the condvar) and `mdev_stop` (expects it held: unlock, join, lock). `attach_input` and the new
+    command path lock `stop_mutex` themselves, so the dispatcher does not hold it at SETDEVICE or a command; that
+    it does not hold it at the graph free either (the thread is joined there, and waits on `stop_mutex`) is assumed,
+    as it is for the stock thread.
+  - Open: the thread holds `stop_mutex` and `bt_mutex` across the device calls, as on 3G+; a module call that waits
+    for the stack (up to 30 s in `send_CMD`) blocks play, attach and commands for that long. A thread that ends
+    because the device is gone leaves the path marked open until the graph is freed.
 - What wiring the 3G+ setup into 3G High needs, by component:
   - `iofs-mediabt.so`: built for 3G High's libraries (`libgcf_core`, `libtools_common`, `libxml2` are not in the
     3G High image) and talking to our stack's media service, whose calls are one generation older

@@ -332,8 +332,10 @@ void *a2dp_avrcp_thread(void *arg)
         mutex_unlock_dbg(c->stop_mutex, msg_gr_stop_mutex);
         if (meta && (c->ev_flags & 2) && v->open) {
             TRACE(0, fmt_trace, "METADATA EVENT OUT!!!");
+            mutex_unlock_dbg(c->bt_mutex, msg_gr_bt_mutex);
             delay(wait);
             iom_emit_event(c->owner, 14, 0, 0);
+            mutex_lock_dbg(c->bt_mutex, msg_gr_bt_mutex, src_file, 940);
             wait = 100;
         }
         meta = 0;

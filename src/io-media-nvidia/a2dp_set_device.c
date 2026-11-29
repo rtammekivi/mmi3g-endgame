@@ -88,9 +88,12 @@ static int avrcp_set_device(struct a2dp *c, const char *device)
     struct avrcp_graph *g = (struct avrcp_graph *)c;
     struct avrcp *v = AVRCP(c);
     char name[1024 + 8];
+    int state = g->state;
     int fd;
     int i;
 
+    if (v->started || v->open)
+        a2dp_avrcp_close(g);
     if (v->ctl) {
         close(v->ctl - 1);
         v->ctl = 0;
@@ -124,6 +127,8 @@ static int avrcp_set_device(struct a2dp *c, const char *device)
     strcat(name, v->stream);
     if (attach_input(c, name, 1, 0) != 0) {
         TRACE(fmt_trace, msg_input_attach_failed);
+        a2dp_avrcp_close(g);
+        g->state = state;
         return -1;
     }
     TRACE(fmt_trace, msg_input_attached);
