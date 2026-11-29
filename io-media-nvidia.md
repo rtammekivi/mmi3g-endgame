@@ -121,10 +121,6 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   r4 and rematerialises it for `dpp`. A `srv` local (plain, `register`, set before `parse_options` or inside the
   call), `server.dpp`, an absolute address and a `d_08380800` struct holding `got_signal`, the stats flag and the
   server change nothing or make it worse.
-- `FUN_0807f480` (XML name check, `src/io-media-nvidia/park/xml_name.c`): the original's `while` loop is rotated,
-  with the exit test (`n == 0 || --n`, then `*++s`) copied above the loop and the `_Ctype` and `0x232` loads hoisted
-  between; ours keeps one test at the bottom behind a `bra`. `!n || --n`, a `for`, `> 0`, a `char` local, an
-  `unsigned` length and a hand-rotated `if (...) do { } while (...)` (rethreaded into a mid-loop entry) don't help.
 - `FUN_0807fa40` (XML PI node, `src/io-media-nvidia/park/xml_pi.c`) and `FUN_0807fb00` (XML text node,
   `src/io-media-nvidia/park/xml_add_text.c`): both keep each `mbuf_append` result in a call-saved register
   (`mov r0,r9`) that nothing reads, and that register is the dead string parameter's. Ours drops the copy and

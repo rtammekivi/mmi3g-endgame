@@ -118,6 +118,7 @@
 0807ee20 src/io-media-nvidia/mediafs_buf.c
 0807f060 src/io-media-nvidia/xml_node.c
 0807f3a0 src/io-media-nvidia/xml_error.c
+0807f480 src/io-media-nvidia/xml_name.c
 0807f500 src/io-media-nvidia/xml_unescape.c
 0807f700 src/io-media-nvidia/xml_escape.c
 0807f960 src/io-media-nvidia/xml_tree.c
