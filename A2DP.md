@@ -1004,13 +1004,42 @@ Card 1098:
   the non-seekable branch logs `setrate live` to `iom_dbg.txt`.
 - A file's first SetSpeed also stops the clock, flushes the decoder and restarts both; Bluetooth only gets the rate
   change on an avsync that sat at 0 since Configure. Whether the DSP resumes from that is not known.
-- CD audio is not a no-timestamp example: `cdx_demux::get_format` returns type 31, the LPCM decoder, not
-  `cddadec_data`, and both CD demux reads (`0x081a408c`, `0x080f43c2`, read from the asm by a second audit, not
-  rechecked) stamp a 90 kHz time on every block. So a working PCM source sends a type-2 packet before each block
-  and Bluetooth sends none. If the DSP avsync holds output until a first timestamp, that is the same stall.
-- Switch for that, no reflash: while `/HBpersistence/a2dp_pts` exists, `dsp_send_data` gives every block that has
-  no time one from the bytes sent so far at 176400 B/s (44.1 kHz 16-bit stereo; wrong for SBC). `touch` it over
-  serial and start the track again.
+- What a working PCM source does, from the functions moved to C on `source` for this (`nv_fk_src_attach.cc`,
+  `au_clock_ctor.cc`, `dsp_decoder_load.cc`, `dsp_ti_codec_init.cc`, `nv_cdda_demux_read.cc`,
+  `nv_cdda_src_read.cc`; byte-identical build):
+  - Decoder Open loads the codec in this order: codec command 0 (load), 2 (init, a = the mode's id; the reply
+    gives the ring size), 29 (a = channel), reset (`x98 = 1`), 4 (start), then the clock's attach: DSP boot,
+    `gt_avsync` created, Attach (avsync command 24), Start (25 with a = 4, then 4). No sync or use-PTS flag goes to
+    the DSP, and nothing depends on the tag but the codec type and the poll time (8000 for PCM, 156250 for SBCDEC).
+  - CD and the generic file demux return 0 from their format call like Bluetooth, so they too start the decoder in
+    Configure and get `SetRate(0.0f)` (avsync 25, a = 0) right after. The speed 0 after start is not Bluetooth's alone.
+  - Their first SetSpeed then does clock Stop (avsync 7, abort), demux stop, decoder Flush (codec abort and reset,
+    so the next block is "first after reset" and sends codec command 11), seek, clock Start, `SetRate` (25, a = 4),
+    demux start.
+  - CD (`CCddaDemux`, the class `cdda:` URLs use) reads one sector (2352 bytes) per buffer and stamps every one:
+    `t0 = (pos >> 2) * 90000 / 44100` from the byte position, no clock and no start offset; `t1 = pos`. Stock
+    Bluetooth sets `t0 = 0` and `t1 = 0` on every 64 KB buffer.
+  - The host cannot set the DSP's clock (`nvTiAVSyncSetClock` is an empty stub) and reads it only for a drift probe
+    once a minute (`fk_rate_probe`), so the timestamps in the data are all the DSP has.
+- 1098 start for Bluetooth, mirroring that: `nv_track_open` calls `set_speed(1.0f)`; its non-seekable branch does
+  clock Stop, decoder Flush, clock Start(start, 0), `SetRate(1.0f)` (no demux stop: the reader may sit in a parked
+  read). `lpcmdec_data` marks a buffer with no time and `dsp_send_data` gives it the CD formula from the bytes sent
+  (176400 B/s). Switches in `/HBpersistence`, read when a track starts or a block is sent, no reflash:
+  `a2dp_norestart` (rate change only), `a2dp_nopts` (no timestamp), `a2dp_pts0` (stock: time 0 on every block).
+- `iom_dbg.txt` on 1098 (each line prefixed `sec.ms`, capped at 600 KB): `acmd` and `ccmd` for every avsync and
+  codec command with its reply words, `send` and `dsp` for the first MB of each codec and then one line per MB,
+  `dspstall` when a ring write has waited 300 polls, `aclk` (the DSP clock, at the drift probe), `setrate live`
+  with `restart` when the default sequence ran. It records every source, so a jukebox track gives the reference.
+- Car session for 1098, one boot, serial attached (`ksh` first):
+  1. Jukebox or SD track for 15 s, then `cp /fs/tmpfs/iom_dbg.txt /fs/tmpfs/iom_ref.txt; rm /fs/tmpfs/iom_dbg.txt`.
+  2. Phone connected and playing, Bluetooth source for 30 s. Audio or not, save `iom_dbg.txt` and `a2dp_dbg.txt`
+     (`cat` over serial). Expect `setrate live restart`, `acmd cmd=7`, `acmd cmd=19 a=4` (25 is 0x19), `send`
+     lines with `valid=1` and rising `ts`, and `dsp` lines that keep coming.
+  3. No audio: one switch at a time, each followed by radio and back to Bluetooth (a new track open) and a fresh
+     `iom_dbg.txt`: `touch /HBpersistence/a2dp_nopts`; then `rm` it and `touch /HBpersistence/a2dp_pts0`; then
+     `rm` it and `touch /HBpersistence/a2dp_norestart`; then that with `a2dp_nopts`. Remove them all at the end.
+  4. With audio or not: skip a track from the MMI and from the phone (`trackchg`, `meta` lines, the screen text),
+     the Sound key, then phone Bluetooth off and on once (`connev`, `conn48`, `swrite`, `iocb` lines).
 - Second audit (2026-11-29) agrees that `set_speed(1.0f)` now reaches `nvTiAVSyncSetSpeed` (command 25, a = 4),
   that nothing sets it back, and that every changed function has its patch line. It also notes `nv_track_speed`
   never reaches FileAudio for this graph, so an MME pause leaves the DSP running until the phone stops sending.

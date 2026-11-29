@@ -26,3 +26,8 @@
 #: patch FUN_08059164
 08146320 src/io-media-nvidia/dsp_ti_send.cc
 #: patch FUN_08146320
+081469a0 src/io-media-nvidia/dsp_ti_cmd.cc
+#: patch FUN_081469a0
+08226840 src/io-media-nvidia/avsync_ti.cc
+#: patch FUN_08226a40
+#: patch FUN_08226c40

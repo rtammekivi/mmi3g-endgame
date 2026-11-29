@@ -1,9 +1,11 @@
 /* asmtree-cflags: -gcc=q3.3 -O2 -fomit-frame-pointer -frename-registers */
-/* asmtree-syms: puts=0x080452ac malloc=0x08045300 free=0x08045e64 memset=0x08045954 memcpy=0x0804524c open=0x08045d38 write=0x08045534 close=0x08045e10 time=0x080459d8 sprintf=0x08045aec */
+/* asmtree-syms: puts=0x080452ac malloc=0x08045300 free=0x08045e64 memset=0x08045954 memcpy=0x0804524c open=0x08045d38 write=0x08045534 close=0x08045e10 time=0x080459d8 sprintf=0x08045aec lseek=0x08045414 clock_gettime=0x08044fac */
 extern "C" int puts(const char *s);
 extern "C" int open(const char *path, int flags, ...);
 extern "C" int write(int fd, const void *buf, unsigned int n);
 extern "C" int close(int fd);
+extern "C" long lseek(int fd, long off, int whence);
+extern "C" int clock_gettime(int id, long *ts);
 extern "C" long time(long *t);
 extern "C" int sprintf(char *buf, const char *fmt, ...);
 extern "C" void *malloc(unsigned int n);
@@ -164,7 +166,14 @@ extern "C" void iom_dbg_line(const char *line, int len)
     fd = open("/fs/tmpfs/iom_dbg.txt", 01 | 010 | 0400, 0666);
     if (fd < 0)
         return;
-    write(fd, line, len);
+    if (lseek(fd, 0, 2) < 600000) {
+        char buf[224];
+        long ts[2];
+        clock_gettime(0, ts);
+        if (len > 180)
+            len = 180;
+        write(fd, buf, sprintf(buf, "%ld.%03ld %.*s", ts[0], ts[1] / 1000000, len, line));
+    }
     close(fd);
 }
 
@@ -205,6 +214,11 @@ int dsp_ring_write(DspWatch *w, DspCodec *c, unsigned int *pos, const char *src,
         } else {
             DspWait t;
             waits++;
+            if (waits == 300) {
+                char line[128];
+                iom_dbg_line(line, sprintf(line, "t=%ld dspstall type=%x len=%u left=%u size=%u sent=%u\n", time(0),
+                                           c->type, total, len, size, s->x94));
+            }
             *s->wrp = p;
             dsp_wait_init(&t, 0, c->ci->x24);
             if (dsp_msg_wait(w, c->id, c->ring.x32, &t) < 0)
@@ -212,12 +226,13 @@ int dsp_ring_write(DspWatch *w, DspCodec *c, unsigned int *pos, const char *src,
         }
     }
     *pos = p;
-    {
+    if ((unsigned int)s->x94 <= 0x100000 || (unsigned int)(s->x94 - total) >> 20 != (unsigned int)s->x94 >> 20
+        || waits >= 300) {
         char line[128];
         unsigned int rd = *s->rdp;
         unsigned int used = p >= rd ? p - rd : size - rd + p;
-        iom_dbg_line(line, sprintf(line, "t=%ld dsp len=%u waits=%u size=%u used=%u\n", time(0), total, waits, size,
-                                   used));
+        iom_dbg_line(line, sprintf(line, "t=%ld dsp len=%u waits=%u size=%u used=%u sent=%u\n", time(0), total, waits,
+                                   size, used, s->x94));
     }
     return 0;
 }
