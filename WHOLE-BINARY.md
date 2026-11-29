@@ -3402,6 +3402,13 @@ and its choices say what the source was.
   (`nv_cdda_src_read.cc`, `nv_cdda_demux_read.cc`).
 - An out-of-line `tst`/branch after a clamp (`cmp/hi; bt; bra cold`, the cold block testing for zero and jumping
   back) is `if (n > max) n = max; else if (n == 0) { ... }`; two plain `if`s test zero inline after the clamp.
+- A constant loaded at the top of a block, long before the store that uses it (`mov #1,r2` ahead of the first
+  field store), is a variable with two assignments (`int mode = 0;` ... `mode = 1;`): local-alloc sinks the
+  initialisation of a pseudo set once and used once to its use, and a second set stops that. The early load keeps
+  its register out of the chains it overlaps, which turns the rename rotation for the whole block. The `.rnreg`
+  dump (`-dn`) lists the chains and picks per block. Local-alloc hands out r1, r2, r3, r7 in priority order
+  (`log2(refs) * refs / length`), so two stores through one `add #64` base placed next to each other give the base
+  a short life and a lower register than the zero the other stores share (`dsp_ti_codec_init.cc`).
 - When a loop variable takes the wrong callee-saved register because global's priority
   (`floor_log2(refs) * freq / live_length`) ranks it on the wrong side of a pointer, lengthen its live range with
   locals that cost no code: constants a compare can't take as an immediate (`int five = 5; i <= five`) and function
