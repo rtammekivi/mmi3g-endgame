@@ -76,13 +76,72 @@ Boundaries read from literals that `.rodata` holds twice, from `@GOTOFF` calls a
 
 ## In C
 
+- `responses.c`: `processMediaCtrl_GetMediaPlayers`, `_SendCommand`, `_GetConnectionState`, `_GetMediaState`.
+- `deviceinfo.c`: `processMediaCtrl_GetDeviceInfo`.
+- `settings.c`: `processMediaCtrl_GetMediaPlayerSettings`, `processMediaCtrl_GetRole`.
+- `instances.c`: `processMediaCtrl_SetMediaPlayerSettings`, `processMediaCtrl_GetMediaInstances`, `processMsgRESP`,
+  `str2MediaSState`, `str2Command`, `processMsgCTRL`, `processMsgABRT`.
 - `service.c`: `send_Msg`, `sendInfoGCF`, `IOFSMedia_BT_regS`, `startTimer`, `stopTimer`, `IOFSMedia_BT_init`. The
   `wms_log` calls carry the original line numbers of `gcfstub.c` through `#line`.
+- `gcfstr.c`: `getMEDIASTATE_GCFSTR`, `getMEDIACOMMAND_GCFSTR`.
 - `send_cmd.c`: `waitResponse`, `send_CMD`.
 - `reader.c`: `sGCF_ReaderThread`.
 - `players.c`: `iofsmediabt_completion_callback`, `mediaBt_GetPlayerListCreateMsg`. The object has to grow in
   address order (`mediaBt_GetPlayerList` at ea64 next), since the later `mediaBt_*` functions share its literals.
 - `devio.c`: the whole devio unit.
+
+## Stack-facing behaviour
+
+Verified (the functions are in C):
+
+- A call is answered by a `RESP` whose call id equals `currentCallId`; `send_CMD` returns 0 then, and -1 when the
+  message could not be built or no such `RESP` came within 30 s (`currentCallId` is then 0 and a late answer is
+  logged and dropped by the reader thread). The `result` value never changes that return code.
+- `processMsgRESP` picks the decoder by the reply's source address: `MediaCtrl_GetMediaInstances`, or
+  `<instance>` + `_GetStreamInfo`, `_GetConnectionState`, `_GetMediaState`, `_GetStreamChannelInfo`,
+  `_GetListPlayerSettingValues`, `_SendCommand`, `_GetMediaPlayers`, `_GetDeviceInfo`, `_GetItemAttributes`,
+  `_SetMediaPlayerSettings`, `_GetMediaPlayerSettings`, `_GetRole`, `_SetEventDestination`. The decoders' return
+  values are ignored. `processMediaCtrl_ListPlayerSettingAttributes` is tested against `_GetStreamChannelInfo`
+  (the original's slip), so a `_GetListPlayerSettingAttributes` reply is never decoded. After a known reply it
+  posts `gSemaResponse`; after any other (the `mediaBt_*` replies) it posts `gSemaResponse` and then blocks the
+  reader thread on `gSemaParseRespReady` until the caller has read `pRespGcfStruct` itself.
+- Reply fields:
+  - `MediaCtrl_GetMediaInstances`: `result` (identifier, must be present, value unused), list `media_name`; the
+    first element becomes the instance name. Missing fields or an empty list are logged and the name stays.
+  - `_GetConnectionState`: `result` (present, unused), `connection_state` (identifier, `str2ConnState`) to
+    `*devctlData`; 0 clears the connected flag and the browsed player, anything else sets the flag.
+  - `_GetMediaState`: `result` (present, unused), `media_state` (identifier, `str2MediaState`) to `*devctlData`.
+  - `_GetRole`: `result` (`str2mediaResult`, stored), `role` (identifier, `str2MediaRole`); role 1 sets the
+    connected flag. Without a `devctlData` buffer: 6.
+  - `_GetDeviceInfo`: `result` (stored), `name` (string, 0x400), `address` (string, 0x400), `version` (integer).
+    Each missing field is logged and the rest is still read.
+  - `_GetMediaPlayerSettings`: `result` (stored), `value` (integer). `_SetMediaPlayerSettings`: `result` (stored).
+  - `_SendCommand`: `result` read, unused (twice: the second pass hands `str2mediaResult(result)` to
+    `handle_SendCmd_RESP`). `_SetEventDestination`: `result` read, unused.
+  - `_GetMediaPlayers`: lists `media_name` and `media_type`, each pair to `addDevice`; sets `timeOutFlalg`.
+- `media_command` names by command number (`getMEDIACOMMAND_GCFSTR`): 1 `MEDIA_COMMAND_START`, 2 `PAUSE`, 3
+  `RESUME`, 4 `NEXT`, 5 `PREVIOUS`, 6 `FASTFORWARD`, 7 `REWIND`, 8 `NEXT_GROUP`, 9 `PREVIOUS_GROUP`, 10 `STOP`, 11
+  `VOLUME_DOWN`, 12 `VOLUME_UP`. `str2Command` (for `MEDIA_EV_COMMAND`) numbers them differently: `STOP` 1,
+  `START` 2, `PAUSE` 3, `RESUME` 4, `NEXT` 5, `PREVIOUS` 6, `FASTFORWARD` 7, `REWIND` 8, `VOLUME_UP` 9,
+  `VOLUME_DOWN` 10, `NEXT_GROUP` 11, `PREVIOUS_GROUP` 12. Media states: 0 `MEDIA_STATE_UNKNOWN`, 1 `PLAYING`, 2
+  `PAUSED`, 3 `STOPPED`.
+
+Read from asm (`create_GCFCommand_CALL` at c808, the `str2*` tables, the driver unit):
+
+- `result` values (`str2mediaResult`): `MEDIA_RESULT_NOT_ALLOWED` 0, `NOT_OPEN` 1, `NOT_SUPPORTED` 2, `OK` 3,
+  `PARAMETER_ERROR` 4, `SYSTEM_ERROR` 5, `TIMEOUT` 6; the `mediaBt_*` calls go on only with 3.
+  `CONNECTION_STATE_DISCONNECTED` is 0, the three `CONNECTED_*` states are not; `MEDIA_ROLE_PLAYER` is 1,
+  `MEDIA_ROLE_HEADPHONE` 2.
+
+- Command numbers of `send_CMD`: 1-12 `_SendCommand` (`media_command`), 13 `_GetMediaState`, 14
+  `_GetConnectionState`, 15 `_GetListPlayerSettingAttributes` (`handle`), 16 `_GetListPlayerSettingValues`
+  (`handle`, `playerAttribId`), 17 `_GetItemAttributes` (`scope`, `uid`, `uid_counter`), 18 `_GetStreamInfo`, 19
+  `_GetStreamChannelInfo`, 20 `_GetDeviceInfo`, 21 `_GetMediaPlayerSettings` (`attrib`), 22 `_GetRole`, 23 set
+  player setting (`attrib`, `value`), 26 `MediaCtrl_GetMediaInstances`, 27 `_SetEventDestination`
+  (`destination='IOFSMediaBT'`). 24, 25 and anything else log `Undefined Command Parameter`.
+- Startup (`iofsmediabt_checkConnectedDevice`, run from the poll timer): 26, 27, 14, then only when connected 22,
+  13, 20. A call that fails (-1) is logged (`GCF_HBWMS_GET_INSTANCIES`, `..._SET_EVENT_DESTINATION`,
+  `..._GET_CONNECTIONSTATE`, `..._GET_ROLE`, `..._GET_DEVICE_INFO`) and ends the pass; nothing is mounted.
 
 ## Not matched yet
 
