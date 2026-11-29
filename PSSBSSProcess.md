@@ -513,6 +513,10 @@ noted. Halfword and line counts are the size of the difference.
 - bt_dlcClose (081f7af0): 12 lines, only in the TX-drain loop. The original loads the channel for `bt_chEvent(ch, 17,
   6, 0)` before storing the popped frame to `mux[m].peer` (0x114) and sets the constants after; ours stores first.
   Typing the field `void *`/`struct dl *`/`int`, casts at the store and a local for the channel did not move it.
+  Likely cause: `mux` and `dlc` are members of `bt_glob`'s anonymous union, so both accesses get alias set 0 and the
+  channel load depends on the store; the real layout (DLC slots inside `mux[m]`, see Gotchas) would make them
+  different fields. Going through a `struct bt_mux *` or `struct bt_dlc *` local, or `*(void **)&...peer` stores,
+  change the address arithmetic (50-200 halfwords off).
 - bt_chCreditSend (081f74bc): over 200 lines. The original zeroes r10 in the prologue and keeps it for the frame's
   `credits = 0` store far below, holds `&c->f51`/`&c->f52` in r11/r12 and indexes the DLC flags as `@(r0 = 0xf0b8,
   &bt_glob + (m * 118 + j) * 16)`; a zero-initialised local and a single flags load did not reproduce that plan.
