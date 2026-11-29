@@ -21,11 +21,11 @@ int nv_cd_src_get_ainfo(NvCdSrc *s, NvCdAInfo *a) __asm__("FUN_080f3fe0");
 int nv_cd_src_get_ainfo(NvCdSrc *s, NvCdAInfo *a)
 {
     a->type = 31;
-    a->freq = 44100;
+    a->x56 = 0;
     a->bits = 16;
     a->ch = 2;
-    a->rate = a->freq * a->bits * a->ch;
-    a->x56 = 0;
+    a->freq = 44100;
+    a->rate = 1411200;
     a->x68 = s->flags & 1;
     return 0;
 }

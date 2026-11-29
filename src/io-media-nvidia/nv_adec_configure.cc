@@ -27,9 +27,9 @@ struct nv_acfg {
     int x0;
     int mode;
     int x8;
+    int chans;
     int rate;
-    int bits;
-    unsigned int chans;
+    unsigned int bits;
     char pad18[0x28];
     int x40;
     int x44;
@@ -43,9 +43,9 @@ struct nv_ainfo {
     int ok;
     int fmt;
     int dual;
+    unsigned int bits;
     unsigned int chans;
-    unsigned int rate;
-    int bits;
+    int rate;
 };
 
 struct nv_aout {
@@ -81,10 +81,10 @@ struct nv_apcm {
     char pad0[16];
     int x10;
     int pad14;
-    int rate;
     int chans;
-    int bps;
     int bits;
+    int bps;
+    int rate;
     int z[6];
 };
 
@@ -92,10 +92,10 @@ struct nv_apcm2 {
     char eos;
     char pad1[39];
     int x28;
-    int rate;
     int chans;
-    int bps;
     int bits;
+    int bps;
+    int rate;
     int x3c;
 };
 
@@ -130,9 +130,9 @@ struct nv_adec {
 int nv_adec_configure(nv_adec *a, nv_acfg *c) __asm__("FUN_080df700");
 int nv_adec_configure(nv_adec *a, nv_acfg *c)
 {
+    a->info.bits = c->bits;
     a->info.chans = c->chans;
     a->info.rate = c->rate;
-    a->info.bits = c->bits;
     if (c->mode == 1)
         a->info.dual = 1;
     else
@@ -143,8 +143,8 @@ int nv_adec_configure(nv_adec *a, nv_acfg *c)
         ac3 = 1;
     case 0:
         a->info.sync = 0;
-        if (a->info.rate > 2)
-            a->info.rate = 2;
+        if (a->info.chans > 2)
+            a->info.chans = 2;
         break;
     case 2:
         a->info.sync = 0;
@@ -175,7 +175,7 @@ int nv_adec_configure(nv_adec *a, nv_acfg *c)
     int r = a->d.dsp->vt->query(a->d.dsp, a->d.h, &a->info.sync);
     if (r)
         return r;
-    if (a->info.rate > 2) {
+    if (a->info.chans > 2) {
         nv_aout *o = &a->out;
         o->x2c = 2;
         o->x20 = 0;
@@ -226,10 +226,10 @@ int nv_adec_configure(nv_adec *a, nv_acfg *c)
         a->pcm.x10 = 0;
     else
         a->pcm.x10 = 2;
-    a->pcm.rate = c->rate;
     a->pcm.chans = c->chans;
-    a->pcm.bps = c->chans >> 3;
     a->pcm.bits = c->bits;
+    a->pcm.bps = c->bits >> 3;
+    a->pcm.rate = c->rate;
     a->pcm.z[0] = 0;
     a->pcm.z[1] = 0;
     a->pcm.z[2] = 0;
@@ -241,10 +241,10 @@ int nv_adec_configure(nv_adec *a, nv_acfg *c)
         a->pcm2.x28 = 1;
     else
         a->pcm2.x28 = 0;
-    a->pcm2.rate = a->info.rate;
     a->pcm2.chans = a->info.chans;
-    a->pcm2.bps = a->info.chans >> 3;
     a->pcm2.bits = a->info.bits;
+    a->pcm2.bps = a->info.bits >> 3;
+    a->pcm2.rate = a->info.rate;
     a->pcm2.x3c = 0;
     memcpy(a->cfg, c, 94);
     return 0;

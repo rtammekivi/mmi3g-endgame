@@ -275,8 +275,11 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
 - `FUN_080a38a0`/`FUN_080a3980`/`FUN_080a3a60` (SjLj `~nv_obj` D2/D1/D0, `src/io-media-nvidia/park/sjlj_obj_dtor.cc`)
   and `FUN_080b24c0` (SjLj `nv_player::attach`, `src/io-media-nvidia/park/sjlj_src_attach.cc`): q3.3 C++, LSDA
   identical, `.text` a few registers off. The dtor has the r2-then-r0 load for `cmp/eq #-1` (as `FUN_0809f660`,
-  `FUN_0809bca0`), which real C++ doesn't fix either; `attach` uses r7/r1 where the original renames to r9/r10.
-  `-O1`/`-O3`/`-Os` and ~20 `-fno-*` flags don't help; `-frename-registers` is needed.
+  `FUN_0809bca0`), which real C++ doesn't fix either. `-O1`/`-O3`/`-Os` and ~20 `-fno-*` flags don't help;
+  `-frename-registers` is needed. `attach` with `if (s == 0) slot.src = &def; else slot.src = s;` gets the r9/r10
+  renaming; left is the spill store of `&slot` (`mov.l r13,@(60,r15)`), which ours schedules after the
+  `slot.src` load instead of before. A `nv_slot *` local, a `nv_src *` or `long long` temporary, braces and
+  `unsigned long long` don't move it.
 - SjLj, not tried: `FUN_080a0560`-`FUN_080a0920`, `FUN_080a16e0`-`FUN_080a1c40`, `FUN_080a2220`, `FUN_080a2600`,
   `FUN_080a2780`, `FUN_080a29e0`, `FUN_080a2e60`, `FUN_080a2f20`, `FUN_080a3240`, `FUN_080a3300`,
   `FUN_080a3460`-`FUN_080a4320`, `FUN_080a44e0`-`FUN_080a4d20`.
@@ -305,9 +308,11 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
 - `FUN_080d4ce0` (MPEG configure, `src/io-media-nvidia/park/mpgdec_configure.cc`): `m` and `r` swap r9/r10; the
   interlace `switch` needs explicit cases 0, 1 and default. Declaration moves, locals, early return, an
   always_inline member and real virtuals don't help.
-- `FUN_080d6800` (WMA configure, `src/io-media-nvidia/park/wmadec_configure.cc`): with the sink union only the first
-  short field copies are scheduled differently (~32 lines; stores x8, x12, x14 where ours puts x14 first). All field
-  orders, unions on the shorts, callee return types and scheduling/aliasing flags were tried.
+- `FUN_080d6800` (WMA configure, `src/io-media-nvidia/park/wmadec_configure.cc`): with `__restrict__` short
+  copies as in `lpcmdec_configure.cc` (x8 plain, x14 through a restrict destination, then x12 through restrict
+  source and destination) two lines are left: the x8 store comes before the x12 load in the original. The 96
+  restrict/plain/order combinations of the three copies, a restrict `int *` for x8 and the 120 orders of the
+  other five stores were tried.
 - NV ctors (`media_video_base.cc`, `nv_enc.cc`): write stores in natural member order (the scheduler moves the last
   one first), as direct members rather than sub-structs; type pointer fields as pointers, not `int`; put the main
   path first in if/else so regrename sees blocks in source order.
@@ -345,8 +350,8 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   `~INvRefCountImpl` carries the unit's own NV_ASSERT strings. `this + 0x77c` in the code is only the base register
   for the members from 0x7a4 on. Own vtables: `CMediaAudioBase` 0x82ad784, `CDspMediaAudioBase` 0x82b8b20 (VTT
   0x82b8c84).
-- `FUN_080dfc20` (adec get info, `nv_adec_get_info.cc`): only r3/r5 temps for `o + 64`/`o + 68`. Store
-  and local orders, flipped if/else, unions, aliases, callee types and `-fno-regmove` don't help either.
+- The declaration order of member-pointer locals (`nv_adec_get_info.cc`: `m`, `t`, `p`) picks which of two
+  scratch registers gets each address temporary, even when the locals are used in another order.
 - `FUN_080e2c80` (vdev configure, `src/io-media-nvidia/park/nv_vdev_configure.cc`): as member `NvVdev::configure`
   with `goto fail`, normalized-identical but for 4 prologue lines: the original copies `this` to r9 then r10 and adds
   64 to r10; ours puts `this + 64` in r9. Free-function forms, locals, casts, an inline `reset()`, `void` release
@@ -368,7 +373,8 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
 - `FUN_080e3b40` (source process, `src/io-media-nvidia/park/nv_src_process.cc`): a member of `NvSrcN : NvSrcBaseN,
   NvSrcHostN` with `Poll`/`Eos`/`Error` inlines and `NvPtr::get()` gives the `this + 0xc0` in r8 (212 normalized
   lines); the final `r >= 0 || r == 0x8000001c` becomes branch-free `movt`/`or` where the original branches twice.
-  Its bigger sibling `FUN_080e52e0` shares the block and stays in asm.
+  Two `if`s with the same body, the inverted `r < 0 && r != ...` error block (with or without
+  `__builtin_expect`) and an if/else with one `return` all make it worse. Its bigger sibling `FUN_080e52e0` shares the block and stays in asm.
 - NV video queue (`nv_vqueue_*.cc`): the real `<string>` with `-nostdinc` turns `if (NV_FAILED(r)) return r;` into
   `cmp/pz`, so use the hand-written string struct (`nv_stream_src.cc`); write large-offset fields flat (`q->st.x`) so
   GCC splits the bases itself; a separate store per switch case keeps cross-jumped r0-indexed tails; write a struct
@@ -404,17 +410,25 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   0xac), queue 0xb8, header 0x120, fmt 0x13c.
 - NV CD-DA source (`nv_cdda_src*.cc`): owner 0x7c+8, device 0x88, NvPtr 0xb4, size `unsigned long long` 0xb8, flags
   0xc0, xc4-xd0, queue 0xd4. `FUN_080f3fe0` (hidden get_ainfo, object 0x80f3fe0-0x80f4020,
-  `src/io-media-nvidia/park/nv_cdda_src_ainfo.cc`): only the 44100/1411200 pool literals reversed (r6/r0 swapped);
-  ~70 store orders, constant locals, operand orders and scheduling flags don't help.
+  `src/io-media-nvidia/park/nv_cdda_src_ainfo.cc`): with the stores in the order type, x56, bits, ch, freq, rate
+  (constant) the pool order is right; 4 lines left: the original keeps 1411200 in r6 and the x56 zero in r0, ours
+  the other way round. All 120 orders of the six stores, the rate as constant or product, a shared zero local
+  returned, a pointer-typed x56 and the flags read first or last don't help.
 - NV MPEG audio source (`nv_mpa_*.cc`): ev 0xa8, dur 0xc4, start/end `unsigned long long` 0xd4/0xdc, rate 0xf0, queue
   0x10c, headers 0x174/0x198, flags 0x1e8, 0x25c. Header compare needs separate `if (...) return false;` lines (an
   `&&` chain merges masks); `if (p >= 0) seek(p) else seek(0)` (not `if (p < 0) p = 0`, which goes branch-free).
   Parked in `src/io-media-nvidia/park/`: `FUN_080ef3e0` (start, `nv_mpa_src_start.cc`): `this` copied to r7 before
-  `add #72` for the speed store and the tail store order; `FUN_080ef540` (get time, `nv_mpa_src_time.cc`): frame
-  count into r2 with 90000 after `mul.l`, the 720000 path in r8 vs r0; `FUN_080ef880` (set speed,
-  `nv_mpa_src_speed.cc`): `this + 72` in r6 and `s + 0xfc` in r8, x104 store before the speed read; `FUN_080f0920`
-  (find end, `nv_mpa_src_end.cc`): stack slot order of `found`; `FUN_080f0ba0` (get rate, `nv_mpa_src_rate.cc`): r13/r14
-  swapped. `FUN_080efa20` (890 lines) not tried.
+  `add #72` for the speed store and the tail store order (30 orders of the reset stores, the speed in an
+  `NvSpd` sub-struct with a `set` inline, volatile or not, and a `volatile float *` local don't help);
+  `FUN_080ef540` (get time, `nv_mpa_src_time.cc`): frame count into r2 with 90000 after `mul.l`, the 720000 path
+  in r8 vs r0 (seven `frames_time` operand/type forms, a shared `v` with `goto`, a ternary `v` don't help);
+  `FUN_080ef880` (set speed, `nv_mpa_src_speed.cc`): `this + 72` in r6 and `s + 0xfc` in r8, x104 store before
+  the speed read; `FUN_080f0920` (find end, `nv_mpa_src_end.cc`): `s + 0xbc` and `s + 0x17c` in r7/r3 where the
+  original has r3/r7, and the stack slots of `found` and `s + 0xbc` swapped (declaration orders, `found` in the
+  loop block or `bool`, `shift` declared late, `while` for `if`+`do`, six forms of the first compare don't help).
+  `FUN_080efa20` (890 lines) not tried.
+  In a `do`/`while` body, `if (NV_FAILED(r)) continue;` and `if (!NV_FAILED(r)) { ... }` swap two call-saved
+  registers (get rate, `nv_mpa_src_rate.cc`).
 - libstdc++ 3.3 templates (`nv_set_list.cc`, `nv_set_tree.cc`): iterators need a user-written copy constructor to get
   return-value elision into r2 and by-reference iterator arguments; build with `-fpcc-struct-return`.
 - NV ASF source (`CDemuxAsf`, vtable 0x82b02ac, `nv_asf_*.cc`): ctl 0x8c, queue 0x2a4, NvPtr bufs 0x30c-0x318, start
