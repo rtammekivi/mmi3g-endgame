@@ -130,7 +130,10 @@
 08061084 src/PSSBSSProcess/sDataCtrl_Common_RespCB.c
 080612a8 src/PSSBSSProcess/sDataCtrl_Ctrl_ResetCB.c
 08061304 src/PSSBSSProcess/sDataCtrl_Common_AbortCB.c
+08061380 src/PSSBSSProcess/sDataCtrl_PhoneConnected_Evnt.c
+080614dc src/PSSBSSProcess/sDataCtrl_PhoneDisconnected_Evnt.c
 080615b8 src/PSSBSSProcess/sDataCtrl_Startup_Evnt.c
+08061648 src/PSSBSSProcess/sDataCtrl_EvntServiceConnect.c
 080617c4 src/PSSBSSProcess/sDataCtrl_EvntServiceDisconnect.c
 08061880 src/PSSBSSProcess/sDataCtrl_GetVCards_SysCallCB.c
 08061988 src/PSSBSSProcess/sDataCtrl_EvntVCardServiceDisconnect.c
