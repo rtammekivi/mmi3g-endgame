@@ -29,13 +29,13 @@ struct mediabt {
 	pthread_mutex_t			mutex;
 	sem_t					ready;
 	int						poll;
-	char					_pad1[0x888 - 0x884];
+	int						rcount;
 	int						track_count;
 	int						track_number;
 	int						total_number;
 	char					_pad5[0x89c - 0x894];
 	int						codec_type;
-	char					_pad6[0x8a4 - 0x8a0];
+	int						events;
 	char					instance[0x8d8 - 0x8a4];
 	int						media_state;
 	int						batt_state;
@@ -44,6 +44,9 @@ struct mediabt {
 	int						track_length;
 	char					_pad7[0x8f8 - 0x8ec];
 	int						conn_changed;
+	int						logged_state;
+	int						logged_time;
+	int						skipped;
 };
 
 struct gcf_fv;
@@ -83,6 +86,11 @@ struct mediabt_driver {
 	struct mediabt_module	*module;
 };
 
+struct mediabt_playback {
+	char					_pad0[0x7fc];
+	void					*events;
+};
+
 struct uid_string {
 	struct uid_string		*next;
 	int						size;
@@ -98,7 +106,7 @@ struct mediabt_dev {
 	char					_pad9[0x38 - 0x24];
 	unsigned				flags;
 	char					_pad2[0x40 - 0x3c];
-	void					*playback;
+	struct mediabt_playback	*playback;
 	char					_pad3[0x80 - 0x44];
 	struct mediabt			*bt;
 	char					_pad4[0xc4 - 0x84];
@@ -144,6 +152,56 @@ struct item_attributes {
 	char					duration[0xf9];
 	int						result;
 };
+
+struct stream_info {
+	int						_unk0[5];
+};
+
+struct playback_status {
+	unsigned				flags;
+	int						state;
+	int						speed;
+	int						total;
+	int						track;
+	int						length;
+	int						position;
+	int						_unk1c;
+	int						_unk20;
+	char					_pad0[0x2c - 0x24];
+	int						change_count;
+	unsigned char			repeat;
+	unsigned char			shuffle;
+	char					_pad1[0x40 - 0x32];
+};
+
+struct xml_buffer {
+	char					*content;
+	unsigned				use;
+};
+
+#define DCMD_MEDIA_PLAY				0x00000e0a
+#define DCMD_MEDIA_PAUSE			0x00000e0c
+#define DCMD_MEDIA_RESUME			0x00000e0d
+#define DCMD_MEDIA_NEXT_TRACK		0x00000e0e
+#define DCMD_MEDIA_PREV_TRACK		0x00000e0f
+#define DCMD_MEDIA_DURATION			0x00000e6b
+#define DCMD_MEDIA_FASTFWD			0x80040e10
+#define DCMD_MEDIA_FASTRWD			0x80040e11
+#define DCMD_MEDIA_SET_SHUFFLE		0x80010e14
+#define DCMD_MEDIA_SET_REPEAT		0x80010e16
+#define DCMD_MEDIA_SET_XML			0x80010e8a
+#define DCMD_MEDIA_GET_SHUFFLE		0x40010e13
+#define DCMD_MEDIA_GET_REPEAT		0x40010e15
+#define DCMD_MEDIA_READ_EVENTS		0x40010e37
+#define DCMD_MEDIA_SONG				0x40010e64
+#define DCMD_MEDIA_ALBUM			0x40010e65
+#define DCMD_MEDIA_ARTIST			0x40010e66
+#define DCMD_MEDIA_GENRE			0x40010e67
+#define DCMD_MEDIA_TRACK_NUM		0x40010e6a
+#define DCMD_MEDIA_URL				0x40010e6e
+#define DCMD_MEDIA_GET_XML			0x40010e8b
+#define DCMD_MEDIA_INFO_STREAM		0x40100e72
+#define DCMD_MEDIA_PLAYBACK_STATUS	0x40400e19
 
 struct player_setting {
 	int						attrib;
@@ -242,11 +300,28 @@ int xmlbuf_del(void *xml, const char *name);
 int xmlbuf_add(void *xml, const char *name, const char *value);
 int xmlbuf_addf(void *xml, const char *name, const char *fmt, ...);
 int device_refresh(struct mediabt_dev *dev, int a, int b, void (*done)(void));
-void iofsmediabt_playback_clean(void *playback);
+void iofsmediabt_playback_clean(struct mediabt_playback *playback);
 void iofsmediabt_completion_callback(void);
 void free_uid_strings(struct mediabt_dev *dev);
 int mediaBt_GetPlayerList(struct mediabt_dev *dev);
 int mediaBt_GetAddressedPlayer(struct mediabt_dev *dev, char *id, int size);
+int mediaBt_SetAddressedPlayer(struct mediabt_dev *dev, const char *id);
+int mediaBt_PlayItem(struct mediabt_dev *dev, int scope, const char *uid);
+int mediaBt_GetCapabilities(struct mediabt_dev *dev, void *writer);
+int media_event_getnextlen(void *events);
+int media_event_readbuf(void *events, void *buf, int size);
+void iofsmediabt_control_notify(struct mediabt_playback *playback);
+int StarRec_PAL_getCurrentTime(void);
+struct xml_buffer *xmlBufferCreate(void);
+void xmlBufferFree(struct xml_buffer *buf);
+void *xmlNewTextWriterMemory(struct xml_buffer *buf, int compression);
+void xmlFreeTextWriter(void *writer);
+int xmlTextWriterStartDocument(void *writer, const char *version, const char *encoding, const char *standalone);
+int xmlTextWriterEndDocument(void *writer);
+int xmlTextWriterSetIndent(void *writer, int indent);
+int xmlTextWriterStartElement(void *writer, const char *name);
+int xmlTextWriterEndElement(void *writer);
+int xmlTextWriterWriteFormatAttribute(void *writer, const char *name, const char *format, ...);
 int iofsmediabt_devio_mount(struct mediabt_dev *dev);
 int iofsmediabt_devio_umount(struct mediabt_dev *dev);
 int mediaBt_GetPlayerListCreateMsg(struct mediabt_dev *dev, int start, int num, char **text);

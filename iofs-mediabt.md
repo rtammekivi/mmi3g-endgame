@@ -94,6 +94,8 @@ Boundaries read from literals that `.rodata` holds twice, from `@GOTOFF` calls a
   clearing loop has an index of its own). The object has to grow in
   address order (`mediaBt_BrowseFolderCreateMsg` at ee7c next), since the later `mediaBt_*` functions share its literals.
 - `devio.c`: the whole devio unit.
+- `pulse.c`: `iofsmediabt_pulse` of the driver unit (one `return` behind the `if`: two give the stack adjustment
+  before the test).
 - `driver.c`: the start of the driver unit, `iofsmediabt_sendcmdGCF` and `iofsmediabt_info`. The unit's functions
   are static and only reached through tables that are still asm, so they carry `__attribute__((used))` until the
   unit is whole.
@@ -253,53 +255,66 @@ Read from asm (the `str2*` tables, the driver unit):
 - `mediaBt_GetPlayerList` itself is in C (`players.c`): `_GetItemList scope=MEDIA_SCOPE_PLAYERLIST start_item_num=0
   num_items=4`; the answer needs `result` (`MEDIA_RESULT_OK`), `uid_counter` (integer, read and dropped) and the
   list `player_list` whose elements carry the strings `player_name` and `player_id` (64 bytes each kept).
-- The devctl handler (6b7c) compares the whole command word. Anything else returns 0x80000001 (not handled here).
+- The devctl handler (6b7c, `iofsmediabt_devctl(dev, handpath, unused, dcmd, data, nbytes, retlen)`, the last three
+  on the stack) is one `switch` over the whole command word. `src/iofs-mediabt/devctl.c` is its C, not built (see
+  "Not matched yet"): it compiles to the original's prologue, frame and decision tree, so the table is read from a
+  source that reproduces the control flow. The result starts as -1; anything not listed returns 0x80000001 (not
+  handled here). 48 is `ENOTSUP`, 22 `EINVAL`, 14 `EFAULT`. "version" is the AVRCP version of `_GetDeviceInfo`
+  (state + 0x864).
 
-  | dcmd | name in the log | notes |
-  | --- | --- | --- |
-  | 0x00000e0a | `DCMD_MEDIA_PLAY` | with a uid `mediaBt_PlayItem`, else command 1 |
-  | 0x00000e0c | `DCMD_MEDIA_PAUSE` | |
-  | 0x00000e0d | `DCMD_MEDIA_RESUME` | |
-  | 0x00000e0e | `DCMD_MEDIA_NEXT_TRACK` | |
-  | 0x00000e0f | `DCMD_MEDIA_PREV_TRACK` | |
-  | 0x00000e6b | `DCMD_MEDIA_DURATION` | |
-  | 0x80040e10 | `DCMD_MEDIA_FASTFWD` | `speed` |
-  | 0x80040e11 | `DCMD_MEDIA_FASTRWD` | `speed` |
-  | 0x80010e14 | `DCMD_MEDIA_SET_SHUFFLE` | |
-  | 0x80010e16 | `DCMD_MEDIA_SET_REPEAT` | |
-  | 0x80010e8a | `DCMD_MEDIA_SET_XML` | |
-  | 0x40010e13 | `DCMD_MEDIA_GET_SHUFFLE` | |
-  | 0x40010e15 | `DCMD_MEDIA_GET_REPEAT` | |
-  | 0x40010e37 | `DCMD_MEDIA_READ_EVENTS` | 48 (`ENOTSUP`) unless the state's flag at 0x8a0 is set; else the event queue is refreshed (63dc), the length of the next event goes to the reply length and, when the buffer is larger than it, `media_event_readbuf` fills the buffer |
-  | 0x40010e64 | `DCMD_MEDIA_SONG` | |
-  | 0x40010e65 | `DCMD_MEDIA_ALBUM` | |
-  | 0x40010e66 | `DCMD_MEDIA_ARTIST` | |
-  | 0x40010e67 | `DCMD_MEDIA_GENRE` | |
-  | 0x40010e6a | `DCMD_MEDIA_TRACK_NUM` | |
-  | 0x40010e6e | `DCMD_MEDIA_URL` | 48 without a `device=` path (state + 0x58, default `/dev/wms/player1`); else the string `wms:` + `netmgr_ndtostr(1, 0, ...)` (the local node's directory) + the device path, copied to the caller's buffer through `straddstr`/`memcpy`, result 0. This is the audio input name the 3G+ io-media asks for after opening the mount's device |
-  | 0x40010e8b | `DCMD_MEDIA_GET_XML` | |
-  | 0x40100e72 | `DCMD_MEDIA_INFO_STREAM` | |
-  | 0x40400e19 | `DCMD_MEDIA_PLAYBACK_STATUS` | |
+  | dcmd | name in the log | in | out | result |
+  | --- | --- | --- | --- | --- |
+  | 0x00000e0a | `DCMD_MEDIA_PLAY` | - | - | logs every word of the handle path (`handpath[0]` is the count). Version > 0x103 with `handpath[0]` and `handpath[1]` set: `mediaBt_PlayItem(dev, handpath[handpath[0]] == 0, (char *)handpath[1])`, 0 when it gives 3, else -1. Otherwise command 1, its 0 or -1 |
+  | 0x00000e0c | `DCMD_MEDIA_PAUSE` | - | - | command 2, 0 or -1 |
+  | 0x00000e0d | `DCMD_MEDIA_RESUME` | - | - | command 3 |
+  | 0x00000e0e | `DCMD_MEDIA_NEXT_TRACK` | - | - | command 4 |
+  | 0x00000e0f | `DCMD_MEDIA_PREV_TRACK` | - | - | command 5 |
+  | 0x80040e10 | `DCMD_MEDIA_FASTFWD` | `int speed` | - | speed 1: command 3 (resume), else command 6 |
+  | 0x80040e11 | `DCMD_MEDIA_FASTRWD` | `int speed` | - | speed 1: command 3, else command 7 |
+  | 0x40010e64 | `DCMD_MEDIA_SONG` | - | string | `iofsmediabt_getItemAttr(dev, handpath, &attr)`; 0: `*retlen = straddstr(attr->title, 0, &data, &nbytes)`; else 48 |
+  | 0x40010e65 | `DCMD_MEDIA_ALBUM` | - | string | the same with `album` |
+  | 0x40010e66 | `DCMD_MEDIA_ARTIST` | - | string | `artist` |
+  | 0x40010e67 | `DCMD_MEDIA_GENRE` | - | string | `genre` |
+  | 0x40010e6a | `DCMD_MEDIA_TRACK_NUM` | - | string | `track_number` (the string, not a number) |
+  | 0x00000e6b | `DCMD_MEDIA_DURATION` | - | - | `*retlen = atoi(attr->duration)`, nothing in the buffer; 48 when the attributes fail |
+  | 0x40100e72 | `DCMD_MEDIA_INFO_STREAM` | - | 20 bytes | command 18 into a local 20-byte structure, `memcpy(data, &info, nbytes)` (the caller's length, not 20); 48 on failure |
+  | 0x40010e13 | `DCMD_MEDIA_GET_SHUFFLE` | - | 1 byte | version > 0x100 only, else 48 and byte 0 (`function not supported by this AVRCP version`). Command 21 with `{attrib 3, value 0, result}` (12 bytes); failed call or `result` != 3: 48, byte 0. Value 1, 2, 3 give byte 0 (off), 1 (all), 3 (group), anything else 0; the byte also goes to `dev + 0x120c`. Result 0 |
+  | 0x80010e14 | `DCMD_MEDIA_SET_SHUFFLE` | 1 byte | - | version > 0x100: command 23 with `{attrib 3, value, result}`, value 1 for byte 0, 2 for 1, 3 for 2, 3 and 4, 0 for anything else (`illegal shuffle value %d`, still sent). Failed call, or version <= 0x100 (no call, the result is still -1): 48 `setting shuffle returned error`; `result` != 3: 48; else `dev + 0x9f8 = 1`, `dev + 0x11fc++`, the notify pulse, 0 |
+  | 0x40010e15 | `DCMD_MEDIA_GET_REPEAT` | - | 1 byte | as `GET_SHUFFLE` with attrib 2: value 1, 2, 3, 4 give byte 0 (off), 1 (track), 2 (all), 3 (group), else 0; the byte to `dev + 0x1208` |
+  | 0x80010e16 | `DCMD_MEDIA_SET_REPEAT` | 1 byte | - | as `SET_SHUFFLE` with attrib 2: value 1 for byte 0, 2 for 1, 3 for 2, 4 for 3 and 4, 0 else (`illegal repeat value %d`); no pulse and no change count on success |
+  | 0x40400e19 | `DCMD_MEDIA_PLAYBACK_STATUS` | - | 0x40 bytes | `memset(data, 0, nbytes)`, the layout below, always 0 |
+  | 0x80010e8a | `DCMD_MEDIA_SET_XML` | `path\0value\0` | - | 22 when `data[nbytes - 1]` is not 0 or `nbytes - 2 <= strlen(data)`; a path other than `/device/media/AVRCP/activeplayer/@id` 22 (`illegal xml path: %s`); else `mediaBt_SetAddressedPlayer(dev, data + strlen(data) + 1)`: 14 when that is not 3, and on success the result stays the initial -1 |
+  | 0x40010e8b | `DCMD_MEDIA_GET_XML` | - | text | `*retlen = wms_build_xml(dev, data, nbytes)`; -1 gives `errno`, else 0 |
+  | 0x40010e6e | `DCMD_MEDIA_URL` | - | string | returns 48 at once without a `device=` path; else `wms:` + `netmgr_ndtostr(ND2S_DIR_SHOW, 0, ...)` + the device path in a 0x400 buffer, `*retlen = straddstr(url, 0, &data, &nbytes)`, then `memcpy(data, url, nbytes)` of the whole caller length; 0. The audio input name the 3G+ io-media asks for after opening the mount's device |
+  | 0x40010e37 | `DCMD_MEDIA_READ_EVENTS` | - | events | 48 unless the `events` option is set; else the event queue is refreshed (63dc, `dev`, `handpath`), `*retlen = media_event_getnextlen(dev->playback->events)` (playback + 0x7fc) and, when that is below `nbytes`, `*retlen = media_event_readbuf(events, data, nbytes)`; 0 |
 
-- More of the devctl handler, read from asm:
-  - transport: `PLAY` without a uid, `PAUSE`, `RESUME`, `NEXT_TRACK`, `PREV_TRACK`, `FASTFWD`, `FASTRWD` send
-    commands 1, 2, 3, 4, 5, 6, 7 through `iofsmediabt_sendcmdGCF(dev, n, 0, 0)` and return its 0 or -1; `PLAY`
-    with a handle path logs `DCMD_MEDIA_PLAY with uid=%s (playItem)` and returns 0 when `mediaBt_PlayItem` gives
-    3, else -1 (only with a version above 0x103).
-  - `GET_SHUFFLE`/`GET_REPEAT`: command 21 (`_GetMediaPlayerSettings`) with `{attrib 3 or 2, value, result}` (12
-    bytes); `SET_SHUFFLE`/`SET_REPEAT`: command 23 with the same structure. Version <= 0x103, a failed call or a
-    `result` other than 3 give 48 (`function not supported by this AVRCP version`, `mobile returned error`).
-  - `INFO_STREAM`: command 18 (`_GetStreamInfo`) into a 20-byte structure that is copied to the caller; 48 on
-    failure.
-  - `SONG`, `ALBUM`, `ARTIST`, `GENRE`, `TRACK_NUM`, `DURATION`: `iofsmediabt_getItemAttr` (61b0, command 17) and
-    the field of its answer, through `straddstr`; `DURATION` is `atoi` of the duration string. 48 on
-    failure.
-  - `PLAYBACK_STATUS` (0x40 bytes, cleared first): `+0` flags, `+4` state, `+8` speed from the media state (0
-    unknown: 1, 1000, 0 and the log `state is unknown!`; 1 playing: 1, 1000, 0; 2 paused: 2, 0, 0; 3 stopped: 0, 0,
-    0; 4 seeking forward: 1, 2000, 1; 5 seeking backward: 1, 2000, 2); `+12` the total number of tracks (state +
-    0x890); `+16` the track number minus 1 when the `events` flag (0x8a0) is set; `+20` the track length (0x8e8)
-    and `+24` the position (0x8e4) of the last `MEDIA_EV_POSITION_CHANGED`; `+28` 0; `+32` -1; `+44` the device's
-    change count (`dev + 0x11fc`); bytes `+48` and `+49` repeat and shuffle while `settings_changed` is set.
+- No arm checks `nbytes` against the size it writes: the version gates are the only guards. The gate of the four
+  shuffle/repeat codes is version > 0x100 (AVRCP 1.3 and up), that of `PLAY` with a uid, of the `activeplayer` id
+  and of the alternatives in the XML is version > 0x103.
+- `PLAYBACK_STATUS` layout: `+0` flags, `+4` state, `+8` speed from the media state (0 unknown: 0, 1, 1000 and the
+  log `state is unknown!`; 1 playing: 0, 1, 1000; 2 paused: 0, 2, 0; 3 stopped: 0, 0, 0; 4 seeking forward: 1, 1,
+  2000; 5 seeking backward: 2, 1, 2000; anything else: 0, 1, 1000 and `illegal state!`). With the `events` option
+  the queue is refreshed and flag 8 is set while an event waits, cleared otherwise. While `dev + 0x1210`
+  (`settings_changed`) is set: byte `+48` repeat, `+49` shuffle, flag 0x100, and the device flag is cleared. `+24`
+  position (state + 0x8e4), `+20` length (0x8e8), `+16` the track number minus 1 with `events`, else the count of
+  `MEDIA_EV_TRACK_CHANGED` (0x888), `+28` 0, `+12` the total number of tracks (0x890), `+32` -1, `+44` the device's
+  change count (`dev + 0x11fc`). The level 5 log line of the status is written when the media state differs from
+  the last one logged (state + 0x8fc) or 500 ms (`StarRec_PAL_getCurrentTime`) have passed since (0x900); the calls
+  skipped in between are counted at 0x904.
+- `wms_build_xml(dev, data, nbytes)` (inlined into the handler, its own `__FUNCTION__`): an `xmlTextWriter` over an
+  `xmlBuffer`; -1 when the buffer cannot be made, -1 and `errno = EIO` when the writer or the document start fails.
+  Document `1.0`/`UTF-8`/`yes`:
+  `<device api_version="1"><interface type="device" path="<device= path>"/><media><AVRCP><version><major
+  value="1" valuetype="int"/><minor value="0|3|4" valuetype="int"/></version><activeplayer id=".."
+  alternatives=".."/><capabilities><player name="<player_name>" id="<player_id>"/>...</capabilities></AVRCP>
+  </media></device>`. Version 0x100, 0x103 and 0x104 give 1.0, 1.3 and 1.4, anything above 0x104 gives 1.4 and
+  anything else 0.0. With version > 0x103 the id is `mediaBt_GetAddressedPlayer` (64 bytes, a failure is logged and
+  the id stays empty) and the alternatives are the `player_id`s of the present slots joined with commas (64 bytes,
+  `alternatives buffer too small` when one does not fit); otherwise both are empty. `mediaBt_GetCapabilities(dev,
+  writer)` writes the capabilities (`no capablilities available` when it does not give 3). With a buffer the text
+  is copied (`min(use, nbytes)` bytes) and ended at `min(use, nbytes - 1)`; the return value is the text length + 1.
+- `iofsmediabt_pulse` (8894, verified, `pulse.c`): the notify pulse handler logs `iofsmediabt: notifying` at level
+  7 and calls `iofsmediabt_control_notify(dev->playback)` when the playback node exists.
 - The options (`iofsmediabt_mount`, 9170, read from asm): the state is `calloc(1, 0x908)`; four devices from
   `iofsmediabt_devio_alloc` get the callbacks readdir 5d90, 6194, devctl 6b7c, info 5b84, timer 8900, test 912c and
   6024, their slot number at 0xc4 and the mount name `/fs/avrcp<n>`; defaults `device` = `strdup("/dev/wms/player1")`,
@@ -329,6 +344,30 @@ Read from asm (the `str2*` tables, the driver unit):
     the result of the `_GetMediaState` call and uses that as the zero, so the CSE path from `ret = 0` is cut
     before that arm. Writing the disconnected arm as an early `if (!connected) { ...; return 0; }` is worse
     (2180).
+
+- `iofsmediabt_devctl` (6b7c, 7448 bytes with `wms_build_xml` inlined; `devctl.c` gives 7488). With the object
+  line `object devctl .text 00006b7c 00008894 .rodata 00013600 00013d8c` and the strings lines `devctl 1320c
+  "handpath[%d]: 0x%x"`, `13100 "device"`, `13108 "type"`, `130f0 "media"`, `130f8 "AVRCP"`, `13120 "name"`, `13158
+  ""` it compiles. What the file settled, each from the entry block (6b7c-6bce), which now differs in one
+  instruction:
+  - `dev`, a copy of `data`, the result and the log flag live in the frame (0x8c0-0x8cc) as plain spills: each case
+    has a low frequency, so their priority is below that of the short pseudos in the arms;
+  - the data pointer exists twice: the parameter (r11) and a local copy (frame). CSE replaces the copy by the
+    parameter wherever its path from the entry reaches, so the copy shows only behind jump tables and joins (the
+    `get.value` arms, `dev->shuffle = *out`, the status block), and the parameter is the canonical one because its
+    last use (`READ_EVENTS`) lies behind the copy's;
+  - r9 holds a zero all three initial stores use (`quiet`, `buf[0]`, `buf[0x3ff]`) and the arms reuse for byte
+    stores: an `int` variable of its own assigned to all three, with `quiet` marked addressable (`(void)&quiet`
+    here; the original must take its address in something that leaves no code) so that the zero and not `quiet`
+    is CSE's canonical register. Literal zeros give two zero registers in every order tried, and the data
+    parameter then loses r11;
+  - `ret = -1` is declared with its initializer between the copy pointer and `p`/`n`, which are assigned as
+    statements (the store order dev, ret, copy, p, n, quiet against the slot order dev, copy, ret, quiet).
+  What differs: `mov r5,r13` (the handle path) is the first instruction of ours and the last of the original's
+  entry block, so the original copies the parameter behind the initial stores; a local `path = handpath` there
+  leaves both registers alive (the parameter stays CSE's canonical one inside the first path). Behind that the
+  arms have the original's instructions with other scratch registers and some stores on the other side of a call
+  (`ret = 0` in `READ_EVENTS`).
 
 - `IOFSMedia_BT_shutdown` (c4b4, 540 bytes; the C in two tries came out 536): the original loads a zero into r8
   before the `internStarRec_PAL_free(pRespGcfString)` call and stores it to `thread_shutdown` after it, and loads
@@ -370,6 +409,13 @@ Read from asm (the `str2*` tables, the driver unit):
   pseudos that got no register (the `dev` parameter, `__FUNCTION__`, a hoisted literal): nothing in the source.
 - `cmp/hs count,j` with the branch reversed is `j < count` with `int j` and an `unsigned count`; an `unsigned j`
   against an `int` count gives `cmp/hi j,count`.
+
+- An addressable scalar is a pseudo wrapped in `ADDRESSOF` until after the first CSE pass: a constant assigned to it
+  goes through a register of its own (`mov #0,r9` kept for later zero stores), and it gets its frame slot behind
+  every array, also those of inlined functions, in the order the address uses appear.
+- When a variable is copied (`out = data`), CSE's canonical register is the one whose last use comes later in the
+  source; the other one only survives where CSE's path from the copy does not reach (behind a jump table or a
+  join).
 
 ## What the module does
 
@@ -415,10 +461,6 @@ Read from the asm and Ghidra's output unless a function is listed under "In C".
   runs `mediaBt_SetBrowsedPlayer`, `mediaBt_ChangePath` up and down to the wanted directory and
   `mediaBt_BrowseFolder`, at most 32 levels deep). The info XML says `media`: `device=AVRCP`, `type=A2DP`,
   `serial`, `name` (`bluetooth` without a device name).
-- The devctl handler (6b7c, codes in the table above): `GET_XML`/`SET_XML` use
-  `/device/media/AVRCP/activeplayer/@id` to select the addressed player and report capabilities and alternatives.
-  Metadata and settings calls check the AVRCP version from `_GetDeviceInfo` (`no metadata for avrcp version
-  0x%x`, `function not supported by this AVRCP version`).
 - MME side: `mme_data.sql` has the slot `/fs/avrcp0` (slottype 9), `mcd.cfg` a `[/fs/avrcp0]` rule that calls
   `PATH_MEDIA_PROCMGR` on `MediumInserted`/`MediumEjected`, `mme.conf` the renderer override `storagetype="12"`
   to `a2dp_player`, and `iom.cfg` the io-media module `a2dp_player` (`metadata-timeout = 2000`).
