@@ -53,7 +53,12 @@ public:
     static CHBMediaDriveCRC *create(CRCTypes type) { return new CHBMediaDriveCRC(type); }
 
     void clearCRC();
-    void calcCRC(const unsigned char *data, unsigned int size) { (this->*mCalcFunction)(data, size); }
+    void calcCRC(const unsigned char *data, unsigned int size)
+    {
+        if (mCalcFunction != 0)
+            (this->*mCalcFunction)(data, size);
+    }
+    void calcCRC(unsigned char value) { calcCRC(&value, 1); }
     unsigned int getCRC() const { return mCRC; }
 
     static unsigned int invertBitOrder(unsigned int value, unsigned int bits);
