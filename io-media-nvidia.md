@@ -192,9 +192,6 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   r3, loads the `lseek` address before the argument moves, tests the flags with `mov #5,r1; and r1,r2` (ours `and
   #5,r0`) and copies the result into r5:r6. Other flag tests, one return, an int result and a `whence` copy don't
   help; bitfields force a long load.
-- `FUN_0808f060` (stream reader seek, `src/io-media-nvidia/park/stream_reader_seek.c`): instructions match; `a`/`b`
-  (r10/r11 in the original) and `pos` (r12/r13) swap. An unused r7 parameter, `pos` as two ints, a `pos` copy,
-  declaration or assignment order, `register`, `o->ch` in the call and `+ 0` on the arguments don't help.
 - `FUN_0808b920` (CDDA read loop with retries, `src/io-media-nvidia/park/cdda_streamer_read.c`): the original keeps
   `lba` in r13 and spills `nsectors` to @16; ours spills `lba` and keeps `nsectors` in r12, a 48 vs 44 byte frame.
   `mtx`/`cam` locals, `register`, declaration order and forms of the min don't help.
