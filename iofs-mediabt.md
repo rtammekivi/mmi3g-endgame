@@ -76,8 +76,8 @@ Boundaries read from literals that `.rodata` holds twice, from `@GOTOFF` calls a
 
 ## In C
 
-Of the `gcfstub.c` unit only `addDevice` (96f4), `string2Enum` (9790) and `mediaBt_BrowseFolder` (f108) are still
-asm (see "Not matched yet"); its variables and tables stay in the asm units until those three are in.
+Of the `gcfstub.c` unit only `mediaBt_BrowseFolder` (f108) is still asm (see "Not matched yet"); its variables and
+tables stay in the asm units until it is in.
 
 
 - `responses.c`: `processMediaCtrl_GetMediaPlayers`, `_SendCommand`, `_GetConnectionState`, `_GetMediaState`.
@@ -103,8 +103,10 @@ asm (see "Not matched yet"); its variables and tables stay in the asm units unti
   `mediaBt_SetBrowsedPlayer`, `mediaBt_PlayItem`, `mediaBt_GetCapabilities`, `mediaBt_SetAddressedPlayer` and
   `mediaBt_GetAddressedPlayer`, each behind its `CreateMsg`. The literals they share with `players.c` are listed in
   the strings file.
-- `timeout.c`: the timer callback at 9758 (static in the original; here a global hidden with a file-scope `.hidden`,
-  since `service.c` takes its address from another object).
+- `adddevice.c`: `addDevice` (`void`: an `int` function falling off its end keeps r0 alive to the end, and the
+  scheduler then loads `typeRes` before `lastDevice`), the timer callback at 9758 (static in the original; here a
+  global hidden with a file-scope `.hidden`, since `service.c` takes its address from another object) and
+  `string2Enum`.
 - `enums.c`: `enum2String`, the `str2*` and `*2GCF` tables from `str2MediaType` to `str2StreamingState`,
   `getMediaType`, `getStrDirection`, the two empty `handle_*_RESP` and `processMsgCall`.
 - `devio.c`: the whole devio unit.
@@ -585,16 +587,6 @@ Read from asm or from near-miss C (the driver unit):
   reference there weighs 1 and `item` (8 references over 229 instructions) ranks far below the literal copies that
   take r8 inside the loop (4 references over 20); r13 holds the entry array until the loop's preheader, behind the
   cursor's first assignment.
-- `addDevice` (96f4) and `string2Enum` (9790), both in `adddevice.c`, same sizes as the original:
-  - `addDevice`: two loads swapped. `lastDevice->next = typeRes` loads `lastDevice` before `typeRes` in the original;
-    ours loads the right side first as in the line before it (`typeRes->prev = lastDevice`, where both agree). An
-    `int` or `void *` field, a cast, `typeRes->prev->next`, `lastDevice = lastDevice->next = typeRes` and a comma
-    expression were tried; no single optimisation flag changes the order.
-  - `string2Enum`: with `if (cond) do { } while (cond);` over `table[i]` everything is in place but the entry test's
-    branch, which takes `mov r9,r0` from its target into the delay slot (`bt.s`), where the original keeps a plain
-    `bt` to that instruction. A `while` over `table[i]` leaves the branch alone but copies the entry test's `negc`
-    result into r0 through another register. Also tried: an early `return 4`, the null test inverted, `i`
-    declared before `ret`, the pointer walked instead of an index.
 - `iofsmediabt_mount` (9170, 1412 bytes; `mount.c` gives 1412 with 23 words different, all register choices in two
   blocks). Its object would be `object mount .text 00009170 000096f4 .rodata 00014150 000143dc .data.rel.ro.local
   00018960 000189a8` with the strings line `mount 13100 "device"` (the help table's first entry is the literal
@@ -647,7 +639,9 @@ Read from asm or from near-miss C (the driver unit):
   integers, `text`) and is called with `0, 4` like it.
 - A `while` or `for` whose test has no call gets its entry test from `duplicate_loop_exit_test`, a copy of the bottom
   test. An entry test that shares a constant register with the bottom test, or computes its value straight into
-  r0, was written out: `if (cond) do { } while (cond);` (`enum2String`).
+  r0, was written out: `if (cond) do { } while (cond);` (`enum2String`). A plain `bt` there where ours gets
+  `bt.s` with the target's first instruction is a branch predicted not taken: `__builtin_expect(cond, 1)` on the
+  entry test (`string2Enum`; without it the branch has no prediction and reorg fills it from the target).
 - A function that only maps a number to a literal: `const char *s = "<default>"; switch (n) { case 0: s = "..";
   break; .. } return s;` loads the default before the range check; the literals lie in `.rodata` in source order
   of the cases (`scope2GCF`: 0, 3, 1, 2; `value2GCF`: 0, 11, 10, 9, 8, 6, 5, 4, 3, 2, 1). `return` in every case

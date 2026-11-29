@@ -174,7 +174,7 @@ object driver .text 00005b08 00005d90 .rodata 000130ac 00013144
 object nowplaying .text 00006024 000061b0 .rodata 00013178 000131f4
 object pulse .text 00008894 00008900 .rodata 00013d8c 00013db8
 object test .text 0000912c 00009170 .rodata 00014124 00014150
-object timeout .text 00009758 00009790
+object adddevice .text 000096f4 00009840
 object enums .text 00009840 0000a39c .rodata 00014590 00014d1c
 object responses .text 0000a39c 0000a77c .rodata 00014d1c 00014f44
 object streaminfo .text 0000a77c 0000ac8c .rodata 00014f44 000153e4

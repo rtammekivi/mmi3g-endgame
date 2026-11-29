@@ -373,7 +373,7 @@ int str2AudioCodec(const char *s);
 int str2Oflag(const char *s);
 int GCFStruct_CountListElements(struct gcf_fv *list, int *count);
 int str2MediaRole(const char *s);
-int addDevice(char *name, int type);
+void addDevice(char *name, int type);
 int str2MediaType(const char *s);
 int str2ConnState(const char *s);
 int str2MediaState(const char *s);
