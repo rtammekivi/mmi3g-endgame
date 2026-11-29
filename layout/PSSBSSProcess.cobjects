@@ -3850,6 +3850,7 @@
 081ef6b0 src/PSSBSSProcess/bt_hciNotifyLnk.c
 081ef708 src/PSSBSSProcess/bt_ldevNext.c
 081ef764 src/PSSBSSProcess/bt_ldevFind.c
+081ef7b0 src/PSSBSSProcess/bt_ldevRemove.c
 081ef978 src/PSSBSSProcess/bt_ldevBest.c
 081efb00 src/PSSBSSProcess/bt_ldevQuery.c
 081efb94 src/PSSBSSProcess/bt_ldevClearFlags.c

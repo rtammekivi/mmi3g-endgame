@@ -565,8 +565,6 @@ noted. Halfword and line counts are the size of the difference.
 - bt_ldevAdd (081ef818): the original places the three free-list pops (`dl_removeHead(&bt_ldevFree)`) side by side
   after the first one, each branching back to its pass; ours keeps them inside the two reclaim loops. Also has the
   bt_ldevRemove event-store order difference.
-- bt_ldevRemove (081ef7b0): sched2 order only; the original stores `ev.dev` before `ev.type` and loads `r->cb` last.
-  Statement order, field types and declaration order did not move it.
 - bt_lnkReqDrop (081eed44): 38-case switch. The original saves r9 but never uses it and shares one `return 0` block;
   compare cases return through `bt.s`/`bra` pairs. An `int ret = 1` returned everywhere saves r9 but keeps it live;
   plain `return 1` drops the r9 save; a `ret` set per case uses it.
@@ -987,9 +985,6 @@ noted. Halfword and line counts are the size of the difference.
 - obex_linkInit (081e7a44, 7 halfwords, C in out/wip/h3c): the original stores f4, f0 = 0 before f8 = obex_l2Event and
   f18 = 0 ahead of the bt_regAdd call; every statement order, a shared zero, chained assignment and an inline init
   helper schedule f8/f18 first.
-- bt_ldevRemove (081ef7b0, 3 halfwords, C in out/wip/h3c): the original stores ev.dev before ev.code and loads reg->cb
-  after both; ours stores code, loads cb, then dev, in every statement order, with an inline notify helper and with
-  other field types.
 - bt_regAuthOn/bt_regAuthOff (081f0ca0, 081f0cfc, C in out/wip/h3c): the original addresses bt_glob.f20d8/f20dc as
   base literal + mov.w 0x20d8 add then @r2 and @(4,r2), and keeps ret in r0 with no tail call; direct fields, a g
   pointer, a cast sub-struct pointer and an inline helper give a sym+K literal or @(r0,rn) indexing.
