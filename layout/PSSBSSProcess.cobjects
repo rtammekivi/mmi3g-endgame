@@ -4005,6 +4005,7 @@
 081f7468 src/PSSBSSProcess/bt_dlcDisc.c
 081f7830 src/PSSBSSProcess/bt_muxTxRun.c
 081f78d0 src/PSSBSSProcess/bt_chEvent.c
+081f7af0 src/PSSBSSProcess/bt_dlcClose.c
 081f7d74 src/PSSBSSProcess/bt_muxClose.c
 081f7dc0 src/PSSBSSProcess/bt_muxTimeout.c
 081f7ea8 src/PSSBSSProcess/bt_rfcInit.c
