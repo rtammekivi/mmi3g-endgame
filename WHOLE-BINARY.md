@@ -1960,6 +1960,14 @@ section 5 hold the earlier ones.
   `frame[19 + n++]` (set up after the entry test), and a `ret` that holds a callee-saved register from the
   prologue needs its references: an early `return ret;` and `ret = 0` in both arms of the last `if`
   (Sermux_SendVersion).
+- A table search entered by `bra` to a bottom test, whose found block starts with `add #-8` undoing an `add #8`
+  in the delay slot of the body's `bf.s`, is an indexed loop that loop.c rotates and strength-reduces:
+  `for (i = 0; t[i].key; i++) if (key == t[i].key) return t[i].value;` (smlp_FindEntry); a pointer `for` keeps
+  the test on top. A found block that stores before `return 0` needs `while (...) { if (...) {...} i++; }`; the
+  `for` puts the increment into the bottom test's delay slot instead (smlp_SetMode).
+- `cmp/ge` of the count against the id plus `add #-1` before the `mul.l` of a 1-based lookup is `id < 1 || count <
+  id` and `id--; p = &list[id];`; `id > count` gives `cmp/gt`, and `&list[id - 1]` folds to `id * 20 - 20`
+  (BssGap_GetServiceConnection).
 - A two-case `switch` on 0 and 1 that dispatches as `cmp/eq #1; bt; cmp/hs #1; bt` and falls into case 0 has a
   third, empty `case 2: break;`; with only cases 0 and 1 the tree starts with `tst` (do_ipod_folder). When the
   `cmp/hs` branch goes to a `default:` body, `case 2:` needs a copy of that body or a `goto` to a label on it
