@@ -50,7 +50,7 @@ other Harman units and libsupc++, `cp-demangle` and `unwind-sjlj`, to build from
 ## devn-mlb
 
 Harman's io-net driver for MOST over the MediaLB low-level driver. All driver code is in C units (`tools/linkso.py`,
-ld 2.16.1 `-Bsymbolic`). Left: the bodies spliced from `layout/devn-mlb.park` (`mlb_tx_thread`) and libdrvr's `nic_*`.
+ld 2.16.1 `-Bsymbolic`). Left: the bodies spliced from `layout/devn-mlb.park` (`mlb_tx_thread`).
 
 ## iofs-pfs
 
@@ -62,5 +62,3 @@ tables. Left: the parked bodies in `layout/iofs-pfs.park`. The code is QNX GCC 2
 - `libpdiparser`: the bodies in `layout/libpdiparser.park`.
 - `libthirdparty_qdb_icu`: two collation functions in `layout/libthirdparty_qdb_icu.park` (near-miss C in
   `collation.c`).
-- `deva-ctrl-hbfab`: `find_version`, from QNX 6.3.2's shipped 2.95 `cc1`, which no source shape reproduces on the
-  branch compiler.

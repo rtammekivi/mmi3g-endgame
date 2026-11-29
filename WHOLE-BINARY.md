@@ -245,7 +245,8 @@ each has a file of its own for build facts and parked functions (`PSSBSSProcess.
   a non-leaf would lose its save too). A unit with both kinds lists its leaves in the cobjects flags as
   `-leaf=<function>,...`: the build compiles it again with `-fcall-used-pr` and
   `tools/ccsplice.py` puts those functions' bodies into the main compile's assembly, so the object, its statics,
-  literals and data stay one unit (Gracenote's `deflate.c` and `trees.c`). An all-leaf object takes
+  literals and data stay one unit (Gracenote's `deflate.c` and `trees.c`). The same splice gives one function
+  another flag when only it differs from the unit's (deva-ctrl-hbfab's `find_version`, `-fno-strength-reduce`). An all-leaf object takes
   `-fcall-used-pr` among its flags. `$GCC_2_95_3_QNX_NTO` matches many of these leaves too, but not reliably: it
   has no haifa scheduler for `-O2` and differs in cse (`zcalloc` keeps `items * size` across a call).
 - Zeros (not `nop`s) between objects in `.text` mean the objects' assembler did not pad the section end to its
@@ -263,17 +264,16 @@ each has a file of its own for build facts and parked functions (`PSSBSSProcess.
   no `.align 5` after `bra`/`rts` came from this setting.
   `$QNX_HWI` builds libc's `hwi_find_item`, `hwi_find_tag` and `hwi_off2tag` the same way (devn-mlb), and the
   leaves `__hwi_base` and `__hwi_find_string`, which save no PR, with `-fcall-used-pr` added.
-- QNX's static driver library is not in openqnx and the SDK is not a build input, so a statically linked library
-  object with no source can be written out whole from the firmware: per function a `parkfn.py` body under `.align`,
-  its `.data` words as relocations against a local `.rodata` label and `.rodata` as bytes (devn-mlb's
-  `libdrvr/nic` section of `layout/devn-mlb.park`, assembled with `--no-pad-sections`).
+- QNX's static driver library (`libdrvrS.a`) is not in openqnx; its 6.3.2 `nic.o` (devn-mlb, `src/devn-mlb/libdrvr`)
+  is `$GCC_2_95_3` `-O -fPIC -fdelayed-branch` (labels after barriers 32-byte aligned, so no `-msmallpools`), its
+  leaves `-fcall-used-pr` through `ccsplice.py`. The option strings of a global `char *[]` initializer come out in
+  reverse order in `.rodata`, as in the firmware.
 - QNX 6.3.2's shipped 2.95 `cc1` (built by Red Hat 8.0's GCC 3.2) and `$GCC_2_95_3` produce
-  the same code for every Harman binary but one: deva-ctrl-hbfab's `find_version` (`pcidma_fpga.c`, `-O2`)
-  allocates registers differently, whatever the host compiler (GCC or clang) or its `-O`/float flags. The shipped
-  `cc1` predates the branch's `loop.c` biv-chain fix: when a biv is folded into a giv of another, it copies the next
-  list entry over it (`*bl = *bl->next`, as FSF 2.95.3) and so skips that biv's initial value, and `&tab->b[6]` stays
-  unreduced. No source shape reproduces it and the compiler is not patched, so deva-ctrl-hbfab builds with `$GCC_2_95_3`
-  and parks that function (`deva-ctrl-hbfab.md`).
+  the same code for every Harman binary but one: deva-ctrl-hbfab's `find_version` (`pcidma_fpga.c`, `-O2`). The
+  shipped `cc1` predates the branch's `loop.c` biv-chain fix: when a biv is folded into a giv of another, it copies
+  the next list entry over it (`*bl = *bl->next`, as FSF 2.95.3) and so skips that biv's initial value, and
+  `&tab->b[6]` stays unreduced. That function is the branch's output with `-fno-strength-reduce`, which the build
+  splices in with `ccsplice.py` (the rest of the unit changes under that flag).
 - GCC 3.4.4 (`$GCC_3_4_4`) is FSF; the QNX 3.3.5 scheduler patches make no difference here, and 3.4.6 gives
   the same code.
   It is configured with `gcc_cv_as_leb128=yes` (`HAVE_AS_LEB128`, `.uleb128` in debug and EH output, as in the
@@ -1951,6 +1951,15 @@ section 5 hold the earlier ones.
   the second test (sRemoteCtrl_SendWriteCall).
 - A compare tree whose first test after the pivot is `cmp/hs` against 1 is a `switch` on an unsigned value:
   `switch ((unsigned)r)` gave btio_status's `cmp/hs`, where `switch (r)` gives `cmp/gt`.
+- Constant flags tested at run time (`mov #1,r2; tst r2,r2; mov #-1,r3; negc r3,r2`, a `neg r1,r2` for a 1) are locals
+  set to 1 before a loop that is gone by the end: `int again = 0; do { ... } while (again);`. CSE walks the loop
+  top as a join, so inside and after it the flags are unknown and `return ok && c && d && e && f;` keeps every
+  test; flags assigned again inside the loop are folded there (obex_clientRemove). The base of a global kept in a
+  callee-saved register across the loop is a pointer local set before it. The same loop explains a `while (div
+  != 0)` entry test kept although `div = 100` was set just before; there the store pointer is a giv from
+  `frame[19 + n++]` (set up after the entry test), and a `ret` that holds a callee-saved register from the
+  prologue needs its references: an early `return ret;` and `ret = 0` in both arms of the last `if`
+  (Sermux_SendVersion).
 - A two-case `switch` on 0 and 1 that dispatches as `cmp/eq #1; bt; cmp/hs #1; bt` and falls into case 0 has a
   third, empty `case 2: break;`; with only cases 0 and 1 the tree starts with `tst` (do_ipod_folder). When the
   `cmp/hs` branch goes to a `default:` body, `case 2:` needs a copy of that body or a `goto` to a label on it

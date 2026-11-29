@@ -185,9 +185,6 @@ noted. Halfword and line counts are the size of the difference.
 - sPhone_PeikerWriteThread (081335c4, 18 instructions, C in out/wip): only the registers of `p` (r10) and the
   `p+0xebc` base (r9) are swapped. The loop test needs `while ((quit ^ 1) & (err ^ 1))`. All 120 declaration orders,
   a `void *` parameter with a local `p` and a block-local copy tried.
-- Sermux_SendVersion (0815dcd4, C in out/wip): the original keeps `ret` in r11 and spills `l` and `process` to the
-  frame, and it keeps the `div != 0` entry test of the digit loop although `div` is known to be 100. `ver < div * 10`
-  gives the `cmp/hs` against 1000. Declaration orders, early returns and the loop forms tried.
 - smlc_BuildChal (080d8b74, C in out/wip): the original spills the `code == 1225` flag (reused by the switch) to a
   frame slot and keeps `size` in r10; ours keeps both flags in registers, which shifts every register after it.
   Named flag variables and all declaration orders tried.
@@ -338,7 +335,7 @@ noted. Halfword and line counts are the size of the difference.
   address-taken `step` don't reproduce it.
 - MuxChan_BuildUIHFrame (0815d3cc, C in out/wip, ring names swapped vs muxchan.h): frame length in r6 instead of r3,
   which moves the `extu.b` delay-slot fill and drops the original's `mov r3,r6` before MuxRing_Read.
-- Sermux_HandleCtrl, Sermux_HandleResponse, Sermux_SendVersion,
+- Sermux_HandleCtrl, Sermux_HandleResponse,
   Sermux_SetLinkState: drafts in out/wip from an interrupted agent, no notes.
 - GPhoneLoader_Poll (08162d2c, 1148 bytes, C in out/wip): first drafts; the original frame (0x128) holds two
   128-byte trace buffers and address-taken `line`/`code` from an inlined ReadLine. Flat C gives 0x118, static inline
@@ -699,8 +696,6 @@ noted. Halfword and line counts are the size of the difference.
   the original keeps its own epilogue. Case-group orders, callee int/void and explicit returns don't fix it.
 - Psc_CpbsPollDone (08181178) and Psc_PbRead (081829fc), C in out/wip: register choice only (`d`/`&d->seq` swap
   r2/r3; req/d/`&req->pb`/`&d->seq` in r8-r11 in another order). Declaration permutations don't fix them.
-- 08183074 (Psc SMS read, AT+CMGR) and 081833f0 (SMS get storage): matched once but the C was lost to a file name
-  clash; redo from the Psc_SmsList/Psc_SmsListPeek siblings.
 - SieHfp_UrcCpin (08189f54, C in out/wip): the `add #-8,r15` of the SMS-type-1 call sits at the branch site in the
   original (`bf L; add #-8,r15; bra X`), ours schedules it into the call block. `==`/`!=` swaps, a goto to a shared
   call and a `cmds` variable don't move it.
@@ -923,8 +918,6 @@ noted. Halfword and line counts are the size of the difference.
 - obex_connect (081e62d8, C in out/wip/h3c): the original keeps `cfg->mode` twice (the raw `mov.b` in r9, its `extu.b`
   in r8, six callee-saved registers) and ands the raw byte with `obex_defaultMode()`; return and mode types and
   nested forms keep one register.
-- 081e5da8 and its server twin 081e5e3c (obex client/server remove, unregister + `dl_unlink`): not tried; the
-  original tests constants at run time (`mov #1,r2; tst r2,r2; negc`), probably from macros or an inlined helper.
 - obex_linkInit (081e7a44, 7 halfwords, C in out/wip/h3c): the original stores f4, f0 = 0 before f8 = obex_l2Event and
   f18 = 0 ahead of the bt_regAdd call; every statement order, a shared zero, chained assignment and an inline init
   helper schedule f8/f18 first.
