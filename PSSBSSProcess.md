@@ -372,7 +372,11 @@ noted. Halfword and line counts are the size of the difference.
   SAP_callback (081d3740, 159 halfwords) on its inlined sap_handle* helpers: the original keeps `inst` and
   sap_prepareStoreData's `fail` in stack slots (36-byte frame, ours 32), SAP_abortReadCb (081d3be0, 35 halfwords) on
   `ret` getting r8 ahead of `req` and `m`, AudioPP_callSetParamCb (081d4554) and AudioPP_callGetParamCb (081d46a4) on
-  the `pending[] = 0` stores: only the `id > 8` one reuses the zero in `ret`'s register, ours share one tail.
+  the `pending[] = 0` stores: only the `id > 8` one reuses the zero in `ret`'s register, ours share one tail. With
+  `switch (r)` and an inverted `if (!busy)` (out/wip/*-switch.c) SetParam is one store off: case 3's `pending[1] = 0`
+  takes `ret`'s r10 where the original has `mov #0,r1`; GetParam is 22 instructions off on the same zero (r10/r11 swap
+  for `ret`/`m`). Case orders, fall-through, cse path lengths 2-10, `-fno-cse-skip-blocks` and opaque or pinned zeros
+  don't move it.
 - audiopp_cvc_callback (081d4d58, 153 halfwords) on its byte-accumulate loop: the original strength-reduces the shift
   to a register stepping by -8 after a `bytes != 0` guard and counts with `dt`; no source form tried reproduces both.
 - AUDIOPP_Init (081d3e24, 216 halfwords, first draft): the original spills the free-instance `id` (16-byte frame, ours
