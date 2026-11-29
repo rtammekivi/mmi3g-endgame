@@ -933,7 +933,13 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   in dr4, and regrename turns them into fr3/dr6/dr2. A `double x = r` copy, `x *= 10000.0`, an `int` or `double`
   intermediate, `static const double`, `(double)10000`, `(double)10000.0f`, operand order of the multiply and a
   `float` dividend local stay at 9; a `double` constant local, `int k = 10000`, a double `v` and `d * (1.0f /
-  delta)` are worse.
+  delta)` are worse. Regrename takes the block's chains in reverse closing order and moves a chain only to a
+  register with a strictly lower tick: the product stays in the converted value's chain (`fmul` ties it), so that
+  chain is renamed before the constant's and cannot reach dr4 while the constant sits there. The original's
+  fr2/dr4/dr6 needs lreg to put the converted value in dr4 and the constant elsewhere; local-alloc ranks the
+  converted pseudo (4 refs) above the constant (2 refs) and gives it dr2. `(float)d; r = r / delta`, a separate
+  `v` assignment, `int i = (int)(10000.0 * r)`, `const double k`, `10000.0 * 1.0` and `(double)10000.0f` keep the
+  RTL and stay at 9; a `float q = (float)delta` before the dividend reorders the calls.
 - The listener notify (`if (listener && id != -1) listener->notify(id, ev)`) loads id into r2 and copies it to r0
   for `cmp/eq #-1` because `notify` returns `int`: its call address takes r0 (`nv_fk_player_src_*.cc`). The
   same holds for any `mov.l @(r0,rN),r2; mov r2,r0; cmp/eq #-1,r0` before a virtual call through r0.
@@ -982,7 +988,12 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   `int Stop()`, `FpMedia *const m`, `NV_FAILED` on the SetInfo result (it still compiles to `cmp/pz`) and
   `__builtin_expect(!sink, 0)` got it there. Ruled out: a member function on `this`, locals for the priv block, sink
   and name, other callee and parameter types, `-fno-strict-aliasing`, `-fno-gcse`, `-fno-sched-*`;
-  `-fno-schedule-insns` changes nothing, so the order comes from sched2.
+  `-fno-schedule-insns` changes nothing, so the order comes from sched2. Also tried at 6: `sink == 0`, a
+  `const char *` or `const std::string &` local for the name, `const std::string open_name`, a `const FpPriv priv`
+  with `mutable` sink and dsp, declared constructors on `FpPriv`/`FpMedia`. Worse: a `FpPriv *const p` local from the
+  new-expression on (366), a `FpSink *const` local for the Load (134), the assignment inside the test (405), a
+  `FpSink *&` local (237), an inline `&priv` getter (184). Reload's spill slots get their own alias set, so only an
+  alias-set-0 access (the union read, the `c_str()` terminator store) orders against them.
 
 ## Directory and sector files, seek wrapper, message commands (0x8198e80 on)
 
