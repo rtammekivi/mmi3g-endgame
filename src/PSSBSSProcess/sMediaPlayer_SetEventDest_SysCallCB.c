@@ -12,6 +12,7 @@ int GCFStruct_CreateRespHeader(void *req, void **resp) __asm__("FUN_080489a0");
 int GCFStruct_FreeGCFStruct(void *resp) __asm__("FUN_08047c2c");
 int GCFStruct_GetString(void *req, const char *key, const char **value) __asm__("FUN_08048268");
 int StarRec_PAL_strlen(const char *s) __asm__("FUN_080468d0");
+int StarRec_PAL_strcmp(const char *a, const char *b) __asm__("FUN_0804816c");
 void *StarRec_PAL_memset(void *d, int c, unsigned n) __asm__("FUN_08047174");
 char *StarRec_PAL_strncpy(char *d, const char *s, int n) __asm__("FUN_08048c40");
 int EventMgr_DeRegisterEvent(void *mgr, const char *ev, const char *dest) __asm__("FUN_08047e40");
@@ -103,7 +104,7 @@ int sMediaPlayer_SetEventDest_SysCallCB(struct MediaPlayer *m, int *call)
             ret = 1;
         } else {
             result = str_resultOk;
-            if (m->eventDest[0] == 0) {
+            if (StarRec_PAL_strcmp(dest, "IOFSMediaBT") != 0) {
                 StarRec_PAL_memset(m->eventDest, 0, sizeof(m->eventDest));
                 StarRec_PAL_strncpy(m->eventDest, dest, sizeof(m->eventDest) - 1);
             }

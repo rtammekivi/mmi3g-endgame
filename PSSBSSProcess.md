@@ -152,9 +152,12 @@ each `_SetEventDestination` overwrote: a second caller took them away from the f
 firmware is MediaRm (`MediaRmPlayer1`, at its `STARTUP`); no HMI file holds these event names. Now:
 
 - `_SetEventDestination` also registers the caller for `MEDIA_EV_TRACK_CHANGED`, `MEDIA_EV_POSITION_CHANGED` and
-  `BSS_AVRCP_BATT_STATUS_CHANGED`, and those three are sent with `EventMgr_Send` to every caller. The name at
-  0x18c is only set while it is empty, so the system-status and player-setting events stay with the first caller
-  (MediaRm). With MediaRm as the only caller nothing differs from stock.
+  `BSS_AVRCP_BATT_STATUS_CHANGED`, and those three are sent with `EventMgr_Send` to every caller. A caller named
+  `IOFSMediaBT` never writes the name at 0x18c; every other caller overwrites it as on stock. So the system-status
+  and player-setting events stay with MediaRm whichever of the two calls first. The module parses neither: it
+  knows the system status as `MEDIA_EV_CHANGED_SYSTEM` (fields unused) and settings as
+  `MEDIA_EV_PLAYER_SETTINGS_CHANGED`, which this stack does not send. With MediaRm as the only caller nothing
+  differs from stock.
 - `MEDIA_EV_POSITION_CHANGED` carries `position` (stock), `track_position` (the same value) and `track_length`
   (always 0: the player object has no duration; the module gets it from `_GetItemAttributes`).
 - `MEDIAPLAYER_EV_CONNECTIONSTATE`: `connection_state`, `device_name`, `codecType`, `output`, `rc_handle`, all the
