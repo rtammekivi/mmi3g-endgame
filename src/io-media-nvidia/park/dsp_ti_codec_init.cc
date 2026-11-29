@@ -149,11 +149,11 @@ int dsp_codec_init(DspWatch *w, DspCodec *c, int cfg)
     unsigned short ch = c->ch;
     DspRing *r = &c->ring;
     DspMsg *m = &c->msg;
-    if (dsp_codec_cmd(w, c, 0x4000, 2, cfg, 0) < 0) {
+    if (__builtin_expect(dsp_codec_cmd(w, c, 0x4000, 2, cfg, 0) < 0, 0)) {
         puts(s_init_failed);
         return -1;
     }
-    if ((unsigned int)m->a > (unsigned int)m->b)
+    if (__builtin_expect((unsigned int)m->a > (unsigned int)m->b, 0))
         c->ci->x4 = m->b;
     else
         c->ci->x4 = m->a;
@@ -185,7 +185,7 @@ int dsp_codec_init(DspWatch *w, DspCodec *c, int cfg)
     *c->rdp = 0;
     c->buf = r->buf;
     memset(c->buf, 0, c->size);
-    if (dsp_codec_cmd(w, c, 0x4000, 29, ch, 0) < 0) {
+    if (__builtin_expect(dsp_codec_cmd(w, c, 0x4000, 29, ch, 0) < 0, 0)) {
         puts(s_init_failed);
         return -1;
     }

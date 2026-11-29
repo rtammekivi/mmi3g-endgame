@@ -35,7 +35,7 @@ static inline nv_trace *nv_trace_get(void)
 extern const char s_crashing_dsp[] __asm__("s_082b36b4");
 extern const char s_done[] __asm__("s_082b36cc");
 
-void dsp_crash(void *d) __asm__("FUN_08145900");
+int dsp_crash(void *d) __asm__("FUN_08145900");
 
 struct DspIface {
     char pad[184];
@@ -43,7 +43,7 @@ struct DspIface {
 };
 
 int dsp_iface_crash(DspIface *d) __asm__("FUN_081422c0");
-int dsp_iface_crash(DspIface *d)
+int dsp_iface_crash(DspIface *const d)
 {
     nv_trace_print(nv_trace_get(), 3, s_crashing_dsp);
     dsp_crash(d->dsp);

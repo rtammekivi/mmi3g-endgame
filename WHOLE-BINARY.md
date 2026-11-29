@@ -3252,6 +3252,10 @@ and its choices say what the source was.
   means the callee returns `int` (`nv_fk_player_src_a.cc`).
 - A temporary that sits in an argument register the call doesn't seem to need (`mov.l @r11,r6; mov.l @(20,r6),r5`
   before a two-argument call) is a further argument: hard-register arguments are not renamed.
+- regrename sees the insns before sched2 reorders them: a later call argument assigned before a copy in the source
+  (`dcmd = X; *(W4 *)m.w = p->w;`) holds its argument register across the copy, so the copy's temporaries skip it
+  (`nvdsp_rm_ctl.cc`). A 16-byte struct copy instead of four element copies also drops the pointer's refs, which
+  can reorder global's priorities.
 - To see the chains, ticks and available sets, build a diagnostic stock 3.3.5 (it renames like QNX's, only the
   scheduling differs) with an `fprintf` after `do_replace (this, best_new_reg)` in `regrename.c` printing `reg`,
   `best_new_reg`, `this_tick` and `tick[]` of the registers not in `this_unavailable`: `overrideAttrs` with a

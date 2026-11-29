@@ -37,10 +37,6 @@ extern const char s_load[] __asm__("s_082b3ba4");
 extern const char s_load_failed[] __asm__("s_082b3bc0");
 extern const char s_unload[] __asm__("s_082b3bdc");
 extern const char s_unload_failed[] __asm__("s_082b3bf8");
-extern const char s_gain[] __asm__("s_082b3c18");
-extern const char s_gain_failed[] __asm__("s_082b3c34");
-extern const char s_max_delay[] __asm__("s_082b3c48");
-extern const char s_max_delay_failed[] __asm__("s_082b3c68");
 
 struct CNvMutex {
     ~CNvMutex();
@@ -57,11 +53,9 @@ struct DspMixer {
 
 int nv_mixer_load(int dev, int *client) __asm__("FUN_08146e00");
 int nv_mixer_unload(int dev, int *client) __asm__("FUN_08147260");
-int nv_mixer_gain(int dev, int client, int a, int b) __asm__("FUN_081470c0");
-int nv_mixer_max_delay(int dev, int client, int a) __asm__("FUN_08147100");
 void *dsp_usage_get0(void) __asm__("FUN_080b0900");
-void dsp_usage_acquire(void *u, int id) __asm__("FUN_080b0660");
-void dsp_usage_release(void *u, int id) __asm__("FUN_080b07a0");
+int dsp_usage_acquire(void *u, int id) __asm__("FUN_080b0660");
+int dsp_usage_release(void *u, int id) __asm__("FUN_080b07a0");
 
 int dsp_mixer_load(DspMixer *m) __asm__("FUN_08144c00");
 int dsp_mixer_load(DspMixer *m)
@@ -81,7 +75,7 @@ int dsp_mixer_load(DspMixer *m)
 }
 
 int dsp_mixer_unload(DspMixer *m) __asm__("FUN_08144d40");
-int dsp_mixer_unload(DspMixer *m)
+int dsp_mixer_unload(DspMixer *const m)
 {
     nv_trace_nop(nv_trace_get(), 3, s_unload);
     if (__builtin_expect(m->ready == 0, 0))
@@ -94,32 +88,6 @@ int dsp_mixer_unload(DspMixer *m)
     void *u = dsp_usage_get0();
     if (u)
         dsp_usage_release(u, 20);
-    return 0;
-}
-
-int dsp_mixer_gain_set(DspMixer *m, int a, int b) __asm__("FUN_08144e80");
-int dsp_mixer_gain_set(DspMixer *m, int a, int b)
-{
-    nv_trace_nop(nv_trace_get(), 3, s_gain);
-    if (__builtin_expect(m->ready == 0, 0))
-        return 0x8000000a;
-    if (__builtin_expect(nv_mixer_gain(m->dev, m->client, a, b), 0)) {
-        nv_trace_print(nv_trace_get(), 1, s_gain_failed);
-        return 0x8000000a;
-    }
-    return 0;
-}
-
-int dsp_mixer_max_delay_set(DspMixer *m, int a) __asm__("FUN_08144fa0");
-int dsp_mixer_max_delay_set(DspMixer *m, int a)
-{
-    nv_trace_nop(nv_trace_get(), 3, s_max_delay);
-    if (__builtin_expect(m->ready == 0, 0))
-        return 0x8000000a;
-    if (__builtin_expect(nv_mixer_max_delay(m->dev, m->client, a), 0)) {
-        nv_trace_print(nv_trace_get(), 1, s_max_delay_failed);
-        return 0x8000000a;
-    }
     return 0;
 }
 
