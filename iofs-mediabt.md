@@ -1,0 +1,87 @@
+# iofs-mediabt
+
+Working notes for `iofs-mediabt.so` of the MMI 3G+ firmware K0942 (`MU9498` efs-system,
+`pss/pssbss/usr/lib/iofs-mediabt.so`, 99608 bytes): the io-fs-media module that presents a phone's AVRCP media as a
+filesystem. It is not part of the 3G High image; `make iofs-mediabt` builds it only when the original is at
+`firmware/3gp-k0942/MU9498_efs-system_41/pss/pssbss/usr/lib/iofs-mediabt.so` and compares the result with it. The
+`linkso.py` procedure is in `WHOLE-BINARY.md` section 6.
+
+## Build facts
+
+- Linker: FSF binutils 2.18 (`$BINUTILS_2_18`), `-shared -soname libiofsmediabt.so -z now -z nocombreloc -s`, no
+  version script (every global is exported, 173 of them, and its own calls go through the PLT). The signs are in
+  `WHOLE-BINARY.md` section 3.
+- Link order: `crti crtbegin <9 GCC 3.4.4 objects> libpal_core libparsercreator libgcf_core libtools_common libsac
+  libxml2 libecpp-ne libc slog crtend crtn`. The crt objects are the shared QNX ones (`SHARED=1`, `__dso_handle`, no
+  `__set_fpscr` reference); slog is libc's mutex variant (`$QNX_SLOG/slog-mux.s`, `_slogfd` and `__slog_mux` in
+  `.data`). No libgcc object.
+- Stubs of the eight libraries come from `layout/so/3gp-k0942/` (libecpp-ne is the 3G High one, same file);
+  libpal_core, libparsercreator and libsac carry a `VERSION` node. Import sizes: `layout/iofs-mediabt.imports`.
+  The `mediafs`/`io-fs-media` imports (`device_alloc`, `hier_alloc`, `mcache_set`, `xmlbuf_add`, ...) stay undefined
+  `NOTYPE`: the `io-fs-media` executable provides them.
+- `.comment` has nine `GCC: (GNU) 3.4.4` entries and slog's `2.95.3`; `.ident` holds `$IQ$` (a plain section, not
+  mergeable). Both are written into unit 0, and the C objects are compiled `-fno-ident`.
+- Compiler: `$GCC_3_4_4` `-O2 -fPIC -fno-optimize-sibling-calls -frename-registers -fno-gcse -fno-regmove`, no
+  function, label, loop or jump alignment (functions without a literal pool start 2-aligned), frame pointer kept,
+  delay slots filled. Found on `send_Msg`/`send_CMD`: sibling calls would turn `return sss_write(...)` into a jump,
+  the scratch registers of PLT calls rotate (`-frename-registers`), `&dev->bt` is recomputed after a call
+  (`-fno-gcse`), and GOT-relative addresses are `mov r12,rX; add rY,rX` (`-fno-regmove`). `-Os` or
+  `-fno-reorder-blocks` gives other block orders (`send_CMD`).
+- String literals are plain `.rodata` (not `.rodata.str1.4`): identical literals of different objects are not merged.
+  The initializer strings of a unit's variables come before its functions' literals, and a function's own literals
+  follow in function order, so variables were emitted first (`-fno-unit-at-a-time` or their position in the file).
+- `iofs_module` is the only `.data.rel.ro` object; the static tables are `.data.rel.ro.local`.
+
+## Converting a function
+
+- A C object covers a run of adjacent functions: an `object` line with its `.text` span (and `.rodata` span for
+  the literals it owns) in `layout/iofs-mediabt.link`, source `src/iofs-mediabt/<object>.c`.
+- Globals of the library are `extern` and reached through the GOT like in the original; the definitions stay in the
+  asm units until a whole original unit is in C.
+- Statics and literals of the original unit that the asm part still owns: `tools/unitext.py`. A static declared
+  without initializer as `d_<address>` binds to that address; a literal listed in `layout/iofs-mediabt.strings`
+  (`<object> <address> "<text>"`) is taken from the asm unit instead of being emitted again.
+- A static function still in asm is declared `static ... FUN_<address>(...) __asm__("FUN_<address>")`.
+- An object must not start on a 2-aligned address (its `.text` is 4-aligned): start it one function earlier.
+- `gotword` lines in the link description name GOT loads linkso cannot follow; drop a line when its function is C.
+
+## Original units
+
+Boundaries read from literals that `.rodata` holds twice, from `@GOTOFF` calls and from the nop that pads
+`iofsmediabt_fs_attr_close`. The nine objects are these, the split of the last five into four is not settled.
+
+| `.text` | `.rodata` | unit | content |
+| --- | --- | --- | --- |
+| 53a0-588c | 12fac-13064 | mediafs template | `iofs_module`, sizes table, `iofsmediabt_playback_clean`, `control_notify`, `media_node_get`, `media_hier_build`, `media_attr_open`, `current_symlink_get` |
+| 588c-5b08 | 13064-130ac | log | `wms_log` |
+| 5b08-96f4 | 130ac-143dc | driver (all static) | device callbacks: GCF command sender, info XML, readdir, now-playing, item attributes, event queue update, devctl (5 kB), pulse, timer, device init, connection check, test, `iofsmediabt_mount` (driver init, options) |
+| 96f4-112b8 | 143dc-1782c | `gcfstub.c` | `addDevice`, enum/string tables, `processMediaCtrl_*` response parsers, `processMsgRESP`, `send_Msg`, `sendInfoGCF`, `IOFSMedia_BT_regS`, timers, `IOFSMedia_BT_init`/`shutdown`, `create_GCFCommand_CALL`, `parseReadDNames`, `waitResponse`, `send_CMD`, `free_uid_strings`, `processMsgEVNT`, `sGCF_ReaderThread`, `mediaBt_*` |
+| 112b8-11474 | 1782c-17860 | devio | `iofsmediabt_devio_mount`, `umount`, three static device callbacks, `devio_alloc`, `devio_destroy` |
+| 11474-11bcc | 17860-1788c | fs | `iofsmediabt_fs_cpyfname`, `fs_node_get`, `fs_notify`, `fs_devctl`, the fsys mount function (119cc) |
+| 11bcc-125e0 | 1788c-178d0 | hier | `mediafs_playback_hier_build`, `count_reported_playback_tracks`, `iofsmediabt_fs_hier_build`, `fs_mapping_mapfile`, `fs_override_io`, `fs_attr_open`, `fs_attr_close` |
+| 125e0-126c0 | 178d0-178dc | playback | `iofsmediabt_playback_current`, `iofsmediabt_fs_symlink_get` |
+| 126c0-12a68 | - | event queue | three statics, `media_event_init`, `media_event_add`, `media_event_readbuf`, `media_event_getnextlen` |
+| 12a80-12f20 | 178dc-178e8 | slog | QNX libc |
+
+## What the module does
+
+Read from the asm and Ghidra's output unless a function is listed under "In C".
+
+- Loaded by `io-fs-media -d mediabt,verbose=5` (process 88 of `mmi3g-srv-starter.cfg`); `/usr/lib/iofs-mediabt.so` is
+  an efs-system symlink. Module name `iofsmediabt`, version 0x100, driver `drvr` (device size 0x1214), fsys `fsys`.
+- Driver options (`getsubopt`): `use`, `device=<devpath>` (default `/dev/wms/player1`), `verbose=<n>`,
+  `poll=<sec>`, `mount=<path>` (default `/fs/avrcp%#`), `rcount=<n>`, `events`.
+- The driver init allocates four devices (player slots 0-3, mount names `/fs/avrcp0` to `/fs/avrcp3`), opens the SCP
+  channel `dev/scp_pss` with `sss_open`, registers on the GCF bus and starts the reader thread
+  (`sGCF_ReaderThread`, thread name `A2DPReaderThrd`).
+- GCF registration strings, written with `sss_write`:
+  - `CTRL REGS IOFSMediaBT GCF_Version='1.0' INFO='IOFSMediaBT:Service ULM' VERSION='1.0' CONFIG={ };`
+  - `CTRL REGA IOFSMediaBT ADDR=IOFSMediaBT ;`
+  - `CTRL REGF IOFSMediaBT ;`
+  - `CTRL REGC IOFSMediaBT CALL=IOFSA2DP_GetStreamChannelName ;` (defined, `regCMsg`)
+  - `CALL IOFSMediaBT:5 MediaPlayer_SetEventDestination destination='IOFSMediaBT';` (`regEMsg`)
+  - `CTRL INFO IOFSMediaBT MSG='<text>' ;` (`sendInfoGCF`)
+- Calls go out as GCF `CALL` messages built by `create_GCFCommand_CALL` and the `mediaBt_*CreateMsg` functions with
+  source `IOFSMediaBT`; `send_CMD` serialises them under the driver mutex and waits up to 30 s on `gSemaResponse`
+  for the `RESP` whose call id equals `currentCallId`. The reader thread parses every message addressed to
+  `IOFSMediaBT`: type 2 (`RESP`) goes to `processMsgRESP`, type 4 (`EVNT`) to `processMsgEVNT`.
