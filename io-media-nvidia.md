@@ -110,10 +110,13 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   builds `&lens` in place, and swaps `n` and the store base (r12/r11). Pointer locals for `strs`/`lens` after `mask`
   add a third slot; `*(strs + i)`, a separate `s` store, `int i` and moving the `memset` don't help.
 - `FUN_0807ada0` (reader reply, iov gather over the read block chain, `src/io-media-nvidia/park/reader_reply.c`):
-  same blocks and branches, registers permuted from the start (`rcvid` r12 for r13, the block r6 for r4, the
-  hoisted `-8` r11 for r12). Two `mov #0` in the inner loop (`iov->len = 0` and `off = 0` in r0 and r5) suggest
-  `off` has its own mode, but `unsigned short off`, a second inline list insert per branch, and locals for the
-  list unlink all spill the iov array (frame 0x84).
+  8 lines off. The registers match with the unlink through `pv`/`nx` locals, `q->first` read directly in the
+  `b == 0` branch (a third `q` reference lifts it over `rcvid` and the hoisted `-8`) and `b->used` read and written
+  directly in the other. Left: the inner loop's `iov->len = 0` uses its own `mov #0,r0` in the original (ours
+  reuses `off`'s r5), and the `b == 0` branch stores `*head = rd` and `first->prev` itself where the original jumps
+  into the other branch's `first->prev` store and the shared `*head` store. Writing `*head = rd` in both branches,
+  the whole relink in both branches or a single shared relink reallocates `b`/`iov`; `unsigned short off` spills
+  the iov array.
 - `FUN_08081ae0` (UTF-16/32 text byte swap, `src/io-media-nvidia/park/mm_text_swap.c`): identical but for the
   original also saving r13, which nothing uses. The unused 8-byte frame is the `tmp[8]` array. Moving `d`/`p` to
   function scope, a `tmp[4]` plus an unused `int`, and the swap flag in `fcc` itself (that makes it `movt`) don't

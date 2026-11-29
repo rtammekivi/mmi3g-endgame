@@ -116,23 +116,31 @@ void reader_reply(int rcvid, unsigned nbytes, struct reader *rd, struct reader_q
             iov->len = 0;
         }
     }
-    if (rd->next)
-        rd->next->prev = rd->prev;
-    *rd->prev = rd->next;
+    {
+        struct reader **pv = rd->prev;
+        struct reader *nx = rd->next;
+
+        if (nx)
+            nx->prev = pv;
+        *pv = nx;
+    }
     rd->blk = b;
-    if (b == 0)
+    if (b == 0) {
         head = &q->first;
-    else {
+        if ((first = q->first) != 0)
+            first->prev = &rd->next;
+        *head = rd;
+    } else {
         if (nbytes > 3) {
             iov->len += 4;
             total += 4;
         }
         rd->off = off;
         head = &b->used;
+        if ((first = b->used) != 0)
+            first->prev = &rd->next;
+        b->used = rd;
     }
-    if ((first = *head) != 0)
-        first->prev = &rd->next;
-    *head = rd;
     rd->next = first;
     rd->prev = head;
     if (iov->len)
