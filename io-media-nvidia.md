@@ -757,7 +757,7 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   variable and ORs `0x80`/`0x40` at each use; `0x80 | ev | low` in a variable sets r12 before the `m->id` load. The map
   entry's start/end are `char *` (as `unsigned` the stores schedule differently); a `const` length parameter keeps regmove from adding into it.
 - Parked in `park/`: `FUN_08157de0` (`nvdsp_msg_write.cc`: n/src/err spilled and reloaded), `FUN_08157f20`
-  (`nvdsp_fw_load.cc`: up-counting `cmp/hi 19` loop becomes `dt`), `FUN_081580e0` (`nvdsp_rm_ctl.cc`: r8/r9 swap),
+  (`nvdsp_fw_load.cc`: up-counting `cmp/hi 19` loop becomes `dt`),
   `FUN_08158660`/`FUN_08158760` (`nvdsp_map_fb.cc`: r8/r9 swap),
   `FUN_08158c80` (`nvdsp_mmap.cc`: temp registers),
   `FUN_08159060` (`nvdsp_chan_open.cc`: &q/zero-pair registers), `FUN_08156da0` (`nvma_bsurf_upload.cc`: register pressure, one round only).
