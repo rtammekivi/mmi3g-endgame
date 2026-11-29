@@ -17,7 +17,8 @@ gcc=$GCC_3_4_4_SJLJ/gcc
 inc=$QNX_INCLUDE
 qnxdefs=(-D__QNX__ -D__QNXNTO__ -D__unix__ -D__unix -D__ELF__ -D__SH__ -D__SH4__ -D__sh__ -D__LITTLEENDIAN__)
 cxxflags=(-m4a -ml -fno-leading-underscore -Os -fdelayed-branch -fomit-frame-pointer -fno-builtin -fno-crossjumping
-          -fno-regmove -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -nostdinc -nostdinc++ -I"$inc/cpp/c" -I"$inc/cpp" -I"$inc"
+          -fno-regmove -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -fno-trapping-math -nostdinc -nostdinc++
+          -I"$inc/cpp/c" -I"$inc/cpp" -I"$inc"
           "${qnxdefs[@]}")
 
 rm -rf "$out"
