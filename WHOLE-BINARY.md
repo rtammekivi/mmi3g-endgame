@@ -230,6 +230,13 @@ each has a file of its own for build facts and parked functions (`PSSBSSProcess.
   (`completed` is a `mov.l`).
 - `$BINUTILS_2_17` links PSP3 executables (srv-drvflsh): no empty `.sbss` output section and no `_btext` export,
   unlike 2.16.1, with otherwise the same layout.
+- `$BINUTILS_2_18` (FSF 2.18, unpatched) links the 3G+ Bluetooth stack's GCC 3.4.4 libraries (iofs-mediabt.so). Its
+  signs in a shared library: no section symbols in `.dynsym` (`sh_info` 1), a PLT0 that is the executable's
+  template with both address words zero (2.16.1 and 2.17 copy a PIC entry there), `.dynsym` in the order of a
+  32749-bucket hash table (it grows from 4051 as the libraries' names come in; versioned imports hash with their
+  `@VERSION`), `.rela.got` and the GOT slots in that same `.dynsym` order, and no empty `.note`/`.sbss`.
+  `.data.rel.ro.local` input sections come before `.data.rel.ro` ones, while the relocations stay in object and
+  input-section order: a library whose exported `const` table has its relocations first and its address last.
 - gas 2.16.1 infers each object's ISA and can flag one `sh2a-nofpu-or-sh3-nommu` (code using `shld`/`shad`, output of
   `$GCC_2_95_3`), which ld 2.15 rejects as "File format not recognized": assemble with `--isa=sh3` (the merged
   `e_flags` stays SH3E from libgcc1) or, for `$GCC_2_95_3` output, `--isa=sh4`.
@@ -1859,7 +1866,10 @@ are two separate walks (the forced-local symbols are output first), so their buc
 (iofs-hbextdrive: `_slogfd` at 1249 ahead of `_Stdout` at 557). An import's `GLOB_DAT` slot between hidden
 slots (libpdiparser's `StarRec_PAL_strncat`) means one walk over both: `gotwalk single` in the link description
 keeps the hidden names after it above its bucket. A GOT symbol of a real
-object, such as slog's `_slogfd`, needs a `got <address> =<name>` line. `.dynstr` follows the order in which ld
+object, such as slog's `_slogfd`, needs a `got <address> =<name>` line. `gotwalk dynsym` is for a library without a
+version script linked by ld 2.18: every slot is a `GLOB_DAT` in `.dynsym` order and no name needs a bucket. A GOT
+offset that linkso cannot follow to its `mov.l @(r0,r12)` (kept in a register across other code) takes a
+`gotword <pool address> <symbol>` line, or the slot is missing while the function is still asm. `.dynstr` follows the order in which ld
 first sees the names: unit0 starts with a `.global` per name the original's string table has before the first
 `DT_NEEDED`. Names after the `DT_NEEDED` strings came from an object linked after the shared libraries, usually
 libc's static slog (`$QNX_SLOG/slog.s`, an `object` line linked behind `libc.so.2`). The units also carry empty

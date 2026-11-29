@@ -101,6 +101,8 @@ def load_config(path):
             options.add("gotwalk-" + p[1])
         elif p[0] == "textalign":
             options.add("textalign-" + p[1])
+        elif p[0] == "gotword":
+            options.add("gotword:%x:%s" % (int(p[1], 16), p[2]))
     return secs, objects, exports, gotnames, provided, options
 
 
@@ -342,7 +344,7 @@ def main():
                 sys.exit("%x: relocation type %d in data" % (off, kind))
             continue
         if kind == 163:
-            if bucket(name) <= last_global:
+            if "gotwalk-dynsym" not in options and bucket(name) <= last_global:
                 sys.exit("%s: bucket %d not above %d" % (name, bucket(name), last_global))
             last_global = bucket(name)
             gotslots[off - dyn.got] = name
@@ -443,6 +445,9 @@ def main():
             marks = sorted(here)
             if name == ".text":
                 pool, after = scan_pool(img, a, b, plt, gotslots)
+                for o in options:
+                    if o.startswith("gotword:") and a <= int(o.split(":")[1], 16) < b:
+                        pool[int(o.split(":")[1], 16)] = o.split(":")[2] + "@GOT"
                 nrefs += len(pool)
                 emit_code(out, img, a, b, marks, pool, after, exports, need)
             elif name == ".bss":

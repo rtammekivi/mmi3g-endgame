@@ -6,7 +6,7 @@ let
     (lib.filter (lib.hasPrefix prefix) (builtins.attrNames (builtins.readDir dir)));
   gnu = path: sha256: pkgs.fetchurl { url = "mirror://gnu/${path}"; inherit sha256; };
 
-  binutils = { ver, sha256, target ? "sh-unknown-nto-qnx6.3.0", products ? [ "all-gas" "all-ld" "all-binutils" ] }:
+  binutils = { ver, sha256, target ? "sh-unknown-nto-qnx6.3.0", products ? [ "all-gas" "all-ld" "all-binutils" ], makeFlags ? "" }:
     pkgs.stdenv.mkDerivation {
       pname = "binutils-sh";
       version = ver;
@@ -19,7 +19,7 @@ let
         mkdir build && cd build
         CFLAGS="-D__QNXTARGET__ -O2 -std=gnu99 -fcommon -w -Wno-implicit-function-declaration -Wno-int-conversion -Wno-incompatible-pointer-types -Wno-implicit-int" \
           ../configure --target=${target} --disable-nls --disable-werror
-        make -j$NIX_BUILD_CORES ${lib.concatStringsSep " " products}
+        make -j$NIX_BUILD_CORES ${lib.concatStringsSep " " products}${makeFlags}
       '';
       installPhase = ''
         install -Dm755 gas/as-new $out/gas/as-new
@@ -142,6 +142,11 @@ rec {
   binutils-2_15 = binutils { ver = "2.15"; sha256 = "7b99deeba79e362b724db923d5b7afd46a4d38e922ada4054eae99b80dc9aa93"; };
   binutils-2_16_1 = binutils { ver = "2.16.1"; sha256 = "d78a6ff982ab2f73721706e7bfd3285ac647804664e7ea4786e66d01f91c56c5"; };
   binutils-2_17 = binutils { ver = "2.17"; sha256 = "b8b6363121a99aaf0309d0a6f63a18c203ddbb34f53683c9a56d568be2b6a549"; };
+  binutils-2_18 = binutils {
+    ver = "2.18";
+    sha256 = "4515254f55ec3d8c4d91e7633f3850ff28f60652b2d90dc88eef47c74c194bc9";
+    makeFlags = " MAKEINFO=true";
+  };
 
   gcc-2_95_3 = (gcc {
     ver = "2.95.3";
