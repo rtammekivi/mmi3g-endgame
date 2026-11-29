@@ -1081,6 +1081,18 @@ Card 1098:
 - New `a2dp_dbg.txt` lines (`t= tag a b c`): `connev` type status state and `conn48` index busy count
   (`a2dp_connEvent`), `swrite` command slot result (`a2dp_streamWrite`), `iocb` type status active
   (`a2dp_ioCallback`), `connstate` state handle up, `trackchg`, `meta` devctl handle valid.
+- Reading the second connection: the SetConfiguration accept is `a2dp_connAbort` (`avdtp_signal(c, 0, 7)`,
+  `avdt_setConfigRsp` err 0), reached through `sMCtrl_Connect` state 5, `MCtrl_BssA2dpAccept_Call`,
+  `callA2dpAcceptCb` (asm) and `a2dp_writeAbortAddr`; `a2dp_connDiscover` is the reject (0x81).
+  - `conn48 <i> 1 <count>`: no free sink slot, the first session's `active` was never cleared (`a2dp_streamClose`
+    or the io-close arms of `a2dp_ioCallback`). The slot loop also tests `arr[i].active` before `i < count`.
+  - `conn48 <i> 0 ...` and no `swrite 0 ... 1`: MCtrl sent no accept. `sMCtrl_Connect` state 4 refuses while
+    `a2dpHandle != -1`, which only `MCtrl_GcfMsgMgr_Event_A2dpDisconnectedCB`, `sMCtrl_Disconnect` and the reset
+    clear; the first session should end with `connev 54` and `iocb 53 0 1` (an `iocb 15` ends it as the answer to
+    MCtrl's own disconnect call).
+  - `connev 49`: the phone configured the old stream again (`cfg` kept after an event 16 or 8 end).
+  - Accepted (`swrite 0 ... 1`, `avdtp ev 2`, `connev 4 0 1`, `iocb 7 0 1`) and still no audio: `a2dp_audioClose`
+    returns early while `btp_status == 3` and can leave the encoder reserved for the next START.
 - AUX screen: the `ListWidget` on a new list model (20012) showed nothing on 1097, neither the track rows nor the
   lines of text 27193; why was not found. 1098 goes back to the stock `MultilineLabelWidget`, bound to
   `ipodTitleLabel` (20126): text 27193 until a title arrives, then title, artist and album on three lines.
