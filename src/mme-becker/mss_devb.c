@@ -3,6 +3,7 @@
 int fs_dev_id_get(void *dev, char *id, int size);
 int fs_volume_get(const char *path, char *name, int size, int flags);
 int bfs_getCapabilities(void *mss, uint64_t msid, uint64_t *caps);
+int mss_avrcp_enabled(void);
 
 struct mss {
     char pad[0x10];
@@ -16,7 +17,7 @@ int mss_devb_init(void *mss)
 
 int mss_devb_probe(void *mss, char **path, int **storagetype)
 {
-    if ((int)path[1] == 9)
+    if ((int)path[1] == 9 && mss_avrcp_enabled())
         return 0;
     **storagetype = 2;
     return 1;

@@ -172,9 +172,10 @@ mount. 3G+ addresses are its own. "Read" means read in its disassembly; the rest
   - Either absent: `mss_mediafs2wire_probe` refuses slottype 9 before it opens anything and never returns storage
     type 12; `mss_bluetooth_probe` takes `/dev/wms/player10` as before.
   - Present: `mss_bluetooth_probe` returns 0; `mss_mediafs2wire_probe` takes slottype 9 and "AVRCP" (12, 79).
-  - `mss_devb_probe` (rating 1 for any path) returns 0 for slottype 9 in both cases. It never won there (the
-    Bluetooth store rates 80), and without this the slot the switch turns off would become a storage type 2
-    filesystem store. With no plugin left `mmpl_ms_getident` fails with `ENOTSUP` and `ms_inserted` gives up; that
+  - `mss_devb_probe` (rating 1 for any path) returns 0 for slottype 9 while the switch is on. It never won there
+    (the Bluetooth store rates 80), and without this `/dev/wms/player10`, which `mss_bluetooth_probe` then
+    declines, would become a storage type 2 filesystem store. With the switch off `/fs/avrcp0` is never mounted,
+    so devb sees only `/dev/wms/player10`, as stock. With no plugin left `mmpl_ms_getident` fails with `ENOTSUP` and `ms_inserted` gives up; that
     path was not reachable before and frees nothing it allocated.
 - `mss_mediafs2wire_getCapabilities`: the AVRCP flag as on 3G+ (`0x400`).
 - Graph: no config reader (it needs a list head, and the pinned build takes no new data). `_getgraphtype` returns
