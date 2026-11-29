@@ -587,7 +587,12 @@ Read from asm or from near-miss C (the driver unit):
   allocation is not close to giving `item` a register: the loop lies behind eight unlikely branches, so every
   reference there weighs 1 and `item` (8 references over 229 instructions) ranks far below the literal copies that
   take r8 inside the loop (4 references over 20); r13 holds the entry array until the loop's preheader, behind the
-  cursor's first assignment.
+  cursor's first assignment. The declaration's place does move the slot: `item` declared in the final `else` block
+  is numbered behind the `pRespGcfStruct` address and takes the third slot (40), so the slots follow the pseudo
+  numbers. But the two strength-reduction pointers that come before `item` in the original are created by the loop
+  pass, so no declaration place reaches slot 80; the late ways to a slot in reload are a `REG_EQUIV` memory that
+  proves invalid (needs a pseudo set once) and a pseudo spilled from a hard register (reload uses only r0-r2 here).
+  Also ruled out: `if (item) do { } while ((item = item->next) != 0)`, `item` declared last.
 - `iofsmediabt_mount` (9170, 1412 bytes; `mount.c` gives 1412 with 23 words different, all register choices in two
   blocks). Its object would be `object mount .text 00009170 000096f4 .rodata 00014150 000143dc .data.rel.ro.local
   00018960 000189a8` with the strings line `mount 13100 "device"` (the help table's first entry is the literal
