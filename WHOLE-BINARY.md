@@ -261,9 +261,8 @@ each has a file of its own for build facts and parked functions (`PSSBSSProcess.
   `nto.h` adds `-fno-delayed-branch` to every compile, which a later `-fdelayed-branch` overrides; `-msmallpools`
   (QNX's own option) turns off the 32-byte alignment of labels after barriers. An object with filled delay slots and
   no `.align 5` after `bra`/`rts` came from this setting.
-  `$QNX_HWI` builds libc's `hwi_find_item`, `hwi_find_tag` and `hwi_off2tag` the same way (devn-mlb). Its
-  `__hwi_base` and `__hwi_find_string` don't match: the originals are leaves without a PR save. The nto compiler
-  that leaves PR alone has no SH PIC, and the 6.3.2 SDK's `libcS.a` copies save PR too.
+  `$QNX_HWI` builds libc's `hwi_find_item`, `hwi_find_tag` and `hwi_off2tag` the same way (devn-mlb), and the
+  leaves `__hwi_base` and `__hwi_find_string`, which save no PR, with `-fcall-used-pr` added.
 - QNX's static driver library is not in openqnx and the SDK is not a build input, so a statically linked library
   object with no source can be written out whole from the firmware: per function a `parkfn.py` body under `.align`,
   its `.data` words as relocations against a local `.rodata` label and `.rodata` as bytes (devn-mlb's
