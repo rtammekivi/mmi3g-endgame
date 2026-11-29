@@ -3008,6 +3008,11 @@ section 5 hold the earlier ones.
   `x |= (y & 4) ? 1 : 0;`; `(y >> 2) & 1` and `(y & 4) >> 2` shift in r0 after the load (mediafs info poll).
 - A register swap that no source change fixes can be a per-object flag: sweep the single `-f` options on the
   parked source first. An io-media-nvidia HTTP URL parser matched at 2.95 `-O2 -fno-force-mem` in its own object.
+- Error exits that branch straight to a shared `mov rN,r0` before the epilogue are `goto out;` with `out: return
+  r;`; a `return r;` in each sets r0 first, and loop.c moves those blocks out of the loop behind the next barrier
+  (graph devctl metadata set). Spill slots are assigned in pseudo order, so the declaration order of the spilled
+  locals fixes their frame offsets. A frame store as `add #64` then `@(24,rN)` is a field at offset 88 of a frame
+  struct; a separate array at that offset gets its address in a register instead.
 - A `for (n = first(el); n; n = next(n))` loop shows as the initial test before the hoisted invariants and the
   `next` call at the bottom; a missing first child returns without the log that a missing element gets
   (conf_metadata_string_maximums).
