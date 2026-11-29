@@ -79,10 +79,12 @@ procedure is in `WHOLE-BINARY.md`.
 
 Bodies spliced from `layout/srv-drvflsh.park`:
 
-- `CHBMediaDriveSpecificImplBase::loadFirmwareFile` (0x0805f8ac): 832 bytes against 844, register allocation and
-  spills: the firmware keeps `totalBytesRead`, `ok` and the buffer in stack slots from the start, the file in `r14`
-  and `bufferSize` in `r9`, and reloads `1` for the guard store where ours reuses the `seek() == true` result. The
-  retry read is written out twice (its size is `fileSize - totalBytesRead`), both tests non-short-circuit.
+- `CHBMediaDriveSpecificImplBase::loadFirmwareFile` (0x0805f8ac): 5 halfwords differ, the `seek()` test. The
+  firmware compares the result with `cmp/eq #1` but then reloads `1` for the `getInstance()` guard store; ours
+  `== true` lets cse take the guard's `1` from the seek result (`subreg:QI` of it), which costs a callee-saved
+  register and shifts every register after it (350 halfwords). The source has `!= false` (a `tst`, the rest
+  matches). `strerror(errno)`, `(reading > totalBytesRead) & (ok == true)` and the `bytesRead != 0` arm first fixed
+  the rest. Tried a `bool` local, `true == seek()`, `== 1`, a `long` file size and a doubled test.
 - `CHBMediaDriveSpecificImplBase::checkFileCRCAndCalcDriveCRC` (0x0805fbf8): 21 halfwords differ, all in the page
   switch. The `const` parameters (stack arguments copied to frame slots), the CRC header's null-checked `calcCRC` with
   its by-value `unsigned char` overload (the per-call byte temporaries) and the `unsigned int value` give the rest.

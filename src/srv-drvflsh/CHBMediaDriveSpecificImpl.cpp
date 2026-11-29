@@ -46,30 +46,30 @@ unsigned int CHBMediaDriveSpecificImplBase::loadFirmwareFile(CHBMediaDriveFile &
     unsigned int totalBytesRead = 0;
     if (buffer != 0) {
         unsigned int fileSize = file.getSize();
-        if (file.seek(0, CHBMediaDriveFile::eBegin) == true) {
+        if (file.seek(0, CHBMediaDriveFile::eBegin) != false) {
             unsigned int reading = bufferSize;
             if (fileSize <= reading)
                 reading = fileSize;
             HBVERBOSE("File length=%d, firmwareDataBufferSize size=%d, reading=%d", fileSize, bufferSize, reading);
             if (reading != 0) {
                 bool ok = true;
-                while ((totalBytesRead < reading) & ok) {
+                while ((reading > totalBytesRead) & (ok == true)) {
                     unsigned int bytesRead = file.read(reading - totalBytesRead, buffer + totalBytesRead);
                     int error = errno;
                     if (error != 0)
                         HBVERBOSE("Error reading firmware update file! filesize: %d -> %s", fileSize,
-                                  strerror(error));
+                                  strerror(errno));
                     while ((bytesRead == 0) & (error == EINTR)) {
                         bytesRead = file.read(fileSize - totalBytesRead, buffer + totalBytesRead);
                         error = errno;
                         if (error != 0)
                             HBVERBOSE("Error reading firmware update file! filesize: %d -> %s", fileSize,
-                                      strerror(error));
+                                      strerror(errno));
                     }
-                    if (bytesRead == 0)
-                        ok = false;
-                    else
+                    if (bytesRead != 0)
                         totalBytesRead += bytesRead;
+                    else
+                        ok = false;
                 }
             } else {
                 HBVERBOSE("Error loading firmware: There is no data to read from the update file! (file size: %d, "
