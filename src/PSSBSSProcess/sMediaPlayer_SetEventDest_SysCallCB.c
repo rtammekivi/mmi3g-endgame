@@ -37,9 +37,21 @@ extern const char str_evCommand[] __asm__("s_0838d178");
 extern const char msg_deregCommand[] __asm__("s_0838d18c");
 extern const char msg_regCommand[] __asm__("s_0838d200");
 extern const char str_resultOk[] __asm__("s_0838d274");
+extern const char str_evTrackChanged[] __asm__("s_0838d720");
+extern const char str_evPosChanged[] __asm__("s_0838d91c");
+extern const char str_evBattStatus[] __asm__("s_0838ba08");
 extern const char msg_sendFailed[] __asm__("s_0838d284");
 
 int sMediaPlayer_SetEventDest_SysCallCB(struct MediaPlayer *m, int *call) __asm__("FUN_081fdef8");
+
+static int sMediaPlayer_RegisterFanOut(struct MediaPlayer *m, const char *ev, const char *dest)
+{
+    if (EventMgr_DeRegisterEvent(m->eventMgr, ev, dest) != 0 || EventMgr_RegisterEvent(m->eventMgr, ev, dest) != 0) {
+        CDispatcher_SendError2Router(m->owner, "sMediaPlayer_SetEventDest_SysCallCB(), event registration failed.");
+        return 1;
+    }
+    return 0;
+}
 
 int sMediaPlayer_SetEventDest_SysCallCB(struct MediaPlayer *m, int *call)
 {
@@ -85,10 +97,16 @@ int sMediaPlayer_SetEventDest_SysCallCB(struct MediaPlayer *m, int *call)
         } else if (EventMgr_RegisterEvent(m->eventMgr, str_evCommand, dest) != 0) {
             ret = 1;
             CDispatcher_SendError2Router(m->owner, msg_regCommand);
+        } else if (sMediaPlayer_RegisterFanOut(m, str_evTrackChanged, dest) != 0 ||
+                   sMediaPlayer_RegisterFanOut(m, str_evPosChanged, dest) != 0 ||
+                   sMediaPlayer_RegisterFanOut(m, str_evBattStatus, dest) != 0) {
+            ret = 1;
         } else {
-            StarRec_PAL_memset(m->eventDest, 0, sizeof(m->eventDest));
             result = str_resultOk;
-            StarRec_PAL_strncpy(m->eventDest, dest, sizeof(m->eventDest) - 1);
+            if (m->eventDest[0] == 0) {
+                StarRec_PAL_memset(m->eventDest, 0, sizeof(m->eventDest));
+                StarRec_PAL_strncpy(m->eventDest, dest, sizeof(m->eventDest) - 1);
+            }
         }
         if (MediaPlayer_Common_SysCallResp(m, resp, str_result, result) != 0) {
             ret = 1;

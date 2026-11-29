@@ -32,3 +32,14 @@
 #: patch FUN_082300b0
 082004dc src/PSSBSSProcess/sMediaRm_EvntMediaTrackChange.c
 #: patch FUN_082004dc
+081fdef8 src/PSSBSSProcess/sMediaPlayer_SetEventDest_SysCallCB.c
+#: patch FUN_081fdef8
+081fe2c8 src/PSSBSSProcess/sMediaPlayer_EvntAvrcpTrackChanged.c
+#: patch FUN_081fe2c8
+081fe3bc src/PSSBSSProcess/sMediaPlayer_EvntAvrcpPosChanged.c
+#: patch FUN_081fe3bc
+081fe494 src/PSSBSSProcess/sMediaPlayer_EvntAvrcpBatteryStatusChanged.c
+#: patch FUN_081fe494
+07ff0000 src/PSSBSSProcess/MediaPlayer_QueryCalls.c
+#: word 081fd4f8 MediaPlayer_callbacksExt
+#: word 081fbba4 MCtrl_callbacksExt

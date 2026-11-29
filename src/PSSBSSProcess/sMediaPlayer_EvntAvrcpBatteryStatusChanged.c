@@ -1,36 +1,53 @@
 /* asmtree-cflags: -gcc=3.4 -Os -fno-gcse */
 struct MediaPlayer {
     void *owner;
-    char pad4[0x18c - 4];
-    char eventDest[128];
+    char pad4[0x14 - 4];
+    void *eventMgr;
+};
+
+struct BatteryStatus_evt {
+    void *owner;
+    int handle;
+    const char *status;
 };
 
 int CDispatcher_SendError2Router(void *owner, const char *msg) __asm__("FUN_080477b0");
-int CDispatcher_SendGCFStruct2Router(void *owner, void *resp) __asm__("FUN_08048134");
+int EventMgr_Send(void *mgr, const char *name, void *data, void *composeFunc) __asm__("FUN_080483b8");
 int GCFStruct_GetInteger(void *req, const char *key, int **value) __asm__("FUN_08048fc0");
 int GCFStruct_GetIdentifier(void *req, const char *key, const char **ident) __asm__("FUN_08048620");
-int GCFStruct_CreateEvnt(const char *dest, const char *name, void **evt) __asm__("FUN_08048ab8");
 int GCFStruct_AppendIntFV(void *resp, const char *ident, int value) __asm__("FUN_080470b0");
 int GCFStruct_AppendIdentFV(void *resp, const char *ident, const char *fmt, ...) __asm__("FUN_08047b84");
-int GCFStruct_FreeGCFStruct(void *resp) __asm__("FUN_08047c2c");
 
 extern const char str_evBattStatus[] __asm__("s_0838ba08");
 extern const char msg_noEvnt[] __asm__("s_0838da08");
 extern const char str_handle[] __asm__("s_0838da5c");
 extern const char str_batteryStatus[] __asm__("s_0838da64");
 extern const char msg_getFailed[] __asm__("s_0838da74");
-extern const char msg_createFailed[] __asm__("s_0838dadc");
 extern const char msg_appendFailed[] __asm__("s_0838db28");
 extern const char msg_sendFailed[] __asm__("s_0838db74");
 
 int sMediaPlayer_EvntAvrcpBatteryStatusChanged(struct MediaPlayer *m, void *ev) __asm__("FUN_081fe494");
+
+static int sMediaPlayer_BatteryStatus_eventDataComposeFunc(void *gcf, struct BatteryStatus_evt *evt)
+{
+    int ret = 0;
+
+    if (gcf == 0 || evt == 0)
+        ret = 2;
+    else if (GCFStruct_AppendIntFV(gcf, str_handle, evt->handle) != 0 ||
+             GCFStruct_AppendIdentFV(gcf, str_batteryStatus, evt->status) != 0) {
+        ret = 1;
+        CDispatcher_SendError2Router(evt->owner, msg_appendFailed);
+    }
+    return ret;
+}
 
 int sMediaPlayer_EvntAvrcpBatteryStatusChanged(struct MediaPlayer *m, void *ev)
 {
     int ret = 0;
     int *handle;
     const char *status;
-    void *evt = 0;
+    struct BatteryStatus_evt evt;
 
     if (m == 0)
         ret = 1;
@@ -40,16 +57,14 @@ int sMediaPlayer_EvntAvrcpBatteryStatusChanged(struct MediaPlayer *m, void *ev)
     } else if (GCFStruct_GetInteger(ev, str_handle, &handle) != 0 || GCFStruct_GetIdentifier(ev, str_batteryStatus, &status) != 0) {
         ret = 1;
         CDispatcher_SendError2Router(m->owner, msg_getFailed);
-    } else if (GCFStruct_CreateEvnt(m->eventDest, str_evBattStatus, &evt) != 0) {
-        ret = 1;
-        CDispatcher_SendError2Router(m->owner, msg_createFailed);
-    } else if (GCFStruct_AppendIntFV(evt, str_handle, *handle) != 0 || GCFStruct_AppendIdentFV(evt, str_batteryStatus, status) != 0) {
-        ret = 1;
-        CDispatcher_SendError2Router(m->owner, msg_appendFailed);
-    } else if (CDispatcher_SendGCFStruct2Router(m->owner, evt) != 0) {
-        ret = 1;
-        GCFStruct_FreeGCFStruct(evt);
-        CDispatcher_SendError2Router(m->owner, msg_sendFailed);
+    } else {
+        evt.owner = m->owner;
+        evt.handle = *handle;
+        evt.status = status;
+        if (EventMgr_Send(m->eventMgr, str_evBattStatus, &evt, sMediaPlayer_BatteryStatus_eventDataComposeFunc) != 0) {
+            ret = 1;
+            CDispatcher_SendError2Router(m->owner, msg_sendFailed);
+        }
     }
     return ret;
 }
