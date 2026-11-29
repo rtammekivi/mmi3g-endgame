@@ -673,6 +673,8 @@ the old-SDK one (test-dev-nvram, ipc-test).
      the call, with `i = 0` already in its register for the entry guard: the call is the `while` condition and the
      count test a `break` inside (`i = 0; if (p == 0 || n <= i) return -1; while (f(p++) != 0) { if (++i >= n)
      break; ... }`, bths_xmRecv).
+   - A byte store into a frame array at `r14` with the index in `r0` (`mov rK,r0; mov.b r1,@(r0,r14)`) is
+     `buf[k++] = c;`; `buf[k] = c; k++;` puts the frame pointer in `r0` (bths_parseImage).
    - A value built straight into `r5`/`r6` and never used locally is one more call argument than the prototype has. It
      may not show at all: a pseudo already in `r4` at an argument-less call (`bsrf; nop`) is an argument too, and its
      `r4` preference shifts the neighbours' registers (`bssSendDone(transport.txPacket)`). A local the original keeps
