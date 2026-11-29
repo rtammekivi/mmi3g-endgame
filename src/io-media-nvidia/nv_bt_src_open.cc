@@ -15,6 +15,8 @@ extern "C" int atexit(void (*fn)(void));
 extern "C" void *_Znaj(unsigned int n);
 extern "C" void *fopen(const char *name, const char *mode);
 extern "C" int fclose(void *fp);
+extern "C" char *getenv(const char *name);
+extern "C" int atoi(const char *s);
 void nv_bt_trace_tcf(void) __asm__("FUN_080f63a0");
 void nv_trace_print(nv_trace *t, int level, const char *fmt, ...) __asm__("FUN_080a2960");
 
@@ -121,7 +123,21 @@ int nv_bt_src_open(NvBtSrc *s, void *arg, int fmt)
         nv_trace_print(nv_trace_get(), 1, s_bt_no_buffers);
         return r;
     }
-    r = s->file.open(s->name.c_str(), s_bt_mode);
+    const char *name = s->name.c_str();
+    unsigned len = s->name.size();
+    char path[1040];
+    if (len > 1 && len < sizeof path && name[len - 1] == '/') {
+        const char *e = getenv("NV_BT_READ_TIMEOUT");
+        int ms = e ? atoi(e) : 200;
+        if (ms < 0 || ms > 0x7fff)
+            ms = 200;
+        for (unsigned i = 0; i < len - 1; i++)
+            path[i] = name[i];
+        path[len - 1] = 0;
+        name = path;
+        s->fmt = fmt | 0x100 | ms << 16;
+    }
+    r = s->file.open(name, s_bt_mode);
     if (NV_FAILED(r)) {
         nv_trace_print(nv_trace_get(), 1, s_bt_no_device);
         return r;

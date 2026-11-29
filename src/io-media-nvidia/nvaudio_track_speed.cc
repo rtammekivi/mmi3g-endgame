@@ -147,12 +147,17 @@ void nvaudio_emit_status(struct nv_track *t) __asm__("FUN_08050a24");
 
 int nv_track_set_speed(struct nv_track *t, int speed, int apply) __asm__("FUN_0805fc80");
 
+#include "a2dp_avrcp.h"
+
 int nv_track_set_speed(struct nv_track *t, int speed, int apply)
 {
     int ret = 0;
     int hr = 0;
     struct nv_event ev;
     long long st;
+    struct avrcp *v = AVRCP(t);
+    struct avrcp_graph *g = (struct avrcp_graph *)t;
+    int old;
 
     memset(&ev, 0, 16);
     TRACE(0, msg_speed, speed);
@@ -161,7 +166,30 @@ int nv_track_set_speed(struct nv_track *t, int speed, int apply)
     if (t->count > 1 && t->pos.speed != speed) {
         st = (t->pos.speed != 0 && speed == 1000) ? t->pos.len * 90 + 1 : 0;
         nv_unlock(t->file_mutex, msg_file_mutex);
-        if (t->mm) {
+        if (v->open && v->mdev) {
+            if (t->graph->audio == 0) {
+                if (speed != 0)
+                    ret = nv_track_open(t, 0);
+            } else {
+                old = t->pos.speed;
+                TRACE(0, fmt_s, "iomm_mediafs_applyspeed");
+                ret = mdev_set_speed(v->mdev, speed);
+                if (ret != 0) {
+                    hr = 0x8000000d;
+                    TRACE(0, fmt_s, "iomm_mediafs_applyspeed failed!");
+                }
+                if (speed != 0)
+                    hr = t->graph->audio->set_speed(1.0f);
+                if (ret == 0 && old == 0)
+                    g->last += g->interval;
+            }
+            if (nv_failed(hr)) {
+                ev.code = nv_map_error(t, hr);
+                nv_emit(t->owner, 8, &ev, 16);
+                nv_unlock(t->ptm_mutex, msg_ptm_mutex);
+                return -1;
+            }
+        } else if (t->mm) {
             nv_set_speed(t->mm, speed);
             TRACE(0, fmt_s, msg_speed_apply);
             if (apply && t->graph->audio == 0)

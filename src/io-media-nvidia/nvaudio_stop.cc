@@ -177,6 +177,8 @@ void *nv_track_restart(void *arg) __asm__("FUN_08050b6c");
 
 int nvAudio_stop(struct nv_track *gr, int api) __asm__("FUN_0805b6d0");
 
+#include "a2dp_avrcp.h"
+
 int nvAudio_stop(struct nv_track *gr, int api)
 {
     int hr;
@@ -187,7 +189,10 @@ int nvAudio_stop(struct nv_track *gr, int api)
     TRACE(0, fmt_s, msg_pre);
     nv_lock(gr->gr_mutex, msg_gr_mutex, src_file, 2242);
     gr->a.flags |= 0x40000;
-    if (!api && !(gr->a.flags & 0x2000) && !(gr->state & 2) && gr->pos.valid) {
+    struct avrcp *v = AVRCP(gr);
+    int paused = v->open && !api && gr->count > 1 && !(gr->a.flags & 0x2000) && !(gr->b.flags & 0x200);
+
+    if (!v->open && !api && !(gr->a.flags & 0x2000) && !(gr->state & 2) && gr->pos.valid) {
         if (gr->pos.speed < 0) {
             if (gr->a.x12 != 0) {
                 gr->pos.len = 0;
@@ -226,7 +231,18 @@ int nvAudio_stop(struct nv_track *gr, int api)
         gr->b.flags &= ~0x1000;
         stopped = 1;
     }
+    if (v->open) {
+        if (paused) {
+            TRACE(0, fmt_s, "we auto-stopped on bluetooth (no audio stream) (device interaction) so we act like a pause");
+            gr->pos.speed = 0;
+        }
+        gr->pos.next_speed = 1000;
+    }
     nv_unlock(gr->gr_mutex, msg_gr_mutex);
+    if (v->open && v->mdev && mdev_stop_play(v->mdev) == 0 && api) {
+        gr->a.flags &= ~0x1000;
+        gr->b.flags &= ~0x1000;
+    }
     if (gr->graph->video) {
         TRACE(0, fmt_s, msg_video_close);
         hr = gr->graph->video->Close();
@@ -235,6 +251,8 @@ int nvAudio_stop(struct nv_track *gr, int api)
         gr->graph->video = 0;
         stopped = 1;
     } else if (gr->graph->audio) {
+        if (v->open)
+            a2dp_avrcp_eof((struct avrcp_graph *)gr);
         TRACE(0, fmt_s, msg_audio_stop);
         hr = gr->graph->audio->PlayStop();
         TRACE(0, fmt_s, msg_audio_close);
@@ -275,7 +293,13 @@ int nvAudio_stop(struct nv_track *gr, int api)
     }
     TRACE(0, fmt_s, msg_closed);
     nv_lock(gr->gr_mutex, msg_gr_mutex, src_file, 2352);
-    if (stopped && !(gr->b.flags & 0x200) && !api && gr->a.next_path) {
+    if (paused) {
+        gr->b.flags &= ~8;
+        if (gr->count != 2) {
+            gr->count = 2;
+            nvaudio_emit_status(gr);
+        }
+    } else if (stopped && !(gr->b.flags & 0x200) && !api && gr->a.next_path) {
         gr->pos.speed = gr->pos.next_speed;
         gr->b.flags |= 8;
         pthread_create(&gr->api_thread, 0, nv_track_restart, gr);

@@ -16,6 +16,9 @@ int atexit(void (*fn)(void));
 void *_Znaj(unsigned int n);
 int fprintf(void *f, const char *fmt, ...);
 unsigned fread(void *buf, unsigned size, unsigned n, void *fp);
+int read(int fd, void *buf, unsigned n);
+int TimerTimeout(int id, int flags, const void *notify, const unsigned long long *ntime, unsigned long long *otime);
+int *__get_errno_ptr(void) __attribute__((__const__));
 }
 
 void nv_bt_trace_tcf(void) __asm__("FUN_080f63a0");
@@ -118,9 +121,40 @@ struct NvBtSrc {
     NvBtOwner o;
     NvFile file;
     NvPtr<NvBuf> ptr;
-    char pad90[0xa8 - 0x90];
+    char pad90[4];
+    int fmt;
+    char pad98[0xa8 - 0x98];
     char queue[4];
 };
+
+static int nv_bt_read_timed(NvBtSrc *s, void *buf, unsigned *n)
+{
+    int ev[4] = { 5, 0, 0, 0 };
+    unsigned long long ns;
+    int r;
+    if (!s->file.fp)
+        return 0x8000000a;
+    if (s->fmt & 0x200) {
+        ns = (unsigned long long)((unsigned)s->fmt >> 16) * 1000000;
+        TimerTimeout(0, 0x50, ev, &ns, 0);
+    }
+    r = read(((int *)s->file.fp)[1], buf, 0x200);
+    if (r != -1) {
+        s->fmt |= 0x200;
+        *n = r;
+        return 0;
+    }
+    r = *__get_errno_ptr();
+    if (r == 16) {
+        *n = 0;
+        return 0;
+    }
+    if ((r == 4 || r == 260) && (s->fmt & 0x200)) {
+        s->fmt &= ~0x200;
+        return 0x80000014;
+    }
+    return 0x8000001f;
+}
 
 int nv_bq_get(void *q, NvBuf **out) __asm__("FUN_08106bc0");
 void nv_src_notify(NvBtSrc *s, int x) __asm__("FUN_080f77a0");
@@ -158,6 +192,35 @@ bool nv_bt_src_read(NvBtSrc *s)
     }
     s->ptr->t1 = 0;
     s->ptr->len = 0;
+    if (s->fmt & 0x100) {
+        r = nv_bt_read_timed(s, s->ptr->data, &s->ptr->len);
+        if (r == (int)0x80000014) {
+            nv_trace_print(nv_trace_get(), 1, "TIMOUT during read data from bluetooth device\n");
+            s->o.sink->vt->done(s->o.sink);
+            nv_src_notify(s, 0);
+            s->ptr.release();
+            ret = true;
+            goto out;
+        }
+        if (NV_FAILED(r)) {
+            nv_trace_print(nv_trace_get(), 1, s_bt_read_failed);
+            s->o.sink->vt->fail(s->o.sink, r);
+            nv_src_notify(s, 0);
+            s->ptr.release();
+            ret = true;
+            goto out;
+        }
+        if (s->ptr->len != 0) {
+            ret = true;
+            goto out;
+        }
+        nv_trace_print(nv_trace_get(), 3, s_bt_stopped);
+        s->ptr.release();
+        s->o.sink->vt->done(s->o.sink);
+        nv_src_notify(s, 0);
+        ret = true;
+        goto out;
+    }
     r = s->file.read(s->ptr->data, 0x10000, &s->ptr->len);
     fprintf(NV_STDERR, "a2dp_dbg bt read r=%x len=%u\n", r, s->ptr->len);
     if (__builtin_expect(NV_FAILED(r), 1)) {

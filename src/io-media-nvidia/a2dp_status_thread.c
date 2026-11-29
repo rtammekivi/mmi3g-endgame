@@ -169,6 +169,8 @@ struct avrcp_error {
 };
 
 int pthread_cond_wait(void *cond, void *mutex);
+int TimerTimeout(int id, int flags, const void *notify, const unsigned long long *ntime, unsigned long long *otime);
+int read(int fd, void *buf, unsigned n);
 int delay(unsigned ms);
 int open(const char *path, int flags, ...);
 int close(int fd);
@@ -349,9 +351,6 @@ void *a2dp_avrcp_thread(void *arg)
 void a2dp_avrcp_close(struct avrcp_graph *c)
 {
     struct avrcp *v = AVRCP(c);
-    const char *name;
-    int fd;
-    int r;
 
     if (!v->mdev)
         return;
@@ -373,13 +372,28 @@ void a2dp_avrcp_close(struct avrcp_graph *c)
         close(v->ctl - 1);
         v->ctl = 0;
     }
-    name = v->stream;
+}
+
+void a2dp_avrcp_eof(struct avrcp_graph *c)
+{
+    struct avrcp *v = AVRCP(c);
+    const char *name = v->stream;
+    int ev[4] = { 5, 0, 0, 0 };
+    unsigned long long ns = 20000000;
+    char b[4];
+    int fd;
+    int r;
+
     if (!strnicmp(name, "wms:", 4))
         name += 4;
     if (name[0] && (fd = open(name, 0)) != -1) {
         r = devctl(fd, 0x532, 0, 0, 0);
-        if (r != 0 && r != 89 && r != 25)
-            TRACE(0, fmt_trace, "BT_EOF devctl to BT stack failed!");
+        if (r != 0) {
+            if (r != 89 && r != 25)
+                TRACE(0, fmt_trace, "BT_EOF devctl to BT stack failed!");
+            TimerTimeout(0, 0x50, ev, &ns, 0);
+            read(fd, b, 1);
+        }
         close(fd);
     }
 }

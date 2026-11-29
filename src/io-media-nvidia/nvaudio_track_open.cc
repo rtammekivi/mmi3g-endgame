@@ -335,6 +335,8 @@ int nv_track_open(struct nv_track *t, int x)
     }
     TRACE(0, fmt_s, msg_play5);
     t->state &= ~26;
+    if (AVRCP(t)->open && AVRCP(t)->mdev)
+        mdev_set_speed(AVRCP(t)->mdev, ((struct avrcp_graph *)t)->next_speed);
     e = nv_track_prepare(t, x);
     if (e != 0) {
         TRACE(0, fmt_s, msg_play6);

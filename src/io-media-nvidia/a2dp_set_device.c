@@ -113,6 +113,7 @@ static int avrcp_set_device(struct a2dp *c, const char *device)
         goto access;
     v->stream[sizeof v->stream - 1] = 0;
     g->state = 1;
+    g->flags128 &= ~0x4000;
     v->open = 1;
     if (pthread_create(&c->thread, 0, a2dp_avrcp_thread, c) != 0) {
         v->open = 0;
@@ -125,6 +126,8 @@ static int avrcp_set_device(struct a2dp *c, const char *device)
     if (strnicmp(v->stream, msg_wms, 4) != 0)
         strcpy(name, msg_wms);
     strcat(name, v->stream);
+    if (name[__builtin_strlen(name) - 1] != '/')
+        strcat(name, "/");
     if (attach_input(c, name, 1, 0) != 0) {
         TRACE(fmt_trace, msg_input_attach_failed);
         a2dp_avrcp_close(g);

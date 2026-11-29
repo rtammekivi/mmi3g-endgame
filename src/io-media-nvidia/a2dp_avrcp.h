@@ -57,7 +57,7 @@ struct avrcp_graph {
     unsigned interval;
     char pad3[0x90 - 0x80];
     int speed;
-    char pad4[4];
+    int next_speed;
     struct avrcp_pos pos;
     char pad5[0xc8 - 0xb8];
     unsigned long long last;
@@ -92,8 +92,11 @@ int mdev_state(struct mdev *d) __asm__("FUN_0807e480");
 int mdev_check_info(struct mdev *d, char **bufs) __asm__("FUN_0807e6e0");
 int mdev_check_track(struct mdev *d) __asm__("FUN_0807e720");
 int mdev_get_status(struct mdev *d) __asm__("FUN_0807e760");
+int mdev_set_speed(struct mdev *d, int speed) __asm__("FUN_0807e840");
+int mdev_stop_play(struct mdev *d) __asm__("FUN_0807eca0");
 void *a2dp_avrcp_thread(void *arg);
 void a2dp_avrcp_close(struct avrcp_graph *c);
+void a2dp_avrcp_eof(struct avrcp_graph *c);
 #ifdef __cplusplus
 }
 #endif

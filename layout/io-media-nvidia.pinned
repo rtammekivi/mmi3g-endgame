@@ -36,3 +36,9 @@
 080604bc src/io-media-nvidia/nvaudio_send_command.c
 #: patch FUN_080604bc
 #: word 08057778 00091998
+0805b6d0 src/io-media-nvidia/nvaudio_stop.cc
+#: patch FUN_0805b6d0
+0805fc80 src/io-media-nvidia/nvaudio_track_speed.cc
+#: patch FUN_0805fc80
+080f5a80 src/io-media-nvidia/nv_bt_src_open.cc
+#: patch FUN_080f5a80
