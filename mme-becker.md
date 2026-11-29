@@ -180,10 +180,6 @@ cobjects. "N/M off" counts differing halfwords of the function's M.
   loses the loop-invariant hoists (`&offset` spill, `r9 = 0x90`). `goto cancelled` into check 3 makes the loop
   invalid. Wrapping checks or the second `sql_exec` in `do { } while (0)` fixes c's register (any two wrappers) but
   moves every block out of line.
-- id_list_build (FUN_08171280, between `mss_fsrecurse_syncplaylists.c` and `db_list_delete.c`): "%llu" comma-joined
-  ids into a buffer. The original computes `p - (buf - 2) + len` (`mov buf,r1; add #-2,r1; sub`) before `cmp/hi size`;
-  every C form folds to `p + 2 - buf`, including `p - &buf[-2]` and reassociated sums. The registers differ too
-  (original buf r13, ids r12, n r11, p r9, len r8). `ids[i++]` with `i = 0` gives the fmt-before-`mov #1,r10` order.
 - mss_syncplaylists (08170d60, 163/496 off; with FUN_08170200 playlists_check_accurate and FUN_08170800
   playlists_sync it is one TU 08170200-08171140, `.rodata=08200528`, -O1). What matched: `id = 0; ms = 1; flags = 0`
   (`char ms`), `goto cancel`/`goto fail` into the loop's `return 0x85` and the `return 6` after `set_synced`,
