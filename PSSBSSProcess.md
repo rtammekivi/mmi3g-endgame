@@ -631,7 +631,10 @@ noted. Halfword and line counts are the size of the difference.
   `extra` address/byte/index in r5/r6/r7; ours uses r2 and r6/r7/r2. The shape (if/else-if queue select, a one-pass
   `for` with `break`, `off = 0x15 - p->extra` before the flag test, direct `p->f20[off + k]` stores so `p->n` and
   `p->extra` are not reloaded) is right; declaration order, the loop form and the types of `len`/`off` don't move the
-  registers.
+  registers. `const int off2 = 0x15 - p->extra;` as the first statement of the `if (p)` block, then
+  `len = ...; off = off2;`, fixes the extra/off registers (4 halfwords left): only the node remains, r3 against our
+  r2 (global-alloc hands q r1 and n the next free register). A `nn = n->next` loop, a `while`, unlinking `&p->dl` and
+  unlinking before the `p` store don't move it.
 - bt_l2pktGet (08229894): 20 halfwords. Using one variable for the free-list walk and the `dl_removeHead` result puts
   it in r0 like the original, and a separate `ret` set at each exit gives the final `mov r2,r0` shape. Still
   different: `q`/`ret` take r2/r1 instead of r1/r2, and ours chains the `len`/`hlen` addresses (`add #12` twice) where
