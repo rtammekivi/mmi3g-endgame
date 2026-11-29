@@ -29,7 +29,13 @@
   add r4,r4`. Ruled out: inverting `if (cfg->collator != 0)`, `-fno-cse-follow-jumps` (breaks `convert_to_utf8` and
   drops `r5` reuse at `cmp/gt r10,r5`), `-fno-cse-skip-blocks` (reloads `255` twice), single return, `len >= 256`,
   `p1[len1] = 0` before second `memcpy`, `alloc = 1` before `_Znaj`, inline `has_col`/`new_u`/`MAX`, the i686-hosted 3.4.4,
-  C++ mode (`-x c++ -fno-exceptions -fno-rtti`, which still spills `r1` to `@(36,r14)` and adds `extu.b`).
+  C++ mode (`-x c++ -fno-exceptions -fno-rtti`, which still spills `r1` to `@(36,r14)` and adds `extu.b`; with
+  `$GCC_3_4_4_SJLJ`'s 4-byte `bool` the spill stays). The substitution is CSE's fall-through equivalence, which it
+  records without jump following: `-fno-cse-follow-jumps` for `collation.c` alone (`convert.c` is its own unit, or
+  spliced with `ccsplice.py`) only gives fresh zeros in the ICU branch. With the test inverted (`!= 0`, ICU block
+  first) plus `-fno-cse-follow-jumps` the frame is `-36` and the fallback block allocates as the original, except
+  that its zero is a fresh `r3` after the second `memcpy` instead of `mov #0,r10` reusing 255's register; adding
+  `-fno-cse-skip-blocks` reloads 255.
 - `unicode_setup` (`0x1444..0x19c4`, `0x580` bytes): prologue, `data`/`nbytes` checks, VLA `buf[nbytes]`, `getsubopt`
   jump table, `Locale` ctor/dtor, `init_icu` mutex inline asm, `Collator::createInstance`, and all error `slogf` cold
   blocks match with `static inline int U_FAILURE(UErrorCode)` and `static inline void del_arr(void *)`. Remaining
@@ -41,4 +47,5 @@
   out-of-line to `0x18b2` and reuses `r4` from `cfg->collator != 0` across `case 2`. Ruled out: switch case
   permutations, `default: break`, per-case vs single `setStrength` calls, `if`/`else if` for `level`, nested
   `if (cfg) if (cfg->collator)`, inline `set_level`/`set_str`/`del_col`, moving `cfg` to top of function,
-  `-fno-guess-branch-probability`, `-fno-reorder-blocks`, C++ mode (adds `extu.b` at `0x1470`).
+  `-fno-guess-branch-probability`, `-fno-reorder-blocks`, C++ mode (adds `extu.b` at `0x1470`), and as
+  per-function flags none of 19 `-fno-*` (cse, if-conversion, scheduling, crossjumping, rename/cprop registers).
