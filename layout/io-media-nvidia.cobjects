@@ -215,7 +215,7 @@
 0808cda0 src/io-media-nvidia/http_streamer_peek.c
 0808cfc0 src/io-media-nvidia/http_streamer_io.c
 0808d1e0 src/io-media-nvidia/tmpfile_streamer.c
-0808d900 src/io-media-nvidia/tmpfile_io.c
+0808d760 src/io-media-nvidia/tmpfile_io.c
 0808da20 src/io-media-nvidia/tmpfile_write.c
 0808dcc0 src/io-media-nvidia/chan_notify.c
 0808dea0 src/io-media-nvidia/streamreader_filter.c

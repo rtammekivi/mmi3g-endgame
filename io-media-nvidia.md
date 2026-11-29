@@ -177,9 +177,6 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   comma, `(strrchr)(...)` and storing `p[1]` don't help. The copy means the post-loop call already shared the loop's
   address pseudo when loop.c hoisted it; a hand-rotated `if (...) do { } while (...)` or plain `while` with the call
   before it reallocate everything, and `goto` loops (no loop notes) stop the hoisting.
-- `FUN_0808d760` (tmpfile streamer read loop, `src/io-media-nvidia/park/tmpfile_read.c`): register-normalized
-  identical; `total` and `o` swap r10/r11. Declaration order, a separate `total = 0`, a copy of `o`, `unsigned
-  total` and goto forms of the AoLog tail don't help.
 - `FUN_0808b920` (CDDA read loop with retries, `src/io-media-nvidia/park/cdda_streamer_read.c`): the original keeps
   `lba` in r13 and spills `nsectors` to @16; ours spills `lba` and keeps `nsectors` in r12, a 48 vs 44 byte frame.
   `mtx`/`cam` locals, `register`, declaration order and forms of the min don't help.
