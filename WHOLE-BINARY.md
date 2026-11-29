@@ -3121,6 +3121,18 @@ section 5 hold the earlier ones.
 - A struct field the original loads once for a compare and two stores is a local (`unsigned m = t->max;`); an
   array element address built as `k * 8 + fp` then `+ 88` instead of `(k * 8 + 88)` indexed off fp is `(char *)&s +
   k * sizeof *io + 88`, not `&s.iov[k]` (graph devctl metadata get).
+- A global assigned from a call whose address the original loads into a call-saved register before the call is
+  stored through a pointer local (`void **p = &hook; if ((*p = dlsym(...)) != 0)`); a second hook in another block
+  gets its own pointer local. A success path placed after the failure tail is a `goto found;` out of the `if`
+  (charconvert controller init).
+- A stacked `short` parameter read through `mov #8,r1; add r14,r1; mov.w @r1` instead of `@(r0,r14)` means r0 was
+  live at that point: a test of `type & 127` written into the condition (`if (!t || !(type & 127))`) with the mask
+  recomputed at its use, not a `tp` local (buffer descriptor table set).
+- The QNX `alloca` macro inside an `&&` condition with a pointer assignment differs from `p = alloca(...); if (p ==
+  0) return 0;`; the separate statement matched (XML info loader).
+- A call result copied into a call-saved register that nothing reads (`jsr; mov r0,r9; cmp/eq #-1,r0`) comes from
+  each check written as its own `if (f(...) == -1) { <cleanup>; return -1; }` with the cleanup repeated; an `||`
+  chain, a result variable or a shared `goto fail` drop the copy (mediafs attach input, XML PI and text nodes).
 - A `for (n = first(el); n; n = next(n))` loop shows as the initial test before the hoisted invariants and the
   `next` call at the bottom; a missing first child returns without the log that a missing element gets
   (conf_metadata_string_maximums).
