@@ -2448,6 +2448,10 @@ section 5 hold the earlier ones.
   `add`, another field store) while a later load through a pointer follows can be a union member: a union field has
   alias set 0, so the later load depends on the store and lifts its priority. `union { unsigned short op; } u;` in
   bt_hciCoreEvent, `union { struct bt_ldev *dev; } u;` in bt_ldevRemove.
+- `mov r1,r0; cmp/hi r1,r2; subc r1,r0; add #1,r0` (1 - T from `sh_expand_t_scc`) is an if/else into a fresh
+  block-scope local: `int ok; if (x > 6) ok = 0; else ok = 1; ret = ok;` (bt_chValid). `ret = 1; if (x > 6) ret = 0;`
+  goes through the store-flag mask (`subc; not; and #1`), and an if/else straight into `ret` merges with its outer
+  `ret = 0` into a branch.
 - `mov rA,rB; add #64,rB` (a copy) where ours adds in place, with `rA` not used afterwards: the address was taken
   before the last use of `rA` in source order, so regmove could not reuse the register. A block-scope pointer
   declared first (`struct MCtrl_codec *codec = &inst->codec;` ahead of the other `inst->` stores) gives the copy;

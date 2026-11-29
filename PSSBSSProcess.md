@@ -540,9 +540,6 @@ noted. Halfword and line counts are the size of the difference.
   `while (cb->msg != 0 && !fail)` test. Index access, a const table, other field types, `for`, loop test orders and an
   explicit break did not force the reload.
 - RcCtrl_RegisterCallbacks (08102cac, C in out/wip) is the same loop with the same miss.
-- bt_chValid (081f6cce): `c && c->f52 <= 15 && c->f51 <= 6`; the original ends with `mov r1,r0; subc r1,r0; add #1,r0`
-  (1 - T, sharing the constant 6), ours with a branch or `cmp/hs; movt`. `1 - (x > 6)`, `!(x > 6)`, `^ 1`, ternaries,
-  a result variable and char/short return types did not reproduce it.
 - bt_muxSend (081f6a28): header written backwards with `((u8 *)f)[57 - n--]`, the original keeps `m` in r11, `dlci` in
   r9 and the frame in r10 where ours swaps them (r10/r11/r9), and its block layout differs after the length bytes.
   Declaration orders, `n` as ternary or `(len > 127) + 3`, and a `void *` frame parameter did not change it.
@@ -988,9 +985,6 @@ noted. Halfword and line counts are the size of the difference.
 - bt_regAuthOn/bt_regAuthOff (081f0ca0, 081f0cfc, C in out/wip/h3c): the original addresses bt_glob.f20d8/f20dc as
   base literal + mov.w 0x20d8 add then @r2 and @(4,r2), and keeps ret in r0 with no tail call; direct fields, a g
   pointer, a cast sub-struct pointer and an inline helper give a sym+K literal or @(r0,rn) indexing.
-- bt_chValid (081f6cce, 4 halfwords, C in out/wip/h3c): the original computes `f51 <= 6` as `mov r1,r0; cmp/hi; subc
-  r1,r0; add #1`; `ret = 1; if (f51 > 6) ret = 0;` gives `subc r1,r1; not; and #1`, other expressions give extu.b +
-  cmp/hs + movt.
 - bt_pinOpAlloc (081f2b64, C in out/wip/h3c): the original walks a busy-byte pointer and a separate byte offset
   (returns base + off) next to the index; index, pointer, do-while and break forms keep one induction variable.
 - bt_scoAlloc (081f1768, 8 halfwords, C in out/wip/h3c): with separate externs for st/handle (d_083d6efc), f26 and
@@ -1089,7 +1083,10 @@ noted. Halfword and line counts are the size of the difference.
   the other cases' calls as jsr. return/break, int/char and `else if` forms tried.
 - bt_hciConnRequest (081ee1b4, C in out/wip/h3d): 3 halfwords; in the reject block the original puts the
   bt_connRejBusy address in r2 and the 13 in r1, ours swaps them. A char/array/volatile/bt_glob-offset busy, a struct
-  around bt_connRej, a shared `n` tail and inlining the reject block into the SCO branch tried.
+  around bt_connRej, a shared `n` tail and inlining the reject block into the SCO branch tried. Cause: expand emits
+  the address first, then local-alloc's `update_equiv_regs` moves the single-use address load down to the store
+  (REG_DEAD notes list the 13 first, which is already adjacent), so local-alloc sees the 13 live longer. An inline
+  `bt_connReject(13)` helper does the same.
 - a2dp_srcInit (082047a8, C in out/wip/a2dp_srcInit.c): a2dp_sinkInit's C with the encoder's sizes (buffers of f1c,
   q4 pool f20 x 2*f1c, q4.semB/q5.semA counted from f20, baseRate zeroed) gives the right code apart from
   register allocation: the original gives the helper's zero r9 and the d copy r10 (ours r10/r9), d r11 and malloc
