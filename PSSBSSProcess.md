@@ -588,7 +588,8 @@ noted. Halfword and line counts are the size of the difference.
   inline's `return 0` is threaded into the caller's null check.
 - bt_utf8ToUtf16 (0821281c): the original masks `cp & 0x3ff` before loading the 0xd800 constant and places the shared
   `return 4` after the loop's back edge; ours schedules the mask after the high-surrogate sum and puts the exit first.
-  The high surrogate needs signed `int` arithmetic and `* 64` to get the original's `shld`.
+  The high surrogate needs signed `int` arithmetic and `* 64` to get the original's `shld`. `lo` computed before `hi`
+  and `goto err` to a `return 4` after the loop are 70-80 off.
 - bt_bufPeek (08212b58, with bt_bufSkip in one object): the original evaluates the nested minimum twice (compare
   against `(unsigned short)(end - rd)`, store the unextended difference) and stores `*p` after loading `end`; every
   `MIN` macro form folds to one MIN_EXPR. bt_bufSkip only schedules the `end` load early.
