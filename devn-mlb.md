@@ -14,12 +14,10 @@
   `0x9f40`-`0xa690`, libc `hwi_find_item` (with `match_item` at `0xa6a0`), `hwi_find_tag`, `hwi_off2tag`, slog
   `0xa900`-`0xad4c`, `__hwi_base`, `__hwi_find_string`. The first function (`0x2040`) is scheduled `-O2` code
   without a frame pointer.
-- libc objects: `slog` is `$QNX_SLOG/slog.s` and the three `hwi_*` are `$QNX_HWI` (openQNX 6.4 source, GCC 2.95.3
-  `-O2 -fPIC -fdelayed-branch -msmallpools`), all identical. `slog`'s `.bss` (`__slog_mux`) sits right after
+- libc objects: `slog` is `$QNX_SLOG/slog.s` and the five `hwi_*` are `$QNX_HWI` (openQNX 6.4 source, GCC 2.95.3
+  `-O2 -fPIC -fdelayed-branch -msmallpools`, the two leaves `__hwi_base` and `__hwi_find_string` with
+  `-fcall-used-pr`), all identical. `slog`'s `.bss` (`__slog_mux`) sits right after
   `thread`'s, before the two commons, so libgcc's empty `.bss` span is `0xd2dc` to keep linkso's gap after slog.
-  `__hwi_base` and `__hwi_find_string` stay asm: they are leaves without a PR save, and every GCC here (2.95.3
-  with and without QNX's patches, 3.3, 3.4, with and without `-fdelayed-branch`/`-msmallpools`) saves PR or drops
-  the frame pointer.
 - Compiler: GCC 3.4.4 `-O2 -fPIC -fno-delayed-branch -fomit-frame-pointer -fno-regmove`, strings through
   `mergestr.py`: ld merges them as suffixes across objects (trace's `""` is the NUL of a driver string at
   `0xb4e4`).

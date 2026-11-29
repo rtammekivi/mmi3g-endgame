@@ -1,5 +1,3 @@
-== park/_ZN16CHBMediaDriveCRC7calcCRCERKNS_17CHBCRCLookupTableEPKhj
-@half f550 f5cc
 == park/_ZNK29CHBMediaDriveSpecificImplBase16loadFirmwareFileER17CHBMediaDriveFilePhj
 @half 1f8ac 1fbb4
 @word 1fbb4
