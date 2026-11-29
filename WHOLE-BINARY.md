@@ -1455,7 +1455,13 @@ the old-SDK one (test-dev-nvram, ipc-test).
    - A load that waits for a store through a byte pointer (`*p++ = x`) moves above it when that one store is a
      field (`g->f65 = x; p++;`, bt_hciInqStep). Two members of an anonymous union alias each other; two externs
      with the same `asm` label but separate struct types don't, so a load moves above the other member's store
-     (bt_dlcClose).
+     (bt_dlcClose). `long` fields in a stack message filled from `int` fields of a global let sched2 drop the
+     stores' priority below an unrelated add, as no load depends on them (BssGap_ExecDeviceSearchS1). The other
+     way, zero stores to two named fields that schedule too late are `((int *)&d->lnk)[1] = 0;`, which keeps them
+     ordered with the struct's other stores (btio_devConnect).
+   - An or-term and a widened byte both taken from r0 in the original are two `register unsigned int x asm("r0")`
+     locals, the byte widened from a `signed char` temporary (`t = (unsigned char)b`; an `unsigned char b` is
+     propagated and loses the pin) (bt_utf16ToUtf8).
    - Without a pin: an expression computed into a block-local temporary used twice goes to r7 by local alloc and
      blocks r7 for global alloc (`n = (c->ktail - c->khead + 15) % 15;` before `tail = c->ktail;`); a spilled `x`
      compared as `x != expr` gets r0 from reload (`cmp/eq` wants its first operand there); an array-member store

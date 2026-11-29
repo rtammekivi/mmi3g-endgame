@@ -4332,6 +4332,7 @@
 0820e7c4 src/PSSBSSProcess/btio_error.c
 0820e83c src/PSSBSSProcess/btio_devLink.c
 0820e8b4 src/PSSBSSProcess/btio_lnkEvent.c
+0820e934 src/PSSBSSProcess/btio_devConnect.c
 0820e9c4 src/PSSBSSProcess/btio_status.c
 0820ea38 src/PSSBSSProcess/obsrv_close.c
 0820eae0 src/PSSBSSProcess/obsrv_put.c

@@ -566,8 +566,6 @@ noted. Halfword and line counts are the size of the difference.
 - btvnd_cmdDone (08212c00): after `ev == 1` the original rematerialises the constant 1 for the state store and the
   callback's first argument; ours keeps `ev` in r9 across the calls whichever of the constant, `ev`, a switch or other
   state types is written.
-- btio_connect (0820e934): only the prologue's interleaving of `mov #0,r12` and one `lnk` store differs, over all 120
-  orders of the setup stores.
 - obapp_unregister/obapp_respond/obapp_setTarget (0822346c, 08223570, 08223610): the original keeps testing the handle
   register after `e->h[idx] == h` where ours substitutes the loaded table entry, and orders the `active` test the
   other way; out/wip/obapp_srv.c.
@@ -949,9 +947,6 @@ noted. Halfword and line counts are the size of the difference.
 - bt_bufPeek (08212b58, C in out/wip/h3c): `*n = MIN(*n, MIN((unsigned short)(end - rd), b->n))` is the logic, but the
   original evaluates the inner MIN twice (the compare uses the raw `end - rd`, the else arm reloads every field) and
   is 37 halfwords against our 24; cast, macro, inline and volatile forms tried
-- btio_devConnect (0820e934, 7 halfwords, C in out/wip/h3c): the original loads the zero for lnk.f0/f4 into r12 before
-  saving r14 and stores both before the `add r1,r4`/`add #16,r1` argument setup; every store order and a chained
-  assignment schedule them later
 - btio_devCtl (0820e578, C in out/wip/h3c): a switch on r->op with n address-taken for btio_devPut gets the unsigned
   `cmp/hs` case tree but stores n and loads the -1 later; the original preloads -1 into r2 and r0 before the saves and
   shares the `mov.l @r14` tail. If chains are further off (74 of 90)
