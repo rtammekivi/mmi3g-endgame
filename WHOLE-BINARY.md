@@ -3393,6 +3393,16 @@ and its choices say what the source was.
   refs by block frequency: a pseudo used mostly inside an `if` body loses to one used mostly at entry when the body
   is unlikely. A `__builtin_expect(x, 0)` on the right operand of the condition (`err >= 0 &&
   __builtin_expect(p->sink != 0, 0)`) swaps them; check that the block layout still matches (`mpgdec_configure.cc`).
+  Both are cheap to try mechanically: one `__builtin_expect` per condition and per `&&`/`||` operand, `*const` per
+  pointer parameter, and a short list of `-fno-*` flags, keeping the best variant and repeating, turned a dozen
+  io-media-nvidia parks into matches.
+- A store the original issues before a constant load whose store comes later in the source (`bits[0] = 0;` ahead
+  of `mov #1` for `count = 1;`) is a tie the scheduler broke by source order: the first store had a dependence on
+  the second. Putting the second field in an anonymous union (alias set 0) gives it that dependence
+  (`mp4_j2k_bpcc_create.cc`).
+- An argument evaluated in an inlined helper can only be ordered through the helper's parameter order: a size
+  constant loaded before the address of a stack local means the size parameter comes first
+  (`NvRead(sizeof(T), cur, v)`, `nv_asf_priorities.cc`).
 - A pseudo that can't get the hard register the original gave it is often in a hard-register conflict. Local-alloc
   pseudos count as hard registers in global's conflict list (`-dg` top: `;; N conflicts: ... 0 1 4`). An `int` callee
   whose address local-alloc put in r0 while a value is live keeps that value out of r0. Making the callee `void`
