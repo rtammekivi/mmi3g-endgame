@@ -14,11 +14,18 @@ static int iofsmediabt_getItemAttr(struct mediabt_dev *dev, unsigned *handpath, 
 	struct item_attributes *item;
 	int result;
 
-	for (i = 0; i <= handpath[0]; i++) {
+	(void)&ret;
+	i = ret;
+	do {
 #line 785
 		wms_log(dev, 6, __FUNCTION__, __LINE__, "handpath[%d]: 0x%x", i, handpath[i]);
-	}
-	if (dev->bt->version > 0x100) {
+		i++;
+	} while (i <= handpath[0]);
+	if (dev->bt->version <= 0x100) {
+#line 790
+		wms_log(dev, 2, __FUNCTION__, __LINE__, "no metadata for avrcp version 0x%x", dev->bt->version);
+		ret = ENOTSUP;
+	} else {
 		if (dev->track_changed) {
 			dev->current.uid = 0;
 			dev->track_changed = 0;
@@ -59,10 +66,6 @@ static int iofsmediabt_getItemAttr(struct mediabt_dev *dev, unsigned *handpath, 
 				}
 			}
 		}
-	} else {
-#line 790
-		wms_log(dev, 2, __FUNCTION__, __LINE__, "no metadata for avrcp version 0x%x", dev->bt->version);
-		ret = ENOTSUP;
 	}
 	return ret;
 }

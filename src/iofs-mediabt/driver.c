@@ -2,11 +2,12 @@
 #include <sys/netmgr.h>
 #include "mediabt.h"
 
-static int iofsmediabt_sendcmdGCF(struct mediabt_dev *dev, int cmd, void *data, int nbytes) __attribute__((used));
+int iofsmediabt_sendcmdGCF(struct mediabt_dev *dev, int cmd, void *data, int nbytes) __asm__("FUN_00005b08");
+__asm__("\t.hidden\tFUN_00005b08");
 static int iofsmediabt_info(struct mediabt_dev *dev, void *xml) __attribute__((used));
 
 #line 140
-static int iofsmediabt_sendcmdGCF(struct mediabt_dev *dev, int cmd, void *data, int nbytes)
+int iofsmediabt_sendcmdGCF(struct mediabt_dev *dev, int cmd, void *data, int nbytes)
 {
 	int ret;
 

@@ -121,6 +121,8 @@ tables stay in the asm units until it is in.
   to `playback`, its size the length of that name).
 - `test.c`: `iofsmediabt_test` (912c, the driver's test callback: logs `test function called`, returns 0).
 - `nowplaying.c`: `iofsmediabt_readnowplaying` (6024) and `iofsmediabt_stat` (6194) of the driver unit.
+- `getitemattr.c`: `iofsmediabt_getItemAttr` (61b0). `iofsmediabt_sendcmdGCF`, which it calls directly, is a
+  hidden global `FUN_00005b08` in `driver.c`.
 - `pulse.c`: `iofsmediabt_pulse` of the driver unit (one `return` behind the `if`: two give the stack adjustment
   before the test).
 - `driver.c`: the start of the driver unit, `iofsmediabt_sendcmdGCF` and `iofsmediabt_info`. The unit's functions
@@ -546,18 +548,6 @@ Read from asm or from near-miss C (the driver unit):
   loops (same code or other code), the version test as an enclosing `if`, a local copy of the device pointer
   declared behind `i`, a `do { } while (0)` around the log, a second variable copied into `i` (CSE folds the
   constant and the loop's entry tests go).
-- `iofsmediabt_getItemAttr` (61b0, 556 bytes; `getitemattr.c` gives 552). With the object line `object getitemattr
-  .text 000061b0 000063dc .rodata 000131f4 00013298` it compiles. Settled: the scope is set in three arms (no
-  handle path, a handle path under now playing, one under the file system), whose common tail crossjumping merges
-  (a `? 1 : 0` gives `movt`); `ret` and the `attr` parameter are plain spills. What differs: the original copies
-  the zero it stored to `ret` into `i` (`mov r0,r8` behind the store) where ours loads a second zero at the top,
-  although the loop has no entry test, so `i` is a known 0 there (`i = ret` with `ret` addressable brings the copy
-  and the entry test, 560 bytes; `i = ret = 0` is folded); the load of `ret` for the `if (ret == 0)` join sits in
-  the delay slot of the version test too (the branch around the `mediaBt_SetBrowsedPlayer` block is predicted
-  taken there); the arguments of the three log calls are stored in another order. The copy is postreload's
-  (`i = 0` behind the store of the zero in r0 becomes `mov r0,r8`); ours has `i = 0` scheduled into the prologue
-  ahead of that store. Also ruled out: `ret = 0` as a statement right before the loop, `i = 0` at its declaration
-  with `ret = 0` behind it, and a `do`/`while` loop.
 - `iofsmediabt_devctl` (6b7c, 7448 bytes with `wms_build_xml` inlined; `devctl.c` gives 7488). With the object
   line `object devctl .text 00006b7c 00008894 .rodata 00013600 00013d8c` and the strings lines `devctl 1320c
   "handpath[%d]: 0x%x"`, `13100 "device"`, `13108 "type"`, `130f0 "media"`, `130f8 "AVRCP"`, `13120 "name"`, `13158
@@ -706,6 +696,15 @@ Read from asm or from near-miss C (the driver unit):
 - An addressable scalar is a pseudo wrapped in `ADDRESSOF` until after the first CSE pass: a constant assigned to it
   goes through a register of its own (`mov #0,r9` kept for later zero stores), and it gets its frame slot behind
   every array, also those of inlined functions, in the order the address uses appear.
+- The `#line` numbers give the original's source order of the arms: an arm whose log line is lower comes first,
+  even when it sits out of line. `iofsmediabt_getItemAttr` has the version failure (line 790) before the body
+  (833, 865): `if (version <= 0x100) { log; ret = ENOTSUP; } else { ... }`. The arm order changes the basic block
+  numbering, and `-frename-registers` walks the blocks in that order: each chain it handles stamps its register
+  as recently used, and a later chain takes the least recently stamped free register. A rename difference that
+  starts in a block with no source difference comes from a block that is numbered before it.
+- A zero copied into a counter from a register that was just stored to the frame (`mov #0,r0; mov.l
+  r0,@(4,r14); mov r0,r8`) with no entry test of the loop: `(void)&ret; i = ret; do { ... i++; } while (i <= n);`
+  (`iofsmediabt_getItemAttr`); postreload turns the load of the addressable `ret` into the register copy.
 - When a variable is copied (`out = data`), CSE's canonical register is the one whose last use comes later in the
   source; the other one only survives where CSE's path from the copy does not reach (behind a jump table or a
   join).
