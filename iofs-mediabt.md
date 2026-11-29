@@ -422,3 +422,111 @@ Read from the asm and Ghidra's output unless a function is listed under "In C".
 - MME side: `mme_data.sql` has the slot `/fs/avrcp0` (slottype 9), `mcd.cfg` a `[/fs/avrcp0]` rule that calls
   `PATH_MEDIA_PROCMGR` on `MediumInserted`/`MediumEjected`, `mme.conf` the renderer override `storagetype="12"`
   to `a2dp_player`, and `iom.cfg` the io-media module `a2dp_player` (`metadata-timeout = 2000`).
+
+## Running on 3G High
+
+`make iofs-mediabt-3gh` (`src/iofs-mediabt-3gh/`) links the same objects and asm units as the byte-exact build
+(which it runs first, in `out/build/iofs-mediabt-3gh/base`, compare included) into a module for the 3G High
+`io-fs-media`. Nothing of it has run on hardware.
+
+### Host interface, 3G High against 3G+
+
+Both `io-fs-media` binaries were disassembled and compared function by function (117 exported functions, 16 differ).
+
+- Loading: `-d <name>` becomes `dlopen("iofs-<name>.so", RTLD_GLOBAL)` with `_` turned into `-`, so the file is found
+  through the library search path only; no full path can be given. `iofs_module` is looked up by name; the version
+  word's high byte must be 1 (`0x100` passes); then every `=S<name>` entry of the module's sizes table must equal the
+  host's entry, else `Size mismatch` and the module is refused.
+- The sizes that differ: `=Sglobals` 0x584 (3G+ 0x590), `=Sfsmount` 0x7f0 (0x7f8), `=Sdevice` 0x3c (0x40). The other
+  nine (`hier_dir`, `pathnode`, `cachenode`, `fsys`, `fsocb`, `fsinode`, `fsattr`, `blkfsattr`, `driver`) are equal.
+  So the original module is refused by the 3G High host as it is.
+  - `globals`: 3G+ inserted three words at 0x4c0 (every offset from 0x4c0 up moved by 12, nothing below). The
+    module reads only `coid` at 0x3bc (`MsgSendPulse`), `dpp` and `cfg` below it; no load of an offset in
+    0x4c0-0x590 exists in the module (the 16-bit constants in that range are `wms_log` line numbers).
+  - `fsmount`: 3G+ appended two words at 0x7f0 (a flag a sixth `suboptfs` option sets, tested in `mount_create`).
+    The module never touches 0x7f0/0x7f4; its own mount data starts at 0x7f8 and the host allocates the
+    `mntsize` the module's fsys gives (0x1820), so on 3G High the words at 0x7f0 are simply unused.
+  - `device`: 3G+ added one word at 0x3c, the completion callback `device_refresh` stores. The host never reads a
+    device above its header (the callbacks behind it are called by the module's own mediafs template, as in
+    `iofs-hbextdrive`), and it allocates the driver's `devsize` (0x1214). The module's private part starts at 0x40
+    on both; the word at 0x3c is unused on 3G High.
+- `iofs_module`, `iofs_driver` and `iofs_fsys` are laid out alike (the loader, `device_alloc`, `mount_device`,
+  `umount_device`, `timer_setdev`, `device_init`, `device_nomedia`, `device_destroy` are instruction for instruction
+  the same; `device_alloc` takes the driver only on both, the module's second argument is ignored). The mount
+  callbacks the module's fsys mount function installs sit at the offsets `iofs-hbextdrive` uses on 3G High (0xa4,
+  0xb0, 0xb4 devctl, 0xbc, 0xc8 node_get, 0xe4).
+- Host functions the module imports that differ: `attr_close` (3G+ clears one more attr word), `suboptfs` (one more
+  option), `xmlbuf_add` (3G+ creates the `info` root itself, 3G High's `mount_create` does), `mcache_fsinode_set`
+  (a null check). Same arguments in all four. `node_get` lost a fifth argument in 3G+ that 3G High passes and never
+  uses; the module does not call it.
+- Only the 3G+ host has `device_refresh` and the upcall pulse 5 behind it (3G High logs `Unknown cmd`): it finds
+  the device's mount, drops the cached directory tree, calls the completion callback and rebuilds the root.
+- Not compared: the inner layouts of `fsattr`, `fsinode`, `hier_dir` and `cachenode` (equal sizes, and the host
+  functions that fill them are the same code apart from the lines above).
+
+### What the variant changes
+
+- `port.py` rewrites the linked file: the three sizes to the 3G High values, and the default stream device
+  `/dev/wms/player1` to `/dev/wms/player10` (the string has three padding bytes; the `device=` option cannot carry
+  it, it keeps three characters).
+- `NEEDED` is `libpal_core.so libparsercreator.so libsac.so libecpp-ne.so.4 libc.so.2` (stubs from `layout/so/`,
+  the 3G High files); `port3gh.c` holds what 3G High lacks:
+  - `device_refresh`: returns 0 and does nothing. It is only called for `MEDIA_EV_UIDCOUNTER_CHANGED`, to drop the
+    browsed `audio/` tree; the module still frees its uid strings and sends its pulse.
+  - `GCFStruct_GetIntList(msg, name, &count, &list)`: the 3G+ function rewritten on `GCFStruct_GetNextFV4Name`
+    and `GCFStruct_CountListElements` (both byte for byte the same in the two libraries): the field must be a list
+    (type 5) of integers (type 3), the array comes from `internStarRec_PAL_calloc`, results 1 (missing, empty,
+    wrong type) and 5 (no memory) as in the original.
+  - the ten libxml2 writer functions: stubs that fail (null, -1). Their only caller is the `DCMD_MEDIA_GET_XML`
+    arm (0x40010e8b, player capabilities), which the wrapper below answers with 48 before the module sees it;
+    nothing in our io-media or mme-becker issues it or `SET_XML`.
+  - `iofsmediabt_devio_mount`: the original (renamed `iofsmediabt_devio_mount_3gp` in a copy of `devio.o`) behind
+    a wrapper that first puts `devctl_3gh` in front of the device's devctl callback (device + 0x5c).
+- `devctl_3gh` translates the device-control revision the 3G High mediafs layer of io-media speaks (the one
+  `iofs-ipod` serves):
+
+  | code from io-media | answer |
+  | --- | --- |
+  | 0x40180e12 status, 24 bytes | the module's `PLAYBACK_STATUS` (0x40400e19) repacked: `+0` total tracks, `+4` track index, `+8` state byte (0 stopped, 1 playing, 2 paused: the module's values), `+9` flags (1 forward, 2 backward seek), `+10` change count (16 bits), `+12` length, `+16` position, `+20` 2 while seeking, else 1 (`iofs-ipod`'s `mode`). The module's error is passed on |
+  | 0x40010e13 shuffle, 0x40010e15 repeat | the module's answer; when it fails (AVRCP <= 1.3, no answer, phone error) one byte 0 and result 0 |
+  | 0x40010e64-67, 0x40010e6a metadata | the module's answer; when it fails an empty string and result 0 |
+  | 0x40010e68, 0x40010e6d | empty string, result 0 (the module has no such code) |
+  | 0x40300e69 | zeroed buffer, result 0 |
+  | 0x40010e6e stream device | the module's `wms:<node directory><device>` with everything between `wms:` and `/dev/` removed; `wms:/dev/wms/player10` when the module fails |
+  | 0x40010e8b | 48 |
+  | anything else (0xe0a, 0xe0c-0xe0f, 0x80010e14/16, ...) | the module's handler unchanged |
+
+  Length and position are passed as the stack reports them in `MEDIA_EV_POSITION_CHANGED`; the track index only
+  moves with the `events` option, the change count moves on track and state events.
+
+### Link check
+
+`tools/socheck.sh <object> <firmware files>` (run by the build): the 105 undefined symbols all resolve against the
+3G High `io-fs-media`, `libpal_core.so`, `libparsercreator.so`, `libsac.so`, `libecpp-ne.so.4` and `libc.so.2`;
+every `NEEDED` is among them; no `TEXTREL`. Relocation types are `R_SH_RELATIVE`, `R_SH_GLOB_DAT`, `R_SH_JMP_SLOT`
+and one `R_SH_DIR32`, the four the firmware's `iofs-ipod.so` has; `RELA`, `BIND_NOW` and `VERNEED` (`VERSION` of
+the three Harman libraries) are what `PSSBSSProcess` of the image carries too.
+
+### On the card
+
+- `make fw` adds the module as efs-system `usr/sbin/iofs-mediabt.so` when the 3G+ original was there at build time;
+  without it the card has no module and the start below does nothing. efs-system has no library directory, and
+  new files can only go into existing directories.
+- `PSSBSSProcess.sh` starts it only while `/HBpersistence/a2dp_avrcp` exists and the module file is there: after
+  starting the stack, in the background, `waitfor /dev/scp_pss 60`, then `LD_LIBRARY_PATH=/mnt/efs-system/usr/sbin:...
+  /sbin/io-fs-media -d mediabt,verbose=5`. No `device=` (see above), no `mount=` (the default `/fs/avrcp%#` gives
+  `/fs/avrcp0`), no `events` (3G+ starts it without; it would enable `READ_EVENTS` and the track index).
+- Switch on: `touch /HBpersistence/a2dp_avrcp`, reboot. Off: `rm /HBpersistence/a2dp_avrcp`, reboot.
+- On the serial console:
+  - `pidin ar | grep mediabt` shows the process; `Size mismatch`, `Invalid iofs DLL` or `Version mismatch` from
+    `io-fs-media` mean the module was refused, a dlopen error names a missing library or symbol.
+  - `sloginfo` has the module's lines: `Cannot open a connection to 'dev/scp_pss' retrying...to connect` until the
+    stack is up, per tick at verbose 7 `dep %d 0x%08x isMounted = %d, canPlay= %d`, failed stack calls as
+    `GCF_HBWMS_GET_INSTANCIES`, `..._SET_EVENT_DESTINATION`, `..._GET_CONNECTIONSTATE`, `..._GET_ROLE`,
+    `..._GET_DEVICE_INFO`, then `version=%d address=%s devName=%s` and `MOUNTED playerNum=0 playerId=`.
+  - with a phone connected: `ls /fs/avrcp0` (`control`, `current`, `playback`, `audio`) and
+    `cat /fs/avrcp0/.FS_info./info.xml` (`media`: `device` `AVRCP`, `type` `A2DP`, `name`, `serial`).
+- For `/fs/avrcp0` to appear the stack must answer, each within 30 s, `MediaCtrl_GetMediaInstances` (a
+  `media_name` list), then `<instance>_SetEventDestination`, `_GetConnectionState` (a connected state),
+  `_GetRole` (`MEDIA_ROLE_PLAYER`), `_GetMediaState` and `_GetDeviceInfo` (`version` <= 0x103 keeps it off the
+  browsing calls), and send `MEDIAPLAYER_EV_CONNECTIONSTATE` when a phone connects later.
