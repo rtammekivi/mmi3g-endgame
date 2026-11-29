@@ -384,6 +384,7 @@ def main():
             need.setdefault(addend, []).append(n)
 
     refs, labels, globl = {}, {u: set() for u in range(nunits)}, set()
+    objlabels = set()
     addsyms = {}
     for w, n in dir32.items():
         if unit_of(w) is not None:
@@ -400,6 +401,7 @@ def main():
                 name, sec, off = hits[0]
                 defined[v] = "A_%08x" % v
                 addsyms.setdefault(name, []).append("--add-symbol=A_%08x=%s:%#x,global" % (v, sec, off))
+                objlabels.add(v)
             refs[w] = defined[v]
             continue
         refs[w] = "A_%08x" % v
@@ -432,6 +434,7 @@ def main():
         out = io.StringIO()
         if u == 0:
             out.write("".join("\t.global %s\n" % n for n in dyn.strorder()))
+            out.write("".join("\t.hidden A_%08x\n" % v for v in sorted(objlabels)))
         for name, (a, b) in g.items():
             flags = {".text": '"ax",@progbits', ".bss": '"aw",@nobits'}.get(
                 name, '"a",@progbits' if name == ".rodata" else '"aw",@progbits')

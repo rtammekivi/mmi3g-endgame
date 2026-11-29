@@ -94,6 +94,9 @@ Boundaries read from literals that `.rodata` holds twice, from `@GOTOFF` calls a
   clearing loop has an index of its own). The object has to grow in
   address order (`mediaBt_BrowseFolderCreateMsg` at ee7c next), since the later `mediaBt_*` functions share its literals.
 - `devio.c`: the whole devio unit.
+- `driver.c`: the start of the driver unit, `iofsmediabt_sendcmdGCF` and `iofsmediabt_info`. The unit's functions
+  are static and only reached through tables that are still asm, so they carry `__attribute__((used))` until the
+  unit is whole.
 
 ## Stack-facing behaviour
 
@@ -184,6 +187,20 @@ Verified (the functions are in C):
   Any other event name is only logged at level 6 (`received event %s`).
 - `free_uid_strings(dev)` frees the list at `dev+0x214` (`next`, `size`) and clears it.
 
+- `iofsmediabt_sendcmdGCF(dev, cmd, data, nbytes)` is `send_CMD(dev, cmd, data, nbytes, 1)`: 0, or -1 after
+  logging `iofsmediabt: error, dcmd %08X returned %d` at level 5.
+- The info XML (`iofsmediabt_info`, the device's info callback): `xmlbuf_del(xml, "media")`, then the element
+  `media` with
+  - `device` = `AVRCP` and `type` = `A2DP`, both constants;
+  - `serial`: without a Bluetooth address (state + 0x464 empty, nothing connected yet) `f:<device path>-d:<state +
+    0x5c>` (`f:%s-d:%d`, the `device=` option and the unit number); with an address and AVRCP version <= 0x103 the
+    address as the stack gave it in `_GetDeviceInfo`; with a version above 0x103 `<address>-<player id>` (at most
+    64 characters, the slot's `player_id`);
+  - `name`: the device name (state + 0x64, from `_GetDeviceInfo` or the connection event), or `bluetooth` while
+    that is empty.
+  The function also builds `wms:` + `netmgr_ndtostr(ND2S_DIR_SHOW, 0, ...)` + the device path in a local buffer
+  and does not use it.
+
 Read from asm (the `str2*` tables, the driver unit):
 
 - `result` values (`str2mediaResult`): `MEDIA_RESULT_NOT_ALLOWED` 0, `NOT_OPEN` 1, `NOT_SUPPORTED` 2, `OK` 3,
@@ -194,7 +211,23 @@ Read from asm (the `str2*` tables, the driver unit):
 - The driver's timer callback is one function, 8900-912c (`iofsmediabt_timer`, with `iofsmediabt_init_dev` and
   `iofsmediabt_checkConnectedDevice` inlined: their names only survive as `__FUNCTION__` strings). The entries
   898e, 8ba6, 8e4a, 8fc0 and 9080 of `layout/iofs-mediabt.bodies` are pieces of it cut at its literal pools, so it
-  has to become C in one piece.
+  has to become C in one piece. `src/iofs-mediabt/timer.c` is that C, not built yet (see "Not matched yet"): it
+  compiles to the original's blocks in the original's order with the same calls, constants and stores, so what
+  follows is read from a source that reproduces the control flow, not only from the asm.
+- A tick (`iofsmediabt_timer(dev)`, once per device slot; io-fs-media calls it again after the number of seconds it
+  returns, the state's `poll` at 0x880, option `poll=`, default 3):
+  1. log level 7 `dep %d 0x%08x isMounted = %d, canPlay= %d` (player number, device, `flags & 2`, `connected`);
+  2. first tick of the slot (`dev + 0x11f4` clear): `iofsmediabt_init_dev` sets `proto = "file"`, `unit =
+     module->cfg->flags & 0x3ff` and `dev + 0x20 = state + 0x5c` under the reader mutex, then the flag;
+  3. when the state's `conn_changed` (0x8f8) is set: a local `changed = 1`, the address (0x464) and device name
+     (0x64) are emptied, `iofsmediabt_checkConnectedDevice` runs, and only its result 0 clears `conn_changed`
+     (every failed call returns 48, so the pass is repeated on the next tick of any slot);
+  4. mounted and (`connected` clear or `changed`): `iofsmediabt_devio_umount`, log `UNMOUNTED`, `free_uid_strings`,
+     `pulse_detach(module->dpp, dev->pulse_code, 0)`. So a mounted slot is always unmounted in the tick that ran
+     the connection check, also when the device is still connected, and mounted again on its next tick;
+  5. else not mounted, `connected` and the slot's `present` set: `pulse_attach(module->dpp, MSG_FLAG_ALLOC_PULSE,
+     0, iofsmediabt_pulse, dev)` (code to `dev + 0x11f8`; on -1 it logs and returns `errno`),
+     `iofsmediabt_devio_mount`, log `MOUNTED`.
 - `iofsmediabt_checkConnectedDevice` runs from the timer while the driver state's flag at 0x8f8 is set (the
   `MEDIAPLAYER_EV_CONNECTIONSTATE` event sets it) and clears the flag only when the pass ends without a failed call,
   so a failed pass is repeated on the next tick. A pass: command 26 (instance name), 27, 14. A failed call (-1 from
@@ -250,6 +283,22 @@ Read from asm (the `str2*` tables, the driver unit):
 
 ## Not matched yet
 
+- `iofsmediabt_timer` (8900, 2092 bytes; `timer.c` gives 2096 with every block in place). With the object line
+  `object timer .text 00008900 00009170 .rodata 00013db8 00014150` and the strings line `timer 13b38
+  "mediaBt_GetAddressedPlayer failed"` it builds. What the shapes in the file settled: `changed` is a plain local
+  set in the timer (not through a pointer: the test `mounted && changed` is the branch-free `negc` pair, which
+  needs a non-addressable variable); `initialized = init_dev() == 0` gives the `sett`/`movt`; the frame slots
+  0x410-0x41c give the declaration order `state`, `conn`, `role`, `info`; `ret` is a variable that stays 0 (a
+  literal 0 in the logs is further off). What differs:
+  - at 8976, behind the `init_dev` block, the original computes `dev + 0x7c` again. CSE skipped the block in ours
+    and not in the original, so the original's block held a label when CSE ran (a second `return`, or a branch
+    CSE folds). `if (ret != 0) return ret;` or `if (dev->initialized) return 0;` in `init_dev` bring the
+    recomputation (2100 bytes then) but `dev` moves from r9 to r10 and the first block is scheduled differently;
+  - in the `GCF_HBWMS_GET_DEVICE_INFO` failure arm the original stores `ret` (r11) to `connected`; ours spills
+    the result of the `_GetMediaState` call and uses that as the zero, so the CSE path from `ret = 0` is cut
+    before that arm. Writing the disconnected arm as an early `if (!connected) { ...; return 0; }` is worse
+    (2180).
+
 - `IOFSMedia_BT_shutdown` (c4b4, 540 bytes; the C in two tries came out 536): the original loads a zero into r8
   before the `internStarRec_PAL_free(pRespGcfString)` call and stores it to `thread_shutdown` after it, and loads
   the GOT addresses of `lastDevice` and `medialist` again inside the list loop. A local zero variable does not
@@ -279,6 +328,10 @@ Read from asm (the `str2*` tables, the driver unit):
 - `if (info == 0) { ret = 6; } else { ... }` and its mirror `if (info != 0) { ... } else { ret = 6; }` give the
   same blocks but other registers (`processMediaCtrl_GetItemAttributesInfo` has the first, with `ret` declared
   before the output pointers; `dev` then gets no register and lives in the frame).
+- `add #12,r15` after a log call and before `mov #-1,r0` of the return: the `return -1` is not in the arm with the
+  call but behind the `if`/`else` (`if (ret != 0) { log } else { return 0; } return -1;`, `iofsmediabt_sendcmdGCF`).
+- A pointer in a data table that is still asm to a literal a C object owns (the option name `device` is also
+  `iofsmediabt_info`'s tag): linkso adds an `A_<address>` symbol to the object and hides it.
 - `waitResponse`: the result is a second variable set in both arms of the final `if`/`else`.
 - A local gets its frame slot where its address is first taken, in source order (arrays where they are declared),
   so the slot offsets give the order of the `&var` uses and the zeroing stores at the top give the declaration

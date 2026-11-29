@@ -17,15 +17,19 @@ struct mediabt_dev;
 struct mediabt {
 	char					_pad0[4];
 	struct mediabt_dev		*devs[4];
-	char					_pad4[0x54 - 0x14];
+	char					addressed[0x40];
 	int						browsed;
-	char					_pad2[0x60 - 0x58];
+	char					*device;
+	int						x5c;
 	int						connected;
-	char					device_name[0x868 - 0x64];
+	char					device_name[0x400];
+	char					address[0x400];
+	int						version;
 	pthread_mutex_t			reader;
 	pthread_mutex_t			mutex;
 	sem_t					ready;
-	char					_pad1[0x888 - 0x880];
+	int						poll;
+	char					_pad1[0x888 - 0x884];
 	int						track_count;
 	int						track_number;
 	int						total_number;
@@ -61,8 +65,16 @@ struct gcf_fv {
 	void					*value;
 };
 
+struct _dispatch;
+
 struct mediabt_module {
-	char					_pad0[0x3bc];
+	char					_pad0[0x18];
+	struct _dispatch		*dpp;
+	struct mediabt_cfg {
+		char				_pad0[8];
+		unsigned			flags;
+	}						*cfg;
+	char					_pad1[0x3bc - 0x20];
 	int						coid;
 };
 
@@ -79,13 +91,18 @@ struct uid_string {
 struct mediabt_dev {
 	char					_pad0[4];
 	struct mediabt_driver	*driver;
-	char					_pad1[0x38 - 8];
+	const char				*proto;
+	unsigned				unit;
+	char					_pad1[0x20 - 0x10];
+	int						x20;
+	char					_pad9[0x38 - 0x24];
 	unsigned				flags;
 	char					_pad2[0x40 - 0x3c];
 	void					*playback;
 	char					_pad3[0x80 - 0x44];
 	struct mediabt			*bt;
-	char					_pad4[0xc8 - 0x84];
+	char					_pad4[0xc4 - 0x84];
+	int						player_num;
 	char					player_id[0x40];
 	char					player_name[0x40];
 	char					_pad8[0x188 - 0x148];
@@ -98,7 +115,8 @@ struct mediabt_dev {
 	int						track_changed;
 	int						shuffle_changed;
 	char					uid[0x20];
-	char					_pad7[0x11f8 - 0xa1c];
+	char					_pad7[0x11f4 - 0xa1c];
+	int						initialized;
 	int						pulse_code;
 	int						change_count;
 	int						position_changed;
@@ -220,10 +238,17 @@ int str2ConnState(const char *s);
 int str2MediaState(const char *s);
 int str2battState(const char *s);
 int GCFStruct_GetIntList(struct gcf_msg *msg, const char *name, unsigned *count, int **list);
+int xmlbuf_del(void *xml, const char *name);
+int xmlbuf_add(void *xml, const char *name, const char *value);
+int xmlbuf_addf(void *xml, const char *name, const char *fmt, ...);
 int device_refresh(struct mediabt_dev *dev, int a, int b, void (*done)(void));
 void iofsmediabt_playback_clean(void *playback);
 void iofsmediabt_completion_callback(void);
 void free_uid_strings(struct mediabt_dev *dev);
+int mediaBt_GetPlayerList(struct mediabt_dev *dev);
+int mediaBt_GetAddressedPlayer(struct mediabt_dev *dev, char *id, int size);
+int iofsmediabt_devio_mount(struct mediabt_dev *dev);
+int iofsmediabt_devio_umount(struct mediabt_dev *dev);
 int mediaBt_GetPlayerListCreateMsg(struct mediabt_dev *dev, int start, int num, char **text);
 const char *scope2GCF(int scope);
 const char *getMEDIACOMMAND_GCFSTR(unsigned command);

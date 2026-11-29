@@ -169,6 +169,7 @@ export gSemaResponse 0001906c object 8
 export _nbytes 00019074 object 4
 export _data 00019078 object 4
 export tError 0001907c object 4
+object driver .text 00005b08 00005d90 .rodata 000130ac 00013144
 object responses .text 0000a39c 0000a77c .rodata 00014d1c 00014f44
 object deviceinfo .text 0000ac8c 0000ae60 .rodata 000153e4 00015524
 object itemattr .text 0000ae60 0000b23c .rodata 00015524 000157e0
