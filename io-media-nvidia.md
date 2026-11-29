@@ -142,7 +142,9 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
 - `FUN_08084800` (event graph filter removal, `src/io-media-nvidia/park/ev_graph_remove.c`, 2.95 `-O2`): identical
   but for the filter index (`ev_id_index`, r9 in the original) and the node index (`ev_node_index`, r10) swapping
   registers. Declaration order, initialisers, a comma expression for both calls and nesting the body under
-  `if (i >= 0)` don't change it. The event loop needs `j++` at the top of the body to match.
+  `if (i >= 0)` don't change it. The event loop needs `j++` at the top of the body to match. In ours `k` outranks
+  `i` (10 references over 181 insns against 8 over 249); `i++` apart from the test, `g->count - k`, `n - i`,
+  `return i == -1 ? 22 : 0`, calling `ev_node_index` first and a result variable for the 22 don't flip it.
 - `MmIterateChannels` (`src/io-media-nvidia/park/mm_channel_iterate.c`): cross-jumping. The original sends the
   `type == 1` arm into the `type == 2` arm's `jsr AoGetInterface`; ours keeps both calls. `else return 0`,
   `else ops = 0`, `goto none`, a `switch`, a ternary between the two calls and a `void *` result don't merge them.
