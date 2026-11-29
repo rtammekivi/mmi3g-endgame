@@ -2466,7 +2466,10 @@ section 5 hold the earlier ones.
   (`floor_log2(refs) * refs / live_length`; the first one that crosses a call gets r8, the next r9). Compare that
   order with the original's registers and work out which count is off. A diagnostic
   `__asm__ volatile ("" : : "r" (x))` adds one reference without code and shows whether a variable is just short of
-  the next `floor_log2` step (MediaRm_io_devctl: 846 of 952 halfwords off, then identical). In a switch of inlined
+  the next `floor_log2` step (MediaRm_io_devctl: 846 of 952 halfwords off, then identical). Global-alloc weighs
+  refs by block frequency, so the block that holds the use picks how much it lifts: in a rare block it can lift a
+  variable over one neighbour but not the next (bt_stepPair needs one on `ret` and `id` in a `default:`, bt_stepRun
+  one on `ret` in the failure block). Put it after a store, not first in a block that fills a delay slot. In a switch of inlined
   handlers, each case's own `notify(c); return;` instead of a `break` to one shared call adds a `c` ref per case
   (avrcp_connAvctpEvent: 17 sites lift `c` over a case's pointer). Blanked hex also hides jump-table entries: check
   them raw, since swapped case labels in the decompile (0x17/0x18 there) show only as two swapped offsets.

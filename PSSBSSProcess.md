@@ -389,7 +389,6 @@ noted. Halfword and line counts are the size of the difference.
   order of the close and fill arms after the search differs.
 - bt_genPin (081d5fdc, 55 halfwords): the PIN loop sets `i = 0` in the prologue and its entry test compares a fresh
   constant 0 with `len`; ours tests `i`.
-- bt_stepRun (081d60a4, 14 halfwords): only `ret` (r10) and `fail` (r11) are swapped.
 - bt_stepStatus (081d6268, 14 halfwords): case 2 computes the entry address into r2 instead of r1, so the cross-jump
   into the shared callback tail starts later.
 - bt_stepFinish (081d6360, 18 halfwords): the original keeps the entry address in r8 across the call and reaches
