@@ -61,7 +61,7 @@ int nvdsp_fw_load(int id, int dev)
     if (!f)
         return 2;
     unsigned int magic;
-    for (int i = 0; i < 20; i++)
+    for (unsigned int i = 0; i < 20; i++)
         magic = nvdsp_fw_hdr.magic[0] << 24 | nvdsp_fw_hdr.magic[1] << 16 | nvdsp_fw_hdr.magic[2] << 8 | nvdsp_fw_hdr.magic[3];
     m.a = magic;
     m.len = 20;

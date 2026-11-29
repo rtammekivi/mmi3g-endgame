@@ -27,10 +27,14 @@ struct nvdsp_msg {
     unsigned int len;
 };
 
+struct W4 {
+    int w[4];
+};
+
 struct nvdsp_rm_req {
     int x00;
     int x04;
-    int w[4];
+    W4 w;
     int fd;
 };
 
@@ -62,11 +66,8 @@ int nvdsp_rm_ctl(int a, int b, int cmd, nvdsp_rm_req *p)
     int dcmd;
     switch (cmd) {
     case 1:
-        m.w[0] = p->w[0];
-        m.w[1] = p->w[1];
-        m.w[2] = p->w[2];
-        m.w[3] = p->w[3];
         dcmd = 0xa0080103;
+        *(W4 *)m.w = p->w;
         break;
     case 2:
         dcmd = 0xe0080104;
@@ -76,11 +77,7 @@ int nvdsp_rm_ctl(int a, int b, int cmd, nvdsp_rm_req *p)
     }
     if (devctl(fd, dcmd, &m, 64, 0) == -1)
         return 1;
-    if (cmd == 2) {
-        p->w[0] = m.w[0];
-        p->w[1] = m.w[1];
-        p->w[2] = m.w[2];
-        p->w[3] = m.w[3];
-    }
+    if (cmd == 2)
+        p->w = *(W4 *)m.w;
     return 0;
 }

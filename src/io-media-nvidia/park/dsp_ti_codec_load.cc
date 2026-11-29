@@ -132,9 +132,9 @@ int dsp_codec_cmd(DspWatch *w, DspCodec *c, unsigned short cmd, unsigned short f
 void dsp_codec_reset(DspCodec *c) __asm__("FUN_08146a00");
 int dsp_codec_info(const char *name, unsigned short *type, DspChanInfo *ci) __asm__("FUN_08146a40");
 int dsp_mem_alloc(int id, int client) __asm__("FUN_08159000");
-void dsp_ctx_alloc(DspWatch *w, int mem) __asm__("FUN_081598a0");
+int dsp_ctx_alloc(DspWatch *w, int mem, int *id) __asm__("FUN_081598a0");
 void dsp_mem_free(int id, int client, int mem) __asm__("FUN_08159600");
-void dsp_ctx_free(DspWatch *w, int id) __asm__("FUN_08159920");
+int dsp_ctx_free(DspWatch *w, int id) __asm__("FUN_08159920");
 int dsp_ring_attach(DspRing *r, int x, DspChanInfo *ci) __asm__("FUN_08159060");
 int dsp_mem_map(int id, int client, int a, int addr, int size, DspMemMap *m) __asm__("FUN_08159300");
 void dsp_cache_flush(void *p, unsigned int n) __asm__("FUN_08159840");
@@ -162,10 +162,10 @@ int dsp_codec_load(DspWatch *w, const char *name, DspCodec **pc, int (*cb)(void 
         puts(s_context);
         return -1;
     }
-    (*pc)->ci = ci;
     (*pc)->type = type;
+    (*pc)->ci = ci;
     (*pc)->mem = dsp_mem_alloc(w->client, w->dev);
-    dsp_ctx_alloc(w, (*pc)->mem);
+    dsp_ctx_alloc(w, (*pc)->mem, &(*pc)->id);
     if (dsp_codec_cmd(w, *pc, 0x4000, 0, 0, 0) < 0) {
         dsp_mem_free(w->client, w->dev, (*pc)->mem);
         dsp_ctx_free(w, (*pc)->id);

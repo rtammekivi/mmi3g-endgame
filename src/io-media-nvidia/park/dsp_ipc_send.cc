@@ -85,8 +85,9 @@ int ipc_send(int *c, int cmd, void *msg, int len, void *reply, int rlen)
     if (__builtin_expect(rlen > 0x400, 0))
         return 0x80000000;
     m.cmd = cmd;
+    int n = len + 20;
     memcpy(m.data, msg, len);
-    if (MsgSend(*c, &m, len + 20, &r, rlen + 20) < 0)
+    if (MsgSend(*c, &m, n, &r, rlen + 20) < 0)
         return 0x80000000;
     if (reply)
         memcpy(reply, r.data, rlen);

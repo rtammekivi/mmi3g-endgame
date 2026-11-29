@@ -84,6 +84,19 @@ void *nvdsp_mmap(int fd, unsigned int region, unsigned int off, unsigned int len
 {
     void *r = (void *)-1;
     switch (region) {
+    case 12:
+    case 13: {
+        unsigned int *phys = 0;
+        nvdsp_client *c = nvdsp_find_fd(fd);
+        if (!c)
+            break;
+        if (region == 12)
+            phys = &c->dev->reg_phys;
+        else if (region == 13)
+            phys = &c->dev->fb_phys;
+        r = mmap_device_memory(0, len, 0xb00, 65, *phys + off);
+        break;
+    }
     case 14: {
         char *name = (char *)malloc(32);
         sprintf(name, s_shm_fmt, id);
@@ -103,19 +116,7 @@ void *nvdsp_mmap(int fd, unsigned int region, unsigned int off, unsigned int len
         free(name);
         break;
     }
-    case 12:
-    case 13: {
-        unsigned int *phys = 0;
-        nvdsp_client *c = nvdsp_find_fd(fd);
-        if (!c)
-            break;
-        if (region == 12)
-            phys = &c->dev->reg_phys;
-        else if (region == 13)
-            phys = &c->dev->fb_phys;
-        r = mmap_device_memory(0, len, 0xb00, 65, *phys + off);
-        break;
-    }
     }
     return r;
 }
+

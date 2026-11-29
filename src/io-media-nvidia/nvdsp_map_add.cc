@@ -21,8 +21,8 @@ extern const char s_dev_fmt[] __asm__("s_082b4b40");
 extern const char s_shm_fmt[] __asm__("s_082b4b50");
 
 struct nvdsp_map {
-    unsigned int start;
-    unsigned int end;
+    char *start;
+    char *end;
     int region;
     unsigned int len;
     int handle;
@@ -72,7 +72,7 @@ nvdsp_map *nvdsp_map_region(nvdsp_client *c, nvdsp_map **list, int region, unsig
 
 
 
-nvdsp_map *nvdsp_map_add(nvdsp_client *c, nvdsp_map **list, int region, void *p, unsigned int len, int unmapped, int handle, int id)
+nvdsp_map *nvdsp_map_add(nvdsp_client *c, nvdsp_map **list, int region, void *p, const unsigned int len, int unmapped, int handle, int id)
 {
     if (handle) {
         nvdsp_map *m;
@@ -88,10 +88,10 @@ nvdsp_map *nvdsp_map_add(nvdsp_client *c, nvdsp_map **list, int region, void *p,
         n->len = len;
         n->handle = handle;
         n->unmapped = unmapped;
-        n->start = (unsigned int)p;
-        n->next = *list;
-        n->end = (unsigned int)p + len;
+        n->start = (char *)p;
+        n->end = (char *)p + len;
         n->id = id;
+        n->next = *list;
         *list = n;
     }
     return n;
