@@ -2928,6 +2928,10 @@ section 5 hold the earlier ones.
   `r8` the call result tested `== 1` at the top) where ours loads `mov #1` repeats that test in the condition:
   `while (result == 1 && x < 2)`; the known-true test folds away and cse keeps the equivalence (srv-drvflsh
   `CAtaDrvUpd::initDVDChangerDrive`).
+- A `mov #0` into a callee-saved register just before an `if`/`else if` chain (often in a delay slot), used only
+  by a later arm to store a zero: a variable initialized to 0 before the chain and assigned in the earlier arms
+  (`int error = 0;`); cse follows the chain's jumps and takes the later arm's `x = 0` from it (srv-drvflsh
+  `CAtaDrvUpd::AtaCmdThread`).
 
 ### QNX GCC 2.95 `-O1` (QNX MME code: mme-becker, iofs-pfs)
 

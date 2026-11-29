@@ -503,24 +503,25 @@ void *CAtaDrvUpd::AtaCmdThread(void *arg)
                     NDrvUpd::aquireDrvUsrReqSlotNum() > 0) {
                     if (NDrvUpd::aquireDrvUsrReqSlotNum() > 0)
                         slot = NDrvUpd::aquireDrvUsrReqSlotNum();
+                    int error = 0;
                     if (slot == 'N') {
                         NDrvUpd::aquireMediaDrivePointer()->executeInitialDriveAction();
                         HBVERBOSE("%s: ExeLd78=> Execute Drive Init !", "srv-drvflash");
                     } else if (slot == 'O') {
-                        int error = NDrvUpd::aquireMediaDrivePointer()->mAtapiDevice.loadMediaDirect(
+                        error = NDrvUpd::aquireMediaDrivePointer()->mAtapiDevice.loadMediaDirect(
                             (CHBMediaDriveAtapiDevice::EHBAtapiLoadTypes)15, 0);
                         HBVERBOSE("%s: ExeLd79=> Execute Drive Init [SlotNum %d [AtaErr= %d]]!", "srv-drvflash", slot,
                                   error);
                     } else if (slot == 'P') {
-                        int error = NDrvUpd::aquireMediaDrivePointer()->mAtapiDevice.loadMediaDirect(
+                        error = NDrvUpd::aquireMediaDrivePointer()->mAtapiDevice.loadMediaDirect(
                             (CHBMediaDriveAtapiDevice::EHBAtapiLoadTypes)2, 0);
                         HBVERBOSE("%s: ExeLd80=> Execute Drive SlotIn [SlotNum %d [AtaErr= %d]]!", "srv-drvflash",
                                   slot, error);
                     } else if (slot == 'S') {
                         unsigned int slotMask = 0;
-                        int error = NDrvUpd::aquireMediaDrivePointer()->isDriveCompletelyEmpty(slotMask);
+                        int result = NDrvUpd::aquireMediaDrivePointer()->isDriveCompletelyEmpty(slotMask);
                         HBVERBOSE("%s: ExeLd83=> CompleteEmpty Req[SlotMsk %X [result= %d]]!", "srv-drvflash",
-                                  slotMask, error);
+                                  slotMask, result);
                     } else if (slot == 'T') {
                         short length = 0x1248;
                         unsigned char code[200];

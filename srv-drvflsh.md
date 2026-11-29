@@ -95,8 +95,6 @@ Bodies spliced from `layout/srv-drvflsh.park`:
   `__tcf_*` come out right (from a file-static helper inlined after `~CAtaDrvUpd`), and the error branches are
   written in the order of the firmware's strings, but the sjlj frame is smaller (0xbc against our 0x7c + 92) and the
   `checkDevice` chain is longer; not looked into further.
-- `CAtaDrvUpd::AtaCmdThread` (0x0804d0e8): 111 of 672 halfwords differ, starting with the firmware clearing `r11`
-  before the command dispatch where ours compares the command (`cmp/eq #79`) first.
 - `CHBMediaDrivePanaYGFD13290::updateWithOldMechanism` (0x08055a18), `updateWithNewMechanism` (0x08056140),
   `updateDriveFirmware` (0x08057560), `executeInitialDriveAction` (0x08057904) and `getMechanicalStatus`
   (0x08058380): 1820/5160/868/1412/1056 bytes against 1832/5152/880/1424/1060, first drafts from the decompile with
