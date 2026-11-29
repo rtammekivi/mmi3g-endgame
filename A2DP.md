@@ -1130,8 +1130,8 @@ Card 1098:
     in `0x154`; status thread; attach input with the name, 1, 0; info copy with clear; status. Errors: `0x40001`
     "Couldn't access provide control device for AVRCP protocol: %s", `0x80002` for the thread. Ours:
     `avrcp_set_device` in `a2dp_set_device.c`, the same order. Differences: the device object is created here
-    (3G+ does it in create), the name gets the `wms:` prefix our attach input wants, the `0x4000` clear is left out
-    (its word in our graph is not established). No MMF graph: `graph` and `filter` stay 0.
+    (3G+ does it in create), the name gets the `wms:` prefix our attach input wants and a trailing slash (the
+    reader's mark, below). No MMF graph: `graph` and `filter` stay 0.
   - Attach input `FUN_08063a74` and device check `FUN_08065908` (`0x4004051e`, `0x40100520` 16 bytes, URL
     `BT@44100.16.2.SBC:<name>`): not ported. Ours keeps `attach_input` and `wms_bt_rate` (`0x4004051e`,
     `0x400c0520` 12 bytes), which our stack answers, so the name the mount returns must be the stack's stream device.
@@ -1160,17 +1160,15 @@ Card 1098:
   - Start: 3G+ has no `MmStart`. Ours: `nv_track_open` skips `MmStart` and the MMF speed call, sets the started
     flag and signals the condvar.
   - End of stream: `FUN_08058c50` (player release, graph kind 2) calls `devctl(fd at 0x158, 0x532, 0, 0, 0)` and
-    traces "BT_EOF devctl to BT stack failed!". Ours: `a2dp_avrcp_close` (from `nv_track_free`) stops the thread,
-    closes the device and sends `0x532` once to the stream device, where 89 and 25 are not failures. Our stack
-    has no `0x532`: it would have to stop the stream on it.
+    traces "BT_EOF devctl to BT stack failed!". Ours: `a2dp_avrcp_eof`, called by `nvAudio_stop` before the
+    player closes (second pass below); `a2dp_avrcp_close` (from `nv_track_free`) only stops the thread and closes
+    the device.
   - Read `FUN_080f8480`: the reader's read takes a timeout (`NV_BT_READ_TIMEOUT`); on timeout it traces "TIMOUT
     during read data from bluetooth device" and tells the sink the stream is done, and the stop that follows
-    is kept as a pause ("we auto-stopped on bluetooth (no audio stream) ... so we act like a pause"). Not ported:
-    the read is shared with the `/dev/wms` path and the source cannot tell the paths apart; our read blocks
-    until data comes back, so a paused phone keeps the player.
-  - Set speed: 3G+ sends it to the device ("BT setspeed", `iomm_mediafs_applyspeed`). Not ported:
-    `nv_track_set_speed` (`FUN_0805fc80`) has no filter here and falls to the file branch, so pause from the MMI
-    does not reach the phone on this path.
+    is kept as a pause ("we auto-stopped on bluetooth (no audio stream) ... so we act like a pause"). Ported in
+    the second pass below.
+  - Set speed: 3G+ sends it to the device ("BT setspeed", `iomm_mediafs_applyspeed`). Ported in the second
+    pass below.
   - What the mount must answer: `<mount>/.FS_info./control` as a character device with `ionotify`;
     `0x40010e6e` on the mount (stream device name, up to 1024 bytes); on the control file `0x40180e12` (24 bytes:
     int, track index, state byte 0 stopped 1 playing 2 paused, flag byte, 16-bit metadata counter, length,
@@ -1178,6 +1176,85 @@ Card 1098:
     `0x40010e64`-`68`, `6d` (256 bytes each), `0x40010e6a` (25), `0x40300e69` (48). The open fails, and
     SETDEVICE with it, unless `<mount>/.FS_info./info.xml` loads and `0x40010e13`, `0x40010e15` and `0x40180e12`
     all return 0.
+- Second pass on the `/fs/avrcp` path (2026-11-29, built, never run; 3G+ read from objdump, addresses its own).
+  Every new branch tests `AVRCP(c)->open` or the reader's mark; the `/dev/wms` path runs the stock code.
+  - Set speed, 3G+ `FUN_08067d08(graph, speed, report)`: under `stop_mutex`, with the state at 2 or more and a new
+    speed. With a mediafs device (`0x160`) and a player: `FUN_0808d400(device, speed)`, on failure result
+    `0x8000000d`; for a speed other than 0 the player's set speed with 1.0 (its result replaces the first one);
+    after a start from speed 0, last time event `+=` interval. Speed 0 never reaches the local player. With no
+    player ("BT connection issues ... we re-instantiate"): the autoplay thread reopens the track. A failed result
+    is an error event and -1 with the state unchanged; else state 2 with speed 0, or state 4, and a status event.
+    Ours: the same in `nv_track_set_speed` (`FUN_0805fc80`), with `mdev_set_speed` (`FUN_0807e840`) and
+    `nv_track_open(t, 0)` in place of the autoplay thread, only for a speed other than 0.
+  - The device layer's set speed (`FUN_0808d400`, ours `FUN_0807e840`): speed 0 sends `0xe0c`; 1 to 1000 sends
+    `0x80040e10` with 1 when a fast mode is on (layer flag 8), then `0xe0d`, or `0xe0a` on the second fd while
+    layer flag `0x10` is set (nothing on this path sets it); above 1000 `0x80040e10` and below 0 `0x80040e11`
+    with the factor; then the status call. 3G+ skips `0xe0d` when the device already plays; ours sends it.
+  - Track open, 3G+ prepare `FUN_08065c1c`: for the Bluetooth graph `FUN_0808d400(device, graph + 0xb4)` (the
+    speed for the next start, 1000 after every stop) unless flag `0x40` (reconfigure) is set, then five device
+    checks 250 ms apart. Ours: `nv_track_open` calls `mdev_set_speed(device, next_speed)` (`0x94`) before
+    `nv_track_prepare`, which keeps its 15 checks one second apart.
+  - Stop, 3G+ `FUN_08062f44(graph, reason)` (0 auto, 1 client, 2 reconfigure) calls `FUN_080626bc` for the
+    Bluetooth graph before the player closes. Client: `FUN_0808d7e0(device)` (`0xe0c` when the layer says
+    playing) and, when that returns 0, BT_STARTED (`0x1000`) cleared in both flag words. Auto: speed 0, the same
+    pause and clear, state 2 with a status event, and no track-end handling unless bit `0x10000000` of the first
+    flag word is set. All reasons: next speed 1000. Ours in `nvAudio_stop` (`FUN_0805b6d0`): the same with
+    `mdev_stop_play` (`FUN_0807eca0`). Differences: an auto stop keeps `0x1000`, so the status thread goes on
+    watching and reopens the track when the phone reports playing (on 3G+ only a set speed from MME restarts
+    it); the `0x10000000` case is left out (the bit was not traced); the time event the stock auto stop sends
+    (time = duration) is skipped; an auto stop with the error flag `0x2000` or while the graph is being destroyed
+    takes the stock path.
+  - End of stream: 3G+ sends `devctl(stream fd, 0x532)` in the player close `FUN_08058c50`, before
+    `m_spNvmFileAudio->Close()`, for every close of the Bluetooth graph. Ours: `a2dp_avrcp_eof` at the same
+    place in `nvAudio_stop`; it opens the stream device for the call. On 3G+ the call is what releases a reader
+    blocked in `read`. Our stack answers it with an error, so after any non-zero result the function reads one
+    byte from its own fd with a 20 ms timeout: `MediaRm_io_read` answers a parked reader with 16 when another
+    read arrives, and the source takes 16 as a stopped stream.
+  - Read, 3G+ `FUN_080f8480`: one read of `0x200` bytes through the file object (`FUN_08196280`, raw read
+    `FUN_08195c80`). The open (`FUN_080f9540`) sets the timeout from `NV_BT_READ_TIMEOUT` in ms, default 200
+    (`0xc8`). The timeout (`timer_timeout`, send and reply states, unblock event) is armed only after a read has
+    returned data and disarmed by a timeout; errno 4 or 260 while armed gives `0x80000014`. On that the source
+    traces "TIMOUT during read data from bluetooth device", tells the sink the stream is done and keeps reading
+    (now without a timeout); 0 bytes is "has stopped streaming" (done, idle); other errors fail the sink.
+    Ours: `nv_bt_read_timed` in `nv_bt_src_read.cc`, the same on the stream's fd (`_Handle` of the `FILE`), with
+    one difference: after a timeout the source also goes idle, because nothing here can release a read that
+    blocks without a timeout when the player closes. The done call ends in `nvAudio_stop(graph, 0)`, the pause
+    above; the next track open makes a new source.
+  - How the source knows the path: `avrcp_set_device` ends the stream name in a slash. `wms_bt_rate` strips
+    trailing slashes, the name reaches the source through the `BT@...:` URL, and `nv_bt_src_open`
+    (`FUN_080f5a80`) opens it without the slash and keeps the mark in the source's format word (`0x94`, written
+    there and read nowhere else): `0x100` timed read, `0x200` armed, the timeout in ms from bit 16.
+  - Status thread `FUN_08054368`, the rest. End by limit (`FUN_0808d0e0`, then time, events 1 and 5): needs the
+    64-bit limit at graph `+0xa8`; what writes it was not found, and the limit ours hands to the layer (in
+    `struct avrcp`) stays 0, so the call could never fire. New track id and "NEW INPUT" (event 15): only when bit `0x400000` of the
+    second flag word is set, which no code in the nVAudio part sets with that constant, and 3G High has no
+    event 15. Metadata timeout: `FUN_080537f0` (deadline now + `metadata-timeout`, 2000 ms in `iom.cfg`, flag
+    `0x200000`, then a second event 14 when the wait expires) is called from one place only, under a local the
+    thread sets to 0 and never changes, so it is dead on 3G+ too. Reconnect check: each loop with the state
+    above 2 runs the device check on the next path, and a result other than the rate stored at prepare
+    (`+0x4c`) stops the graph with reason 2, which reopens it in the autoplay thread; ours stores no rate and
+    has no reconfigure stop, and a stream that changes stops first, which is the pause above. The `0x4000`
+    clear at SETDEVICE: the bit is "metadata provided" (set by the set-metadata call in both flag words, as in
+    our `nvaudio_id3.cc`); `avrcp_set_device` now clears it in `0x128`.
+  - Checked from the earlier port: the status reply is 24 bytes at layer `+0x68` (`+4` track index, `+8` state
+    byte 1 playing 2 paused, `+9` flags bit 0 forward bit 1 back bit 2 speed given, `+0xa` metadata counter,
+    `+0xc` length, `+0x10` position, `+0x14` speed), read by `FUN_0807e480`, `mdev_check_track`,
+    `mdev_check_info` and `mdev_get_status`. Graph `0xd0` is the attached path (`next_path`, freed when an open
+    fails) and `0xd4` the copy `nv_track_prepare` saves, so the thread's restore is right. `nv_track_open(c, 0)`
+    wants `stop_mutex` held and takes `bt_mutex` itself, as the stock thread calls it. Lock order is
+    `stop_mutex` then `bt_mutex` everywhere; set speed and stop call the layer under `stop_mutex` alone.
+  - Device-control calls this path issues. On the mount: `0x40010e6e`, 1024 bytes, the stream name
+    (`a2dp_set_device.c:112`). On `<mount>/.FS_info./control`: `0x40010e13` and `0x40010e15`, 1 byte each
+    (`mediafs_dev.c:40`, `48`, at open); `0x40180e12`, 24 bytes as above (`mediafs_dev_status.c:38`, `42`, and
+    at stock `0x0807ea48` after a speed change); `0xe0c` (`mediafs_dev_stop.c:23`, stock `0x0807e8a0`); `0xe0d`,
+    `0xe0a`, `0x80040e10` and `0x80040e11` with a 4-byte int (stock `FUN_0807e840`); `0xe0e`, `0xe0f`
+    (`mediafs_dev_cmd.c:18`, `21`); metadata in stock `FUN_0807d8e0`: `0x40010e64`, `66`, `67`, `68`, `65`, `6d`
+    with 256 bytes, `0x40010e6a`, `0x40300e69`. `ionotify` on the control fd. On the stream device: `0x4004051e`
+    and `0x400c0520` (`wms_bt_rate.c`), `0x532` (`a2dp_status_thread.c`), `read`. The layer also holds
+    `0x80010e14`, `0x80010e16`, `0x40010e17`, `0x80010e18` and `0x80040e0b`, in calls this path does not make.
+  - A remount of the slot: the status call returns 9, the layer reopens the control file once, and when that
+    fails too the thread sends error `0x40001` and ends. The next SETDEVICE joins it, frees the layer and opens
+    the new mount. Each successful reopen leaves the old fd open (stock layer code).
 - 1098 start for Bluetooth: Configure does what 3G+ does for a `BT@` URL (`speed = 1.0f`, `SetRate(1.0f)`, logs
   `configure live rate 1`), so the DSP avsync keeps the speed 4 from the attach and `nv_track_open`'s
   `set_speed(1.0f)` returns at once. `lpcmdec_data` marks a buffer with no time and `dsp_send_data` gives it the CD
