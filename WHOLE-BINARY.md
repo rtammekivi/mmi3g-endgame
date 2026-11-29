@@ -3264,8 +3264,8 @@ section 5 hold the earlier ones.
 - An error tail that the original repeats at each failure site (`fclose(fp); log; return 2;`) is written out in full
   at each site, not as `goto fail` to one label: the copies then sit where the original has them, and cross-jumping
   only merges those whose insns stay equal (plss_m3u_updateDevicePlaylists).
-- The per-function compare (objmatch) does not check call targets or pool symbols: `fopen` against `fopen64` or
-  `open` against `open64` passes it and fails only in the full build.
+- The per-function compares (objmatch, ccmatch) do not check call targets or pool symbols: `fopen` against `fopen64`,
+  `open` against `open64` or `strncmp` against `StarRec_PAL_strncmp` passes them and fails only in the full build.
 - At `-O2` the copy of a loop's exit test at the entry gives cross-jumping a second identical tail: a test block
   that the original keeps once may come out merged into or duplicated beside an error block, so change the loop form
   and the error tail together when the layout around a loop entry is off (the mpega parser).
