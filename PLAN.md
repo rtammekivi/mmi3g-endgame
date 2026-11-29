@@ -58,6 +58,17 @@ ld 2.16.1 `-Bsymbolic`). Left: the bodies spliced from `layout/devn-mlb.park` (`
 The MTP "Play for Sure" io-fs driver. All code is in C units; the generated asm is only the ELF headers and dynamic
 tables. Left: the parked bodies in `layout/iofs-pfs.park`. The code is QNX GCC 2.95 `-O -fPIC -fno-delayed-branch`.
 
+## iofs-mediabt (3G+)
+
+The AVRCP io-fs-media module of the 3G+ firmware K0942, rebuilt so it can be adapted to the 3G High Bluetooth
+stack; not part of the 3G High image and only built when its original is under `firmware/3gp-k0942/`. Links with
+ld 2.18 through `tools/linkso.py`. Harman's code (`gcfstub.c`, the driver callbacks, `wms_log`) is GCC 3.4.4 `-O2
+-fPIC -frename-registers -fno-gcse -fno-regmove -fno-strict-aliasing -fno-rerun-cse-after-loop
+-fno-optimize-sibling-calls`, the mediafs template units the same with sibling calls. Convert a run of adjacent
+functions per C object (`tools/unitext.py` for the statics and literals of the unit that are still asm), the
+`mediaBt_*` calls and the mediafs callbacks first, and join the objects of a unit into one file once the unit is
+complete. `iofs-mediabt.md` has the unit map and what was tried.
+
 ## Parked functions in otherwise finished binaries
 
 - `libpdiparser`: the bodies in `layout/libpdiparser.park`.
