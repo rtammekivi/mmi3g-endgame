@@ -394,8 +394,6 @@ noted. Halfword and line counts are the size of the difference.
   into the shared callback tail starts later.
 - bt_stepFinish (081d6360, 18 halfwords): the original keeps the entry address in r8 across the call and reaches
   offsets 72/76 by separate `add`s; ours folds them into one base+64.
-- bt_stepPair (081d6538, 12 halfwords): everything matches except `ret` (r13) and the cse'd `&state` address (r12)
-  trading registers; `ret` needs a higher global-alloc priority than the 5-use address pseudo.
 - bt_stepName (081d6d2c, 14 halfwords) and bt_stepLinkKey (081d6f20, 11 halfwords) have the same open problem: the
   original gives the cse'd `&state` pseudo a register before `id` (r10/r11, r11/r12), ours does the reverse; ref
   counts match, so it is block frequency or live length. if/else instead of the switch, narrower `id` types and the

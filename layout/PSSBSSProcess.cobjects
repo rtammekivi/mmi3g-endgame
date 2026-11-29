@@ -3434,6 +3434,7 @@
 081d5fac src/PSSBSSProcess/bt_resetEntry.c
 081d6300 src/PSSBSSProcess/bt_stepAbort.c
 081d63cc src/PSSBSSProcess/bt_stepConnect.c
+081d6538 src/PSSBSSProcess/bt_stepPair.c
 081d6bfc src/PSSBSSProcess/bt_stepLocalName.c
 081d6c58 src/PSSBSSProcess/bt_stepSetMode.c
 081d6cc8 src/PSSBSSProcess/bt_stepReset.c
