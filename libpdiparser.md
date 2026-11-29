@@ -59,7 +59,9 @@
 ## Parked
 
 - `PDI_ParseLines` (4792 of 5322 halfwords): ours is 10128 bytes against 10644, with every callee called as often
-  as in the original; register allocation and frame layout differ throughout, so nothing lines up.
+  as in the original; register allocation and frame layout differ throughout, so nothing lines up. As flags for this
+  function alone none of 20 tried (`-O2`, `-fomit-frame-pointer`, `-fno-*` for cse, crossjumping, scheduling,
+  aliasing, renaming, reordering, if-conversion, loop, rerun, caller-saves, regmove) gets much closer.
 
 - Park files are generated from the original image (`linkso.py ... <original .so> ... --park`), not the rebuilt
   one, which has no bytes for removed asm. They lose the `.align 2` a constant pool gives the function's section; add it before the GOT word.

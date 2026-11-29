@@ -245,7 +245,8 @@ each has a file of its own for build facts and parked functions (`PSSBSSProcess.
   a non-leaf would lose its save too). A unit with both kinds lists its leaves in the cobjects flags as
   `-leaf=<function>,...`: the build compiles it again with `-fcall-used-pr` and
   `tools/ccsplice.py` puts those functions' bodies into the main compile's assembly, so the object, its statics,
-  literals and data stay one unit (Gracenote's `deflate.c` and `trees.c`). An all-leaf object takes
+  literals and data stay one unit (Gracenote's `deflate.c` and `trees.c`). The same splice gives one function
+  another flag when only it differs from the unit's (deva-ctrl-hbfab's `find_version`, `-fno-strength-reduce`). An all-leaf object takes
   `-fcall-used-pr` among its flags. `$GCC_2_95_3_QNX_NTO` matches many of these leaves too, but not reliably: it
   has no haifa scheduler for `-O2` and differs in cse (`zcalloc` keeps `items * size` across a call).
 - Zeros (not `nop`s) between objects in `.text` mean the objects' assembler did not pad the section end to its
