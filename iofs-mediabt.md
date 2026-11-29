@@ -493,6 +493,17 @@ Read from asm or from near-miss C (the driver unit):
   for `path[0] = 0`, ours r6 and r0. Ruled out: `while`, the reset in the `for`, a second pointer, the
   `path[0] < 32 &&` loop test of `iofs-hbextdrive`, the callback test as the enclosing `if`, an inline path
   helper (worse).
+- The event queue unit (126c0-12a68; `evqueue.c`, not built, same 936 bytes with 19 halfwords differing,
+  registers and one store order). The queue is a 32-byte header `{size, free, start, wpos, rpos, head, tail}`
+  in front of a ring; an event is an 8-byte `{alen, total, next}` header (ring offsets, `total` = 8-aligned
+  length + 8) then `{type, alen}` and the payload past the caller's first 8 bytes; `add` drops the oldest events
+  until the new one fits (ENOMEM when it never can), `readbuf` copies whole events while they fit. The ring
+  routines take the ring as a pointer of its own (`&q->ring`): with `q` alone the duplicate register and the
+  spilled `total` of `readbuf` and `add` do not appear. Left: `init` uses r2-r4 where ours takes r3-r5, `add`
+  swaps r8 (ring) and r9 (queue), `readbuf` stores `total` after the head load. Ruled out: chained
+  assignments, `sizeof`-based offsets, `len -= 32`, a nested malloc test, `(struct ring *)q`, the declaration
+  order of `add`, the order of the three updates in `readbuf`, inline helpers for dropping and reading an
+  event.
 - `wms_log` (588c, the whole log unit, 636 bytes; `log.c`, not built, gives 620): the varargs prologue differs and
   nothing else. Our GCC turns the `add #-8` and DF store of each of `fr4`-`fr11` in `__builtin_saveregs`'s save
   area into a pre-decrement (flow's `try_pre_increment`), the original keeps every add and gets the split's `add
@@ -738,11 +749,18 @@ Read from the asm and Ghidra's output unless a function is listed under "In C".
   `uid_counter`, `folder_list`), `_PlayItem` (`scope`, `uid`, `uid_counter`), `_GetCapabilities` (`player_id`;
   answers `capability_list` of `capability`/`status`, written as XML), `_SetAddressedPlayer` (`player_id`),
   `_GetAddressedPlayer` (answers `player_id`). Every answer carries `result` (`MEDIA_RESULT_OK` ...).
-- Tree of a mount: `control` (devctl node), `current` (symlink to the playing track), `playback/` (the
+- Tree of a mount: `control` (devctl node), `current` (symlink), `playback/` (the
   reported now-playing tracks) and `audio/` (the browsed player's folders: the device `readdir` callback at 5d90
   runs `mediaBt_SetBrowsedPlayer`, `mediaBt_ChangePath` up and down to the wanted directory and
   `mediaBt_BrowseFolder`, at most 32 levels deep). The info XML says `media`: `device=AVRCP`, `type=A2DP`,
   `serial`, `name` (`bluetooth` without a device name).
+- Root rows from the template (`media_node_get`, verified in C): ino 2 `control`, mode 0x51b6 (`S_IFNAM`,
+  rw-rw-rw-), blksize 0x4000; ino 3 `current`, mode 0xa1ff (symlink), its target the constant `playback`, so
+  size 8, whatever plays; ino 4 `playback`, mode 0x416d (directory r-xr-xr-x), nlink 2. All carry the mount's
+  ctime and nlink 1 otherwise; any other root ino is ENOENT. `media_attr_open` opens ino 2-4 and the children of
+  `playback` (flags 0x200000 on `control`, 0x100000 on the others); anything else (`audio/`) is ENOSYS here
+  and left to the driver. A symlink below `current` goes to the media's callback at 0x4c with the ino path. MME
+  following `current` lands on `playback/`, whose entries are the now-playing tracks.
 - MME side: `mme_data.sql` has the slot `/fs/avrcp0` (slottype 9), `mcd.cfg` a `[/fs/avrcp0]` rule that calls
   `PATH_MEDIA_PROCMGR` on `MediumInserted`/`MediumEjected`, `mme.conf` the renderer override `storagetype="12"`
   to `a2dp_player`, and `iom.cfg` the io-media module `a2dp_player` (`metadata-timeout = 2000`).
