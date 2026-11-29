@@ -101,10 +101,6 @@ Bodies spliced from `layout/srv-drvflsh.park`:
   to frame slots (0x184-byte frame) and rematerializes the `0` for each `length = 0`; ours keeps `0` and the size in
   registers and spills the device name. Tried nested `if`s for the option tests (needed: `&&` becomes the `negc`
   form), random orders of the locals, `bool` flags, a `length` per option block and a `const char *` device.
-- `CAtaDrvUpd::attachAtaDrive` (0x0804ba5c): 3880 bytes against 3560. The ten function-local statics and their
-  `__tcf_*` come out right (from a file-static helper inlined after `~CAtaDrvUpd`), and the error branches are
-  written in the order of the firmware's strings, but the sjlj frame is smaller (0xbc against our 0x7c + 92) and the
-  `checkDevice` chain is longer; not looked into further.
 - `CHBMediaDrivePanaYGFD13290::updateWithOldMechanism` (0x08055a18), `updateWithNewMechanism` (0x08056140) and
   `getMechanicalStatus` (0x08058380): 1808/5160/1056 bytes against 1832/5152/1060, first drafts from the decompile
   with the firmware's strings and sense-code tests. The firmware's sjlj frames are 4 to 16 bytes larger;

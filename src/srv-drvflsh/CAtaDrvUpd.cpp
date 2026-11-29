@@ -34,12 +34,8 @@ CAtaDrvUpd::~CAtaDrvUpd()
 {
 }
 
-static int attachDrive(const char *deviceName, const char *updateDeviceName)
+int CAtaDrvUpd::attachAtaDrive(const char *deviceName, const char *updateDeviceName)
 {
-    int result;
-    pthread_attr_t attr;
-    pthread_t thread;
-
     static CHBMediaDrive mediaDrive((CHBMediaDriveString(deviceName)), CHBMediaDriveString(updateDeviceName));
     static CHBMediaDrivePanaYGFD13290 panaYGFD13290(mediaDrive.mAtapiDevice);
     static CHBMediaDrivePanaYGFD63790 panaYGFD63790(mediaDrive.mAtapiDevice);
@@ -51,129 +47,120 @@ static int attachDrive(const char *deviceName, const char *updateDeviceName)
     static CHBMediaDriveFTenDV05FT2 fTenDV05FT2(mediaDrive.mAtapiDevice);
     static CHBMediaDrivePhilipsM5 philipsM5(mediaDrive.mAtapiDevice);
 
+    int result;
+    pthread_attr_t attr;
+    pthread_t thread;
     NDrvUpd::setMediaDrivePointer(&mediaDrive);
-    CHBMediaDriveVerboseOutput::getInstance().setUseSLog(true);
-    CHBMediaDriveVerboseOutput::getInstance().setEnabled(true);
+    CHBMediaDriveVerboseOutput &verbose = CHBMediaDriveVerboseOutput::getInstance();
+    verbose.setUseSLog(true);
+    verbose.setEnabled(true);
     pthread_attr_init(&attr);
     pthread_attr_setdetachstate(&attr, PTHREAD_CREATE_DETACHED);
     if (pthread_create(&thread, &attr, CAtaDrvUpd::AtaCmdThread, 0) != 0) {
-        CHBMediaDriveVerboseOutput::getInstance().printF("%s: ERROR: No Atapi Cmd Thread !", "srv-drvflash");
+        verbose.printF("%s: ERROR: No Atapi Cmd Thread !", "srv-drvflash");
         printf("%s: ERROR: No Atapi Cmd Thread !\n", "srv-drvflash");
-        result = 1;
+        return 1;
     } else if (NDrvUpd::aquireMediaDrivePointer() == 0) {
-        CHBMediaDriveVerboseOutput::getInstance().printF("%s: ERROR: No mediadrive available !", "srv-drvflash");
+        verbose.printF("%s: ERROR: No mediadrive available !", "srv-drvflash");
         printf("%s: ERROR: No mediadrive available !\n", "srv-drvflash");
-        result = 1;
+        return 1;
     } else if (NDrvUpd::aquireMediaDrivePointer()->mAtapiDevice.isAvailable() != false) {
         if (NDrvUpd::aquireMediaDrivePointer()->identifyConnectedDrive() != false) {
-            if (NDrvUpd::aquireMediaDrivePointer()->mInquiryInfo.getProductId().c_str() != 0) {
-                int index = fTenDV04.checkDevice(NDrvUpd::aquireMediaDrivePointer()->mInquiryInfo.getVendorId(),
-                                                 NDrvUpd::aquireMediaDrivePointer()->mInquiryInfo.getProductId());
-                if (index == -1) {
-                    index = fTenDV05.checkDevice(NDrvUpd::aquireMediaDrivePointer()->mInquiryInfo.getVendorId(),
-                                                 NDrvUpd::aquireMediaDrivePointer()->mInquiryInfo.getProductId());
-                    if (index == -1) {
-                        index = fTenDV05B3.checkDevice(
-                            NDrvUpd::aquireMediaDrivePointer()->mInquiryInfo.getVendorId(),
-                            NDrvUpd::aquireMediaDrivePointer()->mInquiryInfo.getProductId());
-                        if (index == -1) {
-                            index = fTenDV05B3F.checkDevice(
-                                NDrvUpd::aquireMediaDrivePointer()->mInquiryInfo.getVendorId(),
-                                NDrvUpd::aquireMediaDrivePointer()->mInquiryInfo.getProductId());
-                            if (index == -1) {
-                                index = fTenDV05FT2.checkDevice(
-                                    NDrvUpd::aquireMediaDrivePointer()->mInquiryInfo.getVendorId(),
-                                    NDrvUpd::aquireMediaDrivePointer()->mInquiryInfo.getProductId());
-                                if (index == -1) {
-                                    index = fTenDV0115.checkDevice(
-                                        NDrvUpd::aquireMediaDrivePointer()->mInquiryInfo.getVendorId(),
-                                        NDrvUpd::aquireMediaDrivePointer()->mInquiryInfo.getProductId());
-                                    if (index == -1) {
-                                        index = panaYGFD13290.checkDevice(
-                                            NDrvUpd::aquireMediaDrivePointer()->mInquiryInfo.getVendorId(),
-                                            NDrvUpd::aquireMediaDrivePointer()->mInquiryInfo.getProductId());
-                                        if (index == -1) {
-                                            index = panaYGFD63790.checkDevice(
-                                                NDrvUpd::aquireMediaDrivePointer()->mInquiryInfo.getVendorId(),
-                                                NDrvUpd::aquireMediaDrivePointer()->mInquiryInfo.getProductId());
-                                            if (index == -1) {
-                                                index = philipsM5.checkDevice(
-                                                    NDrvUpd::aquireMediaDrivePointer()->mInquiryInfo.getVendorId(),
-                                                    NDrvUpd::aquireMediaDrivePointer()->mInquiryInfo.getProductId());
-                                                if (index == -1) {
-                                                    CHBMediaDriveVerboseOutput::getInstance().printF(
-                                                        "%s: ERROR: Unknown Drive !", "srv-drvflash");
-                                                    printf("%s: ERROR: Unknown Drive !\n", "srv-drvflash");
-                                                    return 1;
-                                                }
-                                                NDrvUpd::setDdrvUpdFirmwareOk(-42);
-                                                NDrvUpd::aquireMediaDrivePointer()->mpImpl = &philipsM5;
-                                                CAtaDrvUpd::initDVDSingleSlotDrive();
-                                            } else {
-                                                NDrvUpd::setDdrvUpdFirmwareOk(-37);
-                                                NDrvUpd::aquireMediaDrivePointer()->mpImpl = &panaYGFD63790;
-                                                CAtaDrvUpd::initDVDChangerDrive();
-                                            }
-                                        } else {
-                                            NDrvUpd::setDdrvUpdFirmwareOk(-38);
-                                            NDrvUpd::aquireMediaDrivePointer()->mpImpl = &panaYGFD13290;
-                                            CAtaDrvUpd::initDVDChangerDrive();
-                                        }
-                                    } else {
-                                        NDrvUpd::setDdrvUpdFirmwareOk(-47);
-                                        NDrvUpd::aquireMediaDrivePointer()->mpImpl = &fTenDV0115;
-                                        CAtaDrvUpd::initDVDSingleSlotDrive();
-                                    }
-                                } else {
-                                    NDrvUpd::setDdrvUpdFirmwareOk(-39);
-                                    NDrvUpd::aquireMediaDrivePointer()->mpImpl = &fTenDV05FT2;
-                                    CAtaDrvUpd::initDVDSingleSlotDrive();
-                                }
-                            } else {
-                                NDrvUpd::setDdrvUpdFirmwareOk(-40);
-                                NDrvUpd::aquireMediaDrivePointer()->mpImpl = &fTenDV05B3F;
-                                CAtaDrvUpd::initDVDSingleSlotDrive();
-                            }
-                        } else {
-                            NDrvUpd::setDdrvUpdFirmwareOk(-41);
-                            NDrvUpd::aquireMediaDrivePointer()->mpImpl = &fTenDV05B3;
-                            CAtaDrvUpd::initDVDSingleSlotDrive();
-                        }
-                    } else {
-                        NDrvUpd::setDdrvUpdFirmwareOk(-43);
-                        NDrvUpd::aquireMediaDrivePointer()->mpImpl = &fTenDV05;
-                        CAtaDrvUpd::initDVDSingleSlotDrive();
-                    }
-                } else {
+            const char *productId = NDrvUpd::aquireMediaDrivePointer()->mInquiryInfo.getProductId().c_str();
+            if (productId != 0) {
+                int index = fTenDV04.checkDevice(NDrvUpd::aquireMediaDrivePointer()->mInquiryInfo.getVendorId(), NDrvUpd::aquireMediaDrivePointer()->mInquiryInfo.getProductId());
+                if (index != -1) {
                     NDrvUpd::setDdrvUpdFirmwareOk(index - 46);
                     NDrvUpd::aquireMediaDrivePointer()->mpImpl = &fTenDV04;
                     CAtaDrvUpd::initDVDSingleSlotDrive();
+                } else {
+                    index = fTenDV05.checkDevice(NDrvUpd::aquireMediaDrivePointer()->mInquiryInfo.getVendorId(), NDrvUpd::aquireMediaDrivePointer()->mInquiryInfo.getProductId());
+                    if (index != -1) {
+                        NDrvUpd::setDdrvUpdFirmwareOk(-43);
+                        NDrvUpd::aquireMediaDrivePointer()->mpImpl = &fTenDV05;
+                        CAtaDrvUpd::initDVDSingleSlotDrive();
+                    } else {
+                        index = fTenDV05B3.checkDevice(NDrvUpd::aquireMediaDrivePointer()->mInquiryInfo.getVendorId(), NDrvUpd::aquireMediaDrivePointer()->mInquiryInfo.getProductId());
+                        if (index != -1) {
+                            NDrvUpd::setDdrvUpdFirmwareOk(-41);
+                            NDrvUpd::aquireMediaDrivePointer()->mpImpl = &fTenDV05B3;
+                            CAtaDrvUpd::initDVDSingleSlotDrive();
+                        } else {
+                            index = fTenDV05B3F.checkDevice(NDrvUpd::aquireMediaDrivePointer()->mInquiryInfo.getVendorId(), NDrvUpd::aquireMediaDrivePointer()->mInquiryInfo.getProductId());
+                            if (index != -1) {
+                                NDrvUpd::setDdrvUpdFirmwareOk(-40);
+                                NDrvUpd::aquireMediaDrivePointer()->mpImpl = &fTenDV05B3F;
+                                CAtaDrvUpd::initDVDSingleSlotDrive();
+                            } else {
+                                index = fTenDV05FT2.checkDevice(NDrvUpd::aquireMediaDrivePointer()->mInquiryInfo.getVendorId(), NDrvUpd::aquireMediaDrivePointer()->mInquiryInfo.getProductId());
+                                if (index != -1) {
+                                    NDrvUpd::setDdrvUpdFirmwareOk(-39);
+                                    NDrvUpd::aquireMediaDrivePointer()->mpImpl = &fTenDV05FT2;
+                                    CAtaDrvUpd::initDVDSingleSlotDrive();
+                                } else {
+                                    index = fTenDV0115.checkDevice(NDrvUpd::aquireMediaDrivePointer()->mInquiryInfo.getVendorId(), NDrvUpd::aquireMediaDrivePointer()->mInquiryInfo.getProductId());
+                                    if (index != -1) {
+                                        NDrvUpd::setDdrvUpdFirmwareOk(-47);
+                                        NDrvUpd::aquireMediaDrivePointer()->mpImpl = &fTenDV0115;
+                                        CAtaDrvUpd::initDVDSingleSlotDrive();
+                                    } else {
+                                        index = panaYGFD13290.checkDevice(NDrvUpd::aquireMediaDrivePointer()->mInquiryInfo.getVendorId(), NDrvUpd::aquireMediaDrivePointer()->mInquiryInfo.getProductId());
+                                        if (index != -1) {
+                                            NDrvUpd::setDdrvUpdFirmwareOk(-38);
+                                            NDrvUpd::aquireMediaDrivePointer()->mpImpl = &panaYGFD13290;
+                                            CAtaDrvUpd::initDVDChangerDrive();
+                                        } else {
+                                            index = panaYGFD63790.checkDevice(NDrvUpd::aquireMediaDrivePointer()->mInquiryInfo.getVendorId(), NDrvUpd::aquireMediaDrivePointer()->mInquiryInfo.getProductId());
+                                            if (index != -1) {
+                                                NDrvUpd::setDdrvUpdFirmwareOk(-37);
+                                                NDrvUpd::aquireMediaDrivePointer()->mpImpl = &panaYGFD63790;
+                                                CAtaDrvUpd::initDVDChangerDrive();
+                                            } else {
+                                                index = philipsM5.checkDevice(NDrvUpd::aquireMediaDrivePointer()->mInquiryInfo.getVendorId(), NDrvUpd::aquireMediaDrivePointer()->mInquiryInfo.getProductId());
+                                                if (index != -1) {
+                                                    NDrvUpd::setDdrvUpdFirmwareOk(-42);
+                                                    NDrvUpd::aquireMediaDrivePointer()->mpImpl = &philipsM5;
+                                                    CAtaDrvUpd::initDVDSingleSlotDrive();
+                                                } else {
+                                                    verbose.printF("%s: ERROR: Unknown Drive !", "srv-drvflash");
+                                                    printf("%s: ERROR: Unknown Drive !\n", "srv-drvflash");
+                                                    return 1;
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
                 }
             }
             unsigned int driveType = NDrvUpd::aquireDdrvUpdFirmwareOk() & 0xff;
-            CHBMediaDriveVerboseOutput::getInstance().printF("%s: Identified DriveType= 0x%X ", "srv-drvflash",
+            verbose.printF("%s: Identified DriveType= 0x%X ", "srv-drvflash",
                                                              driveType);
             printf("%s: Identified DriveType= 0x%X \n", "srv-drvflash", driveType);
             NDrvUpd::aquireMediaDrivePointer()->initDrive();
-            pthread_attr_init(&attr);
-            pthread_attr_setdetachstate(&attr, PTHREAD_CREATE_DETACHED);
-            int error = pthread_create(&thread, &attr, CAtaDrvUpd::ReadStatesThread, 0);
+            pthread_attr_t readAttr;
+            pthread_t readThread;
+            pthread_attr_init(&readAttr);
+            pthread_attr_setdetachstate(&readAttr, PTHREAD_CREATE_DETACHED);
+            int error = pthread_create(&readThread, &readAttr, CAtaDrvUpd::ReadStatesThread, 0);
             result = 0;
             if (error != 0) {
-                CHBMediaDriveVerboseOutput::getInstance().printF("%s: ERROR: No ReadThread !", "srv-drvflash");
+                verbose.printF("%s: ERROR: No ReadThread !", "srv-drvflash");
                 printf("%s: ERROR: No ReadThread !\n", "srv-drvflash");
-                result = 1;
+                return 1;
             }
         } else {
-            CHBMediaDriveVerboseOutput::getInstance().printF("%s: ERROR: No vendor ID and product ID received!!",
+            verbose.printF("%s: ERROR: No vendor ID and product ID received!!",
                                                              "srv-drvflash");
             printf("%s: ERROR: No vendor ID and product ID received!!\n", "srv-drvflash");
-            result = 1;
+            return 1;
         }
     } else {
-        CHBMediaDriveVerboseOutput::getInstance().printF("%s: ERROR: No Drive available !", "srv-drvflash");
+        verbose.printF("%s: ERROR: No Drive available !", "srv-drvflash");
         printf("%s: ERROR: No Drive available !\n", "srv-drvflash");
-        result = 1;
+        return 1;
     }
     return result;
 }
@@ -216,11 +203,6 @@ void CAtaDrvUpd::initDVDChangerDrive()
     }
     NDrvUpd::aquireMediaDrivePointer()->checkSlotBitsAtMechanismState(slotBits);
     NDrvUpd::setAvailableDiscs(slotBits);
-}
-
-int CAtaDrvUpd::attachAtaDrive(const char *deviceName, const char *updateDeviceName)
-{
-    return attachDrive(deviceName, updateDeviceName);
 }
 
 int CAtaDrvUpd::startAtaDriveUpdate(char *fileName) const
