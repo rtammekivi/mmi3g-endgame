@@ -180,7 +180,9 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   before it reallocate everything, and `goto` loops (no loop notes) stop the hoisting.
 - `FUN_0808b920` (CDDA read loop with retries, `src/io-media-nvidia/park/cdda_streamer_read.c`): the original keeps
   `lba` in r13 and spills `nsectors` to @16; ours spills `lba` and keeps `nsectors` in r12, a 48 vs 44 byte frame.
-  `mtx`/`cam` locals, `register`, declaration order and forms of the min don't help.
+  `mtx`/`cam` locals, `register`, declaration order and forms of the min don't help. By `-dl`, `nsectors` (15 refs
+  over 391 insns) outranks `trk` (6/110) and `lba` (5/114); splitting the range test, an early `count == 0` return
+  and other spellings of the halving and the min don't change that.
 - `FUN_0808f6a0`, `FUN_0808f780` (MPEG audio header bitrate/rate and frame length,
   `src/io-media-nvidia/park/mpa_header.c`): register allocation in the first ~15 instructions. The original computes
   `b & 6` as `mov #6,r1; and b,r1` and in `0808f6a0` copies `rate` into r8 and keeps `m25` in r5; ours uses `and
