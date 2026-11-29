@@ -206,7 +206,10 @@ cobjects. "N/M off" counts differing halfwords of the function's M.
   `strlen(p) >= strlen("Slot-")` then `p += strlen("Slot-")`, `audiocd_slots = last = s;` and `name = s->graph =
   strdup(value)` passed to the log. Left: the original passes graph as `mov r0,r1; mov.l r1,@(8,r15)` with the strdup
   result kept in r0; ours stores r0 directly (43 off) or keeps it in r8 (14 off). `*&s->graph`, `((char **)s)[2]`, a
-  block-local `g` and `name = strdup; s->graph = name` did not reproduce it.
+  block-local `g` and `name = strdup; s->graph = name` did not reproduce it. Every form without `name` (a fresh
+  function-level local in any assignment order, `s->graph` with casts, `+ 0`, `&*` or `&[0]`, `(name = s->graph)`
+  in the argument) stores r0 directly; that halfword less moves the SH branch trampoline at the top, hence the 43
+  off. `name = s->graph` after `s->next = NULL` still keeps it in r8.
 - browse_path (08180340, between `browse.c` and `browse_getbid.c`; `src/mme-becker/near/browse_path.c` is the whole TU 0817f820-08181020,
   466/560 off when compiled there): the original keeps the stack parameter `parent` in memory with rc r9 and path
   r10, ours puts parent in r8/r9; `volatile parent` gets to 175 off.
@@ -217,7 +220,8 @@ cobjects. "N/M off" counts differing halfwords of the function's M.
   variable, while/continue shapes, `register` and unsigned max/int len did not help.
 - msx_find (FUN_08184960, 12 off), explore_session_add (FUN_08184aa0, 168 off), explore_get (181 off);
   `src/mme-becker/near/explore_get.c` is the whole TU. msx_find: path/i swap registers, and the original copies bestrate from best
-  (`mov r12,r13`). explore_session_add: the original keeps i in r8, moves the realloc-fail block before the loop and
+  (`mov r12,r13`); statement-form inits, `bestrate = (unsigned)best`, `(unsigned)(best = NULL)`, declaration
+  orders and `int i` stay at 12 off. explore_session_add: the original keeps i in r8, moves the realloc-fail block before the loop and
   does not hoist `(len+255)&~255` or mme_log. explore_get: register permutation only (db r12, replysize/len r9, s r10,
   size r13); it needs a separate `np` for realloc and `len = strlen(s->path)` before need.
 
@@ -245,7 +249,9 @@ cobjects. "N/M off" counts differing halfwords of the function's M.
   `mediacopier.c` unit. Left: `case 5: done = 1;` stores through reload registers `mov #1,r1; mov.w 0x1050,r0;
   mov.l r1,@(r0,r14)` in the original, ours `mov #1,r0` with `r3 = r14 + 0x103c` and `@(20,r3)`, one insn longer;
   the `done` test after the inner loop then loads into r2 against our r1. Swapping the `done`/`failed`
-  declarations and a `volatile done` are much worse.
+  declarations and a `volatile done` are much worse. `done = ev->type - 4` (a register source) gives the
+  original's index-form store but moves the later test's reload register to r0; `char`/`short`/`unsigned` done,
+  `done = !0` and `int done[1]` (breaks the frame) do not help.
 - mediacopier (081c26c0, 1943/3056 off, `src/mme-becker/near/mediacopier_loop.c`): the copy-queue thread, to be appended
   to `mediacopier_thread.c` after `_get_dest_fid`. A first full draft from the decompile; the control flow and
   calls are in place but not yet ordered like the original. Known: the frame is 0x53e4 (ours 4 bytes more), the
@@ -274,7 +280,9 @@ cobjects. "N/M off" counts differing halfwords of the function's M.
   reads the format with `mov.w @r8,r1; exts.w r1,r2`; an `unsigned short` field gives `extu.w` there, a `short` one
   folds the extension into the load (and shifts the rest by a halfword). Casts through `unsigned`/`int`/`& 0xffff`,
   a short local or statement expression, `volatile` reads, 16-bit bitfields and a `static inline` helper taking a
-  `short` or `int` all fold it.
+  `short` or `int` all fold it, as do a union, a 2-byte struct field and a `score = 0` statement between the read
+  and the switch: combine knows a `mov.w` result is sign-extended, so the `exts.w` needs a source that is not a
+  load in the same block.
 - wav_alaw_to_linear (08079da0, 12/48 off, between `wav_pad.c` and `wav_codec.c`, `src/mme-becker/near/wav_alaw.c`):
   `t = m` before `if (m > 15) { t >>= 4; t = base[t] + ((m & 15) << (t + 3)); } else t = t * 16 + 8;`. Left: the
   original computes m in r2 (`mov #127,r2; and r0,r2; mov r2,r0`, compares r2); ours `and #127,r0; mov r0,r2`.
