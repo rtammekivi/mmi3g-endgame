@@ -83,9 +83,13 @@ Bodies spliced from `layout/srv-drvflsh.park`:
   spills: the firmware keeps `totalBytesRead`, `ok` and the buffer in stack slots from the start, the file in `r14`
   and `bufferSize` in `r9`, and reloads `1` for the guard store where ours reuses the `seek() == true` result. The
   retry read is written out twice (its size is `fileSize - totalBytesRead`), both tests non-short-circuit.
-- `CHBMediaDriveSpecificImplBase::checkFileCRCAndCalcDriveCRC` (0x0805fbf8): 524 bytes against 580, a sjlj frame
-  with every local in memory; the firmware copies the stack arguments (`type`, `pages`, `pageCount`) into frame
-  slots first and has 16 bytes more frame, probably a current-page pointer (`pages + pageIndex`).
+- `CHBMediaDriveSpecificImplBase::checkFileCRCAndCalcDriveCRC` (0x0805fbf8): 21 halfwords differ, all in the page
+  switch. The `const` parameters (stack arguments copied to frame slots), the CRC header's null-checked `calcCRC` with
+  its by-value `unsigned char` overload (the per-call byte temporaries) and the `unsigned int value` give the rest.
+  The firmware increments `pageIndex` and the page pointer (a loop giv, slot 0x90) first, then zeroes `pageEnd` and
+  `pageCRC` from `r3` and compares the `r1` still holding `pageIndex`; with that statement order ours takes `r1` for
+  the zero and reloads `pageIndex` (4 bytes more), and zeroing first (the source now) is the 21. Tried every order of
+  the three statements with `++`/`+= 1`, `<`, `>` and `<= count - 1` tests, a `next` local, and five header forms.
 - `CFlashIt::pickOptsAndFlash` (0x0804d6fc): 1220 bytes against 1256, register allocation: the firmware keeps the
   device name in `r14` and the `-d` flag in `r13`, spills the address, size, file name, file handle and verbose flag
   to frame slots (0x184-byte frame) and rematerializes the `0` for each `length = 0`; ours keeps `0` and the size in

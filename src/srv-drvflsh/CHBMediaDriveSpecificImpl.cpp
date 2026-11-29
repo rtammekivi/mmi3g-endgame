@@ -87,10 +87,11 @@ unsigned int CHBMediaDriveSpecificImplBase::loadFirmwareFile(CHBMediaDriveFile &
     return totalBytesRead;
 }
 
-bool CHBMediaDriveSpecificImplBase::checkFileCRCAndCalcDriveCRC(const unsigned char *data, unsigned int size,
-                                                                unsigned int fileCRC, CHBMediaDriveCRC::CRCTypes type,
-                                                                const SHBFirmwareUpdatePage *pages,
-                                                                unsigned int pageCount) const
+bool CHBMediaDriveSpecificImplBase::checkFileCRCAndCalcDriveCRC(const unsigned char *const data,
+                                                                const unsigned int size, const unsigned int fileCRC,
+                                                                const CHBMediaDriveCRC::CRCTypes type,
+                                                                const SHBFirmwareUpdatePage *const pages,
+                                                                const unsigned int pageCount) const
 {
     CHBMediaDriveCRC crc(type);
     unsigned int pageIndex = 0;
@@ -104,16 +105,16 @@ bool CHBMediaDriveSpecificImplBase::checkFileCRCAndCalcDriveCRC(const unsigned c
             pageCRC = pages[0].pCRC;
         }
         while (end != current) {
-            unsigned char value = *current;
+            unsigned int value = *current;
             if (pageCRC != 0)
-                pageCRC->calcCRC(&value, 1);
-            crc.calcCRC(&value, 1);
+                pageCRC->calcCRC(value);
+            crc.calcCRC(value);
             current++;
             if (pageEnd == current && pages != 0) {
-                pageIndex++;
                 pageEnd = 0;
                 pageCRC = 0;
-                if (pageIndex < pageCount) {
+                pageIndex++;
+                if (pageCount > pageIndex) {
                     pageEnd = current + pages[pageIndex].size;
                     pageCRC = pages[pageIndex].pCRC;
                 }
