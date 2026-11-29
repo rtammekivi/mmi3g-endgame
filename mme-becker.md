@@ -320,6 +320,17 @@ cobjects. "N/M off" counts differing halfwords of the function's M.
   `id3_genres` (above 147 `strdup("")` with len 1 and owned 1), fourcc `TXT0`, the `mpega_tags.h` layout. Left: the
   original gives each field block its own registers and copies the base r3 to q (r9) before each trim loop. An
   inline trim function, block-local variables, a `while` loop and declaration orders did not reproduce it.
+- mpega_parse_frames (0810d2a0, 621/880 off, `src/mme-becker/near/mpega_parse_frames.c`, own TU with
+  `.rodata=081f6dac` after mpega_parse_id3v1's "TAG", `-O2 -fno-function-cse -fno-delayed-branch`; "Duration" is
+  the shared `s_081f695c`): first frame header, Xing/Info override, then TrackCount/MediaType/Fourcc/Duration/
+  Bitrate/Samplerate/Channels tags (`NUM4`/`NUM8`). The slots (sr 0x90, fourcc 0x94, br 0x98, channels 0x9c, dur
+  0xa0, type 0xa8) match. Left: jump.c turns ours `else if (...) 'M2AP'; else 'M2A3'` into `x = 'M2A3'; if (...)
+  x += 29`, the original keeps the branches and crossjumps the stores, as if fourcc were not a register at the
+  first jump pass (`*(int *)&fourcc` in the copy does that, 435/880, but moves its slot last); the original
+  computes lsf with `shad` on the sign-extended byte, keeps sr and its sign in r13/r10 across both Xing divisions
+  and computes `type | '4'` once from the stored `NUM\0` in r12. Ternary, switch, negated and reordered
+  conditions, a struct of the locals, memcpy copies, a signed `h`, a separate rate local and other -O2 flags were
+  worse.
 - wav_parser_process (0807a3e0, `src/mme-becker/near/wav_parser_process.c`, own TU, -O2): the control flow and calls
   match (rotated element loop, held MRA resume, the per-format decode loops); about 100 instructions differ in
   registers and slots. The type 9 time is 64-bit, `t = (int64_t)(unsigned short)extra << 32 | value` as in
@@ -328,7 +339,7 @@ cobjects. "N/M off" counts differing halfwords of the function's M.
   and len), ours r9, and the literal pools land elsewhere. A `pt = &type` local, `while` with `i++` in the calls
   and moving the zero-initialized declarations were worse.
 - Not tried: `stream_reader` NextBuffer (08077fa0), 08081ee0 and
-  the mp3 parser; mpega 0810b9e0, 0810c520, 0810d2a0 and 0810e2e0-0810f0c0; plss_mediafsdir
+  the mp3 parser; mpega 0810b9e0, 0810c520 and 0810e2e0-0810f0c0; plss_mediafsdir
   (081115a0), FUN_08115f20 and FUN_0811e5e0.
 
 ### Libraries
