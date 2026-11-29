@@ -1,4 +1,4 @@
-/* asmtree-cflags: -gcc=q3.3 -O2 -fomit-frame-pointer -frename-registers -fno-strict-aliasing */
+/* asmtree-cflags: -gcc=q3.3 -O2 -fomit-frame-pointer -frename-registers */
 extern "C" void *memcpy(void *d, const void *s, unsigned int n);
 
 struct nv_dsp;
@@ -20,7 +20,7 @@ struct nv_adec_dsp {
     int h;
     void *ext;
     int cfg;
-    nv_dsp *dsp;
+    union { nv_dsp *dsp; int dsp_i; };
 };
 
 struct nv_acfg {
@@ -102,11 +102,11 @@ struct nv_apcm2 {
 struct nv_adec;
 struct nv_adec_vt {
     void *v[13];
-    int (*probe)(nv_adec *a);
+    union { int (*probe)(nv_adec *a); int probe_i; };
 };
 
 struct nv_adec {
-    nv_adec_vt *vt;
+    union { nv_adec_vt *vt; int vt_i; };
     char pad4[0xb8];
     nv_adec_dsp d;
     char cfg[0x5c];
@@ -198,6 +198,8 @@ int nv_adec_configure(nv_adec *a, nv_acfg *c)
         m->x1c = 6;
         a->clk.x18 = 0;
         a->x2dc = ac3;
+        int *p = &a->x2dc;
+        ac3 = *p;
         int big = ac3 > 0;
         m->x28 = big ? 0 : 2;
     }

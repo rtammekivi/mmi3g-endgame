@@ -412,6 +412,7 @@
 080df5a0 src/io-media-nvidia/nv_adec_open.cc
 080df620 src/io-media-nvidia/nv_adec_close.cc
 080df680 src/io-media-nvidia/nv_adec_start.cc
+080df700 src/io-media-nvidia/nv_adec_configure.cc
 080dfa00 src/io-media-nvidia/nv_adec_get.cc
 080dfd60 src/io-media-nvidia/nv_adec_put_data.cc
 080dff80 src/io-media-nvidia/nv_adec_ext.cc
