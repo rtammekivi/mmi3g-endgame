@@ -215,7 +215,7 @@ Read from asm (the `str2*` tables, the driver unit):
   compiles to the original's blocks in the original's order with the same calls, constants and stores, so what
   follows is read from a source that reproduces the control flow, not only from the asm.
 - A tick (`iofsmediabt_timer(dev)`, once per device slot; io-fs-media calls it again after the number of seconds it
-  returns, the state's `poll` at 0x880, option `poll=`, default 3):
+  returns, the state's `poll` at 0x880, see the options below):
   1. log level 7 `dep %d 0x%08x isMounted = %d, canPlay= %d` (player number, device, `flags & 2`, `connected`);
   2. first tick of the slot (`dev + 0x11f4` clear): `iofsmediabt_init_dev` sets `proto = "file"`, `unit =
      module->cfg->flags & 0x3ff` and `dev + 0x20 = state + 0x5c` under the reader mutex, then the flag;
@@ -233,7 +233,7 @@ Read from asm (the `str2*` tables, the driver unit):
   so a failed pass is repeated on the next tick. A pass: command 26 (instance name), 27, 14. A failed call (-1 from
   `send_CMD`: not built or no answer in 30 s) is logged (`GCF_HBWMS_GET_INSTANCIES`,
   `..._SET_EVENT_DESTINATION`, `..._GET_CONNECTIONSTATE`, `..._GET_ROLE`, `..._GET_DEVICE_INFO`), clears
-  `connected` and ends the pass. Not connected after 14: the pass ends as done. Connected: 22 (role), 13 (media
+  `connected` (not after command 26) and ends the pass with 48. Not connected after 14: the pass ends as done. Connected: 22 (role), 13 (media
   state to 0x8d8), 20 (`_GetDeviceInfo`: `version` to 0x864, `address` to 0x464, `name` to 0x64, logged as
   `version=%d address=%s devName=%s `). Then the four slots lose player name, player id and their `present` flag
   (device + 0x188), and:
@@ -280,6 +280,37 @@ Read from asm (the `str2*` tables, the driver unit):
   | 0x40010e8b | `DCMD_MEDIA_GET_XML` | |
   | 0x40100e72 | `DCMD_MEDIA_INFO_STREAM` | |
   | 0x40400e19 | `DCMD_MEDIA_PLAYBACK_STATUS` | |
+
+- More of the devctl handler, read from asm:
+  - transport: `PLAY` without a uid, `PAUSE`, `RESUME`, `NEXT_TRACK`, `PREV_TRACK`, `FASTFWD`, `FASTRWD` send
+    commands 1, 2, 3, 4, 5, 6, 7 through `iofsmediabt_sendcmdGCF(dev, n, 0, 0)` and return its 0 or -1; `PLAY`
+    with a handle path logs `DCMD_MEDIA_PLAY with uid=%s (playItem)` and returns 0 when `mediaBt_PlayItem` gives
+    3, else -1 (only with a version above 0x103).
+  - `GET_SHUFFLE`/`GET_REPEAT`: command 21 (`_GetMediaPlayerSettings`) with `{attrib 3 or 2, value, result}` (12
+    bytes); `SET_SHUFFLE`/`SET_REPEAT`: command 23 with the same structure. Version <= 0x103, a failed call or a
+    `result` other than 3 give 48 (`function not supported by this AVRCP version`, `mobile returned error`).
+  - `INFO_STREAM`: command 18 (`_GetStreamInfo`) into a 20-byte structure that is copied to the caller; 48 on
+    failure.
+  - `SONG`, `ALBUM`, `ARTIST`, `GENRE`, `TRACK_NUM`, `DURATION`: `iofsmediabt_getItemAttr` (61b0, command 17) and
+    the field of the 0x7d8-byte answer, through `straddstr`; `DURATION` is `atoi` of the duration string. 48 on
+    failure.
+  - `PLAYBACK_STATUS` (0x40 bytes, cleared first): `+0` flags, `+4` state, `+8` speed from the media state (0
+    unknown: 1, 1000, 0 and the log `state is unknown!`; 1 playing: 1, 1000, 0; 2 paused: 2, 0, 0; 3 stopped: 0, 0,
+    0; 4 seeking forward: 1, 2000, 1; 5 seeking backward: 1, 2000, 2); `+12` the total number of tracks (state +
+    0x890); `+16` the track number minus 1 when the `events` flag (0x8a0) is set; `+20` the track length (0x8e8)
+    and `+24` the position (0x8e4) of the last `MEDIA_EV_POSITION_CHANGED`; `+28` 0; `+32` -1; `+44` the device's
+    change count (`dev + 0x11fc`); bytes `+48` and `+49` repeat and shuffle while `settings_changed` is set.
+- The options (`iofsmediabt_mount`, 9170, read from asm): the state is `calloc(1, 0x908)`; four devices from
+  `iofsmediabt_devio_alloc` get the callbacks readdir 5d90, 6194, devctl 6b7c, info 5b84, timer 8900, test 912c and
+  6024, their slot number at 0xc4 and the mount name `/fs/avrcp<n>`; defaults `device` = `strdup("/dev/wms/player1")`,
+  `poll` (0x880) = 1000, `rcount` (0x884) = -1, `browsed` = -1, `conn_changed` = 1 (so the first tick runs the
+  connection check). `getsubopt` tokens: `use` (prints the help, 44), `device=<path>` (`snprintf(device, 4,
+  value)`: only three characters of the value arrive; without a value 22), `verbose[=n]` (`strtosize`, a short at
+  0x8f0), `poll=<n>` (`strtosize(value, 0, 1, 60)` to 0x880), `mount=<path>` (`strdup` to 0x8f4, default
+  `/fs/avrcp%#`), `rcount=<n>` (to 0x884), `events` (0x8a0 = 1, enables `DCMD_MEDIA_READ_EVENTS`). Then the two
+  mutexes, the semaphore, `IOFSMedia_BT_init`, the reader thread and `timer_setdev(dev, 1)` for each slot. The
+  timer returns `poll` unchanged, and io-fs-media's timers count milliseconds (`timer_setdev(dev, ms)` in the
+  other modules), so the tick is 1 s by default although the help says `default 3 secs`.
 
 ## Not matched yet
 
