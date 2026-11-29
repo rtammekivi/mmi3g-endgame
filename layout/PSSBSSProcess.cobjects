@@ -3439,6 +3439,8 @@
 081d6bfc src/PSSBSSProcess/bt_stepLocalName.c
 081d6c58 src/PSSBSSProcess/bt_stepSetMode.c
 081d6cc8 src/PSSBSSProcess/bt_stepReset.c
+081d6d2c src/PSSBSSProcess/bt_stepName.c
+081d6f20 src/PSSBSSProcess/bt_stepLinkKey.c
 081d7484 src/PSSBSSProcess/history_event.c
 081d7500 src/PSSBSSProcess/bt_profileEnable.c
 081d7550 src/PSSBSSProcess/bt_profileDisable.c

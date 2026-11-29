@@ -2469,7 +2469,11 @@ section 5 hold the earlier ones.
   the next `floor_log2` step (MediaRm_io_devctl: 846 of 952 halfwords off, then identical). Global-alloc weighs
   refs by block frequency, so the block that holds the use picks how much it lifts: in a rare block it can lift a
   variable over one neighbour but not the next (bt_stepPair needs one on `ret` and `id` in a `default:`, bt_stepRun
-  one on `ret` in the failure block). Put it after a store, not first in a block that fills a delay slot. In a switch of inlined
+  one on `ret` in the failure block). Put it after a store, not first in a block that fills a delay slot. A cse'd
+  global address has no name to use: write the accesses through a local `int *sp = &state;` and put the use on
+  `sp` after the first call. Accesses the original makes from a fresh literal (a tail store after the pointer is
+  dead) stay direct (bt_stepLinkKey, bt_stepName; there the state is `long`, so its stores don't alias the `int`
+  entry fields and sched2 hoists the `mov #1`). In a switch of inlined
   handlers, each case's own `notify(c); return;` instead of a `break` to one shared call adds a `c` ref per case
   (avrcp_connAvctpEvent: 17 sites lift `c` over a case's pointer). Blanked hex also hides jump-table entries: check
   them raw, since swapped case labels in the decompile (0x17/0x18 there) show only as two swapped offsets.

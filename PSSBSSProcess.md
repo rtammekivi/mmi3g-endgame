@@ -393,10 +393,6 @@ noted. Halfword and line counts are the size of the difference.
   into the shared callback tail starts later.
 - bt_stepFinish (081d6360, 18 halfwords): the original keeps the entry address in r8 across the call and reaches
   offsets 72/76 by separate `add`s; ours folds them into one base+64.
-- bt_stepName (081d6d2c, 14 halfwords) and bt_stepLinkKey (081d6f20, 11 halfwords) have the same open problem: the
-  original gives the cse'd `&state` pseudo a register before `id` (r10/r11, r11/r12), ours does the reverse; ref
-  counts match, so it is block frequency or live length. if/else instead of the switch, narrower `id` types and the
-  cse flags don't move it.
 - bt_runAction (081d6e24, 7 halfwords): the zeroed out-pointer is stored from r0 before the call address load; ours
   uses r1 and the load moves up. In `.lreg` the zero is a single-use pseudo stored before the address load, with no
   R0 preference, so local-alloc takes r1 (first in REG_ALLOC_ORDER). `a = 0` as a statement, `a = (void *)r` from an
