@@ -59,7 +59,9 @@ filesystem. It is not part of the 3G High image; `make iofs-mediabt` builds it o
 ## Original units
 
 Boundaries read from literals that `.rodata` holds twice, from `@GOTOFF` calls and from the nop that pads
-`iofsmediabt_fs_attr_close`. The nine objects are these, the split of the last five into four is not settled.
+`iofsmediabt_fs_attr_close`. The ten objects are these, the split of the last five into four is not settled. fs and
+fsys are two units: `fsys`, `use` (the initializers of `iofsmediabt_fs_fsys` and the option table) lie behind
+`fs_node_get`'s `audio`, and a unit's variables come before its functions' literals.
 
 | `.text` | `.rodata` | unit | content |
 | --- | --- | --- | --- |
@@ -68,7 +70,8 @@ Boundaries read from literals that `.rodata` holds twice, from `@GOTOFF` calls a
 | 5b08-96f4 | 130ac-143dc | driver (all static) | device callbacks: GCF command sender, info XML, readdir, now-playing, item attributes, event queue update, devctl (5 kB), pulse, timer, device init, connection check, test, `iofsmediabt_mount` (driver init, options) |
 | 96f4-112b8 | 143dc-1782c | `gcfstub.c` | `addDevice`, enum/string tables, `processMediaCtrl_*` response parsers, `processMsgRESP`, `send_Msg`, `sendInfoGCF`, `IOFSMedia_BT_regS`, timers, `IOFSMedia_BT_init`/`shutdown`, `create_GCFCommand_CALL`, `parseReadDNames`, `waitResponse`, `send_CMD`, `free_uid_strings`, `processMsgEVNT`, `sGCF_ReaderThread`, `mediaBt_*` |
 | 112b8-11474 | 1782c-17860 | devio | `iofsmediabt_devio_mount`, `umount`, three static device callbacks, `devio_alloc`, `devio_destroy` |
-| 11474-11bcc | 17860-1788c | fs | `iofsmediabt_fs_cpyfname`, `fs_node_get`, `fs_notify`, `fs_devctl`, the fsys mount function (119cc) |
+| 11474-11774 | 17860-1786c | fs | `iofsmediabt_fs_cpyfname`, `fs_node_get` |
+| 11774-11bcc | 1786c-1788c | fsys | the notify callback (11774), `fs_notify`, `fs_devctl`, unmount (1197c) and mount (119cc), `iofsmediabt_fs_fsys`, the option table |
 | 11bcc-125e0 | 1788c-178d0 | hier | `mediafs_playback_hier_build`, `count_reported_playback_tracks`, `iofsmediabt_fs_hier_build`, `fs_mapping_mapfile`, `fs_override_io`, `fs_attr_open`, `fs_attr_close` |
 | 125e0-126c0 | 178d0-178dc | playback | `iofsmediabt_playback_current`, `iofsmediabt_fs_symlink_get` |
 | 126c0-12a68 | - | event queue | three statics, `media_event_init`, `media_event_add`, `media_event_readbuf`, `media_event_getnextlen` |
@@ -115,8 +118,15 @@ tables stay in the asm units until it is in.
   with `hier_getdir`'s type the `nlink++` store and the `w4` load of the new node are taken as non-overlapping
   fields and scheduled across each other. The parent index's middle byte is `attr << 3 >> 16 & 0xff`: GCC's
   `shl_and` form; `attr >> 13 & 0xff` folds into the `<< 24`.
-- `fs.c`: `iofsmediabt_fs_cpyfname` of the fs unit (built with sibling calls: it tail-calls `path_sum`). A name
-  starting with `.` is written as `%2E` through its own pointer, the copy pointer advances separately.
+- `fs.c`: the fs unit (built with sibling calls: `iofsmediabt_fs_cpyfname` tail-calls `path_sum`). A name
+  starting with `.` is written as `%2E` through its own pointer, the copy pointer advances separately. In
+  `fs_node_get` the parent walk is `for (; d->parent != 0 && path[1] < 31; ...)` with the `> 30` test in the body
+  (without the redundant `< 31` the loop is rotated the other way and the ENOENT exit shares an epilogue).
+- `fsys.c`: the fsys unit with `iofsmediabt_fs_fsys` and the option table (`.data`, `.data.rel.ro.local`); the
+  option parser is inlined into the mount function. `iofs_module` is defined in `mediafs.c` (the mediafs object
+  owns `.data.rel.ro`): its relocations come first in `.rela.data.rel.ro`, so it is the first object's, and with it
+  in the asm tail unit they follow those of the tables that unit takes over once fsys owns the last
+  `.data.rel.ro.local` entry.
 - `playback.c`: `iofsmediabt_playback_current` (`straddstr("playback", ...)`: `/fs/avrcp0/current` is a symlink
   to `playback`, its size the length of that name).
 - `test.c`: `iofsmediabt_test` (912c, the driver's test callback: logs `test function called`, returns 0).
@@ -314,6 +324,35 @@ Verified (the functions are in C):
     `value2GCF` 0 to 6 and 8 to 11 (unused).
   - `enum2String(value, &name, table)` and `string2Enum(name, &value, table)` walk a `{value, name}` table that
     ends with a null name: 3 found, 5 not found, 4 for a null argument.
+
+- The mount (`fs.c`, `fsys.c`). The handle paths the device callbacks get are leaf first: `path[0]` the depth,
+  `path[1]` the leaf's id (`fs_attr + 0x74`), up to the child of the root; deeper than 31 levels is ENOENT.
+  - `iofsmediabt_fs_fsys`: mount size 0x1820, attribute size 0x100, inode size 0x448, version 1. The mount function
+    knows one option, `use` (logs `options: use`, 44); anything else goes to `suboptfs`, then `suboptif`. It sets
+    the device's mount pointer (`dev + 0x40`), I/O size 0x200, block shift 9, name length 0x400, fragment size
+    0x200, the callbacks `node_get` (0xc8), `mapfile` (0xe4), `hier_build` (0xc4), `symlink_get` (0xf0),
+    `attr_open` (0xa4), `attr_close` (0xb0), `notify` (0xbc), `devctl` (0xb4) and unmount (0x104), puts the event
+    queue in the mount (`media_event_init(mnt + 0x7fc, mnt + 0x800, 0x101c)`, its error is returned), sets mount
+    flag 4 and returns what the device's info callback (`iofsmediabt_info`) gives for the mount's XML (mnt + 0x80).
+    Unmount: `iofsmediabt_control_notify`, the device's mount pointer cleared, the device's unmount callback
+    (0x74) when there is one.
+  - `fs_node_get(mnt, ent, flags, name)`: ino 2-4 go to the template (`control`, `current`, `playback`). Ino 5 is
+    `audio`: mode 0x8124 (a regular file r--r--r--), nlink 1, flag 0x2000, no time or size, whatever the driver
+    state. Any other ino starts as 0x8124 and becomes 0x416d when flag 0x200 is asked and io-fs-media's tree has a
+    directory for it; with a name (or flag 0x2000) the device's readdir callback (0x58, `iofsmediabt_readdir`)
+    is asked for one entry, id `ent->index`, under the parent's path: none gives ENOENT, else its mode and its
+    name through `iofsmediabt_fs_cpyfname` (a leading `.` as `%2E`, longer than 0x400 ENOENT). A name that differs
+    is ENOENT. For flag 0x800, 0x200 or 0x100: size 0, nlink 1, all three times the mount's ctime; with 0x200 or
+    0x100 the device's stat callback (0x48, `iofsmediabt_stat`) gets the path with the entry itself as leaf (only
+    the root gets a mode there); a directory with nlink 1 gets 2. The serial is the ino.
+  - `fs_devctl(mnt, ctp, attr, msg, dcmd, data, nbytes, retlen)`, the devctl of every node of the mount: dcmd
+    0x216 is answered only when the device has a file count callback (0x6c; the module sets none, so it is
+    0x80000001, left to io-fs-media); every other dcmd goes unchanged to the device's devctl (`dev + 0x5c`,
+    `iofsmediabt_devctl`) with the node's path as the handle path, `devctl_3gh` on 3G High. So a devctl on
+    `/fs/avrcp0/control` has a one-level path (`path[0]` 1), on the mount root `path[0]` 0, on a file under
+    `audio/` or `playback/` its id at `path[1]`; the `DCMD_MEDIA_PLAY` and metadata arms read that.
+  - `fs_notify`: the device's notify callback (0x64) with the path and a callback that calls io-fs-media's
+    `notify`; the module sets none, so it returns 0 and notifications only come from `iofsmediabt_control_notify`.
 
 Read from asm or from near-miss C (the driver unit):
 

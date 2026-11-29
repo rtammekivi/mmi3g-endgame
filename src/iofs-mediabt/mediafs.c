@@ -98,3 +98,16 @@ int iofsmediabt_current_symlink_get(struct fs_mount *mnt, struct fs_attr *a, cha
 	a->size = iofsmediabt_playback_current(mnt, buf, mnt->frsize);
 	return 0;
 }
+
+static const struct iofs_size d_000188f8[1];
+static struct iofs_driver d_00018b2c;
+extern struct iofs_fsys iofsmediabt_fs_fsys;
+
+const struct iofs_module iofs_module = {
+	"iofsmediabt",
+	0x100,
+	d_000188f8,
+	{ 0 },
+	&d_00018b2c,
+	&iofsmediabt_fs_fsys
+};

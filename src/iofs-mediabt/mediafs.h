@@ -101,13 +101,15 @@ struct fs_dir {
 struct fs_entry {
 	unsigned				ino;
 	unsigned				index;
-	void					*dir;
+	struct fs_attr			*dir;
 	unsigned				flags;
 	char					_pad1[0x14 - 0x10];
 	unsigned				mode;
-	char					_pad2[0x20 - 0x18];
+	unsigned				serial;
+	unsigned				x1c;
 	long long				size;
-	char					_pad3[0x30 - 0x28];
+	unsigned				x28;
+	unsigned				x2c;
 	unsigned				blksize;
 	unsigned				nlink;
 	unsigned				mtime;
@@ -124,8 +126,23 @@ struct fs_dirent {
 };
 
 struct fs_media {
-	char					_pad0[0x4c];
+	char					_pad0[0x40];
+	struct fs_mount			*mount;
+	char					_pad1[0x48 - 0x44];
+	int						(*stat)(struct fs_media *media, unsigned *path, struct fs_entry *ent, int flags);
 	int						(*symlink_get)(struct fs_media *media, unsigned *path);
+	char					_pad2[0x58 - 0x50];
+	int						(*readdir)(struct fs_media *media, unsigned *path, struct fs_dirent *ent, int n,
+								int flags);
+	int						(*devctl)(struct fs_media *media, unsigned *path, void *msg, int dcmd, void *data,
+								int n, int *ret);
+	int						(*info)(struct fs_media *media, void *xml);
+	int						(*notify)(struct fs_media *media, unsigned *path, int (*fn)(struct fs_attr *a),
+								struct fs_attr *a);
+	char					_pad3[0x6c - 0x68];
+	int						(*nfiles)(struct fs_media *media, unsigned *path);
+	char					_pad4[0x74 - 0x70];
+	void					(*unmount)(struct fs_media *media);
 };
 
 struct fs_mdev {
@@ -136,11 +153,35 @@ struct fs_mdev {
 struct fs_mount {
 	char					_pad0[0x20];
 	struct fs_mdev			*mdev;
-	char					_pad0a[0x34 - 0x24];
+	const char				*name;
+	char					_pad0a[0x34 - 0x28];
 	struct fs_node			*node;
-	char					_pad1[0x50 - 0x38];
+	char					_pad0b[0x44 - 0x38];
+	unsigned				mflags;
+	char					_pad0c[0x4c - 0x48];
+	unsigned				namemax;
 	unsigned				frsize;
-	char					_pad1a[0x10c - 0x54];
+	char					_pad1[0x5c - 0x54];
+	unsigned				iosize;
+	unsigned				blkshift;
+	char					_pad1a[0x80 - 0x64];
+	char					xml[0xa4 - 0x80];
+	int						(*attr_open)();
+	char					_pad1b[0xb0 - 0xa8];
+	void					(*attr_close)();
+	int						(*devctl)();
+	char					_pad1c[0xbc - 0xb8];
+	int						(*notify)();
+	char					_pad1d[0xc4 - 0xc0];
+	int						(*hier_build)();
+	int						(*node_get)();
+	char					_pad1e[0xe4 - 0xcc];
+	int						(*mapfile)();
+	char					_pad1f[0xf0 - 0xe8];
+	int						(*symlink_get)();
+	char					_pad1g[0x104 - 0xf4];
+	void					(*unmount)();
+	char					_pad1h[0x10c - 0x108];
 	unsigned				*table;
 	char					_pad2[0x118 - 0x110];
 	unsigned				menuid;
@@ -148,6 +189,9 @@ struct fs_mount {
 	int						shift;
 	char					_pad4[0x6cc - 0x124];
 	unsigned				ctime;
+	char					_pad5[0x7fc - 0x6d0];
+	void					*events;
+	char					evbuf[0x101c];
 };
 
 struct hier_node *hier_getdir(struct fs_mount *mnt, int idx, int create);
