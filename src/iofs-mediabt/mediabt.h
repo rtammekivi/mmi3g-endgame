@@ -13,7 +13,11 @@ typedef enum {
 } pal_result;
 
 struct mediabt {
-	char					_pad0[0x868];
+	char					_pad0[0x54];
+	int						browsed;
+	char					_pad2[0x60 - 0x58];
+	int						connected;
+	char					_pad3[0x868 - 0x64];
 	pthread_mutex_t			reader;
 	pthread_mutex_t			mutex;
 	sem_t					ready;
@@ -21,12 +25,23 @@ struct mediabt {
 	char					instance[1];
 };
 
+struct gcf_fv;
+
 struct gcf_msg {
 	int						type;
 	int						_unk4;
 	int						callId;
 	char					**src;
 	char					**dest;
+	int						_unk14;
+	struct gcf_fv			*params;
+};
+
+struct gcf_fv {
+	struct gcf_fv			*next;
+	char					_pad0[0x10 - 4];
+	int						type;
+	void					*value;
 };
 
 struct mediabt_dev {
@@ -53,6 +68,12 @@ extern sem_t gSemaParseRespReady;
 extern char *pRespGcfString;
 extern struct gcf_msg *pRespGcfStruct;
 extern int MsgLength;
+extern struct gcf_fv *devNameList;
+extern struct gcf_fv *devTypeList;
+extern struct gcf_fv *currNameItem;
+extern struct gcf_fv *currTypeItem;
+extern char *currNameValue;
+extern char *currTypeValue;
 extern char *pTempFileNameBuffer;
 extern char *resp;
 extern struct media_device *lastDevice;
@@ -88,6 +109,14 @@ int GCFStruct_AppendIntFV(struct gcf_msg *msg, const char *name, int value);
 int GCFStruct_AppendStringFV(struct gcf_msg *msg, const char *name, const char *value);
 int GCFStruct_FreeGCFStruct(struct gcf_msg *msg);
 int GCFCreator_Create(struct gcf_msg *msg, char **text);
+int GCFStruct_GetNextFV4Name(struct gcf_fv *fv, const char *name, struct gcf_fv **found);
+int GCFStruct_GetIdentifier(struct gcf_msg *msg, const char *name, char **value);
+int GCFStruct_GetString(struct gcf_msg *msg, const char *name, char **value);
+int GCFStruct_GetInteger(struct gcf_msg *msg, const char *name, int *value);
+int addDevice(char *name, int type);
+int str2MediaType(const char *s);
+int str2ConnState(const char *s);
+int str2MediaState(const char *s);
 const char *scope2GCF(int scope);
 char *StarRec_PAL_strcpy(char *dst, const char *src);
 int StarRec_PAL_strcmp(const char *a, const char *b);

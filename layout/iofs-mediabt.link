@@ -169,6 +169,7 @@ export gSemaResponse 0001906c object 8
 export _nbytes 00019074 object 4
 export _data 00019078 object 4
 export tError 0001907c object 4
+object responses .text 0000a39c 0000a77c .rodata 00014d1c 00014f44
 object service .text 0000bf7c 0000c4b4 .rodata 00015e94 000161f8
 object send_cmd .text 0000d5ac 0000d710
 object reader .text 0000e584 0000e7d8 .rodata 00017010 000170c0
