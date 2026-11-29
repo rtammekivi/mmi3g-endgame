@@ -1035,6 +1035,37 @@ Card 1098:
     Configure (`0x080c94c0`): it stores `saved = 0.0`, `speed = 1.0` (literals at `0x080c9a50`/`54`) and calls the
     clock's SetRate with that speed, where 3G High stores 0.0 twice and calls `SetRate(0.0f)`. So on 3G+ the clock
     and the DSP avsync never leave rate 1 after the attach, for every source, and no abort or flush is needed.
+- 3G+ `mme-becker` against ours (strings, config and objdump of the 3G+ file; ours is the C in `src/mme-becker`):
+  - 3G+ has no `mss_bluetooth` at all. Its Bluetooth device is the media filesystem `/fs/avrcp0` that
+    `iofs-mediabt.so` mounts (`iofs-mediabt.md`), slot `('/fs/avrcp0', 1, '', 9)` in `mme_data.sql`, taken by
+    `mss_mediafs2wire`. Ours has the slot commented out as `/dev/wms/player1` with slottype 9, and `mss_bluetooth`
+    for the `wms` device.
+  - `mss_mediafs2wire_probe` (3G+ `0x080c9060`) is ours plus two things: slottype 9 is accepted next to 4, 7 and 0,
+    and `media/device` "AVRCP" in the device's XML info gives storage type 12 with rating 79 (ours knows
+    "HBExtDrive" and "SHINWA" only). Its getCapabilities has a third device flag for "AVRCP" next to the two ours has.
+  - The graph: 3G+ `mme.conf` has `<RendererOverride><renderer storagetype="12" name="a2dp_player"/>`, read by
+    a generic `conf_renderer_override` ("RendererOverride, storage %llu, mount %s, %s"). Ours only looks up
+    `RendererOverride/Storage-%d` for storage type 1 in `mss_audiocd_init`; a `mediafs2wire` store always gets
+    the graph `mediafs_2wire`.
+  - So on 3G+ MME syncs and browses the phone like an iPod-class device (track rows, metadata and events come from
+    the filesystem), while the audio graph is `a2dp_player`. io-media's "AVRCP status thread" opens a control
+    device for it (devctl `0x40010e6e`), which fits `/fs/avrcp0/control`; not traced.
+  - Other `mme.conf` differences are unrelated to Bluetooth (video extensions, Gracenote as `MDP`, cleanup, artwork).
+- What wiring the 3G+ setup into 3G High needs, by component:
+  - `iofs-mediabt.so`: built for 3G High's libraries (`libgcf_core`, `libtools_common`, `libxml2` are not in the
+    3G High image) and talking to our stack's media service, whose calls are one generation older
+    (`MediaCtrl_GetMediaPlayers`, `MediaPlayer_SetEventDest`, `MediaPlayer_SendCommand`, the events
+    `MEDIAPLAYER_EV_CONNECTIONSTATE`, `MEDIAPLAYER_EV_MEDIASTATE`, `MEDIA_EV_COMMAND`, `MEDIA_EV_POSITION_CHANGED`,
+    `MEDIA_EV_TRACK_CHANGED`, metadata through `BSS_AVRCP_GetMediaInfo`; no `_GetConnectionState`-style getters,
+    no browsing). Loaded by `io-fs-media`, which 3G High already runs for the iPod module.
+  - `mme-becker`: slot `/fs/avrcp0` type 9, the "AVRCP" branch in `mss_mediafs2wire` (probe and capabilities),
+    `a2dp_player` as the graph for storage type 12, and `mss_bluetooth` out of the way.
+  - `io-media-nvidia`: the `a2dp_player` graph set up from a `/fs/avrcp0` device instead of `/dev/wms/player10`,
+    status and track events from the module's control file instead of `wms_control`, audio still read from the
+    stack's stream device.
+  - `PSSBSSProcess`: the stream half of `MediaRm` stays (the audio device); its control devctls are no longer used.
+  - HMI: the phone becomes a mediafs device with track rows, so the data-content screens could serve it; 3G+'s
+    own `A2DPPlayerPresCtrl` was not read.
 - 1098 start for Bluetooth: Configure does what 3G+ does for a `BT@` URL (`speed = 1.0f`, `SetRate(1.0f)`, logs
   `configure live rate 1`), so the DSP avsync keeps the speed 4 from the attach and `nv_track_open`'s
   `set_speed(1.0f)` returns at once. `lpcmdec_data` marks a buffer with no time and `dsp_send_data` gives it the CD
