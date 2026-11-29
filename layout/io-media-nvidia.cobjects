@@ -574,6 +574,7 @@
 08120aa0 src/io-media-nvidia/nv_es_info.cc
 08120ea0 src/io-media-nvidia/nv_es_demux_open.cc
 08121260 src/io-media-nvidia/nv_es_demux_reset.cc
+08121da0 src/io-media-nvidia/nv_es_seek.cc
 08121e80 src/io-media-nvidia/nv_es_demux.cc
 081224c0 src/io-media-nvidia/nv_mpeg_ps_parser_open.cc
 08122680 src/io-media-nvidia/nv_mpeg_ps_parser_reset.cc

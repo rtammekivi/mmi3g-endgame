@@ -514,8 +514,7 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
 - NV ES demux (`NvEsDmx`, `nv_es_*.cc`): `NvEsInfo` (88 bytes) at 0, name 0x58, need_hdr 0x70, mode 0x84, per-stream
   obj 0x90, rate 0xa0 (float), type 0xa8 (5 = closed), eos 0xc0, pos 0xd0. `Reset()` needs `throw()` or the ctor gets
   SjLj. `FUN_081211a0` (Read, `src/io-media-nvidia/park/nv_es_demux_read.cc`): `p`/`this + 64` swap r8/r9.
-  `FUN_08121da0` (seek, `park/nv_es_seek.cc`): the original spills `d` and keeps the counter in r14;
-  `FUN_08122080` (MP4 track select, `park/mp4_select_tracks.cc`): `count` pointer in r12 vs r14.
+  Seek (`nv_es_seek.cc`) takes `NvEsDemux *const d`. `FUN_08122080` (MP4 track select, `park/mp4_select_tracks.cc`): `count` pointer in r12 vs r14.
 - CNvMpegPsParser (vtable 0x82b2378, `nv_mpeg_ps_parser_*.cc`, `nv_ps_parser_*.cc`): sink at 0x190, state 0x198, input
   buffer 0x1a0 (0x800), 64-bit times 0x9bc-0xa04, video streams 0xae8 (8 x 32), audio 0xbe8 (28 each). Parked, best
   drafts in `src/io-media-nvidia/park/nv_mpeg_ps_parser.cc` and `park/nv_ps_parser.cc`: `FUN_08122780` (Init: `cur_off`
