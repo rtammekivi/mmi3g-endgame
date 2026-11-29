@@ -90,8 +90,9 @@ Boundaries read from literals that `.rodata` holds twice, from `@GOTOFF` calls a
 - `send_cmd.c`: `waitResponse`, `send_CMD`.
 - `event.c`: `free_uid_strings`, `processMsgEVNT`.
 - `reader.c`: `sGCF_ReaderThread`.
-- `players.c`: `iofsmediabt_completion_callback`, `mediaBt_GetPlayerListCreateMsg`. The object has to grow in
-  address order (`mediaBt_GetPlayerList` at ea64 next), since the later `mediaBt_*` functions share its literals.
+- `players.c`: `iofsmediabt_completion_callback`, `mediaBt_GetPlayerListCreateMsg`, `mediaBt_GetPlayerList` (its
+  clearing loop has an index of its own). The object has to grow in
+  address order (`mediaBt_BrowseFolderCreateMsg` at ee7c next), since the later `mediaBt_*` functions share its literals.
 - `devio.c`: the whole devio unit.
 
 ## Stack-facing behaviour
@@ -190,9 +191,62 @@ Read from asm (the `str2*` tables, the driver unit):
   `CONNECTION_STATE_DISCONNECTED` is 0, the three `CONNECTED_*` states are not; `MEDIA_ROLE_PLAYER` is 1,
   `MEDIA_ROLE_HEADPHONE` 2.
 
-- Startup (`iofsmediabt_checkConnectedDevice`, run from the poll timer): 26, 27, 14, then only when connected 22,
-  13, 20. A call that fails (-1) is logged (`GCF_HBWMS_GET_INSTANCIES`, `..._SET_EVENT_DESTINATION`,
-  `..._GET_CONNECTIONSTATE`, `..._GET_ROLE`, `..._GET_DEVICE_INFO`) and ends the pass; nothing is mounted.
+- The driver's timer callback is one function, 8900-912c (`iofsmediabt_timer`, with `iofsmediabt_init_dev` and
+  `iofsmediabt_checkConnectedDevice` inlined: their names only survive as `__FUNCTION__` strings). The entries
+  898e, 8ba6, 8e4a, 8fc0 and 9080 of `layout/iofs-mediabt.bodies` are pieces of it cut at its literal pools, so it
+  has to become C in one piece.
+- `iofsmediabt_checkConnectedDevice` runs from the timer while the driver state's flag at 0x8f8 is set (the
+  `MEDIAPLAYER_EV_CONNECTIONSTATE` event sets it) and clears the flag only when the pass ends without a failed call,
+  so a failed pass is repeated on the next tick. A pass: command 26 (instance name), 27, 14. A failed call (-1 from
+  `send_CMD`: not built or no answer in 30 s) is logged (`GCF_HBWMS_GET_INSTANCIES`,
+  `..._SET_EVENT_DESTINATION`, `..._GET_CONNECTIONSTATE`, `..._GET_ROLE`, `..._GET_DEVICE_INFO`), clears
+  `connected` and ends the pass. Not connected after 14: the pass ends as done. Connected: 22 (role), 13 (media
+  state to 0x8d8), 20 (`_GetDeviceInfo`: `version` to 0x864, `address` to 0x464, `name` to 0x64, logged as
+  `version=%d address=%s devName=%s `). Then the four slots lose player name, player id and their `present` flag
+  (device + 0x188), and:
+  - version <= 0x103 (AVRCP 1.3 or older): no browsing call at all, slot 0 gets `present = 1`;
+  - version > 0x103: `mediaBt_GetPlayerList`. Any return but 3 (5 for a build, write or parse error, 6 for the
+    30 s timeout, or the stack's own `result`, 2 for `MEDIA_RESULT_NOT_SUPPORTED`) logs `mediaBt_GetPlayerList
+    failed`, sets the stored version down to 0x103 and gives slot 0 `present = 1`: the module falls back to the
+    AVRCP 1.3 behaviour for this connection. On 3 the slots named in `player_list` are present (at most four) and
+    `mediaBt_GetAddressedPlayer(dev, state + 0x14, 0x40)` follows; when that fails it is logged and the pass still
+    counts as done.
+  - in every case the browsed player (0x54) becomes -1.
+- The timer then mounts a slot that is not mounted when `connected` and its `present` flag are set:
+  `pulse_attach` for the notify pulse (code to device + 0x11f8), `iofsmediabt_devio_mount`, log `MOUNTED playerNum=%d
+  playerId=%s`. A mounted slot is unmounted (`iofsmediabt_devio_umount`, `free_uid_strings`, `pulse_detach`) when
+  `connected` is clear. So on a stack without browsing exactly `/fs/avrcp0` appears, provided commands 26, 27, 14,
+  22, 13 and 20 are answered and `_GetConnectionState`/`_GetRole` report a connected player.
+- `mediaBt_GetPlayerList` itself is in C (`players.c`): `_GetItemList scope=MEDIA_SCOPE_PLAYERLIST start_item_num=0
+  num_items=4`; the answer needs `result` (`MEDIA_RESULT_OK`), `uid_counter` (integer, read and dropped) and the
+  list `player_list` whose elements carry the strings `player_name` and `player_id` (64 bytes each kept).
+- The devctl handler (6b7c) compares the whole command word. Anything else returns 0x80000001 (not handled here).
+
+  | dcmd | name in the log | notes |
+  | --- | --- | --- |
+  | 0x00000e0a | `DCMD_MEDIA_PLAY` | with a uid `mediaBt_PlayItem`, else command 1 |
+  | 0x00000e0c | `DCMD_MEDIA_PAUSE` | |
+  | 0x00000e0d | `DCMD_MEDIA_RESUME` | |
+  | 0x00000e0e | `DCMD_MEDIA_NEXT_TRACK` | |
+  | 0x00000e0f | `DCMD_MEDIA_PREV_TRACK` | |
+  | 0x00000e6b | `DCMD_MEDIA_DURATION` | |
+  | 0x80040e10 | `DCMD_MEDIA_FASTFWD` | `speed` |
+  | 0x80040e11 | `DCMD_MEDIA_FASTRWD` | `speed` |
+  | 0x80010e14 | `DCMD_MEDIA_SET_SHUFFLE` | |
+  | 0x80010e16 | `DCMD_MEDIA_SET_REPEAT` | |
+  | 0x80010e8a | `DCMD_MEDIA_SET_XML` | |
+  | 0x40010e13 | `DCMD_MEDIA_GET_SHUFFLE` | |
+  | 0x40010e15 | `DCMD_MEDIA_GET_REPEAT` | |
+  | 0x40010e37 | `DCMD_MEDIA_READ_EVENTS` | 48 (`ENOTSUP`) unless the state's flag at 0x8a0 is set; else the event queue is refreshed (63dc), the length of the next event goes to the reply length and, when the buffer is larger than it, `media_event_readbuf` fills the buffer |
+  | 0x40010e64 | `DCMD_MEDIA_SONG` | |
+  | 0x40010e65 | `DCMD_MEDIA_ALBUM` | |
+  | 0x40010e66 | `DCMD_MEDIA_ARTIST` | |
+  | 0x40010e67 | `DCMD_MEDIA_GENRE` | |
+  | 0x40010e6a | `DCMD_MEDIA_TRACK_NUM` | |
+  | 0x40010e6e | `DCMD_MEDIA_URL` | 48 without a `device=` path (state + 0x58, default `/dev/wms/player1`); else the string `wms:` + `netmgr_ndtostr(1, 0, ...)` (the local node's directory) + the device path, copied to the caller's buffer through `straddstr`/`memcpy`, result 0. This is the audio input name the 3G+ io-media asks for after opening the mount's device |
+  | 0x40010e8b | `DCMD_MEDIA_GET_XML` | |
+  | 0x40100e72 | `DCMD_MEDIA_INFO_STREAM` | |
+  | 0x40400e19 | `DCMD_MEDIA_PLAYBACK_STATUS` | |
 
 ## Not matched yet
 
@@ -277,11 +331,8 @@ Read from the asm and Ghidra's output unless a function is listed under "In C".
   runs `mediaBt_SetBrowsedPlayer`, `mediaBt_ChangePath` up and down to the wanted directory and
   `mediaBt_BrowseFolder`, at most 32 levels deep). The info XML says `media`: `device=AVRCP`, `type=A2DP`,
   `serial`, `name` (`bluetooth` without a device name).
-- The devctl handler (6b7c) takes the io-media commands: `DCMD_MEDIA_PLAY` (with a uid: `PlayItem`), `PAUSE`,
-  `RESUME`, `NEXT_TRACK`, `PREV_TRACK`, `FASTFWD`, `FASTRWD`, `PLAYBACK_STATUS`, `SONG`, `ARTIST`, `ALBUM`, `GENRE`,
-  `TRACK_NUM`, `DURATION`, `INFO_STREAM`, `URL`, `GET`/`SET_SHUFFLE`, `GET`/`SET_REPEAT`, `READ_EVENTS` (the
-  event queue of the last unit: track changed, metadata, time, now playing changed) and `GET_XML`/`SET_XML`
-  (`/device/media/AVRCP/activeplayer/@id` selects the addressed player; capabilities and alternatives).
+- The devctl handler (6b7c, codes in the table above): `GET_XML`/`SET_XML` use
+  `/device/media/AVRCP/activeplayer/@id` to select the addressed player and report capabilities and alternatives.
   Metadata and settings calls check the AVRCP version from `_GetDeviceInfo` (`no metadata for avrcp version
   0x%x`, `function not supported by this AVRCP version`).
 - MME side: `mme_data.sql` has the slot `/fs/avrcp0` (slottype 9), `mcd.cfg` a `[/fs/avrcp0]` rule that calls
