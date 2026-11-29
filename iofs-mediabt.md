@@ -543,6 +543,10 @@ Read from asm or from near-miss C (the driver unit):
     same behaviour, `ret` is 0 on that path) removes this spill (276 lines of difference instead of 351) but then
     the `_GetRole` result is spilled and used as the zero in the `_GetMediaState` arm; assigning the role call to
     `ret` too is worse (2116). So the original's CSE knew none of the call results as zero on the success paths.
+  - the timer's own blocks differ in renamed registers too (from the unmount test on: the original's
+    `dev->bt` copies go through r3/r4, ours r1/r3, so delay slots steal other instructions). Worse: `return ret`
+    for the final or the disconnected `return 0` of the check (2080 bytes), the unmount test as `mounted &&
+    (!connected || changed)` or with its two halves swapped.
 
 - `iofsmediabt_readdir` (5d90, 660 bytes; `readdir.c` gives 660 with 53 words different): every instruction is the
   original's, but `dev` and the level counter `i` have each other's register (r9/r10 against r10/r9), and the
@@ -551,7 +555,11 @@ Read from asm or from near-miss C (the driver unit):
   32` loop lies between it and its loop); the original ranks `i` first. Ruled out: `while`/`for` forms of the three
   loops (same code or other code), the version test as an enclosing `if`, a local copy of the device pointer
   declared behind `i`, a `do { } while (0)` around the log, a second variable copied into `i` (CSE folds the
-  constant and the loop's entry tests go).
+  constant and the loop's entry tests go). The priorities are not close: from the `-dl` dump's block
+  frequencies, `dev` has 20 references with frequency 6450 over 158 insns (priority 1633) and `i` 20 references
+  with frequency 7538 over 242 insns (1246), so `i` needs a live range of about 185 insns or a third more
+  frequency. `i = 0` set later shortens it but loses the original's zero at the top (`for (i = 0; ...)` folds the
+  first loop's `i ?` tests, 634 bytes). Also no change: `int i`, `int depth`, `i` declared first.
 - `iofsmediabt_devctl` (6b7c, 7448 bytes with `wms_build_xml` inlined; `devctl.c` gives 7488). With the object
   line `object devctl .text 00006b7c 00008894 .rodata 00013600 00013d8c` and the strings lines `devctl 1320c
   "handpath[%d]: 0x%x"`, `13100 "device"`, `13108 "type"`, `130f0 "media"`, `130f8 "AVRCP"`, `13120 "name"`, `13158
@@ -612,7 +620,13 @@ Read from asm or from near-miss C (the driver unit):
   of `ctx`'s temporary at the start of the inlined parser, with the following chains one register lower. Ruled
   out: the `dev != NULL` arm first, `(dev = ...) == NULL`, a `do`/`while` loop, the `connected` store elsewhere in
   the loop, a second pointer for the callback stores, `ctx` with `, 0` or an `arg` parameter (57 words) or member
-  assignments (1396 bytes), the declaration order.
+  assignments (1396 bytes), the declaration order. The `-dn` dump shows the mechanism in the loop body block:
+  the three short chains of the `connected` constant, the `readdir` store and the `stat` store end in r0, r2, r1
+  in ours and r2, r1, r0 in the original, a rotation by one in the least-recently-stamped choice, so a block
+  numbered earlier stamps the registers in another order there. With r0 taken by the constant, the hard-register
+  copy propagation can no longer read the call result in r0 for the `dev + 64` copy. Worse: the `bt != NULL` arm
+  first, the `opts` test inverted (`opts = ""` first) or `opts = ""` set before the test, `unsigned i`,
+  `dev->bt` and `bt->devs[i]` stored in the other order; `dev` declared inside the loop changes nothing.
 
 ## Source shapes
 
