@@ -17,7 +17,7 @@ void *StarRec_PAL_memcpy(void *d, const void *s, int n) __asm__("FUN_08048e38");
 int StarRec_PAL_MutexWait(void *m) __asm__("FUN_08046ca4");
 int StarRec_PAL_MutexSignal(void *m) __asm__("FUN_08048b7c");
 int MsgError(int rcvid, int err) __asm__("FUN_080478ac");
-int a2dp_dbg_read(struct MediaRm_dev *dev, int parked, char *line);
+int a2dp_dbg_read(struct MediaRm_dev *dev, int parked, int pid, int tid, char *line);
 void a2dp_dbg_write(const char *line, int n);
 
 int MediaRm_io_read(struct resmgr_context *ctp, struct io_read *msg, struct MediaRm_ocb *ocb) __asm__("FUN_081fedb0");
@@ -65,14 +65,14 @@ int MediaRm_io_read(struct resmgr_context *ctp, struct io_read *msg, struct Medi
         StarRec_PAL_memcpy(&dev->ctp, ctp, sizeof(dev->ctp));
         dev->nbytes = msg->nbytes;
         dev->pending = 1;
-        n = a2dp_dbg_read(dev, 1, line);
+        n = a2dp_dbg_read(dev, 1, ((int *)ctp)[3], ((int *)ctp)[4], line);
         StarRec_PAL_MutexSignal(dev->mutex);
         if (old != 0)
             MsgError(old, 16);
         a2dp_dbg_write(line, n);
         ret = 0x80000000;
     } else {
-        n = a2dp_dbg_read(dev, 0, line);
+        n = a2dp_dbg_read(dev, 0, ((int *)ctp)[3], ((int *)ctp)[4], line);
         StarRec_PAL_MutexSignal(dev->mutex);
         a2dp_dbg_write(line, n);
         ret = MediaRm_ReplyData(dev, ctp, data, len);

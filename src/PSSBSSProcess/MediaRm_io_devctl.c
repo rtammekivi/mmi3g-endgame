@@ -81,6 +81,8 @@ int MediaRm_BssAvrcpGetMediaInfo_Call(struct MediaRm *m) __asm__("FUN_08230664")
 int MediaRm_BssAvrcpGetPlayerSetting_Call(struct MediaRm *m, int attr, int *value) __asm__("FUN_08230af4");
 int MediaRm_BssAvrcpSetPlayerSetting_Call(struct MediaRm *m, int attr, int value) __asm__("FUN_08230d6c");
 
+int a2dp_dbg_cmd(int dcmd, int pid, int tid, int start, int status, char *line);
+void a2dp_dbg_write(const char *line, int n);
 int MediaRm_io_devctl(struct resmgr_context *ctp, io_devctl_t *msg, struct MediaRm_ocb *ocb) __asm__("FUN_081ff080");
 
 static __inline__ int MediaRm_SendCommand(struct MediaRm *m, int dcmd)
@@ -221,12 +223,20 @@ int MediaRm_io_devctl(struct resmgr_context *ctp, io_devctl_t *msg, struct Media
         case 0x510:
         case 0x511:
         case 0x514:
-            if (m->state != 1)
-                status = 89;
-            else if (m->handle == -1)
-                status = 89;
-            else if (MediaRm_SendCommand(m, msg->i.dcmd) != 0)
-                status = 14;
+            {
+                char line[96];
+                int pid = ((int *)ctp)[3];
+                int tid = ((int *)ctp)[4];
+
+                a2dp_dbg_write(line, a2dp_dbg_cmd(msg->i.dcmd, pid, tid, 1, 0, line));
+                if (m->state != 1)
+                    status = 89;
+                else if (m->handle == -1)
+                    status = 89;
+                else if (MediaRm_SendCommand(m, msg->i.dcmd) != 0)
+                    status = 14;
+                a2dp_dbg_write(line, a2dp_dbg_cmd(msg->i.dcmd, pid, tid, 0, status, line));
+            }
             break;
         case 0x400405c8:
             if (DATA == 0)

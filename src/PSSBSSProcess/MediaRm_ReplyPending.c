@@ -35,6 +35,8 @@ struct a2dp_dbg {
     unsigned int depth;
     unsigned int maxdepth;
     unsigned int size;
+    int rpid;
+    int rtid;
 };
 
 static struct a2dp_dbg *a2dp_dbg_get(struct MediaRm_dev *dev)
@@ -56,9 +58,9 @@ static int a2dp_dbg_line(struct MediaRm_dev *dev, struct a2dp_dbg *d, char *line
     if (t == d->t)
         return 0;
     d->t = t;
-    t = sprintf(line, "t=%d notify=%u idle=%u replies=%u bytes=%u eof=%u reads=%u direct=%u parked=%u depth=%u max=%u/%u pending=%d\n",
+    t = sprintf(line, "t=%d notify=%u idle=%u replies=%u bytes=%u eof=%u reads=%u direct=%u parked=%u depth=%u max=%u/%u pending=%d rd=%d/%d\n",
                 t, d->notify, d->idle, d->replies, d->bytes, d->eof, d->reads, d->direct, d->parked, d->depth,
-                d->maxdepth, d->size, dev->pending);
+                d->maxdepth, d->size, dev->pending, d->rpid, d->rtid);
     d->maxdepth = 0;
     return t > 0 ? t : 0;
 }
@@ -76,13 +78,23 @@ void a2dp_dbg_write(const char *line, int n)
     close(fd);
 }
 
-int a2dp_dbg_read(struct MediaRm_dev *dev, int parked, char *line)
+int a2dp_dbg_cmd(int dcmd, int pid, int tid, int start, int status, char *line)
+{
+    int n;
+
+    n = sprintf(line, "t=%d cmd=%x %s %d/%d status=%d\n", time(0), dcmd, start ? "start" : "end", pid, tid, status);
+    return n > 0 ? n : 0;
+}
+
+int a2dp_dbg_read(struct MediaRm_dev *dev, int parked, int pid, int tid, char *line)
 {
     struct a2dp_dbg *d = a2dp_dbg_get(dev);
 
     if (d == 0)
         return 0;
     d->reads++;
+    d->rpid = pid;
+    d->rtid = tid;
     if (parked)
         d->parked++;
     else
