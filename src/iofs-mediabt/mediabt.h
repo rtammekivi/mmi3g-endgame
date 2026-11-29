@@ -27,7 +27,9 @@ struct mediabt {
 	sem_t					ready;
 	char					_pad1[0x888 - 0x880];
 	int						track_count;
-	char					_pad5[0x89c - 0x88c];
+	int						track_number;
+	int						total_number;
+	char					_pad5[0x89c - 0x894];
 	int						codec_type;
 	char					_pad6[0x8a4 - 0x8a0];
 	char					instance[0x8d8 - 0x8a4];
@@ -109,6 +111,18 @@ struct device_info {
 	int						result;
 	char					address[0x400];
 	int						version;
+};
+
+struct item_attributes {
+	char					_pad0[0x105];
+	char					title[0xf9];
+	char					artist[0xf9];
+	char					album[0xf9];
+	char					track_number[0xf9];
+	char					total_number[0xf9];
+	char					genre[0xf9];
+	char					duration[0xf9];
+	int						result;
 };
 
 struct player_setting {

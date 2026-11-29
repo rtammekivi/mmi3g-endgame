@@ -78,6 +78,7 @@ Boundaries read from literals that `.rodata` holds twice, from `@GOTOFF` calls a
 
 - `responses.c`: `processMediaCtrl_GetMediaPlayers`, `_SendCommand`, `_GetConnectionState`, `_GetMediaState`.
 - `deviceinfo.c`: `processMediaCtrl_GetDeviceInfo`.
+- `itemattr.c`: `processMediaCtrl_GetItemAttributesInfo`.
 - `settings.c`: `processMediaCtrl_GetMediaPlayerSettings`, `processMediaCtrl_GetRole`.
 - `instances.c`: `processMediaCtrl_SetMediaPlayerSettings`, `processMediaCtrl_GetMediaInstances`, `processMsgRESP`,
   `str2MediaSState`, `str2Command`, `processMsgCTRL`, `processMsgABRT`.
@@ -118,6 +119,12 @@ Verified (the functions are in C):
     connected flag. Without a `devctlData` buffer: 6.
   - `_GetDeviceInfo`: `result` (stored), `name` (string, 0x400), `address` (string, 0x400), `version` (integer).
     Each missing field is logged and the rest is still read.
+  - `_GetItemAttributes` (the metadata of command 17): `result` (identifier, `str2mediaResult`, to the buffer at
+    0x7d4) and seven strings, each copied into a 249-byte field of the `devctlData` buffer: `title` (0x105),
+    `artist` (0x1fe), `album` (0x2f7), `track_number` (0x3f0, and `atoi` of it to the driver state at 0x88c),
+    `total_number` (0x4e9, `atoi` to 0x890), `duration` (0x6db, as the stack sends it, a string), `genre` (0x5e2).
+    A missing field is logged (level 5, `result` level 2), the others are still copied, and the return value is 1;
+    without a buffer 6. Nothing is cleared first: a field the reply lacks keeps what the caller put there.
   - `_GetMediaPlayerSettings`: `result` (stored), `value` (integer). `_SetMediaPlayerSettings`: `result` (stored).
   - `_SendCommand`: `result` read, unused (twice: the second pass hands `str2mediaResult(result)` to
     `handle_SendCmd_RESP`). `_SetEventDestination`: `result` read, unused.
@@ -215,6 +222,9 @@ Read from asm (the `str2*` tables, the driver unit):
   `GCFStruct_Add*`/`Append*` calls that each log and set `ret = -1`, then `GCFCreator_Create` in any case, and the
   `GCFStruct_FreeGCFStruct` after the outer `if`. `char dest[50] = ""` uses the 256-byte `""` constant that
   `sendInfoGCF` emitted first: constants are shared by string length and bytes, not by array size.
+- `if (info == 0) { ret = 6; } else { ... }` and its mirror `if (info != 0) { ... } else { ret = 6; }` give the
+  same blocks but other registers (`processMediaCtrl_GetItemAttributesInfo` has the first, with `ret` declared
+  before the output pointers; `dev` then gets no register and lives in the frame).
 - `waitResponse`: the result is a second variable set in both arms of the final `if`/`else`.
 - A local gets its frame slot where its address is first taken, in source order (arrays where they are declared),
   so the slot offsets give the order of the `&var` uses and the zeroing stores at the top give the declaration
