@@ -1110,39 +1110,3 @@ noted. Halfword and line counts are the size of the difference.
   wrapper tried. As a diagnosis only, `--param max-cse-path-length=9` gives the original's zero, copy, d and malloc
   registers (the copy loses 10 uses that cse adds through its longer path), so the original's cse path to the
   helper is one branch shorter than ours; the 0xd3c spill stays even then, through all zero-store orders.
-- a2dp_sinkProfileInit (081d95a4, AudioSourceN into a2dp_sinkInit) and its twin a2dp_srcProfileInit (081d9c6c,
-  AudioSinkN into a2dp_srcInit), C in out/wip: everything but the loop init matches (frame of 104 bytes, loop
-  body). The entry parse is a flat `if (...) ok = 0; else if (...) ok = 0; ...` ladder with one test per field
-  (an `&&` chain lets cse merge the function and section addresses across the body and spills `ok`/`idx`). The
-  AudioXN loop through the Init call is a `static inline int` helper `(cfg, sec, n)` returning `ok`, called with
-  `a2dpconf_current, sec_a2dp, a2dp_count[1]` ([0] for src) and tested `!= 1` for `ret = 5`: the inlined `sec`
-  copy keeps the Config_GetInt section address in r11 and `&a2dpconf_current` in r13. The additional-endpoint
-  part sits inside the `else` of the GetValueStringDef test, so that failure and `ok != 1` share one `ret = 5`
-  block. The count tests end `else if ((r = count & 1) != 1) { int half = count >> 1; loop } else ret = 5;`, which
-  keeps `cmp/eq #1` and puts the shared `ret = 5` before the exit (`(count & 1) == 1`, `% 2`, `!= 0`, signed `count`
-  fold to `tst`). The whole body sits in `if (a2dp_sinkActive != 1) { ... } else ret = 8;` (srcActive for src):
-  the `ret = 8` block then lies far behind the test, sh `split_branches` turns the `bt` into `bf.s; bra`, reorg
-  moves the owned `mov #8` into the `bra` slot, and the count <= 0 branch finds no earlier `bra` to the join, so
-  it goes to ret = 3's as in the original. With that and the `&i` variant below, both twins differ only in the
-  loop's `i = 0`:
-  - The loop's `i = 0`: the original stores it from `ret`'s r12. Ours reloads a `mov #0,r0`, and that one extra
-    reload shifts reload's round-robin, so the first two GetIntArrayItem calls load the function address into the
-    other one of r1/r2 and the latch and Init call use r0 instead of r2 as the frame base. cse keeps a constant
-    over an equal register, and cse2 turns a purged `i = ret` back into `i = 0`; the slot (after `n` and `cfgs`)
-    still says `i` is a spilled pseudo.
-    A dummy `&i` through an inline (`*p = 0` for the init, or a read in the test, the latch or the sprintf
-    argument) gives the original's call and latch registers (0.985). But the loop test's load then stays in a
-    register around the loop (`mov #0,r6` and `mov r0,r6` copies). A real stack `i` (volatile) moves the frame.
-    `ret = 0` before the helper call (cse drops it) and a do/while with an `if` guard also tried.
-    When cse does not know `ret` is 0 at the loop (`--param max-cse-path-length=3` as a diagnosis, with the
-    helper starting `i` from a parameter fed `ret`), the init becomes the original's `mov.l rX,@(32,r1)` and
-    `cmp/ge rN,rX` pair. But the zero stores before the calloc then lose r12 too. So the original's cse knew
-    `ret` = 0 at those stores and not at the init, which is in the same block. A `(set i ret)` from the addressof
-    purge that cse2 can't fold would do that, so cse2's path to that block is probably cut. `unsigned` `i`,
-    `int i = 0` at the declaration, `for (i = 0, c = cfgs; ...; i++, c++)` and a `while` loop give no change.
-    With the `ret = 8` fix in place: `i` started from a helper parameter fed `ret` (with and without `&i`), a
-    `goto` into a bottom-tested loop, a label loop (`again: if (i < n) { ...; goto again; }`), `if (ret == 0)` or
-    `ret != 0 ||` around the helper call, the LL_init pair as separate tests or as `goto` to the helper's
-    `ret = 5`, and `--param max-cse-path-length` 2-11 all keep `mov #0,r0` (or get worse). cse1 already knows
-    `start` = `ret` = 0 at the init, so a parameter alone cannot carry `ret` into it; the init would need a merge
-    label between the calloc and the loop that no pass removes before cse2.
