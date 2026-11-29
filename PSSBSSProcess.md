@@ -908,9 +908,6 @@ noted. Halfword and line counts are the size of the difference.
   swap r9/r10 and `f14` takes the zero instead of the known-zero `f08`. All 96 combinations of `zero`/0 at the
   store sites, `f14 = s->f08` and the declaration order were tried. The other GPhoneSms request handlers
   (081a7a18-081a8690) start with the same prologue zero.
-- BssGap_DeInit (081a94e0, C in out/wip/BssGap_DeInit.c): only the register choice; `ret` gets r12 and `h` r11
-  where the original has them the other way round. A `struct Svc **p = h` copy, the declaration order, an `if (h)`
-  nest, `void **h`, a second loop counter and `svc_running = ret` don't change it.
 - BssGap_ExecDeviceSearchS1 (081ad6f8, 2 halfwords, C in out/wip/BssGap_DeviceSearchS1.c): the original stores
   `msg.c = 0` before `add r8,r1` for the `g->inqA` address; ours after. Loading `inqA`/`inqB` into temps first gets
   this close; no order of the eight statements matches.
