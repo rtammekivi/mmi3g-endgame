@@ -598,9 +598,11 @@
 08100f14 src/PSSBSSProcess/RcssSwDl_QueueRead.c
 08101018 src/PSSBSSProcess/bths_dld_init.c
 0810114c src/PSSBSSProcess/bths.c .rodata=082efd88
-081017ec src/PSSBSSProcess/bths_xmio.c
+08101790 src/PSSBSSProcess/bths_xmio.c
 08101880 src/PSSBSSProcess/bths_nextField.c
 081018d4 src/PSSBSSProcess/bths_parseInfo.c
+081019e8 src/PSSBSSProcess/bths_parseImage.c
+08101ae0 src/PSSBSSProcess/bths_parseProgress.c
 08101b98 src/PSSBSSProcess/bths_xmodem.c
 08101cc4 src/PSSBSSProcess/xmodem_sendBlock.c
 08101d64 src/PSSBSSProcess/xmodem_send.c
@@ -4130,6 +4132,7 @@
 08200ebc src/PSSBSSProcess/bt_cfgGetString.c
 08200f2c src/PSSBSSProcess/bt_addrClear.c
 08200f48 src/PSSBSSProcess/bt_isValidUtf8.c
+08200fc4 src/PSSBSSProcess/btmgr_writeSupervisionTimeout.c
 08201044 src/PSSBSSProcess/bt_evToState.c
 08201074 src/PSSBSSProcess/btmgr_devAdd.c
 082010f0 src/PSSBSSProcess/btmgr_devFind.c
@@ -4501,6 +4504,7 @@
 082263e8 src/PSSBSSProcess/obcli_closed.c
 08226778 src/PSSBSSProcess/btio_cb.c
 08226914 src/PSSBSSProcess/btio_cbClose.c
+082269ac src/PSSBSSProcess/btio_devResume.c
 08226a20 src/PSSBSSProcess/btio_devFlush.c
 08226b9c src/PSSBSSProcess/btio_devRelease.c
 08226e20 src/PSSBSSProcess/btio_txKick.c
@@ -4638,10 +4642,13 @@
 0823aae0 src/PSSBSSProcess/libpm/_pm_connect.c
 0823abe0 src/PSSBSSProcess/libpm/pm_valid_hdl.c
 0823ac00 src/PSSBSSProcess/libpm/_pm_pathname.c .rodata=0839ce88
+0823acc0 src/PSSBSSProcess/libpm/pmd_activate.c
+0823ada0 src/PSSBSSProcess/libpm/pmd_attach.c
 0823af40 src/PSSBSSProcess/libpm/pmd_power_null.c
 0823af60 src/PSSBSSProcess/libpm/pmd_attr.c
 0823b140 src/PSSBSSProcess/libpm/pmd_lock.c
 0823b5c0 src/PSSBSSProcess/libpm/pmd_handler.c
+0823b700 src/PSSBSSProcess/libpm/pmd_power.c
 0823b8e0 src/PSSBSSProcess/libpm/pmd_setmode.c
 0823bac0 src/PSSBSSProcess/libps/drv_ps_obj_id.c .rodata=0839ce98
 0823bda0 src/PSSBSSProcess/libps/ps_obj_close.c

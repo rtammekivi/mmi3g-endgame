@@ -592,7 +592,8 @@ the old-SDK one (test-dev-nvram, ipc-test).
      setup it blocks scheduling of those moves; place it after the call.
    - A pointer parameter overwritten in place (`add #124,r10; mov.l @(40,r10)`) where the original keeps it and
      builds the address in another register (`mov r10,r1; add #124,r1`) needs a later use, not a register pin:
-     `asm volatile ("" : : "r" (p));` before the final `return` (RcCtrl `*SCO_Call`). Non-volatile
+     `asm volatile ("" : : "r" (p));` before the final `return` (RcCtrl `*SCO_Call`); the same use of a result that
+     swaps call-saved registers with an address raises its global-alloc priority (btio_devResume). Non-volatile
      `asm ("" : : "r" (x));` gives finer control without a `sched2` barrier: placed after a test it keeps a dying
      scalar live so `regmove` copies it instead of clobbering it in place (`GCFLexer_NextToken`), and placed on a
      loaded value in one arm of an `if`/`else` it stops `flow2` crossjumping from merging that arm's tail into the
@@ -665,6 +666,15 @@ the old-SDK one (test-dev-nvram, ipc-test).
    - A byte of a struct array field loaded above a store to another field of the same struct is a component ref
      (`s.a[2]`): alias analysis proves them apart and sched2 hoists it. Read through a pointer
      (`GET16(&s.a[2], 0)`) and it stays after the store.
+   - A word store to one global that sched2 issues among byte stores to another global array, where the original
+     keeps it after them, means the bytes go through a pointer assigned right before them (`b = buf; b[0] = ...`);
+     the array itself lets MEM_EXPR prove them apart (btmgr_writeSupervisionTimeout).
+   - A counted loop entered with a `bra` straight to its call, whose back edge goes to a counter test that sits above
+     the call, with `i = 0` already in its register for the entry guard: the call is the `while` condition and the
+     count test a `break` inside (`i = 0; if (p == 0 || n <= i) return -1; while (f(p++) != 0) { if (++i >= n)
+     break; ... }`, bths_xmRecv).
+   - A byte store into a frame array at `r14` with the index in `r0` (`mov rK,r0; mov.b r1,@(r0,r14)`) is
+     `buf[k++] = c;`; `buf[k] = c; k++;` puts the frame pointer in `r0` (bths_parseImage).
    - A value built straight into `r5`/`r6` and never used locally is one more call argument than the prototype has. It
      may not show at all: a pseudo already in `r4` at an argument-less call (`bsrf; nop`) is an argument too, and its
      `r4` preference shifts the neighbours' registers (`bssSendDone(transport.txPacket)`). A local the original keeps
@@ -1160,6 +1170,12 @@ the old-SDK one (test-dev-nvram, ipc-test).
      the later one's log call. When the original instead branches back from the later block into the earlier one's
      log call, the later block ends in its own `cleanup(); return -1;`. That tail merges into the `fail` code first,
      and only then does the block's jump find the earlier copy.
+     Two `switch` cases ending in the same call and `== -1 ? errno : X` test merge backwards into the earlier case
+     when both are written `return f(...) == -1 ? errno : X;`; as `if (f(...) == -1) return errno; return X;` the
+     earlier case jumps forward (libpm pmd_power, GCC 2.95).
+   - Fields the original addresses from the struct base (`mov r8,r1; add #66,r1`) while their neighbours go through
+     a member pointer (`ev = &pmd->event; ev->sigev_coid`) are named through the base in the same call
+     (`pmd->event.sigev_priority`; libpm pmd_activate, GCC 2.95).
    - A result variable that lands one register higher than the original's (r3 for r2, r9 for r8) usually conflicts
      with temporaries in a success block: put `ret = 0;` after the counter updates or calls there, not before, so
      its live range starts where the original's does (avrcp_connGetElementAttrs).
