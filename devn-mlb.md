@@ -9,8 +9,8 @@
   the function table and the option names) and has no `.text` section: `.rela.data` lists libdrvr's
   `nic_drvr_opts` relocations before these.
 - Spans: driver `0x2040`-`0x75c0` (`io_net_dll_entry` init at `0x44e0`, functions at `0x2200` and `0x6e60` only
-  reached through pointers), mutex/thread/trace `0x75c0`-`0x9360`, libdrvr `0x9360`-`0x9f38` (`libdrvr/nic.s`,
-  written out from the firmware: QNX 2.95 code, `nic.o` of the 6.3.2 SDK's `libdrvrS.a`), libgcc
+  reached through pointers), mutex/thread/trace `0x75c0`-`0x9360`, libdrvr `0x9360`-`0x9f38` (`libdrvr/nic.c`,
+  `nic.o` of the 6.3.2 SDK's `libdrvrS.a`), libgcc
   `0x9f40`-`0xa690`, libc `hwi_find_item` (with `match_item` at `0xa6a0`), `hwi_find_tag`, `hwi_off2tag`, slog
   `0xa900`-`0xad4c`, `__hwi_base`, `__hwi_find_string`. The first function (`0x2040`) is scheduled `-O2` code
   without a frame pointer.
@@ -64,3 +64,7 @@
   The original's pulse test reads as `if (code == ev || npkt == NULL) { if (npkt == NULL) { dequeue } if (npkt !=
   NULL) { send } }` (`movt`/`or`, `cmp/pl`, `npkt` kept on the stack); written that way the blocks move further
   from the original than with the `continue` form.
+- `mlb_tx_thread`, flags: `txthread.c` holds only this function, so any flag could go on the unit, but none of 45
+  tried (`-fno-*` for cse, gcse, crossjumping, scheduling, loop, rerun, aliasing, force-mem, block reordering and
+  alignment; `-freduce-all-givs`, `-frename-registers`, `-Os`/`-O1`/`-O3`) brings more halfwords in line than the
+  build's flags.
