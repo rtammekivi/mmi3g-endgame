@@ -13,7 +13,7 @@ int mp4_select_tracks(void *f, unsigned *ids, unsigned char *count)
     unsigned n;
     void *cur = 0;
     unsigned i;
-    if (mp4_track_count(f, &n) != 0)
+    if (__builtin_expect(mp4_track_count(f, &n) != 0, 0))
         return 0x8000000a;
     for (i = 1; i <= n; i++) {
         int en = 0;

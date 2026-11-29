@@ -432,6 +432,7 @@
 080e2240 src/io-media-nvidia/nv_ptr_queue_put.cc
 080e2300 src/io-media-nvidia/enc_audio_source_queue.cc
 080e2b60 src/io-media-nvidia/nv_vdev.cc
+080e2c80 src/io-media-nvidia/nv_vdev_configure.cc
 080e2d40 src/io-media-nvidia/nv_vdev_query.cc
 080e30e0 src/io-media-nvidia/nv_buf_queue.cc
 080e3920 src/io-media-nvidia/nv_stream_src.cc
@@ -451,6 +452,7 @@
 080e8ba0 src/io-media-nvidia/demux_raw_thunks.cc
 080e9120 src/io-media-nvidia/nv_raw_src_open.cc
 080e9580 src/io-media-nvidia/nv_ts_src.cc
+080e95c0 src/io-media-nvidia/nv_ts_seek.cc
 080e9760 src/io-media-nvidia/nv_ts_src_ops.cc
 080e99e0 src/io-media-nvidia/nv_ts_src_ctl.cc
 080e9c60 src/io-media-nvidia/nv_ts_src_probe.cc
@@ -558,6 +560,7 @@
 0811aec0 src/io-media-nvidia/nv_asf_codec_name.cc
 0811af80 src/io-media-nvidia/nv_asf_guid_data.cc
 0811b040 src/io-media-nvidia/nv_asf_content_desc.cc
+0811b2a0 src/io-media-nvidia/nv_asf_ext_content.cc
 0811ba40 src/io-media-nvidia/nv_asf_content_enc.cc
 0811bc20 src/io-media-nvidia/nv_asf_obj_bytes.cc
 0811c6a0 src/io-media-nvidia/nv_asf_guid_name.cc
@@ -577,6 +580,7 @@
 08121260 src/io-media-nvidia/nv_es_demux_reset.cc
 08121da0 src/io-media-nvidia/nv_es_seek.cc
 08121e80 src/io-media-nvidia/nv_es_demux.cc
+08122080 src/io-media-nvidia/mp4_select_tracks.cc
 081224c0 src/io-media-nvidia/nv_mpeg_ps_parser_open.cc
 08122680 src/io-media-nvidia/nv_mpeg_ps_parser_reset.cc
 08122760 src/io-media-nvidia/nv_mpeg_ps_parser_start.cc
@@ -595,6 +599,7 @@
 08125480 src/io-media-nvidia/nv_ps_stream_set_position.cc
 08127360 src/io-media-nvidia/nv_ps_stream_lpcm.cc
 08128520 src/io-media-nvidia/nv_ps_stream_tcf.cc
+081297e0 src/io-media-nvidia/nv_ps_stream_pts.cc
 0812a960 src/io-media-nvidia/nv_h264dec_init.cc
 0812acc0 src/io-media-nvidia/nv_h264dec_fwd.cc
 0812ae80 src/io-media-nvidia/nv_h264dec_ops.cc

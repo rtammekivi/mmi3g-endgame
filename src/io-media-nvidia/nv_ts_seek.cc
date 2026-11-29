@@ -1,4 +1,4 @@
-/* asmtree-cflags: -gcc=q3.3 -O2 -fomit-frame-pointer -frename-registers */
+/* asmtree-cflags: -gcc=q3.3 -O2 -fomit-frame-pointer -frename-registers -fno-strict-aliasing */
 /* asmtree-syms: __udivdi3_i4=0x08045bac */
 struct NvTsPos {
     long long pos;
@@ -75,7 +75,7 @@ int nv_ts_seek(NvTsSrc *s, long long t, long long *out)
     if (s->t.start == 0)
         return 0x8000000a;
     unsigned long long pos = s->i.rate * t / s->t.start;
-    if (pos < s->i.first) {
+    if (__builtin_expect(pos < s->i.first, 1)) {
         pos = s->i.first;
     } else {
         if (pos > s->i.last)

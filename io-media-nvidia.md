@@ -352,10 +352,8 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   0x82b8c84).
 - The declaration order of member-pointer locals (`nv_adec_get_info.cc`: `m`, `t`, `p`) picks which of two
   scratch registers gets each address temporary, even when the locals are used in another order.
-- `FUN_080e2c80` (vdev configure, `src/io-media-nvidia/park/nv_vdev_configure.cc`): as member `NvVdev::configure`
-  with `goto fail`, normalized-identical but for 4 prologue lines: the original copies `this` to r9 then r10 and adds
-  64 to r10; ours puts `this + 64` in r9. Free-function forms, locals, casts, an inline `reset()`, `void` release
-  and regmove/schedule/gcse/rename flags don't help.
+- Vdev configure (`nv_vdev_configure.cc`): member `NvVdev::configure` with `goto fail`; the success test
+  `__builtin_expect(r != 0, 1)` puts `this` in r9 and `this + 64` in r10.
 - `-fno-regmove` also fixes an early `sts.l pr` (`nv_buf_queue.cc`, `nv_ctl_stop.cc`).
 - NV source C++ (`nv_stream_src*.cc`, `nv_src_*.cc`): the `mov #-31; shld; tst` error test needs NV_FAILED on every
   test in the function, the first too (`__builtin_expect(NV_FAILED(r), 1)` on early returns), since combine folds
@@ -388,9 +386,8 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   `T **`; `if (t != A) { if (__builtin_expect(t != B, 0)) return err; v = ...; } else v = ...;` gives an out-of-line
   block plus shared store; merging conditions into one `||` gives a shared `mov #0,r0` exit.
 - `FUN_080e9260` (TS open/probe, `src/io-media-nvidia/park/nv_ts_open.cc`): flow decoded, ~490 lines off; the original
-  puts the first `open()` success path out of line and hoists `-31` into r9. `FUN_080e95c0` (TS seek,
-  `nv_ts_seek.cc`): 63 normalized lines; `this` in r14 and the `FUN_080e9c60` address rematerialised in the PCR loop
-  where ours hoists it and spills `this`. `FUN_080e97e0` (TS process, `nv_ts_process.cc`): a member with host inlines
+  puts the first `open()` success path out of line and hoists `-31` into r9. TS seek (`nv_ts_seek.cc`) needs
+  `-fno-strict-aliasing` and `__builtin_expect(pos < s->i.first, 1)`. `FUN_080e97e0` (TS process, `nv_ts_process.cc`): a member with host inlines
   and a `{ Fail(r); goto out; }` per site is 19 raw lines off: the original loads demux after rp/rlen before `parse`.
   `-fno-strict-aliasing` fixes that but breaks the NvPtr release order.
 - `FUN_080ebb60` (PS trick-play process, `src/io-media-nvidia/park/nv_ps_src_process.cc`): blocks match; the original
@@ -499,9 +496,9 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   separate declaration once used three or more times. libgcc helpers are `.set` aliases (`__ashldi3, FUN_08295020`),
   not asmtree-syms.
   Object parsers whose original copies the object pointer before the last field `add` take it as `T *const o`
-  (`nv_asf_codec_name.cc`, `nv_asf_content_desc.cc`, `nv_asf_guid_name*.cc`). Parked in `src/io-media-nvidia/park/`,
-  all a few instructions off: `FUN_0811b2a0` (`nv_asf_ext_content.cc`, `this` in r9 vs r10),
-  `FUN_0811b6c0`/`FUN_0811b860` (`nv_asf_bitrate.cc`, an inline u16 read into a stack local and argument order
+  (`nv_asf_codec_name.cc`, `nv_asf_content_desc.cc`, `nv_asf_guid_name*.cc`); extended content
+  (`nv_asf_ext_content.cc`) has `__builtin_expect(r == 1, 0)` on its first test. Parked in
+  `src/io-media-nvidia/park/`, all a few instructions off: `FUN_0811b6c0`/`FUN_0811b860` (`nv_asf_bitrate.cc`, an inline u16 read into a stack local and argument order
   before `ReadAStr`), `FUN_0811c8a0` (`nv_asf_priorities.cc`, `mov #2,r0` order, set before scheduling).
   `-fno-regmove` fixes objects whose original computes a field address afresh for the last call
   (`nv_asf_obj_bytes.cc`).
@@ -514,7 +511,8 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
 - NV ES demux (`NvEsDmx`, `nv_es_*.cc`): `NvEsInfo` (88 bytes) at 0, name 0x58, need_hdr 0x70, mode 0x84, per-stream
   obj 0x90, rate 0xa0 (float), type 0xa8 (5 = closed), eos 0xc0, pos 0xd0. `Reset()` needs `throw()` or the ctor gets
   SjLj. `FUN_081211a0` (Read, `src/io-media-nvidia/park/nv_es_demux_read.cc`): `p`/`this + 64` swap r8/r9.
-  Seek (`nv_es_seek.cc`) takes `NvEsDemux *const d`. `FUN_08122080` (MP4 track select, `park/mp4_select_tracks.cc`): `count` pointer in r12 vs r14.
+  Seek (`nv_es_seek.cc`) takes `NvEsDemux *const d`; MP4 track select (`mp4_select_tracks.cc`) has
+  `__builtin_expect(mp4_track_count(f, &n) != 0, 0)`.
 - CNvMpegPsParser (vtable 0x82b2378, `nv_mpeg_ps_parser_*.cc`, `nv_ps_parser_*.cc`): sink at 0x190, state 0x198, input
   buffer 0x1a0 (0x800), 64-bit times 0x9bc-0xa04, video streams 0xae8 (8 x 32), audio 0xbe8 (28 each). Parked, best
   drafts in `src/io-media-nvidia/park/nv_mpeg_ps_parser.cc` and `park/nv_ps_parser.cc`: `FUN_08122780` (Init: `cur_off`
@@ -530,8 +528,8 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   original's `NV_SUCCEEDED(r)` after some calls is `not; mov #-31; shld; tst` where every spelling tried gives
   `not; cmp/pz`: parked `FUN_08128560` (find, `park/nv_ps_stream_find.cc`), `FUN_08129bc0` (MPEG-2 PES header,
   `park/nv_ps_stream_mpeg2_header.cc`). Also parked: `FUN_08128c40` (system header, shared 0x8000000a/0x80000013
-  exits), `FUN_081297e0` (ReadPts, `out`/`p[4]` swap r10/r11), `FUN_08129900` (MPEG-1 header, ~290 lines: `b == 0xff`
-  becomes a signed compare).
+  exits), `FUN_08129900` (MPEG-1 header, ~290 lines: `b == 0xff` becomes a signed compare). ReadPts
+  (`nv_ps_stream_pts.cc`) has `__builtin_expect(..., 0)` on the first marker-bit test.
 - CNvH264dec (`nv_h264dec_*.cc`, vtable d_082b29cc; bases at 0, thread +4, interface +68): owner 72, decoder 76,
   event 80, free queue 88, message queue 92, params[11] 0x8c, flushing 184. `__builtin_memset` on params gives the
   alternating zero stores; queue instances want `q->buf[q->wr] = *v; q->wr++;`. `FUN_0812ad20` (SetParam,
