@@ -126,11 +126,3 @@ Bodies spliced from `layout/srv-drvflsh.park`:
   `r3`, reloads `msg` into `r6` and `binary` into `r0`; ours gets `r12`/`r3`/`r6` with `state0` reused for it, and
   `r2` with a variable of its own (46 halfwords). Tried every declaration position, reusing `nleft`, `nbytes`,
   `status`, `device` and the loader `state`, the ternary and if/else `min` forms, `-=`, `< 1` and a `bool`.
-- `CHBMediaDrivePhilipsM5::uploadPagesTrackUpdPrgress` (0x0805d814) and `updateDriveFirmware` (0x0805e344):
-  2784/2308 bytes against 2864/2308, first drafts from the decompile with the firmware's strings, error codes and
-  exception table. Both save `fr12`-`fr15`; `updateDriveFirmware` passes `0` as the page count to both
-  `checkFileCRCAndCalcDriveCRC` calls and the firmware data starts 0x24 bytes into the file. With const
-  parameters, the malloc arm first and `buffer + 0x24` written at both calls, `updateDriveFirmware` differs only in
-  the "too old" arm: the firmware stores `mUpdateResult` then `result` and reloads `this` for the `-100` progress
-  store; that store order alone reuses `this` (4 bytes short), `result` first is 2 bytes short. Tried
-  `mUpdateProgress = -100`, chained assignments and `result = mUpdateResult`.

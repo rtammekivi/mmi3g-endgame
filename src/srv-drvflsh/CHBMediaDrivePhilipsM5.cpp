@@ -358,10 +358,10 @@ CHBMediaDriveSpecificImplBase::EHBDriveFirmwareUpdateResult CHBMediaDrivePhilips
         }
     } else {
         HBVERBOSE("Error during drive update: Firmware of the drive is too old!");
-        result = eUpdateError9;
         mUpdateResult = eUpdateError9;
-        setUpdateProgress(-1);
+        result = eUpdateError9;
     }
+    setUpdateProgress(-1);
     return result;
 }
 
