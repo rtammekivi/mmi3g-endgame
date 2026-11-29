@@ -415,6 +415,7 @@
 080df680 src/io-media-nvidia/nv_adec_start.cc
 080df700 src/io-media-nvidia/nv_adec_configure.cc
 080dfa00 src/io-media-nvidia/nv_adec_get.cc
+080dfc20 src/io-media-nvidia/nv_adec_get_info.cc
 080dfd60 src/io-media-nvidia/nv_adec_put_data.cc
 080dff80 src/io-media-nvidia/nv_adec_ext.cc
 080e0060 src/io-media-nvidia/media_enc_thunks.cc
@@ -467,6 +468,7 @@
 080ef660 src/io-media-nvidia/nv_mpa_src_seek.cc
 080f0140 src/io-media-nvidia/nv_mpa_src_release.cc
 080f0aa0 src/io-media-nvidia/nv_mpa_src_step.cc
+080f0ba0 src/io-media-nvidia/nv_mpa_src_rate.cc
 080f0d40 src/io-media-nvidia/nv_mpa_src_sync.cc
 080f1560 src/io-media-nvidia/nv_mpa_hdr_same.cc
 080f2940 src/io-media-nvidia/nv_aud_src.cc
