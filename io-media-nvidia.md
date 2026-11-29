@@ -661,10 +661,8 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
 - q3.3 C++. Members called by address from other objects keep their `FUN_` label via `__asm__` on the declaration.
   Real C++ dtors emit an extra D2 copy, so the decoder dtors are plain functions; D1 needs an empty `__asm__
   volatile("")` after its call. `bool v; if (x) v = true; else v = false;` gives movt/tst/movt where `x != 0` gives
-  negc. The codec-name strcmp chain needs `__builtin_expect(!strcmp(...), 0)` on each test.
-- Parked: `FUN_08144c00`/`FUN_08144d40` (mixer load/unload,
-  `park/dsp_mixer_load.cc`). Both put the final call's address in the last-freed callee-saved register (r10/r11)
-  where ours picks r6; the mixer prologue also orders `sts.l pr` before the guard literal load.
+  negc. The codec-name strcmp chain needs `__builtin_expect(!strcmp(...), 0)` on each test. The DSP usage
+  acquire/release (0x080b0660/0x080b07a0) return `int`.
 
 ## NVIDIA DSP mixer, watch and TI codec API (0x81450c0 on)
 

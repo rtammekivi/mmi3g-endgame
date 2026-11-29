@@ -710,6 +710,7 @@
 08144500 src/io-media-nvidia/dsp_codec_close.cc
 081446c0 src/io-media-nvidia/dsp_codec_instance.cc
 08144bc0 src/io-media-nvidia/dsp_mixer_dtor.cc
+08144c00 src/io-media-nvidia/dsp_mixer_load.cc
 08144e80 src/io-media-nvidia/dsp_mixer_gain.cc
 081450c0 src/io-media-nvidia/dsp_mixer_delay.cc
 08145540 src/io-media-nvidia/dsp_mixer_route.cc
