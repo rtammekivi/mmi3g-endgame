@@ -2,10 +2,11 @@
 #include "mediabt.h"
 
 static int iofsmediabt_sendcmdGCF(struct mediabt_dev *dev, int cmd, void *data, int nbytes) __asm__("FUN_00005b08");
-static int iofsmediabt_getItemAttr(struct mediabt_dev *dev, unsigned *handpath, struct item_attributes **attr)
-	__attribute__((used));
+int iofsmediabt_getItemAttr(struct mediabt_dev *dev, unsigned *handpath, struct item_attributes **attr)
+	__asm__("FUN_000061b0");
+__asm__("\t.hidden\tFUN_000061b0");
 
-static int iofsmediabt_getItemAttr(struct mediabt_dev *dev, unsigned *handpath, struct item_attributes **attr)
+int iofsmediabt_getItemAttr(struct mediabt_dev *dev, unsigned *handpath, struct item_attributes **attr)
 {
 	int ret = 0;
 	unsigned i;

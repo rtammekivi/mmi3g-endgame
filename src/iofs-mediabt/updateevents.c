@@ -18,15 +18,18 @@ static int iofsmediabt_updateEventQueue(struct mediabt_dev *dev, unsigned *handp
 #line 890
 		wms_log(dev, 5, __FUNCTION__, __LINE__, "adding track changed and metadata events to queue");
 		ret = iofsmediabt_getItemAttr(dev, handpath, &attr);
-		if (ret == 0) {
+		if (ret != 0) {
+#line 894
+			wms_log(dev, 2, __FUNCTION__, __LINE__, "unable to get item attributes");
+		} else {
 			index = atoi(attr->track_number) - 1;
 			duration = atoi(attr->duration);
 			memset(&ev, 0, sizeof(ev));
 			ev.u.track.index = index;
-			ev.u.track.flag = ret;
 			ev.type = 2;
 			ev.size = 21;
 			ev.u.track.duration = duration;
+			*(char *)&ev.u.track.flag = ret;
 			if (media_event_add(dev->playback->events, &ev, 21) != 0) {
 #line 909
 				wms_log(dev, 2, __FUNCTION__, __LINE__, "failed to add track changed event");
@@ -107,9 +110,9 @@ static int iofsmediabt_updateEventQueue(struct mediabt_dev *dev, unsigned *handp
 			}
 			memset(&ev, 0, sizeof(ev));
 			ev.type = 4;
-			ev.u.meta.attr = 9;
 			ev.u.meta.index = index;
 			ev.u.meta.duration = duration;
+			ev.u.meta.attr = 9;
 			strncpy(ev.u.meta.text, attr->duration, sizeof(ev.u.meta.text) - 1);
 			ev.size = strlen(ev.u.meta.text) + 0x49;
 			if (media_event_add(dev->playback->events, &ev, ev.size) != 0) {
@@ -120,9 +123,6 @@ static int iofsmediabt_updateEventQueue(struct mediabt_dev *dev, unsigned *handp
 				wms_log(dev, 5, __FUNCTION__, __LINE__, "added metadata event to queue, duration=%s",
 					attr->duration);
 			}
-		} else {
-#line 894
-			wms_log(dev, 2, __FUNCTION__, __LINE__, "unable to get item attributes");
 		}
 		dev->track_changed = 0;
 	}

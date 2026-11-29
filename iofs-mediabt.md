@@ -123,6 +123,10 @@ tables stay in the asm units until it is in.
 - `nowplaying.c`: `iofsmediabt_readnowplaying` (6024) and `iofsmediabt_stat` (6194) of the driver unit.
 - `getitemattr.c`: `iofsmediabt_getItemAttr` (61b0). `iofsmediabt_sendcmdGCF`, which it calls directly, is a
   hidden global `FUN_00005b08` in `driver.c`.
+- `updateevents.c`: `iofsmediabt_updateEventQueue` (63dc), calling `iofsmediabt_getItemAttr` as the hidden
+  `FUN_000061b0`. The failed `getItemAttr` arm comes first (line 894); the track entry's flag byte is stored
+  through `*(char *)&ev.u.track.flag` behind the four word stores (a plain member store is scheduled
+  differently), and the duration entry sets `attr` behind `index` and `duration`.
 - `pulse.c`: `iofsmediabt_pulse` of the driver unit (one `return` behind the `if`: two give the stack adjustment
   before the test).
 - `driver.c`: the start of the driver unit, `iofsmediabt_sendcmdGCF` and `iofsmediabt_info`. The unit's functions
@@ -609,13 +613,6 @@ Read from asm or from near-miss C (the driver unit):
   out: the `dev != NULL` arm first, `(dev = ...) == NULL`, a `do`/`while` loop, the `connected` store elsewhere in
   the loop, a second pointer for the callback stores, `ctx` with `, 0` or an `arg` parameter (57 words) or member
   assignments (1396 bytes), the declaration order.
-- `iofsmediabt_updateEventQueue` (63dc, 1952 bytes; `updateevents.c` gives 1948). With the object line `object
-  updateevents .text 000063dc 00006b7c .rodata 00013298 00013600` it compiles. The calls, constants, stores and
-  block order are the original's (failure logs in line, success logs out of line, the literals in the original's
-  order); the track entry's byte `+16` is the frame copy of `ret`, as in the original. `type` stored before `attr`
-  gives the original's hoisted attribute constant in r10. What differs: 768 instructions against 752 with fewer
-  pool words; in each out-of-line log the original puts the stack adjustment first (it lands in the delay slot of
-  the branch there), ours a register copy, and the first block keeps `dev + 0x11fc` in r4 (ours r13).
 
 ## Source shapes
 
