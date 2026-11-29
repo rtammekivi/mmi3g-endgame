@@ -117,6 +117,12 @@ struct fs_entry {
 	char					name[0x402];
 };
 
+struct fs_dirent {
+	unsigned				id;
+	unsigned				mode;
+	const char				*name;
+};
+
 struct fs_mount {
 	char					_pad0[0x34];
 	struct fs_node			*node;
@@ -138,6 +144,7 @@ void attr_close(struct fs_mount *mnt, struct fs_attr *a, int x, int y);
 void mcache_set(struct fs_mount *mnt, unsigned idx, int type, const void *data, int len);
 void notify(struct fs_attr *a);
 unsigned path_sum(const char *path);
+int copyuri(char *dst, int size, const char *src, const char *keep);
 int iofsmediabt_fs_node_get(struct fs_mount *mnt, struct fs_entry *ent, unsigned flags, const char *name);
 int iofsmediabt_playback_current(struct fs_mount *mnt, char *buf, unsigned size);
 void fs_log(const char *name, int level, const char *fmt, ...);

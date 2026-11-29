@@ -113,6 +113,8 @@ asm (see "Not matched yet"); its variables and tables stay in the asm units unti
   with `hier_getdir`'s type the `nlink++` store and the `w4` load of the new node are taken as non-overlapping
   fields and scheduled across each other. The parent index's middle byte is `attr << 3 >> 16 & 0xff`: GCC's
   `shl_and` form; `attr >> 13 & 0xff` folds into the `<< 24`.
+- `fs.c`: `iofsmediabt_fs_cpyfname` of the fs unit (built with sibling calls: it tail-calls `path_sum`). A name
+  starting with `.` is written as `%2E` through its own pointer, the copy pointer advances separately.
 - `test.c`: `iofsmediabt_test` (912c, the driver's test callback: logs `test function called`, returns 0).
 - `nowplaying.c`: `iofsmediabt_readnowplaying` (6024) and `iofsmediabt_stat` (6194) of the driver unit.
 - `pulse.c`: `iofsmediabt_pulse` of the driver unit (one `return` behind the `if`: two give the stack adjustment
@@ -480,6 +482,17 @@ Read from asm or from near-miss C (the driver unit):
   before the `hier_getdir` call or behind the first link read, the final `if`/`else` swapped (29), `int`
   link and table types, `hier_getdir`'s result as `fs_dir`'s node type, an unprototyped `mcache_set`,
   `-fno-optimize-sibling-calls`.
+- `wms_log` (588c, the whole log unit, 636 bytes; `log.c`, not built, gives 620): the varargs prologue differs and
+  nothing else. Our GCC turns the `add #-8` and DF store of each of `fr4`-`fr11` in `__builtin_saveregs`'s save
+  area into a pre-decrement (flow's `try_pre_increment`), the original keeps every add and gets the split's `add
+  #4; fmov fr10,@r8; fmov fr11,@-r8` per pair. With the original's 25 save instructions pasted into our `.s`
+  the function is identical, pool included. The same pre-decrement comes with `-O1`, `-Os`, the SJLJ 3.4.4 and
+  QNX's 3.3.6, and no 3.4.4 option keeps flow from it, so this is a difference of QNX's compiler. Read from it:
+  `level` against the state's `verbose` (an `unsigned short` at 0x8f0); without a device the text goes only to
+  `slogf(0x32000003, level, "AVRCP:%s(%d): %s", func, line, text)`; with one it goes there while `verbose >=
+  level`, and `CTRL INFO|ERRO IOFSMediaBT MSG='<func>(<line>) <text>';` goes to the stack through `send_Msg`
+  with `ERRO` for level <= 2, `INFO` for 3-5 and for higher levels while `verbose >= level`, when it fits 0x1000
+  bytes; `errno` is restored.
 
 - `iofsmediabt_timer` (8900, 2092 bytes; `timer.c` gives 2096 with every block in place). With the object line
   `object timer .text 00008900 0000912c .rodata 00013db8 00014124` and the strings line `timer 13b38

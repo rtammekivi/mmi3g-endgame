@@ -51,7 +51,7 @@ for name in "${objects[@]}"; do
     sibcall=-fno-optimize-sibling-calls
     case $name in
         slog) continue ;;
-        devio | mediafs) sibcall= ;;
+        devio | mediafs | fs) sibcall= ;;
     esac
     "$gcc/xgcc" -B"$gcc/" -m4 -ml -fno-leading-underscore -nostdinc -I"$QNX_INCLUDE" \
         -D__LANGUAGE_C -D_LANGUAGE_C -D__QNX__ -D__QNXNTO__ -D__unix__ -D__unix -D__ELF__ -D__SH__ -D__SH4__ \

@@ -198,6 +198,7 @@ object playitem .text 00010094 000104d0 .rodata 00017514 00017590
 object capabilities .text 000104d0 00010b28 .rodata 00017590 000176a4
 object addressed .text 00010b28 000112b8 .rodata 000176a4 0001782c
 object devio .text 000112b8 00011474 .rodata 0001782c 00017860
+object fs .text 00011474 000114fc .rodata 00017860 00017864
 object slog .text 00012a80 00012f20 .rodata 000178dc 000178e8 .data 00018bdc 00018be8
 gotwalk dynsym
 gotword 0000c478 resp
