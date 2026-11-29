@@ -1010,14 +1010,3 @@ noted. Halfword and line counts are the size of the difference.
   original gives case 1's bt_l2Respond sibcall its own epilogue and shares only the rxPdu/SendErr tail, while ours
   crossjumps Respond into the shared tail. An int return with `return bt_l2Respond(...)` gets 45 of 152 but leaves
   the other cases' calls as jsr. return/break, int/char and `else if` forms tried.
-- a2dp_srcInit (082047a8, C in out/wip/a2dp_srcInit.c): a2dp_sinkInit's C with the encoder's sizes (buffers of f1c,
-  q4 pool f20 x 2*f1c, q4.semB/q5.semA counted from f20, baseRate zeroed) gives the right code apart from
-  register allocation: the original gives the helper's zero r9 and the d copy r10 (ours r10/r9), d r11 and malloc
-  r12, keeps the `d + 0xd3c` base of outL/outR/running in r13 and spills the 0xc3c and 0xbfc bases, so MutexInit's
-  address stays in r13. Ours spills 0xd3c and keeps 0xc3c. Writing the malloc result through a local moves the
-  0xd3c base after the call as in the original; zero-store orders, `running` and `baseRate` at every position,
-  the pool callocs outside the helper, `int`/`unsigned` loop counters, declaration orders, a ternary or switch for
-  outMode, while/do rate loops, the buffer block as its own helper (void, int, inline, per-buffer) and a malloc
-  wrapper tried. As a diagnosis only, `--param max-cse-path-length=9` gives the original's zero, copy, d and malloc
-  registers (the copy loses 10 uses that cse adds through its longer path), so the original's cse path to the
-  helper is one branch shorter than ours; the 0xd3c spill stays even then, through all zero-store orders.

@@ -1481,7 +1481,9 @@ the old-SDK one (test-dev-nvram, ipc-test).
      else-if chain calls through one register while the block after the join reloads it means cse did not reach
      some arm: that arm's own load reaches the join, gcse gives up there. Sweeping the parameter shows which arms
      the original's paths covered; known-constant tests (`int g = 1; if (g == 0) return;`) each add one followed
-     jump. The CGMmePlaybackMainFSM triggers need none: their chain sits in a run-once loop (`bool done = false;
+     jump. When the original's path is one jump shorter, a dead test with a store in its arm
+     (`int ok = 1; if (ok == 0) { d->f40 = 1; return; }`) at the path's start uses up one slot; a bare `return`
+     arm adds none (a2dp_srcInit). The CGMmePlaybackMainFSM triggers need none: their chain sits in a run-once loop (`bool done = false;
      do { ...; done = true; } while (!done);`). The loop's top label still has its back edge when cse walks the
      path from the function start, so that path ends there and no arm knows the register of the first call; cse
      then folds the bottom test inside its own block, and the loop is gone before gcse. A flag set only before
