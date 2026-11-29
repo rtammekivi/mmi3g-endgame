@@ -142,6 +142,8 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   r11 in the original; ours r11, r13, r10, r12) and the spilled `i * 28` offset and `first` flag swap their slots
   (12 and 20). Declaring `cnt`/`first` last fixes the `cnt` slot. An explicit `*p++` cursor, a combined `continue`
   test and a local copy of `g` make it worse. The 6.5.0 `iomedia/events.h` has only event payloads, no graph layout.
+  A shared `nomem:` return (also for the `alloca` check), `||` for the two allocations or the two `continue` tests,
+  and `== 0` tests don't rotate the registers.
 - `FUN_08084800` (event graph filter removal, `src/io-media-nvidia/park/ev_graph_remove.c`, 2.95 `-O2`): identical
   but for the filter index (`ev_id_index`, r9 in the original) and the node index (`ev_node_index`, r10) swapping
   registers. Declaration order, initialisers, a comma expression for both calls and nesting the body under
@@ -162,6 +164,7 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   frame offset `0x8c0` in r12 and adds r14 at each call, and spills `sops` (frame 0x8dc). A plain `&diter` gives
   `sops` the register and a 0x8d8 frame. `int *dp = &diter` in the outer loop gets the frame and spills right but
   holds the full address. Assignment and declaration order, loop forms, `memcpy` and a one-element array don't help.
+  `ref`, `fmt` and `diter` in one frame struct (with `siter` inside or apart) don't keep the bare `0x8c0` either.
 - `FUN_08088960` (AOI config loader, `src/io-media-nvidia/park/aoi_load.c`, 2.95 `-O1`; `-O2` turns the first loop
   into a pointer walk): the original indexes the static table with the spilled `ret` slot (`mov.l @(4,r14),r0;
   mov.l @(r0,r1),r4`) where ours folds it to `@r1`, and reloads `strcmp` at each call where ours keeps it in a
@@ -170,6 +173,7 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
 - WMS (2.95 `-O2`): a shared `goto fail` vs an inline `return <err>;` per error block changes loop-invariant and CSE
   register choices, not only block layout; error-first blocks with their own unlock let cross-jumping merge arms the
   way the original does (`wms_stop.c`, `wms_set_resource.c`, `wms_poller.c`, `wms_wait_event.c`).
+  The first table read uses `ret`'s slot because CSE found `ret`'s pseudo holding the same 0 as the index.
 - `FUN_0808ace0` (cdda open, `src/io-media-nvidia/park/cdda_open.c`): identical but for the trailing-`/` strip loop.
   The original copies the hoisted `strrchr` address with `mov r11,r9` at the loop top and calls `jsr @r9` in the
   loop and after it; ours calls `jsr @r11`. `for (;;)`/`break`, if/else in the loop, a scoped loop variable, a
@@ -188,10 +192,14 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   `b & 6` as `mov #6,r1; and b,r1` and in `0808f6a0` copies `rate` into r8 and keeps `m25` in r5; ours uses `and
   #6,r0`. `(unsigned char)h[0]`, a `b = h[1]` local, declaration order, `&&`, other lsf spellings, `int b` and
   post-increment pointers don't help.
+  The original's `rate` lives in r8 and `m25` takes r5 after `rate` is copied out; ours keeps `rate` in r5 and puts
+  `m25` in r8. Moving `lsf` ahead of `layer`, a later `idx`, a `rate` copy and `sr >>= m25 ? 2 : 1` don't swap them.
 - `FUN_0808f5c0` (UTF-16 to UTF-8, `src/io-media-nvidia/park/utf16_utf8.c`): `*(short *)&c` and `src[0] |
   (unsigned short)(src[1] << 8)` fix the address-taken code unit and byte swap, but ours hoists the `0xf800`/
   `0xf000`/`0xfc0` masks out of the loop where the original reloads them, and the original keeps -6 in r8 (copy in
   r10) and -12 in r11. A union and `u` suffixes or casts on the masks don't help.
+  `do { } while (0)` around the swap, the three-byte store or the whole body, indexed `dst[n]` stores, and `unsigned
+  short t` don't stop the hoisting either; loop.c's cost test needs a longer loop body or a shorter mask lifetime.
 - `FUN_08090600` (recursive MPEG frame sync search, `src/io-media-nvidia/park/mpa_frame_sync.c`): loop strength
   reduction. The original keeps only `p` and `p + 1` as induction registers and reads `p[2]`/`p[3]` off `p`; ours
   also makes `p + 2`/`p + 3` induction variables, spills one (frame 76 vs 68) and shifts every register. A `p++`
