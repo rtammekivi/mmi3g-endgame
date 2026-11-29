@@ -7,6 +7,7 @@ struct sync_thread {
 
 int mss_syncplaylists(struct sync_ctx *c, uint64_t folderid);
 int mmpl_folders_set_synced(void *db, uint64_t folderid, int synced, int recursive, uint64_t stamp);
+unsigned id_list_build(char *buf, unsigned size, uint64_t *ids, unsigned n) __asm__("FUN_08171280");
 
 int mss_fsrecurse_syncplaylists(struct sync_ctx *c)
 {
@@ -33,4 +34,30 @@ int mss_fsrecurse_syncplaylists(struct sync_ctx *c)
     if (mmpl_folders_set_synced(c->db, folderid, 0, 4, ((struct sync_thread *)c->thread)->start) != 0)
         return 6;
     return 0;
+}
+
+unsigned id_list_build(char *buf, unsigned size, uint64_t *ids, unsigned n)
+{
+    char tmp[24];
+    char *p;
+    unsigned i;
+    int len;
+    char *s;
+
+    p = buf;
+    i = 0;
+    if (n) {
+        len = sprintf(p, "%llu", ids[i++]);
+        p += len;
+    }
+    for (; i < n; i++) {
+        len = snprintf(tmp, sizeof(tmp), "%llu", ids[i]);
+        s = buf - 2;
+        if ((unsigned)(p - s + len) > size)
+            break;
+        *p++ = ',';
+        memcpy(p, tmp, len + 1);
+        p += len;
+    }
+    return i;
 }

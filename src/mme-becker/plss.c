@@ -224,3 +224,48 @@ int plss_delete_playlistdata(void *db, uint64_t plid)
     args[0].data = &plid;
     return sql_exec(db, 246, "DELETE  FROM playlistdata WHERE plid=?1;", args, 1, NULL);
 }
+
+int plss_inaccuratize_playlists(void **db, uint64_t msid, char bymsid, uint64_t id)
+{
+    struct sql_arg args[2];
+    struct sql_arg *a1;
+    void *res;
+    uint64_t plid;
+    int rc;
+    int rows;
+    int i;
+    char *err;
+
+    args[0].idx = 1;
+    args[0].type = 1;
+    args[0].len = 8;
+    args[0].data = &id;
+    if (bymsid)
+        rc = sql_exec(db, 250, "SELECT plid  FROM playlists WHERE msid=?1   AND ownership=1   AND accurate=1;", args, 1, &res);
+    else
+        rc = sql_exec(db, 251, "SELECT plid  FROM playlists WHERE folderid=?1   AND ownership=1   AND accurate=1;", args, 1, &res);
+    if (rc == -1)
+        return rc;
+    a1 = &args[1];
+    a1->idx = 2;
+    a1->type = 1;
+    a1->len = 8;
+    a1->data = &msid;
+    rows = qdb_rows(res);
+    for (i = 0; i < rows; i++) {
+        plid = *(uint64_t *)qdb_cell(res, i, 0);
+        args[0].idx = 1;
+        args[0].type = 1;
+        args[0].len = 8;
+        args[0].data = &plid;
+        rc = sql_exec(db, 252, "UPDATE playlists   SET accurate=0 WHERE plid=?1   AND plid=(SELECT plid               FROM playlistdata              WHERE plid=?1                AND (fid=0                     OR fid NOT IN (SELECT fid                                      FROM library                                     WHERE msid=?2))              LIMIT 1);", args, 2, NULL);
+        if (rc == -1) {
+            do {
+                err = qdb_geterrmsg(*db);
+                mme_log(171, "plss_inaccuratize_playlists", 383, 0, "Could not mark playlist with ID %llu inaccurate: (qdb error: %s)", plid, err ? err : "null");
+            } while (0);
+        }
+    }
+    qdb_freeresult(res);
+    return rc;
+}

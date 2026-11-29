@@ -3398,6 +3398,14 @@ section 5 hold the earlier ones.
   giving the result its own variable (`r = ...` in both arms, then the sign and return on r). A reused constant
   register (the compare's 15 for `m & 15`) then needs the `m &= 15;` statement before the table load
   (wav_alaw_to_linear, -O2).
+- `mov buf,r1; add #-2,r1; sub r1,p` where every single-expression form (`p - (buf - 2)`, `p - &buf[-2]`) folds
+  to `p + 2 - buf`: the pointer was its own statement, `s = buf - 2;` then `p - s`. fold reassociates only within
+  one tree, and the RTL passes leave the pointer subtraction alone; the extra uses of buf also restore its
+  register priority (id_list_build).
+- Callee-saved registers permuted with the code otherwise equal, around a qdb error log: write it as the
+  `do { err = qdb_geterrmsg(db); mme_log(..., err ? err : "null"); } while (0);` macro the other qdb logs use.
+  The `do`'s loop notes raise the loop depth that weights the references inside it, which reorders global
+  allocation (plss_inaccuratize_playlists).
 
 ### GCC 3.3.5 `-frename-registers` (io-media-nvidia)
 

@@ -180,10 +180,6 @@ cobjects. "N/M off" counts differing halfwords of the function's M.
   loses the loop-invariant hoists (`&offset` spill, `r9 = 0x90`). `goto cancelled` into check 3 makes the loop
   invalid. Wrapping checks or the second `sql_exec` in `do { } while (0)` fixes c's register (any two wrappers) but
   moves every block out of line.
-- id_list_build (FUN_08171280, between `mss_fsrecurse_syncplaylists.c` and `db_list_delete.c`): "%llu" comma-joined
-  ids into a buffer. The original computes `p - (buf - 2) + len` (`mov buf,r1; add #-2,r1; sub`) before `cmp/hi size`;
-  every C form folds to `p + 2 - buf`, including `p - &buf[-2]` and reassociated sums. The registers differ too
-  (original buf r13, ids r12, n r11, p r9, len r8). `ids[i++]` with `i = 0` gives the fmt-before-`mov #1,r10` order.
 - mss_syncplaylists (08170d60, 163/496 off; with FUN_08170200 playlists_check_accurate and FUN_08170800
   playlists_sync it is one TU 08170200-08171140, `.rodata=08200528`, -O1). What matched: `id = 0; ms = 1; flags = 0`
   (`char ms`), `goto cancel`/`goto fail` into the loop's `return 0x85` and the `return 6` after `set_synced`,
@@ -200,7 +196,11 @@ cobjects. "N/M off" counts differing halfwords of the function's M.
   original `extra + (datalen + 8)` then `+ 7` in place, which shifts the dirent-extra loop's registers (casts and
   `char *` forms all combine to `+ 15`); and `return done != 0` loses its test because combine knows done is 0 or 1
   (the original keeps `tst; bf; mov #0; bra; mov #1`; `char`/`short` done, `== 1`, `> 0` and `? 1 : 0` change
-  nothing, `if (done) return 1; return 0;` reshuffles every register).
+  nothing, `if (done) return 1; return 0;` reshuffles every register). `if (done != 0) return 1; else return 0;`
+  gives the original's `tst; bf; mov #0; bra; mov #1` tail, but jump moves the two `return -1` blocks behind its
+  `bra` (338 off). `volatile done` gives `negc`; if/else into an `rc`, `?:` with typed constants, `!!`, `&& 1`
+  and `d == NULL && done` fold or change the frame. A separate `size_t sz`/`_Uintptrt` statement for the
+  `_DEXTRA_NEXT` sum breaks the loop's registers much more.
 - mss_audiocd_init (08173800, 14/240 off; `mss_audiocd.c` starts at 081739e0): matched so far are the `while (node)`
   loop with `if (s == NULL) return 1;` (a `break` lets expand_end_loop rotate memset/malloc into the exit test),
   `strlen(p) >= strlen("Slot-")` then `p += strlen("Slot-")`, `audiocd_slots = last = s;` and `name = s->graph =
@@ -217,11 +217,17 @@ cobjects. "N/M off" counts differing halfwords of the function's M.
   `conf_get.c`): a `for (node = xml_get_child(node); node; node = next)` loop leaves only the register permutation.
   The original has node r9, mme_log r10, verbose r11, &max r12, const 1 r13; with `MME_VLOG` ours puts node in r13,
   with plain `if (verbose > N) mme_log` (44 off) &max outranks it. No reference count fits all five. A separate `el`
-  variable, while/continue shapes, `register` and unsigned max/int len did not help.
+  variable, while/continue shapes, `register` and unsigned max/int len did not help. Mixing the forms helps: `MME_VLOG`
+  for the 799/809/816/827/879 logs and plain `if (verbose > 1) mme_log` for the eleven field logs leaves only node
+  and `&max` swapped (r12/r9, 14 off). The hoisted `r14 + 40` pseudo then has 23 refs over 1170 insns against
+  node's 17 over 1197; no single or paired flip of a log site, while/do loops, `unsigned max` or `int len` changes
+  that.
 - msx_find (FUN_08184960, 12 off), explore_session_add (FUN_08184aa0, 168 off), explore_get (181 off);
   `src/mme-becker/near/explore_get.c` is the whole TU. msx_find: path/i swap registers, and the original copies bestrate from best
   (`mov r12,r13`); statement-form inits, `bestrate = (unsigned)best`, `(unsigned)(best = NULL)`, declaration
-  orders and `int i` stay at 12 off. explore_session_add: the original keeps i in r8, moves the realloc-fail block before the loop and
+  orders and `int i` stay at 12 off. `MME_LOG`/`MME_VLOG` on both loop logs fixes the path/i swap, but loop.c
+  then hoists the mme_log address into r13 and bestrate is spilled (46 off); one wrapper alone is 54 off.
+  explore_session_add: the original keeps i in r8, moves the realloc-fail block before the loop and
   does not hoist `(len+255)&~255` or mme_log. explore_get: register permutation only (db r12, replysize/len r9, s r10,
   size r13); it needs a separate `np` for realloc and `len = strlen(s->path)` before need.
 
@@ -242,9 +248,6 @@ cobjects. "N/M off" counts differing halfwords of the function's M.
   `MME_VLOG` at any subset of sites, the 520 test nested, in `while (...) { ...; break; }` or in its own
   `do { } while (0)`, `rc = f()` on the calls (the copies are gone before loop.c runs), an inner `for (;;)` that
   breaks on the fstat failure, `>= 5`, `4 < verbose`, a cast and an `int lvl` local all leave it hoisted.
-- plss_inaccuratize_playlists (0819dda0, 7/176 off): db and rows swap r11/r12 (db 7 refs over 361 insns, rows 4 over
-  189). Declaration orders, loop forms, `rows = 0` and `return -1` changed nothing; moving `rows = qdb_rows()` above
-  the args setup fixes the registers but not the code order.
 - mediacopier_copy (FUN_081c0900, 2/853 off, `src/mme-becker/near/mediacopier_copy.c`): the last function of the
   `mediacopier.c` unit. Left: `case 5: done = 1;` stores through reload registers `mov #1,r1; mov.w 0x1050,r0;
   mov.l r1,@(r0,r14)` in the original, ours `mov #1,r0` with `r3 = r14 + 0x103c` and `@(20,r3)`, one insn longer;
@@ -297,7 +300,9 @@ cobjects. "N/M off" counts differing halfwords of the function's M.
   (+8), read (+0xc) and size (+0x1c) take and return `int64_t`; the cases go 1, 6/7, 2/0x11, 0x31 with the `%`
   rounding; `len = hdr.size; o->priv->rate = len;`. Left: before the switch the original keeps priv in r3 and copies
   it to r7 for `&fmt.format` (`mov r3,r7; add #24,r7`); regmove ties ours (`add #24,r3`). Switching on the field
-  directly, a priv or format local, `register`, casts, store orders and `-fno-regmove` did not move it.
+  directly, a priv or format local, `register`, casts, store orders and `-fno-regmove` did not move it, nor do
+  `*const` parameters, `f = &o->priv->fmt` placed later, or any single `-fno-*` flag (sched1 is not involved).
+  combine folds the switch's `f + 8` into `priv + 24` at the switch, where priv dies, so regmove ties it.
 - mpega_probe (0810aa00, with the `mpega_probe(s, 0)` wrapper 0810aca4; 66/352 off with `-O2 -fno-delayed-branch`):
   read returns `long long`, `n = size + 0xb44` is reused for the read result, a `fail:` label inside the
   `buf == NULL` block takes the later failures as `goto fail`, `if (tag <= 0x8000)` comes before the extension test
