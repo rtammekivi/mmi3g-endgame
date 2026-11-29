@@ -127,7 +127,10 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   (`mov r0,r9`) that nothing reads, and that register is the dead string parameter's. Ours drops the copy and
   shares the `mbuf_append` address across the two calls (PI), or swaps the parent and string registers (text).
   `r = ...; if (r == -1)`, `return r` after the free (CSE turns it into `-1`), and a live `r` chained through both
-  appends don't bring the copy back.
+  appends don't bring the copy back. The PI value is a second `mbuf` in a `pi` union member (offset 36, not the element `value` at 40), and
+  the free tail sits after the value append (`if (r == -1) { fail: xnode_free(n); return -1; }` with a `goto fail`
+  from the name append); that leaves only the copies and our shared `mbuf_append` address. `return r`, a `value`
+  copy and a block-scoped `r` don't add them.
 - `FUN_08081ae0` (UTF-16/32 text byte swap, `src/io-media-nvidia/park/mm_text_swap.c`): identical but for the
   original also saving r13, which nothing uses. The unused 8-byte frame is the `tmp[8]` array. Moving `d`/`p` to
   function scope, a `tmp[4]` plus an unused `int`, and the swap flag in `fcc` itself (that makes it `movt`) don't

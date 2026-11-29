@@ -20,6 +20,10 @@ struct xnode {
             int x18;
             struct mbuf name;
         } el;
+        struct {
+            struct mbuf name;
+            struct mbuf value;
+        } pi;
     } u;
     struct mbuf value;
 };
@@ -49,11 +53,17 @@ int xnode_add_pi(struct xnode *p, const char *name, const char *value)
     n = xnode_new(3);
     if (n) {
         if (name) {
-            r = mbuf_append(&n->u.name, name, 0);
-            if (r != -1 && value)
-                r = mbuf_append(&n->value, value, 0);
+            r = mbuf_append(&n->u.pi.name, name, 0);
             if (r == -1)
                 goto fail;
+            if (value) {
+                r = mbuf_append(&n->u.pi.value, value, 0);
+                if (r == -1) {
+fail:
+                    xnode_free(n);
+                    return -1;
+                }
+            }
         }
         n->root = p->root;
         tail = &p->u.misc;
@@ -63,7 +73,4 @@ int xnode_add_pi(struct xnode *p, const char *name, const char *value)
         *tail = n;
     }
     return 0;
-fail:
-    xnode_free(n);
-    return -1;
 }
