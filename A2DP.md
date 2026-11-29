@@ -1086,6 +1086,17 @@ Card 1098:
     command path lock `stop_mutex` themselves, so the dispatcher does not hold it at SETDEVICE or a command; that
     it does not hold it at the graph free either (the thread is joined there, and waits on `stop_mutex`) is assumed,
     as it is for the stock thread.
+  - SETDEVICE calls `mdev_open` without `bt_mutex`, as 3G+ does (`FUN_08054d28` calls its `mdev_open`,
+    `FUN_0808c540`, with no lock; that one locks and waits itself). It must not hold it: `mdev_open` (`0x0807de00`)
+    locks the mutex given to `mdev_create`, starts the notify thread (`0x0807e2c0`, which locks it, broadcasts once
+    it has its channel, and after that only signals the condvar per pulse), waits on the condvar and unlocks. The
+    graph's `bt_mutex` (`+0x2c`) is a plain mutex (attr 0 in `nVAudio_create`), so a caller holding it would have
+    it released under it. `mdev_get_info` (`0x0807d800`, a copy of the status at `+0x18` and a clear of the change
+    flags) also runs unlocked, as on 3G+: the status thread is not on the device then (state is 1, and it skips
+    the device while `state <= 1`; `attach_input` does not raise it), and the notify thread does not write the
+    status. No lock-order deadlock: SETDEVICE only takes `bt_mutex` alone (in `mdev_open` and `a2dp_avrcp_close`),
+    which under a held `stop_mutex` would still be the thread's order. What does need `stop_mutex` free is the
+    join in `a2dp_avrcp_close`, since the thread takes `stop_mutex` before it looks at `open` again.
   - Open: the thread holds `stop_mutex` and `bt_mutex` across the device calls, as on 3G+; a module call that waits
     for the stack (up to 30 s in `send_CMD`) blocks play, attach and commands for that long. A thread that ends
     because the device is gone leaves the path marked open until the graph is freed.
