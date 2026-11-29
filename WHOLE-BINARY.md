@@ -1170,6 +1170,9 @@ the old-SDK one (test-dev-nvram, ipc-test).
      the later one's log call. When the original instead branches back from the later block into the earlier one's
      log call, the later block ends in its own `cleanup(); return -1;`. That tail merges into the `fail` code first,
      and only then does the block's jump find the earlier copy.
+     Two `switch` cases ending in the same call and `== -1 ? errno : X` test merge backwards into the earlier case
+     when both are written `return f(...) == -1 ? errno : X;`; as `if (f(...) == -1) return errno; return X;` the
+     earlier case jumps forward (libpm pmd_power, GCC 2.95).
    - A result variable that lands one register higher than the original's (r3 for r2, r9 for r8) usually conflicts
      with temporaries in a success block: put `ret = 0;` after the counter updates or calls there, not before, so
      its live range starts where the original's does (avrcp_connGetElementAttrs).

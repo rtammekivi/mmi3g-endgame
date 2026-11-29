@@ -4635,6 +4635,7 @@
 0823af60 src/PSSBSSProcess/libpm/pmd_attr.c
 0823b140 src/PSSBSSProcess/libpm/pmd_lock.c
 0823b5c0 src/PSSBSSProcess/libpm/pmd_handler.c
+0823b700 src/PSSBSSProcess/libpm/pmd_power.c
 0823b8e0 src/PSSBSSProcess/libpm/pmd_setmode.c
 0823bac0 src/PSSBSSProcess/libps/drv_ps_obj_id.c .rodata=0839ce98
 0823bda0 src/PSSBSSProcess/libps/ps_obj_close.c
