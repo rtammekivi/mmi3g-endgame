@@ -2444,6 +2444,10 @@ section 5 hold the earlier ones.
   whatever its type. A zero store to a frame slot that the original issues ahead of such a load of the same type is
   a store to a member of a local struct (`struct { char *result; } resp; resp.result = 0;` in the `*_SendData_Call`
   functions), not to a plain local.
+- A store into a local event struct that the original issues ahead of its equal-priority neighbour (an independent
+  `add`, another field store) while a later load through a pointer follows can be a union member: a union field has
+  alias set 0, so the later load depends on the store and lifts its priority. `union { unsigned short op; } u;` in
+  bt_hciCoreEvent, `union { struct bt_ldev *dev; } u;` in bt_ldevRemove.
 - `mov rA,rB; add #64,rB` (a copy) where ours adds in place, with `rA` not used afterwards: the address was taken
   before the last use of `rA` in source order, so regmove could not reuse the register. A block-scope pointer
   declared first (`struct MCtrl_codec *codec = &inst->codec;` ahead of the other `inst->` stores) gives the copy;

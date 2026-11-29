@@ -1087,10 +1087,6 @@ noted. Halfword and line counts are the size of the difference.
   original gives case 1's bt_l2Respond sibcall its own epilogue and shares only the rxPdu/SendErr tail, while ours
   crossjumps Respond into the shared tail. An int return with `return bt_l2Respond(...)` gets 45 of 152 but leaves
   the other cases' calls as jsr. return/break, int/char and `else if` forms tried.
-- bt_hciCoreEvent (081ed320, C in out/wip/h3d): 2 halfwords; in the command-complete case the original stores e.op
-  before the `add #10` that walks the buffer to the status byte, ours adds first. Needs e.data typed `struct dl *` (an
-  aliasing pointer type) to keep the data store ahead of the hq load and a `h = &bt_glob.hq[0]` set before the
-  bt_hciCmdSt store; pointer-walking, field order and type variants tried.
 - bt_hciConnRequest (081ee1b4, C in out/wip/h3d): 3 halfwords; in the reject block the original puts the
   bt_connRejBusy address in r2 and the 13 in r1, ours swaps them. A char/array/volatile/bt_glob-offset busy, a struct
   around bt_connRej, a shared `n` tail and inlining the reject block into the SCO branch tried.
