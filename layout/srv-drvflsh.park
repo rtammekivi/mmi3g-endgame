@@ -1464,24 +1464,6 @@
 @word d61c
 @word d620
 	.long	delay
-== park/_ZNK26CHBMediaDrivePanaYGFD1329029getUpdateCommandAndOptionCodeERK24CHBMediaDriveInquiryInfoRhS3_
-@half 158c4 159d8
-@word 159d8
-@word 159dc
-	.long	atof
-@word 159e4
-@word 159e8
-@word 159ec
-@word 159f0
-	.long	atexit
-@word 159f8
-@word 159fc
-@word 15a00
-@word 15a04
-@word 15a08
-@word 15a0c
-@word 15a10
-@word 15a14
 == park/_ZN26CHBMediaDrivePanaYGFD1329022updateWithOldMechanismERK24CHBMediaDriveAtapiDevice
 @half 15a18 15c94
 @word 15c94
@@ -3346,24 +3328,6 @@
 @word 18798
 @word 1879c
 @word 187a0
-== park/_ZNK26CHBMediaDrivePanaYGFD6379029getUpdateCommandAndOptionCodeERK24CHBMediaDriveInquiryInfoRhS3_
-@half 198d8 199ec
-@word 199ec
-@word 199f0
-	.long	atof
-@word 199f8
-@word 199fc
-@word 19a00
-@word 19a04
-	.long	atexit
-@word 19a0c
-@word 19a10
-@word 19a14
-@word 19a18
-@word 19a1c
-@word 19a20
-@word 19a24
-@word 19a28
 == park/_ZN26CHBMediaDrivePanaYGFD6379022updateWithOldMechanismERK24CHBMediaDriveAtapiDevice
 @half 19a2c 19ca8
 @word 19ca8

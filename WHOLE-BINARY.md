@@ -2911,6 +2911,10 @@ section 5 hold the earlier ones.
   (`bf` over a `mov.w` of the limit) is `code = length > code ? code : length;`; `code >= length ? length : code`
   puts the limit in the delay slot and copies after it, `if`, a local or a `min` template differ more
   (srv-drvflsh `getMediaBCAcode`).
+- A conditional branch whose delay slot holds an `fcmp` taken from its target (the branch then skips that insn)
+  where ours fills it from the fall-through is a build flag, not source: with the default `-ftrapping-math` a float
+  compare may trap and reorg does not move it speculatively. srv-drvflsh is built `-fno-trapping-math`
+  (`-ffast-math` gives the same binary); a 50% `REG_BR_PROB` already makes reorg try the target first.
 
 ### QNX GCC 2.95 `-O1` (QNX MME code: mme-becker, iofs-pfs)
 

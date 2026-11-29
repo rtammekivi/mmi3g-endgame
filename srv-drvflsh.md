@@ -15,8 +15,11 @@ procedure is in `WHOLE-BINARY.md`.
   is stripped and the `.comment` unit keeps every tag but crtbegin's, slog's and crtend's. `newop` repeats `newaop`'s `bad_alloc` typeinfo; both copies get the
   same address and ld keeps the first.
 - Harman's C++ is `$GCC_3_4_4_SJLJ` `-m4a -Os -fdelayed-branch -fomit-frame-pointer -fno-builtin -fno-crossjumping
-  -fno-regmove -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop`, unit-at-a-time, exceptions on, one class per file
-  in alphabetical order. Vtables are linkonce in every unit that needs them; the kept copy is the first unit's.
+  -fno-regmove -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -fno-trapping-math`, unit-at-a-time, exceptions
+  on, one class per file in alphabetical order. Vtables are linkonce in every unit that needs them; the kept copy is the
+  first unit's.
+- Without `-fno-trapping-math` (or `-ffast-math`, which gives the same binary) reorg does not fill a branch's delay
+  slot with an `fcmp` from its target (`getUpdateCommandAndOptionCode`'s `version > 0.74`): a float compare may trap.
 - A namespace-scope `const` with an initializer emits `.rodata` at the top of the unit, before the vtables; in the
   firmware the vtables come first, so such definitions go at the end of the file (`mpsEmptyString`).
 - A constructor's clones go where their first caller pulls them: `CHBMediaDriveString(const char *, unsigned,
@@ -100,17 +103,14 @@ Bodies spliced from `layout/srv-drvflsh.park`:
   callee-saved register (`r9`); the firmware uses `r8` alone. Declaring `fd` first fixed the rest.
 - `CAtaDrvUpd::AtaCmdThread` (0x0804d0e8): 111 of 672 halfwords differ, starting with the firmware clearing `r11`
   before the command dispatch where ours compares the command (`cmp/eq #79`) first.
-- `CHBMediaDrivePanaYGFD13290::getUpdateCommandAndOptionCode` (0x080558c4): 7 halfwords differ: the firmware fills
-  the delay slot of the `version == 0.74` branch with the `fcmp/gt` of the next test; ours with the `0xf7` store.
-  Tried a nested `>= 0.74`, `0.74 < version`, `option` set by `?:` and the stores hoisted.
 - `CHBMediaDrivePanaYGFD13290::updateWithOldMechanism` (0x08055a18), `updateWithNewMechanism` (0x08056140),
   `updateDriveFirmware` (0x08057560), `executeInitialDriveAction` (0x08057904) and `getMechanicalStatus`
   (0x08058380): 1820/5160/868/1412/1056 bytes against 1832/5152/880/1424/1060, first drafts from the decompile with
   the firmware's strings and sense-code tests. The firmware's sjlj frames are 4 to 16 bytes larger;
   `getMechanicalStatus` copies its stack argument `status4` into a frame slot, as `checkFileCRCAndCalcDriveCRC`
   does (a local copy of `status4`, or assigning it, does not give it).
-- `CHBMediaDrivePanaYGFD63790`: the same six as `PanaYGFD13290` with the same differences, from
-  `getUpdateCommandAndOptionCode` (0x080598d8) to `getMechanicalStatus` (0x0805c394); its source is
+- `CHBMediaDrivePanaYGFD63790`: the same five as `PanaYGFD13290` with the same differences, from
+  `updateWithOldMechanism` (0x08059a2c) to `getMechanicalStatus` (0x0805c394); its source is
   `PanaYGFD13290`'s but for the temperature functions and the one id string.
 - `CHBMediaDrivePhilipsM5::uploadPagesTrackUpdPrgress` (0x0805d814) and `updateDriveFirmware` (0x0805e344):
   2784/2312 bytes against 2864/2308, first drafts from the decompile with the firmware's strings, error codes and
