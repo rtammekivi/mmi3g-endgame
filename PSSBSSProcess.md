@@ -401,7 +401,10 @@ noted. Halfword and line counts are the size of the difference.
   counts match, so it is block frequency or live length. if/else instead of the switch, narrower `id` types and the
   cse flags don't move it.
 - bt_runAction (081d6e24, 7 halfwords): the zeroed out-pointer is stored from r0 before the call address load; ours
-  uses r1 and the load moves up.
+  uses r1 and the load moves up. In `.lreg` the zero is a single-use pseudo stored before the address load, with no
+  R0 preference, so local-alloc takes r1 (first in REG_ALLOC_ORDER). `a = 0` as a statement, `a = (void *)r` from an
+  `int r = 0`, an array `a[1] = { 0 }`, an `*(int *)&a = 0` store, `int r = f(&a)` as an initializer, volatile and
+  memset forms tried.
 - hsp_init (081ddb80): the final `hsp_active = 1` loads a fresh `mov #1` where ours reuses the loop's hoisted constant
   register; the same source with one connection is opp_init, which matches.
 - hsp_deinit (081ddc24), bths_deinit (081dd1b4) and sppcrd_deinit (081dff38, drafts in out/wip/h3c): the first
@@ -989,7 +992,9 @@ noted. Halfword and line counts are the size of the difference.
   (returns base + off) next to the index; index, pointer, do-while and break forms keep one induction variable.
 - bt_scoAlloc (081f1768, 8 halfwords, C in out/wip/h3c): with separate externs for st/handle (d_083d6efc), f26 and
   sco1 the original keeps the st pointer in r3 and forms handle's address late (`mov r3,r1; add #2,r1`); ours adds to
-  r3 in place; statement orders and early-return forms are further off.
+  r3 in place; statement orders and early-return forms are further off. regmove turns the handle address into an
+  in-place `161 = 161 + 2` of the symbol pseudo; a block-scope `unsigned short *h`, a `const` pointer to the state
+  struct and `bt_glob.sco1` members (one base, no separate literals) don't keep it apart.
 - tto_checkclients (08235ea0, C in out/wip/h3c): the original computes the mode-transition flag as `r11 = 1; if (cur
   mode == new mode) r11 = (cur_flags != new_flags)` with `mov #-1; negc`, the 1 set after the first compare; `trans =
   1; if (==) trans = flags != flags;` gets all but that `mov #1,r11` placement (6 halfwords), `||`, ternary and
@@ -1048,7 +1053,10 @@ noted. Halfword and line counts are the size of the difference.
   r0,r3); early returns, nested ifs and goto-out shapes tried
 - bt_utf16ToUtf8 (082128f8, C in out/wip/h3c): 4 halfwords; in the surrogate code point the original shifts (in[2] & 3)
   before or-ing the in[1] term and widens in[3] into r0, ours swaps the shift and the or and uses r1; all 24 term
-  orders, casts and *256 tried
+  orders, casts and *256 tried. In sched2 the shift and `or r2,r3` tie and the shift loses because it depends on the
+  `and #3` issued just before; ours also zero-extends in[3] in place (combine ties the load and the extension).
+  Splitting the expression into `|=` statements, byte temporaries, `& 0xff`, `(unsigned int)` and `in = in + 4` don't
+  change it.
 - obex_srvSendDone (081e35d4, C in out/wip/h3c): the 2/3 test needs goto form (|| and switch fold to a range check); the
   original re-reads o->f2ad from memory after the f2a0/f124 stores, ours forwards the stored f2a4 value
   (reading f124 through a pointer brings the reload back but changes the register allocation)
