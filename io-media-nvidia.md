@@ -759,7 +759,6 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
 - Parked in `park/`: `FUN_08157de0` (`nvdsp_msg_write.cc`: n/src/err spilled and reloaded), `FUN_08157f20`
   (`nvdsp_fw_load.cc`: up-counting `cmp/hi 19` loop becomes `dt`),
   `FUN_08158660`/`FUN_08158760` (`nvdsp_map_fb.cc`: r8/r9 swap),
-  `FUN_08158c80` (`nvdsp_mmap.cc`: temp registers),
   `FUN_08159060` (`nvdsp_chan_open.cc`: &q/zero-pair registers), `FUN_08156da0` (`nvma_bsurf_upload.cc`: register pressure, one round only).
 
 ## NVRM client layer (0x8159ba0 on)
