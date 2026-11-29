@@ -101,12 +101,12 @@ Bodies spliced from `layout/srv-drvflsh.park`:
   `__tcf_*` come out right (from a file-static helper inlined after `~CAtaDrvUpd`), and the error branches are
   written in the order of the firmware's strings, but the sjlj frame is smaller (0xbc against our 0x7c + 92) and the
   `checkDevice` chain is longer; not looked into further.
-- `CHBMediaDrivePanaYGFD13290::updateWithOldMechanism` (0x08055a18), `updateWithNewMechanism` (0x08056140),
-  `executeInitialDriveAction` (0x08057904) and `getMechanicalStatus` (0x08058380): 1820/5160/1412/1056 bytes against
-  1832/5152/1424/1060, first drafts from the decompile with the firmware's strings and sense-code tests. The firmware's sjlj frames are 4 to 16 bytes larger;
+- `CHBMediaDrivePanaYGFD13290::updateWithOldMechanism` (0x08055a18), `updateWithNewMechanism` (0x08056140) and
+  `getMechanicalStatus` (0x08058380): 1820/5160/1056 bytes against 1832/5152/1060, first drafts from the decompile
+  with the firmware's strings and sense-code tests. The firmware's sjlj frames are 4 to 16 bytes larger;
   `getMechanicalStatus` copies its stack argument `status4` into a frame slot, as `checkFileCRCAndCalcDriveCRC`
   does (a local copy of `status4`, or assigning it, does not give it).
-- `CHBMediaDrivePanaYGFD63790`: the same four as `PanaYGFD13290` with the same differences, from
+- `CHBMediaDrivePanaYGFD63790`: the same three as `PanaYGFD13290` with the same differences, from
   `updateWithOldMechanism` (0x08059a2c) to `getMechanicalStatus` (0x0805c394); its source is
   `PanaYGFD13290`'s but for the temperature functions and the one id string.
 - `CHBMediaDrivePhilipsM5::uploadPagesTrackUpdPrgress` (0x0805d814) and `updateDriveFirmware` (0x0805e344):

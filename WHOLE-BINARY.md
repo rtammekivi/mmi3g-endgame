@@ -2936,6 +2936,10 @@ section 5 hold the earlier ones.
   temporary is in an `if` condition (`if (atof(info.getRevisionLevel().c_str()) >= 0.71f)`), which keeps its slot
   through the statement; a `double` local for the value lets the second reuse it. Without `-mieee` a float `>=` is
   the `fcmp/gt` of `<` with the arms swapped (srv-drvflsh `PanaYGFD13290::updateDriveFirmware`).
+- A sjlj function's locals that the firmware first stores deep inside the code (not at the top with the others) are
+  declared in that block. A non-short-circuit loop test that keeps `xor #1`/`negc`/`and` where ours branches on
+  each half uses a truth value of the `bool`: `(ok == false) & (retries != 0)` or `!ok` (`ok ^ 1` branches); the
+  same for `(reading > total) & (ok == true)` (srv-drvflsh `executeInitialDriveAction`, `loadFirmwareFile`).
 
 ### QNX GCC 2.95 `-O1` (QNX MME code: mme-becker, iofs-pfs)
 

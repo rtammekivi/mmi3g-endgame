@@ -496,8 +496,6 @@ bool CHBMediaDrivePanaYGFD13290::checkSlotBitsAtMechanismState(unsigned char &sl
 
 void CHBMediaDrivePanaYGFD13290::executeInitialDriveAction()
 {
-    unsigned char retries = 20;
-    bool ok = false;
     CHBMediaDriveSenseData senseData;
     CHBMediaDrivePassThrough passThrough(senseData.getSize());
     passThrough.setCommand(0xa6);
@@ -507,6 +505,8 @@ void CHBMediaDrivePanaYGFD13290::executeInitialDriveAction()
     if (mAtapiDevice.sendMediaPassThrough(passThrough) == 0) {
         senseData.setData(passThrough.getSenseData(), passThrough.getSenseSize());
         if (senseData.isValid() == false) {
+            bool ok = false;
+            unsigned char retries = 20;
             HBVERBOSE("Init action started with %d retries...", retries);
             sleep(5000);
             do {
@@ -524,7 +524,7 @@ void CHBMediaDrivePanaYGFD13290::executeInitialDriveAction()
                 } else {
                     HBVERBOSE("Check failed cause sendMediaPassThrough failed (retries left %d)", retries);
                 }
-            } while ((ok ^ 1) & (retries != 0));
+            } while ((ok == false) & (retries != 0));
             bool selected = setActiveSlot(1, (EHBSetActiveSlotCommand)1) == 1;
             HBVERBOSE("Init action %s (retries left %d) slot %s.", ok ? "successful" : "failed", retries,
                       selected ? "selected" : "failed");
