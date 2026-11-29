@@ -331,6 +331,15 @@ cobjects. "N/M off" counts differing halfwords of the function's M.
   and computes `type | '4'` once from the stored `NUM\0` in r12. Ternary, switch, negated and reordered
   conditions, a struct of the locals, memcpy copies, a signed `h`, a separate rate local and other -O2 flags were
   worse.
+- mpega_parser_process (0810f0c0, 715/816 off, `src/mme-becker/near/mpega_parser_process.c`, own TU, -O2; the
+  find_header calls go through one register, so no `-fno-function-cse`): the reset under `m18`, the one-time
+  `mpega_close_cb(o, 4, &tags->size, 8)`, property pass-through with the type 9 time minus `offset`, then per
+  buffer the ID3 skip window (`cut`, `sz = data[cut] << 4` copied to `skip_buf`), the pending (`need`) and held
+  header bytes (`held`, `hdr`), and the frame loop with `MmfSetMra*` type 7/8 markers. Control flow and calls
+  follow the original; the registers do not. The original keeps k, i and cut in r11/r12/r13 (i spills to 0x34
+  around the frame loop, where r12 holds `mpega_find_header`), CSEs the zero of i into the initial stores, and
+  has a 56-byte frame; ours spills k and cut into a 60-byte frame. The signedness (`len` int, `framelen`
+  unsigned) is taken from the compares. Not tried further.
 - wav_parser_process (0807a3e0, `src/mme-becker/near/wav_parser_process.c`, own TU, -O2): the control flow and calls
   match (rotated element loop, held MRA resume, the per-format decode loops); about 100 instructions differ in
   registers and slots. The type 9 time is 64-bit, `t = (int64_t)(unsigned short)extra << 32 | value` as in
@@ -339,7 +348,7 @@ cobjects. "N/M off" counts differing halfwords of the function's M.
   and len), ours r9, and the literal pools land elsewhere. A `pt = &type` local, `while` with `i++` in the calls
   and moving the zero-initialized declarations were worse.
 - Not tried: `stream_reader` NextBuffer (08077fa0), 08081ee0 and
-  the mp3 parser; mpega 0810b9e0, 0810c520 and 0810e2e0-0810f0c0; plss_mediafsdir
+  the mp3 parser; mpega 0810b9e0, 0810c520 and 0810e2e0; plss_mediafsdir
   (081115a0), FUN_08115f20 and FUN_0811e5e0.
 
 ### Libraries
