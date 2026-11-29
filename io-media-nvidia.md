@@ -106,11 +106,6 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   r5, and sums `(a + 8) + b`; every order of the `p`/`data`/`value` locals, `(char *)(p + 1)` and `sizeof + p->a +
   p->b` against `p->b + (a + 8)` gives the data pointer r0 and the sum `(b + 8) + a`. The `ops` stack argument is
   loaded at entry into r9, which `struct dev_ops *f = ops;` reproduces.
-- `FUN_0807a580` (io-media dcmd lookup, `src/io-media-nvidia/park/dcmd_lookup.c`): registers and layout match;
-  the two `io_log(mod, 3, fmt, x)` failures cross-jump the wrong way round. The original keeps the invalid-dcmd
-  call and sends the not-null-terminated one into it (`bra 0x807a5c8`); `goto fail` from both, an if/else chain
-  ending in one `return 0`, and `do { ... break; } while (0)` (adds loop weight, wrong registers) all redirect the
-  first call into the second.
 - `FUN_08079780` and `FUN_08079e60` (graph devctl metadata get/set, 0x2a0 and 0x130 byte frames with UTF-8
   conversion of 16 string slots): not tried yet.
 - `FUN_0807ada0` (reader reply, iov gather over the read block chain, `src/io-media-nvidia/park/reader_reply.c`):
