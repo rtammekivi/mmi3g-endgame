@@ -13,8 +13,18 @@ typedef enum {
 } pal_result;
 
 struct mediabt {
-	char					_pad0[0x870];
+	char					_pad0[0x868];
+	pthread_mutex_t			reader;
 	pthread_mutex_t			mutex;
+	sem_t					ready;
+};
+
+struct gcf_msg {
+	int						type;
+	int						_unk4;
+	int						callId;
+	int						_unkc;
+	char					**dest;
 };
 
 struct mediabt_dev {
@@ -38,6 +48,8 @@ extern struct timespec tm;
 extern sem_t gSemaResponse;
 extern sem_t gSemaParseRespReady;
 extern char *pRespGcfString;
+extern struct gcf_msg *pRespGcfStruct;
+extern int MsgLength;
 extern char *pTempFileNameBuffer;
 extern char *resp;
 extern struct media_device *lastDevice;
@@ -62,6 +74,11 @@ int sss_open(const char *path, int flags);
 size_t sss_write(int fd, const char *buf, int len);
 int sss_close(int fd);
 int sss_errorno(int fd, int *err);
+int sss_read(int fd, char *buf, int size, int *len);
+int GCFParse_Init(void **parser);
+int GCFParse_Parse(void *parser, const char *text, struct gcf_msg **msg);
+int GCFParse_FreeGCFStruct(void *parser, struct gcf_msg *msg);
+int StarRec_PAL_strcmp(const char *a, const char *b);
 int StarRec_PAL_strlen(const char *s);
 char *StarRec_PAL_strcat(char *dst, const char *src);
 void *internStarRec_PAL_malloc(int size);
@@ -84,6 +101,8 @@ void startTimer(void);
 void stopTimer(void);
 int IOFSMedia_BT_init(void);
 void IOFSMedia_BT_shutdown(void);
+int processMsgRESP(struct gcf_msg *msg, struct mediabt_dev *dev);
+int processMsgEVNT(struct gcf_msg *msg, struct mediabt_dev *dev);
 int create_GCFCommand_CALL(struct mediabt_dev *dev, int cmd);
 int waitResponse(int sec);
 int send_CMD(struct mediabt_dev *dev, int cmd, void *data, int nbytes, int wait);

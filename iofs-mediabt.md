@@ -21,13 +21,14 @@ filesystem. It is not part of the 3G High image; `make iofs-mediabt` builds it o
   `NOTYPE`: the `io-fs-media` executable provides them.
 - `.comment` has nine `GCC: (GNU) 3.4.4` entries and slog's `2.95.3`; `.ident` holds `$IQ$` (a plain section, not
   mergeable). Both are written into unit 0, and the C objects are compiled `-fno-ident`.
-- Compiler: `$GCC_3_4_4` `-O2 -fPIC -frename-registers -fno-gcse -fno-regmove -fno-strict-aliasing`, no function,
-  label, loop or jump alignment (functions without a literal pool start 2-aligned), frame pointer kept, delay
-  slots filled. Found on `send_Msg`/`send_CMD`/`iofsmediabt_devio_alloc`: the scratch registers of PLT calls rotate
-  (`-frename-registers`), `&dev->bt` is recomputed after a call (`-fno-gcse`), GOT-relative addresses are
-  `mov r12,rX; add rY,rX` (`-fno-regmove`), and `dev->driver->module` is loaded again after a store through
-  another pointer type (`-fno-strict-aliasing`). `-Os` or `-fno-reorder-blocks` gives other block orders
-  (`send_CMD`).
+- Compiler: `$GCC_3_4_4` `-O2 -fPIC -frename-registers -fno-gcse -fno-regmove -fno-strict-aliasing
+  -fno-rerun-cse-after-loop`, no function, label, loop or jump alignment (functions without a literal pool start
+  2-aligned), frame pointer kept, delay slots filled. All four `-fno-` flags are needed: the scratch registers of
+  PLT calls rotate (`-frename-registers`), `&dev->bt` is recomputed after a call (`-fno-gcse`), GOT-relative
+  addresses are `mov r12,rX; add rY,rX` (`-fno-regmove`), `dev->driver->module` is loaded again after a store
+  through another pointer type (`-fno-strict-aliasing`), and `sGCF_ReaderThread` keeps two hoisted copies of
+  `&pRespGcfStruct` in its frame and loads a third inside the loop (`-fno-rerun-cse-after-loop`). `-Os` or
+  `-fno-reorder-blocks` gives other block orders (`send_CMD`).
 - Harman's units (log, driver, `gcfstub.c`) add `-fno-optimize-sibling-calls`: 42 kB of code without one tail
   call, and `send_Msg` ends in a plain call to `sss_write`. The mediafs template units have tail calls
   (`devio_info`, 5558, 114d6). `build.sh` lists the objects that take them.
@@ -46,7 +47,10 @@ filesystem. It is not part of the 3G High image; `make iofs-mediabt` builds it o
   without initializer as `d_<address>` binds to that address; a literal listed in `layout/iofs-mediabt.strings`
   (`<object> <address> "<text>"`) is taken from the asm unit instead of being emitted again.
 - A static function still in asm is declared `static ... FUN_<address>(...) __asm__("FUN_<address>")`.
-- An object must not start on a 2-aligned address (its `.text` is 4-aligned): start it one function earlier.
+- An object must neither start nor end on an address that is 2 modulo 4: its own `.text` is 4-aligned, and the asm
+  unit behind it holds `.long` pool words, which gas aligns to 4 from the section start
+  (`iofsmediabt_completion_callback`, 14 bytes at e7d8, has to go into C together with
+  `mediaBt_GetPlayerListCreateMsg` behind it).
 - `gotword` lines in the link description name GOT loads linkso cannot follow; drop a line when its function is C.
 
 ## Original units
@@ -72,6 +76,7 @@ Boundaries read from literals that `.rodata` holds twice, from `@GOTOFF` calls a
 - `service.c`: `send_Msg`, `sendInfoGCF`, `IOFSMedia_BT_regS`, `startTimer`, `stopTimer`, `IOFSMedia_BT_init`. The
   `wms_log` calls carry the original line numbers of `gcfstub.c` through `#line`.
 - `send_cmd.c`: `waitResponse`, `send_CMD`.
+- `reader.c`: `sGCF_ReaderThread`.
 - `devio.c`: the whole devio unit.
 
 ## Not matched yet
@@ -91,6 +96,12 @@ Boundaries read from literals that `.rodata` holds twice, from `@GOTOFF` calls a
   the source order of the `if`/`else` arms and decides the renamed registers.
 - `return err_result;` right after a log call reads the global through the address register of the assignment
   before it; one shared `return` at the end loads the GOT address again.
+- Arms of an `if`/`else` whose blocks both hold calls are laid out in source order, and so are their pseudos: the
+  renamed registers of the arm that comes second depend on it (`sGCF_ReaderThread`: the call id mismatch log is the
+  `if` arm, `processMsgRESP` the `else`). A `return` inside an arm marks it unlikely and moves it out of line; the
+  reader thread's error arms have none and share the final `return 0`.
+- A register that seems to hold a compared value across a call is an argument: `GCFParse_FreeGCFStruct(parser,
+  pRespGcfStruct)` takes the pointer it just tested in r5.
 - `waitResponse`: the result is a second variable set in both arms of the final `if`/`else`.
 
 ## What the module does
