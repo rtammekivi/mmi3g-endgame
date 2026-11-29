@@ -1350,9 +1350,6 @@ extends AbstractAppSMM {
         this.transTrgtFlagList[432] = this.transTrgtFlagList[1];
         this.transTrgtFlagList[433] = this.transTrgtFlagList[24];
         this.transTrgtFlagList[434] = this.transTrgtFlagList[1];
-        this.transTrgtStateList[102] = new int[]{20139, 20154};
-        this.transTrgtFlagList[102] = new int[]{0, 0};
-        this.transFlagList[102] |= 4;
         this.transTrgtStateList[233] = new int[]{20139, 20142};
         this.transTrgtFlagList[233] = new int[]{0, 0};
         this.transFlagList[233] |= 4;
@@ -1364,7 +1361,6 @@ extends AbstractAppSMM {
     public boolean checkGuard(int n, int n2) {
         try {
             switch (n) {
-                case 20102:
                 case 20233:
                 case 20241: {
                     switch (n2) {

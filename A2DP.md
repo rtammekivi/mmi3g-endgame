@@ -1041,8 +1041,12 @@ The stack's SDP records (`avrc_sdpAdd`) said AVRCP 1.0 although it implements th
 it. Stay below 1.4: no browsing or absolute volume. A phone paired before may need re-pairing to see it.
 
 Settings: on the AUX screen the SE soft key (event 134) goes to `AmplifierTLS` (AUX input level) and the SETUP key
-(111, proxy 20138) to "Setup AUX". With `sourceChoice` (20167) 11, transitions 20102 and 20233 now go to the
+(111, proxy 20138) to "Setup AUX". With `sourceChoice` (20167) 11, transition 20233 (SETUP) now goes to the
 Bluetooth settings proxy 20139 (`SETTINGS_BLUETOOTH`), and its return (20241) to 20059 instead of the media setup.
+The SE soft key ("Sound", `SK_SE` 134) keeps its stock transition 20102 for Bluetooth too: state 20059 is the main
+state of every media source, and 20102 includes the tone app's `AmplifierTLS` (slot 20154). On stock AUX that menu
+held only the input level slider; the tone app's Java has no AUX case, so the entries follow the active audio
+connection. Not seen on the car yet what Bluetooth on c20 gets.
 
 ### Deferred / incomplete feature paths
 
