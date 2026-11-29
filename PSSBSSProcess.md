@@ -391,19 +391,11 @@ noted. Halfword and line counts are the size of the difference.
   order of the close and fill arms after the search differs.
 - bt_genPin (081d5fdc, 55 halfwords): the PIN loop sets `i = 0` in the prologue and its entry test compares a fresh
   constant 0 with `len`; ours tests `i`.
-- bt_stepRun (081d60a4, 14 halfwords): only `ret` (r10) and `fail` (r11) are swapped.
-- bt_stepStatus (081d6268, 14 halfwords): case 2 computes the entry address into r2 instead of r1, so the cross-jump
-  into the shared callback tail starts later.
-- bt_stepFinish (081d6360, 18 halfwords): the original keeps the entry address in r8 across the call and reaches
-  offsets 72/76 by separate `add`s; ours folds them into one base+64.
-- bt_stepPair (081d6538, 12 halfwords): everything matches except `ret` (r13) and the cse'd `&state` address (r12)
-  trading registers; `ret` needs a higher global-alloc priority than the 5-use address pseudo.
-- bt_stepName (081d6d2c, 14 halfwords) and bt_stepLinkKey (081d6f20, 11 halfwords) have the same open problem: the
-  original gives the cse'd `&state` pseudo a register before `id` (r10/r11, r11/r12), ours does the reverse; ref
-  counts match, so it is block frequency or live length. if/else instead of the switch, narrower `id` types and the
-  cse flags don't move it.
 - bt_runAction (081d6e24, 7 halfwords): the zeroed out-pointer is stored from r0 before the call address load; ours
-  uses r1 and the load moves up.
+  uses r1 and the load moves up. In `.lreg` the zero is a single-use pseudo stored before the address load, with no
+  R0 preference, so local-alloc takes r1 (first in REG_ALLOC_ORDER). `a = 0` as a statement, `a = (void *)r` from an
+  `int r = 0`, an array `a[1] = { 0 }`, an `*(int *)&a = 0` store, `int r = f(&a)` as an initializer, volatile and
+  memset forms tried.
 - hsp_init (081ddb80): the final `hsp_active = 1` loads a fresh `mov #1` where ours reuses the loop's hoisted constant
   register; the same source with one connection is opp_init, which matches.
 - hsp_deinit (081ddc24), bths_deinit (081dd1b4) and sppcrd_deinit (081dff38, drafts in out/wip/h3c): the first
@@ -454,7 +446,8 @@ noted. Halfword and line counts are the size of the difference.
   + product` lands in a fresh register. The original ties the post-loop sum to the product (`mov.l =bt_glob,r1; add
   r1,r2`), which frees r3 for the zero in the `bf.s` slot; ours ties it to the base. `(bt_glob.conn + i)->`,
   `(i + bt_glob.conn)->`, a `c = &bt_glob.conn[i]` pointer and `c = bt_glob.conn; c[i]` for the final stores are
-  further off (54).
+  further off (54). `for (;;)` with a `break`, `while ((q = ...)->next != q)` and `q != q->next` don't move the
+  product either.
 - bt_timerHwInit (081ebb14): six list heads at `d_083d6d6c` are initialised with `prev` stored through a per-list
   pointer and `next` through the base (`@(8k,r2)`); direct `q[k]` stores use the base for both.
 - bt_hciReqFind (081ec3c4): the inlined request compare keeps its result in r0 and loads both type bytes before
@@ -463,15 +456,10 @@ noted. Halfword and line counts are the size of the difference.
 - bt_hciInitSeq (081ed110): the original zeroes two frame words at entry from two separate `mov #0` registers and
   saves r10 for case 8; ours shares one zero and reuses it for later byte stores. Cases 2-4 share one `mov #0,r5`
   tail, and case 8's `cur` base differs. A separate initialised local and `a = b = 0` did not help.
-- bt_hciInitDone (081ed4f8): matches except the version byte's shared store block, which the original places right
-  after the `v = 2` block and ours after `v = 0`. Nested ifs, `||`/`&&` forms, a ternary and per-branch stores move it
-  or if-convert the last pair.
 - bt_lnkAlloc (081ee054): the original keeps the loop index twice (r3 for the `lnk[i]` multiply, r10 for the increment
   and the `lnkTbl[i]` multiply, `mov r3,r10; add #1,r10; ...; mov r10,r3`) and schedules the `dl.next = dl.prev = 0`
   stores after the `lnkTbl` multiply; ours has one index register and hoists the stores. Index types, an inline helper
   for the table pointer and do/while/continue loop forms do not change it.
-- bt_inqCancel (081effd4): registers only; `&f50` and its value land in r7/r3, the original uses r3/r2. A local
-  pointer, a `g` base, early returns and nesting did not move them.
 - bt_lnkConnect (081f0514): two spots; the original stores `psm` from a fresh `mov #0` (ours reuses the zero `page`
   register, as both do for `clkoff`) and loads `&bt_glob.hq[1]` as its own literal (ours adds 8 to the bt_glob base
   still live from the `f2018[0]++`). Needs `f74`/`f75` in bt_lnk.
@@ -490,12 +478,10 @@ noted. Halfword and line counts are the size of the difference.
 - bt_scoAdd (081f2568): same counting shape as bt_scoConnect (`s = &bt_scos[j]` in the peeled loop, `l == s->lnk`);
   global alloc ranks `pktType` first (ours r8, original r13), and the original reads `scoVoice` as `bt_glob` + `r0 =
   0x1c0` where ours loads a `bt_glob+0x1c0` literal.
-- bt_pinOpAlloc (081f2b64): loop over 7 x 48-byte slots; the original strength-reduces to a busy pointer plus a
-  separate `i * 48` offset added to the base on return, ours keeps one element pointer. Index types, a result variable
-  with `break` and an element-pointer local did not change it.
 - bt_secModeSet (081f3744): registers match with `op->busy` stored before `op->arg` (as in its twin bt_secOpQueue5),
   but sched2 puts `op->arg` after the `cmp/eq #4` and loads the `bt_glob` base for `f20d8` after the branch instead of
   before it. 480 orders of the four stores and the mode select, `g->` vs `bt_glob.`, did not change it.
+  A ternary, stores in both arms, `v = 3; if (mode == 4) v = 1;` and the inverted test are 10-47 off.
 - bt_chSendMsc (081f45f8): the original keeps the frame length (1, or 8 with a parameter block) in r11, set in the
   `dl_pop` and `le16_put` delay slots, and only afterwards takes r11 for `&c->f51`; ours folds the length into
   constants and holds `&c->f51` in r11 from the start. The length as char/short/unsigned, set before or after the pop,
@@ -525,6 +511,10 @@ noted. Halfword and line counts are the size of the difference.
 - bt_dlcClose (081f7af0): 12 lines, only in the TX-drain loop. The original loads the channel for `bt_chEvent(ch, 17,
   6, 0)` before storing the popped frame to `mux[m].peer` (0x114) and sets the constants after; ours stores first.
   Typing the field `void *`/`struct dl *`/`int`, casts at the store and a local for the channel did not move it.
+  Likely cause: `mux` and `dlc` are members of `bt_glob`'s anonymous union, so both accesses get alias set 0 and the
+  channel load depends on the store; the real layout (DLC slots inside `mux[m]`, see Gotchas) would make them
+  different fields. Going through a `struct bt_mux *` or `struct bt_dlc *` local, or `*(void **)&...peer` stores,
+  change the address arithmetic (50-200 halfwords off).
 - bt_chCreditSend (081f74bc): over 200 lines. The original zeroes r10 in the prologue and keeps it for the frame's
   `credits = 0` store far below, holds `&c->f51`/`&c->f52` in r11/r12 and indexes the DLC flags as `@(r0 = 0xf0b8,
   &bt_glob + (m * 118 + j) * 16)`; a zero-initialised local and a single flags load did not reproduce that plan.
@@ -542,9 +532,6 @@ noted. Halfword and line counts are the size of the difference.
   `while (cb->msg != 0 && !fail)` test. Index access, a const table, other field types, `for`, loop test orders and an
   explicit break did not force the reload.
 - RcCtrl_RegisterCallbacks (08102cac, C in out/wip) is the same loop with the same miss.
-- bt_chValid (081f6cce): `c && c->f52 <= 15 && c->f51 <= 6`; the original ends with `mov r1,r0; subc r1,r0; add #1,r0`
-  (1 - T, sharing the constant 6), ours with a branch or `cmp/hs; movt`. `1 - (x > 6)`, `!(x > 6)`, `^ 1`, ternaries,
-  a result variable and char/short return types did not reproduce it.
 - bt_muxSend (081f6a28): header written backwards with `((u8 *)f)[57 - n--]`, the original keeps `m` in r11, `dlci` in
   r9 and the frame in r10 where ours swaps them (r10/r11/r9), and its block layout differs after the length bytes.
   Declaration orders, `n` as ternary or `(len > 127) + 3`, and a `void *` frame parameter did not change it.
@@ -567,15 +554,14 @@ noted. Halfword and line counts are the size of the difference.
 - bt_ldevAdd (081ef818): the original places the three free-list pops (`dl_removeHead(&bt_ldevFree)`) side by side
   after the first one, each branching back to its pass; ours keeps them inside the two reclaim loops. Also has the
   bt_ldevRemove event-store order difference.
-- bt_ldevRemove (081ef7b0): sched2 order only; the original stores `ev.dev` before `ev.type` and loads `r->cb` last.
-  Statement order, field types and declaration order did not move it.
 - bt_lnkReqDrop (081eed44): 38-case switch. The original saves r9 but never uses it and shares one `return 0` block;
   compare cases return through `bt.s`/`bra` pairs. An `int ret = 1` returned everywhere saves r9 but keeps it live;
   plain `return 1` drops the r9 save; a `ret` set per case uses it.
 - bt_hciInqStep (081ed074): matches up to sched2, which puts the `add #4,r0` for `inqLen` after the third LAP byte
   store instead of before it. Indexed stores, `lap >> 8` and `bt_glob` vs `g->` for the length bytes give the same
   order. A `q = &g->inqLen` source pointer set before any of the three LAP stores (`q[0]`/`q[1]` or `*q++`) is 19 or
-  more off.
+  more off. In `.sched2` the `add #1,r3` for the third store outranks `add #4,r0`: the inqLen load depends on the
+  third (char) store, so the store chain is one longer; the original must have the load independent of it.
 - obex_chSendFinal (081e4a64, 1 instruction: an `extu.b` of `op` the original keeps), obex_chLimit (081e4ba4: the
   original reloads the flags byte for each test).
 - btmgr_writeSupervisionTimeout (08200fc4, 1 instruction): the `req.buf` store is scheduled before the last buffer
@@ -601,7 +587,8 @@ noted. Halfword and line counts are the size of the difference.
   inline's `return 0` is threaded into the caller's null check.
 - bt_utf8ToUtf16 (0821281c): the original masks `cp & 0x3ff` before loading the 0xd800 constant and places the shared
   `return 4` after the loop's back edge; ours schedules the mask after the high-surrogate sum and puts the exit first.
-  The high surrogate needs signed `int` arithmetic and `* 64` to get the original's `shld`.
+  The high surrogate needs signed `int` arithmetic and `* 64` to get the original's `shld`. `lo` computed before `hi`
+  and `goto err` to a `return 4` after the loop are 70-80 off.
 - bt_bufPeek (08212b58, with bt_bufSkip in one object): the original evaluates the nested minimum twice (compare
   against `(unsigned short)(end - rd)`, store the unextended difference) and stores `*p` after loading `end`; every
   `MIN` macro form folds to one MIN_EXPR. bt_bufSkip only schedules the `end` load early.
@@ -644,12 +631,16 @@ noted. Halfword and line counts are the size of the difference.
   `extra` address/byte/index in r5/r6/r7; ours uses r2 and r6/r7/r2. The shape (if/else-if queue select, a one-pass
   `for` with `break`, `off = 0x15 - p->extra` before the flag test, direct `p->f20[off + k]` stores so `p->n` and
   `p->extra` are not reloaded) is right; declaration order, the loop form and the types of `len`/`off` don't move the
-  registers.
+  registers. `const int off2 = 0x15 - p->extra;` as the first statement of the `if (p)` block, then
+  `len = ...; off = off2;`, fixes the extra/off registers (4 halfwords left): only the node remains, r3 against our
+  r2 (global-alloc hands q r1 and n the next free register). A `nn = n->next` loop, a `while`, unlinking `&p->dl` and
+  unlinking before the `p` store don't move it.
 - bt_l2pktGet (08229894): 20 halfwords. Using one variable for the free-list walk and the `dl_removeHead` result puts
   it in r0 like the original, and a separate `ret` set at each exit gives the final `mov r2,r0` shape. Still
   different: `q`/`ret` take r2/r1 instead of r1/r2, and ours chains the `len`/`hlen` addresses (`add #12` twice) where
   the original forms `p + 12` and `p + 24` separately and derives `&flags` from `&extra` (`add #-17`). Declaration
-  order, a chained `len = hlen = 0` and a direct `&bt_glob.sigq` don't fix it.
+  order, a chained `len = hlen = 0`, a direct `&bt_glob.sigq` and all orders of the len/hlen/flags stores after
+  `extra` don't fix it.
 - rf_fcsCheck (08229cd0): 8 halfwords. The original keeps `fcs` in r6 and computes `f ^ fcs` into r0 (where the loop
   left `f`); ours copies `fcs` to r2 and xors into it, or (with `f ^ fcs`) keeps `f` in r2 for the whole loop. Operand
   order, `f ^= fcs`, a result variable, `int f`, `? 1 : 0` and an inlined static loop helper don't fix it. rf_fcsCalc
@@ -989,20 +980,14 @@ noted. Halfword and line counts are the size of the difference.
 - obex_linkInit (081e7a44, 7 halfwords, C in out/wip/h3c): the original stores f4, f0 = 0 before f8 = obex_l2Event and
   f18 = 0 ahead of the bt_regAdd call; every statement order, a shared zero, chained assignment and an inline init
   helper schedule f8/f18 first.
-- bt_ldevRemove (081ef7b0, 3 halfwords, C in out/wip/h3c): the original stores ev.dev before ev.code and loads reg->cb
-  after both; ours stores code, loads cb, then dev, in every statement order, with an inline notify helper and with
-  other field types.
 - bt_regAuthOn/bt_regAuthOff (081f0ca0, 081f0cfc, C in out/wip/h3c): the original addresses bt_glob.f20d8/f20dc as
   base literal + mov.w 0x20d8 add then @r2 and @(4,r2), and keeps ret in r0 with no tail call; direct fields, a g
   pointer, a cast sub-struct pointer and an inline helper give a sym+K literal or @(r0,rn) indexing.
-- bt_chValid (081f6cce, 4 halfwords, C in out/wip/h3c): the original computes `f51 <= 6` as `mov r1,r0; cmp/hi; subc
-  r1,r0; add #1`; `ret = 1; if (f51 > 6) ret = 0;` gives `subc r1,r1; not; and #1`, other expressions give extu.b +
-  cmp/hs + movt.
-- bt_pinOpAlloc (081f2b64, C in out/wip/h3c): the original walks a busy-byte pointer and a separate byte offset
-  (returns base + off) next to the index; index, pointer, do-while and break forms keep one induction variable.
 - bt_scoAlloc (081f1768, 8 halfwords, C in out/wip/h3c): with separate externs for st/handle (d_083d6efc), f26 and
   sco1 the original keeps the st pointer in r3 and forms handle's address late (`mov r3,r1; add #2,r1`); ours adds to
-  r3 in place; statement orders and early-return forms are further off.
+  r3 in place; statement orders and early-return forms are further off. regmove turns the handle address into an
+  in-place `161 = 161 + 2` of the symbol pseudo; a block-scope `unsigned short *h`, a `const` pointer to the state
+  struct and `bt_glob.sco1` members (one base, no separate literals) don't keep it apart.
 - tto_checkclients (08235ea0, C in out/wip/h3c): the original computes the mode-transition flag as `r11 = 1; if (cur
   mode == new mode) r11 = (cur_flags != new_flags)` with `mov #-1; negc`, the 1 set after the first compare; `trans =
   1; if (==) trans = flags != flags;` gets all but that `mov #1,r11` placement (6 halfwords), `||`, ternary and
@@ -1061,7 +1046,10 @@ noted. Halfword and line counts are the size of the difference.
   r0,r3); early returns, nested ifs and goto-out shapes tried
 - bt_utf16ToUtf8 (082128f8, C in out/wip/h3c): 4 halfwords; in the surrogate code point the original shifts (in[2] & 3)
   before or-ing the in[1] term and widens in[3] into r0, ours swaps the shift and the or and uses r1; all 24 term
-  orders, casts and *256 tried
+  orders, casts and *256 tried. In sched2 the shift and `or r2,r3` tie and the shift loses because it depends on the
+  `and #3` issued just before; ours also zero-extends in[3] in place (combine ties the load and the extension).
+  Splitting the expression into `|=` statements, byte temporaries, `& 0xff`, `(unsigned int)` and `in = in + 4` don't
+  change it.
 - obex_srvSendDone (081e35d4, C in out/wip/h3c): the 2/3 test needs goto form (|| and switch fold to a range check); the
   original re-reads o->f2ad from memory after the f2a0/f124 stores, ours forwards the stored f2a4 value
   (reading f124 through a pointer brings the reload back but changes the register allocation)
@@ -1094,13 +1082,12 @@ noted. Halfword and line counts are the size of the difference.
   original gives case 1's bt_l2Respond sibcall its own epilogue and shares only the rxPdu/SendErr tail, while ours
   crossjumps Respond into the shared tail. An int return with `return bt_l2Respond(...)` gets 45 of 152 but leaves
   the other cases' calls as jsr. return/break, int/char and `else if` forms tried.
-- bt_hciCoreEvent (081ed320, C in out/wip/h3d): 2 halfwords; in the command-complete case the original stores e.op
-  before the `add #10` that walks the buffer to the status byte, ours adds first. Needs e.data typed `struct dl *` (an
-  aliasing pointer type) to keep the data store ahead of the hq load and a `h = &bt_glob.hq[0]` set before the
-  bt_hciCmdSt store; pointer-walking, field order and type variants tried.
 - bt_hciConnRequest (081ee1b4, C in out/wip/h3d): 3 halfwords; in the reject block the original puts the
   bt_connRejBusy address in r2 and the 13 in r1, ours swaps them. A char/array/volatile/bt_glob-offset busy, a struct
-  around bt_connRej, a shared `n` tail and inlining the reject block into the SCO branch tried.
+  around bt_connRej, a shared `n` tail and inlining the reject block into the SCO branch tried. Cause: expand emits
+  the address first, then local-alloc's `update_equiv_regs` moves the single-use address load down to the store
+  (REG_DEAD notes list the 13 first, which is already adjacent), so local-alloc sees the 13 live longer. An inline
+  `bt_connReject(13)` helper does the same.
 - a2dp_srcInit (082047a8, C in out/wip/a2dp_srcInit.c): a2dp_sinkInit's C with the encoder's sizes (buffers of f1c,
   q4 pool f20 x 2*f1c, q4.semB/q5.semA counted from f20, baseRate zeroed) gives the right code apart from
   register allocation: the original gives the helper's zero r9 and the d copy r10 (ours r10/r9), d r11 and malloc

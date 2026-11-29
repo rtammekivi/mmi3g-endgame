@@ -2444,6 +2444,24 @@ section 5 hold the earlier ones.
   whatever its type. A zero store to a frame slot that the original issues ahead of such a load of the same type is
   a store to a member of a local struct (`struct { char *result; } resp; resp.result = 0;` in the `*_SendData_Call`
   functions), not to a plain local.
+- A store into a local event struct that the original issues ahead of its equal-priority neighbour (an independent
+  `add`, another field store) while a later load through a pointer follows can be a union member: a union field has
+  alias set 0, so the later load depends on the store and lifts its priority. `union { unsigned short op; } u;` in
+  bt_hciCoreEvent, `union { struct bt_ldev *dev; } u;` in bt_ldevRemove.
+- A slot search that walks a field pointer and a separate byte offset next to the index (`return base + off`) is a
+  user offset, not `&tab[i]` (loop combines that giv with the field's): `unsigned int i = 0; unsigned int n = 6;
+  unsigned int off = 0; for (; i <= n; i++, off += sizeof *tab) if (tab[i].busy == 0) return (void *)((char *)tab +
+  off);`. The bound in a variable set before `off` orders the `mov #6` ahead of the `off` zero (bt_pinOpAlloc).
+- A shared store block of an if/else-if chain that the original lays out right after one middle arm is a label
+  inside that arm, reached by `goto` from the others: `if (x) { v = 3; goto set; } if (y) { v = 2; set: out = v;
+  break; } ... goto set;` (bt_hciInitDone's version byte).
+- A switch case that branches into the middle of the shared call tail, past its `&tab[id]` computation, has its
+  own copy of the tail (`tab[id].cb(&ev, tab[id].ctx); reset(id); return 2;`): cse reuses the case's own address
+  for the call and crossjump merges the rest (bt_stepStatus).
+- `mov r1,r0; cmp/hi r1,r2; subc r1,r0; add #1,r0` (1 - T from `sh_expand_t_scc`) is an if/else into a fresh
+  block-scope local: `int ok; if (x > 6) ok = 0; else ok = 1; ret = ok;` (bt_chValid). `ret = 1; if (x > 6) ret = 0;`
+  goes through the store-flag mask (`subc; not; and #1`), and an if/else straight into `ret` merges with its outer
+  `ret = 0` into a branch.
 - `mov rA,rB; add #64,rB` (a copy) where ours adds in place, with `rA` not used afterwards: the address was taken
   before the last use of `rA` in source order, so regmove could not reuse the register. A block-scope pointer
   declared first (`struct MCtrl_codec *codec = &inst->codec;` ahead of the other `inst->` stores) gives the copy;
@@ -2458,7 +2476,14 @@ section 5 hold the earlier ones.
   (`floor_log2(refs) * refs / live_length`; the first one that crosses a call gets r8, the next r9). Compare that
   order with the original's registers and work out which count is off. A diagnostic
   `__asm__ volatile ("" : : "r" (x))` adds one reference without code and shows whether a variable is just short of
-  the next `floor_log2` step (MediaRm_io_devctl: 846 of 952 halfwords off, then identical). In a switch of inlined
+  the next `floor_log2` step (MediaRm_io_devctl: 846 of 952 halfwords off, then identical). Global-alloc weighs
+  refs by block frequency, so the block that holds the use picks how much it lifts: in a rare block it can lift a
+  variable over one neighbour but not the next (bt_stepPair needs one on `ret` and `id` in a `default:`, bt_stepRun
+  one on `ret` in the failure block). Put it after a store, not first in a block that fills a delay slot. A cse'd
+  global address has no name to use: write the accesses through a local `int *sp = &state;` and put the use on
+  `sp` after the first call. Accesses the original makes from a fresh literal (a tail store after the pointer is
+  dead) stay direct (bt_stepLinkKey, bt_stepName; there the state is `long`, so its stores don't alias the `int`
+  entry fields and sched2 hoists the `mov #1`). In a switch of inlined
   handlers, each case's own `notify(c); return;` instead of a `break` to one shared call adds a `c` ref per case
   (avrcp_connAvctpEvent: 17 sites lift `c` over a case's pointer). Blanked hex also hides jump-table entries: check
   them raw, since swapped case labels in the decompile (0x17/0x18 there) show only as two swapped offsets.
