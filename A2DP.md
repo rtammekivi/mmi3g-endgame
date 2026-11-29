@@ -1090,6 +1090,37 @@ Card 1098:
   - Open: the thread holds `stop_mutex` and `bt_mutex` across the device calls, as on 3G+; a module call that waits
     for the stack (up to 30 s in `send_CMD`) blocks play, attach and commands for that long. A thread that ends
     because the device is gone leaves the path marked open until the graph is freed.
+- The 3G+ path on 3G High, as built on this branch (2026-11-29; one card, builds clean, nothing run on the car):
+  - Switch: everything below is inert until `/HBpersistence/a2dp_avrcp` exists. Without it the card is the 1098
+    card: `mss_bluetooth` on `/dev/wms/player10`, `wms_control`, `a2dp_set_device`.
+  - With it: `PSSBSSProcess.sh` starts `io-fs-media -d mediabt,verbose=5` from `/` once `/dev/scp_pss` is there
+    (`iofs-mediabt.so` in efs-system `usr/sbin`, the 3G High variant: `iofs-mediabt.md`). The module registers as
+    `IOFSMediaBT`, asks the stack's media service (`PSSBSSProcess.md`, "Media service calls for iofs-mediabt") and
+    mounts `/fs/avrcp0` when the phone is connected. `mcd.cfg` has the 3G+ rule for the mount. `mss_bluetooth`
+    declines, `mss_mediafs2wire` takes the mount as storage type 12 and MME uses the graph `a2dp_player`
+    (`mme-becker.md`, "Bluetooth as a mediafs device (3G+)"). io-media's SETDEVICE takes the `/fs/avrcp` path:
+    mediafs control, stream name from the mount, status thread, audio input from `/dev/wms/player10` as before.
+  - Cross-checks done on paper: the module's six startup calls against the stack's answers; the device-control
+    codes our mediafs layer issues against the variant's wrapper; the info XML against MME's probe; the HMI names
+    neither the device path nor the store name nor a storage type, only slot type 9, which the new slot keeps.
+  - Car session for this path, after the 1098 checks (audio must work on the default path first):
+    1. `touch /HBpersistence/a2dp_avrcp`, restart. `pidin | grep io-fs-media` shows a fourth instance; its log
+       lines (verbose 5) show the three `CTRL REG` messages and the startup calls. A call that waits 30 s names the
+       stack call that was not answered.
+    2. Phone connected: `ls /fs/avrcp0`, `cat /fs/avrcp0/.FS_info./info.xml` (`media/device` AVRCP). No mount:
+       the module's log says which of connection state, role, media state, device info ended the pass.
+    3. `sloginfo | grep MME`: the store on `/fs/avrcp0` is inserted (the `mcd` rule), no store on
+       `/dev/wms/player10`. One Bluetooth entry in the MMI source list, not two (two slots of type 9 now).
+    4. Select it and play: `iom_dbg.txt` as on the default path (`configure live rate 1`, `send`, `dsp`), no
+       `wms_control` lines on the console. Title, artist and album on the screen; if artist and album are swapped,
+       the metadata codes `0x40010e65`/`66` mean the opposite in the two protocol revisions.
+    5. Pause and resume from the MMI (the phone must follow), next/previous, phone-side pause for more than a second
+       (the graph should go to paused, not end), phone Bluetooth off and on (the module unmounts and remounts; the
+       next play must come up).
+    6. `rm /HBpersistence/a2dp_avrcp`, restart: back on the default path.
+  - Known limits of this path: no browsing (`audio/` stays empty on an AVRCP 1.3 stack); shuffle and repeat are
+    not forwarded (the graph answers 22); every play is a SETDEVICE, which reopens the device and restarts the
+    thread; a module call that waits on the stack holds `stop_mutex` and `bt_mutex` for up to 30 s.
 - What wiring the 3G+ setup into 3G High needs, by component:
   - `iofs-mediabt.so`: built for 3G High's libraries (`libgcf_core`, `libtools_common`, `libxml2` are not in the
     3G High image) and talking to our stack's media service, whose calls are one generation older
