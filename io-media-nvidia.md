@@ -153,10 +153,6 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   `if (i >= 0)` don't change it. The event loop needs `j++` at the top of the body to match. In ours `k` outranks
   `i` (10 references over 181 insns against 8 over 249); `i++` apart from the test, `g->count - k`, `n - i`,
   `return i == -1 ? 22 : 0`, calling `ev_node_index` first and a result variable for the 22 don't flip it.
-- `MmReleaseChannel` (`src/io-media-nvidia/park/mm_channel_release.c`): the two arms aren't textually alike in the
-  original. The output arm reuses `ch + 0x43c` (r9) to clear `buf` after the free call and recomputes it only for the
-  flags. The input arm recomputes it into r3 for both, and only its last `free` jumps into the output arm's call.
-  Ours writes both arms the same and merges more of them.
 - `MmSetInputPosition` (`src/io-media-nvidia/park/mm_set_input_position.c`): identical but for the `a` argument
   (r11 in the original) and the found `MediaSetInputPosition` interface (r13) swapping registers. Declaration order,
   assignments instead of initialisers, `flt = (void *)(sp = 0)` and flipping the final `sp == 0` test don't change it.
