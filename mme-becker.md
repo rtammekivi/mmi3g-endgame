@@ -328,7 +328,7 @@ cobjects. "N/M off" counts differing halfwords of the function's M.
   and len), ours r9, and the literal pools land elsewhere. A `pt = &type` local, `while` with `i++` in the calls
   and moving the zero-initialized declarations were worse.
 - Not tried: `stream_reader` NextBuffer (08077fa0), 08081ee0 and
-  the mp3 parser; mpega 0810acc0, 0810b9e0, 0810c520, 0810d2a0 and 0810e2e0-0810f0c0; plss_mediafsdir
+  the mp3 parser; mpega 0810b9e0, 0810c520, 0810d2a0 and 0810e2e0-0810f0c0; plss_mediafsdir
   (081115a0), FUN_08115f20 and FUN_0811e5e0.
 
 ### Libraries

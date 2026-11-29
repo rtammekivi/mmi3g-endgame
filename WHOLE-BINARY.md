@@ -2982,6 +2982,10 @@ section 5 hold the earlier ones.
   x < 2` into an unsigned range test, so an `if` never compiles to `cmp/ge` against an immediate. `mov #3; cmp/gt;
   bt out; mov #2; cmp/ge; bt body` is the case-range node of a `switch` (`case 2: case 3: break; default: return;`,
   Gracenote `tea128`).
+- loop.c moves a `return` inside a loop out of the loop, after the last barrier before the return label (behind a
+  later `return 48`), and jump2 then merges the other copies of that return into the moved one. When the original
+  keeps the shared block inline after the loop, the loop's exits were `goto fail;` to a label on that later `return`
+  (mpega_scan_frames).
 
 - io-media-nvidia's io-media core (attribute nodes, object registry, ctrlpnt/graph registration) is also 2.95 `-O1`,
   with a frame pointer: `n = i + 4 + (i >> 2)` shifts first and copies `i` last; `i + (i >> 2) + 4` and the other
