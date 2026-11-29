@@ -110,7 +110,10 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   Left: scratch registers (bit index r3 and flags r6 in the original, r7/r3 in ours, the zero for `buf` in r6),
   `&iov[k]` built as `k * 8 + fp + 88` instead of `@(r0,r14)`, the table loop's `t->max` reload, and the second
   half not checked yet. A block-scoped `b = t->bit`, `t->bit` used directly and `unsigned short b` don't change the
-  scratch registers.
+  scratch registers. With the length and pointer arrays inside the frame struct, cse relates `&strs` to a hoisted
+  `fp + 508` (`add #36`); as separate arrays loop.c hoists the bare `0x220`/`0x260` offsets into two more spilled
+  pseudos. The original keeps a hoisted `&strs`/`&lens` in slots 0x290/0x294 and also rebuilds `fp + 0x220` in r11
+  inside the loop for the `strs[i]` stores.
 - `FUN_0807ada0` (reader reply, iov gather over the read block chain, `src/io-media-nvidia/park/reader_reply.c`):
   same blocks and branches, registers permuted from the start (`rcvid` r12 for r13, the block r6 for r4, the
   hoisted `-8` r11 for r12). Two `mov #0` in the inner loop (`iov->len = 0` and `off = 0` in r0 and r5) suggest
@@ -150,18 +153,12 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   `if (i >= 0)` don't change it. The event loop needs `j++` at the top of the body to match. In ours `k` outranks
   `i` (10 references over 181 insns against 8 over 249); `i++` apart from the test, `g->count - k`, `n - i`,
   `return i == -1 ? 22 : 0`, calling `ev_node_index` first and a result variable for the 22 don't flip it.
-- `MmIterateChannels` (`src/io-media-nvidia/park/mm_channel_iterate.c`): cross-jumping. The original sends the
-  `type == 1` arm into the `type == 2` arm's `jsr AoGetInterface`; ours keeps both calls. `else return 0`,
-  `else ops = 0`, `goto none`, a `switch`, a ternary between the two calls and a `void *` result don't merge them.
-- `MmReleaseChannel` (`src/io-media-nvidia/park/mm_channel_release.c`): the two arms aren't textually alike in the
-  original. The output arm reuses `ch + 0x43c` (r9) to clear `buf` after the free call and recomputes it only for the
-  flags. The input arm recomputes it into r3 for both, and only its last `free` jumps into the output arm's call.
-  Ours writes both arms the same and merges more of them.
 - `MmSetInputPosition` (`src/io-media-nvidia/park/mm_set_input_position.c`): identical but for the `a` argument
   (r11 in the original) and the found `MediaSetInputPosition` interface (r13) swapping registers. Declaration order,
   assignments instead of initialisers, `flt = (void *)(sp = 0)` and flipping the final `sp == 0` test don't change it.
   Ours has `sp` at 7 references (loop-weighted) against `a` at 4, so `sp` wins; `if (sp)` around the final call,
-  `continue`, a copy of `a` or of `sp` don't change the counts enough.
+  `continue`, a copy of `a` or of `sp` don't change the counts enough. Neither do block-local temps for the call
+  results, `goto out`, testing `sp` before the `flt` store, `register` on `a` or `sp`, or an early `return 0`.
 - `FUN_08085500` (format negotiation between two channels' ops, two 0x460-byte format structs on the frame,
   `src/io-media-nvidia/park/mm_format_negotiate.c`): register allocation. The original keeps the inner iterator's
   frame offset `0x8c0` in r12 and adds r14 at each call, and spills `sops` (frame 0x8dc). A plain `&diter` gives
@@ -181,20 +178,11 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   comma, `(strrchr)(...)` and storing `p[1]` don't help. The copy means the post-loop call already shared the loop's
   address pseudo when loop.c hoisted it; a hand-rotated `if (...) do { } while (...)` or plain `while` with the call
   before it reallocate everything, and `goto` loops (no loop notes) stop the hoisting.
-- `FUN_0808cea0` (HTTP streamer read, `src/io-media-nvidia/park/http_streamer_read.c`): register-normalized only the
-  prologue move order differs. The original has `done` r10, `h` r11, `buf` r12; ours `h`, `buf`, `done` in r10-r12.
-  Locals for pos/buflen, `done` set in an else, temps for `done` or the call result, `register`, `buf += done`,
-  `&buf[done]`, casts, swapped threaded branches and a ternary don't help.
-- `FUN_0808d760` (tmpfile streamer read loop, `src/io-media-nvidia/park/tmpfile_read.c`): register-normalized
-  identical; `total` and `o` swap r10/r11. Declaration order, a separate `total = 0`, a copy of `o`, `unsigned
-  total` and goto forms of the AoLog tail don't help.
-- `FUN_0808d9a0` (tmpfile streamer seek, `src/io-media-nvidia/park/tmpfile_seek.c`): the original keeps `whence` in
-  r3, loads the `lseek` address before the argument moves, tests the flags with `mov #5,r1; and r1,r2` (ours `and
-  #5,r0`) and copies the result into r5:r6. Other flag tests, one return, an int result and a `whence` copy don't
-  help; bitfields force a long load.
 - `FUN_0808b920` (CDDA read loop with retries, `src/io-media-nvidia/park/cdda_streamer_read.c`): the original keeps
   `lba` in r13 and spills `nsectors` to @16; ours spills `lba` and keeps `nsectors` in r12, a 48 vs 44 byte frame.
-  `mtx`/`cam` locals, `register`, declaration order and forms of the min don't help.
+  `mtx`/`cam` locals, `register`, declaration order and forms of the min don't help. By `-dl`, `nsectors` (15 refs
+  over 391 insns) outranks `trk` (6/110) and `lba` (5/114); splitting the range test, an early `count == 0` return
+  and other spellings of the halving and the min don't change that.
 - `FUN_0808f6a0`, `FUN_0808f780` (MPEG audio header bitrate/rate and frame length,
   `src/io-media-nvidia/park/mpa_header.c`): register allocation in the first ~15 instructions. The original computes
   `b & 6` as `mov #6,r1; and b,r1` and in `0808f6a0` copies `rate` into r8 and keeps `m25` in r5; ours uses `and

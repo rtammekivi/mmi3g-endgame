@@ -3087,7 +3087,14 @@ section 5 hold the earlier ones.
   struct; a separate array at that offset gets its address in a register instead.
 - Two `int` parameters that land in an adjacent call-saved pair and are only passed on together can be one `long
   long`: a DImode pseudo counts double in the allocation priority, which can move it ahead of another `long long`
-  (io-media-nvidia stream reader seek).
+  (io-media-nvidia stream reader seek). A `long long` result the original keeps in the argument registers
+  (`r5:r6` copied to `r0:r1` at the end) is assigned back to the `long long` parameter (`off = lseek(...); return
+  off;`), not to a new local (tmpfile streamer seek).
+- A counter initialised at the top (`int done = 0;`) whose `-dl` live length is about twice the function's
+  length loses its register to a pointer; computing the first value in a block-local temp (`int len = ...; if (len
+  > n) len = n; ...; done = len;`) roughly halves it (HTTP streamer read). An error path that branches into the
+  middle of another path's log call (`bra` to the `jsr`) is a second log call written out in full with its own
+  tail, not a `goto` into the first one (tmpfile streamer read loop).
 - A `for (n = first(el); n; n = next(n))` loop shows as the initial test before the hoisted invariants and the
   `next` call at the bottom; a missing first child returns without the log that a missing element gets
   (conf_metadata_string_maximums).
