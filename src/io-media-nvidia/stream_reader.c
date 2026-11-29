@@ -84,6 +84,7 @@ extern const char s_retry[] __asm__("s_082a3bd8");
 int pthread_mutex_lock(void *m);
 int pthread_mutex_unlock(void *m);
 int FUN_08095f00(void *p, int v, int n) __asm__("FUN_08095f00");
+int FUN_0808dea0(struct sr_chan *ch, long long ab, int c, long long pos) __asm__("FUN_0808dea0");
 
 int FUN_0808eea0(struct sr_chan *ch, const struct src_ops *src, void *x)
 {
@@ -159,4 +160,24 @@ int FUN_0808f040(struct sr_obj *o)
     if (!(v & 12))
         v = 2;
     return v;
+}
+
+int FUN_0808f060(struct sr_obj *o, long long ab, long long pos)
+{
+    struct sr_chan *ch = o->ch;
+    struct sr_link *l;
+    int err;
+
+    if (pos == -1)
+        return 0;
+    l = &ch->link;
+    pthread_mutex_lock(l->p->m24);
+    err = FUN_0808dea0(ch, ab, 0, pos);
+    if (err == 0) {
+        l->p->f48 = err;
+        l->p->f52 = err;
+        l->p->f56 = 1;
+    }
+    pthread_mutex_unlock(l->p->m24);
+    return err;
 }

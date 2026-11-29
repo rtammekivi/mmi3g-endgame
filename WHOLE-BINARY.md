@@ -3059,6 +3059,14 @@ section 5 hold the earlier ones.
   `x |= (y & 4) ? 1 : 0;`; `(y >> 2) & 1` and `(y & 4) >> 2` shift in r0 after the load (mediafs info poll).
 - A register swap that no source change fixes can be a per-object flag: sweep the single `-f` options on the
   parked source first. An io-media-nvidia HTTP URL parser matched at 2.95 `-O2 -fno-force-mem` in its own object.
+- Error exits that branch straight to a shared `mov rN,r0` before the epilogue are `goto out;` with `out: return
+  r;`; a `return r;` in each sets r0 first, and loop.c moves those blocks out of the loop behind the next barrier
+  (graph devctl metadata set). Spill slots are assigned in pseudo order, so the declaration order of the spilled
+  locals fixes their frame offsets. A frame store as `add #64` then `@(24,rN)` is a field at offset 88 of a frame
+  struct; a separate array at that offset gets its address in a register instead.
+- Two `int` parameters that land in an adjacent call-saved pair and are only passed on together can be one `long
+  long`: a DImode pseudo counts double in the allocation priority, which can move it ahead of another `long long`
+  (io-media-nvidia stream reader seek).
 - A `for (n = first(el); n; n = next(n))` loop shows as the initial test before the hoisted invariants and the
   `next` call at the bottom; a missing first child returns without the log that a missing element gets
   (conf_metadata_string_maximums).
@@ -3406,6 +3414,11 @@ section 5 hold the earlier ones.
   `do { err = qdb_geterrmsg(db); mme_log(..., err ? err : "null"); } while (0);` macro the other qdb logs use.
   The `do`'s loop notes raise the loop depth that weights the references inside it, which reorders global
   allocation (plss_inaccuratize_playlists).
+- A `do { } while (0)` log macro inside a loop also lets loop.c hoist the mme_log address into a callee-saved
+  register; the original's per-call `mov.l` loads with hoisted loop constants (`0xff`, `0xff00`) instead mean that
+  site was a plain `mme_log` call. The same function's spilled `ret = NULL` stored from the loop counter's register
+  (`mov #0,r8; mov.l r8,@(4,r14)`) is reload inheriting a 0 already in a register: `unsigned i = 0;` declared before
+  `ret = NULL`, with `for (; i < n; i++)` (explore_session_add).
 
 ### GCC 3.3.5 `-frename-registers` (io-media-nvidia)
 
