@@ -467,6 +467,7 @@
 080ef660 src/io-media-nvidia/nv_mpa_src_seek.cc
 080f0140 src/io-media-nvidia/nv_mpa_src_release.cc
 080f0aa0 src/io-media-nvidia/nv_mpa_src_step.cc
+080f0ba0 src/io-media-nvidia/nv_mpa_src_rate.cc
 080f0d40 src/io-media-nvidia/nv_mpa_src_sync.cc
 080f1560 src/io-media-nvidia/nv_mpa_hdr_same.cc
 080f2940 src/io-media-nvidia/nv_aud_src.cc

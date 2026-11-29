@@ -413,8 +413,9 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   `add #72` for the speed store and the tail store order; `FUN_080ef540` (get time, `nv_mpa_src_time.cc`): frame
   count into r2 with 90000 after `mul.l`, the 720000 path in r8 vs r0; `FUN_080ef880` (set speed,
   `nv_mpa_src_speed.cc`): `this + 72` in r6 and `s + 0xfc` in r8, x104 store before the speed read; `FUN_080f0920`
-  (find end, `nv_mpa_src_end.cc`): stack slot order of `found`; `FUN_080f0ba0` (get rate, `nv_mpa_src_rate.cc`): r13/r14
-  swapped. `FUN_080efa20` (890 lines) not tried.
+  (find end, `nv_mpa_src_end.cc`): stack slot order of `found`. `FUN_080efa20` (890 lines) not tried.
+  In a `do`/`while` body, `if (NV_FAILED(r)) continue;` and `if (!NV_FAILED(r)) { ... }` swap two call-saved
+  registers (get rate, `nv_mpa_src_rate.cc`).
 - libstdc++ 3.3 templates (`nv_set_list.cc`, `nv_set_tree.cc`): iterators need a user-written copy constructor to get
   return-value elision into r2 and by-reference iterator arguments; build with `-fpcc-struct-return`.
 - NV ASF source (`CDemuxAsf`, vtable 0x82b02ac, `nv_asf_*.cc`): ctl 0x8c, queue 0x2a4, NvPtr bufs 0x30c-0x318, start

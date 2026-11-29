@@ -64,7 +64,9 @@ int nv_mpa_get_rate(NvMpaSrc *s, unsigned *rate)
             nv_ev_seek(s->ev, save);
             return r;
         }
-        if (!NV_FAILED(r)) {
+        if (NV_FAILED(r))
+            continue;
+        {
             nv_ev_tell(s->ev, &pos);
             r = nv_ev_seek(s->ev, pos + s->cur.x1c - 4);
             if (r == 0x8000001c)
