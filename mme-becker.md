@@ -227,8 +227,10 @@ cobjects. "N/M off" counts differing halfwords of the function's M.
   (`mov r12,r13`); statement-form inits, `bestrate = (unsigned)best`, `(unsigned)(best = NULL)`, declaration
   orders and `int i` stay at 12 off. `MME_LOG`/`MME_VLOG` on both loop logs fixes the path/i swap, but loop.c
   then hoists the mme_log address into r13 and bestrate is spilled (46 off); one wrapper alone is 54 off.
-  explore_get: register permutation only (db r12, replysize/len r9, s r10,
-  size r13); it needs a separate `np` for realloc and `len = strlen(s->path)` before need.
+  explore_get (appends to `explore_session.c`, 188 off): register permutation only (db r12, replysize/len r9, s r10,
+  size r13; ours s r9, len r10, size r12, db r13); it needs a separate `np` for realloc, `len = strlen(s->path)`
+  before need, and `open64`. The log forms, the min-of-sizes forms, `int` sizes, declaration orders and an
+  `if ((s = ...) == NULL)` do not move it; global allocates s (30 refs) before len, the original the other way.
 
 ### mmpl, ms, pathmonitor, sync
 
