@@ -311,6 +311,7 @@ int sss_close(int fd);
 int sss_errorno(int fd, int *err);
 int sss_read(int fd, char *buf, int size, int *len);
 int GCFParse_Init(void **parser);
+int GCFParse_DeInit(void **parser);
 int GCFParse_Parse(void *parser, const char *text, struct gcf_msg **msg);
 int GCFParse_FreeGCFStruct(void *parser, struct gcf_msg *msg);
 int GCFStruct_Init(struct gcf_msg **msg);
