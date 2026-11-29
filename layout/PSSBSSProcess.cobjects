@@ -602,6 +602,7 @@
 08101880 src/PSSBSSProcess/bths_nextField.c
 081018d4 src/PSSBSSProcess/bths_parseInfo.c
 081019e8 src/PSSBSSProcess/bths_parseImage.c
+08101ae0 src/PSSBSSProcess/bths_parseProgress.c
 08101b98 src/PSSBSSProcess/bths_xmodem.c
 08101cc4 src/PSSBSSProcess/xmodem_sendBlock.c
 08101d64 src/PSSBSSProcess/xmodem_send.c

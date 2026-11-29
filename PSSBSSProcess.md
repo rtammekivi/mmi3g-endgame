@@ -162,10 +162,6 @@ noted. Halfword and line counts are the size of the difference.
 - bths_process (08101844, 2 halfwords, C in out/wip/bths_xm_08101790_08101844.c): the original moves `data` (r5) into
   r0 for `data[len] = 0`, ours `len` (r6); parameter order, `*(len + data)`, unsigned and `unsigned char` types, a
   `char *` or `int` copy, `data += len; *data = 0` and `short`/`long`/`unsigned short` lengths change nothing.
-- bths_parseProgress (08101ae0, 1 halfword short): with the digit loop as an inline `bths_atoi` everything matches
-  except the join after it: the original returns the number in r2 and copies it to r3 (`mov r2,r3; add #-1,r2`) before
-  the `n - 1 > 99` test; ours keeps one register. Ret locals, `n = -1; break`, unsigned temporaries and folded or split
-  range tests tried.
 - Base64_Encode (08104fc4, C in out/wip): 25/164 halfwords, block layout only: the original places the shared
   `return
   4` block of the main and pad loops inside the pad loop and the pad loop's `dst++` in a delay slot before its
