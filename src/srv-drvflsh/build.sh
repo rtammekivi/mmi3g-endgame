@@ -51,6 +51,7 @@ echo "slog slog.o" > members.txt
 : > placement.txt
 : > extern.txt
 awk '$1=="export" {print $2}' "$link" | sort -u > exports.txt
+awk '$1=="export" && $NF=="weak" {print $2}' "$link" | sort -u > weak.txt
 while read -r addr file rest; do
     case $addr in ''|'#'*) continue ;; esac
     name=c_$addr
@@ -88,10 +89,50 @@ while read -r addr name rest; do
     sh4-unknown-linux-gnu-objcopy -R .comment "${drop[@]}" "libcpp/$name.o" "c/libcpp_$name.o"
     echo "libcpp_$name c/libcpp_$name.o $addr$sections" >> cplace.txt
 done < "$root/layout/srv-drvflsh.libcpp"
+gsrc=$GCC_3_4_4_SRC
+rtflags=(-m4 -ml -fno-leading-underscore -O2 -fno-delayed-branch -nostdinc -I"$src/runtime" -I"$gsrc/include"
+         -I"$gsrc/gcc" -I"$inc" -I"$gcc/ginclude" "${qnxdefs[@]}")
+while read -r addr file rest; do
+    case $addr in ''|'#'*) continue ;; esac
+    name=rt_$(basename "${file%.*}")
+    sections=
+    unnamed=()
+    for f in $rest; do
+        case $f in
+            -L*) unnamed+=("${f#-L}") ;;
+            *) sections+=" $f" ;;
+        esac
+    done
+    case $file in
+        *.cc) flags=(-nostdinc++ -I"$gsrc/libstdc++-v3/libsupc++" -fPIC -DSUPPORTS_WEAK=1 -DGTHREAD_USE_WEAK=1) ;;
+        libiberty/*) flags=(-fPIC -DIN_GLIBCPP_V3 -DHAVE_CONFIG_H) ;;
+        *) flags=(-fno-unit-at-a-time -DIN_GCC -DIN_LIBGCC2 -DHAVE_GTHR_DEFAULT) ;;
+    esac
+    "$gcc/xgcc" -B"$gcc/" "${rtflags[@]}" "${flags[@]}" -w -S -o "c/$name.s" "$gsrc/$file"
+    case $file in
+        *.cc) sed -i 's/^\t\.section\t\.data\.rel\(\.ro\)\?,.*/\t.data/' "c/$name.s" ;;
+        *) sed -i 's/^\t\.section\t\.data\.rel\.ro\.local\(,.*\)\?$/\t.section\t.data.rel.ro,"aw",@progbits/' "c/$name.s" ;;
+    esac
+    for sym in "${unnamed[@]}"; do
+        sed -i -e "/^\t\.global\t$sym\$/d" -e "/^\t\.\(type\|size\)\t$sym,/d" -e "s/^$sym:/.Lrt_$sym:/" "c/$name.s"
+    done
+    python3 -I "$root/tools/lsda_uleb128.py" "c/$name.s"
+    keep=$(printf '%s\n' $sections | sed -n 's/^\.gnu\.linkonce\.[a-z]*\.\([^=]*\)=.*/\1/p' | paste -sd,)
+    python3 -I "$root/tools/drop_linkonce.py" "c/$name.s" "$keep"
+    "${as[@]}" -o "c/$name.o" "c/$name.s"
+    sh4-unknown-linux-gnu-nm -g --defined-only "c/$name.o" | awk '{print $3}' | sort -u |
+        comm -23 - exports.txt | sed 's/^/\t.hidden /' >> "c/$name.s"
+    "${as[@]}" -o "c/$name.o" "c/$name.s"
+    weak=($(sh4-unknown-linux-gnu-nm -g --defined-only "c/$name.o" | awk '{print $3}' | sort -u | comm -12 - weak.txt |
+        sed 's/^/-W /'))
+    sh4-unknown-linux-gnu-objcopy -R .comment "${weak[@]}" "c/$name.o"
+    echo "$name c/$name.o $addr$sections" >> cplace.txt
+done < "$root/layout/srv-drvflsh.runtime"
 if [ -s cplace.txt ]; then
     python3 -I "$root/tools/cplace.py" "$link" cplace.txt c
     awk '{print "c/" $1 ".place"}' cplace.txt | xargs cat > places.txt
-    grep '^object ' places.txt >> cobjects.txt || true
+    awk 'NR==FNR {text[$1]=$3; next} $1=="object" && !/ \.text / {$0=$0 " .text " text[$2] " " text[$2]}
+         $1=="object"' cplace.txt places.txt >> cobjects.txt
     awk '$1=="place" {print $2, $3, $4}' places.txt >> placement.txt
     awk '$1=="extern" {print $2, $3}' places.txt >> extern.txt
     awk '{print $1, $2}' cplace.txt >> members.txt

@@ -85,6 +85,8 @@ Bodies spliced from `layout/srv-drvflsh.park`:
   register and shifts every register after it (350 halfwords). The source has `!= false` (a `tst`, the rest
   matches). `strerror(errno)`, `(reading > totalBytesRead) & (ok == true)` and the `bytesRead != 0` arm first fixed
   the rest. Tried a `bool` local, `true == seek()`, `== 1`, a `long` file size and a doubled test.
+  `__builtin_expect(seek() != false, 0)` leaves 2 halfwords (the `tst`/`bf` against `cmp/eq #1`/`bt`); every
+  `__builtin_expect` around `== true` or `== 1` is the 350 again.
 - `CHBMediaDriveSpecificImplBase::checkFileCRCAndCalcDriveCRC` (0x0805fbf8): 21 halfwords differ, all in the page
   switch. The `const` parameters (stack arguments copied to frame slots), the CRC header's null-checked `calcCRC` with
   its by-value `unsigned char` overload (the per-call byte temporaries) and the `unsigned int value` give the rest.
@@ -92,6 +94,8 @@ Bodies spliced from `layout/srv-drvflsh.park`:
   `pageCRC` from `r3` and compares the `r1` still holding `pageIndex`; with that statement order ours takes `r1` for
   the zero and reloads `pageIndex` (4 bytes more), and zeroing first (the source now) is the 21. Tried every order of
   the three statements with `++`/`+= 1`, `<`, `>` and `<= count - 1` tests, a `next` local, and five header forms.
+  `__builtin_expect` on each condition and each `&&` operand, and the three locals in anonymous unions, change nothing
+  or more.
 - `CFlashIt::pickOptsAndFlash` (0x0804d6fc): 1220 bytes against 1256, register allocation: the firmware keeps the
   device name in `r14` and the `-d` flag in `r13`, spills the address, size, file name, file handle and verbose flag
   to frame slots (0x184-byte frame) and rematerializes the `0` for each `length = 0`; ours keeps `0` and the size in

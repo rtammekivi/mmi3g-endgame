@@ -228,6 +228,15 @@ each has a file of its own for build facts and parked functions (`PSSBSSProcess.
   come from `crtstuff.c` with small shim headers (`src/srv-drvflsh/crtstuff`), `-O2 -fPIC -fno-delayed-branch
   -DCRTSTUFFS_O` plus libgcc's crtstuff flags and `-D_Bool=int`: QNX's compiler has a pointer-sized `bool`
   (`completed` is a `mov.l`).
+- PSP3's C++ runtime builds from the same tree (`layout/srv-drvflsh.runtime`, shim headers in
+  `src/srv-drvflsh/runtime`). libsupc++ and `cp-demangle.c` (`-DIN_GLIBCPP_V3`) are `-O2 -fPIC -fno-delayed-branch`
+  with `_GLIBCXX_SJLJ_EXCEPTIONS` and weak gthreads (`SUPPORTS_WEAK`, `GTHREAD_USE_WEAK`: `__gthread_active_p` is a
+  GOT load of `pthread_create`). Their LSDAs have the `.uleb128` format byte, unlike the Harman code
+  (`lsda_uleb128.py`). Their `.data.rel`/`.data.rel.ro` data sits in `.data`; only cp-demangle's
+  `.data.rel.ro.local` table is in `.data.rel.ro`. Their exports are weak. `unwind-sjlj.c` is non-PIC `-O2
+  -fno-delayed-branch -fno-unit-at-a-time` with `HAVE_GTHR_DEFAULT` and without weak gthreads.
+  `eh_exception.o`'s `std::exception` members are linked but unnamed, and every reference to them goes to the
+  Dinkumware `gccex` copies.
 - `$BINUTILS_2_17` links PSP3 executables (srv-drvflsh): no empty `.sbss` output section and no `_btext` export,
   unlike 2.16.1, with otherwise the same layout.
 - gas 2.16.1 infers each object's ISA and can flag one `sh2a-nofpu-or-sh3-nommu` (code using `shld`/`shad`, output of

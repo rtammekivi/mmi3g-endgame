@@ -1,0 +1,6 @@
+#include <string.h>
+namespace std {
+using ::memset;
+using ::strcmp;
+using ::size_t;
+}
