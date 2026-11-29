@@ -356,7 +356,8 @@ noted. Halfword and line counts are the size of the difference.
   slot before reloading the limit (`e+40`), leaves the `bt` slot empty and zeroes `buf[0]` through r0; ours loads the
   limit first and puts the store in a `bt.s` slot. Declaration orders, loop forms, volatile and type variants don't
   change it.
-- callA2dpAcceptCb (`fail` needs to outrank `ret` in global allocation),
+- callA2dpAcceptCb (`fail` needs to outrank `ret` in global allocation; an empty asm use of `fail`, `ret`, `self`,
+  `req` or `s` at any statement and dropping `ret = 0` don't),
   sap_getGcfParamCodec (081d2554) on the entry-block zero for `codec = 0` landing in r1 instead of r0 (7 halfwords),
   SAP_callback (081d3740, 159 halfwords) on its inlined sap_handle* helpers: the original keeps `inst` and
   sap_prepareStoreData's `fail` in stack slots (36-byte frame, ours 32), SAP_abortReadCb (081d3be0, 35 halfwords) on
@@ -368,14 +369,16 @@ noted. Halfword and line counts are the size of the difference.
   to a register stepping by -8 after a `bytes != 0` guard and counts with `dt`; no source form tried reproduces both.
 - AUDIOPP_Init (081d3e24, 216 halfwords, first draft): the original spills the free-instance `id` (16-byte frame, ours
   12).
-- btlink_hciEvent (081d5074): all cases line up except case 1, where the original rematerialises the zero for the
-  switch default (`mov #0,r1`) and ours keeps one zero register, a 2-byte shift that runs through the rest.
+- btlink_hciEvent (081d5074): all cases line up except case 1, where the original rematerialises the zero for the switch
+  default (`mov #0,r1`) and ours keeps one zero register, a 2-byte shift that runs through the rest. A `status` local,
+  `msg.type = 0` in the then-arm, the reason switch as if/else or `?:`, and an empty asm in the default don't change it.
 - btlink_init (081d53c8) clears two table slots with a zero made by `clrt; movt` and stores through `add #60` / `add
   #16` pointer steps; no plain C store tried gives either.
 - btlink_devctl (081d5550, 232 halfwords, first draft): frame matches with four function-scope message structs
   (block-scope ones share a slot), `ret` lands in r11 not r9.
 - btlink_infoOpen (081d5a80, 20 halfwords): registers match with the listener fill in an inline taking `cb`; only the
-  order of the close and fill arms after the search differs.
+  order of the close and fill arms after the search differs. Inverted `l != 0` tests in the caller, the fill moved into
+  the caller, and `if (i == 2) return 0`-style exits in the inline are further off.
 - bt_genPin (081d5fdc, 55 halfwords): the PIN loop sets `i = 0` in the prologue and its entry test compares a fresh
   constant 0 with `len`; ours tests `i`.
 - bt_stepRun (081d60a4, 14 halfwords): only `ret` (r10) and `fail` (r11) are swapped.
@@ -434,7 +437,8 @@ noted. Halfword and line counts are the size of the difference.
   keeps `ret = 1` live in r13 and loads the stack copy into r2, so both paths cross-jump at the length compare; ours
   loads it into r0 and merges only after the first store.
 - sppch_open (081e9144): code and stack frame match; only the callee-saved registers are permuted (original r9
-  `&ch[0].f1a8`, r10 `sppch`, r11 ret, r12 the 0x288 stride; ours r11, r9, r12, r10).
+  `&ch[0].f1a8`, r10 `sppch`, r11 ret, r12 the 0x288 stride; ours r11, r9, r12, r10). Empty asm uses of `ret`, `idx`,
+  `dev` or `param` at any statement don't fix the permutation.
 - bt_connAdd (081eb924): with `g = &bt_glob` for the `cfgB` path and `nconn` as a `bt_glob` field the shape matches,
   but the loop invariants land in other registers and the `flags = 9` store does not reuse the loop bound register.
 - bt_connRemove (081eba18): matches except that the `i * 28` product lives in r3 instead of r2, so the post-loop `base
@@ -566,10 +570,13 @@ noted. Halfword and line counts are the size of the difference.
 - obex_chSendFinal (081e4a64, 1 instruction: an `extu.b` of `op` the original keeps), obex_chLimit (081e4ba4: the
   original reloads the flags byte for each test).
 - btmgr_disconnect (082024e8): the original uses five call-saved registers, `reason` r8 and `lnk` r9; ours puts `lnk`
-  into r8 once `reason` is dead after the switch (four registers). One `reg` variable for both the release argument
-  and the drop gives five registers but turns the argument into `movt`/`neg`/`and` and swaps `lnk`/`reg`.
-- btmgr_nameRequest (0820270c, 2 instructions): the original loads `info[1]` before it stores `psr`; ours stores
-  first. A const or struct-typed `info`, bitfield members, temporaries and `-fno-strict-aliasing` did not move it.
+  into r8 once `reason` is dead after the switch (four registers). One `reg` variable for both the release argument and
+  the drop gives five registers but turns the argument into `movt`/`neg`/`and` and swaps `lnk`/`reg`. Empty asm uses of
+  `reason` or `lnk` at any statement don't give the fifth register.
+- btmgr_nameRequest (0820270c, 2 instructions): the original loads `info[1]` before it stores `psr`; ours stores first.
+  A const or struct-typed `info`, bitfield members, temporaries and `-fno-strict-aliasing` did not move it. Both bytes
+  read into `char` temporaries first (10 halfwords), only `info[1]` in one, post-increment reads and empty asm uses of
+  `info`/`ret`/`addr` tried too.
 - btmgr_devList (08202afc): the original keeps the collected count in r6, copies it to the return register and to a
   `dt` counter and steps `out` itself; ours keeps count and index in call-saved registers and compares upward. A
   separate `ret`, an inlined collect helper, a `while (n--)` walk and `out++` did not give the reversal.
@@ -609,15 +616,17 @@ noted. Halfword and line counts are the size of the difference.
 - obcli_l2Retry/obcli_l2Send (08226638/082266b4): 2 halfwords off each in `len = mtu() > len ? len : mtu()`: the
   original tests `cmp/hs r0,r1` + `bf`, ours `cmp/hi r1,r0` + `bt` with the same layout; if forms, a temp for the
   first call and the `<=`/`>=` spellings all lose the reload of `len` after the call.
-- btio_sdpEvent (08226a9c): one instruction off, in `ok = d->excl != 2 ? bt_chAccept(...) != 2 : 0`: the original
-  keeps `ok` in r0 and builds it with `mov r1,r0; subc r1,r0; add #1`, ours `mov #-1,r1; negc r1,r2`. Switch shape, `p
-  - 4` base and branch layout match (needs the `sdp` member, out/wip/btio_sdpEvent.btio.h).
+- btio_sdpEvent (08226a9c): one instruction off, in `ok = d->excl != 2 ? bt_chAccept(...) != 2 : 0`: the original keeps
+  `ok` in r0 and builds it with `mov r1,r0; subc r1,r0; add #1`, ours `mov #-1,r1; negc r1,r2`. Switch shape, `p - 4`
+  base and branch layout match (needs the `sdp` member, out/wip/btio_sdpEvent.btio.h). `1 - (r == 2)`, `(r == 2) ^ 1`,
+  `!(r == 2)`, an `int` temporary, `ok` as `unsigned char`/`short`/`unsigned` and empty asm uses of `ok` don't give the
+  `subc` form.
 - btio_rxCredit (082270c0): the original keeps `c > 0xff` on the sign-extended quotient byte (`exts.b`, `cmp/gt`
   against 0xff) and reloads lock/unlock from the pool each call; ours folds the test away (int or signed char `c`,
   macro or if forms) and CSEs the call addresses. Header copy in out/wip.
 - btio_linkUp (0822744c): 5 halfwords off, `ret` and `addr` swap r10/r11. The goto shape that lets the stop and drop
   paths share one `jsr @r0` matches; declaration order, an extra `ret = 1` and the type of `ret` don't move the
-  registers.
+  registers. Empty asm uses of `ret`, `addr`, `l`, `info` or `d` at any statement don't move them either.
 - bt_poolFree (0822788c): the original keeps two copies of `b` (r8/r9) and a separate code path for the `& 2` pool
   with the list/element registers swapped, so the paths don't merge; ours merges them whatever the shape (decompiled
   pointer-preset form, nested else, separate `& 2` block).
@@ -899,9 +908,12 @@ noted. Halfword and line counts are the size of the difference.
   swap r9/r10 and `f14` takes the zero instead of the known-zero `f08`. All 96 combinations of `zero`/0 at the
   store sites, `f14 = s->f08` and the declaration order were tried. The other GPhoneSms request handlers
   (081a7a18-081a8690) start with the same prologue zero.
-- BssGap_ExecDeviceSearchS1 (081ad6f8, 2 halfwords, C in out/wip/BssGap_DeviceSearchS1.c): the original stores
-  `msg.c = 0` before `add r8,r1` for the `g->inqA` address; ours after. Loading `inqA`/`inqB` into temps first gets
-  this close; no order of the eight statements matches.
+- BssGap_ExecDeviceSearchS1 (081ad6f8, 2 halfwords, C in out/wip/BssGap_DeviceSearchS1.c): the original stores `msg.c =
+  0` before `add r8,r1` for the `g->inqA` address; ours after. Loading `inqA`/`inqB` into temps first gets this close;
+  no order of the eight statements matches. All 720 orders of the six `msg` stores give 7 halfwords at best, with the
+  temporaries loaded first 13; the 2-halfword state needs them loaded after the `cb`, `type` and `c` stores. An `int *q
+  = &g->inqA` set before the `c` store, function-scope temporaries and empty asm statements between the stores are
+  further off.
 - BssGap_CallLinkPolicySetCB (081acb20, 12 halfwords, C in out/wip/BssGap_LinkPolicySet.c): only the schedule
   around the inlined ExecLinkPolicySet. The original stores `f20` before loading the register-passed `inHold` and
   `inSniff` copies and loads `inMss` ahead of the `msg` zeroing; ours loads them first. `f20` set in the caller or in
@@ -1029,7 +1041,7 @@ noted. Halfword and line counts are the size of the difference.
   fail and the || chain; the original re-sets ret=0 in the (len&1) and room-check delay slots and puts the store block
   ahead of the slot loop
 - sdp_attrMark (081f9304, C in out/wip/h3c): hl/len as a stack struct gets the frame right; the original keeps c in r4
-  and id in r8, ours swaps them
+  and id in r8, ours swaps them Empty asm uses of `c` or `id` get it to 49 of 116 halfwords at best.
 - obex_serverRegister (081e651c, C in out/wip/h3c): stores, calls and the container pointer match; the original returns
   every result in r0 directly (mov #1,r0 in the delay slot), ours routes the sink-register result through a copy (mov
   r0,r3); early returns, nested ifs and goto-out shapes tried

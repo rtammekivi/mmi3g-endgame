@@ -1173,6 +1173,9 @@ the old-SDK one (test-dev-nvram, ipc-test).
      Two `switch` cases ending in the same call and `== -1 ? errno : X` test merge backwards into the earlier case
      when both are written `return f(...) == -1 ? errno : X;`; as `if (f(...) == -1) return errno; return X;` the
      earlier case jumps forward (libpm pmd_power, GCC 2.95).
+   - Fields the original addresses from the struct base (`mov r8,r1; add #66,r1`) while their neighbours go through
+     a member pointer (`ev = &pmd->event; ev->sigev_coid`) are named through the base in the same call
+     (`pmd->event.sigev_priority`; libpm pmd_activate, GCC 2.95).
    - A result variable that lands one register higher than the original's (r3 for r2, r9 for r8) usually conflicts
      with temporaries in a success block: put `ret = 0;` after the counter updates or calls there, not before, so
      its live range starts where the original's does (avrcp_connGetElementAttrs).
