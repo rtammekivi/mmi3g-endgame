@@ -325,7 +325,7 @@ int browse_list(struct browse_handle *b, uint64_t bid)
     return rc != 0 ? -1 : 1;
 }
 
-int browse_path(struct browse_handle *b, uint64_t msid, char *path, uint64_t parent, uint64_t *bidout)
+int browse_path(struct browse_handle *b, uint64_t msid, char *path, volatile uint64_t parent, uint64_t *bidout)
 {
     struct stat64 st;
     uint64_t bid;
@@ -384,16 +384,15 @@ int browse_path(struct browse_handle *b, uint64_t msid, char *path, uint64_t par
         rc = browse_getbid(&b->s.db, msid, tok, bid, &newbid);
         if (rc == 1) {
             bid = newbid;
-            continue;
-        }
-        if (rc != 0) {
+        } else if (rc == 0) {
+            rc = qdb_statement(b->s.db.hdl, "INSERT INTO browse(msid, parent, btype, filesysname)  VALUES(%lld, %lld, %d, '%q');", msid, bid, 1, tok);
+            bid = qdb_last_insert_rowid(b->s.db.hdl, NULL);
+            if (rc == -1 || bid == 0) {
+                MME_LOG(2, "browse_path", 532, 0, "Could not insert new browse entry %s", tok);
+                goto out;
+            }
+        } else {
             MME_LOG(2, "browse_path", 538, 0, "Could not find the bid for msid=%lld, parentid=%lld, name=%s", msid, bid, tok);
-            goto out;
-        }
-        rc = qdb_statement(b->s.db.hdl, "INSERT INTO browse(msid, parent, btype, filesysname)  VALUES(%lld, %lld, %d, '%q');", msid, bid, 1, tok);
-        bid = qdb_last_insert_rowid(b->s.db.hdl, NULL);
-        if (rc == -1 || bid == 0) {
-            MME_LOG(2, "browse_path", 532, 0, "Could not insert new browse entry %s", tok);
             goto out;
         }
     }
