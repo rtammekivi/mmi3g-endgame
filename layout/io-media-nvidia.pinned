@@ -31,3 +31,5 @@
 08226840 src/io-media-nvidia/avsync_ti.cc
 #: patch FUN_08226a40
 #: patch FUN_08226c40
+080ccee0 src/io-media-nvidia/nv_file_audio_configure.cc
+#: patch FUN_080ccee0

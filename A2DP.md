@@ -1021,25 +1021,41 @@ Card 1098:
     Bluetooth sets `t0 = 0` and `t1 = 0` on every 64 KB buffer.
   - The host cannot set the DSP's clock (`nvTiAVSyncSetClock` is an empty stub) and reads it only for a drift probe
     once a minute (`fk_rate_probe`), so the timestamps in the data are all the DSP has.
-- 1098 start for Bluetooth, mirroring that: `nv_track_open` calls `set_speed(1.0f)`; its non-seekable branch does
-  clock Stop, decoder Flush, clock Start(start, 0), `SetRate(1.0f)` (no demux stop: the reader may sit in a parked
-  read). `lpcmdec_data` marks a buffer with no time and `dsp_send_data` gives it the CD formula from the bytes sent
-  (176400 B/s). Switches in `/HBpersistence`, read when a track starts or a block is sent, no reflash:
-  `a2dp_norestart` (rate change only), `a2dp_nopts` (no timestamp), `a2dp_pts0` (stock: time 0 on every block).
+- How 3G+ (K0942) plays A2DP, from its files and its io-media (Ghidra export and objdump, not rebuilt):
+  - `pss.cfg`: `Bluetooth.Services` has `A2DP_SOURCE,A2DP,AVRCP`, `BSS_A2DP.UseInternalSbcDecoder = NO` (the stack
+    hands raw SBC to `/dev/wms/player1`), `Media1.ControllerAutoConnect = 1`; `iom.cfg` has the `a2dp_player`
+    module. Same chain as here: stack, MediaRm device, io-media, DSP `SBCDEC`. There is no PCM variant.
+  - Its io-media is a later revision: no `wms_control` filter and none of the `MM_WMS_*` resources. The URL is
+    `BT@44100.16.2.SBC:%s`, the read has a timeout (`NV_BT_READ_TIMEOUT`, "TIMOUT during read data from bluetooth
+    device"), an "AVRCP status thread" inside io-media does track and time ("Bluetooth graph -- avrcp thread will
+    do time": PTM is ignored for this graph), and a stream that stops is handled as a pause ("we auto-stopped on
+    bluetooth (no audio stream) ... so we act like a pause"). Its read still sets the buffer time to 0.
+  - `FileAudio::SetSpeed` (`0x080ca1a0`) returns 1 for a non-seekable source exactly as here. What differs is
+    Configure (`0x080c94c0`): it stores `saved = 0.0`, `speed = 1.0` (literals at `0x080c9a50`/`54`) and calls the
+    clock's SetRate with that speed, where 3G High stores 0.0 twice and calls `SetRate(0.0f)`. So on 3G+ the clock
+    and the DSP avsync never leave rate 1 after the attach, for every source, and no abort or flush is needed.
+- 1098 start for Bluetooth: Configure does what 3G+ does for a `BT@` URL (`speed = 1.0f`, `SetRate(1.0f)`, logs
+  `configure live rate 1`), so the DSP avsync keeps the speed 4 from the attach and `nv_track_open`'s
+  `set_speed(1.0f)` returns at once. `lpcmdec_data` marks a buffer with no time and `dsp_send_data` gives it the CD
+  formula from the bytes sent (176400 B/s); SBC blocks go without a timestamp as on 3G+. Switches in
+  `/HBpersistence`, read when a track is configured or a block is sent, no reflash: `a2dp_rate0` (stock Configure,
+  then the file sequence in SetSpeed: clock Stop, decoder Flush, clock Start, `SetRate(1.0f)`), with it
+  `a2dp_norestart` (rate change only), `a2dp_nopts` (no timestamp), `a2dp_pts0` (time 0 on every PCM block).
 - `iom_dbg.txt` on 1098 (each line prefixed `sec.ms`, capped at 600 KB): `acmd` and `ccmd` for every avsync and
   codec command with its reply words, `send` and `dsp` for the first MB of each codec and then one line per MB,
   `dspstall` when a ring write has waited 300 polls, `aclk` (the DSP clock, at the drift probe), `setrate live`
   with `restart` when the default sequence ran. It records every source, so a jukebox track gives the reference.
-- Car session for 1098, one boot, serial attached (`ksh` first):
+- Car session for 1098, serial attached (`ksh` first after every boot):
   1. Jukebox or SD track for 15 s, then `cp /fs/tmpfs/iom_dbg.txt /fs/tmpfs/iom_ref.txt; rm /fs/tmpfs/iom_dbg.txt`.
-  2. Phone connected and playing, Bluetooth source for 30 s. Audio or not, save `iom_dbg.txt` and `a2dp_dbg.txt`
-     (`cat` over serial). Expect `setrate live restart`, `acmd cmd=7`, `acmd cmd=19 a=4` (25 is 0x19), `send`
-     lines with `valid=1` and rising `ts`, and `dsp` lines that keep coming.
-  3. No audio: one switch at a time, each followed by radio and back to Bluetooth (a new track open) and a fresh
-     `iom_dbg.txt`: `touch /HBpersistence/a2dp_nopts`; then `rm` it and `touch /HBpersistence/a2dp_pts0`; then
-     `rm` it and `touch /HBpersistence/a2dp_norestart`; then that with `a2dp_nopts`. Remove them all at the end.
-  4. With audio or not: skip a track from the MMI and from the phone (`trackchg`, `meta` lines, the screen text),
-     the Sound key, then phone Bluetooth off and on once (`connev`, `conn48`, `swrite`, `iocb` lines).
+  2. Phone connected and playing, Bluetooth source for 30 s (PCM: no `a2dp_sbc`). Audio or not, save
+     `iom_dbg.txt` and `a2dp_dbg.txt` (`cat` over serial). Expect `configure live rate 1`, no `acmd cmd=19 a=0`
+     (25 is 0x19) after the attach, `send` lines with `valid=1` and rising `ts`, `dsp` lines that keep coming.
+  3. No audio: one switch at a time, each followed by radio and back to Bluetooth (a new track) and a fresh
+     `iom_dbg.txt`: `a2dp_nopts`; `a2dp_pts0`; `a2dp_rate0`; `a2dp_rate0` with `a2dp_norestart`.
+  4. The 3G+ configuration whatever 2 gave: remove the switches, `touch /HBpersistence/a2dp_sbc`, restart the MMI,
+     Bluetooth source for 30 s (SBC to the DSP's own decoder, no timestamps). `rm` it afterwards for PCM.
+  5. Skip a track from the MMI and from the phone (`trackchg`, `meta` lines, the screen text), the Sound key, then
+     phone Bluetooth off and on once (`connev`, `conn48`, `swrite`, `iocb` lines).
 - Second audit (2026-11-29) agrees that `set_speed(1.0f)` now reaches `nvTiAVSyncSetSpeed` (command 25, a = 4),
   that nothing sets it back, and that every changed function has its patch line. It also notes `nv_track_speed`
   never reaches FileAudio for this graph, so an MME pause leaves the DSP running until the phone stops sending.
