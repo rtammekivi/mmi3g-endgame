@@ -2396,6 +2396,16 @@ section 5 hold the earlier ones.
   divisions before the `f850` load) has the later value in a local computed in an earlier statement; written in
   the argument list, register arguments are evaluated left to right.
 - A function that reads r2 on entry returns a struct: r2 is the SH struct-return pointer (`bt_str2addr`).
+- Consecutive register arguments loaded as `@(N,rB)` for the first and then through a copied base (`mov rB,r2;
+  add #N,r2; mov.l @(4,r2),r6; mov.l @(8,r2),r7`) are one small struct passed by value; separate fields, an array or
+  a sub-struct's fields fold to plain `@(N+4,rB)` loads (DataAccess_Call_GetPhonebookInfoCB).
+- When a store and a later load swap places, or a load jumps ahead of some stores but not others, the field types
+  decide it: a load cannot pass a store of the same alias set (int with int, a pointer with the same pointer type),
+  and different types schedule freely. Make the fields `void *` or `int` until the order fits
+  (DataAccess_VCardParserInit, DataAccess_BssFBusReadCB). An indirect call's target register (`jsr @r0` against
+  `@r2`) can follow from the function pointer's return type: `int (*)()` instead of `void (*)()`.
+- A field tested into r4 just before an indirect call that sets no arguments is that call's argument: the test
+  load landed in r4 because the value is passed (`m->PDIParser_Reset(m->pdiParser)`, DataAccess_PDIParser_DeInit).
 - A table search whose key is loaded once before the loop is an inline helper taking the key by value; written
   inline, the load stays inside the loop. `for (i = 0, p = table; ...)` and `p = table; for (i = 0; ...)` swap
   the registers of `i` and `p`.
