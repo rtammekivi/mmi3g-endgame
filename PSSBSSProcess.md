@@ -373,8 +373,6 @@ noted. Halfword and line counts are the size of the difference.
   sap_prepareStoreData's `fail` in stack slots (36-byte frame, ours 32), SAP_abortReadCb (081d3be0, 35 halfwords) on
   `ret` getting r8 ahead of `req` and `m`, AudioPP_callSetParamCb (081d4554) and AudioPP_callGetParamCb (081d46a4) on
   the `pending[] = 0` stores: only the `id > 8` one reuses the zero in `ret`'s register, ours share one tail.
-- AudioPP_callSetModeCb (081d47dc, 94 halfwords) keeps a redundant `else if (INVALID) id = 4` after a default of 4;
-  ours drops that test.
 - audiopp_cvc_callback (081d4d58, 153 halfwords) on its byte-accumulate loop: the original strength-reduces the shift
   to a register stepping by -8 after a `bytes != 0` guard and counts with `dt`; no source form tried reproduces both.
 - AUDIOPP_Init (081d3e24, 216 halfwords, first draft): the original spills the free-instance `id` (16-byte frame, ours
