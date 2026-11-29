@@ -1089,6 +1089,79 @@ Card 1098:
   - `PSSBSSProcess`: the stream half of `MediaRm` stays (the audio device); its control devctls are no longer used.
   - HMI: the phone becomes a mediafs device with track rows, so the data-content screens could serve it; 3G+'s
     own `A2DPPlayerPresCtrl` was not read.
+- The 3G+ `a2dp_player` path in our io-media (branch `a2dp-3gp`, built, not run). SETDEVICE with a device under
+  `/fs/avrcp` takes it; every other device runs the `/dev/wms` code as before. All new branches test the device
+  prefix or `AVRCP(c)->open`, which only that SETDEVICE sets. 3G+ addresses are its own, read from objdump.
+  - Struct. The 3G+ graph has no MMF graph or filter and keeps the mediafs state inside itself: control fd `0x15c`,
+    mediafs device `0x160`, its info copy `0x168` (0x40 bytes), stream fd `0x158`, flags `0x154` (`0x1000`
+    BT_STARTED), state `0x64`, status thread `0x58`, autoplay thread `0x60`, interval `0x98`, speed `0xb0`,
+    position block `0xb8` (track, time, duration), last time event `0xf8`. Ours: state `0x50`, thread `0x44`,
+    interval `0x7c`, speed `0x90`, position `0x98`, last `0xc8`, started flag `0x1000` in the two track flag words
+    (`0xe8`, `0x128`), `stop_mutex` `0x14`, `bt_mutex` `0x2c`, its condvar `0x34`. The 3G High graph has no room
+    for the rest, so `nVAudio_create` (`FUN_080575f0`) allocates `0x1998` bytes instead of `0xef8` (the `word`
+    line in the pinned layout; the literal is used once) and `struct avrcp` (`a2dp_avrcp.h`) sits behind the stock
+    graph: device, open flag, control fd, thread flag, limit, info copy, metadata buffers, stream name.
+  - Mediafs device layer: 3G High has every call, same code one revision older. `FUN_0808c080` create is
+    `FUN_0807dbe0` (mutex, condvar, pointer to a 64-bit end limit; 3G+ passes `bt_mutex`, its condvar, graph
+    `+0xa8`), `FUN_0808c540` open is `FUN_0807de00` (`/.FS_info./control` with an ionotify thread that signals the
+    condvar, else `/.FS_info./info.xml`; then shuffle/repeat and status), `FUN_0808b6c0` info copy is
+    `FUN_0807d800`, `FUN_0808cf80` play state from the status is `FUN_0807e480`, `FUN_0808d0e0` end by limit is
+    `FUN_0807e620`, `FUN_0808d200` track change is `FUN_0807e720`, `FUN_0808d1a0` metadata change is
+    `FUN_0807e6e0`, `FUN_0808d300` status is `FUN_0807e760`, `FUN_0808b700` next/previous is `FUN_0807d840`.
+    The 3G+ status thread is the `mediafs_2wire` one (`FUN_08046920` here) with nvaudio events.
+  - SETDEVICE `FUN_08054d28`: close the control fd; open the mediafs device (speed as third argument); `open64`
+    of the mount and `devctl 0x40010e6e` (1024 bytes, no info pointer) for the stream name; state 1; clear `0x4000`
+    in `0x154`; status thread; attach input with the name, 1, 0; info copy with clear; status. Errors: `0x40001`
+    "Couldn't access provide control device for AVRCP protocol: %s", `0x80002` for the thread. Ours:
+    `avrcp_set_device` in `a2dp_set_device.c`, the same order. Differences: the device object is created here
+    (3G+ does it in create), the name gets the `wms:` prefix our attach input wants, the `0x4000` clear is left out
+    (its word in our graph is not established). No MMF graph: `graph` and `filter` stay 0.
+  - Attach input `FUN_08063a74` and device check `FUN_08065908` (`0x4004051e`, `0x40100520` 16 bytes, URL
+    `BT@44100.16.2.SBC:<name>`): not ported. Ours keeps `attach_input` and `wms_bt_rate` (`0x4004051e`,
+    `0x400c0520` 12 bytes), which our stack answers, so the name the mount returns must be the stack's stream device.
+  - Status thread `FUN_08054368` with its wait `FUN_0805417c`, device check `FUN_08053fb0` and sync
+    `FUN_08053948`: holds `bt_mutex`, waits on the condvar (100 ms steps when the device has no control file,
+    info attribute bit 0; else for a notification, then until the time at `0x1318`), and while BT_STARTED and no
+    autoplay thread: hold the owner, status (9 or 48: error event `0x40001`), `stop_mutex`, play state, end by
+    limit, track change (optional new track id and `NEW_INPUT`, event 3, last = interval, time 0), time event 2
+    when the time moved by the interval, metadata read, status event when the state changed, then event 14 after
+    100 ms (1000 after a start) when metadata is wanted. Sync copies time and duration from the info, and on a
+    state change with the graph above stopped sets paused (state 2, speed 0) or playing (state 4) and starts an
+    autoplay thread when no player exists. Ours: `a2dp_avrcp_thread` and `avrcp_sync` in `a2dp_status_thread.c`.
+    Kept: the order of the calls, events 2, 3, 8 and 14, the interval rule, the metadata counter and delays.
+    Changed: `stop_mutex` is taken before `bt_mutex` (our `nv_track_open` takes them in that order), so a
+    notification can be missed and the wait is always timed (500 ms with a control file); the thread ends when the
+    device is gone; it watches only while the graph is above stopped (`MmStop` is what clears the started flag
+    here); speed is written and state is left to the player, as the stock thread does; a device that reports
+    playing while the graph is not opens the track from the thread (`nv_track_open(c, 0)`, `bt_mutex` released)
+    in place of the autoplay thread. Not ported: end by limit (the limit stays 0), new track id and `NEW_INPUT`,
+    the three duration copies and shuffle/repeat bytes in sync, the metadata timeout (`FUN_080537f0`, flag
+    `0x200000`), the reconnect check at the end of the loop (`FUN_08065908` against `0x4c`, `FUN_08062f44`).
+  - PTM `FUN_0805c10c`: for graph kind 2 it only traces ("Bluetooth graph -- avrcp thread will do time") and does
+    not call the handler. Ours: `nvaudio_on_ptm` returns at once on this path.
+  - Next/previous `FUN_080686dc`: `stop_mutex`, `FUN_0808b700` (`0xe0e`, `0xe0f`), error `0x20001` "Unsupported
+    command". Ours: the same in `nVAudio_send_command`.
+  - Start: 3G+ has no `MmStart`. Ours: `nv_track_open` skips `MmStart` and the MMF speed call, sets the started
+    flag and signals the condvar.
+  - End of stream: `FUN_08058c50` (player release, graph kind 2) calls `devctl(fd at 0x158, 0x532, 0, 0, 0)` and
+    traces "BT_EOF devctl to BT stack failed!". Ours: `a2dp_avrcp_close` (from `nv_track_free`) stops the thread,
+    closes the device and sends `0x532` once to the stream device, where 89 and 25 are not failures. Our stack
+    has no `0x532`: it would have to stop the stream on it.
+  - Read `FUN_080f8480`: the reader's read takes a timeout (`NV_BT_READ_TIMEOUT`); on timeout it traces "TIMOUT
+    during read data from bluetooth device" and tells the sink the stream is done, and the stop that follows
+    is kept as a pause ("we auto-stopped on bluetooth (no audio stream) ... so we act like a pause"). Not ported:
+    the read is shared with the `/dev/wms` path and the source cannot tell the paths apart; our read blocks
+    until data comes back, so a paused phone keeps the player.
+  - Set speed: 3G+ sends it to the device ("BT setspeed", `iomm_mediafs_applyspeed`). Not ported:
+    `nv_track_set_speed` (`FUN_0805fc80`) has no filter here and falls to the file branch, so pause from the MMI
+    does not reach the phone on this path.
+  - What the mount must answer: `<mount>/.FS_info./control` as a character device with `ionotify`;
+    `0x40010e6e` on the mount (stream device name, up to 1024 bytes); on the control file `0x40180e12` (24 bytes:
+    int, track index, state byte 0 stopped 1 playing 2 paused, flag byte, 16-bit metadata counter, length,
+    position, speed), `0x40010e13`/`15` shuffle and repeat, `0xe0e`/`0xe0f` next and previous, and for metadata
+    `0x40010e64`-`68`, `6d` (256 bytes each), `0x40010e6a` (25), `0x40300e69` (48). The open fails, and
+    SETDEVICE with it, unless `<mount>/.FS_info./info.xml` loads and `0x40010e13`, `0x40010e15` and `0x40180e12`
+    all return 0.
 - 1098 start for Bluetooth: Configure does what 3G+ does for a `BT@` URL (`speed = 1.0f`, `SetRate(1.0f)`, logs
   `configure live rate 1`), so the DSP avsync keeps the speed 4 from the attach and `nv_track_open`'s
   `set_speed(1.0f)` returns at once. `lpcmdec_data` marks a buffer with no time and `dsp_send_data` gives it the CD
