@@ -112,7 +112,9 @@ Bodies spliced from `layout/srv-drvflsh.park`:
   does (a local copy of `status4`, or assigning it, does not give it). `const` pointer parameters give the copy but
   1072 bytes: ours stores `status3` first and uses `r7` as scratch in the `retries % 10` test, the firmware stores
   `r5`-`r7` in order and never touches `r7`; the order of `ret`/`retries`/`retry`, `ret = 1` before `retry = false`
-  and `while (retry)` do not change that.
+  and `while (retry)` do not change that. `updateWithNewMechanism` (`mUpdateResult` before `ret`, `const pageSize`,
+  5164 bytes) first differs at `command = 0; option = 0;`: ours takes the zero from `ret`'s slot, the firmware
+  loads `#0`; moving them up, `option = command`, a chained assignment or dropping `opened` does not change it.
 - `CHBMediaDrivePanaYGFD63790`: the same three as `PanaYGFD13290` with the same differences, from
   `updateWithOldMechanism` (0x08059a2c) to `getMechanicalStatus` (0x0805c394); its source is
   `PanaYGFD13290`'s but for the temperature functions and the one id string.

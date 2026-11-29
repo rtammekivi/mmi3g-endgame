@@ -307,11 +307,12 @@ bool CHBMediaDrivePanaYGFD63790::updateWithOldMechanism(const CHBMediaDriveAtapi
 
 CHBMediaDriveSpecificImplBase::EHBDriveFirmwareUpdateResult CHBMediaDrivePanaYGFD63790::updateWithNewMechanism(
     const CHBMediaDriveAtapiDevice &atapiDevice, const CHBMediaDriveInquiryInfo &inquiryInfo,
-    const CHBMediaDriveString &fileName, unsigned int fileCRC, CHBMediaDriveCRC::CRCTypes type, unsigned int pageSize)
+    const CHBMediaDriveString &fileName, unsigned int fileCRC, CHBMediaDriveCRC::CRCTypes type,
+    const unsigned int pageSize)
 {
     static const unsigned int maxRetries = 2;
-    EHBDriveFirmwareUpdateResult ret = eUpdateRunning;
     mUpdateResult = eUpdateRunning;
+    EHBDriveFirmwareUpdateResult ret = eUpdateRunning;
     mUpdateProgress = 0;
     CHBMediaDriveFile file;
     bool opened = file.open(fileName.c_str(), CHBMediaDriveFile::eRead);
