@@ -116,6 +116,86 @@ differs and what was ruled out. The procedure and the general source shapes are 
   instead of `goto fail` to a shared tail (`plss_m3u_updateDevicePlaylists`). The playlist plugins open files with
   `fopen64`, not `fopen`.
 
+## Bluetooth as a mediafs device (3G+)
+
+How the 3G+ `mme-becker` takes a phone that `iofs-mediabt` mounts as `/fs/avrcp0`, and what ours does with the same
+mount. 3G+ addresses are its own. "Read" means read in its disassembly; the rest is marked as inferred.
+
+### 3G+
+
+- Slot: `('/fs/avrcp0', 1, '', 9)` in its `mme_data.sql`. It has no `mss_bluetooth`.
+- `mss_mediafs2wire` (plugin table `0x081461d8`, 13 words as ours; read):
+  - probe `0x080c9080`: slottype 4, 0, 7 or 9, else 0. `media/device` of the info XML: "HBExtDrive" and "SHINWA" as
+    ours, "AVRCP" gives storage type 12; all with rating 79.
+  - getid `0x080c9260` (`media/serial`, else "0") and getname `0x080c9320` (`media/name`) are ours, no AVRCP case.
+  - getCapabilities `0x080c93e0`: three flags from `media/device` (SHINWA, HBExtDrive, AVRCP), then
+    `bfs_getCapabilities`, `|= 0x40`, `|= 0x880` (SHINWA: `0x10000` instead), `|= 0x400` when HBExtDrive or AVRCP,
+    `|= 0x300`. An AVRCP store so has the capabilities of an HBExtDrive: `0xfc0` on top of the bfs ones. The
+    mount path comes from a cache call first and from the `mediastores` query only when that fails.
+  - getgraphtype `0x080c9700` still returns "mediafs_2wire". The sync slot is `mss_fsrecurse_sync` (`0x080bd960`,
+    three passes) as in ours, and mount/umount are empty.
+- Renderer override (read): `conf_renderer_override` `0x080d3180` walks the children of the config node
+  `RendererOverride`; each `renderer` element becomes a 24-byte list entry (next, storagetype as 64 bit at 8, `mount`
+  at 16, `name` at 20; an element without `name` is skipped) on the list head `0x08171ba8`. The lookup `0x080d30e0`
+  `(storagetype, mountpath)` returns the name of the first entry whose storagetype is 0 or equal and whose `mount`
+  is absent or passes a three-argument compare of length 3 with the mount path (a libc call, not named).
+  `_getgraphtype` `0x08112580` calls it first with the track's storage type and mount path and returns its name;
+  only without a match it goes on to the plugin's getgraphtype and the cd/dvd/trackplayer switch. With
+  `<renderer storagetype="12" name="a2dp_player"/>` every track of the store gets the graph `a2dp_player`.
+- `_getgraph` `0x08112640` (read) no longer compares the graph name with "mediafs_2wire": after the graph
+  capabilities it tests the track's store capability `0x40`. When set it asks `mediafs2wire_get_input_device`
+  `0x0812bba0` for an input (`iom_set_input_device` with it when one is flagged; ours passes "Mic"), stores the
+  msid as the context's device msid and calls `iom_set_device(graph, mountpath)`; failure destroys the graph.
+  `_samegraph` `0x081129e0` is false for every state-5 track, so a device track always gets a new graph.
+  The only "mediafs_2wire" left in its `cc.c` is the one in `play_url`.
+- `_attachinput` (`0x08112e62` on) is ours without `bt_track`: `iom_set_device` only when the device msid differs
+  and the track is in state 5, else `iom_attach_input(graph, play_url(), fid)`. After `_getgraph` set the msid a
+  device track therefore goes on to `iom_attach_input` with its row path. What its io-media does with that on
+  `a2dp_player` was not read.
+- `_msgnext` (`0x08111380` on) is the generic one (next fid of the track session), with no device command.
+  Inferred: next and previous on the phone go through the button command (`_msgcmd`, `iom_send_command`), which
+  its io-media maps to the mediafs next/previous; the HMI side (`A2DPPlayerPresCtrl`) was not read.
+- Rows (inferred from code that is the same in ours): capability `0x400` makes `ms_create` and the
+  available-to-active change call `mmpl_createdevfid`, one `library` row with `ftype` 5 titled with the store name.
+  That is the device track (state 5). The fsrecurse sync then walks the mount like any filesystem; which files it
+  finds under `audio/` and whether they get rows depends on the module's names and the extension table, not traced.
+- Metadata and position (inferred, generic code): capability `0x100` keeps `handle_iom_ev_metadata` open for every
+  metadata event, `0x80` gives play flag 2 (track change looks up `.FS_info./current`, position from
+  `iom_get_device_info`), `0x800` gives play flag `0x10` (`shuffle` and `repeat` resources after the attach), `0x40`
+  refuses seek-to-time and prequeueing.
+
+### Ours
+
+- Switch: the file `/HBpersistence/a2dp_avrcp`, tested with `access()` at probe time only.
+  - Absent: `mss_mediafs2wire_probe` refuses slottype 9 before it opens anything and never returns storage type 12;
+    `mss_bluetooth_probe` takes `/dev/wms/player10` as before.
+  - Present: `mss_bluetooth_probe` returns 0; `mss_mediafs2wire_probe` takes slottype 9 and "AVRCP" (12, 79).
+  - `mss_devb_probe` (rating 1 for any path) returns 0 for slottype 9 in both cases. It never won there (the
+    Bluetooth store rates 80), and without this the slot the switch turns off would become a storage type 2
+    filesystem store. With no plugin left `mmpl_ms_getident` fails with `ENOTSUP` and `ms_inserted` gives up; that
+    path was not reachable before and frees nothing it allocated.
+- `mss_mediafs2wire_getCapabilities`: the AVRCP flag as on 3G+ (`0x400`).
+- Graph: no config reader (it needs a list head, and the pinned build takes no new data). `_getgraphtype` returns
+  `a2dp_player` for storage type 12 before it asks the plugin, which is what the 3G+ `mme.conf` entry amounts to.
+  `mss_bluetooth` already returned that name, so nothing changes for it.
+- `cc.c` keeps `bt_track` (state 5 and graph `a2dp_player`), and the new store's device track meets it on purpose:
+  - `_attachinput` sends `iom_set_device(graph, "/fs/avrcp0")` on every play and no `iom_attach_input`; our
+    io-media does the whole 3G+ setup in SETDEVICE for a device under `/fs/avrcp` and has no attach for a plain
+    path on this graph. 3G+ sends the same SETDEVICE from `_getgraph` and an attach after it.
+  - `_msgnext`/`_msgprev` send `iom_send_command` 0/1, which io-media passes to the module on this path.
+  - `_updatetrackposition` reports 0/0 instead of asking io-media for device info; `_restoreinput` does nothing.
+  - `handle_iom_ev_metadata` is open for it twice over (`bt_track` and capability `0x100`).
+  Nothing in MME itself names `/dev/wms`: the device string is the store's mount path, so which io-media path
+  runs follows from the store.
+- New for this store against the `mss_bluetooth` one (capabilities `0x4c1` there): `0x800` sets `shuffle` and
+  `repeat` on the graph after SETDEVICE (a failure only logs), `0x100`/`0x200`, and no bit 0. A track of the store
+  that is not the device row (state other than 5) is not a `bt_track` and would be attached as a file URL on
+  `a2dp_player`; no such row is expected while the module serves no browsable files.
+- Slot: `('/fs/avrcp0', 1, '', 9)` after the last stock slot, so no slot id moves; `/dev/wms/player10` stays.
+- What the mount must provide for the probe: `<mount>/.FS_info./info.xml` readable by `load_xmlinfodoc` with
+  `media/device` = `AVRCP`; `media/serial` becomes the store identifier ("0" when empty) and `media/name` the store
+  name. `media/type` is not read for this device.
+
 ## Parked functions
 
 Near-miss C is in `src/mme-becker/near/` unless another path is given; those files are not in the
