@@ -11,6 +11,11 @@ struct dcmd_ent {
     int (*fn2)();
 };
 
+struct dcmd_tab {
+    struct dcmd_ent *ents;
+    unsigned count;
+};
+
 struct mm_err {
     long long a;
     long long b;
@@ -78,9 +83,15 @@ struct dev_ctp {
     unsigned iov_len;
 };
 
+#define dcmd_tables ((struct dcmd_tab *)0x082a0d20)
 #define unsupported_err (*(const struct mm_err *)0x082a0ec8)
 
 extern const struct mm_err unset_err __asm__("d_082a0e80");
+extern const char msg_invalid_dcmd[] __asm__("s_082a0d58");
+extern const char msg_too_long[] __asm__("s_082a0d78");
+extern const char msg_bad_length[] __asm__("s_082a0dac");
+extern const char msg_not_terminated[] __asm__("s_082a0dd8");
+extern const char msg_error_pending[] __asm__("s_082a0e08");
 extern const char msg_error_success[] __asm__("s_082a0e44");
 extern const char msg_no_error[] __asm__("s_082a0e90");
 extern const char msg_graph_unsupported[] __asm__("s_082a0ed8");
@@ -103,6 +114,53 @@ int dcmd_unsupported(struct mm_ocb *ocb) __asm__("FUN_0807a840");
 int graph_devctl(struct dev_ctp *ctp, struct dev_msg *msg, struct mm_ocb *ocb, struct mm_obj *o) __asm__("FUN_0807a880");
 int ctrl_devctl(struct dev_ctp *ctp, struct dev_msg *msg, struct mm_ocb *ocb, struct mm_obj *o) __asm__("FUN_0807aa00");
 int io_devctl(struct dev_ctp *ctp, struct dev_msg *msg, struct mm_ocb *ocb) __asm__("FUN_0807ab60");
+
+struct dcmd_ent *dcmd_lookup(const char *mod, struct dev_msg *msg, struct mm_ocb *ocb)
+{
+    unsigned dcmd = msg->dcmd;
+    unsigned cls = ((dcmd & 0xffff) ^ 0xf00) >> 5;
+    unsigned idx;
+    struct dcmd_tab *tab;
+    struct dcmd_ent *e;
+    unsigned len;
+    unsigned max;
+
+    if (cls <= 6) {
+        tab = &dcmd_tables[cls];
+        idx = dcmd & 31;
+        if (idx < tab->count && dcmd == (e = &tab->ents[idx])->dcmd)
+            goto found;
+        io_log(mod, 3, msg_invalid_dcmd, dcmd);
+    }
+    goto fail;
+found:
+    len = msg->nbytes;
+    max = ocb->attr->srv->msg_max - 16;
+    if (len > max) {
+        io_log(mod, 3, msg_too_long, len, e->name, max);
+        goto fail;
+    }
+    if (!(e->flags & 1)) {
+        if (len != (dcmd << 2) >> 18) {
+            io_log(mod, 3, msg_bad_length, len, e->name);
+            goto fail;
+        }
+    } else if (e->flags & 2) {
+        char *p = msg->data;
+
+        if (len == 0 || p[len - 1]) {
+            io_log(mod, 3, msg_not_terminated, e->name);
+            return 0;
+        }
+    }
+    if (!(e->flags & 16) && (ocb->flags & 0x2000)) {
+        ocb->flags &= ~0x2000;
+        io_log(mod, 6, msg_error_pending, e->name);
+    }
+    return e;
+fail:
+    return 0;
+}
 
 unsigned dcmd_reply_init(struct dev_msg *msg, struct dcmd_ent *e)
 {

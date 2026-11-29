@@ -106,11 +106,6 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   r5, and sums `(a + 8) + b`; every order of the `p`/`data`/`value` locals, `(char *)(p + 1)` and `sizeof + p->a +
   p->b` against `p->b + (a + 8)` gives the data pointer r0 and the sum `(b + 8) + a`. The `ops` stack argument is
   loaded at entry into r9, which `struct dev_ops *f = ops;` reproduces.
-- `FUN_0807a580` (io-media dcmd lookup, `src/io-media-nvidia/park/dcmd_lookup.c`): registers and layout match;
-  the two `io_log(mod, 3, fmt, x)` failures cross-jump the wrong way round. The original keeps the invalid-dcmd
-  call and sends the not-null-terminated one into it (`bra 0x807a5c8`); `goto fail` from both, an if/else chain
-  ending in one `return 0`, and `do { ... break; } while (0)` (adds loop weight, wrong registers) all redirect the
-  first call into the second.
 - `FUN_08079780` and `FUN_08079e60` (graph devctl metadata get/set, 0x2a0 and 0x130 byte frames with UTF-8
   conversion of 16 string slots): not tried yet.
 - `FUN_0807ada0` (reader reply, iov gather over the read block chain, `src/io-media-nvidia/park/reader_reply.c`):
@@ -120,16 +115,8 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   list unlink all spill the iov array (frame 0x84).
 - `FUN_0807b2e0` (io_unblock, `src/io-media-nvidia/park/io_unblock.c`): identical but for `ctp` (r10 for r11) and
   the `_RESMGR_NOREPLY` result (r11 for r10) swapping call-saved registers. Operand order of the rcvid compare,
-  `unsigned`/`register`/cast on the result and an extra `ctp` copy change nothing.
-- `FUN_0807c0e0` (main, `src/io-media-nvidia/park/main.c`): identical but for the server address 0x08380808. The
-  original loads it once into r8 for `mm_server_init` and reads `dpp` as `@(r0,r8)`; ours loads it straight into
-  r4 and rematerialises it for `dpp`. A `srv` local (plain, `register`, set before `parse_options` or inside the
-  call), `server.dpp`, an absolute address and a `d_08380800` struct holding `got_signal`, the stats flag and the
-  server change nothing or make it worse.
-- `FUN_0807f480` (XML name check, `src/io-media-nvidia/park/xml_name.c`): the original's `while` loop is rotated,
-  with the exit test (`n == 0 || --n`, then `*++s`) copied above the loop and the `_Ctype` and `0x232` loads hoisted
-  between; ours keeps one test at the bottom behind a `bra`. `!n || --n`, a `for`, `> 0`, a `char` local, an
-  `unsigned` length and a hand-rotated `if (...) do { } while (...)` (rethreaded into a mid-loop entry) don't help.
+  `unsigned`/`register`/cast on the result and an extra `ctp` copy change nothing; nor do setting the result after
+  the declarations or an `else` arm that resets it (that adds a load).
 - `FUN_0807fa40` (XML PI node, `src/io-media-nvidia/park/xml_pi.c`) and `FUN_0807fb00` (XML text node,
   `src/io-media-nvidia/park/xml_add_text.c`): both keep each `mbuf_append` result in a call-saved register
   (`mov r0,r9`) that nothing reads, and that register is the dead string parameter's. Ours drops the copy and
@@ -144,10 +131,6 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   original also saving r13, which nothing uses. The unused 8-byte frame is the `tmp[8]` array. Moving `d`/`p` to
   function scope, a `tmp[4]` plus an unused `int`, and the swap flag in `fcc` itself (that makes it `movt`) don't
   add r13.
-- `FUN_08083160` (queue filter setup, `src/io-media-nvidia/park/mmf_add_queue.c`): identical but for
-  cross-jumping. The original has the attach and output-channel error logs both jump into the input-channel log's
-  `mov #2,r5; jsr`. Ours merges the attach log into the output log's call instead, and the output log keeps its
-  own. Gotos to a shared `fail:` and a nested `if (ch) { if/else if/else } else` give the same result.
 - `FUN_080835a0` (charconvert controller init, `src/io-media-nvidia/park/charconvert_init.c`): register allocation.
   The original loads the addresses of the `d_0838098c`/`d_08380990` hook pointers into r8 before each `dlsym` call
   and keeps the dll handle in r12, the node in r11 and the path in r10. Ours stores through r1 after the call and is
@@ -181,10 +164,6 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   frame offset `0x8c0` in r12 and adds r14 at each call, and spills `sops` (frame 0x8dc). A plain `&diter` gives
   `sops` the register and a 0x8d8 frame. `int *dp = &diter` in the outer loop gets the frame and spills right but
   holds the full address. Assignment and declaration order, loop forms, `memcpy` and a one-element array don't help.
-- `FUN_080887a0` (default media allocator release, `src/io-media-nvidia/park/mm_alloc_release.c`): ours keeps
-  `&a->mutex` in its own register and saves r11; the original recomputes `a + 8`/`a + 16` each time. It also has a
-  stray `tst r1,r1` in the delay slot after `a->used = e->next`. Loading `b->desc` before the lock, if/else and goto
-  forms, a dead test and `(char *)a + 8` don't help; reloading `a` before signal/unlock adds loads.
 - `FUN_08088960` (AOI config loader, `src/io-media-nvidia/park/aoi_load.c`, 2.95 `-O1`; `-O2` turns the first loop
   into a pointer walk): the original indexes the static table with the spilled `ret` slot (`mov.l @(4,r14),r0;
   mov.l @(r0,r1),r4`) where ours folds it to `@r1`, and reloads `strcmp` at each call where ours keeps it in a
@@ -218,9 +197,6 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
 - `FUN_0808b920` (CDDA read loop with retries, `src/io-media-nvidia/park/cdda_streamer_read.c`): the original keeps
   `lba` in r13 and spills `nsectors` to @16; ours spills `lba` and keeps `nsectors` in r12, a 48 vs 44 byte frame.
   `mtx`/`cam` locals, `register`, declaration order and forms of the min don't help.
-- `FUN_0808bea0` (CDDA stream info, `src/io-media-nvidia/park/cdda_info.c`): the original builds the fourcc
-  `0x43000000 | (68 << 16) | (68 << 8) | 'P'` at run time from `mov #68` in each branch; ours folds it. A `'D'`
-  local, an inline `mk4cc`, a statement expression, a `long long` cast and `+` all fold or hoist the 68.
 - `FUN_0808f6a0`, `FUN_0808f780` (MPEG audio header bitrate/rate and frame length,
   `src/io-media-nvidia/park/mpa_header.c`): register allocation in the first ~15 instructions. The original computes
   `b & 6` as `mov #6,r1; and b,r1` and in `0808f6a0` copies `rate` into r8 and keeps `m25` in r5; ours uses `and

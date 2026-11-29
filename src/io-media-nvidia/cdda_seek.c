@@ -45,6 +45,24 @@ struct cd_dev {
     void *p3bc;
 };
 
+struct cd_info {
+    int f0;
+    unsigned fourcc;
+    int f8;
+    int f12;
+    int rate;
+    char pad[0x408 - 20];
+    int f408;
+    int f40c;
+    int f410;
+    int f414;
+    int f418;
+    char pad2[0x438 - 0x41c];
+    long long dur;
+    int f440;
+    int f444;
+    int f448;
+};
 
 int pthread_mutex_lock(void *m);
 int pthread_mutex_unlock(void *m);
@@ -102,3 +120,38 @@ int FUN_0808be60(struct cd_dev *d, void **p, int *len)
     *len = 0x324;
     return 0;
 }
+
+int FUN_0808bea0(struct cd_dev *d, struct cd_info *inf)
+{
+    if (!d || !inf)
+        return 22;
+    inf->f0 = 4;
+    inf->f12 = 16;
+    inf->f8 = 2;
+    if (d->st.tracks[d->st.track].flags & 1)
+        inf->fourcc = "CDDP"[0] << 24 | "CDDP"[1] << 16 | "CDDP"[2] << 8 | "CDDP"[3];
+    else {
+        inf->fourcc = "CDDA"[0] << 24 | "CDDA"[1] << 16 | "CDDA"[2] << 8 | "CDDA"[3];
+        if (d->st.s3a6)
+            inf->f8 = d->st.s3a6 >= 0 ? 6 : 0;
+    }
+    inf->f444 = 0;
+    inf->rate = 44100;
+    inf->f440 = 1411200;
+    inf->dur = d->st.tracks[d->st.track].dur;
+    inf->f408 = 0x9300;
+    inf->f40c = 1;
+    if (!d->st.readcd)
+        d->st.readcd_ok = 0;
+    if (d->st.readcd_ok) {
+        inf->f414 = 0xb00;
+        inf->f418 = 0xb0000;
+    } else {
+        inf->f414 = 0x300;
+        inf->f418 = 0x80000;
+    }
+    inf->f410 = 2;
+    inf->f448 = 8;
+    return 0;
+}
+
