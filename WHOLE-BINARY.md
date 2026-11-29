@@ -3396,6 +3396,12 @@ and its choices say what the source was.
 - `.gcc_except_table` follows assembly order, not `.text` order: linkonce functions compiled before the `.text`
   ones have their LSDAs first although their code is last. The io-media demux units have the implicit D1/D0 LSDAs
   before the constructor's, so such a destructor can't go in its own object behind the others.
+- A field store that the original keeps ahead of unrelated stack-slot loads, or a pointer load it keeps behind
+  such a store, where sched2 moves ours freely: the field has alias set 0. A member reached through a union
+  (`union { Play play; };`) gets it without `-fno-strict-aliasing`, which would pin every other load too
+  (`nv_cdda_src_read.cc`, `nv_cdda_demux_read.cc`).
+- An out-of-line `tst`/branch after a clamp (`cmp/hi; bt; bra cold`, the cold block testing for zero and jumping
+  back) is `if (n > max) n = max; else if (n == 0) { ... }`; two plain `if`s test zero inline after the clamp.
 - When a loop variable takes the wrong callee-saved register because global's priority
   (`floor_log2(refs) * freq / live_length`) ranks it on the wrong side of a pointer, lengthen its live range with
   locals that cost no code: constants a compare can't take as an immediate (`int five = 5; i <= five`) and function
