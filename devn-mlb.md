@@ -64,3 +64,7 @@
   The original's pulse test reads as `if (code == ev || npkt == NULL) { if (npkt == NULL) { dequeue } if (npkt !=
   NULL) { send } }` (`movt`/`or`, `cmp/pl`, `npkt` kept on the stack); written that way the blocks move further
   from the original than with the `continue` form.
+- `mlb_tx_thread`, flags: `txthread.c` holds only this function, so any flag could go on the unit, but none of 45
+  tried (`-fno-*` for cse, gcse, crossjumping, scheduling, loop, rerun, aliasing, force-mem, block reordering and
+  alignment; `-freduce-all-givs`, `-frename-registers`, `-Os`/`-O1`/`-O3`) brings more halfwords in line than the
+  build's flags.
