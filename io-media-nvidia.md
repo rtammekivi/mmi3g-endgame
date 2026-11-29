@@ -296,13 +296,9 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   avcC builder expect 1 on the last `if (err)` (37 to 25), reader read-prev expect 1 on `*flags & 1` (149 to 116),
   MPA find end expect 0 on `s->dur < s->hdr.x1c` (74 to 67), MPA start `*const s` (14 to 10), ASF ReadStream
   `*const o` (20 to 16), region check expect 1 on the final test (15 to 13).
-- `FUN_080d6800` (WMA configure, `src/io-media-nvidia/park/wmadec_configure.cc`): with `__restrict__` short
-  copies as in `lpcmdec_configure.cc` (x8 plain, x14 through a restrict destination, then x12 through restrict
-  source and destination) two lines are left: the x8 store comes before the x12 load in the original. The 96
-  restrict/plain/order combinations of the three copies, a restrict `int *` for x8 and the 120 orders of the
-  other five stores were tried, and the 64 combinations of a `may_alias` x12 (and x14) source with restrict or
-  plain pointers in both orders: a `may_alias` x12 load does wait for the x8 store, but then the x14 load goes
-  first (6 lines).
+- WMA configure (`wmadec_configure.cc`): `__restrict__` short copies as in `lpcmdec_configure.cc` (x8 plain, x14
+  through a restrict destination, then x12 through restrict source and destination), with `x8` in an anonymous
+  union so its store comes before the x12 load.
 - NV ctors (`media_video_base.cc`, `nv_enc.cc`): write stores in natural member order (the scheduler moves the last
   one first), as direct members rather than sub-structs; type pointer fields as pointers, not `int`; put the main
   path first in if/else so regrename sees blocks in source order.
