@@ -505,7 +505,10 @@ Read from asm or from near-miss C (the driver unit):
   although the loop has no entry test, so `i` is a known 0 there (`i = ret` with `ret` addressable brings the copy
   and the entry test, 560 bytes; `i = ret = 0` is folded); the load of `ret` for the `if (ret == 0)` join sits in
   the delay slot of the version test too (the branch around the `mediaBt_SetBrowsedPlayer` block is predicted
-  taken there); the arguments of the three log calls are stored in another order.
+  taken there); the arguments of the three log calls are stored in another order. The copy is postreload's
+  (`i = 0` behind the store of the zero in r0 becomes `mov r0,r8`); ours has `i = 0` scheduled into the prologue
+  ahead of that store. Also ruled out: `ret = 0` as a statement right before the loop, `i = 0` at its declaration
+  with `ret = 0` behind it, and a `do`/`while` loop.
 - `iofsmediabt_devctl` (6b7c, 7448 bytes with `wms_build_xml` inlined; `devctl.c` gives 7488). With the object
   line `object devctl .text 00006b7c 00008894 .rodata 00013600 00013d8c` and the strings lines `devctl 1320c
   "handpath[%d]: 0x%x"`, `13100 "device"`, `13108 "type"`, `130f0 "media"`, `130f8 "AVRCP"`, `13120 "name"`, `13158
