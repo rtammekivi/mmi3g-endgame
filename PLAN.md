@@ -44,9 +44,8 @@ The Harman code in C; SQLite 3.3.7 is built from its source. The Harman code is 
 ## srv-drvflsh
 
 Harman's disc drive update resource manager, C++ with SjLj exceptions (`$GCC_3_4_4_SJLJ`), linked with ld 2.17 `-E`.
-crtstuff, slog, the Dinkumware objects (`src/libcpp`), the C++ runtime and most Harman units are built from source; left
-in asm: the resource manager unit (`main`, `io_read`/`io_write`, the flash and BCA threads, 0x080607fc-0x08061620) and
-the functions spliced from `layout/srv-drvflsh.park`.
+crtstuff, slog, the Dinkumware objects (`src/libcpp`), the C++ runtime and the Harman units are built from source; left
+in asm: the functions spliced from `layout/srv-drvflsh.park`.
 
 ## devn-mlb
 
