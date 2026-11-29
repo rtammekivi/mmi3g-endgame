@@ -158,8 +158,12 @@ static int iofsmediabt_timer(struct mediabt_dev *dev)
 #line 1779
 	wms_log(dev, 7, __FUNCTION__, __LINE__, "dep %d 0x%08x isMounted = %d, canPlay= %d", dev->player_num, dev, mounted,
 		dev->bt->connected);
-	if (!dev->initialized)
-		dev->initialized = iofsmediabt_init_dev(dev) == 0;
+	if (!dev->initialized) {
+		if (iofsmediabt_init_dev(dev) == 0)
+			dev->initialized = 1;
+		else
+			dev->initialized = 0;
+	}
 	if (dev->bt->conn_changed) {
 		changed = 1;
 		dev->bt->address[0] = 0;

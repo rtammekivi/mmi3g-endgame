@@ -42,7 +42,9 @@ struct mediabt {
 	int						conn_state;
 	int						track_position;
 	int						track_length;
-	char					_pad7[0x8f8 - 0x8ec];
+	pthread_t				thread;
+	short					verbose;
+	char					*mount;
 	int						conn_changed;
 	int						logged_state;
 	int						logged_time;
@@ -84,6 +86,9 @@ struct mediabt_module {
 struct mediabt_driver {
 	char					_pad0[8];
 	struct mediabt_module	*module;
+	struct {
+		const char			*name;
+	}						*iofs;
 };
 
 struct mediabt_playback {
@@ -136,15 +141,27 @@ struct mediabt_dev {
 	struct mediabt_driver	*driver;
 	const char				*proto;
 	unsigned				unit;
-	char					_pad1[0x20 - 0x10];
+	char					_pad1[0x18 - 0x10];
+	const char				*mount;
+	char					_pad10[0x20 - 0x1c];
 	int						x20;
 	char					_pad9[0x38 - 0x24];
 	unsigned				flags;
 	char					_pad2[0x40 - 0x3c];
 	struct mediabt_playback	*playback;
-	char					_pad3[0x80 - 0x44];
+	char					_pad3[0x48 - 0x44];
+	int						(*stat)();
+	char					_pad11[0x58 - 0x4c];
+	int						(*readdir)();
+	int						(*devctl)();
+	int						(*info)();
+	char					_pad12[0x68 - 0x64];
+	int						(*timer)();
+	char					_pad13[0x78 - 0x6c];
+	int						(*test)();
+	int						(*readnowplaying)();
 	struct mediabt			*bt;
-	char					_pad4[0xc4 - 0x84];
+	char					mountname[0xc4 - 0x84];
 	int						player_num;
 	char					player_id[0x40];
 	char					player_name[0x40];
@@ -207,6 +224,31 @@ struct playback_status {
 	unsigned char			repeat;
 	unsigned char			shuffle;
 	char					_pad1[0x40 - 0x32];
+};
+
+struct media_event {
+	int						type;
+	int						size;
+	union {
+		struct {
+			int				index;
+			int				duration;
+			char			flag;
+		}					track;
+		struct {
+			int				index;
+			int				position;
+			int				length;
+		}					time;
+		struct {
+			int				attr;
+			int				index;
+			int				duration;
+			char			_pad0[0x44 - 0x14];
+			char			text[0x80];
+		}					meta;
+		char				name[0xc0];
+	}						u;
 };
 
 struct xml_buffer {
@@ -353,6 +395,7 @@ int mediaBt_BrowseFolder(struct mediabt_dev *dev, struct mediabt_dirpos *pos, in
 int mediaBt_SetAddressedPlayer(struct mediabt_dev *dev, const char *id);
 int mediaBt_PlayItem(struct mediabt_dev *dev, int scope, const char *uid);
 int mediaBt_GetCapabilities(struct mediabt_dev *dev, void *writer);
+int media_event_add(void *events, void *ev, unsigned short size);
 int media_event_getnextlen(void *events);
 int media_event_readbuf(void *events, void *buf, int size);
 void iofsmediabt_control_notify(struct mediabt_playback *playback);
@@ -396,7 +439,7 @@ void sendInfoGCF(char *msg);
 int IOFSMedia_BT_regS(void);
 void startTimer(void);
 void stopTimer(void);
-int IOFSMedia_BT_init(void);
+int IOFSMedia_BT_init();
 void IOFSMedia_BT_shutdown(void);
 int processMediaCtrl_GetMediaInstances(struct gcf_msg *msg, struct mediabt_dev *dev);
 int processMediaCtrl_GetStreamInfo(struct gcf_msg *msg, struct mediabt_dev *dev);

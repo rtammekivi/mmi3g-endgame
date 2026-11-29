@@ -434,6 +434,27 @@ Read from asm or from near-miss C (the driver unit):
   mutexes, the semaphore, `IOFSMedia_BT_init`, the reader thread and `timer_setdev(dev, 1)` for each slot. The
   timer returns `poll` unchanged, and io-fs-media's timers count milliseconds (`timer_setdev(dev, ms)` in the
   other modules), so the tick is 1 s by default although the help says `default 3 secs`.
+- More from `mount.c` (the same blocks and calls as the original, see "Not matched yet"): the option parser is an
+  inlined `iofsmediabt_options(slot 0, options)` that works on the copy of the option string the last
+  `iofsmediabt_devio_alloc` got. `verbose` without a value is `strtosize("1", 0, 0, 0x40000000)`; `device` without a
+  value logs `Invalid device` only when `verbose` is already set; an unknown token goes to `suboptif`, whose error
+  ends the parse. A failed `calloc` or `iofsmediabt_devio_alloc` returns 11 (the slots allocated before stay);
+  `IOFSMedia_BT_init` is called with the state pointer and a result <= 0 gives 11; a failed `pthread_create`
+  returns its error. A failed `pthread_mutex_init` or `sem_init` only logs and returns 0: io-fs-media then has a
+  driver without reader thread and without timers. Mount names and `timer_setdev` come last, so a slot only ticks
+  when everything before succeeded.
+- The event queue (`READ_EVENTS`, `PLAYBACK_STATUS` with the `events` option) is filled by
+  `iofsmediabt_updateEventQueue(dev, handpath)` (63dc, `updateevents.c`), always returning 0 or the
+  `iofsmediabt_getItemAttr` error. Entries are a 200-byte structure `{type, size, ...}` handed to `media_event_add`
+  with `size` bytes:
+  - `dev + 0x9f4` (track changed) set: `getItemAttr` with the caller's handle path; on success type 2 (21 bytes:
+    `+8` track number - 1, `+12` `atoi(duration)`, byte `+16` 0), then six type 4 entries (`+8` attribute: 1 title,
+    3 artist, 2 album, 4 genre, 7 track number, 9 duration; `+12` the index, `+16` the duration, `+0x44` the text,
+    at most 127 characters; `strlen + 0x49` bytes). The flag is cleared also when the attributes fail.
+  - `dev + 0x1200` (position) set: type 3 (20 bytes: track number - 1, `bt + 0x8e4` position, `bt + 0x8e8` length).
+  - `dev + 0x1204` (now playing) set: type 5 with the text `MEDIABT_EVENT_NOW_PLAYING_CHANGED` at `+8`
+    (`strlen + 13` bytes).
+  A full queue is only logged; each flag is cleared either way.
 
 ## Not matched yet
 
@@ -456,11 +477,17 @@ Read from asm or from near-miss C (the driver unit):
   - at 8976, behind the `init_dev` block, the original computes `dev + 0x7c` again. CSE skipped the block in ours
     and not in the original, so the original's block held a label when CSE ran (a second `return`, or a branch
     CSE folds). `if (ret != 0) return ret;` or `if (dev->initialized) return 0;` in `init_dev` bring the
-    recomputation (2100 bytes then) but `dev` moves from r9 to r10 and the first block is scheduled differently;
+    recomputation (2100 bytes then) but `dev` moves from r9 to r10 and the first block is scheduled differently.
+    The `if (init_dev(dev) == 0) initialized = 1; else initialized = 0;` now in `timer.c` gives the label (if-conversion
+    makes the `movt` after CSE) and the original's first 81 instructions, at 2100 bytes; `!init_dev(dev)` and `?:`
+    do not;
   - in the `GCF_HBWMS_GET_DEVICE_INFO` failure arm the original stores `ret` (r11) to `connected`; ours spills
     the result of the `_GetMediaState` call and uses that as the zero, so the CSE path from `ret = 0` is cut
     before that arm. Writing the disconnected arm as an early `if (!connected) { ...; return 0; }` is worse
-    (2180).
+    (2180). `dev->bt->connected = ret` there changes nothing; `ret = sendcmdGCF(dev, 13, ...)` in the test (the
+    same behaviour, `ret` is 0 on that path) removes this spill (276 lines of difference instead of 351) but then
+    the `_GetRole` result is spilled and used as the zero in the `_GetMediaState` arm; assigning the role call to
+    `ret` too is worse (2116). So the original's CSE knew none of the call results as zero on the success paths.
 
 - `iofsmediabt_readdir` (5d90, 660 bytes; `readdir.c` gives 660 with 53 words different): every instruction is the
   original's, but `dev` and the level counter `i` have each other's register (r9/r10 against r10/r9), and the
@@ -523,6 +550,29 @@ Read from asm or from near-miss C (the driver unit):
     branch, which takes `mov r9,r0` from its target into the delay slot (`bt.s`), where the original keeps a plain
     `bt` to that instruction. A `while` over `table[i]` leaves the branch alone but copies the entry test's `negc`
     result into r0 through another register.
+- `iofsmediabt_mount` (9170, 1412 bytes; `mount.c` gives 1412 with 23 words different, all register choices in two
+  blocks). Its object would be `object mount .text 00009170 000096f4 .rodata 00014150 000143dc .data.rel.ro.local
+  00018960 000189a8` with the strings line `mount 13100 "device"` (the help table's first entry is the literal
+  `iofsmediabt_info` owns); the `.rodata` comes out in the original's order (both `__FUNCTION__`s, the option
+  strings, the help strings, the literals). Settled: the option parser is a static function inlined into the mount
+  function with its tables as `static char *const` locals; `ctx = { { name } }` (the temporary and its copy);
+  `_alloca`, not `alloca` (QNX's `alloca` adds a stack check); `ret = 11` set only in a `bt == NULL` arm of an
+  `if`/`else` (an initialized `ret` returned early is folded to `mov #11,r0`, and the label of the `else` keeps
+  reload from reusing r0 for `bt + 4`); one variable each for the device of the allocation loop, slot 0 and the
+  device of the mount name loop (a shared one lives across calls and takes `options` out of r13). What differs:
+  `-frename-registers` gives a short chain r0 where the original has r2, once for the constant of `bt->connected
+  = 1` (so the copy for `dev + 64` reads r3; without renaming it reads r0 as in the original) and once for the copy
+  of `ctx`'s temporary at the start of the inlined parser, with the following chains one register lower. Ruled
+  out: the `dev != NULL` arm first, `(dev = ...) == NULL`, a `do`/`while` loop, the `connected` store elsewhere in
+  the loop, a second pointer for the callback stores, `ctx` with `, 0` or an `arg` parameter (57 words) or member
+  assignments (1396 bytes), the declaration order.
+- `iofsmediabt_updateEventQueue` (63dc, 1952 bytes; `updateevents.c` gives 1948). With the object line `object
+  updateevents .text 000063dc 00006b7c .rodata 00013298 00013600` it compiles. The calls, constants, stores and
+  block order are the original's (failure logs in line, success logs out of line, the literals in the original's
+  order); the track entry's byte `+16` is the frame copy of `ret`, as in the original. `type` stored before `attr`
+  gives the original's hoisted attribute constant in r10. What differs: 768 instructions against 752 with fewer
+  pool words; in each out-of-line log the original puts the stack adjustment first (it lands in the delay slot of
+  the branch there), ours a register copy, and the first block keeps `dev + 0x11fc` in r4 (ours r13).
 
 ## Source shapes
 
