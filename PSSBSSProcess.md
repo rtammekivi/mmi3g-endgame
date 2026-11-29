@@ -1011,3 +1011,19 @@ noted. Halfword and line counts are the size of the difference.
   original gives case 1's bt_l2Respond sibcall its own epilogue and shares only the rxPdu/SendErr tail, while ours
   crossjumps Respond into the shared tail. An int return with `return bt_l2Respond(...)` gets 45 of 152 but leaves
   the other cases' calls as jsr. return/break, int/char and `else if` forms tried.
+- SMS_GcfMsgMgr_Call_ReadSCACB (080917fc, C in out/wip/pss2): 6 halfwords, scheduling only; the original issues
+  `tst r4,r4` before `mov #5,r1` and adds #64/#68 to the two slot pointers back to back. Its WriteSCA twin matches
+  with the same shape. Orders of the locals (ctx included), `arg`/typed parameter tests, `__builtin_expect`, an inner
+  `number[0] = 0` placement and unsigned result/type tried.
+- SMS_Switch_SysCallResp (0809a1c8) and DeviceData_Switch_SysCallResp (0808cf7c), C in out/wip/pss2: ~124 of 172
+  halfwords, register allocation; the original gives `ret` r8 and `m` r9 and spills `ids` and the stacked `count`
+  into frame slots (16-byte frame), ours gives `m` r8 and reads `count` from the incoming slot. All 24 orders of the
+  four locals, local copies of ids/count, `T *const` parameters and extra `ret = 1` stores tried.
+- sDeviceData_DevicePropertyAdd (0807cf84, C in out/wip/pss2): the stacked `simuCS` argument is copied into a fresh
+  frame slot (140-byte frame) and compared from there with r13 unused; ours compares it from the incoming slot (int)
+  or holds it in r13 (char/short/_Bool/unsigned short). Its sVCardDyn sibling matches. A `core` local, a local copy
+  and the parameter types tried.
+- sVCard_OppObject_ClearAll (0804d084, C in out/wip/pss2; StarRec_LL_getLast/removeLast are the 080488dc/08047d98
+  PLT stubs): 38 of 100 halfwords; the original keeps the MutexWait result (0) in r9, stores it as the `obj = 0` of a
+  failed getLast and reloads r9 with 0 at the loop end, and recomputes `vc + 0xfc` (list, mutex at +0x20) per
+  iteration. A list/mutex sub-struct, `obj = r` and a reset `r = 0` tried.
