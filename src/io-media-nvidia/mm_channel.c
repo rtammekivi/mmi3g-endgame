@@ -67,3 +67,19 @@ void *MmIterateFilters(struct mm_graph *g, unsigned *iter)
         return g->filters[(*iter)++];
     return 0;
 }
+
+struct mm_channel *MmIterateChannels(struct mm_filter *f, int type, int *iter)
+{
+    struct mm_chan_ops *ops;
+
+    if (type == 1) {
+        ops = AoGetInterface(f->aoi, str_input, 101, 0);
+        if (ops)
+            return ops->iterate(f, iter);
+    } else if (type == 2) {
+        ops = AoGetInterface(f->aoi, str_output, 101, 0);
+        if (ops)
+            return ops->iterate(f, iter);
+    }
+    return 0;
+}
