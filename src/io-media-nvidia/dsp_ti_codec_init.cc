@@ -147,6 +147,7 @@ int dsp_codec_init(DspWatch *w, DspCodec *c, int cfg) __asm__("FUN_08145f40");
 int dsp_codec_init(DspWatch *w, DspCodec *c, int cfg)
 {
     unsigned short ch = c->ch;
+    int mode = 0;
     DspRing *r = &c->ring;
     DspMsg *m = &c->msg;
     if (__builtin_expect(dsp_codec_cmd(w, c, 0x4000, 2, cfg, 0) < 0, 0)) {
@@ -161,6 +162,7 @@ int dsp_codec_init(DspWatch *w, DspCodec *c, int cfg)
     c->size = c->ci->x4;
     if (r)
         memset(r, 0, sizeof(DspRing));
+    mode = 1;
     r->addr = ch + 32;
     r->x32 = 0;
     r->x36 = 0;
@@ -168,18 +170,14 @@ int dsp_codec_init(DspWatch *w, DspCodec *c, int cfg)
     r->dev = w->dev;
     r->x8 = 0;
     r->client = w->client;
-    r->x64 = 0;
     r->size = c->size;
     r->sizew = (c->size >> 2) - 1;
     r->sizem1 = c->size - 1;
     r->x60 = 0;
-    r->x68 = 1;
+    r->x68 = mode;
+    r->x64 = 0;
     if (c->type == 0xa00 || c->type == 0x1500)
-    {
-        register int t __asm__("r2") = ch + 0x80000000;
-        __asm__("" : "+r"(t));
-        c->x8 = t;
-    }
+        c->x8 = ch + 0x80000000;
     else
         c->x8 = ch;
     dsp_ring_attach(r, c->x8, c->ci);

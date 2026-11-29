@@ -688,11 +688,12 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
 - q3.3 C++. The codec struct holds a `DspStream` substruct at +124 (buf, rdp, wrp, x94, x98/x9a/x9c, xa0, state,
   remain). Callee return types matter (0x08159560 unmap returns int, 0x08159300 map is void in configure). Branch
   distance alone can turn a matching body into `bt; bra` pairs, so judge by normalized diffs.
-- Parked in `park/`: `FUN_08145f40` (`dsp_ti_codec_init.cc`, 6 lines: `c->x8` is `ch + 0x80000000` for types
-  0xa00/0x1500 and `ch` otherwise; `c->buf` is stored before the `wrp`/`rdp` zeros, the a/b minimum is a plain
-  `if`, `x8` is `char *` and `x60`/`x64` `long`, and the `ch + 0x80000000` temporary is pinned to r2 with an output
-  asm. Left: the original's ring init shares r4 between `ch + 32` and the zero after it, regrename gives ours r2;
-  pinning `1` to r2 (7), `ch + 32` or the zero to r4 and about 1000 ring store orders did not fix it),
+- Codec init (`dsp_ti_codec_init.cc`): the ring's `x68` value is a variable set twice (`int mode = 0;` at the top,
+  `mode = 1;` ahead of the ring stores), and the stores end `x60`, `x68`, `x64`; `x8` is `char *`, `x60`/`x64`
+  `long`, and the a/b minimum is a plain `if`.
+- Decoder Load (`dsp_decoder_load.cc`): the load/init/start failures are `__builtin_expect(..., 0)`, the avsync
+  attach failure `__builtin_expect(r < 0, 1)`.
+- Parked in `park/`:
   `FUN_081464a0`/`FUN_08146580` (`dsp_ti_read.cc`, 107 lines: the wrap path reuses `rd` as the first length, then
   `rd = n`, a volatile `"+r"(dst)` asm and `memcpy((char *)((int)dst + (int)end - (int)src), buf, n)` give the size
   and block shape; left: the callee-saved order, rd r8, s r9, n r10, src r11, end r12, buf r13, dst r14 in the
