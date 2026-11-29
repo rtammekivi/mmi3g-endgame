@@ -4627,6 +4627,7 @@
 0823aae0 src/PSSBSSProcess/libpm/_pm_connect.c
 0823abe0 src/PSSBSSProcess/libpm/pm_valid_hdl.c
 0823ac00 src/PSSBSSProcess/libpm/_pm_pathname.c .rodata=0839ce88
+0823acc0 src/PSSBSSProcess/libpm/pmd_activate.c
 0823ada0 src/PSSBSSProcess/libpm/pmd_attach.c
 0823af40 src/PSSBSSProcess/libpm/pmd_power_null.c
 0823af60 src/PSSBSSProcess/libpm/pmd_attr.c

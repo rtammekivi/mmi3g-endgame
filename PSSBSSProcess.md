@@ -1000,10 +1000,6 @@ noted. Halfword and line counts are the size of the difference.
 - tti_canon (082395a0, C in out/wip/h3c): logic is right; the original keeps dev in r10/nbytes in r9 (ours r9/r13) and
   keeps the two `*done = 1; goto out` blocks (cbuf non-empty, tti_edit non-zero) separate where ours cross-jumps them;
   else/goto/return and min forms tried.
-- pmd_activate (0823acc0, libpm, C in out/wip/h3c): `PM_POWER_MODE`, `pm_valid_hdl`/`pm_setmode` and the pulse path
-  with an `ev = &pmd->event` pointer match apart from pmd and mode swapping r8/r9 and the pm_setmode result test
-  (`bf.s` to EAGAIN, EINPROGRESS fallthrough) that the if form cross-jumps with the pulse tail and the ternary turns
-  around
 - bt_bufPeek (08212b58, C in out/wip/h3c): `*n = MIN(*n, MIN((unsigned short)(end - rd), b->n))` is the logic, but the
   original evaluates the inner MIN twice (the compare uses the raw `end - rd`, the else arm reloads every field) and
   is 37 halfwords against our 24; cast, macro, inline and volatile forms tried
