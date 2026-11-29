@@ -235,7 +235,9 @@ cobjects. "N/M off" counts differing halfwords of the function's M.
 - getMdsPlugin (0818f700, about 77/96 off): the original keeps i r8, metadata r9, msid r10/r11, ext r12, type r13,
   spills db, mss, best and plugin (16-byte frame) and does not hoist the `mdstable` address or `i*4`; ours gives best
   and plugin registers and hoists both. Loop shapes, a pointer walk, a block-scoped `r` and a struct for best/plugin
-  did not help.
+  did not help. `(p = mdstable[i])->metadata` in both condition arms with `p->getRating` (79/90) keeps the entry in
+  one register like the original but spills type; loop.c still moves the `mdstable` address out of the loop
+  (`move-insn savings 2`). Swapping the best/plugin stores, `continue` tests and split if/else arms are no closer.
 - pathmonitor_check_change (FUN_0819c240, 313/1248 off, `src/mme-becker/near/pathmonitor_check_change.c`, the whole TU
   from 0819c240; the three functions after it are the committed `pathmonitor.c`): `err = errno; if (errno == EIO &&
   ...)` and the nested fstat-error path fixed the layout. Left: loop.c hoists the constant 4 of `verbose > 4` out
