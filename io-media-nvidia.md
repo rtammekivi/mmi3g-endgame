@@ -358,27 +358,6 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   `~INvRefCountImpl` carries the unit's own NV_ASSERT strings. `this + 0x77c` in the code is only the base register
   for the members from 0x7a4 on. Own vtables: `CMediaAudioBase` 0x82ad784, `CDspMediaAudioBase` 0x82b8b20 (VTT
   0x82b8c84).
-- `FUN_080df700` (adec configure, `src/io-media-nvidia/park/nv_adec_configure.cc`): one cause left. The park source
-  (fields written as `a->x.y` rather than through sub-struct pointers except `out`/`mix`, `-fno-strict-aliasing`,
-  case 3 as `if (probe) ok = 0; else ok = 1;` stores, `int big = ac3 > 0; x28 = big ? 0 : 2;`) is identical when
-  `ac3 = 1` in case 1 is replaced by a value combine can't see (`ac3 = c->x0`, diagnostic only). With the real
-  constant 1, combine knows `ac3` is 0/1 and folds `ac3 > 0` to `ac3 ^ 1` (86 raw lines); the original keeps
-  `cmp/pl; negc`, so its `ac3` had unknown nonzero bits. An uninitialised `ac3` matches everything but drops the
-  `mov #0,r12`; `unsigned`/`char`/`short`/`bool`, a parameter, `++`/`|=`/`+=`, `(void)&ac3`, a one-int struct,
-  per-case assignments and reading `a->x2dc` back don't help. Combine's nonzero bits for `ac3` are the union over
-  its sets, so one set from a load, a multi-set register of another block or a live-at-start pseudo hides them, but
-  no pass after combine turns that source into `mov #0`/`mov #1` (local-alloc only folds single-set single-use
-  REG_EQUIV registers, which combine sees through too; postreload cselib is cleared at the case label). Nearest:
-  `ac3++` in case 1 with `-fno-gcse` is 1 halfword off (`add #1,r12`; with gcse, cprop folds it to 1); `int md =
-  a->mode; switch (md)` with `ac3 = md` is 9 off (`mov r2,r12`, the dispatch keeps the index); `a->x2dc = ac3; int
-  *p = &a->x2dc; int big = *p > 0;` gives the exact else branch (postreload turns the load into r12) but shifts
-  registers in the later blocks (51 off); `*p ? 0 : 2` gives `tst; movt`. Copies (`int v = ac3`, with a dead
-  reassign), inline helpers (by value, `const int &`, `int *`/`int &` out-parameter around the switch: not inlined,
-  or `ac3` on the stack with always_inline), a `{1}` struct constructor, an int/short union, a two-int struct and
-  `long long` (register pairs) don't help. `-fno-gcse` has no basis in the unit: the objects around it
-  (`nv_adec_ops/open/close/start/get/put_data/ext.cc`, `media_video_base.cc`) are all plain `-O2
-  -fomit-frame-pointer -frename-registers` (only the H.264 units use `-fno-gcse`), and moving it into
-  `nv_adec_start.cc` (its predecessor) changes nothing, as q3.3 compiles each function on its own.
 - `FUN_080dfc20` (adec get info, `nv_adec_get_info.cc`): only r3/r5 temps for `o + 64`/`o + 68`. Store
   and local orders, flipped if/else, unions, aliases, callee types and `-fno-regmove` don't help either.
 - `FUN_080e2c80` (vdev configure, `src/io-media-nvidia/park/nv_vdev_configure.cc`): as member `NvVdev::configure`
