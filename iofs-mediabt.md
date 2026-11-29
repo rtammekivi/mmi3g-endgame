@@ -21,12 +21,16 @@ filesystem. It is not part of the 3G High image; `make iofs-mediabt` builds it o
   `NOTYPE`: the `io-fs-media` executable provides them.
 - `.comment` has nine `GCC: (GNU) 3.4.4` entries and slog's `2.95.3`; `.ident` holds `$IQ$` (a plain section, not
   mergeable). Both are written into unit 0, and the C objects are compiled `-fno-ident`.
-- Compiler: `$GCC_3_4_4` `-O2 -fPIC -fno-optimize-sibling-calls -frename-registers -fno-gcse -fno-regmove`, no
-  function, label, loop or jump alignment (functions without a literal pool start 2-aligned), frame pointer kept,
-  delay slots filled. Found on `send_Msg`/`send_CMD`: sibling calls would turn `return sss_write(...)` into a jump,
-  the scratch registers of PLT calls rotate (`-frename-registers`), `&dev->bt` is recomputed after a call
-  (`-fno-gcse`), and GOT-relative addresses are `mov r12,rX; add rY,rX` (`-fno-regmove`). `-Os` or
-  `-fno-reorder-blocks` gives other block orders (`send_CMD`).
+- Compiler: `$GCC_3_4_4` `-O2 -fPIC -frename-registers -fno-gcse -fno-regmove -fno-strict-aliasing`, no function,
+  label, loop or jump alignment (functions without a literal pool start 2-aligned), frame pointer kept, delay
+  slots filled. Found on `send_Msg`/`send_CMD`/`iofsmediabt_devio_alloc`: the scratch registers of PLT calls rotate
+  (`-frename-registers`), `&dev->bt` is recomputed after a call (`-fno-gcse`), GOT-relative addresses are
+  `mov r12,rX; add rY,rX` (`-fno-regmove`), and `dev->driver->module` is loaded again after a store through
+  another pointer type (`-fno-strict-aliasing`). `-Os` or `-fno-reorder-blocks` gives other block orders
+  (`send_CMD`).
+- Harman's units (log, driver, `gcfstub.c`) add `-fno-optimize-sibling-calls`: 42 kB of code without one tail
+  call, and `send_Msg` ends in a plain call to `sss_write`. The mediafs template units have tail calls
+  (`devio_info`, 5558, 114d6). `build.sh` lists the objects that take them.
 - String literals are plain `.rodata` (not `.rodata.str1.4`): identical literals of different objects are not merged.
   The initializer strings of a unit's variables come before its functions' literals, and a function's own literals
   follow in function order, so variables were emitted first (`-fno-unit-at-a-time` or their position in the file).
@@ -67,6 +71,7 @@ Boundaries read from literals that `.rodata` holds twice, from `@GOTOFF` calls a
 
 - `send_msg.c`: `send_Msg`.
 - `send_cmd.c`: `waitResponse`, `send_CMD`.
+- `devio.c`: the whole devio unit.
 
 ## What the module does
 

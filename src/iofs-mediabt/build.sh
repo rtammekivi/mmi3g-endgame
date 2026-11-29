@@ -48,11 +48,16 @@ mkdir -p objs
 "${as[@]}" --isa=sh3e -o objs/slog.o "$QNX_SLOG/slog-mux.s"
 gcc=$GCC_3_4_4/gcc
 for name in "${objects[@]}"; do
-    case $name in slog) continue ;; esac
+    case $name in
+        slog) continue ;;
+        devio) sibcall= ;;
+        *) sibcall=-fno-optimize-sibling-calls ;;
+    esac
     "$gcc/xgcc" -B"$gcc/" -m4 -ml -fno-leading-underscore -nostdinc -I"$QNX_INCLUDE" \
         -D__LANGUAGE_C -D_LANGUAGE_C -D__QNX__ -D__QNXNTO__ -D__unix__ -D__unix -D__ELF__ -D__SH__ -D__SH4__ \
-        -D__sh__ -D__LITTLEENDIAN__ -O2 -fPIC -fno-optimize-sibling-calls -frename-registers -fno-gcse -fno-regmove \
-        -falign-functions=2 -falign-jumps=1 -falign-labels=1 -falign-loops=1 -fno-ident -I"$src" -S -o objs/$name.s "$src/$name.c"
+        -D__sh__ -D__LITTLEENDIAN__ -O2 -fPIC $sibcall -frename-registers -fno-gcse -fno-regmove \
+        -fno-strict-aliasing -falign-functions=2 -falign-jumps=1 -falign-labels=1 -falign-loops=1 -fno-ident \
+        -I"$src" -S -o objs/$name.s "$src/$name.c"
     python3 -I "$root/tools/unitext.py" objs/$name.s $name "$root/layout/iofs-mediabt.strings"
     "${as[@]}" --isa=sh3e -o objs/$name.o objs/$name.s
 done
