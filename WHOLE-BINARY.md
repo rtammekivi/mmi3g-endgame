@@ -1951,6 +1951,11 @@ section 5 hold the earlier ones.
   the second test (sRemoteCtrl_SendWriteCall).
 - A compare tree whose first test after the pivot is `cmp/hs` against 1 is a `switch` on an unsigned value:
   `switch ((unsigned)r)` gave btio_status's `cmp/hs`, where `switch (r)` gives `cmp/gt`.
+- Constant flags tested at run time (`mov #1,r2; tst r2,r2; mov #-1,r3; negc r3,r2`, a `neg r1,r2` for a 1) are locals
+  set to 1 before a loop that is gone by the end: `int again = 0; do { ... } while (again);`. CSE walks the loop
+  top as a join, so inside and after it the flags are unknown and `return ok && c && d && e && f;` keeps every
+  test; flags assigned again inside the loop are folded there (obex_clientRemove). The base of a global kept in a
+  callee-saved register across the loop is a pointer local set before it.
 - A two-case `switch` on 0 and 1 that dispatches as `cmp/eq #1; bt; cmp/hs #1; bt` and falls into case 0 has a
   third, empty `case 2: break;`; with only cases 0 and 1 the tree starts with `tst` (do_ipod_folder). When the
   `cmp/hs` branch goes to a `default:` body, `case 2:` needs a copy of that body or a `goto` to a label on it

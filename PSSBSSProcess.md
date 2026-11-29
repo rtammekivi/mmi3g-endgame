@@ -921,8 +921,6 @@ noted. Halfword and line counts are the size of the difference.
 - obex_connect (081e62d8, C in out/wip/h3c): the original keeps `cfg->mode` twice (the raw `mov.b` in r9, its `extu.b`
   in r8, six callee-saved registers) and ands the raw byte with `obex_defaultMode()`; return and mode types and
   nested forms keep one register.
-- 081e5da8 and its server twin 081e5e3c (obex client/server remove, unregister + `dl_unlink`): not tried; the
-  original tests constants at run time (`mov #1,r2; tst r2,r2; negc`), probably from macros or an inlined helper.
 - obex_linkInit (081e7a44, 7 halfwords, C in out/wip/h3c): the original stores f4, f0 = 0 before f8 = obex_l2Event and
   f18 = 0 ahead of the bt_regAdd call; every statement order, a shared zero, chained assignment and an inline init
   helper schedule f8/f18 first.

@@ -3681,6 +3681,8 @@
 081e5c68 src/PSSBSSProcess/obex_defaultMode.c
 081e5c78 src/PSSBSSProcess/obex_disconnect.c
 081e5d4c src/PSSBSSProcess/obex_lowerCtl.c
+081e5da8 src/PSSBSSProcess/obex_clientRemove.c
+081e5e3c src/PSSBSSProcess/obex_serverRemove.c
 081e5ed0 src/PSSBSSProcess/obex_lowerReady.c
 081e5eec src/PSSBSSProcess/obex_serverValid.c
 081e5f08 src/PSSBSSProcess/obex_serverSetup.c
