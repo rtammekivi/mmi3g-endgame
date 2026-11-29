@@ -432,6 +432,8 @@ the old-SDK one (test-dev-nvram, ipc-test).
    - PLT call scratch registers that rotate and include already-saved callee-saved registers → `-frename-registers`;
    - GCC 3.4 SH varargs with FP arguments: the save area of `fr4`-`fr11` stored with an `add #-8` per register
      pair (`add #4; fmov fr10,@r8; fmov fr11,@-r8`), not pre-decrements → `-fweb` (`-O3`; iofs-mediabt's `wms_log`);
+   - at `-O3`, small statics called from several places that stay out of line → `noinline` on them (or
+     `-fno-inline-functions` for the object; iofs-mediabt's event queue);
    - stack pop after a call scheduled ahead of the next store → `-fno-defer-pop`. When only some calls pop
      before the result move (`tst r0,r0; add #4,r15; mov r0,r9`), those calls sit inside a statement expression
      (`({ devctl(...); })`, a macro), which inhibits the deferred pop for that call alone.

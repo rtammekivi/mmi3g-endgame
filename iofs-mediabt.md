@@ -39,8 +39,8 @@ filesystem. It is not part of the 3G High image; `make iofs-mediabt` builds it o
   The initializer strings of a unit's variables come before its functions' literals, and a function's own literals
   follow in function order, so variables were emitted first (`-fno-unit-at-a-time` or their position in the file).
 - `iofs_module` is the only `.data.rel.ro` object; the static tables are `.data.rel.ro.local`.
-- The parked near-misses below were tried with `-O2 -frename-registers`; of them only `iofsmediabt_fs_symlink_get`
-  was rebuilt with `-O3` (the same registers differ).
+- The parked near-misses below were found with `-O2 -frename-registers` and rebuilt with `-O3`; each entry gives
+  the `-O3` result. `-fno-rename-registers` is worse for every one of them.
 
 ## Converting a function
 
@@ -580,14 +580,16 @@ Read from asm or from near-miss C (the driver unit):
   `continue`, a `break` test, the operand order of the `|=` and of the table store, a temporary for `*p`, `p = 0`
   before the `hier_getdir` call or behind the first link read, the final `if`/`else` swapped (29), `int`
   link and table types, `hier_getdir`'s result as `fs_dir`'s node type, an unprototyped `mcache_set`,
-  `-fno-optimize-sibling-calls`.
+  `-fno-optimize-sibling-calls`. `-O3`: the same 22. At the `mcache_set` call the original copies `e` (r8) to r5
+  first and reuses r8 for the PLT offset, and the loop's back branch carries that copy in its delay slot; ours
+  loads the offset into r0 first and the branch gets a `nop`.
 - `iofsmediabt_fs_symlink_get` (12620, 160 bytes; `symlink_get.c`, not built, gives 160 with 15 halfwords
   differing, registers only): ino 3 goes to `iofsmediabt_current_symlink_get`; otherwise ENOSYS without the media
   callback at 0x4c, else the attribute chain up to the root goes into `path[1..]` (ids at 0x74, `path[0]` the
   count, ENOENT past 31) and the callback gets `(media, path)`. The original takes r0 as the callback's base and r4
   for `path[0] = 0`, ours r6 and r0. Ruled out: `while`, the reset in the `for`, a second pointer, the
   `path[0] < 32 &&` loop test of `iofs-hbextdrive`, the callback test as the enclosing `if`, an inline path
-  helper (worse).
+  helper (worse). `-O3`: the same 15, with or without sibling calls.
 
 - `iofsmediabt_timer` (8900, 2092 bytes; `timer.c` gives 2096 with every block in place). With the object line
   `object timer .text 00008900 0000912c .rodata 00013db8 00014124` and the strings line `timer 13b38
@@ -614,19 +616,15 @@ Read from asm or from near-miss C (the driver unit):
     `dev->bt` copies go through r3/r4, ours r1/r3, so delay slots steal other instructions). Worse: `return ret`
     for the final or the disconnected `return 0` of the check (2080 bytes), the unmount test as `mounted &&
     (!connected || changed)` or with its two halves swapped.
+  `-O3`: the same 2100 bytes and the same code as with `-O2 -frename-registers`.
 
-- `iofsmediabt_readdir` (5d90, 660 bytes; `readdir.c` gives 660 with 53 words different): every instruction is the
-  original's, but `dev` and the level counter `i` have each other's register (r9/r10 against r10/r9), and the
-  scratch registers of the three error exits follow from that. Global allocation ranks `dev` (20 references, live
-  over 158 instructions) just ahead of `i` (20 references, 242 instructions, set at the top because the `depth >
-  32` loop lies between it and its loop); the original ranks `i` first. Ruled out: `while`/`for` forms of the three
-  loops (same code or other code), the version test as an enclosing `if`, a local copy of the device pointer
-  declared behind `i`, a `do { } while (0)` around the log, a second variable copied into `i` (CSE folds the
-  constant and the loop's entry tests go). The priorities are not close: from the `-dl` dump's block
-  frequencies, `dev` has 20 references with frequency 6450 over 158 insns (priority 1633) and `i` 20 references
-  with frequency 7538 over 242 insns (1246), so `i` needs a live range of about 185 insns or a third more
-  frequency. `i = 0` set later shortens it but loses the original's zero at the top (`for (i = 0; ...)` folds the
-  first loop's `i ?` tests, 634 bytes). Also no change: `int i`, `int depth`, `i` declared first.
+- `iofsmediabt_readdir` (5d90, 660 bytes; `readdir.c` gives 660 with 9 halfwords different). With the object line
+  `object readdir .text 00005d90 00006024 .rodata 00013144 00013178` it builds. Under `-O2` `dev` and the level
+  counter `i` had each other's register (53 words); `-O3` gives them the original's. Left: the first error exit
+  (the `depth > 32` loop) renames the other way, `dev` copied to r11 and the -1 in r0 in the original, r0 and r11
+  in ours; and in the `BrowseFolder` block the original loads `pos` (frame 12) before the `mov.w` of the 0x210
+  offset, ours after it. Ruled out under `-O3`: one shared exit through a `goto` (600 bytes), `browsed = ret` (17),
+  `return ret` in the exits (9), `int i` (13), `i` declared first (256), `errno` set before `browsed` (81).
 - `iofsmediabt_devctl` (6b7c, 7448 bytes with `wms_build_xml` inlined; `devctl.c` gives 7488). With the object
   line `object devctl .text 00006b7c 00008894 .rodata 00013600 00013d8c` and the strings lines `devctl 1320c
   "handpath[%d]: 0x%x"`, `13100 "device"`, `13108 "type"`, `130f0 "media"`, `130f8 "AVRCP"`, `13120 "name"`, `13158
@@ -649,7 +647,7 @@ Read from asm or from near-miss C (the driver unit):
   entry block, so the original copies the parameter behind the initial stores; a local `path = handpath` there
   leaves both registers alive (the parameter stays CSE's canonical one inside the first path). Behind that the
   arms have the original's instructions with other scratch registers and some stores on the other side of a call
-  (`ret = 0` in `READ_EVENTS`).
+  (`ret = 0` in `READ_EVENTS`). `-O3`: the same 7488 bytes, a few more registers off than with `-O2`.
 
 - `mediaBt_BrowseFolder` (f108, 1388 bytes; `browsefolder.c` gives 1380). With the object line `object browsefolder
   .text 0000f108 0000f674 .rodata 000172d8 00017370` and the strings lines `browsefolder 14d8c "result"`, `171d0
@@ -671,7 +669,8 @@ Read from asm or from near-miss C (the driver unit):
   numbers. But the two strength-reduction pointers that come before `item` in the original are created by the loop
   pass, so no declaration place reaches slot 80; the late ways to a slot in reload are a `REG_EQUIV` memory that
   proves invalid (needs a pseudo set once) and a pseudo spilled from a hard register (reload uses only r0-r2 here).
-  Also ruled out: `if (item) do { } while ((item = item->next) != 0)`, `item` declared last.
+  Also ruled out: `if (item) do { } while ((item = item->next) != 0)`, `item` declared last. `-O3`: the same 1380
+  bytes and slots.
 - `iofsmediabt_mount` (9170, 1412 bytes; `mount.c` gives 1412 with 23 words different, all register choices in two
   blocks). Its object would be `object mount .text 00009170 000096f4 .rodata 00014150 000143dc .data.rel.ro.local
   00018960 000189a8` with the strings line `mount 13100 "device"` (the help table's first entry is the literal
@@ -693,7 +692,10 @@ Read from asm or from near-miss C (the driver unit):
   numbered earlier stamps the registers in another order there. With r0 taken by the constant, the hard-register
   copy propagation can no longer read the call result in r0 for the `dev + 64` copy. Worse: the `bt != NULL` arm
   first, the `opts` test inverted (`opts = ""` first) or `opts = ""` set before the test, `unsigned i`,
-  `dev->bt` and `bt->devs[i]` stored in the other order; `dev` declared inside the loop changes nothing.
+  `dev->bt` and `bt->devs[i]` stored in the other order; `dev` declared inside the loop changes nothing. `-O3`: the
+  same 23 words. The build also needs the strings line `mount 13158 ""` (the driver unit's one empty literal,
+  `readdir`'s) and `.hidden` for the C-built driver functions the callback table names (`FUN_00005b84`,
+  `FUN_00006024`, `FUN_00006194`, `FUN_0000912c`), else they land in `.dynsym`.
 
 ## Source shapes
 

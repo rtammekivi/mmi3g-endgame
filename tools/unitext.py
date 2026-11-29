@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Let a C object that covers only part of an original PIC translation unit use that unit's local data in place.
+r"""Let a C object that covers only part of an original PIC translation unit use that unit's local data in place.
 
 A unit's statics and string literals are reached `@GOTOFF`, which GCC only emits for symbols the object itself
 defines, so the part still in asm cannot be declared `extern`. unitext.py <file.s> <object> <strings file> edits GCC's
@@ -7,12 +7,21 @@ assembly:
 - a static declared without initializer under a `d_<address>` or `s_<address>` name (`static int d_00018b30;`) loses
   its `.local`/`.comm` and stays an undefined reference, which tools/linkso.py binds to that address;
 - a string literal listed for the object in the strings file (`<object> <address> "<text>"`, the text as GCC writes
-  it after `.string`) loses its `.LC` definition with any `.zero` fill behind it, and its references go to
-  `s_<address>`.
+  it after `.string`, the pieces of a literal with NULs in it joined by `\000`) loses its `.LC` definition with any
+  `.zero` fill behind it, and its references go to `s_<address>`.
 Every such name is marked `.hidden`, so one that linkso places in another C object stays out of `.dynsym`.
 Literals not listed stay the object's own and must lie in its `.rodata` span in order of first use."""
 import re
 import sys
+
+
+def literal(lines, i):
+    text = lines[i][len("\t.string\t"):]
+    i += 1
+    while i < len(lines) and lines[i].startswith("\t.string\t"):
+        text = text[:-1] + "\\000" + lines[i][len("\t.string\t") + 1:]
+        i += 1
+    return text, i
 
 
 def main():
@@ -32,16 +41,15 @@ def main():
             i += 1
             continue
         if (re.fullmatch(r"\t\.align 2", line) and i + 2 < len(lines) and re.fullmatch(r"\.LC\d+:", lines[i + 1])
-                and lines[i + 2].startswith("\t.string\t") and lines[i + 2][len("\t.string\t"):] in shared):
-            text = lines[i + 2][len("\t.string\t"):]
-            rename[lines[i + 1][:-1]] = shared[text]
-            used.add(text)
-            i += 3
-            while i < len(lines) and lines[i].startswith("\t.string\t"):
-                i += 1
-            if i < len(lines) and re.fullmatch(r"\t\.zero\t\d+", lines[i]):
-                i += 1
-            continue
+                and lines[i + 2].startswith("\t.string\t")):
+            text, j = literal(lines, i + 2)
+            if text in shared:
+                rename[lines[i + 1][:-1]] = shared[text]
+                used.add(text)
+                i = j
+                if i < len(lines) and re.fullmatch(r"\t\.zero\t\d+", lines[i]):
+                    i += 1
+                continue
         out.append(line)
         i += 1
     for text in shared:
