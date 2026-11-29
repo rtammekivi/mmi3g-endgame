@@ -3333,6 +3333,10 @@ section 5 hold the earlier ones.
   to `p + 2 - buf`: the pointer was its own statement, `s = buf - 2;` then `p - s`. fold reassociates only within
   one tree, and the RTL passes leave the pointer subtraction alone; the extra uses of buf also restore its
   register priority (id_list_build).
+- Callee-saved registers permuted with the code otherwise equal, around a qdb error log: write it as the
+  `do { err = qdb_geterrmsg(db); mme_log(..., err ? err : "null"); } while (0);` macro the other qdb logs use.
+  The `do`'s loop notes raise the loop depth that weights the references inside it, which reorders global
+  allocation (plss_inaccuratize_playlists).
 
 ### GCC 3.3.5 `-frename-registers` (io-media-nvidia)
 
