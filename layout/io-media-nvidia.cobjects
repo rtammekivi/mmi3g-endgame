@@ -340,6 +340,7 @@
 080c9140 src/io-media-nvidia/dvd_title_key.cc
 080c92a0 src/io-media-nvidia/dvd_atapi.cc
 080c97e0 src/io-media-nvidia/dvd_scramble.cc
+080c9920 src/io-media-nvidia/dvd_auth_title.cc
 080c9a60 src/io-media-nvidia/dvd_auth.cc
 080ca220 src/io-media-nvidia/dvd_atapi_close.cc
 080ca3e0 src/io-media-nvidia/dvd_atapi_reset.cc

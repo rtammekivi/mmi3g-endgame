@@ -646,9 +646,7 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   source order (zero words 4, 0, 8, then cdb[0], [8], [2], [3], [4], [5], [7]); ours hoists cdb[2] and cdb[7].
   `= {0x28}`, `__builtin_memset`, a pointer alias, casts, signed lba, `-fno-schedule-insns`, no
   `-frename-registers` and stock 3.3 don't help.
-- `FUN_080c9920` (CSS authentication, `src/io-media-nvidia/park/dvd_auth_title.cc`): `&d->css` for the key2 call is
-  computed later in ours, and at the bus key call ours does `add #8,r8` in place where the original copies to r7
-  first. A pointer local (which fixed `9aa0`), char-array keys and a member function don't help.
+- CSS authentication (`dvd_auth_title.cc`) takes `DvdDrive *const d`.
 - `FUN_080c9000` (DVD READ DISC KEY, `src/io-media-nvidia/park/dvd_disc_key.cc`): around `memset(buf, 0, 0x804)`
   the original loads 0xad into r8 before the call, shifts `agid << 6` after it and zeroes the cdb @8, @0, @4; ours
   shifts first and loads 0xad after. cdb store orders, `= {0}`/`{0xad}`, builtin and library memset, an `op` local,
