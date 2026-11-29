@@ -170,6 +170,7 @@ export _nbytes 00019074 object 4
 export _data 00019078 object 4
 export tError 0001907c object 4
 object mediafs .text 00005508 0000588c .rodata 00013048 00013064 .data.rel.ro 000189d0 00018a14
+object log .text 0000588c 00005b08 .rodata 00013064 000130ac
 object driver .text 00005b08 00005d90 .rodata 000130ac 00013144
 object nowplaying .text 00006024 000061b0 .rodata 00013178 000131f4
 object getitemattr .text 000061b0 000063dc .rodata 000131f4 00013298
