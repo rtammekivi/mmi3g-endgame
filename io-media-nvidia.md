@@ -670,9 +670,17 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   remain). Callee return types matter (0x08159560 unmap returns int, 0x08159300 map is void in configure). Branch
   distance alone can turn a matching body into `bt; bra` pairs, so judge by normalized diffs.
 - Parked in `park/`: `FUN_08145300`/`FUN_08145420` (`dsp_mixer_dtcp.cc`: int-to-bool as `tst; movt; tst; movt`, no
-  spelling reproduces it), `FUN_08145da0` (`dsp_ti_codec_load.cc`: `*pc` registers after malloc), `FUN_08145f40`
-  (`dsp_ti_codec_init.cc`: one extra callee-saved register), `FUN_081464a0`/
-  `FUN_08146580` (`dsp_ti_read.cc`: register order; codec read down to 5 lines).
+  spelling reproduces it), `FUN_08145da0` (`dsp_ti_codec_load.cc`, 21 lines: `FUN_081598a0` takes `&(*pc)->id`
+  and returns `int` like `FUN_08159920`, and `type` is stored before `ci`; left: the `FUN_081598a0` and
+  `FUN_081469a0` addresses swap r9/r8 (the original loads the first before the `mem` store), and the zero for
+  `map` follows; a local for `mem`, a function-pointer local and an asm barrier there made it worse),
+  `FUN_08145f40` (`dsp_ti_codec_init.cc`: both command checks and `a > b` are `__builtin_expect(..., 0)`, which puts
+  the error and `b` paths at the end as in the original; ours still keeps the `memset` address in r13 and the
+  command address in r14 where the original shares r10 with `m` and needs no r14; dropping the `m` or `r` locals
+  did not help), `FUN_081464a0`/`FUN_08146580` (`dsp_ti_read.cc`: register order; codec read down to 5 lines),
+  `FUN_081422c0` (`dsp_iface_crash.cc`, 29 lines: `FUN_08145900` returns `int` and `d` is `DspIface *const`; left:
+  global ranks `d` above the trace guard/object addresses (original r9 guard, r10 object, r11 `d`, r12 print);
+  `DspIface &`, an `int` print or tcf did not change it).
 
 ## NVIDIA DSP API and IPC (0x8146d40 on)
 
@@ -682,9 +690,13 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
 - `dsp_amixer_create.cc`: `FUN_081598a0` takes the slot id pointer as a third argument (`&(*out)->id`),
   `FUN_08159600` returns `void` there, and the size is read through the message pointer (`r->size`). The rename
   choices gave all three away (`WHOLE-BINARY.md`, "GCC 3.3.5 `-frename-registers`").
-- Parked in `park/`: `FUN_08147580` (`dsp_shm_release.cc`: `b*4` recomputed per use), `FUN_081476c0`-`FUN_081477c0` (`dsp_shm_msg.cc`:
-  40-byte message store schedule), `FUN_08147b00`
-  (`dsp_ipc_send.cc`: argument move schedule), `FUN_08147c20` (`nvma_yuv_surf.cc`: `pitch` kept in memory, frame 12 vs
+- Parked in `park/`: `FUN_08147580` (`dsp_shm_release.cc`: `b*4` recomputed per use; `-fno-gcse` gives the
+  original's `b` side but loses the `a*4`/`shm_tab` reuse, so gcse ran and only `b*4` was not available; a lookup
+  inline, `(char *)tab + b * 4`, `const` parameters and `shm_tab[a][b] = 0` did not reproduce it),
+  `FUN_081476c0`-`FUN_081477c0` (`dsp_shm_msg.cc`: 40-byte message store schedule), `FUN_08147b00`
+  (`dsp_ipc_send.cc`: `int n = len + 20;` before the memcpy fixes the prologue; left: the original computes `&m`
+  once into r6 for both `r5` and `&r = &m + 0x414`, ours twice; a struct or array holding both messages,
+  `&m + 1` and a pointer local for `&r` did not change it), `FUN_08147c20` (`nvma_yuv_surf.cc`: `pitch` kept in memory, frame 12 vs
   8), `FUN_081482e0` (`nvma_yuv_surf_fill.cc`: r4/r5 swap in the first blit setup).
 
 ## NVMA layer (0x8148e80 on)
@@ -756,9 +768,15 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   storing. Left in asm: `FUN_081570c0`, `FUN_08157640` (large). `FUN_081596e0`'s reply check keeps `ev | low` in a
   variable and ORs `0x80`/`0x40` at each use; `0x80 | ev | low` in a variable sets r12 before the `m->id` load. The map
   entry's start/end are `char *` (as `unsigned` the stores schedule differently); a `const` length parameter keeps regmove from adding into it.
-- Parked in `park/`: `FUN_08157de0` (`nvdsp_msg_write.cc`: n/src/err spilled and reloaded), `FUN_08157f20`
-  (`nvdsp_fw_load.cc`: up-counting `cmp/hi 19` loop becomes `dt`),
-  `FUN_08158660`/`FUN_08158760` (`nvdsp_map_fb.cc`: r8/r9 swap),
+- Parked in `park/`: `FUN_08157de0` (`nvdsp_msg_write.cc`: `src`, `n` and `err` live in the frame words right
+  after the message (0x2008/0x200c/0x2010, frame 0x2014) as if addressable or struct fields; a struct around the
+  message and `(void)&x` both put them in memory but in another order and frame size), `FUN_08157f20`
+  (`nvdsp_fw_load.cc`: an `unsigned` counter gives the original's hoisted magic and empty `cmp/hi 19` loop; left:
+  `f->fd` is loaded before the memcpy in the original (f in r7, not r8), byte 0/1 of the magic use a post-increment
+  load, and the result is an int-to-bool `movt; tst; negc`; an `fd` local, inline send helpers and `bool`/`!= 0`
+  spellings all folded to `movt`),
+  `FUN_08158660`/`FUN_08158760` (`nvdsp_map_fb.cc`: `addr` (set four times) outranks `size` in global, the original
+  has `size` in r8; swapped branches, statement order, `const` parameters and the map_reg spelling did not help),
   `FUN_08159060` (`nvdsp_chan_open.cc`: &q/zero-pair registers), `FUN_08156da0` (`nvma_bsurf_upload.cc`: register pressure, one round only).
 
 ## NVRM client layer (0x8159ba0 on)
