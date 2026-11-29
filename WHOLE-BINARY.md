@@ -1436,6 +1436,7 @@ the old-SDK one (test-dev-nvram, ipc-test).
      (`handleReconnectIndicator`). A byte loaded into r0, extended there and copied (`extu.b r0,r0; mov r0,r12`) is
      `register unsigned int t asm("r0"); t = c->event; ev = t;` with an `unsigned int ev` (an `unsigned char ev`
      re-extends: `extu.b r0,r12`) and casts at the byte compares (`(unsigned char)ev <= 7`) (avrcp_connAvctpEvent).
+     A loop pointer that global alloc puts one register off is `register struct dl *n asm("r3");` (bt_l2txNext).
    - An empty `asm("" : : "r"(x));` makes `x` live at that point without emitting code, which keeps other values out
      of its register (an initializer would move the set, and `x = x` is deleted before flow). The `busy` variant for
      an unused callee-saved register is in item 3. An `asm` without outputs is volatile and cse flushes its whole

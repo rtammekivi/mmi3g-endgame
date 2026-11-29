@@ -539,7 +539,9 @@ noted. Halfword and line counts are the size of the difference.
 - bt_lnkReqStart (081f0ae8): registers only; bt_glob's base for the hq[2] walk lands in r7 (original r3, then reused
   for the first entry). `g`/`h` locals in various orders did not move it. The original computes `&hq[2]` before the
   first `e` load, so the base dies at the load and `e` takes its register; reversed compare operands, `while ((e =
-  e->dl.next) != head)` from `e = head` and a head local set before the loop (83 off) don't give that order.
+  e->dl.next) != head)` from `e = head` and a head local set before the loop (83 off) don't give that
+  order; nor do an empty asm use of `&hq[2]` before the loop or a head local passed through `asm("" : "+r"(h))`
+  (83-89 off).
 - bt_secModeSet (081f0ca0): the two calls (FUN_081f37c8, FUN_081f3744) stay apart in the original, ours cross-jumps
   them into one `jsr`.
 - bt_secModeClear (081f0cfc): with a `g` base the 0x20d8 block is addressed right but `ret` lands in r3 instead of r0;
@@ -619,14 +621,6 @@ noted. Halfword and line counts are the size of the difference.
 - bt_poolFree (0822788c): the original keeps two copies of `b` (r8/r9) and a separate code path for the `& 2` pool
   with the list/element registers swapped, so the paths don't merge; ours merges them whatever the shape (decompiled
   pointer-preset form, nested else, separate `& 2` block).
-- bt_l2txNext (08228370): 13 halfwords, register numbers only. The original puts the dequeued node in r3 and the
-  `extra` address/byte/index in r5/r6/r7; ours uses r2 and r6/r7/r2. The shape (if/else-if queue select, a one-pass
-  `for` with `break`, `off = 0x15 - p->extra` before the flag test, direct `p->f20[off + k]` stores so `p->n` and
-  `p->extra` are not reloaded) is right; declaration order, the loop form and the types of `len`/`off` don't move the
-  registers. `const int off2 = 0x15 - p->extra;` as the first statement of the `if (p)` block, then
-  `len = ...; off = off2;`, fixes the extra/off registers (4 halfwords left): only the node remains, r3 against our
-  r2 (global-alloc hands q r1 and n the next free register). A `nn = n->next` loop, a `while`, unlinking `&p->dl` and
-  unlinking before the `p` store don't move it.
 - bt_l2pktGet (08229894): 20 halfwords. Using one variable for the free-list walk and the `dl_removeHead` result puts
   it in r0 like the original, and a separate `ret` set at each exit gives the final `mov r2,r0` shape. Still
   different: `q`/`ret` take r2/r1 instead of r1/r2, and ours chains the `len`/`hlen` addresses (`add #12` twice) where
@@ -906,7 +900,8 @@ noted. Halfword and line counts are the size of the difference.
   no order of the eight statements matches. All 720 orders of the six `msg` stores give 7 halfwords at best, with the
   temporaries loaded first 13; the 2-halfword state needs them loaded after the `cb`, `type` and `c` stores. An `int *q
   = &g->inqA` set before the `c` store, function-scope temporaries and empty asm statements between the stores are
-  further off.
+  further off. With `type` and `cb` first, all 180 orders of the other stores and the two temporary loads give 2 at
+  best; a `"+r"` asm on the zero (8) or on a `q = &g->inqA` pointer (10) is worse.
 - BssGap_CallLinkPolicySetCB (081acb20, 12 halfwords, C in out/wip/BssGap_LinkPolicySet.c): only the schedule
   around the inlined ExecLinkPolicySet. The original stores `f20` before loading the register-passed `inHold` and
   `inSniff` copies and loads `inMss` ahead of the `msg` zeroing; ours loads them first. `f20` set in the caller or in

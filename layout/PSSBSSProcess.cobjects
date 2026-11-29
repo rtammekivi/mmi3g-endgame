@@ -4522,6 +4522,7 @@
 08227e80 src/PSSBSSProcess/bt_l2discReq.c
 08227f88 src/PSSBSSProcess/bt_l2disconnect.c
 0822809c src/PSSBSSProcess/bt_l2conf.c
+08228370 src/PSSBSSProcess/bt_l2txNext.c
 08228428 src/PSSBSSProcess/bt_lnkFlush.c
 08228778 src/PSSBSSProcess/bt_l2confSend.c
 082294a8 src/PSSBSSProcess/bt_l2init.c
