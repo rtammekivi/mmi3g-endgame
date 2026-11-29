@@ -389,8 +389,6 @@ noted. Halfword and line counts are the size of the difference.
   order of the close and fill arms after the search differs.
 - bt_genPin (081d5fdc, 55 halfwords): the PIN loop sets `i = 0` in the prologue and its entry test compares a fresh
   constant 0 with `len`; ours tests `i`.
-- bt_stepFinish (081d6360, 18 halfwords): the original keeps the entry address in r8 across the call and reaches
-  offsets 72/76 by separate `add`s; ours folds them into one base+64.
 - bt_runAction (081d6e24, 7 halfwords): the zeroed out-pointer is stored from r0 before the call address load; ours
   uses r1 and the load moves up. In `.lreg` the zero is a single-use pseudo stored before the address load, with no
   R0 preference, so local-alloc takes r1 (first in REG_ALLOC_ORDER). `a = 0` as a statement, `a = (void *)r` from an
