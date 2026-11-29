@@ -263,10 +263,10 @@ each has a file of its own for build facts and parked functions (`PSSBSSProcess.
   no `.align 5` after `bra`/`rts` came from this setting.
   `$QNX_HWI` builds libc's `hwi_find_item`, `hwi_find_tag` and `hwi_off2tag` the same way (devn-mlb), and the
   leaves `__hwi_base` and `__hwi_find_string`, which save no PR, with `-fcall-used-pr` added.
-- QNX's static driver library is not in openqnx and the SDK is not a build input, so a statically linked library
-  object with no source can be written out whole from the firmware: per function a `parkfn.py` body under `.align`,
-  its `.data` words as relocations against a local `.rodata` label and `.rodata` as bytes (devn-mlb's
-  `libdrvr/nic` section of `layout/devn-mlb.park`, assembled with `--no-pad-sections`).
+- QNX's static driver library (`libdrvrS.a`) is not in openqnx; its 6.3.2 `nic.o` (devn-mlb, `src/devn-mlb/libdrvr`)
+  is `$GCC_2_95_3` `-O -fPIC -fdelayed-branch` (labels after barriers 32-byte aligned, so no `-msmallpools`), its
+  leaves `-fcall-used-pr` through `ccsplice.py`. The option strings of a global `char *[]` initializer come out in
+  reverse order in `.rodata`, as in the firmware.
 - QNX 6.3.2's shipped 2.95 `cc1` (built by Red Hat 8.0's GCC 3.2) and `$GCC_2_95_3` produce
   the same code for every Harman binary but one: deva-ctrl-hbfab's `find_version` (`pcidma_fpga.c`, `-O2`)
   allocates registers differently, whatever the host compiler (GCC or clang) or its `-O`/float flags. The shipped
