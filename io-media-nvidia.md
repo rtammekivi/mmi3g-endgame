@@ -76,7 +76,8 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
 - `FUN_08049240` (mediafs attach input, `src/io-media-nvidia/park/mediafs_attach_input.c`): identical but for one
   move. The original copies the `mfs_tick` result into r9 (`mov r0,r9`) before comparing it with -1; a variable for it,
   `rc = tick; if (rc != -1) rc = signal;` and an inline helper around both calls all either drop the copy or take an
-  extra callee-saved register.
+  extra callee-saved register. The r9 is the inline `mfs_signal` result too (`mov #-1,r9`/`mov #0,r9`), so it is
+  one variable for both; `(rc = tick) == -1 || (rc = signal) == -1`, block-scoped `rc` and `return rc` keep r12.
 - `FUN_0804a080` (mediafs set parameter, `src/io-media-nvidia/park/mediafs_set_param.c`): register allocation. The
   original spills `name`, the counter `i` and `&p->count` to the stack and keeps `value` in r13; ours keeps `i` in a
   register and spills `value`. A `volatile` counter lands at the wrong slot; declaration order does not help.
@@ -152,6 +153,8 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
 - `MmSetInputPosition` (`src/io-media-nvidia/park/mm_set_input_position.c`): identical but for the `a` argument
   (r11 in the original) and the found `MediaSetInputPosition` interface (r13) swapping registers. Declaration order,
   assignments instead of initialisers, `flt = (void *)(sp = 0)` and flipping the final `sp == 0` test don't change it.
+  Ours has `sp` at 7 references (loop-weighted) against `a` at 4, so `sp` wins; `if (sp)` around the final call,
+  `continue`, a copy of `a` or of `sp` don't change the counts enough.
 - `FUN_08085500` (format negotiation between two channels' ops, two 0x460-byte format structs on the frame,
   `src/io-media-nvidia/park/mm_format_negotiate.c`): register allocation. The original keeps the inner iterator's
   frame offset `0x8c0` in r12 and adds r14 at each call, and spills `sops` (frame 0x8dc). A plain `&diter` gives
@@ -168,7 +171,9 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
 - `FUN_0808ace0` (cdda open, `src/io-media-nvidia/park/cdda_open.c`): identical but for the trailing-`/` strip loop.
   The original copies the hoisted `strrchr` address with `mov r11,r9` at the loop top and calls `jsr @r9` in the
   loop and after it; ours calls `jsr @r11`. `for (;;)`/`break`, if/else in the loop, a scoped loop variable, a
-  comma, `(strrchr)(...)` and storing `p[1]` don't help.
+  comma, `(strrchr)(...)` and storing `p[1]` don't help. The copy means the post-loop call already shared the loop's
+  address pseudo when loop.c hoisted it; a hand-rotated `if (...) do { } while (...)` or plain `while` with the call
+  before it reallocate everything, and `goto` loops (no loop notes) stop the hoisting.
 - `FUN_0808cea0` (HTTP streamer read, `src/io-media-nvidia/park/http_streamer_read.c`): register-normalized only the
   prologue move order differs. The original has `done` r10, `h` r11, `buf` r12; ours `h`, `buf`, `done` in r10-r12.
   Locals for pos/buflen, `done` set in an else, temps for `done` or the call result, `register`, `buf += done`,
