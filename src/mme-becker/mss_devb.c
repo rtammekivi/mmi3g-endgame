@@ -16,6 +16,8 @@ int mss_devb_init(void *mss)
 
 int mss_devb_probe(void *mss, char **path, int **storagetype)
 {
+    if ((int)path[1] == 9)
+        return 0;
     **storagetype = 2;
     return 1;
 }

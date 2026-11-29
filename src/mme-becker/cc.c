@@ -2068,6 +2068,8 @@ const char *_getgraphtype(struct cc *cc, struct cc_track *t)
 {
     const char *type;
 
+    if (t->mediatype == 12)
+        return graph_a2dp_player;
     if (t->driver->getgraphtype != 0 && (type = t->driver->getgraphtype(&cc->db)) != 0)
         return type;
     switch (t->mediatype) {

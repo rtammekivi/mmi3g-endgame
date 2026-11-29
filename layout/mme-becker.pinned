@@ -6,3 +6,11 @@
 #: patch FUN_081bb800
 #: patch FUN_081b8d00
 #: patch FUN_081b0100
+0816c740 src/mme-becker/mss_devb.c -gcc=2.95 -qnx -O1 -fno-function-cse -fno-delayed-branch
+08177580 src/mme-becker/mss_mediafs2wire.c -gcc=2.95 -qnx -O1 -fno-function-cse -fno-delayed-branch
+08177a80 src/mme-becker/mss_bluetooth_probe.c -gcc=2.95 -O1 -fno-function-cse -fno-delayed-branch
+#: patch FUN_081b56e0
+#: patch mss_devb_probe
+#: patch mss_mediafs2wire_probe
+#: patch mss_mediafs2wire_getCapabilities
+#: patch mss_bluetooth_probe

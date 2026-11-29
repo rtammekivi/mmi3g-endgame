@@ -67,6 +67,7 @@ INSERT INTO slots(path,zoneid, name, slottype, max_lib_entries) VALUES('/fs/most
 INSERT INTO slots(path,zoneid, name, slottype, max_lib_entries) VALUES('/fs/mostdrive0/changer/slot5', 1, '', 7, 512);
 INSERT INTO slots(path,zoneid, name, slottype, max_lib_entries) VALUES('/fs/sd0', 1, '', 8, 4000);
 INSERT INTO slots(path,zoneid, name, slottype, max_lib_entries) VALUES('/fs/sd1', 1, '', 8, 4000);
+INSERT INTO slots(path,zoneid, name, slottype) VALUES('/fs/avrcp0', 1, '', 9);
 
 -- ===============================================================================
 --      LANGUAGE CONFIGURATION
