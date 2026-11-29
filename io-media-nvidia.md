@@ -345,8 +345,8 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   `~INvRefCountImpl` carries the unit's own NV_ASSERT strings. `this + 0x77c` in the code is only the base register
   for the members from 0x7a4 on. Own vtables: `CMediaAudioBase` 0x82ad784, `CDspMediaAudioBase` 0x82b8b20 (VTT
   0x82b8c84).
-- `FUN_080dfc20` (adec get info, `nv_adec_get_info.cc`): only r3/r5 temps for `o + 64`/`o + 68`. Store
-  and local orders, flipped if/else, unions, aliases, callee types and `-fno-regmove` don't help either.
+- The declaration order of member-pointer locals (`nv_adec_get_info.cc`: `m`, `t`, `p`) picks which of two
+  scratch registers gets each address temporary, even when the locals are used in another order.
 - `FUN_080e2c80` (vdev configure, `src/io-media-nvidia/park/nv_vdev_configure.cc`): as member `NvVdev::configure`
   with `goto fail`, normalized-identical but for 4 prologue lines: the original copies `this` to r9 then r10 and adds
   64 to r10; ours puts `this + 64` in r9. Free-function forms, locals, casts, an inline `reset()`, `void` release

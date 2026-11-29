@@ -81,20 +81,17 @@ void nv_sync_wait(void *s, int t) __asm__("FUN_08165a00");
 void nv_adec_get_info(nv_adec *a, nv_ainfo_out *o) __asm__("FUN_080dfc20");
 void nv_adec_get_info(nv_adec *a, nv_ainfo_out *o)
 {
-    nv_apcm2 *p = &a->pcm2;
-    nv_aout *t = &a->out;
-    nv_amix *m = &a->mix;
-    o->rate = p->rate;
-    o->x2c = t->x20;
-    o->x30 = t->x2c;
-    o->x34 = t->x38;
-    o->x38 = m->x10;
-    o->x3c = m->x4;
-    o->x40 = m->x1c;
-    o->x28 = m->x28;
+    o->rate = a->pcm2.rate;
+    o->x2c = a->out.x20;
+    o->x30 = a->out.x2c;
+    o->x34 = a->out.x38;
+    o->x38 = a->mix.x10;
+    o->x3c = a->mix.x4;
+    o->x40 = a->mix.x1c;
+    o->x28 = a->mix.x28;
     o->x44 = a->x294;
-    o->x48 = p->bits;
-    if (p->chans == 24)
+    o->x48 = a->pcm2.bits;
+    if (a->pcm2.chans == 24)
         o->is24 = 1;
     else
         o->is24 = 0;
