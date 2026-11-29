@@ -7,6 +7,7 @@ extern const char s_fa_start_failed[] __asm__("s_082a9a00");
 extern const char s_fa_seek_failed[] __asm__("s_082a9a28");
 extern const char s_fa_speed_failed[] __asm__("s_082a9a58");
 
+extern "C" void iom_dbg_line(const char *line, int len);
 int nv_file_audio_set_speed(NvFileAudio *f, float speed) __asm__("FUN_080cda00");
 int nv_file_audio_set_speed(NvFileAudio *const f, float speed)
 {
@@ -40,6 +41,7 @@ int nv_file_audio_set_speed(NvFileAudio *const f, float speed)
             return 1;
         f->speed = speed;
         f->clock->SetRate(speed);
+        iom_dbg_line("setrate live\n", 13);
         return 0;
     }
     f->clock->Stop();

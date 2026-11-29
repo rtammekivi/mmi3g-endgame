@@ -996,8 +996,18 @@ missing from `layout/*.pinned`. No audio on either; PSSBSSProcess and io-media n
 Card 1098:
 - `nv_file_audio_set_speed.cc` was changed on main (`8ee1e1bfa`) but not listed in `layout/io-media-nvidia.pinned`,
   so 1096 and 1097 ran with the clock at rate 0.0 and only the "no timestamp" half of that commit. 1098 has it. A
-  DSP avsync that never gets a rate fits the stall: the decoder fills its buffer and stops reading. CD audio
-  (`cddadec_data`) also sends no timestamp, so that alone does not stop the DSP.
+  DSP avsync that never gets a rate fits the stall: the decoder fills its buffer and stops reading.
+- Pinning it was not enough: nothing calls FileAudio's SetSpeed for a graph with an MMF handle (`t->mm != 0`, only
+  the Bluetooth graph). `nv_track_open` runs its two `set_speed` calls under `t->mm == 0`, and `nv_track_speed`
+  sends `nv_set_speed(t->mm)` instead. So Configure's `SetRate(0.0f)` (which reaches `nvTiAVSyncSetSpeed(0)`) is
+  the last word. `nv_track_open` now calls `set_speed(1.0f)` after a successful `play_start` when `t->mm != 0`;
+  the non-seekable branch logs `setrate live` to `iom_dbg.txt`.
+- A file's first SetSpeed also stops the clock, flushes the decoder and restarts both; Bluetooth only gets the rate
+  change on an avsync that sat at 0 since Configure. Whether the DSP resumes from that is not known.
+- CD audio is not a no-timestamp example: `cdx_demux::get_format` returns type 31, the LPCM decoder, not
+  `cddadec_data`. Whether its blocks carry a time was not checked.
+- `handle_iom_ev_metadata` (`FUN_081b0100`) had main's `bt_track` change but no patch line in
+  `layout/mme-becker.pinned`, so only the first metadata update could reach `nowplaying`. Patched in.
 - `tools/pinned.py` moves a changed function's `.gcc_except_table` into the patch pages with it (the set-speed
   function is the first pinned one with a table).
 - `a2dp_set_device` asks `wms_bt_rate` before it creates the graph and fails without one when no phone is connected.

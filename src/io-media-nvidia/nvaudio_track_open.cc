@@ -441,7 +441,8 @@ int nv_track_open(struct nv_track *t, int x)
                 TRACE(0, msg_wrap_ok, t->pos.len - r);
             }
             hr = t->graph->audio->set_speed(t->pos.speed / 1000.0);
-        }
+        } else if (nv_succeeded(hr))
+            t->graph->audio->set_speed(1.0f);
     } else if (t->graph->cdda) {
         TRACE(0, fmt_s, msg_cdda_start);
         hr = t->graph->cdda->play_start();

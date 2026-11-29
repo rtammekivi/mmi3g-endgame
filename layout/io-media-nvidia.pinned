@@ -22,3 +22,5 @@
 #: patch FUN_080dc3a0
 080cda00 src/io-media-nvidia/nv_file_audio_set_speed.cc
 #: patch FUN_080cda00
+08059164 src/io-media-nvidia/nvaudio_track_open.cc
+#: patch FUN_08059164
