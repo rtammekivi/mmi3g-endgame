@@ -129,6 +129,7 @@
 08061084 src/PSSBSSProcess/sDataCtrl_Common_RespCB.c
 080612a8 src/PSSBSSProcess/sDataCtrl_Ctrl_ResetCB.c
 08061304 src/PSSBSSProcess/sDataCtrl_Common_AbortCB.c
+080615b8 src/PSSBSSProcess/sDataCtrl_Startup_Evnt.c
 08061880 src/PSSBSSProcess/sDataCtrl_GetVCards_SysCallCB.c
 080625a8 src/PSSBSSProcess/DataAccess_enumtabToStr.c
 080625e4 src/PSSBSSProcess/DataAccess_enumToStr.c
@@ -260,10 +261,13 @@
 0807ba70 src/PSSBSSProcess/DeviceData_SetControlMode.c
 0807babc src/PSSBSSProcess/DD_GcfMsgMgr_Call_CloseCB.c
 0807be2c src/PSSBSSProcess/DeviceData_GetBreakDownload.c
+0807c288 src/PSSBSSProcess/DD_GcfMsgMgr_Event_PhoneLockStateCB.c
 0807c324 src/PSSBSSProcess/DD_GcfMsgMgr_Event_PhoneSimStateCB.c
 0807c3c0 src/PSSBSSProcess/DD_IsCallState.c
 0807d03c src/PSSBSSProcess/DD_GcfMsgMgr_Event_SuppServiceCB.c
 0807e090 src/PSSBSSProcess/DeviceData_GetFlowControl.c
+0807f910 src/PSSBSSProcess/DeviceData_EvtObjectAccessOpenedCB.c
+0807f9b8 src/PSSBSSProcess/DeviceData_EvtObjectAccessSimuCSOpenedCB.c
 08083cb0 src/PSSBSSProcess/sDeviceData_CreateSysCallName.c
 08083ef8 src/PSSBSSProcess/sDD_PhoneReadPbProperty_callDataComposeFunc.c
 08084b54 src/PSSBSSProcess/DD_Availability_EventV2.c
@@ -312,6 +316,7 @@
 08087e3c src/PSSBSSProcess/sDD_PhoneRegisterEvents_respDataDecompFunc.c
 08087ed0 src/PSSBSSProcess/DD_SimuCallstackChanged_Event.c
 08087f50 src/PSSBSSProcess/sDD_SimuCallstackChanged_eventDataComposeFunc.c
+08088124 src/PSSBSSProcess/sDD_PhoneDeletePhonebookEntry_callDataComposeFunc.c
 080881b4 src/PSSBSSProcess/sDD_PhoneDeletePhonebookEntry_respDataDecompFunc.c
 0808836c src/PSSBSSProcess/sDD_PhoneDeletePhonebook_callDataComposeFunc.c
 080883e0 src/PSSBSSProcess/sDD_PhoneDeletePhonebook_respDataDecompFunc.c
@@ -357,6 +362,8 @@
 0808cc30 src/PSSBSSProcess/sDeviceData_SetDevGroup_SysCallCB.c
 0808cd88 src/PSSBSSProcess/sDeviceData_Switch_SysCallCB.c
 0808d738 src/PSSBSSProcess/sDeviceData_WriteEntry_SysCallCB.c
+0808d88c src/PSSBSSProcess/sDeviceData_SimServiceConnected_EvntCB.c
+0808d9ec src/PSSBSSProcess/sDeviceData_SimServiceError_EvntCB.c
 0808da88 src/PSSBSSProcess/sDeviceData_BssPBFTPDisconnected_EvntCB.c
 0808df48 src/PSSBSSProcess/sDeviceData_DownloadEx_SysCallCB.c
 08090f1c src/PSSBSSProcess/sSMS_PhoneEnums.c
@@ -367,10 +374,12 @@
 080910ac src/PSSBSSProcess/sSMS_DevPropGetStorage.c
 080916bc src/PSSBSSProcess/sSMS_OpenDevice.c
 080918e8 src/PSSBSSProcess/SMS_GetControlMode.c
+08091928 src/PSSBSSProcess/SMS_GcfMsgMgr_Event_PhoneSMSReceivedCB.c
 08091c18 src/PSSBSSProcess/SMS_SetControlMode.c
 08091c64 src/PSSBSSProcess/SMS_GcfMsgMgr_Call_CloseCB.c
 08092b00 src/PSSBSSProcess/SMS_GcfMsgMgr_Event_PhoneLockStateCB.c
 08092b94 src/PSSBSSProcess/SMS_GcfMsgMgr_Event_PhoneSimStateCB.c
+08094de4 src/PSSBSSProcess/SMS_EvtObjectAccessOpenedCB.c
 08094e8c src/PSSBSSProcess/SMS_GcfMsgMgr_Event_PhoneSMSMemStateCB.c
 08094efc src/PSSBSSProcess/sSMS_CreateSysCallName.c
 08095c1c src/PSSBSSProcess/sSMS_PhoneRegisterEvents_callDataComposeFunc.c
@@ -403,6 +412,8 @@
 08098738 src/PSSBSSProcess/sSMS_Common_RespCB.c
 08098794 src/PSSBSSProcess/sSMS_Reset_CtrlCB.c
 080987f0 src/PSSBSSProcess/sSMS_Common_AbortCB.c
+08098e40 src/PSSBSSProcess/SMS_Write_SysCallResp.c
+08099020 src/PSSBSSProcess/SMS_WriteSCA_SysCallResp.c
 08099548 src/PSSBSSProcess/sSMS_ReadSCA_SysCallCB.c
 080997e8 src/PSSBSSProcess/sSMS_Download_SysCallCB.c
 08099b98 src/PSSBSSProcess/sSMS_PhoneSimState_EvntCB.c
