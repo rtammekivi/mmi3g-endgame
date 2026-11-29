@@ -92,6 +92,91 @@ Each phone driver's string pool ends with its `P001:<model>` string, which its C
 (08199750..0819bcc0) use the `P001:HFP10CCAP` pool; the IPHONE driver (Create 0819e78c) is `AppleIphone_`, the
 ECALL one after it `Ecall_`.
 
+## Media service calls for iofs-mediabt
+
+The 3G+ media filesystem module `iofs-mediabt.so` (`iofs-mediabt.md`) talks to the stack's media service. On 3G+
+that is `libmediaservice.so`; here it is the older service inside this binary (`MediaCtrl_*`, `MCtrl_*`,
+`MediaPlayer_*`, `sMediaPlayer_*`). The instance the module uses is the first `media_name`, here `MediaPlayer`
+(`Media1.Name` in `pss.cfg`). "3G+" below is the registration signature string of the call in the 3G+ library
+(its read-only data, the same table layout as ours) and the module's `str2*` tables; "ours" is the C in
+`src/PSSBSSProcess/`. Built with the pinned layout, not run.
+
+How a call is registered: each component has a table of `{suffix, parameter signature, result signature, call
+callback, abort callback}` rows that its `RegisterCallbacks` walks with `CDispatcher_AddCallMsgListener` and
+`CDispatcher_AddAbrtMsgListener` (libscp_core; their only error messages are for malloc and for the send to the
+router). The stock tables are read-only data at `0x0838dd88` (players, the call name is `<Name>` + suffix) and
+`0x0838a9b8` (MediaCtrl). `MediaPlayer_QueryCalls.c` holds longer copies (`MediaPlayer_callbacksExt`,
+`MCtrl_callbacksExt`: the stock rows first, unchanged), and `layout/PSSBSSProcess.pinned` points the two literals
+that hold the table addresses (`0x081fd4f8` in `MediaPlayer_RegisterCallbacks`, `0x081fbba4` in the MediaCtrl one)
+at them with `#: word`. Both player instances (`MediaPlayer`, `MediaHeadphone`) get the new calls.
+
+| Call | Before | Now | Reply (ours) | 3G+ signature |
+| --- | --- | --- | --- | --- |
+| `MediaCtrl_GetMediaInstances` | `MediaCtrl_GetMediaPlayers` (`MCtrl_GcfMsgMgr_Call_GetMediaPlayersCB.c`) | alias row, same callbacks | `media_name` string list, `media_type` identifier list (`MEDIA_TYPE_BT_PLAYER`, `MEDIA_TYPE_BT_HEADPHONE`), `result` `MEDIA_CTRL_OK` or `MEDIA_CTRL_ERROR` | `result:[MEDIA_CTRL_TIMEOUT,MEDIA_CTRL_OK,MEDIA_CTRL_ERROR,MEDIA_CTRL_PARAMETER_ERROR,MEDIA_CTRL_ABORTED], media_name:LIST(1) OF STRING, media_type:LIST(1) OF [MEDIA_TYPE_BT_PLAYER]` |
+| `<inst>_SetEventDestination destination='..'` | same name (`sMediaPlayer_SetEventDest_SysCallCB.c`) | changed, see events | `result` | `destination : STRING`; `result` |
+| `<inst>_SendCommand media_command=..` | same name (`sMediaPlayer_SendCommand_SysCallCB.c`, `sMediaPlayer_SendCommand.c`) | unchanged | `result` | the same twelve `MEDIA_COMMAND_*` names as ours |
+| `<inst>_GetConnectionState` | none | new | `connection_state`: `CONNECTION_STATE_DISCONNECTED`, or with an open player `CONNECTION_STATE_CONNECTED_STREAM_CTRL`, `CONNECTION_STATE_CONNECTED_STREAM` (no AVRCP handle), `CONNECTION_STATE_CONNECTED_CTRL` (no stream handle); `result` `MEDIA_RESULT_OK` | `connection_state:[CONNECTION_STATE_DISCONNECTED,CONNECTION_STATE_CONNECTED_STREAM_CTRL,CONNECTION_STATE_CONNECTED_STREAM,CONNECTION_STATE_CONNECTED_CTRL]` |
+| `<inst>_GetMediaState` | none | new | `media_state` from the stock table: `MEDIA_STATE_UNKNOWN`, `PLAYING`, `PAUSED`, `STOPPED`, `SEEKING`; `result` | `media_state:[MEDIA_STATE_UNKNOWN,MEDIA_STATE_PLAYING,MEDIA_STATE_PAUSED,MEDIA_STATE_STOPPED,MEDIA_STATE_SEEKING_FORWARD]` (the library also has `MEDIA_STATE_SEEKING_BACKWARD`) |
+| `<inst>_GetRole` | none | new | `role`: `MEDIA_ROLE_PLAYER` while open, else `MEDIA_ROLE_UNKNOWN`; `result` | `role:[MEDIA_ROLE_UNKNOWN,MEDIA_ROLE_PLAYER,MEDIA_ROLE_HEADPHONE]` |
+| `<inst>_GetDeviceInfo` | none | new | `address` (empty string), `name` (the `device` of `_Open`, what the connection event sends as `device_name`), `version` 0x103; `result` `MEDIA_RESULT_OK`, or `MEDIA_RESULT_NOT_OPEN` when not open | `address:STRING, name:STRING, version:INT` |
+| `<inst>_GetItemAttributes scope=.. uid='..' uid_counter=..` | none; MediaRm fetched `BSS_AVRCP_GetMediaInfo` for itself | new | strings `title`, `artist`, `album`, `track_number`, `total_number`, `duration` (decimal, as `BSS_AVRCP_GetMediaInfo` gives it), `genre`: always all seven, empty when the call did not succeed; `result`. The parameters are ignored: the answer is the current track | `uid:STRING,uid_counter:INT,scope:[MEDIA_SCOPE_FILESYSTEM,MEDIA_SCOPE_NOWPLAYING,MEDIA_SCOPE_PLAYERLIST,MEDIA_SCOPE_SEARCH]`; `media_name:STRING, title:STRING, artist:STRING, album:STRING, total_number:STRING, track_number:STRING, duration:STRING, genre:STRING` |
+| `<inst>_GetMediaPlayerSettings attrib=<int>` | none; MediaRm used `BSS_AVRCP_GetPlayerSettingValues` | new | `value` (integer, 0 unless `MEDIA_RESULT_OK`), `result` | `attrib:INT`; `value:INT` |
+| `<inst>_SetMediaPlayerSettings attrib=<int> value=<int>` | none; MediaRm used `BSS_AVRCP_SetPlayerSettingValues` | new | `result` | `attrib:INT`, `value:INT` |
+| `<inst>_GetStreamInfo` | none | answers `result=MEDIA_RESULT_NOT_SUPPORTED` only | | `audio_interface:[STREAM,DIRECT], audio_codec:[MEDIA_AUDIO_CODEC_MPEG,MEDIA_AUDIO_CODEC_PCM,MEDIA_AUDIO_CODEC_SBC], sample_rate:[441,480,UNKNNOWN], num_channels:INT` |
+| `<inst>_GetStreamChannelInfo` | none | answers `result=MEDIA_RESULT_NOT_SUPPORTED` only | | `uri:STRING, oflag:INT` |
+
+- `result` of the player calls: `MEDIA_RESULT_OK`, `NOT_SUPPORTED`, `NOT_OPEN`, `PARAMETER_ERROR`, `SYSTEM_ERROR`,
+  `TIMEOUT`, all in the module's table, and `MEDIA_RESULT_ABORTED` (stock, when the stack aborts a queued call),
+  which the module does not know. The three AVRCP calls answer `NOT_OPEN` without an open player or AVRCP handle,
+  `TIMEOUT` when the BSS call timed out, `NOT_SUPPORTED` when BSS answered with an error (a phone without AVRCP
+  metadata or player settings), `SYSTEM_ERROR` when the call could not be sent or decoded, `PARAMETER_ERROR`
+  for a missing `attrib` or `value`.
+- The getters answer in the dispatcher callback from the player object (`connected` 0xf8, `playStatus` 0xf0,
+  stream handle 0x104, AVRCP handle 0x108, device 0x10c). The AVRCP calls are queued with
+  `GCFMsgMgr_InsertSysCall` and run in the service's message thread like `_SendCommand`, waiting there on
+  `SysCallMgr_Send` with the stock timeout value 60; they reuse MediaRm's compose and decompose functions for the
+  BSS calls (the get-setting one has its own decompose, which does not follow an empty value list).
+- `attrib` and `value` go to BSS unchanged, so they are the AVRCP numbers the module uses (2 repeat, 3 shuffle).
+- `MediaCtrl_GetMediaPlayers` lists the instances whose first field is 0 (written outside the C read so far); the
+  alias inherits that.
+- Not there: `_GetItemList`, `_GetListPlayerSettingAttributes`, `_GetListPlayerSettingValues`, `_PlayItem` and the
+  other browsing calls. Nothing answers them, so the module would wait its 30 s; with `version` 0x103 it does not
+  send the browsing ones.
+
+Events. `MEDIAPLAYER_EV_CONNECTIONSTATE`, `MEDIAPLAYER_EV_MEDIASTATE` and `MEDIA_EV_COMMAND` go through
+`EventMgr_Send`, which sends one event per destination registered with `EventMgr_RegisterEvent`; every
+`_SetEventDestination` caller is added to that list. Stock sent `MEDIA_EV_TRACK_CHANGED`,
+`MEDIA_EV_POSITION_CHANGED`, `BSS_AVRCP_BATT_STATUS_CHANGED`, `BSS_AVRCP_SYSTEM_STATUS_CHANGED` and whatever
+the player-setting handler (`0x081fe6b4`, asm) sends to the one name kept in the player object (0x18c), which
+each `_SetEventDestination` overwrote: a second caller took them away from the first. The only caller in the
+firmware is MediaRm (`MediaRmPlayer1`, at its `STARTUP`); no HMI file holds these event names. Now:
+
+- `_SetEventDestination` also registers the caller for `MEDIA_EV_TRACK_CHANGED`, `MEDIA_EV_POSITION_CHANGED` and
+  `BSS_AVRCP_BATT_STATUS_CHANGED`, and those three are sent with `EventMgr_Send` to every caller. The name at
+  0x18c is only set while it is empty, so the system-status and player-setting events stay with the first caller
+  (MediaRm). With MediaRm as the only caller nothing differs from stock.
+- `MEDIA_EV_POSITION_CHANGED` carries `position` (stock), `track_position` (the same value) and `track_length`
+  (always 0: the player object has no duration; the module gets it from `_GetItemAttributes`).
+- `MEDIAPLAYER_EV_CONNECTIONSTATE`: `connection_state`, `device_name`, `codecType`, `output`, `rc_handle`, all the
+  module reads. The identifier is `CONNECTION_STATE_DISCONNECTED` or `CONNECTION_STATE_CONNECTED`; MediaRm parses
+  those two, so they stay. The module's `str2ConnState` returns 0 (disconnected) for any name but the three
+  3G+ `CONNECTED_*` ones, so the module has to take `CONNECTION_STATE_CONNECTED` as connected.
+- `MEDIAPLAYER_EV_MEDIASTATE`: `media_state` with the names above. `MEDIA_EV_TRACK_CHANGED` has no `uid`.
+  `BSS_AVRCP_BATT_STATUS_CHANGED`: `handle`, `batteryStatus` as BSS sent them.
+- Never sent here: `MEDIA_EV_PLAYER_SETTINGS_CHANGED`, `MEDIA_EV_STREAMING_STATE_CHANGED`, `MEDIA_EV_TRACK_START`,
+  `MEDIA_EV_TRACK_END`, `MEDIA_EV_UIDCOUNTER_CHANGED`, `MEDIA_EV_NOW_PLAYING_CHANGED`,
+  `MEDIA_EV_ADDR_PLAYER_CHANGED`.
+
+Registering `IOFSMediaBT`. `/dev/scp_pss` is the stack's own resource manager (`RmssService.DeviceName`,
+libscp_core `sRmss_*`): every open gets a sub-channel that is added to the GCF router, and the text written to it
+is routed like any service's messages, `CTRL REGS`/`REGA`/`REGF` included (`REGS` has to come first, which is the
+module's order). MMI3GApplication opens the same device for its Bluetooth client, and the names registered that
+way (`Bluetooth`, ...) are in `pss.cfg` only as `HostAgent.RegfSvcList_<n>` triggers: such a list makes the host
+agent send its `RegfCall_<n>_*` messages once all listed services have sent `REGF`. Neither `pss.cfg` (ours or
+3G+) names `IOFSMediaBT`, and the module needs no trigger, so `src/config/pss.cfg` is unchanged. This is read from
+the strings and the two configs; the router code in libscp_core was not read. The module opens `dev/scp_pss`
+without the leading slash, which only works with `/` as the working directory of `io-fs-media`.
+
 ## Parked functions
 
 Functions tried and left in asm, with what differs and what was ruled out. Their near-miss C is in `out/wip/` unless
