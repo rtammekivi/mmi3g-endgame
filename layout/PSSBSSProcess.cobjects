@@ -1629,6 +1629,7 @@
 0815daa4 src/PSSBSSProcess/Sermux_SendSABM.c
 0815db50 src/PSSBSSProcess/Sermux_SendDISC.c
 0815dc14 src/PSSBSSProcess/Sermux_SendMSC.c
+0815dcd4 src/PSSBSSProcess/Sermux_SendVersion.c
 0815ddd8 src/PSSBSSProcess/Sermux_FlushCtrl.c
 0815de68 src/PSSBSSProcess/Sermux_QueueCtrl.c
 0815ded8 src/PSSBSSProcess/SermuxLink_SetState.c

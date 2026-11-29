@@ -1955,7 +1955,11 @@ section 5 hold the earlier ones.
   set to 1 before a loop that is gone by the end: `int again = 0; do { ... } while (again);`. CSE walks the loop
   top as a join, so inside and after it the flags are unknown and `return ok && c && d && e && f;` keeps every
   test; flags assigned again inside the loop are folded there (obex_clientRemove). The base of a global kept in a
-  callee-saved register across the loop is a pointer local set before it.
+  callee-saved register across the loop is a pointer local set before it. The same loop explains a `while (div
+  != 0)` entry test kept although `div = 100` was set just before; there the store pointer is a giv from
+  `frame[19 + n++]` (set up after the entry test), and a `ret` that holds a callee-saved register from the
+  prologue needs its references: an early `return ret;` and `ret = 0` in both arms of the last `if`
+  (Sermux_SendVersion).
 - A two-case `switch` on 0 and 1 that dispatches as `cmp/eq #1; bt; cmp/hs #1; bt` and falls into case 0 has a
   third, empty `case 2: break;`; with only cases 0 and 1 the tree starts with `tst` (do_ipod_folder). When the
   `cmp/hs` branch goes to a `default:` body, `case 2:` needs a copy of that body or a `goto` to a label on it

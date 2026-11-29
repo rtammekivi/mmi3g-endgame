@@ -185,9 +185,6 @@ noted. Halfword and line counts are the size of the difference.
 - sPhone_PeikerWriteThread (081335c4, 18 instructions, C in out/wip): only the registers of `p` (r10) and the
   `p+0xebc` base (r9) are swapped. The loop test needs `while ((quit ^ 1) & (err ^ 1))`. All 120 declaration orders,
   a `void *` parameter with a local `p` and a block-local copy tried.
-- Sermux_SendVersion (0815dcd4, C in out/wip): the original keeps `ret` in r11 and spills `l` and `process` to the
-  frame, and it keeps the `div != 0` entry test of the digit loop although `div` is known to be 100. `ver < div * 10`
-  gives the `cmp/hs` against 1000. Declaration orders, early returns and the loop forms tried.
 - smlc_BuildChal (080d8b74, C in out/wip): the original spills the `code == 1225` flag (reused by the switch) to a
   frame slot and keeps `size` in r10; ours keeps both flags in registers, which shifts every register after it.
   Named flag variables and all declaration orders tried.
@@ -338,7 +335,7 @@ noted. Halfword and line counts are the size of the difference.
   address-taken `step` don't reproduce it.
 - MuxChan_BuildUIHFrame (0815d3cc, C in out/wip, ring names swapped vs muxchan.h): frame length in r6 instead of r3,
   which moves the `extu.b` delay-slot fill and drops the original's `mov r3,r6` before MuxRing_Read.
-- Sermux_HandleCtrl, Sermux_HandleResponse, Sermux_SendVersion,
+- Sermux_HandleCtrl, Sermux_HandleResponse,
   Sermux_SetLinkState: drafts in out/wip from an interrupted agent, no notes.
 - GPhoneLoader_Poll (08162d2c, 1148 bytes, C in out/wip): first drafts; the original frame (0x128) holds two
   128-byte trace buffers and address-taken `line`/`code` from an inlined ReadLine. Flat C gives 0x118, static inline
