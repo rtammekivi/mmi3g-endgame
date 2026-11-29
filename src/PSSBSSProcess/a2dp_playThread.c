@@ -17,7 +17,7 @@ int StarRec_SRC_Write_open(void **h, struct a2dp_srcParams *p) __asm__("FUN_0804
 int StarRec_SRC_Write_close(void **h) __asm__("FUN_080489d8");
 void StarRec_PAL_msleep(unsigned int ms) __asm__("FUN_08046b70");
 
-void a2dp_dbg_stack(int kind, unsigned int n);
+void a2dp_dbg_stack(void *ring, int kind, unsigned int n);
 
 int a2dp_playThread(struct a2dp_conn *c) __asm__("FUN_08207ba4");
 
@@ -83,9 +83,9 @@ int a2dp_playThread(struct a2dp_conn *c)
                         len = out->len;
                         if (MediaRm_RingPush(c->encoder->ring, out->data, len, a2dp_q5Recycle, c) != 0) {
                             fail = 1;
-                            a2dp_dbg_stack(6, 0);
+                            a2dp_dbg_stack(c->encoder->ring, 6, 0);
                         } else
-                            a2dp_dbg_stack(3, len);
+                            a2dp_dbg_stack(c->encoder->ring, 3, len);
                     } else
                         fail = 1;
                 }
@@ -101,7 +101,7 @@ int a2dp_playThread(struct a2dp_conn *c)
                     a2dp_q2Put(c, in);
                 if (out != 0)
                     a2dp_q4Put(c, out);
-                a2dp_dbg_stack(7, 0);
+                a2dp_dbg_stack(c->encoder->ring, 7, 0);
                 StarRec_PAL_msleep(10);
             }
         }

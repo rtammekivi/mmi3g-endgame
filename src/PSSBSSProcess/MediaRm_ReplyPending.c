@@ -37,6 +37,8 @@ struct a2dp_dbg {
     unsigned int size;
     int rpid;
     int rtid;
+    unsigned int stk[8];
+    int stk_t;
 };
 
 static struct a2dp_dbg *a2dp_dbg_get(struct MediaRm_dev *dev)
@@ -78,27 +80,27 @@ void a2dp_dbg_write(const char *line, int n)
     close(fd);
 }
 
-static unsigned int a2dp_stk[8];
-static int a2dp_stk_t;
-
-void a2dp_dbg_stack(int kind, unsigned int n)
+void a2dp_dbg_stack(void *ring, int kind, unsigned int n)
 {
     char line[160];
+    struct MediaRm_dev *dev;
+    struct a2dp_dbg *d;
     int t;
     int len;
 
-    if (kind == 0 || kind == 3) {
-        a2dp_stk[kind]++;
-        a2dp_stk[kind + 1] += n;
-    } else
-        a2dp_stk[kind]++;
-    t = time(0);
-    if (t == a2dp_stk_t)
+    if (ring == 0 || (dev = *(struct MediaRm_dev **)((char *)ring + 0x38)) == 0 || (d = a2dp_dbg_get(dev)) == 0)
         return;
-    a2dp_stk_t = t;
+    if (kind == 0 || kind == 3) {
+        d->stk[kind]++;
+        d->stk[kind + 1] += n;
+    } else
+        d->stk[kind]++;
+    t = time(0);
+    if (t == d->stk_t)
+        return;
+    d->stk_t = t;
     len = sprintf(line, "t=%d stack pkts=%u bytes=%u nobuf=%u gaps=%u push=%u pbytes=%u pfail=%u starve=%u\n", t,
-                  a2dp_stk[0], a2dp_stk[1], a2dp_stk[2], a2dp_stk[5], a2dp_stk[3], a2dp_stk[4], a2dp_stk[6],
-                  a2dp_stk[7]);
+                  d->stk[0], d->stk[1], d->stk[2], d->stk[5], d->stk[3], d->stk[4], d->stk[6], d->stk[7]);
     a2dp_dbg_write(line, len > 0 ? len : 0);
 }
 

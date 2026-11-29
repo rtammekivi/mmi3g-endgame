@@ -155,30 +155,10 @@ void dsp_wait_init(DspWait *t, int a, unsigned int n) __asm__("FUN_08159880");
 int dsp_msg_wait(DspWatch *w, int id, int ctx, DspWait *t) __asm__("FUN_08159640");
 void dsp_sum(const void *p, unsigned int n, char *sum) __asm__("FUN_08159ba0");
 
-static unsigned int iom_cnt[8];
-static long iom_t;
-static unsigned int iom_size;
-static unsigned int iom_used;
-
-extern "C" void iom_dbg(int kind, unsigned int n, unsigned int a, unsigned int b)
+extern "C" void iom_dbg_line(const char *line, int len)
 {
-    char line[192];
-    long t;
-    int len;
     int fd;
 
-    iom_cnt[kind]++;
-    iom_cnt[kind + 4] += n;
-    if (kind >= 2) {
-        iom_size = a;
-        iom_used = b;
-    }
-    t = time(0);
-    if (t == iom_t)
-        return;
-    iom_t = t;
-    len = sprintf(line, "t=%ld in=%u/%u nosink=%u dsp=%u/%u waits=%u size=%u used=%u\n", t, iom_cnt[0], iom_cnt[4],
-                  iom_cnt[1], iom_cnt[2], iom_cnt[6], iom_cnt[3], iom_size, iom_used);
     if (len <= 0)
         return;
     fd = open("/fs/tmpfs/iom_dbg.txt", 01 | 010 | 0400, 0666);
@@ -195,6 +175,8 @@ int dsp_ring_write(DspWatch *w, DspCodec *c, unsigned int *pos, const char *src,
     char *buf = s->buf;
     unsigned int size = c->size;
     unsigned int p = *pos;
+    unsigned int total = len;
+    unsigned int waits = 0;
     while (len) {
         char *dst = buf + p;
         unsigned int rd = *s->rdp;
@@ -220,10 +202,9 @@ int dsp_ring_write(DspWatch *w, DspCodec *c, unsigned int *pos, const char *src,
             p += n;
             if (p >= size)
                 p -= size;
-            iom_dbg(2, n, size, used + n);
         } else {
             DspWait t;
-            iom_dbg(3, 0, size, used);
+            waits++;
             *s->wrp = p;
             dsp_wait_init(&t, 0, c->ci->x24);
             if (dsp_msg_wait(w, c->id, c->ring.x32, &t) < 0)
@@ -231,5 +212,12 @@ int dsp_ring_write(DspWatch *w, DspCodec *c, unsigned int *pos, const char *src,
         }
     }
     *pos = p;
+    {
+        char line[128];
+        unsigned int rd = *s->rdp;
+        unsigned int used = p >= rd ? p - rd : size - rd + p;
+        iom_dbg_line(line, sprintf(line, "t=%ld dsp len=%u waits=%u size=%u used=%u\n", time(0), total, waits, size,
+                                   used));
+    }
     return 0;
 }
