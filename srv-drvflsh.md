@@ -99,8 +99,6 @@ Bodies spliced from `layout/srv-drvflsh.park`:
   `checkDevice` chain is longer; not looked into further.
 - `CAtaDrvUpd::requestAtaDrvLoaderState` (0x0804cb44): 35 of 86 halfwords differ, register choice: the firmware
   loads the getter address into `r9` once and builds the packed state in `r8`; ours swap the two.
-- `CAtaDrvUpd::AtaDiscEject` (0x0804d064): 136 bytes against 132: ours keeps the `0` of the `memset` in a second
-  callee-saved register (`r9`); the firmware uses `r8` alone. Declaring `fd` first fixed the rest.
 - `CAtaDrvUpd::AtaCmdThread` (0x0804d0e8): 111 of 672 halfwords differ, starting with the firmware clearing `r11`
   before the command dispatch where ours compares the command (`cmp/eq #79`) first.
 - `CHBMediaDrivePanaYGFD13290::updateWithOldMechanism` (0x08055a18), `updateWithNewMechanism` (0x08056140),

@@ -1134,14 +1134,6 @@
 @word cbe4
 @word cbe8
 @word cbec
-== park/_ZN10CAtaDrvUpd12AtaDiscEjectEv
-@half d064 d0d0
-	.long	memset
-	.long	open
-@word d0d8
-	.long	devctl
-@word d0e0
-	.long	close
 == park/_ZN10CAtaDrvUpd12AtaCmdThreadEPv
 @half d0e8 d128
 @word d128

@@ -2915,6 +2915,10 @@ section 5 hold the earlier ones.
   where ours fills it from the fall-through is a build flag, not source: with the default `-ftrapping-math` a float
   compare may trap and reorg does not move it speculatively. srv-drvflsh is built `-fno-trapping-math`
   (`-ffast-math` gives the same binary); a 50% `REG_BR_PROB` already makes reorg try the target first.
+- A zero kept in a callee-saved register across calls for two uses where the original reloads it fresh for the
+  second, and stores the first use from the register a later local is assigned to (`mov #0,r8`, then `fd` in `r8`):
+  the store reads that local before its assignment, `int fd = 0; ... p.cam_timeout = fd; fd = open(...)`
+  (srv-drvflsh `CAtaDrvUpd::AtaDiscEject`).
 
 ### QNX GCC 2.95 `-O1` (QNX MME code: mme-becker, iofs-pfs)
 

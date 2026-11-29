@@ -439,11 +439,11 @@ void *CAtaDrvUpd::ReadStatesThread(void *arg)
 
 bool CAtaDrvUpd::AtaDiscEject()
 {
-    int fd;
+    int fd = 0;
     CAM_PASS_THRU passThru;
     memset(&passThru, 0, sizeof(passThru));
     passThru.cam_flags = CAM_DIR_NONE;
-    passThru.cam_timeout = 0;
+    passThru.cam_timeout = fd;
     passThru.cam_cdb_len = 16;
     fd = open("/dev/cd0", O_RDONLY);
     if (fd == -1)
