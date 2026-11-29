@@ -1895,6 +1895,12 @@ same goes for a static function a data table in asm points at (an io-net functio
 keeps the function while its caller is still asm. GCC 3.4 for QNX ignores `__attribute__((visibility))` ("not
 supported in this configuration"), so a static function that a C object in another span calls becomes a global with
 a file-scope `__asm__(".hidden <name>")` next to its definition.
+A PIC unit's statics and literals are reached `@GOTOFF`, which GCC only writes for symbols the object defines, so a C
+object for a few functions in the middle of an original unit cannot declare them `extern` (that would be `@GOT`).
+`tools/unitext.py <file.s> <object> <strings file>` takes them from the asm part instead: statics declared without
+initializer as `d_<address>` lose their `.comm`, and literals listed in the strings file lose their definition and
+are referenced as `s_<address>`, names linkso binds to the unit (iofs-mediabt). Literals the object owns still have
+to be a contiguous `.rodata` span.
 `R_SH_PLT32` and the other SH relocations keep their addend in the section word, not in `r_addend`. GOT slots of
 the object's globals get bucket-ordered names through `units/redefine.txt`, which the build applies to every C
 object with objcopy. A near-miss function is parked: `--park <function>:<start>:<end>` writes its body under the

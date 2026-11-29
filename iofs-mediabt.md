@@ -63,6 +63,11 @@ Boundaries read from literals that `.rodata` holds twice, from `@GOTOFF` calls a
 | 126c0-12a68 | - | event queue | three statics, `media_event_init`, `media_event_add`, `media_event_readbuf`, `media_event_getnextlen` |
 | 12a80-12f20 | 178dc-178e8 | slog | QNX libc |
 
+## In C
+
+- `send_msg.c`: `send_Msg`.
+- `send_cmd.c`: `waitResponse`, `send_CMD`.
+
 ## What the module does
 
 Read from the asm and Ghidra's output unless a function is listed under "In C".

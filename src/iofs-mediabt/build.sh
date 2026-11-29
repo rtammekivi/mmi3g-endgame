@@ -46,13 +46,22 @@ libs=(libpal_core.so libparsercreator.so libgcf_core.so libtools_common.so libsa
 objects=($(awk '$1=="object" {print $2}' "$root/layout/iofs-mediabt.link"))
 mkdir -p objs
 "${as[@]}" --isa=sh3e -o objs/slog.o "$QNX_SLOG/slog-mux.s"
-ncc=0
+gcc=$GCC_3_4_4/gcc
+for name in "${objects[@]}"; do
+    case $name in slog) continue ;; esac
+    "$gcc/xgcc" -B"$gcc/" -m4 -ml -fno-leading-underscore -nostdinc -I"$QNX_INCLUDE" \
+        -D__LANGUAGE_C -D_LANGUAGE_C -D__QNX__ -D__QNXNTO__ -D__unix__ -D__unix -D__ELF__ -D__SH__ -D__SH4__ \
+        -D__sh__ -D__LITTLEENDIAN__ -O2 -fPIC -fno-optimize-sibling-calls -frename-registers -fno-gcse -fno-regmove \
+        -falign-functions=2 -falign-jumps=1 -falign-labels=1 -falign-loops=1 -fno-ident -I"$src" -S -o objs/$name.s "$src/$name.c"
+    python3 -I "$root/tools/unitext.py" objs/$name.s $name "$root/layout/iofs-mediabt.strings"
+    "${as[@]}" --isa=sh3e -o objs/$name.o objs/$name.s
+done
 
 python3 -I "$root/tools/linkso.py" --objects objs "$image" "$root/layout/iofs-mediabt.link" units
 sed -i '/^\t\.section \.comment$/,$d' units/unit0.s
 {
     printf '\t.section .comment\n'
-    for ((i = ncc; i < 9; i++)); do
+    for ((i = 0; i < 9; i++)); do
         printf '\t.byte 0\n\t.asciz "GCC: (GNU) 3.4.4"\n'
     done
     printf '\t.section .ident\n\t.asciz "$IQ$"\n'
@@ -65,6 +74,10 @@ i=1
 for name in "${objects[@]}"; do
     case $name in
         slog) inputs+=("${libs[@]}") ;;
+        *)
+            [ ! -s units/redefine.txt ] || sh4-unknown-linux-gnu-objcopy $(cat units/redefine.txt) objs/$name.o
+            [ ! -s units/addsym-$name.txt ] || sh4-unknown-linux-gnu-objcopy $(cat units/addsym-$name.txt) objs/$name.o
+            ;;
     esac
     inputs+=(objs/$name.o units/unit$i.o)
     i=$((i + 1))
