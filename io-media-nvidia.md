@@ -1156,7 +1156,12 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   body zeroes `f4`, `f8`, `n`, `buf`; regrename then puts `this+0x33c` in r4 as in the original. Left: the
   original stores `ops[16].f` and `.a` before `ops[15].a`, three stores tied in sched2 at priority 57 with 15
   dependents each; all n/buf/f4/f8/memset orders, moving any one ops line (best 9) and sorting all 30 by address
-  (168) did not fix it; a typed element instead of the alias-set-0 PMF stores is untried). Six large decode functions are left in asm.
+  (168) did not fix it. sched2 ranks the three stores and the following `this` reload equal on every key down to
+  insn order, so the original must have the `ops[15].a` store after the `ops[16]` stores and that reload in insn
+  order (there is no sched1), or fewer forward memory dependences. Ruled out: the callee as a base-class member or a
+  second base's, `ops` wrapped in a struct, stores through a `pmf *` local (538), clearing `ops[15]` first, the
+  `.f`/`.a` words written through a `he_op` view with the `.a` store moved later (326-570, the struct stores change
+  every alias set), and a 480-variant hill-climb over the body's statement order). Six large decode functions are left in asm.
 
 ## Connection transfer and network fetch (0x8246000 on)
 
