@@ -1436,6 +1436,9 @@ the old-SDK one (test-dev-nvram, ipc-test).
      (`handleReconnectIndicator`). A byte loaded into r0, extended there and copied (`extu.b r0,r0; mov r0,r12`) is
      `register unsigned int t asm("r0"); t = c->event; ev = t;` with an `unsigned int ev` (an `unsigned char ev`
      re-extends: `extu.b r0,r12`) and casts at the byte compares (`(unsigned char)ev <= 7`) (avrcp_connAvctpEvent).
+     A loop pointer that global alloc puts one register off is `register struct dl *n asm("r3");` (bt_l2txNext).
+     A base that dies at the load of the first list entry, which then reuses its register, is two locals pinned to
+     the same register, with the head address formed from the base before the load (bt_lnkReqStart).
    - An empty `asm("" : : "r"(x));` makes `x` live at that point without emitting code, which keeps other values out
      of its register (an initializer would move the set, and `x = x` is deleted before flow). The `busy` variant for
      an unused callee-saved register is in item 3. An `asm` without outputs is volatile and cse flushes its whole
@@ -1444,7 +1447,23 @@ the old-SDK one (test-dev-nvram, ipc-test).
      a barrier define pinned variables with `asm("" : "=r"(a), "=r"(b))` and use them in an asm whose output is
      used later (`asm("" : "=r"(i) : "0"(0), "r"(a), "r"(b), "r"(m->count))` for a loop index). Place the
      definition before the range of any pseudo whose priority must stay; a `"+r"(c)` output makes the asm's other
-     outputs conflict with `c` (MCtrl_GcfMsgMgr_Event_AvrcpDisconnectedCB, ServiceDisconnectCB).
+     outputs conflict with `c` (MCtrl_GcfMsgMgr_Event_AvrcpDisconnectedCB, ServiceDisconnectCB). A constant stored
+     to a global whose address takes the constant's register (`g = 13` as `mov.l =g,r1; mov #13,r2` against the
+     original's `r2`/`r1`) is `int v = 13; asm("" : "+r"(v)); g = v;` (bt_hciConnRequest). The same output asm on
+     a pointer keeps regmove from adding in place (`h = &s.handle; asm("" : "+r"(h)); *h = K;`, bt_scoAlloc), moves
+     a call's `mov r14,r4` after the stores before it (`e = &ev; asm("" : "+r"(e)); cb(e, ...)`, bt_runAction),
+     and on two `char` temporaries lets both loads go before the first store (btmgr_nameRequest; a struct type
+     shared by source and destination does the same).
+   - A load that waits for a store through a byte pointer (`*p++ = x`) moves above it when that one store is a
+     field (`g->f65 = x; p++;`, bt_hciInqStep). Two members of an anonymous union alias each other; two externs
+     with the same `asm` label but separate struct types don't, so a load moves above the other member's store
+     (bt_dlcClose). `long` fields in a stack message filled from `int` fields of a global let sched2 drop the
+     stores' priority below an unrelated add, as no load depends on them (BssGap_ExecDeviceSearchS1). The other
+     way, zero stores to two named fields that schedule too late are `((int *)&d->lnk)[1] = 0;`, which keeps them
+     ordered with the struct's other stores (btio_devConnect).
+   - An or-term and a widened byte both taken from r0 in the original are two `register unsigned int x asm("r0")`
+     locals, the byte widened from a `signed char` temporary (`t = (unsigned char)b`; an `unsigned char b` is
+     propagated and loses the pin) (bt_utf16ToUtf8).
    - Without a pin: an expression computed into a block-local temporary used twice goes to r7 by local alloc and
      blocks r7 for global alloc (`n = (c->ktail - c->khead + 15) % 15;` before `tail = c->ktail;`); a spilled `x`
      compared as `x != expr` gets r0 from reload (`cmp/eq` wants its first operand there); an array-member store

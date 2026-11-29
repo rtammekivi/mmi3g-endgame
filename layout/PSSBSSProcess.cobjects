@@ -3445,6 +3445,7 @@
 081d6c58 src/PSSBSSProcess/bt_stepSetMode.c
 081d6cc8 src/PSSBSSProcess/bt_stepReset.c
 081d6d2c src/PSSBSSProcess/bt_stepName.c
+081d6e24 src/PSSBSSProcess/bt_runAction.c
 081d6f20 src/PSSBSSProcess/bt_stepLinkKey.c
 081d7484 src/PSSBSSProcess/history_event.c
 081d7500 src/PSSBSSProcess/bt_profileEnable.c
@@ -3815,6 +3816,7 @@
 081ece9c src/PSSBSSProcess/bt_hciCodStep.c
 081ecf34 src/PSSBSSProcess/bt_hciNameStep.c
 081ed014 src/PSSBSSProcess/bt_hciInqCancelStep.c
+081ed074 src/PSSBSSProcess/bt_hciInqStep.c
 081ed2d4 src/PSSBSSProcess/bt_hciResetDone.c
 081ed320 src/PSSBSSProcess/bt_hciCoreEvent.c
 081ed4f8 src/PSSBSSProcess/bt_hciInitDone.c
@@ -3835,6 +3837,7 @@
 081ee104 src/PSSBSSProcess/bt_lnkFree.c
 081ee118 src/PSSBSSProcess/bt_lnkByHandle.c
 081ee174 src/PSSBSSProcess/bt_lnkNotify.c
+081ee1b4 src/PSSBSSProcess/bt_hciConnRequest.c
 081ee2f4 src/PSSBSSProcess/bt_lnkChanged.c
 081ee388 src/PSSBSSProcess/bt_hciSwitchRoleStep.c
 081ee444 src/PSSBSSProcess/bt_lnkModeChanged.c
@@ -3886,6 +3889,7 @@
 081f09d0 src/PSSBSSProcess/bt_lnkSetCtx.c
 081f0a08 src/PSSBSSProcess/bt_secRegister.c
 081f0aac src/PSSBSSProcess/bt_regRemove2.c
+081f0ae8 src/PSSBSSProcess/bt_lnkReqStart.c
 081f0bd8 src/PSSBSSProcess/bt_lnkReqCancel.c
 081f0d44 src/PSSBSSProcess/bt_histForget.c
 081f0d90 src/PSSBSSProcess/bt_histStore.c
@@ -3911,6 +3915,7 @@
 081f1540 src/PSSBSSProcess/bt_hciPktTypeStep.c
 081f15dc src/PSSBSSProcess/bt_hciScoChanged.c
 081f16d0 src/PSSBSSProcess/bt_hciC26Step.c
+081f1768 src/PSSBSSProcess/bt_scoAlloc.c
 081f1a00 src/PSSBSSProcess/bt_scoNotify.c
 081f1a98 src/PSSBSSProcess/bt_hciScoRejectStep.c
 081f1b5c src/PSSBSSProcess/bt_hciScoAcceptStep.c
@@ -4002,6 +4007,7 @@
 081f7468 src/PSSBSSProcess/bt_dlcDisc.c
 081f7830 src/PSSBSSProcess/bt_muxTxRun.c
 081f78d0 src/PSSBSSProcess/bt_chEvent.c
+081f7af0 src/PSSBSSProcess/bt_dlcClose.c
 081f7d74 src/PSSBSSProcess/bt_muxClose.c
 081f7dc0 src/PSSBSSProcess/bt_muxTimeout.c
 081f7ea8 src/PSSBSSProcess/bt_rfcInit.c
@@ -4151,6 +4157,7 @@
 08202404 src/PSSBSSProcess/btmgr_connect.c
 08202658 src/PSSBSSProcess/btmgr_readLocalAddr.c
 082026ac src/PSSBSSProcess/btmgr_setLocalName.c
+0820270c src/PSSBSSProcess/btmgr_nameRequest.c
 082027e8 src/PSSBSSProcess/btmgr_pinReply.c
 08202824 src/PSSBSSProcess/btmgr_forget.c
 0820286c src/PSSBSSProcess/btmgr_forgetAll.c
@@ -4326,6 +4333,7 @@
 0820e7c4 src/PSSBSSProcess/btio_error.c
 0820e83c src/PSSBSSProcess/btio_devLink.c
 0820e8b4 src/PSSBSSProcess/btio_lnkEvent.c
+0820e934 src/PSSBSSProcess/btio_devConnect.c
 0820e9c4 src/PSSBSSProcess/btio_status.c
 0820ea38 src/PSSBSSProcess/obsrv_close.c
 0820eae0 src/PSSBSSProcess/obsrv_put.c
@@ -4367,6 +4375,7 @@
 082122d8 src/PSSBSSProcess/crdser_destroy.c
 08212524 src/PSSBSSProcess/crdser_connect.c
 082125f4 src/PSSBSSProcess/crdser_release.c
+082128f8 src/PSSBSSProcess/bt_utf16ToUtf8.c
 082129f8 src/PSSBSSProcess/bt_utf8ToUtf16Buf.c
 08212a80 src/PSSBSSProcess/bt_bufReset.c
 08212a9c src/PSSBSSProcess/bt_bufInit.c
@@ -4521,6 +4530,7 @@
 08227e80 src/PSSBSSProcess/bt_l2discReq.c
 08227f88 src/PSSBSSProcess/bt_l2disconnect.c
 0822809c src/PSSBSSProcess/bt_l2conf.c
+08228370 src/PSSBSSProcess/bt_l2txNext.c
 08228428 src/PSSBSSProcess/bt_lnkFlush.c
 08228778 src/PSSBSSProcess/bt_l2confSend.c
 082294a8 src/PSSBSSProcess/bt_l2init.c

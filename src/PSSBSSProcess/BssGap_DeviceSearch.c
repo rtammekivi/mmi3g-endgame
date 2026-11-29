@@ -10,12 +10,12 @@ struct BtDev {
 };
 
 struct BdmSearchMsg {
-    int type;
+    long type;
     void (*cb)(void);
     struct BssGap *ctx;
-    int a;
-    int b;
-    int c;
+    long a;
+    long b;
+    long c;
     int pad[3];
 };
 
@@ -90,6 +90,11 @@ extern const char s_rd_append[] __asm__("s_08362334");
 extern const char s_rd_common[] __asm__("s_08362388");
 extern const char s_td_ud[] __asm__("s_083623b4");
 extern const char s_dd_send[] __asm__("s_083623e0");
+extern const char s_e1_msg[] __asm__("s_083625f0");
+extern const char s_e1_ud[] __asm__("s_08362620");
+extern const char s_e1_bdm[] __asm__("s_08362648");
+extern const char s_e1_start[] __asm__("s_08362674");
+extern const char s_e1_write[] __asm__("s_08362684");
 
 int CDispatcher_SendError2Router(void *owner, const char *msg) __asm__("FUN_080477b0");
 int CDispatcher_SendInfo2Router(void *owner, const char *msg) __asm__("FUN_08049084");
@@ -109,6 +114,7 @@ void BssGap_ExecDeviceSearchS3(struct BssMsg *m) __asm__("FUN_081ad530");
 void BssGap_TimeoutDeviceSearch(void *ud) __asm__("FUN_081ad47c");
 void BssGap_DoneDeviceSearchS3(void) __asm__("FUN_081ad4c0");
 void BssGap_ExecDeviceSearchS2(struct BssMsg *m) __asm__("FUN_081ad64c");
+void BssGap_ExecDeviceSearchS1(struct BssMsg *m) __asm__("FUN_081ad6f8");
 
 int BssGap_RespDeviceSearch(const char *error, int num)
 {
@@ -218,6 +224,37 @@ void BssGap_ExecDeviceSearchS2(struct BssMsg *m)
         if (io_write(g->bdm, &msg, 0) == 0)
             return;
         CDispatcher_SendError2Router(g->owner, s_e2_write);
+    }
+    BssGap_RespDeviceSearch(s_GAP_ERROR_DEFAULT, -1);
+}
+
+void BssGap_ExecDeviceSearchS1(struct BssMsg *m)
+{
+    struct BssGap *g;
+    struct BdmSearchMsg msg;
+
+    if (m == 0) {
+        CDispatcher_SendError2Router(bssgap.owner, s_e1_msg);
+        return;
+    }
+    g = m->arg;
+    if (g != &bssgap) {
+        CDispatcher_SendError2Router(bssgap.owner, s_e1_ud);
+        return;
+    }
+    if (g->bdm == 0) {
+        CDispatcher_SendError2Router(g->owner, s_e1_bdm);
+    } else {
+        CDispatcher_SendInfo2Router(g->owner, s_e1_start);
+        msg.type = 0;
+        msg.cb = BssGap_BdmCallback;
+        msg.c = 0;
+        msg.ctx = g;
+        msg.a = g->inqA;
+        msg.b = g->inqB;
+        if (io_write(g->bdm, &msg, 0) == 0)
+            return;
+        CDispatcher_SendError2Router(g->owner, s_e1_write);
     }
     BssGap_RespDeviceSearch(s_GAP_ERROR_DEFAULT, -1);
 }
