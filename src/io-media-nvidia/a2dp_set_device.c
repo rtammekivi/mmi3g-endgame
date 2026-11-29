@@ -79,6 +79,7 @@ int a2dp_set_device(struct a2dp *c, const char *device) __asm__("FUN_08051294");
 #include "a2dp_avrcp.h"
 
 int strncmp(const char *a, const char *b, size_t n);
+char *strncpy(char *d, const char *s, size_t n);
 int open64(const char *path, int flags, ...);
 int close(int fd);
 int devctl(int fd, int cmd, void *data, int n, int *info);
@@ -92,6 +93,12 @@ static int avrcp_set_device(struct a2dp *c, const char *device)
     int fd;
     int i;
 
+    if (v->open && g->state > 1) {
+        if (strncmp(v->device, device, sizeof v->device) == 0)
+            return 0;
+        graph_set_error(c, 0x10, msg_a2dp_graph_already_running);
+        return -1;
+    }
     if (v->started || v->open || v->mdev)
         a2dp_avrcp_close(g);
     if (v->ctl) {
@@ -114,6 +121,8 @@ static int avrcp_set_device(struct a2dp *c, const char *device)
     v->stream[sizeof v->stream - 1] = 0;
     g->state = 1;
     g->flags128 &= ~0x4000;
+    strncpy(v->device, device, sizeof v->device - 1);
+    v->device[sizeof v->device - 1] = 0;
     v->open = 1;
     if (pthread_create(&c->thread, 0, a2dp_avrcp_thread, c) != 0) {
         v->open = 0;

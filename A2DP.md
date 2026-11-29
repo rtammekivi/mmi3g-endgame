@@ -1121,8 +1121,8 @@ Card 1098:
        next play must come up).
     6. `rm /HBpersistence/a2dp_avrcp`, restart: back on the default path.
   - Known limits of this path: no browsing (`audio/` stays empty on an AVRCP 1.3 stack); shuffle and repeat are
-    not forwarded (the graph answers 22); every play is a SETDEVICE, which reopens the device and restarts the
-    thread; a module call that waits on the stack holds `stop_mutex` and `bt_mutex` for up to 30 s.
+    not forwarded (the graph answers 22); every play from stopped is a SETDEVICE, which reopens the device and restarts
+    the thread; a module call that waits on the stack holds `stop_mutex` and `bt_mutex` for up to 30 s.
 - What wiring the 3G+ setup into 3G High needs, by component:
   - `iofs-mediabt.so`: built for 3G High's libraries (`libgcf_core`, `libtools_common`, `libxml2` are not in the
     3G High image) and talking to our stack's media service, whose calls are one generation older
@@ -1149,7 +1149,7 @@ Card 1098:
     (`0xe8`, `0x128`), `stop_mutex` `0x14`, `bt_mutex` `0x2c`, its condvar `0x34`. The 3G High graph has no room
     for the rest, so `nVAudio_create` (`FUN_080575f0`) allocates `0x1998` bytes instead of `0xef8` (the `word`
     line in the pinned layout; the literal is used once) and `struct avrcp` (`a2dp_avrcp.h`) sits behind the stock
-    graph: device, open flag, control fd, thread flag, limit, info copy, metadata buffers, stream name.
+    graph: device, open flag, control fd, thread flag, limit, info copy, metadata buffers, device path, stream name.
   - Mediafs device layer: 3G High has every call, same code one revision older. `FUN_0808c080` create is
     `FUN_0807dbe0` (mutex, condvar, pointer to a 64-bit end limit; 3G+ passes `bt_mutex`, its condvar, graph
     `+0xa8`), `FUN_0808c540` open is `FUN_0807de00` (`/.FS_info./control` with an ionotify thread that signals the
@@ -1298,7 +1298,10 @@ Card 1098:
     keeps its own buffers for the change check. Which string is which tag is the layer's order, as for the
     iPod graph; not traced.
   - From the media engine: SETDEVICE on every play closes and reopens the session, as 3G+ `FUN_08054d28` reopens
-    without comparing the device (it does not even stop its thread). Next and previous are `mdev_command`.
+    without comparing the device (it does not even stop its thread). Unlike 3G+, a SETDEVICE while the graph is
+    above stopped (state 2 or 4) keeps the stock "graph already running" rule: the same device returns 0 and
+    touches nothing, another one is error `0x10`; so `attach_input` never runs on a playing player. The device
+    of the open session is kept in `struct avrcp` (64 bytes, taken from the stream name buffer, now 960). Next and previous are `mdev_command`.
     A `shuffle` or `repeat` resource goes to graph method 6 (`FUN_08050038`), which knows two names and answers
     22 to the rest; only the `mediafs_2wire` graph hands them to the layer (`0x0804a13e`).
   - A remount of the slot: the status call returns 9, the layer reopens the control file once, and when that

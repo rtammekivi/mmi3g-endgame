@@ -34,7 +34,8 @@ struct avrcp {
     unsigned long long limit;
     struct avrcp_info info;
     struct avrcp_meta meta;
-    char stream[1024];
+    char device[64];
+    char stream[960];
 };
 
 struct avrcp_pos {
