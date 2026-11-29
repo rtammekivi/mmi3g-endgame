@@ -383,11 +383,6 @@ noted. Halfword and line counts are the size of the difference.
   the caller, and `if (i == 2) return 0`-style exits in the inline are further off.
 - bt_genPin (081d5fdc, 55 halfwords): the PIN loop sets `i = 0` in the prologue and its entry test compares a fresh
   constant 0 with `len`; ours tests `i`.
-- bt_runAction (081d6e24, 2 halfwords, C in out/wip/bt_runAction.c): `register int z __asm__ ("r0") = 0; a = z;`
-  fixes the zeroed out-pointer (a `"+r"` asm on a zero doesn't). Left: in the error block the original stores
-  `ev.err` before the `mov r14,r4` for the callback's `&ev`, ours after. Swapping the two field stores, an if/else or
-  `38 - (r > 0)` type, an `e = &ev` pointer, a computed type before a volatile asm, asm uses of `r` or `&ev`, and
-  `ctx`/entry locals for the call don't move it.
 - hsp_init (081ddb80): the final `hsp_active = 1` loads a fresh `mov #1` where ours reuses the loop's hoisted constant
   register; the same source with one connection is opp_init, which matches.
 - hsp_deinit (081ddc24), bths_deinit (081dd1b4) and sppcrd_deinit (081dff38, drafts in out/wip/h3c): the first
