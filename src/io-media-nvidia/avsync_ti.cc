@@ -140,7 +140,7 @@ int gt_clock_cmd(gt_dsp *d, gt_clock *c, unsigned short cmd, unsigned short flag
     m->a = a;
     m->b = b;
     int r = gt_msg_send(d, c->id, m, 0);
-    char line[96];
+    char line[160];
     iom_dbg_line(line, sprintf(line, "t=%ld acmd cmd=%x a=%d b=%d r=%d ra=%d rb=%d\n", time(0), flags | cmd, a, b, r, m->a,
                                m->b));
     return r;

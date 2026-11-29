@@ -177,7 +177,7 @@ int dsp_send_data(DspWatch *w, DspCodec *c, const void *src, unsigned int len, b
         }
     }
     if ((unsigned int)c->s.x94 < 0x100000) {
-        char line[96];
+        char line[160];
         iom_dbg_line(line, sprintf(line, "t=%ld send type=%x len=%u valid=%d ts=%d sent=%u first=%d\n", time(0), c->type,
                                    len, valid, valid ? ts : 0, c->s.x94, c->s.x98));
     }

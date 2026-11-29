@@ -89,7 +89,7 @@ int dsp_codec_cmd(DspWatch *w, DspCodec *c, unsigned short cmd, unsigned short f
     m->a = a;
     m->b = b;
     int r = dsp_msg_send(w, c->id, m, 0);
-    char line[96];
+    char line[160];
     iom_dbg_line(line, sprintf(line, "t=%ld ccmd type=%x cmd=%x a=%d b=%d r=%d ra=%d rb=%d\n", time(0), c->type,
                                flags | cmd, a, b, r, m->a, m->b));
     return r;
