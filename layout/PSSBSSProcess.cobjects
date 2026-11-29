@@ -3930,6 +3930,7 @@
 081f2944 src/PSSBSSProcess/bt_hciC22Step.c
 081f29ac src/PSSBSSProcess/bt_hciPinStep.c
 081f2a64 src/PSSBSSProcess/bt_hciLinkKeyStep.c
+081f2b64 src/PSSBSSProcess/bt_pinOpAlloc.c
 081f2b98 src/PSSBSSProcess/bt_pinReq.c
 081f2c0c src/PSSBSSProcess/bt_hciKeyReqEvent.c
 081f2cdc src/PSSBSSProcess/bt_hciReturnKeys.c

@@ -476,9 +476,6 @@ noted. Halfword and line counts are the size of the difference.
 - bt_scoAdd (081f2568): same counting shape as bt_scoConnect (`s = &bt_scos[j]` in the peeled loop, `l == s->lnk`);
   global alloc ranks `pktType` first (ours r8, original r13), and the original reads `scoVoice` as `bt_glob` + `r0 =
   0x1c0` where ours loads a `bt_glob+0x1c0` literal.
-- bt_pinOpAlloc (081f2b64): loop over 7 x 48-byte slots; the original strength-reduces to a busy pointer plus a
-  separate `i * 48` offset added to the base on return, ours keeps one element pointer. Index types, a result variable
-  with `break` and an element-pointer local did not change it.
 - bt_secModeSet (081f3744): registers match with `op->busy` stored before `op->arg` (as in its twin bt_secOpQueue5),
   but sched2 puts `op->arg` after the `cmp/eq #4` and loads the `bt_glob` base for `f20d8` after the branch instead of
   before it. 480 orders of the four stores and the mode select, `g->` vs `bt_glob.`, did not change it.
@@ -984,8 +981,6 @@ noted. Halfword and line counts are the size of the difference.
 - bt_regAuthOn/bt_regAuthOff (081f0ca0, 081f0cfc, C in out/wip/h3c): the original addresses bt_glob.f20d8/f20dc as
   base literal + mov.w 0x20d8 add then @r2 and @(4,r2), and keeps ret in r0 with no tail call; direct fields, a g
   pointer, a cast sub-struct pointer and an inline helper give a sym+K literal or @(r0,rn) indexing.
-- bt_pinOpAlloc (081f2b64, C in out/wip/h3c): the original walks a busy-byte pointer and a separate byte offset
-  (returns base + off) next to the index; index, pointer, do-while and break forms keep one induction variable.
 - bt_scoAlloc (081f1768, 8 halfwords, C in out/wip/h3c): with separate externs for st/handle (d_083d6efc), f26 and
   sco1 the original keeps the st pointer in r3 and forms handle's address late (`mov r3,r1; add #2,r1`); ours adds to
   r3 in place; statement orders and early-return forms are further off. regmove turns the handle address into an
