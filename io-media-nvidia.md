@@ -976,24 +976,6 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   materialises `err >> 31` with `shld` + `tst`; `FUN_081923c0` sink load order), `nv_spu_scope_open.cc` (SjLj `FUN_08193160`/`FUN_08193360`/`FUN_081934c0`, LSDAs from
   0x837cff8: scheduling and r1/r3 renames), `nv_spu_palette.cc` (`FUN_08193aa0`: `@(r0,src)` indexing with r0 += 3
   vs post-increment), `nv_spu_clear.cc` (SjLj `FUN_08193d40`, one try).
-- `FUN_0818ee00` (shared DSP decoder Open, SjLj, LSDA 0x837cf0a, `park/nvdec_base_open.cc`): 6 halfwords, two
-  sched2 spots. The trace inits match with the const-`size` constructor (`FpTraceInit`, placement new with a tag so
-  `<new>`'s `throw()` one is not used). Left: (1) after the new-expression the `&m->priv` spill store (prio 1) and the
-  `sink` reload (prio 4, feeds `tst` and its own spill): the original stores first. Reading `sink` through a union
-  (alias set 0) makes the reload depend on the spill and gets that pair right, but raises the whole `&m->priv`
-  chain and reorders the block above (13 halfwords); an empty `__asm__ volatile` after the assignment gives 13,
-  a `FpSink *s` local with it 282. (2) before the codec load, the `&m->priv` reload (prio 47, heads the `sink` and
-  vtable chain) against the `c_str()` data load (prio 43, only its spill after it): both depend on the byte store
-  before them and are ready in the same cycle, so the original's order needs a priority the source does not give.
-  `int Stop()`, `FpMedia *const m`, `NV_FAILED` on the SetInfo result (it still compiles to `cmp/pz`) and
-  `__builtin_expect(!sink, 0)` got it there. Ruled out: a member function on `this`, locals for the priv block, sink
-  and name, other callee and parameter types, `-fno-strict-aliasing`, `-fno-gcse`, `-fno-sched-*`;
-  `-fno-schedule-insns` changes nothing, so the order comes from sched2. Also tried at 6: `sink == 0`, a
-  `const char *` or `const std::string &` local for the name, `const std::string open_name`, a `const FpPriv priv`
-  with `mutable` sink and dsp, declared constructors on `FpPriv`/`FpMedia`. Worse: a `FpPriv *const p` local from the
-  new-expression on (366), a `FpSink *const` local for the Load (134), the assignment inside the test (405), a
-  `FpSink *&` local (237), an inline `&priv` getter (184). Reload's spill slots get their own alias set, so only an
-  alias-set-0 access (the union read, the `c_str()` terminator store) orders against them.
 
 ## Directory and sector files, seek wrapper, message commands (0x8198e80 on)
 
