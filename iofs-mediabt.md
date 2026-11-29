@@ -39,7 +39,8 @@ filesystem. It is not part of the 3G High image; `make iofs-mediabt` builds it o
   The initializer strings of a unit's variables come before its functions' literals, and a function's own literals
   follow in function order, so variables were emitted first (`-fno-unit-at-a-time` or their position in the file).
 - `iofs_module` is the only `.data.rel.ro` object; the static tables are `.data.rel.ro.local`.
-- The parked near-misses below were tried with `-O2 -frename-registers`; with `-O3` they have not been rebuilt.
+- The parked near-misses below were tried with `-O2 -frename-registers`; of them only `iofsmediabt_fs_symlink_get`
+  was rebuilt with `-O3` (the same registers differ).
 
 ## Converting a function
 
