@@ -3323,6 +3323,12 @@ section 5 hold the earlier ones.
   for a statement whose copy vanished. An error branch with its own `do { if (p) free(p); } while (0); return rc;`
   (a cleanup macro repeated before each return) folds into the shared tail, yet its reload of `rc` still advances
   `last_spill_reg` (mss_bfsrecurse_sync_folder).
+- `m = a & 0x7f; t = m;` where the original computes into m and copies to t, but ours computes into t (`and #127,r0`
+  for `mov #127,r2; and r0,r2`): CSE rewrites a copy right after its source's set to `t = a & 0x7f; m = t;` when t
+  outlives the CSE block and m (`make_regs_eqv` makes t canonical). Keep t's last use inside the branches by
+  giving the result its own variable (`r = ...` in both arms, then the sign and return on r). A reused constant
+  register (the compare's 15 for `m & 15`) then needs the `m &= 15;` statement before the table load
+  (wav_alaw_to_linear, -O2).
 
 ### GCC 3.3.5 `-frename-registers` (io-media-nvidia)
 

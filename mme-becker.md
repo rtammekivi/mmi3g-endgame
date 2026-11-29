@@ -283,11 +283,6 @@ cobjects. "N/M off" counts differing halfwords of the function's M.
   `short` or `int` all fold it, as do a union, a 2-byte struct field and a `score = 0` statement between the read
   and the switch: combine knows a `mov.w` result is sign-extended, so the `exts.w` needs a source that is not a
   load in the same block.
-- wav_alaw_to_linear (08079da0, 12/48 off, between `wav_pad.c` and `wav_codec.c`, `src/mme-becker/near/wav_alaw.c`):
-  `t = m` before `if (m > 15) { t >>= 4; t = base[t] + ((m & 15) << (t + 3)); } else t = t * 16 + 8;`. Left: the
-  original computes m in r2 (`mov #127,r2; and r0,r2; mov r2,r0`, compares r2); ours `and #127,r0; mov r0,r2`.
-  `t > 15`, no `t` copy, statement order, a `seg` local, an `int` parameter or local copy, the sign test last and
-  `-fno-regmove` did not move it; nor did every mix of `unsigned char`/`unsigned`/`int` for a, sign, m and t, the three statement orders, `t = m >> 4` and `t = m * 16 + 8`. Ours also reloads the 15 for `m & 15` into r7 where the original reuses the compare's r1.
 - wma9_file_get_data (0807fde0, myWMAFileCBGetData, 4/304 off, after `wma9_parser.c`, whose `.rodata` its strings
   follow; `src/mme-becker/near/wma9_file_get_data.c`): only the "couldn't read" AoLog loads `mov r0,r7` (the read
   result) first, ours last. A local for the result (`unsigned`, `int64_t`), `int`/`unsigned` read2 return types,
