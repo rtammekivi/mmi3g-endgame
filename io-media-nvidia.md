@@ -76,6 +76,8 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
 - `FUN_0804a080` (mediafs set parameter, `src/io-media-nvidia/park/mediafs_set_param.c`): register allocation. The
   original spills `name`, the counter `i` and `&p->count` to the stack and keeps `value` in r13; ours keeps `i` in a
   register and spills `value`. A `volatile` counter lands at the wrong slot; declaration order does not help.
+  The original also reloads the `memcmp`/`strlen` addresses per call and keeps `i` in a frame byte (`mov.b
+  @(r0,r14)` with r0 = 4), so seven values compete for six call-saved registers there.
 - `FUN_0806525c`, `FUN_08065324` (discplayer DVD audio/subpicture attribute getters) and `FUN_080653ea` (language
   setter, starts 2-aligned so it shares their object), `src/io-media-nvidia/park/discplayer_dvd_attr.cc`: all but the
   title-count read in `case 5`. The original loads `d` into r7 before `d->title`, adds `0x56e` after the multiply
@@ -110,10 +112,12 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   builds `&lens` in place, and swaps `n` and the store base (r12/r11). Pointer locals for `strs`/`lens` after `mask`
   add a third slot; `*(strs + i)`, a separate `s` store, `int i` and moving the `memset` don't help.
 - `FUN_0807ada0` (reader reply, iov gather over the read block chain, `src/io-media-nvidia/park/reader_reply.c`):
-  same blocks and branches, registers permuted from the start (`rcvid` r12 for r13, the block r6 for r4, the
-  hoisted `-8` r11 for r12). Two `mov #0` in the inner loop (`iov->len = 0` and `off = 0` in r0 and r5) suggest
-  `off` has its own mode, but `unsigned short off`, a second inline list insert per branch, and locals for the
-  list unlink all spill the iov array (frame 0x84).
+  6 lines off, all in the relink. The registers match with the unlink through `pv`/`nx` locals, `q->first` read
+  directly in the `b == 0` branch (a third `q` reference lifts it over `rcvid` and the hoisted `-8`), `b->used`
+  read and written directly in the other, and `off = 0` at the end of the inner block walk (first, it shares the
+  `iov->len = 0` register). Left: the `b == 0` branch stores `first->prev` and `*head = rd` itself where the original
+  jumps into the other branch's `first->prev` store and a shared `*head` store. `*head = rd` in both branches or
+  after them drops a `b` reference and reallocates `b`/`iov`; the whole relink in both branches is worse.
 - `FUN_08081ae0` (UTF-16/32 text byte swap, `src/io-media-nvidia/park/mm_text_swap.c`): identical but for the
   original also saving r13, which nothing uses. The unused 8-byte frame is the `tmp[8]` array. Moving `d`/`p` to
   function scope, a `tmp[4]` plus an unused `int`, and the swap flag in `fcc` itself (that makes it `movt`) don't
@@ -142,6 +146,7 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   Ours has `sp` at 7 references (loop-weighted) against `a` at 4, so `sp` wins; `if (sp)` around the final call,
   `continue`, a copy of `a` or of `sp` don't change the counts enough. Neither do block-local temps for the call
   results, `goto out`, testing `sp` before the `flt` store, `register` on `a` or `sp`, or an early `return 0`.
+  An `if (r) { AoLog(...); return r; } return 0;` tail and a filter local in either loop don't either.
 - `FUN_08085500` (format negotiation between two channels' ops, two 0x460-byte format structs on the frame,
   `src/io-media-nvidia/park/mm_format_negotiate.c`): register allocation. The original keeps the inner iterator's
   frame offset `0x8c0` in r12 and adds r14 at each call, and spills `sops` (frame 0x8dc). A plain `&diter` gives
@@ -187,6 +192,7 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   reduction. The original keeps only `p` and `p + 1` as induction registers and reads `p[2]`/`p[3]` off `p`; ours
   also makes `p + 2`/`p + 3` induction variables, spills one (frame 76 vs 68) and shifts every register. A `p++`
   pointer, `&buf[i]` and a static inline header parse don't help.
+  `b2`/`b3` locals for the header bytes, `buf[i + 2]` and `(p + 1)[2]` don't change the induction variables.
 - NEDL/NV q3.3 C++ that matched (`nedl_thread.cc`, `nedl_capture_*.cc`, `nv_capture_stats.cc`): the notifier test
   as a local `nedl_notifier *n = &self->ntf; if (n->obj && n->id != -1) n->obj->vt->notify(n->obj, n->id, 4);`;
   vtable calls through C function-pointer vtables, not `virtual`; callees declared `int` even when the result is
