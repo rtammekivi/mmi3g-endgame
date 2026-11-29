@@ -114,6 +114,10 @@ Bodies spliced from `layout/srv-drvflsh.park`:
   `updateWithOldMechanism` (0x08059a2c) to `getMechanicalStatus` (0x0805c394); its source is
   `PanaYGFD13290`'s but for the temperature functions and the one id string.
 - `CHBMediaDrivePhilipsM5::uploadPagesTrackUpdPrgress` (0x0805d814) and `updateDriveFirmware` (0x0805e344):
-  2784/2312 bytes against 2864/2308, first drafts from the decompile with the firmware's strings, error codes and
+  2784/2308 bytes against 2864/2308, first drafts from the decompile with the firmware's strings, error codes and
   exception table. Both save `fr12`-`fr15`; `updateDriveFirmware` passes `0` as the page count to both
-  `checkFileCRCAndCalcDriveCRC` calls and the firmware data starts 0x24 bytes into the file.
+  `checkFileCRCAndCalcDriveCRC` calls and the firmware data starts 0x24 bytes into the file. With const
+  parameters, the malloc arm first and `buffer + 0x24` written at both calls, `updateDriveFirmware` differs only in
+  the "too old" arm: the firmware stores `mUpdateResult` then `result` and reloads `this` for the `-100` progress
+  store; that store order alone reuses `this` (4 bytes short), `result` first is 2 bytes short. Tried
+  `mUpdateProgress = -100`, chained assignments and `result = mUpdateResult`.
