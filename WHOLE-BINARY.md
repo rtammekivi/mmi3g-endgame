@@ -2990,6 +2990,16 @@ section 5 hold the earlier ones.
   arm to end in its own `return 0;` with the fallback after the `if`, not an if/else (conf_get_int_from_element_attr).
   A second `return rc;` (e.g. in an early `errno = EINVAL` branch) adds a reference that lets `rc` outrank a
   parameter for the earlier callee-saved register (conf_get_str_from_element_attr).
+- jump2 cross-jumping walks jumps in insn order and redirects the earlier matching tail into the later one, so a
+  failure log the original keeps while a later one jumps into it is written out in full with its own `return`,
+  not a `goto fail`: `goto` to a shared label, if/else chains and `do { } while (0)` all merge the other way
+  (io-media-nvidia dcmd lookup, mmf_add_queue).
+- A loop with its exit test copied above it and invariants hoisted between, where `while` keeps one bottom test
+  behind a `bra`, is a hand-rotated `if (a && b) do { ...; if (!a') break; } while (b');` with each part of the
+  test where the original evaluates it; duplicate_loop_exit_test refuses a test containing `||` (xml_is_name).
+- A constant-address struct whose address the original loads once into a call-saved register (and reads
+  `@(r0,r8)` from) is a `srv = &server` local used by the calls in between, with later calls given `&server`
+  directly (io-media-nvidia main).
 - A `for (n = first(el); n; n = next(n))` loop shows as the initial test before the hoisted invariants and the
   `next` call at the bottom; a missing first child returns without the log that a missing element gets
   (conf_metadata_string_maximums).
