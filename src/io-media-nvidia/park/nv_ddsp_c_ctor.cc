@@ -89,18 +89,18 @@ ddsp_c::ddsp_c() : conv(he_conv_new())
     ops[15] = &ddsp_c::he_op_0828a7a0;
     ops[16] = &ddsp_c::he_op_08287a20;
     ops[17] = &ddsp_c::he_op_08287aa0;
+    ops[25] = &ddsp_c::he_op_08287b20;
+    ops[26] = &ddsp_c::he_op_08287b40;
+    ops[27] = &ddsp_c::he_op_08287b80;
     ops[18] = &ddsp_c::he_op_08287bc0;
     ops[19] = &ddsp_c::he_op_08287c20;
+    ops[28] = &ddsp_c::he_op_08287d20;
     ops[20] = &ddsp_c::he_op_08287de0;
     ops[21] = &ddsp_c::he_op_08287f20;
     ops[22] = &ddsp_c::he_op_08288080;
     ops[23] = &ddsp_c::he_op_082881c0;
-    ops[24] = &ddsp_c::he_op_082883e0;
-    ops[25] = &ddsp_c::he_op_08287b20;
-    ops[26] = &ddsp_c::he_op_08287b40;
-    ops[27] = &ddsp_c::he_op_08287b80;
-    ops[28] = &ddsp_c::he_op_08287d20;
     ops[29] = &ddsp_c::he_op_08288320;
+    ops[24] = &ddsp_c::he_op_082883e0;
 }
 
 __asm__(".set _ZTV6ddsp_i, d_082bf962 + 2\n\t"
