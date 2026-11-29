@@ -126,7 +126,7 @@
 0807fc40 src/io-media-nvidia/xml_tag.c
 0807fd00 src/io-media-nvidia/xml_text_node.c
 080800e0 src/io-media-nvidia/xml_load.c
-080803a0 src/io-media-nvidia/xml_children.c
+080802c0 src/io-media-nvidia/xml_children.c
 08080400 src/io-media-nvidia/xml_parse_error.c
 08080480 src/io-media-nvidia/xml_write.c
 080805a0 src/io-media-nvidia/xml_write_buf.c

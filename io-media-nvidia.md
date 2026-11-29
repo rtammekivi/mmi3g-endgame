@@ -128,10 +128,6 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   shares the `mbuf_append` address across the two calls (PI), or swaps the parent and string registers (text).
   `r = ...; if (r == -1)`, `return r` after the free (CSE turns it into `-1`), and a live `r` chained through both
   appends don't bring the copy back.
-- `FUN_080802c0` (XML info loader, `src/io-media-nvidia/park/xml_info.c`): QNX's `alloca` (`(s + 3 & ~3) <
-  __stackavail() ? __builtin_alloca(s) : 0`) on `strlen(dir) + 20`. Ours loads the `strlen` address before the
-  argument and doesn't align the label of the `0` arm to 32 bytes (barrier_align), so everything after is 32
-  bytes off. `__stackavail() > ...` fixes the alignment but evaluates `__stackavail` first; casts don't help.
 - `FUN_08081ae0` (UTF-16/32 text byte swap, `src/io-media-nvidia/park/mm_text_swap.c`): identical but for the
   original also saving r13, which nothing uses. The unused 8-byte frame is the `tmp[8]` array. Moving `d`/`p` to
   function scope, a `tmp[4]` plus an unused `int`, and the swap flag in `fcc` itself (that makes it `movt`) don't
