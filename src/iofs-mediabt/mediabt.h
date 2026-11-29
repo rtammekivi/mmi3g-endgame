@@ -344,6 +344,7 @@ int iofsmediabt_devio_mount(struct mediabt_dev *dev);
 int iofsmediabt_devio_umount(struct mediabt_dev *dev);
 int mediaBt_GetPlayerListCreateMsg(struct mediabt_dev *dev, int start, int num, char **text);
 const char *scope2GCF(int scope);
+const char *getStrDirection(int up);
 const char *getMEDIACOMMAND_GCFSTR(unsigned command);
 char *StarRec_PAL_strcpy(char *dst, const char *src);
 int StarRec_PAL_strcmp(const char *a, const char *b);
