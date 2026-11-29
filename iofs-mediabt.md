@@ -132,7 +132,44 @@ Read from the asm and Ghidra's output unless a function is listed under "In C".
   - `CTRL REGC IOFSMediaBT CALL=IOFSA2DP_GetStreamChannelName ;` (defined, `regCMsg`)
   - `CALL IOFSMediaBT:5 MediaPlayer_SetEventDestination destination='IOFSMediaBT';` (`regEMsg`)
   - `CTRL INFO IOFSMediaBT MSG='<text>' ;` (`sendInfoGCF`)
-- Calls go out as GCF `CALL` messages built by `create_GCFCommand_CALL` and the `mediaBt_*CreateMsg` functions with
-  source `IOFSMediaBT`; `send_CMD` serialises them under the driver mutex and waits up to 30 s on `gSemaResponse`
-  for the `RESP` whose call id equals `currentCallId`. The reader thread parses every message addressed to
-  `IOFSMediaBT`: type 2 (`RESP`) goes to `processMsgRESP`, type 4 (`EVNT`) to `processMsgEVNT`.
+- Calls go out as GCF `CALL` messages with source `IOFSMediaBT`, a call id from `callIDs` (kept in
+  `currentCallId`) and the destination `<instance><suffix>`, where the instance name (driver state + 0x8a4) comes
+  from the `media_name` list of the one fixed call `MediaCtrl_GetMediaInstances`; `libmediaservice.so` of the
+  3G+ stack implements `MediaCtrl` and the players. `send_CMD` serialises the calls under the driver mutex and waits
+  up to 30 s on `gSemaResponse`. The reader thread parses every message addressed to `IOFSMediaBT`: type 2 (`RESP`)
+  with the current call id goes to `processMsgRESP`, type 4 (`EVNT`) to `processMsgEVNT`.
+- `create_GCFCommand_CALL` suffixes: `_SetEventDestination` (`destination`), `_GetStreamChannelInfo`,
+  `_GetStreamInfo`, `_GetItemAttributes` (`scope`, `uid`, `uid_counter`), `_GetListPlayerSettingValues`
+  (`handle`, `playerAttribId`), `_SetMediaPlayerSettings` (`attrib`, `value`), `_GetRole`,
+  `_GetListPlayerSettingAttributes` (`handle`), `_GetConnectionState`, `_GetMediaState`, `_SendCommand`
+  (`media_command` = `MEDIA_COMMAND_STOP`, `PREVIOUS`, `FASTFORWARD`, `START`, `PAUSE`, `RESUME`, `REWIND`,
+  `VOLUME_UP`, `VOLUME_DOWN`, `NEXT_GROUP`, `NEXT`, `PREVIOUS_GROUP`), `_GetMediaPlayerSettings` (`attrib`),
+  `_GetDeviceInfo`, `_GetMediaPlayers`.
+- `mediaBt_*` suffixes: `_GetItemList` (`scope`, `start_item_num`, `num_items`; player list with scope
+  `MEDIA_SCOPE_PLAYERLIST`, folders with the browsed scope; answers `uid_counter`, `player_list` of
+  `player_name`/`player_id`, or `item_list` of `item_type`/`item_name`/`uid`), `_ChangePath` (`direction` =
+  `MEDIA_DIRECTION_UP`/`DOWN`, `uid`, `uid_counter`), `_SetBrowsedPlayer` (`player_id`; answers `num_items`,
+  `uid_counter`, `folder_list`), `_PlayItem` (`scope`, `uid`, `uid_counter`), `_GetCapabilities` (`player_id`;
+  answers `capability_list` of `capability`/`status`, written as XML), `_SetAddressedPlayer` (`player_id`),
+  `_GetAddressedPlayer` (answers `player_id`). Every answer carries `result` (`MEDIA_RESULT_OK` ...).
+- Events handled: `MEDIAPLAYER_EV_CONNECTIONSTATE` (`connection_state`, `device_name`, `rc_handle`, `codecType`),
+  `MEDIAPLAYER_EV_MEDIASTATE` (`media_state`), `MEDIA_EV_STREAMING_STATE_CHANGED` (`streaming_state`),
+  `MEDIA_EV_COMMAND`, `MEDIA_EV_POSITION_CHANGED` (`track_position`, `track_length`),
+  `BSS_AVRCP_BATT_STATUS_CHANGED`, `MEDIA_EV_CHANGED_SYSTEM`, `MEDIA_EV_TRACK_START`, `MEDIA_EV_TRACK_END`,
+  `MEDIA_EV_TRACK_CHANGED` (`uid`), `MEDIA_EV_ADDR_PLAYER_CHANGED`, `MEDIA_EV_UIDCOUNTER_CHANGED`,
+  `MEDIA_EV_NOW_PLAYING_CHANGED`, `MEDIA_EV_PLAYER_SETTINGS_CHANGED` (`attrib_list`, `value_list`).
+- Tree of a mount: `control` (devctl node), `current` (symlink to the playing track), `playback/` (the
+  reported now-playing tracks) and `audio/` (the browsed player's folders: the device `readdir` callback at 5d90
+  runs `mediaBt_SetBrowsedPlayer`, `mediaBt_ChangePath` up and down to the wanted directory and
+  `mediaBt_BrowseFolder`, at most 32 levels deep). The info XML says `media`: `device=AVRCP`, `type=A2DP`,
+  `serial`, `name` (`bluetooth` without a device name).
+- The devctl handler (6b7c) takes the io-media commands: `DCMD_MEDIA_PLAY` (with a uid: `PlayItem`), `PAUSE`,
+  `RESUME`, `NEXT_TRACK`, `PREV_TRACK`, `FASTFWD`, `FASTRWD`, `PLAYBACK_STATUS`, `SONG`, `ARTIST`, `ALBUM`, `GENRE`,
+  `TRACK_NUM`, `DURATION`, `INFO_STREAM`, `URL`, `GET`/`SET_SHUFFLE`, `GET`/`SET_REPEAT`, `READ_EVENTS` (the
+  event queue of the last unit: track changed, metadata, time, now playing changed) and `GET_XML`/`SET_XML`
+  (`/device/media/AVRCP/activeplayer/@id` selects the addressed player; capabilities and alternatives).
+  Metadata and settings calls check the AVRCP version from `_GetDeviceInfo` (`no metadata for avrcp version
+  0x%x`, `function not supported by this AVRCP version`).
+- MME side: `mme_data.sql` has the slot `/fs/avrcp0` (slottype 9), `mcd.cfg` a `[/fs/avrcp0]` rule that calls
+  `PATH_MEDIA_PROCMGR` on `MediumInserted`/`MediumEjected`, `mme.conf` the renderer override `storagetype="12"`
+  to `a2dp_player`, and `iom.cfg` the io-media module `a2dp_player` (`metadata-timeout = 2000`).
