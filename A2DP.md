@@ -1051,6 +1051,29 @@ Card 1098:
     the filesystem), while the audio graph is `a2dp_player`. io-media's "AVRCP status thread" opens a control
     device for it (devctl `0x40010e6e`), which fits `/fs/avrcp0/control`; not traced.
   - Other `mme.conf` differences are unrelated to Bluetooth (video extensions, Gracenote as `MDP`, cleanup, artwork).
+- How 3G+ io-media sets up `a2dp_player` (Ghidra export of its `io-media-nvidia`, addresses are its own; read,
+  not rebuilt):
+  - SETDEVICE is `FUN_08054d28(graph, device)`, with the device MME passes for the store (the `/fs/avrcp0`
+    mount). It closes a control fd left from before, then:
+    1. `FUN_0808c540(graph->mediafs, device, ...)`, the mediafs device layer the iPod graph uses: it opens
+       `<device>/.FS_info./control` (falling back to `.FS_info./info.xml`), starts its IO notify thread and reads
+       the device type from the XML. Failure ends in "Couldn't access provide control device for AVRCP protocol: %s".
+    2. `open64(device, 0)` and `devctl(fd, 0x40010e6e, buf, 1024)` on the mount itself. The string it returns is
+       the audio input name; from what the device check does with it, it is the stack's stream device.
+    3. `pthread_create` of the "AVRCP status thread" (`FUN_08054368`), then "Attaching input" with that string
+       (`FUN_08063a74(graph, buf, 1, 0)`), then the mediafs info is copied into the graph and status is emitted.
+  - Attach input: for SBC it makes the URL `BT@44100.16.2.SBC:<name>` (`eFileFormat = NV_FILE_FORMAT_SBC`). The
+    device check (`FUN_08065908`, "BT_DEVCHECK open of %s") opens the name with trailing slashes stripped and asks
+    `0x4004051e` (connected, same code as ours) and `0x40100520` (stream info, 16 bytes; ours is `0x400c0520`
+    with 12).
+  - The status thread sleeps on the graph's Bluetooth condvar and, when woken, asks the mediafs layer for play
+    state, time and track and emits the usual events from them (time, state, "NEW INPUT" with a generated track
+    id, `EV_TRACK`, a metadata event). It issues no devctl of its own: everything comes through the mediafs layer,
+    as for the iPod graph. PTM is ignored for this graph ("avrcp thread will do time").
+  - End of stream: `devctl(streamfd, 0x532)` ("BT_EOF devctl to BT stack failed" when it fails), which our
+    stack does not have.
+  - So the 3G+ `a2dp_player` is the iPod-style mediafs control path plus a Bluetooth audio input, and
+    `iofs-mediabt` must answer `0x40010e6e` with the stream device and provide `.FS_info./control`.
 - What wiring the 3G+ setup into 3G High needs, by component:
   - `iofs-mediabt.so`: built for 3G High's libraries (`libgcf_core`, `libtools_common`, `libxml2` are not in the
     3G High image) and talking to our stack's media service, whose calls are one generation older
