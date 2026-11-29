@@ -15,7 +15,6 @@ pic=(--defsym __PIC__=1)
 rm -rf "$out"
 mkdir -p "$out"
 cd "$out"
-python3 -I "$root/tools/parkgen.py" "$original" "$root/layout/deva-ctrl-hbfab.park" fw
 
 for name in crti crtbegin crtend; do
     sed '/__set_fpscr/d; /__dso_handle/d' "$sdk/$name.s" > $name.s
@@ -34,12 +33,16 @@ done
 "$ld" -EL -m shlelf_nto -shared -soname libc.so.2 -o libc.so.2 libc.o
 
 cc() {
-    local name=$1 opt=$2
-    "$gcc/xgcc" -B"$gcc/" -m4 -ml -fno-leading-underscore -nostdinc -I"$src/include" \
+    local name=$1 opt=$2 alt=${3:-} fns=${4:-}
+    local c=("$gcc/xgcc" -B"$gcc/" -m4 -ml -fno-leading-underscore -nostdinc -I"$src/include" \
         -I"$QNX_INCLUDE" -D__LANGUAGE_C -D_LANGUAGE_C -D__QNX__ -D__QNXNTO__ -D__unix__ \
         -D__unix -D__ELF__ -D__SH__ -D__SH4__ -D__sh__ -D__LITTLEENDIAN__ $opt -fPIC -fno-delayed-branch \
-        -I"$src" -S -o $name.s "$src/$name.c"
-    python3 -I "$root/tools/splicefn.py" $name.s "$out/fw/park"
+        -I"$src" -S "$src/$name.c")
+    "${c[@]}" -o $name.s
+    if [ -n "$fns" ]; then
+        "${c[@]}" $alt -o $name.alt.s
+        python3 -I "$root/tools/ccsplice.py" $name.s $name.alt.s "$fns"
+    fi
     "${as[@]}" --isa=sh4 -o $name.o $name.s
     objs+=($name.o)
 }
@@ -47,9 +50,10 @@ objs=()
 cc fpga -O
 cc hbslog -O
 cc hbfab -O
-for name in pcidma pcidma_7751 pcidma_7780 pcidma_7785 pcidma_bitfield pcidma_fpga; do
+for name in pcidma pcidma_7751 pcidma_7780 pcidma_7785 pcidma_bitfield; do
     cc $name -O2
 done
+cc pcidma_fpga -O2 -fno-strength-reduce find_version
 "${as[@]}" --isa=sh3e --no-pad-sections -o slog.o "$QNX_SLOG/slog.s"
 
 "$ld" -EL -m shlelf_nto -shared -soname deva-ctrl-hbfab.so -z now -z nocombreloc -o deva-ctrl-hbfab.elf \

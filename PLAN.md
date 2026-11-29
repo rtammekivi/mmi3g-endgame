@@ -62,5 +62,3 @@ tables. Left: the parked bodies in `layout/iofs-pfs.park`. The code is QNX GCC 2
 - `libpdiparser`: the bodies in `layout/libpdiparser.park`.
 - `libthirdparty_qdb_icu`: two collation functions in `layout/libthirdparty_qdb_icu.park` (near-miss C in
   `collation.c`).
-- `deva-ctrl-hbfab`: `find_version`, from QNX 6.3.2's shipped 2.95 `cc1`, which no source shape reproduces on the
-  branch compiler.

@@ -268,12 +268,11 @@ each has a file of its own for build facts and parked functions (`PSSBSSProcess.
   leaves `-fcall-used-pr` through `ccsplice.py`. The option strings of a global `char *[]` initializer come out in
   reverse order in `.rodata`, as in the firmware.
 - QNX 6.3.2's shipped 2.95 `cc1` (built by Red Hat 8.0's GCC 3.2) and `$GCC_2_95_3` produce
-  the same code for every Harman binary but one: deva-ctrl-hbfab's `find_version` (`pcidma_fpga.c`, `-O2`)
-  allocates registers differently, whatever the host compiler (GCC or clang) or its `-O`/float flags. The shipped
-  `cc1` predates the branch's `loop.c` biv-chain fix: when a biv is folded into a giv of another, it copies the next
-  list entry over it (`*bl = *bl->next`, as FSF 2.95.3) and so skips that biv's initial value, and `&tab->b[6]` stays
-  unreduced. No source shape reproduces it and the compiler is not patched, so deva-ctrl-hbfab builds with `$GCC_2_95_3`
-  and parks that function (`deva-ctrl-hbfab.md`).
+  the same code for every Harman binary but one: deva-ctrl-hbfab's `find_version` (`pcidma_fpga.c`, `-O2`). The
+  shipped `cc1` predates the branch's `loop.c` biv-chain fix: when a biv is folded into a giv of another, it copies
+  the next list entry over it (`*bl = *bl->next`, as FSF 2.95.3) and so skips that biv's initial value, and
+  `&tab->b[6]` stays unreduced. That function is the branch's output with `-fno-strength-reduce`, which the build
+  splices in with `ccsplice.py` (the rest of the unit changes under that flag).
 - GCC 3.4.4 (`$GCC_3_4_4`) is FSF; the QNX 3.3.5 scheduler patches make no difference here, and 3.4.6 gives
   the same code.
   It is configured with `gcc_cv_as_leb128=yes` (`HAVE_AS_LEB128`, `.uleb128` in debug and EH output, as in the
