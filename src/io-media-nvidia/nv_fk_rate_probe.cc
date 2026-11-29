@@ -1,5 +1,6 @@
-/* asmtree-cflags: -gcc=q3.3 -O2 -fomit-frame-pointer -frename-registers -fno-strict-aliasing -fno-strict-aliasing */
-/* asmtree-syms: __floatdisf=0x08295080 __fpscr_values=0x0837a6b4 */
+/* asmtree-cflags: -gcc=q3.3 -O2 -fomit-frame-pointer -frename-registers */
+/* asmtree-syms: FUN_08295080=0x08295080 __fpscr_values=0x0837a6b4 */
+__asm__(".set __floatdisf, FUN_08295080");
 struct fk_clock {
     virtual void c0();
     virtual void c1();
@@ -18,7 +19,7 @@ struct fk_src {
     void *listener;
     int id;
     int started;
-    long long last_time;
+    union { long long last_time; int last_time_i; };
     char pad3[8];
     long long last_pos;
     double max_drift;
@@ -43,8 +44,8 @@ void fk_rate_probe(fk_src *s)
         long long t = pos;
         long long d = t - s->last_pos - delta;
         if (d > 900) {
-            float r = (float)d / (float)delta;
-            float v = (int)(r * 10000.0);
+            double v = (float)d / (float)delta;
+            v = (float)(int)(v * 10000.0);
             if (v > s->max_drift)
                 s->max_drift = v;
         }
