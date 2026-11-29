@@ -58,6 +58,7 @@ int GCFStruct_CountListElements(struct gcf_fv *fv, unsigned *count);
 void *internStarRec_PAL_calloc(int n, int size);
 void internStarRec_PAL_free(void *p);
 int iofsmediabt_devio_mount_3gp(struct mediafs_dev *dev);
+int str2ConnState_3gp(const char *s);
 
 static devctl_fn *devctl_3gp;
 
@@ -99,6 +100,13 @@ int GCFStruct_GetIntList(struct gcf_msg *msg, const char *name, unsigned *count,
 		e = e->next;
 	}
 	return 0;
+}
+
+int str2ConnState(const char *s)
+{
+	if (strcmp(s, "CONNECTION_STATE_CONNECTED") == 0)
+		return 1;
+	return str2ConnState_3gp(s);
 }
 
 void *xmlBufferCreate(void)
@@ -181,6 +189,11 @@ static int devctl_3gh(struct mediafs_dev *dev, void *path, void *msg, int dcmd, 
 		o->flags = s.flags & 3;
 		o->changed = s.changed;
 		o->length = s.length;
+		if (o->length == 0 && o->state != 0) {
+			n = 0;
+			if (devctl_3gp(dev, path, msg, 0xe6b, 0, 0, &n) == 0 && n > 0)
+				o->length = n;
+		}
 		o->pos = s.pos;
 		o->mode = (s.flags & 3) ? 2 : 1;
 		return 0;
@@ -218,6 +231,7 @@ static int devctl_3gh(struct mediafs_dev *dev, void *path, void *msg, int dcmd, 
 			memmove(url + 4, p, strlen(p) + 1);
 		return 0;
 	case 0x40010e8b:
+	case 0x80010e8a:
 		return ENOTSUP;
 	}
 	return devctl_3gp(dev, path, msg, dcmd, data, nbytes, ret);

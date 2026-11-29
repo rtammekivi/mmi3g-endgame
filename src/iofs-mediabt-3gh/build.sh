@@ -44,17 +44,25 @@ i=1
 for name in "${objects[@]}"; do
     case $name in
         slog) inputs+=(port3gh.o "${libs[@]}" "$base/objs/slog.o") ;;
-        devio)
-            sh4-unknown-linux-gnu-objcopy --redefine-sym iofsmediabt_devio_mount=iofsmediabt_devio_mount_3gp \
-                "$base/objs/devio.o" devio.o
-            inputs+=(devio.o)
-            ;;
         *) inputs+=("$base/objs/$name.o") ;;
     esac
     inputs+=("$base/units/unit$i.o")
     i=$((i + 1))
 done
-sh4-unknown-linux-gnu-nm devio.o | grep -q ' T iofsmediabt_devio_mount_3gp$'
+for sym in iofsmediabt_devio_mount str2ConnState; do
+    found=0
+    for i in "${!inputs[@]}"; do
+        f=${inputs[$i]}
+        case $f in port3gh.o | *.so | *.so.*) continue ;; esac
+        sh4-unknown-linux-gnu-nm "$f" | grep -q " T $sym\$" || continue
+        copy=3gp-$(basename "$f")
+        [ "$f" = "$copy" ] || cp "$f" "$copy"
+        sh4-unknown-linux-gnu-objcopy --redefine-sym $sym=${sym}_3gp "$copy"
+        inputs[$i]=$copy
+        found=$((found + 1))
+    done
+    [ $found -eq 1 ] || { echo "$sym: defined in $found objects" >&2; exit 1; }
+done
 
 "$ld" -EL -m shlelf_nto -shared -soname libiofsmediabt.so -z now -z nocombreloc -o linked.so \
     "$base/crti.o" "$base/crtbegin.o" "${inputs[@]}" "$base/crtend.o" "$base/crtn.o"

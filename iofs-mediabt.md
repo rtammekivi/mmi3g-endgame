@@ -480,6 +480,11 @@ Both `io-fs-media` binaries were disassembled and compared function by function 
   - the ten libxml2 writer functions: stubs that fail (null, -1). Their only caller is the `DCMD_MEDIA_GET_XML`
     arm (0x40010e8b, player capabilities), which the wrapper below answers with 48 before the module sees it;
     nothing in our io-media or mme-becker issues it or `SET_XML`.
+  - `str2ConnState`: `CONNECTION_STATE_CONNECTED` (the only connected name our stack's event carries) gives 1,
+    the value of `CONNECTION_STATE_CONNECTED_STREAM_CTRL`; every other name goes to the original (renamed
+    `str2ConnState_3gp` in a copy of its unit: `DISCONNECTED` 0, `CONNECTED_STREAM_CTRL` 1, `CONNECTED_STREAM` 2,
+    `CONNECTED_CTRL` 3, anything else 0). The module only tests the value for zero (event, `_GetConnectionState`
+    answer) and stores it at state + 0x8e0.
   - `iofsmediabt_devio_mount`: the original (renamed `iofsmediabt_devio_mount_3gp` in a copy of `devio.o`) behind
     a wrapper that first puts `devctl_3gh` in front of the device's devctl callback (device + 0x5c).
 - `devctl_3gh` translates the device-control revision the 3G High mediafs layer of io-media speaks (the one
@@ -487,13 +492,13 @@ Both `io-fs-media` binaries were disassembled and compared function by function 
 
   | code from io-media | answer |
   | --- | --- |
-  | 0x40180e12 status, 24 bytes | the module's `PLAYBACK_STATUS` (0x40400e19) repacked: `+0` total tracks, `+4` track index, `+8` state byte (0 stopped, 1 playing, 2 paused: the module's values), `+9` flags (1 forward, 2 backward seek), `+10` change count (16 bits), `+12` length, `+16` position, `+20` 2 while seeking, else 1 (`iofs-ipod`'s `mode`). The module's error is passed on |
+  | 0x40180e12 status, 24 bytes | the module's `PLAYBACK_STATUS` (0x40400e19) repacked: `+0` total tracks, `+4` track index, `+8` state byte (0 stopped, 1 playing, 2 paused: the module's values), `+9` flags (1 forward, 2 backward seek), `+10` change count (16 bits), `+12` length (when the module has 0 and is not stopped: `DCMD_MEDIA_DURATION`, 0xe6b, whose value comes back in the reply-length word; the module keeps the item attributes until a track or state event marks them stale), `+16` position, `+20` 2 while seeking, else 1 (`iofs-ipod`'s `mode`). The module's error is passed on |
   | 0x40010e13 shuffle, 0x40010e15 repeat | the module's answer; when it fails (AVRCP <= 1.3, no answer, phone error) one byte 0 and result 0 |
   | 0x40010e64-67, 0x40010e6a metadata | the module's answer; when it fails an empty string and result 0 |
   | 0x40010e68, 0x40010e6d | empty string, result 0 (the module has no such code) |
   | 0x40300e69 | zeroed buffer, result 0 |
   | 0x40010e6e stream device | the module's `wms:<node directory><device>` with everything between `wms:` and `/dev/` removed; `wms:/dev/wms/player10` when the module fails |
-  | 0x40010e8b | 48 |
+  | 0x40010e8b `GET_XML`, 0x80010e8a `SET_XML` | 48: `SET_XML` sends `_GetAddressedPlayer`/`_SetAddressedPlayer` (8208, 8310) without a version check, `GET_XML` needs the writer |
   | anything else (0xe0a, 0xe0c-0xe0f, 0x80010e14/16, ...) | the module's handler unchanged |
 
   Length and position are passed as the stack reports them in `MEDIA_EV_POSITION_CHANGED`; the track index only
@@ -513,7 +518,8 @@ the three Harman libraries) are what `PSSBSSProcess` of the image carries too.
   without it the card has no module and the start below does nothing. efs-system has no library directory, and
   new files can only go into existing directories.
 - `PSSBSSProcess.sh` starts it only while `/HBpersistence/a2dp_avrcp` exists and the module file is there: after
-  starting the stack, in the background, `waitfor /dev/scp_pss 60`, then `LD_LIBRARY_PATH=/mnt/efs-system/usr/sbin:...
+  starting the stack, in a background subshell, `cd /` (the module opens `dev/scp_pss` relative to the working
+  directory), `waitfor /dev/scp_pss 60`, then `LD_LIBRARY_PATH=/mnt/efs-system/usr/sbin:...
   /sbin/io-fs-media -d mediabt,verbose=5`. No `device=` (see above), no `mount=` (the default `/fs/avrcp%#` gives
   `/fs/avrcp0`), no `events` (3G+ starts it without; it would enable `READ_EVENTS` and the track index).
 - Switch on: `touch /HBpersistence/a2dp_avrcp`, reboot. Off: `rm /HBpersistence/a2dp_avrcp`, reboot.
@@ -530,3 +536,33 @@ the three Harman libraries) are what `PSSBSSProcess` of the image carries too.
   `media_name` list), then `<instance>_SetEventDestination`, `_GetConnectionState` (a connected state),
   `_GetRole` (`MEDIA_ROLE_PLAYER`), `_GetMediaState` and `_GetDeviceInfo` (`version` <= 0x103 keeps it off the
   browsing calls), and send `MEDIAPLAYER_EV_CONNECTIONSTATE` when a phone connects later.
+
+### Against the 3G High stack
+
+The stack side is `PSSBSSProcess.md`, "Media service calls for iofs-mediabt" (instance `MediaPlayer`).
+
+- Calls nobody answers there (`_GetItemList`, `_GetListPlayerSettingAttributes`, `_GetListPlayerSettingValues`,
+  `_PlayItem`, `_ChangePath`, `_SetBrowsedPlayer`, `_GetAddressedPlayer`, `_SetAddressedPlayer`,
+  `_GetCapabilities`) would each hold the driver mutex for 30 s. With `version` 0x103 from `_GetDeviceInfo`:
+  - the timer's `mediaBt_GetPlayerList` and `mediaBt_GetAddressedPlayer` (9040, 9080) are behind `version >
+    0x103` (`timer.c`);
+  - the readdir callback (5d90: `SetBrowsedPlayer` 5ddc, `ChangePath`, `BrowseFolder`), the second directory
+    callback (6024: 607c, 6104), `iofsmediabt_getItemAttr` (61b0: 6270) and `PLAY` with a uid (`PlayItem` 6fa2)
+    each test `version > 0x103` first (5dc0, 6052, 6254, 6f54) and skip the call;
+  - `GET_XML` (`GetCapabilities` 7aa6) and `SET_XML` (8208, 8310) are answered by the wrapper and never reach
+    the module;
+  - commands 15, 16 and 19 are not loaded as a command number anywhere in the driver unit; 18 (`_GetStreamInfo`)
+    only in `INFO_STREAM` (0x40100e72), which io-media does not issue and the stack answers anyway.
+  So no unanswered call is left on a path the mount, the events or io-media's device controls take.
+- `MEDIA_EV_POSITION_CHANGED` with `track_length` 0 stores 0 at state + 0x8e8 on every event, and nothing else
+  writes that field (the `duration` of `_GetItemAttributes` stays a string in the attribute buffer): the status
+  length would always be 0, hence the `DCMD_MEDIA_DURATION` fill above.
+- `MEDIA_EV_TRACK_CHANGED` without `uid` is logged as an invalid parameter and still marks the attributes stale
+  and sends the pulse. The events the stack never sends only mean shuffle/repeat are read by devctl, not pushed.
+- Names the module does not know: `MEDIA_RESULT_ABORTED` reads as 0 (`NOT_ALLOWED`, a failed call for the
+  settings and metadata arms, which the wrapper turns into off/empty); `MEDIA_STATE_SEEKING` reads as 0
+  (unknown), which the status reports as playing at speed 1000; `MEDIA_RESULT_NOT_SUPPORTED` for the two stream
+  calls only makes `INFO_STREAM` return 48. None of them is looked at by the connection check: the mount depends
+  on the six calls being answered at all, on a non-zero connection state and on `MEDIA_ROLE_PLAYER`.
+- `_GetDeviceInfo` gives an empty `address`: the info XML's `serial` is then `f:/dev/wms/player10-d:<unit>` (the
+  module's form without an address), not the phone's address.

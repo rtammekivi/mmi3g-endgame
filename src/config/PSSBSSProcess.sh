@@ -13,6 +13,7 @@ fi
 AVRCP=/mnt/efs-system/usr/sbin
 if test -a /HBpersistence/a2dp_avrcp && test -a $AVRCP/iofs-mediabt.so ; then
     (
+        cd /
         waitfor /dev/scp_pss 60
         LD_LIBRARY_PATH=$AVRCP:/usr/lib:/lib:/lib/dll:$LD_LIBRARY_PATH /sbin/io-fs-media -d mediabt,verbose=5
     ) &
