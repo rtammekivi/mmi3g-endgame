@@ -91,6 +91,16 @@ struct mediabt_playback {
 	void					*events;
 };
 
+struct mediabt_dirpos {
+	int						_unk0;
+	int						offset;
+};
+
+struct mediabt_stat {
+	char					_pad0[0x14];
+	int						mode;
+};
+
 struct uid_string {
 	struct uid_string		*next;
 	int						size;
@@ -115,7 +125,9 @@ struct mediabt_dev {
 	char					player_name[0x40];
 	char					_pad8[0x188 - 0x148];
 	int						present;
-	char					_pad5[0x214 - 0x18c];
+	int						depth;
+	unsigned				path[32];
+	int						nitems;
 	struct uid_string		*uid_strings;
 	int						uid_counter;
 	char					_pad6[0x321 - 0x21c];
@@ -305,6 +317,10 @@ void iofsmediabt_completion_callback(void);
 void free_uid_strings(struct mediabt_dev *dev);
 int mediaBt_GetPlayerList(struct mediabt_dev *dev);
 int mediaBt_GetAddressedPlayer(struct mediabt_dev *dev, char *id, int size);
+int mediaBt_SetBrowsedPlayer(struct mediabt_dev *dev);
+int mediaBt_ChangePath(struct mediabt_dev *dev, int up, const char *uid);
+int mediaBt_BrowseFolder(struct mediabt_dev *dev, struct mediabt_dirpos *pos, int scope, int offset, unsigned count,
+	int *n, int *more);
 int mediaBt_SetAddressedPlayer(struct mediabt_dev *dev, const char *id);
 int mediaBt_PlayItem(struct mediabt_dev *dev, int scope, const char *uid);
 int mediaBt_GetCapabilities(struct mediabt_dev *dev, void *writer);

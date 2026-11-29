@@ -94,6 +94,7 @@ Boundaries read from literals that `.rodata` holds twice, from `@GOTOFF` calls a
   clearing loop has an index of its own). The object has to grow in
   address order (`mediaBt_BrowseFolderCreateMsg` at ee7c next), since the later `mediaBt_*` functions share its literals.
 - `devio.c`: the whole devio unit.
+- `nowplaying.c`: `iofsmediabt_readnowplaying` (6024) and `iofsmediabt_stat` (6194) of the driver unit.
 - `pulse.c`: `iofsmediabt_pulse` of the driver unit (one `return` behind the `if`: two give the stack adjustment
   before the test).
 - `driver.c`: the start of the driver unit, `iofsmediabt_sendcmdGCF` and `iofsmediabt_info`. The unit's functions
@@ -313,6 +314,22 @@ Read from asm (the `str2*` tables, the driver unit):
   `alternatives buffer too small` when one does not fit); otherwise both are empty. `mediaBt_GetCapabilities(dev,
   writer)` writes the capabilities (`no capablilities available` when it does not give 3). With a buffer the text
   is copied (`min(use, nbytes)` bytes) and ended at `min(use, nbytes - 1)`; the return value is the text length + 1.
+- `iofsmediabt_readnowplaying(dev, handpath, pos, count)` (6024, verified): 0 with version <= 0x103. When the
+  state's addressed player id (0x14) is set and differs from the slot's `player_id`: log `now playing requested
+  for playerId=%s but current playerId=%s`, `errno = ENOENT`, -1. When the browsed player is another slot:
+  `mediaBt_SetBrowsedPlayer(dev)`, and any result but 3 or 2 gives `ENOENT`, -1. `pos->offset + count > 0x100`
+  gives 0. Then `mediaBt_BrowseFolder(dev, pos, 1, pos->offset, count, &n, &more)` (scope 1, now playing): 3 gives
+  `n`, anything else `no more entries in now playing` and 0.
+- `iofsmediabt_stat(dev, handpath, st)` (6194, verified): for the root (`handpath[0] == 0`) the mode at `st + 20`
+  becomes 0x416d (a directory, 0555); always 0.
+- `iofsmediabt_readdir(dev, handpath, pos, count)` (5d90, from `readdir.c`, which has the original's instructions):
+  0 with version <= 0x103; `mediaBt_SetBrowsedPlayer` when another slot is browsed (not 3: `ENOENT`). The handle
+  path is leaf first (`handpath[0]` the depth, `handpath[depth]` the root; a zero there returns 0), the device keeps
+  the browsed path root first (`dev + 0x18c` the depth, `dev + 0x190 + 4 * level`). It goes up
+  (`mediaBt_ChangePath(dev, 1, "")`) while the depth is above 32, finds the common prefix, goes up to it and down
+  (`mediaBt_ChangePath(dev, 0, uid)`) level by level; a failed step sets the browsed player to -1 and gives
+  `ENOENT`. With `dev + 0x210` (the folder's item count) above `pos->offset` it clips `count` to the rest and
+  returns the count of `mediaBt_BrowseFolder(dev, pos, 0, pos->offset, count, &n, &more)`, else 0.
 - `iofsmediabt_pulse` (8894, verified, `pulse.c`): the notify pulse handler logs `iofsmediabt: notifying` at level
   7 and calls `iofsmediabt_control_notify(dev->playback)` when the playback node exists.
 - The options (`iofsmediabt_mount`, 9170, read from asm): the state is `calloc(1, 0x908)`; four devices from
@@ -345,6 +362,14 @@ Read from asm (the `str2*` tables, the driver unit):
     before that arm. Writing the disconnected arm as an early `if (!connected) { ...; return 0; }` is worse
     (2180).
 
+- `iofsmediabt_readdir` (5d90, 660 bytes; `readdir.c` gives 660 with 53 words different): every instruction is the
+  original's, but `dev` and the level counter `i` have each other's register (r9/r10 against r10/r9), and the
+  scratch registers of the three error exits follow from that. Global allocation ranks `dev` (20 references, live
+  over 158 instructions) just ahead of `i` (20 references, 242 instructions, set at the top because the `depth >
+  32` loop lies between it and its loop); the original ranks `i` first. Ruled out: `while`/`for` forms of the three
+  loops (same code or other code), the version test as an enclosing `if`, a local copy of the device pointer
+  declared behind `i`, a `do { } while (0)` around the log, a second variable copied into `i` (CSE folds the
+  constant and the loop's entry tests go).
 - `iofsmediabt_devctl` (6b7c, 7448 bytes with `wms_build_xml` inlined; `devctl.c` gives 7488). With the object
   line `object devctl .text 00006b7c 00008894 .rodata 00013600 00013d8c` and the strings lines `devctl 1320c
   "handpath[%d]: 0x%x"`, `13100 "device"`, `13108 "type"`, `130f0 "media"`, `130f8 "AVRCP"`, `13120 "name"`, `13158
@@ -410,6 +435,14 @@ Read from asm (the `str2*` tables, the driver unit):
 - `cmp/hs count,j` with the branch reversed is `j < count` with `int j` and an `unsigned count`; an `unsigned j`
   against an `int` count gives `cmp/hi j,count`.
 
+- Block order follows the return predictions: `return -1;` (a negative constant) marks its arm unlikely and moves
+  it out of line, a `return` of a variable does not, and any other return that is not the function's last block is
+  an early return and predicted taken. An error arm that sits in line and still loads -1 straight into r0 is
+  `return ret;` with `int ret = -1` set once at the top (`iofsmediabt_readnowplaying`, `iofsmediabt_readdir`).
+- `add #4,r15` kept between a log call and the `mov #0,r0` of a `return 0;` in the same arm: the log stands in a
+  `do { } while (0)` (`iofsmediabt_readnowplaying`).
+- `mov #0,r0` ahead of the test in a leaf function: two `return 0;`, the first in the `if` (`iofsmediabt_stat`);
+  one `return 0` behind the `if` loads r0 last.
 - An addressable scalar is a pseudo wrapped in `ADDRESSOF` until after the first CSE pass: a constant assigned to it
   goes through a register of its own (`mov #0,r9` kept for later zero stores), and it gets its frame slot behind
   every array, also those of inlined functions, in the order the address uses appear.
