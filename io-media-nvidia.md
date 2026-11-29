@@ -73,9 +73,6 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
 
 ## Parked
 
-- `FUN_08046180` (mediafs info poll, `src/io-media-nvidia/park/mediafs_poll.c`): identical but for one register. The
-  original keeps `(attr >> 2) & 1` in r10 and loads `sub.flags` before `attr`; `|=`, `x = x | y`, `y | x`, a bitfield
-  source or destination and a local `sub` pointer all compute it in r0 after the load.
 - `FUN_08049240` (mediafs attach input, `src/io-media-nvidia/park/mediafs_attach_input.c`): identical but for one
   move. The original copies the `mfs_tick` result into r9 (`mov r0,r9`) before comparing it with -1; a variable for it,
   `rc = tick; if (rc != -1) rc = signal;` and an inline helper around both calls all either drop the copy or take an
