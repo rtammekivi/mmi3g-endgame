@@ -496,6 +496,10 @@ SBC decode → mixer route (`dsp_mixer_route.cc`, `nv_set_routes`) → DSP outpu
     - A 64 KB block is larger than the ring if the DSP's init reply gave a smaller size (`min(a, b)`, not
       known statically). The ring write then publishes a partial type-1 packet and waits. A DSP that waits for
       whole packets would deadlock with it: the DSP waits for the rest, the writer for space.
+    - That size is set by the codec init (`FUN_08145f40`, parked C in `dsp_ti_codec_init.cc`): command 0x4000/2
+      with the caller's config word, then ring size = `min(a, b)` of the two reply words. The ring masks
+      (`size / 4 - 1`, `size - 1`) only work for a power of two. The ring sits at DSP address `ch + 32`, and
+      command 0x4000/29 with the channel follows the attach.
   - Starting a BT track (`FileAudio`, from the C++):
     - Ctor (`nv_file_audio_ctor.cc`): `running = 0`, `pts = MAX`, `speed = 1.0`; `start`, `saved`, `sink`,
       `started` and `next_arg` are left uninitialized. It registers "FileAudio#%p" with the profiler and creates
