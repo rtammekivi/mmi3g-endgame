@@ -386,6 +386,7 @@
 080d7860 src/io-media-nvidia/mpadec_data.cc
 080d7bc0 src/io-media-nvidia/mpadec_tcf.cc
 080d8060 src/io-media-nvidia/nv_lpcm_dsp_ctor.cc .gcc_except_table=0837b728
+080d82e0 src/io-media-nvidia/lpcmdec_configure.cc
 080d83a0 src/io-media-nvidia/lpcmdec_data.cc
 080d85c0 src/io-media-nvidia/nv_lpcm_dsp_create.cc .gcc_except_table=0837b738
 080d8700 src/io-media-nvidia/lpcmdec_tcf.cc
