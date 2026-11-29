@@ -444,7 +444,8 @@ noted. Halfword and line counts are the size of the difference.
   + product` lands in a fresh register. The original ties the post-loop sum to the product (`mov.l =bt_glob,r1; add
   r1,r2`), which frees r3 for the zero in the `bf.s` slot; ours ties it to the base. `(bt_glob.conn + i)->`,
   `(i + bt_glob.conn)->`, a `c = &bt_glob.conn[i]` pointer and `c = bt_glob.conn; c[i]` for the final stores are
-  further off (54).
+  further off (54). `for (;;)` with a `break`, `while ((q = ...)->next != q)` and `q != q->next` don't move the
+  product either.
 - bt_timerHwInit (081ebb14): six list heads at `d_083d6d6c` are initialised with `prev` stored through a per-list
   pointer and `next` through the base (`@(8k,r2)`); direct `q[k]` stores use the base for both.
 - bt_hciReqFind (081ec3c4): the inlined request compare keeps its result in r0 and loads both type bytes before
@@ -484,6 +485,7 @@ noted. Halfword and line counts are the size of the difference.
 - bt_secModeSet (081f3744): registers match with `op->busy` stored before `op->arg` (as in its twin bt_secOpQueue5),
   but sched2 puts `op->arg` after the `cmp/eq #4` and loads the `bt_glob` base for `f20d8` after the branch instead of
   before it. 480 orders of the four stores and the mode select, `g->` vs `bt_glob.`, did not change it.
+  A ternary, stores in both arms, `v = 3; if (mode == 4) v = 1;` and the inverted test are 10-47 off.
 - bt_chSendMsc (081f45f8): the original keeps the frame length (1, or 8 with a parameter block) in r11, set in the
   `dl_pop` and `le16_put` delay slots, and only afterwards takes r11 for `&c->f51`; ours folds the length into
   constants and holds `&c->f51` in r11 from the start. The length as char/short/unsigned, set before or after the pop,
@@ -562,7 +564,8 @@ noted. Halfword and line counts are the size of the difference.
 - bt_hciInqStep (081ed074): matches up to sched2, which puts the `add #4,r0` for `inqLen` after the third LAP byte
   store instead of before it. Indexed stores, `lap >> 8` and `bt_glob` vs `g->` for the length bytes give the same
   order. A `q = &g->inqLen` source pointer set before any of the three LAP stores (`q[0]`/`q[1]` or `*q++`) is 19 or
-  more off.
+  more off. In `.sched2` the `add #1,r3` for the third store outranks `add #4,r0`: the inqLen load depends on the
+  third (char) store, so the store chain is one longer; the original must have the load independent of it.
 - obex_chSendFinal (081e4a64, 1 instruction: an `extu.b` of `op` the original keeps), obex_chLimit (081e4ba4: the
   original reloads the flags byte for each test).
 - btmgr_writeSupervisionTimeout (08200fc4, 1 instruction): the `req.buf` store is scheduled before the last buffer
