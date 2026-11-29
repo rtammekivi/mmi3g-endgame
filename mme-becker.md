@@ -347,5 +347,3 @@ cobjects. "N/M off" counts differing halfwords of the function's M.
   `mp_mul_d`/`mp_sub_d` wrappers through a temporary, took the digit loops in `mp_copy` out for memcpy/memset and the
   zeroing out of `mp_clear`; `mp_div` is 0.32's `BN_MP_DIV_SMALL` one; `mp_exptmod` is Gracenote's own
   left-to-right binary Montgomery ladder.
-- `tea128.c` (081537c0-08153fdf, not tried): Gracenote's own TEA code, no public source. `tea128_encrypted_size` and
-  `tea128_unencrypted_size` are leaves next to non-leaf statics (`-leaf=`).
