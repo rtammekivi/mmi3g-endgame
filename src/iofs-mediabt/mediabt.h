@@ -49,6 +49,24 @@ struct mediabt_dev {
 	struct mediabt			*bt;
 };
 
+struct device_info {
+	char					name[0x400];
+	int						result;
+	char					address[0x400];
+	int						version;
+};
+
+struct player_setting {
+	int						attrib;
+	int						value;
+	int						result;
+};
+
+struct media_role {
+	int						role;
+	int						result;
+};
+
 struct media_device {
 	const char				*name;
 	int						type;
@@ -112,7 +130,9 @@ int GCFCreator_Create(struct gcf_msg *msg, char **text);
 int GCFStruct_GetNextFV4Name(struct gcf_fv *fv, const char *name, struct gcf_fv **found);
 int GCFStruct_GetIdentifier(struct gcf_msg *msg, const char *name, char **value);
 int GCFStruct_GetString(struct gcf_msg *msg, const char *name, char **value);
-int GCFStruct_GetInteger(struct gcf_msg *msg, const char *name, int *value);
+int GCFStruct_GetInteger(struct gcf_msg *msg, const char *name, int **value);
+int str2mediaResult(const char *s);
+int str2MediaRole(const char *s);
 int addDevice(char *name, int type);
 int str2MediaType(const char *s);
 int str2ConnState(const char *s);
