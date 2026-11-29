@@ -91,8 +91,11 @@ Boundaries read from literals that `.rodata` holds twice, from `@GOTOFF` calls a
 - `event.c`: `free_uid_strings`, `processMsgEVNT`.
 - `reader.c`: `sGCF_ReaderThread`.
 - `players.c`: `iofsmediabt_completion_callback`, `mediaBt_GetPlayerListCreateMsg`, `mediaBt_GetPlayerList` (its
-  clearing loop has an index of its own). The object has to grow in
-  address order (`mediaBt_BrowseFolderCreateMsg` at ee7c next), since the later `mediaBt_*` functions share its literals.
+  clearing loop has an index of its own), `mediaBt_BrowseFolderCreateMsg`.
+- `changepath.c`, `setbrowsed.c`, `playitem.c`, `capabilities.c`, `addressed.c`: `mediaBt_ChangePath`,
+  `mediaBt_SetBrowsedPlayer`, `mediaBt_PlayItem`, `mediaBt_GetCapabilities`, `mediaBt_SetAddressedPlayer` and
+  `mediaBt_GetAddressedPlayer`, each behind its `CreateMsg`. The literals they share with `players.c` are listed in
+  the strings file.
 - `devio.c`: the whole devio unit.
 - `test.c`: `iofsmediabt_test` (912c, the driver's test callback: logs `test function called`, returns 0).
 - `nowplaying.c`: `iofsmediabt_readnowplaying` (6024) and `iofsmediabt_stat` (6194) of the driver unit.
@@ -190,6 +193,31 @@ Verified (the functions are in C):
 
   Any other event name is only logged at level 6 (`received event %s`).
 - `free_uid_strings(dev)` frees the list at `dev+0x214` (`next`, `size`) and clears it.
+
+- The `mediaBt_*` calls (all in C but `mediaBt_BrowseFolder`) build their message themselves, write it with
+  `sss_write`, wait 30 s and read `pRespGcfStruct` before posting `gSemaParseRespReady`. Each returns 5 when the
+  message cannot be built, written or parsed, 6 on the timeout, else `str2mediaResult(result)` (3 is success; any
+  other value is logged and returned without reading further fields):
+  - `mediaBt_ChangePath(dev, up, uid)`: up (1) at depth <= 0 and down (0) at depth >= 31 log and return 0 without
+    a call. `_ChangePath direction=<getStrDirection(up)> uid='<uid>' uid_counter=<dev + 0x218>`; the answer's
+    `num_items` (integer) goes to `dev + 0x210`; up decrements the depth, down increments it and stores the `uid`
+    pointer (not a copy) at `path[depth]`.
+  - `mediaBt_SetBrowsedPlayer(dev)`: `_SetBrowsedPlayer player_id='<slot player_id>'`; needs `num_items`,
+    `uid_counter` (integers) and the list `folder_list`; stores both, sets the depth to the number of
+    `folder_list` elements and the state's browsed player to the slot number.
+  - `mediaBt_PlayItem(dev, scope, uid)`: `_PlayItem scope=<scope2GCF(scope)> uid='<uid>' uid_counter=<dev +
+    0x218>`; only `result` is read.
+  - `mediaBt_GetCapabilities(dev, writer)`: `_GetCapabilities player_id='<slot player_id>'`; the list
+    `capability_list` holds identifier pairs `capability`/`status`. Per element it writes
+    `<name status="value"/>` with the lower-cased rest of both identifiers behind `MEDIA_CAPABILITY_` and
+    `MEDIA_CAPABILITY_STATUS_` (lower-cased in place in the reply). An identifier not longer than its prefix is
+    logged (`capability string too short`) and the element is written with the previous element's two pointers
+    (null for the first). A pair with a missing or non-identifier field is skipped and makes the result 5.
+  - `mediaBt_SetAddressedPlayer(dev, id)`: `_SetAddressedPlayer player_id='<id>'`; only `result`.
+  - `mediaBt_GetAddressedPlayer(dev, buf, size)`: `_GetAddressedPlayer` without parameters; `player_id` (string)
+    is copied with `strncpy(buf, id, size)`, one longer than `size` gives 5 (`string buffer too small`).
+  - `mediaBt_BrowseFolderCreateMsg(dev, scope, start, num, text)`: `_GetItemList scope=<scope2GCF(scope)>
+    start_item_num=<start> num_items=<num>`.
 
 - `iofsmediabt_sendcmdGCF(dev, cmd, data, nbytes)` is `send_CMD(dev, cmd, data, nbytes, 1)`: 0, or -1 after
   logging `iofsmediabt: error, dcmd %08X returned %d` at level 5.
@@ -414,12 +442,18 @@ Read from asm or from near-miss C (the `str2*` tables, the driver unit):
   arms have the original's instructions with other scratch registers and some stores on the other side of a call
   (`ret = 0` in `READ_EVENTS`).
 
-- `mediaBt_BrowseFolderCreateMsg(dev, scope, start, num, text)` (ee7c, 652 bytes, next in `players.c`): the
-  `mediaBt_GetPlayerListCreateMsg` template with `scope2GCF(scope)` and the lines 3438, 3443, 3449, 3454, 3459,
-  3465 gives 640 bytes. It is not the same chain: a failed source address skips `GCFCreator_Create` (the log is
-  followed by the free; 644 bytes with the rest of the chain nested in that `else`), the failure logs of `scope`
-  and `num_items` lie in line behind their calls and those of the destination and `start_item_num` behind them,
-  and `dev` is in r9 with `ret` in r10 (ours the other way round).
+- `mediaBt_BrowseFolder` (f108, 1388 bytes; `browsefolder.c` gives 1380). With the object line `object browsefolder
+  .text 0000f108 0000f674 .rodata 000172d8 00017370` and the strings lines `browsefolder 14d8c "result"`, `171d0
+  "sss_write failed"`, `171e4 "timeout waiting for response"`, `17224 "GCFStruct_GetIdentifier %s failed"`, `17254
+  "GCFStruct_GetNextFV4Name %s failed"`, `164b0 "uid"`, `164b4 "uid_counter"` it compiles to the original's
+  instructions with one frame slot elsewhere: the list cursor `item` has the first of the thirteen spill slots
+  (32) in ours and the last (80) in the original, which costs the original four `mov #80,r0` and shifts the other
+  twelve slots by 4. Reload hands out the slots in pseudo order (`tmp`, the `pRespGcfStruct` address, the hoisted
+  `item_type` and format literals, the inlined allocator's four values, the hoisted `item_name` and `uid`, the two
+  entry pointers of strength reduction), so in the original `item` either was numbered behind the loop pass's
+  pseudos or held a hard register after global allocation and lost it in reload. Ruled out: the cursor set in the
+  `for` head or in a `while`, `i++` before `item = item->next`, `item->value` kept in a local, `tmp` set before
+  `item`.
 - `IOFSMedia_BT_shutdown` (c4b4, 540 bytes; the C in two tries came out 536): the original loads a zero into r8
   before the `internStarRec_PAL_free(pRespGcfString)` call and stores it to `thread_shutdown` after it, and loads
   the GOT addresses of `lastDevice` and `medialist` again inside the list loop. A local zero variable does not
@@ -443,8 +477,18 @@ Read from asm or from near-miss C (the `str2*` tables, the driver unit):
   pRespGcfStruct)` takes the pointer it just tested in r5.
 - The `mediaBt_*CreateMsg` functions are one template (`players.c`): locals in the order `msg`, `dest[50]`, `ret`
   (`msg = 0` is stored before the array is cleared, with a zero of its own), an `else if` chain of the
-  `GCFStruct_Add*`/`Append*` calls that each log and set `ret = -1`, then `GCFCreator_Create` in any case, and the
-  `GCFStruct_FreeGCFStruct` after the outer `if`. `char dest[50] = ""` uses the 256-byte `""` constant that
+  `GCFStruct_Add*`/`Append*` calls that each log and set `ret = -1`, and the `GCFStruct_FreeGCFStruct` after the
+  outer `if`. `GCFCreator_Create` is the last link of that chain (skipped after a failed step) in all but two:
+  `mediaBt_GetPlayerListCreateMsg` and `mediaBt_GetCapabilitiesCreateMsg` call it in any case, in an `if` of its
+  own behind the chain. `mediaBt_GetCapabilitiesCreateMsg` declares `ret` before `dest`: `dev` and `ret` have
+  nearly the same allocation priority there (7 references each, 377 against 378), and the few instructions `ret`
+  lives longer hand r8 to `dev`.
+- `mediaBt_GetCapabilitiesCreateMsg` has the four parameters of `mediaBt_GetPlayerListCreateMsg` (`dev`, two unused
+  integers, `text`) and is called with `0, 4` like it.
+- `cmp/hs len,size` with `bt` to the good arm: `size < (unsigned)StarRec_PAL_strlen(value)` with an `int size`
+  (`mediaBt_GetAddressedPlayer`); two unsigned operands give `cmp/hi` and `bf`.
+- A byte load from the `short` table of `tolower`: `*p = tolower(*p) & 0xff` (`mediaBt_GetCapabilities`); without
+  the mask the word is loaded. `char dest[50] = ""` uses the 256-byte `""` constant that
   `sendInfoGCF` emitted first: constants are shared by string length and bytes, not by array size.
 - `if (info == 0) { ret = 6; } else { ... }` and its mirror `if (info != 0) { ... } else { ret = 6; }` give the
   same blocks but other registers (`processMediaCtrl_GetItemAttributesInfo` has the first, with `ret` declared

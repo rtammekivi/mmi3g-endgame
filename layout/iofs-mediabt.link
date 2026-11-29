@@ -184,7 +184,7 @@ object call .text 0000c808 0000d330 .rodata 00016364 00016754
 object send_cmd .text 0000d5ac 0000d710
 object event .text 0000d710 0000e584 .rodata 000167b4 00017010
 object reader .text 0000e584 0000e7d8 .rodata 00017010 000170c0
-object players .text 0000e7d8 0000ee7c .rodata 000170c0 000172b8
+object players .text 0000e7d8 0000f108 .rodata 000170c0 000172d8
 object changepath .text 0000f674 0000fba4 .rodata 00017370 00017460
 object setbrowsed .text 0000fba4 00010094 .rodata 00017460 00017514
 object playitem .text 00010094 000104d0 .rodata 00017514 00017590

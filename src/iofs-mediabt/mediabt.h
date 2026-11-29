@@ -96,6 +96,17 @@ struct mediabt_dirpos {
 	int						offset;
 };
 
+struct mediabt_dirent {
+	char					*uid;
+	int						mode;
+	char					*name;
+};
+
+struct enum_name {
+	int						value;
+	const char				*name;
+};
+
 struct mediabt_stat {
 	char					_pad0[0x14];
 	int						mode;
@@ -343,6 +354,7 @@ int xmlTextWriterWriteFormatAttribute(void *writer, const char *name, const char
 int iofsmediabt_devio_mount(struct mediabt_dev *dev);
 int iofsmediabt_devio_umount(struct mediabt_dev *dev);
 int mediaBt_GetPlayerListCreateMsg(struct mediabt_dev *dev, int start, int num, char **text);
+int string2Enum(const char *name, int *value, const struct enum_name *table);
 const char *scope2GCF(int scope);
 const char *getStrDirection(int up);
 const char *getMEDIACOMMAND_GCFSTR(unsigned command);
