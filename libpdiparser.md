@@ -61,12 +61,6 @@
 - `PDIParser_GetInterface` (45 of 146): the original recomputes `&pdi_none` for the second copy and keeps the
   struct-return pointer in `r13`; ours keeps `&pdi_none` in `r13` and spills the return pointer. `= {{0}}` and a
   second zero local are worse.
-- `PDI_Create` (70 of 100): the original copies the user pointer and the two stack arguments (`encoding`, `out`)
-  into frame slots of its own; ours reads the incoming argument slots. Local copies of them coalesce away.
-- `PDI_Unescape` (128 of 166): the original computes `len > 0` once into a frame slot and uses it as the
-  precheck of the copy loop, sign-extends the character for the `switch`, and keeps unused `switch` constants.
-- `PDI_SplitValue` (227 of 264): the original keeps `ret` and `type` in frame slots; control flow follows it.
-
 - `PDI_ParseLines` (4792 of 5322 halfwords): ours is 10128 bytes against 10644, with every callee called as often
   as in the original; register allocation and frame layout differ throughout, so nothing lines up.
 

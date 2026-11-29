@@ -21,18 +21,6 @@
 	.long memcpy@PLT-(.Lplt106c+2-(.))
 	.long memcpy@PLT-(.Lplt107e+2-(.))
 	.long memcpy@PLT-(.Lplt1088+2-(.))
-== park/PDI_Create
-@half 1228 127a
-.Lplt127a:
-@half 127a 128e
-.Lplt128e:
-@half 128e 129e
-.Lplt129e:
-@half 129e 12e0
-	.long internStarRec_PAL_malloc@PLT-(.Lplt127a+2-(.))
-	.long StarRec_PAL_memset@PLT-(.Lplt128e+2-(.))
-@half 12e8 12ec
-	.long StarRec_PAL_memset@PLT-(.Lplt129e+2-(.))
 == park/PDI_ParseLines
 @half 249c 25a8
 	.align 2
@@ -122,43 +110,3 @@
 	.long StarRec_PAL_memset@PLT-(.Lplt4d44+2-(.))
 	.long StarRec_PAL_memset@PLT-(.Lplt4d52+2-(.))
 @half 4e04 4e30
-== park/PDI_SplitValue
-@half 1fe4 2086
-.Lplt2086:
-@half 2086 20b0
-.Lplt20b0:
-@half 20b0 20c4
-.Lplt20c4:
-@half 20c4 20d2
-.Lplt20d2:
-@half 20d2 20dc
-.Lplt20dc:
-@half 20dc 21b8
-.Lplt21b8:
-@half 21b8 21dc
-	.long StarRec_PAL_memset@PLT-(.Lplt2086+2-(.))
-	.long internStarRec_PAL_malloc@PLT-(.Lplt20b0+2-(.))
-	.long StarRec_PAL_memset@PLT-(.Lplt20c4+2-(.))
-	.long StarRec_PAL_memcpy@PLT-(.Lplt20d2+2-(.))
-	.long StarRec_PAL_memset@PLT-(.Lplt20dc+2-(.))
-	.long internStarRec_PAL_free@PLT-(.Lplt21b8+2-(.))
-== park/PDI_Unescape
-@half 1e98 1f1a
-.Lplt1f1a:
-@half 1f1a 1f2a
-.Lplt1f2a:
-@half 1f2a 1f34
-.Lplt1f34:
-@half 1f34 1f3e
-.Lplt1f3e:
-@half 1f3e 1f9e
-.Lplt1f9e:
-@half 1f9e 1fac
-.Lplt1fac:
-@half 1fac 1fcc
-	.long internStarRec_PAL_malloc@PLT-(.Lplt1f1a+2-(.))
-	.long StarRec_PAL_memset@PLT-(.Lplt1f2a+2-(.))
-	.long StarRec_PAL_memcpy@PLT-(.Lplt1f34+2-(.))
-	.long StarRec_PAL_memset@PLT-(.Lplt1f3e+2-(.))
-	.long StarRec_PAL_strlen@PLT-(.Lplt1f9e+2-(.))
-	.long internStarRec_PAL_free@PLT-(.Lplt1fac+2-(.))
