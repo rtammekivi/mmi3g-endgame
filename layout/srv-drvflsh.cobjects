@@ -25,5 +25,6 @@
 080601bc src/srv-drvflsh/CHBMediaDriveString.cpp .gnu.linkonce.r._ZTV19CHBMediaDriveString=080701dc .rodata=080701ec .gcc_except_table=0807244c
 08060548 src/srv-drvflsh/CHBMediaDriveSystemTime.cpp .gnu.linkonce.r._ZTV23CHBMediaDriveSystemTime=080701f4
 080605e4 src/srv-drvflsh/CHBMediaDriveVerboseOutput.cpp .rodata=08070204
+080607fc src/srv-drvflsh/DriveUpdate.cpp .rodata=08070228 .data=08072c50 .bss=08093340 .ctors=0807254c .dtors=0807257c
 08061620 src/srv-drvflsh/NDrvUpd.cpp .bss=08093830
 080618f0 src/srv-drvflsh/hbslog.c .rodata=08070818
