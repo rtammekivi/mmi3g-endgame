@@ -144,6 +144,11 @@ tables stay in the asm units until it is in.
   to `playback`, its size the length of that name).
 - `log.c`: the log unit, `wms_log` (the `add #-8` per pair in the `fr4`-`fr11` save area of its varargs prologue
   comes from `-fweb`, part of `-O3`).
+- `evqueue.c`: the event queue unit: a 32-byte header `{size, free, start, wpos, rpos, head, tail}` in front of a
+  ring, events with an 8-byte `{alen, total, next}` header. The three ring statics are `noinline` (`-O3` inlines
+  them otherwise); `add` and `readbuf` take the ring and cast it to the queue (with the queue as the parameter the
+  two copies of it swap places in `add` and the `total` store moves behind the head load in `readbuf`), and
+  `init`'s stores stand in the `buf != 0 || malloc` arm (behind an `errno` exit its registers shift by one).
 - `test.c`: `iofsmediabt_test` (912c, the driver's test callback: logs `test function called`, returns 0).
 - `nowplaying.c`: `iofsmediabt_readnowplaying` (6024) and `iofsmediabt_stat` (6194) of the driver unit.
 - `getitemattr.c`: `iofsmediabt_getItemAttr` (61b0). `iofsmediabt_sendcmdGCF`, which it calls directly, is a
@@ -583,17 +588,6 @@ Read from asm or from near-miss C (the driver unit):
   for `path[0] = 0`, ours r6 and r0. Ruled out: `while`, the reset in the `for`, a second pointer, the
   `path[0] < 32 &&` loop test of `iofs-hbextdrive`, the callback test as the enclosing `if`, an inline path
   helper (worse).
-- The event queue unit (126c0-12a68; `evqueue.c`, not built, same 936 bytes with 19 halfwords differing,
-  registers and one store order). The queue is a 32-byte header `{size, free, start, wpos, rpos, head, tail}`
-  in front of a ring; an event is an 8-byte `{alen, total, next}` header (ring offsets, `total` = 8-aligned
-  length + 8) then `{type, alen}` and the payload past the caller's first 8 bytes; `add` drops the oldest events
-  until the new one fits (ENOMEM when it never can), `readbuf` copies whole events while they fit. The ring
-  routines take the ring as a pointer of its own (`&q->ring`): with `q` alone the duplicate register and the
-  spilled `total` of `readbuf` and `add` do not appear. Left: `init` uses r2-r4 where ours takes r3-r5, `add`
-  swaps r8 (ring) and r9 (queue), `readbuf` stores `total` after the head load. Ruled out: chained
-  assignments, `sizeof`-based offsets, `len -= 32`, a nested malloc test, `(struct ring *)q`, the declaration
-  order of `add`, the order of the three updates in `readbuf`, inline helpers for dropping and reading an
-  event.
 
 - `iofsmediabt_timer` (8900, 2092 bytes; `timer.c` gives 2096 with every block in place). With the object line
   `object timer .text 00008900 0000912c .rodata 00013db8 00014124` and the strings line `timer 13b38

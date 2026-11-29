@@ -27,7 +27,7 @@ struct media_event {
 	unsigned				size;
 };
 
-static void ring_release(struct ring *r, int n)
+static __attribute__((noinline)) void ring_release(struct ring *r, int n)
 {
 	r->free += n;
 	r->rpos += n;
@@ -35,7 +35,7 @@ static void ring_release(struct ring *r, int n)
 		r->rpos -= r->size;
 }
 
-static void ring_write(struct ring *r, char *pos, const char *src, int n)
+static __attribute__((noinline)) void ring_write(struct ring *r, char *pos, const char *src, int n)
 {
 	int chunk;
 
@@ -53,7 +53,7 @@ static void ring_write(struct ring *r, char *pos, const char *src, int n)
 	}
 }
 
-static void ring_read(struct ring *r, char *pos, char *dst, int n)
+static __attribute__((noinline)) void ring_read(struct ring *r, char *pos, char *dst, int n)
 {
 	int chunk;
 
@@ -93,23 +93,24 @@ int media_event_init(struct evq **pq, void *buf, int len)
 
 	if (len == 0)
 		return EINVAL;
-	if (buf == 0 && (buf = malloc(len)) == 0)
-		return errno;
-	q = buf;
-	q->head = 0;
-	q->tail = 0;
-	q->ring.size = len - 32;
-	q->ring.free = len - 32;
-	q->ring.start = (char *)buf + 32;
-	q->ring.wpos = (char *)buf + 32;
-	q->ring.rpos = (char *)buf + 32;
-	*pq = q;
-	return 0;
+	if (buf != 0 || (buf = malloc(len)) != 0) {
+		q = buf;
+		q->head = 0;
+		q->tail = 0;
+		q->ring.size = len - 32;
+		q->ring.free = len - 32;
+		q->ring.start = (char *)buf + 32;
+		q->ring.wpos = (char *)buf + 32;
+		q->ring.rpos = (char *)buf + 32;
+		*pq = q;
+		return 0;
+	}
+	return errno;
 }
 
-int media_event_add(struct evq *q, const struct media_event *ev, unsigned short len)
+int media_event_add(struct ring *r, const struct media_event *ev, unsigned short len)
 {
-	struct ring *r = &q->ring;
+	struct evq *q = (struct evq *)r;
 	struct evhdr hdr;
 	char *p;
 	struct media_event e;
@@ -138,9 +139,9 @@ int media_event_add(struct evq *q, const struct media_event *ev, unsigned short 
 	return 0;
 }
 
-int media_event_readbuf(struct evq *q, char *buf, int size)
+int media_event_readbuf(struct ring *r, char *buf, int size)
 {
-	struct ring *r = &q->ring;
+	struct evq *q = (struct evq *)r;
 	int total = 0;
 	int n;
 
