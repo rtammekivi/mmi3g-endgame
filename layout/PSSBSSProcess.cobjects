@@ -694,6 +694,7 @@
 08101018 src/PSSBSSProcess/bths_dld_init.c
 0810114c src/PSSBSSProcess/bths.c .rodata=082efd88
 08101790 src/PSSBSSProcess/bths_xmio.c
+08101844 src/PSSBSSProcess/bths_process.c
 08101880 src/PSSBSSProcess/bths_nextField.c
 081018d4 src/PSSBSSProcess/bths_parseInfo.c
 081019e8 src/PSSBSSProcess/bths_parseImage.c

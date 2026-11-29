@@ -163,9 +163,6 @@ noted. Halfword and line counts are the size of the difference.
 - sml_b64Encode (080d76dc): the original re-reads `in->len`/`in->pos` after the `len <= pos` return and computes the
   copy count as an int `min(len - pos, 3 - cnt)` before narrowing; ours keeps `out` in r8 instead of r9 and does not
   rotate the copy loop. Ternary, int temporary, MIN macro, `while (n)` and `for` loops all tried.
-- bths_process (08101844, 2 halfwords, C in out/wip/bths_xm_08101790_08101844.c): the original moves `data` (r5) into
-  r0 for `data[len] = 0`, ours `len` (r6); parameter order, `*(len + data)`, unsigned and `unsigned char` types, a
-  `char *` or `int` copy, `data += len; *data = 0` and `short`/`long`/`unsigned short` lengths change nothing.
 - Base64_Encode (08104fc4, C in out/wip): 25/164 halfwords, block layout only: the original places the shared
   `return
   4` block of the main and pad loops inside the pad loop and the pad loop's `dst++` in a delay slot before its
