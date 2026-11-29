@@ -435,16 +435,31 @@ SBC decode → mixer route (`dsp_mixer_route.cc`, `nv_set_routes`) → DSP outpu
     - `dsp_codec_id` knows "PCM" (12) but not "SBCDEC" (24, the unknown id). That id only goes to the DSP usage
       accounting; the DSP loads the codec by its name.
   - What the start sends (slot 5):
-    - Both run `fp_base_configure` on FileAudio's conf block (+4 dual flag, +12 channels, +16 rate, +20 bits,
-      +0x48 sample format). It fails with 0x8000000a when the assigned mode (`+0x15c`) is above 3 or mode2
-      (`+0x160`) above 2, and with 0x80000024 when the sample format is above 2. It returns the error of the DSP
-      decoder handle's query (vtable slot 2) on {sync, ok, format, dual, channels, rate, bits}. For a BT stream
-      that is {0, ?, fmt, 0, 2, 44100, 16}. It then sets the output, mixer and clock blocks (two channels or
-      fewer takes the stereo branch) and copies the conf.
+    - Conf path for `BT@44100.16.2.<PCM|SBC>`, all C, same for PCM and SBC but the codec word:
+      - CDemuxBts (`nv_bt_src_parse`): +0x98 codec (31 PCM, 36 SBC), +0x9c channels 2, +0xa0 bits 16, +0xa4
+        rate 44100.
+      - FileAudio Configure fills its 94-byte conf with the default (`FUN_080e0280`): all 0 but +0x0c channels 2,
+        +0x10 rate 48000, +0x14 bits 16. `nv_demux_conf` (`FUN_08105c20`) calls the source's slot 16, CDemuxBts
+        get_info `FUN_080f5ce0`: +0x00 = codec, +0x08 = 0, +0x0c = channels, +0x10 = rate, +0x14 = bits, +0x38 = 1.
+        +0x04 (dual) and +0x48 (sample format) stay 0, +0x44 stays 0.
+      - `nv_enc_start` (`FUN_080e0620`) picks the decoder by +0x00 and passes the same pointer to its start
+        (slot 5); LPCM's `FUN_080d82e0` and `FUN_0818f520` pass it on unchanged. No copy before
+        `fp_base_configure`, which copies all 94 bytes to the decoder (+0xe0) at its end.
+    - Both run `fp_base_configure` (`FUN_080df700`) on that conf. It fails with 0x8000000a when the assigned mode
+      (`+0x15c`) is above 3 or mode2 (`+0x160`) above 2, and with 0x80000024 when the sample format is above 2.
+      It returns the error of the DSP decoder handle's query (vtable slot 2) on {sync, ok, format, dual, bits,
+      channels, rate} (decoder +0x140): bits from conf +0x14, channels from +0x0c, rate from +0x10. The order is
+      io-media's own: its PCM blocks take bytes per sample as that first field >> 3. For BT that is
+      {0, ?, 0, 0, 16, 2, 44100}; `ok` is only set in mode 3.
+    - The clamp to 2 (modes 0 and 1) is on the channels word (conf +0x0c), never the rate. After the query, more
+      than two channels takes the multichannel branch of the output, mixer and clock blocks; BT takes stereo.
     - LPCM then sends the codec a 44-byte config through the sink (`dsp_codec_configure`, slot 4): +0 = conf
-      +56, +8 = rate, +12 = channels (short), +14 = bits (short), +16 = conf +68 (short). The other bytes are
-      stack garbage. It fails with 0x8000000a, and the decoder never starts, when the codec isn't loaded, when its
-      config size isn't 44 (traced as a size mismatch) or when the DSP write fails.
+      +0x38, +8 = rate, +12 = channels (short), +14 = bits (short), +16 = conf +0x44 (short). For BT that is
+      +0 = 1, +8 = 44100, +12 = 2, +14 = 16, +16 = 0. CD-DA, the working PCM path, differs only in +0 and +16:
+      its get_ainfo (`FUN_080f3fe0`) writes conf +0x38 = 0 and +0x44 = flags & 1 (plus +0x08 = 1411200).
+      The other bytes are stack garbage. It fails with
+      0x8000000a, and the decoder never starts, when the codec isn't loaded, when its config size isn't 44 (traced
+      as a size mismatch) or when the DSP write fails.
     - SBC's start is the plain `fp_base_configure`: no codec config goes to the DSP, so the SBC codec gets no rate,
       channel or bitpool from io-media.
   - Decoder: `nv_enc_write` → CMedia push (C) → worker step `FUN_080e1300` (C) → `lpcmdec_data` /
