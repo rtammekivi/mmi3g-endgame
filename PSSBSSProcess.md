@@ -555,10 +555,6 @@ noted. Halfword and line counts are the size of the difference.
   into r8 once `reason` is dead after the switch (four registers). One `reg` variable for both the release argument and
   the drop gives five registers but turns the argument into `movt`/`neg`/`and` and swaps `lnk`/`reg`. Empty asm uses of
   `reason` or `lnk` at any statement don't give the fifth register.
-- btmgr_nameRequest (0820270c, 2 instructions): the original loads `info[1]` before it stores `psr`; ours stores first.
-  A const or struct-typed `info`, bitfield members, temporaries and `-fno-strict-aliasing` did not move it. Both bytes
-  read into `char` temporaries first (10 halfwords), only `info[1]` in one, post-increment reads and empty asm uses of
-  `info`/`ret`/`addr` tried too.
 - btmgr_devList (08202afc): the original keeps the collected count in r6, copies it to the return register and to a
   `dt` counter and steps `out` itself; ours keeps count and index in call-saved registers and compares upward. A
   separate `ret`, an inlined collect helper, a `while (n--)` walk and `out++` did not give the reversal.

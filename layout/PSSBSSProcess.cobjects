@@ -4154,6 +4154,7 @@
 08202404 src/PSSBSSProcess/btmgr_connect.c
 08202658 src/PSSBSSProcess/btmgr_readLocalAddr.c
 082026ac src/PSSBSSProcess/btmgr_setLocalName.c
+0820270c src/PSSBSSProcess/btmgr_nameRequest.c
 082027e8 src/PSSBSSProcess/btmgr_pinReply.c
 08202824 src/PSSBSSProcess/btmgr_forget.c
 0820286c src/PSSBSSProcess/btmgr_forgetAll.c
