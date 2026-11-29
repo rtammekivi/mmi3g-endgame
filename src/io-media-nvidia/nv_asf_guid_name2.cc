@@ -94,7 +94,7 @@ struct CNvAsfParser {
     int Langs(NvAsfLangs *o) __asm__("FUN_0811cb80");
 };
 
-int CNvAsfParser:: GuidName2(NvAsfGuidName2 *o)
+int CNvAsfParser::GuidName2(NvAsfGuidName2 *const o)
 {
     int r = ReadGuid(&o->guid);
     if (NV_FAILED(r) || r == 1)

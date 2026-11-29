@@ -69,7 +69,7 @@ struct CNvAsfParser {
     int ContentDesc(NvAsfContentDesc *o) __asm__("FUN_0811b040");
 };
 
-int CNvAsfParser::ContentDesc(NvAsfContentDesc *o)
+int CNvAsfParser::ContentDesc(NvAsfContentDesc *const o)
 {
     int r = Read(o->title_len);
     if (NV_FAILED(r) || r == 1)

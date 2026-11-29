@@ -306,9 +306,8 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
 - Video decoder classes (`nv_codec_ops.cc`, `mpgdec_set_time.cc`) share a priv block at 0x97c: name, codec string,
   res, sink 0x988, notify, id, and for WMV buf 0x994 and len 0x998. A mutex tcf hides 0x40 after each trace tcf.
   The this-adjust and vcall thunks after 0x80d3d60 and 0x80d4980 need the real hierarchy with virtual bases.
-- `FUN_080d4ce0` (MPEG configure, `src/io-media-nvidia/park/mpgdec_configure.cc`): `m` and `r` swap r9/r10; the
-  interlace `switch` needs explicit cases 0, 1 and default. Declaration moves, locals, early return, an
-  always_inline member and real virtuals don't help.
+- MPEG configure (`mpgdec_configure.cc`): the interlace `switch` needs explicit cases 0, 1 and default, and the sink
+  test `__builtin_expect(p->sink != 0, 0)`, which puts `m` in r9 ahead of `r`.
 - `FUN_080d6800` (WMA configure, `src/io-media-nvidia/park/wmadec_configure.cc`): with `__restrict__` short
   copies as in `lpcmdec_configure.cc` (x8 plain, x14 through a restrict destination, then x12 through restrict
   source and destination) two lines are left: the x8 store comes before the x12 load in the original. The 96
@@ -499,13 +498,13 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   The LE field reader `Get(p, v, n)` needs `n` as a parameter (`cmp/hs`) and `__attribute__((always_inline))` on a
   separate declaration once used three or more times. libgcc helpers are `.set` aliases (`__ashldi3, FUN_08295020`),
   not asmtree-syms.
-  Object parsers parked in `src/io-media-nvidia/park/`, all a few instructions off: `FUN_0811aec0`
-  (`nv_asf_codec_name.cc`, this/o swap r8/r9), `FUN_0811b040` (`nv_asf_content_desc.cc`, `add #80` in place vs a
-  copy), `FUN_0811b2a0` (`nv_asf_ext_content.cc`, `this` in r9 vs r10), `FUN_0811b6c0`/`FUN_0811b860`
-  (`nv_asf_bitrate.cc`, an inline u16 read into a stack local and argument order before `ReadAStr`).
-  Same shapes: `FUN_0811c6a0`, `FUN_0811ca20` (`nv_asf_guid_name*.cc`, r8/r9 swap; `-fno-regmove` fixes it but breaks
-  the u16 loop), `FUN_0811c8a0` (`nv_asf_priorities.cc`, `mov #2,r0` order, set before scheduling). `-fno-regmove`
-  fixes objects whose original computes a field address afresh for the last call (`nv_asf_obj_bytes.cc`).
+  Object parsers whose original copies the object pointer before the last field `add` take it as `T *const o`
+  (`nv_asf_codec_name.cc`, `nv_asf_content_desc.cc`, `nv_asf_guid_name*.cc`). Parked in `src/io-media-nvidia/park/`,
+  all a few instructions off: `FUN_0811b2a0` (`nv_asf_ext_content.cc`, `this` in r9 vs r10),
+  `FUN_0811b6c0`/`FUN_0811b860` (`nv_asf_bitrate.cc`, an inline u16 read into a stack local and argument order
+  before `ReadAStr`), `FUN_0811c8a0` (`nv_asf_priorities.cc`, `mov #2,r0` order, set before scheduling).
+  `-fno-regmove` fixes objects whose original computes a field address afresh for the last call
+  (`nv_asf_obj_bytes.cc`).
   `FUN_0811be40` (1076 lines) not tried.
   Reader helpers parked: `FUN_0811fc20` (skip, `nv_asf_parser_skip.cc`): seek result copied to r7 in the original;
   `FUN_0811fce0` (`nv_asf_parser_readvar.cc`): Need argument scheduling; `FUN_0811fe60`, `FUN_081201e0`
@@ -515,8 +514,7 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
 - NV ES demux (`NvEsDmx`, `nv_es_*.cc`): `NvEsInfo` (88 bytes) at 0, name 0x58, need_hdr 0x70, mode 0x84, per-stream
   obj 0x90, rate 0xa0 (float), type 0xa8 (5 = closed), eos 0xc0, pos 0xd0. `Reset()` needs `throw()` or the ctor gets
   SjLj. `FUN_081211a0` (Read, `src/io-media-nvidia/park/nv_es_demux_read.cc`): `p`/`this + 64` swap r8/r9.
-  `FUN_08121da0` (seek, `park/nv_es_seek.cc`): the original spills `d` and keeps the counter in r14;
-  `FUN_08122080` (MP4 track select, `park/mp4_select_tracks.cc`): `count` pointer in r12 vs r14.
+  Seek (`nv_es_seek.cc`) takes `NvEsDemux *const d`. `FUN_08122080` (MP4 track select, `park/mp4_select_tracks.cc`): `count` pointer in r12 vs r14.
 - CNvMpegPsParser (vtable 0x82b2378, `nv_mpeg_ps_parser_*.cc`, `nv_ps_parser_*.cc`): sink at 0x190, state 0x198, input
   buffer 0x1a0 (0x800), 64-bit times 0x9bc-0xa04, video streams 0xae8 (8 x 32), audio 0xbe8 (28 each). Parked, best
   drafts in `src/io-media-nvidia/park/nv_mpeg_ps_parser.cc` and `park/nv_ps_parser.cc`: `FUN_08122780` (Init: `cur_off`
@@ -648,9 +646,7 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   source order (zero words 4, 0, 8, then cdb[0], [8], [2], [3], [4], [5], [7]); ours hoists cdb[2] and cdb[7].
   `= {0x28}`, `__builtin_memset`, a pointer alias, casts, signed lba, `-fno-schedule-insns`, no
   `-frename-registers` and stock 3.3 don't help.
-- `FUN_080c9920` (CSS authentication, `src/io-media-nvidia/park/dvd_auth_title.cc`): `&d->css` for the key2 call is
-  computed later in ours, and at the bus key call ours does `add #8,r8` in place where the original copies to r7
-  first. A pointer local (which fixed `9aa0`), char-array keys and a member function don't help.
+- CSS authentication (`dvd_auth_title.cc`) takes `DvdDrive *const d`.
 - `FUN_080c9000` (DVD READ DISC KEY, `src/io-media-nvidia/park/dvd_disc_key.cc`): around `memset(buf, 0, 0x804)`
   the original loads 0xad into r8 before the call, shifts `agid << 6` after it and zeroes the cdb @8, @0, @4; ours
   shifts first and loads 0xad after. cdb store orders, `= {0}`/`{0xad}`, builtin and library memset, an `op` local,

@@ -81,7 +81,7 @@ int mpgdec_configure(NvMedia *m, NvFmtReq *r)
     NvMediaPriv *p = &m->priv;
     p->notify->Notify(p->id, 5);
     int err = media_base_configure(m, r);
-    if (!NV_FAILED(err) && p->sink) {
+    if (!NV_FAILED(err) && __builtin_expect(p->sink != 0, 0)) {
         NvMediaInfo info;
         NvFmtSize *s = &r->size;
         info.width = s->u.video.width;
