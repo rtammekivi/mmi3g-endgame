@@ -3013,6 +3013,9 @@ section 5 hold the earlier ones.
   (graph devctl metadata set). Spill slots are assigned in pseudo order, so the declaration order of the spilled
   locals fixes their frame offsets. A frame store as `add #64` then `@(24,rN)` is a field at offset 88 of a frame
   struct; a separate array at that offset gets its address in a register instead.
+- Two `int` parameters that land in an adjacent call-saved pair and are only passed on together can be one `long
+  long`: a DImode pseudo counts double in the allocation priority, which can move it ahead of another `long long`
+  (io-media-nvidia stream reader seek).
 - A `for (n = first(el); n; n = next(n))` loop shows as the initial test before the hoisted invariants and the
   `next` call at the bottom; a missing first child returns without the log that a missing element gets
   (conf_metadata_string_maximums).
