@@ -1447,7 +1447,15 @@ the old-SDK one (test-dev-nvram, ipc-test).
      definition before the range of any pseudo whose priority must stay; a `"+r"(c)` output makes the asm's other
      outputs conflict with `c` (MCtrl_GcfMsgMgr_Event_AvrcpDisconnectedCB, ServiceDisconnectCB). A constant stored
      to a global whose address takes the constant's register (`g = 13` as `mov.l =g,r1; mov #13,r2` against the
-     original's `r2`/`r1`) is `int v = 13; asm("" : "+r"(v)); g = v;` (bt_hciConnRequest).
+     original's `r2`/`r1`) is `int v = 13; asm("" : "+r"(v)); g = v;` (bt_hciConnRequest). The same output asm on
+     a pointer keeps regmove from adding in place (`h = &s.handle; asm("" : "+r"(h)); *h = K;`, bt_scoAlloc), moves
+     a call's `mov r14,r4` after the stores before it (`e = &ev; asm("" : "+r"(e)); cb(e, ...)`, bt_runAction),
+     and on two `char` temporaries lets both loads go before the first store (btmgr_nameRequest; a struct type
+     shared by source and destination does the same).
+   - A load that waits for a store through a byte pointer (`*p++ = x`) moves above it when that one store is a
+     field (`g->f65 = x; p++;`, bt_hciInqStep). Two members of an anonymous union alias each other; two externs
+     with the same `asm` label but separate struct types don't, so a load moves above the other member's store
+     (bt_dlcClose).
    - Without a pin: an expression computed into a block-local temporary used twice goes to r7 by local alloc and
      blocks r7 for global alloc (`n = (c->ktail - c->khead + 15) % 15;` before `tail = c->ktail;`); a spilled `x`
      compared as `x != expr` gets r0 from reload (`cmp/eq` wants its first operand there); an array-member store

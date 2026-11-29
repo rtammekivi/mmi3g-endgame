@@ -537,11 +537,6 @@ noted. Halfword and line counts are the size of the difference.
 - bt_lnkReqDrop (081eed44): 38-case switch. The original saves r9 but never uses it and shares one `return 0` block;
   compare cases return through `bt.s`/`bra` pairs. An `int ret = 1` returned everywhere saves r9 but keeps it live;
   plain `return 1` drops the r9 save; a `ret` set per case uses it.
-- bt_hciInqStep (081ed074): matches up to sched2, which puts the `add #4,r0` for `inqLen` after the third LAP byte
-  store instead of before it. Indexed stores, `lap >> 8` and `bt_glob` vs `g->` for the length bytes give the same
-  order. A `q = &g->inqLen` source pointer set before any of the three LAP stores (`q[0]`/`q[1]` or `*q++`) is 19 or
-  more off. In `.sched2` the `add #1,r3` for the third store outranks `add #4,r0`: the inqLen load depends on the
-  third (char) store, so the store chain is one longer; the original must have the load independent of it.
 - obex_chSendFinal (081e4a64, 1 instruction: an `extu.b` of `op` the original keeps), obex_chLimit (081e4ba4: the
   original reloads the flags byte for each test).
 - btmgr_disconnect (082024e8): the original uses five call-saved registers, `reason` r8 and `lnk` r9; ours puts `lnk`
