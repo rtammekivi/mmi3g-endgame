@@ -184,10 +184,6 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
 - `FUN_0808d760` (tmpfile streamer read loop, `src/io-media-nvidia/park/tmpfile_read.c`): register-normalized
   identical; `total` and `o` swap r10/r11. Declaration order, a separate `total = 0`, a copy of `o`, `unsigned
   total` and goto forms of the AoLog tail don't help.
-- `FUN_0808d9a0` (tmpfile streamer seek, `src/io-media-nvidia/park/tmpfile_seek.c`): the original keeps `whence` in
-  r3, loads the `lseek` address before the argument moves, tests the flags with `mov #5,r1; and r1,r2` (ours `and
-  #5,r0`) and copies the result into r5:r6. Other flag tests, one return, an int result and a `whence` copy don't
-  help; bitfields force a long load.
 - `FUN_0808b920` (CDDA read loop with retries, `src/io-media-nvidia/park/cdda_streamer_read.c`): the original keeps
   `lba` in r13 and spills `nsectors` to @16; ours spills `lba` and keeps `nsectors` in r12, a 48 vs 44 byte frame.
   `mtx`/`cam` locals, `register`, declaration order and forms of the min don't help.
