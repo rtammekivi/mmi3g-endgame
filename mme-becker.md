@@ -210,9 +210,12 @@ cobjects. "N/M off" counts differing halfwords of the function's M.
   function-level local in any assignment order, `s->graph` with casts, `+ 0`, `&*` or `&[0]`, `(name = s->graph)`
   in the argument) stores r0 directly; that halfword less moves the SH branch trampoline at the top, hence the 43
   off. `name = s->graph` after `s->next = NULL` still keeps it in r8.
-- browse_path (08180340, between `browse.c` and `browse_getbid.c`; `src/mme-becker/near/browse_path.c` is the whole TU 0817f820-08181020,
-  466/560 off when compiled there): the original keeps the stack parameter `parent` in memory with rc r9 and path
-  r10, ours puts parent in r8/r9; `volatile parent` gets to 175 off.
+- browse_path (08180340, between `browse.c` and `browse_getbid.c`; `src/mme-becker/near/browse_path.c` is the whole TU 0817f820-08181020):
+  the token loop is `if (rc == 1) bid = newbid; else if (rc == 0) { insert } else { log 538; goto out; }`, which
+  puts the insert before the 538 log. With `volatile parent` it is 40 off: path and rc swap registers (original rc
+  r9, path r10) and the volatile loads use r1/r2 where the original reloads the spilled parent into r2/r3. Without
+  volatile, parent (4 refs over 144 insns, priority above path's 5 over 315) takes r8/r9; the original allocates
+  rc, path and msid first, which leaves no register pair for parent. Log forms do not change it.
 - conf_metadata_string_maximums (081828e0; `src/mme-becker/near/conf_metadata_string_maximums.c` is the whole TU, the rest is committed as `conf.c` and
   `conf_get.c`): a `for (node = xml_get_child(node); node; node = next)` loop leaves only the register permutation.
   The original has node r9, mme_log r10, verbose r11, &max r12, const 1 r13; with `MME_VLOG` ours puts node in r13,
@@ -227,8 +230,10 @@ cobjects. "N/M off" counts differing halfwords of the function's M.
   (`mov r12,r13`); statement-form inits, `bestrate = (unsigned)best`, `(unsigned)(best = NULL)`, declaration
   orders and `int i` stay at 12 off. `MME_LOG`/`MME_VLOG` on both loop logs fixes the path/i swap, but loop.c
   then hoists the mme_log address into r13 and bestrate is spilled (46 off); one wrapper alone is 54 off.
-  explore_get: register permutation only (db r12, replysize/len r9, s r10,
-  size r13); it needs a separate `np` for realloc and `len = strlen(s->path)` before need.
+  explore_get (appends to `explore_session.c`, 188 off): register permutation only (db r12, replysize/len r9, s r10,
+  size r13; ours s r9, len r10, size r12, db r13); it needs a separate `np` for realloc, `len = strlen(s->path)`
+  before need, and `open64`. The log forms, the min-of-sizes forms, `int` sizes, declaration orders and an
+  `if ((s = ...) == NULL)` do not move it; global allocates s (30 refs) before len, the original the other way.
 
 ### mmpl, ms, pathmonitor, sync
 
