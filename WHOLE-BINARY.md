@@ -3409,6 +3409,11 @@ and its choices say what the source was.
   ours to read off which renames came before them, then move statements between the arms of an `if`/`else` chain
   and the code after it. In `h264dec_configure.cc` the codec check sits in the baseline arm and the success path
   after the whole profile chain; with it inside the baseline arm the ticks were off by two renames.
+- An `inline` library template the original calls out of line with no SjLj call-site store in front (`make_heap` in
+  the `priority_queue` constructor) was past the inline budget there and already known not to throw. A copy of the
+  container that calls an undefined template declared `throw()`, bound to the firmware function with `.set`, gives
+  the call and keeps it in the previous call's region (`au_clock_class.h`). The same goes for a member destructor
+  called in a landing pad without a call-site store: declare it `throw()`.
 
 ## 9. Changing a function in a binary that is still partly asm
 
