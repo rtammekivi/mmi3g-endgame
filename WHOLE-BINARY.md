@@ -2932,6 +2932,10 @@ section 5 hold the earlier ones.
   by a later arm to store a zero: a variable initialized to 0 before the chain and assigned in the earlier arms
   (`int error = 0;`); cse follows the chain's jumps and takes the later arm's `x = 0` from it (srv-drvflsh
   `CAtaDrvUpd::AtaCmdThread`).
+- A sjlj frame 8 bytes larger with two class temporaries in separate slots where ours shares one: the first
+  temporary is in an `if` condition (`if (atof(info.getRevisionLevel().c_str()) >= 0.71f)`), which keeps its slot
+  through the statement; a `double` local for the value lets the second reuse it. Without `-mieee` a float `>=` is
+  the `fcmp/gt` of `<` with the arms swapped (srv-drvflsh `PanaYGFD13290::updateDriveFirmware`).
 
 ### QNX GCC 2.95 `-O1` (QNX MME code: mme-becker, iofs-pfs)
 

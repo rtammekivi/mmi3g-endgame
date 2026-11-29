@@ -2563,36 +2563,6 @@
 @word 17554
 @word 17558
 @word 1755c
-== park/_ZN26CHBMediaDrivePanaYGFD1329019updateDriveFirmwareERK24CHBMediaDriveAtapiDeviceRK19CHBMediaDriveStringjN16CHBMediaDriveCRC8CRCTypesE
-@half 17560 17860
-@word 17860
-@word 17864
-@word 17868
-@word 1786c
-@word 17870
-@word 17874
-@word 17878
-@word 1787c
-	.long	atof
-@word 17884
-@word 17888
-@word 1788c
-@word 17890
-@word 17894
-@word 17898
-@word 1789c
-@word 178a0
-@word 178a4
-	.long	atexit
-@word 178ac
-@word 178b0
-@word 178b4
-@word 178b8
-@word 178bc
-@word 178c0
-@word 178c4
-@word 178c8
-@word 178cc
 == park/_ZN26CHBMediaDrivePanaYGFD1329025executeInitialDriveActionEv
 @half 17904 17b04
 @word 17b04
@@ -4427,36 +4397,6 @@
 @word 1b568
 @word 1b56c
 @word 1b570
-== park/_ZN26CHBMediaDrivePanaYGFD6379019updateDriveFirmwareERK24CHBMediaDriveAtapiDeviceRK19CHBMediaDriveStringjN16CHBMediaDriveCRC8CRCTypesE
-@half 1b574 1b874
-@word 1b874
-@word 1b878
-@word 1b87c
-@word 1b880
-@word 1b884
-@word 1b888
-@word 1b88c
-@word 1b890
-	.long	atof
-@word 1b898
-@word 1b89c
-@word 1b8a0
-@word 1b8a4
-@word 1b8a8
-@word 1b8ac
-@word 1b8b0
-@word 1b8b4
-@word 1b8b8
-	.long	atexit
-@word 1b8c0
-@word 1b8c4
-@word 1b8c8
-@word 1b8cc
-@word 1b8d0
-@word 1b8d4
-@word 1b8d8
-@word 1b8dc
-@word 1b8e0
 == park/_ZN26CHBMediaDrivePanaYGFD6379025executeInitialDriveActionEv
 @half 1b918 1bb18
 @word 1bb18

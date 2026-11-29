@@ -471,15 +471,20 @@ CHBMediaDriveSpecificImplBase::EHBDriveFirmwareUpdateResult CHBMediaDrivePanaYGF
 }
 
 CHBMediaDriveSpecificImplBase::EHBDriveFirmwareUpdateResult CHBMediaDrivePanaYGFD63790::updateDriveFirmware(
-    const CHBMediaDriveAtapiDevice &atapiDevice, const CHBMediaDriveString &fileName, unsigned int fileCRC,
-    CHBMediaDriveCRC::CRCTypes type)
+    const CHBMediaDriveAtapiDevice &atapiDevice, const CHBMediaDriveString &fileName, const unsigned int fileCRC,
+    const CHBMediaDriveCRC::CRCTypes type)
 {
     EHBDriveFirmwareUpdateResult ret;
     mUpdateResult = eUpdateRunning;
     CHBMediaDriveInquiryInfo inquiryInfo;
     if (mAtapiDevice.getInquiryInfo(inquiryInfo) == 0) {
-        double version = atof(inquiryInfo.getRevisionLevel().c_str());
-        if (version < 0.71f) {
+        if (atof(inquiryInfo.getRevisionLevel().c_str()) >= 0.71f) {
+            double newVersion = atof(inquiryInfo.getRevisionLevel().c_str());
+            if (newVersion >= 1.13f)
+                ret = updateWithNewMechanism(atapiDevice, inquiryInfo, fileName, fileCRC, type, 32);
+            else
+                ret = updateWithNewMechanism(atapiDevice, inquiryInfo, fileName, fileCRC, type, 64);
+        } else {
             HBVERBOSE("Updating DVD-Changer with old mechanism");
             if (updateWithOldMechanism(atapiDevice) == false) {
                 HBVERBOSE("Update with old mechanism failed");
@@ -489,12 +494,6 @@ CHBMediaDriveSpecificImplBase::EHBDriveFirmwareUpdateResult CHBMediaDrivePanaYGF
                 HBVERBOSE("Update with old mechanism succeed, run also update with new mechanism");
                 ret = updateWithNewMechanism(atapiDevice, inquiryInfo, fileName, fileCRC, type, 64);
             }
-        } else {
-            double newVersion = atof(inquiryInfo.getRevisionLevel().c_str());
-            if (newVersion < 1.13f)
-                ret = updateWithNewMechanism(atapiDevice, inquiryInfo, fileName, fileCRC, type, 64);
-            else
-                ret = updateWithNewMechanism(atapiDevice, inquiryInfo, fileName, fileCRC, type, 32);
         }
     } else {
         mUpdateResult = eUpdateError3;
