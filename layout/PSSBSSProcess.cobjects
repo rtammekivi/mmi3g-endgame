@@ -567,6 +567,11 @@
 080b6f88 src/PSSBSSProcess/sDCtrl_SMSOpen_respDataDecompFunc.c
 080b6fdc src/PSSBSSProcess/DCtrl_SMSClose_Call.c
 080b70ec src/PSSBSSProcess/sDCtrl_SMSClose_respDataDecompFunc.c
+080b7680 src/PSSBSSProcess/DataAccess_Call_ConnectCB.c
+080b77f4 src/PSSBSSProcess/DataAccess_Call_DisconnectCB.c
+080b7978 src/PSSBSSProcess/DataAccess_Call_IdentifyModelCB.c
+080b7bf8 src/PSSBSSProcess/DataAccess_Call_GetPhoneBooksCB.c
+080b83b0 src/PSSBSSProcess/DataAccess_Call_GetPhonebookInfoCB.c
 080b84cc src/PSSBSSProcess/DataAccess_Call_GetSystemStatusCB.c
 080ba1a0 src/PSSBSSProcess/DataAccess_Handle_IrmcEvntCB.c
 080ba200 src/PSSBSSProcess/DataAccess_Handle_FBusEvntCB.c

@@ -2396,6 +2396,9 @@ section 5 hold the earlier ones.
   divisions before the `f850` load) has the later value in a local computed in an earlier statement; written in
   the argument list, register arguments are evaluated left to right.
 - A function that reads r2 on entry returns a struct: r2 is the SH struct-return pointer (`bt_str2addr`).
+- Consecutive register arguments loaded as `@(N,rB)` for the first and then through a copied base (`mov rB,r2;
+  add #N,r2; mov.l @(4,r2),r6; mov.l @(8,r2),r7`) are one small struct passed by value; separate fields, an array or
+  a sub-struct's fields fold to plain `@(N+4,rB)` loads (DataAccess_Call_GetPhonebookInfoCB).
 - A table search whose key is loaded once before the loop is an inline helper taking the key by value; written
   inline, the load stays inside the loop. `for (i = 0, p = table; ...)` and `p = table; for (i = 0; ...)` swap
   the registers of `i` and `p`.
