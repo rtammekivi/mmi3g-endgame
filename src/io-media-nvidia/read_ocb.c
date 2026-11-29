@@ -70,6 +70,7 @@ struct ctp {
     int rcvid;
 };
 
+extern const char msg_eintr[] __asm__("s_082a1068");
 extern const char msg_ebadf[] __asm__("s_082a108c");
 extern const char msg_nomem[] __asm__("s_082a10b0");
 extern const char msg_held[] __asm__("s_082a10e8");
@@ -91,11 +92,58 @@ struct blk *blk_alloc(void) __asm__("FUN_0807ac00");
 void blk_free(struct blk *b) __asm__("FUN_0807ac80");
 void reply_failed(int rcvid, int err) __asm__("FUN_0807ad00");
 
+int io_unblock(struct ctp *ctp, void *msg, struct reader *ocb) __asm__("FUN_0807b2e0");
 void reader_init(struct reader *ocb, int ioflag) __asm__("FUN_0807b3a0");
 void reader_close(struct reader *ocb) __asm__("FUN_0807b400");
 int io_notify(struct ctp *ctp, void *msg, struct reader *ocb) __asm__("FUN_0807b4a0");
 int io_lseek(struct ctp *ctp, void *msg, struct reader *ocb) __asm__("FUN_0807b540");
 int event_post(struct evq *q, int type, const char *data, unsigned len) __asm__("FUN_0807b580");
+
+int io_unblock(struct ctp *ctp, void *msg, struct reader *ocb)
+{
+    int r = 0x80000000;
+    struct reader *rd;
+    struct blk *b;
+    struct mm_attr *a;
+    struct mm_attr *t;
+    struct reader **head;
+    struct reader *first;
+    struct reader **prev;
+    struct reader *next;
+
+    t = ocb->attr;
+    if (!(t->cls->flags & 1))
+        return r;
+    {
+        a = t;
+        rd = ocb;
+        pthread_mutex_lock(a->mutex);
+        if (ctp->rcvid == rd->rcvid) {
+            rd->rcvid = 0;
+            prev = rd->prev;
+            next = rd->next;
+            if (next)
+                next->prev = prev;
+            *prev = next;
+            if ((b = rd->blk) == 0) {
+                head = &a->readers;
+                first = *head;
+            } else {
+                head = &b->used;
+                first = *head;
+            }
+            if (first)
+                first->prev = &rd->next;
+            *head = rd;
+            rd->next = first;
+            rd->prev = head;
+            io_log(0, 5, msg_eintr, ctp->rcvid);
+            r = 4;
+        }
+        pthread_mutex_unlock(a->mutex);
+    }
+    return r;
+}
 
 void reader_init(struct reader *ocb, int ioflag)
 {
