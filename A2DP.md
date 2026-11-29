@@ -112,8 +112,8 @@ Found by reading the code paths of a2dp_1; none has been seen on the car. Drop a
    `AbstractMultiMediaContent.play()` returns when the audio isn't established.
    - The only retry is `SourceListener.updatePlaybackState`: state 1 calls `play()` once, states 4-7 only while the
      audio is audible (up to 5 tries).
-   - `AudioStreamContent.enableControls()` now calls `play()` for source 11, and `audioEstablished`/`audioAudible`
-     call it too, so this should no longer stall.
+   - `audioEstablished`/`audioAudible` call `play()` too, so this should no longer stall. `enableControls()` does
+     not: it runs after every activation and every media-list update, and a play there would undo a pause.
 2. **Play needs AVRCP (stock).** `wms_open` sends `0x514`; `MediaRm_io_devctl` answers 89 unless `state == 1` and
    the `rcHandle` from the connection-state event is set. `MmStart` then fails and `nv_track_open` returns -1. A
    phone without AVRCP, or a play before the HMI's AVRCP connect is done, gives no audio.
@@ -1374,7 +1374,7 @@ Reconnect and track change in the HMI, as 3G+ `BluetoothSource` does it (3G High
 play comes from Java): when the Bluetooth slot comes back while source 11 is active and the content type stays 7,
 `ExternalSource.updateMediaList` re-activates the content (`contentTypeChanged`), so `AudioStreamContent.activate`
 plays and requests the track again. `ExternalSource.updateActiveMedia` demutes source 11 when it has no error and
-the audio is muted. `AudioStreamContent.enableControls` plays for source 11, and `updatePlayPosition` keeps
+the audio is muted. `AudioStreamContent.updatePlayPosition` keeps
 `currentTrackID` and requests the detail info when it changes. As on 3G+, nothing plays after a skip. Not done: the
 3G+ `updateCapabilities` handling (no detail info: fixed text, no requests), since what our DSI reports as
 `isDetailInfos` for the streaming controller is unread and a false would hide the metadata.

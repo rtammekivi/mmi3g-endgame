@@ -88,9 +88,6 @@ public class AudioStreamContent extends AbstractMultiMediaContent
     }
     
     public void enableControls() {
-        if (this.isBluetooth()) {
-            this.play();
-        }
     }
     
     public void disableControls() {
