@@ -1,6 +1,8 @@
 #include <stdlib.h>
 #include <stdint.h>
 
+extern int wav_alaw_base[] __asm__("d_08224cf0");
+
 struct wp_info {
     char b[0x3f8];
     int f3f8;
@@ -144,4 +146,26 @@ int wav_pad_set_info2(struct wp_pad *p, struct wp_info *info)
     p->info = *info;
     p->flags |= 8;
     return 0;
+}
+
+short wav_alaw_to_linear(unsigned char a)
+{
+    unsigned sign;
+    unsigned m;
+    int t;
+    int r;
+
+    a ^= 0x55;
+    sign = a & 0x80;
+    m = a & 0x7f;
+    t = m;
+    if (m > 15) {
+        t >>= 4;
+        m &= 15;
+        r = wav_alaw_base[t] + (m << (t + 3));
+    } else
+        r = t * 16 + 8;
+    if (!sign)
+        r = -r;
+    return (short)r;
 }
