@@ -1089,8 +1089,11 @@ Card 1098:
     for the stack (up to 30 s in `send_CMD`) blocks play, attach and commands for that long. A thread that ends
     because the device is gone leaves the path marked open until the graph is freed.
 - The 3G+ path on 3G High, as built on this branch (2026-11-29; one card, builds clean, nothing run on the car):
-  - Switch: everything below is inert until `/HBpersistence/a2dp_avrcp` exists. Without it the card is the 1098
-    card: `mss_bluetooth` on `/dev/wms/player10`, `wms_control`, `a2dp_set_device`.
+  - Switch: everything below is inert until `/HBpersistence/a2dp_avrcp` and
+    `/mnt/efs-system/usr/sbin/iofs-mediabt.so` both exist; `PSSBSSProcess.sh` and MME's probes test the same two
+    files. Without them the card is the 1098 card: `mss_bluetooth` on `/dev/wms/player10`, `wms_control`,
+    `a2dp_set_device`. The slot `/fs/avrcp0` is in the database either way: `mme_data.sql` is read fresh on every
+    flash (`FLASHING.md`), so no slot ids from an older database carry over.
   - With it: `PSSBSSProcess.sh` starts `io-fs-media -d mediabt,verbose=5` from `/` once `/dev/scp_pss` is there
     (`iofs-mediabt.so` in efs-system `usr/sbin`, the 3G High variant: `iofs-mediabt.md`). The module registers as
     `IOFSMediaBT`, asks the stack's media service (`PSSBSSProcess.md`, "Media service calls for iofs-mediabt") and

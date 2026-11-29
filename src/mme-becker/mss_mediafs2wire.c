@@ -10,7 +10,7 @@ struct xml_node *load_xmlinfodoc(const char *mountpath);
 int bfs_getCapabilities(void *db, uint64_t msid, uint64_t *caps);
 int qdb_rows(void *res);
 int qdb_freeresult(void *res);
-int access(const char *path, int mode);
+int mss_avrcp_enabled(void);
 void *qdb_cell(void *res, int row, int col);
 
 int mss_mediafs2wire_probe(void *mss, struct mss_probe_info *info, int **res)
@@ -21,7 +21,7 @@ int mss_mediafs2wire_probe(void *mss, struct mss_probe_info *info, int **res)
     int t;
 
     t = info->slottype;
-    if (t != 4 && t != 7 && t != 0 && (t != 9 || access("/HBpersistence/a2dp_avrcp", 0) != 0))
+    if (t != 4 && t != 7 && t != 0 && (t != 9 || !mss_avrcp_enabled()))
         return 0;
     x = load_xmlinfodoc(info->mountpath);
     if (x == NULL)
@@ -57,7 +57,7 @@ int mss_mediafs2wire_probe(void *mss, struct mss_probe_info *info, int **res)
     } else if (strcmp("SHINWA", v) == 0) {
         **res = 2;
         rating = 79;
-    } else if (strcmp("AVRCP", v) == 0 && access("/HBpersistence/a2dp_avrcp", 0) == 0) {
+    } else if (strcmp("AVRCP", v) == 0 && mss_avrcp_enabled()) {
         **res = 12;
         rating = 79;
     } else {

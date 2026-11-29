@@ -166,9 +166,11 @@ mount. 3G+ addresses are its own. "Read" means read in its disassembly; the rest
 
 ### Ours
 
-- Switch: the file `/HBpersistence/a2dp_avrcp`, tested with `access()` at probe time only.
-  - Absent: `mss_mediafs2wire_probe` refuses slottype 9 before it opens anything and never returns storage type 12;
-    `mss_bluetooth_probe` takes `/dev/wms/player10` as before.
+- Switch: the file `/HBpersistence/a2dp_avrcp` and the module `/mnt/efs-system/usr/sbin/iofs-mediabt.so`, both
+  tested with `access()` at probe time only (`mss_avrcp_enabled`), the same test `PSSBSSProcess.sh` makes before it
+  starts the module.
+  - Either absent: `mss_mediafs2wire_probe` refuses slottype 9 before it opens anything and never returns storage
+    type 12; `mss_bluetooth_probe` takes `/dev/wms/player10` as before.
   - Present: `mss_bluetooth_probe` returns 0; `mss_mediafs2wire_probe` takes slottype 9 and "AVRCP" (12, 79).
   - `mss_devb_probe` (rating 1 for any path) returns 0 for slottype 9 in both cases. It never won there (the
     Bluetooth store rates 80), and without this the slot the switch turns off would become a storage type 2
