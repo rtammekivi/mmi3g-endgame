@@ -122,14 +122,6 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   hoisted `-8` r11 for r12). Two `mov #0` in the inner loop (`iov->len = 0` and `off = 0` in r0 and r5) suggest
   `off` has its own mode, but `unsigned short off`, a second inline list insert per branch, and locals for the
   list unlink all spill the iov array (frame 0x84).
-- `FUN_0807fa40` (XML PI node, `src/io-media-nvidia/park/xml_pi.c`): keeps each `mbuf_append` result in a
-  call-saved register (`mov r0,r9`) that nothing reads, and that register is the dead `name` parameter's; ours drops
-  the copy and shares the `mbuf_append` address across the two calls. The PI value is a second `mbuf` in a `pi`
-  union member (offset 36, not the element `value` at 40), and the free tail sits after the value append (`if (r ==
-  -1) { fail: xnode_free(n); return -1; }` with a `goto fail` from the name append). `r = ...; if (r == -1)`, plain
-  `mbuf_append(...) == -1` tests, `return r` after the free, a `value` copy, a block-scoped `r` and a live `r`
-  chained through both appends don't bring the copy back. The text node (`xml_text.c`) matched with the failure
-  tail first (`if (mbuf_append(...) == -1) { xnode_free(c); return -1; }`).
 - `FUN_08081ae0` (UTF-16/32 text byte swap, `src/io-media-nvidia/park/mm_text_swap.c`): identical but for the
   original also saving r13, which nothing uses. The unused 8-byte frame is the `tmp[8]` array. Moving `d`/`p` to
   function scope, a `tmp[4]` plus an unused `int`, and the swap flag in `fcc` itself (that makes it `movt`) don't

@@ -20,8 +20,11 @@ struct xnode {
             int x18;
             struct mbuf name;
         } el;
+        struct {
+            struct mbuf name;
+            struct mbuf value;
+        } pi;
     } u;
-    struct mbuf value;
 };
 
 int xml_is_name(const char *s, int n) __asm__("FUN_0807f480");
@@ -31,6 +34,7 @@ int mbuf_append(struct mbuf *b, const char *s, int n) __asm__("FUN_0807ef60");
 
 void xnode_append(struct xnode *p, struct xnode *c) __asm__("FUN_0807f960");
 struct xnode *xnode_add_element(struct xnode *p, const char *name, int n) __asm__("FUN_0807f9a0");
+int xnode_add_pi(struct xnode *p, const char *name, const char *value) __asm__("FUN_0807fa40");
 
 void xnode_append(struct xnode *p, struct xnode *c)
 {
@@ -63,4 +67,38 @@ struct xnode *xnode_add_element(struct xnode *p, const char *name, int n)
         xnode_append(p, e);
     }
     return e;
+}
+
+int xnode_add_pi(struct xnode *p, const char *name, const char *value)
+{
+    struct xnode *n;
+    struct xnode **tail;
+    struct xnode *t;
+
+    if (name && !xml_is_name(name, 0))
+        return -1;
+    if (name && !value)
+        return -1;
+    n = xnode_new(3);
+    if (n) {
+        if (name) {
+            if (mbuf_append(&n->u.pi.name, name, 0) == -1) {
+                xnode_free(n);
+                return -1;
+            }
+            if (value) {
+                if (mbuf_append(&n->u.pi.value, value, 0) == -1) {
+                    xnode_free(n);
+                    return -1;
+                }
+            }
+        }
+        n->root = p->root;
+        tail = &p->u.misc;
+        for (t = p->u.misc; t; t = t->next)
+            tail = &t->next;
+        n->prev = tail;
+        *tail = n;
+    }
+    return 0;
 }
