@@ -185,6 +185,7 @@ object send_cmd .text 0000d5ac 0000d710
 object event .text 0000d710 0000e584 .rodata 000167b4 00017010
 object reader .text 0000e584 0000e7d8 .rodata 00017010 000170c0
 object players .text 0000e7d8 0000ee7c .rodata 000170c0 000172b8
+object addressed .text 00010b28 000112b8 .rodata 000176a4 0001782c
 object devio .text 000112b8 00011474 .rodata 0001782c 00017860
 object slog .text 00012a80 00012f20 .rodata 000178dc 000178e8 .data 00018bdc 00018be8
 gotwalk dynsym
