@@ -699,8 +699,6 @@ noted. Halfword and line counts are the size of the difference.
   the original keeps its own epilogue. Case-group orders, callee int/void and explicit returns don't fix it.
 - Psc_CpbsPollDone (08181178) and Psc_PbRead (081829fc), C in out/wip: register choice only (`d`/`&d->seq` swap
   r2/r3; req/d/`&req->pb`/`&d->seq` in r8-r11 in another order). Declaration permutations don't fix them.
-- 08183074 (Psc SMS read, AT+CMGR) and 081833f0 (SMS get storage): matched once but the C was lost to a file name
-  clash; redo from the Psc_SmsList/Psc_SmsListPeek siblings.
 - SieHfp_UrcCpin (08189f54, C in out/wip): the `add #-8,r15` of the SMS-type-1 call sits at the branch site in the
   original (`bf L; add #-8,r15; bra X`), ours schedules it into the call block. `==`/`!=` swaps, a goto to a shared
   call and a `cmds` variable don't move it.

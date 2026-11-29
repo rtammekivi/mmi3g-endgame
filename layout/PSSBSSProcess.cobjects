@@ -2395,9 +2395,11 @@
 08182cc0 src/PSSBSSProcess/Psc_SmsDelete.c
 08182de4 src/PSSBSSProcess/Psc_SmsGet.c
 08182f34 src/PSSBSSProcess/Psc_SmsListPeek.c
+08183074 src/PSSBSSProcess/Psc_SmsRead.c
 081831ac src/PSSBSSProcess/Psc_SmsList.c
 081832ec src/PSSBSSProcess/Psc_SmsSend.c
 08183374 src/PSSBSSProcess/Psc_SmsGetStorageProp.c
+081833f0 src/PSSBSSProcess/Psc_SmsGetStorage.c
 081834cc src/PSSBSSProcess/Psc_EnterPin.c
 0818357c src/PSSBSSProcess/Psc_GetVoiceMailNumber.c
 08183604 src/PSSBSSProcess/Psc_Req4d.c
