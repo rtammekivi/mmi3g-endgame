@@ -46,3 +46,87 @@ int processMediaCtrl_GetMediaInstances(struct gcf_msg *msg, struct mediabt_dev *
 	wms_log(dev, 5, __FUNCTION__, __LINE__, "instance name: %s", dev->bt->instance);
 	return ret;
 }
+
+#define RESP_IS(suffix) \
+	(StarRec_PAL_strcpy(buf, dev->bt->instance), StarRec_PAL_strcat(buf, suffix), StarRec_PAL_strcmp(buf, name) == 0)
+
+int processMsgRESP(struct gcf_msg *msg, struct mediabt_dev *dev)
+{
+	char *result = 0;
+	char buf[150] = "\0";
+	char *name = *msg->src;
+	int handled = 0;
+
+	if (StarRec_PAL_strcmp("MediaCtrl_GetMediaInstances", name) == 0) {
+		processMediaCtrl_GetMediaInstances(msg, dev);
+		handled = 1;
+	}
+	if (RESP_IS("_GetStreamInfo")) {
+		processMediaCtrl_GetStreamInfo(msg, dev);
+		handled = 1;
+	}
+	if (RESP_IS("_GetConnectionState")) {
+		processMediaCtrl_GetConnectionState(msg, dev);
+		handled = 1;
+	}
+	if (RESP_IS("_GetMediaState")) {
+		processMediaCtrl_GetMediaState(msg, dev);
+		handled = 1;
+	}
+	if (RESP_IS("_GetStreamChannelInfo")) {
+		processMediaCtrl_GetStreamChannelInfo(msg, dev);
+		handled = 1;
+	}
+	if (RESP_IS("_GetStreamChannelInfo")) {
+		processMediaCtrl_ListPlayerSettingAttributes(msg, dev);
+		handled = 1;
+	}
+	if (RESP_IS("_GetListPlayerSettingValues")) {
+		processMediaCtrl_ListPlayerSettingValues(msg, dev);
+		handled = 1;
+	}
+	if (RESP_IS("_SendCommand")) {
+		processMediaCtrl_SendCommand(msg, dev);
+		handled = 1;
+	}
+	if (RESP_IS("_GetMediaPlayers")) {
+		processMediaCtrl_GetMediaPlayers(msg, dev);
+		handled = 1;
+	}
+	if (RESP_IS("_GetDeviceInfo")) {
+		processMediaCtrl_GetDeviceInfo(msg, dev);
+		handled = 1;
+	}
+	if (RESP_IS("_GetItemAttributes")) {
+		processMediaCtrl_GetItemAttributesInfo(msg, dev);
+		handled = 1;
+	}
+	if (RESP_IS("_SetMediaPlayerSettings")) {
+		processMediaCtrl_SetMediaPlayerSettings(msg, dev);
+		handled = 1;
+	}
+	if (RESP_IS("_GetMediaPlayerSettings")) {
+		processMediaCtrl_GetMediaPlayerSettings(msg, dev);
+		handled = 1;
+	}
+	if (RESP_IS("_GetRole")) {
+		processMediaCtrl_GetRole(msg, dev);
+		handled = 1;
+	}
+	if (RESP_IS("_SendCommand")) {
+		GCFStruct_GetIdentifier(msg, "result", &result);
+		handle_SendCmd_RESP(str2mediaResult(result));
+		handled = 1;
+	}
+	if (RESP_IS("_SetEventDestination")) {
+		GCFStruct_GetIdentifier(msg, "result", &result);
+		handled = 1;
+	}
+	if (handled) {
+		sem_post(&gSemaResponse);
+	} else {
+		sem_post(&gSemaResponse);
+		sem_wait(&gSemaParseRespReady);
+	}
+	return 0;
+}
