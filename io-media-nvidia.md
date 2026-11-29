@@ -415,6 +415,10 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   (constant) the pool order is right; 4 lines left: the original keeps 1411200 in r6 and the x56 zero in r0, ours
   the other way round. All 120 orders of the six stores, the rate as constant or product, a shared zero local
   returned, a pointer-typed x56 and the flags read first or last don't help.
+  `nv_cdda_src_read.cc` (`FUN_080f4240`, `CDemuxCdda` slot 18, the demux-table entry for type 4): the skip, step,
+  count and mult words sit in an anonymous union (alias set 0), which keeps the `skip = 0` store ahead of the
+  stack loads of `pos`; the queue failure and the read failure are `__builtin_expect(..., 1)`, the clamp is
+  `if (n > 0x930) n = 0x930; else if (n == 0) { ... }`, and `v = pos >> 2` is a local set before `ptr->t0`.
 - NV MPEG audio source (`nv_mpa_*.cc`): ev 0xa8, dur 0xc4, start/end `unsigned long long` 0xd4/0xdc, rate 0xf0, queue
   0x10c, headers 0x174/0x198, flags 0x1e8, 0x25c. Header compare needs separate `if (...) return false;` lines (an
   `&&` chain merges masks); `if (p >= 0) seek(p) else seek(0)` (not `if (p < 0) p = 0`, which goes branch-free).
@@ -971,6 +975,11 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
 - COM-style `AddRef`/`Release` declared returning `unsigned long` fix rename-register choices (0x81a2de0, 0x81a4680,
   0x81a0b60); a release through an inline helper taking `T *&` keeps the original `&member` register. A function
   called only by address may be a C2 constructor copy (`FUN_081810c0` is `FmNamed` C2, not C1).
+- `nv_cdda_demux_read.cc` (`FUN_081a3f80`, `CCddaDemux` slot 18, the demux `CCdda` opens): plain `return`s, no
+  `__builtin_expect`; `pos` and the six play words (0x138-0x150) in an anonymous union as in `nv_cdda_src_read.cc`;
+  the two `end`/`total` arms each written out (`n = end >= pos ? end - pos : 0`); `lba` and `cnt` are locals set
+  before the device call, `cnt` rounded up with `if (n % 0x930) cnt++` (`movt`/`xor #1`; a `!= 0` term gives `negc`);
+  the device is a real class with virtuals (object checked before the buffer).
 - Parked in `park/`: `nv_dvd_file_data.cc` (GetData 0x8196b40 and ReadSector 0x81971a0: trace guard and
   object swap r12/r13; Open 0x8196e40: constant 1 in r4 vs r12; Read 0x8196fe0: `cmp/pz` vs `shld`),
   `nv_strm_dev_rewind.cc` (SjLj 0x8198740, LSDA 0x837d120: pool order and scheduling), `nv_cdda_demux_play.cc`
@@ -1214,7 +1223,8 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   bytes, ctor `FUN_08178cc0`, vtable 0x82b7314) that holds a wrapper at +0xf4. Its base class (0x80b24c0..0x80b4880)
   posts Start/SetRate/Stop as commands to a clock thread (`au_cmd_post.c`, `au_cmd_send.cc`); the thread loop
   `FUN_080b2d20` runs them through `FUN_080b3360`, fires the queued events and calls every listener's slot 3 with
-  `Time()` every 22500 ticks. Still asm: the ctor/dtor.
+  `Time()` every 22500 ticks. The base class is `CNvAvSyncBase` (`au_clock_class.h`, its C2/C1 in
+  `au_clock_ctor.cc`); still asm: its destructors (0x80b1840..0x80b24c0) and the derived ctor/dtor.
 - Parked in `park/`: `nv_rm_reg_read.cc` (0x8227b20: scratch registers), `nv_minirm_gpio_set.cc` (0x82288a0:
   trace-guard load before the stack struct stores). The virtual-base ctors/dtors (SjLj) and 0x8228d60..0x8229360 are
   left in asm.
