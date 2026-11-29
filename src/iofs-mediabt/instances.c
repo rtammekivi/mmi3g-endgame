@@ -1,4 +1,5 @@
 #line 1 "subsystem\\WICOME\\tools\\iofsmediabt\\src\\gcfstub.c"
+#include <string.h>
 #include "mediabt.h"
 
 int processMediaCtrl_SetMediaPlayerSettings(struct gcf_msg *msg, struct mediabt_dev *dev)
@@ -128,5 +129,55 @@ int processMsgRESP(struct gcf_msg *msg, struct mediabt_dev *dev)
 		sem_post(&gSemaResponse);
 		sem_wait(&gSemaParseRespReady);
 	}
+	return 0;
+}
+
+int str2MediaSState(const char *s)
+{
+	int state = 0;
+
+	if (strcmp("MEDIA_STREAMING_STATE_ACTIVE", s) == 0)
+		state = 1;
+	return state;
+}
+
+int str2Command(const char *s)
+{
+	int cmd = 0;
+
+	if (strcmp("MEDIA_COMMAND_STOP", s) == 0)
+		cmd = 1;
+	else if (strcmp("MEDIA_COMMAND_START", s) == 0)
+		cmd = 2;
+	else if (strcmp("MEDIA_COMMAND_PAUSE", s) == 0)
+		cmd = 3;
+	else if (strcmp("MEDIA_COMMAND_RESUME", s) == 0)
+		cmd = 4;
+	else if (strcmp("MEDIA_COMMAND_NEXT", s) == 0)
+		cmd = 5;
+	if (strcmp("MEDIA_COMMAND_PREVIOUS", s) == 0)
+		cmd = 6;
+	else if (strcmp("MEDIA_COMMAND_FASTFORWARD", s) == 0)
+		cmd = 7;
+	else if (strcmp("MEDIA_COMMAND_REWIND", s) == 0)
+		cmd = 8;
+	else if (strcmp("MEDIA_COMMAND_VOLUME_UP", s) == 0)
+		cmd = 9;
+	else if (strcmp("MEDIA_COMMAND_VOLUME_DOWN", s) == 0)
+		cmd = 10;
+	else if (strcmp("MEDIA_COMMAND_NEXT_GROUP", s) == 0)
+		cmd = 11;
+	else if (strcmp("MEDIA_COMMAND_PREVIOUS_GROUP", s) == 0)
+		cmd = 12;
+	return cmd;
+}
+
+int processMsgCTRL(struct gcf_msg *msg, struct mediabt_dev *dev)
+{
+	return 0;
+}
+
+int processMsgABRT(struct gcf_msg *msg, struct mediabt_dev *dev)
+{
 	return 0;
 }
