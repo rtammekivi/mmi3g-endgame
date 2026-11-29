@@ -139,10 +139,6 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   original also saving r13, which nothing uses. The unused 8-byte frame is the `tmp[8]` array. Moving `d`/`p` to
   function scope, a `tmp[4]` plus an unused `int`, and the swap flag in `fcc` itself (that makes it `movt`) don't
   add r13.
-- `FUN_08083160` (queue filter setup, `src/io-media-nvidia/park/mmf_add_queue.c`): identical but for
-  cross-jumping. The original has the attach and output-channel error logs both jump into the input-channel log's
-  `mov #2,r5; jsr`. Ours merges the attach log into the output log's call instead, and the output log keeps its
-  own. Gotos to a shared `fail:` and a nested `if (ch) { if/else if/else } else` give the same result.
 - `FUN_080835a0` (charconvert controller init, `src/io-media-nvidia/park/charconvert_init.c`): register allocation.
   The original loads the addresses of the `d_0838098c`/`d_08380990` hook pointers into r8 before each `dlsym` call
   and keeps the dll handle in r12, the node in r11 and the path in r10. Ours stores through r1 after the call and is
