@@ -10,7 +10,7 @@ struct NvWStr {
     unsigned n;
 };
 
-template <class T> static inline void NvRead(const unsigned char *&p, T &v, unsigned n = sizeof(T))
+template <class T> static inline void NvRead(unsigned n, const unsigned char *&p, T &v)
 {
     v = 0;
     for (unsigned i = 0, s = 0; i < n; i++, s += 8)
@@ -61,7 +61,7 @@ struct CNvAsfParser {
         int r = Need(sizeof(T), 0);
         if (NV_FAILED(r) || r == 1)
             return r;
-        NvRead(cur, v);
+        NvRead(sizeof(T), cur, v);
         return 0;
     }
     int ReadAStr(unsigned n, NvAStr *s) __asm__("FUN_08120160");
@@ -92,7 +92,7 @@ int CNvAsfParser::BitrateProps(NvAsfBitrateProps *o)
     return 0;
 }
 
-int CNvAsfParser::ObjB860(NvAsfObjB860 *o)
+int CNvAsfParser::ObjB860(NvAsfObjB860 *const o)
 {
     int r = Read(o->x36);
     if (NV_FAILED(r) || r == 1)
@@ -112,9 +112,7 @@ int CNvAsfParser::ObjB860(NvAsfObjB860 *o)
     r = Read(o->s2_len);
     if (NV_FAILED(r) || r == 1)
         return r;
-    NvAStr *d = &o->s2;
-    unsigned n = o->s2_len;
-    int r2 = ReadAStr(n, d);
+    int r2 = ReadAStr(o->s2_len, &o->s2);
     if (NV_FAILED(r2) || r2 == 1)
         return r2;
     return 0;

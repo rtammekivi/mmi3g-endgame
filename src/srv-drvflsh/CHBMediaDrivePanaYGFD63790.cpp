@@ -96,7 +96,7 @@ int CHBMediaDrivePanaYGFD63790::getCurrentSlot(unsigned char &slot)
     return ret;
 }
 
-int CHBMediaDrivePanaYGFD63790::setActiveSlot(unsigned char slot, EHBSetActiveSlotCommand command)
+int CHBMediaDrivePanaYGFD63790::setActiveSlot(const unsigned char slot, const EHBSetActiveSlotCommand command)
 {
     int ret = 0;
     CHBMediaDriveSenseData senseData;
@@ -203,7 +203,7 @@ int CHBMediaDrivePanaYGFD63790::getLoaderState()
     return ret;
 }
 
-void CHBMediaDrivePanaYGFD63790::setAutoSpindleOffTimeout(unsigned short timeout)
+void CHBMediaDrivePanaYGFD63790::setAutoSpindleOffTimeout(const unsigned short timeout)
 {
     unsigned short value = timeout / 10;
     unsigned char key;
@@ -257,8 +257,8 @@ void CHBMediaDrivePanaYGFD63790::getUpdateCommandAndOptionCode(const CHBMediaDri
 
 bool CHBMediaDrivePanaYGFD63790::updateWithOldMechanism(const CHBMediaDriveAtapiDevice &atapiDevice)
 {
+    mUpdateProgress = 0;
     bool ret = false;
-    setUpdateProgress(0);
     HBVERBOSE("Starting update of the DVD changer (old style)...");
     CHBMediaDrivePassThrough info(0, 0x32);
     info.setCommand(0xf1);
@@ -280,9 +280,8 @@ bool CHBMediaDrivePanaYGFD63790::updateWithOldMechanism(const CHBMediaDriveAtapi
                     unsigned char key = senseData.getSenseKey();
                     unsigned char asc = senseData.getAdditionalSenseCode();
                     unsigned char ascq = senseData.getAdditionalSenseCodeQualifier();
-                    bool success = key == 0 && asc == 0 && ascq == 0;
-                    ret = success;
-                    if (success) {
+                    ret = key == 0 && asc == 0 && ascq == 0;
+                    if (ret == true) {
                         setUpdateProgress(100);
                         HBVERBOSE("Old update procedure finished successfully!!!");
                     } else {
@@ -308,11 +307,12 @@ bool CHBMediaDrivePanaYGFD63790::updateWithOldMechanism(const CHBMediaDriveAtapi
 
 CHBMediaDriveSpecificImplBase::EHBDriveFirmwareUpdateResult CHBMediaDrivePanaYGFD63790::updateWithNewMechanism(
     const CHBMediaDriveAtapiDevice &atapiDevice, const CHBMediaDriveInquiryInfo &inquiryInfo,
-    const CHBMediaDriveString &fileName, unsigned int fileCRC, CHBMediaDriveCRC::CRCTypes type, unsigned int pageSize)
+    const CHBMediaDriveString &fileName, unsigned int fileCRC, CHBMediaDriveCRC::CRCTypes type,
+    const unsigned int pageSize)
 {
     static const unsigned int maxRetries = 2;
-    EHBDriveFirmwareUpdateResult ret = eUpdateRunning;
     mUpdateResult = eUpdateRunning;
+    EHBDriveFirmwareUpdateResult ret = eUpdateRunning;
     mUpdateProgress = 0;
     CHBMediaDriveFile file;
     bool opened = file.open(fileName.c_str(), CHBMediaDriveFile::eRead);
@@ -471,15 +471,20 @@ CHBMediaDriveSpecificImplBase::EHBDriveFirmwareUpdateResult CHBMediaDrivePanaYGF
 }
 
 CHBMediaDriveSpecificImplBase::EHBDriveFirmwareUpdateResult CHBMediaDrivePanaYGFD63790::updateDriveFirmware(
-    const CHBMediaDriveAtapiDevice &atapiDevice, const CHBMediaDriveString &fileName, unsigned int fileCRC,
-    CHBMediaDriveCRC::CRCTypes type)
+    const CHBMediaDriveAtapiDevice &atapiDevice, const CHBMediaDriveString &fileName, const unsigned int fileCRC,
+    const CHBMediaDriveCRC::CRCTypes type)
 {
     EHBDriveFirmwareUpdateResult ret;
     mUpdateResult = eUpdateRunning;
     CHBMediaDriveInquiryInfo inquiryInfo;
     if (mAtapiDevice.getInquiryInfo(inquiryInfo) == 0) {
-        double version = atof(inquiryInfo.getRevisionLevel().c_str());
-        if (version < 0.71f) {
+        if (atof(inquiryInfo.getRevisionLevel().c_str()) >= 0.71f) {
+            double newVersion = atof(inquiryInfo.getRevisionLevel().c_str());
+            if (newVersion >= 1.13f)
+                ret = updateWithNewMechanism(atapiDevice, inquiryInfo, fileName, fileCRC, type, 32);
+            else
+                ret = updateWithNewMechanism(atapiDevice, inquiryInfo, fileName, fileCRC, type, 64);
+        } else {
             HBVERBOSE("Updating DVD-Changer with old mechanism");
             if (updateWithOldMechanism(atapiDevice) == false) {
                 HBVERBOSE("Update with old mechanism failed");
@@ -489,12 +494,6 @@ CHBMediaDriveSpecificImplBase::EHBDriveFirmwareUpdateResult CHBMediaDrivePanaYGF
                 HBVERBOSE("Update with old mechanism succeed, run also update with new mechanism");
                 ret = updateWithNewMechanism(atapiDevice, inquiryInfo, fileName, fileCRC, type, 64);
             }
-        } else {
-            double newVersion = atof(inquiryInfo.getRevisionLevel().c_str());
-            if (newVersion < 1.13f)
-                ret = updateWithNewMechanism(atapiDevice, inquiryInfo, fileName, fileCRC, type, 64);
-            else
-                ret = updateWithNewMechanism(atapiDevice, inquiryInfo, fileName, fileCRC, type, 32);
         }
     } else {
         mUpdateResult = eUpdateError3;
@@ -514,8 +513,6 @@ bool CHBMediaDrivePanaYGFD63790::checkSlotBitsAtMechanismState(unsigned char &sl
 
 void CHBMediaDrivePanaYGFD63790::executeInitialDriveAction()
 {
-    unsigned char retries = 20;
-    bool ok = false;
     CHBMediaDriveSenseData senseData;
     CHBMediaDrivePassThrough passThrough(senseData.getSize());
     passThrough.setCommand(0xa6);
@@ -525,6 +522,8 @@ void CHBMediaDrivePanaYGFD63790::executeInitialDriveAction()
     if (mAtapiDevice.sendMediaPassThrough(passThrough) == 0) {
         senseData.setData(passThrough.getSenseData(), passThrough.getSenseSize());
         if (senseData.isValid() == false) {
+            bool ok = false;
+            unsigned char retries = 20;
             HBVERBOSE("Init action started with %d retries...", retries);
             sleep(5000);
             do {
@@ -542,7 +541,7 @@ void CHBMediaDrivePanaYGFD63790::executeInitialDriveAction()
                 } else {
                     HBVERBOSE("Check failed cause sendMediaPassThrough failed (retries left %d)", retries);
                 }
-            } while ((ok ^ 1) & (retries != 0));
+            } while ((ok == false) & (retries != 0));
             bool selected = setActiveSlot(1, (EHBSetActiveSlotCommand)1) == 1;
             HBVERBOSE("Init action %s (retries left %d) slot %s.", ok ? "successful" : "failed", retries,
                       selected ? "selected" : "failed");
@@ -580,7 +579,7 @@ int CHBMediaDrivePanaYGFD63790::getMediaBCAcode(short &code, unsigned char *data
                 HBVERBOSE("[%d]%d bytes [0x%X,0x%X,...] Changer BCA code received [SC%02X;ASC%02X;ASCQ%02X]",
                           length + 2, length, passThrough.getData()[4], passThrough.getData()[5], key, asc, ascq);
                 if (length >= 0) {
-                    code = code >= length ? length : code;
+                    code = length > code ? code : length;
                     memcpy(data, passThrough.getData() + 4, code);
                 } else {
                     code = 0;

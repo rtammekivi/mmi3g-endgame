@@ -202,9 +202,9 @@ void CAtaDrvUpd::initDVDChangerDrive()
         result = NDrvUpd::aquireMediaDrivePointer()->getMechanicalStatus(&mechanismState, &currentSlot, 0, 0);
         if (result != 1 || (unsigned char)(mechanismState - 0x83) > 1)
             break;
-        delay(2);
+        sleep(2);
         HBVERBOSE("Retry to get the Mechanical Status 0x%X", mechanismState);
-    } while ((unsigned char)(mechanismState - 0x83) < 2);
+    } while (result == 1 && (unsigned char)(mechanismState - 0x83) < 2);
     HBVERBOSE("CAtaDrvUpd::initDVDC MT:0x%X,MS:0x%X,CS:0x%X", mechanismState, result, currentSlot);
     if (result == 1)
         NDrvUpd::setCurrSlotNum(currentSlot);
@@ -212,7 +212,7 @@ void CAtaDrvUpd::initDVDChangerDrive()
         HBVERBOSE("CAtaDrvUpd::initDVDC Slots are invalid -> InitAction");
         if (NDrvUpd::aquireMediaDrivePointer()->mAtapiDevice.loadMediaDirect(
                 (CHBMediaDriveAtapiDevice::EHBAtapiLoadTypes)15, 0) == 0)
-            delay(12);
+            sleep(12);
     }
     NDrvUpd::aquireMediaDrivePointer()->checkSlotBitsAtMechanismState(slotBits);
     NDrvUpd::setAvailableDiscs(slotBits);
@@ -317,13 +317,14 @@ int CAtaDrvUpd::execAtaCmd(const char *command) const
 
 unsigned int CAtaDrvUpd::requestAtaDrvLoaderState()
 {
-    unsigned int state = ((NDrvUpd::aquireAvailableDiscs() << 8 | (NDrvUpd::aquireCurrSlotNum() & 0xff)) << 8) |
-                         (NDrvUpd::aquireDrvLdrStateBackUp() & 0xff);
+    unsigned int state = NDrvUpd::aquireAvailableDiscs();
+    state = state << 8 | (NDrvUpd::aquireCurrSlotNum() & 0xff);
+    state = state << 8 | (NDrvUpd::aquireDrvLdrStateBackUp() & 0xff);
     if (NDrvUpd::aquireDrvLdrStateBackUp() == 0xfa) {
         if (NDrvUpd::getUpdTrackable() == 0 && NDrvUpd::getAtaCmdState() == NDrvUpd::eAtaCmdIdle &&
             sAtaCmdState == NDrvUpd::eAtaCmdIdle) {
-            state = 0xfb;
             NDrvUpd::setDrvLdrStateBackUp(0xfb);
+            state = 0xfb;
             NDrvUpd::setAtaCmdState(NDrvUpd::eAtaCmdStatus);
         } else
             state = 0xfc;
@@ -439,11 +440,11 @@ void *CAtaDrvUpd::ReadStatesThread(void *arg)
 
 bool CAtaDrvUpd::AtaDiscEject()
 {
-    int fd;
+    int fd = 0;
     CAM_PASS_THRU passThru;
     memset(&passThru, 0, sizeof(passThru));
     passThru.cam_flags = CAM_DIR_NONE;
-    passThru.cam_timeout = 0;
+    passThru.cam_timeout = fd;
     passThru.cam_cdb_len = 16;
     fd = open("/dev/cd0", O_RDONLY);
     if (fd == -1)
@@ -502,24 +503,25 @@ void *CAtaDrvUpd::AtaCmdThread(void *arg)
                     NDrvUpd::aquireDrvUsrReqSlotNum() > 0) {
                     if (NDrvUpd::aquireDrvUsrReqSlotNum() > 0)
                         slot = NDrvUpd::aquireDrvUsrReqSlotNum();
+                    int error = 0;
                     if (slot == 'N') {
                         NDrvUpd::aquireMediaDrivePointer()->executeInitialDriveAction();
                         HBVERBOSE("%s: ExeLd78=> Execute Drive Init !", "srv-drvflash");
                     } else if (slot == 'O') {
-                        int error = NDrvUpd::aquireMediaDrivePointer()->mAtapiDevice.loadMediaDirect(
+                        error = NDrvUpd::aquireMediaDrivePointer()->mAtapiDevice.loadMediaDirect(
                             (CHBMediaDriveAtapiDevice::EHBAtapiLoadTypes)15, 0);
                         HBVERBOSE("%s: ExeLd79=> Execute Drive Init [SlotNum %d [AtaErr= %d]]!", "srv-drvflash", slot,
                                   error);
                     } else if (slot == 'P') {
-                        int error = NDrvUpd::aquireMediaDrivePointer()->mAtapiDevice.loadMediaDirect(
+                        error = NDrvUpd::aquireMediaDrivePointer()->mAtapiDevice.loadMediaDirect(
                             (CHBMediaDriveAtapiDevice::EHBAtapiLoadTypes)2, 0);
                         HBVERBOSE("%s: ExeLd80=> Execute Drive SlotIn [SlotNum %d [AtaErr= %d]]!", "srv-drvflash",
                                   slot, error);
                     } else if (slot == 'S') {
                         unsigned int slotMask = 0;
-                        int error = NDrvUpd::aquireMediaDrivePointer()->isDriveCompletelyEmpty(slotMask);
+                        int result = NDrvUpd::aquireMediaDrivePointer()->isDriveCompletelyEmpty(slotMask);
                         HBVERBOSE("%s: ExeLd83=> CompleteEmpty Req[SlotMsk %X [result= %d]]!", "srv-drvflash",
-                                  slotMask, error);
+                                  slotMask, result);
                     } else if (slot == 'T') {
                         short length = 0x1248;
                         unsigned char code[200];

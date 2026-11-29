@@ -10,7 +10,7 @@ struct NvWStr {
     unsigned n;
 };
 
-template <class T> static inline void NvRead(const unsigned char *&p, T &v, unsigned n = sizeof(T))
+template <class T> static inline void NvRead(unsigned n, const unsigned char *&p, T &v)
 {
     v = 0;
     for (unsigned i = 0, s = 0; i < n; i++, s += 8)
@@ -84,7 +84,7 @@ struct CNvAsfParser {
         int r = Need(sizeof(T), 0);
         if (NV_FAILED(r) || r == 1)
             return r;
-        NvRead(cur, v);
+        NvRead(sizeof(T), cur, v);
         return 0;
     }
 

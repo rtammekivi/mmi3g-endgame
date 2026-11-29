@@ -2911,6 +2911,44 @@ section 5 hold the earlier ones.
   with `index = 0` declared first. A field load that goes through a scratch register (`mov.l @(4,r4),r1; mov r1,r3`)
   where the original loads straight into the local is `x = field; x ^= other;` instead of `x = field ^ other`
   (srv-drvflsh `CHBMediaDriveCRC::calcCRC`).
+- In a sjlj function the parameters go to frame slots in the prologue. A `const` parameter's store is `/u`
+  (unchanging) and has no dependencies, a plain one is ordered against the frame stores after it, so sched2 issues
+  it first: argument stores in parameter order or late (`timeout` in the delay slot of `_Unwind_SjLj_Register`, `r4`..`r7` stored in order where ours
+  stores `r7` first) are top-level `const` parameters, which do not change the mangled name (srv-drvflsh
+  `setActiveSlot`, `setAutoSpindleOffTimeout`, `updateDriveFirmware`).
+- A clamp that loads the value, compares and overwrites the register with the limit on one path, then stores on both
+  (`bf` over a `mov.w` of the limit) is `code = length > code ? code : length;`; `code >= length ? length : code`
+  puts the limit in the delay slot and copies after it, `if`, a local or a `min` template differ more
+  (srv-drvflsh `getMediaBCAcode`).
+- A conditional branch whose delay slot holds an `fcmp` taken from its target (the branch then skips that insn)
+  where ours fills it from the fall-through is a build flag, not source: with the default `-ftrapping-math` a float
+  compare may trap and reorg does not move it speculatively. srv-drvflsh is built `-fno-trapping-math`
+  (`-ffast-math` gives the same binary); a 50% `REG_BR_PROB` already makes reorg try the target first.
+- A zero kept in a callee-saved register across calls for two uses where the original reloads it fresh for the
+  second, and stores the first use from the register a later local is assigned to (`mov #0,r8`, then `fd` in `r8`):
+  the store reads that local before its assignment, `int fd = 0; ... p.cam_timeout = fd; fd = open(...)`
+  (srv-drvflsh `CAtaDrvUpd::AtaDiscEject`).
+- A value packed from several calls in one callee-saved register (`shll8 r8; or r0,r8` after each) is built one
+  statement per call (`state = getA(); state = state << 8 | (getB() & 0xff); ...`); one expression keeps the
+  partial result in another register. A constant loaded twice, once for an argument and once for a local, is the call
+  before the assignment (`set(0xfb); state = 0xfb;`); the other order copies the local (srv-drvflsh
+  `requestAtaDrvLoaderState`).
+- A loop test that compares with the register of a variable known to equal the constant there (`cmp/hi r8,r1`,
+  `r8` the call result tested `== 1` at the top) where ours loads `mov #1` repeats that test in the condition:
+  `while (result == 1 && x < 2)`; the known-true test folds away and cse keeps the equivalence (srv-drvflsh
+  `CAtaDrvUpd::initDVDChangerDrive`).
+- A `mov #0` into a callee-saved register just before an `if`/`else if` chain (often in a delay slot), used only
+  by a later arm to store a zero: a variable initialized to 0 before the chain and assigned in the earlier arms
+  (`int error = 0;`); cse follows the chain's jumps and takes the later arm's `x = 0` from it (srv-drvflsh
+  `CAtaDrvUpd::AtaCmdThread`).
+- A sjlj frame 8 bytes larger with two class temporaries in separate slots where ours shares one: the first
+  temporary is in an `if` condition (`if (atof(info.getRevisionLevel().c_str()) >= 0.71f)`), which keeps its slot
+  through the statement; a `double` local for the value lets the second reuse it. Without `-mieee` a float `>=` is
+  the `fcmp/gt` of `<` with the arms swapped (srv-drvflsh `PanaYGFD13290::updateDriveFirmware`).
+- A sjlj function's locals that the firmware first stores deep inside the code (not at the top with the others) are
+  declared in that block. A non-short-circuit loop test that keeps `xor #1`/`negc`/`and` where ours branches on
+  each half uses a truth value of the `bool`: `(ok == false) & (retries != 0)` or `!ok` (`ok ^ 1` branches); the
+  same for `(reading > total) & (ok == true)` (srv-drvflsh `executeInitialDriveAction`, `loadFirmwareFile`).
 
 ### QNX GCC 2.95 `-O1` (QNX MME code: mme-becker, iofs-pfs)
 
@@ -3393,6 +3431,16 @@ and its choices say what the source was.
   refs by block frequency: a pseudo used mostly inside an `if` body loses to one used mostly at entry when the body
   is unlikely. A `__builtin_expect(x, 0)` on the right operand of the condition (`err >= 0 &&
   __builtin_expect(p->sink != 0, 0)`) swaps them; check that the block layout still matches (`mpgdec_configure.cc`).
+  Both are cheap to try mechanically: one `__builtin_expect` per condition and per `&&`/`||` operand, `*const` per
+  pointer parameter, and a short list of `-fno-*` flags, keeping the best variant and repeating, turned a dozen
+  io-media-nvidia parks into matches.
+- A store the original issues before a constant load whose store comes later in the source (`bits[0] = 0;` ahead
+  of `mov #1` for `count = 1;`) is a tie the scheduler broke by source order: the first store had a dependence on
+  the second. Putting the second field in an anonymous union (alias set 0) gives it that dependence
+  (`mp4_j2k_bpcc_create.cc`).
+- An argument evaluated in an inlined helper can only be ordered through the helper's parameter order: a size
+  constant loaded before the address of a stack local means the size parameter comes first
+  (`NvRead(sizeof(T), cur, v)`, `nv_asf_priorities.cc`).
 - A pseudo that can't get the hard register the original gave it is often in a hard-register conflict. Local-alloc
   pseudos count as hard registers in global's conflict list (`-dg` top: `;; N conflicts: ... 0 1 4`). An `int` callee
   whose address local-alloc put in r0 while a value is live keeps that value out of r0. Making the callee `void`
