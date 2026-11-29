@@ -1,5 +1,5 @@
 /* asmtree-cflags: -gcc=q3.3 -O2 -fomit-frame-pointer -frename-registers -nostdinc -D__GNUC__=3 -D__GNUC_MINOR__=3 -D__LANGUAGE_C -D_LANGUAGE_C -D__QNX__ -D__QNXNTO__ -D__unix__ -D__unix -D__ELF__ -D__SH__ -D__SH4__ -D__sh__ -D__LITTLEENDIAN__ -I.cache/qnx-target/usr/include/c++/3.3.5 -I.cache/qnx-target/usr/include/c++/3.3.5/sh-unknown-nto-qnx6.3.0 -I.cache/qnx-target/usr/include */
-/* asmtree-syms: _Znaj=0x08044fdc atexit=0x08045b1c _ZNSs4_Rep11_S_terminalE=0x08380540 _ZnwjRKSt9nothrow_t=0x08045d08 _ZdlPvRKSt9nothrow_t=0x08045c9c _ZSt7nothrow=0x083806d0 __gxx_personality_sj0=0x08045c24 _Unwind_SjLj_Register=0x08295200 _Unwind_SjLj_Unregister=0x082952a0 _Unwind_SjLj_Resume=0x082958a0 */
+/* asmtree-syms: _Znaj=0x08044fdc atexit=0x08045b1c _ZNSs4_Rep11_S_terminalE=0x08380540 _ZnwjRKSt9nothrow_t=0x08045d08 _ZdlPvRKSt9nothrow_t=0x08045c9c _ZSt7nothrow=0x083806d0 __gxx_personality_sj0=0x08045c24 _Unwind_SjLj_Register=0x08295200 _Unwind_SjLj_Unregister=0x082952a0 _Unwind_SjLj_Resume=0x082958a0 _ZN21CNvDspDecoderInstanceC1EPv=0x08143a00 */
 #include <string>
 #include <new>
 
@@ -78,14 +78,14 @@ struct FpSink {
     int x4[11];
 };
 
-__asm__(".set _ZN6FpSinkC1EPv, FUN_08143a00");
+__asm__(".set _ZN6FpSinkC1EPv, _ZN21CNvDspDecoderInstanceC1EPv");
 
 struct FpPriv {
     char pad[32];
     std::string name;
     std::string open_name;
     void *dsp;
-    FpSink *sink;
+    union { FpSink *sink; int sink_i; };
     FpNotify *notify;
     int id;
     void Note(int what)
@@ -93,10 +93,6 @@ struct FpPriv {
         if (notify && id != -1)
             notify->Notify(id, what);
     }
-};
-
-union FpSinkRef {
-    FpSink *p;
 };
 
 struct FpMedia {
