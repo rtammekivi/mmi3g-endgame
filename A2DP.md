@@ -963,6 +963,27 @@ Card 1096 also changes the parked read's lifetime (QNX VM scenarios on branch `a
 - A read that parks while another is parked fails the older one with EBUSY: the newest reader (a rebuilt graph)
   wins.
 
+Cards 1096 and 1097 on the car (2026-11-29, SBC: `/HBpersistence/a2dp_sbc` exists; `a2dp_dbg.txt` and `iom_dbg.txt`
+in `/fs/tmpfs`). 1096 carried only the MediaRm half of the logging: the io-media files and `a2dp_avdtpEvent.c` were
+missing from `layout/*.pinned`. No audio on either; PSSBSSProcess and io-media never crashed.
+- Stack: events 1, 2, 9, 10 within 2 s of the phone connecting, then 74 packets/s of 608 bytes with no sequence
+  gaps. `a2dp_playThread` never pushes or idles (SBC goes to the ring from `a2dp_encThread`). With no reader the
+  first 41 packets are kept and every later one is dropped in `a2dp_q0Get`.
+- Bluetooth as the active source at boot: MME's `iom_set_device` fails with EIO before the phone is there (0:57),
+  and then on every later try that boot (21 times, plus 8 and 9 more after source switches at 8:04 and 13:21) with
+  the phone streaming. io-media keeps 7 threads and never opens the device. Booting on another source and selecting
+  Bluetooth after the phone streams opens it first time.
+- With the device open (1097, boot on radio): io-media thread 11 reads 74 times/s, `nv_bt_src_read` completes a
+  64 KB read about every 1.5 s (63 in 100 s), no `nosink`. The DSP ring is 32768 bytes. The first block goes in
+  whole at t=74 (`len=8`, `len=65536 waits=2`, `len=8`, `len=16`, used 40 at the end), the second block's type-1
+  header at t=76 (`used=8`), and its data write never returns: the DSP took about 64 KB to 96 KB of SBC in 2 s and
+  then stopped reading. The media worker is parked in `dsp_ring_write` while the demux reads ahead into the pool.
+- `0x50a` from io-media answered 89 at t=73 on 1097 (stream already started by the phone) and 0 on 1096.
+- 1096, first stream: CPU 95-100 % for the 80 s io-media read the stream (`checkFreeMem` started `hbhogs`), 20 %
+  the second it stopped; the phone link dropped and re-registered then. 1097 stayed at 20-30 % with the same reads.
+- A second A2DP connection in the same boot does not come up: after suspend and release (events 11, 7) the phone's
+  reconnect reaches configured (1) and is released (7) 16 s later with no open (2). HFP reconnects.
+
 Next/previous: the HMI's skip goes to the zone's `CGMmePlaybackImpl::skipOnPlay` (`FUN_083f793c`). With enhanced
 skip enabled (zone config) and play mode LIBRARY it runs `CGMmePlaybackSkipFSM`, which replays the one-row
 Bluetooth session (stop and a new graph: the phone pauses and resumes). Only modes DEVICE/IPOD call
