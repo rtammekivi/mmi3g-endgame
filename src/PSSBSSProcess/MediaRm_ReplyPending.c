@@ -113,6 +113,15 @@ void a2dp_dbg_ev(int type, int status)
     a2dp_dbg_write(line, len > 0 ? len : 0);
 }
 
+void a2dp_dbg_conn(const char *tag, int a, int b, int c)
+{
+    char line[80];
+    int len;
+
+    len = sprintf(line, "t=%d %s %d %d %d\n", time(0), tag, a, b, c);
+    a2dp_dbg_write(line, len > 0 ? len : 0);
+}
+
 int a2dp_dbg_cmd(int dcmd, int pid, int tid, int start, int status, char *line)
 {
     int n;

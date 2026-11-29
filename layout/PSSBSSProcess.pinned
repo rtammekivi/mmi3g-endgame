@@ -22,3 +22,13 @@
 #: patch FUN_08207dfc
 08208ce0 src/PSSBSSProcess/a2dp_avdtpEvent.c
 #: patch FUN_08208ce0
+081da514 src/PSSBSSProcess/a2dp_connEvent.c
+#: patch FUN_081da514
+081d87b4 src/PSSBSSProcess/a2dp_streamWrite.c
+#: patch FUN_081d87b4
+081ccab0 src/PSSBSSProcess/a2dp_ioCallback.c
+#: patch FUN_081ccab0
+082300b0 src/PSSBSSProcess/MediaRm_GcfMsgMgr_Event_ConnectionStateCB.c
+#: patch FUN_082300b0
+082004dc src/PSSBSSProcess/sMediaRm_EvntMediaTrackChange.c
+#: patch FUN_082004dc

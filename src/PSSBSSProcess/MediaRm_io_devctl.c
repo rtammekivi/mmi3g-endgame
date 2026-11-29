@@ -82,6 +82,7 @@ int MediaRm_BssAvrcpGetPlayerSetting_Call(struct MediaRm *m, int attr, int *valu
 int MediaRm_BssAvrcpSetPlayerSetting_Call(struct MediaRm *m, int attr, int value) __asm__("FUN_08230d6c");
 
 int a2dp_dbg_cmd(int dcmd, int pid, int tid, int start, int status, char *line);
+void a2dp_dbg_conn(const char *tag, int a, int b, int c);
 void a2dp_dbg_write(const char *line, int n);
 int MediaRm_io_devctl(struct resmgr_context *ctp, io_devctl_t *msg, struct MediaRm_ocb *ocb) __asm__("FUN_081ff080");
 
@@ -352,6 +353,7 @@ int MediaRm_io_devctl(struct resmgr_context *ctp, io_devctl_t *msg, struct Media
         case 0x40010566:
         case 0x40010567:
             {
+                a2dp_dbg_conn("meta", msg->i.dcmd & 0xfff, m->handle, m->valid);
                 if (m->state != 1)
                     status = 89;
                 else if (m->handle == -1)

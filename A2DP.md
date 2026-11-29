@@ -1003,7 +1003,18 @@ Card 1098:
 - `a2dp_set_device` asks `wms_bt_rate` before it creates the graph and fails without one when no phone is connected.
   Unverified guess at the boot-source failure: the graph created and destroyed by the failed first attempt is what
   blocks the later ones.
-- Still open: the second A2DP connection in a boot, empty `nowplaying`, the blank track list.
+- Track info: the metadata devctls answer 89 until AVRCP is connected (`handle != -1`), io-media reads them when
+  the graph starts and after a track bit (16), and on 1097 AVRCP came up after the graph with no track bit after it
+  (302 `HBWMS_STATE_CHANGE_POSITION`, no `..._TRACK`, also not on the MMI's next/previous). 1098:
+  `MediaRm_GcfMsgMgr_Event_ConnectionStateCB` clears `valid` and raises bit 16 with bit 1 when the handle goes from
+  -1 to a value. Whether the phone's AVRCP track-changed event reaches `sMediaRm_EvntMediaTrackChange` is not known.
+- The second A2DP connection is not the DSP stall (it failed with io-media never attached) and reading did not find
+  it: `a2dp_evReleased` frees `cfg`, so the next SetConfiguration is event 48 again, and `a2dp_connEvent` case 48
+  then needs a sink slot with `active == 0` before it notifies the HMI (else `a2dp_connDiscover` and no accept).
+- New `a2dp_dbg.txt` lines (`t= tag a b c`): `connev` type status state and `conn48` index busy count
+  (`a2dp_connEvent`), `swrite` command slot result (`a2dp_streamWrite`), `iocb` type status active
+  (`a2dp_ioCallback`), `connstate` state handle up, `trackchg`, `meta` devctl handle valid.
+- Still open: the blank track list instead of "-".
 
 Next/previous: the HMI's skip goes to the zone's `CGMmePlaybackImpl::skipOnPlay` (`FUN_083f793c`). With enhanced
 skip enabled (zone config) and play mode LIBRARY it runs `CGMmePlaybackSkipFSM`, which replays the one-row
