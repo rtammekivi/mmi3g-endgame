@@ -991,12 +991,6 @@ noted. Halfword and line counts are the size of the difference.
 - obex_serverRegister (081e651c, C in out/wip/h3c): stores, calls and the container pointer match; the original returns
   every result in r0 directly (mov #1,r0 in the delay slot), ours routes the sink-register result through a copy (mov
   r0,r3); early returns, nested ifs and goto-out shapes tried
-- bt_utf16ToUtf8 (082128f8, C in out/wip/h3c): 4 halfwords; in the surrogate code point the original shifts (in[2] & 3)
-  before or-ing the in[1] term and widens in[3] into r0, ours swaps the shift and the or and uses r1; all 24 term
-  orders, casts and *256 tried. In sched2 the shift and `or r2,r3` tie and the shift loses because it depends on the
-  `and #3` issued just before; ours also zero-extends in[3] in place (combine ties the load and the extension).
-  Splitting the expression into `|=` statements, byte temporaries, `& 0xff`, `(unsigned int)` and `in = in + 4` don't
-  change it.
 - obex_srvSendDone (081e35d4, C in out/wip/h3c): the 2/3 test needs goto form (|| and switch fold to a range check); the
   original re-reads o->f2ad from memory after the f2a0/f124 stores, ours forwards the stored f2a4 value
   (reading f124 through a pointer brings the reload back but changes the register allocation)
