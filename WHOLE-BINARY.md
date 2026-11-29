@@ -3331,6 +3331,27 @@ section 5 hold the earlier ones.
   after it), is a plain call followed by a `do { free(p); p = NULL; } while (0)` macro: the macro's loop start
   flushes the pending pop, and CSE only stops at its end. `MME_LOG`'s own `do { } while (0)` stops CSE right after
   the call (browse_setup_skip_file).
+- A global's address loaded into a register that ends up dead in front of a cross-jumped error block: that block
+  had its own copy of the tail's `f(&g)` and cross-jumping matched it through the `REG_EQUAL` notes. Declare the
+  global as a symbol (`extern struct x g __asm__("d_<address>")`), not as a cast address: `do_cross_jump` keeps the
+  target's note only when the jumping copy's note is the same rtx, which a decl's shared `symbol_ref` is and a
+  fresh `const_int` is not, so with a cast address the first merge drops the note and a later copy no longer matches
+  (db_cleanup_start).
+- Two identical error blocks (`errno = EINVAL; return 0;`) that both survive and jump to one spot: jump2 merges two
+  jumps to the same label only when that label existed before jump2 started (`INSN_UID < max_uid`), so the shared
+  `return 0` had no label of its own: an early `if (rc == -1) return 0;` instead of `if (rc != -1) { ... } return
+  0;`, whose end-of-`if` label lets the copies merge. The tail `if (id == 0) log; else return id; return 0;` then
+  keeps `return id` first; `if (id != 0) return id; log; return 0;` gets its arms swapped (mmpl_mk_folder).
+- A spilled variable's reload register one round-robin step off (`r1` for `r2`) with the code otherwise equal: look
+  for a statement whose copy vanished. An error branch with its own `do { if (p) free(p); } while (0); return rc;`
+  (a cleanup macro repeated before each return) folds into the shared tail, yet its reload of `rc` still advances
+  `last_spill_reg` (mss_bfsrecurse_sync_folder).
+- `m = a & 0x7f; t = m;` where the original computes into m and copies to t, but ours computes into t (`and #127,r0`
+  for `mov #127,r2; and r0,r2`): CSE rewrites a copy right after its source's set to `t = a & 0x7f; m = t;` when t
+  outlives the CSE block and m (`make_regs_eqv` makes t canonical). Keep t's last use inside the branches by
+  giving the result its own variable (`r = ...` in both arms, then the sign and return on r). A reused constant
+  register (the compare's 15 for `m & 15`) then needs the `m &= 15;` statement before the table load
+  (wav_alaw_to_linear, -O2).
 
 ### GCC 3.3.5 `-frename-registers` (io-media-nvidia)
 

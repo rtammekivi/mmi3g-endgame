@@ -27,3 +27,36 @@ int mss_fsrecurse_sync_metadata(struct sync_ctx *c)
         return 6;
     return mss_bfs_sync_pass2(c, folderid, 1);
 }
+
+int mss_bfsrecurse_sync_folder(struct sync_ctx *c, uint64_t folderid, const char *folder)
+{
+    char ent[168];
+    int first;
+    int result;
+    char *path;
+    int size;
+
+    first = 1;
+    result = 6;
+    if (verbose > 3)
+        MME_LOG(5, "mss_bfsrecurse_sync_folder", 265, 4, "Attempting folder sync on media store %llu folder \"%s\".", c->msid, folder);
+    size = 4000;
+    if ((path = malloc(size)) == 0) {
+        MME_LOG(2, "mss_bfsrecurse_sync_folder", 281, 0, "Error allocating %d bytes for path buffer.", size);
+        do {
+            if (path)
+                free(path);
+        } while (0);
+        return result;
+    } else {
+        snprintf(path, 3999, "%s%s", c->mountpath, folder);
+        result = mss_bfsrecurse(c, path, 4000, ent, folderid, &first, 0);
+    }
+    do {
+        if (path)
+            free(path);
+    } while (0);
+    return result;
+}
+__asm__(".global s_081ff344\n\t.set s_081ff344, .LC6");
+__asm__(".global s_081ff370\n\t.set s_081ff370, .LC7");
