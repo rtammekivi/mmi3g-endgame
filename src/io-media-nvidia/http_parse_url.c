@@ -1,4 +1,4 @@
-/* asmtree-cflags: -gcc=2.95 -O2 */
+/* asmtree-cflags: -gcc=2.95 -O2 -fno-force-mem */
 /* asmtree-syms: memset=0x08045954 memccpy=0x08045654 strchr=0x08045d50 strstr=0x080456cc strcpy=0x08044fb8 strcat=0x080455a0 atoi=0x08045ca8 */
 void *memset(void *d, int c, unsigned n);
 void *memccpy(void *d, const void *s, int c, unsigned n);

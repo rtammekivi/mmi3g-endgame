@@ -3051,6 +3051,14 @@ section 5 hold the earlier ones.
 - A constant-address struct whose address the original loads once into a call-saved register (and reads
   `@(r0,r8)` from) is a `srv = &server` local used by the calls in between, with later calls given `&server`
   directly (io-media-nvidia main).
+- Two long-lived values swapping call-saved registers are a global-alloc priority tie (`-dl` lists refs and live
+  length; priority is `floor_log2(refs) * refs / live`). An early `if (!ok) return r;` instead of wrapping the body
+  in `if (ok)` adds a reference to `r` that can flip it, with the tested pointer in its own local copied to the
+  long-lived one after the test (io_unblock).
+- A single-bit `|=` whose bit is shifted in a call-saved register and whose target word is loaded first is
+  `x |= (y & 4) ? 1 : 0;`; `(y >> 2) & 1` and `(y & 4) >> 2` shift in r0 after the load (mediafs info poll).
+- A register swap that no source change fixes can be a per-object flag: sweep the single `-f` options on the
+  parked source first. An io-media-nvidia HTTP URL parser matched at 2.95 `-O2 -fno-force-mem` in its own object.
 - A `for (n = first(el); n; n = next(n))` loop shows as the initial test before the hoisted invariants and the
   `next` call at the bottom; a missing first child returns without the log that a missing element gets
   (conf_metadata_string_maximums).
