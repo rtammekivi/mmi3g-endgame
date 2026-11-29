@@ -196,6 +196,8 @@ static int devctl_3gh(struct mediafs_dev *dev, void *path, void *msg, int dcmd, 
 		}
 		o->pos = s.pos;
 		o->mode = (s.flags & 3) ? 2 : 1;
+		if (ret != 0)
+			*ret = 0;
 		return 0;
 	case 0x40010e13:
 	case 0x40010e15:
