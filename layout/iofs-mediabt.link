@@ -169,6 +169,7 @@ export gSemaResponse 0001906c object 8
 export _nbytes 00019074 object 4
 export _data 00019078 object 4
 export tError 0001907c object 4
+object mediafs .text 00005508 0000588c .rodata 00013048 00013064
 object driver .text 00005b08 00005d90 .rodata 000130ac 00013144
 object nowplaying .text 00006024 000061b0 .rodata 00013178 000131f4
 object pulse .text 00008894 00008900 .rodata 00013d8c 00013db8

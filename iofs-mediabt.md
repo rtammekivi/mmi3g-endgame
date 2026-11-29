@@ -101,6 +101,11 @@ Boundaries read from literals that `.rodata` holds twice, from `@GOTOFF` calls a
 - `enums.c`: `enum2String`, the `str2*` and `*2GCF` tables from `str2MediaType` to `str2StreamingState`,
   `getMediaType`, `getStrDirection`, the two empty `handle_*_RESP` and `processMsgCall`.
 - `devio.c`: the whole devio unit.
+- `mediafs.c`: the mediafs template from `iofsmediabt_control_notify` to `iofsmediabt_current_symlink_get`
+  (`iofsmediabt_playback_clean` is parked, see "Not matched yet"). `fs_dir->node` has a struct type of its own:
+  with `hier_getdir`'s type the `nlink++` store and the `w4` load of the new node are taken as non-overlapping
+  fields and scheduled across each other. The parent index's middle byte is `attr << 3 >> 16 & 0xff`: GCC's
+  `shl_and` form; `attr >> 13 & 0xff` folds into the `<< 24`.
 - `test.c`: `iofsmediabt_test` (912c, the driver's test callback: logs `test function called`, returns 0).
 - `nowplaying.c`: `iofsmediabt_readnowplaying` (6024) and `iofsmediabt_stat` (6194) of the driver unit.
 - `pulse.c`: `iofsmediabt_pulse` of the driver unit (one `return` behind the `if`: two give the stack adjustment
@@ -406,6 +411,15 @@ Read from asm or from near-miss C (the driver unit):
   other modules), so the tick is 1 s by default although the help says `default 3 secs`.
 
 ## Not matched yet
+
+- `iofsmediabt_playback_clean` (53a0, 360 bytes; `playback_clean.c`, not built, gives 360 with 22 halfwords
+  different): every instruction is the original's, only renamed registers differ, from the `mcache_set` call on
+  (the original puts the PLT offset in r8 and the stacked zero in r0, ours r0 and r4) and in the loop test and the
+  final store. The `if (e) do { } while (e)` form brought it from 44 to 22. Ruled out: `for` and `while` loops,
+  `continue`, a `break` test, the operand order of the `|=` and of the table store, a temporary for `*p`, `p = 0`
+  before the `hier_getdir` call or behind the first link read, the final `if`/`else` swapped (29), `int`
+  link and table types, `hier_getdir`'s result as `fs_dir`'s node type, an unprototyped `mcache_set`,
+  `-fno-optimize-sibling-calls`.
 
 - `iofsmediabt_timer` (8900, 2092 bytes; `timer.c` gives 2096 with every block in place). With the object line
   `object timer .text 00008900 0000912c .rodata 00013db8 00014124` and the strings line `timer 13b38

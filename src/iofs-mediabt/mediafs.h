@@ -60,6 +60,86 @@ struct mediafs_mount {
 	struct mediafs_dev		*dev;
 };
 
+struct hier_node {
+	unsigned				w0;
+	unsigned				w4;
+	unsigned				w8;
+	unsigned				nlink;
+};
+
+struct fs_node {
+	char					_pad0[8];
+	unsigned				owner;
+	short					lockcnt;
+};
+
+struct fs_attr {
+	char					_pad0[0x28];
+	long long				size;
+	char					_pad0a[0x50 - 0x30];
+	int						x50;
+	char					_pad1[0x5c - 0x54];
+	struct fs_attr			*parent;
+	char					_pad2[0x70 - 0x60];
+	unsigned				ino;
+	char					_pad3[0x78 - 0x74];
+	int						waiting;
+};
+
+struct fs_dir {
+	char					_pad0[0x64];
+	struct hier_dirnode {
+		unsigned			w0;
+		unsigned			w4;
+		unsigned			w8;
+		unsigned			nlink;
+	}						*node;
+	char					_pad1[0x70 - 0x68];
+	unsigned				attr;
+};
+
+struct fs_entry {
+	unsigned				ino;
+	unsigned				index;
+	void					*dir;
+	unsigned				flags;
+	char					_pad1[0x14 - 0x10];
+	unsigned				mode;
+	char					_pad2[0x20 - 0x18];
+	long long				size;
+	char					_pad3[0x30 - 0x28];
+	unsigned				blksize;
+	unsigned				nlink;
+	unsigned				mtime;
+	unsigned				atime;
+	unsigned				ctime;
+	char					_pad4[0x46 - 0x44];
+	char					name[0x402];
+};
+
+struct fs_mount {
+	char					_pad0[0x34];
+	struct fs_node			*node;
+	char					_pad1[0x50 - 0x38];
+	unsigned				frsize;
+	char					_pad1a[0x10c - 0x54];
+	unsigned				*table;
+	char					_pad2[0x118 - 0x110];
+	unsigned				menuid;
+	char					_pad3[0x120 - 0x11c];
+	int						shift;
+	char					_pad4[0x6cc - 0x124];
+	unsigned				ctime;
+};
+
+struct hier_node *hier_getdir(struct fs_mount *mnt, int idx, int create);
+struct fs_attr *attr_open(struct fs_mount *mnt, struct hier_node *dir, unsigned ino);
+void attr_close(struct fs_mount *mnt, struct fs_attr *a, int x, int y);
+void mcache_set(struct fs_mount *mnt, unsigned idx, int type, const void *data, int len);
+void notify(struct fs_attr *a);
+unsigned path_sum(const char *path);
+int iofsmediabt_fs_node_get(struct fs_mount *mnt, struct fs_entry *ent, unsigned flags, const char *name);
+int iofsmediabt_playback_current(struct fs_mount *mnt, char *buf, unsigned size);
 void fs_log(const char *name, int level, const char *fmt, ...);
 int device_init(struct mediafs_dev *dev);
 int device_nomedia(struct mediafs_dev *dev);

@@ -38,7 +38,9 @@ each has a file of its own for build facts and parked functions (`PSSBSSProcess.
   `-fno-zero-initialized-in-bss`); GCC 3.4 emits them anyway, in definition order.
 - `linkso.py` opens each unit with `.global` for the late `.dynstr` names up to the last one the unit uses, so a
   name ld met through an asm unit's PC-relative call (devn-mlb's `__hwi_find_string` before `strcmp`, defined in
-  a unit after slog) still comes first.
+  a unit after slog) still comes first. A name ld merged into the tail of another (`slogf` inside `vslogf`) has no
+  place of its own and does not count: iofs-mediabt's `wms_log` unit would otherwise declare libc's slog names
+  ahead of the sonames.
 - An object linked after some shared libraries shows in `.dynstr`: its imports come after those libraries' sonames
   and before the later ones' (libpal_core: `shm_open`, `tzset` of the non-PIC hbsystime object between
   `libsocket.so.2` and `libasound.so.2`, so it goes after `libsocket.so.2` on the link line). Its `.text` still
