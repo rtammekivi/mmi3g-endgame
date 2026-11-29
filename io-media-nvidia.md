@@ -137,11 +137,6 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   add r13.
   A union endian probe (`u.i = 1; native = u.c[0] == 1`) drops the frame; `*(int *)tmp = 1` and `n = len / 4`
   temps don't add r13 either.
-- `FUN_080835a0` (charconvert controller init, `src/io-media-nvidia/park/charconvert_init.c`): register allocation.
-  The original loads the addresses of the `d_0838098c`/`d_08380990` hook pointers into r8 before each `dlsym` call
-  and keeps the dll handle in r12, the node in r11 and the path in r10. Ours stores through r1 after the call and is
-  one call-saved register short. Moving the success path before the log, `||` chains, separate assignment and test,
-  and `goto` all give the same allocation.
 - `FUN_08083f20` (event route build, called from `MmFinalizeGraph`, `src/io-media-nvidia/park/event_routes.c`, 2.95
   `-O2`): same instructions, but call-saved registers rotated (graph r10, event r12, inner index r13, buffer cursor
   r11 in the original; ours r11, r13, r10, r12) and the spilled `i * 28` offset and `first` flag swap their slots
