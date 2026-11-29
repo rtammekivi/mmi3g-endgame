@@ -166,7 +166,8 @@ int dsp_codec_load(DspWatch *w, const char *name, DspCodec **pc, int (*cb)(void 
     (*pc)->ci = ci;
     (*pc)->mem = dsp_mem_alloc(w->client, w->dev);
     dsp_ctx_alloc(w, (*pc)->mem, &(*pc)->id);
-    if (dsp_codec_cmd(w, *pc, 0x4000, 0, 0, 0) < 0) {
+    register int z __asm__("r9") = 0;
+    if (dsp_codec_cmd(w, *pc, 0x4000, 0, z, z) < 0) {
         dsp_mem_free(w->client, w->dev, (*pc)->mem);
         dsp_ctx_free(w, (*pc)->id);
         free(*pc);
@@ -174,17 +175,16 @@ int dsp_codec_load(DspWatch *w, const char *name, DspCodec **pc, int (*cb)(void 
         return -1;
     }
     DspCodec *c = *pc;
-    int id = c->id;
     DspMsg *m = &c->msg;
     c->ch = m->ctx;
     c->x16 = m->a;
     c->x20 = m->b;
-    c->map = 0;
-    if (id > 16 || c->ch > 16) {
+    c->map = (DspMemMap *)z;
+    if (c->id > 16 || c->ch > 16) {
         puts(s_wrong_id);
         return -1;
     }
-    w->slot[c->ch] = id;
+    w->slot[c->ch] = c->id;
     w->cb[c->id].fn = cb;
     w->cb[c->id].arg = arg;
     return 0;

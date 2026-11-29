@@ -66,7 +66,8 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   `fold` does not. `mov r0,r1; mov.l @r1,rN` after `__get_errno_ptr` is its `__const__` attribute.
 - `-linkonce=<a,b>` keeps only the listed `.gnu.linkonce` sections (`tools/drop_linkonce.py`, as in mme-becker);
   `-linkonce=` drops them all, for thunks and inline copies the firmware has in another place. The LSDAs of dropped
-  functions stay in `.gcc_except_table`.
+  functions stay in `.gcc_except_table`. A top-level `asm` or `alias` attribute that GCC emits after a dropped section goes with
+  it, so `.set` and `.global` lines belong before the first function (`nv_dsp_thread_dtor.cc`).
 - The mediafs code (0x8046000-0x804a840) is QNX's GCC 2.95 at `-O1` (`-gcc=2.95 -O1`), `struct mfs` in
   `src/io-media-nvidia/mediafs/mediafs.h`.
 
@@ -683,18 +684,15 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
 - q3.3 C++. The codec struct holds a `DspStream` substruct at +124 (buf, rdp, wrp, x94, x98/x9a/x9c, xa0, state,
   remain). Callee return types matter (0x08159560 unmap returns int, 0x08159300 map is void in configure). Branch
   distance alone can turn a matching body into `bt; bra` pairs, so judge by normalized diffs.
-- Parked in `park/`: `FUN_08145300`/`FUN_08145420` (`dsp_mixer_dtcp.cc`: int-to-bool as `tst; movt; tst; movt`, no
-  spelling reproduces it), `FUN_08145da0` (`dsp_ti_codec_load.cc`, 21 lines: `FUN_081598a0` takes `&(*pc)->id`
-  and returns `int` like `FUN_08159920`, and `type` is stored before `ci`; left: the `FUN_081598a0` and
-  `FUN_081469a0` addresses swap r9/r8 (the original loads the first before the `mem` store), and the zero for
-  `map` follows; a local for `mem`, a function-pointer local and an asm barrier there made it worse),
-  `FUN_08145f40` (`dsp_ti_codec_init.cc`: both command checks and `a > b` are `__builtin_expect(..., 0)`, which puts
-  the error and `b` paths at the end as in the original; ours still keeps the `memset` address in r13 and the
-  command address in r14 where the original shares r10 with `m` and needs no r14; dropping the `m` or `r` locals
-  did not help), `FUN_081464a0`/`FUN_08146580` (`dsp_ti_read.cc`: register order; codec read down to 5 lines),
-  `FUN_081422c0` (`dsp_iface_crash.cc`, 29 lines: `FUN_08145900` returns `int` and `d` is `DspIface *const`; left:
-  global ranks `d` above the trace guard/object addresses (original r9 guard, r10 object, r11 `d`, r12 print);
-  `DspIface &`, an `int` print or tcf did not change it).
+- Parked in `park/`: `FUN_08145f40` (`dsp_ti_codec_init.cc`, 6 lines: `c->x8` is `ch + 0x80000000` for types
+  0xa00/0x1500 and `ch` otherwise; `c->buf` is stored before the `wrp`/`rdp` zeros, the a/b minimum is a plain
+  `if`, `x8` is `char *` and `x60`/`x64` `long`, and the `ch + 0x80000000` temporary is pinned to r2 with an output
+  asm. Left: the original's ring init shares r4 between `ch + 32` and the zero after it, regrename gives ours r2;
+  pinning `1` to r2 (7), `ch + 32` or the zero to r4 and about 1000 ring store orders did not fix it),
+  `FUN_081464a0`/`FUN_08146580` (`dsp_ti_read.cc`, 107 lines: the wrap path reuses `rd` as the first length, then
+  `rd = n`, a volatile `"+r"(dst)` asm and `memcpy((char *)((int)dst + (int)end - (int)src), buf, n)` give the size
+  and block shape; left: the callee-saved order, rd r8, s r9, n r10, src r11, end r12, buf r13, dst r14 in the
+  original; load orders, `end = size + buf` and a non-volatile asm did not change it; codec read down to 5 lines).
 
 ## NVIDIA DSP API and IPC (0x8146d40 on)
 
@@ -704,13 +702,11 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
 - `dsp_amixer_create.cc`: `FUN_081598a0` takes the slot id pointer as a third argument (`&(*out)->id`),
   `FUN_08159600` returns `void` there, and the size is read through the message pointer (`r->size`). The rename
   choices gave all three away (`WHOLE-BINARY.md`, "GCC 3.3.5 `-frename-registers`").
-- Parked in `park/`: `FUN_08147580` (`dsp_shm_release.cc`: `b*4` recomputed per use; `-fno-gcse` gives the
-  original's `b` side but loses the `a*4`/`shm_tab` reuse, so gcse ran and only `b*4` was not available; a lookup
-  inline, `(char *)tab + b * 4`, `const` parameters and `shm_tab[a][b] = 0` did not reproduce it),
-  `FUN_081476c0`-`FUN_081477c0` (`dsp_shm_msg.cc`: 40-byte message store schedule), `FUN_08147b00`
+- Parked in `park/`: `FUN_08147b00`
   (`dsp_ipc_send.cc`: `int n = len + 20;` before the memcpy fixes the prologue; left: the original computes `&m`
   once into r6 for both `r5` and `&r = &m + 0x414`, ours twice; a struct or array holding both messages,
-  `&m + 1` and a pointer local for `&r` did not change it), `FUN_08147c20` (`nvma_yuv_surf.cc`: `pitch` kept in memory, frame 12 vs
+  `&m + 1`, a pointer local for `&r` and an asm-opaque `&m` before the call or inside a statement expression in the
+  argument (56) did not change it), `FUN_08147c20` (`nvma_yuv_surf.cc`: `pitch` kept in memory, frame 12 vs
   8), `FUN_081482e0` (`nvma_yuv_surf_fill.cc`: r4/r5 swap in the first blit setup).
 
 ## NVMA layer (0x8148e80 on)
@@ -782,16 +778,7 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   storing. Left in asm: `FUN_081570c0`, `FUN_08157640` (large). `FUN_081596e0`'s reply check keeps `ev | low` in a
   variable and ORs `0x80`/`0x40` at each use; `0x80 | ev | low` in a variable sets r12 before the `m->id` load. The map
   entry's start/end are `char *` (as `unsigned` the stores schedule differently); a `const` length parameter keeps regmove from adding into it.
-- Parked in `park/`: `FUN_08157de0` (`nvdsp_msg_write.cc`: `src`, `n` and `err` live in the frame words right
-  after the message (0x2008/0x200c/0x2010, frame 0x2014) as if addressable or struct fields; a struct around the
-  message and `(void)&x` both put them in memory but in another order and frame size), `FUN_08157f20`
-  (`nvdsp_fw_load.cc`: an `unsigned` counter gives the original's hoisted magic and empty `cmp/hi 19` loop; left:
-  `f->fd` is loaded before the memcpy in the original (f in r7, not r8), byte 0/1 of the magic use a post-increment
-  load, and the result is an int-to-bool `movt; tst; negc`; an `fd` local, inline send helpers and `bool`/`!= 0`
-  spellings all folded to `movt`),
-  `FUN_08158660`/`FUN_08158760` (`nvdsp_map_fb.cc`: `addr` (set four times) outranks `size` in global, the original
-  has `size` in r8; swapped branches, statement order, `const` parameters and the map_reg spelling did not help),
-  `FUN_08159060` (`nvdsp_chan_open.cc`: &q/zero-pair registers), `FUN_08156da0` (`nvma_bsurf_upload.cc`: register pressure, one round only).
+- Parked in `park/`: `FUN_08156da0` (`nvma_bsurf_upload.cc`: register pressure, one round only).
 
 ## NVRM client layer (0x8159ba0 on)
 
@@ -965,8 +952,7 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
 - The inlined NvTrace getter matches without `__builtin_expect` on its guard; error checks then want
   `__builtin_expect(r < 0, 1)`. `if ((unsigned)r >> 31) return r;` gives `cmp/pz` first and `shld #-31` later. A
   `std::vector` member explains a ctor's `add #-4,r15`; `FUN_0819dc00` needs its 64-bit offset as two ints.
-- Parked in `park/`: `nv_dsp_thread_dtor.cc` (0x81a0300/0x81a0500/0x81a0700: 72-byte
-  frame vs 64, `_ZThn64_` thunks in linkonce, guessed layout). Large SjLj left in asm: `FUN_08199120`,
+- Large SjLj left in asm: `FUN_08199120`,
   `FUN_0819a440`, `FUN_0819b8e0`, `FUN_0819be60`, `FUN_0819cda0`, `FUN_0819de60`, `FUN_0819fc40`/`FUN_0819ffa0`.
 
 ## Transport stream parser and descriptor parser (0x81a5960 on)
@@ -1165,8 +1151,12 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   export `FUN_08252a00/ae0/bc0`. The asm split `FUN_08252ca2.S` is 2 bytes late. The intra copy needs the
   `stride * i + j` multiply order.
 - Parked in `park/`: `nv_gdc_decode.cc` (0x8252d00: append-entry registers), `nv_gdc_mem.cc` (0x82552c0, 0x8255360,
-  0x8255400: flush-loop registers), `nv_ddsp_c_ctor.cc` (SjLj 0x82524c0/0x8252760: `this+0x33c` stores before the
-  saved-pointer store). Six large decode functions are left in asm.
+  0x8255400: flush-loop registers), `nv_ddsp_c_ctor.cc` (SjLj 0x82524c0/0x8252760, C2 153 lines: `ops` is an array of
+  pointers to member functions and the body zeroes `f4`, `f8`, `n`, `buf` in that order, which gives the two zero
+  registers and the extra zero reload; left: regrename puts `this+0x33c` in r0 once the conv store frees it, so conv
+  stores first, where the original keeps conv in r0 until after `buf` and has `0x33c` in r4; `conv` must stay in the
+  init list, and inline zeroing helpers, `__builtin_memset`, `long long`/pointer field types and wrapper structs did
+  not help). Six large decode functions are left in asm.
 
 ## Connection transfer and network fetch (0x8246000 on)
 

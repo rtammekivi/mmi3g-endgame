@@ -79,6 +79,7 @@ int nvdsp_map_fb(nvdsp_client *c, unsigned int *out, unsigned int off, unsigned 
     unsigned int base = off & ~0xfff;
     unsigned int pg = off - base;
     unsigned int size = (len + pg + 0xfff) & ~0xfff;
+    __asm__("" : "+r"(size));
     unsigned int addr = d->fb_base;
     if (addr) {
         addr += off;
@@ -92,6 +93,7 @@ int nvdsp_map_fb(nvdsp_client *c, unsigned int *out, unsigned int off, unsigned 
         if (!m)
             return 1;
         addr = m->start + pg;
+        __asm__("" : "+r"(addr));
     }
     *out = addr;
     return 0;
@@ -100,12 +102,13 @@ int nvdsp_map_fb(nvdsp_client *c, unsigned int *out, unsigned int off, unsigned 
 int nvdsp_map_reg(nvdsp_client *c, unsigned int *out, unsigned int off, unsigned int len, int handle) __asm__("FUN_08158760");
 int nvdsp_map_reg(nvdsp_client *c, unsigned int *out, unsigned int off, unsigned int len, int handle)
 {
-    nvdsp_dev *d = c->dev;
-    if (off + len > d->reg_size)
+    if (off + len > c->dev->reg_size)
         return 1;
+    nvdsp_dev *d = c->dev;
     unsigned int base = off & ~0xfff;
     unsigned int pg = off - base;
     unsigned int size = (len + pg + 0xfff) & ~0xfff;
+    __asm__("" : "+r"(size));
     unsigned int addr;
     if (d->reg_base) {
         addr = d->reg_base + off;
@@ -119,6 +122,7 @@ int nvdsp_map_reg(nvdsp_client *c, unsigned int *out, unsigned int off, unsigned
         if (!m)
             return 1;
         addr = m->start + pg;
+        __asm__("" : "+r"(addr));
     }
     *out = addr;
     return 0;

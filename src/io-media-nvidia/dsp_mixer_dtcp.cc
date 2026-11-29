@@ -19,16 +19,30 @@ void nv_trace_print(nv_trace *t, int level, const char *fmt, ...) __asm__("FUN_0
 void nv_trace_nop(nv_trace *t, int level, const char *fmt, ...) __asm__("FUN_080acae0");
 void dsp_mixer_trace_tcf(void) __asm__("FUN_08145660");
 
-static inline nv_trace *nv_trace_get(void)
+static inline nv_trace *nv_trace_get(nv_trace *t, char *g)
 {
-    if (__builtin_expect(nv_trace_guard == 0, 0)) {
-        nv_trace *t = &nv_trace_obj;
+    if (__builtin_expect(*g == 0, 0)) {
+        t->x0 = 1;
+        t->x4 = 0;
+        t->level = 3;
+        t->size = 0x2000;
+        char *p = (char *)_Znaj(0x2000);
+        *g = 1;
+        t->buf = p;
+        atexit(dsp_mixer_trace_tcf);
+    }
+    return &nv_trace_obj;
+}
+
+static inline nv_trace *nv_trace_get2(nv_trace *t, char *g)
+{
+    if (__builtin_expect(*g == 0, 0)) {
         t->x0 = 1;
         t->x4 = 0;
         t->level = 3;
         t->size = 0x2000;
         t->buf = (char *)_Znaj(0x2000);
-        nv_trace_guard = 1;
+        *g = 1;
         atexit(dsp_mixer_trace_tcf);
     }
     return &nv_trace_obj;
@@ -62,11 +76,16 @@ struct DspMixer {
 int dsp_mixer_dtcp_set(DspMixer *m, int a, bool b) __asm__("FUN_08145300");
 int dsp_mixer_dtcp_set(DspMixer *m, int a, bool b)
 {
-    nv_trace_nop(nv_trace_get(), 3, s_dtcp);
+    char *g = &nv_trace_guard;
+    nv_trace *t = &nv_trace_obj;
+    __asm__("" : "+r"(a), "+r"(b), "+r"(m) : "r"(g));
+    nv_trace_get(t, g);
+    __asm__("" : "+r"(t));
+    nv_trace_nop(&nv_trace_obj, 3, s_dtcp);
     if (__builtin_expect(m->ready == 0, 0))
         return 0x8000000a;
-    if (__builtin_expect(nv_mixer_dtcp(m->dev, m->client, a, b), 0)) {
-        nv_trace_print(nv_trace_get(), 1, s_dtcp_failed);
+    if (__builtin_expect(nv_mixer_dtcp(m->dev, m->client, a, !__builtin_expect(b == 0, 0)), 0)) {
+        nv_trace_print(nv_trace_get2(t, g), 1, s_dtcp_failed);
         return 0x8000000a;
     }
     return 0;
@@ -75,12 +94,18 @@ int dsp_mixer_dtcp_set(DspMixer *m, int a, bool b)
 int dsp_mixer_sad_set(DspMixer *m, int a, bool b) __asm__("FUN_08145420");
 int dsp_mixer_sad_set(DspMixer *m, int a, bool b)
 {
-    nv_trace_nop(nv_trace_get(), 3, s_sad);
+    char *g = &nv_trace_guard;
+    nv_trace *t = &nv_trace_obj;
+    __asm__("" : "+r"(a), "+r"(b), "+r"(m) : "r"(g));
+    nv_trace_get(t, g);
+    __asm__("" : "+r"(t));
+    nv_trace_nop(&nv_trace_obj, 3, s_sad);
     if (__builtin_expect(m->ready == 0, 0))
         return 0x8000000a;
-    if (__builtin_expect(nv_mixer_sad(m->dev, m->client, a, b), 0)) {
-        nv_trace_print(nv_trace_get(), 1, s_sad_failed);
+    if (__builtin_expect(nv_mixer_sad(m->dev, m->client, a, !__builtin_expect(b == 0, 0)), 0)) {
+        nv_trace_print(nv_trace_get2(t, g), 1, s_sad_failed);
         return 0x8000000a;
     }
     return 0;
 }
+

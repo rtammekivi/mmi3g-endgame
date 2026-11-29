@@ -700,6 +700,7 @@
 08140260 src/io-media-nvidia/mp4_avcc_atom.cc
 08140460 src/io-media-nvidia/mp4_avcc_serialize.c
 08140700 src/io-media-nvidia/mp4_avcc_read.c
+081422c0 src/io-media-nvidia/dsp_iface_crash.cc
 081423c0 src/io-media-nvidia/dsp_iface_cmds.cc
 08142660 src/io-media-nvidia/dsp_iface_start.cc
 08142680 src/io-media-nvidia/dsp_iface_stop.cc
@@ -715,8 +716,10 @@
 08144c00 src/io-media-nvidia/dsp_mixer_load.cc
 08144e80 src/io-media-nvidia/dsp_mixer_gain.cc
 081450c0 src/io-media-nvidia/dsp_mixer_delay.cc
+08145300 src/io-media-nvidia/dsp_mixer_dtcp.cc
 08145540 src/io-media-nvidia/dsp_mixer_route.cc
 081456c0 src/io-media-nvidia/dsp_watch.cc
+08145da0 src/io-media-nvidia/dsp_ti_codec_load.cc
 08146100 src/io-media-nvidia/dsp_ti_codec.cc
 081461e0 src/io-media-nvidia/dsp_ti_ring_write.cc
 08146320 src/io-media-nvidia/dsp_ti_send.cc
@@ -728,6 +731,8 @@
 08147080 src/io-media-nvidia/dsp_amixer.cc
 08147260 src/io-media-nvidia/dsp_amixer_unload.cc
 08147320 src/io-media-nvidia/dsp_shm_attach.cc
+08147580 src/io-media-nvidia/dsp_shm_release.cc
+081476c0 src/io-media-nvidia/dsp_shm_msg.cc
 08147840 src/io-media-nvidia/dsp_ipc_server.cc
 081478e0 src/io-media-nvidia/dsp_ipc_server_run.cc
 081479c0 src/io-media-nvidia/dsp_ipc_stop.cc
@@ -774,15 +779,19 @@
 08156a00 src/io-media-nvidia/nvma_vip_retire.cc
 08157060 src/io-media-nvidia/nvma_obj6_destroy.cc
 08157ae0 src/io-media-nvidia/nvdsp_rm_query.cc
+08157de0 src/io-media-nvidia/nvdsp_msg_write.cc
+08157f20 src/io-media-nvidia/nvdsp_fw_load.cc
 08158020 src/io-media-nvidia/nvdsp_rm_start.cc
 081580e0 src/io-media-nvidia/nvdsp_rm_ctl.cc
 081581c0 src/io-media-nvidia/nvdsp_msg.cc
 08158320 src/io-media-nvidia/nvdsp_rm_open.cc
 08158440 src/io-media-nvidia/nvdsp_map.cc
+08158660 src/io-media-nvidia/nvdsp_map_fb.cc
 08158860 src/io-media-nvidia/nvdsp_client_dev.cc
 08158be0 src/io-media-nvidia/nvdsp_map_add.cc
 08158c80 src/io-media-nvidia/nvdsp_mmap.cc
 08158e20 src/io-media-nvidia/nvdsp_client_free.cc
+08159060 src/io-media-nvidia/nvdsp_chan_open.cc
 081592a0 src/io-media-nvidia/nvdsp_chan.cc
 08159800 src/io-media-nvidia/nvdsp_slots.cc
 08159960 src/io-media-nvidia/dsp_md5.cc
@@ -928,6 +937,7 @@
 0819d760 src/io-media-nvidia/nv_sector_file_dtor.cc .gcc_except_table=0837d2b0
 0819dba0 src/io-media-nvidia/nv_sector_file.cc
 0819fc00 src/io-media-nvidia/nv_sector_list.cc
+081a0300 src/io-media-nvidia/nv_dsp_thread_dtor.cc .gcc_except_table=0837d358
 081a0900 src/io-media-nvidia/nv_msg_cmds.cc
 081a09e0 src/io-media-nvidia/nv_cmdq_post.cc .gcc_except_table=0837d382
 081a1820 src/io-media-nvidia/nv_cmdq_next.cc
