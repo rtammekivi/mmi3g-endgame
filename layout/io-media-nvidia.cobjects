@@ -349,6 +349,7 @@
 080cc7c0 src/io-media-nvidia/nv_file_audio_open.cc .gcc_except_table=0837b42d
 080ccbe0 src/io-media-nvidia/nv_file_audio_close.cc .gcc_except_table=0837b433
 080ccda0 src/io-media-nvidia/nv_file_audio_set_conf.cc .gcc_except_table=0837b439
+080ccee0 src/io-media-nvidia/nv_file_audio_configure.cc .gcc_except_table=0837b43f
 080cd400 src/io-media-nvidia/nv_file_audio_get_info.cc .gcc_except_table=0837b445
 080cd5e0 src/io-media-nvidia/nv_file_audio_play_start.cc .gcc_except_table=0837b44b
 080cd840 src/io-media-nvidia/nv_file_audio_play_stop.cc .gcc_except_table=0837b451

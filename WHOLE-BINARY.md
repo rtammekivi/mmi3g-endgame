@@ -3279,6 +3279,10 @@ and its choices say what the source was.
 - Two parameter stores at entry in reverse order (`mov.l r5,@(4,r10)` before `mov.l r4,@(0,r10)`): the first
   parameter is a reference (or `T *const`). Its unchanging slot has no output dependence on the function-context
   stores, so sched2 gives the store a lower priority than the second parameter's.
+- A field store that the original issues later than its value would rank, ahead of an SjLj call-site store, is a
+  `const` member set by a constructor's mem-initializer: unchanging, so the call-site store has no output dependence
+  on it. Construct in place with an `operator new(size_t, void *)` declared without `throw()` (or with an extra tag
+  parameter where `<new>` is included): a `throw()` one tests the pointer for null.
 - A C2/C1 constructor pair of a class with a virtual base (C2 takes the VTT in r5, reads a vbase offset off the
   vptr; C1 inlines the vbase constructor and passes `_ZTT+4` on) matches as an out-of-line constructor of the real
   hierarchy (`nv_sbc_dsp_ctor.cc`). The VTT indices follow from which bases have virtual bases, so read the base
