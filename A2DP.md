@@ -978,6 +978,15 @@ missing from `layout/*.pinned`. No audio on either; PSSBSSProcess and io-media n
   whole at t=74 (`len=8`, `len=65536 waits=2`, `len=8`, `len=16`, used 40 at the end), the second block's type-1
   header at t=76 (`used=8`), and its data write never returns: the DSP took about 64 KB to 96 KB of SBC in 2 s and
   then stopped reading. The media worker is parked in `dsp_ring_write` while the demux reads ahead into the pool.
+- PCM on 1097 (`a2dp_sbc` removed), Bluetooth as boot source with the phone connecting before MME's first try:
+  the device opens (no `_attachinput` error). `a2dp_playThread` pushes 23 blocks/s of about 8.2 KB (190 KB/s),
+  io-media reads them 1024 bytes at a time. The DSP ring is 65536 bytes. Five 64 KB blocks go in at t=60, each
+  with `waits=1`, then the sixth block's header (`used=176`) and nothing after: the DSP took 320 KB (1.9 s of PCM)
+  inside one second and stopped reading. The reader stops 23 s later with 4.7 MB (72 buffers) read, and the stack
+  drops from then on (`nobuf`). Same stall as SBC, so it is not the SBC codec's missing configuration.
+- AVRCP on that boot: `0x50a` at t=57 (before the stream started) answered 89, `0x50e`/`0x50f` from the MMI's
+  next/previous at t=141-154 answered 0 and the phone skipped. `nowplaying` keeps empty artist, title and album, and
+  the AUX screen's track list is blank (no "-").
 - `0x50a` from io-media answered 89 at t=73 on 1097 (stream already started by the phone) and 0 on 1096.
 - 1096, first stream: CPU 95-100 % for the 80 s io-media read the stream (`checkFreeMem` started `hbhogs`), 20 %
   the second it stopped; the phone link dropped and re-registered then. 1097 stayed at 20-30 % with the same reads.
