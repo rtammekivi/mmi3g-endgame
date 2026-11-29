@@ -252,8 +252,8 @@ struct media_role {
 struct media_device {
 	const char				*name;
 	int						type;
-	int						_unk8;
-	struct media_device		*next;
+	int						next;
+	struct media_device		*prev;
 };
 
 extern int fildes;
@@ -277,6 +277,7 @@ extern char *currTypeValue;
 extern char *pTempFileNameBuffer;
 extern char *resp;
 extern struct media_device *lastDevice;
+extern struct media_device *typeRes;
 extern struct media_device medialist;
 extern int timID;
 extern int *timerID;

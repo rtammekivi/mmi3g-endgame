@@ -96,6 +96,10 @@ Boundaries read from literals that `.rodata` holds twice, from `@GOTOFF` calls a
   `mediaBt_SetBrowsedPlayer`, `mediaBt_PlayItem`, `mediaBt_GetCapabilities`, `mediaBt_SetAddressedPlayer` and
   `mediaBt_GetAddressedPlayer`, each behind its `CreateMsg`. The literals they share with `players.c` are listed in
   the strings file.
+- `timeout.c`: the timer callback at 9758 (static in the original; here a global hidden with a file-scope `.hidden`,
+  since `service.c` takes its address from another object).
+- `enums.c`: `enum2String`, the `str2*` and `*2GCF` tables from `str2MediaType` to `str2StreamingState`,
+  `getMediaType`, `getStrDirection`, the two empty `handle_*_RESP` and `processMsgCall`.
 - `devio.c`: the whole devio unit.
 - `test.c`: `iofsmediabt_test` (912c, the driver's test callback: logs `test function called`, returns 0).
 - `nowplaying.c`: `iofsmediabt_readnowplaying` (6024) and `iofsmediabt_stat` (6194) of the driver unit.
@@ -233,12 +237,30 @@ Verified (the functions are in C):
   The function also builds `wms:` + `netmgr_ndtostr(ND2S_DIR_SHOW, 0, ...)` + the device path in a local buffer
   and does not use it.
 
-Read from asm or from near-miss C (the `str2*` tables, the driver unit):
+- The name tables (`enums.c`, verified). Unknown names give the value in brackets:
+  - `str2mediaResult` [0]: `MEDIA_RESULT_NOT_ALLOWED` 0, `NOT_OPEN` 1, `NOT_SUPPORTED` 2, `OK` 3, `PARAMETER_ERROR`
+    4, `SYSTEM_ERROR` 5, `TIMEOUT` 6; the `mediaBt_*` calls go on only with 3.
+  - `str2ConnState` [0]: `CONNECTION_STATE_DISCONNECTED` 0, `CONNECTED_STREAM_CTRL` 1, `CONNECTED_STREAM` 2,
+    `CONNECTED_CTRL` 3. `str2MediaRole` [0]: `MEDIA_ROLE_PLAYER` 1, `MEDIA_ROLE_HEADPHONE` 2.
+  - `str2MediaState` [0]: `MEDIA_STATE_UNKNOWN` 0, `PLAYING` 1, `PAUSED` 2, `STOPPED` 3, `SEEKING_FORWARD` 4,
+    `SEEKING_BACKWARD` 5. `str2StreamingState` [0]: `MEDIA_STREAMING_STATE_INACTIVE` 0, `ACTIVE` 1.
+  - `str2battState` [5]: `BSS_AVRCP_BATT_STATUS_NORMAL` 0, `WARNING` 1, `CRITICAL` 2, `EXTERNAL` 3, `FULL_CHARGE` 4.
+    `str2sysState` [0]: `BSS_AVRCP_SYS_POWER_ON` 1, `OFF` 2, `UNPLUGGED` 3.
+  - `str2MediaType`/`GCF2MediaType` [4]: `MEDIA_TYPE_AUDIO` 0, `VIDEO` 1, `BT_PLAYER` 2, `BT_HEADPHONE` 3
+    (`getMediaType` back, `MEDIA_TYPE_UNKNOWN` otherwise). `str2AudioCodec` [5]: `MEDIA_AUDIO_CODEC_MPEG` 0, `PCM`
+    1, `SBC` 2, `AAC` 3, `ATRAC` 4, `UNKNOWN` 5. `str2sampleRate` [0]: `441` 0, `480` 1, `320` 2, `160` 3.
+    `str2numChannels`: `2` gives 2, anything else 1. `str2outputType` [1]: `MEDIA_OUTPUT_TYPE_DIRECT_IO` 0, `FILE`
+    1. `str2OutCodec` [0]: `ID_OUTPUT_TYPE_CODED` 0, `DECODED` 1. `str2Oflag` [2]: `ID_AUDIO_READMODE_STREAM` 0,
+    `WRITEMODE` 1, `READWRITEMODE` 2.
+  - Outgoing: `getStrDirection` 0 `MEDIA_DIRECTION_DOWN`, 1 `MEDIA_DIRECTION_UP`; `scope2GCF` 0
+    `MEDIA_SCOPE_FILESYSTEM`, 1 `NOWPLAYING`, 2 `PLAYERLIST`, 3 `SEARCH`; `attrib2GCF` 0
+    `MEDIA_PLAYER_ATTTRIB_EQUILIZER`, 1 `REPEAT`, 2 `SCAN`, 3 `SHUFFLE` (unused: the settings calls send numbers);
+    `value2GCF` 0 to 6 and 8 to 11 (unused).
+  - `enum2String(value, &name, table)` and `string2Enum(name, &value, table)` walk a `{value, name}` table that
+    ends with a null name: 3 found, 5 not found, 4 for a null argument.
 
-- `result` values (`str2mediaResult`): `MEDIA_RESULT_NOT_ALLOWED` 0, `NOT_OPEN` 1, `NOT_SUPPORTED` 2, `OK` 3,
-  `PARAMETER_ERROR` 4, `SYSTEM_ERROR` 5, `TIMEOUT` 6; the `mediaBt_*` calls go on only with 3.
-  `CONNECTION_STATE_DISCONNECTED` is 0, the three `CONNECTED_*` states are not; `MEDIA_ROLE_PLAYER` is 1,
-  `MEDIA_ROLE_HEADPHONE` 2.
+Read from asm or from near-miss C (the driver unit):
+
 
 - The driver's timer callback is one function, 8900-912c (`iofsmediabt_timer`, with `iofsmediabt_init_dev` and
   `iofsmediabt_checkConnectedDevice` inlined: their names only survive as `__FUNCTION__` strings). The entries
@@ -454,6 +476,14 @@ Read from asm or from near-miss C (the `str2*` tables, the driver unit):
   pseudos or held a hard register after global allocation and lost it in reload. Ruled out: the cursor set in the
   `for` head or in a `while`, `i++` before `item = item->next`, `item->value` kept in a local, `tmp` set before
   `item`.
+- `addDevice` (96f4) and `string2Enum` (9790), both in `adddevice.c`, same sizes as the original:
+  - `addDevice`: two loads swapped. `lastDevice->next = typeRes` loads `lastDevice` before `typeRes` in the original;
+    ours loads the right side first as in the line before it (`typeRes->prev = lastDevice`, where both agree). An
+    `int` or `void *` field, a cast and `typeRes->prev->next` were tried.
+  - `string2Enum`: with `if (cond) do { } while (cond);` over `table[i]` everything is in place but the entry test's
+    branch, which takes `mov r9,r0` from its target into the delay slot (`bt.s`), where the original keeps a plain
+    `bt` to that instruction. A `while` over `table[i]` leaves the branch alone but copies the entry test's `negc`
+    result into r0 through another register.
 - `IOFSMedia_BT_shutdown` (c4b4, 540 bytes; the C in two tries came out 536): the original loads a zero into r8
   before the `internStarRec_PAL_free(pRespGcfString)` call and stores it to `thread_shutdown` after it, and loads
   the GOT addresses of `lastDevice` and `medialist` again inside the list loop. A local zero variable does not
@@ -485,6 +515,19 @@ Read from asm or from near-miss C (the `str2*` tables, the driver unit):
   lives longer hand r8 to `dev`.
 - `mediaBt_GetCapabilitiesCreateMsg` has the four parameters of `mediaBt_GetPlayerListCreateMsg` (`dev`, two unused
   integers, `text`) and is called with `0, 4` like it.
+- A `while` or `for` whose test has no call gets its entry test from `duplicate_loop_exit_test`, a copy of the bottom
+  test. An entry test that shares a constant register with the bottom test, or computes its value straight into
+  r0, was written out: `if (cond) do { } while (cond);` (`enum2String`).
+- A function that only maps a number to a literal: `const char *s = "<default>"; switch (n) { case 0: s = "..";
+  break; .. } return s;` loads the default before the range check; the literals lie in `.rodata` in source order
+  of the cases (`scope2GCF`: 0, 3, 1, 2; `value2GCF`: 0, 11, 10, 9, 8, 6, 5, 4, 3, 2, 1). `return` in every case
+  gives other code (`getMEDIACOMMAND_GCFSTR` is written that way).
+- The `str2*` functions that test every name (`if` after `if`, no `else`) and those that stop at the first
+  (`else if`) differ in the calls made, so the form is read off the asm: `str2MediaType`, `str2ConnState`,
+  `str2MediaState` and `str2StreamingState` are chains, the others test all.
+- A static function of the original that one C object defines and another C object references by its
+  `FUN_<address>` name: define it global and add `__asm__("\t.hidden\tFUN_<address>");`, else linkso's added symbol
+  is exported.
 - `cmp/hs len,size` with `bt` to the good arm: `size < (unsigned)StarRec_PAL_strlen(value)` with an `int size`
   (`mediaBt_GetAddressedPlayer`); two unsigned operands give `cmp/hi` and `bf`.
 - A byte load from the `short` table of `tolower`: `*p = tolower(*p) & 0xff` (`mediaBt_GetCapabilities`); without
