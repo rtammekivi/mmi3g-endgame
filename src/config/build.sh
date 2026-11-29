@@ -14,6 +14,14 @@ sed -e 's/^BSS_A2DP.UseInternalSbcDecoder = NO$/BSS_A2DP.UseInternalSbcDecoder =
 grep -qx 'BSS_A2DP.UseInternalSbcDecoder = YES' "$out/pss_pcm.cfg"
 grep -qx 'BSS_A2DP.AudioSink1   = 0, 0, Sample, 3,   672, 20, 8192, 20, STREAM, SRC_Config1' "$out/pss_pcm.cfg"
 ! grep -q '^BSS_A2DP.AdditionalDecoders' "$out/pss_pcm.cfg"
+awk '/^\[DISC_INSERTED\]/ { print "[/fs/avrcp0]"; print "Callout     =  PATH_MEDIA_PROCMGR"; print "Argument    =  /proc/mount"
+                             print "Priority    =  11,10"; print "Start Rule  =  MediumInserted"; print "Stop Rule   =  MediumEjected" }
+     /^\[EJECTED\]/ { print "[MediumInserted]"; print "[MediumEjected]" }
+     { print }' "$ifs/mnt/ifs-root/sbin/mcd.cfg" > "$out/mcd.cfg"
+[ "$(grep -c '^\[/fs/avrcp0\]$' "$out/mcd.cfg")" = 1 ]
+[ "$(grep -c '^\[MediumInserted\]$' "$out/mcd.cfg")" = 1 ]
+[ "$(grep -c '^\[MediumEjected\]$' "$out/mcd.cfg")" = 1 ]
+[ $(($(wc -l < "$out/mcd.cfg") - $(wc -l < "$ifs/mnt/ifs-root/sbin/mcd.cfg"))) = 8 ]
 iv=$(sed -n 's/^ifs-root=//p' "$root/version.txt")
 ev=$(sed -n 's/^efs-system=//p' "$root/version.txt")
 sed "s/^version = 1076\$/version = $iv/" "$ifs/mnt/ifs-root/etc/version/ifs-root-version.txt" > "$out/ifs-root-version.txt"
