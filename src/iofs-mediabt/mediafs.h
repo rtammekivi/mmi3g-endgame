@@ -74,13 +74,15 @@ struct fs_node {
 };
 
 struct fs_attr {
-	char					_pad0[0x28];
+	struct fs_mount			*mnt;
+	char					_pad0[0x28 - 4];
 	long long				size;
 	char					_pad0a[0x50 - 0x30];
 	int						x50;
 	char					_pad1[0x5c - 0x54];
 	struct fs_attr			*parent;
-	char					_pad2[0x70 - 0x60];
+	char					_pad2[0x6c - 0x60];
+	int						(*strategy)();
 	unsigned				ino;
 	unsigned				id;
 	int						waiting;
@@ -115,7 +117,7 @@ struct fs_entry {
 	unsigned				mtime;
 	unsigned				atime;
 	unsigned				ctime;
-	char					_pad4[0x46 - 0x44];
+	unsigned short			namelen;
 	char					name[0x402];
 };
 
@@ -126,12 +128,15 @@ struct fs_dirent {
 };
 
 struct fs_media {
-	char					_pad0[0x40];
+	char					_pad0[4];
+	struct iofs_driver		*driver;
+	char					_pad0a[0x40 - 8];
 	struct fs_mount			*mount;
-	char					_pad1[0x48 - 0x44];
+	unsigned				dstatus;
 	int						(*stat)(struct fs_media *media, unsigned *path, struct fs_entry *ent, int flags);
 	int						(*symlink_get)(struct fs_media *media, unsigned *path);
-	char					_pad2[0x58 - 0x50];
+	int						(*read)(struct fs_media *media, unsigned *path, void *data, int len, long long off);
+	char					_pad2[0x58 - 0x54];
 	int						(*readdir)(struct fs_media *media, unsigned *path, struct fs_dirent *ent, int n,
 								int flags);
 	int						(*devctl)(struct fs_media *media, unsigned *path, void *msg, int dcmd, void *data,
@@ -141,8 +146,11 @@ struct fs_media {
 								struct fs_attr *a);
 	char					_pad3[0x6c - 0x68];
 	int						(*nfiles)(struct fs_media *media, unsigned *path);
-	char					_pad4[0x74 - 0x70];
+	void					(*close)(struct fs_media *media, unsigned *path);
 	void					(*unmount)(struct fs_media *media);
+	char					_pad5[0x7c - 0x78];
+	int						(*readnowplaying)(struct fs_media *media, unsigned *path, struct fs_dirent *ent, int n,
+								int flags);
 };
 
 struct fs_mdev {
@@ -161,12 +169,13 @@ struct fs_mount {
 	char					_pad0c[0x4c - 0x48];
 	unsigned				namemax;
 	unsigned				frsize;
-	char					_pad1[0x5c - 0x54];
+	unsigned				inodesize;
+	char					_pad1[0x5c - 0x58];
 	unsigned				iosize;
 	unsigned				blkshift;
 	char					_pad1a[0x80 - 0x64];
 	char					xml[0xa4 - 0x80];
-	int						(*attr_open)();
+	void					(*attr_open)();
 	char					_pad1b[0xb0 - 0xa8];
 	void					(*attr_close)();
 	int						(*devctl)();

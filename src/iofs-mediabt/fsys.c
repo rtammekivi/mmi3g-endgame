@@ -25,7 +25,7 @@ struct iofs_fsys {
 int iofsmediabt_fs_hier_build();
 int iofsmediabt_fs_mapping_mapfile();
 int iofsmediabt_fs_symlink_get();
-int iofsmediabt_fs_attr_open();
+void iofsmediabt_fs_attr_open();
 void iofsmediabt_fs_attr_close();
 int iofsmediabt_fs_notify(struct fs_mount *mnt, struct fs_attr *a);
 int iofsmediabt_fs_devctl(struct fs_mount *mnt, void *ctp, struct fs_attr *dir, void *msg, int dcmd, void *data,

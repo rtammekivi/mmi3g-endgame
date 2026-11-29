@@ -202,6 +202,7 @@ object addressed .text 00010b28 000112b8 .rodata 000176a4 0001782c
 object devio .text 000112b8 00011474 .rodata 0001782c 00017860
 object fs .text 00011474 00011774 .rodata 00017860 0001786c
 object fsys .text 00011774 00011bcc .rodata 0001786c 0001788c .data 00018bac 00018bdc .data.rel.ro.local 000189c8 000189d0
+object hier .text 00011bcc 000125e0 .rodata 0001788c 000178d0
 object playback .text 000125e0 00012620 .rodata 000178d0 000178dc
 object slog .text 00012a80 00012f20 .rodata 000178dc 000178e8 .data 00018bdc 00018be8
 gotwalk dynsym

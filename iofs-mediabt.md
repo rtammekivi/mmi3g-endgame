@@ -21,10 +21,13 @@ filesystem. It is not part of the 3G High image; `make iofs-mediabt` builds it o
   `NOTYPE`: the `io-fs-media` executable provides them.
 - `.comment` has nine `GCC: (GNU) 3.4.4` entries and slog's `2.95.3`; `.ident` holds `$IQ$` (a plain section, not
   mergeable). Both are written into unit 0, and the C objects are compiled `-fno-ident`.
-- Compiler: `$GCC_3_4_4` `-O2 -fPIC -frename-registers -fno-gcse -fno-regmove -fno-strict-aliasing
-  -fno-rerun-cse-after-loop`, no function, label, loop or jump alignment (functions without a literal pool start
-  2-aligned), frame pointer kept, delay slots filled. All four `-fno-` flags are needed: the scratch registers of
-  PLT calls rotate (`-frename-registers`), `&dev->bt` is recomputed after a call (`-fno-gcse`), GOT-relative
+- Compiler: `$GCC_3_4_4` `-O3 -fPIC -fno-gcse -fno-regmove -fno-strict-aliasing -fno-rerun-cse-after-loop`, no
+  function, label, loop or jump alignment (functions without a literal pool start 2-aligned), frame pointer kept,
+  delay slots filled. `-O3`, not `-O2`: `iofsmediabt_fs_override_io`'s buffer loop is unswitched on `flags & 1`
+  (an empty counting loop for the other case), and `count_reported_playback_tracks` and
+  `mediafs_playback_hier_build` get their registers only with it; every object converted before compiles to the
+  same code with `-O2 -frename-registers`. The scratch registers of PLT calls rotate (`-frename-registers`, part
+  of `-O3`). All four `-fno-` flags are needed: `&dev->bt` is recomputed after a call (`-fno-gcse`), GOT-relative
   addresses are `mov r12,rX; add rY,rX` (`-fno-regmove`), `dev->driver->module` is loaded again after a store
   through another pointer type (`-fno-strict-aliasing`), and `sGCF_ReaderThread` keeps two hoisted copies of
   `&pRespGcfStruct` in its frame and loads a third inside the loop (`-fno-rerun-cse-after-loop`). `-Os` or
@@ -36,6 +39,7 @@ filesystem. It is not part of the 3G High image; `make iofs-mediabt` builds it o
   The initializer strings of a unit's variables come before its functions' literals, and a function's own literals
   follow in function order, so variables were emitted first (`-fno-unit-at-a-time` or their position in the file).
 - `iofs_module` is the only `.data.rel.ro` object; the static tables are `.data.rel.ro.local`.
+- The parked near-misses below were tried with `-O2 -frename-registers`; with `-O3` they have not been rebuilt.
 
 ## Converting a function
 
@@ -122,6 +126,14 @@ tables stay in the asm units until it is in.
   starting with `.` is written as `%2E` through its own pointer, the copy pointer advances separately. In
   `fs_node_get` the parent walk is `for (; d->parent != 0 && path[1] < 31; ...)` with the `> 30` test in the body
   (without the redundant `< 31` the loop is rotated the other way and the ENOENT exit shares an epilogue).
+- `hier.c`: the hier unit. `mediafs_playback_hier_build` and the readdir part of `iofsmediabt_fs_hier_build` are
+  one template (the `fsys_readdir` of `iofs-hbextdrive`): the device call gets the literal 16, not the variable it
+  returns into, and the entry loop is `for (; n-- != 0; e++)` with `continue` after the long-name log (a `goto` to
+  the increment rotates the loop the other way). `count_reported_playback_tracks` tests the entry's hash in two
+  nested `if`s (with `&&` both tests are folded into flags); the walk's `idx != 0 && idx != 0xffffff` is
+  branch-free in the original too. The `audio` slot is stored through a `hier_node` pointer (an indexed store
+  swaps two registers). `override_io`'s count is an `int` against an `unsigned` index (`cmp/hi i,n`); the close
+  callback takes only the device and the path (r6/r7 are scratch in the original).
 - `fsys.c`: the fsys unit with `iofsmediabt_fs_fsys` and the option table (`.data`, `.data.rel.ro.local`); the
   option parser is inlined into the mount function. `iofs_module` is defined in `mediafs.c` (the mediafs object
   owns `.data.rel.ro`): its relocations come first in `.rela.data.rel.ro`, so it is the first object's, and with it
@@ -353,6 +365,36 @@ Verified (the functions are in C):
     `audio/` or `playback/` its id at `path[1]`; the `DCMD_MEDIA_PLAY` and metadata arms read that.
   - `fs_notify`: the device's notify callback (0x64) with the path and a callback that calls io-fs-media's
     `notify`; the module sets none, so it returns 0 and notifications only come from `iofsmediabt_control_notify`.
+  - Directory listing (`iofsmediabt_fs_hier_build(mnt, dir, prev, last)`, `hier.c`): for the mount root the
+    template's three rows (`control`, `current`, `playback`), then ino 5 is linked behind the last row with the
+    hash of `audio`. `audio` gets no directory node, and `fs_node_get` reports it as a regular file in every
+    state, so io-fs-media never opens it as a directory; the device's readdir callback (`iofsmediabt_readdir`, the browsing
+    tree) is reached only for a directory io-fs-media has a node for, which only a folder-type entry under
+    `playback/` (and what lies below it) gets. The `audio/` browsing of the driver unit is not reachable from the
+    root.
+  - `playback/` (ino 4): `mediafs_playback_hier_build(mnt, dir, prev, count_reported_playback_tracks(mnt, dir))`.
+    The count is the number of rows already in the directory's chain whose name hash is neither 0 nor 0xff. Each
+    call asks the device's now-playing callback (0x7c, `iofsmediabt_readnowplaying`) for up to 16 entries with
+    entry 0 preset to `{id = prev ? prev's id : -1, mode = count}`, the 5th argument 1 when continuing and 3 on
+    the first call, and a handle path that is never filled (stack contents). `iofsmediabt_readnowplaying` takes
+    the count as its offset, so the tracks come 16 at a time from `mediaBt_BrowseFolder(scope 1)`, at most 256;
+    with AVRCP <= 1.3 it gives 0 and `playback/` stays empty. Each entry becomes a row: name the stack's
+    `item_name` (a leading `.` as `%2E`; longer than 0x400 logged as `Filename to long '%s', ignoring` and
+    skipped), id the uid string pointer, mode 0x8124 for an item and 0x416d for a folder (with a directory node; the
+    parent's nlink goes up); any other mode sets bit 0 of the device's status word (0x44). More than 16
+    returned: `Too many files returned %d`, 302. A negative count from the callback returns `errno`; EAGAIN (11) also ends the
+    chain. `hier_alloc` or `hier_getdir` failing: 23 (ENFILE). The other directories (folders below `playback/`)
+    take the same steps with the device's readdir callback and the directory's path.
+  - `fs_attr_open`: the template's `media_attr_open`; for what it refuses (ENOSYS: every node that is not
+    `control`, `current`, `playback` or a child of `playback`) `fs_override_io` becomes the node's strategy
+    (attr + 0x6c). `fs_override_io(attr, flags, bufs, unused, n)`: for a read (`flags & 1`) every buffer with flag
+    0x8000 is filled by the device's read callback (0x50) with `(dev, path, data, len, off)`, `off = blkno << 9`
+    (64 bits), `len = nblk << 9` clipped to the node's size; a short read is EIO, a path deeper than 31 ENOENT.
+    The module sets no read callback (0x50 stays as io-fs-media left it) and `fs_node_get` sets no size for
+    `audio`, so reading it calls whatever is there for every block below that size.
+  - `fs_mapping_mapfile(ocb, attr, pos, out)`: `out[0] = out[2] = 0`, `out[1] = (size + 511) >> 9` blocks, 0 when
+    `pos` is not below that; returns 0. `fs_attr_close`: the device's close callback (0x70, none here) with the
+    path.
 
 Read from asm or from near-miss C (the driver unit):
 
@@ -804,9 +846,9 @@ Read from the asm and Ghidra's output unless a function is listed under "In C".
   answers `capability_list` of `capability`/`status`, written as XML), `_SetAddressedPlayer` (`player_id`),
   `_GetAddressedPlayer` (answers `player_id`). Every answer carries `result` (`MEDIA_RESULT_OK` ...).
 - Tree of a mount: `control` (devctl node), `current` (symlink), `playback/` (the
-  reported now-playing tracks) and `audio/` (the browsed player's folders: the device `readdir` callback at 5d90
-  runs `mediaBt_SetBrowsedPlayer`, `mediaBt_ChangePath` up and down to the wanted directory and
-  `mediaBt_BrowseFolder`, at most 32 levels deep). The info XML says `media`: `device=AVRCP`, `type=A2DP`,
+  reported now-playing tracks) and `audio`, which the fs unit reports as a regular file (see "The mount"), so the
+  device `readdir` callback at 5d90 (`mediaBt_SetBrowsedPlayer`, `mediaBt_ChangePath` up and down to the wanted
+  directory and `mediaBt_BrowseFolder`, at most 32 levels deep) only serves folders found under `playback/`. The info XML says `media`: `device=AVRCP`, `type=A2DP`,
   `serial`, `name` (`bluetooth` without a device name).
 - Root rows from the template (`media_node_get`, verified in C): ino 2 `control`, mode 0x51b6 (`S_IFNAM`,
   rw-rw-rw-), blksize 0x4000; ino 3 `current`, mode 0xa1ff (symlink), its target the constant `playback`, so

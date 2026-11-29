@@ -51,11 +51,11 @@ for name in "${objects[@]}"; do
     sibcall=-fno-optimize-sibling-calls
     case $name in
         slog) continue ;;
-        devio | mediafs | fs | fsys) sibcall= ;;
+        devio | mediafs | fs | fsys | hier) sibcall= ;;
     esac
     "$gcc/xgcc" -B"$gcc/" -m4 -ml -fno-leading-underscore -nostdinc -I"$QNX_INCLUDE" \
         -D__LANGUAGE_C -D_LANGUAGE_C -D__QNX__ -D__QNXNTO__ -D__unix__ -D__unix -D__ELF__ -D__SH__ -D__SH4__ \
-        -D__sh__ -D__LITTLEENDIAN__ -O2 -fPIC $sibcall -frename-registers -fno-gcse -fno-regmove -fno-rerun-cse-after-loop \
+        -D__sh__ -D__LITTLEENDIAN__ -O3 -fPIC $sibcall -fno-gcse -fno-regmove -fno-rerun-cse-after-loop \
         -fno-strict-aliasing -falign-functions=2 -falign-jumps=1 -falign-labels=1 -falign-loops=1 -fno-ident \
         -I"$src" -S -o objs/$name.s "$src/$name.c"
     python3 -I "$root/tools/unitext.py" objs/$name.s $name "$root/layout/iofs-mediabt.strings"
