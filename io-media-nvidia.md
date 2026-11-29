@@ -104,8 +104,9 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   r5, and sums `(a + 8) + b`; every order of the `p`/`data`/`value` locals, `(char *)(p + 1)` and `sizeof + p->a +
   p->b` against `p->b + (a + 8)` gives the data pointer r0 and the sum `(b + 8) + a`. The `ops` stack argument is
   loaded at entry into r9, which `struct dev_ops *f = ops;` reproduces.
-- `FUN_08079780` and `FUN_08079e60` (graph devctl metadata get/set, 0x2a0 and 0x130 byte frames with UTF-8
-  conversion of 16 string slots): not tried yet.
+- `FUN_08079780` (graph devctl metadata get, 0x2a0 byte frame with UTF-8 conversion of 16 string slots): not tried
+  yet. The matched setter `FUN_08079e60` in `graph_devctl_misc.c` shows the shapes (`goto out` returns, `len -= 8`
+  in place, `struct dev_ops *f = ops`).
 - `FUN_0807ada0` (reader reply, iov gather over the read block chain, `src/io-media-nvidia/park/reader_reply.c`):
   same blocks and branches, registers permuted from the start (`rcvid` r12 for r13, the block r6 for r4, the
   hoisted `-8` r11 for r12). Two `mov #0` in the inner loop (`iov->len = 0` and `off = 0` in r0 and r5) suggest
