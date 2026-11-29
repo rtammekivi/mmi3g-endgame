@@ -554,10 +554,14 @@
 081198c0 src/io-media-nvidia/nv_asf_audio_fmt.cc
 08119b40 src/io-media-nvidia/nv_asf_type_data.cc
 0811a500 src/io-media-nvidia/nv_asf_codec_list.cc
+0811aec0 src/io-media-nvidia/nv_asf_codec_name.cc
 0811af80 src/io-media-nvidia/nv_asf_guid_data.cc
+0811b040 src/io-media-nvidia/nv_asf_content_desc.cc
 0811ba40 src/io-media-nvidia/nv_asf_content_enc.cc
 0811bc20 src/io-media-nvidia/nv_asf_obj_bytes.cc
+0811c6a0 src/io-media-nvidia/nv_asf_guid_name.cc
 0811c760 src/io-media-nvidia/nv_asf_obj_records.cc
+0811ca20 src/io-media-nvidia/nv_asf_guid_name2.cc
 0811cb80 src/io-media-nvidia/nv_asf_langs.cc
 0811d6a0 src/io-media-nvidia/nv_asf_obj_lists.cc
 0811e200 src/io-media-nvidia/nv_asf_data_obj.cc
