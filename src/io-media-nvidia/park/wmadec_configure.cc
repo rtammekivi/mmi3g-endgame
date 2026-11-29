@@ -80,9 +80,12 @@ int wmadec_configure(NvMedia *m, NvFmtReq *r)
     int err = media_c_base_configure(m, r);
     if (err >= 0 && p->sink) {
         NvSinkInfo info;
-        info.x14 = r->x20.s;
         info.x8 = r->x16;
-        info.x12 = r->x12;
+        short *__restrict__ p14 = &info.x14;
+        *p14 = r->x20.s;
+        short *__restrict__ p12 = &info.x12;
+        const short *__restrict__ q12 = &r->x12;
+        *p12 = *q12;
         info.x24 = r->x28;
         info.x28 = r->x36;
         info.x4 = r->x8;
