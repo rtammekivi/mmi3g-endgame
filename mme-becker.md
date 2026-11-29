@@ -251,7 +251,10 @@ cobjects. "N/M off" counts differing halfwords of the function's M.
   the `done` test after the inner loop then loads into r2 against our r1. Swapping the `done`/`failed`
   declarations and a `volatile done` are much worse. `done = ev->type - 4` (a register source) gives the
   original's index-form store but moves the later test's reload register to r0; `char`/`short`/`unsigned` done,
-  `done = !0` and `int done[1]` (breaks the frame) do not help.
+  `done = !0` and `int done[1]` (breaks the frame) do not help, nor do `done = ev->type == 5`, `ev->type != 0`,
+  an inline function returning 1, `done = 1; failed = 1;` in case 8 or case 8 falling into case 5. The
+  original's `mov #1,r1` plus index form looks like a reload of a register source (a pseudo equal to 1), not of
+  the constant: sh.h's `LEGITIMIZE_RELOAD_ADDRESS` splits every SImode `r14+const` address it sees.
 - mediacopier (081c26c0, 1943/3056 off, `src/mme-becker/near/mediacopier_loop.c`): the copy-queue thread, to be appended
   to `mediacopier_thread.c` after `_get_dest_fid`. A first full draft from the decompile; the control flow and
   calls are in place but not yet ordered like the original. Known: the frame is 0x53e4 (ours 4 bytes more), the
@@ -282,11 +285,14 @@ cobjects. "N/M off" counts differing halfwords of the function's M.
   a short local or statement expression, `volatile` reads, 16-bit bitfields and a `static inline` helper taking a
   `short` or `int` all fold it, as do a union, a 2-byte struct field and a `score = 0` statement between the read
   and the switch: combine knows a `mov.w` result is sign-extended, so the `exts.w` needs a source that is not a
-  load in the same block.
+  load in the same block. An inline helper returning `short`, `({ short f = ...; f; })` and `?:` forms with
+  short arms (`p != NULL ? (short)fmt->format : (short)0`; the test folds or stays) fold too.
 - wma9_file_get_data (0807fde0, myWMAFileCBGetData, 4/304 off, after `wma9_parser.c`, whose `.rodata` its strings
   follow; `src/mme-becker/near/wma9_file_get_data.c`): only the "couldn't read" AoLog loads `mov r0,r7` (the read
   result) first, ours last. A local for the result (`unsigned`, `int64_t`), `int`/`unsigned` read2 return types,
-  casts, `len > c->nread`, the assignment inside the test and an unprototyped AoLog did not move it, nor did an `(int)` cast on the read, a `volatile` read of nread in the test or the argument, `nread + 0` and `*&c->nread`. The arguments are in source order before sched2 (no sched1), so the original must have emitted the r7 copy first.
+  casts, `len > c->nread`, the assignment inside the test and an unprototyped AoLog did not move it, nor did an `(int)` cast on the read, a `volatile` read of nread in the test or the argument, `nread + 0` and `*&c->nread`. The arguments are in source order before sched2 (no sched1), so the original must have emitted the r7 copy first. In the RTL the precomputed value (`c->nread`, CSE'd to
+  the read result) is set before the r4-r7 moves and combine folds that copy into the r7 move at the end; the
+  original keeps it at the precompute spot, as if that pseudo had been tied to r7 instead.
 - wav_parser_start (08079580, `src/mme-becker/near/wav_parser_start.c`, own TU with `.rodata=081dc474`): stream peek
   (+8), read (+0xc) and size (+0x1c) take and return `int64_t`; the cases go 1, 6/7, 2/0x11, 0x31 with the `%`
   rounding; `len = hdr.size; o->priv->rate = len;`. Left: before the switch the original keeps priv in r3 and copies
