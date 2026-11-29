@@ -2448,6 +2448,10 @@ section 5 hold the earlier ones.
   `add`, another field store) while a later load through a pointer follows can be a union member: a union field has
   alias set 0, so the later load depends on the store and lifts its priority. `union { unsigned short op; } u;` in
   bt_hciCoreEvent, `union { struct bt_ldev *dev; } u;` in bt_ldevRemove.
+- A slot search that walks a field pointer and a separate byte offset next to the index (`return base + off`) is a
+  user offset, not `&tab[i]` (loop combines that giv with the field's): `unsigned int i = 0; unsigned int n = 6;
+  unsigned int off = 0; for (; i <= n; i++, off += sizeof *tab) if (tab[i].busy == 0) return (void *)((char *)tab +
+  off);`. The bound in a variable set before `off` orders the `mov #6` ahead of the `off` zero (bt_pinOpAlloc).
 - A shared store block of an if/else-if chain that the original lays out right after one middle arm is a label
   inside that arm, reached by `goto` from the others: `if (x) { v = 3; goto set; } if (y) { v = 2; set: out = v;
   break; } ... goto set;` (bt_hciInitDone's version byte).
