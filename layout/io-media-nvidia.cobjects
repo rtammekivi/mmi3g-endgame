@@ -386,6 +386,7 @@
 080d7860 src/io-media-nvidia/mpadec_data.cc
 080d7bc0 src/io-media-nvidia/mpadec_tcf.cc
 080d8060 src/io-media-nvidia/nv_lpcm_dsp_ctor.cc .gcc_except_table=0837b728
+080d82e0 src/io-media-nvidia/lpcmdec_configure.cc
 080d83a0 src/io-media-nvidia/lpcmdec_data.cc
 080d85c0 src/io-media-nvidia/nv_lpcm_dsp_create.cc .gcc_except_table=0837b738
 080d8700 src/io-media-nvidia/lpcmdec_tcf.cc
@@ -412,6 +413,7 @@
 080df5a0 src/io-media-nvidia/nv_adec_open.cc
 080df620 src/io-media-nvidia/nv_adec_close.cc
 080df680 src/io-media-nvidia/nv_adec_start.cc
+080df700 src/io-media-nvidia/nv_adec_configure.cc
 080dfa00 src/io-media-nvidia/nv_adec_get.cc
 080dfd60 src/io-media-nvidia/nv_adec_put_data.cc
 080dff80 src/io-media-nvidia/nv_adec_ext.cc
@@ -851,6 +853,7 @@
 08176cc0 src/io-media-nvidia/ustr_entry_insert.cc
 08177060 src/io-media-nvidia/ustr_entry_median.cc
 081786a0 src/io-media-nvidia/ustr_entry_push_heap.cc
+08178f40 src/io-media-nvidia/nv_fk_rate_probe.cc
 081790e0 src/io-media-nvidia/nv_fk_src_now.cc .gcc_except_table=0837c8dc
 08179780 src/io-media-nvidia/nv_fk_src_set_rate.cc
 08179940 src/io-media-nvidia/nv_fk_player_src_a.cc
@@ -887,6 +890,7 @@
 0818bfc0 src/io-media-nvidia/nv_audio_fmt_fill.cc
 0818c180 src/io-media-nvidia/nv_aud_thunks.cc
 0818c6a0 src/io-media-nvidia/nv_dsp_audio_base_ctor.cc .gcc_except_table=0837ce70
+0818ee00 src/io-media-nvidia/nvdec_base_open.cc .gcc_except_table=0837cf0a
 0818f460 src/io-media-nvidia/nvdec_base_ops.cc
 081921c0 src/io-media-nvidia/nvdec_base2_ops.cc
 081924e0 src/io-media-nvidia/nvdec_base2_tcf.cc
