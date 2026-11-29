@@ -50,9 +50,9 @@ int a2dp_connCreate(struct a2dp_conn **out, void (*cb)(struct a2dp_connEvent *ev
             (*out)->f30c = 0;
             (*out)->f310 = 0;
             (*out)->nsignalMsg = 0;
-            (*out)->nmediaClose = 0;
-            (*out)->nmediaOpen = 0;
-            (*out)->nmediaDisconnect = 0;
+            (*out)->nstart = 0;
+            (*out)->nstartRsp = 0;
+            (*out)->nsuspend = 0;
         }
     }
     return ret;

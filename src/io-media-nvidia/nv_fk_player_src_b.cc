@@ -4,7 +4,7 @@ struct fk_listener {
     virtual void l1();
     virtual void l2();
     virtual void l3();
-    virtual void notify(int id, int ev);
+    virtual int notify(int id, int ev);
 };
 
 struct fk_player;
@@ -30,7 +30,7 @@ struct fk_src {
 
 int fk_player_b(fk_player *p, void *a) __asm__("FUN_082262a0");
 int fk_player_c(fk_player *p, void *a) __asm__("FUN_08226660");
-void fk_player_d(fk_player *p) __asm__("FUN_08226360");
+int fk_player_d(fk_player *p) __asm__("FUN_08226360");
 
 int fk_src_b(fk_src *s, void *a) __asm__("FUN_08179dc0");
 int fk_src_c(fk_src *s, void *a) __asm__("FUN_08179e40");

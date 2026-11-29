@@ -635,8 +635,12 @@ the old-SDK one (test-dev-nvram, ipc-test).
      with a narrower return type than the function (`unsigned char` for a 0/1 result, `char g()` under `int f(p) {
      return g(p); }`, obsrv_close), call through a local pointer initialised to the callee (SH only sibcalls a known
      callee decl, and CSE still loads its literal; MediaRm_io_close_ocb), or make the function `int` and let it fall
-     off the end after the call (btmgr_scoDefaultPktType). A void call at the very end that stays a `jsr` while its
-     neighbours tail-call means the file was compiled with `-fno-optimize-sibling-calls` (sdap_sendRequest).
+     off the end after the call (btmgr_scoDefaultPktType). When no return-position call in the whole function is a
+     sibcall and every result reaches the shared epilogue in r0, a local's address held in a pointer (`int *p = &t;
+     switch (*p)`) does it: the sibcall pass runs before CSE and sees the ADDRESSOF outside a MEM, which turns
+     sibcalls off for the function, and purge_addressof later keeps `t` in a register (btvnd_stop). A void call at
+     the very end that stays a `jsr` while its neighbours tail-call means the file was compiled with
+     `-fno-optimize-sibling-calls` (sdap_sendRequest).
    - A constant hoisted into a callee-saved register before a loop (`mov #2,r11` feeding `*status = 2`) comes from
      the same store written in two separate branches inside the loop; a field pointer copied before a loop is
      loop.c hoisting an invariant load (`r->data[i]` read in the loop, not a local `p`; avctp_vendorRsp). `a | b` between two compares gives the
@@ -733,7 +737,8 @@ the old-SDK one (test-dev-nvram, ipc-test).
    - The source order of `switch` cases decides which arm of the compare tree is out of line; try the cases in
      descending order when the tree matches and the placement does not. It also decides scratch registers inside
      the case bodies: devn-mlb's devctl had r1 and r2 swapped between its two `memcpy` calls until `GET_STATS`
-     came before `GET_CONFIG`.
+     came before `GET_CONFIG`. The default counts too: a2dp_streamWrite's reason switches needed `case 14`
+     before `case 1` (and `case 14, 1, 12, default` in one), all 24 body orders tried by script.
    - A fresh `mov #0` into a callee-saved register right after a `tst r0,r0` branch, reused for later zero
      arguments where CSE would have taken the known-zero `r0`, is a flag variable that outlives the block: the QNX
      DDK idiom `int error = 0; if (!error && (x = f()) == NULL) error++; ... if (!error) return 0; return -1;`.
@@ -1454,6 +1459,16 @@ the old-SDK one (test-dev-nvram, ipc-test).
      and those arms reload too. A test's load that starts a new cse path and is shared by a later test in another
      block gets reloaded there: gcse turns it into a copy of the earlier load, and the second cprop pass turns that
      copy back into the constant.
+     A store that takes an outer zero register in cse1 while cse2 must not know that register is zero (a spilled
+     loop counter `i = 0` stored from `ret`'s r12, the zero stores before it in the same block also from r12):
+     write the copy (`for (i = ret; ...)`) and end cse2's path in front of it with a back edge that only cse2 can
+     fold: `again: z = 0; if (*(char *)&z != 0) goto again;`. In cse1 `z` is still an addressof MEM and the narrower
+     read is not the stored value; after the purge cse2 folds the jump inside the label's own block, so the label
+     is gone and nothing is left in the output (a2dp_sinkProfileInit). An inline's parameter fed the outer `ret`
+     becomes a constant pseudo in cse1 that reload rematerializes, so the code goes into the caller by hand (a
+     block with the parameters as initialized locals). Put the label after any call in the block: a jump target
+     block that loses its call to the label loses the call heuristic's prediction, and reorg then fills that
+     jump's delay slot from the target.
    - A `while (!f) { ... break; }` cuts the cse path only while its rotated bottom test survives the first jump pass.
      When the body always breaks, that test is reached only from the entry jump, so cfgcleanup merges the block
      before the loop into it (`m_inAction = 1; bool f = false; while (!f) ...`) and the path runs on. `break`
@@ -2387,6 +2402,10 @@ section 5 hold the earlier ones.
   `if (len != 0) { ...; if (f()) return 4; } ret = 0;`. Plain `return K;` statements do the same through GCC 3.3's
   return-value pseudo (`mov #0,r2; bf; ...; mov r2,r0`); returns that share one block stay unhoisted and in r0:
   `if (wait) { ...; if (id != ack) { if (id != nack) { ...; } return -1; } } return 0;` (`nvdsp_send_msg`).
+- Some `return K;` arms hoisted above their branch (`mov #0,r0; bf`) and one not (`bf L; ...; L: mov.l K,r0; bra
+  exit`): ce2/ce3 speculate an arm that jumps to the return label, never one that falls through into it. Put the
+  tests last behind a `goto dispatch;` with the cases as labels above, so the unhoisted `return K;` is the last block
+  (`FUN_080f79a0` in io-media-nvidia, `nv_src_cmd_exec.cc`). The `-fno-if-conversion` flags lose the other hoists.
 - A test on a parameter's copy (`mov r5,r9; tst r9,r9`) instead of the incoming register means another pseudo got
   r5 before the test, so postreload could not substitute it back. Fix the allocation that gives that pseudo r5, not
   the test.
@@ -2761,6 +2780,12 @@ section 5 hold the earlier ones.
   and index in local-alloc registers, `mov.b r1,@(r0,r14)`) was shared by cse with a function-wide `int result = 0;`
   that every exit returns (`return result;` ... `result = 1; return result;`): the pseudo spans the calls and loses
   its register (`loadPrioList`).
+  The same `mov #0,r0` for zeroing address-taken locals, followed by a parameter load into r0, came from the
+  helper's call-result local written `int r = 0;` ahead of them: cse stores its zero, and the pseudo takes r0
+  because its other set is the call's return (a2dp_streamWrite's connect and send cases).
+- A spill slot has an alias set of its own, so sched2 hoists any typed load above a spill store; a load the original
+  keeps behind one (`mov.l r2,@(r0,r14)` of a spilled flag, then `mov.l @(12,r10),r1`) reads a union member, whose
+  alias set is 0.
 - An address-taken `char` local takes the first frame slot whatever the declaration order; wrapped in a one-member
   struct it keeps its place among the `int`s (`channelMask`).
 - `negc`/`negc`/`tst` on two inequalities without the `and`/`extu.b` of a `bool` conjunction:
@@ -3222,7 +3247,9 @@ and its choices say what the source was.
   different choice shifts every later one. Fix the first differing register, not the later ones.
 - A call address restricted to call-saved registers (`mov.l f,r8; jsr @r8`) had its pseudo in r0, which reload
   picks when the call's value is used or just returned in r0: the callee returns `int`. An address in a low
-  scratch register (`jsr @r3`) means a `void` callee.
+  scratch register (`jsr @r3`) means a `void` callee. The same r0 pseudo pushes an argument out of r0: a value
+  loaded into r2 and copied to r0 for `cmp/eq #imm` before such a call (`if (l && id != -1) l->notify(id, ev)`)
+  means the callee returns `int` (`nv_fk_player_src_a.cc`).
 - A temporary that sits in an argument register the call doesn't seem to need (`mov.l @r11,r6; mov.l @(20,r6),r5`
   before a two-argument call) is a further argument: hard-register arguments are not renamed.
 - To see the chains, ticks and available sets, build a diagnostic stock 3.3.5 (it renames like QNX's, only the
@@ -3248,12 +3275,24 @@ and its choices say what the source was.
   temporary before the store (`int on = val != 0; p->b = on;`, `FUN_081e7fa0`).
 - `mov rN,r0` right before the epilogue is a result variable returned once (`ret = X; goto out;` ... `out: return
   ret;`). Plain `return X;` statements load r0 directly.
+- A `mov #0,r0` in the prologue that later blocks store as their literal 0s, in a function with no result load
+  before `rts`, is `int rc = 0;` at the top and `rc = last_call(...); ...; return rc;`: CSE reuses `rc` for the
+  0 constants, and `rc` gets r0 from the returned call (`dsp_ti_send.cc`). With r0 taken, offsets past the
+  displacement range go through an `add` instead of `@(r0,rN)`.
+- `r >= 0 || r == X` that the original tests with two branches (`cmp/pz; bt; cmp/eq; bt`) is the negated
+  `if (__builtin_expect(r < 0, 0) && r != X) { ...; return 0; } return 1;`; written with `||` it goes branch-free
+  (`not`/`shld`/`movt`), and in SjLj code a label in front of the next call re-stores the call-site number.
+- SjLj call-site numbers count up from the last cleanup region in the source: the first scope gets the highest.
 - SjLj functions keep every pseudo in the frame, in pseudo order, so the slot offsets give the declaration order.
   The exception-pointer slot is made at the first cleanup: a loop counter whose slot sits below it was declared
   before the first destructible local (`unsigned i;` at the top of `nv_uni_media_type`), not in the `for`.
 - Two parameter stores at entry in reverse order (`mov.l r5,@(4,r10)` before `mov.l r4,@(0,r10)`): the first
   parameter is a reference (or `T *const`). Its unchanging slot has no output dependence on the function-context
   stores, so sched2 gives the store a lower priority than the second parameter's.
+- A field store that the original issues later than its value would rank, ahead of an SjLj call-site store, is a
+  `const` member set by a constructor's mem-initializer: unchanging, so the call-site store has no output dependence
+  on it. Construct in place with an `operator new(size_t, void *)` declared without `throw()` (or with an extra tag
+  parameter where `<new>` is included): a `throw()` one tests the pointer for null.
 - A C2/C1 constructor pair of a class with a virtual base (C2 takes the VTT in r5, reads a vbase offset off the
   vptr; C1 inlines the vbase constructor and passes `_ZTT+4` on) matches as an out-of-line constructor of the real
   hierarchy (`nv_sbc_dsp_ctor.cc`). The VTT indices follow from which bases have virtual bases, so read the base

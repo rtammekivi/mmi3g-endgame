@@ -3476,9 +3476,12 @@
 081d853c src/PSSBSSProcess/a2dp_streamOpen.c
 081d863c src/PSSBSSProcess/a2dp_streamClose.c
 081d86c0 src/PSSBSSProcess/a2dp_findByAddr.c
+081d87b4 src/PSSBSSProcess/a2dp_streamWrite.c
 081d9348 src/PSSBSSProcess/a2dp_cmpSeid.c
 081d9360 src/PSSBSSProcess/a2dp_readFrequencies.c
 081d945c src/PSSBSSProcess/a2dp_addEndpoint.c
+081d95a4 src/PSSBSSProcess/a2dp_sinkProfileInit.c
+081d9c6c src/PSSBSSProcess/a2dp_srcProfileInit.c
 081da330 src/PSSBSSProcess/a2dpctrl_notify.c
 081da354 src/PSSBSSProcess/a2dp_connNotify.c
 081da374 src/PSSBSSProcess/a2dp_mapReason.c
@@ -4074,6 +4077,7 @@
 081fe5a4 src/PSSBSSProcess/sMediaPlayer_EvntAvrcpSystemStatusChanged.c
 081fe6b4 src/PSSBSSProcess/MediaRm_Nop.c
 081fe6c4 src/PSSBSSProcess/MediaRm_DeInit.c
+081fe7dc src/PSSBSSProcess/MediaRm_Init.c
 081fec1c src/PSSBSSProcess/MediaRm_ResMgrThread.c
 081fec9c src/PSSBSSProcess/MediaRm_ReplyData.c
 081fed0c src/PSSBSSProcess/MediaRm_ReplyPending.c
@@ -4154,10 +4158,10 @@
 08203138 src/PSSBSSProcess/a2dp_connMediaMsg.c
 082031c4 src/PSSBSSProcess/a2dp_connMediaAbort.c
 08203220 src/PSSBSSProcess/a2dp_connMediaDiscover.c
-08203280 src/PSSBSSProcess/a2dp_connMediaClose.c
-082032e0 src/PSSBSSProcess/a2dp_connMediaOpen.c
-08203358 src/PSSBSSProcess/a2dp_connMediaOpenDiscover.c
-082033bc src/PSSBSSProcess/a2dp_connMediaDisconnect.c
+08203280 src/PSSBSSProcess/a2dp_connStart.c
+082032e0 src/PSSBSSProcess/a2dp_connStartAccept.c
+08203358 src/PSSBSSProcess/a2dp_connStartReject.c
+082033bc src/PSSBSSProcess/a2dp_connSuspend.c
 08203414 src/PSSBSSProcess/a2dp_connDisconnect.c
 0820346c src/PSSBSSProcess/a2dp_connRelease.c
 082034cc src/PSSBSSProcess/a2dp_connFree.c
@@ -4361,6 +4365,9 @@
 082131e0 src/PSSBSSProcess/btvnd_setBaud3.c
 082132c8 src/PSSBSSProcess/btvnd_cmdDone3.c
 082133f4 src/PSSBSSProcess/btvnd_setBaud4.c
+082134ac src/PSSBSSProcess/btvnd_stop.c
+082135f4 src/PSSBSSProcess/btvnd_cmdDone4.c
+08213768 src/PSSBSSProcess/btvnd_event.c
 08213900 src/PSSBSSProcess/btvnd_sendCfg.c
 08213940 src/PSSBSSProcess/btvnd_strlcpy.c
 08213974 src/PSSBSSProcess/btvnd_cfgGetString.c

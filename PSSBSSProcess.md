@@ -349,7 +349,7 @@ noted. Halfword and line counts are the size of the difference.
   address-taken `step` don't reproduce it.
 - MuxChan_BuildUIHFrame (0815d3cc, C in out/wip, ring names swapped vs muxchan.h): frame length in r6 instead of r3,
   which moves the `extu.b` delay-slot fill and drops the original's `mov r3,r6` before MuxRing_Read.
-- Sermux_Kick (0815e6a0, 10 halfwords), Sermux_HandleCtrl, Sermux_HandleResponse, Sermux_SendVersion,
+- Sermux_HandleCtrl, Sermux_HandleResponse, Sermux_SendVersion,
   Sermux_SetLinkState: drafts in out/wip from an interrupted agent, no notes.
 - GPhoneLoader_Poll (08162d2c, 1148 bytes, C in out/wip): first drafts; the original frame (0x128) holds two
   128-byte trace buffers and address-taken `line`/`code` from an inlined ReadLine. Flat C gives 0x118, static inline
@@ -402,7 +402,6 @@ noted. Halfword and line counts are the size of the difference.
   cse flags don't move it.
 - bt_runAction (081d6e24, 7 halfwords): the zeroed out-pointer is stored from r0 before the call address load; ours
   uses r1 and the load moves up.
-- cfg_getFrequencies (081d9360): the original spills the `out` parameter to the frame, ours spills `ret`.
 - hsp_init (081ddb80): the final `hsp_active = 1` loads a fresh `mov #1` where ours reuses the loop's hoisted constant
   register; the same source with one connection is opp_init, which matches.
 - hsp_deinit (081ddc24), bths_deinit (081dd1b4) and sppcrd_deinit (081dff38, drafts in out/wip/h3c): the first
@@ -435,8 +434,6 @@ noted. Halfword and line counts are the size of the difference.
   store is scheduled before the flags load), not in obex_disconnected.
 - obex_clientRegister (081e6400): the original keeps the callback address in r10 from before the memset and bases the
   0xc0/0xe0 stores on `c + 0xbc`; ours bases them differently with or without a sink pointer.
-- obex_clientDisconnect (081e6c50): returning the zero result of obex_clientRelease, ours reloads `mov #0,r0` (cse
-  knows it is zero) where the original returns r0 as is; single-exit and goto shapes don't avoid it.
 - obex_linkEvent (081e7144): an if/else chain on the event (the original compares 5, 6, 8, 7, 4 in that order; a
   switch becomes a jump table); left: the flag update goes through r0 with `or #1`/`and #254` in the original, and
   both skip tests share one `next = l->next` block.
@@ -543,9 +540,6 @@ noted. Halfword and line counts are the size of the difference.
   `while (cb->msg != 0 && !fail)` test. Index access, a const table, other field types, `for`, loop test orders and an
   explicit break did not force the reload.
 - RcCtrl_RegisterCallbacks (08102cac, C in out/wip) is the same loop with the same miss.
-- MediaRm_io_write (081fefb0): 8 lines. After the `xtype` check the original leaves `bt` unfilled and puts `mov
-  #89,r8; bra; add #12,r14` inline; ours fills `bt.s` with the `&data` copy `mov r14,r5` and ends the error block
-  `bra; mov #89,r8`. Local order, `return 89`, `& 0xff` and an inverted ring test did not move it.
 - bt_chValid (081f6cce): `c && c->f52 <= 15 && c->f51 <= 6`; the original ends with `mov r1,r0; subc r1,r0; add #1,r0`
   (1 - T, sharing the constant 6), ours with a branch or `cmp/hs; movt`. `1 - (x > 6)`, `!(x > 6)`, `^ 1`, ternaries,
   a result variable and char/short return types did not reproduce it.
@@ -597,13 +591,9 @@ noted. Halfword and line counts are the size of the difference.
   in r2 instead of r1 and the stores through the reloaded `*pp` schedule after the event pointer's load.
 - btpc_listen (0820d8c4): same shape as btser_listen without the security registration; only the SDP channel byte's
   temporary gets r2 where the original has r3, for every order of the record stores.
-- btio_devConnect (0820e4c4): `(ready != 0) & (addr != 0)` gives the original's negc test; `d` and `addr` still swap
-  callee-saved registers (r9/r10) whatever the declaration order.
 - btio_open (0820dfdc): the original copies `cb` into a second register for the late `s->cb`/`s->ctx` loads and reuses
   the first for the slot; it also places the `s->used = 1` block after the `h_free` exit. Ours keeps one `cb`
   register, and the slot loop as a static helper is further off.
-- btio_lnkEvent (0820e8b4): the original shares one `d->excl = v` store between the two failure paths but loads the
-  status byte with `extu.b` into the stored register; a shared `v` local gets the store but changes the loads.
 - simap_create (08211334): the one-slot allocator picks the slot with `(i - 1) & p` (if-converted store-flag mask);
   unsigned/signed counters, pointer walks, `i == 1`/`i < 1` and a `full` flag all keep a branch, likely because the
   inline's `return 0` is threaded into the caller's null check.
@@ -616,15 +606,8 @@ noted. Halfword and line counts are the size of the difference.
 - btvnd_cmdDone (08212c00): after `ev == 1` the original rematerialises the constant 1 for the state store and the
   callback's first argument; ours keeps `ev` in r9 across the calls whichever of the constant, `ev`, a switch or other
   state types is written.
-- btvnd_init (082134ac): every case's call result reaches the shared epilogue in r0 in the original; ours copies it to
-  r2 (a `ret` variable) or turns the calls into sibcalls (`return f()`), and a narrower return type does not help. The
-  radio-type switch needs explicit `return 0` cases for its table and the 57/115 choice as an `if`/`else` of stores so
-  the value is reloaded.
 - btio_connect (0820e934): only the prologue's interleaving of `mov #0,r12` and one `lnk` store differs, over all 120
   orders of the setup stores.
-- btp_close (08213e6c): the original loads the connection-list literal twice (as `dl_contains`'s argument and for the
-  empty check after `dl_unlink`) from one pool slot and keeps the connection in r10, `ret` in r9; one symbol for both
-  uses is CSEd into r11, two different symbols give two pool slots, and the r9/r10 swap stays.
 - obapp_unregister/obapp_respond/obapp_setTarget (0822346c, 08223570, 08223610): the original keeps testing the handle
   register after `e->h[idx] == h` where ours substitutes the loaded table entry, and orders the `active` test the
   other way; out/wip/obapp_srv.c.
@@ -860,11 +843,6 @@ noted. Halfword and line counts are the size of the difference.
   across the calls. All 24 orders of the registration stores leave it there.
 - btport_create (0820b774): the original stores 0x18/0x1c right after 0x10/0x14 (all through r0) before loading 0xe4;
   every order of the field stores (720 tried, writes through `*pp`) puts them elsewhere.
-- avrcp_connMsgNotify (0820a0a0): the original keeps `c` in r8 and re-adds 0xa34 for the store after the callback;
-  ours keeps `&c->msg` in r8 and `c` in r1. A local `cb`, nested ifs, early return, `void *` handle, `&c->msg` in a
-  local and a byte array for the message all give the same code, with `int` or `void` callback.
-- avrcp_connRegisterEvent (08209fd4): the original copies `interval` r6 -> r7 at entry and back to r6 in the call's
-  delay slot. A local copy, `void *` handle, unsigned types and passing it twice do not reproduce it.
 - cvc_parseHex (08200e38, 3 instructions): `for (;;) { if (!isHex(*s)) break; v = (v << 4) + hexValue(*s); s++; }`
   with an inlined digit search gets the registers (`s` r8, `v` r9) but increments after the search; `*s++` in the
   argument gives the original's `mov.b @r8+` and swaps the two registers.

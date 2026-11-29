@@ -60,4 +60,5 @@ struct CMediaAudioBase : INvRefCountImpl, CMedia, INvAudio::ICallback, CBuffersF
 
 struct CDspMediaAudioBase : CMediaAudioBase {
     CDspMediaAudioBase(const char *name, const char *tag);
+    virtual ~CDspMediaAudioBase();
 };

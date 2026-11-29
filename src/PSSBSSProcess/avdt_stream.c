@@ -4,7 +4,7 @@
 unsigned char avdt_connSend(struct avdt_conn *c, int op, void *a, int b) __asm__("FUN_0821d230");
 unsigned char avdt_connReconfig(struct avdt_conn *c, struct avdt_sep *s, void *cfg, struct avdt_cap *cap) __asm__("FUN_0821d698");
 unsigned char avdt_connSecurity(struct avdt_conn *c, struct avdt_sep *s, unsigned char a, unsigned char b) __asm__("FUN_0821d2dc");
-unsigned char avdt_connDelay(struct avdt_conn *c, struct avdt_sep *s, unsigned char d) __asm__("FUN_0821d3e8");
+unsigned char avdt_startRsp(struct avdt_conn *c, struct avdt_sep *s, unsigned char d) __asm__("FUN_0821d3e8");
 unsigned char bt_l2Write(unsigned short cid, struct avdt_pkt *p) __asm__("FUN_08227e14");
 struct avdt_cap *avdt_capFind(struct avdt_sep *s, unsigned short id) __asm__("FUN_0821be64");
 
@@ -12,7 +12,7 @@ int avdt_close(struct avdt_sep *s) __asm__("FUN_0821c658");
 int avdt_reconfig(struct avdt_sep *s, void *cfg, struct avdt_cap *cap) __asm__("FUN_0821c6e0");
 int avdt_security(struct avdt_sep *s, unsigned char a, unsigned char b) __asm__("FUN_0821c784");
 int avdt_start(struct avdt_sep *s) __asm__("FUN_0821c804");
-int avdt_delayReport(struct avdt_sep *s, unsigned char d) __asm__("FUN_0821c87c");
+int avdt_sepStartRsp(struct avdt_sep *s, unsigned char d) __asm__("FUN_0821c87c");
 int avdt_suspendSep(struct avdt_sep *s) __asm__("FUN_0821c8f4");
 int avdt_write(struct avdt_sep *s, struct avdt_pkt *p) __asm__("FUN_0821c96c");
 void *avdt_connAddr(struct avdt_conn *c) __asm__("FUN_0821c9f0");
@@ -88,7 +88,7 @@ int avdt_start(struct avdt_sep *s)
     return avdt_connSend(s->conn, 7, s, s->fb);
 }
 
-int avdt_delayReport(struct avdt_sep *s, unsigned char d)
+int avdt_sepStartRsp(struct avdt_sep *s, unsigned char d)
 {
     if (s == 0)
         return 18;
@@ -100,7 +100,7 @@ int avdt_delayReport(struct avdt_sep *s, unsigned char d)
         return 13;
     if (s->used != 2)
         return 1;
-    return avdt_connDelay(s->conn, s, d);
+    return avdt_startRsp(s->conn, s, d);
 }
 
 int avdt_suspendSep(struct avdt_sep *s)

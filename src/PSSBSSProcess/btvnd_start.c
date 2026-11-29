@@ -17,9 +17,9 @@ int btvnd_start(void (*cb)())
         btvnd_seqLoad(&btvnd_seq);
         if (btvnd_seq.cfg->type != 2)
             return 1;
-        if (btvnd_seq.cfg->on == 0)
+        if (btvnd_seq.cfg->nsteps == 0)
             return 0;
-        btvnd_seq.f4 = btvnd_seq.cfg->f8;
+        btvnd_seq.cur = btvnd_seq.cfg->steps;
         bt_coreUp++;
         r = bt_coreHciReset();
         if (r == 2)

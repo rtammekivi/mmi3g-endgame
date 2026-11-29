@@ -57,7 +57,24 @@ struct DspRing {
     int x60;
     int x64;
     int x68;
-    int pad[9];
+    int pad[6];
+};
+
+struct DspStream {
+    int x0;
+    int x4;
+    int x8;
+    char *buf;
+    unsigned int *rdp;
+    unsigned int *wrp;
+    int x94;
+    short x98;
+    short x9a;
+    short x9c;
+    short pad9e;
+    int xa0;
+    int state;
+    unsigned int remain;
 };
 
 struct DspCodec {
@@ -71,17 +88,7 @@ struct DspCodec {
     short pad22;
     unsigned int size;
     DspRing ring;
-    char *buf;
-    unsigned int *rdp;
-    unsigned int *wrp;
-    int x94;
-    short x98;
-    short x9a;
-    short x9c;
-    char pad9e[2];
-    int xa0;
-    int state;
-    unsigned int remain;
+    DspStream s;
     char padac[4];
     char sum[16];
     DspChanInfo *ci;
@@ -146,42 +153,42 @@ void dsp_sum(const void *p, unsigned int n, char *sum) __asm__("FUN_08159ba0");
 int dsp_ring_write(DspWatch *w, DspCodec *c, unsigned int *pos, const char *src, unsigned int len) __asm__("FUN_081461e0");
 int dsp_ring_write(DspWatch *w, DspCodec *c, unsigned int *pos, const char *src, unsigned int len)
 {
+    DspStream *s = &c->s;
+    char *buf = s->buf;
     unsigned int size = c->size;
     unsigned int p = *pos;
-    char *buf = c->buf;
     while (len) {
         char *dst = buf + p;
-        unsigned int rd = *c->rdp;
+        unsigned int rd = *s->rdp;
         unsigned int used = p - rd;
         if (p < rd)
             used = size - rd + p;
         unsigned int space = size - used - 4;
-        if (space == 0) {
+        if (space != 0) {
+            unsigned int n = space > len ? len : space;
+            len -= n;
+            if (dst + n <= buf + size) {
+                memcpy(dst, src, n);
+                dsp_cache_flush(dst, n);
+            } else {
+                unsigned int first = buf + size - dst;
+                memcpy(dst, src, first);
+                dsp_cache_flush(dst, first);
+                unsigned int rest = n - first;
+                memcpy(buf, src + first, rest);
+                dsp_cache_flush(buf, rest);
+            }
+            src += n;
+            p += n;
+            if (p >= size)
+                p -= size;
+        } else {
             DspWait t;
-            unsigned int to = c->ci->x24;
-            *c->wrp = p;
-            dsp_wait_init(&t, 0, to);
+            *s->wrp = p;
+            dsp_wait_init(&t, 0, c->ci->x24);
             if (dsp_msg_wait(w, c->id, c->ring.x32, &t) < 0)
                 return 0;
-            continue;
         }
-        unsigned int n = space > len ? len : space;
-        len -= n;
-        if (dst + n <= buf + size) {
-            memcpy(dst, src, n);
-            dsp_cache_flush(dst, n);
-        } else {
-            unsigned int first = buf + size - dst;
-            memcpy(dst, src, first);
-            dsp_cache_flush(dst, first);
-            unsigned int rest = n - first;
-            memcpy(buf, src + first, rest);
-            dsp_cache_flush(buf, rest);
-        }
-        src += n;
-        p += n;
-        if (p >= size)
-            p -= size;
     }
     *pos = p;
     return 0;
