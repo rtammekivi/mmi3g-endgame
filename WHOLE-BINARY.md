@@ -2897,6 +2897,11 @@ section 5 hold the earlier ones.
 - `s->buf.data = f(...)` computes the field's base address before the call when the offset needs a new base; an
   original that adds the base only after the call stores through a local (`p = f(...); s->buf.data = p;`)
   (a2dp_srcInit).
+- A loop entry test that takes its zero from another local's register (`mov #0,r12; cmp/hi r12,r7`, the counter
+  zeroed in the delay slot after it) starts the counter from that local: `for (unsigned i = index; size > i; i++)`
+  with `index = 0` declared first. A field load that goes through a scratch register (`mov.l @(4,r4),r1; mov r1,r3`)
+  where the original loads straight into the local is `x = field; x ^= other;` instead of `x = field ^ other`
+  (srv-drvflsh `CHBMediaDriveCRC::calcCRC`).
 
 ### QNX GCC 2.95 `-O1` (QNX MME code: mme-becker, iofs-pfs)
 
