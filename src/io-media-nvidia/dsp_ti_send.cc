@@ -1,6 +1,8 @@
 /* asmtree-cflags: -gcc=q3.3 -O2 -fomit-frame-pointer -frename-registers */
-/* asmtree-syms: puts=0x080452ac malloc=0x08045300 free=0x08045e64 memset=0x08045954 memcpy=0x0804524c */
+/* asmtree-syms: puts=0x080452ac malloc=0x08045300 free=0x08045e64 memset=0x08045954 memcpy=0x0804524c open=0x08045d38 close=0x08045e10 */
 extern "C" int puts(const char *s);
+extern "C" int open(const char *path, int flags, ...);
+extern "C" int close(int fd);
 extern "C" void *malloc(unsigned int n);
 extern "C" void free(void *p);
 extern "C" void *memset(void *d, int c, unsigned int n);
@@ -157,6 +159,15 @@ int dsp_send_data(DspWatch *w, DspCodec *c, const void *src, unsigned int len, b
     int rc = 0;
     unsigned int pos = *c->s.wrp;
     int hdr[2];
+    if (!valid) {
+        int fd = open("/HBpersistence/a2dp_pts", 0);
+        if (fd >= 0) {
+            unsigned int n = c->s.x94;
+            close(fd);
+            valid = true;
+            ts = n / 49 * 25 + n % 49 * 25 / 49;
+        }
+    }
     c->s.x94 += len;
     if (c->s.x98) {
         c->s.x98 = 0;

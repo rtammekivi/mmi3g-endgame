@@ -1005,7 +1005,15 @@ Card 1098:
 - A file's first SetSpeed also stops the clock, flushes the decoder and restarts both; Bluetooth only gets the rate
   change on an avsync that sat at 0 since Configure. Whether the DSP resumes from that is not known.
 - CD audio is not a no-timestamp example: `cdx_demux::get_format` returns type 31, the LPCM decoder, not
-  `cddadec_data`. Whether its blocks carry a time was not checked.
+  `cddadec_data`, and both CD demux reads (`0x081a408c`, `0x080f43c2`, read from the asm by a second audit, not
+  rechecked) stamp a 90 kHz time on every block. So a working PCM source sends a type-2 packet before each block
+  and Bluetooth sends none. If the DSP avsync holds output until a first timestamp, that is the same stall.
+- Switch for that, no reflash: while `/HBpersistence/a2dp_pts` exists, `dsp_send_data` gives every block that has
+  no time one from the bytes sent so far at 176400 B/s (44.1 kHz 16-bit stereo; wrong for SBC). `touch` it over
+  serial and start the track again.
+- Second audit (2026-11-29) agrees that `set_speed(1.0f)` now reaches `nvTiAVSyncSetSpeed` (command 25, a = 4),
+  that nothing sets it back, and that every changed function has its patch line. It also notes `nv_track_speed`
+  never reaches FileAudio for this graph, so an MME pause leaves the DSP running until the phone stops sending.
 - `handle_iom_ev_metadata` (`FUN_081b0100`) had main's `bt_track` change but no patch line in
   `layout/mme-becker.pinned`, so only the first metadata update could reach `nowplaying`. Patched in.
 - `tools/pinned.py` moves a changed function's `.gcc_except_table` into the patch pages with it (the set-speed

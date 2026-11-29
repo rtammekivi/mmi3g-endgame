@@ -24,3 +24,5 @@
 #: patch FUN_080cda00
 08059164 src/io-media-nvidia/nvaudio_track_open.cc
 #: patch FUN_08059164
+08146320 src/io-media-nvidia/dsp_ti_send.cc
+#: patch FUN_08146320
