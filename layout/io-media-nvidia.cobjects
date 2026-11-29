@@ -773,6 +773,7 @@
 08157ae0 src/io-media-nvidia/nvdsp_rm_query.cc
 08158020 src/io-media-nvidia/nvdsp_rm_start.cc
 081581c0 src/io-media-nvidia/nvdsp_msg.cc
+08158320 src/io-media-nvidia/nvdsp_rm_open.cc
 08158440 src/io-media-nvidia/nvdsp_map.cc
 08158860 src/io-media-nvidia/nvdsp_client_dev.cc
 08158e20 src/io-media-nvidia/nvdsp_client_free.cc

@@ -4,7 +4,7 @@ extern "C" int devctl(int fd, int cmd, void *data, int n, int *info);
 extern "C" int open(const char *path, int flags, ...);
 extern "C" unsigned int delay(unsigned int ms);
 extern "C" int fprintf(void *f, const char *fmt, ...);
-extern "C" int *__get_errno_ptr(void);
+extern "C" int *__get_errno_ptr(void) __attribute__((__const__));
 extern char _Stderr[];
 extern const char s_finished[] __asm__("s_082b4ad0");
 extern const char s_rm_dev[] __asm__("s_082b4aec");
