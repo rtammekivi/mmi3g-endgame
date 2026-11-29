@@ -264,6 +264,12 @@ rec {
         -D__sh__ -D__LITTLEENDIAN__ -O2 -fPIC -fdelayed-branch -msmallpools -S -o $out/$f.s \
         ${openqnx}/trunk/lib/c/qnx/$f.c
     done
+    for f in __hwi_base __hwi_find_string; do
+      ${gcc-2_95_3}/gcc/xgcc -B${gcc-2_95_3}/gcc/ -m4 -ml -fno-leading-underscore -nostdinc \
+        -I${qnx-target}/usr/include -D__QNX__ -D__QNXNTO__ -D__unix__ -D__ELF__ -D__SH__ -D__SH4__ \
+        -D__sh__ -D__LITTLEENDIAN__ -O2 -fPIC -fdelayed-branch -msmallpools -fcall-used-pr -S -o $out/$f.s \
+        ${openqnx}/trunk/lib/c/qnx/$f.c
+    done
   '';
 
   mkxfs = pkgs.pkgsi686Linux.stdenv.mkDerivation {

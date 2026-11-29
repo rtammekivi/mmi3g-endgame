@@ -76,10 +76,6 @@ procedure is in `WHOLE-BINARY.md`.
 
 Bodies spliced from `layout/srv-drvflsh.park`:
 
-- `CHBMediaDriveCRC::calcCRC` (0x0804f550): 10 of 62 halfwords differ, all register choice: the firmware keeps `i`
-  in `r6` and the table value in `r7` (ours swap them) and takes the zero for the entry test from `index`'s `r12`.
-  Tried the declaration order of `crc`, `index` and `i`, `for` against `while`, a `value` local and both
-  `getValue` shapes (an early `return` or `?:` is much worse).
 - `CHBMediaDriveSpecificImplBase::loadFirmwareFile` (0x0805f8ac): 832 bytes against 844, register allocation and
   spills: the firmware keeps `totalBytesRead`, `ok` and the buffer in stack slots from the start, the file in `r14`
   and `bufferSize` in `r9`, and reloads `1` for the guard store where ours reuses the `seek() == true` result. The

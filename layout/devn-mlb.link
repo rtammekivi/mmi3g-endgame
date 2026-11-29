@@ -70,6 +70,8 @@ object hwi_find_item .text 0000a6a0 0000a818
 object hwi_find_tag .text 0000a820 0000a8b8
 object hwi_off2tag .text 0000a8c0 0000a8ec
 object slog .text 0000a900 0000ad4c .rodata 0000bfc8 0000bfd2 .data 0000d1a0 0000d1a4 .bss 0000d2dc 0000d2e4
+object __hwi_base .text 0000ad60 0000ad94
+object __hwi_find_string .text 0000ada0 0000add4
 got 0000a660 =__udivsi3_i4
 got 0000bec8 =__clz_tab
 provide __udivdi3_i4

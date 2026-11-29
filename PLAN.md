@@ -50,8 +50,7 @@ other Harman units and libsupc++, `cp-demangle` and `unwind-sjlj`, to build from
 ## devn-mlb
 
 Harman's io-net driver for MOST over the MediaLB low-level driver. All driver code is in C units (`tools/linkso.py`,
-ld 2.16.1 `-Bsymbolic`). Left: the bodies spliced from `layout/devn-mlb.park` (`mlb_tx_thread`, `mlb_init`), libc's
-`__hwi_base` and `__hwi_find_string`, which don't match from openQNX, and libdrvr's `nic_*`.
+ld 2.16.1 `-Bsymbolic`). Left: the bodies spliced from `layout/devn-mlb.park` (`mlb_tx_thread`) and libdrvr's `nic_*`.
 
 ## iofs-pfs
 
