@@ -83,11 +83,6 @@ Bodies spliced from `layout/srv-drvflsh.park`:
 - `CHBMediaDriveSpecificImplBase::checkFileCRCAndCalcDriveCRC` (0x0805fbf8): 524 bytes against 580, a sjlj frame
   with every local in memory; the firmware copies the stack arguments (`type`, `pages`, `pageCount`) into frame
   slots first and has 16 bytes more frame, probably a current-page pointer (`pages + pageIndex`).
-- `CHBMediaDriveFTenDVBase::getMediaBCAcode` (0x08053780): 1264 bytes against 1260, only the clamp of `code` to
-  the BCA length: the firmware loads `code` into `r2`, compares its sign extension and overwrites `r2` with the
-  length when `code >= length`, then stores; `?:` puts the length in the delay slot and copies `r2` after it,
-  `if (code >= length) code = length;` stores only on that path, and a `size` local keeps the length in a
-  register.
 - `CFlashIt::pickOptsAndFlash` (0x0804d6fc): 1220 bytes against 1256, register allocation: the firmware keeps the
   device name in `r14` and the `-d` flag in `r13`, spills the address, size, file name, file handle and verbose flag
   to frame slots (0x184-byte frame) and rematerializes the `0` for each `length = 0`; ours keeps `0` and the size in
@@ -114,14 +109,10 @@ Bodies spliced from `layout/srv-drvflsh.park`:
   the firmware's strings and sense-code tests. The firmware's sjlj frames are 4 to 16 bytes larger;
   `getMechanicalStatus` copies its stack argument `status4` into a frame slot, as `checkFileCRCAndCalcDriveCRC`
   does (a local copy of `status4`, or assigning it, does not give it).
-- `CHBMediaDrivePanaYGFD13290::getMediaBCAcode` (0x08057e94): 1264 bytes against 1260, the same clamp of `code`
-  as `FTenDVBase::getMediaBCAcode`.
-- `CHBMediaDrivePanaYGFD63790`: the same seven as `PanaYGFD13290` with the same differences, from
-  `getUpdateCommandAndOptionCode` (0x080598d8) to `getMechanicalStatus` (0x0805c394); its source is `PanaYGFD13290`'s but for the temperature
-  functions and the one id string.
+- `CHBMediaDrivePanaYGFD63790`: the same six as `PanaYGFD13290` with the same differences, from
+  `getUpdateCommandAndOptionCode` (0x080598d8) to `getMechanicalStatus` (0x0805c394); its source is
+  `PanaYGFD13290`'s but for the temperature functions and the one id string.
 - `CHBMediaDrivePhilipsM5::uploadPagesTrackUpdPrgress` (0x0805d814) and `updateDriveFirmware` (0x0805e344):
   2784/2312 bytes against 2864/2308, first drafts from the decompile with the firmware's strings, error codes and
   exception table. Both save `fr12`-`fr15`; `updateDriveFirmware` passes `0` as the page count to both
   `checkFileCRCAndCalcDriveCRC` calls and the firmware data starts 0x24 bytes into the file.
-- `CHBMediaDrivePhilipsM5::getMediaBCAcode` (0x0805ec48): 1356 bytes against 1352, the same clamp of `code` as
-  `FTenDVBase::getMediaBCAcode`.

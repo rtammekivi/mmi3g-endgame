@@ -563,7 +563,7 @@ int CHBMediaDrivePanaYGFD13290::getMediaBCAcode(short &code, unsigned char *data
                 HBVERBOSE("[%d]%d bytes [0x%X,0x%X,...] Changer BCA code received [SC%02X;ASC%02X;ASCQ%02X]",
                           length + 2, length, passThrough.getData()[4], passThrough.getData()[5], key, asc, ascq);
                 if (length >= 0) {
-                    code = code >= length ? length : code;
+                    code = length > code ? code : length;
                     memcpy(data, passThrough.getData() + 4, code);
                 } else {
                     code = 0;

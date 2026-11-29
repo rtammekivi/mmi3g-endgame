@@ -2907,6 +2907,10 @@ section 5 hold the earlier ones.
   it first: argument stores in parameter order or late (`timeout` in the delay slot of `_Unwind_SjLj_Register`, `r4`..`r7` stored in order where ours
   stores `r7` first) are top-level `const` parameters, which do not change the mangled name (srv-drvflsh
   `setActiveSlot`, `setAutoSpindleOffTimeout`, `updateDriveFirmware`).
+- A clamp that loads the value, compares and overwrites the register with the limit on one path, then stores on both
+  (`bf` over a `mov.w` of the limit) is `code = length > code ? code : length;`; `code >= length ? length : code`
+  puts the limit in the delay slot and copies after it, `if`, a local or a `min` template differ more
+  (srv-drvflsh `getMediaBCAcode`).
 
 ### QNX GCC 2.95 `-O1` (QNX MME code: mme-becker, iofs-pfs)
 
