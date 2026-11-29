@@ -9,18 +9,8 @@ struct NvNotify {
     int Notify(int id, int what) { return vt->notify(this, id, what); }
 };
 
-struct NvSinkInfo {
-    int x0;
-    int x4;
-    int x8;
-    short x12;
-    short x14;
-    short x16;
-    short pad18;
-    int pad[6];
-};
-
 struct NvSink;
+struct NvSinkInfo;
 struct NvSinkVt {
     void *v[4];
     int (*info)(NvSink *s, NvSinkInfo *i, int n);
@@ -28,6 +18,17 @@ struct NvSinkVt {
 struct NvSink {
     NvSinkVt *vt;
     int Info(NvSinkInfo *i, int n) { return vt->info(this, i, n); }
+};
+
+struct NvSinkInfo {
+    NvSinkVt *x0;
+    int x4;
+    union { int x8; short x8s; };
+    short x12;
+    union { short x14; char x14c; };
+    short x16;
+    short pad18;
+    int pad[6];
 };
 
 struct NvMediaPriv {
@@ -48,33 +49,32 @@ struct NvFmtReq {
     short x12;
     short pad14;
     int x16;
-    union { short s; int i; } x20;
+    short x20;
+    short pad22;
     char pad24[32];
-    int x56;
+    NvSinkVt *x56;
     char pad60[8];
     short x68;
 };
 
-int media_c_base_configure(NvMedia *m, NvFmtReq *r) __asm__("FUN_0818f520");
+int media_c_base_configure(NvMedia *m, const NvFmtReq *r) __asm__("FUN_0818f520");
 
-int lpcmdec_configure(NvMedia *m, NvFmtReq *r) __asm__("FUN_080d82e0");
-int lpcmdec_configure(NvMedia *m, NvFmtReq *r)
+int lpcmdec_configure(NvMedia *m, const NvFmtReq *r) __asm__("FUN_080d82e0");
+int lpcmdec_configure(NvMedia *m, const NvFmtReq *const r)
 {
     NvMediaPriv *p = &m->priv;
     p->notify->Notify(p->id, 5);
     int err = media_c_base_configure(m, r);
     if (err >= 0 && p->sink) {
         NvSinkInfo info;
-        short d = r->x12;
-        int a = r->x16;
-        short e = r->x68;
-        short c = r->x20.s;
-        int b = r->x56;
-        info.x8 = a;
-        info.x0 = b;
-        info.x14 = c;
-        info.x12 = d;
-        info.x16 = e;
+        info.x0 = r->x56;
+        info.x8 = r->x16;
+        info.x14 = r->x20;
+        short *__restrict__ p12 = &info.x12;
+        *p12 = r->x12;
+        const short *__restrict__ r68 = &r->x68;
+        short *__restrict__ p16 = &info.x16;
+        *p16 = *r68;
         err = p->sink->Info(&info, sizeof(info));
     }
     return err;

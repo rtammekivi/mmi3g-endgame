@@ -305,22 +305,9 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
 - `FUN_080d4ce0` (MPEG configure, `src/io-media-nvidia/park/mpgdec_configure.cc`): `m` and `r` swap r9/r10; the
   interlace `switch` needs explicit cases 0, 1 and default. Declaration moves, locals, early return, an
   always_inline member and real virtuals don't help.
-- `FUN_080d6800` (WMA configure, `src/io-media-nvidia/park/wmadec_configure.cc`) and `FUN_080d82e0` (LPCM configure,
-  `src/io-media-nvidia/park/lpcmdec_configure.cc`): with the sink union only the first short field copies are
-  scheduled differently (~32/36 lines; `6800` stores x8, x12, x14 where ours puts x14 first, `82e0` needs order x0,
-  x16, x14, x12, x8). All field orders, unions on the shorts, callee return types and scheduling/aliasing flags
-  were tried. For `82e0`, all 120 store orders with and without `-fno-strict-aliasing` and loading every field into
-  a local first stay at 26+ lines: the original loads x16, x56, x20, x12, x68 and stores x8, x0, x14, x12, x16, with
-  `r` in r10 and the priv base in r9; orders that reach that store order swap r9/r10 and chain the field addresses
-  off one register (`add #20`, `add #-8`, `add #56`). The order is set by false dependencies on the hard registers
-  reload and regrename hand out (sched2 keeps the x16 load behind a short copy that reuses its register), not by
-  aliasing. Short/int/union types on each of r's x12/x20/x68 and short/char-union info fields over all 120 orders
-  reach 22 at best; loading into locals over all 120x120 load/store orders reaches 20 (loads x12, x16, x68, x20,
-  x56; stores x8, x0, x14, x12, x16); an `NvSinkInfo *pi = &info` pointer stays at 23; `-fno-regmove`,
-  `-fno-rename-registers` and `-fno-schedule-insns2` are worse (51/33/37). The park source is that 20-line form.
-  Empty-asm barriers (volatile, with `memory`, after all loads, between the two groups of the original's
-  interleaved load/store pairs) are 26-39: the original pairs each load with its store, which no barrier keeps; a
-  `"+r"` asm on the loaded locals is 23-38.
+- `FUN_080d6800` (WMA configure, `src/io-media-nvidia/park/wmadec_configure.cc`): with the sink union only the first
+  short field copies are scheduled differently (~32 lines; stores x8, x12, x14 where ours puts x14 first). All field
+  orders, unions on the shorts, callee return types and scheduling/aliasing flags were tried.
 - NV ctors (`media_video_base.cc`, `nv_enc.cc`): write stores in natural member order (the scheduler moves the last
   one first), as direct members rather than sub-structs; type pointer fields as pointers, not `int`; put the main
   path first in if/else so regrename sees blocks in source order.
