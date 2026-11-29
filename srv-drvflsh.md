@@ -109,7 +109,10 @@ Bodies spliced from `layout/srv-drvflsh.park`:
   `1` and guard byte in the second `HBVERBOSE` and drops the first call-site store. Tried a separate `bool`,
   `int` or `unsigned` `success`, `(key | asc | ascq) == 0`, `ret = true` in the branch, `== 1`, `!= false`;
   `getMechanicalStatus` copies its stack argument `status4` into a frame slot, as `checkFileCRCAndCalcDriveCRC`
-  does (a local copy of `status4`, or assigning it, does not give it).
+  does (a local copy of `status4`, or assigning it, does not give it). `const` pointer parameters give the copy but
+  1072 bytes: ours stores `status3` first and uses `r7` as scratch in the `retries % 10` test, the firmware stores
+  `r5`-`r7` in order and never touches `r7`; the order of `ret`/`retries`/`retry`, `ret = 1` before `retry = false`
+  and `while (retry)` do not change that.
 - `CHBMediaDrivePanaYGFD63790`: the same three as `PanaYGFD13290` with the same differences, from
   `updateWithOldMechanism` (0x08059a2c) to `getMechanicalStatus` (0x0805c394); its source is
   `PanaYGFD13290`'s but for the temperature functions and the one id string.
