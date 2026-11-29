@@ -94,6 +94,7 @@ Boundaries read from literals that `.rodata` holds twice, from `@GOTOFF` calls a
   clearing loop has an index of its own). The object has to grow in
   address order (`mediaBt_BrowseFolderCreateMsg` at ee7c next), since the later `mediaBt_*` functions share its literals.
 - `devio.c`: the whole devio unit.
+- `test.c`: `iofsmediabt_test` (912c, the driver's test callback: logs `test function called`, returns 0).
 - `nowplaying.c`: `iofsmediabt_readnowplaying` (6024) and `iofsmediabt_stat` (6194) of the driver unit.
 - `pulse.c`: `iofsmediabt_pulse` of the driver unit (one `return` behind the `if`: two give the stack adjustment
   before the test).
@@ -347,7 +348,7 @@ Read from asm (the `str2*` tables, the driver unit):
 ## Not matched yet
 
 - `iofsmediabt_timer` (8900, 2092 bytes; `timer.c` gives 2096 with every block in place). With the object line
-  `object timer .text 00008900 00009170 .rodata 00013db8 00014150` and the strings line `timer 13b38
+  `object timer .text 00008900 0000912c .rodata 00013db8 00014124` and the strings line `timer 13b38
   "mediaBt_GetAddressedPlayer failed"` it builds. What the shapes in the file settled: `changed` is a plain local
   set in the timer (not through a pointer: the test `mounted && changed` is the branch-free `negc` pair, which
   needs a non-addressable variable); `initialized = init_dev() == 0` gives the `sett`/`movt`; the frame slots

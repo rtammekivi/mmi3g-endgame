@@ -172,6 +172,7 @@ export tError 0001907c object 4
 object driver .text 00005b08 00005d90 .rodata 000130ac 00013144
 object nowplaying .text 00006024 000061b0 .rodata 00013178 000131f4
 object pulse .text 00008894 00008900 .rodata 00013d8c 00013db8
+object test .text 0000912c 00009170 .rodata 00014124 00014150
 object responses .text 0000a39c 0000a77c .rodata 00014d1c 00014f44
 object deviceinfo .text 0000ac8c 0000ae60 .rodata 000153e4 00015524
 object itemattr .text 0000ae60 0000b23c .rodata 00015524 000157e0
