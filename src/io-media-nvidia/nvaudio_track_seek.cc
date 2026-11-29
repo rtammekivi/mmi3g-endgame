@@ -553,8 +553,13 @@ int nv_track_load_info(struct nv_track *t, const char *path, struct trk_meta *m,
     return ret;
 }
 
+#include "a2dp_avrcp.h"
+
+int mdev_info(struct mdev *d, char **bufs) __asm__("FUN_0807db00");
+
 struct trk_out *nv_track_get_info(struct nv_track *t, const char *path, struct trk_out *out, char **ext)
 {
+    struct avrcp *v = AVRCP(t);
     char *cc;
     char *other;
     struct trk_meta *meta;
@@ -571,6 +576,28 @@ struct trk_out *nv_track_get_info(struct nv_track *t, const char *path, struct t
         cc = (char *)t + 0xe80;
         other = (char *)t + 0xec0;
         out->start = 0;
+    } else if (v->open && v->mdev) {
+        frames = (struct trk_frame *)((char *)t + 0x184);
+        meta = (struct trk_meta *)((char *)t + 0x12c);
+        TRACE(0, fmt_s, "<get_trkinfo, BT>");
+        for (i = 0; i <= 5; i++)
+            meta->tags[i] = frames[i].text;
+        if (mdev_info(v->mdev, meta->tags) == 0) {
+            nv_dev_event(t, 0x80002, "No metadata available");
+            nv_unlock(t->file_mutex, msg_file_mutex);
+            return 0;
+        }
+        meta->year = 0;
+        ((char *)meta)[0x42] = 0;
+        ((char *)meta)[0x43] = 0;
+        for (i = 0; i <= 5; i++)
+            frames[i].id = FOURCC("UTF8");
+        out->start = t->pos.start;
+        out->meta = meta;
+        out->cc = (char *)t + 0x7a0;
+        out->other = (char *)t + 0x7e0;
+        TRACE(0, fmt_s, msg_info_end);
+        return out;
     } else if ((path = t->a.path) != 0 || (path = t->a.next_path) != 0) {
         if ((t->b_flags | t->a.flags) & 0x100000) {
             nv_unlock(t->file_mutex, msg_file_mutex);

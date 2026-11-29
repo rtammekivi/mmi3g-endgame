@@ -1252,6 +1252,22 @@ Card 1098:
     with 256 bytes, `0x40010e6a`, `0x40300e69`. `ionotify` on the control fd. On the stream device: `0x4004051e`
     and `0x400c0520` (`wms_bt_rate.c`), `0x532` (`a2dp_status_thread.c`), `read`. The layer also holds
     `0x80010e14`, `0x80010e16`, `0x40010e17`, `0x80010e18` and `0x80040e0b`, in calls this path does not make.
+  - Track info, 3G+ `FUN_0806a9b4` (graph method 22): for the Bluetooth graph, under `gr_mutex`, it clears the
+    reply, reads the metadata from the device itself (`FUN_0808bf80(device, graph + 0x60c, 0, 0)`, the plain
+    read, not the change check) and, when that returns non-zero, zeroes the word at `+0x64c` and the bytes at
+    `+0x64e`, `+0x64f` and returns the graph's own block: tags at `+0x60c`, codec at `+0x12a8`. 0 is "No
+    metadata available" (`0x80002`), no device "No bluetooth connection". The block is the one `<Set Metadata>`
+    fills: six pointers to six 256-byte strings from `+0x664`, with no frame ids in this revision, and the
+    status thread's change check reads into the same block. The `0x4000` flag plays no part for this graph.
+    Ours: `nv_track_get_info` (`FUN_080620b4`) does the same for the current track of an `/fs/avrcp` graph with
+    `mdev_info` (`FUN_0807db00`) into the graph's frames (`0x184`, tags `0x12c`), marks them `UTF8` and returns
+    with `gr_mutex` held like every successful call, so the strings stand until the release call. The thread
+    keeps its own buffers for the change check. Which string is which tag is the layer's order, as for the
+    iPod graph; not traced.
+  - From the media engine: SETDEVICE on every play closes and reopens the session, as 3G+ `FUN_08054d28` reopens
+    without comparing the device (it does not even stop its thread). Next and previous are `mdev_command`.
+    A `shuffle` or `repeat` resource goes to graph method 6 (`FUN_08050038`), which knows two names and answers
+    22 to the rest; only the `mediafs_2wire` graph hands them to the layer (`0x0804a13e`).
   - A remount of the slot: the status call returns 9, the layer reopens the control file once, and when that
     fails too the thread sends error `0x40001` and ends. The next SETDEVICE joins it, frees the layer and opens
     the new mount. Each successful reopen leaves the old fd open (stock layer code).

@@ -42,3 +42,5 @@
 #: patch FUN_0805fc80
 080f5a80 src/io-media-nvidia/nv_bt_src_open.cc
 #: patch FUN_080f5a80
+08060610 src/io-media-nvidia/nvaudio_track_seek.cc
+#: patch FUN_080620b4
