@@ -215,6 +215,7 @@
 08183c60 src/mme-becker/device_detection.c .rodata=082079d0 .data=0822bb40 -gcc=2.95 -qnx -O1 -fno-function-cse -fno-delayed-branch
 08184340 src/mme-becker/device_detection_stop.c .rodata=08207d74 -gcc=2.95 -qnx -O1 -fno-function-cse -fno-delayed-branch
 081844c0 src/mme-becker/explore.c .rodata=08207df4 .data=0822bb50 -gcc=2.95 -qnx -O1 -fno-function-cse -fno-delayed-branch
+08184aa0 src/mme-becker/explore_session_add.c .rodata=082080b4 -gcc=2.95 -qnx -O1 -fno-function-cse -fno-delayed-branch
 08184ce0 src/mme-becker/explore_session.c .rodata=08208144 -gcc=2.95 -qnx -O1 -fno-function-cse -fno-delayed-branch
 081858e0 src/mme-becker/explore_dispatch.c .rodata=08208690 -gcc=2.95 -qnx -O1 -fno-function-cse -fno-delayed-branch
 08185a20 src/mme-becker/mme_util.c .rodata=082086c8 .data=0822bb60 -gcc=2.95 -qnx -O1 -fno-function-cse -fno-delayed-branch
