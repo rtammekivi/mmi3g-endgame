@@ -3835,6 +3835,7 @@
 081ee104 src/PSSBSSProcess/bt_lnkFree.c
 081ee118 src/PSSBSSProcess/bt_lnkByHandle.c
 081ee174 src/PSSBSSProcess/bt_lnkNotify.c
+081ee1b4 src/PSSBSSProcess/bt_hciConnRequest.c
 081ee2f4 src/PSSBSSProcess/bt_lnkChanged.c
 081ee388 src/PSSBSSProcess/bt_hciSwitchRoleStep.c
 081ee444 src/PSSBSSProcess/bt_lnkModeChanged.c

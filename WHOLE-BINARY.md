@@ -1444,7 +1444,9 @@ the old-SDK one (test-dev-nvram, ipc-test).
      a barrier define pinned variables with `asm("" : "=r"(a), "=r"(b))` and use them in an asm whose output is
      used later (`asm("" : "=r"(i) : "0"(0), "r"(a), "r"(b), "r"(m->count))` for a loop index). Place the
      definition before the range of any pseudo whose priority must stay; a `"+r"(c)` output makes the asm's other
-     outputs conflict with `c` (MCtrl_GcfMsgMgr_Event_AvrcpDisconnectedCB, ServiceDisconnectCB).
+     outputs conflict with `c` (MCtrl_GcfMsgMgr_Event_AvrcpDisconnectedCB, ServiceDisconnectCB). A constant stored
+     to a global whose address takes the constant's register (`g = 13` as `mov.l =g,r1; mov #13,r2` against the
+     original's `r2`/`r1`) is `int v = 13; asm("" : "+r"(v)); g = v;` (bt_hciConnRequest).
    - Without a pin: an expression computed into a block-local temporary used twice goes to r7 by local alloc and
      blocks r7 for global alloc (`n = (c->ktail - c->khead + 15) % 15;` before `tail = c->ktail;`); a spilled `x`
      compared as `x != expr` gets r0 from reload (`cmp/eq` wants its first operand there); an array-member store

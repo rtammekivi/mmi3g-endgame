@@ -1068,12 +1068,6 @@ noted. Halfword and line counts are the size of the difference.
   original gives case 1's bt_l2Respond sibcall its own epilogue and shares only the rxPdu/SendErr tail, while ours
   crossjumps Respond into the shared tail. An int return with `return bt_l2Respond(...)` gets 45 of 152 but leaves
   the other cases' calls as jsr. return/break, int/char and `else if` forms tried.
-- bt_hciConnRequest (081ee1b4, C in out/wip/h3d): 3 halfwords; in the reject block the original puts the
-  bt_connRejBusy address in r2 and the 13 in r1, ours swaps them. A char/array/volatile/bt_glob-offset busy, a struct
-  around bt_connRej, a shared `n` tail and inlining the reject block into the SCO branch tried. Cause: expand emits
-  the address first, then local-alloc's `update_equiv_regs` moves the single-use address load down to the store
-  (REG_DEAD notes list the 13 first, which is already adjacent), so local-alloc sees the 13 live longer. An inline
-  `bt_connReject(13)` helper does the same.
 - a2dp_srcInit (082047a8, C in out/wip/a2dp_srcInit.c): a2dp_sinkInit's C with the encoder's sizes (buffers of f1c,
   q4 pool f20 x 2*f1c, q4.semB/q5.semA counted from f20, baseRate zeroed) gives the right code apart from
   register allocation: the original gives the helper's zero r9 and the d copy r10 (ours r10/r9), d r11 and malloc
