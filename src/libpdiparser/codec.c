@@ -2920,8 +2920,11 @@ static int PDI_Utf8ToUtf16(const char *src, char *dst, unsigned int *size)
             return 1;
         unit = code;
         if (code & 0x1f0000) {
-            high = ((((code & 0x1f0000) >> 16) - 1) & 0xf) * 0x40 + ((code >> 10) & 0x3f) + 0xd800;
-            unit = (code & 0x3ff) + 0xdc00;
+            unsigned int h1 = ((((code & 0x1f0000) >> 16) - 1) & 0xf) * 0x40;
+            unsigned int h2 = (code >> 10) & 0x3f;
+            unsigned int lo = code & 0x3ff;
+            high = h1 + h2 + 0xd800;
+            unit = lo + 0xdc00;
             if (dst == NULL) {
                 *size += 2;
             } else if (pos < *size) {
@@ -2956,7 +2959,7 @@ static int PDI_Utf16ToUtf8(const char *src, int len, char *dst, unsigned int *si
     unsigned int code;
     int i;
     char c;
-    unsigned char c2;
+    union { signed char s; unsigned char u; } c2;
     char *b;
 
     if (dst == NULL)
@@ -2973,10 +2976,18 @@ static int PDI_Utf16ToUtf8(const char *src, int len, char *dst, unsigned int *si
             if (i >= len)
                 goto full;
             src++;
-            c2 = *src++;
-            code = ((((c << 2) & 0xc | (((signed char)c2 >> 6) & 3)) + 1) << 16) | ((c2 & 0x3f) << 10);
-            code |= (*src++ & 3) << 8;
-            code |= (unsigned char)*src++;
+            code = (c << 2) & 0xc;
+            c2.s = *src++;
+            {
+                unsigned int t1 = (((code | ((c2.s >> 6) & 3)) + 1) << 16);
+                unsigned int t2 = (c2.u & 0x3f) << 10;
+                unsigned int t3 = *src++;
+                t3 &= 3;
+                t3 <<= 8;
+                code = t1 | t2 | t3;
+                t3 = (unsigned char)*src++;
+                code |= t3;
+            }
         }
         if (PDI_Utf8Encode(code, buf) != 0)
             return 1;

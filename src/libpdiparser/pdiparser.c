@@ -1,5 +1,26 @@
 #include "pdi.h"
 
+typedef enum PDICharset {
+    PDI_CHARSET_ASCII = 0,
+    PDI_CHARSET_UTF8 = 1,
+    PDI_CHARSET_UTF16 = 2,
+    PDI_CHARSET_ISO_8859_1 = 3,
+    PDI_CHARSET_ISO_8859_5 = 4,
+    PDI_CHARSET_ISO_8859_7 = 5,
+    PDI_CHARSET_ISO_8859_9 = 6,
+    PDI_CHARSET_ISO_8859_15 = 7,
+    PDI_CHARSET_SHIFT_JIS = 8,
+    PDI_CHARSET_NONE = 9
+} PDICharset;
+
+typedef enum PDIEncoding {
+    PDI_ENCODING_7BIT = 1,
+    PDI_ENCODING_8BIT = 2,
+    PDI_ENCODING_QP = 3,
+    PDI_ENCODING_BASE64 = 4,
+    PDI_ENCODING_NONE = 5
+} PDIEncoding;
+
 typedef struct PDIInterface {
     void *fn[10];
 } PDIInterface;
@@ -34,8 +55,13 @@ typedef struct PDIValue {
     struct PDIValue *next;
 } PDIValue;
 
+typedef enum PDIElementType {
+    PDI_ELEM_NONE = -1,
+    PDI_ELEM_0 = 0
+} PDIElementType;
+
 typedef struct PDIEntry {
-    int type;
+    PDIElementType type;
     char *ptr;
     int len;
     int flag;
@@ -93,8 +119,8 @@ typedef struct PDIContext {
     PDINode **lastlink;
     PDINode **nextlink;
     char param[0x40];
-    int state1380;
-    int state1384;
+    PDICharset state1380;
+    PDIEncoding state1384;
     char pad1388[0x40];
     int list[10];
     PDIList values;
@@ -150,7 +176,7 @@ const char *PDIParser_GetVersion(void)
 
 int PDI_Status(PDIContext *ctx, PDIProp *node, PDIStatus *st, int tok, int len, int mode);
 
-static int PDI_Create(void *user, void *callback, void *unused, unsigned int charset, unsigned int encoding, PDIContext **out);
+static int PDI_Create(void *const user, void *const callback, void *const unused, const unsigned int charset, const unsigned int encoding, PDIContext **const out);
 static int PDI_Destroy(PDIContext **pp);
 static int PDI_Reset(PDIContext *ctx);
 static int PDI_Parse(PDIContext *ctx, const char *data, int size);
@@ -173,7 +199,7 @@ PDIInterface PDIParser_GetInterface(const char *version, int *ok)
     PDIInterface iface = pdi_none;
 
     if (version != NULL && ok != NULL) {
-        int compatible = 0;
+        int compatible;
         int major = 0;
         int minor = 0;
         int patch = 0;
@@ -181,7 +207,9 @@ PDIInterface PDIParser_GetInterface(const char *version, int *ok)
         int my_minor = 0;
         int my_patch = 0;
 
-        if (version != NULL) {
+        if (version == NULL) {
+            compatible = 0;
+        } else {
             compatible = StarRec_PAL_sscanf(version, "%d.%d.%d", &major, &minor, &patch) == 3;
             if (StarRec_PAL_sscanf("2.0.10", "%d.%d.%d", &my_major, &my_minor, &my_patch) != 3)
                 compatible = 0;
@@ -405,7 +433,7 @@ static PDIProperty pdi_properties[] = {
 
 static int pdi_initialized = 0;
 
-static int PDI_Create(void *user, void *callback, void *unused, unsigned int charset, unsigned int encoding, PDIContext **out)
+static int PDI_Create(void *const user, void *const callback, void *const unused, const unsigned int charset, const unsigned int encoding, PDIContext **const out)
 {
     int ret = 0;
     PDIContext *ctx;
@@ -456,40 +484,45 @@ static int PDI_Destroy(PDIContext **pp)
 static int PDI_Parse(PDIContext *ctx, const char *data, int size)
 {
     int ret = 0;
+    int result = 0;
     int done = 0;
+    int used = 0;
     PDINode *tok = NULL;
+    PDINode **ptok = &tok;
     char *pos = NULL;
     int len = 0;
-    int result = 0;
-    int used = 0;
-    PDINode **ptok = &tok;
 
-    if (ctx == NULL || data == NULL || size < 0) {
+    if (ctx == NULL) {
+        ret = -2;
+    } else if (data == NULL) {
+        ret = -2;
+    } else if (size < 0) {
         ret = -2;
     } else {
         do {
             int ok;
+            const char *src = data + used;
             unsigned int chunk = size - used;
             char *dst;
 
             if (chunk <= 0x400) {
                 dst = ctx->buf + ctx->fill;
-                done = 1;
                 if (ctx->buf <= dst && ctx->buf + 0x400 > dst) {
                     done = 1;
-                    ret = 0;
-                    StarRec_PAL_memcpy(dst, data + used, chunk);
+                    StarRec_PAL_memcpy(dst, src, chunk);
                     ctx->fill += chunk;
                     used += chunk;
+                    ret = 0;
                     ok = 1;
                 } else {
+                    done = 1;
                     ret = -2;
                     ok = 0;
                 }
             } else {
                 dst = ctx->buf + ctx->fill;
                 if (ctx->buf <= dst && ctx->buf + 0x400 > dst) {
-                    StarRec_PAL_memcpy(dst, data + used, 0x400);
+                    StarRec_PAL_memcpy(dst, src, 0x400);
                     ctx->fill += 0x400;
                     used += 0x400;
                 } else {
@@ -499,19 +532,27 @@ static int PDI_Parse(PDIContext *ctx, const char *data, int size)
                 ok = 1;
             }
             if (ok == 1) {
-                ctx->status.pos = 0;
                 ctx->status.fill = ctx->fill;
+                ctx->status.pos = 0;
                 ret = -2;
                 result = PDI_ParseLines(ctx, ctx->state8d4, ctx->buf, ctx->fill, ptok, &pos, &len);
                 switch (result) {
                 case -1:
+                    ret = 0;
+                    break;
                 case 0:
+                    ret = 0;
+                    break;
                 case 1:
+                    ret = 0;
+                    break;
                 case 2:
                     ret = 0;
                     break;
                 case 3:
                     ret = -3;
+                    done = 1;
+                    break;
                 default:
                     done = 1;
                     break;
@@ -534,7 +575,9 @@ static int PDI_Parse(PDIContext *ctx, const char *data, int size)
                 StarRec_PAL_memset(ctx->buf, 0, 0x801);
             }
             ctx->fill = len;
-        } while (done != 1 && done == 0);
+            if (done == 1)
+                break;
+        } while (done == 0);
         ctx->status.calls++;
         ctx->status.bytes += size;
         PDI_Status(ctx, &ctx->cur, &ctx->status, result, len, 1);
@@ -857,7 +900,7 @@ int PDI_ParamLookup(char *name, int len)
     return -1;
 }
 
-int PDI_ParamValues(PDINode *node, int *list, int *charset, int *encoding)
+int PDI_ParamValues(PDINode *node, int *list, PDICharset *charset, PDIEncoding *encoding)
 {
     unsigned int count = 0;
     PDIValue *v;
@@ -866,8 +909,8 @@ int PDI_ParamValues(PDINode *node, int *list, int *charset, int *encoding)
         return -2;
     if (list == NULL)
         return -3;
-    *charset = 9;
-    *encoding = 5;
+    *charset = PDI_CHARSET_NONE;
+    *encoding = PDI_ENCODING_NONE;
     StarRec_PAL_memset(list, -1, 0x28);
     for (v = node->values; v != NULL; v = v->next, count++) {
         if (v->len > 0)
@@ -882,59 +925,59 @@ int PDI_ParamValues(PDINode *node, int *list, int *charset, int *encoding)
                 list[count] = 21;
             break;
         case 1:
-            if (v->len < 2) {
-                if (v->len == 1 && StarRec_PAL_strncmp(v->text, "B", 1) == 0) {
+            if (v->len > 1) {
+                if (StarRec_PAL_strncmp(v->text, "7BIT", v->len) == 0) {
+                    list[count] = 15;
+                    *encoding = PDI_ENCODING_7BIT;
+                } else if (StarRec_PAL_strncmp(v->text, "8BIT", v->len) == 0) {
+                    list[count] = 16;
+                    *encoding = PDI_ENCODING_8BIT;
+                } else if (StarRec_PAL_strncmp(v->text, "QUOTED-PRINTABLE", v->len) == 0) {
+                    list[count] = 17;
+                    *encoding = PDI_ENCODING_QP;
+                } else if (StarRec_PAL_strncmp(v->text, "BASE64", v->len) == 0) {
                     list[count] = 18;
-                    *encoding = 4;
+                    *encoding = PDI_ENCODING_BASE64;
                 } else {
-                    *encoding = 5;
+                    *encoding = PDI_ENCODING_NONE;
                 }
-            } else if (StarRec_PAL_strncmp(v->text, "7BIT", v->len) == 0) {
-                *encoding = 1;
-                list[count] = 15;
-            } else if (StarRec_PAL_strncmp(v->text, "8BIT", v->len) == 0) {
-                list[count] = 16;
-                *encoding = 2;
-            } else if (StarRec_PAL_strncmp(v->text, "QUOTED-PRINTABLE", v->len) == 0) {
-                list[count] = 17;
-                *encoding = 3;
-            } else if (StarRec_PAL_strncmp(v->text, "BASE64", v->len) == 0) {
+            } else if (v->len == 1 && StarRec_PAL_strncmp(v->text, "B", 1) == 0) {
                 list[count] = 18;
-                *encoding = 4;
+                *encoding = PDI_ENCODING_BASE64;
             } else {
-                *encoding = 5;
+                *encoding = PDI_ENCODING_NONE;
             }
             break;
         case 2:
             if (StarRec_PAL_strncmp(v->text, "US-ASCII", v->len) == 0) {
-                *charset = 0;
                 list[count] = 6;
+                *charset = PDI_CHARSET_ASCII;
             } else if (StarRec_PAL_strncmp(v->text, "UTF-8", v->len) == 0) {
                 list[count] = 7;
-                *charset = 1;
+                *charset = PDI_CHARSET_UTF8;
             } else if (StarRec_PAL_strncmp(v->text, "UTF-16", v->len) == 0) {
-                *charset = 2;
                 list[count] = 8;
+                *charset = PDI_CHARSET_UTF16;
             } else if (StarRec_PAL_strncmp(v->text, "ISO-8859-1", v->len) == 0) {
                 list[count] = 9;
-                *charset = 3;
+                *charset = PDI_CHARSET_ISO_8859_1;
             } else if (StarRec_PAL_strncmp(v->text, "ISO-8859-5", v->len) == 0) {
                 list[count] = 10;
-                *charset = 4;
+                *charset = PDI_CHARSET_ISO_8859_5;
             } else if (StarRec_PAL_strncmp(v->text, "ISO-8859-7", v->len) == 0) {
                 list[count] = 11;
-                *charset = 5;
+                *charset = PDI_CHARSET_ISO_8859_7;
             } else if (StarRec_PAL_strncmp(v->text, "ISO-8859-9", v->len) == 0) {
                 list[count] = 12;
-                *charset = 6;
+                *charset = PDI_CHARSET_ISO_8859_9;
             } else if (StarRec_PAL_strncmp(v->text, "ISO-8859-15", v->len) == 0) {
                 list[count] = 13;
-                *charset = 7;
+                *charset = PDI_CHARSET_ISO_8859_15;
             } else if (StarRec_PAL_strncmp(v->text, "SHIFT_JIS", v->len) == 0) {
                 list[count] = 14;
-                *charset = 8;
+                *charset = PDI_CHARSET_SHIFT_JIS;
             } else {
-                *charset = 9;
+                *charset = PDI_CHARSET_NONE;
             }
             break;
         case 3:
@@ -994,8 +1037,8 @@ int PDI_DataLen(const char *buf, int len)
 
 int PDI_Unescape(char *text, int len, int *outlen, int size)
 {
-    int ret = 0;
     int count = 0;
+    int ret = 0;
     int i;
 
     if (text == NULL || outlen == NULL) {
@@ -1003,13 +1046,14 @@ int PDI_Unescape(char *text, int len, int *outlen, int size)
     } else if (len < 0) {
         ret = -1;
     } else {
-        for (i = 0; i < len; i++)
+        for (i = 0; len > i; i++)
             count += text[i] == '\\';
         if (count > 0) {
             char *out = text;
             int j = 0;
-            int esc = 0;
 
+            i = 0;
+            count = 0;
             if (len > 0 && size >= len) {
                 char *copy = internStarRec_PAL_malloc(len + 1);
 
@@ -1017,31 +1061,46 @@ int PDI_Unescape(char *text, int len, int *outlen, int size)
                     StarRec_PAL_memset(copy, 0, len + 1);
                     StarRec_PAL_memcpy(copy, text, len);
                     StarRec_PAL_memset(text, 0, size);
-                    for (i = 0; i < len; i++) {
+                    for (i = 0; len > i; i++) {
                         switch (copy[i]) {
+                        case '\\':
+                            if (count > 0) {
+                                out[j] = copy[i];
+                                j++;
+                                count = 0;
+                            } else {
+                                count++;
+                            }
+                            break;
                         case 'N':
                         case 'n':
-                            if (esc > 0) {
-                                out[j++] = '\r';
+                            if (count > 0) {
+                                out[j] = '\r';
+                                j++;
                                 out[j] = '\n';
+                                j++;
+                                count = 0;
                             } else {
                                 out[j] = copy[i];
+                                j++;
+                                count = 0;
                             }
-                            j++;
-                            esc = 0;
                             break;
-                        case '\\':
-                            if (esc++ > 0) {
-                                out[j++] = '\\';
-                                esc = 0;
-                            }
+                        case ',':
+                        case ';':
+                        case ':':
+                            out[j] = copy[i];
+                            j++;
+                            count = 0;
                             break;
                         default:
-                            out[j++] = copy[i];
-                            esc = 0;
+                            out[j] = copy[i];
+                            j++;
+                            count = 0;
                             break;
                         }
                     }
+                    count = 0;
                     *outlen = StarRec_PAL_strlen(text);
                     if (copy != NULL)
                         internStarRec_PAL_free(copy);
@@ -1055,16 +1114,10 @@ int PDI_Unescape(char *text, int len, int *outlen, int size)
 int PDI_SplitValue(int prop, unsigned int last, PDIList *s, int *state)
 {
     int ret = 0;
-    int type = -1;
     int len;
+    int type = -1;
     char *buf;
-    char *copy;
-    PDIEntry *e;
-    int esc;
-    int i;
-    int j;
     int n;
-    int k;
 
     if (s == NULL) {
         ret = -1;
@@ -1077,12 +1130,17 @@ int PDI_SplitValue(int prop, unsigned int last, PDIList *s, int *state)
     } else if (last > 1) {
         ret = -1;
     } else {
-        if (*state == -1) {
+        if (*state != -1) {
+            if (*state < 17)
+                type = *state;
+        } else {
             switch (prop) {
             case 15:
                 type = 12;
                 break;
             case 6:
+                type = 0;
+                break;
             case 30:
                 type = 0;
                 break;
@@ -1093,89 +1151,94 @@ int PDI_SplitValue(int prop, unsigned int last, PDIList *s, int *state)
                 type = -1;
                 break;
             }
-        } else if (*state < 17) {
-            type = *state;
         }
         len = s->e[0].len;
         buf = s->e[0].ptr;
         StarRec_PAL_memset(s, 0, sizeof(PDIList));
-        for (k = 0; k < 10; k++)
-            s->e[k].type = -1;
+        for (n = 0; n < 10; n++)
+            s->e[n].type = -1;
         s->count = 1;
         s->e[0].type = type;
         s->e[0].ptr = buf;
         s->e[0].len = 0;
         s->e[0].flag = 0;
-        copy = internStarRec_PAL_malloc(len + 1);
-        if (copy != NULL) {
-            esc = 0;
-            StarRec_PAL_memset(copy, 0, len + 1);
-            j = 0;
-            StarRec_PAL_memcpy(copy, buf, len);
-            StarRec_PAL_memset(buf, 0, 0x800);
-            i = 0;
-            n = 0;
-            e = s->e;
-            while (i < len && n < 9) {
-                switch (copy[i]) {
-                case 'N':
-                case 'n':
-                    if (esc) {
-                        buf[j++] = '\r';
-                        e->len++;
-                        buf[j] = '\n';
-                    } else {
-                        buf[j] = copy[i];
-                    }
-                    j++;
-                    e->len++;
-                    esc = 0;
-                    break;
-                case ';':
-                    if (!esc) {
-                        n++;
-                        buf[j] = '\0';
-                        e->flag = 1;
-                        j++;
-                        type++;
-                        s->count++;
-                        e[1].type = type;
-                        e[1].ptr = buf + j;
-                        e[1].len = 0;
-                        e++;
-                    } else {
-                        buf[j] = copy[i];
-                        j++;
-                        e->len++;
+        {
+            char *copy = internStarRec_PAL_malloc(len + 1);
+
+            if (copy != NULL) {
+                int esc = 0;
+                char *out = buf;
+                int j = 0;
+                int i;
+
+                StarRec_PAL_memset(copy, 0, len + 1);
+                StarRec_PAL_memcpy(copy, out, len);
+                StarRec_PAL_memset(out, 0, 0x800);
+                i = 0;
+                n = 0;
+                while (len > i) {
+                    switch (copy[i]) {
+                    case '\\':
+                        if (esc) {
+                            out[j] = copy[i];
+                            esc = 0;
+                            j++;
+                            s->e[n].len++;
+                        } else {
+                            esc = 1;
+                        }
+                        break;
+                    case 'N':
+                    case 'n':
+                        if (esc) {
+                            out[j] = '\r';
+                            j++;
+                            s->e[n].len++;
+                            out[j] = '\n';
+                        } else {
+                            out[j] = copy[i];
+                        }
                         esc = 0;
-                    }
-                    break;
-                case '\\':
-                    if (esc) {
-                        buf[j] = copy[i];
                         j++;
-                        e->len++;
+                        s->e[n].len++;
+                        break;
+                    case ';':
+                        if (esc == 0) {
+                            out[j] = '\0';
+                            s->e[n].flag = 1;
+                            j++;
+                            n++;
+                            type++;
+                            s->count++;
+                            s->e[n].type = type;
+                            s->e[n].ptr = &out[j];
+                            s->e[n].len = 0;
+                        } else {
+                            out[j] = copy[i];
+                            esc = 0;
+                            j++;
+                            s->e[n].len++;
+                        }
+                        break;
+                    default:
+                        out[j] = copy[i];
                         esc = 0;
-                    } else {
-                        esc = 1;
+                        j++;
+                        s->e[n].len++;
+                        break;
                     }
-                    break;
-                default:
-                    buf[j] = copy[i];
-                    j++;
-                    e->len++;
-                    esc = 0;
-                    break;
+                    i++;
+                    if (n > 8)
+                        break;
                 }
-                i++;
+                s->e[n].flag = last;
+                if (last == 0)
+                    *state = type;
+                else
+                    *state = -1;
+                if (copy != NULL)
+                    internStarRec_PAL_free(copy);
             }
-            s->e[n].flag = last;
-            if (last == 0)
-                *state = type;
-            else
-                *state = -1;
-            if (copy != NULL)
-                internStarRec_PAL_free(copy);
         }
     }
     return ret;
