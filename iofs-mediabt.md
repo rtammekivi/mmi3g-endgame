@@ -51,7 +51,10 @@ filesystem. It is not part of the 3G High image; `make iofs-mediabt` builds it o
   unit behind it holds `.long` pool words, which gas aligns to 4 from the section start
   (`iofsmediabt_completion_callback`, 14 bytes at e7d8, has to go into C together with
   `mediaBt_GetPlayerListCreateMsg` behind it).
-- `gotword` lines in the link description name GOT loads linkso cannot follow; drop a line when its function is C.
+- `gotword` lines in the link description name GOT loads linkso cannot follow; drop a line when the function that
+  loads the word (not the one it names) is C.
+- A literal owned by another C object is listed in the strings file like one in asm; linkso adds the `s_<address>`
+  symbol to the owning object.
 
 ## Original units
 
@@ -77,6 +80,8 @@ Boundaries read from literals that `.rodata` holds twice, from `@GOTOFF` calls a
   `wms_log` calls carry the original line numbers of `gcfstub.c` through `#line`.
 - `send_cmd.c`: `waitResponse`, `send_CMD`.
 - `reader.c`: `sGCF_ReaderThread`.
+- `players.c`: `iofsmediabt_completion_callback`, `mediaBt_GetPlayerListCreateMsg`. The object has to grow in
+  address order (`mediaBt_GetPlayerList` at ea64 next), since the later `mediaBt_*` functions share its literals.
 - `devio.c`: the whole devio unit.
 
 ## Not matched yet
@@ -102,6 +107,11 @@ Boundaries read from literals that `.rodata` holds twice, from `@GOTOFF` calls a
   reader thread's error arms have none and share the final `return 0`.
 - A register that seems to hold a compared value across a call is an argument: `GCFParse_FreeGCFStruct(parser,
   pRespGcfStruct)` takes the pointer it just tested in r5.
+- The `mediaBt_*CreateMsg` functions are one template (`players.c`): locals in the order `msg`, `dest[50]`, `ret`
+  (`msg = 0` is stored before the array is cleared, with a zero of its own), an `else if` chain of the
+  `GCFStruct_Add*`/`Append*` calls that each log and set `ret = -1`, then `GCFCreator_Create` in any case, and the
+  `GCFStruct_FreeGCFStruct` after the outer `if`. `char dest[50] = ""` uses the 256-byte `""` constant that
+  `sendInfoGCF` emitted first: constants are shared by string length and bytes, not by array size.
 - `waitResponse`: the result is a second variable set in both arms of the final `if`/`else`.
 
 ## What the module does

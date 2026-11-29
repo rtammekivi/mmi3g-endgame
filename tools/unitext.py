@@ -7,7 +7,9 @@ assembly:
 - a static declared without initializer under a `d_<address>` or `s_<address>` name (`static int d_00018b30;`) loses
   its `.local`/`.comm` and stays an undefined reference, which tools/linkso.py binds to that address;
 - a string literal listed for the object in the strings file (`<object> <address> "<text>"`, the text as GCC writes
-  it after `.string`) loses its `.LC` definition, and its references go to `s_<address>`.
+  it after `.string`) loses its `.LC` definition with any `.zero` fill behind it, and its references go to
+  `s_<address>`.
+Every such name is marked `.hidden`, so one that linkso places in another C object stays out of `.dynsym`.
 Literals not listed stay the object's own and must lie in its `.rodata` span in order of first use."""
 import re
 import sys
@@ -35,6 +37,8 @@ def main():
             rename[lines[i + 1][:-1]] = shared[text]
             used.add(text)
             i += 3
+            if i < len(lines) and re.fullmatch(r"\t\.zero\t\d+", lines[i]):
+                i += 1
             continue
         out.append(line)
         i += 1
@@ -44,6 +48,8 @@ def main():
     text = "\n".join(out)
     if rename:
         text = re.sub(r"\.LC\d+\b", lambda m: rename.get(m.group(0), m.group(0)), text)
+    names = sorted(set(re.findall(r"\b[ds]_[0-9a-f]{8}\b", text)))
+    text += "".join("\t.hidden\t%s\n" % n for n in names)
     open(path, "w").write(text)
 
 

@@ -294,7 +294,7 @@ def main():
     defnames = set(defined.values())
     exportnames = set(n for n, _, _ in exports.values())
     imports = dyn.imports()
-    need, resolved, votes = {}, {}, {}
+    need, resolved, votes, inobject = {}, {}, {}, {}
     for p, kind, name, undef, addend in objrelocs:
         if (not undef or name in imports or name in defnames or name in exportnames or name in provided
                 or name == "_GLOBAL_OFFSET_TABLE_"):
@@ -303,7 +303,11 @@ def main():
         if m:
             s = int(m.group(2), 16)
             if unit_of(s) is None:
-                sys.exit("%s is not in a unit" % name)
+                hits = [(o, sec, s - a) for o, spans in objects for sec, (a, b) in spans.items() if a <= s < b]
+                if not hits:
+                    sys.exit("%s is not in a unit" % name)
+                inobject[name] = hits[0]
+                continue
             resolved[name] = s
             continue
         if not args.from_image:
@@ -403,6 +407,8 @@ def main():
         if t != u:
             globl.add(v)
 
+    for name, (o, sec, off) in inobject.items():
+        addsyms.setdefault(o, []).append("--add-symbol=%s=%s:%#x,global" % (name, sec, off))
     os.makedirs(args.outdir, exist_ok=True)
     with open(os.path.join(args.outdir, "redefine.txt"), "w") as f:
         f.write("".join("--redefine-sym=%s=%s\n" % kv for kv in sorted(renames.items())))
