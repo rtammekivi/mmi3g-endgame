@@ -2902,6 +2902,11 @@ section 5 hold the earlier ones.
   with `index = 0` declared first. A field load that goes through a scratch register (`mov.l @(4,r4),r1; mov r1,r3`)
   where the original loads straight into the local is `x = field; x ^= other;` instead of `x = field ^ other`
   (srv-drvflsh `CHBMediaDriveCRC::calcCRC`).
+- In a sjlj function the parameters go to frame slots in the prologue. A `const` parameter's store is `/u`
+  (unchanging) and has no dependencies, a plain one is ordered against the frame stores after it, so sched2 issues
+  it first: argument stores in parameter order or late (`timeout` in the delay slot of `_Unwind_SjLj_Register`, `r4`..`r7` stored in order where ours
+  stores `r7` first) are top-level `const` parameters, which do not change the mangled name (srv-drvflsh
+  `setActiveSlot`, `setAutoSpindleOffTimeout`, `updateDriveFirmware`).
 
 ### QNX GCC 2.95 `-O1` (QNX MME code: mme-becker, iofs-pfs)
 

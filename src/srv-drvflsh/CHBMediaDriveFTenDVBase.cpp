@@ -99,7 +99,7 @@ int CHBMediaDriveFTenDVBase::getCurrentSlot(unsigned char &slot)
 }
 
 CHBMediaDriveSpecificImplBase::EHBDriveFirmwareUpdateResult CHBMediaDriveFTenDVBase::updateDriveFirmware(
-    const CHBMediaDriveAtapiDevice &atapiDevice, const CHBMediaDriveString &fileName, unsigned int fileCRC,
+    const CHBMediaDriveAtapiDevice &atapiDevice, const CHBMediaDriveString &fileName, const unsigned int fileCRC,
     CHBMediaDriveCRC::CRCTypes type)
 {
     EHBDriveFirmwareUpdateResult ret;

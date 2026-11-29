@@ -129,7 +129,7 @@ bool CHBMediaDriveFTenDV0115::isUpdatePossible() const
 }
 
 CHBMediaDriveSpecificImplBase::EHBDriveFirmwareUpdateResult CHBMediaDriveFTenDV0115::updateDriveFirmware(
-    const CHBMediaDriveAtapiDevice &atapiDevice, const CHBMediaDriveString &fileName, unsigned int fileCRC,
+    const CHBMediaDriveAtapiDevice &atapiDevice, const CHBMediaDriveString &fileName, const unsigned int fileCRC,
     CHBMediaDriveCRC::CRCTypes type)
 {
     EHBDriveFirmwareUpdateResult ret;

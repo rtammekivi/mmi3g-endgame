@@ -96,7 +96,7 @@ int CHBMediaDrivePanaYGFD63790::getCurrentSlot(unsigned char &slot)
     return ret;
 }
 
-int CHBMediaDrivePanaYGFD63790::setActiveSlot(unsigned char slot, EHBSetActiveSlotCommand command)
+int CHBMediaDrivePanaYGFD63790::setActiveSlot(const unsigned char slot, const EHBSetActiveSlotCommand command)
 {
     int ret = 0;
     CHBMediaDriveSenseData senseData;
@@ -203,7 +203,7 @@ int CHBMediaDrivePanaYGFD63790::getLoaderState()
     return ret;
 }
 
-void CHBMediaDrivePanaYGFD63790::setAutoSpindleOffTimeout(unsigned short timeout)
+void CHBMediaDrivePanaYGFD63790::setAutoSpindleOffTimeout(const unsigned short timeout)
 {
     unsigned short value = timeout / 10;
     unsigned char key;
