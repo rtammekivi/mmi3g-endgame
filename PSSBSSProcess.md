@@ -618,9 +618,6 @@ noted. Halfword and line counts are the size of the difference.
 - obcli_l2Retry/obcli_l2Send (08226638/082266b4): 2 halfwords off each in `len = mtu() > len ? len : mtu()`: the
   original tests `cmp/hs r0,r1` + `bf`, ours `cmp/hi r1,r0` + `bt` with the same layout; if forms, a temp for the
   first call and the `<=`/`>=` spellings all lose the reload of `len` after the call.
-- btio_devResume (082269ac): 7 halfwords off, `ret` and the `&d->excl` address swap r9/r10; `(r == 2 || r == 19) == 0`
-  gives the `movt`/`or`/`tst` boolean. Declaration order, an `else ret = 0`, an explicit pointer and `unsigned char
-  ret` don't move them.
 - btio_sdpEvent (08226a9c): one instruction off, in `ok = d->excl != 2 ? bt_chAccept(...) != 2 : 0`: the original
   keeps `ok` in r0 and builds it with `mov r1,r0; subc r1,r0; add #1`, ours `mov #-1,r1; negc r1,r2`. Switch shape, `p
   - 4` base and branch layout match (needs the `sdp` member, out/wip/btio_sdpEvent.btio.h).
