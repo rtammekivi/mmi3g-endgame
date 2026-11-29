@@ -347,3 +347,7 @@ cobjects. "N/M off" counts differing halfwords of the function's M.
   `mp_mul_d`/`mp_sub_d` wrappers through a temporary, took the digit loops in `mp_copy` out for memcpy/memset and the
   zeroing out of `mp_clear`; `mp_div` is 0.32's `BN_MP_DIV_SMALL` one; `mp_exptmod` is Gracenote's own
   left-to-right binary Montgomery ladder.
+- qdb_parameters (08112700, 12/128 off, `src/qdb/qdb_parameters.c`, not in the cobjects): the original has `hdl` in
+  r10 and `new` in r9, ours the other way round. 2.95's global-alloc priority puts `hdl` (8 refs over 137 insns)
+  ahead of `new` (4 over 61); the original needs `new` first. Tried declaration order, a separate return-value local,
+  `new` reusing `flags`, building `new` with `|=`, four `oflag` forms, `-O` and `-O2`: same or worse.
