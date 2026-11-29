@@ -459,9 +459,6 @@ noted. Halfword and line counts are the size of the difference.
 - bt_hciCmdSubmit (081f10d8): with a single `ret` exit the original keeps `&hq[1]` in one register and adds 16/24 in
   each call's delay slot, then reloads the literal after `bt_hciReqConn`; ours CSEs `&hq[3]`/`&hq[4]` into
   callee-saved registers. It also compares `hciState` (with `extu.b`) against the `ret` register holding 1.
-- bt_scoAlloc (081f1768): needs `d_083d6efc` (st, handle) and `d_083d6f0e` as their own externs, since the original
-  loads them as separate literals; then only `&st + 2` differs (the original copies to a new register, ours adds in
-  place). Early return, store order and assigning the result first did not change it.
 - bt_scoLnkDown (081f2254): two spots. The original reloads `s->handle` for the flush call after the event stores
   (ours reuses the earlier load: `&bt_glob.sco1` against `bt_glob.scoF44` is disambiguated by offset), and the final
   `l->reg = 0` is `clrt; movt` (a comparison folded after reload), not `mov #0`.
@@ -970,11 +967,6 @@ noted. Halfword and line counts are the size of the difference.
 - bt_regAuthOn/bt_regAuthOff (081f0ca0, 081f0cfc, C in out/wip/h3c): the original addresses bt_glob.f20d8/f20dc as
   base literal + mov.w 0x20d8 add then @r2 and @(4,r2), and keeps ret in r0 with no tail call; direct fields, a g
   pointer, a cast sub-struct pointer and an inline helper give a sym+K literal or @(r0,rn) indexing.
-- bt_scoAlloc (081f1768, 8 halfwords, C in out/wip/h3c): with separate externs for st/handle (d_083d6efc), f26 and
-  sco1 the original keeps the st pointer in r3 and forms handle's address late (`mov r3,r1; add #2,r1`); ours adds to
-  r3 in place; statement orders and early-return forms are further off. regmove turns the handle address into an
-  in-place `161 = 161 + 2` of the symbol pseudo; a block-scope `unsigned short *h`, a `const` pointer to the state
-  struct and `bt_glob.sco1` members (one base, no separate literals) don't keep it apart.
 - tto_checkclients (08235ea0, C in out/wip/h3c): the original computes the mode-transition flag as `r11 = 1; if (cur
   mode == new mode) r11 = (cur_flags != new_flags)` with `mov #-1; negc`, the 1 set after the first compare; `trans =
   1; if (==) trans = flags != flags;` gets all but that `mov #1,r11` placement (6 halfwords), `||`, ternary and
