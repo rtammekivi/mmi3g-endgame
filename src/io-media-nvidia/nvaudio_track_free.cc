@@ -160,6 +160,8 @@ void nv_track_next(struct nv_track *t) __asm__("FUN_08058a44");
 int nv_track_set_span(struct nv_track *t, struct nv_span *s) __asm__("FUN_08058dbc");
 int nv_track_get_span(struct nv_track *t, struct nv_span *s) __asm__("FUN_08058de6");
 
+#include "a2dp_avrcp.h"
+
 struct nv_node *nv_node_new0(void *x)
 {
     struct nv_node *n = nv_node_new(x);
@@ -194,6 +196,7 @@ void nv_track_free(struct nv_track *t)
 {
     struct nv_drv *d = t->drv;
 
+    a2dp_avrcp_close((struct avrcp_graph *)t);
     if (t->filter) {
         pthread_mutex_lock(t->ev_mutex);
         t->filter = 0;

@@ -159,3 +159,225 @@ unsigned flags_update(struct flags *f, unsigned set, unsigned clear)
         f->flags = (f->flags | (set & ~4)) & ~clear | 1;
     return f->flags;
 }
+
+#include "a2dp_avrcp.h"
+
+struct avrcp_error {
+    int code;
+    int x4;
+    long long err;
+};
+
+int pthread_cond_wait(void *cond, void *mutex);
+int delay(unsigned ms);
+int open(const char *path, int flags, ...);
+int close(int fd);
+int devctl(int fd, int cmd, void *data, int n, int *info);
+int strnicmp(const char *a, const char *b, unsigned n);
+int pthread_mutex_lock(void *m);
+int pthread_mutex_unlock(void *m);
+int pthread_cond_signal(void *c);
+int pthread_join(int t, void **v);
+void *memcpy(void *d, const void *s, unsigned n);
+void iom_emit_event(void *owner, int what, void *data, int len) __asm__("FUN_0807b580");
+void owner_hold(void *owner) __asm__("FUN_0807ba00");
+void owner_release(void *owner) __asm__("FUN_0807ba40");
+void avrcp_emit_status(struct avrcp_graph *c) __asm__("FUN_08050a24");
+int avrcp_track_open(struct avrcp_graph *c, int x) __asm__("FUN_08059164");
+
+static int avrcp_gone(struct avrcp_graph *c, struct avrcp *v)
+{
+    struct avrcp_error ev;
+    int r;
+
+    r = mdev_get_status(v->mdev);
+    if (r == 9 || r == 48) {
+        io_log(str_a2dp_player, 2, "device is no longer available (err =%d)", r);
+        ev.code = 0x40001;
+        ev.x4 = 1;
+        ev.err = r;
+        iom_emit_event(c->owner, 8, &ev, 16);
+        return -1;
+    }
+    return 0;
+}
+
+static unsigned short avrcp_sync(struct avrcp_graph *c, struct avrcp *v, unsigned short mask, int *start)
+{
+    long long track;
+
+    mdev_get_info(v->mdev, &v->info, 1);
+    if (mask) {
+        if (mask & v->info.changed & 1) {
+            TRACE(0, fmt_trace, "SYNCSTATE REPORTING TITLE CHANGE!:");
+            c->pos.ptm = v->info.pos;
+        }
+        if (mask & v->info.changed & 2) {
+            track = c->pos.track;
+            memcpy(&c->pos, &v->info.id, sizeof c->pos);
+            c->pos.track = track;
+        }
+        if (mask & v->info.changed & 4)
+            TRACE(0, fmt_trace, "SYNCSTATE REPORTING METADATA CHANGE!:");
+        if ((mask & v->info.changed & 8) && c->state > 1) {
+            if (!(v->info.flags & 4) || v->info.speed < 1) {
+                TRACE(0, fmt_trace, "Syncstate switching to PAUSED state to match device");
+                c->speed = 0;
+            } else {
+                c->speed = v->info.speed;
+                *start = 1;
+            }
+        }
+    }
+    return v->info.changed;
+}
+
+void *a2dp_avrcp_thread(void *arg)
+{
+    struct avrcp_graph *c = arg;
+    struct avrcp *v = AVRCP(c);
+    struct timespec ts;
+    unsigned long long ns;
+    long long d;
+    int count = 5;
+    int meta = 1;
+    int wait = 100;
+    int speed;
+    int start;
+    int r;
+
+    mutex_lock_dbg(c->bt_mutex, msg_gr_bt_mutex, src_file, 845);
+    TRACE(0, fmt_trace, "AVRCP status thread running...");
+    while (v->open) {
+        if (c->state == 0) {
+            if (pthread_cond_wait(c->cond, c->bt_mutex) != 0)
+                break;
+            continue;
+        }
+        clock_gettime(0, &ts);
+        ns = ts.tv_nsec + ((v->info.attr & 1) ? 100000000 : 500000000);
+        ts.tv_nsec = ns % 1000000000;
+        ts.tv_sec += ns / 1000000000;
+        r = pthread_cond_timedwait(c->cond, c->bt_mutex, &ts);
+        if (r != 0 && r != 260) {
+            io_log(str_a2dp_player, 2, "statusthread failed timedwait on condvar (err =%d)", r);
+            break;
+        }
+        if (!v->open)
+            break;
+        if (!((c->flags | c->flags128) & 0x1000) || c->state <= 1) {
+            TRACE(6, fmt_trace, "AVRCP STATUS gr->flags & BT_STARTED == 0, not watching anymore");
+            continue;
+        }
+        mutex_unlock_dbg(c->bt_mutex, msg_gr_bt_mutex);
+        mutex_lock_dbg(c->stop_mutex, msg_gr_stop_mutex, src_file, 879);
+        mutex_lock_dbg(c->bt_mutex, msg_gr_bt_mutex, src_file, 880);
+        if (!v->open) {
+            mutex_unlock_dbg(c->stop_mutex, msg_gr_stop_mutex);
+            break;
+        }
+        owner_hold(c->owner);
+        if (avrcp_gone(c, v) != 0) {
+            owner_release(c->owner);
+            mutex_unlock_dbg(c->stop_mutex, msg_gr_stop_mutex);
+            break;
+        }
+        speed = c->speed;
+        start = 0;
+        if (mdev_state(v->mdev))
+            avrcp_sync(c, v, 0xffff, &start);
+        if (mdev_check_track(v->mdev)) {
+            avrcp_sync(c, v, 0xffff, &start);
+            TRACE(0, fmt_trace, "AVRCP triggering EV_TRACK");
+            iom_emit_event(c->owner, 3, &c->pos, 8);
+            avrcp_sync(c, v, 0xffff, &start);
+            c->last = c->interval;
+            c->pos.ptm = 0;
+            meta = 1;
+        }
+        avrcp_sync(c, v, 0xffff, &start);
+        if (c->interval) {
+            d = c->pos.ptm - c->last;
+            if (d >= (long long)c->interval || -d >= (long long)c->interval) {
+                iom_emit_event(c->owner, 2, &c->pos, 32);
+                c->last = c->pos.ptm;
+            }
+        }
+        if (mdev_check_info(v->mdev, v->meta.ptr) == 0) {
+            if (r == 0 && --count == 0) {
+                meta = 1;
+                count = 5;
+            }
+        } else {
+            avrcp_sync(c, v, 0xffff, &start);
+            meta = 1;
+        }
+        avrcp_sync(c, v, 0xffff, &start);
+        if (c->speed != speed) {
+            avrcp_emit_status(c);
+            if (speed == 0) {
+                meta = 1;
+                wait = 1000;
+            }
+        }
+        if (start && c->state > 1 && c->state != 4) {
+            if (!c->a && c->next)
+                c->a = strdup(c->next);
+            if (c->a) {
+                mutex_unlock_dbg(c->bt_mutex, msg_gr_bt_mutex);
+                avrcp_track_open(c, 0);
+                mutex_lock_dbg(c->bt_mutex, msg_gr_bt_mutex, src_file, 930);
+            }
+        }
+        mutex_unlock_dbg(c->stop_mutex, msg_gr_stop_mutex);
+        if (meta && (c->ev_flags & 2) && v->open) {
+            TRACE(0, fmt_trace, "METADATA EVENT OUT!!!");
+            delay(wait);
+            iom_emit_event(c->owner, 14, 0, 0);
+            wait = 100;
+        }
+        meta = 0;
+        owner_release(c->owner);
+    }
+    mutex_unlock_dbg(c->bt_mutex, msg_gr_bt_mutex);
+    TRACE(0, fmt_trace, "AVRCP STATUS THREAD TERMING");
+    return 0;
+}
+
+void a2dp_avrcp_close(struct avrcp_graph *c)
+{
+    struct avrcp *v = AVRCP(c);
+    const char *name;
+    int fd;
+    int r;
+
+    if (!v->mdev)
+        return;
+    pthread_mutex_lock(c->bt_mutex);
+    v->open = 0;
+    pthread_cond_signal(c->cond);
+    pthread_mutex_unlock(c->bt_mutex);
+    if (v->started) {
+        TRACE(0, fmt_trace, "Joining bluetooth status thread");
+        pthread_join(c->thread, 0);
+        v->started = 0;
+    }
+    pthread_mutex_lock(c->bt_mutex);
+    mdev_stop(v->mdev);
+    pthread_mutex_unlock(c->bt_mutex);
+    mdev_free(v->mdev);
+    v->mdev = 0;
+    if (v->ctl) {
+        close(v->ctl - 1);
+        v->ctl = 0;
+    }
+    name = v->stream;
+    if (!strnicmp(name, "wms:", 4))
+        name += 4;
+    if (name[0] && (fd = open(name, 0)) != -1) {
+        r = devctl(fd, 0x532, 0, 0, 0);
+        if (r != 0 && r != 89 && r != 25)
+            TRACE(0, fmt_trace, "BT_EOF devctl to BT stack failed!");
+        close(fd);
+    }
+}

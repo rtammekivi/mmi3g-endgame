@@ -33,3 +33,6 @@
 #: patch FUN_08226c40
 080ccee0 src/io-media-nvidia/nv_file_audio_configure.cc
 #: patch FUN_080ccee0
+080604bc src/io-media-nvidia/nvaudio_send_command.c
+#: patch FUN_080604bc
+#: word 08057778 00091998

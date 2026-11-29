@@ -82,6 +82,8 @@ void nv_stop_request(void *x, int v) __asm__("FUN_0804c878");
 
 void nvaudio_on_ptm(struct graph *g, long long ptm) __asm__("FUN_080549a0");
 
+#include "a2dp_avrcp.h"
+
 void nvaudio_on_ptm(struct graph *g, long long ptm)
 {
     unsigned long long ms;
@@ -89,6 +91,10 @@ void nvaudio_on_ptm(struct graph *g, long long ptm)
     long long remain;
 
     TRACE(6, msg_nmsdk_onptm_orig_lld, ptm);
+    if (AVRCP(g)->open) {
+        TRACE(6, fmt_trace, "Bluetooth graph -- avrcp thread will do time");
+        return;
+    }
     if (g->run.flags & 0x10) {
         if (ptm < 0)
             ms = 0;

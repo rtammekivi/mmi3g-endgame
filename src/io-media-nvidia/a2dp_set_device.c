@@ -76,6 +76,66 @@ void nvaudio_emit_status(void *c) __asm__("FUN_08050a24");
 
 int a2dp_set_device(struct a2dp *c, const char *device) __asm__("FUN_08051294");
 
+#include "a2dp_avrcp.h"
+
+int strncmp(const char *a, const char *b, size_t n);
+int open64(const char *path, int flags, ...);
+int close(int fd);
+int devctl(int fd, int cmd, void *data, int n, int *info);
+
+static int avrcp_set_device(struct a2dp *c, const char *device)
+{
+    struct avrcp_graph *g = (struct avrcp_graph *)c;
+    struct avrcp *v = AVRCP(c);
+    char name[1024 + 8];
+    int fd;
+    int i;
+
+    if (v->ctl) {
+        close(v->ctl - 1);
+        v->ctl = 0;
+    }
+    if (!v->mdev) {
+        for (i = 0; i < 6; i++)
+            v->meta.ptr[i] = v->meta.text[i];
+        v->mdev = mdev_create(g->bt_mutex, g->cond, &v->limit);
+    }
+    if (!v->mdev || mdev_open(v->mdev, device, g->speed) != 0)
+        goto access;
+    if ((fd = open64(device, 0)) == -1)
+        goto access;
+    v->ctl = fd + 1;
+    v->stream[0] = 0;
+    if (devctl(fd, 0x40010e6e, v->stream, sizeof v->stream, 0) != 0)
+        goto access;
+    v->stream[sizeof v->stream - 1] = 0;
+    g->state = 1;
+    v->open = 1;
+    if (pthread_create(&c->thread, 0, a2dp_avrcp_thread, c) != 0) {
+        v->open = 0;
+        graph_set_error(c, 0x80002, msg_couldn_t_create_bluetooth_status_thr);
+        return -1;
+    }
+    v->started = 1;
+    TRACE(fmt_trace, msg_attaching_input);
+    name[0] = 0;
+    if (strnicmp(v->stream, msg_wms, 4) != 0)
+        strcpy(name, msg_wms);
+    strcat(name, v->stream);
+    if (attach_input(c, name, 1, 0) != 0) {
+        TRACE(fmt_trace, msg_input_attach_failed);
+        return -1;
+    }
+    TRACE(fmt_trace, msg_input_attached);
+    mdev_get_info(v->mdev, &v->info, 1);
+    nvaudio_emit_status(c);
+    return 0;
+access:
+    ((void (*)(void *, int, const char *, ...))graph_set_error)(
+        c, 0x40001, "Couldn't access provide control device for AVRCP protocol: %s", device);
+    return -1;
+}
+
 int a2dp_set_device(struct a2dp *c, const char *device)
 {
     int err[4];
@@ -84,6 +144,8 @@ int a2dp_set_device(struct a2dp *c, const char *device)
 
     memset(err, 0, sizeof err);
     TRACE(fmt_trace, msg_bluetooth_set_device);
+    if (strncmp(device, "/fs/avrcp", 9) == 0)
+        return avrcp_set_device(c, device);
     if (strnicmp(device, msg_wms, 4) != 0) {
         url = strdup(device);
         name = alloca(__builtin_strlen(device) + 5);

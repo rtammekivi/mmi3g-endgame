@@ -34,9 +34,29 @@ int MmSetResourceValue(void *filter, const char *name, void *value);
 
 int nVAudio_send_command(struct a2dp *c, int cmd) __asm__("FUN_080604bc");
 
+#include "a2dp_avrcp.h"
+
+extern const char msg_gr_stop_mutex[] __asm__("s_082985e8");
+extern const char src_file[] __asm__("s_082981d4");
+int mutex_lock_dbg(void *m, const char *name, const char *file, int line) __asm__("FUN_08062710");
+int mutex_unlock_dbg(void *m, const char *name) __asm__("FUN_08062830");
+void graph_set_error(void *c, int err, const char *msg) __asm__("FUN_08056080");
+
 int nVAudio_send_command(struct a2dp *c, int cmd)
 {
+    struct avrcp_graph *g = (struct avrcp_graph *)c;
+    int r;
+
     TRACE(fmt_trace, msg_nvaudio_send_command);
+    if (AVRCP(c)->open) {
+        mutex_lock_dbg(g->stop_mutex, msg_gr_stop_mutex, src_file, 4600);
+        r = mdev_command(AVRCP(c)->mdev, cmd);
+        if (r != 0)
+            graph_set_error(c, 0x20001, "Unsupported command");
+        mutex_unlock_dbg(g->stop_mutex, msg_gr_stop_mutex);
+        TRACE(fmt_trace, msg_end_nvaudio_send_command);
+        return r;
+    }
     if (c->filter) {
         const char *res = 0;
 

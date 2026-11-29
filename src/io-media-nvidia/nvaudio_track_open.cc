@@ -233,6 +233,8 @@ int nv_track_route(struct nv_track *t, int x) __asm__("FUN_08058e10");
 
 int nv_track_open(struct nv_track *t, int x) __asm__("FUN_08059164");
 
+#include "a2dp_avrcp.h"
+
 int nv_track_open(struct nv_track *t, int x)
 {
     int hr;
@@ -294,7 +296,7 @@ int nv_track_open(struct nv_track *t, int x)
     TRACE(0, fmt_s, msg_play4);
     if (t->src->state == 2 && (t->a.flags & 0x1000) == 0) {
         TRACE(0, fmt_s, msg_bt_start);
-        r = MmStart(t->mm, 0, 0);
+        r = AVRCP(t)->open ? 0 : MmStart(t->mm, 0, 0);
         if (r != 0) {
             TRACE(0, fmt_s, msg_mmstart_failed);
             nv_io_disable(&t->io, 0);
@@ -302,7 +304,7 @@ int nv_track_open(struct nv_track *t, int x)
         }
         t->b.flags |= 0x1000;
         TRACE(0, fmt_s, msg_mmstart);
-        if (t->pos.speed == 0 || (r = nv_set_speed(t->mm, t->pos.speed)) == 0) {
+        if (AVRCP(t)->open || t->pos.speed == 0 || (r = nv_set_speed(t->mm, t->pos.speed)) == 0) {
             nvaudio_emit_status(t);
             nv_lock(t->bt_mutex, msg_bt_mutex, src_file, 2013);
             pthread_cond_signal(t->bt_cond);
