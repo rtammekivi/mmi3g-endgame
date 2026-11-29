@@ -1151,12 +1151,12 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   export `FUN_08252a00/ae0/bc0`. The asm split `FUN_08252ca2.S` is 2 bytes late. The intra copy needs the
   `stride * i + j` multiply order.
 - Parked in `park/`: `nv_gdc_decode.cc` (0x8252d00: append-entry registers), `nv_gdc_mem.cc` (0x82552c0, 0x8255360,
-  0x8255400: flush-loop registers), `nv_ddsp_c_ctor.cc` (SjLj 0x82524c0/0x8252760, C2 153 lines: `ops` is an array of
-  pointers to member functions and the body zeroes `f4`, `f8`, `n`, `buf` in that order, which gives the two zero
-  registers and the extra zero reload; left: regrename puts `this+0x33c` in r0 once the conv store frees it, so conv
-  stores first, where the original keeps conv in r0 until after `buf` and has `0x33c` in r4; `conv` must stay in the
-  init list, and inline zeroing helpers, `__builtin_memset`, `long long`/pointer field types and wrapper structs did
-  not help). Six large decode functions are left in asm.
+  0x8255400: flush-loop registers), `nv_ddsp_c_ctor.cc` (SjLj 0x82524c0/0x8252760, 5 lines: `ops` is an array of pointers
+  to member functions, `ops[0..16]` are assigned in index order and `ops[17..29]` in callee address order, and the
+  body zeroes `f4`, `f8`, `n`, `buf`; regrename then puts `this+0x33c` in r4 as in the original. Left: the
+  original stores `ops[16].f` and `.a` before `ops[15].a`, three stores tied in sched2 at priority 57 with 15
+  dependents each; all n/buf/f4/f8/memset orders, moving any one ops line (best 9) and sorting all 30 by address
+  (168) did not fix it; a typed element instead of the alias-set-0 PMF stores is untried). Six large decode functions are left in asm.
 
 ## Connection transfer and network fetch (0x8246000 on)
 
