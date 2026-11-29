@@ -3814,6 +3814,7 @@
 081ed014 src/PSSBSSProcess/bt_hciInqCancelStep.c
 081ed2d4 src/PSSBSSProcess/bt_hciResetDone.c
 081ed320 src/PSSBSSProcess/bt_hciCoreEvent.c
+081ed4f8 src/PSSBSSProcess/bt_hciInitDone.c
 081ed600 src/PSSBSSProcess/bt_hwRetry.c
 081ed658 src/PSSBSSProcess/bt_hciScanAct.c
 081ed708 src/PSSBSSProcess/bt_hciScanStep.c

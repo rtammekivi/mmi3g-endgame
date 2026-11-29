@@ -454,9 +454,6 @@ noted. Halfword and line counts are the size of the difference.
 - bt_hciInitSeq (081ed110): the original zeroes two frame words at entry from two separate `mov #0` registers and
   saves r10 for case 8; ours shares one zero and reuses it for later byte stores. Cases 2-4 share one `mov #0,r5`
   tail, and case 8's `cur` base differs. A separate initialised local and `a = b = 0` did not help.
-- bt_hciInitDone (081ed4f8): matches except the version byte's shared store block, which the original places right
-  after the `v = 2` block and ours after `v = 0`. Nested ifs, `||`/`&&` forms, a ternary and per-branch stores move it
-  or if-convert the last pair.
 - bt_lnkAlloc (081ee054): the original keeps the loop index twice (r3 for the `lnk[i]` multiply, r10 for the increment
   and the `lnkTbl[i]` multiply, `mov r3,r10; add #1,r10; ...; mov r10,r3`) and schedules the `dl.next = dl.prev = 0`
   stores after the `lnkTbl` multiply; ours has one index register and hoists the stores. Index types, an inline helper
