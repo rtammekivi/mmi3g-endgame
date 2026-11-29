@@ -112,13 +112,12 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   builds `&lens` in place, and swaps `n` and the store base (r12/r11). Pointer locals for `strs`/`lens` after `mask`
   add a third slot; `*(strs + i)`, a separate `s` store, `int i` and moving the `memset` don't help.
 - `FUN_0807ada0` (reader reply, iov gather over the read block chain, `src/io-media-nvidia/park/reader_reply.c`):
-  8 lines off. The registers match with the unlink through `pv`/`nx` locals, `q->first` read directly in the
-  `b == 0` branch (a third `q` reference lifts it over `rcvid` and the hoisted `-8`) and `b->used` read and written
-  directly in the other. Left: the inner loop's `iov->len = 0` uses its own `mov #0,r0` in the original (ours
-  reuses `off`'s r5), and the `b == 0` branch stores `*head = rd` and `first->prev` itself where the original jumps
-  into the other branch's `first->prev` store and the shared `*head` store. Writing `*head = rd` in both branches,
-  the whole relink in both branches or a single shared relink reallocates `b`/`iov`; `unsigned short off` spills
-  the iov array.
+  6 lines off, all in the relink. The registers match with the unlink through `pv`/`nx` locals, `q->first` read
+  directly in the `b == 0` branch (a third `q` reference lifts it over `rcvid` and the hoisted `-8`), `b->used`
+  read and written directly in the other, and `off = 0` at the end of the inner block walk (first, it shares the
+  `iov->len = 0` register). Left: the `b == 0` branch stores `first->prev` and `*head = rd` itself where the original
+  jumps into the other branch's `first->prev` store and a shared `*head` store. `*head = rd` in both branches or
+  after them drops a `b` reference and reallocates `b`/`iov`; the whole relink in both branches is worse.
 - `FUN_08081ae0` (UTF-16/32 text byte swap, `src/io-media-nvidia/park/mm_text_swap.c`): identical but for the
   original also saving r13, which nothing uses. The unused 8-byte frame is the `tmp[8]` array. Moving `d`/`p` to
   function scope, a `tmp[4]` plus an unused `int`, and the swap flag in `fcc` itself (that makes it `movt`) don't

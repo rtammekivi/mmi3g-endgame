@@ -89,7 +89,6 @@ void reader_reply(int rcvid, unsigned nbytes, struct reader *rd, struct reader_q
             nbytes -= size;
         total += len;
         while (size > rem) {
-            off = 0;
             iov->len += rem;
             size -= rem;
             len -= rem;
@@ -98,6 +97,7 @@ void reader_reply(int rcvid, unsigned nbytes, struct reader *rd, struct reader_q
             iov++;
             iov->base = b->data;
             iov->len = 0;
+            off = 0;
         }
         iov->len += len;
         off += size;
