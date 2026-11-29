@@ -871,13 +871,6 @@ noted. Halfword and line counts are the size of the difference.
   swap r9/r10 and `f14` takes the zero instead of the known-zero `f08`. All 96 combinations of `zero`/0 at the
   store sites, `f14 = s->f08` and the declaration order were tried. The other GPhoneSms request handlers
   (081a7a18-081a8690) start with the same prologue zero.
-- BssGap_ExecDeviceSearchS1 (081ad6f8, 2 halfwords, C in out/wip/BssGap_DeviceSearchS1.c): the original stores `msg.c =
-  0` before `add r8,r1` for the `g->inqA` address; ours after. Loading `inqA`/`inqB` into temps first gets this close;
-  no order of the eight statements matches. All 720 orders of the six `msg` stores give 7 halfwords at best, with the
-  temporaries loaded first 13; the 2-halfword state needs them loaded after the `cb`, `type` and `c` stores. An `int *q
-  = &g->inqA` set before the `c` store, function-scope temporaries and empty asm statements between the stores are
-  further off. With `type` and `cb` first, all 180 orders of the other stores and the two temporary loads give 2 at
-  best; a `"+r"` asm on the zero (8) or on a `q = &g->inqA` pointer (10) is worse.
 - BssGap_CallLinkPolicySetCB (081acb20, 12 halfwords, C in out/wip/BssGap_LinkPolicySet.c): only the schedule
   around the inlined ExecLinkPolicySet. The original stores `f20` before loading the register-passed `inHold` and
   `inSniff` copies and loads `inMss` ahead of the `msg` zeroing; ours loads them first. `f20` set in the caller or in
