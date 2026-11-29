@@ -86,6 +86,7 @@ Boundaries read from literals that `.rodata` holds twice, from `@GOTOFF` calls a
   `str2MediaSState`, `str2Command`, `processMsgCTRL`, `processMsgABRT`.
 - `service.c`: `send_Msg`, `sendInfoGCF`, `IOFSMedia_BT_regS`, `startTimer`, `stopTimer`, `IOFSMedia_BT_init`. The
   `wms_log` calls carry the original line numbers of `gcfstub.c` through `#line`.
+- `shutdown.c`: `IOFSMedia_BT_shutdown`. `readdnames.c`: `parseReadDNames`.
 - `gcfstr.c`: `getMEDIASTATE_GCFSTR`, `getMEDIACOMMAND_GCFSTR`.
 - `call.c`: `create_GCFCommand_CALL`. Its `char dest[50] = "\0"` shares the two-byte constant of
   `processMsgRESP`'s 150-byte array; the error arms are plain `return -1` (the result lives in the frame).
@@ -215,6 +216,17 @@ Verified (the functions are in C):
 
   Any other event name is only logged at level 6 (`received event %s`).
 - `free_uid_strings(dev)` frees the list at `dev+0x214` (`next`, `size`) and clears it.
+- `IOFSMedia_BT_shutdown()`: frees `pRespGcfString`, clears `thread_shutdown`,
+  `StarRec_PAL_TimerUninitializeTiming`, frees the device list back to `medialist` (through `prev`), logs
+  `Deinitialization of ReaderThread`, then `StarRec_PAL_ThreadWait(thrd, &ThreadExitCode)` and
+  `StarRec_PAL_ThreadDeInit(&thrd)` (each failure logged and asserted) and `sss_close(fildes)`. The two close
+  messages are swapped: result 0 logs `Can not close connection `, anything else `Operation Close Connection was
+  succed`. Nothing wakes the reader thread first, it blocks in `sss_read`.
+- `parseReadDNames()` (no caller in the module): a parser of its own, one `sss_read` into `pRespGcfString`; a
+  `RESP` to `IOFSMediaBT` from `MediaCtrl_GetMediaInstances` with the call id `callIDs` is decoded like
+  `_GetMediaPlayers` (`media_name`/`media_type` lists to `addDevice`, `timeOutFlalg = 1`).
+- `addDevice(name, type)` (near-miss C) appends a 16-byte `{name, type, next, prev}` node (`typeRes`) behind
+  `lastDevice`; the name pointer is the reply's string, not a copy.
 
 - The `mediaBt_*` calls (all in C but `mediaBt_BrowseFolder`) build their message themselves, write it with
   `sss_write`, wait 30 s and read `pRespGcfStruct` before posting `gSemaParseRespReady`. Each returns 5 when the
@@ -511,10 +523,6 @@ Read from asm or from near-miss C (the driver unit):
     branch, which takes `mov r9,r0` from its target into the delay slot (`bt.s`), where the original keeps a plain
     `bt` to that instruction. A `while` over `table[i]` leaves the branch alone but copies the entry test's `negc`
     result into r0 through another register.
-- `IOFSMedia_BT_shutdown` (c4b4, 540 bytes; the C in two tries came out 536): the original loads a zero into r8
-  before the `internStarRec_PAL_free(pRespGcfString)` call and stores it to `thread_shutdown` after it, and loads
-  the GOT addresses of `lastDevice` and `medialist` again inside the list loop. A local zero variable does not
-  give that.
 
 ## Source shapes
 
@@ -563,6 +571,10 @@ Read from asm or from near-miss C (the driver unit):
   original's four stores through the `ret` register are four assignments `values[0] = 0; ...`, and a pointer
   loaded behind them in the call's delay slot is assigned there, not in its declaration
   (`processMediaCtrl_ListPlayerSettingAttributes`).
+- A list loop that passes the value its test loaded to a call and reads the global again for the next step:
+  `while ((device = lastDevice) != &medialist) { lastDevice = lastDevice->prev; free(device); }`
+  (`IOFSMedia_BT_shutdown`). With `device = lastDevice;` as the body's first statement the body reuses its own
+  load and the test loads into another register.
 - `cmp/hs len,size` with `bt` to the good arm: `size < (unsigned)StarRec_PAL_strlen(value)` with an `int size`
   (`mediaBt_GetAddressedPlayer`); two unsigned operands give `cmp/hi` and `bf`.
 - A byte load from the `short` table of `tolower`: `*p = tolower(*p) & 0xff` (`mediaBt_GetCapabilities`); without
