@@ -402,8 +402,12 @@ noted. Halfword and line counts are the size of the difference.
 - oppserver_reject (081e2c70): an inlined send helper; the original keeps the helper's `address` in the caller's
   register and its `ok` in r10, ours copies `address` into r4 and reuses r8. The parse call returns a 6-byte struct in
   memory (result pointer in r2) that is never used.
-- obex_serverStart (081e4bf0): the two byte stores take a fresh zero register in the original where ours reuses the
-  known-zero `ret`; literal zeros fix that but swap `ret`/`mode` r9/r10.
+- obex_serverStart (081e4bf0, 15 halfwords): the two byte stores take a fresh zero register in the original where
+  ours reuses the known-zero `ret`. Writing all four stores as literal 0 fixes that; left: the original loads the
+  loop's store zero (r3) before the stores, puts the 0x1fc base in r1 and the byte zero in r2, ours r2/r3 with the loop
+  zero after `i = 0`. Shapes with `ret` in the stores (an empty `if`/else, `i = 0` at the declaration or before the
+  stores, `f22c = f242 = 0`, `(unsigned char)ret`, `i` as the byte value, a `r` copy of the setup result), a `do` loop
+  and storing `ret` in the loop are further off.
 - obex_serverTick (081e5008): the original decrements the 0x240 counter through an address register (`add r8,r2; mov.b
   @r2`), ours through `@(r0,r8)`; pointer variables don't reproduce it.
 - obex_notify (081e52f4, one instruction): sched2 puts the `&info` pool load after the `o->ch.f4` load in the
