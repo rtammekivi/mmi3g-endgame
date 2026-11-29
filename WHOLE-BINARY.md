@@ -1459,6 +1459,16 @@ the old-SDK one (test-dev-nvram, ipc-test).
      and those arms reload too. A test's load that starts a new cse path and is shared by a later test in another
      block gets reloaded there: gcse turns it into a copy of the earlier load, and the second cprop pass turns that
      copy back into the constant.
+     A store that takes an outer zero register in cse1 while cse2 must not know that register is zero (a spilled
+     loop counter `i = 0` stored from `ret`'s r12, the zero stores before it in the same block also from r12):
+     write the copy (`for (i = ret; ...)`) and end cse2's path in front of it with a back edge that only cse2 can
+     fold: `again: z = 0; if (*(char *)&z != 0) goto again;`. In cse1 `z` is still an addressof MEM and the narrower
+     read is not the stored value; after the purge cse2 folds the jump inside the label's own block, so the label
+     is gone and nothing is left in the output (a2dp_sinkProfileInit). An inline's parameter fed the outer `ret`
+     becomes a constant pseudo in cse1 that reload rematerializes, so the code goes into the caller by hand (a
+     block with the parameters as initialized locals). Put the label after any call in the block: a jump target
+     block that loses its call to the label loses the call heuristic's prediction, and reorg then fills that
+     jump's delay slot from the target.
    - A `while (!f) { ... break; }` cuts the cse path only while its rotated bottom test survives the first jump pass.
      When the body always breaks, that test is reached only from the entry jump, so cfgcleanup merges the block
      before the loop into it (`m_inAction = 1; bool f = false; while (!f) ...`) and the path runs on. `break`

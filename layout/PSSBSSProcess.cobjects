@@ -3480,6 +3480,8 @@
 081d9348 src/PSSBSSProcess/a2dp_cmpSeid.c
 081d9360 src/PSSBSSProcess/a2dp_readFrequencies.c
 081d945c src/PSSBSSProcess/a2dp_addEndpoint.c
+081d95a4 src/PSSBSSProcess/a2dp_sinkProfileInit.c
+081d9c6c src/PSSBSSProcess/a2dp_srcProfileInit.c
 081da330 src/PSSBSSProcess/a2dpctrl_notify.c
 081da354 src/PSSBSSProcess/a2dp_connNotify.c
 081da374 src/PSSBSSProcess/a2dp_mapReason.c
