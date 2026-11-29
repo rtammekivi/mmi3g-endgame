@@ -1089,6 +1089,15 @@ Card 1098:
   - Open: the thread holds `stop_mutex` and `bt_mutex` across the device calls, as on 3G+; a module call that waits
     for the stack (up to 30 s in `send_CMD`) blocks play, attach and commands for that long. A thread that ends
     because the device is gone leaves the path marked open until the graph is freed.
+  - Kept on purpose: set speed (`mdev_set_speed`) and the command path (`mdev_command`) also call the layer with
+    `stop_mutex` held. The layer has no lock of its own: its fds, the 24-byte status reply at `+0x68` and the
+    change flags are shared with the status thread, and `stop_mutex` is what keeps the thread's calls and these
+    apart. Set speed also has to change the graph state in one piece against a stop. Releasing it around the call
+    would let the thread run the layer on the same device at the same time, so the up to 30 s stall stays.
+  - Stop: every caller of `nvAudio_stop` (`nv_track_reset_speed`, `nv_track_thread`, `nv_track_free`,
+    `nv_track_rip`, the failure path of `nv_track_open`, which itself runs under it) already holds `stop_mutex`,
+    so `mdev_stop_play` and `a2dp_avrcp_eof` there run under it like the thread's calls; taking it again inside
+    would lock the caller against itself.
 - The 3G+ path on 3G High, as built on this branch (2026-11-29; one card, builds clean, nothing run on the car):
   - Switch: everything below is inert until `/HBpersistence/a2dp_avrcp` and
     `/mnt/efs-system/usr/sbin/iofs-mediabt.so` both exist; `PSSBSSProcess.sh` and MME's probes test the same two
@@ -1122,7 +1131,25 @@ Card 1098:
     6. `rm /HBpersistence/a2dp_avrcp`, restart: back on the default path.
   - Known limits of this path: no browsing (`audio/` stays empty on an AVRCP 1.3 stack); shuffle and repeat are
     not forwarded (the graph answers 22); every play from stopped is a SETDEVICE, which reopens the device and restarts
-    the thread; a module call that waits on the stack holds `stop_mutex` and `bt_mutex` for up to 30 s.
+    the thread; a module call that waits on the stack holds `stop_mutex` and `bt_mutex` for up to 30 s (kept, see
+    the locking notes above).
+  - Switch off against main: `mss_devb_probe`, `mss_mediafs2wire_probe` and `mss_bluetooth_probe` test the switch
+    before they differ; io-media's new branches test `/fs/avrcp` or the open flag, which only an `/fs/avrcp`
+    SETDEVICE sets. Not gated, and why that is harmless:
+    - `MEDIA_EV_TRACK_CHANGED`, `MEDIA_EV_POSITION_CHANGED` and `BSS_AVRCP_BATT_STATUS_CHANGED` go through
+      `EventMgr_Send` to the `_SetEventDestination` callers, which is MediaRm alone; MediaRm's handlers read their
+      fields by name (`GCFStruct_GetInteger(ev, "position")`, `batteryStatus`), so the two extra position fields
+      are skipped.
+    - The slot `/fs/avrcp0`: MMI3GApplication's media list reads every slot (`$GetAllSlots`, "[Medialist] Select
+      device list") and fills each from the available mediastores (`FUN_0876dd54`); a slot without one gets type
+      10, as the empty changer, SD and `/fs/upnp0` slots and `/dev/wms/player10` without a phone already do. The
+      slot is never mounted while the module does not run.
+    - The `mcd.cfg` rule `[/fs/avrcp0]` waits for a path that does not appear. Its keys are understood by the
+      3G High `mcd`: it has the same parser strings as the 3G+ one (`Callout`, `Argument`, `Priority` with
+      `%d,%d`, `Start Rule`, `Stop Rule`) and a `PATH_MEDIA_PROCMGR` of the same size and code (624 bytes; the
+      only other difference is a `strcspn` call for glob characters), so `Argument = /proc/mount` and
+      `Priority = 11,10` mean there what they mean on 3G+.
+    - Car check with the switch off: one Bluetooth entry, playing as on the 1098 card.
 - What wiring the 3G+ setup into 3G High needs, by component:
   - `iofs-mediabt.so`: built for 3G High's libraries (`libgcf_core`, `libtools_common`, `libxml2` are not in the
     3G High image) and talking to our stack's media service, whose calls are one generation older
