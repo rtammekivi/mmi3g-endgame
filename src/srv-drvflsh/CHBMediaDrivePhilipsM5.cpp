@@ -182,19 +182,20 @@ bool CHBMediaDrivePhilipsM5::isUpdatePossible(unsigned int &fileSize, unsigned i
 }
 
 CHBMediaDriveSpecificImplBase::EHBDriveFirmwareUpdateResult CHBMediaDrivePhilipsM5::uploadPagesTrackUpdPrgress(
-    EHBDriveFirmwareUpdateResult result, const unsigned char *data, unsigned int size, unsigned int pageSize,
-    unsigned int pageCount, unsigned short linearCRC, unsigned short rotatedCRC)
+    EHBDriveFirmwareUpdateResult result, const unsigned char *const data, unsigned int size, const unsigned int pageSize,
+    const unsigned int pageCount, const unsigned short linearCRC, const unsigned short rotatedCRC)
 {
-    unsigned int remaining = size;
     unsigned int pageIndex = 0;
+    unsigned int remaining = size;
     while ((result == eUpdateRunning) & (pageCount > pageIndex)) {
         int step = (pageCount + 99) / (pageCount * 4);
         CHBMediaDriveSenseData senseData;
         CHBMediaDrivePassThrough passThrough(senseData.getSize(), pageSize);
         passThrough.setCommand(0xfb);
         passThrough.setDirection(CHBMediaDrivePassThrough::eDirOut);
-        if (passThrough.getData() != 0) {
-            memcpy(passThrough.getData(), data + pageIndex * pageSize, remaining > pageSize ? pageSize : remaining);
+        unsigned char *buffer = passThrough.getData();
+        if (buffer != 0) {
+            memcpy(buffer, data + pageIndex * pageSize, pageSize < remaining ? pageSize : remaining);
             remaining -= pageSize;
             passThrough.setCdbValue(2, 0x55);
             passThrough.setCdbValue(3, 0xa1);
@@ -205,9 +206,9 @@ CHBMediaDriveSpecificImplBase::EHBDriveFirmwareUpdateResult CHBMediaDrivePhilips
             passThrough.setCdbValue(8, pageIndex);
             if (mAtapiDevice.sendMediaPassThrough(passThrough) == 0) {
                 senseData.setData(passThrough.getSenseData(), passThrough.getSenseSize());
-                unsigned int key = senseData.getSenseKey();
-                unsigned int asc = senseData.getAdditionalSenseCode();
-                unsigned int ascq = senseData.getAdditionalSenseCodeQualifier();
+                unsigned char key = senseData.getSenseKey();
+                unsigned char asc = senseData.getAdditionalSenseCode();
+                unsigned char ascq = senseData.getAdditionalSenseCodeQualifier();
                 if (key == 0 && asc == 0 && ascq == 0) {
                     pageIndex++;
                     setUpdateProgress(pageIndex * step);
@@ -232,6 +233,7 @@ CHBMediaDriveSpecificImplBase::EHBDriveFirmwareUpdateResult CHBMediaDrivePhilips
                                     setUpdateProgress(99);
                                     HBVERBOSE("Update of PLDS DVD-M5 finished successfully");
                                     mUpdateResult = eUpdateFinished;
+                                    result = eUpdateFinished;
                                 } else if (readyKey == 6 && readyAsc == 0x29 && readyAscq == 0) {
                                     HBVERBOSE("PowerOn, reset or bus device reset occured, retry ...");
                                 } else {
@@ -356,10 +358,10 @@ CHBMediaDriveSpecificImplBase::EHBDriveFirmwareUpdateResult CHBMediaDrivePhilips
         }
     } else {
         HBVERBOSE("Error during drive update: Firmware of the drive is too old!");
-        result = eUpdateError9;
         mUpdateResult = eUpdateError9;
-        setUpdateProgress(-1);
+        result = eUpdateError9;
     }
+    setUpdateProgress(-1);
     return result;
 }
 

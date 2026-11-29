@@ -101,10 +101,6 @@ Bodies spliced from `layout/srv-drvflsh.park`:
   to frame slots (0x184-byte frame) and rematerializes the `0` for each `length = 0`; ours keeps `0` and the size in
   registers and spills the device name. Tried nested `if`s for the option tests (needed: `&&` becomes the `negc`
   form), random orders of the locals, `bool` flags, a `length` per option block and a `const char *` device.
-- `CAtaDrvUpd::attachAtaDrive` (0x0804ba5c): 3880 bytes against 3560. The ten function-local statics and their
-  `__tcf_*` come out right (from a file-static helper inlined after `~CAtaDrvUpd`), and the error branches are
-  written in the order of the firmware's strings, but the sjlj frame is smaller (0xbc against our 0x7c + 92) and the
-  `checkDevice` chain is longer; not looked into further.
 - `CHBMediaDrivePanaYGFD13290::updateWithOldMechanism` (0x08055a18), `updateWithNewMechanism` (0x08056140) and
   `getMechanicalStatus` (0x08058380): 1808/5160/1056 bytes against 1832/5152/1060, first drafts from the decompile
   with the firmware's strings and sense-code tests. The firmware's sjlj frames are 4 to 16 bytes larger;
@@ -113,9 +109,9 @@ Bodies spliced from `layout/srv-drvflsh.park`:
   `1` and guard byte in the second `HBVERBOSE` and drops the first call-site store. Tried a separate `bool`,
   `int` or `unsigned` `success`, `(key | asc | ascq) == 0`, `ret = true` in the branch, `== 1`, `!= false`;
   `getMechanicalStatus` copies its stack argument `status4` into a frame slot, as `checkFileCRCAndCalcDriveCRC`
-  does (a local copy of `status4`, or assigning it, does not give it). `const` pointer parameters give the copy but
-  1072 bytes: ours stores `status3` first and uses `r7` as scratch in the `retries % 10` test, the firmware stores
-  `r5`-`r7` in order and never touches `r7`; the order of `ret`/`retries`/`retry`, `ret = 1` before `retry = false`
+  does (a local copy of `status4`, or assigning it, does not give it). `const` pointer parameters give the copy
+  (all four `*const`: 1060 bytes, 416 halfwords, the constants `1`/`0` in `r0`/`r7` against `r1`/`r0`): ours
+  stores `status3` first and uses `r7` as scratch in the `retries % 10` test, the firmware stores `r5`-`r7` in order and never touches `r7`; the order of `ret`/`retries`/`retry`, `ret = 1` before `retry = false`
   and `while (retry)` do not change that. `updateWithNewMechanism` (`mUpdateResult` before `ret`, `const pageSize`,
   5164 bytes) first differs at `command = 0; option = 0;`: ours takes the zero from `ret`'s slot, the firmware
   loads `#0`; moving them up, `option = command`, a chained assignment or dropping `opened` does not change it.
@@ -125,12 +121,5 @@ Bodies spliced from `layout/srv-drvflsh.park`:
 - `io_read` (0x08060e10): 1008 bytes, 10 halfwords differ. The firmware computes the second `size - offset` in
   `r3`, reloads `msg` into `r6` and `binary` into `r0`; ours gets `r12`/`r3`/`r6` with `state0` reused for it, and
   `r2` with a variable of its own (46 halfwords). Tried every declaration position, reusing `nleft`, `nbytes`,
-  `status`, `device` and the loader `state`, the ternary and if/else `min` forms, `-=`, `< 1` and a `bool`.
-- `CHBMediaDrivePhilipsM5::uploadPagesTrackUpdPrgress` (0x0805d814) and `updateDriveFirmware` (0x0805e344):
-  2784/2308 bytes against 2864/2308, first drafts from the decompile with the firmware's strings, error codes and
-  exception table. Both save `fr12`-`fr15`; `updateDriveFirmware` passes `0` as the page count to both
-  `checkFileCRCAndCalcDriveCRC` calls and the firmware data starts 0x24 bytes into the file. With const
-  parameters, the malloc arm first and `buffer + 0x24` written at both calls, `updateDriveFirmware` differs only in
-  the "too old" arm: the firmware stores `mUpdateResult` then `result` and reloads `this` for the `-100` progress
-  store; that store order alone reuses `this` (4 bytes short), `result` first is 2 bytes short. Tried
-  `mUpdateProgress = -100`, chained assignments and `result = mUpdateResult`.
+  `status`, `device` and the loader `state`, the ternary and if/else `min` forms, `-=`, `< 1` and a `bool`, the
+  `ATIME` test first, the difference inline in the test, nested `if`s and the state locals in the case 6 block.
