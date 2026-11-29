@@ -106,6 +106,10 @@ noted. Halfword and line counts are the size of the difference.
   condition order and forms don't change it.
 - sOA_OICmplx_Add_SysCallCB (0807162c, C in out/wip/l4): 11 halfwords; `call` and the `&sc->fields` base swap r10/r11.
   A `void *` call parameter and a `fields` local don't change it.
+- nulldrv object (080aeaa4-080aebc6, C in out/wip/nulldrv.c): GetOps and the five Deinit..Abort functions match;
+  Init (080aeae8, 17 halfwords) copies `d` to r2 before the null test and stores `self` through r2, the same copy as
+  sOA_Ready_Event. A `p = d` local, a `&d->self` pointer, `if (p == 0)`, a `ret` variable and `p->self = p` all fold
+  the copy away.
 - DA_vcExport_Type_TERMINATE (080bd8c8, 15 halfwords): matches except that `ret` and the `self + 124` base for the
   SysCallMgr fields swap r11/r12 (the original gives `ret` r11). Declaration order, `register`, storing a literal 0 to
   the parser result, `gcf = ret` and an extra parser pointer tried.
