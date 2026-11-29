@@ -234,7 +234,7 @@
 080957e0 src/io-media-nvidia/mpa_params.c
 08095b40 src/io-media-nvidia/media_list_pool.c
 08095f00 src/io-media-nvidia/buf_queue.c
-08096420 src/io-media-nvidia/buf_desc_table.c
+08096380 src/io-media-nvidia/buf_desc_table.c
 08096720 src/io-media-nvidia/nv_iface_cast.cc
 080967a0 src/io-media-nvidia/nv_iface_instance.c
 080983e0 src/io-media-nvidia/nedl_thread.cc

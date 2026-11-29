@@ -202,11 +202,6 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   reduction. The original keeps only `p` and `p + 1` as induction registers and reads `p[2]`/`p[3]` off `p`; ours
   also makes `p + 2`/`p + 3` induction variables, spills one (frame 76 vs 68) and shifts every register. A `p++`
   pointer, `&buf[i]` and a static inline header parse don't help.
-- `FUN_08096380` (buffer descriptor table set, `src/io-media-nvidia/park/buf_desc_set.c`): one instruction off.
-  With `tp = type & 127; if (!t || !tp) return 22;` r0 holds `tp` across the stacked `short` load, which then goes
-  through r1 as in the original, but our `and #127,r0` sits in the first block where the original has only the `mov
-  r6,r0` there and the `and` after the `t` test. `tp = type` before the test with `tp &= 127` after, `if (!t ||
-  !(tp = type & 127))`, `type &= 127` forms and the schedule/regmove/cse flags don't move it.
 - NEDL/NV q3.3 C++ that matched (`nedl_thread.cc`, `nedl_capture_*.cc`, `nv_capture_stats.cc`): the notifier test
   as a local `nedl_notifier *n = &self->ntf; if (n->obj && n->id != -1) n->obj->vt->notify(n->obj, n->id, 4);`;
   vtable calls through C function-pointer vtables, not `virtual`; callees declared `int` even when the result is
