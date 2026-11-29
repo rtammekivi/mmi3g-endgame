@@ -78,6 +78,9 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   `rc = tick; if (rc != -1) rc = signal;` and an inline helper around both calls all either drop the copy or take an
   extra callee-saved register. The r9 is the inline `mfs_signal` result too (`mov #-1,r9`/`mov #0,r9`), so it is
   one variable for both; `(rc = tick) == -1 || (rc = signal) == -1`, block-scoped `rc` and `return rc` keep r12.
+  The copy is dead on the threaded `-1` path, so before jump2 it was `rc = tick; if (rc != -1) rc = signal; if (rc
+  == -1)`; reusing `r` for it or a block-scoped `rc` (also with the inline expanded by hand) reallocates `a`, `id`
+  and `m`.
 - `FUN_0804a080` (mediafs set parameter, `src/io-media-nvidia/park/mediafs_set_param.c`): register allocation. The
   original spills `name`, the counter `i` and `&p->count` to the stack and keeps `value` in r13; ours keeps `i` in a
   register and spills `value`. A `volatile` counter lands at the wrong slot; declaration order does not help.
@@ -103,17 +106,17 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   register allocation. The original keeps `p = &msg->h` in r0, the data pointer in r8 and `data + p->b` straight in
   r5, and sums `(a + 8) + b`; every order of the `p`/`data`/`value` locals, `(char *)(p + 1)` and `sizeof + p->a +
   p->b` against `p->b + (a + 8)` gives the data pointer r0 and the sum `(b + 8) + a`. The `ops` stack argument is
-  loaded at entry into r9, which `struct dev_ops *f = ops;` reproduces.
+  loaded at entry into r9, which `struct dev_ops *f = ops;` reproduces. A local for `p->a` or for `p->a + sizeof *p`, the sum built
+  in two statements and `(len -= ...) != p->b` don't change the sum order.
 - `FUN_08079780` (graph devctl metadata get, `src/io-media-nvidia/park/graph_md_get.c`, goes at the start of
-  `graph_devctl_misc.c`): flow, frame and spill slots match. The frame is one struct (header, wide strings, `iov[49]`,
-  lengths, UTF-8 pointers) and the spill slots follow the declaration order `f, d, name, h, buf, k, total, mask`.
-  Left: scratch registers (bit index r3 and flags r6 in the original, r7/r3 in ours, the zero for `buf` in r6),
-  `&iov[k]` built as `k * 8 + fp + 88` instead of `@(r0,r14)`, the table loop's `t->max` reload, and the second
-  half not checked yet. A block-scoped `b = t->bit`, `t->bit` used directly and `unsigned short b` don't change the
-  scratch registers. With the length and pointer arrays inside the frame struct, cse relates `&strs` to a hoisted
-  `fp + 508` (`add #36`); as separate arrays loop.c hoists the bare `0x220`/`0x260` offsets into two more spilled
-  pseudos. The original keeps a hoisted `&strs`/`&lens` in slots 0x290/0x294 and also rebuilds `fp + 0x220` in r11
-  inside the loop for the `strs[i]` stores.
+  `graph_devctl_misc.c`): matches up to the string-length loop. The frame is one struct (header, wide strings,
+  `iov[49]`, lengths, UTF-8 pointers) and the spill slots follow the declaration order `f, d, name, h, buf, k, total,
+  mask`; `t->max` is read once into a local, the iov slot is `(char *)&md + k * sizeof *io + 88` (`&md.iov[k]` and
+  `md.iov + k` build `k * 8 + 88` and index off fp) and the mask test shifts `(unsigned)*mask`. Left: the original
+  hoists `&strs` (slot 0x290, read for `s - strs[i]`) and `&lens` (0x294, for the `lens[i]` store) and rebuilds `fp
+  + 0x220` in r11 for the `strs[i]` stores; ours hoists the split base `fp + 0x1fc` (stores at `+ 36`) and `&strs`,
+  builds `&lens` in place, and swaps `n` and the store base (r12/r11). Pointer locals for `strs`/`lens` after `mask`
+  add a third slot; `*(strs + i)`, a separate `s` store, `int i` and moving the `memset` don't help.
 - `FUN_0807ada0` (reader reply, iov gather over the read block chain, `src/io-media-nvidia/park/reader_reply.c`):
   same blocks and branches, registers permuted from the start (`rcvid` r12 for r13, the block r6 for r4, the
   hoisted `-8` r11 for r12). Two `mov #0` in the inner loop (`iov->len = 0` and `off = 0` in r0 and r5) suggest
@@ -133,15 +136,13 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   original also saving r13, which nothing uses. The unused 8-byte frame is the `tmp[8]` array. Moving `d`/`p` to
   function scope, a `tmp[4]` plus an unused `int`, and the swap flag in `fcc` itself (that makes it `movt`) don't
   add r13.
+  A union endian probe (`u.i = 1; native = u.c[0] == 1`) drops the frame; `*(int *)tmp = 1` and `n = len / 4`
+  temps don't add r13 either.
 - `FUN_080835a0` (charconvert controller init, `src/io-media-nvidia/park/charconvert_init.c`): register allocation.
   The original loads the addresses of the `d_0838098c`/`d_08380990` hook pointers into r8 before each `dlsym` call
   and keeps the dll handle in r12, the node in r11 and the path in r10. Ours stores through r1 after the call and is
   one call-saved register short. Moving the success path before the log, `||` chains, separate assignment and test,
   and `goto` all give the same allocation.
-- `FUN_08083b40` (int set collect, `src/io-media-nvidia/park/intset_collect.c`, 2.95 `-O2`): identical but for the
-  array (r9 in the original) and the count (r10) swapping registers. The order of the local declarations, plain
-  assignments instead of initialisers, `int n`, `v[n] = val; n++`, `n % 4`, `sizeof *v`, and `for (;;)` or
-  `while (!next())` loops change nothing.
 - `FUN_08083f20` (event route build, called from `MmFinalizeGraph`, `src/io-media-nvidia/park/event_routes.c`, 2.95
   `-O2`): same instructions, but call-saved registers rotated (graph r10, event r12, inner index r13, buffer cursor
   r11 in the original; ours r11, r13, r10, r12) and the spilled `i * 28` offset and `first` flag swap their slots
@@ -153,6 +154,9 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   `if (i >= 0)` don't change it. The event loop needs `j++` at the top of the body to match. In ours `k` outranks
   `i` (10 references over 181 insns against 8 over 249); `i++` apart from the test, `g->count - k`, `n - i`,
   `return i == -1 ? 22 : 0`, calling `ev_node_index` first and a result variable for the 22 don't flip it.
+  A node pointer for the frees, `&nodes[k] - 1`, `i + 1` instead of `++i`, a copy of `k` for the memmove, writing
+  the filters memmove out in both arms of `k != -1` and an inline helper over the free/memmove block (any parameter
+  order) don't either.
 - `MmSetInputPosition` (`src/io-media-nvidia/park/mm_set_input_position.c`): identical but for the `a` argument
   (r11 in the original) and the found `MediaSetInputPosition` interface (r13) swapping registers. Declaration order,
   assignments instead of initialisers, `flt = (void *)(sp = 0)` and flipping the final `sp == 0` test don't change it.
@@ -178,6 +182,8 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   comma, `(strrchr)(...)` and storing `p[1]` don't help. The copy means the post-loop call already shared the loop's
   address pseudo when loop.c hoisted it; a hand-rotated `if (...) do { } while (...)` or plain `while` with the call
   before it reallocate everything, and `goto` loops (no loop notes) stop the hoisting.
+  A `strrchr` function-pointer local (set before the loop or in its condition, with or without a second copy),
+  `for (p = strrchr(...); ...; p = strrchr(...))` and `!p[1]` don't add the copy.
 - `FUN_0808b920` (CDDA read loop with retries, `src/io-media-nvidia/park/cdda_streamer_read.c`): the original keeps
   `lba` in r13 and spills `nsectors` to @16; ours spills `lba` and keeps `nsectors` in r12, a 48 vs 44 byte frame.
   `mtx`/`cam` locals, `register`, declaration order and forms of the min don't help. By `-dl`, `nsectors` (15 refs
@@ -196,10 +202,11 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   reduction. The original keeps only `p` and `p + 1` as induction registers and reads `p[2]`/`p[3]` off `p`; ours
   also makes `p + 2`/`p + 3` induction variables, spills one (frame 76 vs 68) and shifts every register. A `p++`
   pointer, `&buf[i]` and a static inline header parse don't help.
-- `FUN_08096380` (buffer descriptor table set, `src/io-media-nvidia/park/buf_desc_set.c`): the original hoists the
-  `mov r6,r0` for `and #127,r0` into the first block and reads the stacked `short` as `mov #8,r1; add r14,r1; mov.w
-  @r1,r2`; ours uses `mov.w @(r0,r14)` and copies after the branch. A switch with case -1 first fixes the block
-  order; or-order, a `tp` local anywhere, `unsigned`/`register`/`volatile` and `-gcc=q2.95` don't help.
+- `FUN_08096380` (buffer descriptor table set, `src/io-media-nvidia/park/buf_desc_set.c`): one instruction off.
+  With `tp = type & 127; if (!t || !tp) return 22;` r0 holds `tp` across the stacked `short` load, which then goes
+  through r1 as in the original, but our `and #127,r0` sits in the first block where the original has only the `mov
+  r6,r0` there and the `and` after the `t` test. `tp = type` before the test with `tp &= 127` after, `if (!t ||
+  !(tp = type & 127))`, `type &= 127` forms and the schedule/regmove/cse flags don't move it.
 - NEDL/NV q3.3 C++ that matched (`nedl_thread.cc`, `nedl_capture_*.cc`, `nv_capture_stats.cc`): the notifier test
   as a local `nedl_notifier *n = &self->ntf; if (n->obj && n->id != -1) n->obj->vt->notify(n->obj, n->id, 4);`;
   vtable calls through C function-pointer vtables, not `virtual`; callees declared `int` even when the result is

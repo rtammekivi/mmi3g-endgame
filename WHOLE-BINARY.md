@@ -2396,6 +2396,16 @@ section 5 hold the earlier ones.
   divisions before the `f850` load) has the later value in a local computed in an earlier statement; written in
   the argument list, register arguments are evaluated left to right.
 - A function that reads r2 on entry returns a struct: r2 is the SH struct-return pointer (`bt_str2addr`).
+- Consecutive register arguments loaded as `@(N,rB)` for the first and then through a copied base (`mov rB,r2;
+  add #N,r2; mov.l @(4,r2),r6; mov.l @(8,r2),r7`) are one small struct passed by value; separate fields, an array or
+  a sub-struct's fields fold to plain `@(N+4,rB)` loads (DataAccess_Call_GetPhonebookInfoCB).
+- When a store and a later load swap places, or a load jumps ahead of some stores but not others, the field types
+  decide it: a load cannot pass a store of the same alias set (int with int, a pointer with the same pointer type),
+  and different types schedule freely. Make the fields `void *` or `int` until the order fits
+  (DataAccess_VCardParserInit, DataAccess_BssFBusReadCB). An indirect call's target register (`jsr @r0` against
+  `@r2`) can follow from the function pointer's return type: `int (*)()` instead of `void (*)()`.
+- A field tested into r4 just before an indirect call that sets no arguments is that call's argument: the test
+  load landed in r4 because the value is passed (`m->PDIParser_Reset(m->pdiParser)`, DataAccess_PDIParser_DeInit).
 - A table search whose key is loaded once before the loop is an inline helper taking the key by value; written
   inline, the load stays inside the loop. `for (i = 0, p = table; ...)` and `p = table; for (i = 0; ...)` swap
   the registers of `i` and `p`.
@@ -2978,6 +2988,10 @@ section 5 hold the earlier ones.
   notes and leaves the outer loop's variables ahead (Gracenote `mp_exptmod`). A function address that cse shares
   across two calls but that loses global alloc is reloaded into `r1` before each call, while one that wins stays in
   a call-saved register: which call address is reloaded follows the same priorities.
+- fold rewrites `x < C` and `x >= C` against a positive constant as `x <= C-1` and `x > C-1`, and merges `x > 3 ||
+  x < 2` into an unsigned range test, so an `if` never compiles to `cmp/ge` against an immediate. `mov #3; cmp/gt;
+  bt out; mov #2; cmp/ge; bt body` is the case-range node of a `switch` (`case 2: case 3: break; default: return;`,
+  Gracenote `tea128`).
 
 - io-media-nvidia's io-media core (attribute nodes, object registry, ctrlpnt/graph registration) is also 2.95 `-O1`,
   with a frame pointer: `n = i + 4 + (i >> 2)` shifts first and copies `i` last; `i + (i >> 2) + 4` and the other
@@ -3095,6 +3109,11 @@ section 5 hold the earlier ones.
   > n) len = n; ...; done = len;`) roughly halves it (HTTP streamer read). An error path that branches into the
   middle of another path's log call (`bra` to the `jsr`) is a second log call written out in full with its own
   tail, not a `goto` into the first one (tmpfile streamer read loop).
+  The same holds for a cleanup tail (`if (v) free(v); return 0;`) shared by a `goto fail` from a loop: writing it
+  out in both places swapped two call-saved registers back (int set collect).
+- A struct field the original loads once for a compare and two stores is a local (`unsigned m = t->max;`); an
+  array element address built as `k * 8 + fp` then `+ 88` instead of `(k * 8 + 88)` indexed off fp is `(char *)&s +
+  k * sizeof *io + 88`, not `&s.iov[k]` (graph devctl metadata get).
 - A `for (n = first(el); n; n = next(n))` loop shows as the initial test before the hoisted invariants and the
   `next` call at the bottom; a missing first child returns without the log that a missing element gets
   (conf_metadata_string_maximums).

@@ -36,10 +36,8 @@ int FUN_08096380(struct bd_table *t, int idx, int type, int val, short w)
 {
     int tp;
 
-    if (!t)
-        return 22;
     tp = type & 127;
-    if (!tp)
+    if (!t || !tp)
         return 22;
     type = tp;
 
