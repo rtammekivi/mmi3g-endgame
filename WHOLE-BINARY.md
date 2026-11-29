@@ -3109,6 +3109,9 @@ section 5 hold the earlier ones.
   recomputed at its use, not a `tp` local (buffer descriptor table set).
 - The QNX `alloca` macro inside an `&&` condition with a pointer assignment differs from `p = alloca(...); if (p ==
   0) return 0;`; the separate statement matched (XML info loader).
+- A call result copied into a call-saved register that nothing reads (`jsr; mov r0,r9; cmp/eq #-1,r0`) comes from
+  each check written as its own `if (f(...) == -1) { <cleanup>; return -1; }` with the cleanup repeated; an `||`
+  chain, a result variable or a shared `goto fail` drop the copy (mediafs attach input, XML PI and text nodes).
 - A `for (n = first(el); n; n = next(n))` loop shows as the initial test before the hoisted invariants and the
   `next` call at the bottom; a missing first child returns without the log that a missing element gets
   (conf_metadata_string_maximums).
