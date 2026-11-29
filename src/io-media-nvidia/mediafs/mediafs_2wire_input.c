@@ -183,7 +183,42 @@ extern const char s_detach_playing[] __asm__("s_08296bc0");
 int FUN_0807e120(int h, int a, long long id);
 int mfs_tick(struct mfs *m) __asm__("FUN_08046000");
 
+int mfs_attach_input(struct mfs *m, int a, long long id) __asm__("FUN_08049240");
 int mfs_detach_input(struct mfs *m) __asm__("FUN_08049420");
+
+int mfs_attach_input(struct mfs *m, int a, long long id)
+{
+    int r;
+
+    if (mfs_lock(m) != 0)
+        return -1;
+    if (mfs_seeking(m) != 0) {
+        pthread_mutex_unlock(&m->mutex);
+        return -1;
+    }
+    if ((r = FUN_0807e120(m->x34, a, id)) == 0) {
+        m->flags = (m->flags | 1) & ~0x10;
+        m->xb0 = m->st.id = id;
+        if (mfs_tick(m) == -1) {
+            pthread_mutex_unlock(&m->mutex);
+            return -1;
+        }
+        if (mfs_signal(m, s_attach) == -1) {
+            pthread_mutex_unlock(&m->mutex);
+            return -1;
+        }
+        mfs_poll(m, 0);
+    } else if (r == 12)
+        mfs_error(m, 0x80001, s_save_url);
+    else if (r == 16)
+        mfs_error(m, 0x20002, s_attached);
+    else if (r == 9)
+        mfs_error(m, 0x20002, s_no_device);
+    if (r != 0)
+        r = -1;
+    pthread_mutex_unlock(&m->mutex);
+    return r;
+}
 
 int mfs_detach_input(struct mfs *m)
 {

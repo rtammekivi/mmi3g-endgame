@@ -73,14 +73,6 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
 
 ## Parked
 
-- `FUN_08049240` (mediafs attach input, `src/io-media-nvidia/park/mediafs_attach_input.c`): identical but for one
-  move. The original copies the `mfs_tick` result into r9 (`mov r0,r9`) before comparing it with -1; a variable for it,
-  `rc = tick; if (rc != -1) rc = signal;` and an inline helper around both calls all either drop the copy or take an
-  extra callee-saved register. The r9 is the inline `mfs_signal` result too (`mov #-1,r9`/`mov #0,r9`), so it is
-  one variable for both; `(rc = tick) == -1 || (rc = signal) == -1`, block-scoped `rc` and `return rc` keep r12.
-  The copy is dead on the threaded `-1` path, so before jump2 it was `rc = tick; if (rc != -1) rc = signal; if (rc
-  == -1)`; reusing `r` for it or a block-scoped `rc` (also with the inline expanded by hand) reallocates `a`, `id`
-  and `m`.
 - `FUN_0804a080` (mediafs set parameter, `src/io-media-nvidia/park/mediafs_set_param.c`): register allocation. The
   original spills `name`, the counter `i` and `&p->count` to the stack and keeps `value` in r13; ours keeps `i` in a
   register and spills `value`. A `volatile` counter lands at the wrong slot; declaration order does not help.
