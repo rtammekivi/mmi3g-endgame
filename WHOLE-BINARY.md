@@ -3095,6 +3095,11 @@ section 5 hold the earlier ones.
   > n) len = n; ...; done = len;`) roughly halves it (HTTP streamer read). An error path that branches into the
   middle of another path's log call (`bra` to the `jsr`) is a second log call written out in full with its own
   tail, not a `goto` into the first one (tmpfile streamer read loop).
+  The same holds for a cleanup tail (`if (v) free(v); return 0;`) shared by a `goto fail` from a loop: writing it
+  out in both places swapped two call-saved registers back (int set collect).
+- A struct field the original loads once for a compare and two stores is a local (`unsigned m = t->max;`); an
+  array element address built as `k * 8 + fp` then `+ 88` instead of `(k * 8 + 88)` indexed off fp is `(char *)&s +
+  k * sizeof *io + 88`, not `&s.iov[k]` (graph devctl metadata get).
 - A `for (n = first(el); n; n = next(n))` loop shows as the initial test before the hoisted invariants and the
   `next` call at the bottom; a missing first child returns without the log that a missing element gets
   (conf_metadata_string_maximums).

@@ -78,6 +78,9 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   `rc = tick; if (rc != -1) rc = signal;` and an inline helper around both calls all either drop the copy or take an
   extra callee-saved register. The r9 is the inline `mfs_signal` result too (`mov #-1,r9`/`mov #0,r9`), so it is
   one variable for both; `(rc = tick) == -1 || (rc = signal) == -1`, block-scoped `rc` and `return rc` keep r12.
+  The copy is dead on the threaded `-1` path, so before jump2 it was `rc = tick; if (rc != -1) rc = signal; if (rc
+  == -1)`; reusing `r` for it or a block-scoped `rc` (also with the inline expanded by hand) reallocates `a`, `id`
+  and `m`.
 - `FUN_0804a080` (mediafs set parameter, `src/io-media-nvidia/park/mediafs_set_param.c`): register allocation. The
   original spills `name`, the counter `i` and `&p->count` to the stack and keeps `value` in r13; ours keeps `i` in a
   register and spills `value`. A `volatile` counter lands at the wrong slot; declaration order does not help.
@@ -132,6 +135,8 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   original also saving r13, which nothing uses. The unused 8-byte frame is the `tmp[8]` array. Moving `d`/`p` to
   function scope, a `tmp[4]` plus an unused `int`, and the swap flag in `fcc` itself (that makes it `movt`) don't
   add r13.
+  A union endian probe (`u.i = 1; native = u.c[0] == 1`) drops the frame; `*(int *)tmp = 1` and `n = len / 4`
+  temps don't add r13 either.
 - `FUN_080835a0` (charconvert controller init, `src/io-media-nvidia/park/charconvert_init.c`): register allocation.
   The original loads the addresses of the `d_0838098c`/`d_08380990` hook pointers into r8 before each `dlsym` call
   and keeps the dll handle in r12, the node in r11 and the path in r10. Ours stores through r1 after the call and is
@@ -148,6 +153,9 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   `if (i >= 0)` don't change it. The event loop needs `j++` at the top of the body to match. In ours `k` outranks
   `i` (10 references over 181 insns against 8 over 249); `i++` apart from the test, `g->count - k`, `n - i`,
   `return i == -1 ? 22 : 0`, calling `ev_node_index` first and a result variable for the 22 don't flip it.
+  A node pointer for the frees, `&nodes[k] - 1`, `i + 1` instead of `++i`, a copy of `k` for the memmove, writing
+  the filters memmove out in both arms of `k != -1` and an inline helper over the free/memmove block (any parameter
+  order) don't either.
 - `MmSetInputPosition` (`src/io-media-nvidia/park/mm_set_input_position.c`): identical but for the `a` argument
   (r11 in the original) and the found `MediaSetInputPosition` interface (r13) swapping registers. Declaration order,
   assignments instead of initialisers, `flt = (void *)(sp = 0)` and flipping the final `sp == 0` test don't change it.
@@ -173,6 +181,8 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   comma, `(strrchr)(...)` and storing `p[1]` don't help. The copy means the post-loop call already shared the loop's
   address pseudo when loop.c hoisted it; a hand-rotated `if (...) do { } while (...)` or plain `while` with the call
   before it reallocate everything, and `goto` loops (no loop notes) stop the hoisting.
+  A `strrchr` function-pointer local (set before the loop or in its condition, with or without a second copy),
+  `for (p = strrchr(...); ...; p = strrchr(...))` and `!p[1]` don't add the copy.
 - `FUN_0808b920` (CDDA read loop with retries, `src/io-media-nvidia/park/cdda_streamer_read.c`): the original keeps
   `lba` in r13 and spills `nsectors` to @16; ours spills `lba` and keeps `nsectors` in r12, a 48 vs 44 byte frame.
   `mtx`/`cam` locals, `register`, declaration order and forms of the min don't help. By `-dl`, `nsectors` (15 refs
