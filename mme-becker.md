@@ -222,13 +222,12 @@ cobjects. "N/M off" counts differing halfwords of the function's M.
   and `&max` swapped (r12/r9, 14 off). The hoisted `r14 + 40` pseudo then has 23 refs over 1170 insns against
   node's 17 over 1197; no single or paired flip of a log site, while/do loops, `unsigned max` or `int len` changes
   that.
-- msx_find (FUN_08184960, 12 off), explore_session_add (FUN_08184aa0, 168 off), explore_get (181 off);
-  `src/mme-becker/near/explore_get.c` is the whole TU. msx_find: path/i swap registers, and the original copies bestrate from best
+- msx_find (FUN_08184960, 12 off) and explore_get (181 off); `src/mme-becker/near/explore_get.c` is the whole
+  TU (its explore_session_add is the committed `explore_session_add.c`). msx_find: path/i swap registers, and the original copies bestrate from best
   (`mov r12,r13`); statement-form inits, `bestrate = (unsigned)best`, `(unsigned)(best = NULL)`, declaration
   orders and `int i` stay at 12 off. `MME_LOG`/`MME_VLOG` on both loop logs fixes the path/i swap, but loop.c
   then hoists the mme_log address into r13 and bestrate is spilled (46 off); one wrapper alone is 54 off.
-  explore_session_add: the original keeps i in r8, moves the realloc-fail block before the loop and
-  does not hoist `(len+255)&~255` or mme_log. explore_get: register permutation only (db r12, replysize/len r9, s r10,
+  explore_get: register permutation only (db r12, replysize/len r9, s r10,
   size r13); it needs a separate `np` for realloc and `len = strlen(s->path)` before need.
 
 ### mmpl, ms, pathmonitor, sync

@@ -3337,6 +3337,11 @@ section 5 hold the earlier ones.
   `do { err = qdb_geterrmsg(db); mme_log(..., err ? err : "null"); } while (0);` macro the other qdb logs use.
   The `do`'s loop notes raise the loop depth that weights the references inside it, which reorders global
   allocation (plss_inaccuratize_playlists).
+- A `do { } while (0)` log macro inside a loop also lets loop.c hoist the mme_log address into a callee-saved
+  register; the original's per-call `mov.l` loads with hoisted loop constants (`0xff`, `0xff00`) instead mean that
+  site was a plain `mme_log` call. The same function's spilled `ret = NULL` stored from the loop counter's register
+  (`mov #0,r8; mov.l r8,@(4,r14)`) is reload inheriting a 0 already in a register: `unsigned i = 0;` declared before
+  `ret = NULL`, with `for (; i < n; i++)` (explore_session_add).
 
 ### GCC 3.3.5 `-frename-registers` (io-media-nvidia)
 
