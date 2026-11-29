@@ -3389,6 +3389,7 @@
 081d4290 src/PSSBSSProcess/audioppBusyCommon.c
 081d4334 src/PSSBSSProcess/AudioPP_callback.c
 081d4428 src/PSSBSSProcess/audiopp_getParamId.c
+081d47dc src/PSSBSSProcess/AudioPP_callSetModeCb.c
 081d4a04 src/PSSBSSProcess/audiopp_logic_start.c
 081d4a90 src/PSSBSSProcess/audiopp_logic_stop.c
 081d4acc src/PSSBSSProcess/AudioPP_logic_Open.c
