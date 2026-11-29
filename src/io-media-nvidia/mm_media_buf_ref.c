@@ -1,4 +1,4 @@
-/* asmtree-cflags: -gcc=2.95 -O2 */
+/* asmtree-cflags: -gcc=2.95 -O2 -fno-gcse */
 /* asmtree-syms: calloc=0x08045510 pthread_mutex_init=0x08045d14 pthread_cond_init=0x0804581c pthread_mutex_destroy=0x08045c3c free=0x08045e64 pthread_cond_destroy=0x08045cb4 mmap=0x08045438 munmap=0x08045108 pthread_mutex_lock=0x08045c48 pthread_mutex_unlock=0x08045a5c pthread_cond_wait=0x08045c54 pthread_cond_signal=0x08045024 atomic_add=0x08045264 atomic_sub=0x08045a2c */
 struct mm_alloc;
 
@@ -68,6 +68,38 @@ int mm_alloc_info(struct mm_alloc *a, int *nbufs, int *size) __asm__("FUN_080886
 int mm_alloc_get(struct mm_alloc *a, struct mm_mdesc **out, int nonblock) __asm__("FUN_080886e0");
 int mm_alloc_ref(struct mm_mdesc *d) __asm__("FUN_08088880");
 int mm_alloc_unref(struct mm_mdesc *d) __asm__("FUN_080888c0");
+
+int mm_alloc_release(struct mm_mdesc *d)
+{
+    struct mm_mbuf *b;
+    struct mm_alloc *a;
+    struct mm_mdesc *e;
+
+    if (d == 0 || (b = d->buf) == 0 || (a = b->alloc) == 0)
+        return 22;
+    if (b->ref != 0 && b->ref <= 1) {
+        e = b->desc;
+        pthread_mutex_lock(&a->mutex);
+        if (e->next)
+            e->next->prev = e->prev;
+        if (e->prev)
+            e->prev->next = e->next;
+        else if (e->next)
+            a->used = e->next;
+        else
+            a->used = 0;
+        e->next = a->free;
+        e->prev = 0;
+        if (a->free)
+            a->free->prev = e;
+        a->free = e;
+        d->buf->ref = 0;
+        pthread_cond_signal(&a->cond);
+        pthread_mutex_unlock(&a->mutex);
+    } else
+        return 11;
+    return 0;
+}
 
 int mm_alloc_ref(struct mm_mdesc *d)
 {

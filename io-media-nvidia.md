@@ -163,10 +163,6 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   frame offset `0x8c0` in r12 and adds r14 at each call, and spills `sops` (frame 0x8dc). A plain `&diter` gives
   `sops` the register and a 0x8d8 frame. `int *dp = &diter` in the outer loop gets the frame and spills right but
   holds the full address. Assignment and declaration order, loop forms, `memcpy` and a one-element array don't help.
-- `FUN_080887a0` (default media allocator release, `src/io-media-nvidia/park/mm_alloc_release.c`): ours keeps
-  `&a->mutex` in its own register and saves r11; the original recomputes `a + 8`/`a + 16` each time. It also has a
-  stray `tst r1,r1` in the delay slot after `a->used = e->next`. Loading `b->desc` before the lock, if/else and goto
-  forms, a dead test and `(char *)a + 8` don't help; reloading `a` before signal/unlock adds loads.
 - `FUN_08088960` (AOI config loader, `src/io-media-nvidia/park/aoi_load.c`, 2.95 `-O1`; `-O2` turns the first loop
   into a pointer walk): the original indexes the static table with the spilled `ret` slot (`mov.l @(4,r14),r0;
   mov.l @(r0,r1),r4`) where ours folds it to `@r1`, and reloads `strcmp` at each call where ours keeps it in a

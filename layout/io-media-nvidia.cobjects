@@ -187,7 +187,7 @@
 08087840 src/io-media-nvidia/mm_find_reader.c
 08087ca0 src/io-media-nvidia/mm_clock.c
 08088320 src/io-media-nvidia/mm_media_allocator.c
-08088880 src/io-media-nvidia/mm_media_buf_ref.c
+080887a0 src/io-media-nvidia/mm_media_buf_ref.c
 08088920 src/io-media-nvidia/aoi_vlog.c
 08088b60 src/io-media-nvidia/wms_dcmd.c
 08088be0 src/io-media-nvidia/meta_tag_add.c
