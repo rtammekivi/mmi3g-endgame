@@ -598,7 +598,7 @@
 08100f14 src/PSSBSSProcess/RcssSwDl_QueueRead.c
 08101018 src/PSSBSSProcess/bths_dld_init.c
 0810114c src/PSSBSSProcess/bths.c .rodata=082efd88
-081017ec src/PSSBSSProcess/bths_xmio.c
+08101790 src/PSSBSSProcess/bths_xmio.c
 08101880 src/PSSBSSProcess/bths_nextField.c
 081018d4 src/PSSBSSProcess/bths_parseInfo.c
 08101b98 src/PSSBSSProcess/bths_xmodem.c

@@ -668,6 +668,10 @@ the old-SDK one (test-dev-nvram, ipc-test).
    - A word store to one global that sched2 issues among byte stores to another global array, where the original
      keeps it after them, means the bytes go through a pointer assigned right before them (`b = buf; b[0] = ...`);
      the array itself lets MEM_EXPR prove them apart (btmgr_writeSupervisionTimeout).
+   - A counted loop entered with a `bra` straight to its call, whose back edge goes to a counter test that sits above
+     the call, with `i = 0` already in its register for the entry guard: the call is the `while` condition and the
+     count test a `break` inside (`i = 0; if (p == 0 || n <= i) return -1; while (f(p++) != 0) { if (++i >= n)
+     break; ... }`, bths_xmRecv).
    - A value built straight into `r5`/`r6` and never used locally is one more call argument than the prototype has. It
      may not show at all: a pseudo already in `r4` at an argument-less call (`bsrf; nop`) is an argument too, and its
      `r4` preference shifts the neighbours' registers (`bssSendDone(transport.txPacket)`). A local the original keeps

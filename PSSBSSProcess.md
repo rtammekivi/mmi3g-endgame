@@ -159,11 +159,9 @@ noted. Halfword and line counts are the size of the difference.
 - sml_b64Encode (080d76dc): the original re-reads `in->len`/`in->pos` after the `len <= pos` return and computes the
   copy count as an int `min(len - pos, 3 - cnt)` before narrowing; ours keeps `out` in r8 instead of r9 and does not
   rotate the copy loop. Ternary, int temporary, MIN macro, `while (n)` and `for` loops all tried.
-- bths_xmRecv (08101790, 21 halfwords, C in `bths_xm_08101790_08101844.c`): the original keeps `i = 0` in r9 for the
-  `n <= 0` test and threads into the loop, with the `first` argument left in r7 (`int`, narrowed per call); ours
-  re-tests `n > 0`. `n <= i`, `for`/`while`/`do` loops tried.
-- bths_process (08101844, 2 halfwords, same file): the original moves `data` (r5) into r0 for `data[len] = 0`, ours
-  `len` (r6); parameter order, `*(len + data)`, unsigned and `unsigned char` types change nothing.
+- bths_process (08101844, 2 halfwords, C in out/wip/bths_xm_08101790_08101844.c): the original moves `data` (r5) into
+  r0 for `data[len] = 0`, ours `len` (r6); parameter order, `*(len + data)`, unsigned and `unsigned char` types, a
+  `char *` or `int` copy, `data += len; *data = 0` and `short`/`long`/`unsigned short` lengths change nothing.
 - bths_parseImage (081019e8, 20 halfwords, registers only): with a `name = s + 8` local and the digit loop as `for (; n
   < strlen(s); n++) { if (isdigit(s[n]) == 0) break; ... }` the code matches but the allocation differs: the original
   puts `name` in r10 (and reuses it for the digit count), the index in r11 and the quote pointer in r13; ours gives r10
