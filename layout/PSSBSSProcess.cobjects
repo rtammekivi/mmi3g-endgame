@@ -3889,6 +3889,7 @@
 081f09d0 src/PSSBSSProcess/bt_lnkSetCtx.c
 081f0a08 src/PSSBSSProcess/bt_secRegister.c
 081f0aac src/PSSBSSProcess/bt_regRemove2.c
+081f0ae8 src/PSSBSSProcess/bt_lnkReqStart.c
 081f0bd8 src/PSSBSSProcess/bt_lnkReqCancel.c
 081f0d44 src/PSSBSSProcess/bt_histForget.c
 081f0d90 src/PSSBSSProcess/bt_histStore.c

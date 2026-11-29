@@ -521,12 +521,6 @@ noted. Halfword and line counts are the size of the difference.
   `(l->f94 == 0) | disc` with `movt`/`or` and one `tst`, ours branches on each operand. `force > 0` reproduces its
   `cmp/pl`. `f94` is `nch` and `f75` is `pad75` in btstack.h; with those the draft is 25 of 132 off, and a local for
   the count or its zero test is further off.
-- bt_lnkReqStart (081f0ae8): registers only; bt_glob's base for the hq[2] walk lands in r7 (original r3, then reused
-  for the first entry). `g`/`h` locals in various orders did not move it. The original computes `&hq[2]` before the
-  first `e` load, so the base dies at the load and `e` takes its register; reversed compare operands, `while ((e =
-  e->dl.next) != head)` from `e = head` and a head local set before the loop (83 off) don't give that
-  order; nor do an empty asm use of `&hq[2]` before the loop or a head local passed through `asm("" : "+r"(h))`
-  (83-89 off).
 - bt_secModeSet (081f0ca0): the two calls (FUN_081f37c8, FUN_081f3744) stay apart in the original, ours cross-jumps
   them into one `jsr`.
 - bt_secModeClear (081f0cfc): with a `g` base the 0x20d8 block is addressed right but `ret` lands in r3 instead of r0;
