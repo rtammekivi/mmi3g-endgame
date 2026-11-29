@@ -210,6 +210,7 @@
 0808bfc0 src/io-media-nvidia/cdda_track_dur.c
 0808c020 src/io-media-nvidia/cdda_streamer_option.c
 0808c220 src/io-media-nvidia/http_recv.c
+0808c2c0 src/io-media-nvidia/http_parse_url.c
 0808c460 src/io-media-nvidia/http_ring.c
 0808cda0 src/io-media-nvidia/http_streamer_peek.c
 0808cfc0 src/io-media-nvidia/http_streamer_io.c

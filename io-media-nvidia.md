@@ -176,10 +176,6 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   The original copies the hoisted `strrchr` address with `mov r11,r9` at the loop top and calls `jsr @r9` in the
   loop and after it; ours calls `jsr @r11`. `for (;;)`/`break`, if/else in the loop, a scoped loop variable, a
   comma, `(strrchr)(...)` and storing `p[1]` don't help.
-- `FUN_0808c2c0` (HTTP URL parser, `src/io-media-nvidia/park/http_parse_url.c`): register-normalized identical; the
-  `"//"` literal and `strstr` swap r12/r9. `if (p) p += 2; else p = buf;` fixes the registers but hoists the `add #2`
-  above the branch. A temp for the `strstr` result, ternary and goto forms, the comma loop rewritten, casts and
-  declaration order don't help.
 - `FUN_0808cea0` (HTTP streamer read, `src/io-media-nvidia/park/http_streamer_read.c`): register-normalized only the
   prologue move order differs. The original has `done` r10, `h` r11, `buf` r12; ours `h`, `buf`, `done` in r10-r12.
   Locals for pos/buflen, `done` set in an else, temps for `done` or the call result, `register`, `buf += done`,
