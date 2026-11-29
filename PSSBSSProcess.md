@@ -1068,8 +1068,6 @@ noted. Halfword and line counts are the size of the difference.
   out/wip/pssl5, 9 halfwords: `ret` and the GCF pointer swap r9/r10 (the original gives `ret` r9). The
   BssFbusOpen/ReadPbProperty compose shape with the busy pair; declaration orders, a typed parameter, a `gcf` local,
   `!= 0` and a pinned `ret` tried.
-- pmd_attach (0823ada0, libpm, C in out/wip/h3d): 14 halfwords; the event parameter and the alloca temporary swap
-  r10/r11. An fd local, unsigned len, `!` forms, memcpy, a char * for the alloca and the flag forms tried.
 - sdps_rxPdu (081f9d80, C in out/wip/h3d; len is unsigned short): all matches except that the original loads `mov
   #20,r12` early and builds `conn + 20 + 33` with `add r8,r12; add #33`, where ours folds it to +53; header-variable
   forms tried.
