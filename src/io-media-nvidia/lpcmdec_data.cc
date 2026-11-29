@@ -93,6 +93,8 @@ NvCss *nv_css_get(void) __asm__("FUN_080c6f60");
 int nv_lpcm_parse(char *sub, unsigned char *buf, unsigned int *len, unsigned int *off, int *valid, int *t, int n) __asm__("FUN_080dcb00");
 int sink_time(NvSink *s, unsigned char *buf, unsigned int len, int valid, int t) __asm__("FUN_08143a60");
 
+extern "C" void iom_dbg(int kind, unsigned int n, unsigned int a, unsigned int b);
+
 int lpcmdec_data(NvMedia *m, NvDataReq *r) __asm__("FUN_080d83a0");
 int lpcmdec_data(NvMedia *m, NvDataReq *r)
 {
@@ -104,8 +106,11 @@ int lpcmdec_data(NvMedia *m, NvDataReq *r)
     int valid = 0;
     int t = 0;
     unsigned int off = 0;
-    if (!p->sink)
+    iom_dbg(0, r->len, 0, 0);
+    if (!p->sink) {
+        iom_dbg(1, 0, 0, 0);
         return 0;
+    }
     if (media_c_stream_info(m)->type == 1) {
         if (NV_FAILED(nv_css_get()->Decrypt(r->buf)))
             nv_trace_print(nv_trace_get(), 1, s_css_failed);

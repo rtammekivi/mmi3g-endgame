@@ -78,6 +78,39 @@ void a2dp_dbg_write(const char *line, int n)
     close(fd);
 }
 
+static unsigned int a2dp_stk[8];
+static int a2dp_stk_t;
+
+void a2dp_dbg_stack(int kind, unsigned int n)
+{
+    char line[160];
+    int t;
+    int len;
+
+    if (kind == 0 || kind == 3) {
+        a2dp_stk[kind]++;
+        a2dp_stk[kind + 1] += n;
+    } else
+        a2dp_stk[kind]++;
+    t = time(0);
+    if (t == a2dp_stk_t)
+        return;
+    a2dp_stk_t = t;
+    len = sprintf(line, "t=%d stack pkts=%u bytes=%u nobuf=%u gaps=%u push=%u pbytes=%u pfail=%u starve=%u\n", t,
+                  a2dp_stk[0], a2dp_stk[1], a2dp_stk[2], a2dp_stk[5], a2dp_stk[3], a2dp_stk[4], a2dp_stk[6],
+                  a2dp_stk[7]);
+    a2dp_dbg_write(line, len > 0 ? len : 0);
+}
+
+void a2dp_dbg_ev(int type, int status)
+{
+    char line[64];
+    int len;
+
+    len = sprintf(line, "t=%d avdtp ev=%d status=%d\n", time(0), type, status);
+    a2dp_dbg_write(line, len > 0 ? len : 0);
+}
+
 int a2dp_dbg_cmd(int dcmd, int pid, int tid, int start, int status, char *line)
 {
     int n;

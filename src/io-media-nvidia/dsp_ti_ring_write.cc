@@ -1,6 +1,11 @@
 /* asmtree-cflags: -gcc=q3.3 -O2 -fomit-frame-pointer -frename-registers */
-/* asmtree-syms: puts=0x080452ac malloc=0x08045300 free=0x08045e64 memset=0x08045954 memcpy=0x0804524c */
+/* asmtree-syms: puts=0x080452ac malloc=0x08045300 free=0x08045e64 memset=0x08045954 memcpy=0x0804524c open=0x08045d38 write=0x08045534 close=0x08045e10 time=0x080459d8 sprintf=0x08045aec */
 extern "C" int puts(const char *s);
+extern "C" int open(const char *path, int flags, ...);
+extern "C" int write(int fd, const void *buf, unsigned int n);
+extern "C" int close(int fd);
+extern "C" long time(long *t);
+extern "C" int sprintf(char *buf, const char *fmt, ...);
 extern "C" void *malloc(unsigned int n);
 extern "C" void free(void *p);
 extern "C" void *memset(void *d, int c, unsigned int n);
@@ -150,6 +155,39 @@ void dsp_wait_init(DspWait *t, int a, unsigned int n) __asm__("FUN_08159880");
 int dsp_msg_wait(DspWatch *w, int id, int ctx, DspWait *t) __asm__("FUN_08159640");
 void dsp_sum(const void *p, unsigned int n, char *sum) __asm__("FUN_08159ba0");
 
+static unsigned int iom_cnt[8];
+static long iom_t;
+static unsigned int iom_size;
+static unsigned int iom_used;
+
+extern "C" void iom_dbg(int kind, unsigned int n, unsigned int a, unsigned int b)
+{
+    char line[192];
+    long t;
+    int len;
+    int fd;
+
+    iom_cnt[kind]++;
+    iom_cnt[kind + 4] += n;
+    if (kind >= 2) {
+        iom_size = a;
+        iom_used = b;
+    }
+    t = time(0);
+    if (t == iom_t)
+        return;
+    iom_t = t;
+    len = sprintf(line, "t=%ld in=%u/%u nosink=%u dsp=%u/%u waits=%u size=%u used=%u\n", t, iom_cnt[0], iom_cnt[4],
+                  iom_cnt[1], iom_cnt[2], iom_cnt[6], iom_cnt[3], iom_size, iom_used);
+    if (len <= 0)
+        return;
+    fd = open("/fs/tmpfs/iom_dbg.txt", 01 | 010 | 0400, 0666);
+    if (fd < 0)
+        return;
+    write(fd, line, len);
+    close(fd);
+}
+
 int dsp_ring_write(DspWatch *w, DspCodec *c, unsigned int *pos, const char *src, unsigned int len) __asm__("FUN_081461e0");
 int dsp_ring_write(DspWatch *w, DspCodec *c, unsigned int *pos, const char *src, unsigned int len)
 {
@@ -182,8 +220,10 @@ int dsp_ring_write(DspWatch *w, DspCodec *c, unsigned int *pos, const char *src,
             p += n;
             if (p >= size)
                 p -= size;
+            iom_dbg(2, n, size, used + n);
         } else {
             DspWait t;
+            iom_dbg(3, 0, size, used);
             *s->wrp = p;
             dsp_wait_init(&t, 0, c->ci->x24);
             if (dsp_msg_wait(w, c->id, c->ring.x32, &t) < 0)
