@@ -11,7 +11,7 @@ object @LIBS1B .text 0805e960 0805e960 .rodata 093d2ad0 093d2ad0 .ctors 09a2acdc
 object @ICU .text 089f11d8 089f11d8 .rodata 09728384 09728384 .ctors 09a2db44 09a2db44 .dtors 09a30854 09a30854 .data 09a504f0 09a504f0 .bss 09daa920 09daa920
 object @LIBS2 .text 093ca504 093ca504 .rodata 09a29af4 09a29af4 .ctors 09a2db44 09a2db44 .dtors 09a30854 09a30854 .data 09a6064c 09a6064c .bss 09daa920 09daa920
 object zlib .text 08f4c7e4 08f514c0 .rodata 0992ae14 0992e528 .data 09a5c41c 09a5c458
-object jpeg1 .text 08bc53e0 08bc98d0 .rodata 0979c794 0979c814
+object jpeg1 .text 08bc53e0 08bca5f8 .rodata 0979c794 0979dca4
 object jpeg2 .text 08bca5f8 08bcc198 .rodata 0979dca4 0979ddb0
 object jpeg3 .text 08be8cb0 08be8d80 .rodata 097a0f84 097a10c4
 object jpeg4 .text 08c3772c 08c3af66 .rodata 097a6038 097a6178

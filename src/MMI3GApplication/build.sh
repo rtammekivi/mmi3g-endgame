@@ -75,7 +75,7 @@ done
 { printf 'zlib'; printf ' zlib/%s.o' "${zlib[@]}"; echo; } > members.txt
 mkdir -p jpeg
 cp "$jsrc/jconfig.doc" jpeg/jconfig.h
-jpeg1=(jdapimin jdapistd jdinput jdmarker jdmaster jdmerge jdphuff jdpostct jdsample)
+jpeg1=(jdapimin jdapistd jdinput jdmarker jdmaster jdmerge jdphuff jdpostct jdsample jerror jmemmgr)
 jpeg2=(jmemnobs jquant1 jquant2)
 jpeg3=(jutils)
 jpeg4=(jcomapi jdcoefct jdcolor jddctmgr jdhuff jdmainct jidctflt jidctfst jidctint jidctred)
