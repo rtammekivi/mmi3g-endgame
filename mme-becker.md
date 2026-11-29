@@ -158,16 +158,6 @@ cobjects. "N/M off" counts differing halfwords of the function's M.
 
 ### mss, fs, browse, explore
 
-- mss_bfsrecurse_sync_folder (0816cb80, 3/144 off, appended to `mss_fsrecurse_sync_metadata.c`): both logs are
-  `MME_LOG` and the free is `do { if (path) free(path); } while (0)`, which fixed every register priority. Left: the
-  spilled `rc` store after the `mss_bfsrecurse` call gets reload register r1, the original r2; the spill set is
-  {r1,r2} from the `rc = 6` store. Initializers in declarations, swapping rc and first, `goto` for `else` and a `(void
-  *)` cast had no effect; a struct for ent/first and a volatile rc were much worse.
-  Also unchanged at 3 off: the declaration orders rc/path/size, path/size/rc and rc/size/path, `unsigned` rc or size,
-  `rc = 6` before `first = 1`, an extra `path = 0`, `size` as the call argument, a block-local `r` for the result,
-  `&ent[0]` and `(void *)`/`(int *)` casts on the arguments. reload picks that register round-robin over
-  `spill_regs` (`last_spill_reg` in `allocate_reload_reg`), so the original ran one reload more or fewer between the
-  entry and this store.
 - _mss_bfsrecurse_sync_dir_1 (FUN_0816dcc0, `mss_bfsrecurse` in `mmeint.h`, not started in C): it calls the static
   `how_process_file`, so it belongs at the end of `mss_bfs_sync_pass1.c` (its strings start at 081ffb20). Frame 0x130:
   stat at 0, signature at 0x48, ntfy event at 0x6c, `sql_arg args[3]` at 0x84, limit event at 0xb4, two zeroed

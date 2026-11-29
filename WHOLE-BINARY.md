@@ -3319,6 +3319,10 @@ section 5 hold the earlier ones.
   `return 0` had no label of its own: an early `if (rc == -1) return 0;` instead of `if (rc != -1) { ... } return
   0;`, whose end-of-`if` label lets the copies merge. The tail `if (id == 0) log; else return id; return 0;` then
   keeps `return id` first; `if (id != 0) return id; log; return 0;` gets its arms swapped (mmpl_mk_folder).
+- A spilled variable's reload register one round-robin step off (`r1` for `r2`) with the code otherwise equal: look
+  for a statement whose copy vanished. An error branch with its own `do { if (p) free(p); } while (0); return rc;`
+  (a cleanup macro repeated before each return) folds into the shared tail, yet its reload of `rc` still advances
+  `last_spill_reg` (mss_bfsrecurse_sync_folder).
 
 ### GCC 3.3.5 `-frename-registers` (io-media-nvidia)
 
