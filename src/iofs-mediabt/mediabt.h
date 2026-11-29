@@ -304,7 +304,7 @@ struct media_role {
 struct media_device {
 	const char				*name;
 	int						type;
-	int						next;
+	struct media_device		*next;
 	struct media_device		*prev;
 };
 

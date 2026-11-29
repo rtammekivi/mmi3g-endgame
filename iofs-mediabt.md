@@ -76,6 +76,10 @@ Boundaries read from literals that `.rodata` holds twice, from `@GOTOFF` calls a
 
 ## In C
 
+Of the `gcfstub.c` unit only `addDevice` (96f4), `string2Enum` (9790) and `mediaBt_BrowseFolder` (f108) are still
+asm (see "Not matched yet"); its variables and tables stay in the asm units until those three are in.
+
+
 - `responses.c`: `processMediaCtrl_GetMediaPlayers`, `_SendCommand`, `_GetConnectionState`, `_GetMediaState`.
 - `streaminfo.c`: `processMediaCtrl_ListPlayerSettingAttributes`, `processMediaCtrl_ListPlayerSettingValues`,
   `str2AInterface`, `processMediaCtrl_GetStreamInfo`. `channelinfo.c`: `processMediaCtrl_GetStreamChannelInfo`.
@@ -252,6 +256,16 @@ Verified (the functions are in C):
     is copied with `strncpy(buf, id, size)`, one longer than `size` gives 5 (`string buffer too small`).
   - `mediaBt_BrowseFolderCreateMsg(dev, scope, start, num, text)`: `_GetItemList scope=<scope2GCF(scope)>
     start_item_num=<start> num_items=<num>`.
+  - `mediaBt_BrowseFolder(dev, entries, scope, offset, count, &n, &more)` (from `browsefolder.c`, the original's
+    instructions): that message; the answer needs `uid_counter` (integer, stored at `dev + 0x218`) and the list
+    `item_list`. Per element `item_type` (identifier: `MEDIA_ITEM_TYPE_FOLDER` 0, `MEDIA` 1, `PLAYER` 2 through
+    `string2Enum`), `item_name` and `uid` (strings); an element with a missing or wrong field is logged, makes the
+    result 5 and still takes an entry slot. Entry `i` of the caller's array is 12 bytes: `+0` the uid, copied
+    into a 5000-byte block of the device's `uid_strings` list (a new block when the newest has less room than the
+    string; a failed `malloc` gives a null uid), `+4` the mode 0x416d for a folder and 0x8124 for anything else,
+    `+8` the name, copied into `pTempFileNameBuffer` (0x4000 bytes shared by all devices, filled from its start on
+    every call; the loop ends when a name does not fit). `*n` is the number of elements walked, `more` is never
+    written, and nothing bounds `i` by `count`.
 
 - `iofsmediabt_sendcmdGCF(dev, cmd, data, nbytes)` is `send_CMD(dev, cmd, data, nbytes, 1)`: 0, or -1 after
   logging `iofsmediabt: error, dcmd %08X returned %d` at level 5.
@@ -544,15 +558,21 @@ Read from asm or from near-miss C (the driver unit):
   entry pointers of strength reduction), so in the original `item` either was numbered behind the loop pass's
   pseudos or held a hard register after global allocation and lost it in reload. Ruled out: the cursor set in the
   `for` head or in a `while`, `i++` before `item = item->next`, `item->value` kept in a local, `tmp` set before
-  `item`.
+  `item`, the entry array without a local pointer, an `end = tmp + len` local, the mode as `?:`. Global
+  allocation is not close to giving `item` a register: the loop lies behind eight unlikely branches, so every
+  reference there weighs 1 and `item` (8 references over 229 instructions) ranks far below the literal copies that
+  take r8 inside the loop (4 references over 20); r13 holds the entry array until the loop's preheader, behind the
+  cursor's first assignment.
 - `addDevice` (96f4) and `string2Enum` (9790), both in `adddevice.c`, same sizes as the original:
   - `addDevice`: two loads swapped. `lastDevice->next = typeRes` loads `lastDevice` before `typeRes` in the original;
     ours loads the right side first as in the line before it (`typeRes->prev = lastDevice`, where both agree). An
-    `int` or `void *` field, a cast and `typeRes->prev->next` were tried.
+    `int` or `void *` field, a cast, `typeRes->prev->next`, `lastDevice = lastDevice->next = typeRes` and a comma
+    expression were tried; no single optimisation flag changes the order.
   - `string2Enum`: with `if (cond) do { } while (cond);` over `table[i]` everything is in place but the entry test's
     branch, which takes `mov r9,r0` from its target into the delay slot (`bt.s`), where the original keeps a plain
     `bt` to that instruction. A `while` over `table[i]` leaves the branch alone but copies the entry test's `negc`
-    result into r0 through another register.
+    result into r0 through another register. Also tried: an early `return 4`, the null test inverted, `i`
+    declared before `ret`, the pointer walked instead of an index.
 - `iofsmediabt_mount` (9170, 1412 bytes; `mount.c` gives 1412 with 23 words different, all register choices in two
   blocks). Its object would be `object mount .text 00009170 000096f4 .rodata 00014150 000143dc .data.rel.ro.local
   00018960 000189a8` with the strings line `mount 13100 "device"` (the help table's first entry is the literal

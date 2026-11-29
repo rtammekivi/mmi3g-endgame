@@ -66,8 +66,8 @@ ld 2.18 through `tools/linkso.py`. Harman's code (`gcfstub.c`, the driver callba
 -fPIC -frename-registers -fno-gcse -fno-regmove -fno-strict-aliasing -fno-rerun-cse-after-loop
 -fno-optimize-sibling-calls`, the mediafs template units the same with sibling calls. Convert a run of adjacent
 functions per C object (`tools/unitext.py` for the statics and literals of the unit that are still asm), the
-`mediaBt_*` calls and the mediafs callbacks first, and join the objects of a unit into one file once the unit is
-complete. `iofs-mediabt.md` has the unit map and what was tried.
+mediafs callbacks and the driver unit next, and join the objects of a unit into one file once the unit is
+complete. `gcfstub.c` is in C but for three functions. `iofs-mediabt.md` has the unit map and what was tried.
 
 ## Parked functions in otherwise finished binaries
 

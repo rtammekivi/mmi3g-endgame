@@ -7,7 +7,7 @@ int addDevice(char *name, int type)
 	typeRes->type = type;
 	typeRes->next = 0;
 	typeRes->prev = lastDevice;
-	lastDevice->next = (int)typeRes;
+	lastDevice->next = typeRes;
 	lastDevice = typeRes;
 }
 
