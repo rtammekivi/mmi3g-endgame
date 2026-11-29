@@ -350,4 +350,5 @@ cobjects. "N/M off" counts differing halfwords of the function's M.
 - qdb_parameters (08112700, 12/128 off, `src/qdb/qdb_parameters.c`, not in the cobjects): the original has `hdl` in
   r10 and `new` in r9, ours the other way round. 2.95's global-alloc priority puts `hdl` (8 refs over 137 insns)
   ahead of `new` (4 over 61); the original needs `new` first. Tried declaration order, a separate return-value local,
-  `new` reusing `flags`, building `new` with `|=`, four `oflag` forms, `-O` and `-O2`: same or worse.
+  `new` reusing `flags`, building `new` with `|=`, four `oflag` forms, a local copy of `hdl` (propagated away),
+  `do { } while (0)` around parts of the body, `-O` and `-O2`: same or worse.
