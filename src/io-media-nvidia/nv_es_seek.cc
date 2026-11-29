@@ -48,8 +48,8 @@ struct NvEsLock {
     unsigned size;
 };
 
-int nv_es_seek(NvEsDemux *d, long long t, long long *out) __asm__("FUN_08121da0");
-int nv_es_seek(NvEsDemux *d, long long t, long long *out)
+int nv_es_seek(NvEsDemux *const d, long long t, long long *out) __asm__("FUN_08121da0");
+int nv_es_seek(NvEsDemux *const d, long long t, long long *out)
 {
     if (out)
         *out = -1LL;

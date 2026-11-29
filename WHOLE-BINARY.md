@@ -3354,7 +3354,14 @@ and its choices say what the source was.
 - Before chasing the rotation, diff the end of the function: a value the original keeps in a call-saved register
   but ours stores to a parameter's frame slot is regmove reusing the parameter's dying pseudo as an add's
   destination (`-dN`: "Fixed operand 1 of insn N"). A `T *const` parameter (unchanging pseudo) blocks that, and the
-  whole allocation shifts back (`FUN_080f5400`).
+  whole allocation shifts back (`FUN_080f5400`). The same goes for a parameter kept in a call-saved register: an
+  `add #N` in place on it before its last use, where the original copies it to a scratch register first, or two
+  parameters in each other's registers, is fixed by `T *const` (`nv_asf_codec_name.cc`, `dvd_auth_title.cc`).
+  Trying it on every pointer parameter is cheap and worth doing first.
+- Two call-saved pseudos in each other's registers (`m` in r10, `r` in r9) follow global's priority, which weighs
+  refs by block frequency: a pseudo used mostly inside an `if` body loses to one used mostly at entry when the body
+  is unlikely. A `__builtin_expect(x, 0)` on the right operand of the condition (`err >= 0 &&
+  __builtin_expect(p->sink != 0, 0)`) swaps them; check that the block layout still matches (`mpgdec_configure.cc`).
 - A pseudo that can't get the hard register the original gave it is often in a hard-register conflict. Local-alloc
   pseudos count as hard registers in global's conflict list (`-dg` top: `;; N conflicts: ... 0 1 4`). An `int` callee
   whose address local-alloc put in r0 while a value is live keeps that value out of r0. Making the callee `void`

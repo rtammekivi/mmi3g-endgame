@@ -5,11 +5,6 @@ struct NvGuid {
     unsigned char b[16];
 };
 
-struct NvWStr {
-    const unsigned short *p;
-    unsigned n;
-};
-
 template <class T> static inline void NvRead(const unsigned char *&p, T &v, unsigned n = sizeof(T))
 {
     v = 0;
@@ -17,45 +12,20 @@ template <class T> static inline void NvRead(const unsigned char *&p, T &v, unsi
         v |= *p++ << s;
 }
 
-struct NvAsfCodecName {
+struct NvAsfGuidName {
     char pad0[36];
     NvGuid guid;
     unsigned short len;
     const unsigned short *name;
 };
 
-struct NvAsfGuidData {
-    char pad0[36];
-    NvGuid guid;
-    unsigned len;
-    const unsigned char *data;
-};
-
-struct NvAsfContentDesc {
-    char pad0[36];
-    unsigned short title_len;
-    unsigned short author_len;
-    unsigned short copyright_len;
-    unsigned short desc_len;
-    unsigned short rating_len;
-    NvWStr title;
-    NvWStr author;
-    NvWStr copyright;
-    NvWStr desc;
-    NvWStr rating;
-};
-
 struct CNvAsfParser {
     char pad0[36];
     const unsigned char *cur;
-    void *alloc;
 
     int Need(unsigned n, int f) __asm__("FUN_0811fae0");
-    int Alloc(unsigned n) __asm__("FUN_0811fa80");
     int ReadGuid(NvGuid *g) __asm__("FUN_081202c0");
-    int ReadBytes(unsigned n, const unsigned char **p) __asm__("FUN_0811fd80");
     int ReadWChars(unsigned n, const unsigned short **p) __asm__("FUN_0811fe60");
-    int ReadWStr(unsigned n, NvWStr *s) __asm__("FUN_081201e0");
     template <class T> int Read(T &v)
     {
         int r = Need(sizeof(T), 0);
@@ -64,12 +34,10 @@ struct CNvAsfParser {
         NvRead(cur, v);
         return 0;
     }
-    int CodecName(NvAsfCodecName *o) __asm__("FUN_0811aec0");
-    int GuidData(NvAsfGuidData *o) __asm__("FUN_0811af80");
-    int ContentDesc(NvAsfContentDesc *o) __asm__("FUN_0811b040");
+    int GuidName(NvAsfGuidName *o) __asm__("FUN_0811c6a0");
 };
 
-int CNvAsfParser::CodecName(NvAsfCodecName *o)
+int CNvAsfParser::GuidName(NvAsfGuidName *const o)
 {
     int r = ReadGuid(&o->guid);
     if (NV_FAILED(r) || r == 1)

@@ -340,6 +340,7 @@
 080c9140 src/io-media-nvidia/dvd_title_key.cc
 080c92a0 src/io-media-nvidia/dvd_atapi.cc
 080c97e0 src/io-media-nvidia/dvd_scramble.cc
+080c9920 src/io-media-nvidia/dvd_auth_title.cc
 080c9a60 src/io-media-nvidia/dvd_auth.cc
 080ca220 src/io-media-nvidia/dvd_atapi_close.cc
 080ca3e0 src/io-media-nvidia/dvd_atapi_reset.cc
@@ -378,6 +379,7 @@
 080d3ae0 src/io-media-nvidia/nv_codec_ops.cc
 080d44e0 src/io-media-nvidia/wmvdec_time_config.cc
 080d4920 src/io-media-nvidia/wmvdec_tcf.cc
+080d4ce0 src/io-media-nvidia/mpgdec_configure.cc
 080d4dc0 src/io-media-nvidia/mpgdec_set_time.cc
 080d5500 src/io-media-nvidia/h264dec_set_time.cc
 080d55a0 src/io-media-nvidia/h264dec_configure.cc
@@ -553,10 +555,14 @@
 081198c0 src/io-media-nvidia/nv_asf_audio_fmt.cc
 08119b40 src/io-media-nvidia/nv_asf_type_data.cc
 0811a500 src/io-media-nvidia/nv_asf_codec_list.cc
+0811aec0 src/io-media-nvidia/nv_asf_codec_name.cc
 0811af80 src/io-media-nvidia/nv_asf_guid_data.cc
+0811b040 src/io-media-nvidia/nv_asf_content_desc.cc
 0811ba40 src/io-media-nvidia/nv_asf_content_enc.cc
 0811bc20 src/io-media-nvidia/nv_asf_obj_bytes.cc
+0811c6a0 src/io-media-nvidia/nv_asf_guid_name.cc
 0811c760 src/io-media-nvidia/nv_asf_obj_records.cc
+0811ca20 src/io-media-nvidia/nv_asf_guid_name2.cc
 0811cb80 src/io-media-nvidia/nv_asf_langs.cc
 0811d6a0 src/io-media-nvidia/nv_asf_obj_lists.cc
 0811e200 src/io-media-nvidia/nv_asf_data_obj.cc
@@ -569,6 +575,7 @@
 08120aa0 src/io-media-nvidia/nv_es_info.cc
 08120ea0 src/io-media-nvidia/nv_es_demux_open.cc
 08121260 src/io-media-nvidia/nv_es_demux_reset.cc
+08121da0 src/io-media-nvidia/nv_es_seek.cc
 08121e80 src/io-media-nvidia/nv_es_demux.cc
 081224c0 src/io-media-nvidia/nv_mpeg_ps_parser_open.cc
 08122680 src/io-media-nvidia/nv_mpeg_ps_parser_reset.cc

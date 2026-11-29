@@ -39,7 +39,7 @@ int css_bus_key(DvdCss *c, int variant, unsigned char *keys, DvdKey *bus_key) __
 int dvd_find_variant(DvdDrive *d, unsigned char *chal, unsigned char *key1, int *variant) __asm__("FUN_080c9b20");
 
 int dvd_auth_title(DvdDrive *d) __asm__("FUN_080c9920");
-int dvd_auth_title(DvdDrive *d)
+int dvd_auth_title(DvdDrive *const d)
 {
     unsigned char chal[10];
     unsigned char key1[5];
