@@ -378,6 +378,7 @@
 080d3ae0 src/io-media-nvidia/nv_codec_ops.cc
 080d44e0 src/io-media-nvidia/wmvdec_time_config.cc
 080d4920 src/io-media-nvidia/wmvdec_tcf.cc
+080d4ce0 src/io-media-nvidia/mpgdec_configure.cc
 080d4dc0 src/io-media-nvidia/mpgdec_set_time.cc
 080d5500 src/io-media-nvidia/h264dec_set_time.cc
 080d55a0 src/io-media-nvidia/h264dec_configure.cc

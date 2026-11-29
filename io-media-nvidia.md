@@ -306,9 +306,8 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
 - Video decoder classes (`nv_codec_ops.cc`, `mpgdec_set_time.cc`) share a priv block at 0x97c: name, codec string,
   res, sink 0x988, notify, id, and for WMV buf 0x994 and len 0x998. A mutex tcf hides 0x40 after each trace tcf.
   The this-adjust and vcall thunks after 0x80d3d60 and 0x80d4980 need the real hierarchy with virtual bases.
-- `FUN_080d4ce0` (MPEG configure, `src/io-media-nvidia/park/mpgdec_configure.cc`): `m` and `r` swap r9/r10; the
-  interlace `switch` needs explicit cases 0, 1 and default. Declaration moves, locals, early return, an
-  always_inline member and real virtuals don't help.
+- MPEG configure (`mpgdec_configure.cc`): the interlace `switch` needs explicit cases 0, 1 and default, and the sink
+  test `__builtin_expect(p->sink != 0, 0)`, which puts `m` in r9 ahead of `r`.
 - `FUN_080d6800` (WMA configure, `src/io-media-nvidia/park/wmadec_configure.cc`): with `__restrict__` short
   copies as in `lpcmdec_configure.cc` (x8 plain, x14 through a restrict destination, then x12 through restrict
   source and destination) two lines are left: the x8 store comes before the x12 load in the original. The 96
