@@ -665,6 +665,9 @@ the old-SDK one (test-dev-nvram, ipc-test).
    - A byte of a struct array field loaded above a store to another field of the same struct is a component ref
      (`s.a[2]`): alias analysis proves them apart and sched2 hoists it. Read through a pointer
      (`GET16(&s.a[2], 0)`) and it stays after the store.
+   - A word store to one global that sched2 issues among byte stores to another global array, where the original
+     keeps it after them, means the bytes go through a pointer assigned right before them (`b = buf; b[0] = ...`);
+     the array itself lets MEM_EXPR prove them apart (btmgr_writeSupervisionTimeout).
    - A value built straight into `r5`/`r6` and never used locally is one more call argument than the prototype has. It
      may not show at all: a pseudo already in `r4` at an argument-less call (`bsrf; nop`) is an argument too, and its
      `r4` preference shifts the neighbours' registers (`bssSendDone(transport.txPacket)`). A local the original keeps

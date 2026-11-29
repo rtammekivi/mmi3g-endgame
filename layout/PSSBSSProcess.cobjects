@@ -4117,6 +4117,7 @@
 08200ebc src/PSSBSSProcess/bt_cfgGetString.c
 08200f2c src/PSSBSSProcess/bt_addrClear.c
 08200f48 src/PSSBSSProcess/bt_isValidUtf8.c
+08200fc4 src/PSSBSSProcess/btmgr_writeSupervisionTimeout.c
 08201044 src/PSSBSSProcess/bt_evToState.c
 08201074 src/PSSBSSProcess/btmgr_devAdd.c
 082010f0 src/PSSBSSProcess/btmgr_devFind.c

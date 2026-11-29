@@ -576,9 +576,6 @@ noted. Halfword and line counts are the size of the difference.
   more off.
 - obex_chSendFinal (081e4a64, 1 instruction: an `extu.b` of `op` the original keeps), obex_chLimit (081e4ba4: the
   original reloads the flags byte for each test).
-- btmgr_writeSupervisionTimeout (08200fc4, 1 instruction): the `req.buf` store is scheduled before the last buffer
-  byte's `shad` instead of after the `add #32` for the opcode. Store order, `handle` type, a local buffer pointer and
-  one struct for request plus buffer did not move it.
 - btmgr_disconnect (082024e8): the original uses five call-saved registers, `reason` r8 and `lnk` r9; ours puts `lnk`
   into r8 once `reason` is dead after the switch (four registers). One `reg` variable for both the release argument
   and the drop gives five registers but turns the argument into `movt`/`neg`/`and` and swaps `lnk`/`reg`.
