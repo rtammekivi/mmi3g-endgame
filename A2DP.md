@@ -112,10 +112,8 @@ Found by reading the code paths of a2dp_1; none has been seen on the car. Drop a
    `AbstractMultiMediaContent.play()` returns when the audio isn't established.
    - The only retry is `SourceListener.updatePlaybackState`: state 1 calls `play()` once, states 4-7 only while the
      audio is audible (up to 5 tries).
-   - `AudioStreamContent.enableControls()` is empty, so `AbstractMediaSource.enableContentControls()` does not
-     start playback when the audio becomes audible.
-   - If the native state update comes before c21, nothing calls `play()` again: Bluetooth screen, no sound.
-   - Fix if seen: `enableControls()` calls `play()` for source 11.
+   - `AudioStreamContent.enableControls()` now calls `play()` for source 11, and `audioEstablished`/`audioAudible`
+     call it too, so this should no longer stall.
 2. **Play needs AVRCP (stock).** `wms_open` sends `0x514`; `MediaRm_io_devctl` answers 89 unless `state == 1` and
    the `rcHandle` from the connection-state event is set. `MmStart` then fails and `nv_track_open` returns -1. A
    phone without AVRCP, or a play before the HMI's AVRCP connect is done, gives no audio.
@@ -1327,6 +1325,8 @@ Card 1098:
      `ts`). No audio: `a2dp_nopts`, then `a2dp_pts0`, then the two of step 3, one at a time. `rm` them all after.
   5. Skip a track from the MMI and from the phone (`trackchg`, `meta` lines, the screen text), the Sound key, then
      phone Bluetooth off and on once (`connev`, `conn48`, `swrite`, `iocb` lines).
+  6. HMI: after the phone's Bluetooth comes back on the Bluetooth screen, audio returns without touching the MMI and
+     the screen is not left muted; a track skipped on the phone changes title, artist and album on the screen.
 - Second audit (2026-11-29) agrees that `set_speed(1.0f)` now reaches `nvTiAVSyncSetSpeed` (command 25, a = 4),
   that nothing sets it back, and that every changed function has its patch line. It also notes `nv_track_speed`
   never reaches FileAudio for this graph, so an MME pause leaves the DSP running until the phone stops sending.
@@ -1365,10 +1365,19 @@ only, one `CPMMEDirectedSyncDetailTr` (the CDC's `nowplaying` detail query, ctor
 `0x096257ec`) on the folder controller's DMS facade (`m_folderCtrl + 0x408`) and keeps it in the default
 controller's `m_8`, which only `setActive` wrote and nothing read (`setActive` is now empty). Its vtable copy wraps
 the result handler (`FUN_087cd438`, slot 5) and answers `responseTrackInfo` from the parsed row on every delivery,
-whatever the entry id, while Bluetooth is the active medium. `AudioStreamContent` requests it on activation and on
-`responseDetailInfo` sets `trackNameLabel` (cluster) and `ipodTitleLabel` (20126): title, artist and album on three
+whatever the entry id, while Bluetooth is the active medium. `AudioStreamContent` requests it on activation and
+whenever the play position reports a new entry id, and on `responseDetailInfo` sets `trackNameLabel` (cluster) and `ipodTitleLabel` (20126): title, artist and album on three
 lines ("-" when empty). Without a title, and for other AUX sources, it holds text 27193. Unconfirmed: that the
 DMS re-runs the live query when `mmetemp.nowplaying` changes, and that the phone sends AVRCP 1.3 metadata.
+
+Reconnect and track change in the HMI, as 3G+ `BluetoothSource` does it (3G High has no native A2DP resume, so
+play comes from Java): when the Bluetooth slot comes back while source 11 is active and the content type stays 7,
+`ExternalSource.updateMediaList` re-activates the content (`contentTypeChanged`), so `AudioStreamContent.activate`
+plays and requests the track again. `ExternalSource.updateActiveMedia` demutes source 11 when it has no error and
+the audio is muted. `AudioStreamContent.enableControls` plays for source 11, and `updatePlayPosition` keeps
+`currentTrackID` and requests the detail info when it changes. As on 3G+, nothing plays after a skip. Not done: the
+3G+ `updateCapabilities` handling (no detail info: fixed text, no requests), since what our DSI reports as
+`isDetailInfos` for the streaming controller is unread and a false would hide the metadata.
 
 The stack's SDP records (`avrc_sdpAdd`) said AVRCP 1.0 although it implements the 1.3 PDUs on both sides
 (`avctp_vendorCmd`, `avrcp_conn*`); they now say 1.3 (`0x0103`), so phones that gate metadata on the version send
@@ -1386,7 +1395,7 @@ connection. Not seen on the car yet what Bluetooth on c20 gets.
 
 - **Phone-side stop/restart and disconnect:** `a2dp_status_thread.c:116-125` still has the dead `c->state == 1`
   branch inside `state != c->state` / `state == 1`, and does not tear down on BT disconnect.
-- **Java HMI edge cases:** `AudioStreamContent.java` leaves `enableControls()` empty, skips `super.deactivate()`
+- **Java HMI edge cases:** `AudioStreamContent.java` skips `super.deactivate()`
   in `deactivate()`, and `BtKeys.keyReleased` does not check `audioMgr.isStandbyMuted()`; FF/REW is unwired
   (`nVAudio_send_command` only accepts cmd `0`/`1`); `ExternalSource.java:59` still sets `DEFAULT_CONTENT = 1`
   for source 11 until slot type 13 loads.
