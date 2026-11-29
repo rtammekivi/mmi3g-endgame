@@ -104,8 +104,13 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   r5, and sums `(a + 8) + b`; every order of the `p`/`data`/`value` locals, `(char *)(p + 1)` and `sizeof + p->a +
   p->b` against `p->b + (a + 8)` gives the data pointer r0 and the sum `(b + 8) + a`. The `ops` stack argument is
   loaded at entry into r9, which `struct dev_ops *f = ops;` reproduces.
-- `FUN_08079780` and `FUN_08079e60` (graph devctl metadata get/set, 0x2a0 and 0x130 byte frames with UTF-8
-  conversion of 16 string slots): not tried yet.
+- `FUN_08079780` (graph devctl metadata get, `src/io-media-nvidia/park/graph_md_get.c`, goes at the start of
+  `graph_devctl_misc.c`): flow, frame and spill slots match. The frame is one struct (header, wide strings, `iov[49]`,
+  lengths, UTF-8 pointers) and the spill slots follow the declaration order `f, d, name, h, buf, k, total, mask`.
+  Left: scratch registers (bit index r3 and flags r6 in the original, r7/r3 in ours, the zero for `buf` in r6),
+  `&iov[k]` built as `k * 8 + fp + 88` instead of `@(r0,r14)`, the table loop's `t->max` reload, and the second
+  half not checked yet. A block-scoped `b = t->bit`, `t->bit` used directly and `unsigned short b` don't change the
+  scratch registers.
 - `FUN_0807ada0` (reader reply, iov gather over the read block chain, `src/io-media-nvidia/park/reader_reply.c`):
   same blocks and branches, registers permuted from the start (`rcvid` r12 for r13, the block r6 for r4, the
   hoisted `-8` r11 for r12). Two `mov #0` in the inner loop (`iov->len = 0` and `off = 0` in r0 and r5) suggest
@@ -142,7 +147,9 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
 - `FUN_08084800` (event graph filter removal, `src/io-media-nvidia/park/ev_graph_remove.c`, 2.95 `-O2`): identical
   but for the filter index (`ev_id_index`, r9 in the original) and the node index (`ev_node_index`, r10) swapping
   registers. Declaration order, initialisers, a comma expression for both calls and nesting the body under
-  `if (i >= 0)` don't change it. The event loop needs `j++` at the top of the body to match.
+  `if (i >= 0)` don't change it. The event loop needs `j++` at the top of the body to match. In ours `k` outranks
+  `i` (10 references over 181 insns against 8 over 249); `i++` apart from the test, `g->count - k`, `n - i`,
+  `return i == -1 ? 22 : 0`, calling `ev_node_index` first and a result variable for the 22 don't flip it.
 - `MmIterateChannels` (`src/io-media-nvidia/park/mm_channel_iterate.c`): cross-jumping. The original sends the
   `type == 1` arm into the `type == 2` arm's `jsr AoGetInterface`; ours keeps both calls. `else return 0`,
   `else ops = 0`, `goto none`, a `switch`, a ternary between the two calls and a `void *` result don't merge them.
@@ -185,9 +192,6 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   r3, loads the `lseek` address before the argument moves, tests the flags with `mov #5,r1; and r1,r2` (ours `and
   #5,r0`) and copies the result into r5:r6. Other flag tests, one return, an int result and a `whence` copy don't
   help; bitfields force a long load.
-- `FUN_0808f060` (stream reader seek, `src/io-media-nvidia/park/stream_reader_seek.c`): instructions match; `a`/`b`
-  (r10/r11 in the original) and `pos` (r12/r13) swap. An unused r7 parameter, `pos` as two ints, a `pos` copy,
-  declaration or assignment order, `register`, `o->ch` in the call and `+ 0` on the arguments don't help.
 - `FUN_0808b920` (CDDA read loop with retries, `src/io-media-nvidia/park/cdda_streamer_read.c`): the original keeps
   `lba` in r13 and spills `nsectors` to @16; ours spills `lba` and keeps `nsectors` in r12, a 48 vs 44 byte frame.
   `mtx`/`cam` locals, `register`, declaration order and forms of the min don't help.
