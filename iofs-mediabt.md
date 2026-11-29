@@ -292,7 +292,7 @@ Read from asm (the `str2*` tables, the driver unit):
   - `INFO_STREAM`: command 18 (`_GetStreamInfo`) into a 20-byte structure that is copied to the caller; 48 on
     failure.
   - `SONG`, `ALBUM`, `ARTIST`, `GENRE`, `TRACK_NUM`, `DURATION`: `iofsmediabt_getItemAttr` (61b0, command 17) and
-    the field of the 0x7d8-byte answer, through `straddstr`; `DURATION` is `atoi` of the duration string. 48 on
+    the field of its answer, through `straddstr`; `DURATION` is `atoi` of the duration string. 48 on
     failure.
   - `PLAYBACK_STATUS` (0x40 bytes, cleared first): `+0` flags, `+4` state, `+8` speed from the media state (0
     unknown: 1, 1000, 0 and the log `state is unknown!`; 1 playing: 1, 1000, 0; 2 paused: 2, 0, 0; 3 stopped: 0, 0,
@@ -303,8 +303,8 @@ Read from asm (the `str2*` tables, the driver unit):
 - The options (`iofsmediabt_mount`, 9170, read from asm): the state is `calloc(1, 0x908)`; four devices from
   `iofsmediabt_devio_alloc` get the callbacks readdir 5d90, 6194, devctl 6b7c, info 5b84, timer 8900, test 912c and
   6024, their slot number at 0xc4 and the mount name `/fs/avrcp<n>`; defaults `device` = `strdup("/dev/wms/player1")`,
-  `poll` (0x880) = 1000, `rcount` (0x884) = -1, `browsed` = -1, `conn_changed` = 1 (so the first tick runs the
-  connection check). `getsubopt` tokens: `use` (prints the help, 44), `device=<path>` (`snprintf(device, 4,
+  `poll` (0x880) = 1000, `rcount` (0x884) = -1, the unit at 0x5c = -1, `connected` = 1 and `conn_changed` = 1 (so
+  the first tick runs the connection check, whose `_GetConnectionState` answer clears `connected` again). `getsubopt` tokens: `use` (prints the help, 44), `device=<path>` (`snprintf(device, 4,
   value)`: only three characters of the value arrive; without a value 22), `verbose[=n]` (`strtosize`, a short at
   0x8f0), `poll=<n>` (`strtosize(value, 0, 1, 60)` to 0x880), `mount=<path>` (`strdup` to 0x8f4, default
   `/fs/avrcp%#`), `rcount=<n>` (to 0x884), `events` (0x8a0 = 1, enables `DCMD_MEDIA_READ_EVENTS`). Then the two
