@@ -2404,6 +2404,9 @@ section 5 hold the earlier ones.
   and different types schedule freely. Make the fields `void *` or `int` until the order fits
   (DataAccess_VCardParserInit, DataAccess_BssFBusReadCB). An indirect call's target register (`jsr @r0` against
   `@r2`) can follow from the function pointer's return type: `int (*)()` instead of `void (*)()`.
+- A single-bit flag test kept as `mov.w #0x800,r1; tst r1,r2` where `flags & 0x800` gives `shld #-11; and #1`
+  takes the mask from a local (`unsigned int mask = 0x800; ... flags & mask`): fold rewrites a constant power-of-two
+  test into the shift, and a mask in a local is folded only later in RTL (sVCardDyn_BssOppServerPushComplete_EvntCB).
 - A field tested into r4 just before an indirect call that sets no arguments is that call's argument: the test
   load landed in r4 because the value is passed (`m->PDIParser_Reset(m->pdiParser)`, DataAccess_PDIParser_DeInit).
 - A table search whose key is loaded once before the loop is an inline helper taking the key by value; written

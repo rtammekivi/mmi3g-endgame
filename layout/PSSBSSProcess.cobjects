@@ -40,7 +40,11 @@
 080504b4 src/PSSBSSProcess/sVCard_Common_EvntCB.c
 08050584 src/PSSBSSProcess/sVCard_Reset_CtrlCB.c
 080505e0 src/PSSBSSProcess/sVCard_Common_AbortCB.c
+0805075c src/PSSBSSProcess/sVCard_SetEventDest_SysCallCB.c
+080508a0 src/PSSBSSProcess/sVCard_RecvAccept_SysCallCB.c
 08050a00 src/PSSBSSProcess/sVCard_RecvAbort_SysCallCB.c
+08051328 src/PSSBSSProcess/sVCard_SendPutData_SysCallCB.c
+080515ec src/PSSBSSProcess/sVCard_SendInfo_SysCallCB.c
 0805193c src/PSSBSSProcess/sVCard_BssOppClientDisconnected_EvntCB.c
 08051a00 src/PSSBSSProcess/RingBuf.c
 08052fc0 src/PSSBSSProcess/PB_GcfMsgMgr_Event_StartupCB.c
@@ -174,6 +178,7 @@
 0806c5c4 src/PSSBSSProcess/sOA_GetStatus_SysCallCB.c
 0806c6e0 src/PSSBSSProcess/sOA_GetStatus_SysCallResp.c
 0806c7f0 src/PSSBSSProcess/sOA_GetStatus_GcfMsgMgrCB.c
+0806cd04 src/PSSBSSProcess/sOA_SQLExecute_GcfMsgMgrCB.c
 0806cdf4 src/PSSBSSProcess/sOA_CmplxType_GetAll_SysCallCB.c
 0806d0d8 src/PSSBSSProcess/sOA_CmplxType_GetAll_GcfMsgMgrCB.c
 0806d19c src/PSSBSSProcess/sOA_CmplxType_GetFields_SysCallCB.c
@@ -432,8 +437,11 @@
 08098794 src/PSSBSSProcess/sSMS_Reset_CtrlCB.c
 080987f0 src/PSSBSSProcess/sSMS_Common_AbortCB.c
 08098e40 src/PSSBSSProcess/SMS_Write_SysCallResp.c
+08098ee8 src/PSSBSSProcess/sSMS_Write_SysCallCB.c
 08099020 src/PSSBSSProcess/SMS_WriteSCA_SysCallResp.c
+080990c8 src/PSSBSSProcess/sSMS_WriteSCA_SysCallCB.c
 08099240 src/PSSBSSProcess/SMS_Send_SysCallResp.c
+08099310 src/PSSBSSProcess/sSMS_Send_SysCallCB.c
 0809944c src/PSSBSSProcess/SMS_ReadSCA_SysCallResp.c
 08099548 src/PSSBSSProcess/sSMS_ReadSCA_SysCallCB.c
 080997e8 src/PSSBSSProcess/sSMS_Download_SysCallCB.c
@@ -445,6 +453,8 @@
 0809a95c src/PSSBSSProcess/sSMS_GetMemState_SysCallCB.c
 0809acf4 src/PSSBSSProcess/sSMS_PhoneSMSMemState_EvntCB.c
 0809bb4c src/PSSBSSProcess/sVCardDyn_ParserDeInit.c
+0809bbcc src/PSSBSSProcess/VCardDyn_GcfMsgMgr_Event_BssOppServerPushCompleteCB.c
+0809bcd0 src/PSSBSSProcess/VCardDyn_GcfMsgMgr_Event_BssOppServerPushAbortedCB.c
 0809be24 src/PSSBSSProcess/VCardDyn_GcfMsgMgr_Call_SetDevGroupCB.c
 0809c200 src/PSSBSSProcess/sVCardDyn_ClearMsgQueue.c
 0809d1e4 src/PSSBSSProcess/VCardDyn_GcfMsgMgr_Call_SendCB.c
@@ -493,9 +503,14 @@
 080a113c src/PSSBSSProcess/sVCardDyn_Common_RespCB.c
 080a1198 src/PSSBSSProcess/sVCardDyn_Reset_CtrlCB.c
 080a11f4 src/PSSBSSProcess/sVCardDyn_Common_AbortCB.c
+080a126c src/PSSBSSProcess/sVCardDyn_BssOppServerPushStart_EvntCB.c
+080a13f0 src/PSSBSSProcess/sVCardDyn_BssOppServerPushData_EvntCB.c
+080a1548 src/PSSBSSProcess/sVCardDyn_BssOppServerPushComplete_EvntCB.c
+080a161c src/PSSBSSProcess/sVCardDyn_BssOppServerPushAborted_EvntCB.c
 080a1b9c src/PSSBSSProcess/sVCardDyn_SetDevGroup_SysCallCB.c
 080a1cf4 src/PSSBSSProcess/sVCardDyn_GetAvailableStorage_SysCallCB.c
 080a1e1c src/PSSBSSProcess/VCardDyn_GetAvailableStorage_SysCallResp.c
+080a1ef8 src/PSSBSSProcess/sVCardDyn_BssOppServerDisconnected_EvntCB.c
 080a2238 src/PSSBSSProcess/sVCardDyn_BssOppClientDisconnected_EvntCB.c
 080a22f4 src/PSSBSSProcess/sVCardDyn_IsPropertyFilteredOutByCfgFile.c
 080a2360 src/PSSBSSProcess/sVCardDyn_DevicePropertyAdd.c
