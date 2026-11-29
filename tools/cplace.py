@@ -37,10 +37,13 @@ def main():
     args = ap.parse_args()
     real = set(open(args.real).read().split()) if args.real else set()
     table = {}
+    outsecs = set()
     for line in open(args.link):
         p = line.split("#", 1)[0].split()
         if p and p[0] in ("import", "export"):
             table[p[1]] = int(p[2], 16)
+        elif p and p[0] == "section":
+            outsecs.add(p[1])
     objs = []
     for line in open(args.objects):
         p = line.split()
@@ -84,6 +87,8 @@ def main():
             size = next(s[6] for s in secs if s[0] == sec)
             lo = re.match(r"\.gnu\.linkonce\.([trdb])\.", sec)
             out = {"t": ".text", "r": ".rodata", "d": ".data", "b": ".bss"}[lo.group(1)] if lo else "." + sec.split(".")[1]
+            if not lo and sec.startswith(".data.rel.ro") and ".data.rel.ro" in outsecs:
+                out = ".data.rel.ro"
             a, b = spans.get(out, (addr, addr + size))
             spans[out] = (min(a, addr), max(b, addr + size))
         with open(os.path.join(args.outdir, name + ".place"), "w") as f:
