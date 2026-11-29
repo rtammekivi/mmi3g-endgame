@@ -214,7 +214,7 @@ int dsp_ring_write(DspWatch *w, DspCodec *c, unsigned int *pos, const char *src,
         } else {
             DspWait t;
             waits++;
-            if (waits == 300) {
+            if (waits == (c->ci->x24 > 100000 ? 20u : 300u)) {
                 char line[128];
                 iom_dbg_line(line, sprintf(line, "t=%ld dspstall type=%x len=%u left=%u size=%u sent=%u\n", time(0),
                                            c->type, total, len, size, s->x94));
@@ -227,7 +227,7 @@ int dsp_ring_write(DspWatch *w, DspCodec *c, unsigned int *pos, const char *src,
     }
     *pos = p;
     if ((unsigned int)s->x94 <= 0x100000 || (unsigned int)(s->x94 - total) >> 20 != (unsigned int)s->x94 >> 20
-        || waits >= 300) {
+        || waits >= (c->ci->x24 > 100000 ? 20u : 300u)) {
         char line[128];
         unsigned int rd = *s->rdp;
         unsigned int used = p >= rd ? p - rd : size - rd + p;

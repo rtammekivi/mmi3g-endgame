@@ -863,7 +863,8 @@ Status on card 1092 (all checked against the code first):
   ends in a RESUME the player rejects. `nv_track_prepare` waits 15 s for the stream.
 - 5: `etc/pss_pcm.cfg` is `pss.cfg` with the stock decoder lines (internal SBC decoder, `SRC_Config1`).
   io-media then gets `BT@44100.16.2.PCM` (format 31, `PCMDEC`) instead of SBC. From card 1093
-  `PSSBSSProcess.sh` uses it by default and `pss.cfg` (SBC) while `/HBpersistence/a2dp_sbc` exists.
+  `PSSBSSProcess.sh` used it by default and `pss.cfg` (SBC) while `/HBpersistence/a2dp_sbc` existed (reversed from
+  1098: SBC by default, PCM while `/HBpersistence/a2dp_pcm` exists).
 
 Card 1092 on the car: no audio. The console floods with `wms_control: HBWMS_STATE_CHANGE_TRACK/POSITION` at line
 rate and the shell stops answering:
@@ -1043,17 +1044,20 @@ Card 1098:
   `a2dp_norestart` (rate change only), `a2dp_nopts` (no timestamp), `a2dp_pts0` (time 0 on every PCM block).
 - `iom_dbg.txt` on 1098 (each line prefixed `sec.ms`, capped at 600 KB): `acmd` and `ccmd` for every avsync and
   codec command with its reply words, `send` and `dsp` for the first MB of each codec and then one line per MB,
-  `dspstall` when a ring write has waited 300 polls, `aclk` (the DSP clock, at the drift probe), `setrate live`
+  `dspstall` when a ring write has waited about 3 s (300 polls, 20 for SBC), `aclk` (the DSP clock, at the drift probe), `setrate live`
   with `restart` when the default sequence ran. It records every source, so a jukebox track gives the reference.
+- From 1098 the default is the 3G+ configuration: `PSSBSSProcess.sh` starts the stack with `pss.cfg` (raw SBC to
+  io-media, decoded by the DSP's `SBCDEC`) and uses `pss_pcm.cfg` (the stack's own decoder, PCM to the DSP) only
+  while `/HBpersistence/a2dp_pcm` exists. `a2dp_sbc` no longer means anything.
 - Car session for 1098, serial attached (`ksh` first after every boot):
   1. Jukebox or SD track for 15 s, then `cp /fs/tmpfs/iom_dbg.txt /fs/tmpfs/iom_ref.txt; rm /fs/tmpfs/iom_dbg.txt`.
-  2. Phone connected and playing, Bluetooth source for 30 s (PCM: no `a2dp_sbc`). Audio or not, save
+  2. Phone connected and playing, Bluetooth source for 30 s (SBC, the 3G+ configuration). Audio or not, save
      `iom_dbg.txt` and `a2dp_dbg.txt` (`cat` over serial). Expect `configure live rate 1`, no `acmd cmd=19 a=0`
-     (25 is 0x19) after the attach, `send` lines with `valid=1` and rising `ts`, `dsp` lines that keep coming.
-  3. No audio: one switch at a time, each followed by radio and back to Bluetooth (a new track) and a fresh
-     `iom_dbg.txt`: `a2dp_nopts`; `a2dp_pts0`; `a2dp_rate0`; `a2dp_rate0` with `a2dp_norestart`.
-  4. The 3G+ configuration whatever 2 gave: remove the switches, `touch /HBpersistence/a2dp_sbc`, restart the MMI,
-     Bluetooth source for 30 s (SBC to the DSP's own decoder, no timestamps). `rm` it afterwards for PCM.
+     (25 is 0x19) after the attach, `send type=1600` lines with `valid=0`, `dsp` lines that keep coming.
+  3. No audio: `touch /HBpersistence/a2dp_rate0`, radio and back to Bluetooth (a new track), fresh `iom_dbg.txt`;
+     then the same with `a2dp_norestart` added. Remove both.
+  4. PCM: `touch /HBpersistence/a2dp_pcm`, restart the MMI, Bluetooth for 30 s (`send type=100`, `valid=1`, rising
+     `ts`). No audio: `a2dp_nopts`, then `a2dp_pts0`, then the two of step 3, one at a time. `rm` them all after.
   5. Skip a track from the MMI and from the phone (`trackchg`, `meta` lines, the screen text), the Sound key, then
      phone Bluetooth off and on once (`connev`, `conn48`, `swrite`, `iocb` lines).
 - Second audit (2026-11-29) agrees that `set_speed(1.0f)` now reaches `nvTiAVSyncSetSpeed` (command 25, a = 4),
