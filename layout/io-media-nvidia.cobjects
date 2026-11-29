@@ -122,7 +122,7 @@
 0807f500 src/io-media-nvidia/xml_unescape.c
 0807f700 src/io-media-nvidia/xml_escape.c
 0807f960 src/io-media-nvidia/xml_tree.c
-0807fbe0 src/io-media-nvidia/xml_text.c
+0807fb00 src/io-media-nvidia/xml_text.c
 0807fc40 src/io-media-nvidia/xml_tag.c
 0807fd00 src/io-media-nvidia/xml_text_node.c
 080800e0 src/io-media-nvidia/xml_load.c
