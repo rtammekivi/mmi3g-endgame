@@ -12,17 +12,32 @@ typedef enum {
 	PAL_OK
 } pal_result;
 
+struct mediabt_dev;
+
 struct mediabt {
-	char					_pad0[0x54];
+	char					_pad0[4];
+	struct mediabt_dev		*devs[4];
+	char					_pad4[0x54 - 0x14];
 	int						browsed;
 	char					_pad2[0x60 - 0x58];
 	int						connected;
-	char					_pad3[0x868 - 0x64];
+	char					device_name[0x868 - 0x64];
 	pthread_mutex_t			reader;
 	pthread_mutex_t			mutex;
 	sem_t					ready;
-	char					_pad1[0x8a4 - 0x880];
-	char					instance[1];
+	char					_pad1[0x888 - 0x880];
+	int						track_count;
+	char					_pad5[0x89c - 0x88c];
+	int						codec_type;
+	char					_pad6[0x8a4 - 0x8a0];
+	char					instance[0x8d8 - 0x8a4];
+	int						media_state;
+	int						batt_state;
+	int						conn_state;
+	int						track_position;
+	int						track_length;
+	char					_pad7[0x8f8 - 0x8ec];
+	int						conn_changed;
 };
 
 struct gcf_fv;
@@ -33,7 +48,7 @@ struct gcf_msg {
 	int						callId;
 	char					**src;
 	char					**dest;
-	int						_unk14;
+	char					*name;
 	struct gcf_fv			*params;
 };
 
@@ -44,11 +59,49 @@ struct gcf_fv {
 	void					*value;
 };
 
+struct mediabt_module {
+	char					_pad0[0x3bc];
+	int						coid;
+};
+
+struct mediabt_driver {
+	char					_pad0[8];
+	struct mediabt_module	*module;
+};
+
+struct uid_string {
+	struct uid_string		*next;
+	int						size;
+};
+
 struct mediabt_dev {
-	char					_pad0[0x80];
+	char					_pad0[4];
+	struct mediabt_driver	*driver;
+	char					_pad1[0x38 - 8];
+	unsigned				flags;
+	char					_pad2[0x40 - 0x3c];
+	void					*playback;
+	char					_pad3[0x80 - 0x44];
 	struct mediabt			*bt;
-	char					_pad1[0x218 - 0x84];
+	char					_pad4[0x108 - 0x84];
+	char					player_name[0x188 - 0x108];
+	int						present;
+	char					_pad5[0x214 - 0x18c];
+	struct uid_string		*uid_strings;
 	int						uid_counter;
+	char					_pad6[0x321 - 0x21c];
+	char					title[0x9f4 - 0x321];
+	int						track_changed;
+	int						shuffle_changed;
+	char					uid[0x20];
+	char					_pad7[0x11f8 - 0xa1c];
+	int						pulse_code;
+	int						change_count;
+	int						position_changed;
+	int						nowplaying_changed;
+	int						repeat;
+	int						shuffle;
+	int						settings_changed;
 };
 
 struct device_info {
@@ -149,6 +202,12 @@ int addDevice(char *name, int type);
 int str2MediaType(const char *s);
 int str2ConnState(const char *s);
 int str2MediaState(const char *s);
+int str2battState(const char *s);
+int GCFStruct_GetIntList(struct gcf_msg *msg, const char *name, unsigned *count, int **list);
+int device_refresh(struct mediabt_dev *dev, int a, int b, void (*done)(void));
+void iofsmediabt_playback_clean(void *playback);
+void iofsmediabt_completion_callback(void);
+void free_uid_strings(struct mediabt_dev *dev);
 const char *scope2GCF(int scope);
 const char *getMEDIACOMMAND_GCFSTR(unsigned command);
 char *StarRec_PAL_strcpy(char *dst, const char *src);

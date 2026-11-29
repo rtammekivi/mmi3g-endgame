@@ -87,6 +87,7 @@ Boundaries read from literals that `.rodata` holds twice, from `@GOTOFF` calls a
 - `call.c`: `create_GCFCommand_CALL`. Its `char dest[50] = "\0"` shares the two-byte constant of
   `processMsgRESP`'s 150-byte array; the error arms are plain `return -1` (the result lives in the frame).
 - `send_cmd.c`: `waitResponse`, `send_CMD`.
+- `event.c`: `free_uid_strings`, `processMsgEVNT`.
 - `reader.c`: `sGCF_ReaderThread`.
 - `players.c`: `iofsmediabt_completion_callback`, `mediaBt_GetPlayerListCreateMsg`. The object has to grow in
   address order (`mediaBt_GetPlayerList` at ea64 next), since the later `mediaBt_*` functions share its literals.
@@ -152,6 +153,29 @@ Verified (the functions are in C):
   24, 25 and anything above 27 log `Undefined Command Parameter. Can not send any Command` and still send the call
   without a destination.
 
+- `processMsgEVNT` compares the event name (the message's call name) in this order; a missing field is logged
+  (`Event: <name>, invalid parameter "<field>". `) and makes it return 1, which the reader thread ignores. "Pulse"
+  means: at the end, when the device is mounted (`flags & 2`), `MsgSendPulse(driver->module->coid, -1,
+  dev->pulse_code, 0)`. Device fields are offsets into the 0x1214-byte device, `bt` is the shared driver state.
+
+  | event | fields | effect |
+  | --- | --- | --- |
+  | `MEDIAPLAYER_EV_CONNECTIONSTATE` | `connection_state` (identifier), `codecType` (integer), `device_name` (string), `rc_handle` (integer, value unused) | `bt+0x8f8 = 1`; `bt+0x8e0 = str2ConnState()`: 0 clears `bt->connected` and sets `bt->browsed = -1`, else `connected = 1` and `dev+0x9f4 = 1`; `bt+0x89c = codecType`; name to `bt+0x64`; pulse only when `rc_handle` is there. Each field is read even when an earlier one is missing |
+  | `MEDIAPLAYER_EV_MEDIASTATE` | `media_state` (identifier) | `bt+0x8d8 = str2MediaState()`; when 1 (playing): `dev+0x9f4 = 1` and, with an empty string at `dev+0x321`, `dev+0x11fc++`; pulse |
+  | `MEDIA_EV_STREAMING_STATE_CHANGED` | `streaming_state` (identifier) | logged only |
+  | `MEDIA_EV_COMMAND` | - | nothing |
+  | `MEDIA_EV_POSITION_CHANGED` | `track_position`, `track_length` (integers) | `bt+0x8e4`, `bt+0x8e8`; `dev+0x1200 = 1`; pulse |
+  | `BSS_AVRCP_BATT_STATUS_CHANGED` | `handle` (integer, unused), `batteryStatus` (identifier) | `bt+0x8dc = str2battState()` |
+  | `MEDIA_EV_CHANGED_SYSTEM` | `handle` (integer), `systemStatus` (identifier) | read, unused |
+  | `MEDIA_EV_TRACK_START`, `MEDIA_EV_TRACK_END`, `MEDIA_EV_ADDR_PLAYER_CHANGED` | - | pulse |
+  | `MEDIA_EV_TRACK_CHANGED` | `uid` (string) | `dev+0x9f4 = 1`, `bt+0x888++` (track count); uid (31 characters) to `dev+0x9fc`; pulse, also without `uid` |
+  | `MEDIA_EV_UIDCOUNTER_CHANGED` | - | every one of the four devices that has `+0x188` set and is mounted: `device_refresh(d, 0, 0, iofsmediabt_completion_callback)`, `free_uid_strings(d)`, a pulse to it; then `bt->browsed = -1` |
+  | `MEDIA_EV_NOW_PLAYING_CHANGED` | - | mounted: `iofsmediabt_playback_clean(dev+0x40)`; `dev+0x1204 = 1`; pulse |
+  | `MEDIA_EV_PLAYER_SETTINGS_CHANGED` | `attrib_list`, `value_list` (integer lists of equal length) | attrib 2 (repeat): value 1, 2, 3, 4 give `dev+0x1208` = 0 off, 1 track, 2 all, 3 group, else 0; attrib 3 (shuffle): value 1, 2, 3 give `dev+0x120c` = 0 off, 1 all, 3 group, else 0, and `dev+0x9f8 = 1`, `dev+0x11fc++`; when either was there `dev+0x1210 = 1` and pulse |
+
+  Any other event name is only logged at level 6 (`received event %s`).
+- `free_uid_strings(dev)` frees the list at `dev+0x214` (`next`, `size`) and clears it.
+
 Read from asm (the `str2*` tables, the driver unit):
 
 - `result` values (`str2mediaResult`): `MEDIA_RESULT_NOT_ALLOWED` 0, `NOT_OPEN` 1, `NOT_SUPPORTED` 2, `OK` 3,
@@ -192,6 +216,12 @@ Read from asm (the `str2*` tables, the driver unit):
   `GCFStruct_FreeGCFStruct` after the outer `if`. `char dest[50] = ""` uses the 256-byte `""` constant that
   `sendInfoGCF` emitted first: constants are shared by string length and bytes, not by array size.
 - `waitResponse`: the result is a second variable set in both arms of the final `if`/`else`.
+- A local gets its frame slot where its address is first taken, in source order (arrays where they are declared),
+  so the slot offsets give the order of the `&var` uses and the zeroing stores at the top give the declaration
+  order (`processMsgEVNT`: 14 output pointers at 0x100-0x134 behind `char buf[256]`). Slots above them hold
+  pseudos that got no register (the `dev` parameter, `__FUNCTION__`, a hoisted literal): nothing in the source.
+- `cmp/hs count,j` with the branch reversed is `j < count` with `int j` and an `unsigned count`; an `unsigned j`
+  against an `int` count gives `cmp/hi j,count`.
 
 ## What the module does
 
@@ -232,12 +262,6 @@ Read from the asm and Ghidra's output unless a function is listed under "In C".
   `uid_counter`, `folder_list`), `_PlayItem` (`scope`, `uid`, `uid_counter`), `_GetCapabilities` (`player_id`;
   answers `capability_list` of `capability`/`status`, written as XML), `_SetAddressedPlayer` (`player_id`),
   `_GetAddressedPlayer` (answers `player_id`). Every answer carries `result` (`MEDIA_RESULT_OK` ...).
-- Events handled: `MEDIAPLAYER_EV_CONNECTIONSTATE` (`connection_state`, `device_name`, `rc_handle`, `codecType`),
-  `MEDIAPLAYER_EV_MEDIASTATE` (`media_state`), `MEDIA_EV_STREAMING_STATE_CHANGED` (`streaming_state`),
-  `MEDIA_EV_COMMAND`, `MEDIA_EV_POSITION_CHANGED` (`track_position`, `track_length`),
-  `BSS_AVRCP_BATT_STATUS_CHANGED`, `MEDIA_EV_CHANGED_SYSTEM`, `MEDIA_EV_TRACK_START`, `MEDIA_EV_TRACK_END`,
-  `MEDIA_EV_TRACK_CHANGED` (`uid`), `MEDIA_EV_ADDR_PLAYER_CHANGED`, `MEDIA_EV_UIDCOUNTER_CHANGED`,
-  `MEDIA_EV_NOW_PLAYING_CHANGED`, `MEDIA_EV_PLAYER_SETTINGS_CHANGED` (`attrib_list`, `value_list`).
 - Tree of a mount: `control` (devctl node), `current` (symlink to the playing track), `playback/` (the
   reported now-playing tracks) and `audio/` (the browsed player's folders: the device `readdir` callback at 5d90
   runs `mediaBt_SetBrowsedPlayer`, `mediaBt_ChangePath` up and down to the wanted directory and
