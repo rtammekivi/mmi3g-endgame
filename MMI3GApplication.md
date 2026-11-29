@@ -335,9 +335,9 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   code, pulled in over several passes, so it links as four groups (jpeg1-4 in `layout/MMI3GApplication.link`).
   Source-level `memset`, `memcpy`, `malloc` and `free` go to local copies (`layout/MMI3GApplication.jpegsyms`, by
   `-D`); struct copies GCC turns into `memcpy` still call the import.
-- Harman-changed libjpeg, still asm (0x8bc98d0-0x8bca5f8): jerror's `error_exit` (no `exit`), `output_message`,
-  `emit_message` and `format_message` (empty), and jmemmgr's `alloc_small`, `alloc_large` and `jinit_memory_mgr`
-  (signed size checks); the rest of jmemmgr matches upstream but cannot link without them.
+- `jpeg-6b.patch` carries Harman's jerror and jmemmgr changes: `error_exit` without `exit`, `output_message` without
+  `fprintf`, empty `emit_message` and `format_message`; jmemmgr with no `JPEGMEM` getenv and `size_t` as `long` (the
+  size checks and pool arithmetic are signed).
 - libpng 1.2.5 is parked in asm (read side 0x8beac60-0x8bf04xx, write side from 0x8c3e49c). Same flags as
   libjpeg; `png_struct` (0x178 bytes) comes out exactly with `PNG_SETJMP_NOT_SUPPORTED` and `PNG_NO_` `READ_USER_TRANSFORM`,
   `WRITE_USER_TRANSFORM`, `STDIO`, `READ_GAMMA`, `READ_BACKGROUND`, `WRITE_FLUSH`, `FLOATING_POINT_SUPPORTED`,
