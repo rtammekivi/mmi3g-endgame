@@ -115,6 +115,8 @@ asm (see "Not matched yet"); its variables and tables stay in the asm units unti
   `shl_and` form; `attr >> 13 & 0xff` folds into the `<< 24`.
 - `fs.c`: `iofsmediabt_fs_cpyfname` of the fs unit (built with sibling calls: it tail-calls `path_sum`). A name
   starting with `.` is written as `%2E` through its own pointer, the copy pointer advances separately.
+- `playback.c`: `iofsmediabt_playback_current` (`straddstr("playback", ...)`: `/fs/avrcp0/current` is a symlink
+  to `playback`, its size the length of that name).
 - `test.c`: `iofsmediabt_test` (912c, the driver's test callback: logs `test function called`, returns 0).
 - `nowplaying.c`: `iofsmediabt_readnowplaying` (6024) and `iofsmediabt_stat` (6194) of the driver unit.
 - `pulse.c`: `iofsmediabt_pulse` of the driver unit (one `return` behind the `if`: two give the stack adjustment
@@ -482,6 +484,13 @@ Read from asm or from near-miss C (the driver unit):
   before the `hier_getdir` call or behind the first link read, the final `if`/`else` swapped (29), `int`
   link and table types, `hier_getdir`'s result as `fs_dir`'s node type, an unprototyped `mcache_set`,
   `-fno-optimize-sibling-calls`.
+- `iofsmediabt_fs_symlink_get` (12620, 160 bytes; `symlink_get.c`, not built, gives 160 with 15 halfwords
+  differing, registers only): ino 3 goes to `iofsmediabt_current_symlink_get`; otherwise ENOSYS without the media
+  callback at 0x4c, else the attribute chain up to the root goes into `path[1..]` (ids at 0x74, `path[0]` the
+  count, ENOENT past 31) and the callback gets `(media, path)`. The original takes r0 as the callback's base and r4
+  for `path[0] = 0`, ours r6 and r0. Ruled out: `while`, the reset in the `for`, a second pointer, the
+  `path[0] < 32 &&` loop test of `iofs-hbextdrive`, the callback test as the enclosing `if`, an inline path
+  helper (worse).
 - `wms_log` (588c, the whole log unit, 636 bytes; `log.c`, not built, gives 620): the varargs prologue differs and
   nothing else. Our GCC turns the `add #-8` and DF store of each of `fr4`-`fr11` in `__builtin_saveregs`'s save
   area into a pre-decrement (flow's `try_pre_increment`), the original keeps every add and gets the split's `add

@@ -82,7 +82,7 @@ struct fs_attr {
 	struct fs_attr			*parent;
 	char					_pad2[0x70 - 0x60];
 	unsigned				ino;
-	char					_pad3[0x78 - 0x74];
+	unsigned				id;
 	int						waiting;
 };
 
@@ -123,8 +123,20 @@ struct fs_dirent {
 	const char				*name;
 };
 
+struct fs_media {
+	char					_pad0[0x4c];
+	int						(*symlink_get)(struct fs_media *media, unsigned *path);
+};
+
+struct fs_mdev {
+	char					_pad0[0x100];
+	struct fs_media			*media;
+};
+
 struct fs_mount {
-	char					_pad0[0x34];
+	char					_pad0[0x20];
+	struct fs_mdev			*mdev;
+	char					_pad0a[0x34 - 0x24];
 	struct fs_node			*node;
 	char					_pad1[0x50 - 0x38];
 	unsigned				frsize;
@@ -147,6 +159,7 @@ unsigned path_sum(const char *path);
 int copyuri(char *dst, int size, const char *src, const char *keep);
 int iofsmediabt_fs_node_get(struct fs_mount *mnt, struct fs_entry *ent, unsigned flags, const char *name);
 int iofsmediabt_playback_current(struct fs_mount *mnt, char *buf, unsigned size);
+int iofsmediabt_current_symlink_get(struct fs_mount *mnt, struct fs_attr *a, char *buf);
 void fs_log(const char *name, int level, const char *fmt, ...);
 int device_init(struct mediafs_dev *dev);
 int device_nomedia(struct mediafs_dev *dev);
