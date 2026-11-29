@@ -177,10 +177,6 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   comma, `(strrchr)(...)` and storing `p[1]` don't help. The copy means the post-loop call already shared the loop's
   address pseudo when loop.c hoisted it; a hand-rotated `if (...) do { } while (...)` or plain `while` with the call
   before it reallocate everything, and `goto` loops (no loop notes) stop the hoisting.
-- `FUN_0808cea0` (HTTP streamer read, `src/io-media-nvidia/park/http_streamer_read.c`): register-normalized only the
-  prologue move order differs. The original has `done` r10, `h` r11, `buf` r12; ours `h`, `buf`, `done` in r10-r12.
-  Locals for pos/buflen, `done` set in an else, temps for `done` or the call result, `register`, `buf += done`,
-  `&buf[done]`, casts, swapped threaded branches and a ternary don't help.
 - `FUN_0808d760` (tmpfile streamer read loop, `src/io-media-nvidia/park/tmpfile_read.c`): register-normalized
   identical; `total` and `o` swap r10/r11. Declaration order, a separate `total = 0`, a copy of `o`, `unsigned
   total` and goto forms of the AoLog tail don't help.
