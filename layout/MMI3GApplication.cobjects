@@ -208,3 +208,4 @@ split src/MMI3GApplication/video/CVideoWatchdogWorker.cc
 split src/MMI3GApplication/display/CDisplayManagementDevCtrl.cc
 split src/MMI3GApplication/display/CDisplayable.cc
 split src/MMI3GApplication/md5/md5.c
+split src/MMI3GApplication/zlib/zcalloc.c
