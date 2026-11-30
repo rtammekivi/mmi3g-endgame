@@ -4066,6 +4066,12 @@ section 5 hold the earlier ones.
   s_id3[] __asm__("d_081f6be4") = "ID3";`, used in place of the literal, lands at the same `.rodata` spot. A
   caller that still names the function `FUN_<address>` through `__asm__` needs the label dropped once the
   function is in C (mpega_probe).
+- A register initialised from another one that holds a known 0 (`mov #0,r12; mov r12,r13`), whose source register
+  then also serves as the folded `i * 4` index (`@(r0,r12)`): cse substitutes the constant into a copy whose
+  source it knows, and combine folds it once the source dies. Hide the first 0, keep the source alive past the copy
+  with an empty asm, and set it again so cse sees it as the newest 0: `do { best = NULL; } while (0); bestrate =
+  (unsigned)best; __asm__("" : : "r"(best)); best = NULL;`. The second store is a no-op that reload's cse deletes
+  (msx_find).
 
 ### GCC 3.3.5 `-frename-registers` (io-media-nvidia)
 

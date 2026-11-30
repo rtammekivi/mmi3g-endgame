@@ -258,23 +258,6 @@ cobjects. "N/M off" counts differing halfwords of the function's M.
   do; `info` is spilled in the original and in r13 in ours; both lock-error logs share their tail from the format
   push (ours only from the register loads); and `&args[k].value` comes from the hoisted array address plus an
   offset in the original.
-- msx_find (FUN_08184960, 1 off); `src/mme-becker/near/msx_find.c` is the whole
-  TU (its explore_session_add is the committed `explore_session_add.c`). msx_find: two `do { } while (0)` around
-  the final `MME_VLOG` give `path` the priority over `i` (r9/r10). Left: the original copies bestrate from best
-  (`mov r12,r13`), ours loads `#0`. Every init that cse can see as 0 gives `#0`: statement forms, `(unsigned)best`,
-  `(unsigned)(best = NULL)`, `best != NULL`, `best * 4` and other expressions of `best`, declaration orders, `int
-  i`, and `bestrate = 0; best = (struct msx *)bestrate`. `do { best = NULL; } while (0); bestrate = (unsigned)best;`
-  (the loop end hides best's 0) gives the copy but the first `msx_table[i]` test then indexes with `i`'s r10, where
-  the original uses best's r12. `MME_LOG`/`MME_VLOG` on both loop logs fixes the path/i swap too, but loop.c then
-  hoists the mme_log address into r13 and bestrate is spilled (46 off).
-  An empty `__asm__` with best as output (`"=r"` from 0, `"+r"`) before `bestrate = (unsigned)best` is 11-52 off.
-  `bestrate = i = 0`, `i = bestrate = 0` and `i = 0; bestrate = i;` give `#0` too: cse prefers the folded
-  constant over a register of the same value class at equal cost, so the copy needs a source cse cannot fold.
-  The first `msx_table[i]` test's index is cse's (const 0)-class register for the folded `i * 4`; the newest member
-  wins, so the original's `@(r0,r12)` means best's 0 was known and newer than `i`'s there, while bestrate's copy
-  needs it unknown. `do { best = NULL; } while (0); bestrate = (unsigned)best; i = 0; best = NULL;` (or `for (i =
-  0, best = NULL; ...)`) gives the test r12, but combine then folds the copy into `mov #0` (3 off); `i =
-  (unsigned)best` or `i = bestrate` (copies, so the test is not folded) are 51 off.
 
 ### mmpl, ms, pathmonitor, sync
 
