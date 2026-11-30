@@ -122,9 +122,8 @@ Proprietary, left in asm: FUN_08082e00, FUN_08084b60 and FUN_080878c0 (the WMA f
 FUN_0808dde0 (the WMA decoder), FUN_081220e0-FUN_0816b3a0 (all FUN_ in 08122000-0816c6a0: Gracenote eDB, album data,
 GCSP, lists, `_dbi_*`, crypto, gnfs and gncomm neighbours) and the DVD-IFO library from `__dvdMetaDataOpen` (081182c0)
 through `Get_Chapter_Duration__4CVTSii` (`dvdV*`, CAMG, CATS, CVMG, CVTS, CTableRead), which is contiguous with it.
-In scope: the media framework ones (08077fa0-0810f0c0, 08115f20, 0811e5e0 process_cdtext at the end of `mds_cdtext.c`),
-the mp4 parser's -O0 FUN_080ace80 (track setup, 7238 halfwords, after `mp4_tracks.c`) and the mss/sync ones from
-0816dcc0 on.
+In scope: the media framework ones (08077fa0-0810f0c0, 08115f20, 0811e5e0 process_cdtext at the end of `mds_cdtext.c`)
+and the mss/sync ones from 0816dcc0 on.
 
 ## Parked functions
 
