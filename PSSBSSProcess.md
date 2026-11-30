@@ -1636,3 +1636,9 @@ noted. Halfword and line counts are the size of the difference.
   `mov r13,r0; @(r0,r8)` where ours adds in the slot; the TE arm reloads `count` for the second store (ours
   if-converts the -1/count arms into one store pair). Swapped compare operands, `volatile`/`unsigned` count and
   declaration orders tried.
+- 080c1a1c (the `write` slot of fbusl2cTransport_InitOps, a command handler: connect/disconnect/mode/data, C in
+  out/wip/pss-mid20/fbusl2cTransport_Command.c, 15 ops): needs an `enum` send-message type (its store moves above
+  the deadline store), an `enum` mode in the command arguments read through `args = &c->args`, a `switch` on the
+  mode, `t->x5c = 1` and the send block in each sending case. Left: the original copies `t` to r9 only in the
+  delay slot after the `t->x20` load (ours in the prologue), and register names and one store order in case 4.
+  A `void *` parameter with a typed local and the state test as an inline helper or else-if chain tried.
