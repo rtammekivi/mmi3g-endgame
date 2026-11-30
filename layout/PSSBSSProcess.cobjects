@@ -3424,6 +3424,7 @@
 081925a8 src/PSSBSSProcess/Mot_UrcRing.c
 081925c4 src/PSSBSSProcess/Mot_Create.c
 08192a08 src/PSSBSSProcess/Mot_Destroy.c
+08192be0 src/PSSBSSProcess/Mot_Process.c
 08192f6c src/PSSBSSProcess/MotHfp15_GetInterface.c
 08192f98 src/PSSBSSProcess/MotHfp15_MapLookup.c
 08192fc4 src/PSSBSSProcess/MotHfp15_IndCall.c
