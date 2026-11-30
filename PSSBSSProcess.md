@@ -113,6 +113,15 @@ noted. Halfword and line counts are the size of the difference.
   condition order and forms don't change it.
 - sOA_OICmplx_Add_SysCallCB (0807162c, C in out/wip/l4): 11 halfwords; `call` and the `&sc->fields` base swap r10/r11.
   A `void *` call parameter and a `fields` local don't change it.
+- ObjectAccessCore_OICmplx_Add (08077254, C in out/wip/pss-low8): both field loops have the shape of
+  sOA_CmplxType_GetFields_SysCallResp's (`mov.w` 108 and 104 loaded in the loop, `mul.l`, no reduced pointer,
+  `cmp/pl` entry test). Ours reduces the giv, which also hands `object` r12 and spills `values`; a diagnostic
+  `-fno-strength-reduce` build fixes the registers, leaving the `mov.w` loads, the first four zero stores from r1 and
+  the count-mismatch branch. `while`, `goto`, `for (;;)` with `break`, `do { } while (0)` in the body, two
+  increments, an offset local and `short i` tried.
+- sDmlMgr_IdentifyDevice (0804a190, C in out/wip/pss-low8): 18 halfwords; at the first loop's entry cse takes `ret`'s
+  zero in r9 for the `cmp/hi`, so `a` gets r10 and `i` r12 (original r9/r11) and the svc/found stores swap. An inline
+  helper, `-fno-cse-*`, `ret`/`i` initialisers, `found ^ 1` and an `asm` `"+r"` on `i` tried.
 - PB_GcfMsgMgr_FinishBgDlCB (08055ab8, C in out/wip/pss-low7, with sPhonebook_BackgroundDownloadFinished inlined):
   11 halfwords; `ctx` and the `&pb->a[i]` base swap r11/r12 (priorities 0.159 against 0.156 in `-dl`). Block forms,
   a `pb` local, pointer parameters for the inline, a `const` parameter and empty `asm` uses tried.
