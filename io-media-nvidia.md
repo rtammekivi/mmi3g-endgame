@@ -1193,11 +1193,15 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
 - The ATS and DVD-Audio IFO classes (`CAtt_Srpt`, `CAott_Srpt`, `CAtsi`, `CAts_Pgcit`, `CAts_Pgci`, `CSappt`)
   follow the `CTt_Srpt` pattern. In the `CAtt_Srpt`/`CAott_Srpt` loaders the entry stores keep the loop's
   frame-slot loads behind them: the entry arrays sit in an anonymous union (alias set 0).
-- The D1/D0 run at 0x82797a0..0x827f980 are implicit destructors of the `CNvNetDirectory*Command` classes (base
+- The D1/D0 run at 0x82797a0..0x827f980 are implicit destructors of the `CNvNetDirectory*` packet classes (base
   `INvNetDirectoryPacket`, a `basic_string<unsigned short>` at +4, an `INvSerializer`-derived member at +8),
   emitted as linkonce by explicitly instantiating a template that constructs the class (all virtuals inline, so
-  no key function). Parked `park/nv_netdir_cmd_dtor.cc` (0x82797a0): only the derived vptr store is scheduled
-  late; `-fno-strict-aliasing` fixes it but moves the member's vptr store early. The other pairs have other layouts.
+  no key function). `nv_netdir_cmd_dtor.cc` is the `CNvNetDirectoryBasicCommand` pair (0x82797a0): its vptr store
+  issues early only with an empty virtual base in the class (alias set 0); the LSDAs come before the other netdir
+  objects' and are bound with `-lsda=`. The derived pairs (`CNvNetDirectoryCreateTreeRequest` at 0x8279aa0 on) only
+  store the `CNvNetDirectoryBasicCommand` vptr (the derived store is dead), so that class has no virtual base there:
+  with it, the base destructor loads its vptr from the VTT. Something else must give the base's vptr store alias set
+  0 (a member type with a virtual base also makes the class unsafe for alias sets).
 
 ## File read cache, queues, CRC (0x824a000 on)
 
