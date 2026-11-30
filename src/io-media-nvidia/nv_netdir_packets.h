@@ -28,10 +28,8 @@ struct INvNetDirectoryPacket {
 
 struct nd_vb {
 };
-struct CNvBinarySerializer : INvSerializer, virtual nd_vb {
-    void s0() {}
-    ~CNvBinarySerializer() {}
-};
+
+#define ND_SER struct Ser : INvSerializer, virtual nd_vb { void s0() {} ~Ser() {} }
 
 struct nd_packet : INvNetDirectoryPacket {
     void p0() {}
@@ -39,9 +37,44 @@ struct nd_packet : INvNetDirectoryPacket {
     void p2() {}
 };
 
-struct CNvNetDirectoryBasicCommand : nd_packet {
+struct CNvNetDirectoryBasicCommand : INvNetDirectoryPacket {
+    void p0() {}
+    void p1() {}
+    void p2() {}
     nd_ustr name;
-    CNvBinarySerializer ser;
+    ND_SER ser;
 };
 
 template <class T> void nd_mk(void *p) { new (p) T; }
+
+struct nd_entry {
+    nd_ustr name;
+    unsigned attr;
+};
+
+struct CNvNetDirectoryEnumDirectoryRequest : nd_packet {
+    bool m_files;
+    bool m_dirs;
+    bool m_hidden;
+    bool m_system;
+    bool m_recurse;
+    bool m_sort;
+    unsigned m_max;
+    unsigned m_pad;
+    std::vector<std::string> m_filters;
+    nd_ustr m_path;
+    ND_SER m_ser;
+};
+
+struct CNvNetDirectoryEnumDirectoryResponse : nd_packet {
+    unsigned w[9];
+    std::vector<std::string> m_filters;
+    std::vector<nd_entry> m_entries;
+    ND_SER m_ser;
+};
+
+struct CNvNetDirectorySharedFolderResponse : nd_packet {
+    int m_result;
+    std::vector<nd_ustr> m_names;
+    ND_SER m_ser;
+};

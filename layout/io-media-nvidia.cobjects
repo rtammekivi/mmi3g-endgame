@@ -1648,6 +1648,9 @@
 08279640 src/io-media-nvidia/nv_netdir_find_next.cc
 082797a0 src/io-media-nvidia/nv_netdir_cmd_dtor.cc
 08279aa0 src/io-media-nvidia/nv_netdir_req_dtor.cc
+0827ace0 src/io-media-nvidia/nv_netdir_enum_req_dtor.cc
+0827b4e0 src/io-media-nvidia/nv_netdir_enum_resp_dtor.cc
+0827bea0 src/io-media-nvidia/nv_netdir_shared_folder_dtor.cc
 08283c20 src/io-media-nvidia/nv_netfile_cmd.cc
 08284ec0 src/io-media-nvidia/nv_netfile_cmd_dtor.cc
 08284fc0 src/io-media-nvidia/nv_random.cc

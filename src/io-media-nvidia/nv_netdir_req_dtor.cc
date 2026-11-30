@@ -13,7 +13,7 @@ struct CNvNetDirectoryExistsRequest : CNvNetDirectoryBasicCommand {
 struct CNvNetDirectoryBoolResponse : nd_packet {
     int r;
     int v;
-    CNvBinarySerializer ser;
+    ND_SER ser;
 };
 struct CNvNetDirectoryIsFileRequest : CNvNetDirectoryBasicCommand {
 };
