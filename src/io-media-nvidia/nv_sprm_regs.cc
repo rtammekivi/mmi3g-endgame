@@ -1,11 +1,37 @@
-/* asmtree-cflags: -gcc=q3.3 -O2 -fomit-frame-pointer -frename-registers */
+/* asmtree-cflags: -gcc=q3.3 -O2 -fomit-frame-pointer -frename-registers -linkonce=_ZN5CSprmD1Ev,_ZThn4_N5CSprmD1Ev,_ZN5CSprmD0Ev,_ZThn4_N5CSprmD0Ev -lsda=_ZN5CSprmD1Ev=d_0837f144,_ZN5CSprmD0Ev=d_0837f14c,_ZN5CSprmC2EP8sr_title=d_0837f154,_ZN5CSprmC1EP8sr_title=d_0837f15e,FUN_082611e0=d_0837f168,FUN_08261360=d_0837f16e,FUN_08261440=d_0837f174 */
+/* asmtree-syms: __gxx_personality_sj0=0x08045c24 _Unwind_SjLj_Register=0x08295200 _Unwind_SjLj_Unregister=0x082952a0 _Unwind_SjLj_Resume=0x082958a0 */
 struct sr_lock {
     int d[2];
-    sr_lock(void *m) throw();
-    ~sr_lock() throw();
+    sr_lock(void *m);
+    ~sr_lock();
 };
 __asm__(".set _ZN7sr_lockC1EPv, FUN_08165640");
 __asm__(".set _ZN7sr_lockD1Ev, FUN_08165740");
+__asm__(".set _ZTV7sr_base, 0x082bb68c - 8");
+__asm__(".set _ZTV8sr_owner, 0x082bb72c - 8");
+__asm__(".set _ZTV5CSprm, 0x082c0ab4 - 8");
+
+struct sr_mutex {
+    int d[2];
+    sr_mutex();
+    ~sr_mutex();
+};
+__asm__(".set _ZN8sr_mutexC1Ev, FUN_08165320");
+__asm__(".set _ZN8sr_mutexD1Ev, FUN_08165400");
+
+struct sr_timer {
+    char d[48];
+    sr_timer(void (*cb)(void *), void *ctx);
+    ~sr_timer();
+    void start(int ms);
+    void pause(bool b);
+    void stop();
+};
+__asm__(".set _ZN8sr_timerC1EPFvPvES0_, FUN_08165f20");
+__asm__(".set _ZN8sr_timerD1Ev, FUN_081661c0");
+__asm__(".set _ZN8sr_timer5startEi, FUN_08166680");
+__asm__(".set _ZN8sr_timer5pauseEb, FUN_081667c0");
+__asm__(".set _ZN8sr_timer4stopEv, FUN_08166900");
 
 struct sr_title {
     virtual void v0();
@@ -19,12 +45,23 @@ struct sr_title {
     virtual void v8();
     virtual void v9();
     virtual int *get();
+    virtual void v11();
+    virtual void v12();
+    virtual void v13();
+    virtual void v14();
+    virtual void v15();
+    virtual void v16();
+    virtual void v17();
+    virtual void v18();
+    virtual int notify(int v);
 };
 
 struct sr_owner {
-    virtual void v0();
-    virtual void v1();
+    sr_title *const owner;
+    sr_owner(sr_title *o) : owner(o) {}
+    virtual ~sr_owner() {}
     virtual sr_title *title();
+    virtual void o3();
 };
 
 void sr_angle_changed(int *t, int n) __asm__("FUN_082067c0");
@@ -171,14 +208,27 @@ struct sr_b {
 };
 
 struct sr_base {
-    virtual void d0();
+    virtual ~sr_base() {}
+    virtual void s2() = 0;
+    virtual void s3(int v) = 0;
 };
 
+int sr_domain(int *t) __asm__("FUN_08205e00");
+
 struct CSprm : sr_base, sr_owner {
-    int x8;
     unsigned short sprm[26];
-    char x64[48];
-    char mtx[8];
+    sr_timer timer;
+    sr_mutex mtx;
+
+    CSprm(sr_title *o);
+    virtual void s4(int v) __asm__("FUN_082615a0");
+    void s2();
+    void s3(int v);
+    void timer_check() __asm__("FUN_082611e0");
+    void timer_stop() __asm__("FUN_08261320");
+    void timer_pause(bool b) __asm__("FUN_08261340");
+    void timer_clear() __asm__("FUN_08261360");
+    int timer_tick() __asm__("FUN_08261440");
 
     unsigned short get(int i) __asm__("FUN_082607e0");
     void reset() __asm__("FUN_08260800");
@@ -238,6 +288,18 @@ struct CSprm : sr_base, sr_owner {
     int b_f24h();
 };
 
+CSprm *sr_sprm_owner(int *t) __asm__("FUN_08205ae0");
+
+static void sr_timer_cb(void *p);
+
+
+CSprm::CSprm(sr_title *o) : sr_owner(o), timer(sr_timer_cb, o)
+{
+    for (unsigned i = 0; i < 26; i++)
+        sprm[i] = 0;
+    reset();
+}
+
 unsigned short CSprm::get(int i)
 {
     return sprm[i];
@@ -245,7 +307,7 @@ unsigned short CSprm::get(int i)
 
 void CSprm::reset()
 {
-    sr_lock l(mtx);
+    sr_lock l(&mtx);
     sprm[1] = 15;
     sprm[2] = 62;
     sprm[3] = 1;
@@ -412,7 +474,7 @@ int CSprm::hl()
 
 void CSprm::set_timer(int t, int pgcn)
 {
-    sr_lock l(mtx);
+    sr_lock l(&mtx);
     sprm[9] = t;
     sprm[10] = (sprm[10] & 0x8000) | (pgcn & 0x7fff);
 }
@@ -595,4 +657,52 @@ int CSprm::b_f24h()
 {
     sr_b::sr_b24 *w24 = (sr_b::sr_b24 *)&sprm[24];
     return w24->f24h;
+}
+
+void CSprm::timer_check()
+{
+    sr_lock l(&mtx);
+    if (sprm[9] == 0)
+        return;
+    if (sr_domain(title()->get()) != 5)
+        return;
+    timer.start(1000);
+}
+
+void CSprm::timer_stop()
+{
+    timer.stop();
+}
+
+void CSprm::timer_pause(bool b)
+{
+    timer.pause(b);
+}
+
+void CSprm::timer_clear()
+{
+    sr_lock l(&mtx);
+    timer.stop();
+    sprm[9] = 0;
+}
+
+int CSprm::timer_tick()
+{
+    sr_lock l(&mtx);
+    if (sprm[9] != 0) {
+        if (--sprm[9] != 0)
+            return 1;
+        s3(sprm[10]);
+    }
+    return 0;
+}
+
+static void sr_timer_cb(void *p)
+{
+    sr_sprm_owner(((sr_title *)p)->get())->timer_tick();
+}
+
+void CSprm::s4(int v)
+{
+    title()->notify(v);
 }

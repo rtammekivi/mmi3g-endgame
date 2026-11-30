@@ -8,6 +8,22 @@ struct sp_msg {
     sp_args u;
 };
 
+struct sp_request {
+    unsigned id;
+    sp_request();
+    sp_request(unsigned i);
+};
+
+sp_request::sp_request()
+{
+}
+
+sp_request::sp_request(unsigned i) : id(i)
+{
+}
+
+extern "C" void FUN_08261860(void) __attribute__((alias("_ZN10sp_requestC1Ev")));
+
 struct sp_proxy {
     virtual void d0();
     virtual void d1();
