@@ -3788,6 +3788,9 @@ and its choices say what the source was.
   before `rts`, is `int rc = 0;` at the top and `rc = last_call(...); ...; return rc;`: CSE reuses `rc` for the
   0 constants, and `rc` gets r0 from the returned call (`dsp_ti_send.cc`). With r0 taken, offsets past the
   displacement range go through an `add` instead of `@(r0,rN)`.
+- A two-case `switch` whose last compare branches to the default (`cmp/eq #2; bf default`, case 2 falling through)
+  is `switch (__builtin_expect(v, 2))`; plain `switch`, `if` chains and case orders all fall through to the
+  default (`nv_vplay_scope.cc`).
 - `r >= 0 || r == X` that the original tests with two branches (`cmp/pz; bt; cmp/eq; bt`) is the negated
   `if (__builtin_expect(r < 0, 0) && r != X) { ...; return 0; } return 1;`; written with `||` it goes branch-free
   (`not`/`shld`/`movt`), and in SjLj code a label in front of the next call re-stores the call-site number.
