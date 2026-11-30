@@ -1269,3 +1269,6 @@ noted. Halfword and line counts are the size of the difference.
   address in r1 and the 3 in r2, ours the other way round; btl2p_chEvent's identical store matches. Store via a
   pointer, `ch->owner`, comma forms and `return` instead of `break` tried. Needs `struct btcli_uev` with `void *a, *b`
   (btcli.h) for the case 5 store order.
+- DataAccess DataSync event callback (080b85a4, C in out/wip/pss-mid8, 9 halfwords): the original sets `ret = 1`
+  (r10) after the address-type join, just before the `sprintf` call; ours hoists it into the `bf.s` slot of the
+  test. A ternary, `ret = 1` in both arms or before the test, `sprintf` in both arms and declaration orders tried.
