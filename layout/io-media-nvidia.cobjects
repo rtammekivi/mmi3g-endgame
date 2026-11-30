@@ -1338,6 +1338,7 @@
 081d03c0 src/io-media-nvidia/nv_h264p_reorder.cc
 081d0540 src/io-media-nvidia/nv_h264p_pwt.cc
 081d0800 src/io-media-nvidia/nv_h264p_marking.cc
+081d1b80 src/io-media-nvidia/nv_h264p_mb_init.cc
 081d2ec0 src/io-media-nvidia/nv_h264p_resid_wrap.cc
 081d3300 src/io-media-nvidia/nv_h264p_util.cc
 081d39e0 src/io-media-nvidia/nv_h264p_getnbr_wrap.cc

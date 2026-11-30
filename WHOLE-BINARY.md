@@ -4521,6 +4521,11 @@ and its choices say what the source was.
   stores into the vbase (its innermost bases' vtables): the intermediate stores are dead and dropped. Inline
   `~Base() {}` throughout and the vtable padding of `nv_sbc_dsp_ctor.cc` give C2/C1/D2/D1/D0 in one object
   (`nv_uop.cc`).
+- Zero stores of a 16-byte field that alternate two registers (`r2`, `r6`, `r6`, `r2` with `r2` zeroed in the
+  prologue) and are followed by reloads of pointers already in registers (`cur_res`, `mbs` from the struct) are a
+  `__builtin_memset(&p->z, 0, 16)`: the block clear goes in DImode pieces with alias set 0, so every later load
+  of a pointer field is redone. Element stores or `long long` members get the pieces but keep the pointers
+  (`nv_h264p_mb_init.cc`).
 
 ## 9. Changing a function in a binary that is still partly asm
 
