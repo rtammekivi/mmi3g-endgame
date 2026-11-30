@@ -4335,6 +4335,10 @@ and its choices say what the source was.
   unrelated stores is alias set 0: put the vptr in a one-member union (`union { void *vt; };`) in the base.
 - A two-word field copy that keeps its word order across neighbouring copies (`mv->v[0] = m->v[0]` interleaved
   with loads) is an array member (`int v[2]`); two scalar members get reordered (`nv_h264_mv_nbr.cc`).
+- A test tail shared by two arms from the `sts macl` on (each arm multiplies its own index) was written out in each
+  arm and merged by cross-jumping; one tail after the `if` multiplies once. `mov #0,r0` ahead of a branch to an
+  earlier `rts`, with `bra` to the `mov #1,r0` before it, is `if (!x) return 0;` nested in the arm and one `return
+  1;` at the end; `goto yes` or a final `if (x) return 1; return 0;` inverts or flattens it (`nv_h264_ctx_mb16_left.cc`).
 - A container's out-of-line template members (`_M_fill_insert`, an `erase` past the inline budget) are bound to the
   firmware copies by declaring explicit specializations and `.set`ting their mangled names: the object then emits
   neither the template code nor its LSDA. The same works for an inline callee the original calls out of line,

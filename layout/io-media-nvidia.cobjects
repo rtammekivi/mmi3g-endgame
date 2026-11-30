@@ -1390,6 +1390,7 @@
 081e1ba0 src/io-media-nvidia/nv_h264_ctx_nbr_c.cc
 081e1e20 src/io-media-nvidia/nv_h264_ctx_nbr_cr.cc
 081e2080 src/io-media-nvidia/nv_h264_ctx_mbtop.cc
+081e2300 src/io-media-nvidia/nv_h264_ctx_mb16_left.cc
 081e2440 src/io-media-nvidia/nv_h264_ctx_mbtop16.cc
 081e29a0 src/io-media-nvidia/nv_h264_ctx_mc.cc
 081e3aa0 src/io-media-nvidia/nv_h264_mvpred.cc

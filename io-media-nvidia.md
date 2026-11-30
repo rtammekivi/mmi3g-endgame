@@ -1172,7 +1172,7 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   `field || intra` test from `c+0x22c` and `a+48` without jump threading; ours threads it, even with a volatile load,
   and keeps `dst` in r8). The top-right test 0x81e1e20 (`nv_h264_ctx_nbr_cr.cc`) needed the availability test written
   out per branch with its own locals, so cross-jumping merges only the `sts macl` tail. SjLj 0x81de180/0x81ded80 and
-  eight untried functions are left in asm.
+  seven untried functions are left in asm.
 
 ## H.264 decode_c (0x81e2fe0 on)
 
