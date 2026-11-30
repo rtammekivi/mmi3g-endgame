@@ -173,6 +173,9 @@ cobjects. "N/M off" counts differing halfwords of the function's M.
   `prepare_move_operands` puts any constant stored to memory into a pseudo, and local-alloc allocates it.
   A set-once `uint64_t none = 0` as the source of the inits (the trick of none_updateMediastoreMetaData) is
   block-local here, so local-alloc gives it r3:r4 (152 off).
+  A reload trace of the current draft (7 off): spill registers r0-r4 and r7, the round robin at r4 before the
+  `sigdone` store, which then takes r3 for the base and r4 for the 0, so r7, r0, r1 and r2 are busy there; the
+  original's 0 in r7 means r7 is free at that store.
   An `int zero = 0` as the source of both inits, also used for a later `changed`, `subfolders`, `rc` or `res`
   store, is folded back (unchanged).
   The draft now has all inits as statements and `res = nores` from a `void *nores` set in `do { } while (0)` (cse
@@ -204,17 +207,6 @@ cobjects. "N/M off" counts differing halfwords of the function's M.
   loses the loop-invariant hoists (`&offset` spill, `r9 = 0x90`). `goto cancelled` into check 3 makes the loop
   invalid. Wrapping checks or the second `sql_exec` in `do { } while (0)` fixes c's register (any two wrappers) but
   moves every block out of line. An empty `__asm__("" : : "r"(v))` before the final `return`, for each local and parameter in turn, does not move c either (642-672 off).
-- populate_dirent_block (FUN_081719a0, 24/528 off, `src/mme-becker/near/populate_dirent_block.c`, `.rodata=08200fc0`
-  after `folder_has_changed.c`): the fits/realloc branches each end in `memcpy; entries[i].name = p; p += len + 1`
-  (crossjumped as in the original, and it spills len), and the rename loop is `for (j = 0; j < max; j++) { if
-  (entries[j].name != NULL) {...} else break; }`, whose trailing `break` makes expand_end_loop rotate test and body
-  together (`bra test; inc: j++; test: ...`). Left: `_DEXTRA_NEXT` comes out as `(extra + datalen) + 15`, the
-  original `extra + (datalen + 8)` then `+ 7` in place, which shifts the dirent-extra loop's registers (casts and
-  `char *` forms all combine to `+ 15`). The tail is `do { if (done != 0) return 1; } while (0); return 0;`: the original keeps `tst; bf; mov #0; bra; mov #1`, `return done != 0` loses the test to combine (it knows done is 0 or 1), and the same `if` without the `do` lets jump move the two `return -1` blocks behind its `bra`.
-  An own `_DEXTRA_NEXT` with `(d_datalen + sizeof(struct dirent_extra))` grouped, cast to `int` or `unsigned`, or
-  added to a `char *`, still combines to `+ 15` (24 off each).
-  Hiding `d_datalen + 8` or the whole `extra + d_datalen + 8` in an empty `__asm__` keeps the split but moves
-  loop.c's hoists (`S_IFMT`/`S_IFDIR` into registers, 162 off).
 - dvdifo_update_dvdv_title (08115f20, 935 halfwords off, ours 1232 against 1168,
   `src/mme-becker/near/dvdifo_update_dvdv_title.c`, to append to `dvdifo_parental_level.c`, whose `.rodata` its
   strings follow, -O1): folder lookup, per-stream language lookups, `sql_lock`, then per title and stream the
@@ -261,6 +253,8 @@ cobjects. "N/M off" counts differing halfwords of the function's M.
   >= 0`) give the index form but local-allocated, so the test gets r0.
   A function-level `int one` set in a `do { one = 1; } while (0)` (with or without an asm use after it) for case 5
   takes a call-saved register (207-960 off); `int one = 1` is folded back.
+  `(void)&done;` after the declarations (802 off), case 5 as `do { done = 1; } while (0);` or with an empty
+  `__asm__("")` after it change nothing.
 - mediacopier (081c26c0, 1943/3056 off, `src/mme-becker/near/mediacopier_loop.c`): the copy-queue thread, to be appended
   to `mediacopier_thread.c` after `_get_dest_fid`. A first full draft from the decompile; the control flow and
   calls are in place but not yet ordered like the original. Known: the frame is 0x53e4 (ours 4 bytes more), the
@@ -293,6 +287,9 @@ cobjects. "N/M off" counts differing halfwords of the function's M.
   `__asm__` with `(signed char)h[2]` drops it, but local-alloc ties si to the byte in r0 (40-42 off); `/ 4`,
   compound assignments, an asm on si or on `s`, a ternary, `!lsf` first and a pointer local do not help.
   The 12 in a function-level variable (`int m = 12`, `unsigned`, or set in a `do { } while (0)`) is 21-56 off.
+  Without the block-local `s` (`si = (h[2] & 0xc) >> 2`, `(h[2] >> 2) & 3`, `s = 0xc & h[2]; si = s >> 2`, `si =
+  h[2]` first, `/ 4`) it is 42-44 off; the original's `mov #12,r3; and r0,r3` is andsi3's register alternative
+  with the 12 reloaded into the output, so si must not get r0 while the byte does.
 - stream_reader_next_buffer (08077fa0, NextBuffer, 190/1312 off, `src/mme-becker/near/stream_reader_next_buffer.c`,
   own TU with `.rodata=081dc0d0`, -O2 `-fno-function-cse`): the MM_DEFAULT_READ and MM_READ_LIST paths with the
   `MmfSetMra*Element` calls; with registers masked it is 0.981 of the original. The `got == 0` exits of both reads
@@ -320,16 +317,6 @@ cobjects. "N/M off" counts differing halfwords of the function's M.
   (s)[3])` (also `WMAA` and `BOOL`; the plain pool constants `TXT2`, `BINA`, `NUM2..8` are literals). Left: the
   original keeps `meta` spilled at 0x5b4, the literal 4 in r8 and `NUM4` in r13; ours keeps `meta` in r13. A
   `volatile` meta and declaration orders were worse.
-- wma9_file_get_data (0807fde0, myWMAFileCBGetData, 4/304 off, after `wma9_parser.c`, whose `.rodata` its strings
-  follow; `src/mme-becker/near/wma9_file_get_data.c`): only the "couldn't read" AoLog loads `mov r0,r7` (the read
-  result) first, ours last. A local for the result (`unsigned`, `int64_t`), `int`/`unsigned` read2 return types,
-  casts, `len > c->nread`, the assignment inside the test and an unprototyped AoLog did not move it, nor did an `(int)` cast on the read, a `volatile` read of nread in the test or the argument, `nread + 0` and `*&c->nread`. The arguments are in source order before sched2 (no sched1), so the original must have emitted the r7 copy first. In the RTL the precomputed value (`c->nread`, CSE'd to
-  the read result) is set before the r4-r7 moves and combine folds that copy into the r7 move at the end; the
-  original keeps it at the precompute spot, as if that pseudo had been tied to r7 instead.
-  The precompute copy is gone already after cse (the argument becomes the read's `DImode` subreg). An empty
-  `__asm__` on a copy of nread, in the `if` block or in a statement expression as the argument, volatile or not,
-  moves the copy before the store instead (`mov r0,r1`, 11 off); `({ unsigned n = c->nread; n; })` and `(x, x)`
-  change nothing.
 - wav_parser_start (08079580, `src/mme-becker/near/wav_parser_start.c`, own TU with `.rodata=081dc474`): stream peek
   (+8), read (+0xc) and size (+0x1c) take and return `int64_t`; the cases go 1, 6/7, 2/0x11, 0x31 with the `%`
   rounding; `len = hdr.size; o->priv->rate = len;`. Left: before the switch the original keeps priv in r3 and copies
@@ -338,6 +325,8 @@ cobjects. "N/M off" counts differing halfwords of the function's M.
   `*const` parameters, `f = &o->priv->fmt` placed later, or any single `-fno-*` flag (sched1 is not involved).
   combine folds the switch's `f + 8` into `priv + 24` at the switch, where priv dies, so regmove ties it.
   An empty `__asm__` on f or on a priv copy, or f as `(char *)priv + 24`, are 96-108 off.
+  `__asm__("" : "+r"(f))` after the assignment (99), f set right before the switch (100), before the `memcpy` and
+  passed to it (143) or from its return value (373) are worse.
 - mpega_parse_id3v1 (0810cd20, 453/704 off, `src/mme-becker/near/mpega_parse_id3v1.c`, `-O2 -fno-function-cse -fno-delayed-branch`):
   "TAG" at 0x081f6da8, size 0x89, Name/Artist/Album/Year/Comment, the track through itoa and the genre through
   `id3_genres` (above 147 `strdup("")` with len 1 and owned 1), fourcc `TXT0`, the `mpega_tags.h` layout. Left: the

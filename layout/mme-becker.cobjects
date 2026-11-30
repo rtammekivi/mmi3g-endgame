@@ -195,6 +195,7 @@
 08171140 src/mme-becker/mss_fsrecurse_syncplaylists.c .rodata=08200c3c -gcc=2.95 -qnx -O1 -fno-function-cse -fno-delayed-branch
 08171340 src/mme-becker/db_list_delete.c .rodata=08200ca0 -gcc=2.95 -qnx -O1 -fno-function-cse -fno-delayed-branch
 08171780 src/mme-becker/folder_has_changed.c .rodata=08200eb8 -gcc=2.95 -qnx -O1 -fno-function-cse -fno-delayed-branch
+081719a0 src/mme-becker/populate_dirent_block.c .rodata=08200fc0 -gcc=2.95 -qnx -O1 -fno-function-cse -fno-delayed-branch
 08173620 src/mme-becker/mss_bfsrecurse_folder_trim.c .rodata=0820131c -gcc=2.95 -qnx -O1 -fno-function-cse -fno-delayed-branch
 08173800 src/mme-becker/mss_audiocd.c .rodata=08201400 -gcc=2.95 -qnx -O1 -fno-function-cse -fno-delayed-branch
 08173e40 src/mme-becker/mss_dvdvideo.c .rodata=082015c0 -gcc=2.95 -qnx -O1 -fno-function-cse -fno-delayed-branch

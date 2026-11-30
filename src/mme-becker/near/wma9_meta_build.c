@@ -93,7 +93,7 @@ extern struct wmb_aliases wma9_aliases __asm__("d_082250fc");
 extern const char s_duration[] __asm__("s_081dc930");
 
 int wma9_parser_probe(struct wmb_src *src);
-unsigned wma9_file_get_data(void *f, unsigned offset, unsigned len, unsigned char **data) __asm__("FUN_0807fde0");
+unsigned wma9_file_get_data(void *f, unsigned offset, unsigned len, unsigned char **data);
 void *wma9_memdup(const void *src, int n);
 int WMA_ParseAsfHeader(struct wmb_hdr *hdr, int full);
 int WMAFileContentDesc(struct wmb_hdr *hdr, struct wmb_desc **desc);

@@ -131,7 +131,7 @@ int WMA_ParseAsfHeader(struct wm_hdr *hdr, int full);
 int WMA_ParsePacketHeader(struct wm_packet *pk);
 void WMAFileFreeHdr(struct wm_hdr *hdr);
 void *wma9_meta_build(struct wm_src *src) __asm__("FUN_08081ee0");
-unsigned wma9_file_get_data(void *f, unsigned offset, unsigned len, unsigned char **data) __asm__("FUN_0807fde0");
+unsigned wma9_file_get_data(void *f, unsigned offset, unsigned len, unsigned char **data);
 
 int wma9_parser_start(struct wm_pad *pad, struct wm_pad *in, int align, int *done)
 {
