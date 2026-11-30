@@ -1594,6 +1594,8 @@
 08279640 src/io-media-nvidia/nv_netdir_find_next.cc
 082797a0 src/io-media-nvidia/nv_netdir_cmd_dtor.cc
 08283c20 src/io-media-nvidia/nv_netfile_cmd.cc
+0828d7e0 src/io-media-nvidia/nv_uop_base.cc
+0828e6a0 src/io-media-nvidia/nv_uop_base_dtor.cc
 08294fc0 $GCC_3_3_QNX_SRC/gcc/libgcc2.c -gcc=q3.3 -libgcc -DL_lshrdi3
 08295020 $GCC_3_3_QNX_SRC/gcc/libgcc2.c -gcc=q3.3 -libgcc -DL_ashldi3
 08295080 $GCC_3_3_QNX_SRC/gcc/libgcc2.c -gcc=q3.3 -libgcc -DL_floatdisf
