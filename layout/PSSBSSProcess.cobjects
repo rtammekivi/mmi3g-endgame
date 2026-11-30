@@ -892,6 +892,7 @@
 080a2478 src/PSSBSSProcess/sVCardDyn_AnalyzeKeyTel.c
 080a2790 src/PSSBSSProcess/sVCardDyn_AnalyzeKeyAdr.c
 080a2b54 src/PSSBSSProcess/sVCardDyn_AnalyzeKeyEMail.c
+080a2d3c src/PSSBSSProcess/sVCardDyn_AnalyzeKeySound.c
 080a31d8 src/PSSBSSProcess/sVCardDyn_AnalyzeKeyTitle.c
 080a34c4 src/PSSBSSProcess/sVCardDyn_AnalyzeKeyOrg.c
 080a37f4 src/PSSBSSProcess/sVCardDyn_AnalyzeKeyClass.c
