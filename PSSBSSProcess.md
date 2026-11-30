@@ -1465,3 +1465,12 @@ noted. Halfword and line counts are the size of the difference.
   keeps `ret` in r8, `dd` in r9; ours reads them from the incoming slots (16-byte frame) with `dd` in r8, `ret` in r9.
   Copying both into locals makes the frame match but spills `gcf` instead of keeping it in r13. Early returns versus
   one exit and `ret` declared first tried.
+- _dss_io_write (080bd1a8, C in out/wip/pss-mid14): two instructions. The arms are `s->mode == N && (fbusCmd = buf)
+  != 0` (the assignment keeps fold from making `&&` bitwise) and `busy = 1` is the jump-equivalence register. The
+  original loads the fbus callback's context from `s + 0xfc` with its own `mov.w` (ours `add #4` from the callback's
+  0xf8) and calls the l2c callback through r0, sharing the error call's `jsr`. A context local, a raw offset and the
+  event fill in an inline helper (four frame slots) tried.
+- DataAccess_Call_PhoneBookCancelCB (080b8120, C in out/wip/pss-mid14): the original keeps the final `if (ctx != 0)`
+  before the free; ours loses it to `-fdelete-null-pointer-checks` (a diagnostic build without it keeps the test).
+  Also `m` and the `m + 0xbc` base swap r3/r7. An early return, `ctx != 0 && ctx->m != 0`, nesting, `ctx = 0` after
+  the free and testing `arg` instead tried.

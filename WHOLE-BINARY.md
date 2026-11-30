@@ -3094,7 +3094,10 @@ section 5 hold the earlier ones.
   stores `r7` first) are top-level `const` parameters, which do not change the mangled name (srv-drvflsh
   `setActiveSlot`, `setAutoSpindleOffTimeout`, `updateDriveFirmware`). A stack argument copied to a frame slot of
   its own is `const` too, and pointer and `short` parameters can need it as well (`uploadPagesTrackUpdPrgress`:
-  `const unsigned char *const data`).
+  `const unsigned char *const data`). This holds in plain C without sjlj: a stack argument the prologue copies into
+  a new frame slot (`mov.l @(56,r14),r1; mov.l r1,@(20,r14)`) is `const` in the definition, where a plain one is
+  read from its incoming slot at each use and a local copy takes a register (PSSBSSProcess
+  DataAccess_BssFBusServiceWrite_SendCall's `const int len`).
 - A store that the original reaches by a `bra` from another arm and that reloads `this` where ours reuses the
   register is a statement after the `if`/`else`, common to both paths (srv-drvflsh PhilipsM5
   `updateDriveFirmware`'s `setUpdateProgress(-1)`).
