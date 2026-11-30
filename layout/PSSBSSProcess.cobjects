@@ -507,6 +507,7 @@
 0808dc68 src/PSSBSSProcess/DeviceData_Authenticate_SysCallResp.c
 0808df48 src/PSSBSSProcess/sDeviceData_DownloadEx_SysCallCB.c
 08090180 src/PSSBSSProcess/dsdk_ListAdd.c
+080901ec src/PSSBSSProcess/dsdk_GetAt.c
 08090298 src/PSSBSSProcess/DeviceData_ListSize.c
 080903a4 src/PSSBSSProcess/dsdk_ClearList.c
 08090444 src/PSSBSSProcess/dsdk_FreeList.c
@@ -687,10 +688,12 @@
 080a6aa0 src/PSSBSSProcess/MtagPlugin_Stop.c
 080a7c94 src/PSSBSSProcess/MergePlugin_Stop.c
 080a8764 src/PSSBSSProcess/MergePlugin_AddPhonebook.c
+080a8aa0 src/PSSBSSProcess/MergePlugin_NormalizeNumber.c
 080aabc0 src/PSSBSSProcess/DataBase_AbortPluginExec.c
 080aad6c src/PSSBSSProcess/Collation_LatinMap.c
 080ab3cc src/PSSBSSProcess/Collation_JapanClassify.c
 080ab7d8 src/PSSBSSProcess/Collation_JapanMap.c
+080abc48 src/PSSBSSProcess/DataBase_StopPlugins.c
 080abd10 src/PSSBSSProcess/DataBase_Stop.c
 080abd4c src/PSSBSSProcess/DataBase_DeletePhonebookEntries.c
 080ae478 src/PSSBSSProcess/dconn_Open.c
@@ -708,6 +711,9 @@
 080aebc8 src/PSSBSSProcess/dproto_InitNames.c
 080aec34 src/PSSBSSProcess/dproto_FreeList.c
 080aec88 src/PSSBSSProcess/dproto_MemCompare.c
+080aecb8 src/PSSBSSProcess/dproto_SplitName.c
+080aed98 src/PSSBSSProcess/dproto_SplitAdr.c
+080aeea4 src/PSSBSSProcess/dproto_SplitInfo.c
 080aef84 src/PSSBSSProcess/dproto_GetEncoding.c
 080af00c src/PSSBSSProcess/dproto_SkipWs.c
 080af064 src/PSSBSSProcess/dproto_ToUpper.c
@@ -723,6 +729,7 @@
 080b1fa8 src/PSSBSSProcess/smlp_Stop.c
 080b2174 src/PSSBSSProcess/smlp_GetField.c
 080b2d94 src/PSSBSSProcess/sml_UIntToStr.c
+080b3140 src/PSSBSSProcess/sml_Free.c
 080b39ec src/PSSBSSProcess/smlt_GetUserData.c
 080b3ab4 src/PSSBSSProcess/smlt_Dispatch.c
 080b3ad0 src/PSSBSSProcess/smlt_Create.c
@@ -737,6 +744,7 @@
 080b3d28 src/PSSBSSProcess/smltObex_Create.c
 080b3dd4 src/PSSBSSProcess/smlt_Stop.c
 080b3dec src/PSSBSSProcess/smlt_SetId.c
+080b402c src/PSSBSSProcess/smlt_Next.c
 080b40ec src/PSSBSSProcess/smlt_Kick.c
 080b4120 src/PSSBSSProcess/smlt_Continue.c
 080b43cc src/PSSBSSProcess/smlt_Append.c
@@ -748,6 +756,7 @@
 080b4648 src/PSSBSSProcess/Unidb_exec.c
 080b49d4 src/PSSBSSProcess/Unidb_Register.c
 080b4a88 src/PSSBSSProcess/Unidb_Open.c
+080b4ae0 src/PSSBSSProcess/Unidb_Unregister.c
 080b4ba0 src/PSSBSSProcess/Unidb_Close.c
 080b4c08 src/PSSBSSProcess/Unidb_api.c
 080b4f0c src/PSSBSSProcess/DCtrl_GcfMsgMgr_Call_SendDataCB.c
