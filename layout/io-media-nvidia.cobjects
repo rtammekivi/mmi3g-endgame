@@ -984,6 +984,8 @@
 0817b0c0 src/io-media-nvidia/nvti_audio_cb.cc
 0817b420 src/io-media-nvidia/nvti_audio_cb_free.cc
 0817b600 src/io-media-nvidia/nvti_audio_tcf.cc
+0817b620 src/io-media-nvidia/nvti_audio_dtor.cc
+0817b6e0 src/io-media-nvidia/nvti_audio_dtor.cc -gcc=q3.3 -O2 -fomit-frame-pointer -frename-registers -linkonce=_ZN12CNvAudioNVTI6CAudioD1Ev=FUN_0817b6e0 -lsda=FUN_0817b6e0=d_0837c912
 0817bb60 src/io-media-nvidia/nvti_audio_tree.cc
 0817c800 src/io-media-nvidia/nvti_atapi_open.cc
 0817cda0 src/io-media-nvidia/nvti_atapi_decrypt.cc
@@ -995,6 +997,8 @@
 0817f2c0 src/io-media-nvidia/nv_refbuf_addref.cc
 0817f420 src/io-media-nvidia/nv_refbuf.cc
 0817fa60 src/io-media-nvidia/nv_refcount_query.cc
+0817fb20 src/io-media-nvidia/nv_base_object_dtor.cc
+0817fce0 src/io-media-nvidia/nv_udf_ctor.cc .gcc_except_table=0837ca44
 08180d40 src/io-media-nvidia/nv_disc_read_lba.cc
 08180f00 src/io-media-nvidia/nv_str_icmp.cc
 08181100 src/io-media-nvidia/nv_fs_reader.cc
