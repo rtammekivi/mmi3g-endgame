@@ -1620,7 +1620,7 @@ noted. Halfword and line counts are the size of the difference.
   mode, `t->x5c = 1` and the send block in each sending case. Left: the original copies `t` to r9 only in the
   delay slot after the `t->x20` load (ours in the prologue), and register names and one store order in case 4.
   A `void *` parameter with a typed local and the state test as an inline helper or else-if chain tried.
-- Psc_Process (0818778c, C in out/wip/pss-psc): one block of 6 instructions, the rest of the 2.2 KB matches. Five
+- Psc_Process (0818778c, C in out/wip/pss-psc and out/wip/pss-park1): one block of 6 instructions, the rest of the 2.2 KB matches. Five
   inlined phases (HandleReq, ReadFrame with HandleLine/FindUrc/HandleInfo, Poll, Sequence with NextPhase). Before
   the URC loop the original computes `&handler` straight into r10 (`mov.w 0x2e8,r10; add r14,r10`) and loads the
   `1` for `st`/`status` into r1 after the `p = line` store; ours builds it in r1 and copies (`mov r1,r10`), which
@@ -1628,13 +1628,6 @@ noted. Halfword and line counts are the size of the difference.
   FindUrc's `handler` parameter (0x2e8 is no `add` immediate); `p`'s copy (`mov r2,r13`) is in both. Tried:
   parameter order, `const` parameters, `PscUrcFn handler[1]`, `status`/`st`/`p` init orders, `status` or `st`
   passed in, `p = d->line` inside HandleLine, HandleLine written into ReadFrame (moves the `d` spill).
-- smlc_OnEvent (080d979c, the wbxml callback smlc_Open installs, C in out/wip/pss-mid21, 15 ops; needs a
-  `struct smlc_doneEv done` member in the `smlc` union at 0x1b0: item, uri, cred, str, `unsigned int result`): a
-  `void *` parameter with a typed local gives the original's r4 uses before the first call. Left: ours cross-jumps
-  the `smlc_StartTimer(200)` tail into the `smlc_ItemFree` epilogue, the original keeps it inline; `ev` and the data
-  pointer `d` swap r8/r9 (declaration orders tried), so the state > 13 `ItemFree` tail is not shared; the
-  `d->flags &= ~0x40` store comes before the `userLen`/`userSent` loads (all 30 single moves of the six statements,
-  a bitfield flag, `int` return of `ItemFree`, `switch`/`!= 4` forms of the timer test tried).
   Cause: cse2 rewrites the `*handler = 0` store to use the temp, because the parameter's last use in the insn stream
   is before it (loop moved the found block ahead), so the temp does not die at the copy and regmove can't merge
   them. An empty `__asm__ volatile` use of `handler` right after `*handler = 0` (out/wip/pss-park1) fixes that:
@@ -1642,3 +1635,10 @@ noted. Halfword and line counts are the size of the difference.
   store. The same use inside or after the loop raises `handler` above the loop pointer (r9/r10 swap);
   `handler = 0` in HandleLine instead swaps p/handler (r10/r13); a pointer loop, a non-volatile asm with a dead
   output (deleted by cse1) and `handler != 0` loop tests are worse.
+- smlc_OnEvent (080d979c, the wbxml callback smlc_Open installs, C in out/wip/pss-mid21, 15 ops; needs a
+  `struct smlc_doneEv done` member in the `smlc` union at 0x1b0: item, uri, cred, str, `unsigned int result`): a
+  `void *` parameter with a typed local gives the original's r4 uses before the first call. Left: ours cross-jumps
+  the `smlc_StartTimer(200)` tail into the `smlc_ItemFree` epilogue, the original keeps it inline; `ev` and the data
+  pointer `d` swap r8/r9 (declaration orders tried), so the state > 13 `ItemFree` tail is not shared; the
+  `d->flags &= ~0x40` store comes before the `userLen`/`userSent` loads (all 30 single moves of the six statements,
+  a bitfield flag, `int` return of `ItemFree`, `switch`/`!= 4` forms of the timer test tried).
