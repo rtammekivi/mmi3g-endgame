@@ -2,7 +2,19 @@
 /* asmtree-syms: __gxx_personality_sj0=0x08045c24 _Unwind_SjLj_Register=0x08295200 _Unwind_SjLj_Unregister=0x082952a0 _Unwind_SjLj_Resume=0x082958a0 _ZNSt24__default_alloc_templateILb1ELi0EE10deallocateEPvj=0x08045ac8 */
 #include <vector>
 
-class CNvDescriptor;
+class CNvDescriptor {
+public:
+    unsigned getLength() const __asm__("FUN_08113b40");
+    unsigned char *getData() __asm__("FUN_08113b60");
+};
+
+struct CNvBitReader {
+    CNvBitReader(const unsigned char *p, unsigned len);
+    ~CNvBitReader();
+    unsigned Read(int bits) __asm__("FUN_082318a0");
+    void Skip(int bits) __asm__("FUN_08231960");
+    char d[20];
+};
 
 struct NvDescSubcell {
     unsigned id_ext;
@@ -11,6 +23,8 @@ struct NvDescSubcell {
     unsigned ext_lat;
     unsigned ext_lon;
 };
+
+extern template class std::vector<NvDescSubcell>;
 
 struct NvDescCell {
     unsigned id;
@@ -21,8 +35,9 @@ struct NvDescCell {
     std::vector<NvDescSubcell> subcells;
 };
 
-extern template class std::vector<NvDescSubcell>;
 extern template class std::vector<NvDescCell>;
+
+template<> NvDescSubcell *std::__uninitialized_copy_aux<std::vector<NvDescSubcell>::const_iterator, NvDescSubcell *>(std::vector<NvDescSubcell>::const_iterator, std::vector<NvDescSubcell>::const_iterator, NvDescSubcell *, __false_type);
 
 struct CNvDescriptorListener {
     virtual void l0();
@@ -146,6 +161,38 @@ struct CNvDescriptorParser {
     CNvDescriptorListener *listener;
 };
 
+int CNvDescriptorParser::ParseCellList(CNvDescriptor *const d, std::vector<NvDescCell> *const i)
+{
+    unsigned char *p = d->getData();
+    unsigned len = d->getLength();
+    unsigned k = 2;
+
+    if (len <= 9)
+        return (int)0x8000000a;
+    CNvBitReader br(p + 2, len - 2);
+    while (k < len) {
+        NvDescCell it;
+        it.id = br.Read(16);
+        it.lat = br.Read(16);
+        it.lon = br.Read(16);
+        it.ext_lat = br.Read(12);
+        it.ext_lon = br.Read(12);
+        unsigned sl = br.Read(8);
+        for (unsigned j = 0; j < sl; j += 8) {
+            NvDescSubcell sc;
+            sc.id_ext = br.Read(8);
+            sc.lat = br.Read(16);
+            sc.lon = br.Read(16);
+            sc.ext_lat = br.Read(12);
+            sc.ext_lon = br.Read(12);
+            it.subcells.push_back(sc);
+        }
+        i->push_back(it);
+        k += sl + 10;
+    }
+    return 0;
+}
+
 int CNvDescriptorParser::OnCellList(CNvDescriptor *const d)
 {
     std::vector<NvDescCell> info;
@@ -155,3 +202,11 @@ int CNvDescriptorParser::OnCellList(CNvDescriptor *const d)
         listener->OnCellList(&info);
     return r;
 }
+
+__asm__(".set _ZN12CNvBitReaderC1EPKhj, FUN_08231840\n"
+        ".set _ZN12CNvBitReaderD1Ev, FUN_08231880\n"
+        ".set _ZNSt6vectorI13NvDescSubcellSaIS0_EE13_M_insert_auxEN9__gnu_cxx17__normal_iteratorIPS0_S2_EERKS0_, FUN_081c2d00\n"
+        ".set _ZNSt6vectorI10NvDescCellSaIS0_EE13_M_insert_auxEN9__gnu_cxx17__normal_iteratorIPS0_S2_EERKS0_, FUN_081c9120\n"
+        ".set _ZSt24__uninitialized_copy_auxIN9__gnu_cxx17__normal_iteratorIPK13NvDescSubcellSt6vectorIS2_SaIS2_EEEEPS2_ET0_T_SB_SA_12__false_type, FUN_081c90c0\n"
+        ".global FUN_081bdd00\n"
+        ".set FUN_081bdd00, _ZN19CNvDescriptorParser13ParseCellListEP13CNvDescriptorPSt6vectorI10NvDescCellSaIS3_EE");
