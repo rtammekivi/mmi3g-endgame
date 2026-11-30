@@ -289,6 +289,11 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
 - `FUN_080ddc00` (video configure, `src/io-media-nvidia/park/nv_video_configure.cc`): flow decoded, ~400 lines off.
   The original copies 0x8c bytes through `__movstr_i4_even` (0x0804506c) where a q3.3 struct assignment gives
   `__movstr_i4_odd`; probably a memcpy-like call.
+- `FUN_080dcca0`/`FUN_080dcee0` (`CMediaVideoBase` C2/C1, `src/io-media-nvidia/park/media_video_base_ctor.cc`; its
+  D2/D1/D0 match in `media_video_base_dtor.cc`): LSDA identical, 23 lines each. After the `NvVReq` ctor the
+  original holds `0x93c` in r4 and `this + 0x93c` in r5 around `nv_render_signal()`, ours the other way round, and
+  the assert strings in the landing pad follow. Body or initializer stores, a struct with an inline ctor for
+  0x960-0x96c, `void *` types and the usual `-fno-*` flags don't help.
 - Mangled names the C++ calls or emits (base ctors like `_ZN7CThreadC2EPKcii`, vtables) don't resolve through
   `asmtree-syms` in build.sh: alias them to layout names with `__asm__(".set _ZN7CThreadC2EPKcii, FUN_08166c80")`
   (`enc_audio_source_queue.cc`). Constructors that only match as real C++ are written out of class, `X::X() :
