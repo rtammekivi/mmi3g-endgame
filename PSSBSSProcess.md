@@ -902,7 +902,6 @@ noted. Halfword and line counts are the size of the difference.
   the `sep` stack argument and `charset = 0`, ours reuses r0 (GPhoneParse_Char's zero). Same as Psc/GsmSia_UrcCscs.
 - MotHfp15_UrcClcc (081949c8, C in out/wip): 10 halfwords, r8/r9 swapped for `&type`/`&id` from +0x2ae. A pointer
   for the second buffer and `if ((pnumber == 0) <= 0)` fixed the rest; 720 declaration orders don't fix the swap.
-- MotHfp15_Process (081960fc), C in out/wip: the Process family (GPhoneJob_Start zero, one `bt.s`).
 - MotHfp15_Dial (08193e60) and Hfp10Clcc_Dial (081973d8), C in out/wip: the Dial family, `d`/`number` swapped
   between r9 and r10. Pinning `number` to r9 halves the diff but moves `st`/`req`.
 - MotHfp15_Poll (08193400, 1.5 KB): not attempted.
@@ -1593,8 +1592,6 @@ noted. Halfword and line counts are the size of the difference.
   r11 and fills the `bf.s` slot with it. Everything else matches (names/values/ids declared before the `flag[8] =
   ""` array, the BoolToStr failure arm first). `== 1 || == 2`, `<= 1`, a `switch`, and `int`/`unsigned char`/
   `unsigned short` storage types tried.
-- MotHfp15_Process (081960fc, not started): Iphone_Process plus the `d->urc = handler` store of Hfp10_Process, but
-  the Poll phase keeps the `d` copy in r8 from before `GPhoneTask_GetCurrent` and the `id` zero in r11, and its
-  HandleReq phase differs from the first `MapLookup` call on. The larger Process functions of AC75 (0816ec04), SieHfp
-  (0818af50), Mds (0817ca1c), Ecall (081a11bc), Psc (0818778c) and Hfp15 (0818dbfc) share the three phases with
-  more request and line handling.
+- The larger Process functions of AC75 (0816ec04), SieHfp (0818af50), Mds (0817ca1c), Ecall (081a11bc), Psc
+  (0818778c) and Hfp15 (0818dbfc) (not started): the three phases of Hfp10_Process with more request and line
+  handling.
