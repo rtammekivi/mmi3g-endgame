@@ -1130,7 +1130,12 @@ noted. Halfword and line counts are the size of the difference.
   `mov #1`/`negc`/`and`; left are one instance-init store order and the call's `p->msg`, which ours takes from the
   condition's load (cse) where the original loads it again. `*(int *)p`, index loops, `while`, `long`/`unsigned`
   fields and operand orders tried. BssPbap_Init (081bb68c), BssPbftp_Init (081bea44) and BssBths_Init (081c0ab8,
-  a loop over `count` instances with a message queue each) share the loop.
+  a loop over `count` instances with a message queue each) share the loop. The reuse is CSE's around-loop copy
+  (`WHOLE-BINARY.md`); a `go` flag (`go = (p->msg != 0) & !fail;` before the loop and at the end of the body,
+  `while (go)`, out/wip/pss-high6) reloads `p->msg` in the body and gives the original's loop tail, but the entry
+  copy then gets its own pseudo and folds `!fail` into `and #1,r0` (51 halfwords) where the original has
+  `mov #1,r2`/`and r2,r1`. `if (c) do ... while (c)` (both orders, `&&` and `&`), a separate `!fail` variable, an
+  `nz` variable, `asm volatile` in the body, index loops and other `go` types and declaration orders tried.
 - BssGap_NextEntry (081b1bbc, C in out/wip/pss3): the original does not strength-reduce the `mul` and keeps `*iter`
   in a copy register.
 - smlp_Init (080b1c30), smlp_Open (080b1d0c, 10 halfwords) and smltObex_Send (080b3f90), C in out/wip/pss-mid: the
@@ -1233,4 +1238,13 @@ noted. Halfword and line counts are the size of the difference.
   swapped). Their priorities are 3*8/126 and 2*7/71 refs per insn in the `.lreg` dump, so one more base reference or
   one less `buf` reference would flip them; `buf = 0` after the frees, one shared free, the `fail = 1` order in the
   arms and declaration orders tried. BssHfp_WT_CB_Read (081b6f7c) and BssSppcrd_WT_CB_Read (081c3160) are the same
-  code with other offsets.
+  code with other offsets. Testing a temporary (`(t = calloc(len, 1)) == 0`, then `buf = t;` first in the else,
+  out/wip/pss-high6) flips the two registers, but sched2 then moves the `buf` copy into the encode call's delay slot
+  where the original has it in the `bf.s` slot after the test. With the copy before the test (comma forms,
+  `buf = t = ...`, `char *buf = 0`) CSE makes `buf` canonical again and the swap returns. `-Os` makes `REG_FREQ`
+  constant, so branch-prediction hints (`!buf`, a non-pointer `buf`) change nothing.
+- SermuxLink_RecvCtrl (0815df0c, C in out/wip/pss-high6, 76 halfwords): the control-frame handler (`type` 0x63, 0x0f
+  and 0xef switch, a `switch (ctrl)` for 0x2f/0x43 inside 0x63). Same instructions; cross-jumping keeps the first
+  `SermuxLink_SetState` sibcall (after `Sermux_SendVersion`) and redirects case 0x0f's into it, where the original
+  keeps case 0x0f's copy and the 0x2f path branches into it (as both do for `MuxChan_SetF64`). Inverted
+  SendVersion tests, `return`/`break` arms, a shared state variable and a `goto` into case 0x0f's `state = 2` tried.
