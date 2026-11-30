@@ -1005,6 +1005,11 @@ the old-SDK one (test-dev-nvram, ipc-test).
      `cmp/hi` the same way (so does `case 0: case 1:`); `extu.b r1,r0; tst r0,r0; bt.s; cmp/eq #1,r0` is a switch
      with separate `case 0:` and `case 1:` bodies that crossjumping merges. A byte tested as `extu.b r1,r0; tst
      r0,r0` to pick one of two strings is an inline `switch` with `case 0`, `case 1` and `default` (a2dp_ioCallback).
+   - A case block that several compares jump to but that still uses registers known from before the switch (a
+     constant held for a compare, `p + 0x43c`), and a `default` that does not, means separate identical case bodies
+     that crossjumping merged: a shared `case 6: case 24:` label has several uses, so cse starts it fresh. GCC 3.4
+     also turns six cases over three targets into a `shld` bit test, which separate bodies avoid (simap_handler).
+     A `case 12: return;` that does nothing still counts for the compare tree's pivot, where `break` drops it.
    - `while (a[n].name) n++;` enters the loop by a `bra` to the bottom test and walks a strength-reduced pointer;
      `for (p = a; p->name; p++)` and `while ((p++)->name)` get the test copied to the top.
    - `if (a || b) return err;` returns `err` from `r0` on both paths; `if (!a && !b) {...} return err;` keeps `err` in

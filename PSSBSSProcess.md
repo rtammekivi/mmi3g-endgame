@@ -802,6 +802,9 @@ noted. Halfword and line counts are the size of the difference.
   `h->pollCpas = 1` store in the original, before it in ours, in three branches. Statement orders, flag types,
   volatile and the parameter copy don't fix it; `unsigned active`, `(state != 0) & !busy` and statement-form
   `calls = 0; lines = 0;` got the rest.
+- Hfp10Clcc_UrcCscs (08198640) and Iphone_UrcCscs (0819b2b8), C in out/wip/pss-high10: the UrcCscs zero-register
+  family (as MotHfp15_UrcCscs). An `int sep = 0` also stored as `charset = sep` is folded away by cse; `sep = ','`
+  in the loop and `register int sep asm("r9")` are worse.
 - Iphone_IndCallSetup (08199860, C in out/wip): 2 halfwords: in the B SetLine block the original loads `"?"` into r6
   before `h->srv` into r4, ours after. A `g = h` copy and separate string symbols don't move it; the triple
   else-if busy form is needed to get this close.
