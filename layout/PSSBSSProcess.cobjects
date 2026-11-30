@@ -334,6 +334,7 @@
 0806bd44 src/PSSBSSProcess/ObjectAccess_Open.c
 0806c05c src/PSSBSSProcess/sOA_Open_GcfMsgMgrCB.c
 0806c108 src/PSSBSSProcess/sOA_Startup_Evnt.c
+0806c1a0 src/PSSBSSProcess/sOA_Ready_Event.c
 0806c200 src/PSSBSSProcess/sOA_RegisterEvents_SysCallCB.c
 0806c440 src/PSSBSSProcess/sOA_GcfMsgMgr_Event_StartupCB.c
 0806c4f0 src/PSSBSSProcess/sObjectAccess_Common_EvntCB.c

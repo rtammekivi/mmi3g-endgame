@@ -120,15 +120,13 @@ noted. Halfword and line counts are the size of the difference.
   through `core ? ... : 0` for LastInsertRowid, GetTable and MutexSignal (after the entry `core == 0` test), and spills
   `id` and `q` where ours spills `&res`. Written as ternaries, GCC folds them; an inlined static helper for the rowid
   query and declaration orders tried.
-- sOA_Ready_Event (0806c1a0, C in out/wip/l4): 11 halfwords; the original branches from `r != 0 && r != 3` straight
-  to a shared SendError block placed after the ready store, and copies `m` to r2 for the +72 store. switch, goto,
-  nested-if and empty-case shapes are further off.
 - sOA_CmplxType_GetFields_SysCallResp (0806d2e4, C in out/wip/l4): the field loop is neither strength-reduced (`mul.l`
   by 108 and the constant load stay in the loop) nor rotated; its exit test runs `cmp/pl` on entry and `cmp/gt` at the
   bottom, sharing the `movt; and; tst` tail. `for`/`while` rotate and strength-reduce, a `goto` loop keeps one test;
   condition order and forms don't change it.
 - sOA_OICmplx_Add_SysCallCB (0807162c, C in out/wip/l4): 11 halfwords; `call` and the `&sc->fields` base swap r10/r11.
-  A `void *` call parameter and a `fields` local don't change it.
+  A `void *` call parameter and a `fields` local don't change it; an empty `asm` use of `call` (at the end, after
+  the InsertSysCall chain) or of `&sc->fields` pushes `call` below `ret` instead.
 - ObjectAccessCore_OICmplx_Add (08077254, C in out/wip/pss-low8): both field loops have the shape of
   sOA_CmplxType_GetFields_SysCallResp's (`mov.w` 108 and 104 loaded in the loop, `mul.l`, no reduced pointer,
   `cmp/pl` entry test). Ours reduces the giv, which also hands `object` r12 and spills `values`; a diagnostic
@@ -174,7 +172,8 @@ noted. Halfword and line counts are the size of the difference.
   `obj` twice (`mov.l @r14,r1; tst r1,r1; bt.s` with `mov.l @r14,r4` in the slot), ours once. The zero kept in r9
   across the loop only comes from reusing the MutexWait result (`obj = (void *)r`, `r = 0` in the body). A volatile
   or `void *` obj, int-typed tests, a temp and do/while forms tried; a memory clobber gives the reload but moves
-  the store.
+  the store. Testing `obj` through another type (`*(int *)&obj`, `*(char **)&obj`), the getLast call in a `while`
+  condition (rotated, still one load) and a label before the body don't give the second load either.
 - VCard_ProcessThread (0804d7cc, C in out/wip/pss-low9, sVCard_OppObject_ReadData and _DeleteLast inlined with
   `const` parameters): about 120 of 483 lines, all register allocation. The original holds the `0xfc` of `vc + 0xfc`
   in r11 from the loop top to ReadData's MutexWait (`add r9,r11`) and spills `del` to the frame (44 bytes, ours
