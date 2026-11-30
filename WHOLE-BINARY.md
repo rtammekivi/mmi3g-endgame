@@ -2443,6 +2443,12 @@ section 5 hold the earlier ones.
   `layout/PSSBSSProcess.bodies` says: the loads sit in what was taken for the previous literal pool. Look for the
   address passed as a callback (here 081d9348, a list-search comparator) and move the `F`/`R` lines to the real
   start.
+- Switch case code reached only through a `braf` table can be missing from `bodies` (taken as data, so the generated
+  asm has a hole after the dispatch): disassemble the table, take the case starts from `braf`'s PC + 4 plus each
+  halfword, and add `R` ranges for the cases with the literal pools left out (PB_GcfMsgMgr_Call_OpenCB).
+- A state constant the original sets in a call's delay slot (`jsr @r0; mov #4,r8`), where ours loads it ahead of the
+  arguments, is assigned after the call: `if (f(...) != 0) { ret = 5; state = 0; } else state = 4;`. reorg fills
+  the slot from the insn after the call. A case whose tail cross-jumps into another case's code fixes both.
 - When only two callee-saved registers are swapped (e.g. `ret` and a counter) and ref counts match, permute the
   declaration order of the initialized locals: pseudo numbers follow declaration order and break global-alloc ties,
   and a zero shared by several `= 0` initializers comes from whichever is declared first. A script over all orders is
@@ -2601,7 +2607,9 @@ section 5 hold the earlier ones.
 - Assert strings name the functions (`sap_checkParams(): ...`): read the strings around a function before naming it.
 - GCC 3.4 gives an enum type its own alias set. If the original schedules a load of one field above a store to
   another, where ours keeps source order, one of the two fields is an enum (`typedef enum {...} GCFError;`) rather
-  than `int`.
+  than `int`. The same holds for the initial stores of address-taken locals: where
+  sched2 places a test between two of them in the original and after them in ours, a later local is an enum, which
+  takes its store out of the output-dependence chain (`enum PbType pbType = 0;` in sPhonebook_LoadCachedPhonebooks).
 - An error assignment that branches past a later `if (error == OK)` check, straight into another error block, is jump
   threading. The check sits inside that error test's `else` (`if (t > OK) err = 3; else { ...; if (err == OK) ... }`),
   not after it. 2.95 `-O1` does not thread such a jump; a `bra` past the repeated test into its body there is
