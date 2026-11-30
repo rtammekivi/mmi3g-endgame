@@ -38,6 +38,7 @@
 0804d33c src/PSSBSSProcess/VCard_GcfMsgMgr_Event_RecvPhoneBookEntryCB.c
 0804d3bc src/PSSBSSProcess/sVCard_OppObject_Trigger.c
 0804d42c src/PSSBSSProcess/sVCard_Action_PullComplete.c
+0804e1c8 src/PSSBSSProcess/VCard_DASetEventDestination_Call.c
 0804e30c src/PSSBSSProcess/sVCard_DASetEventDest_callDataCompFunc.c
 0804e368 src/PSSBSSProcess/sVCard_DASetEventDest_respDataDecompFunc.c
 0804e3ec src/PSSBSSProcess/VCard_BssOppOpen_Call.c
@@ -58,6 +59,7 @@
 0804f3bc src/PSSBSSProcess/VCard_BssOppRead_Call.c
 0804f4d0 src/PSSBSSProcess/sVCard_BssOppRead_callDataCompFunc.c
 0804f560 src/PSSBSSProcess/sVCard_BssOppRead_respDataDecompFunc.c
+0804f69c src/PSSBSSProcess/VCard_DASetParameter_Call.c
 0804f804 src/PSSBSSProcess/sVCard_DASetParameter_callDataCompFunc.c
 0804f860 src/PSSBSSProcess/sVCard_DASetParameter_respDataDecompFunc.c
 0804f8e4 src/PSSBSSProcess/VCard_BssOppClientConnect_Call.c
@@ -83,7 +85,9 @@
 08050a00 src/PSSBSSProcess/sVCard_RecvAbort_SysCallCB.c
 08050cbc src/PSSBSSProcess/sVCard_BssOppPullComplete_EvntCB.c
 08050ff8 src/PSSBSSProcess/sVCard_BssOppDisconnected_EvntCB.c
+080511dc src/PSSBSSProcess/VCard_BssOppClientWrite_CallAsync.c
 08051328 src/PSSBSSProcess/sVCard_SendPutData_SysCallCB.c
+08051484 src/PSSBSSProcess/VCard_BssOppClientPush_CallAsync.c
 080515ec src/PSSBSSProcess/sVCard_SendInfo_SysCallCB.c
 0805193c src/PSSBSSProcess/sVCard_BssOppClientDisconnected_EvntCB.c
 08051a00 src/PSSBSSProcess/RingBuf.c
@@ -182,11 +186,15 @@
 0805e298 src/PSSBSSProcess/sPhonebook_SetEventDestination_SysCallCB.c
 0805e43c src/PSSBSSProcess/sPhonebook_PhoneSimState_EvntCB.c
 0805e520 src/PSSBSSProcess/sPhonebook_Startup_EvntCB.c
+0805e824 src/PSSBSSProcess/PB_PhoneDownloadPhonebook_Call.c
+0805eb80 src/PSSBSSProcess/Phonebook_DAReadPhoneBook_Call.c
 0805f0f0 src/PSSBSSProcess/sPhonebook_BssFbusDisconnected_EvntCB.c
 0805f1d8 src/PSSBSSProcess/sPhonebook_BssIrmcDisconnected_EvntCB.c
 0805f560 src/PSSBSSProcess/sPhonebook_Delete_SysCallCB.c
 0805f6e0 src/PSSBSSProcess/sPhonebook_DeleteAll_SysCallCB.c
 0805f80c src/PSSBSSProcess/sPhonebook_BssPbapDisconnected_EvntCB.c
+0805f8f4 src/PSSBSSProcess/Phonebook_DASynchronize_Call.c
+0805fa9c src/PSSBSSProcess/Phonebook_DASynchronize_Abort.c
 0805fbe8 src/PSSBSSProcess/sPhonebook_SetProfile_SysCallCB.c
 08060ae0 src/PSSBSSProcess/DataCtrl_enumFromStr.c
 08060b40 src/PSSBSSProcess/DataCtrl_enumToStr.c
