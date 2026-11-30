@@ -463,6 +463,7 @@
 080cf840 src/io-media-nvidia/nv_ctl_dtor.cc
 080cfa60 src/io-media-nvidia/nv_ctl_dtor.cc -gcc=q3.3 -O2 -fomit-frame-pointer -frename-registers -linkonce=_ZN6CNvCtlD1Ev=FUN_080cfa60 -lsda=FUN_080cfa60=d_0837b486
 080cfc20 src/io-media-nvidia/nv_ctl_obj.cc
+080cfe00 src/io-media-nvidia/nvm_encode_audio_obj.cc
 080d0700 src/io-media-nvidia/media_sub_call.cc
 080d09c0 src/io-media-nvidia/media_refcount.cc
 080d0ae0 src/io-media-nvidia/nv_mpeg4_vdsp_ctor.cc .gcc_except_table=0837b514
