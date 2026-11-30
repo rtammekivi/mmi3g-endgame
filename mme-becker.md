@@ -296,15 +296,21 @@ cobjects. "N/M off" counts differing halfwords of the function's M.
   r0 (`and #12,r0`, index in r0), the original keeps it in r3 (`mov #12,r3; and r0,r3`) and moves the table address
   into r0; `si[tab]`, unsigned `si`, a signed read and a table pointer local do not change it. 0810a400 (frame size)
   has the same header decode.
-- stream_reader_next_buffer (08077fa0, NextBuffer, 373/1312 off, `src/mme-becker/near/stream_reader_next_buffer.c`,
+- stream_reader_next_buffer (08077fa0, NextBuffer, 190/1312 off, `src/mme-becker/near/stream_reader_next_buffer.c`,
   own TU with `.rodata=081dc0d0`, -O2 `-fno-function-cse`): the MM_DEFAULT_READ and MM_READ_LIST paths with the
-  `MmfSetMra*Element` calls; with registers masked it is 0.955 of the original. The `got == 0` exits of both reads
+  `MmfSetMra*Element` calls; with registers masked it is 0.981 of the original. The `got == 0` exits of both reads
   share one `eof:` block placed after the first read-list loop's error path (a `goto eof` from the default read),
-  `get(fc, &buf, 0)` takes a third argument, and `got`, the interface, source, mode and pool are assigned in that
-  order before the call. Left: register allocation. The original keeps the default read's 64-bit result in r12
-  (high half dead, frame 112), ours spills it beside the two read-list results (frame 120); `p` sits at 56 in
-  both. Separate block-local `remain`/`cur`/`len`, the `f48` load after the `f3c` store and a non-incremented
-  last `idx` were worse.
+  `get(fc, &buf, 0)` takes a third argument, and `got = 0; idx = 0; ops = p->ops;` come before the interface,
+  source, mode and pool loads (`ops` initialized at its declaration is 146 halfwords worse). The default read
+  keeps only a 32-bit result (frame 112): the draft calls it through an `int`-returning member of a union with the
+  64-bit `read`, a guess at how the source typed it; the two read-list reads keep the 64-bit result spilled. The
+  mode-0 seek and `MmfGetNextReadList` share `rc`, the read-list seek has its own `rc2` (12 better; three
+  variables or a split mode-0 one are worse). Left: register permutations (`&ops->f40` r11 against ours r12, the
+  default read's copy in r12 that ours spills, `&ops->m18` r13 against ours r9) and three `return 100` that the
+  original loads with `mov.w` from the pool. Declaration order changes nothing (300 random orders), nor do
+  a block-local `n` copy of the default read, an inline read wrapper, a `short`/`int` status variable for 100,
+  separate `e`/`pos`/`len`/`f` per block, `remain`/`cur`/`len` locals, the `f48` load after the `f3c` store and
+  a non-incremented last `idx`.
 - wav_parser_probe (08079440, 1/144 off, to append to `wav_parser.c` with `.rodata=081dc45c`,
   `src/mme-becker/near/wav_parser_probe.c`): the four checks are one `||` condition with `return 0` (the block stays
   inline), `fmt = &s.fmt` before the memcpy keeps the pointer in r8, and the switch sets a `score` with
