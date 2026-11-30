@@ -18,7 +18,7 @@ struct fsq_notify {
     virtual void m1();
     virtual void m2();
     virtual void m3();
-    virtual void Notify(int id, int what);
+    virtual int Notify(int id, int what);
 };
 
 struct fsq_scope {
@@ -80,9 +80,9 @@ int fsq_obj::stop()
     fsq_scope sc(notify, notify_id, 6, 2);
     items.clear();
     x158 = 0;
-    if (ctl.state != 1) {
-        fsq_release(x1e8);
-        ctl.state = 1;
-    }
+    if (ctl.state == 1)
+        return 0;
+    fsq_release(x1e8);
+    ctl.state = 1;
     return 0;
 }

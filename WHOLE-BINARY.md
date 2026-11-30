@@ -4289,6 +4289,9 @@ and its choices say what the source was.
 - A load scheduled above a store to a sibling field of the same object needs both to be fields of one struct.
   Reaching the far fields through a cast to a second overlay struct blocks the field-based disambiguation
   (`nv_spu_feed.cc`).
+- An SjLj call-site store the original repeats with the same number (`mov #1` before a second call in one
+  region) came from an early return: `if (x == 1) return 0; f(); ...` repeats it where `if (x != 1) { f(); ... }`
+  drops it (`nv_cmdq_stop.cc`).
 
 ## 9. Changing a function in a binary that is still partly asm
 
