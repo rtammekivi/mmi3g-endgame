@@ -152,7 +152,9 @@ cobjects. "N/M off" counts differing halfwords of the function's M.
   with `n`. The original needs r9 in that set or r10/r12 out of it, i.e. the composer/ensemble ids not local. Setting
   them to 1 at the top, before the `if` or in the else path (cse folds them, flow deletes the dead sets), splitting p
   into two or three variables, and the lookups inside the compound literal (frame changes) did not do it; the ids
-  passed in the else path become global but emit their init moves.
+  passed in the else path become global but emit their init moves. `register` on the ids and a `do { } while (0)` around a
+  lookup change nothing; an `if (composer) id = lookup(...); else id = lookup(...);` pair (to make the id span two
+  blocks until jump2) keeps the branch (1568 halfwords).
 
 ### mss, fs, browse, explore
 
@@ -382,25 +384,31 @@ cobjects. "N/M off" counts differing halfwords of the function's M.
   and `tag = synchsafe; tag += 10;`. Left: the original has tag in r8, len in r10 and `free` in r13; ours swaps tag
   and len and loads `free` into r8, then copies it to r13 (a gcse copy; `-fno-gcse` breaks the rest). The first read
   call moves r5 (buf) last, ours r7. Reusing n for len, `off = strncmp(...)` and declaration order did not help.
-- mpega_parse_id3v22 (0810c520, 865/992 off, `src/mme-becker/near/mpega_parse_id3v22.c`, -O2
-  `-fno-function-cse`; the alias table is `d_08227e38`, 23 `{from, to}` pairs, the UTF-16 converter
-  `FUN_0810a240(src, dst, len, be)`): the frame loop over 6-byte v2.2 headers (`while (count <= 97 && pos + 6 <=
-  size)`, whose test jump.c copies to the top with `pos = 0`), a `switch` on the encoding byte (0/1, BOMs give
-  `TXT1`, `TXT2`, `2TXT`), then PIC (an extra `AlbumArt` tag), TCO (through `mpega_parse_genre`), TRK/TPA
-  (`Track`/`Disc` from a 6-byte copy cut at '/') and the alias renames. The tags layout is `mpega_tags` with the
-  arrays from offset 12. Every code is `FCC("....")` over a string literal, `2TXT` too: that gives the original's
-  unfolded pieces (`0x54000000 | 0x580000 | 0x5400 | 49`) and its hoisted `0x32545854`; a hex literal for `2TXT`
-  or an inline `fcc(a, b, c, d)` folds the codes into whole pool constants. Left: frame 72 against 76 (the original
-  keeps one more array base in a slot) and the register order inside the piece chains (`mov #49` comes last in
-  the original).
-- mpega_parse_id3v2 (0810b9e0, the ID3v2.3/2.4 reader called as `(t, 0)`/`(t, 1)` from `mpega_scan.c`, 723/1408 off,
-  `src/mme-becker/near/mpega_parse_id3v2.c`, own TU 0810b9e0-0810c4e0, `-O2 -fno-function-cse -fno-delayed-branch`):
-  the v2.2 reader's shape with 10-byte headers, encodings 2 (`2TXT`) and 3 (`UTF8`, BOM `ef bb bf` skipped) only
-  when `v4`, an APIC description skip (UTF-16 pairs for `2TXT`/`TXT2`), TCON/TRCK/TPOS, and an alias loop over
-  `d_08227e38` whose `TXT1` values are trimmed and copied with `mpega_memdup` (aliases 10-12 skip a 3-byte
-  language and the description first). Control flow and calls line up; left are registers and the frame (72
-  against 68, as in v2.2), and the original's second copy of the length/trim/`mpega_memdup` code for the
-  aliases outside 10-12 (59 instructions). Writing the two copies out in the branches gets cross-jumped (880 off).
+- mpega_parse_id3v22 (0810c520, 26 differing blocks, `src/mme-becker/near/mpega_parse_id3v22.c`, -O2
+  `-fno-function-cse -fno-builtin` (the original calls `memset(trk, 0, 6)`); the alias table is `d_08227e38`, 23
+  `{from, to}` pairs, the UTF-16 converter `FUN_0810a240(src, dst, len, be)`): the frame loop over 6-byte v2.2
+  headers (`while (count <= 97 && pos + 6 <= size)`, whose test jump.c copies to the top with `pos = 0`), a `switch`
+  on the encoding byte (0/1, BOMs give `TXT1`, `TXT2`, `2TXT`), then PIC (an extra `AlbumArt` tag), TCO (through
+  `mpega_parse_genre`, one converter call per BOM type), TRK/TPA (`Track`/`Disc` from a 6-byte copy cut at '/') and
+  the alias renames. Every code is `FCC("....")` over a string literal. The frame (76) matches: each branch declares
+  its own `q`/`n`/`s`/`b`, the id check loop has its own unsigned counter (kept in r0), and `case 1` its own `k`.
+  Left: the entry copy of the size test keeps `size` in a second register (`mov r1,r2`), `t->count` is loaded
+  before the TRK/TPA `strlen` call in the original (ours after; `(int)` casts and an unsigned `len` change
+  nothing), the strcmp result `k` and the len base swap r12/r13 there, and the second converter call gets its
+  flag as `mov #0; tst; movt` where ours folds it to `sett`.
+- mpega_parse_id3v2 (0810b9e0, the ID3v2.3/2.4 reader called as `(t, 0)`/`(t, 1)` from `mpega_scan.c`, 72 differing
+  blocks, `src/mme-becker/near/mpega_parse_id3v2.c`, own TU 0810b9e0-0810c4e0, `-O2 -fno-function-cse
+  -fno-delayed-branch -fno-builtin`): the v2.2 reader's shape with 10-byte headers, encodings 2 (`2TXT`) and 3
+  (`UTF8`, BOM `ef bb bf` skipped) only when `v4`, an APIC description skip (UTF-16 pairs for `2TXT`/`TXT2`),
+  TCON/TRCK/TPOS, and an alias loop over `d_08227e38` whose `TXT1` values are trimmed and copied with
+  `mpega_memdup` (aliases 10-12 skip a 3-byte language and the description first). The same block-local
+  variables as v2.2 apply. Left: the frame (68 against 72): the original's alias loop holds one more pseudo
+  (`t + 0x17c` in a slot and `&t->value[0]` in r10, ours only the latter) and keeps the k/j trim counter in r8.
+  The original has two full copies of the trim and `mpega_memdup` (10-12 and the rest) that crossjumping did
+  not merge: the first copy's failure jumps to the second copy's inline error block (`bt fail; bra ok`, the
+  second `bf ok` falling into it), the shape of `if (... == NULL) goto fail;` in the first copy and `{ fail:
+  free(...); ...; return 0; }` in the second. Written that way the block structure matches but the allocation
+  shifts (frame 64, 146 blocks); with two inline error blocks the copies merge from the trim on.
 - mpega_parse_id3v1 (0810cd20, 453/704 off, `src/mme-becker/near/mpega_parse_id3v1.c`, `-O2 -fno-function-cse -fno-delayed-branch`):
   "TAG" at 0x081f6da8, size 0x89, Name/Artist/Album/Year/Comment, the track through itoa and the genre through
   `id3_genres` (above 147 `strdup("")` with len 1 and owned 1), fourcc `TXT0`, the `mpega_tags.h` layout. Left: the
