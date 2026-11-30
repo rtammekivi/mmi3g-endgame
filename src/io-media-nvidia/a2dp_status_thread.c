@@ -75,12 +75,11 @@ void *a2dp_status_thread(void *arg)
     int state;
     int status;
     int speed;
-    void *filter;
 
-    while ((filter = c->filter)) {
+    while (c->filter) {
         state = 4;
         speed = c->speed;
-        status = MmStatus(filter);
+        status = MmStatus(c->filter);
         switch (status) {
         case 1:
         case 2:
@@ -143,6 +142,7 @@ void *a2dp_status_thread(void *arg)
         pthread_cond_timedwait(c->cond, c->bt_mutex, &ts);
         mutex_unlock_dbg(c->bt_mutex, msg_gr_bt_mutex);
     }
+    pthread_detach(pthread_self());
     return 0;
 }
 

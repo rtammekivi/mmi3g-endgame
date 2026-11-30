@@ -1,9 +1,6 @@
 /* asmtree-cflags: -gcc=q3.3 -O2 -fomit-frame-pointer -frename-registers */
-/* asmtree-syms: puts=0x080452ac malloc=0x08045300 free=0x08045e64 time=0x080459d8 sprintf=0x08045aec */
+/* asmtree-syms: puts=0x080452ac malloc=0x08045300 free=0x08045e64 */
 extern "C" int puts(const char *s);
-extern "C" long time(long *t);
-extern "C" int sprintf(char *buf, const char *fmt, ...);
-extern "C" void iom_dbg_line(const char *line, int len);
 extern "C" void *malloc(unsigned int n);
 extern "C" void free(void *p);
 
@@ -139,11 +136,7 @@ int gt_clock_cmd(gt_dsp *d, gt_clock *c, unsigned short cmd, unsigned short flag
     m->cmd = flags | cmd | 0x8b00;
     m->a = a;
     m->b = b;
-    int r = gt_msg_send(d, c->id, m, 0);
-    char line[160];
-    iom_dbg_line(line, sprintf(line, "t=%ld acmd cmd=%x a=%d b=%d r=%d ra=%d rb=%d\n", time(0), flags | cmd, a, b, r, m->a,
-                               m->b));
-    return r;
+    return gt_msg_send(d, c->id, m, 0);
 }
 
 int nvTiAVSyncStart(gt_dsp *d, gt_clock *c) __asm__("FUN_08226a80");
@@ -188,11 +181,6 @@ int nvTiAVSyncGetClock(gt_dsp *d, gt_clock *c, long long *t)
 {
     gt_cache_inval(c->map->time, 8);
     *t = *c->map->time;
-    if (*t - c->pos >= 90000 || *t < c->pos) {
-        char line[64];
-        c->pos = *t;
-        iom_dbg_line(line, sprintf(line, "aclk %d speed=%d\n", (int)*t, (int)(c->speed * 4.0f)));
-    }
     if (*t < 0)
         *t = 0;
     return 0;
