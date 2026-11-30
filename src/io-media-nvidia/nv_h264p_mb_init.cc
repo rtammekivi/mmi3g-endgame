@@ -15,16 +15,7 @@ struct fm_mb {
 };
 
 struct fm_z {
-    union {
-        int v[4];
-    };
-    void clear()
-    {
-        v[0] = 0;
-        v[1] = 0;
-        v[2] = 0;
-        v[3] = 0;
-    }
+    int v[4];
 };
 
 struct fm_res {
@@ -94,7 +85,7 @@ void fm_mb_init(fm_parser *p)
     s->cur_flags = &s->flags[mb];
     s->cur = &s->mbs[mb];
     s->cur_res = &s->res[mb];
-    s->cur_res->z.clear();
+    __builtin_memset(&s->cur_res->z, 0, sizeof(fm_z));
     s->cur_res->n = 0;
     s->mbs[c->cnt.n++].addr = c->sh.mb;
     s->cur->field = c->sh.field;

@@ -38,11 +38,13 @@ struct fo_iface {
 };
 
 struct fo_dev {
-    char pad0[28];
+    char pad0[24];
+    int x18;
     int x1c;
     char sub[0x214 - 32];
     fo_iface *iface;
-    char pad218[0x3e4 - 0x218];
+    char pad218[0x3e0 - 0x218];
+    char p3e0[4];
     char a[0x400 - 0x3e4];
     char b[0x428 - 0x400];
     char c[0x117c - 0x428];

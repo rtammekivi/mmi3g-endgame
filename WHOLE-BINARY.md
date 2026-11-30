@@ -4653,6 +4653,16 @@ and its choices say what the source was.
   between `switch` cases mean function-level variables declared in slot order, and a value read and passed
   on without a slot is a block-local. A test that reloads a variable from its slot instead of using the call's r0
   follows a label: the other arm came first in the source (`if (op != 0) return f(); if (c) ...`).
+- Zero stores of a 16-byte field that alternate two registers (`r2`, `r6`, `r6`, `r2` with `r2` zeroed in the
+  prologue) and are followed by reloads of pointers already in registers (`cur_res`, `mbs` from the struct) are a
+  `__builtin_memset(&p->z, 0, 16)`: the block clear goes in DImode pieces with alias set 0, so every later load
+  of a pointer field is redone. Element stores or `long long` members get the pieces but keep the pointers
+  (`nv_h264p_mb_init.cc`).
+- In an SjLj function, `r5`..`r7` stored at entry through one `r15+64` base, just above the parameter slots, are
+  separate `int` parameters; a by-value struct gets copied below the function context and the frame grows
+  (`nv_dev_fwd24.cc`).
+- `a && b` that the original tests branch-free (`tst; negc` twice, then `tst r0,r3`) tests two locals; with table
+  reads in the operands fold keeps the two branches (`park/nv_h264p_luma_nbr.cc`).
 
 ## 9. Changing a function in a binary that is still partly asm
 
