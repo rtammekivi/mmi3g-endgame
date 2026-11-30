@@ -115,3 +115,20 @@ struct CNvFileHandleLinux : CNvFileHandleCommon {
     int m_sync;
     int m_x36;
 };
+
+struct CNvFileBuf {
+    CNvFileBuf(unsigned n);
+    ~CNvFileBuf();
+    int d[4];
+};
+
+struct CNvFileHandleQnx : CNvFileHandleCommon {
+    CNvFileHandleQnx(const char *path, int fd);
+    int AddRef();
+    int Release();
+    ~CNvFileHandleQnx();
+    int m_fd;
+    CNvFileBuf m_buf;
+    long long m_pos;
+    long long m_size;
+};
