@@ -3791,6 +3791,7 @@
 081b7da0 src/PSSBSSProcess/BssHspgw_GetCodec.c
 081b7e6c src/PSSBSSProcess/BssHspgw_IoWrite.c
 081b7e98 src/PSSBSSProcess/BssHspgw_IoOpen.c
+081b7ec4 src/PSSBSSProcess/BssHspgw_Init.c
 081b8108 src/PSSBSSProcess/BssHspgw_SendGCFResp.c
 081b8178 src/PSSBSSProcess/BssHspgw_DeInit.c
 081b82e0 src/PSSBSSProcess/BssHspgw_GCF_CB_Write.c
@@ -4976,6 +4977,7 @@
 0820c530 src/PSSBSSProcess/btser_connect.c
 0820c7d8 src/PSSBSSProcess/btcli_find.c
 0820c810 src/PSSBSSProcess/btcli_notify.c
+0820c83c src/PSSBSSProcess/btcli_event.c
 0820c9f0 src/PSSBSSProcess/btcli_release.c
 0820ca4c src/PSSBSSProcess/btcli_init.c
 0820ca7c src/PSSBSSProcess/btcli_create.c
@@ -4987,6 +4989,7 @@
 0820ce9c src/PSSBSSProcess/btl2p_nop.c
 0820ceac src/PSSBSSProcess/btl2p_reset.c
 0820ced4 src/PSSBSSProcess/btl2p_find.c
+0820cf0c src/PSSBSSProcess/btl2p_event.c
 0820d128 src/PSSBSSProcess/btl2p_release.c
 0820d184 src/PSSBSSProcess/btl2p_init.c
 0820d270 src/PSSBSSProcess/btl2p_destroy.c

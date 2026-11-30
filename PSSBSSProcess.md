@@ -1259,4 +1259,16 @@ noted. Halfword and line counts are the size of the difference.
 - btcli_chEvent (0820cce4, C in out/wip/pss-high7, 4 halfwords): `c->state = 3` before `btcli_release` gets the
   address in r1 and the 3 in r2, ours the other way round; btl2p_chEvent's identical store matches. Store via a
   pointer, `ch->owner`, comma forms and `return` instead of `break` tried. Needs `struct btcli_uev` with `void *a, *b`
-  (btcli.h) for the case 5 store order.
+  (btcli.h) for the case 5 store order. Also tried: a ternary or swapped `uev.code` arms, `btcli_release(ch->owner)`,
+  a trailing `return`, `void` btcli_release, and closing the link through `c->pad18` without the `l` local.
+- btraw_event (08210620, C in out/wip/pss-high8 with its btraw.h diff naming the frame's `cur`/`cnt`/`resp`): the
+  structure matches (separate cases 51/52, a switch on the reason byte, `(unsigned)c->f24`, the SDP tail written in
+  both arms of `*f->cur != 0`); left are the registers of the big-endian length reads (`(p[2] << 8 | p[3]) << 2` and
+  `p[0] << 8 | p[1]`): the original loads the second byte straight into n's callee-saved register and adds 4 in
+  place, ours puts the shifted first byte there and adds through r1. A separate `t`, int/unsigned n, `n += 4`, an
+  inline be16 helper, swapped `|` operands and `*p++` reads tried.
+- oppserver_accept (081e2df4, C in out/wip/pss-high8, first draft): three SCP checks (address, accept and disconnect
+  callbacks), oppserver_new/open, an inlined listen (SCP_CHECK_SELF/STR at lines 440/441, `io_write` of `{0, address}`)
+  and the twelve callback stores. Ours treats the `do { ... } while (oppserver_busy)` checks as loops: the
+  `oppserver_busy` address is hoisted and the assert blocks move out of line, where the original keeps them inline
+  and reloads the address per test (as in oppserver_close). Not yet tried beyond the plain macro form.
