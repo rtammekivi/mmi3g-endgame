@@ -3682,6 +3682,12 @@ section 5 hold the earlier ones.
   `do { err = qdb_geterrmsg(db); mme_log(..., err ? err : "null"); } while (0);` macro the other qdb logs use.
   The `do`'s loop notes raise the loop depth that weights the references inside it, which reorders global
   allocation (plss_inaccuratize_playlists).
+- Parameters that only feed one call in a loop keep their callee-saved registers over the loop's locals (a best
+  score and its entry spilled) when that call sits in a `do { } while (0)`: the extra loop depth weights their
+  references. A pseudo that prefers `r0` (an index into `@(r0,rN)`) is left to global alloc with the call result it
+  overlaps; which of them takes `r1` follows their priority, so a `do { } while (0)` around the stores gives the
+  load the lead (getMdsPlugin). A pseudo that loses by a few references to a hoisted constant gets them from one
+  `do { } while (0)` around a statement using it, chosen by script (`fclose(fp)` in plss_pls_updateDevicePlaylists).
 - A `do { } while (0)` log macro inside a loop also lets loop.c hoist the mme_log address into a callee-saved
   register; the original's per-call `mov.l` loads with hoisted loop constants (`0xff`, `0xff00`) instead mean that
   site was a plain `mme_log` call. The same function's spilled `ret = NULL` stored from the loop counter's register

@@ -131,17 +131,6 @@ cobjects. "N/M off" counts differing halfwords of the function's M.
   Left: the updatetrk stack arguments. The original hoists only the DI `1` out of the loop and rematerializes the SI
   0/1 words as `mov #imm` inside it; ours hoists the SI constants too, which spills db. A `uint64_t one` variable made
   it worse.
-- plss_pls_updateDevicePlaylists (08110e20, 259/1072 off, appended to `plss_pls.c`; `src/mme-becker/near/plss_pls_updateDevicePlaylists.c`): `(struct
-  sync_ctx *c, uint64_t plid)`; file/line/dir buffers, then `struct { unsigned filenumber; char file[1024], title[1024];
-  int length; } e` at 0x2340 and msid. `plss_pls_find_fid` takes no `unused` int: msid goes on the stack and r7 is
-  never set. A state machine per line (0 `[playlist]`, 1 `File`/`Title`/`Length` with `key = line; val = v + 1`, 2
-  flush the last entry), EOF setting `state = 2` in `if (feof(fp)) state = 2; else {...}`. Each error site is written
-  out in full; the header test is `if (strstr(...) != NULL) {...} else {log; fclose; return 2;}` so loop.c leaves the
-  block in the loop; state 2 ends with a dead `count = 0;` before `goto done`, which keeps jump from threading the
-  find_fid test to `done` so loop.c moves its `fclose; return 6`. MME_LOG for 141, plain `mme_log` for 178 and 202,
-  MME_VLOG for the rest (all 512 mixes tried). Left: the original gives fp r13 and spills the hoisted 0x2340 constant;
-  ours gives that constant r13 (priority 430 against fp's 417, 16 and 14 refs) and spills fp. Operand order, `int`
-  types, `!fgets`, store order, a `while` loop and fopen as its own statement did not change the counts.
 - gracenote_init (0811fbc0, 3/368 off, own TU with `.rodata=081fa068`): the literals shared with
   gracenote_load_classical_config's TU are cast addresses, the gn config is a struct at 0x082281d8, and `char *path =
   gracenote_dbpath;` gives the original's `path[1024] = 0` as `@(r0,r11)`. Left: `strncat(regfile, "reg.xml", 1024 -
@@ -254,12 +243,6 @@ cobjects. "N/M off" counts differing halfwords of the function's M.
 
 ### mmpl, ms, pathmonitor, sync
 
-- getMdsPlugin (0818f700, about 77/96 off): the original keeps i r8, metadata r9, msid r10/r11, ext r12, type r13,
-  spills db, mss, best and plugin (16-byte frame) and does not hoist the `mdstable` address or `i*4`; ours gives best
-  and plugin registers and hoists both. Loop shapes, a pointer walk, a block-scoped `r` and a struct for best/plugin
-  did not help. `(p = mdstable[i])->metadata` in both condition arms with `p->getRating` (79/90) keeps the entry in
-  one register like the original but spills type; loop.c still moves the `mdstable` address out of the loop
-  (`move-insn savings 2`). Swapping the best/plugin stores, `continue` tests and split if/else arms are no closer.
 - pathmonitor_check_change (FUN_0819c240, 313/1248 off, `src/mme-becker/near/pathmonitor_check_change.c`, the whole TU
   from 0819c240; the three functions after it are the committed `pathmonitor.c`): `err = errno; if (errno == EIO &&
   ...)` and the nested fstat-error path fixed the layout. Left: loop.c hoists the constant 4 of `verbose > 4` out
