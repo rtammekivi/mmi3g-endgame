@@ -3183,6 +3183,24 @@ section 5 hold the earlier ones.
 - `(found ^ 1) & (c->op == 4)` computed with `xor #1`/`movt`/`and` and tested once needs the comparison in its own
   variable (`lsn = c->op == 4; if ((found ^ 1) & lsn && ...)`); written inline, fold turns it into branches
   (obex_srvConnect).
+- A callee-saved register that the prologue saves but nothing uses (r12) is a local the original kept live across
+  the function: `int busy; asm ("" : "=r" (busy));` at the top and `asm volatile ("" : : "r" (busy));` before the
+  return, the use inside a statement expression after a call so it does not block scheduling.
+- `unsigned int limit = 0x708; if (len > limit)` keeps `cmp/hi` where `len < 0x708` gives `cmp/hs`; reading
+  `int err = ctx->error;` into a local fixed scheduling and store placement in the BSS ReadCB functions.
+- A run of error tests that all branch to one shared error block can be an `||` chain or separate `else if` arms
+  with identical bodies that crossjumping merged; the code is the same, but each arm is one more block on cse's
+  path. Downstream this shows as which register cse uses for a known constant: after `if (f(&n) != 1) err; else if
+  (n > 1)` the original compared against the call result (r0, known 1 on the taken edge) because `ret = 1` from
+  the entry was beyond the path limit, while the `||` form still reached it (`cmp/gt r11`). Sweeping
+  `--param max-cse-path-length` shows it; the separate arms matched (sDD_AnalyzeKeyOrg). Splitting the `||` the
+  same way also gave `ret` the extra references that put it in the lower callee-saved register
+  (sVCardDyn_AnalyzeKeyTel, sVCardDyn_AnalyzeKeyTitle).
+- A zero stored to a local through a callee-saved register before a call, with that register zeroed again as a
+  loop counter after it (`mov #0,r13; mov.l r13,@(4,r14); jsr`), is the counter set early: `i = 0; param = 0;`
+  before the call, then the unchanged `for (i = 0; ...)` (sVCardDyn_AnalyzeKeySound).
+- The Harman `*_fromStr` helpers return 1 on failure: an error block on the `cmp/eq #1` fall-through with the
+  continuation as the `bf.s` target (the next load in its slot) is `if (X_fromStr(...) == 1) error;`.
 
 ### QNX GCC 2.95 `-O1` (QNX MME code: mme-becker, iofs-pfs)
 

@@ -671,7 +671,10 @@
 0808dc68 src/PSSBSSProcess/DeviceData_Authenticate_SysCallResp.c
 0808dd58 src/PSSBSSProcess/sDeviceData_Authenticate_SysCallCB.c
 0808df48 src/PSSBSSProcess/sDeviceData_DownloadEx_SysCallCB.c
+0808e440 src/PSSBSSProcess/sDD_AnalyzeKeyOrg.c
 0808e6d4 src/PSSBSSProcess/sDD_AnalyzeKeyTel.c
+0808e914 src/PSSBSSProcess/sDD_AnalyzeKeyAdr.c
+0808eb9c src/PSSBSSProcess/sDD_AnalyzeKeyClass.c
 0808f144 src/PSSBSSProcess/sDD_AnalyzeKeyDateTime.c
 08090180 src/PSSBSSProcess/dsdk_ListAdd.c
 080901ec src/PSSBSSProcess/dsdk_GetAt.c
@@ -886,6 +889,12 @@
 080a22f4 src/PSSBSSProcess/sVCardDyn_IsPropertyFilteredOutByCfgFile.c
 080a2360 src/PSSBSSProcess/sVCardDyn_DevicePropertyAdd.c
 080a2408 src/PSSBSSProcess/sVCardDyn_AddFieldForHashing.c
+080a2478 src/PSSBSSProcess/sVCardDyn_AnalyzeKeyTel.c
+080a2790 src/PSSBSSProcess/sVCardDyn_AnalyzeKeyAdr.c
+080a2b54 src/PSSBSSProcess/sVCardDyn_AnalyzeKeyEMail.c
+080a31d8 src/PSSBSSProcess/sVCardDyn_AnalyzeKeyTitle.c
+080a34c4 src/PSSBSSProcess/sVCardDyn_AnalyzeKeyOrg.c
+080a37f4 src/PSSBSSProcess/sVCardDyn_AnalyzeKeyClass.c
 080a5228 src/PSSBSSProcess/sDataBase_CloseDB.c
 080a527c src/PSSBSSProcess/DataBase_DeInit.c
 080a58f0 src/PSSBSSProcess/DataBase_RegisterCallbacks.c
