@@ -1291,6 +1291,10 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   nesting the tests and `(void)&n` don't help. `nv_vts_pgcit.cc` (`CVts_Pgcit`, 0x82686a0): left are the seek's
   `mov #0,r6` ahead of `mov r9,r4` and `o`/0xffff in r2/r3 swapped; argument types, `*const` parameters,
   declaration order and an enum don't help.
+- Parked `park/nv_vts_ptt_srpt.cc` (`CVts_Ptt_Srpt` loader, 0x8268320, first draft): the logic is complete
+  (offsets into a stack `off[100]`, per-title counts, then the PTT entries at +0x324), but the frame slots differ
+  from the start (the original keeps `this` below `p` and `&n` above it, ours `this` first) and ours is 32 bytes
+  longer. Not tried yet: declaration order, an `int err;` first, the loop shapes.
 - Parked in `park/`: `nv_sprm_proxy_exec.cc` (`FUN_082623e0`, try/catch around `run()`): the original keeps a
   frame slot for the unused second parameter (`mov.l r5,@(84)`, frame 96); ours drops it, and `(void)&a`, `a = a`
   and a one-int struct parameter don't bring it back.
