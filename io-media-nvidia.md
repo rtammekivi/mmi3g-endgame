@@ -93,6 +93,10 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   in registers. The original loads the frame size 104 with `mov.w` and `sub`, keeps 100 in r11 for the `devctl` size,
   the `strncat` limit and the `@(r0,r14)` offset of the index, and keeps the dead `idx = 0` store; ours uses
   `add #-104` and immediates and drops the store. `-O2`, `-Os`, the 3.x compilers and a one-field struct don't help.
+- `FUN_081787a0` (destructor of a `{svu_str; int}` heap element, `src/io-media-nvidia/park/sv_ent_heap_dtor.cc`):
+  inlining. The original keeps the string release inline in the destructor and calls the destructor out of line
+  from `make_heap` (`FUN_081788e0`); ours inlines the destructor into `make_heap`, or with `-finline-limit` 250 to
+  275 calls `~basic_string` out of line in it. A function that destroys 64 elements first doesn't exhaust the budget.
 - `FUN_0806525c`, `FUN_08065324` (discplayer DVD audio/subpicture attribute getters) and `FUN_080653ea` (language
   setter, starts 2-aligned so it shares their object), `src/io-media-nvidia/park/discplayer_dvd_attr.cc`: all but the
   title-count read in `case 5`. The original loads `d` into r7 before `d->title`, adds `0x56e` after the multiply
