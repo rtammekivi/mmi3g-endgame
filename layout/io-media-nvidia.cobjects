@@ -314,6 +314,7 @@
 080acae0 src/io-media-nvidia/sv_static_get.cc
 080af4e0 src/io-media-nvidia/uvec_assign.cc
 080afbc0 src/io-media-nvidia/uvec_ops.c
+080b0120 src/io-media-nvidia/ustr_create.cc .gcc_except_table=0837ac93
 080b0260 src/io-media-nvidia/nv_caps.cc .gcc_except_table=0837ac9c
 080b0620 src/io-media-nvidia/lk_get.c
 080b07a0 src/io-media-nvidia/dsp_usage_sub.cc .gcc_except_table=0837acc0
