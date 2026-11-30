@@ -1,6 +1,9 @@
-/* asmtree-cflags: -gcc=q3.3 -O2 -fomit-frame-pointer -frename-registers -nostdinc -D__GNUC__=3 -D__GNUC_MINOR__=3 -D__LANGUAGE_C -D_LANGUAGE_C -D__QNX__ -D__QNXNTO__ -D__unix__ -D__unix -D__ELF__ -D__SH__ -D__SH4__ -D__sh__ -D__LITTLEENDIAN__ -I.cache/qnx-target/usr/include/c++/3.3.5 -I.cache/qnx-target/usr/include/c++/3.3.5/sh-unknown-nto-qnx6.3.0 -I.cache/qnx-target/usr/include */
+/* asmtree-cflags: -gcc=q3.3 -O2 -fomit-frame-pointer -frename-registers */
 /* asmtree-syms: __gxx_personality_sj0=0x08045c24 _Unwind_SjLj_Register=0x08295200 _Unwind_SjLj_Unregister=0x082952a0 _Unwind_SjLj_Resume=0x082958a0 _Znwj=0x08045c60 _ZdlPv=0x08045420 */
-struct pc_obj {
+struct pc_vb {
+};
+
+struct pc_obj : virtual pc_vb {
     pc_obj(int size);
     virtual void v0();
     virtual int release();
@@ -54,8 +57,10 @@ int pc_create(void *a, void *b, void *c, void **out, void *p, int big)
 {
     if (!out)
         return 0x8000000a;
-    int size = 0x1000;
-    if (big)
+    int size;
+    if (!big)
+        size = 0x1000;
+    else
         size = 0x40000;
     *out = 0;
     pc_obj *o = new pc_obj(size);

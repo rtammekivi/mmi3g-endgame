@@ -955,10 +955,7 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
 - Parked in `park/`: `nv_fs_bits_get_b.cc` (0x8181a20: after the refill `b`/`avail` in r1/r11 instead of r11/r1;
   UDF entry open 0x8180a80 (the UDF functions in `nv_udf_find.cc` and `nv_udf_walk.cc` match with `try` around the
   whole body, `catch (int e) { return e; }` and `__builtin_expect` on the error returns).
-- Parked in `park/`: `nv_pc_create.cc` (0x8183b00: `new` of a 112-byte object with a virtual base, `init(p, -1)`,
-  `open(a, b, c)`, `*out` set through the vbase offset at vptr-148; the size constant's frame store comes before
-  the `big` load where the original loads `big` first, which shifts the rest by one `mov #64,r0`; `if`/`else`,
-  `?:` and moving the statements don't fix it), `nv_udf_open.cc` (0x8180a80, the whole `nv_udf_walk.cc` object: a stack `FsFile` of 0x44
+- Parked in `park/`: `nv_udf_open.cc` (0x8180a80, the whole `nv_udf_walk.cc` object: a stack `FsFile` of 0x44
   bytes, `switch (__builtin_expect(at, 3))`; case 3 loads the `&n->ext` slot twice where the original loads it once
   and crossjumps the `off` store into the shared tail; store orders, `e = &n->ext`, an `off` variable and the
   field types don't fix it), `nv_fs_bits_get_b.cc` (0x8181a20: after the refill `b`/`avail` in r1/r11 instead of r11/r1;
@@ -1120,7 +1117,10 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   `nv_h264p_mbpart.cc` (`FUN_081d11e0`: original recomputes `c+64` and keeps an `exts.w`),
   `nv_h264_cabac_init_one.cc`
   (`FUN_081d98e0`: clip constant 1 shares the result register), `nv_h264_cabac_decision.cc` (`FUN_081d99c0`: one more
-  saved register), `nv_h264_cabac_cbp_luma.cc` (`FUN_081d9b60`: neighbour tail renames). Large context derivations, the slice header `FUN_081cfbe0`, the
+  saved register), `nv_h264_cabac_cbp_luma.cc` (`FUN_081d9b60`: neighbour tail renames). `nv_h264p_mb_init.cc`
+  (`FUN_081d1b80`, macroblock init: scheduling; the original sets `r2 = 0` in the prologue, stores the four zero words
+  at `cur_res+0x530` through a separate pointer, reloads `cur_res`/`mbs` after them; a union array, a local `mb`,
+  `c->sh.` without a pointer and `-fno-strict-aliasing` move the stores but not the prologue zero). Large context derivations, the slice header `FUN_081cfbe0`, the
   start-code scanner and CAVLC residual are left in asm.
 
 ## Descriptor erase and insert templates (0x81be860 on)
@@ -1169,7 +1169,7 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   `field || intra` test from `c+0x22c` and `a+48` without jump threading; ours threads it, even with a volatile load,
   and keeps `dst` in r8). The top-right test 0x81e1e20 (`nv_h264_ctx_nbr_cr.cc`) needed the availability test written
   out per branch with its own locals, so cross-jumping merges only the `sts macl` tail. SjLj 0x81de180/0x81ded80 and
-  eight untried functions are left in asm.
+  seven untried functions are left in asm.
 
 ## H.264 decode_c (0x81e2fe0 on)
 
@@ -1498,9 +1498,12 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   `d_083807e8` and `_Rep::_M_destroy` to `FUN_08063618` through explicit specializations plus `.set`, so no
   `.gnu.linkonce.b` copy is emitted.
 - Parked in `park/`: `nv_conn_link_call.cc` (recv 0x8232ae0: `not; shld -31; tst` check; call 0x8232c20 with
-  `-finline-functions`: `err` in r11 vs r0), `nv_ustr_lookup_vec.cc` (0x8238aa0: prologue store order). The
-  slot-7 wrapper 0x8235880 is the twin of `nv_ustr_vcall9.cc`. Virtual-base ctors/dtors and ~1100-line methods
-  are left in asm.
+  `-finline-functions`: `err` in r11 vs r0), `nv_ustr_lookup_vec.cc` (0x8238aa0: prologue store order).
+  Virtual-base ctors/dtors and ~1100-line methods are left in asm.
+- The net-directory requests (`nv_conn_req.h`, 0x82330c0..0x8236840) keep the command and the response as two locals
+  in an inner block: one object would nest the response's destructor inside the command's cleanup and duplicate
+  the landing pads. The command's vptr is a one-member union (alias set 0) except in the interface base's
+  destructor.
 
 ## Object descriptors and MP4 handlers (0x8222000 on)
 
