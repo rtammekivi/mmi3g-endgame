@@ -4371,6 +4371,14 @@ and its choices say what the source was.
 - An SjLj call-site store the original repeats with the same number (`mov #1` before a second call in one
   region) came from an early return: `if (x == 1) return 0; f(); ...` repeats it where `if (x != 1) { f(); ... }`
   drops it (`nv_cmdq_stop.cc`).
+- The converse: calls right after a join label with no call-site store, while the next call after them has one,
+  were written in both arms and merged by cross-jumping after the call-site pass (`if (a) { v = f(); g(); }
+  else { ...; v = h(); g(); }`, `nv_sprm_proxy_cond.cc`). A call the original reaches without a store after an
+  `if` is the fall-through arm in source order: `if (c) return f(); return 0;`, not `if (!c) return 0;`.
+- Arguments the original computes in a different order from the call's (`(w >> 7) & 1` through `mov #1; and`
+  before `w & 31`) are named locals declared in that order; written inline in the call they follow argument
+  order (`nv_sprm_proxy_cmp.cc`). A value read only to be passed on, evaluated ahead of the outgoing stack
+  adjustment, is a local too (`unsigned short w = read(16); exec(..., w)`).
 - A pointer field whose address is computed once, spilled and reused for both a call argument (`mov.l @rN`) and a
   later release is a smart-pointer member (`struct { T *p; T *get(); void release(); }`), not a raw pointer with a
   free release helper; a `T *&` local gets the address but not the registers (`nv_cmdq_read.cc`).
