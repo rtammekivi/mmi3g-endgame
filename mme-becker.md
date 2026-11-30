@@ -150,12 +150,6 @@ cobjects. "N/M off" counts differing halfwords of the function's M.
   in r10, j in r9 and spills n, step, trk, curtype, offs, tstart, tend and pos (0x728-0x744); ours gives those
   registers and spills the counter, so curtype lands at +44 instead of +56 and every slot after it shifts. Separate
   counters for the pack and track loops (1614 to 1451 off) did not change which pseudos get spilled.
-- gracenote_init (0811fbc0, 3/368 off, own TU with `.rodata=081fa068`): the literals shared with
-  gracenote_load_classical_config's TU are cast addresses, the gn config is a struct at 0x082281d8, and `char *path =
-  gracenote_dbpath;` gives the original's `path[1024] = 0` as `@(r0,r11)`. Left: `strncat(regfile, "reg.xml", 1024 -
-  n)`. The original computes r6 (`mov r11,r6; sub r0,r6`) before loading "reg.xml" into r5. With `rc = strlen(...)`
-  first, ours loads r5 first; with `strlen` inline in the argument "reg.xml" stays in r8 across the call (90 off); `rc
-  = 1024 - strlen` is 87 off; an unsigned `len` changed nothing.
 - gracenote_extractdata (081200c0, 75/1552 off, own TU with `.rodata=081fa21c`): spill slots follow declaration order
   (albumid, genreid, year, i, start, length, trk, stamp, composer, opus, soloist, ensemble); one `artistid` variable
   serves both `lookupField(0, ...)` calls; `else if (artist[0] != ';')` puts the `;`-first case out of line. Left: the
@@ -177,6 +171,8 @@ cobjects. "N/M off" counts differing halfwords of the function's M.
   `mme_log` and `verbose` out of the readdir loop), separate `a0`/`a1` declared in the depth-check `else` block (so
   the limit event lands at 0xb4 and the folder `stat64` reuses 0x84), a separate id variable for the priority
   checks (it lives in `r5:r6`) and `MME_VLOG` for the "too many items" log.
+  Taking `&res`/`&flags` before their inits (`(void)&flags;`, all inits as statements) changes nothing: SH's
+  `prepare_move_operands` puts any constant stored to memory into a pseudo, and local-alloc allocates it.
 - folder_trim (FUN_08171dc0, 168/3120 halfwords off, `src/mme-becker/near/folder_trim.c`, own TU with
   `.rodata=08201020` and a cobjects line before 08173620; `bfs_trim_folder` in `mss_bfsrecurse_folder_trim.c` calls
   it): everything from the `statvfs64` to the "unchanged" log matches (signed `i`/`count`, `fdone = 0;` etc. one per
@@ -186,6 +182,11 @@ cobjects. "N/M off" counts differing halfwords of the function's M.
   casts and a `do {} while (0)` change nothing. Reload hands out spill registers round-robin over the whole function
   (`last_spill_reg`), so that one extra reload is the likely cause of the recursion tail's different registers
   (`path` in `r2` against `r3`, `c` reloaded instead of kept in `r6`).
+  The original's `mov.w 0xf9f,r1; add r0,r1` is reload swapping the commutative `addsi3` operands (the constant
+  reloaded into the output register); ours adds into the strlen result's dying `r0` (find_dummy_reload).
+  `{ unsigned n = 4000; size = n + strlen(path) - 1; }` gets the swap, but the output reload then lands in `r2`
+  with a base+disp store (`r14 + 0x17c`, 169 off) where the original stores `r1` through `@(r0,r14)`; `n = 3999`
+  first is 269 off, `size = 3999; size += strlen(path)` stores early (178).
 - mss_bfs_sync_pass2 (FUN_0816f400, `src/mme-becker/near/mss_bfs_sync_pass2.c`, own TU with `.rodata=082000e8`): a priority
   folder check plus `while (!done)` file loop, then a `do { } while (n == 0x400)` subfolder loop. `uint64_t limit =
   option_sync_buffer;` declared after `done` and before `rc` gives the original's init order. Left: c is in r13, the
@@ -229,15 +230,6 @@ cobjects. "N/M off" counts differing halfwords of the function's M.
   `bra` (338 off). `volatile done` gives `negc`; if/else into an `rc`, `?:` with typed constants, `!!`, `&& 1`
   and `d == NULL && done` fold or change the frame. A separate `size_t sz`/`_Uintptrt` statement for the
   `_DEXTRA_NEXT` sum breaks the loop's registers much more.
-- mss_audiocd_init (08173800, 14/240 off; `mss_audiocd.c` starts at 081739e0): matched so far are the `while (node)`
-  loop with `if (s == NULL) return 1;` (a `break` lets expand_end_loop rotate memset/malloc into the exit test),
-  `strlen(p) >= strlen("Slot-")` then `p += strlen("Slot-")`, `audiocd_slots = last = s;` and `name = s->graph =
-  strdup(value)` passed to the log. Left: the original passes graph as `mov r0,r1; mov.l r1,@(8,r15)` with the strdup
-  result kept in r0; ours stores r0 directly (43 off) or keeps it in r8 (14 off). `*&s->graph`, `((char **)s)[2]`, a
-  block-local `g` and `name = strdup; s->graph = name` did not reproduce it. Every form without `name` (a fresh
-  function-level local in any assignment order, `s->graph` with casts, `+ 0`, `&*` or `&[0]`, `(name = s->graph)`
-  in the argument) stores r0 directly; that halfword less moves the SH branch trampoline at the top, hence the 43
-  off. `name = s->graph` after `s->next = NULL` still keeps it in r8.
 - browse_path (08180340, between `browse.c` and `browse_getbid.c`; `src/mme-becker/near/browse_path.c` is the whole TU 0817f820-08181020):
   the token loop is `if (rc == 1) bid = newbid; else if (rc == 0) { insert } else { log 538; goto out; }`, which
   puts the insert before the 538 log. With `volatile parent` it is 40 off: path and rc swap registers (original rc
@@ -275,6 +267,8 @@ cobjects. "N/M off" counts differing halfwords of the function's M.
   (the loop end hides best's 0) gives the copy but the first `msx_table[i]` test then indexes with `i`'s r10, where
   the original uses best's r12. `MME_LOG`/`MME_VLOG` on both loop logs fixes the path/i swap too, but loop.c then
   hoists the mme_log address into r13 and bestrate is spilled (46 off).
+  `bestrate = i = 0`, `i = bestrate = 0` and `i = 0; bestrate = i;` give `#0` too: cse prefers the folded
+  constant over a register of the same value class at equal cost, so the copy needs a source cse cannot fold.
   explore_get (appends to `explore_session.c`, 188 off): register permutation only (db r12, replysize/len r9, s r10,
   size r13; ours s r9, len r10, size r12, db r13); it needs a separate `np` for realloc, `len = strlen(s->path)`
   before need, and `open64`. The log forms, the min-of-sizes forms, `int` sizes, declaration orders and an
@@ -353,6 +347,10 @@ cobjects. "N/M off" counts differing halfwords of the function's M.
   and the switch: combine knows a `mov.w` result is sign-extended, so the `exts.w` needs a source that is not a
   load in the same block. An inline helper returning `short`, `({ short f = ...; f; })` and `?:` forms with
   short arms (`p != NULL ? (short)fmt->format : (short)0`; the test folds or stays) fold too.
+  Why: combine records the sign-bit copies of every pseudo that is not live at entry and whose sets are all
+  sign-extended (`set_nonzero_bits_and_sign_copies`), and then turns `exts.w` of it into a subreg; a volatile
+  read into a `short` local (combine cannot merge the load, but still drops the extension), `(short)` of an
+  `int`/`unsigned`/`unsigned short` local holding the field and `register short f __asm__("r1")` all fold.
 - wma9_meta_build (08081ee0, 1131/1264 off, `src/mme-becker/near/wma9_meta_build.c`, own TU with
   `.rodata=081dcd20`, -O2 `-fno-function-cse`; "Duration" is `s_081dc930`, the alias table the unlabelled
   `d_082250fc+4`): ASF header through a `wm_cache` and `WMA_ParseAsfHeader`, the TrackCount..Channels and Protected

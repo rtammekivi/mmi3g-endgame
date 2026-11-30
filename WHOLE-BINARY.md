@@ -1262,6 +1262,9 @@ the old-SDK one (test-dev-nvram, ipc-test).
    - CSE stops at a `NOTE_INSN_LOOP_END`, so an empty `do { } while (0);` (a compiled-out macro) between a field test
      and a loop over that field keeps the copied loop pre-test (`tst r1; bt; mov r1,r8; tst r8; bf`) and makes
      the loop init a reload that reload's CSE turns into a copy.
+     The same holds for a field stored from a call result and read back as a later stack argument: a copy of the
+     result register into another before the argument store (`mov r0,r1; mov.l r1,@(8,r15)`) is the field re-read
+     across a CSE barrier (`s->graph = strdup(v); do { s->next = NULL; } while (0);`, mss_audiocd_init).
    - An address or constant that is hoisted for the first call in a loop and recomputed for a second call
      (`mov.w K,r7; add r14,r7`) means that the second call starts a new CSE block. Put an empty
      `do { } while (0);` before it: loop.c then sees two copies of the constant, which makes hoisting worth it.
