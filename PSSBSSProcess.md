@@ -1486,3 +1486,9 @@ noted. Halfword and line counts are the size of the difference.
   keeps `len` in r0. `const` on both inlined `vc` parameters (they kept a copy in a frame slot) and the flag tests
   through a `mask` variable were needed. Declaration orders, `decLen = 0` as a statement or in the else arm, `len` as
   a parameter and `int` types tried.
+- sPDIPropertyEventComposeFunc of the phonebook (080bcdec, C in out/wip/pss-mid15/sPDIPropertyEventComposeFunc_Phonebook.c):
+  6 halfwords; the category count (`num + 68`, reached through `num + 64` in r1) loads into r2 in the original and
+  into r1 in ours. `n` and `int *` locals, nested ifs, `>= 1`, reversed tests, a ternary and an `else cat = 0` tried.
+  The class value has no initial `cls = 0` (each arm and the else assign it, so it stays out of a callee-saved
+  register), and the entry checks are `gcf == 0`, `e == 0` and `e->m == 0 || e->entry == 0` as separate `ret = 2`
+  arms, which gives `ret` r11 over `gcf`.
