@@ -38,7 +38,8 @@ struct fo_iface {
 };
 
 struct fo_dev {
-    char pad0[28];
+    char pad0[24];
+    int x18;
     int x1c;
     char sub[0x214 - 32];
     fo_iface *iface;
