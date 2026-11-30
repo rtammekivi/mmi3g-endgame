@@ -1492,3 +1492,10 @@ noted. Halfword and line counts are the size of the difference.
   The class value has no initial `cls = 0` (each arm and the else assign it, so it stays out of a callee-saved
   register), and the entry checks are `gcf == 0`, `e == 0` and `e->m == 0 || e->entry == 0` as separate `ret = 2`
   arms, which gives `ret` r11 over `gcf`.
+- fbusTransport_Request (080c2878, C in out/wip/pss-mid15, name guessed): 10 halfwords. Case 0 stores the
+  deadline into `t->x6c` after `ctl.cmd = 1` in the original, right after the call in ours; in case 4 (an inlined
+  helper on `&r->cfg`, which gives the `r + 4` base and the `t` copy in r8) the original loads the mode selector into
+  r3 (the dead `cfg` base), ours into r5. What brought it there: `void *h` and `t = h` after the null checks (moves
+  the `t` copy out of the prologue), `< 0` → `return 3` after `_dss_io_ctl`, the event local in the case 9 block, and
+  `a = c->a` before the `x40` store. Statement orders for case 0, `x20 = 2` inside the helper, a helper on `r` and
+  splitting the helper around the inner switch tried.
