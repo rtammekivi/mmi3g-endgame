@@ -2484,6 +2484,14 @@ section 5 hold the earlier ones.
 - Switch case code reached only through a `braf` table can be missing from `bodies` (taken as data, so the generated
   asm has a hole after the dispatch): disassemble the table, take the case starts from `braf`'s PC + 4 plus each
   halfword, and add `R` ranges for the cases with the literal pools left out (PB_GcfMsgMgr_Call_OpenCB).
+- Constant stores to fields of one struct pointer are disambiguated by offset, so sched2 reorders them: when ours
+  keeps a constant register live where the original reuses one, permute the stores' source order (sSMS_Open).
+- A frame-struct store and a store through a pointer stay in source order when their fields share an alias set; an
+  original that hoists the second store's constant above the first (`mov #6,r1; mov.l r3,@r14; bra; mov.l
+  r1,@(48,r2)`) has distinct sets, e.g. an `enum` message type (fbusl2cTransport_Notify).
+- A table declared `extern const` is unchanging memory, so its load is CSE'd across calls (ours spills it); an
+  original that reloads the element after the call reads a non-`const` table.
+- A `__movstrSI12_i4` call (an import) is a 12-byte struct assignment (`msg.info = t->info`).
 - A state constant the original sets in a call's delay slot (`jsr @r0; mov #4,r8`), where ours loads it ahead of the
   arguments, is assigned after the call: `if (f(...) != 0) { ret = 5; state = 0; } else state = 4;`. reorg fills
   the slot from the insn after the call. A case whose tail cross-jumps into another case's code fixes both.
@@ -3448,6 +3456,17 @@ section 5 hold the earlier ones.
   p->line + len + 1;` before the calls that precede its use).
 - `cmp/eq #1,r0; movt r1; and r2,r1; tst r1,r1` with `r2` the raw flag is `mode == 1 && flag == 1`; `mode == 1 &&
   flag` tests `flag != 0` with `negc`, `(mode == 1) & flag` branches twice.
+- A `switch` on small codes (9, 10, 44) whose compare tree starts at a different case than ours: GCC 3.4 weights
+  the pivot with a character-class cost table when every case value lies in -1..127 and the index type is not an
+  enum. An enum cast of the index (`switch ((enum AC75Code)d->req.code)`) gives the plain middle pivot and, the enum
+  being unsigned, `cmp/hi` range tests (AC75_Process).
+- `mov.w K,r1; mulu.w r1,rI; sts macl` with K not a power of two is an `unsigned short` array index times the element
+  size (listing constants are hex: `! 128` is 0x128). `e = &r->pdus[(*n)++];` keeps one raw `mov.w` load for the
+  multiply, the `extu.w` compare copy and the `+1` store; `e = &r->pdus[*n]; ++*n;` reloads (Hfp15_Process).
+- The Process functions of the phone modules are one template (HandleReq, ReadLines, Poll inlined): a module with
+  a second request slot repeats the slot's queue and run blocks with its own map, and the run blocks of a module
+  with many slots are written out in HandleReq with one shared `fn` variable: per-slot inline helpers keep the slot
+  pointer in a register and `fn` in r3 (SieHfp_Process, AC75_Process).
 
 ### QNX GCC 2.95 `-O1` (QNX MME code: mme-becker, iofs-pfs)
 
