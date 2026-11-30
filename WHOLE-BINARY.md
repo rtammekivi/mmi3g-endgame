@@ -4095,6 +4095,11 @@ and its choices say what the source was.
   CNvWorkerThread<T, 32>;` keeps them out (`dsp_health_monitor.cc`).
 - Implicit D1/D0 of a template class (`CNvWorkerThread<Q>`) come from an explicit instantiation
   (`template struct CNvWorkerThread<Q>;`), kept with `-linkonce=name=FUN_x` and their LSDAs bound with `-lsda=`.
+- Standalone libstdc++ helpers (`std::fill`, `__uninitialized_copy_aux`, `vector::_M_allocate_and_copy`) match from
+  the shipped headers by explicit instantiation (`namespace std { template S *__uninitialized_copy_aux(...); }`)
+  where a hand-written copy misses on registers. Try every iterator form (`T *`, `iterator`, `const_iterator`): each
+  is its own copy in `.text`. `extern template` on a callee keeps its LSDA out. `<string>` puts gthreads'
+  `__gthread_active_ptr` in `.rodata`; the `fr_gthr_` macro (`demux_mpgps_ctor.cc`) avoids it.
 - A member destructor inlined into the enclosing destructor while out-of-line D2/D1 copies sit in `.text` is an inline
   destructor in the class; the copies are plain functions calling `p->~T()` (`nv_es_info.cc`).
 - To keep a derived class's vtable in asm while defining its overrides, declare an undefined `virtual void key();`

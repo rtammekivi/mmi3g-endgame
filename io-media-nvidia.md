@@ -599,10 +599,6 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   loop (`n = 0`, `-1`, `127`, `0x7ff`) and the data load are scheduled in another order, so the iterator takes r2
   for r8. Declaration order, `int`/`size_type` counters, `it++`, `<`, a precomputed end, `data()` pointers and an
   inline counting helper don't help (the C version was 70 lines).
-- `FUN_080c6ce0` (vector `_M_allocate_and_copy` for a 12-byte element, `park/vec12_alloc_copy.cc`; `0x80c6e20`
-  is the same for another type): 14 lines, the SjLj setup loads the landing-pad label and LSDA into swapped
-  registers and `n` is reloaded into r1 for r2. The allocation goes through an inline `allocate` (the plain `?:`
-  stores the result in each arm); an explicit template instantiation emits the inline copy too.
 - `FUN_080b5be0` (UTF-8 to UTF-16, `src/io-media-nvidia/park/utf8_to_utf16.c`): only the registers holding zero
   constants (r12 vs r9 at loop exit, r9/r11 vs r1 on the fail paths); `goto fail` shapes don't help. Needs a signed
   `char` trailing table and a separate `unsigned short z = 0` store.
