@@ -1153,3 +1153,14 @@ noted. Halfword and line counts are the size of the difference.
 - ObjectAccessCore_GetColumn (08079aac, C in out/wip/pss-mid): 12 halfwords, register allocation only: the original
   gives `sql`/`nrow`/`ret` r10/r11/r12, ours r11/r12/r10, and branches `ncol > 1` the other way. `&&` and else-if
   argument checks, declaration orders, a late `ret = 4`, `?:` and nested `ret = 1; if (ncol > 1)` tried.
+- dproto_Event (080ae9e4, C in out/wip/pss-mid2): 17 halfwords; the original copies `e` r4→r3 at entry and tests r3,
+  ours tests r4 and copies later (the nulldrv Init copy). A `void *` parameter with a typed local and test orders tried.
+- sml_NextTransport (080b3a04, C in out/wip/pss-mid2): 23 halfwords, all at the end; the original fills the `bt.s`
+  slot before the `cfg->fail(cfg, r)` call with `mov r8,r5` from the fallthrough, ours leaves it empty. if/else
+  polarities, return types and an early return tried.
+- sVCardDyn_ParserInit (0809d4b4, C in out/wip/pss-mid2): one extra dead `mov r0,r2` before the void
+  `PDIParser_GetInterface` call in the original. Local `pdi` forms and passing the version through the field tried.
+- sDD_DmlMgrGetDeviceProperties_respDataDecompFunc (08085c54, C in out/wip/pss-mid2): the original copies `pData`
+  into two registers (r8 for `&->result`, r11 for `->modelData`) and shares `ret`'s zero with the local clears; the
+  success and "UNDEFINED" arms then store `version` from r2 and from `ret` without crossjumping. Ours keeps one copy and
+  merges the tails. A cast per use, a struct-typed parameter and a `&pData->modelData` pointer local tried.
