@@ -1018,15 +1018,12 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   the argument setup matches; the original loads `a` with `mov #68,r0; @(r0,r15)` and shares one `mov #1,r7` with
   the call-site store, ours goes through a `r15+64` base and loads 1 twice. Locals, `const`, `bool`/`long long`
   argument types and an explicit `operator->()` don't move it.
-- Parked: `FUN_0818a000` (`park/nv_dev_fwd23.cc`, id 23, `->set(1, (float)e * (1.0f / 65536))` then
-  `FUN_081a0a00`, both tested with `NV_FAILED`): the same shared 1 as id 27, the only diff is our second
-  `mov #1,r5` after the call-site store. Swapped (float, int) parameter order, a float local, inline wrappers,
-  `bool`/`char`/`short`/`long` for the 1, and `-fno-gcse`/`-fno-schedule-insns` don't remove it.
 - Parked: `FUN_0818a9e0` (`park/nv_dev_fwd29.cc`, id 29, `FUN_08106c60(b)` gives a request whose `end` is
-  `pos + len` or `nv_time_invalid`, `FUN_080e05a0(d->a, r)`, then `r->done()`): the frame (80) and slots
+  `pos + len` or `nv_time_invalid`, `FUN_080e05a0(d->b, r)`, then `r->done()`): the frame (80) and slots
   match once `hr` is declared before `r`. The original writes `pos + len` back to `pos`'s stack slot; only a
   `volatile` `pos` does that here (a struct by value writes through a base register), and it adds a re-read of
   `pos`. The request stores and the scope dtor in the landing pad are scheduled differently.
+  `FUN_0818a7c0` (id 28) and `FUN_0818abc0` (id 30, `FUN_080e1280(d->c, r)`) are the same shape and wait for it.
 - `FUN_0818b4c0` (id 37, `iface->get(a, &v)`, `*out = v`): the original keeps the result in a frame slot (88-byte frame),
   ours returns through r1 (84); `park/nv_dev_fwd37.cc`.
 - Parked: `FUN_0818bac0`/`FUN_0818bce0` (`park/nv_dvd_vinfo.cc`, DVD video attributes: `mode` and the `v_format` address

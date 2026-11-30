@@ -28,7 +28,7 @@ int fo_dev_a9e0(fo_dev *const d, fo_buf *b, int x, int y, volatile unsigned pos,
     long long e = len ? (long long)(pos += len) : nv_time_invalid;
     r->cur = r->start;
     r->end = e;
-    hr = fo_aq_put(d->a, r);
+    hr = fo_aq_put(d->b, r);
     if (__builtin_expect(hr < 0, 1))
         return hr;
     r->done();
