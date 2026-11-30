@@ -3283,6 +3283,10 @@ section 5 hold the earlier ones.
 - A run of zero and constant stores into a freshly allocated struct follows source order, with the base split at
   the 64-byte steps GCC picks (`m + 0xbc`, `m + 0xfc`, `m + 0x13c`); a pointer-typed local for a byte array gives
   `add #1`/`add #37` walks over its stores (DataAccess_Init, parked).
+- A signed `cmp/ge rB,rA` with `bt` to the `else` arm is `if (a < b)`; `if (b > a)` gives `cmp/gt rA,rB` with `bf`,
+  the same branch with the operands kept in source order (dproto_Convert). Two equality tests on the switch value
+  that `bt` to their bodies, then a `bra` past them, are a `switch` with those two cases, not an `if`/`else if`
+  chain (dsdk_Thread).
 
 ### QNX GCC 2.95 `-O1` (QNX MME code: mme-becker, iofs-pfs)
 

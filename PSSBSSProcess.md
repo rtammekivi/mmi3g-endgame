@@ -250,9 +250,6 @@ noted. Halfword and line counts are the size of the difference.
   `&it->tgt.len` into r11/r13 at entry, spills `it` to the frame and adds the two aligned sizes as `(u16)(src + 12) +
   tgt + 12`. Inline size helpers give the sum but reload `it` from the frame for the pointers; `unsigned short *` locals
   give the pointers but drop the spill and move memcpy out of r11.
-- wbxml_PopByte (080c75c0, 10 halfwords): the original loads `stack[pos]` before it stores `pos + 1`, keeps `c` in r2
-  and zero-extends at the end; ours stores `pos` first. Pre/post increment, a local `t`, and `if`/ternary forms all
-  keep our order.
 - wbxml_Feed (080c7a18, 7-17 halfwords, draft `wbxml_Feed_080c7a18_draft.c`): only `m` and the type-table base swap
   r10/r11. 080c7770 (DecodeTable, 536 bytes) is not started.
 - sml_b64Encode (080d76dc): the original re-reads `in->len`/`in->pos` after the `len <= pos` return and computes the
@@ -1429,3 +1426,24 @@ noted. Halfword and line counts are the size of the difference.
   (`int i = 0` gives the entry zero reused for `*serviceType = 0`, single `goto out` exit, indexed count loop);
   `serviceType` and the case 0/2/3 `m->background` load swap r10/r11, which renumbers everything after. Declaration
   orders and a `bg` local tried.
+- sSMS_CreateDevice (0809148c, C in out/wip/pss-mid12, 115 halfwords): control flow matches (`storage <= 3` with the
+  unknown-storage error in the `else` at the end, `storage == 1 || storage == 2` range test); the original spills
+  `storage` and keeps the SmsStorage_toStr result `e` in r13 for `dev.name[63] = 0`, ours the reverse. In `.lreg`
+  `storage` has 7 refs over 91 insns (regmove folds the range test's `storage - 1` into it), `e` 3 over 26; an extra
+  use of `storage` at the end flips it (all else then matches), but a `"g"`/`"r"` asm use costs a reload. No `e`,
+  declaration orders, a `switch`, `int` storage and sequential `if (ret == 1)` blocks tried.
+- dproto_Write (080ae710, Protocol_write, C in out/wip/pss-mid12, 2 halfwords): case 4 issues `add r4,r1` (the
+  `h + 0x16b8` buffer address) after the `ev.type = 4` store in the original, before it in ours. All orders of the
+  four `ev` stores and `h->f24 = 0`, every position of `ev.type`/`ev.p` in the block, `break` vs a return per case,
+  the buffer inside the 0x167c sub-struct, inline helpers for the sub-struct and the event, and field types tried.
+- dproto_Parse (080afaf8, C in out/wip/pss-mid12, 28 halfwords): layout matches with `if (0) { fail: return -2; }`
+  after the `src == 0` block and locals copied from the parameters after the checks; `data`, `n` and `list` come out
+  r10/r11/r9 against the original's r9/r10/r11, and the original stores the `src == 0` zeros from a fresh `mov #0,r0`
+  (ours from `src`, or from `n` with `n = 0; *restLen = n;`, which is what fixes the size). Declaration and
+  assignment orders and `data = src` before the test tried.
+- dsdk_Start (080905f0, C in out/wip/pss-mid12, 11 halfwords): all but the success block after
+  `r = StarRec_PAL_ThreadWait(...); if (r != 0 && r != 6)` matches. The original keeps the SemaInit result in r10
+  (`mov r0,r10` in the `bf.s` slot) and stores `d->aborted = 0` from it, then tests the `&&` with `tst r1,r2`; cse
+  gives ours the `and` result (known 0 on that edge) for the store, which keeps the `and`. `d->aborted = e` with
+  `e` the SemaInit result, `long`/unsigned types, store orders, `||`/`&&` heads and empty asm uses of `e` tried.
+  `*(d->name + 17) = 0` (not `d->name[17]`) fixes the scheduling before sml_Init.
