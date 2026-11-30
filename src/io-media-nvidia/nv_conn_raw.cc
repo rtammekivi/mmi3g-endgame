@@ -46,7 +46,7 @@ __asm__(".set _ZN6hb_rspD1Ev, FUN_08284940");
 
 int hb_conn_call(hb_conn *c) __asm__("FUN_08247600");
 
-int hb_conn::Raw(void *dst, unsigned *n)
+int hb_conn::Raw(void *dst, unsigned *const n)
 {
     hb_req req;
     hb_rsp rsp;

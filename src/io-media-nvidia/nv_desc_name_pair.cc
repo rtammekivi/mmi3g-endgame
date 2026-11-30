@@ -21,7 +21,7 @@ struct CNvDescriptorParser {
     int ConvertString(NvDescString *s, unsigned len, unsigned char *src) __asm__("FUN_081b5b00");
 };
 
-int CNvDescriptorParser::ParseNamePair(CNvDescriptor *d, NvDescNamePair *i)
+int CNvDescriptorParser::ParseNamePair(CNvDescriptor *d, NvDescNamePair *const i)
 {
     unsigned char *p = d->getData();
 

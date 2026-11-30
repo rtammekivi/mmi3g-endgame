@@ -1,5 +1,5 @@
 /* asmtree-cflags: -gcc=q3.3 -O2 -fomit-frame-pointer -frename-registers -nopad -nostdinc -D__GNUC__=3 -D__GNUC_MINOR__=3 -D__LANGUAGE_C -D_LANGUAGE_C -D__QNX__ -D__QNXNTO__ -D__unix__ -D__unix -D__ELF__ -D__SH__ -D__SH4__ -D__sh__ -D__LITTLEENDIAN__ -I.cache/qnx-target/usr/include/c++/3.3.5 -I.cache/qnx-target/usr/include/c++/3.3.5/sh-unknown-nto-qnx6.3.0 -I.cache/qnx-target/usr/include */
-/* asmtree-syms: __gxx_personality_sj0=0x08045c24 _Unwind_SjLj_Register=0x08295200 _Unwind_SjLj_Unregister=0x082952a0 _Unwind_SjLj_Resume=0x082958a0 */
+/* asmtree-syms: __gxx_personality_sj0=0x08045c24 _Unwind_SjLj_Register=0x08295200 _Unwind_SjLj_Unregister=0x082952a0 _Unwind_SjLj_Resume=0x082958a0 _ZNSt24__default_alloc_templateILb1ELi0EE10deallocateEPvj=0x08045ac8 */
 #include <vector>
 
 extern template class std::vector<unsigned int>;
@@ -24,6 +24,58 @@ struct NvDescFreqList {
 };
 
 struct CNvDescriptorListener {
+    virtual void l0();
+    virtual void l1();
+    virtual void l2();
+    virtual void l3();
+    virtual void l4();
+    virtual void l5();
+    virtual void l6();
+    virtual void l7();
+    virtual void l8();
+    virtual void l9();
+    virtual void l10();
+    virtual void l11();
+    virtual void l12();
+    virtual void l13();
+    virtual void l14();
+    virtual void l15();
+    virtual void l16();
+    virtual void l17();
+    virtual void l18();
+    virtual void l19();
+    virtual void l20();
+    virtual void l21();
+    virtual void l22();
+    virtual void l23();
+    virtual void l24();
+    virtual void l25();
+    virtual void l26();
+    virtual void l27();
+    virtual void l28();
+    virtual void l29();
+    virtual void l30();
+    virtual void l31();
+    virtual void l32();
+    virtual void l33();
+    virtual void l34();
+    virtual void l35();
+    virtual void l36();
+    virtual void l37();
+    virtual void l38();
+    virtual void l39();
+    virtual void l40();
+    virtual void l41();
+    virtual void l42();
+    virtual void l43();
+    virtual void l44();
+    virtual void l45();
+    virtual void l46();
+    virtual void l47();
+    virtual void l48();
+    virtual void l49();
+    virtual void l50();
+    virtual int OnFreqList(NvDescFreqList *i);
 };
 
 struct CNvDescriptorParser;
@@ -61,7 +113,7 @@ struct CNvDescriptorParser {
     virtual void v27();
     virtual void v28();
     virtual int ParseFreqList(CNvDescriptor *d, NvDescFreqList *i);
-
+    int OnFreqList(CNvDescriptor *d) __asm__("FUN_081bc660");
     ft_dp_handler table[256];
     CNvDescriptorListener *listener;
 };
@@ -80,6 +132,17 @@ int CNvDescriptorParser::ParseFreqList(CNvDescriptor *d, NvDescFreqList *i)
     for (unsigned k = 0; k < n; k++)
         i->freqs.push_back(br.Read(32));
     return 0;
+}
+
+int CNvDescriptorParser::OnFreqList(CNvDescriptor *const d)
+{
+    NvDescFreqList info;
+    info.coding = 0;
+    int r = ParseFreqList(d, &info);
+
+    if (listener)
+        listener->OnFreqList(&info);
+    return r;
 }
 
 __asm__(".set _ZN12CNvBitReaderC1EPKhj, FUN_08231840\n"

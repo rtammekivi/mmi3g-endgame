@@ -96,7 +96,7 @@ struct CNvDescriptorParser {
     void *listener;
 };
 
-int CNvDescriptorParser::ParseIdPair(CNvDescriptor *d, NvDescIdPair *i)
+int CNvDescriptorParser::ParseIdPair(CNvDescriptor *d, NvDescIdPair *const i)
 {
     unsigned char *p = d->getData();
     unsigned len = d->getLength();

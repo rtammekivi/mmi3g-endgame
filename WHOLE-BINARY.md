@@ -3913,6 +3913,19 @@ and its choices say what the source was.
   store; a single load/store chain with an unmasked insert
   of a `bool` with `shll8; shlr2`-style 16-bit shifts is `(w & m) | (unsigned short)(b << n)`. QNX's SH g++ makes
   `bool` 4 bytes.
+- Zero stores to a local's fields interleaved with their address `add`s (`mov.b r6,@r7; add #5,r2; mov.b r6,@r2`)
+  where ours computes the addresses first came from the local's inline constructor
+  (`T() : len(0) { data[0] = data[1] = data[2] = 0; }`), not from assignments after the declaration
+  (`nv_desc_ts_desc.cc`).
+- A 16-byte struct copy into `this` whose first word pair loads in the other order before a tail call
+  (`mov.l @(4,r6),r0` first) had a callee returning `int`: the call-address pseudo takes r0 and turns the copy's
+  register choice (`nv_spu_render_set.cc`).
+- The vtable stores of an inline destructor load each secondary vptr as its own literal only when its offset from
+  the primary is out of `add #imm` range; otherwise CSE derives them from one base. Pad the base classes with dummy
+  virtuals until the vptr offsets match the firmware's literals (`nv_ats_obj_dtor.cc`).
+- Three SjLj destructors in a row with identical first two bodies are an out-of-line virtual destructor's D2, D1
+  and D0, emitted in that order. Declare a dummy non-inline virtual ahead of it so it isn't the key function and
+  the vtable stays in asm, then `.set` the `FUN_` names (`nv_file_cache_dtor.cc`, `nv_spu_dec_dtor.cc`).
 
 ## 9. Changing a function in a binary that is still partly asm
 

@@ -951,6 +951,9 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   try).
 - `nv_spu_scope_open.cc` (SjLj open/close) matched with `FpsSpu *const s`: the scheduling swaps came from the
   changing parameter pseudo.
+- `nv_spu_dec_dtor.cc`: the out-of-line destructor (D2, D1, D0 at 0x8192c00) of the `CMedia`-derived class with
+  two interface bases at +64/+68; dummy virtuals pad its vtable group to the firmware's vptr literals, and the tracer
+  `Log` returns `int`.
 
 ## Directory and sector files, seek wrapper, message commands (0x8198e80 on)
 
@@ -968,7 +971,7 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   member too. The descriptor parsers bind `std::vector<unsigned char>::_M_insert_aux` to asm `FUN_081c11c0` via
   `extern template` + `.set`.
 - Parked in `park/`: `nv_desc_registration.cc` (SjLj `FUN_081b17e0`: function-context setup order and call-site
-  `#1` placement), `nv_desc_ca.cc` (SjLj `FUN_081b1d80`/`FUN_081b1f40`: landing-pad and LSDA literal loads swapped).
+  `#1` placement).
   `CNvTransportParser` ctors and section handlers (0x81a5a80..0x81b0480, 300-1500 lines, SjLj) are left in asm.
 
 ## PTS tracking, DVD file, stream device, command queue and file-source reader (0x81942c0 on)
@@ -994,15 +997,8 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   inserts bind `_M_insert_aux` to `FUN_081a56e0` (`vector<unsigned>`) and `FUN_081c11c0` (`vector<unsigned char>`).
 - Recurring SjLj blocker: struct-item `push_back` loops and OnX handlers with a vector local get the function-context
   setup scheduled differently and the call-site `#1` store one or two slots early before `_M_insert_aux`; scalar
-  `push_back` parses match. `*const` on the pointer parameters fixed it for `nv_desc_service_list_on.cc`,
-  `nv_desc_content.cc`, `nv_desc_parental.cc` and `nv_desc_announce.cc`; try it on the rest first. Parked for it:
-  `nv_desc_copyright.cc` (OnCopyright 0x81b2940), `nv_desc_service_list.cc` (0x81b35c0), `nv_desc_nvod_ref.cc`
-  (0x81b5600), `nv_desc_region_list.cc` (0x81b4360), `nv_desc_subtitling.cc` (0x81b99e0), `nv_desc_freq_list.cc` (OnFreqList 0x81bc660), `nv_desc_language.cc` (0x81b20a0:
-  spill slots).
-- Parked otherwise: `nv_desc_name_pair.cc`,
-  `nv_desc_short_event.cc`, `nv_desc_component.cc` (0x81b4aa0, 0x81b5ba0, 0x81b7fe0: `&i->field` arguments added in
-  place instead of `mov i,rN; add #k,rN`), `nv_desc_ts_desc.cc` (0x81bd3e0/0x81bd440: memcpy destination and byte store
-  order).
+  `push_back` parses match. `*const` on the pointer parameters fixed it; try every combination. Parked:
+  `nv_desc_language.cc` (0x81b20a0: spill slots, `*const` does not help).
 
 ## Descriptor vectors, H.264 decoder create, PS demux close (0x81c6120 on)
 
@@ -1035,7 +1031,7 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
 - `vector<...>::erase`/`_M_insert_aux`/`__uninitialized_copy_aux` instantiations for the descriptor element types, in
   original order; out-of-range targets bind with `extern template` + `.set`. Parked in `park/`:
   `nv_desc_insert_event.cc` (erase `FUN_081c0f60` and `_M_insert_aux` `FUN_081c56c0` for a 52-byte element: copy
-  scheduling follows alias sets), `nv_desc_id_pair.cc` (`FUN_081bfe40`: landing pad and LSDA literal loads swapped). The `this-4` thunks
+  scheduling follows alias sets). The `this-4` thunks
   at 0x81c0280..0x81c03e0 can only come from the unit defining their targets.
 
 ## H.264 NAL dispatch, FMO and CAVLC (0x81d4660 on)
@@ -1056,8 +1052,11 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   stores in register pairs are struct clears done as 64-bit pieces.
 - Parked in `park/`: `nv_h264_bsp_init.cc` (`FUN_081db920`: `&bits` from a copy of p), `nv_h264_bsp_more_data.cc`
   (`FUN_081dddc0`: extra `mov r1,r2`),
-  `nv_h264_bsp_sps.cc` (`FUN_081dc4a0`: 20 vs 16 byte frame, `negc` vs `tst/movt`). The three-base SjLj dtors,
-  decode, PPS and slice header are left in asm.
+  `nv_h264_bsp_sps.cc` (`FUN_081dc4a0`: 20 vs 16 byte frame, `negc` vs `tst/movt`). Decode, PPS and slice header
+  are left in asm.
+- `nv_h264_bsp_dtor.cc`: the out-of-line destructor (D2, D1, D0 at 0x81db540) with a key-function dummy virtual
+  declared first, so its vtable stays in asm; the `out = 0` store after the inline cleanup is in the destructor
+  body, not the inline.
 
 ## H.264 DPB and macroblock context (0x81de120 on)
 
@@ -1199,7 +1198,8 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   element type per object, or the linker keeps only one.
 - Parked in `park/`: `nv_crc_init.cc` (0x824b800: inner `mov #8; dt` count kept in the loop),
   `nv_file_cache_thread.cc` (0x824aca0: pointer-to-member dispatch, `&m` set early), `nv_h264dec_buf_release.cc` (0x824ce60: `i`/`this` in r8/r9). The file
-  cache SjLj ctors/dtors (0x8249fe0-0x824ab20) and the buffer allocate 0x824c7c0 are left in asm.
+  cache destructor (D2, D1, D0 at 0x824a520) is `nv_file_cache_dtor.cc`; its SjLj ctors (0x8249fe0, 0x824a280) and
+  the buffer allocate 0x824c7c0 are left in asm.
 
 ## VP1 DXVA2 prediction (0x824e000 on)
 
@@ -1233,9 +1233,8 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
 
 - `-fno-strict-aliasing` fixes stack-store and field-load order in xfer, fetch and call. Testing the first `send()`
   result directly instead of assigning it put `r` in r8.
-- Parked in `park/`: `nv_net_read.cc` (0x8248040: connect address kept in r10, five saved registers),
-  `nv_conn_raw.cc` (SjLj 0x82480c0: argument spill order). The message round-trips with inline request vtable
-  stores (0x82c202c) are left in asm.
+- Parked in `park/`: `nv_net_read.cc` (0x8248040: connect address kept in r10, five saved registers). The message
+  round-trips with inline request vtable stores (0x82c202c) are left in asm.
 
 ## Refcounted virtual-base class and its vectors (0x8242000 on)
 
@@ -1307,8 +1306,11 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   0x8219782 are 2 bytes late. An unrotated top-test loop needs a goto loop; `not; cmp/pz` comes from an inline
   `return r >= 0;`; virtual `Release()` must return `int`.
 - Parked in `park/`: `nv_ats_speed.cc` (0x8216160: block order from the prologue on), `nv_ats_look.cc` (0x82163c0:
-  r10/r12 swap in the last block). The SjLj dtors with their thunks and the file-stream parser 0x8217700 are left in
-  asm.
+  r10/r12 swap in the last block). The file-stream parser 0x8217700 is left in asm.
+- `nv_ats_obj_dtor.cc`: the inline D1/D0 and their thunks (0x8216bc0..0x8216e80) of a four-base class whose last
+  base has an out-of-line destructor. Its vtable group fixes the base layout: primary slots 36, the second base 33
+  (pad with dummy virtuals, inline in the class so its vtable and destructors are still emitted). The `this-4`
+  thunks to the navigation commands behind them (0x8216e80..0x8217260) are left in asm.
 
 ## Audio title set navigation (0x8212000 on)
 
@@ -1354,6 +1356,10 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   `.set _ZTIi, d_082a9f28`; fp_lsda shows the typeinfo word as 0 since it is a relocation.
 - The queue template's C1/D1 run (0x81fbaa0..0x81fc960) is in `nv_dec_queue_ctor.cc`: explicit `_dq_root`/`_dq_kill`
   instantiations in firmware order, `-linkonce=` keeping only the queue members. Other SjLj functions are left in asm.
+- `nv_timer_owner_dtor.cc` has the inline virtual D0/D1 (D0 first, two cobjects lines) of a class with a timer at
+  0x88 and a mutex at 0xb8 (vtable 0x82bb674). Parked: `park/nv_timer_outer_dtor.cc` (D0 0x81fd360, D1 0x81fd520 of
+  the class holding it at 0x104 and an inlined two-base member at 0x8c: ours keeps the member's `this` in a register
+  where the original stores it to its slot and reloads it, and the landing pads don't share their tail).
 
 ## H.264 deblocking and SPU render (0x81e8520 on)
 

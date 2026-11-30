@@ -1,8 +1,6 @@
-/* asmtree-cflags: -gcc=q3.3 -O2 -fomit-frame-pointer -frename-registers -nopad -nostdinc -D__GNUC__=3 -D__GNUC_MINOR__=3 -D__LANGUAGE_C -D_LANGUAGE_C -D__QNX__ -D__QNXNTO__ -D__unix__ -D__unix -D__ELF__ -D__SH__ -D__SH4__ -D__sh__ -D__LITTLEENDIAN__ -I.cache/qnx-target/usr/include/c++/3.3.5 -I.cache/qnx-target/usr/include/c++/3.3.5/sh-unknown-nto-qnx6.3.0 -I.cache/qnx-target/usr/include */
-/* asmtree-syms: __gxx_personality_sj0=0x08045c24 _Unwind_SjLj_Register=0x08295200 _Unwind_SjLj_Unregister=0x082952a0 _Unwind_SjLj_Resume=0x082958a0 _ZNSt24__default_alloc_templateILb1ELi0EE10deallocateEPvj=0x08045ac8 */
-#include <vector>
-
-extern template class std::vector<unsigned int>;
+/* asmtree-cflags: -gcc=q3.3 -O2 -fomit-frame-pointer -frename-registers -nostdinc -D__GNUC__=3 -D__GNUC_MINOR__=3 -D__LANGUAGE_C -D_LANGUAGE_C -D__QNX__ -D__QNXNTO__ -D__unix__ -D__unix -D__ELF__ -D__SH__ -D__SH4__ -D__sh__ -D__LITTLEENDIAN__ -I.cache/qnx-target/usr/include/c++/3.3.5 -I.cache/qnx-target/usr/include/c++/3.3.5/sh-unknown-nto-qnx6.3.0 -I.cache/qnx-target/usr/include */
+/* asmtree-syms: _ZNSt24__default_alloc_templateILb1ELi0EE10deallocateEPvj=0x08045ac8 memcpy=0x0804524c */
+void *ft_memcpy(void *d, const void *s, unsigned n) __asm__("memcpy");
 
 class CNvDescriptor {
 public:
@@ -10,17 +8,10 @@ public:
     unsigned char *getData() __asm__("FUN_08113b60");
 };
 
-struct CNvBitReader {
-    CNvBitReader(const unsigned char *p, unsigned len);
-    ~CNvBitReader();
-    unsigned Read(int bits) __asm__("FUN_082318a0");
-    void Skip(int bits) __asm__("FUN_08231960");
-    char d[20];
-};
-
-struct NvDescFreqList {
-    unsigned coding;
-    std::vector<unsigned int> freqs;
+struct NvDescTsDesc {
+    unsigned len;
+    unsigned char data[3];
+    NvDescTsDesc() : len(0) { data[0] = data[1] = data[2] = 0; }
 };
 
 struct CNvDescriptorListener {
@@ -75,7 +66,12 @@ struct CNvDescriptorListener {
     virtual void l48();
     virtual void l49();
     virtual void l50();
-    virtual int OnFreqList(NvDescFreqList *i);
+    virtual void l51();
+    virtual void l52();
+    virtual void l53();
+    virtual void l54();
+    virtual void l55();
+    virtual int OnTsDesc(NvDescTsDesc *i);
 };
 
 struct CNvDescriptorParser;
@@ -112,41 +108,46 @@ struct CNvDescriptorParser {
     virtual void v26();
     virtual void v27();
     virtual void v28();
-    virtual int ParseFreqList(CNvDescriptor *d, NvDescFreqList *i);
-    int OnFreqList(CNvDescriptor *d) __asm__("FUN_081bc660");
+    virtual void v29();
+    virtual void v30();
+    virtual void v31();
+    virtual void v32();
+    virtual void v33();
+    virtual void v34();
+    virtual void v35();
+    virtual void v36();
+    virtual void v37();
+    virtual int ParseTsDesc(CNvDescriptor *d, NvDescTsDesc *i);
+    virtual void v39();
+    virtual void v40();
+    virtual void v41();
+    virtual void ParseDsng();
+    int OnTsDesc(CNvDescriptor *d) __asm__("FUN_081bd440");
     ft_dp_handler table[256];
     CNvDescriptorListener *listener;
 };
 
-int CNvDescriptorParser::ParseFreqList(CNvDescriptor *d, NvDescFreqList *i)
+int CNvDescriptorParser::ParseTsDesc(CNvDescriptor *d, NvDescTsDesc *const i)
 {
     unsigned char *p = d->getData();
     unsigned len = d->getLength();
 
     if (len <= 2)
         return (int)0x8000000a;
-    CNvBitReader br(p + 2, len - 2);
-    br.Skip(6);
-    i->coding = br.Read(2);
-    unsigned n = (len - 3) >> 2;
-    for (unsigned k = 0; k < n; k++)
-        i->freqs.push_back(br.Read(32));
+    i->len = len;
+    ft_memcpy(i->data, p, len);
     return 0;
 }
 
-int CNvDescriptorParser::OnFreqList(CNvDescriptor *d)
+int CNvDescriptorParser::OnTsDesc(CNvDescriptor *d)
 {
-    NvDescFreqList info;
-    info.coding = 0;
-    int r = ParseFreqList(d, &info);
+    NvDescTsDesc info;
+    int r = ParseTsDesc(d, &info);
 
     if (listener)
-        listener->OnFreqList(&info);
+        listener->OnTsDesc(&info);
     return r;
 }
 
-__asm__(".set _ZN12CNvBitReaderC1EPKhj, FUN_08231840\n"
-        ".set _ZN12CNvBitReaderD1Ev, FUN_08231880\n"
-        ".set _ZNSt6vectorIjSaIjEE13_M_insert_auxEN9__gnu_cxx17__normal_iteratorIPjS1_EERKj, FUN_081a56e0\n"
-        ".global FUN_081bc4a0\n"
-        ".set FUN_081bc4a0, _ZN19CNvDescriptorParser13ParseFreqListEP13CNvDescriptorP14NvDescFreqList");
+__asm__(".global FUN_081bd3e0\n"
+        ".set FUN_081bd3e0, _ZN19CNvDescriptorParser11ParseTsDescEP13CNvDescriptorP12NvDescTsDesc");
