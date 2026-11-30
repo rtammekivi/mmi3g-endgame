@@ -221,12 +221,14 @@
 0805d608 src/PSSBSSProcess/Phonebook_GetProperties_SysCallResp.c
 0805d8a4 src/PSSBSSProcess/Phonebook_GetStorageTypes_SysCallResp.c
 0805da28 src/PSSBSSProcess/sPhonebook_Download_SysCallCB.c
+0805dc14 src/PSSBSSProcess/Phonebook_GetPhonebook_SysCallResp.c
 0805e298 src/PSSBSSProcess/sPhonebook_SetEventDestination_SysCallCB.c
 0805e43c src/PSSBSSProcess/sPhonebook_PhoneSimState_EvntCB.c
 0805e520 src/PSSBSSProcess/sPhonebook_Startup_EvntCB.c
 0805e824 src/PSSBSSProcess/PB_PhoneDownloadPhonebook_Call.c
 0805e9a8 src/PSSBSSProcess/sPhonebook_PhonePhonebookEntry_EvntCB.c
 0805eb80 src/PSSBSSProcess/Phonebook_DAReadPhoneBook_Call.c
+0805ecf0 src/PSSBSSProcess/sPhonebook_Common_RespCB.c
 0805f0f0 src/PSSBSSProcess/sPhonebook_BssFbusDisconnected_EvntCB.c
 0805f1d8 src/PSSBSSProcess/sPhonebook_BssIrmcDisconnected_EvntCB.c
 0805f560 src/PSSBSSProcess/sPhonebook_Delete_SysCallCB.c
@@ -324,6 +326,7 @@
 0806bab4 src/PSSBSSProcess/sOA_Compress_SysCallCB.c
 0806bbd0 src/PSSBSSProcess/sOA_Compress_SysCallResp.c
 0806bc98 src/PSSBSSProcess/sOA_Compress_GcfMsgMgrCB.c
+0806bd44 src/PSSBSSProcess/ObjectAccess_Open.c
 0806c05c src/PSSBSSProcess/sOA_Open_GcfMsgMgrCB.c
 0806c108 src/PSSBSSProcess/sOA_Startup_Evnt.c
 0806c200 src/PSSBSSProcess/sOA_RegisterEvents_SysCallCB.c
