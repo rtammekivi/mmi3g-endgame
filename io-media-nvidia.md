@@ -75,6 +75,9 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
 
 ## Parked
 
+- `MmSetInputPosition` (0x8086440, `src/io-media-nvidia/park/mm_set_input_position.c`, `-gcc=2.95 -O2`): 9 lines,
+  `pos` and `found` swap r11/r13. Declaration order, a late `found = 0`, `void *found`, an `else` around the
+  second loop and moving the `f` store don't help.
 - `FUN_0804a080` (mediafs set parameter, `src/io-media-nvidia/park/mediafs_set_param.c`): register allocation. The
   original spills `name`, the counter `i` and `&p->count` to the stack and keeps `value` in r13; ours keeps `i` in a
   register and spills `value`. A `volatile` counter lands at the wrong slot; declaration order does not help.

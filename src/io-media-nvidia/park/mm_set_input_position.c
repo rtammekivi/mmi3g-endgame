@@ -14,79 +14,66 @@ struct mm_graph {
     int mode;
 };
 
-struct mm_pos {
-    int a;
-    int b;
-};
-
 struct ao_time_conv {
-    void *x0;
-    int (*to_time)(struct mm_filter *f, void *a, int pos, struct mm_pos *out);
+    int (*x0)(void);
+    int (*convert)(struct mm_filter *f, int pos, int unit, long long *t);
 };
 
 struct ao_set_pos {
-    int (*set)(struct mm_filter *f, void *a, int pos, int x);
-};
-
-struct ao_trick {
-    unsigned (*caps)(struct mm_filter *f);
+    int (*set)(struct mm_filter *f, int pos, int unit, int x);
 };
 
 extern const char str_time_conv[] __asm__("s_082a22a8");
-extern const char msg_no_time_conv[] __asm__("s_082a23bc");
+extern const char msg_conv_fail[] __asm__("s_082a237c");
+extern const char msg_no_conv[] __asm__("s_082a23bc");
 extern const char str_set_pos[] __asm__("s_082a23fc");
-extern const char msg_conv_failed[] __asm__("s_082a237c");
-extern const char msg_call_failed[] __asm__("s_082a2414");
-extern const char str_trick[] __asm__("s_082a2238");
+extern const char msg_set_fail[] __asm__("s_082a2414");
 
 void *AoGetInterface(void *aoi, const char *name, int ver, int x);
 void AoLog(int level, const char *fmt, ...);
-int MmSeek(struct mm_graph *g, int a, int b);
 int graph_check(struct mm_graph *g) __asm__("FUN_08086180");
+int MmSeek(struct mm_graph *g, long long t);
 
-
-int MmSetInputPosition(struct mm_graph *g, void *a, int pos, int x)
+int MmSetInputPosition(struct mm_graph *g, int pos, int unit, int flags)
 {
-    struct ao_set_pos *sp = 0;
-    struct mm_filter *flt = 0;
+    struct ao_set_pos *found = 0;
+    struct mm_filter *f = 0;
     struct ao_time_conv *tc;
-    struct ao_set_pos *p;
-    struct mm_pos t;
-    int i, r;
+    struct ao_set_pos *sp;
+    long long t;
+    int r;
+    int i;
 
-    r = graph_check(g);
-    if (r)
+    if ((r = graph_check(g)))
         return r;
-    if (pos < 0 || x)
+    if (unit < 0 || flags)
         return 22;
     if (g->mode == 16) {
         for (i = 0; i < g->count; i++) {
             tc = AoGetInterface(g->filters[i]->aoi, str_time_conv, 100, 0);
             if (tc) {
-                r = tc->to_time(g->filters[i], a, pos, &t);
-                if (r) {
-                    AoLog(3, msg_conv_failed, r);
+                if ((r = tc->convert(g->filters[i], pos, unit, &t))) {
+                    AoLog(3, msg_conv_fail, r);
                     return r;
                 }
-                return MmSeek(g, t.a, t.b);
+                return MmSeek(g, t);
             }
         }
-        AoLog(3, msg_no_time_conv);
+        AoLog(3, msg_no_conv);
         return 0xfbc;
     }
     for (i = 0; i < g->count; i++) {
-        p = AoGetInterface(g->filters[i]->aoi, str_set_pos, 100, 0);
-        if (p) {
-            flt = g->filters[i];
-            if (sp)
+        sp = AoGetInterface(g->filters[i]->aoi, str_set_pos, 100, 0);
+        if (sp) {
+            f = g->filters[i];
+            if (found)
                 return 0xfd1;
-            sp = p;
+            found = sp;
         }
     }
-    if (sp == 0)
+    if (found == 0)
         return 0xfa0;
-    r = sp->set(flt, a, pos, 0);
-    if (r)
-        AoLog(3, msg_call_failed, r);
+    if ((r = found->set(f, pos, unit, 0)))
+        AoLog(3, msg_set_fail, r);
     return r;
 }
