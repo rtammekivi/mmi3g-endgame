@@ -68,3 +68,19 @@ int nv_set_format(int fmt, int caps, int *pcm)
 __asm__(".set _ZNSbItSt11char_traitsItESaItEE4_Rep10_M_destroyERKS1_, FUN_08063618\n"
         ".set _ZNSbItSt11char_traitsItESaItEE7replaceEjjPKtj, FUN_080bb080\n"
         ".set _ZN6nv_uniC1ERKS_i, FUN_080b7040");
+
+int nv_uni_clear(nv_uni *u) __asm__("FUN_080ba520");
+int nv_uni_assign_latin1(nv_uni *u, const char *s) __asm__("FUN_080b72e0");
+
+int nv_format_ext(int fmt, nv_uni *ext) __asm__("FUN_080bc660");
+int nv_format_ext(int fmt, nv_uni *ext)
+{
+    nv_uni_clear(ext);
+    for (unsigned i = 0; i < 60; i++) {
+        if (nv_formats[i].fmt == fmt) {
+            nv_uni_assign_latin1(ext, nv_formats[i].ext);
+            return 0;
+        }
+    }
+    return 0x8000000a;
+}

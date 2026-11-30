@@ -4,6 +4,7 @@
 08049240 src/io-media-nvidia/mediafs/mediafs_2wire_input.c
 0804a380 src/io-media-nvidia/mediafs/mediafs_2wire_param.c
 0804a840 src/io-media-nvidia/mixer_dsp_gate.cc
+0804aacc src/io-media-nvidia/maudio_encoder_ctor.cc .gcc_except_table=0837a6d4
 0804b378 src/io-media-nvidia/maudio_encoder.cc
 0804ba34 src/io-media-nvidia/mixer_set_resource.cc
 0804c424 src/io-media-nvidia/mixer_io.cc
@@ -29,6 +30,7 @@
 08051294 src/io-media-nvidia/a2dp_set_device.c
 08051748 src/io-media-nvidia/nvaudio_set_file.c
 08051c64 src/io-media-nvidia/nvaudio_register_graphs.c
+08051cec src/io-media-nvidia/nvaudio_encoder_ctor.cc .gcc_except_table=0837a704
 08052418 src/io-media-nvidia/nvaudio_encoder.cc
 08054394 src/io-media-nvidia/nvaudio_check_path.cc
 080549a0 src/io-media-nvidia/nvaudio_on_ptm.c
@@ -452,6 +454,7 @@
 080e30e0 src/io-media-nvidia/nv_buf_queue.cc
 080e3920 src/io-media-nvidia/nv_stream_src.cc
 080e3f20 src/io-media-nvidia/nv_src_release.cc
+080e40e0 src/io-media-nvidia/nv_ref_release.cc
 080e4be0 src/io-media-nvidia/nv_stream_src_b.cc
 080e4fc0 src/io-media-nvidia/nv_src_seek.cc
 080e50a0 src/io-media-nvidia/nv_src_d_seek.cc
@@ -620,6 +623,7 @@
 0812a960 src/io-media-nvidia/nv_h264dec_init.cc
 0812acc0 src/io-media-nvidia/nv_h264dec_fwd.cc
 0812ae80 src/io-media-nvidia/nv_h264dec_ops.cc
+0812ba40 src/io-media-nvidia/nv_h264dec_queue.cc
 0812c5c0 src/io-media-nvidia/dvd_attr.cc
 0812cd60 src/io-media-nvidia/mp4_track_ref_add.cc
 0812ce80 src/io-media-nvidia/mp4_track_duration.cc
