@@ -211,8 +211,10 @@ noted. Halfword and line counts are the size of the difference.
   for/while forms change nothing. StarRec_UTF8_strsize after it is in C on its own.
 - bin2hex (081201ec, 31 halfwords) with hex2bin: the original keeps `-4`, `9` and `15` in r3/r2/r7 and branches
   `bt.s` over `add #48`/`add #55`, storing the high nibble before the low compare; ours CSEs the nibble arithmetic
-  and computes both before storing. Inline helpers and unsigned char, int or char nibbles did not help; hex2bin is
-  not started.
+  and computes both before storing. Inline helpers and unsigned char, int or char nibbles did not help. hex2bin
+  (08120246, C in out/wip/pss-high4) has the CSet_UTF8hex_To_UTF8 move2add problem: each nibble's `c - 55` and
+  `c - 48` arms become `add #32`/`add #7` on the `c - 87` register; `int`/`unsigned` nibble values, an `unsigned int`
+  char and a nibble helper writing through a pointer don't avoid it.
 - GRemoteCtrl_AbortCmd (08107394, 8 halfwords): `grc` (r9) and the `grc + 0x8ebc` base of `cmd` (r8) are swapped.
   Their `.lreg` priorities are 0.286 and 0.278 (6 refs over 42 insns, 5 over 36); declaration orders, an early
   return, a `cmd` local, a `void *` parameter and `abort = f() != 0` don't flip them.
@@ -1224,3 +1226,16 @@ noted. Halfword and line counts are the size of the difference.
 - PB_PhoneReadPhonebookProperty_Call (08058884, C in out/wip/pss-low4): 5 halfwords, the original loads
   `m->owner` before the four `pProperties` zero stores. Store orders, an `owner` local and -fno-strict-aliasing
   (11) tried.
+- CSet_UTF8_To_UTF8hex (08106fd0, C in out/wip/pss-high4): 2 halfwords. The body is a static inline taking `&size`
+  (the slot at r14). Its `in == 0` test comes out `cmp/pl` on the cse'd `movt` flag where the original tests that flag
+  with `tst`/`bf`; `!in`, `in != 0` with `else`, `ret = 3` presets, other outer null-check orders and `char`/`void *`
+  parameters don't change it. CSet_UTF8hex_To_UTF8 (08106eb0, same file set) is further off: postreload's move2add
+  turns the second nibble arm into `add #32` on the first arm's register.
+- bt_l2sigRsp (08228fcc, C in out/wip/pss-high4 with its btstack.h diff for the `sigLen`/`sigPkt` fields at 0xe5a6):
+  code right, registers rotated: the original gives `code` r8, `c` r9 and `p` r10, ours `c`, `p`, `code`. All
+  declaration orders of `code`/`id`/`c`, late assignments and an inline helper for the switch tried.
+- BssBths_WT_CB_Read (081c42b8, C in out/wip/pss-high4): code right, two register pairs swapped: the original gives
+  `fail` r12 and `inst` r13 (r13 first holding the zero for `msg`/`len`), the `inst + 0xbc` base r10 and `buf` r11;
+  ours the reverse of both. Declaration orders (all 120 with the body in `if (inst != 0)`), a late `fail = 0`, an
+  `unsigned char` flag, a signed `len` and a pointer to the 0xbc block tried. BssHfp_WT_CB_Read (081b6f7c) and
+  BssSppcrd_WT_CB_Read (081c3160) are the same 204 halfwords and not tried.
