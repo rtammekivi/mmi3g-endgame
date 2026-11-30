@@ -379,7 +379,8 @@
 080bb560 src/io-media-nvidia/ustr_construct.cc .gcc_except_table=0837afb0
 080bb740 src/io-media-nvidia/ustr_assign_sub.c
 080bb7c0 src/io-media-nvidia/ustr_append_sub.c
-080bbbc0 src/io-media-nvidia/nv_err_text.cc
+080bb980 src/io-media-nvidia/ustr_construct_ptr.cc .gcc_except_table=0837afc4
+080bbb80 src/io-media-nvidia/nv_err_text.cc
 080bbc00 src/io-media-nvidia/nv_format_exts.cc .gcc_except_table=0837afd4
 080bbee0 src/io-media-nvidia/nv_set_format.cc .gcc_except_table=0837afe4
 080bd380 src/io-media-nvidia/ustr_rfind.cc
