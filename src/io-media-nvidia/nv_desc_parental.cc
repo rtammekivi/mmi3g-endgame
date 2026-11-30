@@ -2,18 +2,29 @@
 /* asmtree-syms: __gxx_personality_sj0=0x08045c24 _Unwind_SjLj_Register=0x08295200 _Unwind_SjLj_Unregister=0x082952a0 _Unwind_SjLj_Resume=0x082958a0 _ZNSt24__default_alloc_templateILb1ELi0EE10deallocateEPvj=0x08045ac8 */
 #include <vector>
 
-class CNvDescriptor;
-
-struct NvDescAnnounce {
-    unsigned type;
-    unsigned ref_type;
-    unsigned onid;
-    unsigned tsid;
-    unsigned sid;
-    unsigned tag;
+class CNvDescriptor {
+public:
+    unsigned getLength() const __asm__("FUN_08113b40");
+    unsigned char *getData() __asm__("FUN_08113b60");
 };
 
-typedef std::vector<NvDescAnnounce> NvDescAnnounceList;
+struct CNvBitReader {
+    CNvBitReader(const unsigned char *p, unsigned len);
+    ~CNvBitReader();
+    unsigned Read(int bits) __asm__("FUN_082318a0");
+    void Skip(int bits) __asm__("FUN_08231960");
+    char d[20];
+};
+
+struct NvDescRating {
+    unsigned country;
+    unsigned rating;
+    NvDescRating() : country(0), rating(0) {}
+};
+
+extern template class std::vector<NvDescRating>;
+
+typedef std::vector<NvDescRating> NvDescParental;
 
 struct CNvDescriptorListener {
     virtual void l0();
@@ -54,32 +65,7 @@ struct CNvDescriptorListener {
     virtual void l35();
     virtual void l36();
     virtual void l37();
-    virtual void l38();
-    virtual void l39();
-    virtual void l40();
-    virtual void l41();
-    virtual void l42();
-    virtual void l43();
-    virtual void l44();
-    virtual void l45();
-    virtual void l46();
-    virtual void l47();
-    virtual void l48();
-    virtual void l49();
-    virtual void l50();
-    virtual void l51();
-    virtual void l52();
-    virtual void l53();
-    virtual void l54();
-    virtual void l55();
-    virtual void l56();
-    virtual void l57();
-    virtual void l58();
-    virtual void l59();
-    virtual void l60();
-    virtual void l61();
-    virtual void l62();
-    virtual int OnAnnounce(NvDescAnnounceList *l);
+    virtual int OnParental(NvDescParental *i);
 };
 
 struct CNvDescriptorParser;
@@ -123,31 +109,42 @@ struct CNvDescriptorParser {
     virtual void v33();
     virtual void v34();
     virtual void v35();
-    virtual void v36();
-    virtual void v37();
-    virtual void v38();
-    virtual void v39();
-    virtual void v40();
-    virtual void v41();
-    virtual void v42();
-    virtual void v43();
-    virtual void v44();
-    virtual void v45();
-    virtual void v46();
-    virtual void v47();
-    virtual void v48();
-    virtual int ParseAnnounce(CNvDescriptor *d, NvDescAnnounceList *l);
-    int OnAnnounce(CNvDescriptor *d) __asm__("FUN_081bed20");
+    virtual int ParseParental(CNvDescriptor *d, NvDescParental *i);
+    int OnParental(CNvDescriptor *d) __asm__("FUN_081b8a80");
     ft_dp_handler table[256];
     CNvDescriptorListener *listener;
 };
 
-int CNvDescriptorParser::OnAnnounce(CNvDescriptor *d)
+int CNvDescriptorParser::ParseParental(CNvDescriptor *const d, NvDescParental *const i)
 {
-    NvDescAnnounceList l;
-    int r = ParseAnnounce(d, &l);
+    unsigned char *p = d->getData();
+    unsigned len = d->getLength();
+
+    if (len <= 5)
+        return (int)0x8000000a;
+    CNvBitReader br(p + 2, len - 2);
+    unsigned n = (len - 2) >> 2;
+    for (unsigned k = 0; k < n; k++) {
+        NvDescRating it;
+        it.country = br.Read(24);
+        it.rating = br.Read(8);
+        i->push_back(it);
+    }
+    return 0;
+}
+
+int CNvDescriptorParser::OnParental(CNvDescriptor *const d)
+{
+    NvDescParental info;
+    int r = ParseParental(d, &info);
 
     if (listener)
-        listener->OnAnnounce(&l);
+        listener->OnParental(&info);
     return r;
 }
+
+__asm__(".set _ZN12CNvBitReaderC1EPKhj, FUN_08231840\n"
+        ".set _ZN12CNvBitReaderD1Ev, FUN_08231880\n"
+        ".set _ZNSt6vectorI12NvDescRatingSaIS0_EE13_M_insert_auxEN9__gnu_cxx17__normal_iteratorIPS0_S2_EERKS0_, FUN_081c2360\n"
+        ".global FUN_081b88c0\n"
+        ".set FUN_081b88c0, _ZN19CNvDescriptorParser13ParseParentalEP13CNvDescriptorPSt6vectorI12NvDescRatingSaIS3_EE");

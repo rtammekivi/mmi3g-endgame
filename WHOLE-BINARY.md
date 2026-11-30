@@ -3767,7 +3767,10 @@ and its choices say what the source was.
   whole allocation shifts back (`FUN_080f5400`). The same goes for a parameter kept in a call-saved register: an
   `add #N` in place on it before its last use, where the original copies it to a scratch register first, or two
   parameters in each other's registers, is fixed by `T *const` (`nv_asf_codec_name.cc`, `dvd_auth_title.cc`).
-  Trying it on every pointer parameter is cheap and worth doing first.
+  Trying it on every pointer parameter is cheap and worth doing first. In SjLj functions it also fixes a
+  function-context setup scheduled in the wrong order (`Register` loaded first, into r0 or r2), a call-site `#1`
+  store one or two slots early, and the entry spill order of the parameters, which follows which of them are
+  unchanging (`nv_desc_content.cc`, `nv_spu_scope_open.cc`, `nv_proxy_calls_3.cc` with `const int a`).
 - Two call-saved pseudos in each other's registers (`m` in r10, `r` in r9) follow global's priority, which weighs
   refs by block frequency: a pseudo used mostly inside an `if` body loses to one used mostly at entry when the body
   is unlikely. A `__builtin_expect(x, 0)` on the right operand of the condition (`err >= 0 &&
@@ -3796,6 +3799,9 @@ and its choices say what the source was.
   before `rts`, is `int rc = 0;` at the top and `rc = last_call(...); ...; return rc;`: CSE reuses `rc` for the
   0 constants, and `rc` gets r0 from the returned call (`dsp_ti_send.cc`). With r0 taken, offsets past the
   displacement range go through an `add` instead of `@(r0,rN)`.
+- A two-case `switch` whose last compare branches to the default (`cmp/eq #2; bf default`, case 2 falling through)
+  is `switch (__builtin_expect(v, 2))`; plain `switch`, `if` chains and case orders all fall through to the
+  default (`nv_vplay_scope.cc`).
 - `r >= 0 || r == X` that the original tests with two branches (`cmp/pz; bt; cmp/eq; bt`) is the negated
   `if (__builtin_expect(r < 0, 0) && r != X) { ...; return 0; } return 1;`; written with `||` it goes branch-free
   (`not`/`shld`/`movt`), and in SjLj code a label in front of the next call re-stores the call-site number.
