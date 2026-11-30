@@ -1364,7 +1364,9 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   switches whose cases return 0 matched only with the real cases first. A call written as one nested expression
   merges its stack push into the prologue.
 - Parked in `park/`: `nv_dec_ctx_pg.cc` (0x82034e0) and `nv_dec_ctx_alt.cc` (0x8203600) (original keeps a dead
-  `v == 15`/`62` test on the v=0 path), `nv_dec_ctx_seek.cc` (0x82037c0: out-of-line fallback and block order). SjLj and large functions are left in asm.
+  `v == 15`/`62` test on the v=0 path), `nv_dec_ctx_seek.cc` (0x82037c0: out-of-line fallback and block order),
+  `nv_region_mask_ifo.cc` (0x8205f20: the disc-region failure arm is inline where the original moves it out of line
+  after the return; `goto`, result-variable and inverted-test forms do not help). SjLj and large functions are left in asm.
 
 ## Navigation context and segments (0x81fe020 on)
 
