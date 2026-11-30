@@ -1241,6 +1241,10 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   0x82623e0; `nv_sprm_proxy_nop.cc` (0x8262b60) and `nv_sprm_proxy_dtor.cc` (an `INavCmd`-first D1 and its
   this-4 thunk, 0x8266d00) are small pieces inside it. `CGprm` (`nv_gprm_regs.cc`) and `CVtsi` (`nv_vtsi.cc`, from its C2 to its implicit D1/D0) derive from
   the same owner base (`CBase`, vtable 0x82bb72c).
+- The proxy's command handlers are objects of their own (`nv_sprm_proxy_go.cc`, `_cmp_go`, `_cmp_jump`, `_set`,
+  `_cond`, `_gprm_op`, `_cmp`, `_gprm`), each SjLj with `throw(int)`; the command bit reader is `cur` at +12
+  (slot 9 reads bits, 13 skips, 15 seeks), and `compare` (0x8266100) is `throw()`. Left in asm: 0x8262540,
+  0x8262ee0, 0x8263a60, 0x8264460, 0x8266240 (the large executors) and 0x8266940/0x8266ae0 (stack `CSprmProxy`).
 - `nv_sprm_proxy_gprm.cc` (0x82667a0..0x8266840): the proxy's GPRM read and title register read, through the
   owner base at +4. Parked `park/nv_sprm_proxy_cmds_load.cc` (`FUN_08266840`, SjLj reader of `n` 8-byte commands):
   the original computes `i << 3` in every pass with no frame slot for it; ours strength-reduces `i * 8` into its own
