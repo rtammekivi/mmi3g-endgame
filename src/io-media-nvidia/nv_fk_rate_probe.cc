@@ -1,6 +1,5 @@
 /* asmtree-cflags: -gcc=q3.3 -O2 -fomit-frame-pointer -frename-registers */
-/* asmtree-syms: FUN_08295080=0x08295080 __fpscr_values=0x0837a6b4 */
-__asm__(".set __floatdisf, FUN_08295080");
+/* asmtree-syms: __fpscr_values=0x0837a6b4 */
 struct fk_clock {
     virtual void c0();
     virtual void c1();
