@@ -1580,3 +1580,8 @@ noted. Halfword and line counts are the size of the difference.
   `case 0x1c`/`case 0x21` bodies with constant kinds (cross-jumped, kind stored from r0), case 0x23 first in the
   size switch and a `data` local for the 0x1c case are needed. Store orders, a meta pointer local, `while` loop,
   `void *`/`const` field types and `-fno-strict-aliasing` tried.
+- sSMS_GetDeviceID (08091120, C in out/wip/pss-mid18): one instruction. The BTADDR test `storage - 1 < 2`
+  computes into a copy (`mov r11,r1; add #-1,r1`, plain `bf` after the `ret == 1` test), ours adds in place in
+  r11 and fills the `bf.s` slot with it. Everything else matches (names/values/ids declared before the `flag[8] =
+  ""` array, the BoolToStr failure arm first). `== 1 || == 2`, `<= 1`, a `switch`, and `int`/`unsigned char`/
+  `unsigned short` storage types tried.
