@@ -15,6 +15,8 @@ object jpeg1 .text 08bc53e0 08bca5f8 .rodata 0979c794 0979dca4
 object jpeg2 .text 08bca5f8 08bcc198 .rodata 0979dca4 0979ddb0
 object jpeg3 .text 08be8cb0 08be8d80 .rodata 097a0f84 097a10c4
 object jpeg4 .text 08c3772c 08c3af66 .rodata 097a6038 097a6178
+object png1 .text 08beac60 08bf04f4 .rodata 097a2924 097a38d0
+object png2 .text 08c3e49c 08c40050 .rodata 097a6300 097a67fc
 align .data 3
 hashorder split
 # linker _end 09daa920

@@ -307,6 +307,11 @@ each has a file of its own for build facts and parked functions (`PSSBSSProcess.
   of them, means the firmware's cc1 put literals in `.rodata.str1.4` (`"aMS"`), which ld merges across objects.
   The repo's cc1 has no assembler to detect, so it writes plain `.rodata`: `tools/mergestr.py <file.s>` moves the
   `.LC` strings into the merge section and keeps 8-byte pool constants (4-aligned, so not mergeable) in `.rodata`.
+  ld keeps every string of a merge section, also those only gc'd functions use. A literal in the C objects that the
+  firmware lacks there was merged into an earlier copy in code still in asm (`tools/extstr.py` points it at that
+  copy); one the firmware lacks everywhere means its function was never compiled.
+- A library can be linked twice from different builds (MMI3GApplication's zlib): check a library's external calls
+  against the firmware words before linking them by name.
 - A helper source whose functions and strings sit inside another unit's run, with no duplicated literal at its
   edges, was `#include`d into that unit (deva-ctrl-hbfacb's `hbslog.c`).
 - Unit-at-a-time emits callees before their callers within a unit, so a function placed after one of its callers
