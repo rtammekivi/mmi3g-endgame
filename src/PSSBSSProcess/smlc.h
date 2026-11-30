@@ -123,6 +123,16 @@ struct smlc_msg {
     char *data;
 };
 
+struct smlc_hdrEv {
+    char pad00[8];
+    char *locUri;
+    char *sessId;
+    char *respUri;
+    char *srcName;
+    char *verDTD;
+    char *verProto;
+};
+
 struct smlc_auth {
     char pad00[0x88];
     void *nonce;
@@ -172,6 +182,7 @@ struct smlc {
     union {
         struct smlc_ev ev;
         struct smlc_op op;
+        struct smlc_hdrEv hdrEv;
     };
     struct smlc_msg msg;
     char buf[0x60c - 0x20c];

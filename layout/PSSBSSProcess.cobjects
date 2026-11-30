@@ -955,6 +955,7 @@
 080a63b4 src/PSSBSSProcess/DataBase_GetDb.c
 080a63d8 src/PSSBSSProcess/DataBase_Vacuum.c
 080a6438 src/PSSBSSProcess/DataBase_FreeResult.c
+080a6464 src/PSSBSSProcess/MtagPlugin_SelectValue.c
 080a6708 src/PSSBSSProcess/MtagPlugin_SelectInt.c
 080a687c src/PSSBSSProcess/MtagPlugin_GetPhonebooks.c
 080a6a4c src/PSSBSSProcess/MtagPlugin_CopyStr.c
@@ -1247,6 +1248,7 @@
 080d94b4 src/PSSBSSProcess/smlc_ItemSend.c
 080d9660 src/PSSBSSProcess/smlc_SendItemStatus.c
 080d9734 src/PSSBSSProcess/smlc_SendStatus.c
+080d9970 src/PSSBSSProcess/smlc_SyncHdr.c
 080d9c1c src/PSSBSSProcess/smlc_HdrStatus.c
 080d9ef4 src/PSSBSSProcess/smlc_AuthStatus.c
 080da144 src/PSSBSSProcess/wbxml_str.c
