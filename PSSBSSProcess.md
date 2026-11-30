@@ -1185,3 +1185,13 @@ noted. Halfword and line counts are the size of the difference.
   crossjumped into the case-2/5 tail in ours, and the ERROR/CANCELED choice is a branch where the original
   duplicates the `addr` test in both arms. An unsigned `type`, a block-local buffer, reading `type` before
   `addr`, and two sprintf calls tried.
+- PB_DAOpen_Call (08059c74, C in out/wip/pss-low4): 4 halfwords, the `resp.owner` and `req.handle` stores and
+  a `mov #0` are swapped. All 720 store orders, local orders, an `owner` local, an unsigned handle, a `void *`
+  parameter, inner-scope req/resp and an int/unsigned memset tried.
+- PB_DAGetPhonebookInfo_Call (0805b62c, C in out/wip/pss-low4): the original copies the stack parameter
+  `pDataAccessResult` into frame slot 124, ours uses the incoming slot, as in PB_DataBasePluginExec_Call. A
+  self-assignment, `= 0` after use, a local copy and `void *`/`char *` parameter types tried.
+- PB_PhoneReadPhonebookEntry_Call (08058ec4, no C): same stack-parameter copy (`pPhoneResult` to slot 124).
+- PB_PhoneReadPhonebookProperty_Call (08058884, C in out/wip/pss-low4): 5 halfwords, the original loads
+  `m->owner` before the four `pProperties` zero stores. Store orders, an `owner` local and -fno-strict-aliasing
+  (11) tried.

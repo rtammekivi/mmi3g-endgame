@@ -103,9 +103,11 @@
 080540fc src/PSSBSSProcess/Phonebook_SetControlMode.c
 08054148 src/PSSBSSProcess/PB_GcfMsgMgr_Call_CloseCB.c
 080587c4 src/PSSBSSProcess/sPhonebook_CreateSysCallName.c
+08058aa4 src/PSSBSSProcess/sPB_PhoneReadPbProperty_respDataDecompFunc.c
 08058be0 src/PSSBSSProcess/PB_PhoneGetPhonebooks_Call.c
 08058d60 src/PSSBSSProcess/sPB_PhoneGetPhonebooks_respDataDecompFunc.c
 08059058 src/PSSBSSProcess/sPB_PhoneReadPhonebookEntry_callDataComposeFunc.c
+080590e4 src/PSSBSSProcess/sPB_PhoneReadPhonebookEntry_respDataDecompFunc.c
 08059334 src/PSSBSSProcess/PB_PhoneGetSimStateV2_Call.c
 080594e8 src/PSSBSSProcess/PB_Entries_Availability_Event.c
 0805954c src/PSSBSSProcess/sPB_EntriesAvailability_eventDataComposeFunc.c
@@ -132,6 +134,7 @@
 0805a35c src/PSSBSSProcess/sPB_DASetEventDestination_respDataDecompFunc.c
 0805a3b0 src/PSSBSSProcess/PB_DmlMgrGetDeviceProperties_Call.c
 0805a4a8 src/PSSBSSProcess/sPB_DmlMgrGetDeviceProperties_callDataComposeFunc.c
+0805a504 src/PSSBSSProcess/sPB_DmlMgrGetDeviceProperties_respDataDecompFunc.c
 0805a60c src/PSSBSSProcess/PB_DASelectModel_Call.c
 0805a77c src/PSSBSSProcess/sPB_DASelectModel_callDataComposeFunc.c
 0805a82c src/PSSBSSProcess/sPB_DASelectModel_respDataDecompFunc.c
@@ -196,6 +199,7 @@
 0805f8f4 src/PSSBSSProcess/Phonebook_DASynchronize_Call.c
 0805fa9c src/PSSBSSProcess/Phonebook_DASynchronize_Abort.c
 0805fbe8 src/PSSBSSProcess/sPhonebook_SetProfile_SysCallCB.c
+0805fe6c src/PSSBSSProcess/DataCtrl_DeInit.c
 08060ae0 src/PSSBSSProcess/DataCtrl_enumFromStr.c
 08060b40 src/PSSBSSProcess/DataCtrl_enumToStr.c
 08060b7c src/PSSBSSProcess/DataCtrl_enumStr.c
@@ -250,6 +254,7 @@
 08067960 src/PSSBSSProcess/sDataAccess_Handle_ImrcEvnt.c
 08067ad8 src/PSSBSSProcess/sDataAccess_Handle_FBusEvnt.c
 08069660 src/PSSBSSProcess/DataAccess_HandleVCardParser.c
+080696b8 src/PSSBSSProcess/DA_Append_PBCategory_ParamList.c
 08069fd4 src/PSSBSSProcess/DataAccess_PDIParser_DeInit.c
 0806ae70 src/PSSBSSProcess/DataAccess_Trace.c
 0806aeac src/PSSBSSProcess/DataAccess_AllocBuf.c

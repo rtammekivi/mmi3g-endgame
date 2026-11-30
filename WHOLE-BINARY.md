@@ -781,6 +781,9 @@ the old-SDK one (test-dev-nvram, ipc-test).
      the case bodies: devn-mlb's devctl had r1 and r2 swapped between its two `memcpy` calls until `GET_STATS`
      came before `GET_CONFIG`. The default counts too: a2dp_streamWrite's reason switches needed `case 14`
      before `case 1` (and `case 14, 1, 12, default` in one), all 24 body orders tried by script.
+   - A `braf` jump table lays the case bodies out in source order, so its byte offsets give the body order, and
+     entries equal to the default's offset are missing cases. An offset that repeats is a shared label: the table
+     size gives the highest case even when its body is another's (DA_Append_PBCategory_ParamList: `case 2: case 9:`).
    - A fresh `mov #0` into a callee-saved register right after a `tst r0,r0` branch, reused for later zero
      arguments where CSE would have taken the known-zero `r0`, is a flag variable that outlives the block: the QNX
      DDK idiom `int error = 0; if (!error && (x = f()) == NULL) error++; ... if (!error) return 0; return -1;`.
