@@ -4329,6 +4329,9 @@ and its choices say what the source was.
   (`ok_to_generate_alias_set_for_type`), so a vptr load through such a class conflicts with the slot store.
   Deriving the interface from an empty virtual base fixes the order without changing the vtable slots
   (`nv_netdir_shared_folder.cc`).
+  The same holds for a `new`ed object: its pointer's frame-slot store ahead of the vptr load needs the class to
+  have a virtual base (`nv_pc_create.cc`). A constant stored to a SjLj slot after the flag it depends on is
+  loaded, with the slot base reused for the other arm, is `if (!flag) x = a; else x = b;`, not `x = a; if (flag)`.
 - A function whose request and response objects share one landing pad, with call-site 0 (must not throw) around
   a member destructor in the pad, declared both locals in one inner block after the early returns; separate blocks
   or function-scope locals give one pad each (`nv_conn_req.cc`). A vptr store that the original keeps ahead of

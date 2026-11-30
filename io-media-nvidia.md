@@ -955,10 +955,7 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
 - Parked in `park/`: `nv_fs_bits_get_b.cc` (0x8181a20: after the refill `b`/`avail` in r1/r11 instead of r11/r1;
   UDF entry open 0x8180a80 (the UDF functions in `nv_udf_find.cc` and `nv_udf_walk.cc` match with `try` around the
   whole body, `catch (int e) { return e; }` and `__builtin_expect` on the error returns).
-- Parked in `park/`: `nv_pc_create.cc` (0x8183b00: `new` of a 112-byte object with a virtual base, `init(p, -1)`,
-  `open(a, b, c)`, `*out` set through the vbase offset at vptr-148; the size constant's frame store comes before
-  the `big` load where the original loads `big` first, which shifts the rest by one `mov #64,r0`; `if`/`else`,
-  `?:` and moving the statements don't fix it), `nv_udf_open.cc` (0x8180a80, the whole `nv_udf_walk.cc` object: a stack `FsFile` of 0x44
+- Parked in `park/`: `nv_udf_open.cc` (0x8180a80, the whole `nv_udf_walk.cc` object: a stack `FsFile` of 0x44
   bytes, `switch (__builtin_expect(at, 3))`; case 3 loads the `&n->ext` slot twice where the original loads it once
   and crossjumps the `off` store into the shared tail; store orders, `e = &n->ext`, an `off` variable and the
   field types don't fix it), `nv_fs_bits_get_b.cc` (0x8181a20: after the refill `b`/`avail` in r1/r11 instead of r11/r1;
