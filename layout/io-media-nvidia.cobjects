@@ -1270,6 +1270,7 @@
 081eee00 src/io-media-nvidia/nv_h264_dblk_chroma.cc
 081eefc0 src/io-media-nvidia/nv_h264_dblk_luma_intra.cc
 081ef340 src/io-media-nvidia/nv_h264_dblk_chroma_intra.cc
+081efaa0 src/io-media-nvidia/nv_spu_feed.cc
 081efc80 src/io-media-nvidia/nv_spu_ent_lock.cc
 081efe60 src/io-media-nvidia/nv_spu_render_api.cc
 081f0000 src/io-media-nvidia/nv_spu_render_set.cc
