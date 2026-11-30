@@ -4390,6 +4390,18 @@ and its choices say what the source was.
   scheduled ahead of a D2's vbase vptr store, are a constructor zeroing the first 8 bytes in DImode through a cast
   (`S() { *(long long *)this = 0; }`): two `int` mem-initializers are deleted as dead stores, and a `long long` in
   an anonymous union keeps them but orders them after the vptr store (`nv_i2c_dtor.cc`).
+- QNX's 3.3.5 `char_traits` only declares the generic members, so an inlined `basic_string<unsigned short>`
+  compare needs `eq`, `lt` and `compare` as inline explicit specializations (`if (!eq) return lt ? -1 : 1`).
+  `a == b` keeps a second test of the size difference (`sub; tst`) that `a.compare(b) == 0` folds into `cmp/eq`.
+- In SjLj code a getter called as a member (`(*i)->Get(&t)`) issues the call-site store after the `*i` load; the
+  same call as a free function `get(*i, &t)` hoists the store over both loads. A reference parameter in place of a
+  pointer moves its prologue spill behind the context setup. A nothrow helper's return type matters: an erase that
+  returns the iterator (unused) gives other registers than a `void` one (`nv_str3_list_remove.cc`).
+- An SjLj frame one word too small, everything else equal, can be a different return constant on one path: the
+  shared result slot only appears once two returns store different values.
+- A class whose nearly-empty virtual base is its primary (`CNvBuffer : INvBuffer : virtual INvBaseObject`,
+  vbase offset 0) gives D2, D1 and D0 from one destructor definition in that order and C2 before C1; asm vtable
+  words need a `.global FUN_<address>` for every function of the object, inline accessors included.
 
 ## 9. Changing a function in a binary that is still partly asm
 

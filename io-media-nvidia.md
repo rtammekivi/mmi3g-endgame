@@ -76,6 +76,8 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
 - `nv_uni` members inline as `std::basic_string<unsigned short>` (`nv_str3_item_ctor.cc`): its default constructor
   takes `_S_empty_rep_storage` at 0x83807e8, `std::string`'s is the import at 0x83805e8; the copy constructor
   `nv_uni(const nv_uni &, int = -1)` is `FUN_080b7040`.
+  `NvStr3List` Add/Remove/Find (`nv_str3_list_*.cc`) compare keys with `==` on an inline
+  `char_traits<unsigned short>::compare` specialization and call the item getters as members.
 
 ## Parked
 
@@ -635,10 +637,6 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   for the length and terminator stores goes back to 30. Under strict aliasing the gcse-merged `s->p` pseudo (not
   `REG_POINTER`) takes half the index cost of `p[n]` and prefers R0; integer-cast or swapped terminator addresses
   don't change that, and a pointer local reassigned after each copy fixes the tail but splits the head (26).
-- `FUN_080bab80` (`basic_string<unsigned short>::reserve`, `src/io-media-nvidia/park/ustr_reserve.cc`): the code
-  matches, but its LSDA (0x837af51) sits before those of 0x80b9aa0-0x80ba5c0 (a linkonce emitted ahead of the
-  unit's functions), so as its own cobjects line the link puts it after `nv_uni_mid.cc`'s and the image grows by 8.
-  Needs the surrounding `nv_uni` objects merged into one unit that emits it first.
 - 0x80b63a0-0x80ba1c0 are Harman's `nv_uni` constructors (C2/C1 pairs over `basic_string<unsigned short>`, SjLj,
   `__cxa_call_unexpected`), not libstdc++: the COW refcounts are the inlined 3.3.5 header code, and the
   out-of-line `basic_string<unsigned short>` members they call are the `ustr_*.c` objects. The 4 sscanf
@@ -928,8 +926,10 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
 
 ## Marshal strings, refcounted buffers, GUID and AES (0x817e640 on)
 
-- Most of this range is SjLj and stays in asm; non-SjLj neighbours that share their `.S` (accessors 0x817f0c0..0x817f2a0,
-  thunks 0x817fa40/0x817fbe0/0x817fcc0) go with them. A ushort thunk needs `volatile unsigned short
+- Most of this range is SjLj and stays in asm; non-SjLj neighbours that share their `.S` (thunks
+  0x817fa40/0x817fbe0/0x817fcc0) go with them. `CNvBuffer : INvBuffer : virtual INvBaseObject` (`nv_buffer.h`, the
+  vbase shares the vptr at 0) with a `CNvBaseObject` member at +44 gives its C2/C1, D2/D1/D0 and accessors as the
+  real hierarchy; asm vtables reach every function through `.global FUN_<address>`. A ushort thunk needs `volatile unsigned short
   t = v;` for its spill; the GUID ctor needs `d4[8] __attribute__((aligned(4)))` cleared by `__builtin_memset`.
 - In asm: the NVIDIA Rijndael (key setup `FUN_08183e60`, encrypt `FUN_08184300`, decrypt `FUN_08184f80`), a modified
   rijndael-alg-fst v3.0 with FULL_UNROLL: u32 S-box at 0x83751c4, Te at 0x83755c4, Td from 0x83769c4, decryption
