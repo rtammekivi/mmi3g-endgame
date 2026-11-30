@@ -19,8 +19,14 @@ struct ha_item {
 
 typedef __gnu_cxx::__normal_iterator<const ha_item *, std::vector<ha_item> > ha_it;
 
+typedef __gnu_cxx::__normal_iterator<const ha_str *, std::vector<ha_str> > ha_sit;
+
 template<> ha_item *std::__uninitialized_copy_aux<ha_it, ha_item *>(ha_it, ha_it, ha_item *, __false_type);
+template<> ha_str *std::__uninitialized_copy_aux<ha_sit, ha_str *>(ha_sit, ha_sit, ha_str *, __false_type);
 template ha_item *std::vector<ha_item>::_M_allocate_and_copy<ha_it>(size_type, ha_it, ha_it);
+template ha_str *std::vector<ha_str>::_M_allocate_and_copy<ha_sit>(size_type, ha_sit, ha_sit);
 
 __asm__(".set _ZSt24__uninitialized_copy_auxIN9__gnu_cxx17__normal_iteratorIPK7ha_itemSt6vectorIS2_SaIS2_EEEEPS2_ET0_T_SB_SA_12__false_type, FUN_082457c0\n"
-        ".global FUN_08245fa0\n.set FUN_08245fa0, _ZNSt6vectorI7ha_itemSaIS0_EE20_M_allocate_and_copyIN9__gnu_cxx17__normal_iteratorIPKS0_S2_EEEEPS0_jT_SA_");
+        ".global FUN_08245fa0\n.set FUN_08245fa0, _ZNSt6vectorI7ha_itemSaIS0_EE20_M_allocate_and_copyIN9__gnu_cxx17__normal_iteratorIPKS0_S2_EEEEPS0_jT_SA_\n"
+        ".set _ZSt24__uninitialized_copy_auxIN9__gnu_cxx17__normal_iteratorIPK6ha_strSt6vectorIS2_SaIS2_EEEEPS2_ET0_T_SB_SA_12__false_type, FUN_08245a00\n"
+        ".global FUN_082460e0\n.set FUN_082460e0, _ZNSt6vectorI6ha_strSaIS0_EE20_M_allocate_and_copyIN9__gnu_cxx17__normal_iteratorIPKS0_S2_EEEEPS0_jT_SA_");
