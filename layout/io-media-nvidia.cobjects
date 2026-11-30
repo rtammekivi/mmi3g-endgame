@@ -930,6 +930,7 @@
 08166680 src/io-media-nvidia/nv_threading_timer.cc
 081667c0 src/io-media-nvidia/nv_timer_pause.cc
 08166900 src/io-media-nvidia/nv_threading_timer_stop.cc
+081669c0 src/io-media-nvidia/nv_timer_callback_func.cc .gcc_except_table=0837c540
 08166c20 src/io-media-nvidia/nv_threading_timer_cb.cc
 08166c80 src/io-media-nvidia/nv_cthread_ctor.cc .gcc_except_table=0837c546
 08167780 src/io-media-nvidia/nv_cthread_dtor.cc .gcc_except_table=0837c566
