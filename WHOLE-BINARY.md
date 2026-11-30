@@ -684,6 +684,13 @@ the old-SDK one (test-dev-nvram, ipc-test).
      loop.c hoisting an invariant load (`r->data[i]` read in the loop, not a local `p`; avctp_vendorRsp). `a | b` between two compares gives the
      `movt`/`or` pair in the original register order where `||` swaps them. A 5th parameter copied into a frame slot:
      declare it `const` in the definition.
+   - A value set in one arm and used after a later `if (ret == 1)` (the ObjectAccessCore `table = res[1]`) is live
+     from entry and spilled. When the original keeps it in the register that held the zero for the early zero
+     stores, it was zeroed first (`table = 0;` before the other `x = 0;` statements), so CSE stores its register.
+     If it still loses to a frame-address pseudo, add `asm ("" : : "r" (table));` uses: one at the end of the arm
+     that never sets it also stops crossjumping from merging that arm's call with the other error arm's
+     (ObjectAccessCore_OICmplx_*). A `ret` that loses its register to a loop counter by a few refs takes one
+     `asm ("" : : "r" (ret));` before the `return`, or `register int ret asm ("r11")` when one use is not enough.
    - `char buf[N] = "";` emits an N-byte `.rodata` initializer, while the original loaded the first byte from a shared
      empty string and memset the rest. Write it as `buf[0] = empty[0]; memset(buf + 1, 0, N - 1);` with `empty` an
      extern at the original address (sPhone_AppendEvSmsDeliver).

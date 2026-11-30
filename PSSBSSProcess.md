@@ -113,10 +113,6 @@ noted. Halfword and line counts are the size of the difference.
   condition order and forms don't change it.
 - sOA_OICmplx_Add_SysCallCB (0807162c, C in out/wip/l4): 11 halfwords; `call` and the `&sc->fields` base swap r10/r11.
   A `void *` call parameter and a `fields` local don't change it.
-- ObjectAccessCore_OICmplx_SetField (08077aa0, C in out/wip/pss-low6): looks up the CMPLX_TYPE name, then runs
-  `update <name> set <field>='<value>'`. The original copies the stack parameter `value` to a frame slot and keeps the
-  looked-up name in r8; plain C uses `value` from its incoming slot and spills the name. A `v = value` local gets the
-  copy but still spills the name (122 halfwords); reassigning `value`, `name = 0` and declaration orders tried.
 - nulldrv object (080aeaa4-080aebc6, C in out/wip/nulldrv.c): GetOps and the five Deinit..Abort functions match;
   Init (080aeae8, 17 halfwords) copies `d` to r2 before the null test and stores `self` through r2, the same copy as
   sOA_Ready_Event. A `p = d` local, a `&d->self` pointer, `if (p == 0)`, a `ret` variable and `p->self = p` all fold
