@@ -1571,6 +1571,7 @@
 08270820 src/io-media-nvidia/mp4_od_update.c
 08270ce0 src/io-media-nvidia/mp4_od_default_desc.cc
 08276560 src/io-media-nvidia/nv_netdir_cmd.cc
+08277b40 src/io-media-nvidia/nv_netdir_shared_folder.cc .gcc_except_table=0837fb14
 08278440 src/io-media-nvidia/nv_netdir_file_size.cc
 082785e0 src/io-media-nvidia/nv_netdir_mtime.cc
 08278800 src/io-media-nvidia/nv_netdir_path.cc
