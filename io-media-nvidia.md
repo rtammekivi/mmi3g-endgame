@@ -1376,6 +1376,12 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   inline destructor (`mov.l r15,@(60,r10)`, a dead store ours drops), and its temporaries sit above the main path's.
   Tried: the failure test first as an early return, last, as an `else`, a result variable, `(int)` on the
   constant, a struct wrapping the `std::string`.
+- Parked `park/txt_parser_file.cc` (`FUN_08273720`, the share list parser's file read: open, BOM check, trimmed
+  lines to the events): right size, frame 112 where the original has 120, so the slots from the line loop on are
+  off by 8. The original keeps `ReadLine(...) >= 0` as a flag in its own slot (0x64, reused later as a known zero)
+  and has one more slot. What got it there: the `NvPtr` assert copies `m_pT` to an `int` first (a `T *` copy moves
+  the assert blocks out of line, without a copy there is no slot), the `ReadAt` count is a `long long`. Ruled out
+  for the flag: `while`/`for`/`do` forms with a `bool`/`int` flag, an `hr` variable, an inline `NV_SUCCEEDED`.
 
 ## Entry lists (0x8273260 on)
 
