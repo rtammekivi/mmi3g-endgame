@@ -1637,3 +1637,10 @@ noted. Halfword and line counts are the size of the difference.
   FindUrc's `handler` parameter (0x2e8 is no `add` immediate); `p`'s copy (`mov r2,r13`) is in both. Tried:
   parameter order, `const` parameters, `PscUrcFn handler[1]`, `status`/`st`/`p` init orders, `status` or `st`
   passed in, `p = d->line` inside HandleLine, HandleLine written into ReadFrame (moves the `d` spill).
+- smlc_OnEvent (080d979c, the wbxml callback smlc_Open installs, C in out/wip/pss-mid21, 15 ops; needs a
+  `struct smlc_doneEv done` member in the `smlc` union at 0x1b0: item, uri, cred, str, `unsigned int result`): a
+  `void *` parameter with a typed local gives the original's r4 uses before the first call. Left: ours cross-jumps
+  the `smlc_StartTimer(200)` tail into the `smlc_ItemFree` epilogue, the original keeps it inline; `ev` and the data
+  pointer `d` swap r8/r9 (declaration orders tried), so the state > 13 `ItemFree` tail is not shared; the
+  `d->flags &= ~0x40` store comes before the `userLen`/`userSent` loads (all 30 single moves of the six statements,
+  a bitfield flag, `int` return of `ItemFree`, `switch`/`!= 4` forms of the timer test tried).

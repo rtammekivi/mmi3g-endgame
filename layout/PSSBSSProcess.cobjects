@@ -746,6 +746,7 @@
 080919cc src/PSSBSSProcess/SMS_GcfMsgMgr_Call_GetSupportedStoragesCB.c
 08091c18 src/PSSBSSProcess/SMS_SetControlMode.c
 08091c64 src/PSSBSSProcess/SMS_GcfMsgMgr_Call_CloseCB.c
+08091d68 src/PSSBSSProcess/sSMS_PhoneSMSReadDetail.c
 08091f84 src/PSSBSSProcess/SMS_GcfMsgMgr_Call_SetDevGroupCB.c
 080920cc src/PSSBSSProcess/SMS_GcfMsgMgr_Call_GetAvailableStoragesCB.c
 080922d4 src/PSSBSSProcess/SMS_GcfMsgMgr_Call_SwitchCB.c
@@ -1034,6 +1035,7 @@
 080b2174 src/PSSBSSProcess/smlp_GetField.c
 080b29f8 src/PSSBSSProcess/sml_Init.c
 080b2d94 src/PSSBSSProcess/sml_UIntToStr.c
+080b2df8 src/PSSBSSProcess/sml_Start.c
 080b3140 src/PSSBSSProcess/sml_Free.c
 080b31e4 src/PSSBSSProcess/sml_Process.c
 080b39ec src/PSSBSSProcess/smlt_GetUserData.c

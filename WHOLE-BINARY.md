@@ -3202,6 +3202,14 @@ where `add #imm` would fit is past 127: `! 104` is a 0x104-byte frame, `! 88` is
   `r8` the call result tested `== 1` at the top) where ours loads `mov #1` repeats that test in the condition:
   `while (result == 1 && x < 2)`; the known-true test folds away and cse keeps the equivalence (srv-drvflsh
   `CAtaDrvUpd::initDVDChangerDrive`).
+- Zero-initialised locals that spill to the frame, stored from a fresh `mov #0,r1` where ours stores the register of
+  another zero-initialised local (`state` in r8): those locals are declared before it, so the postreload copy of the
+  zero does not exist yet (sSMS_PhoneSMSReadDetail: `ret`, `result`, `n`, `k`, then `int state = 0`).
+- `bf.s` to a shared result test with `mov #0,rN` in the delay slot, and a `mov #0,rN` after a block that reuses rN
+  for a pointer local, is `ret = 0;` after the block, not before it: the jump to that assignment gets it as its delay
+  slot, and `ret` is dead inside the block (sml_Start's device-info item).
+- Two independent stores that sched2 issues in the other order, unchanged by every source order: the type of one
+  pointer member decides it (`char *` instead of `void *` for sml_Start's target `x0c`).
 - A `mov #0` into a callee-saved register just before an `if`/`else if` chain (often in a delay slot), used only
   by a later arm to store a zero: a variable initialized to 0 before the chain and assigned in the earlier arms
   (`int error = 0;`); cse follows the chain's jumps and takes the later arm's `x = 0` from it (srv-drvflsh
