@@ -1473,6 +1473,7 @@
 082482c0 src/io-media-nvidia/nv_net_fetch.cc
 08248800 src/io-media-nvidia/nv_conn_xfer.cc
 08249ec0 src/io-media-nvidia/nv_conn_buf.cc
+08249fe0 src/io-media-nvidia/nv_file_cache_ctor.cc .gcc_except_table=0837eec5
 0824a520 src/io-media-nvidia/nv_file_cache_dtor.cc .gcc_except_table=0837eee5
 0824ab20 src/io-media-nvidia/nv_file_cache_sync.cc .gcc_except_table=0837ef09
 0824ac40 src/io-media-nvidia/nv_file_cache_async.cc
