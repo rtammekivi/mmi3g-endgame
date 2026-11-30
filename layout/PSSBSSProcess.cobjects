@@ -4116,6 +4116,7 @@
 081cad14 src/PSSBSSProcess/openA2dpDevice.c
 081cae0c src/PSSBSSProcess/a2dp_CheckInstance.c
 081cae24 src/PSSBSSProcess/a2dp_SendErrorResponse.c
+081caed4 src/PSSBSSProcess/callA2dpConnectCb.c
 081cb1b8 src/PSSBSSProcess/a2dp_GcfHeaderCheckHandle.c
 081cb22c src/PSSBSSProcess/callA2dpConfigureCb.c
 081cb3cc src/PSSBSSProcess/callA2dpStartCb.c
@@ -4345,6 +4346,7 @@
 081dd0ec src/PSSBSSProcess/bths_init.c
 081dd250 src/PSSBSSProcess/bths_open.c
 081dd2d0 src/PSSBSSProcess/bths_close.c
+081dd320 src/PSSBSSProcess/bths_write.c
 081dd550 src/PSSBSSProcess/bthsctrl_open.c
 081dd5bc src/PSSBSSProcess/bthsctrl_close.c
 081dd608 src/PSSBSSProcess/bthsctrl_notify.c

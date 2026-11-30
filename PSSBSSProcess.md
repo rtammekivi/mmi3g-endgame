@@ -1400,3 +1400,11 @@ noted. Halfword and line counts are the size of the difference.
   spills `list`, keeps the word end as an `int` offset (`mov r14,r10; add r12,r10` per reset) and gives `p` r10,
   `q` r11. An `int` end spills the offset instead of `list`; a `char *` end spills `list` but swaps `p`/`q`. `||` vs
   separate null checks, declaration orders and `ret &=` tried.
+- callA2dpAcceptCb (081cb53c, C in out/wip/pss-high12, 15 halfwords): callA2dpRejectCb's code with type 0 and the
+  callA2dpConnectCb error tail (handle, codecType, feature, output appends); only `fail` and `ret` swap r11/r12
+  (the original allocates `fail` first). Declaration orders, `int fail;`, `unsigned char`/`unsigned` flags, the
+  msg/fail store order, `fail == 1 && resp` and empty asm uses of `fail`/`ret` tried.
+- sdap_write (081dedc0, C and sdap.h diff in out/wip/pss-high12): the body matches up to registers; the original
+  keeps two copies of `arg`, one in r9 for the switch cases and one spilled (stored after `slot`) that only the
+  shared `sdap_poll(..., arg->addr)` block reads. Ours coalesces them into one register and spills only `slot`.
+  `m = arg` at the declaration or after the tests, `arg` or `m` in the poll calls and the `type == 4` test tried.
