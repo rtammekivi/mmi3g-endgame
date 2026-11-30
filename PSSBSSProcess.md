@@ -108,6 +108,13 @@ noted. Halfword and line counts are the size of the difference.
   (frame 120, not 116). The bottom test `(ret ^ 1) & (count > i)` is computed bitwise in the original; ours splits
   it with `cmp/pl`, and `_Bool ret` with `!ret & ...` stops the rotation. `do`/`while`, `&&`, declaration orders and a
   cast `&str` tried.
+- sPhonebook_DownloadViaAT (08056404, C in out/wip/pss-low14, the entry read loop an inlined static helper with
+  `const` pb/type parameters, which gives the original's first/last/ppEntries/pNum frame copies; the Insert result a
+  `switch`): 41 halfwords, `pb` and `state` swap r12/r11. Global allocation ranks `pb` (19 refs over 381 insns)
+  above `state` (25 refs; 316 insns in life1, 600 by local-alloc); an empty `asm` use of `state` after any
+  outer-loop statement does not flip them, seven (32 refs) move `state` to r8. The flat form, non-`const`
+  parameters, `while` loops, the mode check without `else`, the call in the condition and merging case 5 into
+  `default` tried.
 - DmlMgr_GcfMsgMgr_SysCallRegisterDmlServiceCB (0804a364, C in out/wip/pss-low10, both helpers inlined): the
   vendor-table helper matches (non-`const` table); in sDmlMgr_InsertDmlService the original spills `ret` to the frame
   and keeps `freeSvc` in r12, ours the reverse (`ret` 10 uses over 306 insns, `freeSvc` 5 over 106). `(ret == 1) & (k
