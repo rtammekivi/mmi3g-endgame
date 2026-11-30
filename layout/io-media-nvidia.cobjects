@@ -1507,6 +1507,7 @@
 0826c2c0 src/io-media-nvidia/nv_pci_ctor.cc .gcc_except_table=0837f604
 0826c620 src/io-media-nvidia/nv_pci_get.cc
 0826c700 src/io-media-nvidia/nv_pci_dtor.cc
+0826ca80 src/io-media-nvidia/nv_hli_update.cc
 0826ccc0 src/io-media-nvidia/nv_hli_btn_hit.cc
 0826ce60 src/io-media-nvidia/nv_hli_btn_nav.cc
 0826d160 src/io-media-nvidia/nv_hli_btn_select.cc
