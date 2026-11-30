@@ -570,6 +570,7 @@
 08089ac8 src/PSSBSSProcess/DeviceData_enumToStr.c
 08089b00 src/PSSBSSProcess/DeviceData_enumStr.c
 08089df0 src/PSSBSSProcess/DeviceData_TelTypeList_fromStr.c
+08089e98 src/PSSBSSProcess/DeviceData_TelType_fromIndex.c
 0808a018 src/PSSBSSProcess/DeviceData_AdrType_fromStr.c
 0808a04c src/PSSBSSProcess/DeviceData_AdrTypeList_fromStr.c
 0808a0ec src/PSSBSSProcess/DeviceData_callEnumStr.c
@@ -613,6 +614,7 @@
 080905a0 src/PSSBSSProcess/dsdk_Free.c
 080907b4 src/PSSBSSProcess/dsdk_Abort.c
 08090824 src/PSSBSSProcess/dsdk_Event.c
+080909e4 src/PSSBSSProcess/SMS_DeInit.c
 08090f1c src/PSSBSSProcess/sSMS_PhoneEnums.c
 08090f94 src/PSSBSSProcess/sSMS_BoolToStr.c
 08090fd0 src/PSSBSSProcess/sSMS_DevPropInit.c
@@ -706,6 +708,7 @@
 0809a95c src/PSSBSSProcess/sSMS_GetMemState_SysCallCB.c
 0809aa68 src/PSSBSSProcess/sSMS_PhoneSMSDeliver_EvntCB.c
 0809acf4 src/PSSBSSProcess/sSMS_PhoneSMSMemState_EvntCB.c
+0809adc4 src/PSSBSSProcess/VCardDyn_DeInit.c
 0809bb4c src/PSSBSSProcess/sVCardDyn_ParserDeInit.c
 0809bbcc src/PSSBSSProcess/VCardDyn_GcfMsgMgr_Event_BssOppServerPushCompleteCB.c
 0809bcd0 src/PSSBSSProcess/VCardDyn_GcfMsgMgr_Event_BssOppServerPushAbortedCB.c
@@ -950,6 +953,7 @@
 080bb6d4 src/PSSBSSProcess/DataAccess_BssPBAPAbort_SendCall.c
 080bb7ec src/PSSBSSProcess/DataAccess_BssFBusReadCB.c
 080bb8fc src/PSSBSSProcess/DataAccess_BssFBusL2cReadCB.c
+080bbbb4 src/PSSBSSProcess/DataAccess_SendEvnt_OppData.c
 080bbce8 src/PSSBSSProcess/DataAccess_OppWrite_Call.c
 080bbfe4 src/PSSBSSProcess/sDA_BssOppWrite_respDataDecompFunc.c
 080bc64c src/PSSBSSProcess/sDA_StrToUpper.c

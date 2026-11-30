@@ -1220,7 +1220,7 @@ noted. Halfword and line counts are the size of the difference.
 - PB_PhoneReadPhonebookProperty_Call (08058884, C in out/wip/pss-low4): 5 halfwords, the original loads
   `m->owner` before the four `pProperties` zero stores. Store orders, an `owner` local and -fno-strict-aliasing
   (11) tried.
-- MtagPlugin_PhonebookCheck (080a6e6c, C in out/wip/pss-mid5) and its clones 080a6774 and 080a818c: 13 halfwords,
+- MtagPlugin_PhonebookCheck (080a6e6c, C in out/wip/pss-mid5) and its clones 080a6774, 080a6d64, 080a818c and 080a84a8: 13 halfwords,
   registers only: the original gives `pbId`/`s_id`/`ret` r9/r10/r11, ours `ret` r9. The `subc; not; and #1` result
   needs `ret = 1; if (SelectInt(...) == 0) ret = 0;` and `ret` declared after the zeroed locals (declared first it
   shares their zero). `const`/`long` parameter and locals, `&&` chain or gotos and extra `ret` stores tried.
