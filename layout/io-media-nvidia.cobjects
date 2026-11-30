@@ -1195,6 +1195,7 @@
 081a0300 src/io-media-nvidia/nv_dsp_thread_dtor.cc .gcc_except_table=0837d358
 081a0900 src/io-media-nvidia/nv_msg_cmds.cc
 081a09e0 src/io-media-nvidia/nv_cmdq_post.cc .gcc_except_table=0837d382
+081a11a0 src/io-media-nvidia/nv_cmdq_reset.cc .gcc_except_table=0837d38e
 081a1820 src/io-media-nvidia/nv_cmdq_next.cc
 081a21c0 src/io-media-nvidia/nv_cmdq_advance.cc
 081a25a0 src/io-media-nvidia/nv_cmdq_queue.cc
