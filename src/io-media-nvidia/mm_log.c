@@ -98,7 +98,7 @@ int snprintf(char *buf, unsigned n, const char *fmt, ...);
 int vsnprintf(char *buf, unsigned n, const char *fmt, va_list ap);
 int pthread_mutex_lock(void *m);
 int pthread_mutex_unlock(void *m);
-int slogf(int code, int severity, const char *fmt, ...) __asm__("FUN_08295fc0");
+int slogf(int code, int severity, const char *fmt, ...);
 int parse_options(int argc, char **argv) __asm__("FUN_0807bda0");
 int mm_server_init(struct mm_server *srv) __asm__("FUN_08078e60");
 void mm_server_cleanup(struct mm_server *srv) __asm__("FUN_08078c20");

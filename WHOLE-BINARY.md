@@ -390,7 +390,16 @@ FILE symbols under `/home/oscomp/cvs/` (HDDSpinDown, ircCtrl) are the QNX 6.3.2 
 
 QNX libc's shared-library `slog.o` (6.3, `-O2 -fPIC`) is built from C (`$QNX_SLOG/slog.s`, section 3) and
 assembled with `--no-pad-sections`. `slog-nopic.s` is the same object from libc.a for executables
-(readsmart), with absolute pool constants. `slog-1.17-nopic.s` is the later libc.a revision (`slogsend` 32 bytes
+(readsmart), with absolute pool constants; `$QNX_SLOG/slog.c` without `-fPIC` and with `--no-pad-sections` gives
+it from C (io-media-nvidia).
+
+Executables built with GCC 3.3.5 take libgcc.a from QNX's 3.3 branch (`$GCC_3_3_QNX_SRC`, io-media-nvidia): the
+`libgcc2.c` members (`-DL_<name>`) and `unwind-sjlj.c` (`-DHAVE_GTHR_DEFAULT`, the branch's `fc_key_dtor`, direct
+pthread calls) build with `$GCC_3_3_QNX` at `-O2 -fno-delayed-branch` with frame pointer, `sh/t-nto`'s
+`-fexceptions -Dinhibit_libc`, `-DIN_GCC -DIN_LIBGCC2 -D__GCC_FLOAT_NOT_NEEDED` and the QNX headers. `tconfig.h`
+must include `tm.h`, which lists `config.gcc`'s `sh*-*-nto-qnx*` `tm_file` and `defaults.h`
+(`src/io-media-nvidia/libgcc`). A C object references a hidden C function by its own name, not a `FUN_` alias:
+`tools/pss_alias.py` sees only the exported ones. `slog-1.17-nopic.s` is the later libc.a revision (`slogsend` 32 bytes
 longer); objects with it are `nop`-padded to their alignment, so assemble it without `--no-pad-sections`. `nop`s
 between the end of `vslogf` and `.fini` point to it. libmldr.so carries its PIC form with a local `__slog_mux`
 in `.data` and no `.bss`: `slog-mux.s` (`patches/openqnx/slog-6.3-mux.patch`, the lock's error check kept), `-O2
@@ -563,7 +572,10 @@ the old-SDK one (test-dev-nvram, ipc-test).
      callers, `cgraph_postorder`). A node is made when the function is finalized or when a call to it is first
      built, so a header's in-class inline function with a static local puts its `__tcf_0` first in every unit that
      uses it (`-dU` dumps the graph). Find unit boundaries from the users of each `__tcf_*` before deciding one is
-     out of place.
+     out of place. A function whose static locals' `__tcf_*` sit before functions it calls is defined before
+     them: the cleanups come where it is parsed, its body after its callees (srv-drvflsh `attachAtaDrive`). A static
+     helper inlined into a wrapper gives the same layout, but its parameter copies take the spill slots below
+     the return value's.
    - At `-Os` `REG_FREQ_FROM_BB` is constant, so global priority is `floor_log2(refs) * refs / live_length` and
      loop depth does not matter; count refs and `across N insns` in the `-dl` dump to predict the order.
    - A VLA saves `r15` into a pseudo; a `return` inside its scope adds a restore and raises that pseudo's priority
@@ -1811,7 +1823,10 @@ A builtin `memcpy` that calls a renamed function means the object was renamed af
 A library the vendor changed throughout goes in as a checked-in copy of the upstream files, edited to match
 (mme-becker's mpeg4ip in `src/mme-becker/mp4v2`). Code the binary lacks against a release is usually an older
 release, not a vendor deletion: date the base from the upstream history (CVS imports on GitHub keep per-file logs
-when the tarballs are gone) before editing. `-filepath=<dir>` preprocesses first and replaces the source
+when the tarballs are gone) before editing. Code the binary has beyond a release can be a distribution security patch of the era (libpng
+1.2.5's 2004 `all-patches`). A struct size that matches says little: check the field offsets the code reads before
+changing a header (libpng's `png_struct` size came out right with the wrong fields). `a == NULL && b == NULL` on two
+pointer types folds to `(a | b) == 0` only when `NULL` is `((void *)0)`; QNX's is `0`. `-filepath=<dir>` preprocesses first and replaces the source
 directory in the output with the original build directory, for the `__FILE__` in asserts (an expanded string by
 then, so the linemarkers alone are not enough). `-linkonce=<a,b>` keeps only those `.gnu.linkonce` sections (inline
 functions, vtables, typeinfo) and leaves the rest as undefined weak symbols, for the copies ld kept from an earlier
@@ -2404,6 +2419,12 @@ section 5 hold the earlier ones.
   and different types schedule freely. Make the fields `void *` or `int` until the order fits
   (DataAccess_VCardParserInit, DataAccess_BssFBusReadCB). An indirect call's target register (`jsr @r0` against
   `@r2`) can follow from the function pointer's return type: `int (*)()` instead of `void (*)()`.
+- A single-bit flag test kept as `mov.w #0x800,r1; tst r1,r2` where `flags & 0x800` gives `shld #-11; and #1`
+  takes the mask from a local (`unsigned int mask = 0x800; ... flags & mask`): fold rewrites a constant power-of-two
+  test into the shift, and a mask in a local is folded only later in RTL (sVCardDyn_BssOppServerPushComplete_EvntCB).
+- A null test that branches into the middle of a later failure block (`bt L` to `L: bra end; mov #1,rN`) means the
+  null case returns that failure value: cross-jumping merged the two `ret = 1` tails. Ours with the wrong null result
+  keeps the failure block separate and differs by whole-block layout (DD_DADisconnect_Call).
 - A field tested into r4 just before an indirect call that sets no arguments is that call's argument: the test
   load landed in r4 because the value is passed (`m->PDIParser_Reset(m->pdiParser)`, DataAccess_PDIParser_DeInit).
 - A table search whose key is loaded once before the loop is an inline helper taking the key by value; written
@@ -2946,7 +2967,12 @@ section 5 hold the earlier ones.
   (unchanging) and has no dependencies, a plain one is ordered against the frame stores after it, so sched2 issues
   it first: argument stores in parameter order or late (`timeout` in the delay slot of `_Unwind_SjLj_Register`, `r4`..`r7` stored in order where ours
   stores `r7` first) are top-level `const` parameters, which do not change the mangled name (srv-drvflsh
-  `setActiveSlot`, `setAutoSpindleOffTimeout`, `updateDriveFirmware`).
+  `setActiveSlot`, `setAutoSpindleOffTimeout`, `updateDriveFirmware`). A stack argument copied to a frame slot of
+  its own is `const` too, and pointer and `short` parameters can need it as well (`uploadPagesTrackUpdPrgress`:
+  `const unsigned char *const data`).
+- A store that the original reaches by a `bra` from another arm and that reloads `this` where ours reuses the
+  register is a statement after the `if`/`else`, common to both paths (srv-drvflsh PhilipsM5
+  `updateDriveFirmware`'s `setUpdateProgress(-1)`).
 - A clamp that loads the value, compares and overwrites the register with the limit on one path, then stores on both
   (`bf` over a `mov.w` of the limit) is `code = length > code ? code : length;`; `code >= length ? length : code`
   puts the limit in the delay slot and copies after it, `if`, a local or a `min` template differ more
@@ -2992,6 +3018,25 @@ section 5 hold the earlier ones.
   x < 2` into an unsigned range test, so an `if` never compiles to `cmp/ge` against an immediate. `mov #3; cmp/gt;
   bt out; mov #2; cmp/ge; bt body` is the case-range node of a `switch` (`case 2: case 3: break; default: return;`,
   Gracenote `tea128`).
+- loop.c moves a `return` inside a loop out of the loop, after the last barrier before the return label (behind a
+  later `return 48`), and jump2 then merges the other copies of that return into the moved one. When the original
+  keeps the shared block inline after the loop, the loop's exits were `goto fail;` to a label on that later `return`
+  (mpega_scan_frames).
+- A loop whose back edge lands on the `sub` that set up its counter, with no decrement in the body, ends with `n -=
+  got;`: crossjumping merges that decrement into the setup `n = a - b`. The read count is then a block-local `int
+  got;` in the loop; reusing an outer local changes the whole function's allocation. `if (x % y) x += y - x % y;`
+  shares one `__sdivsi3_i4` and keeps `x` in the call-clobbered register, where `x / y * y != x` forms swap the
+  operands; `if ((flags & 2) || (rc = f()) != 0)` keeps the skipped call's branch on the `rc != 0` path, which an
+  `rc = 0; if (!(flags & 2)) rc = f(); if (rc != 0)` threads to the `rc == 0` exit (mpega_parser_start).
+- A four-character code assembled at run time (a pool word such as `0x4e550000` or-ed with `mov #77; shll8`, or
+  `0x42000000 | 79 << 16 | 79 << 8 | 76`) is a macro over a string literal, `((s)[0] << 24 | (s)[1] << 16 |
+  (s)[2] << 8 | (s)[3])`: the string indexes expand to separate constants that are combined in RTL, not folded.
+  cse keeps the shared prefix (`NUM\0`) as a pseudo and builds `NUM4`/`NUM8` from it, so a slot holding `NUM\0`
+  that is or-ed with `'8'` and stored back is that intermediate, not a variable (wma9_meta_build).
+- Identical exit blocks in two places (lock, store, unlock, `return 4`) that come out as two copies differing only
+  in which scratch register holds the callee address are not merged by crossjumping. If the original has one copy,
+  the source jumps to it: its position shows which site holds the code and which has the `goto`
+  (stream_reader_next_buffer).
 
 - io-media-nvidia's io-media core (attribute nodes, object registry, ctrlpnt/graph registration) is also 2.95 `-O1`,
   with a frame pointer: `n = i + 4 + (i >> 2)` shifts first and copies `i` last; `i + (i >> 2) + 4` and the other
@@ -3104,6 +3149,10 @@ section 5 hold the earlier ones.
   (io-media-nvidia stream reader seek). A `long long` result the original keeps in the argument registers
   (`r5:r6` copied to `r0:r1` at the end) is assigned back to the `long long` parameter (`off = lseek(...); return
   off;`), not to a new local (tmpfile streamer seek).
+- A `long long n = 2;` on the stack stored high word first from constants loaded low first is a `union { long long
+  v; int w[2]; }` with `w[0]` set before `w[1]`, under strict aliasing (io-media-nvidia file stream rd_u16).
+- An argument register set again in each branch before one shared call (`mov r15,r5` twice, the jump going straight to
+  the `jsr`) is a pointer local assigned in both branches and passed instead of the array (`a = m;`, NVMA video free).
 - A counter initialised at the top (`int done = 0;`) whose `-dl` live length is about twice the function's
   length loses its register to a pointer; computing the first value in a block-local temp (`int len = ...; if (len
   > n) len = n; ...; done = len;`) roughly halves it (HTTP streamer read). An error path that branches into the
@@ -3114,6 +3163,20 @@ section 5 hold the earlier ones.
 - A struct field the original loads once for a compare and two stores is a local (`unsigned m = t->max;`); an
   array element address built as `k * 8 + fp` then `+ 88` instead of `(k * 8 + 88)` indexed off fp is `(char *)&s +
   k * sizeof *io + 88`, not `&s.iov[k]` (graph devctl metadata get).
+- A global assigned from a call whose address the original loads into a call-saved register before the call is
+  stored through a pointer local (`void **p = &hook; if ((*p = dlsym(...)) != 0)`); a second hook in another block
+  gets its own pointer local. A success path placed after the failure tail is a `goto found;` out of the `if`
+  (charconvert controller init).
+- A stacked `short` parameter read through `mov #8,r1; add r14,r1; mov.w @r1` instead of `@(r0,r14)` means r0 was
+  live at that point: a test of `type & 127` written into the condition (`if (!t || !(type & 127))`) with the mask
+  recomputed at its use, not a `tp` local (buffer descriptor table set).
+- The QNX `alloca` macro inside an `&&` condition with a pointer assignment differs from `p = alloca(...); if (p ==
+  0) return 0;`; the separate statement matched (XML info loader).
+- A call result copied into a call-saved register that nothing reads (`jsr; mov r0,r9; cmp/eq #-1,r0`) comes from
+  each check written as its own `if (f(...) == -1) { <cleanup>; return -1; }` with the cleanup repeated; an `||`
+  chain, a result variable or a shared `goto fail` drop the copy (mediafs attach input, XML PI and text nodes).
+- Two pseudos with equal `-dl` priority (`2/234` against `3/351`) fall back to pseudo order; one more reference,
+  such as reading `q->first` directly in a branch instead of through `*head`, breaks the tie (reader reply).
 - A `for (n = first(el); n; n = next(n))` loop shows as the initial test before the hoisted invariants and the
   `next` call at the bottom; a missing first child returns without the log that a missing element gets
   (conf_metadata_string_maximums).
@@ -3481,6 +3544,8 @@ and its choices say what the source was.
   scratch register (`jsr @r3`) means a `void` callee. The same r0 pseudo pushes an argument out of r0: a value
   loaded into r2 and copied to r0 for `cmp/eq #imm` before such a call (`if (l && id != -1) l->notify(id, ev)`)
   means the callee returns `int` (`nv_fk_player_src_a.cc`).
+  With several indirect calls, ticks make the right void/int mix hard to see: compile all 2^n combinations
+  (`mp4_file_close` in `mp4_file.cc`, where trying them one at a time failed, needed three void releases out of six calls).
 - A temporary that sits in an argument register the call doesn't seem to need (`mov.l @r11,r6; mov.l @(20,r6),r5`
   before a two-argument call) is a further argument: hard-register arguments are not renamed.
 - regrename sees the insns before sched2 reorders them: a later call argument assigned before a copy in the source

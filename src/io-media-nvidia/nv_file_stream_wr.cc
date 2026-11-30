@@ -1,4 +1,4 @@
-/* asmtree-cflags: -gcc=q3.3 -O2 -fomit-frame-pointer -frename-registers -fno-strict-aliasing */
+/* asmtree-cflags: -gcc=q3.3 -O2 -fomit-frame-pointer -frename-registers */
 /* asmtree-syms: strlen=0x08045d20 */
 extern "C" unsigned strlen(const char *s);
 
@@ -74,4 +74,17 @@ int nv_stream_wr_str(NvStream *s, const char *str)
 {
     long long n = strlen(str);
     return s->vt->write(s, str, &n);
+}
+
+int nv_stream_wr_line(NvStream *s, const char *str) __asm__("FUN_08173aa0");
+int nv_stream_wr_line(NvStream *s, const char *str)
+{
+    long long n = strlen(str);
+    int r = s->vt->write(s, str, &n);
+    if (__builtin_expect(r >= 0, 0)) {
+        const char *eol = s->vt->eol(s);
+        n = strlen(eol);
+        r = s->vt->write(s, eol, &n);
+    }
+    return r;
 }

@@ -285,6 +285,15 @@ cobjects. "N/M off" counts differing halfwords of the function's M.
   r0 (`and #12,r0`, index in r0), the original keeps it in r3 (`mov #12,r3; and r0,r3`) and moves the table address
   into r0; `si[tab]`, unsigned `si`, a signed read and a table pointer local do not change it. 0810a400 (frame size)
   has the same header decode.
+- stream_reader_next_buffer (08077fa0, NextBuffer, 373/1312 off, `src/mme-becker/near/stream_reader_next_buffer.c`,
+  own TU with `.rodata=081dc0d0`, -O2 `-fno-function-cse`): the MM_DEFAULT_READ and MM_READ_LIST paths with the
+  `MmfSetMra*Element` calls; with registers masked it is 0.955 of the original. The `got == 0` exits of both reads
+  share one `eof:` block placed after the first read-list loop's error path (a `goto eof` from the default read),
+  `get(fc, &buf, 0)` takes a third argument, and `got`, the interface, source, mode and pool are assigned in that
+  order before the call. Left: register allocation. The original keeps the default read's 64-bit result in r12
+  (high half dead, frame 112), ours spills it beside the two read-list results (frame 120); `p` sits at 56 in
+  both. Separate block-local `remain`/`cur`/`len`, the `f48` load after the `f3c` store and a non-incremented
+  last `idx` were worse.
 - wav_parser_probe (08079440, 1/144 off, to append to `wav_parser.c` with `.rodata=081dc45c`,
   `src/mme-becker/near/wav_parser_probe.c`): the four checks are one `||` condition with `return 0` (the block stays
   inline), `fmt = &s.fmt` before the memcpy keeps the pointer in r8, and the switch sets a `score` with
@@ -296,6 +305,15 @@ cobjects. "N/M off" counts differing halfwords of the function's M.
   and the switch: combine knows a `mov.w` result is sign-extended, so the `exts.w` needs a source that is not a
   load in the same block. An inline helper returning `short`, `({ short f = ...; f; })` and `?:` forms with
   short arms (`p != NULL ? (short)fmt->format : (short)0`; the test folds or stays) fold too.
+- wma9_meta_build (08081ee0, 1131/1264 off, `src/mme-becker/near/wma9_meta_build.c`, own TU with
+  `.rodata=081dcd20`, -O2 `-fno-function-cse`; "Duration" is `s_081dc930`, the alias table the unlabelled
+  `d_082250fc+4`): ASF header through a `wm_cache` and `WMA_ParseAsfHeader`, the TrackCount..Channels and Protected
+  tags, the content description strings through `wma9_memdup`, then the extended descriptors with the ASF type
+  switch and the nine-entry alias table. The `NUM\0` value spilled at 0x5b8 and or-ed with `'4'`/`'8'` is cse's
+  intermediate of `FCC("NUM4")`/`FCC("NUM8")` with `#define FCC(s) ((s)[0] << 24 | (s)[1] << 16 | (s)[2] << 8 |
+  (s)[3])` (also `WMAA` and `BOOL`; the plain pool constants `TXT2`, `BINA`, `NUM2..8` are literals). Left: the
+  original keeps `meta` spilled at 0x5b4, the literal 4 in r8 and `NUM4` in r13; ours keeps `meta` in r13. A
+  `volatile` meta and declaration orders were worse.
 - wma9_file_get_data (0807fde0, myWMAFileCBGetData, 4/304 off, after `wma9_parser.c`, whose `.rodata` its strings
   follow; `src/mme-becker/near/wma9_file_get_data.c`): only the "couldn't read" AoLog loads `mov r0,r7` (the read
   result) first, ours last. A local for the result (`unsigned`, `int64_t`), `int`/`unsigned` read2 return types,
@@ -320,6 +338,26 @@ cobjects. "N/M off" counts differing halfwords of the function's M.
   `id3_genres` (above 147 `strdup("")` with len 1 and owned 1), fourcc `TXT0`, the `mpega_tags.h` layout. Left: the
   original gives each field block its own registers and copies the base r3 to q (r9) before each trim loop. An
   inline trim function, block-local variables, a `while` loop and declaration orders did not reproduce it.
+- mpega_parse_frames (0810d2a0, 621/880 off, `src/mme-becker/near/mpega_parse_frames.c`, own TU with
+  `.rodata=081f6dac` after mpega_parse_id3v1's "TAG", `-O2 -fno-function-cse -fno-delayed-branch`; "Duration" is
+  the shared `s_081f695c`): first frame header, Xing/Info override, then TrackCount/MediaType/Fourcc/Duration/
+  Bitrate/Samplerate/Channels tags (`NUM4`/`NUM8`). The slots (sr 0x90, fourcc 0x94, br 0x98, channels 0x9c, dur
+  0xa0, type 0xa8) match. Left: jump.c turns ours `else if (...) 'M2AP'; else 'M2A3'` into `x = 'M2A3'; if (...)
+  x += 29`, the original keeps the branches and crossjumps the stores, as if fourcc were not a register at the
+  first jump pass (`*(int *)&fourcc` in the copy does that, 435/880, but moves its slot last); the original
+  computes lsf with `shad` on the sign-extended byte, keeps sr and its sign in r13/r10 across both Xing divisions
+  and computes `type | '4'` once from the stored `NUM\0` in r12. Ternary, switch, negated and reordered
+  conditions, a struct of the locals, memcpy copies, a signed `h`, a separate rate local and other -O2 flags were
+  worse.
+- mpega_parser_process (0810f0c0, 715/816 off, `src/mme-becker/near/mpega_parser_process.c`, own TU, -O2; the
+  find_header calls go through one register, so no `-fno-function-cse`): the reset under `m18`, the one-time
+  `mpega_close_cb(o, 4, &tags->size, 8)`, property pass-through with the type 9 time minus `offset`, then per
+  buffer the ID3 skip window (`cut`, `sz = data[cut] << 4` copied to `skip_buf`), the pending (`need`) and held
+  header bytes (`held`, `hdr`), and the frame loop with `MmfSetMra*` type 7/8 markers. Control flow and calls
+  follow the original; the registers do not. The original keeps k, i and cut in r11/r12/r13 (i spills to 0x34
+  around the frame loop, where r12 holds `mpega_find_header`), CSEs the zero of i into the initial stores, and
+  has a 56-byte frame; ours spills k and cut into a 60-byte frame. The signedness (`len` int, `framelen`
+  unsigned) is taken from the compares. Not tried further.
 - wav_parser_process (0807a3e0, `src/mme-becker/near/wav_parser_process.c`, own TU, -O2): the control flow and calls
   match (rotated element loop, held MRA resume, the per-format decode loops); about 100 instructions differ in
   registers and slots. The type 9 time is 64-bit, `t = (int64_t)(unsigned short)extra << 32 | value` as in
@@ -327,8 +365,7 @@ cobjects. "N/M off" counts differing halfwords of the function's M.
   original's slot order (`&type` 0x40, i 0x44). Left: the original keeps i in r8 (CSEd with the zero inits of k
   and len), ours r9, and the literal pools land elsewhere. A `pt = &type` local, `while` with `i++` in the calls
   and moving the zero-initialized declarations were worse.
-- Not tried: `stream_reader` NextBuffer (08077fa0), 08081ee0 and
-  the mp3 parser; mpega 0810acc0, 0810b9e0, 0810c520, 0810d2a0 and 0810e2e0-0810f0c0; plss_mediafsdir
+- Not tried: the mp3 parser; mpega 0810b9e0 and 0810c520; plss_mediafsdir
   (081115a0), FUN_08115f20 and FUN_0811e5e0.
 
 ### Libraries
@@ -350,4 +387,5 @@ cobjects. "N/M off" counts differing halfwords of the function's M.
 - qdb_parameters (08112700, 12/128 off, `src/qdb/qdb_parameters.c`, not in the cobjects): the original has `hdl` in
   r10 and `new` in r9, ours the other way round. 2.95's global-alloc priority puts `hdl` (8 refs over 137 insns)
   ahead of `new` (4 over 61); the original needs `new` first. Tried declaration order, a separate return-value local,
-  `new` reusing `flags`, building `new` with `|=`, four `oflag` forms, `-O` and `-O2`: same or worse.
+  `new` reusing `flags`, building `new` with `|=`, four `oflag` forms, a local copy of `hdl` (propagated away),
+  `do { } while (0)` around parts of the body, `-O` and `-O2`: same or worse.

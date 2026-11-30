@@ -60,7 +60,10 @@ while read -r addr src rest; do
             *) flags+=" $f" ;;
         esac
     done
-    [ -n "$flags" ] || flags=$(sed -n 's|^/\* \(asmtree-\)\{0,1\}cflags: \(.*\) \*/$|\2|p' "$root/$src" | head -1)
+    src=${src//\$GCC_3_3_QNX_SRC/$GCC_3_3_QNX_SRC}
+    src=${src//\$QNX_SLOG/$QNX_SLOG}
+    case $src in /*) path=$src ;; *) path=$root/$src ;; esac
+    [ -n "$flags" ] || flags=$(sed -n 's|^/\* \(asmtree-\)\{0,1\}cflags: \(.*\) \*/$|\2|p' "$path" | head -1)
     cc=$GCC_3_3_5/gcc
     cflags=(-O2 -fno-delayed-branch)
     asflags=()
@@ -75,14 +78,18 @@ while read -r addr src rest; do
             -linkonce=*) linkonce=${f#-linkonce=} ;;
             -lsda=*) lsda=${f#-lsda=} ;;
             -qnx) cflags+=(-nostdinc -I"$QNX_INCLUDE" "${qnxdefs[@]}") ;;
+            -libgcc) cflags+=(-nostdinc -I"$root/src/io-media-nvidia/libgcc" -I"$GCC_3_3_QNX_SRC/gcc"
+                              -I"$GCC_3_3_QNX_SRC/gcc/config" -I"$GCC_3_3_QNX_SRC/include"
+                              -isystem "$GCC_3_3_QNX/gcc/include" -I"$QNX_INCLUDE" "${qnxdefs[@]}" -DIN_GCC
+                              -DIN_LIBGCC2 -D__GCC_FLOAT_NOT_NEEDED -Dinhibit_libc -fexceptions -w) ;;
             -include=*) cflags+=(-include "$root/${f#-include=}") ;;
             -I/*) cflags+=("$f") ;;
             -I*) cflags+=(-I"$root/${f#-I}") ;;
             *) cflags+=("$f") ;;
         esac
     done
-    "$cc/xgcc" -B"$cc/" -m4 -ml -fno-leading-underscore -I"$(dirname "$root/$src")" "${cflags[@]}" \
-        -S -o "c/$name.s" "$root/$src"
+    "$cc/xgcc" -B"$cc/" -m4 -ml -fno-leading-underscore -I"$(dirname "$path")" "${cflags[@]}" \
+        -S -o "c/$name.s" "$path"
     case " $flags " in *" -linkonce="*) python3 -I "$root/tools/drop_linkonce.py" "c/$name.s" "$linkonce" ;; esac
     [ -z "$lsda" ] || python3 -I "$root/tools/bind_lsda.py" "c/$name.s" "$lsda"
     if [ ${#asflags[@]} -gt 0 ]; then

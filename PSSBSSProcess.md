@@ -1029,3 +1029,19 @@ noted. Halfword and line counts are the size of the difference.
 - sVCard_SendAbort_SysCallCB (080510c4, C in out/wip/pss2): 16 halfwords, `ret` and `result` swapped (the original
   gives `ret` r10, `result` r9). A `void *` first parameter fixed the prologue; all local orders, `char *`/unsigned
   types and an if/else `result` init tried.
+- PB_GcfMsgMgr_Call_SetProfileCB (08058664, C in out/wip/pss2): 81 halfwords, one register too many: `ctx->m` is
+  loaded into r4 and copied for the inlined sPhonebook_SetProfile, where the original loads it straight into r9.
+  The DeviceData twin with two profile names matches with the same shape; this one compares four. `const` and
+  `void *` inline parameters, passing ctx, a local `m` and writing the body in the callback tried.
+- sDeviceData_SetDeviceName (0807e0d0, C in out/wip/pss2): 38 halfwords, register allocation only: the original
+  gives `name`/`m->model`/`m`/`len` r8/r9/r10/r11 and copies `len` for every strncat count, ours r8/r11/r10/r9 and
+  consumes `len` in the last one. `int len`, `len - 1 - n`, a `model` local, a ternary strncat, a `void *` first or
+  third parameter, a `len` copy and `volatile ret` tried.
+- DD_DASetEventDestination_Call (080858e8, C in out/wip/pss2): 5 halfwords, `ret` declared first (it stays on the
+  stack at 104 as in the original): the `name` base is r12 where the original uses r13 and saves an unused r12. A
+  busy placeholder in r12 (around the whole body or only the calls) moves `ret` and grows the frame. A switch on
+  `resp.result` (which fixes DD_DAFlowControl_Call) changes nothing.
+- DD_PhoneRegisterEvents_Call (08087bf8, C in out/wip/pss2): 116 halfwords, register pressure: ours spills `prefix`
+  to the frame and sets `ret = 2` in the prologue, where the original keeps `prefix` in r13 and sets `ret` (r8) in
+  the null-test delay slot, reusing r11 (`events`) for `&resp`. A `||` null test gives movt/or; split tests, a
+  switch on the Send result, a `void *` first parameter, an early `return 2` and other `ret` placements tried.

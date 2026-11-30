@@ -1,7 +1,7 @@
 08046000 src/io-media-nvidia/mediafs/mediafs_tick.c
 08046300 src/io-media-nvidia/mediafs/mediafs_2wire.c
 08046fc0 src/io-media-nvidia/mediafs/mediafs_2wire_graph.c
-08049420 src/io-media-nvidia/mediafs/mediafs_2wire_input.c
+08049240 src/io-media-nvidia/mediafs/mediafs_2wire_input.c
 0804a380 src/io-media-nvidia/mediafs/mediafs_2wire_param.c
 0804a840 src/io-media-nvidia/mixer_dsp_gate.cc
 0804b378 src/io-media-nvidia/maudio_encoder.cc
@@ -122,11 +122,11 @@
 0807f500 src/io-media-nvidia/xml_unescape.c
 0807f700 src/io-media-nvidia/xml_escape.c
 0807f960 src/io-media-nvidia/xml_tree.c
-0807fbe0 src/io-media-nvidia/xml_text.c
+0807fb00 src/io-media-nvidia/xml_text.c
 0807fc40 src/io-media-nvidia/xml_tag.c
 0807fd00 src/io-media-nvidia/xml_text_node.c
 080800e0 src/io-media-nvidia/xml_load.c
-080803a0 src/io-media-nvidia/xml_children.c
+080802c0 src/io-media-nvidia/xml_children.c
 08080400 src/io-media-nvidia/xml_parse_error.c
 08080480 src/io-media-nvidia/xml_write.c
 080805a0 src/io-media-nvidia/xml_write_buf.c
@@ -234,7 +234,7 @@
 080957e0 src/io-media-nvidia/mpa_params.c
 08095b40 src/io-media-nvidia/media_list_pool.c
 08095f00 src/io-media-nvidia/buf_queue.c
-08096420 src/io-media-nvidia/buf_desc_table.c
+08096380 src/io-media-nvidia/buf_desc_table.c
 08096720 src/io-media-nvidia/nv_iface_cast.cc
 080967a0 src/io-media-nvidia/nv_iface_instance.c
 080983e0 src/io-media-nvidia/nedl_thread.cc
@@ -620,7 +620,7 @@
 0812e7e0 src/io-media-nvidia/mp4_reader_api.cc
 0812ec60 src/io-media-nvidia/mp4_reader.cc
 0812f2e0 src/io-media-nvidia/mp4_reader_frame.cc
-0812f5c0 src/io-media-nvidia/mp4_file.cc
+0812f480 src/io-media-nvidia/mp4_file.cc
 0812fc00 src/io-media-nvidia/mp4_movie_api.cc
 08130680 src/io-media-nvidia/mp4_movie_od.cc
 081309e0 src/io-media-nvidia/mp4_video_info.cc
@@ -1380,3 +1380,8 @@
 0825a760 src/io-media-nvidia/nv_spu_ent_show.cc
 0825a860 src/io-media-nvidia/nv_dvd_names.cc
 0825ba80 src/io-media-nvidia/nv_vb_vcall.cc
+08294fc0 $GCC_3_3_QNX_SRC/gcc/libgcc2.c -gcc=q3.3 -libgcc -DL_lshrdi3
+08295020 $GCC_3_3_QNX_SRC/gcc/libgcc2.c -gcc=q3.3 -libgcc -DL_ashldi3
+08295080 $GCC_3_3_QNX_SRC/gcc/libgcc2.c -gcc=q3.3 -libgcc -DL_floatdisf
+08295120 $GCC_3_3_QNX_SRC/gcc/unwind-sjlj.c .data=0837a6bc .bss=0838345c -gcc=q3.3 -libgcc -DHAVE_GTHR_DEFAULT
+08295c20 $QNX_SLOG/slog.c .rodata=082c31d8 .data=0837a6cc .bss=08383464 -nopad -gcc=2.95 -qnx -O2 -fdelayed-branch -msmallpools

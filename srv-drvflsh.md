@@ -86,7 +86,8 @@ Bodies spliced from `layout/srv-drvflsh.park`:
   matches). `strerror(errno)`, `(reading > totalBytesRead) & (ok == true)` and the `bytesRead != 0` arm first fixed
   the rest. Tried a `bool` local, `true == seek()`, `== 1`, a `long` file size and a doubled test.
   `__builtin_expect(seek() != false, 0)` leaves 2 halfwords (the `tst`/`bf` against `cmp/eq #1`/`bt`); every
-  `__builtin_expect` around `== true` or `== 1` is the 350 again.
+  `__builtin_expect` around `== true` or `== 1` is the 350 again. `const` parameters and a `const` file size change
+  nothing; `bool ok = seek()` tested and reused as the loop flag is 356 to 376.
 - `CHBMediaDriveSpecificImplBase::checkFileCRCAndCalcDriveCRC` (0x0805fbf8): 21 halfwords differ, all in the page
   switch. The `const` parameters (stack arguments copied to frame slots), the CRC header's null-checked `calcCRC` with
   its by-value `unsigned char` overload (the per-call byte temporaries) and the `unsigned int value` give the rest.
@@ -94,43 +95,39 @@ Bodies spliced from `layout/srv-drvflsh.park`:
   `pageCRC` from `r3` and compares the `r1` still holding `pageIndex`; with that statement order ours takes `r1` for
   the zero and reloads `pageIndex` (4 bytes more), and zeroing first (the source now) is the 21. Tried every order of
   the three statements with `++`/`+= 1`, `<`, `>` and `<= count - 1` tests, a `next` local, and five header forms.
-  `__builtin_expect` on each condition and each `&&` operand, and the three locals in anonymous unions, change nothing
-  or more.
-- `CFlashIt::pickOptsAndFlash` (0x0804d6fc): 1220 bytes against 1256, register allocation: the firmware keeps the
+  `__builtin_expect` on each condition and each `&&` operand, the three locals in anonymous unions, and an explicit
+  page pointer stepped with `pageIndex` (190 to 214) change nothing or more.
+- `CFlashIt::pickOptsAndFlash` (0x0804d6fc): 1256 bytes, 514 halfwords, register allocation: the firmware keeps the
   device name in `r14` and the `-d` flag in `r13`, spills the address, size, file name, file handle and verbose flag
   to frame slots (0x184-byte frame) and rematerializes the `0` for each `length = 0`; ours keeps `0` and the size in
   registers and spills the device name. Tried nested `if`s for the option tests (needed: `&&` becomes the `negc`
-  form), random orders of the locals, `bool` flags, a `length` per option block and a `const char *` device.
-- `CAtaDrvUpd::attachAtaDrive` (0x0804ba5c): 3880 bytes against 3560. The ten function-local statics and their
-  `__tcf_*` come out right (from a file-static helper inlined after `~CAtaDrvUpd`), and the error branches are
-  written in the order of the firmware's strings, but the sjlj frame is smaller (0xbc against our 0x7c + 92) and the
-  `checkDevice` chain is longer; not looked into further.
+  form), random orders of the locals, `bool` flags, a `length` per option block and a `const char *` device. The
+  firmware's zero stores for size, file name, verbose flag and the first `length` all come from the `-d` flag's
+  `r13` (CSE made it the zero register); `char *const string`, `eraseFirst` declared first and the 24 orders of the
+  zero assignments after uninitialized declarations stay at 493 to 524.
 - `CHBMediaDrivePanaYGFD13290::updateWithOldMechanism` (0x08055a18), `updateWithNewMechanism` (0x08056140) and
   `getMechanicalStatus` (0x08058380): 1808/5160/1056 bytes against 1832/5152/1060, first drafts from the decompile
   with the firmware's strings and sense-code tests. The firmware's sjlj frames are 4 to 16 bytes larger;
   `updateWithOldMechanism` (`mUpdateProgress = 0` first, `ret = key == 0 && ...; if (ret == true)`) differs only
   after the sense-code test: the firmware spills the `movt` result to an extra slot, reloads it as the call-site
   `1` and guard byte in the second `HBVERBOSE` and drops the first call-site store. Tried a separate `bool`,
-  `int` or `unsigned` `success`, `(key | asc | ascq) == 0`, `ret = true` in the branch, `== 1`, `!= false`;
+  `int` or `unsigned` `success`, `(key | asc | ascq) == 0`, `ret = true` in the branch, `== 1`, `!= false`,
+  a second `bool` copied into `ret` and tested, and `int`/`unsigned int` sense locals. The firmware's test is
+  `or`/`or`/`extu.b`/`tst`/`movt` stored to both slots; `(unsigned char)(key | asc | ascq) == 0` gives that sequence
+  (340) but still one slot and the `mov #1` call-site stores;
   `getMechanicalStatus` copies its stack argument `status4` into a frame slot, as `checkFileCRCAndCalcDriveCRC`
-  does (a local copy of `status4`, or assigning it, does not give it). `const` pointer parameters give the copy but
-  1072 bytes: ours stores `status3` first and uses `r7` as scratch in the `retries % 10` test, the firmware stores
-  `r5`-`r7` in order and never touches `r7`; the order of `ret`/`retries`/`retry`, `ret = 1` before `retry = false`
+  does (a local copy of `status4`, or assigning it, does not give it). `const` pointer parameters give the copy
+  (all four `*const`: 1060 bytes, 416 halfwords, the constants `1`/`0` in `r0`/`r7` against `r1`/`r0`): ours
+  stores `status3` first and uses `r7` as scratch in the `retries % 10` test, the firmware stores `r5`-`r7` in order and never touches `r7`; the order of `ret`/`retries`/`retry`, `ret = 1` before `retry = false`
   and `while (retry)` do not change that. `updateWithNewMechanism` (`mUpdateResult` before `ret`, `const pageSize`,
   5164 bytes) first differs at `command = 0; option = 0;`: ours takes the zero from `ret`'s slot, the firmware
-  loads `#0`; moving them up, `option = command`, a chained assignment or dropping `opened` does not change it.
+  loads `#0`; moving them up, `option = command`, a chained assignment, one declarator list, `'\0'`, declaring
+  `option` first, swapping `mUpdateProgress`/`ret` or `ret = mUpdateResult` and dropping `opened` do not change it.
 - `CHBMediaDrivePanaYGFD63790`: the same three as `PanaYGFD13290` with the same differences, from
   `updateWithOldMechanism` (0x08059a2c) to `getMechanicalStatus` (0x0805c394); its source is
   `PanaYGFD13290`'s but for the temperature functions and the one id string.
 - `io_read` (0x08060e10): 1008 bytes, 10 halfwords differ. The firmware computes the second `size - offset` in
   `r3`, reloads `msg` into `r6` and `binary` into `r0`; ours gets `r12`/`r3`/`r6` with `state0` reused for it, and
   `r2` with a variable of its own (46 halfwords). Tried every declaration position, reusing `nleft`, `nbytes`,
-  `status`, `device` and the loader `state`, the ternary and if/else `min` forms, `-=`, `< 1` and a `bool`.
-- `CHBMediaDrivePhilipsM5::uploadPagesTrackUpdPrgress` (0x0805d814) and `updateDriveFirmware` (0x0805e344):
-  2784/2308 bytes against 2864/2308, first drafts from the decompile with the firmware's strings, error codes and
-  exception table. Both save `fr12`-`fr15`; `updateDriveFirmware` passes `0` as the page count to both
-  `checkFileCRCAndCalcDriveCRC` calls and the firmware data starts 0x24 bytes into the file. With const
-  parameters, the malloc arm first and `buffer + 0x24` written at both calls, `updateDriveFirmware` differs only in
-  the "too old" arm: the firmware stores `mUpdateResult` then `result` and reloads `this` for the `-100` progress
-  store; that store order alone reuses `this` (4 bytes short), `result` first is 2 bytes short. Tried
-  `mUpdateProgress = -100`, chained assignments and `result = mUpdateResult`.
+  `status`, `device` and the loader `state`, the ternary and if/else `min` forms, `-=`, `< 1` and a `bool`, the
+  `ATIME` test first, the difference inline in the test, nested `if`s and the state locals in the case 6 block.
