@@ -1233,10 +1233,16 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   emitted as linkonce by explicitly instantiating a template that constructs the class (all virtuals inline, so
   no key function). `nv_netdir_cmd_dtor.cc` is the `CNvNetDirectoryBasicCommand` pair (0x82797a0): its vptr store
   issues early only with an empty virtual base in the class (alias set 0); the LSDAs come before the other netdir
-  objects' and are bound with `-lsda=`. The derived pairs (`CNvNetDirectoryCreateTreeRequest` at 0x8279aa0 on) only
-  store the `CNvNetDirectoryBasicCommand` vptr (the derived store is dead), so that class has no virtual base there:
-  with it, the base destructor loads its vptr from the VTT. Something else must give the base's vptr store alias set
-  0 (a member type with a virtual base also makes the class unsafe for alias sets).
+  objects' and are bound with `-lsda=`. The rest of the run, 0x8279aa0..0x8280000, is in C: the
+  `nv_netdir_*_dtor.cc` objects on `nv_netdir_packets.h`. There `CNvBinarySerializer` has the empty virtual base
+  instead (alias set 0 through the member), so the `CNvNetDirectoryBasicCommand`-derived destructors keep the base
+  vptr store without a VTT. The vtables are referenced, not constructed (`ND_VTABLE`, WHOLE-BINARY.md). The small
+  responses derived from `CNvNetDirectoryGenericResponse` call its D2 in `nv_netdir_cmd.cc`.
+- Left in asm after the destructor run: 0x8280000..0x8283c20, the vector template code of the same unit
+  (`vector<basic_string<unsigned short> >::_M_fill_insert` at 0x8280940, the `CNvNetDirectoryFindEntry` one at
+  0x8281060, and small helpers), then `CNvNetFileOpenCommand`. A `resize()` instantiation of the first gives the
+  right shape but a 208-byte frame against 192: the original keeps `n` out of the parameter block
+  (`mov.l r6,@(60,r15)`), ours stores all four parameters together.
 
 ## File read cache, queues, CRC (0x824a000 on)
 
@@ -1432,7 +1438,8 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   calls are direct (`__asm__` names). The objects keep the vtables in asm with a dummy `key()` declared first in
   each class: a derived class's new virtuals go after the inherited slots, so the layout stays.
 - `nv_netfile_cmd.cc` covers 0x8283c20..0x8284ec0, `nv_netfile_cmd_dtor.cc` its linkonce tail (Close, Flush and
-  `INvNetFilePacket` D1/D0). Left in asm: `CNvNetFileOpenCommand` (0x82830e0..0x8283c20, string member).
+  `INvNetFilePacket` D1/D0). Left in asm: `CNvNetFileOpenCommand` (0x82830e0..0x8283c20, string member)
+  except its D1/D0 (`nv_netfile_open_dtor.cc`, 0x8283760).
 - Netdir `.text` in C: 0x8276560..0x8276aa0 and 0x8277b40..0x82797a0. Packets with vectors use the real
   `std::vector`/`std::basic_string<unsigned short>` (`nv_netdir_shared_folder.cc`, `nv_netdir_find_first.cc`): the
   out-of-line `_M_fill_insert`/`erase` (and `_Rep::_M_destroy`, `throw()`) are declared explicit specializations
