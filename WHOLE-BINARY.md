@@ -3858,6 +3858,17 @@ section 5 hold the earlier ones.
   arm (`unsigned char *q = ...;` in the block). A short scan loop whose index sits in `r0` (`mov #0,r0; mov.b
   @(r0,r5)`) where ours takes a call-saved register is a counter of its own, not the `i` a later loop reuses
   across calls (mpega_parse_id3v22).
+- At `-O2`, the entry copy of a loop test that loads a value into one register and copies it to a second (`mov.l
+  @r6,r1; cmp/hi r1,r2; mov r1,r2`) where ours loads straight into the second is `if (cond) do { ... } while
+  (cond);`, not `while (cond)`: cse2 folds the copy that jump.c's duplicated exit test adds.
+- A flag computed as `mov #0,r3; tst r3,r3; movt r7` is `!be` of a function-level `int be = 0;` (the other call
+  passes `be`, a plain `mov #0`): gcse's cprop puts the constant into the copy but cannot fold the compare. The
+  same comparison written in place (`type != X`, `!(...)`, `^ 1`) is folded to `sett` in cse.
+- A store `a[t->count] = f()` that loads `t->count` into a call-saved register before the call and shifts it after
+  is `k = t->count; a[k] = f();`; written in place 2.95 loads it after the call.
+- A zero stored from the register that held a `strcmp` result (`mov r0,r13; tst r13,r13; ...; mov.b r13,@r0`) is a
+  plain `*s = 0` after `if (strcmp(...) == 0)`: cse substitutes the known-zero register. Keeping the result in a
+  variable changes the allocation (mpega_parse_id3v22).
 
 ### GCC 3.3.5 `-frename-registers` (io-media-nvidia)
 

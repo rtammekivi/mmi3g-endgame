@@ -384,18 +384,6 @@ cobjects. "N/M off" counts differing halfwords of the function's M.
   and `tag = synchsafe; tag += 10;`. Left: the original has tag in r8, len in r10 and `free` in r13; ours swaps tag
   and len and loads `free` into r8, then copies it to r13 (a gcse copy; `-fno-gcse` breaks the rest). The first read
   call moves r5 (buf) last, ours r7. Reusing n for len, `off = strncmp(...)` and declaration order did not help.
-- mpega_parse_id3v22 (0810c520, 26 differing blocks, `src/mme-becker/near/mpega_parse_id3v22.c`, -O2
-  `-fno-function-cse -fno-builtin` (the original calls `memset(trk, 0, 6)`); the alias table is `d_08227e38`, 23
-  `{from, to}` pairs, the UTF-16 converter `FUN_0810a240(src, dst, len, be)`): the frame loop over 6-byte v2.2
-  headers (`while (count <= 97 && pos + 6 <= size)`, whose test jump.c copies to the top with `pos = 0`), a `switch`
-  on the encoding byte (0/1, BOMs give `TXT1`, `TXT2`, `2TXT`), then PIC (an extra `AlbumArt` tag), TCO (through
-  `mpega_parse_genre`, one converter call per BOM type), TRK/TPA (`Track`/`Disc` from a 6-byte copy cut at '/') and
-  the alias renames. Every code is `FCC("....")` over a string literal. The frame (76) matches: each branch declares
-  its own `q`/`n`/`s`/`b`, the id check loop has its own unsigned counter (kept in r0), and `case 1` its own `k`.
-  Left: the entry copy of the size test keeps `size` in a second register (`mov r1,r2`), `t->count` is loaded
-  before the TRK/TPA `strlen` call in the original (ours after; `(int)` casts and an unsigned `len` change
-  nothing), the strcmp result `k` and the len base swap r12/r13 there, and the second converter call gets its
-  flag as `mov #0; tst; movt` where ours folds it to `sett`.
 - mpega_parse_id3v2 (0810b9e0, the ID3v2.3/2.4 reader called as `(t, 0)`/`(t, 1)` from `mpega_scan.c`, 72 differing
   blocks, `src/mme-becker/near/mpega_parse_id3v2.c`, own TU 0810b9e0-0810c4e0, `-O2 -fno-function-cse
   -fno-delayed-branch -fno-builtin`): the v2.2 reader's shape with 10-byte headers, encodings 2 (`2TXT`) and 3
