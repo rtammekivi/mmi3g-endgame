@@ -208,14 +208,11 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
 - The `int`-callee idiom isn't universal: `FUN_0809bf00` needs `void` callees and `FUN_0809c040` a mix, so try both.
   `-fno-regmove` in the cflags fixed `FUN_0809c7a0` (`nedl_surf_info.cc`); one shared loop counter for two loops
   fixed `FUN_0809d420`.
-- `FUN_08098520` (`nedl_send`): SjLj exception handling (`_Unwind_SjLj_Register`, `__gxx_personality_sj0`); needs
-  C++ and LSDA tables, which the C-only q3.3 can't build. Not tried.
 - `FUN_0809a6a0` (NEDL cmd 22, `src/io-media-nvidia/park/nedl_cmd22.c`): the original loads 0 three times (r2 for
   sync/result, r0 for arg[9], r2 again for arg[8]) and loads the last stack argument early; ours zeros from one r0.
   cmd before the zeros comes closest; store orders, a chained assignment, a `long long` zero and the stack arguments
   as a struct don't help.
-- `FUN_0809f7c0`, `FUN_0809fa60`, `FUN_0809fba0` (NEDL worker), `FUN_0809b4a0`, `FUN_0809b9a0` (NEDL capture):
-  SjLj, like `FUN_08098520`. Not tried.
+- `FUN_0809fba0` (NEDL worker), `FUN_0809b4a0`, `FUN_0809b9a0` (NEDL capture): SjLj. Not tried.
 - `FUN_0809abc0` (NVMA init, `src/io-media-nvidia/park/nedl_nvma_init.c`): registers in two inline trace-init
   blocks. The original holds 3 in r6 (ours r5) after the resource manager version check, and stores `x4` from r0
   with the guard in r4 after the NVMA version check (ours from the guard byte in r1). Return types, dropping
