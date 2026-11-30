@@ -4722,6 +4722,12 @@ and its choices say what the source was.
   (`nv_dev_fwd24.cc`).
 - `a && b` that the original tests branch-free (`tst; negc` twice, then `tst r0,r3`) tests two locals; with table
   reads in the operands fold keeps the two branches (`park/nv_h264p_luma_nbr.cc`).
+- A pointer parameter in SjLj code that the original reloads from its frame slot ahead of an earlier `char`
+  store (the store would alias it) is declared `T *const`: the unchanging slot may be hoisted, a plain one keeps
+  source order (`nv_dev_fwd15.cc`).
+- Register choices around virtual calls (the vtable loaded into `r4` and overwritten by `this`, or into a free
+  register) depend on the callee's return type: a result the source ignores still needs the right `int` or `void`
+  (`nv_vplay_halt.cc`).
 
 - An inline libstdc++ member that throws with a header literal (`substr`, `_M_check` in `erase`) would put the
   literal in the object's `.rodata`. Redefine it as an inline explicit specialization that names the firmware's copy
