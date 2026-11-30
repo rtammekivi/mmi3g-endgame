@@ -458,8 +458,12 @@
 08077c44 src/PSSBSSProcess/ObjectAccessCore_OICmplx_Set.c
 08077ecc src/PSSBSSProcess/ObjectAccessCore_OICmplx_SetFields.c
 0807821c src/PSSBSSProcess/ObjectAccessCore_OICmplx_GetObjects.c
+080784e8 src/PSSBSSProcess/ObjectAccessCore_OICmplx_GetAll.c
+08078884 src/PSSBSSProcess/ObjectAccessCore_OICmplx_GetEqual.c
+08078ae4 src/PSSBSSProcess/ObjectAccessCore_OICmplx_GetEqualUnlocked.c
 08078d20 src/PSSBSSProcess/ObjectAccessCore_OICmplx_Delete.c
 08078e28 src/PSSBSSProcess/ObjectAccessCore_OICmplx_DeleteObject.c
+08078f4c src/PSSBSSProcess/ObjectAccessCore_OICmplx_GetFiltered.c
 080791fc src/PSSBSSProcess/ObjectAccessCore_FreeStrArrays.c
 08079334 src/PSSBSSProcess/ObjectAccessCore_FreeResult.c
 08079480 src/PSSBSSProcess/ObjectAccessCore_FreeName.c
