@@ -1051,7 +1051,11 @@ the old-SDK one (test-dev-nvram, ipc-test).
      variable too (`while ((c = *p) != '\0' && !isspace(c))`); an `unsigned char` one shows as `extu.b` after the load.
      The opposite, a `movt`/`negc`/`and` loop test (`cb->msg != 0 && !fail`, folded to a non-short-circuit `&`) with
      `cb->msg` loaded again for the call in the body, is `if (cond) do { ... } while (cond);`: a `while` with that
-     test lets CSE pass the test's load into the body (DataCtrl_RegisterCallbacks).
+     test lets CSE pass the test's load into the body (DataCtrl_RegisterCallbacks). The passing is
+     `cse_around_loop`: the jump pass copies a `for`/`while` exit test to the loop entry and marks its temporaries
+     `REG_LOOP_TEST_P`, and CSE then copies the entry value into them, so an equal load in the body before its first
+     call or label becomes a register use. A flag tested by the loop (`go = c; while (go) { ...; go = c; }`) has no
+     such temporaries and reloads too, but its entry copy is a separate expression that CSE simplifies on its own.
    - `% 256` on an unsigned index loads the full word and masks with `extu.b`; `(unsigned char)(x - 1)` narrows the load.
    - A function-scope `static` array is emitted where its block starts: one declared inside the `if` follows the
      strings of the statements before it. Among the locals, a `static const char x[] = "..."` declared after
@@ -1059,9 +1063,10 @@ the old-SDK one (test-dev-nvram, ipc-test).
    - An error block (`evlog(...); return -1;`) inside a loop is moved after the function body; one reached by
      falling out of the loop's last test (`if (ok) { s = e + 1; continue; } evlog(...); return -1;`) stays in place.
    - Register choices follow `global.c` priorities: `floor_log2(refs) * refs / live_length`, refs weighted by loop
-     depth. `p = s = x` adds into `s` and copies to `p`; `s = p = x` the other way round, and the computed one gets the
-     extra reference. A temporary that keeps the parameter's `r4` through `neg`/copy loses it when assigned to a
-     variable that is also set elsewhere (`n > (int)(m = len - pos)` in `deletechars`).
+     depth; at `-Os` block frequencies are constant, so branch-prediction hints change nothing. `p = s = x` adds
+     into `s` and copies to `p`; `s = p = x` the other way round, and the computed one gets the extra reference. A
+     temporary that keeps the parameter's `r4` through `neg`/copy loses it when assigned to a variable that is also
+     set elsewhere (`n > (int)(m = len - pos)` in `deletechars`).
    - A constant held in a callee-saved register for a single use (`mov.l L,r11; mov r11,r4; jsr`, with later uses
      reloading `mov.l L,r4`): the source used the constant again in a fall-through block with no label in between
      (`lock(&m); if (f() == -1) { unlock(&m); return 0; } ... unlock(&m); return 0;`). cse shares it in a register,
