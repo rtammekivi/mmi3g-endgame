@@ -413,6 +413,7 @@
 080794b0 src/PSSBSSProcess/ObjectAccessCore_SetError.c
 0807951c src/PSSBSSProcess/prvObjectAccessCore_Compress.c
 08079724 src/PSSBSSProcess/prvObjectAccessCore_TraceOn.c
+080799c0 src/PSSBSSProcess/prvObjectAccessCore_GetVersion.c
 08079b48 src/PSSBSSProcess/ObjectAccessCore_ToIntArray.c
 08079be4 src/PSSBSSProcess/ObjectAccessCore_Exists.c
 08079c74 src/PSSBSSProcess/ObjectAccessCore_FreeCb.c
@@ -454,6 +455,7 @@
 08083f88 src/PSSBSSProcess/sDD_PhoneReadPbProperty_respDataDecompFunc.c
 0808410c src/PSSBSSProcess/DD_PhoneGetPhonebooks_Call.c
 08084220 src/PSSBSSProcess/sDD_PhoneGetPhonebooks_respDataDecompFunc.c
+0808437c src/PSSBSSProcess/DD_PhoneReadPhonebookEntry_Call.c
 08084510 src/PSSBSSProcess/sDD_PhoneReadPhonebookEntry_callDataComposeFunc.c
 080847e4 src/PSSBSSProcess/DD_PhoneGetSimStateV2_Call.c
 0808499c src/PSSBSSProcess/DD_PhoneGetLockStateV2_Call.c
@@ -471,6 +473,7 @@
 08085150 src/PSSBSSProcess/DD_BssIrmcDisconnect_Call.c
 08085234 src/PSSBSSProcess/sDD_BssIrmcDisconnect_callDataComposeFunc.c
 08085290 src/PSSBSSProcess/sDD_BssIrmcDisconnect_respDataDecompFunc.c
+080852ec src/PSSBSSProcess/DD_DAOpen_Call.c
 08085470 src/PSSBSSProcess/sDD_DAOpen_CallDataComposeFunc.c
 0808553c src/PSSBSSProcess/sDD_DAOpen_respDataDecompFunc.c
 080855c0 src/PSSBSSProcess/DD_DAClose_Call.c
@@ -481,6 +484,7 @@
 08085a78 src/PSSBSSProcess/sDD_DASetEventDest_respDataDecompFunc.c
 08085afc src/PSSBSSProcess/DD_DmlMgrGetDeviceProperties_Call.c
 08085bf8 src/PSSBSSProcess/sDD_DmlMgrGetDeviceProperties_callDataComposeFunc.c
+08085d5c src/PSSBSSProcess/DD_DASelectModel_Call.c
 08085ed0 src/PSSBSSProcess/sDD_DASelectModel_callDataComposeFunc.c
 08085f80 src/PSSBSSProcess/sDD_DASelectModel_respDataDecompFunc.c
 08086004 src/PSSBSSProcess/DD_DADisconnect_Call.c
@@ -499,6 +503,7 @@
 08086864 src/PSSBSSProcess/sDD_BssFbusDisconnect_respDataDecompFunc.c
 080868c0 src/PSSBSSProcess/DD_DAPhoneBookCancel_Call.c
 080869dc src/PSSBSSProcess/sDD_PhoneBookCancel_respDataDecompFunc.c
+08086a30 src/PSSBSSProcess/DD_DAGetPhonebookInfo_Call.c
 08086bbc src/PSSBSSProcess/sDD_DAGetPhonebookInfo_CallDataComposeFunc.c
 08086c8c src/PSSBSSProcess/sDD_DAGetPhonebookInfo_respDataDecompFunc.c
 08086de0 src/PSSBSSProcess/DD_DAGetSystemStatus_Call.c
@@ -577,6 +582,7 @@
 0808b518 src/PSSBSSProcess/sDeviceData_PhoneSimState_EvntCB.c
 0808b62c src/PSSBSSProcess/sDeviceData_PhoneLockState_EvntCB.c
 0808b710 src/PSSBSSProcess/sDeviceData_Startup_EvntCB.c
+0808b7a8 src/PSSBSSProcess/DD_PhoneDownloadDeviceData_Call.c
 0808c068 src/PSSBSSProcess/sDeviceData_BssFbusDisconnected_EvntCB.c
 0808c14c src/PSSBSSProcess/sDeviceData_BssIrmcDisconnected_EvntCB.c
 0808c5c0 src/PSSBSSProcess/sDeviceData_BssPbapDisconnected_EvntCB.c
@@ -595,6 +601,7 @@
 08090180 src/PSSBSSProcess/dsdk_ListAdd.c
 080901ec src/PSSBSSProcess/dsdk_GetAt.c
 08090298 src/PSSBSSProcess/DeviceData_ListSize.c
+080902cc src/PSSBSSProcess/dsdk_RemoveAt.c
 080903a4 src/PSSBSSProcess/dsdk_ClearList.c
 08090444 src/PSSBSSProcess/dsdk_FreeList.c
 080904a0 src/PSSBSSProcess/dsdk_NewList.c
@@ -620,10 +627,12 @@
 08094de4 src/PSSBSSProcess/SMS_EvtObjectAccessOpenedCB.c
 08094e8c src/PSSBSSProcess/SMS_GcfMsgMgr_Event_PhoneSMSMemStateCB.c
 08094efc src/PSSBSSProcess/sSMS_CreateSysCallName.c
+080953d0 src/PSSBSSProcess/SMS_PhoneSMSReadProperty_Call.c
 08095578 src/PSSBSSProcess/sSMS_PhoneSMSReadProperty_callDataComposeFunc.c
 080955d0 src/PSSBSSProcess/sSMS_PhoneSMSReadProperty_respDataDecompFunc.c
 08095844 src/PSSBSSProcess/sSMS_PhoneSMSPeekDetail_callDataComposeFunc.c
 080958b8 src/PSSBSSProcess/sSMS_PhoneSMSPeekDetail_respDataDecompFunc.c
+08095b08 src/PSSBSSProcess/SMS_PhoneRegisterEvents_Call.c
 08095c1c src/PSSBSSProcess/sSMS_PhoneRegisterEvents_callDataComposeFunc.c
 08095ce8 src/PSSBSSProcess/sSMS_PhoneRegisterEvents_respDataDecompFunc.c
 08095d7c src/PSSBSSProcess/SMS_PhoneGetSimState_Call.c
@@ -638,8 +647,10 @@
 08096638 src/PSSBSSProcess/sSMS_PhoneReadIMSI_respDataDecompFunc.c
 08096708 src/PSSBSSProcess/SMS_PhoneReadSIMID_Call.c
 08096848 src/PSSBSSProcess/sSMS_PhoneReadSIMID_respDataDecompFunc.c
+08096918 src/PSSBSSProcess/SMS_PhoneSMSSendPDU_Call.c
 08096aa8 src/PSSBSSProcess/sSMS_PhoneSMSSendPDU_callDataComposeFunc.c
 08096ae4 src/PSSBSSProcess/sSMS_PhoneSMSSendPDU_respDataDecompFunc.c
+08096b68 src/PSSBSSProcess/SMS_PhoneSMSWritePDU_Call.c
 08096d04 src/PSSBSSProcess/SMS_PhoneSMSWriteSCA_Call.c
 08096e6c src/PSSBSSProcess/sSMS_PhoneSMSWriteSCA_callDataComposeFunc.c
 08096ec8 src/PSSBSSProcess/sSMS_PhoneSMSWriteSCA_respDataDecompFunc.c
@@ -697,13 +708,16 @@
 0809c200 src/PSSBSSProcess/sVCardDyn_ClearMsgQueue.c
 0809d1e4 src/PSSBSSProcess/VCardDyn_GcfMsgMgr_Call_SendCB.c
 0809d450 src/PSSBSSProcess/VCardDyn_EvtObjectAccessOpenedCB.c
+0809e7d8 src/PSSBSSProcess/VCardDyn_DASetEventDestination_Call.c
 0809e920 src/PSSBSSProcess/sVCardDyn_DASetEventDest_callDataCompFunc.c
 0809e97c src/PSSBSSProcess/sVCardDyn_DASetEventDest_respDataDecompFunc.c
+0809ea00 src/PSSBSSProcess/VCard_DAOpen_Call.c
 0809eb68 src/PSSBSSProcess/sVCardDyn_DAOpen_callDataCompFunc.c
 0809ec14 src/PSSBSSProcess/sVCardDyn_DAOpen_respDataDecompFunc.c
 0809ec98 src/PSSBSSProcess/VCardDyn_BssOppServerAccept_Call.c
 0809edac src/PSSBSSProcess/sVCardDyn_BssOppServerAccept_callDataCompFunc.c
 0809ee0c src/PSSBSSProcess/sVCardDyn_BssOppServerAccept_respDataDecompFunc.c
+0809eec8 src/PSSBSSProcess/VCard_DAClose_Call.c
 0809effc src/PSSBSSProcess/sVCardDyn_DAClose_respDataDecompFunc.c
 0809f080 src/PSSBSSProcess/VCardDyn_OppPullComplete_Event.c
 0809f150 src/PSSBSSProcess/VCardDyn_ServiceDisconnect_Event.c
@@ -717,9 +731,11 @@
 0809f638 src/PSSBSSProcess/VCardDyn_BssOppClientDisconnect_Call.c
 0809f744 src/PSSBSSProcess/sVCardDyn_BssOppClientDisconnect_callDataCompFunc.c
 0809f7cc src/PSSBSSProcess/sVCardDyn_BssOppClientDisconnect_respDataDecompFunc.c
+0809f850 src/PSSBSSProcess/VCardDyn_DAExportVCard_Call.c
 0809fbe4 src/PSSBSSProcess/sVCardDyn_DAExportVCard_respDataDecompFunc.c
 0809fc68 src/PSSBSSProcess/VCardDyn_VCardSent_Event.c
 0809fce0 src/PSSBSSProcess/sVCardDyn_VCardSent_eventDataComposeFunc.c
+0809fd38 src/PSSBSSProcess/VCardDyn_DAFlowControl_Call.c
 0809ff1c src/PSSBSSProcess/sVCardDyn_DAFlowControl_respDataDecompFunc.c
 0809ffa0 src/PSSBSSProcess/VCardDyn_PhoneCtrlGetInstProps_Call.c
 080a00b0 src/PSSBSSProcess/sVCardDyn_PhoneCtrlGetInstProps_CallDataComposeFunc.c
@@ -773,6 +789,7 @@
 080a5afc src/PSSBSSProcess/sDataBase_Common_AbortCB.c
 080a5b74 src/PSSBSSProcess/sDataBase_PluginExec_AbortCB.c
 080a5d60 src/PSSBSSProcess/sDataBase_PluginDeInit_SysCallCB.c
+080a6284 src/PSSBSSProcess/DataBase_Open.c
 080a6370 src/PSSBSSProcess/DataBase_Close.c
 080a63b4 src/PSSBSSProcess/DataBase_GetDb.c
 080a63d8 src/PSSBSSProcess/DataBase_Vacuum.c
@@ -824,6 +841,7 @@
 080b2174 src/PSSBSSProcess/smlp_GetField.c
 080b2d94 src/PSSBSSProcess/sml_UIntToStr.c
 080b3140 src/PSSBSSProcess/sml_Free.c
+080b31e4 src/PSSBSSProcess/sml_Process.c
 080b39ec src/PSSBSSProcess/smlt_GetUserData.c
 080b3ab4 src/PSSBSSProcess/smlt_Dispatch.c
 080b3ad0 src/PSSBSSProcess/smlt_Create.c
