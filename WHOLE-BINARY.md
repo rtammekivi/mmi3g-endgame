@@ -3869,6 +3869,13 @@ section 5 hold the earlier ones.
 - A zero stored from the register that held a `strcmp` result (`mov r0,r13; tst r13,r13; ...; mov.b r13,@r0`) is a
   plain `*s = 0` after `if (strcmp(...) == 0)`: cse substitutes the known-zero register. Keeping the result in a
   variable changes the allocation (mpega_parse_id3v22).
+- Register arguments that the original loads after the stack arguments (`mov.l r1,@(4,r15); mov.w X,r5; mov.l
+  Y,r6; jsr`) where ours loads them before: SH has `SMALL_REGISTER_CLASSES`, so `precompute_register_parameters`
+  copies every argument costlier than a small immediate (a pool constant, a string address) into a pseudo before the
+  stack arguments are stored; only an argument that is already a register is moved late. A variable initialised to
+  the constant at the top of the function, which global-alloc leaves without a hard register, is rematerialised by
+  reload straight into r5/r6 in the late position (mss_syncplaylists, 163 to 6 halfwords off). Such initialisers
+  emit their string literals at the top, ahead of literals the function uses earlier.
 
 ### GCC 3.3.5 `-frename-registers` (io-media-nvidia)
 
