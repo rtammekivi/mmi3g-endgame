@@ -881,7 +881,6 @@ noted. Halfword and line counts are the size of the difference.
   SieHfp_UrcCpin. Needed so far: `while (cmds[i] && strncmp(cmds[i], s_cnmi, 7) != 0) i++;`, an int-declared
   GPhoneInd_QueryCIND and an unsigned `type`.
 - SieHfp_AbortReq (08188bac, C in out/wip): same unsolved zero-register pattern as AC75_AbortReq.
-- Psc_Process (0818778c, 2.4 KB): not attempted; the six sibling `*_Process` drafts in out/wip are the template.
 - Hfp15_InitSeqDone (0818b5c4, C in out/wip): the `type == 1` call's `add #-8,r15` placement, same as
   SieHfp_InitSeqDone and SieHfp_UrcCpin.
 - Hfp15_Dial (0818be24, C in out/wip): 92/744 halfwords, the Dial family's register allocation; `register int st
@@ -1606,24 +1605,6 @@ noted. Halfword and line counts are the size of the difference.
   store in the `bra` slot (to the loop test at ba82), ours fills it with the `tst`. The rest matches with the
   zero stores and case 4's `isClient` read through a local `struct VCardDynRecv *r = &m->recv` (sched2 then keeps
   them behind the `flags` stores), case 6 before case 5, and every state set after its call.
-- Psc_Process (0818778c, ~2.2 KB, not started): not the Ecall/Mds template. `d` stays in r11 (frame 0x308, `ret`
-  at 0x300), the SIM state is read once into r13 and `d->f1b8` into r12 before the request phase; two request
-  slots (0x0c, 0x94; maps 083b39f0, 083b39e0, request map 083b3af8). The first slot's run block calls `fn` when
-  `f1b8 > 1` or the code is 79..84, else logs 08357d54 through 080471c8 and dispatches 3; the second runs on SIM
-  state 5. The line phase calls GPhoneJob_GetCb, GPhoneTask_Trigger/Remove, Psc_GetResp, Psc_ClearFrame,
-  Psc_FrameWord5, Psc_RunStep and 08186f6c/08186a24/08185ec8/08185da0, with several URC tables (083b3c68..083b4080).
-- AC75_Process (0816ec04, C in out/wip/pss-proc2): 7 halfwords, all in the second channel's poll. Its
-  `GPhoneSrv_SendData(d->srv, 15, &ping, 14)` loads `d->srv` last, in the `jsr` delay slot; ours loads it first
-  and fills the slot with the `ping` store (the first channel's identical block matches, loading `d->srv` from
-  the outer `d` copy). Needed so far: slot checks written out in HandleReq with one shared `fn` (helpers keep
-  `&d->req` in a register and `fn` in r3), both channel polls in one inline with shared `job`/`ping`, the task3
-  poll an inline called from it, an enum-cast switch, an `int` `req.arg`, line/len assigned in the order
-  line, line2, len, len2 and an int-returning AC75_HandleLine. Statement orders, `++`, array fields and
-  ping/srv/retries types (int `srv` and `ping` too: not an alias conflict) tried.
-- The larger Process functions of Mds (0817ca1c), Ecall (081a11bc) and Psc (0818778c) (not started): the three
-  phases of Hfp10_Process with more request and line handling. Ecall is closer to the AC75_Process draft (several
-  request slots at 0x14, 0x9c, ..., queued by four maps, the run blocks testing a SIM state read once) but has a
-  large frame with `d` spilled to it.
 - SMS_GcfMsgMgr_Call_GetPropertiesCB (08092614, C in out/wip/pss-mid20, sSMS_ReadTEStorages inlined, 27 ops): needs
   `if (ctx->m != 0) { m = ctx->m;` (avail test and GetControlMode on `m`, the rest on `ctx->m`), the storage test as
   `!= 3` with the TE arm second, `phoneResult != 1` before the success arm and `i++, p++` in the loop. Left: `ctx`
@@ -1637,3 +1618,11 @@ noted. Halfword and line counts are the size of the difference.
   mode, `t->x5c = 1` and the send block in each sending case. Left: the original copies `t` to r9 only in the
   delay slot after the `t->x20` load (ours in the prologue), and register names and one store order in case 4.
   A `void *` parameter with a typed local and the state test as an inline helper or else-if chain tried.
+- Psc_Process (0818778c, C in out/wip/pss-psc): one block of 6 instructions, the rest of the 2.2 KB matches. Five
+  inlined phases (HandleReq, ReadFrame with HandleLine/FindUrc/HandleInfo, Poll, Sequence with NextPhase). Before
+  the URC loop the original computes `&handler` straight into r10 (`mov.w 0x2e8,r10; add r14,r10`) and loads the
+  `1` for `st`/`status` into r1 after the `p = line` store; ours builds it in r1 and copies (`mov r1,r10`), which
+  frees no register for the `1` (r3, hoisted to the top). The copy is purge_addressof's `force_operand` temp for
+  FindUrc's `handler` parameter (0x2e8 is no `add` immediate); `p`'s copy (`mov r2,r13`) is in both. Tried:
+  parameter order, `const` parameters, `PscUrcFn handler[1]`, `status`/`st`/`p` init orders, `status` or `st`
+  passed in, `p = d->line` inside HandleLine, HandleLine written into ReadFrame (moves the `d` spill).

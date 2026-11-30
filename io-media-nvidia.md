@@ -1039,6 +1039,12 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   the argument setup matches; the original loads `a` with `mov #68,r0; @(r0,r15)` and shares one `mov #1,r7` with
   the call-site store, ours goes through a `r15+64` base and loads 1 twice. Locals, `const`, `bool`/`long long`
   argument types and an explicit `operator->()` don't move it.
+- Parked: `FUN_0818a9e0` (`park/nv_dev_fwd29.cc`, id 29, `FUN_08106c60(b)` gives a request whose `end` is
+  `pos + len` or `nv_time_invalid`, `FUN_080e05a0(d->b, r)`, then `r->done()`): the frame (80) and slots
+  match once `hr` is declared before `r`. The original writes `pos + len` back to `pos`'s stack slot; only a
+  `volatile` `pos` does that here (a struct by value writes through a base register), and it adds a re-read of
+  `pos`. The request stores and the scope dtor in the landing pad are scheduled differently.
+  `FUN_0818a7c0` (id 28) and `FUN_0818abc0` (id 30, `FUN_080e1280(d->c, r)`) are the same shape and wait for it.
 - `FUN_0818b4c0` (id 37, `iface->get(a, &v)`, `*out = v`): the original keeps the result in a frame slot (88-byte frame),
   ours returns through r1 (84); `park/nv_dev_fwd37.cc`.
 - Parked: `FUN_0818bac0`/`FUN_0818bce0` (`park/nv_dvd_vinfo.cc`, DVD video attributes: `mode` and the `v_format` address
@@ -1162,7 +1168,8 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
 - `nv_h264_fmo.cc` starts at 0x81d4f80, inside the data tail of `FUN_081d4f22.S`; `nv_h264_cavlc_tables.cc` needs
   `-O3 -fno-gcse`. `FUN_081d9f60` is declared taking only `this`.
 - Parked in `park/`: `nv_h264_pending.cc` (`FUN_081d4660`: event type register and first scheduled store),
-  `nv_h264_cavlc_vlc.cc` (0x81d5b60..0x81d6020: loop counter r2 vs r3), `nv_h264_mb_start.cc` (`FUN_081d7840`: r9/r10
+  `nv_h264_cavlc_vlc.cc` (0x81d5b60..0x81d6020: loop counter r2 vs r3; with the tables' `-O3 -fno-gcse` 0x81d5ec0
+  is closer, a 12-byte frame against 8), `nv_h264_mb_start.cc` (`FUN_081d7840`: r9/r10
   swap), `nv_h264_slice_mbinit.cc` (`FUN_081d7780`: extra `mov r3,r7`), `nv_h264_cabac_coef.cc` (`FUN_081d6fc0`:
   `lvl` kept on the stack in the original), `nv_h264_mb_nbr_frame.cc` (`FUN_081d78e0`: register allocation).
   0x81d6100, 0x81d6740, 0x81d6dc0, 0x81d71c0, 0x81d7500, 0x81d7a00 are left in asm.
@@ -1388,6 +1395,26 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   `<T *, T *>`, `fill`, `__uninitialized_fill_n_aux<T *>`, `__uninitialized_copy_aux<iterator, T *>`,
   `__uninitialized_fill_n_aux<iterator>`). Each type's `__uninitialized_copy_aux<iterator, iterator>` is instantiated
   and dropped with `-linkonce=` for its LSDA: another object's copy (0x8230900, 0x8273260, 0x8230b40) won the link.
+
+## UNC paths and the share list parser (0x8270ec0 on)
+
+- `unc_path.cc`, `path_fix_slashes.cc`, `txt_parser_*.cc` and `strw_vec_insert_aux.cc` cover 0x8271740..0x8273260.
+  The share list events class (vtable 0x82c1214, base `CNvTxtParserEvents` 0x82c134c) keeps a `std::vector` of
+  strings at +4; its `add_name` slot is `txt_parser_add_name.cc`, whose pushed value is the temporary
+  `nv_uni().from_utf8(name)` (a named local plus a pointer gives an extra frame slot). The parser on the stack is a
+  mutex (`FUN_08165320`/`FUN_08165400`) with an inline constructor zeroing the events pointer.
+- Parked `park/unc_path_resolve.cc` (`FUN_08270ec0`, `//host/share` to `//a.b.c.d/share`): right size and shape
+  with the real `substr` (see WHOLE-BINARY.md), 19 hunks of renamed registers. The original's failure path
+  (`*out = *in`, `0x8000000a`) stores `&s` and then the allocator temporary's address into one frame slot in the
+  inline destructor (`mov.l r15,@(60,r10)`, a dead store ours drops), and its temporaries sit above the main path's.
+  Tried: the failure test first as an early return, last, as an `else`, a result variable, `(int)` on the
+  constant, a struct wrapping the `std::string`.
+- Parked `park/txt_parser_file.cc` (`FUN_08273720`, the share list parser's file read: open, BOM check, trimmed
+  lines to the events): right size, frame 112 where the original has 120, so the slots from the line loop on are
+  off by 8. The original keeps `ReadLine(...) >= 0` as a flag in its own slot (0x64, reused later as a known zero)
+  and has one more slot. What got it there: the `NvPtr` assert copies `m_pT` to an `int` first (a `T *` copy moves
+  the assert blocks out of line, without a copy there is no slot), the `ReadAt` count is a `long long`. Ruled out
+  for the flag: `while`/`for`/`do` forms with a `bool`/`int` flag, an `hr` variable, an inline `NV_SUCCEEDED`.
 
 ## Entry lists (0x8273260 on)
 

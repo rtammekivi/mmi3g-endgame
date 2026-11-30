@@ -290,6 +290,17 @@ cobjects. "N/M off" counts differing halfwords of the function's M.
   Without the block-local `s` (`si = (h[2] & 0xc) >> 2`, `(h[2] >> 2) & 3`, `s = 0xc & h[2]; si = s >> 2`, `si =
   h[2]` first, `/ 4`) it is 42-44 off; the original's `mov #12,r3; and r0,r3` is andsi3's register alternative
   with the 12 reloaded into the output, so si must not get r0 while the byte does.
+- mpega_frame_bytes (0810a400, 74/160 off, `src/mme-becker/near/mpega_frame_bytes.c`, own object at 0810a400 like
+  the bitrate draft, `-O2 -fno-function-cse -fno-delayed-branch`): the same header decode with `bi` after
+  `mpeg25`, then `n = (long long)(K * bitrate) / sr` (`__divdi3_i4`) written in all three arms of `if (col) { if
+  (lsf) 72000 else 144000 } else 12000` (cross-jumping merges them at the `mul.l`; one arm with a constant `k`
+  comes out as a store-flag `k = 144000; if (lsf) k = 72000`), `if (h[2] & 2) n++; if (col == 0) n <<= 2;`. Left:
+  the bitrate draft's si problem. The block-local `s` keeps the three sample-rate loads apart (any other si form
+  lets gcse merge them, 144 halfwords), but gcse propagates `s` into two arms and `s` gets r0, so the bitrate
+  takes r3 and lsf/mpeg25 shift from r6/r5 to r7/r6; at the end ours keeps n in r0 and tests the pad bit in r1
+  where the original copies n to r1 and tests in r0. `-fno-gcse` changes the code from the second insn; unsigned
+  si/s, a pointer local, `do { } while (0)`, a shared `static __inline__` rate helper or the bitrate function
+  inlined, and return forms were no closer.
 - stream_reader_next_buffer (08077fa0, NextBuffer, 190/1312 off, `src/mme-becker/near/stream_reader_next_buffer.c`,
   own TU with `.rodata=081dc0d0`, -O2 `-fno-function-cse`): the MM_DEFAULT_READ and MM_READ_LIST paths with the
   `MmfSetMra*Element` calls; with registers masked it is 0.981 of the original. The `got == 0` exits of both reads

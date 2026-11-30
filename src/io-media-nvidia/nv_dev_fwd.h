@@ -50,3 +50,18 @@ struct fo_dev {
     char c[0x117c - 0x428];
     fo_trace_cfg trace;
 };
+
+extern "C" int fprintf(void *f, const char *fmt, ...);
+extern char _Stderr[] __asm__("0x08380678");
+extern const char s_assert[] __asm__("s_082b8658");
+extern const char s_nvptr_h[] __asm__("s_082b8678");
+extern const char s_m_pt[] __asm__("s_082b88e8");
+
+template <class T> struct NvPtr {
+    T *m_pT;
+    T *operator->()
+    {
+        (m_pT) || (fprintf(_Stderr, s_assert, s_nvptr_h, 0x85, s_m_pt) && --*(volatile int *)0);
+        return m_pT;
+    }
+};

@@ -3512,6 +3512,17 @@ where `add #imm` would fit is past 127: `! 104` is a 0x104-byte frame, `! 88` is
 - Several components define their own `PbType_fromStr`-style helpers at different addresses; a prototype copied
   from another file can name the wrong one, which ccmatch passes and only the full build catches. Diff the
   `FUN_`/`s_` symbols of the asm's literal pool against the C file's `__asm__` names.
+- A fallthrough-looking switch whose cases enter one chain of stores stepped by `add #1,r0` (`mov.w K,r0` per
+  entry, then `mov.b r1,@(r0,r3); add #1,r0; ...`) is every case written out in full without fallthrough (`case 0:
+  st[0..6] = 0xff; break; case 1: st[1..6] = 0xff; break; ...`): postreload's move2add turns each case's address
+  loads into increments, then crossjumping merges the common tails. A real fallthrough keeps a `mov.w` per store,
+  since move2add stops at labels (Psc_Process).
+- Switch cases that each keep their own load-and-test of a status byte and share only the code after it use the
+  per-case constants directly (`psc_seq3->cmd`, `Psc_RunStep(d, job, psc_seq3)`); a shared `tab = psc_seq3;`
+  local makes the case heads identical and crossjumping folds them into one test reached by `bra`. sched2 still
+  hoists the table load above the test in most cases (Psc_Process).
+- A compare whose taken branch goes straight to the join (`cmp/eq #1,r0; bt.s out` before `cmp/eq #2,r0`) is an
+  empty `else if (x == 1) ;` arm: nothing removes the test (Psc_Process).
 
 ### QNX GCC 2.95 `-O1` (QNX MME code: mme-becker, iofs-pfs)
 
@@ -4278,6 +4289,12 @@ and its choices say what the source was.
   `if (__builtin_expect(r < 0, 0) && r != X) { ...; return 0; } return 1;`; written with `||` it goes branch-free
   (`not`/`shld`/`movt`), and in SjLj code a label in front of the next call re-stores the call-site number.
 - SjLj call-site numbers count up from the last cleanup region in the source: the first scope gets the highest.
+- An argument register loaded with the call-site number (`mov #1,r5; mov.l r5,@(16,r15)`) right before a call need
+  not be an argument: when ours adds a second `mov #1,r5`, drop the int parameter (`set(float)`, `nv_dev_fwd23.cc`).
+- An SjLj function that reloads a frame-resident parameter after a test (`mov.l @(56,r15),rN` again) wants an early
+  `if (!x) return 0;` rather than the body inside `if (x) { ... }` (`nv_dev_fwd21.cc`).
+- When a variable is live across a call in an SjLj function, its frame slot order follows declaration order: declare
+  the result before a pointer fetched earlier to swap their slots.
 - In an SjLj function the return value has the lowest frame slot, below `this` and the parameters, when the source
   uses `return X;` statements; a result variable declared at the top gets a slot after the parameters. The error
   constant stored to that slot ahead of the test that returns it (`mov.l rN,@(44,r15); cmp/hi; bt end`) is
@@ -4699,6 +4716,15 @@ and its choices say what the source was.
   (`nv_dev_fwd24.cc`).
 - `a && b` that the original tests branch-free (`tst; negc` twice, then `tst r0,r3`) tests two locals; with table
   reads in the operands fold keeps the two branches (`park/nv_h264p_luma_nbr.cc`).
+
+- An inline libstdc++ member that throws with a header literal (`substr`, `_M_check` in `erase`) would put the
+  literal in the object's `.rodata`. Redefine it as an inline explicit specialization that names the firmware's copy
+  (`s_<address>`). For `std::string` the specialization must come before `<string>`'s `extern template`: include
+  `<string>`'s own includes up to `<bits/basic_string.h>`, specialize, then include `<string>`; the small inline
+  members then come out as linkonce copies, dropped with `-linkonce=` (`park/unc_path_resolve.cc`,
+  `path_fix_slashes.cc`).
+- A destructor bound to a `FUN_` name by an `__asm__` label is still called by its mangled name in the landing pad:
+  bind the mangled D1 with `.set` instead (`txt_parser_shares.cc`).
 
 ## 9. Changing a function in a binary that is still partly asm
 
