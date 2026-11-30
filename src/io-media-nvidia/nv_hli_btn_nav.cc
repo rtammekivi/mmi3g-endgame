@@ -36,8 +36,8 @@ struct hb_info {
     int fosl;
     unsigned short grp;
     unsigned char ofs;
-    unsigned char nsl;
     unsigned char nbtn;
+    unsigned char nsl;
     unsigned char pad29;
     unsigned char fac;
     char pad31[25];
@@ -45,7 +45,7 @@ struct hb_info {
     unsigned valid;
 
     unsigned index(unsigned n) __asm__("FUN_0826d440");
-    unsigned nsl_btns() __asm__("FUN_0826ce60");
+    unsigned btn_count() __asm__("FUN_0826ce60");
     unsigned up(unsigned n) __asm__("FUN_0826ce80");
     unsigned down(unsigned n) __asm__("FUN_0826cee0");
     unsigned left(unsigned n) __asm__("FUN_0826cf20");
@@ -53,11 +53,11 @@ struct hb_info {
     unsigned forced_act() __asm__("FUN_0826cfa0");
 };
 
-unsigned hb_info::nsl_btns()
+unsigned hb_info::btn_count()
 {
     if (!valid)
         return 0;
-    return nsl;
+    return nbtn;
 }
 
 unsigned hb_info::up(unsigned n)

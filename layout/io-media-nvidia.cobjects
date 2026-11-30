@@ -1508,6 +1508,7 @@
 0826c620 src/io-media-nvidia/nv_pci_get.cc
 0826c700 src/io-media-nvidia/nv_pci_dtor.cc
 0826ce60 src/io-media-nvidia/nv_hli_btn_nav.cc
+0826d160 src/io-media-nvidia/nv_hli_btn_select.cc
 08294fc0 $GCC_3_3_QNX_SRC/gcc/libgcc2.c -gcc=q3.3 -libgcc -DL_lshrdi3
 08295020 $GCC_3_3_QNX_SRC/gcc/libgcc2.c -gcc=q3.3 -libgcc -DL_ashldi3
 08295080 $GCC_3_3_QNX_SRC/gcc/libgcc2.c -gcc=q3.3 -libgcc -DL_floatdisf
