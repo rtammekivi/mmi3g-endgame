@@ -1248,8 +1248,7 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   the original base register. The asm splits around 0x8208f46..0x82095e0 are off; check those objects with
   `FN=`/`ADDR=`.
 - Parked in `park/`: `nv_vplay_sel.cc` (`FUN_08206160`), `nv_vplay_find.cc`
-  (`FUN_08207440`) and `nv_vplay_span.cc` (`FUN_08209340`) (path loop register allocation), `nv_vplay_attr.cc`
-  (0x82079a0/0x8207a00: `tst/movt/tst/movt` bool),
+  (`FUN_08207440`) and `nv_vplay_span.cc` (`FUN_08209340`) (path loop register allocation),
   `nv_vplay_load.cc` (`FUN_08209080`: `this+0x33c` kept live), `nv_vplay_spans.cc` (0x8209500/0x8209680: hoisted
   `s - base`). SjLj ctors and seven large functions are left in asm.
 
