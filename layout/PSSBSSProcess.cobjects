@@ -3813,6 +3813,7 @@
 081ab2e0 src/PSSBSSProcess/BssGap_VersionGet.c
 081ab4e8 src/PSSBSSProcess/BssGap_CallVersionGetCB.c
 081ab6e4 src/PSSBSSProcess/BssGap_DoneRegisterEvents.c
+081ab798 src/PSSBSSProcess/BssGap_CallEnabledServicesSetCB.c
 081aba6c src/PSSBSSProcess/BssGap_DoneSupportedServicesGet.c
 081abd74 src/PSSBSSProcess/BssGap_TimeoutLocalAddressGet.c
 081abdb0 src/PSSBSSProcess/BssGap_LocalAddressGet.c
