@@ -68,6 +68,7 @@
 080540fc src/PSSBSSProcess/Phonebook_SetControlMode.c
 08054148 src/PSSBSSProcess/PB_GcfMsgMgr_Call_CloseCB.c
 080587c4 src/PSSBSSProcess/sPhonebook_CreateSysCallName.c
+08059334 src/PSSBSSProcess/PB_PhoneGetSimStateV2_Call.c
 080594e8 src/PSSBSSProcess/PB_Entries_Availability_Event.c
 0805954c src/PSSBSSProcess/sPB_EntriesAvailability_eventDataComposeFunc.c
 080595a4 src/PSSBSSProcess/PB_Availability_EventV2.c
@@ -319,6 +320,8 @@
 08083cb0 src/PSSBSSProcess/sDeviceData_CreateSysCallName.c
 08083ef8 src/PSSBSSProcess/sDD_PhoneReadPbProperty_callDataComposeFunc.c
 0808410c src/PSSBSSProcess/DD_PhoneGetPhonebooks_Call.c
+080847e4 src/PSSBSSProcess/DD_PhoneGetSimStateV2_Call.c
+0808499c src/PSSBSSProcess/DD_PhoneGetLockStateV2_Call.c
 08084b54 src/PSSBSSProcess/DD_Availability_EventV2.c
 08084bb8 src/PSSBSSProcess/sDD_AvailabilityV2_eventDataComposeFunc.c
 08084c40 src/PSSBSSProcess/DD_DownloadedEntries_Event.c
@@ -374,8 +377,10 @@
 08087e3c src/PSSBSSProcess/sDD_PhoneRegisterEvents_respDataDecompFunc.c
 08087ed0 src/PSSBSSProcess/DD_SimuCallstackChanged_Event.c
 08087f50 src/PSSBSSProcess/sDD_SimuCallstackChanged_eventDataComposeFunc.c
+08087ffc src/PSSBSSProcess/DD_PhoneDeletePhonebookEntry_Call.c
 08088124 src/PSSBSSProcess/sDD_PhoneDeletePhonebookEntry_callDataComposeFunc.c
 080881b4 src/PSSBSSProcess/sDD_PhoneDeletePhonebookEntry_respDataDecompFunc.c
+08088248 src/PSSBSSProcess/DD_PhoneDeletePhonebook_Call.c
 0808836c src/PSSBSSProcess/sDD_PhoneDeletePhonebook_callDataComposeFunc.c
 080883e0 src/PSSBSSProcess/sDD_PhoneDeletePhonebook_respDataDecompFunc.c
 08088710 src/PSSBSSProcess/sDD_PhoneEditPhonebookEntry_respDataDecompFunc.c
@@ -450,12 +455,17 @@
 08094efc src/PSSBSSProcess/sSMS_CreateSysCallName.c
 08095c1c src/PSSBSSProcess/sSMS_PhoneRegisterEvents_callDataComposeFunc.c
 08095ce8 src/PSSBSSProcess/sSMS_PhoneRegisterEvents_respDataDecompFunc.c
+08095d7c src/PSSBSSProcess/SMS_PhoneGetSimState_Call.c
+08095f30 src/PSSBSSProcess/SMS_PhoneGetLockState_Call.c
 080960e4 src/PSSBSSProcess/SMS_Availability_Event.c
 0809614c src/PSSBSSProcess/sSMS_Availability_eventDataComposeFunc.c
 080961d4 src/PSSBSSProcess/SMS_Received_Event.c
 08096240 src/PSSBSSProcess/sSMS_Received_eventDataComposeFunc.c
+080962e8 src/PSSBSSProcess/SMS_PhoneReadIMEI_Call.c
 08096428 src/PSSBSSProcess/sSMS_PhoneReadIMEI_respDataDecompFunc.c
+080964f8 src/PSSBSSProcess/SMS_PhoneReadIMSI_Call.c
 08096638 src/PSSBSSProcess/sSMS_PhoneReadIMSI_respDataDecompFunc.c
+08096708 src/PSSBSSProcess/SMS_PhoneReadSIMID_Call.c
 08096848 src/PSSBSSProcess/sSMS_PhoneReadSIMID_respDataDecompFunc.c
 08096aa8 src/PSSBSSProcess/sSMS_PhoneSMSSendPDU_callDataComposeFunc.c
 08096e6c src/PSSBSSProcess/sSMS_PhoneSMSWriteSCA_callDataComposeFunc.c
