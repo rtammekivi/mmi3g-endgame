@@ -90,6 +90,7 @@
 08053018 src/PSSBSSProcess/sPhonebook_ClearMsgQueue.c
 080530f0 src/PSSBSSProcess/sPhonebook_StorageDataV2Reset.c
 08053128 src/PSSBSSProcess/sPhonebook_CheckIncomingFilter.c
+08053174 src/PSSBSSProcess/sPhonebook_GetPhonebookSize.c
 0805350c src/PSSBSSProcess/sPhonebook_PhonebookDataReset.c
 080537a4 src/PSSBSSProcess/sPhonebook_EntryInsertTransaction.c
 08053858 src/PSSBSSProcess/Phonebook_GetControlMode.c
@@ -336,7 +337,6 @@
 08073a44 src/PSSBSSProcess/sOA_OICmplx_DeleteEqual_GcfMsgMgrCB.c
 08073af4 src/PSSBSSProcess/ObjectAccessCore_CmplxType_GetAll.c
 08073c3c src/PSSBSSProcess/ObjectAccessCore_CmplxType_GetFields.c
-08073e2c src/PSSBSSProcess/ObjectAccessCore_CmplxType_GetFields.c
 08073e9c src/PSSBSSProcess/ObjectAccessCore_DevGroup_GetCount.c
 08074134 src/PSSBSSProcess/ObjectAccessCore_DevGroup_GetIDs.c
 08074244 src/PSSBSSProcess/ObjectAccessCore_DevGroup_IsExisting.c
