@@ -2,7 +2,19 @@
 /* asmtree-syms: __gxx_personality_sj0=0x08045c24 _Unwind_SjLj_Register=0x08295200 _Unwind_SjLj_Unregister=0x082952a0 _Unwind_SjLj_Resume=0x082958a0 _ZNSt24__default_alloc_templateILb1ELi0EE10deallocateEPvj=0x08045ac8 */
 #include <vector>
 
-class CNvDescriptor;
+class CNvDescriptor {
+public:
+    unsigned getLength() const __asm__("FUN_08113b40");
+    unsigned char *getData() __asm__("FUN_08113b60");
+};
+
+struct CNvBitReader {
+    CNvBitReader(const unsigned char *p, unsigned len);
+    ~CNvBitReader();
+    unsigned Read(int bits) __asm__("FUN_082318a0");
+    void Skip(int bits) __asm__("FUN_08231960");
+    char d[20];
+};
 
 struct NvDescSubcell {
     unsigned id_ext;
@@ -23,6 +35,23 @@ struct NvDescCell {
 
 extern template class std::vector<NvDescSubcell>;
 extern template class std::vector<NvDescCell>;
+
+struct NvDescSubcellFreq {
+    unsigned id_ext;
+    unsigned freq;
+};
+
+extern template class std::vector<NvDescSubcellFreq>;
+
+struct NvDescCellFreq {
+    unsigned id;
+    unsigned freq;
+    std::vector<NvDescSubcellFreq> subcells;
+};
+
+extern template class std::vector<NvDescCellFreq>;
+
+template<> NvDescSubcellFreq *std::__uninitialized_copy_aux<std::vector<NvDescSubcellFreq>::const_iterator, NvDescSubcellFreq *>(std::vector<NvDescSubcellFreq>::const_iterator, std::vector<NvDescSubcellFreq>::const_iterator, NvDescSubcellFreq *, __false_type);
 
 struct CNvDescriptorListener {
     virtual void l0();
@@ -141,10 +170,37 @@ struct CNvDescriptorParser {
     virtual void v44();
     virtual void v45();
     virtual int ParseCellList(CNvDescriptor *d, std::vector<NvDescCell> *i);
+    virtual int ParseCellFreqLink(CNvDescriptor *d, std::vector<NvDescCellFreq> *i);
     int OnCellFreqLink(CNvDescriptor *d) __asm__("FUN_081be860");
     ft_dp_handler table[256];
     CNvDescriptorListener *listener;
 };
+
+int CNvDescriptorParser::ParseCellFreqLink(CNvDescriptor *const d, std::vector<NvDescCellFreq> *const i)
+{
+    unsigned char *p = d->getData();
+    unsigned len = d->getLength();
+
+    if (len <= 8)
+        return (int)0x8000000a;
+    unsigned k = 2;
+    CNvBitReader br(p + 2, len - 2);
+    while (k < len) {
+        NvDescCellFreq it;
+        it.id = br.Read(16);
+        it.freq = br.Read(32);
+        unsigned sl = br.Read(8);
+        for (unsigned j = 0; j < sl; j += 5) {
+            NvDescSubcellFreq sc;
+            sc.id_ext = br.Read(8);
+            sc.freq = br.Read(32);
+            it.subcells.push_back(sc);
+        }
+        i->push_back(it);
+        k += sl + 7;
+    }
+    return 0;
+}
 
 int CNvDescriptorParser::OnCellFreqLink(CNvDescriptor *const d)
 {
@@ -155,3 +211,11 @@ int CNvDescriptorParser::OnCellFreqLink(CNvDescriptor *const d)
         listener->OnCellList(&info);
     return r;
 }
+
+__asm__(".set _ZN12CNvBitReaderC1EPKhj, FUN_08231840\n"
+        ".set _ZN12CNvBitReaderD1Ev, FUN_08231880\n"
+        ".set _ZNSt6vectorI17NvDescSubcellFreqSaIS0_EE13_M_insert_auxEN9__gnu_cxx17__normal_iteratorIPS0_S2_EERKS0_, FUN_081c3000\n"
+        ".set _ZNSt6vectorI14NvDescCellFreqSaIS0_EE13_M_insert_auxEN9__gnu_cxx17__normal_iteratorIPS0_S2_EERKS0_, FUN_081c9880\n"
+        ".set _ZSt24__uninitialized_copy_auxIN9__gnu_cxx17__normal_iteratorIPK17NvDescSubcellFreqSt6vectorIS2_SaIS2_EEEEPS2_ET0_T_SB_SA_12__false_type, FUN_081c9840\n"
+        ".global FUN_081be460\n"
+        ".set FUN_081be460, _ZN19CNvDescriptorParser17ParseCellFreqLinkEP13CNvDescriptorPSt6vectorI14NvDescCellFreqSaIS3_EE");
