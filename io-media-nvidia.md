@@ -1202,11 +1202,15 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
 - The ATS and DVD-Audio IFO classes (`CAtt_Srpt`, `CAott_Srpt`, `CAtsi`, `CAts_Pgcit`, `CAts_Pgci`, `CSappt`)
   follow the `CTt_Srpt` pattern. In the `CAtt_Srpt`/`CAott_Srpt` loaders the entry stores keep the loop's
   frame-slot loads behind them: the entry arrays sit in an anonymous union (alias set 0).
-- The D1/D0 run at 0x82797a0..0x827f980 are implicit destructors of the `CNvNetDirectory*Command` classes (base
+- The D1/D0 run at 0x82797a0..0x827f980 are implicit destructors of the `CNvNetDirectory*` packet classes (base
   `INvNetDirectoryPacket`, a `basic_string<unsigned short>` at +4, an `INvSerializer`-derived member at +8),
   emitted as linkonce by explicitly instantiating a template that constructs the class (all virtuals inline, so
-  no key function). Parked `park/nv_netdir_cmd_dtor.cc` (0x82797a0): only the derived vptr store is scheduled
-  late; `-fno-strict-aliasing` fixes it but moves the member's vptr store early. The other pairs have other layouts.
+  no key function). `nv_netdir_cmd_dtor.cc` is the `CNvNetDirectoryBasicCommand` pair (0x82797a0): its vptr store
+  issues early only with an empty virtual base in the class (alias set 0); the LSDAs come before the other netdir
+  objects' and are bound with `-lsda=`. The derived pairs (`CNvNetDirectoryCreateTreeRequest` at 0x8279aa0 on) only
+  store the `CNvNetDirectoryBasicCommand` vptr (the derived store is dead), so that class has no virtual base there:
+  with it, the base destructor loads its vptr from the VTT. Something else must give the base's vptr store alias set
+  0 (a member type with a virtual base also makes the class unsafe for alias sets).
 
 ## File read cache, queues, CRC (0x824a000 on)
 
@@ -1399,10 +1403,19 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   each class: a derived class's new virtuals go after the inherited slots, so the layout stays.
 - `nv_netfile_cmd.cc` covers 0x8283c20..0x8284ec0. Left in asm: `CNvNetFileOpenCommand` (0x82830e0..0x8283c20,
   string member) and the linkonce tail (Close, Flush and `INvNetFilePacket` D1/D0, 0x8284ec0..0x8284fc0).
-- Netdir `.text` in C: 0x8276560..0x8276aa0, 0x8278440..0x82785e0, 0x8278800..0x82791c0, 0x8279640..0x82797a0. The
-  `basic_string<unsigned short>` members only need the rep's length (`CNvUString`). Left in asm: EnumDirectory,
-  SharedFolder and FileInfo request/response (0x8276aa0..0x8278440, vectors of strings),
-  FileModificationTimeRequest (0x82785e0, three strings and four words), FindFirstResponse (0x82791c0), and the
-  linkonce D1/D0 run.
+- Netdir `.text` in C: 0x8276560..0x8276aa0 and 0x8277b40..0x82797a0. Packets with vectors use the real
+  `std::vector`/`std::basic_string<unsigned short>` (`nv_netdir_shared_folder.cc`, `nv_netdir_find_first.cc`): the
+  out-of-line `_M_fill_insert`/`erase` (and `_Rep::_M_destroy`, `throw()`) are declared explicit specializations
+  bound by `.set`, so no template code or LSDA is emitted. `INvBuffer` derives from an empty virtual base, which
+  gives its vptr loads alias set 0: a `b` kept in a frame slot is stored ahead of `b->Data()`'s vptr load only then.
+  The deserializers declare `off` right after `p` (frame slot order) and the result word sits in an anonymous union.
+  `CNvNetDirectoryFindEntry`'s temporary in `resize()` destroys its string out of line (the -O0 linkonce copy at
+  0x8062e24); a declared `~basic_string()` specialization gives the call.
+- Parked `park/nv_netdir_enum_dir.cc` (EnumDirectory request/response, 0x8276aa0..0x8277b40, still in asm) and
+  `park/nv_netfile_open_cmd.cc` (`CNvNetFileOpenCommand` Serialize/Deserialize, 0x8283a60): the original adds each
+  offset as `(n + K) + p` with `n` the path length in bytes; written as `p + (n + K)` CSE turns it into `p + n`
+  plus running constants. An inline put taking `(p, n + K)` gives the right adds; left are `this` copied to r4 ahead
+  of the value load into r5 at every put, the `SetSize(n + 28)` sum done in place on `n` (original: into r2, then
+  r5), and the PutUString address in r3 (r7). `const n`, a named size, a free helper and argument orders don't help.
 - `mp4_od_update.c` and `mp4_od_default_desc.cc` (0x8270820..0x8270ec0) are libisomediafile's `ODUpdateCommand.c`
   and a second `DefaultDescriptor.c` copy (the upstream source is MPEGGroup/isobmff).
