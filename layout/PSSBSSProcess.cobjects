@@ -603,7 +603,9 @@
 0808a91c src/PSSBSSProcess/sDeviceData_Common_EvntCB.c
 0808a9f0 src/PSSBSSProcess/sDeviceData_Reset_CtrlCB.c
 0808aa4c src/PSSBSSProcess/sDeviceData_Common_AbortCB.c
+0808aac4 src/PSSBSSProcess/DeviceData_GetSupportedStorages_SysCallResp.c
 0808b0f4 src/PSSBSSProcess/sDeviceData_Download_SysCallCB.c
+0808b308 src/PSSBSSProcess/sDeviceData_SetEventDestination_SysCallCB.c
 0808b518 src/PSSBSSProcess/sDeviceData_PhoneSimState_EvntCB.c
 0808b62c src/PSSBSSProcess/sDeviceData_PhoneLockState_EvntCB.c
 0808b710 src/PSSBSSProcess/sDeviceData_Startup_EvntCB.c
@@ -713,6 +715,9 @@
 08098738 src/PSSBSSProcess/sSMS_Common_RespCB.c
 08098794 src/PSSBSSProcess/sSMS_Reset_CtrlCB.c
 080987f0 src/PSSBSSProcess/sSMS_Common_AbortCB.c
+08098868 src/PSSBSSProcess/SMS_GetAvailableStorages_SysCallResp.c
+08098a6c src/PSSBSSProcess/SMS_GetSupportedStorages_SysCallResp.c
+08098c40 src/PSSBSSProcess/SMS_GetProperties_SysCallResp.c
 08098e40 src/PSSBSSProcess/SMS_Write_SysCallResp.c
 08098ee8 src/PSSBSSProcess/sSMS_Write_SysCallCB.c
 08099020 src/PSSBSSProcess/SMS_WriteSCA_SysCallResp.c
@@ -722,6 +727,7 @@
 0809944c src/PSSBSSProcess/SMS_ReadSCA_SysCallResp.c
 08099548 src/PSSBSSProcess/sSMS_ReadSCA_SysCallCB.c
 080997e8 src/PSSBSSProcess/sSMS_Download_SysCallCB.c
+080999e0 src/PSSBSSProcess/sSMS_SetEventDestination_SysCallCB.c
 08099b98 src/PSSBSSProcess/sSMS_PhoneSimState_EvntCB.c
 08099c7c src/PSSBSSProcess/sSMS_PhoneLockState_EvntCB.c
 08099d60 src/PSSBSSProcess/sSMS_PhoneSMSReceived_EvntCB.c
@@ -803,6 +809,7 @@
 080a13f0 src/PSSBSSProcess/sVCardDyn_BssOppServerPushData_EvntCB.c
 080a1548 src/PSSBSSProcess/sVCardDyn_BssOppServerPushComplete_EvntCB.c
 080a161c src/PSSBSSProcess/sVCardDyn_BssOppServerPushAborted_EvntCB.c
+080a16f8 src/PSSBSSProcess/sVCardDyn_SetEventDest_SysCallCB.c
 080a18b0 src/PSSBSSProcess/sVCardDyn_BssOppPullComplete_EvntCB.c
 080a1b9c src/PSSBSSProcess/sVCardDyn_SetDevGroup_SysCallCB.c
 080a1cf4 src/PSSBSSProcess/sVCardDyn_GetAvailableStorage_SysCallCB.c
@@ -1009,6 +1016,7 @@
 080bfdc4 src/PSSBSSProcess/DA_vcExport_Key_TEL.c
 080bfef0 src/PSSBSSProcess/DA_vcExport_Key_FNAME.c
 080c0048 src/PSSBSSProcess/DA_vcExport_Key_NAME.c
+080c0290 src/PSSBSSProcess/DA_vcExport_Type_PROPERTY.c
 080c094c src/PSSBSSProcess/DA_vcExport_Key_ERROR.c
 080c0a58 src/PSSBSSProcess/DA_vcExport_Type_VCARD.c
 080c0b8c src/PSSBSSProcess/ObjectAccess_enumToStr.c
