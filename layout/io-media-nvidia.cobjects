@@ -619,6 +619,7 @@
 08112300 src/io-media-nvidia/nv_ipc_capture_cb.cc
 081126c0 src/io-media-nvidia/nv_render_mgr_thunks.cc
 08112820 src/io-media-nvidia/nv_video_ipc_queue.cc
+08112ae0 src/io-media-nvidia/nv_video_ipc_dtors.cc
 08112d80 src/io-media-nvidia/nv_hmsf_time.cc
 081135a0 src/io-media-nvidia/nv_obj_factories.cc
 081138a0 src/io-media-nvidia/nv_descriptor.cc
