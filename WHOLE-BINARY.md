@@ -4169,6 +4169,20 @@ and its choices say what the source was.
   (`ustr_to_latin1.cc`).
 - An out-of-line call kept as `jsr` with an `rts` after it, where a plain return would make a sibcall, can be a
   return through a pointer cast (`return 0 == n ? 0 : (T **)alloc(n * sizeof(T *));`, `simple_alloc_ptr.cc`).
+- A row loop that keeps one index register (`add r7,r4` by the stride) and rebuilds each store address from it
+  (`mov r4,r0; add r0,r0; mov.w r2,@(r0,r6)`), with a `dt` counter, had its own index variable (`k += stride;`
+  with `d[k + j]`); `d[i * stride + j]` gives a reduced pointer per column and keeps `i`. A store whose address
+  is computed after the value it stores went through a variable declared at the top (`v = s[j]; if (v > 255) v =
+  255; else if (...) ...; d[k + j] = v;`); a value-returning inline clamp computes the address first
+  (`nv_vp1_clamping.cc`).
+- A clip whose bound constant is loaded ahead of the first test (`mov.w 255,r3` before `cmp/pz`) and compared with
+  the unclipped value took the bound as an inline parameter (`clip(v, 255)` with `if (v > max) t = max;`).
+- A destination addressed as `d + x` (`mov r6,r3; add r7,r3`) where `d[y * 8 + x]` gives `x + d` is a 2-D array
+  parameter, `unsigned char (*d)[8]` with `d[y][x]`; a byte store of an `int` variable set to 128 loads the
+  constant as `mov.w 0x80` instead of `mov #-128` (`nv_pred8.cc`).
+- Callee-saved registers of loop counters that come out permuted across several loops follow the source variables:
+  loop.c reuses one pseudo per variable for every loop that counts with it, so the later loops counting with `j`
+  instead of `i` move the allocation (`Idct8x8` in `nv_h264dec_transform.cc`; `nv_pred8.cc` sums with `x`/`y`).
 
 ## 9. Changing a function in a binary that is still partly asm
 
