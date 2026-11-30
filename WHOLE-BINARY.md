@@ -496,6 +496,10 @@ the old-SDK one (test-dev-nvram, ipc-test).
      base address that must lose to another (`out+0x37c` vs `out+0x3bc`) needs a longer life, for example its
      zero stores placed last. `sched2` moves those stores back up because they only depend on a callee-saved
      register.
+   - In a run of field stores, the order in the asm is not the source order. When the odd ones out (`p->self = p`,
+     a byte, a `1` among zeros) land in the wrong place, try every source position for just those one or two
+     stores. That is a few dozen compiles (dconn_Open: `open = 1` last; dproto_Init: `self = h` first;
+     Psc_ClearFrame: the byte store second).
    - A parameter's first copy is scheduled after the sets of locals declared before it. In `sss_close`, `mov #0,r9`
      (`int ret = SSS_OK;`) comes above `mov r4,r8` only with a `void *handle` parameter and a local
      `SSS *sss = handle;` declared after `ret`.

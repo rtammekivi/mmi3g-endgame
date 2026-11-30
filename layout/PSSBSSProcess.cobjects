@@ -192,6 +192,7 @@
 08067868 src/PSSBSSProcess/sDataAccess_Common_EvntCB.c
 08069660 src/PSSBSSProcess/DataAccess_HandleVCardParser.c
 08069fd4 src/PSSBSSProcess/DataAccess_PDIParser_DeInit.c
+0806ae70 src/PSSBSSProcess/DataAccess_Trace.c
 0806aef8 src/PSSBSSProcess/DataAccess_FreeBuf.c
 0806b0e8 src/PSSBSSProcess/sObjectAccess_Reset_CtrlCB.c
 0806b144 src/PSSBSSProcess/sObjectAccess_ObjectAccess_SysCallCB.c
@@ -309,6 +310,7 @@
 0807a330 src/PSSBSSProcess/ObjectAccessCore_GetStatus.c
 0807a470 src/PSSBSSProcess/ObjectAccessCore_SetCallback.c
 0807b844 src/PSSBSSProcess/DD_GcfMsgMgr_Event_StartupCB.c
+0807b89c src/PSSBSSProcess/DeviceData_IsValidAddress.c .rodata=08288634
 0807b8e4 src/PSSBSSProcess/sDeviceData_DeleteMsgQueueData.c
 0807b964 src/PSSBSSProcess/sDeviceData_ClearMsgQueue.c
 0807ba30 src/PSSBSSProcess/DeviceData_GetControlMode.c
@@ -614,6 +616,7 @@
 080a63b4 src/PSSBSSProcess/DataBase_GetDb.c
 080a6438 src/PSSBSSProcess/DataBase_FreeResult.c
 080aabc0 src/PSSBSSProcess/DataBase_AbortPluginExec.c
+080abd10 src/PSSBSSProcess/DataBase_Stop.c
 080ae478 src/PSSBSSProcess/dconn_Open.c
 080ae4c0 src/PSSBSSProcess/dconn_Close.c
 080ae4f8 src/PSSBSSProcess/dproto_Init.c
@@ -626,8 +629,11 @@
 080aeb86 src/PSSBSSProcess/rawlp_Write.c
 080aeba8 src/PSSBSSProcess/rawlp_Receive.c
 080aec88 src/PSSBSSProcess/dproto_MemCompare.c
+080af114 src/PSSBSSProcess/dproto_TrimLen.c
+080af360 src/PSSBSSProcess/dproto_NewItem.c
 080b1bb4 src/PSSBSSProcess/smlp_InitOps.c
 080b1bf8 src/PSSBSSProcess/smlp_SetMode.c
+080b1dcc src/PSSBSSProcess/smlp_Start.c
 080b1e18 src/PSSBSSProcess/smlp_FindEntry.c
 080b1f8c src/PSSBSSProcess/smlp_Forward.c
 080b39ec src/PSSBSSProcess/smlt_GetUserData.c
@@ -3085,6 +3091,7 @@
 08199a70 src/PSSBSSProcess/Iphone_IndService.c
 08199afc src/PSSBSSProcess/Iphone_IndBattChg.c
 08199b50 src/PSSBSSProcess/Iphone_IndSignal.c
+08199bd8 src/PSSBSSProcess/Iphone_IndLineId.c
 08199c18 src/PSSBSSProcess/Iphone_IndCallHeld.c
 08199ce8 src/PSSBSSProcess/Iphone_InitSeqDone.c
 08199dd4 src/PSSBSSProcess/Iphone_SlcDone.c
@@ -3422,6 +3429,7 @@
 081b1574 src/PSSBSSProcess/BssGap_TimeoutHCIClose.c
 081b15ec src/PSSBSSProcess/BssGap_TimeoutSendHCICommand.c
 081b16dc src/PSSBSSProcess/BssGap_BusySendHCICommand.c
+081b1b78 src/PSSBSSProcess/BssGap_FindName.c
 081b20dc src/PSSBSSProcess/BssGap_TimeoutOpen.c
 081b2354 src/PSSBSSProcess/BssGap_EvntServiceListChanged.c
 081b2c64 src/PSSBSSProcess/BssGap_EvntServiceDisconnect.c
@@ -3762,6 +3770,7 @@
 081d7c10 src/PSSBSSProcess/a2dp_open.c
 081d7c7c src/PSSBSSProcess/a2dp_close.c
 081d7fac src/PSSBSSProcess/io_findNode.c
+081d7fe4 src/PSSBSSProcess/io_nextComponent.c
 081d8018 src/PSSBSSProcess/io_open.c
 081d8098 src/PSSBSSProcess/io_close.c
 081d80c0 src/PSSBSSProcess/io_write.c

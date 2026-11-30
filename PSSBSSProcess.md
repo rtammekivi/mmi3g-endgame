@@ -1087,3 +1087,22 @@ noted. Halfword and line counts are the size of the difference.
   `zero` local r10 and the `inst + 64` base r11, and reloads `mov #0,r10` in the io_write-failed branch. A `zero`
   local (without one the shape is far off), a separate zero for the second branch, other `zero` placements and a
   `fail` flag tried.
+- rawlp_Init (080aeae8, C in out/wip/pss2): 17 halfwords, the original copies `h` to r2 before the NULL test and
+  stores `self` through that copy, computing the `name` address in r3. A `p = h` local in every placement, a `void *`
+  parameter, `strcpy(h->name, "")`, `memset` and other store orders tried.
+- smlp_Deinit (080b1cc8) and smlp_Close (080b1d84), C in out/wip/pss2: 5 halfwords each, the original copies `h` to
+  r8 after loading `h->self` (in the second block), ours at entry. Nested if/ret shapes, a `void *` parameter with a
+  typed local (also assigned after the NULL test), `self` field types and both compare orders tried.
+- RcCtrl_EnumLookup (08102ae8, C in out/wip/pss2): 19+ halfwords, the original keeps `ret` in r0 and tests the loop
+  as `(e->value != 0) & ret` (`negc`/`and`), ours normalizes `ret` or keeps it in r3. `int`/`_Bool`/`unsigned char`
+  `ret`, `&&`/`&`, early returns and nested NULL tests tried.
+- bt_authPending (081f0cfc, C in out/wip/pss2): 22 halfwords, the original adds 0x20d8 to `&bt_glob` in a register
+  and keeps `ret` in r0; ours folds the address into one constant and keeps `ret` in r3. Early returns, a `ret`
+  local, a `switch`, a `struct bt_glob *` local and a cast struct pointer tried.
+- rf_fcsCheck (08229cd0, C in out/wip/pss2): 12 halfwords, register allocation only: the original keeps `f` in r0,
+  so one 0xff register serves both the `f` start value and the `len--` end test. Ours puts the 0xff in r2 and `f` in
+  r3. Casts on the index, `unsigned char *p`, a table pointer local, the return type and the result written as
+  `if`/`?:` tried.
+- obapp_append (08223fa0, C in out/wip/pss2): 23 halfwords, the original loads `*pos` before the stack argument `n`
+  and zero-extends the clamped length only after the `cmp/gt`; ours extends `n` first. An `int room` local,
+  `?:` into an `unsigned short`, recomputing `max - *pos` and an `int len` with casts at the uses tried.
