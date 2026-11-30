@@ -244,6 +244,7 @@
 0805fbe8 src/PSSBSSProcess/sPhonebook_SetProfile_SysCallCB.c
 0805fd4c src/PSSBSSProcess/sPhonebook_PhoneCallList_EvntCB.c
 0805fe6c src/PSSBSSProcess/DataCtrl_DeInit.c
+0805ff84 src/PSSBSSProcess/DataCtrl_Init.c
 08060ae0 src/PSSBSSProcess/DataCtrl_enumFromStr.c
 08060b40 src/PSSBSSProcess/DataCtrl_enumToStr.c
 08060b7c src/PSSBSSProcess/DataCtrl_enumStr.c
