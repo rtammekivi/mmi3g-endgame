@@ -1408,6 +1408,7 @@
 08261840 src/io-media-nvidia/nv_sprm_proxy.cc
 08266d40 src/io-media-nvidia/nv_gprm_regs.cc
 082671e0 src/io-media-nvidia/nv_vtsm_pgci_ut.cc .gcc_except_table=0837f3f0
+08267580 src/io-media-nvidia/nv_vtsi_mat.cc .gcc_except_table=0837f404
 08267920 src/io-media-nvidia/nv_vtsi.cc
 0826a7a0 src/io-media-nvidia/nv_pgc_info.cc
 0826aee0 src/io-media-nvidia/nv_pgc_angle_next.cc
