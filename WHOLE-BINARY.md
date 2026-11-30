@@ -3287,6 +3287,27 @@ section 5 hold the earlier ones.
   the same branch with the operands kept in source order (dproto_Convert). Two equality tests on the switch value
   that `bt` to their bodies, then a `bra` past them, are a `switch` with those two cases, not an `if`/`else if`
   chain (dsdk_Thread).
+- A `switch` that ours lowers to bit tests (`shld`, `tst` against a mask) where the original has a jump table has
+  more distinct targets: 3.4 uses bit tests for up to three targets over at least six values, so split one shared
+  body (`case 0: case 1:` and `case 9:` with their own `value = s_OK; break;`; crossjump merges them again).
+- A `case 0:` written next to `default:` is dropped and the table starts at 1 (`add #-1`). A table from 0 whose entry
+  0 is the default target needs `case 0:` with its own body; `case 0: unknown: ...; break; default: goto unknown;`
+  gives the same table with one copy of the body, which also lowers the refs of the variables it sets
+  (sDataAccess_ProtocolCallback's vendor switch, where per-case copies put `version` above `m` in allocation).
+- A field load that sched2 moves up between two stores into another struct (`mov.l @(8,r3),r4` after the first of
+  three stores) means the later stores have another alias set: `long` fields where the first is `int`.
+- A load from a parameter-derived pointer that stays behind stores into a frame struct (`m->protocol` loaded in the
+  `jsr` slot after the `cmd` stores) needs a pointer whose base alias analysis does not know: a local set twice
+  (`struct DataAccess *m = 0; ... m = cbParam;`). A pointer copied once from a parameter keeps the argument base,
+  which never aliases the frame, and the load is scheduled first.
+- Stores through a pointer local (`struct VCardRecv *r = &m->recv; r->f04 = 0; ...`) stay ahead of a following
+  `m->opp.flags` read-modify-write; written as `m->recv.f04`, the field references of one object are told apart and
+  the flags load moves up.
+- A spill slot gets a fresh alias set, so sched2 moves its stores freely; a frame store the original keeps behind a
+  store through a pointer is a real stack variable, not a spilled pseudo (VCard_GcfMsgMgr_Call_OpenCB, parked).
+- The inlined 0/1 helper's `mov r1,r5; subc r1,r5; add #1,r5` (ours `subc r5,r5`) is local-alloc tying the flag
+  pseudo to the argument variable; a use of that variable in the other arm of the following `if` (an empty
+  `__asm__ ("" : : "r" (type))` in the error arm) keeps them apart (sDataAccess_ProtocolCallback).
 
 ### QNX GCC 2.95 `-O1` (QNX MME code: mme-becker, iofs-pfs)
 
@@ -4136,6 +4157,32 @@ and its choices say what the source was.
   `inline virtual ~ICallback();` in the class and defined after the other inline definitions (`demux_mp4_dtor.cc`).
 - A member's fields addressed from the member's own start, with that base reused (`this + 0x578` kept in the frame),
   come from the member's inline destructor, not from the enclosing destructor's body (`demux_asf_dtor.cc`).
+- In SjLj functions the parameters live in frame slots (they cross the setjmp), so a value tested and then passed
+  on is reused in its register only through reload inheritance, which stops at labels: the call must be on the
+  fall-through arm of the test. `if (n == -1) {...} else f(c, n);` reloads `c` and `n` from the frame where
+  `if (n != -1) f(c, n); else {...}` keeps the test registers. Values that must stay in registers across a loop
+  are locals or inline-function parameters, which are set after the setjmp (`nv_uni_ctor_utf16.cc`).
+- `not rN,rM; cmp/pz rM` on a status is the store-flag form of `r >= 0` coming through an inline `bool` predicate;
+  `__builtin_expect(ok(r), 1)` keeps the success arm on the fall-through path (`nv_uni_parse_num.cc`).
+- A `std::string` char appended with `replace(end, end, 1, c)` is `push_back`; QNX's `operator+=(char)` calls
+  `append(1, c)` instead. An `if`'s arms that come out swapped are fixed by inverting the test
+  (`ustr_to_latin1.cc`).
+- An out-of-line call kept as `jsr` with an `rts` after it, where a plain return would make a sibcall, can be a
+  return through a pointer cast (`return 0 == n ? 0 : (T **)alloc(n * sizeof(T *));`, `simple_alloc_ptr.cc`).
+- A row loop that keeps one index register (`add r7,r4` by the stride) and rebuilds each store address from it
+  (`mov r4,r0; add r0,r0; mov.w r2,@(r0,r6)`), with a `dt` counter, had its own index variable (`k += stride;`
+  with `d[k + j]`); `d[i * stride + j]` gives a reduced pointer per column and keeps `i`. A store whose address
+  is computed after the value it stores went through a variable declared at the top (`v = s[j]; if (v > 255) v =
+  255; else if (...) ...; d[k + j] = v;`); a value-returning inline clamp computes the address first
+  (`nv_vp1_clamping.cc`).
+- A clip whose bound constant is loaded ahead of the first test (`mov.w 255,r3` before `cmp/pz`) and compared with
+  the unclipped value took the bound as an inline parameter (`clip(v, 255)` with `if (v > max) t = max;`).
+- A destination addressed as `d + x` (`mov r6,r3; add r7,r3`) where `d[y * 8 + x]` gives `x + d` is a 2-D array
+  parameter, `unsigned char (*d)[8]` with `d[y][x]`; a byte store of an `int` variable set to 128 loads the
+  constant as `mov.w 0x80` instead of `mov #-128` (`nv_pred8.cc`).
+- Callee-saved registers of loop counters that come out permuted across several loops follow the source variables:
+  loop.c reuses one pseudo per variable for every loop that counts with it, so the later loops counting with `j`
+  instead of `i` move the allocation (`Idct8x8` in `nv_h264dec_transform.cc`; `nv_pred8.cc` sums with `x`/`y`).
 
 ## 9. Changing a function in a binary that is still partly asm
 

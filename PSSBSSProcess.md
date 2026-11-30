@@ -108,6 +108,13 @@ noted. Halfword and line counts are the size of the difference.
   (frame 120, not 116). The bottom test `(ret ^ 1) & (count > i)` is computed bitwise in the original; ours splits
   it with `cmp/pl`, and `_Bool ret` with `!ret & ...` stops the rotation. `do`/`while`, `&&`, declaration orders and a
   cast `&str` tried.
+- VCard_GcfMsgMgr_Call_OpenCB (0804cc18, C in out/wip/pss-low12, sVCard_Open inlined): 3 halfwords in state 7, where
+  the original stores `ret = 1` (frame + 8) after the `flags |= 1` store and ours before it. Our `ret` is a spilled
+  pseudo, whose slot gets a fresh alias set and is scheduled freely; the original's slot is ordered after the flags
+  store, so it is a real stack variable. Frame: `result` at 0, the `address` parameter at 4, `ret` at 8. A `ret`
+  through `int *` or an `{address, result}` parameter struct moves `result` behind them (192 halfwords); swapped
+  statements and an `opp` pointer tried. The cases are in source order 1, 2, 4..7, 3, 8, case 1's OPP arm stores
+  through `&m->recv`, and case 3 sets `state = 0` after its call.
 - DmlMgr_GcfMsgMgr_SysCallRegisterDmlServiceCB (0804a364, C in out/wip/pss-low10, both helpers inlined): the
   vendor-table helper matches (non-`const` table); in sDmlMgr_InsertDmlService the original spills `ret` to the frame
   and keeps `freeSvc` in r12, ours the reverse (`ret` 10 uses over 306 insns, `freeSvc` 5 over 106). `(ret == 1) & (k

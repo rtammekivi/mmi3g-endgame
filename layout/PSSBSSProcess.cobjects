@@ -269,6 +269,7 @@
 08062a94 src/PSSBSSProcess/sDataAccess_ProtocolOpen.c
 08062b4c src/PSSBSSProcess/sDataAccess_ProtocolClose.c
 08062b94 src/PSSBSSProcess/sDataAccess_ProtocolProcess.c
+08062fa0 src/PSSBSSProcess/sDataAccess_ProtocolCallback.c
 080635d0 src/PSSBSSProcess/DataAccess_AllocParseBuf.c
 08063740 src/PSSBSSProcess/DataAccess_VCardParserInit.c
 0806388c src/PSSBSSProcess/DataAccess_VCardParserDeInit.c
