@@ -48,6 +48,7 @@
 080aa4c0 src/mme-becker/mp4_meta.c .rodata=081ea3f4 .data=0822547c -gcc=2.95 -qnx -fno-delayed-branch
 080ac660 src/mme-becker/mp4_tracks.c .rodata=081ea574 -gcc=2.95 -qnx -fno-delayed-branch
 080b1220 src/mme-becker/mp4_channel.c -gcc=2.95 -qnx -fno-delayed-branch
+080b1b60 src/mme-becker/mp4_channels_data.c .rodata=081ea90c -gcc=2.95 -qnx -fno-delayed-branch -ftest-coverage
 080b4640 src/mme-becker/mp4_output_read.c .rodata=081ea96c -gcc=2.95 -qnx -fno-delayed-branch -ftest-coverage
 080b6880 src/mme-becker/mp4_seek.c .rodata=081ea9d8 -gcc=2.95 -qnx -fno-delayed-branch -ftest-coverage
 080b9c00 src/mme-becker/mp4_control.c .rodata=081eaaf0 .data=08225568 -gcc=2.95 -qnx -fno-delayed-branch

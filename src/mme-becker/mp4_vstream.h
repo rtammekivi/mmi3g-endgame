@@ -85,7 +85,7 @@ struct mp4_priv {
     void *file;
     char pada8[0xc0 - 0xa8];
     int64_t duration;
-    char padc8[0xd0 - 0xc8];
+    int64_t fc8;
     uint64_t timescale;
     struct mp4_trk *trk;
     int *fdc;

@@ -919,6 +919,10 @@ the old-SDK one (test-dev-nvram, ipc-test).
    - 2.95 `-O0`: `p[1] * 256 * 256` rather than `<<` gives an extra register copy before `shll8`/`shll16`, and `p[4] *
      256 * 256 * 256 * 256` folds to a constant 0 that is still added, where `<< 32` keeps a `shld`; `f(p) - f(p) / 60
      * 60` calls `f` twice where `%` would reuse one value.
+   - 2.95 `-O0` far branches (`mov.l r13,@-r15; mov.w; braf r13; mov.l @r15+,r13`): a conditional branch split into
+     an inverted short branch around one gets no barrier, so the label after it is not 32-byte aligned. An aligned
+     label after a `braf` means a real jump plus barrier, such as the then-jump of an empty-then `if (a != b) { } else
+     { ... }`; later conditional branches to the same far target reuse that `braf` (getOutputChannelsData).
    - 2.95 `-O0`: a `getopt` switch ending `case 'q': quiet = 1; default: break;` sends the jump table's out-of-range
      branch to `q`'s `break` jump (unaligned, before the padding) and the other cases' `break`s to the aligned end of
      the switch. A trailing `default:` of its own, `continue`, or no default each move a label.
