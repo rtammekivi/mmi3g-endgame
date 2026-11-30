@@ -73,6 +73,10 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
 - The mediafs code (0x8046000-0x804a840) is QNX's GCC 2.95 at `-O1` (`-gcc=2.95 -O1`), `struct mfs` in
   `src/io-media-nvidia/mediafs/mediafs.h`.
 
+- `nv_uni` members inline as `std::basic_string<unsigned short>` (`nv_str3_item_ctor.cc`): its default constructor
+  takes `_S_empty_rep_storage` at 0x83807e8, `std::string`'s is the import at 0x83805e8; the copy constructor
+  `nv_uni(const nv_uni &, int = -1)` is `FUN_080b7040`.
+
 ## Parked
 
 - `MmSetInputPosition` (0x8086440, `src/io-media-nvidia/park/mm_set_input_position.c`, `-gcc=2.95 -O2`): 9 lines,

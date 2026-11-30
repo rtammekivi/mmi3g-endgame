@@ -4277,6 +4277,18 @@ and its choices say what the source was.
 - The link lays out `.gcc_except_table` in cobjects order. A function whose LSDA sits before LSDAs of functions
   earlier in `.text` (a linkonce emitted at the top of its unit) can't be its own object: its LSDA lands after
   theirs, the asm copy at its address stays, and the data grows.
+  `-lsda=<function>=d_<address>,...` is the way out for whole units too: an object whose own LSDA address is fine
+  but whose dropped linkonce functions leave tables behind (two 6-byte `ff ff 03 02 00 00` LSDAs of inline base
+  dtors) binds all its functions to the asm tables instead. The `<function>` is the label in the `.s` after a
+  `-linkonce=a=b` rename; thunks in other kept sections still name the old symbol, so keep a function that has
+  thunks under its own name and alias it with a `.set FUN_<address>, <mangled>` placed before the first function.
+- GCC 3.3 gives every overrider of a virtual from a secondary non-virtual base its own slot in the primary vtable:
+  a class `C : I1, Impl, I2` that implements three of `I2`'s functions has three
+  more primary slots than one that implements none. Count the slots from the offset of the next secondary vptr
+  (`add #72`) and move functions between "declared in `I1`" and "overrides `I2`" until it fits.
+- QNX's `std::list` gets its header node from `operator new` (`_Znwj(node size)`, then `next = prev = node`) and
+  its constructor's allocator temporary takes a stack word; a hand-rolled `new Node` list gives the same stores
+  in a 4-byte smaller frame.
 
 ## 9. Changing a function in a binary that is still partly asm
 
