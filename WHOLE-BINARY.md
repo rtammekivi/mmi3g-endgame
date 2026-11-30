@@ -3479,6 +3479,17 @@ section 5 hold the earlier ones.
   (Ecall_Process). A scalar local at a fixed frame offset (`@(20,r14)`) never conflicts with a struct field
   under `-fstrict-aliasing` (`fixed_scalar_and_varying_struct_p`); an array local (`void *ping[1]`) of the
   field's type does (AC75_Process).
+- A fallthrough-looking switch whose cases enter one chain of stores stepped by `add #1,r0` (`mov.w K,r0` per
+  entry, then `mov.b r1,@(r0,r3); add #1,r0; ...`) is every case written out in full without fallthrough (`case 0:
+  st[0..6] = 0xff; break; case 1: st[1..6] = 0xff; break; ...`): postreload's move2add turns each case's address
+  loads into increments, then crossjumping merges the common tails. A real fallthrough keeps a `mov.w` per store,
+  since move2add stops at labels (Psc_Process).
+- Switch cases that each keep their own load-and-test of a status byte and share only the code after it use the
+  per-case constants directly (`psc_seq3->cmd`, `Psc_RunStep(d, job, psc_seq3)`); a shared `tab = psc_seq3;`
+  local makes the case heads identical and crossjumping folds them into one test reached by `bra`. sched2 still
+  hoists the table load above the test in most cases (Psc_Process).
+- A compare whose taken branch goes straight to the join (`cmp/eq #1,r0; bt.s out` before `cmp/eq #2,r0`) is an
+  empty `else if (x == 1) ;` arm: nothing removes the test (Psc_Process).
 
 ### QNX GCC 2.95 `-O1` (QNX MME code: mme-becker, iofs-pfs)
 
