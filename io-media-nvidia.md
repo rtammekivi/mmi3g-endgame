@@ -452,8 +452,11 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   (LayerAcquire, ~700 lines) not tried.
   `FUN_08111f20` (SwitchSource, `park/nv_ipc_switch_source.cc`): the original reloads `busy` (0xe0) after the
   `c.pal` block and keeps a dead `c.x0` store; `FUN_081121c0` (Zoom, `park/nv_ipc_zoom.cc`): call-saved registers
-  permuted. `FUN_081126c0` (singleton tcf) hides this-4 thunks with an unfilled delay slot that need the real
-  multiple-inheritance hierarchy (secondary vtable 0x82b13ac); left in asm.
+  permuted. The unit's linkonce tail (0x81126c0-0x8112d80: render manager tcf, inline dtors, `-4` thunks, the
+  `CNvQueue<NvVideoIpcPacket>` ctor/dtor and `CNvWorkerThread<NvVideoIpcPacket, 32>` D1/D0) matches as plain C
+  functions plus templates (`nv_render_mgr_thunks.cc`, `nv_video_ipc_queue.cc`, `nv_video_ipc_dtors.cc`). Still
+  asm: `CNvVideoIpcThread` (`CNvWorkerThread` at +4, private) C2/C1 0x810f420/0x810fa40 and D2/D1/D0 from
+  0x8110060 (members at 0x94-0x1e0 inlined).
 - CNvAsfParser (`nv_asf_parser*.cc`, `nv_asf_type_data.cc`): stream +0, state +4, pos +8, callback +16/+20, buf/size
   +24/+28, cur +36, data start +64, packet flags/min/max 0x108-0x110. GUIDs are `d_082b1ea3 + 1 + 16 * i`; two compares
   against neighbouring GUIDs need separate `.set` symbols or GCC shares one base. Parked in
@@ -855,6 +858,14 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   its linkonce text went to the end. ld cannot put a later object's table first, so the two tables stay in the asm
   and `-lsda=<function>=d_<address>,...` (`tools/bind_lsda.py`) drops the object's `.gcc_except_table` and binds
   the functions' LSDA words to them.
+- The other demux classes follow the same pair of sources (`demux_<fmt>_ctor.cc`, `demux_<fmt>_dtor.cc`, done for
+  SBC, WAV, MP3, DTS, CDDA, AC3): only the members after the ICallback (+0x80) differ. `CBuffersHeap::ICallback`
+  (DTS, AC3, MP3) or `CBuffersFixed::ICallback`; `CNvStreamDevice(int)` at +0x88 (C1 0x81986a0, takes a mode it
+  ignores: 1 in SBC/WAV, 0 in MP3), `FqEv`, `CNvSectorFile` (CDDA), `NvPtr`, plain ints set by mem-initializers.
+  Read the primary vptr off D1, `_ZTT` from C1's `VTT+4` literal, `Notify` from the last D0 thunk. MP3's
+  0x1dc pointer is `+28` of a member struct at 0x1c0 whose inline dtor frees it (`delete[]`, no call-site
+  store). Left: MPG-TS and MPG-PS (`INvTransportParserCallback` at +0x80 and a second ICallback; MPG-TS has no
+  vcall dtor thunk), MP4 (`NvEsDmx`, `CNv3gpParser::ICallback`), AVI and ASF.
 
 ## CNvSocket (0x816dde0 on)
 

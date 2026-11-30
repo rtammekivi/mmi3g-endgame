@@ -4074,6 +4074,17 @@ and its choices say what the source was.
   firmware copies by declaring explicit specializations and `.set`ting their mangled names: the object then emits
   neither the template code nor its LSDA. The same works for an inline callee the original calls out of line,
   e.g. a temporary's `~basic_string()` (`nv_netdir_find_first.cc`).
+- A field past the displacement range addressed from a base that isn't the usual split (`mov.w 0x1c0` and
+  `@(28,r0)` for 0x1dc, where GCC picks 0x1bc and `@(32)`) belongs to a member struct at that base
+  (`demux_mp3_ctor.cc`). A dead argument register load before a member constructor call (`mov #1,r5` for a C1
+  that only uses `this`) is a constructor argument it ignores (`CNvStreamDevice(int)`).
+- An explicitly instantiated template constructor or destructor emits both clones (C1/C2, D1/D2), and the
+  dropped clone's LSDA stays in `.gcc_except_table`. To emit only C1 and D1, instantiate a template user instead:
+  a placement `new (p, 0) T(n)` through an `operator new(unsigned, void *, int)` without `throw()` and an explicit
+  `q->~T()`, each in its own explicitly instantiated function template (`nv_video_ipc_queue.cc`).
+- With `-nopad`, a `.text` that ends short of 32 bytes before the object's kept linkonce sections is followed by
+  zeros where the firmware has nops: end the `.text` functions with `__asm__("\t.text\n\t.p2align 5")`
+  (`nv_video_ipc_dtors.cc`).
 
 ## 9. Changing a function in a binary that is still partly asm
 
