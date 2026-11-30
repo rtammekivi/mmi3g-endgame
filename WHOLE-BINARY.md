@@ -2992,6 +2992,11 @@ section 5 hold the earlier ones.
   shares one `__sdivsi3_i4` and keeps `x` in the call-clobbered register, where `x / y * y != x` forms swap the
   operands; `if ((flags & 2) || (rc = f()) != 0)` keeps the skipped call's branch on the `rc != 0` path, which an
   `rc = 0; if (!(flags & 2)) rc = f(); if (rc != 0)` threads to the `rc == 0` exit (mpega_parser_start).
+- A four-character code assembled at run time (a pool word such as `0x4e550000` or-ed with `mov #77; shll8`, or
+  `0x42000000 | 79 << 16 | 79 << 8 | 76`) is a macro over a string literal, `((s)[0] << 24 | (s)[1] << 16 |
+  (s)[2] << 8 | (s)[3])`: the string indexes expand to separate constants that are combined in RTL, not folded.
+  cse keeps the shared prefix (`NUM\0`) as a pseudo and builds `NUM4`/`NUM8` from it, so a slot holding `NUM\0`
+  that is or-ed with `'8'` and stored back is that intermediate, not a variable (wma9_meta_build).
 
 - io-media-nvidia's io-media core (attribute nodes, object registry, ctrlpnt/graph registration) is also 2.95 `-O1`,
   with a frame pointer: `n = i + 4 + (i >> 2)` shifts first and copies `i` last; `i + (i >> 2) + 4` and the other

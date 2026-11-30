@@ -296,6 +296,15 @@ cobjects. "N/M off" counts differing halfwords of the function's M.
   and the switch: combine knows a `mov.w` result is sign-extended, so the `exts.w` needs a source that is not a
   load in the same block. An inline helper returning `short`, `({ short f = ...; f; })` and `?:` forms with
   short arms (`p != NULL ? (short)fmt->format : (short)0`; the test folds or stays) fold too.
+- wma9_meta_build (08081ee0, 1131/1264 off, `src/mme-becker/near/wma9_meta_build.c`, own TU with
+  `.rodata=081dcd20`, -O2 `-fno-function-cse`; "Duration" is `s_081dc930`, the alias table the unlabelled
+  `d_082250fc+4`): ASF header through a `wm_cache` and `WMA_ParseAsfHeader`, the TrackCount..Channels and Protected
+  tags, the content description strings through `wma9_memdup`, then the extended descriptors with the ASF type
+  switch and the nine-entry alias table. The `NUM\0` value spilled at 0x5b8 and or-ed with `'4'`/`'8'` is cse's
+  intermediate of `FCC("NUM4")`/`FCC("NUM8")` with `#define FCC(s) ((s)[0] << 24 | (s)[1] << 16 | (s)[2] << 8 |
+  (s)[3])` (also `WMAA` and `BOOL`; the plain pool constants `TXT2`, `BINA`, `NUM2..8` are literals). Left: the
+  original keeps `meta` spilled at 0x5b4, the literal 4 in r8 and `NUM4` in r13; ours keeps `meta` in r13. A
+  `volatile` meta and declaration orders were worse.
 - wma9_file_get_data (0807fde0, myWMAFileCBGetData, 4/304 off, after `wma9_parser.c`, whose `.rodata` its strings
   follow; `src/mme-becker/near/wma9_file_get_data.c`): only the "couldn't read" AoLog loads `mov r0,r7` (the read
   result) first, ours last. A local for the result (`unsigned`, `int64_t`), `int`/`unsigned` read2 return types,
@@ -347,7 +356,7 @@ cobjects. "N/M off" counts differing halfwords of the function's M.
   original's slot order (`&type` 0x40, i 0x44). Left: the original keeps i in r8 (CSEd with the zero inits of k
   and len), ours r9, and the literal pools land elsewhere. A `pt = &type` local, `while` with `i++` in the calls
   and moving the zero-initialized declarations were worse.
-- Not tried: `stream_reader` NextBuffer (08077fa0), 08081ee0 and
+- Not tried: `stream_reader` NextBuffer (08077fa0) and
   the mp3 parser; mpega 0810b9e0 and 0810c520; plss_mediafsdir
   (081115a0), FUN_08115f20 and FUN_0811e5e0.
 
