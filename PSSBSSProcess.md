@@ -129,6 +129,11 @@ noted. Halfword and line counts are the size of the difference.
   only the toStr arm differs: the original sets `ret = 1` there again, ours knows it is still 1 and drops it.
   `(ret = BssOppclient_toStr(...)) == 1` keeps the call result in `ret` instead (`mov r0,r9`); `int ret = 1;` and
   the init inside the else are further off.
+- DA_vcExport_Key_ORG (080bef64, C in out/wip/pss-mid6): 2-5 values (`num < 2` errors but still emits the line,
+  each Get past the second guarded by `num > i`, each later value appended only when non-empty). The original sets
+  `ret = 1` again in the parser test's slot and the GetNum arm and loads a fresh `mov #1` for the `num` compare, so
+  its CSE does not know `ret` is 1 there; with `ret = 1;` before the tests ours reuses it, without it the head
+  changes. DA_vcExport_Key_SOUND (080bfa88) and Type_PROPERTY (080c0290) are not started.
 - fbusl2cTransport_Close (080c19c4, 31 halfwords) and fbusTransport_Close (080c2820, same body at 0x58/0x364/0x8e0):
   the original sets `ret = 4` in a delay slot, then branches over an out-of-line `return 3` block that the failing
   close call jumps back to. Early returns, a single `ret`, nested ifs and a `for (;;)` with breaks all lay it out
