@@ -1205,3 +1205,10 @@ noted. Halfword and line counts are the size of the difference.
 - SMS_GcfMsgMgr_Call_DownloadCB (080931d0-08093778, 0x5a8 bytes, frame 0x218): one function with sSMS_Download and
   the sSMS_ProcessDownload state machine inlined; `bodies` splits it at 080932fa, 08093518, 080935a0, 080936b4 and
   08093710. Not started.
+- obex_chPump (081e48d8, C in out/wip/pss-high3): 38 halfwords, all register choice. `o` and `c = &o->ch` swap
+  r9/r10: `c` has 17 references against 8 for `o`, so ours ranks `c` first. `&o->ch` at the close calls, `o->ch` in
+  the first block, a `void *` parameter and an inline helper computing `&o->ch` itself tried.
+- bths_connEvent (081dd64c, C in out/wip/pss-high3): 12 halfwords. Cases 6/10, 8/11 and 9/12 have identical
+  `bths_connNotify` bodies that crossjumping merges; the original keeps the 8/11 copy (shift count in r1) first with
+  the 6/10 (r0) and 9/12 (r2) stubs after it, ours places the 6/10 stub first. All orders of the three groups, and
+  of the groups against the other cases, tried; putting case 14 before 13 fixed that pair.

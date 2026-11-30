@@ -2,8 +2,8 @@ struct obex;
 
 struct obex_lowerops {
     int (*close)(void *ctx);
-    void *f4;
-    void *f8;
+    int (*f4)(void *ctx);
+    int (*f8)(void *ctx, unsigned char *p, int n);
     int (*ctl)(void *ctx, void *arg);
 };
 
