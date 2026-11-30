@@ -1073,3 +1073,10 @@ noted. Halfword and line counts are the size of the difference.
 - BssGap_ExecSendHCICommand (081b1628, C in out/wip/pss2): 2 halfwords, the `msg.ctx = g` store and the io_write
   address load are swapped. The 5-byte copy at 0x5fc is an int opcode plus a char length (a 5-byte struct gives
   memcpy), and a `bdm` local fixed the rest. All orders of the six msg stores tried.
+- PB_DataBasePluginExec_Call (0805b2c4, C in out/wip/pss2): 102 halfwords, register allocation: the original
+  copies both stack parameters (`paramList`, `resultList`) into frame slots 56/60 and keeps `function` in r13;
+  ours leaves them in the incoming slots and spills `function`. All local orders tried.
+- VCard_GcfMsgMgr_Call_RecvAbortCB (0804cf68, C in out/wip/pss2, VCard_Event_BssOppPullComplete written inline):
+  2 halfwords, the original copies `mode` to r0 before pushing r14, ours after. The outer `result = 1` local
+  (a static inline helper with its own `result` gives 13), all local orders, an `if (ctx != 0)` block and an
+  unsigned `mode` tried.
