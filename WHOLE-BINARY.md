@@ -3467,6 +3467,14 @@ section 5 hold the earlier ones.
   a second request slot repeats the slot's queue and run blocks with its own map, and the run blocks of a module
   with many slots are written out in HandleReq with one shared `fn` variable: per-slot inline helpers keep the slot
   pointer in a register and `fn` in r3 (SieHfp_Process, AC75_Process).
+- A stack-passed parameter that the prologue copies to a frame slot of its own (`mov.l @(44,r0),r1; mov.l
+  r1,@(8,r0)`) where ours reads the incoming slot is `const`: a spilled plain `int` keeps its incoming slot as its
+  home (sSMS_Read).
+- `char buf[20] = "";` whose `""` is shared with other functions (an asm `d_` label) is `char *f = buf; *f = s[0];
+  memset(f + 1, 0, 19);`: indexing `buf` directly computes the address twice. Address-taken scalars (`&id` passed
+  on) get their slots after the arrays in order of first `&` use, so their declaration order only sets the order
+  of their zero stores. In a do/switch state machine, `state = X;` as the last statement of each case puts the
+  constant in the `bra` slot to the loop test (sSMS_Read).
 
 ### QNX GCC 2.95 `-O1` (QNX MME code: mme-becker, iofs-pfs)
 
