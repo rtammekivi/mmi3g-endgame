@@ -1467,6 +1467,7 @@
 08268960 src/io-media-nvidia/nv_vmgm_pgci_ut.cc .gcc_except_table=0837f4ac
 08268be0 src/io-media-nvidia/nv_vmgi.cc .gcc_except_table=0837f4c0
 08269380 src/io-media-nvidia/nv_txtdt_mg.cc .gcc_except_table=0837f508
+08269600 src/io-media-nvidia/nv_tt_srpt.cc .gcc_except_table=0837f51c
 0826a7a0 src/io-media-nvidia/nv_pgc_info.cc
 0826aee0 src/io-media-nvidia/nv_pgc_angle_next.cc
 0826af80 src/io-media-nvidia/nv_pgc_angle_prev.cc
