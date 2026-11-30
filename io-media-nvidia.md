@@ -608,6 +608,10 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
 - `FUN_080b0660` (DSP usage add, `park/dsp_usage_add.cc`): 2 lines, the original loads `used` before the size
   table entry. Compound, split and reversed sums, `int`/`unsigned` fields, table and index types and a hoisted table
   pointer don't help.
+- `FUN_0817ac40`/`FUN_0817ada0` (SjLj siblings of `nv_fk_map_find.cc`, `park/nv_fk_map_call.cc`, one object):
+  the original keeps the result in the frame slot 4 above ours (80 vs 76) and stores the landing pad before
+  `this`; a result variable, an `if`/`else` result, a named iterator, a swapped compare and an unused third
+  parameter don't move it.
 - `FUN_080b5be0` (UTF-8 to UTF-16, `src/io-media-nvidia/park/utf8_to_utf16.c`): only the registers holding zero
   constants (r12 vs r9 at loop exit, r9/r11 vs r1 on the fail paths); `goto fail` shapes don't help. Needs a signed
   `char` trailing table and a separate `unsigned short z = 0` store.
