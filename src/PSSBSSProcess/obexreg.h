@@ -6,7 +6,9 @@ struct obex_reg {
     void *f0c;
     unsigned short f10;
     unsigned char f12;
-    char pad13[0x75];
+    char pad13[0x1d - 0x13];
+    unsigned char f1d;
+    char pad1e[0x88 - 0x1e];
     const void *f88;
     void *f8c;
     void *f90;
@@ -37,7 +39,10 @@ struct obex_creg {
     unsigned short fdc;
     char padde[2];
     void *fe0;
-    char pade4[0x5c];
+    char pade4[0x13c - 0xe4];
+    unsigned char chan[2];
+    unsigned char cur;
+    unsigned char nch;
 };
 
 struct obex_sreg {

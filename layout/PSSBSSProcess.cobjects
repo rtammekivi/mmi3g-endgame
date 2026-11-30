@@ -3923,6 +3923,7 @@
 081b2d28 src/PSSBSSProcess/BssGap_CallServiceDisconnectCB.c
 081b2ee4 src/PSSBSSProcess/BssGap_CallCloseCB.c
 081b3474 src/PSSBSSProcess/BssGap_EvntSendData.c
+081b353c src/PSSBSSProcess/BssGap_ExecOpen.c
 081b391c src/PSSBSSProcess/BssGap_EvntHciFatalError.c
 081b39c4 src/PSSBSSProcess/BssGap_HciFatalError.c
 081b39e4 src/PSSBSSProcess/BssGap_TimeoutPasskeyRequired.c
@@ -4562,6 +4563,7 @@
 081e67e8 src/PSSBSSProcess/obex_serverSinkEvent.c
 081e6848 src/PSSBSSProcess/obex_clientSetMode.c
 081e6870 src/PSSBSSProcess/obex_clientRelease.c
+081e6a1c src/PSSBSSProcess/obex_clientEvent.c
 081e6c50 src/PSSBSSProcess/obex_clientDisconnect.c
 081e6cc0 src/PSSBSSProcess/obex_clientConnect.c
 081e6db8 src/PSSBSSProcess/obex_trSend.c
@@ -4857,6 +4859,7 @@
 081f5f74 src/PSSBSSProcess/bt_chStartEvent.c
 081f6014 src/PSSBSSProcess/bt_chConnectingEvent.c
 081f60ac src/PSSBSSProcess/bt_muxRxResume.c
+081f6558 src/PSSBSSProcess/bt_chL2Event.c
 081f6774 src/PSSBSSProcess/bt_chDiscingEvent.c
 081f6870 src/PSSBSSProcess/bt_chUaEvent.c
 081f6c10 src/PSSBSSProcess/bt_chInit.c
@@ -4943,6 +4946,7 @@
 081fcbb0 src/PSSBSSProcess/sMCtrl_Startup_Evnt.c
 081fcc3c src/PSSBSSProcess/sMCtrl_EvntAvrcpKeyIndication.c
 081fcd5c src/PSSBSSProcess/MediaPlayer_DeInit.c
+081fce50 src/PSSBSSProcess/MediaPlayer_Init.c
 081fd0f8 src/PSSBSSProcess/MPlayer_enumFromStr.c
 081fd158 src/PSSBSSProcess/MPlayer_enumToStr.c
 081fd190 src/PSSBSSProcess/mplayer_enumStr.c
@@ -5367,6 +5371,8 @@
 082240b0 src/PSSBSSProcess/obapp_setState.c
 08224208 src/PSSBSSProcess/obapp_notify.c
 08224270 src/PSSBSSProcess/obapp_notifyAll.c
+0822432c src/PSSBSSProcess/obex_srvChEvent.c
+08224580 src/PSSBSSProcess/obapp_srvNext.c
 0822477c src/PSSBSSProcess/obex_srvResume.c
 0822482c src/PSSBSSProcess/obex_srvAccept.c
 08224a20 src/PSSBSSProcess/obsrv_secRegister.c

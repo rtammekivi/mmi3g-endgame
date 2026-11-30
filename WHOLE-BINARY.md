@@ -3360,6 +3360,25 @@ section 5 hold the earlier ones.
 - A call result moved into a callee-saved register just before the next call (`mov r0,r9` after a CRC, where ours
   keeps it in `r2`) is one variable assigned in several arms and across calls (`v = atoi(...); free(...); v =
   crc(v, ...)` and `v = crc(0, ...)` in the other arm) (same).
+- Two cases with the same body tested with separate `cmp/eq` (`cmp/eq #103; bt.s L; cmp/eq #104; bt L`) are two
+  case labels with their own, identical bodies that crossjumping merged; `case 103: case 104:` becomes a range test
+  (`add #-103; cmp/hi`) (obex_clientEvent). Case bodies are laid out in source order, so a byte jump table
+  (`mov.b @(r0,r2)`) in the original against a word table in ours means the big case comes last in the source
+  (obex_srvChEvent).
+- A store of a loaded byte followed by its `extu.b` and compare (`mov.b r1,@(r0,r3); extu.b r1,r1; cmp/eq r2,r1`)
+  is `e->f = ev->x; if (e->f == 0x80)`: cse reuses the stored register. A local (`x = ev->x; e->f = x;`) extends
+  before the store, and `if (ev->x == 0x80)` reloads it as a signed byte (`cmp/eq #-128`) (obex_srvChEvent).
+- `tst r0,r0; bt.s A; mov r0,r7` followed by `cmp/eq; movt r1; neg r1,r1; tst r1,r7; bf B` is
+  `if (r && len != x) r = 0; if (!r) A(); else B();` (bt_chL2Event).
+- One callee-saved zero register stored to both an out-parameter and a spilled loop counter (`mov #0,r9; mov.w
+  r9,@r5; mov.l r9,@(4,r14)`) is a local initialised to 0 and stored (`unsigned short n = 0; *len = n;`), the
+  register later being `n` (obapp_srvNext). A `bf` whose delay slot the original fills from the target (`bf.s L;
+  mov r3,r0`) and ours does not was `if (id != 0) { switch ... }` around the loop body, not `if (id == 0)
+  continue;` (same).
+- A fail path that computes the field address before the constant (`mov r12,r1; add #1,r1; mov #1,r2; mov.b
+  r2,@r1`, ours loads `#1` first) before a call is an inline helper `{ c->state = 1; release(c); }`; a parameter
+  copied into a second callee-saved register at a case entry (`mov r12,r11`) is an inlined helper's parameter too
+  (obex_clientEvent).
 
 ### QNX GCC 2.95 `-O1` (QNX MME code: mme-becker, iofs-pfs)
 
