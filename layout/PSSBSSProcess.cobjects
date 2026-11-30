@@ -236,6 +236,7 @@
 080617c4 src/PSSBSSProcess/sDataCtrl_EvntServiceDisconnect.c
 08061880 src/PSSBSSProcess/sDataCtrl_GetVCards_SysCallCB.c
 08061988 src/PSSBSSProcess/sDataCtrl_EvntVCardServiceDisconnect.c
+08061a5c src/PSSBSSProcess/DataAccess_DeInit.c
 0806253c src/PSSBSSProcess/sDataAccess_ProcessThread.c
 080625a8 src/PSSBSSProcess/DataAccess_enumtabToStr.c
 080625e4 src/PSSBSSProcess/DataAccess_enumToStr.c
