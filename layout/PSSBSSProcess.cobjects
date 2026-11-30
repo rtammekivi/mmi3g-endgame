@@ -633,6 +633,7 @@
 0808cb08 src/PSSBSSProcess/sDeviceData_GetAvailableStorages_SysCallCB.c
 0808cc30 src/PSSBSSProcess/sDeviceData_SetDevGroup_SysCallCB.c
 0808cd88 src/PSSBSSProcess/sDeviceData_Switch_SysCallCB.c
+0808d0d8 src/PSSBSSProcess/sDeviceData_DADeviceData_EvntCB.c
 0808d630 src/PSSBSSProcess/sDeviceData_PhoneSuppService_EvntCB.c
 0808d738 src/PSSBSSProcess/sDeviceData_WriteEntry_SysCallCB.c
 0808d88c src/PSSBSSProcess/sDeviceData_SimServiceConnected_EvntCB.c
@@ -674,6 +675,7 @@
 080922d4 src/PSSBSSProcess/SMS_GcfMsgMgr_Call_SwitchCB.c
 08092b00 src/PSSBSSProcess/SMS_GcfMsgMgr_Event_PhoneLockStateCB.c
 08092b94 src/PSSBSSProcess/SMS_GcfMsgMgr_Event_PhoneSimStateCB.c
+08093084 src/PSSBSSProcess/SMS_GcfMsgMgr_Event_PhoneSMSDeliverCB.c
 08094414 src/PSSBSSProcess/SMS_GcfMsgMgr_Call_ReadCB.c
 080945ac src/PSSBSSProcess/SMS_GcfMsgMgr_Call_SwitchStatusCB.c
 08094774 src/PSSBSSProcess/SMS_GcfMsgMgr_Call_GetMemStateCB.c
@@ -760,6 +762,7 @@
 0809a7bc src/PSSBSSProcess/sSMS_DeleteEntry_SysCallCB.c
 0809a95c src/PSSBSSProcess/sSMS_GetMemState_SysCallCB.c
 0809aa68 src/PSSBSSProcess/sSMS_PhoneSMSDeliver_EvntCB.c
+0809abc8 src/PSSBSSProcess/sSMS_PhoneCallList_EvntCB.c
 0809acf4 src/PSSBSSProcess/sSMS_PhoneSMSMemState_EvntCB.c
 0809adc4 src/PSSBSSProcess/VCardDyn_DeInit.c
 0809bb4c src/PSSBSSProcess/sVCardDyn_ParserDeInit.c
@@ -838,6 +841,7 @@
 080a161c src/PSSBSSProcess/sVCardDyn_BssOppServerPushAborted_EvntCB.c
 080a16f8 src/PSSBSSProcess/sVCardDyn_SetEventDest_SysCallCB.c
 080a18b0 src/PSSBSSProcess/sVCardDyn_BssOppPullComplete_EvntCB.c
+080a1990 src/PSSBSSProcess/sVCardDyn_DADeviceData_EvntCB.c
 080a1b9c src/PSSBSSProcess/sVCardDyn_SetDevGroup_SysCallCB.c
 080a1cf4 src/PSSBSSProcess/sVCardDyn_GetAvailableStorage_SysCallCB.c
 080a1e1c src/PSSBSSProcess/VCardDyn_GetAvailableStorage_SysCallResp.c
