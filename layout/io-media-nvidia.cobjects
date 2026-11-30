@@ -1383,6 +1383,13 @@
 0825a760 src/io-media-nvidia/nv_spu_ent_show.cc
 0825a860 src/io-media-nvidia/nv_dvd_names.cc
 0825ba80 src/io-media-nvidia/nv_vb_vcall.cc
+082607e0 src/io-media-nvidia/nv_sprm_regs.cc
+082618c0 src/io-media-nvidia/nv_sprm_proxy.cc
+0826a7a0 src/io-media-nvidia/nv_pgc_info.cc
+0826aee0 src/io-media-nvidia/nv_pgc_angle_next.cc
+0826af80 src/io-media-nvidia/nv_pgc_angle_prev.cc
+0826b040 src/io-media-nvidia/nv_pgc_cell_prog.cc
+0826b180 src/io-media-nvidia/nv_pgc_cell_vobu.cc
 08294fc0 $GCC_3_3_QNX_SRC/gcc/libgcc2.c -gcc=q3.3 -libgcc -DL_lshrdi3
 08295020 $GCC_3_3_QNX_SRC/gcc/libgcc2.c -gcc=q3.3 -libgcc -DL_ashldi3
 08295080 $GCC_3_3_QNX_SRC/gcc/libgcc2.c -gcc=q3.3 -libgcc -DL_floatdisf
