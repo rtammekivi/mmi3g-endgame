@@ -375,6 +375,7 @@
 080ba9a0 src/io-media-nvidia/ustr_resize.c
 080bad60 src/io-media-nvidia/ustr_replace.c
 080bb1c0 src/io-media-nvidia/ustr_ctor_sub.cc .gcc_except_table=0837af9d
+080bb560 src/io-media-nvidia/ustr_construct.cc .gcc_except_table=0837afb0
 080bb740 src/io-media-nvidia/ustr_assign_sub.c
 080bb7c0 src/io-media-nvidia/ustr_append_sub.c
 080bbbc0 src/io-media-nvidia/nv_err_text.cc
