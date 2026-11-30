@@ -3368,6 +3368,7 @@
 081aeba8 src/PSSBSSProcess/BssGap_RespDeviceDisconnect.c
 081aebfc src/PSSBSSProcess/BssGap_DoneDeviceDisconnect.c
 081aec68 src/PSSBSSProcess/BssGap_TimeoutDeviceDisconnect.c
+081aee4c src/PSSBSSProcess/BssGap_CallDeviceTrustSetCB.c
 081aef38 src/PSSBSSProcess/BssGap_TimeoutRemoteNameSet.c
 081aef74 src/PSSBSSProcess/BssGap_ExecRemoteNameSet.c
 081afc24 src/PSSBSSProcess/BssGap_TimeoutServiceListGet.c
@@ -3381,8 +3382,11 @@
 081b097c src/PSSBSSProcess/BssGap_TimeoutRadioStatusGet.c
 081b09bc src/PSSBSSProcess/BssGap_ExecRadioStatusGet.c
 081b0ee8 src/PSSBSSProcess/BssGap_RespDatabaseStore.c
+081b0f4c src/PSSBSSProcess/BssGap_CallDatabaseStoreCB.c
 081b1034 src/PSSBSSProcess/BssGap_RespDatabaseDelete.c
+081b1098 src/PSSBSSProcess/BssGap_CallDatabaseDeleteCB.c
 081b1160 src/PSSBSSProcess/BssGap_RespConnectionHistoryEntryRemove.c
+081b11c4 src/PSSBSSProcess/BssGap_CallConnectionHistoryEntryRemoveCB.c
 081b148c src/PSSBSSProcess/BssGap_TimeoutHCIOpen.c
 081b14ec src/PSSBSSProcess/BssGap_ExecHCIClose.c
 081b1574 src/PSSBSSProcess/BssGap_TimeoutHCIClose.c
@@ -3392,6 +3396,7 @@
 081b39c4 src/PSSBSSProcess/BssGap_HciFatalError.c
 081b3c60 src/PSSBSSProcess/BssGap_DeviceListEventCB.c
 081b51b8 src/PSSBSSProcess/BssHfp_SendGCFResp.c
+081b523c src/PSSBSSProcess/BssHfp_SendFeaturesResp.c
 081b5790 src/PSSBSSProcess/BssHfp_GCF_CB_Open.c
 081b5910 src/PSSBSSProcess/BssHfp_GCF_CB_Reject.c
 081b5b24 src/PSSBSSProcess/BssHfp_GCF_CB_Close.c
@@ -3431,6 +3436,7 @@
 081bc674 src/PSSBSSProcess/BssPbap_GCF_CB_Abort.c
 081bc810 src/PSSBSSProcess/BssPbap_GCF_CB_Read.c
 081bcc78 src/PSSBSSProcess/BssPbap_WT_CB_Open.c
+081bcdd8 src/PSSBSSProcess/BssPbap_WT_CB_Close.c
 081bce7c src/PSSBSSProcess/BssPbap_WT_CB_Connect.c
 081bcf24 src/PSSBSSProcess/BssPbap_WT_CB_Disconnect.c
 081bd238 src/PSSBSSProcess/BssPbap_WT_CB_Abort.c
@@ -3461,9 +3467,11 @@
 081c2da4 src/PSSBSSProcess/BssSppcrd_WT_CB_Close.c
 081c2e38 src/PSSBSSProcess/BssSppcrd_WT_CB_Connect.c
 081c2ee0 src/PSSBSSProcess/BssSppcrd_WT_CB_Disconnect.c
+081c341c src/PSSBSSProcess/BssBths_WT_CB_ChangeMode.c
 081c3efc src/PSSBSSProcess/BssBths_WT_CB_Close.c
 081c3f90 src/PSSBSSProcess/BssBths_WT_CB_Connect.c
 081c4038 src/PSSBSSProcess/BssBths_WT_CB_Disconnect.c
+081c4208 src/PSSBSSProcess/BssBths_WT_CB_Write.c
 081c4de4 src/PSSBSSProcess/OPP_Init.c
 081c4ff0 src/PSSBSSProcess/OPP_DeInit.c
 081c5330 src/PSSBSSProcess/opp_CheckInstance.c

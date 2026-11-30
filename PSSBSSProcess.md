@@ -1045,3 +1045,31 @@ noted. Halfword and line counts are the size of the difference.
   to the frame and sets `ret = 2` in the prologue, where the original keeps `prefix` in r13 and sets `ret` (r8) in
   the null-test delay slot, reusing r11 (`events`) for `&resp`. A `||` null test gives movt/or; split tests, a
   switch on the Send result, a `void *` first parameter, an early `return 2` and other `ret` placements tried.
+- PB_PhoneRegisterEvents_Call (0805c124, C in out/wip/pss2): 113 halfwords, the DD_PhoneRegisterEvents_Call shape:
+  `device` spilled and `ret = 2` hoisted into the prologue. Split and `||` null tests, an uninitialised `ret` and
+  all local orders tried.
+- SMS_PhoneRegisterEvents_Call (08095b08, C in out/wip/pss2): 2 halfwords, the `req.m = m` store comes after
+  `&resp` is formed instead of between `mov r14,r8` and `add #100,r8`. All orders of the five req/resp stores, a
+  literal `resp.result = 0`, all local orders and an inverted null test tried.
+- BssPbap_WT_CB_Authenticate (081bd684, C in out/wip/pss2): 4 halfwords, the original loads `inst->self` before
+  `inst->id`, ours after. All orders of the msg/id/slots statements and the inner locals, a late `self = inst->self`,
+  an inline slot index, no `self` local and -fno-strict-aliasing tried.
+- BssSppcrd_WT_CB_Write (081c30b0, C in out/wip/pss2, -fno-strict-aliasing): 2 halfwords, `mov.l r1,@r14` (msg.type)
+  comes before `mov #0,r6` where the original has it after. Without the flag it is 5. All statement orders, with and
+  without a `slots` local, and a late `self` tried.
+- BssSppcrd_WT_CB_RemoteFeaturesGet (081c3354, C in out/wip/pss2): 9 halfwords, the original loads `self->slots`
+  after the 0x128 multiply, ours before it. A `zero` local (the original keeps 0 in r11 for every store) and a
+  `feat` sub-struct pointer brought it from 64 down. All statement orders, an inline slot index, a late `self` and
+  -fno-strict-aliasing tried.
+- BssSppcrd_WT_CB_Reject (081c2cb4, C in out/wip/pss2): 84 halfwords. The original keeps 0 in r10 from the prologue
+  (a threaded `fail`), reloads it after io_write and reuses `inst + 124` (adjusted by -60) for the resp at 0x78,
+  where ours recomputes `inst + 64`. With `fail` or without it, and with a `zero` local, tried.
+- BssHfp_WT_CB_RemoteFeaturesGet (081b7170, C in out/wip/pss2): 2 halfwords, the 0x118 constant and the `mov #6`
+  (msg.type) are swapped. All orders of the statements and the inner locals, inline slot indexing and
+  -fno-strict-aliasing tried.
+- BssGap_CallRadioStatusGetCB (081b0bf4, C in out/wip/pss2): 108 halfwords, the original copies `g` into r8 and r11
+  in the prologue and passes r8 only to BssGap_BusyRadioStatusGet, using r11 everywhere else; ours keeps one copy.
+  A `void *` parameter with a typed local and an alias used only for the Busy calls are both copy-propagated away.
+- BssGap_ExecSendHCICommand (081b1628, C in out/wip/pss2): 2 halfwords, the `msg.ctx = g` store and the io_write
+  address load are swapped. The 5-byte copy at 0x5fc is an int opcode plus a char length (a 5-byte struct gives
+  memcpy), and a `bdm` local fixed the rest. All orders of the six msg stores tried.
