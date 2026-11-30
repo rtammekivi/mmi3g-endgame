@@ -1494,3 +1494,12 @@ noted. Halfword and line counts are the size of the difference.
   before the free; ours loses it to `-fdelete-null-pointer-checks` (a diagnostic build without it keeps the test).
   Also `m` and the `m + 0xbc` base swap r3/r7. An early return, `ctx != 0 && ctx->m != 0`, nesting, `ctx = 0` after
   the free and testing `arg` instead tried.
+- sppcrd_write (081e0088, C in out/wip/pss-high13): 252 halfwords. The original keeps more separate `ret = -1` tails:
+  the switch range check and the case 9/case 1 `f12 > 1` arms each load -1 and branch to their own store, and the
+  crdser call arms don't share one `jsr` tail. The counters are also rotated (`found` r9, `i` r10, offset r11; ours
+  r10, r9, r12). Declaration orders and case 4 as `ret = -1; if (... == 0) ret = len` or an else-if chain tried.
+- btvnd_cmdDone1 (08212de4, C in out/wip/pss-high13): the body matches but the function is 14 halfwords short, so
+  the switch branches and the mid-function pool move. Ours crossjumps the `btvnd_setBaud(115)` sibcall epilogue into
+  the `bt_coreOpDone(...)` one where the original keeps three separate `jmp @r1` epilogues, and compares
+  `++btvnd_retry` against `ev` (known 1) where the original loads `#1`. Ternary, if/else and early-return forms of
+  both tails, `< 2`/`<= 1` and `cmd[11] = 1` tried.
