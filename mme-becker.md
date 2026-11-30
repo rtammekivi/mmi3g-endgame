@@ -152,7 +152,9 @@ cobjects. "N/M off" counts differing halfwords of the function's M.
   with `n`. The original needs r9 in that set or r10/r12 out of it, i.e. the composer/ensemble ids not local. Setting
   them to 1 at the top, before the `if` or in the else path (cse folds them, flow deletes the dead sets), splitting p
   into two or three variables, and the lookups inside the compound literal (frame changes) did not do it; the ids
-  passed in the else path become global but emit their init moves.
+  passed in the else path become global but emit their init moves. `register` on the ids and a `do { } while (0)` around a
+  lookup change nothing; an `if (composer) id = lookup(...); else id = lookup(...);` pair (to make the id span two
+  blocks until jump2) keeps the branch (1568 halfwords).
 
 ### mss, fs, browse, explore
 
