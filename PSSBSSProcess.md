@@ -1566,3 +1566,10 @@ noted. Halfword and line counts are the size of the difference.
 - GPhoneSms_UrcCpms (081a885c, C in out/wip/pss-high14): 36 halfwords, a register swap only: the original has
   `line` in r10 and alt, the quoted-loop index and `done` in r11 (the `(` loop index in r8); ours swaps r10/r11 and
   puts `done` in r8. One variable for alt/index/done, char types and the `cnt` forms don't change it.
+- DeviceData_InsertExtendedData (0808fe34, C in out/wip/pss-mid17, sDD_AnalyzeTypeVCard inlined): right size, 48
+  halfwords, register-insensitive 2 opcodes: `dd` and `pRecData->type` swap r8/r9. Every parameter `const` on both
+  the outer function and the inline (dd, pRecData, pbType, device, pObjectID) is what gives the original's frame
+  (pbType/device spilled at 48/52, pObjectID kept in r13); without it the inline's copies take the registers.
+  Ours ranks the type pointer (4 refs over 16 insns) above `dd` (29 over 281); three `asm` uses of `dd` (35 refs,
+  priority above the pointer's) still leave it in r9. A `type` local, `return` of the inline call, a struct by
+  value for pbType/device and `if`/`else` orders tried.
