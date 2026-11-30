@@ -24,6 +24,15 @@ struct NvDescRating {
 
 extern template class std::vector<NvDescRating>;
 
+struct NvDescRegion {
+    unsigned char cc[4];
+    unsigned a;
+    unsigned b;
+    unsigned c;
+};
+
+extern template class std::vector<NvDescRegion>;
+
 typedef std::vector<NvDescRating> NvDescParental;
 
 struct CNvDescriptorListener {
@@ -66,6 +75,7 @@ struct CNvDescriptorListener {
     virtual void l36();
     virtual void l37();
     virtual int OnParental(NvDescParental *i);
+    virtual int OnRegionList2(std::vector<NvDescRegion> *i);
 };
 
 struct CNvDescriptorParser;
@@ -98,7 +108,7 @@ struct CNvDescriptorParser {
     virtual void v22();
     virtual void v23();
     virtual void v24();
-    virtual void v25();
+    virtual int ParseRegionList(CNvDescriptor *d, std::vector<NvDescRegion> *i);
     virtual void v26();
     virtual void v27();
     virtual void v28();
@@ -111,6 +121,7 @@ struct CNvDescriptorParser {
     virtual void v35();
     virtual int ParseParental(CNvDescriptor *d, NvDescParental *i);
     int OnParental(CNvDescriptor *d) __asm__("FUN_081b8a80");
+    int OnRegionList2(CNvDescriptor *d) __asm__("FUN_081b8c00");
     ft_dp_handler table[256];
     CNvDescriptorListener *listener;
 };
@@ -140,6 +151,16 @@ int CNvDescriptorParser::OnParental(CNvDescriptor *const d)
 
     if (listener)
         listener->OnParental(&info);
+    return r;
+}
+
+int CNvDescriptorParser::OnRegionList2(CNvDescriptor *const d)
+{
+    std::vector<NvDescRegion> info;
+    int r = ParseRegionList(d, &info);
+
+    if (listener)
+        listener->OnRegionList2(&info);
     return r;
 }
 
