@@ -21,7 +21,7 @@ struct nv_ent {
     std::string name;
     VS v;
     int val;
-    int used;
+    long used;
     int x24;
 };
 
