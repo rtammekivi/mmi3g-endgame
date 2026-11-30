@@ -44,8 +44,9 @@ int mpega_parse_id3v22(struct id3_tags *t)
     unsigned i;
     unsigned c;
     int k;
+    int be = 0;
 
-    while (t->count <= 97 && pos + 6 <= t->size) {
+    if (t->count <= 97 && pos + 6 <= t->size) do {
         p = t->cur + pos;
         len = p[3] << 16 | p[4] << 8 | p[5];
         if (len > t->size - pos - 6)
@@ -124,10 +125,10 @@ int mpega_parse_id3v22(struct id3_tags *t)
             if (n <= 1 || (b = calloc(1, n + 1)) == NULL)
                 return 0;
             if (t->type[t->count - 1] == FCC("2TXT")) {
-                mpega_utf16_to_utf8(q, b, n, t->type[t->count - 1] != FCC("2TXT"));
+                mpega_utf16_to_utf8(q, b, n, be);
                 t->type[t->count - 1] = FCC("UTF8");
             } else if (t->type[t->count - 1] == FCC("TXT2")) {
-                mpega_utf16_to_utf8(q, b, n, t->type[t->count - 1] != FCC("2TXT"));
+                mpega_utf16_to_utf8(q, b, n, !be);
                 t->type[t->count - 1] = FCC("UTF8");
             } else
                 memcpy(b, q, n);
@@ -136,7 +137,7 @@ int mpega_parse_id3v22(struct id3_tags *t)
                 return 0;
             }
             free(b);
-        } else if ((k = strcmp(t->name[t->count - 1], s_trk)) == 0) {
+        } else if (strcmp(t->name[t->count - 1], s_trk) == 0) {
             unsigned char *q = t->value[t->count - 1];
             unsigned n = t->len[t->count - 1];
             char *s;
@@ -145,15 +146,16 @@ int mpega_parse_id3v22(struct id3_tags *t)
                 n = 5;
             strncpy(trk, (char *)q, n);
             if ((s = strchr(trk, '/')) != NULL)
-                *s = k;
+                *s = 0;
             if ((t->name[t->count] = strdup(s_track)) == NULL)
                 return 0;
             t->type[t->count] = t->type[t->count - 1];
             t->value[t->count] = q;
-            t->len[t->count] = strlen(trk);
-            t->owned[t->count] = k;
+            k = t->count;
+            t->len[k] = strlen(trk);
+            t->owned[t->count] = 0;
             t->count++;
-        } else if ((k = strcmp(t->name[t->count - 1], s_tpa)) == 0) {
+        } else if (strcmp(t->name[t->count - 1], s_tpa) == 0) {
             unsigned char *q = t->value[t->count - 1];
             unsigned n = t->len[t->count - 1];
             char *s;
@@ -162,13 +164,14 @@ int mpega_parse_id3v22(struct id3_tags *t)
                 n = 5;
             strncpy(tpa, (char *)q, n);
             if ((s = strchr(tpa, '/')) != NULL)
-                *s = k;
+                *s = 0;
             if ((t->name[t->count] = strdup(s_disc)) == NULL)
                 return 0;
             t->type[t->count] = t->type[t->count - 1];
             t->value[t->count] = q;
-            t->len[t->count] = strlen(tpa);
-            t->owned[t->count] = k;
+            k = t->count;
+            t->len[k] = strlen(tpa);
+            t->owned[t->count] = 0;
             t->count++;
         } else {
             for (i = 0; i <= 22; i++) {
@@ -183,6 +186,6 @@ int mpega_parse_id3v22(struct id3_tags *t)
                 }
             }
         }
-    }
+    } while (t->count <= 97 && pos + 6 <= t->size);
     return 1;
 }

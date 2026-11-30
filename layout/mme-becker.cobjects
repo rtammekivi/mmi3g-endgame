@@ -130,6 +130,7 @@
 0810b4e0 src/mme-becker/mpega_memdup.c -gcc=2.95 -qnx -O2 -fno-function-cse -fno-delayed-branch
 0810b540 src/mme-becker/mpega_tags_free.c -gcc=2.95 -qnx -O2 -fno-function-cse -fno-delayed-branch
 0810b5e0 src/mme-becker/mpega_genre.c -gcc=2.95 -qnx -O2 -fno-function-cse -fno-delayed-branch
+0810c520 src/mme-becker/mpega_parse_id3v22.c -gcc=2.95 -qnx -O2 -fno-function-cse -fno-delayed-branch -fno-builtin
 0810d980 src/mme-becker/mpega_scan.c .rodata=081f6dec -gcc=2.95 -qnx -O2 -fno-function-cse -fno-delayed-branch
 0810dec0 src/mme-becker/mpega_read_metadata.c -gcc=2.95 -qnx -O2 -fno-function-cse -fno-delayed-branch
 0810e000 src/mme-becker/mpega_iface.c .rodata=081f6ea4 -gcc=2.95 -qnx -O2 -fno-function-cse -fno-delayed-branch
