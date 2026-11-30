@@ -39,7 +39,8 @@ extern const char ua_video_ts[] __asm__("s_082c2fb4");
 static inline bool NV_FAILED(int r) { return r < 0; }
 
 struct ub_conf {
-    char x0[104];
+    char x0[100];
+    int f100;
     int f104;
 };
 
@@ -50,7 +51,7 @@ __asm__(".global FUN_0828e720\n.set FUN_0828e720, _ZN9CUopAudioC2EP8ub_title");
 __asm__(".global FUN_0828e740\n.set FUN_0828e740, _ZN9CUopAudioC1EP8ub_title");
 
 __asm__(".global FUN_0828fc40\n.set FUN_0828fc40, _ZTv0_n12_N9CUopAudio2u0EP7ub_confi");
-__asm__(".global FUN_0828fc60\n.set FUN_0828fc60, _ZTv0_n16_N9CUopAudio2u1Ev");
+__asm__(".global FUN_0828fc60\n.set FUN_0828fc60, _ZTv0_n16_N9CUopAudio2u1Ei");
 __asm__(".global FUN_0828fc80\n.set FUN_0828fc80, _ZTv0_n20_N9CUopAudio2u2Eii");
 __asm__(".global FUN_0828fca0\n.set FUN_0828fca0, _ZTv0_n24_N9CUopAudio2u3Eii");
 __asm__(".global FUN_0828fcc0\n.set FUN_0828fcc0, _ZTv0_n40_N9CUopAudio2u7Ei");
@@ -97,7 +98,7 @@ struct CUopAudio : virtual CUopBase {
     virtual ~CUopAudio();
     CUopAudio(ub_title *o);
     int u0(ub_conf *a, int b) __asm__("FUN_0828e780");
-    int u1() __asm__("FUN_0828ea40");
+    int u1(int a) __asm__("FUN_0828ea40");
     int u2(int a, int b) __asm__("FUN_0828ea60");
     int u3(int a, int b) __asm__("FUN_0828eae0");
     int u7(int a) __asm__("FUN_0828eb40");
@@ -173,9 +174,9 @@ int CUopAudio::u0(ub_conf *a, int b)
     return 0;
 }
 
-int CUopAudio::u1()
+int CUopAudio::u1(int a)
 {
-    return CUopBase::u1();
+    return CUopBase::u1(a);
 }
 
 int CUopAudio::u2(int a, int b)

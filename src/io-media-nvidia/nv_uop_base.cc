@@ -60,7 +60,7 @@ int CUopBase::u0(ub_conf *a, int b)
     return 0;
 }
 
-int CUopBase::u1()
+int CUopBase::u1(int a)
 {
     int r = ub_nav_reset(title()->nav());
     if (r)
@@ -213,17 +213,17 @@ int CUopBase::u29(int a, int b)
     return ub_nav_e780(title()->nav(), a);
 }
 
-int CUopBase::u30(int a)
+int CUopBase::u30(int a, int b)
 {
     return ub_nav_e960(title()->nav(), a);
 }
 
-int CUopBase::u31(int a, int b, int c, int d)
+int CUopBase::u31(int a, int b, int c, int d, int e)
 {
     return ub_nav_e9c0(title()->nav(), a, b, c, d);
 }
 
-int CUopBase::u32(int a, int b, int c, int d)
+int CUopBase::u32(int a, int b, int c, int d, int e)
 {
     return ub_nav_ea80(title()->nav(), a, b, c, d);
 }
@@ -240,12 +240,12 @@ int CUopBase::u34(int a, int b)
     return u27(x, a, b);
 }
 
-int CUopBase::u35(unsigned short a, int b)
+int CUopBase::u35(unsigned short a, int b, int c)
 {
     return ub_regs_be0(title()->regs(), a, b);
 }
 
-int CUopBase::u36(unsigned short a, int b)
+int CUopBase::u36(unsigned short a, int b, int c)
 {
     return ub_regs_c00(title()->regs(), a, b);
 }
@@ -255,57 +255,57 @@ int CUopBase::u37(int a)
     return ub_nav_e940(title()->nav(), a);
 }
 
-int CUopBase::u38()
+int CUopBase::u38(int a)
 {
     return 0x80000028;
 }
 
-int CUopBase::u39()
+int CUopBase::u39(int a, int b)
 {
     return 0x80000028;
 }
 
-int CUopBase::u40()
+int CUopBase::u40(int a, int b)
 {
     return 0x80000028;
 }
 
-int CUopBase::u41()
+int CUopBase::u41(int a)
 {
     return 0x80000028;
 }
 
-int CUopBase::u42()
+int CUopBase::u42(int a)
 {
     return 0x80000028;
 }
 
-int CUopBase::u43()
+int CUopBase::u43(int a)
 {
     return 0x80000028;
 }
 
-int CUopBase::u44()
+int CUopBase::u44(int a)
 {
     return 0x80000028;
 }
 
-int CUopBase::u45()
+int CUopBase::u45(unsigned short a)
 {
     return 0x80000028;
 }
 
-int CUopBase::u46()
+int CUopBase::u46(int a)
 {
     return 0x80000028;
 }
 
-int CUopBase::u47()
+int CUopBase::u47(int a, int b, int c, int d)
 {
     return 0x80000028;
 }
 
-int CUopBase::u48()
+int CUopBase::u48(int a, int b, int c, int d)
 {
     return 0x80000028;
 }
