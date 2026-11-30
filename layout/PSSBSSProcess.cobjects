@@ -2676,6 +2676,7 @@
 0816df08 src/PSSBSSProcess/AC75_UrcSrtc.c
 0816e364 src/PSSBSSProcess/AC75_Create.c
 0816e8ec src/PSSBSSProcess/AC75_Destroy.c
+0816ec04 src/PSSBSSProcess/AC75_Process.c
 0816f3a4 src/PSSBSSProcess/Hfp_GetInterface.c
 0816f3d0 src/PSSBSSProcess/Hfp_MapLookup.c
 0816f3fc src/PSSBSSProcess/Hfp_IndCall.c
@@ -2977,6 +2978,7 @@
 0817c34c src/PSSBSSProcess/Mds_UrcRing.c
 0817c368 src/PSSBSSProcess/Mds_Create.c
 0817c7bc src/PSSBSSProcess/Mds_Destroy.c
+0817ca1c src/PSSBSSProcess/Mds_Process.c
 0817d2cc src/PSSBSSProcess/GsmSia_GetInterface.c
 0817d2f8 src/PSSBSSProcess/GsmSia_MapLookup.c
 0817d324 src/PSSBSSProcess/GsmSia_SendParam.c
@@ -3708,6 +3710,7 @@
 081a0c74 src/PSSBSSProcess/Ecall_UrcNoDialtone.c
 081a0cd4 src/PSSBSSProcess/Ecall_UrcOk.c
 081a1018 src/PSSBSSProcess/Ecall_Destroy.c
+081a11bc src/PSSBSSProcess/Ecall_Process.c
 081a19a8 src/PSSBSSProcess/GPhoneAccessors.c
 081a1a2c src/PSSBSSProcess/GPhoneIndTab.c
 081a1c74 src/PSSBSSProcess/GPhoneCall_Init.c
