@@ -267,6 +267,7 @@
 0809f660 src/io-media-nvidia/nedl_worker_loop.cc
 0809f900 src/io-media-nvidia/nedl_worker_cmds.c
 080a01c0 src/io-media-nvidia/nv_capture_ctl.c
+080a0560 src/io-media-nvidia/nv_clock_source_nvma.cc .gcc_except_table=0837a98c
 080a0a60 src/io-media-nvidia/nv_rect_state_init.cc
 080a0b00 src/io-media-nvidia/nv_rect_state.c
 080a0ba0 src/io-media-nvidia/nv_rect_state_xywh.cc
@@ -370,22 +371,36 @@
 080cfc20 src/io-media-nvidia/nv_ctl_obj.cc
 080d0700 src/io-media-nvidia/media_sub_call.cc
 080d09c0 src/io-media-nvidia/media_refcount.cc
+080d0ae0 src/io-media-nvidia/nv_mpeg4_vdsp_ctor.cc .gcc_except_table=0837b514
 080d0ce0 src/io-media-nvidia/media_notify_a.cc
 080d0d80 src/io-media-nvidia/media_configure_a.cc
+080d0ec0 src/io-media-nvidia/nv_mpeg4_vdsp_create.cc .gcc_except_table=0837b520
 080d1000 src/io-media-nvidia/media_tcf_refcount.cc
+080d10e0 src/io-media-nvidia/nv_mpeg4_vdsp_dtor.cc
+080d1480 src/io-media-nvidia/nv_divx3_vdsp_ctor.cc .gcc_except_table=0837b53e
 080d1680 src/io-media-nvidia/media_notify_b.cc
 080d1720 src/io-media-nvidia/media_configure_b.cc
+080d1860 src/io-media-nvidia/nv_divx3_vdsp_create.cc .gcc_except_table=0837b54a
 080d19a0 src/io-media-nvidia/media_trace_tcf_b.cc
+080d19e0 src/io-media-nvidia/nv_divx3_vdsp_dtor.cc
 080d34a0 src/io-media-nvidia/nv_frame_rate_code.cc
 080d39a0 src/io-media-nvidia/nv_codec_close.cc
 080d3ae0 src/io-media-nvidia/nv_codec_ops.cc
+080d3f40 src/io-media-nvidia/nv_wmv_vdsp.cc .gcc_except_table=0837b5c4
 080d44e0 src/io-media-nvidia/wmvdec_time_config.cc
+080d47e0 src/io-media-nvidia/nv_wmv_vdsp_create.cc .gcc_except_table=0837b5e2
 080d4920 src/io-media-nvidia/wmvdec_tcf.cc
+080d4ae0 src/io-media-nvidia/nv_mpg_vdsp_ctor.cc .gcc_except_table=0837b606
 080d4ce0 src/io-media-nvidia/mpgdec_configure.cc
 080d4dc0 src/io-media-nvidia/mpgdec_set_time.cc
+080d4e60 src/io-media-nvidia/nv_mpg_vdsp_create.cc .gcc_except_table=0837b612
+080d4fa0 src/io-media-nvidia/nv_mpg_vdsp_dtor.cc
+080d5300 src/io-media-nvidia/nv_h264_vdsp_ctor.cc .gcc_except_table=0837b630
 080d5500 src/io-media-nvidia/h264dec_set_time.cc
 080d55a0 src/io-media-nvidia/h264dec_configure.cc
+080d6100 src/io-media-nvidia/nv_h264_vdsp_create.cc .gcc_except_table=0837b64a
 080d6240 src/io-media-nvidia/h264dec_tcf.cc
+080d62a0 src/io-media-nvidia/nv_h264_vdsp_dtor.cc
 080d6600 src/io-media-nvidia/nv_wma_dsp_ctor.cc .gcc_except_table=0837b68a
 080d6800 src/io-media-nvidia/wmadec_configure.cc
 080d68c0 src/io-media-nvidia/wmadec_set_time.cc
