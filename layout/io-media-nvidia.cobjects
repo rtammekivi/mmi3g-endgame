@@ -1784,6 +1784,7 @@
 0828d7e0 src/io-media-nvidia/nv_uop_base.cc
 0828e6a0 src/io-media-nvidia/nv_uop_base_dtor.cc
 0828e720 src/io-media-nvidia/nv_uop_audio.cc
+082901a0 src/io-media-nvidia/nv_vts_atrt.cc .gcc_except_table=0837fdb0
 082906e0 src/io-media-nvidia/nv_vmgi_mat.cc .gcc_except_table=0837fdc4
 08290ce0 src/io-media-nvidia/nv_sappti.cc .gcc_except_table=0837fdd8
 08290e80 src/io-media-nvidia/nv_atsi_mat.cc .gcc_except_table=0837fdec
