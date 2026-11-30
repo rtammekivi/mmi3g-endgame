@@ -1185,3 +1185,6 @@ noted. Halfword and line counts are the size of the difference.
   crossjumped into the case-2/5 tail in ours, and the ERROR/CANCELED choice is a branch where the original
   duplicates the `addr` test in both arms. An unsigned `type`, a block-local buffer, reading `type` before
   `addr`, and two sprintf calls tried.
+- obex_chPump (081e48d8, C in out/wip/pss-high3): 38 halfwords, all register choice. `o` and `c = &o->ch` swap
+  r9/r10: `c` has 17 references against 8 for `o`, so ours ranks `c` first. `&o->ch` at the close calls, `o->ch` in
+  the first block, a `void *` parameter and an inline helper computing `&o->ch` itself tried.

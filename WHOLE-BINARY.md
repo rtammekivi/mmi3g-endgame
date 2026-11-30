@@ -3066,6 +3066,18 @@ section 5 hold the earlier ones.
   - `ok = ok && sent;` gives the `negc`/`negc`/`and` pair.
   - Several failures jumping to one `mov #1` just before the final `if (abort)` are `goto fail;`, with `fail:
     abort = 1;` after a `goto out;`.
+- Some cues from the PSSBSSProcess GPhoneSms and GPhonePb request handlers:
+  - A `ret = 0` kept in its own callee-saved register from the prologue, used for `= 0` stores, needs a second
+    assignment: `if ((ret = f()) != 0)` on a branch that never reads `ret` again. Set only to the constant, `ret` is
+    equivalent to 0 and its stores take whatever register CSE knows to hold 0 (GPhoneSms_DeleteAll, GPhoneSms_Write).
+  - In a `void` function, tail calls kept as `jsr` while others become sibcalls assign the callee's narrower
+    result to an `int` local (`ret = f(p);` with `f` returning `unsigned char`); the widening after the call stops
+    the sibcall (GPhonePb_PostInitDone).
+  - A stack argument loaded into a callee-saved register in the prologue, used by one call, has two uses in the
+    source: the call written in both arms of an `if`/`else` that crossjumping merged. With one use it stays an
+    equivalence to its stack slot and is loaded at the call (GPhonePb_SetStorage).
+  - A value zero-extended once at the join after several arms (`extu.w r0,r8` after a `mov #0,r0`, an add and a
+    call) is an `unsigned short` local assigned in each arm of a static inline and returned (obex_chPump).
 
 ### QNX GCC 2.95 `-O1` (QNX MME code: mme-becker, iofs-pfs)
 

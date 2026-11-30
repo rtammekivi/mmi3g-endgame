@@ -3433,6 +3433,8 @@
 081a414c src/PSSBSSProcess/GPhonePb_PostInit.c
 081a41ac src/PSSBSSProcess/GPhonePb_CpbsSet.c
 081a4264 src/PSSBSSProcess/GPhonePb_CpbsRead.c
+081a42f0 src/PSSBSSProcess/GPhonePb_ReadTest.c
+081a44f4 src/PSSBSSProcess/GPhonePb_Read.c
 081a49ac src/PSSBSSProcess/GPhonePb_Delete.c
 081a4b64 src/PSSBSSProcess/GPhonePb_Spbd.c
 081a4c38 src/PSSBSSProcess/GPhonePb_SetStorage.c
@@ -4188,6 +4190,7 @@
 081e426e src/PSSBSSProcess/obex_chClose.c
 081e4a20 src/PSSBSSProcess/obex_chSend.c
 081e4a88 src/PSSBSSProcess/obex_chSetPending.c
+081e4a9c src/PSSBSSProcess/obex_chKick.c
 081e4b40 src/PSSBSSProcess/obex_chAbort.c
 081e4b80 src/PSSBSSProcess/obex_chAttach.c
 081e4ce0 src/PSSBSSProcess/obex_serverPut.c
@@ -5058,6 +5061,7 @@
 08227cb0 src/PSSBSSProcess/bt_l2connRsp.c
 08227e80 src/PSSBSSProcess/bt_l2discReq.c
 08227f88 src/PSSBSSProcess/bt_l2disconnect.c
+08227ff8 src/PSSBSSProcess/bt_l2discRsp.c
 0822809c src/PSSBSSProcess/bt_l2conf.c
 08228370 src/PSSBSSProcess/bt_l2txNext.c
 08228428 src/PSSBSSProcess/bt_lnkFlush.c
@@ -5066,6 +5070,7 @@
 08229570 src/PSSBSSProcess/bt_l2chFind.c
 082298fc src/PSSBSSProcess/bt_l2optMtu.c
 082299a4 src/PSSBSSProcess/bt_l2chClose.c
+08229a60 src/PSSBSSProcess/bt_l2sigCheck.c
 08229ba8 src/PSSBSSProcess/bt_l2timer.c
 08229c94 src/PSSBSSProcess/rf_fcsCalc.c
 08229d14 src/PSSBSSProcess/MCtrl_GetInstByName.c
