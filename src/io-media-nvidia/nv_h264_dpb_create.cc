@@ -3,8 +3,7 @@
 
 extern "C" void *memset(void *, int, unsigned int) throw();
 
-extern void *const gb_dpb_vt[] __asm__("gb_dpb_vt");
-__asm__(".set gb_dpb_vt, 0x082bb060");
+__asm__(".set _ZTV6gb_dpb, 0x082bb060 - 8");
 
 struct gb_fs {
     int flags;
@@ -20,14 +19,13 @@ struct gb_fs {
 
 struct gb_tri {
     int a;
-    int b;
-    int c;
-    gb_tri() : a(0), b(0), c(0) {}
+    long long bc;
     ~gb_tri();
 };
 
 struct gb_dpb {
     gb_dpb();
+    virtual void v0();
     int SetSink(int s) __asm__("FUN_081ddfa0");
     int Reset() throw() __asm__("FUN_081ddfc0");
     int Flush() __asm__("FUN_081de000");
@@ -37,7 +35,6 @@ struct gb_dpb {
     int Empty() __asm__("FUN_081dfa20");
     void Bump() __asm__("FUN_081dfa60");
 
-    void *const *vt;
     int sink;
     char pad8[0x1048 - 8];
     int hc;
@@ -61,7 +58,8 @@ gb_dpb *gb_dpb_create(int sink)
 
 gb_dpb::gb_dpb()
 {
-    vt = gb_dpb_vt;
+    tri.a = 0;
+    tri.bc = 0;
     count = 16;
     Reset();
 }
