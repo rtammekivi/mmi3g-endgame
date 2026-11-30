@@ -1137,7 +1137,7 @@
 081bd000 src/io-media-nvidia/nv_desc_scrambling.cc
 081bd0c0 src/io-media-nvidia/nv_desc_data_bcast_id.cc .gcc_except_table=0837d8f5
 081bd3e0 src/io-media-nvidia/nv_desc_ts_desc.cc
-081bd4c0 src/io-media-nvidia/nv_desc_dsng.cc
+081bd4c0 src/io-media-nvidia/nv_desc_dsng.cc .gcc_except_table=0837d901
 081bd6c0 src/io-media-nvidia/nv_desc_pdc.cc .gcc_except_table=0837d907
 081bd860 src/io-media-nvidia/nv_desc_ac3.cc .gcc_except_table=0837d90d
 081bdc40 src/io-media-nvidia/nv_desc_ancillary.cc
