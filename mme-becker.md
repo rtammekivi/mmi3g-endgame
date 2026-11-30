@@ -132,18 +132,6 @@ cobjects. "N/M off" counts differing halfwords of the function's M.
 
 ### Plugins and metadata
 
-- none_updateMediastoreMetaData (08111dc0, 64 halfwords off in an aligned diff, `src/mme-becker/near/none_updateMediastoreMetaData.c`
-  is the whole `mds_none.c` TU): a switch on the uint64 storagetype; case 1 runs the `mmpl_audiocd_updatetrk` loop,
-  cases 3-6 create the device fid. `updatetrk` takes `struct cd_metadata` by value: the caller passes the compound
-  literal `(struct cd_metadata){ 0, 1, 1, 1, 1, 1, 1, 1 }`, stored straight into the argument area. The frame
-  matches with `dts` declared before `stamp` (spills dts, stamp, rc, trk, then the hoisted `&folderid` and `&msid`),
-  and the updatefilecnt failure is the `else` of `if (updatefilecnt(...) != -1) { if (sql_commit(db) < 0) {...} }`
-  so both failures end at the shared `return rc`. Left: the original stores the first three ids from `mov #1,r0;
-  mov #0,r1` (a spilled DImode constant reloaded) and only the last four from the hoisted `r8:r9`, and reloads the
-  SImode 0s each time; ours hoists one DImode 1 for all seven, and the reload registers then differ throughout
-  (`r0`/`r1` against ours `r1`/`r2`/`r7`). Splitting the struct into SI pairs hoists the 0 into a register (much
-  worse); a 4-field struct plus four `uint64_t` arguments, or the ids as separate arguments, CSE into the same
-  single constant.
 - process_cdtext (0811e5e0, 1451/1904 off, `src/mme-becker/near/process_cdtext.c` is the whole `mds_cdtext.c` TU):
   the code shape follows the original, the slots of the address-taken locals (args, idx, str, ti, res, folderid at
   0-0x6f4) match. Left: register allocation. The original keeps the loop counters in r13, s in r12, track in r11, dbcs

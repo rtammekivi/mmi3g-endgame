@@ -3807,6 +3807,16 @@ section 5 hold the earlier ones.
   A constant held in a callee-saved register from the entry and passed once (`mov #3,r11` ... `mov r11,r5`) is a
   variable assigned again later (the open mask, then the disk type), since a set-once constant is substituted
   (dvdifo_updateMediastoreMetaData).
+- Reload registers one round-robin step off from some point on, with every instruction before it equal: reload
+  allocated a register in code that jump2 then deleted. An error exit written out in place (`cleanup(...); return
+  -1;` instead of `goto fail`) is processed by reload and then crossjumped into the shared tail, so its reloads
+  count but do not show (gracenote_extractdata). The patched-compiler trace of `allocate_reload_reg` per insn finds
+  the step.
+- A constant that the original loads fresh into the next round-robin reload register at each use (`mov #1,r0; mov
+  #0,r1` for a DImode 1) while ours keeps it in a local or loop-hoisted register is a variable set once at the top
+  (`uint64_t none = 1;`): a global pseudo with a REG_EQUIV constant that gets no hard register, so reload
+  rematerialises it. Literal copies of the same constant in the same call stay separate pseudos
+  (`(struct cd_metadata){ 0, none, none, none, 1, 1, 1, 1 }` in none_updateMediastoreMetaData).
 
 ### GCC 3.3.5 `-frename-registers` (io-media-nvidia)
 
