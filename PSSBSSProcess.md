@@ -130,6 +130,12 @@ noted. Halfword and line counts are the size of the difference.
 - sPhonebook_VCardNewPhoneookEntry_EvntCB (0805f2c0, C in out/wip/pss-low8): 2 halfwords; the `0x268` offset load and
   the `class_` frame load (@44) swap before the store. Store order, unsigned `class_`, declaration order, an empty
   `asm` and `+ 0` tried.
+- DataAccess_Phonebook_PBEntryEvent (08062c1c) and DataAccess_DeviceData_PBEntryEvent (080697ec), C for both in
+  out/wip/pss-low8: only `entry + 101` (the number after the 101-byte name) differs. The original loads 101 with
+  `mov.w` into r1 and adds the base register to it (`add r10,r1`; in 080697ec `add r1,r5`); ours emits
+  `add #101`. This looks like a pseudo equivalent to 101 that reload rematerialised. A struct field, `&name[101]`,
+  casts to int and unsigned, `str += 101`, a `char (*)[101]` index, a local `off = 101` and an expression that cse
+  folds from the case value tried.
 - sDataAccess_Handle_OppPullEvnt (08067c50, C in out/wip/pss-low8): ev/e/evName get r9/r11/r10 (original
   r10/r9/r11) and the object fill stores in another order. Declaration permutations, an `int` `e` and one shared
   result check tried.
