@@ -2044,6 +2044,10 @@ first (section 1); MME tools (`mmecli`, `testapp-*`), `qconn`, io-media and libg
 Shapes found while converting the large asm-backed binaries, each with the function that showed it. Items 3 to 7 of
 section 5 hold the earlier ones.
 
+objdump's `! N` note after a `mov.w` pool load is hex without `0x`. An offset or frame size loaded with `mov.w`
+where `add #imm` would fit is past 127: `! 104` is a 0x104-byte frame, `! 88` is `this + 0x88` (mediafs
+`FUN_0807ed20`, a `char path[256]`).
+
 ### GCC 3.4.4 `-Os -fno-gcse` (Harman code, mostly PSSBSSProcess)
 
 - `ccmatch.sh -g 3.4 ... -Os -fno-gcse` compares one function; with one function per section there is one C file per
@@ -4269,6 +4273,14 @@ and its choices say what the source was.
   defined) before `new` of it compiles (`nv_file_handle.h`).
 - In SjLj code, where gcse is off, a loop that recomputes `&member` and other invariants into a fresh frame slot per
   block was a `goto` loop; `for`/`while` lets loop.c hoist them and the frame comes out smaller.
+- In a destructor a virtual call on `this` is resolved statically (a literal `jsr`); a call through the vtable came
+  from an inline helper of a base class. A call-site store before a lock's constructor or destructor means it may
+  throw: declare it without `throw()` (`nvti_audio_destroy.cc`).
+- A scoped pointer that resets itself after deleting writes `delete p; p = 0;` without its own `if (p)`: the explicit
+  test lets CSE turn the next call-site 0 into `movt` (`nvti_audio_create.cc`).
+- Linkonce template instances with landing pads (`std::map::insert_unique`) leave their LSDAs in
+  `.gcc_except_table` after `-linkonce=` drops their code; bind the object's own LSDA with
+  `-lsda=<mangled function>=d_<address>` instead of `.gcc_except_table=`.
 - A constructor landing pad that holds the base's whole destructor (vptr stores, member destructors, the base
   classes' destructor calls) had an inline `~Base() {}` written in the class. The implicit destructor is not
   inlined there: q3.3 emits it as a linkonce function and calls it, and the pad's call-site numbers come out lower

@@ -89,6 +89,18 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   register and spills `value`. A `volatile` counter lands at the wrong slot; declaration order does not help.
   The original also reloads the `memcmp`/`strlen` addresses per call and keeps `i` in a frame byte (`mov.b
   @(r0,r14)` with r0 = 4), so seven values compete for six call-saved registers there.
+- `FUN_081787a0` (destructor of a `{svu_str; int}` heap element, `src/io-media-nvidia/park/sv_ent_heap_dtor.cc`):
+  inlining. The original keeps the string release inline in the destructor and calls the destructor out of line
+  from `make_heap` (`FUN_081788e0`); ours inlines the destructor into `make_heap`, or with `-finline-limit` 250 to
+  275 calls `~basic_string` out of line in it. A function that destroys 64 elements first doesn't exhaust the budget.
+- `FUN_0807cb80` (resource manager path resolve, `src/io-media-nvidia/park/mm_resolve.c`, `-gcc=2.95 -O1`): global
+  alloc. The three error returns sit before the walk loop, which only `goto`s give; the original then spills the
+  `struct mm_resolve *` argument and keeps the component length in r13, ours spills the length. A `for (;;)` around
+  the walk (loop notes) rotates the loop instead; declaration orders and `path += n + 1` don't help.
+- `FUN_0807e480` (mediafs play rate update, `src/io-media-nvidia/park/mediafs_dev_rate.c`, `-gcc=2.95 -O1`): 7
+  lines. The original keeps both `speed * 1000` and `speed * -1000` arms whole; ours cross-jumps the first into
+  the second's `mul.l; sts macl` tail. Operand order, `-(speed * 1000)`, a `goto` to the flag clear and writing the
+  shared `x20 |= 4` twice don't help.
 - `FUN_0806525c`, `FUN_08065324` (discplayer DVD audio/subpicture attribute getters) and `FUN_080653ea` (language
   setter, starts 2-aligned so it shares their object), `src/io-media-nvidia/park/discplayer_dvd_attr.cc`: all but the
   title-count read in `case 5`. The original loads `d` into r7 before `d->title`, adds `0x56e` after the multiply
@@ -204,14 +216,11 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
 - The `int`-callee idiom isn't universal: `FUN_0809bf00` needs `void` callees and `FUN_0809c040` a mix, so try both.
   `-fno-regmove` in the cflags fixed `FUN_0809c7a0` (`nedl_surf_info.cc`); one shared loop counter for two loops
   fixed `FUN_0809d420`.
-- `FUN_08098520` (`nedl_send`): SjLj exception handling (`_Unwind_SjLj_Register`, `__gxx_personality_sj0`); needs
-  C++ and LSDA tables, which the C-only q3.3 can't build. Not tried.
 - `FUN_0809a6a0` (NEDL cmd 22, `src/io-media-nvidia/park/nedl_cmd22.c`): the original loads 0 three times (r2 for
   sync/result, r0 for arg[9], r2 again for arg[8]) and loads the last stack argument early; ours zeros from one r0.
   cmd before the zeros comes closest; store orders, a chained assignment, a `long long` zero and the stack arguments
   as a struct don't help.
-- `FUN_0809f7c0`, `FUN_0809fa60`, `FUN_0809fba0` (NEDL worker), `FUN_0809b4a0`, `FUN_0809b9a0` (NEDL capture):
-  SjLj, like `FUN_08098520`. Not tried.
+- `FUN_0809fba0` (NEDL worker), `FUN_0809b4a0`, `FUN_0809b9a0` (NEDL capture): SjLj. Not tried.
 - `FUN_0809abc0` (NVMA init, `src/io-media-nvidia/park/nedl_nvma_init.c`): registers in two inline trace-init
   blocks. The original holds 3 in r6 (ours r5) after the resource manager version check, and stores `x4` from r0
   with the guard in r4 after the NVMA version check (ours from the guard byte in r1). Return types, dropping
@@ -239,8 +248,7 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   renaming; left is the spill store of `&slot` (`mov.l r13,@(60,r15)`), which ours schedules after the
   `slot.src` load instead of before. A `nv_slot *` local, a `nv_src *` or `long long` temporary, braces and
   `unsigned long long` don't move it.
-- SjLj, not tried: `FUN_080a0560`-`FUN_080a0920`, `FUN_080a16e0`-`FUN_080a1c40`, `FUN_080a2220`, `FUN_080a2600`,
-  `FUN_080a2780`, `FUN_080a29e0`, `FUN_080a2e60`, `FUN_080a2f20`, `FUN_080a3240`, `FUN_080a3300`,
+- SjLj, not tried: `FUN_080a0920`, `FUN_080a29e0`,
   `FUN_080a3460`-`FUN_080a4320`, `FUN_080a44e0`-`FUN_080a4d20`.
 - `FUN_080a5580` (`std::set<unsigned>::insert_unique`, `src/io-media-nvidia/park/nv_mixer_insert_unique.c`): same
   code and stack slots, but ours saves r8-r14 with r8/r9 unused where the original uses r8-r12 (x, y, return
@@ -407,6 +415,9 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   original has r3/r7, and the stack slots of `found` and `s + 0xbc` swapped (declaration orders, `found` in the
   loop block or `bool`, `shift` declared late, `while` for `if`+`do`, six forms of the first compare don't help).
   `FUN_080efa20` (890 lines) not tried.
+  `FUN_080f01c0` (ID3 header size, `nv_mpa_src_id3.cc`): 28 lines of renames. The original stores the 0 of
+  `return 0` and the caught `e` through one shared `mov.l r1,@(48,r15)`; ours keeps 0 in r14 so the catch path
+  gets its own store (`r` set in both arms, `int &e`, a local `r = 0`, an `int` length don't help).
   In a `do`/`while` body, `if (NV_FAILED(r)) continue;` and `if (!NV_FAILED(r)) { ... }` swap two call-saved
   registers (get rate, `nv_mpa_src_rate.cc`).
 - libstdc++ 3.3 templates (`nv_set_list.cc`, `nv_set_tree.cc`): iterators need a user-written copy constructor to get
@@ -435,6 +446,9 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
 - CCdda (`nv_cdda_*.cc`, `ccdda_refcount.cc`, vtable 0x82b0d80): sink 28, NvPtr device 36, audio queue 40, TOC at 80
   (`long long` total, `vector<long long>` starts at 88/92/96), conf 0x8c, open 0xec, track 0xf0, start 0xf4. The vector
   bases come from a libstdc++-style iterator `explicit It(long long *const &i)`; `-fno-strict-aliasing` in ops/track.
+- Parked in `park/`: `nv_cdda_set_conf.cc` (`FUN_0810aa00`, slot 4, notify scope around the encoder config): the
+  original stores the scope's `what`, `id`, then `n`; ours stores `n` first. Mem-initializers, body assignments in
+  that order, testing the parameters and `-fno-strict-aliasing` don't move it.
 - libstdc++ template instances (`ccdda_refcount.cc`, `nv_dev_factory.cc`) match with the real 3.3 headers (`-nostdinc`
   plus relative `-I`) as labelled members of a struct derived from the std type with the library body copied in; an
   empty `__asm__ __volatile__("")` after a call blocks an unwanted tail call (also the CBuffers D1 dtors).
@@ -617,10 +631,14 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
 - `FUN_080b0660` (DSP usage add, `park/dsp_usage_add.cc`): 2 lines, the original loads `used` before the size
   table entry. Compound, split and reversed sums, `int`/`unsigned` fields, table and index types and a hoisted table
   pointer don't help.
-- `FUN_0817ac40`/`FUN_0817ada0` (SjLj siblings of `nv_fk_map_find.cc`, `park/nv_fk_map_call.cc`, one object):
-  the original keeps the result in the frame slot 4 above ours (80 vs 76) and stores the landing pad before
-  `this`; a result variable, an `if`/`else` result, a named iterator, a swapped compare and an unused third
-  parameter don't move it.
+- `FUN_0817ada0` (`CNvAudioNVTI` slot 5, `park/nvti_audio_setup.cc`): the call passes its last stack parameter in
+  r7 and the other two on the stack (`Setup(a, b, e, c, d)`); left are renames from the `k` copy on (r3/r1 swapped,
+  then the stack-argument base in r0). Its siblings match with the real `std::map<unsigned, void *>` and a
+  `CNvAutoLock` whose ctor and dtor may throw (`nvti_audio_call.cc`, `nvti_audio_destroy.cc`).
+- `FUN_0817b460` (`CNvAudioNVTI` timer tick, `park/nvti_audio_tick.cc`): 42 lines, `bool ok = s->Time(&t) >= 0`
+  gives the `not; shld` test. Left: the second loop test's registers (r10-r13 vs r11-r13 and r3) and the
+  `_Unwind_SjLj_Unregister` address loaded ahead of the lock destructor call. `it++`, `!(it == end())` and an
+  iterator declared before the loop are worse.
 - `FUN_0810efa0` (creates the `CNvVideoIpcThread`, `park/nv_video_ipc_create.cc`): 86 lines, 32 bytes short; block
   order matches with `__builtin_expect(!thread, 1)`, but the original keeps the `_Znwj` and C1 addresses in r9/r8,
   copies the runnable into r14 before its `Start` call and places the trace init after the print.
@@ -832,7 +850,10 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   gives `not; cmp/pz`; `this+124` bases are just displacement limits. Parked: `FUN_0816bfa0`
   (`park/nv_spy_version.cc`: reply pointer spilled to a stack slot), `FUN_0816c460`/`FUN_0816c4e0`
   (`park/nv_spy_io.cc`: rename-register choices) and `FUN_0816c220` (`park/nv_spy_run.cc`: inverted block layout, ~300
-  lines).
+  lines). `CNvSpyServerThread` D2/D1/D0 (`FUN_0816a6e0`/`FUN_0816a880`/`FUN_0816aa20`, `park/nv_spy_server_thread_dtor.cc`,
+  LSDA 0x837c5de on): the slot-13 test needs a non-`this` call (an inline helper) to stay virtual; left are `this` loaded
+  into r4 before the slot load and the call-site 1 as `sett; movt` instead of `mov #1`, with the renames after them.
+  Ruled out: helper in `CNvThread` or the template, a `CNvThread *` local, bool/int slot and `Release` returns.
 
 - platform/NvThreading/Qnx/NvThreadingQnx.cpp: CNvThreadingQnx vtable at 0x82b53d0 (mutex, event, semaphore, timer)
   and its singleton getter. Imports marked `weak` in layout/io-media-nvidia.link (`pthread_mutex_trylock`) must be
