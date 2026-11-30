@@ -23,6 +23,7 @@
 0804e918 src/PSSBSSProcess/sVCard_BssOppAccept_callDataCompFunc.c
 0804e9a4 src/PSSBSSProcess/sVCard_BssOppAccept_respDataDecompFunc.c
 0804eb58 src/PSSBSSProcess/sVCard_DAClose_respDataDecompFunc.c
+0804ebdc src/PSSBSSProcess/VCard_BssOppClose_Call.c
 0804ecac src/PSSBSSProcess/sVCard_BssOppClose_callDataCompFunc.c
 0804ed08 src/PSSBSSProcess/sVCard_BssOppClose_respDataDecompFunc.c
 0804ee9c src/PSSBSSProcess/VCard_SendEvntRecvStatus.c
@@ -69,6 +70,7 @@
 080597f8 src/PSSBSSProcess/PB_BssIrmcClose_Call.c
 080598c4 src/PSSBSSProcess/sPB_BssIrmcClose_callDataComposeFunc.c
 08059900 src/PSSBSSProcess/sPB_BssIrmcClose_respDataDecompFunc.c
+08059954 src/PSSBSSProcess/PB_BssIrmcConnect_Call.c
 08059a2c src/PSSBSSProcess/sPB_BssIrmcConnect_callDataComposeFunc.c
 08059a88 src/PSSBSSProcess/sPB_BssIrmcConnect_respDataDecompFunc.c
 08059adc src/PSSBSSProcess/PB_BssIrmcDisconnect_Call.c
@@ -86,8 +88,10 @@
 0805a9cc src/PSSBSSProcess/sPB_DataAccessDisconnect_respDataDecompFunc.c
 0805ab40 src/PSSBSSProcess/sPB_BssFbusOpen_callDataComposeFunc.c
 0805abcc src/PSSBSSProcess/sPB_BssFbusOpen_respDataDecompFunc.c
+0805ac88 src/PSSBSSProcess/PB_BssFbusClose_Call.c
 0805ad58 src/PSSBSSProcess/sPB_BssFbusClose_callDataComposeFunc.c
 0805adb4 src/PSSBSSProcess/sPB_BssFbusClose_respDataDecompFunc.c
+0805ae38 src/PSSBSSProcess/PB_BssFbusConnect_Call.c
 0805af10 src/PSSBSSProcess/sPB_BssFbusConnect_callDataComposeFunc.c
 0805af6c src/PSSBSSProcess/sPB_BssFbusConnect_respDataDecompFunc.c
 0805afc0 src/PSSBSSProcess/PB_BssFbusDisconnect_Call.c
@@ -100,6 +104,7 @@
 0805bca8 src/PSSBSSProcess/PB_BssPbapClose_Call.c
 0805bd74 src/PSSBSSProcess/sPB_BssPbapClose_callDataComposeFunc.c
 0805bdb0 src/PSSBSSProcess/sPB_BssPbapClose_respDataDecompFunc.c
+0805be04 src/PSSBSSProcess/PB_BssPbapConnect_Call.c
 0805bedc src/PSSBSSProcess/sPB_BssPbapConnect_callDataComposeFunc.c
 0805bf38 src/PSSBSSProcess/sPB_BssPbapConnect_respDataDecompFunc.c
 0805bf8c src/PSSBSSProcess/PB_BssPbapDisconnect_Call.c
@@ -303,8 +308,10 @@
 08084c40 src/PSSBSSProcess/DD_DownloadedEntries_Event.c
 08084cac src/PSSBSSProcess/sDD_DownloadedEntries_eventDataComposeFunc.c
 08084d04 src/PSSBSSProcess/DD_BssIrmcOpen_Call.c
+08084e64 src/PSSBSSProcess/DD_BssIrmcClose_Call.c
 08084f34 src/PSSBSSProcess/sDD_BssIrmcClose_callDataComposeFunc.c
 08084f70 src/PSSBSSProcess/sDD_BssIrmcClose_respDataDecompFunc.c
+08084fc4 src/PSSBSSProcess/DD_BssIrmcConnect_Call.c
 080850a0 src/PSSBSSProcess/sDD_BssIrmcConnect_callDataComposeFunc.c
 080850fc src/PSSBSSProcess/sDD_BssIrmcConnect_respDataDecompFunc.c
 08085234 src/PSSBSSProcess/sDD_BssIrmcDisconnect_callDataComposeFunc.c
@@ -321,8 +328,10 @@
 08086124 src/PSSBSSProcess/sDD_DataAccessDisconnect_respDataDecompFunc.c
 0808629c src/PSSBSSProcess/sDD_BssFbusOpen_callDataComposeFunc.c
 08086328 src/PSSBSSProcess/sDD_BssFbusOpen_respDataDecompFunc.c
+080863e4 src/PSSBSSProcess/DD_BssFbusClose_Call.c
 080864b8 src/PSSBSSProcess/sDD_BssFbusClose_callDataComposeFunc.c
 08086514 src/PSSBSSProcess/sDD_BssFbusClose_respDataDecompFunc.c
+08086598 src/PSSBSSProcess/DD_BssFbusConnect_Call.c
 08086674 src/PSSBSSProcess/sDD_BssFbusConnect_callDataComposeFunc.c
 080866d0 src/PSSBSSProcess/sDD_BssFbusConnect_respDataDecompFunc.c
 08086808 src/PSSBSSProcess/sDD_BssFbusDisconnect_callDataComposeFunc.c
@@ -331,6 +340,7 @@
 08086bbc src/PSSBSSProcess/sDD_DAGetPhonebookInfo_CallDataComposeFunc.c
 08086f28 src/PSSBSSProcess/sDD_DAGetSystemStatus_respDataDecompFunc.c
 08086fb8 src/PSSBSSProcess/DD_BssPbapOpen_Call.c
+08087118 src/PSSBSSProcess/DD_BssPbapClose_Call.c
 080871e8 src/PSSBSSProcess/sDD_BssPbapClose_callDataComposeFunc.c
 08087224 src/PSSBSSProcess/sDD_BssPbapClose_respDataDecompFunc.c
 08087370 src/PSSBSSProcess/sDD_BssPbapConnect_callDataComposeFunc.c
@@ -353,8 +363,10 @@
 080889b4 src/PSSBSSProcess/sDD_SimServiceRegisterEvents_respDataDecompFunc.c
 08088b38 src/PSSBSSProcess/sDD_PhoneCtrlGetInstanceProperties_callDataComposeFunc.c
 08088c70 src/PSSBSSProcess/DD_BssPBFTPOpen_Call.c
+08088dd0 src/PSSBSSProcess/DD_BssPBFTPClose_Call.c
 08088ea0 src/PSSBSSProcess/sDD_BssPBFTPClose_callDataComposeFunc.c
 08088edc src/PSSBSSProcess/sDD_BssPBFTPClose_respDataDecompFunc.c
+08088f30 src/PSSBSSProcess/DD_BssPBFTPConnect_Call.c
 0808900c src/PSSBSSProcess/sDD_BssPBFTPConnect_callDataComposeFunc.c
 08089068 src/PSSBSSProcess/sDD_BssPBFTPConnect_respDataDecompFunc.c
 080891a0 src/PSSBSSProcess/sDD_BssPBFTPDisconnect_callDataComposeFunc.c
