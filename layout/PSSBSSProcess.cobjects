@@ -37,6 +37,7 @@
 0804c5d0 src/PSSBSSProcess/sDmlMgr_Startup_Evnt.c
 0804d33c src/PSSBSSProcess/VCard_GcfMsgMgr_Event_RecvPhoneBookEntryCB.c
 0804d3bc src/PSSBSSProcess/sVCard_OppObject_Trigger.c
+0804d42c src/PSSBSSProcess/sVCard_Action_PullComplete.c
 0804e30c src/PSSBSSProcess/sVCard_DASetEventDest_callDataCompFunc.c
 0804e368 src/PSSBSSProcess/sVCard_DASetEventDest_respDataDecompFunc.c
 0804e3ec src/PSSBSSProcess/VCard_BssOppOpen_Call.c
@@ -96,6 +97,7 @@
 080540fc src/PSSBSSProcess/Phonebook_SetControlMode.c
 08054148 src/PSSBSSProcess/PB_GcfMsgMgr_Call_CloseCB.c
 080587c4 src/PSSBSSProcess/sPhonebook_CreateSysCallName.c
+08059058 src/PSSBSSProcess/sPB_PhoneReadPhonebookEntry_callDataComposeFunc.c
 08059334 src/PSSBSSProcess/PB_PhoneGetSimStateV2_Call.c
 080594e8 src/PSSBSSProcess/PB_Entries_Availability_Event.c
 0805954c src/PSSBSSProcess/sPB_EntriesAvailability_eventDataComposeFunc.c
@@ -159,6 +161,7 @@
 0805c3f8 src/PSSBSSProcess/Phonebook_enumFromStr.c
 0805c458 src/PSSBSSProcess/Phonebook_enumToStr.c
 0805c490 src/PSSBSSProcess/Phonebook_enumStr.c
+0805c768 src/PSSBSSProcess/SharedMemAccess.c
 0805c94c src/PSSBSSProcess/Phonebook_RegisterCallbacks.c
 0805cb18 src/PSSBSSProcess/Phonebook_Common_SysCallResp.c
 0805cd64 src/PSSBSSProcess/sPhonebook_GetProperties_SysCallCB.c
@@ -196,10 +199,13 @@
 080617c4 src/PSSBSSProcess/sDataCtrl_EvntServiceDisconnect.c
 08061880 src/PSSBSSProcess/sDataCtrl_GetVCards_SysCallCB.c
 08061988 src/PSSBSSProcess/sDataCtrl_EvntVCardServiceDisconnect.c
+0806253c src/PSSBSSProcess/sDataAccess_ProcessThread.c
 080625a8 src/PSSBSSProcess/DataAccess_enumtabToStr.c
 080625e4 src/PSSBSSProcess/DataAccess_enumToStr.c
 08062750 src/PSSBSSProcess/DataAccess_enumtabFromStr.c
 080627b0 src/PSSBSSProcess/DataAccess_enumFromStr.c
+08062954 src/PSSBSSProcess/sDataAccess_ProtocolInit.c
+08062a18 src/PSSBSSProcess/sDataAccess_ProtocolDeinit.c
 08062a94 src/PSSBSSProcess/sDataAccess_ProtocolOpen.c
 08062b4c src/PSSBSSProcess/sDataAccess_ProtocolClose.c
 08062b94 src/PSSBSSProcess/sDataAccess_ProtocolProcess.c
@@ -207,13 +213,18 @@
 0806388c src/PSSBSSProcess/DataAccess_VCardParserDeInit.c
 0806436c src/PSSBSSProcess/DataAccess_AppendVCardParserData.c
 0806445c src/PSSBSSProcess/sDataAccess_Common_AbortCB.c
+080646e4 src/PSSBSSProcess/sDataAccess_GetBtService.c
 08065c18 src/PSSBSSProcess/DataAccess_SendGCFResp.c
 080677c4 src/PSSBSSProcess/sDataAccess_DummyCallback.c
 08067868 src/PSSBSSProcess/sDataAccess_Common_EvntCB.c
 08069660 src/PSSBSSProcess/DataAccess_HandleVCardParser.c
 08069fd4 src/PSSBSSProcess/DataAccess_PDIParser_DeInit.c
 0806ae70 src/PSSBSSProcess/DataAccess_Trace.c
+0806aeac src/PSSBSSProcess/DataAccess_AllocBuf.c
 0806aef8 src/PSSBSSProcess/DataAccess_FreeBuf.c
+0806af30 src/PSSBSSProcess/DataAccess_AddBuf.c
+0806affc src/PSSBSSProcess/DataAccess_RemoveBuf.c
+0806b070 src/PSSBSSProcess/DataAccess_GetBuf.c
 0806b0e8 src/PSSBSSProcess/sObjectAccess_Reset_CtrlCB.c
 0806b144 src/PSSBSSProcess/sObjectAccess_ObjectAccess_SysCallCB.c
 0806b18c src/PSSBSSProcess/ObjectAccess_Common_SysCallResp.c
@@ -332,6 +343,8 @@
 08074b0c src/PSSBSSProcess/ObjectAccessCore_Device_Delete.c
 08076058 src/PSSBSSProcess/ObjectAccessCore_Object_IsExisting.c
 080760c4 src/PSSBSSProcess/ObjectAccessCore_Object_Delete.c
+08076188 src/PSSBSSProcess/ObjectAccessCore_Object_SectionCalcOfHashcode.c
+0807628c src/PSSBSSProcess/ObjectAccessCore_Object_RowHashcode.c
 08076f98 src/PSSBSSProcess/ObjectAccessCore_ObjType_IsExisting.c
 08079334 src/PSSBSSProcess/ObjectAccessCore_FreeResult.c
 08079480 src/PSSBSSProcess/ObjectAccessCore_FreeName.c
