@@ -83,7 +83,7 @@ int obex_srvConnect(struct obsrv *p, struct obsrv_conn *c)
             goto out;
         bt_memcpy(c->addr, obapp_lsn.q.peer + 10, 6);
     }
-    ret = obex_srvBind(e->f0 + 0x158, e, c);
+    ret = obex_srvBind((unsigned char *)e + 0x158, e, c);
     if (ret == 0) {
         e->st.mode = 0;
         p->hs.f24 = 2;

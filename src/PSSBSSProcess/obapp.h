@@ -36,9 +36,15 @@ struct obapp_ent1 {
 };
 
 struct obsrv;
+struct obsrv_ops;
 
 struct obapp_ent2 {
-    unsigned char f0[0x20c];
+    unsigned char f0[8];
+    struct obsrv_ops *ops;
+    int fc;
+    void *buf;
+    unsigned short bufsz;
+    unsigned char f16[0x20c - 0x16];
     int f20c;
     unsigned char f210[0x27c - 0x210];
     struct obapp_srvst {

@@ -1177,6 +1177,7 @@
 080d88a8 src/PSSBSSProcess/sml_begin.c
 080d8d2c src/PSSBSSProcess/smlc_CmdItem.c
 080d91e8 src/PSSBSSProcess/smlc_ItemFree.c
+080d94b4 src/PSSBSSProcess/smlc_ItemSend.c
 080d9660 src/PSSBSSProcess/smlc_SendItemStatus.c
 080d9734 src/PSSBSSProcess/smlc_SendStatus.c
 080d9c1c src/PSSBSSProcess/smlc_HdrStatus.c
@@ -4003,6 +4004,9 @@
 081c56e8 src/PSSBSSProcess/callOppAcceptCb.c
 081c5ae8 src/PSSBSSProcess/opp_handlePullcompleteEvent.c
 081c5bac src/PSSBSSProcess/opp_handleDone.c
+081c5c74 src/PSSBSSProcess/opp_handleTx.c
+081c5f18 src/PSSBSSProcess/opp_handleRx.c
+081c60e4 src/PSSBSSProcess/OPP_callback.c
 081c6324 src/PSSBSSProcess/callOppReadCb.c
 081c646c src/PSSBSSProcess/oppclient_CheckInstance.c
 081c6484 src/PSSBSSProcess/oppclient_checkGcfHeaderContent.c
@@ -4443,6 +4447,7 @@
 081e3f14 src/PSSBSSProcess/obex_putRaw.c
 081e3fe8 src/PSSBSSProcess/obex_put.c
 081e4018 src/PSSBSSProcess/obex_space.c
+081e408c src/PSSBSSProcess/obex_nextTag.c
 081e4248 src/PSSBSSProcess/obex_chReset.c
 081e426e src/PSSBSSProcess/obex_chClose.c
 081e4a20 src/PSSBSSProcess/obex_chSend.c
@@ -5277,6 +5282,7 @@
 082230f4 src/PSSBSSProcess/obapp_init.c
 0822341c src/PSSBSSProcess/obapp_entry.c
 082236dc src/PSSBSSProcess/obapp_ctl.c
+0822374c src/PSSBSSProcess/obex_srvCreate.c
 082239b0 src/PSSBSSProcess/obapp_strlen.c
 08223a84 src/PSSBSSProcess/obex_srvConnect.c
 08223e10 src/PSSBSSProcess/obapp_slotAlloc.c

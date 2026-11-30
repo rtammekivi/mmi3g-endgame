@@ -62,7 +62,15 @@ struct obex {
     unsigned short f14;
     unsigned char f16;
     unsigned char f17;
-    char pad18[0x10c];
+    unsigned char tid;
+    unsigned char tlen;
+    unsigned char tstate;
+    unsigned char tbuf[0x11a - 0x1b];
+    unsigned char tgot;
+    char pad11b;
+    const unsigned char *tcur;
+    unsigned short tleft;
+    char pad122[2];
     unsigned short f124;
     char pad126[2];
     struct obex_ch ch;
