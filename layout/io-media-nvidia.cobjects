@@ -653,6 +653,7 @@
 080ef620 src/io-media-nvidia/nv_mpa_src_ainfo.cc
 080ef660 src/io-media-nvidia/nv_mpa_src_seek.cc
 080f0140 src/io-media-nvidia/nv_mpa_src_release.cc
+080f0320 src/io-media-nvidia/nv_mpa_src_id3_len.cc .gcc_except_table=0837bd18
 080f0aa0 src/io-media-nvidia/nv_mpa_src_step.cc
 080f0ba0 src/io-media-nvidia/nv_mpa_src_rate.cc
 080f0d40 src/io-media-nvidia/nv_mpa_src_sync.cc
