@@ -997,8 +997,12 @@
 080b7bf8 src/PSSBSSProcess/DataAccess_Call_GetPhoneBooksCB.c
 080b83b0 src/PSSBSSProcess/DataAccess_Call_GetPhonebookInfoCB.c
 080b84cc src/PSSBSSProcess/DataAccess_Call_GetSystemStatusCB.c
+080b874c src/PSSBSSProcess/DataAccess_Call_SynchronizeCB.c
 080b8ed4 src/PSSBSSProcess/DataAccess_SCResponse_BssServiceReadCB.c
 080b94c0 src/PSSBSSProcess/DataAccess_SCResponse_BssOppPushCB.c
+080b9760 src/PSSBSSProcess/DataAccess_SCResponse_BssIrmcPullCB.c
+080b9934 src/PSSBSSProcess/DataAccess_SCResponse_BssPBFTPPullCB.c
+080b9b08 src/PSSBSSProcess/DataAccess_SCResponse_PBAP_PullPhoneBookCB.c
 080b9cf4 src/PSSBSSProcess/DataAccess_SCResponse_BssIrmcAbortCB.c
 080b9dcc src/PSSBSSProcess/DataAccess_SCResponse_BssPBFTPAbortCB.c
 080b9ea4 src/PSSBSSProcess/DataAccess_SCResponse_BssPBAPAbortCB.c
