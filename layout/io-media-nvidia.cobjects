@@ -1732,6 +1732,7 @@
 08265ce0 src/io-media-nvidia/nv_sprm_proxy_gprm_op.cc .gcc_except_table=0837f370
 08266100 src/io-media-nvidia/nv_sprm_proxy_cmp.cc
 082667a0 src/io-media-nvidia/nv_sprm_proxy_gprm.cc
+08266940 src/io-media-nvidia/nv_sprm_proxy_run.cc .gcc_except_table=0837f3be
 08266d00 src/io-media-nvidia/nv_sprm_proxy_dtor.cc
 08266d40 src/io-media-nvidia/nv_gprm_regs.cc
 082671e0 src/io-media-nvidia/nv_vtsm_pgci_ut.cc .gcc_except_table=0837f3f0
@@ -1757,15 +1758,20 @@
 0826b180 src/io-media-nvidia/nv_pgc_cell_vobu.cc
 0826b240 src/io-media-nvidia/nv_pgc_prog_time.cc
 0826b680 src/io-media-nvidia/nv_pgc_cell_type.cc
+0826b980 src/io-media-nvidia/nv_pgc_hdr.cc .gcc_except_table=0837f5a0
+0826bc80 src/io-media-nvidia/nv_pgc_cmdt.cc .gcc_except_table=0837f5b4
 0826be00 src/io-media-nvidia/nv_pgc_read_bytes.cc .gcc_except_table=0837f5c8
+0826bf00 src/io-media-nvidia/nv_pgc_cell_play.cc .gcc_except_table=0837f5dc
 0826c140 src/io-media-nvidia/nv_pgc_cell_pos.cc .gcc_except_table=0837f5f0
 0826c2c0 src/io-media-nvidia/nv_pci_ctor.cc .gcc_except_table=0837f604
+0826c480 src/io-media-nvidia/nv_pci_load.cc .gcc_except_table=0837f610
 0826c620 src/io-media-nvidia/nv_pci_get.cc
 0826c700 src/io-media-nvidia/nv_pci_dtor.cc
 0826c800 src/io-media-nvidia/nv_hli_load.cc .gcc_except_table=0837f624
 0826ca80 src/io-media-nvidia/nv_hli_update.cc
 0826ccc0 src/io-media-nvidia/nv_hli_btn_hit.cc
 0826ce60 src/io-media-nvidia/nv_hli_btn_nav.cc
+0826d020 src/io-media-nvidia/nv_hli_btn_cmd.cc .gcc_except_table=0837f636
 0826d160 src/io-media-nvidia/nv_hli_btn_select.cc
 0826d500 src/io-media-nvidia/nv_dsi_ctor.cc .gcc_except_table=0837f63c
 0826d680 src/io-media-nvidia/nv_dsi_load.cc .gcc_except_table=0837f648
