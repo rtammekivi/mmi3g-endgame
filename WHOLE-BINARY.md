@@ -3221,6 +3221,31 @@ section 5 hold the earlier ones.
   r10) is cse's canonical register for that constant: of several registers known equal to it, a register
   becomes canonical only if its last use lies beyond the cse path or it was set before the path, so the source
   uses that value again later (VCard_ProcessThread, parked).
+- A callee-saved register that the prologue saves but nothing uses (r12) is a local the original kept live across
+  the function: `int busy; asm ("" : "=r" (busy));` at the top and `asm volatile ("" : : "r" (busy));` before the
+  return, the use inside a statement expression after a call so it does not block scheduling.
+- `unsigned int limit = 0x708; if (len > limit)` keeps `cmp/hi` where `len < 0x708` gives `cmp/hs`; reading
+  `int err = ctx->error;` into a local fixed scheduling and store placement in the BSS ReadCB functions.
+- A run of error tests that all branch to one shared error block can be an `||` chain or separate `else if` arms
+  with identical bodies that crossjumping merged; the code is the same, but each arm is one more block on cse's
+  path. Downstream this shows as which register cse uses for a known constant: after `if (f(&n) != 1) err; else if
+  (n > 1)` the original compared against the call result (r0, known 1 on the taken edge) because `ret = 1` from
+  the entry was beyond the path limit, while the `||` form still reached it (`cmp/gt r11`). Sweeping
+  `--param max-cse-path-length` shows it; the separate arms matched (sDD_AnalyzeKeyOrg). Splitting the `||` the
+  same way also gave `ret` the extra references that put it in the lower callee-saved register
+  (sVCardDyn_AnalyzeKeyTel, sVCardDyn_AnalyzeKeyTitle).
+- A zero stored to a local through a callee-saved register before a call, with that register zeroed again as a
+  loop counter after it (`mov #0,r13; mov.l r13,@(4,r14); jsr`), is the counter set early: `i = 0; param = 0;`
+  before the call, then the unchanged `for (i = 0; ...)` (sVCardDyn_AnalyzeKeySound).
+- The Harman `*_fromStr` helpers return 1 on failure: an error block on the `cmp/eq #1` fall-through with the
+  continuation as the `bf.s` target (the next load in its slot) is `if (X_fromStr(...) == 1) error;`.
+- A loop test `cmp/hi; movt r1; and r5,r1; tst r1,r1` with `r5` a 0/1 status is `(len > i) & (ret == 1)`: a bare
+  `& ret` folds into a branch on the compare plus `and #1`. A null-argument `||` chain that the original tests with
+  one `bt.s` per operand (ours `movt`/`or`) is separate `else if` arms (Collation_Utf8ToUcs4).
+- A struct passed by value in r5-r7 whose frame stores come after the first local zero stores (ours stores it
+  first) is a `const` parameter (sPrvObjectAccessCore_CheckVersion).
+- A byte `x / 256` kept as `add #255` plus `shad` (ours `shlr8`) has its low byte taken as `x % 256`, which keeps
+  the signed quotient live (FbusPhonet_Step).
 
 ### QNX GCC 2.95 `-O1` (QNX MME code: mme-becker, iofs-pfs)
 
