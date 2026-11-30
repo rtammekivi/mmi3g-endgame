@@ -37,6 +37,7 @@
 0804c4fc src/PSSBSSProcess/sDmlMgr_Ctrl_ResetCB.c
 0804c558 src/PSSBSSProcess/sDmlMgr_Common_AbortCB.c
 0804c5d0 src/PSSBSSProcess/sDmlMgr_Startup_Evnt.c
+0804c65c src/PSSBSSProcess/VCard_DeInit.c
 0804d33c src/PSSBSSProcess/VCard_GcfMsgMgr_Event_RecvPhoneBookEntryCB.c
 0804d3bc src/PSSBSSProcess/sVCard_OppObject_Trigger.c
 0804d42c src/PSSBSSProcess/sVCard_Action_PullComplete.c
@@ -97,6 +98,7 @@
 08051764 src/PSSBSSProcess/sVCard_Common_RespCB.c
 0805193c src/PSSBSSProcess/sVCard_BssOppClientDisconnected_EvntCB.c
 08051a00 src/PSSBSSProcess/RingBuf.c
+08051d80 src/PSSBSSProcess/Phonebook_DeInit.c
 08052fc0 src/PSSBSSProcess/PB_GcfMsgMgr_Event_StartupCB.c
 08053018 src/PSSBSSProcess/sPhonebook_ClearMsgQueue.c
 080530f0 src/PSSBSSProcess/sPhonebook_StorageDataV2Reset.c
@@ -108,6 +110,8 @@
 0805403c src/PSSBSSProcess/PB_GcfMsgMgr_Event_PhoneSimStateCB.c
 080540fc src/PSSBSSProcess/Phonebook_SetControlMode.c
 08054148 src/PSSBSSProcess/PB_GcfMsgMgr_Call_CloseCB.c
+08056250 src/PSSBSSProcess/sPhonebook_GetATPhonebookProperties.c
+080580a0 src/PSSBSSProcess/Phonebook_BckGrndDwnldWorkerThread.c
 080587c4 src/PSSBSSProcess/sPhonebook_CreateSysCallName.c
 08058884 src/PSSBSSProcess/PB_PhoneReadPhonebookProperty_Call.c
 08058aa4 src/PSSBSSProcess/sPB_PhoneReadPbProperty_respDataDecompFunc.c
@@ -232,6 +236,7 @@
 080617c4 src/PSSBSSProcess/sDataCtrl_EvntServiceDisconnect.c
 08061880 src/PSSBSSProcess/sDataCtrl_GetVCards_SysCallCB.c
 08061988 src/PSSBSSProcess/sDataCtrl_EvntVCardServiceDisconnect.c
+08061a5c src/PSSBSSProcess/DataAccess_DeInit.c
 0806253c src/PSSBSSProcess/sDataAccess_ProcessThread.c
 080625a8 src/PSSBSSProcess/DataAccess_enumtabToStr.c
 080625e4 src/PSSBSSProcess/DataAccess_enumToStr.c
@@ -270,6 +275,7 @@
 08067ad8 src/PSSBSSProcess/sDataAccess_Handle_FBusEvnt.c
 08069660 src/PSSBSSProcess/DataAccess_HandleVCardParser.c
 080696b8 src/PSSBSSProcess/DA_Append_PBCategory_ParamList.c
+08069e48 src/PSSBSSProcess/DataAccess_PDIParser_Init.c
 08069fd4 src/PSSBSSProcess/DataAccess_PDIParser_DeInit.c
 0806a7d0 src/PSSBSSProcess/ObjectAccess_DeInit.c
 0806ae70 src/PSSBSSProcess/DataAccess_Trace.c
@@ -296,14 +302,17 @@
 0806bc98 src/PSSBSSProcess/sOA_Compress_GcfMsgMgrCB.c
 0806c05c src/PSSBSSProcess/sOA_Open_GcfMsgMgrCB.c
 0806c108 src/PSSBSSProcess/sOA_Startup_Evnt.c
+0806c200 src/PSSBSSProcess/sOA_RegisterEvents_SysCallCB.c
 0806c440 src/PSSBSSProcess/sOA_GcfMsgMgr_Event_StartupCB.c
 0806c4f0 src/PSSBSSProcess/sObjectAccess_Common_EvntCB.c
 0806c5c4 src/PSSBSSProcess/sOA_GetStatus_SysCallCB.c
 0806c6e0 src/PSSBSSProcess/sOA_GetStatus_SysCallResp.c
 0806c7f0 src/PSSBSSProcess/sOA_GetStatus_GcfMsgMgrCB.c
 0806c8b0 src/PSSBSSProcess/sOA_SQLExecute_SysCallCB.c
+0806ca3c src/PSSBSSProcess/sOA_SQLExecute_SysCallResp.c
 0806cd04 src/PSSBSSProcess/sOA_SQLExecute_GcfMsgMgrCB.c
 0806cdf4 src/PSSBSSProcess/sOA_CmplxType_GetAll_SysCallCB.c
+0806cf10 src/PSSBSSProcess/sOA_CmplxType_GetAll_SysCallResp.c
 0806d0d8 src/PSSBSSProcess/sOA_CmplxType_GetAll_GcfMsgMgrCB.c
 0806d19c src/PSSBSSProcess/sOA_CmplxType_GetFields_SysCallCB.c
 0806d454 src/PSSBSSProcess/sOA_CmplxType_GetFields_GcfMsgMgrCB.c
