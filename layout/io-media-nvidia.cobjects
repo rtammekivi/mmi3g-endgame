@@ -939,6 +939,7 @@
 0816cf60 src/io-media-nvidia/nv_ptr_vector.cc
 0816d3c0 src/io-media-nvidia/nv_spy_queue_put.cc
 0816d520 src/io-media-nvidia/nv_spy_worker_dtor.cc
+0816d8a0 src/io-media-nvidia/nv_socket_ctor.cc .gcc_except_table=0837c68c
 0816dde0 src/io-media-nvidia/nv_socket.cc
 0816e1a0 src/io-media-nvidia/nv_socket_linger.cc
 0816e1e0 src/io-media-nvidia/nv_socket_opts.cc
