@@ -3490,6 +3490,16 @@ section 5 hold the earlier ones.
   hoists the table load above the test in most cases (Psc_Process).
 - A compare whose taken branch goes straight to the join (`cmp/eq #1,r0; bt.s out` before `cmp/eq #2,r0`) is an
   empty `else if (x == 1) ;` arm: nothing removes the test (Psc_Process).
+- `mov.b @rX,r0; not r0,r0; and #1,r0; tst r0,r0` is `if (~x & 1) { ... }`; `(x & 1) == 0` gives `tst #1,r0`.
+  Exits through a shared `mov rR,r0` block before the epilogue are `goto out;` to an `out: return ret;` label, exits
+  with their own `bra epilogue; mov rR,r0` are `return ret;` statements, and a `mov #2,rR` block in front of the
+  shared one that several tests and switch cases branch to is a `busy: ret = 2;` label falling into `out:`
+  (bt_secStep). Tests on a byte reached through a reloaded pointer (`op->lnk->f` after a char store) are written
+  through the pointer field each time, not through a local.
+- Driver Create functions are one template: list the call sequence (literal loads, `mov #imm` arguments and
+  `jsr`) and diff it against the converted Create with the highest opcode-sequence similarity; inserted,
+  removed and unchecked init calls, error codes and struct offsets are all that changes (Iphone_Create,
+  AppleIphone_Create from Hfp10_Create).
 
 ### QNX GCC 2.95 `-O1` (QNX MME code: mme-becker, iofs-pfs)
 
