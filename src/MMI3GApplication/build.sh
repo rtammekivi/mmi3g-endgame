@@ -97,6 +97,30 @@ for g in 1 2 3 4; do
     eval "names=(\"\${jpeg$g[@]}\")"
     { printf 'jpeg%s' "$g"; printf ' jpeg/%s.o' "${names[@]}"; echo; } >> members.txt
 done
+pngz1=(crc32)
+pngz2=(inflate inftrees)
+pngz3=(adler32 inffast)
+pngz4=(deflate)
+pngz5=(trees)
+mkdir -p pngz
+for name in "${pngz1[@]}" "${pngz2[@]}" "${pngz3[@]}" "${pngz4[@]}" "${pngz5[@]}"; do
+    "$GCC_3_4_4/gcc/xgcc" -B"$GCC_3_4_4/gcc/" -m4a -ml -fno-leading-underscore -nostdinc -I"$inc" "${qnxdefs[@]}" \
+        -I"$zsrc" -DNOBYFOUR -Os -fno-regmove -fno-omit-frame-pointer -fno-delayed-branch -fno-strict-aliasing \
+        -ffunction-sections -fdata-sections $jpegsyms -S -o "pngz/pngz_$name.s" "$zsrc/$name.c"
+    python3 -I "$root/tools/mergestr.py" "pngz/pngz_$name.s"
+    "${as[@]}" --isa=sh4 -o "pngz/pngz_$name.o" "pngz/pngz_$name.s"
+    ln -sf "$out/pngz/pngz_$name.o" objs/
+done
+pngz=$(sh4-unknown-linux-gnu-nm -g --defined-only pngz/*.o | awk 'NF==3 {print $3}' | sort -u |
+    awk '{printf " --redefine-sym=%s=pngz_%s", $1, $1}')
+for o in pngz/*.o; do
+    sh4-unknown-linux-gnu-objcopy $pngz --redefine-sym=zcalloc=FUN_08c3704c --redefine-sym=zcfree=FUN_08c370a8 \
+        --redefine-sym=z_errmsg=d_097a6010 "$o"
+done
+for g in 1 2 3 4 5; do
+    eval "names=(\"\${pngz$g[@]}\")"
+    { printf 'pngz%s' "$g"; printf ' pngz/pngz_%s.o' "${names[@]}"; echo; } >> members.txt
+done
 psrc=$out/libpng-1.2.5
 cp -r "$root/.cache/libpng-1.2.5" "$psrc"
 patch -s -d "$psrc" -p1 < "$pngsec"
@@ -111,7 +135,6 @@ for f in GAMMA BACKGROUND DITHER RGB_TO_GRAY INVERT PACKSWAP SWAP STRIP_ALPHA OP
 done
 png1=(png pngerror pngget pngmem pngpread pngread pngrio pngrtran pngrutil pngset pngtrans)
 png2=(pngwio pngwrite pngwtran pngwutil)
-pngzlib=$(awk '{printf " --redefine-sym=%s=FUN_%s", $1, $2}' "$root/layout/MMI3GApplication.pngzlib")
 mkdir -p png
 python3 -I "$root/tools/parkgen.py" "$ifs/mnt/ifs-root/usr/apps/MMI3GApplication" "$root/layout/MMI3GApplication.park" \
     png/fw
@@ -127,7 +150,7 @@ for name in "${png1[@]}" "${png2[@]}"; do
     esac
     python3 -I "$root/tools/splicefn.py" "png/$name.s" png/fw/park
     "${as[@]}" --isa=sh4 -o "png/$name.o" "png/$name.s"
-    sh4-unknown-linux-gnu-objcopy $pngzlib "png/$name.o"
+    sh4-unknown-linux-gnu-objcopy $pngz "png/$name.o"
     ln -sf "$out/png/$name.o" objs/
 done
 for g in 1 2; do
@@ -137,8 +160,7 @@ done
 fi
 cp "$root/layout/MMI3GApplication.placement" placement.txt
 : > cobjects.txt
-{ cat "$root/layout/MMI3GApplication.extern"; awk '{print "FUN_" $2, $2}' "$root/layout/MMI3GApplication.jpegsyms" \
-    "$root/layout/MMI3GApplication.pngzlib"; } > extern.txt
+{ cat "$root/layout/MMI3GApplication.extern"; awk '{print "FUN_" $2, $2}' "$root/layout/MMI3GApplication.jpegsyms"; } > extern.txt
 : > cplace.txt
 : > splits.txt
 awk '$1=="export" {print $2}' "$link" | sort -u > exports.txt
@@ -220,9 +242,9 @@ shopt -s nullglob
 python3 -I "$root/tools/pss_alias.py" placement.txt extern.txt c/*.o | while read -r o args; do
     sh4-unknown-linux-gnu-objcopy $args "$o"
 done
-{ printf '%s\n' c/*.o zlib/*.o jpeg/*.o png/*.o; awk '{print $2}' splits.txt; } | xargs sh4-unknown-linux-gnu-nm --defined-only |
+{ printf '%s\n' c/*.o zlib/*.o jpeg/*.o pngz/*.o png/*.o; awk '{print $2}' splits.txt; } | xargs sh4-unknown-linux-gnu-nm --defined-only |
     awk 'NF==3 {print $3}' | sort -u > defined.txt
-{ printf '%s\n' c/*.o zlib/*.o jpeg/*.o png/*.o; awk '{print $2}' splits.txt; } | xargs sh4-unknown-linux-gnu-nm -u |
+{ printf '%s\n' c/*.o zlib/*.o jpeg/*.o pngz/*.o png/*.o; awk '{print $2}' splits.txt; } | xargs sh4-unknown-linux-gnu-nm -u |
     awk 'NF==2 {print $2}' | sort -u > undefined.txt
 sort -u extern.txt | awk 'NR==FNR {def[$1]=1; next} FILENAME=="undefined.txt" {und[$1]=1; next} ($1 in und) && !($1 in def)' \
     defined.txt undefined.txt - > need.txt

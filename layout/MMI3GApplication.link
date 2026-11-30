@@ -17,6 +17,11 @@ object jpeg3 .text 08be8cb0 08be8d80 .rodata 097a0f84 097a10c4
 object jpeg4 .text 08c3772c 08c3af66 .rodata 097a6038 097a6178
 object png1 .text 08beac60 08bf04f4 .rodata 097a2924 097a38d0
 object png2 .text 08c3e49c 08c40050 .rodata 097a6300 097a67fc
+object pngz1 .text 08bbe95c 08bbea48 .rodata 0979b6d8 0979bad8
+object pngz2 .text 08bc3bd0 08bc53e0 .rodata 0979bc30 0979c794
+object pngz3 .text 08c370d0 08c3772c .rodata 097a5f90 097a5f90
+object pngz4 .text 08c4eb1c 08c5026c .rodata 09800464 098004dc
+object pngz5 .text 08c53ef8 08c5551c .rodata 09800910 09801340 .data 09a58378 09a583b4
 align .data 3
 hashorder split
 # linker _end 09daa920

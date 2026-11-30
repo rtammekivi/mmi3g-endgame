@@ -353,11 +353,11 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   duplicate-chunk `png_crc_finish` tail jumps into the function's final `png_free` sibcall epilogue, ours keeps a
   separate 20-byte epilogue (`-fno-schedule-insns2`, `-fno-optimize-sibling-calls`, `-fno-crossjumping`,
   `-fno-gcse`, `-fno-if-conversion2` all worse).
-- A second zlib 1.2.3, built with the libjpeg flags, is what libpng calls (still asm; `layout/MMI3GApplication.pngzlib`
-  renames the calls). inflateReset (0x8bc3bd0), inflateInit2_, inflateInit_, updatewindow, inflateEnd and
-  inflate_table (0x8bc4f50) match; inflate (0x8bc3df4) does not (2432/4368 bytes, `-fno-crossjumping` and
-  `-fno-rerun-cse-after-loop` no better). deflate.c matches whole at 0x8c4eb1c-0x8c4fe88, trees.c at 0x8c53ef8,
-  adler32 at 0x8c370d0 and inflate_fast at 0x8c37390; crc32 (0x8bbe95c) matches under neither flag set.
+- libpng calls a second zlib 1.2.3 (pngz1-5 in `layout/MMI3GApplication.link`): the same fetched source under the
+  libjpeg flags and `-D` symbols, `-DNOBYFOUR`, strings merged. Its globals get a `pngz_` prefix so they don't clash
+  with the first copy. zutil stays asm: in the firmware its `z_errmsg` strings run "file error" to "incompatible
+  version" and then "need dictionary", "stream end", while our cc1 and ld keep source order. `zcalloc`/`zcfree`
+  (MY_ZCALLOC) are Harman's, in `zlib/zcalloc.c`: `malloc` plus `memset` after an overflow check.
 - MD5 (`src/MMI3GApplication/md5/md5.c`, split per function) is in C except `MD5Transform` (0x8a74c64, 2448 bytes),
   which stays asm: Plumb's `MD5STEP(f, w, x, y, z, in[i] + K, s)` gives 2568 bytes (the firmware adds F, w, in[i], K
   in that order) and RFC 1321's `a += F + x + ac` order 2512; neither schedules the same.
