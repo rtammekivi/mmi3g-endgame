@@ -1437,6 +1437,8 @@
 081fe020 src/io-media-nvidia/nv_seg_cur.cc
 081fe2c0 src/io-media-nvidia/nv_seg_ent_load.cc .gcc_except_table=0837e240
 081fede0 src/io-media-nvidia/nv_navctx_sub.cc
+081fee40 src/io-media-nvidia/nv_navctx_load.cc .gcc_except_table=0837e2a0
+081ff780 src/io-media-nvidia/nv_navctx_vmg_load.cc .gcc_except_table=0837e2e0
 081ff9c0 src/io-media-nvidia/nv_navctx_sappt_load.cc .gcc_except_table=0837e2f0
 081ffb20 src/io-media-nvidia/nv_navctx_resume.cc
 08200ba0 src/io-media-nvidia/nv_navctx_attr.cc
