@@ -1257,6 +1257,15 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   0x82623e0; `nv_sprm_proxy_nop.cc` (0x8262b60) and `nv_sprm_proxy_dtor.cc` (an `INavCmd`-first D1 and its
   this-4 thunk, 0x8266d00) are small pieces inside it. `CGprm` (`nv_gprm_regs.cc`) and `CVtsi` (`nv_vtsi.cc`, from its C2 to its implicit D1/D0) derive from
   the same owner base (`CBase`, vtable 0x82bb72c).
+- The proxy's command handlers are objects of their own (`nv_sprm_proxy_go.cc`, `_cmp_go`, `_cmp_jump`, `_set`,
+  `_cond`, `_gprm_op`, `_cmp`, `_gprm`), each SjLj with `throw(int)`; the command bit reader is `cur` at +12
+  (slot 9 reads bits, 13 skips, 15 seeks), and `compare` (0x8266100) is `throw()`. Left in asm: 0x8262540,
+  0x8262ee0, 0x8263a60, 0x8264460, 0x8266240 (the large executors) and 0x8266940/0x8266ae0 (stack `CSprmProxy`).
+- `nv_sprm_proxy_gprm.cc` (0x82667a0..0x8266840): the proxy's GPRM read and title register read, through the
+  owner base at +4. Parked `park/nv_sprm_proxy_cmds_load.cc` (`FUN_08266840`, SjLj reader of `n` 8-byte commands):
+  the original computes `i << 3` in every pass with no frame slot for it; ours strength-reduces `i * 8` into its own
+  frame slot (frame 68, not 64). An `unsigned short i` drops the slot but adds `extu.w`; `int`, the bound from
+  `this->n`, `cmd + i` and `&cmd[i]` don't help.
 - The typeinfo names give the IFO table classes: `CVtsi_Mat`, `CVts_Ptt_Srpt`, `CVts_Pgcit`, `CVtsm_Pgci_Ut` and
   `CVts_Tmapt` (the `CVtsi` members), `CVmgi` with `CVmgi_Mat`, `CTt_Srpt`, `CVmgm_Pgci_Ut`, `CPtl_Mait`, `CVts_Atrt`
   and `CTxtdt_Mg`; the two `*_Pgci_Ut` derive from `CPgci_Ut` (0x8269e80). Each is one object: C2/C1, loader,
@@ -1279,6 +1288,14 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
 - `nv_pgc_cell_find.cc` (`FUN_0826ae20`, cell lookup by VOB/cell id with a sector fallback): the last index is
   kept as `k = i` at the end of the loop body and re-tested after it; the cell count is `counts & 0xff` of a
   plain word (a bitfield or `unsigned char` cast loads it with `mov.b`).
+- Parked `park/nv_pgc_cell_offset.cc` (`FUN_0826b500`, time from the program start to a cell): the angle-block walk
+  back to the block's first cell runs on a copy of the test's cell address (`mov r2,r1`) and of `c` (`mov r8,r5`
+  ahead of the multiply); ours walks the test's own registers. Tried `k`/`last` declaration orders, a pointer walk,
+  `for`/`while`, inline helpers and an `else` arm.
+- Parked `park/nv_pgc_load.cc` (`FUN_0826b720`, `CPgc` load: header, then each table seeked to or zeroed): the
+  original tests each offset in r2 and copies it to r5 for `seek`, loading the stream once (`mov r9,r4`); ours tests
+  in r5 and reloads the stream. Locals of each width, `seek` parameter types, an inline `seek_to` and `*const p`
+  don't help.
 - `nv_pgci_ut.cc` covers `CPgci_Ut` from its C2 to `find_entry`; `pgc_offset` (0x826a380) and the implicit D1/D0
   stay in asm. `nv_pgci_ctor.cc` is the `CPgci` C2/C1 (0x826a5e0); its D1/D0 sit at 0x826c280 behind the `nv_pgc_*`
   objects. The stream's `seek` returns `void` in `find_entry` (address in r3) but looks like `int` in the others.
