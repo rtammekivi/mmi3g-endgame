@@ -3283,6 +3283,27 @@ section 5 hold the earlier ones.
 - A run of zero and constant stores into a freshly allocated struct follows source order, with the base split at
   the 64-byte steps GCC picks (`m + 0xbc`, `m + 0xfc`, `m + 0x13c`); a pointer-typed local for a byte array gives
   `add #1`/`add #37` walks over its stores (DataAccess_Init, parked).
+- A `switch` that ours lowers to bit tests (`shld`, `tst` against a mask) where the original has a jump table has
+  more distinct targets: 3.4 uses bit tests for up to three targets over at least six values, so split one shared
+  body (`case 0: case 1:` and `case 9:` with their own `value = s_OK; break;`; crossjump merges them again).
+- A `case 0:` written next to `default:` is dropped and the table starts at 1 (`add #-1`). A table from 0 whose entry
+  0 is the default target needs `case 0:` with its own body; `case 0: unknown: ...; break; default: goto unknown;`
+  gives the same table with one copy of the body, which also lowers the refs of the variables it sets
+  (sDataAccess_ProtocolCallback's vendor switch, where per-case copies put `version` above `m` in allocation).
+- A field load that sched2 moves up between two stores into another struct (`mov.l @(8,r3),r4` after the first of
+  three stores) means the later stores have another alias set: `long` fields where the first is `int`.
+- A load from a parameter-derived pointer that stays behind stores into a frame struct (`m->protocol` loaded in the
+  `jsr` slot after the `cmd` stores) needs a pointer whose base alias analysis does not know: a local set twice
+  (`struct DataAccess *m = 0; ... m = cbParam;`). A pointer copied once from a parameter keeps the argument base,
+  which never aliases the frame, and the load is scheduled first.
+- Stores through a pointer local (`struct VCardRecv *r = &m->recv; r->f04 = 0; ...`) stay ahead of a following
+  `m->opp.flags` read-modify-write; written as `m->recv.f04`, the field references of one object are told apart and
+  the flags load moves up.
+- A spill slot gets a fresh alias set, so sched2 moves its stores freely; a frame store the original keeps behind a
+  store through a pointer is a real stack variable, not a spilled pseudo (VCard_GcfMsgMgr_Call_OpenCB, parked).
+- The inlined 0/1 helper's `mov r1,r5; subc r1,r5; add #1,r5` (ours `subc r5,r5`) is local-alloc tying the flag
+  pseudo to the argument variable; a use of that variable in the other arm of the following `if` (an empty
+  `__asm__ ("" : : "r" (type))` in the error arm) keeps them apart (sDataAccess_ProtocolCallback).
 
 ### QNX GCC 2.95 `-O1` (QNX MME code: mme-becker, iofs-pfs)
 
