@@ -1382,3 +1382,19 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   (0x81ef560/0x81ef660: register renames), `nv_h264_dblk_flush.cc` (0x81e8fe0: the result constant is stored
   after the item stores, not before; ruled out `*const`, helper shapes, `-fno-strict-aliasing`). The large deblock
   functions and the RLE decoder are left in asm.
+
+## Net file and directory packets (0x8276560 on)
+
+- `CNvNetFile*` (magic `NVFS`) and `CNvNetDirectory*` (magic `NETD`) packets: `INvNetFilePacket`/`INvNetDirectoryPacket`
+  with slots `Serialize`, `Deserialize`, `GetType`, D1, D0 and a `CNvBinarySerializer` member last, whose put/get
+  calls are direct (`__asm__` names). The objects keep the vtables in asm with a dummy `key()` declared first in
+  each class: a derived class's new virtuals go after the inherited slots, so the layout stays.
+- `nv_netfile_cmd.cc` covers 0x8283c20..0x8284ec0. Left in asm: `CNvNetFileOpenCommand` (0x82830e0..0x8283c20,
+  string member) and the linkonce tail (Close, Flush and `INvNetFilePacket` D1/D0, 0x8284ec0..0x8284fc0).
+- Netdir `.text` in C: 0x8276560..0x8276aa0, 0x8278440..0x82785e0, 0x8278800..0x82791c0, 0x8279640..0x82797a0. The
+  `basic_string<unsigned short>` members only need the rep's length (`CNvUString`). Left in asm: EnumDirectory,
+  SharedFolder and FileInfo request/response (0x8276aa0..0x8278440, vectors of strings),
+  FileModificationTimeRequest (0x82785e0, three strings and four words), FindFirstResponse (0x82791c0), and the
+  linkonce D1/D0 run.
+- `mp4_od_update.c` and `mp4_od_default_desc.cc` (0x8270820..0x8270ec0) are libisomediafile's `ODUpdateCommand.c`
+  and a second `DefaultDescriptor.c` copy (the upstream source is MPEGGroup/isobmff).
