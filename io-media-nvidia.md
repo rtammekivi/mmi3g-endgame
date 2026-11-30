@@ -75,6 +75,9 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
 
 ## Parked
 
+- `MmSetInputPosition` (0x8086440, `src/io-media-nvidia/park/mm_set_input_position.c`, `-gcc=2.95 -O2`): 9 lines,
+  `pos` and `found` swap r11/r13. Declaration order, a late `found = 0`, `void *found`, an `else` around the
+  second loop and moving the `f` store don't help.
 - `FUN_0804a080` (mediafs set parameter, `src/io-media-nvidia/park/mediafs_set_param.c`): register allocation. The
   original spills `name`, the counter `i` and `&p->count` to the stack and keeps `value` in r13; ours keeps `i` in a
   register and spills `value`. A `volatile` counter lands at the wrong slot; declaration order does not help.
@@ -497,7 +500,9 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
 - NvMpegPsStreamParser (inner parser at +4 of CNvMpegPsParser, `nv_ps_stream_*.cc`, drafts in
   `src/io-media-nvidia/park/nv_ps_stream_parser.cc`): `FUN_08125200` (Feed): prologue store/stack-load order;
   `FUN_081252e0` (Init+ResetTimes): ~40 stores in another order; `FUN_081255c0` (Sync, 89 lines) and the functions
-  from 0x8125cc0 (really before the `FUN_08125cc4` label) on.
+  from 0x8125cc0 (really before the `FUN_08125cc4` label) on. `FUN_08126160` (Deliver, `park/nv_ps_stream_deliver.cc`):
+  ~65 lines, the original keeps `p` in r8 and computes `p - this` once for the test and the new length; ours folds
+  `p + n` and drops r8 (160 bytes vs 192). Three spellings of the local-buffer test don't help.
   Layout: start 88, end 92, cur 96, need 40, code 0x120, hdrlen 0x126, PTS 0x128/0x12c, DTS 0x134/0x138. The
   original's `NV_SUCCEEDED(r)` after some calls is `not; mov #-31; shld; tst` where every spelling tried gives
   `not; cmp/pz`: parked `FUN_08128560` (find, `park/nv_ps_stream_find.cc`), `FUN_08129bc0` (MPEG-2 PES header,
@@ -596,10 +601,6 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   loop (`n = 0`, `-1`, `127`, `0x7ff`) and the data load are scheduled in another order, so the iterator takes r2
   for r8. Declaration order, `int`/`size_type` counters, `it++`, `<`, a precomputed end, `data()` pointers and an
   inline counting helper don't help (the C version was 70 lines).
-- `FUN_080c6ce0` (vector `_M_allocate_and_copy` for a 12-byte element, `park/vec12_alloc_copy.cc`; `0x80c6e20`
-  is the same for another type): 14 lines, the SjLj setup loads the landing-pad label and LSDA into swapped
-  registers and `n` is reloaded into r1 for r2. The allocation goes through an inline `allocate` (the plain `?:`
-  stores the result in each arm); an explicit template instantiation emits the inline copy too.
 - `FUN_080b5be0` (UTF-8 to UTF-16, `src/io-media-nvidia/park/utf8_to_utf16.c`): only the registers holding zero
   constants (r12 vs r9 at loop exit, r9/r11 vs r1 on the fail paths); `goto fail` shapes don't help. Needs a signed
   `char` trailing table and a separate `unsigned short z = 0` store.
