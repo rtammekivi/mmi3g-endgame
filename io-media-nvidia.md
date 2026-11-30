@@ -919,13 +919,14 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
 
 ## Device forwarders and DVD video info (0x8187e00 on)
 
-- Almost every function here is SjLj with a stack trace scope `{tracer, code, ctx}` from this+0x117c (ctor calls
-  `tracer->vf4(ctx, 25)` if `tracer && ctx != -1`). `FUN_0818a3e0` (`park/nv_dev_trace_scope.cc`) matches in shape and
-  call-site stores, but q3.3 schedules the function-context setup differently (original: Register into r0, then LSDA,
-  landing pad, personality) and has the ctx r2/r0 copy. QNX 6.3.0's gcc 3.3.1 cc1plus (run in the VM) gives the same
-  code as q3.3 for this and for the r2/r0 listener case (`park/nv_fk_player_src_b.cc`), so neither is a compiler
-  version difference. Hidden `return 0` functions at 0x8188140, 0x8188960 and
-  0x818b360 wait for their SjLj neighbours.
+- Almost every function here is SjLj with a stack trace scope `{tracer, code, ctx}` from this+0x117c that logs the
+  method id on entry and exit code 39 (`nv_dev_fwd.h`). The tracer's `Log` returns `int` (the ctx r2/r0 copy and the
+  context setup order follow from it), the device parameter is `fo_dev *const` and an error return the original
+  keeps inline is `__builtin_expect(r < 0, 1)`. The forwarders are in `nv_dev_fwd<id>.cc`, one source per run of
+  matched neighbours; the hidden `return 0` functions at 0x8188140 and 0x818b360 are in them, 0x8188960 waits for its
+  SjLj neighbours.
+- `FUN_0818b4c0` (id 37, `iface->get(a, &v)`, `*out = v`): the original keeps the result in a frame slot (88-byte frame),
+  ours returns through r1 (84). Not parked in C.
 - Parked: `FUN_0818bac0`/`FUN_0818bce0` (`park/nv_dvd_vinfo.cc`, DVD video attributes: `mode` and the `v_format` address
   swap r11/r12, and the size-3 height else-branch doesn't share the `mov #0,r1` tail). The hidden a_coding switch at
   0x818bee0 (labelled `FUN_0818bee4`) is `fo_acoding` in that file and needs a matched 0x818bce0.

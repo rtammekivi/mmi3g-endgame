@@ -950,8 +950,17 @@
 08183d60 src/io-media-nvidia/nv_guid_eq.cc
 08183de0 src/io-media-nvidia/nv_guid_dtor.cc
 08185c60 src/io-media-nvidia/nv_aes_ecb.cc
+08187520 src/io-media-nvidia/nv_dev_fwd0.cc .gcc_except_table=0837cd6a
+08187c40 src/io-media-nvidia/nv_dev_fwd4.cc .gcc_except_table=0837cd82
 08187de0 src/io-media-nvidia/nv_sub_call16.cc
+08187e00 src/io-media-nvidia/nv_dev_fwd5.cc .gcc_except_table=0837cd88
+08189280 src/io-media-nvidia/nv_dev_fwd15.cc .gcc_except_table=0837cdb8
+081895c0 src/io-media-nvidia/nv_dev_fwd17.cc .gcc_except_table=0837cdc4
+08189980 src/io-media-nvidia/nv_dev_fwd19.cc .gcc_except_table=0837cdd0
+0818a3e0 src/io-media-nvidia/nv_dev_fwd25.cc .gcc_except_table=0837cdf4
+0818adc0 src/io-media-nvidia/nv_dev_fwd31.cc .gcc_except_table=0837ce18
 0818b060 src/io-media-nvidia/nv_sub214.cc
+0818b240 src/io-media-nvidia/nv_dev_fwd34.cc .gcc_except_table=0837ce2a
 0818b660 src/io-media-nvidia/nv_obj_ready.cc
 0818b820 src/io-media-nvidia/nv_fwd28.cc
 0818bfc0 src/io-media-nvidia/nv_audio_fmt_fill.cc
