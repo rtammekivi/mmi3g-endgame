@@ -1573,3 +1573,10 @@ noted. Halfword and line counts are the size of the difference.
   Ours ranks the type pointer (4 refs over 16 insns) above `dd` (29 over 281); three `asm` uses of `dd` (35 refs,
   priority above the pointer's) still leave it in r9. A `type` local, `return` of the inline call, a struct by
   value for pbType/device and `if`/`else` orders tried.
+- smlc_ItemCreate (080d8f44, C in out/wip/pss-mid18): 3 delay-slot spots. The 0x1c/0x21 case fills its `bt.s`
+  with the `format.len` store where ours puts `pkt->meta` there, the 0x23 case keeps its last `len` store in its
+  `bra` slot where ours retargets the branch onto the 0x19 case's identical store, and the item loop keeps
+  `s = s->next` in the back-branch slot where ours hoists it between the `s->ref` load and store. Separate
+  `case 0x1c`/`case 0x21` bodies with constant kinds (cross-jumped, kind stored from r0), case 0x23 first in the
+  size switch and a `data` local for the 0x1c case are needed. Store orders, a meta pointer local, `while` loop,
+  `void *`/`const` field types and `-fno-strict-aliasing` tried.
