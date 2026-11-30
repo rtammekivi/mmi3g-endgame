@@ -793,8 +793,8 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   `std::vector<void*>` members matched by explicit instantiation from the SDK headers. `bool ok = hr >= 0; if (!ok)`
   gives `not; cmp/pz`; `this+124` bases are just displacement limits. Parked: `FUN_0816bfa0`
   (`park/nv_spy_version.cc`: reply pointer spilled to a stack slot), `FUN_0816c460`/`FUN_0816c4e0`
-  (`park/nv_spy_io.cc`: rename-register choices), `FUN_0816c220` (`park/nv_spy_run.cc`: inverted block layout, ~300
-  lines), `FUN_0816d9e0` (`park/nv_spy_sock_ctor.cc`: VTT ctor, rename choices and vptr store order).
+  (`park/nv_spy_io.cc`: rename-register choices) and `FUN_0816c220` (`park/nv_spy_run.cc`: inverted block layout, ~300
+  lines).
 
 - platform/NvThreading/Qnx/NvThreadingQnx.cpp: CNvThreadingQnx vtable at 0x82b53d0 (mutex, event, semaphore, timer)
   and its singleton getter. Imports marked `weak` in layout/io-media-nvidia.link (`pthread_mutex_trylock`) must be
@@ -813,7 +813,10 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   ThreadGetId. `IsSucceeded` must be a `static inline bool` (a macro folds to cmp/pz). first.sh/ms.sh only find free
   functions defined at line start, so methods are written as labelled free functions. The thread registry's
   `Register`/`Unregister` return `int` (their call addresses sit in r0).
-- Parked: `FUN_08163fc0`
+- Parked: `FUN_08167200`/`FUN_081674c0` (`park/nv_cthread_ctor_fn.cc`, CNvThread's thread-function constructor: the
+  `m_bSignal`/`m_bOnce` zero stores go ahead of the parameter loads; body assignments and an inline init helper
+  don't move them), `FUN_08168ba0`/`FUN_08168de0` (`park/nv_spy_listener_ctor.cc`, CNvSpyRequestListenerThread
+  constructors: the member-struct init stores are scheduled differently; plain body assignments were worse), `FUN_08163fc0`
   (`park/nv_timer_thread.cc`: rename-register choices), `FUN_081608c0` (`park/nvma_ring_term.cc`: unused 4-byte frame,
   fill and busy loops left unrotated).
 
