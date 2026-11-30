@@ -1260,7 +1260,16 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
 - The proxy's command handlers are objects of their own (`nv_sprm_proxy_go.cc`, `_cmp_go`, `_cmp_jump`, `_set`,
   `_cond`, `_gprm_op`, `_cmp`, `_gprm`), each SjLj with `throw(int)`; the command bit reader is `cur` at +12
   (slot 9 reads bits, 13 skips, 15 seeks), and `compare` (0x8266100) is `throw()`. Left in asm: 0x8262540,
-  0x8262ee0, 0x8263a60, 0x8264460, 0x8266240 (the large executors) and 0x8266940/0x8266ae0 (stack `CSprmProxy`).
+  0x8262ee0, 0x8263a60, 0x8264460, 0x8266240 (the large executors).
+- A stack `CSprmProxy` (`nv_sprm_proxy_run.cc`, `nv_hli_btn_cmd.cc`) is a class named `sp_proxy` with an
+  out-of-line `sp_proxy(sr_title *)`, so the C1 binds to `nv_sprm_proxy.cc`'s symbol (a `FUN_082622c0` `.set`
+  fails the link: it is not in a unit). Its destructor is `throw()`: out of line (`.set` to 0x8266d00) in the
+  proxy unit, inline (the two base vptr stores) in `CHli`. The command line counter is declared before the proxy.
+- Parked `park/nv_sprm_proxy_gprm_set.cc` (`FUN_08266240`, the GPRM set/arithmetic op switch): the original keeps
+  `r` (the last stack argument) in its stack slot and `g` in r13; ours gives `r` r14 and spills `g` to a frame
+  slot. The original branches on `c` and `imm` one at a time, where `c == 0 && imm != 0` if-converts (`movt`,
+  `negc`, `and`); the draft has nested `if`s. Ruled out: `const` and other parameter types, `int`/`unsigned`
+  `g` and `v`.
 - `nv_sprm_proxy_gprm.cc` (0x82667a0..0x8266840): the proxy's GPRM read and title register read, through the
   owner base at +4. Parked `park/nv_sprm_proxy_cmds_load.cc` (`FUN_08266840`, SjLj reader of `n` 8-byte commands):
   the original computes `i << 3` in every pass with no frame slot for it; ours strength-reduces `i * 8` into its own
@@ -1307,8 +1316,7 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   (`FUN_0826b6a0`): the original keeps the result and loop counter apart (`mov r7,r1` at the loop exit); ours
   coalesces them. `nv_pci_sector.cc` (`FUN_0826c6a0`): the 0x7fffffff mask is loaded first in the original,
   after the array load in ours.
-- The `CHli` unit (0x826c740..0x826d500) is in C except its C2/C1 and `FUN_0826d020` (runs a button command
-  through a stack `CSprmProxy`). Parked `park/nv_hli_ctor.cc` (C2/C1, vtable 0x82c1000): the original stores the
+- The `CHli` unit (0x826c740..0x826d500) is in C except its C2/C1. Parked `park/nv_hli_ctor.cc` (C2/C1, vtable 0x82c1000): the original stores the
   two words at 0x308/0x30c first, ahead of the vptr and the owner; ours stores them after the six 8-byte
   zeroings. Assigning them in the body, or the 8-byte words through an inline `clear()`, reorders the rest.
 - The ATS and DVD-Audio IFO classes (`CAtt_Srpt`, `CAott_Srpt`, `CAtsi`, `CAts_Pgcit`, `CAts_Pgci`, `CSappt`)
@@ -1423,6 +1431,11 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   corner at 8, top at 9..24), the chroma one `nv_pred_chroma.cc` (a mode switch with `case 4` first, then one
   function per mode). A DC sum shifted with `shad` rather than `shlr` is a variable assigned twice (`sum = left;
   sum = sum + top...`), and `t = s - stride` declared after the left sum keeps `s - stride` out of the prologue.
+- Parked `park/nv_qpel_avg_h.cc` (`FUN_08289500`, one horizontal 6-tap sample averaged with the full pel, clamped
+  taps off the edges): the edge path needs the row product per tap (`r * stride + clamp(x + k)`); left is the
+  register allocation of the inner path, where the original saves r8..r12 (ours r8..r11) and keeps `s` and
+  `stride` in r11/r9. Ruled out: tap types, the pointer spelled as `&s[o]` or `s + o`, sum order. Its siblings
+  0x82896a0, 0x8289820, 0x82899c0, 0x828a0e0 and 0x828a340 (other tap directions, same edge tests) are in asm.
 - Parked `park/nv_pred_chroma_plane.cc` (chroma plane, 0x8286fc0): left are the inner loop's `x` counter and the
   clamped value swapped between r3 and r6 (global alloc, no renames there). Ruled out: clamp spellings (`?:`
   orders, `if`s, a helper, an `unsigned char` temporary), `x`/`p` declaration and type, a row pointer, term order.
