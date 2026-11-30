@@ -38,7 +38,8 @@ extern const char s_comment[] __asm__("s_081f6cd0");
 extern const char s_genre[] __asm__("s_081f6d08");
 #define S_TAG ((const char *)0x081f6da8)
 #define S_EMPTY ((const char *)0x081f68bc)
-#define TXT0 0x54585430
+#define FCC(s) ((s)[0] << 24 | (s)[1] << 16 | (s)[2] << 8 | (s)[3])
+#define TXT0 FCC("TXT0")
 
 int mpega_parse_id3v1(struct mpega_id3 *t, struct mpega_src *s)
 {

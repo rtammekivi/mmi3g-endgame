@@ -3571,6 +3571,11 @@ section 5 hold the earlier ones.
   merges, rather than `x == C1 || x == C2` (mm_value_convert). A compare that loads the constant before the
   variable (`mov.l K,r2; mov.l @(8,r14),r1; cmp/eq r2,r1`) has a constant the tree folder can't see, such as
   `FCC("NUM2")`: with a plain integer, fold puts the constant second and it is loaded last (mm_file_meta).
+- An `if`/`else if` chain storing fourcc constants that the original keeps as branches with cross-jumped stores,
+  where ours becomes `x = C1; if (...) x += C2 - C1` (jump.c's store-flag/`if`-conversion), uses `FCC("M2AP")`:
+  the string reads are no constants until cse, so the first jump pass leaves the arms alone. The same constant
+  stored at several sites as `FCC(...)` is cse'd into one pseudo per extended basic block that reload spills and
+  reloads, where a literal is rematerialised at each site (mpega_parse_frames, mpega_parse_id3v1).
 - `switch` cases whose tests stay apart but jump into one shared body each have a full copy of that body, which
   cross-jumping merges; `goto` into one body leaves the tests merged too. A constant loaded again for the
   `switch` tree (`mov #2,r1` before `cmp/gt`) after an earlier `x > 2` test is `if (x <= 2) return r;` ahead of
