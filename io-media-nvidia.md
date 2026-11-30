@@ -1447,7 +1447,8 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
 - The single 6-tap samples (`nv_qpel_tap.cc`, `nv_qpel_v.cc`, `nv_qpel_avg_v3.cc`) take the edge path per tap as
   `s[clamp(x + k) + stride * r]` (vertical: `s[stride * clamp(y + k) + k0]` with `h - 1` in a variable declared
   after the column clamp) and sum `20 * (p + d) + (a - 5 * b) - 5 * e + f`; averaging puts the pel first
-  (`(p + clamp(t) + 1) >> 1`).
+  (`(p + clamp(t) + 1) >> 1`); the two-filter averages (`nv_qpel_tap.cc` `qpel_avg_hv`,
+  `nv_qpel_hv_right.cc`, `_down`, `_diag`) clamp each sum into its own variable and share the common pel.
 - Parked `park/nv_pred_chroma_plane.cc` (chroma plane, 0x8286fc0): left are the inner loop's `x` counter and the
   clamped value swapped between r3 and r6 (global alloc, no renames there). Ruled out: clamp spellings (`?:`
   orders, `if`s, a helper, an `unsigned char` temporary), `x`/`p` declaration and type, a row pointer, term order.
