@@ -3529,6 +3529,22 @@ where `add #imm` would fit is past 127: `! 104` is a 0x104-byte frame, `! 88` is
   hoists the table load above the test in most cases (Psc_Process).
 - A compare whose taken branch goes straight to the join (`cmp/eq #1,r0; bt.s out` before `cmp/eq #2,r0`) is an
   empty `else if (x == 1) ;` arm: nothing removes the test (Psc_Process).
+- A single-bit test above the `tst #imm` range kept as `mov.w #0x100,r1; tst r1,r2` (ours `shlr8; and #1; tst`)
+  tests against a local mask: `unsigned int bit = 0x100; if (flags & bit)`. With the literal, fold turns every
+  spelling (`!= 0`, `== 0x100`, `!!`, `?:`, shifts) into the shift-and form (VCardDyn_GcfMsgMgr_Call_OpenCB).
+- `char flag[8] = ""` loads the first byte from a `""` literal and memsets the other 7. When that literal is a
+  shared asm label (`d_082a6560`, so no `.rodata=` placement), write it out: declare the array, then
+  `flag[0] = empty[0]; memset(&flag[1], 0, 7);` as the first statements, with the other initialisers moved after
+  them (sSMS_GetDeviceID).
+- `x - 1 < 2` computed into a copy (`mov r11,r1; add #-1,r1`) where ours adds in place: `x` stays live past the
+  test in the original. An empty `__asm__ volatile ("" : : "r" (x))` as the first statement of the guarded block
+  gives the copy (sSMS_GetDeviceID).
+- An inline's pointer parameter set from `&local` with an offset no `add` takes (`mov.w 0x2e8,r1; add r14,r1;
+  mov r1,r10`, where the original builds it in r10) is purge_addressof's force_operand temp. regmove only merges it
+  into the parameter when the temp dies at the copy, and cse2 keeps later uses (`*handler = 0`) on the temp when
+  the parameter's last use in the insn stream comes earlier (loop moved the loop's `break` block ahead). A later
+  use of the parameter in the stream, e.g. an empty asm use right after the store, makes cse2 pick the parameter
+  (Psc_Process, parked).
 
 ### QNX GCC 2.95 `-O1` (QNX MME code: mme-becker, iofs-pfs)
 

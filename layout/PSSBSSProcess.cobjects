@@ -849,6 +849,7 @@
 0809abc8 src/PSSBSSProcess/sSMS_PhoneCallList_EvntCB.c
 0809acf4 src/PSSBSSProcess/sSMS_PhoneSMSMemState_EvntCB.c
 0809adc4 src/PSSBSSProcess/VCardDyn_DeInit.c
+0809b78c src/PSSBSSProcess/VCardDyn_GcfMsgMgr_Call_OpenCB.c
 0809bb4c src/PSSBSSProcess/sVCardDyn_ParserDeInit.c
 0809bbcc src/PSSBSSProcess/VCardDyn_GcfMsgMgr_Event_BssOppServerPushCompleteCB.c
 0809bcd0 src/PSSBSSProcess/VCardDyn_GcfMsgMgr_Event_BssOppServerPushAbortedCB.c
