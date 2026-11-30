@@ -3467,6 +3467,13 @@ section 5 hold the earlier ones.
   a second request slot repeats the slot's queue and run blocks with its own map, and the run blocks of a module
   with many slots are written out in HandleReq with one shared `fn` variable: per-slot inline helpers keep the slot
   pointer in a register and `fn` in r3 (SieHfp_Process, AC75_Process).
+- A call argument load (`mov.l @(4,rD),r4` for `d->srv`) the original keeps after a store where ours hoists it
+  above (sched2 freedom, then the store or the load fills the `jsr`/`bra` slot) is an alias conflict between the
+  two; a `-fno-strict-aliasing` build shows whether that is all. Stores to a union member conflict with
+  everything (a request's parameters as a union in `struct GPhoneReq`), a pointer field and a pointer local of the
+  same type (`void *srv`, `void *ptr`) conflict with each other. Where the original still loads the argument
+  before such a store, the store is inside the argument list: `SendData(d->srv, 10, (ptr = text, &ptr), n)`
+  (Ecall_Process).
 
 ### QNX GCC 2.95 `-O1` (QNX MME code: mme-becker, iofs-pfs)
 
