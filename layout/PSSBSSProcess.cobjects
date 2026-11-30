@@ -1,5 +1,6 @@
 0804980c src/PSSBSSProcess/Main_SamStopCB.c
 08049ed0 src/PSSBSSProcess/DmlMgr_GcfMsgMgr_StartupCB.c
+0804b7c0 src/PSSBSSProcess/DmlMgr_IdentifyModel_Call.c
 0804b950 src/PSSBSSProcess/DmlMgr_enumFromStr.c
 0804b9b0 src/PSSBSSProcess/DmlMgr_enumStr.c
 0804bb1c src/PSSBSSProcess/DmlMgr_Common_SysCallResp.c
@@ -60,6 +61,7 @@
 080530f0 src/PSSBSSProcess/sPhonebook_StorageDataV2Reset.c
 08053128 src/PSSBSSProcess/sPhonebook_CheckIncomingFilter.c
 0805350c src/PSSBSSProcess/sPhonebook_PhonebookDataReset.c
+080537a4 src/PSSBSSProcess/sPhonebook_EntryInsertTransaction.c
 08053858 src/PSSBSSProcess/Phonebook_GetControlMode.c
 0805403c src/PSSBSSProcess/PB_GcfMsgMgr_Event_PhoneSimStateCB.c
 080540fc src/PSSBSSProcess/Phonebook_SetControlMode.c
@@ -101,7 +103,9 @@
 0805b0a0 src/PSSBSSProcess/sPB_BssFbusDisconnect_callDataComposeFunc.c
 0805b0fc src/PSSBSSProcess/sPB_BssFbusDisconnect_respDataDecompFunc.c
 0805b270 src/PSSBSSProcess/sPB_PhoneBookCancel_respDataDecompFunc.c
+0805b54c src/PSSBSSProcess/sPB_DataBasePluginExec_respDataDecompFunc.c
 0805b7d8 src/PSSBSSProcess/sPB_DAGetPhonebookInfo_CallDataComposeFunc.c
+0805b8a8 src/PSSBSSProcess/sPB_DAGetPhonebookInfo_respDataDecompFunc.c
 0805babc src/PSSBSSProcess/sPB_DAGetSystemStatus_respDataDecompFunc.c
 0805bb4c src/PSSBSSProcess/PB_BssPbapOpen_Call.c
 0805bca8 src/PSSBSSProcess/PB_BssPbapClose_Call.c
@@ -367,6 +371,7 @@
 08088890 src/PSSBSSProcess/sDD_SimServiceRegisterEvents_callDataComposeFunc.c
 080889b4 src/PSSBSSProcess/sDD_SimServiceRegisterEvents_respDataDecompFunc.c
 08088b38 src/PSSBSSProcess/sDD_PhoneCtrlGetInstanceProperties_callDataComposeFunc.c
+08088ba0 src/PSSBSSProcess/sDD_PhoneCtrlGetInstanceProperties_respDataDecompFunc.c
 08088c70 src/PSSBSSProcess/DD_BssPBFTPOpen_Call.c
 08088dd0 src/PSSBSSProcess/DD_BssPBFTPClose_Call.c
 08088ea0 src/PSSBSSProcess/sDD_BssPBFTPClose_callDataComposeFunc.c
@@ -546,6 +551,8 @@
 080a2360 src/PSSBSSProcess/sVCardDyn_DevicePropertyAdd.c
 080a2408 src/PSSBSSProcess/sVCardDyn_AddFieldForHashing.c
 080a5228 src/PSSBSSProcess/sDataBase_CloseDB.c
+080a527c src/PSSBSSProcess/DataBase_DeInit.c
+080a58f0 src/PSSBSSProcess/DataBase_RegisterCallbacks.c
 080a59bc src/PSSBSSProcess/DataBase_Common_SysCallResp.c
 080a5a58 src/PSSBSSProcess/sDataBase_DataBase_SysCallCB.c
 080a5aa0 src/PSSBSSProcess/sDataBase_Ctrl_ResetCB.c
