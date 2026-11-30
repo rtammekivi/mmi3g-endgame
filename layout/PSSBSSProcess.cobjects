@@ -1121,6 +1121,7 @@
 080ba504 src/PSSBSSProcess/sDataAccess_Build_SyscallName.c
 080bad5c src/PSSBSSProcess/DataAccess_BssServiceRead_SendCall.c
 080baeb8 src/PSSBSSProcess/DataAccess_BssServiceReadAbort_SendCall.c
+080bafd0 src/PSSBSSProcess/DataAccess_BssFBusServiceWrite_SendCall.c
 080bb234 src/PSSBSSProcess/DataAccess_BssIrmcPull_SendCall.c
 080bb3c4 src/PSSBSSProcess/DataAccess_BssPBAP_PullPhoneBook_SendCall.c
 080bb5bc src/PSSBSSProcess/DataAccess_BssIrmcAbort_SendCall.c
