@@ -1,5 +1,5 @@
-/* asmtree-cflags: -gcc=q3.3 -O2 -fomit-frame-pointer -frename-registers */
-/* asmtree-syms: _ZdlPv=0x08045420 _ZN7CThreadC2EPKcii=0x08166c80 _ZTV14EncAudioSource=0x082adb58 */
+/* asmtree-cflags: -gcc=q3.3 -O2 -fomit-frame-pointer -frename-registers -nopad */
+/* asmtree-syms: __gxx_personality_sj0=0x08045c24 _Unwind_SjLj_Register=0x08295200 _Unwind_SjLj_Unregister=0x082952a0 _Unwind_SjLj_Resume=0x082958a0 _ZdlPv=0x08045420 _ZN7CThreadC2EPKcii=0x08166c80 _ZTV14EncAudioSource=0x082adb58 */
 extern "C" void _ZdlPv(void *p);
 
 struct Frame16 {
@@ -204,13 +204,20 @@ void src_base_ddtor(void **p)
 struct CThread {
     CThread(const char *name, int prio, int x);
     virtual ~CThread();
+    void Stop();
     int x4[16];
+};
+
+struct INvRefCount {
+    virtual int AddRef() = 0;
+    virtual int Release() = 0;
 };
 
 struct EncAudioSource : CThread {
     EncAudioSource();
+    virtual void key();
     virtual ~EncAudioSource();
-    void *x44;
+    INvRefCount *x44;
 };
 
 EncAudioSource::EncAudioSource() : CThread(s_082adb9c, thread_prio(10), 0)
@@ -218,4 +225,17 @@ EncAudioSource::EncAudioSource() : CThread(s_082adb9c, thread_prio(10), 0)
     x44 = 0;
 }
 
+EncAudioSource::~EncAudioSource()
+{
+    Stop();
+    if (x44) {
+        x44->Release();
+        x44 = 0;
+    }
+}
+
 __asm__(".set _ZN7CThreadC2EPKcii, FUN_08166c80\n\t.set _ZTV14EncAudioSource, d_082adb58");
+__asm__(".set _ZN7CThreadD2Ev, FUN_08167780\n\t.set _ZN7CThread4StopEv, FUN_081680e0");
+__asm__(".global FUN_080e28a0\n.set FUN_080e28a0, _ZN14EncAudioSourceD2Ev");
+__asm__(".global FUN_080e2980\n.set FUN_080e2980, _ZN14EncAudioSourceD1Ev");
+__asm__(".global FUN_080e2a60\n.set FUN_080e2a60, _ZN14EncAudioSourceD0Ev");

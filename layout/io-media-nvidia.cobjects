@@ -503,10 +503,11 @@
 080e16a0 src/io-media-nvidia/nv_vsink_ctl.cc .gcc_except_table=0837ba02
 080e1920 src/io-media-nvidia/nv_vsink_proc.cc
 080e2240 src/io-media-nvidia/nv_ptr_queue_put.cc
-080e2300 src/io-media-nvidia/enc_audio_source_queue.cc
+080e2300 src/io-media-nvidia/enc_audio_source_queue.cc .gcc_except_table=0837ba2c
 080e2b60 src/io-media-nvidia/nv_vdev.cc
 080e2c80 src/io-media-nvidia/nv_vdev_configure.cc
 080e2d40 src/io-media-nvidia/nv_vdev_query.cc
+080e2d60 src/io-media-nvidia/enc_audio_base_ctor.cc .gcc_except_table=0837ba62
 080e30e0 src/io-media-nvidia/nv_buf_queue.cc
 080e3920 src/io-media-nvidia/nv_stream_src.cc
 080e3f20 src/io-media-nvidia/nv_src_release.cc
@@ -799,6 +800,7 @@
 081426a0 src/io-media-nvidia/dsp_iface_static.cc
 08142bc0 src/io-media-nvidia/dsp_cmd_queue.cc
 08142f00 src/io-media-nvidia/dsp_cmd_queue_get.cc
+08143000 src/io-media-nvidia/dsp_boot.cc .gcc_except_table=0837c48a
 081438e0 src/io-media-nvidia/dsp_boot_misc.cc
 081439c0 src/io-media-nvidia/dsp_decoder_instance.cc
 081440c0 src/io-media-nvidia/dsp_decoder_on_error.cc
