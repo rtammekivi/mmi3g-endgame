@@ -1,5 +1,5 @@
 /* asmtree-cflags: -gcc=q3.3 -O2 -fomit-frame-pointer -frename-registers */
-/* asmtree-syms: _Znaj=0x08044fdc _ZdaPv=0x08045984 memcpy=0x0804524c memset=0x08045954 __movstr_i4_even=0x0804506c */
+/* asmtree-syms: __gxx_personality_sj0=0x08045c24 _Unwind_SjLj_Register=0x08295200 _Unwind_SjLj_Unregister=0x082952a0 _Unwind_SjLj_Resume=0x082958a0 _Znaj=0x08044fdc _ZdaPv=0x08045984 memcpy=0x0804524c memset=0x08045954 __movstr_i4_even=0x0804506c */
 extern "C" void *memcpy(void *d, const void *s, unsigned n);
 extern "C" void *memset(void *d, int c, unsigned n);
 
@@ -9,7 +9,11 @@ struct NvEsInfo {
     char *buf;
     char pad34[36];
     NvEsInfo() { memset(this, 0, sizeof(*this)); }
-    ~NvEsInfo();
+    ~NvEsInfo()
+    {
+        if (buf)
+            delete[] buf;
+    }
     NvEsInfo &operator=(const NvEsInfo &o);
 };
 
@@ -23,14 +27,18 @@ NvEsInfo &NvEsInfo::operator=(const NvEsInfo &o)
     return *this;
 }
 
-NvEsInfo::~NvEsInfo()
+void nv_es_info_dtor2(NvEsInfo *p)
 {
-    if (buf)
-        delete[] buf;
+    p->~NvEsInfo();
+}
+
+void nv_es_info_dtor(NvEsInfo *p)
+{
+    p->~NvEsInfo();
 }
 
 __asm__(".global FUN_08120aa0\n.set FUN_08120aa0, _ZN8NvEsInfoaSERKS_\n"
-        ".global FUN_08120b60\n.set FUN_08120b60, _ZN8NvEsInfoD1Ev");
+        ".global FUN_08120b60\n.set FUN_08120b60, _Z15nv_es_info_dtorP8NvEsInfo");
 
 struct NvEsPkt {
     long long x0;
@@ -70,6 +78,7 @@ struct NvEsDmx {
     unsigned hdr_len;
     char streams[0x60];
     NvEsDmx();
+    ~NvEsDmx();
     void Reset() throw() __asm__("FUN_08121260");
 };
 
@@ -93,3 +102,14 @@ NvEsDmx::NvEsDmx()
 }
 
 __asm__(".global FUN_08120c40\n.set FUN_08120c40, _ZN7NvEsDmxC1Ev");
+
+int nv_es_close(NvEsDmx *d);
+
+NvEsDmx::~NvEsDmx()
+{
+    nv_es_close(this);
+}
+
+__asm__(".set _Z11nv_es_closeP7NvEsDmx, FUN_08120fc0");
+__asm__(".global FUN_08120ca0\n.set FUN_08120ca0, _ZN7NvEsDmxD2Ev\n"
+        ".global FUN_08120da0\n.set FUN_08120da0, _ZN7NvEsDmxD1Ev");
