@@ -4277,6 +4277,18 @@ and its choices say what the source was.
 - The link lays out `.gcc_except_table` in cobjects order. A function whose LSDA sits before LSDAs of functions
   earlier in `.text` (a linkonce emitted at the top of its unit) can't be its own object: its LSDA lands after
   theirs, the asm copy at its address stays, and the data grows.
+- An LSDA with a type table (a throw spec, a catch, or a `ff00` header) is 4-aligned inside its object. When it follows
+  an LSDA that ends unaligned, splitting the functions into separate objects keeps the offsets right. Each object then
+  starts at its own LSDA address (`nv_desc_data_bcast_on.cc`).
+- A function-local that is only addressed by an inlined `push_back(const T &)` was a temporary,
+  `v.push_back(br.Read(8))`, not a named local. The temporary is put into memory after the SjLj function
+  context, above it on the stack, and a named local below it (`nv_desc_telephone.cc`).
+- A retry loop that recomputes its big-offset addresses on every pass, where `for (;;)` hoists them into spilled
+  registers, was a label and a `goto` back edge. Loop optimization only handles loops it recognizes
+  (`nv_spu_ent_lock.cc`).
+- A load scheduled above a store to a sibling field of the same object needs both to be fields of one struct.
+  Reaching the far fields through a cast to a second overlay struct blocks the field-based disambiguation
+  (`nv_spu_feed.cc`).
 
 ## 9. Changing a function in a binary that is still partly asm
 

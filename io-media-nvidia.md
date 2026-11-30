@@ -1020,7 +1020,8 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   `extern template` + `.set`.
 - Parked in `park/`: `nv_desc_registration.cc` (SjLj `FUN_081b17e0`: function-context setup order and call-site
   `#1` placement).
-  `CNvTransportParser` ctors and section handlers (0x81a5a80..0x81b0480, 300-1500 lines, SjLj) are left in asm.
+  `CNvTransportParser` ctors and section handlers (0x81a5a80..0x81af060, 300-1500 lines, SjLj) are left in asm; the
+  four 52-byte-entry section handlers (0x81af9a0..0x81b0480) are `nv_ts_desc_sections.cc`.
 
 ## PTS tracking, DVD file, stream device, command queue and file-source reader (0x81942c0 on)
 
@@ -1036,7 +1037,9 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   object swap r12/r13; Open 0x8196e40: constant 1 in r4 vs r12; Read 0x8196fe0: `cmp/pz` vs `shld`),
   `nv_strm_dev_rewind.cc` (SjLj 0x8198740, LSDA 0x837d120: pool order and scheduling), `nv_cdda_demux_play.cc`
   (0x81a3840: constant 1 kept in r14 vs reloaded per cold block), `nv_cdda_demux_speed.cc` (0x81a3d20: `m_speed`
-  reloaded after the `mult = 22` store in the original), `nv_cmdq_stop.cc` (SjLj 0x81a12e0: extra call-site store).
+  reloaded after the `mult = 22` store in the original), `nv_cmdq_stop.cc` (SjLj 0x81a12e0: extra call-site store),
+  `nv_cdda_demux_seek.cc` (SetPosition 0x81a3ae0: the original keeps `this` in r14 and spills the seek flag; ours
+  does the reverse).
 
 ## DVB descriptor parser handlers (0x81b20a0 on)
 
@@ -1047,6 +1050,14 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   setup scheduled differently and the call-site `#1` store one or two slots early before `_M_insert_aux`; scalar
   `push_back` parses match. `*const` on the pointer parameters fixed it; try every combination. Parked:
   `nv_desc_language.cc` (0x81b20a0: spill slots, `*const` does not help).
+- Parses whose descriptor has an LSDA with a type table follow an unaligned LSDA: put each in its own object starting
+  at that LSDA, or the in-object alignment shifts it. Items with a string field use `NvDescLStr` (a `gx_ustr` wrapper
+  whose copy constructor `(const &, int = -1)` binds to `FUN_080b7040`); the 3-byte language code is a union with
+  `unsigned char[4]` so its zero store schedules first.
+- Left in asm: 0x81b4b20, 0x81b5c40 (short event), 0x81b63c0, 0x81b6de0 and 0x81ba780 (multilingual service name).
+  They exceed the inline budget of the one-file original, so some `gx_ustr()` and `__gthread_mutex_lock/unlock` calls
+  are out of line (`FUN_08063a36`, `FUN_081c01a0`, `FUN_081c01e0`) while others stay inline; a split object cannot
+  reproduce the mix.
 
 ## Descriptor vectors, H.264 decoder create, PS demux close (0x81c6120 on)
 
@@ -1130,7 +1141,11 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   `nv_h264_decode_c_ctor.cc` (0x81e5de0/0x81e5ec0: two `add`s scheduled early), `nv_h264_decode_c_sps.cc`
   (`FUN_081e6240`), `nv_h264_decode_c_endpic.cc` (`FUN_081e6800`: used-mask scratch registers),
   `nv_h264_decode_c_alloc.cc` (`FUN_081e6ac0`: three-register loop permutation), `nv_h264_decode_c_wait.cc`
-  (`FUN_081e8240`: mask built in r1 then moved), `nv_h264_decode_c_dbk.cc` (`FUN_081e8360`). The 21 large decode functions are left in asm.
+  (`FUN_081e8240`: mask built in r1 then moved), `nv_h264_decode_c_dbk.cc` (`FUN_081e8360`),
+  `nv_h264_decode_c_refcopy.cc` (`FUN_081e7ea0`: the original copies the argument to r2 at entry; ours keeps it in r4,
+  cond/store order variants do not help), `nv_h264_decode_c_refidx.cc` (`FUN_081e3660`: the original keeps `k->pic`
+  in r3 and the index in r6/r0, ours swaps them; per-loop locals, inline helpers, early returns and operand order do
+  not help). The 21 large decode functions are left in asm.
 
 ## SPU colour conversion and fills (0x81f1040 on)
 
@@ -1437,7 +1452,9 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   switches whose cases return 0 matched only with the real cases first. A call written as one nested expression
   merges its stack push into the prologue.
 - Parked in `park/`: `nv_dec_ctx_pg.cc` (0x82034e0) and `nv_dec_ctx_alt.cc` (0x8203600) (original keeps a dead
-  `v == 15`/`62` test on the v=0 path), `nv_dec_ctx_seek.cc` (0x82037c0: out-of-line fallback and block order). SjLj and large functions are left in asm.
+  `v == 15`/`62` test on the v=0 path), `nv_dec_ctx_seek.cc` (0x82037c0: out-of-line fallback and block order),
+  `nv_region_mask_ifo.cc` (0x8205f20: the disc-region failure arm is inline where the original moves it out of line
+  after the return; `goto`, result-variable and inverted-test forms do not help). SjLj and large functions are left in asm.
 
 ## Navigation context and segments (0x81fe020 on)
 
@@ -1470,7 +1487,8 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
 - Parked in `park/`: `nv_spu_render_pal.cc` (0x81eff60: original keeps `3*i` indexing, ours strength-reduces),
   `nv_spu_render_area.cc` (0x81f0060: high-word-first pair copies), `nv_spu_pes_header.cc` (0x81f00e0: `&pos` kept in
   r8), `nv_spu_render_open.cc` (0x81ef460: hoisted loop limit and store order), `nv_spu_render_reset.cc`
-  (0x81ef560/0x81ef660: register renames), `nv_h264_dblk_flush.cc` (0x81e8fe0: the result constant is stored
+  (0x81ef560/0x81ef660: register renames), `nv_spu_render_info.cc` (0x81ef8e0: the entry loop spills a second copy of
+  the `this+0x343fc` base and swaps r9/r10), `nv_h264_dblk_flush.cc` (0x81e8fe0: the result constant is stored
   after the item stores, not before; ruled out `*const`, helper shapes, `-fno-strict-aliasing`). The large deblock
   functions and the RLE decoder are left in asm.
 
