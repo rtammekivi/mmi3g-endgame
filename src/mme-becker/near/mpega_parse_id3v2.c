@@ -224,7 +224,6 @@ int mpega_parse_id3v2(struct id3_tags *t, int v4)
                     if (t->type[t->count] == FCC("TXT1")) {
                         char *s = (char *)t->value[t->count - 1];
                         int k;
-                        int j;
                         if (i >= 10 && i <= 12) {
                             for (k = 0; k < t->len[t->count - 1] && s[k]; k++)
                                 ;
@@ -232,27 +231,32 @@ int mpega_parse_id3v2(struct id3_tags *t, int v4)
                             if (k == 4)
                                 for (; k < t->len[t->count - 1] && s[k]; k++)
                                     ;
-                            for (j = k - 1; j >= 0 && s[j] == ' '; j--)
+                            for (k = k - 1; k >= 0 && s[k] == ' '; k--)
                                 ;
-                            if ((t->value[t->count] = (unsigned char *)mpega_memdup(s, j + 2)) == NULL) {
+                            k++;
+                            if ((t->value[t->count] = (unsigned char *)mpega_memdup(s, k + 1)) == NULL) {
                                 free(t->name[t->count]);
                                 t->name[t->count] = 0;
                                 return 0;
                             }
+                            t->value[t->count][k] = 0;
+                            t->owned[t->count] = 1;
+                            t->len[t->count] = k + 1;
                         } else {
                             for (k = 0; k < t->len[t->count - 1] && s[k]; k++)
                                 ;
-                            for (j = k - 1; j >= 0 && s[j] == ' '; j--)
+                            for (k = k - 1; k >= 0 && s[k] == ' '; k--)
                                 ;
-                            if ((t->value[t->count] = (unsigned char *)mpega_memdup(s, j + 2)) == NULL) {
+                            k++;
+                            if ((t->value[t->count] = (unsigned char *)mpega_memdup(s, k + 1)) == NULL) {
                                 free(t->name[t->count]);
                                 t->name[t->count] = 0;
                                 return 0;
                             }
+                            t->value[t->count][k] = 0;
+                            t->owned[t->count] = 1;
+                            t->len[t->count] = k + 1;
                         }
-                        t->value[t->count][j + 1] = 0;
-                        t->owned[t->count] = 1;
-                        t->len[t->count] = j + 2;
                     } else {
                         t->value[t->count] = t->value[t->count - 1];
                         t->len[t->count] = t->len[t->count - 1];
