@@ -1520,6 +1520,11 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
 - `nv_netfile_cmd.cc` covers 0x8283c20..0x8284ec0, `nv_netfile_cmd_dtor.cc` its linkonce tail (Close, Flush and
   `INvNetFilePacket` D1/D0). Left in asm: `CNvNetFileOpenCommand` (0x8283320..0x8283c20, string member)
   except its D1/D0 (`nv_netfile_open_dtor.cc`, 0x8283760).
+- Parked `park/nv_netfile_open_ctor.cc` (`CNvNetFileOpenCommand` C2/C1/D2/D1/D0, 0x8283320..0x8283a60, would
+  replace `nv_netfile_open_dtor.cc`): the destructor is out of line (D2 at 0x82835e0), the serializer vptr literal
+  is `_ZTV19CNvBinarySerializer + 12`. Left in both constructors: the original loads `this` before `&m_path` after
+  the empty-rep unlock, ours the other way round. `m_create` as mem-initializer (also `const`), `m_path()`, a
+  `const` path and `-fno-*` flags don't help.
 - Netdir `.text` in C: 0x8276560..0x8276aa0 and 0x8277b40..0x82797a0. Packets with vectors use the real
   `std::vector`/`std::basic_string<unsigned short>` (`nv_netdir_shared_folder.cc`, `nv_netdir_find_first.cc`): the
   out-of-line `_M_fill_insert`/`erase` (and `_Rep::_M_destroy`, `throw()`) are declared explicit specializations
