@@ -1304,6 +1304,12 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   the tail, where the original loads the `-1` call-site value and the `erase` and unlock addresses into r12, r13
   and r11 before the `erase` call; ours loads the unlock address after it. Ruled out: `*const` parameters, an
   iterator variable before or after the calls, `i` declared outside the loop; the lock must not be `throw()` here.
+- The class is `INvConnectionCacheFactory::CNvConnectionCache` (vtable 0x82c13ec), with `INvConnectionCache` as a
+  virtual primary base (vbase offset at -44, C2 takes the VTT): C2/C1 at 0x8273f20/0x8274060, an out-of-line
+  destructor (D2/D1/D0 at 0x82741a0..0x8274740), then three lookups by key (0x8274740..0x8274880). The unit's
+  static init (0x8273d80, `_GLOBAL__I` at 0x8275320) builds a global vector of 12-byte entries (0x8383448) and a
+  lock (0x8383454). Parked `park/conn_cache_ctor.cc` (C2/C1, first try): ours keeps `&v` in an extra frame slot
+  and stores the vector zeros before the vptrs.
 
 ## File read cache, queues, CRC (0x824a000 on)
 
@@ -1533,6 +1539,11 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
 - `nv_netfile_cmd.cc` covers 0x8283c20..0x8284ec0, `nv_netfile_cmd_dtor.cc` its linkonce tail (Close, Flush and
   `INvNetFilePacket` D1/D0). Left in asm: `CNvNetFileOpenCommand` (0x8283320..0x8283c20, string member)
   except its D1/D0 (`nv_netfile_open_dtor.cc`, 0x8283760).
+- Parked `park/nv_netfile_open_ctor.cc` (`CNvNetFileOpenCommand` C2/C1/D2/D1/D0, 0x8283320..0x8283a60, would
+  replace `nv_netfile_open_dtor.cc`): the destructor is out of line (D2 at 0x82835e0), the serializer vptr literal
+  is `_ZTV19CNvBinarySerializer + 12`. Left in both constructors: the original loads `this` before `&m_path` after
+  the empty-rep unlock, ours the other way round. `m_create` as mem-initializer (also `const`), `m_path()`, a
+  `const` path and `-fno-*` flags don't help.
 - Netdir `.text` in C: 0x8276560..0x8276aa0 and 0x8277b40..0x82797a0. Packets with vectors use the real
   `std::vector`/`std::basic_string<unsigned short>` (`nv_netdir_shared_folder.cc`, `nv_netdir_find_first.cc`): the
   out-of-line `_M_fill_insert`/`erase` (and `_Rep::_M_destroy`, `throw()`) are declared explicit specializations
@@ -1549,3 +1560,15 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   r5), and the PutUString address in r3 (r7). `const n`, a named size, a free helper and argument orders don't help.
 - `mp4_od_update.c` and `mp4_od_default_desc.cc` (0x8270820..0x8270ec0) are libisomediafile's `ODUpdateCommand.c`
   and a second `DefaultDescriptor.c` copy (the upstream source is MPEGGroup/isobmff).
+
+## IFO tables, media directory and the 12-byte string-pair vector (0x82901a0 on)
+
+- `CVts_Atrt`, `CVmgi_Mat`, `CSappti`, `CAtsi_Mat` and `CAmgi_Mat` (0x82901a0..0x8291420) are in C, one object each
+  like the other IFO tables. `sr_stream` slot 9 reads bits (`read(n)`), slot 13 skips bits; a `throw` of a status
+  needs `int err;` declared first for the frame slot order. `FUN_08291420` (a `switch` over string tables) is
+  referenced nowhere; 0x8292340 is a static initializer that fills a `std::vector` of 12-byte entries (`int` and two
+  `svu_str`); its `_M_insert_aux` (0x8293aa0) and `__uninitialized_copy_aux` (0x8294b00) are in C.
+- Parked `park/nv_media_dir.cc` (`FUN_08292200`, resolves `./media` symlinks and builds the vendor path): stock
+  flags CSE the `lstat` result's zero into `link[n] = 0`, which takes a call-saved register and pushes `vendor` to
+  the frame. `-fno-cse-follow-jumps` fixes that; left are the `readlink`/`strcpy` addresses in r11/r10 (original
+  r10/r11). Tried `for`/`while`, `n` types and placement, a `readlink` function pointer, a shared error label.

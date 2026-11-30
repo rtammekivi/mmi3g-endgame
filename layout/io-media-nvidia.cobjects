@@ -1743,12 +1743,14 @@
 08270820 src/io-media-nvidia/mp4_od_update.c
 08270ce0 src/io-media-nvidia/mp4_od_default_desc.cc
 08273260 src/io-media-nvidia/strw_vec_ucopy.cc
+082734a0 src/io-media-nvidia/txt_parser_events_dtor.cc
 082734e0 src/io-media-nvidia/parser_str_vec_erase.cc
 082736c0 src/io-media-nvidia/nv_locked_set.cc
 08274880 src/io-media-nvidia/nv_ent_list_purge.cc
 08274c40 src/io-media-nvidia/nv_ent_list_mark.cc
 08274e40 src/io-media-nvidia/nv_ent_list_clear.cc
 08275480 src/io-media-nvidia/vec16_vec12_ops.cc
+08275ca0 src/io-media-nvidia/conn_cache_dtor.cc
 08276560 src/io-media-nvidia/nv_netdir_cmd.cc
 08277b40 src/io-media-nvidia/nv_netdir_shared_folder.cc .gcc_except_table=0837fb14
 08278240 src/io-media-nvidia/nv_netdir_file_info.cc
@@ -1799,6 +1801,13 @@
 0828d7e0 src/io-media-nvidia/nv_uop_base.cc
 0828e6a0 src/io-media-nvidia/nv_uop_base_dtor.cc
 0828e720 src/io-media-nvidia/nv_uop_audio.cc
+082901a0 src/io-media-nvidia/nv_vts_atrt.cc .gcc_except_table=0837fdb0
+082906e0 src/io-media-nvidia/nv_vmgi_mat.cc .gcc_except_table=0837fdc4
+08290ce0 src/io-media-nvidia/nv_sappti.cc .gcc_except_table=0837fdd8
+08290e80 src/io-media-nvidia/nv_atsi_mat.cc .gcc_except_table=0837fdec
+082910c0 src/io-media-nvidia/nv_amgi_mat.cc .gcc_except_table=0837fe00
+08293aa0 src/io-media-nvidia/isv_ent_insert_aux.cc
+08294b00 src/io-media-nvidia/isv_ent_ucopy.cc
 08294fc0 $GCC_3_3_QNX_SRC/gcc/libgcc2.c -gcc=q3.3 -libgcc -DL_lshrdi3
 08295020 $GCC_3_3_QNX_SRC/gcc/libgcc2.c -gcc=q3.3 -libgcc -DL_ashldi3
 08295080 $GCC_3_3_QNX_SRC/gcc/libgcc2.c -gcc=q3.3 -libgcc -DL_floatdisf
