@@ -353,16 +353,17 @@ cobjects. "N/M off" counts differing halfwords of the function's M.
   and `tag = synchsafe; tag += 10;`. Left: the original has tag in r8, len in r10 and `free` in r13; ours swaps tag
   and len and loads `free` into r8, then copies it to r13 (a gcse copy; `-fno-gcse` breaks the rest). The first read
   call moves r5 (buf) last, ours r7. Reusing n for len, `off = strncmp(...)` and declaration order did not help.
-- mpega_parse_id3v22 (0810c520, 805/944 off, `src/mme-becker/near/mpega_parse_id3v22.c`, first draft, -O2
+- mpega_parse_id3v22 (0810c520, 865/992 off, `src/mme-becker/near/mpega_parse_id3v22.c`, -O2
   `-fno-function-cse`; the alias table is `d_08227e38`, 23 `{from, to}` pairs, the UTF-16 converter
   `FUN_0810a240(src, dst, len, be)`): the frame loop over 6-byte v2.2 headers (`while (count <= 97 && pos + 6 <=
-  size)`, whose test jump.c copies to the top with `pos = 0`), text encodings 0/1 with BOMs (`TXT1`, `TXT2`, the
-  plain pool literal `0x32545854`), then PIC (an extra `AlbumArt` tag), TCO (through `mpega_parse_genre`), TRK/TPA
+  size)`, whose test jump.c copies to the top with `pos = 0`), a `switch` on the encoding byte (0/1, BOMs give
+  `TXT1`, `TXT2`, `2TXT`), then PIC (an extra `AlbumArt` tag), TCO (through `mpega_parse_genre`), TRK/TPA
   (`Track`/`Disc` from a 6-byte copy cut at '/') and the alias renames. The tags layout is `mpega_tags` with the
-  arrays from offset 12. Left: the original builds every `FCC` in place from unfolded pieces (`0x54000000 |
-  0x580000 | 0x5400 | 49`) and hoists only the array bases and `0x32545854` (frame 76); ours folds the shared
-  `TXT` prefix into `0x54585400` and hoists `TXT1`/`TXT2` into slots instead (frame 72). A `switch` on the encoding
-  byte is worse.
+  arrays from offset 12. Every code is `FCC("....")` over a string literal, `2TXT` too: that gives the original's
+  unfolded pieces (`0x54000000 | 0x580000 | 0x5400 | 49`) and its hoisted `0x32545854`; a hex literal for `2TXT`
+  or an inline `fcc(a, b, c, d)` folds the codes into whole pool constants. Left: frame 72 against 76 (the original
+  keeps one more array base in a slot) and the register order inside the piece chains (`mov #49` comes last in
+  the original).
 - mpega_parse_id3v1 (0810cd20, 453/704 off, `src/mme-becker/near/mpega_parse_id3v1.c`, `-O2 -fno-function-cse -fno-delayed-branch`):
   "TAG" at 0x081f6da8, size 0x89, Name/Artist/Album/Year/Comment, the track through itoa and the genre through
   `id3_genres` (above 147 `strdup("")` with len 1 and owned 1), fourcc `TXT0`, the `mpega_tags.h` layout. Left: the
