@@ -46,25 +46,38 @@ int mss_bfsrecurse(struct sync_ctx *c, char *path, int size, void *ent, uint64_t
     struct sync_limit_event ev;
     struct dirent64 *d;
     uint64_t id;
-    void *res = 0;
-    uint64_t flags = 0;
-    int changed = 1;
+    void *res;
+    void *nores;
+    uint64_t flags;
+    int changed;
     DIR *dir;
     char *pathend;
     char *relpath;
     int room;
-    int sigdone = 0;
-    unsigned count = 0;
-    uint64_t files = 0;
-    uint64_t items = 0;
-    uint64_t dirsize = 0;
-    int rc = 0;
+    int sigdone;
+    unsigned count;
+    uint64_t files;
+    uint64_t items;
+    uint64_t dirsize;
+    int rc;
     int subfolders;
     int type;
     int len;
     int r;
     char *p;
 
+    do {
+        nores = 0;
+    } while (0);
+    res = nores;
+    flags = 0;
+    changed = 1;
+    sigdone = 0;
+    count = 0;
+    files = 0;
+    items = 0;
+    dirsize = 0;
+    rc = 0;
     len = strlen(path);
     pathend = path + len;
     relpath = path + strlen(c->mountpath);
@@ -350,7 +363,7 @@ int mss_bfsrecurse(struct sync_ctx *c, char *path, int size, void *ent, uint64_t
                     subfolders++;
             }
             qdb_freeresult(res);
-            res = 0;
+            res = nores;
             if (rc & 0x80)
                 goto out;
             offset += n;
