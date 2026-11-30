@@ -1503,3 +1503,22 @@ noted. Halfword and line counts are the size of the difference.
   the `bt_coreOpDone(...)` one where the original keeps three separate `jmp @r1` epilogues, and compares
   `++btvnd_retry` against `ev` (known 1) where the original loads `#1`. Ternary, if/else and early-return forms of
   both tails, `< 2`/`<= 1` and `cmd[11] = 1` tried.
+- VCardDyn_GcfMsgMgr_Event_BssOppServerPushDataCB (0809d750, C in out/wip/pss-mid15, the PushData event and
+  sVCardDyn_ParserParseData inlined): 5 halfwords. The original stores `decLen = 0` from a fresh `mov #0,r0` after
+  copying strlen's result to r9 and tests `len` in r9; ours loads the zero into r1 (SH allocation order), so postreload
+  keeps `len` in r0. `const` on both inlined `vc` parameters (they kept a copy in a frame slot) and the flag tests
+  through a `mask` variable were needed. Declaration orders, `decLen = 0` as a statement or in the else arm, `len` as
+  a parameter and `int` types tried.
+- sPDIPropertyEventComposeFunc of the phonebook (080bcdec, C in out/wip/pss-mid15/sPDIPropertyEventComposeFunc_Phonebook.c):
+  6 halfwords; the category count (`num + 68`, reached through `num + 64` in r1) loads into r2 in the original and
+  into r1 in ours. `n` and `int *` locals, nested ifs, `>= 1`, reversed tests, a ternary and an `else cat = 0` tried.
+  The class value has no initial `cls = 0` (each arm and the else assign it, so it stays out of a callee-saved
+  register), and the entry checks are `gcf == 0`, `e == 0` and `e->m == 0 || e->entry == 0` as separate `ret = 2`
+  arms, which gives `ret` r11 over `gcf`.
+- fbusTransport_Request (080c2878, C in out/wip/pss-mid15, name guessed): 10 halfwords. Case 0 stores the
+  deadline into `t->x6c` after `ctl.cmd = 1` in the original, right after the call in ours; in case 4 (an inlined
+  helper on `&r->cfg`, which gives the `r + 4` base and the `t` copy in r8) the original loads the mode selector into
+  r3 (the dead `cfg` base), ours into r5. What brought it there: `void *h` and `t = h` after the null checks (moves
+  the `t` copy out of the prologue), `< 0` → `return 3` after `_dss_io_ctl`, the event local in the case 9 block, and
+  `a = c->a` before the `x40` store. Statement orders for case 0, `x20 = 2` inside the helper, a helper on `r` and
+  splitting the helper around the inner switch tried.
