@@ -1323,3 +1323,6 @@ noted. Halfword and line counts are the size of the difference.
   sPhonebook_GetATPhonebookProperties; only `m` and `state` swap r9/r10 (`state` has 13 references over 188 insns
   against `m`'s 9 over 105 and needs to outrank it but not the `m + 0x67c` base). Declaration orders, a `void *`
   parameter, `int state`, inverted tests, early return and `asm` uses of `state` tried.
+- sDD_AnalyzeKeyPhoto (0808ee20, C in out/wip/pss-mid10, 4 halfwords): only sched2 placing the
+  ObjectAccessCore_Blob_Add (080c0ddc) address load after the stack-argument stores instead of before `add #16`.
+  Ternary vs if/else arguments, a local copy of `m->photo` or `*pObjectID`, `itemId` scope and parameter types tried.

@@ -3201,6 +3201,9 @@ section 5 hold the earlier ones.
   before the call, then the unchanged `for (i = 0; ...)` (sVCardDyn_AnalyzeKeySound).
 - The Harman `*_fromStr` helpers return 1 on failure: an error block on the `cmp/eq #1` fall-through with the
   continuation as the `bf.s` target (the next load in its slot) is `if (X_fromStr(...) == 1) error;`.
+- A loop test `cmp/hi; movt r1; and r5,r1; tst r1,r1` with `r5` a 0/1 status is `(len > i) & (ret == 1)`: a bare
+  `& ret` folds into a branch on the compare plus `and #1`. A null-argument `||` chain that the original tests with
+  one `bt.s` per operand (ours `movt`/`or`) is separate `else if` arms (Collation_Utf8ToUcs4).
 
 ### QNX GCC 2.95 `-O1` (QNX MME code: mme-becker, iofs-pfs)
 
