@@ -1321,6 +1321,11 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
 - Parked `park/nv_pred_chroma_plane.cc` (chroma plane, 0x8286fc0): left are the inner loop's `x` counter and the
   clamped value swapped between r3 and r6 (global alloc, no renames there). Ruled out: clamp spellings (`?:`
   orders, `if`s, a helper, an `unsigned char` temporary), `x`/`p` declaration and type, a row pointer, term order.
+- `nv_weighted_pred16.cc` (0x828b060) is `nv_weighted_pred.cc` with 16-byte rows; its two-reference twin at 0x828b160
+  has the same differences as the parked 8-byte one. Parked `park/nv_hmsf_bcd.cc` (0x828b260, a BCD time word to
+  `NvHmsf::Set` with 25/30 fps frames): left is the frame-rate test, where the original hoists the `-6` shift count
+  and masks with `and #3` in r0, ours hoists the mask 3. Ruled out: mask and shift spellings, `switch`, the rate in
+  a variable at each place, `int`/`unsigned` frames, one call versus two, a BCD helper.
 
 ## Connection transfer and network fetch (0x8246000 on)
 
