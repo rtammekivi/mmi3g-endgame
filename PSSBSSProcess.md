@@ -163,6 +163,13 @@ noted. Halfword and line counts are the size of the difference.
   across the loop only comes from reusing the MutexWait result (`obj = (void *)r`, `r = 0` in the body). A volatile
   or `void *` obj, int-typed tests, a temp and do/while forms tried; a memory clobber gives the reload but moves
   the store.
+- VCard_ProcessThread (0804d7cc, C in out/wip/pss-low9, sVCard_OppObject_ReadData and _DeleteLast inlined with
+  `const` parameters): about 120 of 483 lines, all register allocation. The original holds the `0xfc` of `vc + 0xfc`
+  in r11 from the loop top to ReadData's MutexWait (`add r9,r11`) and spills `del` to the frame (44 bytes, ours
+  40). `msg->cmd` must live in a callee-saved register that cse substitutes for the constant 1 of
+  `disconnected = 1` and `empty = 1`; only a later use of `cmd` gets that (`disconnected = cmd` in the draft;
+  cse makes a register canonical for a constant when its last use lies beyond the path). Switch, `cmd` variable
+  forms and `max-cse-path-length` tried.
 - PB_PhoneRegisterEvents_Call (0805c124, C in out/wip/pss-low7): the original gives `ret` r8, shared with the
   memset address of the prologue, so `ret` is born after the memsets and `m` lands in r9. With `ret = 2` in the
   `m == 0` arm if-conversion hoists it to the top and spills `device`; `return 2` avoids that but `ret` still loses

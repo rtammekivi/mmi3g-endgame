@@ -221,6 +221,7 @@
 0805d608 src/PSSBSSProcess/Phonebook_GetProperties_SysCallResp.c
 0805d8a4 src/PSSBSSProcess/Phonebook_GetStorageTypes_SysCallResp.c
 0805da28 src/PSSBSSProcess/sPhonebook_Download_SysCallCB.c
+0805dc14 src/PSSBSSProcess/Phonebook_GetPhonebook_SysCallResp.c
 0805e298 src/PSSBSSProcess/sPhonebook_SetEventDestination_SysCallCB.c
 0805e43c src/PSSBSSProcess/sPhonebook_PhoneSimState_EvntCB.c
 0805e520 src/PSSBSSProcess/sPhonebook_Startup_EvntCB.c
