@@ -3205,6 +3205,21 @@ section 5 hold the earlier ones.
   r10) is cse's canonical register for that constant: of several registers known equal to it, a register
   becomes canonical only if its last use lies beyond the cse path or it was set before the path, so the source
   uses that value again later (VCard_ProcessThread, parked).
+- Frame-resident locals zeroed at the top take the zero from the register of the local declared just before them:
+  `mov.l r11,@(4,r14)` and `mov.l r12,@(8,r14)` came from interleaving the declarations (`tel, enc, img, email,
+  adr`), where grouping them gave the last zero register for both (DA_Append_VCProperty_ParamList).
+- Case labels with identical bodies that crossjumping merged can be separate bodies in the source: each copy adds
+  refs to the variables it sets, which moves them up in allocation order (`img` r12, `adr` r13), and consecutive
+  labels with separate bodies are compared one by one (`cmp/eq #10`, `cmp/eq #11`) instead of as a range.
+- A pointer loaded into r1 and copied to r0 for an indexed byte load (`mov.l @(r0,r11),r1; mov r1,r0; mov.b
+  @(r0,r12),r1`) is a pointer-typed local, which regclass takes as the base and gives the index r0's class:
+  `filter = parser->keyFilter, filter[key]`; reading the field directly loads into r0 (VCEntryEvent).
+- A `mov #1,r0` in a branch delay slot plus another before a join, then `cmp/eq #1,r0`, is a local initialised to
+  1 and tested at the end (`int send = 1; ... if (send == 1)`): no pass propagates it across the joins.
+- A `bt` from the second test into the error block past its `ret` store returns the initial `ret`: `if (m == 0) ret
+  = 1; else if (m->owner == 0) ; else ...`.
+- A table field read again after each call (`mov.l @(4,r9),r8` after `strlen`) is a non-`const` extern table;
+  with `const`, cse keeps the first load across the calls.
 
 ### QNX GCC 2.95 `-O1` (QNX MME code: mme-becker, iofs-pfs)
 
