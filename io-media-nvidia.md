@@ -1296,8 +1296,7 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   `au_clock_ctor.cc`); still asm: its destructors (0x80b1840..0x80b24c0) and the derived ctor/dtor.
 - Parked in `park/`: `nv_rm_reg_read.cc` (0x8227b20: scratch registers; the zero for `r.value` is a reload register renamed to r2,
   the original's r1 means it came out of reload elsewhere; callee return types, store order, an initializer list, temporaries and test forms don't help), `nv_minirm_gpio_set.cc` (0x82288a0:
-  trace-guard load before the stack struct stores). The virtual-base ctors/dtors (SjLj) and 0x8228d60..0x8229360 are
-  left in asm.
+  trace-guard load before the stack struct stores). The virtual-base ctors/dtors (SjLj) are left in asm.
 
 ## libisomediafile atoms (0x821a100 on) and file path helpers (0x822a000 on)
 
