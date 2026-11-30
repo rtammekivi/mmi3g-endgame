@@ -6,6 +6,11 @@ static inline int nv_clamp(int v, int lo, int hi)
     return v < lo ? lo : v > hi ? hi : v;
 }
 
+static inline unsigned char nv_edge(const unsigned char *s, int stride, int w, int h, int x, int y, int dx, int dy)
+{
+    return s[nv_clamp(x + dx, 0, w - 1) + stride * nv_clamp(y + dy, 0, h - 1)];
+}
+
 static inline int nv_tap6(int a, int b, int p, int d, int e, int f)
 {
     return 20 * (p + d) + (a - 5 * b) - 5 * e + f;
@@ -30,7 +35,7 @@ unsigned char qpel_hv_c(void *c, int w, int h, int x, int y, const unsigned char
     } else {
         for (i = 0; i < 6; i++)
             for (j = 0; j < 6; j++)
-                b[j][i] = s[stride * nv_clamp(y + j - 2, 0, h - 1) + nv_clamp(x + i - 2, 0, w - 1)];
+                b[j][i] = nv_edge(s, stride, w, h, x, y, i - 2, j - 2);
     }
     int r0 = nv_tap6(b[0][0], b[0][1], b[0][2], b[0][3], b[0][4], b[0][5]);
     int r1 = nv_tap6(b[1][0], b[1][1], b[1][2], b[1][3], b[1][4], b[1][5]);

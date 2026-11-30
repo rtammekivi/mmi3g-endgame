@@ -1491,9 +1491,13 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   (`(p + clamp(t) + 1) >> 1`); the two-filter averages (`nv_qpel_tap.cc` `qpel_avg_hv`,
   `nv_qpel_hv_right.cc`, `_down`, `_diag`) clamp each sum into its own variable and share the common pel.
 - Parked `park/nv_qpel_hv_center.cc` (`FUN_0828aa60`, the 6x6 centre filter returning the two middle row sums;
-  0x828ad60 is its twin): size and shape match, but ours keeps `x`/`y` in r14/r13 and saves seven registers where
-  the original keeps them in r7/r6 and saves five. Ruled out: `const` parameters, the edge loop's index spelling and
-  a column pointer, `__builtin_expect`, the row sums written out or through an `unsigned` helper.
+  0x828ad60 is its twin): the edge loop reads each pel through an inline `nv_edge(s, stride, w, h, x, y, i - 2,
+  j - 2)` that clamps `x + dx` first and adds `y` to the passed `j - 2` (so `y + j - 2` is not folded or
+  strength-reduced); that saves five registers like the original and gives its edge loop. Left: the original moves
+  `h` to r3 at entry and keeps `y` in r6 (ours: `h` stays in r6, `y` in r8), and the tap sums are scheduled
+  differently from there on. Ruled out: `const` parameters, the edge loop's index spelling and
+  a column pointer, `__builtin_expect`, the row sums written out or through an `unsigned` helper, the
+  fast-path test's order and spelling, `w - 1`/`h - 1` hoisted, `nv_edge` parameter orders.
 - Parked `park/nv_mc_luma.cc` (`FUN_08289180`, luma MC: full-pel 4/8 blocks tail-call `nv_mc_copy.cc`, the rest
   call the `ops[16]` pointer-to-member table at +0xb4 per pel): left are `iy` and `j` in each other's frame slots
   (original `j` at 24, `iy` at 28), `mv[1]` loaded early, and the tail calls storing `stride` through `r0`
