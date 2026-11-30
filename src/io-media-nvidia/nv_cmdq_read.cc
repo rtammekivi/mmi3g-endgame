@@ -18,7 +18,7 @@ struct fsq_notify {
     virtual void m1();
     virtual void m2();
     virtual void m3();
-    virtual void Notify(int id, int what);
+    virtual int Notify(int id, int what);
 };
 
 struct fsq_scope {
@@ -42,7 +42,25 @@ struct fsq_unk {
     virtual unsigned long Release();
 };
 
-struct fsq_cb;
+
+struct fsq_ptr {
+    fsq_unk *p;
+    fsq_unk *get() { return p; }
+    void release()
+    {
+        fsq_unk *t = p;
+        if (t) {
+            p = 0;
+            t->Release();
+        }
+    }
+};
+
+struct fsq_cb {
+    virtual void m0();
+    virtual void m1();
+    virtual int Read(fsq_unk *buf, const char *name, int a);
+};
 
 struct fsq_ctl {
     int x0;
@@ -59,30 +77,31 @@ struct fsq_obj {
     char name[256];
     int x154;
     int x158;
-    char pad2[0x1e8 - 0x15c];
-    fsq_unk *x1e8;
+    char pad15c[0x18c - 0x15c];
+    char bufs[0x1e4 - 0x18c];
+    unsigned esize;
+    fsq_ptr x1e8;
     int notify_id;
     fsq_notify *notify;
-    int stop() __asm__("FUN_081a12e0");
+    int read() __asm__("FUN_081a1f80");
 };
 
-static inline void fsq_release(fsq_unk *&p)
-{
-    fsq_unk *t = p;
-    if (t) {
-        p = 0;
-        t->Release();
-    }
-}
+static inline bool NV_FAILED(int r) { return r < 0; }
 
-int fsq_obj::stop()
+int fsq_advance(fsq_obj *o) __asm__("FUN_081a21c0");
+
+int fsq_obj::read()
 {
-    fsq_scope sc(notify, notify_id, 6, 2);
-    items.clear();
-    x158 = 0;
-    if (ctl.state != 1) {
-        fsq_release(x1e8);
-        ctl.state = 1;
+    fsq_scope sc(notify, notify_id, 6, 5);
+    int r = ctl.cb->Read(x1e8.get(), name, x154);
+    if (r == (int)0x80000012) {
+        ctl.state = 3;
+        return 0;
     }
-    return 0;
+    if (NV_FAILED(r)) {
+        x1e8.release();
+        return r;
+    }
+    x1e8.release();
+    return fsq_advance(this);
 }
