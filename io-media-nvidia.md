@@ -1002,6 +1002,14 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   setup scheduled differently and the call-site `#1` store one or two slots early before `_M_insert_aux`; scalar
   `push_back` parses match. `*const` on the pointer parameters fixed it; try every combination. Parked:
   `nv_desc_language.cc` (0x81b20a0: spill slots, `*const` does not help).
+- Parses whose descriptor has an LSDA with a type table follow an unaligned LSDA: put each in its own object starting
+  at that LSDA, or the in-object alignment shifts it. Items with a string field use `NvDescLStr` (a `gx_ustr` wrapper
+  whose copy constructor `(const &, int = -1)` binds to `FUN_080b7040`); the 3-byte language code is a union with
+  `unsigned char[4]` so its zero store schedules first.
+- Left in asm: 0x81b4b20, 0x81b5c40 (short event), 0x81b63c0, 0x81b6de0 and 0x81ba780 (multilingual service name).
+  They exceed the inline budget of the one-file original, so some `gx_ustr()` and `__gthread_mutex_lock/unlock` calls
+  are out of line (`FUN_08063a36`, `FUN_081c01a0`, `FUN_081c01e0`) while others stay inline; a split object cannot
+  reproduce the mix.
 
 ## Descriptor vectors, H.264 decoder create, PS demux close (0x81c6120 on)
 
@@ -1085,7 +1093,9 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   `nv_h264_decode_c_ctor.cc` (0x81e5de0/0x81e5ec0: two `add`s scheduled early), `nv_h264_decode_c_sps.cc`
   (`FUN_081e6240`), `nv_h264_decode_c_endpic.cc` (`FUN_081e6800`: used-mask scratch registers),
   `nv_h264_decode_c_alloc.cc` (`FUN_081e6ac0`: three-register loop permutation), `nv_h264_decode_c_wait.cc`
-  (`FUN_081e8240`: mask built in r1 then moved), `nv_h264_decode_c_dbk.cc` (`FUN_081e8360`). The 21 large decode functions are left in asm.
+  (`FUN_081e8240`: mask built in r1 then moved), `nv_h264_decode_c_dbk.cc` (`FUN_081e8360`),
+  `nv_h264_decode_c_refcopy.cc` (`FUN_081e7ea0`: the original copies the argument to r2 at entry; ours keeps it in r4,
+  cond/store order variants do not help). The 21 large decode functions are left in asm.
 
 ## SPU colour conversion and fills (0x81f1040 on)
 

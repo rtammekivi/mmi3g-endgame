@@ -4032,6 +4032,12 @@ and its choices say what the source was.
   one shared test after the `if` gives a single copy (`nv_h264_ctx_nbr_cr.cc`).
 - In a SjLj destructor's landing pad, a ref-pointer release (`if (p) { p = 0; t->Release(); }`) laid out out of line
   where the original keeps it inline was written `T *t = p; if (t) ...` (`nv_dev_dtor.cc`).
+- An LSDA with a type table (a throw spec, a catch, or a `ff00` header) is 4-aligned inside its object. When it follows
+  an LSDA that ends unaligned, splitting the functions into separate objects keeps the offsets right. Each object then
+  starts at its own LSDA address (`nv_desc_data_bcast_on.cc`).
+- A function-local that is only addressed by an inlined `push_back(const T &)` was a temporary,
+  `v.push_back(br.Read(8))`, not a named local. The temporary is put into memory after the SjLj function
+  context, above it on the stack, and a named local below it (`nv_desc_telephone.cc`).
 
 ## 9. Changing a function in a binary that is still partly asm
 
