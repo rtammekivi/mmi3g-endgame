@@ -1039,4 +1039,9 @@ noted. Halfword and line counts are the size of the difference.
   third parameter, a `len` copy and `volatile ret` tried.
 - DD_DASetEventDestination_Call (080858e8, C in out/wip/pss2): 5 halfwords, `ret` declared first (it stays on the
   stack at 104 as in the original): the `name` base is r12 where the original uses r13 and saves an unused r12. A
-  busy placeholder in r12 (around the whole body or only the calls) moves `ret` and grows the frame.
+  busy placeholder in r12 (around the whole body or only the calls) moves `ret` and grows the frame. A switch on
+  `resp.result` (which fixes DD_DAFlowControl_Call) changes nothing.
+- DD_PhoneRegisterEvents_Call (08087bf8, C in out/wip/pss2): 116 halfwords, register pressure: ours spills `prefix`
+  to the frame and sets `ret = 2` in the prologue, where the original keeps `prefix` in r13 and sets `ret` (r8) in
+  the null-test delay slot, reusing r11 (`events`) for `&resp`. A `||` null test gives movt/or; split tests, a
+  switch on the Send result, a `void *` first parameter, an early `return 2` and other `ret` placements tried.

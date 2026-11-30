@@ -84,13 +84,17 @@
 08059c18 src/PSSBSSProcess/sPB_BssIrmcDisconnect_respDataDecompFunc.c
 08059dc4 src/PSSBSSProcess/sPB_DAOpen_CallDataComposeFunc.c
 08059e70 src/PSSBSSProcess/sPB_DAOpen_respDataDecompFunc.c
+08059ef4 src/PSSBSSProcess/PB_DAClose_Call.c
 0805a010 src/PSSBSSProcess/sPB_DAClose_respDataDecompFunc.c
+0805a094 src/PSSBSSProcess/PB_DAConnect_Call.c
 0805a1ac src/PSSBSSProcess/sPB_DataAccessConnect_respDataDecompFunc.c
+0805a200 src/PSSBSSProcess/PB_DASetEventDestination_Call.c
 0805a320 src/PSSBSSProcess/sPB_DASetEventDestination_callDataComposeFunc.c
 0805a35c src/PSSBSSProcess/sPB_DASetEventDestination_respDataDecompFunc.c
 0805a4a8 src/PSSBSSProcess/sPB_DmlMgrGetDeviceProperties_callDataComposeFunc.c
 0805a77c src/PSSBSSProcess/sPB_DASelectModel_callDataComposeFunc.c
 0805a82c src/PSSBSSProcess/sPB_DASelectModel_respDataDecompFunc.c
+0805a8b0 src/PSSBSSProcess/PB_DADisconnect_Call.c
 0805a9cc src/PSSBSSProcess/sPB_DataAccessDisconnect_respDataDecompFunc.c
 0805ab40 src/PSSBSSProcess/sPB_BssFbusOpen_callDataComposeFunc.c
 0805abcc src/PSSBSSProcess/sPB_BssFbusOpen_respDataDecompFunc.c
@@ -103,6 +107,7 @@
 0805afc0 src/PSSBSSProcess/PB_BssFbusDisconnect_Call.c
 0805b0a0 src/PSSBSSProcess/sPB_BssFbusDisconnect_callDataComposeFunc.c
 0805b0fc src/PSSBSSProcess/sPB_BssFbusDisconnect_respDataDecompFunc.c
+0805b158 src/PSSBSSProcess/PB_DAPhoneBookCancel_Call.c
 0805b270 src/PSSBSSProcess/sPB_PhoneBookCancel_respDataDecompFunc.c
 0805b54c src/PSSBSSProcess/sPB_DataBasePluginExec_respDataDecompFunc.c
 0805b7d8 src/PSSBSSProcess/sPB_DAGetPhonebookInfo_CallDataComposeFunc.c
@@ -313,6 +318,7 @@
 0807fb58 src/PSSBSSProcess/sDeviceData_InspectService.c
 08083cb0 src/PSSBSSProcess/sDeviceData_CreateSysCallName.c
 08083ef8 src/PSSBSSProcess/sDD_PhoneReadPbProperty_callDataComposeFunc.c
+0808410c src/PSSBSSProcess/DD_PhoneGetPhonebooks_Call.c
 08084b54 src/PSSBSSProcess/DD_Availability_EventV2.c
 08084bb8 src/PSSBSSProcess/sDD_AvailabilityV2_eventDataComposeFunc.c
 08084c40 src/PSSBSSProcess/DD_DownloadedEntries_Event.c
@@ -337,6 +343,7 @@
 08085bf8 src/PSSBSSProcess/sDD_DmlMgrGetDeviceProperties_callDataComposeFunc.c
 08085ed0 src/PSSBSSProcess/sDD_DASelectModel_callDataComposeFunc.c
 08085f80 src/PSSBSSProcess/sDD_DASelectModel_respDataDecompFunc.c
+08086004 src/PSSBSSProcess/DD_DADisconnect_Call.c
 08086124 src/PSSBSSProcess/sDD_DataAccessDisconnect_respDataDecompFunc.c
 0808629c src/PSSBSSProcess/sDD_BssFbusOpen_callDataComposeFunc.c
 08086328 src/PSSBSSProcess/sDD_BssFbusOpen_respDataDecompFunc.c
@@ -348,6 +355,7 @@
 080866d0 src/PSSBSSProcess/sDD_BssFbusConnect_respDataDecompFunc.c
 08086808 src/PSSBSSProcess/sDD_BssFbusDisconnect_callDataComposeFunc.c
 08086864 src/PSSBSSProcess/sDD_BssFbusDisconnect_respDataDecompFunc.c
+080868c0 src/PSSBSSProcess/DD_DAPhoneBookCancel_Call.c
 080869dc src/PSSBSSProcess/sDD_PhoneBookCancel_respDataDecompFunc.c
 08086bbc src/PSSBSSProcess/sDD_DAGetPhonebookInfo_CallDataComposeFunc.c
 08086f28 src/PSSBSSProcess/sDD_DAGetSystemStatus_respDataDecompFunc.c
@@ -384,6 +392,7 @@
 08089068 src/PSSBSSProcess/sDD_BssPBFTPConnect_respDataDecompFunc.c
 080891a0 src/PSSBSSProcess/sDD_BssPBFTPDisconnect_callDataComposeFunc.c
 080891fc src/PSSBSSProcess/sDD_BssPBFTPDisconnect_respDataDecompFunc.c
+08089258 src/PSSBSSProcess/DD_DAFlowControl_Call.c
 08089414 src/PSSBSSProcess/sDD_DAFlowControl_respDataDecompFunc.c
 08089584 src/PSSBSSProcess/sDD_BssPbapAuthenticate_callDataComposeFunc.c
 08089620 src/PSSBSSProcess/sDD_BssPbapAuthenticate_respDataDecompFunc.c
