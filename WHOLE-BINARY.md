@@ -2411,6 +2411,9 @@ where `add #imm` would fit is past 127: `! 104` is a 0x104-byte frame, `! 88` is
 - A constant zero stored as call arguments from a callee-saved register set by `mov #0,rN` well before is a
   variable assigned 0 and again later, which CSE prefers over a register a test just proved zero; one assigned only
   once is propagated (`const char *id = 0;` at the top, `id = GPhoneJob_GetId(job);` further down, Iphone_Process).
+  A zero stored from a register an earlier test proved zero (`mov.l r9,@r10` with r9 the tested load) is a store
+  placed before any variable is assigned 0: after `int i = 0;` CSE stores from `i` instead (`*handler = 0;` ahead of
+  the loop variables' assignments, Mds_Process).
 - A call whose address is loaded into r0 at the start of its argument setup (`mov.l fn,r0` first, `jsr @r0` with a
   filled slot) calls a function returning a value; a `void` prototype loads the address into r1 after the
   arguments and often leaves a `nop` in the slot.
@@ -3476,6 +3479,15 @@ where `add #imm` would fit is past 127: `! 104` is a 0x104-byte frame, `! 88` is
   a second request slot repeats the slot's queue and run blocks with its own map, and the run blocks of a module
   with many slots are written out in HandleReq with one shared `fn` variable: per-slot inline helpers keep the slot
   pointer in a register and `fn` in r3 (SieHfp_Process, AC75_Process).
+- A call argument load (`mov.l @(4,rD),r4` for `d->srv`) the original keeps after a store where ours hoists it
+  above (sched2 freedom, then the store or the load fills the `jsr`/`bra` slot) is an alias conflict between the
+  two; a `-fno-strict-aliasing` build shows whether that is all. Stores to a union member conflict with
+  everything (a request's parameters as a union in `struct GPhoneReq`), a pointer field and a pointer local of the
+  same type (`void *srv`, `void *ptr`) conflict with each other. Where the original still loads the argument
+  before such a store, the store is inside the argument list: `SendData(d->srv, 10, (ptr = text, &ptr), n)`
+  (Ecall_Process). A scalar local at a fixed frame offset (`@(20,r14)`) never conflicts with a struct field
+  under `-fstrict-aliasing` (`fixed_scalar_and_varying_struct_p`); an array local (`void *ping[1]`) of the
+  field's type does (AC75_Process).
 
 ### QNX GCC 2.95 `-O1` (QNX MME code: mme-becker, iofs-pfs)
 
