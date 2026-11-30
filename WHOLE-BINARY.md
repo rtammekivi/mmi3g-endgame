@@ -4080,6 +4080,15 @@ section 5 hold the earlier ones.
 - `return done != 0;` where the original keeps `tst; bf; mov #0; bra; mov #1` (combine knows done is 0 or 1 and
   drops the test): `do { if (done != 0) return 1; } while (0); return 0;`. The plain `if` lets jump move other
   return blocks behind its `bra` (populate_dirent_block).
+- A pair of call-saved variables swapped where one more pseudo (a 64-bit parameter) should lose every register:
+  raise the winner's weighted references with the same nested-`do` asm at its last use (`out: do { do {
+  __asm__("" : : "r"(rc)); } while (0); } while (0);`), so the parameter spills on its own. A register argument
+  loaded after the others (`mov r14,r6; add #80,r6; mov r10,r4; mov.l sep,r5`) where a later call with the same
+  literal loads it in order is a `const char *sep = "/";` local used only by that call (browse_path).
+- When a unit moves to C and another C unit addresses its strings as `s_<address>`, define every literal up to
+  the last shared one as a labelled array in order before the function (`const char s_error_executing[]
+  __asm__("s_082059c4") = "error executing";`), used in place of the literal: arrays are emitted at their
+  definition, ahead of the function's own literals (browse_path).
 
 ### GCC 3.3.5 `-frename-registers` (io-media-nvidia)
 

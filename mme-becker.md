@@ -215,17 +215,6 @@ cobjects. "N/M off" counts differing halfwords of the function's M.
   added to a `char *`, still combines to `+ 15` (24 off each).
   Hiding `d_datalen + 8` or the whole `extra + d_datalen + 8` in an empty `__asm__` keeps the split but moves
   loop.c's hoists (`S_IFMT`/`S_IFDIR` into registers, 162 off).
-- browse_path (08180340, between `browse.c` and `browse_getbid.c`; `src/mme-becker/near/browse_path.c` is the whole TU 0817f820-08181020):
-  the token loop is `if (rc == 1) bid = newbid; else if (rc == 0) { insert } else { log 538; goto out; }`, which
-  puts the insert before the 538 log. With `volatile parent` it is 40 off: path and rc swap registers (original rc
-  r9, path r10) and the volatile loads use r1/r2 where the original reloads the spilled parent into r2/r3. Without
-  volatile, parent (4 refs over 144 insns, priority above path's 5 over 315) takes r8/r9; the original allocates
-  rc, path and msid first, which leaves no register pair for parent. Log forms do not change it.
-  The original passes `parent` (r2:r3 as loaded for the test) to the first `browse_getbid`, not 0, and parent is
-  a spilled pseudo, not a volatile (volatile plus passing it reads it a third time, 67 off). Non-volatile parent
-  with `__asm__("" : : "m"(parent))` at `out:` spills it (93 off): the slot reloads then use r1:r2 against the
-  original's r2:r3 and path/rc stay swapped; `res` init forms do not move that reload. `(void)&parent`, `const`
-  and an unused `&parent` leave it in r8:r9 (507 off).
 - dvdifo_update_dvdv_title (08115f20, 935 halfwords off, ours 1232 against 1168,
   `src/mme-becker/near/dvdifo_update_dvdv_title.c`, to append to `dvdifo_parental_level.c`, whose `.rodata` its
   strings follow, -O1): folder lookup, per-stream language lookups, `sql_lock`, then per title and stream the
