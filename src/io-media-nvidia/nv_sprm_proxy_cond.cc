@@ -38,6 +38,10 @@ struct pj_proxy {
     int cmp_set(int a, int b, int c, unsigned op) throw(int) __asm__("FUN_08265520");
     int set_jump(int a, int b, int c) throw(int) __asm__("FUN_08265680");
     unsigned short gprm(int i) __asm__("FUN_082667a0");
+    unsigned short reg_op() throw(int) __asm__("FUN_08265de0");
+    int run(int a, int b, int c, unsigned short w, int imm, int r) __asm__("FUN_08266240");
+    int cmp_run(int a, int b, int c, unsigned op) throw(int) __asm__("FUN_08265900");
+    int cmp_run_jump(int a, int b, int c, unsigned op) throw(int) __asm__("FUN_08265b00");
     int set_cmp_jump(int a, int b, int c, unsigned op) throw(int) __asm__("FUN_08265780");
 };
 
@@ -89,4 +93,64 @@ int pj_proxy::set_cmp_jump(int a, int b, int c, unsigned op) throw(int)
     if (compare(op, g, y))
         return jump(1);
     return 0;
+}
+
+int pj_proxy::cmp_run(int a, int b, int c, unsigned op) throw(int)
+{
+    unsigned x = cur->read(4);
+    unsigned short w;
+    bool imm;
+    unsigned r;
+    unsigned short g;
+    unsigned short y;
+    if (a) {
+        w = cur->read(16);
+        imm = false;
+        r = 0;
+        g = gprm_op();
+        y = reg_op();
+    } else {
+        w = 0;
+        imm = cur->read(1);
+        cur->skip(2);
+        r = cur->read(5);
+        g = gprm_op();
+        y = operand(c);
+    }
+    if (!compare(op, g, y))
+        return 0;
+    int n = run(b, x, a, w, imm, r);
+    if (n != 0)
+        return n;
+    return jump(1);
+}
+
+int pj_proxy::cmp_run_jump(int a, int b, int c, unsigned op) throw(int)
+{
+    unsigned x = cur->read(4);
+    unsigned short w;
+    bool imm;
+    unsigned r;
+    unsigned short g;
+    unsigned short y;
+    if (a) {
+        w = cur->read(16);
+        imm = false;
+        r = 0;
+        g = gprm_op();
+        y = reg_op();
+    } else {
+        w = 0;
+        imm = cur->read(1);
+        cur->skip(2);
+        r = cur->read(5);
+        g = gprm_op();
+        y = operand(c);
+    }
+    if (compare(op, g, y)) {
+        int n = run(b, x, a, w, imm, r);
+        if (n != 0)
+            return n;
+    }
+    return jump(1);
 }
