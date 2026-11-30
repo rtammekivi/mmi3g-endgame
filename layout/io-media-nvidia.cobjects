@@ -295,6 +295,7 @@
 0809d420 src/io-media-nvidia/nv_stop_all.cc
 0809e240 src/io-media-nvidia/nv_surf_fourcc.cc
 0809e8e0 src/io-media-nvidia/nedl_render_black_bar.cc
+0809f0a0 src/io-media-nvidia/nedl_worker_dtor.cc
 0809f660 src/io-media-nvidia/nedl_worker_loop.cc
 0809f7c0 src/io-media-nvidia/nedl_worker_send.cc .gcc_except_table=0837a97a
 0809f900 src/io-media-nvidia/nedl_worker_cmds.c
