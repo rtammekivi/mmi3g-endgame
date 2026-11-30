@@ -3050,8 +3050,9 @@ section 5 hold the earlier ones.
   To slot one pseudo between two others, compute `floor_log2(refs) * refs / live_length` from the `.lreg` dump
   (`-dl`) and weight a few statements: each nested `do { } while (0)` adds one to the weight, so two around
   `old = err & ~mask; new = old | (flags & mask);` gave `new` the priority between `err` and `hdl` with
-  unchanged code (qdb_parameters). Try every statement range and depth: one level or a wider range lifted it
-  past the first or moved local-alloc's choices.
+  unchanged code (qdb_parameters); three around the two early `return` tests of `i` gave it the register over `k`
+  (io-media-nvidia `ev_graph_remove`). Try every range of top-level statements and depths 1-3 by script: one level
+  or a wider range lifted it past the first or moved local-alloc's choices.
 - fold rewrites `x < C` and `x >= C` against a positive constant as `x <= C-1` and `x > C-1`, and merges `x > 3 ||
   x < 2` into an unsigned range test, so an `if` never compiles to `cmp/ge` against an immediate. `mov #3; cmp/gt;
   bt out; mov #2; cmp/ge; bt body` is the case-range node of a `switch` (`case 2: case 3: break; default: return;`,
