@@ -713,6 +713,7 @@
 0809050c src/PSSBSSProcess/dsdk_Create.c
 080905a0 src/PSSBSSProcess/dsdk_Free.c
 080907b4 src/PSSBSSProcess/dsdk_Abort.c
+080908ac src/PSSBSSProcess/dsdk_Thread.c
 08090824 src/PSSBSSProcess/dsdk_Event.c
 080909e4 src/PSSBSSProcess/SMS_DeInit.c
 08090f1c src/PSSBSSProcess/sSMS_PhoneEnums.c
@@ -1001,6 +1002,7 @@
 080af114 src/PSSBSSProcess/dproto_TrimLen.c
 080af31c src/PSSBSSProcess/dproto_NewList.c
 080af360 src/PSSBSSProcess/dproto_NewItem.c
+080b0060 src/PSSBSSProcess/dproto_Convert.c
 080b1bb4 src/PSSBSSProcess/smlp_InitOps.c
 080b1bf8 src/PSSBSSProcess/smlp_SetMode.c
 080b1dcc src/PSSBSSProcess/smlp_Start.c

@@ -3269,6 +3269,10 @@ section 5 hold the earlier ones.
   { return h->next == h; }`: the argument is a pseudo set to the constant address (smlc_Finish).
 - In an error block that ends a list walk, the zero stores (`*list = 0; *count = 0;`) get their own `mov #0` when
   `e = 0;` comes after them; before them, cse stores `e`'s zero register (sSMS_PhoneReadStorages_respDataDecompFunc).
+- A signed `cmp/ge rB,rA` with `bt` to the `else` arm is `if (a < b)`; `if (b > a)` gives `cmp/gt rA,rB` with `bf`,
+  the same branch with the operands kept in source order (dproto_Convert). Two equality tests on the switch value
+  that `bt` to their bodies, then a `bra` past them, are a `switch` with those two cases, not an `if`/`else if`
+  chain (dsdk_Thread).
 
 ### QNX GCC 2.95 `-O1` (QNX MME code: mme-becker, iofs-pfs)
 
