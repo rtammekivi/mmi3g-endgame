@@ -101,6 +101,11 @@ ECALL one after it `Ecall_`.
 Functions tried and left in asm, with what differs and what was ruled out. Their near-miss C is in `out/wip/` unless
 noted. Halfword and line counts are the size of the difference.
 
+- DmlMgr_GcfMsgMgr_SysCallRegisterDmlServiceCB (0804a364, C in out/wip/pss-low10, both helpers inlined): the
+  vendor-table helper matches (non-`const` table); in sDmlMgr_InsertDmlService the original spills `ret` to the frame
+  and keeps `freeSvc` in r12, ours the reverse (`ret` 10 uses over 306 insns, `freeSvc` 5 over 106). `(ret == 1) & (k
+  < 8)` is closer than `ret & ...`; `long`, `const` parameters, a late `ret = 0`, the body written into the caller and
+  `ret` declared at the callback top tried.
 - DmlMgrDeviceList_Destroy (0804abcc, C in out/wip/pss-low): 9 halfwords with `pp == 0 || (l = *pp) == 0` and `l = *pp`
   again in the else (that gives the original's load into r4 and late copy); `ret` and `l` swap r9/r10 and reorg puts the
   copy into the `bf` slot. Declaration orders, return types, `void *` parameter, early returns and else-if heads tried.
