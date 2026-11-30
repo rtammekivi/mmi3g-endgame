@@ -1908,7 +1908,10 @@ functions, vtables, typeinfo) and leaves the rest as undefined weak symbols, for
 object; a kept vtable needs its address as `.gnu.linkonce.d._vt.<class>=ADDR`. An entry `<a>=<name>` keeps `a` under another symbol: a dead out-of-line ctype inline (`isalnum=FUN_<address>`) whose calls the original sends to the libc import, which stays weak. `-lsda=<function>=d_<address>,...` (io-media-nvidia) drops the object's
 `.gcc_except_table` and binds those functions' LSDA words to tables left in the asm: linkonce functions compiled
 before the unit's first `.text` function have their tables ahead of that object's, where ld cannot put a later
-object's section. SjLj tables hold no code addresses, so they need nothing from the object. A test of `__builtin_new`'s result
+object's section. The same holds for any object whose table address is lower than that of an object at a lower
+`.text` address (a constructor whose tables follow the destructors', placed elsewhere): ld lays out the tables in
+object order, the image grows by the table size, and `.gcc_except_table=` addresses must rise in `.text` order.
+SjLj tables hold no code addresses, so they need nothing from the object. A test of `__builtin_new`'s result
 before the constructor runs is `-fcheck-new`. A `malloc` result stored straight from `r0` (no copy into another
 register first) is `-fhonor-std -fno-builtin`: QNX's headers put the C library in `std`, and 2.95 only treats
 `malloc` as an allocator at file scope; `-fno-builtin` avoids the clash of `using std::memcpy` with the builtins.
@@ -3932,6 +3935,10 @@ and its choices say what the source was.
 - Three SjLj destructors in a row with identical first two bodies are an out-of-line virtual destructor's D2, D1
   and D0, emitted in that order. Declare a dummy non-inline virtual ahead of it so it isn't the key function and
   the vtable stays in asm, then `.set` the `FUN_` names (`nv_file_cache_dtor.cc`, `nv_spu_dec_dtor.cc`).
+- One-byte stack slots packed right above the SjLj function context, one per call (`&c` at 44, 45, 46), are
+  temporaries bound to a `const T &` parameter (`q.put(i, -1)` with `put(const unsigned char &, int)`); block-scope
+  `unsigned char c = i;` locals go below the context and shift it (`nv_h264dec_pool.cc`). Fields stored with
+  `this` reloaded between queue members are the class's own (`q0(20), last0(-1)`), not a wrapper's.
 
 - A virtual-base constructor that resists hand-written vptr and VTT stores matches as the real hierarchy, with its
   destructors (`nvti_atapi_ctor.cc`). Declaring an inherited override (`AddRef`) before the destructor makes it the
