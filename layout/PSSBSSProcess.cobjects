@@ -612,6 +612,17 @@
 080a63b4 src/PSSBSSProcess/DataBase_GetDb.c
 080a6438 src/PSSBSSProcess/DataBase_FreeResult.c
 080aabc0 src/PSSBSSProcess/DataBase_AbortPluginExec.c
+080ae478 src/PSSBSSProcess/dconn_Open.c
+080ae4c0 src/PSSBSSProcess/dconn_Close.c
+080ae4f8 src/PSSBSSProcess/dproto_Init.c
+080ae552 src/PSSBSSProcess/dproto_Close.c
+080ae678 src/PSSBSSProcess/dproto_Stop.c
+080ae6c6 src/PSSBSSProcess/dproto_Dispatch.c
+080ae6e2 src/PSSBSSProcess/dproto_Call16a0.c
+080aeb12 src/PSSBSSProcess/rawlp_Deinit.c
+080aeb68 src/PSSBSSProcess/rawlp_Close.c
+080aeb86 src/PSSBSSProcess/rawlp_Write.c
+080aeba8 src/PSSBSSProcess/rawlp_Receive.c
 080b1bb4 src/PSSBSSProcess/smlp_InitOps.c
 080b1bf8 src/PSSBSSProcess/smlp_SetMode.c
 080b1e18 src/PSSBSSProcess/smlp_FindEntry.c
@@ -3432,6 +3443,7 @@
 081b7a10 src/PSSBSSProcess/BssHspgw_CheckParams.c
 081b7a28 src/PSSBSSProcess/BssHspgw_CheckInst.c
 081b7a4c src/PSSBSSProcess/BssHspgw_Unsupported.c
+081b7c30 src/PSSBSSProcess/BssHspgw_GetEntryId.c
 081b7e6c src/PSSBSSProcess/BssHspgw_IoWrite.c
 081b7e98 src/PSSBSSProcess/BssHspgw_IoOpen.c
 081b97f8 src/PSSBSSProcess/BssIrmc_SendGCFResp.c
@@ -3452,6 +3464,7 @@
 081bbdfc src/PSSBSSProcess/BssPbap_GCF_CB_Close.c
 081bbf6c src/PSSBSSProcess/BssPbap_GCF_CB_Connect.c
 081bc168 src/PSSBSSProcess/BssPbap_GCF_CB_Disconnect.c
+081bc368 src/PSSBSSProcess/BssPbap_ArgsInvalid.c
 081bc674 src/PSSBSSProcess/BssPbap_GCF_CB_Abort.c
 081bc810 src/PSSBSSProcess/BssPbap_GCF_CB_Read.c
 081bcc78 src/PSSBSSProcess/BssPbap_WT_CB_Open.c
