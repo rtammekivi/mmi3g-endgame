@@ -353,16 +353,6 @@ cobjects. "N/M off" counts differing halfwords of the function's M.
   and `tag = synchsafe; tag += 10;`. Left: the original has tag in r8, len in r10 and `free` in r13; ours swaps tag
   and len and loads `free` into r8, then copies it to r13 (a gcse copy; `-fno-gcse` breaks the rest). The first read
   call moves r5 (buf) last, ours r7. Reusing n for len, `off = strncmp(...)` and declaration order did not help.
-- mpega_parse_id3v2 (0810b9e0, the ID3v2.3/2.4 reader called as `(t, 0)`/`(t, 1)` from `mpega_scan.c`, 6/1440
-  halfwords off, `src/mme-becker/near/mpega_parse_id3v2.c`, own TU 0810b9e0-0810c520, `-O2 -fno-function-cse
-  -fno-delayed-branch -fno-builtin`): `mpega_parse_id3v22.c`'s shape with 10-byte headers, encodings 2 and 3 only
-  when `v4`, an APIC description skip, TCON/TRCK/TPOS, and an alias loop over `d_08227e38`. The alias loop's TXT1
-  trim is written out in each arm (10-12 and the rest), each with its own `int k;` (shadowing the function's `k`)
-  that counts, trims (`for (k = k - 1; ...; k--); k++;`) and sizes `mpega_memdup(s, k + 1)`, followed by its own
-  `value[k] = 0; owned = 1; len = k + 1;` tail. Left: the two `memset(trk/tpa, 0, sizeof(...))` calls, where sched2
-  orders the argument loads `r6, r4, r5` against our `r4, r5, r6` (the q/n loads interleaved the same way). `6`,
-  `&trk`, casts, `__builtin_memset` (inlined), the TU without `-fno-builtin` and reordering the q/n initialisers
-  (or assigning them after the memset) do not give it.
 - mpega_parse_id3v1 (0810cd20, 453/704 off, `src/mme-becker/near/mpega_parse_id3v1.c`, `-O2 -fno-function-cse -fno-delayed-branch`):
   "TAG" at 0x081f6da8, size 0x89, Name/Artist/Album/Year/Comment, the track through itoa and the genre through
   `id3_genres` (above 147 `strdup("")` with len 1 and owned 1), fourcc `TXT0`, the `mpega_tags.h` layout. Left: the
