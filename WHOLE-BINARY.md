@@ -4402,6 +4402,18 @@ and its choices say what the source was.
 - A class whose nearly-empty virtual base is its primary (`CNvBuffer : INvBuffer : virtual INvBaseObject`,
   vbase offset 0) gives D2, D1 and D0 from one destructor definition in that order and C2 before C1; asm vtable
   words need a `.global FUN_<address>` for every function of the object, inline accessors included.
+- A `std::vector` call without a call-site store in front of it (`erase` of a POD element) is nothrow in the
+  original: a `throw()` on the explicit specialization's declaration is ignored, so call it through a free
+  `throw()` function declared with the `FUN_` name and `this` as first argument. In a constructor this also keeps the
+  member's address out of the frame (`v.clear()` with `&v` recomputed in the landing pad).
+- A static initializer (`__static_initialization_and_destruction_0`, a 4-byte frame and `prio == 0xffff` tested
+  before `init`) is matched as a plain function with one `if (prio == 0xffff && init == 1)` per global, as g++
+  emits them. A vector's default constructor is three zero stores plus its allocator temporary: an inline helper
+  taking `const std::allocator<T> &` gives the frame word, a placement `new` adds a null test. `_GLOBAL__I`/`_D`
+  are tail calls to it, and vcall-offset thunks (`this += *(vptr - 64 + k)`, then a jump) plain C functions.
+- Implicit D1/D0 copies and C2/C1 pairs that sit between asm functions can be their own small objects: the D1 as a
+  plain vptr store, the D0 as that store plus a tail call to `operator delete`, a C2/C1 from the class with
+  `-linkonce=` dropping the vtable and implicit destructors.
 
 ## 9. Changing a function in a binary that is still partly asm
 
