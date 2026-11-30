@@ -3848,6 +3848,7 @@
 081be210 src/PSSBSSProcess/BssPbap_FormatFromStr.c
 081be27c src/PSSBSSProcess/BssPbap_GCF_CB_PullvCardEntry.c
 081be484 src/PSSBSSProcess/BssPbap_GCF_CB_PullPhoneBook.c
+081be6f8 src/PSSBSSProcess/BssPbap_GCF_CB_PullvCardListing.c
 081bebfc src/PSSBSSProcess/BssPbftp_SendGCFResp.c
 081bec80 src/PSSBSSProcess/BssPbftp_RespondAllCalls.c
 081beebc src/PSSBSSProcess/BssPbftp_DeInit.c
@@ -4315,6 +4316,7 @@
 081e2a18 src/PSSBSSProcess/oppserver_continue.c
 081e2b3c src/PSSBSSProcess/oppserver_closeIo.c
 081e2bc4 src/PSSBSSProcess/oppserver_close.c
+081e2fd0 src/PSSBSSProcess/oppserver_event.c
 081e3178 src/PSSBSSProcess/obex_start.c
 081e323c src/PSSBSSProcess/obex_stop.c
 081e32a8 src/PSSBSSProcess/obex_srvRequest.c
@@ -4713,6 +4715,7 @@
 081f8e9c src/PSSBSSProcess/bt_sdpWalk.c
 081f8f64 src/PSSBSSProcess/bt_sdpRecMatch.c
 081f8fd8 src/PSSBSSProcess/bt_sdpSearch.c
+081f9304 src/PSSBSSProcess/sdp_attrMark.c
 081f9550 src/PSSBSSProcess/bt_sdpAttrByMask.c
 081f9e50 src/PSSBSSProcess/bt_sdpConnAlloc.c
 081fa058 src/PSSBSSProcess/bt_sdpRecFree.c
@@ -4990,6 +4993,7 @@
 0820d2d8 src/PSSBSSProcess/btl2p_connect.c
 0820d35c src/PSSBSSProcess/btl2p_disconnect.c
 0820d3c4 src/PSSBSSProcess/btl2p_send.c
+0820d454 src/PSSBSSProcess/btl2p_chEvent.c
 0820d610 src/PSSBSSProcess/btpc_init.c
 0820d648 src/PSSBSSProcess/btpc_create.c
 0820d6e0 src/PSSBSSProcess/btpc_port.c
@@ -5163,6 +5167,7 @@
 0822341c src/PSSBSSProcess/obapp_entry.c
 082236dc src/PSSBSSProcess/obapp_ctl.c
 082239b0 src/PSSBSSProcess/obapp_strlen.c
+08223a84 src/PSSBSSProcess/obex_srvConnect.c
 08223e10 src/PSSBSSProcess/obapp_slotAlloc.c
 08223efc src/PSSBSSProcess/obapp_srvEvent.c
 08223f4c src/PSSBSSProcess/obapp_srvReset.c
@@ -5195,6 +5200,9 @@
 0822631c src/PSSBSSProcess/obcli_chEvent.c
 082263a0 src/PSSBSSProcess/obcli_l2Init.c
 082263e8 src/PSSBSSProcess/obcli_closed.c
+082264a4 src/PSSBSSProcess/obcli_l2Connect.c
+08226638 src/PSSBSSProcess/obcli_l2Retry.c
+082266b4 src/PSSBSSProcess/obcli_l2Send.c
 08226778 src/PSSBSSProcess/btio_cb.c
 08226914 src/PSSBSSProcess/btio_cbClose.c
 082269ac src/PSSBSSProcess/btio_devResume.c
