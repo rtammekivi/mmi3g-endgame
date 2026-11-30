@@ -1651,7 +1651,11 @@
 082329e0 src/io-media-nvidia/nv_conn_link.cc
 08232be0 src/io-media-nvidia/nv_conn_close.cc
 08232fa0 src/io-media-nvidia/nv_conn_open.cc
+082330c0 src/io-media-nvidia/nv_conn_req.cc .gcc_except_table=0837e8d0
+08235880 src/io-media-nvidia/nv_ustr_vcall7.cc .gcc_except_table=0837e980
+08235b80 src/io-media-nvidia/nv_conn_req_e.cc .gcc_except_table=0837e994
 08236540 src/io-media-nvidia/nv_ustr_vcall9.cc .gcc_except_table=0837e9c0
+08236840 src/io-media-nvidia/nv_conn_req_f.cc .gcc_except_table=0837e9d4
 08237200 src/io-media-nvidia/nv_ustr_vcall11.cc .gcc_except_table=0837ea00
 08240500 src/io-media-nvidia/nv_stream_copy.cc
 08244960 src/io-media-nvidia/nv_vb_refcount.cc

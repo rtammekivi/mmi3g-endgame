@@ -1469,9 +1469,12 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   `d_083807e8` and `_Rep::_M_destroy` to `FUN_08063618` through explicit specializations plus `.set`, so no
   `.gnu.linkonce.b` copy is emitted.
 - Parked in `park/`: `nv_conn_link_call.cc` (recv 0x8232ae0: `not; shld -31; tst` check; call 0x8232c20 with
-  `-finline-functions`: `err` in r11 vs r0), `nv_ustr_lookup_vec.cc` (0x8238aa0: prologue store order). The
-  slot-7 wrapper 0x8235880 is the twin of `nv_ustr_vcall9.cc`. Virtual-base ctors/dtors and ~1100-line methods
-  are left in asm.
+  `-finline-functions`: `err` in r11 vs r0), `nv_ustr_lookup_vec.cc` (0x8238aa0: prologue store order).
+  Virtual-base ctors/dtors and ~1100-line methods are left in asm.
+- The net-directory requests (`nv_conn_req.h`, 0x82330c0..0x8236840) keep the command and the response as two locals
+  in an inner block: one object would nest the response's destructor inside the command's cleanup and duplicate
+  the landing pads. The command's vptr is a one-member union (alias set 0) except in the interface base's
+  destructor.
 
 ## Object descriptors and MP4 handlers (0x8222000 on)
 
