@@ -1211,6 +1211,9 @@ the old-SDK one (test-dev-nvram, ipc-test).
      `sql_exec` means the result test was `if (sql_exec(...) == -1) return -1;`, not `if ((rc = sql_exec(...)) != -1)`.
    - A `switch` whose cases each make the same call with a different string cross-jumps into one call, except the
      last case, which keeps its own copy. A single call after a `switch` that only picks the string has none.
+   - An error branch the original keeps out of the shared error-call tail (its own `jsr` and `bra` to the end) has
+     `ret = 1;` after the error call where the merged branches have it before; the order decides which tails
+     cross-jumping merges (DataAccess_BssOppPush_SendCall, DataAccess_GcfAppend_PbTypeList).
    - A parameter stored to the frame at entry is register pressure: a value derived from a parameter has its own
      variable (`bufsize = size ? size + 40 : 2048`), and a later value in the same register is assigned to it.
    - `t = old & ~mask; new = t | (flags & mask);` computes the `and` in a scratch register and copies it before the
@@ -2502,6 +2505,9 @@ section 5 hold the earlier ones.
 - A single-bit flag test kept as `mov.w #0x800,r1; tst r1,r2` where `flags & 0x800` gives `shld #-11; and #1`
   takes the mask from a local (`unsigned int mask = 0x800; ... flags & mask`): fold rewrites a constant power-of-two
   test into the shift, and a mask in a local is folded only later in RTL (sVCardDyn_BssOppServerPushComplete_EvntCB).
+  With two such tests in a loop, a separate local per mask is hoisted out of the loop; one local assigned inside the
+  test (`flags & (mask = 0x200)`, then `(mask = 0x100)`) keeps each load at its test, and assigning it in a
+  statement before the test schedules the mask load ahead of the flags load (VCardDyn_GcfMsgMgr_Call_CloseCB).
 - A null test that branches into the middle of a later failure block (`bt L` to `L: bra end; mov #1,rN`) means the
   null case returns that failure value: cross-jumping merged the two `ret = 1` tails. Ours with the wrong null result
   keeps the failure block separate and differs by whole-block layout (DD_DADisconnect_Call).

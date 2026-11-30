@@ -1302,3 +1302,14 @@ noted. Halfword and line counts are the size of the difference.
   so reads `ev->type` through r13, not r4), and the end of the inlined read schedules the free address after the
   `0xbc` base with the zero in r1 instead of r2. A `void *ctx = p` alias in either test and statement orders tried.
   BssBths_Callback (081c4620) is the same code with the Bths offsets and strings.
+- DataAccess DataSync event callback (080b85a4, C in out/wip/pss-mid8, 9 halfwords): the original sets `ret = 1`
+  (r10) after the address-type join, just before the `sprintf` call; ours hoists it into the `bf.s` slot of the
+  test. A ternary, `ret = 1` in both arms or before the test, `sprintf` in both arms and declaration orders tried.
+- DD_GcfMsgMgr_Call_DeleteStorageCB (0807d0ac, C in out/wip/pss-mid8, 2 halfwords): the two zero stores at entry
+  come in the other order: the original stores `deviceId` (frame 0) before `phonebook` (frame 12), ours the reverse
+  with the same slots. All orders of the three locals, statement initialisations, `long`/`unsigned` types and an
+  inline helper taking `&phonebook` tried.
+- DataAccess_Phonebook_PDIPropertyEvent (080bc34c, C in out/wip/pss-mid8, 14 halfwords): only the order of the
+  event struct stores in the entry loop and the last-entry branch. An `int` `vc` field gets the closest (in
+  DataAccess_DeviceData_PDIPropertyEvent a `const char *` data field fixed the same kind of swap); other field types,
+  fill orders and a shared inline send helper tried.
