@@ -931,11 +931,6 @@ noted. Halfword and line counts are the size of the difference.
 - bt_regAuthOn/bt_regAuthOff (081f0ca0, 081f0cfc, C in out/wip/h3c): the original addresses bt_glob.f20d8/f20dc as
   base literal + mov.w 0x20d8 add then @r2 and @(4,r2), and keeps ret in r0 with no tail call; direct fields, a g
   pointer, a cast sub-struct pointer and an inline helper give a sym+K literal or @(r0,rn) indexing.
-- io_close_ocb (08236ec0, C in out/wip/h3c): 5 halfwords. The original loads
-  `mov #4,r5` before computing `&extra->flags` into r9 for `atomic_set(&extra->flags, EVENT_SIGHUP)`; ours computes r9
-  first. The pty peer is `(dev->flags & NOTTY) ? dev->extra : dev` (with the `extra` local it becomes a conditional
-  move), `cnt++` keeps the `mov #1` out of a `movt`, and each `extra` is block-scoped (r13, then r10). A static inline
-  event helper, casts, a literal 4 and an `unsigned *` local for the flags address do not move the `mov #4`.
 - tti_canon (082395a0, C in out/wip/h3c): logic is right; the original keeps dev in r10/nbytes in r9 (ours r9/r13) and
   keeps the two `*done = 1; goto out` blocks (cbuf non-empty, tti_edit non-zero) separate where ours cross-jumps them;
   else/goto/return and min forms tried.
