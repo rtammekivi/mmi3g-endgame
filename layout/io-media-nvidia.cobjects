@@ -565,6 +565,7 @@
 080f2b80 src/io-media-nvidia/nv_aud_src_seek.cc
 080f30a0 src/io-media-nvidia/nv_aud_src_sync.cc
 080f3580 src/io-media-nvidia/demux_dts_create.cc .gcc_except_table=0837bdc4
+080f3680 src/io-media-nvidia/demux_dts_dtor.cc
 080f3de0 src/io-media-nvidia/nv_cdda_src.cc
 080f4020 src/io-media-nvidia/nv_cdda_src_seek.cc
 080f4240 src/io-media-nvidia/nv_cdda_src_read.cc
