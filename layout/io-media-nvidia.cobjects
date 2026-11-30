@@ -79,6 +79,7 @@
 08066c94 src/io-media-nvidia/discplayer_nav_events.cc
 080674c8 src/io-media-nvidia/discplayer_title_events.cc
 08067f60 src/io-media-nvidia/discplayer_time_events.cc
+08068674 src/io-media-nvidia/discplayer_dtor.cc .gcc_except_table=0837a7e8
 080698d0 src/io-media-nvidia/discplayer_region.cc
 0806acec src/io-media-nvidia/discplayer_create.cc
 0806d81c src/io-media-nvidia/discplayer_play_stop.cc
@@ -295,6 +296,7 @@
 0809d420 src/io-media-nvidia/nv_stop_all.cc
 0809e240 src/io-media-nvidia/nv_surf_fourcc.cc
 0809e8e0 src/io-media-nvidia/nedl_render_black_bar.cc
+0809f0a0 src/io-media-nvidia/nedl_worker_dtor.cc
 0809f660 src/io-media-nvidia/nedl_worker_loop.cc
 0809f7c0 src/io-media-nvidia/nedl_worker_send.cc .gcc_except_table=0837a97a
 0809f900 src/io-media-nvidia/nedl_worker_cmds.c
@@ -1064,6 +1066,7 @@
 0815f620 src/io-media-nvidia/nv_pb_overlay_field.cc
 0815f900 src/io-media-nvidia/nv_pb_overlay_field2.cc
 0815fe00 src/io-media-nvidia/nv_pb_overlay_frame.cc
+08162ea0 src/io-media-nvidia/nv_render_signal.cc
 08162ec0 src/io-media-nvidia/nv_threading_get.cc
 08162f40 src/io-media-nvidia/nv_threading_ctor.cc .gcc_except_table=0837c4f6
 081638e0 src/io-media-nvidia/nv_threading_qnx.cc

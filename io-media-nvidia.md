@@ -222,6 +222,16 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   cmd before the zeros comes closest; store orders, a chained assignment, a `long long` zero and the stack arguments
   as a struct don't help.
 - `FUN_0809fba0` (NEDL worker), `FUN_0809b4a0`, `FUN_0809b9a0` (NEDL capture): SjLj. Not tried.
+- `FUN_080d0780` (creates a `CNvmEncodeAudio` with `new (std::nothrow)` in a `try`/`catch (int)`, then
+  `cdvd_create` in a second one, `src/io-media-nvidia/park/nvm_encode_audio_create.cc`): 3 lines. `int r` declared
+  first gives the frame, `__builtin_expect(r < 0, 1)` the layout and a `CNvmEncodeAudio *m_sink` the store order.
+  Left: the error path's `p->Release()` reloads `p` from its slot for `this` (ours copies the register the test
+  loaded), and the success path loads `out` before the `m_sink` store. A reference, a condition-scoped copy,
+  `(*p).`, an inline `release(T *)`, a base-class `Release` and `-fno-strict-aliasing` (worse) don't help.
+- `CDspBoot::Deinit` (`FUN_08143700`, `src/io-media-nvidia/park/dsp_boot_deinit.cc`): 2 lines. In the first
+  inline `nv_trace_get` the original schedules the `_Znaj` address load before the `0x2000` load, ours after; the
+  second copy matches. `nv_trace_nop` needs `throw()`. A local for the trace, a second inline with `new char[]` or
+  `_Znaj(t->size)`, `-fno-regmove` and other forms of the `m_running` test don't help.
 - `FUN_0809abc0` (NVMA init, `src/io-media-nvidia/park/nedl_nvma_init.c`): registers in two inline trace-init
   blocks. The original holds 3 in r6 (ours r5) after the resource manager version check, and stores `x4` from r0
   with the guard in r4 after the NVMA version check (ours from the guard byte in r1). Return types, dropping
