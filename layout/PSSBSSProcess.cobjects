@@ -513,7 +513,9 @@
 0808437c src/PSSBSSProcess/DD_PhoneReadPhonebookEntry_Call.c
 08084510 src/PSSBSSProcess/sDD_PhoneReadPhonebookEntry_callDataComposeFunc.c
 080847e4 src/PSSBSSProcess/DD_PhoneGetSimStateV2_Call.c
+0808490c src/PSSBSSProcess/sDD_PhoneGetSimStateV2_respDataDecompFunc.c
 0808499c src/PSSBSSProcess/DD_PhoneGetLockStateV2_Call.c
+08084ac4 src/PSSBSSProcess/sDD_PhoneGetLockStateV2_respDataDecompFunc.c
 08084b54 src/PSSBSSProcess/DD_Availability_EventV2.c
 08084bb8 src/PSSBSSProcess/sDD_AvailabilityV2_eventDataComposeFunc.c
 08084c40 src/PSSBSSProcess/DD_DownloadedEntries_Event.c
@@ -714,7 +716,9 @@
 08095c1c src/PSSBSSProcess/sSMS_PhoneRegisterEvents_callDataComposeFunc.c
 08095ce8 src/PSSBSSProcess/sSMS_PhoneRegisterEvents_respDataDecompFunc.c
 08095d7c src/PSSBSSProcess/SMS_PhoneGetSimState_Call.c
+08095ea0 src/PSSBSSProcess/sSMS_PhoneGetSimState_respDataDecompFunc.c
 08095f30 src/PSSBSSProcess/SMS_PhoneGetLockState_Call.c
+08096054 src/PSSBSSProcess/sSMS_PhoneGetLockState_respDataDecompFunc.c
 080960e4 src/PSSBSSProcess/SMS_Availability_Event.c
 0809614c src/PSSBSSProcess/sSMS_Availability_eventDataComposeFunc.c
 080961d4 src/PSSBSSProcess/SMS_Received_Event.c
@@ -1031,6 +1035,7 @@
 080b874c src/PSSBSSProcess/DataAccess_Call_SynchronizeCB.c
 080b8ed4 src/PSSBSSProcess/DataAccess_SCResponse_BssServiceReadCB.c
 080b94c0 src/PSSBSSProcess/DataAccess_SCResponse_BssOppPushCB.c
+080b9568 src/PSSBSSProcess/DataAccess_SCResponse_BssPBAPReadCB.c
 080b9760 src/PSSBSSProcess/DataAccess_SCResponse_BssIrmcPullCB.c
 080b9934 src/PSSBSSProcess/DataAccess_SCResponse_BssPBFTPPullCB.c
 080b9b08 src/PSSBSSProcess/DataAccess_SCResponse_PBAP_PullPhoneBookCB.c
@@ -1086,6 +1091,7 @@
 080bfef0 src/PSSBSSProcess/DA_vcExport_Key_FNAME.c
 080c0048 src/PSSBSSProcess/DA_vcExport_Key_NAME.c
 080c0290 src/PSSBSSProcess/DA_vcExport_Type_PROPERTY.c
+080c0690 src/PSSBSSProcess/DA_vcExport_CheckSendVCardBuf.c
 080c094c src/PSSBSSProcess/DA_vcExport_Key_ERROR.c
 080c0a58 src/PSSBSSProcess/DA_vcExport_Type_VCARD.c
 080c0b8c src/PSSBSSProcess/ObjectAccess_enumToStr.c
