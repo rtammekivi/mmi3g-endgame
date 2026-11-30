@@ -227,6 +227,7 @@
 0805e824 src/PSSBSSProcess/PB_PhoneDownloadPhonebook_Call.c
 0805e9a8 src/PSSBSSProcess/sPhonebook_PhonePhonebookEntry_EvntCB.c
 0805eb80 src/PSSBSSProcess/Phonebook_DAReadPhoneBook_Call.c
+0805ecf0 src/PSSBSSProcess/sPhonebook_Common_RespCB.c
 0805f0f0 src/PSSBSSProcess/sPhonebook_BssFbusDisconnected_EvntCB.c
 0805f1d8 src/PSSBSSProcess/sPhonebook_BssIrmcDisconnected_EvntCB.c
 0805f560 src/PSSBSSProcess/sPhonebook_Delete_SysCallCB.c
