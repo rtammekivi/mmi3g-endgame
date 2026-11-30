@@ -1,22 +1,3 @@
-== park/_ZNK29CHBMediaDriveSpecificImplBase16loadFirmwareFileER17CHBMediaDriveFilePhj
-@half 1f8ac 1fbb4
-@word 1fbb4
-@word 1fbb8
-@word 1fbbc
-@word 1fbc0
-@word 1fbc4
-@word 1fbc8
-@word 1fbcc
-@word 1fbd0
-@word 1fbd4
-@word 1fbd8
-@word 1fbdc
-@word 1fbe0
-@word 1fbe4
-@word 1fbe8
-@word 1fbec
-@word 1fbf0
-@word 1fbf4
 == park/_ZNK29CHBMediaDriveSpecificImplBase27checkFileCRCAndCalcDriveCRCEPKhjjN16CHBMediaDriveCRC8CRCTypesEPKNS_21SHBFirmwareUpdatePageEj
 @half 1fbf8 1fdc8
 @word 1fdc8

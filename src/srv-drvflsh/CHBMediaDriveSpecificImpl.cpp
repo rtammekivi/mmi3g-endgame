@@ -46,10 +46,8 @@ unsigned int CHBMediaDriveSpecificImplBase::loadFirmwareFile(CHBMediaDriveFile &
     unsigned int totalBytesRead = 0;
     if (buffer != 0) {
         unsigned int fileSize = file.getSize();
-        if (file.seek(0, CHBMediaDriveFile::eBegin) != false) {
-            unsigned int reading = bufferSize;
-            if (fileSize <= reading)
-                reading = fileSize;
+        if (file.seek(0, CHBMediaDriveFile::eBegin) == true) {
+            unsigned int reading = (fileSize > bufferSize) ? bufferSize : fileSize;
             HBVERBOSE("File length=%d, firmwareDataBufferSize size=%d, reading=%d", fileSize, bufferSize, reading);
             if (reading != 0) {
                 bool ok = true;

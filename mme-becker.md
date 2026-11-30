@@ -224,7 +224,9 @@ cobjects. "N/M off" counts differing halfwords of the function's M.
   for the 799/809/816/827/879 logs and plain `if (verbose > 1) mme_log` for the eleven field logs leaves only node
   and `&max` swapped (r12/r9, 14 off). The hoisted `r14 + 40` pseudo then has 23 refs over 1170 insns against
   node's 17 over 1197; no single or paired flip of a log site, while/do loops, `unsigned max` or `int len` changes
-  that.
+  that. Global's priorities there (`floor_log2(refs) * refs / length`): `&max` .0786, mme_log .0743, verbose .0740,
+  node .0568, so the original's order (node, mme_log, verbose, `&max`, const 1) needs node at 23 weighted refs or more
+  and `&max` at 21 or fewer at once; nested `do { } while (0)` around node-only statements would have to be six deep.
 - dvdifo_update_dvdv_title (08115f20, 935 halfwords off, ours 1232 against 1168,
   `src/mme-becker/near/dvdifo_update_dvdv_title.c`, to append to `dvdifo_parental_level.c`, whose `.rodata` its
   strings follow, -O1): folder lookup, per-stream language lookups, `sql_lock`, then per title and stream the
@@ -236,11 +238,15 @@ cobjects. "N/M off" counts differing halfwords of the function's M.
   do; `info` is spilled in the original and in r13 in ours; both lock-error logs share their tail from the format
   push (ours only from the register loads); and `&args[k].value` comes from the hoisted array address plus an
   offset in the original.
-- msx_find (FUN_08184960, 12 off) and explore_get (181 off); `src/mme-becker/near/explore_get.c` is the whole
-  TU (its explore_session_add is the committed `explore_session_add.c`). msx_find: path/i swap registers, and the original copies bestrate from best
-  (`mov r12,r13`); statement-form inits, `bestrate = (unsigned)best`, `(unsigned)(best = NULL)`, declaration
-  orders and `int i` stay at 12 off. `MME_LOG`/`MME_VLOG` on both loop logs fixes the path/i swap, but loop.c
-  then hoists the mme_log address into r13 and bestrate is spilled (46 off); one wrapper alone is 54 off.
+- msx_find (FUN_08184960, 1 off) and explore_get (181 off); `src/mme-becker/near/explore_get.c` is the whole
+  TU (its explore_session_add is the committed `explore_session_add.c`). msx_find: two `do { } while (0)` around
+  the final `MME_VLOG` give `path` the priority over `i` (r9/r10). Left: the original copies bestrate from best
+  (`mov r12,r13`), ours loads `#0`. Every init that cse can see as 0 gives `#0`: statement forms, `(unsigned)best`,
+  `(unsigned)(best = NULL)`, `best != NULL`, `best * 4` and other expressions of `best`, declaration orders, `int
+  i`, and `bestrate = 0; best = (struct msx *)bestrate`. `do { best = NULL; } while (0); bestrate = (unsigned)best;`
+  (the loop end hides best's 0) gives the copy but the first `msx_table[i]` test then indexes with `i`'s r10, where
+  the original uses best's r12. `MME_LOG`/`MME_VLOG` on both loop logs fixes the path/i swap too, but loop.c then
+  hoists the mme_log address into r13 and bestrate is spilled (46 off).
   explore_get (appends to `explore_session.c`, 188 off): register permutation only (db r12, replysize/len r9, s r10,
   size r13; ours s r9, len r10, size r12, db r13); it needs a separate `np` for realloc, `len = strlen(s->path)`
   before need, and `open64`. The log forms, the min-of-sizes forms, `int` sizes, declaration orders and an
@@ -415,8 +421,3 @@ cobjects. "N/M off" counts differing halfwords of the function's M.
   `mp_mul_d`/`mp_sub_d` wrappers through a temporary, took the digit loops in `mp_copy` out for memcpy/memset and the
   zeroing out of `mp_clear`; `mp_div` is 0.32's `BN_MP_DIV_SMALL` one; `mp_exptmod` is Gracenote's own
   left-to-right binary Montgomery ladder.
-- qdb_parameters (08112700, 12/128 off, `src/qdb/qdb_parameters.c`, not in the cobjects): the original has `hdl` in
-  r10 and `new` in r9, ours the other way round. 2.95's global-alloc priority puts `hdl` (8 refs over 137 insns)
-  ahead of `new` (4 over 61); the original needs `new` first. Tried declaration order, a separate return-value local,
-  `new` reusing `flags`, building `new` with `|=`, four `oflag` forms, a local copy of `hdl` (propagated away),
-  `do { } while (0)` around parts of the body, `-O` and `-O2`: same or worse.

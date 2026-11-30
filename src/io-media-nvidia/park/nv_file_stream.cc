@@ -111,31 +111,6 @@ int nv_stream_rd_f32(NvStream *s, float *p)
     return 0;
 }
 
-int nv_stream_rd_str(NvStream *s, char *buf, int size) __asm__("FUN_081735a0");
-int nv_stream_rd_str(NvStream *s, char *buf, int size)
-{
-    if (!buf)
-        return 0x8000000e;
-    *buf = 0;
-    char *d = buf;
-    if (size <= 0)
-        return 0x8000000f;
-    for (;;) {
-        if (--size == 0)
-            break;
-        char c;
-        if (!NV_SUCCEEDED(s->vt->rd_s8(s, &c)))
-            break;
-        if (c == 0)
-            break;
-        *d++ = c;
-    }
-    *d = 0;
-    if (*buf == 0)
-        return 0x8000000a;
-    return 0;
-}
-
 int nv_stream_rd_line(NvStream *s, char *buf, int size) __asm__("FUN_08173640");
 int nv_stream_rd_line(NvStream *s, char *buf, int size)
 {

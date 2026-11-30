@@ -1997,6 +1997,10 @@ section 5 hold the earlier ones.
   `return x != 0;` gives `mov #-1`/`negc`; `(f & 0x80) ? 1 : (f & 4) ? 0 : 1` gives `mov #1` in a delay slot
   plus `tst`/`movt`, where `||` or a single ternary branches. `if (x == y) r = 0;` with `r` already 1 gives
   `subc`/`not`/`and #1`.
+- A constant stored after `if (f() == true)` that the firmware loads fresh (`mov #1` for a guard byte) while ours
+  reuses the call result is cse's jump equivalence (`f() == 1` on the fall-through, narrowed to `subreg:QI`) still
+  live on the path. A ternary between them (`n = a > b ? b : a;`) ends the cse block at its join label, where
+  `if (a <= n) n = a;` is a skipped block the path runs through (srv-drvflsh `loadFirmwareFile`).
 - An error block placed right after the first of two tests, with the second test branching back into it, is two
   `else if` arms with identical bodies that crossjumping merged; `a != 0 || b != 0` in one arm puts the block after
   the second test (sRemoteCtrl_SendWriteCall).
@@ -3052,6 +3056,12 @@ section 5 hold the earlier ones.
   notes and leaves the outer loop's variables ahead (Gracenote `mp_exptmod`). A function address that cse shares
   across two calls but that loses global alloc is reloaded into `r1` before each call, while one that wins stays in
   a call-saved register: which call address is reloaded follows the same priorities.
+  To slot one pseudo between two others, compute `floor_log2(refs) * refs / live_length` from the `.lreg` dump
+  (`-dl`) and weight a few statements: each nested `do { } while (0)` adds one to the weight, so two around
+  `old = err & ~mask; new = old | (flags & mask);` gave `new` the priority between `err` and `hdl` with
+  unchanged code (qdb_parameters); three around the two early `return` tests of `i` gave it the register over `k`
+  (io-media-nvidia `ev_graph_remove`). Try every range of top-level statements and depths 1-3 by script: one level
+  or a wider range lifted it past the first or moved local-alloc's choices.
 - fold rewrites `x < C` and `x >= C` against a positive constant as `x <= C-1` and `x > C-1`, and merges `x > 3 ||
   x < 2` into an unsigned range test, so an `if` never compiles to `cmp/ge` against an immediate. `mov #3; cmp/gt;
   bt out; mov #2; cmp/ge; bt body` is the case-range node of a `switch` (`case 2: case 3: break; default: return;`,
@@ -3716,6 +3726,11 @@ and its choices say what the source was.
   container that calls an undefined template declared `throw()`, bound to the firmware function with `.set`, gives
   the call and keeps it in the previous call's region (`au_clock_class.h`). The same goes for a member destructor
   called in a landing pad without a call-site store: declare it `throw()`.
+- A loop invariant (`mov #-31` of an `r >= 0` test) that sits above the branch of a test before the loop came from
+  a preheader ending in a jump: ifcvt's `find_if_case_1` moves such a block into the test block, and only a rotated
+  `while`/`for` condition gives the preheader its jump to the exit test. With a call in the condition
+  (`while (--n != 0 && f(&c) >= 0 && c != 0) *d++ = c;`) jump.c doesn't duplicate the test, and bb-reorder lays it out
+  at the top again, so it looks like a `for (;;)` with `break`s, whose preheader falls through (nv_stream_rd_str).
 
 ## 9. Changing a function in a binary that is still partly asm
 
