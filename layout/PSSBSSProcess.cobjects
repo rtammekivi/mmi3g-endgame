@@ -744,6 +744,7 @@
 080919cc src/PSSBSSProcess/SMS_GcfMsgMgr_Call_GetSupportedStoragesCB.c
 08091c18 src/PSSBSSProcess/SMS_SetControlMode.c
 08091c64 src/PSSBSSProcess/SMS_GcfMsgMgr_Call_CloseCB.c
+08091d68 src/PSSBSSProcess/sSMS_PhoneSMSReadDetail.c
 08091f84 src/PSSBSSProcess/SMS_GcfMsgMgr_Call_SetDevGroupCB.c
 080920cc src/PSSBSSProcess/SMS_GcfMsgMgr_Call_GetAvailableStoragesCB.c
 080922d4 src/PSSBSSProcess/SMS_GcfMsgMgr_Call_SwitchCB.c
