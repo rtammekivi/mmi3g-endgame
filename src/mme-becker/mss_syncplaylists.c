@@ -18,6 +18,9 @@ int plss_inaccuratize_playlists(void *db, uint64_t msid, char ms, uint64_t id);
 int mmpl_folders_set_synced(void *db, uint64_t folderid, int synced, int recursive, uint64_t stamp);
 uint64_t qdb_rowchanges(void *hdl, void *res);
 
+extern const char s_media_store[] __asm__("s_08200810");
+extern const char s_folder[] __asm__("s_0820081c");
+
 int mss_syncplaylists(struct sync_ctx *c, uint64_t folderid)
 {
     struct sql_arg args[4];
@@ -36,9 +39,11 @@ int mss_syncplaylists(struct sync_ctx *c, uint64_t folderid)
     const char *fn = "mss_syncplaylists";
     int line = 640;
     int one = 1;
-    const char *sel = "SELECT folderid  FROM folders WHERE parentid=?1 LIMIT ?2 OFFSET ?3;";
+    void *z = 0;
+    int (*exec)(void *, int, const char *, struct sql_arg *, int, void *) = sql_exec;
+    const char *sel;
     int fupd = 0x124;
-    const char *upd = "UPDATE folders   SET synced=(synced|?4) WHERE folderid IN   (SELECT folderid      FROM folders     WHERE parentid=?1     LIMIT ?2    OFFSET ?3);";
+    const char *upd;
 
     flags = 0;
     if (sync_thread_is_cancelled(c->thread))
@@ -49,7 +54,9 @@ int mss_syncplaylists(struct sync_ctx *c, uint64_t folderid)
         id = folderid;
         ms = 0;
     }
-    MME_VLOG(2, 5, "mss_syncplaylists", 530, 3, "Attemping third pass sync on %s %llu.", ms ? "media store" : "folder", id);
+    MME_VLOG(2, 5, "mss_syncplaylists", 530, 3, "Attemping third pass sync on %s %llu.", ms ? s_media_store : s_folder, id);
+    sel = "SELECT folderid  FROM folders WHERE parentid=?1 LIMIT ?2 OFFSET ?3;";
+    upd = "UPDATE folders   SET synced=(synced|?4) WHERE folderid IN   (SELECT folderid      FROM folders     WHERE parentid=?1     LIMIT ?2    OFFSET ?3);";
     ((struct mss_ops *)c->mss)->get_flags(c->db, c->msid, &flags);
     if ((flags & 0x60) && (rc = playlists_check_accurate(c, id, ms)) != 0)
         return rc;
@@ -111,7 +118,7 @@ int mss_syncplaylists(struct sync_ctx *c, uint64_t folderid)
                 args[1].value = count;
                 args[1].len = 8;
                 args[1].data = &args[1].value;
-                if (sql_exec(c->db, fupd, upd, args, 4, 0) == -1) {
+                if (exec(c->db, fupd, upd, args, 4, 0) == -1) {
                     rc = 0x86;
                     done = 1;
                 } else if ((n = qdb_rowchanges(*(void **)c->db, 0)) != count) {
@@ -121,7 +128,7 @@ int mss_syncplaylists(struct sync_ctx *c, uint64_t folderid)
                 }
             }
             qdb_freeresult(*pres);
-            *pres = 0;
+            *pres = z;
             offset += n;
         } while (!done);
     }
