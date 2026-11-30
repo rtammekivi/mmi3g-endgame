@@ -119,6 +119,20 @@ noted. Halfword and line counts are the size of the difference.
   `-fno-strength-reduce` build fixes the registers, leaving the `mov.w` loads, the first four zero stores from r1 and
   the count-mismatch branch. `while`, `goto`, `for (;;)` with `break`, `do { } while (0)` in the body, two
   increments, an offset local and `short i` tried.
+- PB_GcfMsgMgr_Call_GetPhonebookCB (08055794, C in out/wip/pss-low8, sPhonebook_GetPhonebook and
+  sPhonebook_GetSortId inlined): the original keeps `sortId` in a frame slot (@8, written through `&sortId` in r12
+  for JAPAN/CHINA/KOREA, so the frame is 36 bytes) and spills GetSortId's `ret` (@32); ours turns `sortId` back
+  into a register, drops the EUROPE store and puts `ret` in r12. A pointer local, a `const` parameter, a
+  `sortId == 0` test and an `int[1]` tried.
+- sPhonebook_DAPhonebookEntry_EvntCB (0805e5b8, C in out/wip/pss-low8): crossjump goes the other way; the original
+  keeps the `m == 0` `ret = 1` block inline and the status==2 path jumps into it, ours the reverse. `goto`, nesting
+  under `status != 2`, wrapping in `if (m != 0)` and `return 1` tried.
+- sPhonebook_VCardNewPhoneookEntry_EvntCB (0805f2c0, C in out/wip/pss-low8): 2 halfwords; the `0x268` offset load and
+  the `class_` frame load (@44) swap before the store. Store order, unsigned `class_`, declaration order, an empty
+  `asm` and `+ 0` tried.
+- sDataAccess_Handle_OppPullEvnt (08067c50, C in out/wip/pss-low8): ev/e/evName get r9/r11/r10 (original
+  r10/r9/r11) and the object fill stores in another order. Declaration permutations, an `int` `e` and one shared
+  result check tried.
 - sDmlMgr_IdentifyDevice (0804a190, C in out/wip/pss-low8): 18 halfwords; at the first loop's entry cse takes `ret`'s
   zero in r9 for the `cmp/hi`, so `a` gets r10 and `i` r12 (original r9/r11) and the svc/found stores swap. An inline
   helper, `-fno-cse-*`, `ret`/`i` initialisers, `found ^ 1` and an `asm` `"+r"` on `i` tried.
