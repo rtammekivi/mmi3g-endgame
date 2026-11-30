@@ -1637,3 +1637,10 @@ noted. Halfword and line counts are the size of the difference.
   FindUrc's `handler` parameter (0x2e8 is no `add` immediate); `p`'s copy (`mov r2,r13`) is in both. Tried:
   parameter order, `const` parameters, `PscUrcFn handler[1]`, `status`/`st`/`p` init orders, `status` or `st`
   passed in, `p = d->line` inside HandleLine, HandleLine written into ReadFrame (moves the `d` spill).
+  Cause: cse2 rewrites the `*handler = 0` store to use the temp, because the parameter's last use in the insn stream
+  is before it (loop moved the found block ahead), so the temp does not die at the copy and regmove can't merge
+  them. An empty `__asm__ volatile` use of `handler` right after `*handler = 0` (out/wip/pss-park1) fixes that:
+  3 instructions left, the loop's `psc_urcs` start load sits after the asm barrier instead of before the `p`
+  store. The same use inside or after the loop raises `handler` above the loop pointer (r9/r10 swap);
+  `handler = 0` in HandleLine instead swaps p/handler (r10/r13); a pointer loop, a non-volatile asm with a dead
+  output (deleted by cse1) and `handler != 0` loop tests are worse.
