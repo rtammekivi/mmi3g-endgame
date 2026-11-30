@@ -1480,3 +1480,9 @@ noted. Halfword and line counts are the size of the difference.
   before the free; ours loses it to `-fdelete-null-pointer-checks` (a diagnostic build without it keeps the test).
   Also `m` and the `m + 0xbc` base swap r3/r7. An early return, `ctx != 0 && ctx->m != 0`, nesting, `ctx = 0` after
   the free and testing `arg` instead tried.
+- VCardDyn_GcfMsgMgr_Event_BssOppServerPushDataCB (0809d750, C in out/wip/pss-mid15, the PushData event and
+  sVCardDyn_ParserParseData inlined): 5 halfwords. The original stores `decLen = 0` from a fresh `mov #0,r0` after
+  copying strlen's result to r9 and tests `len` in r9; ours loads the zero into r1 (SH allocation order), so postreload
+  keeps `len` in r0. `const` on both inlined `vc` parameters (they kept a copy in a frame slot) and the flag tests
+  through a `mask` variable were needed. Declaration orders, `decLen = 0` as a statement or in the else arm, `len` as
+  a parameter and `int` types tried.
