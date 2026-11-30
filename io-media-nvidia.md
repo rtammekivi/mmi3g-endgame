@@ -1466,6 +1466,15 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   and remove by port on that vector) and `conn_cache_thunks.cc` (`_GLOBAL__I`/`_GLOBAL__D` and the class's virtual
   thunks, 0x8275320..0x8275480). The vector's `erase` calls are nothrow (no call-site store): call them through
   `throw()` functions bound to the `FUN_` names, as a `throw()` on the explicit specialization is ignored.
+- Parked `park/nv_error_log.cc` (`FUN_08275ce0`, appends `<time> - <msg> File: <file> Line: <line>` to
+  `errors.log` in the media directory, SjLj, LSDA 0x837f948): size, layout and call sites match; needs the
+  `NvPtr` declared before `c_str()` (its zero store is reloaded for the `&f` assert),
+  `__builtin_expect(NV_SUCCEEDED(Open(...)), 0)` (the success arm out of line and `not; cmp/pz`), the
+  destructor as `if (T *p = m_pT)`, and the two timestamp tests as separate `if (ts[0])`. Left (34 lines, then
+  regrename cascades): ours takes `&f` for `Open` into a pseudo before the `nel_fs_get()` call (spilled, rematerialised
+  into r5) and stores it before the 0; the original computes it after the call into r0 and stores the 0 (r1) first.
+  Ruled out: the assert as its own statement with `&f.m_pT`, `pf`/`fs` locals, `Open` parameter types, pure
+  virtual, `(*fs).Open`, the operator assert spellings.
 
 ## File read cache, queues, CRC (0x824a000 on)
 
@@ -1535,14 +1544,25 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   (`(p + clamp(t) + 1) >> 1`); the two-filter averages (`nv_qpel_tap.cc` `qpel_avg_hv`,
   `nv_qpel_hv_right.cc`, `_down`, `_diag`) clamp each sum into its own variable and share the common pel.
 - Parked `park/nv_qpel_hv_center.cc` (`FUN_0828aa60`, the 6x6 centre filter returning the two middle row sums;
-  0x828ad60 is its twin): size and shape match, but ours keeps `x`/`y` in r14/r13 and saves seven registers where
-  the original keeps them in r7/r6 and saves five. Ruled out: `const` parameters, the edge loop's index spelling and
-  a column pointer, `__builtin_expect`, the row sums written out or through an `unsigned` helper.
+  0x828ad60 is its twin): the edge loop reads each pel through an inline `nv_edge(s, stride, w, h, x, y, i - 2,
+  j - 2)` that clamps `x + dx` first and adds `y` to the passed `j - 2` (so `y + j - 2` is not folded or
+  strength-reduced); that saves five registers like the original and gives its edge loop. Left: the original moves
+  `h` to r3 at entry and keeps `y` in r6 (ours: `h` stays in r6, `y` in r8), and the tap sums are scheduled
+  differently from there on. Ruled out: `const` parameters, the edge loop's index spelling and
+  a column pointer, `__builtin_expect`, the row sums written out or through an `unsigned` helper, the
+  fast-path test's order and spelling, `w - 1`/`h - 1` hoisted, `nv_edge` parameter orders.
 - Parked `park/nv_mc_luma.cc` (`FUN_08289180`, luma MC: full-pel 4/8 blocks tail-call `nv_mc_copy.cc`, the rest
   call the `ops[16]` pointer-to-member table at +0xb4 per pel): left are `iy` and `j` in each other's frame slots
   (original `j` at 24, `iy` at 28), `mv[1]` loaded early, and the tail calls storing `stride` through `r0`
   (`mov #72,r0`) where the original adds 64 to r15 first. Ruled out: `i, j` declared at the top, `mv` read into
   locals, `int`/`unsigned` parameters of the copies and of the flag at +0x1b8, index spellings.
+- Parked `park/nv_mc_chroma.cc` (`FUN_08288860`, chroma MC of both planes into 8-byte rows, the `luma` arguments
+  with `su`, `sv`, `du`, `dv`): four in-bounds paths (bilinear, horizontal, vertical, copy) and two clamped ones,
+  the zero-coefficient paths folded (`(s * 64 + 32) >> 6`). Shape found: `i, j, ix, iy, fx, fy` declared first
+  (frame slots 4..20), `row = stride * iy` before the fx/fy tests and `row += stride` per row, `o = row + ix` per
+  row with `o++` in the `j` loop's step (gives the `dt` loops). Left: 84-byte frame against 104 (the original keeps
+  the four coefficients and `o` in slots, and computes `i << 3` per row where ours strength-reduces it), so
+  registers and spills differ throughout. Untried: the coefficient terms' orders per path.
 - Parked `park/nv_pred_chroma_plane.cc` (chroma plane, 0x8286fc0): left are the inner loop's `x` counter and the
   clamped value swapped between r3 and r6 (global alloc, no renames there). Ruled out: clamp spellings (`?:`
   orders, `if`s, a helper, an `unsigned char` temporary), `x`/`p` declaration and type, a row pointer, term order.
