@@ -1993,6 +1993,10 @@ section 5 hold the earlier ones.
   `return x != 0;` gives `mov #-1`/`negc`; `(f & 0x80) ? 1 : (f & 4) ? 0 : 1` gives `mov #1` in a delay slot
   plus `tst`/`movt`, where `||` or a single ternary branches. `if (x == y) r = 0;` with `r` already 1 gives
   `subc`/`not`/`and #1`.
+- A constant stored after `if (f() == true)` that the firmware loads fresh (`mov #1` for a guard byte) while ours
+  reuses the call result is cse's jump equivalence (`f() == 1` on the fall-through, narrowed to `subreg:QI`) still
+  live on the path. A ternary between them (`n = a > b ? b : a;`) ends the cse block at its join label, where
+  `if (a <= n) n = a;` is a skipped block the path runs through (srv-drvflsh `loadFirmwareFile`).
 - An error block placed right after the first of two tests, with the second test branching back into it, is two
   `else if` arms with identical bodies that crossjumping merged; `a != 0 || b != 0` in one arm puts the block after
   the second test (sRemoteCtrl_SendWriteCall).
