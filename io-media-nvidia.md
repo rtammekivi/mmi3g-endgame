@@ -1399,7 +1399,8 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
 - Parked in `park/`: `nv_spu_render_pal.cc` (0x81eff60: original keeps `3*i` indexing, ours strength-reduces),
   `nv_spu_render_area.cc` (0x81f0060: high-word-first pair copies), `nv_spu_pes_header.cc` (0x81f00e0: `&pos` kept in
   r8), `nv_spu_render_open.cc` (0x81ef460: hoisted loop limit and store order), `nv_spu_render_reset.cc`
-  (0x81ef560/0x81ef660: register renames), `nv_h264_dblk_flush.cc` (0x81e8fe0: the result constant is stored
+  (0x81ef560/0x81ef660: register renames), `nv_spu_render_info.cc` (0x81ef8e0: the entry loop spills a second copy of
+  the `this+0x343fc` base and swaps r9/r10), `nv_h264_dblk_flush.cc` (0x81e8fe0: the result constant is stored
   after the item stores, not before; ruled out `*const`, helper shapes, `-fno-strict-aliasing`). The large deblock
   functions and the RLE decoder are left in asm.
 
