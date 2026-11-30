@@ -612,7 +612,8 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
 - 0x80b63a0-0x80ba1c0 are Harman's `nv_uni` constructors (C2/C1 pairs over `basic_string<unsigned short>`, SjLj,
   `__cxa_call_unexpected`), not libstdc++: the COW refcounts are the inlined 3.3.5 header code, and the
   out-of-line `basic_string<unsigned short>` members they call are the `ustr_*.c` objects. The 4 sscanf
-  units at 0x80b8a60-0x80b9600 are number parsers. The `(c, n)` forms test `n != -1` first (the fall-through
+  units at 0x80b8a60-0x80b9600 are number parsers (`nv_uni_parse_num.cc`: the status test is
+  `__builtin_expect(r >= 0, 1)` through an inline `bool`, the out parameter a reference). The `(c, n)` forms test `n != -1` first (the fall-through
   arm reuses the test loads through reload inheritance) and measure with an inline `ulen` on a local copy,
   calling `assign` through a `ustr *` local (`nv_uni_ctor_utf16.cc`).
 - q3.3 C standing in for libstdc++ templates: route by-reference arguments (iterators, `std::min`, `char_traits`
