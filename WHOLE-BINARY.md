@@ -4138,6 +4138,10 @@ section 5 hold the earlier ones.
   the last shared one as a labelled array in order before the function (`const char s_error_executing[]
   __asm__("s_082059c4") = "error executing";`), used in place of the literal: arrays are emitted at their
   definition, ahead of the function's own literals (browse_path).
+- A call-result copy into the last argument register that the original issues first (`mov r0,r7` ahead of the
+  other argument loads) where every form of the argument leaves it last: the callee returns `void`. Without the
+  call's `r0` set, the `r0` store after the call depends on the copy too, and sched2 prefers the insn with more
+  dependents (wma9_file_get_data, whose `AoLog` result no caller uses).
 
 ### GCC 3.3.5 `-frename-registers` (io-media-nvidia)
 

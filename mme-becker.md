@@ -320,16 +320,6 @@ cobjects. "N/M off" counts differing halfwords of the function's M.
   (s)[3])` (also `WMAA` and `BOOL`; the plain pool constants `TXT2`, `BINA`, `NUM2..8` are literals). Left: the
   original keeps `meta` spilled at 0x5b4, the literal 4 in r8 and `NUM4` in r13; ours keeps `meta` in r13. A
   `volatile` meta and declaration orders were worse.
-- wma9_file_get_data (0807fde0, myWMAFileCBGetData, 4/304 off, after `wma9_parser.c`, whose `.rodata` its strings
-  follow; `src/mme-becker/near/wma9_file_get_data.c`): only the "couldn't read" AoLog loads `mov r0,r7` (the read
-  result) first, ours last. A local for the result (`unsigned`, `int64_t`), `int`/`unsigned` read2 return types,
-  casts, `len > c->nread`, the assignment inside the test and an unprototyped AoLog did not move it, nor did an `(int)` cast on the read, a `volatile` read of nread in the test or the argument, `nread + 0` and `*&c->nread`. The arguments are in source order before sched2 (no sched1), so the original must have emitted the r7 copy first. In the RTL the precomputed value (`c->nread`, CSE'd to
-  the read result) is set before the r4-r7 moves and combine folds that copy into the r7 move at the end; the
-  original keeps it at the precompute spot, as if that pseudo had been tied to r7 instead.
-  The precompute copy is gone already after cse (the argument becomes the read's `DImode` subreg). An empty
-  `__asm__` on a copy of nread, in the `if` block or in a statement expression as the argument, volatile or not,
-  moves the copy before the store instead (`mov r0,r1`, 11 off); `({ unsigned n = c->nread; n; })` and `(x, x)`
-  change nothing.
 - wav_parser_start (08079580, `src/mme-becker/near/wav_parser_start.c`, own TU with `.rodata=081dc474`): stream peek
   (+8), read (+0xc) and size (+0x1c) take and return `int64_t`; the cases go 1, 6/7, 2/0x11, 0x31 with the `%`
   rounding; `len = hdr.size; o->priv->rate = len;`. Left: before the switch the original keeps priv in r3 and copies
