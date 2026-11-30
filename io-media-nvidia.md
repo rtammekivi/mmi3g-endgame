@@ -1130,7 +1130,14 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   pointer at +8 is a `const` member of the second base, set by its inline constructor; slot 4 (0x82615a0) is the
   non-inline virtual, the slot 2/3 overrides live at 0x820c620. The two empty and two one-store functions at
   0x8261840..0x82618a0 (C2/C1 pairs) open the proxy unit.
-- Left in asm here: `FUN_0826ae20` (cell lookup by VOB/cell id with a sector fallback).
+- The proxy unit runs from 0x8261840 to its implicit D1/D0 at 0x8266cc0; `nv_sprm_proxy.cc` covers it up to
+  0x82623e0. `CGprm` (`nv_gprm_regs.cc`) and `CVtsi` (`nv_vtsi.cc`, from its C2 to its implicit D1/D0) derive from
+  the same owner base; the members' ctors and loaders around them are still asm.
+- Parked in `park/`: `nv_sprm_proxy_exec.cc` (`FUN_082623e0`, try/catch around `run()`): the original keeps a
+  frame slot for the unused second parameter (`mov.l r5,@(84)`, frame 96); ours drops it, and `(void)&a`, `a = a`
+  and a one-int struct parameter don't bring it back.
+- Left in asm here: `FUN_0826ae20` (cell lookup by VOB/cell id with a sector fallback; it re-tests the last
+  index after the search loop).
 
 ## File read cache, queues, CRC (0x824a000 on)
 
