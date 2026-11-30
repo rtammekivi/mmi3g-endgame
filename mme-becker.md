@@ -389,12 +389,15 @@ cobjects. "N/M off" counts differing halfwords of the function's M.
   `*const` parameters, `f = &o->priv->fmt` placed later, or any single `-fno-*` flag (sched1 is not involved).
   combine folds the switch's `f + 8` into `priv + 24` at the switch, where priv dies, so regmove ties it.
   An empty `__asm__` on f or on a priv copy, or f as `(char *)priv + 24`, are 96-108 off.
-- mpega_probe (0810aa00, with the `mpega_probe(s, 0)` wrapper 0810aca4; 66/352 off with `-O2 -fno-delayed-branch`):
-  read returns `long long`, `n = size + 0xb44` is reused for the read result, a `fail:` label inside the
-  `buf == NULL` block takes the later failures as `goto fail`, `if (tag <= 0x8000)` comes before the extension test
-  and `tag = synchsafe; tag += 10;`. Left: the original has tag in r8, len in r10 and `free` in r13; ours swaps tag
-  and len and loads `free` into r8, then copies it to r13 (a gcse copy; `-fno-gcse` breaks the rest). The first read
-  call moves r5 (buf) last, ours r7. Reusing n for len, `off = strncmp(...)` and declaration order did not help.
+- mpega_probe (0810aa00, with the `mpega_probe(s, 0)` wrapper 0810aca4; 4/336 off with `-O2 -fno-delayed-branch`,
+  `src/mme-becker/near/mpega_probe.c`): read returns `long long`, `n = size + 0xb44` is reused for both read results
+  and the second malloc size (no `len`; `(unsigned)n >= tag + 24`), a `fail:` label inside the `buf == NULL` block
+  takes the later failures as `goto fail`, `if (strncmp(...) == 0) { int off = 0;` (the store of `r0` after the
+  branch), and the second read's test is `if ((unsigned)n < tag + 24 || find(...) != 0) { free; goto fail; } free;
+  return 80;`. Left: both read calls: sched2 issues `mov r9,r5` before `mov.l @(8,r1),r1` and `mov #0,r7` after,
+  the original `mov #0,r7` before and `mov r9,r5` last (there is no sched1; the RTL order is r4, r5, r6, r7 from
+  `load_register_parameters`). A `(char *)` cast, an `unsigned` length, an unprototyped `read`, `(*p->read)()`, a
+  flags variable, `ret` as the flags and an inline read wrapper do not change it.
 - mpega_parse_id3v1 (0810cd20, 453/704 off, `src/mme-becker/near/mpega_parse_id3v1.c`, `-O2 -fno-function-cse -fno-delayed-branch`):
   "TAG" at 0x081f6da8, size 0x89, Name/Artist/Album/Year/Comment, the track through itoa and the genre through
   `id3_genres` (above 147 `strdup("")` with len 1 and owned 1), fourcc `TXT0`, the `mpega_tags.h` layout. Left: the
