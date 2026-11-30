@@ -49,6 +49,17 @@ struct obcli {
     unsigned char f3c7;
 };
 
+struct obcli_tx {
+    struct dl dl;
+    unsigned char *buf;
+    unsigned short len;
+    unsigned char flags;
+    char padf[0x3c - 0xf];
+    unsigned char data[0x168 - 0x3c];
+    unsigned short left;
+    unsigned short mtu;
+};
+
 struct obcli_sdp {
     unsigned char f0[0x2a];
     unsigned short state;

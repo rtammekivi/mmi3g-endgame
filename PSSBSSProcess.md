@@ -593,9 +593,6 @@ noted. Halfword and line counts are the size of the difference.
   opposite way (needs `f64` in obsrv, kept in out/wip/obapp_lsnEvent.obsrv.h).
 - obex_srvPut (08224c74): 10 halfwords off in the last call's `(nx.n != 0) | (nx.more != 0)` argument: the original
   loads `nx.more` into r0 before the call address and uses r1 for -1, ours the other way round.
-- obcli_l2Retry/obcli_l2Send (08226638/082266b4): 2 halfwords off each in `len = mtu() > len ? len : mtu()`: the
-  original tests `cmp/hs r0,r1` + `bf`, ours `cmp/hi r1,r0` + `bt` with the same layout; if forms, a temp for the
-  first call and the `<=`/`>=` spellings all lose the reload of `len` after the call.
 - btio_sdpEvent (08226a9c): one instruction off, in `ok = d->excl != 2 ? bt_chAccept(...) != 2 : 0`: the original keeps
   `ok` in r0 and builds it with `mov r1,r0; subc r1,r0; add #1`, ours `mov #-1,r1; negc r1,r2`. Switch shape, `p - 4`
   base and branch layout match (needs the `sdp` member, out/wip/btio_sdpEvent.btio.h). `1 - (r == 2)`, `(r == 2) ^ 1`,
@@ -998,8 +995,6 @@ noted. Halfword and line counts are the size of the difference.
 - obex_srvAddHeader (08223d24, C in out/wip/h3c, needs out/wip/h3c/obapp_hdr.diff): best 66 of 114 with ret=0 init, goto
   fail and the || chain; the original re-sets ret=0 in the (len&1) and room-check delay slots and puts the store block
   ahead of the slot loop
-- sdp_attrMark (081f9304, C in out/wip/h3c): hl/len as a stack struct gets the frame right; the original keeps c in r4
-  and id in r8, ours swaps them Empty asm uses of `c` or `id` get it to 49 of 116 halfwords at best.
 - obex_serverRegister (081e651c, C in out/wip/h3c): stores, calls and the container pointer match; the original returns
   every result in r0 directly (mov #1,r0 in the delay slot), ours routes the sink-register result through a copy (mov
   r0,r3); early returns, nested ifs and goto-out shapes tried
@@ -1252,3 +1247,16 @@ noted. Halfword and line counts are the size of the difference.
   `SermuxLink_SetState` sibcall (after `Sermux_SendVersion`) and redirects case 0x0f's into it, where the original
   keeps case 0x0f's copy and the 0x2f path branches into it (as both do for `MuxChan_SetF64`). Inverted
   SendVersion tests, `return`/`break` arms, a shared state variable and a `goto` into case 0x0f's `state = 2` tried.
+- sdp_attrList (081f93ec, C in out/wip/pss-high7, 19 halfwords): sums `sdp_attrMark` over an attribute id/range
+  list. Same code; the original gives `total` r11 and `lo` r13, ours swaps them (and the inner loop index and its
+  `* 12` giv). Reusing `off` for the clearing loop fixed `off`; declaration orders, `lo`/`hi` types, `>`/`>=`
+  spellings and loop forms don't move the other two.
+- bt_coreRxTask (081eb12c, C in out/wip/pss-high7, 20 lines): the stack's rx loop (pops `d_083d8eac`, offers it to
+  `bt_coreRegs`, then credits the ACL queue or reports the command list `d_083d8ec4`). Two spots differ: the original
+  loads the rx-list address again for `dl_removeHead` after the empty test (r2, then r8), ours keeps one register
+  across both; and the queue head `l->next` / popped buffer sit in r7 where ours uses r3. `break`/`goto`/`while`
+  forms of the empty test and other `l`/`p` spellings tried.
+- btcli_chEvent (0820cce4, C in out/wip/pss-high7, 4 halfwords): `c->state = 3` before `btcli_release` gets the
+  address in r1 and the 3 in r2, ours the other way round; btl2p_chEvent's identical store matches. Store via a
+  pointer, `ch->owner`, comma forms and `return` instead of `break` tried. Needs `struct btcli_uev` with `void *a, *b`
+  (btcli.h) for the case 5 store order.

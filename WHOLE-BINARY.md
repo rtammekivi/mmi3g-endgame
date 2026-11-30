@@ -3133,6 +3133,20 @@ section 5 hold the earlier ones.
   a callee declared `void`: an unused `int` result still ties r0 to the call (obsrv_pullEntry).
 - Registers swapped between a cse'd base (`inst + 0xbc`) and a variable come from `floor_log2(refs) * refs /
   live length` in the `.lreg` dump; the two can sit within a few percent of each other (BssBths_WT_CB_Read).
+- A clamp that calls its getter twice, `len = mtu(ch) > len ? len : mtu(ch)`, gives the original's `cmp/hs r0,r1`
+  + `bf` when the getter is declared to return `unsigned short`; an `unsigned int` return gives `cmp/hi` + `bt`
+  whatever the spelling (obcli_l2Connect, obcli_l2Retry).
+- A load the original keeps behind stores into a local struct (a callback pointer or context read after the event
+  fields are filled, where ours hoists it) shares their alias set: `void *` event fields with a `void *ctx`, and a
+  callback kept as `void *` and cast at the call (btl2p_chEvent, `btl2p_cb`).
+- Two address-taken `unsigned short` locals where the original stores the result to the stack and reloads it
+  before adding (`mov.w r0,@r8; mov.w @r8,r1`) can be a `volatile unsigned short l[2]` (sdp_attrMark).
+- Spilled pseudos get their stack slots in pseudo-number order, so a parameter spilled above a local that is declared
+  before it (ret at frame + 32, `p` at + 36) is a local copy `struct X *self = p;` declared between them and used
+  for the rest (BssPbap_GCF_CB_PullvCardListing).
+- `(found ^ 1) & (c->op == 4)` computed with `xor #1`/`movt`/`and` and tested once needs the comparison in its own
+  variable (`lsn = c->op == 4; if ((found ^ 1) & lsn && ...)`); written inline, fold turns it into branches
+  (obex_srvConnect).
 
 ### QNX GCC 2.95 `-O1` (QNX MME code: mme-becker, iofs-pfs)
 
