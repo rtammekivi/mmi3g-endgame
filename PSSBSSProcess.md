@@ -1128,3 +1128,14 @@ noted. Halfword and line counts are the size of the difference.
 - obapp_append (08223fa0, C in out/wip/pss2): 23 halfwords, the original loads `*pos` before the stack argument `n`
   and zero-extends the clamped length only after the `cmp/gt`; ours extends `n` first. An `int room` local,
   `?:` into an `unsigned short`, recomputing `max - *pos` and an `int len` with casts at the uses tried.
+- BSS_DeInit (081a8b6c, C in out/wip/pss3): 4 halfwords, the original sets a zero register (r4) at entry, before
+  the `bss_running == 1` test, and stores it to `bss_running` and the thread status; ours sets it inside the branch
+  (r1), or in r2 with a `z = 0` local at entry. Status initialized at its declaration hoists the store too.
+- BssHspgw_TimeoutRead (081b91b4, C in out/wip/pss3): 14 halfwords, `c->entry[6] = 0` reuses FindConn's zero
+  result (kept in r9); the original loads a fresh `mov #0,r2`. Separate `ret = 1` arms (they fixed `ret`'s register),
+  `&&` chains, a swapped final arm, a do-while wrap, -fno-cse-follow-jumps and an inline helper tried.
+- BssIrmc_Init (081b9640, C in out/wip/pss3): the register-callbacks loop entry folds `!fail`, where the original
+  keeps `mov #1,r2`/`negc`/`and`, and one instance-init store order is swapped. BssPbap_Init (081bb68c) and
+  BssPbftp_Init (081bea44) are clones of it.
+- BssGap_NextEntry (081b1bbc, C in out/wip/pss3): the original does not strength-reduce the `mul` and keeps `*iter`
+  in a copy register.
