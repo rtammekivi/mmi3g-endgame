@@ -4027,6 +4027,9 @@
 081c1ca0 src/PSSBSSProcess/BssSppcrd_GCF_CB_DisconnectSCO.c
 081c1e44 src/PSSBSSProcess/BssSppcrd_GCF_CB_Write.c
 081c212c src/PSSBSSProcess/BssSppcrd_GCF_CB_Read.c
+081c2358 src/PSSBSSProcess/BssSppcrd_GCF_CB_SetSniffModeParams.c
+081c267c src/PSSBSSProcess/BssSppcrd_GCF_CB_ChangeMode.c
+081c29a4 src/PSSBSSProcess/BssSppcrd_WT_CB_Open.c
 081c2da4 src/PSSBSSProcess/BssSppcrd_WT_CB_Close.c
 081c2e38 src/PSSBSSProcess/BssSppcrd_WT_CB_Connect.c
 081c2ee0 src/PSSBSSProcess/BssSppcrd_WT_CB_Disconnect.c
