@@ -26,6 +26,7 @@
 0804b9b0 src/PSSBSSProcess/DmlMgr_enumStr.c
 0804b9cc src/PSSBSSProcess/DmlMgr_RegisterCallbacks.c
 0804bb1c src/PSSBSSProcess/DmlMgr_Common_SysCallResp.c
+0804bbb8 src/PSSBSSProcess/sDmlMgr_RegisterDmlService_SysCallCB.c
 0804bd8c src/PSSBSSProcess/sDmlMgr_DeRegisterDmlService_SysCallCB.c
 0804bf24 src/PSSBSSProcess/sDmlMgr_SetDeviceFeature_SysCallCB.c
 0804c0bc src/PSSBSSProcess/sDmlMgr_GetDeviceProperties_SysCallCB.c
@@ -93,6 +94,7 @@
 08051328 src/PSSBSSProcess/sVCard_SendPutData_SysCallCB.c
 08051484 src/PSSBSSProcess/VCard_BssOppClientPush_CallAsync.c
 080515ec src/PSSBSSProcess/sVCard_SendInfo_SysCallCB.c
+08051764 src/PSSBSSProcess/sVCard_Common_RespCB.c
 0805193c src/PSSBSSProcess/sVCard_BssOppClientDisconnected_EvntCB.c
 08051a00 src/PSSBSSProcess/RingBuf.c
 08052fc0 src/PSSBSSProcess/PB_GcfMsgMgr_Event_StartupCB.c
