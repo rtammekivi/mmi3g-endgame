@@ -24,6 +24,7 @@
 0804b898 src/PSSBSSProcess/sDmlMgr_IdentifyModel_respDataDecompFunc.c
 0804b950 src/PSSBSSProcess/DmlMgr_enumFromStr.c
 0804b9b0 src/PSSBSSProcess/DmlMgr_enumStr.c
+0804b9cc src/PSSBSSProcess/DmlMgr_RegisterCallbacks.c
 0804bb1c src/PSSBSSProcess/DmlMgr_Common_SysCallResp.c
 0804bd8c src/PSSBSSProcess/sDmlMgr_DeRegisterDmlService_SysCallCB.c
 0804bf24 src/PSSBSSProcess/sDmlMgr_SetDeviceFeature_SysCallCB.c
@@ -209,6 +210,7 @@
 08060ae0 src/PSSBSSProcess/DataCtrl_enumFromStr.c
 08060b40 src/PSSBSSProcess/DataCtrl_enumToStr.c
 08060b7c src/PSSBSSProcess/DataCtrl_enumStr.c
+08060c94 src/PSSBSSProcess/DataCtrl_RegisterCallbacks.c
 08060dc8 src/PSSBSSProcess/DataCtrl_Common_SysCallResp.c
 08060e64 src/PSSBSSProcess/sDataCtrl_GetPhonebooks_SysCallCB.c
 08060f6c src/PSSBSSProcess/sDataCtrl_DataCtrl_SysCallCB.c
@@ -274,6 +276,8 @@
 0806b228 src/PSSBSSProcess/sObjectAccess_Common_RespCB.c
 0806b25c src/PSSBSSProcess/sObjectAccess_GetDBFilename_SysCallCB.c
 0806b338 src/PSSBSSProcess/sObjectAccess_Common_AbortCB.c
+0806b3b0 src/PSSBSSProcess/ObjectAccess_RegisterSysCalls.c
+0806b4d8 src/PSSBSSProcess/ObjectAccess_RegisterCallbacks.c
 0806b64c src/PSSBSSProcess/sOA_Open_SysCallCB.c
 0806b768 src/PSSBSSProcess/sOA_Open_SysCallResp.c
 0806b830 src/PSSBSSProcess/sOA_Close_SysCallCB.c
