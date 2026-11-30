@@ -108,6 +108,15 @@ noted. Halfword and line counts are the size of the difference.
   (frame 120, not 116). The bottom test `(ret ^ 1) & (count > i)` is computed bitwise in the original; ours splits
   it with `cmp/pl`, and `_Bool ret` with `!ret & ...` stops the rotation. `do`/`while`, `&&`, declaration orders and a
   cast `&str` tried.
+- sDataAccess_Common_RespCB (08064738, C in out/wip/pss-low20, 1882 of 1906 halfwords, ~500 op lines): a strcmp
+  chain over 13 system call names. Frame (`char buf[200]` at 0, the handlers' address-taken locals in chain order,
+  `ret` spilled to 0x13c last) matches with the result handlers (IrmcPull, PbftpPull, the aborts, ServiceWrite,
+  OppPush, PbapPull) written as blocks in the function that store `ret = 1`, and the four read handlers
+  (ServiceRead, IrmcRead, OppRead, PbapRead) as inline helpers with their own `int ret = 0;` after `error`, the
+  result ignored: cse stores that zero into `id`/`data`, and it keeps main's `ret` out of a register. Open: the
+  three entry checks share one `ret = 1` store where the original has three (r2/r1/r0); `service == 1 ||
+  service == 2` folds to a range test the original does not have; scheduling in most handlers. Helpers with
+  `int *ret`, or `ret = H()` for every handler, put `ret` in a register or a slot at 0xc8.
 - sPhonebook_DownloadViaAT (08056404, C in out/wip/pss-low14, the entry read loop an inlined static helper with
   `const` pb/type parameters, which gives the original's first/last/ppEntries/pNum frame copies; the Insert result a
   `switch`): 41 halfwords, `pb` and `state` swap r12/r11. Global allocation ranks `pb` (19 refs over 381 insns)

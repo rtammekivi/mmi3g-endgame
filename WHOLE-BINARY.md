@@ -1028,6 +1028,12 @@ the old-SDK one (test-dev-nvram, ipc-test).
      shifted one step along, a further identical group came before them that crossjumping then merged into
      `default`: jump table entries that point at `default` can be such a group
      (`case 2: case 3: case 4: isEntry = 0; break;`, DataAccess_VCardParser_Phonebook).
+   - A `ret` in the last frame slot, after every address-taken local, is a pseudo that reload spilled; one that is
+     taken by address (`int *ret` helper parameters too) gets its slot where it is declared. Zero stores into
+     address-taken locals from a callee-saved register no zero was loaded into for anything else are cse reusing a
+     variable known to be 0, typically an inline helper's own `int ret = 0;` declared just before them, and such a
+     helper's extra long-lived pseudo can be what pushes the caller's `ret` out of the registers
+     (sDataAccess_Common_RespCB).
    - A loop over `pe->numbers[i]` whose base register is copied from a pointer used just before the loop is a local
      pointer assigned before the preceding call (`pe = &parser->result.u.pb;`), and `i` keeps its own register;
      a walking `num++` pointer or `parser->result...` each time do not. A skip at the top of the body as an `if`
