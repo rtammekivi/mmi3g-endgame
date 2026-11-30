@@ -1243,6 +1243,7 @@
 080d9660 src/PSSBSSProcess/smlc_SendItemStatus.c
 080d9734 src/PSSBSSProcess/smlc_SendStatus.c
 080d9c1c src/PSSBSSProcess/smlc_HdrStatus.c
+080d9ef4 src/PSSBSSProcess/smlc_AuthStatus.c
 080da144 src/PSSBSSProcess/wbxml_str.c
 080da264 src/PSSBSSProcess/wbxml_out.c
 080fc3e0 src/PSSBSSProcess/dynstring.c
