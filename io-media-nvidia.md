@@ -1363,6 +1363,20 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   `__uninitialized_fill_n_aux<iterator>`). Each type's `__uninitialized_copy_aux<iterator, iterator>` is instantiated
   and dropped with `-linkonce=` for its LSDA: another object's copy (0x8230900, 0x8273260, 0x8230b40) won the link.
 
+## UNC paths and the share list parser (0x8270ec0 on)
+
+- `unc_path.cc`, `path_fix_slashes.cc`, `txt_parser_*.cc` and `strw_vec_insert_aux.cc` cover 0x8271740..0x8273260.
+  The share list events class (vtable 0x82c1214, base `CNvTxtParserEvents` 0x82c134c) keeps a `std::vector` of
+  strings at +4; its `add_name` slot is `txt_parser_add_name.cc`, whose pushed value is the temporary
+  `nv_uni().from_utf8(name)` (a named local plus a pointer gives an extra frame slot). The parser on the stack is a
+  mutex (`FUN_08165320`/`FUN_08165400`) with an inline constructor zeroing the events pointer.
+- Parked `park/unc_path_resolve.cc` (`FUN_08270ec0`, `//host/share` to `//a.b.c.d/share`): right size and shape
+  with the real `substr` (see WHOLE-BINARY.md), 19 hunks of renamed registers. The original's failure path
+  (`*out = *in`, `0x8000000a`) stores `&s` and then the allocator temporary's address into one frame slot in the
+  inline destructor (`mov.l r15,@(60,r10)`, a dead store ours drops), and its temporaries sit above the main path's.
+  Tried: the failure test first as an early return, last, as an `else`, a result variable, `(int)` on the
+  constant, a struct wrapping the `std::string`.
+
 ## Entry lists (0x8273260 on)
 
 - `strw_vec_ucopy.cc` and `parser_str_vec_erase.cc` are template copies between the parsers and the next unit; the
