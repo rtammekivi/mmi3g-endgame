@@ -1476,6 +1476,8 @@
 0826b040 src/io-media-nvidia/nv_pgc_cell_prog.cc
 0826b180 src/io-media-nvidia/nv_pgc_cell_vobu.cc
 0826b680 src/io-media-nvidia/nv_pgc_cell_type.cc
+0826be00 src/io-media-nvidia/nv_pgc_read_bytes.cc .gcc_except_table=0837f5c8
+0826c2c0 src/io-media-nvidia/nv_pci_ctor.cc .gcc_except_table=0837f604
 0826c620 src/io-media-nvidia/nv_pci_get.cc
 08294fc0 $GCC_3_3_QNX_SRC/gcc/libgcc2.c -gcc=q3.3 -libgcc -DL_lshrdi3
 08295020 $GCC_3_3_QNX_SRC/gcc/libgcc2.c -gcc=q3.3 -libgcc -DL_ashldi3
