@@ -3066,6 +3066,14 @@ section 5 hold the earlier ones.
   - `ok = ok && sent;` gives the `negc`/`negc`/`and` pair.
   - Several failures jumping to one `mov #1` just before the final `if (abort)` are `goto fail;`, with `fail:
     abort = 1;` after a `goto out;`.
+- fold rewrites `(A || B) || C` into `A || (B | C)` when B and C are comparisons of locals, so a chain over a `char`
+  local comes out as `movt`/`or` pairs. One `or` pair followed by separate `cmp/eq; bt` tests compares memory
+  (`s[i] == '/'`; the loads are cse'd into one register anyway): only the leading range test and its partner fold
+  (MergePlugin_StripNumber).
+- A call-address pseudo that takes a higher callee-saved register although a lower one is free over its range (the
+  `Unidb_Exec` address in r11 with r8 unused) conflicts with a variable live there: the result went into `ret`
+  (`ret = Exec(a); if (ret == 0) ret = Exec(b); if (ret != 0 && err != 0) ...`), not into a bare `||` test, even
+  though `ret` is overwritten later (Unidb_CreateSysTables).
 
 ### QNX GCC 2.95 `-O1` (QNX MME code: mme-becker, iofs-pfs)
 
