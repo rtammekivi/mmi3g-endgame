@@ -749,6 +749,7 @@
 0809298c src/PSSBSSProcess/sSMS_CheckAvailability.c
 08092b00 src/PSSBSSProcess/SMS_GcfMsgMgr_Event_PhoneLockStateCB.c
 08092b94 src/PSSBSSProcess/SMS_GcfMsgMgr_Event_PhoneSimStateCB.c
+08092c28 src/PSSBSSProcess/SMS_GcfMsgMgr_Call_OpenCB.c
 08092f2c src/PSSBSSProcess/sSMS_Insert.c
 08093084 src/PSSBSSProcess/SMS_GcfMsgMgr_Event_PhoneSMSDeliverCB.c
 08094414 src/PSSBSSProcess/SMS_GcfMsgMgr_Call_ReadCB.c
