@@ -1769,6 +1769,7 @@
 0826ca80 src/io-media-nvidia/nv_hli_update.cc
 0826ccc0 src/io-media-nvidia/nv_hli_btn_hit.cc
 0826ce60 src/io-media-nvidia/nv_hli_btn_nav.cc
+0826d020 src/io-media-nvidia/nv_hli_btn_cmd.cc .gcc_except_table=0837f636
 0826d160 src/io-media-nvidia/nv_hli_btn_select.cc
 0826d500 src/io-media-nvidia/nv_dsi_ctor.cc .gcc_except_table=0837f63c
 0826d680 src/io-media-nvidia/nv_dsi_load.cc .gcc_except_table=0837f648
