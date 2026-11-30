@@ -3818,6 +3818,9 @@ and its choices say what the source was.
 - `.gcc_except_table` follows assembly order, not `.text` order: linkonce functions compiled before the `.text`
   ones have their LSDAs first although their code is last. The io-media demux units have the implicit D1/D0 LSDAs
   before the constructor's, so such a destructor can't go in its own object behind the others.
+- Stock 3.3 emits an inline virtual destructor's D1 before D0 (vtable order). An original with D0 first takes two
+  cobjects lines on the same source, each keeping one with `-linkonce=` and binding its LSDA with `-lsda=`
+  (`daudio_encoder_dtor.cc`). A `.gnu.linkonce.t` address on the cobjects line does not reorder code.
 - A field store that the original keeps ahead of unrelated stack-slot loads, or a pointer load it keeps behind
   such a store, where sched2 moves ours freely: the field has alias set 0. A member reached through a union
   (`union { Play play; };`) gets it without `-fno-strict-aliasing`, which would pin every other load too
