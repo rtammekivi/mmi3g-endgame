@@ -101,6 +101,13 @@ ECALL one after it `Ecall_`.
 Functions tried and left in asm, with what differs and what was ruled out. Their near-miss C is in `out/wip/` unless
 noted. Halfword and line counts are the size of the difference.
 
+- DataAccess_Init (08061e24, C in out/wip/pss-low11, sDataAccess_CheckDefValues inlined): the field stores, the
+  `cfg == 0` flag spill and the config reads match; the PropertyFilter part is a `switch (r)` with `case 9` first and
+  a `filter = m->filter` pointer local (r8 with `add #1`/`add #37` stores). The loop is left: the original keeps `i`
+  in r12 and reloads `str` as `@(r0,r14)`, ours cse's `&str` and `&slen` into callee-saved registers and spills `i`
+  (frame 120, not 116). The bottom test `(ret ^ 1) & (count > i)` is computed bitwise in the original; ours splits
+  it with `cmp/pl`, and `_Bool ret` with `!ret & ...` stops the rotation. `do`/`while`, `&&`, declaration orders and a
+  cast `&str` tried.
 - DmlMgr_GcfMsgMgr_SysCallRegisterDmlServiceCB (0804a364, C in out/wip/pss-low10, both helpers inlined): the
   vendor-table helper matches (non-`const` table); in sDmlMgr_InsertDmlService the original spills `ret` to the frame
   and keeps `freeSvc` in r12, ours the reverse (`ret` 10 uses over 306 insns, `freeSvc` 5 over 106). `(ret == 1) & (k
@@ -113,15 +120,13 @@ noted. Halfword and line counts are the size of the difference.
   through `core ? ... : 0` for LastInsertRowid, GetTable and MutexSignal (after the entry `core == 0` test), and spills
   `id` and `q` where ours spills `&res`. Written as ternaries, GCC folds them; an inlined static helper for the rowid
   query and declaration orders tried.
-- sOA_Ready_Event (0806c1a0, C in out/wip/l4): 11 halfwords; the original branches from `r != 0 && r != 3` straight
-  to a shared SendError block placed after the ready store, and copies `m` to r2 for the +72 store. switch, goto,
-  nested-if and empty-case shapes are further off.
 - sOA_CmplxType_GetFields_SysCallResp (0806d2e4, C in out/wip/l4): the field loop is neither strength-reduced (`mul.l`
   by 108 and the constant load stay in the loop) nor rotated; its exit test runs `cmp/pl` on entry and `cmp/gt` at the
   bottom, sharing the `movt; and; tst` tail. `for`/`while` rotate and strength-reduce, a `goto` loop keeps one test;
   condition order and forms don't change it.
 - sOA_OICmplx_Add_SysCallCB (0807162c, C in out/wip/l4): 11 halfwords; `call` and the `&sc->fields` base swap r10/r11.
-  A `void *` call parameter and a `fields` local don't change it.
+  A `void *` call parameter and a `fields` local don't change it; an empty `asm` use of `call` (at the end, after
+  the InsertSysCall chain) or of `&sc->fields` pushes `call` below `ret` instead.
 - ObjectAccessCore_OICmplx_Add (08077254, C in out/wip/pss-low8): both field loops have the shape of
   sOA_CmplxType_GetFields_SysCallResp's (`mov.w` 108 and 104 loaded in the loop, `mul.l`, no reduced pointer,
   `cmp/pl` entry test). Ours reduces the giv, which also hands `object` r12 and spills `values`; a diagnostic
@@ -167,7 +172,8 @@ noted. Halfword and line counts are the size of the difference.
   `obj` twice (`mov.l @r14,r1; tst r1,r1; bt.s` with `mov.l @r14,r4` in the slot), ours once. The zero kept in r9
   across the loop only comes from reusing the MutexWait result (`obj = (void *)r`, `r = 0` in the body). A volatile
   or `void *` obj, int-typed tests, a temp and do/while forms tried; a memory clobber gives the reload but moves
-  the store.
+  the store. Testing `obj` through another type (`*(int *)&obj`, `*(char **)&obj`), the getLast call in a `while`
+  condition (rotated, still one load) and a label before the body don't give the second load either.
 - VCard_ProcessThread (0804d7cc, C in out/wip/pss-low9, sVCard_OppObject_ReadData and _DeleteLast inlined with
   `const` parameters): about 120 of 483 lines, all register allocation. The original holds the `0xfc` of `vc + 0xfc`
   in r11 from the loop top to ReadData's MutexWait (`add r9,r11`) and spills `del` to the frame (44 bytes, ours

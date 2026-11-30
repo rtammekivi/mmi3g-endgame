@@ -3269,6 +3269,20 @@ section 5 hold the earlier ones.
   { return h->next == h; }`: the argument is a pseudo set to the constant address (smlc_Finish).
 - In an error block that ends a list walk, the zero stores (`*list = 0; *count = 0;`) get their own `mov #0` when
   `e = 0;` comes after them; before them, cse stores `e`'s zero register (sSMS_PhoneReadStorages_respDataDecompFunc).
+- Tests of one value whose arms come out in another order than the tests (`tst r0,r0; bt.s A; cmp/eq #1,r0; bt B`
+  with the fall-through continuing and A and B placed after it) are a `switch`: its bodies follow the dispatch in
+  source order, while `if`/`else if` makes the first arm the fall-through. `switch (r) { case 3: break; case 0: ...;
+  break; default: ... }` gave sOA_Ready_Event's `r == 3` exit before the `r == 0` arm, and `case 0:`/`case 1:` the
+  loops in DA_PDIParser_PropertyCallback.
+- A body shared by two case labels sits at the position of the later label: `case 10: case 34:` written between
+  `case 33` and `case 35` (DA_PDIParser_PropertyCallback).
+- A base copied into a scratch register for an offset store (`mov r8,r2; add #64,r2; mov.l r1,@(8,r2)`) where ours
+  adds to the register itself means the pointer stays live past that block: local-alloc ties the sum to a pseudo
+  that dies there. An empty `__asm__ volatile ("" : : "r" (m))` at the end of the enclosing block keeps it live
+  (sOA_Ready_Event).
+- A run of zero and constant stores into a freshly allocated struct follows source order, with the base split at
+  the 64-byte steps GCC picks (`m + 0xbc`, `m + 0xfc`, `m + 0x13c`); a pointer-typed local for a byte array gives
+  `add #1`/`add #37` walks over its stores (DataAccess_Init, parked).
 
 ### QNX GCC 2.95 `-O1` (QNX MME code: mme-becker, iofs-pfs)
 
