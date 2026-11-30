@@ -20,7 +20,10 @@ struct btl2p {
     unsigned short cid;
     char padb2[2];
     struct dl reg;
-    char padbc[0xc8 - 0xbc];
+    void (*seccb)(void *ev);
+    int secpsm;
+    unsigned char secflags;
+    char padc5[0xc8 - 0xc5];
     struct btl2p_tx {
         int f0;
         int f4;
