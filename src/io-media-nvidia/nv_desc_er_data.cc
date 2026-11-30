@@ -4,13 +4,26 @@
 
 extern template class std::vector<unsigned char>;
 
-class CNvDescriptor;
+class CNvDescriptor {
+public:
+    unsigned getLength() const __asm__("FUN_08113b40");
+    unsigned char *getData() __asm__("FUN_08113b60");
+};
+
+struct CNvBitReader {
+    CNvBitReader(const unsigned char *p, unsigned len);
+    ~CNvBitReader();
+    unsigned Read(int bits) __asm__("FUN_082318a0");
+    void Skip(int bits) __asm__("FUN_08231960");
+    char d[20];
+};
 
 struct NvDescErData {
     unsigned a;
     unsigned b;
     unsigned c;
     std::vector<unsigned char> data;
+    NvDescErData() { a = 0; b = 0; c = 0; }
 };
 
 extern template class std::vector<NvDescErData>;
@@ -169,6 +182,35 @@ struct CNvDescriptorParser {
     CNvDescriptorListener *listener;
 };
 
+int CNvDescriptorParser::ParseErData(CNvDescriptor *const d, NvDescErList *const i)
+{
+    unsigned char *p = d->getData();
+    unsigned len = d->getLength();
+
+    if (len <= 4)
+        return (int)0x8000000a;
+    CNvBitReader br(p + 2, len - 2);
+    for (unsigned k = 2; k < len;) {
+        NvDescErData it;
+        it.a = br.Read(6);
+        unsigned t = br.Read(2);
+        it.b = t;
+        unsigned n = 0;
+        if (t == 0) {
+            n = br.Read(8);
+            for (unsigned j = 0; j < n; j++)
+                it.data.push_back(br.Read(8));
+            n++;
+        } else if (t == 1) {
+            it.c = br.Read(16);
+            n = 2;
+        }
+        k += n + 1;
+        i->items.push_back(it);
+    }
+    return 0;
+}
+
 int CNvDescriptorParser::OnErData(CNvDescriptor *const d)
 {
     NvDescErList info;
@@ -179,4 +221,10 @@ int CNvDescriptorParser::OnErData(CNvDescriptor *const d)
     return r;
 }
 
-__asm__(".set _ZNSt6vectorI12NvDescErDataSaIS0_EE5eraseEN9__gnu_cxx17__normal_iteratorIPS0_S2_EES6_, FUN_081c0400");
+__asm__(".set _ZN12CNvBitReaderC1EPKhj, FUN_08231840\n"
+        ".set _ZN12CNvBitReaderD1Ev, FUN_08231880\n"
+        ".set _ZNSt6vectorIhSaIhEE13_M_insert_auxEN9__gnu_cxx17__normal_iteratorIPhS1_EERKh, FUN_081c11c0\n"
+        ".set _ZNSt6vectorI12NvDescErDataSaIS0_EE13_M_insert_auxEN9__gnu_cxx17__normal_iteratorIPS0_S2_EERKS0_, FUN_081c9f40\n"
+        ".global FUN_081bf340\n"
+        ".set FUN_081bf340, _ZN19CNvDescriptorParser11ParseErDataEP13CNvDescriptorP12NvDescErList\n"
+        ".set _ZNSt6vectorI12NvDescErDataSaIS0_EE5eraseEN9__gnu_cxx17__normal_iteratorIPS0_S2_EES6_, FUN_081c0400");
