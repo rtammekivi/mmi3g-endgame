@@ -4058,6 +4058,14 @@ section 5 hold the earlier ones.
   register and is rematerialised into the output reload (folder_trim).
 - A test whose success block the original reaches by `bt` with the failure falling through is written failure
   first: `if (n < need || f() != 0) { free(buf); goto fail; } free(buf); return 80;` (mpega_probe).
+- Call arguments that sched2 orders differently with the code otherwise equal (the original `mov #0,r7` early and
+  `mov r9,r5` last, ours the other way), where r7 always gets a 0: the callee takes a 64-bit length in `r6:r7`
+  (`long long (*read)(void *, void *, unsigned long long)` called with `(unsigned)n`), not an `int` length and an
+  `int` flags 0. The DImode move is split after reload, which changes sched2's dependences (mpega_probe).
+- A C unit that owns a string other C units address as `d_<address>` defines it under that label: `const char
+  s_id3[] __asm__("d_081f6be4") = "ID3";`, used in place of the literal, lands at the same `.rodata` spot. A
+  caller that still names the function `FUN_<address>` through `__asm__` needs the label dropped once the
+  function is in C (mpega_probe).
 
 ### GCC 3.3.5 `-frename-registers` (io-media-nvidia)
 

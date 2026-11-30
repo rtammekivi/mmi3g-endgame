@@ -123,6 +123,7 @@
 0810a6e0 src/mme-becker/mpega_destroy.c -gcc=2.95 -qnx -O2 -fno-function-cse -fno-delayed-branch
 0810a7c0 src/mme-becker/mpega_create.c .rodata=081f6b5c -gcc=2.95 -qnx -O2 -fno-delayed-branch
 0810a980 src/mme-becker/mpega_scansize.c .rodata=081f6b8c -gcc=2.95 -qnx -O2 -fno-function-cse -fno-delayed-branch
+0810aa00 src/mme-becker/mpega_probe.c .rodata=081f6be4 -gcc=2.95 -qnx -O2 -fno-delayed-branch
 0810acc0 src/mme-becker/mpega_scan_frames.c -gcc=2.95 -qnx -O2 -fno-function-cse -fno-delayed-branch
 0810b120 src/mme-becker/mpega_count_frames.c -gcc=2.95 -qnx -O2 -fno-function-cse -fno-delayed-branch
 0810b1a0 src/mme-becker/mpega_sync_frame_size.c -gcc=2.95 -qnx -O2 -fno-function-cse -fno-delayed-branch

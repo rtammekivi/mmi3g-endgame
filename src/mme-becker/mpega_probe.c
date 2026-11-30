@@ -4,7 +4,7 @@
 struct mpega_io {
     void *f0;
     void *f4;
-    long long (*read)(void *h, void *buf, int len, int flags);
+    long long (*read)(void *h, void *buf, unsigned long long len);
 };
 
 struct mpega_src {
@@ -16,6 +16,8 @@ struct mpega_src {
 
 int mpega_scansize(void);
 int mpega_find_header(unsigned char *buf, int len, int *offset, unsigned char *ref);
+
+const char s_id3[] __asm__("d_081f6be4") = "ID3";
 
 int mpega_probe(struct mpega_src *s, int size)
 {
@@ -33,12 +35,12 @@ int mpega_probe(struct mpega_src *s, int size)
 fail:
         return 0;
     }
-    n = s->io->read(s->handle, buf, n, 0);
+    n = s->io->read(s->handle, buf, (unsigned)n);
     if (n < 24 || (buf[0] == 0 && buf[1] == 0 && buf[2] == 1 && buf[3] == 0xba)) {
         free(buf);
         goto fail;
     }
-    if (strncmp((char *)buf, "ID3", 3) == 0) {
+    if (strncmp((char *)buf, s_id3, 3) == 0) {
         int off = 0;
 
         tag = buf[6] << 21 | buf[7] << 14 | buf[8] << 7 | buf[9];
@@ -51,7 +53,7 @@ fail:
             buf = malloc(n);
             if (buf == NULL)
                 goto fail;
-            n = s->io->read(s->handle, buf, n, 0);
+            n = s->io->read(s->handle, buf, (unsigned)n);
             if ((unsigned)n < tag + 24 || mpega_find_header(buf + tag, n - tag, &off, NULL) != 0) {
                 free(buf);
                 goto fail;
