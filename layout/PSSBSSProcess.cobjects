@@ -669,6 +669,9 @@
 08091f84 src/PSSBSSProcess/SMS_GcfMsgMgr_Call_SetDevGroupCB.c
 08092b00 src/PSSBSSProcess/SMS_GcfMsgMgr_Event_PhoneLockStateCB.c
 08092b94 src/PSSBSSProcess/SMS_GcfMsgMgr_Event_PhoneSimStateCB.c
+08094414 src/PSSBSSProcess/SMS_GcfMsgMgr_Call_ReadCB.c
+080945ac src/PSSBSSProcess/SMS_GcfMsgMgr_Call_SwitchStatusCB.c
+08094774 src/PSSBSSProcess/SMS_GcfMsgMgr_Call_GetMemStateCB.c
 08094de4 src/PSSBSSProcess/SMS_EvtObjectAccessOpenedCB.c
 08094e8c src/PSSBSSProcess/SMS_GcfMsgMgr_Event_PhoneSMSMemStateCB.c
 08094efc src/PSSBSSProcess/sSMS_CreateSysCallName.c
@@ -940,6 +943,8 @@
 080b4ba0 src/PSSBSSProcess/Unidb_Close.c
 080b4c08 src/PSSBSSProcess/Unidb_api.c
 080b4f0c src/PSSBSSProcess/DCtrl_GcfMsgMgr_Call_SendDataCB.c
+080b5014 src/PSSBSSProcess/DCtrl_GcfMsgMgr_Call_GetPhonebooksCB.c
+080b52e0 src/PSSBSSProcess/DCtrl_GcfMsgMgr_Call_GetVCardsCB.c
 080b5490 src/PSSBSSProcess/DCtrl_GcfMsgMgr_Event_PhoneConnectedCB.c
 080b55e0 src/PSSBSSProcess/DCtrl_GcfMsgMgr_Event_PhoneDisconnectedCB.c
 080b5710 src/PSSBSSProcess/DCtrl_GcfMsgMgr_Event_StartupCB.c
@@ -1044,6 +1049,9 @@
 080c0cbc src/PSSBSSProcess/DA_ItemList_Find.c
 080c0d44 src/PSSBSSProcess/DA_ItemList_Add.c
 080c1094 src/PSSBSSProcess/sDataBase_GetPlugin.c
+080c1300 src/PSSBSSProcess/DB_GcfMsgMgr_Call_PluginExecCB.c
+080c1500 src/PSSBSSProcess/DB_GcfMsgMgr_Call_PluginDeInitCB.c
+080c16b8 src/PSSBSSProcess/DB_GcfMsgMgr_Call_PluginInitCB.c
 080c1880 src/PSSBSSProcess/DataBase_enumToStr.c
 080c18bc src/PSSBSSProcess/DbResult_toStr.c
 080c18d8 src/PSSBSSProcess/fbusl2cTransport_InitOps.c
