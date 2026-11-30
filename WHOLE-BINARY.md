@@ -3496,6 +3496,22 @@ where `add #imm` would fit is past 127: `! 104` is a 0x104-byte frame, `! 88` is
   on) get their slots after the arrays in order of first `&` use, so their declaration order only sets the order
   of their zero stores. In a do/switch state machine, `state = X;` as the last statement of each case puts the
   constant in the `bra` slot to the loop test (sSMS_Read).
+- A nested inline whose frame has one spill slot more than the original, where the inner body reloads its pointer
+  parameter but the original uses the enclosing inline's register: declare the parameter `T *const` in both
+  helpers. The tree inliner passes a read-only argument that is itself a read-only parameter straight through
+  instead of copying it (Phonebook_Init: sPhonebook_SetStorageMatrix inside sPhonebook_CheckDefValues, 0x398 to
+  0x394).
+- `a->p[0] = a->n = 1;` loads `a->p` before the store to `a->n` (the left side's address is expanded first);
+  `a->n = 1; a->p[0] = 1;` loads it into the dying base register after the store. `x[6].f = y[6].f = 0;` likewise
+  forms `x`'s offset first. Both shifted the reload rotation of everything after them (Phonebook_Init).
+- `n == strlen(s) && memcmp(p, s, n) == 0` passes `n` to memcmp; `strlen(s) == n` lets cse pass the strlen result.
+- In a large function with the right frame and code but reload registers rotated in a few far-apart regions, fix
+  the first differing region by brute force (all orders of its statements, each pair of stores) and recheck: once
+  it matched, Phonebook_Init's later regions, over 1500 instructions on, matched too. A last sched2 swap of a
+  constant load and a spill reload went away with the field written next to `int`s typed `long`.
+- Several components define their own `PbType_fromStr`-style helpers at different addresses; a prototype copied
+  from another file can name the wrong one, which ccmatch passes and only the full build catches. Diff the
+  `FUN_`/`s_` symbols of the asm's literal pool against the C file's `__asm__` names.
 
 ### QNX GCC 2.95 `-O1` (QNX MME code: mme-becker, iofs-pfs)
 
