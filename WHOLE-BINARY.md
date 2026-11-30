@@ -2236,6 +2236,8 @@ section 5 hold the earlier ones.
   presetting `ret = 11; if (busy == 0) { ret = 1; ...`. The same swap fixed `ret`/`o` register choice
   (obex_stop, obex_serverPut). With several nested tests, repeat `else ret = 1;` on each level rather than
   folding them into one `&&` (obex_serverRespond).
+- `a && b && x == K` with a parameter `x` folds the last two tests into a `negc`/`movt`/`tst`; the original's three
+  separate branches are `if (a && b) { if (x == K) ... }` (smlc_AuthStatus).
 - An `extu.w` into r0 near the end of a "void" function whose result only feeds byte stores means the function
   returns that value (obex_serverBody: `return len;`).
 - A u16 copied to another field and then widened (`extu.w r2,r9`, store of `r2`) is `o->a = o->b; ...
