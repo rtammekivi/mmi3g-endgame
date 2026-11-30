@@ -1018,6 +1018,7 @@
 080b1fa8 src/PSSBSSProcess/smlp_Stop.c
 080b2084 src/PSSBSSProcess/smlp_ConvertValue.c
 080b2174 src/PSSBSSProcess/smlp_GetField.c
+080b29f8 src/PSSBSSProcess/sml_Init.c
 080b2d94 src/PSSBSSProcess/sml_UIntToStr.c
 080b3140 src/PSSBSSProcess/sml_Free.c
 080b31e4 src/PSSBSSProcess/sml_Process.c
@@ -1214,6 +1215,7 @@
 080c5720 src/PSSBSSProcess/smlc_BuildHdr.c
 080c5870 src/PSSBSSProcess/smlc_BuildAlert.c
 080c5bf4 src/PSSBSSProcess/smlc_NewMapItem.c
+080c5d8c src/PSSBSSProcess/smlc_CmdSync.c
 080c6020 src/PSSBSSProcess/smlc_DispatchCmd.c
 080c6094 src/PSSBSSProcess/smlc_FindTarget.c
 080c6fc8 src/PSSBSSProcess/wbxml_core.c
