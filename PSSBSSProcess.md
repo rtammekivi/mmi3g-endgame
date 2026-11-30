@@ -811,7 +811,7 @@ noted. Halfword and line counts are the size of the difference.
   permutations don't fix it.
 - AC75_HandleLine (0816e034, C in out/wip): structure right; a `static __inline__` response helper taking `ctx = {&p,
   &status}` by value gives the original frame (p@0x368 ... ctx@0x37c, `d` spilled) but registers and the else block
-  order are off. `req->code` must be unsigned. The AC75 execute op (0816ec04, ~2 KB) is not started.
+  order are off. `req->code` must be unsigned.
 - GsmSia_Create (0817fca4, C in out/wip): keeps the constant 12 in r12. The other drivers' Create matched once the
   `this` parameter was copied into a local (`struct X *h = d;`); here that alone isn't enough.
 - Hfp_Process (081711d4), Hfp10_Process (08173cc8), N3230_Process (08176184), N6310_Process (08178410) and
@@ -1591,6 +1591,14 @@ noted. Halfword and line counts are the size of the difference.
   r11 and fills the `bf.s` slot with it. Everything else matches (names/values/ids declared before the `flag[8] =
   ""` array, the BoolToStr failure arm first). `== 1 || == 2`, `<= 1`, a `switch`, and `int`/`unsigned char`/
   `unsigned short` storage types tried.
-- The larger Process functions of AC75 (0816ec04), Mds (0817ca1c), Ecall (081a11bc) and Psc
+- AC75_Process (0816ec04, C in out/wip/pss-proc2): 7 halfwords, all in the second channel's poll. Its
+  `GPhoneSrv_SendData(d->srv, 15, &ping, 14)` loads `d->srv` last, in the `jsr` delay slot; ours loads it first
+  and fills the slot with the `ping` store (the first channel's identical block matches, loading `d->srv` from
+  the outer `d` copy). Needed so far: slot checks written out in HandleReq with one shared `fn` (helpers keep
+  `&d->req` in a register and `fn` in r3), both channel polls in one inline with shared `job`/`ping`, the task3
+  poll an inline called from it, an enum-cast switch, an `int` `req.arg`, line/len assigned in the order
+  line, line2, len, len2 and an int-returning AC75_HandleLine. Statement orders, `++`, array fields and
+  ping/srv/retries types (int `srv` and `ping` too: not an alias conflict) tried.
+- The larger Process functions of Mds (0817ca1c), Ecall (081a11bc) and Psc
   (0818778c) (not started): the three phases of Hfp10_Process with more request and line
   handling.
