@@ -76,6 +76,8 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
 - `nv_uni` members inline as `std::basic_string<unsigned short>` (`nv_str3_item_ctor.cc`): its default constructor
   takes `_S_empty_rep_storage` at 0x83807e8, `std::string`'s is the import at 0x83805e8; the copy constructor
   `nv_uni(const nv_uni &, int = -1)` is `FUN_080b7040`.
+  `NvStr3List` Add/Remove/Find (`nv_str3_list_*.cc`) compare keys with `==` on an inline
+  `char_traits<unsigned short>::compare` specialization and call the item getters as members.
 
 ## Parked
 
@@ -928,8 +930,10 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
 
 ## Marshal strings, refcounted buffers, GUID and AES (0x817e640 on)
 
-- Most of this range is SjLj and stays in asm; non-SjLj neighbours that share their `.S` (accessors 0x817f0c0..0x817f2a0,
-  thunks 0x817fa40/0x817fbe0/0x817fcc0) go with them. A ushort thunk needs `volatile unsigned short
+- Most of this range is SjLj and stays in asm; non-SjLj neighbours that share their `.S` (thunks
+  0x817fa40/0x817fbe0/0x817fcc0) go with them. `CNvBuffer : INvBuffer : virtual INvBaseObject` (`nv_buffer.h`, the
+  vbase shares the vptr at 0) with a `CNvBaseObject` member at +44 gives its C2/C1, D2/D1/D0 and accessors as the
+  real hierarchy; asm vtables reach every function through `.global FUN_<address>`. A ushort thunk needs `volatile unsigned short
   t = v;` for its spill; the GUID ctor needs `d4[8] __attribute__((aligned(4)))` cleared by `__builtin_memset`.
 - In asm: the NVIDIA Rijndael (key setup `FUN_08183e60`, encrypt `FUN_08184300`, decrypt `FUN_08184f80`), a modified
   rijndael-alg-fst v3.0 with FULL_UNROLL: u32 S-box at 0x83751c4, Te at 0x83755c4, Td from 0x83769c4, decryption
