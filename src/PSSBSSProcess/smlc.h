@@ -95,7 +95,10 @@ struct smlc {
     char pad019;
     unsigned short msgId;
     unsigned short cmdId;
-    char pad01e[0x2c - 0x1e];
+    char pad01e[0x20 - 0x1e];
+    unsigned int used;
+    unsigned int max;
+    char pad028[0x2c - 0x28];
     unsigned short pending;
     char pad02e[0x30 - 0x2e];
     struct dl items;
@@ -112,7 +115,8 @@ struct smlc {
     void *pendingData;
     char pad19c[0x1a0 - 0x19c];
     void *locUri;
-    char pad1a4[0x1a8 - 0x1a4];
+    unsigned short locUriLen;
+    char pad1a6[0x1a8 - 0x1a6];
     void *tgtUri;
     char pad1ac[0x1b0 - 0x1ac];
     struct smlc_ev ev;
@@ -144,7 +148,9 @@ struct smlc {
     char pad818[0x820 - 0x818];
     const char *authNonce;
     void *user;
-    char pad828[0x8a8 - 0x828];
+    unsigned short userLen;
+    unsigned short userSent;
+    char pad82c[0x8a8 - 0x82c];
 };
 
 extern struct smlc smlc __asm__("d_083d4550");
