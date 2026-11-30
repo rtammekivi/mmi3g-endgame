@@ -4529,6 +4529,14 @@ and its choices say what the source was.
   (`int t = clamp(sum >> 5)`) allocates differently from clamping in the `return`. Stack slot order and
   call-saved choices that a declaration list doesn't change can follow a variable on its own line (`unsigned va;`)
   or a hoisted bound (`int wm = w - 1;`) (`nv_qpel_hv_*.cc`).
+- In q3.3 C++, `return 0x80000044;` from an `int` function gets no "negative return" branch prediction (the
+  unsigned literal's conversion is not a plain constant at expand time); `return (int)0x80000044;` gets it, and
+  `-db` shows it in the `.bp` dump. It decides which arm block reordering keeps as fall-through: an error return
+  placed out of line after the arm that continues needs the cast (`park/nv_sprm_proxy_cmd.cc`).
+- SjLj frames give every variable that lives across a throwing call its own slot, in pseudo order: slots shared
+  between `switch` cases mean function-level variables declared in slot order, and a value read and passed
+  on without a slot is a block-local. A test that reloads a variable from its slot instead of using the call's r0
+  follows a label: the other arm came first in the source (`if (op != 0) return f(); if (c) ...`).
 
 ## 9. Changing a function in a binary that is still partly asm
 
