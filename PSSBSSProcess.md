@@ -1593,3 +1593,8 @@ noted. Halfword and line counts are the size of the difference.
   r11 and fills the `bf.s` slot with it. Everything else matches (names/values/ids declared before the `flag[8] =
   ""` array, the BoolToStr failure arm first). `== 1 || == 2`, `<= 1`, a `switch`, and `int`/`unsigned char`/
   `unsigned short` storage types tried.
+- MotHfp15_Process (081960fc, not started): Iphone_Process plus the `d->urc = handler` store of Hfp10_Process, but
+  the Poll phase keeps the `d` copy in r8 from before `GPhoneTask_GetCurrent` and the `id` zero in r11, and its
+  HandleReq phase differs from the first `MapLookup` call on. The larger Process functions of AC75 (0816ec04), SieHfp
+  (0818af50), Mds (0817ca1c), Ecall (081a11bc), Psc (0818778c) and Hfp15 (0818dbfc) share the three phases with
+  more request and line handling.

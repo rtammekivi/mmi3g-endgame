@@ -2383,6 +2383,20 @@ section 5 hold the earlier ones.
   rotates but does not duplicate; a pointer walk `while (t->name ...) t++` gets the test copied to the entry
   (VCard_enumToStr, DataCtrl_enumToStr). With the `-1` reloaded in the test (a call in the body), it is a
   `goto test; do { ... test:; } while (...)` with `p = t` local to the else block (DataCtrl_enumFromStr).
+- A table search entered by `bra` to a bottom chain that tests both fields (`bt.s exit` on the first with a
+  pointer copy `mov rA,rB` in its slot, `bf.s body` on the second) and steps with `mov rB,rA; add #8,rA` is an
+  indexed walk over a local base: `t = table; i = 0; while (t[i].a != 0 && t[i].b != 0) { ... i++; }`. A pointer
+  walk gets its exit test copied to the entry, and flow2's crossjump then keeps the entry copy of the second test,
+  which lands on top of the body; `table[i]` on the global array is not strength-reduced (Iphone_Process).
+- A constant zero stored as call arguments from a callee-saved register set by `mov #0,rN` well before is a
+  variable assigned 0 and again later, which CSE prefers over a register a test just proved zero; one assigned only
+  once is propagated (`const char *id = 0;` at the top, `id = GPhoneJob_GetId(job);` further down, Iphone_Process).
+- A call whose address is loaded into r0 at the start of its argument setup (`mov.l fn,r0` first, `jsr @r0` with a
+  filled slot) calls a function returning a value; a `void` prototype loads the address into r1 after the
+  arguments and often leaves a `nop` in the slot.
+- `&local` arguments built as `mov #20,r6; add r14,r6` (constant first) come through pointer parameters of an
+  inlined helper; direct `&st` in the caller gives `mov r14,r6; add #20,r6`. A field read through `r9 = d + 12`
+  (`mov rD,r9` in a `jsr` slot, `add #12,r9` after) is a block-local `struct S *r = &d->req;` set before that call.
 - A counter reused for a second loop after its first value is dead (`i = find(); c = &tab[i]; for (i = 0; ...)`)
   keeps the counter in the call-result register (r0); a fresh `j` gets a different register.
 - In a loop over big structs, `c = &arr[i]; c->x = ...` gives one or two pointer givs with `add #124` steps for
