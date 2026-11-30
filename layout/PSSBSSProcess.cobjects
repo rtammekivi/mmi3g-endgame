@@ -467,6 +467,7 @@
 080760c4 src/PSSBSSProcess/ObjectAccessCore_Object_Delete.c
 08076188 src/PSSBSSProcess/ObjectAccessCore_Object_SectionCalcOfHashcode.c
 0807628c src/PSSBSSProcess/ObjectAccessCore_Object_RowHashcode.c
+08076308 src/PSSBSSProcess/ObjectAccessCore_Object_CalculateHashcode.c
 080769dc src/PSSBSSProcess/ObjectAccessCore_ObjType_GetObjectCount.c
 08076b08 src/PSSBSSProcess/ObjectAccessCore_ObjType_Add.c
 08076bf4 src/PSSBSSProcess/ObjectAccessCore_ObjType_GetIDs.c
