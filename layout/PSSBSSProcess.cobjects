@@ -3369,6 +3369,7 @@
 0818fd48 src/PSSBSSProcess/MotV3Hfp_UrcRing.c
 0818fd8c src/PSSBSSProcess/MotV3Hfp_Create.c
 081901b0 src/PSSBSSProcess/MotV3Hfp_Destroy.c
+08190394 src/PSSBSSProcess/MotV3Hfp_Process.c
 08190720 src/PSSBSSProcess/Mot_GetInterface.c
 0819074c src/PSSBSSProcess/Mot_MapLookup.c
 08190778 src/PSSBSSProcess/Mot_IndCall.c
