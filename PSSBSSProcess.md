@@ -1165,3 +1165,23 @@ noted. Halfword and line counts are the size of the difference.
   into two registers (r8 for `&->result`, r11 for `->modelData`) and shares `ret`'s zero with the local clears; the
   success and "UNDEFINED" arms then store `version` from r2 and from `ret` without crossjumping. Ours keeps one copy and
   merges the tails. A cast per use, a struct-typed parameter and a `&pData->modelData` pointer local tried.
+- BssGap_CallDeviceRemoveCB (081ae760, C in out/wip/pss-high2): matches only with `--param max-cse-path-length=20`.
+  The original reuses the `g+0x27c` base for the final strcpy and message; ours recomputes it. A combined busy test,
+  a nested else and an inverted strlen test tried.
+- BssGap_CallSendDataCB (081b37c8, C in out/wip/pss-high2): 121 halfwords. The original keeps the "data" string in
+  r12 (one more saved register), and `*list = 0` loads a fresh zero where ours reuses `ok`'s register. Reordered
+  failure blocks and an inline copy helper that takes `g` tried.
+- BssGap_CallSupportedServicesGetCB (081abb58, C in out/wip/pss-high2): 31 halfwords. The inlined
+  ExecSupportedServicesGet zeroes its three locals with a fresh `mov #0,r0`; ours copies the CreateRespHeader
+  result that the branch proved zero. Not the cse path length (4 to 8 tried). Local order, an explicit `== 0` arm
+  and an Exec without the call pointer tried.
+- GPhoneSms_WritePdu (081a7390, C in out/wip/pss-high2): 13 halfwords. `abort` and the cached GPhoneJob_GetState
+  address swap r11/r12. All 120 orders of the locals, `register`, `unsigned`, per-site `abort = 1` and moving the
+  init tried. The `goto fail` structure fixed the block layout.
+- GPhoneSms_ParseCsca (081a7220, C in out/wip/pss-high2): 31 halfwords. The center pointer and `status` swap
+  r9/r10. Loading `c = req->center` inside the condition, before the code test, is what gives the extra saved
+  register. Local order, `&&` and a cast `&c->type` tried.
+- BssGap_SDAPEventCB (081b4bb0, C in out/wip/pss-high2): 116 halfwords. The case-1 SetServiceList call is
+  crossjumped into the case-2/5 tail in ours, and the ERROR/CANCELED choice is a branch where the original
+  duplicates the `addr` test in both arms. An unsigned `type`, a block-local buffer, reading `type` before
+  `addr`, and two sprintf calls tried.
