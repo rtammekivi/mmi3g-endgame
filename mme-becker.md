@@ -350,7 +350,7 @@ cobjects. "N/M off" counts differing halfwords of the function's M.
   `__divdi3` address in r12 for three calls (the original's pseudo for it gets no register, so reload loads it at
   each call) and recomputes the sign. A non-addressable `rate` copy for the divisions (block-local, function-level,
   `long long`) grows the frame by 4 (558 off).
-- mpega_parser_process (0810f0c0, 715/816 off, `src/mme-becker/near/mpega_parser_process.c`, own TU, -O2; the
+- mpega_parser_process (0810f0c0, 709/816 off, `src/mme-becker/near/mpega_parser_process.c`, own TU, -O2; the
   find_header calls go through one register, so no `-fno-function-cse`): the reset under `m18`, the one-time
   `mpega_close_cb(o, 4, &tags->size, 8)`, property pass-through with the type 9 time minus `offset`, then per
   buffer the ID3 skip window (`cut`, `sz = data[cut] << 4` copied to `skip_buf`), the pending (`need`) and held
@@ -358,7 +358,9 @@ cobjects. "N/M off" counts differing halfwords of the function's M.
   follow the original; the registers do not. The original keeps k, i and cut in r11/r12/r13 (i spills to 0x34
   around the frame loop, where r12 holds `mpega_find_header`), CSEs the zero of i into the initial stores, and
   has a 56-byte frame; ours spills k and cut into a 60-byte frame. The signedness (`len` int, `framelen`
-  unsigned) is taken from the compares. Not tried further.
+  unsigned) is taken from the compares. The zero inits as statements in the order `buf, data, k, sz, i, len,
+  framelen, cut` (709 off) give the original's entry stores (20 and 24 from a temporary, sz at 44 from k's
+  register, len and framelen and the reset stores from i's); the frame stays 60 as long as k and cut spill.
 - wav_parser_process (0807a3e0, 476/736 off, `src/mme-becker/near/wav_parser_process.c`, own TU, -O2
   `-fno-function-cse -fno-delayed-branch`): the control flow and calls match (rotated element loop, held MRA
   resume, the per-format decode loops). The type 9 time is 64-bit, `t = (int64_t)(unsigned short)extra << 32 |
