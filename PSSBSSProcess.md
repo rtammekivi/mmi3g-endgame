@@ -115,6 +115,12 @@ noted. Halfword and line counts are the size of the difference.
   outer-loop statement does not flip them, seven (32 refs) move `state` to r8. The flat form, non-`const`
   parameters, `while` loops, the mode check without `else`, the call in the condition and merging case 5 into
   `default` tried.
+- PB_GcfMsgMgr_Call_DownloadCB (0805823c, C in out/wip/pss-low15, sPhonebook_GetCachedStorages inlined): the
+  k < 6 / k == 6 download is a `switch (k)` with `case 0 ... 5:`, the type loop walks `char *p` with `*p++`, and the
+  SIM handle is loaded before the phone test. Left: the SIM branch. The original computes the flag twice from one
+  compare (`movt r0; and #1,r0; movt r1; ...; add #-1,r1`, the else-if testing `(r1 & 1)`), where ours branches once.
+  Flags typed `unsigned char`, `int`, `_Bool`, an enum and a bitfield, `== 1`/`== 0`, `& 1`, `~c & 1`, a switch on
+  the flag and `(requested == 1) & (...)` conditions tried. `ctx` also lands in r10, not r11.
 - DmlMgr_GcfMsgMgr_SysCallRegisterDmlServiceCB (0804a364, C in out/wip/pss-low10, both helpers inlined): the
   vendor-table helper matches (non-`const` table); in sDmlMgr_InsertDmlService the original spills `ret` to the frame
   and keeps `freeSvc` in r12, ours the reverse (`ret` 10 uses over 306 insns, `freeSvc` 5 over 106). `(ret == 1) & (k

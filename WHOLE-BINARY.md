@@ -3145,6 +3145,12 @@ section 5 hold the earlier ones.
 - One callee-saved register holding 0 for every `= 0` store in a function, set before the first call, is a local
   `void *zero = 0;` used in those stores. Plain `= 0` stores rematerialize `mov #0` in each block under `-fno-gcse`
   (PSSBSSProcess BssSppcrd_WT_CB_RemoteFeaturesGet went from 64 to 9 halfwords).
+  When only the later `= 0` initializers (and an inlined helper's, past calls) use that register and the register
+  is a loop counter further down, the counter is declared `unsigned int i = 0;` between them: cse then takes its
+  longer-lived pseudo for the zero (PB_GcfMsgMgr_Event_VCardNewPhoneookEntryCB).
+- `cmp/hi` against 5 with `bf.s` to a call placed after a `cmp/eq #6; bt` to an out-of-line store is a
+  `switch (k) { case 0 ... 5: call; break; case 6: store; break; }`; `if (k < 6) ... else if (k == 6)` (either
+  order) puts the call or the store inline (PB_GcfMsgMgr_Call_DownloadCB).
 - A counted loop whose entry check stays separate from the bottom test is written `n > i`; `i < n` merges the
   entry check into the rotated bottom test (PSSBSSProcess, 0x08079000-0x080c7fff range).
 - Some cues from the PSSBSSProcess BssGap callbacks:
