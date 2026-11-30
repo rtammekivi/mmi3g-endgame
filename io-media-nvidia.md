@@ -944,6 +944,12 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   `FsFile`'s base init only matches with `const int order` set by a mem-initializer, `FsMem`'s only with a plain
   assignment. Left in asm: `FsFile::Seek` 0x8182c00, the base and `FsMem` D1/D0 at 0x8183000..0x8183060, and the
   catch-block user 0x8180140..0x8180a80.
+- Parked in `park/`: `nv_udf_vds.cc` (`FUN_0817fe60`, CNvUdf volume descriptor scan, `try`/`catch (int)`): the
+  frame, jump table and blocks match with a `goto` loop (a `for` hoists `&file` and adds four fewer slots), `case
+  1..4, 7` labels, return statements and `__builtin_expect` on the AVDP test. Left: the `have_pd` test reuses the
+  `r15+64` base of the `have_lvd` test (`@(12,r3)`) where the original reloads it as `mov #76,r0; @(r0,r15)`, as if
+  the test were a jump target, and the block before uses r3 for that base instead of r2. Unused labels, nested `if`s,
+  `do`/`while`, `&&`/`||` forms and `__builtin_expect` on either test don't change it.
 - Parked in `park/`: `nv_fs_bits_get_b.cc` (0x8181a20: after the refill `b`/`avail` in r1/r11 instead of r11/r1;
   block order, `__builtin_expect`, temporaries and `*const` don't move them), `nv_fs_file_advance.cc` (0x8182ea0:
   the `got = 0` store and the `&pos` spill swap places).
