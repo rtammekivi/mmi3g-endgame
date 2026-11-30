@@ -1014,6 +1014,10 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   keeps inline is `__builtin_expect(r < 0, 1)`. The forwarders are in `nv_dev_fwd<id>.cc`, one source per run of
   matched neighbours; the hidden `return 0` functions at 0x8188140 and 0x818b360 are in them, 0x8188960 waits for its
   SjLj neighbours.
+- Parked: `FUN_0818a620` (`park/nv_dev_fwd27.cc`, id 27, `NvPtr` at +0x3e0, `->ctl(a, 0, 1, 0x4650, 0)`): all but
+  the argument setup matches; the original loads `a` with `mov #68,r0; @(r0,r15)` and shares one `mov #1,r7` with
+  the call-site store, ours goes through a `r15+64` base and loads 1 twice. Locals, `const`, `bool`/`long long`
+  argument types and an explicit `operator->()` don't move it.
 - `FUN_0818b4c0` (id 37, `iface->get(a, &v)`, `*out = v`): the original keeps the result in a frame slot (88-byte frame),
   ours returns through r1 (84); `park/nv_dev_fwd37.cc`.
 - Parked: `FUN_0818bac0`/`FUN_0818bce0` (`park/nv_dvd_vinfo.cc`, DVD video attributes: `mode` and the `v_format` address
@@ -1113,7 +1117,11 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   0x82bad2c, 0x8379450) bind as `.set name, 0x...` symbols, which allocate differently from `(T *)0x...` casts.
 - Parked in `park/`: `nv_h264p_pps.cc`
   (`FUN_081cf4a0`: two loop register pairs), `nv_h264p_ev_picture.cc` (`FUN_081d3fe0`: `bufs` load order),
-  `nv_h264p_getnbr.cc` (0x81d3a60: non-AFF neighbour registers),
+  `nv_h264p_getnbr.cc` (0x81d3a60: non-AFF neighbour registers), `nv_h264p_luma_nbr.cc` (0x81d3760, 4x4 luma
+  neighbours: 640 bytes against 672; the original cross-jumps the `*blkb = blk + 10` tails of the x-only and
+  corner non-AFF arms, reload gives ours different registers there so they stay apart and sched2 hoists the
+  `blkb` loads; `x`/`y` locals with table rereads in the AFF call arguments and a `ctx` pointer per arm, declared
+  after the first store, fixed the rest of the shape),
   `nv_h264p_mbpart.cc` (`FUN_081d11e0`: original recomputes `c+64` and keeps an `exts.w`),
   `nv_h264_cabac_init_one.cc`
   (`FUN_081d98e0`: clip constant 1 shares the result register), `nv_h264_cabac_decision.cc` (`FUN_081d99c0`: one more
