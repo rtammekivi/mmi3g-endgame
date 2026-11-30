@@ -28,6 +28,12 @@ fetch zlib-1.2.3 https://zlib.net/fossils/zlib-1.2.3.tar.gz \
     1795c7d067a43174113fdf03447532f373e1c6c57c08d61d9e4e9be5e244b05e
 fetch jpeg-6b https://www.ijg.org/files/jpegsrc.v6b.tar.gz \
     75c3ec241e9996504fe02a9ed4d12f16b74ade713972f3db9e65ce95cd27e35d
+fetch libpng-1.2.5 https://download.sourceforge.net/libpng/libpng-1.2.5.tar.gz \
+    e28e625d187dbfe51f49b6663ca412cb134da0afbdc332eb4f663855effc846c
+pngsec=$root/.cache/src/libpng-1.2.5-all-patches.txt
+[ -f "$pngsec" ] || curl -sSfL -o "$pngsec" \
+    https://downloads.sourceforge.net/project/libpng/OldFiles/libpng-stable/1.2.5and-older-sec-patchs/libpng-1.2.5-all-patches.txt
+echo "124f70df2da63b03718132ee25c07dd09b8d67277983226744213977197bb84d  $pngsec" | sha256sum -c --quiet
 
 rm -rf "$out"
 mkdir -p "$out/units"
@@ -91,10 +97,48 @@ for g in 1 2 3 4; do
     eval "names=(\"\${jpeg$g[@]}\")"
     { printf 'jpeg%s' "$g"; printf ' jpeg/%s.o' "${names[@]}"; echo; } >> members.txt
 done
+psrc=$out/libpng-1.2.5
+cp -r "$root/.cache/libpng-1.2.5" "$psrc"
+patch -s -d "$psrc" -p1 < "$pngsec"
+patch -s -d "$psrc" -p1 < "$root/src/MMI3GApplication/libpng-1.2.5.patch"
+pngdefs=(-DPNG_SETJMP_NOT_SUPPORTED -DPNG_NO_STDIO -DPNG_NO_FLOATING_POINT_SUPPORTED -DPNG_NO_ASSEMBLER_CODE
+         -DPNG_NO_WRITE_WEIGHTED_FILTER -DPNG_NO_WRITE_ANCILLARY_CHUNKS -DPNG_NO_WRITE_TRANSFORMS)
+for f in USER_TRANSFORM hIST TEXT gAMA cHRM sRGB pHYs oFFs pCAL tIME sBIT SHIFT; do
+    pngdefs+=(-DPNG_NO_READ_$f -DPNG_NO_WRITE_$f)
+done
+for f in GAMMA BACKGROUND DITHER RGB_TO_GRAY INVERT PACKSWAP SWAP STRIP_ALPHA OPT_PLTE; do
+    pngdefs+=(-DPNG_NO_READ_$f)
+done
+png1=(png pngerror pngget pngmem pngpread pngread pngrio pngrtran pngrutil pngset pngtrans)
+png2=(pngwio pngwrite pngwtran pngwutil)
+pngzlib=$(awk '{printf " --redefine-sym=%s=FUN_%s", $1, $2}' "$root/layout/MMI3GApplication.pngzlib")
+mkdir -p png
+python3 -I "$root/tools/parkgen.py" "$ifs/mnt/ifs-root/usr/apps/MMI3GApplication" "$root/layout/MMI3GApplication.park" \
+    png/fw
+for name in "${png1[@]}" "${png2[@]}"; do
+    "$GCC_3_4_4/gcc/xgcc" -B"$GCC_3_4_4/gcc/" -m4a -ml -fno-leading-underscore -nostdinc -I"$inc" "${qnxdefs[@]}" \
+        -I"$psrc" -I"$zsrc" "${pngdefs[@]}" '-DNULL=((void*)0)' -Os -fno-regmove -fno-omit-frame-pointer \
+        -fno-delayed-branch -fno-strict-aliasing -ffunction-sections -fdata-sections $jpegsyms -S \
+        -o "png/$name.s" "$psrc/$name.c"
+    python3 -I "$root/tools/mergestr.py" "png/$name.s"
+    case $name in
+        png) python3 -I "$root/tools/extstr.py" "png/$name.s" 1.2.5 d_09779134 ;;
+        pngread|pngwutil) python3 -I "$root/tools/extstr.py" "png/$name.s" 1.2.3 d_0977e46c ;;
+    esac
+    python3 -I "$root/tools/splicefn.py" "png/$name.s" png/fw/park
+    "${as[@]}" --isa=sh4 -o "png/$name.o" "png/$name.s"
+    sh4-unknown-linux-gnu-objcopy $pngzlib "png/$name.o"
+    ln -sf "$out/png/$name.o" objs/
+done
+for g in 1 2; do
+    eval "names=(\"\${png$g[@]}\")"
+    { printf 'png%s' "$g"; printf ' png/%s.o' "${names[@]}"; echo; } >> members.txt
+done
 fi
 cp "$root/layout/MMI3GApplication.placement" placement.txt
 : > cobjects.txt
-{ cat "$root/layout/MMI3GApplication.extern"; awk '{print "FUN_" $2, $2}' "$root/layout/MMI3GApplication.jpegsyms"; } > extern.txt
+{ cat "$root/layout/MMI3GApplication.extern"; awk '{print "FUN_" $2, $2}' "$root/layout/MMI3GApplication.jpegsyms" \
+    "$root/layout/MMI3GApplication.pngzlib"; } > extern.txt
 : > cplace.txt
 : > splits.txt
 awk '$1=="export" {print $2}' "$link" | sort -u > exports.txt
@@ -176,9 +220,9 @@ shopt -s nullglob
 python3 -I "$root/tools/pss_alias.py" placement.txt extern.txt c/*.o | while read -r o args; do
     sh4-unknown-linux-gnu-objcopy $args "$o"
 done
-{ printf '%s\n' c/*.o zlib/*.o jpeg/*.o; awk '{print $2}' splits.txt; } | xargs sh4-unknown-linux-gnu-nm --defined-only |
+{ printf '%s\n' c/*.o zlib/*.o jpeg/*.o png/*.o; awk '{print $2}' splits.txt; } | xargs sh4-unknown-linux-gnu-nm --defined-only |
     awk 'NF==3 {print $3}' | sort -u > defined.txt
-{ printf '%s\n' c/*.o zlib/*.o jpeg/*.o; awk '{print $2}' splits.txt; } | xargs sh4-unknown-linux-gnu-nm -u |
+{ printf '%s\n' c/*.o zlib/*.o jpeg/*.o png/*.o; awk '{print $2}' splits.txt; } | xargs sh4-unknown-linux-gnu-nm -u |
     awk 'NF==2 {print $2}' | sort -u > undefined.txt
 sort -u extern.txt | awk 'NR==FNR {def[$1]=1; next} FILENAME=="undefined.txt" {und[$1]=1; next} ($1 in und) && !($1 in def)' \
     defined.txt undefined.txt - > need.txt

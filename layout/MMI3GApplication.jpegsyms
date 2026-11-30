@@ -2,3 +2,7 @@ memset 08a68268
 memcpy 08a6812a
 malloc 08b04b38
 free 08b03e10
+memcmp 08a68090
+strlen 08a69288
+strcpy 08a69328
+strncpy 08a69388
