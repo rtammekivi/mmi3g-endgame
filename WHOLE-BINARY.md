@@ -2236,6 +2236,8 @@ section 5 hold the earlier ones.
   presetting `ret = 11; if (busy == 0) { ret = 1; ...`. The same swap fixed `ret`/`o` register choice
   (obex_stop, obex_serverPut). With several nested tests, repeat `else ret = 1;` on each level rather than
   folding them into one `&&` (obex_serverRespond).
+- `a && b && x == K` with a parameter `x` folds the last two tests into a `negc`/`movt`/`tst`; the original's three
+  separate branches are `if (a && b) { if (x == K) ... }` (smlc_AuthStatus).
 - An `extu.w` into r0 near the end of a "void" function whose result only feeds byte stores means the function
   returns that value (obex_serverBody: `return len;`).
 - A u16 copied to another field and then widened (`extu.w r2,r9`, store of `r2`) is `o->a = o->b; ...
@@ -2443,6 +2445,12 @@ section 5 hold the earlier ones.
   `layout/PSSBSSProcess.bodies` says: the loads sit in what was taken for the previous literal pool. Look for the
   address passed as a callback (here 081d9348, a list-search comparator) and move the `F`/`R` lines to the real
   start.
+- Switch case code reached only through a `braf` table can be missing from `bodies` (taken as data, so the generated
+  asm has a hole after the dispatch): disassemble the table, take the case starts from `braf`'s PC + 4 plus each
+  halfword, and add `R` ranges for the cases with the literal pools left out (PB_GcfMsgMgr_Call_OpenCB).
+- A state constant the original sets in a call's delay slot (`jsr @r0; mov #4,r8`), where ours loads it ahead of the
+  arguments, is assigned after the call: `if (f(...) != 0) { ret = 5; state = 0; } else state = 4;`. reorg fills
+  the slot from the insn after the call. A case whose tail cross-jumps into another case's code fixes both.
 - When only two callee-saved registers are swapped (e.g. `ret` and a counter) and ref counts match, permute the
   declaration order of the initialized locals: pseudo numbers follow declaration order and break global-alloc ties,
   and a zero shared by several `= 0` initializers comes from whichever is declared first. A script over all orders is
@@ -2601,7 +2609,9 @@ section 5 hold the earlier ones.
 - Assert strings name the functions (`sap_checkParams(): ...`): read the strings around a function before naming it.
 - GCC 3.4 gives an enum type its own alias set. If the original schedules a load of one field above a store to
   another, where ours keeps source order, one of the two fields is an enum (`typedef enum {...} GCFError;`) rather
-  than `int`.
+  than `int`. The same holds for the initial stores of address-taken locals: where
+  sched2 places a test between two of them in the original and after them in ours, a later local is an enum, which
+  takes its store out of the output-dependence chain (`enum PbType pbType = 0;` in sPhonebook_LoadCachedPhonebooks).
 - An error assignment that branches past a later `if (error == OK)` check, straight into another error block, is jump
   threading. The check sits inside that error test's `else` (`if (t > OK) err = 3; else { ...; if (err == OK) ... }`),
   not after it. 2.95 `-O1` does not thread such a jump; a `bra` past the repeated test into its body there is
@@ -3350,6 +3360,25 @@ section 5 hold the earlier ones.
 - A call result moved into a callee-saved register just before the next call (`mov r0,r9` after a CRC, where ours
   keeps it in `r2`) is one variable assigned in several arms and across calls (`v = atoi(...); free(...); v =
   crc(v, ...)` and `v = crc(0, ...)` in the other arm) (same).
+- Two cases with the same body tested with separate `cmp/eq` (`cmp/eq #103; bt.s L; cmp/eq #104; bt L`) are two
+  case labels with their own, identical bodies that crossjumping merged; `case 103: case 104:` becomes a range test
+  (`add #-103; cmp/hi`) (obex_clientEvent). Case bodies are laid out in source order, so a byte jump table
+  (`mov.b @(r0,r2)`) in the original against a word table in ours means the big case comes last in the source
+  (obex_srvChEvent).
+- A store of a loaded byte followed by its `extu.b` and compare (`mov.b r1,@(r0,r3); extu.b r1,r1; cmp/eq r2,r1`)
+  is `e->f = ev->x; if (e->f == 0x80)`: cse reuses the stored register. A local (`x = ev->x; e->f = x;`) extends
+  before the store, and `if (ev->x == 0x80)` reloads it as a signed byte (`cmp/eq #-128`) (obex_srvChEvent).
+- `tst r0,r0; bt.s A; mov r0,r7` followed by `cmp/eq; movt r1; neg r1,r1; tst r1,r7; bf B` is
+  `if (r && len != x) r = 0; if (!r) A(); else B();` (bt_chL2Event).
+- One callee-saved zero register stored to both an out-parameter and a spilled loop counter (`mov #0,r9; mov.w
+  r9,@r5; mov.l r9,@(4,r14)`) is a local initialised to 0 and stored (`unsigned short n = 0; *len = n;`), the
+  register later being `n` (obapp_srvNext). A `bf` whose delay slot the original fills from the target (`bf.s L;
+  mov r3,r0`) and ours does not was `if (id != 0) { switch ... }` around the loop body, not `if (id == 0)
+  continue;` (same).
+- A fail path that computes the field address before the constant (`mov r12,r1; add #1,r1; mov #1,r2; mov.b
+  r2,@r1`, ours loads `#1` first) before a call is an inline helper `{ c->state = 1; release(c); }`; a parameter
+  copied into a second callee-saved register at a case entry (`mov r12,r11`) is an inlined helper's parameter too
+  (obex_clientEvent).
 
 ### QNX GCC 2.95 `-O1` (QNX MME code: mme-becker, iofs-pfs)
 

@@ -115,7 +115,7 @@ noted. Halfword and line counts are the size of the difference.
   outer-loop statement does not flip them, seven (32 refs) move `state` to r8. The flat form, non-`const`
   parameters, `while` loops, the mode check without `else`, the call in the condition and merging case 5 into
   `default` tried.
-- PB_GcfMsgMgr_Call_GetStorageTypesCB (08055c68, C in out/wip/pss-low17, sPhonebook_GetStorageTypes,
+- PB_GcfMsgMgr_Call_GetStorageTypesCB (08055c68, C in out/wip/pss-low18, sPhonebook_GetStorageTypes,
   sPhonebook_PhoneGetPhonebooks and sPhonebook_DAGetPhoneBooks inlined, `const` pb on all three): right size,
   register-insensitive 15 opcodes, all from `i = 0` of the storage loop. The original stores it after the support
   loop as `mov #0,r7; mov.l r7,@(r0,r14)` (index form, an output reload of the spilled `i`) and compares `r7`;
@@ -123,15 +123,12 @@ noted. Halfword and line counts are the size of the difference.
   ...)` gives the base form `mov.l r0,@(8,r7)` with a fresh zero for the compare (19 opcodes). `i = 0` before the
   support loop, `i = k = 0`, `while`, `do`/`while` with an entry test and `i` as the support loop counter (index
   form after the loop, but `i` in memory inside it) tried. `storageList` has to be `long *` or an enum pointer
-  so that the found loop's `storageList[i]` load is hoisted past the `int` stores.
-- PB_GcfMsgMgr_Call_OpenCB (08054278-08054a06, frame 136): sPhonebook_Open and sPhonebook_LoadCachedPhonebooks
-  inlined. `bodies` leaves the state machine's case code (0805443e-08054910, reached only through the `braf` table)
-  as data. `ctx` is spilled (frame + 120), `result` (frame + 116, for `PbResult_toStr(ret, &result)`) starts as
-  `PB_RESULT_SYSTEM_ERROR`, Open's `pAssignedPhone`/`pAddress`/`pService` are `ctx + 8`, `+ 0x88`, `+ 0x48`
-  (spilled to + 124..132), a 68-byte struct sits at frame + 0 and the GCFStrArray handles at + 68..84. The loop
-  reads as `do { if (Phonebook_GetControlMode(pb) != 0) { state = 0; ret = 3; ... } cur = state; state = 0;
-  switch (cur) { ten cases } } while (state != 0);`, case 1 being the `(i < 13) & (ret == 1)` data reset loops and
-  `state = (ret == 1) * 2`. Not started.
+  so that the found loop's `storageList[i]` load is hoisted past the `int` stores. In ours the `for` form's
+  `(set i 0)` gets its value reload in r0 and the base-form address in r7, and postreload turns the compare's
+  reload of `i` into `mov #0,r2`; the original's value in r7 with an `r0` index address looks like `i` copied from
+  another zero register. `i = 0; for (; ...)`, `while` with `i++` at the end, `i` declared in an inner block,
+  `int i`, `numStorages > i`, and `k = i = 0`, `found = i = 0`, `queried = i = 0`, `numPhonebooks = i = 0`
+  tried (15 to 31 opcodes).
 - sPhonebook_DownloadViaFBUSMultiple (080551dc, C in out/wip/pss-low16, sPhonebook_DownloadViaFBUS inlined with
   `const` parameters on both, its init `ret = 5; memset(&st, ...)` and `pbData = 0` just before `l2c = 0`): 730 of
   732 halfwords, register-insensitive 38 opcodes. The inner `ret` and `pbData` swap r10/r12, which leaves an
@@ -418,7 +415,10 @@ noted. Halfword and line counts are the size of the difference.
 - From an interrupted wave, C drafts in out/wip with no notes yet: sPhone_DummyCallback, ReadOperatorListCallback,
   ReadSubscriberNumberListCallback, SMS_ReadStoragesCallback, AbortCallback, GetPhonebooksCallback, GetWriteError,
   PeikerWriteFunc, PeikerWriteThread (19 halfwords), ReadPhonebookEntryCallback, AppendEvSignalQuality,
-  CradleSelfTestCallback, sPhone_GcfMsgMgr_Call_DiagOpenCB.
+  CradleSelfTestCallback.
+- sPhone_GcfMsgMgr_Call_DiagOpenCB (08135400, C in out/wip/pss-high14): 11 halfwords; in both GPhone_Execute paths
+  the `cmd.type = 79` store lands before the `p + 0xefc` base add instead of after it. All 120 orders of the five
+  stores around it leave 10 or more.
 - sPhone_AppendEvSignalQuality (08137278, 24 halfwords): the original copies `ev` (r5) to r2 and adds 20 and 21 to two
   copies for the rssi and ber loads; ours reuses r5 for +21. rssi/ber locals as signed char, char or int, a `sq[2]`
   array, load order and cse/scheduling flags tried.
@@ -1539,3 +1539,30 @@ noted. Halfword and line counts are the size of the difference.
   the `t` copy out of the prologue), `< 0` → `return 3` after `_dss_io_ctl`, the event local in the case 9 block, and
   `a = c->a` before the `x40` store. Statement orders for case 0, `x20 = 2` inside the helper, a helper on `r` and
   splitting the helper around the inner switch tried.
+- smlc_LoadItems (080d9ce8, C in out/wip/pss-mid16 with its `smlc.h`, 2 halfwords): needs `sess` at 0x38 as the
+  item list type (a union with another pointer type there blocks hoisting the list loads) and the inline node list at
+  `op + 0x18`. The two loops never advance (the original's bug); the link loop matches only as
+  `if (smlc.sess->next->next) for (p++; smlc.sess->next; p = p->next) p->next = p + 1;`. Left: the original copies the
+  malloc result into r2 for the `node.next` store and keeps `p` in r9, and in the default arm addresses `p->len` from
+  `p` (`mov r9,r2; add #32`), not from the `&p->type` register. A separate malloc local, `p = q` copies, `if`/`else`
+  for the switch and casts on the `len` store tried.
+- sml_TransportEvent (080b3794, C in out/wip/pss-mid16, ~200 halfwords): a `void *p` parameter with `s = p` declared
+  after the event local gives the prologue's two copies of `s` (r8, r11). Left: case 4 indexes the target table with
+  a zero register (`mov #0,r3`, then `shld` by 4) for `targets[0]` and keeps that block before the case. A loop over
+  the transports, an `int i = 0`, and storing `tgt` first tried.
+- sml_SetCredData (080d84d8, C in out/wip/pss-mid16 as a tail for `sml_auth.c`, ~49 ops): the basic-auth arm returns
+  through r1 (`ret` copied to r0 at one exit) while the md5 and plain arms set r0 directly, and keeps the malloc
+  result in r0 for `out.data`. A `ret` variable, a static (inline) helper for the basic arm and store orders tried.
+- smltObex_Event (080b4154, C in out/wip/pss-mid16, 51 halfwords): the OBEX client callback (`ev->obex - 52` is the
+  transport). Matching shape: case order 1, 7, 6, 2 (`down:`), 5, 3, 4, 8, an `r` variable with `if (r != 2)
+  smlt_Next(t)` after the switch, and case 4's else arm as `if (ev->rsp != 0x80) smlt_Next(t)`. Left: ours
+  cross-jumps the case 8 `sub == 3` sibcall epilogue into the `smlt_Next` one (a `bra`), the original keeps both. A
+  `switch (ev->sub)`, `if (r == 2) return`, int return types for the callees and different `obex` address forms
+  tried.
+- oppsrv_event (08210220, C in out/wip/pss-high14 with its `oppsrv.h`): the original keeps `ev` in r4 and copies p
+  and ev to r11/r13 for case 7 (an inlined put helper) and to r5 for case 1; ours keeps ev in r8 for the whole
+  function (p in r9), so most of it is a register shift. Inline helpers for cases 1 and 7, (p, ev) and (p, sub, ev)
+  signatures, a local name pointer and the sub test outside the inline don't change it.
+- GPhoneSms_UrcCpms (081a885c, C in out/wip/pss-high14): 36 halfwords, a register swap only: the original has
+  `line` in r10 and alt, the quoted-loop index and `done` in r11 (the `(` loop index in r8); ours swaps r10/r11 and
+  puts `done` in r8. One variable for alt/index/done, char types and the `cnt` forms don't change it.
