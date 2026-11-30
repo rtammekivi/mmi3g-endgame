@@ -1007,8 +1007,10 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   are explicit specializations with `__attribute__((nothrow))`, or extra SjLj regions appear. With `-nopad`, build.sh
   appends `.p2align 5` to each `.gnu.linkonce.t.*` section so the gaps between template functions are nop-filled.
 - Parked in `park/`: `nv_dvec_ucopy_item52.cc` (`FUN_081cb0c0`, 52-byte element copy: member-wise copy scheduling),
-  `nv_ps_demux_open.cc` (SjLj `FUN_081ce820`: store order, a 4-byte smaller frame, reader creation). The H.264 decoder
-  C2/C1 ctors and dtors (0x81cd4a0..0x81ce460) are left in asm.
+  `nv_ps_demux_open.cc` (SjLj `FUN_081ce820`: store order, a 4-byte smaller frame, reader creation),
+  `nv_ps_demux_ctor.cc` (C2/C1 0x81cd4a0/0x81cd8c0; its D2/D1/D0 are `nv_ps_demux_dtor.cc`: the first loop stores
+  `this+0x84` (state `obj`) every iteration from its own zero register; only a cast access to `bufs` keeps that store
+  in the loop, and then `obj`'s address is still `this+68+64` instead of `this+0x84`).
 
 ## H.264 bitstream parser and CABAC (0x81cecc0 on)
 
