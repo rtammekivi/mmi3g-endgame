@@ -269,6 +269,7 @@
 0809cfa0 src/io-media-nvidia/nv_capture_stats.cc
 0809d220 src/io-media-nvidia/nv_capture_set.c
 0809d420 src/io-media-nvidia/nv_stop_all.cc
+0809e240 src/io-media-nvidia/nv_surf_fourcc.cc
 0809f660 src/io-media-nvidia/nedl_worker_loop.cc
 0809f900 src/io-media-nvidia/nedl_worker_cmds.c
 080a01c0 src/io-media-nvidia/nv_capture_ctl.c
@@ -338,7 +339,13 @@
 080bad60 src/io-media-nvidia/ustr_replace.c
 080bb740 src/io-media-nvidia/ustr_assign_sub.c
 080bb7c0 src/io-media-nvidia/ustr_append_sub.c
+080bbbc0 src/io-media-nvidia/nv_err_text.cc
 080bbee0 src/io-media-nvidia/nv_set_format.cc .gcc_except_table=0837afe4
+080bd380 src/io-media-nvidia/ustr_rfind.cc
+080bde80 src/io-media-nvidia/nv_fmt_obj_get.cc
+080c1860 src/io-media-nvidia/nv_slot_val_set.cc
+080c2320 src/io-media-nvidia/nv_fmt_tcf.cc
+080c6f60 src/io-media-nvidia/nv_dvd_obj_get.cc
 080c7b00 src/io-media-nvidia/dvd_close.cc
 080c7d20 src/io-media-nvidia/dvd_drive_ops.cc
 080c81c0 src/io-media-nvidia/dvd_decrypt.cc

@@ -57,3 +57,46 @@ void nvma_object_term(nvma_obj *o)
     o->next = 0;
     o->prev = 0;
 }
+
+struct nvma_slot {
+    int a;
+    int b;
+    int c;
+    int d;
+};
+
+struct nvma_ctx {
+    char pad0[84];
+    int seq;
+    char pad1[0x30f - 88];
+    unsigned char used[256];
+    char pad2[0x410 - 0x30f - 256];
+    nvma_slot *slots;
+};
+
+int nvma_next_seq(nvma_ctx *c) __asm__("FUN_08152020");
+int nvma_next_seq(nvma_ctx *c)
+{
+    return c->seq++;
+}
+
+int nvma_slot_alloc(nvma_ctx *c) __asm__("FUN_08152040");
+int nvma_slot_alloc(nvma_ctx *c)
+{
+    int i;
+
+    for (i = 0; i < 256; i++) {
+        if (!c->used[i]) {
+            c->used[i] = 1;
+            c->slots[i].a = 0;
+            return i;
+        }
+    }
+    return -1;
+}
+
+void nvma_slot_free(nvma_ctx *c, int i) __asm__("FUN_081520a0");
+void nvma_slot_free(nvma_ctx *c, int i)
+{
+    c->used[i] = 0;
+}
