@@ -3438,10 +3438,12 @@
 081aee4c src/PSSBSSProcess/BssGap_CallDeviceTrustSetCB.c
 081aef38 src/PSSBSSProcess/BssGap_TimeoutRemoteNameSet.c
 081aef74 src/PSSBSSProcess/BssGap_ExecRemoteNameSet.c
+081af008 src/PSSBSSProcess/BssGap_CallRemoteNameSetCB.c
 081af1d0 src/PSSBSSProcess/BssGap_CodNames.c
 081af7dc src/PSSBSSProcess/BssGap_RespServiceListGet.c
 081afc24 src/PSSBSSProcess/BssGap_TimeoutServiceListGet.c
 081afc70 src/PSSBSSProcess/BssGap_ExecServiceListGet.c
+081afd48 src/PSSBSSProcess/BssGap_CallServiceListGetCB.c
 081aff58 src/PSSBSSProcess/BssGap_TimeoutServiceListQuery.c
 081aff98 src/PSSBSSProcess/BssGap_ExecServiceListQuery.c
 081b0034 src/PSSBSSProcess/BssGap_BusyServiceListQuery.c
@@ -3450,11 +3452,15 @@
 081b033c src/PSSBSSProcess/BssGap_GetServiceConnection.c
 081b0394 src/PSSBSSProcess/BssGap_TimeoutServiceConnect.c
 081b03dc src/PSSBSSProcess/BssGap_ExecRemoteNameGet.c
+081b0468 src/PSSBSSProcess/BssGap_CallServiceConnectedCB.c
 081b065c src/PSSBSSProcess/BssGap_TimeoutServiceDisconnect.c
 081b069c src/PSSBSSProcess/BssGap_TimeoutServiceReject.c
+081b06e0 src/PSSBSSProcess/BssGap_CallServiceRejectCB.c
 081b08bc src/PSSBSSProcess/BssGap_RespServiceRejectCB.c
 081b097c src/PSSBSSProcess/BssGap_TimeoutRadioStatusGet.c
 081b09bc src/PSSBSSProcess/BssGap_ExecRadioStatusGet.c
+081b0a54 src/PSSBSSProcess/BssGap_BusyRadioStatusGet.c
+081b0d30 src/PSSBSSProcess/BssGap_CallConnectionHistoryGetCB.c
 081b0ee8 src/PSSBSSProcess/BssGap_RespDatabaseStore.c
 081b0f4c src/PSSBSSProcess/BssGap_CallDatabaseStoreCB.c
 081b1034 src/PSSBSSProcess/BssGap_RespDatabaseDelete.c
@@ -3482,6 +3488,7 @@
 081b391c src/PSSBSSProcess/BssGap_EvntHciFatalError.c
 081b39c4 src/PSSBSSProcess/BssGap_HciFatalError.c
 081b39e4 src/PSSBSSProcess/BssGap_TimeoutPasskeyRequired.c
+081b3b04 src/PSSBSSProcess/BssGap_EvntServiceRequestError.c
 081b3c60 src/PSSBSSProcess/BssGap_DeviceListEventCB.c
 081b51b8 src/PSSBSSProcess/BssHfp_SendGCFResp.c
 081b523c src/PSSBSSProcess/BssHfp_SendFeaturesResp.c
