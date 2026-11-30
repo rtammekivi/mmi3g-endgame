@@ -619,6 +619,8 @@ the old-SDK one (test-dev-nvram, ipc-test).
      `uartOpen`, `busy` in `r13`). The setting asm must not be volatile, or it blocks `sched2` like a barrier.
      The same `busy` fixes a callee-saved register pushed but never used with no extra frame slot (the MCtrl
      GCF compose/decompose callbacks); pin it with `register int busy asm ("r11");` when it lands one too high.
+     Try a typed copy of the parameter first (`struct Resp *resp = pData;`, null test on `pData`, the rest on
+     `resp`): the copy's pseudo takes the register and is folded away later (sPB_PhoneGetSimStateV2's decompose).
      A use at the join just before the epilogue is the first insn at the branch target, so `dbr` can't steal the
      epilogue's `add #N,r14` into a `bra` slot (a `nop` instead). Put the use inside the last condition instead:
      `else if (({ int r_ = f(...); asm volatile ("" : : "r" (busy)); r_; }) != 0)` or
@@ -684,6 +686,13 @@ the old-SDK one (test-dev-nvram, ipc-test).
      loop.c hoisting an invariant load (`r->data[i]` read in the loop, not a local `p`; avctp_vendorRsp). `a | b` between two compares gives the
      `movt`/`or` pair in the original register order where `||` swaps them. A 5th parameter copied into a frame slot:
      declare it `const` in the definition.
+   - A value set in one arm and used after a later `if (ret == 1)` (the ObjectAccessCore `table = res[1]`) is live
+     from entry and spilled. When the original keeps it in the register that held the zero for the early zero
+     stores, it was zeroed first (`table = 0;` before the other `x = 0;` statements), so CSE stores its register.
+     If it still loses to a frame-address pseudo, add `asm ("" : : "r" (table));` uses: one at the end of the arm
+     that never sets it also stops crossjumping from merging that arm's call with the other error arm's
+     (ObjectAccessCore_OICmplx_*). A `ret` that loses its register to a loop counter by a few refs takes one
+     `asm ("" : : "r" (ret));` before the `return`, or `register int ret asm ("r11")` when one use is not enough.
    - `char buf[N] = "";` emits an N-byte `.rodata` initializer, while the original loaded the first byte from a shared
      empty string and memset the rest. Write it as `buf[0] = empty[0]; memset(buf + 1, 0, N - 1);` with `empty` an
      extern at the original address (sPhone_AppendEvSmsDeliver).
@@ -2058,7 +2067,8 @@ section 5 hold the earlier ones.
   address and misses a wrong split; the full build shows it as shifted symbols (PSSBSSProcess 08107594).
 - Flags tested as `(f >> 1) % 2` and cleared with `&= ~2` can be bitfields in the original: bitfield stores keep a
   later load of the flags word behind unrelated field stores, where masks on an `unsigned int` let sched1 hoist it
-  (GRemoteCtrl_Open).
+  (GRemoteCtrl_Open). When the test is a plain `and #4` but the following owner load stays behind the flags store,
+  set the bit through a bitfield in a union with the word and test the word (sPhonebook_PhoneCallList_EvntCB).
 - After an `ok` flag check, a `bf` with an empty delay slot followed by `bra <exit>; mov #0,r0`, where the next block
   starts with a call-address load, is the rest of the function wrapped in `if (ok != 0) { ... }`. `if (ok == 0) goto
   out;` gives the same code except that the first argument move gets hoisted into the `bf` slot, and `return 0`
