@@ -1186,6 +1186,13 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   (`FUN_0826b6a0`): the original keeps the result and loop counter apart (`mov r7,r1` at the loop exit); ours
   coalesces them. `nv_pci_sector.cc` (`FUN_0826c6a0`): the 0x7fffffff mask is loaded first in the original,
   after the array load in ours.
+- The `CHli` unit (0x826c740..0x826d500) is in C except its C2/C1 and `FUN_0826d020` (runs a button command
+  through a stack `CSprmProxy`). Parked `park/nv_hli_ctor.cc` (C2/C1, vtable 0x82c1000): the original stores the
+  two words at 0x308/0x30c first, ahead of the vptr and the owner; ours stores them after the six 8-byte
+  zeroings. Assigning them in the body, or the 8-byte words through an inline `clear()`, reorders the rest.
+- The ATS and DVD-Audio IFO classes (`CAtt_Srpt`, `CAott_Srpt`, `CAtsi`, `CAts_Pgcit`, `CAts_Pgci`, `CSappt`)
+  follow the `CTt_Srpt` pattern. In the `CAtt_Srpt`/`CAott_Srpt` loaders the entry stores keep the loop's
+  frame-slot loads behind them: the entry arrays sit in an anonymous union (alias set 0).
 - The D1/D0 run at 0x82797a0..0x827f980 are implicit destructors of the `CNvNetDirectory*Command` classes (base
   `INvNetDirectoryPacket`, a `basic_string<unsigned short>` at +4, an `INvSerializer`-derived member at +8),
   emitted as linkonce by explicitly instantiating a template that constructs the class (all virtuals inline, so

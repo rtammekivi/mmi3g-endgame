@@ -1532,8 +1532,31 @@
 0826b180 src/io-media-nvidia/nv_pgc_cell_vobu.cc
 0826b680 src/io-media-nvidia/nv_pgc_cell_type.cc
 0826be00 src/io-media-nvidia/nv_pgc_read_bytes.cc .gcc_except_table=0837f5c8
+0826c140 src/io-media-nvidia/nv_pgc_cell_pos.cc .gcc_except_table=0837f5f0
 0826c2c0 src/io-media-nvidia/nv_pci_ctor.cc .gcc_except_table=0837f604
 0826c620 src/io-media-nvidia/nv_pci_get.cc
+0826c700 src/io-media-nvidia/nv_pci_dtor.cc
+0826c800 src/io-media-nvidia/nv_hli_load.cc .gcc_except_table=0837f624
+0826ca80 src/io-media-nvidia/nv_hli_update.cc
+0826ccc0 src/io-media-nvidia/nv_hli_btn_hit.cc
+0826ce60 src/io-media-nvidia/nv_hli_btn_nav.cc
+0826d160 src/io-media-nvidia/nv_hli_btn_select.cc
+0826d500 src/io-media-nvidia/nv_dsi_ctor.cc .gcc_except_table=0837f63c
+0826d680 src/io-media-nvidia/nv_dsi_load.cc .gcc_except_table=0837f648
+0826da80 src/io-media-nvidia/nv_dsi_get.cc
+0826dd60 src/io-media-nvidia/nv_sappt.cc .gcc_except_table=0837f65c
+0826e1e0 src/io-media-nvidia/nv_sappt_elem.cc .gcc_except_table=0837f680
+0826e400 src/io-media-nvidia/nv_att_srpt.cc .gcc_except_table=0837f694
+0826e9c0 src/io-media-nvidia/nv_atsi.cc .gcc_except_table=0837f6bc
+0826ed20 src/io-media-nvidia/nv_ats_pgcit.cc .gcc_except_table=0837f6e0
+0826f120 src/io-media-nvidia/nv_ats_pgci_ctor.cc .gcc_except_table=0837f71c
+0826f2a0 src/io-media-nvidia/nv_ats_pgci_get.cc
+0826f660 src/io-media-nvidia/nv_ats_pgci_still.cc
+0826f8a0 src/io-media-nvidia/nv_ats_pgci_load.cc .gcc_except_table=0837f728
+0826fb20 src/io-media-nvidia/nv_ats_pgci_parts.cc .gcc_except_table=0837f73c
+08270000 src/io-media-nvidia/nv_ats_pgci_ent.cc .gcc_except_table=0837f78c
+082701e0 src/io-media-nvidia/nv_amgm_pgci_ut.cc .gcc_except_table=0837f7a0
+082703c0 src/io-media-nvidia/nv_amgi.cc .gcc_except_table=0837f7b4
 08294fc0 $GCC_3_3_QNX_SRC/gcc/libgcc2.c -gcc=q3.3 -libgcc -DL_lshrdi3
 08295020 $GCC_3_3_QNX_SRC/gcc/libgcc2.c -gcc=q3.3 -libgcc -DL_ashldi3
 08295080 $GCC_3_3_QNX_SRC/gcc/libgcc2.c -gcc=q3.3 -libgcc -DL_floatdisf
