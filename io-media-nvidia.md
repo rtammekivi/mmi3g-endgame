@@ -1295,10 +1295,34 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   second base's, `ops` wrapped in a struct, stores through a `pmf *` local (538), clearing `ops[15]` first, the
   `.f`/`.a` words written through a `he_op` view with the `.a` store moved later (326-570, the struct stores change
   every alias set), and a 480-variant hill-climb over the body's statement order). Six large decode functions are left in asm.
-- The asm at 0x8286820..0x82870c0 and 0x8287a20..0x828b320 is the `ddsp_c` decoder's own code: the `ops` members
-  the constructor stores (0x8287a20, 0x8287aa0, 0x8287c20, ...) and helpers called from its decode functions. The
-  8x8 intra prediction between them is `nv_pred8.cc` (free functions taking the context first, edge array `e[25]`:
-  left reversed at 0..7, corner at 8, top at 9..24).
+- The asm at 0x8288860..0x828b320 is the `ddsp_c` decoder's own code: `ops` members the constructor stores and
+  helpers called from its decode functions. The `ops[16..29]` members before it are the 4x4 intra prediction,
+  `nv_pred4.cc` and `nv_pred4_horizontal_up.cc` (free functions taking the context first). The top row is read
+  through `int n = -stride` (`s[n + k]`), the left column through `o = -1; o += stride`, and the DC sum adds the
+  left values last to first; the angular modes build `unsigned char e[]` (left reversed, corner, top) and some
+  write each tap sum right to left (`e[8] + 2 * e[7] + e[6]`).
+- Parked `park/nv_pred4_vertical_left4.cc` (0x8288320, vertical-left without the top right): the original shifts
+  every `>> 1` logically, which takes `unsigned` taps; left is the `d + 6` address register (r2 in the original,
+  r1 reused in ours). Ruled out: statement and chain orders (all 720 of the tail), tap types, `3 * t3`.
+- `nv_pred16.cc` is the 16x16 intra prediction switch and its modes but the plane (0x82884c0..0x8288760); a
+  `dc = 128` variable gives the `mov.w` 128. Parked `park/nv_pred16_plane.cc` (0x8288760): with the `nv_clamp`
+  helper only the pixel loop's `x` counter and row accumulator swap r3/r6, and the row step comes after the
+  `cc` add in ours; term orders in `p` don't change it.
+- `nv_weighted_pred.cc` is the one-reference weighted prediction (0x8288f80, 8-byte rows from `y0`). Parked
+  `park/nv_weighted_pred_bi.cc` (the two-reference one, 0x8289080): left are the `logwd + 1` add scheduled ahead
+  of the row count and `o0` loaded into r3 (r1), and the average branch's registers. Ruled out: `o0`/`o1` and
+  shift spellings, a shift variable, `logwd++`.
+- `nv_qpel_avg.cc`, `nv_qpel_avg_h2.cc` and `nv_qpel_avg_v2.cc` are the `ops` members that call the 6-tap
+  filters at 0x828aa60/0x828ad60 (still in asm) with two `int` out-parameters and average the result with one of
+  them clamped. The callee's result is kept `unsigned` (logical `shlr`); the rounded value goes in a variable
+  before the inline clamp, or the popped argument block comes first (`add #20,r15` ahead of the load). The 8x8 intra prediction
+  before them is `nv_pred8.cc` (free functions taking the context first, edge array `e[25]`: left reversed at 0..7,
+  corner at 8, top at 9..24), the chroma one `nv_pred_chroma.cc` (a mode switch with `case 4` first, then one
+  function per mode). A DC sum shifted with `shad` rather than `shlr` is a variable assigned twice (`sum = left;
+  sum = sum + top...`), and `t = s - stride` declared after the left sum keeps `s - stride` out of the prologue.
+- Parked `park/nv_pred_chroma_plane.cc` (chroma plane, 0x8286fc0): left are the inner loop's `x` counter and the
+  clamped value swapped between r3 and r6 (global alloc, no renames there). Ruled out: clamp spellings (`?:`
+  orders, `if`s, a helper, an `unsigned char` temporary), `x`/`p` declaration and type, a row pointer, term order.
 
 ## Connection transfer and network fetch (0x8246000 on)
 
