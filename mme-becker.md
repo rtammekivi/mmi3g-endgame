@@ -223,15 +223,6 @@ cobjects. "N/M off" counts differing halfwords of the function's M.
   `bra` (338 off). `volatile done` gives `negc`; if/else into an `rc`, `?:` with typed constants, `!!`, `&& 1`
   and `d == NULL && done` fold or change the frame. A separate `size_t sz`/`_Uintptrt` statement for the
   `_DEXTRA_NEXT` sum breaks the loop's registers much more.
-- mss_audiocd_init (08173800, 14/240 off; `mss_audiocd.c` starts at 081739e0): matched so far are the `while (node)`
-  loop with `if (s == NULL) return 1;` (a `break` lets expand_end_loop rotate memset/malloc into the exit test),
-  `strlen(p) >= strlen("Slot-")` then `p += strlen("Slot-")`, `audiocd_slots = last = s;` and `name = s->graph =
-  strdup(value)` passed to the log. Left: the original passes graph as `mov r0,r1; mov.l r1,@(8,r15)` with the strdup
-  result kept in r0; ours stores r0 directly (43 off) or keeps it in r8 (14 off). `*&s->graph`, `((char **)s)[2]`, a
-  block-local `g` and `name = strdup; s->graph = name` did not reproduce it. Every form without `name` (a fresh
-  function-level local in any assignment order, `s->graph` with casts, `+ 0`, `&*` or `&[0]`, `(name = s->graph)`
-  in the argument) stores r0 directly; that halfword less moves the SH branch trampoline at the top, hence the 43
-  off. `name = s->graph` after `s->next = NULL` still keeps it in r8.
 - browse_path (08180340, between `browse.c` and `browse_getbid.c`; `src/mme-becker/near/browse_path.c` is the whole TU 0817f820-08181020):
   the token loop is `if (rc == 1) bid = newbid; else if (rc == 0) { insert } else { log 538; goto out; }`, which
   puts the insert before the 538 log. With `volatile parent` it is 40 off: path and rc swap registers (original rc

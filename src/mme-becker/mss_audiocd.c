@@ -41,6 +41,10 @@ struct mss {
 
 extern struct audiocd_slot *audiocd_slots __asm__("d_0822b900");
 
+void *xml_get_child(void *node);
+void *xml_get_next_sibling(void *node);
+const char *xml_get_node_name(void *node);
+int xml_get_node_value_string(void *node, const char *name, char *buf, int *len);
 int audiocd_trackinfo_get(const char *path, struct audiocd_trackinfo *ti, int flags);
 int qdb_rows(void *res);
 int qdb_freeresult(void *res);
@@ -50,6 +54,60 @@ int mmpl_folders_set_synced(void **db, uint64_t msid, int synced, int recursive,
 
 const char *audiocd_graph_get(int type, int slottype) __asm__("FUN_08173dc0");
 int mss_audiocd_unused(void) __asm__("FUN_08173e20");
+
+int mss_audiocd_init(void)
+{
+    char path[200];
+    char value[100];
+    int len;
+    void *node;
+    struct audiocd_slot *s;
+    struct audiocd_slot *last;
+    const char *name;
+    char *p;
+
+    len = 0;
+    last = audiocd_slots;
+    sprintf(path, "RendererOverride/Storage-%d", 1);
+    node = conf_get_element(path);
+    if (node != NULL) {
+        node = xml_get_child(node);
+        while (node != NULL) {
+            memset(value, 0, 100);
+            len = 100;
+            s = malloc(12);
+            if (s == NULL)
+                return 1;
+            name = xml_get_node_name(node);
+            xml_get_node_value_string(node, NULL, value, &len);
+            if (name != NULL && value[0] != '\0') {
+                p = strstr(name, "Slot-");
+                if (p != NULL && strlen(p) >= strlen("Slot-")) {
+                    p += strlen("Slot-");
+                    s->slottype = atoi(p);
+                }
+                if (s->slottype != 0) {
+                    s->graph = strdup(value);
+                    do {
+                        s->next = NULL;
+                    } while (0);
+                    if (verbose > 1)
+                        MME_LOG(5, "mss_audiocd_init", 80, 2, "MSS Audio CD Slottype %d, graph: %s", s->slottype, s->graph);
+                    if (last != NULL) {
+                        last->next = s;
+                        last = s;
+                    } else {
+                        audiocd_slots = last = s;
+                    }
+                } else
+                    free(s);
+            } else
+                free(s);
+            node = xml_get_next_sibling(node);
+        }
+    }
+    return 1;
+}
 
 int mss_audiocd_iswritable(void)
 {
