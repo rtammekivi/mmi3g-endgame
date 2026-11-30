@@ -3245,6 +3245,7 @@
 0818a84c src/PSSBSSProcess/SieHfp_UrcRing.c
 0818a868 src/PSSBSSProcess/SieHfp_Create.c
 0818ad40 src/PSSBSSProcess/SieHfp_Destroy.c
+0818af50 src/PSSBSSProcess/SieHfp_Process.c
 0818b3d8 src/PSSBSSProcess/Hfp15_GetInterface.c
 0818b404 src/PSSBSSProcess/Hfp15_MapLookup.c
 0818b430 src/PSSBSSProcess/Hfp15_IndCall.c
