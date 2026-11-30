@@ -4038,6 +4038,12 @@ and its choices say what the source was.
 - A function-local that is only addressed by an inlined `push_back(const T &)` was a temporary,
   `v.push_back(br.Read(8))`, not a named local. The temporary is put into memory after the SjLj function
   context, above it on the stack, and a named local below it (`nv_desc_telephone.cc`).
+- A retry loop that recomputes its big-offset addresses on every pass, where `for (;;)` hoists them into spilled
+  registers, was a label and a `goto` back edge. Loop optimization only handles loops it recognizes
+  (`nv_spu_ent_lock.cc`).
+- A load scheduled above a store to a sibling field of the same object needs both to be fields of one struct.
+  Reaching the far fields through a cast to a second overlay struct blocks the field-based disambiguation
+  (`nv_spu_feed.cc`).
 
 ## 9. Changing a function in a binary that is still partly asm
 
