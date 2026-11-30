@@ -4141,6 +4141,14 @@ and its choices say what the source was.
   its callers bind to libstdc++'s copy through a new PLT slot and the image grows. A `.set` to `FUN_x` needs a
   `FUN_x` symbol (asm unit or renamed linkonce); a function already in C under its mangled name is reached by that
   name ("FUN_x is not in a unit").
+- Runs of library template code are found fastest by compiling candidate instantiations (`erase`, `_M_insert_aux`,
+  `_M_fill_insert`, the uninitialized helpers, over element types of the right size) and comparing each with every
+  asm function of similar size. Every class type gets `__false_type` from 3.3's `__type_traits`, so POD-struct
+  vectors use the element-wise loops (`vec16_vec12_ops.cc`, `nv_netdir_vec_helpers.cc`).
+- A table in a run of template LSDAs that no code points at belongs to a linkonce copy that lost the link to another
+  object's: instantiate it in its place and drop its code with `-linkonce=` so the table stays
+  (`nv_netdir_vec_helpers.cc`). `-linkonce=name=FUN_x` renames only the definition: a kept function called by
+  another in the same object keeps its mangled name and gets `.global FUN_x` / `.set FUN_x, name` instead.
 - A member destructor inlined into the enclosing destructor while out-of-line D2/D1 copies sit in `.text` is an inline
   destructor in the class; the copies are plain functions calling `p->~T()` (`nv_es_info.cc`).
 - To keep a derived class's vtable in asm while defining its overrides, declare an undefined `virtual void key();`
