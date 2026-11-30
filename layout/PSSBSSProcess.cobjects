@@ -453,6 +453,7 @@
 08085150 src/PSSBSSProcess/DD_BssIrmcDisconnect_Call.c
 08085234 src/PSSBSSProcess/sDD_BssIrmcDisconnect_callDataComposeFunc.c
 08085290 src/PSSBSSProcess/sDD_BssIrmcDisconnect_respDataDecompFunc.c
+080852ec src/PSSBSSProcess/DD_DAOpen_Call.c
 08085470 src/PSSBSSProcess/sDD_DAOpen_CallDataComposeFunc.c
 0808553c src/PSSBSSProcess/sDD_DAOpen_respDataDecompFunc.c
 080855c0 src/PSSBSSProcess/DD_DAClose_Call.c
@@ -463,6 +464,7 @@
 08085a78 src/PSSBSSProcess/sDD_DASetEventDest_respDataDecompFunc.c
 08085afc src/PSSBSSProcess/DD_DmlMgrGetDeviceProperties_Call.c
 08085bf8 src/PSSBSSProcess/sDD_DmlMgrGetDeviceProperties_callDataComposeFunc.c
+08085d5c src/PSSBSSProcess/DD_DASelectModel_Call.c
 08085ed0 src/PSSBSSProcess/sDD_DASelectModel_callDataComposeFunc.c
 08085f80 src/PSSBSSProcess/sDD_DASelectModel_respDataDecompFunc.c
 08086004 src/PSSBSSProcess/DD_DADisconnect_Call.c
@@ -481,6 +483,7 @@
 08086864 src/PSSBSSProcess/sDD_BssFbusDisconnect_respDataDecompFunc.c
 080868c0 src/PSSBSSProcess/DD_DAPhoneBookCancel_Call.c
 080869dc src/PSSBSSProcess/sDD_PhoneBookCancel_respDataDecompFunc.c
+08086a30 src/PSSBSSProcess/DD_DAGetPhonebookInfo_Call.c
 08086bbc src/PSSBSSProcess/sDD_DAGetPhonebookInfo_CallDataComposeFunc.c
 08086c8c src/PSSBSSProcess/sDD_DAGetPhonebookInfo_respDataDecompFunc.c
 08086de0 src/PSSBSSProcess/DD_DAGetSystemStatus_Call.c
@@ -559,6 +562,7 @@
 0808b518 src/PSSBSSProcess/sDeviceData_PhoneSimState_EvntCB.c
 0808b62c src/PSSBSSProcess/sDeviceData_PhoneLockState_EvntCB.c
 0808b710 src/PSSBSSProcess/sDeviceData_Startup_EvntCB.c
+0808b7a8 src/PSSBSSProcess/DD_PhoneDownloadDeviceData_Call.c
 0808c068 src/PSSBSSProcess/sDeviceData_BssFbusDisconnected_EvntCB.c
 0808c14c src/PSSBSSProcess/sDeviceData_BssIrmcDisconnected_EvntCB.c
 0808c5c0 src/PSSBSSProcess/sDeviceData_BssPbapDisconnected_EvntCB.c
@@ -679,6 +683,7 @@
 0809c200 src/PSSBSSProcess/sVCardDyn_ClearMsgQueue.c
 0809d1e4 src/PSSBSSProcess/VCardDyn_GcfMsgMgr_Call_SendCB.c
 0809d450 src/PSSBSSProcess/VCardDyn_EvtObjectAccessOpenedCB.c
+0809e7d8 src/PSSBSSProcess/VCard_DASetEventDestination_Call.c
 0809e920 src/PSSBSSProcess/sVCardDyn_DASetEventDest_callDataCompFunc.c
 0809e97c src/PSSBSSProcess/sVCardDyn_DASetEventDest_respDataDecompFunc.c
 0809eb68 src/PSSBSSProcess/sVCardDyn_DAOpen_callDataCompFunc.c
