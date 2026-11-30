@@ -34,4 +34,5 @@ struct nv_tab {
     int Free(int i);
     int Alloc(const char *name, int *out);
     int Set(int i, int k, const char *str);
+    int Resize(int i, int n);
 };
