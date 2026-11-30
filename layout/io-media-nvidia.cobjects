@@ -1385,6 +1385,7 @@
 0825ba80 src/io-media-nvidia/nv_vb_vcall.cc
 082607e0 src/io-media-nvidia/nv_sprm_regs.cc
 082618c0 src/io-media-nvidia/nv_sprm_proxy.cc
+0826a7a0 src/io-media-nvidia/nv_pgc_info.cc
 08294fc0 $GCC_3_3_QNX_SRC/gcc/libgcc2.c -gcc=q3.3 -libgcc -DL_lshrdi3
 08295020 $GCC_3_3_QNX_SRC/gcc/libgcc2.c -gcc=q3.3 -libgcc -DL_ashldi3
 08295080 $GCC_3_3_QNX_SRC/gcc/libgcc2.c -gcc=q3.3 -libgcc -DL_floatdisf
