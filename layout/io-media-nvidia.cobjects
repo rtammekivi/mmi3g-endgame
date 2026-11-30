@@ -1791,6 +1791,7 @@
 082703c0 src/io-media-nvidia/nv_amgi.cc .gcc_except_table=0837f7b4
 08270820 src/io-media-nvidia/mp4_od_update.c
 08270ce0 src/io-media-nvidia/mp4_od_default_desc.cc
+08272000 src/io-media-nvidia/txt_parser_add_name.cc .gcc_except_table=0837f818
 08272bc0 src/io-media-nvidia/txt_parser_events_d1.cc
 08272be0 src/io-media-nvidia/strw_vec_insert_aux.cc
 08273260 src/io-media-nvidia/strw_vec_ucopy.cc
