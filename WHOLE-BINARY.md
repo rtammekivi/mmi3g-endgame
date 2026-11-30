@@ -4059,6 +4059,21 @@ and its choices say what the source was.
   firmware copies by declaring explicit specializations and `.set`ting their mangled names: the object then emits
   neither the template code nor its LSDA. The same works for an inline callee the original calls out of line,
   e.g. a temporary's `~basic_string()` (`nv_netdir_find_first.cc`).
+- A class with a virtual base whose overrides are followed, after all of the unit's `.text`, by a run of virtual
+  thunks (`this += vptr[-12 - 4 * slot]`, then a jump) is one object: the thunks are the linkonce copies made with
+  each override and come out in the same order. With the destructor declared and left undefined (the key function),
+  nothing else is linkonce, so no `-linkonce=` is needed; `.set` each `FUN_` thunk name to its
+  `_ZTv0_n<12 + 4 * slot>_...` symbol. A base parameter the overrides pass on (`r5`..`r7` kept across the checks)
+  is part of the base signature even when the base ignores it (`nv_uop_audio.cc`, `nv_uop_video.cc`).
+- Guard functions with two checks (`if (!a) return E1; if (!b) return E2; return f();`) whose `E1` block loads its
+  constant and jumps into the `E2` block's epilogue: `if (__builtin_expect(a, 1)) { if (__builtin_expect(b, 1))
+  return f(); return E2; } return E1;`. The flat `if`s, with or without `__builtin_expect`, let ifcvt load the
+  constants into `r0` ahead of the branches (`nv_uop_video.cc`).
+- A `switch` of `return`s whose out-of-range test (`mov #0,r0; bt`) jumps to one case's `rts` instead of the last:
+  that case is written last in the source, whatever its place in the jump table (`CUopVideo::mask`).
+- A function address loaded into a call-saved register at the start of its statement, ahead of the virtual calls
+  that compute its argument (`mov.l f,r11` before `title()->disc()`), is an `int` callee whose value is dropped; a
+  `void` one is loaded after them into a scratch register (`nv_uop_audio.cc`).
 
 ## 9. Changing a function in a binary that is still partly asm
 

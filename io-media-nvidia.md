@@ -1401,8 +1401,8 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   with slots `Serialize`, `Deserialize`, `GetType`, D1, D0 and a `CNvBinarySerializer` member last, whose put/get
   calls are direct (`__asm__` names). The objects keep the vtables in asm with a dummy `key()` declared first in
   each class: a derived class's new virtuals go after the inherited slots, so the layout stays.
-- `nv_netfile_cmd.cc` covers 0x8283c20..0x8284ec0. Left in asm: `CNvNetFileOpenCommand` (0x82830e0..0x8283c20,
-  string member) and the linkonce tail (Close, Flush and `INvNetFilePacket` D1/D0, 0x8284ec0..0x8284fc0).
+- `nv_netfile_cmd.cc` covers 0x8283c20..0x8284ec0, `nv_netfile_cmd_dtor.cc` its linkonce tail (Close, Flush and
+  `INvNetFilePacket` D1/D0). Left in asm: `CNvNetFileOpenCommand` (0x82830e0..0x8283c20, string member).
 - Netdir `.text` in C: 0x8276560..0x8276aa0 and 0x8277b40..0x82797a0. Packets with vectors use the real
   `std::vector`/`std::basic_string<unsigned short>` (`nv_netdir_shared_folder.cc`, `nv_netdir_find_first.cc`): the
   out-of-line `_M_fill_insert`/`erase` (and `_Rep::_M_destroy`, `throw()`) are declared explicit specializations
