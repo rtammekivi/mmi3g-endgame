@@ -383,6 +383,7 @@
 080bda60 src/io-media-nvidia/str_vec_uninit_copy_vec.cc .gcc_except_table=0837b05c
 080bdca0 src/io-media-nvidia/str_vec_erase.cc .gcc_except_table=0837b082
 080bde80 src/io-media-nvidia/nv_fmt_obj_get.cc
+080bdee0 src/io-media-nvidia/nv_diag_ctor.cc .gcc_except_table=0837b0a0
 080c10e0 src/io-media-nvidia/nv_tab_alloc.cc .gcc_except_table=0837b147
 080c1260 src/io-media-nvidia/nv_tab_free.cc .gcc_except_table=0837b14d
 080c1380 src/io-media-nvidia/nv_tab_resize.cc .gcc_except_table=0837b154
