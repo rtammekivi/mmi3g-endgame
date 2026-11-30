@@ -158,6 +158,7 @@
 0811f880 src/mme-becker/gracenote_load_classical_config.c .rodata=081f9f18 -gcc=2.95 -qnx -O1 -fno-function-cse -fno-delayed-branch
 0811fb00 src/mme-becker/gracenote_genre_is_classical.c -gcc=2.95 -qnx -O1 -fno-function-cse -fno-delayed-branch
 0811fb80 src/mme-becker/gracenote_getRating.c -gcc=2.95 -qnx -O1 -fno-function-cse -fno-delayed-branch
+0811fbc0 src/mme-becker/gracenote_init.c .rodata=081fa068 -gcc=2.95 -qnx -O1 -fno-function-cse -fno-delayed-branch
 0811fea0 src/mme-becker/gracenote_dolookup.c .rodata=081fa17c -gcc=2.95 -qnx -O1 -fno-function-cse -fno-delayed-branch
 08120ce0 src/mme-becker/gracenote_updateMediastoreMetaData.c .rodata=081fa458 -gcc=2.95 -qnx -O1 -fno-function-cse -fno-delayed-branch
 08153780 src/mme-becker/otp.c -gcc=2.95 -qnx -O -fno-delayed-branch -fcall-used-pr
@@ -189,7 +190,7 @@
 08171340 src/mme-becker/db_list_delete.c .rodata=08200ca0 -gcc=2.95 -qnx -O1 -fno-function-cse -fno-delayed-branch
 08171780 src/mme-becker/folder_has_changed.c .rodata=08200eb8 -gcc=2.95 -qnx -O1 -fno-function-cse -fno-delayed-branch
 08173620 src/mme-becker/mss_bfsrecurse_folder_trim.c .rodata=0820131c -gcc=2.95 -qnx -O1 -fno-function-cse -fno-delayed-branch
-081739e0 src/mme-becker/mss_audiocd.c .rodata=0820145c -gcc=2.95 -qnx -O1 -fno-function-cse -fno-delayed-branch
+08173800 src/mme-becker/mss_audiocd.c .rodata=08201400 -gcc=2.95 -qnx -O1 -fno-function-cse -fno-delayed-branch
 08173e40 src/mme-becker/mss_dvdvideo.c .rodata=082015c0 -gcc=2.95 -qnx -O1 -fno-function-cse -fno-delayed-branch
 08174320 src/mme-becker/mss_dvdaudio.c .rodata=082017ac -gcc=2.95 -qnx -O1 -fno-function-cse -fno-delayed-branch
 08174720 src/mme-becker/mss_vcd.c .rodata=082018b8 -gcc=2.95 -qnx -O1 -fno-function-cse -fno-delayed-branch
