@@ -3249,6 +3249,7 @@
 0818a84c src/PSSBSSProcess/SieHfp_UrcRing.c
 0818a868 src/PSSBSSProcess/SieHfp_Create.c
 0818ad40 src/PSSBSSProcess/SieHfp_Destroy.c
+0818af50 src/PSSBSSProcess/SieHfp_Process.c
 0818b3d8 src/PSSBSSProcess/Hfp15_GetInterface.c
 0818b404 src/PSSBSSProcess/Hfp15_MapLookup.c
 0818b430 src/PSSBSSProcess/Hfp15_IndCall.c
@@ -3321,6 +3322,7 @@
 0818d564 src/PSSBSSProcess/Hfp15_UrcRing.c
 0818d580 src/PSSBSSProcess/Hfp15_Create.c
 0818da24 src/PSSBSSProcess/Hfp15_Destroy.c
+0818dbfc src/PSSBSSProcess/Hfp15_Process.c
 0818dfe0 src/PSSBSSProcess/MotV3Hfp_GetInterface.c
 0818e00c src/PSSBSSProcess/MotV3Hfp_MapLookup.c
 0818e038 src/PSSBSSProcess/MotV3Hfp_IndCall.c
@@ -3493,6 +3495,7 @@
 08195a60 src/PSSBSSProcess/MotHfp15_UrcRing.c
 08195a7c src/PSSBSSProcess/MotHfp15_Create.c
 08195eec src/PSSBSSProcess/MotHfp15_Destroy.c
+081960fc src/PSSBSSProcess/MotHfp15_Process.c
 0819647c src/PSSBSSProcess/Hfp10Clcc_GetInterface.c
 081964a8 src/PSSBSSProcess/Hfp10Clcc_MapLookup.c
 081964d4 src/PSSBSSProcess/Hfp10Clcc_IndCall.c

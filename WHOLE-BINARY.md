@@ -3456,6 +3456,17 @@ section 5 hold the earlier ones.
   p->line + len + 1;` before the calls that precede its use).
 - `cmp/eq #1,r0; movt r1; and r2,r1; tst r1,r1` with `r2` the raw flag is `mode == 1 && flag == 1`; `mode == 1 &&
   flag` tests `flag != 0` with `negc`, `(mode == 1) & flag` branches twice.
+- A `switch` on small codes (9, 10, 44) whose compare tree starts at a different case than ours: GCC 3.4 weights
+  the pivot with a character-class cost table when every case value lies in -1..127 and the index type is not an
+  enum. An enum cast of the index (`switch ((enum AC75Code)d->req.code)`) gives the plain middle pivot and, the enum
+  being unsigned, `cmp/hi` range tests (AC75_Process).
+- `mov.w K,r1; mulu.w r1,rI; sts macl` with K not a power of two is an `unsigned short` array index times the element
+  size (listing constants are hex: `! 128` is 0x128). `e = &r->pdus[(*n)++];` keeps one raw `mov.w` load for the
+  multiply, the `extu.w` compare copy and the `+1` store; `e = &r->pdus[*n]; ++*n;` reloads (Hfp15_Process).
+- The Process functions of the phone modules are one template (HandleReq, ReadLines, Poll inlined): a module with
+  a second request slot repeats the slot's queue and run blocks with its own map, and the run blocks of a module
+  with many slots are written out in HandleReq with one shared `fn` variable: per-slot inline helpers keep the slot
+  pointer in a register and `fn` in r3 (SieHfp_Process, AC75_Process).
 
 ### QNX GCC 2.95 `-O1` (QNX MME code: mme-becker, iofs-pfs)
 

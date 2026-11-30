@@ -820,7 +820,7 @@ noted. Halfword and line counts are the size of the difference.
   permutations don't fix it.
 - AC75_HandleLine (0816e034, C in out/wip): structure right; a `static __inline__` response helper taking `ctx = {&p,
   &status}` by value gives the original frame (p@0x368 ... ctx@0x37c, `d` spilled) but registers and the else block
-  order are off. `req->code` must be unsigned. The AC75 execute op (0816ec04, ~2 KB) is not started.
+  order are off. `req->code` must be unsigned.
 - GsmSia_Create (0817fca4, C in out/wip): keeps the constant 12 in r12. The other drivers' Create matched once the
   `this` parameter was copied into a local (`struct X *h = d;`); here that alone isn't enough.
 - Hfp_Process (081711d4), Hfp10_Process (08173cc8), N3230_Process (08176184), N6310_Process (08178410) and
@@ -892,7 +892,6 @@ noted. Halfword and line counts are the size of the difference.
   SieHfp_InitSeqDone and SieHfp_UrcCpin.
 - Hfp15_Dial (0818be24, C in out/wip): 92/744 halfwords, the Dial family's register allocation; `register int st
   asm ("r13") = 0`, inline param sending, int-returning memset and the second param word copied first got it there.
-- Hfp15_Process (0818dbfc) and SieHfp_Process (0818af50, not started), C/template in out/wip: the Process family.
 - MotV3Hfp_Process (08190394, C in out/wip): the Process family's leftovers: the `GPhoneJob_Start` zero (original
   `mov #0,r12` in GetCurrent's delay slot, ours reuses r0), `&status` as `mov #20,r6; add r14,r6`, one unfilled
   `bt.s`. The req.code 9/10 order is solved (`if (code != 9) {if (code == 10 && lineId == 0) ...} else ...`).
@@ -911,7 +910,6 @@ noted. Halfword and line counts are the size of the difference.
   the `sep` stack argument and `charset = 0`, ours reuses r0 (GPhoneParse_Char's zero). Same as Psc/GsmSia_UrcCscs.
 - MotHfp15_UrcClcc (081949c8, C in out/wip): 10 halfwords, r8/r9 swapped for `&type`/`&id` from +0x2ae. A pointer
   for the second buffer and `if ((pnumber == 0) <= 0)` fixed the rest; 720 declaration orders don't fix the swap.
-- MotHfp15_Process (081960fc), C in out/wip: the Process family (GPhoneJob_Start zero, one `bt.s`).
 - MotHfp15_Dial (08193e60) and Hfp10Clcc_Dial (081973d8), C in out/wip: the Dial family, `d`/`number` swapped
   between r9 and r10. Pinning `number` to r9 halves the diff but moves `st`/`req`.
 - MotHfp15_Poll (08193400, 1.5 KB): not attempted.
@@ -1616,3 +1614,15 @@ noted. Halfword and line counts are the size of the difference.
   store in the `bra` slot (to the loop test at ba82), ours fills it with the `tst`. The rest matches with the
   zero stores and case 4's `isClient` read through a local `struct VCardDynRecv *r = &m->recv` (sched2 then keeps
   them behind the `flags` stores), case 6 before case 5, and every state set after its call.
+- AC75_Process (0816ec04, C in out/wip/pss-proc2): 7 halfwords, all in the second channel's poll. Its
+  `GPhoneSrv_SendData(d->srv, 15, &ping, 14)` loads `d->srv` last, in the `jsr` delay slot; ours loads it first
+  and fills the slot with the `ping` store (the first channel's identical block matches, loading `d->srv` from
+  the outer `d` copy). Needed so far: slot checks written out in HandleReq with one shared `fn` (helpers keep
+  `&d->req` in a register and `fn` in r3), both channel polls in one inline with shared `job`/`ping`, the task3
+  poll an inline called from it, an enum-cast switch, an `int` `req.arg`, line/len assigned in the order
+  line, line2, len, len2 and an int-returning AC75_HandleLine. Statement orders, `++`, array fields and
+  ping/srv/retries types (int `srv` and `ping` too: not an alias conflict) tried.
+- The larger Process functions of Mds (0817ca1c), Ecall (081a11bc) and Psc (0818778c) (not started): the three
+  phases of Hfp10_Process with more request and line handling. Ecall is closer to the AC75_Process draft (several
+  request slots at 0x14, 0x9c, ..., queued by four maps, the run blocks testing a SIM state read once) but has a
+  large frame with `d` spilled to it.
