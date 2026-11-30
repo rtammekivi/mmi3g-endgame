@@ -1106,6 +1106,7 @@
 081bc7e0 src/io-media-nvidia/nv_desc_partial_ts.cc .gcc_except_table=0837d8d1
 081bd000 src/io-media-nvidia/nv_desc_scrambling.cc
 081bd0c0 src/io-media-nvidia/nv_desc_data_bcast_id.cc .gcc_except_table=0837d8f5
+081bd3e0 src/io-media-nvidia/nv_desc_ts_desc.cc
 081bd4c0 src/io-media-nvidia/nv_desc_dsng.cc
 081bd6c0 src/io-media-nvidia/nv_desc_pdc.cc .gcc_except_table=0837d907
 081bd860 src/io-media-nvidia/nv_desc_ac3.cc .gcc_except_table=0837d90d
@@ -1242,6 +1243,8 @@
 081fb840 src/io-media-nvidia/nv_dec_media_get.cc
 081fbaa0 src/io-media-nvidia/nv_dec_queue_ctor.cc .gcc_except_table=0837e17e
 081fc960 src/io-media-nvidia/nv_dec_queue_get.cc
+081fd140 src/io-media-nvidia/nv_timer_owner_dtor.cc -gcc=q3.3 -O2 -fomit-frame-pointer -frename-registers -linkonce=_ZN8gd_OwnerD0Ev=FUN_081fd140 -lsda=FUN_081fd140=d_0837e1e6
+081fd260 src/io-media-nvidia/nv_timer_owner_dtor.cc -gcc=q3.3 -O2 -fomit-frame-pointer -frename-registers -linkonce=_ZN8gd_OwnerD1Ev=FUN_081fd260 -lsda=FUN_081fd260=d_0837e1ee
 081fd6e0 src/io-media-nvidia/nv_dec_queue_put.cc
 081fddc0 src/io-media-nvidia/nv_dec_buf_obj.cc
 081fdfc0 src/io-media-nvidia/nv_dec_entry_get.cc

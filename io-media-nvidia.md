@@ -991,8 +991,6 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   setup scheduled differently and the call-site `#1` store one or two slots early before `_M_insert_aux`; scalar
   `push_back` parses match. `*const` on the pointer parameters fixed it; try every combination. Parked:
   `nv_desc_language.cc` (0x81b20a0: spill slots, `*const` does not help).
-- Parked otherwise: `nv_desc_ts_desc.cc` (0x81bd3e0/0x81bd440: memcpy destination and byte store
-  order).
 
 ## Descriptor vectors, H.264 decoder create, PS demux close (0x81c6120 on)
 
@@ -1327,6 +1325,10 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   `.set _ZTIi, d_082a9f28`; fp_lsda shows the typeinfo word as 0 since it is a relocation.
 - The queue template's C1/D1 run (0x81fbaa0..0x81fc960) is in `nv_dec_queue_ctor.cc`: explicit `_dq_root`/`_dq_kill`
   instantiations in firmware order, `-linkonce=` keeping only the queue members. Other SjLj functions are left in asm.
+- `nv_timer_owner_dtor.cc` has the inline virtual D0/D1 (D0 first, two cobjects lines) of a class with a timer at
+  0x88 and a mutex at 0xb8 (vtable 0x82bb674). Parked: `park/nv_timer_outer_dtor.cc` (D0 0x81fd360, D1 0x81fd520 of
+  the class holding it at 0x104 and an inlined two-base member at 0x8c: ours keeps the member's `this` in a register
+  where the original stores it to its slot and reloads it, and the landing pads don't share their tail).
 
 ## H.264 deblocking and SPU render (0x81e8520 on)
 

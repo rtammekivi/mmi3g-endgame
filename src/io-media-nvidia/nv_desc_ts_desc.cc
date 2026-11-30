@@ -1,9 +1,6 @@
 /* asmtree-cflags: -gcc=q3.3 -O2 -fomit-frame-pointer -frename-registers -nostdinc -D__GNUC__=3 -D__GNUC_MINOR__=3 -D__LANGUAGE_C -D_LANGUAGE_C -D__QNX__ -D__QNXNTO__ -D__unix__ -D__unix -D__ELF__ -D__SH__ -D__SH4__ -D__sh__ -D__LITTLEENDIAN__ -I.cache/qnx-target/usr/include/c++/3.3.5 -I.cache/qnx-target/usr/include/c++/3.3.5/sh-unknown-nto-qnx6.3.0 -I.cache/qnx-target/usr/include */
 /* asmtree-syms: _ZNSt24__default_alloc_templateILb1ELi0EE10deallocateEPvj=0x08045ac8 memcpy=0x0804524c */
-#include <vector>
 void *ft_memcpy(void *d, const void *s, unsigned n) __asm__("memcpy");
-
-extern template class std::vector<unsigned char>;
 
 class CNvDescriptor {
 public:
@@ -14,11 +11,7 @@ public:
 struct NvDescTsDesc {
     unsigned len;
     unsigned char data[3];
-};
-
-struct NvDescDsng {
-    unsigned len;
-    std::vector<unsigned char> data;
+    NvDescTsDesc() : len(0) { data[0] = data[1] = data[2] = 0; }
 };
 
 struct CNvDescriptorListener {
@@ -128,13 +121,13 @@ struct CNvDescriptorParser {
     virtual void v39();
     virtual void v40();
     virtual void v41();
-    virtual int ParseDsng(CNvDescriptor *d, NvDescDsng *i);
+    virtual void ParseDsng();
     int OnTsDesc(CNvDescriptor *d) __asm__("FUN_081bd440");
     ft_dp_handler table[256];
     CNvDescriptorListener *listener;
 };
 
-int CNvDescriptorParser::ParseTsDesc(CNvDescriptor *d, NvDescTsDesc *i)
+int CNvDescriptorParser::ParseTsDesc(CNvDescriptor *d, NvDescTsDesc *const i)
 {
     unsigned char *p = d->getData();
     unsigned len = d->getLength();
@@ -149,8 +142,6 @@ int CNvDescriptorParser::ParseTsDesc(CNvDescriptor *d, NvDescTsDesc *i)
 int CNvDescriptorParser::OnTsDesc(CNvDescriptor *d)
 {
     NvDescTsDesc info;
-    info.len = 0;
-    info.data[0] = info.data[1] = info.data[2] = 0;
     int r = ParseTsDesc(d, &info);
 
     if (listener)
@@ -158,19 +149,5 @@ int CNvDescriptorParser::OnTsDesc(CNvDescriptor *d)
     return r;
 }
 
-int CNvDescriptorParser::ParseDsng(CNvDescriptor *d, NvDescDsng *i)
-{
-    unsigned char *p = d->getData();
-    unsigned len = d->getLength();
-
-    i->len = len;
-    for (unsigned k = 0; k < len; k++)
-        i->data.push_back(p[k + 2]);
-    return 0;
-}
-
-__asm__(".set _ZNSt6vectorIhSaIhEE13_M_insert_auxEN9__gnu_cxx17__normal_iteratorIPhS1_EERKh, FUN_081c11c0\n"
-        ".global FUN_081bd3e0\n"
-        ".set FUN_081bd3e0, _ZN19CNvDescriptorParser11ParseTsDescEP13CNvDescriptorP12NvDescTsDesc\n"
-        ".global FUN_081bd4c0\n"
-        ".set FUN_081bd4c0, _ZN19CNvDescriptorParser9ParseDsngEP13CNvDescriptorP10NvDescDsng");
+__asm__(".global FUN_081bd3e0\n"
+        ".set FUN_081bd3e0, _ZN19CNvDescriptorParser11ParseTsDescEP13CNvDescriptorP12NvDescTsDesc");
