@@ -3576,6 +3576,11 @@ section 5 hold the earlier ones.
   the string reads are no constants until cse, so the first jump pass leaves the arms alone. The same constant
   stored at several sites as `FCC(...)` is cse'd into one pseudo per extended basic block that reload spills and
   reloads, where a literal is rematerialised at each site (mpega_parse_frames, mpega_parse_id3v1).
+- Entry zero stores to spilled locals where some come from a temporary (`mov #0,r1`) and others from a
+  call-saved counter's zero (`mov #0,r8; mov.l r8,@(44,r14)`): write the inits as statements, ordered so that the
+  stores from the counter's register come after `i = 0;`. Each store's constant goes through a pseudo, and cse
+  replaces it with the canonical register of the zero's class, which becomes the longer-lived i once i is set.
+  Keep the declarations in place: they fix the slot order (wav_parser_process, mpega_parser_process).
 - `switch` cases whose tests stay apart but jump into one shared body each have a full copy of that body, which
   cross-jumping merges; `goto` into one body leaves the tests merged too. A constant loaded again for the
   `switch` tree (`mov #2,r1` before `cmp/gt`) after an earlier `x > 2` test is `if (x <= 2) return r;` ahead of
