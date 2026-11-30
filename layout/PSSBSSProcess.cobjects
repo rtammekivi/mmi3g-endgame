@@ -42,11 +42,13 @@
 0804e30c src/PSSBSSProcess/sVCard_DASetEventDest_callDataCompFunc.c
 0804e368 src/PSSBSSProcess/sVCard_DASetEventDest_respDataDecompFunc.c
 0804e3ec src/PSSBSSProcess/VCard_BssOppOpen_Call.c
+0804e588 src/PSSBSSProcess/VCard_DAOpen_Call.c
 0804e6ec src/PSSBSSProcess/sVCard_DAOpen_callDataCompFunc.c
 0804e798 src/PSSBSSProcess/sVCard_DAOpen_respDataDecompFunc.c
 0804e81c src/PSSBSSProcess/VCard_BssOppAccept_Call.c
 0804e918 src/PSSBSSProcess/sVCard_BssOppAccept_callDataCompFunc.c
 0804e9a4 src/PSSBSSProcess/sVCard_BssOppAccept_respDataDecompFunc.c
+0804ea28 src/PSSBSSProcess/VCard_DAClose_Call.c
 0804eb58 src/PSSBSSProcess/sVCard_DAClose_respDataDecompFunc.c
 0804ebdc src/PSSBSSProcess/VCard_BssOppClose_Call.c
 0804ecac src/PSSBSSProcess/sVCard_BssOppClose_callDataCompFunc.c
@@ -103,9 +105,11 @@
 080540fc src/PSSBSSProcess/Phonebook_SetControlMode.c
 08054148 src/PSSBSSProcess/PB_GcfMsgMgr_Call_CloseCB.c
 080587c4 src/PSSBSSProcess/sPhonebook_CreateSysCallName.c
+08058884 src/PSSBSSProcess/PB_PhoneReadPhonebookProperty_Call.c
 08058aa4 src/PSSBSSProcess/sPB_PhoneReadPbProperty_respDataDecompFunc.c
 08058be0 src/PSSBSSProcess/PB_PhoneGetPhonebooks_Call.c
 08058d60 src/PSSBSSProcess/sPB_PhoneGetPhonebooks_respDataDecompFunc.c
+08058ec4 src/PSSBSSProcess/PB_PhoneReadPhonebookEntry_Call.c
 08059058 src/PSSBSSProcess/sPB_PhoneReadPhonebookEntry_callDataComposeFunc.c
 080590e4 src/PSSBSSProcess/sPB_PhoneReadPhonebookEntry_respDataDecompFunc.c
 08059334 src/PSSBSSProcess/PB_PhoneGetSimStateV2_Call.c
@@ -123,6 +127,7 @@
 08059adc src/PSSBSSProcess/PB_BssIrmcDisconnect_Call.c
 08059bbc src/PSSBSSProcess/sPB_BssIrmcDisconnect_callDataComposeFunc.c
 08059c18 src/PSSBSSProcess/sPB_BssIrmcDisconnect_respDataDecompFunc.c
+08059c74 src/PSSBSSProcess/PB_DAOpen_Call.c
 08059dc4 src/PSSBSSProcess/sPB_DAOpen_CallDataComposeFunc.c
 08059e70 src/PSSBSSProcess/sPB_DAOpen_respDataDecompFunc.c
 08059ef4 src/PSSBSSProcess/PB_DAClose_Call.c
@@ -156,6 +161,7 @@
 0805b270 src/PSSBSSProcess/sPB_PhoneBookCancel_respDataDecompFunc.c
 0805b3e0 src/PSSBSSProcess/sPB_DataBasePluginExec_CallDataComposeFunc.c
 0805b54c src/PSSBSSProcess/sPB_DataBasePluginExec_respDataDecompFunc.c
+0805b62c src/PSSBSSProcess/PB_DAGetPhonebookInfo_Call.c
 0805b7d8 src/PSSBSSProcess/sPB_DAGetPhonebookInfo_CallDataComposeFunc.c
 0805b8a8 src/PSSBSSProcess/sPB_DAGetPhonebookInfo_respDataDecompFunc.c
 0805b97c src/PSSBSSProcess/PB_DAGetSystemStatus_Call.c
