@@ -4919,6 +4919,7 @@
 082364a0 src/PSSBSSProcess/io-char/iochar_setpower.c .rodata=0839c9f8
 082369e0 src/PSSBSSProcess/io-char/iochar_power_thread.c .rodata=0839cbd0
 08236cc0 src/PSSBSSProcess/io-char/io_close_dup.c
+08236ec0 src/PSSBSSProcess/io-char/io_close_ocb.c
 082371c0 src/PSSBSSProcess/io-char/devctl_wait_power.c
 082374c0 src/PSSBSSProcess/io-char/iochar_endian_swap.c
 08237860 src/PSSBSSProcess/io-char/io_devctl.c

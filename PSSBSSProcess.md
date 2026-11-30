@@ -931,14 +931,12 @@ noted. Halfword and line counts are the size of the difference.
 - bt_regAuthOn/bt_regAuthOff (081f0ca0, 081f0cfc, C in out/wip/h3c): the original addresses bt_glob.f20d8/f20dc as
   base literal + mov.w 0x20d8 add then @r2 and @(4,r2), and keeps ret in r0 with no tail call; direct fields, a g
   pointer, a cast sub-struct pointer and an inline helper give a sym+K literal or @(r0,rn) indexing.
-- io_close_ocb (08236ec0, C in out/wip/h3c): 5 halfwords. The original loads
-  `mov #4,r5` before computing `&extra->flags` into r9 for `atomic_set(&extra->flags, EVENT_SIGHUP)`; ours computes r9
-  first. The pty peer is `(dev->flags & NOTTY) ? dev->extra : dev` (with the `extra` local it becomes a conditional
-  move), `cnt++` keeps the `mov #1` out of a `movt`, and each `extra` is block-scoped (r13, then r10). A static inline
-  event helper, casts, a literal 4 and an `unsigned *` local for the flags address do not move the `mov #4`.
-- tti_canon (082395a0, C in out/wip/h3c): logic is right; the original keeps dev in r10/nbytes in r9 (ours r9/r13) and
-  keeps the two `*done = 1; goto out` blocks (cbuf non-empty, tti_edit non-zero) separate where ours cross-jumps them;
-  else/goto/return and min forms tried.
+- tti_canon (082395a0, C in out/wip/h3c): the tail is `nbytes = cbp->cnt > nbytes ? nbytes : cbp->cnt; return
+  nbytes;` (the original's `mov r9,r1; mov r1,r9; mov r9,r0`). Left: the original keeps the two `*done = 1; goto
+  out` blocks (cbuf non-empty, tti_edit non-zero) separate where jump2 cross-jumps them, and a register permutation
+  (original dev r10, nbytes r9, cbp r12, lock address r13; ours r9, r12, r13, r10). else/goto/return forms tried.
+  jump.c only treats labels as different when a real insn sits between them (USE/CLOBBER and notes are skipped in
+  cross-jump mode), and the two blocks are the same two insns before the same jump.
 - io_write (082321a0, C in out/wip/h3c): blocks, frame slots and callee-saved registers match (dev r13, pmd r9, n
   r12, ctp/msg/ocb spilled). The copy loop needs `ctp->iov[i].iov_base`/`.iov_len` (GETIOV macros keep ctp in a
   register) and the tail needs a second copy of n (`len = n`) for head/wait_add while `cnt += n` keeps n. Left: 161 of
@@ -947,7 +945,10 @@ noted. Halfword and line counts are the size of the difference.
   offsets do not move them.
 - tti_edit (0823a300, C in out/wip/h3c): logic is right (prefix keys, VERASE falls into the VDEL code by `goto`), 752 of
   992 halfwords. As in tti_canon, the original keeps every `kick(dev); return 0` tail separate where ours cross-jumps
-  them into one; per-branch `return 0`, -fexceptions and the usual -f flags do not stop it.
+  them into one; per-branch `return 0`, -fexceptions and the usual -f flags do not stop it. Before jump2 ours has
+  all 9 kick calls like the original, jump2 leaves 5; `-gcc=nto2.95` and -fno-function-cse merge them too, and the
+  insns compared (`mov r10,r4`, the address load, the call) are the same in every tail, so a different argument
+  expression would show in the output.
 - bt_bufPeek (08212b58, C in out/wip/h3c): `*n = MIN(*n, MIN((unsigned short)(end - rd), b->n))` is the logic, but the
   original evaluates the inner MIN twice (the compare uses the raw `end - rd`, the else arm reloads every field) and
   is 37 halfwords against our 24; cast, macro, inline and volatile forms tried
@@ -970,11 +971,12 @@ noted. Halfword and line counts are the size of the difference.
   the original loads s->dev through an `s + 124` base in r8 that the failure join reuses, and in case 50 it reloads
   ev->link after every store to the SDP record; ours keeps the link pointer and loads dev through a temporary (129 of
   180 halfwords differ)
-- pstore_save_state (08239a80, io-char, C in out/wip/h3c): logic and strings match; the original keeps dev in r10, the
-  split `dev + 0x1fc` power base in r9 (used from the first pschar test on) and n in r8, ours tests pschar through
-  `@(r0,r9)` with 0x218 and allocates dev r9, base r8, n r10. The original also passes the incoming r4 to
-  pstore_get without a `mov`. `ps` locals (assigned or in the test), a `TTYPOWER *` local, `!` tests and the
-  early-return second block that matched pstore_restore_state stay at 148 or more of 176
+- pstore_save_state (08239a80, io-char, C in out/wip/h3c): 24 of 160 halfwords, a register permutation only (the
+  original has dev r10, the `dev + 0x1fc` base r9, n r8; ours dev r9, base r8, n r10). Getting there took nested
+  `if ((ps = ...) != NULL && ...) { ... }` tests (an `||` early return puts a label in the way, so CSE cannot share
+  the base and the first load goes through `@(r0,rN)`), a block-local `pd` for psdev, `goto out` with `return 0`
+  last, and the incoming r4 passed to pstore_get as `dev`. Declaration order, `register`, unsigned/size_t n and an
+  extra dev copy do not change the permutation.
 - btpc_portEvent (0820dc7c, C in out/wip/h3c; btser_portEvent 0820c600 and crdser_portEvent 0821264c are the same code
   with sniff setup): control flow and case layout match; the original holds ev/s/dev/info in r11/r12/r9/r10, ours
   s/dev/info in r10/r12/r9, and all declaration orders and block-scoped locals give the same 74 of 184 halfwords
