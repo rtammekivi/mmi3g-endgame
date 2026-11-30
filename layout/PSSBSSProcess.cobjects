@@ -1,6 +1,7 @@
 0804980c src/PSSBSSProcess/Main_SamStopCB.c
 08049ed0 src/PSSBSSProcess/DmlMgr_GcfMsgMgr_StartupCB.c
 0804b7c0 src/PSSBSSProcess/DmlMgr_IdentifyModel_Call.c
+0804b898 src/PSSBSSProcess/sDmlMgr_IdentifyModel_respDataDecompFunc.c
 0804b950 src/PSSBSSProcess/DmlMgr_enumFromStr.c
 0804b9b0 src/PSSBSSProcess/DmlMgr_enumStr.c
 0804bb1c src/PSSBSSProcess/DmlMgr_Common_SysCallResp.c
@@ -327,7 +328,9 @@
 08085290 src/PSSBSSProcess/sDD_BssIrmcDisconnect_respDataDecompFunc.c
 08085470 src/PSSBSSProcess/sDD_DAOpen_CallDataComposeFunc.c
 0808553c src/PSSBSSProcess/sDD_DAOpen_respDataDecompFunc.c
+080855c0 src/PSSBSSProcess/DD_DAClose_Call.c
 080856d0 src/PSSBSSProcess/sDD_DAClose_respDataDecompFunc.c
+08085754 src/PSSBSSProcess/DD_DAConnect_Call.c
 08085864 src/PSSBSSProcess/sDD_DataAccessConnect_respDataDecompFunc.c
 08085a1c src/PSSBSSProcess/sDD_DASetEventDest_callDataComposeFunc.c
 08085a78 src/PSSBSSProcess/sDD_DASetEventDest_respDataDecompFunc.c
