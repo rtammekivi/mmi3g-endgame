@@ -123,14 +123,18 @@ cobjects. "N/M off" counts differing halfwords of the function's M.
 
 ### Plugins and metadata
 
-- none_updateMediastoreMetaData (08111dc0, appended to `mds_none.c`): a switch on the uint64 storagetype. Case 1 is
-  audio CD (trackinfo, lock, a per-track `mmpl_audiocd_updatetrk` loop that breaks with `rc = 6`, then updatefilecnt
-  and commit), cases 3-6 create the device fid gated by the `dvd*_devicefid_create` flags, the default logs
-  "Unsupported". The frame layout matches (name, arg, ti, folderid, count, flag, filecnt, msid, res), and `MME_LOG` on
-  the lock and commit logs puts mountpath above `c` (r11 mountpath, r12 c, r13 db, r10 i, r8/r9 type and the DI 1).
-  Left: the updatetrk stack arguments. The original hoists only the DI `1` out of the loop and rematerializes the SI
-  0/1 words as `mov #imm` inside it; ours hoists the SI constants too, which spills db. A `uint64_t one` variable made
-  it worse.
+- none_updateMediastoreMetaData (08111dc0, 64 halfwords off in an aligned diff, `src/mme-becker/near/none_updateMediastoreMetaData.c`
+  is the whole `mds_none.c` TU): a switch on the uint64 storagetype; case 1 runs the `mmpl_audiocd_updatetrk` loop,
+  cases 3-6 create the device fid. `updatetrk` takes `struct cd_metadata` by value: the caller passes the compound
+  literal `(struct cd_metadata){ 0, 1, 1, 1, 1, 1, 1, 1 }`, stored straight into the argument area. The frame
+  matches with `dts` declared before `stamp` (spills dts, stamp, rc, trk, then the hoisted `&folderid` and `&msid`),
+  and the updatefilecnt failure is the `else` of `if (updatefilecnt(...) != -1) { if (sql_commit(db) < 0) {...} }`
+  so both failures end at the shared `return rc`. Left: the original stores the first three ids from `mov #1,r0;
+  mov #0,r1` (a spilled DImode constant reloaded) and only the last four from the hoisted `r8:r9`, and reloads the
+  SImode 0s each time; ours hoists one DImode 1 for all seven, and the reload registers then differ throughout
+  (`r0`/`r1` against ours `r1`/`r2`/`r7`). Splitting the struct into SI pairs hoists the 0 into a register (much
+  worse); a 4-field struct plus four `uint64_t` arguments, or the ids as separate arguments, CSE into the same
+  single constant.
 - gracenote_init (0811fbc0, 3/368 off, own TU with `.rodata=081fa068`): the literals shared with
   gracenote_load_classical_config's TU are cast addresses, the gn config is a struct at 0x082281d8, and `char *path =
   gracenote_dbpath;` gives the original's `path[1024] = 0` as `@(r0,r11)`. Left: `strncat(regfile, "reg.xml", 1024 -
