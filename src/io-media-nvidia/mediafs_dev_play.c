@@ -1,5 +1,5 @@
 /* asmtree-cflags: -gcc=2.95 -O1 */
-/* asmtree-syms: devctl=0x08045690 strlen=0x08045d20 strncat=0x0804587c open=0x0804599c close=0x08045e10 __get_errno_ptr=0x08045684 */
+/* asmtree-syms: devctl=0x08045690 strlen=0x08045d20 strncat=0x0804587c open64=0x0804599c close=0x08045e10 __get_errno_ptr=0x08045684 */
 struct mdev {
     int fd;
     char p4[36 - 4];
@@ -13,7 +13,7 @@ extern const char str_playback[] __asm__("s_082a1774");
 int devctl(int fd, int cmd, void *data, int n, int *info);
 unsigned strlen(const char *s);
 char *strncat(char *d, const char *s, unsigned n);
-int open(const char *path, int flags, ...);
+int open64(const char *path, int flags, ...);
 int close(int fd);
 int *__get_errno_ptr(void);
 
@@ -28,7 +28,7 @@ int mdev_set_track(struct mdev *d, int track)
 
     if (r == 0) {
         strncat(path, str_playback, sizeof path - strlen(path));
-        fd = open(path, 0);
+        fd = open64(path, 0);
         if (fd >= 0) {
             idx = 0;
             idx = track - 1;
