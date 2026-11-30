@@ -1573,19 +1573,3 @@ noted. Halfword and line counts are the size of the difference.
   Ours ranks the type pointer (4 refs over 16 insns) above `dd` (29 over 281); three `asm` uses of `dd` (35 refs,
   priority above the pointer's) still leave it in r9. A `type` local, `return` of the inline call, a struct by
   value for pbType/device and `if`/`else` orders tried.
-- Iphone_Process (0819beac, C in out/wip/pss-proc, three inlined phases HandleReq/ReadLines/Poll, the URC lookup a
-  helper `FindUrc(&p, &handler)` with its own `status`): the URC loop matches as an indexed walk over a local base,
-  `const struct IphoneUrc *t = iphone_urcs; int i = 0; while (t[i].prefix != 0 && t[i].handler != 0) { if (...)
-  { *handler = t[i].handler; break; } i++; }` (pointer walks and `iphone_urcs[i]` ruled out). 47 register-insensitive
-  lines left, all after the loop: (1) the switch on `d->req.code` reads `@(4,r9)` with `r9 = d + 12` set after the
-  second `GetState(d->job)`, ours folds it to `@(16,d)` (a `struct GPhoneReq *r` in the block, at the top, or an
-  inline `HandleResp(d, &d->req, ...)` tried); (2) `GPhoneJob_Start(..., 0, 0)` stores its stack zeros from r12,
-  set by `mov #0,r12` right after `GPhoneTask_GetCurrent`: ours reuses r0 from the `GetState(job2) == 0` test. A
-  `void *cb = 0` that is assigned again later (`cb = &job` after the block, a placeholder) reproduces it and brings
-  the diff to 36; `cb` assigned once, a Poll parameter, a `do`/`while (0)` or `while` around the block do not;
-  (3) a few argument orders in the Poll calls; and r12/r13 (`&p`, ReadLines `d`) and r9/r10 (the table pointer,
-  HandleLine `d`) swapped throughout (declaration and parameter orders tried). The same function, offsets aside,
-  is the Process of AppleIphone (0819ee18), Hfp (081711d4), N3230 (08176184), N6310 (08178410) and GsmSia
-  (081803c4); Hfp10 (08173cc8), Hfp10Clcc (081993cc), MotV3Hfp (08190394) and Mot (08192be0) also store the found
-  handler into a field before calling it; MotHfp15 (081960fc) and the larger AC75, SieHfp, Mds, Ecall, Psc and
-  Hfp15 differ more.
