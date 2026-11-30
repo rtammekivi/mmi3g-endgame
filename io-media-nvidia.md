@@ -1296,7 +1296,11 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
 - `nv_weighted_pred.cc` is the one-reference weighted prediction (0x8288f80, 8-byte rows from `y0`). Parked
   `park/nv_weighted_pred_bi.cc` (the two-reference one, 0x8289080): left are the `logwd + 1` add scheduled ahead
   of the row count and `o0` loaded into r3 (r1), and the average branch's registers. Ruled out: `o0`/`o1` and
-  shift spellings, a shift variable, `logwd++`. The 8x8 intra prediction
+  shift spellings, a shift variable, `logwd++`.
+- `nv_qpel_avg.cc`, `nv_qpel_avg_h2.cc` and `nv_qpel_avg_v2.cc` are the `ops` members that call the 6-tap
+  filters at 0x828aa60/0x828ad60 (still in asm) with two `int` out-parameters and average the result with one of
+  them clamped. The callee's result is kept `unsigned` (logical `shlr`); the rounded value goes in a variable
+  before the inline clamp, or the popped argument block comes first (`add #20,r15` ahead of the load). The 8x8 intra prediction
   before them is `nv_pred8.cc` (free functions taking the context first, edge array `e[25]`: left reversed at 0..7,
   corner at 8, top at 9..24), the chroma one `nv_pred_chroma.cc` (a mode switch with `case 4` first, then one
   function per mode). A DC sum shifted with `shad` rather than `shlr` is a variable assigned twice (`sum = left;
