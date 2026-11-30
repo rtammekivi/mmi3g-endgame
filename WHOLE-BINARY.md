@@ -4292,6 +4292,9 @@ and its choices say what the source was.
 - An SjLj call-site store the original repeats with the same number (`mov #1` before a second call in one
   region) came from an early return: `if (x == 1) return 0; f(); ...` repeats it where `if (x != 1) { f(); ... }`
   drops it (`nv_cmdq_stop.cc`).
+- A pointer field whose address is computed once, spilled and reused for both a call argument (`mov.l @rN`) and a
+  later release is a smart-pointer member (`struct { T *p; T *get(); void release(); }`), not a raw pointer with a
+  free release helper; a `T *&` local gets the address but not the registers (`nv_cmdq_read.cc`).
 
 ## 9. Changing a function in a binary that is still partly asm
 

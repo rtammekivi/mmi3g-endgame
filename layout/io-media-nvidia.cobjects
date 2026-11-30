@@ -1199,6 +1199,7 @@
 081a11a0 src/io-media-nvidia/nv_cmdq_reset.cc .gcc_except_table=0837d38e
 081a12e0 src/io-media-nvidia/nv_cmdq_stop.cc .gcc_except_table=0837d394
 081a1820 src/io-media-nvidia/nv_cmdq_next.cc
+081a1f80 src/io-media-nvidia/nv_cmdq_read.cc .gcc_except_table=0837d3a6
 081a21c0 src/io-media-nvidia/nv_cmdq_advance.cc
 081a25a0 src/io-media-nvidia/nv_cmdq_queue.cc
 081a2840 src/io-media-nvidia/nv_fsr_reset.cc
