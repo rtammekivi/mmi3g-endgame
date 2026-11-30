@@ -823,12 +823,6 @@ noted. Halfword and line counts are the size of the difference.
   order are off. `req->code` must be unsigned.
 - GsmSia_Create (0817fca4, C in out/wip): keeps the constant 12 in r12. The other drivers' Create matched once the
   `this` parameter was copied into a local (`struct X *h = d;`); here that alone isn't enough.
-- Hfp_Process (081711d4), Hfp10_Process (08173cc8), N3230_Process (08176184), N6310_Process (08178410) and
-  GsmSia_Process (081803c4), C in out/wip; Mds_Process (0817ca1c, ~2.2 KB, three request slots) has no draft (N3230/N6310 have no `h->urc` store): inline Request/ReadLines/HandleLine/FindUrc/
-  RunJobs helpers give the frame. Hfp_Process (52 lines) differs in the URC loop (original keeps a pointer plus `r9 =
-  r8 + 8`); Hfp10_Process's loop matches with `for (i = 0; (e = &t[i])->prefix != 0 && e->fn != 0; i++)`. Both: the
-  original keeps the `ctx = 0` for GPhoneJob_Start in r12 (set in GetCurrent's delay slot) and builds `&status` as
-  `mov #20; add r14`; a `ctx` local folds away and pinning it is worse.
 - Hfp_Dial (0816fec4, 170/760), Hfp10_Dial (08172b4c, 90/806), N3230_Dial (0817491c, 254/470), GsmSia_Dial (0817e0ec, 3 halfwords with `register int st asm("r13")`:
   the memset size/`number` load order and an `extu.b` from `(st & 0xff) == 3`), Mds_Dial (0817bc08: the original keeps a separate zero
   in r10 for the `h->f588`/`dbg.a` stores, ours reloads `st`'s 0 from its slot) and N6310_Dial (08176e58, 682/770: `d` r9 vs r10,
@@ -1609,5 +1603,9 @@ noted. Halfword and line counts are the size of the difference.
   store in the `bra` slot (to the loop test at ba82), ours fills it with the `tst`. The rest matches with the
   zero stores and case 4's `isClient` read through a local `struct VCardDynRecv *r = &m->recv` (sched2 then keeps
   them behind the `flags` stores), case 6 before case 5, and every state set after its call.
-- The larger Process functions of Mds (0817ca1c) and Psc (0818778c) (not started): the three phases of
-  Hfp10_Process with more request and line handling.
+- Psc_Process (0818778c, ~2.2 KB, not started): not the Ecall/Mds template. `d` stays in r11 (frame 0x308, `ret`
+  at 0x300), the SIM state is read once into r13 and `d->f1b8` into r12 before the request phase; two request
+  slots (0x0c, 0x94; maps 083b39f0, 083b39e0, request map 083b3af8). The first slot's run block calls `fn` when
+  `f1b8 > 1` or the code is 79..84, else logs 08357d54 through 080471c8 and dispatches 3; the second runs on SIM
+  state 5. The line phase calls GPhoneJob_GetCb, GPhoneTask_Trigger/Remove, Psc_GetResp, Psc_ClearFrame,
+  Psc_FrameWord5, Psc_RunStep and 08186f6c/08186a24/08185ec8/08185da0, with several URC tables (083b3c68..083b4080).

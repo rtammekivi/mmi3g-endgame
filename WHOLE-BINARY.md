@@ -2407,6 +2407,9 @@ section 5 hold the earlier ones.
 - A constant zero stored as call arguments from a callee-saved register set by `mov #0,rN` well before is a
   variable assigned 0 and again later, which CSE prefers over a register a test just proved zero; one assigned only
   once is propagated (`const char *id = 0;` at the top, `id = GPhoneJob_GetId(job);` further down, Iphone_Process).
+  A zero stored from a register an earlier test proved zero (`mov.l r9,@r10` with r9 the tested load) is a store
+  placed before any variable is assigned 0: after `int i = 0;` CSE stores from `i` instead (`*handler = 0;` ahead of
+  the loop variables' assignments, Mds_Process).
 - A call whose address is loaded into r0 at the start of its argument setup (`mov.l fn,r0` first, `jsr @r0` with a
   filled slot) calls a function returning a value; a `void` prototype loads the address into r1 after the
   arguments and often leaves a `nop` in the slot.
