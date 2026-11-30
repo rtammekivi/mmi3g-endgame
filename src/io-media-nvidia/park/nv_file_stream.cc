@@ -60,20 +60,6 @@ int nv_stream_rd_u24(NvStream *s, unsigned *p)
     return 0;
 }
 
-int nv_stream_rd_u32(NvStream *s, unsigned *p) __asm__("FUN_08173380");
-int nv_stream_rd_u32(NvStream *s, unsigned *p)
-{
-    long long n = 4;
-    int r = s->vt->read(s, p, &n);
-    if (r < 0)
-        return r;
-    if (s->swap) {
-        unsigned v = *p;
-        *p = (v << 24) | ((v & 0xff00) << 8) | ((v >> 8) & 0xff00) | (v >> 24);
-    }
-    return 0;
-}
-
 int nv_stream_rd_u64(NvStream *s, unsigned long long *p) __asm__("FUN_08173400");
 int nv_stream_rd_u64(NvStream *s, unsigned long long *p)
 {
