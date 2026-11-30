@@ -511,7 +511,9 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   (`park/mp4_track_add_udta.cc`): the original's `!a && !b` is `movt; movt; and; tst`, ours folds it;
   `FUN_0812d5c0` (`park/mp4_track_map_time.cc`): `out`/`time` registers swapped by the duplicated `*out` store;
   `FUN_08130e40` (`park/mp4_open.cc`): a/b parameter registers swapped and their argument copies in the other order
-  (C instead of C++, a copy of `b`, `*const a` and declaration order don't help). A hidden tail call at 0x8130de0 sits at the end
+  (C instead of C++, a copy of `b`, `*const a`, `register` and declaration order don't help; neither do the
+  scheduling, regmove, gcse and rename flags or the other compilers). `FUN_08130960` has the same swap after the
+  same `init(0)` call, so one cause likely fixes both. A hidden tail call at 0x8130de0 sits at the end
   of `FUN_08130b80.S`.
   The library (0x812c000-0x8130900) and the plain-C reader/file layer above it need `-fno-optimize-sibling-calls`
   (no sibcalls in the original) and often `-fno-strict-aliasing`. Parked: `FUN_08130960` (avc1 check,
@@ -930,8 +932,10 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
 - `out/fp_lsda.py SRC.cc ADDR` compares an object's LSDA with the firmware. A SjLj lock ctor/dtor without `throw()`
   gets the call-site -1 stores; a notify-scope `Notify` must return `int`. Parked in `park/`: `nvdec_base_close.cc`
   (`FUN_0818f320`: string rep in r8, length r7), `nvdec_base2_close.cc` (`FUN_08192080` same; `FUN_08192280` tail
-  materialises `err >> 31` with `shld` + `tst`; `FUN_081923c0` sink load order), `nv_spu_scope_open.cc` (SjLj `FUN_08193160`/`FUN_08193360`/`FUN_081934c0`, LSDAs from
-  0x837cff8: scheduling and r1/r3 renames), `nv_spu_palette.cc` (`FUN_08193aa0`: `@(r0,src)` indexing with r0 += 3
+  materialises `err >> 31` with `shld` + `tst`; `FUN_081923c0` sink load order), `nv_spu_scope_open.cc` (SjLj `FUN_08193160`/`FUN_08193360`, LSDAs
+  0x837cff8/0x837cffe: one scheduling swap each; `160` loads `s` for the 4th render-open argument one insn early,
+  `360` stores the first stack zero before `add #64` of the vtable; temps, casts, `&s->x[0]`, a `char *` base and
+  a cached `s->out` don't move them. `fps_render_close` returns `int`), `nv_spu_palette.cc` (`FUN_08193aa0`: `@(r0,src)` indexing with r0 += 3
   vs post-increment), `nv_spu_clear.cc` (SjLj `FUN_08193d40`, one try).
 
 ## Directory and sector files, seek wrapper, message commands (0x8198e80 on)
@@ -1108,7 +1112,8 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   (0x8257c40: one extra saved register), `nv_h264_reflist_b_field.cc` (0x82588a0: hoisted pointer-to-member
   zeros), `nv_h264_reflist_pick.cc` (0x8258a60, 0x8258e40, 0x8258f20: prologue copy and scratch renames),
   `nv_h264_reflist_reorder_list.cc` (0x82590a0: `cur_pic_num` stored per branch), `nv_spu_blit2.cc` (0x8259e80,
-  0x8259fe0: 2-bit blits). pic_timing, spare_pic, film grain and the VUI slot-0 copy are left in asm.
+  0x8259fe0: 2-bit blits; in `9e80` regrename gives the `sub * 2` shift r4 where the original has r9, the same
+  register as the later `mov #-6`; a separate `b <<=`, `sub + sub` and an `int sh` temporary don't help). pic_timing, spare_pic, film grain and the VUI slot-0 copy are left in asm.
 
 ## DVD file names and SPU entries (0x825a000 on)
 
@@ -1208,7 +1213,7 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   `Time()` every 22500 ticks. The base class is `CNvAvSyncBase` (`au_clock_class.h`, its C2/C1 in
   `au_clock_ctor.cc`); still asm: its destructors (0x80b1840..0x80b24c0) and the derived ctor/dtor.
 - Parked in `park/`: `nv_rm_reg_read.cc` (0x8227b20: scratch registers; the zero for `r.value` is a reload register renamed to r2,
-  the original's r1 means it came out of reload elsewhere; callee return types, store order and test forms don't help), `nv_minirm_gpio_set.cc` (0x82288a0:
+  the original's r1 means it came out of reload elsewhere; callee return types, store order, an initializer list, temporaries and test forms don't help), `nv_minirm_gpio_set.cc` (0x82288a0:
   trace-guard load before the stack struct stores). The virtual-base ctors/dtors (SjLj) and 0x8228d60..0x8229360 are
   left in asm.
 

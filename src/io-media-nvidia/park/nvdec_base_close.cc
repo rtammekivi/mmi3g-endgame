@@ -110,58 +110,11 @@ int fp_dec_close(FpMedia *m)
 }
 
 int fp_dec_start(FpMedia *m) __asm__("FUN_0818f460");
-int fp_dec_start(FpMedia *m)
-{
-    m->priv.Note(3);
-    if (m->priv.sink) {
-        int err = m->priv.sink->Start();
-        if (err < 0)
-            return err;
-    }
-    return fp_base_start(m);
-}
-
 int fp_dec_pause(FpMedia *m) __asm__("FUN_0818f4c0");
-int fp_dec_pause(FpMedia *m)
-{
-    m->priv.Note(4);
-    if (m->priv.sink) {
-        int err = m->priv.sink->Pause();
-        if (err < 0)
-            return err;
-    }
-    return fp_base_pause(m);
-}
-
 int fp_dec_configure(FpMedia *m, void *r) __asm__("FUN_0818f520");
-int fp_dec_configure(FpMedia *m, void *r)
-{
-    m->priv.Note(5);
-    return fp_base_configure(m, r);
-}
-
 int fp_dec_data(FpMedia *m, void *r) __asm__("FUN_0818f560");
-int fp_dec_data(FpMedia *m, void *r)
-{
-    m->priv.Note(6);
-    return r ? 0 : 0x8000000e;
-}
-
 int fp_dec_assign(FpMedia *m, FpReq *r) __asm__("FUN_0818f5a0");
-int fp_dec_assign(FpMedia *m, FpReq *r)
-{
-    m->priv.Note(7);
-    fp_trace_nop(fp_trace_get(), 3, fp_s_assign, m->priv.name.c_str(), r->x12);
-    return fp_base_assign(m, r);
-}
-
 int fp_dec_reset(FpMedia *m, void *r) __asm__("FUN_0818f680");
-int fp_dec_reset(FpMedia *m, void *r)
-{
-    m->priv.Note(0);
-    return fp_base_reset(m, r);
-}
-
 void fp_dec_trace_tcf(void)
 {
     if (fp_trace_obj.buf)
