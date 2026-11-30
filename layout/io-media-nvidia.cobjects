@@ -1318,6 +1318,7 @@
 082166a0 src/io-media-nvidia/nv_ats_next.cc
 082168c0 src/io-media-nvidia/nv_ats_next_att.cc
 08216b00 src/io-media-nvidia/nv_ats_tcf.cc
+08216bc0 src/io-media-nvidia/nv_ats_obj_dtor.cc -gcc=q3.3 -O2 -fomit-frame-pointer -frename-registers -linkonce=_ZN4gp_XD1Ev,_ZThn16_N4gp_XD1Ev,_ZThn8_N4gp_XD1Ev,_ZThn4_N4gp_XD1Ev,_ZN4gp_XD0Ev,_ZThn16_N4gp_XD0Ev,_ZThn8_N4gp_XD0Ev,_ZThn4_N4gp_XD0Ev .gcc_except_table=0837e50c
 08217260 src/io-media-nvidia/nv_shuffle.cc
 08217460 src/io-media-nvidia/nv_fstrm_create.cc
 08217660 src/io-media-nvidia/nv_fstrm_release.cc

@@ -1278,8 +1278,11 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   0x8219782 are 2 bytes late. An unrotated top-test loop needs a goto loop; `not; cmp/pz` comes from an inline
   `return r >= 0;`; virtual `Release()` must return `int`.
 - Parked in `park/`: `nv_ats_speed.cc` (0x8216160: block order from the prologue on), `nv_ats_look.cc` (0x82163c0:
-  r10/r12 swap in the last block). The SjLj dtors with their thunks and the file-stream parser 0x8217700 are left in
-  asm.
+  r10/r12 swap in the last block). The file-stream parser 0x8217700 is left in asm.
+- `nv_ats_obj_dtor.cc`: the inline D1/D0 and their thunks (0x8216bc0..0x8216e80) of a four-base class whose last
+  base has an out-of-line destructor. Its vtable group fixes the base layout: primary slots 36, the second base 33
+  (pad with dummy virtuals, inline in the class so its vtable and destructors are still emitted). The `this-4`
+  thunks to the navigation commands behind them (0x8216e80..0x8217260) are left in asm.
 
 ## Audio title set navigation (0x8212000 on)
 
