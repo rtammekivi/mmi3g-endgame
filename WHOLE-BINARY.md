@@ -3905,6 +3905,12 @@ section 5 hold the earlier ones.
   (`uint64_t none = 1;`): a global pseudo with a REG_EQUIV constant that gets no hard register, so reload
   rematerialises it. Literal copies of the same constant in the same call stay separate pseudos
   (`(struct cd_metadata){ 0, none, none, none, 1, 1, 1, 1 }` in none_updateMediastoreMetaData).
+- The same trick gives reload the allocations a loop that loop.c skips (a `goto` into it from outside) leaves out:
+  the original's loop-hoisted, spilled call addresses and constants are reloaded at each use and step the
+  round-robin (spill set `r1 r2` in -O1 mme-becker), where ours gives them local hard registers. When the code is
+  equal but a reload register is one step off from a point on, a constant-initialised local before that point
+  (`int (*exec)(...) = sql_exec;` called as `exec(...)`, `void *z = 0;` stored as `*pres = z`) adds the missing
+  step without changing the instructions (mss_syncplaylists).
 - A frame 4 bytes short with the spill slots otherwise in place, or two slots swapped: 2.95 gives spilled pseudos
   ascending slots in pseudo-number order, and a variable declared at the top of the function is numbered before
   every temporary, while one declared inside a branch is numbered when that branch is expanded. One function-wide

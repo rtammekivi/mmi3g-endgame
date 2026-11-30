@@ -196,25 +196,8 @@ cobjects. "N/M off" counts differing halfwords of the function's M.
   loses the loop-invariant hoists (`&offset` spill, `r9 = 0x90`). `goto cancelled` into check 3 makes the loop
   invalid. Wrapping checks or the second `sql_exec` in `do { } while (0)` fixes c's register (any two wrappers) but
   moves every block out of line.
-- mss_syncplaylists (08170d60, 6/496 off, `src/mme-becker/near/mss_syncplaylists.c`; with FUN_08170200
-  playlists_check_accurate and FUN_08170800 playlists_sync it is one TU 08170200-08171140, `.rodata=08200528`, -O1;
-  playlists_sync is not written yet). What matched: `id = 0; ms = 1; flags = 0` (`char ms`, 64-bit `flags` from
-  the mss plugin's +0x20 method), the `return 6` block after `set_synced` that the SELECT's `goto fail` reaches, an
-  `if (0) { out: qdb_freeresult(res); return rc; }` block after it (the original places it before the loop), the
-  `return 0x85` inside the loop that the entry check reaches by `goto cancel`, `MME_VLOG` for the first log,
-  `void **pres = &res` set after the args, an unsigned `count` (zero-extended into `args[1].value`) and `n` reused for
-  `qdb_rowchanges`, so `offset += n` adds the row changes. The SELECT/UPDATE flags and SQL and the "Did not mark" log's
-  function name and line are loaded into r5/r6 after the stack arguments: written as variables initialised at the top
-  (`int fsel = 0x125; const char *sel = "SELECT ...";`, `fn`, `line = 640`), which reload rematerialises; this also
-  frees r10 for count. The first `done = 1` (no rows) is `done = one` with `int one = 1` at the top (a literal is
-  CSEd with `args[1].type = 1` into r8). Left: the `done = 1` after the "Did not mark" log takes reload register r1
-  where the original takes r2 (and the next two reloads swap with it); `one` there, `rc = err`, and swapping `rc` and
-  `done` change nothing. The top-level initialisers emit "mss_syncplaylists", SELECT and UPDATE before "Attemping
-  ..." in `.rodata`, which the original has in use order (08200af4 name, 08200b08 the log, then SELECT, UPDATE and
-  "Did not mark"), so the form is not final; assigning them just before the loop gives 62/496, and an inline
-  `sql_exec` wrapper 157/496.
 - playlists_check_accurate (FUN_08170200, about 50/656 instructions off after alignment,
-  `src/mme-becker/near/playlists_check_accurate.c`, the first function of the mss_syncplaylists unit with
+  `src/mme-becker/near/playlists_check_accurate.c`, the first function of the unit 08170200-08170d60 (FUN_08170800 playlists_sync, not written yet, follows it) with
   `.rodata=08200528`): what matched is the frame (res 108, id 112 and res2 120 get their slots as `&res`, `&id`, `&res2`
   first appear; then the spills in declaration order and the loop-hoisted `&args[1]`, `&res2`, `&res2`), `hdl =
   db->hdl` read at entry, `a = &args[1]` set before the loop with `args[1].idx` stored directly, `b = &args[2]` in the
