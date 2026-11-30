@@ -1272,11 +1272,25 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   instead (alias set 0 through the member), so the `CNvNetDirectoryBasicCommand`-derived destructors keep the base
   vptr store without a VTT. The vtables are referenced, not constructed (`ND_VTABLE`, WHOLE-BINARY.md). The small
   responses derived from `CNvNetDirectoryGenericResponse` call its D2 in `nv_netdir_cmd.cc`.
-- Left in asm after the destructor run: 0x8280000..0x8283c20, the vector template code of the same unit
-  (`vector<basic_string<unsigned short> >::_M_fill_insert` at 0x8280940, the `CNvNetDirectoryFindEntry` one at
-  0x8281060, and small helpers), then `CNvNetFileOpenCommand`. A `resize()` instantiation of the first gives the
-  right shape but a 208-byte frame against 192: the original keeps `n` out of the parameter block
-  (`mov.l r6,@(60,r15)`), ours stores all four parameters together.
+- The vector template code after the destructor run (0x8280000..0x8283320) is explicit instantiations over three
+  element types (a string wrapper, `{name, v}` and `{v, name}`): `nv_netdir_vec_insert.cc` (`erase` and the three
+  `_M_fill_insert`s, LSDAs bound with `-lsda=`) and `nv_netdir_vec_helpers.cc` (per type `__uninitialized_copy_aux`
+  `<T *, T *>`, `fill`, `__uninitialized_fill_n_aux<T *>`, `__uninitialized_copy_aux<iterator, T *>`,
+  `__uninitialized_fill_n_aux<iterator>`). Each type's `__uninitialized_copy_aux<iterator, iterator>` is instantiated
+  and dropped with `-linkonce=` for its LSDA: another object's copy (0x8230900, 0x8273260, 0x8230b40) won the link.
+
+## Entry lists (0x8273260 on)
+
+- `strw_vec_ucopy.cc` and `parser_str_vec_erase.cc` are template copies between the parsers and the next unit; the
+  D1/D0 pair between them (vtable 0x82c134c) stays in asm. 0x8273720..0x8275480 is a class with a lock at +16
+  and a vector of 16-byte entries (an object with a virtual base, a word, a flag, a word) at +4:
+  `nv_ent_list_purge.cc`, `nv_ent_list_mark.cc` and `nv_ent_list_clear.cc` are in C, `vec16_vec12_ops.cc` its
+  vector code. The entry's object takes `Release` from its second virtual base (vbase offset at -24) and
+  returns `int` from `Close` (slot 5) and `Release`.
+- Parked `park/nv_ent_list_remove.cc` (0x8274cc0, find, close, release and erase under the lock, SjLj): left is
+  the tail, where the original loads the `-1` call-site value and the `erase` and unlock addresses into r12, r13
+  and r11 before the `erase` call; ours loads the unlock address after it. Ruled out: `*const` parameters, an
+  iterator variable before or after the calls, `i` declared outside the loop; the lock must not be `throw()` here.
 
 ## File read cache, queues, CRC (0x824a000 on)
 
@@ -1342,6 +1356,11 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
 - Parked `park/nv_pred_chroma_plane.cc` (chroma plane, 0x8286fc0): left are the inner loop's `x` counter and the
   clamped value swapped between r3 and r6 (global alloc, no renames there). Ruled out: clamp spellings (`?:`
   orders, `if`s, a helper, an `unsigned char` temporary), `x`/`p` declaration and type, a row pointer, term order.
+- `nv_weighted_pred16.cc` (0x828b060) is `nv_weighted_pred.cc` with 16-byte rows; its two-reference twin at 0x828b160
+  has the same differences as the parked 8-byte one. Parked `park/nv_hmsf_bcd.cc` (0x828b260, a BCD time word to
+  `NvHmsf::Set` with 25/30 fps frames): left is the frame-rate test, where the original hoists the `-6` shift count
+  and masks with `and #3` in r0, ours hoists the mask 3. Ruled out: mask and shift spellings, `switch`, the rate in
+  a variable at each place, `int`/`unsigned` frames, one call versus two, a BCD helper.
 
 ## Connection transfer and network fetch (0x8246000 on)
 
@@ -1499,7 +1518,7 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   calls are direct (`__asm__` names). The objects keep the vtables in asm with a dummy `key()` declared first in
   each class: a derived class's new virtuals go after the inherited slots, so the layout stays.
 - `nv_netfile_cmd.cc` covers 0x8283c20..0x8284ec0, `nv_netfile_cmd_dtor.cc` its linkonce tail (Close, Flush and
-  `INvNetFilePacket` D1/D0). Left in asm: `CNvNetFileOpenCommand` (0x82830e0..0x8283c20, string member)
+  `INvNetFilePacket` D1/D0). Left in asm: `CNvNetFileOpenCommand` (0x8283320..0x8283c20, string member)
   except its D1/D0 (`nv_netfile_open_dtor.cc`, 0x8283760).
 - Netdir `.text` in C: 0x8276560..0x8276aa0 and 0x8277b40..0x82797a0. Packets with vectors use the real
   `std::vector`/`std::basic_string<unsigned short>` (`nv_netdir_shared_folder.cc`, `nv_netdir_find_first.cc`): the
