@@ -1435,7 +1435,9 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   `au_clock_ctor.cc`); still asm: its destructors (0x80b1840..0x80b24c0) and the derived ctor/dtor.
 - Parked in `park/`: `nv_rm_reg_read.cc` (0x8227b20: scratch registers; the zero for `r.value` is a reload register renamed to r2,
   the original's r1 means it came out of reload elsewhere; callee return types, store order, an initializer list, temporaries and test forms don't help), `nv_minirm_gpio_set.cc` (0x82288a0:
-  trace-guard load before the stack struct stores). The virtual-base ctors/dtors (SjLj) are left in asm.
+  trace-guard load before the stack struct stores). `CNvI2C` and `CNvGPIO` (`INvX : INvRefCount` plus
+  `INvRefCountImpl`) have their D2/D1/D0 in `nv_i2c_dtor.cc` and `nv_gpio_dtor.cc`; the virtual-base ctors are left in
+  asm.
 
 ## libisomediafile atoms (0x821a100 on) and file path helpers (0x822a000 on)
 
@@ -1450,6 +1452,12 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   `mp4_mdat_atom.cc` (0x82219a0/0x8221a60: function-pointer store order, `err` on the stack), `nv_path_info.cc`
   (0x822af00: argument loads vs call-site store, high words from r0). Realpath 0x822c6c0 and 0x822d3a0 are left in
   asm.
+- `CNvDirectoryMonitor` (vtable group 0x82bca34) D0/D1 and their thunks are linkonce copies in
+  `nv_dir_monitor_dtor.cc` (vtable referenced through a template, `-linkonce=` and `-lsda=` per line); its inline
+  `AddRef` (0x8230dc0) stays in asm, as an object of its own would carry the dropped destructors' LSDAs. Parked:
+  `park/nv_netdir_dtor.cc` (`CNvNetDirectory : virtual INvDirectory, INvRefCountImpl` D2/D1/D0 0x82323c0..0x82329e0,
+  size and flow match: the function-context literals load in another order and every rename is one register off;
+  `int` callee returns, member structs, base order and an empty virtual base don't fix it).
 
 ## ATS lookup, file stream and MP4 atoms (0x8216000 on)
 
@@ -1502,6 +1510,12 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
 - Parked in `park/`: `nv_seg_range.cc` (`FUN_081fe660`: `n` in r3 vs r5), `nv_navctx_trk.cc` (`FUN_08201c60`: one
   swapped register pair), `nv_navctx_lookup.cc` (`FUN_08201da0`: `shld #-31` flag test and store scheduling). 22 SjLj
   functions are left in asm.
+- The IFO/BUP loaders 0x81fee40..0x81ffb20 load a file named by `FUN_0825ac00`/`FUN_0825acc0` (28-byte name object,
+  `str()` is `FUN_0825ad80`) in `try`/`catch (int e) { ret = e; }`; `nv_navctx_sappt_load.cc` (0x81ff9c0) retries
+  `CSappt::load(name, i)` eight times. Parked: `park/nv_navctx_vmg_load.cc` (0x81ff780: IFO, then BUP when
+  `retry(ret)` (`FUN_082054e0`); the original keeps no slots for the catch values, calls `str()` before computing
+  `&vmg`, and both catch blocks share one tail that jumps back to the `retry` test; ours is 8 bytes of frame larger,
+  and `const char *s = name.str()` shrinks it but changes the flow).
 
 ## Decoder media interface and queues (0x81f8940 on)
 
