@@ -2,18 +2,30 @@
 /* asmtree-syms: __gxx_personality_sj0=0x08045c24 _Unwind_SjLj_Register=0x08295200 _Unwind_SjLj_Unregister=0x082952a0 _Unwind_SjLj_Resume=0x082958a0 _ZNSt24__default_alloc_templateILb1ELi0EE10deallocateEPvj=0x08045ac8 */
 #include <vector>
 
-extern template class std::vector<unsigned char>;
+extern template class std::vector<char>;
 
-class CNvDescriptor;
+class CNvDescriptor {
+public:
+    unsigned getLength() const __asm__("FUN_08113b40");
+    unsigned char *getData() __asm__("FUN_08113b60");
+};
+
+struct CNvBitReader {
+    CNvBitReader(const unsigned char *p, unsigned len);
+    ~CNvBitReader();
+    unsigned Read(int bits) __asm__("FUN_082318a0");
+    void Skip(int bits) __asm__("FUN_08231960");
+    char d[20];
+};
 
 struct NvDescTelephone {
     unsigned foreign;
     unsigned type;
-    std::vector<unsigned char> country;
-    std::vector<unsigned char> intl_area;
-    std::vector<unsigned char> op;
-    std::vector<unsigned char> national_area;
-    std::vector<unsigned char> core;
+    std::vector<char> country;
+    std::vector<char> intl_area;
+    std::vector<char> op;
+    std::vector<char> national_area;
+    std::vector<char> core;
 };
 
 struct CNvDescriptorListener {
@@ -122,6 +134,43 @@ struct CNvDescriptorParser {
     CNvDescriptorListener *listener;
 };
 
+int CNvDescriptorParser::ParseTelephone(CNvDescriptor *const d, NvDescTelephone *const i)
+{
+    unsigned char *p = d->getData();
+    unsigned len = d->getLength();
+
+    if (len <= 4)
+        return (int)0x8000000a;
+    CNvBitReader br(p + 2, len - 2);
+    unsigned k;
+    br.Skip(2);
+    i->foreign = br.Read(1);
+    i->type = br.Read(5);
+    br.Skip(1);
+    unsigned cpl = br.Read(2);
+    unsigned ial = br.Read(3);
+    unsigned opl = br.Read(2);
+    br.Skip(1);
+    unsigned nal = br.Read(3);
+    unsigned cnl = br.Read(4);
+    for (k = 0; k < cpl; k++) {
+        i->country.push_back(br.Read(8));
+    }
+    for (k = 0; k < ial; k++) {
+        i->intl_area.push_back(br.Read(8));
+    }
+    for (k = 0; k < opl; k++) {
+        i->op.push_back(br.Read(8));
+    }
+    for (k = 0; k < nal; k++) {
+        i->national_area.push_back(br.Read(8));
+    }
+    for (k = 0; k < cnl; k++) {
+        i->core.push_back(br.Read(8));
+    }
+    return 0;
+}
+
 int CNvDescriptorParser::OnTelephone(CNvDescriptor *const d)
 {
     NvDescTelephone info;
@@ -133,3 +182,9 @@ int CNvDescriptorParser::OnTelephone(CNvDescriptor *const d)
         listener->OnTelephone(&info);
     return r;
 }
+
+__asm__(".set _ZN12CNvBitReaderC1EPKhj, FUN_08231840\n"
+        ".set _ZN12CNvBitReaderD1Ev, FUN_08231880\n"
+        ".set _ZNSt6vectorIcSaIcEE13_M_insert_auxEN9__gnu_cxx17__normal_iteratorIPcS1_EERKc, FUN_081c25e0\n"
+        ".global FUN_081b8d80\n"
+        ".set FUN_081b8d80, _ZN19CNvDescriptorParser14ParseTelephoneEP13CNvDescriptorP15NvDescTelephone");

@@ -1130,7 +1130,7 @@
 081b8480 src/io-media-nvidia/nv_desc_stream_id.cc
 081b8540 src/io-media-nvidia/nv_desc_content.cc .gcc_except_table=0837d7dd
 081b88c0 src/io-media-nvidia/nv_desc_parental.cc .gcc_except_table=0837d7e9
-081b91e0 src/io-media-nvidia/nv_desc_telephone_on.cc .gcc_except_table=0837d801
+081b8d80 src/io-media-nvidia/nv_desc_telephone.cc .gcc_except_table=0837d7fb
 081b9600 src/io-media-nvidia/nv_desc_local_time.cc .gcc_except_table=0837d817
 081b99e0 src/io-media-nvidia/nv_desc_subtitling.cc .gcc_except_table=0837d823
 081b9d60 src/io-media-nvidia/nv_desc_terrestrial.cc .gcc_except_table=0837d82f
