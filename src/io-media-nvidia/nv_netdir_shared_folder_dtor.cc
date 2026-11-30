@@ -4,4 +4,4 @@
 
 __asm__(".set _ZTV35CNvNetDirectorySharedFolderResponse, 0x082c17e0 - 8");
 
-template void nd_mk<CNvNetDirectorySharedFolderResponse>(void *);
+ND_VTABLE(CNvNetDirectorySharedFolderResponse, 35)

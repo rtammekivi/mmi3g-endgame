@@ -4,4 +4,4 @@
 
 __asm__(".set _ZTV35CNvNetDirectoryEnumDirectoryRequest, 0x082c1834 - 8");
 
-template void nd_mk<CNvNetDirectoryEnumDirectoryRequest>(void *);
+ND_VTABLE(CNvNetDirectoryEnumDirectoryRequest, 35)

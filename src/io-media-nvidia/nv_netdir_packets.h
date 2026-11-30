@@ -45,7 +45,33 @@ struct CNvNetDirectoryBasicCommand : INvNetDirectoryPacket {
     ND_SER ser;
 };
 
-template <class T> void nd_mk(void *p) { new (p) T; }
+struct CNvNetDirectoryCreateTreeRequest : CNvNetDirectoryBasicCommand {
+};
+struct CNvNetDirectoryDeleteTreeRequest : CNvNetDirectoryBasicCommand {
+};
+struct CNvNetDirectoryCleanPathRequest : CNvNetDirectoryBasicCommand {
+};
+struct CNvNetDirectoryExistsRequest : CNvNetDirectoryBasicCommand {
+};
+struct CNvNetDirectoryIsFileRequest : CNvNetDirectoryBasicCommand {
+};
+struct CNvNetDirectoryIsDirectoryRequest : CNvNetDirectoryBasicCommand {
+};
+struct CNvNetDirectoryBoolResponse : nd_packet {
+    int r;
+    int v;
+    ND_SER ser;
+};
+
+#define ND_VTABLE(C, L) extern char nd_vt_##C[] __asm__("_ZTV" #L #C); \
+    template <int N> void *nd_ref_##C() { return nd_vt_##C; } \
+    template void *nd_ref_##C<0>();
+
+struct nd_file_info {
+    nd_ustr name;
+    nd_ustr path;
+    unsigned info[4];
+};
 
 struct nd_entry {
     nd_ustr name;
@@ -76,5 +102,53 @@ struct CNvNetDirectoryEnumDirectoryResponse : nd_packet {
 struct CNvNetDirectorySharedFolderResponse : nd_packet {
     int m_result;
     std::vector<nd_ustr> m_names;
+    ND_SER m_ser;
+};
+
+struct CNvNetDirectoryGenericResponse : nd_packet {
+    int m_result;
+    ND_SER m_ser;
+    virtual ~CNvNetDirectoryGenericResponse();
+};
+__asm__(".set _ZN30CNvNetDirectoryGenericResponseD2Ev, FUN_08276700");
+
+struct CNvNetDirectoryFileInfoRequest : CNvNetDirectoryBasicCommand {
+};
+struct CNvNetDirectoryFileInfoResponse : nd_packet {
+    int m_result;
+    nd_file_info m_info;
+    ND_SER m_ser;
+};
+struct CNvNetDirectoryFileSizeRequest : CNvNetDirectoryBasicCommand {
+};
+struct CNvNetDirectoryFileModificationTimeRequest : nd_packet {
+    nd_file_info m_info;
+    nd_ustr m_path;
+    ND_SER m_ser;
+};
+struct CNvNetDirectoryFileModificationTimeResponse : CNvNetDirectoryGenericResponse {
+};
+struct CNvNetDirectoryCreatePathRequest : CNvNetDirectoryBasicCommand {
+};
+struct CNvNetDirectoryCreatePathResponse : CNvNetDirectoryGenericResponse {
+};
+struct CNvNetDirectoryDeletePathRequest : CNvNetDirectoryBasicCommand {
+};
+struct CNvNetDirectoryDeletePathResponse : CNvNetDirectoryGenericResponse {
+};
+struct CNvNetDirectoryExpandPathResponse : nd_packet {
+    int m_result;
+    nd_ustr m_path;
+    ND_SER m_ser;
+};
+struct CNvNetDirectoryDeleteFileRequest : CNvNetDirectoryBasicCommand {
+};
+struct CNvNetDirectoryDeleteFileResponse : CNvNetDirectoryGenericResponse {
+};
+struct CNvNetDirectoryFileCopyResponse : CNvNetDirectoryGenericResponse {
+};
+struct CNvNetDirectoryFindFirstRequest : nd_packet {
+    nd_ustr m_pattern;
+    unsigned m_flags;
     ND_SER m_ser;
 };
