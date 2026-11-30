@@ -3,7 +3,10 @@
 
 struct srn_vt {
     char pad[0xc];
-    int64_t (*read)(void *, char *, int64_t);
+    union {
+        int64_t (*read)(void *, char *, int64_t);
+        int (*read32)(void *, char *, int64_t);
+    };
 };
 
 struct srn_src {
@@ -104,7 +107,7 @@ int stream_reader_next_buffer(struct srn_pad *p, struct srn_mra **out)
     struct srn_buf *buf;
     struct srn_mra *mra;
     int64_t pos;
-    struct srn_ops *ops = p->ops;
+    struct srn_ops *ops;
     int got;
     int idx;
     struct srn_iface *iface;
@@ -113,6 +116,7 @@ int stream_reader_next_buffer(struct srn_pad *p, struct srn_mra **out)
     void *pool;
     struct srn_entry *e;
     int rc;
+    int rc2;
     int f;
     int remain;
     char *cur;
@@ -120,6 +124,7 @@ int stream_reader_next_buffer(struct srn_pad *p, struct srn_mra **out)
 
     got = 0;
     idx = 0;
+    ops = p->ops;
     iface = ops->iface;
     src = ops->src;
     mode = ops->mode;
@@ -159,7 +164,7 @@ int stream_reader_next_buffer(struct srn_pad *p, struct srn_mra **out)
         ops->f2c = 0;
     }
     if (mode == 0) {
-        while ((got = src->vt->read(src->cookie, buf->data, buf->size)) <= 0) {
+        while ((got = src->vt->read32(src->cookie, buf->data, buf->size)) <= 0) {
             if (got == -2) {
                 pthread_mutex_lock(&ops->m20);
                 f = ops->f48;
@@ -258,7 +263,7 @@ int stream_reader_next_buffer(struct srn_pad *p, struct srn_mra **out)
                 ops->f34 = 0;
             }
             e = &ops->list->e[ops->f34];
-            if ((rc = reader_seek(p, e->t, e->whence, e->off)) != 0) {
+            if ((rc2 = reader_seek(p, e->t, e->whence, e->off)) != 0) {
                 MmfReleaseMra(mra, iface);
                 iface->put(buf);
                 pthread_mutex_unlock(&ops->m18);
