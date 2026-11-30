@@ -1267,6 +1267,13 @@ the old-SDK one (test-dev-nvram, ipc-test).
    - A `mov #1,rN` between a compare and its branch, followed by a `negc` store-flag on the fall-through, is
      `if (a == b && c == d) x = 0; else x = 1;` (tto_checkclients): jump.c turns the if/else into a set before
      the branch. `x = 1; if (a == b) x = c != d;` puts the `mov #1` before the loads.
+   - A constant argument loaded before a CSE'd address argument (`mov #4,r5` ahead of the `&extra->flags` base
+     the next call reuses) is a local assigned right before the call: `ev = EVENT_SIGHUP; atomic_set(&extra->flags,
+     ev);` (io_close_ocb). The same local initialised at its declaration does not move it.
+   - A large-offset base (`dev + 0x1fc`) that the first load already uses, kept in a callee-saved register across
+     a call, needs the tests nested (`if ((ps = dev->x) != NULL && ps->hdl != NULL) { ... }`): an `||` early return
+     leaves a label before the call block, CSE starts over there, and the first load goes through `@(r0,rN)`
+     (pstore_save_state).
    - `return x;` inside a loop is moved out of the loop only when an earlier barrier exists: early `return`s
      before the loop give one. A found-return that stays inline (`bf next; ...; bra exit`) means the guard is
      `if (a && b && c) { loop }` with one `return` after it.
