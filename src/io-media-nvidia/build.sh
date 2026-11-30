@@ -92,7 +92,7 @@ while read -r addr src rest; do
         -S -o "c/$name.s" "$path"
     case " $flags " in *" -linkonce="*) python3 -I "$root/tools/drop_linkonce.py" "c/$name.s" "$linkonce" ;; esac
     [ -z "$lsda" ] || python3 -I "$root/tools/bind_lsda.py" "c/$name.s" "$lsda"
-    if [ ${#asflags[@]} -gt 0 ]; then
+    if [ ${#asflags[@]} -gt 0 ] && [ "$cc" = "$GCC_3_3_QNX/gcc" ]; then
         { grep -o '\.gnu\.linkonce\.t\.[A-Za-z0-9_.$]*' "c/$name.s" | sort -u || true; } |
             sed 's/^/\t.section\t/; s/$/\n\t.p2align 5/' >> "c/$name.s"
     fi

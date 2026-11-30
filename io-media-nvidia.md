@@ -46,7 +46,8 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   LSDA order follows text order only loosely, so the `@SOCKET`/`@LIBS*` markers in `layout/io-media-nvidia.link` sit at
   the section start for `.gcc_except_table`; a marker past an object's LSDA leaves the asm data uncut and the
   image grows by the LSDA size. An object whose last LSDA ends unaligned needs `-nopad`, or gas pads
-  `.gcc_except_table` over the next LSDA's first byte.
+  `.gcc_except_table` over the next LSDA's first byte. `-nopad` pads kept linkonce sections to 32 bytes only in
+  `-gcc=q3.3` objects; stock `-O0` linkonce functions are packed (`cplayer_list.cc`).
 - SjLj at `-O0` (`FUN_08059164`, `FUN_0805d66c`, stock 3.3.5 `-O0 -fomit-frame-pointer`) matches without register
   trouble; the work is getting the call-site stores (`mov #N` to the function context) right. They come only before
   calls that may throw, so a call with no store in front is nothrow. g++ 3.3 makes libc functions nothrow by name
