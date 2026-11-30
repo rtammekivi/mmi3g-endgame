@@ -608,6 +608,7 @@
 0810baa0 src/io-media-nvidia/nv_cdda_cmd.cc
 0810c560 src/io-media-nvidia/nv_cdda_track.cc
 0810d3c0 src/io-media-nvidia/nv_cdda_ops.cc
+0810d840 src/io-media-nvidia/nv_cdda_create.cc .gcc_except_table=0837c29c
 0810d980 src/io-media-nvidia/nv_cdda_tcf.cc
 0810da20 src/io-media-nvidia/ccdda_refcount.cc
 0810e0a0 src/io-media-nvidia/nv_dev_factory.cc
