@@ -22,7 +22,12 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   - A2 is `-O0` code (calls through `r8`, nop-padded to 32 bytes) around `pthread_once`;
   - E is `-Os` frame-pointer code that calls the HB trace functions and `__get_errno_ptr`.
 - The local `memcmp`/`memcpy`/`memset`/`strlen`/`strcpy`/`strncpy` (0x8a68090-0x8a69388) are `-Os` frame-pointer C,
-  with word-at-a-time `strlen` (`0x7efefeff`/`0x81010100`), not QNX libc's; their origin is still open.
+  with word-at-a-time `strlen` (`0x7efefeff`/`0x81010100`), not QNX libc's. They belong to the browser's
+  `slim` runtime (`../browserlib/src/slim/noredist`), which is proprietary. The code around them works on
+  `{ptr, len}` strings with a character-class table. Its `.rodata` (0x9778000) holds the browser strings ("GIF89a",
+  "about:blank", "cache.fat", "data:", ";base64", "text/plain;charset=US-ASCII") and the digit alphabets for the hex
+  encoder at 0x8a67f5c. Its `memcpy`/`memset`/`memcmp` take signed lengths (`shad`, `cmp/gt`), unlike newlib's
+  generic ones.
 - The section spans of A1, A2 and C/E come from the code's references and only decide which unit a name is first
   seen in; the B/C `.rodata` (0x9728384) and `.data` (0x9a504f0) boundaries are the best splits of the references,
   not object starts. All `.bss` is in B.
