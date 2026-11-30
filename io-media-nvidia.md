@@ -1036,8 +1036,7 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   vtable members only match with real multiple inheritance, and `gb_sub *c = this;` gives the `this+16` anchor. Zero
   stores in register pairs are struct clears done as 64-bit pieces.
 - Parked in `park/`: `nv_h264_bsp_init.cc` (`FUN_081db920`: `&bits` from a copy of p), `nv_h264_bsp_more_data.cc`
-  (`FUN_081dddc0`: extra `mov r1,r2`), `nv_h264_dpb_create.cc` (SjLj `FUN_081dde40` with C2/C1: three zero
-  registers; the asm file runs to 0x81ddf24),
+  (`FUN_081dddc0`: extra `mov r1,r2`),
   `nv_h264_bsp_sps.cc` (`FUN_081dc4a0`: 20 vs 16 byte frame, `negc` vs `tst/movt`). The three-base SjLj dtors,
   decode, PPS and slice header are left in asm.
 
@@ -1065,7 +1064,7 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
 
 - `nv_spu_render_yuv.cc` needs `__fpscr_values=0x0837a6b4`. The 144-byte message item (type +0, name +136, val +140)
   at 0x81f1e20 is what the proxy wrappers send. 0x81f1aa0 is hidden inside `FUN_081f19a0.S`.
-- Parked in `park/`: `nv_spu_render_fill_pal.cc` (six fills calling the converters: pointer copy before the call,
+- Parked in `park/`: `nv_spu_render_fill_pal.cc` (five fills calling the converters: pointer copy before the call,
   load order, or one swapped `mov #12`/reload pair), `nv_spu_render_ent.cc` (0x81f1aa0: `s->mode` loaded after the
   stores).
 

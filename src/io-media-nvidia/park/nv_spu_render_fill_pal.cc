@@ -43,21 +43,6 @@ void gf_fill_d1(gf_out *o, gf_pal *p)
     }
 }
 
-void gf_fill_c2(gf_out *o, gf_pal *p) __asm__("FUN_081f1600");
-void gf_fill_c2(gf_out *o, gf_pal *p)
-{
-    unsigned *d = o->d2;
-    unsigned char *cp = o->color;
-    unsigned char *ap = o->alpha;
-    for (int i = 0; i < 4; i++) {
-        unsigned char *c = p->rgb[*cp];
-        *d = gf_rgb444(c[0], c[1], c[2]) | (*ap << 12);
-        d++;
-        cp++;
-        ap++;
-    }
-}
-
 void gf_fill_d2(gf_out *o, gf_pal *p) __asm__("FUN_081f1680");
 void gf_fill_d2(gf_out *o, gf_pal *p)
 {

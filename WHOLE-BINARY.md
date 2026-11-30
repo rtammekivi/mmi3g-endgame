@@ -3092,6 +3092,10 @@ section 5 hold the earlier ones.
   off;`), not to a new local (tmpfile streamer seek).
 - A `long long n = 2;` on the stack stored high word first from constants loaded low first is a `union { long long
   v; int w[2]; }` with `w[0]` set before `w[1]`, under strict aliasing (io-media-nvidia file stream rd_u16).
+- A C2 ctor that loads its vptr into a scratch register early and stores it last, just before a call, has a real
+  vptr (`virtual` member, `.set _ZTV<class>, <vptr> - 8`), not a `vt` field. Zeros in three registers for three
+  adjacent words are an `int` and a `long long`; `@(0,rN)` stores off `this + big offset` are member stores in the
+  outer ctor's body, as an inlined member ctor addresses `@rN` (h264 DPB C2/C1).
 - An argument register set again in each branch before one shared call (`mov r15,r5` twice, the jump going straight to
   the `jsr`) is a pointer local assigned in both branches and passed instead of the array (`a = m;`, NVMA video free).
 - A counter initialised at the top (`int done = 0;`) whose `-dl` live length is about twice the function's
