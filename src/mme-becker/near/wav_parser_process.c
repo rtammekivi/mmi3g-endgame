@@ -85,18 +85,18 @@ int wav_parser_process(struct wpr_ipad *p, struct mmf_mra **out)
     struct mmf_mra *mra;
     char *value;
     int type;
-    struct mmf_buffer *buf = NULL;
-    char *data = NULL;
-    unsigned len = 0;
-    struct mmf_buffer *ob = NULL;
-    char *dst = NULL;
-    int k = 0;
+    struct mmf_buffer *buf;
+    char *data;
+    unsigned len;
+    struct mmf_buffer *ob;
+    char *dst;
+    int k;
     struct wpr_obj *o;
     struct wpr_pad *pad2;
     struct wpr_pad *pad;
     int format;
     int64_t t;
-    unsigned i = 0;
+    unsigned i;
     int rc;
     unsigned n;
     int total;
@@ -106,14 +106,21 @@ int wav_parser_process(struct wpr_ipad *p, struct mmf_mra **out)
     short *d;
     unsigned j;
 
+    ob = NULL;
+    dst = NULL;
+    buf = NULL;
+    data = NULL;
+    i = 0;
+    len = 0;
+    k = 0;
     o = p->filter;
     pad2 = o->pad2;
     pad = o->pad;
     format = o->priv->format;
     if (o->priv->held == NULL) {
-        rc = o->priv->reader->next(pad2->cookie, &in);
-        if (rc != 0x100)
-            return rc;
+        int r = o->priv->reader->next(pad2->cookie, &in);
+        if (r != 0x100)
+            return r;
     } else {
         in = o->priv->held;
         i = o->priv->held_index;
@@ -123,8 +130,8 @@ int wav_parser_process(struct wpr_ipad *p, struct mmf_mra **out)
         MmfAcquireMra(o->priv->pool, &mra, 0);
     for (; MmfGetMraElementType(in, i, &type) == 0; i++) {
         if (type != 1) {
-            rc = MmfGetMraPropertyElement(in, i, &type, &value, &extra);
-            if (rc != 0)
+            int r = MmfGetMraPropertyElement(in, i, &type, &value, &extra);
+            if (r != 0)
                 continue;
             if (type == 3)
                 o->priv->discont = 1;

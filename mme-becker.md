@@ -359,13 +359,16 @@ cobjects. "N/M off" counts differing halfwords of the function's M.
   around the frame loop, where r12 holds `mpega_find_header`), CSEs the zero of i into the initial stores, and
   has a 56-byte frame; ours spills k and cut into a 60-byte frame. The signedness (`len` int, `framelen`
   unsigned) is taken from the compares. Not tried further.
-- wav_parser_process (0807a3e0, `src/mme-becker/near/wav_parser_process.c`, own TU, -O2): the control flow and calls
-  match (rotated element loop, held MRA resume, the per-format decode loops); about 100 instructions differ in
-  registers and slots. The type 9 time is 64-bit, `t = (int64_t)(unsigned short)extra << 32 | value` as in
-  wma9_parser_process (the `mov #0; or` pair), and the `int64_t t` local declared before i also gives the
-  original's slot order (`&type` 0x40, i 0x44). Left: the original keeps i in r8 (CSEd with the zero inits of k
-  and len), ours r9, and the literal pools land elsewhere. A `pt = &type` local, `while` with `i++` in the calls
-  and moving the zero-initialized declarations were worse.
+- wav_parser_process (0807a3e0, 476/736 off, `src/mme-becker/near/wav_parser_process.c`, own TU, -O2
+  `-fno-function-cse -fno-delayed-branch`): the control flow and calls match (rotated element loop, held MRA
+  resume, the per-format decode loops). The type 9 time is 64-bit, `t = (int64_t)(unsigned short)extra << 32 |
+  value` as in wma9_parser_process (the `mov #0; or` pair), and the `int64_t t` local declared before i also gives
+  the original's slot order (`&type` 0x40, i 0x44). The zero inits are statements in the order `ob, dst, buf, data,
+  i, len, k` (declarations unchanged): the stores then come in the original's order and k and len take i's zero
+  register (cse makes the longer-lived i canonical once it is set). The first two call results (`next`,
+  `MmfGetMraPropertyElement`) have their own block-local `int r` (498 to 476 off). Left: i is in r9 against the
+  original's r8, where ours puts the `__udivsi3_i4` result (`sts fpul`, the original's r10); nested `do { }
+  while (0)` asm uses of i in the loop or at the end change nothing, nor does moving i's declaration.
 
 ### Libraries
 
