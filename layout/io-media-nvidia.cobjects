@@ -1110,6 +1110,7 @@
 081b2c40 src/io-media-nvidia/nv_desc_private_ind.cc .gcc_except_table=0837d686
 081b2de0 src/io-media-nvidia/nv_desc_std.cc .gcc_except_table=0837d68c
 081b3060 src/io-media-nvidia/nv_desc_ibp.cc .gcc_except_table=0837d692
+081b3280 src/io-media-nvidia/nv_desc_network_name_on.cc .gcc_except_table=0837d698
 081b35c0 src/io-media-nvidia/nv_desc_service_list.cc .gcc_except_table=0837d6a9
 081b3780 src/io-media-nvidia/nv_desc_service_list_on.cc .gcc_except_table=0837d6af
 081b3920 src/io-media-nvidia/nv_desc_sat_delivery.cc .gcc_except_table=0837d6b5
