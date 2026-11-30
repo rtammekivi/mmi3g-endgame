@@ -1614,4 +1614,5 @@ noted. Halfword and line counts are the size of the difference.
   `inst + 124` base in the read block (original base r10, buf r11; ours swapped) and the `mov #0,r11` of the
   `rxLen`/`readResp` stores scheduled after `mov r12,r10`. `buf = 0;` before the stores makes the zero `buf`'s
   register as in the original but keeps the swap. Declaration orders, block-scope `buf`, a nested calloc test
-  and store orders tried. BssPbftp_WT_CB_Read (081c0114) is the same plus a `readCodec` free in the no-pull path.
+  and store orders tried. BssPbftp_WT_CB_Read (081c0114) is the same plus a `readCodec` free in the no-pull path;
+  BssPbap_WT_CB_Read (081bd390) tests three pull responses (0x180, 0x1bc, 0x1f8) and resumes each, not started.
