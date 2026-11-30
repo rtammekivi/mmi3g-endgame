@@ -1263,6 +1263,10 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
 - `nv_pgc_cell_find.cc` (`FUN_0826ae20`, cell lookup by VOB/cell id with a sector fallback): the last index is
   kept as `k = i` at the end of the loop body and re-tested after it; the cell count is `counts & 0xff` of a
   plain word (a bitfield or `unsigned char` cast loads it with `mov.b`).
+- Parked `park/nv_pgc_cell_offset.cc` (`FUN_0826b500`, time from the program start to a cell): the angle-block walk
+  back to the block's first cell runs on a copy of the test's cell address (`mov r2,r1`) and of `c` (`mov r8,r5`
+  ahead of the multiply); ours walks the test's own registers. Tried `k`/`last` declaration orders, a pointer walk,
+  `for`/`while`, inline helpers and an `else` arm.
 - `nv_pgci_ut.cc` covers `CPgci_Ut` from its C2 to `find_entry`; `pgc_offset` (0x826a380) and the implicit D1/D0
   stay in asm. `nv_pgci_ctor.cc` is the `CPgci` C2/C1 (0x826a5e0); its D1/D0 sit at 0x826c280 behind the `nv_pgc_*`
   objects. The stream's `seek` returns `void` in `find_entry` (address in r3) but looks like `int` in the others.
