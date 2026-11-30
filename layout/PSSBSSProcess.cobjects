@@ -192,6 +192,8 @@
 08067868 src/PSSBSSProcess/sDataAccess_Common_EvntCB.c
 08069660 src/PSSBSSProcess/DataAccess_HandleVCardParser.c
 08069fd4 src/PSSBSSProcess/DataAccess_PDIParser_DeInit.c
+0806ae70 src/PSSBSSProcess/DataAccess_Trace.c
+0806aef8 src/PSSBSSProcess/DataAccess_FreeBuf.c
 0806b0e8 src/PSSBSSProcess/sObjectAccess_Reset_CtrlCB.c
 0806b144 src/PSSBSSProcess/sObjectAccess_ObjectAccess_SysCallCB.c
 0806b18c src/PSSBSSProcess/ObjectAccess_Common_SysCallResp.c
@@ -308,6 +310,7 @@
 0807a330 src/PSSBSSProcess/ObjectAccessCore_GetStatus.c
 0807a470 src/PSSBSSProcess/ObjectAccessCore_SetCallback.c
 0807b844 src/PSSBSSProcess/DD_GcfMsgMgr_Event_StartupCB.c
+0807b89c src/PSSBSSProcess/DeviceData_IsValidAddress.c .rodata=08288634
 0807b8e4 src/PSSBSSProcess/sDeviceData_DeleteMsgQueueData.c
 0807b964 src/PSSBSSProcess/sDeviceData_ClearMsgQueue.c
 0807ba30 src/PSSBSSProcess/DeviceData_GetControlMode.c
@@ -457,6 +460,7 @@
 0808db6c src/PSSBSSProcess/sDeviceData_BssPbapAuthenticationRequired_EvntCB.c
 0808dc68 src/PSSBSSProcess/DeviceData_Authenticate_SysCallResp.c
 0808df48 src/PSSBSSProcess/sDeviceData_DownloadEx_SysCallCB.c
+08090298 src/PSSBSSProcess/DeviceData_ListSize.c
 08090f1c src/PSSBSSProcess/sSMS_PhoneEnums.c
 08090f94 src/PSSBSSProcess/sSMS_BoolToStr.c
 08090fd0 src/PSSBSSProcess/sSMS_DevPropInit.c
@@ -612,8 +616,25 @@
 080a63b4 src/PSSBSSProcess/DataBase_GetDb.c
 080a6438 src/PSSBSSProcess/DataBase_FreeResult.c
 080aabc0 src/PSSBSSProcess/DataBase_AbortPluginExec.c
+080abd10 src/PSSBSSProcess/DataBase_Stop.c
+080ae478 src/PSSBSSProcess/dconn_Open.c
+080ae4c0 src/PSSBSSProcess/dconn_Close.c
+080ae4f8 src/PSSBSSProcess/dproto_Init.c
+080ae552 src/PSSBSSProcess/dproto_Close.c
+080ae678 src/PSSBSSProcess/dproto_Stop.c
+080ae6c6 src/PSSBSSProcess/dproto_Dispatch.c
+080ae6e2 src/PSSBSSProcess/dproto_Call16a0.c
+080aeb12 src/PSSBSSProcess/rawlp_Deinit.c
+080aeb68 src/PSSBSSProcess/rawlp_Close.c
+080aeb86 src/PSSBSSProcess/rawlp_Write.c
+080aeba8 src/PSSBSSProcess/rawlp_Receive.c
+080aec34 src/PSSBSSProcess/dproto_FreeList.c
+080aec88 src/PSSBSSProcess/dproto_MemCompare.c
+080af114 src/PSSBSSProcess/dproto_TrimLen.c
+080af360 src/PSSBSSProcess/dproto_NewItem.c
 080b1bb4 src/PSSBSSProcess/smlp_InitOps.c
 080b1bf8 src/PSSBSSProcess/smlp_SetMode.c
+080b1dcc src/PSSBSSProcess/smlp_Start.c
 080b1e18 src/PSSBSSProcess/smlp_FindEntry.c
 080b1f8c src/PSSBSSProcess/smlp_Forward.c
 080b39ec src/PSSBSSProcess/smlt_GetUserData.c
@@ -633,6 +654,7 @@
 080b4488 src/PSSBSSProcess/Unidb_MapResult.c
 080b455c src/PSSBSSProcess/Unidb_Free.c
 080b4570 src/PSSBSSProcess/Unidb_GetDb.c
+080b460c src/PSSBSSProcess/Unidb_ErrCode.c
 080b4648 src/PSSBSSProcess/Unidb_exec.c
 080b4c08 src/PSSBSSProcess/Unidb_api.c
 080b4f0c src/PSSBSSProcess/DCtrl_GcfMsgMgr_Call_SendDataCB.c
@@ -762,6 +784,7 @@
 080c6020 src/PSSBSSProcess/smlc_DispatchCmd.c
 080c6094 src/PSSBSSProcess/smlc_FindTarget.c
 080c6fc8 src/PSSBSSProcess/wbxml_core.c
+080c75c0 src/PSSBSSProcess/wbxml_PopByte.c
 080c75f4 src/PSSBSSProcess/wbxml_bytes.c
 080c7988 src/PSSBSSProcess/wbxml_DecodeList.c
 080c7b14 src/PSSBSSProcess/wbxml_stack.c
@@ -2678,6 +2701,7 @@
 08185af8 src/PSSBSSProcess/Psc_UrcCmeError.c
 08185bb4 src/PSSBSSProcess/Psc_UrcCmsError.c
 08185c28 src/PSSBSSProcess/Psc_FrameWord5.c
+08185c48 src/PSSBSSProcess/Psc_ClearFrame.c
 08185c84 src/PSSBSSProcess/Psc_ResetState.c
 08185d00 src/PSSBSSProcess/Psc_ResetDone.c
 08185d8c src/PSSBSSProcess/Psc_FrameBuf.c
@@ -3068,6 +3092,7 @@
 08199a70 src/PSSBSSProcess/Iphone_IndService.c
 08199afc src/PSSBSSProcess/Iphone_IndBattChg.c
 08199b50 src/PSSBSSProcess/Iphone_IndSignal.c
+08199bd8 src/PSSBSSProcess/Iphone_IndLineId.c
 08199c18 src/PSSBSSProcess/Iphone_IndCallHeld.c
 08199ce8 src/PSSBSSProcess/Iphone_InitSeqDone.c
 08199dd4 src/PSSBSSProcess/Iphone_SlcDone.c
@@ -3405,6 +3430,7 @@
 081b1574 src/PSSBSSProcess/BssGap_TimeoutHCIClose.c
 081b15ec src/PSSBSSProcess/BssGap_TimeoutSendHCICommand.c
 081b16dc src/PSSBSSProcess/BssGap_BusySendHCICommand.c
+081b1b78 src/PSSBSSProcess/BssGap_FindName.c
 081b20dc src/PSSBSSProcess/BssGap_TimeoutOpen.c
 081b2354 src/PSSBSSProcess/BssGap_EvntServiceListChanged.c
 081b2c64 src/PSSBSSProcess/BssGap_EvntServiceDisconnect.c
@@ -3432,6 +3458,7 @@
 081b7a10 src/PSSBSSProcess/BssHspgw_CheckParams.c
 081b7a28 src/PSSBSSProcess/BssHspgw_CheckInst.c
 081b7a4c src/PSSBSSProcess/BssHspgw_Unsupported.c
+081b7c30 src/PSSBSSProcess/BssHspgw_GetEntryId.c
 081b7e6c src/PSSBSSProcess/BssHspgw_IoWrite.c
 081b7e98 src/PSSBSSProcess/BssHspgw_IoOpen.c
 081b97f8 src/PSSBSSProcess/BssIrmc_SendGCFResp.c
@@ -3452,6 +3479,8 @@
 081bbdfc src/PSSBSSProcess/BssPbap_GCF_CB_Close.c
 081bbf6c src/PSSBSSProcess/BssPbap_GCF_CB_Connect.c
 081bc168 src/PSSBSSProcess/BssPbap_GCF_CB_Disconnect.c
+081bc368 src/PSSBSSProcess/BssPbap_ArgsInvalid.c
+081bc380 src/PSSBSSProcess/BssPbap_SessionInvalid.c
 081bc674 src/PSSBSSProcess/BssPbap_GCF_CB_Abort.c
 081bc810 src/PSSBSSProcess/BssPbap_GCF_CB_Read.c
 081bcc78 src/PSSBSSProcess/BssPbap_WT_CB_Open.c
@@ -3742,6 +3771,7 @@
 081d7c10 src/PSSBSSProcess/a2dp_open.c
 081d7c7c src/PSSBSSProcess/a2dp_close.c
 081d7fac src/PSSBSSProcess/io_findNode.c
+081d7fe4 src/PSSBSSProcess/io_nextComponent.c
 081d8018 src/PSSBSSProcess/io_open.c
 081d8098 src/PSSBSSProcess/io_close.c
 081d80c0 src/PSSBSSProcess/io_write.c
