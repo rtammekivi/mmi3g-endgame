@@ -89,10 +89,6 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   register and spills `value`. A `volatile` counter lands at the wrong slot; declaration order does not help.
   The original also reloads the `memcmp`/`strlen` addresses per call and keeps `i` in a frame byte (`mov.b
   @(r0,r14)` with r0 = 4), so seven values compete for six call-saved registers there.
-- `FUN_0807ed20` (mediafs set track, `src/io-media-nvidia/park/mediafs_dev_play.c`, `-gcc=2.95 -O1`): constants
-  in registers. The original loads the frame size 104 with `mov.w` and `sub`, keeps 100 in r11 for the `devctl` size,
-  the `strncat` limit and the `@(r0,r14)` offset of the index, and keeps the dead `idx = 0` store; ours uses
-  `add #-104` and immediates and drops the store. `-O2`, `-Os`, the 3.x compilers and a one-field struct don't help.
 - `FUN_081787a0` (destructor of a `{svu_str; int}` heap element, `src/io-media-nvidia/park/sv_ent_heap_dtor.cc`):
   inlining. The original keeps the string release inline in the destructor and calls the destructor out of line
   from `make_heap` (`FUN_081788e0`); ours inlines the destructor into `make_heap`, or with `-finline-limit` 250 to

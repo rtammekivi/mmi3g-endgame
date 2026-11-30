@@ -129,6 +129,7 @@
 0807eb40 src/io-media-nvidia/mediafs_dev_data.c
 0807eba0 src/io-media-nvidia/mediafs_dev_set_mode.c
 0807eca0 src/io-media-nvidia/mediafs_dev_stop.c
+0807ed20 src/io-media-nvidia/mediafs_dev_play.c
 0807ee20 src/io-media-nvidia/mediafs_buf.c
 0807f060 src/io-media-nvidia/xml_node.c
 0807f3a0 src/io-media-nvidia/xml_error.c

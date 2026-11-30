@@ -21,7 +21,7 @@ int mdev_set_track(struct mdev *d, int track) __asm__("FUN_0807ed20");
 
 int mdev_set_track(struct mdev *d, int track)
 {
-    char path[100];
+    char path[256];
     int idx;
     int fd;
     int r = devctl(d->fd, 0x41000211, path, sizeof path, 0);
