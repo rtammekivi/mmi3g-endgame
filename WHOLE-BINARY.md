@@ -4085,6 +4085,17 @@ and its choices say what the source was.
 - With `-nopad`, a `.text` that ends short of 32 bytes before the object's kept linkonce sections is followed by
   zeros where the firmware has nops: end the `.text` functions with `__asm__("\t.text\n\t.p2align 5")`
   (`nv_video_ipc_dtors.cc`).
+- Zero stores in a constructor that alternate between two registers (`r13`, `r7`, `r13`, `r7`) are `long long`
+  members sharing one DImode zero; a `0x80000000` word above a zero word is a `long long` `0x8000000000000000LL`
+  (`demux_mpgps_ctor.cc`).
+- An implicit destructor is only emitted with the vtable. Overriders declared out of line become the key function
+  and keep both out; declare them `inline` with empty bodies (dropped by `-linkonce=`) so the vtable, D1/D0 and the
+  thunks are emitted (`demux_mpgts_dtor.cc`).
+- g++ 3.3 writes the deferred inline functions in the order they were defined, so the thunks follow the source
+  order of their overriders. A base's inline destructor that the original places after them is declared
+  `inline virtual ~ICallback();` in the class and defined after the other inline definitions (`demux_mp4_dtor.cc`).
+- A member's fields addressed from the member's own start, with that base reused (`this + 0x578` kept in the frame),
+  come from the member's inline destructor, not from the enclosing destructor's body (`demux_asf_dtor.cc`).
 
 ## 9. Changing a function in a binary that is still partly asm
 
