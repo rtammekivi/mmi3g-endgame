@@ -628,6 +628,7 @@
 080aeb68 src/PSSBSSProcess/rawlp_Close.c
 080aeb86 src/PSSBSSProcess/rawlp_Write.c
 080aeba8 src/PSSBSSProcess/rawlp_Receive.c
+080aec34 src/PSSBSSProcess/dproto_FreeList.c
 080aec88 src/PSSBSSProcess/dproto_MemCompare.c
 080af114 src/PSSBSSProcess/dproto_TrimLen.c
 080af360 src/PSSBSSProcess/dproto_NewItem.c
