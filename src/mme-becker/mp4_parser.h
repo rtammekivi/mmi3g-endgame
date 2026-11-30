@@ -72,7 +72,7 @@ struct mp4_track {
     int id;
     char pad4[0x10 - 4];
     int nframes;
-    int pad14;
+    int timescale;
     int64_t f18;
     int64_t dur;
     char pad28[0x128 - 0x28];
@@ -80,11 +80,12 @@ struct mp4_track {
     int64_t *offs;
     int *first;
     int *num;
-    void *f138;
+    short *f138;
     int *sizes;
     int f140;
-    char pad144[0x14c - 0x144];
-    void *f14c;
+    int pad144;
+    int f148;
+    int *f14c;
     int stts_count;
     struct mp4_stts *stts;
     int f158;
