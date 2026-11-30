@@ -76,7 +76,7 @@ struct obapp_ent2 {
     unsigned char f528[0x63d - 0x528];
     unsigned char f63d[0x650 - 0x63d];
     struct obsrv *h[7];
-    unsigned char f66c[0x690 - 0x66c];
+    struct obapp_hdr hdr[3];
 };
 
 extern struct obapp_pool1 {

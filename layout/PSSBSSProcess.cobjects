@@ -5365,6 +5365,7 @@
 082240b0 src/PSSBSSProcess/obapp_setState.c
 08224208 src/PSSBSSProcess/obapp_notify.c
 08224270 src/PSSBSSProcess/obapp_notifyAll.c
+08224580 src/PSSBSSProcess/obapp_srvNext.c
 0822477c src/PSSBSSProcess/obex_srvResume.c
 0822482c src/PSSBSSProcess/obex_srvAccept.c
 08224a20 src/PSSBSSProcess/obsrv_secRegister.c
