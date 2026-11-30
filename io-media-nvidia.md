@@ -1291,6 +1291,15 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   `_cond`, `_gprm_op`, `_cmp`, `_gprm`), each SjLj with `throw(int)`; the command bit reader is `cur` at +12
   (slot 9 reads bits, 13 skips, 15 seeks), and `compare` (0x8266100) is `throw()`. Left in asm: 0x8262540,
   0x8262ee0, 0x8263a60, 0x8264460, 0x8266240 (the large executors).
+- Parked `park/nv_sprm_proxy_cmd.cc` (`FUN_08262540`, the command executor: a switch on the 3-bit type calling
+  the handlers above): same size and frame, 38 lines off, all renamed registers from case 5 on (its first block
+  takes r6/r3/r5 where the original has r7/r5/r6, as in case 4) and in the Unregister call. What got it there:
+  eight function-level variables in slot order (`ci, si, op, sc, c, so, o, lj`), the type 1 link value and the
+  last `read(3)` of cases 4-6 as block-locals (no slot), `op != 0` tested first, `switch (lj)` with case 0 first
+  (cse then reuses `lj` as the call-site value 1), and `(int)0x80000044` returns. The cmp handlers take `op`,
+  not the 4-bit value. Ruled out for cases 4-6: one shared `k`, `k` declared apart, the read inline in the call.
+  The `-dn` dump shows ours picking r3 (last renamed in case 3) over r5 for case 5's call-site constant: the
+  original renamed a chain to r3 somewhere after case 4's first block, likely a tail crossjumped later in ours.
 - A stack `CSprmProxy` (`nv_sprm_proxy_run.cc`, `nv_hli_btn_cmd.cc`) is a class named `sp_proxy` with an
   out-of-line `sp_proxy(sr_title *)`, so the C1 binds to `nv_sprm_proxy.cc`'s symbol (a `FUN_082622c0` `.set`
   fails the link: it is not in a unit). Its destructor is `throw()`: out of line (`.set` to 0x8266d00) in the
