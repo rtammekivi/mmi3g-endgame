@@ -117,6 +117,7 @@
 0807cb00 src/io-media-nvidia/obj_lookup.c
 0807cd40 src/io-media-nvidia/mm_ocb.c
 0807d100 src/io-media-nvidia/mm_unlink.c
+0807d280 src/io-media-nvidia/mm_close_ocb.c
 0807d3e0 src/io-media-nvidia/io_mknod.c
 0807d620 src/io-media-nvidia/mediafs_dev.c
 0807d840 src/io-media-nvidia/mediafs_dev_cmd.c
