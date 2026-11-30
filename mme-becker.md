@@ -158,7 +158,7 @@ cobjects. "N/M off" counts differing halfwords of the function's M.
 
 ### mss, fs, browse, explore
 
-- _mss_bfsrecurse_sync_dir_1 (FUN_0816dcc0, 5/1825 instructions off, `src/mme-becker/near/mss_bfsrecurse.c`, to
+- _mss_bfsrecurse_sync_dir_1 (FUN_0816dcc0, 3 places off, `src/mme-becker/near/mss_bfsrecurse.c`, to
   append to `mss_bfs_sync_pass1.c` with `<dirent.h>`; it calls the static `how_process_file`). Everything matches
   but the zero inits at the top: the original stores `sigdone` and `count` (0x110/0x114) from `mov #0,r7` through
   base `r4` and reloads a fresh `mov #0,r3` for `rc`; ours uses `r3`/`r2` and lets `rc` inherit `r3`. A reload dump
@@ -175,6 +175,13 @@ cobjects. "N/M off" counts differing halfwords of the function's M.
   block-local here, so local-alloc gives it r3:r4 (152 off).
   An `int zero = 0` as the source of both inits, also used for a later `changed`, `subfolders`, `rc` or `res`
   store, is folded back (unchanged).
+  The draft now has all inits as statements and `res = nores` from a `void *nores` set in `do { } while (0)` (cse
+  forgets it), also used for the `res = 0` after the subfolder query, so it is a global pseudo with a REG_EQUIV 0
+  and the res store becomes a reload; `rc` then matches. Left: the res store emits `add #-32,r0` before `mov
+  #0,r2` (the original the other way round) and sigdone/count take const `r4`, base `r3` against `r7`/`r4`. The
+  same for `flags` (a hidden `uint64_t none` also used for the later `offset = 0`) reloads `r3:r4` after the base
+  (the original `r2:r3` before it), 201 off; `none` only in the first block is local (149 off); `sigdone =
+  (int)nores`/`count = (unsigned)nores` change nothing; hiding the zero after `changed = 1` is back to 133.
 - folder_trim (FUN_08171dc0, 168/3120 halfwords off, `src/mme-becker/near/folder_trim.c`, own TU with
   `.rodata=08201020` and a cobjects line before 08173620; `bfs_trim_folder` in `mss_bfsrecurse_folder_trim.c` calls
   it): everything from the `statvfs64` to the "unchanged" log matches (signed `i`/`count`, `fdone = 0;` etc. one per
@@ -253,6 +260,11 @@ cobjects. "N/M off" counts differing halfwords of the function's M.
   An empty `__asm__` with best as output (`"=r"` from 0, `"+r"`) before `bestrate = (unsigned)best` is 11-52 off.
   `bestrate = i = 0`, `i = bestrate = 0` and `i = 0; bestrate = i;` give `#0` too: cse prefers the folded
   constant over a register of the same value class at equal cost, so the copy needs a source cse cannot fold.
+  The first `msx_table[i]` test's index is cse's (const 0)-class register for the folded `i * 4`; the newest member
+  wins, so the original's `@(r0,r12)` means best's 0 was known and newer than `i`'s there, while bestrate's copy
+  needs it unknown. `do { best = NULL; } while (0); bestrate = (unsigned)best; i = 0; best = NULL;` (or `for (i =
+  0, best = NULL; ...)`) gives the test r12, but combine then folds the copy into `mov #0` (3 off); `i =
+  (unsigned)best` or `i = bestrate` (copies, so the test is not folded) are 51 off.
   explore_get (appends to `explore_session.c`, 188 off): register permutation only (db r12, replysize/len r9, s r10,
   size r13; ours s r9, len r10, size r12, db r13); it needs a separate `np` for realloc, `len = strlen(s->path)`
   before need, and `open64`. The log forms, the min-of-sizes forms, `int` sizes, declaration orders and an
@@ -286,6 +298,10 @@ cobjects. "N/M off" counts differing halfwords of the function's M.
   is substituted back (unchanged), or worse when it takes a register.
   Every other `done = 1` in the original is the index form too (cases 2 and 8 store failed's r11), so only
   case 5's reload choice differs.
+  The reload trace: our case 5 reloads base `r14+0x103c` (RELOAD_FOR_OPERAND_ADDRESS, r3) and then the 1 (r0), so
+  `last_spill_reg` ends at r0 and the `done` test gets r1; the original's r0 index and then r1 for the 1 end at r1,
+  giving the test's r2. Register sources equal to 1 in case 5 (`ev->type >> 2`, `& 1`, `> 4`, `^ 4`, `len > 0`, `n
+  >= 0`) give the index form but local-allocated, so the test gets r0.
 - mediacopier (081c26c0, 1943/3056 off, `src/mme-becker/near/mediacopier_loop.c`): the copy-queue thread, to be appended
   to `mediacopier_thread.c` after `_get_dest_fid`. A first full draft from the decompile; the control flow and
   calls are in place but not yet ordered like the original. Known: the frame is 0x53e4 (ours 4 bytes more), the
