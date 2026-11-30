@@ -1047,6 +1047,16 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   `FUN_0818a7c0` (id 28) and `FUN_0818abc0` (id 30, `FUN_080e1280(d->c, r)`) are the same shape and wait for it.
 - `FUN_0818b4c0` (id 37, `iface->get(a, &v)`, `*out = v`): the original keeps the result in a frame slot (88-byte frame),
   ours returns through r1 (84); `park/nv_dev_fwd37.cc`.
+- Parked: `FUN_08188ba0` (`park/nv_dev_fwd13.cc`, id 13, an `NvFaConf` filled from three DVD-audio attribute
+  switches, then `Flush`/`Start` as in id 12): all but the landing pad matches; its scope-destructor call uses other
+  registers (`r8`/`r12`/`r13` against `r5`/`r8`/`r13`, the `-frename-registers` choice). Case order, `default`
+  placement, switch-to-`if` for the bit depth, direct field stores, the `k` declaration and a `~fo_conf() {}` don't
+  move it.
+- Parked: `FUN_08189700` (`park/nv_dev_fwd18.cc`, id 18, eight `gg_nib` calls into a 4-bit bitfield word passed
+  by address as the 8th argument of `FUN_08193b60`): the original builds the word in a spilled pseudo (r15+76) and
+  copies it to an addressable slot right after the function context (r15+56). A by-value argument with a user copy
+  constructor gets the size (960) but puts both words below the context (+8 on every slot); `&n`, a copy into a
+  second local, a `const int &` parameter over a hand-masked `unsigned` and a converting struct do not.
 - Parked: `FUN_0818bac0`/`FUN_0818bce0` (`park/nv_dvd_vinfo.cc`, DVD video attributes: `mode` and the `v_format` address
   swap r11/r12, and the size-3 height else-branch doesn't share the `mov #0,r1` tail). The hidden a_coding switch at
   0x818bee0 (labelled `FUN_0818bee4`) is `fo_acoding` in that file and needs a matched 0x818bce0.
