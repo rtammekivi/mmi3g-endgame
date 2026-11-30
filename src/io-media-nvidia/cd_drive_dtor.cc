@@ -19,20 +19,31 @@ struct INvRefCountImpl : virtual INvRefCount {
     ~INvRefCountImpl() { NV_ASSERT(m_ulRefCount == 0, rc_expr, 134); }
 };
 
-struct CNvCdDrive : INvRefCount, INvRefCountImpl {
+struct ICdDrive : INvRefCount {
+    virtual int f0() = 0;
+    virtual int f1() = 0;
+    virtual int f2() = 0;
+    virtual int f3() = 0;
+    virtual int f4() = 0;
+    virtual int f5() = 0;
+    virtual int f6() = 0;
+    virtual int f7() = 0;
+};
+
+struct CNvCdDrive : ICdDrive, INvRefCountImpl {
     int x[5];
     char *m_buf;
     int AddRef();
     int Release();
     ~CNvCdDrive();
-    virtual int f0();
-    virtual int f1();
-    virtual int f2();
-    virtual int f3();
-    virtual int f4();
-    virtual int f5();
-    virtual int f6();
-    virtual int f7();
+    int f0();
+    int f1();
+    int f2();
+    int f3();
+    int f4();
+    int f5();
+    int f6();
+    int f7();
 };
 
 int cd_close(CNvCdDrive *d) __asm__("FUN_080aa440");
