@@ -3839,6 +3839,7 @@
 081be210 src/PSSBSSProcess/BssPbap_FormatFromStr.c
 081be27c src/PSSBSSProcess/BssPbap_GCF_CB_PullvCardEntry.c
 081be484 src/PSSBSSProcess/BssPbap_GCF_CB_PullPhoneBook.c
+081be6f8 src/PSSBSSProcess/BssPbap_GCF_CB_PullvCardListing.c
 081bebfc src/PSSBSSProcess/BssPbftp_SendGCFResp.c
 081bec80 src/PSSBSSProcess/BssPbftp_RespondAllCalls.c
 081beebc src/PSSBSSProcess/BssPbftp_DeInit.c
@@ -5157,6 +5158,7 @@
 0822341c src/PSSBSSProcess/obapp_entry.c
 082236dc src/PSSBSSProcess/obapp_ctl.c
 082239b0 src/PSSBSSProcess/obapp_strlen.c
+08223a84 src/PSSBSSProcess/obex_srvConnect.c
 08223e10 src/PSSBSSProcess/obapp_slotAlloc.c
 08223efc src/PSSBSSProcess/obapp_srvEvent.c
 08223f4c src/PSSBSSProcess/obapp_srvReset.c

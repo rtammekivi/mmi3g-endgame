@@ -3141,6 +3141,12 @@ section 5 hold the earlier ones.
   callback kept as `void *` and cast at the call (btl2p_chEvent, `btl2p_cb`).
 - Two address-taken `unsigned short` locals where the original stores the result to the stack and reloads it
   before adding (`mov.w r0,@r8; mov.w @r8,r1`) can be a `volatile unsigned short l[2]` (sdp_attrMark).
+- Spilled pseudos get their stack slots in pseudo-number order, so a parameter spilled above a local that is declared
+  before it (ret at frame + 32, `p` at + 36) is a local copy `struct X *self = p;` declared between them and used
+  for the rest (BssPbap_GCF_CB_PullvCardListing).
+- `(found ^ 1) & (c->op == 4)` computed with `xor #1`/`movt`/`and` and tested once needs the comparison in its own
+  variable (`lsn = c->op == 4; if ((found ^ 1) & lsn && ...)`); written inline, fold turns it into branches
+  (obex_srvConnect).
 
 ### QNX GCC 2.95 `-O1` (QNX MME code: mme-becker, iofs-pfs)
 
