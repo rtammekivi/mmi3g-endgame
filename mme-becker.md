@@ -144,6 +144,12 @@ cobjects. "N/M off" counts differing halfwords of the function's M.
   (`r0`/`r1` against ours `r1`/`r2`/`r7`). Splitting the struct into SI pairs hoists the 0 into a register (much
   worse); a 4-field struct plus four `uint64_t` arguments, or the ids as separate arguments, CSE into the same
   single constant.
+- process_cdtext (0811e5e0, 1451/1904 off, `src/mme-becker/near/process_cdtext.c` is the whole `mds_cdtext.c` TU):
+  the code shape follows the original, the slots of the address-taken locals (args, idx, str, ti, res, folderid at
+  0-0x6f4) match. Left: register allocation. The original keeps the loop counters in r13, s in r12, track in r11, dbcs
+  in r10, j in r9 and spills n, step, trk, curtype, offs, tstart, tend and pos (0x728-0x744); ours gives those
+  registers and spills the counter, so curtype lands at +44 instead of +56 and every slot after it shifts. Separate
+  counters for the pack and track loops (1614 to 1451 off) did not change which pseudos get spilled.
 - gracenote_init (0811fbc0, 3/368 off, own TU with `.rodata=081fa068`): the literals shared with
   gracenote_load_classical_config's TU are cast addresses, the gn config is a struct at 0x082281d8, and `char *path =
   gracenote_dbpath;` gives the original's `path[1024] = 0` as `@(r0,r11)`. Left: `strncat(regfile, "reg.xml", 1024 -
