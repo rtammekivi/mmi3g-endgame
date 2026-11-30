@@ -1413,6 +1413,15 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   and remove by port on that vector) and `conn_cache_thunks.cc` (`_GLOBAL__I`/`_GLOBAL__D` and the class's virtual
   thunks, 0x8275320..0x8275480). The vector's `erase` calls are nothrow (no call-site store): call them through
   `throw()` functions bound to the `FUN_` names, as a `throw()` on the explicit specialization is ignored.
+- Parked `park/nv_error_log.cc` (`FUN_08275ce0`, appends `<time> - <msg> File: <file> Line: <line>` to
+  `errors.log` in the media directory, SjLj, LSDA 0x837f948): size, layout and call sites match; needs the
+  `NvPtr` declared before `c_str()` (its zero store is reloaded for the `&f` assert),
+  `__builtin_expect(NV_SUCCEEDED(Open(...)), 0)` (the success arm out of line and `not; cmp/pz`), the
+  destructor as `if (T *p = m_pT)`, and the two timestamp tests as separate `if (ts[0])`. Left (34 lines, then
+  regrename cascades): ours takes `&f` for `Open` into a pseudo before the `nel_fs_get()` call (spilled, rematerialised
+  into r5) and stores it before the 0; the original computes it after the call into r0 and stores the 0 (r1) first.
+  Ruled out: the assert as its own statement with `&f.m_pT`, `pf`/`fs` locals, `Open` parameter types, pure
+  virtual, `(*fs).Open`, the operator assert spellings.
 
 ## File read cache, queues, CRC (0x824a000 on)
 
@@ -1490,6 +1499,13 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   (original `j` at 24, `iy` at 28), `mv[1]` loaded early, and the tail calls storing `stride` through `r0`
   (`mov #72,r0`) where the original adds 64 to r15 first. Ruled out: `i, j` declared at the top, `mv` read into
   locals, `int`/`unsigned` parameters of the copies and of the flag at +0x1b8, index spellings.
+- Parked `park/nv_mc_chroma.cc` (`FUN_08288860`, chroma MC of both planes into 8-byte rows, the `luma` arguments
+  with `su`, `sv`, `du`, `dv`): four in-bounds paths (bilinear, horizontal, vertical, copy) and two clamped ones,
+  the zero-coefficient paths folded (`(s * 64 + 32) >> 6`). Shape found: `i, j, ix, iy, fx, fy` declared first
+  (frame slots 4..20), `row = stride * iy` before the fx/fy tests and `row += stride` per row, `o = row + ix` per
+  row with `o++` in the `j` loop's step (gives the `dt` loops). Left: 84-byte frame against 104 (the original keeps
+  the four coefficients and `o` in slots, and computes `i << 3` per row where ours strength-reduces it), so
+  registers and spills differ throughout. Untried: the coefficient terms' orders per path.
 - Parked `park/nv_pred_chroma_plane.cc` (chroma plane, 0x8286fc0): left are the inner loop's `x` counter and the
   clamped value swapped between r3 and r6 (global alloc, no renames there). Ruled out: clamp spellings (`?:`
   orders, `if`s, a helper, an `unsigned char` temporary), `x`/`p` declaration and type, a row pointer, term order.
