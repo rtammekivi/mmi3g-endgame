@@ -1487,6 +1487,12 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
 - Parked in `park/`: `nv_seg_range.cc` (`FUN_081fe660`: `n` in r3 vs r5), `nv_navctx_trk.cc` (`FUN_08201c60`: one
   swapped register pair), `nv_navctx_lookup.cc` (`FUN_08201da0`: `shld #-31` flag test and store scheduling). 22 SjLj
   functions are left in asm.
+- The IFO/BUP loaders 0x81fee40..0x81ffb20 load a file named by `FUN_0825ac00`/`FUN_0825acc0` (28-byte name object,
+  `str()` is `FUN_0825ad80`) in `try`/`catch (int e) { ret = e; }`; `nv_navctx_sappt_load.cc` (0x81ff9c0) retries
+  `CSappt::load(name, i)` eight times. Parked: `park/nv_navctx_vmg_load.cc` (0x81ff780: IFO, then BUP when
+  `retry(ret)` (`FUN_082054e0`); the original keeps no slots for the catch values, calls `str()` before computing
+  `&vmg`, and both catch blocks share one tail that jumps back to the `retry` test; ours is 8 bytes of frame larger,
+  and `const char *s = name.str()` shrinks it but changes the flow).
 
 ## Decoder media interface and queues (0x81f8940 on)
 
