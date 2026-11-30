@@ -3191,6 +3191,20 @@ section 5 hold the earlier ones.
 - `(found ^ 1) & (c->op == 4)` computed with `xor #1`/`movt`/`and` and tested once needs the comparison in its own
   variable (`lsn = c->op == 4; if ((found ^ 1) & lsn && ...)`); written inline, fold turns it into branches
   (obex_srvConnect).
+- A loop test `mov rF,r0; xor #1,r0; cmp/hi; movt; and` is `!fail && i < n` with a `_Bool fail`. fold only makes
+  `&&` bitwise when both operands of the right comparison are simple (constants or non-addressable locals): with
+  `n` address-taken (`GetNumOfItems(a, &n)`) write `!fail & (i < n)` (Phonebook_GetPhonebook_SysCallResp); with
+  `i < 4` the `&&` is enough (ObjectAccess_Open).
+- An inlined helper whose `if (!fail)` exits jump straight past the caller's `if (fail)` test (to its error block)
+  was written in the caller's body: the inline's return value is a separate pseudo, so jump threading stops at
+  the caller's test (ObjectAccess_Open's sObjectAccess_ConsistencyCheck).
+- `char buf[64] = ""` emits a 64-byte `""` constant (later `""` initialisers of other sizes share it) and a
+  constant `struct` initialiser a block copied with `__movstrSI12_i4`; when these sit inside an asm data block, copy
+  them by hand from `extern` names with an offset, `__asm__("d_082717bc+64")` (ObjectAccess_Open).
+- A callee-saved register that stands in for a constant (`mov.l r10,@(8,r8)` for `= 1` after a `cmp/eq #1` on
+  r10) is cse's canonical register for that constant: of several registers known equal to it, a register
+  becomes canonical only if its last use lies beyond the cse path or it was set before the path, so the source
+  uses that value again later (VCard_ProcessThread, parked).
 
 ### QNX GCC 2.95 `-O1` (QNX MME code: mme-becker, iofs-pfs)
 
