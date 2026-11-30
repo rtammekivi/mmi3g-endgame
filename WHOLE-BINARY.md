@@ -2055,6 +2055,14 @@ section 5 hold the earlier ones.
   copy of the next parameter, mean a `void *` parameter with a typed local: `struct X *p = pv;`. Test the
   parameter (`if (pv == 0) return;`) and use the local for the rest (VCardDyn_EvtObjectAccessOpenedCB,
   DataAccess_Handle_IrmcEvntCB). Without a call in between the copies coalesce anyway (nulldrv).
+- A pointer parameter tested in the entry block through its argument register and copied to a callee-saved
+  register only after the tests (`tst r5; ...; mov.l @(8,r5),r1; ...; mov r5,r12`) is a `void *` parameter tested
+  directly and assigned to the typed local after the early exits (`if (((struct X *)p)->used == 0) ...; inst = p;`).
+  With the typed local initialised at its declaration the copy moves into the prologue (the BSS `*_Callback`s).
+- Two switch cases sharing a cleanup tail through a crossjump although one computes a 0/1 string argument: the
+  choice goes into a local before the call (`err = r == 19 ? a : b; f(self, inst->resp, s_error, err)`); written
+  inside the argument list the base of `inst->resp` is computed before the branch and the tails get other registers
+  (BssHfp_Callback).
 - A two-case `switch` on 0 and 1 that dispatches as `cmp/eq #1; bt; cmp/hs #1; bt` and falls into case 0 has a
   third, empty `case 2: break;`; with only cases 0 and 1 the tree starts with `tst` (do_ipod_folder). When the
   `cmp/hs` branch goes to a `default:` body, `case 2:` needs a copy of that body or a `goto` to a label on it

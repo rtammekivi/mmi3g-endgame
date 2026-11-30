@@ -69,6 +69,10 @@ asm generated from the firmware file for the code not yet in C.
   references in the C and needs 32 (`floor_log2` steps from 4 to 5) to rank above the per-case base pointers in
   global allocation and keep r13. The use emits no code. Where the original's 32nd reference is has not been found;
   an inline wrapper around the call, `&msg->i` and a dead `msg->i.nbytes` read don't add one.
+- BssIrmc_Callback and BssPbftp_Callback carry the same kind of use at the top of the ET_DATA_RECEIVED case: `fail`
+  has 31 references and needs 32 to outrank the `inst + 0xafc` base (spilled in the original) and keep r12/r13;
+  Irmc also needs one more `self` reference to rank above case 3's zero register (self r9, not r10). Where the
+  original's extra references are has not been found; `fail = 0` stores and declaration orders don't give them.
 - Two zero bytes before a 4-aligned function (an asm `d_` block of `.byte 0x00,0x00`) mark an object boundary: the
   C objects are one `.text` section each with 2-byte function alignment, so a function after such a gap needs its own
   C file (Unidb_Free after Unidb_MapResult). A `.byte 0x09,0x00` gap is padding inside one object.
@@ -1293,3 +1297,8 @@ noted. Halfword and line counts are the size of the difference.
   and the twelve callback stores. Ours treats the `do { ... } while (oppserver_busy)` checks as loops: the
   `oppserver_busy` address is hoisted and the assert blocks move out of line, where the original keeps them inline
   and reloads the address per test (as in oppserver_close). Not yet tried beyond the plain macro form.
+- BssSppcrd_Callback (081c34bc, C in out/wip/pss-high9, 14 halfwords): the BssHfp_Callback shape plus the mode-change
+  events. GCC copies `p` for the ET_MODE_CHANGED `p != inst->modeResp` test into r3 where the original uses r4 (and
+  so reads `ev->type` through r13, not r4), and the end of the inlined read schedules the free address after the
+  `0xbc` base with the zero in r1 instead of r2. A `void *ctx = p` alias in either test and statement orders tried.
+  BssBths_Callback (081c4620) is the same code with the Bths offsets and strings.
