@@ -1238,7 +1238,8 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   non-inline virtual, the slot 2/3 overrides live at 0x820c620. The two empty and two one-store functions at
   0x8261840..0x82618a0 (C2/C1 pairs) open the proxy unit.
 - The proxy unit runs from 0x8261840 to its implicit D1/D0 at 0x8266cc0; `nv_sprm_proxy.cc` covers it up to
-  0x82623e0. `CGprm` (`nv_gprm_regs.cc`) and `CVtsi` (`nv_vtsi.cc`, from its C2 to its implicit D1/D0) derive from
+  0x82623e0; `nv_sprm_proxy_nop.cc` (0x8262b60) and `nv_sprm_proxy_dtor.cc` (an `INavCmd`-first D1 and its
+  this-4 thunk, 0x8266d00) are small pieces inside it. `CGprm` (`nv_gprm_regs.cc`) and `CVtsi` (`nv_vtsi.cc`, from its C2 to its implicit D1/D0) derive from
   the same owner base (`CBase`, vtable 0x82bb72c).
 - The typeinfo names give the IFO table classes: `CVtsi_Mat`, `CVts_Ptt_Srpt`, `CVts_Pgcit`, `CVtsm_Pgci_Ut` and
   `CVts_Tmapt` (the `CVtsi` members), `CVmgi` with `CVmgi_Mat`, `CTt_Srpt`, `CVmgm_Pgci_Ut`, `CPtl_Mait`, `CVts_Atrt`
@@ -1246,6 +1247,10 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   getters, then its implicit D1/D0 as linkonce text (only the `CBase` vptr store is left), kept with
   `-linkonce=<D1>,<D0>` while the vtable goes by `.set`. The loaders read through a stream whose slot 6 returns
   `unsigned short`: comparing the value before its truncating store needs that return type.
+- The C2/C1 pairs, resets, small getters and implicit D1/D0 around the parked loaders below are their own objects
+  (`nv_vts_tmapt_ctor.cc`, `nv_vts_tmapt_map.cc`, `nv_vts_ptt_srpt_ctor.cc`, `nv_vts_pgcit_ctor.cc`,
+  `nv_ptl_mait_ctor.cc`, `nv_ptl_mait_level.cc`), each exporting its `FUN_` names by `.set`; the park drafts are
+  only needed for the loaders now.
 - Parked in `park/`: `nv_vts_tmapt.cc` (`CVts_Tmapt`, 0x8268020): the original computes `(n + 1) * 4` for the seek in
   r0 (the register `n` was loaded into for the compare) and copies it to r5; ours computes into r5, and the rename
   ticks shift from there. A plain `n` writes the sum back to its frame slot; `const`, `unsigned`, a temporary,
@@ -1255,8 +1260,9 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
 - Parked in `park/`: `nv_sprm_proxy_exec.cc` (`FUN_082623e0`, try/catch around `run()`): the original keeps a
   frame slot for the unused second parameter (`mov.l r5,@(84)`, frame 96); ours drops it, and `(void)&a`, `a = a`
   and a one-int struct parameter don't bring it back.
-- Left in asm here: `FUN_0826ae20` (cell lookup by VOB/cell id with a sector fallback; it re-tests the last
-  index after the search loop).
+- `nv_pgc_cell_find.cc` (`FUN_0826ae20`, cell lookup by VOB/cell id with a sector fallback): the last index is
+  kept as `k = i` at the end of the loop body and re-tested after it; the cell count is `counts & 0xff` of a
+  plain word (a bitfield or `unsigned char` cast loads it with `mov.b`).
 - `nv_pgci_ut.cc` covers `CPgci_Ut` from its C2 to `find_entry`; `pgc_offset` (0x826a380) and the implicit D1/D0
   stay in asm. `nv_pgci_ctor.cc` is the `CPgci` C2/C1 (0x826a5e0); its D1/D0 sit at 0x826c280 behind the `nv_pgc_*`
   objects. The stream's `seek` returns `void` in `find_entry` (address in r3) but looks like `int` in the others.
@@ -1295,7 +1301,8 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
 ## Entry lists (0x8273260 on)
 
 - `strw_vec_ucopy.cc` and `parser_str_vec_erase.cc` are template copies between the parsers and the next unit; the
-  D1/D0 pair between them (vtable 0x82c134c) stays in asm. 0x8273720..0x8275480 is a class with a lock at +16
+  D1/D0 pair between them (vtable 0x82c134c, `CNvTxtParserEvents`) stays in asm; its other D1 at 0x8272bc0 is
+  `txt_parser_events_d1.cc`. 0x8273720..0x8275480 is a class with a lock at +16
   and a vector of 16-byte entries (an object with a virtual base, a word, a flag, a word) at +4:
   `nv_ent_list_purge.cc`, `nv_ent_list_mark.cc` and `nv_ent_list_clear.cc` are in C, `vec16_vec12_ops.cc` its
   vector code. The entry's object takes `Release` from its second virtual base (vbase offset at -24) and

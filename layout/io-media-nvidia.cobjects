@@ -1717,6 +1717,7 @@
 08269e80 src/io-media-nvidia/nv_pgci_ut.cc .gcc_except_table=0837f544
 0826a5e0 src/io-media-nvidia/nv_pgci_ctor.cc .gcc_except_table=0837f580
 0826a7a0 src/io-media-nvidia/nv_pgc_info.cc
+0826ae20 src/io-media-nvidia/nv_pgc_cell_find.cc
 0826aee0 src/io-media-nvidia/nv_pgc_angle_next.cc
 0826af80 src/io-media-nvidia/nv_pgc_angle_prev.cc
 0826b040 src/io-media-nvidia/nv_pgc_cell_prog.cc
