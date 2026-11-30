@@ -4001,6 +4001,15 @@ section 5 hold the earlier ones.
 - A `memset(buf, 0, sizeof(buf))` whose argument loads sched2 orders `r6, r4, r5` (ours `r4, r5, r6`) is a
   block-local `char buf[6] = {0};`: `clear_storage` emits the memset as a libcall, whose register loads come in a
   different order than a written call's (mpega_parse_id3v2).
+- A stack-passed parameter that the original reloads from its incoming slot at each use (`mov #124,r3; add r14,r3;
+  mov.l @(12,r3),r2`) and still passes on from those registers is a pseudo that lost global alloc, not a
+  `volatile` one (a volatile is read again for the argument). `__asm__("" : : "m"(parent))` at the function's end
+  stretches its live range until it spills, with no code: a spilled pseudo's `"m"` is its own stack slot
+  (browse_path). `(void)&p` and an unused `&p` do not keep it in memory.
+- `x & 12` (any K08 mask) gives the result an `R0_REGS` preference from the `and #imm,r0` alternative, so it lands
+  in `r0`; the original's `mov #12,r3; and r0,r3` is the other alternative, the constant reloaded into the output
+  register. Hiding the 12 in an empty `__asm__` drops the preference but local-alloc then ties the result to the
+  loaded byte in `r0` (mpega_frame_bitrate).
 
 ### GCC 3.3.5 `-frename-registers` (io-media-nvidia)
 
