@@ -711,13 +711,13 @@
 0809e7d8 src/PSSBSSProcess/VCardDyn_DASetEventDestination_Call.c
 0809e920 src/PSSBSSProcess/sVCardDyn_DASetEventDest_callDataCompFunc.c
 0809e97c src/PSSBSSProcess/sVCardDyn_DASetEventDest_respDataDecompFunc.c
-0809ea00 src/PSSBSSProcess/VCard_DAOpen_Call.c
+0809ea00 src/PSSBSSProcess/VCardDyn_DAOpen_Call.c
 0809eb68 src/PSSBSSProcess/sVCardDyn_DAOpen_callDataCompFunc.c
 0809ec14 src/PSSBSSProcess/sVCardDyn_DAOpen_respDataDecompFunc.c
 0809ec98 src/PSSBSSProcess/VCardDyn_BssOppServerAccept_Call.c
 0809edac src/PSSBSSProcess/sVCardDyn_BssOppServerAccept_callDataCompFunc.c
 0809ee0c src/PSSBSSProcess/sVCardDyn_BssOppServerAccept_respDataDecompFunc.c
-0809eec8 src/PSSBSSProcess/VCard_DAClose_Call.c
+0809eec8 src/PSSBSSProcess/VCardDyn_DAClose_Call.c
 0809effc src/PSSBSSProcess/sVCardDyn_DAClose_respDataDecompFunc.c
 0809f080 src/PSSBSSProcess/VCardDyn_OppPullComplete_Event.c
 0809f150 src/PSSBSSProcess/VCardDyn_ServiceDisconnect_Event.c
