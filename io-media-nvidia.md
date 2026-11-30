@@ -131,16 +131,8 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   (12 and 20). Declaring `cnt`/`first` last fixes the `cnt` slot. An explicit `*p++` cursor, a combined `continue`
   test and a local copy of `g` make it worse. The 6.5.0 `iomedia/events.h` has only event payloads, no graph layout.
   A shared `nomem:` return (also for the `alloca` check), `||` for the two allocations or the two `continue` tests,
-  and `== 0` tests don't rotate the registers.
-- `FUN_08084800` (event graph filter removal, `src/io-media-nvidia/park/ev_graph_remove.c`, 2.95 `-O2`): identical
-  but for the filter index (`ev_id_index`, r9 in the original) and the node index (`ev_node_index`, r10) swapping
-  registers. Declaration order, initialisers, a comma expression for both calls and nesting the body under
-  `if (i >= 0)` don't change it. The event loop needs `j++` at the top of the body to match. In ours `k` outranks
-  `i` (10 references over 181 insns against 8 over 249); `i++` apart from the test, `g->count - k`, `n - i`,
-  `return i == -1 ? 22 : 0`, calling `ev_node_index` first and a result variable for the 22 don't flip it.
-  A node pointer for the frees, `&nodes[k] - 1`, `i + 1` instead of `++i`, a copy of `k` for the memmove, writing
-  the filters memmove out in both arms of `k != -1` and an inline helper over the free/memmove block (any parameter
-  order) don't either.
+  and `== 0` tests don't rotate the registers. `do { } while (0)` wrappers (one to three deep) around any run of the
+  top-level statements leave at least 46 of the 78 differing lines.
 - `MmSetInputPosition` (`src/io-media-nvidia/park/mm_set_input_position.c`): identical but for the `a` argument
   (r11 in the original) and the found `MediaSetInputPosition` interface (r13) swapping registers. Declaration order,
   assignments instead of initialisers, `flt = (void *)(sp = 0)` and flipping the final `sp == 0` test don't change it.
@@ -889,9 +881,7 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
 - Parked in `park/`: `nv_file_stdio_read.cc` (`FUN_08172780` read loop, `FUN_08172880` write, hidden getter 0x8172940:
   the original copies stack arg `got` to a new slot and doesn't jump-thread the inlined set_mode result),
   `nv_file_stream.cc` (rd_u24/u32/u64 0x81732e0..0x8173400: `long long` count stored high word first, which rd_u16
-  gets from a `union { long long v; int w[2]; }` set low word first under strict aliasing; rd_f32, rd_str (one
-  `mov #-31` hoisted above the `size <= 0` exit; `__builtin_expect`, test forms, a first-pass flag in the loop and
-  `while` forms don't move it, and no scheduler flag changes it, so it is loop.c's placement), rd_line, wr_u32
+  gets from a `union { long long v; int w[2]; }` set low word first under strict aliasing; rd_f32, rd_line (rename ticks; rd_str's `while` with the call in the condition is worse), wr_u32
   (vtable load before the swap), wr_u64 (r14 vs r13)). Try strict aliasing first on the rest: wr_u16 and wr_line
   only needed that.
   `nv_fk_pair_ok/first/second.cc` (`FUN_08175f80`/`FUN_081762c0`/`FUN_08176600`: r2 vs r1/r0 around `not`; pair_ok

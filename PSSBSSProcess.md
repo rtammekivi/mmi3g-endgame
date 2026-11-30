@@ -97,6 +97,12 @@ ECALL one after it `Ecall_`.
 Functions tried and left in asm, with what differs and what was ruled out. Their near-miss C is in `out/wip/` unless
 noted. Halfword and line counts are the size of the difference.
 
+- DmlMgrDeviceList_Destroy (0804abcc, C in out/wip/pss-low): 9 halfwords with `pp == 0 || (l = *pp) == 0` and `l = *pp`
+  again in the else (that gives the original's load into r4 and late copy); `ret` and `l` swap r9/r10 and reorg puts the
+  copy into the `bf` slot. Declaration orders, return types, `void *` parameter, early returns and else-if heads tried.
+- ObjectAccessCore_DevProp_GetIDs (08074d08, C in out/wip/pss-low) and Object_GetIDs (08075b54, the same C with a
+  second id), 16 halfwords each: Device_GetIDs plus a Device_IsExisting check; only `core` and `ret` swap r8/r9 (the
+  original gives `core` r8). Declaration orders, `if ((ret = f()) == 1)` and null-check shapes tried.
 - sOA_Ready_Event (0806c1a0, C in out/wip/l4): 11 halfwords; the original branches from `r != 0 && r != 3` straight
   to a shared SendError block placed after the ready store, and copies `m` to r2 for the +72 store. switch, goto,
   nested-if and empty-case shapes are further off.
