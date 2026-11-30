@@ -177,10 +177,15 @@ cobjects. "N/M off" counts differing halfwords of the function's M.
   `mme_log` and `verbose` out of the readdir loop), separate `a0`/`a1` declared in the depth-check `else` block (so
   the limit event lands at 0xb4 and the folder `stat64` reuses 0x84), a separate id variable for the priority
   checks (it lives in `r5:r6`) and `MME_VLOG` for the "too many items" log.
-- folder_trim (FUN_08171dc0, `bfs_trim_folder` in `src/mme-becker/mss_bfsrecurse_folder_trim.c`, not started in C):
-  `(c, folderid, path, depth)`, strings from 08201020, frame 0x218; three pairs of 0x2000/0x200 `malloc`s, a 0x10000
-  dirent block for `populate_dirent_block`, `folder_has_changed` first, and the 32-byte aligned `return 0x85`
-  stubs after barriers.
+- folder_trim (FUN_08171dc0, 168/3120 halfwords off, `src/mme-becker/near/folder_trim.c`, own TU with
+  `.rodata=08201020` and a cobjects line before 08173620; `bfs_trim_folder` in `mss_bfsrecurse_folder_trim.c` calls
+  it): everything from the `statvfs64` to the "unchanged" log matches (signed `i`/`count`, `fdone = 0;` etc. one per
+  line, `nfiles != fmatched` in the file loop but `pmatched != npl` and `dmatched != ndirs`). Left: the original
+  stores `size = strlen(path) + 3999` from `r1` (`mov.w 0xf9f,r1; add r0,r1`, the constant reloaded into the output
+  reg), ours adds into `r0` and needs an `r14+380` base reload; a `len` temporary, `3999 + len`, a constant variable,
+  casts and a `do {} while (0)` change nothing. Reload hands out spill registers round-robin over the whole function
+  (`last_spill_reg`), so that one extra reload is the likely cause of the recursion tail's different registers
+  (`path` in `r2` against `r3`, `c` reloaded instead of kept in `r6`).
 - mss_bfs_sync_pass2 (FUN_0816f400, `src/mme-becker/near/mss_bfs_sync_pass2.c`, own TU with `.rodata=082000e8`): a priority
   folder check plus `while (!done)` file loop, then a `do { } while (n == 0x400)` subfolder loop. `uint64_t limit =
   option_sync_buffer;` declared after `done` and before `rc` gives the original's init order. Left: c is in r13, the
