@@ -942,7 +942,10 @@ noted. Halfword and line counts are the size of the difference.
   offsets do not move them.
 - tti_edit (0823a300, C in out/wip/h3c): logic is right (prefix keys, VERASE falls into the VDEL code by `goto`), 752 of
   992 halfwords. As in tti_canon, the original keeps every `kick(dev); return 0` tail separate where ours cross-jumps
-  them into one; per-branch `return 0`, -fexceptions and the usual -f flags do not stop it.
+  them into one; per-branch `return 0`, -fexceptions and the usual -f flags do not stop it. Before jump2 ours has
+  all 9 kick calls like the original, jump2 leaves 5; `-gcc=nto2.95` and -fno-function-cse merge them too, and the
+  insns compared (`mov r10,r4`, the address load, the call) are the same in every tail, so a different argument
+  expression would show in the output.
 - bt_bufPeek (08212b58, C in out/wip/h3c): `*n = MIN(*n, MIN((unsigned short)(end - rd), b->n))` is the logic, but the
   original evaluates the inner MIN twice (the compare uses the raw `end - rd`, the else arm reloads every field) and
   is 37 halfwords against our 24; cast, macro, inline and volatile forms tried
@@ -965,11 +968,12 @@ noted. Halfword and line counts are the size of the difference.
   the original loads s->dev through an `s + 124` base in r8 that the failure join reuses, and in case 50 it reloads
   ev->link after every store to the SDP record; ours keeps the link pointer and loads dev through a temporary (129 of
   180 halfwords differ)
-- pstore_save_state (08239a80, io-char, C in out/wip/h3c): logic and strings match; the original keeps dev in r10, the
-  split `dev + 0x1fc` power base in r9 (used from the first pschar test on) and n in r8, ours tests pschar through
-  `@(r0,r9)` with 0x218 and allocates dev r9, base r8, n r10. The original also passes the incoming r4 to
-  pstore_get without a `mov`. `ps` locals (assigned or in the test), a `TTYPOWER *` local, `!` tests and the
-  early-return second block that matched pstore_restore_state stay at 148 or more of 176
+- pstore_save_state (08239a80, io-char, C in out/wip/h3c): 24 of 160 halfwords, a register permutation only (the
+  original has dev r10, the `dev + 0x1fc` base r9, n r8; ours dev r9, base r8, n r10). Getting there took nested
+  `if ((ps = ...) != NULL && ...) { ... }` tests (an `||` early return puts a label in the way, so CSE cannot share
+  the base and the first load goes through `@(r0,rN)`), a block-local `pd` for psdev, `goto out` with `return 0`
+  last, and the incoming r4 passed to pstore_get as `dev`. Declaration order, `register`, unsigned/size_t n and an
+  extra dev copy do not change the permutation.
 - btpc_portEvent (0820dc7c, C in out/wip/h3c; btser_portEvent 0820c600 and crdser_portEvent 0821264c are the same code
   with sniff setup): control flow and case layout match; the original holds ev/s/dev/info in r11/r12/r9/r10, ours
   s/dev/info in r10/r12/r9, and all declaration orders and block-scoped locals give the same 74 of 184 halfwords
