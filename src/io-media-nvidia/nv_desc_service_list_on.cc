@@ -47,7 +47,7 @@ struct CNvDescriptorParser {
     CNvDescriptorListener *listener;
 };
 
-int CNvDescriptorParser::OnServiceList(CNvDescriptor *d)
+int CNvDescriptorParser::OnServiceList(CNvDescriptor *const d)
 {
     std::vector<NvDescService> info;
     int r = ParseServiceList(d, &info);

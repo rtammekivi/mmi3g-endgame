@@ -1,5 +1,5 @@
 /* asmtree-cflags: -gcc=q3.3 -O2 -fomit-frame-pointer -frename-registers -nopad -nostdinc -D__GNUC__=3 -D__GNUC_MINOR__=3 -D__LANGUAGE_C -D_LANGUAGE_C -D__QNX__ -D__QNXNTO__ -D__unix__ -D__unix -D__ELF__ -D__SH__ -D__SH4__ -D__sh__ -D__LITTLEENDIAN__ -I.cache/qnx-target/usr/include/c++/3.3.5 -I.cache/qnx-target/usr/include/c++/3.3.5/sh-unknown-nto-qnx6.3.0 -I.cache/qnx-target/usr/include */
-/* asmtree-syms: __gxx_personality_sj0=0x08045c24 _Unwind_SjLj_Register=0x08295200 _Unwind_SjLj_Unregister=0x082952a0 _Unwind_SjLj_Resume=0x082958a0 _ZNSt24__default_alloc_templateILb1ELi0EE10deallocateEPvj=0x08045ac8 */
+/* asmtree-syms: __gxx_personality_sj0=0x08045c24 _Unwind_SjLj_Register=0x08295200 _Unwind_SjLj_Unregister=0x082952a0 _Unwind_SjLj_Resume=0x082958a0 _ZNSt24__default_alloc_templateILb1ELi0EE10deallocateEPvj=0x08045ac8 memcpy=0x0804524c */
 #include <vector>
 
 class CNvDescriptor {
@@ -16,15 +16,17 @@ struct CNvBitReader {
     char d[20];
 };
 
-struct NvDescRating {
-    unsigned country;
-    unsigned rating;
-    NvDescRating() : country(0), rating(0) {}
+struct NvDescContentItem {
+    unsigned char n1;
+    unsigned char n2;
+    unsigned char u1;
+    unsigned char u2;
+    NvDescContentItem() : n1(0), n2(0), u1(0), u2(0) {}
 };
 
-extern template class std::vector<NvDescRating>;
+extern template class std::vector<NvDescContentItem>;
 
-typedef std::vector<NvDescRating> NvDescParental;
+typedef std::vector<NvDescContentItem> NvDescContent;
 
 struct CNvDescriptorListener {
     virtual void l0();
@@ -64,8 +66,7 @@ struct CNvDescriptorListener {
     virtual void l34();
     virtual void l35();
     virtual void l36();
-    virtual void l37();
-    virtual int OnParental(NvDescParental *i);
+    virtual int OnContent(NvDescContent *i);
 };
 
 struct CNvDescriptorParser;
@@ -108,43 +109,43 @@ struct CNvDescriptorParser {
     virtual void v32();
     virtual void v33();
     virtual void v34();
-    virtual void v35();
-    virtual int ParseParental(CNvDescriptor *d, NvDescParental *i);
-    int OnParental(CNvDescriptor *d) __asm__("FUN_081b8a80");
+    virtual int ParseContent(CNvDescriptor *d, NvDescContent *i);
+    int OnContent(CNvDescriptor *d) __asm__("FUN_081b8740");
     ft_dp_handler table[256];
     CNvDescriptorListener *listener;
 };
 
-int CNvDescriptorParser::ParseParental(CNvDescriptor *d, NvDescParental *i)
+int CNvDescriptorParser::ParseContent(CNvDescriptor *const d, NvDescContent *const i)
 {
     unsigned char *p = d->getData();
     unsigned len = d->getLength();
 
-    if (len <= 5)
+    if (len <= 3)
         return (int)0x8000000a;
     CNvBitReader br(p + 2, len - 2);
-    unsigned n = (len - 2) >> 2;
+    unsigned n = (len - 2) >> 1;
     for (unsigned k = 0; k < n; k++) {
-        NvDescRating it;
-        it.country = br.Read(24);
-        it.rating = br.Read(8);
+        NvDescContentItem it;
+        it.n1 = br.Read(4);
+        it.n2 = br.Read(4);
+        it.u1 = br.Read(4);
+        it.u2 = br.Read(4);
         i->push_back(it);
     }
     return 0;
 }
 
-int CNvDescriptorParser::OnParental(CNvDescriptor *d)
+int CNvDescriptorParser::OnContent(CNvDescriptor *const d)
 {
-    NvDescParental info;
-    int r = ParseParental(d, &info);
+    NvDescContent info;
+    int r = ParseContent(d, &info);
 
     if (listener)
-        listener->OnParental(&info);
+        listener->OnContent(&info);
     return r;
 }
 
 __asm__(".set _ZN12CNvBitReaderC1EPKhj, FUN_08231840\n"
         ".set _ZN12CNvBitReaderD1Ev, FUN_08231880\n"
-        ".set _ZNSt6vectorI12NvDescRatingSaIS0_EE13_M_insert_auxEN9__gnu_cxx17__normal_iteratorIPS0_S2_EERKS0_, FUN_081c2360\n"
-        ".global FUN_081b88c0\n"
-        ".set FUN_081b88c0, _ZN19CNvDescriptorParser13ParseParentalEP13CNvDescriptorPSt6vectorI12NvDescRatingSaIS3_EE");
+        ".set _ZNSt6vectorI17NvDescContentItemSaIS0_EE13_M_insert_auxEN9__gnu_cxx17__normal_iteratorIPS0_S2_EERKS0_, FUN_081c2060\n"
+        ".global FUN_081b8540\n.set FUN_081b8540, _ZN19CNvDescriptorParser12ParseContentEP13CNvDescriptorPSt6vectorI17NvDescContentItemSaIS3_EE");

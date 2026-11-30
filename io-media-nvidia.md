@@ -924,13 +924,14 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
 
 ## Device forwarders and DVD video info (0x8187e00 on)
 
-- Almost every function here is SjLj with a stack trace scope `{tracer, code, ctx}` from this+0x117c (ctor calls
-  `tracer->vf4(ctx, 25)` if `tracer && ctx != -1`). `FUN_0818a3e0` (`park/nv_dev_trace_scope.cc`) matches in shape and
-  call-site stores, but q3.3 schedules the function-context setup differently (original: Register into r0, then LSDA,
-  landing pad, personality) and has the ctx r2/r0 copy. QNX 6.3.0's gcc 3.3.1 cc1plus (run in the VM) gives the same
-  code as q3.3 for this and for the r2/r0 listener case (`park/nv_fk_player_src_b.cc`), so neither is a compiler
-  version difference. Hidden `return 0` functions at 0x8188140, 0x8188960 and
-  0x818b360 wait for their SjLj neighbours.
+- Almost every function here is SjLj with a stack trace scope `{tracer, code, ctx}` from this+0x117c that logs the
+  method id on entry and exit code 39 (`nv_dev_fwd.h`). The tracer's `Log` returns `int` (the ctx r2/r0 copy and the
+  context setup order follow from it), the device parameter is `fo_dev *const` and an error return the original
+  keeps inline is `__builtin_expect(r < 0, 1)`. The forwarders are in `nv_dev_fwd<id>.cc`, one source per run of
+  matched neighbours; the hidden `return 0` functions at 0x8188140 and 0x818b360 are in them, 0x8188960 waits for its
+  SjLj neighbours.
+- `FUN_0818b4c0` (id 37, `iface->get(a, &v)`, `*out = v`): the original keeps the result in a frame slot (88-byte frame),
+  ours returns through r1 (84); `park/nv_dev_fwd37.cc`.
 - Parked: `FUN_0818bac0`/`FUN_0818bce0` (`park/nv_dvd_vinfo.cc`, DVD video attributes: `mode` and the `v_format` address
   swap r11/r12, and the size-3 height else-branch doesn't share the `mov #0,r1` tail). The hidden a_coding switch at
   0x818bee0 (labelled `FUN_0818bee4`) is `fo_acoding` in that file and needs a matched 0x818bce0.
@@ -940,11 +941,11 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
 - `out/fp_lsda.py SRC.cc ADDR` compares an object's LSDA with the firmware. A SjLj lock ctor/dtor without `throw()`
   gets the call-site -1 stores; a notify-scope `Notify` must return `int`. Parked in `park/`: `nvdec_base_close.cc`
   (`FUN_0818f320`: string rep in r8, length r7), `nvdec_base2_close.cc` (`FUN_08192080` same; `FUN_08192280` tail
-  materialises `err >> 31` with `shld` + `tst`; `FUN_081923c0` sink load order), `nv_spu_scope_open.cc` (SjLj `FUN_08193160`/`FUN_08193360`, LSDAs
-  0x837cff8/0x837cffe: one scheduling swap each; `160` loads `s` for the 4th render-open argument one insn early,
-  `360` stores the first stack zero before `add #64` of the vtable; temps, casts, `&s->x[0]`, a `char *` base and
-  a cached `s->out` don't move them. `fps_render_close` returns `int`), `nv_spu_palette.cc` (`FUN_08193aa0`: `@(r0,src)` indexing with r0 += 3
-  vs post-increment), `nv_spu_clear.cc` (SjLj `FUN_08193d40`, one try).
+  materialises `err >> 31` with `shld` + `tst`; `FUN_081923c0` sink load order), `nv_spu_palette.cc`
+  (`FUN_08193aa0`: `@(r0,src)` indexing with r0 += 3 vs post-increment), `nv_spu_clear.cc` (SjLj `FUN_08193d40`, one
+  try).
+- `nv_spu_scope_open.cc` (SjLj open/close) matched with `FpsSpu *const s`: the scheduling swaps came from the
+  changing parameter pseudo.
 
 ## Directory and sector files, seek wrapper, message commands (0x8198e80 on)
 
@@ -988,10 +989,10 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   inserts bind `_M_insert_aux` to `FUN_081a56e0` (`vector<unsigned>`) and `FUN_081c11c0` (`vector<unsigned char>`).
 - Recurring SjLj blocker: struct-item `push_back` loops and OnX handlers with a vector local get the function-context
   setup scheduled differently and the call-site `#1` store one or two slots early before `_M_insert_aux`; scalar
-  `push_back` parses match. Parked for it: `nv_desc_copyright.cc` (OnCopyright 0x81b2940), `nv_desc_service_list.cc`
-  (0x81b35c0), `nv_desc_service_list_on.cc` (0x81b3780), `nv_desc_nvod_ref.cc` (0x81b5600), `nv_desc_region_list.cc`
-  (0x81b4360), `nv_desc_content.cc` (0x81b8540/0x81b8740), `nv_desc_parental.cc` (0x81b88c0/0x81b8a80),
-  `nv_desc_subtitling.cc` (0x81b99e0), `nv_desc_freq_list.cc` (OnFreqList 0x81bc660), `nv_desc_language.cc` (0x81b20a0:
+  `push_back` parses match. `*const` on the pointer parameters fixed it for `nv_desc_service_list_on.cc`,
+  `nv_desc_content.cc`, `nv_desc_parental.cc` and `nv_desc_announce.cc`; try it on the rest first. Parked for it:
+  `nv_desc_copyright.cc` (OnCopyright 0x81b2940), `nv_desc_service_list.cc` (0x81b35c0), `nv_desc_nvod_ref.cc`
+  (0x81b5600), `nv_desc_region_list.cc` (0x81b4360), `nv_desc_subtitling.cc` (0x81b99e0), `nv_desc_freq_list.cc` (OnFreqList 0x81bc660), `nv_desc_language.cc` (0x81b20a0:
   spill slots).
 - Parked otherwise: `nv_desc_name_pair.cc`,
   `nv_desc_short_event.cc`, `nv_desc_component.cc` (0x81b4aa0, 0x81b5ba0, 0x81b7fe0: `&i->field` arguments added in
@@ -1029,8 +1030,7 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
 - `vector<...>::erase`/`_M_insert_aux`/`__uninitialized_copy_aux` instantiations for the descriptor element types, in
   original order; out-of-range targets bind with `extern template` + `.set`. Parked in `park/`:
   `nv_desc_insert_event.cc` (erase `FUN_081c0f60` and `_M_insert_aux` `FUN_081c56c0` for a 52-byte element: copy
-  scheduling follows alias sets), `nv_desc_announce.cc` (OnTag110 `FUN_081bed20`, the vector-local call-site `#1`
-  pattern), `nv_desc_id_pair.cc` (`FUN_081bfe40`: landing pad and LSDA literal loads swapped). The `this-4` thunks
+  scheduling follows alias sets), `nv_desc_id_pair.cc` (`FUN_081bfe40`: landing pad and LSDA literal loads swapped). The `this-4` thunks
   at 0x81c0280..0x81c03e0 can only come from the unit defining their targets.
 
 ## H.264 NAL dispatch, FMO and CAVLC (0x81d4660 on)
@@ -1090,9 +1090,10 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   cast, or the load narrows to `mov.b`.
 - Parked in `park/`: `nv_proxy_calls_1.cc`, `_31`, `_40`, `_46`, `_52`, `_65` (12 wrappers: `buf=0` vs `out` store
   order, or the by-value `NvHmsf` pointer spilled before the function-context stores), `nv_proxy_calls_0.cc`
-  (`FUN_081f1fe0`: 132-byte copy plus string, registers), `nv_proxy_calls_3.cc` (`FUN_081f2400`: same source as ids 2/4
-  match, only the `r5` spill moves; a scheduler tie-break). The
-  SjLj ctor 0x81f81a0 is left in asm.
+  (`FUN_081f1fe0`: 132-byte copy plus string, registers). The parameter spill order follows which parameters are
+  `const` (unchanging pseudos): `nv_proxy_calls_3.cc` matched as `m3(const int a, int *out)`; for the parked ones
+  `const` on every parameter but `out`, or `*const out`, each moves one store pair. The SjLj ctor 0x81f81a0 is left
+  in asm.
 
 ## Navigation commands (0x820e000 on)
 
@@ -1128,9 +1129,11 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
 - The name builders come in pairs (hidden copy, then the called copy) and tail-call `sprintf`; the `VIDEO_TS`/
   `AUDIO_*` formats are called without the trailing number. A virtual base needs a data member, or it becomes the
   primary base and the offset changes (-16 vs -12).
-- Parked in `park/`: `nv_spu_blit.cc` (0x825a160:
-  register choice; hides 0x825a2e0), `nv_vplay_scope.cc` (SjLj 0x825c460: trace-scope wrapper, same failure as
-  `nv_dev_trace_scope.cc`; 0x825c020..0x825de80 are the same shape).
+- The trace-scope wrappers (`nv_vplay_scope.cc`, 0x825c020..0x825f340) need an `int` `Log` (the r2/r0 ctx copy),
+  a polymorphic first base in the virtual base (the `src()` interface at +4) and `switch
+  (__builtin_expect(mode, 2))`, which lays out case 2 as the fall-through. The scope stores exit code 27 and logs
+  the method id on entry. The D0/D1 dtors and thunks after them (0x825f340..0x825fc80) are left in asm.
+- Parked in `park/`: `nv_spu_blit.cc` (0x825a160: register choice; hides 0x825a2e0).
 
 ## DVD SPRMs, SPRM proxy and PGC info (0x82607e0 on)
 
@@ -1339,5 +1342,5 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
 - Parked in `park/`: `nv_spu_render_pal.cc` (0x81eff60: original keeps `3*i` indexing, ours strength-reduces),
   `nv_spu_render_area.cc` (0x81f0060: high-word-first pair copies), `nv_spu_pes_header.cc` (0x81f00e0: `&pos` kept in
   r8), `nv_spu_render_open.cc` (0x81ef460: hoisted loop limit and store order), `nv_spu_render_reset.cc`
-  (0x81ef560/0x81ef660: register renames). The deblock ctors/dtors and queue ctor/dtor (SjLj), the large deblock
+  (0x81ef560/0x81ef660: register renames). The deblock ctors/dtors (SjLj), the large deblock
   functions and the RLE decoder are left in asm.

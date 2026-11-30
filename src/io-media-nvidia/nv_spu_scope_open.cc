@@ -95,8 +95,8 @@ __asm__(".set fps_cb_4260, FUN_081940a0 + 0x1c0");
 __asm__(".set fps_cb_4280, FUN_081940a0 + 0x1e0");
 __asm__(".set fps_cb_42a0, FUN_081940a0 + 0x200");
 
-int fps_open(FpsSpu *s) __asm__("FUN_08193160");
-int fps_open(FpsSpu *s)
+int fps_open(FpsSpu *const s) __asm__("FUN_08193160");
+int fps_open(FpsSpu *const s)
 {
     FpsScope sc(s->notify, s->id, 0, 6);
     s->render = fps_render_open(s, s->cc, s->lock, s->x4f0, s->x4f4, s->d8);
@@ -116,8 +116,8 @@ int fps_open(FpsSpu *s)
     return 0;
 }
 
-int fps_close(FpsSpu *s) __asm__("FUN_08193360");
-int fps_close(FpsSpu *s)
+int fps_close(FpsSpu *const s) __asm__("FUN_08193360");
+int fps_close(FpsSpu *const s)
 {
     FpsScope sc(s->notify, s->id, 1, 6);
     if (s->out)
@@ -125,5 +125,3 @@ int fps_close(FpsSpu *s)
     fps_render_close(s->render);
     return 0;
 }
-
-int fps_get(FpsSpu *s) __asm__("FUN_08193660");
