@@ -220,12 +220,19 @@ cobjects. "N/M off" counts differing halfwords of the function's M.
   `_DEXTRA_NEXT` sum breaks the loop's registers much more.
   An own `_DEXTRA_NEXT` with `(d_datalen + sizeof(struct dirent_extra))` grouped, cast to `int` or `unsigned`, or
   added to a `char *`, still combines to `+ 15` (54 off each).
+  Hiding `d_datalen + 8` or the whole `extra + d_datalen + 8` in an empty `__asm__` keeps the split but moves
+  loop.c's hoists (`S_IFMT`/`S_IFDIR` into registers, 162 off).
 - browse_path (08180340, between `browse.c` and `browse_getbid.c`; `src/mme-becker/near/browse_path.c` is the whole TU 0817f820-08181020):
   the token loop is `if (rc == 1) bid = newbid; else if (rc == 0) { insert } else { log 538; goto out; }`, which
   puts the insert before the 538 log. With `volatile parent` it is 40 off: path and rc swap registers (original rc
   r9, path r10) and the volatile loads use r1/r2 where the original reloads the spilled parent into r2/r3. Without
   volatile, parent (4 refs over 144 insns, priority above path's 5 over 315) takes r8/r9; the original allocates
   rc, path and msid first, which leaves no register pair for parent. Log forms do not change it.
+  The original passes `parent` (r2:r3 as loaded for the test) to the first `browse_getbid`, not 0, and parent is
+  a spilled pseudo, not a volatile (volatile plus passing it reads it a third time, 67 off). Non-volatile parent
+  with `__asm__("" : : "m"(parent))` at `out:` spills it (93 off): the slot reloads then use r1:r2 against the
+  original's r2:r3 and path/rc stay swapped; `res` init forms do not move that reload. `(void)&parent`, `const`
+  and an unused `&parent` leave it in r8:r9 (507 off).
 - conf_metadata_string_maximums (081828e0; `src/mme-becker/near/conf_metadata_string_maximums.c` is the whole TU, the rest is committed as `conf.c` and
   `conf_get.c`): a `for (node = xml_get_child(node); node; node = next)` loop leaves only the register permutation.
   The original has node r9, mme_log r10, verbose r11, &max r12, const 1 r13; with `MME_VLOG` ours puts node in r13,
@@ -237,6 +244,10 @@ cobjects. "N/M off" counts differing halfwords of the function's M.
   that. Global's priorities there (`floor_log2(refs) * refs / length`): `&max` .0786, mme_log .0743, verbose .0740,
   node .0568, so the original's order (node, mme_log, verbose, `&max`, const 1) needs node at 23 weighted refs or more
   and `&max` at 21 or fewer at once; nested `do { } while (0)` around node-only statements would have to be six deep.
+  Six around `name = ixmlNode_getNodeName(node)` do give node 23, and `MME_VLOG` on three field logs lifts
+  mme_log/verbose to 40, but global then gives &max r11 and node r12 (44 off). &max's 23 are the eleven `unsigned
+  short` maximum stores (`mov.w @r12`), crossjumped into one tail only after allocation. `if (verbose > n)
+  MME_LOG(...)` and `do ... while (0)` forms on any single error log leave 14.
 - dvdifo_update_dvdv_title (08115f20, 935 halfwords off, ours 1232 against 1168,
   `src/mme-becker/near/dvdifo_update_dvdv_title.c`, to append to `dvdifo_parental_level.c`, whose `.rodata` its
   strings follow, -O1): folder lookup, per-stream language lookups, `sql_lock`, then per title and stream the
@@ -316,6 +327,10 @@ cobjects. "N/M off" counts differing halfwords of the function's M.
   Left: ours swaps with `swap.b` (`c << 8 | c >> 8`) where the original does `shlr8`/`shll8`/`or` on the `extu.w`
   value kept in a register while the stored copy is volatile-like, and it puts `be` in r8 where the original keeps it
   in r9 and the masks as `mov.l` constants. `volatile short c` with an `unsigned short t` register copy gets closer.
+  `((unsigned)c & 0xf000) >> 12` gives the original's `and; shld` (signed forms `shad`). The original loads the
+  masks in the loop body and hoists only the shift counts (-12, -6 and a copy of -6), and keeps the reread c in r2
+  across the `*dst++` stores; ours hoists the masks (with `-fno-rerun-loop-opt` 0xf800 and 0xfc0 only, 83/96 off)
+  and rereads c after each store. `(unsigned short)c >> n` forms share one `extu.w` (99 off).
 - mpega header bitrate (0810a320, `int f(unsigned char *h, int *rate)`): tables `d_081f6a0c` (`[16][5]` bitrates)
   and `d_081f6b4c` (sample rates); `col = 3 - ((h[1] & 6) >> 1)`, `lsf = (((signed char)h[1] >> 3) ^ 1) & 1`,
   `mpeg25 = h[0] == 0xff && (h[1] & 0xf0) == 0xe0`, the bitrate load written in both arms of `if (lsf)`, then
@@ -323,6 +338,12 @@ cobjects. "N/M off" counts differing halfwords of the function's M.
   r0 (`and #12,r0`, index in r0), the original keeps it in r3 (`mov #12,r3; and r0,r3`) and moves the table address
   into r0; `si[tab]`, unsigned `si`, a signed read and a table pointer local do not change it. 0810a400 (frame size)
   has the same header decode.
+  Draft `src/mme-becker/near/mpega_frame_bitrate.c` (callers name it `mpega_frame_bitrate`; own object at
+  0810a320, the parked 0810a240 splits it from `mpega_parser_util.c`), 21/112 off: `bi = (h[2] & 0xf0) >> 4`
+  before `mpeg25`, `((col + 1) >> 1) + 3`, and si computed in a block-local `s` and copied, which gives the third
+  load the original's form. si's R0 preference comes from the `and #12,r0` alternative; a 12 hidden in an empty
+  `__asm__` with `(signed char)h[2]` drops it, but local-alloc ties si to the byte in r0 (40-42 off); `/ 4`,
+  compound assignments, an asm on si or on `s`, a ternary, `!lsf` first and a pointer local do not help.
 - stream_reader_next_buffer (08077fa0, NextBuffer, 190/1312 off, `src/mme-becker/near/stream_reader_next_buffer.c`,
   own TU with `.rodata=081dc0d0`, -O2 `-fno-function-cse`): the MM_DEFAULT_READ and MM_READ_LIST paths with the
   `MmfSetMra*Element` calls; with registers masked it is 0.981 of the original. The `got == 0` exits of both reads
@@ -356,6 +377,10 @@ cobjects. "N/M off" counts differing halfwords of the function's M.
   casts, `len > c->nread`, the assignment inside the test and an unprototyped AoLog did not move it, nor did an `(int)` cast on the read, a `volatile` read of nread in the test or the argument, `nread + 0` and `*&c->nread`. The arguments are in source order before sched2 (no sched1), so the original must have emitted the r7 copy first. In the RTL the precomputed value (`c->nread`, CSE'd to
   the read result) is set before the r4-r7 moves and combine folds that copy into the r7 move at the end; the
   original keeps it at the precompute spot, as if that pseudo had been tied to r7 instead.
+  The precompute copy is gone already after cse (the argument becomes the read's `DImode` subreg). An empty
+  `__asm__` on a copy of nread, in the `if` block or in a statement expression as the argument, volatile or not,
+  moves the copy before the store instead (`mov r0,r1`, 11 off); `({ unsigned n = c->nread; n; })` and `(x, x)`
+  change nothing.
 - wav_parser_start (08079580, `src/mme-becker/near/wav_parser_start.c`, own TU with `.rodata=081dc474`): stream peek
   (+8), read (+0xc) and size (+0x1c) take and return `int64_t`; the cases go 1, 6/7, 2/0x11, 0x31 with the `%`
   rounding; `len = hdr.size; o->priv->rate = len;`. Left: before the switch the original keeps priv in r3 and copies
@@ -363,6 +388,7 @@ cobjects. "N/M off" counts differing halfwords of the function's M.
   directly, a priv or format local, `register`, casts, store orders and `-fno-regmove` did not move it, nor do
   `*const` parameters, `f = &o->priv->fmt` placed later, or any single `-fno-*` flag (sched1 is not involved).
   combine folds the switch's `f + 8` into `priv + 24` at the switch, where priv dies, so regmove ties it.
+  An empty `__asm__` on f or on a priv copy, or f as `(char *)priv + 24`, are 96-108 off.
 - mpega_probe (0810aa00, with the `mpega_probe(s, 0)` wrapper 0810aca4; 66/352 off with `-O2 -fno-delayed-branch`):
   read returns `long long`, `n = size + 0xb44` is reused for the read result, a `fail:` label inside the
   `buf == NULL` block takes the later failures as `goto fail`, `if (tag <= 0x8000)` comes before the extension test
