@@ -1037,7 +1037,10 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   object swap r12/r13; Open 0x8196e40: constant 1 in r4 vs r12; Read 0x8196fe0: `cmp/pz` vs `shld`),
   `nv_strm_dev_rewind.cc` (SjLj 0x8198740, LSDA 0x837d120: pool order and scheduling), `nv_cdda_demux_play.cc`
   (0x81a3840: constant 1 kept in r14 vs reloaded per cold block), `nv_cdda_demux_speed.cc` (0x81a3d20: `m_speed`
-  reloaded after the `mult = 22` store in the original), `nv_cdda_demux_seek.cc` (SetPosition 0x81a3ae0: the original keeps `this` in r14 and spills the seek flag; ours
+  reloaded after the `mult = 22` store in the original), `nv_cmdq_open.cc` (SjLj 0x81a1440: flow and blocks match
+  with `__builtin_expect` on the two cold tests, ~210 lines of register choices and function-context scheduling left;
+  `*const` parameters, a free function, `insert(end(), it)`, case order and the usual `-fno-*` flags don't help),
+  `nv_cdda_demux_seek.cc` (SetPosition 0x81a3ae0: the original keeps `this` in r14 and spills the seek flag; ours
   does the reverse).
 
 ## DVB descriptor parser handlers (0x81b20a0 on)
