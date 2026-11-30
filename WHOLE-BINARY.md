@@ -4043,6 +4043,21 @@ section 5 hold the earlier ones.
   in `r0`; the original's `mov #12,r3; and r0,r3` is the other alternative, the constant reloaded into the output
   register. Hiding the 12 in an empty `__asm__` drops the preference but local-alloc then ties the result to the
   loaded byte in `r0` (mpega_frame_bitrate).
+- Two call-saved variables swapped with the code otherwise equal: global alloc orders pseudos by
+  `floor_log2(refs) * refs / live_length`, and read the `.lreg` dump's "used N times across M insns" to see which
+  one wins. An empty `__asm__("" : : "r"(size));` before the function's tail stretches the live range of the one
+  that should lose, with no code (explore_get, a parameter used once against a 7-reference local). A
+  `do { } while (0)` around a statement raises its references instead (loop depth weights them).
+- Sum operand order (`mov.l @(48,r10),r1; add #12,r1; add r9,r1` against ours adding r9 first): fold
+  reassociates `a + 12 + b` but keeps a written grouping, so try `a + (12 + b)`, `b + a + 12` and the like by
+  script; each sum's statement wants its own form (explore_get: the compare `len + (12 + off)`, the result `off + 12
+  + hdr->len`).
+- `x = f() + K` into a spilled `x` with K outside -128..127, where the original loads K into the reload register
+  and adds the call result (`mov.w K,r1; add r0,r1; mov.l r1,@(r0,r14)`) and ours adds into the dying `r0`: a
+  function-level `unsigned k = K;` and `x = k + f();`. The variable stays the first `plus` operand, gets no hard
+  register and is rematerialised into the output reload (folder_trim).
+- A test whose success block the original reaches by `bt` with the failure falling through is written failure
+  first: `if (n < need || f() != 0) { free(buf); goto fail; } free(buf); return 80;` (mpega_probe).
 
 ### GCC 3.3.5 `-frename-registers` (io-media-nvidia)
 

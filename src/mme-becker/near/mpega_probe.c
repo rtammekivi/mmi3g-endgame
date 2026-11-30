@@ -22,9 +22,7 @@ int mpega_probe(struct mpega_src *s, int size)
     int ret = 0;
     unsigned char *buf;
     int n;
-    unsigned int len;
     int tag;
-    int off;
     char *ext;
 
     if (size == 0)
@@ -40,25 +38,26 @@ fail:
         free(buf);
         goto fail;
     }
-    off = strncmp((char *)buf, "ID3", 3);
-    if (off == 0) {
+    if (strncmp((char *)buf, "ID3", 3) == 0) {
+        int off = 0;
+
         tag = buf[6] << 21 | buf[7] << 14 | buf[8] << 7 | buf[9];
         tag += 10;
         if (buf[5] & 0x10)
             tag += 10;
         free(buf);
         if (tag <= 0x8000) {
-            len = (tag + size + 7) & ~3;
-            buf = malloc(len);
+            n = (tag + size + 7) & ~3;
+            buf = malloc(n);
             if (buf == NULL)
                 goto fail;
-            len = s->io->read(s->handle, buf, len, 0);
-            if (len >= tag + 24 && mpega_find_header(buf + tag, len - tag, &off, NULL) == 0) {
+            n = s->io->read(s->handle, buf, n, 0);
+            if ((unsigned)n < tag + 24 || mpega_find_header(buf + tag, n - tag, &off, NULL) != 0) {
                 free(buf);
-                return 80;
+                goto fail;
             }
             free(buf);
-            goto fail;
+            return 80;
         }
         ext = strrchr(s->path, '.');
         if (ext && (strnicmp(ext, ".mp1", 4) == 0 || strnicmp(ext, ".mp2", 4) == 0
