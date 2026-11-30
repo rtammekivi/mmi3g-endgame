@@ -4442,6 +4442,15 @@ and its choices say what the source was.
 - Implicit D1/D0 copies and C2/C1 pairs that sit between asm functions can be their own small objects: the D1 as a
   plain vptr store, the D0 as that store plus a tail call to `operator delete`, a C2/C1 from the class with
   `-linkonce=` dropping the vtable and implicit destructors.
+- A member call whose argument call the original makes before it computes the object address (`str()`, then
+  `this + 0x9b50`) had the argument in a local (`const char *s = name.str(); vmg.load(s);`): q3.3 evaluates the
+  object first and, in SjLj code, spills it to an extra frame slot across the argument's call. Two `if`/`else` arms
+  that each end in `if (ret) return ret;` give the duplicated test the original jumps back from; one test after the
+  `if` does not (`nv_navctx_load.cc`).
+- In SjLj code a local `e = &p->ext` takes over the parameter's frame slot when `p` is dead after it, which moves
+  the parameter spills; an original that keeps `e` in a new slot uses `p` again later (`p->ext.lba` after a loop).
+  A value the original loads once for a field store and a call argument is an assignment used as the argument
+  (`open(a[j].len, a[j].lba = p->ext.lba, &a[j])`); two statements reload it after the store (`nv_udf_walk.cc`).
 
 ## 9. Changing a function in a binary that is still partly asm
 
