@@ -115,6 +115,14 @@ noted. Halfword and line counts are the size of the difference.
   outer-loop statement does not flip them, seven (32 refs) move `state` to r8. The flat form, non-`const`
   parameters, `while` loops, the mode check without `else`, the call in the condition and merging case 5 into
   `default` tried.
+- sPhonebook_DownloadViaFBUSMultiple (080551dc, C in out/wip/pss-low16, sPhonebook_DownloadViaFBUS inlined with
+  `const` parameters on both, its init `ret = 5; memset(&st, ...)` and `pbData = 0` just before `l2c = 0`): 730 of
+  732 halfwords, register-insensitive 38 opcodes. The inner `ret` and `pbData` swap r10/r12, which leaves an
+  extra `mov r12,r10` after the inline. The state switch's default is folded into the dispatch (`bt.s; mov #0,r8`)
+  where the original branches into case 2's `ret = 2; state = 0` tail, and that tail jumps to case 12's
+  `state = 0` instead of keeping its own. Writing it `state = 0; ret = 2;` gives 732 halfwords but the same
+  default. Moving `default:` and `case 12:` (first, after case 2, after case 17, as a label inside case 17), a
+  ternary `pbData`, a `switch (ret)` in the outer, declaration orders and empty `asm` uses of `ret` tried.
 - PB_GcfMsgMgr_Call_DownloadCB (0805823c, C in out/wip/pss-low15, sPhonebook_GetCachedStorages inlined): the
   k < 6 / k == 6 download is a `switch (k)` with `case 0 ... 5:`, the type loop walks `char *p` with `*p++`, and the
   SIM handle is loaded before the phone test. Left: the SIM branch. The original computes the flag twice from one
