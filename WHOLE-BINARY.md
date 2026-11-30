@@ -2662,6 +2662,11 @@ section 5 hold the earlier ones.
   keeps it live across them and pushes it to the next register.
 - The order of initialized declarations (`int more = 1;` before `text`/`pos` copies) is the order sched2 keeps
   for the constant loads and copies at the top of an inlined helper.
+- Frame slots holding copies of loop values and of `&local` around an inner loop (`first = next`, `&entries`
+  stored once and reloaded as call arguments) are the parameters of an inlined static helper. A parameter the
+  helper declares `const` is replaced by the argument when that is itself a `const` parameter of the caller, so
+  `pb` and `type` stay the caller's registers and only the non-`const` ones get copies (sPhonebook_DownloadViaAT's
+  entry read loop).
 - A constant loaded into a call-saved register (or a stack slot) at entry and stored once much later, where ours
   loads `mov #1` at the store: the constant is the initial value of a variable that is reused for a call result
   further down (`unsigned int r = 1; ... c->active = r; r = avctp_connect(c, a);`). A pseudo set twice gets no
