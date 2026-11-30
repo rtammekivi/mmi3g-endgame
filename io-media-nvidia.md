@@ -1112,7 +1112,8 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   (0x8257c40: one extra saved register), `nv_h264_reflist_b_field.cc` (0x82588a0: hoisted pointer-to-member
   zeros), `nv_h264_reflist_pick.cc` (0x8258a60, 0x8258e40, 0x8258f20: prologue copy and scratch renames),
   `nv_h264_reflist_reorder_list.cc` (0x82590a0: `cur_pic_num` stored per branch), `nv_spu_blit2.cc` (0x8259e80,
-  0x8259fe0: 2-bit blits). pic_timing, spare_pic, film grain and the VUI slot-0 copy are left in asm.
+  0x8259fe0: 2-bit blits; in `9e80` regrename gives the `sub * 2` shift r4 where the original has r9, the same
+  register as the later `mov #-6`; a separate `b <<=`, `sub + sub` and an `int sh` temporary don't help). pic_timing, spare_pic, film grain and the VUI slot-0 copy are left in asm.
 
 ## DVD file names and SPU entries (0x825a000 on)
 
@@ -1212,7 +1213,7 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   `Time()` every 22500 ticks. The base class is `CNvAvSyncBase` (`au_clock_class.h`, its C2/C1 in
   `au_clock_ctor.cc`); still asm: its destructors (0x80b1840..0x80b24c0) and the derived ctor/dtor.
 - Parked in `park/`: `nv_rm_reg_read.cc` (0x8227b20: scratch registers; the zero for `r.value` is a reload register renamed to r2,
-  the original's r1 means it came out of reload elsewhere; callee return types, store order and test forms don't help), `nv_minirm_gpio_set.cc` (0x82288a0:
+  the original's r1 means it came out of reload elsewhere; callee return types, store order, an initializer list, temporaries and test forms don't help), `nv_minirm_gpio_set.cc` (0x82288a0:
   trace-guard load before the stack struct stores). The virtual-base ctors/dtors (SjLj) and 0x8228d60..0x8229360 are
   left in asm.
 
