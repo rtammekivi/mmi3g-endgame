@@ -1304,6 +1304,13 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   the tail, where the original loads the `-1` call-site value and the `erase` and unlock addresses into r12, r13
   and r11 before the `erase` call; ours loads the unlock address after it. Ruled out: `*const` parameters, an
   iterator variable before or after the calls, `i` declared outside the loop; the lock must not be `throw()` here.
+- Parked `park/conn_cache_get.cc` (0x8274920, get or open a pooled socket, SjLj, 10 lines): the same symptom
+  twice, the original schedules a load earlier: the unlock address in the found arm (ours after `mov #0`/`mov
+  #-1`), and `addr` for `Connect` ahead of the port `mov.w` (ours after the call-site store). Needs
+  `-fno-strict-aliasing` (or `open` in an anonymous union) for the `v.begin()` reload, `int hr;` at the top for
+  its frame slot below the exception pointer, `*const` on `this`, `NV_SUCCEEDED`/`NV_FAILED` inlines, and the
+  assert call takes three arguments. Ruled out: `Connect` parameter types, a port or socket temporary, the
+  store order in the found arm, an inline lock destructor over an out-of-line unlock.
 - The class is `INvConnectionCacheFactory::CNvConnectionCache` (vtable 0x82c13ec), with `INvConnectionCache` as a
   virtual primary base (vbase offset at -44, C2 takes the VTT): C2/C1 at 0x8273f20/0x8274060, an out-of-line
   destructor (D2/D1/D0 at 0x82741a0..0x8274740), then three lookups by key (0x8274740..0x8274880). The unit's
