@@ -25,6 +25,8 @@ struct nv_ent {
     int x24;
 };
 
+struct T20;
+
 struct nv_tab {
     int x0;
     int count;
@@ -35,4 +37,5 @@ struct nv_tab {
     int Alloc(const char *name, int *out);
     int Set(int i, int k, const char *str);
     int Resize(int i, int n);
+    int List(std::vector<T20> *out);
 };

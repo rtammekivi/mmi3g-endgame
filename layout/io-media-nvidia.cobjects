@@ -386,6 +386,7 @@
 080c1380 src/io-media-nvidia/nv_tab_resize.cc .gcc_except_table=0837b154
 080c1720 src/io-media-nvidia/nv_tab_set.cc .gcc_except_table=0837b169
 080c1860 src/io-media-nvidia/nv_slot_val_set.cc
+080c18c0 src/io-media-nvidia/nv_tab_list.cc .gcc_except_table=0837b16f
 080c2060 src/io-media-nvidia/nv_fmt_remove.cc .gcc_except_table=0837b199
 080c2220 src/io-media-nvidia/nv_fmt_list_get.cc .gcc_except_table=0837b19f
 080c2320 src/io-media-nvidia/nv_fmt_tcf.cc
