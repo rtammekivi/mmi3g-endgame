@@ -278,6 +278,7 @@
 080635d0 src/PSSBSSProcess/DataAccess_AllocParseBuf.c
 08063740 src/PSSBSSProcess/DataAccess_VCardParserInit.c
 0806388c src/PSSBSSProcess/DataAccess_VCardParserDeInit.c
+08063900 src/PSSBSSProcess/DataAccess_VCardParser_Phonebook.c
 0806436c src/PSSBSSProcess/DataAccess_AppendVCardParserData.c
 0806445c src/PSSBSSProcess/sDataAccess_Common_AbortCB.c
 080644cc src/PSSBSSProcess/sDataAccess_RegisterCallbacks.c
