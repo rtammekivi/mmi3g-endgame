@@ -597,10 +597,12 @@
 08106380 src/io-media-nvidia/cbuffers.cc
 081068e0 src/io-media-nvidia/cbuffers_client.cc
 08106c60 src/io-media-nvidia/cbuffers_fixed.cc
+08106cc0 src/io-media-nvidia/cbuffers_heap_ctor.cc .gcc_except_table=0837c19c
 08106ec0 src/io-media-nvidia/cbuffers_heap.cc
 081070a0 src/io-media-nvidia/cbuffers_heap_free.cc
 08107180 src/io-media-nvidia/cbuffers_ref.cc
 08107300 src/io-media-nvidia/cbuffers_dtors.cc
+08107480 src/io-media-nvidia/cbuffers_heap_dtor.cc
 08107640 src/io-media-nvidia/cbuffers_ref_dtor.cc
 08107940 src/io-media-nvidia/cbuffers_queue.cc
 0810baa0 src/io-media-nvidia/nv_cdda_cmd.cc
