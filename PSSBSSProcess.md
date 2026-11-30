@@ -931,9 +931,12 @@ noted. Halfword and line counts are the size of the difference.
 - bt_regAuthOn/bt_regAuthOff (081f0ca0, 081f0cfc, C in out/wip/h3c): the original addresses bt_glob.f20d8/f20dc as
   base literal + mov.w 0x20d8 add then @r2 and @(4,r2), and keeps ret in r0 with no tail call; direct fields, a g
   pointer, a cast sub-struct pointer and an inline helper give a sym+K literal or @(r0,rn) indexing.
-- tti_canon (082395a0, C in out/wip/h3c): logic is right; the original keeps dev in r10/nbytes in r9 (ours r9/r13) and
-  keeps the two `*done = 1; goto out` blocks (cbuf non-empty, tti_edit non-zero) separate where ours cross-jumps them;
-  else/goto/return and min forms tried.
+- tti_canon (082395a0, C in out/wip/h3c): the tail is `nbytes = cbp->cnt > nbytes ? nbytes : cbp->cnt; return
+  nbytes;` (the original's `mov r9,r1; mov r1,r9; mov r9,r0`). Left: the original keeps the two `*done = 1; goto
+  out` blocks (cbuf non-empty, tti_edit non-zero) separate where jump2 cross-jumps them, and a register permutation
+  (original dev r10, nbytes r9, cbp r12, lock address r13; ours r9, r12, r13, r10). else/goto/return forms tried.
+  jump.c only treats labels as different when a real insn sits between them (USE/CLOBBER and notes are skipped in
+  cross-jump mode), and the two blocks are the same two insns before the same jump.
 - io_write (082321a0, C in out/wip/h3c): blocks, frame slots and callee-saved registers match (dev r13, pmd r9, n
   r12, ctp/msg/ocb spilled). The copy loop needs `ctp->iov[i].iov_base`/`.iov_len` (GETIOV macros keep ctp in a
   register) and the tail needs a second copy of n (`len = n`) for head/wait_add while `cnt += n` keeps n. Left: 161 of
