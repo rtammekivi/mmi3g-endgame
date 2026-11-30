@@ -100,5 +100,9 @@ int populate_dirent_block(const char *dirpath, DIR *dir, struct dirent_entry *en
     } while (d != NULL && i < max);
     *count = i;
     *nread = n;
-    return done != 0;
+    do {
+        if (done != 0)
+            return 1;
+    } while (0);
+    return 0;
 }

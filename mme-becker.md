@@ -204,21 +204,15 @@ cobjects. "N/M off" counts differing halfwords of the function's M.
   loses the loop-invariant hoists (`&offset` spill, `r9 = 0x90`). `goto cancelled` into check 3 makes the loop
   invalid. Wrapping checks or the second `sql_exec` in `do { } while (0)` fixes c's register (any two wrappers) but
   moves every block out of line. An empty `__asm__("" : : "r"(v))` before the final `return`, for each local and parameter in turn, does not move c either (642-672 off).
-- populate_dirent_block (FUN_081719a0, 54/512 off, `src/mme-becker/near/populate_dirent_block.c`, `.rodata=08200fc0`
+- populate_dirent_block (FUN_081719a0, 24/528 off, `src/mme-becker/near/populate_dirent_block.c`, `.rodata=08200fc0`
   after `folder_has_changed.c`): the fits/realloc branches each end in `memcpy; entries[i].name = p; p += len + 1`
   (crossjumped as in the original, and it spills len), and the rename loop is `for (j = 0; j < max; j++) { if
   (entries[j].name != NULL) {...} else break; }`, whose trailing `break` makes expand_end_loop rotate test and body
   together (`bra test; inc: j++; test: ...`). Left: `_DEXTRA_NEXT` comes out as `(extra + datalen) + 15`, the
   original `extra + (datalen + 8)` then `+ 7` in place, which shifts the dirent-extra loop's registers (casts and
-  `char *` forms all combine to `+ 15`); and `return done != 0` loses its test because combine knows done is 0 or 1
-  (the original keeps `tst; bf; mov #0; bra; mov #1`; `char`/`short` done, `== 1`, `> 0` and `? 1 : 0` change
-  nothing, `if (done) return 1; return 0;` reshuffles every register). `if (done != 0) return 1; else return 0;`
-  gives the original's `tst; bf; mov #0; bra; mov #1` tail, but jump moves the two `return -1` blocks behind its
-  `bra` (338 off). `volatile done` gives `negc`; if/else into an `rc`, `?:` with typed constants, `!!`, `&& 1`
-  and `d == NULL && done` fold or change the frame. A separate `size_t sz`/`_Uintptrt` statement for the
-  `_DEXTRA_NEXT` sum breaks the loop's registers much more.
+  `char *` forms all combine to `+ 15`). The tail is `do { if (done != 0) return 1; } while (0); return 0;`: the original keeps `tst; bf; mov #0; bra; mov #1`, `return done != 0` loses the test to combine (it knows done is 0 or 1), and the same `if` without the `do` lets jump move the two `return -1` blocks behind its `bra`.
   An own `_DEXTRA_NEXT` with `(d_datalen + sizeof(struct dirent_extra))` grouped, cast to `int` or `unsigned`, or
-  added to a `char *`, still combines to `+ 15` (54 off each).
+  added to a `char *`, still combines to `+ 15` (24 off each).
   Hiding `d_datalen + 8` or the whole `extra + d_datalen + 8` in an empty `__asm__` keeps the split but moves
   loop.c's hoists (`S_IFMT`/`S_IFDIR` into registers, 162 off).
 - browse_path (08180340, between `browse.c` and `browse_getbid.c`; `src/mme-becker/near/browse_path.c` is the whole TU 0817f820-08181020):
