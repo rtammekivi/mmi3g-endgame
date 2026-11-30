@@ -204,49 +204,17 @@ cobjects. "N/M off" counts differing halfwords of the function's M.
   loses the loop-invariant hoists (`&offset` spill, `r9 = 0x90`). `goto cancelled` into check 3 makes the loop
   invalid. Wrapping checks or the second `sql_exec` in `do { } while (0)` fixes c's register (any two wrappers) but
   moves every block out of line. An empty `__asm__("" : : "r"(v))` before the final `return`, for each local and parameter in turn, does not move c either (642-672 off).
-- populate_dirent_block (FUN_081719a0, 54/512 off, `src/mme-becker/near/populate_dirent_block.c`, `.rodata=08200fc0`
+- populate_dirent_block (FUN_081719a0, 24/528 off, `src/mme-becker/near/populate_dirent_block.c`, `.rodata=08200fc0`
   after `folder_has_changed.c`): the fits/realloc branches each end in `memcpy; entries[i].name = p; p += len + 1`
   (crossjumped as in the original, and it spills len), and the rename loop is `for (j = 0; j < max; j++) { if
   (entries[j].name != NULL) {...} else break; }`, whose trailing `break` makes expand_end_loop rotate test and body
   together (`bra test; inc: j++; test: ...`). Left: `_DEXTRA_NEXT` comes out as `(extra + datalen) + 15`, the
   original `extra + (datalen + 8)` then `+ 7` in place, which shifts the dirent-extra loop's registers (casts and
-  `char *` forms all combine to `+ 15`); and `return done != 0` loses its test because combine knows done is 0 or 1
-  (the original keeps `tst; bf; mov #0; bra; mov #1`; `char`/`short` done, `== 1`, `> 0` and `? 1 : 0` change
-  nothing, `if (done) return 1; return 0;` reshuffles every register). `if (done != 0) return 1; else return 0;`
-  gives the original's `tst; bf; mov #0; bra; mov #1` tail, but jump moves the two `return -1` blocks behind its
-  `bra` (338 off). `volatile done` gives `negc`; if/else into an `rc`, `?:` with typed constants, `!!`, `&& 1`
-  and `d == NULL && done` fold or change the frame. A separate `size_t sz`/`_Uintptrt` statement for the
-  `_DEXTRA_NEXT` sum breaks the loop's registers much more.
+  `char *` forms all combine to `+ 15`). The tail is `do { if (done != 0) return 1; } while (0); return 0;`: the original keeps `tst; bf; mov #0; bra; mov #1`, `return done != 0` loses the test to combine (it knows done is 0 or 1), and the same `if` without the `do` lets jump move the two `return -1` blocks behind its `bra`.
   An own `_DEXTRA_NEXT` with `(d_datalen + sizeof(struct dirent_extra))` grouped, cast to `int` or `unsigned`, or
-  added to a `char *`, still combines to `+ 15` (54 off each).
+  added to a `char *`, still combines to `+ 15` (24 off each).
   Hiding `d_datalen + 8` or the whole `extra + d_datalen + 8` in an empty `__asm__` keeps the split but moves
   loop.c's hoists (`S_IFMT`/`S_IFDIR` into registers, 162 off).
-- browse_path (08180340, between `browse.c` and `browse_getbid.c`; `src/mme-becker/near/browse_path.c` is the whole TU 0817f820-08181020):
-  the token loop is `if (rc == 1) bid = newbid; else if (rc == 0) { insert } else { log 538; goto out; }`, which
-  puts the insert before the 538 log. With `volatile parent` it is 40 off: path and rc swap registers (original rc
-  r9, path r10) and the volatile loads use r1/r2 where the original reloads the spilled parent into r2/r3. Without
-  volatile, parent (4 refs over 144 insns, priority above path's 5 over 315) takes r8/r9; the original allocates
-  rc, path and msid first, which leaves no register pair for parent. Log forms do not change it.
-  The original passes `parent` (r2:r3 as loaded for the test) to the first `browse_getbid`, not 0, and parent is
-  a spilled pseudo, not a volatile (volatile plus passing it reads it a third time, 67 off). Non-volatile parent
-  with `__asm__("" : : "m"(parent))` at `out:` spills it (93 off): the slot reloads then use r1:r2 against the
-  original's r2:r3 and path/rc stay swapped; `res` init forms do not move that reload. `(void)&parent`, `const`
-  and an unused `&parent` leave it in r8:r9 (507 off).
-- conf_metadata_string_maximums (081828e0; `src/mme-becker/near/conf_metadata_string_maximums.c` is the whole TU, the rest is committed as `conf.c` and
-  `conf_get.c`): a `for (node = xml_get_child(node); node; node = next)` loop leaves only the register permutation.
-  The original has node r9, mme_log r10, verbose r11, &max r12, const 1 r13; with `MME_VLOG` ours puts node in r13,
-  with plain `if (verbose > N) mme_log` (44 off) &max outranks it. No reference count fits all five. A separate `el`
-  variable, while/continue shapes, `register` and unsigned max/int len did not help. Mixing the forms helps: `MME_VLOG`
-  for the 799/809/816/827/879 logs and plain `if (verbose > 1) mme_log` for the eleven field logs leaves only node
-  and `&max` swapped (r12/r9, 14 off). The hoisted `r14 + 40` pseudo then has 23 refs over 1170 insns against
-  node's 17 over 1197; no single or paired flip of a log site, while/do loops, `unsigned max` or `int len` changes
-  that. Global's priorities there (`floor_log2(refs) * refs / length`): `&max` .0786, mme_log .0743, verbose .0740,
-  node .0568, so the original's order (node, mme_log, verbose, `&max`, const 1) needs node at 23 weighted refs or more
-  and `&max` at 21 or fewer at once; nested `do { } while (0)` around node-only statements would have to be six deep.
-  Six around `name = ixmlNode_getNodeName(node)` do give node 23, and `MME_VLOG` on three field logs lifts
-  mme_log/verbose to 40, but global then gives &max r11 and node r12 (44 off). &max's 23 are the eleven `unsigned
-  short` maximum stores (`mov.w @r12`), crossjumped into one tail only after allocation. `if (verbose > n)
-  MME_LOG(...)` and `do ... while (0)` forms on any single error log leave 14.
 - dvdifo_update_dvdv_title (08115f20, 935 halfwords off, ours 1232 against 1168,
   `src/mme-becker/near/dvdifo_update_dvdv_title.c`, to append to `dvdifo_parental_level.c`, whose `.rodata` its
   strings follow, -O1): folder lookup, per-stream language lookups, `sql_lock`, then per title and stream the
@@ -258,23 +226,6 @@ cobjects. "N/M off" counts differing halfwords of the function's M.
   do; `info` is spilled in the original and in r13 in ours; both lock-error logs share their tail from the format
   push (ours only from the register loads); and `&args[k].value` comes from the hoisted array address plus an
   offset in the original.
-- msx_find (FUN_08184960, 1 off); `src/mme-becker/near/msx_find.c` is the whole
-  TU (its explore_session_add is the committed `explore_session_add.c`). msx_find: two `do { } while (0)` around
-  the final `MME_VLOG` give `path` the priority over `i` (r9/r10). Left: the original copies bestrate from best
-  (`mov r12,r13`), ours loads `#0`. Every init that cse can see as 0 gives `#0`: statement forms, `(unsigned)best`,
-  `(unsigned)(best = NULL)`, `best != NULL`, `best * 4` and other expressions of `best`, declaration orders, `int
-  i`, and `bestrate = 0; best = (struct msx *)bestrate`. `do { best = NULL; } while (0); bestrate = (unsigned)best;`
-  (the loop end hides best's 0) gives the copy but the first `msx_table[i]` test then indexes with `i`'s r10, where
-  the original uses best's r12. `MME_LOG`/`MME_VLOG` on both loop logs fixes the path/i swap too, but loop.c then
-  hoists the mme_log address into r13 and bestrate is spilled (46 off).
-  An empty `__asm__` with best as output (`"=r"` from 0, `"+r"`) before `bestrate = (unsigned)best` is 11-52 off.
-  `bestrate = i = 0`, `i = bestrate = 0` and `i = 0; bestrate = i;` give `#0` too: cse prefers the folded
-  constant over a register of the same value class at equal cost, so the copy needs a source cse cannot fold.
-  The first `msx_table[i]` test's index is cse's (const 0)-class register for the folded `i * 4`; the newest member
-  wins, so the original's `@(r0,r12)` means best's 0 was known and newer than `i`'s there, while bestrate's copy
-  needs it unknown. `do { best = NULL; } while (0); bestrate = (unsigned)best; i = 0; best = NULL;` (or `for (i =
-  0, best = NULL; ...)`) gives the test r12, but combine then folds the copy into `mov #0` (3 off); `i =
-  (unsigned)best` or `i = bestrate` (copies, so the test is not folded) are 51 off.
 
 ### mmpl, ms, pathmonitor, sync
 
@@ -308,6 +259,8 @@ cobjects. "N/M off" counts differing halfwords of the function's M.
   `last_spill_reg` ends at r0 and the `done` test gets r1; the original's r0 index and then r1 for the 1 end at r1,
   giving the test's r2. Register sources equal to 1 in case 5 (`ev->type >> 2`, `& 1`, `> 4`, `^ 4`, `len > 0`, `n
   >= 0`) give the index form but local-allocated, so the test gets r0.
+  A function-level `int one` set in a `do { one = 1; } while (0)` (with or without an asm use after it) for case 5
+  takes a call-saved register (207-960 off); `int one = 1` is folded back.
 - mediacopier (081c26c0, 1943/3056 off, `src/mme-becker/near/mediacopier_loop.c`): the copy-queue thread, to be appended
   to `mediacopier_thread.c` after `_get_dest_fid`. A first full draft from the decompile; the control flow and
   calls are in place but not yet ordered like the original. Known: the frame is 0x53e4 (ours 4 bytes more), the
@@ -339,6 +292,7 @@ cobjects. "N/M off" counts differing halfwords of the function's M.
   load the original's form. si's R0 preference comes from the `and #12,r0` alternative; a 12 hidden in an empty
   `__asm__` with `(signed char)h[2]` drops it, but local-alloc ties si to the byte in r0 (40-42 off); `/ 4`,
   compound assignments, an asm on si or on `s`, a ternary, `!lsf` first and a pointer local do not help.
+  The 12 in a function-level variable (`int m = 12`, `unsigned`, or set in a `do { } while (0)`) is 21-56 off.
 - stream_reader_next_buffer (08077fa0, NextBuffer, 190/1312 off, `src/mme-becker/near/stream_reader_next_buffer.c`,
   own TU with `.rodata=081dc0d0`, -O2 `-fno-function-cse`): the MM_DEFAULT_READ and MM_READ_LIST paths with the
   `MmfSetMra*Element` calls; with registers masked it is 0.981 of the original. The `got == 0` exits of both reads
@@ -384,15 +338,6 @@ cobjects. "N/M off" counts differing halfwords of the function's M.
   `*const` parameters, `f = &o->priv->fmt` placed later, or any single `-fno-*` flag (sched1 is not involved).
   combine folds the switch's `f + 8` into `priv + 24` at the switch, where priv dies, so regmove ties it.
   An empty `__asm__` on f or on a priv copy, or f as `(char *)priv + 24`, are 96-108 off.
-- mpega_probe (0810aa00, with the `mpega_probe(s, 0)` wrapper 0810aca4; 4/336 off with `-O2 -fno-delayed-branch`,
-  `src/mme-becker/near/mpega_probe.c`): read returns `long long`, `n = size + 0xb44` is reused for both read results
-  and the second malloc size (no `len`; `(unsigned)n >= tag + 24`), a `fail:` label inside the `buf == NULL` block
-  takes the later failures as `goto fail`, `if (strncmp(...) == 0) { int off = 0;` (the store of `r0` after the
-  branch), and the second read's test is `if ((unsigned)n < tag + 24 || find(...) != 0) { free; goto fail; } free;
-  return 80;`. Left: both read calls: sched2 issues `mov r9,r5` before `mov.l @(8,r1),r1` and `mov #0,r7` after,
-  the original `mov #0,r7` before and `mov r9,r5` last (there is no sched1; the RTL order is r4, r5, r6, r7 from
-  `load_register_parameters`). A `(char *)` cast, an `unsigned` length, an unprototyped `read`, `(*p->read)()`, a
-  flags variable, `ret` as the flags and an inline read wrapper, a local for the handle or the read pointer, and `-fno-function-cse` or `-fno-builtin` do not change it.
 - mpega_parse_id3v1 (0810cd20, 453/704 off, `src/mme-becker/near/mpega_parse_id3v1.c`, `-O2 -fno-function-cse -fno-delayed-branch`):
   "TAG" at 0x081f6da8, size 0x89, Name/Artist/Album/Year/Comment, the track through itoa and the genre through
   `id3_genres` (above 147 `strdup("")` with len 1 and owned 1), fourcc `TXT0`, the `mpega_tags.h` layout. Left: the
