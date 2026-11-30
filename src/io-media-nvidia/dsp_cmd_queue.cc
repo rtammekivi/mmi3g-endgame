@@ -1,5 +1,5 @@
-/* asmtree-cflags: -gcc=q3.3 -O2 -fomit-frame-pointer -frename-registers */
-/* asmtree-syms: _ZNSt24__default_alloc_templateILb1ELi0EE10deallocateEPvj=0x08045ac8 _ZdlPv=0x08045420 */
+/* asmtree-cflags: -gcc=q3.3 -O2 -fomit-frame-pointer -frename-registers -linkonce=_ZN10dsp_workerD1Ev=FUN_08142d40,_ZN10dsp_workerD0Ev=FUN_08142e00 -lsda=FUN_08142d40=d_0837c47e,FUN_08142e00=d_0837c484 */
+/* asmtree-syms: _ZNSt24__default_alloc_templateILb1ELi0EE10deallocateEPvj=0x08045ac8 _ZdlPv=0x08045420 __gxx_personality_sj0=0x08045c24 _Unwind_SjLj_Register=0x08295200 _Unwind_SjLj_Unregister=0x082952a0 _Unwind_SjLj_Resume=0x082958a0 */
 extern "C" void _ZdlPv(void *p);
 struct DspCmd {
     void *d[5];
@@ -89,3 +89,40 @@ void listener_ddtor(void **p)
     *p = (void *)0x082b3764;
     _ZdlPv(p);
 }
+
+inline void *operator new(unsigned, void *p) throw() { return p; }
+
+struct hc_Thread {
+    hc_Thread();
+    virtual ~hc_Thread();
+    int pad[15];
+};
+__asm__(".set _ZN9hc_ThreadD2Ev, FUN_08167780");
+__asm__(".set _ZTV10dsp_worker, 0x082b3718");
+__asm__(".set _ZN8hc_QueueI9dsp_ifcmdED1Ev, FUN_08142a80");
+
+struct dsp_ifcmd {
+    int type, a, b, c, d;
+};
+
+template <class T> struct hc_Queue {
+    T *buf;
+    int mutex[2];
+    int free_sem[2];
+    int used_sem[2];
+    unsigned size;
+    unsigned count;
+    unsigned rd;
+    unsigned wr;
+    QListener *listener;
+    hc_Queue(unsigned n);
+    ~hc_Queue();
+};
+
+struct dsp_worker : hc_Thread {
+    hc_Queue<dsp_ifcmd> queue;
+    dsp_worker() : queue(16) {}
+};
+
+template <class T> void _dw_new(void *p) { new (p) T(); }
+template void _dw_new<dsp_worker>(void *p);
