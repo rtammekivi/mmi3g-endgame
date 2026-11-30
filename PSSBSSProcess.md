@@ -124,10 +124,11 @@ noted. Halfword and line counts are the size of the difference.
   original keeps `ret` and the character count in frame slots reloaded on every use (volatile-like), saves r9/r10
   without using them, and gives the two `ret = 1` arms separate registers (r1, r0); volatile locals reproduce the frame
   but not the prologue or the unmerged arms. Separate returns and volatile ordering tried.
-- DataAccess_DeviceData_VCExportEvent (080c0874, 57 halfwords): the original sets `ret = 1` in the first null test's
-  delay slot, relies on it in the no-destination arm, and still sets `ret = 1` again in the toStr and CreateEvnt arms;
-  ours either drops those as known or crossjumps the arms into a shared `ret = 1` tail. `ret = 1` up front, `||` and
-  split null tests, a comma in the condition tried.
+- DataAccess_DeviceData_VCExportEvent (080c0874, one insn short, C in out/wip/pss-mid6): with the DA_vcExport_Key
+  shape (`int ret = 0;`, `ret = 1;` before `if (d != 0 && d->owner != 0)`, `(ret = GCFStruct_CreateEvnt(...)) != 0`)
+  only the toStr arm differs: the original sets `ret = 1` there again, ours knows it is still 1 and drops it.
+  `(ret = BssOppclient_toStr(...)) == 1` keeps the call result in `ret` instead (`mov r0,r9`); `int ret = 1;` and
+  the init inside the else are further off.
 - fbusl2cTransport_Close (080c19c4, 31 halfwords) and fbusTransport_Close (080c2820, same body at 0x58/0x364/0x8e0):
   the original sets `ret = 4` in a delay slot, then branches over an out-of-line `return 3` block that the failing
   close call jumps back to. Early returns, a single `ret`, nested ifs and a `for (;;)` with breaks all lay it out

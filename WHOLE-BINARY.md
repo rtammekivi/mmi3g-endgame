@@ -627,7 +627,10 @@ the old-SDK one (test-dev-nvram, ipc-test).
    - A pointer parameter overwritten in place (`add #124,r10; mov.l @(40,r10)`) where the original keeps it and
      builds the address in another register (`mov r10,r1; add #124,r1`) needs a later use, not a register pin:
      `asm volatile ("" : : "r" (p));` before the final `return` (RcCtrl `*SCO_Call`); the same use of a result that
-     swaps call-saved registers with an address raises its global-alloc priority (btio_devResume). Non-volatile
+     swaps call-saved registers with an address raises its global-alloc priority (btio_devResume). Two parameters
+     swapped (`self` long-lived, `pData` dying halfway): read `used N times across M insns` from `-dl` and add uses
+     at the end of the block where the winner must stay live until its priority passes the other's
+     (DA_vcExport_Key_NAME needs two, ADR three); at the function's top they block `sched2`. Non-volatile
      `asm ("" : : "r" (x));` gives finer control without a `sched2` barrier: placed after a test it keeps a dying
      scalar live so `regmove` copies it instead of clobbering it in place (`GCFLexer_NextToken`), and placed on a
      loaded value in one arm of an `if`/`else` it stops `flow2` crossjumping from merging that arm's tail into the

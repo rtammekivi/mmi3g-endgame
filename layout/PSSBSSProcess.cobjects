@@ -1000,9 +1000,11 @@
 080bf26c src/PSSBSSProcess/DA_vcExport_Key_URL.c
 080bf3c4 src/PSSBSSProcess/DA_vcExport_Key_EMAIL.c
 080bf51c src/PSSBSSProcess/DA_vcExport_Key_LABEL.c
+080bf674 src/PSSBSSProcess/DA_vcExport_Key_ADR.c
 080bf920 src/PSSBSSProcess/DA_vcExport_Key_PHOTO.c
 080bfdc4 src/PSSBSSProcess/DA_vcExport_Key_TEL.c
 080bfef0 src/PSSBSSProcess/DA_vcExport_Key_FNAME.c
+080c0048 src/PSSBSSProcess/DA_vcExport_Key_NAME.c
 080c094c src/PSSBSSProcess/DA_vcExport_Key_ERROR.c
 080c0a58 src/PSSBSSProcess/DA_vcExport_Type_VCARD.c
 080c0b8c src/PSSBSSProcess/ObjectAccess_enumToStr.c
