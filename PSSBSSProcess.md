@@ -124,15 +124,16 @@ noted. Halfword and line counts are the size of the difference.
   original keeps `ret` and the character count in frame slots reloaded on every use (volatile-like), saves r9/r10
   without using them, and gives the two `ret = 1` arms separate registers (r1, r0); volatile locals reproduce the frame
   but not the prologue or the unmerged arms. Separate returns and volatile ordering tried.
-- DA_vcExport_Key_NICKNAME (080be8c8, 50 halfwords; KEY, AGENT, LOGO, TITLE, URL, EMAIL, LABEL, PHOTO, TEL and FNAME
-  share its head): with `ret = Extract_PropParam(...)`, `param` and `buf` locals and `else return 1` for the self test
-  the body matches. The original fills the first `bt.s` delay slot with `ret = 1` (stolen from the target, which lets
-  reorg drop the pData and parser arms' `ret = 1`) and keeps the `value = 0` store before the branch; ours puts that
-  store in the slot. `&&` or `||` heads, `return 1`, an uninitialised or `ret = 1` start and declaration orders tried.
-- DataAccess_DeviceData_VCExportEvent (080c0874, 57 halfwords): the original sets `ret = 1` in the first null test's
-  delay slot, relies on it in the no-destination arm, and still sets `ret = 1` again in the toStr and CreateEvnt arms;
-  ours either drops those as known or crossjumps the arms into a shared `ret = 1` tail. `ret = 1` up front, `||` and
-  split null tests, a comma in the condition tried.
+- DataAccess_DeviceData_VCExportEvent (080c0874, one insn short, C in out/wip/pss-mid6): with the DA_vcExport_Key
+  shape (`int ret = 0;`, `ret = 1;` before `if (d != 0 && d->owner != 0)`, `(ret = GCFStruct_CreateEvnt(...)) != 0`)
+  only the toStr arm differs: the original sets `ret = 1` there again, ours knows it is still 1 and drops it.
+  `(ret = BssOppclient_toStr(...)) == 1` keeps the call result in `ret` instead (`mov r0,r9`); `int ret = 1;` and
+  the init inside the else are further off.
+- DA_vcExport_Key_ORG (080bef64, C in out/wip/pss-mid6): 2-5 values (`num < 2` errors but still emits the line,
+  each Get past the second guarded by `num > i`, each later value appended only when non-empty). The original sets
+  `ret = 1` again in the parser test's slot and the GetNum arm and loads a fresh `mov #1` for the `num` compare, so
+  its CSE does not know `ret` is 1 there; with `ret = 1;` before the tests ours reuses it, without it the head
+  changes. DA_vcExport_Key_SOUND (080bfa88) and Type_PROPERTY (080c0290) are not started.
 - fbusl2cTransport_Close (080c19c4, 31 halfwords) and fbusTransport_Close (080c2820, same body at 0x58/0x364/0x8e0):
   the original sets `ret = 4` in a delay slot, then branches over an out-of-line `return 3` block that the failing
   close call jumps back to. Early returns, a single `ret`, nested ifs and a `for (;;)` with breaks all lay it out
@@ -828,10 +829,6 @@ noted. Halfword and line counts are the size of the difference.
   statement order and an inline free helper don't change it.
 - callFbusReadAbortCb (081c9c38): CSE keeps the checkGcfHeaderContent zero in r13, and the `value`/`ret` register
   roles differ. Dropping the fail-path `value` assignment makes it worse.
-- DA_vcExport_Key_ROLE (080becb4, C in out/wip) and its siblings KEY, NICKNAME, LOGO, TITLE, URL, EMAIL, LABEL,
-  FNAME, PHOTO: `self` and `pData` swap r9/r10 (ours: self 10 refs over 102 insns, pData 5 over 43; the original
-  favours pData). The original also computes `p + 0x413c` after the memset and sets `mov #1,r8` elsewhere. A preset
-  `ret`, declaration orders, a copied `inst`, buffer/param placement and extra `asm` uses of pData don't flip them.
 - DA_vcExport_Encode_strcat (080be534, C in out/wip): the original spills `ret` and `max` to frame slots and saves
   r12/r13 without using them. `volatile` ret/max gives the frame but not the r12/r13 saves, and swaps dst/src.
 - AppleIphone 0819c6cc (GetJobDelay/Poll shape, 600 bytes) and AppleIphone_UrcClcc (0819d840, 924 bytes) are far

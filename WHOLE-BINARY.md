@@ -487,6 +487,11 @@ the old-SDK one (test-dev-nvram, ipc-test).
      `dmode`).
    - `if (ok) return ok; return 0;` and `if (!ok) return 0; return ok;` invert the branch and delay slot of an
      inlined helper's result.
+   - `ret = 1` in the delay slot of the first null test (the zero locals stored from `ret`'s register just before),
+     no `ret = 1` in the arms before the first call but a fresh `mov #1` in the arms after each call: `int ret = 0;`
+     with the other zeroed locals, then `ret = 1;` before the tests, and the calls written `(ret = f(...)) != 0` so
+     the call result kills the known 1 (DA_vcExport_Key_*). A helper result tested but not stored still assigned to
+     `ret` (`ret = f(); if (ret != 0)`) keeps `ret`'s register busy and moves a base address to another one.
    - A known-zero result reused for a later zero store (`mov.l r13,@r9` for `status->channel = 0`) shows that the
      original kept the call result in a variable (`(err = f()) != 0`), and CSE substituted it.
    - One variable reused for unrelated results joins their live ranges; when the original keeps one result in a
@@ -622,7 +627,10 @@ the old-SDK one (test-dev-nvram, ipc-test).
    - A pointer parameter overwritten in place (`add #124,r10; mov.l @(40,r10)`) where the original keeps it and
      builds the address in another register (`mov r10,r1; add #124,r1`) needs a later use, not a register pin:
      `asm volatile ("" : : "r" (p));` before the final `return` (RcCtrl `*SCO_Call`); the same use of a result that
-     swaps call-saved registers with an address raises its global-alloc priority (btio_devResume). Non-volatile
+     swaps call-saved registers with an address raises its global-alloc priority (btio_devResume). Two parameters
+     swapped (`self` long-lived, `pData` dying halfway): read `used N times across M insns` from `-dl` and add uses
+     at the end of the block where the winner must stay live until its priority passes the other's
+     (DA_vcExport_Key_NAME needs two, ADR three); at the function's top they block `sched2`. Non-volatile
      `asm ("" : : "r" (x));` gives finer control without a `sched2` barrier: placed after a test it keeps a dying
      scalar live so `regmove` copies it instead of clobbering it in place (`GCFLexer_NextToken`), and placed on a
      loaded value in one arm of an `if`/`else` it stops `flow2` crossjumping from merging that arm's tail into the
