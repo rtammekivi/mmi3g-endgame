@@ -1,6 +1,15 @@
 /* asmtree-cflags: -gcc=q3.3 -O2 -fomit-frame-pointer -frename-registers -nopad -nostdinc -D__GNUC__=3 -D__GNUC_MINOR__=3 -D__LANGUAGE_C -D_LANGUAGE_C -D__QNX__ -D__QNXNTO__ -D__unix__ -D__unix -D__ELF__ -D__SH__ -D__SH4__ -D__sh__ -D__LITTLEENDIAN__ -I.cache/qnx-target/usr/include/c++/3.3.5 -I.cache/qnx-target/usr/include/c++/3.3.5/sh-unknown-nto-qnx6.3.0 -I.cache/qnx-target/usr/include */
-/* asmtree-syms: __gxx_personality_sj0=0x08045c24 _Unwind_SjLj_Register=0x08295200 _Unwind_SjLj_Unregister=0x082952a0 _Unwind_SjLj_Resume=0x082958a0 _ZNSt24__default_alloc_templateILb1ELi0EE10deallocateEPvj=0x08045ac8 */
+/* asmtree-syms: __gxx_personality_sj0=0x08045c24 _Unwind_SjLj_Register=0x08295200 _Unwind_SjLj_Unregister=0x082952a0 _Unwind_SjLj_Resume=0x082958a0 _ZNSt24__default_alloc_templateILb1ELi0EE10deallocateEPvj=0x08045ac8 pthread_mutex_lock=0x08045c48 pthread_mutex_unlock=0x08045a5c _ZN9__gnu_cxx17_Atomic_add_mutexE=0x083806c8 pthread_create=0x08045090 */
+#include <pthread.h>
+#pragma weak pthread_create
+static inline int gx_gthr_() { return &pthread_create != 0; }
+#define __gthread_active_p(x) gx_gthr_##x()
+#include <string>
 #include <vector>
+
+typedef std::basic_string<unsigned short> gx_ustr;
+template<> void gx_ustr::_Rep::_M_destroy(const std::allocator<unsigned short> &) throw();
+template<> gx_ustr::size_type gx_ustr::_S_empty_rep_storage[4];
 
 extern template class std::vector<unsigned char>;
 
@@ -18,17 +27,77 @@ struct CNvBitReader {
     char d[20];
 };
 
-struct NvDescString {
-    char *s;
-};
-
 struct NvDescDataBcast {
     unsigned id;
     unsigned tag;
     std::vector<unsigned char> sel;
-    unsigned char lang[4];
-    NvDescString text;
+    union {
+        unsigned char lang[4];
+        unsigned lc;
+    };
+    gx_ustr text;
 };
+
+struct CNvDescriptorListener {
+    virtual void l0();
+    virtual void l1();
+    virtual void l2();
+    virtual void l3();
+    virtual void l4();
+    virtual void l5();
+    virtual void l6();
+    virtual void l7();
+    virtual void l8();
+    virtual void l9();
+    virtual void l10();
+    virtual void l11();
+    virtual void l12();
+    virtual void l13();
+    virtual void l14();
+    virtual void l15();
+    virtual void l16();
+    virtual void l17();
+    virtual void l18();
+    virtual void l19();
+    virtual void l20();
+    virtual void l21();
+    virtual void l22();
+    virtual void l23();
+    virtual void l24();
+    virtual void l25();
+    virtual void l26();
+    virtual void l27();
+    virtual void l28();
+    virtual void l29();
+    virtual void l30();
+    virtual void l31();
+    virtual void l32();
+    virtual void l33();
+    virtual void l34();
+    virtual void l35();
+    virtual void l36();
+    virtual void l37();
+    virtual void l38();
+    virtual void l39();
+    virtual void l40();
+    virtual void l41();
+    virtual void l42();
+    virtual void l43();
+    virtual void l44();
+    virtual void l45();
+    virtual void l46();
+    virtual void l47();
+    virtual void l48();
+    virtual void l49();
+    virtual void l50();
+    virtual void l51();
+    virtual void l52();
+    virtual int OnDataBcast(NvDescDataBcast *i);
+};
+
+struct CNvDescriptorParser;
+
+typedef int (CNvDescriptorParser::*ft_dp_handler)(CNvDescriptor *d);
 
 struct CNvDescriptorParser {
     virtual void v0();
@@ -72,7 +141,9 @@ struct CNvDescriptorParser {
     virtual void v38();
     virtual void v39();
     virtual int ParseDataBcast(CNvDescriptor *d, NvDescDataBcast *i);
-    int ConvertString(NvDescString *s, unsigned len, unsigned char *src) __asm__("FUN_081b5b00");
+    int ConvertString(gx_ustr *s, unsigned len, unsigned char *src) __asm__("FUN_081b5b00");
+    ft_dp_handler table[256];
+    CNvDescriptorListener *listener;
 };
 
 int CNvDescriptorParser::ParseDataBcast(CNvDescriptor *const d, NvDescDataBcast *const i)
@@ -99,5 +170,7 @@ int CNvDescriptorParser::ParseDataBcast(CNvDescriptor *const d, NvDescDataBcast 
 __asm__(".set _ZN12CNvBitReaderC1EPKhj, FUN_08231840\n"
         ".set _ZN12CNvBitReaderD1Ev, FUN_08231880\n"
         ".set _ZNSt6vectorIhSaIhEE13_M_insert_auxEN9__gnu_cxx17__normal_iteratorIPhS1_EERKh, FUN_081c11c0\n"
+        ".set _ZNSbItSt11char_traitsItESaItEE20_S_empty_rep_storageE, d_083807e8\n"
+        ".set _ZNSbItSt11char_traitsItESaItEE4_Rep10_M_destroyERKS1_, FUN_08063618\n"
         ".global FUN_081bc9c0\n"
         ".set FUN_081bc9c0, _ZN19CNvDescriptorParser14ParseDataBcastEP13CNvDescriptorP15NvDescDataBcast");
