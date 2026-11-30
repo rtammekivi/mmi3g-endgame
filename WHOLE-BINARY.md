@@ -3204,6 +3204,10 @@ section 5 hold the earlier ones.
 - A loop test `cmp/hi; movt r1; and r5,r1; tst r1,r1` with `r5` a 0/1 status is `(len > i) & (ret == 1)`: a bare
   `& ret` folds into a branch on the compare plus `and #1`. A null-argument `||` chain that the original tests with
   one `bt.s` per operand (ours `movt`/`or`) is separate `else if` arms (Collation_Utf8ToUcs4).
+- A struct passed by value in r5-r7 whose frame stores come after the first local zero stores (ours stores it
+  first) is a `const` parameter (sPrvObjectAccessCore_CheckVersion).
+- A byte `x / 256` kept as `add #255` plus `shad` (ours `shlr8`) has its low byte taken as `x % 256`, which keeps
+  the signed quotient live (FbusPhonet_Step).
 
 ### QNX GCC 2.95 `-O1` (QNX MME code: mme-becker, iofs-pfs)
 

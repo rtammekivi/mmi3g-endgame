@@ -458,10 +458,13 @@
 08078e28 src/PSSBSSProcess/ObjectAccessCore_OICmplx_DeleteObject.c
 080791fc src/PSSBSSProcess/ObjectAccessCore_FreeStrArrays.c
 08079334 src/PSSBSSProcess/ObjectAccessCore_FreeResult.c
+08079360 src/PSSBSSProcess/sPrvObjectAccessCore_CheckVersion.c
 08079480 src/PSSBSSProcess/ObjectAccessCore_FreeName.c
 080794b0 src/PSSBSSProcess/ObjectAccessCore_SetError.c
 0807951c src/PSSBSSProcess/prvObjectAccessCore_Compress.c
+080795f4 src/PSSBSSProcess/prvObjectAccessCore_Transaction.c
 08079724 src/PSSBSSProcess/prvObjectAccessCore_TraceOn.c
+080797fc src/PSSBSSProcess/sPrvObjectAccessCore_InsertVersion.c
 080799c0 src/PSSBSSProcess/prvObjectAccessCore_GetVersion.c
 08079b48 src/PSSBSSProcess/ObjectAccessCore_ToIntArray.c
 08079be4 src/PSSBSSProcess/ObjectAccessCore_Exists.c
@@ -951,6 +954,7 @@
 080ae4c0 src/PSSBSSProcess/dconn_Close.c
 080ae4f8 src/PSSBSSProcess/dproto_Init.c
 080ae552 src/PSSBSSProcess/dproto_Close.c
+080ae574 src/PSSBSSProcess/dproto_Open.c
 080ae678 src/PSSBSSProcess/dproto_Stop.c
 080ae6c6 src/PSSBSSProcess/dproto_Dispatch.c
 080ae6e2 src/PSSBSSProcess/dproto_Call16a0.c
@@ -1148,6 +1152,7 @@
 080c3318 src/PSSBSSProcess/FbusPhonet_core.c
 080c33e0 src/PSSBSSProcess/FbusPhonet_Notify.c
 080c3438 src/PSSBSSProcess/FbusPhonet_Error.c
+080c3468 src/PSSBSSProcess/FbusPhonet_Step.c
 080c35d8 src/PSSBSSProcess/FbusPhonet_SetState.c
 080c36e0 src/PSSBSSProcess/FbusPhonet_Nop.c
 080c36f0 src/PSSBSSProcess/FbusPhonet_TextDone.c
