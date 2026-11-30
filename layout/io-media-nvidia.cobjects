@@ -682,6 +682,7 @@
 0812acc0 src/io-media-nvidia/nv_h264dec_fwd.cc
 0812ae80 src/io-media-nvidia/nv_h264dec_ops.cc
 0812ba40 src/io-media-nvidia/nv_h264dec_queue.cc
+0812bfa0 src/io-media-nvidia/cdvd_ctor.cc .gcc_except_table=0837c3da
 0812c5c0 src/io-media-nvidia/dvd_attr.cc
 0812cd60 src/io-media-nvidia/mp4_track_ref_add.cc
 0812ce80 src/io-media-nvidia/mp4_track_duration.cc
@@ -804,11 +805,12 @@
 08143000 src/io-media-nvidia/dsp_boot.cc .gcc_except_table=0837c48a
 081438e0 src/io-media-nvidia/dsp_boot_misc.cc
 081439c0 src/io-media-nvidia/dsp_decoder_instance.cc
+08143c00 src/io-media-nvidia/dsp_codec_instance_ctor.cc .gcc_except_table=0837c4c0
 081440c0 src/io-media-nvidia/dsp_decoder_on_error.cc
 08144160 src/io-media-nvidia/dsp_decoder_load.cc
 08144500 src/io-media-nvidia/dsp_codec_close.cc
 081446c0 src/io-media-nvidia/dsp_codec_instance.cc
-08144bc0 src/io-media-nvidia/dsp_mixer_dtor.cc
+081449c0 src/io-media-nvidia/dsp_mixer_ctor.cc .gcc_except_table=0837c4e4
 08144c00 src/io-media-nvidia/dsp_mixer_load.cc
 08144e80 src/io-media-nvidia/dsp_mixer_gain.cc
 081450c0 src/io-media-nvidia/dsp_mixer_delay.cc
