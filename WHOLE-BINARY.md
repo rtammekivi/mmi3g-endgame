@@ -487,6 +487,11 @@ the old-SDK one (test-dev-nvram, ipc-test).
      `dmode`).
    - `if (ok) return ok; return 0;` and `if (!ok) return 0; return ok;` invert the branch and delay slot of an
      inlined helper's result.
+   - `ret = 1` in the delay slot of the first null test (the zero locals stored from `ret`'s register just before),
+     no `ret = 1` in the arms before the first call but a fresh `mov #1` in the arms after each call: `int ret = 0;`
+     with the other zeroed locals, then `ret = 1;` before the tests, and the calls written `(ret = f(...)) != 0` so
+     the call result kills the known 1 (DA_vcExport_Key_*). A helper result tested but not stored still assigned to
+     `ret` (`ret = f(); if (ret != 0)`) keeps `ret`'s register busy and moves a base address to another one.
    - A known-zero result reused for a later zero store (`mov.l r13,@r9` for `status->channel = 0`) shows that the
      original kept the call result in a variable (`(err = f()) != 0`), and CSE substituted it.
    - One variable reused for unrelated results joins their live ranges; when the original keeps one result in a

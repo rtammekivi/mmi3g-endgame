@@ -17,7 +17,8 @@ struct DA_Instance {
 };
 
 struct DA_vcProp {
-    char pad0[0x14];
+    char pad0[0x10];
+    int last;
     void *params;
     void *values;
 };
@@ -30,7 +31,8 @@ struct DA_vcParser {
     int charset;
     int encoding;
     int result;
-    char pad4158[0x4160 - 0x4158];
+    char pad4158[0x415c - 0x4158];
+    int foldState;
     int request;
     char pad4164[0x4214 - 0x4164];
     int pending;
@@ -43,6 +45,7 @@ char *StarRec_PAL_strcat(char *d, const char *s) __asm__("FUN_080468b4");
 void *StarRec_PAL_memset(void *d, int c, unsigned int n) __asm__("FUN_08047174");
 int DA_vcExport_Encode_strcat(struct DA_Instance *self, char *dst, int max, const char *src, int charset, int encoding)
     __asm__("FUN_080be534");
+int DA_vcExport_Encode_strcatFold(char *dst, const char *src) __asm__("FUN_080be48c");
 int DA_vcExport_Extract_PropParam(struct DA_Instance *self, void *pParamList, char *dst, int version, int charset,
                                   int encoding) __asm__("FUN_080be5d8");
 

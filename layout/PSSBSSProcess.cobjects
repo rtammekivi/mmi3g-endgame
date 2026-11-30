@@ -447,6 +447,7 @@
 0807a354 src/PSSBSSProcess/ObjectAccessCore_GetTable.c
 0807a40c src/PSSBSSProcess/ObjectAccessCore_FreeTable.c
 0807a470 src/PSSBSSProcess/ObjectAccessCore_SetCallback.c
+0807a48c src/PSSBSSProcess/DeviceData_DeInit.c
 0807b844 src/PSSBSSProcess/DD_GcfMsgMgr_Event_StartupCB.c
 0807b89c src/PSSBSSProcess/DeviceData_IsValidAddress.c .rodata=08288634
 0807b8e4 src/PSSBSSProcess/sDeviceData_DeleteMsgQueueData.c
@@ -990,6 +991,18 @@
 080be1ac src/PSSBSSProcess/DA_vcExport_Key_LUID.c
 080be294 src/PSSBSSProcess/DA_vcExport_Key_CLASS.c
 080be390 src/PSSBSSProcess/DA_vcExport_Key_VERSION.c
+080be760 src/PSSBSSProcess/DA_vcExport_Key_KEY.c
+080be8c8 src/PSSBSSProcess/DA_vcExport_Key_NICKNAME.c
+080bea20 src/PSSBSSProcess/DA_vcExport_Key_AGENT.c
+080beb4c src/PSSBSSProcess/DA_vcExport_Key_LOGO.c
+080becb4 src/PSSBSSProcess/DA_vcExport_Key_ROLE.c
+080bee0c src/PSSBSSProcess/DA_vcExport_Key_TITLE.c
+080bf26c src/PSSBSSProcess/DA_vcExport_Key_URL.c
+080bf3c4 src/PSSBSSProcess/DA_vcExport_Key_EMAIL.c
+080bf51c src/PSSBSSProcess/DA_vcExport_Key_LABEL.c
+080bf920 src/PSSBSSProcess/DA_vcExport_Key_PHOTO.c
+080bfdc4 src/PSSBSSProcess/DA_vcExport_Key_TEL.c
+080bfef0 src/PSSBSSProcess/DA_vcExport_Key_FNAME.c
 080c094c src/PSSBSSProcess/DA_vcExport_Key_ERROR.c
 080c0a58 src/PSSBSSProcess/DA_vcExport_Type_VCARD.c
 080c0b8c src/PSSBSSProcess/ObjectAccess_enumToStr.c
