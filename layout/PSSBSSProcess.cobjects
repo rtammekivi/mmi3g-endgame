@@ -27,6 +27,8 @@
 0804ecac src/PSSBSSProcess/sVCard_BssOppClose_callDataCompFunc.c
 0804ed08 src/PSSBSSProcess/sVCard_BssOppClose_respDataDecompFunc.c
 0804ee9c src/PSSBSSProcess/VCard_SendEvntRecvStatus.c
+0804effc src/PSSBSSProcess/VCard_OppPullComplete_Event.c
+0804f0cc src/PSSBSSProcess/VCard_ServiceDisconnect_Event.c
 0804f4d0 src/PSSBSSProcess/sVCard_BssOppRead_callDataCompFunc.c
 0804f804 src/PSSBSSProcess/sVCard_DASetParameter_callDataCompFunc.c
 0804f860 src/PSSBSSProcess/sVCard_DASetParameter_respDataDecompFunc.c
@@ -48,6 +50,7 @@
 0805075c src/PSSBSSProcess/sVCard_SetEventDest_SysCallCB.c
 080508a0 src/PSSBSSProcess/sVCard_RecvAccept_SysCallCB.c
 08050a00 src/PSSBSSProcess/sVCard_RecvAbort_SysCallCB.c
+08050ff8 src/PSSBSSProcess/sVCard_BssOppDisconnected_EvntCB.c
 08051328 src/PSSBSSProcess/sVCard_SendPutData_SysCallCB.c
 080515ec src/PSSBSSProcess/sVCard_SendInfo_SysCallCB.c
 0805193c src/PSSBSSProcess/sVCard_BssOppClientDisconnected_EvntCB.c
@@ -298,9 +301,11 @@
 0807cf84 src/PSSBSSProcess/sDeviceData_DevicePropertyAdd.c
 0807d03c src/PSSBSSProcess/DD_GcfMsgMgr_Event_SuppServiceCB.c
 0807e090 src/PSSBSSProcess/DeviceData_GetFlowControl.c
+0807f160 src/PSSBSSProcess/sDeviceData_FlowControl.c
 0807f910 src/PSSBSSProcess/DeviceData_EvtObjectAccessOpenedCB.c
 0807f9b8 src/PSSBSSProcess/DeviceData_EvtObjectAccessSimuCSOpenedCB.c
 0807fa68 src/PSSBSSProcess/DD_GcfMsgMgr_Call_AuthenticateCB.c
+0807fb58 src/PSSBSSProcess/sDeviceData_InspectService.c
 08083cb0 src/PSSBSSProcess/sDeviceData_CreateSysCallName.c
 08083ef8 src/PSSBSSProcess/sDD_PhoneReadPbProperty_callDataComposeFunc.c
 08084b54 src/PSSBSSProcess/DD_Availability_EventV2.c
@@ -403,6 +408,7 @@
 0808cd88 src/PSSBSSProcess/sDeviceData_Switch_SysCallCB.c
 0808d738 src/PSSBSSProcess/sDeviceData_WriteEntry_SysCallCB.c
 0808d88c src/PSSBSSProcess/sDeviceData_SimServiceConnected_EvntCB.c
+0808d928 src/PSSBSSProcess/sDeviceData_SimServiceDisconnected_EvntCB.c
 0808d9ec src/PSSBSSProcess/sDeviceData_SimServiceError_EvntCB.c
 0808da88 src/PSSBSSProcess/sDeviceData_BssPBFTPDisconnected_EvntCB.c
 0808dc68 src/PSSBSSProcess/DeviceData_Authenticate_SysCallResp.c
@@ -486,6 +492,8 @@
 0809edac src/PSSBSSProcess/sVCardDyn_BssOppServerAccept_callDataCompFunc.c
 0809ee0c src/PSSBSSProcess/sVCardDyn_BssOppServerAccept_respDataDecompFunc.c
 0809effc src/PSSBSSProcess/sVCardDyn_DAClose_respDataDecompFunc.c
+0809f080 src/PSSBSSProcess/VCardDyn_OppPullComplete_Event.c
+0809f150 src/PSSBSSProcess/VCardDyn_ServiceDisconnect_Event.c
 0809f20c src/PSSBSSProcess/VCardDyn_Received_Event.c
 0809f278 src/PSSBSSProcess/sVCardDyn_Received_eventDataComposeFunc.c
 0809f2d0 src/PSSBSSProcess/VCardDyn_ImportCompleted_Event.c
@@ -527,10 +535,12 @@
 080a13f0 src/PSSBSSProcess/sVCardDyn_BssOppServerPushData_EvntCB.c
 080a1548 src/PSSBSSProcess/sVCardDyn_BssOppServerPushComplete_EvntCB.c
 080a161c src/PSSBSSProcess/sVCardDyn_BssOppServerPushAborted_EvntCB.c
+080a18b0 src/PSSBSSProcess/sVCardDyn_BssOppPullComplete_EvntCB.c
 080a1b9c src/PSSBSSProcess/sVCardDyn_SetDevGroup_SysCallCB.c
 080a1cf4 src/PSSBSSProcess/sVCardDyn_GetAvailableStorage_SysCallCB.c
 080a1e1c src/PSSBSSProcess/VCardDyn_GetAvailableStorage_SysCallResp.c
 080a1ef8 src/PSSBSSProcess/sVCardDyn_BssOppServerDisconnected_EvntCB.c
+080a2150 src/PSSBSSProcess/sVCardDyn_DAExportVCard_EvntCB.c
 080a2238 src/PSSBSSProcess/sVCardDyn_BssOppClientDisconnected_EvntCB.c
 080a22f4 src/PSSBSSProcess/sVCardDyn_IsPropertyFilteredOutByCfgFile.c
 080a2360 src/PSSBSSProcess/sVCardDyn_DevicePropertyAdd.c
@@ -619,6 +629,9 @@
 080b84cc src/PSSBSSProcess/DataAccess_Call_GetSystemStatusCB.c
 080b8ed4 src/PSSBSSProcess/DataAccess_SCResponse_BssServiceReadCB.c
 080b94c0 src/PSSBSSProcess/DataAccess_SCResponse_BssOppPushCB.c
+080b9cf4 src/PSSBSSProcess/DataAccess_SCResponse_BssIrmcAbortCB.c
+080b9dcc src/PSSBSSProcess/DataAccess_SCResponse_BssPBFTPAbortCB.c
+080b9ea4 src/PSSBSSProcess/DataAccess_SCResponse_BssPBAPAbortCB.c
 080ba1a0 src/PSSBSSProcess/DataAccess_Handle_IrmcEvntCB.c
 080ba200 src/PSSBSSProcess/DataAccess_Handle_FBusEvntCB.c
 080ba504 src/PSSBSSProcess/sDataAccess_Build_SyscallName.c
