@@ -341,6 +341,7 @@
 080b4200 src/io-media-nvidia/nv_listener_ops.c
 080b42a0 src/io-media-nvidia/nv_listener_dispatch.cc
 080b4360 src/io-media-nvidia/nv_listener_iface.c
+080b4720 src/io-media-nvidia/au_cmd_queue.cc
 080b49c0 src/io-media-nvidia/nv_event_heap.c
 080b4c60 src/io-media-nvidia/nv_event_adjust_heap.cc
 080b4da0 src/io-media-nvidia/nv_event_heap32.c
