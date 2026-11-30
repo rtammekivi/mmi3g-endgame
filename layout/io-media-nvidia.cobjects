@@ -113,9 +113,11 @@
 0807ba00 src/io-media-nvidia/mm_util.c
 0807bd60 src/io-media-nvidia/mm_options.c
 0807c0e0 src/io-media-nvidia/mm_log.c
+0807c660 src/io-media-nvidia/config_parse.c
 0807c980 src/io-media-nvidia/config_load.c
 0807cb00 src/io-media-nvidia/obj_lookup.c
 0807cd40 src/io-media-nvidia/mm_ocb.c
+0807ce20 src/io-media-nvidia/mm_open.c
 0807d100 src/io-media-nvidia/mm_unlink.c
 0807d280 src/io-media-nvidia/mm_close_ocb.c
 0807d3e0 src/io-media-nvidia/io_mknod.c
@@ -147,6 +149,7 @@
 0807fb00 src/io-media-nvidia/xml_text.c
 0807fc40 src/io-media-nvidia/xml_tag.c
 0807fd00 src/io-media-nvidia/xml_text_node.c
+0807fe00 src/io-media-nvidia/xml_parse.c
 080800e0 src/io-media-nvidia/xml_load.c
 080802c0 src/io-media-nvidia/xml_children.c
 08080400 src/io-media-nvidia/xml_parse_error.c
