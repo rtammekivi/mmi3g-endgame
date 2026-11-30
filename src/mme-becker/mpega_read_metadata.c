@@ -37,7 +37,7 @@ struct mpega_scan {
 };
 
 int mpega_scansize(void);
-int mpega_probe(struct mpega_src *s, int size) __asm__("FUN_0810aa00");
+int mpega_probe(struct mpega_src *s, int size);
 void mpega_scan(struct mpega_src *s, struct mpega_scan *sc, int size, int flags);
 
 struct mpega_meta *mpega_read_metadata(struct mpega_src *s)

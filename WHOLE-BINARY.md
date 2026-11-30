@@ -4088,6 +4088,37 @@ section 5 hold the earlier ones.
   register and is rematerialised into the output reload (folder_trim).
 - A test whose success block the original reaches by `bt` with the failure falling through is written failure
   first: `if (n < need || f() != 0) { free(buf); goto fail; } free(buf); return 80;` (mpega_probe).
+- Call arguments that sched2 orders differently with the code otherwise equal (the original `mov #0,r7` early and
+  `mov r9,r5` last, ours the other way), where r7 always gets a 0: the callee takes a 64-bit length in `r6:r7`
+  (`long long (*read)(void *, void *, unsigned long long)` called with `(unsigned)n`), not an `int` length and an
+  `int` flags 0. The DImode move is split after reload, which changes sched2's dependences (mpega_probe).
+- A C unit that owns a string other C units address as `d_<address>` defines it under that label: `const char
+  s_id3[] __asm__("d_081f6be4") = "ID3";`, used in place of the literal, lands at the same `.rodata` spot. A
+  caller that still names the function `FUN_<address>` through `__asm__` needs the label dropped once the
+  function is in C (mpega_probe).
+- A register initialised from another one that holds a known 0 (`mov #0,r12; mov r12,r13`), whose source register
+  then also serves as the folded `i * 4` index (`@(r0,r12)`): cse substitutes the constant into a copy whose
+  source it knows, and combine folds it once the source dies. Hide the first 0, keep the source alive past the copy
+  with an empty asm, and set it again so cse sees it as the newest 0: `do { best = NULL; } while (0); bestrate =
+  (unsigned)best; __asm__("" : : "r"(best)); best = NULL;`. The second store is a no-op that reload's cse deletes
+  (msx_find).
+- A variable that needs a few more references to win global alloc gets them with no code from an empty
+  `__asm__("" : : "r"(node));` inside nested `do { } while (0)`s: each `do` adds one to the loop depth that
+  weights the use. Work out the target from `floor_log2(refs) * refs / live_length` of every competitor; here node
+  needed 24 (six `do`s in the main loop), with `MME_VLOG` on three of the field logs lifting the hoisted
+  `mme_log` and `verbose` above `&max` (conf_metadata_string_maximums).
+- `return done != 0;` where the original keeps `tst; bf; mov #0; bra; mov #1` (combine knows done is 0 or 1 and
+  drops the test): `do { if (done != 0) return 1; } while (0); return 0;`. The plain `if` lets jump move other
+  return blocks behind its `bra` (populate_dirent_block).
+- A pair of call-saved variables swapped where one more pseudo (a 64-bit parameter) should lose every register:
+  raise the winner's weighted references with the same nested-`do` asm at its last use (`out: do { do {
+  __asm__("" : : "r"(rc)); } while (0); } while (0);`), so the parameter spills on its own. A register argument
+  loaded after the others (`mov r14,r6; add #80,r6; mov r10,r4; mov.l sep,r5`) where a later call with the same
+  literal loads it in order is a `const char *sep = "/";` local used only by that call (browse_path).
+- When a unit moves to C and another C unit addresses its strings as `s_<address>`, define every literal up to
+  the last shared one as a labelled array in order before the function (`const char s_error_executing[]
+  __asm__("s_082059c4") = "error executing";`), used in place of the literal: arrays are emitted at their
+  definition, ahead of the function's own literals (browse_path).
 
 ### GCC 3.3.5 `-frename-registers` (io-media-nvidia)
 

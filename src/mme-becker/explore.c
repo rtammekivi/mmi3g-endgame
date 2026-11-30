@@ -107,3 +107,39 @@ int explore_client_terminated(int client, void *db)
     pthread_mutex_unlock(&sessions_mutex);
     return rc;
 }
+
+extern const char str_none[] __asm__("s_082080ac");
+
+struct msx *msx_find(const char *path)
+{
+    struct msx *best;
+    unsigned bestrate;
+    unsigned rate;
+    unsigned i;
+
+    do {
+        best = NULL;
+    } while (0);
+    bestrate = (unsigned)best;
+    __asm__("" : : "r"(best));
+    best = NULL;
+    for (i = 0; msx_table[i] != NULL; i++) {
+        if (msx_table[i]->probe(path, &rate) == -1) {
+            mme_log(1, "msx_find", 263, 0, "msx plug-in \"%s\" failed to probe path \"%s\".", msx_table[i]->name, path);
+            return NULL;
+        }
+        if (verbose > 2) mme_log(5, "msx_find", 267, 3, "msx plug-in \"%s\" rated \"%s\" %u.", msx_table[i]->name, path, rate);
+        if (rate > bestrate) {
+            bestrate = rate;
+            best = msx_table[i];
+        }
+    }
+    do {
+        do {
+            MME_VLOG(2, 5, "msx_find", 275, 3, "Selecting msx plug-in \"%s\" for media store at \"%s\".", best ? best->name : str_none, path);
+        } while (0);
+    } while (0);
+    return best;
+}
+
+const char str_none[] __asm__("s_082080ac") = "<none>";
