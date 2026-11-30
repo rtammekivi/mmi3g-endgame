@@ -658,11 +658,22 @@ noted. Halfword and line counts are the size of the difference.
   opposite way (needs `f64` in obsrv, kept in out/wip/obapp_lsnEvent.obsrv.h).
 - obex_srvPut (08224c74): 10 halfwords off in the last call's `(nx.n != 0) | (nx.more != 0)` argument: the original
   loads `nx.more` into r0 before the call address and uses r1 for -1, ours the other way round.
-- btio_sdpEvent (08226a9c): one instruction off, in `ok = d->excl != 2 ? bt_chAccept(...) != 2 : 0`: the original keeps
-  `ok` in r0 and builds it with `mov r1,r0; subc r1,r0; add #1`, ours `mov #-1,r1; negc r1,r2`. Switch shape, `p - 4`
-  base and branch layout match (needs the `sdp` member, out/wip/btio_sdpEvent.btio.h). `1 - (r == 2)`, `(r == 2) ^ 1`,
-  `!(r == 2)`, an `int` temporary, `ok` as `unsigned char`/`short`/`unsigned` and empty asm uses of `ok` don't give the
-  `subc` form.
+- GRemoteCtrl_Process (081079b4, C and gremotectrl.h diff in out/wip/pss-high10): 6 halfwords off around the
+  GRemoteCtrl_RxLine call: the original builds the `rx` argument (`add r0,r5`) before the terminating store and
+  loads the call address into r0; ours keeps 0x8ee8 in r0 through the store, loads the address into r1 and puts
+  the add in the delay slot. A `line` or `n` local, an inline wrapper and argument casts don't change it. The
+  retry timer's `dt` needs `t = f28; if (t > 0 && (f28 = t - 1) == 0)` with `cfg.f24 = t`.
+- btio_devWrite (08226c54, C in out/wip/pss-high10 with its btio.h diff): 9/230. Needs both branches as inline
+  helpers (the server one's parameter copy is the original's r12), the attr search in a nested inline with an `a =
+  rec->attrs` local, and `if (r == 2) return 0; return 1;` for the `subc` tail. Left is the flags test: with
+  `d->flags & 1` cse knows the and result is 0 in the client branch and stores it for `sdp.f2e = 0`, which keeps it
+  across a call (r8, `mov #1; and`); the original has `and #1,r0; tst` and a fresh `mov #0`. `(d->flags & 1) > 0`
+  gives everything but a `cmp/pl`; `== 1`, casts, a `fl` local and a signed-char load don't.
+- btio_sdpEvent (08226a9c, C and btio.h diff in out/wip/pss-high10): 5/128, only `ok` is in r2 where the original
+  has r0. The `subc` form comes from an inline `if (bt_chAccept(...) == 2) return 0; return 1;` assigned to `ok`,
+  `if (ok != 0) break; return;` gives the branch order and `link` read before `ch` gives their registers. `ok` as
+  `int`/`char`/`short`, set before the link store, `r` reused, a ternary and the excl test inside the helper don't
+  move it to r0.
 - btio_rxCredit (082270c0): the original keeps `c > 0xff` on the sign-extended quotient byte (`exts.b`, `cmp/gt`
   against 0xff) and reloads lock/unlock from the pool each call; ours folds the test away (int or signed char `c`,
   macro or if forms) and CSEs the call addresses. Header copy in out/wip.
@@ -842,6 +853,9 @@ noted. Halfword and line counts are the size of the difference.
   `h->pollCpas = 1` store in the original, before it in ours, in three branches. Statement orders, flag types,
   volatile and the parameter copy don't fix it; `unsigned active`, `(state != 0) & !busy` and statement-form
   `calls = 0; lines = 0;` got the rest.
+- Hfp10Clcc_UrcCscs (08198640) and Iphone_UrcCscs (0819b2b8), C in out/wip/pss-high10: the UrcCscs zero-register
+  family (as MotHfp15_UrcCscs). An `int sep = 0` also stored as `charset = sep` is folded away by cse; `sep = ','`
+  in the loop and `register int sep asm("r9")` are worse.
 - Iphone_IndCallSetup (08199860, C in out/wip): 2 halfwords: in the B SetLine block the original loads `"?"` into r6
   before `h->srv` into r4, ours after. A `g = h` copy and separate string symbols don't move it; the triple
   else-if busy form is needed to get this close.
@@ -868,6 +882,12 @@ noted. Halfword and line counts are the size of the difference.
   declaration orders and explicit init statements leave it; its sibling at 08102e7c matched first try. Its twin
   sRcCtrl_SysCallSwitchAudioCallback matched with the same C (resp field typed apart from msgMgr, `remote` declared
   second); here those fix the scheduling but not the swap.
+- sppch_init (081e81ac, C in out/wip/pss-high10 with its sppch.h diff): 166/266, structure right (`ret = 11; goto
+  out`, a shared `fail: ret = 1`, `dl_init` inline, an `rf` pointer for the two zeroed words). Left is the channel
+  loop's allocation: ours keeps `&sppch` in a callee-saved register that cse shares with the code after the loop,
+  so the rfEvent address is rematerialised; the original loads `&sppch` into the base register (`add r4,r8`), keeps
+  rfEvent in r12 and reloads `&sppch` after the loop. A `c` pointer, `break` with a test after the loop, an inline
+  loop helper, a function-pointer local and do/while don't fix it.
 - btser_listen (0820c1ec): the original reads the server channel byte through the first `&btser_flag` register before
   loading the registration's address and reloads the address for the SDP channel byte; ours keeps `&btser_flag` in r10
   across the calls. All 24 orders of the registration stores leave it there.
