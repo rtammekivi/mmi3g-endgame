@@ -82,8 +82,8 @@ asm generated from the firmware file for the code not yet in C.
   stack slot only at the end of the frame, accessed through `r0` = frame + 64 style bases. The original keeping such
   a struct at a callee-saved base register (`r13` = frame + 104, VCard_DAOpen_Call) means BLKmode, which a flexible
   array member (`char end[];`) gives.
-- `tools/fnrefs.py` lists the functions not yet converted. Not started in the channel code: 081f307c (state machine),
-  081f3950 (connect), 081f4ba0.
+- `tools/fnrefs.py` lists the functions not yet converted. Not started in the channel code: 081f3950 (connect),
+  081f4ba0.
 
 ## Names
 
@@ -1642,3 +1642,9 @@ noted. Halfword and line counts are the size of the difference.
   pointer `d` swap r8/r9 (declaration orders tried), so the state > 13 `ItemFree` tail is not shared; the
   `d->flags &= ~0x40` store comes before the `userLen`/`userSent` loads (all 30 single moves of the six statements,
   a bitfield flag, `int` return of `ItemFree`, `switch`/`!= 4` forms of the timer test tried).
+- BssIrmc_WT_CB_Read (081bad10, C in out/wip/pss-high16, 16 halfwords): only the register choice of `buf` and the
+  `inst + 124` base in the read block (original base r10, buf r11; ours swapped) and the `mov #0,r11` of the
+  `rxLen`/`readResp` stores scheduled after `mov r12,r10`. `buf = 0;` before the stores makes the zero `buf`'s
+  register as in the original but keeps the swap. Declaration orders, block-scope `buf`, a nested calloc test
+  and store orders tried. BssPbftp_WT_CB_Read (081c0114) is the same plus a `readCodec` free in the no-pull path;
+  BssPbap_WT_CB_Read (081bd390) tests three pull responses (0x180, 0x1bc, 0x1f8) and resumes each, not started.

@@ -3578,6 +3578,7 @@
 08199e74 src/PSSBSSProcess/Iphone_ReqDone.c
 08199f78 src/PSSBSSProcess/Iphone_CscsDone.c
 08199f90 src/PSSBSSProcess/Iphone_AtDone.c
+08199fd4 src/PSSBSSProcess/Iphone_PollCalls.c
 0819a244 src/PSSBSSProcess/Iphone_CallReqDone.c
 0819a330 src/PSSBSSProcess/Iphone_AbortReq.c
 0819a3f8 src/PSSBSSProcess/Iphone_GetOwnNumber.c
@@ -3615,6 +3616,7 @@
 0819b780 src/PSSBSSProcess/Iphone_UrcPrompt.c
 0819b7a0 src/PSSBSSProcess/Iphone_UrcRing.c
 0819b7e4 src/PSSBSSProcess/Iphone_UrcCnum.c
+0819b87c src/PSSBSSProcess/Iphone_Create.c
 0819bcc0 src/PSSBSSProcess/Iphone_Destroy.c
 0819beac src/PSSBSSProcess/Iphone_Process.c
 0819c224 src/PSSBSSProcess/AppleIphone_GetInterface.c
@@ -3676,6 +3678,7 @@
 0819e734 src/PSSBSSProcess/AppleIphone_UrcInfo.c
 0819e750 src/PSSBSSProcess/AppleIphone_UrcPrompt.c
 0819e770 src/PSSBSSProcess/AppleIphone_UrcRing.c
+0819e78c src/PSSBSSProcess/AppleIphone_Create.c
 0819ec08 src/PSSBSSProcess/AppleIphone_Destroy.c
 0819ee18 src/PSSBSSProcess/AppleIphone_Process.c
 0819f194 src/PSSBSSProcess/Ecall_GetInterface.c
@@ -4176,6 +4179,7 @@
 081ca4ec src/PSSBSSProcess/callFbusWriteCb.c
 081ca768 src/PSSBSSProcess/callFbusReadCb.c
 081ca8ec src/PSSBSSProcess/a2dp_SendError.c
+081ca904 src/PSSBSSProcess/A2DP_GcfInit.c
 081cab98 src/PSSBSSProcess/freeA2dpInstanceData.c
 081cac78 src/PSSBSSProcess/A2DP_GcfDeInit.c
 081cad14 src/PSSBSSProcess/openA2dpDevice.c
@@ -4852,6 +4856,7 @@
 081f2e58 src/PSSBSSProcess/bt_hciAuthDone.c
 081f2ef8 src/PSSBSSProcess/bt_hciAuthEnStep.c
 081f300c src/PSSBSSProcess/bt_lnkAuthReq.c
+081f307c src/PSSBSSProcess/bt_secStep.c
 081f321c src/PSSBSSProcess/bt_lnkSecRun.c
 081f32d8 src/PSSBSSProcess/bt_lnkEncDone.c
 081f33a0 src/PSSBSSProcess/bt_hciEncChange.c
