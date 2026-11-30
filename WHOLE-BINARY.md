@@ -3324,6 +3324,11 @@ section 5 hold the earlier ones.
   the same branch with the operands kept in source order (dproto_Convert). Two equality tests on the switch value
   that `bt` to their bodies, then a `bra` past them, are a `switch` with those two cases, not an `if`/`else if`
   chain (dsdk_Thread).
+- A store of the switch register itself (`mov.b r0,@r1` after `cmp/eq #33,r0`) in a body two cases share is two
+  case bodies that store their own constant (`kind = 0x1c;` / `kind = 0x21;`): cse knows the register equals the
+  constant on each arm and cross-jumping merges the identical bodies. One shared body that stores `n->cmd` reloads
+  the field instead (smlc_ItemCreate). The basic blocks of a decision-tree switch follow the source order of the
+  case bodies, not the test order.
 - A `switch` that ours lowers to bit tests (`shld`, `tst` against a mask) where the original has a jump table has
   more distinct targets: 3.4 uses bit tests for up to three targets over at least six values, so split one shared
   body (`case 0: case 1:` and `case 9:` with their own `value = s_OK; break;`; crossjump merges them again).
