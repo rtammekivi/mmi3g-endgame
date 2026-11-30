@@ -3677,7 +3677,8 @@ section 5 hold the earlier ones.
   at each site, not as `goto fail` to one label: the copies then sit where the original has them, and cross-jumping
   only merges those whose insns stay equal (plss_m3u_updateDevicePlaylists).
 - The per-function compares (objmatch, ccmatch) do not check call targets or pool symbols: `fopen` against `fopen64`,
-  `open` against `open64` or `strncmp` against `StarRec_PAL_strncmp` passes them and fails only in the full build.
+  `open` against `open64`, `strncmp` against `StarRec_PAL_strncmp` or two string arguments in swapped order passes
+  them and fails only in the full build.
   matchsrc also prints no differing lines when the compile fails: count a match only from its "identical" line.
 - At `-O2` the copy of a loop's exit test at the entry gives cross-jumping a second identical tail: a test block
   that the original keeps once may come out merged into or duplicated beside an error block, so change the loop form
