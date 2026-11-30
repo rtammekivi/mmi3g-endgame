@@ -1467,8 +1467,16 @@ noted. Halfword and line counts are the size of the difference.
   keeps the GetDeviceID failure's own SendError2Router call; ours merges it into the call the sprintf, GetObjects and
   `count == 0` failures share. `ret` before or after the call, a `nothrow` prototype, `goto` after the first failure
   and the failure in a trailing `else` tried.
-- DeviceData_Download_SysCallResp (0808aecc, C in out/wip/pss-mid13): flow and calls match, register allocation
-  differs. The original copies the stack arguments `protocols` and `count` into frame slots 16/20 (24-byte frame) and
-  keeps `ret` in r8, `dd` in r9; ours reads them from the incoming slots (16-byte frame) with `dd` in r8, `ret` in r9.
-  Copying both into locals makes the frame match but spills `gcf` instead of keeping it in r13. Early returns versus
-  one exit and `ret` declared first tried.
+- DeviceData_Download_SysCallResp (0808aecc, C in out/wip/pss-mid14): 2 halfwords. `int *const protocols, const
+  int count` give the frame copies and the registers; with `resStr` declared first only the order of the first two
+  initialiser stores differs (the original stores `str` at frame + 12 before `resStr` at frame + 0). All orders of
+  the five initialised locals and `resStr`/`ret` assigned as statements tried.
+- _dss_io_write (080bd1a8, C in out/wip/pss-mid14): two instructions. The arms are `s->mode == N && (fbusCmd = buf)
+  != 0` (the assignment keeps fold from making `&&` bitwise) and `busy = 1` is the jump-equivalence register. The
+  original loads the fbus callback's context from `s + 0xfc` with its own `mov.w` (ours `add #4` from the callback's
+  0xf8) and calls the l2c callback through r0, sharing the error call's `jsr`. A context local, a raw offset and the
+  event fill in an inline helper (four frame slots) tried.
+- DataAccess_Call_PhoneBookCancelCB (080b8120, C in out/wip/pss-mid14): the original keeps the final `if (ctx != 0)`
+  before the free; ours loses it to `-fdelete-null-pointer-checks` (a diagnostic build without it keeps the test).
+  Also `m` and the `m + 0xbc` base swap r3/r7. An early return, `ctx != 0 && ctx->m != 0`, nesting, `ctx = 0` after
+  the free and testing `arg` instead tried.
