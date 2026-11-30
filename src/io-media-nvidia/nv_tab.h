@@ -21,9 +21,11 @@ struct nv_ent {
     std::string name;
     VS v;
     int val;
-    int used;
+    long used;
     int x24;
 };
+
+struct T20;
 
 struct nv_tab {
     int x0;
@@ -34,4 +36,6 @@ struct nv_tab {
     int Free(int i);
     int Alloc(const char *name, int *out);
     int Set(int i, int k, const char *str);
+    int Resize(int i, int n);
+    int List(std::vector<T20> *out);
 };
