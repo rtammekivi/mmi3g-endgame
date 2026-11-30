@@ -2068,6 +2068,11 @@ section 5 hold the earlier ones.
 - A repeated test the original does not thread (`ev == 1` checked again after the first `ev == 1 && ...` fails,
   with the next block's loads before it) comes from an early `return` in the first block and the second block's
   pointers loaded into locals before its `if` (btvnd_cmdDone2/3); an `else if` lets GCC fold the second test.
+- A chain of `if (ret != 1) { ... }` steps where a failure jumps only to the test in front of a loop (not to the
+  exit, which it would thread to) is a loop whose own condition carries the test, `for (i = 0; ret != 1 && i < n;
+  i++)`, with no `if` around it: the `i = 0` in the test's block stops jump threading (DmlMgrDeviceList_WriteDevice).
+- Parameter null checks in separate branches (`tst r4; bt.s; tst r5; bt.s ...`) are one `else if` per parameter,
+  each with its own `ret = 3;`: `p == 0 || q == 0` on registers folds to `movt`/`or` (the Harman DmlMgr module).
 - `if (x) ret = K; else { ... }` and `ret = K; if (!x) { ... }` compile to the same branches but give `ret` a
   different allocation priority; when the original's `ret` sits in a lower callee-saved register than ours, try
   the `if`/`else` form (btp_write).

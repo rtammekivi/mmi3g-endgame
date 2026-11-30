@@ -323,6 +323,16 @@
 08073810 src/PSSBSSProcess/sOA_OICmplx_DeleteEqual_SysCallCB.c
 0807397c src/PSSBSSProcess/sOA_OICmplx_DeleteEqual_SysCallResp.c
 08073a44 src/PSSBSSProcess/sOA_OICmplx_DeleteEqual_GcfMsgMgrCB.c
+08073e2c src/PSSBSSProcess/ObjectAccessCore_CmplxType_GetFields.c
+08073e9c src/PSSBSSProcess/ObjectAccessCore_DevGroup_GetCount.c
+08074244 src/PSSBSSProcess/ObjectAccessCore_DevGroup_IsExisting.c
+08074900 src/PSSBSSProcess/ObjectAccessCore_Device_GetIDs.c
+080749dc src/PSSBSSProcess/ObjectAccessCore_Device_DeleteAll.c
+08074aa0 src/PSSBSSProcess/ObjectAccessCore_Device_IsExisting.c
+08074b0c src/PSSBSSProcess/ObjectAccessCore_Device_Delete.c
+08076058 src/PSSBSSProcess/ObjectAccessCore_Object_IsExisting.c
+080760c4 src/PSSBSSProcess/ObjectAccessCore_Object_Delete.c
+08076f98 src/PSSBSSProcess/ObjectAccessCore_ObjType_IsExisting.c
 08079334 src/PSSBSSProcess/ObjectAccessCore_FreeResult.c
 08079480 src/PSSBSSProcess/ObjectAccessCore_FreeName.c
 08079c74 src/PSSBSSProcess/ObjectAccessCore_FreeCb.c
