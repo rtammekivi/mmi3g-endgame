@@ -689,6 +689,7 @@
 081015e0 src/io-media-nvidia/nv_asf_src_index.cc
 081016c0 src/io-media-nvidia/nv_asf_index_set.cc
 08101960 src/io-media-nvidia/nv_asf_index_lookup.cc
+081019e0 src/io-media-nvidia/nv_av_conf_ctor.cc .gcc_except_table=0837c0bb
 08102440 src/io-media-nvidia/nv_asf_put_be64.cc
 081024a0 src/io-media-nvidia/demux_asf_create.cc .gcc_except_table=0837c0d7
 081025a0 src/io-media-nvidia/demux_asf_dtor.cc
