@@ -1197,6 +1197,7 @@
 080c24ec src/PSSBSSProcess/fbusl2cTransport_Init.c
 080c2688 src/PSSBSSProcess/fbusTransport_InitOps.c
 080c2778 src/PSSBSSProcess/fbusTransport_Open.c
+080c2a58 src/PSSBSSProcess/fbusTransport_Notify.c
 080c3238 src/PSSBSSProcess/fbusTransport_Init.c
 080c3318 src/PSSBSSProcess/FbusPhonet_core.c
 080c33e0 src/PSSBSSProcess/FbusPhonet_Notify.c
