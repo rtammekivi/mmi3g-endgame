@@ -4532,6 +4532,7 @@
 081ec30c src/PSSBSSProcess/bt_hciNotifyAll.c
 081ec354 src/PSSBSSProcess/bt_hciFindOp.c
 081ec474 src/PSSBSSProcess/bt_hciReqDone.c
+081ec4e8 src/PSSBSSProcess/bt_hciEvRx.c
 081ec6f4 src/PSSBSSProcess/bt_hciReqQueue.c
 081ec764 src/PSSBSSProcess/bt_hciReqDoneAll.c
 081ec810 src/PSSBSSProcess/bt_hciReqConn.c
