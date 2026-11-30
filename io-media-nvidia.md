@@ -1147,7 +1147,8 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
 - `nv_h264_fmo.cc` starts at 0x81d4f80, inside the data tail of `FUN_081d4f22.S`; `nv_h264_cavlc_tables.cc` needs
   `-O3 -fno-gcse`. `FUN_081d9f60` is declared taking only `this`.
 - Parked in `park/`: `nv_h264_pending.cc` (`FUN_081d4660`: event type register and first scheduled store),
-  `nv_h264_cavlc_vlc.cc` (0x81d5b60..0x81d6020: loop counter r2 vs r3), `nv_h264_mb_start.cc` (`FUN_081d7840`: r9/r10
+  `nv_h264_cavlc_vlc.cc` (0x81d5b60..0x81d6020: loop counter r2 vs r3; with the tables' `-O3 -fno-gcse` 0x81d5ec0
+  is closer, a 12-byte frame against 8), `nv_h264_mb_start.cc` (`FUN_081d7840`: r9/r10
   swap), `nv_h264_slice_mbinit.cc` (`FUN_081d7780`: extra `mov r3,r7`), `nv_h264_cabac_coef.cc` (`FUN_081d6fc0`:
   `lvl` kept on the stack in the original), `nv_h264_mb_nbr_frame.cc` (`FUN_081d78e0`: register allocation).
   0x81d6100, 0x81d6740, 0x81d6dc0, 0x81d71c0, 0x81d7500, 0x81d7a00 are left in asm.
