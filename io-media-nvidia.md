@@ -945,6 +945,13 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   assignment. Left in asm: `FsFile::Seek` 0x8182c00, the base and `FsMem` D1/D0 at 0x8183000..0x8183060, and the
   UDF catch-block users 0x81802e0, 0x8180840 and 0x8180a80 (`nv_udf_find.cc` and `nv_udf_walk.cc` match
   with `try` around the whole body, `catch (int e) { return e; }` and `__builtin_expect` on the error returns).
+  catch-block user 0x8180140..0x8180a80.
+- Parked in `park/`: `nv_udf_vds.cc` (`FUN_0817fe60`, CNvUdf volume descriptor scan, `try`/`catch (int)`): the
+  frame, jump table and blocks match with a `goto` loop (a `for` hoists `&file` and adds four fewer slots), `case
+  1..4, 7` labels, return statements and `__builtin_expect` on the AVDP test. Left: the `have_pd` test reuses the
+  `r15+64` base of the `have_lvd` test (`@(12,r3)`) where the original reloads it as `mov #76,r0; @(r0,r15)`, as if
+  the test were a jump target, and the block before uses r3 for that base instead of r2. Unused labels, nested `if`s,
+  `do`/`while`, `&&`/`||` forms and `__builtin_expect` on either test don't change it.
 - Parked in `park/`: `nv_fs_bits_get_b.cc` (0x8181a20: after the refill `b`/`avail` in r1/r11 instead of r11/r1;
   block order, `__builtin_expect`, temporaries and `*const` don't move them), `nv_fs_file_advance.cc` (0x8182ea0:
   the `got = 0` store and the `&pos` spill swap places).
@@ -969,6 +976,14 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   re-materialises the `>= 0` as 0/1: `int x = r >= 0; if (x) x = 1; *ok = x;` gives the shape with x in r0 (12
   lines), `*ok = x; if (x) *ok = 1;` 8; `?:`, `!= 0`, `!!`, bool locals and bool-returning inlines drop the
   re-test (6) or use `cmp/pz; movt` (12-14)).
+- CNvFileHandleLinux, CNvFileHandleQnx and CNvFileHandleCommon ctors/dtors (`nv_file_handle_*.cc`, classes in
+  `nv_file_handle.h`; the Qnx Open at `FUN_081700a0` has the same access switch as the parked Linux one).
+  Parked in `park/`: `nv_fs_open.cc` (`FUN_081719e0`, the fopen-based Open; 11 lines left): in the access switch
+  the original sets `r4 = m` in both arms (only the call is cross-jumped), ours shares it; on the fopen error path
+  the original stores `err` to its frame slot before loading the trace guard. Ruled out: `if`/`?:`/variable forms of
+  the access test, `&m[0]`, a `char *` copy of `m`, `errno` read twice, `const`/`volatile` err, non-const
+  `__get_errno_ptr`, `-fno-strict-aliasing` (worse). Needs `operator new(nothrow)` with `throw()`, a `throw()`
+  `nv_trace_nop`, the `NvTraceInit` placement-new trace getter, return statements (rc in the lowest slot).
 - The listener notify (`if (listener && id != -1) listener->notify(id, ev)`) loads id into r2 and copies it to r0
   for `cmp/eq #-1` because `notify` returns `int`: its call address takes r0 (`nv_fk_player_src_*.cc`). The
   same holds for any `mov.l @(r0,rN),r2; mov r2,r0; cmp/eq #-1,r0` before a virtual call through r0.
