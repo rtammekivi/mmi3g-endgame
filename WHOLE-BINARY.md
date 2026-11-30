@@ -3014,6 +3014,12 @@ section 5 hold the earlier ones.
   declared in that block. A non-short-circuit loop test that keeps `xor #1`/`negc`/`and` where ours branches on
   each half uses a truth value of the `bool`: `(ok == false) & (retries != 0)` or `!ok` (`ok ^ 1` branches); the
   same for `(reading > total) & (ok == true)` (srv-drvflsh `executeInitialDriveAction`, `loadFirmwareFile`).
+- A 5-byte copy as `mov.l @r2+` plus `mov.b @r2` between aligned offsets is two scalar fields (an `int` and a
+  `char`) copied one by one. A `char[5]` struct assignment calls memcpy instead (PSSBSSProcess
+  BssGap_ExecSendHCICommand).
+- One callee-saved register holding 0 for every `= 0` store in a function, set before the first call, is a local
+  `void *zero = 0;` used in those stores. Plain `= 0` stores rematerialize `mov #0` in each block under `-fno-gcse`
+  (PSSBSSProcess BssSppcrd_WT_CB_RemoteFeaturesGet went from 64 to 9 halfwords).
 
 ### QNX GCC 2.95 `-O1` (QNX MME code: mme-becker, iofs-pfs)
 
