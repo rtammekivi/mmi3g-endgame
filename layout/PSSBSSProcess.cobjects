@@ -740,6 +740,7 @@
 08094e8c src/PSSBSSProcess/SMS_GcfMsgMgr_Event_PhoneSMSMemStateCB.c
 08094efc src/PSSBSSProcess/sSMS_CreateSysCallName.c
 08094fbc src/PSSBSSProcess/SMS_PhoneSMSReadStorages_Call.c
+080951b8 src/PSSBSSProcess/sSMS_PhoneReadStorages_respDataDecompFunc.c
 080953d0 src/PSSBSSProcess/SMS_PhoneSMSReadProperty_Call.c
 08095578 src/PSSBSSProcess/sSMS_PhoneSMSReadProperty_callDataComposeFunc.c
 080955d0 src/PSSBSSProcess/sSMS_PhoneSMSReadProperty_respDataDecompFunc.c

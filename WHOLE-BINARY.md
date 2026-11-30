@@ -3246,6 +3246,11 @@ section 5 hold the earlier ones.
   first) is a `const` parameter (sPrvObjectAccessCore_CheckVersion).
 - A byte `x / 256` kept as `add #255` plus `shad` (ours `shlr8`) has its low byte taken as `x % 256`, which keeps
   the signed quotient live (FbusPhonet_Step).
+- A list-head test that loads the head's address as one literal (`mov.l =smlc+48,r2; mov.l @r2,r1; cmp/eq r2,r1`)
+  where ours loads the base and uses `@(48,rN)` goes through an inline helper, `static int dl_isEmpty(struct dl *h)
+  { return h->next == h; }`: the argument is a pseudo set to the constant address (smlc_Finish).
+- In an error block that ends a list walk, the zero stores (`*list = 0; *count = 0;`) get their own `mov #0` when
+  `e = 0;` comes after them; before them, cse stores `e`'s zero register (sSMS_PhoneReadStorages_respDataDecompFunc).
 
 ### QNX GCC 2.95 `-O1` (QNX MME code: mme-becker, iofs-pfs)
 
