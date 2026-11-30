@@ -306,6 +306,7 @@
 08069c78 src/PSSBSSProcess/DataAccess_DeviceData_OppEvntPullCB.c
 08069e48 src/PSSBSSProcess/DataAccess_PDIParser_Init.c
 08069fd4 src/PSSBSSProcess/DataAccess_PDIParser_DeInit.c
+0806a090 src/PSSBSSProcess/DA_PDIParser_PropertyCallback.c
 0806a7d0 src/PSSBSSProcess/ObjectAccess_DeInit.c
 0806a948 src/PSSBSSProcess/ObjectAccess_Init.c
 0806ae70 src/PSSBSSProcess/DataAccess_Trace.c
@@ -333,6 +334,7 @@
 0806bd44 src/PSSBSSProcess/ObjectAccess_Open.c
 0806c05c src/PSSBSSProcess/sOA_Open_GcfMsgMgrCB.c
 0806c108 src/PSSBSSProcess/sOA_Startup_Evnt.c
+0806c1a0 src/PSSBSSProcess/sOA_Ready_Event.c
 0806c200 src/PSSBSSProcess/sOA_RegisterEvents_SysCallCB.c
 0806c440 src/PSSBSSProcess/sOA_GcfMsgMgr_Event_StartupCB.c
 0806c4f0 src/PSSBSSProcess/sObjectAccess_Common_EvntCB.c
