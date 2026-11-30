@@ -97,6 +97,10 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   alloc. The three error returns sit before the walk loop, which only `goto`s give; the original then spills the
   `struct mm_resolve *` argument and keeps the component length in r13, ours spills the length. A `for (;;)` around
   the walk (loop notes) rotates the loop instead; declaration orders and `path += n + 1` don't help.
+- `FUN_0807e480` (mediafs play rate update, `src/io-media-nvidia/park/mediafs_dev_rate.c`, `-gcc=2.95 -O1`): 7
+  lines. The original keeps both `speed * 1000` and `speed * -1000` arms whole; ours cross-jumps the first into
+  the second's `mul.l; sts macl` tail. Operand order, `-(speed * 1000)`, a `goto` to the flag clear and writing the
+  shared `x20 |= 4` twice don't help.
 - `FUN_0806525c`, `FUN_08065324` (discplayer DVD audio/subpicture attribute getters) and `FUN_080653ea` (language
   setter, starts 2-aligned so it shares their object), `src/io-media-nvidia/park/discplayer_dvd_attr.cc`: all but the
   title-count read in `case 5`. The original loads `d` into r7 before `d->title`, adds `0x56e` after the multiply
