@@ -3711,6 +3711,11 @@ and its choices say what the source was.
   container that calls an undefined template declared `throw()`, bound to the firmware function with `.set`, gives
   the call and keeps it in the previous call's region (`au_clock_class.h`). The same goes for a member destructor
   called in a landing pad without a call-site store: declare it `throw()`.
+- A loop invariant (`mov #-31` of an `r >= 0` test) that sits above the branch of a test before the loop came from
+  a preheader ending in a jump: ifcvt's `find_if_case_1` moves such a block into the test block, and only a rotated
+  `while`/`for` condition gives the preheader its jump to the exit test. With a call in the condition
+  (`while (--n != 0 && f(&c) >= 0 && c != 0) *d++ = c;`) jump.c doesn't duplicate the test, and bb-reorder lays it out
+  at the top again, so it looks like a `for (;;)` with `break`s, whose preheader falls through (nv_stream_rd_str).
 
 ## 9. Changing a function in a binary that is still partly asm
 

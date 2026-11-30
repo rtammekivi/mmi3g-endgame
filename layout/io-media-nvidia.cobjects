@@ -881,6 +881,7 @@
 08173360 src/io-media-nvidia/nv_file_stream_rd_s24.cc
 081733e0 src/io-media-nvidia/nv_file_stream_rd_s32.cc
 08173500 src/io-media-nvidia/nv_file_stream_rd_s64.cc
+081735a0 src/io-media-nvidia/nv_file_stream_rd_str.cc
 08173740 src/io-media-nvidia/nv_file_stream_wr8.cc
 081737e0 src/io-media-nvidia/nv_file_stream_wr_s16.cc
 08173880 src/io-media-nvidia/nv_file_stream_wr_s32.cc
