@@ -370,12 +370,16 @@
 080bbbc0 src/io-media-nvidia/nv_err_text.cc
 080bbee0 src/io-media-nvidia/nv_set_format.cc .gcc_except_table=0837afe4
 080bd380 src/io-media-nvidia/ustr_rfind.cc
+080bda60 src/io-media-nvidia/str_vec_uninit_copy_vec.cc .gcc_except_table=0837b05c
 080bde80 src/io-media-nvidia/nv_fmt_obj_get.cc
 080c1860 src/io-media-nvidia/nv_slot_val_set.cc
 080c2320 src/io-media-nvidia/nv_fmt_tcf.cc
 080c2e60 src/io-media-nvidia/simple_alloc_ptr.cc
+080c4840 src/io-media-nvidia/vec12_insert_aux.cc .gcc_except_table=0837b21c
 080c4f60 src/io-media-nvidia/vec12_uninit_copy.cc .gcc_except_table=0837b23c
+080c51a0 src/io-media-nvidia/str_vec_fill_insert.cc .gcc_except_table=0837b250
 080c58c0 src/io-media-nvidia/str_vec_uninit_copy_const.cc .gcc_except_table=0837b26c
+080c6140 src/io-media-nvidia/vec12_vec_uninit_copy.cc .gcc_except_table=0837b2a0
 080c6380 src/io-media-nvidia/str_uninit_copy.cc .gcc_except_table=0837b2b4
 080c65a0 src/io-media-nvidia/str_vec_fill.cc
 080c6600 src/io-media-nvidia/str_uninit_fill_n.cc .gcc_except_table=0837b2c8
