@@ -63,7 +63,8 @@ int mpega_parse_id3v22(struct id3_tags *t)
         t->value[t->count] = data;
         t->len[t->count] = len;
         if (id[0] == 'T' || id[0] == 'W' || strcmp(id, s_pic) == 0) {
-            if (*data == 0) {
+            switch (*data) {
+            case 0:
                 if (len <= 1)
                     t->len[t->count] = 0;
                 else {
@@ -71,7 +72,8 @@ int mpega_parse_id3v22(struct id3_tags *t)
                     t->value[t->count]++;
                     t->len[t->count]--;
                 }
-            } else if (*data == 1) {
+                break;
+            case 1:
                 if (len <= 3)
                     t->len[t->count] = 0;
                 else {
@@ -79,14 +81,15 @@ int mpega_parse_id3v22(struct id3_tags *t)
                     if (data[1] == 0xff && data[2] == 0xfe)
                         t->type[t->count] = FCC("TXT2");
                     else if (data[1] == 0xfe && data[2] == 0xff)
-                        t->type[t->count] = 0x32545854;
+                        t->type[t->count] = FCC("2TXT");
                     else {
                         k = 0;
-                        t->type[t->count] = 0x32545854;
+                        t->type[t->count] = FCC("2TXT");
                     }
                     t->value[t->count] += k;
                     t->len[t->count] -= k;
                 }
+                break;
             }
         }
         pos += len + 6;
@@ -122,8 +125,8 @@ int mpega_parse_id3v22(struct id3_tags *t)
             n = t->len[t->count - 1];
             if (n <= 1 || (b = calloc(1, n + 1)) == NULL)
                 return 0;
-            if (t->type[t->count - 1] == 0x32545854 || t->type[t->count - 1] == FCC("TXT2")) {
-                mpega_utf16_to_utf8(q, b, n, t->type[t->count - 1] != 0x32545854);
+            if (t->type[t->count - 1] == FCC("2TXT") || t->type[t->count - 1] == FCC("TXT2")) {
+                mpega_utf16_to_utf8(q, b, n, t->type[t->count - 1] != FCC("2TXT"));
                 t->type[t->count - 1] = FCC("UTF8");
             } else
                 memcpy(b, q, n);
