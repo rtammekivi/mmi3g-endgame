@@ -1642,3 +1642,10 @@ noted. Halfword and line counts are the size of the difference.
   mode, `t->x5c = 1` and the send block in each sending case. Left: the original copies `t` to r9 only in the
   delay slot after the `t->x20` load (ours in the prologue), and register names and one store order in case 4.
   A `void *` parameter with a typed local and the state test as an inline helper or else-if chain tried.
+- smlc_OnEvent (080d979c, the wbxml callback smlc_Open installs, C in out/wip/pss-mid21, 15 ops; needs a
+  `struct smlc_doneEv done` member in the `smlc` union at 0x1b0: item, uri, cred, str, `unsigned int result`): a
+  `void *` parameter with a typed local gives the original's r4 uses before the first call. Left: ours cross-jumps
+  the `smlc_StartTimer(200)` tail into the `smlc_ItemFree` epilogue, the original keeps it inline; `ev` and the data
+  pointer `d` swap r8/r9 (declaration orders tried), so the state > 13 `ItemFree` tail is not shared; the
+  `d->flags &= ~0x40` store comes before the `userLen`/`userSent` loads (all 30 single moves of the six statements,
+  a bitfield flag, `int` return of `ItemFree`, `switch`/`!= 4` forms of the timer test tried).
