@@ -1359,6 +1359,7 @@
 0824d6c0 src/io-media-nvidia/nv_h264dec_memory.cc
 0824d860 src/io-media-nvidia/nv_byte_queue_get.cc
 0824d940 src/io-media-nvidia/nv_h264_mb_type.cc
+0824da60 src/io-media-nvidia/nv_vp1_dxva2_ctor.cc .gcc_except_table=0837ef94
 0824dd40 src/io-media-nvidia/nv_vp1_dxva2_pred.cc
 0824df00 src/io-media-nvidia/nv_vp1_dxva2_lock.cc
 0824f320 src/io-media-nvidia/nv_vp1_dxva2_seq.cc
