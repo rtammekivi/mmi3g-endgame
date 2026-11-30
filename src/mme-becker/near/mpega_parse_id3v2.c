@@ -45,21 +45,15 @@ int mpega_parse_id3v2(struct id3_tags *t, int v4)
     unsigned char *data;
     unsigned len;
     unsigned i;
-    unsigned char *q;
-    unsigned n;
-    int k;
-    int j;
-    char *s;
-    char *b;
-    int sz;
+    unsigned c;
 
     while (t->count <= 97 && pos + 10 <= t->size) {
         p = t->cur + pos;
         len = p[4] << 24 | p[5] << 16 | p[6] << 8 | p[7];
         if (len > t->size - pos - 10)
             len = t->size - pos - 10;
-        for (i = 0; i <= 3; i++)
-            if (!((p[i] >= 'A' && p[i] <= 'Z') || (p[i] >= '0' && p[i] <= '9')))
+        for (c = 0; c <= 3; c++)
+            if (!((p[c] >= 'A' && p[c] <= 'Z') || (p[c] >= '0' && p[c] <= '9')))
                 break;
         data = p + 10;
         strncpy(id, (char *)p, 4);
@@ -134,8 +128,8 @@ int mpega_parse_id3v2(struct id3_tags *t, int v4)
         }
         t->count++;
         if (strcmp(t->name[t->count - 1], s_apic) == 0) {
-            q = t->value[t->count - 1];
-            n = t->len[t->count - 1];
+            unsigned char *q = t->value[t->count - 1];
+            unsigned n = t->len[t->count - 1];
             if ((t->name[t->count] = strdup(s_albumart)) == NULL)
                 return 0;
             while (n != 0 && *q) {
@@ -165,11 +159,15 @@ int mpega_parse_id3v2(struct id3_tags *t, int v4)
             t->type[t->count] = FCC("BINA");
             t->count++;
         } else if (strcmp(t->name[t->count - 1], s_tcon) == 0) {
-            q = t->value[t->count - 1];
-            sz = t->len[t->count - 1];
+            unsigned char *q = t->value[t->count - 1];
+            int sz = t->len[t->count - 1];
+            char *b;
             if (sz <= 1 || (b = calloc(1, sz + 1)) == NULL)
                 return 0;
-            if (t->type[t->count - 1] == FCC("2TXT") || t->type[t->count - 1] == FCC("TXT2")) {
+            if (t->type[t->count - 1] == FCC("2TXT")) {
+                mpega_utf16_to_utf8(q, b, sz, t->type[t->count - 1] != FCC("2TXT"));
+                t->type[t->count - 1] = FCC("UTF8");
+            } else if (t->type[t->count - 1] == FCC("TXT2")) {
                 mpega_utf16_to_utf8(q, b, sz, t->type[t->count - 1] != FCC("2TXT"));
                 t->type[t->count - 1] = FCC("UTF8");
             } else
@@ -180,8 +178,9 @@ int mpega_parse_id3v2(struct id3_tags *t, int v4)
             }
             free(b);
         } else if (strcmp(t->name[t->count - 1], s_trck) == 0) {
-            q = t->value[t->count - 1];
-            n = t->len[t->count - 1];
+            unsigned char *q = t->value[t->count - 1];
+            unsigned n = t->len[t->count - 1];
+            char *s;
             memset(trk, 0, sizeof(trk));
             if (n > 5)
                 n = 5;
@@ -196,8 +195,9 @@ int mpega_parse_id3v2(struct id3_tags *t, int v4)
             t->owned[t->count] = 0;
             t->count++;
         } else if (strcmp(t->name[t->count - 1], s_tpos) == 0) {
-            q = t->value[t->count - 1];
-            n = t->len[t->count - 1];
+            unsigned char *q = t->value[t->count - 1];
+            unsigned n = t->len[t->count - 1];
+            char *s;
             memset(tpa, 0, sizeof(tpa));
             if (n > 5)
                 n = 5;
@@ -218,21 +218,33 @@ int mpega_parse_id3v2(struct id3_tags *t, int v4)
                         return 0;
                     t->type[t->count] = t->type[t->count - 1];
                     if (t->type[t->count] == FCC("TXT1")) {
-                        s = (char *)t->value[t->count - 1];
-                        for (k = 0; k < t->len[t->count - 1] && s[k]; k++)
-                            ;
+                        char *s = (char *)t->value[t->count - 1];
+                        int k;
+                        int j;
                         if (i >= 10 && i <= 12) {
+                            for (k = 0; k < t->len[t->count - 1] && s[k]; k++)
+                                ;
                             k++;
-                            if (k == 4 && t->len[t->count - 1] > 4 && s[4])
-                                for (k = 5; k < t->len[t->count - 1] && s[k]; k++)
+                            if (k == 4)
+                                for (; k < t->len[t->count - 1] && s[k]; k++)
                                     ;
-                        }
-                        for (j = k - 1; j >= 0 && s[j] == ' '; j--)
-                            ;
-                        if ((t->value[t->count] = (unsigned char *)mpega_memdup(s, j + 2)) == NULL) {
-                            free(t->name[t->count]);
-                            t->name[t->count] = 0;
-                            return 0;
+                            for (j = k - 1; j >= 0 && s[j] == ' '; j--)
+                                ;
+                            if ((t->value[t->count] = (unsigned char *)mpega_memdup(s, j + 2)) == NULL) {
+                                free(t->name[t->count]);
+                                t->name[t->count] = 0;
+                                return 0;
+                            }
+                        } else {
+                            for (k = 0; k < t->len[t->count - 1] && s[k]; k++)
+                                ;
+                            for (j = k - 1; j >= 0 && s[j] == ' '; j--)
+                                ;
+                            if ((t->value[t->count] = (unsigned char *)mpega_memdup(s, j + 2)) == NULL) {
+                                free(t->name[t->count]);
+                                t->name[t->count] = 0;
+                                return 0;
+                            }
                         }
                         t->value[t->count][j + 1] = 0;
                         t->owned[t->count] = 1;

@@ -3832,6 +3832,13 @@ section 5 hold the earlier ones.
   (`uint64_t none = 1;`): a global pseudo with a REG_EQUIV constant that gets no hard register, so reload
   rematerialises it. Literal copies of the same constant in the same call stay separate pseudos
   (`(struct cd_metadata){ 0, none, none, none, 1, 1, 1, 1 }` in none_updateMediastoreMetaData).
+- A frame 4 bytes short with the spill slots otherwise in place, or two slots swapped: 2.95 gives spilled pseudos
+  ascending slots in pseudo-number order, and a variable declared at the top of the function is numbered before
+  every temporary, while one declared inside a branch is numbered when that branch is expanded. One function-wide
+  `q`/`n` reused by two `if` arms is one pseudo where the original spills one per arm; declare the locals in each
+  arm (`unsigned char *q = ...;` in the block). A short scan loop whose index sits in `r0` (`mov #0,r0; mov.b
+  @(r0,r5)`) where ours takes a call-saved register is a counter of its own, not the `i` a later loop reuses
+  across calls (mpega_parse_id3v22).
 
 ### GCC 3.3.5 `-frename-registers` (io-media-nvidia)
 
