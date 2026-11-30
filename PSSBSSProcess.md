@@ -1133,3 +1133,6 @@ noted. Halfword and line counts are the size of the difference.
 - Collation_KoreaMap (080ab9f8, C in out/wip/pss-mid): only r11/r12 swapped, the original gives the `Map16_Find`
   address r11 and `ret` r12. Collation_JapanMap, the same shape with two tables, matches. Declaration orders, a late
   `ret = 0`, flat or nested `found` tests and a function pointer local tried.
+- ObjectAccessCore_GetColumn (08079aac, C in out/wip/pss-mid): 12 halfwords, register allocation only: the original
+  gives `sql`/`nrow`/`ret` r10/r11/r12, ours r11/r12/r10, and branches `ncol > 1` the other way. `&&` and else-if
+  argument checks, declaration orders, a late `ret = 4`, `?:` and nested `ret = 1; if (ncol > 1)` tried.

@@ -308,8 +308,11 @@
 08079480 src/PSSBSSProcess/ObjectAccessCore_FreeName.c
 080794b0 src/PSSBSSProcess/ObjectAccessCore_SetError.c
 08079724 src/PSSBSSProcess/prvObjectAccessCore_TraceOn.c
+08079b48 src/PSSBSSProcess/ObjectAccessCore_ToIntArray.c
 08079be4 src/PSSBSSProcess/ObjectAccessCore_Exists.c
 08079c74 src/PSSBSSProcess/ObjectAccessCore_FreeCb.c
+08079d80 src/PSSBSSProcess/ObjectAccessCore_Destroy.c
+08079e20 src/PSSBSSProcess/ObjectAccessCore_Create.c
 08079ec4 src/PSSBSSProcess/ObjectAccessCore_Begin.c
 08079f1c src/PSSBSSProcess/ObjectAccessCore_Commit.c
 08079f9c src/PSSBSSProcess/ObjectAccessCore_Rollback.c
@@ -516,6 +519,7 @@
 08096ae4 src/PSSBSSProcess/sSMS_PhoneSMSSendPDU_respDataDecompFunc.c
 08096e6c src/PSSBSSProcess/sSMS_PhoneSMSWriteSCA_callDataComposeFunc.c
 08096ec8 src/PSSBSSProcess/sSMS_PhoneSMSWriteSCA_respDataDecompFunc.c
+08097170 src/PSSBSSProcess/sSMS_PhoneSMSWritePDU_callDataComposeFunc.c
 08097218 src/PSSBSSProcess/sSMS_PhoneSMSWritePDU_respDataDecompFunc.c
 080973f4 src/PSSBSSProcess/sSMS_PhoneSMSDelete_callDataComposeFunc.c
 08097468 src/PSSBSSProcess/sSMS_PhoneSMSDelete_respDataDecompFunc.c
@@ -645,6 +649,7 @@
 080a6a4c src/PSSBSSProcess/MtagPlugin_CopyStr.c
 080a6aa0 src/PSSBSSProcess/MtagPlugin_Stop.c
 080a7c94 src/PSSBSSProcess/MergePlugin_Stop.c
+080a8764 src/PSSBSSProcess/MergePlugin_AddPhonebook.c
 080aabc0 src/PSSBSSProcess/DataBase_AbortPluginExec.c
 080ab3cc src/PSSBSSProcess/Collation_JapanClassify.c
 080ab7d8 src/PSSBSSProcess/Collation_JapanMap.c
@@ -678,6 +683,7 @@
 080b1e18 src/PSSBSSProcess/smlp_FindEntry.c
 080b1f8c src/PSSBSSProcess/smlp_Forward.c
 080b1fa8 src/PSSBSSProcess/smlp_Stop.c
+080b2174 src/PSSBSSProcess/smlp_GetField.c
 080b2d94 src/PSSBSSProcess/sml_UIntToStr.c
 080b39ec src/PSSBSSProcess/smlt_GetUserData.c
 080b3ab4 src/PSSBSSProcess/smlt_Dispatch.c
