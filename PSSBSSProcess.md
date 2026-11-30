@@ -1463,6 +1463,9 @@ noted. Halfword and line counts are the size of the difference.
   MergePlugin_Start (080a7cb8, C in out/wip/pss-mid19) has the same entry `mov #0,r0` and tail, plus the second
   `ObjectExists` test's `bt.s` slot; setting `err` before the state test, `err = ret` and a zero local don't help.
   The base plugin's Start (080acafc, `_PB_BASE_PLUGIN_CREATE_SYSTABLES`) opens with the same `mov #0,r0`; not started.
+  Writing it as `ret = 0; if (state != 0) ret = 4; else { ... }` (out/wip/pss-mid20/MtagPlugin_Start_ifelse.c) moves
+  a zero into the entry block, but as `ret` in r11 with `mov #4,r11` on the early path; the original's entry zero
+  is a separate r0 value used only by the `err` store, with `return 4` in r0 and `ret = 0` loaded after the test.
 - DataAccess_GetPhonebookInfo (080bd3e8, C in out/wip/pss-mid11, 86 halfwords): the table match with the struct
   argument. The original spills `args.model` (frame 116) and the `i * 11` giv and keeps `v`/`found` in r12/r4; ours
   spills `v` and `found`. Indexed loop (needed for the `bra` entry), declaration orders and `found` types tried.
@@ -1626,3 +1629,10 @@ noted. Halfword and line counts are the size of the difference.
   phases of Hfp10_Process with more request and line handling. Ecall is closer to the AC75_Process draft (several
   request slots at 0x14, 0x9c, ..., queued by four maps, the run blocks testing a SIM state read once) but has a
   large frame with `d` spilled to it.
+- SMS_GcfMsgMgr_Call_GetPropertiesCB (08092614, C in out/wip/pss-mid20, sSMS_ReadTEStorages inlined, 27 ops): needs
+  `if (ctx->m != 0) { m = ctx->m;` (avail test and GetControlMode on `m`, the rest on `ctx->m`), the storage test as
+  `!= 3` with the TE arm second, `phoneResult != 1` before the success arm and `i++, p++` in the loop. Left: `ctx`
+  and the inner loop index swap r10/r11; the inner loops load `ctx->list` in the `jsr` slot and index it with
+  `mov r13,r0; @(r0,r8)` where ours adds in the slot; the TE arm reloads `count` for the second store (ours
+  if-converts the -1/count arms into one store pair). Swapped compare operands, `volatile`/`unsigned` count and
+  declaration orders tried.
