@@ -1071,9 +1071,6 @@ noted. Halfword and line counts are the size of the difference.
 - PB_PhoneRegisterEvents_Call (0805c124, C in out/wip/pss2): 113 halfwords, the DD_PhoneRegisterEvents_Call shape:
   `device` spilled and `ret = 2` hoisted into the prologue. Split and `||` null tests, an uninitialised `ret` and
   all local orders tried.
-- SMS_PhoneRegisterEvents_Call (08095b08, C in out/wip/pss2): 2 halfwords, the `req.m = m` store comes after
-  `&resp` is formed instead of between `mov r14,r8` and `add #100,r8`. All orders of the five req/resp stores, a
-  literal `resp.result = 0`, all local orders and an inverted null test tried.
 - BssPbap_WT_CB_Authenticate (081bd684, C in out/wip/pss2): 4 halfwords, the original loads `inst->self` before
   `inst->id`, ours after. All orders of the msg/id/slots statements and the inner locals, a late `self = inst->self`,
   an inline slot index, no `self` local and -fno-strict-aliasing tried.
@@ -1197,8 +1194,6 @@ noted. Halfword and line counts are the size of the difference.
   match; 55 halfwords from the resp stores on: the original stores `resp.entry` through `r12 = r14 + 96`
   (`mov r14,r12; add #96,r12`), ours through the `r14 + 64` base of the req stores and sets r12 by `mov #96; add
   r14`. Statement and declaration orders, `long` fields, a BLKmode resp and `pSMSEntry` for the clears tried.
-  SMS_PhoneSMSReadProperty_Call (080953d0) and DD_PhoneReadPhonebookEntry_Call (0808437c) copy their stack
-  parameters the same way (a `const` parameter); not started.
 - 0807a04c (ObjectAccessCore database open, 0x274 bytes): one function; 0807a0a8 in `bodies` is its `braf` jump
   table (10 entries from 0807a0a2), and its code runs 0807a04c-0807a0a2, 0807a0bc-0807a1f8 and 0807a238-0807a2a8.
   Not started.

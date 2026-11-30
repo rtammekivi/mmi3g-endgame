@@ -436,6 +436,7 @@
 08083f88 src/PSSBSSProcess/sDD_PhoneReadPbProperty_respDataDecompFunc.c
 0808410c src/PSSBSSProcess/DD_PhoneGetPhonebooks_Call.c
 08084220 src/PSSBSSProcess/sDD_PhoneGetPhonebooks_respDataDecompFunc.c
+0808437c src/PSSBSSProcess/DD_PhoneReadPhonebookEntry_Call.c
 08084510 src/PSSBSSProcess/sDD_PhoneReadPhonebookEntry_callDataComposeFunc.c
 080847e4 src/PSSBSSProcess/DD_PhoneGetSimStateV2_Call.c
 0808499c src/PSSBSSProcess/DD_PhoneGetLockStateV2_Call.c
@@ -606,10 +607,12 @@
 08094de4 src/PSSBSSProcess/SMS_EvtObjectAccessOpenedCB.c
 08094e8c src/PSSBSSProcess/SMS_GcfMsgMgr_Event_PhoneSMSMemStateCB.c
 08094efc src/PSSBSSProcess/sSMS_CreateSysCallName.c
+080953d0 src/PSSBSSProcess/SMS_PhoneSMSReadProperty_Call.c
 08095578 src/PSSBSSProcess/sSMS_PhoneSMSReadProperty_callDataComposeFunc.c
 080955d0 src/PSSBSSProcess/sSMS_PhoneSMSReadProperty_respDataDecompFunc.c
 08095844 src/PSSBSSProcess/sSMS_PhoneSMSPeekDetail_callDataComposeFunc.c
 080958b8 src/PSSBSSProcess/sSMS_PhoneSMSPeekDetail_respDataDecompFunc.c
+08095b08 src/PSSBSSProcess/SMS_PhoneRegisterEvents_Call.c
 08095c1c src/PSSBSSProcess/sSMS_PhoneRegisterEvents_callDataComposeFunc.c
 08095ce8 src/PSSBSSProcess/sSMS_PhoneRegisterEvents_respDataDecompFunc.c
 08095d7c src/PSSBSSProcess/SMS_PhoneGetSimState_Call.c
