@@ -601,6 +601,12 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   loop (`n = 0`, `-1`, `127`, `0x7ff`) and the data load are scheduled in another order, so the iterator takes r2
   for r8. Declaration order, `int`/`size_type` counters, `it++`, `<`, a precomputed end, `data()` pointers and an
   inline counting helper don't help (the C version was 70 lines).
+- Format table (`nv_tab.h`, the object at 0x08380fc0: 32 28-byte slots from +8, lock at 0x39c, `T12` list at 0x388
+  with its lock at 0x394). `FUN_080c10e0` (Alloc, `park/nv_tab_alloc.cc`): 18 lines, the found block's registers
+  (`mov #1` in r4 for r2, the `strlen` address loaded after it, `out` in r1); `int`/`unsigned` counters and out
+  types, a slot reference, `continue` and a break-then-test loop don't help. `FUN_080c2060` (Remove,
+  `park/nv_fmt_remove.cc`): 2 lines, the trace init loads `0x2000` before the `_Znaj` address; store orders,
+  `new char[t->size]`, `operator new[]` and a placement-constructed trace don't help.
 - `FUN_080b5be0` (UTF-8 to UTF-16, `src/io-media-nvidia/park/utf8_to_utf16.c`): only the registers holding zero
   constants (r12 vs r9 at loop exit, r9/r11 vs r1 on the fail paths); `goto fail` shapes don't help. Needs a signed
   `char` trailing table and a separate `unsigned short z = 0` store.
