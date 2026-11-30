@@ -511,7 +511,9 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   (`park/mp4_track_add_udta.cc`): the original's `!a && !b` is `movt; movt; and; tst`, ours folds it;
   `FUN_0812d5c0` (`park/mp4_track_map_time.cc`): `out`/`time` registers swapped by the duplicated `*out` store;
   `FUN_08130e40` (`park/mp4_open.cc`): a/b parameter registers swapped and their argument copies in the other order
-  (C instead of C++, a copy of `b`, `*const a` and declaration order don't help). A hidden tail call at 0x8130de0 sits at the end
+  (C instead of C++, a copy of `b`, `*const a`, `register` and declaration order don't help; neither do the
+  scheduling, regmove, gcse and rename flags or the other compilers). `FUN_08130960` has the same swap after the
+  same `init(0)` call, so one cause likely fixes both. A hidden tail call at 0x8130de0 sits at the end
   of `FUN_08130b80.S`.
   The library (0x812c000-0x8130900) and the plain-C reader/file layer above it need `-fno-optimize-sibling-calls`
   (no sibcalls in the original) and often `-fno-strict-aliasing`. Parked: `FUN_08130960` (avc1 check,
