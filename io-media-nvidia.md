@@ -831,7 +831,10 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   gives `not; cmp/pz`; `this+124` bases are just displacement limits. Parked: `FUN_0816bfa0`
   (`park/nv_spy_version.cc`: reply pointer spilled to a stack slot), `FUN_0816c460`/`FUN_0816c4e0`
   (`park/nv_spy_io.cc`: rename-register choices) and `FUN_0816c220` (`park/nv_spy_run.cc`: inverted block layout, ~300
-  lines).
+  lines). `CNvSpyServerThread` D2/D1/D0 (`FUN_0816a6e0`/`FUN_0816a880`/`FUN_0816aa20`, `park/nv_spy_server_thread_dtor.cc`,
+  LSDA 0x837c5de on): the slot-13 test needs a non-`this` call (an inline helper) to stay virtual; left are `this` loaded
+  into r4 before the slot load and the call-site 1 as `sett; movt` instead of `mov #1`, with the renames after them.
+  Ruled out: helper in `CNvThread` or the template, a `CNvThread *` local, bool/int slot and `Release` returns.
 
 - platform/NvThreading/Qnx/NvThreadingQnx.cpp: CNvThreadingQnx vtable at 0x82b53d0 (mutex, event, semaphore, timer)
   and its singleton getter. Imports marked `weak` in layout/io-media-nvidia.link (`pthread_mutex_trylock`) must be
