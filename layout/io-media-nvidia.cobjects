@@ -113,21 +113,28 @@
 0807ba00 src/io-media-nvidia/mm_util.c
 0807bd60 src/io-media-nvidia/mm_options.c
 0807c0e0 src/io-media-nvidia/mm_log.c
+0807c660 src/io-media-nvidia/config_parse.c
 0807c980 src/io-media-nvidia/config_load.c
 0807cb00 src/io-media-nvidia/obj_lookup.c
 0807cd40 src/io-media-nvidia/mm_ocb.c
+0807ce20 src/io-media-nvidia/mm_open.c
 0807d100 src/io-media-nvidia/mm_unlink.c
 0807d280 src/io-media-nvidia/mm_close_ocb.c
 0807d3e0 src/io-media-nvidia/io_mknod.c
+0807d420 src/io-media-nvidia/mm_fdinfo.c
 0807d620 src/io-media-nvidia/mediafs_dev.c
 0807d840 src/io-media-nvidia/mediafs_dev_cmd.c
+0807d8e0 src/io-media-nvidia/mediafs_dev_read_info.c
 0807da80 src/io-media-nvidia/mediafs_dev_info.c
 0807db20 src/io-media-nvidia/mediafs_dev_probe.c
 0807dc80 src/io-media-nvidia/mediafs_dev_free.c
 0807dce0 src/io-media-nvidia/mediafs_dev_open.c
+0807de00 src/io-media-nvidia/mediafs_dev_attach.c
 0807e080 src/io-media-nvidia/mediafs_dev_close.c
+0807e2c0 src/io-media-nvidia/mediafs_dev_notify.c
 0807e620 src/io-media-nvidia/mediafs_dev_poll.c
 0807e760 src/io-media-nvidia/mediafs_dev_status.c
+0807e840 src/io-media-nvidia/mediafs_dev_set_rate.c
 0807eb40 src/io-media-nvidia/mediafs_dev_data.c
 0807eba0 src/io-media-nvidia/mediafs_dev_set_mode.c
 0807eca0 src/io-media-nvidia/mediafs_dev_stop.c
@@ -142,6 +149,7 @@
 0807fb00 src/io-media-nvidia/xml_text.c
 0807fc40 src/io-media-nvidia/xml_tag.c
 0807fd00 src/io-media-nvidia/xml_text_node.c
+0807fe00 src/io-media-nvidia/xml_parse.c
 080800e0 src/io-media-nvidia/xml_load.c
 080802c0 src/io-media-nvidia/xml_children.c
 08080400 src/io-media-nvidia/xml_parse_error.c
@@ -313,6 +321,8 @@
 080a3020 src/io-media-nvidia/nedl_queue2.c
 080a3240 src/io-media-nvidia/nedl_iq_thread_dtor.cc
 080a3400 src/io-media-nvidia/nv_static_get.c
+080a38a0 src/io-media-nvidia/nv_obj_dtor.cc .gcc_except_table=0837aa22
+080a3f20 src/io-media-nvidia/nv_obj_stop.cc .gcc_except_table=0837aa3c
 080a53a0 src/io-media-nvidia/nv_mixer_map.c
 080a5880 src/io-media-nvidia/nv_mixer_set.c
 080a8f80 src/io-media-nvidia/cd_dev_name.c
@@ -739,6 +749,7 @@
 0810d840 src/io-media-nvidia/nv_cdda_create.cc .gcc_except_table=0837c29c
 0810d980 src/io-media-nvidia/nv_cdda_tcf.cc
 0810da20 src/io-media-nvidia/ccdda_refcount.cc
+0810df20 src/io-media-nvidia/nv_dev_static_init.cc .gcc_except_table=0837c2a8
 0810e0a0 src/io-media-nvidia/nv_dev_factory.cc
 0810e420 src/io-media-nvidia/nv_map_tree.cc
 0810ec60 src/io-media-nvidia/nv_render_mgr.cc

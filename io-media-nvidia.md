@@ -26,7 +26,8 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
 ## C objects
 
 - `layout/io-media-nvidia.cobjects`, one object per source at its `.text` address; flags from the `asmtree-cflags:`
-  comment on top of `-m4 -ml -O2 -fno-delayed-branch`, compiler `$GCC_3_3_5` unless `-gcc=2.95`/`-gcc=3.4`. Strings
+  comment on top of `-m4 -ml -O2 -fno-delayed-branch`, compiler `$GCC_3_3_5` unless `-gcc=2.95`/`-gcc=3.4`. Flags
+  in the cobjects line replace the comment's (`.section=` words don't), so a lone `-linkonce=` goes in the comment. Strings
   and data still in asm are reached through `__asm__("s_<address>")`/`__asm__("d_<address>")` names or absolute
   addresses; calls into asm through `__asm__("FUN_<address>")`.
 - Data at an export's address (`layout/io-media-nvidia.link`) goes by the export name, also in `asmtree-syms:`
@@ -240,10 +241,8 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
 - `FUN_080a2c80` (NEDL video config ctor, `src/io-media-nvidia/park/nv_video_cfg.cc`): 8 normalized lines. An inline
   `nv_rect::set()` and `src.set(z, z, nw, nh)` repeated in both branches give the c+12/c+32 bases and the
   cross-jumped tail; the zero register is r5 after the mode store in the original, r3 in ours.
-- `FUN_080a38a0`/`FUN_080a3980`/`FUN_080a3a60` (SjLj `~nv_obj` D2/D1/D0, `src/io-media-nvidia/park/sjlj_obj_dtor.cc`)
-  and `FUN_080b24c0` (SjLj `nv_player::attach`, `src/io-media-nvidia/park/sjlj_src_attach.cc`): q3.3 C++, LSDA
-  identical, `.text` a few registers off. The dtor has the r2-then-r0 load for `cmp/eq #-1` (as `FUN_0809f660`,
-  `FUN_0809bca0`), which real C++ doesn't fix either. `-O1`/`-O3`/`-Os` and ~20 `-fno-*` flags don't help;
+- `FUN_080b24c0` (SjLj `nv_player::attach`, `src/io-media-nvidia/park/sjlj_src_attach.cc`): q3.3 C++, LSDA
+  identical, `.text` a few registers off. `-O1`/`-O3`/`-Os` and ~20 `-fno-*` flags don't help;
   `-frename-registers` is needed. `attach` with `if (s == 0) slot.src = &def; else slot.src = s;` gets the r9/r10
   renaming; left is the spill store of `&slot` (`mov.l r13,@(60,r15)`), which ours schedules after the
   `slot.src` load instead of before. A `nv_slot *` local, a `nv_src *` or `long long` temporary, braces and
@@ -1013,7 +1012,8 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   `nv_trace_nop`, the `NvTraceInit` placement-new trace getter, return statements (rc in the lowest slot).
 - The listener notify (`if (listener && id != -1) listener->notify(id, ev)`) loads id into r2 and copies it to r0
   for `cmp/eq #-1` because `notify` returns `int`: its call address takes r0 (`nv_fk_player_src_*.cc`). The
-  same holds for any `mov.l @(r0,rN),r2; mov r2,r0; cmp/eq #-1,r0` before a virtual call through r0.
+  same holds for any `mov.l @(r0,rN),r2; mov r2,r0; cmp/eq #-1,r0` before a virtual call through r0, and a
+  callee's address loaded into r8 before its arguments means it returns a value (`int stop()`, `nv_obj_dtor.cc`).
 - The AV clock's own units (`au_clock_time.cc`, `au_clock_seek.cc`, `nv_fk_src_now.cc`) need
   `-fno-strict-aliasing` for their store order; `au_cmd_send.cc` needs it off.
 
