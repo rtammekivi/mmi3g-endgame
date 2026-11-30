@@ -18,9 +18,6 @@ void pred16_plane(void *c, const unsigned char *s, int stride, nv_blk16 *d)
     b = (5 * h + 32) >> 6;
     cc = (5 * v + 32) >> 6;
     for (y = 0; y < 16; y++)
-        for (x = 0; x < 16; x++) {
-            int p = (a + b * (x - 7) + cc * (y - 7) + 16) >> 5;
-            d[y][x] = nv_clamp(p, 0, 255);
-
-        }
+        for (x = 0; x < 16; x++)
+            d[y][x] = nv_clamp((a + b * (x - 7) + cc * (y - 7) + 16) >> 5, 0, 255);
 }

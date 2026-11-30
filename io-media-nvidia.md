@@ -1432,8 +1432,9 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   r1 reused in ours). Ruled out: statement and chain orders (all 720 of the tail), tap types, `3 * t3`.
 - `nv_pred16.cc` is the 16x16 intra prediction switch and its modes but the plane (0x82884c0..0x8288760); a
   `dc = 128` variable gives the `mov.w` 128. Parked `park/nv_pred16_plane.cc` (0x8288760): with the `nv_clamp`
-  helper only the pixel loop's `x` counter and row accumulator swap r3/r6, and the row step comes after the
-  `cc` add in ours; term orders in `p` don't change it.
+  helper clamping straight into `d[y][x]` the row step order matches and only the pixel loop's `x` counter and row
+  accumulator swap r3/r6. Ruled out: term orders in `p`, `x` declared in the `for`, last or first, `unsigned x`,
+  the `h`/`v` and `a`/`b`/`cc` statement orders.
 - `nv_weighted_pred.cc` is the one-reference weighted prediction (0x8288f80, 8-byte rows from `y0`). Parked
   `park/nv_weighted_pred_bi.cc` (the two-reference one, 0x8289080): left are the `logwd + 1` add scheduled ahead
   of the row count and `o0` loaded into r3 (r1), and the average branch's registers. Ruled out: `o0`/`o1` and
