@@ -1,32 +1,19 @@
 /* asmtree-cflags: -gcc=q3.3 -O2 -fomit-frame-pointer -frename-registers -nopad -nostdinc -D__GNUC__=3 -D__GNUC_MINOR__=3 -D__LANGUAGE_C -D_LANGUAGE_C -D__QNX__ -D__QNXNTO__ -D__unix__ -D__unix -D__ELF__ -D__SH__ -D__SH4__ -D__sh__ -D__LITTLEENDIAN__ -I.cache/qnx-target/usr/include/c++/3.3.5 -I.cache/qnx-target/usr/include/c++/3.3.5/sh-unknown-nto-qnx6.3.0 -I.cache/qnx-target/usr/include */
-/* asmtree-syms: __gxx_personality_sj0=0x08045c24 _Unwind_SjLj_Register=0x08295200 _Unwind_SjLj_Unregister=0x082952a0 _Unwind_SjLj_Resume=0x082958a0 _ZNSt24__default_alloc_templateILb1ELi0EE10deallocateEPvj=0x08045ac8 memcpy=0x0804524c */
+/* asmtree-syms: __gxx_personality_sj0=0x08045c24 _Unwind_SjLj_Register=0x08295200 _Unwind_SjLj_Unregister=0x082952a0 _Unwind_SjLj_Resume=0x082958a0 _ZNSt24__default_alloc_templateILb1ELi0EE10deallocateEPvj=0x08045ac8 */
 #include <vector>
 
-class CNvDescriptor {
-public:
-    unsigned getLength() const __asm__("FUN_08113b40");
-    unsigned char *getData() __asm__("FUN_08113b60");
+class CNvDescriptor;
+
+struct NvDescAnnounce {
+    unsigned type;
+    unsigned ref_type;
+    unsigned onid;
+    unsigned tsid;
+    unsigned sid;
+    unsigned tag;
 };
 
-struct CNvBitReader {
-    CNvBitReader(const unsigned char *p, unsigned len);
-    ~CNvBitReader();
-    unsigned Read(int bits) __asm__("FUN_082318a0");
-    void Skip(int bits) __asm__("FUN_08231960");
-    char d[20];
-};
-
-struct NvDescContentItem {
-    unsigned char n1;
-    unsigned char n2;
-    unsigned char u1;
-    unsigned char u2;
-    NvDescContentItem() : n1(0), n2(0), u1(0), u2(0) {}
-};
-
-extern template class std::vector<NvDescContentItem>;
-
-typedef std::vector<NvDescContentItem> NvDescContent;
+typedef std::vector<NvDescAnnounce> NvDescAnnounceList;
 
 struct CNvDescriptorListener {
     virtual void l0();
@@ -66,7 +53,33 @@ struct CNvDescriptorListener {
     virtual void l34();
     virtual void l35();
     virtual void l36();
-    virtual int OnContent(NvDescContent *i);
+    virtual void l37();
+    virtual void l38();
+    virtual void l39();
+    virtual void l40();
+    virtual void l41();
+    virtual void l42();
+    virtual void l43();
+    virtual void l44();
+    virtual void l45();
+    virtual void l46();
+    virtual void l47();
+    virtual void l48();
+    virtual void l49();
+    virtual void l50();
+    virtual void l51();
+    virtual void l52();
+    virtual void l53();
+    virtual void l54();
+    virtual void l55();
+    virtual void l56();
+    virtual void l57();
+    virtual void l58();
+    virtual void l59();
+    virtual void l60();
+    virtual void l61();
+    virtual void l62();
+    virtual int OnAnnounce(NvDescAnnounceList *l);
 };
 
 struct CNvDescriptorParser;
@@ -109,43 +122,32 @@ struct CNvDescriptorParser {
     virtual void v32();
     virtual void v33();
     virtual void v34();
-    virtual int ParseContent(CNvDescriptor *d, NvDescContent *i);
-    int OnContent(CNvDescriptor *d) __asm__("FUN_081b8740");
+    virtual void v35();
+    virtual void v36();
+    virtual void v37();
+    virtual void v38();
+    virtual void v39();
+    virtual void v40();
+    virtual void v41();
+    virtual void v42();
+    virtual void v43();
+    virtual void v44();
+    virtual void v45();
+    virtual void v46();
+    virtual void v47();
+    virtual void v48();
+    virtual int ParseAnnounce(CNvDescriptor *d, NvDescAnnounceList *l);
+    int OnAnnounce(CNvDescriptor *d) __asm__("FUN_081bed20");
     ft_dp_handler table[256];
     CNvDescriptorListener *listener;
 };
 
-int CNvDescriptorParser::ParseContent(CNvDescriptor *d, NvDescContent *i)
+int CNvDescriptorParser::OnAnnounce(CNvDescriptor *const d)
 {
-    unsigned char *p = d->getData();
-    unsigned len = d->getLength();
-
-    if (len <= 3)
-        return (int)0x8000000a;
-    CNvBitReader br(p + 2, len - 2);
-    unsigned n = (len - 2) >> 1;
-    for (unsigned k = 0; k < n; k++) {
-        NvDescContentItem it;
-        it.n1 = br.Read(4);
-        it.n2 = br.Read(4);
-        it.u1 = br.Read(4);
-        it.u2 = br.Read(4);
-        i->push_back(it);
-    }
-    return 0;
-}
-
-int CNvDescriptorParser::OnContent(CNvDescriptor *d)
-{
-    NvDescContent info;
-    int r = ParseContent(d, &info);
+    NvDescAnnounceList l;
+    int r = ParseAnnounce(d, &l);
 
     if (listener)
-        listener->OnContent(&info);
+        listener->OnAnnounce(&l);
     return r;
 }
-
-__asm__(".set _ZN12CNvBitReaderC1EPKhj, FUN_08231840\n"
-        ".set _ZN12CNvBitReaderD1Ev, FUN_08231880\n"
-        ".set _ZNSt6vectorI17NvDescContentItemSaIS0_EE13_M_insert_auxEN9__gnu_cxx17__normal_iteratorIPS0_S2_EERKS0_, FUN_081c2060\n"
-        ".global FUN_081b8540\n.set FUN_081b8540, _ZN19CNvDescriptorParser12ParseContentEP13CNvDescriptorPSt6vectorI17NvDescContentItemSaIS3_EE");
