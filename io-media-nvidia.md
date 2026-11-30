@@ -609,6 +609,14 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   for the length and terminator stores goes back to 30. Under strict aliasing the gcse-merged `s->p` pseudo (not
   `REG_POINTER`) takes half the index cost of `p[n]` and prefers R0; integer-cast or swapped terminator addresses
   don't change that, and a pointer local reassigned after each copy fixes the tail but splits the head (26).
+- 0x80b63a0-0x80ba1c0 are Harman's `nv_uni` constructors (C2/C1 pairs over `basic_string<unsigned short>`, SjLj,
+  `__cxa_call_unexpected`), not libstdc++: the COW refcounts are the inlined 3.3.5 header code, and the
+  out-of-line `basic_string<unsigned short>` members they call are the `ustr_*.c` objects. The 4 sscanf
+  units at 0x80b8a60-0x80b9600 are number parsers. `FUN_080b63a0` (`nv_uni(const ushort *, int)`,
+  `src/io-media-nvidia/park/nv_uni_ctor_utf16.cc`): two `assign` calls cross-jumped, 150 lines; the original
+  reuses the `c`/`n` test loads as the call arguments where ours reloads them from the frame, and the
+  `n == -1` block is 64 bytes shorter. `traits_type::length` is called out of line (write the loop); an inline
+  helper and local copies of the arguments are worse.
 - q3.3 C standing in for libstdc++ templates: route by-reference arguments (iterators, `std::min`, `char_traits`
   characters) through their address in an inline (`T *const *r = &p; return *r;`, `*umin(&t, &n)`) to keep
   C++'s stack temporaries, late CSE and sibcalls; wrap `size()` in an inline; give stack-argument loads room to
@@ -864,8 +872,12 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   ignores: 1 in SBC/WAV, 0 in MP3), `FqEv`, `CNvSectorFile` (CDDA), `NvPtr`, plain ints set by mem-initializers.
   Read the primary vptr off D1, `_ZTT` from C1's `VTT+4` literal, `Notify` from the last D0 thunk. MP3's
   0x1dc pointer is `+28` of a member struct at 0x1c0 whose inline dtor frees it (`delete[]`, no call-site
-  store). Left: MPG-TS and MPG-PS (`INvTransportParserCallback` at +0x80 and a second ICallback; MPG-TS has no
-  vcall dtor thunk), MP4 (`NvEsDmx`, `CNv3gpParser::ICallback`), AVI and ASF.
+  store). All demux classes are in C now. MPG-TS, MPG-PS, MP4, AVI and ASF have a parser `ICallback` at +0x80
+  (its methods the derived class overrides, with `-128` thunks, declared `inline` with empty bodies in the dtor
+  file) and the queue `ICallback`(s) after it; the overriders and a new virtual take primary-vtable slots, so the
+  construction-vtable literals in C2 only match with the full count. The dtor file's `CBuffersHeap` is 4 bytes
+  shorter than the ctor file's (`b` + `CNvMutex` vs two ints + `mutex[2]`): pad the next member. ASF's parser D1
+  is `thunk_FUN_08117500` (0x8117460), and its `std::map` `_M_erase` (0x8103620) stays in asm.
 
 ## CNvSocket (0x816dde0 on)
 
