@@ -934,7 +934,14 @@ noted. Halfword and line counts are the size of the difference.
 - tto_checkclients (08235ea0, C in out/wip/h3c): the original computes the mode-transition flag as `r11 = 1; if (cur
   mode == new mode) r11 = (cur_flags != new_flags)` with `mov #-1; negc`, the 1 set after the first compare; `trans =
   1; if (==) trans = flags != flags;` gets all but that `mov #1,r11` placement (6 halfwords), `||`, ternary and
-  if/else forms are further off.
+  if/else forms are further off. The original sets r11 before the mode loads; `trans` declared before `status`, an
+  `if (== && ==) trans = 0`, a nested `trans = 0; if (!=) trans = 1`, a `same` local, swapped operands and
+  `mode - mode == 0` stay at 6 or more.
+- io_close_ocb (08236ec0, C in out/wip/h3c): 5 halfwords. The original loads
+  `mov #4,r5` before computing `&extra->flags` into r9 for `atomic_set(&extra->flags, EVENT_SIGHUP)`; ours computes r9
+  first. The pty peer is `(dev->flags & NOTTY) ? dev->extra : dev` (with the `extra` local it becomes a conditional
+  move), `cnt++` keeps the `mov #1` out of a `movt`, and each `extra` is block-scoped (r13, then r10). A static inline
+  event helper, casts, a literal 4 and an `unsigned *` local for the flags address do not move the `mov #4`.
 - tti_canon (082395a0, C in out/wip/h3c): logic is right; the original keeps dev in r10/nbytes in r9 (ours r9/r13) and
   keeps the two `*done = 1; goto out` blocks (cbuf non-empty, tti_edit non-zero) separate where ours cross-jumps them;
   else/goto/return and min forms tried.
@@ -962,7 +969,9 @@ noted. Halfword and line counts are the size of the difference.
   180 halfwords differ)
 - pstore_save_state (08239a80, io-char, C in out/wip/h3c): logic and strings match; the original keeps dev in r10, the
   split `dev + 0x1fc` power base in r9 (used from the first pschar test on) and n in r8, ours tests pschar through
-  `@(r0,r9)` with 0x218 and allocates dev r9, base r8, n r10
+  `@(r0,r9)` with 0x218 and allocates dev r9, base r8, n r10. The original also passes the incoming r4 to
+  pstore_get without a `mov`. `ps` locals (assigned or in the test), a `TTYPOWER *` local, `!` tests and the
+  early-return second block that matched pstore_restore_state stay at 148 or more of 176
 - btpc_portEvent (0820dc7c, C in out/wip/h3c; btser_portEvent 0820c600 and crdser_portEvent 0821264c are the same code
   with sniff setup): control flow and case layout match; the original holds ev/s/dev/info in r11/r12/r9/r10, ours
   s/dev/info in r10/r12/r9, and all declaration orders and block-scoped locals give the same 74 of 184 halfwords

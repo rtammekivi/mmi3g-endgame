@@ -1254,6 +1254,11 @@ the old-SDK one (test-dev-nvram, ipc-test).
      strings that ascend in `.rodata` while the table in `.data` points at them in descending order are one `const
      char *t[] = { ... }` written in the table's order, not named arrays. An array whose strings sit between two
      literals of one function is a block-local `static` inside it.
+   - A function's own literals follow expansion order: a string that sits first in `.rodata` but whose call is
+     laid out second is the `then` arm of an `if (x == 0) { A } else { B; return }` (pstore_restore_state).
+   - CSE shares a `dev + 0x1fc` base through a fall-through test into the next block (`@(28,r8)` for a later
+     `dev->power.pschar`); an early `if (!(flags & F)) return 0;` instead of `if (flags & F) { ... }` and a
+     `(ps = dev->power.pschar) == NULL || (hdl = ps->hdl) == NULL` test give the `@(r0,rN)` loads the original has.
    - `return x;` inside a loop is moved out of the loop only when an earlier barrier exists: early `return`s
      before the loop give one. A found-return that stays inline (`bf next; ...; bra exit`) means the guard is
      `if (a && b && c) { loop }` with one `return` after it.
