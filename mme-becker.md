@@ -259,7 +259,7 @@ cobjects. "N/M off" counts differing halfwords of the function's M.
   do; `info` is spilled in the original and in r13 in ours; both lock-error logs share their tail from the format
   push (ours only from the register loads); and `&args[k].value` comes from the hoisted array address plus an
   offset in the original.
-- msx_find (FUN_08184960, 1 off) and explore_get (181 off); `src/mme-becker/near/explore_get.c` is the whole
+- msx_find (FUN_08184960, 1 off); `src/mme-becker/near/msx_find.c` is the whole
   TU (its explore_session_add is the committed `explore_session_add.c`). msx_find: two `do { } while (0)` around
   the final `MME_VLOG` give `path` the priority over `i` (r9/r10). Left: the original copies bestrate from best
   (`mov r12,r13`), ours loads `#0`. Every init that cse can see as 0 gives `#0`: statement forms, `(unsigned)best`,
@@ -276,10 +276,6 @@ cobjects. "N/M off" counts differing halfwords of the function's M.
   needs it unknown. `do { best = NULL; } while (0); bestrate = (unsigned)best; i = 0; best = NULL;` (or `for (i =
   0, best = NULL; ...)`) gives the test r12, but combine then folds the copy into `mov #0` (3 off); `i =
   (unsigned)best` or `i = bestrate` (copies, so the test is not folded) are 51 off.
-  explore_get (appends to `explore_session.c`, 188 off): register permutation only (db r12, replysize/len r9, s r10,
-  size r13; ours s r9, len r10, size r12, db r13); it needs a separate `np` for realloc, `len = strlen(s->path)`
-  before need, and `open64`. The log forms, the min-of-sizes forms, `int` sizes, declaration orders and an
-  `if ((s = ...) == NULL)` do not move it; global allocates s (30 refs) before len, the original the other way.
 
 ### mmpl, ms, pathmonitor, sync
 
