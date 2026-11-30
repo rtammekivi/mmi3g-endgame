@@ -1603,24 +1603,11 @@ noted. Halfword and line counts are the size of the difference.
   r11 and fills the `bf.s` slot with it. Everything else matches (names/values/ids declared before the `flag[8] =
   ""` array, the BoolToStr failure arm first). `== 1 || == 2`, `<= 1`, a `switch`, and `int`/`unsigned char`/
   `unsigned short` storage types tried.
-- MotHfp15_Process (081960fc, not started): Iphone_Process plus the `d->urc = handler` store of Hfp10_Process, but
-  the Poll phase keeps the `d` copy in r8 from before `GPhoneTask_GetCurrent` and the `id` zero in r11, and its
-  HandleReq phase differs from the first `MapLookup` call on. The larger Process functions of AC75 (0816ec04), SieHfp
-  (0818af50), Mds (0817ca1c), Ecall (081a11bc), Psc (0818778c) and Hfp15 (0818dbfc) share the three phases with
-  more request and line handling.
 - VCardDyn_GcfMsgMgr_Call_OpenCB (0809b78c, sVCardDyn_Open inlined, C in out/wip/pss-mid19): two spots. Case 7's
   `flags & 0x100` test is `mov.w #0x100; tst` in the original, ours folds it into `shlr8; and #1` (`!= 0`,
   `== 0x100`, `> 0`, `!!`, `?:`, `(int)` casts all fold the same); and case 6's success arm puts the `ret = 1`
   store in the `bra` slot (to the loop test at ba82), ours fills it with the `tst`. The rest matches with the
   zero stores and case 4's `isClient` read through a local `struct VCardDynRecv *r = &m->recv` (sched2 then keeps
   them behind the `flags` stores), case 6 before case 5, and every state set after its call.
-- AC75_Process (0816ec04, C in out/wip/pss-proc2): 7 halfwords, all in the second channel's poll. Its
-  `GPhoneSrv_SendData(d->srv, 15, &ping, 14)` loads `d->srv` last, in the `jsr` delay slot; ours loads it first
-  and fills the slot with the `ping` store (the first channel's identical block matches, loading `d->srv` from
-  the outer `d` copy). Needed so far: slot checks written out in HandleReq with one shared `fn` (helpers keep
-  `&d->req` in a register and `fn` in r3), both channel polls in one inline with shared `job`/`ping`, the task3
-  poll an inline called from it, an enum-cast switch, an `int` `req.arg`, line/len assigned in the order
-  line, line2, len, len2 and an int-returning AC75_HandleLine. Statement orders, `++`, array fields and
-  ping/srv/retries types (int `srv` and `ping` too: not an alias conflict) tried.
 - The larger Process functions of Mds (0817ca1c) and Psc (0818778c) (not started): the three phases of
   Hfp10_Process with more request and line handling.

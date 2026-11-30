@@ -3473,7 +3473,9 @@ section 5 hold the earlier ones.
   everything (a request's parameters as a union in `struct GPhoneReq`), a pointer field and a pointer local of the
   same type (`void *srv`, `void *ptr`) conflict with each other. Where the original still loads the argument
   before such a store, the store is inside the argument list: `SendData(d->srv, 10, (ptr = text, &ptr), n)`
-  (Ecall_Process).
+  (Ecall_Process). A scalar local at a fixed frame offset (`@(20,r14)`) never conflicts with a struct field
+  under `-fstrict-aliasing` (`fixed_scalar_and_varying_struct_p`); an array local (`void *ping[1]`) of the
+  field's type does (AC75_Process).
 
 ### QNX GCC 2.95 `-O1` (QNX MME code: mme-becker, iofs-pfs)
 
