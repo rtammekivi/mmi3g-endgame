@@ -3729,6 +3729,17 @@ section 5 hold the earlier ones.
   site was a plain `mme_log` call. The same function's spilled `ret = NULL` stored from the loop counter's register
   (`mov #0,r8; mov.l r8,@(4,r14)`) is reload inheriting a 0 already in a register: `unsigned i = 0;` declared before
   `ret = NULL`, with `for (; i < n; i++)` (explore_session_add).
+- An error block inside a loop (`log; cleanup; return 6;`) that the original keeps inline, while other loop exits
+  (`close; return 5;`) sit as 32-byte aligned stubs after the last barrier, has its log in `MME_LOG`: the null loop's
+  LOOP_BEG note stops loop.c's backward scan, so the block is not moved out. The same wrapper pops the call's
+  arguments at once (`add #4,r15` right after the `jsr`). A divisor or multiplier kept in a register for both the
+  `__udivsi3_i4` argument and the `mul.l` of a `%` (`mov r7,r5` from a pool constant loaded once) is the expression
+  inside a `do { } while (0)` log macro (`MME_VLOG`): `preserve_subexpressions_p` forces expensive constants into
+  pseudos there. A call result tested straight in `r0` (`tst r0,r0`, then `mov.l r0,@(4,r15)`) where ours copies it
+  to another register is a separate variable per call site; one shared `rc` conflicts with `r0` somewhere and moves.
+  A constant held in a callee-saved register from the entry and passed once (`mov #3,r11` ... `mov r11,r5`) is a
+  variable assigned again later (the open mask, then the disk type), since a set-once constant is substituted
+  (dvdifo_updateMediastoreMetaData).
 
 ### GCC 3.3.5 `-frename-registers` (io-media-nvidia)
 
