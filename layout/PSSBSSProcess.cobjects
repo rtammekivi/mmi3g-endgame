@@ -334,6 +334,7 @@
 08073810 src/PSSBSSProcess/sOA_OICmplx_DeleteEqual_SysCallCB.c
 0807397c src/PSSBSSProcess/sOA_OICmplx_DeleteEqual_SysCallResp.c
 08073a44 src/PSSBSSProcess/sOA_OICmplx_DeleteEqual_GcfMsgMgrCB.c
+08073af4 src/PSSBSSProcess/ObjectAccessCore_CmplxType_GetAll.c
 08073e2c src/PSSBSSProcess/ObjectAccessCore_CmplxType_GetFields.c
 08073e9c src/PSSBSSProcess/ObjectAccessCore_DevGroup_GetCount.c
 08074134 src/PSSBSSProcess/ObjectAccessCore_DevGroup_GetIDs.c
@@ -345,7 +346,15 @@
 080749dc src/PSSBSSProcess/ObjectAccessCore_Device_DeleteAll.c
 08074aa0 src/PSSBSSProcess/ObjectAccessCore_Device_IsExisting.c
 08074b0c src/PSSBSSProcess/ObjectAccessCore_Device_Delete.c
+08074bd0 src/PSSBSSProcess/ObjectAccessCore_DevProp_GetCount.c
+08074d08 src/PSSBSSProcess/ObjectAccessCore_DevProp_GetIDs.c
 08074df4 src/PSSBSSProcess/ObjectAccessCore_DevProp_Set.c
+08075688 src/PSSBSSProcess/ObjectAccessCore_DevProp_Get.c
+080757e4 src/PSSBSSProcess/ObjectAccessCore_Object_GetCount.c
+08075b54 src/PSSBSSProcess/ObjectAccessCore_Object_GetIDs.c
+08075c50 src/PSSBSSProcess/ObjectAccessCore_Object_SetHashcode.c
+08075d94 src/PSSBSSProcess/ObjectAccessCore_Object_Get.c
+08075f10 src/PSSBSSProcess/ObjectAccessCore_Object_GetMinTimestamp.c
 08076058 src/PSSBSSProcess/ObjectAccessCore_Object_IsExisting.c
 080760c4 src/PSSBSSProcess/ObjectAccessCore_Object_Delete.c
 08076188 src/PSSBSSProcess/ObjectAccessCore_Object_SectionCalcOfHashcode.c
