@@ -150,13 +150,21 @@ cobjects. "N/M off" counts differing halfwords of the function's M.
   in r10, j in r9 and spills n, step, trk, curtype, offs, tstart, tend and pos (0x728-0x744); ours gives those
   registers and spills the counter, so curtype lands at +44 instead of +56 and every slot after it shifts. Separate
   counters for the pack and track loops (1614 to 1451 off) did not change which pseudos get spilled.
-- gracenote_extractdata (081200c0, 75/1552 off, own TU with `.rodata=081fa21c`): spill slots follow declaration order
-  (albumid, genreid, year, i, start, length, trk, stamp, composer, opus, soloist, ensemble); one `artistid` variable
-  serves both `lookupField(0, ...)` calls; `else if (artist[0] != ';')` puts the `;`-first case out of line. Left: the
-  reload registers for the `title = 0` / `artist = 0` stores through the spilled pointers are one round-robin step
-  behind (spill_regs [0,1,2,3]), and `p` (the `strpbrk` result) gets r10 instead of r9 because the locally allocated
-  composer/ensemble ids (r12, r10) are in `regs_used_so_far`. Setting the ids to 1 in the else path or before the
-  `if`, separate p/q and moving `n`'s declaration had no effect.
+- gracenote_extractdata (081200c0, 24/1552 off, `src/mme-becker/near/gracenote_extractdata.c`, own TU with
+  `.rodata=081fa21c`): spill slots follow declaration order (albumid, genreid, year, i, start, length, trk, stamp,
+  composer, opus, soloist, ensemble); one `artistid` variable serves both `lookupField(0, ...)` calls; `else if
+  (artist[0] != ';')` puts the `;`-first case out of line. Both in-loop failures are written out
+  (`mmpl_audiocd_updatefilecnt(...); return -1;`): reload allocates one register for the copy that jump2 then
+  crossjumps away, which fixes the round-robin step of the later reloads; the end is `if (updatefilecnt(...) < 0)
+  return -1; return 1;`. `updatetrk` takes `(struct cd_metadata){ year, albumid, genreid, artistid, ... }`, and the
+  classical call's soloist id is a `uint64_t none = 1` set at the top (a global pseudo without a register, so reload
+  rematerialises it in r0:r1; a literal 1 is a local pseudo in r1:r2). Left: `p` (the `strpbrk` result) gets r10
+  instead of r9. Global alloc's pass 0 takes the first non-conflicting register in `regs_used_so_far`; the locally
+  allocated ids put r8, r10 and r12 there (local-alloc marks only the first word of a DImode pseudo) and r8 conflicts
+  with `n`. The original needs r9 in that set or r10/r12 out of it, i.e. the composer/ensemble ids not local. Setting
+  them to 1 at the top, before the `if` or in the else path (cse folds them, flow deletes the dead sets), splitting p
+  into two or three variables, and the lookups inside the compound literal (frame changes) did not do it; the ids
+  passed in the else path become global but emit their init moves.
 
 ### mss, fs, browse, explore
 
