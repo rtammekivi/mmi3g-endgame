@@ -307,6 +307,7 @@
 080a8f80 src/io-media-nvidia/cd_dev_name.c
 080aa440 src/io-media-nvidia/cd_passthru.c
 080abf20 src/io-media-nvidia/nv_phys_buf.c
+080ac2e0 src/io-media-nvidia/rc_impl_dtor.cc .gcc_except_table=0837aa80
 080ac560 src/io-media-nvidia/rc_release.c
 080ac640 src/io-media-nvidia/rect16_insert_aux.cc .gcc_except_table=0837aba0
 080ac920 src/io-media-nvidia/rect16_ucopy.cc
