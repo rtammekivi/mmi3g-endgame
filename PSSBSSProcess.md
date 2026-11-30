@@ -266,6 +266,10 @@ noted. Halfword and line counts are the size of the difference.
 - smlc_BuildChal (080d8b74, C in out/wip): the original spills the `code == 1225` flag (reused by the switch) to a
   frame slot and keeps `size` in r10; ours keeps both flags in registers, which shifts every register after it.
   Named flag variables and all declaration orders tried.
+- smlc_ItemStatus (080d92d0, C in out/wip/pss-high11, 2 halfwords): only the `extu.w` of the locUri length for
+  bt_memcpy, which the original schedules after the `uri.data` store and ours before it. `int`/`unsigned`
+  length parameters, the length store before or after the copy, `it->uri.len` as the argument, a pointer local
+  and an asm use of `uri.data` tried.
 - sml_B64Decode (080d8738, 8 halfwords, C in out/wip): the original holds `in` in r0 before copying it to r8, and
   the final `out->len = p - out->data` has `data` in r1 and `&out->len` in r2 (ours the reverse). The quad store
   needs a `q = st->q` set inside the loop and the decode through `st->q`. Length casts, loop forms and declaration

@@ -2044,7 +2044,23 @@ section 5 hold the earlier ones.
 - More 3.4.4 flag shapes: `if (x != 0) return 1; return 0;` gives `tst`/`subc r0,r0`/`add #1`, where
   `return x != 0;` gives `mov #-1`/`negc`; `(f & 0x80) ? 1 : (f & 4) ? 0 : 1` gives `mov #1` in a delay slot
   plus `tst`/`movt`, where `||` or a single ternary branches. `if (x == y) r = 0;` with `r` already 1 gives
-  `subc`/`not`/`and #1`.
+  `subc`/`not`/`and #1` (`if (n + 6 >= max) ret = 0;` in opp_handleRx, where `ret = n + 6 < max` gives `movt`).
+  The same holds for a compare against a constant: an if/else returning 0/1 (`if (f() == 2) return 0; return
+  1;`, usually an inlined helper) gives `mov r1,rX; subc r1,rX; add #1`, while `f() != 2` gives `mov #-1`/`negc`.
+- A copy of a parameter in a call-clobbered register (`mov r8,r5`, `mov r0,r6` in a delay slot) that only one
+  block uses, next to the callee-saved copy the rest of the function uses, is the parameter of a `static`
+  helper inlined there: smlc_ItemSend's overflow block is `return smlc_ItemSplit(item, size);`, and a
+  callee-saved `ev + 4` set up in the prologue is `struct x *d = &ev->u;` handed to inlined helpers
+  (opp_handleRx). A helper that returns a flag through one `ret` with if/else arms keeps `ret` in a register
+  where early `return`s give constants.
+- `char buf[N] = "";` emits its own `""` in `.rodata`; when the original loads the byte from a shared literal,
+  write `buf[0] = empty[0]; memset(buf + 1, 0, N - 1);` with `empty` the firmware's `""` and assign the locals
+  initialised in the same declaration list after the memset (GPhoneCops_Parse).
+- After `if (x != p) fail;` cse may replace a later `p` with the register holding `x` (`cmp/eq r2,r1` for
+  `y != p`). Writing `p != x` swaps the compare operands instead; an empty `__asm__ ("" : : "r" (p));` between
+  the two tests keeps `p` (obex_srvAccept).
+- A spilled variable reloaded where the source has a constant 0 (a call's zero argument, `rx->data = 0`, a
+  string terminator) is cse replacing the constant with a variable known to be 0, not a use of that variable.
 - A constant stored after `if (f() == true)` that the firmware loads fresh (`mov #1` for a guard byte) while ours
   reuses the call result is cse's jump equivalence (`f() == 1` on the fall-through, narrowed to `subreg:QI`) still
   live on the path. A ternary between them (`n = a > b ? b : a;`) ends the cse block at its join label, where
