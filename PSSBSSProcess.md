@@ -1536,3 +1536,23 @@ noted. Halfword and line counts are the size of the difference.
   the `t` copy out of the prologue), `< 0` → `return 3` after `_dss_io_ctl`, the event local in the case 9 block, and
   `a = c->a` before the `x40` store. Statement orders for case 0, `x20 = 2` inside the helper, a helper on `r` and
   splitting the helper around the inner switch tried.
+- smlc_LoadItems (080d9ce8, C in out/wip/pss-mid16 with its `smlc.h`, 2 halfwords): needs `sess` at 0x38 as the
+  item list type (a union with another pointer type there blocks hoisting the list loads) and the inline node list at
+  `op + 0x18`. The two loops never advance (the original's bug); the link loop matches only as
+  `if (smlc.sess->next->next) for (p++; smlc.sess->next; p = p->next) p->next = p + 1;`. Left: the original copies the
+  malloc result into r2 for the `node.next` store and keeps `p` in r9, and in the default arm addresses `p->len` from
+  `p` (`mov r9,r2; add #32`), not from the `&p->type` register. A separate malloc local, `p = q` copies, `if`/`else`
+  for the switch and casts on the `len` store tried.
+- sml_TransportEvent (080b3794, C in out/wip/pss-mid16, ~200 halfwords): a `void *p` parameter with `s = p` declared
+  after the event local gives the prologue's two copies of `s` (r8, r11). Left: case 4 indexes the target table with
+  a zero register (`mov #0,r3`, then `shld` by 4) for `targets[0]` and keeps that block before the case. A loop over
+  the transports, an `int i = 0`, and storing `tgt` first tried.
+- sml_SetCredData (080d84d8, C in out/wip/pss-mid16 as a tail for `sml_auth.c`, ~49 ops): the basic-auth arm returns
+  through r1 (`ret` copied to r0 at one exit) while the md5 and plain arms set r0 directly, and keeps the malloc
+  result in r0 for `out.data`. A `ret` variable, a static (inline) helper for the basic arm and store orders tried.
+- smltObex_Event (080b4154, C in out/wip/pss-mid16, 51 halfwords): the OBEX client callback (`ev->obex - 52` is the
+  transport). Matching shape: case order 1, 7, 6, 2 (`down:`), 5, 3, 4, 8, an `r` variable with `if (r != 2)
+  smlt_Next(t)` after the switch, and case 4's else arm as `if (ev->rsp != 0x80) smlt_Next(t)`. Left: ours
+  cross-jumps the case 8 `sub == 3` sibcall epilogue into the `smlt_Next` one (a `bra`), the original keeps both. A
+  `switch (ev->sub)`, `if (r == 2) return`, int return types for the callees and different `obex` address forms
+  tried.
