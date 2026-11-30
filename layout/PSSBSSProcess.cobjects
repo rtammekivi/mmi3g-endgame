@@ -4307,6 +4307,7 @@
 081dd0ec src/PSSBSSProcess/bths_init.c
 081dd250 src/PSSBSSProcess/bths_open.c
 081dd2d0 src/PSSBSSProcess/bths_close.c
+081dd320 src/PSSBSSProcess/bths_write.c
 081dd550 src/PSSBSSProcess/bthsctrl_open.c
 081dd5bc src/PSSBSSProcess/bthsctrl_close.c
 081dd608 src/PSSBSSProcess/bthsctrl_notify.c
