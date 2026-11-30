@@ -324,6 +324,7 @@
 0806bab4 src/PSSBSSProcess/sOA_Compress_SysCallCB.c
 0806bbd0 src/PSSBSSProcess/sOA_Compress_SysCallResp.c
 0806bc98 src/PSSBSSProcess/sOA_Compress_GcfMsgMgrCB.c
+0806bd44 src/PSSBSSProcess/ObjectAccess_Open.c
 0806c05c src/PSSBSSProcess/sOA_Open_GcfMsgMgrCB.c
 0806c108 src/PSSBSSProcess/sOA_Startup_Evnt.c
 0806c200 src/PSSBSSProcess/sOA_RegisterEvents_SysCallCB.c
