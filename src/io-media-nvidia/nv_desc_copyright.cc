@@ -23,6 +23,25 @@ struct NvDescCopyright {
     std::vector<unsigned char> info;
 };
 
+struct CNvDescriptorListener {
+    virtual void l0();
+    virtual void l1();
+    virtual void l2();
+    virtual void l3();
+    virtual void l4();
+    virtual void l5();
+    virtual void l6();
+    virtual void l7();
+    virtual void l8();
+    virtual void l9();
+    virtual void l10();
+    virtual int OnCopyright(NvDescCopyright *i);
+};
+
+struct CNvDescriptorParser;
+
+typedef int (CNvDescriptorParser::*ft_dp_handler)(CNvDescriptor *d);
+
 struct CNvDescriptorParser {
     virtual void v0();
     virtual void v1();
@@ -43,6 +62,9 @@ struct CNvDescriptorParser {
     virtual void v16();
     virtual void v17();
     virtual int ParseCopyright(CNvDescriptor *d, NvDescCopyright *i);
+    int OnCopyright(CNvDescriptor *d) __asm__("FUN_081b2940");
+    ft_dp_handler table[256];
+    CNvDescriptorListener *listener;
 };
 
 int CNvDescriptorParser::ParseCopyright(CNvDescriptor *d, NvDescCopyright *i)
@@ -57,6 +79,17 @@ int CNvDescriptorParser::ParseCopyright(CNvDescriptor *d, NvDescCopyright *i)
     for (unsigned k = 6; k < len; k++)
         i->info.push_back(p[k]);
     return 0;
+}
+
+int CNvDescriptorParser::OnCopyright(CNvDescriptor *const d)
+{
+    NvDescCopyright info;
+    info.id = 0;
+    int r = ParseCopyright(d, &info);
+
+    if (listener)
+        listener->OnCopyright(&info);
+    return r;
 }
 
 __asm__(".set _ZN12CNvBitReaderC1EPKhj, FUN_08231840\n"

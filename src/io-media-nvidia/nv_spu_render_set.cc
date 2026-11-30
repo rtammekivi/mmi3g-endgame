@@ -56,7 +56,7 @@ struct ge_render_tail {
 void ge_free(void *p) __asm__("FUN_0816ff20");
 void ge_render_fini(ge_render *r) __asm__("FUN_0825a860");
 void ge_mutex_unlock(int m) __asm__("FUN_0824bba0");
-void ge_render_area(void *r, int a, struct ge_rect *rect) __asm__("FUN_0825a2e0");
+int ge_render_area(void *r, int a, struct ge_rect *rect) __asm__("FUN_0825a2e0");
 
 int ge_render_stop(ge_render *r) __asm__("FUN_081f0000");
 int ge_render_stop(ge_render *r)
@@ -79,4 +79,21 @@ int ge_render_get34484(ge_render_tail *r) __asm__("FUN_081f0040");
 int ge_render_get34484(ge_render_tail *r)
 {
     return r->x34484;
+}
+
+struct ge_rect {
+    int x, y, w, h;
+};
+
+struct ge_area {
+    char pad0[16];
+    ge_rect rect;
+};
+
+int ge_render_set_area(ge_area *r, int a, ge_rect *rect) __asm__("FUN_081f0060");
+int ge_render_set_area(ge_area *r, int a, ge_rect *rect)
+{
+    r->rect = *rect;
+    ge_render_area(r, a, rect);
+    return 0;
 }
