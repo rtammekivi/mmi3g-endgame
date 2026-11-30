@@ -169,6 +169,8 @@ cobjects. "N/M off" counts differing halfwords of the function's M.
   checks (it lives in `r5:r6`) and `MME_VLOG` for the "too many items" log.
   Taking `&res`/`&flags` before their inits (`(void)&flags;`, all inits as statements) changes nothing: SH's
   `prepare_move_operands` puts any constant stored to memory into a pseudo, and local-alloc allocates it.
+  A set-once `uint64_t none = 0` as the source of the inits (the trick of none_updateMediastoreMetaData) is
+  block-local here, so local-alloc gives it r3:r4 (152 off).
 - folder_trim (FUN_08171dc0, 168/3120 halfwords off, `src/mme-becker/near/folder_trim.c`, own TU with
   `.rodata=08201020` and a cobjects line before 08173620; `bfs_trim_folder` in `mss_bfsrecurse_folder_trim.c` calls
   it): everything from the `statvfs64` to the "unchanged" log matches (signed `i`/`count`, `fdone = 0;` etc. one per
@@ -226,6 +228,8 @@ cobjects. "N/M off" counts differing halfwords of the function's M.
   `bra` (338 off). `volatile done` gives `negc`; if/else into an `rc`, `?:` with typed constants, `!!`, `&& 1`
   and `d == NULL && done` fold or change the frame. A separate `size_t sz`/`_Uintptrt` statement for the
   `_DEXTRA_NEXT` sum breaks the loop's registers much more.
+  An own `_DEXTRA_NEXT` with `(d_datalen + sizeof(struct dirent_extra))` grouped, cast to `int` or `unsigned`, or
+  added to a `char *`, still combines to `+ 15` (54 off each).
 - browse_path (08180340, between `browse.c` and `browse_getbid.c`; `src/mme-becker/near/browse_path.c` is the whole TU 0817f820-08181020):
   the token loop is `if (rc == 1) bid = newbid; else if (rc == 0) { insert } else { log 538; goto out; }`, which
   puts the insert before the 538 log. With `volatile parent` it is 40 off: path and rc swap registers (original rc
@@ -293,6 +297,9 @@ cobjects. "N/M off" counts differing halfwords of the function's M.
   an inline function returning 1, `done = 1; failed = 1;` in case 8 or case 8 falling into case 5. The
   original's `mov #1,r1` plus index form looks like a reload of a register source (a pseudo equal to 1), not of
   the constant: sh.h's `LEGITIMIZE_RELOAD_ADDRESS` splits every SImode `r14+const` address it sees.
+  A reload trace confirms it: ours is `(set (reg done) (const_int 1))` with done spilled, reloaded as base
+  `r14+0x103c` in r3 plus the 1 in r0. A set-once `int one = 1` for case 5 (or for every `done`/`failed` store)
+  is substituted back (unchanged), or worse when it takes a register.
 - mediacopier (081c26c0, 1943/3056 off, `src/mme-becker/near/mediacopier_loop.c`): the copy-queue thread, to be appended
   to `mediacopier_thread.c` after `_get_dest_fid`. A first full draft from the decompile; the control flow and
   calls are in place but not yet ordered like the original. Known: the frame is 0x53e4 (ours 4 bytes more), the
