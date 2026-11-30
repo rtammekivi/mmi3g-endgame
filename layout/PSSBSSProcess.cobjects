@@ -549,6 +549,7 @@
 08084220 src/PSSBSSProcess/sDD_PhoneGetPhonebooks_respDataDecompFunc.c
 0808437c src/PSSBSSProcess/DD_PhoneReadPhonebookEntry_Call.c
 08084510 src/PSSBSSProcess/sDD_PhoneReadPhonebookEntry_callDataComposeFunc.c
+0808459c src/PSSBSSProcess/sDD_PhoneReadPhonebookEntry_respDataDecompFunc.c
 080847e4 src/PSSBSSProcess/DD_PhoneGetSimStateV2_Call.c
 0808490c src/PSSBSSProcess/sDD_PhoneGetSimStateV2_respDataDecompFunc.c
 0808499c src/PSSBSSProcess/DD_PhoneGetLockStateV2_Call.c
