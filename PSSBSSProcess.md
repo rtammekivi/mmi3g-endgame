@@ -113,6 +113,13 @@ noted. Halfword and line counts are the size of the difference.
   condition order and forms don't change it.
 - sOA_OICmplx_Add_SysCallCB (0807162c, C in out/wip/l4): 11 halfwords; `call` and the `&sc->fields` base swap r10/r11.
   A `void *` call parameter and a `fields` local don't change it.
+- PB_GcfMsgMgr_FinishBgDlCB (08055ab8, C in out/wip/pss-low7, with sPhonebook_BackgroundDownloadFinished inlined):
+  11 halfwords; `ctx` and the `&pb->a[i]` base swap r11/r12 (priorities 0.159 against 0.156 in `-dl`). Block forms,
+  a `pb` local, pointer parameters for the inline, a `const` parameter and empty `asm` uses tried.
+- VCard_GcfMsgMgr_Call_RecvAcceptCB (0804e000, C in out/wip/pss-low7, sVCard_Action_RecvAccept inlined): the original
+  tests `state & 1` as `mov r8,r0; mov.l @(r0,r1),r1; and r2,r1` with `mov #1,r2` where ours uses `and #1,r0`, and
+  sets the accept bit from `mov r11,r0; cmp/eq #1,r0; subc r11,r0; and #1,r0` (ours `movt`). Bit fields, a
+  helper inline for the state test, the test inside the action inline and boolean spellings tried.
 - nulldrv object (080aeaa4-080aebc6, C in out/wip/nulldrv.c): GetOps and the five Deinit..Abort functions match;
   Init (080aeae8, 17 halfwords) copies `d` to r2 before the null test and stores `self` through r2, the same copy as
   sOA_Ready_Event. A `p = d` local, a `&d->self` pointer, `if (p == 0)`, a `ret` variable and `p->self = p` all fold
