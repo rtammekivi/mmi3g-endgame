@@ -1847,9 +1847,17 @@
 082883e0 src/io-media-nvidia/nv_pred4_horizontal_up.cc
 082884c0 src/io-media-nvidia/nv_pred16.cc
 08288f80 src/io-media-nvidia/nv_weighted_pred.cc
+08289340 src/io-media-nvidia/nv_qpel_pel.cc
+08289380 src/io-media-nvidia/nv_mc_copy.cc
+08289500 src/io-media-nvidia/nv_qpel_tap.cc
 08289dc0 src/io-media-nvidia/nv_qpel_avg_h2.cc
+08289e20 src/io-media-nvidia/nv_qpel_hv_right.cc
+0828a0e0 src/io-media-nvidia/nv_qpel_v.cc
 0828a240 src/io-media-nvidia/nv_qpel_avg.cc
+0828a340 src/io-media-nvidia/nv_qpel_avg_v3.cc
+0828a4a0 src/io-media-nvidia/nv_qpel_hv_down.cc
 0828a740 src/io-media-nvidia/nv_qpel_avg_v2.cc
+0828a7a0 src/io-media-nvidia/nv_qpel_hv_diag.cc
 0828b060 src/io-media-nvidia/nv_weighted_pred16.cc
 0828b320 src/io-media-nvidia/nv_uop_video.cc
 0828d7e0 src/io-media-nvidia/nv_uop_base.cc
