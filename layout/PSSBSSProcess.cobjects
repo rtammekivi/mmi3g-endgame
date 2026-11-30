@@ -444,8 +444,10 @@
 0807c3c0 src/PSSBSSProcess/DD_IsCallState.c
 0807cf84 src/PSSBSSProcess/sDeviceData_DevicePropertyAdd.c
 0807d03c src/PSSBSSProcess/DD_GcfMsgMgr_Event_SuppServiceCB.c
+0807df6c src/PSSBSSProcess/DD_GcfMsgMgr_Event_SimServiceEventCB.c
 0807e090 src/PSSBSSProcess/DeviceData_GetFlowControl.c
 0807f160 src/PSSBSSProcess/sDeviceData_FlowControl.c
+0807f818 src/PSSBSSProcess/sDeviceData_CalculataContactsAvailable.c
 0807f910 src/PSSBSSProcess/DeviceData_EvtObjectAccessOpenedCB.c
 0807f9b8 src/PSSBSSProcess/DeviceData_EvtObjectAccessSimuCSOpenedCB.c
 0807fa68 src/PSSBSSProcess/DD_GcfMsgMgr_Call_AuthenticateCB.c
@@ -630,6 +632,7 @@
 08094de4 src/PSSBSSProcess/SMS_EvtObjectAccessOpenedCB.c
 08094e8c src/PSSBSSProcess/SMS_GcfMsgMgr_Event_PhoneSMSMemStateCB.c
 08094efc src/PSSBSSProcess/sSMS_CreateSysCallName.c
+08094fbc src/PSSBSSProcess/SMS_PhoneSMSReadStorages_Call.c
 080953d0 src/PSSBSSProcess/SMS_PhoneSMSReadProperty_Call.c
 08095578 src/PSSBSSProcess/sSMS_PhoneSMSReadProperty_callDataComposeFunc.c
 080955d0 src/PSSBSSProcess/sSMS_PhoneSMSReadProperty_respDataDecompFunc.c
@@ -801,8 +804,10 @@
 080a6a4c src/PSSBSSProcess/MtagPlugin_CopyStr.c
 080a6aa0 src/PSSBSSProcess/MtagPlugin_Stop.c
 080a6f74 src/PSSBSSProcess/MtagPlugin_RemovePhonebook.c
+080a7074 src/PSSBSSProcess/MtagPlugin_CountEntries.c
 080a7c94 src/PSSBSSProcess/MergePlugin_Stop.c
 080a8294 src/PSSBSSProcess/MergePlugin_RemovePhonebook.c
+080a8394 src/PSSBSSProcess/MergePlugin_CountEntries.c
 080a8764 src/PSSBSSProcess/MergePlugin_AddPhonebook.c
 080a8aa0 src/PSSBSSProcess/MergePlugin_NormalizeNumber.c
 080aabc0 src/PSSBSSProcess/DataBase_AbortPluginExec.c
@@ -813,6 +818,7 @@
 080abc48 src/PSSBSSProcess/DataBase_StopPlugins.c
 080abd10 src/PSSBSSProcess/DataBase_Stop.c
 080abd4c src/PSSBSSProcess/DataBase_DeletePhonebookEntries.c
+080ac1b4 src/PSSBSSProcess/DataBase_CountPhonebookEntries.c
 080ae478 src/PSSBSSProcess/dconn_Open.c
 080ae4c0 src/PSSBSSProcess/dconn_Close.c
 080ae4f8 src/PSSBSSProcess/dproto_Init.c
@@ -844,6 +850,7 @@
 080b1e18 src/PSSBSSProcess/smlp_FindEntry.c
 080b1f8c src/PSSBSSProcess/smlp_Forward.c
 080b1fa8 src/PSSBSSProcess/smlp_Stop.c
+080b2084 src/PSSBSSProcess/smlp_ConvertValue.c
 080b2174 src/PSSBSSProcess/smlp_GetField.c
 080b2d94 src/PSSBSSProcess/sml_UIntToStr.c
 080b3140 src/PSSBSSProcess/sml_Free.c
