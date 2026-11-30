@@ -3911,6 +3911,11 @@ section 5 hold the earlier ones.
   equal but a reload register is one step off from a point on, a constant-initialised local before that point
   (`int (*exec)(...) = sql_exec;` called as `exec(...)`, `void *z = 0;` stored as `*pres = z`) adds the missing
   step without changing the instructions (mss_syncplaylists).
+- The reverse, a constant stack argument that the original loads into a local register (`mov #0,r1` after the
+  call's `add #-12,r15`, one register for two equal arguments) where ours reloads a loop-hoisted spilled
+  constant: the argument is a variable that loop.c cannot move because the loop sets it twice, assigned inside the
+  argument list so its load comes after the stack adjust (`f(path, dir, sig, 0, z = 0, z, 1)` plus a later `z =
+  ...;` in the loop body; `z = 0;` as its own statement loads before the adjust) (playlists_check_accurate).
 - A frame 4 bytes short with the spill slots otherwise in place, or two slots swapped: 2.95 gives spilled pseudos
   ascending slots in pseudo-number order, and a variable declared at the top of the function is numbered before
   every temporary, while one declared inside a branch is numbered when that branch is expanded. One function-wide

@@ -196,19 +196,6 @@ cobjects. "N/M off" counts differing halfwords of the function's M.
   loses the loop-invariant hoists (`&offset` spill, `r9 = 0x90`). `goto cancelled` into check 3 makes the loop
   invalid. Wrapping checks or the second `sql_exec` in `do { } while (0)` fixes c's register (any two wrappers) but
   moves every block out of line.
-- playlists_check_accurate (FUN_08170200, about 50/656 instructions off after alignment,
-  `src/mme-becker/near/playlists_check_accurate.c`, the first function of the unit 08170200-08170d60 (FUN_08170800 playlists_sync, not written yet, follows it) with
-  `.rodata=08200528`): what matched is the frame (res 108, id 112 and res2 120 get their slots as `&res`, `&id`, `&res2`
-  first appear; then the spills in declaration order and the loop-hoisted `&args[1]`, `&res2`, `&res2`), `hdl =
-  db->hdl` read at entry, `a = &args[1]` set before the loop with `args[1].idx` stored directly, `b = &args[2]` in the
-  loop, `a->value = limit` from an `int limit = 100` (its sign extension leaves the high-word 0 in r2 for
-  `b->value = offset`; a constant 100 or a zero-extended value emits a second `mov #0,r2`), `n < limit`, and the
-  UPDATE binding `&id`, not `&plid`, as the original does. Left: from the `sync_get_dir_signature` stack arguments on,
-  every reload register is one round-robin step ahead. loop.c hoists the inner loop's constant 1 (the stack argument,
-  matched with the UPDATE's `idx`/`type` 1, life 12, savings 2) and reload rematerializes it in r2; the original loads
-  it into r1 like a local pseudo. Its inner-loop `&res2` (life 23, savings 1) is hoisted, so the threshold alone cannot
-  keep the 1 in place. `int`/`char` flags, `do { } while (0)` around the UPDATE args or the call, while/do/goto inner
-  loops and single `-f` flags did not change it; explicit `void **` pointers for `&res2` move res2's slot before id.
 - populate_dirent_block (FUN_081719a0, 54/512 off, `src/mme-becker/near/populate_dirent_block.c`, `.rodata=08200fc0`
   after `folder_has_changed.c`): the fits/realloc branches each end in `memcpy; entries[i].name = p; p += len + 1`
   (crossjumped as in the original, and it spills len), and the rename loop is `for (j = 0; j < max; j++) { if

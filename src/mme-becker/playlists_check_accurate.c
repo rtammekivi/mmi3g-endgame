@@ -33,6 +33,7 @@ int playlists_check_accurate(struct sync_ctx *c, uint64_t id, char ms)
     int len;
     struct sql_arg *a;
     struct sql_arg *b;
+    uint64_t *z;
 
     args[0].idx = 1;
     args[0].type = 1;
@@ -88,8 +89,9 @@ args[1].idx = 2; a->type = 1; a->value = limit; a->len = 8; a->data = &args[1].v
                 free(path);
                 continue;
             }
-            e = sync_get_dir_signature(path, dir, sig, 0, 0, 0, 1);
+            e = sync_get_dir_signature(path, dir, sig, 0, z = 0, z, 1);
             closedir(dir);
+            z = (uint64_t *)dir;
             if (path)
                 free(path);
             if (strcmp(sig, signature) != 0) {
@@ -122,3 +124,6 @@ out:
         qdb_freeresult(res);
     return rc;
 }
+
+__asm__(".global s_08200810\n\t.set s_08200810, .LC8");
+__asm__(".global s_0820081c\n\t.set s_0820081c, .LC9");
