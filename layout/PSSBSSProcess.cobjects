@@ -767,6 +767,7 @@
 0809bcd0 src/PSSBSSProcess/VCardDyn_GcfMsgMgr_Event_BssOppServerPushAbortedCB.c
 0809bdd4 src/PSSBSSProcess/sVCardDyn_ToUpper.c
 0809be24 src/PSSBSSProcess/VCardDyn_GcfMsgMgr_Call_SetDevGroupCB.c
+0809bf78 src/PSSBSSProcess/VCardDyn_GcfMsgMgr_Call_GetAvailableStorageCB.c
 0809c200 src/PSSBSSProcess/sVCardDyn_ClearMsgQueue.c
 0809d1e4 src/PSSBSSProcess/VCardDyn_GcfMsgMgr_Call_SendCB.c
 0809d2e0 src/PSSBSSProcess/VCardDyn_GcfMsgMgr_Event_DADeviceDataCB.c
@@ -1020,9 +1021,12 @@
 080bb6d4 src/PSSBSSProcess/DataAccess_BssPBAPAbort_SendCall.c
 080bb7ec src/PSSBSSProcess/DataAccess_BssFBusReadCB.c
 080bb8fc src/PSSBSSProcess/DataAccess_BssFBusL2cReadCB.c
+080bb9f4 src/PSSBSSProcess/DataAccess_SendEvnt_OppInfo.c
 080bbbb4 src/PSSBSSProcess/DataAccess_SendEvnt_OppData.c
 080bbce8 src/PSSBSSProcess/DataAccess_OppWrite_Call.c
 080bbfe4 src/PSSBSSProcess/sDA_BssOppWrite_respDataDecompFunc.c
+080bc080 src/PSSBSSProcess/DataAccess_BssOppPush_SendCall.c
+080bc214 src/PSSBSSProcess/DataAccess_DeviceData_PDIPropertyEvent.c
 080bc64c src/PSSBSSProcess/sDA_StrToUpper.c
 080bd0e0 src/PSSBSSProcess/_dss_io_open.c
 080bd198 src/PSSBSSProcess/_dss_io_close.c
