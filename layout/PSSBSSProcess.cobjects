@@ -534,6 +534,7 @@
 0807ccac src/PSSBSSProcess/DD_GcfMsgMgr_Call_GetSupportedStoragesCB.c
 0807cf84 src/PSSBSSProcess/sDeviceData_DevicePropertyAdd.c
 0807d03c src/PSSBSSProcess/DD_GcfMsgMgr_Event_SuppServiceCB.c
+0807d314 src/PSSBSSProcess/sDeviceData_CheckObject.c
 0807df6c src/PSSBSSProcess/DD_GcfMsgMgr_Event_SimServiceEventCB.c
 0807e090 src/PSSBSSProcess/DeviceData_GetFlowControl.c
 0807f160 src/PSSBSSProcess/sDeviceData_FlowControl.c
