@@ -1287,6 +1287,7 @@
 081fede0 src/io-media-nvidia/nv_navctx_sub.cc
 081ffb20 src/io-media-nvidia/nv_navctx_resume.cc
 08200ba0 src/io-media-nvidia/nv_navctx_attr.cc
+08200e40 src/io-media-nvidia/nv_dsi_parse.cc .gcc_except_table=0837e364
 082010c0 src/io-media-nvidia/nv_navctx_query.cc
 08201e60 src/io-media-nvidia/nv_navctx_time.cc
 08202780 src/io-media-nvidia/nv_dec_track.cc
