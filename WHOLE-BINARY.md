@@ -2997,6 +2997,10 @@ section 5 hold the earlier ones.
   (s)[2] << 8 | (s)[3])`: the string indexes expand to separate constants that are combined in RTL, not folded.
   cse keeps the shared prefix (`NUM\0`) as a pseudo and builds `NUM4`/`NUM8` from it, so a slot holding `NUM\0`
   that is or-ed with `'8'` and stored back is that intermediate, not a variable (wma9_meta_build).
+- Identical exit blocks in two places (lock, store, unlock, `return 4`) that come out as two copies differing only
+  in which scratch register holds the callee address are not merged by crossjumping. If the original has one copy,
+  the source jumps to it: its position shows which site holds the code and which has the `goto`
+  (stream_reader_next_buffer).
 
 - io-media-nvidia's io-media core (attribute nodes, object registry, ctrlpnt/graph registration) is also 2.95 `-O1`,
   with a frame pointer: `n = i + 4 + (i >> 2)` shifts first and copies `i` last; `i + (i >> 2) + 4` and the other
