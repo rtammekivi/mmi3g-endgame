@@ -619,6 +619,8 @@ the old-SDK one (test-dev-nvram, ipc-test).
      `uartOpen`, `busy` in `r13`). The setting asm must not be volatile, or it blocks `sched2` like a barrier.
      The same `busy` fixes a callee-saved register pushed but never used with no extra frame slot (the MCtrl
      GCF compose/decompose callbacks); pin it with `register int busy asm ("r11");` when it lands one too high.
+     Try a typed copy of the parameter first (`struct Resp *resp = pData;`, null test on `pData`, the rest on
+     `resp`): the copy's pseudo takes the register and is folded away later (sPB_PhoneGetSimStateV2's decompose).
      A use at the join just before the epilogue is the first insn at the branch target, so `dbr` can't steal the
      epilogue's `add #N,r14` into a `bra` slot (a `nop` instead). Put the use inside the last condition instead:
      `else if (({ int r_ = f(...); asm volatile ("" : : "r" (busy)); r_; }) != 0)` or
@@ -2065,7 +2067,8 @@ section 5 hold the earlier ones.
   address and misses a wrong split; the full build shows it as shifted symbols (PSSBSSProcess 08107594).
 - Flags tested as `(f >> 1) % 2` and cleared with `&= ~2` can be bitfields in the original: bitfield stores keep a
   later load of the flags word behind unrelated field stores, where masks on an `unsigned int` let sched1 hoist it
-  (GRemoteCtrl_Open).
+  (GRemoteCtrl_Open). When the test is a plain `and #4` but the following owner load stays behind the flags store,
+  set the bit through a bitfield in a union with the word and test the word (sPhonebook_PhoneCallList_EvntCB).
 - After an `ok` flag check, a `bf` with an empty delay slot followed by `bra <exit>; mov #0,r0`, where the next block
   starts with a call-address load, is the rest of the function wrapped in `if (ok != 0) { ... }`. `if (ok == 0) goto
   out;` gives the same code except that the first argument move gets hoisted into the `bf` slot, and `return 0`

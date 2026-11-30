@@ -38,6 +38,8 @@
 0804c558 src/PSSBSSProcess/sDmlMgr_Common_AbortCB.c
 0804c5d0 src/PSSBSSProcess/sDmlMgr_Startup_Evnt.c
 0804c65c src/PSSBSSProcess/VCard_DeInit.c
+0804cf68 src/PSSBSSProcess/VCard_GcfMsgMgr_Call_RecvAbortCB.c
+0804d14c src/PSSBSSProcess/VCard_GcfMsgMgr_Call_CloseCB.c
 0804d33c src/PSSBSSProcess/VCard_GcfMsgMgr_Event_RecvPhoneBookEntryCB.c
 0804d3bc src/PSSBSSProcess/sVCard_OppObject_Trigger.c
 0804d42c src/PSSBSSProcess/sVCard_Action_PullComplete.c
@@ -91,6 +93,7 @@
 08050b24 src/PSSBSSProcess/sVCard_RecvGetData_SysCallCB.c
 08050cbc src/PSSBSSProcess/sVCard_BssOppPullComplete_EvntCB.c
 08050ff8 src/PSSBSSProcess/sVCard_BssOppDisconnected_EvntCB.c
+080510c4 src/PSSBSSProcess/sVCard_SendAbort_SysCallCB.c
 080511dc src/PSSBSSProcess/VCard_BssOppClientWrite_CallAsync.c
 08051328 src/PSSBSSProcess/sVCard_SendPutData_SysCallCB.c
 08051484 src/PSSBSSProcess/VCard_BssOppClientPush_CallAsync.c
@@ -114,6 +117,7 @@
 080580a0 src/PSSBSSProcess/Phonebook_BckGrndDwnldWorkerThread.c
 080587c4 src/PSSBSSProcess/sPhonebook_CreateSysCallName.c
 08058884 src/PSSBSSProcess/PB_PhoneReadPhonebookProperty_Call.c
+08058a10 src/PSSBSSProcess/sPB_PhoneReadPbProperty_callDataComposeFunc.c
 08058aa4 src/PSSBSSProcess/sPB_PhoneReadPbProperty_respDataDecompFunc.c
 08058be0 src/PSSBSSProcess/PB_PhoneGetPhonebooks_Call.c
 08058d60 src/PSSBSSProcess/sPB_PhoneGetPhonebooks_respDataDecompFunc.c
@@ -121,6 +125,7 @@
 08059058 src/PSSBSSProcess/sPB_PhoneReadPhonebookEntry_callDataComposeFunc.c
 080590e4 src/PSSBSSProcess/sPB_PhoneReadPhonebookEntry_respDataDecompFunc.c
 08059334 src/PSSBSSProcess/PB_PhoneGetSimStateV2_Call.c
+08059458 src/PSSBSSProcess/sPB_PhoneGetSimStateV2_respDataDecompFunc.c
 080594e8 src/PSSBSSProcess/PB_Entries_Availability_Event.c
 0805954c src/PSSBSSProcess/sPB_EntriesAvailability_eventDataComposeFunc.c
 080595a4 src/PSSBSSProcess/PB_Availability_EventV2.c
@@ -167,6 +172,7 @@
 0805b0fc src/PSSBSSProcess/sPB_BssFbusDisconnect_respDataDecompFunc.c
 0805b158 src/PSSBSSProcess/PB_DAPhoneBookCancel_Call.c
 0805b270 src/PSSBSSProcess/sPB_PhoneBookCancel_respDataDecompFunc.c
+0805b2c4 src/PSSBSSProcess/PB_DataBasePluginExec_Call.c
 0805b3e0 src/PSSBSSProcess/sPB_DataBasePluginExec_CallDataComposeFunc.c
 0805b54c src/PSSBSSProcess/sPB_DataBasePluginExec_respDataDecompFunc.c
 0805b62c src/PSSBSSProcess/PB_DAGetPhonebookInfo_Call.c
@@ -217,6 +223,7 @@
 0805f8f4 src/PSSBSSProcess/Phonebook_DASynchronize_Call.c
 0805fa9c src/PSSBSSProcess/Phonebook_DASynchronize_Abort.c
 0805fbe8 src/PSSBSSProcess/sPhonebook_SetProfile_SysCallCB.c
+0805fd4c src/PSSBSSProcess/sPhonebook_PhoneCallList_EvntCB.c
 0805fe6c src/PSSBSSProcess/DataCtrl_DeInit.c
 08060ae0 src/PSSBSSProcess/DataCtrl_enumFromStr.c
 08060b40 src/PSSBSSProcess/DataCtrl_enumToStr.c
@@ -258,6 +265,7 @@
 08065c9c src/PSSBSSProcess/sDataAccess_FlowControlCallback.c
 08065e10 src/PSSBSSProcess/sDataAccess_ExportVCardCallback.c
 08066098 src/PSSBSSProcess/sDataAccess_SetParameterCallback.c
+080661e4 src/PSSBSSProcess/sDataAccess_Synchronize_AbortCB.c
 080662f0 src/PSSBSSProcess/sDataAccess_SynchronizeCallback.c
 080664d0 src/PSSBSSProcess/sDataAccess_GetSystemStatusCallback.c
 0806661c src/PSSBSSProcess/sDataAccess_GetPhonebookInfoCallback.c

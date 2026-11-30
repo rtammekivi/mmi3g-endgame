@@ -120,6 +120,15 @@ noted. Halfword and line counts are the size of the difference.
   tests `state & 1` as `mov r8,r0; mov.l @(r0,r1),r1; and r2,r1` with `mov #1,r2` where ours uses `and #1,r0`, and
   sets the accept bit from `mov r11,r0; cmp/eq #1,r0; subc r11,r0; and #1,r0` (ours `movt`). Bit fields, a
   helper inline for the state test, the test inside the action inline and boolean spellings tried.
+- sVCard_OppObject_ClearAll (0804d084, C in out/wip/pss-low7): all but the loop's null test match; the original loads
+  `obj` twice (`mov.l @r14,r1; tst r1,r1; bt.s` with `mov.l @r14,r4` in the slot), ours once. The zero kept in r9
+  across the loop only comes from reusing the MutexWait result (`obj = (void *)r`, `r = 0` in the body). A volatile
+  or `void *` obj, int-typed tests, a temp and do/while forms tried; a memory clobber gives the reload but moves
+  the store.
+- PB_PhoneRegisterEvents_Call (0805c124, C in out/wip/pss-low7): the original gives `ret` r8, shared with the
+  memset address of the prologue, so `ret` is born after the memsets and `m` lands in r9. With `ret = 2` in the
+  `m == 0` arm if-conversion hoists it to the top and spills `device`; `return 2` avoids that but `ret` still loses
+  r8 (61 of 142 halfwords). `ret` initialised or not, merged parameter tests and `= {0}` tried.
 - nulldrv object (080aeaa4-080aebc6, C in out/wip/nulldrv.c): GetOps and the five Deinit..Abort functions match;
   Init (080aeae8, 17 halfwords) copies `d` to r2 before the null test and stores `self` through r2, the same copy as
   sOA_Ready_Event. A `p = d` local, a `&d->self` pointer, `if (p == 0)`, a `ret` variable and `p->self = p` all fold
