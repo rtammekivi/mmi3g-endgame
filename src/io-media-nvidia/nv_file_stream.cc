@@ -1,4 +1,4 @@
-/* asmtree-cflags: -gcc=q3.3 -O2 -fomit-frame-pointer -frename-registers -fno-strict-aliasing */
+/* asmtree-cflags: -gcc=q3.3 -O2 -fomit-frame-pointer -frename-registers */
 struct NvFileBase;
 struct NvFileBaseVt {
     void *v0[5];
@@ -60,4 +60,18 @@ int nv_stream_rd_s8(NvStream *s, char *p)
 {
     long long n = 1;
     return s->vt->read(s, p, &n);
+}
+
+int nv_stream_rd_u16(NvStream *s, unsigned short *p) __asm__("FUN_08173260");
+int nv_stream_rd_u16(NvStream *s, unsigned short *p)
+{
+    union { long long v; int w[2]; } n;
+    n.w[0] = 2;
+    n.w[1] = 0;
+    int r = s->vt->read(s, p, &n.v);
+    if (r < 0)
+        return r;
+    if (s->swap)
+        *p = (*p << 8) | (*p >> 8);
+    return 0;
 }

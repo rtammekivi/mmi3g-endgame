@@ -597,7 +597,9 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   `-fno-strict-aliasing` keeps `s->p` in r4 (8 lines) but reloads it after the length store. An explicit
   instantiation of the real 3.3 `assign` calls `char_traits` copy/move out of line, where the original has them
   inlined; a union around `ustr::p` equals `-fno-strict-aliasing` (8 lines), and caching `s->p` in a local
-  for the length and terminator stores goes back to 30.
+  for the length and terminator stores goes back to 30. Under strict aliasing the gcse-merged `s->p` pseudo (not
+  `REG_POINTER`) takes half the index cost of `p[n]` and prefers R0; integer-cast or swapped terminator addresses
+  don't change that, and a pointer local reassigned after each copy fixes the tail but splits the head (26).
 - q3.3 C standing in for libstdc++ templates: route by-reference arguments (iterators, `std::min`, `char_traits`
   characters) through their address in an inline (`T *const *r = &p; return *r;`, `*umin(&t, &n)`) to keep
   C++'s stack temporaries, late CSE and sibcalls; wrap `size()` in an inline; give stack-argument loads room to
@@ -724,8 +726,7 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   `FUN_0814e580`, `FUN_0814fde0` (large), `FUN_0814f060` (same duplicated block as `FUN_0814ef40`), `FUN_0814f680`
   (same `clrt; movt` as `FUN_0814fa60`), `FUN_0814f320` (not tried).
 - Parked in `park/`: `FUN_0814dc40` (`nvma_vmix_render.cc`: register allocation),
-  `FUN_0814dfa0` (`nvma_chan_request.cc`: zero high word stored first, error-block registers), `FUN_0814eea0`
-  (`nvma_vid_free.cc`: `mov r15,r5` duplicated per branch), `FUN_0814ef40` (`nvma_heap_alloc.cc`: heap-caps block
+  `FUN_0814dfa0` (`nvma_chan_request.cc`: zero high word stored first, error-block registers), `FUN_0814ef40` (`nvma_heap_alloc.cc`: heap-caps block
   duplicated for `id == 1`), `FUN_0814f5c0` (`nvma_surf_free.cc`:
   callee-saved permutation), `FUN_0814fa60` (`nvma_rm_heap_create.cc`: a constant-false compare emitted as
   `clrt; movt`).
@@ -881,8 +882,11 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   `.set`, not asmtree-syms.
 - Parked in `park/`: `nv_file_stdio_read.cc` (`FUN_08172780` read loop, `FUN_08172880` write, hidden getter 0x8172940:
   the original copies stack arg `got` to a new slot and doesn't jump-thread the inlined set_mode result),
-  `nv_file_stream.cc` (rd_u16/u24/u32/u64 0x8173260..0x8173400: `long long` count stored high word first; rd_f32,
-  rd_str (one `mov #-31` hoisted), rd_line, wr_u16/u32 (vtable load before the swap), wr_u64 (r14 vs r13), wr_line),
+  `nv_file_stream.cc` (rd_u24/u32/u64 0x81732e0..0x8173400: `long long` count stored high word first, which rd_u16
+  gets from a `union { long long v; int w[2]; }` set low word first under strict aliasing; rd_f32, rd_str (one
+  `mov #-31` hoisted above the `size <= 0` exit; `__builtin_expect` and test forms don't move it), rd_line, wr_u32
+  (vtable load before the swap), wr_u64 (r14 vs r13)). Try strict aliasing first on the rest: wr_u16 and wr_line
+  only needed that.
   `nv_fk_pair_ok/first/second.cc` (`FUN_08175f80`/`FUN_081762c0`/`FUN_08176600`: r2 vs r1/r0 around `not`; pair_ok
   re-materialises the `>= 0` as 0/1).
 - The listener notify (`if (listener && id != -1) listener->notify(id, ev)`) loads id into r2 and copies it to r0
