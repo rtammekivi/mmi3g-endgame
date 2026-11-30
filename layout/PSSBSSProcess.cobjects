@@ -3878,6 +3878,7 @@
 081bc4dc src/PSSBSSProcess/BssPbap_GCF_CB_SetPhoneBook.c
 081bc674 src/PSSBSSProcess/BssPbap_GCF_CB_Abort.c
 081bc810 src/PSSBSSProcess/BssPbap_GCF_CB_Read.c
+081bca1c src/PSSBSSProcess/BssPbap_GCF_CB_Authenticate.c
 081bcc78 src/PSSBSSProcess/BssPbap_WT_CB_Open.c
 081bcdd8 src/PSSBSSProcess/BssPbap_WT_CB_Close.c
 081bce7c src/PSSBSSProcess/BssPbap_WT_CB_Connect.c
