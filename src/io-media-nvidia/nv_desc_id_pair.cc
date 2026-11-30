@@ -1,5 +1,5 @@
 /* asmtree-cflags: -gcc=q3.3 -O2 -fomit-frame-pointer -frename-registers -nopad -nostdinc -D__GNUC__=3 -D__GNUC_MINOR__=3 -D__LANGUAGE_C -D_LANGUAGE_C -D__QNX__ -D__QNXNTO__ -D__unix__ -D__unix -D__ELF__ -D__SH__ -D__SH4__ -D__sh__ -D__LITTLEENDIAN__ -I.cache/qnx-target/usr/include/c++/3.3.5 -I.cache/qnx-target/usr/include/c++/3.3.5/sh-unknown-nto-qnx6.3.0 -I.cache/qnx-target/usr/include */
-/* asmtree-syms: __gxx_personality_sj0=0x08045c24 _Unwind_SjLj_Register=0x08295200 _Unwind_SjLj_Unregister=0x082952a0 _Unwind_SjLj_Resume=0x082958a0 */
+/* asmtree-syms: __gxx_personality_sj0=0x08045c24 _Unwind_SjLj_Register=0x08295200 _Unwind_SjLj_Unregister=0x082952a0 _Unwind_SjLj_Resume=0x082958a0 _ZNSt24__default_alloc_templateILb1ELi0EE10deallocateEPvj=0x08045ac8 */
 #include <vector>
 
 extern template class std::vector<unsigned char>;
@@ -22,6 +22,83 @@ struct NvDescIdPair {
     unsigned id1;
     unsigned id2;
     std::vector<unsigned char> data;
+};
+
+struct CNvDescriptorListener {
+    virtual void l0();
+    virtual void l1();
+    virtual void l2();
+    virtual void l3();
+    virtual void l4();
+    virtual void l5();
+    virtual void l6();
+    virtual void l7();
+    virtual void l8();
+    virtual void l9();
+    virtual void l10();
+    virtual void l11();
+    virtual void l12();
+    virtual void l13();
+    virtual void l14();
+    virtual void l15();
+    virtual void l16();
+    virtual void l17();
+    virtual void l18();
+    virtual void l19();
+    virtual void l20();
+    virtual void l21();
+    virtual void l22();
+    virtual void l23();
+    virtual void l24();
+    virtual void l25();
+    virtual void l26();
+    virtual void l27();
+    virtual void l28();
+    virtual void l29();
+    virtual void l30();
+    virtual void l31();
+    virtual void l32();
+    virtual void l33();
+    virtual void l34();
+    virtual void l35();
+    virtual void l36();
+    virtual void l37();
+    virtual void l38();
+    virtual void l39();
+    virtual void l40();
+    virtual void l41();
+    virtual void l42();
+    virtual void l43();
+    virtual void l44();
+    virtual void l45();
+    virtual void l46();
+    virtual void l47();
+    virtual void l48();
+    virtual void l49();
+    virtual void l50();
+    virtual void l51();
+    virtual void l52();
+    virtual void l53();
+    virtual void l54();
+    virtual void l55();
+    virtual void l56();
+    virtual void l57();
+    virtual void l58();
+    virtual void l59();
+    virtual void l60();
+    virtual void l61();
+    virtual void l62();
+    virtual void l63();
+    virtual void l64();
+    virtual void l65();
+    virtual void l66();
+    virtual void l67();
+    virtual void l68();
+    virtual void l69();
+    virtual void l70();
+    virtual void l71();
+    virtual void l72();
+    virtual int OnIdPair(NvDescIdPair *i);
 };
 
 struct CNvDescriptorParser;
@@ -91,9 +168,10 @@ struct CNvDescriptorParser {
     virtual void v59();
     virtual void v60();
     virtual int ParseIdPair(CNvDescriptor *d, NvDescIdPair *i);
+    int OnIdPair(CNvDescriptor *d) __asm__("FUN_081c0000");
 
     ft_dp_handler table[256];
-    void *listener;
+    CNvDescriptorListener *listener;
 };
 
 int CNvDescriptorParser::ParseIdPair(CNvDescriptor *d, NvDescIdPair *const i)
@@ -109,6 +187,18 @@ int CNvDescriptorParser::ParseIdPair(CNvDescriptor *d, NvDescIdPair *const i)
     for (unsigned k = 6; k < len; k++)
         i->data.push_back(p[k]);
     return 0;
+}
+
+int CNvDescriptorParser::OnIdPair(CNvDescriptor *const d)
+{
+    NvDescIdPair info;
+    info.id1 = 0;
+    info.id2 = 0;
+    int r = ParseIdPair(d, &info);
+
+    if (listener)
+        listener->OnIdPair(&info);
+    return r;
 }
 
 __asm__(".set _ZN12CNvBitReaderC1EPKhj, FUN_08231840\n"
