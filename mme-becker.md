@@ -419,8 +419,8 @@ cobjects. "N/M off" counts differing halfwords of the function's M.
   original's slot order (`&type` 0x40, i 0x44). Left: the original keeps i in r8 (CSEd with the zero inits of k
   and len), ours r9, and the literal pools land elsewhere. A `pt = &type` local, `while` with `i++` in the calls
   and moving the zero-initialized declarations were worse.
-- Not tried: the mp3 parser; mpega 0810b9e0 (ID3v2.3/2.4); plss_mediafsdir
-  (081115a0) and process_cdtext (0811e5e0).
+- Not tried: mpega 0810b9e0 (ID3v2.3/2.4, -O2) and dvdifo_updateMediastoreMetaData (08116c00, 2117 halfwords, after
+  `dvdifo_init.c`).
 
 ### Libraries
 
