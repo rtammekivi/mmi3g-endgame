@@ -4350,6 +4350,10 @@ and its choices say what the source was.
 - QNX's `std::list` gets its header node from `operator new` (`_Znwj(node size)`, then `next = prev = node`) and
   its constructor's allocator temporary takes a stack word; a hand-rolled `new Node` list gives the same stores
   in a 4-byte smaller frame.
+- Two `mov #0` into a register pair stored to a stack struct and then overwritten field by field, kept and
+  scheduled ahead of a D2's vbase vptr store, are a constructor zeroing the first 8 bytes in DImode through a cast
+  (`S() { *(long long *)this = 0; }`): two `int` mem-initializers are deleted as dead stores, and a `long long` in
+  an anonymous union keeps them but orders them after the vptr store (`nv_i2c_dtor.cc`).
 
 ## 9. Changing a function in a binary that is still partly asm
 

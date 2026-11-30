@@ -1437,6 +1437,7 @@
 081fe020 src/io-media-nvidia/nv_seg_cur.cc
 081fe2c0 src/io-media-nvidia/nv_seg_ent_load.cc .gcc_except_table=0837e240
 081fede0 src/io-media-nvidia/nv_navctx_sub.cc
+081ff9c0 src/io-media-nvidia/nv_navctx_sappt_load.cc .gcc_except_table=0837e2f0
 081ffb20 src/io-media-nvidia/nv_navctx_resume.cc
 08200ba0 src/io-media-nvidia/nv_navctx_attr.cc
 08200d00 src/io-media-nvidia/nv_nav_pkt_load.cc .gcc_except_table=0837e350
@@ -1606,9 +1607,11 @@
 082267e0 src/io-media-nvidia/avsync_clock_tcf.cc
 08226840 src/io-media-nvidia/avsync_ti.cc
 08226dc0 src/io-media-nvidia/nv_minirm_create_a.cc .gcc_except_table=0837e540
+082274c0 src/io-media-nvidia/nv_i2c_dtor.cc .gcc_except_table=0837e556
 08227a20 src/io-media-nvidia/nv_rm_reg_access.cc
 08227b80 src/io-media-nvidia/nv_rm_reg_write.cc
 08227be0 src/io-media-nvidia/nv_minirm_create.cc .gcc_except_table=0837e574
+082282e0 src/io-media-nvidia/nv_gpio_dtor.cc .gcc_except_table=0837e58a
 08228840 src/io-media-nvidia/nv_minirm_value.cc
 08228a40 src/io-media-nvidia/nv_minirm_inline.cc
 08228d60 src/io-media-nvidia/nv_minirm_str_obj.cc .gcc_except_table=0837e5b0
@@ -1618,7 +1621,9 @@
 0822cee0 src/io-media-nvidia/nv_path_remove.cc .gcc_except_table=0837e6dc
 0822f0c0 src/io-media-nvidia/nv_dir_entry_new.cc .gcc_except_table=0837e771
 08230900 src/io-media-nvidia/nv_dir_vec_ucopy.cc .gcc_except_table=0837e7c8
+08230e00 src/io-media-nvidia/nv_dir_monitor_dtor.cc -gcc=q3.3 -O2 -fomit-frame-pointer -frename-registers -linkonce=_ZN19CNvDirectoryMonitorD0Ev=FUN_08230e00,_ZTv0_n20_N19CNvDirectoryMonitorD0Ev -lsda=FUN_08230e00=d_0837e7fc
 08230f60 src/io-media-nvidia/nv_dir_release.cc
+08230fc0 src/io-media-nvidia/nv_dir_monitor_dtor.cc -gcc=q3.3 -O2 -fomit-frame-pointer -frename-registers -linkonce=_ZN19CNvDirectoryMonitorD1Ev=FUN_08230fc0,_ZTv0_n20_N19CNvDirectoryMonitorD1Ev,_ZThn4_N19CNvDirectoryMonitorD1Ev -lsda=FUN_08230fc0=d_0837e802
 08231120 src/io-media-nvidia/nv_dir_create.cc .gcc_except_table=0837e83c
 08231220 src/io-media-nvidia/nv_iso8859_conv.cc
 08231520 src/io-media-nvidia/nv_bits_show.cc
