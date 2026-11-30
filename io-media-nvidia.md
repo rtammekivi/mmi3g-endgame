@@ -953,6 +953,15 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   the test were a jump target, and the block before uses r3 for that base instead of r2. Unused labels, nested `if`s,
   `do`/`while`, `&&`/`||` forms and `__builtin_expect` on either test don't change it.
 - Parked in `park/`: `nv_fs_bits_get_b.cc` (0x8181a20: after the refill `b`/`avail` in r1/r11 instead of r11/r1;
+  UDF entry open 0x8180a80 (the UDF functions in `nv_udf_find.cc` and `nv_udf_walk.cc` match with `try` around the
+  whole body, `catch (int e) { return e; }` and `__builtin_expect` on the error returns).
+- Parked in `park/`: `nv_pc_create.cc` (0x8183b00: `new` of a 112-byte object with a virtual base, `init(p, -1)`,
+  `open(a, b, c)`, `*out` set through the vbase offset at vptr-148; the size constant's frame store comes before
+  the `big` load where the original loads `big` first, which shifts the rest by one `mov #64,r0`; `if`/`else`,
+  `?:` and moving the statements don't fix it), `nv_udf_open.cc` (0x8180a80, the whole `nv_udf_walk.cc` object: a stack `FsFile` of 0x44
+  bytes, `switch (__builtin_expect(at, 3))`; case 3 loads the `&n->ext` slot twice where the original loads it once
+  and crossjumps the `off` store into the shared tail; store orders, `e = &n->ext`, an `off` variable and the
+  field types don't fix it), `nv_fs_bits_get_b.cc` (0x8181a20: after the refill `b`/`avail` in r1/r11 instead of r11/r1;
   block order, `__builtin_expect`, temporaries and `*const` don't move them), `nv_fs_file_advance.cc` (0x8182ea0:
   the `got = 0` store and the `&pos` spill swap places).
 
@@ -1558,7 +1567,10 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
 - Write virtual calls inside the argument list (puts the push `add #-4,r15` first), `__builtin_expect` on error
   returns, and `if (x == 0) return false; return true;` for `movt`/`xor #1` (`!= 0` gives `negc`). `NvHmsf` members bind
   with `.set` to the `nv_hmsf_time.cc` functions.
-- Parked in `park/`: `nv_seg_range.cc` (`FUN_081fe660`: `n` in r3 vs r5), `nv_navctx_trk.cc` (`FUN_08201c60`: one
+- Parked in `park/`: `nv_seg_load.cc` (`FUN_081fe3e0`, segment load: `malloc` outside the `try` by an asm name so
+  it gets the `-1` call-site store, the entry getter `throw()`; the original keeps a second copy of `&seg` in its own
+  slot (B+32) for the clear and the `malloc` store, which a local, an inline `clear()` or `seg.` accesses don't give),
+  `nv_seg_range.cc` (`FUN_081fe660`: `n` in r3 vs r5), `nv_navctx_trk.cc` (`FUN_08201c60`: one
   swapped register pair), `nv_navctx_lookup.cc` (`FUN_08201da0`: `shld #-31` flag test and store scheduling). 22 SjLj
   functions are left in asm.
 - The IFO/BUP loaders 0x81fee40..0x81ffb20 load a file named by `FUN_0825ac00`/`FUN_0825acc0` (28-byte name object,

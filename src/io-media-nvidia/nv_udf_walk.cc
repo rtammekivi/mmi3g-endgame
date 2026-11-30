@@ -3,9 +3,22 @@
 __asm__(".set _ZTIi, d_082a9f28");
 
 struct ud_file {
+    virtual void v0();
+    virtual void v1();
+    virtual void v2();
+    virtual void read(char *buf, int n);
+    virtual void v4();
+    virtual int get32();
+    virtual int get16();
+    virtual int get8();
+    virtual void v8();
+    virtual void v9();
+    virtual void v10();
+    virtual void v11();
+    virtual void skip(int n);
     void seek(int a, unsigned long long pos) __asm__("FUN_08182ac0");
     void skip(unsigned n, int a) __asm__("FUN_08182c00");
-    char d[0x40];
+    char d[0x3c];
 };
 
 struct ud_ext {
@@ -73,6 +86,36 @@ int ud_udf::list(ud_node *d, unsigned n, unsigned skip, ud_node *arr)
                 return r;
         }
         return 0;
+    } catch (int e) {
+        return e;
+    }
+}
+
+int ud_udf::next(ud_file *f, ud_node *n, unsigned *len)
+{
+    try {
+        if (f->get16() != 0x101)
+            return 0;
+        f->skip(17);
+        int l = f->get8();
+        f->skip(4);
+        *len = f->get32();
+        f->skip(8);
+        int iu = f->get16();
+        f->skip(iu);
+        n->ext.x8 = l - 1;
+        if (l) {
+            f->skip(1);
+            f->read(n->name, l - 1);
+            n->name[l - 1] = 0;
+        } else {
+            n->name[0] = 0;
+        }
+        int pad;
+        int t = l + iu;
+        pad = (38 + t + 3) / 4 * 4 - 38 - t;
+        f->skip(pad);
+        return t + pad + 38;
     } catch (int e) {
         return e;
     }
