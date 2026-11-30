@@ -3048,6 +3048,19 @@ section 5 hold the earlier ones.
 - One callee-saved register holding 0 for every `= 0` store in a function, set before the first call, is a local
   `void *zero = 0;` used in those stores. Plain `= 0` stores rematerialize `mov #0` in each block under `-fno-gcse`
   (PSSBSSProcess BssSppcrd_WT_CB_RemoteFeaturesGet went from 64 to 9 halfwords).
+- Some cues from the PSSBSSProcess BssGap callbacks:
+  - Several fields addressed from one base register (`g+0x2bc`, then `@(24)`, `@(32)`, `add #50`) are a sub-struct.
+    Pass `&g->sub` to an inline helper, and pass `const char **` when the original loads the strings just before
+    each call (CallRemoteNameSetCB, CallServiceConnectedCB).
+  - A field address loaded as a pool constant after the `g == &bssgap` test is written `&bssgap.field`.
+  - A stack buffer used only in the inlined Exec part is declared in the inline helper. Passed in as a parameter it
+    costs one more copy register.
+  - A return of the `ret` register, where ours returns a constant 0, is an `if` around the body instead of an
+    early `return`.
+  - Two loops whose pointer and counter registers come out swapped use separate index variables (`i`, `j`).
+  - `ok = ok && sent;` gives the `negc`/`negc`/`and` pair.
+  - Several failures jumping to one `mov #1` just before the final `if (abort)` are `goto fail;`, with `fail:
+    abort = 1;` after a `goto out;`.
 
 ### QNX GCC 2.95 `-O1` (QNX MME code: mme-becker, iofs-pfs)
 

@@ -3319,6 +3319,7 @@
 081a414c src/PSSBSSProcess/GPhonePb_PostInit.c
 081a41ac src/PSSBSSProcess/GPhonePb_CpbsSet.c
 081a4264 src/PSSBSSProcess/GPhonePb_CpbsRead.c
+081a4b64 src/PSSBSSProcess/GPhonePb_Spbd.c
 081a4ed0 src/PSSBSSProcess/GPhonePb_Notify.c
 081a4ee4 src/PSSBSSProcess/GPhonePb_SelectDone.c
 081a4f64 src/PSSBSSProcess/GPhonePb_ReadDone.c
@@ -3440,6 +3441,7 @@
 081aef74 src/PSSBSSProcess/BssGap_ExecRemoteNameSet.c
 081af008 src/PSSBSSProcess/BssGap_CallRemoteNameSetCB.c
 081af1d0 src/PSSBSSProcess/BssGap_CodNames.c
+081af60c src/PSSBSSProcess/BssGap_AddServiceListParameters.c
 081af7dc src/PSSBSSProcess/BssGap_RespServiceListGet.c
 081afc24 src/PSSBSSProcess/BssGap_TimeoutServiceListGet.c
 081afc70 src/PSSBSSProcess/BssGap_ExecServiceListGet.c
@@ -3480,6 +3482,7 @@
 081b1ee4 src/PSSBSSProcess/BssGap_RemoveRequest.c
 081b1f74 src/PSSBSSProcess/BssGap_CallOpenCB.c
 081b20dc src/PSSBSSProcess/BssGap_TimeoutOpen.c
+081b2160 src/PSSBSSProcess/BssGap_EvntDeviceListChanged.c
 081b2354 src/PSSBSSProcess/BssGap_EvntServiceListChanged.c
 081b2c64 src/PSSBSSProcess/BssGap_EvntServiceDisconnect.c
 081b2d28 src/PSSBSSProcess/BssGap_CallServiceDisconnectCB.c
