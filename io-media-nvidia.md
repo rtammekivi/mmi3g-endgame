@@ -1010,8 +1010,10 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   are explicit specializations with `__attribute__((nothrow))`, or extra SjLj regions appear. With `-nopad`, build.sh
   appends `.p2align 5` to each `.gnu.linkonce.t.*` section so the gaps between template functions are nop-filled.
 - Parked in `park/`: `nv_dvec_ucopy_item52.cc` (`FUN_081cb0c0`, 52-byte element copy: member-wise copy scheduling),
-  `nv_ps_demux_open.cc` (SjLj `FUN_081ce820`: store order, a 4-byte smaller frame, reader creation). The H.264 decoder
-  C2/C1 ctors and dtors (0x81cd4a0..0x81ce460) are left in asm.
+  `nv_ps_demux_open.cc` (SjLj `FUN_081ce820`: store order, a 4-byte smaller frame, reader creation),
+  `nv_ps_demux_ctor.cc` (C2/C1 0x81cd4a0/0x81cd8c0; its D2/D1/D0 are `nv_ps_demux_dtor.cc`: the first loop stores
+  `this+0x84` (state `obj`) every iteration from its own zero register; only a cast access to `bufs` keeps that store
+  in the loop, and then `obj`'s address is still `this+68+64` instead of `this+0x84`).
 
 ## H.264 bitstream parser and CABAC (0x81cecc0 on)
 
@@ -1069,7 +1071,11 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   (`FUN_081e0280`: zero registers), `nv_h264_ctx_set_pic.cc` (`FUN_081e0780`), `nv_h264_ctx_nbr_lt.cc`
   (0x81e14a0/0x81e1ae0/0x81e1620: merged flag tests), `nv_h264_ctx_mb_left.cc` (0x81e1f00/0x81e1f80),
   `nv_h264_ctx_mode16.cc` (`FUN_081e2120`: `b = 0` hoisted above the call), `nv_h264_ctx_skip_mv.cc` (`FUN_081e2880`:
-  out-of-line success branches). SjLj 0x81de180/0x81ded80 and eight untried functions are left in asm.
+  out-of-line success branches), `nv_h264_mv_field.cc` (`FUN_081e5740`: the original re-tests `field` after the
+  `field || intra` test from `c+0x22c` and `a+48` without jump threading; ours threads it, even with a volatile load,
+  and keeps `dst` in r8). The top-right test 0x81e1e20 (`nv_h264_ctx_nbr_cr.cc`) needed the availability test written
+  out per branch with its own locals, so cross-jumping merges only the `sts macl` tail. SjLj 0x81de180/0x81ded80 and
+  eight untried functions are left in asm.
 
 ## H.264 decode_c (0x81e2fe0 on)
 
@@ -1293,8 +1299,7 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   `au_clock_ctor.cc`); still asm: its destructors (0x80b1840..0x80b24c0) and the derived ctor/dtor.
 - Parked in `park/`: `nv_rm_reg_read.cc` (0x8227b20: scratch registers; the zero for `r.value` is a reload register renamed to r2,
   the original's r1 means it came out of reload elsewhere; callee return types, store order, an initializer list, temporaries and test forms don't help), `nv_minirm_gpio_set.cc` (0x82288a0:
-  trace-guard load before the stack struct stores). The virtual-base ctors/dtors (SjLj) and 0x8228d60..0x8229360 are
-  left in asm.
+  trace-guard load before the stack struct stores). The virtual-base ctors/dtors (SjLj) are left in asm.
 
 ## libisomediafile atoms (0x821a100 on) and file path helpers (0x822a000 on)
 
