@@ -604,9 +604,7 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
 - Format table (`nv_tab.h`, the object at 0x08380fc0: 32 28-byte slots from +8, lock at 0x39c, `T12` list at 0x388
   with its lock at 0x394). `FUN_080c10e0` (Alloc, `park/nv_tab_alloc.cc`): 18 lines, the found block's registers
   (`mov #1` in r4 for r2, the `strlen` address loaded after it, `out` in r1); `int`/`unsigned` counters and out
-  types, a slot reference, `continue` and a break-then-test loop don't help. `FUN_080c2060` (Remove,
-  `park/nv_fmt_remove.cc`): 2 lines, the trace init loads `0x2000` before the `_Znaj` address; store orders,
-  `new char[t->size]`, `operator new[]` and a placement-constructed trace don't help.
+  types, a slot reference, `continue` and a break-then-test loop don't help.
 - `FUN_080b0660` (DSP usage add, `park/dsp_usage_add.cc`): 2 lines, the original loads `used` before the size
   table entry. Compound, split and reversed sums, `int`/`unsigned` fields, table and index types and a hoisted table
   pointer don't help.
