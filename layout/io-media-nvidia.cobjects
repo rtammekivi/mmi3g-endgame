@@ -302,7 +302,9 @@
 080a2600 src/io-media-nvidia/nedl_queue_ctors.cc
 080a2900 src/io-media-nvidia/nv_id_map.c
 080a2d20 src/io-media-nvidia/nv_video_upd.c
+080a2e60 src/io-media-nvidia/nedl_ev_thread_dtor.cc
 080a3020 src/io-media-nvidia/nedl_queue2.c
+080a3240 src/io-media-nvidia/nedl_iq_thread_dtor.cc
 080a3400 src/io-media-nvidia/nv_static_get.c
 080a53a0 src/io-media-nvidia/nv_mixer_map.c
 080a5880 src/io-media-nvidia/nv_mixer_set.c

@@ -239,7 +239,7 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   renaming; left is the spill store of `&slot` (`mov.l r13,@(60,r15)`), which ours schedules after the
   `slot.src` load instead of before. A `nv_slot *` local, a `nv_src *` or `long long` temporary, braces and
   `unsigned long long` don't move it.
-- SjLj, not tried: `FUN_080a0920`, `FUN_080a29e0`, `FUN_080a2e60`, `FUN_080a2f20`, `FUN_080a3240`, `FUN_080a3300`,
+- SjLj, not tried: `FUN_080a0920`, `FUN_080a29e0`,
   `FUN_080a3460`-`FUN_080a4320`, `FUN_080a44e0`-`FUN_080a4d20`.
 - `FUN_080a5580` (`std::set<unsigned>::insert_unique`, `src/io-media-nvidia/park/nv_mixer_insert_unique.c`): same
   code and stack slots, but ours saves r8-r14 with r8/r9 unused where the original uses r8-r12 (x, y, return
