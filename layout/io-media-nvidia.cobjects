@@ -289,6 +289,7 @@
 080a0d20 src/io-media-nvidia/nv_tcf.c
 080a0f00 src/io-media-nvidia/nedl_thunks.c
 080a1560 src/io-media-nvidia/nedl_cmd_thunks.c
+080a16e0 src/io-media-nvidia/nedl_cmd_queue_inst.cc
 080a1d80 src/io-media-nvidia/nedl_msg_queue.c
 080a1fa0 src/io-media-nvidia/nv_int_queue.c
 080a2360 src/io-media-nvidia/nv_cmd_queue.c
