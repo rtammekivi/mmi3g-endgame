@@ -39,6 +39,7 @@
 0804c5d0 src/PSSBSSProcess/sDmlMgr_Startup_Evnt.c
 0804c65c src/PSSBSSProcess/VCard_DeInit.c
 0804c854 src/PSSBSSProcess/VCard_Init.c
+0804cc18 src/PSSBSSProcess/VCard_GcfMsgMgr_Call_OpenCB.c
 0804cf68 src/PSSBSSProcess/VCard_GcfMsgMgr_Call_RecvAbortCB.c
 0804d14c src/PSSBSSProcess/VCard_GcfMsgMgr_Call_CloseCB.c
 0804d33c src/PSSBSSProcess/VCard_GcfMsgMgr_Event_RecvPhoneBookEntryCB.c
@@ -124,6 +125,7 @@
 08054c74 src/PSSBSSProcess/sPhonebook_ComposeStorage.c
 08054ef0 src/PSSBSSProcess/PB_GcfMsgMgr_Call_GetPropertiesCB.c
 08056250 src/PSSBSSProcess/sPhonebook_GetATPhonebookProperties.c
+080568c0 src/PSSBSSProcess/sPhonebook_DownloadViaSyncML.c
 080580a0 src/PSSBSSProcess/Phonebook_BckGrndDwnldWorkerThread.c
 08058664 src/PSSBSSProcess/PB_GcfMsgMgr_Call_SetProfileCB.c
 080587c4 src/PSSBSSProcess/sPhonebook_CreateSysCallName.c
