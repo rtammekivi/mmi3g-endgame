@@ -33,6 +33,7 @@ struct ud_udf {
     int next(ud_file *f, ud_node *n, unsigned *len) __asm__("FUN_08180840");
     int open(unsigned len, unsigned lba, ud_node *n) __asm__("FUN_08180a80");
     int find(ud_node *d, const char *name, ud_node *o) __asm__("FUN_08180140");
+    int count(ud_node *d, int *n) __asm__("FUN_081802e0");
 };
 
 int ud_udf::find(ud_node *d, const char *name, ud_node *o)
@@ -51,6 +52,29 @@ int ud_udf::find(ud_node *d, const char *name, ud_node *o)
                 return 0x80000046;
             if (strcmp(o->name, name) == 0)
                 return open(len, x->lba, o);
+        }
+    } catch (int e) {
+        return e;
+    }
+}
+
+int ud_udf::count(ud_node *d, int *n)
+{
+    try {
+        ud_node t;
+        unsigned len;
+        ud_ext *te = &t.ext;
+        *n = 0;
+        ud_ext *e = &d->ext;
+        if (__builtin_expect(e->x18 == 0, 0))
+            return 0x80000046;
+        file.seek(0, (e->lba + e->len) << 11);
+        file.skip(e->off, 0);
+        ud_ext *x = te;
+        for (;;) {
+            if (__builtin_expect(next(&file, &t, &len) == 0, 0))
+                return 0;
+            (*n)++;
         }
     } catch (int e) {
         return e;
