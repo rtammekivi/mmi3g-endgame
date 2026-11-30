@@ -1080,3 +1080,10 @@ noted. Halfword and line counts are the size of the difference.
   2 halfwords, the original copies `mode` to r0 before pushing r14, ours after. The outer `result = 1` local
   (a static inline helper with its own `result` gives 13), all local orders, an `if (ctx != 0)` block and an
   unsigned `mode` tried.
+- BssGap_BDMHCIEventCB (081b4d6c, C in out/wip/pss2): 66 halfwords, our error sibcall is cross-jumped into the
+  `Resp(DEFAULT)` sibcall tail of case 2, where the original keeps three separate sibcall epilogues. An unsigned
+  event type fixed the `cmp/hi`. Early returns, an if/else chain and a `void` error function tried.
+- BssHfp_WT_CB_Reject (081b6b14, C in out/wip/pss2): 64 halfwords, only r10/r11 swapped: the original gives the
+  `zero` local r10 and the `inst + 64` base r11, and reloads `mov #0,r10` in the io_write-failed branch. A `zero`
+  local (without one the shape is far off), a separate zero for the second branch, other `zero` placements and a
+  `fail` flag tried.

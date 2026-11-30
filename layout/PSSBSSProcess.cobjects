@@ -3383,6 +3383,7 @@
 081aff58 src/PSSBSSProcess/BssGap_TimeoutServiceListQuery.c
 081aff98 src/PSSBSSProcess/BssGap_ExecServiceListQuery.c
 081b0034 src/PSSBSSProcess/BssGap_BusyServiceListQuery.c
+081b0270 src/PSSBSSProcess/BssGap_GetServiceConnectionHandle.c
 081b033c src/PSSBSSProcess/BssGap_GetServiceConnection.c
 081b0394 src/PSSBSSProcess/BssGap_TimeoutServiceConnect.c
 081b03dc src/PSSBSSProcess/BssGap_ExecRemoteNameGet.c
@@ -3398,6 +3399,7 @@
 081b1160 src/PSSBSSProcess/BssGap_RespConnectionHistoryEntryRemove.c
 081b11c4 src/PSSBSSProcess/BssGap_CallConnectionHistoryEntryRemoveCB.c
 081b12ec src/PSSBSSProcess/BssGap_RespSendHCICommand.c
+081b13b8 src/PSSBSSProcess/BssGap_ExecHCIOpen.c
 081b148c src/PSSBSSProcess/BssGap_TimeoutHCIOpen.c
 081b14ec src/PSSBSSProcess/BssGap_ExecHCIClose.c
 081b1574 src/PSSBSSProcess/BssGap_TimeoutHCIClose.c
@@ -3409,9 +3411,11 @@
 081b3474 src/PSSBSSProcess/BssGap_EvntSendData.c
 081b391c src/PSSBSSProcess/BssGap_EvntHciFatalError.c
 081b39c4 src/PSSBSSProcess/BssGap_HciFatalError.c
+081b39e4 src/PSSBSSProcess/BssGap_TimeoutPasskeyRequired.c
 081b3c60 src/PSSBSSProcess/BssGap_DeviceListEventCB.c
 081b51b8 src/PSSBSSProcess/BssHfp_SendGCFResp.c
 081b523c src/PSSBSSProcess/BssHfp_SendFeaturesResp.c
+081b52e8 src/PSSBSSProcess/BssHfp_DoWrite.c
 081b5790 src/PSSBSSProcess/BssHfp_GCF_CB_Open.c
 081b5910 src/PSSBSSProcess/BssHfp_GCF_CB_Reject.c
 081b5b24 src/PSSBSSProcess/BssHfp_GCF_CB_Close.c
