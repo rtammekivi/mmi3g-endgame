@@ -358,15 +358,6 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   inflate_table (0x8bc4f50) match; inflate (0x8bc3df4) does not (2432/4368 bytes, `-fno-crossjumping` and
   `-fno-rerun-cse-after-loop` no better). deflate.c matches whole at 0x8c4eb1c-0x8c4fe88, trees.c at 0x8c53ef8,
   adler32 at 0x8c370d0 and inflate_fast at 0x8c37390; crc32 (0x8bbe95c) matches under neither flag set.
-- MD5 (byte swap 0x8a74c20, transform 0x8a74c64, Init 0x8a755f4, Update 0x8a7562c, Final 0x8a756f4) is parked on
-  the transform; the rest matches under the libjpeg flags as Colin Plumb-style code with an 88-byte context
-  `{buf[4]; bytes[2]; in[16]}` counting bytes: a static `byteSwap(UWORD32 *buf)` of 16 words, done only when the first
-  byte of `static const UWORD32 endian = 0x4d443520` is `'M'`, as `t = swap16(t); ((t & 0xff00ff00) >> 8) | ((t &
-  0x00ff00ff) << 8)`; `MD5Transform(ctx)` with one argument; Init with `ctx->bytes[0] = ctx->bytes[1] = 0`; Update
-  as `index = t & 0x3f`, `if (t + len < t) bytes[1]++; bytes[0] = t + len;`, `if (index + len > 63)` { fill, swap,
-  transform, `while (len > 63)` blocks, `memcpy(ctx->in, buf, len); return;` }, else `memcpy(in + index, buf, len)`;
-  `MD5Final(ctx, digest)` with `in[count++] = 0x80`, `if (count > 56)` { memset `64 - count`, swap, transform, memset
-  56 } else { memset `56 - count`, swap }, the bit count in `in[14]`/`in[15]`, transform, `if (digest)` storing
-  `digest[4 * i + k]` from `t = ctx->buf[i]` shifted by 8 each step, then `memset(ctx, 0, sizeof *ctx)`. The transform
-  (2448 bytes) comes out 2568 with Plumb's `MD5STEP(f, w, x, y, z, in[i] + K, s)` (the firmware adds F, w, in[i], K in
-  that order) and 2512 with RFC 1321's `a += F + x + ac` order; neither schedules the same.
+- MD5 (`src/MMI3GApplication/md5/md5.c`, split per function) is in C except `MD5Transform` (0x8a74c64, 2448 bytes),
+  which stays asm: Plumb's `MD5STEP(f, w, x, y, z, in[i] + K, s)` gives 2568 bytes (the firmware adds F, w, in[i], K
+  in that order) and RFC 1321's `a += F + x + ac` order 2512; neither schedules the same.
