@@ -472,6 +472,7 @@
 08089720 src/PSSBSSProcess/sDD_AuthenticationRequired_eventDataComposeFunc.c
 080897f8 src/PSSBSSProcess/DD_BssGapServiceListGet_Call.c
 08089910 src/PSSBSSProcess/sDD_BssGapServiceListGet_callDataComposeFunc.c
+08089960 src/PSSBSSProcess/sDD_BssGapServiceListGet_respDataDecompFunc.c
 08089a68 src/PSSBSSProcess/DeviceData_enumFromStr.c
 08089ac8 src/PSSBSSProcess/DeviceData_enumToStr.c
 08089b00 src/PSSBSSProcess/DeviceData_enumStr.c
@@ -535,7 +536,9 @@
 08094e8c src/PSSBSSProcess/SMS_GcfMsgMgr_Event_PhoneSMSMemStateCB.c
 08094efc src/PSSBSSProcess/sSMS_CreateSysCallName.c
 08095578 src/PSSBSSProcess/sSMS_PhoneSMSReadProperty_callDataComposeFunc.c
+080955d0 src/PSSBSSProcess/sSMS_PhoneSMSReadProperty_respDataDecompFunc.c
 08095844 src/PSSBSSProcess/sSMS_PhoneSMSPeekDetail_callDataComposeFunc.c
+080958b8 src/PSSBSSProcess/sSMS_PhoneSMSPeekDetail_respDataDecompFunc.c
 08095c1c src/PSSBSSProcess/sSMS_PhoneRegisterEvents_callDataComposeFunc.c
 08095ce8 src/PSSBSSProcess/sSMS_PhoneRegisterEvents_respDataDecompFunc.c
 08095d7c src/PSSBSSProcess/SMS_PhoneGetSimState_Call.c
@@ -589,6 +592,7 @@
 080997e8 src/PSSBSSProcess/sSMS_Download_SysCallCB.c
 08099b98 src/PSSBSSProcess/sSMS_PhoneSimState_EvntCB.c
 08099c7c src/PSSBSSProcess/sSMS_PhoneLockState_EvntCB.c
+08099d60 src/PSSBSSProcess/sSMS_PhoneSMSReceived_EvntCB.c
 08099e74 src/PSSBSSProcess/sSMS_SetDevGroup_SysCallCB.c
 08099fcc src/PSSBSSProcess/sSMS_Switch_SysCallCB.c
 0809a324 src/PSSBSSProcess/SMS_Read_SysCallResp.c
