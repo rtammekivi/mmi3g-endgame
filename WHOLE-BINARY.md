@@ -4121,6 +4121,17 @@ and its choices say what the source was.
 - A function address loaded into a call-saved register at the start of its statement, ahead of the virtual calls
   that compute its argument (`mov.l f,r11` before `title()->disc()`), is an `int` callee whose value is dropped; a
   `void` one is loaded after them into a scratch register (`nv_uop_audio.cc`).
+- Zero stores in a constructor that alternate between two registers (`r13`, `r7`, `r13`, `r7`) are `long long`
+  members sharing one DImode zero; a `0x80000000` word above a zero word is a `long long` `0x8000000000000000LL`
+  (`demux_mpgps_ctor.cc`).
+- An implicit destructor is only emitted with the vtable. Overriders declared out of line become the key function
+  and keep both out; declare them `inline` with empty bodies (dropped by `-linkonce=`) so the vtable, D1/D0 and the
+  thunks are emitted (`demux_mpgts_dtor.cc`).
+- g++ 3.3 writes the deferred inline functions in the order they were defined, so the thunks follow the source
+  order of their overriders. A base's inline destructor that the original places after them is declared
+  `inline virtual ~ICallback();` in the class and defined after the other inline definitions (`demux_mp4_dtor.cc`).
+- A member's fields addressed from the member's own start, with that base reused (`this + 0x578` kept in the frame),
+  come from the member's inline destructor, not from the enclosing destructor's body (`demux_asf_dtor.cc`).
 
 ## 9. Changing a function in a binary that is still partly asm
 
