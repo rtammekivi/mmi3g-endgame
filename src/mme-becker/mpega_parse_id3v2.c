@@ -38,8 +38,6 @@ int mpega_parse_id3v2(struct id3_tags *t, int v4) __asm__("FUN_0810b9e0");
 int mpega_parse_id3v2(struct id3_tags *t, int v4)
 {
     char id[5];
-    char trk[6];
-    char tpa[6];
     unsigned pos = 0;
     unsigned char *p;
     unsigned char *data;
@@ -183,7 +181,7 @@ int mpega_parse_id3v2(struct id3_tags *t, int v4)
             unsigned char *q = t->value[t->count - 1];
             unsigned n = t->len[t->count - 1];
             char *s;
-            memset(trk, 0, sizeof(trk));
+            char trk[6] = {0};
             if (n > 5)
                 n = 5;
             strncpy(trk, (char *)q, n);
@@ -201,7 +199,7 @@ int mpega_parse_id3v2(struct id3_tags *t, int v4)
             unsigned char *q = t->value[t->count - 1];
             unsigned n = t->len[t->count - 1];
             char *s;
-            memset(tpa, 0, sizeof(tpa));
+            char tpa[6] = {0};
             if (n > 5)
                 n = 5;
             strncpy(tpa, (char *)q, n);

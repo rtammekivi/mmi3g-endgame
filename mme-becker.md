@@ -158,7 +158,7 @@ cobjects. "N/M off" counts differing halfwords of the function's M.
 
 ### mss, fs, browse, explore
 
-- _mss_bfsrecurse_sync_dir_1 (FUN_0816dcc0, 5/1825 instructions off, `src/mme-becker/near/mss_bfsrecurse.c`, to
+- _mss_bfsrecurse_sync_dir_1 (FUN_0816dcc0, 3 places off, `src/mme-becker/near/mss_bfsrecurse.c`, to
   append to `mss_bfs_sync_pass1.c` with `<dirent.h>`; it calls the static `how_process_file`). Everything matches
   but the zero inits at the top: the original stores `sigdone` and `count` (0x110/0x114) from `mov #0,r7` through
   base `r4` and reloads a fresh `mov #0,r3` for `rc`; ours uses `r3`/`r2` and lets `rc` inherit `r3`. A reload dump
@@ -175,6 +175,13 @@ cobjects. "N/M off" counts differing halfwords of the function's M.
   block-local here, so local-alloc gives it r3:r4 (152 off).
   An `int zero = 0` as the source of both inits, also used for a later `changed`, `subfolders`, `rc` or `res`
   store, is folded back (unchanged).
+  The draft now has all inits as statements and `res = nores` from a `void *nores` set in `do { } while (0)` (cse
+  forgets it), also used for the `res = 0` after the subfolder query, so it is a global pseudo with a REG_EQUIV 0
+  and the res store becomes a reload; `rc` then matches. Left: the res store emits `add #-32,r0` before `mov
+  #0,r2` (the original the other way round) and sigdone/count take const `r4`, base `r3` against `r7`/`r4`. The
+  same for `flags` (a hidden `uint64_t none` also used for the later `offset = 0`) reloads `r3:r4` after the base
+  (the original `r2:r3` before it), 201 off; `none` only in the first block is local (149 off); `sigdone =
+  (int)nores`/`count = (unsigned)nores` change nothing; hiding the zero after `changed = 1` is back to 133.
 - folder_trim (FUN_08171dc0, 168/3120 halfwords off, `src/mme-becker/near/folder_trim.c`, own TU with
   `.rodata=08201020` and a cobjects line before 08173620; `bfs_trim_folder` in `mss_bfsrecurse_folder_trim.c` calls
   it): everything from the `statvfs64` to the "unchanged" log matches (signed `i`/`count`, `fdone = 0;` etc. one per
@@ -253,6 +260,11 @@ cobjects. "N/M off" counts differing halfwords of the function's M.
   An empty `__asm__` with best as output (`"=r"` from 0, `"+r"`) before `bestrate = (unsigned)best` is 11-52 off.
   `bestrate = i = 0`, `i = bestrate = 0` and `i = 0; bestrate = i;` give `#0` too: cse prefers the folded
   constant over a register of the same value class at equal cost, so the copy needs a source cse cannot fold.
+  The first `msx_table[i]` test's index is cse's (const 0)-class register for the folded `i * 4`; the newest member
+  wins, so the original's `@(r0,r12)` means best's 0 was known and newer than `i`'s there, while bestrate's copy
+  needs it unknown. `do { best = NULL; } while (0); bestrate = (unsigned)best; i = 0; best = NULL;` (or `for (i =
+  0, best = NULL; ...)`) gives the test r12, but combine then folds the copy into `mov #0` (3 off); `i =
+  (unsigned)best` or `i = bestrate` (copies, so the test is not folded) are 51 off.
   explore_get (appends to `explore_session.c`, 188 off): register permutation only (db r12, replysize/len r9, s r10,
   size r13; ours s r9, len r10, size r12, db r13); it needs a separate `np` for realloc, `len = strlen(s->path)`
   before need, and `open64`. The log forms, the min-of-sizes forms, `int` sizes, declaration orders and an
@@ -286,6 +298,10 @@ cobjects. "N/M off" counts differing halfwords of the function's M.
   is substituted back (unchanged), or worse when it takes a register.
   Every other `done = 1` in the original is the index form too (cases 2 and 8 store failed's r11), so only
   case 5's reload choice differs.
+  The reload trace: our case 5 reloads base `r14+0x103c` (RELOAD_FOR_OPERAND_ADDRESS, r3) and then the 1 (r0), so
+  `last_spill_reg` ends at r0 and the `done` test gets r1; the original's r0 index and then r1 for the 1 end at r1,
+  giving the test's r2. Register sources equal to 1 in case 5 (`ev->type >> 2`, `& 1`, `> 4`, `^ 4`, `len > 0`, `n
+  >= 0`) give the index form but local-allocated, so the test gets r0.
 - mediacopier (081c26c0, 1943/3056 off, `src/mme-becker/near/mediacopier_loop.c`): the copy-queue thread, to be appended
   to `mediacopier_thread.c` after `_get_dest_fid`. A first full draft from the decompile; the control flow and
   calls are in place but not yet ordered like the original. Known: the frame is 0x53e4 (ours 4 bytes more), the
@@ -325,21 +341,6 @@ cobjects. "N/M off" counts differing halfwords of the function's M.
   a block-local `n` copy of the default read, an inline read wrapper, a `short`/`int` status variable for 100,
   separate `e`/`pos`/`len`/`f` per block, `remain`/`cur`/`len` locals, the `f48` load after the `f3c` store and
   a non-incremented last `idx`.
-- wav_parser_probe (08079440, 1/144 off, to append to `wav_parser.c` with `.rodata=081dc45c`,
-  `src/mme-becker/near/wav_parser_probe.c`): the four checks are one `||` condition with `return 0` (the block stays
-  inline), `fmt = &s.fmt` before the memcpy keeps the pointer in r8, and the switch sets a `score` with
-  `default: score = 0` (direct returns let jump2 merge the failure return into the default). Left: the original
-  reads the format with `mov.w @r8,r1; exts.w r1,r2`; an `unsigned short` field gives `extu.w` there, a `short` one
-  folds the extension into the load (and shifts the rest by a halfword). Casts through `unsigned`/`int`/`& 0xffff`,
-  a short local or statement expression, `volatile` reads, 16-bit bitfields and a `static inline` helper taking a
-  `short` or `int` all fold it, as do a union, a 2-byte struct field and a `score = 0` statement between the read
-  and the switch: combine knows a `mov.w` result is sign-extended, so the `exts.w` needs a source that is not a
-  load in the same block. An inline helper returning `short`, `({ short f = ...; f; })` and `?:` forms with
-  short arms (`p != NULL ? (short)fmt->format : (short)0`; the test folds or stays) fold too.
-  Why: combine records the sign-bit copies of every pseudo that is not live at entry and whose sets are all
-  sign-extended (`set_nonzero_bits_and_sign_copies`), and then turns `exts.w` of it into a subreg; a volatile
-  read into a `short` local (combine cannot merge the load, but still drops the extension), `(short)` of an
-  `int`/`unsigned`/`unsigned short` local holding the field and `register short f __asm__("r1")` all fold.
 - wma9_meta_build (08081ee0, 1131/1264 off, `src/mme-becker/near/wma9_meta_build.c`, own TU with
   `.rodata=081dcd20`, -O2 `-fno-function-cse`; "Duration" is `s_081dc930`, the alias table the unlabelled
   `d_082250fc+4`): ASF header through a `wm_cache` and `WMA_ParseAsfHeader`, the TrackCount..Channels and Protected
@@ -368,16 +369,6 @@ cobjects. "N/M off" counts differing halfwords of the function's M.
   and `tag = synchsafe; tag += 10;`. Left: the original has tag in r8, len in r10 and `free` in r13; ours swaps tag
   and len and loads `free` into r8, then copies it to r13 (a gcse copy; `-fno-gcse` breaks the rest). The first read
   call moves r5 (buf) last, ours r7. Reusing n for len, `off = strncmp(...)` and declaration order did not help.
-- mpega_parse_id3v2 (0810b9e0, the ID3v2.3/2.4 reader called as `(t, 0)`/`(t, 1)` from `mpega_scan.c`, 6/1440
-  halfwords off, `src/mme-becker/near/mpega_parse_id3v2.c`, own TU 0810b9e0-0810c520, `-O2 -fno-function-cse
-  -fno-delayed-branch -fno-builtin`): `mpega_parse_id3v22.c`'s shape with 10-byte headers, encodings 2 and 3 only
-  when `v4`, an APIC description skip, TCON/TRCK/TPOS, and an alias loop over `d_08227e38`. The alias loop's TXT1
-  trim is written out in each arm (10-12 and the rest), each with its own `int k;` (shadowing the function's `k`)
-  that counts, trims (`for (k = k - 1; ...; k--); k++;`) and sizes `mpega_memdup(s, k + 1)`, followed by its own
-  `value[k] = 0; owned = 1; len = k + 1;` tail. Left: the two `memset(trk/tpa, 0, sizeof(...))` calls, where sched2
-  orders the argument loads `r6, r4, r5` against our `r4, r5, r6` (the q/n loads interleaved the same way). `6`,
-  `&trk`, casts, `__builtin_memset` (inlined), the TU without `-fno-builtin` and reordering the q/n initialisers
-  (or assigning them after the memset) do not give it.
 - mpega_parse_id3v1 (0810cd20, 453/704 off, `src/mme-becker/near/mpega_parse_id3v1.c`, `-O2 -fno-function-cse -fno-delayed-branch`):
   "TAG" at 0x081f6da8, size 0x89, Name/Artist/Album/Year/Comment, the track through itoa and the genre through
   `id3_genres` (above 147 `strdup("")` with len 1 and owned 1), fourcc `TXT0`, the `mpega_tags.h` layout. Left: the
