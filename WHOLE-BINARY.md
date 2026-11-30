@@ -3105,6 +3105,18 @@ section 5 hold the earlier ones.
 - Calls whose address arguments are `base + 4`/`base + 8` from a register holding the start of a member struct,
   where ours adds each field's offset to `inst`: the source takes a pointer to the member (`c = &inst->call`) and
   passes `&c->buf`, `&c->len` (BssPbap_GCF_CB_SetPhoneBook).
+- A null-parameter arm that sets the flag with `movt` (`tst r9,r9; bf; movt r10; bra end`) while the flag was
+  already 1 is `failed = pv == 0;` in that arm; `failed = 1` is dropped as redundant and the arm crossjumps into
+  the shared `mov #1` tail. A callee-saved register zeroed in the prologue for the first `= 0` store and later
+  overwritten with the parameter copy is a pointer local declared `= 0` first and assigned the `void *` parameter
+  in the `else` (RemoteCtrl_DownloadAbort).
+- A loop test kept as `negc`/`and` with a register holding 1 at entry (`mov #1,r2` before the loop, `fail ^ 1` at
+  the bottom) is a non-short-circuit `!fail & (p->msg != 0)`: expand computes the flag value before cse knows
+  `fail` is 0, and `and` with an immediate needs r0 (BssIrmc_Init).
+- A call address loaded after the stores in front of the call (into r1) where ours loads it early into r0 can be
+  a callee declared `void`: an unused `int` result still ties r0 to the call (obsrv_pullEntry).
+- Registers swapped between a cse'd base (`inst + 0xbc`) and a variable come from `floor_log2(refs) * refs /
+  live length` in the `.lreg` dump; the two can sit within a few percent of each other (BssBths_WT_CB_Read).
 
 ### QNX GCC 2.95 `-O1` (QNX MME code: mme-becker, iofs-pfs)
 

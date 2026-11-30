@@ -1028,6 +1028,7 @@
 080fd3e0 src/PSSBSSProcess/RemoteCtrl_SendGcfMsg.c
 080fd4f0 src/PSSBSSProcess/RemoteCtrl_SendGCFResp.c
 080fdd44 src/PSSBSSProcess/sRemoteCtrl_ProcessThread.c
+080fddec src/PSSBSSProcess/RemoteCtrl_DownloadAbort.c
 080fdf20 src/PSSBSSProcess/sRemoteCtrl_ReadFunc.c
 080fe328 src/PSSBSSProcess/sRemoteCtrl_CallSwdl.c
 080fe440 src/PSSBSSProcess/sRemoteCtrl_CallSetEventDestination.c
@@ -4961,6 +4962,8 @@
 0820edc8 src/PSSBSSProcess/obsrv_setPath.c
 0820ee6c src/PSSBSSProcess/obsrv_disconnect.c
 0820ef80 src/PSSBSSProcess/obsrv_create.c
+0820f7c0 src/PSSBSSProcess/obsrv_pullEntry.c
+0820fa40 src/PSSBSSProcess/obsrv_pullList.c
 0820fc80 src/PSSBSSProcess/obsrv_getPath.c
 0820fe5c src/PSSBSSProcess/oppsrv_init.c
 0820fea4 src/PSSBSSProcess/oppsrv_create.c

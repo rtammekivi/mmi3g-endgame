@@ -1134,9 +1134,11 @@ noted. Halfword and line counts are the size of the difference.
 - BssHspgw_TimeoutRead (081b91b4, C in out/wip/pss3): 14 halfwords, `c->entry[6] = 0` reuses FindConn's zero
   result (kept in r9); the original loads a fresh `mov #0,r2`. Separate `ret = 1` arms (they fixed `ret`'s register),
   `&&` chains, a swapped final arm, a do-while wrap, -fno-cse-follow-jumps and an inline helper tried.
-- BssIrmc_Init (081b9640, C in out/wip/pss3): the register-callbacks loop entry folds `!fail`, where the original
-  keeps `mov #1,r2`/`negc`/`and`, and one instance-init store order is swapped. BssPbap_Init (081bb68c) and
-  BssPbftp_Init (081bea44) are clones of it.
+- BssIrmc_Init (081b9640, C in out/wip/pss-high5, 28 halfwords): `!fail & (p->msg != 0)` gives the loop entry's
+  `mov #1`/`negc`/`and`; left are one instance-init store order and the call's `p->msg`, which ours takes from the
+  condition's load (cse) where the original loads it again. `*(int *)p`, index loops, `while`, `long`/`unsigned`
+  fields and operand orders tried. BssPbap_Init (081bb68c), BssPbftp_Init (081bea44) and BssBths_Init (081c0ab8,
+  a loop over `count` instances with a message queue each) share the loop.
 - BssGap_NextEntry (081b1bbc, C in out/wip/pss3): the original does not strength-reduce the `mul` and keeps `*iter`
   in a copy register.
 - smlp_Init (080b1c30), smlp_Open (080b1d0c, 10 halfwords) and smltObex_Send (080b3f90), C in out/wip/pss-mid: the
@@ -1234,8 +1236,9 @@ noted. Halfword and line counts are the size of the difference.
 - bt_l2sigRsp (08228fcc, C in out/wip/pss-high4 with its btstack.h diff for the `sigLen`/`sigPkt` fields at 0xe5a6):
   code right, registers rotated: the original gives `code` r8, `c` r9 and `p` r10, ours `c`, `p`, `code`. All
   declaration orders of `code`/`id`/`c`, late assignments and an inline helper for the switch tried.
-- BssBths_WT_CB_Read (081c42b8, C in out/wip/pss-high4): code right, two register pairs swapped: the original gives
-  `fail` r12 and `inst` r13 (r13 first holding the zero for `msg`/`len`), the `inst + 0xbc` base r10 and `buf` r11;
-  ours the reverse of both. Declaration orders (all 120 with the body in `if (inst != 0)`), a late `fail = 0`, an
-  `unsigned char` flag, a signed `len` and a pointer to the 0xbc block tried. BssHfp_WT_CB_Read (081b6f7c) and
-  BssSppcrd_WT_CB_Read (081c3160) are the same 204 halfwords and not tried.
+- BssBths_WT_CB_Read (081c42b8, C in out/wip/pss-high5, 13 halfwords): `inst = 0` declared first and assigned
+  after the zero stores gives `fail` r12 and `inst` r13; left is the `inst + 0xbc` base against `buf` (r10/r11
+  swapped). Their priorities are 3*8/126 and 2*7/71 refs per insn in the `.lreg` dump, so one more base reference or
+  one less `buf` reference would flip them; `buf = 0` after the frees, one shared free, the `fail = 1` order in the
+  arms and declaration orders tried. BssHfp_WT_CB_Read (081b6f7c) and BssSppcrd_WT_CB_Read (081c3160) are the same
+  code with other offsets.
