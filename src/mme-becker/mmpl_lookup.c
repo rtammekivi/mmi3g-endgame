@@ -28,7 +28,16 @@ struct mss_plugin {
     const char *name;
 };
 
+struct mds_plugin {
+    const char *name;
+    int pad4[2];
+    int (*getRating)(void *db, void *mss, int type, const char *ext, uint64_t msid);
+    int metadata;
+    int sync;
+};
+
 extern struct mss_plugin *msstable[];
+extern struct mds_plugin **mdstable;
 
 struct mss_plugin *getMssPlugin(const char *name);
 
@@ -184,4 +193,30 @@ struct mss_plugin *getMssPlugin(const char *name)
         if (strncmp(msstable[i]->name, name, 20) == 0)
             return msstable[i];
     return NULL;
+}
+
+struct mds_plugin *getMdsPlugin(void *db, void *mss, int type, const char *ext, uint64_t msid, char metadata)
+{
+    int best;
+    struct mds_plugin *plugin;
+    struct mds_plugin *p;
+    int i;
+    int r;
+
+    best = 0;
+    plugin = NULL;
+    for (i = 0; mdstable[i] != NULL; i++) {
+        if ((metadata && (p = mdstable[i])->metadata) || (!metadata && (p = mdstable[i])->sync)) {
+            do {
+                r = p->getRating(db, mss, type, ext, msid);
+            } while (0);
+            if (r != 0 && r >= best) {
+                do {
+                    plugin = mdstable[i];
+                    best = r;
+                } while (0);
+            }
+        }
+    }
+    return plugin;
 }
