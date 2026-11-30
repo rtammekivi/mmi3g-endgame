@@ -2210,6 +2210,10 @@ section 5 hold the earlier ones.
   sched2 issued a later load first. When another function then stores to the same elements and its earlier stores
   swap (the unprovable stores became dependents of an `int` store), give the element field another alias set
   (`long f12` for `int`): a2dp_connCreate and a2dp_avdtpEvent share `struct a2dp_connSep sep[2]` that way.
+  A pointer the original reloads right after a narrow store through it (`d->data->len = n; d->data->type = 3;`
+  with a second `mov.l @(4,r8)`) means the stored field has alias set 0: a one-member union (`union { unsigned short
+  len; } u;`) gives the reload and leaves the other stores free. A store kept ahead of a later pointer load
+  (`o->data = alloc(); ... *it->data`) needs both sides typed alike (`void *`), not a union (smlc_CmdSync).
 - A string literal can only be placed from C (`.rodata=<address>`) when nothing addresses the padding after it:
   linkasm stops with `d_<address> is not in a unit` when another object uses that label as a base
   (`d_08390039+0x59`). Keep the string in asm and declare it `extern const char msg[] __asm__("s_<address>")`.
