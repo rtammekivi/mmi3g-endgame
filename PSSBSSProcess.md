@@ -1408,3 +1408,7 @@ noted. Halfword and line counts are the size of the difference.
   keeps two copies of `arg`, one in r9 for the switch cases and one spilled (stored after `slot`) that only the
   shared `sdap_poll(..., arg->addr)` block reads. Ours coalesces them into one register and spills only `slot`.
   `m = arg` at the declaration or after the tests, `arg` or `m` in the poll calls and the `type == 4` test tried.
+- sppcrd_write (081e0088, C in out/wip/pss-high13): 252 halfwords. The original keeps more separate `ret = -1` tails:
+  the switch range check and the case 9/case 1 `f12 > 1` arms each load -1 and branch to their own store, and the
+  crdser call arms don't share one `jsr` tail. The counters are also rotated (`found` r9, `i` r10, offset r11; ours
+  r10, r9, r12). Declaration orders and case 4 as `ret = -1; if (... == 0) ret = len` or an else-if chain tried.

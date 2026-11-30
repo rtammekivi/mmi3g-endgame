@@ -4613,6 +4613,7 @@
 081ea19e src/PSSBSSProcess/dl_replace.c
 081ea1c0 src/PSSBSSProcess/bt_coreInit.c
 081ea298 src/PSSBSSProcess/bt_coreRestart.c
+081ea2b8 src/PSSBSSProcess/bt_coreDeinit.c
 081ea4c4 src/PSSBSSProcess/bt_coreQueue.c
 081ea560 src/PSSBSSProcess/bt_stackReady.c
 081ea590 src/PSSBSSProcess/bt_coreHciReset.c
