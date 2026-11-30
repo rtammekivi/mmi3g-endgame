@@ -1190,10 +1190,14 @@ noted. Halfword and line counts are the size of the difference.
   `ret = 0` after `smlc_Close()`; ours hoists the zero into the `jsr` slot and gives `ret` r9. A separate `r` for
   `smlc_Abort()`, case orders (2, 1, 0 matches the layout), a `default:` and `ret = 0` placements tried.
 - SMS_PhoneSMSPeekDetail_Call (080956cc) and SMS_PhoneSMSReadDetail_Call (08095990), PeekDetail's C in
-  out/wip/pss-mid3: with `int *const pResult` and `struct SMSEntry *const pSMSEntry` the entry copy and registers
+  out/wip/pss-mid4: with `int *const pResult` and `struct SMSEntry *const pSMSEntry` the entry copy and registers
   match; 55 halfwords from the resp stores on: the original stores `resp.entry` through `r12 = r14 + 96`
   (`mov r14,r12; add #96,r12`), ours through the `r14 + 64` base of the req stores and sets r12 by `mov #96; add
   r14`. Statement and declaration orders, `long` fields, a BLKmode resp and `pSMSEntry` for the clears tried.
+- prvObjectAccessCore_IntegrityCheck (08079c8c, C in out/wip/pss-mid4): 10 halfwords; the error path's
+  `FreeResult(&err)` reuses the `&err` register only when the address comes from a `char **pErr = &err` local, and
+  then `err` and `ncol` swap frame slots (0x200/0x204) and r10/r11. All orders of the five declarations and
+  initialisations tried.
 - 0807a04c (ObjectAccessCore database open, 0x274 bytes): one function; 0807a0a8 in `bodies` is its `braf` jump
   table (10 entries from 0807a0a2), and its code runs 0807a04c-0807a0a2, 0807a0bc-0807a1f8 and 0807a238-0807a2a8.
   Not started.
