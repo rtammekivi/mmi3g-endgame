@@ -987,6 +987,7 @@
 0817b620 src/io-media-nvidia/nvti_audio_dtor.cc
 0817b6e0 src/io-media-nvidia/nvti_audio_dtor.cc -gcc=q3.3 -O2 -fomit-frame-pointer -frename-registers -linkonce=_ZN12CNvAudioNVTI6CAudioD1Ev=FUN_0817b6e0 -lsda=FUN_0817b6e0=d_0837c912
 0817bb60 src/io-media-nvidia/nvti_audio_tree.cc
+0817c0e0 src/io-media-nvidia/nvti_atapi_ctor.cc .gcc_except_table=0837c990
 0817c800 src/io-media-nvidia/nvti_atapi_open.cc
 0817cda0 src/io-media-nvidia/nvti_atapi_decrypt.cc
 0817d140 src/io-media-nvidia/nvti_atapi_clear_status.cc

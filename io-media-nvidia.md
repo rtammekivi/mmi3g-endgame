@@ -919,10 +919,10 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
 
 ## NVTI audio callbacks, CNvAtapiQnx and byte I/O (0x817b000 on)
 
-- `CNvAtapiQnx` Open/Close only match as real member functions. Parked in `park/`: `nvti_atapi_ctor.cc` (`FUN_0817c280`,
-  virtual base + VTT: `vtt[1]` load and ref/fd store placement; `vtt[1]` read into a local after the `r->vt` store
-  gives the original's load order under `-fno-strict-aliasing` but renames every register (16 lines); real virtual inheritance with decoded
-  `INvRefCount`/`CNvRefCountImpl` likely needed), `nvti_atapi_command.cc` (`FUN_0817ca80`, devctlv CAM pass-through:
+- `CNvAtapiQnx` Open/Close only match as member functions, the ctors and dtors only as the real hierarchy
+  (`INvAtapi`, `INvRefCountImpl : virtual INvRefCount`); `AddRef`
+  declared before the destructor keeps the vtable, VTT and the `INvRefCountImpl` linkonce dtors (and their LSDAs)
+  out. Parked in `park/`: `nvti_atapi_command.cc` (`FUN_0817ca80`, devctlv CAM pass-through:
   the original shares sp+64 for the iov array and `sense[12]`), `nvti_atapi_wakeup.cc` (`FUN_0817d260`, same shape),
   `nvti_atapi_disable.cc` (`FUN_0817cf20`: `retry` at sp+16 and 0 held in r13),
   `nvti_put_ustr.cc` (`FUN_0817e3e0`: one register too many). `FUN_0817d440` (sense analysis, 818 lines) is untried.
