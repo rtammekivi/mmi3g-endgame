@@ -1280,8 +1280,15 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   second base's, `ops` wrapped in a struct, stores through a `pmf *` local (538), clearing `ops[15]` first, the
   `.f`/`.a` words written through a `he_op` view with the `.a` store moved later (326-570, the struct stores change
   every alias set), and a 480-variant hill-climb over the body's statement order). Six large decode functions are left in asm.
-- The asm at 0x8287a20..0x828b320 is the `ddsp_c` decoder's own code: the `ops` members the constructor stores
-  (0x8287a20, 0x8287aa0, 0x8287c20, ...) and helpers called from its decode functions. The 8x8 intra prediction
+- The asm at 0x82884c0..0x828b320 is the `ddsp_c` decoder's own code: `ops` members the constructor stores and
+  helpers called from its decode functions. The `ops[16..29]` members before it are the 4x4 intra prediction,
+  `nv_pred4.cc` and `nv_pred4_horizontal_up.cc` (free functions taking the context first). The top row is read
+  through `int n = -stride` (`s[n + k]`), the left column through `o = -1; o += stride`, and the DC sum adds the
+  left values last to first; the angular modes build `unsigned char e[]` (left reversed, corner, top) and some
+  write each tap sum right to left (`e[8] + 2 * e[7] + e[6]`).
+- Parked `park/nv_pred4_vertical_left4.cc` (0x8288320, vertical-left without the top right): the original shifts
+  every `>> 1` logically, which takes `unsigned` taps; left is the `d + 6` address register (r2 in the original,
+  r1 reused in ours). Ruled out: statement and chain orders (all 720 of the tail), tap types, `3 * t3`. The 8x8 intra prediction
   before them is `nv_pred8.cc` (free functions taking the context first, edge array `e[25]`: left reversed at 0..7,
   corner at 8, top at 9..24), the chroma one `nv_pred_chroma.cc` (a mode switch with `case 4` first, then one
   function per mode). A DC sum shifted with `shad` rather than `shlr` is a variable assigned twice (`sum = left;

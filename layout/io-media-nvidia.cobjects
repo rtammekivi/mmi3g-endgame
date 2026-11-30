@@ -1674,6 +1674,8 @@
 08286280 src/io-media-nvidia/nv_vp1_clamping.cc
 08286820 src/io-media-nvidia/nv_pred_chroma.cc
 082870c0 src/io-media-nvidia/nv_pred8.cc
+08287a20 src/io-media-nvidia/nv_pred4.cc
+082883e0 src/io-media-nvidia/nv_pred4_horizontal_up.cc
 0828b320 src/io-media-nvidia/nv_uop_video.cc
 0828d7e0 src/io-media-nvidia/nv_uop_base.cc
 0828e6a0 src/io-media-nvidia/nv_uop_base_dtor.cc
