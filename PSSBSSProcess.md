@@ -163,6 +163,12 @@ noted. Halfword and line counts are the size of the difference.
   `count` swap r12/r13. Their `.lreg` priorities are 2*6/185 and 2*4/123 (0.0649 against 0.0650); an extra
   `pCallGCFStruct` use lifts it over the `str_systemError` pseudo too, and an extra `count` use after the loop
   changes the layout. Its SMS twin 08098868 matches with a different loop.
+- DataAccess_SCResponse_BssServiceWriteCB (080b9f7c, C in out/wip/pss-mid9): 19 halfwords in the fbus/fbl2c ok arms;
+  the original stores the error-zero r2 before the cb load and loads the fbl2c cb into r0. Event-store orders, an
+  `err` local, sub-struct params, block-scoped events and `m = ctx->m` placement tried.
+- DataAccess_Call_ExportVCardCB (080b8900, C in out/wip/pss-mid9): 166 halfwords; ours keeps a cse'd 0xfc base and a
+  zero in r9/r11/r12 across the CheckSendVCardBuf call, the original recomputes 0x130 as 0x154-36 with fresh `mov #0`.
+  Unsigned kind, a local opp, a switch on response, -fno-cse-follow-jumps and reordering tried.
 - fbusl2cTransport_Close (080c19c4, 31 halfwords) and fbusTransport_Close (080c2820, same body at 0x58/0x364/0x8e0):
   the original sets `ret = 4` in a delay slot, then branches over an out-of-line `return 3` block that the failing
   close call jumps back to. Early returns, a single `ret`, nested ifs and a `for (;;)` with breaks all lay it out

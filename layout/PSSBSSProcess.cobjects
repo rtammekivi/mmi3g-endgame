@@ -489,6 +489,7 @@
 0807be2c src/PSSBSSProcess/DeviceData_GetBreakDownload.c
 0807be6c src/PSSBSSProcess/DD_GcfMsgMgr_Call_SetProfileCB.c
 0807bfb0 src/PSSBSSProcess/DD_GcfMsgMgr_Call_SetDevGroupCB.c
+0807c114 src/PSSBSSProcess/sDeviceData_CheckAvailability.c
 0807c288 src/PSSBSSProcess/DD_GcfMsgMgr_Event_PhoneLockStateCB.c
 0807c324 src/PSSBSSProcess/DD_GcfMsgMgr_Event_PhoneSimStateCB.c
 0807c3c0 src/PSSBSSProcess/DD_IsCallState.c
@@ -697,8 +698,10 @@
 08091f84 src/PSSBSSProcess/SMS_GcfMsgMgr_Call_SetDevGroupCB.c
 080920cc src/PSSBSSProcess/SMS_GcfMsgMgr_Call_GetAvailableStoragesCB.c
 080922d4 src/PSSBSSProcess/SMS_GcfMsgMgr_Call_SwitchCB.c
+0809298c src/PSSBSSProcess/sSMS_CheckAvailability.c
 08092b00 src/PSSBSSProcess/SMS_GcfMsgMgr_Event_PhoneLockStateCB.c
 08092b94 src/PSSBSSProcess/SMS_GcfMsgMgr_Event_PhoneSimStateCB.c
+08092f2c src/PSSBSSProcess/sSMS_Insert.c
 08093084 src/PSSBSSProcess/SMS_GcfMsgMgr_Event_PhoneSMSDeliverCB.c
 08094414 src/PSSBSSProcess/SMS_GcfMsgMgr_Call_ReadCB.c
 080945ac src/PSSBSSProcess/SMS_GcfMsgMgr_Call_SwitchStatusCB.c
