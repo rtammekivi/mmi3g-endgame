@@ -143,10 +143,3 @@ int fps_stop(FpsSpu *s)
 }
 
 int fps_get(FpsSpu *s) __asm__("FUN_08193660");
-int fps_get(FpsSpu *s)
-{
-    FpsScope sc(s->notify, s->id, 3, 6);
-    if (s->out)
-        return s->out->Get(s->out_id);
-    return 0;
-}
