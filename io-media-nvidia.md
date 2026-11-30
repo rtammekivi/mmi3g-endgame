@@ -1280,10 +1280,15 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   second base's, `ops` wrapped in a struct, stores through a `pmf *` local (538), clearing `ops[15]` first, the
   `.f`/`.a` words written through a `he_op` view with the `.a` store moved later (326-570, the struct stores change
   every alias set), and a 480-variant hill-climb over the body's statement order). Six large decode functions are left in asm.
-- The asm at 0x8286820..0x82870c0 and 0x8287a20..0x828b320 is the `ddsp_c` decoder's own code: the `ops` members
-  the constructor stores (0x8287a20, 0x8287aa0, 0x8287c20, ...) and helpers called from its decode functions. The
-  8x8 intra prediction between them is `nv_pred8.cc` (free functions taking the context first, edge array `e[25]`:
-  left reversed at 0..7, corner at 8, top at 9..24).
+- The asm at 0x8287a20..0x828b320 is the `ddsp_c` decoder's own code: the `ops` members the constructor stores
+  (0x8287a20, 0x8287aa0, 0x8287c20, ...) and helpers called from its decode functions. The 8x8 intra prediction
+  before them is `nv_pred8.cc` (free functions taking the context first, edge array `e[25]`: left reversed at 0..7,
+  corner at 8, top at 9..24), the chroma one `nv_pred_chroma.cc` (a mode switch with `case 4` first, then one
+  function per mode). A DC sum shifted with `shad` rather than `shlr` is a variable assigned twice (`sum = left;
+  sum = sum + top...`), and `t = s - stride` declared after the left sum keeps `s - stride` out of the prologue.
+- Parked `park/nv_pred_chroma_plane.cc` (chroma plane, 0x8286fc0): left are the inner loop's `x` counter and the
+  clamped value swapped between r3 and r6 (global alloc, no renames there). Ruled out: clamp spellings (`?:`
+  orders, `if`s, a helper, an `unsigned char` temporary), `x`/`p` declaration and type, a row pointer, term order.
 
 ## Connection transfer and network fetch (0x8246000 on)
 
