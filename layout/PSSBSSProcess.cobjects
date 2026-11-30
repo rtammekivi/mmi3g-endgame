@@ -3424,14 +3424,17 @@
 081adec8 src/PSSBSSProcess/BssGap_DeviceListGet.c
 081ae470 src/PSSBSSProcess/BssGap_TimeoutDeviceAdd.c
 081ae4ac src/PSSBSSProcess/BssGap_ExecDeviceAdd.c
+081ae51c src/PSSBSSProcess/BssGap_CallDeviceAddCB.c
 081ae688 src/PSSBSSProcess/BssGap_TimeoutDeviceRemove.c
 081ae6c4 src/PSSBSSProcess/BssGap_ExecDeviceRemove.c
 081ae90c src/PSSBSSProcess/BssGap_RespDeviceConnect.c
 081ae960 src/PSSBSSProcess/BssGap_DoneDeviceConnect.c
 081ae9cc src/PSSBSSProcess/BssGap_TimeoutDeviceConnect.c
+081aea1c src/PSSBSSProcess/BssGap_CallDeviceConnectCB.c
 081aeba8 src/PSSBSSProcess/BssGap_RespDeviceDisconnect.c
 081aebfc src/PSSBSSProcess/BssGap_DoneDeviceDisconnect.c
 081aec68 src/PSSBSSProcess/BssGap_TimeoutDeviceDisconnect.c
+081aecb8 src/PSSBSSProcess/BssGap_CallDeviceDisconnectCB.c
 081aee4c src/PSSBSSProcess/BssGap_CallDeviceTrustSetCB.c
 081aef38 src/PSSBSSProcess/BssGap_TimeoutRemoteNameSet.c
 081aef74 src/PSSBSSProcess/BssGap_ExecRemoteNameSet.c
@@ -3442,6 +3445,7 @@
 081aff58 src/PSSBSSProcess/BssGap_TimeoutServiceListQuery.c
 081aff98 src/PSSBSSProcess/BssGap_ExecServiceListQuery.c
 081b0034 src/PSSBSSProcess/BssGap_BusyServiceListQuery.c
+081b0108 src/PSSBSSProcess/BssGap_CallServiceListQueryCB.c
 081b0270 src/PSSBSSProcess/BssGap_GetServiceConnectionHandle.c
 081b033c src/PSSBSSProcess/BssGap_GetServiceConnection.c
 081b0394 src/PSSBSSProcess/BssGap_TimeoutServiceConnect.c
@@ -3466,10 +3470,14 @@
 081b16dc src/PSSBSSProcess/BssGap_BusySendHCICommand.c
 081b1b78 src/PSSBSSProcess/BssGap_FindName.c
 081b1c2c src/PSSBSSProcess/BssGap_AddRequest.c
+081b1d14 src/PSSBSSProcess/BssGap_CallRegisterEventsCB.c
 081b1ee4 src/PSSBSSProcess/BssGap_RemoveRequest.c
+081b1f74 src/PSSBSSProcess/BssGap_CallOpenCB.c
 081b20dc src/PSSBSSProcess/BssGap_TimeoutOpen.c
 081b2354 src/PSSBSSProcess/BssGap_EvntServiceListChanged.c
 081b2c64 src/PSSBSSProcess/BssGap_EvntServiceDisconnect.c
+081b2d28 src/PSSBSSProcess/BssGap_CallServiceDisconnectCB.c
+081b2ee4 src/PSSBSSProcess/BssGap_CallCloseCB.c
 081b3474 src/PSSBSSProcess/BssGap_EvntSendData.c
 081b391c src/PSSBSSProcess/BssGap_EvntHciFatalError.c
 081b39c4 src/PSSBSSProcess/BssGap_HciFatalError.c
@@ -3555,6 +3563,7 @@
 081bd10c src/PSSBSSProcess/BssPbap_WT_CB_PullvCardEntry.c
 081bd1b4 src/PSSBSSProcess/BssPbap_WT_CB_SetPhoneBook.c
 081bd238 src/PSSBSSProcess/BssPbap_WT_CB_Abort.c
+081bd748 src/PSSBSSProcess/BssPbap_HexToUint64.c
 081be210 src/PSSBSSProcess/BssPbap_FormatFromStr.c
 081bebfc src/PSSBSSProcess/BssPbftp_SendGCFResp.c
 081beebc src/PSSBSSProcess/BssPbftp_DeInit.c
@@ -4403,6 +4412,7 @@
 081f88e4 src/PSSBSSProcess/sdpc_finish.c
 081f8938 src/PSSBSSProcess/sdpc_rxPdu.c
 081f89ec src/PSSBSSProcess/sdpc_l2Event.c
+081f8ac4 src/PSSBSSProcess/bt_sdpInit.c
 081f8c2c src/PSSBSSProcess/bt_rfcDeinitState.c
 081f8c3c src/PSSBSSProcess/bt_sdpDbTouch.c
 081f8ca4 src/PSSBSSProcess/bt_sdpNextSeq.c
