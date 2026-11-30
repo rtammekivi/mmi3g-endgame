@@ -236,6 +236,7 @@ EncAudioSource::~EncAudioSource()
 
 __asm__(".set _ZN7CThreadC2EPKcii, FUN_08166c80\n\t.set _ZTV14EncAudioSource, d_082adb58");
 __asm__(".set _ZN7CThreadD2Ev, FUN_08167780\n\t.set _ZN7CThread4StopEv, FUN_081680e0");
+__asm__(".global FUN_080e2860\n.set FUN_080e2860, _ZN14EncAudioSourceC1Ev");
 __asm__(".global FUN_080e28a0\n.set FUN_080e28a0, _ZN14EncAudioSourceD2Ev");
 __asm__(".global FUN_080e2980\n.set FUN_080e2980, _ZN14EncAudioSourceD1Ev");
 __asm__(".global FUN_080e2a60\n.set FUN_080e2a60, _ZN14EncAudioSourceD0Ev");

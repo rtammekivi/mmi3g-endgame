@@ -73,6 +73,10 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
 - The mediafs code (0x8046000-0x804a840) is QNX's GCC 2.95 at `-O1` (`-gcc=2.95 -O1`), `struct mfs` in
   `src/io-media-nvidia/mediafs/mediafs.h`.
 
+- `nv_uni` members inline as `std::basic_string<unsigned short>` (`nv_str3_item_ctor.cc`): its default constructor
+  takes `_S_empty_rep_storage` at 0x83807e8, `std::string`'s is the import at 0x83805e8; the copy constructor
+  `nv_uni(const nv_uni &, int = -1)` is `FUN_080b7040`.
+
 ## Parked
 
 - `MmSetInputPosition` (0x8086440, `src/io-media-nvidia/park/mm_set_input_position.c`, `-gcc=2.95 -O2`): 9 lines,
@@ -509,6 +513,9 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   `park/nv_ps_stream_mpeg2_header.cc`). Also parked: `FUN_08128c40` (system header, shared 0x8000000a/0x80000013
   exits), `FUN_08129900` (MPEG-1 header, ~290 lines: `b == 0xff` becomes a signed compare). ReadPts
   (`nv_ps_stream_pts.cc`) has `__builtin_expect(..., 0)` on the first marker-bit test.
+  `FUN_081263e0` (Parse loop: Sync, the 0x1ba/0x1b9 exits, the stream-id switch into the PES parser,
+  `park/nv_ps_stream_parse.cc`): 20 lines, register choice only (r0 vs r3/r5/r6 around the jump table, r4/r5 vs r5/r6
+  for `cur++`); `(unsigned char)`, int/unsigned code, one exit and `goto` forms don't move them.
 - CNvH264dec (`nv_h264dec_*.cc`, vtable d_082b29cc; bases at 0, thread +4, interface +68): owner 72, decoder 76,
   event 80, free queue 88, message queue 92, params[11] 0x8c, flushing 184. `__builtin_memset` on params gives the
   alternating zero stores; queue instances want `q->buf[q->wr] = *v; q->wr++;`. `FUN_0812ad20` (SetParam,
@@ -951,8 +958,10 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   `.set`, not asmtree-syms.
 - Parked in `park/`: `nv_file_stdio_read.cc` (`FUN_08172780` read loop, `FUN_08172880` write, hidden getter 0x8172940:
   the original copies stack arg `got` to a new slot and doesn't jump-thread the inlined set_mode result),
-  `nv_file_stream.cc` (rd_u24/u32/u64 0x81732e0..0x8173400: `long long` count stored high word first, which rd_u16
-  gets from a `union { long long v; int w[2]; }` set low word first under strict aliasing; rd_f32, rd_line (rename ticks; rd_str's `while` with the call in the condition is worse), wr_u32
+  `nv_file_stream.cc` (rd_u24/u64 0x81732e0/0x8173400: `long long` count stored high word first, which rd_u16
+  and rd_u32 (`nv_file_stream_rd_u32.cc`, with an inline `sw32()` for the swap) get from a
+  `union { long long v; int w[2]; }` set low word first under strict aliasing; rd_u24 with a buffer below the count
+  stores the union through `&n` and `long long n` high word after the vtable load; rd_f32, rd_line (rename ticks; rd_str's `while` with the call in the condition is worse), wr_u32
   (vtable load before the swap), wr_u64 (r14 vs r13)). Try strict aliasing first on the rest: wr_u16 and wr_line
   only needed that.
   `nv_fk_pair_ok/first/second.cc` (`FUN_08175f80`/`FUN_081762c0`/`FUN_08176600`: r2 vs r1/r0 around `not`; pair_ok
