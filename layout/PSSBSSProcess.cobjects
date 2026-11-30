@@ -108,6 +108,8 @@
 0805403c src/PSSBSSProcess/PB_GcfMsgMgr_Event_PhoneSimStateCB.c
 080540fc src/PSSBSSProcess/Phonebook_SetControlMode.c
 08054148 src/PSSBSSProcess/PB_GcfMsgMgr_Call_CloseCB.c
+08056250 src/PSSBSSProcess/sPhonebook_GetATPhonebookProperties.c
+080580a0 src/PSSBSSProcess/Phonebook_BckGrndDwnldWorkerThread.c
 080587c4 src/PSSBSSProcess/sPhonebook_CreateSysCallName.c
 08058884 src/PSSBSSProcess/PB_PhoneReadPhonebookProperty_Call.c
 08058aa4 src/PSSBSSProcess/sPB_PhoneReadPbProperty_respDataDecompFunc.c
@@ -270,6 +272,7 @@
 08067ad8 src/PSSBSSProcess/sDataAccess_Handle_FBusEvnt.c
 08069660 src/PSSBSSProcess/DataAccess_HandleVCardParser.c
 080696b8 src/PSSBSSProcess/DA_Append_PBCategory_ParamList.c
+08069e48 src/PSSBSSProcess/DataAccess_PDIParser_Init.c
 08069fd4 src/PSSBSSProcess/DataAccess_PDIParser_DeInit.c
 0806a7d0 src/PSSBSSProcess/ObjectAccess_DeInit.c
 0806ae70 src/PSSBSSProcess/DataAccess_Trace.c
