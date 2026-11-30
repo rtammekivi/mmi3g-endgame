@@ -1037,7 +1037,9 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   object swap r12/r13; Open 0x8196e40: constant 1 in r4 vs r12; Read 0x8196fe0: `cmp/pz` vs `shld`),
   `nv_strm_dev_rewind.cc` (SjLj 0x8198740, LSDA 0x837d120: pool order and scheduling), `nv_cdda_demux_play.cc`
   (0x81a3840: constant 1 kept in r14 vs reloaded per cold block), `nv_cdda_demux_speed.cc` (0x81a3d20: `m_speed`
-  reloaded after the `mult = 22` store in the original), `nv_cmdq_stop.cc` (SjLj 0x81a12e0: extra call-site store),
+  reloaded after the `mult = 22` store in the original), `nv_cmdq_open.cc` (SjLj 0x81a1440: flow and blocks match
+  with `__builtin_expect` on the two cold tests, ~210 lines of register choices and function-context scheduling left;
+  `*const` parameters, a free function, `insert(end(), it)`, case order and the usual `-fno-*` flags don't help),
   `nv_cdda_demux_seek.cc` (SetPosition 0x81a3ae0: the original keeps `this` in r14 and spills the seek flag; ours
   does the reverse).
 
@@ -1126,7 +1128,9 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
 - Parked in `park/`: `nv_h264_dpb_store.cc` (`FUN_081de5e0`: d+0x15fc base kept in r12), `nv_h264_dpb_out.cc`
   (`FUN_081e0280`: zero registers), `nv_h264_ctx_set_pic.cc` (`FUN_081e0780`), `nv_h264_ctx_nbr_lt.cc`
   (0x81e14a0/0x81e1ae0/0x81e1620: merged flag tests), `nv_h264_ctx_mb_left.cc` (0x81e1f00/0x81e1f80),
-  `nv_h264_ctx_mode16.cc` (`FUN_081e2120`: `b = 0` hoisted above the call), `nv_h264_ctx_skip_mv.cc` (`FUN_081e2880`:
+  `nv_h264_ctx_nbr_ctl.cc` (0x81e1c40, top-left: blocks and the shared `goto yes` exit match, 64 bytes short; the
+  original saves r8 for `x234` and the `0x100` mask and reloads `c->b.mb` where both `topl + 1` fallbacks join, ours
+  reuses `n`; `-fno-gcse` and the cse flags don't keep the reload), `nv_h264_ctx_mode16.cc` (`FUN_081e2120`: `b = 0` hoisted above the call), `nv_h264_ctx_skip_mv.cc` (`FUN_081e2880`:
   out-of-line success branches), `nv_h264_mv_field.cc` (`FUN_081e5740`: the original re-tests `field` after the
   `field || intra` test from `c+0x22c` and `a+48` without jump threading; ours threads it, even with a volatile load,
   and keeps `dst` in r8). The top-right test 0x81e1e20 (`nv_h264_ctx_nbr_cr.cc`) needed the availability test written
