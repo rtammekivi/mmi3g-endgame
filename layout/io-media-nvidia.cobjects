@@ -1053,6 +1053,7 @@
 08193660 src/io-media-nvidia/nv_spu_out_get.cc .gcc_except_table=0837d00a
 081939a0 src/io-media-nvidia/nv_spu_set_mode.cc .gcc_except_table=0837d016
 08194040 src/io-media-nvidia/nv_spu_vcalls.cc
+081940a0 src/io-media-nvidia/nv_pts_poll.cc
 081942c0 src/io-media-nvidia/nv_pts_track.cc
 081945a0 src/io-media-nvidia/nv_pts_get.cc
 08194620 src/io-media-nvidia/nv_pts_play.cc
