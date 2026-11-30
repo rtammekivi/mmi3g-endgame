@@ -1747,6 +1747,7 @@
 082734e0 src/io-media-nvidia/parser_str_vec_erase.cc
 082736c0 src/io-media-nvidia/nv_locked_set.cc
 08273d80 src/io-media-nvidia/conn_cache_static_init.cc
+08273f20 src/io-media-nvidia/nv_conn_cache.cc .gcc_except_table=0837f8e4
 08274880 src/io-media-nvidia/nv_ent_list_purge.cc
 08274c40 src/io-media-nvidia/nv_ent_list_mark.cc
 08274e40 src/io-media-nvidia/nv_ent_list_clear.cc

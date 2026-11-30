@@ -1311,15 +1311,16 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   its frame slot below the exception pointer, `*const` on `this`, `NV_SUCCEEDED`/`NV_FAILED` inlines, and the
   assert call takes three arguments. Ruled out: `Connect` parameter types, a port or socket temporary, the
   store order in the found arm, an inline lock destructor over an out-of-line unlock.
-- The class is `INvConnectionCacheFactory::CNvConnectionCache` (vtable 0x82c13ec), with `INvConnectionCache` as a
-  virtual primary base (vbase offset at -44, C2 takes the VTT): C2/C1 at 0x8273f20/0x8274060, an out-of-line
-  destructor (D2/D1/D0 at 0x82741a0..0x8274740), then three lookups by key (0x8274740..0x8274880). The unit's
-  static init (0x8273d80, `_GLOBAL__I` at 0x8275320) builds a global vector of 12-byte entries (0x8383448) and a
-  lock (0x8383454): `conn_cache_static_init.cc` (with the entry's inline methods after it) and
-  `conn_cache_registry.cc` (get-or-create and remove by port on that vector). The vector's `erase` calls there are
-  nothrow (no call-site store): call them through `throw()` functions bound to the `FUN_` names, as a `throw()` on
-  the explicit specialization is ignored. Parked `park/conn_cache_ctor.cc` (C2/C1, first try): ours keeps `&v` in an extra frame slot
-  and stores the vector zeros before the vptrs.
+- The class is `INvConnectionCacheFactory::CNvConnectionCache` (vtable 0x82c13ec, `_ZTV` 44 bytes lower: the vbase
+  offset is its first word), with `INvConnectionCache` as a virtual primary base (vbase offset at -44, C2 takes the
+  VTT). `nv_conn_cache.cc` is its C2/C1 and out-of-line D2/D1/D0 (0x8273f20..0x8274740): the constructor assigns
+  `port` and `timeout` in the body (both parameters `const`) and clears the vector through a `throw()` `erase`, which
+  keeps `&v` out of the frame. Then come three lookups by key (0x8274740..0x8274880). The unit's static init
+  (0x8273d80) builds a global vector of 12-byte entries (0x8383448) and a lock (0x8383454):
+  `conn_cache_static_init.cc` (with the entry's inline methods after it), `conn_cache_registry.cc` (get-or-create
+  and remove by port on that vector) and `conn_cache_thunks.cc` (`_GLOBAL__I`/`_GLOBAL__D` and the class's virtual
+  thunks, 0x8275320..0x8275480). The vector's `erase` calls are nothrow (no call-site store): call them through
+  `throw()` functions bound to the `FUN_` names, as a `throw()` on the explicit specialization is ignored.
 
 ## File read cache, queues, CRC (0x824a000 on)
 
