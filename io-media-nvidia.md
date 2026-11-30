@@ -1303,7 +1303,9 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
 - Parked `park/nv_vts_ptt_srpt.cc` (`CVts_Ptt_Srpt` loader, 0x8268320, first draft): the logic is complete
   (offsets into a stack `off[100]`, per-title counts, then the PTT entries at +0x324), but the frame slots differ
   from the start (the original keeps `this` below `p` and `&n` above it, ours `this` first) and ours is 32 bytes
-  longer. Not tried yet: declaration order, an `int err;` first, the loop shapes.
+  longer. The original stores `p` at the lowest slot of the main block and `this` at +60 off the function-context
+  base, ours `this` then `p` in one block. Ruled out: one `i` (or `i, j, t, total`, `end`) declared at the top
+  before or after `off`, a plain `sr_stream *p`.
 - Parked in `park/`: `nv_sprm_proxy_exec.cc` (`FUN_082623e0`, try/catch around `run()`): the original keeps a
   frame slot for the unused second parameter (`mov.l r5,@(84)`, frame 96); ours drops it, and `(void)&a`, `a = a`
   and a one-int struct parameter don't bring it back.
@@ -1430,8 +1432,9 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   r1 reused in ours). Ruled out: statement and chain orders (all 720 of the tail), tap types, `3 * t3`.
 - `nv_pred16.cc` is the 16x16 intra prediction switch and its modes but the plane (0x82884c0..0x8288760); a
   `dc = 128` variable gives the `mov.w` 128. Parked `park/nv_pred16_plane.cc` (0x8288760): with the `nv_clamp`
-  helper only the pixel loop's `x` counter and row accumulator swap r3/r6, and the row step comes after the
-  `cc` add in ours; term orders in `p` don't change it.
+  helper clamping straight into `d[y][x]` the row step order matches and only the pixel loop's `x` counter and row
+  accumulator swap r3/r6. Ruled out: term orders in `p`, `x` declared in the `for`, last or first, `unsigned x`,
+  the `h`/`v` and `a`/`b`/`cc` statement orders.
 - `nv_weighted_pred.cc` is the one-reference weighted prediction (0x8288f80, 8-byte rows from `y0`). Parked
   `park/nv_weighted_pred_bi.cc` (the two-reference one, 0x8289080): left are the `logwd + 1` add scheduled ahead
   of the row count and `o0` loaded into r3 (r1), and the average branch's registers. Ruled out: `o0`/`o1` and
@@ -1444,11 +1447,20 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   corner at 8, top at 9..24), the chroma one `nv_pred_chroma.cc` (a mode switch with `case 4` first, then one
   function per mode). A DC sum shifted with `shad` rather than `shlr` is a variable assigned twice (`sum = left;
   sum = sum + top...`), and `t = s - stride` declared after the left sum keeps `s - stride` out of the prologue.
-- Parked `park/nv_qpel_avg_h.cc` (`FUN_08289500`, one horizontal 6-tap sample averaged with the full pel, clamped
-  taps off the edges): the edge path needs the row product per tap (`r * stride + clamp(x + k)`); left is the
-  register allocation of the inner path, where the original saves r8..r12 (ours r8..r11) and keeps `s` and
-  `stride` in r11/r9. Ruled out: tap types, the pointer spelled as `&s[o]` or `s + o`, sum order. Its siblings
-  0x82896a0, 0x8289820, 0x82899c0, 0x828a0e0 and 0x828a340 (other tap directions, same edge tests) are in asm.
+- The single 6-tap samples (`nv_qpel_tap.cc`, `nv_qpel_v.cc`, `nv_qpel_avg_v3.cc`) take the edge path per tap as
+  `s[clamp(x + k) + stride * r]` (vertical: `s[stride * clamp(y + k) + k0]` with `h - 1` in a variable declared
+  after the column clamp) and sum `20 * (p + d) + (a - 5 * b) - 5 * e + f`; averaging puts the pel first
+  (`(p + clamp(t) + 1) >> 1`); the two-filter averages (`nv_qpel_tap.cc` `qpel_avg_hv`,
+  `nv_qpel_hv_right.cc`, `_down`, `_diag`) clamp each sum into its own variable and share the common pel.
+- Parked `park/nv_qpel_hv_center.cc` (`FUN_0828aa60`, the 6x6 centre filter returning the two middle row sums;
+  0x828ad60 is its twin): size and shape match, but ours keeps `x`/`y` in r14/r13 and saves seven registers where
+  the original keeps them in r7/r6 and saves five. Ruled out: `const` parameters, the edge loop's index spelling and
+  a column pointer, `__builtin_expect`, the row sums written out or through an `unsigned` helper.
+- Parked `park/nv_mc_luma.cc` (`FUN_08289180`, luma MC: full-pel 4/8 blocks tail-call `nv_mc_copy.cc`, the rest
+  call the `ops[16]` pointer-to-member table at +0xb4 per pel): left are `iy` and `j` in each other's frame slots
+  (original `j` at 24, `iy` at 28), `mv[1]` loaded early, and the tail calls storing `stride` through `r0`
+  (`mov #72,r0`) where the original adds 64 to r15 first. Ruled out: `i, j` declared at the top, `mv` read into
+  locals, `int`/`unsigned` parameters of the copies and of the flag at +0x1b8, index spellings.
 - Parked `park/nv_pred_chroma_plane.cc` (chroma plane, 0x8286fc0): left are the inner loop's `x` counter and the
   clamped value swapped between r3 and r6 (global alloc, no renames there). Ruled out: clamp spellings (`?:`
   orders, `if`s, a helper, an `unsigned char` temporary), `x`/`p` declaration and type, a row pointer, term order.

@@ -4588,6 +4588,13 @@ and its choices say what the source was.
   stores into the vbase (its innermost bases' vtables): the intermediate stores are dead and dropped. Inline
   `~Base() {}` throughout and the vtable padding of `nv_sbc_dsp_ctor.cc` give C2/C1/D2/D1/D0 in one object
   (`nv_uop.cc`).
+- Commutative operands show in the code: `stride * y` gives `mul.l y,stride`, `p + d` gives `add p,d` (`d` the
+  destination), and in `s[i + j]` the operand computed second is expanded first, so a `mul` scheduled ahead of a
+  clamp's branches means the product is the left operand. Two sums whose clamped results are averaged come out in
+  source order (the first one's register is the `add` destination), and a clamp folded into the variable
+  (`int t = clamp(sum >> 5)`) allocates differently from clamping in the `return`. Stack slot order and
+  call-saved choices that a declaration list doesn't change can follow a variable on its own line (`unsigned va;`)
+  or a hoisted bound (`int wm = w - 1;`) (`nv_qpel_hv_*.cc`).
 
 ## 9. Changing a function in a binary that is still partly asm
 
