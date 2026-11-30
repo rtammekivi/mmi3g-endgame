@@ -3090,6 +3090,10 @@ section 5 hold the earlier ones.
   (io-media-nvidia stream reader seek). A `long long` result the original keeps in the argument registers
   (`r5:r6` copied to `r0:r1` at the end) is assigned back to the `long long` parameter (`off = lseek(...); return
   off;`), not to a new local (tmpfile streamer seek).
+- A `long long n = 2;` on the stack stored high word first from constants loaded low first is a `union { long long
+  v; int w[2]; }` with `w[0]` set before `w[1]`, under strict aliasing (io-media-nvidia file stream rd_u16).
+- An argument register set again in each branch before one shared call (`mov r15,r5` twice, the jump going straight to
+  the `jsr`) is a pointer local assigned in both branches and passed instead of the array (`a = m;`, NVMA video free).
 - A counter initialised at the top (`int done = 0;`) whose `-dl` live length is about twice the function's
   length loses its register to a pointer; computing the first value in a block-local temp (`int len = ...; if (len
   > n) len = n; ...; done = len;`) roughly halves it (HTTP streamer read). An error path that branches into the
