@@ -306,6 +306,7 @@
 08069c78 src/PSSBSSProcess/DataAccess_DeviceData_OppEvntPullCB.c
 08069e48 src/PSSBSSProcess/DataAccess_PDIParser_Init.c
 08069fd4 src/PSSBSSProcess/DataAccess_PDIParser_DeInit.c
+0806a090 src/PSSBSSProcess/DA_PDIParser_PropertyCallback.c
 0806a7d0 src/PSSBSSProcess/ObjectAccess_DeInit.c
 0806a948 src/PSSBSSProcess/ObjectAccess_Init.c
 0806ae70 src/PSSBSSProcess/DataAccess_Trace.c
