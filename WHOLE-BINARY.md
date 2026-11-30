@@ -2499,6 +2499,12 @@ where `add #imm` would fit is past 127: `! 104` is a 0x104-byte frame, `! 88` is
 - A table declared `extern const` is unchanging memory, so its load is CSE'd across calls (ours spills it); an
   original that reloads the element after the call reads a non-`const` table.
 - A `__movstrSI12_i4` call (an import) is a 12-byte struct assignment (`msg.info = t->info`).
+  A small `switch` can use a byte table (`mova; mov.b @(r0,rN),r1; [extu.b r1,r1]; braf r1`), whose targets
+  are `braf`'s PC + 4 plus each byte. In a large function a far-branch block (`mov.l r13,@-r15; mov.w L,r13;
+  braf r13; mov.l @r15+,r13`) or the loop test after a `braf` can be listed as an `F` of its own: drop those `F`
+  lines and their `R` ranges so the whole function is one entry (sPhonebook_BckGrndDwnldStorage).
+- `if (x == 1) state = 0; else state = 4;` as a ternary (`state = f() == 1 ? 0 : 4;`) gives `cmp/eq #1; mov r1,rN;
+  subc r1,rN; add #1,rN; shll2 rN`; a `state = 0` before an enclosing test plus `if (f() != 1) state = 4;` branches.
 - A state constant the original sets in a call's delay slot (`jsr @r0; mov #4,r8`), where ours loads it ahead of the
   arguments, is assigned after the call: `if (f(...) != 0) { ret = 5; state = 0; } else state = 4;`. reorg fills
   the slot from the insn after the call. A case whose tail cross-jumps into another case's code fixes both.
