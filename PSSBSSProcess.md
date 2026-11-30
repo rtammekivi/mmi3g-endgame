@@ -883,7 +883,7 @@ noted. Halfword and line counts are the size of the difference.
   SieHfp_InitSeqDone and SieHfp_UrcCpin.
 - Hfp15_Dial (0818be24, C in out/wip): 92/744 halfwords, the Dial family's register allocation; `register int st
   asm ("r13") = 0`, inline param sending, int-returning memset and the second param word copied first got it there.
-- Hfp15_Process (0818dbfc) and SieHfp_Process (0818af50, not started), C/template in out/wip: the Process family.
+- SieHfp_Process (0818af50, not started), C/template in out/wip: the Process family.
 - MotV3Hfp_Process (08190394, C in out/wip): the Process family's leftovers: the `GPhoneJob_Start` zero (original
   `mov #0,r12` in GetCurrent's delay slot, ours reuses r0), `&status` as `mov #20,r6; add r14,r6`, one unfilled
   `bt.s`. The req.code 9/10 order is solved (`if (code != 9) {if (code == 10 && lineId == 0) ...} else ...`).
@@ -1592,6 +1592,6 @@ noted. Halfword and line counts are the size of the difference.
   r11 and fills the `bf.s` slot with it. Everything else matches (names/values/ids declared before the `flag[8] =
   ""` array, the BoolToStr failure arm first). `== 1 || == 2`, `<= 1`, a `switch`, and `int`/`unsigned char`/
   `unsigned short` storage types tried.
-- The larger Process functions of AC75 (0816ec04), SieHfp (0818af50), Mds (0817ca1c), Ecall (081a11bc), Psc
-  (0818778c) and Hfp15 (0818dbfc) (not started): the three phases of Hfp10_Process with more request and line
+- The larger Process functions of AC75 (0816ec04), SieHfp (0818af50), Mds (0817ca1c), Ecall (081a11bc) and Psc
+  (0818778c) (not started): the three phases of Hfp10_Process with more request and line
   handling.
