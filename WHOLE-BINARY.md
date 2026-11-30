@@ -3954,6 +3954,11 @@ section 5 hold the earlier ones.
   the constant at the top of the function, which global-alloc leaves without a hard register, is rematerialised by
   reload straight into r5/r6 in the late position (mss_syncplaylists, 163 to 6 halfwords off). Such initialisers
   emit their string literals at the top, ahead of literals the function uses earlier.
+- A count loop and a trailing-space trim that share one call-saved register (`add #-1,r8` straight after the count,
+  then `add #1,r8; mov r8,r11; add #1,r11` for the length) are one variable: `for (k = 0; ...; k++); for (k = k - 1;
+  k >= 0 && s[k] == ' '; k--); k++;` and then `k + 1` / `[k]`. A separate `j = k - 1` takes a second register, and
+  two arms that each repeat the sequence need their own block-local `int k;` and their own tail for the frame to
+  match (mpega_parse_id3v2).
 
 ### GCC 3.3.5 `-frename-registers` (io-media-nvidia)
 

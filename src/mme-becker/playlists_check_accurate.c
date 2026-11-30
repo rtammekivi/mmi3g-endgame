@@ -127,3 +127,4 @@ out:
 
 __asm__(".global s_08200810\n\t.set s_08200810, .LC8");
 __asm__(".global s_0820081c\n\t.set s_0820081c, .LC9");
+__asm__(".global s_082005c4\n\t.set s_082005c4, .LC3");

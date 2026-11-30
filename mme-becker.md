@@ -173,6 +173,8 @@ cobjects. "N/M off" counts differing halfwords of the function's M.
   `prepare_move_operands` puts any constant stored to memory into a pseudo, and local-alloc allocates it.
   A set-once `uint64_t none = 0` as the source of the inits (the trick of none_updateMediastoreMetaData) is
   block-local here, so local-alloc gives it r3:r4 (152 off).
+  An `int zero = 0` as the source of both inits, also used for a later `changed`, `subfolders`, `rc` or `res`
+  store, is folded back (unchanged).
 - folder_trim (FUN_08171dc0, 168/3120 halfwords off, `src/mme-becker/near/folder_trim.c`, own TU with
   `.rodata=08201020` and a cobjects line before 08173620; `bfs_trim_folder` in `mss_bfsrecurse_folder_trim.c` calls
   it): everything from the `statvfs64` to the "unchanged" log matches (signed `i`/`count`, `fdone = 0;` etc. one per
@@ -248,6 +250,7 @@ cobjects. "N/M off" counts differing halfwords of the function's M.
   (the loop end hides best's 0) gives the copy but the first `msx_table[i]` test then indexes with `i`'s r10, where
   the original uses best's r12. `MME_LOG`/`MME_VLOG` on both loop logs fixes the path/i swap too, but loop.c then
   hoists the mme_log address into r13 and bestrate is spilled (46 off).
+  An empty `__asm__` with best as output (`"=r"` from 0, `"+r"`) before `bestrate = (unsigned)best` is 11-52 off.
   `bestrate = i = 0`, `i = bestrate = 0` and `i = 0; bestrate = i;` give `#0` too: cse prefers the folded
   constant over a register of the same value class at equal cost, so the copy needs a source cse cannot fold.
   explore_get (appends to `explore_session.c`, 188 off): register permutation only (db r12, replysize/len r9, s r10,
@@ -281,6 +284,8 @@ cobjects. "N/M off" counts differing halfwords of the function's M.
   A reload trace confirms it: ours is `(set (reg done) (const_int 1))` with done spilled, reloaded as base
   `r14+0x103c` in r3 plus the 1 in r0. A set-once `int one = 1` for case 5 (or for every `done`/`failed` store)
   is substituted back (unchanged), or worse when it takes a register.
+  Every other `done = 1` in the original is the index form too (cases 2 and 8 store failed's r11), so only
+  case 5's reload choice differs.
 - mediacopier (081c26c0, 1943/3056 off, `src/mme-becker/near/mediacopier_loop.c`): the copy-queue thread, to be appended
   to `mediacopier_thread.c` after `_get_dest_fid`. A first full draft from the decompile; the control flow and
   calls are in place but not yet ordered like the original. Known: the frame is 0x53e4 (ours 4 bytes more), the
@@ -363,25 +368,16 @@ cobjects. "N/M off" counts differing halfwords of the function's M.
   and `tag = synchsafe; tag += 10;`. Left: the original has tag in r8, len in r10 and `free` in r13; ours swaps tag
   and len and loads `free` into r8, then copies it to r13 (a gcse copy; `-fno-gcse` breaks the rest). The first read
   call moves r5 (buf) last, ours r7. Reusing n for len, `off = strncmp(...)` and declaration order did not help.
-- mpega_parse_id3v2 (0810b9e0, the ID3v2.3/2.4 reader called as `(t, 0)`/`(t, 1)` from `mpega_scan.c`, 54 differing
-  blocks, `src/mme-becker/near/mpega_parse_id3v2.c`, own TU 0810b9e0-0810c4e0, `-O2 -fno-function-cse
-  -fno-delayed-branch -fno-builtin`): `mpega_parse_id3v22.c`'s shape with 10-byte headers, encodings 2 (`2TXT`) and 3
-  (`UTF8`, BOM `ef bb bf` skipped) only when `v4`, an APIC description skip (UTF-16 pairs for `2TXT`/`TXT2`),
-  TCON/TRCK/TPOS, and an alias loop over `d_08227e38` whose `TXT1` values are trimmed and copied with
-  `mpega_memdup` (aliases 10-12 skip a 3-byte language and the description first). v2.2's forms (block-local
-  variables, `if (...) do { } while (...)`, `be`/`!be`, `k = t->count` before `strlen`) apply and fix everything
-  before the alias loop. Left: the frame (68 against 72), all in the alias loop. Every `t->value[...]` is expanded as
-  `(t + 0x17c) + 32`; loop.c hoists both adds and matches the memdup store's copies to them, so ours has one value
-  base (slot 48). The original keeps `t + 0x17c` in slot 48 for the store after `mpega_memdup` (`add #32` in place)
-  and `&t->value[0]` in r10 for the reads: its store's `+ 32` was not matched (`combine_movables` skips a register
-  used outside the loop or set twice). Its k-loops also read the count base from a spilled copy (slot 52) where
-  ours uses the outer loop's r10, and k and j share r8. The original has two full copies of the trim and
-  `mpega_memdup` (10-12 and the rest) that crossjumping did not merge: the first copy's failure jumps to the
-  second copy's inline error block (`bt fail; bra ok`, the second `bf ok` falling into it), the shape of `if (...
-  == NULL) goto fail;` in the first copy and `{ fail: free(...); ...; return 0; }` in the second. Written that way
-  the block structure matches but the allocation shifts (frame 60, 163 blocks, also with one `k` for counting and
-  trimming); with two inline error blocks the copies merge from the trim on (one `k`: 130 blocks). A separate
-  `v = mpega_memdup(...)` local and an `unsigned char *` return type change nothing.
+- mpega_parse_id3v2 (0810b9e0, the ID3v2.3/2.4 reader called as `(t, 0)`/`(t, 1)` from `mpega_scan.c`, 6/1440
+  halfwords off, `src/mme-becker/near/mpega_parse_id3v2.c`, own TU 0810b9e0-0810c520, `-O2 -fno-function-cse
+  -fno-delayed-branch -fno-builtin`): `mpega_parse_id3v22.c`'s shape with 10-byte headers, encodings 2 and 3 only
+  when `v4`, an APIC description skip, TCON/TRCK/TPOS, and an alias loop over `d_08227e38`. The alias loop's TXT1
+  trim is written out in each arm (10-12 and the rest), each with its own `int k;` (shadowing the function's `k`)
+  that counts, trims (`for (k = k - 1; ...; k--); k++;`) and sizes `mpega_memdup(s, k + 1)`, followed by its own
+  `value[k] = 0; owned = 1; len = k + 1;` tail. Left: the two `memset(trk/tpa, 0, sizeof(...))` calls, where sched2
+  orders the argument loads `r6, r4, r5` against our `r4, r5, r6` (the q/n loads interleaved the same way). `6`,
+  `&trk`, casts, `__builtin_memset` (inlined), the TU without `-fno-builtin` and reordering the q/n initialisers
+  (or assigning them after the memset) do not give it.
 - mpega_parse_id3v1 (0810cd20, 453/704 off, `src/mme-becker/near/mpega_parse_id3v1.c`, `-O2 -fno-function-cse -fno-delayed-branch`):
   "TAG" at 0x081f6da8, size 0x89, Name/Artist/Album/Year/Comment, the track through itoa and the genre through
   `id3_genres` (above 147 `strdup("")` with len 1 and owned 1), fourcc `TXT0`, the `mpega_tags.h` layout. Left: the
