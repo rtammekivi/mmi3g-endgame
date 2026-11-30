@@ -5005,6 +5005,7 @@
 08200940 src/PSSBSSProcess/cvc_loadDefaultParams.c
 0820099c src/PSSBSSProcess/cvc_loadParams.c
 08200a44 src/PSSBSSProcess/cvc_cmdDone.c
+08200aa4 src/PSSBSSProcess/cvc_event.c
 08200cd4 src/PSSBSSProcess/cvc_open.c
 08200da8 src/PSSBSSProcess/cvc_close.c
 08200e08 src/PSSBSSProcess/cvc_isHexDigit.c
