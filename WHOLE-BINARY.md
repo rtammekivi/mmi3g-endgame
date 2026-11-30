@@ -4250,6 +4250,12 @@ and its choices say what the source was.
   constants into `r0` ahead of the branches (`nv_uop_video.cc`).
 - A `switch` of `return`s whose out-of-range test (`mov #0,r0; bt`) jumps to one case's `rts` instead of the last:
   that case is written last in the source, whatever its place in the jump table (`CUopVideo::mask`).
+- A literal that the compare tool shows as 0 where the firmware has a data address is an unresolved name, not a code
+  difference: an `_S_empty_rep_storage`, vtable or typeinfo the object references needs its `.set`. A class with a
+  virtual base has its address point past the vbase offset, so its vptr literal is `_ZTV + 12` (or more with vcall
+  offsets), not `+ 8`.
+- An implicit `operator=` of a struct whose members' assignment the original calls out of line (a string-like
+  member) is matched by declaring the member's `operator=` and `.set`ting its mangled name to the firmware copy.
 - A function address loaded into a call-saved register at the start of its statement, ahead of the virtual calls
   that compute its argument (`mov.l f,r11` before `title()->disc()`), is an `int` callee whose value is dropped; a
   `void` one is loaded after them into a scratch register (`nv_uop_audio.cc`).
