@@ -1795,6 +1795,7 @@
 08271b80 src/io-media-nvidia/path_fix_slashes.cc
 08272000 src/io-media-nvidia/txt_parser_add_name.cc .gcc_except_table=0837f818
 08272340 src/io-media-nvidia/txt_parser_parse.cc .gcc_except_table=0837f830
+08272760 src/io-media-nvidia/txt_parser_shares.cc .gcc_except_table=0837f84c
 08272bc0 src/io-media-nvidia/txt_parser_events_d1.cc
 08272be0 src/io-media-nvidia/strw_vec_insert_aux.cc
 08273260 src/io-media-nvidia/strw_vec_ucopy.cc
