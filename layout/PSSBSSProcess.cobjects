@@ -4943,6 +4943,7 @@
 081fcbb0 src/PSSBSSProcess/sMCtrl_Startup_Evnt.c
 081fcc3c src/PSSBSSProcess/sMCtrl_EvntAvrcpKeyIndication.c
 081fcd5c src/PSSBSSProcess/MediaPlayer_DeInit.c
+081fce50 src/PSSBSSProcess/MediaPlayer_Init.c
 081fd0f8 src/PSSBSSProcess/MPlayer_enumFromStr.c
 081fd158 src/PSSBSSProcess/MPlayer_enumToStr.c
 081fd190 src/PSSBSSProcess/mplayer_enumStr.c
