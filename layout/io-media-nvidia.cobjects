@@ -321,6 +321,8 @@
 080a3020 src/io-media-nvidia/nedl_queue2.c
 080a3240 src/io-media-nvidia/nedl_iq_thread_dtor.cc
 080a3400 src/io-media-nvidia/nv_static_get.c
+080a38a0 src/io-media-nvidia/nv_obj_dtor.cc .gcc_except_table=0837aa22
+080a3f20 src/io-media-nvidia/nv_obj_stop.cc .gcc_except_table=0837aa3c
 080a53a0 src/io-media-nvidia/nv_mixer_map.c
 080a5880 src/io-media-nvidia/nv_mixer_set.c
 080a8f80 src/io-media-nvidia/cd_dev_name.c
@@ -747,6 +749,7 @@
 0810d840 src/io-media-nvidia/nv_cdda_create.cc .gcc_except_table=0837c29c
 0810d980 src/io-media-nvidia/nv_cdda_tcf.cc
 0810da20 src/io-media-nvidia/ccdda_refcount.cc
+0810df20 src/io-media-nvidia/nv_dev_static_init.cc .gcc_except_table=0837c2a8
 0810e0a0 src/io-media-nvidia/nv_dev_factory.cc
 0810e420 src/io-media-nvidia/nv_map_tree.cc
 0810ec60 src/io-media-nvidia/nv_render_mgr.cc

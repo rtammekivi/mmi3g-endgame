@@ -4471,8 +4471,10 @@ and its choices say what the source was.
 - A static initializer (`__static_initialization_and_destruction_0`, a 4-byte frame and `prio == 0xffff` tested
   before `init`) is matched as a plain function with one `if (prio == 0xffff && init == 1)` per global, as g++
   emits them. A vector's default constructor is three zero stores plus its allocator temporary: an inline helper
-  taking `const std::allocator<T> &` gives the frame word, a placement `new` adds a null test. `_GLOBAL__I`/`_D`
-  are tail calls to it, and vcall-offset thunks (`this += *(vptr - 64 + k)`, then a jump) plain C functions.
+  taking `const std::allocator<T> &` gives the frame word, a placement `new` adds a null test; an own inline
+  `operator new(std::size_t, T *)` without `throw()` has none and constructs a real `std::map` in place
+  (`nv_dev_static_init.cc`). `_GLOBAL__I`/`_D` are tail calls to it, and vcall-offset thunks (`this += *(vptr -
+  64 + k)`, then a jump) plain C functions.
 - Implicit D1/D0 copies and C2/C1 pairs that sit between asm functions can be their own small objects: the D1 as a
   plain vptr store, the D0 as that store plus a tail call to `operator delete`, a C2/C1 from the class with
   `-linkonce=` dropping the vtable and implicit destructors.
