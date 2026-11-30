@@ -3938,6 +3938,9 @@ and its choices say what the source was.
   key function: the vtable, VTT, construction vtables and the base's linkonce destructors, LSDAs included, stay out.
 - A `new (std::nothrow)` create whose allocation and result frame slots come out swapped takes the out parameter as
   the base interface (`INvAtapi **out`) and tests through it: `*out = new (std::nothrow) X; if (*out == 0) return E;`.
+- A template base constructed inline (`CNvWorkerThread<T, 32>` in a derived constructor) emits its vtable and
+  implicit D1/D0 as linkonce; `-linkonce=` drops the code but their LSDAs stay. `extern template struct
+  CNvWorkerThread<T, 32>;` keeps them out (`dsp_health_monitor.cc`).
 - Implicit D1/D0 of a template class (`CNvWorkerThread<Q>`) come from an explicit instantiation
   (`template struct CNvWorkerThread<Q>;`), kept with `-linkonce=name=FUN_x` and their LSDAs bound with `-lsda=`.
 - A member destructor inlined into the enclosing destructor while out-of-line D2/D1 copies sit in `.text` is an inline
