@@ -255,6 +255,7 @@
 080967a0 src/io-media-nvidia/nv_iface_instance.c
 080983e0 src/io-media-nvidia/nedl_thread.cc
 080984c0 src/io-media-nvidia/nedl_post.c
+08098520 src/io-media-nvidia/nedl_send.cc .gcc_except_table=0837a910
 08098660 src/io-media-nvidia/nedl_output.c
 08098e60 src/io-media-nvidia/nedl_rect_cmds.c
 08098ee0 src/io-media-nvidia/nedl_cmd9.cc
