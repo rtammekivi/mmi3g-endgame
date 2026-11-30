@@ -123,25 +123,18 @@ cobjects. "N/M off" counts differing halfwords of the function's M.
 
 ### Plugins and metadata
 
-- none_updateMediastoreMetaData (08111dc0, appended to `mds_none.c`): a switch on the uint64 storagetype. Case 1 is
-  audio CD (trackinfo, lock, a per-track `mmpl_audiocd_updatetrk` loop that breaks with `rc = 6`, then updatefilecnt
-  and commit), cases 3-6 create the device fid gated by the `dvd*_devicefid_create` flags, the default logs
-  "Unsupported". The frame layout matches (name, arg, ti, folderid, count, flag, filecnt, msid, res), and `MME_LOG` on
-  the lock and commit logs puts mountpath above `c` (r11 mountpath, r12 c, r13 db, r10 i, r8/r9 type and the DI 1).
-  Left: the updatetrk stack arguments. The original hoists only the DI `1` out of the loop and rematerializes the SI
-  0/1 words as `mov #imm` inside it; ours hoists the SI constants too, which spills db. A `uint64_t one` variable made
-  it worse.
-- plss_pls_updateDevicePlaylists (08110e20, 259/1072 off, appended to `plss_pls.c`; `src/mme-becker/near/plss_pls_updateDevicePlaylists.c`): `(struct
-  sync_ctx *c, uint64_t plid)`; file/line/dir buffers, then `struct { unsigned filenumber; char file[1024], title[1024];
-  int length; } e` at 0x2340 and msid. `plss_pls_find_fid` takes no `unused` int: msid goes on the stack and r7 is
-  never set. A state machine per line (0 `[playlist]`, 1 `File`/`Title`/`Length` with `key = line; val = v + 1`, 2
-  flush the last entry), EOF setting `state = 2` in `if (feof(fp)) state = 2; else {...}`. Each error site is written
-  out in full; the header test is `if (strstr(...) != NULL) {...} else {log; fclose; return 2;}` so loop.c leaves the
-  block in the loop; state 2 ends with a dead `count = 0;` before `goto done`, which keeps jump from threading the
-  find_fid test to `done` so loop.c moves its `fclose; return 6`. MME_LOG for 141, plain `mme_log` for 178 and 202,
-  MME_VLOG for the rest (all 512 mixes tried). Left: the original gives fp r13 and spills the hoisted 0x2340 constant;
-  ours gives that constant r13 (priority 430 against fp's 417, 16 and 14 refs) and spills fp. Operand order, `int`
-  types, `!fgets`, store order, a `while` loop and fopen as its own statement did not change the counts.
+- none_updateMediastoreMetaData (08111dc0, 64 halfwords off in an aligned diff, `src/mme-becker/near/none_updateMediastoreMetaData.c`
+  is the whole `mds_none.c` TU): a switch on the uint64 storagetype; case 1 runs the `mmpl_audiocd_updatetrk` loop,
+  cases 3-6 create the device fid. `updatetrk` takes `struct cd_metadata` by value: the caller passes the compound
+  literal `(struct cd_metadata){ 0, 1, 1, 1, 1, 1, 1, 1 }`, stored straight into the argument area. The frame
+  matches with `dts` declared before `stamp` (spills dts, stamp, rc, trk, then the hoisted `&folderid` and `&msid`),
+  and the updatefilecnt failure is the `else` of `if (updatefilecnt(...) != -1) { if (sql_commit(db) < 0) {...} }`
+  so both failures end at the shared `return rc`. Left: the original stores the first three ids from `mov #1,r0;
+  mov #0,r1` (a spilled DImode constant reloaded) and only the last four from the hoisted `r8:r9`, and reloads the
+  SImode 0s each time; ours hoists one DImode 1 for all seven, and the reload registers then differ throughout
+  (`r0`/`r1` against ours `r1`/`r2`/`r7`). Splitting the struct into SI pairs hoists the 0 into a register (much
+  worse); a 4-field struct plus four `uint64_t` arguments, or the ids as separate arguments, CSE into the same
+  single constant.
 - gracenote_init (0811fbc0, 3/368 off, own TU with `.rodata=081fa068`): the literals shared with
   gracenote_load_classical_config's TU are cast addresses, the gn config is a struct at 0x082281d8, and `char *path =
   gracenote_dbpath;` gives the original's `path[1024] = 0` as `@(r0,r11)`. Left: `strncat(regfile, "reg.xml", 1024 -
@@ -254,12 +247,6 @@ cobjects. "N/M off" counts differing halfwords of the function's M.
 
 ### mmpl, ms, pathmonitor, sync
 
-- getMdsPlugin (0818f700, about 77/96 off): the original keeps i r8, metadata r9, msid r10/r11, ext r12, type r13,
-  spills db, mss, best and plugin (16-byte frame) and does not hoist the `mdstable` address or `i*4`; ours gives best
-  and plugin registers and hoists both. Loop shapes, a pointer walk, a block-scoped `r` and a struct for best/plugin
-  did not help. `(p = mdstable[i])->metadata` in both condition arms with `p->getRating` (79/90) keeps the entry in
-  one register like the original but spills type; loop.c still moves the `mdstable` address out of the loop
-  (`move-insn savings 2`). Swapping the best/plugin stores, `continue` tests and split if/else arms are no closer.
 - pathmonitor_check_change (FUN_0819c240, 313/1248 off, `src/mme-becker/near/pathmonitor_check_change.c`, the whole TU
   from 0819c240; the three functions after it are the committed `pathmonitor.c`): `err = errno; if (errno == EIO &&
   ...)` and the nested fstat-error path fixed the layout. Left: loop.c hoists the constant 4 of `verbose > 4` out
