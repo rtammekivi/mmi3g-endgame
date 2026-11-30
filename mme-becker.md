@@ -327,27 +327,30 @@ cobjects. "N/M off" counts differing halfwords of the function's M.
   An empty `__asm__` on f or on a priv copy, or f as `(char *)priv + 24`, are 96-108 off.
   `__asm__("" : "+r"(f))` after the assignment (99), f set right before the switch (100), before the `memcpy` and
   passed to it (143) or from its return value (373) are worse.
-- mpega_parse_id3v1 (0810cd20, 453/704 off, `src/mme-becker/near/mpega_parse_id3v1.c`, `-O2 -fno-function-cse -fno-delayed-branch`):
+- mpega_parse_id3v1 (0810cd20, 423/704 off, `src/mme-becker/near/mpega_parse_id3v1.c`, `-O2 -fno-function-cse -fno-delayed-branch`):
   "TAG" at 0x081f6da8, size 0x89, Name/Artist/Album/Year/Comment, the track through itoa and the genre through
-  `id3_genres` (above 147 `strdup("")` with len 1 and owned 1), fourcc `TXT0`, the `mpega_tags.h` layout. Left: the
-  original gives each field block its own registers and copies the base r3 to q (r9) before each trim loop. An
-  inline trim function, block-local variables, a `while` loop and declaration orders did not reproduce it. The
-  original's frame is 28: besides `s` (4), `p` (8) and the name base (24) it spills the len base across each
-  `strlen` (16) and keeps `TXT0` in two pseudos spilled at 12 and 20 (set in the Year block, stored again in the
-  Comment and Genre blocks); `k = t->count; t->len[k] = strlen(q);` (the original loads the count before the call)
-  takes 612 to 575 halfwords off but gives frame 16, and t moves from r12 to r11.
-- mpega_parse_frames (0810d2a0, 621/880 off, `src/mme-becker/near/mpega_parse_frames.c`, own TU with
+  `id3_genres` (above 147 `strdup("")` with len 1 and owned 1), fourcc `TXT0` as `FCC("TXT0")` (then cse keeps it
+  in the two pseudos the original spills at 12 and 20, Album to Year and Comment to Genre, like the original). Left:
+  t is in r13 (original r12), and the frame is 32: ours keeps the comment's `q = p + 101` spilled at 24, where the
+  original computes `p + 101` after the loop's entry test (loop-hoisted) and again from p for the value and
+  `strlen`. `(p + 101)[i]` in that loop gives frame 28 but merges b and q of the first trim loop into one register
+  (547 off); the original computes b in r3 and copies it to q (r9) before the loop. `q = b` before the loop, `b =
+  q`, chained assignments, an inline trim function returning its argument and `p[3 + j]` indexing did not get both.
+  `k = t->count; t->len[k] = strlen(q);` (the original loads the count before the call) gives frame 16.
+- mpega_parse_frames (0810d2a0, 181/880 off, `src/mme-becker/near/mpega_parse_frames.c`, own TU with
   `.rodata=081f6dac` after mpega_parse_id3v1's "TAG", `-O2 -fno-function-cse -fno-delayed-branch`; "Duration" is
   the shared `s_081f695c`): first frame header, Xing/Info override, then TrackCount/MediaType/Fourcc/Duration/
-  Bitrate/Samplerate/Channels tags (`NUM4`/`NUM8`). The slots (sr 0x90, fourcc 0x94, br 0x98, channels 0x9c, dur
-  0xa0, type 0xa8) match. Left: jump.c turns ours `else if (...) 'M2AP'; else 'M2A3'` into `x = 'M2A3'; if (...)
-  x += 29`, the original keeps the branches and crossjumps the stores, as if fourcc were not a register at the
-  first jump pass (`*(int *)&fourcc` in the copy does that, 435/880, but moves its slot last); the original
-  computes lsf with `shad` on the sign-extended byte, keeps sr and its sign in r13/r10 across both Xing divisions
-  and computes `type | '4'` once from the stored `NUM\0` in r12. Ternary, switch, negated and reordered
-  conditions, a struct of the locals, memcpy copies, a signed `h`, a separate rate local and other -O2 flags were
-  worse.
-- mpega_parser_process (0810f0c0, 715/816 off, `src/mme-becker/near/mpega_parser_process.c`, own TU, -O2; the
+  Bitrate/Samplerate/Channels tags. Every fourcc is `FCC("M2AP")` etc.: the string reads are not constants at the
+  first jump pass, so the `if`/`else` chain keeps its branches and crossjumps the stores as in the original (621 to
+  241 off). layer is computed before `lsf = (((signed char)h[1] >> 3) ^ 1) & 1` (the `shad`), and the header's
+  channels as `channels = (h[3] & 0xc0) >> 6 == 3 ? 1 : 2;` (the 2 stored after the compare, index form); the Xing
+  block keeps the plain `channels = 2; if (x.mode == 3) channels = 1;` (the ternary there is 141 off but gives the
+  wrong store form). Left: from the Xing block on the original keeps sr in r13 and its sign in r10 across the
+  `__divdi3` libcalls (both divisions use them) and reloads `x.frames` into r12; ours puts sr in r10, keeps the
+  `__divdi3` address in r12 for three calls (the original's pseudo for it gets no register, so reload loads it at
+  each call) and recomputes the sign. A non-addressable `rate` copy for the divisions (block-local, function-level,
+  `long long`) grows the frame by 4 (558 off).
+- mpega_parser_process (0810f0c0, 709/816 off, `src/mme-becker/near/mpega_parser_process.c`, own TU, -O2; the
   find_header calls go through one register, so no `-fno-function-cse`): the reset under `m18`, the one-time
   `mpega_close_cb(o, 4, &tags->size, 8)`, property pass-through with the type 9 time minus `offset`, then per
   buffer the ID3 skip window (`cut`, `sz = data[cut] << 4` copied to `skip_buf`), the pending (`need`) and held
@@ -355,14 +358,19 @@ cobjects. "N/M off" counts differing halfwords of the function's M.
   follow the original; the registers do not. The original keeps k, i and cut in r11/r12/r13 (i spills to 0x34
   around the frame loop, where r12 holds `mpega_find_header`), CSEs the zero of i into the initial stores, and
   has a 56-byte frame; ours spills k and cut into a 60-byte frame. The signedness (`len` int, `framelen`
-  unsigned) is taken from the compares. Not tried further.
-- wav_parser_process (0807a3e0, `src/mme-becker/near/wav_parser_process.c`, own TU, -O2): the control flow and calls
-  match (rotated element loop, held MRA resume, the per-format decode loops); about 100 instructions differ in
-  registers and slots. The type 9 time is 64-bit, `t = (int64_t)(unsigned short)extra << 32 | value` as in
-  wma9_parser_process (the `mov #0; or` pair), and the `int64_t t` local declared before i also gives the
-  original's slot order (`&type` 0x40, i 0x44). Left: the original keeps i in r8 (CSEd with the zero inits of k
-  and len), ours r9, and the literal pools land elsewhere. A `pt = &type` local, `while` with `i++` in the calls
-  and moving the zero-initialized declarations were worse.
+  unsigned) is taken from the compares. The zero inits as statements in the order `buf, data, k, sz, i, len,
+  framelen, cut` (709 off) give the original's entry stores (20 and 24 from a temporary, sz at 44 from k's
+  register, len and framelen and the reset stores from i's); the frame stays 60 as long as k and cut spill.
+- wav_parser_process (0807a3e0, 476/736 off, `src/mme-becker/near/wav_parser_process.c`, own TU, -O2
+  `-fno-function-cse -fno-delayed-branch`): the control flow and calls match (rotated element loop, held MRA
+  resume, the per-format decode loops). The type 9 time is 64-bit, `t = (int64_t)(unsigned short)extra << 32 |
+  value` as in wma9_parser_process (the `mov #0; or` pair), and the `int64_t t` local declared before i also gives
+  the original's slot order (`&type` 0x40, i 0x44). The zero inits are statements in the order `ob, dst, buf, data,
+  i, len, k` (declarations unchanged): the stores then come in the original's order and k and len take i's zero
+  register (cse makes the longer-lived i canonical once it is set). The first two call results (`next`,
+  `MmfGetMraPropertyElement`) have their own block-local `int r` (498 to 476 off). Left: i is in r9 against the
+  original's r8, where ours puts the `__udivsi3_i4` result (`sts fpul`, the original's r10); nested `do { }
+  while (0)` asm uses of i in the loop or at the end change nothing, nor does moving i's declaration.
 
 ### Libraries
 

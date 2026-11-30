@@ -754,6 +754,7 @@
 08092c28 src/PSSBSSProcess/SMS_GcfMsgMgr_Call_OpenCB.c
 08092f2c src/PSSBSSProcess/sSMS_Insert.c
 08093084 src/PSSBSSProcess/SMS_GcfMsgMgr_Event_PhoneSMSDeliverCB.c
+08094060 src/PSSBSSProcess/sSMS_Read.c
 08094414 src/PSSBSSProcess/SMS_GcfMsgMgr_Call_ReadCB.c
 080945ac src/PSSBSSProcess/SMS_GcfMsgMgr_Call_SwitchStatusCB.c
 08094774 src/PSSBSSProcess/SMS_GcfMsgMgr_Call_GetMemStateCB.c
@@ -1150,6 +1151,7 @@
 080bd0e0 src/PSSBSSProcess/_dss_io_open.c
 080bd198 src/PSSBSSProcess/_dss_io_close.c
 080bd518 src/PSSBSSProcess/DataAccess_GcfAppend_PbTypeList.c
+080bd738 src/PSSBSSProcess/sDataAccess_CheckPhonebookType.c
 080bd9c8 src/PSSBSSProcess/DA_vcExport_Key_END.c
 080bda80 src/PSSBSSProcess/DA_vcExport_Key_BEGIN.c
 080bdb38 src/PSSBSSProcess/DA_vcExport_Key_NOTE.c

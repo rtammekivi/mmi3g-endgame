@@ -3488,6 +3488,14 @@ where `add #imm` would fit is past 127: `! 104` is a 0x104-byte frame, `! 88` is
   (Ecall_Process). A scalar local at a fixed frame offset (`@(20,r14)`) never conflicts with a struct field
   under `-fstrict-aliasing` (`fixed_scalar_and_varying_struct_p`); an array local (`void *ping[1]`) of the
   field's type does (AC75_Process).
+- A stack-passed parameter that the prologue copies to a frame slot of its own (`mov.l @(44,r0),r1; mov.l
+  r1,@(8,r0)`) where ours reads the incoming slot is `const`: a spilled plain `int` keeps its incoming slot as its
+  home (sSMS_Read).
+- `char buf[20] = "";` whose `""` is shared with other functions (an asm `d_` label) is `char *f = buf; *f = s[0];
+  memset(f + 1, 0, 19);`: indexing `buf` directly computes the address twice. Address-taken scalars (`&id` passed
+  on) get their slots after the arrays in order of first `&` use, so their declaration order only sets the order
+  of their zero stores. In a do/switch state machine, `state = X;` as the last statement of each case puts the
+  constant in the `bra` slot to the loop test (sSMS_Read).
 
 ### QNX GCC 2.95 `-O1` (QNX MME code: mme-becker, iofs-pfs)
 
@@ -3592,6 +3600,16 @@ where `add #imm` would fit is past 127: `! 104` is a 0x104-byte frame, `! 88` is
   merges, rather than `x == C1 || x == C2` (mm_value_convert). A compare that loads the constant before the
   variable (`mov.l K,r2; mov.l @(8,r14),r1; cmp/eq r2,r1`) has a constant the tree folder can't see, such as
   `FCC("NUM2")`: with a plain integer, fold puts the constant second and it is loaded last (mm_file_meta).
+- An `if`/`else if` chain storing fourcc constants that the original keeps as branches with cross-jumped stores,
+  where ours becomes `x = C1; if (...) x += C2 - C1` (jump.c's store-flag/`if`-conversion), uses `FCC("M2AP")`:
+  the string reads are no constants until cse, so the first jump pass leaves the arms alone. The same constant
+  stored at several sites as `FCC(...)` is cse'd into one pseudo per extended basic block that reload spills and
+  reloads, where a literal is rematerialised at each site (mpega_parse_frames, mpega_parse_id3v1).
+- Entry zero stores to spilled locals where some come from a temporary (`mov #0,r1`) and others from a
+  call-saved counter's zero (`mov #0,r8; mov.l r8,@(44,r14)`): write the inits as statements, ordered so that the
+  stores from the counter's register come after `i = 0;`. Each store's constant goes through a pseudo, and cse
+  replaces it with the canonical register of the zero's class, which becomes the longer-lived i once i is set.
+  Keep the declarations in place: they fix the slot order (wav_parser_process, mpega_parser_process).
 - `switch` cases whose tests stay apart but jump into one shared body each have a full copy of that body, which
   cross-jumping merges; `goto` into one body leaves the tests merged too. A constant loaded again for the
   `switch` tree (`mov #2,r1` before `cmp/gt`) after an earlier `x > 2` test is `if (x <= 2) return r;` ahead of
