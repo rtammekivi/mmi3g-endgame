@@ -82,8 +82,8 @@ asm generated from the firmware file for the code not yet in C.
   stack slot only at the end of the frame, accessed through `r0` = frame + 64 style bases. The original keeping such
   a struct at a callee-saved base register (`r13` = frame + 104, VCard_DAOpen_Call) means BLKmode, which a flexible
   array member (`char end[];`) gives.
-- `tools/fnrefs.py` lists the functions not yet converted. Not started in the channel code: 081f307c (state machine),
-  081f3950 (connect), 081f4ba0.
+- `tools/fnrefs.py` lists the functions not yet converted. Not started in the channel code: 081f3950 (connect),
+  081f4ba0.
 
 ## Names
 

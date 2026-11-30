@@ -4844,6 +4844,7 @@
 081f2e58 src/PSSBSSProcess/bt_hciAuthDone.c
 081f2ef8 src/PSSBSSProcess/bt_hciAuthEnStep.c
 081f300c src/PSSBSSProcess/bt_lnkAuthReq.c
+081f307c src/PSSBSSProcess/bt_secStep.c
 081f321c src/PSSBSSProcess/bt_lnkSecRun.c
 081f32d8 src/PSSBSSProcess/bt_lnkEncDone.c
 081f33a0 src/PSSBSSProcess/bt_hciEncChange.c
