@@ -401,7 +401,10 @@ noted. Halfword and line counts are the size of the difference.
 - From an interrupted wave, C drafts in out/wip with no notes yet: sPhone_DummyCallback, ReadOperatorListCallback,
   ReadSubscriberNumberListCallback, SMS_ReadStoragesCallback, AbortCallback, GetPhonebooksCallback, GetWriteError,
   PeikerWriteFunc, PeikerWriteThread (19 halfwords), ReadPhonebookEntryCallback, AppendEvSignalQuality,
-  CradleSelfTestCallback, sPhone_GcfMsgMgr_Call_DiagOpenCB.
+  CradleSelfTestCallback.
+- sPhone_GcfMsgMgr_Call_DiagOpenCB (08135400, C in out/wip/pss-high14): 11 halfwords; in both GPhone_Execute paths
+  the `cmd.type = 79` store lands before the `p + 0xefc` base add instead of after it. All 120 orders of the five
+  stores around it leave 10 or more.
 - sPhone_AppendEvSignalQuality (08137278, 24 halfwords): the original copies `ev` (r5) to r2 and adds 20 and 21 to two
   copies for the rssi and ber loads; ours reuses r5 for +21. rssi/ber locals as signed char, char or int, a `sq[2]`
   array, load order and cse/scheduling flags tried.
@@ -1522,3 +1525,10 @@ noted. Halfword and line counts are the size of the difference.
   the `t` copy out of the prologue), `< 0` → `return 3` after `_dss_io_ctl`, the event local in the case 9 block, and
   `a = c->a` before the `x40` store. Statement orders for case 0, `x20 = 2` inside the helper, a helper on `r` and
   splitting the helper around the inner switch tried.
+- oppsrv_event (08210220, C in out/wip/pss-high14 with its `oppsrv.h`): the original keeps `ev` in r4 and copies p
+  and ev to r11/r13 for case 7 (an inlined put helper) and to r5 for case 1; ours keeps ev in r8 for the whole
+  function (p in r9), so most of it is a register shift. Inline helpers for cases 1 and 7, (p, ev) and (p, sub, ev)
+  signatures, a local name pointer and the sub test outside the inline don't change it.
+- GPhoneSms_UrcCpms (081a885c, C in out/wip/pss-high14): 36 halfwords, a register swap only: the original has
+  `line` in r10 and alt, the quoted-loop index and `done` in r11 (the `(` loop index in r8); ours swaps r10/r11 and
+  puts `done` in r8. One variable for alt/index/done, char types and the `cnt` forms don't change it.
