@@ -109,13 +109,17 @@
 080530f0 src/PSSBSSProcess/sPhonebook_StorageDataV2Reset.c
 08053128 src/PSSBSSProcess/sPhonebook_CheckIncomingFilter.c
 08053174 src/PSSBSSProcess/sPhonebook_GetPhonebookSize.c
+0805326c src/PSSBSSProcess/sPhonebook_DeleteStorageAndPhonebooks.c
 0805350c src/PSSBSSProcess/sPhonebook_PhonebookDataReset.c
+08053550 src/PSSBSSProcess/PB_GcfMsgMgr_Call_DeleteAllCB.c
 080537a4 src/PSSBSSProcess/sPhonebook_EntryInsertTransaction.c
 08053858 src/PSSBSSProcess/Phonebook_GetControlMode.c
+08053898 src/PSSBSSProcess/PB_GcfMsgMgr_Call_DeleteCB.c
 0805403c src/PSSBSSProcess/PB_GcfMsgMgr_Event_PhoneSimStateCB.c
 080540fc src/PSSBSSProcess/Phonebook_SetControlMode.c
 08054148 src/PSSBSSProcess/PB_GcfMsgMgr_Call_CloseCB.c
 08054a4c src/PSSBSSProcess/sPhonebook_Insert.c
+08054c74 src/PSSBSSProcess/sPhonebook_ComposeStorage.c
 08056250 src/PSSBSSProcess/sPhonebook_GetATPhonebookProperties.c
 080580a0 src/PSSBSSProcess/Phonebook_BckGrndDwnldWorkerThread.c
 08058664 src/PSSBSSProcess/PB_GcfMsgMgr_Call_SetProfileCB.c
@@ -211,6 +215,7 @@
 0805d460 src/PSSBSSProcess/sPhonebook_Common_EvntCB.c
 0805d534 src/PSSBSSProcess/sPhonebook_Reset_CtrlCB.c
 0805d590 src/PSSBSSProcess/sPhonebook_Common_AbortCB.c
+0805d608 src/PSSBSSProcess/Phonebook_GetProperties_SysCallResp.c
 0805d8a4 src/PSSBSSProcess/Phonebook_GetStorageTypes_SysCallResp.c
 0805da28 src/PSSBSSProcess/sPhonebook_Download_SysCallCB.c
 0805e298 src/PSSBSSProcess/sPhonebook_SetEventDestination_SysCallCB.c
