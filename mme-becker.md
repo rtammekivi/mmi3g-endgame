@@ -253,6 +253,8 @@ cobjects. "N/M off" counts differing halfwords of the function's M.
   >= 0`) give the index form but local-allocated, so the test gets r0.
   A function-level `int one` set in a `do { one = 1; } while (0)` (with or without an asm use after it) for case 5
   takes a call-saved register (207-960 off); `int one = 1` is folded back.
+  `(void)&done;` after the declarations (802 off), case 5 as `do { done = 1; } while (0);` or with an empty
+  `__asm__("")` after it change nothing.
 - mediacopier (081c26c0, 1943/3056 off, `src/mme-becker/near/mediacopier_loop.c`): the copy-queue thread, to be appended
   to `mediacopier_thread.c` after `_get_dest_fid`. A first full draft from the decompile; the control flow and
   calls are in place but not yet ordered like the original. Known: the frame is 0x53e4 (ours 4 bytes more), the
