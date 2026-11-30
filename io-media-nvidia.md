@@ -891,7 +891,9 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   (vtable load before the swap), wr_u64 (r14 vs r13)). Try strict aliasing first on the rest: wr_u16 and wr_line
   only needed that.
   `nv_fk_pair_ok/first/second.cc` (`FUN_08175f80`/`FUN_081762c0`/`FUN_08176600`: r2 vs r1/r0 around `not`; pair_ok
-  re-materialises the `>= 0` as 0/1).
+  re-materialises the `>= 0` as 0/1: `int x = r >= 0; if (x) x = 1; *ok = x;` gives the shape with x in r0 (12
+  lines), `*ok = x; if (x) *ok = 1;` 8; `?:`, `!= 0`, `!!`, bool locals and bool-returning inlines drop the
+  re-test (6) or use `cmp/pz; movt` (12-14)).
 - The listener notify (`if (listener && id != -1) listener->notify(id, ev)`) loads id into r2 and copies it to r0
   for `cmp/eq #-1` because `notify` returns `int`: its call address takes r0 (`nv_fk_player_src_*.cc`). The
   same holds for any `mov.l @(r0,rN),r2; mov r2,r0; cmp/eq #-1,r0` before a virtual call through r0.
