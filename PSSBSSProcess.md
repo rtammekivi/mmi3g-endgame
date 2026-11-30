@@ -1610,3 +1610,8 @@ noted. Halfword and line counts are the size of the difference.
   FindUrc's `handler` parameter (0x2e8 is no `add` immediate); `p`'s copy (`mov r2,r13`) is in both. Tried:
   parameter order, `const` parameters, `PscUrcFn handler[1]`, `status`/`st`/`p` init orders, `status` or `st`
   passed in, `p = d->line` inside HandleLine, HandleLine written into ReadFrame (moves the `d` spill).
+- BssIrmc_WT_CB_Read (081bad10, C in out/wip/pss-high16, 16 halfwords): only the register choice of `buf` and the
+  `inst + 124` base in the read block (original base r10, buf r11; ours swapped) and the `mov #0,r11` of the
+  `rxLen`/`readResp` stores scheduled after `mov r12,r10`. `buf = 0;` before the stores makes the zero `buf`'s
+  register as in the original but keeps the swap. Declaration orders, block-scope `buf`, a nested calloc test
+  and store orders tried. BssPbftp_WT_CB_Read (081c0114) is the same plus a `readCodec` free in the no-pull path.
