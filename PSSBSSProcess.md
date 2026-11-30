@@ -1467,3 +1467,8 @@ noted. Halfword and line counts are the size of the difference.
   keeps the GetDeviceID failure's own SendError2Router call; ours merges it into the call the sprintf, GetObjects and
   `count == 0` failures share. `ret` before or after the call, a `nothrow` prototype, `goto` after the first failure
   and the failure in a trailing `else` tried.
+- DeviceData_Download_SysCallResp (0808aecc, C in out/wip/pss-mid13): flow and calls match, register allocation
+  differs. The original copies the stack arguments `protocols` and `count` into frame slots 16/20 (24-byte frame) and
+  keeps `ret` in r8, `dd` in r9; ours reads them from the incoming slots (16-byte frame) with `dd` in r8, `ret` in r9.
+  Copying both into locals makes the frame match but spills `gcf` instead of keeping it in r13. Early returns versus
+  one exit and `ret` declared first tried.
