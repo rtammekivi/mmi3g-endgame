@@ -637,10 +637,6 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   for the length and terminator stores goes back to 30. Under strict aliasing the gcse-merged `s->p` pseudo (not
   `REG_POINTER`) takes half the index cost of `p[n]` and prefers R0; integer-cast or swapped terminator addresses
   don't change that, and a pointer local reassigned after each copy fixes the tail but splits the head (26).
-- `FUN_080bab80` (`basic_string<unsigned short>::reserve`, `src/io-media-nvidia/park/ustr_reserve.cc`): the code
-  matches, but its LSDA (0x837af51) sits before those of 0x80b9aa0-0x80ba5c0 (a linkonce emitted ahead of the
-  unit's functions), so as its own cobjects line the link puts it after `nv_uni_mid.cc`'s and the image grows by 8.
-  Needs the surrounding `nv_uni` objects merged into one unit that emits it first.
 - 0x80b63a0-0x80ba1c0 are Harman's `nv_uni` constructors (C2/C1 pairs over `basic_string<unsigned short>`, SjLj,
   `__cxa_call_unexpected`), not libstdc++: the COW refcounts are the inlined 3.3.5 header code, and the
   out-of-line `basic_string<unsigned short>` members they call are the `ustr_*.c` objects. The 4 sscanf

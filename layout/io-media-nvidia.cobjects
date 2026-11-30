@@ -381,6 +381,7 @@
 080ba5c0 src/io-media-nvidia/nv_uni_mid.cc .gcc_except_table=0837af85
 080ba860 src/io-media-nvidia/utf8_legal.c
 080ba9a0 src/io-media-nvidia/ustr_resize.c
+080bab80 src/io-media-nvidia/ustr_reserve.cc
 080bad60 src/io-media-nvidia/ustr_replace.c
 080bb1c0 src/io-media-nvidia/ustr_ctor_sub.cc .gcc_except_table=0837af9d
 080bb2e0 src/io-media-nvidia/ustr_replace_range.cc .gcc_except_table=0837afa3
