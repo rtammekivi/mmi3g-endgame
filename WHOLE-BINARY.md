@@ -4451,6 +4451,13 @@ and its choices say what the source was.
   the parameter spills; an original that keeps `e` in a new slot uses `p` again later (`p->ext.lba` after a loop).
   A value the original loads once for a field store and a call argument is an assignment used as the argument
   (`open(a[j].len, a[j].lba = p->ext.lba, &a[j])`); two statements reload it after the store (`nv_udf_walk.cc`).
+- A `mov #-1` call-site store in front of a libc call marks it outside every EH region and not nothrow. A global
+  `extern "C" void *malloc(unsigned)` is nothrow under q3.3 and loses the store; declare it by asm name
+  (`void *m(unsigned) __asm__("malloc");`), and put the code before it outside the `try` (`park/nv_seg_load.cc`).
+- A complete-object destructor (D1) of a class whose virtual base has inline destructors shows only the last vptr
+  stores into the vbase (its innermost bases' vtables): the intermediate stores are dead and dropped. Inline
+  `~Base() {}` throughout and the vtable padding of `nv_sbc_dsp_ctor.cc` give C2/C1/D2/D1/D0 in one object
+  (`nv_uop.cc`).
 
 ## 9. Changing a function in a binary that is still partly asm
 
