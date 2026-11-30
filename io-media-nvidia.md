@@ -1259,6 +1259,22 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   `<T *, T *>`, `fill`, `__uninitialized_fill_n_aux<T *>`, `__uninitialized_copy_aux<iterator, T *>`,
   `__uninitialized_fill_n_aux<iterator>`). Each type's `__uninitialized_copy_aux<iterator, iterator>` is instantiated
   and dropped with `-linkonce=` for its LSDA: another object's copy (0x8230900, 0x8273260, 0x8230b40) won the link.
+
+## Entry lists (0x8273260 on)
+
+- `strw_vec_ucopy.cc` and `str_vec_erase.cc` are template copies between the parsers and the next unit; the
+  D1/D0 pair between them (vtable 0x82c134c) stays in asm. 0x8273720..0x8275480 is a class with a lock at +16
+  and a vector of 16-byte entries (an object with a virtual base, a word, a flag, a word) at +4:
+  `nv_ent_list_purge.cc`, `nv_ent_list_mark.cc` and `nv_ent_list_clear.cc` are in C, `vec16_vec12_ops.cc` its
+  vector code. The entry's object takes `Release` from its second virtual base (vbase offset at -24) and
+  returns `int` from `Close` (slot 5) and `Release`.
+- Parked `park/nv_ent_list_remove.cc` (0x8274cc0, find, close, release and erase under the lock, SjLj): left is
+  the tail, where the original loads the `-1` call-site value and the `erase` and unlock addresses into r12, r13
+  and r11 before the `erase` call; ours loads the unlock address after it. Ruled out: `*const` parameters, an
+  iterator variable before or after the calls, `i` declared outside the loop; the lock must not be `throw()` here.
+
+## File read cache, queues, CRC (0x824a000 on)
+
 - The 8-byte queue element only matched as `long long`. The `hc_Queue<T>` ctor/dtor linkonce copies need a distinct
   element type per object, or the linker keeps only one.
 - Parked in `park/`: `nv_crc_init.cc` (0x824b800: inner `mov #8; dt` count kept in the loop),
