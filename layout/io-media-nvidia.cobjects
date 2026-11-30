@@ -510,6 +510,7 @@
 080e2d40 src/io-media-nvidia/nv_vdev_query.cc
 080e2d60 src/io-media-nvidia/enc_audio_base_ctor.cc .gcc_except_table=0837ba62
 080e30e0 src/io-media-nvidia/nv_buf_queue.cc
+080e32a0 src/io-media-nvidia/demux_sbc_ctor.cc .gcc_except_table=0837baa4
 080e3920 src/io-media-nvidia/nv_stream_src.cc
 080e3f20 src/io-media-nvidia/nv_src_release.cc
 080e3fa0 src/io-media-nvidia/demux_sbc_create.cc .gcc_except_table=0837bad9
