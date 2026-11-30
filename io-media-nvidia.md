@@ -607,6 +607,9 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   types, a slot reference, `continue` and a break-then-test loop don't help. `FUN_080c2060` (Remove,
   `park/nv_fmt_remove.cc`): 2 lines, the trace init loads `0x2000` before the `_Znaj` address; store orders,
   `new char[t->size]`, `operator new[]` and a placement-constructed trace don't help.
+- `FUN_080b0660` (DSP usage add, `park/dsp_usage_add.cc`): 2 lines, the original loads `used` before the size
+  table entry. Compound, split and reversed sums, `int`/`unsigned` fields, table and index types and a hoisted table
+  pointer don't help.
 - `FUN_080b5be0` (UTF-8 to UTF-16, `src/io-media-nvidia/park/utf8_to_utf16.c`): only the registers holding zero
   constants (r12 vs r9 at loop exit, r9/r11 vs r1 on the fail paths); `goto fail` shapes don't help. Needs a signed
   `char` trailing table and a separate `unsigned short z = 0` store.
