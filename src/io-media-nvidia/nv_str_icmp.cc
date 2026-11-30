@@ -7,6 +7,16 @@ static inline int fm_up(int c)
     return _Touptab[c];
 }
 
+char *fm_strupr(char *s)
+{
+    char *p = s;
+    while (*p) {
+        *p = fm_up(*p);
+        p++;
+    }
+    return s;
+}
+
 int fm_stricmp(const char *a, const char *b) __asm__("FUN_08180f40");
 int fm_stricmp(const char *a, const char *b)
 {

@@ -863,12 +863,24 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
 ## Marshal strings, refcounted buffers, GUID and AES (0x817e640 on)
 
 - Most of this range is SjLj and stays in asm; non-SjLj neighbours that share their `.S` (accessors 0x817f0c0..0x817f2a0,
-  thunks 0x817fa40/0x817fbe0/0x817fcc0, toupper 0x8180f00) go with them. A ushort thunk needs `volatile unsigned short
+  thunks 0x817fa40/0x817fbe0/0x817fcc0) go with them. A ushort thunk needs `volatile unsigned short
   t = v;` for its spill; the GUID ctor needs `d4[8] __attribute__((aligned(4)))` cleared by `__builtin_memset`.
 - In asm: the NVIDIA Rijndael (key setup `FUN_08183e60`, encrypt `FUN_08184300`, decrypt `FUN_08184f80`), a modified
   rijndael-alg-fst v3.0 with FULL_UNROLL: u32 S-box at 0x83751c4, Te at 0x83755c4, Td from 0x83769c4, decryption
   tables built lazily into bss 0x83823f8 behind the flag at 0x83779ec, rounds at this+0x204, keys at this+4/+0x104,
   byte-wise output. Neither FreeBSD's nor OpenBSD's copy matches as is.
+
+## Bit streams over memory and files (0x8181100 on)
+
+- `FsVal` (vtable 0x82b836c: readers, bit getters and skips in slots 2-13, `SetVal` 18) with `FsMem` (0x82b8310,
+  `nv_fs_mem.cc`) and `FsFile` (0x82b82b8, `nv_fs_file*.cc`, dtors in `nv_strm_buf_dtor.cc`) on top. The `throw(int)`
+  readers each have a `cmp/eq #-1` landing pad (`__cxa_call_unexpected`); their LSDAs stay in asm through `-lsda=`.
+  `FsFile`'s base init only matches with `const int order` set by a mem-initializer, `FsMem`'s only with a plain
+  assignment. Left in asm: `FsFile::Seek` 0x8182c00, the base and `FsMem` D1/D0 at 0x8183000..0x8183060, and the
+  catch-block user 0x8180140..0x8180a80.
+- Parked in `park/`: `nv_fs_bits_get_b.cc` (0x8181a20: after the refill `b`/`avail` in r1/r11 instead of r11/r1;
+  block order, `__builtin_expect`, temporaries and `*const` don't move them), `nv_fs_file_advance.cc` (0x8182ea0:
+  the `got = 0` store and the `&pos` spill swap places).
 
 ## stdio file, byte-order stream and STL helpers (0x81725e0 on)
 
@@ -1287,7 +1299,8 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   interface needs real multiple inheritance; queue get/put need `*v = q->buf[q->rd]; q->rd++;` as two statements;
   ctors bind with `.set _ZN..C1Ev` because asm labels on ctors are ignored. Seek is `throw(int)` with
   `.set _ZTIi, d_082a9f28`; fp_lsda shows the typeinfo word as 0 since it is a relocation.
-- The queue ctors/dtors and other SjLj functions are left in asm.
+- The queue template's C1/D1 run (0x81fbaa0..0x81fc960) is in `nv_dec_queue_ctor.cc`: explicit `_dq_root`/`_dq_kill`
+  instantiations in firmware order, `-linkonce=` keeping only the queue members. Other SjLj functions are left in asm.
 
 ## H.264 deblocking and SPU render (0x81e8520 on)
 
