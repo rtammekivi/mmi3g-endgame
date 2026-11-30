@@ -132,31 +132,27 @@ cobjects. "N/M off" counts differing halfwords of the function's M.
 
 ### Plugins and metadata
 
-- none_updateMediastoreMetaData (08111dc0, 64 halfwords off in an aligned diff, `src/mme-becker/near/none_updateMediastoreMetaData.c`
-  is the whole `mds_none.c` TU): a switch on the uint64 storagetype; case 1 runs the `mmpl_audiocd_updatetrk` loop,
-  cases 3-6 create the device fid. `updatetrk` takes `struct cd_metadata` by value: the caller passes the compound
-  literal `(struct cd_metadata){ 0, 1, 1, 1, 1, 1, 1, 1 }`, stored straight into the argument area. The frame
-  matches with `dts` declared before `stamp` (spills dts, stamp, rc, trk, then the hoisted `&folderid` and `&msid`),
-  and the updatefilecnt failure is the `else` of `if (updatefilecnt(...) != -1) { if (sql_commit(db) < 0) {...} }`
-  so both failures end at the shared `return rc`. Left: the original stores the first three ids from `mov #1,r0;
-  mov #0,r1` (a spilled DImode constant reloaded) and only the last four from the hoisted `r8:r9`, and reloads the
-  SImode 0s each time; ours hoists one DImode 1 for all seven, and the reload registers then differ throughout
-  (`r0`/`r1` against ours `r1`/`r2`/`r7`). Splitting the struct into SI pairs hoists the 0 into a register (much
-  worse); a 4-field struct plus four `uint64_t` arguments, or the ids as separate arguments, CSE into the same
-  single constant.
 - process_cdtext (0811e5e0, 1451/1904 off, `src/mme-becker/near/process_cdtext.c` is the whole `mds_cdtext.c` TU):
   the code shape follows the original, the slots of the address-taken locals (args, idx, str, ti, res, folderid at
   0-0x6f4) match. Left: register allocation. The original keeps the loop counters in r13, s in r12, track in r11, dbcs
   in r10, j in r9 and spills n, step, trk, curtype, offs, tstart, tend and pos (0x728-0x744); ours gives those
   registers and spills the counter, so curtype lands at +44 instead of +56 and every slot after it shifts. Separate
   counters for the pack and track loops (1614 to 1451 off) did not change which pseudos get spilled.
-- gracenote_extractdata (081200c0, 75/1552 off, own TU with `.rodata=081fa21c`): spill slots follow declaration order
-  (albumid, genreid, year, i, start, length, trk, stamp, composer, opus, soloist, ensemble); one `artistid` variable
-  serves both `lookupField(0, ...)` calls; `else if (artist[0] != ';')` puts the `;`-first case out of line. Left: the
-  reload registers for the `title = 0` / `artist = 0` stores through the spilled pointers are one round-robin step
-  behind (spill_regs [0,1,2,3]), and `p` (the `strpbrk` result) gets r10 instead of r9 because the locally allocated
-  composer/ensemble ids (r12, r10) are in `regs_used_so_far`. Setting the ids to 1 in the else path or before the
-  `if`, separate p/q and moving `n`'s declaration had no effect.
+- gracenote_extractdata (081200c0, 24/1552 off, `src/mme-becker/near/gracenote_extractdata.c`, own TU with
+  `.rodata=081fa21c`): spill slots follow declaration order (albumid, genreid, year, i, start, length, trk, stamp,
+  composer, opus, soloist, ensemble); one `artistid` variable serves both `lookupField(0, ...)` calls; `else if
+  (artist[0] != ';')` puts the `;`-first case out of line. Both in-loop failures are written out
+  (`mmpl_audiocd_updatefilecnt(...); return -1;`): reload allocates one register for the copy that jump2 then
+  crossjumps away, which fixes the round-robin step of the later reloads; the end is `if (updatefilecnt(...) < 0)
+  return -1; return 1;`. `updatetrk` takes `(struct cd_metadata){ year, albumid, genreid, artistid, ... }`, and the
+  classical call's soloist id is a `uint64_t none = 1` set at the top (a global pseudo without a register, so reload
+  rematerialises it in r0:r1; a literal 1 is a local pseudo in r1:r2). Left: `p` (the `strpbrk` result) gets r10
+  instead of r9. Global alloc's pass 0 takes the first non-conflicting register in `regs_used_so_far`; the locally
+  allocated ids put r8, r10 and r12 there (local-alloc marks only the first word of a DImode pseudo) and r8 conflicts
+  with `n`. The original needs r9 in that set or r10/r12 out of it, i.e. the composer/ensemble ids not local. Setting
+  them to 1 at the top, before the `if` or in the else path (cse folds them, flow deletes the dead sets), splitting p
+  into two or three variables, and the lookups inside the compound literal (frame changes) did not do it; the ids
+  passed in the else path become global but emit their init moves.
 
 ### mss, fs, browse, explore
 
@@ -173,6 +169,8 @@ cobjects. "N/M off" counts differing halfwords of the function's M.
   checks (it lives in `r5:r6`) and `MME_VLOG` for the "too many items" log.
   Taking `&res`/`&flags` before their inits (`(void)&flags;`, all inits as statements) changes nothing: SH's
   `prepare_move_operands` puts any constant stored to memory into a pseudo, and local-alloc allocates it.
+  A set-once `uint64_t none = 0` as the source of the inits (the trick of none_updateMediastoreMetaData) is
+  block-local here, so local-alloc gives it r3:r4 (152 off).
 - folder_trim (FUN_08171dc0, 168/3120 halfwords off, `src/mme-becker/near/folder_trim.c`, own TU with
   `.rodata=08201020` and a cobjects line before 08173620; `bfs_trim_folder` in `mss_bfsrecurse_folder_trim.c` calls
   it): everything from the `statvfs64` to the "unchanged" log matches (signed `i`/`count`, `fdone = 0;` etc. one per
@@ -230,6 +228,8 @@ cobjects. "N/M off" counts differing halfwords of the function's M.
   `bra` (338 off). `volatile done` gives `negc`; if/else into an `rc`, `?:` with typed constants, `!!`, `&& 1`
   and `d == NULL && done` fold or change the frame. A separate `size_t sz`/`_Uintptrt` statement for the
   `_DEXTRA_NEXT` sum breaks the loop's registers much more.
+  An own `_DEXTRA_NEXT` with `(d_datalen + sizeof(struct dirent_extra))` grouped, cast to `int` or `unsigned`, or
+  added to a `char *`, still combines to `+ 15` (54 off each).
 - browse_path (08180340, between `browse.c` and `browse_getbid.c`; `src/mme-becker/near/browse_path.c` is the whole TU 0817f820-08181020):
   the token loop is `if (rc == 1) bid = newbid; else if (rc == 0) { insert } else { log 538; goto out; }`, which
   puts the insert before the 538 log. With `volatile parent` it is 40 off: path and rc swap registers (original rc
@@ -297,6 +297,9 @@ cobjects. "N/M off" counts differing halfwords of the function's M.
   an inline function returning 1, `done = 1; failed = 1;` in case 8 or case 8 falling into case 5. The
   original's `mov #1,r1` plus index form looks like a reload of a register source (a pseudo equal to 1), not of
   the constant: sh.h's `LEGITIMIZE_RELOAD_ADDRESS` splits every SImode `r14+const` address it sees.
+  A reload trace confirms it: ours is `(set (reg done) (const_int 1))` with done spilled, reloaded as base
+  `r14+0x103c` in r3 plus the 1 in r0. A set-once `int one = 1` for case 5 (or for every `done`/`failed` store)
+  is substituted back (unchanged), or worse when it takes a register.
 - mediacopier (081c26c0, 1943/3056 off, `src/mme-becker/near/mediacopier_loop.c`): the copy-queue thread, to be appended
   to `mediacopier_thread.c` after `_get_dest_fid`. A first full draft from the decompile; the control flow and
   calls are in place but not yet ordered like the original. Known: the frame is 0x53e4 (ours 4 bytes more), the
