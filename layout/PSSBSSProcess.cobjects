@@ -3799,6 +3799,7 @@
 081b39e4 src/PSSBSSProcess/BssGap_TimeoutPasskeyRequired.c
 081b3b04 src/PSSBSSProcess/BssGap_EvntServiceRequestError.c
 081b3c60 src/PSSBSSProcess/BssGap_DeviceListEventCB.c
+081b4e38 src/PSSBSSProcess/BssHfp_Init.c
 081b51b8 src/PSSBSSProcess/BssHfp_SendGCFResp.c
 081b53e8 src/PSSBSSProcess/BssHfp_RespondAllCalls.c
 081b523c src/PSSBSSProcess/BssHfp_SendFeaturesResp.c
@@ -3887,6 +3888,7 @@
 081bd1b4 src/PSSBSSProcess/BssPbap_WT_CB_SetPhoneBook.c
 081bd238 src/PSSBSSProcess/BssPbap_WT_CB_Abort.c
 081bd748 src/PSSBSSProcess/BssPbap_HexToUint64.c
+081bd854 src/PSSBSSProcess/BssPbap_Callback.c
 081be210 src/PSSBSSProcess/BssPbap_FormatFromStr.c
 081be27c src/PSSBSSProcess/BssPbap_GCF_CB_PullvCardEntry.c
 081be484 src/PSSBSSProcess/BssPbap_GCF_CB_PullPhoneBook.c
