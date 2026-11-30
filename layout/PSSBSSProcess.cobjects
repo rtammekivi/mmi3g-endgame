@@ -464,6 +464,7 @@
 080869dc src/PSSBSSProcess/sDD_PhoneBookCancel_respDataDecompFunc.c
 08086bbc src/PSSBSSProcess/sDD_DAGetPhonebookInfo_CallDataComposeFunc.c
 08086c8c src/PSSBSSProcess/sDD_DAGetPhonebookInfo_respDataDecompFunc.c
+08086de0 src/PSSBSSProcess/DD_DAGetSystemStatus_Call.c
 08086f28 src/PSSBSSProcess/sDD_DAGetSystemStatus_respDataDecompFunc.c
 08086fb8 src/PSSBSSProcess/DD_BssPbapOpen_Call.c
 08087118 src/PSSBSSProcess/DD_BssPbapClose_Call.c
@@ -475,8 +476,11 @@
 08087420 src/PSSBSSProcess/DD_BssPbapDisconnect_Call.c
 08087504 src/PSSBSSProcess/sDD_BssPbapDisconnect_callDataComposeFunc.c
 08087560 src/PSSBSSProcess/sDD_BssPbapDisconnect_respDataDecompFunc.c
+080875bc src/PSSBSSProcess/DD_PhoneReadIMEI_Call.c
 08087700 src/PSSBSSProcess/sDD_PhoneReadIMEI_respDataDecompFunc.c
+080877d0 src/PSSBSSProcess/DD_PhoneReadIMSI_Call.c
 08087914 src/PSSBSSProcess/sDD_PhoneReadIMSI_respDataDecompFunc.c
+080879e4 src/PSSBSSProcess/DD_PhoneReadSIMID_Call.c
 08087b28 src/PSSBSSProcess/sDD_PhoneReadSIMID_respDataDecompFunc.c
 08087d18 src/PSSBSSProcess/sDD_PhoneRegisterEvents_callDataComposeFunc.c
 08087e3c src/PSSBSSProcess/sDD_PhoneRegisterEvents_respDataDecompFunc.c
@@ -488,6 +492,8 @@
 08088248 src/PSSBSSProcess/DD_PhoneDeletePhonebook_Call.c
 0808836c src/PSSBSSProcess/sDD_PhoneDeletePhonebook_callDataComposeFunc.c
 080883e0 src/PSSBSSProcess/sDD_PhoneDeletePhonebook_respDataDecompFunc.c
+08088474 src/PSSBSSProcess/DD_PhoneEditPhonebookEntry_Call.c
+080885b0 src/PSSBSSProcess/sDD_PhoneEditPhonebookEntry_callDataComposeFunc.c
 08088710 src/PSSBSSProcess/sDD_PhoneEditPhonebookEntry_respDataDecompFunc.c
 080887a4 src/PSSBSSProcess/DD_PhoneSimServiceRegisterEvents_Call.c
 08088890 src/PSSBSSProcess/sDD_SimServiceRegisterEvents_callDataComposeFunc.c
@@ -597,11 +603,14 @@
 08096848 src/PSSBSSProcess/sSMS_PhoneReadSIMID_respDataDecompFunc.c
 08096aa8 src/PSSBSSProcess/sSMS_PhoneSMSSendPDU_callDataComposeFunc.c
 08096ae4 src/PSSBSSProcess/sSMS_PhoneSMSSendPDU_respDataDecompFunc.c
+08096d04 src/PSSBSSProcess/SMS_PhoneSMSWriteSCA_Call.c
 08096e6c src/PSSBSSProcess/sSMS_PhoneSMSWriteSCA_callDataComposeFunc.c
 08096ec8 src/PSSBSSProcess/sSMS_PhoneSMSWriteSCA_respDataDecompFunc.c
+08096f1c src/PSSBSSProcess/SMS_PhoneSMSReadSCA_Call.c
 080970bc src/PSSBSSProcess/sSMS_PhoneSMSReadSCA_respDataDecompFunc.c
 08097170 src/PSSBSSProcess/sSMS_PhoneSMSWritePDU_callDataComposeFunc.c
 08097218 src/PSSBSSProcess/sSMS_PhoneSMSWritePDU_respDataDecompFunc.c
+0809729c src/PSSBSSProcess/SMS_PhoneSMS_Delete_Call.c
 080973f4 src/PSSBSSProcess/sSMS_PhoneSMSDelete_callDataComposeFunc.c
 08097468 src/PSSBSSProcess/sSMS_PhoneSMSDelete_respDataDecompFunc.c
 080974bc src/PSSBSSProcess/SMS_PhoneSMSDeliverAck_Call.c
