@@ -798,6 +798,7 @@
 08140260 src/io-media-nvidia/mp4_avcc_atom.cc
 08140460 src/io-media-nvidia/mp4_avcc_serialize.c
 08140700 src/io-media-nvidia/mp4_avcc_read.c
+08141940 src/io-media-nvidia/dsp_iface_run.cc .gcc_except_table=0837c454
 081422c0 src/io-media-nvidia/dsp_iface_crash.cc
 081423c0 src/io-media-nvidia/dsp_iface_cmds.cc
 08142660 src/io-media-nvidia/dsp_iface_start.cc
