@@ -1581,3 +1581,15 @@ noted. Halfword and line counts are the size of the difference.
   `for`/`while`/goto forms, an `e = u` copy in the test or body, index forms and a `prefix`/`h` local tried. The
   same Process function exists in 15 more phone modules (081993cc, 0819ee18, 081a11bc, 0816ec04..081960fc), all in
   asm.
+- smlc_ItemCreate (080d8f44, C in out/wip/pss-mid18): 3 delay-slot spots. The 0x1c/0x21 case fills its `bt.s`
+  with the `format.len` store where ours puts `pkt->meta` there, the 0x23 case keeps its last `len` store in its
+  `bra` slot where ours retargets the branch onto the 0x19 case's identical store, and the item loop keeps
+  `s = s->next` in the back-branch slot where ours hoists it between the `s->ref` load and store. Separate
+  `case 0x1c`/`case 0x21` bodies with constant kinds (cross-jumped, kind stored from r0), case 0x23 first in the
+  size switch and a `data` local for the 0x1c case are needed. Store orders, a meta pointer local, `while` loop,
+  `void *`/`const` field types and `-fno-strict-aliasing` tried.
+- sSMS_GetDeviceID (08091120, C in out/wip/pss-mid18): one instruction. The BTADDR test `storage - 1 < 2`
+  computes into a copy (`mov r11,r1; add #-1,r1`, plain `bf` after the `ret == 1` test), ours adds in place in
+  r11 and fills the `bf.s` slot with it. Everything else matches (names/values/ids declared before the `flag[8] =
+  ""` array, the BoolToStr failure arm first). `== 1 || == 2`, `<= 1`, a `switch`, and `int`/`unsigned char`/
+  `unsigned short` storage types tried.
