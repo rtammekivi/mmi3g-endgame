@@ -1132,6 +1132,8 @@
 0817fa60 src/io-media-nvidia/nv_refcount_query.cc
 0817fb20 src/io-media-nvidia/nv_base_object_dtor.cc
 0817fce0 src/io-media-nvidia/nv_udf_ctor.cc .gcc_except_table=0837ca44
+08180140 src/io-media-nvidia/nv_udf_find.cc .gcc_except_table=0837ca60
+081804c0 src/io-media-nvidia/nv_udf_walk.cc .gcc_except_table=0837ca80
 08180d40 src/io-media-nvidia/nv_disc_read_lba.cc
 08180f00 src/io-media-nvidia/nv_str_icmp.cc
 08181100 src/io-media-nvidia/nv_fs_reader.cc
