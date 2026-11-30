@@ -3051,6 +3051,8 @@ section 5 hold the earlier ones.
 - One callee-saved register holding 0 for every `= 0` store in a function, set before the first call, is a local
   `void *zero = 0;` used in those stores. Plain `= 0` stores rematerialize `mov #0` in each block under `-fno-gcse`
   (PSSBSSProcess BssSppcrd_WT_CB_RemoteFeaturesGet went from 64 to 9 halfwords).
+- A counted loop whose entry check stays separate from the bottom test is written `n > i`; `i < n` merges the
+  entry check into the rotated bottom test (PSSBSSProcess, 0x08079000-0x080c7fff range).
 
 ### QNX GCC 2.95 `-O1` (QNX MME code: mme-becker, iofs-pfs)
 
