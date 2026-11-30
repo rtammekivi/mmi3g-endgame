@@ -341,6 +341,7 @@
 08083cb0 src/PSSBSSProcess/sDeviceData_CreateSysCallName.c
 08083ef8 src/PSSBSSProcess/sDD_PhoneReadPbProperty_callDataComposeFunc.c
 0808410c src/PSSBSSProcess/DD_PhoneGetPhonebooks_Call.c
+08084510 src/PSSBSSProcess/sDD_PhoneReadPhonebookEntry_callDataComposeFunc.c
 080847e4 src/PSSBSSProcess/DD_PhoneGetSimStateV2_Call.c
 0808499c src/PSSBSSProcess/DD_PhoneGetLockStateV2_Call.c
 08084b54 src/PSSBSSProcess/DD_Availability_EventV2.c
@@ -468,6 +469,7 @@
 0808db6c src/PSSBSSProcess/sDeviceData_BssPbapAuthenticationRequired_EvntCB.c
 0808dc68 src/PSSBSSProcess/DeviceData_Authenticate_SysCallResp.c
 0808df48 src/PSSBSSProcess/sDeviceData_DownloadEx_SysCallCB.c
+08090180 src/PSSBSSProcess/dsdk_ListAdd.c
 08090298 src/PSSBSSProcess/DeviceData_ListSize.c
 08090444 src/PSSBSSProcess/dsdk_FreeList.c
 080904a0 src/PSSBSSProcess/dsdk_NewList.c
@@ -508,13 +510,17 @@
 08096708 src/PSSBSSProcess/SMS_PhoneReadSIMID_Call.c
 08096848 src/PSSBSSProcess/sSMS_PhoneReadSIMID_respDataDecompFunc.c
 08096aa8 src/PSSBSSProcess/sSMS_PhoneSMSSendPDU_callDataComposeFunc.c
+08096ae4 src/PSSBSSProcess/sSMS_PhoneSMSSendPDU_respDataDecompFunc.c
 08096e6c src/PSSBSSProcess/sSMS_PhoneSMSWriteSCA_callDataComposeFunc.c
 08096ec8 src/PSSBSSProcess/sSMS_PhoneSMSWriteSCA_respDataDecompFunc.c
+08097218 src/PSSBSSProcess/sSMS_PhoneSMSWritePDU_respDataDecompFunc.c
+080973f4 src/PSSBSSProcess/sSMS_PhoneSMSDelete_callDataComposeFunc.c
 08097468 src/PSSBSSProcess/sSMS_PhoneSMSDelete_respDataDecompFunc.c
 080974bc src/PSSBSSProcess/SMS_PhoneSMSDeliverAck_Call.c
 08097600 src/PSSBSSProcess/sSMS_PhoneSMSDeliverAck_respDataDecompFunc.c
 08097654 src/PSSBSSProcess/SMS_MemState_Event.c
 080976bc src/PSSBSSProcess/sSMS_MemState_eventDataComposeFunc.c
+080978b8 src/PSSBSSProcess/sSMS_PhoneSMSGetMemState_respDataDecompFunc.c
 08097940 src/PSSBSSProcess/SMS_enumFromStr.c
 080979a0 src/PSSBSSProcess/SMS_enumToStr.c
 080979d8 src/PSSBSSProcess/SMS_enumStr.c
@@ -632,6 +638,7 @@
 080a63b4 src/PSSBSSProcess/DataBase_GetDb.c
 080a63d8 src/PSSBSSProcess/DataBase_Vacuum.c
 080a6438 src/PSSBSSProcess/DataBase_FreeResult.c
+080a6708 src/PSSBSSProcess/MtagPlugin_SelectInt.c
 080a6a4c src/PSSBSSProcess/MtagPlugin_CopyStr.c
 080a6aa0 src/PSSBSSProcess/MtagPlugin_Stop.c
 080a7c94 src/PSSBSSProcess/MergePlugin_Stop.c
@@ -652,6 +659,7 @@
 080aebc8 src/PSSBSSProcess/dproto_InitNames.c
 080aec34 src/PSSBSSProcess/dproto_FreeList.c
 080aec88 src/PSSBSSProcess/dproto_MemCompare.c
+080aef84 src/PSSBSSProcess/dproto_GetEncoding.c
 080af00c src/PSSBSSProcess/dproto_SkipWs.c
 080af064 src/PSSBSSProcess/dproto_ToUpper.c
 080af0b4 src/PSSBSSProcess/dproto_Lookup.c
@@ -663,6 +671,7 @@
 080b1dcc src/PSSBSSProcess/smlp_Start.c
 080b1e18 src/PSSBSSProcess/smlp_FindEntry.c
 080b1f8c src/PSSBSSProcess/smlp_Forward.c
+080b2d94 src/PSSBSSProcess/sml_UIntToStr.c
 080b39ec src/PSSBSSProcess/smlt_GetUserData.c
 080b3ab4 src/PSSBSSProcess/smlt_Dispatch.c
 080b3ad0 src/PSSBSSProcess/smlt_Create.c
