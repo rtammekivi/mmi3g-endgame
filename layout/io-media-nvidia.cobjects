@@ -1712,6 +1712,7 @@
 08259a20 src/io-media-nvidia/nv_spu_clip.cc
 0825a760 src/io-media-nvidia/nv_spu_ent_show.cc
 0825a860 src/io-media-nvidia/nv_dvd_names.cc
+0825ada0 src/io-media-nvidia/nv_uop.cc .gcc_except_table=0837efdc
 0825ba80 src/io-media-nvidia/nv_vb_vcall.cc
 0825c020 src/io-media-nvidia/nv_vplay_scope.cc .gcc_except_table=0837f00e
 0825fc80 src/io-media-nvidia/nv_vtsi_attr_load.cc .gcc_except_table=0837f0a4
