@@ -1168,6 +1168,22 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   and a one-int struct parameter don't bring it back.
 - Left in asm here: `FUN_0826ae20` (cell lookup by VOB/cell id with a sector fallback; it re-tests the last
   index after the search loop).
+- `nv_pgci_ut.cc` covers `CPgci_Ut` from its C2 to `find_entry`; `pgc_offset` (0x826a380) and the implicit D1/D0
+  stay in asm. `nv_pgci_ctor.cc` is the `CPgci` C2/C1 (0x826a5e0); its D1/D0 sit at 0x826c280 behind the `nv_pgc_*`
+  objects. The stream's `seek` returns `void` in `find_entry` (address in r3) but looks like `int` in the others.
+- Parked in `park/`: `nv_ptl_mait.cc` (`CPtl_Mait`, 0x82699e0): all matches up to the found arm after the country
+  loop, where the original keeps `p` in r7 and calls `seek` through r0 (ours r0/r7 or r10 with an `int` seek), and
+  the ticks drift from there. Tried: arm order, `__builtin_expect`, an inline `seek_to`, `int`/`void` seek,
+  `bool` flags, `*const p`. `nv_pgci_pgc_offset.cc` (`FUN_0826a380`): the prologue stores `r7` before `r6` and
+  the personality goes to r7 (original r6); parameter types, `&off` and `*const` don't help. `nv_pgc_angle_index.cc`
+  (`FUN_0826b6a0`): the original keeps the result and loop counter apart (`mov r7,r1` at the loop exit); ours
+  coalesces them. `nv_pci_sector.cc` (`FUN_0826c6a0`): the 0x7fffffff mask is loaded first in the original,
+  after the array load in ours.
+- The D1/D0 run at 0x82797a0..0x827f980 are implicit destructors of the `CNvNetDirectory*Command` classes (base
+  `INvNetDirectoryPacket`, a `basic_string<unsigned short>` at +4, an `INvSerializer`-derived member at +8),
+  emitted as linkonce by explicitly instantiating a template that constructs the class (all virtuals inline, so
+  no key function). Parked `park/nv_netdir_cmd_dtor.cc` (0x82797a0): only the derived vptr store is scheduled
+  late; `-fno-strict-aliasing` fixes it but moves the member's vptr store early. The other pairs have other layouts.
 
 ## File read cache, queues, CRC (0x824a000 on)
 

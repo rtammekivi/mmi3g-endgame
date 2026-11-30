@@ -3847,6 +3847,12 @@ and its choices say what the source was.
   their functions, not functions emitted late; a matched object keeps them out with `-linkonce=` when they are in
   another object. Deferred inline functions come out at the end of the file in the order they were deferred (an
   implicit destructor when first used), each followed by its thunks.
+- To emit a class's implicit D1/D0 with nothing else, make every virtual inline (no key function) and explicitly
+  instantiate a template that constructs it in place (`template <int N> void mk(void *p) { new (p) X; } template
+  void mk<0>(void *);`): the constructor, vtable and `mk` are linkonce and `-linkonce=<D1>,<D0>` keeps only the
+  destructors, in vtable order. Constructing a concrete subclass instead emits D0 first. An interface member whose
+  vptr store shows in the destructor needs an inline virtual destructor in the interface and an explicit inline
+  one in the member class; an implicit one is called out of line.
 - `.gcc_except_table` follows assembly order, not `.text` order: linkonce functions compiled before the `.text`
   ones have their LSDAs first although their code is last. The io-media demux units have the implicit D1/D0 LSDAs
   before the constructor's, so such a destructor can't go in its own object behind the others.
