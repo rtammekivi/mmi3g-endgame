@@ -392,6 +392,14 @@ cobjects. "N/M off" counts differing halfwords of the function's M.
   or an inline `fcc(a, b, c, d)` folds the codes into whole pool constants. Left: frame 72 against 76 (the original
   keeps one more array base in a slot) and the register order inside the piece chains (`mov #49` comes last in
   the original).
+- mpega_parse_id3v2 (0810b9e0, the ID3v2.3/2.4 reader called as `(t, 0)`/`(t, 1)` from `mpega_scan.c`, 723/1408 off,
+  `src/mme-becker/near/mpega_parse_id3v2.c`, own TU 0810b9e0-0810c4e0, `-O2 -fno-function-cse -fno-delayed-branch`):
+  the v2.2 reader's shape with 10-byte headers, encodings 2 (`2TXT`) and 3 (`UTF8`, BOM `ef bb bf` skipped) only
+  when `v4`, an APIC description skip (UTF-16 pairs for `2TXT`/`TXT2`), TCON/TRCK/TPOS, and an alias loop over
+  `d_08227e38` whose `TXT1` values are trimmed and copied with `mpega_memdup` (aliases 10-12 skip a 3-byte
+  language and the description first). Control flow and calls line up; left are registers and the frame (72
+  against 68, as in v2.2), and the original's second copy of the length/trim/`mpega_memdup` code for the
+  aliases outside 10-12 (59 instructions). Writing the two copies out in the branches gets cross-jumped (880 off).
 - mpega_parse_id3v1 (0810cd20, 453/704 off, `src/mme-becker/near/mpega_parse_id3v1.c`, `-O2 -fno-function-cse -fno-delayed-branch`):
   "TAG" at 0x081f6da8, size 0x89, Name/Artist/Album/Year/Comment, the track through itoa and the genre through
   `id3_genres` (above 147 `strdup("")` with len 1 and owned 1), fourcc `TXT0`, the `mpega_tags.h` layout. Left: the
@@ -424,7 +432,6 @@ cobjects. "N/M off" counts differing halfwords of the function's M.
   original's slot order (`&type` 0x40, i 0x44). Left: the original keeps i in r8 (CSEd with the zero inits of k
   and len), ours r9, and the literal pools land elsewhere. A `pt = &type` local, `while` with `i++` in the calls
   and moving the zero-initialized declarations were worse.
-- Not tried: mpega 0810b9e0 (ID3v2.3/2.4, -O2).
 
 ### Libraries
 
