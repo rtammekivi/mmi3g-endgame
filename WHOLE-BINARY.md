@@ -4024,6 +4024,14 @@ and its choices say what the source was.
   destructors, in vtable order. Constructing a concrete subclass instead emits D0 first. An interface member whose
   vptr store shows in the destructor needs an inline virtual destructor in the interface and an explicit inline
   one in the member class; an implicit one is called out of line.
+- Constructing the class can spoil its destructors: the constructor's cleanups inline many string destructors, an
+  inline that fails there marks the callee `DECL_UNINLINABLE` for the rest of the unit (`inlinable_function_p`),
+  and the destructors then call it out of line (a member's destructor, or `__gthread_mutex_lock` emitted as a
+  static function in `.text`). Reference the vtable instead: `extern char v[] __asm__("_ZTV<class>"); template <int
+  N> void *r() { return v; } template void *r<0>();` marks the vtable used, so it and the destructors are emitted,
+  with no constructor (`nv_netdir_packets.h`, `ND_VTABLE`). A destructor that only matched under a raised
+  `-finline-limit` was this. Destructors without an EH region come out after those with one, so a class with no
+  SjLj destructor goes last in its object or alone.
 - `.gcc_except_table` follows assembly order, not `.text` order: linkonce functions compiled before the `.text`
   ones have their LSDAs first although their code is last. The io-media demux units have the implicit D1/D0 LSDAs
   before the constructor's, so such a destructor can't go in its own object behind the others.
