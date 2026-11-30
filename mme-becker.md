@@ -384,24 +384,34 @@ cobjects. "N/M off" counts differing halfwords of the function's M.
   and `tag = synchsafe; tag += 10;`. Left: the original has tag in r8, len in r10 and `free` in r13; ours swaps tag
   and len and loads `free` into r8, then copies it to r13 (a gcse copy; `-fno-gcse` breaks the rest). The first read
   call moves r5 (buf) last, ours r7. Reusing n for len, `off = strncmp(...)` and declaration order did not help.
-- mpega_parse_id3v2 (0810b9e0, the ID3v2.3/2.4 reader called as `(t, 0)`/`(t, 1)` from `mpega_scan.c`, 72 differing
+- mpega_parse_id3v2 (0810b9e0, the ID3v2.3/2.4 reader called as `(t, 0)`/`(t, 1)` from `mpega_scan.c`, 54 differing
   blocks, `src/mme-becker/near/mpega_parse_id3v2.c`, own TU 0810b9e0-0810c4e0, `-O2 -fno-function-cse
-  -fno-delayed-branch -fno-builtin`): the v2.2 reader's shape with 10-byte headers, encodings 2 (`2TXT`) and 3
+  -fno-delayed-branch -fno-builtin`): `mpega_parse_id3v22.c`'s shape with 10-byte headers, encodings 2 (`2TXT`) and 3
   (`UTF8`, BOM `ef bb bf` skipped) only when `v4`, an APIC description skip (UTF-16 pairs for `2TXT`/`TXT2`),
   TCON/TRCK/TPOS, and an alias loop over `d_08227e38` whose `TXT1` values are trimmed and copied with
-  `mpega_memdup` (aliases 10-12 skip a 3-byte language and the description first). The same block-local
-  variables as v2.2 apply. Left: the frame (68 against 72): the original's alias loop holds one more pseudo
-  (`t + 0x17c` in a slot and `&t->value[0]` in r10, ours only the latter) and keeps the k/j trim counter in r8.
-  The original has two full copies of the trim and `mpega_memdup` (10-12 and the rest) that crossjumping did
-  not merge: the first copy's failure jumps to the second copy's inline error block (`bt fail; bra ok`, the
-  second `bf ok` falling into it), the shape of `if (... == NULL) goto fail;` in the first copy and `{ fail:
-  free(...); ...; return 0; }` in the second. Written that way the block structure matches but the allocation
-  shifts (frame 64, 146 blocks); with two inline error blocks the copies merge from the trim on.
+  `mpega_memdup` (aliases 10-12 skip a 3-byte language and the description first). v2.2's forms (block-local
+  variables, `if (...) do { } while (...)`, `be`/`!be`, `k = t->count` before `strlen`) apply and fix everything
+  before the alias loop. Left: the frame (68 against 72), all in the alias loop. Every `t->value[...]` is expanded as
+  `(t + 0x17c) + 32`; loop.c hoists both adds and matches the memdup store's copies to them, so ours has one value
+  base (slot 48). The original keeps `t + 0x17c` in slot 48 for the store after `mpega_memdup` (`add #32` in place)
+  and `&t->value[0]` in r10 for the reads: its store's `+ 32` was not matched (`combine_movables` skips a register
+  used outside the loop or set twice). Its k-loops also read the count base from a spilled copy (slot 52) where
+  ours uses the outer loop's r10, and k and j share r8. The original has two full copies of the trim and
+  `mpega_memdup` (10-12 and the rest) that crossjumping did not merge: the first copy's failure jumps to the
+  second copy's inline error block (`bt fail; bra ok`, the second `bf ok` falling into it), the shape of `if (...
+  == NULL) goto fail;` in the first copy and `{ fail: free(...); ...; return 0; }` in the second. Written that way
+  the block structure matches but the allocation shifts (frame 60, 163 blocks, also with one `k` for counting and
+  trimming); with two inline error blocks the copies merge from the trim on (one `k`: 130 blocks). A separate
+  `v = mpega_memdup(...)` local and an `unsigned char *` return type change nothing.
 - mpega_parse_id3v1 (0810cd20, 453/704 off, `src/mme-becker/near/mpega_parse_id3v1.c`, `-O2 -fno-function-cse -fno-delayed-branch`):
   "TAG" at 0x081f6da8, size 0x89, Name/Artist/Album/Year/Comment, the track through itoa and the genre through
   `id3_genres` (above 147 `strdup("")` with len 1 and owned 1), fourcc `TXT0`, the `mpega_tags.h` layout. Left: the
   original gives each field block its own registers and copies the base r3 to q (r9) before each trim loop. An
-  inline trim function, block-local variables, a `while` loop and declaration orders did not reproduce it.
+  inline trim function, block-local variables, a `while` loop and declaration orders did not reproduce it. The
+  original's frame is 28: besides `s` (4), `p` (8) and the name base (24) it spills the len base across each
+  `strlen` (16) and keeps `TXT0` in two pseudos spilled at 12 and 20 (set in the Year block, stored again in the
+  Comment and Genre blocks); `k = t->count; t->len[k] = strlen(q);` (the original loads the count before the call)
+  takes 612 to 575 halfwords off but gives frame 16, and t moves from r12 to r11.
 - mpega_parse_frames (0810d2a0, 621/880 off, `src/mme-becker/near/mpega_parse_frames.c`, own TU with
   `.rodata=081f6dac` after mpega_parse_id3v1's "TAG", `-O2 -fno-function-cse -fno-delayed-branch`; "Duration" is
   the shared `s_081f695c`): first frame header, Xing/Info override, then TrackCount/MediaType/Fourcc/Duration/
