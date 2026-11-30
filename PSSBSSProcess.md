@@ -124,6 +124,14 @@ noted. Halfword and line counts are the size of the difference.
   support loop, `i = k = 0`, `while`, `do`/`while` with an entry test and `i` as the support loop counter (index
   form after the loop, but `i` in memory inside it) tried. `storageList` has to be `long *` or an enum pointer
   so that the found loop's `storageList[i]` load is hoisted past the `int` stores.
+- PB_GcfMsgMgr_Call_OpenCB (08054278-08054a06, frame 136): sPhonebook_Open and sPhonebook_LoadCachedPhonebooks
+  inlined. `bodies` leaves the state machine's case code (0805443e-08054910, reached only through the `braf` table)
+  as data. `ctx` is spilled (frame + 120), `result` (frame + 116, for `PbResult_toStr(ret, &result)`) starts as
+  `PB_RESULT_SYSTEM_ERROR`, Open's `pAssignedPhone`/`pAddress`/`pService` are `ctx + 8`, `+ 0x88`, `+ 0x48`
+  (spilled to + 124..132), a 68-byte struct sits at frame + 0 and the GCFStrArray handles at + 68..84. The loop
+  reads as `do { if (Phonebook_GetControlMode(pb) != 0) { state = 0; ret = 3; ... } cur = state; state = 0;
+  switch (cur) { ten cases } } while (state != 0);`, case 1 being the `(i < 13) & (ret == 1)` data reset loops and
+  `state = (ret == 1) * 2`. Not started.
 - sPhonebook_DownloadViaFBUSMultiple (080551dc, C in out/wip/pss-low16, sPhonebook_DownloadViaFBUS inlined with
   `const` parameters on both, its init `ret = 5; memset(&st, ...)` and `pbData = 0` just before `l2c = 0`): 730 of
   732 halfwords, register-insensitive 38 opcodes. The inner `ret` and `pbData` swap r10/r12, which leaves an
