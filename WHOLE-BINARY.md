@@ -2352,6 +2352,12 @@ section 5 hold the earlier ones.
 - A loop that keeps its exit test at the top (`bra` back to the test, no rotation) and multiplies `i * size`
   every iteration (no strength-reduced pointer) is `for (i = 0;; i++) { if (i >= n) break; ... }`: loop.c
   leaves it alone. The plain `for (i = 0; i < n; i++)` gets rotated and strength-reduced (bt_devClearAll).
+- A loop that tests a flag at its top and the counter at its bottom (`bf.s top` after `cmp/gt`, the flag's `tst` at
+  `top`) is `for (i = 0; i < n; i++) { if (flag) break; ... }`; `i < n && !flag` puts both tests at the bottom. A
+  flag that is a field of an address-taken local stays in a register through such a loop (loop.c `load_mems`) and
+  is stored back after it (DD_GcfMsgMgr_Event_CallListCB).
+- `if (a && b && f() == 0 && g() == 0)` with `a`, `b` spilled flags folds `a && b` into `movt`/`negc` arithmetic;
+  nested `if (a) if (b) if (...)` keeps one branch per flag (sDeviceData_CheckObject).
 - A `dt`-counted loop storing through a decrementing pointer is `for (i = N; i > 0; i--) { x[i - 1] = ...; }` with
   unsigned `i`; `x[N - i]` with an up-counter is not strength-reduced into it (sbc_encode).
 - Fixed-point code that mixes `mov #imm` folds and `shad`/`and` of the same coefficient register is a `static inline`
