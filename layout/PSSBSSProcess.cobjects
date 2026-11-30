@@ -738,6 +738,7 @@
 08091010 src/PSSBSSProcess/sSMS_DevPropSet.c
 08091058 src/PSSBSSProcess/sSMS_DevPropCompare.c
 080910ac src/PSSBSSProcess/sSMS_DevPropGetStorage.c
+08091120 src/PSSBSSProcess/sSMS_GetDeviceID.c
 080916bc src/PSSBSSProcess/sSMS_OpenDevice.c
 08091738 src/PSSBSSProcess/SMS_GcfMsgMgr_Call_WriteSCACB.c
 080917fc src/PSSBSSProcess/SMS_GcfMsgMgr_Call_ReadSCACB.c
@@ -849,6 +850,7 @@
 0809abc8 src/PSSBSSProcess/sSMS_PhoneCallList_EvntCB.c
 0809acf4 src/PSSBSSProcess/sSMS_PhoneSMSMemState_EvntCB.c
 0809adc4 src/PSSBSSProcess/VCardDyn_DeInit.c
+0809b78c src/PSSBSSProcess/VCardDyn_GcfMsgMgr_Call_OpenCB.c
 0809bb4c src/PSSBSSProcess/sVCardDyn_ParserDeInit.c
 0809bbcc src/PSSBSSProcess/VCardDyn_GcfMsgMgr_Event_BssOppServerPushCompleteCB.c
 0809bcd0 src/PSSBSSProcess/VCardDyn_GcfMsgMgr_Event_BssOppServerPushAbortedCB.c

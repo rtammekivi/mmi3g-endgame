@@ -1470,6 +1470,8 @@ noted. Halfword and line counts are the size of the difference.
   Writing it as `ret = 0; if (state != 0) ret = 4; else { ... }` (out/wip/pss-mid20/MtagPlugin_Start_ifelse.c) moves
   a zero into the entry block, but as `ret` in r11 with `mov #4,r11` on the early path; the original's entry zero
   is a separate r0 value used only by the `err` store, with `return 4` in r0 and `ret = 0` loaded after the test.
+  `ret = 0` before the state test (or `state != ret`) puts ret's zero into the prologue (r11) and the `err` and
+  `began` stores both use it; `char *err = 0` or `err = 0` before the test are worse (30 ops).
 - DataAccess_GetPhonebookInfo (080bd3e8, C in out/wip/pss-mid11, 86 halfwords): the table match with the struct
   argument. The original spills `args.model` (frame 116) and the `i * 11` giv and keeps `v`/`found` in r12/r4; ours
   spills `v` and `found`. Indexed loop (needed for the `bra` entry), declaration orders and `found` types tried.
@@ -1605,17 +1607,6 @@ noted. Halfword and line counts are the size of the difference.
   `case 0x1c`/`case 0x21` bodies with constant kinds (cross-jumped, kind stored from r0), case 0x23 first in the
   size switch and a `data` local for the 0x1c case are needed. Store orders, a meta pointer local, `while` loop,
   `void *`/`const` field types and `-fno-strict-aliasing` tried.
-- sSMS_GetDeviceID (08091120, C in out/wip/pss-mid18): one instruction. The BTADDR test `storage - 1 < 2`
-  computes into a copy (`mov r11,r1; add #-1,r1`, plain `bf` after the `ret == 1` test), ours adds in place in
-  r11 and fills the `bf.s` slot with it. Everything else matches (names/values/ids declared before the `flag[8] =
-  ""` array, the BoolToStr failure arm first). `== 1 || == 2`, `<= 1`, a `switch`, and `int`/`unsigned char`/
-  `unsigned short` storage types tried.
-- VCardDyn_GcfMsgMgr_Call_OpenCB (0809b78c, sVCardDyn_Open inlined, C in out/wip/pss-mid19): two spots. Case 7's
-  `flags & 0x100` test is `mov.w #0x100; tst` in the original, ours folds it into `shlr8; and #1` (`!= 0`,
-  `== 0x100`, `> 0`, `!!`, `?:`, `(int)` casts all fold the same); and case 6's success arm puts the `ret = 1`
-  store in the `bra` slot (to the loop test at ba82), ours fills it with the `tst`. The rest matches with the
-  zero stores and case 4's `isClient` read through a local `struct VCardDynRecv *r = &m->recv` (sched2 then keeps
-  them behind the `flags` stores), case 6 before case 5, and every state set after its call.
 - SMS_GcfMsgMgr_Call_GetPropertiesCB (08092614, C in out/wip/pss-mid20, sSMS_ReadTEStorages inlined, 27 ops): needs
   `if (ctx->m != 0) { m = ctx->m;` (avail test and GetControlMode on `m`, the rest on `ctx->m`), the storage test as
   `!= 3` with the TE arm second, `phoneResult != 1` before the success arm and `i++, p++` in the loop. Left: `ctx`
@@ -1629,7 +1620,7 @@ noted. Halfword and line counts are the size of the difference.
   mode, `t->x5c = 1` and the send block in each sending case. Left: the original copies `t` to r9 only in the
   delay slot after the `t->x20` load (ours in the prologue), and register names and one store order in case 4.
   A `void *` parameter with a typed local and the state test as an inline helper or else-if chain tried.
-- Psc_Process (0818778c, C in out/wip/pss-psc): one block of 6 instructions, the rest of the 2.2 KB matches. Five
+- Psc_Process (0818778c, C in out/wip/pss-psc and out/wip/pss-park1): one block of 6 instructions, the rest of the 2.2 KB matches. Five
   inlined phases (HandleReq, ReadFrame with HandleLine/FindUrc/HandleInfo, Poll, Sequence with NextPhase). Before
   the URC loop the original computes `&handler` straight into r10 (`mov.w 0x2e8,r10; add r14,r10`) and loads the
   `1` for `st`/`status` into r1 after the `p = line` store; ours builds it in r1 and copies (`mov r1,r10`), which
@@ -1637,6 +1628,13 @@ noted. Halfword and line counts are the size of the difference.
   FindUrc's `handler` parameter (0x2e8 is no `add` immediate); `p`'s copy (`mov r2,r13`) is in both. Tried:
   parameter order, `const` parameters, `PscUrcFn handler[1]`, `status`/`st`/`p` init orders, `status` or `st`
   passed in, `p = d->line` inside HandleLine, HandleLine written into ReadFrame (moves the `d` spill).
+  Cause: cse2 rewrites the `*handler = 0` store to use the temp, because the parameter's last use in the insn stream
+  is before it (loop moved the found block ahead), so the temp does not die at the copy and regmove can't merge
+  them. An empty `__asm__ volatile` use of `handler` right after `*handler = 0` (out/wip/pss-park1) fixes that:
+  3 instructions left, the loop's `psc_urcs` start load sits after the asm barrier instead of before the `p`
+  store. The same use inside or after the loop raises `handler` above the loop pointer (r9/r10 swap);
+  `handler = 0` in HandleLine instead swaps p/handler (r10/r13); a pointer loop, a non-volatile asm with a dead
+  output (deleted by cse1) and `handler != 0` loop tests are worse.
 - smlc_OnEvent (080d979c, the wbxml callback smlc_Open installs, C in out/wip/pss-mid21, 15 ops; needs a
   `struct smlc_doneEv done` member in the `smlc` union at 0x1b0: item, uri, cred, str, `unsigned int result`): a
   `void *` parameter with a typed local gives the original's r4 uses before the first call. Left: ours cross-jumps
