@@ -4278,6 +4278,12 @@ and its choices say what the source was.
   `if (__builtin_expect(r < 0, 0) && r != X) { ...; return 0; } return 1;`; written with `||` it goes branch-free
   (`not`/`shld`/`movt`), and in SjLj code a label in front of the next call re-stores the call-site number.
 - SjLj call-site numbers count up from the last cleanup region in the source: the first scope gets the highest.
+- An argument register loaded with the call-site number (`mov #1,r5; mov.l r5,@(16,r15)`) right before a call need
+  not be an argument: when ours adds a second `mov #1,r5`, drop the int parameter (`set(float)`, `nv_dev_fwd23.cc`).
+- An SjLj function that reloads a frame-resident parameter after a test (`mov.l @(56,r15),rN` again) wants an early
+  `if (!x) return 0;` rather than the body inside `if (x) { ... }` (`nv_dev_fwd21.cc`).
+- When a variable is live across a call in an SjLj function, its frame slot order follows declaration order: declare
+  the result before a pointer fetched earlier to swap their slots.
 - In an SjLj function the return value has the lowest frame slot, below `this` and the parameters, when the source
   uses `return X;` statements; a result variable declared at the top gets a slot after the parameters. The error
   constant stored to that slot ahead of the test that returns it (`mov.l rN,@(44,r15); cmp/hi; bt end`) is
