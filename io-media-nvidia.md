@@ -793,8 +793,8 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   `std::vector<void*>` members matched by explicit instantiation from the SDK headers. `bool ok = hr >= 0; if (!ok)`
   gives `not; cmp/pz`; `this+124` bases are just displacement limits. Parked: `FUN_0816bfa0`
   (`park/nv_spy_version.cc`: reply pointer spilled to a stack slot), `FUN_0816c460`/`FUN_0816c4e0`
-  (`park/nv_spy_io.cc`: rename-register choices), `FUN_0816c220` (`park/nv_spy_run.cc`: inverted block layout, ~300
-  lines), `FUN_0816d9e0` (`park/nv_spy_sock_ctor.cc`: VTT ctor, rename choices and vptr store order).
+  (`park/nv_spy_io.cc`: rename-register choices) and `FUN_0816c220` (`park/nv_spy_run.cc`: inverted block layout, ~300
+  lines).
 
 - platform/NvThreading/Qnx/NvThreadingQnx.cpp: CNvThreadingQnx vtable at 0x82b53d0 (mutex, event, semaphore, timer)
   and its singleton getter. Imports marked `weak` in layout/io-media-nvidia.link (`pthread_mutex_trylock`) must be

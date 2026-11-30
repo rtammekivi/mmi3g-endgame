@@ -802,6 +802,7 @@
 081409e0 src/io-media-nvidia/dsp_health_monitor.cc .gcc_except_table=0837c3fe
 081422c0 src/io-media-nvidia/dsp_iface_crash.cc
 081423c0 src/io-media-nvidia/dsp_iface_cmds.cc
+08142520 src/io-media-nvidia/dsp_health_monitor_send.cc .gcc_except_table=0837c460
 08142660 src/io-media-nvidia/dsp_iface_start.cc
 08142680 src/io-media-nvidia/dsp_iface_stop.cc
 081426a0 src/io-media-nvidia/dsp_iface_static.cc
@@ -916,6 +917,7 @@
 0815f900 src/io-media-nvidia/nv_pb_overlay_field2.cc
 0815fe00 src/io-media-nvidia/nv_pb_overlay_frame.cc
 08162ec0 src/io-media-nvidia/nv_threading_get.cc
+08162f40 src/io-media-nvidia/nv_threading_ctor.cc .gcc_except_table=0837c4f6
 081638e0 src/io-media-nvidia/nv_threading_qnx.cc
 08163d40 src/io-media-nvidia/nv_sem_create.cc
 08163de0 src/io-media-nvidia/nv_threading_sem.cc
