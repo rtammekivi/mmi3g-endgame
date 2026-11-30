@@ -15,9 +15,11 @@
 0804f3c0 src/io-media-nvidia/mutex_dbg.cc
 0804f698 src/io-media-nvidia/mixer_runtime.cc
 0804f888 src/io-media-nvidia/nv_object_vt.cc
+0804f89c src/io-media-nvidia/nv_enc_cb_dtor.cc
 0804f8c8 src/io-media-nvidia/nv_quad_init.cc
 0804f8ec src/io-media-nvidia/nv_dbg_dtor.cc
 0804fab8 src/io-media-nvidia/nv_ptr_release.cc
+0804fbec src/io-media-nvidia/nv_enc_cb_dtor_d1d0.cc
 0804fc44 src/io-media-nvidia/nv_handle_init.cc
 0804fc6c src/io-media-nvidia/nv_trace_dtor.cc
 0804fce8 src/io-media-nvidia/nvaudio_id3.cc
@@ -51,12 +53,15 @@
 080624a4 src/io-media-nvidia/nvaudio_runtime.cc
 08062f3c src/io-media-nvidia/nvaudio_get_allocator.cc
 08062f68 src/io-media-nvidia/nvaudio_string_inlines.cc
+0806302c src/io-media-nvidia/nvm_cdda_cb_ctor.cc
+08063290 src/io-media-nvidia/nvm_callback_bases.cc
 08063388 src/io-media-nvidia/nv_props_assign.cc
 080635c4 src/io-media-nvidia/nv_vector_dtor.cc
 08063758 src/io-media-nvidia/nv_destroy_aux.cc
 0806376c src/io-media-nvidia/nv_vector_iter.cc
 0806383c src/io-media-nvidia/nv_holder.cc
 08063a2c src/io-media-nvidia/nv_holder_init.cc
+08063a80 src/io-media-nvidia/nvm_callbacks.cc
 08063c70 src/io-media-nvidia/nv_vector_base.cc
 08063d24 src/io-media-nvidia/discplayer_map_error.cc
 08064470 src/io-media-nvidia/discplayer_send_error.cc
