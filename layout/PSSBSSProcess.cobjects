@@ -186,8 +186,10 @@
 0805c768 src/PSSBSSProcess/SharedMemAccess.c
 0805c94c src/PSSBSSProcess/Phonebook_RegisterCallbacks.c
 0805cb18 src/PSSBSSProcess/Phonebook_Common_SysCallResp.c
+0805cbb4 src/PSSBSSProcess/sPhonebook_GetPhonebook_SysCallCB.c
 0805cd64 src/PSSBSSProcess/sPhonebook_GetProperties_SysCallCB.c
 0805cf50 src/PSSBSSProcess/sPhonebook_Open_SysCallCB.c
+0805d144 src/PSSBSSProcess/sPhonebook_Close_SysCallCB.c
 0805d304 src/PSSBSSProcess/sPhonebook_GetStorageTypes_SysCallCB.c
 0805d418 src/PSSBSSProcess/sPhonebook_Phonebook_SysCallCB.c
 0805d460 src/PSSBSSProcess/sPhonebook_Common_EvntCB.c

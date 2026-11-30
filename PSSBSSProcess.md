@@ -1209,3 +1209,6 @@ noted. Halfword and line counts are the size of the difference.
 - sPhonebook_PhoneCallList_EvntCB (0805fd4c, C in out/wip/pss-low5): 12 halfwords, in both flag arms the original
   loads `m->owner` for the info call after the `m->flags` store, ours before it. `int`/`long`/`unsigned` owner and
   flags types, `volatile` and bitfield flags, `-fno-strict-aliasing`, one shared info call and `x = x | 4` tried.
+- sDataAccess_SetEventDestinationCallback (080675fc, C in out/wip/pss-low5): 170 halfwords from a register swap:
+  the original gives `ret` r10 and the event name r11, ours the reverse (and ours if-converts the event choice).
+  A ternary, an inner-scope or earlier-declared `ev` and a `void *` parameter alias tried.
