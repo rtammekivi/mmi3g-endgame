@@ -1512,6 +1512,7 @@
 0826ccc0 src/io-media-nvidia/nv_hli_btn_hit.cc
 0826ce60 src/io-media-nvidia/nv_hli_btn_nav.cc
 0826d160 src/io-media-nvidia/nv_hli_btn_select.cc
+0826d500 src/io-media-nvidia/nv_dsi_ctor.cc .gcc_except_table=0837f63c
 0826da80 src/io-media-nvidia/nv_dsi_get.cc
 08294fc0 $GCC_3_3_QNX_SRC/gcc/libgcc2.c -gcc=q3.3 -libgcc -DL_lshrdi3
 08295020 $GCC_3_3_QNX_SRC/gcc/libgcc2.c -gcc=q3.3 -libgcc -DL_ashldi3
