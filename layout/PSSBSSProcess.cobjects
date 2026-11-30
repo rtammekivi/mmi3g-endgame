@@ -108,6 +108,7 @@
 0805193c src/PSSBSSProcess/sVCard_BssOppClientDisconnected_EvntCB.c
 08051a00 src/PSSBSSProcess/RingBuf.c
 08051d80 src/PSSBSSProcess/Phonebook_DeInit.c
+08051f80 src/PSSBSSProcess/Phonebook_Init.c
 08052fc0 src/PSSBSSProcess/PB_GcfMsgMgr_Event_StartupCB.c
 08053018 src/PSSBSSProcess/sPhonebook_ClearMsgQueue.c
 080530f0 src/PSSBSSProcess/sPhonebook_StorageDataV2Reset.c
