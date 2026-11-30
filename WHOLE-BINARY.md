@@ -2742,6 +2742,11 @@ section 5 hold the earlier ones.
   `add`, another field store) while a later load through a pointer follows can be a union member: a union field has
   alias set 0, so the later load depends on the store and lifts its priority. `union { unsigned short op; } u;` in
   bt_hciCoreEvent, `union { struct bt_ldev *dev; } u;` in bt_ldevRemove.
+- The reverse: `int` field stores that the original issues after a union-member store although they are ready
+  first depend on a later `int`-typed load (an address-taken `unsigned int len` read for the next call), which lifts
+  them. Declaring that local (and the callee's pointer parameter) `unsigned long` takes the int stores off the load,
+  so sched2 issues the union store first while the source order (union store last) keeps the zero it reuses
+  long-lived enough to lose the allocation race (DataCtrl_Init's vCard entry, r13 for the zero, r9 for the size).
 - A slot search that walks a field pointer and a separate byte offset next to the index (`return base + off`) is a
   user offset, not `&tab[i]` (loop combines that giv with the field's): `unsigned int i = 0; unsigned int n = 6;
   unsigned int off = 0; for (; i <= n; i++, off += sizeof *tab) if (tab[i].busy == 0) return (void *)((char *)tab +
