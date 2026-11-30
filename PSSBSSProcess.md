@@ -901,12 +901,6 @@ noted. Halfword and line counts are the size of the difference.
   before the `config.ctx` store and stores `inst->id` before `config.callback`; ours stores ctx and callback first
   and copies later. All orders of the ctx/id/callback/inst statements, indexing the array instead of `inst` and a
   cast callback don't change it.
-- VCard_DAOpen_Call (0804e588, C in out/wip/pssl3, 10 halfwords): with a BLKmode `resp` the registers match; sched2
-  stores `req.commInstName` before loading `v->owner` where the original loads first. All 720 orders of the six
-  req/resp stores, chained owner stores and other field types don't change it. Its compose function 0804e6ec matches
-  (in the same draft).
-- VCard_DAClose_Call (0804ea28, C in out/wip/pssl3, 13 halfwords): `ret` and the `v->daName` pointer swap r11/r12; a
-  local for the name pointer, declaration order and `if (v != 0)` nesting don't change it.
 - Unidb_GetTable (080b4738, C in out/wip/pssl3/Unidb_GetTable.c, 4 halfwords): the original fills the last
   `bf.s` with the `sql` argument move; ours puts `add #-8,r15` first and leaves the slot empty. Parameter types, an
   `rc` temporary and cast arguments don't change it.
@@ -1091,9 +1085,9 @@ noted. Halfword and line counts are the size of the difference.
 - BssGap_ExecSendHCICommand (081b1628, C in out/wip/pss2): 2 halfwords, the `msg.ctx = g` store and the io_write
   address load are swapped. The 5-byte copy at 0x5fc is an int opcode plus a char length (a 5-byte struct gives
   memcpy), and a `bdm` local fixed the rest. All orders of the six msg stores tried.
-- PB_DataBasePluginExec_Call (0805b2c4, C in out/wip/pss2): 102 halfwords, register allocation: the original
-  copies both stack parameters (`paramList`, `resultList`) into frame slots 56/60 and keeps `function` in r13;
-  ours leaves them in the incoming slots and spills `function`. All local orders tried.
+- PB_DataBasePluginExec_Call (0805b2c4, C in out/wip/pss2): 2 halfwords with `void *const paramList, void *const
+  resultList`: the original stores `req.plugin` before `req.flags`, ours after. All 40320 orders of the eight req/resp
+  stores, `const` on every parameter and `long`/`unsigned` fields tried.
 - VCard_GcfMsgMgr_Call_RecvAbortCB (0804cf68, C in out/wip/pss2, VCard_Event_BssOppPullComplete written inline):
   2 halfwords, the original copies `mode` to r0 before pushing r14, ours after. The outer `result = 1` local
   (a static inline helper with its own `result` gives 13), all local orders, an `if (ctx != 0)` block and an
@@ -1212,16 +1206,6 @@ noted. Halfword and line counts are the size of the difference.
   `bths_connNotify` bodies that crossjumping merges; the original keeps the 8/11 copy (shift count in r1) first with
   the 6/10 (r0) and 9/12 (r2) stubs after it, ours places the 6/10 stub first. All orders of the three groups, and
   of the groups against the other cases, tried; putting case 14 before 13 fixed that pair.
-- PB_DAOpen_Call (08059c74, C in out/wip/pss-low4): 4 halfwords, the `resp.owner` and `req.handle` stores and
-  a `mov #0` are swapped. All 720 store orders, local orders, an `owner` local, an unsigned handle, a `void *`
-  parameter, inner-scope req/resp and an int/unsigned memset tried.
-- PB_DAGetPhonebookInfo_Call (0805b62c, C in out/wip/pss-low4): the original copies the stack parameter
-  `pDataAccessResult` into frame slot 124, ours uses the incoming slot, as in PB_DataBasePluginExec_Call. A
-  self-assignment, `= 0` after use, a local copy and `void *`/`char *` parameter types tried.
-- PB_PhoneReadPhonebookEntry_Call (08058ec4, no C): same stack-parameter copy (`pPhoneResult` to slot 124).
-- PB_PhoneReadPhonebookProperty_Call (08058884, C in out/wip/pss-low4): 5 halfwords, the original loads
-  `m->owner` before the four `pProperties` zero stores. Store orders, an `owner` local and -fno-strict-aliasing
-  (11) tried.
 - CSet_UTF8_To_UTF8hex (08106fd0, C in out/wip/pss-high4): 2 halfwords. The body is a static inline taking `&size`
   (the slot at r14). Its `in == 0` test comes out `cmp/pl` on the cse'd `movt` flag where the original tests that flag
   with `tst`/`bf`; `!in`, `in != 0` with `else`, `ret = 3` presets, other outer null-check orders and `char`/`void *`
@@ -1239,3 +1223,9 @@ noted. Halfword and line counts are the size of the difference.
   registers only: the original gives `pbId`/`s_id`/`ret` r9/r10/r11, ours `ret` r9. The `subc; not; and #1` result
   needs `ret = 1; if (SelectInt(...) == 0) ret = 0;` and `ret` declared after the zeroed locals (declared first it
   shares their zero). `const`/`long` parameter and locals, `&&` chain or gotos and extra `ret` stores tried.
+- sPhonebook_PhoneCallList_EvntCB (0805fd4c, C in out/wip/pss-low5): 12 halfwords, in both flag arms the original
+  loads `m->owner` for the info call after the `m->flags` store, ours before it. `int`/`long`/`unsigned` owner and
+  flags types, `volatile` and bitfield flags, `-fno-strict-aliasing`, one shared info call and `x = x | 4` tried.
+- sDataAccess_SetEventDestinationCallback (080675fc, C in out/wip/pss-low5): 170 halfwords from a register swap:
+  the original gives `ret` r10 and the event name r11, ours the reverse (and ours if-converts the event choice).
+  A ternary, an inner-scope or earlier-declared `ev` and a `void *` parameter alias tried.
