@@ -1115,7 +1115,7 @@
 081b3780 src/io-media-nvidia/nv_desc_service_list_on.cc .gcc_except_table=0837d6af
 081b3920 src/io-media-nvidia/nv_desc_sat_delivery.cc .gcc_except_table=0837d6b5
 081b3b20 src/io-media-nvidia/nv_desc_cable_delivery.cc .gcc_except_table=0837d6bb
-081b40c0 src/io-media-nvidia/nv_desc_typed_list_on.cc .gcc_except_table=0837d6cb
+081b3d20 src/io-media-nvidia/nv_desc_typed_list.cc .gcc_except_table=0837d6c1
 081b4360 src/io-media-nvidia/nv_desc_region_list.cc .gcc_except_table=0837d6d5
 081b4700 src/io-media-nvidia/nv_desc_bouquet_name.cc .gcc_except_table=0837d6e4
 081b4aa0 src/io-media-nvidia/nv_desc_name_pair.cc

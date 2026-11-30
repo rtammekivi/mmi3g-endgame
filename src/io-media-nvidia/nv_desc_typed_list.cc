@@ -2,20 +2,27 @@
 /* asmtree-syms: __gxx_personality_sj0=0x08045c24 _Unwind_SjLj_Register=0x08295200 _Unwind_SjLj_Unregister=0x082952a0 _Unwind_SjLj_Resume=0x082958a0 _ZNSt24__default_alloc_templateILb1ELi0EE10deallocateEPvj=0x08045ac8 */
 #include <vector>
 
-class CNvDescriptor;
+class CNvDescriptor {
+public:
+    unsigned getLength() const __asm__("FUN_08113b40");
+    unsigned char *getData() __asm__("FUN_08113b60");
+};
 
 struct NvDescTypedItem {
     unsigned flag;
     unsigned value;
 };
 
+extern template class std::vector<NvDescTypedItem>;
+
 struct NvDescTypedEntry {
     unsigned type;
     std::vector<NvDescTypedItem> items;
 };
 
-extern template class std::vector<NvDescTypedItem>;
 extern template class std::vector<NvDescTypedEntry>;
+
+template<> NvDescTypedItem *std::__uninitialized_copy_aux<std::vector<NvDescTypedItem>::const_iterator, NvDescTypedItem *>(std::vector<NvDescTypedItem>::const_iterator, std::vector<NvDescTypedItem>::const_iterator, NvDescTypedItem *, __false_type);
 
 struct CNvDescriptorListener {
     virtual void l0();
@@ -78,6 +85,33 @@ struct CNvDescriptorParser {
     CNvDescriptorListener *listener;
 };
 
+int CNvDescriptorParser::ParseTypedList(CNvDescriptor *const d, std::vector<NvDescTypedEntry> *const i)
+{
+    unsigned char *p = d->getData();
+    unsigned len = d->getLength();
+
+    if (len <= 3)
+        return (int)0x8000000a;
+    for (unsigned k = 2; k < len;) {
+        NvDescTypedEntry e;
+        e.type = p[k++];
+        unsigned n = p[k++];
+        if (e.type - 1 <= 6 && e.type != 3) {
+            for (unsigned j = 0; j < n; j++) {
+                NvDescTypedItem it;
+                it.flag = 0;
+                it.value = 0;
+                it.flag = p[k + j] >> 5 & 1;
+                it.value = p[k + j] & 31;
+                e.items.push_back(it);
+            }
+        }
+        k += n;
+        i->push_back(e);
+    }
+    return 0;
+}
+
 int CNvDescriptorParser::OnTypedList(CNvDescriptor *const d)
 {
     std::vector<NvDescTypedEntry> info;
@@ -87,3 +121,9 @@ int CNvDescriptorParser::OnTypedList(CNvDescriptor *const d)
         listener->OnTypedList(&info);
     return r;
 }
+
+__asm__(".set _ZNSt6vectorI15NvDescTypedItemSaIS0_EE13_M_insert_auxEN9__gnu_cxx17__normal_iteratorIPS0_S2_EERKS0_, FUN_081c1820\n"
+        ".set _ZNSt6vectorI16NvDescTypedEntrySaIS0_EE13_M_insert_auxEN9__gnu_cxx17__normal_iteratorIPS0_S2_EERKS0_, FUN_081c6120\n"
+        ".set _ZSt24__uninitialized_copy_auxIN9__gnu_cxx17__normal_iteratorIPK15NvDescTypedItemSt6vectorIS2_SaIS2_EEEEPS2_ET0_T_SB_SA_12__false_type, FUN_081c60e0\n"
+        ".global FUN_081b3d20\n"
+        ".set FUN_081b3d20, _ZN19CNvDescriptorParser14ParseTypedListEP13CNvDescriptorPSt6vectorI16NvDescTypedEntrySaIS3_EE");
