@@ -2986,6 +2986,12 @@ section 5 hold the earlier ones.
   later `return 48`), and jump2 then merges the other copies of that return into the moved one. When the original
   keeps the shared block inline after the loop, the loop's exits were `goto fail;` to a label on that later `return`
   (mpega_scan_frames).
+- A loop whose back edge lands on the `sub` that set up its counter, with no decrement in the body, ends with `n -=
+  got;`: crossjumping merges that decrement into the setup `n = a - b`. The read count is then a block-local `int
+  got;` in the loop; reusing an outer local changes the whole function's allocation. `if (x % y) x += y - x % y;`
+  shares one `__sdivsi3_i4` and keeps `x` in the call-clobbered register, where `x / y * y != x` forms swap the
+  operands; `if ((flags & 2) || (rc = f()) != 0)` keeps the skipped call's branch on the `rc != 0` path, which an
+  `rc = 0; if (!(flags & 2)) rc = f(); if (rc != 0)` threads to the `rc == 0` exit (mpega_parser_start).
 
 - io-media-nvidia's io-media core (attribute nodes, object registry, ctrlpnt/graph registration) is also 2.95 `-O1`,
   with a frame pointer: `n = i + 4 + (i >> 2)` shifts first and copies `i` last; `i + (i >> 2) + 4` and the other
