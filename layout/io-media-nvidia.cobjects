@@ -662,6 +662,7 @@
 081025a0 src/io-media-nvidia/demux_asf_dtor.cc
 081037a0 src/io-media-nvidia/nv_set_list.cc
 08103d00 src/io-media-nvidia/nv_set_tree.cc
+08103e80 src/io-media-nvidia/nv_rec_map_create_node.cc .gcc_except_table=0837c0ec
 08103fc0 src/io-media-nvidia/demux_ac3_ctor.cc .gcc_except_table=0837c128
 081042c0 src/io-media-nvidia/nv_ac3_src.cc
 081044e0 src/io-media-nvidia/nv_ac3_src_seek.cc
@@ -699,7 +700,9 @@
 08112ae0 src/io-media-nvidia/nv_video_ipc_dtors.cc
 08112d80 src/io-media-nvidia/nv_hmsf_time.cc
 081135a0 src/io-media-nvidia/nv_obj_factories.cc
+081137a0 src/io-media-nvidia/nv_ts_parser_new.cc .gcc_except_table=0837c33a
 081138a0 src/io-media-nvidia/nv_descriptor.cc
+08113bc0 src/io-media-nvidia/nv_desc_parser_new.cc .gcc_except_table=0837c340
 08113cc0 src/io-media-nvidia/nv_dmx_core.cc
 08113e60 src/io-media-nvidia/nv_dmx_close.cc
 08113fc0 src/io-media-nvidia/nv_dmx_parse.cc
@@ -759,6 +762,7 @@
 08125180 src/io-media-nvidia/nv_ps_stream_get_need.cc
 08125420 src/io-media-nvidia/nv_ps_stream_reset_times.cc
 08125480 src/io-media-nvidia/nv_ps_stream_set_position.cc
+081260a0 src/io-media-nvidia/nv_ps_stream_skip.cc
 08127360 src/io-media-nvidia/nv_ps_stream_lpcm.cc
 08128520 src/io-media-nvidia/nv_ps_stream_tcf.cc
 081297e0 src/io-media-nvidia/nv_ps_stream_pts.cc

@@ -4099,7 +4099,11 @@ and its choices say what the source was.
   the shipped headers by explicit instantiation (`namespace std { template S *__uninitialized_copy_aux(...); }`)
   where a hand-written copy misses on registers. Try every iterator form (`T *`, `iterator`, `const_iterator`): each
   is its own copy in `.text`. `extern template` on a callee keeps its LSDA out. `<string>` puts gthreads'
-  `__gthread_active_ptr` in `.rodata`; the `fr_gthr_` macro (`demux_mpgps_ctor.cc`) avoids it.
+  `__gthread_active_ptr` in `.rodata`; the `fr_gthr_` macro (`demux_mpgps_ctor.cc`) avoids it. When the layout
+  exports the instantiation's mangled name (weak), keep that name (`-linkonce=<name>` without `=FUN_x`): renamed,
+  its callers bind to libstdc++'s copy through a new PLT slot and the image grows. A `.set` to `FUN_x` needs a
+  `FUN_x` symbol (asm unit or renamed linkonce); a function already in C under its mangled name is reached by that
+  name ("FUN_x is not in a unit").
 - A member destructor inlined into the enclosing destructor while out-of-line D2/D1 copies sit in `.text` is an inline
   destructor in the class; the copies are plain functions calling `p->~T()` (`nv_es_info.cc`).
 - To keep a derived class's vtable in asm while defining its overrides, declare an undefined `virtual void key();`

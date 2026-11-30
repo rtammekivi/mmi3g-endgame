@@ -500,7 +500,9 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
 - NvMpegPsStreamParser (inner parser at +4 of CNvMpegPsParser, `nv_ps_stream_*.cc`, drafts in
   `src/io-media-nvidia/park/nv_ps_stream_parser.cc`): `FUN_08125200` (Feed): prologue store/stack-load order;
   `FUN_081252e0` (Init+ResetTimes): ~40 stores in another order; `FUN_081255c0` (Sync, 89 lines) and the functions
-  from 0x8125cc0 (really before the `FUN_08125cc4` label) on.
+  from 0x8125cc0 (really before the `FUN_08125cc4` label) on. `FUN_08126160` (Deliver, `park/nv_ps_stream_deliver.cc`):
+  ~65 lines, the original keeps `p` in r8 and computes `p - this` once for the test and the new length; ours folds
+  `p + n` and drops r8 (160 bytes vs 192). Three spellings of the local-buffer test don't help.
   Layout: start 88, end 92, cur 96, need 40, code 0x120, hdrlen 0x126, PTS 0x128/0x12c, DTS 0x134/0x138. The
   original's `NV_SUCCEEDED(r)` after some calls is `not; mov #-31; shld; tst` where every spelling tried gives
   `not; cmp/pz`: parked `FUN_08128560` (find, `park/nv_ps_stream_find.cc`), `FUN_08129bc0` (MPEG-2 PES header,
