@@ -68,6 +68,7 @@
 08063a80 src/io-media-nvidia/nvm_callbacks.cc
 08063c70 src/io-media-nvidia/nv_vector_base.cc
 08063d24 src/io-media-nvidia/discplayer_map_error.cc
+080640e0 src/io-media-nvidia/daudio_encoder_ctor.cc .gcc_except_table=0837a7cc
 08064470 src/io-media-nvidia/discplayer_send_error.cc
 080646fc src/io-media-nvidia/discplayer_encoder.cc
 08064e98 src/io-media-nvidia/discplayer_parental.cc
@@ -94,6 +95,8 @@
 08077500 src/io-media-nvidia/dp_runtime.cc
 08077898 src/io-media-nvidia/dp_base_dtor.cc
 08077904 src/io-media-nvidia/discplayer_block.cc
+08077ad0 src/io-media-nvidia/daudio_encoder_dtor.cc -O0 -fomit-frame-pointer -linkonce=_ZN13DAudioEncoderD0Ev=FUN_08077ad0 -lsda=FUN_08077ad0=d_0837a87e
+08077bb4 src/io-media-nvidia/daudio_encoder_dtor.cc -O0 -fomit-frame-pointer -linkonce=_ZN13DAudioEncoderD1Ev=FUN_08077bb4 -lsda=FUN_08077bb4=d_0837a884
 08077c98 src/io-media-nvidia/dp_nvptr.cc
 08077d28 src/io-media-nvidia/dp_base_dtor_d1d0.cc
 08077d80 src/io-media-nvidia/attr_node.c
