@@ -1098,6 +1098,7 @@
 0817e460 src/io-media-nvidia/nvti_byteio.cc
 0817e640 src/io-media-nvidia/nv_marshal_str.cc
 0817f2c0 src/io-media-nvidia/nv_refbuf_addref.cc
+0817f300 src/io-media-nvidia/nv_refbuf_release.cc .gcc_except_table=0837ca1e
 0817f420 src/io-media-nvidia/nv_refbuf.cc
 0817f940 src/io-media-nvidia/nv_refcount_release.cc .gcc_except_table=0837ca24
 0817fa60 src/io-media-nvidia/nv_refcount_query.cc
