@@ -3942,6 +3942,12 @@ and its choices say what the source was.
   (`template struct CNvWorkerThread<Q>;`), kept with `-linkonce=name=FUN_x` and their LSDAs bound with `-lsda=`.
 - A member destructor inlined into the enclosing destructor while out-of-line D2/D1 copies sit in `.text` is an inline
   destructor in the class; the copies are plain functions calling `p->~T()` (`nv_es_info.cc`).
+- To keep a derived class's vtable in asm while defining its overrides, declare an undefined `virtual void key();`
+  first in the derived class: it becomes the key function, and as a new virtual it takes a slot after the
+  inherited ones, so the overrides keep their slots (`nv_netfile_cmd.cc`).
+- Packet-style code with an `INvBuffer`-like interface: `p += 4; put(x, p);` and `put(x, p + 4)` give the same
+  code until a string length is involved, where only one of them schedules the `this` copy and the address add
+  right; try both (`nv_netdir_cmd.cc`).
 
 ## 9. Changing a function in a binary that is still partly asm
 
