@@ -3833,6 +3833,7 @@
 081ab2e0 src/PSSBSSProcess/BssGap_VersionGet.c
 081ab4e8 src/PSSBSSProcess/BssGap_CallVersionGetCB.c
 081ab6e4 src/PSSBSSProcess/BssGap_DoneRegisterEvents.c
+081ab798 src/PSSBSSProcess/BssGap_CallEnabledServicesSetCB.c
 081aba6c src/PSSBSSProcess/BssGap_DoneSupportedServicesGet.c
 081abd74 src/PSSBSSProcess/BssGap_TimeoutLocalAddressGet.c
 081abdb0 src/PSSBSSProcess/BssGap_LocalAddressGet.c
@@ -4047,6 +4048,9 @@
 081c1ca0 src/PSSBSSProcess/BssSppcrd_GCF_CB_DisconnectSCO.c
 081c1e44 src/PSSBSSProcess/BssSppcrd_GCF_CB_Write.c
 081c212c src/PSSBSSProcess/BssSppcrd_GCF_CB_Read.c
+081c2358 src/PSSBSSProcess/BssSppcrd_GCF_CB_SetSniffModeParams.c
+081c267c src/PSSBSSProcess/BssSppcrd_GCF_CB_ChangeMode.c
+081c29a4 src/PSSBSSProcess/BssSppcrd_WT_CB_Open.c
 081c2da4 src/PSSBSSProcess/BssSppcrd_WT_CB_Close.c
 081c2e38 src/PSSBSSProcess/BssSppcrd_WT_CB_Connect.c
 081c2ee0 src/PSSBSSProcess/BssSppcrd_WT_CB_Disconnect.c
@@ -4629,6 +4633,7 @@
 081ea19e src/PSSBSSProcess/dl_replace.c
 081ea1c0 src/PSSBSSProcess/bt_coreInit.c
 081ea298 src/PSSBSSProcess/bt_coreRestart.c
+081ea2b8 src/PSSBSSProcess/bt_coreDeinit.c
 081ea4c4 src/PSSBSSProcess/bt_coreQueue.c
 081ea560 src/PSSBSSProcess/bt_stackReady.c
 081ea590 src/PSSBSSProcess/bt_coreHciReset.c
