@@ -370,6 +370,7 @@
 080bde80 src/io-media-nvidia/nv_fmt_obj_get.cc
 080c1860 src/io-media-nvidia/nv_slot_val_set.cc
 080c2320 src/io-media-nvidia/nv_fmt_tcf.cc
+080c2e60 src/io-media-nvidia/simple_alloc_ptr.cc
 080c6f60 src/io-media-nvidia/nv_dvd_obj_get.cc
 080c6fc0 src/io-media-nvidia/nv_css_obj.cc .gcc_except_table=0837b340
 080c7b00 src/io-media-nvidia/dvd_close.cc
