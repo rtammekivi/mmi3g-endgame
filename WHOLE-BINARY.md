@@ -2028,6 +2028,10 @@ first (section 1); MME tools (`mmecli`, `testapp-*`), `qconn`, io-media and libg
 Shapes found while converting the large asm-backed binaries, each with the function that showed it. Items 3 to 7 of
 section 5 hold the earlier ones.
 
+objdump's `! N` note after a `mov.w` pool load is hex without `0x`. An offset or frame size loaded with `mov.w`
+where `add #imm` would fit is past 127: `! 104` is a 0x104-byte frame, `! 88` is `this + 0x88` (mediafs
+`FUN_0807ed20`, a `char path[256]`).
+
 ### GCC 3.4.4 `-Os -fno-gcse` (Harman code, mostly PSSBSSProcess)
 
 - `ccmatch.sh -g 3.4 ... -Os -fno-gcse` compares one function; with one function per section there is one C file per
