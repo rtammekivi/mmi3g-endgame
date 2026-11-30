@@ -3920,6 +3920,7 @@
 081b2d28 src/PSSBSSProcess/BssGap_CallServiceDisconnectCB.c
 081b2ee4 src/PSSBSSProcess/BssGap_CallCloseCB.c
 081b3474 src/PSSBSSProcess/BssGap_EvntSendData.c
+081b353c src/PSSBSSProcess/BssGap_ExecOpen.c
 081b391c src/PSSBSSProcess/BssGap_EvntHciFatalError.c
 081b39c4 src/PSSBSSProcess/BssGap_HciFatalError.c
 081b39e4 src/PSSBSSProcess/BssGap_TimeoutPasskeyRequired.c
