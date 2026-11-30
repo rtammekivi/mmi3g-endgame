@@ -610,11 +610,14 @@
 0808b62c src/PSSBSSProcess/sDeviceData_PhoneLockState_EvntCB.c
 0808b710 src/PSSBSSProcess/sDeviceData_Startup_EvntCB.c
 0808b7a8 src/PSSBSSProcess/DD_PhoneDownloadDeviceData_Call.c
+0808bb08 src/PSSBSSProcess/DeviceData_DAReadPhoneBook_AsyncCall.c
 0808c068 src/PSSBSSProcess/sDeviceData_BssFbusDisconnected_EvntCB.c
 0808c14c src/PSSBSSProcess/sDeviceData_BssIrmcDisconnected_EvntCB.c
 0808c230 src/PSSBSSProcess/sDeviceData_DeleteEntry_SysCallCB.c
 0808c414 src/PSSBSSProcess/sDeviceData_DeleteStorage_SysCallCB.c
 0808c5c0 src/PSSBSSProcess/sDeviceData_BssPbapDisconnected_EvntCB.c
+0808c6a4 src/PSSBSSProcess/DeviceData_DASynchronize_AsyncCall.c
+0808c850 src/PSSBSSProcess/DeviceData_DASynchronize_Abort.c
 0808c9a4 src/PSSBSSProcess/sDeviceData_SetProfile_SysCallCB.c
 0808cb08 src/PSSBSSProcess/sDeviceData_GetAvailableStorages_SysCallCB.c
 0808cc30 src/PSSBSSProcess/sDeviceData_SetDevGroup_SysCallCB.c
@@ -627,6 +630,7 @@
 0808da88 src/PSSBSSProcess/sDeviceData_BssPBFTPDisconnected_EvntCB.c
 0808db6c src/PSSBSSProcess/sDeviceData_BssPbapAuthenticationRequired_EvntCB.c
 0808dc68 src/PSSBSSProcess/DeviceData_Authenticate_SysCallResp.c
+0808dd58 src/PSSBSSProcess/sDeviceData_Authenticate_SysCallCB.c
 0808df48 src/PSSBSSProcess/sDeviceData_DownloadEx_SysCallCB.c
 08090180 src/PSSBSSProcess/dsdk_ListAdd.c
 080901ec src/PSSBSSProcess/dsdk_GetAt.c
@@ -734,6 +738,8 @@
 08099e74 src/PSSBSSProcess/sSMS_SetDevGroup_SysCallCB.c
 08099fcc src/PSSBSSProcess/sSMS_Switch_SysCallCB.c
 0809a324 src/PSSBSSProcess/SMS_Read_SysCallResp.c
+0809a434 src/PSSBSSProcess/sSMS_Read_SysCallCB.c
+0809a608 src/PSSBSSProcess/sSMS_SwitchStatus_SysCallCB.c
 0809a7bc src/PSSBSSProcess/sSMS_DeleteEntry_SysCallCB.c
 0809a95c src/PSSBSSProcess/sSMS_GetMemState_SysCallCB.c
 0809aa68 src/PSSBSSProcess/sSMS_PhoneSMSDeliver_EvntCB.c
@@ -815,6 +821,7 @@
 080a1cf4 src/PSSBSSProcess/sVCardDyn_GetAvailableStorage_SysCallCB.c
 080a1e1c src/PSSBSSProcess/VCardDyn_GetAvailableStorage_SysCallResp.c
 080a1ef8 src/PSSBSSProcess/sVCardDyn_BssOppServerDisconnected_EvntCB.c
+080a1fa0 src/PSSBSSProcess/sVCardDyn_Send_SysCallCB.c
 080a2150 src/PSSBSSProcess/sVCardDyn_DAExportVCard_EvntCB.c
 080a2238 src/PSSBSSProcess/sVCardDyn_BssOppClientDisconnected_EvntCB.c
 080a22f4 src/PSSBSSProcess/sVCardDyn_IsPropertyFilteredOutByCfgFile.c
@@ -828,7 +835,10 @@
 080a5aa0 src/PSSBSSProcess/sDataBase_Ctrl_ResetCB.c
 080a5afc src/PSSBSSProcess/sDataBase_Common_AbortCB.c
 080a5b74 src/PSSBSSProcess/sDataBase_PluginExec_AbortCB.c
+080a5b8c src/PSSBSSProcess/sDataBase_PluginInit_SysCallCB.c
 080a5d60 src/PSSBSSProcess/sDataBase_PluginDeInit_SysCallCB.c
+080a5eac src/PSSBSSProcess/sDataBase_PluginExec_SysCallCB.c
+080a60b8 src/PSSBSSProcess/DataBase_PluginExec_SysCallResp.c
 080a6284 src/PSSBSSProcess/DataBase_Open.c
 080a6370 src/PSSBSSProcess/DataBase_Close.c
 080a63b4 src/PSSBSSProcess/DataBase_GetDb.c
