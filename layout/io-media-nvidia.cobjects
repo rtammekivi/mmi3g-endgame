@@ -1710,6 +1710,7 @@
 08260520 src/io-media-nvidia/nv_sprm_regs.cc
 08261840 src/io-media-nvidia/nv_sprm_proxy.cc
 08262b60 src/io-media-nvidia/nv_sprm_proxy_nop.cc
+082667a0 src/io-media-nvidia/nv_sprm_proxy_gprm.cc
 08266d00 src/io-media-nvidia/nv_sprm_proxy_dtor.cc
 08266d40 src/io-media-nvidia/nv_gprm_regs.cc
 082671e0 src/io-media-nvidia/nv_vtsm_pgci_ut.cc .gcc_except_table=0837f3f0
