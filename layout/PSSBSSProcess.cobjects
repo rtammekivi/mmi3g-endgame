@@ -146,6 +146,7 @@
 0805b54c src/PSSBSSProcess/sPB_DataBasePluginExec_respDataDecompFunc.c
 0805b7d8 src/PSSBSSProcess/sPB_DAGetPhonebookInfo_CallDataComposeFunc.c
 0805b8a8 src/PSSBSSProcess/sPB_DAGetPhonebookInfo_respDataDecompFunc.c
+0805b97c src/PSSBSSProcess/PB_DAGetSystemStatus_Call.c
 0805babc src/PSSBSSProcess/sPB_DAGetSystemStatus_respDataDecompFunc.c
 0805bb4c src/PSSBSSProcess/PB_BssPbapOpen_Call.c
 0805bca8 src/PSSBSSProcess/PB_BssPbapClose_Call.c
@@ -233,6 +234,8 @@
 08067344 src/PSSBSSProcess/sDataAccess_OpenCallback.c
 080677c4 src/PSSBSSProcess/sDataAccess_DummyCallback.c
 08067868 src/PSSBSSProcess/sDataAccess_Common_EvntCB.c
+08067960 src/PSSBSSProcess/sDataAccess_Handle_ImrcEvnt.c
+08067ad8 src/PSSBSSProcess/sDataAccess_Handle_FBusEvnt.c
 08069660 src/PSSBSSProcess/DataAccess_HandleVCardParser.c
 08069fd4 src/PSSBSSProcess/DataAccess_PDIParser_DeInit.c
 0806ae70 src/PSSBSSProcess/DataAccess_Trace.c
