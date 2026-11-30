@@ -79,12 +79,13 @@ int folder_trim(struct sync_ctx *c, uint64_t folderid, char *path, int depth)
     int n;
     int k;
     int flags;
+    unsigned namemax = 3999;
 
     first = 1;
     rc = 0;
     if (verbose > 2)
         mme_log(5, "folder_trim", 679, 3, "Checking folder %llu \"%s\".", folderid, path);
-    size = strlen(path) + 4000 - 1;
+    size = namemax + strlen(path);
     if (statvfs64(c->mountpath, &st) == -1) {
         MME_LOG(2, "folder_trim", 687, 0, "Unable to statvfs '%s'", c->mountpath);
         return 2;

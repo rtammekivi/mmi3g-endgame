@@ -182,20 +182,19 @@ cobjects. "N/M off" counts differing halfwords of the function's M.
   same for `flags` (a hidden `uint64_t none` also used for the later `offset = 0`) reloads `r3:r4` after the base
   (the original `r2:r3` before it), 201 off; `none` only in the first block is local (149 off); `sigdone =
   (int)nores`/`count = (unsigned)nores` change nothing; hiding the zero after `changed = 1` is back to 133.
-- folder_trim (FUN_08171dc0, 168/3120 halfwords off, `src/mme-becker/near/folder_trim.c`, own TU with
+- folder_trim (FUN_08171dc0, 122/3120 halfwords off, `src/mme-becker/near/folder_trim.c`, own TU with
   `.rodata=08201020` and a cobjects line before 08173620; `bfs_trim_folder` in `mss_bfsrecurse_folder_trim.c` calls
-  it): everything from the `statvfs64` to the "unchanged" log matches (signed `i`/`count`, `fdone = 0;` etc. one per
-  line, `nfiles != fmatched` in the file loop but `pmatched != npl` and `dmatched != ndirs`). Left: the original
-  stores `size = strlen(path) + 3999` from `r1` (`mov.w 0xf9f,r1; add r0,r1`, the constant reloaded into the output
-  reg), ours adds into `r0` and needs an `r14+380` base reload; a `len` temporary, `3999 + len`, a constant variable,
-  casts and a `do {} while (0)` change nothing. Reload hands out spill registers round-robin over the whole function
-  (`last_spill_reg`), so that one extra reload is the likely cause of the recursion tail's different registers
-  (`path` in `r2` against `r3`, `c` reloaded instead of kept in `r6`).
-  The original's `mov.w 0xf9f,r1; add r0,r1` is reload swapping the commutative `addsi3` operands (the constant
-  reloaded into the output register); ours adds into the strlen result's dying `r0` (find_dummy_reload).
-  `{ unsigned n = 4000; size = n + strlen(path) - 1; }` gets the swap, but the output reload then lands in `r2`
-  with a base+disp store (`r14 + 0x17c`, 169 off) where the original stores `r1` through `@(r0,r14)`; `n = 3999`
-  first is 269 off, `size = 3999; size += strlen(path)` stores early (178).
+  it): everything up to the "unchanged" log matches (signed `i`/`count`, `fdone = 0;` etc. one per line,
+  `nfiles != fmatched` in the file loop but `pmatched != npl` and `dmatched != ndirs`), including `size =
+  namemax + strlen(path);` with a function-level `unsigned namemax = 3999;` (the variable keeps the pseudo as the
+  first `plus` operand, and reload rematerialises the constant into the output register, `mov.w 0xf9f,r1; add
+  r0,r1`; a block-local copy, `= 4000` with `- 1`, or the constant in an asm-hidden register do not).
+  Left: from the "unchanged" log on, reload registers are one round-robin step behind (`path` in `r2` against
+  `r3`, the sql_exec `3` in `r7` against `r0`, `c` reloaded instead of kept in `r6`), and the tail is 4 bytes
+  shorter. The trace shows the step before that log is the `rc = 6; break;` store of the subfolder loop (r0 address,
+  r1 constant), which matches. Replacing any one constant assignment of the body with a constant-initialised
+  variable, or any one call with a `__typeof__` function-pointer variable, changes nothing (cse folds both back);
+  `4000` as a variable in the `sync_priority_folder` calls is 142 off.
 - mss_bfs_sync_pass2 (FUN_0816f400, `src/mme-becker/near/mss_bfs_sync_pass2.c`, own TU with `.rodata=082000e8`): a priority
   folder check plus `while (!done)` file loop, then a `do { } while (n == 0x400)` subfolder loop. `uint64_t limit =
   option_sync_buffer;` declared after `done` and before `rc` gives the original's init order. Left: c is in r13, the
