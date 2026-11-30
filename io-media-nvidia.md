@@ -968,6 +968,13 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   re-materialises the `>= 0` as 0/1: `int x = r >= 0; if (x) x = 1; *ok = x;` gives the shape with x in r0 (12
   lines), `*ok = x; if (x) *ok = 1;` 8; `?:`, `!= 0`, `!!`, bool locals and bool-returning inlines drop the
   re-test (6) or use `cmp/pz; movt` (12-14)).
+- CNvFileHandleLinux and CNvFileHandleCommon ctors/dtors (`nv_file_handle_*.cc`, classes in `nv_file_handle.h`).
+  Parked in `park/`: `nv_fs_open.cc` (`FUN_081719e0`, the fopen-based Open; 11 lines left): in the access switch
+  the original sets `r4 = m` in both arms (only the call is cross-jumped), ours shares it; on the fopen error path
+  the original stores `err` to its frame slot before loading the trace guard. Ruled out: `if`/`?:`/variable forms of
+  the access test, `&m[0]`, a `char *` copy of `m`, `errno` read twice, `const`/`volatile` err, non-const
+  `__get_errno_ptr`, `-fno-strict-aliasing` (worse). Needs `operator new(nothrow)` with `throw()`, a `throw()`
+  `nv_trace_nop`, the `NvTraceInit` placement-new trace getter, return statements (rc in the lowest slot).
 - The listener notify (`if (listener && id != -1) listener->notify(id, ev)`) loads id into r2 and copies it to r0
   for `cmp/eq #-1` because `notify` returns `int`: its call address takes r0 (`nv_fk_player_src_*.cc`). The
   same holds for any `mov.l @(r0,rN),r2; mov r2,r0; cmp/eq #-1,r0` before a virtual call through r0.
