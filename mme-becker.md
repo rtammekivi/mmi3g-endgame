@@ -150,12 +150,6 @@ cobjects. "N/M off" counts differing halfwords of the function's M.
   in r10, j in r9 and spills n, step, trk, curtype, offs, tstart, tend and pos (0x728-0x744); ours gives those
   registers and spills the counter, so curtype lands at +44 instead of +56 and every slot after it shifts. Separate
   counters for the pack and track loops (1614 to 1451 off) did not change which pseudos get spilled.
-- gracenote_init (0811fbc0, 3/368 off, own TU with `.rodata=081fa068`): the literals shared with
-  gracenote_load_classical_config's TU are cast addresses, the gn config is a struct at 0x082281d8, and `char *path =
-  gracenote_dbpath;` gives the original's `path[1024] = 0` as `@(r0,r11)`. Left: `strncat(regfile, "reg.xml", 1024 -
-  n)`. The original computes r6 (`mov r11,r6; sub r0,r6`) before loading "reg.xml" into r5. With `rc = strlen(...)`
-  first, ours loads r5 first; with `strlen` inline in the argument "reg.xml" stays in r8 across the call (90 off); `rc
-  = 1024 - strlen` is 87 off; an unsigned `len` changed nothing.
 - gracenote_extractdata (081200c0, 75/1552 off, own TU with `.rodata=081fa21c`): spill slots follow declaration order
   (albumid, genreid, year, i, start, length, trk, stamp, composer, opus, soloist, ensemble); one `artistid` variable
   serves both `lookupField(0, ...)` calls; `else if (artist[0] != ';')` puts the `;`-first case out of line. Left: the
