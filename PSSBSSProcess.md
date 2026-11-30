@@ -1122,3 +1122,14 @@ noted. Halfword and line counts are the size of the difference.
 - obapp_append (08223fa0, C in out/wip/pss2): 23 halfwords, the original loads `*pos` before the stack argument `n`
   and zero-extends the clamped length only after the `cmp/gt`; ours extends `n` first. An `int room` local,
   `?:` into an `unsigned short`, recomputing `max - *pos` and an `int len` with casts at the uses tried.
+- smlp_Init (080b1c30), smlp_Open (080b1d0c, 10 halfwords) and smltObex_Send (080b3f90), C in out/wip/pss-mid: the
+  same late copy as smlp_Deinit, the original copies `h` to r8 (r10) in the first call's delay slot or after the first
+  field test, ours at entry. smlp_Init also shares one zero register for all its clears. `void *` parameters with
+  typed locals, initialised locals, chained clears, nested and single-exit shapes and operand swaps tried.
+- smlp_ReadCb (080b2018, C in out/wip/pss-mid): 4 halfwords, `h->len += ev->len` uses r1 where the original uses r2,
+  and the `mov r5,r9` is not in the `bf.s` delay slot. `h->len = h->len + ev->len`, operand swap and inverted if tried.
+- Map16_Find (080ab768, C in out/wip/pss-mid, unfinished): binary search over (code, value) pairs; the original pushes
+  an unused r8 and loops as a do-while.
+- Collation_KoreaMap (080ab9f8, C in out/wip/pss-mid): only r11/r12 swapped, the original gives the `Map16_Find`
+  address r11 and `ret` r12. Collation_JapanMap, the same shape with two tables, matches. Declaration orders, a late
+  `ret = 0`, flat or nested `found` tests and a function pointer local tried.
