@@ -177,10 +177,15 @@ cobjects. "N/M off" counts differing halfwords of the function's M.
   `mme_log` and `verbose` out of the readdir loop), separate `a0`/`a1` declared in the depth-check `else` block (so
   the limit event lands at 0xb4 and the folder `stat64` reuses 0x84), a separate id variable for the priority
   checks (it lives in `r5:r6`) and `MME_VLOG` for the "too many items" log.
-- folder_trim (FUN_08171dc0, `bfs_trim_folder` in `src/mme-becker/mss_bfsrecurse_folder_trim.c`, not started in C):
-  `(c, folderid, path, depth)`, strings from 08201020, frame 0x218; three pairs of 0x2000/0x200 `malloc`s, a 0x10000
-  dirent block for `populate_dirent_block`, `folder_has_changed` first, and the 32-byte aligned `return 0x85`
-  stubs after barriers.
+- folder_trim (FUN_08171dc0, 168/3120 halfwords off, `src/mme-becker/near/folder_trim.c`, own TU with
+  `.rodata=08201020` and a cobjects line before 08173620; `bfs_trim_folder` in `mss_bfsrecurse_folder_trim.c` calls
+  it): everything from the `statvfs64` to the "unchanged" log matches (signed `i`/`count`, `fdone = 0;` etc. one per
+  line, `nfiles != fmatched` in the file loop but `pmatched != npl` and `dmatched != ndirs`). Left: the original
+  stores `size = strlen(path) + 3999` from `r1` (`mov.w 0xf9f,r1; add r0,r1`, the constant reloaded into the output
+  reg), ours adds into `r0` and needs an `r14+380` base reload; a `len` temporary, `3999 + len`, a constant variable,
+  casts and a `do {} while (0)` change nothing. Reload hands out spill registers round-robin over the whole function
+  (`last_spill_reg`), so that one extra reload is the likely cause of the recursion tail's different registers
+  (`path` in `r2` against `r3`, `c` reloaded instead of kept in `r6`).
 - mss_bfs_sync_pass2 (FUN_0816f400, `src/mme-becker/near/mss_bfs_sync_pass2.c`, own TU with `.rodata=082000e8`): a priority
   folder check plus `while (!done)` file loop, then a `do { } while (n == 0x400)` subfolder loop. `uint64_t limit =
   option_sync_buffer;` declared after `done` and before `rc` gives the original's init order. Left: c is in r13, the
@@ -387,6 +392,14 @@ cobjects. "N/M off" counts differing halfwords of the function's M.
   or an inline `fcc(a, b, c, d)` folds the codes into whole pool constants. Left: frame 72 against 76 (the original
   keeps one more array base in a slot) and the register order inside the piece chains (`mov #49` comes last in
   the original).
+- mpega_parse_id3v2 (0810b9e0, the ID3v2.3/2.4 reader called as `(t, 0)`/`(t, 1)` from `mpega_scan.c`, 723/1408 off,
+  `src/mme-becker/near/mpega_parse_id3v2.c`, own TU 0810b9e0-0810c4e0, `-O2 -fno-function-cse -fno-delayed-branch`):
+  the v2.2 reader's shape with 10-byte headers, encodings 2 (`2TXT`) and 3 (`UTF8`, BOM `ef bb bf` skipped) only
+  when `v4`, an APIC description skip (UTF-16 pairs for `2TXT`/`TXT2`), TCON/TRCK/TPOS, and an alias loop over
+  `d_08227e38` whose `TXT1` values are trimmed and copied with `mpega_memdup` (aliases 10-12 skip a 3-byte
+  language and the description first). Control flow and calls line up; left are registers and the frame (72
+  against 68, as in v2.2), and the original's second copy of the length/trim/`mpega_memdup` code for the
+  aliases outside 10-12 (59 instructions). Writing the two copies out in the branches gets cross-jumped (880 off).
 - mpega_parse_id3v1 (0810cd20, 453/704 off, `src/mme-becker/near/mpega_parse_id3v1.c`, `-O2 -fno-function-cse -fno-delayed-branch`):
   "TAG" at 0x081f6da8, size 0x89, Name/Artist/Album/Year/Comment, the track through itoa and the genre through
   `id3_genres` (above 147 `strdup("")` with len 1 and owned 1), fourcc `TXT0`, the `mpega_tags.h` layout. Left: the
@@ -419,8 +432,6 @@ cobjects. "N/M off" counts differing halfwords of the function's M.
   original's slot order (`&type` 0x40, i 0x44). Left: the original keeps i in r8 (CSEd with the zero inits of k
   and len), ours r9, and the literal pools land elsewhere. A `pt = &type` local, `while` with `i++` in the calls
   and moving the zero-initialized declarations were worse.
-- Not tried: mpega 0810b9e0 (ID3v2.3/2.4, -O2) and dvdifo_updateMediastoreMetaData (08116c00, 2117 halfwords, after
-  `dvdifo_init.c`).
 
 ### Libraries
 
