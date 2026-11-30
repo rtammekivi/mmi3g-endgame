@@ -272,8 +272,8 @@ int mp4_destroy(void *h)
                             free(f->priv->tracks[i].e278[j].p4);
                     }
                 }
-                if (f->priv->tracks[i].f264)
-                    free(f->priv->tracks[i].f264);
+                if (f->priv->tracks[i].stsc)
+                    free(f->priv->tracks[i].stsc);
                 if (f->priv->tracks[i].sizes)
                     free(f->priv->tracks[i].sizes);
                 if (f->priv->tracks[i].offs)

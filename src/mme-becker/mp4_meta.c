@@ -457,3 +457,6 @@ out:
 
 __asm__(".global s_081ea4b4\n\t.set s_081ea4b4, .LC1");
 __asm__(".global s_081ea508\n\t.set s_081ea508, .LC35");
+__asm__(".global s_081ea4f8\n\t.set s_081ea4f8, .LC33");
+__asm__(".global s_081ea500\n\t.set s_081ea500, .LC34");
+__asm__(".global s_081ea570\n\t.set s_081ea570, .LC44");

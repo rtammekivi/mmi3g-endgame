@@ -923,6 +923,14 @@ the old-SDK one (test-dev-nvram, ipc-test).
      an inverted short branch around one gets no barrier, so the label after it is not 32-byte aligned. An aligned
      label after a `braf` means a real jump plus barrier, such as the then-jump of an empty-then `if (a != b) { } else
      { ... }`; later conditional branches to the same far target reuse that `braf` (getOutputChannelsData).
+   - 2.95 `-O0` local types from the code: `x = f()` with `x`'s address built before the call means a conversion
+     (an `int` from a `MP4TrackId`, `int64_t` from `uint64_t`, `char *` from `calloc`'s `void *`); with the exact
+     return type the call comes first, so one stack slot holding a `const char *` result and a counter is one
+     pointer variable. `x++` as a statement builds `x`'s address three times (one dead), `x = x + 1` twice. A compare
+     loads its left operand first, so the load order picks `a < b` against `b > a`. `if (p) {...}` whose skip is a
+     `bf`/`bra` pair with the pool after the `bra` is `if (!p) { } else {...}`. `c == 0 ? f() : c` with `c` of
+     another type than `f`'s result joins in `r0`; with equal types `c` is loaded first. `*(s.a + 1) = 0` copies the
+     element base through a fresh register as `&s.a[0]` does, `s.a[1] = 0` adds in place (mp4_rate_input).
    - 2.95 `-O0`: a `getopt` switch ending `case 'q': quiet = 1; default: break;` sends the jump table's out-of-range
      branch to `q`'s `break` jump (unaligned, before the padding) and the other cases' `break`s to the aligned end of
      the switch. A trailing `default:` of its own, `continue`, or no default each move a label.
