@@ -1111,6 +1111,7 @@
 080c8050 src/PSSBSSProcess/wbxml_elements.c
 080d7358 src/PSSBSSProcess/DataAccess_SmlNopCallbacks.c
 080d7388 src/PSSBSSProcess/DataAccess_SmlCheckUserHandle.c
+080d73f8 src/PSSBSSProcess/DB_RecordOp.c
 080d75e8 src/PSSBSSProcess/DataAccess_SmlUserCallbacks.c
 080d785c src/PSSBSSProcess/sml_auth.c
 080d88a8 src/PSSBSSProcess/sml_begin.c
