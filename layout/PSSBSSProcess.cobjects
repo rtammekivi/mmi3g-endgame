@@ -29,7 +29,9 @@
 0804ebdc src/PSSBSSProcess/VCard_BssOppClose_Call.c
 0804ecac src/PSSBSSProcess/sVCard_BssOppClose_callDataCompFunc.c
 0804ed08 src/PSSBSSProcess/sVCard_BssOppClose_respDataDecompFunc.c
+0804ed8c src/PSSBSSProcess/VCard_OppPullstart_Event.c
 0804ee9c src/PSSBSSProcess/VCard_SendEvntRecvStatus.c
+0804ef00 src/PSSBSSProcess/sVCard_RecvStatus_eventDataComposeFunc.c
 0804effc src/PSSBSSProcess/VCard_OppPullComplete_Event.c
 0804f0cc src/PSSBSSProcess/VCard_ServiceDisconnect_Event.c
 0804f3bc src/PSSBSSProcess/VCard_BssOppRead_Call.c
@@ -53,9 +55,11 @@
 080504b4 src/PSSBSSProcess/sVCard_Common_EvntCB.c
 08050584 src/PSSBSSProcess/sVCard_Reset_CtrlCB.c
 080505e0 src/PSSBSSProcess/sVCard_Common_AbortCB.c
+08050658 src/PSSBSSProcess/sVCard_BssOppPullStart_EvntCB.c
 0805075c src/PSSBSSProcess/sVCard_SetEventDest_SysCallCB.c
 080508a0 src/PSSBSSProcess/sVCard_RecvAccept_SysCallCB.c
 08050a00 src/PSSBSSProcess/sVCard_RecvAbort_SysCallCB.c
+08050cbc src/PSSBSSProcess/sVCard_BssOppPullComplete_EvntCB.c
 08050ff8 src/PSSBSSProcess/sVCard_BssOppDisconnected_EvntCB.c
 08051328 src/PSSBSSProcess/sVCard_SendPutData_SysCallCB.c
 080515ec src/PSSBSSProcess/sVCard_SendInfo_SysCallCB.c
@@ -450,6 +454,7 @@
 0808d928 src/PSSBSSProcess/sDeviceData_SimServiceDisconnected_EvntCB.c
 0808d9ec src/PSSBSSProcess/sDeviceData_SimServiceError_EvntCB.c
 0808da88 src/PSSBSSProcess/sDeviceData_BssPBFTPDisconnected_EvntCB.c
+0808db6c src/PSSBSSProcess/sDeviceData_BssPbapAuthenticationRequired_EvntCB.c
 0808dc68 src/PSSBSSProcess/DeviceData_Authenticate_SysCallResp.c
 0808df48 src/PSSBSSProcess/sDeviceData_DownloadEx_SysCallCB.c
 08090f1c src/PSSBSSProcess/sSMS_PhoneEnums.c
@@ -3313,6 +3318,7 @@
 081a9a38 src/PSSBSSProcess/BssGap_ExecServiceDiscovery.c
 081a9ac4 src/PSSBSSProcess/BssGap_DiagOpen.c
 081a9d98 src/PSSBSSProcess/BssGap_DiagExecute.c
+081a9ff8 src/PSSBSSProcess/BssGap_CallDiagExecuteCB.c
 081aa120 src/PSSBSSProcess/BssGap_DiagClose.c
 081aa30c src/PSSBSSProcess/BssGap_RespCommon.c
 081aa3f0 src/PSSBSSProcess/BssGap_CallDebugCB.c
@@ -3371,10 +3377,13 @@
 081aee4c src/PSSBSSProcess/BssGap_CallDeviceTrustSetCB.c
 081aef38 src/PSSBSSProcess/BssGap_TimeoutRemoteNameSet.c
 081aef74 src/PSSBSSProcess/BssGap_ExecRemoteNameSet.c
+081af7dc src/PSSBSSProcess/BssGap_RespServiceListGet.c
 081afc24 src/PSSBSSProcess/BssGap_TimeoutServiceListGet.c
+081afc70 src/PSSBSSProcess/BssGap_ExecServiceListGet.c
 081aff58 src/PSSBSSProcess/BssGap_TimeoutServiceListQuery.c
 081aff98 src/PSSBSSProcess/BssGap_ExecServiceListQuery.c
 081b0034 src/PSSBSSProcess/BssGap_BusyServiceListQuery.c
+081b0270 src/PSSBSSProcess/BssGap_GetServiceConnectionHandle.c
 081b033c src/PSSBSSProcess/BssGap_GetServiceConnection.c
 081b0394 src/PSSBSSProcess/BssGap_TimeoutServiceConnect.c
 081b03dc src/PSSBSSProcess/BssGap_ExecRemoteNameGet.c
@@ -3390,6 +3399,7 @@
 081b1160 src/PSSBSSProcess/BssGap_RespConnectionHistoryEntryRemove.c
 081b11c4 src/PSSBSSProcess/BssGap_CallConnectionHistoryEntryRemoveCB.c
 081b12ec src/PSSBSSProcess/BssGap_RespSendHCICommand.c
+081b13b8 src/PSSBSSProcess/BssGap_ExecHCIOpen.c
 081b148c src/PSSBSSProcess/BssGap_TimeoutHCIOpen.c
 081b14ec src/PSSBSSProcess/BssGap_ExecHCIClose.c
 081b1574 src/PSSBSSProcess/BssGap_TimeoutHCIClose.c
@@ -3401,9 +3411,11 @@
 081b3474 src/PSSBSSProcess/BssGap_EvntSendData.c
 081b391c src/PSSBSSProcess/BssGap_EvntHciFatalError.c
 081b39c4 src/PSSBSSProcess/BssGap_HciFatalError.c
+081b39e4 src/PSSBSSProcess/BssGap_TimeoutPasskeyRequired.c
 081b3c60 src/PSSBSSProcess/BssGap_DeviceListEventCB.c
 081b51b8 src/PSSBSSProcess/BssHfp_SendGCFResp.c
 081b523c src/PSSBSSProcess/BssHfp_SendFeaturesResp.c
+081b52e8 src/PSSBSSProcess/BssHfp_DoWrite.c
 081b5790 src/PSSBSSProcess/BssHfp_GCF_CB_Open.c
 081b5910 src/PSSBSSProcess/BssHfp_GCF_CB_Reject.c
 081b5b24 src/PSSBSSProcess/BssHfp_GCF_CB_Close.c
