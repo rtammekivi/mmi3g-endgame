@@ -3741,6 +3741,7 @@
 081a4264 src/PSSBSSProcess/GPhonePb_CpbsRead.c
 081a42f0 src/PSSBSSProcess/GPhonePb_ReadTest.c
 081a44f4 src/PSSBSSProcess/GPhonePb_Read.c
+081a4704 src/PSSBSSProcess/GPhonePb_Write.c
 081a49ac src/PSSBSSProcess/GPhonePb_Delete.c
 081a4b64 src/PSSBSSProcess/GPhonePb_Spbd.c
 081a4c38 src/PSSBSSProcess/GPhonePb_SetStorage.c
