@@ -4149,6 +4149,13 @@ and its choices say what the source was.
   `#pragma interface` header so their vtable and destructors aren't emitted as linkonce. `.set` `_ZTV` to the
   start of the group (vbase and vcall offsets included) and `_ZTT` to the VTT. The C2 landing pad that only resumes
   is the vbase cleanup of the in-charge clone.
+- The prefix of such a vtable group is one vcall offset per virtual function of the virtual bases (a nearly empty
+  virtual base shares the primary vptr), then the vbase offsets, offset-to-top and typeinfo: the vbase offset the
+  constructor reads (`mov.w #-192` plus `@(44,rN)` is -148) gives the count, and `_ZTV` is the address point minus
+  that prefix. A concrete class whose interface base is all pure virtuals needs the overriders declared (not
+  defined) before `new` of it compiles (`nv_file_handle.h`).
+- In SjLj code, where gcse is off, a loop that recomputes `&member` and other invariants into a fresh frame slot per
+  block was a `goto` loop; `for`/`while` lets loop.c hoist them and the frame comes out smaller.
 - A constructor landing pad that holds the base's whole destructor (vptr stores, member destructors, the base
   classes' destructor calls) had an inline `~Base() {}` written in the class. The implicit destructor is not
   inlined there: q3.3 emits it as a linkonce function and calls it, and the pad's call-site numbers come out lower

@@ -1081,14 +1081,17 @@
 0816f260 src/io-media-nvidia/nv_socket_wait.cc
 0816fe80 src/io-media-nvidia/nv_alloc.cc
 08170040 src/io-media-nvidia/nv_fs_get.cc
+08170720 src/io-media-nvidia/nv_file_handle_qnx.cc .gcc_except_table=0837c6b8
 08171340 src/io-media-nvidia/nv_file_read_buf.cc
 08171540 src/io-media-nvidia/nv_file_read.cc
 081715c0 src/io-media-nvidia/nv_file_buf.cc
 081716e0 src/io-media-nvidia/nv_file_tcf.cc
 08171740 src/io-media-nvidia/nv_fs_ref.cc
 08171900 src/io-media-nvidia/nv_fs_thunks.cc
+08171e20 src/io-media-nvidia/nv_file_handle_linux.cc .gcc_except_table=0837c710
 081725e0 src/io-media-nvidia/nv_file_stdio.cc
 08172960 src/io-media-nvidia/nv_file_stdio_thunks.cc
+08172b40 src/io-media-nvidia/nv_file_handle_common.cc .gcc_except_table=0837c754
 08173200 src/io-media-nvidia/nv_file_stream.cc
 081732c0 src/io-media-nvidia/nv_file_stream_rd_s16.cc
 08173360 src/io-media-nvidia/nv_file_stream_rd_s24.cc
