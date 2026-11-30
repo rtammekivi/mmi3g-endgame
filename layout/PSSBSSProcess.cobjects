@@ -1117,6 +1117,7 @@
 080b9ea4 src/PSSBSSProcess/DataAccess_SCResponse_BssPBAPAbortCB.c
 080ba1a0 src/PSSBSSProcess/DataAccess_Handle_IrmcEvntCB.c
 080ba200 src/PSSBSSProcess/DataAccess_Handle_FBusEvntCB.c
+080ba29c src/PSSBSSProcess/DataAccess_Phonebook_OppEvntPullCB.c
 080ba504 src/PSSBSSProcess/sDataAccess_Build_SyscallName.c
 080bad5c src/PSSBSSProcess/DataAccess_BssServiceRead_SendCall.c
 080baeb8 src/PSSBSSProcess/DataAccess_BssServiceReadAbort_SendCall.c
