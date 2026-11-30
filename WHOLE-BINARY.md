@@ -3221,6 +3221,31 @@ section 5 hold the earlier ones.
   r10) is cse's canonical register for that constant: of several registers known equal to it, a register
   becomes canonical only if its last use lies beyond the cse path or it was set before the path, so the source
   uses that value again later (VCard_ProcessThread, parked).
+- A callee-saved register that the prologue saves but nothing uses (r12) is a local the original kept live across
+  the function: `int busy; asm ("" : "=r" (busy));` at the top and `asm volatile ("" : : "r" (busy));` before the
+  return, the use inside a statement expression after a call so it does not block scheduling.
+- `unsigned int limit = 0x708; if (len > limit)` keeps `cmp/hi` where `len < 0x708` gives `cmp/hs`; reading
+  `int err = ctx->error;` into a local fixed scheduling and store placement in the BSS ReadCB functions.
+- A run of error tests that all branch to one shared error block can be an `||` chain or separate `else if` arms
+  with identical bodies that crossjumping merged; the code is the same, but each arm is one more block on cse's
+  path. Downstream this shows as which register cse uses for a known constant: after `if (f(&n) != 1) err; else if
+  (n > 1)` the original compared against the call result (r0, known 1 on the taken edge) because `ret = 1` from
+  the entry was beyond the path limit, while the `||` form still reached it (`cmp/gt r11`). Sweeping
+  `--param max-cse-path-length` shows it; the separate arms matched (sDD_AnalyzeKeyOrg). Splitting the `||` the
+  same way also gave `ret` the extra references that put it in the lower callee-saved register
+  (sVCardDyn_AnalyzeKeyTel, sVCardDyn_AnalyzeKeyTitle).
+- A zero stored to a local through a callee-saved register before a call, with that register zeroed again as a
+  loop counter after it (`mov #0,r13; mov.l r13,@(4,r14); jsr`), is the counter set early: `i = 0; param = 0;`
+  before the call, then the unchanged `for (i = 0; ...)` (sVCardDyn_AnalyzeKeySound).
+- The Harman `*_fromStr` helpers return 1 on failure: an error block on the `cmp/eq #1` fall-through with the
+  continuation as the `bf.s` target (the next load in its slot) is `if (X_fromStr(...) == 1) error;`.
+- A loop test `cmp/hi; movt r1; and r5,r1; tst r1,r1` with `r5` a 0/1 status is `(len > i) & (ret == 1)`: a bare
+  `& ret` folds into a branch on the compare plus `and #1`. A null-argument `||` chain that the original tests with
+  one `bt.s` per operand (ours `movt`/`or`) is separate `else if` arms (Collation_Utf8ToUcs4).
+- A struct passed by value in r5-r7 whose frame stores come after the first local zero stores (ours stores it
+  first) is a `const` parameter (sPrvObjectAccessCore_CheckVersion).
+- A byte `x / 256` kept as `add #255` plus `shad` (ours `shlr8`) has its low byte taken as `x % 256`, which keeps
+  the signed quotient live (FbusPhonet_Step).
 
 ### QNX GCC 2.95 `-O1` (QNX MME code: mme-becker, iofs-pfs)
 
@@ -3986,6 +4011,9 @@ and its choices say what the source was.
   key function: the vtable, VTT, construction vtables and the base's linkonce destructors, LSDAs included, stay out.
 - A `new (std::nothrow)` create whose allocation and result frame slots come out swapped takes the out parameter as
   the base interface (`INvAtapi **out`) and tests through it: `*out = new (std::nothrow) X; if (*out == 0) return E;`.
+- A template base constructed inline (`CNvWorkerThread<T, 32>` in a derived constructor) emits its vtable and
+  implicit D1/D0 as linkonce; `-linkonce=` drops the code but their LSDAs stay. `extern template struct
+  CNvWorkerThread<T, 32>;` keeps them out (`dsp_health_monitor.cc`).
 - Implicit D1/D0 of a template class (`CNvWorkerThread<Q>`) come from an explicit instantiation
   (`template struct CNvWorkerThread<Q>;`), kept with `-linkonce=name=FUN_x` and their LSDAs bound with `-lsda=`.
 - A member destructor inlined into the enclosing destructor while out-of-line D2/D1 copies sit in `.text` is an inline
@@ -3996,6 +4024,14 @@ and its choices say what the source was.
 - Packet-style code with an `INvBuffer`-like interface: `p += 4; put(x, p);` and `put(x, p + 4)` give the same
   code until a string length is involved, where only one of them schedules the `this` copy and the address add
   right; try both (`nv_netdir_cmd.cc`).
+- A virtual call through the vtable in a constructor body was made from an inline member of a base
+  (`void Start() { Create(0); }`): `this->Create(0)` written in the constructor itself is resolved statically
+  (`nv_file_cache_ctor.cc`).
+- Two `if`/`else` arms that each end in the same test, where cross-jumping merged only the last few insns (the
+  arms keep different registers up to a shared `sts macl`), had the test written out in each arm with its own locals;
+  one shared test after the `if` gives a single copy (`nv_h264_ctx_nbr_cr.cc`).
+- In a SjLj destructor's landing pad, a ref-pointer release (`if (p) { p = 0; t->Release(); }`) laid out out of line
+  where the original keeps it inline was written `T *t = p; if (t) ...` (`nv_dev_dtor.cc`).
 
 ## 9. Changing a function in a binary that is still partly asm
 
