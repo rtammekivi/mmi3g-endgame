@@ -1322,5 +1322,5 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
 - Parked in `park/`: `nv_spu_render_pal.cc` (0x81eff60: original keeps `3*i` indexing, ours strength-reduces),
   `nv_spu_render_area.cc` (0x81f0060: high-word-first pair copies), `nv_spu_pes_header.cc` (0x81f00e0: `&pos` kept in
   r8), `nv_spu_render_open.cc` (0x81ef460: hoisted loop limit and store order), `nv_spu_render_reset.cc`
-  (0x81ef560/0x81ef660: register renames). The deblock ctors/dtors and queue ctor/dtor (SjLj), the large deblock
+  (0x81ef560/0x81ef660: register renames). The deblock ctors/dtors (SjLj), the large deblock
   functions and the RLE decoder are left in asm.
