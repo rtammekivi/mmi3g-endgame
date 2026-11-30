@@ -5,7 +5,7 @@ extern const char smlc_authBasic[] __asm__("s_082e5f80");
 
 void bt_memset(void *d, int c, int n) __asm__("FUN_081d5c7c");
 void internStarRec_PAL_free(void *p) __asm__("FUN_08047b30");
-int smlc_B64Decode(struct smlc_msg *out, struct smlc_msg *in, char *state) __asm__("FUN_080d8738");
+int sml_B64Decode(struct smlc_msg *out, struct smlc_msg *in, char *state) __asm__("FUN_080d8738");
 int sml_SetCredData(struct smlc_chal *c, char *data, unsigned short len) __asm__("FUN_080d84d8");
 
 int smlc_AuthStatus(struct smlc_dev *d, unsigned short code) __asm__("FUN_080d9ef4");
@@ -34,7 +34,7 @@ int smlc_AuthStatus(struct smlc_dev *d, unsigned short code)
                 out.size = 20;
                 out.pos = 0;
                 in.pos = 0;
-                smlc_B64Decode(&out, &in, state);
+                sml_B64Decode(&out, &in, state);
                 smlc.noncelen = out.len > 15 ? 16 : (unsigned char)out.len;
             }
         }
