@@ -4211,6 +4211,14 @@ and its choices say what the source was.
 - Callee-saved registers of loop counters that come out permuted across several loops follow the source variables:
   loop.c reuses one pseudo per variable for every loop that counts with it, so the later loops counting with `j`
   instead of `i` move the allocation (`Idct8x8` in `nv_h264dec_transform.cc`; `nv_pred8.cc` sums with `x`/`y`).
+- A small SjLj function whose context setup is scheduled differently, or that stores a `this`-derived address back
+  over its parameter slot and addresses later fields from it, is a member function: written as a free function
+  taking the object pointer, q3.3 treats the parameter like any local (`au_ref_time.cc`, `nv_refbuf_release.cc`).
+- The io-media trace singleton (guard byte, four field stores, `_Znaj(0x2000)`, `atexit`) whose `_Znaj` address
+  is loaded before the `0x2000` constant was a placement new of an init struct with `const int size` and the
+  buffer in its mem-initializers, through a placement `operator new(unsigned, void *, nv_place)` without
+  `throw()` (`<new>`'s adds a null test); field assignments give the other order (`nv_fmt_remove.cc`,
+  `dsp_usage_sub.cc`, `dsp_health_monitor.cc`).
 
 ## 9. Changing a function in a binary that is still partly asm
 
