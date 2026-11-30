@@ -4032,6 +4032,17 @@ and its choices say what the source was.
   one shared test after the `if` gives a single copy (`nv_h264_ctx_nbr_cr.cc`).
 - In a SjLj destructor's landing pad, a ref-pointer release (`if (p) { p = 0; t->Release(); }`) laid out out of line
   where the original keeps it inline was written `T *t = p; if (t) ...` (`nv_dev_dtor.cc`).
+- A field past the displacement range addressed from a base that isn't the usual split (`mov.w 0x1c0` and
+  `@(28,r0)` for 0x1dc, where GCC picks 0x1bc and `@(32)`) belongs to a member struct at that base
+  (`demux_mp3_ctor.cc`). A dead argument register load before a member constructor call (`mov #1,r5` for a C1
+  that only uses `this`) is a constructor argument it ignores (`CNvStreamDevice(int)`).
+- An explicitly instantiated template constructor or destructor emits both clones (C1/C2, D1/D2), and the
+  dropped clone's LSDA stays in `.gcc_except_table`. To emit only C1 and D1, instantiate a template user instead:
+  a placement `new (p, 0) T(n)` through an `operator new(unsigned, void *, int)` without `throw()` and an explicit
+  `q->~T()`, each in its own explicitly instantiated function template (`nv_video_ipc_queue.cc`).
+- With `-nopad`, a `.text` that ends short of 32 bytes before the object's kept linkonce sections is followed by
+  zeros where the firmware has nops: end the `.text` functions with `__asm__("\t.text\n\t.p2align 5")`
+  (`nv_video_ipc_dtors.cc`).
 
 ## 9. Changing a function in a binary that is still partly asm
 
