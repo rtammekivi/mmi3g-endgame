@@ -681,6 +681,7 @@
 08127360 src/io-media-nvidia/nv_ps_stream_lpcm.cc
 08128520 src/io-media-nvidia/nv_ps_stream_tcf.cc
 081297e0 src/io-media-nvidia/nv_ps_stream_pts.cc
+08129d80 src/io-media-nvidia/nv_h264dec_ctor.cc .gcc_except_table=0837c36a
 0812a960 src/io-media-nvidia/nv_h264dec_init.cc
 0812acc0 src/io-media-nvidia/nv_h264dec_fwd.cc
 0812ae80 src/io-media-nvidia/nv_h264dec_ops.cc
