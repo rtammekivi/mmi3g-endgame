@@ -189,7 +189,11 @@ static struct msx *msx_find(const char *path)
             best = msx_table[i];
         }
     }
-    MME_VLOG(2, 5, "msx_find", 275, 3, "Selecting msx plug-in \"%s\" for media store at \"%s\".", best ? best->name : "<none>", path);
+    do {
+        do {
+            MME_VLOG(2, 5, "msx_find", 275, 3, "Selecting msx plug-in \"%s\" for media store at \"%s\".", best ? best->name : "<none>", path);
+        } while (0);
+    } while (0);
     return best;
 }
 
