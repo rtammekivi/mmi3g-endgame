@@ -943,7 +943,8 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   readers each have a `cmp/eq #-1` landing pad (`__cxa_call_unexpected`); their LSDAs stay in asm through `-lsda=`.
   `FsFile`'s base init only matches with `const int order` set by a mem-initializer, `FsMem`'s only with a plain
   assignment. Left in asm: `FsFile::Seek` 0x8182c00, the base and `FsMem` D1/D0 at 0x8183000..0x8183060, and the
-  catch-block user 0x8180140..0x8180a80.
+  UDF catch-block users 0x81802e0, 0x8180840 and 0x8180a80 (`nv_udf_find.cc` and `nv_udf_walk.cc` match
+  with `try` around the whole body, `catch (int e) { return e; }` and `__builtin_expect` on the error returns).
 - Parked in `park/`: `nv_fs_bits_get_b.cc` (0x8181a20: after the refill `b`/`avail` in r1/r11 instead of r11/r1;
   block order, `__builtin_expect`, temporaries and `*const` don't move them), `nv_fs_file_advance.cc` (0x8182ea0:
   the `got = 0` store and the `&pos` spill swap places).
@@ -1530,10 +1531,12 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   functions are left in asm.
 - The IFO/BUP loaders 0x81fee40..0x81ffb20 load a file named by `FUN_0825ac00`/`FUN_0825acc0` (28-byte name object,
   `str()` is `FUN_0825ad80`) in `try`/`catch (int e) { ret = e; }`; `nv_navctx_sappt_load.cc` (0x81ff9c0) retries
-  `CSappt::load(name, i)` eight times. Parked: `park/nv_navctx_vmg_load.cc` (0x81ff780: IFO, then BUP when
-  `retry(ret)` (`FUN_082054e0`); the original keeps no slots for the catch values, calls `str()` before computing
-  `&vmg`, and both catch blocks share one tail that jumps back to the `retry` test; ours is 8 bytes of frame larger,
-  and `const char *s = name.str()` shrinks it but changes the flow).
+  `CSappt::load(name, i)` eight times. `nv_navctx_load.cc` and `nv_navctx_vmg_load.cc` need `str()` and `retry`
+  `throw()`, `const char *s = name.str();` ahead of the load and a `return ret` in each arm of the `retry` test.
+  Parked: `park/nv_navctx_ifo_load.cc` (0x81ff2c0, 0x81ff520, the name built inside the `try`): only the BUP arm's
+  registers differ (frame base in r2 where the original renames it to r9 and hoists it over `__cxa_begin_catch`);
+  `ret = 0` placement, temporaries, `const`/`unsigned` `n`, `__builtin_expect` and the return structure do not move
+  it.
 
 ## Decoder media interface and queues (0x81f8940 on)
 

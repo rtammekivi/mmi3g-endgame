@@ -3701,8 +3701,10 @@
 081a246c src/PSSBSSProcess/GPhoneClcc_AtCheck.c
 081a24d4 src/PSSBSSProcess/GPhoneClccList_Init.c
 081a2510 src/PSSBSSProcess/GPhoneClccList.c
+081a2578 src/PSSBSSProcess/GPhoneClccList_Parse.c
 081a281c src/PSSBSSProcess/GPhoneSlccList_Init.c
 081a2858 src/PSSBSSProcess/GPhoneSlccList.c
+081a28c0 src/PSSBSSProcess/GPhoneSlccList_Parse.c
 081a2b50 src/PSSBSSProcess/GPhoneCops_Init.c
 081a2bbc src/PSSBSSProcess/GPhoneCops_InitNumeric.c
 081a2bec src/PSSBSSProcess/GPhoneCops_DeInit.c
@@ -3743,6 +3745,7 @@
 081a4264 src/PSSBSSProcess/GPhonePb_CpbsRead.c
 081a42f0 src/PSSBSSProcess/GPhonePb_ReadTest.c
 081a44f4 src/PSSBSSProcess/GPhonePb_Read.c
+081a4704 src/PSSBSSProcess/GPhonePb_Write.c
 081a49ac src/PSSBSSProcess/GPhonePb_Delete.c
 081a4b64 src/PSSBSSProcess/GPhonePb_Spbd.c
 081a4c38 src/PSSBSSProcess/GPhonePb_SetStorage.c
@@ -5007,6 +5010,7 @@
 08200940 src/PSSBSSProcess/cvc_loadDefaultParams.c
 0820099c src/PSSBSSProcess/cvc_loadParams.c
 08200a44 src/PSSBSSProcess/cvc_cmdDone.c
+08200aa4 src/PSSBSSProcess/cvc_event.c
 08200cd4 src/PSSBSSProcess/cvc_open.c
 08200da8 src/PSSBSSProcess/cvc_close.c
 08200e08 src/PSSBSSProcess/cvc_isHexDigit.c
