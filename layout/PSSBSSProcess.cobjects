@@ -1171,6 +1171,7 @@
 080c8050 src/PSSBSSProcess/wbxml_elements.c
 080d7358 src/PSSBSSProcess/DataAccess_SmlNopCallbacks.c
 080d7388 src/PSSBSSProcess/DataAccess_SmlCheckUserHandle.c
+080d73f8 src/PSSBSSProcess/DB_RecordOp.c
 080d75e8 src/PSSBSSProcess/DataAccess_SmlUserCallbacks.c
 080d785c src/PSSBSSProcess/sml_auth.c
 080d88a8 src/PSSBSSProcess/sml_begin.c
@@ -3859,6 +3860,7 @@
 081b39e4 src/PSSBSSProcess/BssGap_TimeoutPasskeyRequired.c
 081b3b04 src/PSSBSSProcess/BssGap_EvntServiceRequestError.c
 081b3c60 src/PSSBSSProcess/BssGap_DeviceListEventCB.c
+081b4e38 src/PSSBSSProcess/BssHfp_Init.c
 081b51b8 src/PSSBSSProcess/BssHfp_SendGCFResp.c
 081b53e8 src/PSSBSSProcess/BssHfp_RespondAllCalls.c
 081b523c src/PSSBSSProcess/BssHfp_SendFeaturesResp.c
@@ -3937,6 +3939,7 @@
 081bc4dc src/PSSBSSProcess/BssPbap_GCF_CB_SetPhoneBook.c
 081bc674 src/PSSBSSProcess/BssPbap_GCF_CB_Abort.c
 081bc810 src/PSSBSSProcess/BssPbap_GCF_CB_Read.c
+081bca1c src/PSSBSSProcess/BssPbap_GCF_CB_Authenticate.c
 081bcc78 src/PSSBSSProcess/BssPbap_WT_CB_Open.c
 081bcdd8 src/PSSBSSProcess/BssPbap_WT_CB_Close.c
 081bce7c src/PSSBSSProcess/BssPbap_WT_CB_Connect.c
@@ -3947,6 +3950,7 @@
 081bd1b4 src/PSSBSSProcess/BssPbap_WT_CB_SetPhoneBook.c
 081bd238 src/PSSBSSProcess/BssPbap_WT_CB_Abort.c
 081bd748 src/PSSBSSProcess/BssPbap_HexToUint64.c
+081bd854 src/PSSBSSProcess/BssPbap_Callback.c
 081be210 src/PSSBSSProcess/BssPbap_FormatFromStr.c
 081be27c src/PSSBSSProcess/BssPbap_GCF_CB_PullvCardEntry.c
 081be484 src/PSSBSSProcess/BssPbap_GCF_CB_PullPhoneBook.c
@@ -4589,6 +4593,7 @@
 081ec30c src/PSSBSSProcess/bt_hciNotifyAll.c
 081ec354 src/PSSBSSProcess/bt_hciFindOp.c
 081ec474 src/PSSBSSProcess/bt_hciReqDone.c
+081ec4e8 src/PSSBSSProcess/bt_hciEvRx.c
 081ec6f4 src/PSSBSSProcess/bt_hciReqQueue.c
 081ec764 src/PSSBSSProcess/bt_hciReqDoneAll.c
 081ec810 src/PSSBSSProcess/bt_hciReqConn.c
@@ -5153,6 +5158,7 @@
 08211248 src/PSSBSSProcess/simap_nop.c
 0821127c src/PSSBSSProcess/simap_event.c
 082113e0 src/PSSBSSProcess/simap_destroy.c
+08211440 src/PSSBSSProcess/simap_handler.c
 08211678 src/PSSBSSProcess/simap_connect.c
 0821180c src/PSSBSSProcess/simap_evCb.c
 08211b4c src/PSSBSSProcess/simap_api.c
