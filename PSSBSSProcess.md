@@ -69,6 +69,10 @@ asm generated from the firmware file for the code not yet in C.
   references in the C and needs 32 (`floor_log2` steps from 4 to 5) to rank above the per-case base pointers in
   global allocation and keep r13. The use emits no code. Where the original's 32nd reference is has not been found;
   an inline wrapper around the call, `&msg->i` and a dead `msg->i.nbytes` read don't add one.
+- BssIrmc_Callback and BssPbftp_Callback carry the same kind of use at the top of the ET_DATA_RECEIVED case: `fail`
+  has 31 references and needs 32 to outrank the `inst + 0xafc` base (spilled in the original) and keep r12/r13;
+  Irmc also needs one more `self` reference to rank above case 3's zero register (self r9, not r10). Where the
+  original's extra references are has not been found; `fail = 0` stores and declaration orders don't give them.
 - Two zero bytes before a 4-aligned function (an asm `d_` block of `.byte 0x00,0x00`) mark an object boundary: the
   C objects are one `.text` section each with 2-byte function alignment, so a function after such a gap needs its own
   C file (Unidb_Free after Unidb_MapResult). A `.byte 0x09,0x00` gap is padding inside one object.
