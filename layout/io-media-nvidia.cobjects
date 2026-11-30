@@ -297,7 +297,9 @@
 080a16e0 src/io-media-nvidia/nedl_cmd_queue_inst.cc
 080a1d80 src/io-media-nvidia/nedl_msg_queue.c
 080a1fa0 src/io-media-nvidia/nv_int_queue.c
+080a2220 src/io-media-nvidia/nedl_iqueue_dtor.cc
 080a2360 src/io-media-nvidia/nv_cmd_queue.c
+080a2600 src/io-media-nvidia/nedl_queue_ctors.cc
 080a2900 src/io-media-nvidia/nv_id_map.c
 080a2d20 src/io-media-nvidia/nv_video_upd.c
 080a3020 src/io-media-nvidia/nedl_queue2.c
