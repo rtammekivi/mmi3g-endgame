@@ -338,33 +338,26 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
 - `jpeg-6b.patch` carries Harman's jerror and jmemmgr changes: `error_exit` without `exit`, `output_message` without
   `fprintf`, empty `emit_message` and `format_message`; jmemmgr with no `JPEGMEM` getenv and `size_t` as `long` (the
   size checks and pool arithmetic are signed).
-- libpng 1.2.5 is parked in asm (read side 0x8beac60-0x8bf04f4 in archive order png, pngerror, pngget, pngmem,
-  pngpread, pngread, pngrio, pngrtran, pngrutil, pngset, pngtrans; write side 0x8c3e49c-0x8c40050, pngwio, pngwrite,
-  pngwtran, pngwutil). It is upstream png.h with the 2004 security patch (`libpng-1.2.5-all-patches.txt` on
-  SourceForge, `OldFiles/libpng-stable/1.2.5and-older-sec-patchs`, sha256
-  124f70df2da63b03718132ee25c07dd09b8d67277983226744213977197bb84d), `NULL` as `((void *)0)` (`png_handle_as_unknown`'s
-  `&&` folds to an `or`) and `PNG_SETJMP_NOT_SUPPORTED` plus `PNG_NO_` `READ_USER_TRANSFORM`,
-  `WRITE_USER_TRANSFORM`, `STDIO`, `READ_GAMMA`, `READ_BACKGROUND`, `FLOATING_POINT_SUPPORTED`, `READ_DITHER`,
-  `WRITE_WEIGHTED_FILTER`, `READ_TEXT`/`WRITE_TEXT`, `READ_RGB_TO_GRAY`, `ASSEMBLER_CODE`, `READ_STRIP_ALPHA`,
-  `READ_INVERT`, `READ_PACKSWAP`, `READ_SWAP`, `READ_SHIFT`/`WRITE_SHIFT`, `READ_OPT_PLTE`, `WRITE_TRANSFORMS`,
-  `WRITE_ANCILLARY_CHUNKS`, and hIST, gAMA, cHRM, sRGB, pHYs, oFFs, pCAL, tIME, sBIT off for read and write.
-  `WRITE_FLUSH` stays on (its fields are what fill `png_struct` to 0x178; no png.h change is needed). Harman's source
-  changes: `png_error` and `png_warning` without the `png_default_*` calls, `png_set_tRNS` also setting
-  `png_ptr->num_trans`, and `png_combine_row` taking `png_bytep sp = png_ptr->row_buf + 1` before its `png_memcpy`.
-  With those every function matches under the libjpeg flags except `png_handle_sCAL` (0x8beefdc): its
+- libpng 1.2.5 links in C as two groups, png1 (read side, archive order png, pngerror, pngget, pngmem, pngpread,
+  pngread, pngrio, pngrtran, pngrutil, pngset, pngtrans) and png2 (write side: pngwio, pngwrite, pngwtran,
+  pngwutil), with the libjpeg flags and `-D` symbols. Upstream png.h, the 2004 security patch
+  (`libpng-1.2.5-all-patches.txt`) and Harman's `libpng-1.2.5.patch`; `NULL` is `((void *)0)`
+  (`png_handle_as_unknown`'s `&&` folds to an `or`). `WRITE_FLUSH` stays on: its fields fill `png_struct` to 0x178.
+  The strings go through `tools/mergestr.py` (the original's ld merged them across both groups, suffixes included)
+  and `ZLIB_VERSION` and `png_get_libpng_ver`'s "1.2.5" point at the earlier asm copies `d_0977e46c` and
+  `d_09779134` (`tools/extstr.py`). The patch drops `png_read_init`, `png_read_init_2`, `png_write_init` and
+  `png_write_init_2`: their strings ("1.0.6 or earlier", the struct-too-small errors) are nowhere in the firmware,
+  while `_3`'s are. Struct copies GCC turns into `memcpy` (`png_sig_cmp`, `png_write_sig`) call the import,
+  source-level calls the local copy.
+- `png_handle_sCAL` (0x8beefdc) is parked (`layout/MMI3GApplication.park`, spliced into pngrutil): its
   duplicate-chunk `png_crc_finish` tail jumps into the function's final `png_free` sibcall epilogue, ours keeps a
   separate 20-byte epilogue (`-fno-schedule-insns2`, `-fno-optimize-sibling-calls`, `-fno-crossjumping`,
-  `-fno-gcse`, `-fno-if-conversion2` all worse). Not yet done either: the gc roots, `.rodata`/`.data` placement and
-  link groups.
-- MD5 (byte swap 0x8a74c20, transform 0x8a74c64, Init 0x8a755f4, Update 0x8a7562c, Final 0x8a756f4) is parked on
-  the transform; the rest matches under the libjpeg flags as Colin Plumb-style code with an 88-byte context
-  `{buf[4]; bytes[2]; in[16]}` counting bytes: a static `byteSwap(UWORD32 *buf)` of 16 words, done only when the first
-  byte of `static const UWORD32 endian = 0x4d443520` is `'M'`, as `t = swap16(t); ((t & 0xff00ff00) >> 8) | ((t &
-  0x00ff00ff) << 8)`; `MD5Transform(ctx)` with one argument; Init with `ctx->bytes[0] = ctx->bytes[1] = 0`; Update
-  as `index = t & 0x3f`, `if (t + len < t) bytes[1]++; bytes[0] = t + len;`, `if (index + len > 63)` { fill, swap,
-  transform, `while (len > 63)` blocks, `memcpy(ctx->in, buf, len); return;` }, else `memcpy(in + index, buf, len)`;
-  `MD5Final(ctx, digest)` with `in[count++] = 0x80`, `if (count > 56)` { memset `64 - count`, swap, transform, memset
-  56 } else { memset `56 - count`, swap }, the bit count in `in[14]`/`in[15]`, transform, `if (digest)` storing
-  `digest[4 * i + k]` from `t = ctx->buf[i]` shifted by 8 each step, then `memset(ctx, 0, sizeof *ctx)`. The transform
-  (2448 bytes) comes out 2568 with Plumb's `MD5STEP(f, w, x, y, z, in[i] + K, s)` (the firmware adds F, w, in[i], K in
-  that order) and 2512 with RFC 1321's `a += F + x + ac` order; neither schedules the same.
+  `-fno-gcse`, `-fno-if-conversion2` all worse).
+- A second zlib 1.2.3, built with the libjpeg flags, is what libpng calls (still asm; `layout/MMI3GApplication.pngzlib`
+  renames the calls). inflateReset (0x8bc3bd0), inflateInit2_, inflateInit_, updatewindow, inflateEnd and
+  inflate_table (0x8bc4f50) match; inflate (0x8bc3df4) does not (2432/4368 bytes, `-fno-crossjumping` and
+  `-fno-rerun-cse-after-loop` no better). deflate.c matches whole at 0x8c4eb1c-0x8c4fe88, trees.c at 0x8c53ef8,
+  adler32 at 0x8c370d0 and inflate_fast at 0x8c37390; crc32 (0x8bbe95c) matches under neither flag set.
+- MD5 (`src/MMI3GApplication/md5/md5.c`, split per function) is in C except `MD5Transform` (0x8a74c64, 2448 bytes),
+  which stays asm: Plumb's `MD5STEP(f, w, x, y, z, in[i] + K, s)` gives 2568 bytes (the firmware adds F, w, in[i], K
+  in that order) and RFC 1321's `a += F + x + ac` order 2512; neither schedules the same.
