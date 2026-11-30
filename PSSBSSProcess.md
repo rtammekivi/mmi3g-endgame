@@ -218,6 +218,11 @@ noted. Halfword and line counts are the size of the difference.
 - GRemoteCtrl_AbortCmd (08107394, 8 halfwords): `grc` (r9) and the `grc + 0x8ebc` base of `cmd` (r8) are swapped.
   Their `.lreg` priorities are 0.286 and 0.278 (6 refs over 42 insns, 5 over 36); declaration orders, an early
   return, a `cmd` local, a `void *` parameter and `abort = f() != 0` don't flip them.
+- RcssMsgHandleResp (08107da0, C in out/wip/pss-high5, 4 halfwords): the RcssMsgReceive_Result part is an inline
+  that starts with `GRemoteCtrl_SetCmd` through `g = &s->g` (that gives the r11 base). The original's SetCmd
+  failure jumps straight to the exit and the end is `ok ? 3 : 0` with `mov #3` in the slot; ours shares one `ret =
+  3` for both (or keeps `mov #3` on the failure path with `return ok ? 3 : 0`). SetCmd in the caller costs a copy
+  of `g`; `ret`/early-return forms tried.
 - RcssMsgHandleEvent (08107d0c, 5 halfwords): `s` and `msg` swap r9/r10; `void *` parameters copied into typed
   locals and declaration orders don't move them.
 - RcssMsgReceive_ReadFile (081081e8): ends `tst r11; subc r0,r0; add #1` for `if (ok) return 1; return 0;`, where
