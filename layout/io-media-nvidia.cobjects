@@ -1561,6 +1561,7 @@
 08270ce0 src/io-media-nvidia/mp4_od_default_desc.cc
 08276560 src/io-media-nvidia/nv_netdir_cmd.cc
 08278800 src/io-media-nvidia/nv_netdir_path.cc
+08279640 src/io-media-nvidia/nv_netdir_find_next.cc
 08283c20 src/io-media-nvidia/nv_netfile_cmd.cc
 08294fc0 $GCC_3_3_QNX_SRC/gcc/libgcc2.c -gcc=q3.3 -libgcc -DL_lshrdi3
 08295020 $GCC_3_3_QNX_SRC/gcc/libgcc2.c -gcc=q3.3 -libgcc -DL_ashldi3
