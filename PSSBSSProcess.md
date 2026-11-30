@@ -115,6 +115,23 @@ noted. Halfword and line counts are the size of the difference.
   outer-loop statement does not flip them, seven (32 refs) move `state` to r8. The flat form, non-`const`
   parameters, `while` loops, the mode check without `else`, the call in the condition and merging case 5 into
   `default` tried.
+- PB_GcfMsgMgr_Call_GetStorageTypesCB (08055c68, C in out/wip/pss-low17, sPhonebook_GetStorageTypes,
+  sPhonebook_PhoneGetPhonebooks and sPhonebook_DAGetPhoneBooks inlined, `const` pb on all three): right size,
+  register-insensitive 15 opcodes, all from `i = 0` of the storage loop. The original stores it after the support
+  loop as `mov #0,r7; mov.l r7,@(r0,r14)` (index form, an output reload of the spilled `i`) and compares `r7`;
+  `unsigned int i = 0` at the declaration stores it in the prologue and reloads it for the test, `for (i = 0;
+  ...)` gives the base form `mov.l r0,@(8,r7)` with a fresh zero for the compare (19 opcodes). `i = 0` before the
+  support loop, `i = k = 0`, `while`, `do`/`while` with an entry test and `i` as the support loop counter (index
+  form after the loop, but `i` in memory inside it) tried. `storageList` has to be `long *` or an enum pointer
+  so that the found loop's `storageList[i]` load is hoisted past the `int` stores.
+- PB_GcfMsgMgr_Call_OpenCB (08054278-08054a06, frame 136): sPhonebook_Open and sPhonebook_LoadCachedPhonebooks
+  inlined. `bodies` leaves the state machine's case code (0805443e-08054910, reached only through the `braf` table)
+  as data. `ctx` is spilled (frame + 120), `result` (frame + 116, for `PbResult_toStr(ret, &result)`) starts as
+  `PB_RESULT_SYSTEM_ERROR`, Open's `pAssignedPhone`/`pAddress`/`pService` are `ctx + 8`, `+ 0x88`, `+ 0x48`
+  (spilled to + 124..132), a 68-byte struct sits at frame + 0 and the GCFStrArray handles at + 68..84. The loop
+  reads as `do { if (Phonebook_GetControlMode(pb) != 0) { state = 0; ret = 3; ... } cur = state; state = 0;
+  switch (cur) { ten cases } } while (state != 0);`, case 1 being the `(i < 13) & (ret == 1)` data reset loops and
+  `state = (ret == 1) * 2`. Not started.
 - sPhonebook_DownloadViaFBUSMultiple (080551dc, C in out/wip/pss-low16, sPhonebook_DownloadViaFBUS inlined with
   `const` parameters on both, its init `ret = 5; memset(&st, ...)` and `pbData = 0` just before `l2c = 0`): 730 of
   732 halfwords, register-insensitive 38 opcodes. The inner `ret` and `pbData` swap r10/r12, which leaves an
