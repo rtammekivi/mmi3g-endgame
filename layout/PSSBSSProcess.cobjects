@@ -120,6 +120,7 @@
 08054148 src/PSSBSSProcess/PB_GcfMsgMgr_Call_CloseCB.c
 08054a4c src/PSSBSSProcess/sPhonebook_Insert.c
 08054c74 src/PSSBSSProcess/sPhonebook_ComposeStorage.c
+08054ef0 src/PSSBSSProcess/PB_GcfMsgMgr_Call_GetPropertiesCB.c
 08056250 src/PSSBSSProcess/sPhonebook_GetATPhonebookProperties.c
 080580a0 src/PSSBSSProcess/Phonebook_BckGrndDwnldWorkerThread.c
 08058664 src/PSSBSSProcess/PB_GcfMsgMgr_Call_SetProfileCB.c
@@ -269,6 +270,7 @@
 0806388c src/PSSBSSProcess/DataAccess_VCardParserDeInit.c
 0806436c src/PSSBSSProcess/DataAccess_AppendVCardParserData.c
 0806445c src/PSSBSSProcess/sDataAccess_Common_AbortCB.c
+080644cc src/PSSBSSProcess/sDataAccess_RegisterCallbacks.c
 080646e4 src/PSSBSSProcess/sDataAccess_GetBtService.c
 08065c18 src/PSSBSSProcess/DataAccess_SendGCFResp.c
 08065c9c src/PSSBSSProcess/sDataAccess_FlowControlCallback.c
