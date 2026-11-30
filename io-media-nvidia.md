@@ -301,8 +301,13 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   CBuffersFixed::ICallback (+204)` in `media_audio_base.h`; the SBC C2/C1 (`nv_sbc_dsp_ctor.cc`) match with
   dummy virtuals for the group sizes (22, 35, 4, 4, 5, 3). LPCM (`nv_lpcm_dsp_ctor.cc`) has the same groups plus a
   PES parser member at 0x7b4 (ctor `FUN_080dc920`), whose landing pad calls the base D2 `FUN_0818d420`: declaring
-  `~CDspMediaAudioBase()` in the header gives it. The other decoders' C2/C1 pairs from 0x80d6600 to 0x80daba0 call
-  the same base constructor (0x818c6a0) and should go the same way; not tried.
+  `~CDspMediaAudioBase()` in the header gives it. The other decoders (`nv_<codec>_dsp_*.cc`) go the same way.
+  Their destructors are implicit: D1, D0 and their thunks are linkonce copies at the end of each unit, built from a
+  file that constructs the class through an inline constructor and keeps only those sections. A method the class
+  overrides from `CMedia` (the data handler, `CMedia` slot 22) adds its `_ZThn8_` thunk after D0's; it has a primary
+  slot of `CMediaAudioBase` (6, `m8` in the header), so it is declared there, not appended in the derived class.
+  `CMediaAudioBase`'s own D0 and D1 (inline, D0 first) and `CEncodeAudioBase`'s are built the same way from a file
+  that defines the class without `#pragma interface`, one cobjects line each.
   The base C2/C1 (`nv_dsp_audio_base_ctor.cc`, 0x818c6a0/0x818cd80) need the bases' real destructors for the
   landing pad, in `dsp_media_audio_base.h`: `CMediaAudioBase` has an inline `~CMediaAudioBase() {}` (an implicit
   one is called out of line and the call-site numbers start at 6 instead of 11) over `CBuffersFixed` at 0x73c and
