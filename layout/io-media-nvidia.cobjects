@@ -925,6 +925,7 @@
 08164560 src/io-media-nvidia/nv_thread_join.cc
 08164860 src/io-media-nvidia/nv_thread_tree.cc
 08165260 src/io-media-nvidia/nv_threading_classes.cc
+08165fe0 src/io-media-nvidia/nv_timer_dtor.cc .gcc_except_table=0837c52e
 081665a0 src/io-media-nvidia/nv_thread_set_args.cc
 08166680 src/io-media-nvidia/nv_threading_timer.cc
 081667c0 src/io-media-nvidia/nv_timer_pause.cc
