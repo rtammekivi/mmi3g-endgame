@@ -375,6 +375,7 @@
 08079334 src/PSSBSSProcess/ObjectAccessCore_FreeResult.c
 08079480 src/PSSBSSProcess/ObjectAccessCore_FreeName.c
 080794b0 src/PSSBSSProcess/ObjectAccessCore_SetError.c
+0807951c src/PSSBSSProcess/prvObjectAccessCore_Compress.c
 08079724 src/PSSBSSProcess/prvObjectAccessCore_TraceOn.c
 08079b48 src/PSSBSSProcess/ObjectAccessCore_ToIntArray.c
 08079be4 src/PSSBSSProcess/ObjectAccessCore_Exists.c
@@ -413,7 +414,9 @@
 0807fb58 src/PSSBSSProcess/sDeviceData_InspectService.c
 08083cb0 src/PSSBSSProcess/sDeviceData_CreateSysCallName.c
 08083ef8 src/PSSBSSProcess/sDD_PhoneReadPbProperty_callDataComposeFunc.c
+08083f88 src/PSSBSSProcess/sDD_PhoneReadPbProperty_respDataDecompFunc.c
 0808410c src/PSSBSSProcess/DD_PhoneGetPhonebooks_Call.c
+08084220 src/PSSBSSProcess/sDD_PhoneGetPhonebooks_respDataDecompFunc.c
 08084510 src/PSSBSSProcess/sDD_PhoneReadPhonebookEntry_callDataComposeFunc.c
 080847e4 src/PSSBSSProcess/DD_PhoneGetSimStateV2_Call.c
 0808499c src/PSSBSSProcess/DD_PhoneGetLockStateV2_Call.c
@@ -460,6 +463,7 @@
 080868c0 src/PSSBSSProcess/DD_DAPhoneBookCancel_Call.c
 080869dc src/PSSBSSProcess/sDD_PhoneBookCancel_respDataDecompFunc.c
 08086bbc src/PSSBSSProcess/sDD_DAGetPhonebookInfo_CallDataComposeFunc.c
+08086c8c src/PSSBSSProcess/sDD_DAGetPhonebookInfo_respDataDecompFunc.c
 08086f28 src/PSSBSSProcess/sDD_DAGetSystemStatus_respDataDecompFunc.c
 08086fb8 src/PSSBSSProcess/DD_BssPbapOpen_Call.c
 08087118 src/PSSBSSProcess/DD_BssPbapClose_Call.c
@@ -636,6 +640,7 @@
 0809a324 src/PSSBSSProcess/SMS_Read_SysCallResp.c
 0809a7bc src/PSSBSSProcess/sSMS_DeleteEntry_SysCallCB.c
 0809a95c src/PSSBSSProcess/sSMS_GetMemState_SysCallCB.c
+0809aa68 src/PSSBSSProcess/sSMS_PhoneSMSDeliver_EvntCB.c
 0809acf4 src/PSSBSSProcess/sSMS_PhoneSMSMemState_EvntCB.c
 0809bb4c src/PSSBSSProcess/sVCardDyn_ParserDeInit.c
 0809bbcc src/PSSBSSProcess/VCardDyn_GcfMsgMgr_Event_BssOppServerPushCompleteCB.c
@@ -796,6 +801,8 @@
 080b4570 src/PSSBSSProcess/Unidb_GetDb.c
 080b460c src/PSSBSSProcess/Unidb_ErrCode.c
 080b4648 src/PSSBSSProcess/Unidb_exec.c
+080b47bc src/PSSBSSProcess/Unidb_ObjectExists.c
+080b488c src/PSSBSSProcess/Unidb_CreateSysTables.c
 080b49d4 src/PSSBSSProcess/Unidb_Register.c
 080b4a88 src/PSSBSSProcess/Unidb_Open.c
 080b4ae0 src/PSSBSSProcess/Unidb_Unregister.c
