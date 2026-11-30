@@ -1316,8 +1316,10 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   r10/r12 swap in the last block). The file-stream parser 0x8217700 is left in asm.
 - `nv_ats_obj_dtor.cc`: the inline D1/D0 and their thunks (0x8216bc0..0x8216e80) of a four-base class whose last
   base has an out-of-line destructor. Its vtable group fixes the base layout: primary slots 36, the second base 33
-  (pad with dummy virtuals, inline in the class so its vtable and destructors are still emitted). The `this-4`
-  thunks to the navigation commands behind them (0x8216e80..0x8217260) are left in asm.
+  (pad with dummy virtuals, inline in the class so its vtable and destructors are still emitted). Its C2/C1
+  (`nv_ats_obj_ctor.cc`, 0x820c660) need two more base levels whose vptr stores the destructor drops, and `-lsda=`:
+  their tables follow the destructors'. The thunks behind it (0x8216e80..0x8217260) are plain C++ functions in
+  `nv_nav_thunks.cc`.
 
 ## Audio title set navigation (0x8212000 on)
 
@@ -1366,7 +1368,8 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
 - `nv_timer_owner_dtor.cc` has the inline virtual D0/D1 (D0 first, two cobjects lines) of a class with a timer at
   0x88 and a mutex at 0xb8 (vtable 0x82bb674). Parked: `park/nv_timer_outer_dtor.cc` (D0 0x81fd360, D1 0x81fd520 of
   the class holding it at 0x104 and an inlined two-base member at 0x8c: ours keeps the member's `this` in a register
-  where the original stores it to its slot and reloads it, and the landing pads don't share their tail).
+  where the original stores it to its slot and reloads it, and the landing pads don't share their tail). Its C2/C1
+  (`nv_timer_outer_ctor.cc`) show that the common base holds a `const int` at +4 set by a mem-initializer.
 
 ## H.264 deblocking and SPU render (0x81e8520 on)
 
@@ -1376,5 +1379,6 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
 - Parked in `park/`: `nv_spu_render_pal.cc` (0x81eff60: original keeps `3*i` indexing, ours strength-reduces),
   `nv_spu_render_area.cc` (0x81f0060: high-word-first pair copies), `nv_spu_pes_header.cc` (0x81f00e0: `&pos` kept in
   r8), `nv_spu_render_open.cc` (0x81ef460: hoisted loop limit and store order), `nv_spu_render_reset.cc`
-  (0x81ef560/0x81ef660: register renames). The deblock ctors/dtors (SjLj), the large deblock
+  (0x81ef560/0x81ef660: register renames), `nv_h264_dblk_flush.cc` (0x81e8fe0: the result constant is stored
+  after the item stores, not before; ruled out `*const`, helper shapes, `-fno-strict-aliasing`). The large deblock
   functions and the RLE decoder are left in asm.
