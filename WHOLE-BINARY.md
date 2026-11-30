@@ -2667,6 +2667,9 @@ section 5 hold the earlier ones.
   helper declares `const` is replaced by the argument when that is itself a `const` parameter of the caller, so
   `pb` and `type` stay the caller's registers and only the non-`const` ones get copies (sPhonebook_DownloadViaAT's
   entry read loop).
+- A word load the original hoists out of a loop that stores `int`s (`list[i]` before the loop, ours reloads it
+  each iteration) reads another alias set: a `long *` or an enum pointer element lets loop.c move it
+  (PB_GcfMsgMgr_Call_GetStorageTypesCB's storage list).
 - A constant loaded into a call-saved register (or a stack slot) at entry and stored once much later, where ours
   loads `mov #1` at the store: the constant is the initial value of a variable that is reused for a call result
   further down (`unsigned int r = 1; ... c->active = r; r = avctp_connect(c, a);`). A pseudo set twice gets no
