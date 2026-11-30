@@ -1599,6 +1599,7 @@ noted. Halfword and line counts are the size of the difference.
   poll an inline called from it, an enum-cast switch, an `int` `req.arg`, line/len assigned in the order
   line, line2, len, len2 and an int-returning AC75_HandleLine. Statement orders, `++`, array fields and
   ping/srv/retries types (int `srv` and `ping` too: not an alias conflict) tried.
-- The larger Process functions of Mds (0817ca1c), Ecall (081a11bc) and Psc
-  (0818778c) (not started): the three phases of Hfp10_Process with more request and line
-  handling.
+- The larger Process functions of Mds (0817ca1c), Ecall (081a11bc) and Psc (0818778c) (not started): the three
+  phases of Hfp10_Process with more request and line handling. Ecall is closer to the AC75_Process draft (several
+  request slots at 0x14, 0x9c, ..., queued by four maps, the run blocks testing a SIM state read once) but has a
+  large frame with `d` spilled to it.
