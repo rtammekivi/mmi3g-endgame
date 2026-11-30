@@ -4853,6 +4853,7 @@
 08235840 src/PSSBSSProcess/io-char/wait.c
 08235c20 src/PSSBSSProcess/io-char/drain_check.c
 08235d80 src/PSSBSSProcess/io-char/tti_unpage.c
+08235ea0 src/PSSBSSProcess/io-char/tto_checkclients.c
 08235f80 src/PSSBSSProcess/io-char/tcflush_dev.c
 08236040 src/PSSBSSProcess/io-char/iochar_init_power.c .rodata=0839c8ac
 08236420 src/PSSBSSProcess/io-char/iochar_pm_activate.c

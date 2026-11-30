@@ -931,12 +931,6 @@ noted. Halfword and line counts are the size of the difference.
 - bt_regAuthOn/bt_regAuthOff (081f0ca0, 081f0cfc, C in out/wip/h3c): the original addresses bt_glob.f20d8/f20dc as
   base literal + mov.w 0x20d8 add then @r2 and @(4,r2), and keeps ret in r0 with no tail call; direct fields, a g
   pointer, a cast sub-struct pointer and an inline helper give a sym+K literal or @(r0,rn) indexing.
-- tto_checkclients (08235ea0, C in out/wip/h3c): the original computes the mode-transition flag as `r11 = 1; if (cur
-  mode == new mode) r11 = (cur_flags != new_flags)` with `mov #-1; negc`, the 1 set after the first compare; `trans =
-  1; if (==) trans = flags != flags;` gets all but that `mov #1,r11` placement (6 halfwords), `||`, ternary and
-  if/else forms are further off. The original sets r11 before the mode loads; `trans` declared before `status`, an
-  `if (== && ==) trans = 0`, a nested `trans = 0; if (!=) trans = 1`, a `same` local, swapped operands and
-  `mode - mode == 0` stay at 6 or more.
 - io_close_ocb (08236ec0, C in out/wip/h3c): 5 halfwords. The original loads
   `mov #4,r5` before computing `&extra->flags` into r9 for `atomic_set(&extra->flags, EVENT_SIGHUP)`; ours computes r9
   first. The pty peer is `(dev->flags & NOTTY) ? dev->extra : dev` (with the `extra` local it becomes a conditional

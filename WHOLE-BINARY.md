@@ -1256,6 +1256,9 @@ the old-SDK one (test-dev-nvram, ipc-test).
    - CSE shares a `dev + 0x1fc` base through a fall-through test into the next block (`@(28,r8)` for a later
      `dev->power.pschar`); an early `if (!(flags & F)) return 0;` instead of `if (flags & F) { ... }` and a
      `(ps = dev->power.pschar) == NULL || (hdl = ps->hdl) == NULL` test give the `@(r0,rN)` loads the original has.
+   - A `mov #1,rN` between a compare and its branch, followed by a `negc` store-flag on the fall-through, is
+     `if (a == b && c == d) x = 0; else x = 1;` (tto_checkclients): jump.c turns the if/else into a set before
+     the branch. `x = 1; if (a == b) x = c != d;` puts the `mov #1` before the loads.
    - `return x;` inside a loop is moved out of the loop only when an earlier barrier exists: early `return`s
      before the loop give one. A found-return that stays inline (`bf next; ...; bra exit`) means the guard is
      `if (a && b && c) { loop }` with one `return` after it.
