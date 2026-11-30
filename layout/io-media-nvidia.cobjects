@@ -1065,6 +1065,7 @@
 08197c60 src/io-media-nvidia/nv_dvd_file_stop.cc
 08197f40 src/io-media-nvidia/nv_str_map.cc .gcc_except_table=0837d104
 081986a0 src/io-media-nvidia/nv_strm_dev.cc
+08198820 src/io-media-nvidia/nv_strm_dev_seek.cc .gcc_except_table=0837d130
 08198b00 src/io-media-nvidia/nv_strm_ioctl.cc .gcc_except_table=0837d158
 08198c60 src/io-media-nvidia/nv_ev_owner.cc .gcc_except_table=0837d178
 08198e80 src/io-media-nvidia/nv_seek_wrap.cc
