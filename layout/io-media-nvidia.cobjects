@@ -600,10 +600,12 @@
 080f79a0 src/io-media-nvidia/nv_src_cmd_exec.cc
 080f7a60 src/io-media-nvidia/nv_src_cmd_tcf.cc
 080f7e20 src/io-media-nvidia/nv_frame_queue.cc
+080f8000 src/io-media-nvidia/demux_avi_ctor.cc .gcc_except_table=0837bf1c
 080f86c0 src/io-media-nvidia/nv_dmx_src.cc
 080f9180 src/io-media-nvidia/nv_dmx_src_b.cc
 080f9220 src/io-media-nvidia/nv_dmx_src_c.cc
 080f9660 src/io-media-nvidia/demux_avi_create.cc .gcc_except_table=0837bf51
+080f9760 src/io-media-nvidia/demux_avi_dtor.cc
 080fad00 src/io-media-nvidia/nv_src_g.cc
 080fb3c0 src/io-media-nvidia/nv_src_g_time.cc
 080feac0 src/io-media-nvidia/nv_src_g_b.cc
