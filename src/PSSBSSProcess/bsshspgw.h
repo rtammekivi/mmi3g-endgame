@@ -59,7 +59,7 @@ int BssHspgw_CheckParams(struct BssHspgwInst *inst, void *gcf) __asm__("FUN_081b
 int BssHspgw_CheckInst(struct BssHspgwInst *inst, void *gcf, int id) __asm__("FUN_081b7a28");
 int BssHspgw_FindConn(struct BssHspgwInst *inst, struct BssHspgwEntry *entry, int idx, struct BssHspgwConn **out)
     __asm__("FUN_081b7c48");
-int BssHspgw_RespondCall(struct BssHspgwConn *c, int idx, const char *ident, const char *value) __asm__("FUN_081b8d00");
+int BssHspgw_RespondCall(struct BssHspgwConn *c, unsigned int idx, const char *ident, const char *value) __asm__("FUN_081b8d00");
 int BssHspgw_SendGCFResp(void *p, void *gcf, const char *ident, const char *value) __asm__("FUN_081b8108");
 void BssHspgw_ClearQueue(struct BssHspgwConn *c) __asm__("FUN_081b7aac");
 void BssHspgw_ConnReset(struct BssHspgwConn *c) __asm__("FUN_081b7b1c");

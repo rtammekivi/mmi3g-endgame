@@ -3712,6 +3712,12 @@ and its choices say what the source was.
   the call and keeps it in the previous call's region (`au_clock_class.h`). The same goes for a member destructor
   called in a landing pad without a call-site store: declare it `throw()`.
 
+- `mov #0,r0; cmp/eq #1,r0` in a test that can never pass is a local initialized to 0 and never assigned again
+  (`int timeout = 0; ... && timeout == 1`): with -fno-gcse the merge block after an `if`/`else` does not know its
+  value, and reload rematerializes the constant at the use (BssHspgw_TimeoutConnect).
+- A zero stored through a callee-saved register that just held a dead pointer local comes from assigning the local
+  first: `e = 0; c->entry[0] = e;`; with a plain `c->entry[0] = 0;` the zero gets its own register.
+
 ## 9. Changing a function in a binary that is still partly asm
 
 The whole link only holds at the stock addresses. A function that grows moves everything behind it, and the asm

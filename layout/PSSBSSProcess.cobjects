@@ -3333,6 +3333,9 @@
 081a76e4 src/PSSBSSProcess/GPhoneSms_MemName.c
 081a7748 src/PSSBSSProcess/GPhoneSms_SetStorage.c
 081a7874 src/PSSBSSProcess/GPhoneSms_QueryStorage.c
+081a8720 src/PSSBSSProcess/GPhoneSms_Send.c
+081a87b4 src/PSSBSSProcess/GPhoneSms_MemFromName.c
+081a8a84 src/PSSBSSProcess/GPhoneSms_UrcCmti.c
 081a8c98 src/PSSBSSProcess/BSS_State.c
 081a8e84 src/PSSBSSProcess/BSS_Timer.c
 081a9140 src/PSSBSSProcess/BSS_Init.c
@@ -3402,6 +3405,7 @@
 081aee4c src/PSSBSSProcess/BssGap_CallDeviceTrustSetCB.c
 081aef38 src/PSSBSSProcess/BssGap_TimeoutRemoteNameSet.c
 081aef74 src/PSSBSSProcess/BssGap_ExecRemoteNameSet.c
+081af1d0 src/PSSBSSProcess/BssGap_CodNames.c
 081af7dc src/PSSBSSProcess/BssGap_RespServiceListGet.c
 081afc24 src/PSSBSSProcess/BssGap_TimeoutServiceListGet.c
 081afc70 src/PSSBSSProcess/BssGap_ExecServiceListGet.c
@@ -3431,6 +3435,8 @@
 081b15ec src/PSSBSSProcess/BssGap_TimeoutSendHCICommand.c
 081b16dc src/PSSBSSProcess/BssGap_BusySendHCICommand.c
 081b1b78 src/PSSBSSProcess/BssGap_FindName.c
+081b1c2c src/PSSBSSProcess/BssGap_AddRequest.c
+081b1ee4 src/PSSBSSProcess/BssGap_RemoveRequest.c
 081b20dc src/PSSBSSProcess/BssGap_TimeoutOpen.c
 081b2354 src/PSSBSSProcess/BssGap_EvntServiceListChanged.c
 081b2c64 src/PSSBSSProcess/BssGap_EvntServiceDisconnect.c
@@ -3471,6 +3477,9 @@
 081b7e98 src/PSSBSSProcess/BssHspgw_IoOpen.c
 081b8108 src/PSSBSSProcess/BssHspgw_SendGCFResp.c
 081b8178 src/PSSBSSProcess/BssHspgw_DeInit.c
+081b8a68 src/PSSBSSProcess/BssHspgw_GCF_CB_Disconnect.c
+081b8d00 src/PSSBSSProcess/BssHspgw_RespondCall.c
+081b9260 src/PSSBSSProcess/BssHspgw_TimeoutConnect.c
 081b97f8 src/PSSBSSProcess/BssIrmc_SendGCFResp.c
 081b9ab8 src/PSSBSSProcess/BssIrmc_DeInit.c
 081b9b60 src/PSSBSSProcess/BssIrmc_GCF_CB_Open.c
