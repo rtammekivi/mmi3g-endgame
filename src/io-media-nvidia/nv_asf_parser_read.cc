@@ -1,5 +1,4 @@
 /* asmtree-cflags: -gcc=q3.3 -O2 -fomit-frame-pointer -frename-registers */
-__asm__(".set __ashldi3, FUN_08295020");
 static inline bool NV_FAILED(int r) { return r < 0; }
 
 struct NvAsfObj {

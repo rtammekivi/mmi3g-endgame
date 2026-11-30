@@ -1,6 +1,5 @@
 /* asmtree-cflags: -gcc=q3.3 -O2 -fomit-frame-pointer -frename-registers */
 /* asmtree-syms: memcmp=0x08045828 */
-__asm__(".set __ashldi3, FUN_08295020");
 extern "C" int memcmp(const void *a, const void *b, unsigned int n);
 
 static inline bool NV_FAILED(int r) { return r < 0; }

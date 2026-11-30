@@ -33,7 +33,7 @@ the qdb client and tea128. Links with ld 2.15 `-E`. MME code is QNX GCC 2.95 `-O
 
 ## io-media-nvidia
 
-QNX's io-media with Harman's nVidia graph and filter code, C++. libgcc's unwinder and QNX libc's static slog stay asm.
+QNX's io-media with Harman's nVidia graph and filter code, C++. libgcc's `__set_fpscr` stays asm.
 Links with ld 2.15. Graph code (`nv-audio.cc`) is GCC 3.3.5 `-O0 -fomit-frame-pointer`, `wms_control` 3.3.5 `-O2`
 (`WHOLE-BINARY.md` section 3).
 

@@ -390,7 +390,16 @@ FILE symbols under `/home/oscomp/cvs/` (HDDSpinDown, ircCtrl) are the QNX 6.3.2 
 
 QNX libc's shared-library `slog.o` (6.3, `-O2 -fPIC`) is built from C (`$QNX_SLOG/slog.s`, section 3) and
 assembled with `--no-pad-sections`. `slog-nopic.s` is the same object from libc.a for executables
-(readsmart), with absolute pool constants. `slog-1.17-nopic.s` is the later libc.a revision (`slogsend` 32 bytes
+(readsmart), with absolute pool constants; `$QNX_SLOG/slog.c` without `-fPIC` and with `--no-pad-sections` gives
+it from C (io-media-nvidia).
+
+Executables built with GCC 3.3.5 take libgcc.a from QNX's 3.3 branch (`$GCC_3_3_QNX_SRC`, io-media-nvidia): the
+`libgcc2.c` members (`-DL_<name>`) and `unwind-sjlj.c` (`-DHAVE_GTHR_DEFAULT`, the branch's `fc_key_dtor`, direct
+pthread calls) build with `$GCC_3_3_QNX` at `-O2 -fno-delayed-branch` with frame pointer, `sh/t-nto`'s
+`-fexceptions -Dinhibit_libc`, `-DIN_GCC -DIN_LIBGCC2 -D__GCC_FLOAT_NOT_NEEDED` and the QNX headers. `tconfig.h`
+must include `tm.h`, which lists `config.gcc`'s `sh*-*-nto-qnx*` `tm_file` and `defaults.h`
+(`src/io-media-nvidia/libgcc`). A C object references a hidden C function by its own name, not a `FUN_` alias:
+`tools/pss_alias.py` sees only the exported ones. `slog-1.17-nopic.s` is the later libc.a revision (`slogsend` 32 bytes
 longer); objects with it are `nop`-padded to their alignment, so assemble it without `--no-pad-sections`. `nop`s
 between the end of `vslogf` and `.fini` point to it. libmldr.so carries its PIC form with a local `__slog_mux`
 in `.data` and no `.bss`: `slog-mux.s` (`patches/openqnx/slog-6.3-mux.patch`, the lock's error check kept), `-O2

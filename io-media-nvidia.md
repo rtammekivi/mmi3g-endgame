@@ -12,8 +12,9 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   `__do_global_dtors_aux` in `.text`, `__dso_handle` and `p.0` at the start of `.data`, `__FRAME_END__` as the
   only `.eh_frame` word.
 - Link line: `crti crt1 crtbegin A libasound B libsocket B2 libaoi libmmedia C libstdc++ libm D libc E crtend crtn`.
-  D is libgcc's unwinder (`__set_fpscr` from 0x8294fa0), E QNX libc's static slog code (0x8295c20, `/dev/slog` at the
-  end of `.rodata`, `_slogfd` at 0x837a6cc). The `.dynstr` blocks only bound the other splits; the unit boundaries
+  D is libgcc: `__set_fpscr` (0x8294fa0, asm), `__lshrdi3`, `__ashldi3`, `__floatdisf` and the SjLj unwinder from
+  `$GCC_3_3_QNX_SRC` (`-libgcc` in the cobjects line, shim headers in `src/io-media-nvidia/libgcc`). E is QNX libc's
+  static slog (0x8295c20, `$QNX_SLOG/slog.c`, `-nopad`: `/dev/slog` ends `.rodata` unpadded). The `.dynstr` blocks only bound the other splits; the unit boundaries
   are guesses inside them: A/B in (0x804a314, 0x804b654), now 0x804a978; B/B2 in (0x808cc78, 0x80924e0], now
   0x808cda0; B2/C in (0x80924e0, 0x80f615c], now 0x80f5d20. Move them to real object starts when the C there is
   known. All data stays in B.
@@ -478,8 +479,7 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   `FUN_08119640` (ReadStream, `nv_asf_parser_stream.cc`): r12/r13 swap in the time-offset loop and `&o->ecc_data`
   copied before `add #96`. `FUN_08117980` (Object, 2282 lines), `FUN_08118cc0` (Payload), `FUN_0811dc40` not tried.
   The LE field reader `Get(p, v, n)` needs `n` as a parameter (`cmp/hs`) and `__attribute__((always_inline))` on a
-  separate declaration once used three or more times. libgcc helpers are `.set` aliases (`__ashldi3, FUN_08295020`),
-  not asmtree-syms.
+  separate declaration once used three or more times. libgcc helpers are called by their own names.
   Object parsers whose original copies the object pointer before the last field `add` take it as `T *const o`
   (`nv_asf_codec_name.cc`, `nv_asf_content_desc.cc`, `nv_asf_guid_name*.cc`); extended content
   (`nv_asf_ext_content.cc`) has `__builtin_expect(r == 1, 0)` on its first test. The template reader inlined by

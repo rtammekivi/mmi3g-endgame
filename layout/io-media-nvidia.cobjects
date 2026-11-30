@@ -1380,3 +1380,8 @@
 0825a760 src/io-media-nvidia/nv_spu_ent_show.cc
 0825a860 src/io-media-nvidia/nv_dvd_names.cc
 0825ba80 src/io-media-nvidia/nv_vb_vcall.cc
+08294fc0 $GCC_3_3_QNX_SRC/gcc/libgcc2.c -gcc=q3.3 -libgcc -DL_lshrdi3
+08295020 $GCC_3_3_QNX_SRC/gcc/libgcc2.c -gcc=q3.3 -libgcc -DL_ashldi3
+08295080 $GCC_3_3_QNX_SRC/gcc/libgcc2.c -gcc=q3.3 -libgcc -DL_floatdisf
+08295120 $GCC_3_3_QNX_SRC/gcc/unwind-sjlj.c .data=0837a6bc .bss=0838345c -gcc=q3.3 -libgcc -DHAVE_GTHR_DEFAULT
+08295c20 $QNX_SLOG/slog.c .rodata=082c31d8 .data=0837a6cc .bss=08383464 -nopad -gcc=2.95 -qnx -O2 -fdelayed-branch -msmallpools
