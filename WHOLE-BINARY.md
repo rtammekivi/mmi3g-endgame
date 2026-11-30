@@ -4354,6 +4354,11 @@ and its choices say what the source was.
   scheduled ahead of a D2's vbase vptr store, are a constructor zeroing the first 8 bytes in DImode through a cast
   (`S() { *(long long *)this = 0; }`): two `int` mem-initializers are deleted as dead stores, and a `long long` in
   an anonymous union keeps them but orders them after the vptr store (`nv_i2c_dtor.cc`).
+- A member call whose argument call the original makes before it computes the object address (`str()`, then
+  `this + 0x9b50`) had the argument in a local (`const char *s = name.str(); vmg.load(s);`): q3.3 evaluates the
+  object first and, in SjLj code, spills it to an extra frame slot across the argument's call. Two `if`/`else` arms
+  that each end in `if (ret) return ret;` give the duplicated test the original jumps back from; one test after the
+  `if` does not (`nv_navctx_load.cc`).
 
 ## 9. Changing a function in a binary that is still partly asm
 
