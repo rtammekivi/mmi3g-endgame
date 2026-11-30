@@ -3836,6 +3836,12 @@ and its choices say what the source was.
   value, and reload rematerializes the constant at the use (BssHspgw_TimeoutConnect).
 - A zero stored through a callee-saved register that just held a dead pointer local comes from assigning the local
   first: `e = 0; c->entry[0] = e;`; with a plain `c->entry[0] = 0;` the zero gets its own register.
+- Bitfield loads and stores take the widest mode the outermost object's alignment allows: a 16-bit bitfield word
+  inside a 4-aligned class is read with `mov.l`. A pointer to the word's own struct type (`W *w = (W *)&regs[n];
+  w->f = v;`) gives `mov.w`. A bitfield store also masks the value (`and #1`), and a run of them keeps every intermediate
+  store; a single load/store chain with an unmasked insert
+  of a `bool` with `shll8; shlr2`-style 16-bit shifts is `(w & m) | (unsigned short)(b << n)`. QNX's SH g++ makes
+  `bool` 4 bytes.
 
 ## 9. Changing a function in a binary that is still partly asm
 
