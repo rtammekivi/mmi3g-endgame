@@ -3096,6 +3096,12 @@ section 5 hold the earlier ones.
   the flag into `negc`: the source compares `valid == 1` (strtoi).
 - A jump table that reaches past the last real case needs a case at the top whose body is optimised away
   (`case 17: e = 0; break;` on a parameter), like the `case 0:` cue above (btio_chEvent).
+- A drain loop entered with the guard's load still in `r4` (`if (q->mq) GetStatus(q->mq, ...)`) whose bottom reloads
+  the field and branches back to the one call: the call is written twice, before the loop and at the end of its body
+  (`f(); while (st.count > 0) { ...; f(); }`), and crossjumping merges them (BssSppcrd_RespondAllCalls).
+- Calls whose address arguments are `base + 4`/`base + 8` from a register holding the start of a member struct,
+  where ours adds each field's offset to `inst`: the source takes a pointer to the member (`c = &inst->call`) and
+  passes `&c->buf`, `&c->len` (BssPbap_GCF_CB_SetPhoneBook).
 
 ### QNX GCC 2.95 `-O1` (QNX MME code: mme-becker, iofs-pfs)
 

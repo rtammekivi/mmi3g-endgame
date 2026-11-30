@@ -3660,6 +3660,7 @@
 081b3b04 src/PSSBSSProcess/BssGap_EvntServiceRequestError.c
 081b3c60 src/PSSBSSProcess/BssGap_DeviceListEventCB.c
 081b51b8 src/PSSBSSProcess/BssHfp_SendGCFResp.c
+081b53e8 src/PSSBSSProcess/BssHfp_RespondAllCalls.c
 081b523c src/PSSBSSProcess/BssHfp_SendFeaturesResp.c
 081b52e8 src/PSSBSSProcess/BssHfp_DoWrite.c
 081b56d0 src/PSSBSSProcess/BssHfp_DeInit.c
@@ -3703,6 +3704,7 @@
 081b9360 src/PSSBSSProcess/BssHspgw_GCF_CB_Reject.c
 081b94c8 src/PSSBSSProcess/BssHspgw_GCF_CB_Accept.c
 081b97f8 src/PSSBSSProcess/BssIrmc_SendGCFResp.c
+081b987c src/PSSBSSProcess/BssIrmc_RespondAllCalls.c
 081b9ab8 src/PSSBSSProcess/BssIrmc_DeInit.c
 081b9b60 src/PSSBSSProcess/BssIrmc_GCF_CB_Open.c
 081b9ce0 src/PSSBSSProcess/BssIrmc_GCF_CB_Close.c
@@ -3718,6 +3720,7 @@
 081bab2c src/PSSBSSProcess/BssIrmc_WT_CB_Pull.c
 081babe8 src/PSSBSSProcess/BssIrmc_WT_CB_Abort.c
 081bb844 src/PSSBSSProcess/BssPbap_SendGCFResp.c
+081bb8b4 src/PSSBSSProcess/BssPbap_RespondAllCalls.c
 081bbbd4 src/PSSBSSProcess/BssPbap_DeInit.c
 081bbc7c src/PSSBSSProcess/BssPbap_GCF_CB_Open.c
 081bbdfc src/PSSBSSProcess/BssPbap_GCF_CB_Close.c
@@ -3728,6 +3731,7 @@
 081bc3a4 src/PSSBSSProcess/BssPbap_GetHandle.c
 081bc3fc src/PSSBSSProcess/BssPbap_StrDup.c
 081bc46c src/PSSBSSProcess/BssPbap_SendGCFResp2.c
+081bc4dc src/PSSBSSProcess/BssPbap_GCF_CB_SetPhoneBook.c
 081bc674 src/PSSBSSProcess/BssPbap_GCF_CB_Abort.c
 081bc810 src/PSSBSSProcess/BssPbap_GCF_CB_Read.c
 081bcc78 src/PSSBSSProcess/BssPbap_WT_CB_Open.c
@@ -3741,7 +3745,10 @@
 081bd238 src/PSSBSSProcess/BssPbap_WT_CB_Abort.c
 081bd748 src/PSSBSSProcess/BssPbap_HexToUint64.c
 081be210 src/PSSBSSProcess/BssPbap_FormatFromStr.c
+081be27c src/PSSBSSProcess/BssPbap_GCF_CB_PullvCardEntry.c
+081be484 src/PSSBSSProcess/BssPbap_GCF_CB_PullPhoneBook.c
 081bebfc src/PSSBSSProcess/BssPbftp_SendGCFResp.c
+081bec80 src/PSSBSSProcess/BssPbftp_RespondAllCalls.c
 081beebc src/PSSBSSProcess/BssPbftp_DeInit.c
 081bef64 src/PSSBSSProcess/BssPbftp_GCF_CB_Open.c
 081bf0e4 src/PSSBSSProcess/BssPbftp_GCF_CB_Close.c
@@ -3757,6 +3764,7 @@
 081bff30 src/PSSBSSProcess/BssPbftp_WT_CB_Pull.c
 081bffec src/PSSBSSProcess/BssPbftp_WT_CB_Abort.c
 081c0cdc src/PSSBSSProcess/BssSppcrd_SendGCFResp.c
+081c0d60 src/PSSBSSProcess/BssSppcrd_RespondAllCalls.c
 081c1034 src/PSSBSSProcess/BssSppcrd_DeInit.c
 081c10f4 src/PSSBSSProcess/BssSppcrd_GCF_CB_Open.c
 081c12ac src/PSSBSSProcess/BssSppcrd_GCF_CB_Reject.c

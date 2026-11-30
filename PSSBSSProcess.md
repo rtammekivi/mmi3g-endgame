@@ -1222,3 +1222,8 @@ noted. Halfword and line counts are the size of the difference.
 - bt_l2sigRsp (08228fcc, C in out/wip/pss-high4 with its btstack.h diff for the `sigLen`/`sigPkt` fields at 0xe5a6):
   code right, registers rotated: the original gives `code` r8, `c` r9 and `p` r10, ours `c`, `p`, `code`. All
   declaration orders of `code`/`id`/`c`, late assignments and an inline helper for the switch tried.
+- BssBths_WT_CB_Read (081c42b8, C in out/wip/pss-high4): code right, two register pairs swapped: the original gives
+  `fail` r12 and `inst` r13 (r13 first holding the zero for `msg`/`len`), the `inst + 0xbc` base r10 and `buf` r11;
+  ours the reverse of both. Declaration orders (all 120 with the body in `if (inst != 0)`), a late `fail = 0`, an
+  `unsigned char` flag, a signed `len` and a pointer to the 0xbc block tried. BssHfp_WT_CB_Read (081b6f7c) and
+  BssSppcrd_WT_CB_Read (081c3160) are the same 204 halfwords and not tried.
