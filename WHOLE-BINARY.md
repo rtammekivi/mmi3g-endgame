@@ -668,6 +668,9 @@ the old-SDK one (test-dev-nvram, ipc-test).
      instead of becoming `@(r0,r12)`. A zero set after the address computation folds.
    - A register variable is never CSE's canonical register, so zero stores that the original takes from it must
      name it (`rxRing->head = result;`, or pass it into an inlined helper as a parameter).
+   - Zero stores to fields past offset 60 that the original makes through two reloaded bases (`@(60,rA)`,
+     `@(0,rB)`, zero in r0) where ours indexes `@(r0,rN)` with the base in r0: the first store is to another field
+     (`s->x4fc = 0; s->flush = 0;` with `flush` just below `x4fc`).
    - `a[1] << 8 | a[0]` loads the high byte first, and CSE derives `&a[0]` as `add #-1` from it. A temporary set
      before a call (`size = ...; f(p, handle, size)`) evaluates that argument ahead of the others; when postreload
      then derives one field address from another (`add #-3`), make the temporary `(unsigned short)(...)`.
