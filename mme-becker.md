@@ -182,20 +182,19 @@ cobjects. "N/M off" counts differing halfwords of the function's M.
   same for `flags` (a hidden `uint64_t none` also used for the later `offset = 0`) reloads `r3:r4` after the base
   (the original `r2:r3` before it), 201 off; `none` only in the first block is local (149 off); `sigdone =
   (int)nores`/`count = (unsigned)nores` change nothing; hiding the zero after `changed = 1` is back to 133.
-- folder_trim (FUN_08171dc0, 168/3120 halfwords off, `src/mme-becker/near/folder_trim.c`, own TU with
+- folder_trim (FUN_08171dc0, 122/3120 halfwords off, `src/mme-becker/near/folder_trim.c`, own TU with
   `.rodata=08201020` and a cobjects line before 08173620; `bfs_trim_folder` in `mss_bfsrecurse_folder_trim.c` calls
-  it): everything from the `statvfs64` to the "unchanged" log matches (signed `i`/`count`, `fdone = 0;` etc. one per
-  line, `nfiles != fmatched` in the file loop but `pmatched != npl` and `dmatched != ndirs`). Left: the original
-  stores `size = strlen(path) + 3999` from `r1` (`mov.w 0xf9f,r1; add r0,r1`, the constant reloaded into the output
-  reg), ours adds into `r0` and needs an `r14+380` base reload; a `len` temporary, `3999 + len`, a constant variable,
-  casts and a `do {} while (0)` change nothing. Reload hands out spill registers round-robin over the whole function
-  (`last_spill_reg`), so that one extra reload is the likely cause of the recursion tail's different registers
-  (`path` in `r2` against `r3`, `c` reloaded instead of kept in `r6`).
-  The original's `mov.w 0xf9f,r1; add r0,r1` is reload swapping the commutative `addsi3` operands (the constant
-  reloaded into the output register); ours adds into the strlen result's dying `r0` (find_dummy_reload).
-  `{ unsigned n = 4000; size = n + strlen(path) - 1; }` gets the swap, but the output reload then lands in `r2`
-  with a base+disp store (`r14 + 0x17c`, 169 off) where the original stores `r1` through `@(r0,r14)`; `n = 3999`
-  first is 269 off, `size = 3999; size += strlen(path)` stores early (178).
+  it): everything up to the "unchanged" log matches (signed `i`/`count`, `fdone = 0;` etc. one per line,
+  `nfiles != fmatched` in the file loop but `pmatched != npl` and `dmatched != ndirs`), including `size =
+  namemax + strlen(path);` with a function-level `unsigned namemax = 3999;` (the variable keeps the pseudo as the
+  first `plus` operand, and reload rematerialises the constant into the output register, `mov.w 0xf9f,r1; add
+  r0,r1`; a block-local copy, `= 4000` with `- 1`, or the constant in an asm-hidden register do not).
+  Left: from the "unchanged" log on, reload registers are one round-robin step behind (`path` in `r2` against
+  `r3`, the sql_exec `3` in `r7` against `r0`, `c` reloaded instead of kept in `r6`), and the tail is 4 bytes
+  shorter. The trace shows the step before that log is the `rc = 6; break;` store of the subfolder loop (r0 address,
+  r1 constant), which matches. Replacing any one constant assignment of the body with a constant-initialised
+  variable, or any one call with a `__typeof__` function-pointer variable, changes nothing (cse folds both back);
+  `4000` as a variable in the `sync_priority_folder` calls is 142 off.
 - mss_bfs_sync_pass2 (FUN_0816f400, `src/mme-becker/near/mss_bfs_sync_pass2.c`, own TU with `.rodata=082000e8`): a priority
   folder check plus `while (!done)` file loop, then a `do { } while (n == 0x400)` subfolder loop. `uint64_t limit =
   option_sync_buffer;` declared after `done` and before `rc` gives the original's init order. Left: c is in r13, the
@@ -204,7 +203,7 @@ cobjects. "N/M off" counts differing halfwords of the function's M.
   checks 2 and 3 out of their loops and jump2 crossjumps them into it. A `goto` loop leaves check 3 inline but
   loses the loop-invariant hoists (`&offset` spill, `r9 = 0x90`). `goto cancelled` into check 3 makes the loop
   invalid. Wrapping checks or the second `sql_exec` in `do { } while (0)` fixes c's register (any two wrappers) but
-  moves every block out of line.
+  moves every block out of line. An empty `__asm__("" : : "r"(v))` before the final `return`, for each local and parameter in turn, does not move c either (642-672 off).
 - populate_dirent_block (FUN_081719a0, 54/512 off, `src/mme-becker/near/populate_dirent_block.c`, `.rodata=08200fc0`
   after `folder_has_changed.c`): the fits/realloc branches each end in `memcpy; entries[i].name = p; p += len + 1`
   (crossjumped as in the original, and it spills len), and the rename loop is `for (j = 0; j < max; j++) { if
@@ -259,7 +258,7 @@ cobjects. "N/M off" counts differing halfwords of the function's M.
   do; `info` is spilled in the original and in r13 in ours; both lock-error logs share their tail from the format
   push (ours only from the register loads); and `&args[k].value` comes from the hoisted array address plus an
   offset in the original.
-- msx_find (FUN_08184960, 1 off) and explore_get (181 off); `src/mme-becker/near/explore_get.c` is the whole
+- msx_find (FUN_08184960, 1 off); `src/mme-becker/near/msx_find.c` is the whole
   TU (its explore_session_add is the committed `explore_session_add.c`). msx_find: two `do { } while (0)` around
   the final `MME_VLOG` give `path` the priority over `i` (r9/r10). Left: the original copies bestrate from best
   (`mov r12,r13`), ours loads `#0`. Every init that cse can see as 0 gives `#0`: statement forms, `(unsigned)best`,
@@ -276,10 +275,6 @@ cobjects. "N/M off" counts differing halfwords of the function's M.
   needs it unknown. `do { best = NULL; } while (0); bestrate = (unsigned)best; i = 0; best = NULL;` (or `for (i =
   0, best = NULL; ...)`) gives the test r12, but combine then folds the copy into `mov #0` (3 off); `i =
   (unsigned)best` or `i = bestrate` (copies, so the test is not folded) are 51 off.
-  explore_get (appends to `explore_session.c`, 188 off): register permutation only (db r12, replysize/len r9, s r10,
-  size r13; ours s r9, len r10, size r12, db r13); it needs a separate `np` for realloc, `len = strlen(s->path)`
-  before need, and `open64`. The log forms, the min-of-sizes forms, `int` sizes, declaration orders and an
-  `if ((s = ...) == NULL)` do not move it; global allocates s (30 refs) before len, the original the other way.
 
 ### mmpl, ms, pathmonitor, sync
 
@@ -293,7 +288,7 @@ cobjects. "N/M off" counts differing halfwords of the function's M.
   the matched movables there: five sites give 450 and stay. No source form found that takes the 520 test out:
   `MME_VLOG` at any subset of sites, the 520 test nested, in `while (...) { ...; break; }` or in its own
   `do { } while (0)`, `rc = f()` on the calls (the copies are gone before loop.c runs), an inner `for (;;)` that
-  breaks on the fstat failure, `>= 5`, `4 < verbose`, a cast and an `int lvl` local all leave it hoisted.
+  breaks on the fstat failure, `>= 5`, `4 < verbose`, a cast and an `int lvl` local all leave it hoisted. The 520 test as its own `if (verbose > k)` with `int k = 4; __asm__("" : "+r"(k));` loads the 4 locally (268 off) but keeps a second copy of the error block that the original crossjumps, so the tail is 32 bytes longer.
 - mediacopier_copy (FUN_081c0900, 2/853 off, `src/mme-becker/near/mediacopier_copy.c`): the last function of the
   `mediacopier.c` unit. Left: `case 5: done = 1;` stores through reload registers `mov #1,r1; mov.w 0x1050,r0;
   mov.l r1,@(r0,r14)` in the original, ours `mov #1,r0` with `r3 = r14 + 0x103c` and `@(20,r3)`, one insn longer;
@@ -389,12 +384,15 @@ cobjects. "N/M off" counts differing halfwords of the function's M.
   `*const` parameters, `f = &o->priv->fmt` placed later, or any single `-fno-*` flag (sched1 is not involved).
   combine folds the switch's `f + 8` into `priv + 24` at the switch, where priv dies, so regmove ties it.
   An empty `__asm__` on f or on a priv copy, or f as `(char *)priv + 24`, are 96-108 off.
-- mpega_probe (0810aa00, with the `mpega_probe(s, 0)` wrapper 0810aca4; 66/352 off with `-O2 -fno-delayed-branch`):
-  read returns `long long`, `n = size + 0xb44` is reused for the read result, a `fail:` label inside the
-  `buf == NULL` block takes the later failures as `goto fail`, `if (tag <= 0x8000)` comes before the extension test
-  and `tag = synchsafe; tag += 10;`. Left: the original has tag in r8, len in r10 and `free` in r13; ours swaps tag
-  and len and loads `free` into r8, then copies it to r13 (a gcse copy; `-fno-gcse` breaks the rest). The first read
-  call moves r5 (buf) last, ours r7. Reusing n for len, `off = strncmp(...)` and declaration order did not help.
+- mpega_probe (0810aa00, with the `mpega_probe(s, 0)` wrapper 0810aca4; 4/336 off with `-O2 -fno-delayed-branch`,
+  `src/mme-becker/near/mpega_probe.c`): read returns `long long`, `n = size + 0xb44` is reused for both read results
+  and the second malloc size (no `len`; `(unsigned)n >= tag + 24`), a `fail:` label inside the `buf == NULL` block
+  takes the later failures as `goto fail`, `if (strncmp(...) == 0) { int off = 0;` (the store of `r0` after the
+  branch), and the second read's test is `if ((unsigned)n < tag + 24 || find(...) != 0) { free; goto fail; } free;
+  return 80;`. Left: both read calls: sched2 issues `mov r9,r5` before `mov.l @(8,r1),r1` and `mov #0,r7` after,
+  the original `mov #0,r7` before and `mov r9,r5` last (there is no sched1; the RTL order is r4, r5, r6, r7 from
+  `load_register_parameters`). A `(char *)` cast, an `unsigned` length, an unprototyped `read`, `(*p->read)()`, a
+  flags variable, `ret` as the flags and an inline read wrapper, a local for the handle or the read pointer, and `-fno-function-cse` or `-fno-builtin` do not change it.
 - mpega_parse_id3v1 (0810cd20, 453/704 off, `src/mme-becker/near/mpega_parse_id3v1.c`, `-O2 -fno-function-cse -fno-delayed-branch`):
   "TAG" at 0x081f6da8, size 0x89, Name/Artist/Album/Year/Comment, the track through itoa and the genre through
   `id3_genres` (above 147 `strdup("")` with len 1 and owned 1), fourcc `TXT0`, the `mpega_tags.h` layout. Left: the
