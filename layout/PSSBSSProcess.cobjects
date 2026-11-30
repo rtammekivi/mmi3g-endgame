@@ -594,6 +594,7 @@
 0808a018 src/PSSBSSProcess/DeviceData_AdrType_fromStr.c
 0808a04c src/PSSBSSProcess/DeviceData_AdrTypeList_fromStr.c
 0808a0ec src/PSSBSSProcess/DeviceData_callEnumStr.c
+0808a1e8 src/PSSBSSProcess/DeviceData_RegisterCallbacks.c
 0808a3b8 src/PSSBSSProcess/DeviceData_Common_SysCallResp.c
 0808a454 src/PSSBSSProcess/sDeviceData_Open_SysCallCB.c
 0808a64c src/PSSBSSProcess/sDeviceData_Close_SysCallCB.c
@@ -698,6 +699,7 @@
 08097940 src/PSSBSSProcess/SMS_enumFromStr.c
 080979a0 src/PSSBSSProcess/SMS_enumToStr.c
 080979d8 src/PSSBSSProcess/SMS_enumStr.c
+08097c24 src/PSSBSSProcess/SMS_RegisterCallbacks.c
 08097df0 src/PSSBSSProcess/SMS_Common_SysCallResp.c
 08097e8c src/PSSBSSProcess/sSMS_GetProperties_SysCallCB.c
 08098080 src/PSSBSSProcess/sSMS_Open_SysCallCB.c
