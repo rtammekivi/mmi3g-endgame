@@ -1536,3 +1536,15 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   r5), and the PutUString address in r3 (r7). `const n`, a named size, a free helper and argument orders don't help.
 - `mp4_od_update.c` and `mp4_od_default_desc.cc` (0x8270820..0x8270ec0) are libisomediafile's `ODUpdateCommand.c`
   and a second `DefaultDescriptor.c` copy (the upstream source is MPEGGroup/isobmff).
+
+## IFO tables, media directory and the 12-byte string-pair vector (0x82901a0 on)
+
+- `CVts_Atrt`, `CVmgi_Mat`, `CSappti`, `CAtsi_Mat` and `CAmgi_Mat` (0x82901a0..0x8291420) are in C, one object each
+  like the other IFO tables. `sr_stream` slot 9 reads bits (`read(n)`), slot 13 skips bits; a `throw` of a status
+  needs `int err;` declared first for the frame slot order. `FUN_08291420` (a `switch` over string tables) is
+  referenced nowhere; 0x8292340 is a static initializer that fills a `std::vector` of 12-byte entries (`int` and two
+  `svu_str`); its `_M_insert_aux` (0x8293aa0) and `__uninitialized_copy_aux` (0x8294b00) are in C.
+- Parked `park/nv_media_dir.cc` (`FUN_08292200`, resolves `./media` symlinks and builds the vendor path): stock
+  flags CSE the `lstat` result's zero into `link[n] = 0`, which takes a call-saved register and pushes `vendor` to
+  the frame. `-fno-cse-follow-jumps` fixes that; left are the `readlink`/`strcpy` addresses in r11/r10 (original
+  r10/r11). Tried `for`/`while`, `n` types and placement, a `readlink` function pointer, a shared error label.
