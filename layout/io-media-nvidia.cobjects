@@ -1626,8 +1626,7 @@
 08284fc0 src/io-media-nvidia/nv_random.cc
 08285280 src/io-media-nvidia/nv_h264dec_transform.cc
 08286280 src/io-media-nvidia/nv_vp1_clamping.cc
-08287460 src/io-media-nvidia/nv_pred8_dc.cc
-082875e0 src/io-media-nvidia/nv_pred8_diag.cc
+082870c0 src/io-media-nvidia/nv_pred8.cc
 0828b320 src/io-media-nvidia/nv_uop_video.cc
 0828d7e0 src/io-media-nvidia/nv_uop_base.cc
 0828e6a0 src/io-media-nvidia/nv_uop_base_dtor.cc
