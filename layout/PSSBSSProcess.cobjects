@@ -124,6 +124,7 @@
 08054c74 src/PSSBSSProcess/sPhonebook_ComposeStorage.c
 08054ef0 src/PSSBSSProcess/PB_GcfMsgMgr_Call_GetPropertiesCB.c
 08056250 src/PSSBSSProcess/sPhonebook_GetATPhonebookProperties.c
+080568c0 src/PSSBSSProcess/sPhonebook_DownloadViaSyncML.c
 080580a0 src/PSSBSSProcess/Phonebook_BckGrndDwnldWorkerThread.c
 08058664 src/PSSBSSProcess/PB_GcfMsgMgr_Call_SetProfileCB.c
 080587c4 src/PSSBSSProcess/sPhonebook_CreateSysCallName.c

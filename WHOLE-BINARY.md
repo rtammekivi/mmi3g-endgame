@@ -3308,6 +3308,13 @@ section 5 hold the earlier ones.
 - The inlined 0/1 helper's `mov r1,r5; subc r1,r5; add #1,r5` (ours `subc r5,r5`) is local-alloc tying the flag
   pseudo to the argument variable; a use of that variable in the other arm of the following `if` (an empty
   `__asm__ ("" : : "r" (type))` in the error arm) keeps them apart (sDataAccess_ProtocolCallback).
+- The same constant store twice on one path (`bf.s L; mov #15,r8` then `mov #15,r8; bra L; mov #1,r11`) is a
+  `switch` on the result (`case 1: ... case 7: state = 15; ret = 1; break; default: state = 15;`): an if/else
+  chain gets the store hoisted above the test by if-conversion and the copy dropped, a switch keeps both and reorg
+  fills the slot from the default block (sPhonebook_DownloadViaSyncML).
+- Mode-switch cases that only repeat the default (`case 3: state = 0; break;` up to 5) still give jump-table
+  entries at the default code: the table covers 0..5 and `cmp/hi #5` goes to the same block. Listed as
+  `case 3: case 4: case 5: default:` they are dropped and the switch becomes a compare tree.
 
 ### QNX GCC 2.95 `-O1` (QNX MME code: mme-becker, iofs-pfs)
 
