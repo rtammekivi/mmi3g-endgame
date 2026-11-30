@@ -216,6 +216,16 @@
 0806445c src/PSSBSSProcess/sDataAccess_Common_AbortCB.c
 080646e4 src/PSSBSSProcess/sDataAccess_GetBtService.c
 08065c18 src/PSSBSSProcess/DataAccess_SendGCFResp.c
+08065c9c src/PSSBSSProcess/sDataAccess_FlowControlCallback.c
+080662f0 src/PSSBSSProcess/sDataAccess_SynchronizeCallback.c
+080664d0 src/PSSBSSProcess/sDataAccess_GetSystemStatusCallback.c
+08066868 src/PSSBSSProcess/sDataAccess_PhoneBookCancelCallback.c
+08066998 src/PSSBSSProcess/sDataAccess_ReadPhoneBookCallback.c
+08066b10 src/PSSBSSProcess/sDataAccess_GetPhoneBooksCallback.c
+08066e38 src/PSSBSSProcess/sDataAccess_IdentifyModelCallback.c
+08066f60 src/PSSBSSProcess/sDataAccess_DisconnectCallback.c
+080670ac src/PSSBSSProcess/sDataAccess_ConnectCallback.c
+080671f8 src/PSSBSSProcess/sDataAccess_CloseCallback.c
 080677c4 src/PSSBSSProcess/sDataAccess_DummyCallback.c
 08067868 src/PSSBSSProcess/sDataAccess_Common_EvntCB.c
 08069660 src/PSSBSSProcess/DataAccess_HandleVCardParser.c
