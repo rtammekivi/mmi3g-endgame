@@ -3949,6 +3949,14 @@ and its choices say what the source was.
   (`template struct CNvWorkerThread<Q>;`), kept with `-linkonce=name=FUN_x` and their LSDAs bound with `-lsda=`.
 - A member destructor inlined into the enclosing destructor while out-of-line D2/D1 copies sit in `.text` is an inline
   destructor in the class; the copies are plain functions calling `p->~T()` (`nv_es_info.cc`).
+- A virtual call through the vtable in a constructor body was made from an inline member of a base
+  (`void Start() { Create(0); }`): `this->Create(0)` written in the constructor itself is resolved statically
+  (`nv_file_cache_ctor.cc`).
+- Two `if`/`else` arms that each end in the same test, where cross-jumping merged only the last few insns (the
+  arms keep different registers up to a shared `sts macl`), had the test written out in each arm with its own locals;
+  one shared test after the `if` gives a single copy (`nv_h264_ctx_nbr_cr.cc`).
+- In a SjLj destructor's landing pad, a ref-pointer release (`if (p) { p = 0; t->Release(); }`) laid out out of line
+  where the original keeps it inline was written `T *t = p; if (t) ...` (`nv_dev_dtor.cc`).
 
 ## 9. Changing a function in a binary that is still partly asm
 
