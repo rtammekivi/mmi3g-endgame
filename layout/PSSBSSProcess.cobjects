@@ -1158,6 +1158,7 @@
 080c0cbc src/PSSBSSProcess/DA_ItemList_Find.c
 080c0d44 src/PSSBSSProcess/DA_ItemList_Add.c
 080c1094 src/PSSBSSProcess/sDataBase_GetPlugin.c
+080c10cc src/PSSBSSProcess/sDB_OutputUniDBError.c
 080c1300 src/PSSBSSProcess/DB_GcfMsgMgr_Call_PluginExecCB.c
 080c1500 src/PSSBSSProcess/DB_GcfMsgMgr_Call_PluginDeInitCB.c
 080c16b8 src/PSSBSSProcess/DB_GcfMsgMgr_Call_PluginInitCB.c
