@@ -18,7 +18,10 @@ typedef std::basic_string<unsigned short> CNvUString;
 template<> CNvUString::~basic_string();
 __asm__(".set _ZNSbItSt11char_traitsItESaItEED1Ev, FUN_08062e24");
 
-struct INvBuffer {
+struct INvBufferBase {
+};
+
+struct INvBuffer : virtual INvBufferBase {
     virtual void b0();
     virtual void b1();
     virtual void b2();
@@ -77,6 +80,27 @@ struct CNvNetDirectoryFindFirstResponse : INvNetDirectoryPacket {
     int Serialize(INvBuffer *b);
     int Deserialize(INvBuffer *b);
 };
+
+int CNvNetDirectoryFindFirstResponse::Serialize(INvBuffer *b)
+{
+    unsigned char *p = b->Data();
+    if (p == 0)
+        return NETDIR_EFAIL;
+    m_ser.PutU32(NETDIR_MAGIC, p + 4);
+    m_ser.PutU32(GetType(), p + 8);
+    m_ser.PutU32(m_handle, p + 12);
+    m_ser.PutU32(m_result, p + 16);
+    m_ser.PutU32(m_entries.size(), p + 20);
+    unsigned off = 24;
+    for (unsigned i = 0; i < m_entries.size(); i++) {
+        m_ser.PutU32(m_entries[i].m_attr, p + off);
+        off += 4;
+        m_ser.PutUString(m_entries[i].m_name, p + off);
+        off += m_entries[i].m_name.length() * 2 + 4;
+    }
+    b->SetSize(off);
+    return 0;
+}
 
 int CNvNetDirectoryFindFirstResponse::Deserialize(INvBuffer *b)
 {
