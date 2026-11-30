@@ -2454,6 +2454,14 @@ section 5 hold the earlier ones.
 - Switch case code reached only through a `braf` table can be missing from `bodies` (taken as data, so the generated
   asm has a hole after the dispatch): disassemble the table, take the case starts from `braf`'s PC + 4 plus each
   halfword, and add `R` ranges for the cases with the literal pools left out (PB_GcfMsgMgr_Call_OpenCB).
+- Constant stores to fields of one struct pointer are disambiguated by offset, so sched2 reorders them: when ours
+  keeps a constant register live where the original reuses one, permute the stores' source order (sSMS_Open).
+- A frame-struct store and a store through a pointer stay in source order when their fields share an alias set; an
+  original that hoists the second store's constant above the first (`mov #6,r1; mov.l r3,@r14; bra; mov.l
+  r1,@(48,r2)`) has distinct sets, e.g. an `enum` message type (fbusl2cTransport_Notify).
+- A table declared `extern const` is unchanging memory, so its load is CSE'd across calls (ours spills it); an
+  original that reloads the element after the call reads a non-`const` table.
+- A `__movstrSI12_i4` call (an import) is a 12-byte struct assignment (`msg.info = t->info`).
 - A state constant the original sets in a call's delay slot (`jsr @r0; mov #4,r8`), where ours loads it ahead of the
   arguments, is assigned after the call: `if (f(...) != 0) { ret = 5; state = 0; } else state = 4;`. reorg fills
   the slot from the insn after the call. A case whose tail cross-jumps into another case's code fixes both.
