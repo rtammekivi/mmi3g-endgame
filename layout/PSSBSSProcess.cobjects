@@ -3771,6 +3771,7 @@
 081c2e38 src/PSSBSSProcess/BssSppcrd_WT_CB_Connect.c
 081c2ee0 src/PSSBSSProcess/BssSppcrd_WT_CB_Disconnect.c
 081c341c src/PSSBSSProcess/BssBths_WT_CB_ChangeMode.c
+081c3d8c src/PSSBSSProcess/BssBths_WT_CB_Open.c
 081c3efc src/PSSBSSProcess/BssBths_WT_CB_Close.c
 081c3f90 src/PSSBSSProcess/BssBths_WT_CB_Connect.c
 081c4038 src/PSSBSSProcess/BssBths_WT_CB_Disconnect.c
@@ -4239,6 +4240,8 @@
 081e4f20 src/PSSBSSProcess/obex_serverCurReq.c
 081e4f6c src/PSSBSSProcess/obex_serverRemoveReq.c
 081e5278 src/PSSBSSProcess/obex_serverBody.c
+081e5710 src/PSSBSSProcess/obex_serverStore.c
+081e5868 src/PSSBSSProcess/obex_serverGetEvent.c
 081e59e4 src/PSSBSSProcess/obex_serverPutEvent.c
 081e5b14 src/PSSBSSProcess/obex_serverChEvent.c
 081e5be4 src/PSSBSSProcess/obex_init.c
@@ -5087,6 +5090,7 @@
 08226a20 src/PSSBSSProcess/btio_devFlush.c
 08226b9c src/PSSBSSProcess/btio_devRelease.c
 08226e20 src/PSSBSSProcess/btio_txKick.c
+08226f2c src/PSSBSSProcess/btio_chEvent.c
 08227178 src/PSSBSSProcess/btio_devGet.c
 08227220 src/PSSBSSProcess/btio_linkDown.c
 08227504 src/PSSBSSProcess/btio_cbConn.c

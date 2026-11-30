@@ -211,8 +211,10 @@ noted. Halfword and line counts are the size of the difference.
   for/while forms change nothing. StarRec_UTF8_strsize after it is in C on its own.
 - bin2hex (081201ec, 31 halfwords) with hex2bin: the original keeps `-4`, `9` and `15` in r3/r2/r7 and branches
   `bt.s` over `add #48`/`add #55`, storing the high nibble before the low compare; ours CSEs the nibble arithmetic
-  and computes both before storing. Inline helpers and unsigned char, int or char nibbles did not help; hex2bin is
-  not started.
+  and computes both before storing. Inline helpers and unsigned char, int or char nibbles did not help. hex2bin
+  (08120246, C in out/wip/pss-high4) has the CSet_UTF8hex_To_UTF8 move2add problem: each nibble's `c - 55` and
+  `c - 48` arms become `add #32`/`add #7` on the `c - 87` register; `int`/`unsigned` nibble values, an `unsigned int`
+  char and a nibble helper writing through a pointer don't avoid it.
 - GRemoteCtrl_AbortCmd (08107394, 8 halfwords): `grc` (r9) and the `grc + 0x8ebc` base of `cmd` (r8) are swapped.
   Their `.lreg` priorities are 0.286 and 0.278 (6 refs over 42 insns, 5 over 36); declaration orders, an early
   return, a `cmd` local, a `void *` parameter and `abort = f() != 0` don't flip them.
@@ -1212,3 +1214,11 @@ noted. Halfword and line counts are the size of the difference.
   `bths_connNotify` bodies that crossjumping merges; the original keeps the 8/11 copy (shift count in r1) first with
   the 6/10 (r0) and 9/12 (r2) stubs after it, ours places the 6/10 stub first. All orders of the three groups, and
   of the groups against the other cases, tried; putting case 14 before 13 fixed that pair.
+- CSet_UTF8_To_UTF8hex (08106fd0, C in out/wip/pss-high4): 2 halfwords. The body is a static inline taking `&size`
+  (the slot at r14). Its `in == 0` test comes out `cmp/pl` on the cse'd `movt` flag where the original tests that flag
+  with `tst`/`bf`; `!in`, `in != 0` with `else`, `ret = 3` presets, other outer null-check orders and `char`/`void *`
+  parameters don't change it. CSet_UTF8hex_To_UTF8 (08106eb0, same file set) is further off: postreload's move2add
+  turns the second nibble arm into `add #32` on the first arm's register.
+- bt_l2sigRsp (08228fcc, C in out/wip/pss-high4 with its btstack.h diff for the `sigLen`/`sigPkt` fields at 0xe5a6):
+  code right, registers rotated: the original gives `code` r8, `c` r9 and `p` r10, ours `c`, `p`, `code`. All
+  declaration orders of `code`/`id`/`c`, late assignments and an inline helper for the switch tried.

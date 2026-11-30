@@ -3086,6 +3086,16 @@ section 5 hold the earlier ones.
     equivalence to its stack slot and is loaded at the call (GPhonePb_SetStorage).
   - A value zero-extended once at the join after several arms (`extu.w r0,r8` after a `mov #0,r0`, an add and a
     call) is an `unsigned short` local assigned in each arm of a static inline and returned (obex_chPump).
+- A function that saves every callee-saved register plus `pr`, sets up `r14` and keeps parameters and locals in frame
+  slots without any address taken is still plain `-Os -fno-gcse` (PSSBSSProcess itostr, strtoi); write the C first
+  before looking for another build mode.
+- Two `if`/`else` arms with the same indexed load where the original keeps the load in each arm (the first arm's in its
+  `bra` slot) while ours crossjumps it: the operands of one address are swapped in the source (`*(v % 10 + tab)`
+  against `tab[-(v % 10)]`), so the RTL of the two loads differs (itostr).
+- `cond && valid` in a rotated loop test whose bottom copy keeps `movt`/`and` with the flag register, where ours turns
+  the flag into `negc`: the source compares `valid == 1` (strtoi).
+- A jump table that reaches past the last real case needs a case at the top whose body is optimised away
+  (`case 17: e = 0; break;` on a parameter), like the `case 0:` cue above (btio_chEvent).
 
 ### QNX GCC 2.95 `-O1` (QNX MME code: mme-becker, iofs-pfs)
 
