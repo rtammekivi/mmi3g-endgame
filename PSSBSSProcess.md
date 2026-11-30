@@ -881,7 +881,6 @@ noted. Halfword and line counts are the size of the difference.
   SieHfp_UrcCpin. Needed so far: `while (cmds[i] && strncmp(cmds[i], s_cnmi, 7) != 0) i++;`, an int-declared
   GPhoneInd_QueryCIND and an unsigned `type`.
 - SieHfp_AbortReq (08188bac, C in out/wip): same unsolved zero-register pattern as AC75_AbortReq.
-- Psc_Process (0818778c, 2.4 KB): not attempted; the six sibling `*_Process` drafts in out/wip are the template.
 - Hfp15_InitSeqDone (0818b5c4, C in out/wip): the `type == 1` call's `add #-8,r15` placement, same as
   SieHfp_InitSeqDone and SieHfp_UrcCpin.
 - Hfp15_Dial (0818be24, C in out/wip): 92/744 halfwords, the Dial family's register allocation; `register int st
@@ -1637,3 +1636,11 @@ noted. Halfword and line counts are the size of the difference.
   mode, `t->x5c = 1` and the send block in each sending case. Left: the original copies `t` to r9 only in the
   delay slot after the `t->x20` load (ours in the prologue), and register names and one store order in case 4.
   A `void *` parameter with a typed local and the state test as an inline helper or else-if chain tried.
+- Psc_Process (0818778c, C in out/wip/pss-psc): one block of 6 instructions, the rest of the 2.2 KB matches. Five
+  inlined phases (HandleReq, ReadFrame with HandleLine/FindUrc/HandleInfo, Poll, Sequence with NextPhase). Before
+  the URC loop the original computes `&handler` straight into r10 (`mov.w 0x2e8,r10; add r14,r10`) and loads the
+  `1` for `st`/`status` into r1 after the `p = line` store; ours builds it in r1 and copies (`mov r1,r10`), which
+  frees no register for the `1` (r3, hoisted to the top). The copy is purge_addressof's `force_operand` temp for
+  FindUrc's `handler` parameter (0x2e8 is no `add` immediate); `p`'s copy (`mov r2,r13`) is in both. Tried:
+  parameter order, `const` parameters, `PscUrcFn handler[1]`, `status`/`st`/`p` init orders, `status` or `st`
+  passed in, `p = d->line` inside HandleLine, HandleLine written into ReadFrame (moves the `d` spill).
