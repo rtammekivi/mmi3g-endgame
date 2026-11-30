@@ -945,6 +945,15 @@ noted. Halfword and line counts are the size of the difference.
 - tti_canon (082395a0, C in out/wip/h3c): logic is right; the original keeps dev in r10/nbytes in r9 (ours r9/r13) and
   keeps the two `*done = 1; goto out` blocks (cbuf non-empty, tti_edit non-zero) separate where ours cross-jumps them;
   else/goto/return and min forms tried.
+- io_write (082321a0, C in out/wip/h3c): blocks, frame slots and callee-saved registers match (dev r13, pmd r9, n
+  r12, ctp/msg/ocb spilled). The copy loop needs `ctp->iov[i].iov_base`/`.iov_len` (GETIOV macros keep ctp in a
+  register) and the tail needs a second copy of n (`len = n`) for head/wait_add while `cnt += n` keeps n. Left: 161 of
+  688 halfwords, all reload register choices (the original loads dev via `@r6` straight from the incoming ocb and
+  picks r0/r6 for spilled-pseudo reloads where ours picks r1/r3/r7); declaration order, an `off` local and inline
+  offsets do not move them.
+- tti_edit (0823a300, C in out/wip/h3c): logic is right (prefix keys, VERASE falls into the VDEL code by `goto`), 752 of
+  992 halfwords. As in tti_canon, the original keeps every `kick(dev); return 0` tail separate where ours cross-jumps
+  them into one; per-branch `return 0`, -fexceptions and the usual -f flags do not stop it.
 - bt_bufPeek (08212b58, C in out/wip/h3c): `*n = MIN(*n, MIN((unsigned short)(end - rd), b->n))` is the logic, but the
   original evaluates the inner MIN twice (the compare uses the raw `end - rd`, the else arm reloads every field) and
   is 37 halfwords against our 24; cast, macro, inline and volatile forms tried
