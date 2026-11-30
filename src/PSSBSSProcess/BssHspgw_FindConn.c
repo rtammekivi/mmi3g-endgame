@@ -2,9 +2,6 @@
 #include "bsshspgw.h"
 
 int BssHspgw_FindConn(struct BssHspgwInst *inst, struct BssHspgwEntry *entry, int idx, struct BssHspgwConn **out)
-    __asm__("FUN_081b7c48");
-
-int BssHspgw_FindConn(struct BssHspgwInst *inst, struct BssHspgwEntry *entry, int idx, struct BssHspgwConn **out)
 {
     int ret = 1;
     int id = 0;

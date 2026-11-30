@@ -51,6 +51,15 @@ int GCFStruct_FreeGCFStruct(void *gcf) __asm__("FUN_08047c2c");
 int io_close(void *io) __asm__("FUN_081d8098");
 int GCFStruct_GetInteger(void *gcf, const char *key, int **value) __asm__("FUN_08048fc0");
 
+void BSS_Lock(void) __asm__("FUN_081a8e2c");
+void BSS_Unlock(void) __asm__("FUN_081a8e4c");
+int GCFStruct_AppendStringFV(void *gcf, const char *ident, const char *value) __asm__("FUN_08046764");
+
+int BssHspgw_CheckParams(struct BssHspgwInst *inst, void *gcf) __asm__("FUN_081b7a10");
+int BssHspgw_CheckInst(struct BssHspgwInst *inst, void *gcf, int id) __asm__("FUN_081b7a28");
+int BssHspgw_FindConn(struct BssHspgwInst *inst, struct BssHspgwEntry *entry, int idx, struct BssHspgwConn **out)
+    __asm__("FUN_081b7c48");
+int BssHspgw_RespondCall(struct BssHspgwConn *c, int idx, const char *ident, const char *value) __asm__("FUN_081b8d00");
 int BssHspgw_SendGCFResp(void *p, void *gcf, const char *ident, const char *value) __asm__("FUN_081b8108");
 void BssHspgw_ClearQueue(struct BssHspgwConn *c) __asm__("FUN_081b7aac");
 void BssHspgw_ConnReset(struct BssHspgwConn *c) __asm__("FUN_081b7b1c");
