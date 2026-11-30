@@ -495,6 +495,7 @@
 0807c3c0 src/PSSBSSProcess/DD_IsCallState.c
 0807c80c src/PSSBSSProcess/DD_GcfMsgMgr_Call_SwitchCB.c
 0807cadc src/PSSBSSProcess/DD_GcfMsgMgr_Call_GetAvailableStoragesCB.c
+0807ccac src/PSSBSSProcess/DD_GcfMsgMgr_Call_GetSupportedStoragesCB.c
 0807cf84 src/PSSBSSProcess/sDeviceData_DevicePropertyAdd.c
 0807d03c src/PSSBSSProcess/DD_GcfMsgMgr_Event_SuppServiceCB.c
 0807df6c src/PSSBSSProcess/DD_GcfMsgMgr_Event_SimServiceEventCB.c
@@ -659,6 +660,7 @@
 0808cc30 src/PSSBSSProcess/sDeviceData_SetDevGroup_SysCallCB.c
 0808cd88 src/PSSBSSProcess/sDeviceData_Switch_SysCallCB.c
 0808d0d8 src/PSSBSSProcess/sDeviceData_DADeviceData_EvntCB.c
+0808d31c src/PSSBSSProcess/sDeviceData_PhoneCallList_EvntCB.c
 0808d630 src/PSSBSSProcess/sDeviceData_PhoneSuppService_EvntCB.c
 0808d738 src/PSSBSSProcess/sDeviceData_WriteEntry_SysCallCB.c
 0808d88c src/PSSBSSProcess/sDeviceData_SimServiceConnected_EvntCB.c
@@ -669,6 +671,8 @@
 0808dc68 src/PSSBSSProcess/DeviceData_Authenticate_SysCallResp.c
 0808dd58 src/PSSBSSProcess/sDeviceData_Authenticate_SysCallCB.c
 0808df48 src/PSSBSSProcess/sDeviceData_DownloadEx_SysCallCB.c
+0808e6d4 src/PSSBSSProcess/sDD_AnalyzeKeyTel.c
+0808f144 src/PSSBSSProcess/sDD_AnalyzeKeyDateTime.c
 08090180 src/PSSBSSProcess/dsdk_ListAdd.c
 080901ec src/PSSBSSProcess/dsdk_GetAt.c
 08090298 src/PSSBSSProcess/DeviceData_ListSize.c

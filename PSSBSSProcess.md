@@ -1319,3 +1319,7 @@ noted. Halfword and line counts are the size of the difference.
   event struct stores in the entry loop and the last-entry branch. An `int` `vc` field gets the closest (in
   DataAccess_DeviceData_PDIPropertyEvent a `const char *` data field fixed the same kind of swap); other field types,
   fill orders and a shared inline send helper tried.
+- sDeviceData_PhoneGetPhonebooks (0807bcd0, C in out/wip/pss-mid10, 22 halfwords): the retry state machine of
+  sPhonebook_GetATPhonebookProperties; only `m` and `state` swap r9/r10 (`state` has 13 references over 188 insns
+  against `m`'s 9 over 105 and needs to outrank it but not the `m + 0x67c` base). Declaration orders, a `void *`
+  parameter, `int state`, inverted tests, early return and `asm` uses of `state` tried.
