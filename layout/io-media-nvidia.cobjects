@@ -313,6 +313,7 @@
 080ac640 src/io-media-nvidia/rect16_insert_aux.cc .gcc_except_table=0837aba0
 080ac920 src/io-media-nvidia/rect16_ucopy.cc
 080acae0 src/io-media-nvidia/sv_static_get.cc
+080acb80 src/io-media-nvidia/nv_str3_list_dtor.cc .gcc_except_table=0837abb8
 080af4e0 src/io-media-nvidia/uvec_assign.cc
 080afbc0 src/io-media-nvidia/uvec_ops.c
 080b0120 src/io-media-nvidia/ustr_create.cc .gcc_except_table=0837ac93
