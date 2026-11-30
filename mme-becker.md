@@ -204,17 +204,6 @@ cobjects. "N/M off" counts differing halfwords of the function's M.
   loses the loop-invariant hoists (`&offset` spill, `r9 = 0x90`). `goto cancelled` into check 3 makes the loop
   invalid. Wrapping checks or the second `sql_exec` in `do { } while (0)` fixes c's register (any two wrappers) but
   moves every block out of line. An empty `__asm__("" : : "r"(v))` before the final `return`, for each local and parameter in turn, does not move c either (642-672 off).
-- populate_dirent_block (FUN_081719a0, 24/528 off, `src/mme-becker/near/populate_dirent_block.c`, `.rodata=08200fc0`
-  after `folder_has_changed.c`): the fits/realloc branches each end in `memcpy; entries[i].name = p; p += len + 1`
-  (crossjumped as in the original, and it spills len), and the rename loop is `for (j = 0; j < max; j++) { if
-  (entries[j].name != NULL) {...} else break; }`, whose trailing `break` makes expand_end_loop rotate test and body
-  together (`bra test; inc: j++; test: ...`). Left: `_DEXTRA_NEXT` comes out as `(extra + datalen) + 15`, the
-  original `extra + (datalen + 8)` then `+ 7` in place, which shifts the dirent-extra loop's registers (casts and
-  `char *` forms all combine to `+ 15`). The tail is `do { if (done != 0) return 1; } while (0); return 0;`: the original keeps `tst; bf; mov #0; bra; mov #1`, `return done != 0` loses the test to combine (it knows done is 0 or 1), and the same `if` without the `do` lets jump move the two `return -1` blocks behind its `bra`.
-  An own `_DEXTRA_NEXT` with `(d_datalen + sizeof(struct dirent_extra))` grouped, cast to `int` or `unsigned`, or
-  added to a `char *`, still combines to `+ 15` (24 off each).
-  Hiding `d_datalen + 8` or the whole `extra + d_datalen + 8` in an empty `__asm__` keeps the split but moves
-  loop.c's hoists (`S_IFMT`/`S_IFDIR` into registers, 162 off).
 - dvdifo_update_dvdv_title (08115f20, 935 halfwords off, ours 1232 against 1168,
   `src/mme-becker/near/dvdifo_update_dvdv_title.c`, to append to `dvdifo_parental_level.c`, whose `.rodata` its
   strings follow, -O1): folder lookup, per-stream language lookups, `sql_lock`, then per title and stream the

@@ -4142,6 +4142,10 @@ section 5 hold the earlier ones.
   other argument loads) where every form of the argument leaves it last: the callee returns `void`. Without the
   call's `r0` set, the `r0` store after the call depends on the copy too, and sched2 prefers the insn with more
   dependents (wma9_file_get_data, whose `AoLog` result no caller uses).
+- Constants that fold merges (`extra + datalen + 15` from `_DEXTRA_NEXT`) where the original adds them in two steps
+  in place on the variable (`add r1,r3; add #7,r3; and r0,r3`): the source assigned twice, `extra = (void
+  *)((_Uintptrt)extra + sizeof(struct dirent_extra) + extra->d_datalen), extra = (void *)(((_Uintptrt)extra + 7) &
+  ~7)`; regrouping inside one expression folds back (populate_dirent_block).
 
 ### GCC 3.3.5 `-frename-registers` (io-media-nvidia)
 
