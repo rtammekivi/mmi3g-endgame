@@ -225,6 +225,17 @@ cobjects. "N/M off" counts differing halfwords of the function's M.
   and `&max` swapped (r12/r9, 14 off). The hoisted `r14 + 40` pseudo then has 23 refs over 1170 insns against
   node's 17 over 1197; no single or paired flip of a log site, while/do loops, `unsigned max` or `int len` changes
   that.
+- dvdifo_update_dvdv_title (08115f20, 935 halfwords off, ours 1232 against 1168,
+  `src/mme-becker/near/dvdifo_update_dvdv_title.c`, to append to `dvdifo_parental_level.c`, whose `.rodata` its
+  strings follow, -O1): folder lookup, per-stream language lookups, `sql_lock`, then per title and stream the
+  SELECT, UPDATE or INSERT (default title from `unknown_title`/`unknown_chapter`) and the first-file notify.
+  The `sql_arg` stores give one `r14 + offset` base per element (`mov.w off,r0; mov r14,rN; add r0,rN`, the `idx`
+  through `@(r0,r14)`) only through `static __inline__` setters taking `&args[k]`; plain `args[k].f =` lets reload
+  share one base per 64 bytes, and a pointer variable or a `do {} while (0)` macro relates the bases to the array
+  address. Left: the original reads `info->ts.dir` twice for the string setter, which an inline parameter cannot
+  do; `info` is spilled in the original and in r13 in ours; both lock-error logs share their tail from the format
+  push (ours only from the register loads); and `&args[k].value` comes from the hoisted array address plus an
+  offset in the original.
 - msx_find (FUN_08184960, 12 off) and explore_get (181 off); `src/mme-becker/near/explore_get.c` is the whole
   TU (its explore_session_add is the committed `explore_session_add.c`). msx_find: path/i swap registers, and the original copies bestrate from best
   (`mov r12,r13`); statement-form inits, `bestrate = (unsigned)best`, `(unsigned)(best = NULL)`, declaration
@@ -366,7 +377,7 @@ cobjects. "N/M off" counts differing halfwords of the function's M.
   and len), ours r9, and the literal pools land elsewhere. A `pt = &type` local, `while` with `i++` in the calls
   and moving the zero-initialized declarations were worse.
 - Not tried: the mp3 parser; mpega 0810b9e0 and 0810c520; plss_mediafsdir
-  (081115a0), FUN_08115f20 and FUN_0811e5e0.
+  (081115a0) and process_cdtext (0811e5e0).
 
 ### Libraries
 
