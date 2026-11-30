@@ -516,10 +516,8 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   (no sibcalls in the original) and often `-fno-strict-aliasing`. Parked: `FUN_08130960` (avc1 check,
   `park/mp4_stream_info.cc`, argument registers swapped), `FUN_08130b80` (audio info, same file: fresh zero on the
   "neither" path), `FUN_0812ea20`/`FUN_0812ebc0` (`park/mp4_rd_fill.cc`: compare operand order and 64-bit maths
-  scheduling; `r->smp = 0` store order), `FUN_0812f080` (`park/mp4_rd_read_prev.cc`: duplicated `*flags` reload),
-  `FUN_0812f480` (`park/mp4_file_close.cc`: regrename leaves the mp4_free and x10 call targets in r0, the original
-  renames them to r6 and r5/r3; void/int callee returns, a separate x10 type, swapped moov/x10 tests, `(*fp)()`
-  calls, an early `return -2` and strict aliasing don't help). Hidden 0x8130de0 is a sibcall and needs its own object.
+  scheduling; `r->smp = 0` store order), `FUN_0812f080` (`park/mp4_rd_read_prev.cc`: duplicated `*flags` reload).
+  Hidden 0x8130de0 is a sibcall and needs its own object.
   From 0x8133700 on (lists, handles, descriptors) the library does sibcall: no `-fno-optimize-sibling-calls`; a
   tag range checked with `if` before a switch keeps a sibcall a GNU case range would merge. `FUN_08134180` (IOD
   createFromInputStream, `park/mp4_iod_read.cc`): self/is swap r8/r9 and the original's duplicated loop-bottom test.
