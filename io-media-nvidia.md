@@ -414,6 +414,9 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   original has r3/r7, and the stack slots of `found` and `s + 0xbc` swapped (declaration orders, `found` in the
   loop block or `bool`, `shift` declared late, `while` for `if`+`do`, six forms of the first compare don't help).
   `FUN_080efa20` (890 lines) not tried.
+  `FUN_080f01c0` (ID3 header size, `nv_mpa_src_id3.cc`): 28 lines of renames. The original stores the 0 of
+  `return 0` and the caught `e` through one shared `mov.l r1,@(48,r15)`; ours keeps 0 in r14 so the catch path
+  gets its own store (`r` set in both arms, `int &e`, a local `r = 0`, an `int` length don't help).
   In a `do`/`while` body, `if (NV_FAILED(r)) continue;` and `if (!NV_FAILED(r)) { ... }` swap two call-saved
   registers (get rate, `nv_mpa_src_rate.cc`).
 - libstdc++ 3.3 templates (`nv_set_list.cc`, `nv_set_tree.cc`): iterators need a user-written copy constructor to get
