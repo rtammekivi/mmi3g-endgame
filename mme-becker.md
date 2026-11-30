@@ -259,6 +259,8 @@ cobjects. "N/M off" counts differing halfwords of the function's M.
   `last_spill_reg` ends at r0 and the `done` test gets r1; the original's r0 index and then r1 for the 1 end at r1,
   giving the test's r2. Register sources equal to 1 in case 5 (`ev->type >> 2`, `& 1`, `> 4`, `^ 4`, `len > 0`, `n
   >= 0`) give the index form but local-allocated, so the test gets r0.
+  A function-level `int one` set in a `do { one = 1; } while (0)` (with or without an asm use after it) for case 5
+  takes a call-saved register (207-960 off); `int one = 1` is folded back.
 - mediacopier (081c26c0, 1943/3056 off, `src/mme-becker/near/mediacopier_loop.c`): the copy-queue thread, to be appended
   to `mediacopier_thread.c` after `_get_dest_fid`. A first full draft from the decompile; the control flow and
   calls are in place but not yet ordered like the original. Known: the frame is 0x53e4 (ours 4 bytes more), the
@@ -290,6 +292,7 @@ cobjects. "N/M off" counts differing halfwords of the function's M.
   load the original's form. si's R0 preference comes from the `and #12,r0` alternative; a 12 hidden in an empty
   `__asm__` with `(signed char)h[2]` drops it, but local-alloc ties si to the byte in r0 (40-42 off); `/ 4`,
   compound assignments, an asm on si or on `s`, a ternary, `!lsf` first and a pointer local do not help.
+  The 12 in a function-level variable (`int m = 12`, `unsigned`, or set in a `do { } while (0)`) is 21-56 off.
 - stream_reader_next_buffer (08077fa0, NextBuffer, 190/1312 off, `src/mme-becker/near/stream_reader_next_buffer.c`,
   own TU with `.rodata=081dc0d0`, -O2 `-fno-function-cse`): the MM_DEFAULT_READ and MM_READ_LIST paths with the
   `MmfSetMra*Element` calls; with registers masked it is 0.981 of the original. The `got == 0` exits of both reads
