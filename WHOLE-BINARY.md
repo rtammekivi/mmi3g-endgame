@@ -4157,6 +4157,18 @@ and its choices say what the source was.
   `inline virtual ~ICallback();` in the class and defined after the other inline definitions (`demux_mp4_dtor.cc`).
 - A member's fields addressed from the member's own start, with that base reused (`this + 0x578` kept in the frame),
   come from the member's inline destructor, not from the enclosing destructor's body (`demux_asf_dtor.cc`).
+- In SjLj functions the parameters live in frame slots (they cross the setjmp), so a value tested and then passed
+  on is reused in its register only through reload inheritance, which stops at labels: the call must be on the
+  fall-through arm of the test. `if (n == -1) {...} else f(c, n);` reloads `c` and `n` from the frame where
+  `if (n != -1) f(c, n); else {...}` keeps the test registers. Values that must stay in registers across a loop
+  are locals or inline-function parameters, which are set after the setjmp (`nv_uni_ctor_utf16.cc`).
+- `not rN,rM; cmp/pz rM` on a status is the store-flag form of `r >= 0` coming through an inline `bool` predicate;
+  `__builtin_expect(ok(r), 1)` keeps the success arm on the fall-through path (`nv_uni_parse_num.cc`).
+- A `std::string` char appended with `replace(end, end, 1, c)` is `push_back`; QNX's `operator+=(char)` calls
+  `append(1, c)` instead. An `if`'s arms that come out swapped are fixed by inverting the test
+  (`ustr_to_latin1.cc`).
+- An out-of-line call kept as `jsr` with an `rts` after it, where a plain return would make a sibcall, can be a
+  return through a pointer cast (`return 0 == n ? 0 : (T **)alloc(n * sizeof(T *));`, `simple_alloc_ptr.cc`).
 
 ## 9. Changing a function in a binary that is still partly asm
 

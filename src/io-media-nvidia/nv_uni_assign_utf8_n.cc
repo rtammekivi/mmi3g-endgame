@@ -1,4 +1,4 @@
-/* asmtree-cflags: -gcc=q3.3 -O2 -fomit-frame-pointer -frename-registers -nostdinc -D__GNUC__=3 -D__GNUC_MINOR__=3 -D__LANGUAGE_C -D_LANGUAGE_C -D__QNX__ -D__QNXNTO__ -D__unix__ -D__unix -D__ELF__ -D__SH__ -D__SH4__ -D__sh__ -D__LITTLEENDIAN__ -I.cache/qnx-target/usr/include/c++/3.3.5 -I.cache/qnx-target/usr/include/c++/3.3.5/sh-unknown-nto-qnx6.3.0 -I.cache/qnx-target/usr/include */
+/* asmtree-cflags: -gcc=q3.3 -nopad -O2 -fomit-frame-pointer -frename-registers -nostdinc -D__GNUC__=3 -D__GNUC_MINOR__=3 -D__LANGUAGE_C -D_LANGUAGE_C -D__QNX__ -D__QNXNTO__ -D__unix__ -D__unix -D__ELF__ -D__SH__ -D__SH4__ -D__sh__ -D__LITTLEENDIAN__ -I.cache/qnx-target/usr/include/c++/3.3.5 -I.cache/qnx-target/usr/include/c++/3.3.5/sh-unknown-nto-qnx6.3.0 -I.cache/qnx-target/usr/include */
 /* asmtree-syms: __gxx_personality_sj0=0x08045c24 _Unwind_SjLj_Register=0x08295200 _Unwind_SjLj_Unregister=0x082952a0 _Unwind_SjLj_Resume=0x082958a0 pthread_mutex_lock=0x08045c48 pthread_mutex_unlock=0x08045a5c _ZN9__gnu_cxx17_Atomic_add_mutexE=0x083806c8 pthread_create=0x08045090 __cxa_call_unexpected=0x08045228 */
 #include <pthread.h>
 #pragma weak pthread_create
@@ -15,29 +15,22 @@ ustr::iterator ustr_data(ustr *s) throw() __asm__("FUN_080ba500");
 unsigned ustr_find(ustr *s, unsigned short c, unsigned pos) throw() __asm__("FUN_080bae80");
 template<> void ustr::clear();
 
-template<> ustr &ustr::assign(const unsigned short *c, size_type n);
+template<> ustr &ustr::assign(const ustr &o);
 
 struct nv_uni {
     ustr s;
-    nv_uni(const unsigned short *c, int n);
+    nv_uni(const char *c, int n);
+    nv_uni &assign(const char *c, int n);
 };
 
-nv_uni::nv_uni(const unsigned short *c, int n)
+nv_uni &nv_uni::assign(const char *c, int n)
 {
-    if (c) {
-        if (n == -1) {
-            const unsigned short *e = c;
-            while (*e)
-                ++e;
-            s.assign(c, e - c);
-        } else {
-            s.assign(c, n);
-        }
-    }
+    s = nv_uni(c, n).s;
+    return *this;
 }
 
 __asm__(".set _ZNSbItSt11char_traitsItESaItEE20_S_empty_rep_storageE, d_083807e8\n"
         ".set _ZNSbItSt11char_traitsItESaItEE4_Rep10_M_destroyERKS1_, FUN_08063618\n"
-        ".set _ZNSbItSt11char_traitsItESaItEE6assignEPKtj, FUN_080baa60\n"
-        ".global FUN_080b63a0\n.set FUN_080b63a0, _ZN6nv_uniC2EPKti\n"
-        ".global FUN_080b6640\n.set FUN_080b6640, _ZN6nv_uniC1EPKti");
+        ".set _ZNSbItSt11char_traitsItESaItEE6assignERKS2_, FUN_080b99e0\n"
+        ".set _ZN6nv_uniC1EPKci, FUN_080b60a0\n"
+        ".global FUN_080b9aa0\n.set FUN_080b9aa0, _ZN6nv_uni6assignEPKci");

@@ -591,11 +591,15 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   vs 92), builds `ok && status == 1` branch-free with movt/and, tests `load()` with `shld -31` and leaves a constant
   test on the retry back-edge. `ok = ... == 0`, `if (ok <= 0)`, a do/while retry and a `good` local got it from 374
   lines; `&` and other status tests don't help. Next idea: a `failed = r < 0` local.
-- `FUN_080b86c0` (UTF-16 to latin1 std::string, `src/io-media-nvidia/park/ustr_to_latin1.c`) and `FUN_080b8820`
-  (UTF-16 to UTF-8, `src/io-media-nvidia/park/ustr_to_utf8.c`): the loop constants are scheduled before the reserve
-  `jsr`, and the `-1` for `negc` is CSE'd with the leaked-ref `-1` store where the original has `mov #-1` in the
-  loop (in `8820` that shifts r10-r14). `for (;;)` with break, `__builtin_expect`, a may_alias ref field and
-  `-fno-gcse`/`-fno-rerun-cse-after-loop` don't help. Retry as C++ under `-gcc=q3.3`.
+- `FUN_080b8820` (UTF-16 to UTF-8 `std::string`, `src/io-media-nvidia/park/ustr_to_utf8.cc`, C++ with real
+  `erase`/`reserve`/`push_back` like `ustr_to_latin1.cc`): 19 lines, the hoisted loop constants of the counting
+  loop (`n = 0`, `-1`, `127`, `0x7ff`) and the data load are scheduled in another order, so the iterator takes r2
+  for r8. Declaration order, `int`/`size_type` counters, `it++`, `<`, a precomputed end, `data()` pointers and an
+  inline counting helper don't help (the C version was 70 lines).
+- `FUN_080c6ce0` (vector `_M_allocate_and_copy` for a 12-byte element, `park/vec12_alloc_copy.cc`; `0x80c6e20`
+  is the same for another type): 14 lines, the SjLj setup loads the landing-pad label and LSDA into swapped
+  registers and `n` is reloaded into r1 for r2. The allocation goes through an inline `allocate` (the plain `?:`
+  stores the result in each arm); an explicit template instantiation emits the inline copy too.
 - `FUN_080b5be0` (UTF-8 to UTF-16, `src/io-media-nvidia/park/utf8_to_utf16.c`): only the registers holding zero
   constants (r12 vs r9 at loop exit, r9/r11 vs r1 on the fail paths); `goto fail` shapes don't help. Needs a signed
   `char` trailing table and a separate `unsigned short z = 0` store.
@@ -612,11 +616,10 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
 - 0x80b63a0-0x80ba1c0 are Harman's `nv_uni` constructors (C2/C1 pairs over `basic_string<unsigned short>`, SjLj,
   `__cxa_call_unexpected`), not libstdc++: the COW refcounts are the inlined 3.3.5 header code, and the
   out-of-line `basic_string<unsigned short>` members they call are the `ustr_*.c` objects. The 4 sscanf
-  units at 0x80b8a60-0x80b9600 are number parsers. `FUN_080b63a0` (`nv_uni(const ushort *, int)`,
-  `src/io-media-nvidia/park/nv_uni_ctor_utf16.cc`): two `assign` calls cross-jumped, 150 lines; the original
-  reuses the `c`/`n` test loads as the call arguments where ours reloads them from the frame, and the
-  `n == -1` block is 64 bytes shorter. `traits_type::length` is called out of line (write the loop); an inline
-  helper and local copies of the arguments are worse.
+  units at 0x80b8a60-0x80b9600 are number parsers (`nv_uni_parse_num.cc`: the status test is
+  `__builtin_expect(r >= 0, 1)` through an inline `bool`, the out parameter a reference). The `(c, n)` forms test `n != -1` first (the fall-through
+  arm reuses the test loads through reload inheritance) and measure with an inline `ulen` on a local copy,
+  calling `assign` through a `ustr *` local (`nv_uni_ctor_utf16.cc`).
 - q3.3 C standing in for libstdc++ templates: route by-reference arguments (iterators, `std::min`, `char_traits`
   characters) through their address in an inline (`T *const *r = &p; return *r;`, `*umin(&t, &n)`) to keep
   C++'s stack temporaries, late CSE and sibcalls; wrap `size()` in an inline; give stack-argument loads room to
