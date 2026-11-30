@@ -1139,3 +1139,17 @@ noted. Halfword and line counts are the size of the difference.
   BssPbftp_Init (081bea44) are clones of it.
 - BssGap_NextEntry (081b1bbc, C in out/wip/pss3): the original does not strength-reduce the `mul` and keeps `*iter`
   in a copy register.
+- smlp_Init (080b1c30), smlp_Open (080b1d0c, 10 halfwords) and smltObex_Send (080b3f90), C in out/wip/pss-mid: the
+  same late copy as smlp_Deinit, the original copies `h` to r8 (r10) in the first call's delay slot or after the first
+  field test, ours at entry. smlp_Init also shares one zero register for all its clears. `void *` parameters with
+  typed locals, initialised locals, chained clears, nested and single-exit shapes and operand swaps tried.
+- smlp_ReadCb (080b2018, C in out/wip/pss-mid): 4 halfwords, `h->len += ev->len` uses r1 where the original uses r2,
+  and the `mov r5,r9` is not in the `bf.s` delay slot. `h->len = h->len + ev->len`, operand swap and inverted if tried.
+- Map16_Find (080ab768, C in out/wip/pss-mid, unfinished): binary search over (code, value) pairs; the original pushes
+  an unused r8 and loops as a do-while.
+- Collation_KoreaMap (080ab9f8, C in out/wip/pss-mid): only r11/r12 swapped, the original gives the `Map16_Find`
+  address r11 and `ret` r12. Collation_JapanMap, the same shape with two tables, matches. Declaration orders, a late
+  `ret = 0`, flat or nested `found` tests and a function pointer local tried.
+- ObjectAccessCore_GetColumn (08079aac, C in out/wip/pss-mid): 12 halfwords, register allocation only: the original
+  gives `sql`/`nrow`/`ret` r10/r11/r12, ours r11/r12/r10, and branches `ncol > 1` the other way. `&&` and else-if
+  argument checks, declaration orders, a late `ret = 4`, `?:` and nested `ret = 1; if (ncol > 1)` tried.
