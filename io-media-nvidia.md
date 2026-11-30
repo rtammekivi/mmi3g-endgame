@@ -888,7 +888,8 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   the original copies stack arg `got` to a new slot and doesn't jump-thread the inlined set_mode result),
   `nv_file_stream.cc` (rd_u24/u32/u64 0x81732e0..0x8173400: `long long` count stored high word first, which rd_u16
   gets from a `union { long long v; int w[2]; }` set low word first under strict aliasing; rd_f32, rd_str (one
-  `mov #-31` hoisted above the `size <= 0` exit; `__builtin_expect` and test forms don't move it), rd_line, wr_u32
+  `mov #-31` hoisted above the `size <= 0` exit; `__builtin_expect`, test forms, a first-pass flag in the loop and
+  `while` forms don't move it, and no scheduler flag changes it, so it is loop.c's placement), rd_line, wr_u32
   (vtable load before the swap), wr_u64 (r14 vs r13)). Try strict aliasing first on the rest: wr_u16 and wr_line
   only needed that.
   `nv_fk_pair_ok/first/second.cc` (`FUN_08175f80`/`FUN_081762c0`/`FUN_08176600`: r2 vs r1/r0 around `not`; pair_ok
