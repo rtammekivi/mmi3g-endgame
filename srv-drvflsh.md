@@ -87,7 +87,13 @@ Bodies spliced from `layout/srv-drvflsh.park`:
   the zero and reloads `pageIndex` (4 bytes more), and zeroing first (the source now) is the 21. Tried every order of
   the three statements with `++`/`+= 1`, `<`, `>` and `<= count - 1` tests, a `next` local, and five header forms.
   `__builtin_expect` on each condition and each `&&` operand, the three locals in anonymous unions, and an explicit
-  page pointer stepped with `pageIndex` (190 to 214) change nothing or more.
+  page pointer stepped with `pageIndex` (190 to 214) change nothing or more. All these locals live in frame slots,
+  so the registers are reload's: with the increment-first order, `pageIndex++` takes r1, the giv's address and
+  value r2/r3, and the zero for `pageEnd`/`pageCRC` comes next in reload's round-robin over the spill registers
+  r0-r3 (`allocate_reload_reg` starts after `last_spill_reg`), which skips r0 (the `+64` base) and gives r1, so the
+  compare reloads `pageIndex`. The original's r3 means the round-robin stood one register earlier, i.e. one
+  reload allocation more or less between the giv store and the zero; the reload numbering of the giv insn
+  (address before value) is fixed by `find_reloads`.
 - `CFlashIt::pickOptsAndFlash` (0x0804d6fc): 1256 bytes, 514 halfwords, register allocation: the firmware keeps the
   device name in `r14` and the `-d` flag in `r13`, spills the address, size, file name, file handle and verbose flag
   to frame slots (0x184-byte frame) and rematerializes the `0` for each `length = 0`; ours keeps `0` and the size in
@@ -122,3 +128,7 @@ Bodies spliced from `layout/srv-drvflsh.park`:
   `r2` with a variable of its own (46 halfwords). Tried every declaration position, reusing `nleft`, `nbytes`,
   `status`, `device` and the loader `state`, the ternary and if/else `min` forms, `-=`, `< 1` and a `bool`, the
   `ATIME` test first, the difference inline in the test, nested `if`s and the state locals in the case 6 block.
+  A second difference sits in case 6: the original computes `(unsigned char)(state0 >> 16)` in r0 (`swap.w r12,r0;
+  exts.w r0,r0; extu.b r0,r6`), ours in r6, where local-alloc ties the shift temporary to the argument;
+  `(state0 >> 16) & 0xff`, `(short)` and `(int)`/`(unsigned)` casts on it, `/ 0x10000` and `(state0 & 0xff0000) >>
+  16` keep r6 or get worse.
