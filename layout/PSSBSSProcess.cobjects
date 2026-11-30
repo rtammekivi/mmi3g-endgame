@@ -2717,6 +2717,7 @@
 08170c30 src/PSSBSSProcess/Hfp_UrcRing.c
 08170c74 src/PSSBSSProcess/Hfp_Create.c
 08171020 src/PSSBSSProcess/Hfp_Destroy.c
+081711d4 src/PSSBSSProcess/Hfp_Process.c
 0817154c src/PSSBSSProcess/Hfp10_GetInterface.c
 08171578 src/PSSBSSProcess/Hfp10_MapLookup.c
 081715a4 src/PSSBSSProcess/Hfp10_IndCall.c
@@ -2765,6 +2766,7 @@
 08173690 src/PSSBSSProcess/Hfp10_UrcRing.c
 081736d4 src/PSSBSSProcess/Hfp10_Create.c
 08173ae0 src/PSSBSSProcess/Hfp10_Destroy.c
+08173cc8 src/PSSBSSProcess/Hfp10_Process.c
 0817404c src/PSSBSSProcess/N3230_GetInterface.c
 08174078 src/PSSBSSProcess/N3230_MapLookup.c
 081740a4 src/PSSBSSProcess/N3230_IndCall.c
@@ -2816,6 +2818,7 @@
 08175b3c src/PSSBSSProcess/N3230_UrcRing.c
 08175b58 src/PSSBSSProcess/N3230_Create.c
 08175f9c src/PSSBSSProcess/N3230_Destroy.c
+08176184 src/PSSBSSProcess/N3230_Process.c
 081764fc src/PSSBSSProcess/N6310_GetInterface.c
 08176528 src/PSSBSSProcess/N6310_MapLookup.c
 08176554 src/PSSBSSProcess/N6310_IndCall.c
@@ -2863,6 +2866,7 @@
 08177dac src/PSSBSSProcess/N6310_UrcRing.c
 08177e50 src/PSSBSSProcess/N6310_Create.c
 0817823c src/PSSBSSProcess/N6310_Destroy.c
+08178410 src/PSSBSSProcess/N6310_Process.c
 08178788 src/PSSBSSProcess/Mds_GetInterface.c
 081787b4 src/PSSBSSProcess/Mds_SendParam.c
 08178820 src/PSSBSSProcess/Mds_MapLookup.c
@@ -3037,6 +3041,7 @@
 0817fbd0 src/PSSBSSProcess/GsmSia_UrcHswv.c
 0817fbfc src/PSSBSSProcess/GsmSia_UrcHmut.c
 08180198 src/PSSBSSProcess/GsmSia_Destroy.c
+081803c4 src/PSSBSSProcess/GsmSia_Process.c
 0818073c src/PSSBSSProcess/Psc_GetInterface.c
 08180768 src/PSSBSSProcess/Psc_MapLookup.c
 08180794 src/PSSBSSProcess/Psc_StorageName.c
@@ -3367,6 +3372,7 @@
 0818fd48 src/PSSBSSProcess/MotV3Hfp_UrcRing.c
 0818fd8c src/PSSBSSProcess/MotV3Hfp_Create.c
 081901b0 src/PSSBSSProcess/MotV3Hfp_Destroy.c
+08190394 src/PSSBSSProcess/MotV3Hfp_Process.c
 08190720 src/PSSBSSProcess/Mot_GetInterface.c
 0819074c src/PSSBSSProcess/Mot_MapLookup.c
 08190778 src/PSSBSSProcess/Mot_IndCall.c
@@ -3421,6 +3427,7 @@
 081925a8 src/PSSBSSProcess/Mot_UrcRing.c
 081925c4 src/PSSBSSProcess/Mot_Create.c
 08192a08 src/PSSBSSProcess/Mot_Destroy.c
+08192be0 src/PSSBSSProcess/Mot_Process.c
 08192f6c src/PSSBSSProcess/MotHfp15_GetInterface.c
 08192f98 src/PSSBSSProcess/MotHfp15_MapLookup.c
 08192fc4 src/PSSBSSProcess/MotHfp15_IndCall.c
@@ -3539,6 +3546,7 @@
 08198d00 src/PSSBSSProcess/Hfp10Clcc_UrcRing.c
 08198d1c src/PSSBSSProcess/Hfp10Clcc_Create.c
 081991c0 src/PSSBSSProcess/Hfp10Clcc_Destroy.c
+081993cc src/PSSBSSProcess/Hfp10Clcc_Process.c
 08199750 src/PSSBSSProcess/Iphone_GetInterface.c
 0819977c src/PSSBSSProcess/Iphone_MapLookup.c
 081997a8 src/PSSBSSProcess/Iphone_IndCall.c
@@ -3591,6 +3599,7 @@
 0819b7a0 src/PSSBSSProcess/Iphone_UrcRing.c
 0819b7e4 src/PSSBSSProcess/Iphone_UrcCnum.c
 0819bcc0 src/PSSBSSProcess/Iphone_Destroy.c
+0819beac src/PSSBSSProcess/Iphone_Process.c
 0819c224 src/PSSBSSProcess/AppleIphone_GetInterface.c
 0819c250 src/PSSBSSProcess/AppleIphone_MapLookup.c
 0819c27c src/PSSBSSProcess/AppleIphone_IndCall.c
@@ -3651,6 +3660,7 @@
 0819e750 src/PSSBSSProcess/AppleIphone_UrcPrompt.c
 0819e770 src/PSSBSSProcess/AppleIphone_UrcRing.c
 0819ec08 src/PSSBSSProcess/AppleIphone_Destroy.c
+0819ee18 src/PSSBSSProcess/AppleIphone_Process.c
 0819f194 src/PSSBSSProcess/Ecall_GetInterface.c
 0819f1c0 src/PSSBSSProcess/Ecall_MapLookup.c
 0819f1ec src/PSSBSSProcess/Ecall_ResetLines.c
