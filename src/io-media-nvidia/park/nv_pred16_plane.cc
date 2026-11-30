@@ -2,6 +2,11 @@
 typedef unsigned char nv_blk16[16];
 void pred16_plane(void *c, const unsigned char *s, int stride, nv_blk16 *d) __asm__("FUN_08288760");
 
+static inline int nv_clamp(int v, int lo, int hi)
+{
+    return v < lo ? lo : v > hi ? hi : v;
+}
+
 void pred16_plane(void *c, const unsigned char *s, int stride, nv_blk16 *d)
 {
     int v = 0, h = 0, a, b, cc, i, x, y;
@@ -15,7 +20,7 @@ void pred16_plane(void *c, const unsigned char *s, int stride, nv_blk16 *d)
     for (y = 0; y < 16; y++)
         for (x = 0; x < 16; x++) {
             int p = (a + b * (x - 7) + cc * (y - 7) + 16) >> 5;
-            d[y][x] = p > 255 ? 255 : p < 0 ? 0 : p;
+            d[y][x] = nv_clamp(p, 0, 255);
 
         }
 }

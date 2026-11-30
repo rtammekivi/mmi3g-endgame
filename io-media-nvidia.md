@@ -1290,10 +1290,13 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   every `>> 1` logically, which takes `unsigned` taps; left is the `d + 6` address register (r2 in the original,
   r1 reused in ours). Ruled out: statement and chain orders (all 720 of the tail), tap types, `3 * t3`.
 - `nv_pred16.cc` is the 16x16 intra prediction switch and its modes but the plane (0x82884c0..0x8288760); a
-  `dc = 128` variable gives the `mov.w` 128. Parked `park/nv_pred16_plane.cc` (0x8288760): the original hoists
-  255 into r8 out of the pixel loop and keeps the plain branches of `p < 0 ? 0 : p > 255 ? 255 : p`; that
-  spelling reloads 255 in the loop, while `p > 255 ? 255 : p < 0 ? 0 : p` hoists it but if-converts the `< 0`
-  arm (22 lines). Ruled out: `if` chains, a clip helper, `unsigned` compares, `p & ~255`. The 8x8 intra prediction
+  `dc = 128` variable gives the `mov.w` 128. Parked `park/nv_pred16_plane.cc` (0x8288760): with the `nv_clamp`
+  helper only the pixel loop's `x` counter and row accumulator swap r3/r6, and the row step comes after the
+  `cc` add in ours; term orders in `p` don't change it.
+- `nv_weighted_pred.cc` is the one-reference weighted prediction (0x8288f80, 8-byte rows from `y0`). Parked
+  `park/nv_weighted_pred_bi.cc` (the two-reference one, 0x8289080): left are the `logwd + 1` add scheduled ahead
+  of the row count and `o0` loaded into r3 (r1), and the average branch's registers. Ruled out: `o0`/`o1` and
+  shift spellings, a shift variable, `logwd++`. The 8x8 intra prediction
   before them is `nv_pred8.cc` (free functions taking the context first, edge array `e[25]`: left reversed at 0..7,
   corner at 8, top at 9..24), the chroma one `nv_pred_chroma.cc` (a mode switch with `case 4` first, then one
   function per mode). A DC sum shifted with `shad` rather than `shlr` is a variable assigned twice (`sum = left;
