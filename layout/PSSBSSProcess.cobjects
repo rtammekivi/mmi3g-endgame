@@ -276,6 +276,7 @@
 0806445c src/PSSBSSProcess/sDataAccess_Common_AbortCB.c
 080644cc src/PSSBSSProcess/sDataAccess_RegisterCallbacks.c
 080646e4 src/PSSBSSProcess/sDataAccess_GetBtService.c
+0806561c src/PSSBSSProcess/sDataAccess_MapPhoneModel.c
 08065c18 src/PSSBSSProcess/DataAccess_SendGCFResp.c
 08065c9c src/PSSBSSProcess/sDataAccess_FlowControlCallback.c
 08065e10 src/PSSBSSProcess/sDataAccess_ExportVCardCallback.c
@@ -297,6 +298,7 @@
 08067868 src/PSSBSSProcess/sDataAccess_Common_EvntCB.c
 08067960 src/PSSBSSProcess/sDataAccess_Handle_ImrcEvnt.c
 08067ad8 src/PSSBSSProcess/sDataAccess_Handle_FBusEvnt.c
+08067eb8 src/PSSBSSProcess/DA_Append_VCProperty_ParamList.c
 08068744 src/PSSBSSProcess/DataAccess_DeviceData_VCEntryEvent.c
 08069660 src/PSSBSSProcess/DataAccess_HandleVCardParser.c
 080696b8 src/PSSBSSProcess/DA_Append_PBCategory_ParamList.c
