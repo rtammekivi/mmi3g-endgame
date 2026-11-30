@@ -963,7 +963,7 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   member too. The descriptor parsers bind `std::vector<unsigned char>::_M_insert_aux` to asm `FUN_081c11c0` via
   `extern template` + `.set`.
 - Parked in `park/`: `nv_desc_registration.cc` (SjLj `FUN_081b17e0`: function-context setup order and call-site
-  `#1` placement), `nv_desc_ca.cc` (SjLj `FUN_081b1d80`/`FUN_081b1f40`: landing-pad and LSDA literal loads swapped).
+  `#1` placement).
   `CNvTransportParser` ctors and section handlers (0x81a5a80..0x81b0480, 300-1500 lines, SjLj) are left in asm.
 
 ## PTS tracking, DVD file, stream device, command queue and file-source reader (0x81942c0 on)
@@ -991,9 +991,7 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   setup scheduled differently and the call-site `#1` store one or two slots early before `_M_insert_aux`; scalar
   `push_back` parses match. `*const` on the pointer parameters fixed it; try every combination. Parked:
   `nv_desc_language.cc` (0x81b20a0: spill slots, `*const` does not help).
-- Parked otherwise: `nv_desc_name_pair.cc`,
-  `nv_desc_short_event.cc`, `nv_desc_component.cc` (0x81b4aa0, 0x81b5ba0, 0x81b7fe0: `&i->field` arguments added in
-  place instead of `mov i,rN; add #k,rN`), `nv_desc_ts_desc.cc` (0x81bd3e0/0x81bd440: memcpy destination and byte store
+- Parked otherwise: `nv_desc_ts_desc.cc` (0x81bd3e0/0x81bd440: memcpy destination and byte store
   order).
 
 ## Descriptor vectors, H.264 decoder create, PS demux close (0x81c6120 on)
@@ -1027,7 +1025,7 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
 - `vector<...>::erase`/`_M_insert_aux`/`__uninitialized_copy_aux` instantiations for the descriptor element types, in
   original order; out-of-range targets bind with `extern template` + `.set`. Parked in `park/`:
   `nv_desc_insert_event.cc` (erase `FUN_081c0f60` and `_M_insert_aux` `FUN_081c56c0` for a 52-byte element: copy
-  scheduling follows alias sets), `nv_desc_id_pair.cc` (`FUN_081bfe40`: landing pad and LSDA literal loads swapped). The `this-4` thunks
+  scheduling follows alias sets). The `this-4` thunks
   at 0x81c0280..0x81c03e0 can only come from the unit defining their targets.
 
 ## H.264 NAL dispatch, FMO and CAVLC (0x81d4660 on)
@@ -1209,9 +1207,8 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
 
 - `-fno-strict-aliasing` fixes stack-store and field-load order in xfer, fetch and call. Testing the first `send()`
   result directly instead of assigning it put `r` in r8.
-- Parked in `park/`: `nv_net_read.cc` (0x8248040: connect address kept in r10, five saved registers),
-  `nv_conn_raw.cc` (SjLj 0x82480c0: argument spill order). The message round-trips with inline request vtable
-  stores (0x82c202c) are left in asm.
+- Parked in `park/`: `nv_net_read.cc` (0x8248040: connect address kept in r10, five saved registers). The message
+  round-trips with inline request vtable stores (0x82c202c) are left in asm.
 
 ## Refcounted virtual-base class and its vectors (0x8242000 on)
 

@@ -12,11 +12,9 @@ struct NvDescString {
     char *s;
 };
 
-struct NvDescComponent {
-    int stream_content;
-    int component_type;
-    int component_tag;
+struct NvDescShortEvent {
     char lang[4];
+    NvDescString name;
     NvDescString text;
 };
 
@@ -25,24 +23,21 @@ struct CNvDescriptorParser {
     virtual void v1();
     virtual void v2();
     virtual void v3();
-    virtual void v4();
-    virtual int ParseComponent(CNvDescriptor *d, NvDescComponent *i);
+    virtual int ParseShortEvent(CNvDescriptor *d, NvDescShortEvent *i);
     int ConvertString(NvDescString *s, unsigned len, unsigned char *src) __asm__("FUN_081b5b00");
 };
 
-int CNvDescriptorParser::ParseComponent(CNvDescriptor *d, NvDescComponent *i)
+int CNvDescriptorParser::ParseShortEvent(CNvDescriptor *d, NvDescShortEvent *const i)
 {
     unsigned char *p = d->getData();
 
-    d->getLength();
-    i->stream_content = p[2] & 0xf;
-    i->component_type = p[3];
-    i->component_tag = p[4];
-    memcpy(i->lang, p + 5, 3);
-    unsigned n = p[1] - 6;
-    if (n)
-        ConvertString(&i->text, n, p + 8);
+    if (d->getLength() <= 5)
+        return (int)0x8000000a;
+    memcpy(i->lang, p + 2, 3);
+    unsigned n = p[5];
+    ConvertString(&i->name, n, p + 6);
+    ConvertString(&i->text, p[n + 6], p + n + 7);
     return 0;
 }
 
-__asm__(".global FUN_081b7fe0\n.set FUN_081b7fe0, _ZN19CNvDescriptorParser14ParseComponentEP13CNvDescriptorP15NvDescComponent");
+__asm__(".global FUN_081b5ba0\n.set FUN_081b5ba0, _ZN19CNvDescriptorParser15ParseShortEventEP13CNvDescriptorP16NvDescShortEvent");

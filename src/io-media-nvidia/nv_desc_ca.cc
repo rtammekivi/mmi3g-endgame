@@ -96,7 +96,7 @@ struct CNvDescriptorParser {
     CNvDescriptorListener *listener;
 };
 
-int CNvDescriptorParser::ParseCA(CNvDescriptor *d, NvDescCA *i)
+int CNvDescriptorParser::ParseCA(CNvDescriptor *d, NvDescCA *const i)
 {
     unsigned char *p = d->getData();
     unsigned len = d->getLength();
@@ -112,7 +112,7 @@ int CNvDescriptorParser::ParseCA(CNvDescriptor *d, NvDescCA *i)
     return 0;
 }
 
-int CNvDescriptorParser::OnCA(CNvDescriptor *d)
+int CNvDescriptorParser::OnCA(CNvDescriptor *const d)
 {
     NvDescCA info;
     info.system = 0;

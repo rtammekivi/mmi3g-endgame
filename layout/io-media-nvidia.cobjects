@@ -1071,6 +1071,7 @@
 081b1020 src/io-media-nvidia/nv_desc_parse.cc .gcc_except_table=0837d626
 081b1940 src/io-media-nvidia/nv_desc_alignment.cc
 081b1a00 src/io-media-nvidia/nv_desc_parse_b.cc .gcc_except_table=0837d644
+081b1d80 src/io-media-nvidia/nv_desc_ca.cc .gcc_except_table=0837d650
 081b23e0 src/io-media-nvidia/nv_desc_sys_clock.cc .gcc_except_table=0837d668
 081b25a0 src/io-media-nvidia/nv_desc_mux_buf.cc .gcc_except_table=0837d66e
 081b2780 src/io-media-nvidia/nv_desc_copyright.cc .gcc_except_table=0837d674
@@ -1084,11 +1085,14 @@
 081b3b20 src/io-media-nvidia/nv_desc_cable_delivery.cc .gcc_except_table=0837d6bb
 081b4360 src/io-media-nvidia/nv_desc_region_list.cc .gcc_except_table=0837d6d5
 081b4700 src/io-media-nvidia/nv_desc_bouquet_name.cc
+081b4aa0 src/io-media-nvidia/nv_desc_name_pair.cc
 081b52a0 src/io-media-nvidia/nv_desc_country_avail.cc .gcc_except_table=0837d71d
 081b5600 src/io-media-nvidia/nv_desc_nvod_ref.cc .gcc_except_table=0837d729
 081b5960 src/io-media-nvidia/nv_desc_time_shifted.cc .gcc_except_table=0837d735
 081b5b00 src/io-media-nvidia/nv_desc_convert_string.cc
+081b5ba0 src/io-media-nvidia/nv_desc_short_event.cc
 081b7e20 src/io-media-nvidia/nv_desc_time_shifted_event.cc .gcc_except_table=0837d7c5
+081b7fe0 src/io-media-nvidia/nv_desc_component.cc
 081b83e0 src/io-media-nvidia/nv_desc_trace81.cc
 081b8480 src/io-media-nvidia/nv_desc_stream_id.cc
 081b8540 src/io-media-nvidia/nv_desc_content.cc .gcc_except_table=0837d7dd
@@ -1108,6 +1112,7 @@
 081bdc40 src/io-media-nvidia/nv_desc_ancillary.cc
 081bed20 src/io-media-nvidia/nv_desc_announce.cc .gcc_except_table=0837d94b
 081beea0 src/io-media-nvidia/nv_desc_adapt_field.cc
+081bfe40 src/io-media-nvidia/nv_desc_id_pair.cc .gcc_except_table=0837d981
 081c0160 src/io-media-nvidia/nv_desc_release.cc
 081c0400 src/io-media-nvidia/nv_desc_erase.cc
 081c0620 src/io-media-nvidia/nv_desc_erase_es.cc .gcc_except_table=0837d9a0
@@ -1431,6 +1436,7 @@
 08245f00 src/io-media-nvidia/nv_vb_iface_dtor.cc
 08245fa0 src/io-media-nvidia/nv_vb_alloc_copy.cc .gcc_except_table=0837edb0
 08247600 src/io-media-nvidia/nv_conn_call.cc
+082480c0 src/io-media-nvidia/nv_conn_raw.cc .gcc_except_table=0837ee6b
 082482c0 src/io-media-nvidia/nv_net_fetch.cc
 08248800 src/io-media-nvidia/nv_conn_xfer.cc
 08249ec0 src/io-media-nvidia/nv_conn_buf.cc
