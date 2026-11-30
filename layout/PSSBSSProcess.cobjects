@@ -3507,9 +3507,17 @@
 081b7e98 src/PSSBSSProcess/BssHspgw_IoOpen.c
 081b8108 src/PSSBSSProcess/BssHspgw_SendGCFResp.c
 081b8178 src/PSSBSSProcess/BssHspgw_DeInit.c
+081b82e0 src/PSSBSSProcess/BssHspgw_GCF_CB_Write.c
+081b84ec src/PSSBSSProcess/BssHspgw_IoRead.c
+081b86b8 src/PSSBSSProcess/BssHspgw_GCF_CB_Read.c
+081b8800 src/PSSBSSProcess/BssHspgw_GCF_CB_DisconnectSCO.c
+081b8934 src/PSSBSSProcess/BssHspgw_GCF_CB_ConnectSCO.c
 081b8a68 src/PSSBSSProcess/BssHspgw_GCF_CB_Disconnect.c
+081b8b84 src/PSSBSSProcess/BssHspgw_GCF_CB_Connect.c
 081b8d00 src/PSSBSSProcess/BssHspgw_RespondCall.c
 081b9260 src/PSSBSSProcess/BssHspgw_TimeoutConnect.c
+081b9360 src/PSSBSSProcess/BssHspgw_GCF_CB_Reject.c
+081b94c8 src/PSSBSSProcess/BssHspgw_GCF_CB_Accept.c
 081b97f8 src/PSSBSSProcess/BssIrmc_SendGCFResp.c
 081b9ab8 src/PSSBSSProcess/BssIrmc_DeInit.c
 081b9b60 src/PSSBSSProcess/BssIrmc_GCF_CB_Open.c
