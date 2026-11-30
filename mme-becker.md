@@ -166,15 +166,17 @@ cobjects. "N/M off" counts differing halfwords of the function's M.
 
 ### mss, fs, browse, explore
 
-- _mss_bfsrecurse_sync_dir_1 (FUN_0816dcc0, `mss_bfsrecurse` in `mmeint.h`, not started in C): it calls the static
-  `how_process_file`, so it belongs at the end of `mss_bfs_sync_pass1.c` (its strings start at 081ffb20). Frame 0x130:
-  stat at 0, signature at 0x48, ntfy event at 0x6c, `sql_arg args[3]` at 0x84, limit event at 0xb4, two zeroed
-  uint64 at 0xcc/0xd4, res 0xdc, type 0xe0, limit 0x100 and offset at 0xe4/0xec, path/size/ent 0xf4-0xfc, dir 0x100,
-  pathend 0x104, relative path 0x108, room 0x10c, rescan flag 0x110, item count 0x114, uint64 file count 0x118,
-  rc 0x120, subfolder count 0x124; the uint64 item counter lives in r11/r12, the readdir entry in r10. Logs whose
-  level equals a variable's known value load the level from that variable's slot (CSE), and the stack-limited
-  path buffer is QNX `alloca` (`__stackavail() > 4000`). The tail is a `do { } while (n == 0x100)` subfolder loop
-  recursing with `depth + 1`, then `sync_set_complete_pass1`.
+- _mss_bfsrecurse_sync_dir_1 (FUN_0816dcc0, 5/1825 instructions off, `src/mme-becker/near/mss_bfsrecurse.c`, to
+  append to `mss_bfs_sync_pass1.c` with `<dirent.h>`; it calls the static `how_process_file`). Everything matches
+  but the zero inits at the top: the original stores `sigdone` and `count` (0x110/0x114) from `mov #0,r7` through
+  base `r4` and reloads a fresh `mov #0,r3` for `rc`; ours uses `r3`/`r2` and lets `rc` inherit `r3`. A reload dump
+  (diagnostic compiler) shows our res/flags inits use local-allocated temps, so the round robin before `sigdone`
+  ends at `r1`; the original's ends at `r3`, as if those two stores were reloads. Init statements versus
+  initializers, chained assignments, `const` parameters and the init order did not change it. What matched: the
+  `case 0: case 1: break;` that makes the `how_process_file` switch a table (its `mova` keeps loop.c from hoisting
+  `mme_log` and `verbose` out of the readdir loop), separate `a0`/`a1` declared in the depth-check `else` block (so
+  the limit event lands at 0xb4 and the folder `stat64` reuses 0x84), a separate id variable for the priority
+  checks (it lives in `r5:r6`) and `MME_VLOG` for the "too many items" log.
 - folder_trim (FUN_08171dc0, `bfs_trim_folder` in `src/mme-becker/mss_bfsrecurse_folder_trim.c`, not started in C):
   `(c, folderid, path, depth)`, strings from 08201020, frame 0x218; three pairs of 0x2000/0x200 `malloc`s, a 0x10000
   dirent block for `populate_dirent_block`, `folder_has_changed` first, and the 32-byte aligned `return 0x85`
