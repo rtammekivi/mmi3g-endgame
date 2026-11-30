@@ -119,6 +119,7 @@
 080537a4 src/PSSBSSProcess/sPhonebook_EntryInsertTransaction.c
 08053858 src/PSSBSSProcess/Phonebook_GetControlMode.c
 08053898 src/PSSBSSProcess/PB_GcfMsgMgr_Call_DeleteCB.c
+08053b3c src/PSSBSSProcess/PB_GcfMsgMgr_Event_VCardNewPhoneookEntryCB.c
 0805403c src/PSSBSSProcess/PB_GcfMsgMgr_Event_PhoneSimStateCB.c
 080540fc src/PSSBSSProcess/Phonebook_SetControlMode.c
 08054148 src/PSSBSSProcess/PB_GcfMsgMgr_Call_CloseCB.c
