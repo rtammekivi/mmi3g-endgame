@@ -169,6 +169,9 @@
 080832e0 src/io-media-nvidia/mmf_queue_config.c
 08083440 src/io-media-nvidia/charconvert.c
 080836a0 src/io-media-nvidia/mm_text_convert.c
+08083740 src/io-media-nvidia/mm_initialize.c
+080837c0 src/io-media-nvidia/mm_set_graph_params.c
+08083800 src/io-media-nvidia/mm_set_graph_string.c
 08083980 src/io-media-nvidia/mm_get_graph_error.c
 080839a0 src/io-media-nvidia/graph_wait.c
 08083a60 src/io-media-nvidia/intset.c
