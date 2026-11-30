@@ -121,11 +121,14 @@
 0807d3e0 src/io-media-nvidia/io_mknod.c
 0807d620 src/io-media-nvidia/mediafs_dev.c
 0807d840 src/io-media-nvidia/mediafs_dev_cmd.c
+0807d8e0 src/io-media-nvidia/mediafs_dev_read_info.c
 0807da80 src/io-media-nvidia/mediafs_dev_info.c
 0807db20 src/io-media-nvidia/mediafs_dev_probe.c
 0807dc80 src/io-media-nvidia/mediafs_dev_free.c
 0807dce0 src/io-media-nvidia/mediafs_dev_open.c
+0807de00 src/io-media-nvidia/mediafs_dev_attach.c
 0807e080 src/io-media-nvidia/mediafs_dev_close.c
+0807e2c0 src/io-media-nvidia/mediafs_dev_notify.c
 0807e620 src/io-media-nvidia/mediafs_dev_poll.c
 0807e760 src/io-media-nvidia/mediafs_dev_status.c
 0807eb40 src/io-media-nvidia/mediafs_dev_data.c
