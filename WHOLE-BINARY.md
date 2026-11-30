@@ -3001,6 +3001,11 @@ section 5 hold the earlier ones.
   in which scratch register holds the callee address are not merged by crossjumping. If the original has one copy,
   the source jumps to it: its position shows which site holds the code and which has the `goto`
   (stream_reader_next_buffer).
+- In a frame too large for `@(disp,r14)`, struct array elements stored one after another with a fresh base each
+  (`mov.w off,r0; mov r14,rN; add r0,rN`, the first field through `@(r0,r14)`) come from a `static __inline__`
+  setter taking `&a[k]`. Plain `a[k].f = v` lets reload split the offsets and share one base per 64 bytes
+  (`@(24,rN)`, `@(48,rN)`), and a local pointer or a `do {} while (0)` macro lets cse relate every base to the
+  array address (dvdifo_update_dvdv_title, -O1).
 
 - io-media-nvidia's io-media core (attribute nodes, object registry, ctrlpnt/graph registration) is also 2.95 `-O1`,
   with a frame pointer: `n = i + 4 + (i >> 2)` shifts first and copies `i` last; `i + (i >> 2) + 4` and the other
