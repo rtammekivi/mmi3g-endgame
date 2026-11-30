@@ -1521,6 +1521,7 @@
 0826e9c0 src/io-media-nvidia/nv_atsi.cc .gcc_except_table=0837f6bc
 0826ed20 src/io-media-nvidia/nv_ats_pgcit.cc .gcc_except_table=0837f6e0
 0826f120 src/io-media-nvidia/nv_ats_pgci_ctor.cc .gcc_except_table=0837f71c
+0826f2a0 src/io-media-nvidia/nv_ats_pgci_get.cc
 08294fc0 $GCC_3_3_QNX_SRC/gcc/libgcc2.c -gcc=q3.3 -libgcc -DL_lshrdi3
 08295020 $GCC_3_3_QNX_SRC/gcc/libgcc2.c -gcc=q3.3 -libgcc -DL_ashldi3
 08295080 $GCC_3_3_QNX_SRC/gcc/libgcc2.c -gcc=q3.3 -libgcc -DL_floatdisf
