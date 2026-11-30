@@ -203,7 +203,7 @@ cobjects. "N/M off" counts differing halfwords of the function's M.
   checks 2 and 3 out of their loops and jump2 crossjumps them into it. A `goto` loop leaves check 3 inline but
   loses the loop-invariant hoists (`&offset` spill, `r9 = 0x90`). `goto cancelled` into check 3 makes the loop
   invalid. Wrapping checks or the second `sql_exec` in `do { } while (0)` fixes c's register (any two wrappers) but
-  moves every block out of line.
+  moves every block out of line. An empty `__asm__("" : : "r"(v))` before the final `return`, for each local and parameter in turn, does not move c either (642-672 off).
 - populate_dirent_block (FUN_081719a0, 54/512 off, `src/mme-becker/near/populate_dirent_block.c`, `.rodata=08200fc0`
   after `folder_has_changed.c`): the fits/realloc branches each end in `memcpy; entries[i].name = p; p += len + 1`
   (crossjumped as in the original, and it spills len), and the rename loop is `for (j = 0; j < max; j++) { if
@@ -288,7 +288,7 @@ cobjects. "N/M off" counts differing halfwords of the function's M.
   the matched movables there: five sites give 450 and stay. No source form found that takes the 520 test out:
   `MME_VLOG` at any subset of sites, the 520 test nested, in `while (...) { ...; break; }` or in its own
   `do { } while (0)`, `rc = f()` on the calls (the copies are gone before loop.c runs), an inner `for (;;)` that
-  breaks on the fstat failure, `>= 5`, `4 < verbose`, a cast and an `int lvl` local all leave it hoisted.
+  breaks on the fstat failure, `>= 5`, `4 < verbose`, a cast and an `int lvl` local all leave it hoisted. The 520 test as its own `if (verbose > k)` with `int k = 4; __asm__("" : "+r"(k));` loads the 4 locally (268 off) but keeps a second copy of the error block that the original crossjumps, so the tail is 32 bytes longer.
 - mediacopier_copy (FUN_081c0900, 2/853 off, `src/mme-becker/near/mediacopier_copy.c`): the last function of the
   `mediacopier.c` unit. Left: `case 5: done = 1;` stores through reload registers `mov #1,r1; mov.w 0x1050,r0;
   mov.l r1,@(r0,r14)` in the original, ours `mov #1,r0` with `r3 = r14 + 0x103c` and `@(20,r3)`, one insn longer;
@@ -392,7 +392,7 @@ cobjects. "N/M off" counts differing halfwords of the function's M.
   return 80;`. Left: both read calls: sched2 issues `mov r9,r5` before `mov.l @(8,r1),r1` and `mov #0,r7` after,
   the original `mov #0,r7` before and `mov r9,r5` last (there is no sched1; the RTL order is r4, r5, r6, r7 from
   `load_register_parameters`). A `(char *)` cast, an `unsigned` length, an unprototyped `read`, `(*p->read)()`, a
-  flags variable, `ret` as the flags and an inline read wrapper do not change it.
+  flags variable, `ret` as the flags and an inline read wrapper, a local for the handle or the read pointer, and `-fno-function-cse` or `-fno-builtin` do not change it.
 - mpega_parse_id3v1 (0810cd20, 453/704 off, `src/mme-becker/near/mpega_parse_id3v1.c`, `-O2 -fno-function-cse -fno-delayed-branch`):
   "TAG" at 0x081f6da8, size 0x89, Name/Artist/Album/Year/Comment, the track through itoa and the genre through
   `id3_genres` (above 147 `strdup("")` with len 1 and owned 1), fourcc `TXT0`, the `mpega_tags.h` layout. Left: the
