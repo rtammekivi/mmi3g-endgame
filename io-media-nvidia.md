@@ -1098,7 +1098,9 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   `nv_h264_decode_c_alloc.cc` (`FUN_081e6ac0`: three-register loop permutation), `nv_h264_decode_c_wait.cc`
   (`FUN_081e8240`: mask built in r1 then moved), `nv_h264_decode_c_dbk.cc` (`FUN_081e8360`),
   `nv_h264_decode_c_refcopy.cc` (`FUN_081e7ea0`: the original copies the argument to r2 at entry; ours keeps it in r4,
-  cond/store order variants do not help). The 21 large decode functions are left in asm.
+  cond/store order variants do not help), `nv_h264_decode_c_refidx.cc` (`FUN_081e3660`: the original keeps `k->pic`
+  in r3 and the index in r6/r0, ours swaps them; per-loop locals, inline helpers, early returns and operand order do
+  not help). The 21 large decode functions are left in asm.
 
 ## SPU colour conversion and fills (0x81f1040 on)
 
