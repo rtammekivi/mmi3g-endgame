@@ -1193,6 +1193,7 @@
 080c18bc src/PSSBSSProcess/DbResult_toStr.c
 080c18d8 src/PSSBSSProcess/fbusl2cTransport_InitOps.c
 080c191c src/PSSBSSProcess/fbusl2cTransport_Open.c
+080c1bdc src/PSSBSSProcess/fbusl2cTransport_Notify.c
 080c24ec src/PSSBSSProcess/fbusl2cTransport_Init.c
 080c2688 src/PSSBSSProcess/fbusTransport_InitOps.c
 080c2778 src/PSSBSSProcess/fbusTransport_Open.c
