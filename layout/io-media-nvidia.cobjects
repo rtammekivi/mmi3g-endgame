@@ -1751,6 +1751,7 @@
 08274c40 src/io-media-nvidia/nv_ent_list_mark.cc
 08274e40 src/io-media-nvidia/nv_ent_list_clear.cc
 08274f00 src/io-media-nvidia/conn_cache_registry.cc .gcc_except_table=0837f91a
+08275320 src/io-media-nvidia/conn_cache_thunks.cc
 08275480 src/io-media-nvidia/vec16_vec12_ops.cc
 08275ca0 src/io-media-nvidia/conn_cache_dtor.cc
 08276560 src/io-media-nvidia/nv_netdir_cmd.cc
