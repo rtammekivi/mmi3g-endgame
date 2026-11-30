@@ -1444,11 +1444,10 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   corner at 8, top at 9..24), the chroma one `nv_pred_chroma.cc` (a mode switch with `case 4` first, then one
   function per mode). A DC sum shifted with `shad` rather than `shlr` is a variable assigned twice (`sum = left;
   sum = sum + top...`), and `t = s - stride` declared after the left sum keeps `s - stride` out of the prologue.
-- Parked `park/nv_qpel_avg_h.cc` (`FUN_08289500`, one horizontal 6-tap sample averaged with the full pel, clamped
-  taps off the edges): the edge path needs the row product per tap (`r * stride + clamp(x + k)`); left is the
-  register allocation of the inner path, where the original saves r8..r12 (ours r8..r11) and keeps `s` and
-  `stride` in r11/r9. Ruled out: tap types, the pointer spelled as `&s[o]` or `s + o`, sum order. Its siblings
-  0x82896a0, 0x8289820, 0x82899c0, 0x828a0e0 and 0x828a340 (other tap directions, same edge tests) are in asm.
+- The single 6-tap samples (`nv_qpel_tap.cc`, `nv_qpel_v.cc`, `nv_qpel_avg_v3.cc`) take the edge path per tap as
+  `s[clamp(x + k) + stride * r]` (vertical: `s[stride * clamp(y + k) + k0]` with `h - 1` in a variable declared
+  after the column clamp) and sum `20 * (p + d) + (a - 5 * b) - 5 * e + f`; averaging puts the pel first
+  (`(p + clamp(t) + 1) >> 1`).
 - Parked `park/nv_pred_chroma_plane.cc` (chroma plane, 0x8286fc0): left are the inner loop's `x` counter and the
   clamped value swapped between r3 and r6 (global alloc, no renames there). Ruled out: clamp spellings (`?:`
   orders, `if`s, a helper, an `unsigned char` temporary), `x`/`p` declaration and type, a row pointer, term order.
