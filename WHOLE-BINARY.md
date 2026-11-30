@@ -3315,6 +3315,10 @@ section 5 hold the earlier ones.
 - Mode-switch cases that only repeat the default (`case 3: state = 0; break;` up to 5) still give jump-table
   entries at the default code: the table covers 0..5 and `cmp/hi #5` goes to the same block. Listed as
   `case 3: case 4: case 5: default:` they are dropped and the switch becomes a compare tree.
+- A spilled pseudo's stack slot gets a fresh alias set, so sched2 moves its store across a field store that the
+  original keeps ahead of it (`flags |= 1; ret = 1;` with `ret` at frame + 8 stored first in ours). Declaring the
+  field inside a union (`union { unsigned int flags; } u;`) gives its accesses alias set 0, which conflicts with the
+  slot and keeps the order (VCard_GcfMsgMgr_Call_OpenCB).
 
 ### QNX GCC 2.95 `-O1` (QNX MME code: mme-becker, iofs-pfs)
 
