@@ -138,7 +138,7 @@ struct conf_strval conf_bool_strings[] = {
     { 0, NULL },
 };
 
-int conf_metadata_string_maximums(void) __asm__("FUN_081828e0");
+static int conf_metadata_string_maximums(void);
 
 int get_config_file(const char *fname, const char **out)
 {
@@ -448,4 +448,69 @@ int conf_init(const char *fname)
         rc = 0;
     }
     return rc;
+}
+
+static int conf_metadata_string_maximums(void)
+{
+    void *node;
+    const char *name;
+    char field[40];
+    int max;
+    unsigned len;
+
+    node = conf_get_element("Database/Synchronization/MetadataStringMaximums");
+    if (node == NULL) {
+        MME_VLOG(0, 3, "conf_metadata_string_maximums", 799, 1, "No configuration element found for Database/Synchronization/MetadataStringMaximums");
+        return 0;
+    }
+    for (node = xml_get_child(node); node != NULL; node = xml_get_next_sibling(node)) {
+        name = ixmlNode_getNodeName(node);
+        do { do { do { do { do { do { __asm__("" : : "r"(node)); } while (0); } while (0); } while (0); } while (0); } while (0); } while (0);
+        if (name == NULL || strcmp(name, "metadatastring") != 0) {
+            MME_VLOG(0, 3, "conf_metadata_string_maximums", 809, 1, "Invalid configuration element found for MetadataStringMaximums: %s", name ? name : "NULL");
+        } else if (xml_get_node_attr_value_int(node, "maximum", &max) != 0) {
+            MME_VLOG(0, 3, "conf_metadata_string_maximums", 816, 1, "Invalid maximum specified in MetadataStringMaximums");
+        } else {
+            len = sizeof field;
+            field[0] = 0;
+            if (xml_get_node_attr_value_string(node, "field", field, &len) != 0 || len > sizeof field) {
+                MME_VLOG(0, 3, "conf_metadata_string_maximums", 827, 1, "Invalid field (%s) specified in MetadataStringMaximums", field);
+            } else if (strncmp(field, "artist", len) == 0) {
+                MME_VLOG(1, 5, "conf_metadata_string_maximums", 834, 2, "MetadataStringMaximums/artist = %u", max);
+                metadata_string_max_artist = max;
+            } else if (strncmp(field, "album", len) == 0) {
+                MME_VLOG(1, 5, "conf_metadata_string_maximums", 838, 2, "MetadataStringMaximums/album = %u", max);
+                metadata_string_max_album = max;
+            } else if (strncmp(field, "genre", len) == 0) {
+                MME_VLOG(1, 5, "conf_metadata_string_maximums", 842, 2, "MetadataStringMaximums/genre = %u", max);
+                metadata_string_max_genre = max;
+            } else if (strncmp(field, "composer", len) == 0) {
+                if (verbose > 1) mme_log(5, "conf_metadata_string_maximums", 846, 2, "MetadataStringMaximums/composer = %u", max);
+                metadata_string_max_composer = max;
+            } else if (strncmp(field, "category", len) == 0) {
+                if (verbose > 1) mme_log(5, "conf_metadata_string_maximums", 850, 2, "MetadataStringMaximums/category = %u", max);
+                metadata_string_max_category = max;
+            } else if (strncmp(field, "title", len) == 0) {
+                if (verbose > 1) mme_log(5, "conf_metadata_string_maximums", 854, 2, "MetadataStringMaximums/title = %u", max);
+                metadata_string_max_title = max;
+            } else if (strncmp(field, "conductor", len) == 0) {
+                if (verbose > 1) mme_log(5, "conf_metadata_string_maximums", 858, 2, "MetadataStringMaximums/conductor = %u", max);
+                metadata_string_max_conductor = max;
+            } else if (strncmp(field, "soloist", len) == 0) {
+                if (verbose > 1) mme_log(5, "conf_metadata_string_maximums", 862, 2, "MetadataStringMaximums/soloist = %u", max);
+                metadata_string_max_soloist = max;
+            } else if (strncmp(field, "ensemble", len) == 0) {
+                if (verbose > 1) mme_log(5, "conf_metadata_string_maximums", 866, 2, "MetadataStringMaximums/ensemble = %u", max);
+                metadata_string_max_ensemble = max;
+            } else if (strncmp(field, "opus", len) == 0) {
+                if (verbose > 1) mme_log(5, "conf_metadata_string_maximums", 870, 2, "MetadataStringMaximums/opus = %u", max);
+                metadata_string_max_opus = max;
+            } else if (strncmp(field, "description", len) == 0) {
+                if (verbose > 1) mme_log(5, "conf_metadata_string_maximums", 874, 2, "MetadataStringMaximums/description = %u", max);
+                metadata_string_max_description = max;
+            } else
+                MME_VLOG(0, 3, "conf_metadata_string_maximums", 879, 1, "Unknown field (%s) specified in MetadataStringMaximums", field);
+        }
+    }
+    return 0;
 }

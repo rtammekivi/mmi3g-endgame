@@ -226,21 +226,6 @@ cobjects. "N/M off" counts differing halfwords of the function's M.
   with `__asm__("" : : "m"(parent))` at `out:` spills it (93 off): the slot reloads then use r1:r2 against the
   original's r2:r3 and path/rc stay swapped; `res` init forms do not move that reload. `(void)&parent`, `const`
   and an unused `&parent` leave it in r8:r9 (507 off).
-- conf_metadata_string_maximums (081828e0; `src/mme-becker/near/conf_metadata_string_maximums.c` is the whole TU, the rest is committed as `conf.c` and
-  `conf_get.c`): a `for (node = xml_get_child(node); node; node = next)` loop leaves only the register permutation.
-  The original has node r9, mme_log r10, verbose r11, &max r12, const 1 r13; with `MME_VLOG` ours puts node in r13,
-  with plain `if (verbose > N) mme_log` (44 off) &max outranks it. No reference count fits all five. A separate `el`
-  variable, while/continue shapes, `register` and unsigned max/int len did not help. Mixing the forms helps: `MME_VLOG`
-  for the 799/809/816/827/879 logs and plain `if (verbose > 1) mme_log` for the eleven field logs leaves only node
-  and `&max` swapped (r12/r9, 14 off). The hoisted `r14 + 40` pseudo then has 23 refs over 1170 insns against
-  node's 17 over 1197; no single or paired flip of a log site, while/do loops, `unsigned max` or `int len` changes
-  that. Global's priorities there (`floor_log2(refs) * refs / length`): `&max` .0786, mme_log .0743, verbose .0740,
-  node .0568, so the original's order (node, mme_log, verbose, `&max`, const 1) needs node at 23 weighted refs or more
-  and `&max` at 21 or fewer at once; nested `do { } while (0)` around node-only statements would have to be six deep.
-  Six around `name = ixmlNode_getNodeName(node)` do give node 23, and `MME_VLOG` on three field logs lifts
-  mme_log/verbose to 40, but global then gives &max r11 and node r12 (44 off). &max's 23 are the eleven `unsigned
-  short` maximum stores (`mov.w @r12`), crossjumped into one tail only after allocation. `if (verbose > n)
-  MME_LOG(...)` and `do ... while (0)` forms on any single error log leave 14.
 - dvdifo_update_dvdv_title (08115f20, 935 halfwords off, ours 1232 against 1168,
   `src/mme-becker/near/dvdifo_update_dvdv_title.c`, to append to `dvdifo_parental_level.c`, whose `.rodata` its
   strings follow, -O1): folder lookup, per-stream language lookups, `sql_lock`, then per title and stream the

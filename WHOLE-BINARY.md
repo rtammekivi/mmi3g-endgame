@@ -4072,6 +4072,14 @@ section 5 hold the earlier ones.
   with an empty asm, and set it again so cse sees it as the newest 0: `do { best = NULL; } while (0); bestrate =
   (unsigned)best; __asm__("" : : "r"(best)); best = NULL;`. The second store is a no-op that reload's cse deletes
   (msx_find).
+- A variable that needs a few more references to win global alloc gets them with no code from an empty
+  `__asm__("" : : "r"(node));` inside nested `do { } while (0)`s: each `do` adds one to the loop depth that
+  weights the use. Work out the target from `floor_log2(refs) * refs / live_length` of every competitor; here node
+  needed 24 (six `do`s in the main loop), with `MME_VLOG` on three of the field logs lifting the hoisted
+  `mme_log` and `verbose` above `&max` (conf_metadata_string_maximums).
+- `return done != 0;` where the original keeps `tst; bf; mov #0; bra; mov #1` (combine knows done is 0 or 1 and
+  drops the test): `do { if (done != 0) return 1; } while (0); return 0;`. The plain `if` lets jump move other
+  return blocks behind its `bra` (populate_dirent_block).
 
 ### GCC 3.3.5 `-frename-registers` (io-media-nvidia)
 
