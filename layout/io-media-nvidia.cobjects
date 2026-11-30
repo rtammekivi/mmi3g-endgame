@@ -32,6 +32,7 @@
 08051c64 src/io-media-nvidia/nvaudio_register_graphs.c
 08051cec src/io-media-nvidia/nvaudio_encoder_ctor.cc .gcc_except_table=0837a704
 08052418 src/io-media-nvidia/nvaudio_encoder.cc
+08053268 src/io-media-nvidia/cplayer_ctor.cc .gcc_except_table=0837a72c
 08054394 src/io-media-nvidia/nvaudio_check_path.cc
 080549a0 src/io-media-nvidia/nvaudio_on_ptm.c
 0805520c src/io-media-nvidia/nvaudio_dev_events.cc
@@ -56,6 +57,7 @@
 08062f3c src/io-media-nvidia/nvaudio_get_allocator.cc
 08062f68 src/io-media-nvidia/nvaudio_string_inlines.cc
 0806302c src/io-media-nvidia/nvm_cdda_cb_ctor.cc
+08063040 src/io-media-nvidia/cplayer_list.cc .gcc_except_table=0837a79e
 08063290 src/io-media-nvidia/nvm_callback_bases.cc
 08063388 src/io-media-nvidia/nv_props_assign.cc
 080635c4 src/io-media-nvidia/nv_vector_dtor.cc
