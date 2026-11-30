@@ -1198,6 +1198,9 @@ the old-SDK one (test-dev-nvram, ipc-test).
      `sql_exec` means the result test was `if (sql_exec(...) == -1) return -1;`, not `if ((rc = sql_exec(...)) != -1)`.
    - A `switch` whose cases each make the same call with a different string cross-jumps into one call, except the
      last case, which keeps its own copy. A single call after a `switch` that only picks the string has none.
+   - An error branch the original keeps out of the shared error-call tail (its own `jsr` and `bra` to the end) has
+     `ret = 1;` after the error call where the merged branches have it before; the order decides which tails
+     cross-jumping merges (DataAccess_BssOppPush_SendCall, DataAccess_GcfAppend_PbTypeList).
    - A parameter stored to the frame at entry is register pressure: a value derived from a parameter has its own
      variable (`bufsize = size ? size + 40 : 2048`), and a later value in the same register is assigned to it.
    - `t = old & ~mask; new = t | (flags & mask);` computes the `and` in a scratch register and copies it before the

@@ -621,6 +621,7 @@
 0808b62c src/PSSBSSProcess/sDeviceData_PhoneLockState_EvntCB.c
 0808b710 src/PSSBSSProcess/sDeviceData_Startup_EvntCB.c
 0808b7a8 src/PSSBSSProcess/DD_PhoneDownloadDeviceData_Call.c
+0808b930 src/PSSBSSProcess/sDeviceData_PhonePhonebookEntry_EvntCB.c
 0808bb08 src/PSSBSSProcess/DeviceData_DAReadPhoneBook_AsyncCall.c
 0808c068 src/PSSBSSProcess/sDeviceData_BssFbusDisconnected_EvntCB.c
 0808c14c src/PSSBSSProcess/sDeviceData_BssIrmcDisconnected_EvntCB.c
@@ -801,6 +802,7 @@
 0809f744 src/PSSBSSProcess/sVCardDyn_BssOppClientDisconnect_callDataCompFunc.c
 0809f7cc src/PSSBSSProcess/sVCardDyn_BssOppClientDisconnect_respDataDecompFunc.c
 0809f850 src/PSSBSSProcess/VCardDyn_DAExportVCard_Call.c
+0809f9c8 src/PSSBSSProcess/sVCardDyn_DAExportVCard_callDataCompFunc.c
 0809fbe4 src/PSSBSSProcess/sVCardDyn_DAExportVCard_respDataDecompFunc.c
 0809fc68 src/PSSBSSProcess/VCardDyn_VCardSent_Event.c
 0809fce0 src/PSSBSSProcess/sVCardDyn_VCardSent_eventDataComposeFunc.c
@@ -1034,6 +1036,7 @@
 080bc64c src/PSSBSSProcess/sDA_StrToUpper.c
 080bd0e0 src/PSSBSSProcess/_dss_io_open.c
 080bd198 src/PSSBSSProcess/_dss_io_close.c
+080bd518 src/PSSBSSProcess/DataAccess_GcfAppend_PbTypeList.c
 080bd9c8 src/PSSBSSProcess/DA_vcExport_Key_END.c
 080bda80 src/PSSBSSProcess/DA_vcExport_Key_BEGIN.c
 080bdb38 src/PSSBSSProcess/DA_vcExport_Key_NOTE.c
@@ -1046,6 +1049,7 @@
 080be1ac src/PSSBSSProcess/DA_vcExport_Key_LUID.c
 080be294 src/PSSBSSProcess/DA_vcExport_Key_CLASS.c
 080be390 src/PSSBSSProcess/DA_vcExport_Key_VERSION.c
+080be5d8 src/PSSBSSProcess/DA_vcExport_Extract_PropParam.c
 080be760 src/PSSBSSProcess/DA_vcExport_Key_KEY.c
 080be8c8 src/PSSBSSProcess/DA_vcExport_Key_NICKNAME.c
 080bea20 src/PSSBSSProcess/DA_vcExport_Key_AGENT.c
