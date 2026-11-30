@@ -1336,6 +1336,7 @@
 08208520 src/io-media-nvidia/nv_vplay_ctl2.cc
 08208560 src/io-media-nvidia/nv_vplay_seek.cc
 082085c0 src/io-media-nvidia/nv_vplay_halt.cc
+08208a60 src/io-media-nvidia/nv_vplay_aobs.cc
 08208ba0 src/io-media-nvidia/nv_vplay_rx.cc
 08209200 src/io-media-nvidia/nv_vplay_rx2.cc
 082095e0 src/io-media-nvidia/nv_vplay_find.cc
