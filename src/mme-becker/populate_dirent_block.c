@@ -39,7 +39,7 @@ int populate_dirent_block(const char *dirpath, DIR *dir, struct dirent_entry *en
             n++;
             if (!sync_skip_file(d->d_name)) {
                 found = 0;
-                for (extra = _DEXTRA_FIRST(d); _DEXTRA_VALID(extra, d); extra = _DEXTRA_NEXT(extra)) {
+                for (extra = _DEXTRA_FIRST(d); _DEXTRA_VALID(extra, d); extra = (void *)((_Uintptrt)extra + sizeof(struct dirent_extra) + extra->d_datalen), extra = (void *)(((_Uintptrt)extra + 7) & ~7)) {
                     if (extra->d_type == _DTYPE_STAT || extra->d_type == _DTYPE_LSTAT) {
                         if (S_ISDIR(((struct dirent_extra_stat *)extra)->d_stat.st_mode))
                             entries[i].isfile = 0;

@@ -16,7 +16,7 @@ struct trim_item {
 extern unsigned max_folder_items;
 
 int folder_has_changed(struct sync_ctx *c, uint64_t folderid, const char *path, uint64_t *nfiles, uint64_t *ndirs, uint64_t *size, char *sig);
-int populate_dirent_block(const char *dirpath, DIR *dir, struct dirent_entry *entries, unsigned max, char **buf, int *bufsize, int *count, int *nread) __asm__("FUN_081719a0");
+int populate_dirent_block(const char *dirpath, DIR *dir, struct dirent_entry *entries, unsigned max, char **buf, int *bufsize, int *count, int *nread);
 uint64_t sync_get_prioritized_folderid(uint64_t msid, unsigned depth);
 int sync_priority_folder(struct sync_ctx *c, uint64_t folderid, int size, uint64_t current, void *ent, int *first, int depth);
 int db_files_delete(void *db, uint64_t *ids, unsigned n) __asm__("FUN_081714a0");
