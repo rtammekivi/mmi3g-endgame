@@ -8,6 +8,9 @@ extern const char s_mutex_acquire[] __asm__("s_082b55e8");
 extern const char s_mutex_release[] __asm__("s_082b5644");
 extern const char s_false[] __asm__("s_082b56f0");
 extern const char s_event_set[] __asm__("s_082b56f8");
+extern const char s_thread_create[] __asm__("s_082b5924");
+extern const char s_thread_destroy[] __asm__("s_082b597c");
+extern unsigned nv_invalid_handle __asm__("d_082b5314");
 
 #define NV_STDERR ((void *)0x08380678)
 #define NV_ASSERT(c, s, l) ((c) || (fprintf(NV_STDERR, s_fmt, s_file, l, s) && --*(volatile int *)0))
@@ -47,8 +50,8 @@ struct INvThreadRegistry {
     virtual void v3();
     virtual void v4();
     virtual void v5();
-    virtual void Register(int name, int id, int prio);
-    virtual void Unregister(int id);
+    virtual int Register(int name, int id, int prio);
+    virtual int Unregister(int id);
 };
 
 INvThreadRegistry *nv_thread_registry(void) __asm__("FUN_080bde80");
@@ -186,4 +189,29 @@ bool nv_thread_run(CNvThread *t)
 bool nv_thread_fini(CNvThread *t)
 {
     return true;
+}
+
+void nv_thread_start(CNvThread *t, bool bSignal) __asm__("FUN_08167fa0");
+void nv_thread_start(CNvThread *t, bool bSignal)
+{
+    if (t->m_hThread != nv_invalid_handle)
+        return;
+    t->m_bStop = 0;
+    t->m_bSignal = bSignal;
+    NV_ASSERT(t->m_pThreading->ThreadCreate(&t->m_hThread, (int (*)(void *))0x08168400, t, t->m_sPriority) == RESULT_OK, s_thread_create, 389);
+    nv_thread_registry()->Register(t->m_name, t->m_pThreading->ThreadGetId(t->m_hThread), t->m_sPriority);
+    if (bSignal)
+        event_wait(&t->m_started, (unsigned)-1);
+}
+
+void nv_thread_stop(CNvThread *t) __asm__("FUN_081680e0");
+void nv_thread_stop(CNvThread *t)
+{
+    if (t->m_hThread == nv_invalid_handle)
+        return;
+    nv_thread_registry()->Unregister(t->m_pThreading->ThreadGetId(t->m_hThread));
+    t->m_bStop = 1;
+    t->Wake();
+    unsigned *h = &t->m_hThread;
+    NV_ASSERT(t->m_pThreading->ThreadDestroy(h) == RESULT_OK, s_thread_destroy, 405);
 }

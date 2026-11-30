@@ -806,7 +806,8 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   microsecond clock and CNvSpyRequestListenerThread state setters. CNvThreading vtable slots from 14: TimerCreate,
   TimerDestroy, ThreadCreate, ThreadPriorityGet, ThreadPrioritySet, ThreadDestroy, ThreadGetCurrent, GetTimeMs,
   ThreadGetId. `IsSucceeded` must be a `static inline bool` (a macro folds to cmp/pz). first.sh/ms.sh only find free
-  functions defined at line start, so methods are written as labelled free functions. Parked: `FUN_08167fa0`/`FUN_081680e0` (`park/nv_cthread_start.cc`: registry vcall setup).
+  functions defined at line start, so methods are written as labelled free functions. The thread registry's
+  `Register`/`Unregister` return `int` (their call addresses sit in r0).
 - Parked: `FUN_08163fc0`
   (`park/nv_timer_thread.cc`: rename-register choices), `FUN_081608c0` (`park/nvma_ring_term.cc`: unused 4-byte frame,
   fill and busy loops left unrotated).
@@ -887,7 +888,8 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   the original copies stack arg `got` to a new slot and doesn't jump-thread the inlined set_mode result),
   `nv_file_stream.cc` (rd_u24/u32/u64 0x81732e0..0x8173400: `long long` count stored high word first, which rd_u16
   gets from a `union { long long v; int w[2]; }` set low word first under strict aliasing; rd_f32, rd_str (one
-  `mov #-31` hoisted above the `size <= 0` exit; `__builtin_expect` and test forms don't move it), rd_line, wr_u32
+  `mov #-31` hoisted above the `size <= 0` exit; `__builtin_expect`, test forms, a first-pass flag in the loop and
+  `while` forms don't move it, and no scheduler flag changes it, so it is loop.c's placement), rd_line, wr_u32
   (vtable load before the swap), wr_u64 (r14 vs r13)). Try strict aliasing first on the rest: wr_u16 and wr_line
   only needed that.
   `nv_fk_pair_ok/first/second.cc` (`FUN_08175f80`/`FUN_081762c0`/`FUN_08176600`: r2 vs r1/r0 around `not`; pair_ok
@@ -1036,8 +1038,7 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   vtable members only match with real multiple inheritance, and `gb_sub *c = this;` gives the `this+16` anchor. Zero
   stores in register pairs are struct clears done as 64-bit pieces.
 - Parked in `park/`: `nv_h264_bsp_init.cc` (`FUN_081db920`: `&bits` from a copy of p), `nv_h264_bsp_more_data.cc`
-  (`FUN_081dddc0`: extra `mov r1,r2`), `nv_h264_dpb_create.cc` (SjLj `FUN_081dde40` with C2/C1: three zero
-  registers; the asm file runs to 0x81ddf24),
+  (`FUN_081dddc0`: extra `mov r1,r2`),
   `nv_h264_bsp_sps.cc` (`FUN_081dc4a0`: 20 vs 16 byte frame, `negc` vs `tst/movt`). The three-base SjLj dtors,
   decode, PPS and slice header are left in asm.
 
@@ -1065,7 +1066,7 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
 
 - `nv_spu_render_yuv.cc` needs `__fpscr_values=0x0837a6b4`. The 144-byte message item (type +0, name +136, val +140)
   at 0x81f1e20 is what the proxy wrappers send. 0x81f1aa0 is hidden inside `FUN_081f19a0.S`.
-- Parked in `park/`: `nv_spu_render_fill_pal.cc` (six fills calling the converters: pointer copy before the call,
+- Parked in `park/`: `nv_spu_render_fill_pal.cc` (five fills calling the converters: pointer copy before the call,
   load order, or one swapped `mov #12`/reload pair), `nv_spu_render_ent.cc` (0x81f1aa0: `s->mode` loaded after the
   stores).
 
@@ -1249,8 +1250,7 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   the original base register. The asm splits around 0x8208f46..0x82095e0 are off; check those objects with
   `FN=`/`ADDR=`.
 - Parked in `park/`: `nv_vplay_sel.cc` (`FUN_08206160`), `nv_vplay_find.cc`
-  (`FUN_08207440`) and `nv_vplay_span.cc` (`FUN_08209340`) (path loop register allocation), `nv_vplay_attr.cc`
-  (0x82079a0/0x8207a00: `tst/movt/tst/movt` bool),
+  (`FUN_08207440`) and `nv_vplay_span.cc` (`FUN_08209340`) (path loop register allocation),
   `nv_vplay_load.cc` (`FUN_08209080`: `this+0x33c` kept live), `nv_vplay_spans.cc` (0x8209500/0x8209680: hoisted
   `s - base`). SjLj ctors and seven large functions are left in asm.
 
