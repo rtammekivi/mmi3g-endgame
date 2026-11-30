@@ -192,6 +192,7 @@
 08067868 src/PSSBSSProcess/sDataAccess_Common_EvntCB.c
 08069660 src/PSSBSSProcess/DataAccess_HandleVCardParser.c
 08069fd4 src/PSSBSSProcess/DataAccess_PDIParser_DeInit.c
+0806aef8 src/PSSBSSProcess/DataAccess_FreeBuf.c
 0806b0e8 src/PSSBSSProcess/sObjectAccess_Reset_CtrlCB.c
 0806b144 src/PSSBSSProcess/sObjectAccess_ObjectAccess_SysCallCB.c
 0806b18c src/PSSBSSProcess/ObjectAccess_Common_SysCallResp.c
@@ -457,6 +458,7 @@
 0808db6c src/PSSBSSProcess/sDeviceData_BssPbapAuthenticationRequired_EvntCB.c
 0808dc68 src/PSSBSSProcess/DeviceData_Authenticate_SysCallResp.c
 0808df48 src/PSSBSSProcess/sDeviceData_DownloadEx_SysCallCB.c
+08090298 src/PSSBSSProcess/DeviceData_ListSize.c
 08090f1c src/PSSBSSProcess/sSMS_PhoneEnums.c
 08090f94 src/PSSBSSProcess/sSMS_BoolToStr.c
 08090fd0 src/PSSBSSProcess/sSMS_DevPropInit.c
@@ -623,6 +625,7 @@
 080aeb68 src/PSSBSSProcess/rawlp_Close.c
 080aeb86 src/PSSBSSProcess/rawlp_Write.c
 080aeba8 src/PSSBSSProcess/rawlp_Receive.c
+080aec88 src/PSSBSSProcess/dproto_MemCompare.c
 080b1bb4 src/PSSBSSProcess/smlp_InitOps.c
 080b1bf8 src/PSSBSSProcess/smlp_SetMode.c
 080b1e18 src/PSSBSSProcess/smlp_FindEntry.c
@@ -644,6 +647,7 @@
 080b4488 src/PSSBSSProcess/Unidb_MapResult.c
 080b455c src/PSSBSSProcess/Unidb_Free.c
 080b4570 src/PSSBSSProcess/Unidb_GetDb.c
+080b460c src/PSSBSSProcess/Unidb_ErrCode.c
 080b4648 src/PSSBSSProcess/Unidb_exec.c
 080b4c08 src/PSSBSSProcess/Unidb_api.c
 080b4f0c src/PSSBSSProcess/DCtrl_GcfMsgMgr_Call_SendDataCB.c
@@ -773,6 +777,7 @@
 080c6020 src/PSSBSSProcess/smlc_DispatchCmd.c
 080c6094 src/PSSBSSProcess/smlc_FindTarget.c
 080c6fc8 src/PSSBSSProcess/wbxml_core.c
+080c75c0 src/PSSBSSProcess/wbxml_PopByte.c
 080c75f4 src/PSSBSSProcess/wbxml_bytes.c
 080c7988 src/PSSBSSProcess/wbxml_DecodeList.c
 080c7b14 src/PSSBSSProcess/wbxml_stack.c
@@ -2689,6 +2694,7 @@
 08185af8 src/PSSBSSProcess/Psc_UrcCmeError.c
 08185bb4 src/PSSBSSProcess/Psc_UrcCmsError.c
 08185c28 src/PSSBSSProcess/Psc_FrameWord5.c
+08185c48 src/PSSBSSProcess/Psc_ClearFrame.c
 08185c84 src/PSSBSSProcess/Psc_ResetState.c
 08185d00 src/PSSBSSProcess/Psc_ResetDone.c
 08185d8c src/PSSBSSProcess/Psc_FrameBuf.c
@@ -3465,6 +3471,7 @@
 081bbf6c src/PSSBSSProcess/BssPbap_GCF_CB_Connect.c
 081bc168 src/PSSBSSProcess/BssPbap_GCF_CB_Disconnect.c
 081bc368 src/PSSBSSProcess/BssPbap_ArgsInvalid.c
+081bc380 src/PSSBSSProcess/BssPbap_SessionInvalid.c
 081bc674 src/PSSBSSProcess/BssPbap_GCF_CB_Abort.c
 081bc810 src/PSSBSSProcess/BssPbap_GCF_CB_Read.c
 081bcc78 src/PSSBSSProcess/BssPbap_WT_CB_Open.c
