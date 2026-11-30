@@ -1291,6 +1291,12 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   the tail, where the original loads the `-1` call-site value and the `erase` and unlock addresses into r12, r13
   and r11 before the `erase` call; ours loads the unlock address after it. Ruled out: `*const` parameters, an
   iterator variable before or after the calls, `i` declared outside the loop; the lock must not be `throw()` here.
+- The class is `INvConnectionCacheFactory::CNvConnectionCache` (vtable 0x82c13ec), with `INvConnectionCache` as a
+  virtual primary base (vbase offset at -44, C2 takes the VTT): C2/C1 at 0x8273f20/0x8274060, an out-of-line
+  destructor (D2/D1/D0 at 0x82741a0..0x8274740), then three lookups by key (0x8274740..0x8274880). The unit's
+  static init (0x8273d80, `_GLOBAL__I` at 0x8275320) builds a global vector of 12-byte entries (0x8383448) and a
+  lock (0x8383454). Parked `park/conn_cache_ctor.cc` (C2/C1, first try): ours keeps `&v` in an extra frame slot
+  and stores the vector zeros before the vptrs.
 
 ## File read cache, queues, CRC (0x824a000 on)
 
