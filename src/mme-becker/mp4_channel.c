@@ -6,7 +6,7 @@ int MmfAllocateReadlist(struct mmf_readlist **out, struct mp4_mmf *filter, int n
 int MmfFreeReadlist(struct mmf_readlist *rl);
 int MmfAcquireReadList(struct mmf_readlist *rl, struct mp4_list **list);
 int MmfFreeMraPool(struct mmf_mra_pool *pool);
-int mp4_rate_input(struct mp4_channel *ch, struct mp4_format *fmt, int arg) __asm__("FUN_080ace80");
+int mp4_rate_input(struct mp4_channel *ch, struct mp4_format *fmt, int arg);
 
 int mp4_input_rate_format(struct mp4_channel *ch, struct mp4_format *fmt, int arg, int *cookie)
 {

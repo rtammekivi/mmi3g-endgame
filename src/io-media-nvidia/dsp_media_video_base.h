@@ -1,0 +1,86 @@
+#pragma interface
+struct INvRefCount {
+    virtual int AddRef() = 0;
+    virtual int Release() = 0;
+    virtual ~INvRefCount() {}
+};
+
+struct INvRefCountImpl : virtual INvRefCount {
+    unsigned m_ulRefCount;
+    int AddRef();
+    int Release();
+};
+
+struct CNvThread {
+    virtual ~CNvThread();
+    virtual void t0(), t1(), t2(), t3(), t4(), t5(), t6(), t7(), t8(), t9(), t10(), t11();
+    char pad[60];
+};
+
+struct INvAvSync {
+    struct ICallback {
+        virtual ~ICallback();
+        virtual void c0(), c1();
+    };
+};
+
+struct INvmBuffer;
+
+template <class T, unsigned N> struct CNvQueue {
+    struct ICallback {
+        virtual ~ICallback();
+        virtual void q0(), q1();
+    };
+};
+
+struct CMedia : CNvThread, INvAvSync::ICallback, CNvQueue<INvmBuffer *, 1>::ICallback {
+    ~CMedia();
+    virtual void m0(), m1(), m2(), m3(), m4(), m5(), m6(), m7(), m8(), m9(), m10(), m11(), m12(), m13(), m14(),
+        m15(), m16(), m17(), m18(), m19(), m20();
+    char pad[120];
+};
+
+struct INvVideo {
+    struct ICallback {
+        virtual ~ICallback();
+        virtual void v0(), v1();
+    };
+};
+
+struct CMediaVideoBase : INvRefCountImpl, CMedia, INvVideo::ICallback {
+    CMediaVideoBase();
+    ~CMediaVideoBase();
+    virtual void f0(), f1(), f2(), f3(), f4(), f5(), f6(), f7(), f8(), f9(), f10(), f11(), f12(), f13(), f14(),
+        f15(), f16(), f17(), f18(), f19(), f20(), f21(), f22(), f23();
+    char m_priv[0x97c - 0xcc];
+};
+
+struct INvProfiler {
+    virtual int Create(const char *name, int *id);
+    virtual int Destroy(int id);
+    virtual int SetCount(int id, int n);
+    virtual int SetName(int id, int i, const char *name);
+    virtual int Enable(int id, int on);
+};
+
+INvProfiler *nv_profiler() __asm__("FUN_080bde80");
+
+struct INvDspVideo {
+    virtual int d0();
+    virtual void Release();
+    virtual int d2();
+    virtual int Close();
+    virtual int d4();
+    virtual int Stop();
+};
+
+struct CDspMediaVideoBase : CMediaVideoBase {
+    std::string m_name;
+    std::string m_tag;
+    int m_a;
+    INvDspVideo *m_b;
+    INvProfiler *m_prof;
+    int m_id;
+    CDspMediaVideoBase(const char *name, const char *tag);
+    ~CDspMediaVideoBase();
+};

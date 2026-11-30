@@ -44,10 +44,10 @@ CHBMediaDriveCRC::CHBMediaDriveCRC(CRCTypes type)
 void CHBMediaDriveCRC::calcCRC(const CHBCRCLookupTable &table, const unsigned char *data, unsigned int size)
 {
     if (data != 0) {
-        unsigned int i = 0;
-        unsigned int crc = mCRC ^ mFinalXor;
         unsigned int index = 0;
-        while (size > i) {
+        unsigned int crc = mCRC;
+        crc ^= mFinalXor;
+        for (unsigned int i = index; size > i; i++) {
             if (mReflected == 1) {
                 index = crc & 0xff;
                 crc >>= 8;
@@ -58,7 +58,6 @@ void CHBMediaDriveCRC::calcCRC(const CHBCRCLookupTable &table, const unsigned ch
             }
             index ^= data[i];
             crc ^= table.getValue(index);
-            i++;
         }
         mCRC = (crc ^ mFinalXor) & (0xffffffff >> (32 - mWidth));
     }

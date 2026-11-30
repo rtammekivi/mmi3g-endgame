@@ -74,28 +74,9 @@ static inline int gw_failed(int r)
 }
 
 int gw_link_attach(gw_link *l, gw_dev *b, int arg) __asm__("FUN_082329e0");
-int gw_link_attach(gw_link *l, gw_dev *b, int arg)
-{
-    b->vt->reset(b);
-    b->vt->config(b, 1, 2, 0);
-    l->cache->vt->attach(l->cache, l->dev, 0);
-    return l->dev->vt->open(l->dev, 0x9c42, arg, 2);
-}
-
 int gw_link_close(gw_link *l) __asm__("FUN_08232be0");
 
 int gw_link_send(gw_link *l) __asm__("FUN_08232a40");
-int gw_link_send(gw_link *l)
-{
-    int n = l->buf->vt->size(l->buf);
-    if (l->dev->vt->wait_write(l->dev, 3000) < 0) {
-        gw_link_close(l);
-        return 0x8000000a;
-    }
-    gw_put_u32(l->w, n - 4, l->buf->vt->data(l->buf));
-    return l->dev->vt->write(l->dev, l->buf->vt->data(l->buf), &n, 0);
-}
-
 int gw_link_recv(gw_link *l) __asm__("FUN_08232ae0");
 int gw_link_recv(gw_link *l)
 {

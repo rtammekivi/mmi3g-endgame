@@ -37,7 +37,9 @@ Working notes for the iofs-pfs.so whole link (`PLAN.md`); the `linkso.py` proced
   r1,r2; add #124,r2` for `dev->d->t = NULL` in Disconnect, and picks `r4` for `dev->d` at `4914` (Connect) and
   `dev + 0xfc` at `49ec` (Disconnect). In Connect `48d6`, `dev->d->buf.alloc` is also loaded before `0x2000`. All 18
   other functions in `mtp_api.c` match `add #124,r1`. Local `d`/`t`, `do { ... } while (0)`, `static inline` helper,
-  and `-f*` flags were ruled out.
+  and `-f*` flags were ruled out, also as flags for the function alone (`ccsplice.py`): `-O2` (with and without
+  scheduling), `-fschedule-insns2`, `-fregmove`, `-frerun-cse-after-loop`, `-fexpensive-optimizations`,
+  `-fforce-mem`/`-fforce-addr`, `-fcse-follow-jumps`/`-skip-blocks` and `-g` leave Connect as far or farther off.
 
 ## pfs_mtp.c
 

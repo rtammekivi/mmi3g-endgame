@@ -4,11 +4,13 @@
 
 struct btl2p_ev;
 
+typedef int (*btl2p_cb)(void *ev, void *ctx);
+
 struct btl2p {
     struct dl dl;
     void (*event)(struct btl2p_ev *ev);
     int fc;
-    int (*cb)(void *ev, void *ctx);
+    void *cb;
     void *ctx;
     char pad18[0xa0 - 0x18];
     unsigned int state;
@@ -16,7 +18,12 @@ struct btl2p {
     int fa8;
     int *slot;
     unsigned short cid;
-    char padb2[0xc8 - 0xb2];
+    char padb2[2];
+    struct dl reg;
+    void (*seccb)(void *ev);
+    int secpsm;
+    unsigned char secflags;
+    char padc5[0xc8 - 0xc5];
     struct btl2p_tx {
         int f0;
         int f4;
@@ -45,8 +52,8 @@ struct btl2p_ev {
 
 struct btl2p_uev {
     int code;
-    int a;
-    int b;
+    void *a;
+    void *b;
 };
 
 extern struct btl2p_slot btl2p_slots[2] __asm__("d_083c176c");

@@ -50,3 +50,34 @@ long long FUN_0808cda0(struct http_h *h, void *buf, long long n)
     memcpy(buf, h->buf, n);
     return n;
 }
+
+long long FUN_0808cea0(struct http_h *h, char *buf, long long n)
+{
+    int done = 0;
+
+    if (h->pos < h->buflen) {
+        int len = h->buflen - h->pos;
+        if (len > n)
+            len = n;
+        memcpy(buf, h->buf + h->pos, len);
+        n -= len;
+        done = len;
+    }
+    if (h->size > 0 && h->pos + n > h->size)
+        n = h->size - h->pos;
+    if (n > 0) {
+        if (h->ringsize > 0)
+            done += FUN_0808c560(h, buf + done, n);
+        else
+            done += FUN_0808c220(buf + done, n, h->fd);
+    }
+    if (done > 0) {
+        h->pos += done;
+        if (h->buf && h->pos > h->buflen) {
+            free(h->buf);
+            h->buf = 0;
+            h->buflen = 0;
+        }
+    }
+    return done;
+}

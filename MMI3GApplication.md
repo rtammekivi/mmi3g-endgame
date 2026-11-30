@@ -14,6 +14,20 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   first `.ctors` entry), A2 is the allocator (`malloc`/`free`/`calloc`/`realloc`) up to
   0x805e960, B/C at 0x89f11d8 (zero fill), C/E at 0x93ca504. E is C++ library code with the last `.ctors`/`.dtors`
   entries and the `fdopen`/`fwide`/`pathfind_r` references, linked after libc (not identified yet).
+- No toolchain runtime is linked in besides the crt objects: libgcc helpers come from libc.so, `__cxa_*` from
+  libecpp-ne, and openQNX's `lib/c/startup/sh` is the later startup (`_preinit_array`, `__cxa_finalize`), not
+  6.3's. The rest is Harman-style code that calls Harman functions:
+  - the exported `operator new`/`delete` (0x807e414, 0x807e738-0x807e7b0) are 20-byte sibcalls into Harman's
+    allocator;
+  - A2 is `-O0` code (calls through `r8`, nop-padded to 32 bytes) around `pthread_once`;
+  - E is `-Os` frame-pointer code that calls the HB trace functions and `__get_errno_ptr`.
+- The local `memcmp`/`memcpy`/`memset`/`strlen`/`strcpy`/`strncpy` (0x8a68090-0x8a69388) are `-Os` frame-pointer C,
+  with word-at-a-time `strlen` (`0x7efefeff`/`0x81010100`), not QNX libc's. They belong to the browser's
+  `slim` runtime (`../browserlib/src/slim/noredist`), which is proprietary. The code around them works on
+  `{ptr, len}` strings with a character-class table. Its `.rodata` (0x9778000) holds the browser strings ("GIF89a",
+  "about:blank", "cache.fat", "data:", ";base64", "text/plain;charset=US-ASCII") and the digit alphabets for the hex
+  encoder at 0x8a67f5c. Its `memcpy`/`memset`/`memcmp` take signed lengths (`shad`, `cmp/gt`), unlike newlib's
+  generic ones.
 - The section spans of A1, A2 and C/E come from the code's references and only decide which unit a name is first
   seen in; the B/C `.rodata` (0x9728384) and `.data` (0x9a504f0) boundaries are the best splits of the references,
   not object starts. All `.bss` is in B.
@@ -335,20 +349,29 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   code, pulled in over several passes, so it links as four groups (jpeg1-4 in `layout/MMI3GApplication.link`).
   Source-level `memset`, `memcpy`, `malloc` and `free` go to local copies (`layout/MMI3GApplication.jpegsyms`, by
   `-D`); struct copies GCC turns into `memcpy` still call the import.
-- Harman-changed libjpeg, still asm (0x8bc98d0-0x8bca5f8): jerror's `error_exit` (no `exit`), `output_message`,
-  `emit_message` and `format_message` (empty), and jmemmgr's `alloc_small`, `alloc_large` and `jinit_memory_mgr`
-  (signed size checks); the rest of jmemmgr matches upstream but cannot link without them.
-- libpng 1.2.5 is parked in asm (read side 0x8beac60-0x8bf04xx, write side from 0x8c3e49c). Same flags as
-  libjpeg; `png_struct` (0x178 bytes) comes out exactly with `PNG_SETJMP_NOT_SUPPORTED` and `PNG_NO_` `READ_USER_TRANSFORM`,
-  `WRITE_USER_TRANSFORM`, `STDIO`, `READ_GAMMA`, `READ_BACKGROUND`, `WRITE_FLUSH`, `FLOATING_POINT_SUPPORTED`,
-  `READ_DITHER`, `WRITE_WEIGHTED_FILTER`, `READ_hIST`/`WRITE_hIST`, `READ_TEXT`/`WRITE_TEXT`, `READ_RGB_TO_GRAY`,
-  `ASSEMBLER_CODE`, and gAMA, cHRM, sRGB, pHYs, oFFs, pCAL, tIME off for read and write (the progressive reader
-  handles only IHDR, PLTE, IDAT, IEND, iCCP, sPLT, tRNS, bKGD, sCAL and unknown chunks). That config still has sBIT,
-  but the firmware's `png_info` (116 bytes, `trans` at 0x28) has no `sig_bit` while `png_struct` keeps it (`trans`
-  at 0xf8, `background` at 0xe2). Upstream png.h (1.2.5 to 1.2.8) cannot do both, and sBIT off does not compile
-  (pngrtran reads `png_ptr->sig_bit` under `PNG_READ_SHIFT_SUPPORTED`), so Harman's png.h was changed. With
-  `sig_bit` dropped from `png_info` by hand (diagnosis only), 122 functions match; `png_set_tRNS` and its
-  neighbours still swap r11/r12 under every flag set tried (`-Os`/`-O2`, with and without `-fno-regmove`, `-m4`).
-- MD5 (transform 0x8a74c64, Init 0x8a755f4, Update 0x8a7562c, Final 0x8a75714) is parked: not the RFC 1321 code but
-  Colin Plumb's public-domain `MD5Init`/`MD5Update`/`MD5Final` shape. Init matches with
-  `ctx->bits[0] = ctx->bits[1] = 0;`; Update and Final differ in structure under the libjpeg and HMI flags.
+- `jpeg-6b.patch` carries Harman's jerror and jmemmgr changes: `error_exit` without `exit`, `output_message` without
+  `fprintf`, empty `emit_message` and `format_message`; jmemmgr with no `JPEGMEM` getenv and `size_t` as `long` (the
+  size checks and pool arithmetic are signed).
+- libpng 1.2.5 links in C as two groups, png1 (read side, archive order png, pngerror, pngget, pngmem, pngpread,
+  pngread, pngrio, pngrtran, pngrutil, pngset, pngtrans) and png2 (write side: pngwio, pngwrite, pngwtran,
+  pngwutil), with the libjpeg flags and `-D` symbols. Upstream png.h, the 2004 security patch
+  (`libpng-1.2.5-all-patches.txt`) and Harman's `libpng-1.2.5.patch`; `NULL` is `((void *)0)`
+  (`png_handle_as_unknown`'s `&&` folds to an `or`). `WRITE_FLUSH` stays on: its fields fill `png_struct` to 0x178.
+  The strings go through `tools/mergestr.py` (the original's ld merged them across both groups, suffixes included)
+  and `ZLIB_VERSION` and `png_get_libpng_ver`'s "1.2.5" point at the earlier asm copies `d_0977e46c` and
+  `d_09779134` (`tools/extstr.py`). The patch drops `png_read_init`, `png_read_init_2`, `png_write_init` and
+  `png_write_init_2`: their strings ("1.0.6 or earlier", the struct-too-small errors) are nowhere in the firmware,
+  while `_3`'s are. Struct copies GCC turns into `memcpy` (`png_sig_cmp`, `png_write_sig`) call the import,
+  source-level calls the local copy.
+- `png_handle_sCAL` (0x8beefdc) is parked (`layout/MMI3GApplication.park`, spliced into pngrutil): its
+  duplicate-chunk `png_crc_finish` tail jumps into the function's final `png_free` sibcall epilogue, ours keeps a
+  separate 20-byte epilogue (`-fno-schedule-insns2`, `-fno-optimize-sibling-calls`, `-fno-crossjumping`,
+  `-fno-gcse`, `-fno-if-conversion2` all worse).
+- libpng calls a second zlib 1.2.3 (pngz1-5 in `layout/MMI3GApplication.link`): the same fetched source under the
+  libjpeg flags and `-D` symbols, `-DNOBYFOUR`, strings merged. Its globals get a `pngz_` prefix so they don't clash
+  with the first copy. zutil stays asm: in the firmware its `z_errmsg` strings run "file error" to "incompatible
+  version" and then "need dictionary", "stream end", while our cc1 and ld keep source order. `zcalloc`/`zcfree`
+  (MY_ZCALLOC) are Harman's, in `zlib/zcalloc.c`: `malloc` plus `memset` after an overflow check.
+- MD5 (`src/MMI3GApplication/md5/md5.c`, split per function) is in C except `MD5Transform` (0x8a74c64, 2448 bytes),
+  which stays asm: Plumb's `MD5STEP(f, w, x, y, z, in[i] + K, s)` gives 2568 bytes (the firmware adds F, w, in[i], K
+  in that order) and RFC 1321's `a += F + x + ac` order 2512; neither schedules the same.

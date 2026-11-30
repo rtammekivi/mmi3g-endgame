@@ -1,0 +1,15 @@
+080622c0 libstdc++-v3/libsupc++/eh_alloc.cc .data=08072cc0 .bss=08093884 .gcc_except_table=0807248c
+08062640 libstdc++-v3/libsupc++/eh_personality.cc .rodata=080709ec .gcc_except_table=080724ac
+08063500 libstdc++-v3/libsupc++/eh_terminate.cc .gcc_except_table=080724cc
+08063700 libstdc++-v3/libsupc++/eh_unex_handler.cc .data=08072ccc
+08063700 libstdc++-v3/libsupc++/eh_throw.cc .rodata=080709f4
+080638c0 libstdc++-v3/libsupc++/pure.cc .rodata=08070a04
+08063900 libstdc++-v3/libsupc++/tinfo.cc .gnu.linkonce.d._ZTVSt9type_info=08072cd0 .gnu.linkonce.d._ZTISt9type_info=08072cf0 .gnu.linkonce.r._ZTSSt9type_info=08070a20 .gnu.linkonce.d._ZTVSt8bad_cast=08072cf8 .gnu.linkonce.d._ZTISt8bad_cast=08072d0c .gnu.linkonce.r._ZTSSt8bad_cast=08070a30 .gnu.linkonce.d._ZTVSt10bad_typeid=08072d18 .gnu.linkonce.d._ZTISt10bad_typeid=08072d2c .gnu.linkonce.r._ZTSSt10bad_typeid=08070a3c .gnu.linkonce.d._ZTVN10__cxxabiv117__class_type_infoE=08072d38 .gnu.linkonce.d._ZTIN10__cxxabiv117__class_type_infoE=08072d64 .gnu.linkonce.r._ZTSN10__cxxabiv117__class_type_infoE=08070a4c .gnu.linkonce.d._ZTVN10__cxxabiv120__si_class_type_infoE=08072d70 .gnu.linkonce.d._ZTIN10__cxxabiv120__si_class_type_infoE=08072d9c .gnu.linkonce.r._ZTSN10__cxxabiv120__si_class_type_infoE=08070a70 .gnu.linkonce.d._ZTVN10__cxxabiv121__vmi_class_type_infoE=08072da8 .gnu.linkonce.d._ZTIN10__cxxabiv121__vmi_class_type_infoE=08072dd4 .gnu.linkonce.r._ZTSN10__cxxabiv121__vmi_class_type_infoE=08070a98
+08064a80 libstdc++-v3/libsupc++/eh_catch.cc .rodata=08070ac0 .gcc_except_table=080724dc
+08064d00 libstdc++-v3/libsupc++/eh_exception.cc -L_ZNSt9exceptionD0Ev -L_ZNSt9exceptionD1Ev -L_ZNSt9exceptionD2Ev -L_ZNKSt9exception4whatEv .gnu.linkonce.d._ZTVSt13bad_exception=08072dfc .gnu.linkonce.d._ZTISt13bad_exception=08072e10 .gnu.linkonce.r._ZTSSt13bad_exception=08070ad0
+08064ec0 libstdc++-v3/libsupc++/eh_globals.cc .data=08072e1c .bss=08097888 .gcc_except_table=080724ec
+080652a0 libstdc++-v3/libsupc++/eh_term_handler.cc .data=08072e30
+080652a0 libstdc++-v3/libsupc++/vterminate.cc .data=08072e34 .bss=08097894 .rodata=08070ae4 .gcc_except_table=0807250c
+08065540 libiberty/cp-demangle.c .rodata=08070b7c .data.rel.ro=08072588
+0806af40 libstdc++-v3/libsupc++/eh_type.cc
+0806af80 gcc/unwind-sjlj.c .data=08072e38 .bss=08097898

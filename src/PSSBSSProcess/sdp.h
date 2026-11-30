@@ -4,7 +4,9 @@
 #include "dlist.h"
 
 struct bt_sdpConn {
-    char pad0[0x44];
+    char pad0[8];
+    unsigned char *buf;
+    char pad0c[0x44 - 0xc];
     int used;
     char pad48[0x50 - 0x48];
     unsigned short cid;
@@ -12,7 +14,8 @@ struct bt_sdpConn {
     char pad54[0x5f - 0x54];
     unsigned char cont;
     unsigned char busy;
-    char pad61[0xe4 - 0x61];
+    char pad61[0x69 - 0x61];
+    unsigned char data[0xe4 - 0x69];
 };
 
 struct bt_sdpReq;

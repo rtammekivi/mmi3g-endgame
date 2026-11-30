@@ -12,8 +12,9 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   `__do_global_dtors_aux` in `.text`, `__dso_handle` and `p.0` at the start of `.data`, `__FRAME_END__` as the
   only `.eh_frame` word.
 - Link line: `crti crt1 crtbegin A libasound B libsocket B2 libaoi libmmedia C libstdc++ libm D libc E crtend crtn`.
-  D is libgcc's unwinder (`__set_fpscr` from 0x8294fa0), E QNX libc's static slog code (0x8295c20, `/dev/slog` at the
-  end of `.rodata`, `_slogfd` at 0x837a6cc). The `.dynstr` blocks only bound the other splits; the unit boundaries
+  D is libgcc: `__set_fpscr` (0x8294fa0, asm), `__lshrdi3`, `__ashldi3`, `__floatdisf` and the SjLj unwinder from
+  `$GCC_3_3_QNX_SRC` (`-libgcc` in the cobjects line, shim headers in `src/io-media-nvidia/libgcc`). E is QNX libc's
+  static slog (0x8295c20, `$QNX_SLOG/slog.c`, `-nopad`: `/dev/slog` ends `.rodata` unpadded). The `.dynstr` blocks only bound the other splits; the unit boundaries
   are guesses inside them: A/B in (0x804a314, 0x804b654), now 0x804a978; B/B2 in (0x808cc78, 0x80924e0], now
   0x808cda0; B2/C in (0x80924e0, 0x80f615c], now 0x80f5d20. Move them to real object starts when the C there is
   known. All data stays in B.
@@ -45,7 +46,8 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   LSDA order follows text order only loosely, so the `@SOCKET`/`@LIBS*` markers in `layout/io-media-nvidia.link` sit at
   the section start for `.gcc_except_table`; a marker past an object's LSDA leaves the asm data uncut and the
   image grows by the LSDA size. An object whose last LSDA ends unaligned needs `-nopad`, or gas pads
-  `.gcc_except_table` over the next LSDA's first byte.
+  `.gcc_except_table` over the next LSDA's first byte. `-nopad` pads kept linkonce sections to 32 bytes only in
+  `-gcc=q3.3` objects; stock `-O0` linkonce functions are packed (`cplayer_list.cc`).
 - SjLj at `-O0` (`FUN_08059164`, `FUN_0805d66c`, stock 3.3.5 `-O0 -fomit-frame-pointer`) matches without register
   trouble; the work is getting the call-site stores (`mov #N` to the function context) right. They come only before
   calls that may throw, so a call with no store in front is nothrow. g++ 3.3 makes libc functions nothrow by name
@@ -73,16 +75,11 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
 
 ## Parked
 
-- `FUN_08046180` (mediafs info poll, `src/io-media-nvidia/park/mediafs_poll.c`): identical but for one register. The
-  original keeps `(attr >> 2) & 1` in r10 and loads `sub.flags` before `attr`; `|=`, `x = x | y`, `y | x`, a bitfield
-  source or destination and a local `sub` pointer all compute it in r0 after the load.
-- `FUN_08049240` (mediafs attach input, `src/io-media-nvidia/park/mediafs_attach_input.c`): identical but for one
-  move. The original copies the `mfs_tick` result into r9 (`mov r0,r9`) before comparing it with -1; a variable for it,
-  `rc = tick; if (rc != -1) rc = signal;` and an inline helper around both calls all either drop the copy or take an
-  extra callee-saved register.
 - `FUN_0804a080` (mediafs set parameter, `src/io-media-nvidia/park/mediafs_set_param.c`): register allocation. The
   original spills `name`, the counter `i` and `&p->count` to the stack and keeps `value` in r13; ours keeps `i` in a
   register and spills `value`. A `volatile` counter lands at the wrong slot; declaration order does not help.
+  The original also reloads the `memcmp`/`strlen` addresses per call and keeps `i` in a frame byte (`mov.b
+  @(r0,r14)` with r0 = 4), so seven values compete for six call-saved registers there.
 - `FUN_0806525c`, `FUN_08065324` (discplayer DVD audio/subpicture attribute getters) and `FUN_080653ea` (language
   setter, starts 2-aligned so it shares their object), `src/io-media-nvidia/park/discplayer_dvd_attr.cc`: all but the
   title-count read in `case 5`. The original loads `d` into r7 before `d->title`, adds `0x56e` after the multiply
@@ -105,86 +102,51 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   register allocation. The original keeps `p = &msg->h` in r0, the data pointer in r8 and `data + p->b` straight in
   r5, and sums `(a + 8) + b`; every order of the `p`/`data`/`value` locals, `(char *)(p + 1)` and `sizeof + p->a +
   p->b` against `p->b + (a + 8)` gives the data pointer r0 and the sum `(b + 8) + a`. The `ops` stack argument is
-  loaded at entry into r9, which `struct dev_ops *f = ops;` reproduces.
-- `FUN_0807a580` (io-media dcmd lookup, `src/io-media-nvidia/park/dcmd_lookup.c`): registers and layout match;
-  the two `io_log(mod, 3, fmt, x)` failures cross-jump the wrong way round. The original keeps the invalid-dcmd
-  call and sends the not-null-terminated one into it (`bra 0x807a5c8`); `goto fail` from both, an if/else chain
-  ending in one `return 0`, and `do { ... break; } while (0)` (adds loop weight, wrong registers) all redirect the
-  first call into the second.
-- `FUN_08079780` and `FUN_08079e60` (graph devctl metadata get/set, 0x2a0 and 0x130 byte frames with UTF-8
-  conversion of 16 string slots): not tried yet.
+  loaded at entry into r9, which `struct dev_ops *f = ops;` reproduces. A local for `p->a` or for `p->a + sizeof *p`, the sum built
+  in two statements and `(len -= ...) != p->b` don't change the sum order.
+- `FUN_08079780` (graph devctl metadata get, `src/io-media-nvidia/park/graph_md_get.c`, goes at the start of
+  `graph_devctl_misc.c`): matches up to the string-length loop. The frame is one struct (header, wide strings,
+  `iov[49]`, lengths, UTF-8 pointers) and the spill slots follow the declaration order `f, d, name, h, buf, k, total,
+  mask`; `t->max` is read once into a local, the iov slot is `(char *)&md + k * sizeof *io + 88` (`&md.iov[k]` and
+  `md.iov + k` build `k * 8 + 88` and index off fp) and the mask test shifts `(unsigned)*mask`. Left: the original
+  hoists `&strs` (slot 0x290, read for `s - strs[i]`) and `&lens` (0x294, for the `lens[i]` store) and rebuilds `fp
+  + 0x220` in r11 for the `strs[i]` stores; ours hoists the split base `fp + 0x1fc` (stores at `+ 36`) and `&strs`,
+  builds `&lens` in place, and swaps `n` and the store base (r12/r11). Pointer locals for `strs`/`lens` after `mask`
+  add a third slot; `*(strs + i)`, a separate `s` store, `int i` and moving the `memset` don't help.
 - `FUN_0807ada0` (reader reply, iov gather over the read block chain, `src/io-media-nvidia/park/reader_reply.c`):
-  same blocks and branches, registers permuted from the start (`rcvid` r12 for r13, the block r6 for r4, the
-  hoisted `-8` r11 for r12). Two `mov #0` in the inner loop (`iov->len = 0` and `off = 0` in r0 and r5) suggest
-  `off` has its own mode, but `unsigned short off`, a second inline list insert per branch, and locals for the
-  list unlink all spill the iov array (frame 0x84).
-- `FUN_0807b2e0` (io_unblock, `src/io-media-nvidia/park/io_unblock.c`): identical but for `ctp` (r10 for r11) and
-  the `_RESMGR_NOREPLY` result (r11 for r10) swapping call-saved registers. Operand order of the rcvid compare,
-  `unsigned`/`register`/cast on the result and an extra `ctp` copy change nothing.
-- `FUN_0807c0e0` (main, `src/io-media-nvidia/park/main.c`): identical but for the server address 0x08380808. The
-  original loads it once into r8 for `mm_server_init` and reads `dpp` as `@(r0,r8)`; ours loads it straight into
-  r4 and rematerialises it for `dpp`. A `srv` local (plain, `register`, set before `parse_options` or inside the
-  call), `server.dpp`, an absolute address and a `d_08380800` struct holding `got_signal`, the stats flag and the
-  server change nothing or make it worse.
-- `FUN_0807f480` (XML name check, `src/io-media-nvidia/park/xml_name.c`): the original's `while` loop is rotated,
-  with the exit test (`n == 0 || --n`, then `*++s`) copied above the loop and the `_Ctype` and `0x232` loads hoisted
-  between; ours keeps one test at the bottom behind a `bra`. `!n || --n`, a `for`, `> 0`, a `char` local, an
-  `unsigned` length and a hand-rotated `if (...) do { } while (...)` (rethreaded into a mid-loop entry) don't help.
-- `FUN_0807fa40` (XML PI node, `src/io-media-nvidia/park/xml_pi.c`) and `FUN_0807fb00` (XML text node,
-  `src/io-media-nvidia/park/xml_add_text.c`): both keep each `mbuf_append` result in a call-saved register
-  (`mov r0,r9`) that nothing reads, and that register is the dead string parameter's. Ours drops the copy and
-  shares the `mbuf_append` address across the two calls (PI), or swaps the parent and string registers (text).
-  `r = ...; if (r == -1)`, `return r` after the free (CSE turns it into `-1`), and a live `r` chained through both
-  appends don't bring the copy back.
-- `FUN_080802c0` (XML info loader, `src/io-media-nvidia/park/xml_info.c`): QNX's `alloca` (`(s + 3 & ~3) <
-  __stackavail() ? __builtin_alloca(s) : 0`) on `strlen(dir) + 20`. Ours loads the `strlen` address before the
-  argument and doesn't align the label of the `0` arm to 32 bytes (barrier_align), so everything after is 32
-  bytes off. `__stackavail() > ...` fixes the alignment but evaluates `__stackavail` first; casts don't help.
+  6 lines off, all in the relink. The registers match with the unlink through `pv`/`nx` locals, `q->first` read
+  directly in the `b == 0` branch (a third `q` reference lifts it over `rcvid` and the hoisted `-8`), `b->used`
+  read and written directly in the other, and `off = 0` at the end of the inner block walk (first, it shares the
+  `iov->len = 0` register). Left: the `b == 0` branch stores `first->prev` and `*head = rd` itself where the original
+  jumps into the other branch's `first->prev` store and a shared `*head` store. `*head = rd` in both branches or
+  after them drops a `b` reference and reallocates `b`/`iov`; the whole relink in both branches is worse.
 - `FUN_08081ae0` (UTF-16/32 text byte swap, `src/io-media-nvidia/park/mm_text_swap.c`): identical but for the
   original also saving r13, which nothing uses. The unused 8-byte frame is the `tmp[8]` array. Moving `d`/`p` to
   function scope, a `tmp[4]` plus an unused `int`, and the swap flag in `fcc` itself (that makes it `movt`) don't
   add r13.
-- `FUN_08083160` (queue filter setup, `src/io-media-nvidia/park/mmf_add_queue.c`): identical but for
-  cross-jumping. The original has the attach and output-channel error logs both jump into the input-channel log's
-  `mov #2,r5; jsr`. Ours merges the attach log into the output log's call instead, and the output log keeps its
-  own. Gotos to a shared `fail:` and a nested `if (ch) { if/else if/else } else` give the same result.
-- `FUN_080835a0` (charconvert controller init, `src/io-media-nvidia/park/charconvert_init.c`): register allocation.
-  The original loads the addresses of the `d_0838098c`/`d_08380990` hook pointers into r8 before each `dlsym` call
-  and keeps the dll handle in r12, the node in r11 and the path in r10. Ours stores through r1 after the call and is
-  one call-saved register short. Moving the success path before the log, `||` chains, separate assignment and test,
-  and `goto` all give the same allocation.
-- `FUN_08083b40` (int set collect, `src/io-media-nvidia/park/intset_collect.c`, 2.95 `-O2`): identical but for the
-  array (r9 in the original) and the count (r10) swapping registers. The order of the local declarations, plain
-  assignments instead of initialisers, `int n`, `v[n] = val; n++`, `n % 4`, `sizeof *v`, and `for (;;)` or
-  `while (!next())` loops change nothing.
+  A union endian probe (`u.i = 1; native = u.c[0] == 1`) drops the frame; `*(int *)tmp = 1` and `n = len / 4`
+  temps don't add r13 either.
 - `FUN_08083f20` (event route build, called from `MmFinalizeGraph`, `src/io-media-nvidia/park/event_routes.c`, 2.95
   `-O2`): same instructions, but call-saved registers rotated (graph r10, event r12, inner index r13, buffer cursor
   r11 in the original; ours r11, r13, r10, r12) and the spilled `i * 28` offset and `first` flag swap their slots
   (12 and 20). Declaring `cnt`/`first` last fixes the `cnt` slot. An explicit `*p++` cursor, a combined `continue`
   test and a local copy of `g` make it worse. The 6.5.0 `iomedia/events.h` has only event payloads, no graph layout.
-- `FUN_08084800` (event graph filter removal, `src/io-media-nvidia/park/ev_graph_remove.c`, 2.95 `-O2`): identical
-  but for the filter index (`ev_id_index`, r9 in the original) and the node index (`ev_node_index`, r10) swapping
-  registers. Declaration order, initialisers, a comma expression for both calls and nesting the body under
-  `if (i >= 0)` don't change it. The event loop needs `j++` at the top of the body to match.
-- `MmIterateChannels` (`src/io-media-nvidia/park/mm_channel_iterate.c`): cross-jumping. The original sends the
-  `type == 1` arm into the `type == 2` arm's `jsr AoGetInterface`; ours keeps both calls. `else return 0`,
-  `else ops = 0`, `goto none`, a `switch`, a ternary between the two calls and a `void *` result don't merge them.
-- `MmReleaseChannel` (`src/io-media-nvidia/park/mm_channel_release.c`): the two arms aren't textually alike in the
-  original. The output arm reuses `ch + 0x43c` (r9) to clear `buf` after the free call and recomputes it only for the
-  flags. The input arm recomputes it into r3 for both, and only its last `free` jumps into the output arm's call.
-  Ours writes both arms the same and merges more of them.
+  A shared `nomem:` return (also for the `alloca` check), `||` for the two allocations or the two `continue` tests,
+  and `== 0` tests don't rotate the registers. `do { } while (0)` wrappers (one to three deep) around any run of the
+  top-level statements leave at least 46 of the 78 differing lines.
 - `MmSetInputPosition` (`src/io-media-nvidia/park/mm_set_input_position.c`): identical but for the `a` argument
   (r11 in the original) and the found `MediaSetInputPosition` interface (r13) swapping registers. Declaration order,
   assignments instead of initialisers, `flt = (void *)(sp = 0)` and flipping the final `sp == 0` test don't change it.
+  Ours has `sp` at 7 references (loop-weighted) against `a` at 4, so `sp` wins; `if (sp)` around the final call,
+  `continue`, a copy of `a` or of `sp` don't change the counts enough. Neither do block-local temps for the call
+  results, `goto out`, testing `sp` before the `flt` store, `register` on `a` or `sp`, or an early `return 0`.
+  An `if (r) { AoLog(...); return r; } return 0;` tail and a filter local in either loop don't either.
 - `FUN_08085500` (format negotiation between two channels' ops, two 0x460-byte format structs on the frame,
   `src/io-media-nvidia/park/mm_format_negotiate.c`): register allocation. The original keeps the inner iterator's
   frame offset `0x8c0` in r12 and adds r14 at each call, and spills `sops` (frame 0x8dc). A plain `&diter` gives
   `sops` the register and a 0x8d8 frame. `int *dp = &diter` in the outer loop gets the frame and spills right but
   holds the full address. Assignment and declaration order, loop forms, `memcpy` and a one-element array don't help.
-- `FUN_080887a0` (default media allocator release, `src/io-media-nvidia/park/mm_alloc_release.c`): ours keeps
-  `&a->mutex` in its own register and saves r11; the original recomputes `a + 8`/`a + 16` each time. It also has a
-  stray `tst r1,r1` in the delay slot after `a->used = e->next`. Loading `b->desc` before the lock, if/else and goto
-  forms, a dead test and `(char *)a + 8` don't help; reloading `a` before signal/unlock adds loads.
+  `ref`, `fmt` and `diter` in one frame struct (with `siter` inside or apart) don't keep the bare `0x8c0` either.
 - `FUN_08088960` (AOI config loader, `src/io-media-nvidia/park/aoi_load.c`, 2.95 `-O1`; `-O2` turns the first loop
   into a pointer walk): the original indexes the static table with the spilled `ret` slot (`mov.l @(4,r14),r0;
   mov.l @(r0,r1),r4`) where ours folds it to `@r1`, and reloads `strcmp` at each call where ours keeps it in a
@@ -193,51 +155,38 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
 - WMS (2.95 `-O2`): a shared `goto fail` vs an inline `return <err>;` per error block changes loop-invariant and CSE
   register choices, not only block layout; error-first blocks with their own unlock let cross-jumping merge arms the
   way the original does (`wms_stop.c`, `wms_set_resource.c`, `wms_poller.c`, `wms_wait_event.c`).
+  The first table read uses `ret`'s slot because CSE found `ret`'s pseudo holding the same 0 as the index.
 - `FUN_0808ace0` (cdda open, `src/io-media-nvidia/park/cdda_open.c`): identical but for the trailing-`/` strip loop.
   The original copies the hoisted `strrchr` address with `mov r11,r9` at the loop top and calls `jsr @r9` in the
   loop and after it; ours calls `jsr @r11`. `for (;;)`/`break`, if/else in the loop, a scoped loop variable, a
-  comma, `(strrchr)(...)` and storing `p[1]` don't help.
-- `FUN_0808c2c0` (HTTP URL parser, `src/io-media-nvidia/park/http_parse_url.c`): register-normalized identical; the
-  `"//"` literal and `strstr` swap r12/r9. `if (p) p += 2; else p = buf;` fixes the registers but hoists the `add #2`
-  above the branch. A temp for the `strstr` result, ternary and goto forms, the comma loop rewritten, casts and
-  declaration order don't help.
-- `FUN_0808cea0` (HTTP streamer read, `src/io-media-nvidia/park/http_streamer_read.c`): register-normalized only the
-  prologue move order differs. The original has `done` r10, `h` r11, `buf` r12; ours `h`, `buf`, `done` in r10-r12.
-  Locals for pos/buflen, `done` set in an else, temps for `done` or the call result, `register`, `buf += done`,
-  `&buf[done]`, casts, swapped threaded branches and a ternary don't help.
-- `FUN_0808d760` (tmpfile streamer read loop, `src/io-media-nvidia/park/tmpfile_read.c`): register-normalized
-  identical; `total` and `o` swap r10/r11. Declaration order, a separate `total = 0`, a copy of `o`, `unsigned
-  total` and goto forms of the AoLog tail don't help.
-- `FUN_0808d9a0` (tmpfile streamer seek, `src/io-media-nvidia/park/tmpfile_seek.c`): the original keeps `whence` in
-  r3, loads the `lseek` address before the argument moves, tests the flags with `mov #5,r1; and r1,r2` (ours `and
-  #5,r0`) and copies the result into r5:r6. Other flag tests, one return, an int result and a `whence` copy don't
-  help; bitfields force a long load.
-- `FUN_0808f060` (stream reader seek, `src/io-media-nvidia/park/stream_reader_seek.c`): instructions match; `a`/`b`
-  (r10/r11 in the original) and `pos` (r12/r13) swap. An unused r7 parameter, `pos` as two ints, a `pos` copy,
-  declaration or assignment order, `register`, `o->ch` in the call and `+ 0` on the arguments don't help.
+  comma, `(strrchr)(...)` and storing `p[1]` don't help. The copy means the post-loop call already shared the loop's
+  address pseudo when loop.c hoisted it; a hand-rotated `if (...) do { } while (...)` or plain `while` with the call
+  before it reallocate everything, and `goto` loops (no loop notes) stop the hoisting.
+  A `strrchr` function-pointer local (set before the loop or in its condition, with or without a second copy),
+  `for (p = strrchr(...); ...; p = strrchr(...))` and `!p[1]` don't add the copy.
 - `FUN_0808b920` (CDDA read loop with retries, `src/io-media-nvidia/park/cdda_streamer_read.c`): the original keeps
   `lba` in r13 and spills `nsectors` to @16; ours spills `lba` and keeps `nsectors` in r12, a 48 vs 44 byte frame.
-  `mtx`/`cam` locals, `register`, declaration order and forms of the min don't help.
-- `FUN_0808bea0` (CDDA stream info, `src/io-media-nvidia/park/cdda_info.c`): the original builds the fourcc
-  `0x43000000 | (68 << 16) | (68 << 8) | 'P'` at run time from `mov #68` in each branch; ours folds it. A `'D'`
-  local, an inline `mk4cc`, a statement expression, a `long long` cast and `+` all fold or hoist the 68.
+  `mtx`/`cam` locals, `register`, declaration order and forms of the min don't help. By `-dl`, `nsectors` (15 refs
+  over 391 insns) outranks `trk` (6/110) and `lba` (5/114); splitting the range test, an early `count == 0` return
+  and other spellings of the halving and the min don't change that.
 - `FUN_0808f6a0`, `FUN_0808f780` (MPEG audio header bitrate/rate and frame length,
   `src/io-media-nvidia/park/mpa_header.c`): register allocation in the first ~15 instructions. The original computes
   `b & 6` as `mov #6,r1; and b,r1` and in `0808f6a0` copies `rate` into r8 and keeps `m25` in r5; ours uses `and
   #6,r0`. `(unsigned char)h[0]`, a `b = h[1]` local, declaration order, `&&`, other lsf spellings, `int b` and
   post-increment pointers don't help.
+  The original's `rate` lives in r8 and `m25` takes r5 after `rate` is copied out; ours keeps `rate` in r5 and puts
+  `m25` in r8. Moving `lsf` ahead of `layer`, a later `idx`, a `rate` copy and `sr >>= m25 ? 2 : 1` don't swap them.
 - `FUN_0808f5c0` (UTF-16 to UTF-8, `src/io-media-nvidia/park/utf16_utf8.c`): `*(short *)&c` and `src[0] |
   (unsigned short)(src[1] << 8)` fix the address-taken code unit and byte swap, but ours hoists the `0xf800`/
   `0xf000`/`0xfc0` masks out of the loop where the original reloads them, and the original keeps -6 in r8 (copy in
   r10) and -12 in r11. A union and `u` suffixes or casts on the masks don't help.
+  `do { } while (0)` around the swap, the three-byte store or the whole body, indexed `dst[n]` stores, and `unsigned
+  short t` don't stop the hoisting either; loop.c's cost test needs a longer loop body or a shorter mask lifetime.
 - `FUN_08090600` (recursive MPEG frame sync search, `src/io-media-nvidia/park/mpa_frame_sync.c`): loop strength
   reduction. The original keeps only `p` and `p + 1` as induction registers and reads `p[2]`/`p[3]` off `p`; ours
   also makes `p + 2`/`p + 3` induction variables, spills one (frame 76 vs 68) and shifts every register. A `p++`
   pointer, `&buf[i]` and a static inline header parse don't help.
-- `FUN_08096380` (buffer descriptor table set, `src/io-media-nvidia/park/buf_desc_set.c`): the original hoists the
-  `mov r6,r0` for `and #127,r0` into the first block and reads the stacked `short` as `mov #8,r1; add r14,r1; mov.w
-  @r1,r2`; ours uses `mov.w @(r0,r14)` and copies after the branch. A switch with case -1 first fixes the block
-  order; or-order, a `tp` local anywhere, `unsigned`/`register`/`volatile` and `-gcc=q2.95` don't help.
+  `b2`/`b3` locals for the header bytes, `buf[i + 2]` and `(p + 1)[2]` don't change the induction variables.
 - NEDL/NV q3.3 C++ that matched (`nedl_thread.cc`, `nedl_capture_*.cc`, `nv_capture_stats.cc`): the notifier test
   as a local `nedl_notifier *n = &self->ntf; if (n->obj && n->id != -1) n->obj->vt->notify(n->obj, n->id, 4);`;
   vtable calls through C function-pointer vtables, not `virtual`; callees declared `int` even when the result is
@@ -306,14 +255,23 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
 - Video decoder classes (`nv_codec_ops.cc`, `mpgdec_set_time.cc`) share a priv block at 0x97c: name, codec string,
   res, sink 0x988, notify, id, and for WMV buf 0x994 and len 0x998. A mutex tcf hides 0x40 after each trace tcf.
   The this-adjust and vcall thunks after 0x80d3d60 and 0x80d4980 need the real hierarchy with virtual bases.
-- `FUN_080d4ce0` (MPEG configure, `src/io-media-nvidia/park/mpgdec_configure.cc`): `m` and `r` swap r9/r10; the
-  interlace `switch` needs explicit cases 0, 1 and default. Declaration moves, locals, early return, an
-  always_inline member and real virtuals don't help.
-- `FUN_080d6800` (WMA configure, `src/io-media-nvidia/park/wmadec_configure.cc`): with `__restrict__` short
-  copies as in `lpcmdec_configure.cc` (x8 plain, x14 through a restrict destination, then x12 through restrict
-  source and destination) two lines are left: the x8 store comes before the x12 load in the original. The 96
-  restrict/plain/order combinations of the three copies, a restrict `int *` for x8 and the 120 orders of the
-  other five stores were tried.
+- MPEG configure (`mpgdec_configure.cc`): the interlace `switch` needs explicit cases 0, 1 and default, and the sink
+  test `__builtin_expect(p->sink != 0, 0)`, which puts `m` in r9 ahead of `r`.
+- The parked entries from here to the end of this section also went through a greedy search, up to four steps of
+  one change each: `__builtin_expect(..., 0/1)` on each `if`/`while` condition and on each `&&`/`||` operand,
+  `T *const` on each pointer parameter, and one of `-fno-regmove`, `-fno-gcse`, `-f[no-]strict-aliasing`,
+  `-fno-cse-skip-blocks`, `-fno-cse-follow-jumps`, `-fno-rerun-cse-after-loop`, `-fno-if-conversion`,
+  `-fno-crossjumping`, `-fno-reorder-blocks`, `-fno-rename-registers`, `-fno-optimize-sibling-calls`,
+  `-fno-loop-optimize`, `-fno-force-mem` or `-fno-schedule-insns2`. Partial gains, in differing lines: CSS open
+  `-fno-gcse` plus expect 0 on the `Open` failure (117 to 46), ASF index build expect 0 on `!entries` (82 to 56), DVD
+  sector read expect 1 on the `Command` failure (90 to 53), H.264 SetParam expect 1 on `!dec` plus `-fno-regmove`
+  (97 to 64), AVI index seek `-fno-loop-optimize` (120 to 72), source G seek expect 0 on `!s->x328` (296 to 206),
+  avcC builder expect 1 on the last `if (err)` (37 to 25), reader read-prev expect 1 on `*flags & 1` (149 to 116),
+  MPA find end expect 0 on `s->dur < s->hdr.x1c` (74 to 67), MPA start `*const s` (14 to 10), ASF ReadStream
+  `*const o` (20 to 16), region check expect 1 on the final test (15 to 13).
+- WMA configure (`wmadec_configure.cc`): `__restrict__` short copies as in `lpcmdec_configure.cc` (x8 plain, x14
+  through a restrict destination, then x12 through restrict source and destination), with `x8` in an anonymous
+  union so its store comes before the x12 load.
 - NV ctors (`media_video_base.cc`, `nv_enc.cc`): write stores in natural member order (the scheduler moves the last
   one first), as direct members rather than sub-structs; type pointer fields as pointers, not `int`; put the main
   path first in if/else so regrename sees blocks in source order.
@@ -321,7 +279,8 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   nv_pes_parser.cc`): `9a0` is 2 instructions off (zero for the stack `id` from r1, ours r2; `mov r0,r4` vs
   `exts.b`); `b00` is normalized-identical with valid/pts and len/pos swapped. A stack `char` local comes from taking
   its address (`(void)&id` or an inline taking `const char &`); the tables are `pes_sub_ids=0x082ad4ac` and
-  `pes_sub_skips=0x082ad4b0`. Char signedness, mask forms, loop and valid forms don't help.
+  `pes_sub_skips=0x082ad4b0`. Char signedness, mask forms, loop and valid forms don't help; an `int c` drops the
+  `exts.b` but masks with `0xf8` instead of `-8` (20 lines), `c &= ~7` / `(char)0xf8` forms stay at 6-12.
 - `FUN_080dd780` (video stop and restart, `src/io-media-nvidia/park/nv_video_restart.cc`): `-fno-regmove` fixes
   this/priv in r9/r8; left are the result held in r1 (`mov r0,r1`/`mov r1,r0`) and the priv base built as `mov.w
   ...,r8; add r4,r8` (ours `mov r4,r8; add r0,r8`). `int r = 0` forms, declaration order, inlining, NV_FAILED and
@@ -330,6 +289,11 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
 - `FUN_080ddc00` (video configure, `src/io-media-nvidia/park/nv_video_configure.cc`): flow decoded, ~400 lines off.
   The original copies 0x8c bytes through `__movstr_i4_even` (0x0804506c) where a q3.3 struct assignment gives
   `__movstr_i4_odd`; probably a memcpy-like call.
+- `FUN_080dcca0`/`FUN_080dcee0` (`CMediaVideoBase` C2/C1, `src/io-media-nvidia/park/media_video_base_ctor.cc`; its
+  D2/D1/D0 match in `media_video_base_dtor.cc`): LSDA identical, 23 lines each. After the `NvVReq` ctor the
+  original holds `0x93c` in r4 and `this + 0x93c` in r5 around `nv_render_signal()`, ours the other way round, and
+  the assert strings in the landing pad follow. Body or initializer stores, a struct with an inline ctor for
+  0x960-0x96c, `void *` types and the usual `-fno-*` flags don't help.
 - Mangled names the C++ calls or emits (base ctors like `_ZN7CThreadC2EPKcii`, vtables) don't resolve through
   `asmtree-syms` in build.sh: alias them to layout names with `__asm__(".set _ZN7CThreadC2EPKcii, FUN_08166c80")`
   (`enc_audio_source_queue.cc`). Constructors that only match as real C++ are written out of class, `X::X() :
@@ -342,8 +306,13 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   CBuffersFixed::ICallback (+204)` in `media_audio_base.h`; the SBC C2/C1 (`nv_sbc_dsp_ctor.cc`) match with
   dummy virtuals for the group sizes (22, 35, 4, 4, 5, 3). LPCM (`nv_lpcm_dsp_ctor.cc`) has the same groups plus a
   PES parser member at 0x7b4 (ctor `FUN_080dc920`), whose landing pad calls the base D2 `FUN_0818d420`: declaring
-  `~CDspMediaAudioBase()` in the header gives it. The other decoders' C2/C1 pairs from 0x80d6600 to 0x80daba0 call
-  the same base constructor (0x818c6a0) and should go the same way; not tried.
+  `~CDspMediaAudioBase()` in the header gives it. The other decoders (`nv_<codec>_dsp_*.cc`) go the same way.
+  Their destructors are implicit: D1, D0 and their thunks are linkonce copies at the end of each unit, built from a
+  file that constructs the class through an inline constructor and keeps only those sections. A method the class
+  overrides from `CMedia` (the data handler, `CMedia` slot 22) adds its `_ZThn8_` thunk after D0's; it has a primary
+  slot of `CMediaAudioBase` (6, `m8` in the header), so it is declared there, not appended in the derived class.
+  `CMediaAudioBase`'s own D0 and D1 (inline, D0 first) and `CEncodeAudioBase`'s are built the same way from a file
+  that defines the class without `#pragma interface`, one cobjects line each.
   The base C2/C1 (`nv_dsp_audio_base_ctor.cc`, 0x818c6a0/0x818cd80) need the bases' real destructors for the
   landing pad, in `dsp_media_audio_base.h`: `CMediaAudioBase` has an inline `~CMediaAudioBase() {}` (an implicit
   one is called out of line and the call-site numbers start at 6 instead of 11) over `CBuffersFixed` at 0x73c and
@@ -353,10 +322,8 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   0x82b8c84).
 - The declaration order of member-pointer locals (`nv_adec_get_info.cc`: `m`, `t`, `p`) picks which of two
   scratch registers gets each address temporary, even when the locals are used in another order.
-- `FUN_080e2c80` (vdev configure, `src/io-media-nvidia/park/nv_vdev_configure.cc`): as member `NvVdev::configure`
-  with `goto fail`, normalized-identical but for 4 prologue lines: the original copies `this` to r9 then r10 and adds
-  64 to r10; ours puts `this + 64` in r9. Free-function forms, locals, casts, an inline `reset()`, `void` release
-  and regmove/schedule/gcse/rename flags don't help.
+- Vdev configure (`nv_vdev_configure.cc`): member `NvVdev::configure` with `goto fail`; the success test
+  `__builtin_expect(r != 0, 1)` puts `this` in r9 and `this + 64` in r10.
 - `-fno-regmove` also fixes an early `sts.l pr` (`nv_buf_queue.cc`, `nv_ctl_stop.cc`).
 - NV source C++ (`nv_stream_src*.cc`, `nv_src_*.cc`): the `mov #-31; shld; tst` error test needs NV_FAILED on every
   test in the function, the first too (`__builtin_expect(NV_FAILED(r), 1)` on early returns), since combine folds
@@ -389,9 +356,8 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   `T **`; `if (t != A) { if (__builtin_expect(t != B, 0)) return err; v = ...; } else v = ...;` gives an out-of-line
   block plus shared store; merging conditions into one `||` gives a shared `mov #0,r0` exit.
 - `FUN_080e9260` (TS open/probe, `src/io-media-nvidia/park/nv_ts_open.cc`): flow decoded, ~490 lines off; the original
-  puts the first `open()` success path out of line and hoists `-31` into r9. `FUN_080e95c0` (TS seek,
-  `nv_ts_seek.cc`): 63 normalized lines; `this` in r14 and the `FUN_080e9c60` address rematerialised in the PCR loop
-  where ours hoists it and spills `this`. `FUN_080e97e0` (TS process, `nv_ts_process.cc`): a member with host inlines
+  puts the first `open()` success path out of line and hoists `-31` into r9. TS seek (`nv_ts_seek.cc`) needs
+  `-fno-strict-aliasing` and `__builtin_expect(pos < s->i.first, 1)`. `FUN_080e97e0` (TS process, `nv_ts_process.cc`): a member with host inlines
   and a `{ Fail(r); goto out; }` per site is 19 raw lines off: the original loads demux after rp/rlen before `parse`.
   `-fno-strict-aliasing` fixes that but breaks the NvPtr release order.
 - `FUN_080ebb60` (PS trick-play process, `src/io-media-nvidia/park/nv_ps_src_process.cc`): blocks match; the original
@@ -440,7 +406,8 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   0x338, stream ids 0x340/0x344, packet size 0x350, `NvAsfIndex {ull interval; unsigned count; unsigned *entries}` at
   0x578. No `-fno-strict-aliasing`; `ctl->done` returns `void`; `.set __lshrdi3, FUN_08294fc0`. Parked in
   `src/io-media-nvidia/park/`: `FUN_08101320` (put, `nv_asf_src_put.cc`): the original copies stack arg `out` to its
-  own frame slot and uses `movt` for the release zero; `FUN_08101640` (build index, `nv_asf_src_build_index.cc`): the
+  own frame slot and uses `movt` for the release zero (`NvPtr<NvBuf> *const out` and `__builtin_expect(..., 1)` on
+  `p->key` in the first two tests bring it from 133 to 19 lines); `FUN_08101640` (build index, `nv_asf_src_build_index.cc`): the
   id loads into r1 then r6, sharing the final `mov #0,r1`; `FUN_08101780` (`NvAsfIndex::build`,
   `nv_asf_index_build.cc`): call-saved registers only (base r11:r12, d r13, this r14). `FUN_08100f60` (325 lines)
   not tried.
@@ -497,26 +464,26 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   `FUN_08119640` (ReadStream, `nv_asf_parser_stream.cc`): r12/r13 swap in the time-offset loop and `&o->ecc_data`
   copied before `add #96`. `FUN_08117980` (Object, 2282 lines), `FUN_08118cc0` (Payload), `FUN_0811dc40` not tried.
   The LE field reader `Get(p, v, n)` needs `n` as a parameter (`cmp/hs`) and `__attribute__((always_inline))` on a
-  separate declaration once used three or more times. libgcc helpers are `.set` aliases (`__ashldi3, FUN_08295020`),
-  not asmtree-syms.
-  Object parsers parked in `src/io-media-nvidia/park/`, all a few instructions off: `FUN_0811aec0`
-  (`nv_asf_codec_name.cc`, this/o swap r8/r9), `FUN_0811b040` (`nv_asf_content_desc.cc`, `add #80` in place vs a
-  copy), `FUN_0811b2a0` (`nv_asf_ext_content.cc`, `this` in r9 vs r10), `FUN_0811b6c0`/`FUN_0811b860`
-  (`nv_asf_bitrate.cc`, an inline u16 read into a stack local and argument order before `ReadAStr`).
-  Same shapes: `FUN_0811c6a0`, `FUN_0811ca20` (`nv_asf_guid_name*.cc`, r8/r9 swap; `-fno-regmove` fixes it but breaks
-  the u16 loop), `FUN_0811c8a0` (`nv_asf_priorities.cc`, `mov #2,r0` order, set before scheduling). `-fno-regmove`
-  fixes objects whose original computes a field address afresh for the last call (`nv_asf_obj_bytes.cc`).
+  separate declaration once used three or more times. libgcc helpers are called by their own names.
+  Object parsers whose original copies the object pointer before the last field `add` take it as `T *const o`
+  (`nv_asf_codec_name.cc`, `nv_asf_content_desc.cc`, `nv_asf_guid_name*.cc`); extended content
+  (`nv_asf_ext_content.cc`) has `__builtin_expect(r == 1, 0)` on its first test. The template reader inlined by
+  `Read(T &)` takes the size first, `NvRead(sizeof(T), cur, v)`: with the size last the `mov #2,r0` of a u16 read
+  into a stack local comes after `&v` (`nv_asf_priorities.cc`, `nv_asf_bitrate.cc`; the matched object parsers give
+  the same code either way); the object after the bitrate one also takes `*const o`. `-fno-regmove` fixes objects whose original computes a field address afresh for the last call
+  (`nv_asf_obj_bytes.cc`).
   `FUN_0811be40` (1076 lines) not tried.
   Reader helpers parked: `FUN_0811fc20` (skip, `nv_asf_parser_skip.cc`): seek result copied to r7 in the original;
-  `FUN_0811fce0` (`nv_asf_parser_readvar.cc`): Need argument scheduling; `FUN_0811fe60`, `FUN_081201e0`
+  `FUN_0811fce0` (`nv_asf_parser_readvar.cc`): Need argument scheduling, the original sets r6 before r4 (`this->`,
+  `r` declared up front, an assignment in the `if`, the size-first reader don't help); `FUN_0811fe60`, `FUN_081201e0`
   (`nv_asf_parser_wchars.cc`, `nv_asf_parser_wstr.cc`): `mov #2,r0`/`mov r15,r4` order in the inlined u16 read;
   `FUN_08120020` (`nv_asf_parser_qwords.cc`): renamed registers. `NvAStr::p` must be `const char *` so it doesn't alias
   `cur`.
 - NV ES demux (`NvEsDmx`, `nv_es_*.cc`): `NvEsInfo` (88 bytes) at 0, name 0x58, need_hdr 0x70, mode 0x84, per-stream
   obj 0x90, rate 0xa0 (float), type 0xa8 (5 = closed), eos 0xc0, pos 0xd0. `Reset()` needs `throw()` or the ctor gets
   SjLj. `FUN_081211a0` (Read, `src/io-media-nvidia/park/nv_es_demux_read.cc`): `p`/`this + 64` swap r8/r9.
-  `FUN_08121da0` (seek, `park/nv_es_seek.cc`): the original spills `d` and keeps the counter in r14;
-  `FUN_08122080` (MP4 track select, `park/mp4_select_tracks.cc`): `count` pointer in r12 vs r14.
+  Seek (`nv_es_seek.cc`) takes `NvEsDemux *const d`; MP4 track select (`mp4_select_tracks.cc`) has
+  `__builtin_expect(mp4_track_count(f, &n) != 0, 0)`.
 - CNvMpegPsParser (vtable 0x82b2378, `nv_mpeg_ps_parser_*.cc`, `nv_ps_parser_*.cc`): sink at 0x190, state 0x198, input
   buffer 0x1a0 (0x800), 64-bit times 0x9bc-0xa04, video streams 0xae8 (8 x 32), audio 0xbe8 (28 each). Parked, best
   drafts in `src/io-media-nvidia/park/nv_mpeg_ps_parser.cc` and `park/nv_ps_parser.cc`: `FUN_08122780` (Init: `cur_off`
@@ -532,8 +499,8 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   original's `NV_SUCCEEDED(r)` after some calls is `not; mov #-31; shld; tst` where every spelling tried gives
   `not; cmp/pz`: parked `FUN_08128560` (find, `park/nv_ps_stream_find.cc`), `FUN_08129bc0` (MPEG-2 PES header,
   `park/nv_ps_stream_mpeg2_header.cc`). Also parked: `FUN_08128c40` (system header, shared 0x8000000a/0x80000013
-  exits), `FUN_081297e0` (ReadPts, `out`/`p[4]` swap r10/r11), `FUN_08129900` (MPEG-1 header, ~290 lines: `b == 0xff`
-  becomes a signed compare).
+  exits), `FUN_08129900` (MPEG-1 header, ~290 lines: `b == 0xff` becomes a signed compare). ReadPts
+  (`nv_ps_stream_pts.cc`) has `__builtin_expect(..., 0)` on the first marker-bit test.
 - CNvH264dec (`nv_h264dec_*.cc`, vtable d_082b29cc; bases at 0, thread +4, interface +68): owner 72, decoder 76,
   event 80, free queue 88, message queue 92, params[11] 0x8c, flushing 184. `__builtin_memset` on params gives the
   alternating zero stores; queue instances want `q->buf[q->wr] = *v; q->wr++;`. `FUN_0812ad20` (SetParam,
@@ -546,14 +513,17 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   form, `||` gives movt/or; `-fno-strict-aliasing` for load-before-store order. Parked: `FUN_0812d2c0`
   (`park/mp4_track_add_udta.cc`): the original's `!a && !b` is `movt; movt; and; tst`, ours folds it;
   `FUN_0812d5c0` (`park/mp4_track_map_time.cc`): `out`/`time` registers swapped by the duplicated `*out` store;
-  `FUN_08130e40` (`park/mp4_open.cc`): a/b parameter registers swapped. A hidden tail call at 0x8130de0 sits at the end
+  `FUN_08130e40` (`park/mp4_open.cc`): a/b parameter registers swapped and their argument copies in the other order
+  (C instead of C++, a copy of `b`, `*const a`, `register` and declaration order don't help; neither do the
+  scheduling, regmove, gcse and rename flags or the other compilers). `FUN_08130960` has the same swap after the
+  same `init(0)` call, so one cause likely fixes both. A hidden tail call at 0x8130de0 sits at the end
   of `FUN_08130b80.S`.
   The library (0x812c000-0x8130900) and the plain-C reader/file layer above it need `-fno-optimize-sibling-calls`
   (no sibcalls in the original) and often `-fno-strict-aliasing`. Parked: `FUN_08130960` (avc1 check,
   `park/mp4_stream_info.cc`, argument registers swapped), `FUN_08130b80` (audio info, same file: fresh zero on the
   "neither" path), `FUN_0812ea20`/`FUN_0812ebc0` (`park/mp4_rd_fill.cc`: compare operand order and 64-bit maths
-  scheduling; `r->smp = 0` store order), `FUN_0812f080` (`park/mp4_rd_read_prev.cc`: duplicated `*flags` reload),
-  `FUN_0812f480` (`park/mp4_file_close.cc`: renamed registers). Hidden 0x8130de0 is a sibcall and needs its own object.
+  scheduling; `r->smp = 0` store order), `FUN_0812f080` (`park/mp4_rd_read_prev.cc`: duplicated `*flags` reload).
+  Hidden 0x8130de0 is a sibcall and needs its own object.
   From 0x8133700 on (lists, handles, descriptors) the library does sibcall: no `-fno-optimize-sibling-calls`; a
   tag range checked with `if` before a switch keeps a sibcall a GNU case range would merge. `FUN_08134180` (IOD
   createFromInputStream, `park/mp4_iod_read.cc`): self/is swap r8/r9 and the original's duplicated loop-bottom test.
@@ -568,7 +538,10 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   Subclass fields loaded before the `bytes_written`/`size` store need strict aliasing and a type outside `u32`'s alias
   set (`long`); reads keep stream order under strict aliasing with the stream ptr as `u32`. Parked:
   `FUN_08138320`/`FUN_08138ba0` (ftyp/bpcc reads, `park/mp4_ftyp_read.cc`, `park/mp4_j2k_bpcc_read.cc`: `sub` vs
-  bytes_read store in the unrotated loop; upstream `while` loops rotate), `FUN_08138920` (bpcc create, `park/mp4_j2k_bpcc_create.cc`: one store swap).
+  bytes_read store in the unrotated loop, the `sub` outranks the store through its edge to the back-edge jump;
+  upstream `while` loops rotate, and in ftyp moving `items++`, splitting the subtraction, `GET32(list[items++])`
+  and `int` casts don't help). bpcc create (`mp4_j2k_bpcc_create.cc`) has `count` in an anonymous union, which orders its
+  `1` store behind `bits[0] = 0`.
   A flat atom struct (base fields copied in, not `: Mp4Atom`) keeps `bytes_read` apart from subclass fields even under
   `-fno-strict-aliasing`. Harman changes: dref
   read replaces non-`url ` entries with a url atom; urn destroy frees only +108; co64 calcSize omits the +4.
@@ -577,7 +550,8 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   fields from 112, samr `damr` @148), and their reads scan for "esds"/"damr" by sliding an 8-byte `char` buffer with
   memmove. Values packed or converted before a bounds check (avcC packed bytes, elst `media_time`/`media_rate`) are
   computed into locals first. Parked: `FUN_0813b160` (elst calcSize, `park/mp4_edit_list_size.c`: every register one
-  higher).
+  higher, from the `self + 64` base on; strict aliasing on and the rename/regmove/schedule flags don't help, and the
+  upstream shape with `err = MP4NoErr`, `entrySize += 4` and an inline entry count is worse).
   Upstream is github.com/MPEGGroup/isobmff `IsoLib/libisomediafile/src` (history starts 2012; the firmware base is
   older, with unsigned `u64`). Starting from the upstream function verbatim (statement order, locals like
   `val`/`sval`, per-branch checks, `BAIL` placement) matched elst getTimeAndRate/read, ctts getOffsetForSampleNumber,
@@ -625,7 +599,13 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
 - `FUN_080baa60` (`basic_string<unsigned short>::assign(const ushort *, n)`, `src/io-media-nvidia/park/
   ustr_assign_buf.c`): an inline `is_shared` fixes block order; the original keeps `s->p` in r4 and stores the
   terminator as `mov r11,r0; mov.w r5,@(r0,r4)`, ours keeps it in r0 and adds `mov r0,r4` before the copies.
-  Terminator forms, copy/move wrappers, by-reference compares and iterator wrappers don't help.
+  Terminator forms, copy/move wrappers, by-reference compares and iterator wrappers don't help;
+  `-fno-strict-aliasing` keeps `s->p` in r4 (8 lines) but reloads it after the length store. An explicit
+  instantiation of the real 3.3 `assign` calls `char_traits` copy/move out of line, where the original has them
+  inlined; a union around `ustr::p` equals `-fno-strict-aliasing` (8 lines), and caching `s->p` in a local
+  for the length and terminator stores goes back to 30. Under strict aliasing the gcse-merged `s->p` pseudo (not
+  `REG_POINTER`) takes half the index cost of `p[n]` and prefers R0; integer-cast or swapped terminator addresses
+  don't change that, and a pointer local reassigned after each copy fixes the tail but splits the head (26).
 - q3.3 C standing in for libstdc++ templates: route by-reference arguments (iterators, `std::min`, `char_traits`
   characters) through their address in an inline (`T *const *r = &p; return *r;`, `*umin(&t, &n)`) to keep
   C++'s stack temporaries, late CSE and sibcalls; wrap `size()` in an inline; give stack-argument loads room to
@@ -648,9 +628,7 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   source order (zero words 4, 0, 8, then cdb[0], [8], [2], [3], [4], [5], [7]); ours hoists cdb[2] and cdb[7].
   `= {0x28}`, `__builtin_memset`, a pointer alias, casts, signed lba, `-fno-schedule-insns`, no
   `-frename-registers` and stock 3.3 don't help.
-- `FUN_080c9920` (CSS authentication, `src/io-media-nvidia/park/dvd_auth_title.cc`): `&d->css` for the key2 call is
-  computed later in ours, and at the bus key call ours does `add #8,r8` in place where the original copies to r7
-  first. A pointer local (which fixed `9aa0`), char-array keys and a member function don't help.
+- CSS authentication (`dvd_auth_title.cc`) takes `DvdDrive *const d`.
 - `FUN_080c9000` (DVD READ DISC KEY, `src/io-media-nvidia/park/dvd_disc_key.cc`): around `memset(buf, 0, 0x804)`
   the original loads 0xad into r8 before the call, shifts `agid << 6` after it and zeroes the cdb @8, @0, @4; ours
   shifts first and loads 0xad after. cdb store orders, `= {0}`/`{0xad}`, builtin and library memset, an `op` local,
@@ -754,8 +732,9 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   `FUN_0814e580`, `FUN_0814fde0` (large), `FUN_0814f060` (same duplicated block as `FUN_0814ef40`), `FUN_0814f680`
   (same `clrt; movt` as `FUN_0814fa60`), `FUN_0814f320` (not tried).
 - Parked in `park/`: `FUN_0814dc40` (`nvma_vmix_render.cc`: register allocation),
-  `FUN_0814dfa0` (`nvma_chan_request.cc`: zero high word stored first, error-block registers), `FUN_0814eea0`
-  (`nvma_vid_free.cc`: `mov r15,r5` duplicated per branch), `FUN_0814ef40` (`nvma_heap_alloc.cc`: heap-caps block
+  `FUN_0814dfa0` (`nvma_chan_request.cc`: zero high word stored first, error-block registers; the original's two
+  zeros (r2, r4) need the `long long` store, as `int` pairs or a union CSE them into one; all 120 store orders get
+  to 14 lines at best (`chan`, `x10`, then the rest)), `FUN_0814ef40` (`nvma_heap_alloc.cc`: heap-caps block
   duplicated for `id == 1`), `FUN_0814f5c0` (`nvma_surf_free.cc`:
   callee-saved permutation), `FUN_0814fa60` (`nvma_rm_heap_create.cc`: a constant-false compare emitted as
   `clrt; movt`).
@@ -832,7 +811,8 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   microsecond clock and CNvSpyRequestListenerThread state setters. CNvThreading vtable slots from 14: TimerCreate,
   TimerDestroy, ThreadCreate, ThreadPriorityGet, ThreadPrioritySet, ThreadDestroy, ThreadGetCurrent, GetTimeMs,
   ThreadGetId. `IsSucceeded` must be a `static inline bool` (a macro folds to cmp/pz). first.sh/ms.sh only find free
-  functions defined at line start, so methods are written as labelled free functions. Parked: `FUN_08167fa0`/`FUN_081680e0` (`park/nv_cthread_start.cc`: registry vcall setup).
+  functions defined at line start, so methods are written as labelled free functions. The thread registry's
+  `Register`/`Unregister` return `int` (their call addresses sit in r0).
 - Parked: `FUN_08163fc0`
   (`park/nv_timer_thread.cc`: rename-register choices), `FUN_081608c0` (`park/nvma_ring_term.cc`: unused 4-byte frame,
   fill and busy loops left unrotated).
@@ -894,12 +874,24 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
 ## Marshal strings, refcounted buffers, GUID and AES (0x817e640 on)
 
 - Most of this range is SjLj and stays in asm; non-SjLj neighbours that share their `.S` (accessors 0x817f0c0..0x817f2a0,
-  thunks 0x817fa40/0x817fbe0/0x817fcc0, toupper 0x8180f00) go with them. A ushort thunk needs `volatile unsigned short
+  thunks 0x817fa40/0x817fbe0/0x817fcc0) go with them. A ushort thunk needs `volatile unsigned short
   t = v;` for its spill; the GUID ctor needs `d4[8] __attribute__((aligned(4)))` cleared by `__builtin_memset`.
 - In asm: the NVIDIA Rijndael (key setup `FUN_08183e60`, encrypt `FUN_08184300`, decrypt `FUN_08184f80`), a modified
   rijndael-alg-fst v3.0 with FULL_UNROLL: u32 S-box at 0x83751c4, Te at 0x83755c4, Td from 0x83769c4, decryption
   tables built lazily into bss 0x83823f8 behind the flag at 0x83779ec, rounds at this+0x204, keys at this+4/+0x104,
   byte-wise output. Neither FreeBSD's nor OpenBSD's copy matches as is.
+
+## Bit streams over memory and files (0x8181100 on)
+
+- `FsVal` (vtable 0x82b836c: readers, bit getters and skips in slots 2-13, `SetVal` 18) with `FsMem` (0x82b8310,
+  `nv_fs_mem.cc`) and `FsFile` (0x82b82b8, `nv_fs_file*.cc`, dtors in `nv_strm_buf_dtor.cc`) on top. The `throw(int)`
+  readers each have a `cmp/eq #-1` landing pad (`__cxa_call_unexpected`); their LSDAs stay in asm through `-lsda=`.
+  `FsFile`'s base init only matches with `const int order` set by a mem-initializer, `FsMem`'s only with a plain
+  assignment. Left in asm: `FsFile::Seek` 0x8182c00, the base and `FsMem` D1/D0 at 0x8183000..0x8183060, and the
+  catch-block user 0x8180140..0x8180a80.
+- Parked in `park/`: `nv_fs_bits_get_b.cc` (0x8181a20: after the refill `b`/`avail` in r1/r11 instead of r11/r1;
+  block order, `__builtin_expect`, temporaries and `*const` don't move them), `nv_fs_file_advance.cc` (0x8182ea0:
+  the `got = 0` store and the `&pos` spill swap places).
 
 ## stdio file, byte-order stream and STL helpers (0x81725e0 on)
 
@@ -911,10 +903,14 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   `.set`, not asmtree-syms.
 - Parked in `park/`: `nv_file_stdio_read.cc` (`FUN_08172780` read loop, `FUN_08172880` write, hidden getter 0x8172940:
   the original copies stack arg `got` to a new slot and doesn't jump-thread the inlined set_mode result),
-  `nv_file_stream.cc` (rd_u16/u24/u32/u64 0x8173260..0x8173400: `long long` count stored high word first; rd_f32,
-  rd_str (one `mov #-31` hoisted), rd_line, wr_u16/u32 (vtable load before the swap), wr_u64 (r14 vs r13), wr_line),
+  `nv_file_stream.cc` (rd_u24/u32/u64 0x81732e0..0x8173400: `long long` count stored high word first, which rd_u16
+  gets from a `union { long long v; int w[2]; }` set low word first under strict aliasing; rd_f32, rd_line (rename ticks; rd_str's `while` with the call in the condition is worse), wr_u32
+  (vtable load before the swap), wr_u64 (r14 vs r13)). Try strict aliasing first on the rest: wr_u16 and wr_line
+  only needed that.
   `nv_fk_pair_ok/first/second.cc` (`FUN_08175f80`/`FUN_081762c0`/`FUN_08176600`: r2 vs r1/r0 around `not`; pair_ok
-  re-materialises the `>= 0` as 0/1).
+  re-materialises the `>= 0` as 0/1: `int x = r >= 0; if (x) x = 1; *ok = x;` gives the shape with x in r0 (12
+  lines), `*ok = x; if (x) *ok = 1;` 8; `?:`, `!= 0`, `!!`, bool locals and bool-returning inlines drop the
+  re-test (6) or use `cmp/pz; movt` (12-14)).
 - The listener notify (`if (listener && id != -1) listener->notify(id, ev)`) loads id into r2 and copies it to r0
   for `cmp/eq #-1` because `notify` returns `int`: its call address takes r0 (`nv_fk_player_src_*.cc`). The
   same holds for any `mov.l @(r0,rN),r2; mov r2,r0; cmp/eq #-1,r0` before a virtual call through r0.
@@ -924,7 +920,8 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
 ## NVTI audio callbacks, CNvAtapiQnx and byte I/O (0x817b000 on)
 
 - `CNvAtapiQnx` Open/Close only match as real member functions. Parked in `park/`: `nvti_atapi_ctor.cc` (`FUN_0817c280`,
-  virtual base + VTT: `vtt[1]` load and ref/fd store placement; real virtual inheritance with decoded
+  virtual base + VTT: `vtt[1]` load and ref/fd store placement; `vtt[1]` read into a local after the `r->vt` store
+  gives the original's load order under `-fno-strict-aliasing` but renames every register (16 lines); real virtual inheritance with decoded
   `INvRefCount`/`CNvRefCountImpl` likely needed), `nvti_atapi_command.cc` (`FUN_0817ca80`, devctlv CAM pass-through:
   the original shares sp+64 for the iov array and `sense[12]`), `nvti_atapi_wakeup.cc` (`FUN_0817d260`, same shape),
   `nvti_atapi_disable.cc` (`FUN_0817cf20`: `retry` at sp+16 and 0 held in r13),
@@ -932,13 +929,14 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
 
 ## Device forwarders and DVD video info (0x8187e00 on)
 
-- Almost every function here is SjLj with a stack trace scope `{tracer, code, ctx}` from this+0x117c (ctor calls
-  `tracer->vf4(ctx, 25)` if `tracer && ctx != -1`). `FUN_0818a3e0` (`park/nv_dev_trace_scope.cc`) matches in shape and
-  call-site stores, but q3.3 schedules the function-context setup differently (original: Register into r0, then LSDA,
-  landing pad, personality) and has the ctx r2/r0 copy. QNX 6.3.0's gcc 3.3.1 cc1plus (run in the VM) gives the same
-  code as q3.3 for this and for the r2/r0 listener case (`park/nv_fk_player_src_b.cc`), so neither is a compiler
-  version difference. Hidden `return 0` functions at 0x8188140, 0x8188960 and
-  0x818b360 wait for their SjLj neighbours.
+- Almost every function here is SjLj with a stack trace scope `{tracer, code, ctx}` from this+0x117c that logs the
+  method id on entry and exit code 39 (`nv_dev_fwd.h`). The tracer's `Log` returns `int` (the ctx r2/r0 copy and the
+  context setup order follow from it), the device parameter is `fo_dev *const` and an error return the original
+  keeps inline is `__builtin_expect(r < 0, 1)`. The forwarders are in `nv_dev_fwd<id>.cc`, one source per run of
+  matched neighbours; the hidden `return 0` functions at 0x8188140 and 0x818b360 are in them, 0x8188960 waits for its
+  SjLj neighbours.
+- `FUN_0818b4c0` (id 37, `iface->get(a, &v)`, `*out = v`): the original keeps the result in a frame slot (88-byte frame),
+  ours returns through r1 (84); `park/nv_dev_fwd37.cc`.
 - Parked: `FUN_0818bac0`/`FUN_0818bce0` (`park/nv_dvd_vinfo.cc`, DVD video attributes: `mode` and the `v_format` address
   swap r11/r12, and the size-3 height else-branch doesn't share the `mov #0,r1` tail). The hidden a_coding switch at
   0x818bee0 (labelled `FUN_0818bee4`) is `fo_acoding` in that file and needs a matched 0x818bce0.
@@ -948,9 +946,14 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
 - `out/fp_lsda.py SRC.cc ADDR` compares an object's LSDA with the firmware. A SjLj lock ctor/dtor without `throw()`
   gets the call-site -1 stores; a notify-scope `Notify` must return `int`. Parked in `park/`: `nvdec_base_close.cc`
   (`FUN_0818f320`: string rep in r8, length r7), `nvdec_base2_close.cc` (`FUN_08192080` same; `FUN_08192280` tail
-  materialises `err >> 31` with `shld` + `tst`; `FUN_081923c0` sink load order), `nv_spu_scope_open.cc` (SjLj `FUN_08193160`/`FUN_08193360`/`FUN_081934c0`, LSDAs from
-  0x837cff8: scheduling and r1/r3 renames), `nv_spu_palette.cc` (`FUN_08193aa0`: `@(r0,src)` indexing with r0 += 3
-  vs post-increment), `nv_spu_clear.cc` (SjLj `FUN_08193d40`, one try).
+  materialises `err >> 31` with `shld` + `tst`; `FUN_081923c0` sink load order), `nv_spu_palette.cc`
+  (`FUN_08193aa0`: `@(r0,src)` indexing with r0 += 3 vs post-increment), `nv_spu_clear.cc` (SjLj `FUN_08193d40`, one
+  try).
+- `nv_spu_scope_open.cc` (SjLj open/close) matched with `FpsSpu *const s`: the scheduling swaps came from the
+  changing parameter pseudo.
+- `nv_spu_dec_dtor.cc`: the out-of-line destructor (D2, D1, D0 at 0x8192c00) of the `CMedia`-derived class with
+  two interface bases at +64/+68; dummy virtuals pad its vtable group to the firmware's vptr literals, and the tracer
+  `Log` returns `int`.
 
 ## Directory and sector files, seek wrapper, message commands (0x8198e80 on)
 
@@ -968,7 +971,7 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   member too. The descriptor parsers bind `std::vector<unsigned char>::_M_insert_aux` to asm `FUN_081c11c0` via
   `extern template` + `.set`.
 - Parked in `park/`: `nv_desc_registration.cc` (SjLj `FUN_081b17e0`: function-context setup order and call-site
-  `#1` placement), `nv_desc_ca.cc` (SjLj `FUN_081b1d80`/`FUN_081b1f40`: landing-pad and LSDA literal loads swapped).
+  `#1` placement).
   `CNvTransportParser` ctors and section handlers (0x81a5a80..0x81b0480, 300-1500 lines, SjLj) are left in asm.
 
 ## PTS tracking, DVD file, stream device, command queue and file-source reader (0x81942c0 on)
@@ -994,15 +997,8 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   inserts bind `_M_insert_aux` to `FUN_081a56e0` (`vector<unsigned>`) and `FUN_081c11c0` (`vector<unsigned char>`).
 - Recurring SjLj blocker: struct-item `push_back` loops and OnX handlers with a vector local get the function-context
   setup scheduled differently and the call-site `#1` store one or two slots early before `_M_insert_aux`; scalar
-  `push_back` parses match. Parked for it: `nv_desc_copyright.cc` (OnCopyright 0x81b2940), `nv_desc_service_list.cc`
-  (0x81b35c0), `nv_desc_service_list_on.cc` (0x81b3780), `nv_desc_nvod_ref.cc` (0x81b5600), `nv_desc_region_list.cc`
-  (0x81b4360), `nv_desc_content.cc` (0x81b8540/0x81b8740), `nv_desc_parental.cc` (0x81b88c0/0x81b8a80),
-  `nv_desc_subtitling.cc` (0x81b99e0), `nv_desc_freq_list.cc` (OnFreqList 0x81bc660), `nv_desc_language.cc` (0x81b20a0:
-  spill slots).
-- Parked otherwise: `nv_desc_name_pair.cc`,
-  `nv_desc_short_event.cc`, `nv_desc_component.cc` (0x81b4aa0, 0x81b5ba0, 0x81b7fe0: `&i->field` arguments added in
-  place instead of `mov i,rN; add #k,rN`), `nv_desc_ts_desc.cc` (0x81bd3e0/0x81bd440: memcpy destination and byte store
-  order).
+  `push_back` parses match. `*const` on the pointer parameters fixed it; try every combination. Parked:
+  `nv_desc_language.cc` (0x81b20a0: spill slots, `*const` does not help).
 
 ## Descriptor vectors, H.264 decoder create, PS demux close (0x81c6120 on)
 
@@ -1035,8 +1031,7 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
 - `vector<...>::erase`/`_M_insert_aux`/`__uninitialized_copy_aux` instantiations for the descriptor element types, in
   original order; out-of-range targets bind with `extern template` + `.set`. Parked in `park/`:
   `nv_desc_insert_event.cc` (erase `FUN_081c0f60` and `_M_insert_aux` `FUN_081c56c0` for a 52-byte element: copy
-  scheduling follows alias sets), `nv_desc_announce.cc` (OnTag110 `FUN_081bed20`, the vector-local call-site `#1`
-  pattern), `nv_desc_id_pair.cc` (`FUN_081bfe40`: landing pad and LSDA literal loads swapped). The `this-4` thunks
+  scheduling follows alias sets). The `this-4` thunks
   at 0x81c0280..0x81c03e0 can only come from the unit defining their targets.
 
 ## H.264 NAL dispatch, FMO and CAVLC (0x81d4660 on)
@@ -1046,8 +1041,8 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
 - Parked in `park/`: `nv_h264_pending.cc` (`FUN_081d4660`: event type register and first scheduled store),
   `nv_h264_cavlc_vlc.cc` (0x81d5b60..0x81d6020: loop counter r2 vs r3), `nv_h264_mb_start.cc` (`FUN_081d7840`: r9/r10
   swap), `nv_h264_slice_mbinit.cc` (`FUN_081d7780`: extra `mov r3,r7`), `nv_h264_cabac_coef.cc` (`FUN_081d6fc0`:
-  `lvl` kept on the stack in the original), `nv_h264_mb_nbr_frame.cc` (`FUN_081d78e0`: register allocation). The queue
-  ctor/dtor (SjLj) and 0x81d6100, 0x81d6740, 0x81d6dc0, 0x81d71c0, 0x81d7500, 0x81d7a00 are left in asm.
+  `lvl` kept on the stack in the original), `nv_h264_mb_nbr_frame.cc` (`FUN_081d78e0`: register allocation).
+  0x81d6100, 0x81d6740, 0x81d6dc0, 0x81d71c0, 0x81d7500, 0x81d7a00 are left in asm.
 
 ## H.264 parser BSP and DPB (0x81daca0 on)
 
@@ -1056,10 +1051,12 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   vtable members only match with real multiple inheritance, and `gb_sub *c = this;` gives the `this+16` anchor. Zero
   stores in register pairs are struct clears done as 64-bit pieces.
 - Parked in `park/`: `nv_h264_bsp_init.cc` (`FUN_081db920`: `&bits` from a copy of p), `nv_h264_bsp_more_data.cc`
-  (`FUN_081dddc0`: extra `mov r1,r2`), `nv_h264_dpb_create.cc` (SjLj `FUN_081dde40` with C2/C1: three zero
-  registers; the asm file runs to 0x81ddf24),
-  `nv_h264_bsp_sps.cc` (`FUN_081dc4a0`: 20 vs 16 byte frame, `negc` vs `tst/movt`). The three-base SjLj dtors,
-  decode, PPS and slice header are left in asm.
+  (`FUN_081dddc0`: extra `mov r1,r2`),
+  `nv_h264_bsp_sps.cc` (`FUN_081dc4a0`: 20 vs 16 byte frame, `negc` vs `tst/movt`). Decode, PPS and slice header
+  are left in asm.
+- `nv_h264_bsp_dtor.cc`: the out-of-line destructor (D2, D1, D0 at 0x81db540) with a key-function dummy virtual
+  declared first, so its vtable stays in asm; the `out = 0` store after the inline cleanup is in the destructor
+  body, not the inline.
 
 ## H.264 DPB and macroblock context (0x81de120 on)
 
@@ -1085,7 +1082,7 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
 
 - `nv_spu_render_yuv.cc` needs `__fpscr_values=0x0837a6b4`. The 144-byte message item (type +0, name +136, val +140)
   at 0x81f1e20 is what the proxy wrappers send. 0x81f1aa0 is hidden inside `FUN_081f19a0.S`.
-- Parked in `park/`: `nv_spu_render_fill_pal.cc` (six fills calling the converters: pointer copy before the call,
+- Parked in `park/`: `nv_spu_render_fill_pal.cc` (five fills calling the converters: pointer copy before the call,
   load order, or one swapped `mov #12`/reload pair), `nv_spu_render_ent.cc` (0x81f1aa0: `s->mode` loaded after the
   stores).
 
@@ -1097,9 +1094,10 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   cast, or the load narrows to `mov.b`.
 - Parked in `park/`: `nv_proxy_calls_1.cc`, `_31`, `_40`, `_46`, `_52`, `_65` (12 wrappers: `buf=0` vs `out` store
   order, or the by-value `NvHmsf` pointer spilled before the function-context stores), `nv_proxy_calls_0.cc`
-  (`FUN_081f1fe0`: 132-byte copy plus string, registers), `nv_proxy_calls_3.cc` (`FUN_081f2400`: same source as ids 2/4
-  match, only the `r5` spill moves; a scheduler tie-break). The
-  SjLj ctor 0x81f81a0 is left in asm.
+  (`FUN_081f1fe0`: 132-byte copy plus string, registers). The parameter spill order follows which parameters are
+  `const` (unchanging pseudos): `nv_proxy_calls_3.cc` matched as `m3(const int a, int *out)`; for the parked ones
+  `const` on every parameter but `out`, or `*const out`, each moves one store pair. The SjLj ctor 0x81f81a0 is left
+  in asm.
 
 ## Navigation commands (0x820e000 on)
 
@@ -1127,23 +1125,81 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   (0x8257c40: one extra saved register), `nv_h264_reflist_b_field.cc` (0x82588a0: hoisted pointer-to-member
   zeros), `nv_h264_reflist_pick.cc` (0x8258a60, 0x8258e40, 0x8258f20: prologue copy and scratch renames),
   `nv_h264_reflist_reorder_list.cc` (0x82590a0: `cur_pic_num` stored per branch), `nv_spu_blit2.cc` (0x8259e80,
-  0x8259fe0: 2-bit blits). pic_timing, spare_pic, film grain and the VUI slot-0 copy are left in asm.
+  0x8259fe0: 2-bit blits; in `9e80` regrename gives the `sub * 2` shift r4 where the original has r9, the same
+  register as the later `mov #-6`; a separate `b <<=`, `sub + sub` and an `int sh` temporary don't help). pic_timing, spare_pic, film grain and the VUI slot-0 copy are left in asm.
 
 ## DVD file names and SPU entries (0x825a000 on)
 
 - The name builders come in pairs (hidden copy, then the called copy) and tail-call `sprintf`; the `VIDEO_TS`/
   `AUDIO_*` formats are called without the trailing number. A virtual base needs a data member, or it becomes the
   primary base and the offset changes (-16 vs -12).
-- Parked in `park/`: `nv_spu_blit.cc` (0x825a160:
-  register choice; hides 0x825a2e0), `nv_vplay_scope.cc` (SjLj 0x825c460: trace-scope wrapper, same failure as
-  `nv_dev_trace_scope.cc`; 0x825c020..0x825de80 are the same shape).
+- The trace-scope wrappers (`nv_vplay_scope.cc`, 0x825c020..0x825f340) need an `int` `Log` (the r2/r0 ctx copy),
+  a polymorphic first base in the virtual base (the `src()` interface at +4) and `switch
+  (__builtin_expect(mode, 2))`, which lays out case 2 as the fall-through. The scope stores exit code 27 and logs
+  the method id on entry. The D0/D1 dtors and thunks after them (0x825f340..0x825fc80) are left in asm.
+- Parked in `park/`: `nv_spu_blit.cc` (0x825a160: register choice; hides 0x825a2e0).
+
+## DVD SPRMs, SPRM proxy and PGC info (0x82607e0 on)
+
+- `CSprm` keeps the SPRMs as `unsigned short sprm[]` at +12 (no union: a union member gets alias set 0 and pins the
+  word copies' order). Bitfield accessors only use `mov.w` through a pointer to a 2-aligned word struct
+  (`(sr_a::sr_a1 *)&sprm[1]`); as members of the 4-aligned class they become `mov.l`. Where the original stores a
+  `bool` or 2-bit enum unmasked (`shll8; shlr2` for `<< 6`), it is `(w & m) | (unsigned short)(b << n)`; the mask
+  spelling matters (`~15` vs `0xfff0`, `~0x40` vs `0xffbf`). `sizeof(bool)` is 4 here.
+- The proxy (`nv_sprm_proxy.cc`) stores its arguments before the id: the argument words are a union.
+- Parked in `park/`: `nv_pgc_angle_cell.cc` (`FUN_0826b120`): loop.c makes `c + n - 1` an induction variable where
+  the original keeps `c` and adds in the exit block; `while`, `for (;;)`, `int`/`unsigned`, `-fno-strength-reduce`
+  and `-fno-loop-optimize` don't help.
+- `nv_sprm_regs.cc` is the whole `CSprm` unit from its C2/C1 (0x8260520) to the D0 thunk: the implicit D1/D0 are
+  linkonce text at the end, but their LSDAs come first, so `-lsda=` binds all seven tables to the asm. The owner
+  pointer at +8 is a `const` member of the second base, set by its inline constructor; slot 4 (0x82615a0) is the
+  non-inline virtual, the slot 2/3 overrides live at 0x820c620. The two empty and two one-store functions at
+  0x8261840..0x82618a0 (C2/C1 pairs) open the proxy unit.
+- The proxy unit runs from 0x8261840 to its implicit D1/D0 at 0x8266cc0; `nv_sprm_proxy.cc` covers it up to
+  0x82623e0. `CGprm` (`nv_gprm_regs.cc`) and `CVtsi` (`nv_vtsi.cc`, from its C2 to its implicit D1/D0) derive from
+  the same owner base (`CBase`, vtable 0x82bb72c).
+- The typeinfo names give the IFO table classes: `CVtsi_Mat`, `CVts_Ptt_Srpt`, `CVts_Pgcit`, `CVtsm_Pgci_Ut` and
+  `CVts_Tmapt` (the `CVtsi` members), `CVmgi` with `CVmgi_Mat`, `CTt_Srpt`, `CVmgm_Pgci_Ut`, `CPtl_Mait`, `CVts_Atrt`
+  and `CTxtdt_Mg`; the two `*_Pgci_Ut` derive from `CPgci_Ut` (0x8269e80). Each is one object: C2/C1, loader,
+  getters, then its implicit D1/D0 as linkonce text (only the `CBase` vptr store is left), kept with
+  `-linkonce=<D1>,<D0>` while the vtable goes by `.set`. The loaders read through a stream whose slot 6 returns
+  `unsigned short`: comparing the value before its truncating store needs that return type.
+- Parked in `park/`: `nv_vts_tmapt.cc` (`CVts_Tmapt`, 0x8268020): the original computes `(n + 1) * 4` for the seek in
+  r0 (the register `n` was loaded into for the compare) and copies it to r5; ours computes into r5, and the rename
+  ticks shift from there. A plain `n` writes the sum back to its frame slot; `const`, `unsigned`, a temporary,
+  nesting the tests and `(void)&n` don't help. `nv_vts_pgcit.cc` (`CVts_Pgcit`, 0x82686a0): left are the seek's
+  `mov #0,r6` ahead of `mov r9,r4` and `o`/0xffff in r2/r3 swapped; argument types, `*const` parameters,
+  declaration order and an enum don't help.
+- Parked in `park/`: `nv_sprm_proxy_exec.cc` (`FUN_082623e0`, try/catch around `run()`): the original keeps a
+  frame slot for the unused second parameter (`mov.l r5,@(84)`, frame 96); ours drops it, and `(void)&a`, `a = a`
+  and a one-int struct parameter don't bring it back.
+- Left in asm here: `FUN_0826ae20` (cell lookup by VOB/cell id with a sector fallback; it re-tests the last
+  index after the search loop).
+- `nv_pgci_ut.cc` covers `CPgci_Ut` from its C2 to `find_entry`; `pgc_offset` (0x826a380) and the implicit D1/D0
+  stay in asm. `nv_pgci_ctor.cc` is the `CPgci` C2/C1 (0x826a5e0); its D1/D0 sit at 0x826c280 behind the `nv_pgc_*`
+  objects. The stream's `seek` returns `void` in `find_entry` (address in r3) but looks like `int` in the others.
+- Parked in `park/`: `nv_ptl_mait.cc` (`CPtl_Mait`, 0x82699e0): all matches up to the found arm after the country
+  loop, where the original keeps `p` in r7 and calls `seek` through r0 (ours r0/r7 or r10 with an `int` seek), and
+  the ticks drift from there. Tried: arm order, `__builtin_expect`, an inline `seek_to`, `int`/`void` seek,
+  `bool` flags, `*const p`. `nv_pgci_pgc_offset.cc` (`FUN_0826a380`): the prologue stores `r7` before `r6` and
+  the personality goes to r7 (original r6); parameter types, `&off` and `*const` don't help. `nv_pgc_angle_index.cc`
+  (`FUN_0826b6a0`): the original keeps the result and loop counter apart (`mov r7,r1` at the loop exit); ours
+  coalesces them. `nv_pci_sector.cc` (`FUN_0826c6a0`): the 0x7fffffff mask is loaded first in the original,
+  after the array load in ours.
+- The D1/D0 run at 0x82797a0..0x827f980 are implicit destructors of the `CNvNetDirectory*Command` classes (base
+  `INvNetDirectoryPacket`, a `basic_string<unsigned short>` at +4, an `INvSerializer`-derived member at +8),
+  emitted as linkonce by explicitly instantiating a template that constructs the class (all virtuals inline, so
+  no key function). Parked `park/nv_netdir_cmd_dtor.cc` (0x82797a0): only the derived vptr store is scheduled
+  late; `-fno-strict-aliasing` fixes it but moves the member's vptr store early. The other pairs have other layouts.
 
 ## File read cache, queues, CRC (0x824a000 on)
 
-- The 8-byte queue element only matched as `long long`.
+- The 8-byte queue element only matched as `long long`. The `hc_Queue<T>` ctor/dtor linkonce copies need a distinct
+  element type per object, or the linker keeps only one.
 - Parked in `park/`: `nv_crc_init.cc` (0x824b800: inner `mov #8; dt` count kept in the loop),
-  `nv_file_cache_thread.cc` (0x824aca0: pointer-to-member dispatch, `&m` set early), `nv_h264dec_buf_release.cc` (0x824ce60: `i`/`this` in r8/r9). The SjLj
-  functions and the buffer allocate 0x824c7c0 are left in asm.
+  `nv_file_cache_thread.cc` (0x824aca0: pointer-to-member dispatch, `&m` set early), `nv_h264dec_buf_release.cc` (0x824ce60: `i`/`this` in r8/r9). The file
+  cache destructor (D2, D1, D0 at 0x824a520) is `nv_file_cache_dtor.cc`; its SjLj ctors (0x8249fe0, 0x824a280) and
+  the buffer allocate 0x824c7c0 are left in asm.
 
 ## VP1 DXVA2 prediction (0x824e000 on)
 
@@ -1177,9 +1233,8 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
 
 - `-fno-strict-aliasing` fixes stack-store and field-load order in xfer, fetch and call. Testing the first `send()`
   result directly instead of assigning it put `r` in r8.
-- Parked in `park/`: `nv_net_read.cc` (0x8248040: connect address kept in r10, five saved registers),
-  `nv_conn_raw.cc` (SjLj 0x82480c0: argument spill order). The message round-trips with inline request vtable
-  stores (0x82c202c) are left in asm.
+- Parked in `park/`: `nv_net_read.cc` (0x8248040: connect address kept in r10, five saved registers). The message
+  round-trips with inline request vtable stores (0x82c202c) are left in asm.
 
 ## Refcounted virtual-base class and its vectors (0x8242000 on)
 
@@ -1226,7 +1281,8 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   `FUN_080b2d20` runs them through `FUN_080b3360`, fires the queued events and calls every listener's slot 3 with
   `Time()` every 22500 ticks. The base class is `CNvAvSyncBase` (`au_clock_class.h`, its C2/C1 in
   `au_clock_ctor.cc`); still asm: its destructors (0x80b1840..0x80b24c0) and the derived ctor/dtor.
-- Parked in `park/`: `nv_rm_reg_read.cc` (0x8227b20: scratch registers), `nv_minirm_gpio_set.cc` (0x82288a0:
+- Parked in `park/`: `nv_rm_reg_read.cc` (0x8227b20: scratch registers; the zero for `r.value` is a reload register renamed to r2,
+  the original's r1 means it came out of reload elsewhere; callee return types, store order, an initializer list, temporaries and test forms don't help), `nv_minirm_gpio_set.cc` (0x82288a0:
   trace-guard load before the stack struct stores). The virtual-base ctors/dtors (SjLj) and 0x8228d60..0x8229360 are
   left in asm.
 
@@ -1250,8 +1306,11 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   0x8219782 are 2 bytes late. An unrotated top-test loop needs a goto loop; `not; cmp/pz` comes from an inline
   `return r >= 0;`; virtual `Release()` must return `int`.
 - Parked in `park/`: `nv_ats_speed.cc` (0x8216160: block order from the prologue on), `nv_ats_look.cc` (0x82163c0:
-  r10/r12 swap in the last block). The SjLj dtors with their thunks and the file-stream parser 0x8217700 are left in
-  asm.
+  r10/r12 swap in the last block). The file-stream parser 0x8217700 is left in asm.
+- `nv_ats_obj_dtor.cc`: the inline D1/D0 and their thunks (0x8216bc0..0x8216e80) of a four-base class whose last
+  base has an out-of-line destructor. Its vtable group fixes the base layout: primary slots 36, the second base 33
+  (pad with dummy virtuals, inline in the class so its vtable and destructors are still emitted). The `this-4`
+  thunks to the navigation commands behind them (0x8216e80..0x8217260) are left in asm.
 
 ## Audio title set navigation (0x8212000 on)
 
@@ -1268,8 +1327,7 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   the original base register. The asm splits around 0x8208f46..0x82095e0 are off; check those objects with
   `FN=`/`ADDR=`.
 - Parked in `park/`: `nv_vplay_sel.cc` (`FUN_08206160`), `nv_vplay_find.cc`
-  (`FUN_08207440`) and `nv_vplay_span.cc` (`FUN_08209340`) (path loop register allocation), `nv_vplay_attr.cc`
-  (0x82079a0/0x8207a00: `tst/movt/tst/movt` bool),
+  (`FUN_08207440`) and `nv_vplay_span.cc` (`FUN_08209340`) (path loop register allocation),
   `nv_vplay_load.cc` (`FUN_08209080`: `this+0x33c` kept live), `nv_vplay_spans.cc` (0x8209500/0x8209680: hoisted
   `s - base`). SjLj ctors and seven large functions are left in asm.
 
@@ -1296,7 +1354,12 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   interface needs real multiple inheritance; queue get/put need `*v = q->buf[q->rd]; q->rd++;` as two statements;
   ctors bind with `.set _ZN..C1Ev` because asm labels on ctors are ignored. Seek is `throw(int)` with
   `.set _ZTIi, d_082a9f28`; fp_lsda shows the typeinfo word as 0 since it is a relocation.
-- The queue ctors/dtors and other SjLj functions are left in asm.
+- The queue template's C1/D1 run (0x81fbaa0..0x81fc960) is in `nv_dec_queue_ctor.cc`: explicit `_dq_root`/`_dq_kill`
+  instantiations in firmware order, `-linkonce=` keeping only the queue members. Other SjLj functions are left in asm.
+- `nv_timer_owner_dtor.cc` has the inline virtual D0/D1 (D0 first, two cobjects lines) of a class with a timer at
+  0x88 and a mutex at 0xb8 (vtable 0x82bb674). Parked: `park/nv_timer_outer_dtor.cc` (D0 0x81fd360, D1 0x81fd520 of
+  the class holding it at 0x104 and an inlined two-base member at 0x8c: ours keeps the member's `this` in a register
+  where the original stores it to its slot and reloads it, and the landing pads don't share their tail).
 
 ## H.264 deblocking and SPU render (0x81e8520 on)
 
@@ -1306,5 +1369,5 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
 - Parked in `park/`: `nv_spu_render_pal.cc` (0x81eff60: original keeps `3*i` indexing, ours strength-reduces),
   `nv_spu_render_area.cc` (0x81f0060: high-word-first pair copies), `nv_spu_pes_header.cc` (0x81f00e0: `&pos` kept in
   r8), `nv_spu_render_open.cc` (0x81ef460: hoisted loop limit and store order), `nv_spu_render_reset.cc`
-  (0x81ef560/0x81ef660: register renames). The deblock ctors/dtors and queue ctor/dtor (SjLj), the large deblock
+  (0x81ef560/0x81ef660: register renames). The deblock ctors/dtors (SjLj), the large deblock
   functions and the RLE decoder are left in asm.

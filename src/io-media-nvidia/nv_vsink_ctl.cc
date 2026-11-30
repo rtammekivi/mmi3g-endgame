@@ -1,4 +1,5 @@
 /* asmtree-cflags: -gcc=q3.3 -O2 -fomit-frame-pointer -frename-registers */
+/* asmtree-syms: __gxx_personality_sj0=0x08045c24 _Unwind_SjLj_Register=0x08295200 _Unwind_SjLj_Unregister=0x082952a0 _Unwind_SjLj_Resume=0x082958a0 */
 struct NvVsMsg {
     union {
         int arg;
@@ -45,6 +46,20 @@ extern int nv_vs_tick __asm__("d_082b5314");
 void nv_vs_msg_init(NvVsMsg *m, int type) __asm__("FUN_080e1780");
 int nv_vs_post_ctl(NvVsink *s, NvVsMsg *m) __asm__("FUN_080e17a0");
 int nv_vs_msgq_put(NvVsMsgQueue *q, NvVsMsg *m, int timeout) __asm__("FUN_080e26c0");
+
+struct CNvEvent {
+    CNvEvent(int a, int b);
+    ~CNvEvent();
+    int Wait(int timeout);
+    int Handle();
+    int d[2];
+};
+__asm__(".set _ZN8CNvEventC1Eii, FUN_081658c0");
+__asm__(".set _ZN8CNvEventD1Ev, FUN_081659a0");
+__asm__(".set _ZN8CNvEvent4WaitEi, FUN_08165a00");
+__asm__(".set _ZN8CNvEvent6HandleEv, FUN_08165b40");
+
+int nv_vs_post(NvVsink *s, NvVsMsg *m) __asm__("FUN_080e17e0");
 
 int nv_vs_set_rate(NvVsink *s, float f) __asm__("FUN_080e16a0");
 int nv_vs_set_rate(NvVsink *s, float f)
@@ -99,4 +114,16 @@ int nv_vs_post_ctl(NvVsink *s, NvVsMsg *m)
         return 0;
     }
     return 0x80000012;
+}
+
+int nv_vs_post(NvVsink *s, NvVsMsg *m)
+{
+    int r = 0x8000000b;
+    CNvEvent ev(0, 0);
+    m->x8 = (int)&r;
+    m->x12 = ev.Handle();
+    nv_vs_msgq_put((NvVsMsgQueue *)((char *)s + 72), m, -1);
+    s->kick();
+    ev.Wait(-1);
+    return r;
 }

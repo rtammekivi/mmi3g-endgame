@@ -47,7 +47,9 @@
 080a9b00 src/mme-becker/mp4_probe.c .rodata=081ea3c4 -gcc=2.95 -qnx -fno-delayed-branch -ftest-coverage
 080aa4c0 src/mme-becker/mp4_meta.c .rodata=081ea3f4 .data=0822547c -gcc=2.95 -qnx -fno-delayed-branch
 080ac660 src/mme-becker/mp4_tracks.c .rodata=081ea574 -gcc=2.95 -qnx -fno-delayed-branch
+080ace80 src/mme-becker/mp4_rate_input.c .rodata=081ea594 -gcc=2.95 -qnx -fno-delayed-branch -ftest-coverage
 080b1220 src/mme-becker/mp4_channel.c -gcc=2.95 -qnx -fno-delayed-branch
+080b1b60 src/mme-becker/mp4_channels_data.c .rodata=081ea90c -gcc=2.95 -qnx -fno-delayed-branch -ftest-coverage
 080b4640 src/mme-becker/mp4_output_read.c .rodata=081ea96c -gcc=2.95 -qnx -fno-delayed-branch -ftest-coverage
 080b6880 src/mme-becker/mp4_seek.c .rodata=081ea9d8 -gcc=2.95 -qnx -fno-delayed-branch -ftest-coverage
 080b9c00 src/mme-becker/mp4_control.c .rodata=081eaaf0 .data=08225568 -gcc=2.95 -qnx -fno-delayed-branch
@@ -121,6 +123,7 @@
 0810a6e0 src/mme-becker/mpega_destroy.c -gcc=2.95 -qnx -O2 -fno-function-cse -fno-delayed-branch
 0810a7c0 src/mme-becker/mpega_create.c .rodata=081f6b5c -gcc=2.95 -qnx -O2 -fno-delayed-branch
 0810a980 src/mme-becker/mpega_scansize.c .rodata=081f6b8c -gcc=2.95 -qnx -O2 -fno-function-cse -fno-delayed-branch
+0810acc0 src/mme-becker/mpega_scan_frames.c -gcc=2.95 -qnx -O2 -fno-function-cse -fno-delayed-branch
 0810b120 src/mme-becker/mpega_count_frames.c -gcc=2.95 -qnx -O2 -fno-function-cse -fno-delayed-branch
 0810b1a0 src/mme-becker/mpega_sync_frame_size.c -gcc=2.95 -qnx -O2 -fno-function-cse -fno-delayed-branch
 0810b280 src/mme-becker/mpega_find_header.c -gcc=2.95 -qnx -O2 -fno-function-cse -fno-delayed-branch
@@ -130,6 +133,7 @@
 0810d980 src/mme-becker/mpega_scan.c .rodata=081f6dec -gcc=2.95 -qnx -O2 -fno-function-cse -fno-delayed-branch
 0810dec0 src/mme-becker/mpega_read_metadata.c -gcc=2.95 -qnx -O2 -fno-function-cse -fno-delayed-branch
 0810e000 src/mme-becker/mpega_iface.c .rodata=081f6ea4 -gcc=2.95 -qnx -O2 -fno-function-cse -fno-delayed-branch
+0810e2e0 src/mme-becker/mpega_parser_start.c .rodata=081f6eb8 -gcc=2.95 -qnx -O2 -fno-function-cse -fno-delayed-branch
 0810eda0 src/mme-becker/mpega_pad.c -gcc=2.95 -qnx -O2 -fno-function-cse -fno-delayed-branch
 0810f740 src/mme-becker/mpega_time.c -gcc=2.95 -qnx -O2 -fno-function-cse -fno-delayed-branch
 0810faa0 src/mme-becker/mpega_stream.c .rodata=081f6f3c -gcc=2.95 -qnx -O2 -fno-function-cse -fno-delayed-branch
@@ -156,6 +160,8 @@
 0811fb80 src/mme-becker/gracenote_getRating.c -gcc=2.95 -qnx -O1 -fno-function-cse -fno-delayed-branch
 0811fea0 src/mme-becker/gracenote_dolookup.c .rodata=081fa17c -gcc=2.95 -qnx -O1 -fno-function-cse -fno-delayed-branch
 08120ce0 src/mme-becker/gracenote_updateMediastoreMetaData.c .rodata=081fa458 -gcc=2.95 -qnx -O1 -fno-function-cse -fno-delayed-branch
+08153780 src/mme-becker/otp.c -gcc=2.95 -qnx -O -fno-delayed-branch -fcall-used-pr
+081537c0 src/mme-becker/tea128.c -gcc=2.95 -qnx -O -fno-delayed-branch -leaf=tea128_unpad,tea128_encrypted_size,tea128_unencrypted_size
 08154bc0 .cache/zlib-1.1.3/compress.c .rodata=081fc6e0 -gcc=nto2.95 -qnx -O -fno-delayed-branch -fno-function-cse -include=src/gnzlib/gnzlib.h -redefine-sym=memcpy=gnmem_memcpy -I.cache/zlib-1.1.3
 0815c360 src/gnzlib/deflate.c .rodata=081fc738 .data=08229ea0 -gcc=2.95 -qnx -O -fno-delayed-branch -fno-function-cse -fno-builtin -leaf=putShortMSB,longest_match -include=src/gnzlib/gnzlib.h -redefine-sym=memcpy=gnmem_memcpy -I.cache/zlib-1.1.3
 08161420 .cache/zlib-1.1.3/trees.c .rodata=081fc984 .data=08229ee4 -gcc=2.95 -qnx -O -fno-delayed-branch -fno-function-cse -leaf=tr_static_init,init_block,pqdownheap,gen_bitlen,scan_tree,send_tree,compress_block,gnzlib__tr_tally,set_data_type,bi_reverse,bi_flush,bi_windup -include=src/gnzlib/gnzlib.h -redefine-sym=memcpy=gnmem_memcpy -I.cache/zlib-1.1.3
@@ -215,6 +221,7 @@
 08183c60 src/mme-becker/device_detection.c .rodata=082079d0 .data=0822bb40 -gcc=2.95 -qnx -O1 -fno-function-cse -fno-delayed-branch
 08184340 src/mme-becker/device_detection_stop.c .rodata=08207d74 -gcc=2.95 -qnx -O1 -fno-function-cse -fno-delayed-branch
 081844c0 src/mme-becker/explore.c .rodata=08207df4 .data=0822bb50 -gcc=2.95 -qnx -O1 -fno-function-cse -fno-delayed-branch
+08184aa0 src/mme-becker/explore_session_add.c .rodata=082080b4 -gcc=2.95 -qnx -O1 -fno-function-cse -fno-delayed-branch
 08184ce0 src/mme-becker/explore_session.c .rodata=08208144 -gcc=2.95 -qnx -O1 -fno-function-cse -fno-delayed-branch
 081858e0 src/mme-becker/explore_dispatch.c .rodata=08208690 -gcc=2.95 -qnx -O1 -fno-function-cse -fno-delayed-branch
 08185a20 src/mme-becker/mme_util.c .rodata=082086c8 .data=0822bb60 -gcc=2.95 -qnx -O1 -fno-function-cse -fno-delayed-branch

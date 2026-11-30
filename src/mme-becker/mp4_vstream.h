@@ -58,7 +58,8 @@ struct mp4_priv {
     int speed;
     int f2c;
     int f30;
-    char pad34[0x44 - 0x34];
+    char pad34[0x40 - 0x34];
+    int f40;
     int f44;
     int f48;
     void *output;
@@ -85,7 +86,7 @@ struct mp4_priv {
     void *file;
     char pada8[0xc0 - 0xa8];
     int64_t duration;
-    char padc8[0xd0 - 0xc8];
+    int64_t fc8;
     uint64_t timescale;
     struct mp4_trk *trk;
     int *fdc;

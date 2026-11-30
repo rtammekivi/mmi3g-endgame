@@ -36,13 +36,19 @@ sed '/\.global\t__ashldi3/,/\.size\t__ashldi3/d' "$sdk/libgcc-3.4-fpic.s" > libg
 objects=($(awk '$1=="object" {print $2}' "$root/layout/devn-mlb.link"))
 mkdir -p objs
 "${as[@]}" --isa=sh3e --no-pad-sections -o objs/slog.o "$QNX_SLOG/slog.s"
-"${as[@]}" --isa=sh4 --no-pad-sections -o objs/nic.o "$out/fw/libdrvr/nic.s"
-for name in hwi_find_item hwi_find_tag hwi_off2tag; do
+nic=("$GCC_2_95_3/gcc/xgcc" -B"$GCC_2_95_3/gcc/" -m4 -ml -fno-leading-underscore -nostdinc -I"$QNX_INCLUDE" \
+    -D__QNX__ -D__QNXNTO__ -D__unix__ -D__ELF__ -D__SH__ -D__SH4__ -D__sh__ -D__LITTLEENDIAN__ \
+    -O -fPIC -fdelayed-branch -S "$src/libdrvr/nic.c")
+"${nic[@]}" -o objs/nic.s
+"${nic[@]}" -fcall-used-pr -o objs/nic.leaf.s
+python3 -I "$root/tools/ccsplice.py" objs/nic.s objs/nic.leaf.s nic_strtomac,nic_ether_mcast_valid
+"${as[@]}" --isa=sh4 --no-pad-sections -o objs/nic.o objs/nic.s
+for name in hwi_find_item hwi_find_tag hwi_off2tag __hwi_base __hwi_find_string; do
     "${as[@]}" --isa=sh3e --no-pad-sections -o objs/$name.o "$QNX_HWI/$name.s"
 done
 gcc=$GCC_3_4_4/gcc
 for name in "${objects[@]}"; do
-    case $name in libgcc|slog|nic|hwi_*|@*) continue ;; esac
+    case $name in libgcc|slog|nic|*hwi_*|@*) continue ;; esac
     "$gcc/xgcc" -B"$gcc/" -m4 -ml -fno-leading-underscore -nostdinc -I"$QNX_INCLUDE" \
         -D__LANGUAGE_C -D_LANGUAGE_C -D__QNX__ -D__QNXNTO__ -D__unix__ -D__unix -D__ELF__ -D__SH__ -D__SH4__ \
         -D__sh__ -D__LITTLEENDIAN__ -O2 -fPIC -fno-delayed-branch -fomit-frame-pointer -fno-regmove -I"$src" \

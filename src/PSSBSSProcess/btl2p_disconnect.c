@@ -12,7 +12,7 @@ int btl2p_disconnect(struct btl2p *p)
     switch (p->state) {
     case 0:
         ev.code = 2;
-        p->cb(&ev, p->ctx);
+        ((btl2p_cb)p->cb)(&ev, p->ctx);
         return 0;
     case 1:
     case 3:

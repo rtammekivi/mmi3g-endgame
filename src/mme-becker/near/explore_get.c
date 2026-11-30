@@ -189,15 +189,19 @@ static struct msx *msx_find(const char *path)
             best = msx_table[i];
         }
     }
-    MME_VLOG(2, 5, "msx_find", 275, 3, "Selecting msx plug-in \"%s\" for media store at \"%s\".", best ? best->name : "<none>", path);
+    do {
+        do {
+            MME_VLOG(2, 5, "msx_find", 275, 3, "Selecting msx plug-in \"%s\" for media store at \"%s\".", best ? best->name : "<none>", path);
+        } while (0);
+    } while (0);
     return best;
 }
 
 static struct explore_session *explore_session_add(int client, uint64_t msid, const char *path, int hdl, struct msx *msx)
 {
+    unsigned i = 0;
     struct explore_session *ret = NULL;
     struct explore_session *s;
-    unsigned i;
     int len;
     char *p;
 
@@ -210,15 +214,15 @@ static struct explore_session *explore_session_add(int client, uint64_t msid, co
         MME_LOG(1, "explore_session_add", 313, 0, "Unable to take explorer sessions mutex.");
         return NULL;
     }
-    for (i = 0; i < nsessions; i++) {
+    for (; i < nsessions; i++) {
         if (sessions[i].msid == 0) {
             s = &sessions[i];
             s->hdl = hdl;
             s->msx = msx;
-            if (s->pathsize < len) {
+            if (len > s->pathsize) {
                 p = realloc(s->path, (len + 255) & ~255);
                 if (p == NULL) {
-                    MME_LOG(2, "explore_session_add", 340, 0, "Unable to allocate path buffer.");
+                    mme_log(2, "explore_session_add", 340, 0, "Unable to allocate path buffer.");
                     break;
                 }
                 s->path = p;
@@ -473,7 +477,7 @@ int explore_get(void *db, void *ctp, struct explore_msg *msg, void **reply, unsi
             s->pathsize = (need + 255) & ~255;
         }
         strcpy(p, buf + 4);
-        fd = open(s->path, O_RDONLY);
+        fd = open64(s->path, O_RDONLY);
         if (fd == -1) {
             MME_LOG(2, "explore_get", 879, 0, "Unable to get metadata from \"%s\": %s (%d).", s->path, strerror(errno), errno);
             *p = '\0';

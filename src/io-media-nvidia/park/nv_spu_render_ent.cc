@@ -117,7 +117,3 @@ void gf_render_ent(gf_r *r, gf_ent *e)
 }
 
 void gf_ent_hide(gf_r *r, int id) __asm__("FUN_081f1e00");
-void gf_ent_hide(gf_r *r, int id)
-{
-    r->used[id] = 0;
-}

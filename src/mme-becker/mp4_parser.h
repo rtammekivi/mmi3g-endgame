@@ -68,11 +68,18 @@ struct mp4_pair {
     short fe;
 };
 
+struct mp4_stsc {
+    int first;
+    int spc;
+    short sdi;
+};
+
 struct mp4_track {
     int id;
-    char pad4[0x10 - 4];
+    int maxsize;
+    int64_t f8;
     int nframes;
-    int pad14;
+    int timescale;
     int64_t f18;
     int64_t dur;
     char pad28[0x128 - 0x28];
@@ -80,11 +87,12 @@ struct mp4_track {
     int64_t *offs;
     int *first;
     int *num;
-    void *f138;
+    short *f138;
     int *sizes;
     int f140;
-    char pad144[0x14c - 0x144];
-    void *f14c;
+    int f144;
+    int f148;
+    int *f14c;
     int stts_count;
     struct mp4_stts *stts;
     int f158;
@@ -92,10 +100,13 @@ struct mp4_track {
     int f160;
     int pad164;
     short f168;
-    char pad16a[0x264 - 0x16a];
-    void *f264;
+    char pad16a[0x25c - 0x16a];
+    int ncfg;
+    int nstsc;
+    struct mp4_stsc *stsc;
     short f268;
-    char pad26a[0x270 - 0x26a];
+    char pad26a[2];
+    unsigned char avcc[4];
     char n270;
     char n271;
     char pad272[2];
@@ -136,9 +147,21 @@ struct mp4_link {
 struct mp4_format {
     int f0;
     int fourcc;
-    char pad8[0x408 - 8];
+    int f8;
+    int fc;
+    int f10;
+    int f14;
+    char pad18[4];
+    unsigned char f1c[2];
+    char pad1e[0x408 - 0x1e];
     int f408;
-    char pad40c[0x460 - 0x40c];
+    int f40c;
+    int f410;
+    char pad414[0x434 - 0x414];
+    int f434;
+    int64_t f438;
+    int f440;
+    char pad444[0x460 - 0x444];
 };
 
 struct mp4_channel {

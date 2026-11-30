@@ -47,29 +47,27 @@ unsigned int CHBMediaDriveSpecificImplBase::loadFirmwareFile(CHBMediaDriveFile &
     if (buffer != 0) {
         unsigned int fileSize = file.getSize();
         if (file.seek(0, CHBMediaDriveFile::eBegin) == true) {
-            unsigned int reading = bufferSize;
-            if (fileSize <= reading)
-                reading = fileSize;
+            unsigned int reading = (fileSize > bufferSize) ? bufferSize : fileSize;
             HBVERBOSE("File length=%d, firmwareDataBufferSize size=%d, reading=%d", fileSize, bufferSize, reading);
             if (reading != 0) {
                 bool ok = true;
-                while ((totalBytesRead < reading) & ok) {
+                while ((reading > totalBytesRead) & (ok == true)) {
                     unsigned int bytesRead = file.read(reading - totalBytesRead, buffer + totalBytesRead);
                     int error = errno;
                     if (error != 0)
                         HBVERBOSE("Error reading firmware update file! filesize: %d -> %s", fileSize,
-                                  strerror(error));
+                                  strerror(errno));
                     while ((bytesRead == 0) & (error == EINTR)) {
                         bytesRead = file.read(fileSize - totalBytesRead, buffer + totalBytesRead);
                         error = errno;
                         if (error != 0)
                             HBVERBOSE("Error reading firmware update file! filesize: %d -> %s", fileSize,
-                                      strerror(error));
+                                      strerror(errno));
                     }
-                    if (bytesRead == 0)
-                        ok = false;
-                    else
+                    if (bytesRead != 0)
                         totalBytesRead += bytesRead;
+                    else
+                        ok = false;
                 }
             } else {
                 HBVERBOSE("Error loading firmware: There is no data to read from the update file! (file size: %d, "
@@ -87,10 +85,11 @@ unsigned int CHBMediaDriveSpecificImplBase::loadFirmwareFile(CHBMediaDriveFile &
     return totalBytesRead;
 }
 
-bool CHBMediaDriveSpecificImplBase::checkFileCRCAndCalcDriveCRC(const unsigned char *data, unsigned int size,
-                                                                unsigned int fileCRC, CHBMediaDriveCRC::CRCTypes type,
-                                                                const SHBFirmwareUpdatePage *pages,
-                                                                unsigned int pageCount) const
+bool CHBMediaDriveSpecificImplBase::checkFileCRCAndCalcDriveCRC(const unsigned char *const data,
+                                                                const unsigned int size, const unsigned int fileCRC,
+                                                                const CHBMediaDriveCRC::CRCTypes type,
+                                                                const SHBFirmwareUpdatePage *const pages,
+                                                                const unsigned int pageCount) const
 {
     CHBMediaDriveCRC crc(type);
     unsigned int pageIndex = 0;
@@ -104,16 +103,16 @@ bool CHBMediaDriveSpecificImplBase::checkFileCRCAndCalcDriveCRC(const unsigned c
             pageCRC = pages[0].pCRC;
         }
         while (end != current) {
-            unsigned char value = *current;
+            unsigned int value = *current;
             if (pageCRC != 0)
-                pageCRC->calcCRC(&value, 1);
-            crc.calcCRC(&value, 1);
+                pageCRC->calcCRC(value);
+            crc.calcCRC(value);
             current++;
             if (pageEnd == current && pages != 0) {
-                pageIndex++;
                 pageEnd = 0;
                 pageCRC = 0;
-                if (pageIndex < pageCount) {
+                pageIndex++;
+                if (pageCount > pageIndex) {
                     pageEnd = current + pages[pageIndex].size;
                     pageCRC = pages[pageIndex].pCRC;
                 }

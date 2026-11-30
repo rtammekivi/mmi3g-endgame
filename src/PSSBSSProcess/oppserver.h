@@ -4,7 +4,20 @@ struct oppserver {
     struct oppserver *pSelf;
     void *io;
     void *buf;
-    int pad[15];
+    unsigned int len;
+    void (*doneCb)(void *ctx, int status, struct oppserver *self);
+    void *doneCtx;
+    void (*putCb)(void *ctx, int a, int b, int c);
+    void *putCtx;
+    void (*dataCb)(void *ctx, void *buf, unsigned int len);
+    void *dataCtx;
+    void (*cb7)(void *ctx);
+    void *ctx7;
+    void (*cb8)(void *ctx);
+    void *ctx8;
+    int pad38[2];
+    void (*closeCb)(void *ctx, int status);
+    void *closeCtx;
 };
 
 extern int oppserver_busy __asm__("d_083b6ec0");

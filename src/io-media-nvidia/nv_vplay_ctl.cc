@@ -54,7 +54,7 @@ struct gl_Base {
 struct gl_St2 {
     char pad[56];
     int flag;
-    void set(bool v) { flag = v; }
+    void set(bool v) { flag = v ? 1 : 0; }
 };
 
 struct gl_Dev : gl_Base, gl_Src, gl_Base3 {
@@ -66,8 +66,8 @@ struct gl_Dev : gl_Base, gl_Src, gl_Base3 {
 struct gl_Msg;
 struct gl_Recv;
 int gl_dispatch(gl_Recv *r, gl_Msg *m) __asm__("FUN_08206dc0");
-int gl_attr_bit4(const unsigned char *p) __asm__("FUN_0812cb00");
-int gl_attr_nz(const unsigned char *p) __asm__("FUN_0812cb20");
+bool gl_attr_bit4(const unsigned char *p) __asm__("FUN_0812cb00");
+bool gl_attr_nz(const unsigned char *p) __asm__("FUN_0812cb20");
 int gl_attr_m12(const unsigned short *p) __asm__("FUN_0812cbe0");
 
 int gl_dev_v6(gl_Dev *d) __asm__("FUN_082075e0");
@@ -139,7 +139,17 @@ int gl_dev_v10(gl_Dev *d, int a, int b, int c, int e)
 }
 
 int gl_dev_v12(gl_Dev *d, const unsigned char *a, int b) __asm__("FUN_082079a0");
+int gl_dev_v12(gl_Dev *d, const unsigned char *a, int b)
+{
+    d->s2.set(gl_attr_bit4(a));
+    return d->get()->ctl()->v12(a, b);
+}
 
 int gl_dev_v13(gl_Dev *d, const unsigned char *a, int b) __asm__("FUN_08207a00");
+int gl_dev_v13(gl_Dev *d, const unsigned char *a, int b)
+{
+    d->s2.set(gl_attr_nz(a));
+    return d->get()->ctl()->v13(a, b);
+}
 
 int gl_dev_v14(gl_Dev *d, const unsigned short *a, int b) __asm__("FUN_08207a60");

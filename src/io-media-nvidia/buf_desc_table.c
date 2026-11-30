@@ -32,6 +32,33 @@ struct bd_flags {
 
 #define BD_TYPE(i) ((i) < 0 ? ((unsigned)(i) >> 24) & 127 : (i) != 0)
 
+int FUN_08096380(struct bd_table *t, int idx, int type, int val, short w)
+{
+    if (!t || !(type & 127))
+        return 22;
+    if (idx >= t->cap->max)
+        return 41;
+    switch (idx) {
+    case -1:
+        t->count = 0;
+        idx = 0;
+        break;
+    case -2:
+        if (t->count >= t->cap->max)
+            return 41;
+        idx = t->count;
+        break;
+    default:
+        if (idx < 0)
+            return 22;
+    }
+    t->ents[idx].val = val;
+    t->ents[idx].info = ((type & 127) << 24) | 0x80000000 | (unsigned short)w;
+    if (idx >= t->count)
+        t->count++;
+    return 0;
+}
+
 int FUN_08096420(struct bd_table *t, int idx, int *type, int *val, short *w)
 {
     if (!t || !type)

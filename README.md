@@ -12,9 +12,9 @@ Q5 (head units 8R0 906 961). The 3G High units of the A6 C6, A8 D3 and Q7 run ot
 
 - 50 native components (36 in ifs-root, 14 in efs-system) build byte identical to the firmware; `src/README.md` lists
   the libraries and tools among them.
-- Nine binaries link byte for byte from C/C++ plus asm generated from the firmware file for what is not converted yet:
+- Eight binaries link byte for byte from C/C++ plus asm generated from the firmware file for what is not converted yet:
   `MMI3GApplication`, `mme-becker`, `io-media-nvidia`, `PSSBSSProcess`, `devn-mlb`, `iofs-pfs`, `libpdiparser`,
-  `libthirdparty_qdb_icu` and `deva-ctrl-hbfab`. `PLAN.md` has the goal for each, `<binary>.md` the working notes.
+  and `libthirdparty_qdb_icu`. `PLAN.md` has the goal for each, `<binary>.md` the working notes.
 - The Java HMI (`de.audi`, `com.harmanbecker`, `org.dsi`) compiles from source to identical or provably equivalent
   bytecode. `DSITracer.jar` is byte identical; `lsd.jxe` is romized by IBM's own tool and differs only in bytes the
   romizer leaves unwritten.

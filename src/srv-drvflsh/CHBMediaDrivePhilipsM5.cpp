@@ -182,19 +182,20 @@ bool CHBMediaDrivePhilipsM5::isUpdatePossible(unsigned int &fileSize, unsigned i
 }
 
 CHBMediaDriveSpecificImplBase::EHBDriveFirmwareUpdateResult CHBMediaDrivePhilipsM5::uploadPagesTrackUpdPrgress(
-    EHBDriveFirmwareUpdateResult result, const unsigned char *data, unsigned int size, unsigned int pageSize,
-    unsigned int pageCount, unsigned short linearCRC, unsigned short rotatedCRC)
+    EHBDriveFirmwareUpdateResult result, const unsigned char *const data, unsigned int size, const unsigned int pageSize,
+    const unsigned int pageCount, const unsigned short linearCRC, const unsigned short rotatedCRC)
 {
-    unsigned int remaining = size;
     unsigned int pageIndex = 0;
+    unsigned int remaining = size;
     while ((result == eUpdateRunning) & (pageCount > pageIndex)) {
         int step = (pageCount + 99) / (pageCount * 4);
         CHBMediaDriveSenseData senseData;
         CHBMediaDrivePassThrough passThrough(senseData.getSize(), pageSize);
         passThrough.setCommand(0xfb);
         passThrough.setDirection(CHBMediaDrivePassThrough::eDirOut);
-        if (passThrough.getData() != 0) {
-            memcpy(passThrough.getData(), data + pageIndex * pageSize, remaining > pageSize ? pageSize : remaining);
+        unsigned char *buffer = passThrough.getData();
+        if (buffer != 0) {
+            memcpy(buffer, data + pageIndex * pageSize, pageSize < remaining ? pageSize : remaining);
             remaining -= pageSize;
             passThrough.setCdbValue(2, 0x55);
             passThrough.setCdbValue(3, 0xa1);
@@ -205,9 +206,9 @@ CHBMediaDriveSpecificImplBase::EHBDriveFirmwareUpdateResult CHBMediaDrivePhilips
             passThrough.setCdbValue(8, pageIndex);
             if (mAtapiDevice.sendMediaPassThrough(passThrough) == 0) {
                 senseData.setData(passThrough.getSenseData(), passThrough.getSenseSize());
-                unsigned int key = senseData.getSenseKey();
-                unsigned int asc = senseData.getAdditionalSenseCode();
-                unsigned int ascq = senseData.getAdditionalSenseCodeQualifier();
+                unsigned char key = senseData.getSenseKey();
+                unsigned char asc = senseData.getAdditionalSenseCode();
+                unsigned char ascq = senseData.getAdditionalSenseCodeQualifier();
                 if (key == 0 && asc == 0 && ascq == 0) {
                     pageIndex++;
                     setUpdateProgress(pageIndex * step);
@@ -232,6 +233,7 @@ CHBMediaDriveSpecificImplBase::EHBDriveFirmwareUpdateResult CHBMediaDrivePhilips
                                     setUpdateProgress(99);
                                     HBVERBOSE("Update of PLDS DVD-M5 finished successfully");
                                     mUpdateResult = eUpdateFinished;
+                                    result = eUpdateFinished;
                                 } else if (readyKey == 6 && readyAsc == 0x29 && readyAscq == 0) {
                                     HBVERBOSE("PowerOn, reset or bus device reset occured, retry ...");
                                 } else {
@@ -287,8 +289,8 @@ CHBMediaDriveSpecificImplBase::EHBDriveFirmwareUpdateResult CHBMediaDrivePhilips
 }
 
 CHBMediaDriveSpecificImplBase::EHBDriveFirmwareUpdateResult CHBMediaDrivePhilipsM5::updateDriveFirmware(
-    const CHBMediaDriveAtapiDevice &atapiDevice, const CHBMediaDriveString &fileName, unsigned int fileCRC,
-    CHBMediaDriveCRC::CRCTypes type)
+    const CHBMediaDriveAtapiDevice &atapiDevice, const CHBMediaDriveString &fileName, const unsigned int fileCRC,
+    const CHBMediaDriveCRC::CRCTypes type)
 {
     unsigned int fileSize = 0;
     unsigned int pageSize = 0;
@@ -302,12 +304,12 @@ CHBMediaDriveSpecificImplBase::EHBDriveFirmwareUpdateResult CHBMediaDrivePhilips
         if (file.open(fileName.c_str(), CHBMediaDriveFile::eRead) == true) {
             unsigned char *buffer = 0;
             unsigned int bufferSize = file.getSize();
-            if (bufferSize > 0x3bfff) {
+            if (bufferSize <= 0x3bfff) {
+                buffer = (unsigned char *)malloc(bufferSize);
+            } else {
                 HBVERBOSE("Firmware file size not plausible (>240KB)");
                 mUpdateResult = eUpdateError8;
                 result = eUpdateError8;
-            } else {
-                buffer = (unsigned char *)malloc(bufferSize);
             }
             if (buffer != 0) {
                 if (bufferSize == loadFirmwareFile(file, buffer, bufferSize)) {
@@ -315,13 +317,12 @@ CHBMediaDriveSpecificImplBase::EHBDriveFirmwareUpdateResult CHBMediaDrivePhilips
                     CHBMediaDriveCRC rotatedCRC(CHBMediaDriveCRC::eRightRotatedSum);
                     SHBFirmwareUpdatePage linearPage = {fileSize, &linearCRC};
                     SHBFirmwareUpdatePage rotatedPage = {fileSize, &rotatedCRC};
-                    const unsigned char *data = buffer + 0x24;
-                    if (checkFileCRCAndCalcDriveCRC(data, fileSize, fileCRC, type, &linearPage, 0) == true) {
-                        if (checkFileCRCAndCalcDriveCRC(data, fileSize, fileCRC, type, &rotatedPage, 0) == true) {
+                    if (checkFileCRCAndCalcDriveCRC(buffer + 0x24, fileSize, fileCRC, type, &linearPage, 0) == true) {
+                        if (checkFileCRCAndCalcDriveCRC(buffer + 0x24, fileSize, fileCRC, type, &rotatedPage, 0) == true) {
                             HBVERBOSE("PLDS M5 linear/rotaded chksum ok: 0x%4.4X/0x%4.4X (infile: 0x%X,%X/0x%X,%X)",
                                       linearPage.pCRC->getCRC(), rotatedPage.pCRC->getCRC(), buffer[0x30025],
                                       buffer[0x30024], buffer[0x30027], buffer[0x30026]);
-                            result = uploadPagesTrackUpdPrgress(result, data, fileSize, pageSize, pageCount,
+                            result = uploadPagesTrackUpdPrgress(result, buffer + 0x24, fileSize, pageSize, pageCount,
                                                                 linearPage.pCRC->getCRC(),
                                                                 rotatedPage.pCRC->getCRC());
                         } else {
@@ -359,8 +360,8 @@ CHBMediaDriveSpecificImplBase::EHBDriveFirmwareUpdateResult CHBMediaDrivePhilips
         HBVERBOSE("Error during drive update: Firmware of the drive is too old!");
         mUpdateResult = eUpdateError9;
         result = eUpdateError9;
-        setUpdateProgress(-1);
     }
+    setUpdateProgress(-1);
     return result;
 }
 
@@ -386,11 +387,11 @@ int CHBMediaDrivePhilipsM5::getMediaBCAcode(short &code, unsigned char *data)
             unsigned char ascq = senseData.getAdditionalSenseCodeQualifier();
             if (key == 0 && asc == 0 && ascq == 0) {
                 ret = 1;
-                short length = (passThrough.getData()[0] << 8) + passThrough.getData()[1] - 2;
-                HBVERBOSE("[%d]%d bytes [0x%X,0x%X,...] BCA code received [SC%02X;ASC%02X;ASCQ%02X]", length + 2,
+                short length = (passThrough.getData()[0] << 8) + passThrough.getData()[1] - 4;
+                HBVERBOSE("[%d]%d bytes [0x%X,0x%X,...] BCA code received [SC%02X;ASC%02X;ASCQ%02X]", length + 4,
                           length, passThrough.getData()[4], passThrough.getData()[5], key, asc, ascq);
                 if (length >= 0) {
-                    code = code >= length ? length : code;
+                    code = length > code ? code : length;
                     memcpy(data, passThrough.getData() + 4, code);
                 } else {
                     code = 0;

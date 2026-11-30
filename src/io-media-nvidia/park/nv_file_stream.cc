@@ -45,18 +45,6 @@ struct NvStream {
 
 static inline bool NV_SUCCEEDED(int r) { return r >= 0; }
 
-int nv_stream_rd_u16(NvStream *s, unsigned short *p) __asm__("FUN_08173260");
-int nv_stream_rd_u16(NvStream *s, unsigned short *p)
-{
-    long long n = 2;
-    int r = s->vt->read(s, p, &n);
-    if (r < 0)
-        return r;
-    if (s->swap)
-        *p = (*p << 8) | (*p >> 8);
-    return 0;
-}
-
 int nv_stream_rd_u24(NvStream *s, unsigned *p) __asm__("FUN_081732e0");
 int nv_stream_rd_u24(NvStream *s, unsigned *p)
 {
@@ -123,31 +111,6 @@ int nv_stream_rd_f32(NvStream *s, float *p)
     return 0;
 }
 
-int nv_stream_rd_str(NvStream *s, char *buf, int size) __asm__("FUN_081735a0");
-int nv_stream_rd_str(NvStream *s, char *buf, int size)
-{
-    if (!buf)
-        return 0x8000000e;
-    *buf = 0;
-    char *d = buf;
-    if (size <= 0)
-        return 0x8000000f;
-    for (;;) {
-        if (--size == 0)
-            break;
-        char c;
-        if (!NV_SUCCEEDED(s->vt->rd_s8(s, &c)))
-            break;
-        if (c == 0)
-            break;
-        *d++ = c;
-    }
-    *d = 0;
-    if (*buf == 0)
-        return 0x8000000a;
-    return 0;
-}
-
 int nv_stream_rd_line(NvStream *s, char *buf, int size) __asm__("FUN_08173640");
 int nv_stream_rd_line(NvStream *s, char *buf, int size)
 {
@@ -179,22 +142,6 @@ int nv_stream_rd_line(NvStream *s, char *buf, int size)
     if (any)
         return 0;
     return 0x8000000a;
-}
-
-int nv_stream_wr_u16(NvStream *s, const unsigned short *p) __asm__("FUN_08173780");
-int nv_stream_wr_u16(NvStream *s, const unsigned short *p)
-{
-    unsigned short v;
-    int r;
-    long long n = 2;
-    if (s->swap) {
-        v = (*p << 8) | (*p >> 8);
-        r = s->vt->write(s, &v, &n);
-    } else
-        r = s->vt->write(s, p, &n);
-    if (r < 0)
-        return r;
-    return 0;
 }
 
 int nv_stream_wr_u32(NvStream *s, const unsigned *p) __asm__("FUN_08173800");
@@ -232,15 +179,3 @@ int nv_stream_wr_u64(NvStream *s, const unsigned long long *p)
     return 0;
 }
 
-int nv_stream_wr_line(NvStream *s, const char *str) __asm__("FUN_08173aa0");
-int nv_stream_wr_line(NvStream *s, const char *str)
-{
-    long long n = strlen(str);
-    int r = s->vt->write(s, str, &n);
-    if (__builtin_expect(r >= 0, 0)) {
-        const char *eol = s->vt->eol(s);
-        n = strlen(eol);
-        r = s->vt->write(s, eol, &n);
-    }
-    return r;
-}

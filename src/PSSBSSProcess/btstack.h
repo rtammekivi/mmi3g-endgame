@@ -151,14 +151,37 @@ struct bt_ldev {
     struct dl rank;
 };
 
+struct bt_l2Psm {
+    void (*cb)(void);
+    unsigned short f4;
+    unsigned short mtu;
+    unsigned short f8;
+};
+
+struct bt_sdpAttr {
+    unsigned short id;
+    unsigned short len;
+    unsigned char *val;
+    unsigned short mask;
+    char pada[2];
+};
+
 struct bt_sdpDb {
     struct dl recs;
     unsigned int nextHandle;
     char padc;
     unsigned char seq;
-    char pade[0x40 - 0xe];
+    char pade[2];
+    struct bt_l2Psm psm;
+    struct bt_sdpAttr attrs[3];
     struct dl self;
-    char pad48[0x65 - 0x48];
+    unsigned char selfNattr;
+    char pad49[3];
+    struct bt_sdpAttr *selfAttrs;
+    unsigned int selfCod;
+    unsigned int selfHandle;
+    char pad58[0x64 - 0x58];
+    unsigned char stateHdr;
     unsigned char state[4];
 };
 
@@ -389,13 +412,8 @@ struct bt_glob {
     struct bt_l2pkt pkts[16];
     struct bt_sdpDb sdp;
     struct bt_sdpConn sdpConn[7];
-    char padf068[0xf06c - 0xf068];
-    struct bt_l2Psm {
-        void (*cb)(void);
-        unsigned short f4;
-        unsigned short mtu;
-        unsigned short f8;
-    } rfcPsm;
+    int sdpF068;
+    struct bt_l2Psm rfcPsm;
     char padf078[4];
     struct bt_sdpEv {
         unsigned char type;
@@ -481,13 +499,7 @@ struct bt_sdpRec {
     struct dl dl;
     unsigned char nattr;
     char pad9[3];
-    struct bt_sdpAttr {
-        unsigned short id;
-        unsigned short len;
-        unsigned char *val;
-        unsigned short mask;
-        char pada[2];
-    } *attrs;
+    struct bt_sdpAttr *attrs;
     unsigned int cod;
     unsigned int handle;
     int time;

@@ -99,7 +99,7 @@ int CHBMediaDriveFTenDVBase::getCurrentSlot(unsigned char &slot)
 }
 
 CHBMediaDriveSpecificImplBase::EHBDriveFirmwareUpdateResult CHBMediaDriveFTenDVBase::updateDriveFirmware(
-    const CHBMediaDriveAtapiDevice &atapiDevice, const CHBMediaDriveString &fileName, unsigned int fileCRC,
+    const CHBMediaDriveAtapiDevice &atapiDevice, const CHBMediaDriveString &fileName, const unsigned int fileCRC,
     CHBMediaDriveCRC::CRCTypes type)
 {
     EHBDriveFirmwareUpdateResult ret;
@@ -227,7 +227,7 @@ int CHBMediaDriveFTenDVBase::getMediaBCAcode(short &code, unsigned char *data)
                 HBVERBOSE("[%d]%d bytes [0x%X,0x%X,...] BCA code received [SC%02X;ASC%02X;ASCQ%02X]", length + 4,
                           length, passThrough.getData()[4], passThrough.getData()[5], key, asc, ascq);
                 if (length >= 0) {
-                    code = code >= length ? length : code;
+                    code = length > code ? code : length;
                     memcpy(data, passThrough.getData() + 4, code);
                 } else {
                     code = 0;

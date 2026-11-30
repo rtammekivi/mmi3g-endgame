@@ -25,15 +25,13 @@ source. Links with ld 2.16.1. Harman's code is GCC 3.4.4 `-Os -fdelayed-branch -
 
 Fully from source except proprietary code with no source, which stays asm: Gracenote (`gn*`, `_dbi_*`, `uXML*`,
 `db_*`), the WMA parser (`prv*`) and the DVD-IFO metadata library (`dvdMetaData*`, `dvdA*`). Left to convert: QNX MME
-(`mme_*`, `mmpl_*`, `mss_*`, `plss_*`, `trk_*`, the media library, sync and playback logic), the qdb client and AOI,
-and the linked libraries with public source, rebuilt from upstream: libupnp ixml, Gracenote's zlib 1.1.3, LibTomMath
-and LibTomCrypt's DH, GSM, the g++ 2.95 runtime and libgcc, QNX libc's regex, `random` and slog, SQLite's printf in
-the qdb client and tea128. Links with ld 2.15 `-E`. MME code is QNX GCC 2.95 `-O1 -fno-function-cse
--fno-delayed-branch`; each cobjects line carries its data section addresses.
+(`mme_*`, `mmpl_*`, `mss_*`, `plss_*`, `trk_*`, the media library, sync and playback logic), the qdb client and AOI.
+Links with ld 2.15 `-E`. MME code is QNX GCC 2.95 `-O1 -fno-function-cse -fno-delayed-branch`; each cobjects line
+carries its data section addresses.
 
 ## io-media-nvidia
 
-QNX's io-media with Harman's nVidia graph and filter code, C++. libgcc's unwinder and QNX libc's static slog stay asm.
+QNX's io-media with Harman's nVidia graph and filter code, C++. libgcc's `__set_fpscr` stays asm.
 Links with ld 2.15. Graph code (`nv-audio.cc`) is GCC 3.3.5 `-O0 -fomit-frame-pointer`, `wms_control` 3.3.5 `-O2`
 (`WHOLE-BINARY.md` section 3).
 
@@ -44,14 +42,13 @@ The Harman code in C; SQLite 3.3.7 is built from its source. The Harman code is 
 ## srv-drvflsh
 
 Harman's disc drive update resource manager, C++ with SjLj exceptions (`$GCC_3_4_4_SJLJ`), linked with ld 2.17 `-E`.
-crtstuff, slog, the Dinkumware objects (`src/libcpp`) and the first Harman units are built from source; left in asm: the
-other Harman units and libsupc++, `cp-demangle` and `unwind-sjlj`, to build from `$GCC_3_4_4_SRC` as PIC `-O2`.
+crtstuff, slog, the Dinkumware objects (`src/libcpp`), the C++ runtime and the Harman units are built from source; left
+in asm: the functions spliced from `layout/srv-drvflsh.park`.
 
 ## devn-mlb
 
 Harman's io-net driver for MOST over the MediaLB low-level driver. All driver code is in C units (`tools/linkso.py`,
-ld 2.16.1 `-Bsymbolic`). Left: the bodies spliced from `layout/devn-mlb.park` (`mlb_tx_thread`, `mlb_init`), libc's
-`__hwi_base` and `__hwi_find_string`, which don't match from openQNX, and libdrvr's `nic_*`.
+ld 2.16.1 `-Bsymbolic`). Left: the bodies spliced from `layout/devn-mlb.park` (`mlb_tx_thread`).
 
 ## iofs-pfs
 
@@ -74,5 +71,3 @@ complete. `gcfstub.c` is in C but for three functions. `iofs-mediabt.md` has the
 - `libpdiparser`: the bodies in `layout/libpdiparser.park`.
 - `libthirdparty_qdb_icu`: two collation functions in `layout/libthirdparty_qdb_icu.park` (near-miss C in
   `collation.c`).
-- `deva-ctrl-hbfab`: `find_version`, from QNX 6.3.2's shipped 2.95 `cc1`, which no source shape reproduces on the
-  branch compiler.
