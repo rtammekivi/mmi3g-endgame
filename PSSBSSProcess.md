@@ -1206,3 +1206,6 @@ noted. Halfword and line counts are the size of the difference.
   `bths_connNotify` bodies that crossjumping merges; the original keeps the 8/11 copy (shift count in r1) first with
   the 6/10 (r0) and 9/12 (r2) stubs after it, ours places the 6/10 stub first. All orders of the three groups, and
   of the groups against the other cases, tried; putting case 14 before 13 fixed that pair.
+- sPhonebook_PhoneCallList_EvntCB (0805fd4c, C in out/wip/pss-low5): 12 halfwords, in both flag arms the original
+  loads `m->owner` for the info call after the `m->flags` store, ours before it. `int`/`long`/`unsigned` owner and
+  flags types, `volatile` and bitfield flags, `-fno-strict-aliasing`, one shared info call and `x = x | 4` tried.

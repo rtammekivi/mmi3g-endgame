@@ -86,6 +86,7 @@
 0805075c src/PSSBSSProcess/sVCard_SetEventDest_SysCallCB.c
 080508a0 src/PSSBSSProcess/sVCard_RecvAccept_SysCallCB.c
 08050a00 src/PSSBSSProcess/sVCard_RecvAbort_SysCallCB.c
+08050b24 src/PSSBSSProcess/sVCard_RecvGetData_SysCallCB.c
 08050cbc src/PSSBSSProcess/sVCard_BssOppPullComplete_EvntCB.c
 08050ff8 src/PSSBSSProcess/sVCard_BssOppDisconnected_EvntCB.c
 080511dc src/PSSBSSProcess/VCard_BssOppClientWrite_CallAsync.c
@@ -192,6 +193,7 @@
 0805d460 src/PSSBSSProcess/sPhonebook_Common_EvntCB.c
 0805d534 src/PSSBSSProcess/sPhonebook_Reset_CtrlCB.c
 0805d590 src/PSSBSSProcess/sPhonebook_Common_AbortCB.c
+0805d8a4 src/PSSBSSProcess/Phonebook_GetStorageTypes_SysCallResp.c
 0805da28 src/PSSBSSProcess/sPhonebook_Download_SysCallCB.c
 0805e298 src/PSSBSSProcess/sPhonebook_SetEventDestination_SysCallCB.c
 0805e43c src/PSSBSSProcess/sPhonebook_PhoneSimState_EvntCB.c
@@ -236,6 +238,7 @@
 08062a94 src/PSSBSSProcess/sDataAccess_ProtocolOpen.c
 08062b4c src/PSSBSSProcess/sDataAccess_ProtocolClose.c
 08062b94 src/PSSBSSProcess/sDataAccess_ProtocolProcess.c
+080635d0 src/PSSBSSProcess/DataAccess_AllocParseBuf.c
 08063740 src/PSSBSSProcess/DataAccess_VCardParserInit.c
 0806388c src/PSSBSSProcess/DataAccess_VCardParserDeInit.c
 0806436c src/PSSBSSProcess/DataAccess_AppendVCardParserData.c
@@ -264,6 +267,7 @@
 08069660 src/PSSBSSProcess/DataAccess_HandleVCardParser.c
 080696b8 src/PSSBSSProcess/DA_Append_PBCategory_ParamList.c
 08069fd4 src/PSSBSSProcess/DataAccess_PDIParser_DeInit.c
+0806a7d0 src/PSSBSSProcess/ObjectAccess_DeInit.c
 0806ae70 src/PSSBSSProcess/DataAccess_Trace.c
 0806aeac src/PSSBSSProcess/DataAccess_AllocBuf.c
 0806aef8 src/PSSBSSProcess/DataAccess_FreeBuf.c
@@ -293,6 +297,7 @@
 0806c5c4 src/PSSBSSProcess/sOA_GetStatus_SysCallCB.c
 0806c6e0 src/PSSBSSProcess/sOA_GetStatus_SysCallResp.c
 0806c7f0 src/PSSBSSProcess/sOA_GetStatus_GcfMsgMgrCB.c
+0806c8b0 src/PSSBSSProcess/sOA_SQLExecute_SysCallCB.c
 0806cd04 src/PSSBSSProcess/sOA_SQLExecute_GcfMsgMgrCB.c
 0806cdf4 src/PSSBSSProcess/sOA_CmplxType_GetAll_SysCallCB.c
 0806d0d8 src/PSSBSSProcess/sOA_CmplxType_GetAll_GcfMsgMgrCB.c
