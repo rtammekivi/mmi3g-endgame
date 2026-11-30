@@ -936,10 +936,16 @@
 0817f420 src/io-media-nvidia/nv_refbuf.cc
 0817fa60 src/io-media-nvidia/nv_refcount_query.cc
 08180d40 src/io-media-nvidia/nv_disc_read_lba.cc
-08180f40 src/io-media-nvidia/nv_str_icmp.cc
+08180f00 src/io-media-nvidia/nv_str_icmp.cc
+08181100 src/io-media-nvidia/nv_fs_reader.cc
+08181b60 src/io-media-nvidia/nv_fs_bits.cc
 08181e60 src/io-media-nvidia/nv_endian_val.cc
+08181f00 src/io-media-nvidia/nv_fs_mem.cc
+08182780 src/io-media-nvidia/nv_fs_file.cc
 08182a00 src/io-media-nvidia/nv_strm_buf_dtor.cc
+08182ac0 src/io-media-nvidia/nv_fs_file_set.cc
 08182bc0 src/io-media-nvidia/nv_bitpos.cc
+08182e60 src/io-media-nvidia/nv_fs_file_word.cc
 08183ca0 src/io-media-nvidia/nv_guid.cc
 08183d60 src/io-media-nvidia/nv_guid_eq.cc
 08183de0 src/io-media-nvidia/nv_guid_dtor.cc
@@ -1374,6 +1380,7 @@
 0824d6c0 src/io-media-nvidia/nv_h264dec_memory.cc
 0824d860 src/io-media-nvidia/nv_byte_queue_get.cc
 0824d940 src/io-media-nvidia/nv_h264_mb_type.cc
+0824da60 src/io-media-nvidia/nv_vp1_dxva2_ctor.cc .gcc_except_table=0837ef94
 0824dd40 src/io-media-nvidia/nv_vp1_dxva2_pred.cc
 0824df00 src/io-media-nvidia/nv_vp1_dxva2_lock.cc
 0824f320 src/io-media-nvidia/nv_vp1_dxva2_seq.cc

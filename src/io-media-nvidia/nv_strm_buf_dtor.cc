@@ -18,6 +18,7 @@ void fn_strm_buf_dtor1(fn_strm_buf *p)
     p->vt = (void *)0x082b836c;
 }
 
+void fn_strm_buf_dtor2(fn_strm_buf *p) __asm__("FUN_08182a40");
 void fn_strm_buf_dtor2(fn_strm_buf *p)
 {
     p->vt = (void *)0x082b82b8;
