@@ -286,6 +286,7 @@
 0809f660 src/io-media-nvidia/nedl_worker_loop.cc
 0809f7c0 src/io-media-nvidia/nedl_worker_send.cc .gcc_except_table=0837a97a
 0809f900 src/io-media-nvidia/nedl_worker_cmds.c
+0809fa60 src/io-media-nvidia/nedl_vip_set.cc .gcc_except_table=0837a980
 080a01c0 src/io-media-nvidia/nv_capture_ctl.c
 080a0560 src/io-media-nvidia/nv_clock_source_nvma.cc .gcc_except_table=0837a98c
 080a0a60 src/io-media-nvidia/nv_rect_state_init.cc
