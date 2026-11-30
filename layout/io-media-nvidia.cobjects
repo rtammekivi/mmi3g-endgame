@@ -620,7 +620,7 @@
 0812e7e0 src/io-media-nvidia/mp4_reader_api.cc
 0812ec60 src/io-media-nvidia/mp4_reader.cc
 0812f2e0 src/io-media-nvidia/mp4_reader_frame.cc
-0812f5c0 src/io-media-nvidia/mp4_file.cc
+0812f480 src/io-media-nvidia/mp4_file.cc
 0812fc00 src/io-media-nvidia/mp4_movie_api.cc
 08130680 src/io-media-nvidia/mp4_movie_od.cc
 081309e0 src/io-media-nvidia/mp4_video_info.cc

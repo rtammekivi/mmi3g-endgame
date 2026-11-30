@@ -3149,6 +3149,10 @@ section 5 hold the earlier ones.
   (io-media-nvidia stream reader seek). A `long long` result the original keeps in the argument registers
   (`r5:r6` copied to `r0:r1` at the end) is assigned back to the `long long` parameter (`off = lseek(...); return
   off;`), not to a new local (tmpfile streamer seek).
+- A `long long n = 2;` on the stack stored high word first from constants loaded low first is a `union { long long
+  v; int w[2]; }` with `w[0]` set before `w[1]`, under strict aliasing (io-media-nvidia file stream rd_u16).
+- An argument register set again in each branch before one shared call (`mov r15,r5` twice, the jump going straight to
+  the `jsr`) is a pointer local assigned in both branches and passed instead of the array (`a = m;`, NVMA video free).
 - A counter initialised at the top (`int done = 0;`) whose `-dl` live length is about twice the function's
   length loses its register to a pointer; computing the first value in a block-local temp (`int len = ...; if (len
   > n) len = n; ...; done = len;`) roughly halves it (HTTP streamer read). An error path that branches into the
@@ -3540,6 +3544,8 @@ and its choices say what the source was.
   scratch register (`jsr @r3`) means a `void` callee. The same r0 pseudo pushes an argument out of r0: a value
   loaded into r2 and copied to r0 for `cmp/eq #imm` before such a call (`if (l && id != -1) l->notify(id, ev)`)
   means the callee returns `int` (`nv_fk_player_src_a.cc`).
+  With several indirect calls, ticks make the right void/int mix hard to see: compile all 2^n combinations
+  (`mp4_file_close` in `mp4_file.cc`, where trying them one at a time failed, needed three void releases out of six calls).
 - A temporary that sits in an argument register the call doesn't seem to need (`mov.l @r11,r6; mov.l @(20,r6),r5`
   before a two-argument call) is a further argument: hard-register arguments are not renamed.
 - regrename sees the insns before sched2 reorders them: a later call argument assigned before a copy in the source
