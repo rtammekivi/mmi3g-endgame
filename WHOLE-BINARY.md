@@ -1049,6 +1049,9 @@ the old-SDK one (test-dev-nvram, ipc-test).
    - A value loaded in the loop test and passed straight to a call is a variable assigned there:
      `for (c = cmds; (name = c->name) != NULL; c++)`. A character loaded once and tested several times is a
      variable too (`while ((c = *p) != '\0' && !isspace(c))`); an `unsigned char` one shows as `extu.b` after the load.
+     The opposite, a `movt`/`negc`/`and` loop test (`cb->msg != 0 && !fail`, folded to a non-short-circuit `&`) with
+     `cb->msg` loaded again for the call in the body, is `if (cond) do { ... } while (cond);`: a `while` with that
+     test lets CSE pass the test's load into the body (DataCtrl_RegisterCallbacks).
    - `% 256` on an unsigned index loads the full word and masks with `extu.b`; `(unsigned char)(x - 1)` narrows the load.
    - A function-scope `static` array is emitted where its block starts: one declared inside the `if` follows the
      strings of the statements before it. Among the locals, a `static const char x[] = "..."` declared after
