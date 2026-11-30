@@ -3917,6 +3917,9 @@ and its choices say what the source was.
 - The vtable stores of an inline destructor load each secondary vptr as its own literal only when its offset from
   the primary is out of `add #imm` range; otherwise CSE derives them from one base. Pad the base classes with dummy
   virtuals until the vptr offsets match the firmware's literals (`nv_ats_obj_dtor.cc`).
+- Three SjLj destructors in a row with identical first two bodies are an out-of-line virtual destructor's D2, D1
+  and D0, emitted in that order. Declare a dummy non-inline virtual ahead of it so it isn't the key function and
+  the vtable stays in asm, then `.set` the `FUN_` names (`nv_file_cache_dtor.cc`, `nv_spu_dec_dtor.cc`).
 
 ## 9. Changing a function in a binary that is still partly asm
 

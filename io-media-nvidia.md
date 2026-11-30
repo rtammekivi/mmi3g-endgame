@@ -946,6 +946,9 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   try).
 - `nv_spu_scope_open.cc` (SjLj open/close) matched with `FpsSpu *const s`: the scheduling swaps came from the
   changing parameter pseudo.
+- `nv_spu_dec_dtor.cc`: the out-of-line destructor (D2, D1, D0 at 0x8192c00) of the `CMedia`-derived class with
+  two interface bases at +64/+68; dummy virtuals pad its vtable group to the firmware's vptr literals, and the tracer
+  `Log` returns `int`.
 
 ## Directory and sector files, seek wrapper, message commands (0x8198e80 on)
 
@@ -1174,7 +1177,8 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   element type per object, or the linker keeps only one.
 - Parked in `park/`: `nv_crc_init.cc` (0x824b800: inner `mov #8; dt` count kept in the loop),
   `nv_file_cache_thread.cc` (0x824aca0: pointer-to-member dispatch, `&m` set early), `nv_h264dec_buf_release.cc` (0x824ce60: `i`/`this` in r8/r9). The file
-  cache SjLj ctors/dtors (0x8249fe0-0x824ab20) and the buffer allocate 0x824c7c0 are left in asm.
+  cache destructor (D2, D1, D0 at 0x824a520) is `nv_file_cache_dtor.cc`; its SjLj ctors (0x8249fe0, 0x824a280) and
+  the buffer allocate 0x824c7c0 are left in asm.
 
 ## VP1 DXVA2 prediction (0x824e000 on)
 
