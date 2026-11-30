@@ -1755,6 +1755,7 @@
 0826b180 src/io-media-nvidia/nv_pgc_cell_vobu.cc
 0826b240 src/io-media-nvidia/nv_pgc_prog_time.cc
 0826b680 src/io-media-nvidia/nv_pgc_cell_type.cc
+0826b980 src/io-media-nvidia/nv_pgc_hdr.cc .gcc_except_table=0837f5a0
 0826bc80 src/io-media-nvidia/nv_pgc_cmdt.cc .gcc_except_table=0837f5b4
 0826be00 src/io-media-nvidia/nv_pgc_read_bytes.cc .gcc_except_table=0837f5c8
 0826bf00 src/io-media-nvidia/nv_pgc_cell_play.cc .gcc_except_table=0837f5dc
