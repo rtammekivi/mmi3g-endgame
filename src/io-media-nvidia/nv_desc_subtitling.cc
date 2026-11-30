@@ -95,7 +95,7 @@ struct CNvDescriptorParser {
     CNvDescriptorListener *listener;
 };
 
-int CNvDescriptorParser::ParseSubtitling(CNvDescriptor *d, NvDescSubtitling *i)
+int CNvDescriptorParser::ParseSubtitling(CNvDescriptor *const d, NvDescSubtitling *const i)
 {
     unsigned char *p = d->getData();
     unsigned len = d->getLength();

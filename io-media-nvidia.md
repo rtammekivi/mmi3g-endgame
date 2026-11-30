@@ -989,11 +989,8 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   inserts bind `_M_insert_aux` to `FUN_081a56e0` (`vector<unsigned>`) and `FUN_081c11c0` (`vector<unsigned char>`).
 - Recurring SjLj blocker: struct-item `push_back` loops and OnX handlers with a vector local get the function-context
   setup scheduled differently and the call-site `#1` store one or two slots early before `_M_insert_aux`; scalar
-  `push_back` parses match. `*const` on the pointer parameters fixed it for `nv_desc_service_list_on.cc`,
-  `nv_desc_content.cc`, `nv_desc_parental.cc` and `nv_desc_announce.cc`; try it on the rest first. Parked for it:
-  `nv_desc_copyright.cc` (OnCopyright 0x81b2940), `nv_desc_service_list.cc` (0x81b35c0), `nv_desc_nvod_ref.cc`
-  (0x81b5600), `nv_desc_region_list.cc` (0x81b4360), `nv_desc_subtitling.cc` (0x81b99e0), `nv_desc_freq_list.cc` (OnFreqList 0x81bc660), `nv_desc_language.cc` (0x81b20a0:
-  spill slots).
+  `push_back` parses match. `*const` on the pointer parameters fixed it; try every combination. Parked:
+  `nv_desc_language.cc` (0x81b20a0: spill slots, `*const` does not help).
 - Parked otherwise: `nv_desc_name_pair.cc`,
   `nv_desc_short_event.cc`, `nv_desc_component.cc` (0x81b4aa0, 0x81b5ba0, 0x81b7fe0: `&i->field` arguments added in
   place instead of `mov i,rN; add #k,rN`), `nv_desc_ts_desc.cc` (0x81bd3e0/0x81bd440: memcpy destination and byte store

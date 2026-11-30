@@ -1078,11 +1078,14 @@
 081b2c40 src/io-media-nvidia/nv_desc_private_ind.cc .gcc_except_table=0837d686
 081b2de0 src/io-media-nvidia/nv_desc_std.cc .gcc_except_table=0837d68c
 081b3060 src/io-media-nvidia/nv_desc_ibp.cc .gcc_except_table=0837d692
+081b35c0 src/io-media-nvidia/nv_desc_service_list.cc .gcc_except_table=0837d6a9
 081b3780 src/io-media-nvidia/nv_desc_service_list_on.cc .gcc_except_table=0837d6af
 081b3920 src/io-media-nvidia/nv_desc_sat_delivery.cc .gcc_except_table=0837d6b5
 081b3b20 src/io-media-nvidia/nv_desc_cable_delivery.cc .gcc_except_table=0837d6bb
+081b4360 src/io-media-nvidia/nv_desc_region_list.cc .gcc_except_table=0837d6d5
 081b4700 src/io-media-nvidia/nv_desc_bouquet_name.cc
 081b52a0 src/io-media-nvidia/nv_desc_country_avail.cc .gcc_except_table=0837d71d
+081b5600 src/io-media-nvidia/nv_desc_nvod_ref.cc .gcc_except_table=0837d729
 081b5960 src/io-media-nvidia/nv_desc_time_shifted.cc .gcc_except_table=0837d735
 081b5b00 src/io-media-nvidia/nv_desc_convert_string.cc
 081b7e20 src/io-media-nvidia/nv_desc_time_shifted_event.cc .gcc_except_table=0837d7c5
@@ -1090,6 +1093,7 @@
 081b8480 src/io-media-nvidia/nv_desc_stream_id.cc
 081b8540 src/io-media-nvidia/nv_desc_content.cc .gcc_except_table=0837d7dd
 081b88c0 src/io-media-nvidia/nv_desc_parental.cc .gcc_except_table=0837d7e9
+081b99e0 src/io-media-nvidia/nv_desc_subtitling.cc .gcc_except_table=0837d823
 081b9d60 src/io-media-nvidia/nv_desc_terrestrial.cc .gcc_except_table=0837d82f
 081bbf80 src/io-media-nvidia/nv_desc_private_spec.cc .gcc_except_table=0837d8b3
 081bc120 src/io-media-nvidia/nv_desc_service_move.cc .gcc_except_table=0837d8b9
