@@ -1165,3 +1165,23 @@ noted. Halfword and line counts are the size of the difference.
   into two registers (r8 for `&->result`, r11 for `->modelData`) and shares `ret`'s zero with the local clears; the
   success and "UNDEFINED" arms then store `version` from r2 and from `ret` without crossjumping. Ours keeps one copy and
   merges the tails. A cast per use, a struct-typed parameter and a `&pData->modelData` pointer local tried.
+- MergePlugin_StripNumber (080a8814, C in out/wip/pss-mid3): 15 halfwords, register allocation only: the original
+  gives `j` r8 (its zero also starts `i`), ours gives it r11 behind `s`, `n` and `d`. The first test needs `s[i]`
+  per comparison (on a `char` local, fold pairs `'/' || '-'`). Declaration orders, `j = 0` placement, `d[j] = ..;
+  j++` and a fail-first if/else tried.
+- sml_Abort (080b3078, C in out/wip/pss-mid3): the original keeps `ret` in r3 (never live across a call) and sets
+  `ret = 0` after `smlc_Close()`; ours hoists the zero into the `jsr` slot and gives `ret` r9. A separate `r` for
+  `smlc_Abort()`, case orders (2, 1, 0 matches the layout), a `default:` and `ret = 0` placements tried.
+- SMS_PhoneSMSSendPDU_Call (08096918, C in out/wip/pss-mid3): 3 halfwords; in case 0 the original loads `pResult`
+  from its frame slot before the `*pMessageReference` byte store, ours after it. Statement and declaration orders and
+  a struct-typed reference tried. SMS_PhoneSMS_GetMemState_Call, the same shape with an `int` store, matches.
+- SMS_PhoneSMSWritePDU_Call (08096b68) and SMS_PhoneSMSPeekDetail_Call (080956cc), C in out/wip/pss-mid3: the
+  original copies the stack-passed pointer parameters into new frame slots at entry (frame 8 bytes larger); ours
+  reads them from the incoming argument slots. SMS_PhoneSMSReadProperty_Call (080953d0) and
+  DD_PhoneReadPhonebookEntry_Call (0808437c) have the same entry copies; not started.
+- 0807a04c (ObjectAccessCore database open, 0x274 bytes): one function; 0807a0a8 in `bodies` is its `braf` jump
+  table (10 entries from 0807a0a2), and its code runs 0807a04c-0807a0a2, 0807a0bc-0807a1f8 and 0807a238-0807a2a8.
+  Not started.
+- SMS_GcfMsgMgr_Call_DownloadCB (080931d0-08093778, 0x5a8 bytes, frame 0x218): one function with sSMS_Download and
+  the sSMS_ProcessDownload state machine inlined; `bodies` splits it at 080932fa, 08093518, 080935a0, 080936b4 and
+  08093710. Not started.

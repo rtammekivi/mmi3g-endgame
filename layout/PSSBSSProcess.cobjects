@@ -413,6 +413,7 @@
 0807fa68 src/PSSBSSProcess/DD_GcfMsgMgr_Call_AuthenticateCB.c
 0807fb58 src/PSSBSSProcess/sDeviceData_InspectService.c
 08083cb0 src/PSSBSSProcess/sDeviceData_CreateSysCallName.c
+08083d70 src/PSSBSSProcess/DD_PhoneReadPhonebookProperty_Call.c
 08083ef8 src/PSSBSSProcess/sDD_PhoneReadPbProperty_callDataComposeFunc.c
 08083f88 src/PSSBSSProcess/sDD_PhoneReadPbProperty_respDataDecompFunc.c
 0808410c src/PSSBSSProcess/DD_PhoneGetPhonebooks_Call.c
@@ -617,6 +618,7 @@
 08097600 src/PSSBSSProcess/sSMS_PhoneSMSDeliverAck_respDataDecompFunc.c
 08097654 src/PSSBSSProcess/SMS_MemState_Event.c
 080976bc src/PSSBSSProcess/sSMS_MemState_eventDataComposeFunc.c
+08097744 src/PSSBSSProcess/SMS_PhoneSMS_GetMemState_Call.c
 080978b8 src/PSSBSSProcess/sSMS_PhoneSMSGetMemState_respDataDecompFunc.c
 08097940 src/PSSBSSProcess/SMS_enumFromStr.c
 080979a0 src/PSSBSSProcess/SMS_enumToStr.c
