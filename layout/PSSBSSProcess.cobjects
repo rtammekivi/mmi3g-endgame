@@ -610,6 +610,8 @@
 0808b7a8 src/PSSBSSProcess/DD_PhoneDownloadDeviceData_Call.c
 0808c068 src/PSSBSSProcess/sDeviceData_BssFbusDisconnected_EvntCB.c
 0808c14c src/PSSBSSProcess/sDeviceData_BssIrmcDisconnected_EvntCB.c
+0808c230 src/PSSBSSProcess/sDeviceData_DeleteEntry_SysCallCB.c
+0808c414 src/PSSBSSProcess/sDeviceData_DeleteStorage_SysCallCB.c
 0808c5c0 src/PSSBSSProcess/sDeviceData_BssPbapDisconnected_EvntCB.c
 0808c9a4 src/PSSBSSProcess/sDeviceData_SetProfile_SysCallCB.c
 0808cb08 src/PSSBSSProcess/sDeviceData_GetAvailableStorages_SysCallCB.c
