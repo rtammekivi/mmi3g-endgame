@@ -1453,6 +1453,8 @@ noted. Halfword and line counts are the size of the difference.
   `mov #0,r0` in the entry block (the early `return 4` overwrites it) and stores that register for `err = 0`, where
   ours stores `ret`'s zero; the tail picks the `MtagPlugin_state` value with `bf.s`/`mov #0`/`mov #1`. Statement and
   declaration initialisations of `ret`/`err`/`began`, gotos vs nested ifs and the state if/else orders tried.
+  MergePlugin_Start (080a7cb8, C in out/wip/pss-mid19) has the same entry `mov #0,r0` and tail, plus the second
+  `ObjectExists` test's `bt.s` slot; setting `err` before the state test, `err = ret` and a zero local don't help.
 - DataAccess_GetPhonebookInfo (080bd3e8, C in out/wip/pss-mid11, 86 halfwords): the table match with the struct
   argument. The original spills `args.model` (frame 116) and the `i * 11` giv and keeps `v`/`found` in r12/r4; ours
   spills `v` and `found`. Indexed loop (needed for the `bra` entry), declaration orders and `found` types tried.
