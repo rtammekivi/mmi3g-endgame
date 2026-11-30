@@ -1277,6 +1277,8 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   last `read(3)` of cases 4-6 as block-locals (no slot), `op != 0` tested first, `switch (lj)` with case 0 first
   (cse then reuses `lj` as the call-site value 1), and `(int)0x80000044` returns. The cmp handlers take `op`,
   not the 4-bit value. Ruled out for cases 4-6: one shared `k`, `k` declared apart, the read inline in the call.
+  The `-dn` dump shows ours picking r3 (last renamed in case 3) over r5 for case 5's call-site constant: the
+  original renamed a chain to r3 somewhere after case 4's first block, likely a tail crossjumped later in ours.
 - A stack `CSprmProxy` (`nv_sprm_proxy_run.cc`, `nv_hli_btn_cmd.cc`) is a class named `sp_proxy` with an
   out-of-line `sp_proxy(sr_title *)`, so the C1 binds to `nv_sprm_proxy.cc`'s symbol (a `FUN_082622c0` `.set`
   fails the link: it is not in a unit). Its destructor is `throw()`: out of line (`.set` to 0x8266d00) in the
