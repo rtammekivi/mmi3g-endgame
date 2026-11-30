@@ -173,6 +173,8 @@ cobjects. "N/M off" counts differing halfwords of the function's M.
   `prepare_move_operands` puts any constant stored to memory into a pseudo, and local-alloc allocates it.
   A set-once `uint64_t none = 0` as the source of the inits (the trick of none_updateMediastoreMetaData) is
   block-local here, so local-alloc gives it r3:r4 (152 off).
+  An `int zero = 0` as the source of both inits, also used for a later `changed`, `subfolders`, `rc` or `res`
+  store, is folded back (unchanged).
 - folder_trim (FUN_08171dc0, 168/3120 halfwords off, `src/mme-becker/near/folder_trim.c`, own TU with
   `.rodata=08201020` and a cobjects line before 08173620; `bfs_trim_folder` in `mss_bfsrecurse_folder_trim.c` calls
   it): everything from the `statvfs64` to the "unchanged" log matches (signed `i`/`count`, `fdone = 0;` etc. one per
@@ -248,6 +250,7 @@ cobjects. "N/M off" counts differing halfwords of the function's M.
   (the loop end hides best's 0) gives the copy but the first `msx_table[i]` test then indexes with `i`'s r10, where
   the original uses best's r12. `MME_LOG`/`MME_VLOG` on both loop logs fixes the path/i swap too, but loop.c then
   hoists the mme_log address into r13 and bestrate is spilled (46 off).
+  An empty `__asm__` with best as output (`"=r"` from 0, `"+r"`) before `bestrate = (unsigned)best` is 11-52 off.
   `bestrate = i = 0`, `i = bestrate = 0` and `i = 0; bestrate = i;` give `#0` too: cse prefers the folded
   constant over a register of the same value class at equal cost, so the copy needs a source cse cannot fold.
   explore_get (appends to `explore_session.c`, 188 off): register permutation only (db r12, replysize/len r9, s r10,
@@ -281,6 +284,8 @@ cobjects. "N/M off" counts differing halfwords of the function's M.
   A reload trace confirms it: ours is `(set (reg done) (const_int 1))` with done spilled, reloaded as base
   `r14+0x103c` in r3 plus the 1 in r0. A set-once `int one = 1` for case 5 (or for every `done`/`failed` store)
   is substituted back (unchanged), or worse when it takes a register.
+  Every other `done = 1` in the original is the index form too (cases 2 and 8 store failed's r11), so only
+  case 5's reload choice differs.
 - mediacopier (081c26c0, 1943/3056 off, `src/mme-becker/near/mediacopier_loop.c`): the copy-queue thread, to be appended
   to `mediacopier_thread.c` after `_get_dest_fid`. A first full draft from the decompile; the control flow and
   calls are in place but not yet ordered like the original. Known: the frame is 0x53e4 (ours 4 bytes more), the
