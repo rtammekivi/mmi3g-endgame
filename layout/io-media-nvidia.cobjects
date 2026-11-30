@@ -1837,7 +1837,13 @@
 082703c0 src/io-media-nvidia/nv_amgi.cc .gcc_except_table=0837f7b4
 08270820 src/io-media-nvidia/mp4_od_update.c
 08270ce0 src/io-media-nvidia/mp4_od_default_desc.cc
+08271740 src/io-media-nvidia/unc_path.cc .gcc_except_table=0837f804
+08271b80 src/io-media-nvidia/path_fix_slashes.cc
+08272000 src/io-media-nvidia/txt_parser_add_name.cc .gcc_except_table=0837f818
+08272340 src/io-media-nvidia/txt_parser_parse.cc .gcc_except_table=0837f830
+08272760 src/io-media-nvidia/txt_parser_shares.cc .gcc_except_table=0837f84c
 08272bc0 src/io-media-nvidia/txt_parser_events_d1.cc
+08272be0 src/io-media-nvidia/strw_vec_insert_aux.cc
 08273260 src/io-media-nvidia/strw_vec_ucopy.cc
 082734a0 src/io-media-nvidia/txt_parser_events_dtor.cc
 082734e0 src/io-media-nvidia/parser_str_vec_erase.cc
@@ -1847,6 +1853,7 @@
 08274880 src/io-media-nvidia/nv_ent_list_purge.cc
 08274c40 src/io-media-nvidia/nv_ent_list_mark.cc
 08274e40 src/io-media-nvidia/nv_ent_list_clear.cc
+08274ec0 src/io-media-nvidia/conn_cache_ent_ctor.cc
 08274f00 src/io-media-nvidia/conn_cache_registry.cc .gcc_except_table=0837f91a
 08275320 src/io-media-nvidia/conn_cache_thunks.cc
 08275480 src/io-media-nvidia/vec16_vec12_ops.cc

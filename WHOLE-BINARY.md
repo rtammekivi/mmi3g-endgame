@@ -4700,6 +4700,15 @@ and its choices say what the source was.
 - `a && b` that the original tests branch-free (`tst; negc` twice, then `tst r0,r3`) tests two locals; with table
   reads in the operands fold keeps the two branches (`park/nv_h264p_luma_nbr.cc`).
 
+- An inline libstdc++ member that throws with a header literal (`substr`, `_M_check` in `erase`) would put the
+  literal in the object's `.rodata`. Redefine it as an inline explicit specialization that names the firmware's copy
+  (`s_<address>`). For `std::string` the specialization must come before `<string>`'s `extern template`: include
+  `<string>`'s own includes up to `<bits/basic_string.h>`, specialize, then include `<string>`; the small inline
+  members then come out as linkonce copies, dropped with `-linkonce=` (`park/unc_path_resolve.cc`,
+  `path_fix_slashes.cc`).
+- A destructor bound to a `FUN_` name by an `__asm__` label is still called by its mangled name in the landing pad:
+  bind the mangled D1 with `.set` instead (`txt_parser_shares.cc`).
+
 ## 9. Changing a function in a binary that is still partly asm
 
 The whole link only holds at the stock addresses. A function that grows moves everything behind it, and the asm
