@@ -434,6 +434,9 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
 - CCdda (`nv_cdda_*.cc`, `ccdda_refcount.cc`, vtable 0x82b0d80): sink 28, NvPtr device 36, audio queue 40, TOC at 80
   (`long long` total, `vector<long long>` starts at 88/92/96), conf 0x8c, open 0xec, track 0xf0, start 0xf4. The vector
   bases come from a libstdc++-style iterator `explicit It(long long *const &i)`; `-fno-strict-aliasing` in ops/track.
+- Parked in `park/`: `nv_cdda_set_conf.cc` (`FUN_0810aa00`, slot 4, notify scope around the encoder config): the
+  original stores the scope's `what`, `id`, then `n`; ours stores `n` first. Mem-initializers, body assignments in
+  that order, testing the parameters and `-fno-strict-aliasing` don't move it.
 - libstdc++ template instances (`ccdda_refcount.cc`, `nv_dev_factory.cc`) match with the real 3.3 headers (`-nostdinc`
   plus relative `-I`) as labelled members of a struct derived from the std type with the library body copied in; an
   empty `__asm__ __volatile__("")` after a call blocks an unwanted tail call (also the CBuffers D1 dtors).
