@@ -1285,3 +1285,8 @@ noted. Halfword and line counts are the size of the difference.
   and the twelve callback stores. Ours treats the `do { ... } while (oppserver_busy)` checks as loops: the
   `oppserver_busy` address is hoisted and the assert blocks move out of line, where the original keeps them inline
   and reloads the address per test (as in oppserver_close). Not yet tried beyond the plain macro form.
+- BssSppcrd_Callback (081c34bc, C in out/wip/pss-high9, 14 halfwords): the BssHfp_Callback shape plus the mode-change
+  events. GCC copies `p` for the ET_MODE_CHANGED `p != inst->modeResp` test into r3 where the original uses r4 (and
+  so reads `ev->type` through r13, not r4), and the end of the inlined read schedules the free address after the
+  `0xbc` base with the zero in r1 instead of r2. A `void *ctx = p` alias in either test and statement orders tried.
+  BssBths_Callback (081c4620) is the same code with the Bths offsets and strings.
