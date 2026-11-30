@@ -1684,6 +1684,8 @@
 082703c0 src/io-media-nvidia/nv_amgi.cc .gcc_except_table=0837f7b4
 08270820 src/io-media-nvidia/mp4_od_update.c
 08270ce0 src/io-media-nvidia/mp4_od_default_desc.cc
+08273260 src/io-media-nvidia/strw_vec_ucopy.cc
+082734e0 src/io-media-nvidia/str_vec_erase.cc
 08276560 src/io-media-nvidia/nv_netdir_cmd.cc
 08277b40 src/io-media-nvidia/nv_netdir_shared_folder.cc .gcc_except_table=0837fb14
 08278240 src/io-media-nvidia/nv_netdir_file_info.cc
