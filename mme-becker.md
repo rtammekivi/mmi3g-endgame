@@ -173,6 +173,9 @@ cobjects. "N/M off" counts differing halfwords of the function's M.
   `prepare_move_operands` puts any constant stored to memory into a pseudo, and local-alloc allocates it.
   A set-once `uint64_t none = 0` as the source of the inits (the trick of none_updateMediastoreMetaData) is
   block-local here, so local-alloc gives it r3:r4 (152 off).
+  A reload trace of the current draft (7 off): spill registers r0-r4 and r7, the round robin at r4 before the
+  `sigdone` store, which then takes r3 for the base and r4 for the 0, so r7, r0, r1 and r2 are busy there; the
+  original's 0 in r7 means r7 is free at that store.
   An `int zero = 0` as the source of both inits, also used for a later `changed`, `subfolders`, `rc` or `res`
   store, is folded back (unchanged).
   The draft now has all inits as statements and `res = nores` from a `void *nores` set in `do { } while (0)` (cse
@@ -282,6 +285,9 @@ cobjects. "N/M off" counts differing halfwords of the function's M.
   `__asm__` with `(signed char)h[2]` drops it, but local-alloc ties si to the byte in r0 (40-42 off); `/ 4`,
   compound assignments, an asm on si or on `s`, a ternary, `!lsf` first and a pointer local do not help.
   The 12 in a function-level variable (`int m = 12`, `unsigned`, or set in a `do { } while (0)`) is 21-56 off.
+  Without the block-local `s` (`si = (h[2] & 0xc) >> 2`, `(h[2] >> 2) & 3`, `s = 0xc & h[2]; si = s >> 2`, `si =
+  h[2]` first, `/ 4`) it is 42-44 off; the original's `mov #12,r3; and r0,r3` is andsi3's register alternative
+  with the 12 reloaded into the output, so si must not get r0 while the byte does.
 - stream_reader_next_buffer (08077fa0, NextBuffer, 190/1312 off, `src/mme-becker/near/stream_reader_next_buffer.c`,
   own TU with `.rodata=081dc0d0`, -O2 `-fno-function-cse`): the MM_DEFAULT_READ and MM_READ_LIST paths with the
   `MmfSetMra*Element` calls; with registers masked it is 0.981 of the original. The `got == 0` exits of both reads
@@ -317,6 +323,8 @@ cobjects. "N/M off" counts differing halfwords of the function's M.
   `*const` parameters, `f = &o->priv->fmt` placed later, or any single `-fno-*` flag (sched1 is not involved).
   combine folds the switch's `f + 8` into `priv + 24` at the switch, where priv dies, so regmove ties it.
   An empty `__asm__` on f or on a priv copy, or f as `(char *)priv + 24`, are 96-108 off.
+  `__asm__("" : "+r"(f))` after the assignment (99), f set right before the switch (100), before the `memcpy` and
+  passed to it (143) or from its return value (373) are worse.
 - mpega_parse_id3v1 (0810cd20, 453/704 off, `src/mme-becker/near/mpega_parse_id3v1.c`, `-O2 -fno-function-cse -fno-delayed-branch`):
   "TAG" at 0x081f6da8, size 0x89, Name/Artist/Album/Year/Comment, the track through itoa and the genre through
   `id3_genres` (above 147 `strdup("")` with len 1 and owned 1), fourcc `TXT0`, the `mpega_tags.h` layout. Left: the
