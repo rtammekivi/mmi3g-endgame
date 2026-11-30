@@ -1726,12 +1726,14 @@
 08270820 src/io-media-nvidia/mp4_od_update.c
 08270ce0 src/io-media-nvidia/mp4_od_default_desc.cc
 08273260 src/io-media-nvidia/strw_vec_ucopy.cc
+082734a0 src/io-media-nvidia/txt_parser_events_dtor.cc
 082734e0 src/io-media-nvidia/parser_str_vec_erase.cc
 082736c0 src/io-media-nvidia/nv_locked_set.cc
 08274880 src/io-media-nvidia/nv_ent_list_purge.cc
 08274c40 src/io-media-nvidia/nv_ent_list_mark.cc
 08274e40 src/io-media-nvidia/nv_ent_list_clear.cc
 08275480 src/io-media-nvidia/vec16_vec12_ops.cc
+08275ca0 src/io-media-nvidia/conn_cache_dtor.cc
 08276560 src/io-media-nvidia/nv_netdir_cmd.cc
 08277b40 src/io-media-nvidia/nv_netdir_shared_folder.cc .gcc_except_table=0837fb14
 08278240 src/io-media-nvidia/nv_netdir_file_info.cc
