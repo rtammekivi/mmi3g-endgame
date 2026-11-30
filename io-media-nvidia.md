@@ -815,7 +815,8 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   `Register`/`Unregister` return `int` (their call addresses sit in r0).
 - Parked: `FUN_08167200`/`FUN_081674c0` (`park/nv_cthread_ctor_fn.cc`, CNvThread's thread-function constructor: the
   `m_bSignal`/`m_bOnce` zero stores go ahead of the parameter loads; body assignments and an inline init helper
-  don't move them), `FUN_08163fc0`
+  don't move them), `FUN_08168ba0`/`FUN_08168de0` (`park/nv_spy_listener_ctor.cc`, CNvSpyRequestListenerThread
+  constructors: the member-struct init stores are scheduled differently; plain body assignments were worse), `FUN_08163fc0`
   (`park/nv_timer_thread.cc`: rename-register choices), `FUN_081608c0` (`park/nvma_ring_term.cc`: unused 4-byte frame,
   fill and busy loops left unrotated).
 

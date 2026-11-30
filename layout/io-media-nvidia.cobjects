@@ -935,6 +935,7 @@
 08167780 src/io-media-nvidia/nv_cthread_dtor.cc .gcc_except_table=0837c566
 08167e40 src/io-media-nvidia/nv_cthread.cc
 081681c0 src/io-media-nvidia/nv_cthread_ops.cc
+08169020 src/io-media-nvidia/nv_spy_listener_dtor.cc .gcc_except_table=0837c596
 08169cc0 src/io-media-nvidia/nv_spy_state.cc
 0816a020 src/io-media-nvidia/nv_spy_params.cc
 0816abc0 src/io-media-nvidia/nv_spy_ping.cc
