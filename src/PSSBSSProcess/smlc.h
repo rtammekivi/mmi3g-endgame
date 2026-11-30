@@ -52,7 +52,8 @@ struct smlc_ev {
     unsigned short arg;
     struct smlc_cb *cb;
     char *str;
-    char pad0c[0x14 - 0x0c];
+    void *cred;
+    void *rx;
     union {
         char *data;
     } u;
@@ -113,7 +114,7 @@ struct smlc {
     struct smlc_dev *dev;
     struct dl *next;
     void *pendingData;
-    char pad19c[0x1a0 - 0x19c];
+    void *pendItem;
     void *locUri;
     unsigned short locUriLen;
     char pad1a6[0x1a8 - 0x1a6];
@@ -128,7 +129,8 @@ struct smlc {
     void (*onItem)(void);
     struct smlc_auth *auth;
     struct smlc_cfg *cfg;
-    char pad630[0x790 - 0x630];
+    char pad630[0x78c - 0x630];
+    void *mapItem;
     unsigned char cmd;
     unsigned char cmdDone;
     char pad792[0x794 - 0x792];
