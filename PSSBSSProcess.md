@@ -1462,6 +1462,9 @@ noted. Halfword and line counts are the size of the difference.
   `mov #0,r0` in the entry block (the early `return 4` overwrites it) and stores that register for `err = 0`, where
   ours stores `ret`'s zero; the tail picks the `MtagPlugin_state` value with `bf.s`/`mov #0`/`mov #1`. Statement and
   declaration initialisations of `ret`/`err`/`began`, gotos vs nested ifs and the state if/else orders tried.
+  MergePlugin_Start (080a7cb8, C in out/wip/pss-mid19) has the same entry `mov #0,r0` and tail, plus the second
+  `ObjectExists` test's `bt.s` slot; setting `err` before the state test, `err = ret` and a zero local don't help.
+  The base plugin's Start (080acafc, `_PB_BASE_PLUGIN_CREATE_SYSTABLES`) opens with the same `mov #0,r0`; not started.
 - DataAccess_GetPhonebookInfo (080bd3e8, C in out/wip/pss-mid11, 86 halfwords): the table match with the struct
   argument. The original spills `args.model` (frame 116) and the `i * 11` giv and keeps `v`/`found` in r12/r4; ours
   spills `v` and `found`. Indexed loop (needed for the `bra` entry), declaration orders and `found` types tried.
@@ -1607,3 +1610,9 @@ noted. Halfword and line counts are the size of the difference.
   HandleReq phase differs from the first `MapLookup` call on. The larger Process functions of AC75 (0816ec04), SieHfp
   (0818af50), Mds (0817ca1c), Ecall (081a11bc), Psc (0818778c) and Hfp15 (0818dbfc) share the three phases with
   more request and line handling.
+- VCardDyn_GcfMsgMgr_Call_OpenCB (0809b78c, sVCardDyn_Open inlined, C in out/wip/pss-mid19): two spots. Case 7's
+  `flags & 0x100` test is `mov.w #0x100; tst` in the original, ours folds it into `shlr8; and #1` (`!= 0`,
+  `== 0x100`, `> 0`, `!!`, `?:`, `(int)` casts all fold the same); and case 6's success arm puts the `ret = 1`
+  store in the `bra` slot (to the loop test at ba82), ours fills it with the `tst`. The rest matches with the
+  zero stores and case 4's `isClient` read through a local `struct VCardDynRecv *r = &m->recv` (sched2 then keeps
+  them behind the `flags` stores), case 6 before case 5, and every state set after its call.

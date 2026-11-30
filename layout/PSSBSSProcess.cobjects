@@ -750,6 +750,7 @@
 0809298c src/PSSBSSProcess/sSMS_CheckAvailability.c
 08092b00 src/PSSBSSProcess/SMS_GcfMsgMgr_Event_PhoneLockStateCB.c
 08092b94 src/PSSBSSProcess/SMS_GcfMsgMgr_Event_PhoneSimStateCB.c
+08092c28 src/PSSBSSProcess/SMS_GcfMsgMgr_Call_OpenCB.c
 08092f2c src/PSSBSSProcess/sSMS_Insert.c
 08093084 src/PSSBSSProcess/SMS_GcfMsgMgr_Event_PhoneSMSDeliverCB.c
 08094414 src/PSSBSSProcess/SMS_GcfMsgMgr_Call_ReadCB.c
@@ -1193,9 +1194,11 @@
 080c18bc src/PSSBSSProcess/DbResult_toStr.c
 080c18d8 src/PSSBSSProcess/fbusl2cTransport_InitOps.c
 080c191c src/PSSBSSProcess/fbusl2cTransport_Open.c
+080c1bdc src/PSSBSSProcess/fbusl2cTransport_Notify.c
 080c24ec src/PSSBSSProcess/fbusl2cTransport_Init.c
 080c2688 src/PSSBSSProcess/fbusTransport_InitOps.c
 080c2778 src/PSSBSSProcess/fbusTransport_Open.c
+080c2a58 src/PSSBSSProcess/fbusTransport_Notify.c
 080c3238 src/PSSBSSProcess/fbusTransport_Init.c
 080c3318 src/PSSBSSProcess/FbusPhonet_core.c
 080c33e0 src/PSSBSSProcess/FbusPhonet_Notify.c
