@@ -4063,6 +4063,12 @@ and its choices say what the source was.
   dump (`-dn`) lists the chains and picks per block. Local-alloc hands out r1, r2, r3, r7 in priority order
   (`log2(refs) * refs / length`), so two stores through one `add #64` base placed next to each other give the base
   a short life and a lower register than the zero the other stores share (`dsp_ti_codec_init.cc`).
+- A 0..255 clamp in a loop whose original keeps 255 in a callee-saved register (loaded once before the loop) and
+  branches `mov #0,rq; cmp/pz p; bf; cmp/gt r255,p; mov p,rq; bf; mov r255,rq` is an inline helper with the bounds
+  as parameters (`static inline int clamp(int v, int lo, int hi) { return v < lo ? lo : v > hi ? hi : v; }`,
+  `clamp(p, 0, 255)`): the parameter copy is a movable invariant. The same `?:` written inline reloads 255 in the
+  loop, and `p > 255 ? 255 : p < 0 ? 0 : p` hoists it but turns the `< 0` arm into `movt; neg; and`
+  (`nv_weighted_pred.cc`).
 - When a loop variable takes the wrong callee-saved register because global's priority
   (`floor_log2(refs) * freq / live_length`) ranks it on the wrong side of a pointer, lengthen its live range with
   locals that cost no code: constants a compare can't take as an immediate (`int five = 5; i <= five`) and function
