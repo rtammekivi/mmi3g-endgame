@@ -975,7 +975,8 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   `extern template` + `.set`.
 - Parked in `park/`: `nv_desc_registration.cc` (SjLj `FUN_081b17e0`: function-context setup order and call-site
   `#1` placement).
-  `CNvTransportParser` ctors and section handlers (0x81a5a80..0x81b0480, 300-1500 lines, SjLj) are left in asm.
+  `CNvTransportParser` ctors and section handlers (0x81a5a80..0x81af060, 300-1500 lines, SjLj) are left in asm; the
+  four 52-byte-entry section handlers (0x81af9a0..0x81b0480) are `nv_ts_desc_sections.cc`.
 
 ## PTS tracking, DVD file, stream device, command queue and file-source reader (0x81942c0 on)
 
