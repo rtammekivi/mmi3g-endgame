@@ -1114,6 +1114,21 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   register choice; hides 0x825a2e0), `nv_vplay_scope.cc` (SjLj 0x825c460: trace-scope wrapper, same failure as
   `nv_dev_trace_scope.cc`; 0x825c020..0x825de80 are the same shape).
 
+## DVD SPRMs, SPRM proxy and PGC info (0x82607e0 on)
+
+- `CSprm` keeps the SPRMs as `unsigned short sprm[]` at +12 (no union: a union member gets alias set 0 and pins the
+  word copies' order). Bitfield accessors only use `mov.w` through a pointer to a 2-aligned word struct
+  (`(sr_a::sr_a1 *)&sprm[1]`); as members of the 4-aligned class they become `mov.l`. Where the original stores a
+  `bool` or 2-bit enum unmasked (`shll8; shlr2` for `<< 6`), it is `(w & m) | (unsigned short)(b << n)`; the mask
+  spelling matters (`~15` vs `0xfff0`, `~0x40` vs `0xffbf`). `sizeof(bool)` is 4 here.
+- The proxy (`nv_sprm_proxy.cc`) stores its arguments before the id: the argument words are a union.
+- Parked in `park/`: `nv_pgc_angle_cell.cc` (`FUN_0826b120`): loop.c makes `c + n - 1` an induction variable where
+  the original keeps `c` and adds in the exit block; `while`, `for (;;)`, `int`/`unsigned`, `-fno-strength-reduce`
+  and `-fno-loop-optimize` don't help.
+- Left in asm here: the `CSprm` SjLj timer functions (0x82611e0, 0x8261360, 0x8261440), its D1/D0 and thunks
+  (0x82615e0..0x8261820), the small wrappers 0x8261320..0x82615a0 and `FUN_0826ae20` (cell lookup by VOB/cell id
+  with a sector fallback).
+
 ## File read cache, queues, CRC (0x824a000 on)
 
 - The 8-byte queue element only matched as `long long`.
