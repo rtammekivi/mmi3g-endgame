@@ -3908,6 +3908,16 @@ and its choices say what the source was.
   of a `bool` with `shll8; shlr2`-style 16-bit shifts is `(w & m) | (unsigned short)(b << n)`. QNX's SH g++ makes
   `bool` 4 bytes.
 
+- A virtual-base constructor that resists hand-written vptr and VTT stores matches as the real hierarchy, with its
+  destructors (`nvti_atapi_ctor.cc`). Declaring an inherited override (`AddRef`) before the destructor makes it the
+  key function: the vtable, VTT, construction vtables and the base's linkonce destructors, LSDAs included, stay out.
+- A `new (std::nothrow)` create whose allocation and result frame slots come out swapped takes the out parameter as
+  the base interface (`INvAtapi **out`) and tests through it: `*out = new (std::nothrow) X; if (*out == 0) return E;`.
+- Implicit D1/D0 of a template class (`CNvWorkerThread<Q>`) come from an explicit instantiation
+  (`template struct CNvWorkerThread<Q>;`), kept with `-linkonce=name=FUN_x` and their LSDAs bound with `-lsda=`.
+- A member destructor inlined into the enclosing destructor while out-of-line D2/D1 copies sit in `.text` is an inline
+  destructor in the class; the copies are plain functions calling `p->~T()` (`nv_es_info.cc`).
+
 ## 9. Changing a function in a binary that is still partly asm
 
 The whole link only holds at the stock addresses. A function that grows moves everything behind it, and the asm
