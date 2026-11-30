@@ -1031,10 +1031,6 @@ noted. Halfword and line counts are the size of the difference.
   original gives case 1's bt_l2Respond sibcall its own epilogue and shares only the rxPdu/SendErr tail, while ours
   crossjumps Respond into the shared tail. An int return with `return bt_l2Respond(...)` gets 45 of 152 but leaves
   the other cases' calls as jsr. return/break, int/char and `else if` forms tried.
-- SMS_GcfMsgMgr_Call_ReadSCACB (080917fc, C in out/wip/pss2): 6 halfwords, scheduling only; the original issues
-  `tst r4,r4` before `mov #5,r1` and adds #64/#68 to the two slot pointers back to back. Its WriteSCA twin matches
-  with the same shape. Orders of the locals (ctx included), `arg`/typed parameter tests, `__builtin_expect`, an inner
-  `number[0] = 0` placement and unsigned result/type tried.
 - SMS_Switch_SysCallResp (0809a1c8), DeviceData_Switch_SysCallResp (0808cf7c) and SMS_Download_SysCallResp
   (08099660), C in out/wip/pss2: 15, 15 and 21 halfwords, only `ret` and `m` swapped (the original gives `ret` r8,
   `m` r9). `const` on the stacked `count` gets the frame copy, and `int ret = 0;` followed by `ret = 1;` gets the
@@ -1224,3 +1220,7 @@ noted. Halfword and line counts are the size of the difference.
 - PB_PhoneReadPhonebookProperty_Call (08058884, C in out/wip/pss-low4): 5 halfwords, the original loads
   `m->owner` before the four `pProperties` zero stores. Store orders, an `owner` local and -fno-strict-aliasing
   (11) tried.
+- MtagPlugin_PhonebookCheck (080a6e6c, C in out/wip/pss-mid5) and its clones 080a6774 and 080a818c: 13 halfwords,
+  registers only: the original gives `pbId`/`s_id`/`ret` r9/r10/r11, ours `ret` r9. The `subc; not; and #1` result
+  needs `ret = 1; if (SelectInt(...) == 0) ret = 0;` and `ret` declared after the zeroed locals (declared first it
+  shares their zero). `const`/`long` parameter and locals, `&&` chain or gotos and extra `ret` stores tried.

@@ -435,6 +435,7 @@
 0807ba30 src/PSSBSSProcess/DeviceData_GetControlMode.c
 0807ba70 src/PSSBSSProcess/DeviceData_SetControlMode.c
 0807babc src/PSSBSSProcess/DD_GcfMsgMgr_Call_CloseCB.c
+0807bbc4 src/PSSBSSProcess/sDeviceData_DataAccessGetPhonebooks.c
 0807be2c src/PSSBSSProcess/DeviceData_GetBreakDownload.c
 0807be6c src/PSSBSSProcess/DD_GcfMsgMgr_Call_SetProfileCB.c
 0807bfb0 src/PSSBSSProcess/DD_GcfMsgMgr_Call_SetDevGroupCB.c
@@ -590,6 +591,7 @@
 0808cb08 src/PSSBSSProcess/sDeviceData_GetAvailableStorages_SysCallCB.c
 0808cc30 src/PSSBSSProcess/sDeviceData_SetDevGroup_SysCallCB.c
 0808cd88 src/PSSBSSProcess/sDeviceData_Switch_SysCallCB.c
+0808d630 src/PSSBSSProcess/sDeviceData_PhoneSuppService_EvntCB.c
 0808d738 src/PSSBSSProcess/sDeviceData_WriteEntry_SysCallCB.c
 0808d88c src/PSSBSSProcess/sDeviceData_SimServiceConnected_EvntCB.c
 0808d928 src/PSSBSSProcess/sDeviceData_SimServiceDisconnected_EvntCB.c
@@ -617,6 +619,7 @@
 080910ac src/PSSBSSProcess/sSMS_DevPropGetStorage.c
 080916bc src/PSSBSSProcess/sSMS_OpenDevice.c
 08091738 src/PSSBSSProcess/SMS_GcfMsgMgr_Call_WriteSCACB.c
+080917fc src/PSSBSSProcess/SMS_GcfMsgMgr_Call_ReadSCACB.c
 080918e8 src/PSSBSSProcess/SMS_GetControlMode.c
 08091928 src/PSSBSSProcess/SMS_GcfMsgMgr_Event_PhoneSMSReceivedCB.c
 08091c18 src/PSSBSSProcess/SMS_SetControlMode.c
@@ -797,11 +800,14 @@
 080a6708 src/PSSBSSProcess/MtagPlugin_SelectInt.c
 080a6a4c src/PSSBSSProcess/MtagPlugin_CopyStr.c
 080a6aa0 src/PSSBSSProcess/MtagPlugin_Stop.c
+080a6f74 src/PSSBSSProcess/MtagPlugin_RemovePhonebook.c
 080a7c94 src/PSSBSSProcess/MergePlugin_Stop.c
+080a8294 src/PSSBSSProcess/MergePlugin_RemovePhonebook.c
 080a8764 src/PSSBSSProcess/MergePlugin_AddPhonebook.c
 080a8aa0 src/PSSBSSProcess/MergePlugin_NormalizeNumber.c
 080aabc0 src/PSSBSSProcess/DataBase_AbortPluginExec.c
 080aad6c src/PSSBSSProcess/Collation_LatinMap.c
+080ab120 src/PSSBSSProcess/Collation_JapanGroup.c
 080ab3cc src/PSSBSSProcess/Collation_JapanClassify.c
 080ab7d8 src/PSSBSSProcess/Collation_JapanMap.c
 080abc48 src/PSSBSSProcess/DataBase_StopPlugins.c
