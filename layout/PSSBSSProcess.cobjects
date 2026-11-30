@@ -624,8 +624,10 @@
 08096638 src/PSSBSSProcess/sSMS_PhoneReadIMSI_respDataDecompFunc.c
 08096708 src/PSSBSSProcess/SMS_PhoneReadSIMID_Call.c
 08096848 src/PSSBSSProcess/sSMS_PhoneReadSIMID_respDataDecompFunc.c
+08096918 src/PSSBSSProcess/SMS_PhoneSMSSendPDU_Call.c
 08096aa8 src/PSSBSSProcess/sSMS_PhoneSMSSendPDU_callDataComposeFunc.c
 08096ae4 src/PSSBSSProcess/sSMS_PhoneSMSSendPDU_respDataDecompFunc.c
+08096b68 src/PSSBSSProcess/SMS_PhoneSMSWritePDU_Call.c
 08096d04 src/PSSBSSProcess/SMS_PhoneSMSWriteSCA_Call.c
 08096e6c src/PSSBSSProcess/sSMS_PhoneSMSWriteSCA_callDataComposeFunc.c
 08096ec8 src/PSSBSSProcess/sSMS_PhoneSMSWriteSCA_respDataDecompFunc.c
@@ -686,11 +688,13 @@
 0809e7d8 src/PSSBSSProcess/VCard_DASetEventDestination_Call.c
 0809e920 src/PSSBSSProcess/sVCardDyn_DASetEventDest_callDataCompFunc.c
 0809e97c src/PSSBSSProcess/sVCardDyn_DASetEventDest_respDataDecompFunc.c
+0809ea00 src/PSSBSSProcess/VCard_DAOpen_Call.c
 0809eb68 src/PSSBSSProcess/sVCardDyn_DAOpen_callDataCompFunc.c
 0809ec14 src/PSSBSSProcess/sVCardDyn_DAOpen_respDataDecompFunc.c
 0809ec98 src/PSSBSSProcess/VCardDyn_BssOppServerAccept_Call.c
 0809edac src/PSSBSSProcess/sVCardDyn_BssOppServerAccept_callDataCompFunc.c
 0809ee0c src/PSSBSSProcess/sVCardDyn_BssOppServerAccept_respDataDecompFunc.c
+0809eec8 src/PSSBSSProcess/VCard_DAClose_Call.c
 0809effc src/PSSBSSProcess/sVCardDyn_DAClose_respDataDecompFunc.c
 0809f080 src/PSSBSSProcess/VCardDyn_OppPullComplete_Event.c
 0809f150 src/PSSBSSProcess/VCardDyn_ServiceDisconnect_Event.c
@@ -704,9 +708,11 @@
 0809f638 src/PSSBSSProcess/VCardDyn_BssOppClientDisconnect_Call.c
 0809f744 src/PSSBSSProcess/sVCardDyn_BssOppClientDisconnect_callDataCompFunc.c
 0809f7cc src/PSSBSSProcess/sVCardDyn_BssOppClientDisconnect_respDataDecompFunc.c
+0809f850 src/PSSBSSProcess/VCardDyn_DAExportVCard_Call.c
 0809fbe4 src/PSSBSSProcess/sVCardDyn_DAExportVCard_respDataDecompFunc.c
 0809fc68 src/PSSBSSProcess/VCardDyn_VCardSent_Event.c
 0809fce0 src/PSSBSSProcess/sVCardDyn_VCardSent_eventDataComposeFunc.c
+0809fd38 src/PSSBSSProcess/VCardDyn_DAFlowControl_Call.c
 0809ff1c src/PSSBSSProcess/sVCardDyn_DAFlowControl_respDataDecompFunc.c
 0809ffa0 src/PSSBSSProcess/VCardDyn_PhoneCtrlGetInstProps_Call.c
 080a00b0 src/PSSBSSProcess/sVCardDyn_PhoneCtrlGetInstProps_CallDataComposeFunc.c
