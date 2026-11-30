@@ -1132,6 +1132,8 @@
 0817b600 src/io-media-nvidia/nvti_audio_tcf.cc
 0817b620 src/io-media-nvidia/nvti_audio_dtor.cc
 0817b6e0 src/io-media-nvidia/nvti_audio_dtor.cc -gcc=q3.3 -O2 -fomit-frame-pointer -frename-registers -linkonce=_ZN12CNvAudioNVTI6CAudioD1Ev=FUN_0817b6e0 -lsda=FUN_0817b6e0=d_0837c912
+0817b7a0 src/io-media-nvidia/nvti_audio_mgr_dtor.cc
+0817b980 src/io-media-nvidia/nvti_audio_mgr_dtor.cc -gcc=q3.3 -O2 -fomit-frame-pointer -frename-registers -linkonce=_ZN12CNvAudioNVTID1Ev=FUN_0817b980 -lsda=FUN_0817b980=d_0837c926 -nostdinc -D__GNUC__=3 -D__GNUC_MINOR__=3 -D__LANGUAGE_C -D_LANGUAGE_C -D__QNX__ -D__QNXNTO__ -D__unix__ -D__unix -D__ELF__ -D__SH__ -D__SH4__ -D__sh__ -D__LITTLEENDIAN__ -I.cache/qnx-target/usr/include/c++/3.3.5 -I.cache/qnx-target/usr/include/c++/3.3.5/sh-unknown-nto-qnx6.3.0 -I.cache/qnx-target/usr/include
 0817bb60 src/io-media-nvidia/nvti_audio_tree.cc
 0817c0e0 src/io-media-nvidia/nvti_atapi_ctor.cc .gcc_except_table=0837c990
 0817c800 src/io-media-nvidia/nvti_atapi_open.cc
