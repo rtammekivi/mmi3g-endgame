@@ -29,7 +29,10 @@ struct INvNetDirectoryPacket {
 struct nd_vb {
 };
 
-#define ND_SER struct Ser : INvSerializer, virtual nd_vb { void s0() {} ~Ser() {} }
+struct CNvBinarySerializer : INvSerializer, virtual nd_vb {
+    void s0() {}
+    ~CNvBinarySerializer() {}
+};
 
 struct nd_packet : INvNetDirectoryPacket {
     void p0() {}
@@ -42,7 +45,7 @@ struct CNvNetDirectoryBasicCommand : INvNetDirectoryPacket {
     void p1() {}
     void p2() {}
     nd_ustr name;
-    ND_SER ser;
+    CNvBinarySerializer ser;
 };
 
 struct CNvNetDirectoryCreateTreeRequest : CNvNetDirectoryBasicCommand {
@@ -60,7 +63,7 @@ struct CNvNetDirectoryIsDirectoryRequest : CNvNetDirectoryBasicCommand {
 struct CNvNetDirectoryBoolResponse : nd_packet {
     int r;
     int v;
-    ND_SER ser;
+    CNvBinarySerializer ser;
 };
 
 #define ND_VTABLE(C, L) extern char nd_vt_##C[] __asm__("_ZTV" #L #C); \
@@ -89,42 +92,41 @@ struct CNvNetDirectoryEnumDirectoryRequest : nd_packet {
     unsigned m_pad;
     std::vector<std::string> m_filters;
     nd_ustr m_path;
-    ND_SER m_ser;
+    CNvBinarySerializer m_ser;
 };
 
 struct CNvNetDirectoryEnumDirectoryResponse : nd_packet {
     unsigned w[9];
     std::vector<std::string> m_filters;
     std::vector<nd_entry> m_entries;
-    ND_SER m_ser;
+    CNvBinarySerializer m_ser;
 };
 
 struct CNvNetDirectorySharedFolderResponse : nd_packet {
     int m_result;
     std::vector<nd_ustr> m_names;
-    ND_SER m_ser;
+    CNvBinarySerializer m_ser;
 };
 
 struct CNvNetDirectoryGenericResponse : nd_packet {
     int m_result;
-    ND_SER m_ser;
+    CNvBinarySerializer m_ser;
     virtual ~CNvNetDirectoryGenericResponse();
 };
-__asm__(".set _ZN30CNvNetDirectoryGenericResponseD2Ev, FUN_08276700");
 
 struct CNvNetDirectoryFileInfoRequest : CNvNetDirectoryBasicCommand {
 };
 struct CNvNetDirectoryFileInfoResponse : nd_packet {
     int m_result;
     nd_file_info m_info;
-    ND_SER m_ser;
+    CNvBinarySerializer m_ser;
 };
 struct CNvNetDirectoryFileSizeRequest : CNvNetDirectoryBasicCommand {
 };
 struct CNvNetDirectoryFileModificationTimeRequest : nd_packet {
     nd_file_info m_info;
     nd_ustr m_path;
-    ND_SER m_ser;
+    CNvBinarySerializer m_ser;
 };
 struct CNvNetDirectoryFileModificationTimeResponse : CNvNetDirectoryGenericResponse {
 };
@@ -139,7 +141,7 @@ struct CNvNetDirectoryDeletePathResponse : CNvNetDirectoryGenericResponse {
 struct CNvNetDirectoryExpandPathResponse : nd_packet {
     int m_result;
     nd_ustr m_path;
-    ND_SER m_ser;
+    CNvBinarySerializer m_ser;
 };
 struct CNvNetDirectoryDeleteFileRequest : CNvNetDirectoryBasicCommand {
 };
@@ -150,5 +152,48 @@ struct CNvNetDirectoryFileCopyResponse : CNvNetDirectoryGenericResponse {
 struct CNvNetDirectoryFindFirstRequest : nd_packet {
     nd_ustr m_pattern;
     unsigned m_flags;
-    ND_SER m_ser;
+    CNvBinarySerializer m_ser;
+};
+struct CNvNetDirectoryExpandPathRequest : nd_packet {
+    nd_ustr m_path;
+    nd_ustr m_base;
+    CNvBinarySerializer m_ser;
+};
+struct CNvNetDirectoryFileCopyRequest : nd_packet {
+    nd_ustr m_from;
+    nd_ustr m_to;
+    CNvBinarySerializer m_ser;
+};
+struct CNvNetDirectoryFindEntry {
+    unsigned m_attr;
+    nd_ustr m_name;
+};
+struct CNvNetDirectoryFindFirstResponse : nd_packet {
+    std::vector<CNvNetDirectoryFindEntry> m_entries;
+    unsigned m_handle;
+    int m_result;
+    CNvBinarySerializer m_ser;
+};
+struct CNvNetDirectoryFindNextResponse : CNvNetDirectoryFindFirstResponse {
+};
+struct CNvNetDirectoryVersionRequest : nd_packet {
+    int m_version;
+    CNvBinarySerializer m_ser;
+};
+struct CNvNetDirectoryVersionResponse : nd_packet {
+    int m_version;
+    CNvBinarySerializer m_ser;
+};
+struct CNvNetDirectorySharedFolderRequest : nd_packet {
+    int m_pad;
+    CNvBinarySerializer m_ser;
+};
+struct CNvNetDirectoryFileSizeResponse : nd_packet {
+    int m_result;
+    unsigned long long m_size;
+    CNvBinarySerializer m_ser;
+};
+struct CNvNetDirectoryFindNextRequest : nd_packet {
+    unsigned m_handle;
+    CNvBinarySerializer m_ser;
 };
