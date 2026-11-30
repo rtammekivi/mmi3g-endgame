@@ -123,6 +123,7 @@
 0805403c src/PSSBSSProcess/PB_GcfMsgMgr_Event_PhoneSimStateCB.c
 080540fc src/PSSBSSProcess/Phonebook_SetControlMode.c
 08054148 src/PSSBSSProcess/PB_GcfMsgMgr_Call_CloseCB.c
+08054278 src/PSSBSSProcess/PB_GcfMsgMgr_Call_OpenCB.c
 08054a4c src/PSSBSSProcess/sPhonebook_Insert.c
 08054c74 src/PSSBSSProcess/sPhonebook_ComposeStorage.c
 08054ef0 src/PSSBSSProcess/PB_GcfMsgMgr_Call_GetPropertiesCB.c
