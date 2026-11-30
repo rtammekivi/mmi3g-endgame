@@ -34,7 +34,7 @@ void freeA2dpInstanceData(struct a2dp_stream *s)
         StarRec_LL_deInit(&s->pending);
     if (s->pending != 0)
         StarRec_LL_deInit(&s->pending);
-    s->pad = 0;
+    s->id = 0;
     s->owner = 0;
     s->active = 0;
 }

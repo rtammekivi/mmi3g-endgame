@@ -4171,6 +4171,7 @@
 081ca4ec src/PSSBSSProcess/callFbusWriteCb.c
 081ca768 src/PSSBSSProcess/callFbusReadCb.c
 081ca8ec src/PSSBSSProcess/a2dp_SendError.c
+081ca904 src/PSSBSSProcess/A2DP_GcfInit.c
 081cab98 src/PSSBSSProcess/freeA2dpInstanceData.c
 081cac78 src/PSSBSSProcess/A2DP_GcfDeInit.c
 081cad14 src/PSSBSSProcess/openA2dpDevice.c
