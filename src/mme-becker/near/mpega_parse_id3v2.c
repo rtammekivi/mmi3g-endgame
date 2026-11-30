@@ -46,8 +46,10 @@ int mpega_parse_id3v2(struct id3_tags *t, int v4)
     unsigned len;
     unsigned i;
     unsigned c;
+    int k;
+    int be = 0;
 
-    while (t->count <= 97 && pos + 10 <= t->size) {
+    if (t->count <= 97 && pos + 10 <= t->size) do {
         p = t->cur + pos;
         len = p[4] << 24 | p[5] << 16 | p[6] << 8 | p[7];
         if (len > t->size - pos - 10)
@@ -165,10 +167,10 @@ int mpega_parse_id3v2(struct id3_tags *t, int v4)
             if (sz <= 1 || (b = calloc(1, sz + 1)) == NULL)
                 return 0;
             if (t->type[t->count - 1] == FCC("2TXT")) {
-                mpega_utf16_to_utf8(q, b, sz, t->type[t->count - 1] != FCC("2TXT"));
+                mpega_utf16_to_utf8(q, b, sz, be);
                 t->type[t->count - 1] = FCC("UTF8");
             } else if (t->type[t->count - 1] == FCC("TXT2")) {
-                mpega_utf16_to_utf8(q, b, sz, t->type[t->count - 1] != FCC("2TXT"));
+                mpega_utf16_to_utf8(q, b, sz, !be);
                 t->type[t->count - 1] = FCC("UTF8");
             } else
                 memcpy(b, q, sz);
@@ -191,7 +193,8 @@ int mpega_parse_id3v2(struct id3_tags *t, int v4)
                 return 0;
             t->type[t->count] = t->type[t->count - 1];
             t->value[t->count] = q;
-            t->len[t->count] = strlen(trk);
+            k = t->count;
+            t->len[k] = strlen(trk);
             t->owned[t->count] = 0;
             t->count++;
         } else if (strcmp(t->name[t->count - 1], s_tpos) == 0) {
@@ -208,7 +211,8 @@ int mpega_parse_id3v2(struct id3_tags *t, int v4)
                 return 0;
             t->type[t->count] = t->type[t->count - 1];
             t->value[t->count] = q;
-            t->len[t->count] = strlen(tpa);
+            k = t->count;
+            t->len[k] = strlen(tpa);
             t->owned[t->count] = 0;
             t->count++;
         } else {
@@ -258,6 +262,6 @@ int mpega_parse_id3v2(struct id3_tags *t, int v4)
                 }
             }
         }
-    }
+    } while (t->count <= 97 && pos + 10 <= t->size);
     return 1;
 }
