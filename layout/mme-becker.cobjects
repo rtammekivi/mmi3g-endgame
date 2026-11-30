@@ -13,7 +13,7 @@
 08078c40 src/mme-becker/stream_reader_state.c .rodata=081dc29c -gcc=2.95 -qnx -O2 -fno-function-cse -fno-delayed-branch
 080790a0 src/mme-becker/wav_parser_init.c -gcc=2.95 -qnx -O1 -fno-function-cse -fno-delayed-branch
 080790e0 src/mme-becker/wav_parser_create.c .rodata=081dc438 -gcc=2.95 -qnx -O2 -fno-function-cse -fno-delayed-branch
-080792c0 src/mme-becker/wav_parser.c -gcc=2.95 -qnx -O2 -fno-function-cse -fno-delayed-branch
+080792c0 src/mme-becker/wav_parser.c .rodata=081dc45c -gcc=2.95 -qnx -O2 -fno-function-cse -fno-delayed-branch
 08079a80 src/mme-becker/wav_pad.c -gcc=2.95 -qnx -O2 -fno-function-cse -fno-delayed-branch
 08079e00 src/mme-becker/wav_codec.c -gcc=2.95 -qnx -O2 -fno-function-cse -fno-delayed-branch
 08079f00 src/mme-becker/wav_ima_block.c -gcc=2.95 -qnx -O2 -fno-function-cse -fno-delayed-branch -fno-builtin

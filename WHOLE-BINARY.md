@@ -3959,6 +3959,10 @@ section 5 hold the earlier ones.
   k >= 0 && s[k] == ' '; k--); k++;` and then `k + 1` / `[k]`. A separate `j = k - 1` takes a second register, and
   two arms that each repeat the sequence need their own block-local `int k;` and their own tail for the frame to
   match (mpega_parse_id3v2).
+- A 16-bit load kept apart from its sign extension (`mov.w @r8,r1; exts.w r1,r2`) needs a value whose sign-bit
+  copies combine does not know: `short` locals are promoted to `SImode` (`PROMOTE_MODE`) and every load, cast or
+  inline form folds the extension. `int f = (short)fmt->format; __asm__("" : "+r"(f)); switch ((short)f)` keeps
+  it: the asm output is an unknown set, so `(short)f` stays an `exts.w` (wav_parser_probe).
 
 ### GCC 3.3.5 `-frename-registers` (io-media-nvidia)
 

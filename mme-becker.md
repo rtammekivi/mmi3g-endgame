@@ -325,21 +325,6 @@ cobjects. "N/M off" counts differing halfwords of the function's M.
   a block-local `n` copy of the default read, an inline read wrapper, a `short`/`int` status variable for 100,
   separate `e`/`pos`/`len`/`f` per block, `remain`/`cur`/`len` locals, the `f48` load after the `f3c` store and
   a non-incremented last `idx`.
-- wav_parser_probe (08079440, 1/144 off, to append to `wav_parser.c` with `.rodata=081dc45c`,
-  `src/mme-becker/near/wav_parser_probe.c`): the four checks are one `||` condition with `return 0` (the block stays
-  inline), `fmt = &s.fmt` before the memcpy keeps the pointer in r8, and the switch sets a `score` with
-  `default: score = 0` (direct returns let jump2 merge the failure return into the default). Left: the original
-  reads the format with `mov.w @r8,r1; exts.w r1,r2`; an `unsigned short` field gives `extu.w` there, a `short` one
-  folds the extension into the load (and shifts the rest by a halfword). Casts through `unsigned`/`int`/`& 0xffff`,
-  a short local or statement expression, `volatile` reads, 16-bit bitfields and a `static inline` helper taking a
-  `short` or `int` all fold it, as do a union, a 2-byte struct field and a `score = 0` statement between the read
-  and the switch: combine knows a `mov.w` result is sign-extended, so the `exts.w` needs a source that is not a
-  load in the same block. An inline helper returning `short`, `({ short f = ...; f; })` and `?:` forms with
-  short arms (`p != NULL ? (short)fmt->format : (short)0`; the test folds or stays) fold too.
-  Why: combine records the sign-bit copies of every pseudo that is not live at entry and whose sets are all
-  sign-extended (`set_nonzero_bits_and_sign_copies`), and then turns `exts.w` of it into a subreg; a volatile
-  read into a `short` local (combine cannot merge the load, but still drops the extension), `(short)` of an
-  `int`/`unsigned`/`unsigned short` local holding the field and `register short f __asm__("r1")` all fold.
 - wma9_meta_build (08081ee0, 1131/1264 off, `src/mme-becker/near/wma9_meta_build.c`, own TU with
   `.rodata=081dcd20`, -O2 `-fno-function-cse`; "Duration" is `s_081dc930`, the alias table the unlabelled
   `d_082250fc+4`): ASF header through a `wm_cache` and `WMA_ParseAsfHeader`, the TrackCount..Channels and Protected
