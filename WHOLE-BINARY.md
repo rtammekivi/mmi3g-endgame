@@ -2077,6 +2077,9 @@ section 5 hold the earlier ones.
   i++)`, with no `if` around it: the `i = 0` in the test's block stops jump threading (DmlMgrDeviceList_WriteDevice).
 - Parameter null checks in separate branches (`tst r4; bt.s; tst r5; bt.s ...`) are one `else if` per parameter,
   each with its own `ret = 3;`: `p == 0 || q == 0` on registers folds to `movt`/`or` (the Harman DmlMgr module).
+- A `ret` preset at its declaration (`int ret = 4;`) is live from the entry and outranks the object pointer for
+  the lowest callee-saved register; `int ret;` with `ret = 4` written in the first `else if` arms gives the
+  original's order with the same code (ObjectAccessCore_DevProp_GetIDs, ObjectAccessCore_OICmplx_GetCount).
 - `if (x) ret = K; else { ... }` and `ret = K; if (!x) { ... }` compile to the same branches but give `ret` a
   different allocation priority; when the original's `ret` sits in a lower callee-saved register than ours, try
   the `if`/`else` form (btp_write).
