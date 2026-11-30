@@ -285,7 +285,8 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   nv_pes_parser.cc`): `9a0` is 2 instructions off (zero for the stack `id` from r1, ours r2; `mov r0,r4` vs
   `exts.b`); `b00` is normalized-identical with valid/pts and len/pos swapped. A stack `char` local comes from taking
   its address (`(void)&id` or an inline taking `const char &`); the tables are `pes_sub_ids=0x082ad4ac` and
-  `pes_sub_skips=0x082ad4b0`. Char signedness, mask forms, loop and valid forms don't help.
+  `pes_sub_skips=0x082ad4b0`. Char signedness, mask forms, loop and valid forms don't help; an `int c` drops the
+  `exts.b` but masks with `0xf8` instead of `-8` (20 lines), `c &= ~7` / `(char)0xf8` forms stay at 6-12.
 - `FUN_080dd780` (video stop and restart, `src/io-media-nvidia/park/nv_video_restart.cc`): `-fno-regmove` fixes
   this/priv in r9/r8; left are the result held in r1 (`mov r0,r1`/`mov r1,r0`) and the priv base built as `mov.w
   ...,r8; add r4,r8` (ours `mov r4,r8; add r0,r8`). `int r = 0` forms, declaration order, inlining, NV_FAILED and
@@ -726,7 +727,9 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   `FUN_0814e580`, `FUN_0814fde0` (large), `FUN_0814f060` (same duplicated block as `FUN_0814ef40`), `FUN_0814f680`
   (same `clrt; movt` as `FUN_0814fa60`), `FUN_0814f320` (not tried).
 - Parked in `park/`: `FUN_0814dc40` (`nvma_vmix_render.cc`: register allocation),
-  `FUN_0814dfa0` (`nvma_chan_request.cc`: zero high word stored first, error-block registers), `FUN_0814ef40` (`nvma_heap_alloc.cc`: heap-caps block
+  `FUN_0814dfa0` (`nvma_chan_request.cc`: zero high word stored first, error-block registers; the original's two
+  zeros (r2, r4) need the `long long` store, as `int` pairs or a union CSE them into one; all 120 store orders get
+  to 14 lines at best (`chan`, `x10`, then the rest)), `FUN_0814ef40` (`nvma_heap_alloc.cc`: heap-caps block
   duplicated for `id == 1`), `FUN_0814f5c0` (`nvma_surf_free.cc`:
   callee-saved permutation), `FUN_0814fa60` (`nvma_rm_heap_create.cc`: a constant-false compare emitted as
   `clrt; movt`).
@@ -898,7 +901,8 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
 ## NVTI audio callbacks, CNvAtapiQnx and byte I/O (0x817b000 on)
 
 - `CNvAtapiQnx` Open/Close only match as real member functions. Parked in `park/`: `nvti_atapi_ctor.cc` (`FUN_0817c280`,
-  virtual base + VTT: `vtt[1]` load and ref/fd store placement; real virtual inheritance with decoded
+  virtual base + VTT: `vtt[1]` load and ref/fd store placement; `vtt[1]` read into a local after the `r->vt` store
+  gives the original's load order under `-fno-strict-aliasing` but renames every register (16 lines); real virtual inheritance with decoded
   `INvRefCount`/`CNvRefCountImpl` likely needed), `nvti_atapi_command.cc` (`FUN_0817ca80`, devctlv CAM pass-through:
   the original shares sp+64 for the iov array and `sense[12]`), `nvti_atapi_wakeup.cc` (`FUN_0817d260`, same shape),
   `nvti_atapi_disable.cc` (`FUN_0817cf20`: `retry` at sp+16 and 0 held in r13),
@@ -1200,7 +1204,8 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   `FUN_080b2d20` runs them through `FUN_080b3360`, fires the queued events and calls every listener's slot 3 with
   `Time()` every 22500 ticks. The base class is `CNvAvSyncBase` (`au_clock_class.h`, its C2/C1 in
   `au_clock_ctor.cc`); still asm: its destructors (0x80b1840..0x80b24c0) and the derived ctor/dtor.
-- Parked in `park/`: `nv_rm_reg_read.cc` (0x8227b20: scratch registers), `nv_minirm_gpio_set.cc` (0x82288a0:
+- Parked in `park/`: `nv_rm_reg_read.cc` (0x8227b20: scratch registers; the zero for `r.value` is a reload register renamed to r2,
+  the original's r1 means it came out of reload elsewhere; callee return types, store order and test forms don't help), `nv_minirm_gpio_set.cc` (0x82288a0:
   trace-guard load before the stack struct stores). The virtual-base ctors/dtors (SjLj) and 0x8228d60..0x8229360 are
   left in asm.
 
