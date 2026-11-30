@@ -307,7 +307,10 @@ cobjects. "N/M off" counts differing halfwords of the function's M.
   mode-0 seek and `MmfGetNextReadList` share `rc`, the read-list seek has its own `rc2` (12 better; three
   variables or a split mode-0 one are worse). Left: register permutations (`&ops->f40` r11 against ours r12, the
   default read's copy in r12 that ours spills, `&ops->m18` r13 against ours r9) and three `return 100` that the
-  original loads with `mov.w` from the pool. Declaration order changes nothing (300 random orders), nor do
+  original loads with `mov.w` from the pool. sh_reorg's `broken_move` only pools a `const_int` outside -128..127,
+  so that 100 is not a plain literal at RTL level; `short`/`unsigned short` return types, `short`, `static short`,
+  `static const short` and `int` status variables all give `mov #100`. In the original the first seek's `rc`
+  shares r9 with the dead `p + 0x47c`, which needs `p + 0x47c` allocated before `&ops->m18`. Declaration order changes nothing (300 random orders), nor do
   a block-local `n` copy of the default read, an inline read wrapper, a `short`/`int` status variable for 100,
   separate `e`/`pos`/`len`/`f` per block, `remain`/`cur`/`len` locals, the `f48` load after the `f3c` store and
   a non-incremented last `idx`.
@@ -350,6 +353,16 @@ cobjects. "N/M off" counts differing halfwords of the function's M.
   and `tag = synchsafe; tag += 10;`. Left: the original has tag in r8, len in r10 and `free` in r13; ours swaps tag
   and len and loads `free` into r8, then copies it to r13 (a gcse copy; `-fno-gcse` breaks the rest). The first read
   call moves r5 (buf) last, ours r7. Reusing n for len, `off = strncmp(...)` and declaration order did not help.
+- mpega_parse_id3v22 (0810c520, 805/944 off, `src/mme-becker/near/mpega_parse_id3v22.c`, first draft, -O2
+  `-fno-function-cse`; the alias table is `d_08227e38`, 23 `{from, to}` pairs, the UTF-16 converter
+  `FUN_0810a240(src, dst, len, be)`): the frame loop over 6-byte v2.2 headers (`while (count <= 97 && pos + 6 <=
+  size)`, whose test jump.c copies to the top with `pos = 0`), text encodings 0/1 with BOMs (`TXT1`, `TXT2`, the
+  plain pool literal `0x32545854`), then PIC (an extra `AlbumArt` tag), TCO (through `mpega_parse_genre`), TRK/TPA
+  (`Track`/`Disc` from a 6-byte copy cut at '/') and the alias renames. The tags layout is `mpega_tags` with the
+  arrays from offset 12. Left: the original builds every `FCC` in place from unfolded pieces (`0x54000000 |
+  0x580000 | 0x5400 | 49`) and hoists only the array bases and `0x32545854` (frame 76); ours folds the shared
+  `TXT` prefix into `0x54585400` and hoists `TXT1`/`TXT2` into slots instead (frame 72). A `switch` on the encoding
+  byte is worse.
 - mpega_parse_id3v1 (0810cd20, 453/704 off, `src/mme-becker/near/mpega_parse_id3v1.c`, `-O2 -fno-function-cse -fno-delayed-branch`):
   "TAG" at 0x081f6da8, size 0x89, Name/Artist/Album/Year/Comment, the track through itoa and the genre through
   `id3_genres` (above 147 `strdup("")` with len 1 and owned 1), fourcc `TXT0`, the `mpega_tags.h` layout. Left: the
@@ -382,7 +395,7 @@ cobjects. "N/M off" counts differing halfwords of the function's M.
   original's slot order (`&type` 0x40, i 0x44). Left: the original keeps i in r8 (CSEd with the zero inits of k
   and len), ours r9, and the literal pools land elsewhere. A `pt = &type` local, `while` with `i++` in the calls
   and moving the zero-initialized declarations were worse.
-- Not tried: the mp3 parser; mpega 0810b9e0 and 0810c520; plss_mediafsdir
+- Not tried: the mp3 parser; mpega 0810b9e0 (ID3v2.3/2.4); plss_mediafsdir
   (081115a0) and process_cdtext (0811e5e0).
 
 ### Libraries
