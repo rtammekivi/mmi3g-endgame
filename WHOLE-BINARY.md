@@ -3800,6 +3800,16 @@ and its choices say what the source was.
   `if (__builtin_expect(r < 0, 0) && r != X) { ...; return 0; } return 1;`; written with `||` it goes branch-free
   (`not`/`shld`/`movt`), and in SjLj code a label in front of the next call re-stores the call-site number.
 - SjLj call-site numbers count up from the last cleanup region in the source: the first scope gets the highest.
+- In an SjLj function the return value has the lowest frame slot, below `this` and the parameters, when the source
+  uses `return X;` statements; a result variable declared at the top gets a slot after the parameters. The error
+  constant stored to that slot ahead of the test that returns it (`mov.l rN,@(44,r15); cmp/hi; bt end`) is
+  ifcvt's doing, not an assignment before the `if`.
+- A 1-bit bitfield set with `and #127; or rM` (the constant in a register) went through an inline setter
+  (`void set(bool b) { f = b; }` called with `true`): its parameter is a pseudo when expanded, so the insert keeps
+  the mask; `f = 1` gives only the `or`. `mov.b` access needs a pointer to a 1-byte struct; a bitfield member of a
+  4-aligned class is read and written with `mov.l`.
+- A derived class reuses a non-POD base's tail padding: pad the base to its real size (`unsigned short x10;`
+  after a 2-byte member at +8) or the derived members move down.
 - With a guard object (scoped lock), each `return` gets its own destructor call and the call-site pass resets at
   every label: a destructor call reached by fall-through keeps the previous number, one behind a join label
   re-stores `-1`. Which exits store and which don't gives the return structure: early `return`s versus nested `if`s
