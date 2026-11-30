@@ -4228,6 +4228,22 @@ and its choices say what the source was.
   buffer in its mem-initializers, through a placement `operator new(unsigned, void *, nv_place)` without
   `throw()` (`<new>`'s adds a null test); field assignments give the other order (`nv_fmt_remove.cc`,
   `dsp_usage_sub.cc`, `dsp_health_monitor.cc`).
+- libstdc++ template code whose `__throw_*` literal sits in another unit's `.rodata` (`basic_string<unsigned
+  short>::_S_create`, `_S_construct`, `reserve`): write an explicit specialization with the 3.3 body and the
+  literal as an `s_<address>` name (`ustr_create.cc`). An inline helper that throws (`_M_check`) can be
+  specialized alone ahead of an instantiation (`ustr_ctor_sub.cc`). The generic `char_traits` members are only
+  declared: specialize `assign`/`copy` inline where the original inlines them. A call the original keeps out of
+  line though the header inlines it (`allocator<char>::allocate`) goes through an `__asm__`-named declaration of
+  the exported symbol.
+- To emit one constructor clone of a template class (C1 only, no LSDA), instantiate a linkonce template that
+  constructs it through a tagged placement `operator new` with no matching delete, and keep the clone with
+  `-linkonce=<C1>=FUN_<addr>`; an explicit instantiation emits C2 too, and `<new>`'s placement new adds a cleanup
+  whose LSDA stays in `.gcc_except_table`.
+- A field whose stores the original schedules apart from a same-typed store through a pointer parameter (`*out =
+  i` versus `ent[i].used = 1`) had a different alias set: `long` instead of `int` frees the order (`nv_tab_alloc.cc`).
+- The link lays out `.gcc_except_table` in cobjects order. A function whose LSDA sits before LSDAs of functions
+  earlier in `.text` (a linkonce emitted at the top of its unit) can't be its own object: its LSDA lands after
+  theirs, the asm copy at its address stays, and the data grows.
 
 ## 9. Changing a function in a binary that is still partly asm
 
