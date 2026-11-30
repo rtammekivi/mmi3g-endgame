@@ -1,0 +1,86 @@
+#pragma interface
+extern "C" int fprintf(void *f, const char *fmt, ...);
+extern char _Stderr[];
+
+#define NV_ASSERT(c, s, l) ((c) || (fprintf(_Stderr, nv_rc_fmt, nv_rc_file, l, s) && --*(volatile int *)0))
+
+struct INvRefCount {
+    virtual int AddRef() = 0;
+    virtual int Release() = 0;
+    virtual ~INvRefCount() {}
+};
+
+struct INvRefCountImpl : virtual INvRefCount {
+    unsigned m_ulRefCount;
+    INvRefCountImpl() : m_ulRefCount(1) {}
+    ~INvRefCountImpl() { NV_ASSERT(m_ulRefCount == 0, nv_rc_expr, 134); }
+    int AddRef();
+    int Release();
+};
+
+struct NvFs;
+NvFs *nv_fs_get(void) __asm__("FUN_08170040");
+
+namespace INvFile {
+struct IHandle : INvRefCount {
+    virtual int h0() = 0;
+    virtual int h1() = 0;
+    virtual int h2() = 0;
+    virtual int h3() = 0;
+    virtual int h4() = 0;
+    virtual int h5() = 0;
+    virtual int h6() = 0;
+    virtual int h7() = 0;
+    virtual int h8() = 0;
+    virtual int h9() = 0;
+    virtual int h10() = 0;
+    virtual int h11() = 0;
+    virtual int h12() = 0;
+    virtual int h13() = 0;
+    virtual int h14() = 0;
+    virtual int h15() = 0;
+    virtual int h16() = 0;
+    virtual int h17() = 0;
+    virtual int h18() = 0;
+    virtual int h19() = 0;
+    virtual int h20() = 0;
+    virtual int h21() = 0;
+    virtual int h22() = 0;
+    virtual int h23() = 0;
+    virtual int h24() = 0;
+    virtual int h25() = 0;
+    virtual int h26() = 0;
+    virtual int h27() = 0;
+    virtual int h28() = 0;
+    virtual int h29() = 0;
+    virtual int h30() = 0;
+};
+}
+
+struct CNvFileHandleCommon : virtual INvFile::IHandle, virtual INvRefCountImpl {
+    CNvFileHandleCommon(const char *path);
+    int AddRef();
+    int Release();
+    ~CNvFileHandleCommon();
+    virtual int c0();
+    virtual int c1();
+    virtual int c2();
+    char *m_path;
+    int m_swap;
+    int m_host;
+    int m_order;
+    NvFs *m_fs;
+};
+
+struct FILE;
+
+struct CNvFileHandleLinux : CNvFileHandleCommon {
+    CNvFileHandleLinux(const char *path, FILE *fp, int sync);
+    int AddRef();
+    int Release();
+    ~CNvFileHandleLinux();
+    int m_open;
+    FILE *m_fp;
+    int m_sync;
+    int m_x36;
+};
