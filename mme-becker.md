@@ -307,7 +307,10 @@ cobjects. "N/M off" counts differing halfwords of the function's M.
   mode-0 seek and `MmfGetNextReadList` share `rc`, the read-list seek has its own `rc2` (12 better; three
   variables or a split mode-0 one are worse). Left: register permutations (`&ops->f40` r11 against ours r12, the
   default read's copy in r12 that ours spills, `&ops->m18` r13 against ours r9) and three `return 100` that the
-  original loads with `mov.w` from the pool. Declaration order changes nothing (300 random orders), nor do
+  original loads with `mov.w` from the pool. sh_reorg's `broken_move` only pools a `const_int` outside -128..127,
+  so that 100 is not a plain literal at RTL level; `short`/`unsigned short` return types, `short`, `static short`,
+  `static const short` and `int` status variables all give `mov #100`. In the original the first seek's `rc`
+  shares r9 with the dead `p + 0x47c`, which needs `p + 0x47c` allocated before `&ops->m18`. Declaration order changes nothing (300 random orders), nor do
   a block-local `n` copy of the default read, an inline read wrapper, a `short`/`int` status variable for 100,
   separate `e`/`pos`/`len`/`f` per block, `remain`/`cur`/`len` locals, the `f48` load after the `f3c` store and
   a non-incremented last `idx`.
