@@ -3699,6 +3699,7 @@
 081a246c src/PSSBSSProcess/GPhoneClcc_AtCheck.c
 081a24d4 src/PSSBSSProcess/GPhoneClccList_Init.c
 081a2510 src/PSSBSSProcess/GPhoneClccList.c
+081a2578 src/PSSBSSProcess/GPhoneClccList_Parse.c
 081a281c src/PSSBSSProcess/GPhoneSlccList_Init.c
 081a2858 src/PSSBSSProcess/GPhoneSlccList.c
 081a2b50 src/PSSBSSProcess/GPhoneCops_Init.c
