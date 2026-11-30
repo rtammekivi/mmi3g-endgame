@@ -84,7 +84,7 @@ struct FpsSpu {
 void *fps_render_open(FpsSpu *s, void *a, void *lock, void *b, void *c, void *d) __asm__("FUN_081ef460");
 void fps_render_mode(void *r, int m) __asm__("FUN_081ef660");
 void fps_render_enable(void *r, int e) __asm__("FUN_081eff20");
-void fps_render_close(void *r) __asm__("FUN_081efec0");
+int fps_render_close(void *r) __asm__("FUN_081efec0");
 void fps_render_stop(void *r) __asm__("FUN_081f0000");
 void fps_render_reset(void *r) __asm__("FUN_081ef560");
 void fps_cb_4260(void) __asm__("fps_cb_4260");
@@ -126,27 +126,4 @@ int fps_close(FpsSpu *s)
     return 0;
 }
 
-int fps_stop(FpsSpu *s) __asm__("FUN_081934c0");
-int fps_stop(FpsSpu *s)
-{
-    FpsScope sc(s->notify, s->id, 2, 6);
-    fps_render_stop(s->render);
-    fps_render_reset(s->render);
-    if (s->out)
-        s->out->Enable(s->out_id);
-    s->flush = 0;
-    s->x4fc = 0;
-    s->x50c = 0;
-    s->x528 = 0;
-    s->x52c = 0;
-    return 0;
-}
-
 int fps_get(FpsSpu *s) __asm__("FUN_08193660");
-int fps_get(FpsSpu *s)
-{
-    FpsScope sc(s->notify, s->id, 3, 6);
-    if (s->out)
-        return s->out->Get(s->out_id);
-    return 0;
-}

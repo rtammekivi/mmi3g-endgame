@@ -62,22 +62,6 @@ static inline void gr_put32(u32 v, void *fp)
 }
 
 int gr_mdat_finish(Mp4MdatAtom *self) __asm__("FUN_08221900");
-int gr_mdat_finish(Mp4MdatAtom *self)
-{
-    int err;
-    err = 0;
-    if (self == 0 || self->fp == 0) {
-        err = -2;
-        goto bail;
-    }
-    mp4_fseek(self->fp, 24, 0);
-    gr_put32(self->data_size + 8, self->fp);
-    if (mp4_fclose(self->fp))
-        err = -2;
-bail:
-    return err;
-}
-
 int gr_create_mdat_atom(Mp4MdatAtom **outAtom) __asm__("FUN_082219a0");
 int gr_create_mdat_atom(Mp4MdatAtom **outAtom)
 {

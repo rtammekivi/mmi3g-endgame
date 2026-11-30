@@ -135,13 +135,6 @@ void ps_parser_d2(CNvMpegPsParser *p)
 }
 
 void ps_parser_d1(CNvMpegPsParser *p) __asm__("FUN_081224e0");
-void ps_parser_d1(CNvMpegPsParser *p)
-{
-    p->vt = ps_parser_vt + 9;
-    p->flags.Destroy();
-    __asm__ __volatile__("");
-}
-
 void ps_parser_d0(CNvMpegPsParser *p) __asm__("_ZN15CNvMpegPsParserD0Ev");
 void ps_parser_d0(CNvMpegPsParser *p)
 {

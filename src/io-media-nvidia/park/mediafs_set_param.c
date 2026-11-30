@@ -184,30 +184,6 @@ int FUN_0807e120(int h, int a, long long id);
 int mfs_tick(struct mfs *m) __asm__("FUN_08046000");
 
 int mfs_detach_input(struct mfs *m) __asm__("FUN_08049420");
-
-int mfs_detach_input(struct mfs *m)
-{
-    int rc;
-
-    if (mfs_lock(m) != 0)
-        return -1;
-    if (!(m->flags & 1)) {
-        mfs_error(m, 0x20002, s_no_input);
-        rc = -1;
-    } else if (m->state > 1) {
-        mfs_error(m, 0x20002, s_detach_playing);
-        rc = -1;
-    } else {
-        m->flags &= ~0x11;
-        m->xb0 = m->st.id = 0;
-        rc = 0;
-        FUN_0807e240(m->x34);
-        mfs_poll(m, 0xffff);
-    }
-    pthread_mutex_unlock(&m->mutex);
-    return rc;
-}
-
 extern const char s_out_attached[] __asm__("s_08296be4");
 extern const char s_pretend[] __asm__("s_08296c00");
 extern const char s_no_output[] __asm__("s_08296c2c");
@@ -283,33 +259,6 @@ extern const char s_arm_timeout[] __asm__("s_08296c44");
 int FUN_0807ed20(int h, int track);
 
 int mfs_set_track(struct mfs *m, int track) __asm__("FUN_080499a0");
-
-int mfs_set_track(struct mfs *m, int track)
-{
-    int r;
-
-    if (mfs_lock(m) != 0)
-        return -1;
-    if (mfs_seeking(m) != 0) {
-        pthread_mutex_unlock(&m->mutex);
-        return -1;
-    }
-    if ((r = FUN_0807ed20(m->x34, track)) == 0 && (mfs_poll(m, 0xffff) & 1)) {
-        FUN_0807b580(m->h, 3, &m->xb0, 8);
-        if (m->flags & 8) {
-            m->flags &= ~0x10;
-            if (FUN_0807db00(m->x34, m->ptra) != 0) {
-                m->flags |= 0x10;
-                FUN_0807b580(m->h, 14, &m->st.size, 8);
-            } else if ((r = mfs_tick(m)) != 0)
-                mfs_log(s_2wire, 2, s_arm_timeout);
-        }
-        mfs_update_size(m);
-    }
-    pthread_mutex_unlock(&m->mutex);
-    return mfs_errno(m, r);
-}
-
 struct mfs_blk24 {
     int x[6];
 };
