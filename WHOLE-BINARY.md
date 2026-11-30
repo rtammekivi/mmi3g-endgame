@@ -3398,6 +3398,21 @@ section 5 hold the earlier ones.
 - An address-taken local gets its frame slot when its address is first taken during expansion, so slot order follows
   the order of the `&x` arguments (and an inlined helper's own address-taken local lands between its caller's),
   not the declaration order.
+- A switch whose cases each set up the same call and `bra` to one shared `jsr; tst r0; bt` with its error block is
+  `r = f(...); if (r != 0) { ret = 1; error(); } break;` in every case: crossjumping merges the calls and checks.
+  A case with other code before its call (`da->count++`) keeps its own `jsr; tst; bf` and an error copy that joins
+  the shared one at the error call's address load; an empty case jumps past the check. One `if (r != 0)` after the
+  switch instead keeps `r` live across it. The merged copies' reloads still advance the round-robin: with the check
+  missing in one case only, the next case's reload registers came out one step behind (DataAccess_VCardParser_
+  DeviceData).
+- A lone zero store from a callee-saved register set at the start of a run of calls (`mov #0,r10` before the first
+  of several `memset`s, `mov.l r10,@(r0,r13)` after the fourth) is cse substituting a local assigned 0 at the start
+  (`r = 0;`, the variable reassigned later); `r` declared `= 0` or set elsewhere gives `mov #0,r1` at the store.
+- A pointer formed in its own register from a copy of the base (`mov r13,r11; add r12,r11; add #5,r11`) where ours
+  adds into the dying index register (`add r13,r12`) is a local computed at the top of the block (`char *dst =
+  p->line + len + 1;` before the calls that precede its use).
+- `cmp/eq #1,r0; movt r1; and r2,r1; tst r1,r1` with `r2` the raw flag is `mode == 1 && flag == 1`; `mode == 1 &&
+  flag` tests `flag != 0` with `negc`, `(mode == 1) & flag` branches twice.
 
 ### QNX GCC 2.95 `-O1` (QNX MME code: mme-becker, iofs-pfs)
 
