@@ -1120,7 +1120,10 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   `nv_h264p_mbpart.cc` (`FUN_081d11e0`: original recomputes `c+64` and keeps an `exts.w`),
   `nv_h264_cabac_init_one.cc`
   (`FUN_081d98e0`: clip constant 1 shares the result register), `nv_h264_cabac_decision.cc` (`FUN_081d99c0`: one more
-  saved register), `nv_h264_cabac_cbp_luma.cc` (`FUN_081d9b60`: neighbour tail renames). Large context derivations, the slice header `FUN_081cfbe0`, the
+  saved register), `nv_h264_cabac_cbp_luma.cc` (`FUN_081d9b60`: neighbour tail renames). `nv_h264p_mb_init.cc`
+  (`FUN_081d1b80`, macroblock init: scheduling; the original sets `r2 = 0` in the prologue, stores the four zero words
+  at `cur_res+0x530` through a separate pointer, reloads `cur_res`/`mbs` after them; a union array, a local `mb`,
+  `c->sh.` without a pointer and `-fno-strict-aliasing` move the stores but not the prologue zero). Large context derivations, the slice header `FUN_081cfbe0`, the
   start-code scanner and CAVLC residual are left in asm.
 
 ## Descriptor erase and insert templates (0x81be860 on)

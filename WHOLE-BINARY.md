@@ -4329,6 +4329,12 @@ and its choices say what the source was.
   (`ok_to_generate_alias_set_for_type`), so a vptr load through such a class conflicts with the slot store.
   Deriving the interface from an empty virtual base fixes the order without changing the vtable slots
   (`nv_netdir_shared_folder.cc`).
+- A function whose request and response objects share one landing pad, with call-site 0 (must not throw) around
+  a member destructor in the pad, declared both locals in one inner block after the early returns; separate blocks
+  or function-scope locals give one pad each (`nv_conn_req.cc`). A vptr store that the original keeps ahead of
+  unrelated stores is alias set 0: put the vptr in a one-member union (`union { void *vt; };`) in the base.
+- A two-word field copy that keeps its word order across neighbouring copies (`mv->v[0] = m->v[0]` interleaved
+  with loads) is an array member (`int v[2]`); two scalar members get reordered (`nv_h264_mv_nbr.cc`).
 - A container's out-of-line template members (`_M_fill_insert`, an `erase` past the inline budget) are bound to the
   firmware copies by declaring explicit specializations and `.set`ting their mangled names: the object then emits
   neither the template code nor its LSDA. The same works for an inline callee the original calls out of line,
