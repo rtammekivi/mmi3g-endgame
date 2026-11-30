@@ -4050,6 +4050,15 @@ and its choices say what the source was.
   one shared test after the `if` gives a single copy (`nv_h264_ctx_nbr_cr.cc`).
 - In a SjLj destructor's landing pad, a ref-pointer release (`if (p) { p = 0; t->Release(); }`) laid out out of line
   where the original keeps it inline was written `T *t = p; if (t) ...` (`nv_dev_dtor.cc`).
+- A frame-slot store of a pointer parameter that the original issues before a load through that pointer, where
+  ours loads first, means the load had alias set 0: g++ 3.3 gives no alias set to classes with virtual bases
+  (`ok_to_generate_alias_set_for_type`), so a vptr load through such a class conflicts with the slot store.
+  Deriving the interface from an empty virtual base fixes the order without changing the vtable slots
+  (`nv_netdir_shared_folder.cc`).
+- A container's out-of-line template members (`_M_fill_insert`, an `erase` past the inline budget) are bound to the
+  firmware copies by declaring explicit specializations and `.set`ting their mangled names: the object then emits
+  neither the template code nor its LSDA. The same works for an inline callee the original calls out of line,
+  e.g. a temporary's `~basic_string()` (`nv_netdir_find_first.cc`).
 
 ## 9. Changing a function in a binary that is still partly asm
 
