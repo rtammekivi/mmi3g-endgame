@@ -473,7 +473,7 @@ int explore_get(void *db, void *ctp, struct explore_msg *msg, void **reply, unsi
             s->pathsize = (need + 255) & ~255;
         }
         strcpy(p, buf + 4);
-        fd = open(s->path, O_RDONLY);
+        fd = open64(s->path, O_RDONLY);
         if (fd == -1) {
             MME_LOG(2, "explore_get", 879, 0, "Unable to get metadata from \"%s\": %s (%d).", s->path, strerror(errno), errno);
             *p = '\0';

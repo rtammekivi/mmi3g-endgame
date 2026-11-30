@@ -25,11 +25,9 @@ source. Links with ld 2.16.1. Harman's code is GCC 3.4.4 `-Os -fdelayed-branch -
 
 Fully from source except proprietary code with no source, which stays asm: Gracenote (`gn*`, `_dbi_*`, `uXML*`,
 `db_*`), the WMA parser (`prv*`) and the DVD-IFO metadata library (`dvdMetaData*`, `dvdA*`). Left to convert: QNX MME
-(`mme_*`, `mmpl_*`, `mss_*`, `plss_*`, `trk_*`, the media library, sync and playback logic), the qdb client and AOI,
-and the linked libraries with public source, rebuilt from upstream: libupnp ixml, Gracenote's zlib 1.1.3, LibTomMath
-and LibTomCrypt's DH, GSM, the g++ 2.95 runtime and libgcc, QNX libc's regex, `random` and slog, SQLite's printf in
-the qdb client and tea128. Links with ld 2.15 `-E`. MME code is QNX GCC 2.95 `-O1 -fno-function-cse
--fno-delayed-branch`; each cobjects line carries its data section addresses.
+(`mme_*`, `mmpl_*`, `mss_*`, `plss_*`, `trk_*`, the media library, sync and playback logic), the qdb client and AOI.
+Links with ld 2.15 `-E`. MME code is QNX GCC 2.95 `-O1 -fno-function-cse -fno-delayed-branch`; each cobjects line
+carries its data section addresses.
 
 ## io-media-nvidia
 

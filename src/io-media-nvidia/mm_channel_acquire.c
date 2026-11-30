@@ -79,3 +79,46 @@ int MmAcquireChannel(struct mm_channel *ch)
 bad:
     return 0xfb2;
 }
+
+int MmReleaseChannel(struct mm_channel *ch)
+{
+    struct mm_chan_ops *ops;
+    struct mm_buf *b;
+    int r;
+
+    if (ch == 0)
+        return 22;
+    if (ch->type == 1) {
+        ops = AoGetInterface(ch->c.filter->aoi, str_input, 101, 0);
+        if (ops == 0)
+            return 0xfb4;
+        r = ops->release(ch);
+        if (ch->c.in_flags & 9) {
+            b = ch->c.buf;
+            if (b && b->ops && b->ptr)
+                b->ops->free(b->ptr);
+            ch->c.buf->ops = 0;
+            ch->c.buf->ptr = 0;
+            if (ch->c.in_flags & 1)
+                free(ch->c.buf);
+        }
+        return r;
+    } else if (ch->type == 2) {
+        ops = AoGetInterface(ch->c.filter->aoi, str_output, 101, 0);
+        if (ops == 0)
+            return 0xfb5;
+        r = ops->release(ch);
+        if (ch->c.out_flags & 9) {
+            b = ch->c.buf;
+            if (b && b->ops && b->ptr) {
+                b->ops->free(b->ptr);
+                ch->c.buf->ops = 0;
+                ch->c.buf->ptr = 0;
+            }
+            if (ch->c.out_flags & 1)
+                free(ch->c.buf);
+        }
+        return r;
+    }
+    return 0xfb2;
+}

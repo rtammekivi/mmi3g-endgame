@@ -106,3 +106,33 @@ int nvma_sys_mem_alloc(nvma_rm_dev *d, int size, int *handle, int *obj, int *off
     }
     return ret;
 }
+
+void nvma_vid_free(nvma_rm_dev *d, int handle, int obj) __asm__("FUN_0814eea0");
+void nvma_vid_free(nvma_rm_dev *d, int handle, int obj)
+{
+    int m[24];
+    int op;
+    int *a;
+    if (d->hw) {
+        memset(m, 0, sizeof(m));
+        m[0] = d->client;
+        m[1] = d->handle;
+        m[2] = 3;
+        m[8] = 0xf00;
+        m[10] = 1;
+        m[13] = handle;
+        op = 12;
+        a = m;
+    } else {
+        if (obj == 2)
+            return;
+        m[0] = d->client;
+        m[1] = d->handle;
+        m[2] = obj;
+        nvma_rm_free(3, m);
+        m[2] = handle;
+        op = 10;
+        a = m;
+    }
+    nvma_rm_free(op, a);
+}

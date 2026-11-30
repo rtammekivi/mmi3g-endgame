@@ -144,13 +144,14 @@ int graph_md_get(struct dev_ctp *ctp, struct dev_msg *msg, unsigned len, struct 
                 d->len[b] = 0;
             } else {
                 struct md_iov *io;
+                unsigned m = t->max;
 
-                if (t->max >= d->len[b]) {
-                    io = &md.iov[k];
+                if (m >= d->len[b]) {
+                    io = (struct md_iov *)((char *)&md + k * sizeof *io + 88);
                     io->base = v;
-                    io->len = t->max;
+                    io->len = m;
                     k++;
-                    d->len[b] = t->max;
+                    d->len[b] = m;
                 } else
                     return 22;
             }
@@ -165,7 +166,7 @@ int graph_md_get(struct dev_ctp *ctp, struct dev_msg *msg, unsigned len, struct 
     mask = &d->mask;
     for (i = 0; i < 16; i++) {
         n = 0;
-        if (*mask >> i & 1) {
+        if ((unsigned)*mask >> i & 1) {
             s = md.strs[i] = md.h.str[i];
             if (s) {
                 r = utf8_decode(s, 4, &c);

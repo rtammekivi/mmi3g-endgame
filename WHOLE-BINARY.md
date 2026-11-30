@@ -1823,7 +1823,10 @@ A builtin `memcpy` that calls a renamed function means the object was renamed af
 A library the vendor changed throughout goes in as a checked-in copy of the upstream files, edited to match
 (mme-becker's mpeg4ip in `src/mme-becker/mp4v2`). Code the binary lacks against a release is usually an older
 release, not a vendor deletion: date the base from the upstream history (CVS imports on GitHub keep per-file logs
-when the tarballs are gone) before editing. `-filepath=<dir>` preprocesses first and replaces the source
+when the tarballs are gone) before editing. Code the binary has beyond a release can be a distribution security patch of the era (libpng
+1.2.5's 2004 `all-patches`). A struct size that matches says little: check the field offsets the code reads before
+changing a header (libpng's `png_struct` size came out right with the wrong fields). `a == NULL && b == NULL` on two
+pointer types folds to `(a | b) == 0` only when `NULL` is `((void *)0)`; QNX's is `0`. `-filepath=<dir>` preprocesses first and replaces the source
 directory in the output with the original build directory, for the `__FILE__` in asserts (an expanded string by
 then, so the linemarkers alone are not enough). `-linkonce=<a,b>` keeps only those `.gnu.linkonce` sections (inline
 functions, vtables, typeinfo) and leaves the rest as undefined weak symbols, for the copies ld kept from an earlier
@@ -1981,6 +1984,18 @@ section 5 hold the earlier ones.
   `frame[19 + n++]` (set up after the entry test), and a `ret` that holds a callee-saved register from the
   prologue needs its references: an early `return ret;` and `ret = 0` in both arms of the last `if`
   (Sermux_SendVersion).
+- A table search entered by `bra` to a bottom test, whose found block starts with `add #-8` undoing an `add #8`
+  in the delay slot of the body's `bf.s`, is an indexed loop that loop.c rotates and strength-reduces:
+  `for (i = 0; t[i].key; i++) if (key == t[i].key) return t[i].value;` (smlp_FindEntry); a pointer `for` keeps
+  the test on top. A found block that stores before `return 0` needs `while (...) { if (...) {...} i++; }`; the
+  `for` puts the increment into the bottom test's delay slot instead (smlp_SetMode).
+- `cmp/ge` of the count against the id plus `add #-1` before the `mul.l` of a 1-based lookup is `id < 1 || count <
+  id` and `id--; p = &list[id];`; `id > count` gives `cmp/gt`, and `&list[id - 1]` folds to `id * 20 - 20`
+  (BssGap_GetServiceConnection).
+- Two callee-saved copies of one incoming pointer (`mov r4,r8; mov r4,r9`), or a parameter copy scheduled after the
+  copy of the next parameter, mean a `void *` parameter with a typed local: `struct X *p = pv;`. Test the
+  parameter (`if (pv == 0) return;`) and use the local for the rest (VCardDyn_EvtObjectAccessOpenedCB,
+  DataAccess_Handle_IrmcEvntCB). Without a call in between the copies coalesce anyway (nulldrv).
 - A two-case `switch` on 0 and 1 that dispatches as `cmp/eq #1; bt; cmp/hs #1; bt` and falls into case 0 has a
   third, empty `case 2: break;`; with only cases 0 and 1 the tree starts with `tst` (do_ipod_folder). When the
   `cmp/hs` branch goes to a `default:` body, `case 2:` needs a copy of that body or a `goto` to a label on it
@@ -2396,6 +2411,22 @@ section 5 hold the earlier ones.
   divisions before the `f850` load) has the later value in a local computed in an earlier statement; written in
   the argument list, register arguments are evaluated left to right.
 - A function that reads r2 on entry returns a struct: r2 is the SH struct-return pointer (`bt_str2addr`).
+- Consecutive register arguments loaded as `@(N,rB)` for the first and then through a copied base (`mov rB,r2;
+  add #N,r2; mov.l @(4,r2),r6; mov.l @(8,r2),r7`) are one small struct passed by value; separate fields, an array or
+  a sub-struct's fields fold to plain `@(N+4,rB)` loads (DataAccess_Call_GetPhonebookInfoCB).
+- When a store and a later load swap places, or a load jumps ahead of some stores but not others, the field types
+  decide it: a load cannot pass a store of the same alias set (int with int, a pointer with the same pointer type),
+  and different types schedule freely. Make the fields `void *` or `int` until the order fits
+  (DataAccess_VCardParserInit, DataAccess_BssFBusReadCB). An indirect call's target register (`jsr @r0` against
+  `@r2`) can follow from the function pointer's return type: `int (*)()` instead of `void (*)()`.
+- A single-bit flag test kept as `mov.w #0x800,r1; tst r1,r2` where `flags & 0x800` gives `shld #-11; and #1`
+  takes the mask from a local (`unsigned int mask = 0x800; ... flags & mask`): fold rewrites a constant power-of-two
+  test into the shift, and a mask in a local is folded only later in RTL (sVCardDyn_BssOppServerPushComplete_EvntCB).
+- A null test that branches into the middle of a later failure block (`bt L` to `L: bra end; mov #1,rN`) means the
+  null case returns that failure value: cross-jumping merged the two `ret = 1` tails. Ours with the wrong null result
+  keeps the failure block separate and differs by whole-block layout (DD_DADisconnect_Call).
+- A field tested into r4 just before an indirect call that sets no arguments is that call's argument: the test
+  load landed in r4 because the value is passed (`m->PDIParser_Reset(m->pdiParser)`, DataAccess_PDIParser_DeInit).
 - A table search whose key is loaded once before the loop is an inline helper taking the key by value; written
   inline, the load stays inside the loop. `for (i = 0, p = table; ...)` and `p = table; for (i = 0; ...)` swap
   the registers of `i` and `p`.
@@ -2983,6 +3014,34 @@ section 5 hold the earlier ones.
   notes and leaves the outer loop's variables ahead (Gracenote `mp_exptmod`). A function address that cse shares
   across two calls but that loses global alloc is reloaded into `r1` before each call, while one that wins stays in
   a call-saved register: which call address is reloaded follows the same priorities.
+- fold rewrites `x < C` and `x >= C` against a positive constant as `x <= C-1` and `x > C-1`, and merges `x > 3 ||
+  x < 2` into an unsigned range test, so an `if` never compiles to `cmp/ge` against an immediate. `mov #3; cmp/gt;
+  bt out; mov #2; cmp/ge; bt body` is the case-range node of a `switch` (`case 2: case 3: break; default: return;`,
+  Gracenote `tea128`).
+- loop.c moves a `return` inside a loop out of the loop, after the last barrier before the return label (behind a
+  later `return 48`), and jump2 then merges the other copies of that return into the moved one. When the original
+  keeps the shared block inline after the loop, the loop's exits were `goto fail;` to a label on that later `return`
+  (mpega_scan_frames).
+- A loop whose back edge lands on the `sub` that set up its counter, with no decrement in the body, ends with `n -=
+  got;`: crossjumping merges that decrement into the setup `n = a - b`. The read count is then a block-local `int
+  got;` in the loop; reusing an outer local changes the whole function's allocation. `if (x % y) x += y - x % y;`
+  shares one `__sdivsi3_i4` and keeps `x` in the call-clobbered register, where `x / y * y != x` forms swap the
+  operands; `if ((flags & 2) || (rc = f()) != 0)` keeps the skipped call's branch on the `rc != 0` path, which an
+  `rc = 0; if (!(flags & 2)) rc = f(); if (rc != 0)` threads to the `rc == 0` exit (mpega_parser_start).
+- A four-character code assembled at run time (a pool word such as `0x4e550000` or-ed with `mov #77; shll8`, or
+  `0x42000000 | 79 << 16 | 79 << 8 | 76`) is a macro over a string literal, `((s)[0] << 24 | (s)[1] << 16 |
+  (s)[2] << 8 | (s)[3])`: the string indexes expand to separate constants that are combined in RTL, not folded.
+  cse keeps the shared prefix (`NUM\0`) as a pseudo and builds `NUM4`/`NUM8` from it, so a slot holding `NUM\0`
+  that is or-ed with `'8'` and stored back is that intermediate, not a variable (wma9_meta_build).
+- Identical exit blocks in two places (lock, store, unlock, `return 4`) that come out as two copies differing only
+  in which scratch register holds the callee address are not merged by crossjumping. If the original has one copy,
+  the source jumps to it: its position shows which site holds the code and which has the `goto`
+  (stream_reader_next_buffer).
+- In a frame too large for `@(disp,r14)`, struct array elements stored one after another with a fresh base each
+  (`mov.w off,r0; mov r14,rN; add r0,rN`, the first field through `@(r0,r14)`) come from a `static __inline__`
+  setter taking `&a[k]`. Plain `a[k].f = v` lets reload split the offsets and share one base per 64 bytes
+  (`@(24,rN)`, `@(48,rN)`), and a local pointer or a `do {} while (0)` macro lets cse relate every base to the
+  array address (dvdifo_update_dvdv_title, -O1).
 
 - io-media-nvidia's io-media core (attribute nodes, object registry, ctrlpnt/graph registration) is also 2.95 `-O1`,
   with a frame pointer: `n = i + 4 + (i >> 2)` shifts first and copies `i` last; `i + (i >> 2) + 4` and the other
@@ -3092,7 +3151,37 @@ section 5 hold the earlier ones.
   struct; a separate array at that offset gets its address in a register instead.
 - Two `int` parameters that land in an adjacent call-saved pair and are only passed on together can be one `long
   long`: a DImode pseudo counts double in the allocation priority, which can move it ahead of another `long long`
-  (io-media-nvidia stream reader seek).
+  (io-media-nvidia stream reader seek). A `long long` result the original keeps in the argument registers
+  (`r5:r6` copied to `r0:r1` at the end) is assigned back to the `long long` parameter (`off = lseek(...); return
+  off;`), not to a new local (tmpfile streamer seek).
+- A `long long n = 2;` on the stack stored high word first from constants loaded low first is a `union { long long
+  v; int w[2]; }` with `w[0]` set before `w[1]`, under strict aliasing (io-media-nvidia file stream rd_u16).
+- An argument register set again in each branch before one shared call (`mov r15,r5` twice, the jump going straight to
+  the `jsr`) is a pointer local assigned in both branches and passed instead of the array (`a = m;`, NVMA video free).
+- A counter initialised at the top (`int done = 0;`) whose `-dl` live length is about twice the function's
+  length loses its register to a pointer; computing the first value in a block-local temp (`int len = ...; if (len
+  > n) len = n; ...; done = len;`) roughly halves it (HTTP streamer read). An error path that branches into the
+  middle of another path's log call (`bra` to the `jsr`) is a second log call written out in full with its own
+  tail, not a `goto` into the first one (tmpfile streamer read loop).
+  The same holds for a cleanup tail (`if (v) free(v); return 0;`) shared by a `goto fail` from a loop: writing it
+  out in both places swapped two call-saved registers back (int set collect).
+- A struct field the original loads once for a compare and two stores is a local (`unsigned m = t->max;`); an
+  array element address built as `k * 8 + fp` then `+ 88` instead of `(k * 8 + 88)` indexed off fp is `(char *)&s +
+  k * sizeof *io + 88`, not `&s.iov[k]` (graph devctl metadata get).
+- A global assigned from a call whose address the original loads into a call-saved register before the call is
+  stored through a pointer local (`void **p = &hook; if ((*p = dlsym(...)) != 0)`); a second hook in another block
+  gets its own pointer local. A success path placed after the failure tail is a `goto found;` out of the `if`
+  (charconvert controller init).
+- A stacked `short` parameter read through `mov #8,r1; add r14,r1; mov.w @r1` instead of `@(r0,r14)` means r0 was
+  live at that point: a test of `type & 127` written into the condition (`if (!t || !(type & 127))`) with the mask
+  recomputed at its use, not a `tp` local (buffer descriptor table set).
+- The QNX `alloca` macro inside an `&&` condition with a pointer assignment differs from `p = alloca(...); if (p ==
+  0) return 0;`; the separate statement matched (XML info loader).
+- A call result copied into a call-saved register that nothing reads (`jsr; mov r0,r9; cmp/eq #-1,r0`) comes from
+  each check written as its own `if (f(...) == -1) { <cleanup>; return -1; }` with the cleanup repeated; an `||`
+  chain, a result variable or a shared `goto fail` drop the copy (mediafs attach input, XML PI and text nodes).
+- Two pseudos with equal `-dl` priority (`2/234` against `3/351`) fall back to pseudo order; one more reference,
+  such as reading `q->first` directly in a branch instead of through `*head`, breaks the tie (reader reply).
 - A `for (n = first(el); n; n = next(n))` loop shows as the initial test before the hoisted invariants and the
   `next` call at the bottom; a missing first child returns without the log that a missing element gets
   (conf_metadata_string_maximums).
@@ -3460,6 +3549,8 @@ and its choices say what the source was.
   scratch register (`jsr @r3`) means a `void` callee. The same r0 pseudo pushes an argument out of r0: a value
   loaded into r2 and copied to r0 for `cmp/eq #imm` before such a call (`if (l && id != -1) l->notify(id, ev)`)
   means the callee returns `int` (`nv_fk_player_src_a.cc`).
+  With several indirect calls, ticks make the right void/int mix hard to see: compile all 2^n combinations
+  (`mp4_file_close` in `mp4_file.cc`, where trying them one at a time failed, needed three void releases out of six calls).
 - A temporary that sits in an argument register the call doesn't seem to need (`mov.l @r11,r6; mov.l @(20,r6),r5`
   before a two-argument call) is a further argument: hard-register arguments are not renamed.
 - regrename sees the insns before sched2 reorders them: a later call argument assigned before a copy in the source

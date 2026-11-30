@@ -37,7 +37,7 @@ struct mp_obj {
     struct mp_priv *priv;
 };
 
-int mpega_parser_start(void *a, void *b, void *c, int *done) __asm__("FUN_0810e2e0");
+int mpega_parser_start(void *a, void *b, void *c, int *done);
 int MmfAllocateReadlist(void **list, struct mp_pad *pad, int a, int b);
 int MmfAcquireReadList(void *list, void **out);
 int MmfFreeReadlist(void *list);

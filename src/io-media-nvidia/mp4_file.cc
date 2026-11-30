@@ -18,7 +18,7 @@ struct Mp4Src {
 struct Mp4Ext;
 struct Mp4Ext {
     void *x0;
-    int (*release)(Mp4Ext *e);
+    void (*release)(Mp4Ext *e);
 };
 
 struct Mp4Dur {
@@ -35,7 +35,7 @@ struct Mp4Mvhd {
 struct Mp4Moov;
 struct Mp4Moov {
     char pad[64];
-    int (*release)(Mp4Moov *m);
+    void (*release)(Mp4Moov *m);
     void *x68;
     u32 (*track_count)(Mp4Moov *m);
     char pad2[24];
@@ -67,6 +67,35 @@ int mp4_src_open(void *a, Mp4Src **s) __asm__("FUN_08217580");
 int mp4_io_open_src(Mp4Src *s, Mp4Io **io) __asm__("FUN_081349c0");
 
 int mp4_file_close(Mp4File *f) __asm__("FUN_0812f480");
+int mp4_file_close(Mp4File *f)
+{
+    int e = 0;
+    if (!f) {
+        e = -2;
+        goto out;
+    }
+    if (f->io)
+        f->io->close(f->io);
+    if (f->src) {
+        f->src->stop(f->src);
+        f->src->release(f->src);
+    }
+    if (f->ext)
+        f->ext->release(f->ext);
+    if (f->moov)
+        f->moov->release(f->moov);
+    if (f->x10)
+        f->x10->release(f->x10);
+    mp4_free(f);
+    if (d_08381fc8 == 1) {
+        mp4_lib_fini_a();
+        mp4_lib_fini_b();
+    }
+    d_08381fc8--;
+out:
+    return e;
+}
+
 int mp4_file_open_buf(void *a, unsigned char **buf, void *c) __asm__("FUN_0812f5c0");
 int mp4_file_open_buf(void *a, unsigned char **buf, void *c)
 {
