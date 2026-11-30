@@ -1404,8 +1404,10 @@
 0825a760 src/io-media-nvidia/nv_spu_ent_show.cc
 0825a860 src/io-media-nvidia/nv_dvd_names.cc
 0825ba80 src/io-media-nvidia/nv_vb_vcall.cc
-082607e0 src/io-media-nvidia/nv_sprm_regs.cc
-082618c0 src/io-media-nvidia/nv_sprm_proxy.cc
+08260520 src/io-media-nvidia/nv_sprm_regs.cc
+08261840 src/io-media-nvidia/nv_sprm_proxy.cc
+08266d40 src/io-media-nvidia/nv_gprm_regs.cc
+08267920 src/io-media-nvidia/nv_vtsi.cc
 0826a7a0 src/io-media-nvidia/nv_pgc_info.cc
 0826aee0 src/io-media-nvidia/nv_pgc_angle_next.cc
 0826af80 src/io-media-nvidia/nv_pgc_angle_prev.cc

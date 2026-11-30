@@ -3786,6 +3786,10 @@ and its choices say what the source was.
   `if (__builtin_expect(r < 0, 0) && r != X) { ...; return 0; } return 1;`; written with `||` it goes branch-free
   (`not`/`shld`/`movt`), and in SjLj code a label in front of the next call re-stores the call-site number.
 - SjLj call-site numbers count up from the last cleanup region in the source: the first scope gets the highest.
+- With a guard object (scoped lock), each `return` gets its own destructor call and the call-site pass resets at
+  every label: a destructor call reached by fall-through keeps the previous number, one behind a join label
+  re-stores `-1`. Which exits store and which don't gives the return structure: early `return`s versus nested `if`s
+  (`nv_sprm_regs.cc` timer functions, `nv_vtsi.cc` `load_ptt`).
 - SjLj functions keep every pseudo in the frame, in pseudo order, so the slot offsets give the declaration order.
   The exception-pointer slot is made at the first cleanup: a loop counter whose slot sits below it was declared
   before the first destructible local (`unsigned i;` at the top of `nv_uni_media_type`), not in the `for`.

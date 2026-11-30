@@ -1126,9 +1126,19 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
 - Parked in `park/`: `nv_pgc_angle_cell.cc` (`FUN_0826b120`): loop.c makes `c + n - 1` an induction variable where
   the original keeps `c` and adds in the exit block; `while`, `for (;;)`, `int`/`unsigned`, `-fno-strength-reduce`
   and `-fno-loop-optimize` don't help.
-- Left in asm here: the `CSprm` SjLj timer functions (0x82611e0, 0x8261360, 0x8261440), its D1/D0 and thunks
-  (0x82615e0..0x8261820), the small wrappers 0x8261320..0x82615a0 and `FUN_0826ae20` (cell lookup by VOB/cell id
-  with a sector fallback).
+- `nv_sprm_regs.cc` is the whole `CSprm` unit from its C2/C1 (0x8260520) to the D0 thunk: the implicit D1/D0 are
+  linkonce text at the end, but their LSDAs come first, so `-lsda=` binds all seven tables to the asm. The owner
+  pointer at +8 is a `const` member of the second base, set by its inline constructor; slot 4 (0x82615a0) is the
+  non-inline virtual, the slot 2/3 overrides live at 0x820c620. The two empty and two one-store functions at
+  0x8261840..0x82618a0 (C2/C1 pairs) open the proxy unit.
+- The proxy unit runs from 0x8261840 to its implicit D1/D0 at 0x8266cc0; `nv_sprm_proxy.cc` covers it up to
+  0x82623e0. `CGprm` (`nv_gprm_regs.cc`) and `CVtsi` (`nv_vtsi.cc`, from its C2 to its implicit D1/D0) derive from
+  the same owner base; the members' ctors and loaders around them are still asm.
+- Parked in `park/`: `nv_sprm_proxy_exec.cc` (`FUN_082623e0`, try/catch around `run()`): the original keeps a
+  frame slot for the unused second parameter (`mov.l r5,@(84)`, frame 96); ours drops it, and `(void)&a`, `a = a`
+  and a one-int struct parameter don't bring it back.
+- Left in asm here: `FUN_0826ae20` (cell lookup by VOB/cell id with a sector fallback; it re-tests the last
+  index after the search loop).
 
 ## File read cache, queues, CRC (0x824a000 on)
 

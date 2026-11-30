@@ -1,4 +1,9 @@
-/* asmtree-cflags: -gcc=q3.3 -O2 -fomit-frame-pointer -frename-registers */
+/* asmtree-cflags: -gcc=q3.3 -O2 -fomit-frame-pointer -frename-registers -linkonce= -lsda=FUN_082620c0=d_0837f17c,_ZN8sp_proxyC2EP8sr_title=d_0837f190,_ZN8sp_proxyC1EP8sr_title=d_0837f1a4 */
+/* asmtree-syms: __gxx_personality_sj0=0x08045c24 _Unwind_SjLj_Register=0x08295200 _Unwind_SjLj_Unregister=0x082952a0 _Unwind_SjLj_Resume=0x082958a0 __cxa_call_unexpected=0x08045228 */
+__asm__(".set _ZTIi, d_082a9f28");
+__asm__(".set _ZTV8sr_owner, 0x082bb72c - 8");
+__asm__(".set _ZTV5sp_ix, 0x082bb6a4 - 8");
+__asm__(".set _ZTV8sp_proxy, 0x082c0b18 - 8");
 union sp_args {
     int i[3];
 };
@@ -8,40 +13,120 @@ struct sp_msg {
     sp_args u;
 };
 
-struct sp_proxy {
-    virtual void d0();
-    virtual void d1();
-    virtual int f0() __asm__("FUN_082618c0");
-    virtual int f1() __asm__("FUN_082618e0");
-    virtual int f2() __asm__("FUN_08261900");
-    virtual int f3() __asm__("FUN_08261920");
-    virtual int f4() __asm__("FUN_08261940");
-    virtual int f5() __asm__("FUN_08261960");
-    virtual int f6() __asm__("FUN_08261980");
-    virtual int f7() __asm__("FUN_082619a0");
-    virtual int f8() __asm__("FUN_082619c0");
-    virtual int f9() __asm__("FUN_082619e0");
-    virtual int f10() __asm__("FUN_08261a00");
-    virtual int f11() __asm__("FUN_08261a20");
-    virtual int f12() __asm__("FUN_08261a40");
-    virtual int f13() __asm__("FUN_08261a60");
-    virtual int f14() __asm__("FUN_08261a80");
-    virtual int f15(int a) __asm__("FUN_08261aa0");
-    virtual int f16(int a) __asm__("FUN_08261ac0");
-    virtual int f17(int a) __asm__("FUN_08261ae0");
-    virtual int f18(int a) __asm__("FUN_08261b00");
-    virtual int f19(int a) __asm__("FUN_08261b20");
-    virtual int f20(int a) __asm__("FUN_08261b40");
-    virtual int f21(int a, int b) __asm__("FUN_08261b60");
-    virtual int f22(int a, int b) __asm__("FUN_08261b80");
-    virtual int f23() __asm__("FUN_08261ba0");
-    virtual int f24(int a) __asm__("FUN_08261bc0");
-    virtual int f25(int a, int b, int c) __asm__("FUN_08261be0");
-    virtual int f26(int a) __asm__("FUN_08261c20");
-    virtual int f27(int a, int b) __asm__("FUN_08261c40");
-    virtual int f28(int a, int b) __asm__("FUN_08261c60");
-    virtual int f29(int a, int b) __asm__("FUN_08261c80");
+struct sp_request {
+    unsigned id;
+    sp_request();
+    sp_request(unsigned i);
+};
+
+sp_request::sp_request()
+{
+}
+
+sp_request::sp_request(unsigned i) : id(i)
+{
+}
+
+extern "C" void FUN_08261860(void) __attribute__((alias("_ZN10sp_requestC1Ev")));
+
+struct sr_title;
+
+struct sr_owner {
+    sr_title *const owner;
+    sr_owner(sr_title *o) : owner(o) {}
+    virtual ~sr_owner() {}
+    virtual sr_title *title();
+    virtual void o3();
+};
+
+struct sp_ix {
+    virtual ~sp_ix() {}
+    virtual int f0() = 0;
+    virtual int f1() = 0;
+    virtual int f2() = 0;
+    virtual int f3() = 0;
+    virtual int f4() = 0;
+    virtual int f5() = 0;
+    virtual int f6() = 0;
+    virtual int f7() = 0;
+    virtual int f8() = 0;
+    virtual int f9() = 0;
+    virtual int f10() = 0;
+    virtual int f11() = 0;
+    virtual int f12() = 0;
+    virtual int f13() = 0;
+    virtual int f14() = 0;
+    virtual int f15(int a) = 0;
+    virtual int f16(int a) = 0;
+    virtual int f17(int a) = 0;
+    virtual int f18(int a) = 0;
+    virtual int f19(int a) = 0;
+    virtual int f20(int a) = 0;
+    virtual int f21(int a, int b) = 0;
+    virtual int f22(int a, int b) = 0;
+    virtual int f23() = 0;
+    virtual int f24(int a) = 0;
+    virtual int f25(int a, int b, int c) = 0;
+    virtual int f26(int a) = 0;
+    virtual int f27(int a, int b) = 0;
+    virtual int f28(int a, int b) = 0;
+    virtual int f29(int a, int b) = 0;
+};
+
+struct sp_sink {
+    virtual void v0();
+    virtual void v1();
+    virtual void add(struct sp_proxy *p, int n);
+};
+
+struct sp_rng {
+    unsigned s[625];
+    sp_rng(unsigned seed);
+    void seed(unsigned v);
+};
+__asm__(".set _ZN6sp_rngC1Ej, FUN_08284fe0");
+__asm__(".set _ZN6sp_rng4seedEj, FUN_08285000");
+
+extern "C" long time(long *t) throw();
+
+struct sp_proxy : sp_ix, sr_owner {
+    void *cur;
+    int flag;
+    int *res;
+    sp_rng rng;
+    sp_proxy(sr_title *o) throw(int);
+    int f0() __asm__("FUN_082618c0");
+    int f1() __asm__("FUN_082618e0");
+    int f2() __asm__("FUN_08261900");
+    int f3() __asm__("FUN_08261920");
+    int f4() __asm__("FUN_08261940");
+    int f5() __asm__("FUN_08261960");
+    int f6() __asm__("FUN_08261980");
+    int f7() __asm__("FUN_082619a0");
+    int f8() __asm__("FUN_082619c0");
+    int f9() __asm__("FUN_082619e0");
+    int f10() __asm__("FUN_08261a00");
+    int f11() __asm__("FUN_08261a20");
+    int f12() __asm__("FUN_08261a40");
+    int f13() __asm__("FUN_08261a60");
+    int f14() __asm__("FUN_08261a80");
+    int f15(int a) __asm__("FUN_08261aa0");
+    int f16(int a) __asm__("FUN_08261ac0");
+    int f17(int a) __asm__("FUN_08261ae0");
+    int f18(int a) __asm__("FUN_08261b00");
+    int f19(int a) __asm__("FUN_08261b20");
+    int f20(int a) __asm__("FUN_08261b40");
+    int f21(int a, int b) __asm__("FUN_08261b60");
+    int f22(int a, int b) __asm__("FUN_08261b80");
+    int f23() __asm__("FUN_08261ba0");
+    int f24(int a) __asm__("FUN_08261bc0");
+    int f25(int a, int b, int c) __asm__("FUN_08261be0");
+    int f26(int a) __asm__("FUN_08261c20");
+    int f27(int a, int b) __asm__("FUN_08261c40");
+    int f28(int a, int b) __asm__("FUN_08261c60");
+    int f29(int a, int b) __asm__("FUN_08261c80");
     virtual int call(sp_msg *m);
+    void attach(sp_sink *s) throw(int) __asm__("FUN_082620c0");
 };
 
 int sp_proxy::f0()
@@ -376,4 +461,14 @@ int sp_stub::call(sp_msg *m)
         return f29(m->u.i[0], m->u.i[1]);
     }
     return (int)0x80000044;
+}
+
+void sp_proxy::attach(sp_sink *s) throw(int)
+{
+    s->add(this, 8);
+}
+
+sp_proxy::sp_proxy(sr_title *o) throw(int) : sr_owner(o), cur(0), res(0), rng(5489)
+{
+    rng.seed(time(0));
 }
