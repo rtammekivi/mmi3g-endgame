@@ -3337,6 +3337,16 @@ section 5 hold the earlier ones.
   original keeps ahead of it (`flags |= 1; ret = 1;` with `ret` at frame + 8 stored first in ours). Declaring the
   field inside a union (`union { unsigned int flags; } u;`) gives its accesses alias set 0, which conflicts with the
   slot and keeps the order (VCard_GcfMsgMgr_Call_OpenCB).
+- A `""`-initialised buffer away from frame offset 0 that the original clears as `r4 = buf; mov.b c,@r4; jsr
+  memset; add #1,r4` (ours folds `buf + 1` into one offset and stores the byte through `@(r0,r14)`) goes through a
+  pointer: `{ char *p = num; p[0] = empty[0]; memset(p + 1, 0, N - 1); }`
+  (ObjectAccessCore_Object_CalculateHashcode).
+- Initial zero stores split over two registers (a scratch `mov #0,r2` for the first ones, a callee-saved register
+  for the rest that later is a loop counter) are an `i = 0;` between them: cse canonicalises the later zero
+  registers to the longer-lived `i` (same).
+- A call result moved into a callee-saved register just before the next call (`mov r0,r9` after a CRC, where ours
+  keeps it in `r2`) is one variable assigned in several arms and across calls (`v = atoi(...); free(...); v =
+  crc(v, ...)` and `v = crc(0, ...)` in the other arm) (same).
 
 ### QNX GCC 2.95 `-O1` (QNX MME code: mme-becker, iofs-pfs)
 
