@@ -931,12 +931,6 @@ noted. Halfword and line counts are the size of the difference.
 - bt_regAuthOn/bt_regAuthOff (081f0ca0, 081f0cfc, C in out/wip/h3c): the original addresses bt_glob.f20d8/f20dc as
   base literal + mov.w 0x20d8 add then @r2 and @(4,r2), and keeps ret in r0 with no tail call; direct fields, a g
   pointer, a cast sub-struct pointer and an inline helper give a sym+K literal or @(r0,rn) indexing.
-- tto_checkclients (08235ea0, C in out/wip/h3c): the original computes the mode-transition flag as `r11 = 1; if (cur
-  mode == new mode) r11 = (cur_flags != new_flags)` with `mov #-1; negc`, the 1 set after the first compare; `trans =
-  1; if (==) trans = flags != flags;` gets all but that `mov #1,r11` placement (6 halfwords), `||`, ternary and
-  if/else forms are further off. The original sets r11 before the mode loads; `trans` declared before `status`, an
-  `if (== && ==) trans = 0`, a nested `trans = 0; if (!=) trans = 1`, a `same` local, swapped operands and
-  `mode - mode == 0` stay at 6 or more.
 - io_close_ocb (08236ec0, C in out/wip/h3c): 5 halfwords. The original loads
   `mov #4,r5` before computing `&extra->flags` into r9 for `atomic_set(&extra->flags, EVENT_SIGHUP)`; ours computes r9
   first. The pty peer is `(dev->flags & NOTTY) ? dev->extra : dev` (with the `extra` local it becomes a conditional
@@ -945,6 +939,15 @@ noted. Halfword and line counts are the size of the difference.
 - tti_canon (082395a0, C in out/wip/h3c): logic is right; the original keeps dev in r10/nbytes in r9 (ours r9/r13) and
   keeps the two `*done = 1; goto out` blocks (cbuf non-empty, tti_edit non-zero) separate where ours cross-jumps them;
   else/goto/return and min forms tried.
+- io_write (082321a0, C in out/wip/h3c): blocks, frame slots and callee-saved registers match (dev r13, pmd r9, n
+  r12, ctp/msg/ocb spilled). The copy loop needs `ctp->iov[i].iov_base`/`.iov_len` (GETIOV macros keep ctp in a
+  register) and the tail needs a second copy of n (`len = n`) for head/wait_add while `cnt += n` keeps n. Left: 161 of
+  688 halfwords, all reload register choices (the original loads dev via `@r6` straight from the incoming ocb and
+  picks r0/r6 for spilled-pseudo reloads where ours picks r1/r3/r7); declaration order, an `off` local and inline
+  offsets do not move them.
+- tti_edit (0823a300, C in out/wip/h3c): logic is right (prefix keys, VERASE falls into the VDEL code by `goto`), 752 of
+  992 halfwords. As in tti_canon, the original keeps every `kick(dev); return 0` tail separate where ours cross-jumps
+  them into one; per-branch `return 0`, -fexceptions and the usual -f flags do not stop it.
 - bt_bufPeek (08212b58, C in out/wip/h3c): `*n = MIN(*n, MIN((unsigned short)(end - rd), b->n))` is the logic, but the
   original evaluates the inner MIN twice (the compare uses the raw `end - rd`, the else arm reloads every field) and
   is 37 halfwords against our 24; cast, macro, inline and volatile forms tried
