@@ -653,12 +653,13 @@
 08120120 src/io-media-nvidia/nv_asf_parser_astr.cc
 081202c0 src/io-media-nvidia/nv_asf_parser_guid.cc
 08120420 src/io-media-nvidia/nv_asf_parser_sink.cc
-08120aa0 src/io-media-nvidia/nv_es_info.cc
+08120aa0 src/io-media-nvidia/nv_es_info.cc .gcc_except_table=0837c346
 08120ea0 src/io-media-nvidia/nv_es_demux_open.cc
 08121260 src/io-media-nvidia/nv_es_demux_reset.cc
 08121da0 src/io-media-nvidia/nv_es_seek.cc
 08121e80 src/io-media-nvidia/nv_es_demux.cc
 08122080 src/io-media-nvidia/mp4_select_tracks.cc
+081222c0 src/io-media-nvidia/nv_mpeg_ps_parser_ctor.cc .gcc_except_table=0837c352
 081224c0 src/io-media-nvidia/nv_mpeg_ps_parser_open.cc
 08122680 src/io-media-nvidia/nv_mpeg_ps_parser_reset.cc
 08122760 src/io-media-nvidia/nv_mpeg_ps_parser_start.cc
@@ -930,11 +931,12 @@
 0816abc0 src/io-media-nvidia/nv_spy_ping.cc
 0816b1e0 src/io-media-nvidia/nv_spy_req_caps.cc
 0816c080 src/io-media-nvidia/nv_spy_handlers.cc
-0816c580 src/io-media-nvidia/nv_spy_server_ctor.cc
+0816c580 src/io-media-nvidia/nv_spy_server_ctor.cc .gcc_except_table=0837c626
 0816c900 src/io-media-nvidia/nv_spy_server.cc
 0816ce80 src/io-media-nvidia/nv_spy_queue_get.cc
 0816cf60 src/io-media-nvidia/nv_ptr_vector.cc
 0816d3c0 src/io-media-nvidia/nv_spy_queue_put.cc
+0816d520 src/io-media-nvidia/nv_spy_worker_dtor.cc
 0816dde0 src/io-media-nvidia/nv_socket.cc
 0816e1a0 src/io-media-nvidia/nv_socket_linger.cc
 0816e1e0 src/io-media-nvidia/nv_socket_opts.cc
