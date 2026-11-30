@@ -1187,6 +1187,7 @@
 080c4660 src/PSSBSSProcess/smlc_Cancel.c
 080c46b8 src/PSSBSSProcess/smlc_TakeData.c
 080c4748 src/PSSBSSProcess/smlc_Send.c
+080c4800 src/PSSBSSProcess/smlc_Finish.c
 080c4a70 src/PSSBSSProcess/smlc_AddItem.c
 080c4b88 src/PSSBSSProcess/smlc_SetPending.c
 080c4bf0 src/PSSBSSProcess/smlc_SetCmdStatus.c
@@ -1194,6 +1195,7 @@
 080c4d5c src/PSSBSSProcess/smlc_StartTimer.c
 080c4da4 src/PSSBSSProcess/smlc_Suspend.c
 080c4e1c src/PSSBSSProcess/smlc_ReleaseMsg.c
+080c4eb8 src/PSSBSSProcess/smlc_SyncTargets.c
 080c5720 src/PSSBSSProcess/smlc_BuildHdr.c
 080c5870 src/PSSBSSProcess/smlc_BuildAlert.c
 080c5bf4 src/PSSBSSProcess/smlc_NewMapItem.c
