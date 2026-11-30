@@ -1593,3 +1593,9 @@ noted. Halfword and line counts are the size of the difference.
   r11 and fills the `bf.s` slot with it. Everything else matches (names/values/ids declared before the `flag[8] =
   ""` array, the BoolToStr failure arm first). `== 1 || == 2`, `<= 1`, a `switch`, and `int`/`unsigned char`/
   `unsigned short` storage types tried.
+- VCardDyn_GcfMsgMgr_Call_OpenCB (0809b78c, sVCardDyn_Open inlined, C in out/wip/pss-mid19): two spots. Case 7's
+  `flags & 0x100` test is `mov.w #0x100; tst` in the original, ours folds it into `shlr8; and #1` (`!= 0`,
+  `== 0x100`, `> 0`, `!!`, `?:`, `(int)` casts all fold the same); and case 6's success arm puts the `ret = 1`
+  store in the `bra` slot (to the loop test at ba82), ours fills it with the `tst`. The rest matches with the
+  zero stores and case 4's `isClient` read through a local `struct VCardDynRecv *r = &m->recv` (sched2 then keeps
+  them behind the `flags` stores), case 6 before case 5, and every state set after its call.
