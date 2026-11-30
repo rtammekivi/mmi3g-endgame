@@ -1022,6 +1022,16 @@ the old-SDK one (test-dev-nvram, ipc-test).
      that crossjumping merged: a shared `case 6: case 24:` label has several uses, so cse starts it fresh. GCC 3.4
      also turns six cases over three targets into a `shld` bit test, which separate bodies avoid (simap_handler).
      A `case 12: return;` that does nothing still counts for the compare tree's pivot, where `break` drops it.
+   - Identical one-store case bodies of a spilled variable (`flag = 0; break;`, `mov #0,rN; mov.l rN,@(r0,r14)`)
+     take their value register from reload's round robin, and the one that draws `r0` becomes the
+     `@(60,r7)` form that crossjumping shares with another case's tail. When the original's registers are ours
+     shifted one step along, a further identical group came before them that crossjumping then merged into
+     `default`: jump table entries that point at `default` can be such a group
+     (`case 2: case 3: case 4: isEntry = 0; break;`, DataAccess_VCardParser_Phonebook).
+   - A loop over `pe->numbers[i]` whose base register is copied from a pointer used just before the loop is a local
+     pointer assigned before the preceding call (`pe = &parser->result.u.pb;`), and `i` keeps its own register;
+     a walking `num++` pointer or `parser->result...` each time do not. A skip at the top of the body as an `if`
+     around it fills the `bf.s` slot from the body, where `if (!x) continue;` leaves it after the branch.
    - `while (a[n].name) n++;` enters the loop by a `bra` to the bottom test and walks a strength-reduced pointer;
      `for (p = a; p->name; p++)` and `while ((p++)->name)` get the test copied to the top.
    - `if (a || b) return err;` returns `err` from `r0` on both paths; `if (!a && !b) {...} return err;` keeps `err` in
