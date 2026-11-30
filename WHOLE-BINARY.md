@@ -4324,6 +4324,10 @@ and its choices say what the source was.
 - A pointer field whose address is computed once, spilled and reused for both a call argument (`mov.l @rN`) and a
   later release is a smart-pointer member (`struct { T *p; T *get(); void release(); }`), not a raw pointer with a
   free release helper; a `T *&` local gets the address but not the registers (`nv_cmdq_read.cc`).
+- Two `mov #0` into a register pair stored to a stack struct and then overwritten field by field, kept and
+  scheduled ahead of a D2's vbase vptr store, are a constructor zeroing the first 8 bytes in DImode through a cast
+  (`S() { *(long long *)this = 0; }`): two `int` mem-initializers are deleted as dead stores, and a `long long` in
+  an anonymous union keeps them but orders them after the vptr store (`nv_i2c_dtor.cc`).
 
 ## 9. Changing a function in a binary that is still partly asm
 
