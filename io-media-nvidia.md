@@ -591,11 +591,11 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   vs 92), builds `ok && status == 1` branch-free with movt/and, tests `load()` with `shld -31` and leaves a constant
   test on the retry back-edge. `ok = ... == 0`, `if (ok <= 0)`, a do/while retry and a `good` local got it from 374
   lines; `&` and other status tests don't help. Next idea: a `failed = r < 0` local.
-- `FUN_080b86c0` (UTF-16 to latin1 std::string, `src/io-media-nvidia/park/ustr_to_latin1.c`) and `FUN_080b8820`
-  (UTF-16 to UTF-8, `src/io-media-nvidia/park/ustr_to_utf8.c`): the loop constants are scheduled before the reserve
-  `jsr`, and the `-1` for `negc` is CSE'd with the leaked-ref `-1` store where the original has `mov #-1` in the
-  loop (in `8820` that shifts r10-r14). `for (;;)` with break, `__builtin_expect`, a may_alias ref field and
-  `-fno-gcse`/`-fno-rerun-cse-after-loop` don't help. Retry as C++ under `-gcc=q3.3`.
+- `FUN_080b8820` (UTF-16 to UTF-8 `std::string`, `src/io-media-nvidia/park/ustr_to_utf8.cc`, C++ with real
+  `erase`/`reserve`/`push_back` like `ustr_to_latin1.cc`): 19 lines, the hoisted loop constants of the counting
+  loop (`n = 0`, `-1`, `127`, `0x7ff`) and the data load are scheduled in another order, so the iterator takes r2
+  for r8. Declaration order, `int`/`size_type` counters, `it++`, `<`, a precomputed end, `data()` pointers and an
+  inline counting helper don't help (the C version was 70 lines).
 - `FUN_080b5be0` (UTF-8 to UTF-16, `src/io-media-nvidia/park/utf8_to_utf16.c`): only the registers holding zero
   constants (r12 vs r9 at loop exit, r9/r11 vs r1 on the fail paths); `goto fail` shapes don't help. Needs a signed
   `char` trailing table and a separate `unsigned short z = 0` store.

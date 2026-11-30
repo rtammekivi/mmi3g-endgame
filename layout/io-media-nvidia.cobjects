@@ -351,6 +351,7 @@
 080b81e0 src/io-media-nvidia/ustr_assign16_swap.c
 080b82e0 src/io-media-nvidia/nv_uni_append_wide_swap.cc .gcc_except_table=0837aee0
 080b85c0 src/io-media-nvidia/ustr_from_num.c
+080b86c0 src/io-media-nvidia/ustr_to_latin1.cc
 080b8a60 src/io-media-nvidia/nv_uni_parse_num.cc .gcc_except_table=0837aef4
 080b99e0 src/io-media-nvidia/ustr_copy_ops.c
 080b9aa0 src/io-media-nvidia/nv_uni_assign_utf8_n.cc .gcc_except_table=0837af57
