@@ -1566,3 +1566,11 @@ noted. Halfword and line counts are the size of the difference.
 - GPhoneSms_UrcCpms (081a885c, C in out/wip/pss-high14): 36 halfwords, a register swap only: the original has
   `line` in r10 and alt, the quoted-loop index and `done` in r11 (the `(` loop index in r8); ours swaps r10/r11 and
   puts `done` in r8. One variable for alt/index/done, char types and the `cnt` forms don't change it.
+- Iphone_Process (0819beac, C in out/wip/pss-high15, three inlined phases HandleReq/ReadLines/Poll, the URC lookup a
+  helper `FindUrc(&p, &handler)` with its own `status`): right frame and request/poll parts; 61 register-insensitive
+  lines left, all in the URC table loop. The original tests prefix and handler at the bottom with two pointers
+  (`mov r9,r8` in the delay slot, `mov r8,r9; add #8,r9`), keeps `&p` in r12 and the ReadLines and HandleLine `d`
+  copies in r13/r10; ours tests the handler at the top of the body or keeps one pointer, and swaps r12/r13.
+  `for`/`while`/goto forms, an `e = u` copy in the test or body, index forms and a `prefix`/`h` local tried. The
+  same Process function exists in 15 more phone modules (081993cc, 0819ee18, 081a11bc, 0816ec04..081960fc), all in
+  asm.

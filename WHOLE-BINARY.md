@@ -3379,6 +3379,19 @@ section 5 hold the earlier ones.
   r2,@r1`, ours loads `#1` first) before a call is an inline helper `{ c->state = 1; release(c); }`; a parameter
   copied into a second callee-saved register at a case entry (`mov r12,r11`) is an inlined helper's parameter too
   (obex_clientEvent).
+- A parameter copy and a spill store of a global that sit after the function's first test (`if (ev->data[0] ==
+  0xff)`) mean the body is a `static` helper called from that test with those values as arguments (cvc_event).
+- `tst rX,rX; subc r1,r1; add #N,r1` (N - T) for a 0/1 flag plus a constant is a block-scope `int ok; if (s == 0)
+  ok = 0; else ok = 1; t = N - 1 + ok;`; `s ? N : N - 1`, `N - !s`, `(s != 0) + N - 1` and an if/else into `t` give
+  `movt`/`neg` or branches (cvc_event).
+- `mov #1,r0; shld r2,r0; tst #mask,r0` after a `cmp/hi` range check is a `switch` with a few `case` labels sharing
+  one body; `(1 << (x - k)) & mask` folds into `mask >> (x - k) & 1` (shad/and) instead.
+- When the wrong one of two long-lived values is spilled, a derived value in its own variable (`plen = len > 4 ?
+  (unsigned short)(len - 5) : 0;` rather than assigning back to `len`) lowers the other's reference count enough to
+  flip global allocation (cvc_event).
+- An address-taken local gets its frame slot when its address is first taken during expansion, so slot order follows
+  the order of the `&x` arguments (and an inlined helper's own address-taken local lands between its caller's),
+  not the declaration order.
 
 ### QNX GCC 2.95 `-O1` (QNX MME code: mme-becker, iofs-pfs)
 
