@@ -612,6 +612,9 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   the original keeps the result in the frame slot 4 above ours (80 vs 76) and stores the landing pad before
   `this`; a result variable, an `if`/`else` result, a named iterator, a swapped compare and an unused third
   parameter don't move it.
+- `FUN_0810efa0` (creates the `CNvVideoIpcThread`, `park/nv_video_ipc_create.cc`): 86 lines, 32 bytes short; block
+  order matches with `__builtin_expect(!thread, 1)`, but the original keeps the `_Znwj` and C1 addresses in r9/r8,
+  copies the runnable into r14 before its `Start` call and places the trace init after the print.
 - `FUN_080b5be0` (UTF-8 to UTF-16, `src/io-media-nvidia/park/utf8_to_utf16.c`): only the registers holding zero
   constants (r12 vs r9 at loop exit, r9/r11 vs r1 on the fail paths); `goto fail` shapes don't help. Needs a signed
   `char` trailing table and a separate `unsigned short z = 0` store.
