@@ -618,11 +618,11 @@ noted. Halfword and line counts are the size of the difference.
   opposite way (needs `f64` in obsrv, kept in out/wip/obapp_lsnEvent.obsrv.h).
 - obex_srvPut (08224c74): 10 halfwords off in the last call's `(nx.n != 0) | (nx.more != 0)` argument: the original
   loads `nx.more` into r0 before the call address and uses r1 for -1, ours the other way round.
-- GRemoteCtrl_Process (081079b4, C and gremotectrl.h diff in out/wip/pss-high10): one instruction off in the
-  retry timer. The original keeps the old `cfg.f28` (r2) live, copies it for the decrement (the copy fills the
-  delay slot, so the `add #-1; tst` peephole becomes `dt`) and stores it as `cfg.f24 = 1`, so cse knew it was 1;
-  ours stores a constant and puts the `add` in the delay slot. `t == 1` on a local gives the store but
-  `cmp/eq #1,r0`; `--f28 == 0`, `f28-- == 1`, `!--f28`, `-= 1` and local `t` forms give the constant.
+- GRemoteCtrl_Process (081079b4, C and gremotectrl.h diff in out/wip/pss-high10): 6 halfwords off around the
+  GRemoteCtrl_RxLine call: the original builds the `rx` argument (`add r0,r5`) before the terminating store and
+  loads the call address into r0; ours keeps 0x8ee8 in r0 through the store, loads the address into r1 and puts
+  the add in the delay slot. A `line` or `n` local, an inline wrapper and argument casts don't change it. The
+  retry timer's `dt` needs `t = f28; if (t > 0 && (f28 = t - 1) == 0)` with `cfg.f24 = t`.
 - btio_devWrite (08226c54, C in out/wip/pss-high10 with its btio.h diff): 9/230. Needs both branches as inline
   helpers (the server one's parameter copy is the original's r12), the attr search in a nested inline with an `a =
   rec->attrs` local, and `if (r == 2) return 0; return 1;` for the `subc` tail. Left is the flags test: with
