@@ -1258,6 +1258,7 @@
 08194780 src/io-media-nvidia/nv_pts_stop.cc
 081947c0 src/io-media-nvidia/nv_pts_seek_time.cc
 08194840 src/io-media-nvidia/nv_pts_update.cc
+08194920 src/io-media-nvidia/nv_file_dvd_ctor.cc .gcc_except_table=0837d030
 08196980 src/io-media-nvidia/nv_dvd_file.cc
 08196dc0 src/io-media-nvidia/nv_dvd_file_open.cc
 08196fa0 src/io-media-nvidia/nv_dvd_file_start.cc
