@@ -936,11 +936,6 @@ noted. Halfword and line counts are the size of the difference.
 - BssGap_BDMHCIEventCB (081b4d6c, C in out/wip/pss2): 66 halfwords, our error sibcall is cross-jumped into the
   `Resp(DEFAULT)` sibcall tail of case 2, where the original keeps three separate sibcall epilogues. An unsigned
   event type fixed the `cmp/hi`. Early returns, an if/else chain and a `void` error function tried.
-- rawlp_Init (080aeae8, C in out/wip/pss2): 17 halfwords, the original copies `h` to r2 before the NULL test and
-  stores `self` through that copy, computing the `name` address in r3. A `p = h` local in every placement, a `void *`
-  parameter, `strcpy(h->name, "")`, `memset` and other store orders tried. Sweeps over which of `h`/`p` each store and
-  the test read, and over four `ret`-variable layouts (352 variants), change nothing. A constant use `__asm__ ("" : :
-  "r" (1));` at the top gets 7 halfwords (out/wip/pss-low-c); the `h` copy to r2 before the test is still missing.
 - RcCtrl_EnumLookup (08102ae8, C in out/wip/pss2): 19+ halfwords, the original keeps `ret` in r0 and tests the loop as
   `(e->value != 0) & ret` (`negc`/`and`), ours normalizes `ret` or keeps it in r3. `int`/`_Bool`/`unsigned char`
   `ret`, `&&`/`&`, early returns and nested NULL tests tried. Repeated rounds of the scripted

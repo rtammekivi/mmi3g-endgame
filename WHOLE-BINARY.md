@@ -505,6 +505,10 @@ the old-SDK one (test-dev-nvram, ipc-test).
      taken arm (`mov.l @r4,r4; tst r4,r4; ... mov r4,r9; mov.l @(44,r4),r4`) is a test temporary pinned to that
      register and a block-local copy: `register struct L *t __asm__ ("r4"); if (pp == 0 || (t = *pp) == 0) ...
      else { struct L *l = t; ... }` (DmlMgrDeviceList_Destroy).
+     A parameter copied to a scratch register before its null test and used as a store base after it (`mov r4,r2`
+     ... `mov.l r4,@r2`) is a pinned copy hidden by `__asm__ ("" : "+r" (p));`, which keeps cprop_hardreg from
+     putting the parameter back. Reload registers the original takes around it (`r3` for a field address) need the
+     copy still live there: put its store after theirs in the source and let sched2 move it up (rawlp_Init).
    - A frame local whose address goes to a callee and whose load ours schedules ahead of a pool constant takes an
      enum type (`enum VCardClass class_` with an enum pointer prototype): an enum has its own alias set, so the
      load loses its anti-dependents (sPhonebook_VCardNewPhoneookEntry_EvntCB). A frame store the original issues
