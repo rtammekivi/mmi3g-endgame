@@ -18,6 +18,8 @@
 093c1d20 src/MMI3GApplication/libmme/metadata_set.c
 093c20c0 src/MMI3GApplication/libmme/trksessionview.c
 093c25a0 src/MMI3GApplication/libmme/dvd.c
+093c29e0 src/MMI3GApplication/libcache/cache_flags.c
+093c2ca0 src/MMI3GApplication/libcache/cache_msync.c
 split src/MMI3GApplication/leaf/empty.cc
 split src/MMI3GApplication/leaf/field_addr.cc
 split src/MMI3GApplication/leaf/get_field.cc

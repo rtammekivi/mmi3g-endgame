@@ -273,6 +273,10 @@ each has a file of its own for build facts and parked functions (`PSSBSSProcess.
   no `.align 5` after `bra`/`rts` came from this setting.
   `$QNX_HWI` builds libc's `hwi_find_item`, `hwi_find_tag` and `hwi_off2tag` the same way (devn-mlb), and the
   leaves `__hwi_base` and `__hwi_find_string`, which save no PR, with `-fcall-used-pr` added.
+- 2.95's cse runs over label-free stretches, across conditional jumps: two calls of one function share an address
+  register (and a repeated constant argument another) when the failure tests between them jump to one shared
+  target (`if (!(a = f(...)) || !(b = f(...))) return -1;`, or `goto fail`); a `return` after each test puts a label
+  between them and each call loads the address again (MMI3GApplication's libcache `confstr` calls).
 - QNX's static driver library (`libdrvrS.a`) is not in openqnx; its 6.3.2 `nic.o` (devn-mlb, `src/devn-mlb/libdrvr`)
   is `$GCC_2_95_3` `-O -fPIC -fdelayed-branch` (labels after barriers 32-byte aligned, so no `-msmallpools`), its
   leaves `-fcall-used-pr` through `ccsplice.py`. The option strings of a global `char *[]` initializer come out in
