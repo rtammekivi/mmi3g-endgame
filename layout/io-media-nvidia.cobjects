@@ -1108,6 +1108,7 @@
 08169020 src/io-media-nvidia/nv_spy_listener_dtor.cc .gcc_except_table=0837c596
 08169cc0 src/io-media-nvidia/nv_spy_state.cc
 0816a020 src/io-media-nvidia/nv_spy_params.cc
+0816a160 src/io-media-nvidia/nv_spy_server_thread.cc .gcc_except_table=0837c5c6
 0816abc0 src/io-media-nvidia/nv_spy_ping.cc
 0816b1e0 src/io-media-nvidia/nv_spy_req_caps.cc
 0816c080 src/io-media-nvidia/nv_spy_handlers.cc
@@ -1318,6 +1319,7 @@
 081a5ec0 src/io-media-nvidia/nv_ts_section_filter.cc
 081a6300 src/io-media-nvidia/nv_ts_section_append.cc
 081a8400 src/io-media-nvidia/nv_ts_parser_reset.cc
+081a84c0 src/io-media-nvidia/nv_ts_parser_start.cc .gcc_except_table=0837d4c2
 081ac660 src/io-media-nvidia/nv_ts_parser_sync.cc
 081adc40 src/io-media-nvidia/nv_ts_parser_cat.cc
 081af9a0 src/io-media-nvidia/nv_ts_desc_sections.cc .gcc_except_table=0837d5ee

@@ -11,7 +11,7 @@ struct CNvCrc {
 
 struct INvTsHandler {
     virtual void h0();
-    virtual int Release();
+    virtual void Release();
 };
 
 struct CNvTransportSectionFilter : INvTsHandler {
@@ -52,7 +52,7 @@ struct CNvTransportParser {
     virtual void v8();
     virtual void v9();
     virtual int Init();
-    void ResetPids();
+    void ResetPids() throw();
     int x4;
     INvTsHandler **m_pids;
     int m_pid0c;

@@ -75,8 +75,8 @@ struct CNvThread {
     CNvMutex m_mutex;
     CNvEvent m_wake;
     CNvEvent m_started;
-    int m_bSignal;
-    int m_bOnce;
+    long m_bSignal;
+    long m_bOnce;
     int m_sPriority;
     bool (*m_pfn)(void *);
     void *m_pArg;
@@ -86,9 +86,17 @@ struct CNvThread {
 __asm__(".set _ZTV9CNvThread, 0x082b54dc");
 __asm__(".global FUN_08166f40\n.set FUN_08166f40, _ZN9CNvThreadC1Eiii");
 __asm__(".global FUN_08166c80\n.set FUN_08166c80, _ZN9CNvThreadC2Eiii");
+__asm__(".global FUN_081674c0\n.set FUN_081674c0, _ZN9CNvThreadC1EiPFbPvES0_i");
+__asm__(".global FUN_08167200\n.set FUN_08167200, _ZN9CNvThreadC2EiPFbPvES0_i");
 
 CNvThread::CNvThread(int name, int prio, int once)
     : m_pThreading(NvThreadingGet()), m_hThread(nv_invalid_handle), m_bStop(1), m_wake(false, false),
       m_started(false, false), m_bSignal(0), m_bOnce(once), m_sPriority(prio), m_pfn(0), m_pArg(0), m_name(name)
+{
+}
+
+CNvThread::CNvThread(int name, bool (*fn)(void *), void *arg, int prio)
+    : m_pThreading(NvThreadingGet()), m_hThread(nv_invalid_handle), m_bStop(1), m_wake(false, false),
+      m_started(false, false), m_bSignal(0), m_bOnce(0), m_sPriority(prio), m_pfn(fn), m_pArg(arg), m_name(name)
 {
 }
