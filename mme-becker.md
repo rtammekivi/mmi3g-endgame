@@ -277,6 +277,9 @@ cobjects. "N/M off" counts differing halfwords of the function's M.
   a block-local `n` copy of the default read, an inline read wrapper, a `short`/`int` status variable for 100,
   separate `e`/`pos`/`len`/`f` per block, `remain`/`cur`/`len` locals, the `f48` load after the `f3c` store and
   a non-incremented last `idx`.
+  An occupy block (empty-asm register variable) searched over every statement and r1-r13: best is any register
+  after the second `pthread_mutex_lock(&ops->m20)` (167, a scheduling barrier, not a register effect); the 5040
+  orders of the entry loads (`got`..`pool`) are 188 at best.
 - wma9_meta_build (08081ee0, 1131/1264 off, `src/mme-becker/near/wma9_meta_build.c`, own TU with
   `.rodata=081dcd20`, -O2 `-fno-function-cse`; "Duration" is `s_081dc930`, the alias table the unlabelled
   `d_082250fc+4`): ASF header through a `wm_cache` and `WMA_ParseAsfHeader`, the TrackCount..Channels and Protected
@@ -286,6 +289,8 @@ cobjects. "N/M off" counts differing halfwords of the function's M.
   (s)[3])` (also `WMAA` and `BOOL`; the plain pool constants `TXT2`, `BINA`, `NUM2..8` are literals). Left: the
   original keeps `meta` spilled at 0x5b4, the literal 4 in r8 and `NUM4` in r13; ours keeps `meta` in r13. A
   `volatile` meta and declaration orders were worse.
+  An occupy block searched over every statement and r1-r13: r12 or r13 at the top of the alias loop is 1009 off
+  but grows the frame by 4.
 - wav_parser_start (08079580, `src/mme-becker/near/wav_parser_start.c`, own TU with `.rodata=081dc474`): stream peek
   (+8), read (+0xc) and size (+0x1c) take and return `int64_t`; the cases go 1, 6/7, 2/0x11, 0x31 with the `%`
   rounding; `len = hdr.size; o->priv->rate = len;`. Left: before the switch the original keeps priv in r3 and copies
@@ -296,6 +301,8 @@ cobjects. "N/M off" counts differing halfwords of the function's M.
   An empty `__asm__` on f or on a priv copy, or f as `(char *)priv + 24`, are 96-108 off.
   `__asm__("" : "+r"(f))` after the assignment (99), f set right before the switch (100), before the `memcpy` and
   passed to it (143) or from its return value (373) are worse.
+  An occupy block searched over the statements up to the switch: any register after `info->f410 = 2;` is 31 off
+  but reorders the stores around it (a barrier); the volatile asm is the problem there, not the register.
 - mpega_parse_id3v1 (0810cd20, 423/704 off, `src/mme-becker/near/mpega_parse_id3v1.c`, `-O2 -fno-function-cse -fno-delayed-branch`):
   "TAG" at 0x081f6da8, size 0x89, Name/Artist/Album/Year/Comment, the track through itoa and the genre through
   `id3_genres` (above 147 `strdup("")` with len 1 and owned 1), fourcc `TXT0` as `FCC("TXT0")` (then cse keeps it
@@ -320,6 +327,7 @@ cobjects. "N/M off" counts differing halfwords of the function's M.
   `__divdi3` address in r12 for three calls (the original's pseudo for it gets no register, so reload loads it at
   each call) and recomputes the sign. A non-addressable `rate` copy for the divisions (block-local, function-level,
   `long long`) grows the frame by 4 (558 off).
+  An occupy block searched over every statement and r1-r13 changes nothing (181 at best).
 - mpega_parser_process (0810f0c0, 709/816 off, `src/mme-becker/near/mpega_parser_process.c`, own TU, -O2; the
   find_header calls go through one register, so no `-fno-function-cse`): the reset under `m18`, the one-time
   `mpega_close_cb(o, 4, &tags->size, 8)`, property pass-through with the type 9 time minus `offset`, then per
