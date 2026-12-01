@@ -48,6 +48,11 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   parameter returns, single field loads and stores), `tools/liftstraight.py` (branch-free code by symbolic execution,
   `calls`/`fields`) and `tools/liftgoto.py` (one statement per instruction, registers as variables, branches as
   `goto`). `*_nosib.cc` adds `-fno-optimize-sibling-calls`, which a large share of the HMI was built with.
+- `liftgoto.py` also takes frame-pointer functions: the prologue's `add #-N,r15` before `mov r15,r14` is one local
+  `int fr[N/4]` at `r14+0` (outgoing arguments are pushed per call, so nothing sits below it), `@(d,r14)` past it
+  is an incoming stack argument (`s0`, `s1` after `r7`, behind the saved registers), and every later
+  `add #-N,r15`/`add #N,r15` pair is a call's argument push and pop. Calls get as many arguments as were set since
+  the last call (the `min` variant: `new` plus constructor factories), and a call through `r0` returns `int`.
 - Rerun a lifter on the pruned tree with the leaf directory as output; it adds only functions that match.
 
 ## Classes
