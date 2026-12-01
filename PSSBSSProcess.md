@@ -954,11 +954,6 @@ noted. Halfword and line counts are the size of the difference.
 - Map16_Find (080ab768, C in out/wip/pss-mid, unfinished): binary search over (code, value) pairs; the original pushes
   an unused r8 and loops as a do-while. Repeated rounds of the scripted occupy/asm-use/constant-use search get 17
   halfwords (out/wip/pss-low-c).
-- sml_NextTransport (080b3a04, C in out/wip/pss-mid2): 23 halfwords, all at the end; the original fills the `bt.s`
-  slot before the `cfg->fail(cfg, r)` call with `mov r8,r5` from the fallthrough, ours leaves it empty. if/else
-  polarities, return types and an early return tried. Repeated rounds of the scripted occupy/asm-use/constant-use
-  search get 10 halfwords (out/wip/pss-low-c), but two of the blocks are constant uses that emit a `mov #1,r1` the
-  original lacks.
 - BssGap_CallDeviceRemoveCB (081ae760, C in out/wip/pss-high2): matches only with `--param max-cse-path-length=20`.
   The original reuses the `g+0x27c` base for the final strcpy and message; ours recomputes it. A combined busy test,
   a nested else and an inverted strlen test tried.

@@ -578,8 +578,9 @@ the old-SDK one (test-dev-nvram, ipc-test).
      (s));` after an early return gives `s` the refs to win its register from the other parameter
      (RcssMsgHandleEvent). Try all four forms (occupy with `"+r"`, occupy use only, bare use, bare `"+r"`) at
      every statement before reshaping the C. Repeat the search from the best variant (a second or third block
-     settles what one does not: sml_NextTransport 24, 11, 10), and add a bare use of a constant
-     (`__asm__ ("" : : "r" (0));`), which takes a scratch register for one insn (rawlp_Init 17 to 7).
+     settles what one does not), and add a bare use of a constant (`__asm__ ("" : : "r" (0));`), which takes a
+     scratch register for one insn. Blocks that only bring a diff down are often a sign of a wrong source shape:
+     sml_NextTransport and rawlp_Init came down this way and then matched with other forms and no blocks.
      Search the scratch registers `r0`-`r7` too when the diff is in short-lived values.
      A pinned variable that replaces a reload does not advance reload's round-robin, so the reload registers
      after it can shift (mediacopier_copy's `one`). The other way round, a call through a constant-initialised
@@ -601,6 +602,9 @@ the old-SDK one (test-dev-nvram, ipc-test).
      `&grc->data.sms[mem]`, not the `0` the draft passed (RcssMsgReceive_SmsGetStorageProp, 11 to 4; a `*(long *)&`
      store for the field sched2 issued late settled the rest). Check each call's argument registers before
      treating a diff as scheduling.
+     A conditional branch whose delay slot holds an argument copy that the fallthrough call repeats (`bt.s;
+     mov r8,r5` then `jsr @r1; mov r8,r5`) took it from the branch target: the call there passes that argument
+     too (sml_NextTransport's `sml_TransportEvent(s, r)`, where the draft had a one-argument prototype).
    - An -O2 value the original computes into a register of its own and copies (`sts macl,r1; mov r1,r5; mov
      r1,r4` for a `(long long)` operand, where ours computes into `r4`), and a return value it keeps outside `r0`
      until the end (`add #1,r1; shll2 r1; mov r1,r0`, freeing `r0` for an `and #2,r0` test), are pinned
