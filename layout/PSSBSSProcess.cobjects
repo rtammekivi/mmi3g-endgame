@@ -2038,6 +2038,7 @@
 08137058 src/PSSBSSProcess/sPhone_AppendEvLockState.c
 08137100 src/PSSBSSProcess/sPhone_AppendEvNetworkOperator.c
 081371cc src/PSSBSSProcess/sPhone_AppendEvSimap.c
+08137278 src/PSSBSSProcess/sPhone_AppendEvSignalQuality.c
 081372d8 src/PSSBSSProcess/sPhone_AppendEvBatteryCharge.c
 08137314 src/PSSBSSProcess/sPhone_AppendEvRegisterState.c
 081373a8 src/PSSBSSProcess/sPhone_AppendEvTempState.c

@@ -355,14 +355,6 @@ noted. Halfword and line counts are the size of the difference.
   handle `tst`, result store before `add #76,r5`); ~20 init-order variants don't change it.
 - 0812b470 (4528 bytes), 0812c620 (~13 KB), 0812f964 (2644 bytes): not started.
 - From an interrupted wave, C drafts in out/wip with no notes yet: sPhone_GetWriteError, ReadPhonebookEntryCallback.
-- sPhone_AppendEvSignalQuality (08137278, 24 halfwords): the original copies `ev` (r5) to r2 and adds 20 and 21 to two
-  copies for the rssi and ber loads; ours reuses r5 for +21. rssi/ber locals as signed char, char or int, a `sq[2]`
-  array, load order and cse/scheduling flags tried. One block from a scripted search of occupy and asm-use blocks at
-  every statement gets 5 halfwords (out/wip/pss-low-b); a second round finds nothing. A second block (`"+r" (gcf)`
-  with r6 after the first) gets 3 (out/wip/pss-low-c); the `+r` on `gcf` costs the original's direct use of r4 for the
-  first call, and occupy-only, `ev` and r5 variants of both blocks are further off. The +21 address is a reload of
-  `ev`'s r1 pseudo into the free r5 where the original takes r2. A five-kind block search over r0-r13 from the
-  3-halfword draft finds nothing; `&ev->rssi` pointer locals and `char` casts change nothing.
 - sPCtrl_GetInstanceNames (0813f394, C in out/wip): far off; the original spills the two stack arguments into frame
   slots (frame 228 vs 220) and swaps err/context in r12/r10. Logic is complete.
 - PhoneCtrl_Init (0813f644, ~3.1 KB): not started.
