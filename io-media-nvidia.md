@@ -1252,6 +1252,11 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   cond/store order variants do not help), `nv_h264_decode_c_refidx.cc` (`FUN_081e3660`: the original keeps `k->pic`
   in r3 and the index in r6/r0, ours swaps them; per-loop locals, inline helpers, early returns and operand order do
   not help). The 21 large decode functions are left in asm.
+- Parked `park/nv_h264_nbr_a.cc` (`FUN_081e4540`, MBAFF left-neighbour lookup; `FUN_081e4760` is its top twin): 512
+  of 544 bytes, the flow matches. Global gives `&c->s` r8 and `c` r9 where the original has `c` in r8 and `&c->s` in
+  r4, and the cold `a != 0` path's sub-block load is not crossjumped into the hot one (the original ends it with
+  `bra` to the shared `extu.b`). No `s` local, a `const` or pinned `s`/`c`, extra uses and `__builtin_expect` don't
+  move it.
 
 ## SPU colour conversion and fills (0x81f1040 on)
 
