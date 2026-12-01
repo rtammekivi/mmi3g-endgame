@@ -601,11 +601,15 @@ noted. Halfword and line counts are the size of the difference.
 - obapp_lsnEvent (0822417c): the original keeps `&conn` (0x083d662c) in r11 and derives the peer pointer at 0x083d6624
   from the separately loaded 0x083d6636 (-74, then @(56)); every global layout tried derives one from the other the
   opposite way (needs `f64` in obsrv, kept in out/wip/obapp_lsnEvent.obsrv.h).
-- GRemoteCtrl_Process (081079b4, C and gremotectrl.h diff in out/wip/pss-high10): 6 halfwords off around the
-  GRemoteCtrl_RxLine call: the original builds the `rx` argument (`add r0,r5`) before the terminating store and
-  loads the call address into r0; ours keeps 0x8ee8 in r0 through the store, loads the address into r1 and puts
-  the add in the delay slot. A `line` or `n` local, an inline wrapper and argument casts don't change it. The
-  retry timer's `dt` needs `t = f28; if (t > 0 && (f28 = t - 1) == 0)` with `cfg.f24 = t`.
+- GRemoteCtrl_Process (081079b4, C in out/wip/GRemoteCtrl_Process.c, gremotectrl.h changes in
+  out/wip/GRemoteCtrl_Process.gremotectrl.h.diff): the first draft (6 halfwords, out/wip/pss-high10) is lost; the
+  rewrite has the right control flow (single `ret` exit, `rx` as `char`, `f92ec` unsigned) but is 157 halfwords
+  off, 91 with a block-local `struct GRemoteCtrl *g = grc;` used for every access after the `swdl` test
+  (out/wip/GRemoteCtrl_Process-alias.c). What is left there is allocation: the original gives r9 to `grc` and r10
+  to the copy (rx, `f92ec`, RxLine link) and reloads 0x8ee8 for each use (r1 for the read argument, r0 for the
+  `rx[0]` test and the terminating store), ours keeps 0x8ee8 in r10 across the read call and the copy in r9. Single
+  and pair flips of which accesses use `grc` or `g`, the read and the timers as inline helpers, and the retry
+  timer's `t = f28; if (t > 0 && (f28 = t - 1) == 0)` with `cfg.f24 = t` are in that draft.
 - btio_devWrite (08226c54, C in out/wip/pss-high10 with its btio.h diff): 9/230. Needs both branches as inline
   helpers (the server one's parameter copy is the original's r12), the attr search in a nested inline with an `a =
   rec->attrs` local, and `if (r == 2) return 0; return 1;` for the `subc` tail. Left is the flags test: with
@@ -665,7 +669,8 @@ noted. Halfword and line counts are the size of the difference.
   the seven locals (best `a, p, b, d, e, c, job`), `long` for any subset of the arg fields, `c`/`dd` pinned to
   r12/r13 in all orders with `c` before `dd`, an arg-struct pointer, a `cmd` local, early return, the `*p = 8`
   store moved, and one occupy/asm-use block (r8-r13) after each statement leave it at 6; the 2-argument sibling
-  ResetAudioParam matches.
+  ResetAudioParam matches. An `asm` use of each local after each statement (1-2 copies) and the cse/crossjump/
+  sibcall flag grid (`--param max-cse-path-length` 1-50 included) don't change it either.
 - AC75_Dial (0816a03c, draft lost): 258/1020 off, structure decoded (0x2e4-byte frame buffer, dial-code switch,
   inlined debug helper at case 28, final status switch). The original keeps a zero variable in frame slot 0x2f0 and
   reloads it for several stores (ours folds it), branches separately on `d == 0 || code == 0`, and builds
@@ -765,7 +770,10 @@ noted. Halfword and line counts are the size of the difference.
 - BssGap_CallLinkPolicySetCB (081acb20, 12 halfwords, C in out/wip/BssGap_LinkPolicySet.c): only the schedule
   around the inlined ExecLinkPolicySet. The original stores `f20` before loading the register-passed `inHold` and
   `inSniff` copies and loads `inMss` ahead of the `msg` zeroing; ours loads them first. `f20` set in the caller or in
-  Exec before or after the zeroing, and `bssgap.` instead of `g->` don't change it.
+  Exec before or after the zeroing, and `bssgap.` instead of `g->` don't change it. The inlined call's argument
+  loads precede the callee's `f20` store in program order; `__asm__ volatile ("" ::: "memory");` right after the
+  store gets 9 (out/wip/BssGap_LinkPolicySet-barrier.c), more barriers, volatile stores, passing `g` instead of
+  `&bssgap` (63) and 150 random orders of the eight zero stores don't get lower.
 - fbus_handleBtRx (081c9814): the original tests `type == 0` and `type == 1` separately where ours folds them into
   one unsigned `<= 1`; `||`, a two-case `switch` and duplicated if/else-if bodies (not cross-jumped) don't keep
   both. `more` is `1 - (count + 2 >= max)` (subc) in the original and `movt` of `<` in ours; `!`, a ternary and
@@ -914,7 +922,8 @@ noted. Halfword and line counts are the size of the difference.
 - BssGap_CallSupportedServicesGetCB (081abb58, C in out/wip/pss-high2): 31 halfwords. The inlined
   ExecSupportedServicesGet zeroes its three locals with a fresh `mov #0,r0`; ours copies the CreateRespHeader
   result that the branch proved zero. Not the cse path length (4 to 8 tried). Local order, an explicit `== 0` arm
-  and an Exec without the call pointer tried.
+  and an Exec without the call pointer tried; a result local for the `CreateRespHeader` test, zeroing the locals
+  after the declarations (orders and chained) and `noinline` don't remove the copy.
 - BssGap_SDAPEventCB (081b4bb0, C in out/wip/pss-high2): 116 halfwords. The case-1 SetServiceList call is
   crossjumped into the case-2/5 tail in ours, and the ERROR/CANCELED choice is a branch where the original
   duplicates the `addr` test in both arms. An unsigned `type`, a block-local buffer, reading `type` before
