@@ -290,6 +290,11 @@ noted. Halfword and line counts are the size of the difference.
 - sml_b64Encode (080d76dc): the original re-reads `in->len`/`in->pos` after the `len <= pos` return and computes the
   copy count as an int `min(len - pos, 3 - cnt)` before narrowing; ours keeps `out` in r8 instead of r9 and does not
   rotate the copy loop. Ternary, int temporary, MIN macro, `while (n)` and `for` loops all tried.
+  The draft in out/wip is 157 of 192 halfwords; `break` instead of the early `return 1` (the `return 1` after the
+  do-while serves both) gives the original's `bt`/`bra` over the return and an `__asm__ volatile ("" : : "r" (in))`
+  at the top brings it to 61 (out/wip/be2.c). Still ours reuses the compare's loaded `len`/`pos` (cse follows the
+  taken branch) where the original reloads them, and keeps `in` in r5 where the original copies it to r4; single asm
+  uses of every variable at every statement change nothing more.
 - Base64_Encode (08104fc4, C in out/wip): 25/164 halfwords, block layout only: the original places the shared
   `return
   4` block of the main and pad loops inside the pad loop and the pad loop's `dst++` in a delay slot before its
@@ -297,6 +302,8 @@ noted. Halfword and line counts are the size of the difference.
   it also reloads the spilled `i` before `src` after the EncodeChar call. Pad-loop forms and tail nesting
   don't move
   it. Reading `*src` in each case instead of a `c` local and a `char *q = dst++` copy fixed the rest.
+  `goto fail` to a `fail: return 4;` kept in any one of the four places (so the others merge into that block) is
+  worse (59-83), and single asm uses of every variable at every statement give nothing below 25.
 - Utf8_ToUtf16 (08106758, 4 halfwords, C in out/wip/Utf8_ToUtf16-4.c): with the surrogate parts in locals (`w = (cp & 0x1f0000)
   >> 16; t = ((w - 1) & 15) << 6; x = (cp >> 10) & 63; y = cp & 0x3ff; hi = t + x + 0xd800; lo = y + 0xdc00`, in that
   order) and an `__asm__ volatile ("" : : "r" (dst))` before `hi`, only the `tst r10,r10` of the surrogate `dst == 0`
