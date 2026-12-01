@@ -881,8 +881,7 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
 - 0x81641c0-0x8165fe0: thread/timer members of CNvThreadingQnx (labelled member declarations), the
   `std::map<int, NvThreadInfo*>` instance built the `nv_dev_factory.cc` way, and the NvThreadingClasses.cpp wrappers
   (CNvMutex, CNvAutoLock, CNvEvent, CNvSemaphore) as plain labelled functions. `!(it == end())` instead of `!=`;
-  `__builtin_expect(..., 0)` on the getschedparam/pthread_create/join error blocks. Parked: `FUN_081640e0`
-  (`park/nv_timer_create.cc`: r10/r11 swap), `FUN_081644a0` (`park/nv_thread_set_prio.cc`: r9/r10 swap).
+  `__builtin_expect(..., 0)` on the getschedparam/pthread_create/join error blocks. Parked: `FUN_081644a0` (`park/nv_thread_set_prio.cc`: r9/r10 swap).
 - 0x81665a0-0x8169fc0: CNvTimer (vtable 0x82b5528), CNvThread and its autolock, CNvThreadPriorityBoost, the
   microsecond clock and CNvSpyRequestListenerThread state setters. CNvThreading vtable slots from 14: TimerCreate,
   TimerDestroy, ThreadCreate, ThreadPriorityGet, ThreadPrioritySet, ThreadDestroy, ThreadGetCurrent, GetTimeMs,
