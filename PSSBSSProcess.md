@@ -1075,13 +1075,6 @@ noted. Halfword and line counts are the size of the difference.
   use of `storage` at the end flips it (all else then matches), but a `"g"`/`"r"` asm use costs a reload. No `e`,
   declaration orders, a `switch`, `int` storage and sequential `if (ret == 1)` blocks tried. Repeated rounds of the
   scripted occupy/asm-use/constant-use search get 65 halfwords (out/wip/pss-low-c).
-- dproto_Parse (080afaf8, C in out/wip/pss-mid12, 28 halfwords): layout matches with `if (0) { fail: return -2; }`
-  after the `src == 0` block and locals copied from the parameters after the checks; `data`, `n` and `list` come out
-  r10/r11/r9 against the original's r9/r10/r11, and the original stores the `src == 0` zeros from a fresh `mov #0,r0`
-  (ours from `src`, or from `n` with `n = 0; *restLen = n;`, which is what fixes the size). Declaration and assignment
-  orders and `data = src` before the test tried. One block from a scripted search of occupy and asm-use blocks at
-  every statement gets 14 halfwords (out/wip/pss-low-b). Repeated rounds of the scripted occupy/asm-use/constant-use
-  search get 9 halfwords (out/wip/pss-low-c).
 - sml_Reset (080b2b84, C in out/wip/pss-mid13): the layout matches with the `strcmp` tests as `type != 0 &&
   bt_os_strcmp(...) == 0` macros; `ret` has to outrank `s` for r8 (ours 9 refs over 46 insns, 0.59, against `s` 0.81)
   and the original loads the state byte once and zero-extends it at each use. An initialised `ret`, `ret = 1`

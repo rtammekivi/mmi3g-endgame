@@ -517,6 +517,9 @@ the old-SDK one (test-dev-nvram, ipc-test).
      A byte field address the original builds in another scratch register than ours (`mov r5,r2; add #21,r2`
      against ours `add #21,r5`) is a pinned address local: `{ register signed char *pb __asm__ ("r2") =
      &ev->ber; ber = *pb; }` (sPhone_AppendEvSignalQuality).
+     Three variables rotated through three call-saved registers often settle with one of them pinned
+     (`register struct dproto_node **list __asm__ ("r11");`): global allocation then hands out the rest in
+     the original's order (dproto_Parse, after a pinned `r0` zero for its early-exit stores).
    - A frame local whose address goes to a callee and whose load ours schedules ahead of a pool constant takes an
      enum type (`enum VCardClass class_` with an enum pointer prototype): an enum has its own alias set, so the
      load loses its anti-dependents (sPhonebook_VCardNewPhoneookEntry_EvntCB). A frame store the original issues
