@@ -124,6 +124,13 @@ generated from the firmware file.
   engine's own byte-to-float and float-to-fixed conversions (the former is `hgByteToUnit` again, with its
   `return 0.0f` after the computation). `vgfixed.c` (`0x2d610`-`0x2d64c`) is the smaller of two mantissa-exponent
   pairs, passed and returned by value in registers (an 8-byte struct is `DImode` on SH).
+- `vgpaintobj.c` (`0x2f2ac`-`0x2f37c`) creates and frees paint objects; `vgobject.c` (`0x2fcb8`-`0x2fdbc`) is the
+  handle accessors, the path coordinate count over the segment table at `0x49918` and the Bezier evaluators
+  (an inline `a + (b - a) * t` lerp, float code between the `__fpscr_values` switches GCC emits for `-m4`).
+- Left in asm at first sight: the API context's constructor `0x2af58` (1228 bytes), the fixed-point helpers
+  `0x2d1f8`-`0x2d610` and the matrix code from `0x2d64c`. `0x2d958` (matrix times vector) gets within 45 of 78
+  with every operand in a local: the original keeps `z` in `fr6` and `m[2]` in `fr4`, and computes `&out[1]` before
+  loading the second row.
 
 ## Parked
 
