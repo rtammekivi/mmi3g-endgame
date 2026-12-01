@@ -79,21 +79,6 @@ procedure is in `WHOLE-BINARY.md`.
 
 Bodies spliced from `layout/srv-drvflsh.park`:
 
-- `CHBMediaDriveSpecificImplBase::checkFileCRCAndCalcDriveCRC` (0x0805fbf8): 21 halfwords differ, all in the page
-  switch. The `const` parameters (stack arguments copied to frame slots), the CRC header's null-checked `calcCRC` with
-  its by-value `unsigned char` overload (the per-call byte temporaries) and the `unsigned int value` give the rest.
-  The firmware increments `pageIndex` and the page pointer (a loop giv, slot 0x90) first, then zeroes `pageEnd` and
-  `pageCRC` from `r3` and compares the `r1` still holding `pageIndex`; with that statement order ours takes `r1` for
-  the zero and reloads `pageIndex` (4 bytes more), and zeroing first (the source now) is the 21. Tried every order of
-  the three statements with `++`/`+= 1`, `<`, `>` and `<= count - 1` tests, a `next` local, and five header forms.
-  `__builtin_expect` on each condition and each `&&` operand, the three locals in anonymous unions, and an explicit
-  page pointer stepped with `pageIndex` (190 to 214) change nothing or more. All these locals live in frame slots,
-  so the registers are reload's: with the increment-first order, `pageIndex++` takes r1, the giv's address and
-  value r2/r3, and the zero for `pageEnd`/`pageCRC` comes next in reload's round-robin over the spill registers
-  r0-r3 (`allocate_reload_reg` starts after `last_spill_reg`), which skips r0 (the `+64` base) and gives r1, so the
-  compare reloads `pageIndex`. The original's r3 means the round-robin stood one register earlier, i.e. one
-  reload allocation more or less between the giv store and the zero; the reload numbering of the giv insn
-  (address before value) is fixed by `find_reloads`.
 - `CFlashIt::pickOptsAndFlash` (0x0804d6fc): 1256 bytes, 514 halfwords, register allocation: the firmware keeps the
   device name in `r14` and the `-d` flag in `r13`, spills the address, size, file name, file handle and verbose flag
   to frame slots (0x184-byte frame) and rematerializes the `0` for each `length = 0`; ours keeps `0` and the size in

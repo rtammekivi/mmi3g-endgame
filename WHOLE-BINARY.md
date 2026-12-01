@@ -2128,6 +2128,12 @@ reuses another variable's pseudo, or with a fresh variable lands elsewhere, is a
 __asm__ ("r2") = ocb->size; register int left __asm__ ("r3") = size - ocb->hdr.offset;`. Ending the reuse also
 freed the earlier variable's allocation elsewhere in the function (srv-drvflsh `io_read`).
 
+Where locals live in frame slots (SjLj functions), their registers are reload's round-robin over r0-r3, and a
+reload register one step off shifts every reload after it. Pin the values instead: a zero stored to two slots is
+`register int z __asm__ ("r3") = 0;` and a loaded pointer that reload keeps in r0 (`mov.w N,r0; mov.l
+@(r0,r15),r0`) is `register const T *p __asm__ ("r0") = &pages[i];`, with `__asm__ ("" : : "r" (p));` after its
+last use so the field loads take another register than `p` (srv-drvflsh `checkFileCRCAndCalcDriveCRC`).
+
 objdump's `! N` note after a `mov.w` pool load is hex without `0x`. An offset or frame size loaded with `mov.w`
 where `add #imm` would fit is past 127: `! 104` is a 0x104-byte frame, `! 88` is `this + 0x88` (mediafs
 `FUN_0807ed20`, a `char path[256]`).

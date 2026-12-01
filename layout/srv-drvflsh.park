@@ -1,34 +1,3 @@
-== park/_ZNK29CHBMediaDriveSpecificImplBase27checkFileCRCAndCalcDriveCRCEPKhjjN16CHBMediaDriveCRC8CRCTypesEPKNS_21SHBFirmwareUpdatePageEj
-@half 1fbf8 1fdc8
-@word 1fdc8
-@word 1fdcc
-@word 1fdd0
-@word 1fdd4
-@word 1fdd8
-@word 1fddc
-@word 1fde0
-@word 1fde4
-@word 1fde8
-@word 1fdec
-@word 1fdf0
-@word 1fdf4
-@word 1fdf8
-@word 1fdfc
-@word 1fe00
-@word 1fe04
-@word 1fe08
-@word 1fe0c
-@word 1fe10
-@word 1fe14
-@word 1fe18
-@word 1fe1c
-@word 1fe20
-@word 1fe24
-@word 1fe28
-@word 1fe2c
-@word 1fe30
-@word 1fe34
-@word 1fe38
 == park/_ZN8CFlashIt16pickOptsAndFlashEPc
 @half d6fc d878
 	.long	memcpy
