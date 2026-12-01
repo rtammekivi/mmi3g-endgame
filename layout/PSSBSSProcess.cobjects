@@ -4,6 +4,7 @@
 08049d9c src/PSSBSSProcess/DmlMgr_GcfMsgMgr_SysCallRemoveDeviceCB.c
 08049ed0 src/PSSBSSProcess/DmlMgr_GcfMsgMgr_StartupCB.c
 0804a6d4 src/PSSBSSProcess/DmlMgr_GcfMsgMgr_SysCallGetDevicePropertiesCB.c
+0804abcc src/PSSBSSProcess/DmlMgrDeviceList_Destroy.c
 0804ac14 src/PSSBSSProcess/DmlMgrDeviceList_InitDevice.c
 0804acc4 src/PSSBSSProcess/DmlMgrDeviceList_Clear.c
 0804ad10 src/PSSBSSProcess/DmlMgrDeviceList_Create.c
@@ -497,6 +498,7 @@
 08078e28 src/PSSBSSProcess/ObjectAccessCore_OICmplx_DeleteObject.c
 08078f4c src/PSSBSSProcess/ObjectAccessCore_OICmplx_GetFiltered.c
 080791fc src/PSSBSSProcess/ObjectAccessCore_FreeStrArrays.c
+08079264 src/PSSBSSProcess/ObjectAccessCore_OICmplx_NormalizeNumber.c
 08079334 src/PSSBSSProcess/ObjectAccessCore_FreeResult.c
 08079360 src/PSSBSSProcess/sPrvObjectAccessCore_CheckVersion.c
 08079480 src/PSSBSSProcess/ObjectAccessCore_FreeName.c
@@ -877,6 +879,7 @@
 0809d1e4 src/PSSBSSProcess/VCardDyn_GcfMsgMgr_Call_SendCB.c
 0809d2e0 src/PSSBSSProcess/VCardDyn_GcfMsgMgr_Event_DADeviceDataCB.c
 0809d450 src/PSSBSSProcess/VCardDyn_EvtObjectAccessOpenedCB.c
+0809d4b4 src/PSSBSSProcess/sVCardDyn_ParserInit.c
 0809d588 src/PSSBSSProcess/VCardDyn_GcfMsgMgr_Event_BssOppServerPushStartCB.c
 0809d750 src/PSSBSSProcess/VCardDyn_GcfMsgMgr_Event_BssOppServerPushDataCB.c
 0809dae0 src/PSSBSSProcess/VCardDyn_GcfMsgMgr_Call_CloseCB.c
@@ -1034,6 +1037,7 @@
 080ae710 src/PSSBSSProcess/dproto_Write.c
 080ae818 src/PSSBSSProcess/dproto_Poll.c
 080ae9e4 src/PSSBSSProcess/dproto_Event.c
+080aeae8 src/PSSBSSProcess/rawlp_Init.c
 080aeb12 src/PSSBSSProcess/rawlp_Deinit.c
 080aeb34 src/PSSBSSProcess/rawlp_Open.c
 080aeb68 src/PSSBSSProcess/rawlp_Close.c
@@ -1053,6 +1057,7 @@
 080af14c src/PSSBSSProcess/dproto_SplitLine.c
 080af31c src/PSSBSSProcess/dproto_NewList.c
 080af360 src/PSSBSSProcess/dproto_NewItem.c
+080afaf8 src/PSSBSSProcess/dproto_Parse.c
 080b0060 src/PSSBSSProcess/dproto_Convert.c
 080b1bb4 src/PSSBSSProcess/smlp_InitOps.c
 080b1bf8 src/PSSBSSProcess/smlp_SetMode.c
@@ -1069,9 +1074,11 @@
 080b29f8 src/PSSBSSProcess/sml_Init.c
 080b2d94 src/PSSBSSProcess/sml_UIntToStr.c
 080b2df8 src/PSSBSSProcess/sml_Start.c
+080b3078 src/PSSBSSProcess/sml_Abort.c
 080b3140 src/PSSBSSProcess/sml_Free.c
 080b31e4 src/PSSBSSProcess/sml_Process.c
 080b39ec src/PSSBSSProcess/smlt_GetUserData.c
+080b3a04 src/PSSBSSProcess/sml_NextTransport.c
 080b3ab4 src/PSSBSSProcess/smlt_Dispatch.c
 080b3ad0 src/PSSBSSProcess/smlt_Create.c
 080b3b30 src/PSSBSSProcess/smlt_Close.c
@@ -1413,6 +1420,7 @@
 08106648 src/PSSBSSProcess/shiftJIS_To_utf8.c
 081066cc src/PSSBSSProcess/utf8_To_shiftJIS.c
 08106934 src/PSSBSSProcess/UTF8_To_UTF16.c
+08106a3c src/PSSBSSProcess/StarRec_UTF8_strlen.c
 08106a88 src/PSSBSSProcess/StarRec_UTF8_strsize.c
 08106ab0 src/PSSBSSProcess/StarRec_UTF8_strncpy.c
 08106b8c src/PSSBSSProcess/StarRec_UTF8_strsizecpy.c
@@ -2035,6 +2043,7 @@
 08137058 src/PSSBSSProcess/sPhone_AppendEvLockState.c
 08137100 src/PSSBSSProcess/sPhone_AppendEvNetworkOperator.c
 081371cc src/PSSBSSProcess/sPhone_AppendEvSimap.c
+08137278 src/PSSBSSProcess/sPhone_AppendEvSignalQuality.c
 081372d8 src/PSSBSSProcess/sPhone_AppendEvBatteryCharge.c
 08137314 src/PSSBSSProcess/sPhone_AppendEvRegisterState.c
 081373a8 src/PSSBSSProcess/sPhone_AppendEvTempState.c
@@ -2076,10 +2085,13 @@
 08139ef4 src/PSSBSSProcess/sPhone_GetTemperatureCallback.c
 0813a080 src/PSSBSSProcess/sPhone_GetTempStateCallback.c
 0813a1ec src/PSSBSSProcess/sPhone_DiagAntennaCallback.c
+0813a37c src/PSSBSSProcess/sPhone_DeletePhonebookEntryCallback.c
+0813a670 src/PSSBSSProcess/sPhone_EditPhonebookEntryCallback.c
 0813aa8c src/PSSBSSProcess/sPhone_GetHFPVersionCallback.c
 0813ac08 src/PSSBSSProcess/sPhone_GetDriverInfoCallback.c
 0813adac src/PSSBSSProcess/sPhone_AppendDriverInfo.c
 0813ae4c src/PSSBSSProcess/sPhone_ReadRingtonePropertiesCallback.c
+0813afe0 src/PSSBSSProcess/sPhone_SetRingtoneCallback.c
 0813b1f4 src/PSSBSSProcess/sPhone_ReadEmergencyNumbersCallback.c
 0813b42c src/PSSBSSProcess/sPhone_GetRadioBandsCallback.c
 0813b5b4 src/PSSBSSProcess/sPhone_SetRadioBandsCallback.c
