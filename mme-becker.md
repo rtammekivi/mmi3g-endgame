@@ -199,7 +199,7 @@ cobjects. "N/M off" counts differing halfwords of the function's M.
   The draft occupies r1 (empty-asm register variable) at the top of the `if (fd != -1)` block after the reopen,
   which takes 114 off (199); the `verbose > 4` reload registers at the start stay one step off. A second search
   found nothing more, and an empty `__asm__("")` there does not do it.
-- mediacopier_copy (FUN_081c0900, 7/1232 off, `src/mme-becker/near/mediacopier_copy.c`): the last function of the
+- mediacopier_copy (FUN_081c0900, 2/1232 off, `src/mme-becker/near/mediacopier_copy.c`): the last function of the
   `mediacopier.c` unit. Left: `case 5: done = 1;` stores through reload registers `mov #1,r1; mov.w 0x1050,r0;
   mov.l r1,@(r0,r14)` in the original, ours `mov #1,r0` with `r3 = r14 + 0x103c` and `@(20,r3)`, one insn longer;
   the `done` test after the inner loop then loads into r2 against our r1. Swapping the `done`/`failed`
@@ -230,6 +230,13 @@ cobjects. "N/M off" counts differing halfwords of the function's M.
   splits the address (52 off), also with an `"+r"` asm on the pin (53 off). The three loads after the loop
   (r3, r2, r0 in the original) are two round-robin steps behind: the pins `one` and `d` replace the two reloads
   that stepped it. Occupying r1 and r2 across the call does not move reload's choice (216 off).
+  Calling `pthread_mutex_unlock` (the second lock) and `iom_destroy_graph` through constant-initialised
+  function-pointer locals (`__typeof__(f) *ul = f;`) makes each a reload of r1 (same bytes) that steps the round
+  robin: 2/1232 off, left is the `dst` load in r2 against r3, one step. Any second step before it is visible: every
+  call, string and `&verbose` there is in r1 in the original, so a reloaded one takes r2 (`ps`, `lk`, the log's
+  `"Cancelled/Failed"` as a local, `&verbose` through a pointer, an `int m8 = ~7`/`s7 = 7` in the event loop, which
+  take r0). A search over these and the zero arguments, swapped `failed` arms and the event-loop calls, up to three
+  at a time, found nothing below 2.
 - mediacopier (081c26c0, 1943/3056 off, `src/mme-becker/near/mediacopier_loop.c`): the copy-queue thread, to be appended
   to `mediacopier_thread.c` after `_get_dest_fid`. A first full draft from the decompile; the control flow and
   calls are in place but not yet ordered like the original. Known: the frame is 0x53e4 (ours 4 bytes more), the
