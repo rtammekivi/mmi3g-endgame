@@ -5,45 +5,7 @@ extern const char nv_rc_fmt[] __asm__("s_082bf394");
 extern const char nv_rc_file[] __asm__("s_082bf3b4");
 #include "nv_netdir_packets.h"
 #include "nv_file_handle.h"
-
-struct hb_buf {
-    int d[4];
-    ~hb_buf();
-};
-
-struct nv_fh_msg {
-    virtual void v0();
-    virtual void v1();
-    virtual void v2();
-    virtual void v3();
-    virtual void v4();
-    virtual void v5();
-};
-
-struct nv_fh_cache {
-    virtual void v0();
-    virtual void v1(void *dev);
-};
-
-struct CNvFileHandleNet : CNvFileHandleCommon {
-    int AddRef();
-    int Release();
-    CNvFileHandleNet(const char *path);
-    ~CNvFileHandleNet();
-    int Close() __asm__("FUN_08249ca0");
-    virtual int n0();
-    virtual int n1();
-    virtual int n2();
-    nv_fh_msg *m_msg;
-    void *m_dev;
-    hb_buf m_buf;
-    int m_x30[8];
-    CNvBinarySerializer m_ser;
-    int m_arg;
-    std::string m_host;
-    int m_x5c[2];
-    nv_fh_cache *m_cache;
-};
+#include "nv_file_handle_net.h"
 
 __asm__(".set _ZTV11INvRefCount, 0x082a6894\n"
         ".set _ZTV16CNvFileHandleNet, 0x082bf05c\n"

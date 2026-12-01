@@ -5056,6 +5056,14 @@ and its choices say what the source was.
 - A field the original reloads after stores to other fields of the same object, where a neighbour stored just
   before is forwarded, was stored through a cast pointer: `x.h = (&y.w)[1] = s.h` (plain member stores, pointer
   locals and inline setters are all disambiguated or change the address bases) (`nv_capture_open.cc`).
+- In SjLj code with destructible locals, the two constant returns of a final test (`0` and an error code) each get
+  their own copy of the inline destructor stores; which arm loads its constant before those stores and which
+  after follows the source order of the returns: `if (x != K) return E; return 0;` and `if (x == K) return 0;
+  return E;` swap it (`nv_conn_link_version.cc`).
+- In a constructor, members zeroed in the mem-initializer list share one zero register when they are plain
+  members; the same fields in a member struct value-initialized with `d()` get one register each. A complete-object
+  constructor (C1) also stores the virtual base's own vptr, which needs that base's vtable bound by `.set`
+  (`nv_netdir_ctor.cc`).
 
 - An `int` or pointer moved through an FP register (`lds r0,fpul; fsts fpul,fr1`, back with `flds`/`sts`) is
   GCC 3.x's own register choice, not a float: a result assigned in both arms of an `if`/`else`, one arm `0`
