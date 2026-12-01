@@ -1,0 +1,44 @@
+# C/C++ Byte-Matching Playbook
+
+Short field guide for turning a disassembled SH-4 function (or a parked near-miss) into byte-identical C/C++. Build mechanics, link layouts and compiler flags live in `WHOLE-BINARY.md`.
+
+## 1. Keep the inner loop under one second
+
+Never iterate through full binary links. Compile the single translation unit with the exact flags from `src/<name>/build.sh` (or the file's `/* asmtree-cflags: ... */` header) and compare the function directly against the firmware binary with relocations masked out:
+
+- Executables with `.bodies` (`io-media-nvidia`, `PSSBSSProcess`, `mme-becker`): `tools/objmatch.py -v --bodies layout/<name>.bodies <firmware-bin> <unit.o> <addr> --dis <fn>` (or `tools/ccmatch.sh` / `tools/matchsrc.sh`).
+- Shared libraries with `-ffunction-sections` (`libhybrid`): extract `.text.<fn>` from `<unit.o>`, mask its `.rela.text.<fn>` slots, and diff halfwords against the firmware range in `layout/<name>.park`.
+
+Run `make <name>-verify` only after the single function hits 0 halfword diffs (and for SjLj C++, `.gcc_except_table` matches the firmware LSDA bytes referenced from the function's literal pool).
+
+## 2. Diagnose the first divergence, not the diff count
+
+Under GCC 3.3 `-O2 -frename-registers` or `-O`, a single early mismatch cascades into dozens of register renames and instruction shifts. Ignore everything below the first `*` line and ask which compiler pass made that exact choice:
+
+1. **Front-end / types** (wrong parameter type, return type, signedness, or struct layout).
+2. **Call expansion / alias analysis** (hoisted locals across a call, argument order, stack adjustment).
+3. **Inline / statement shape** (helper inlined vs called, local initialized too early, short-circuit vs bitwise).
+4. **Register allocation / regrename** (only look here after 1–3 are ruled out).
+
+## 3. Check types, signatures and linkage first
+
+Before rewriting control flow or shuffling locals, verify every callee and parameter type against sibling units in the codebase. Type mismatches are the most common cause of "mysterious" `-frename-registers` and scheduling diffs:
+
+- **`void` vs `int` return type**: declaring a `void` callee as returning `int` marks `r0` live/defined after the call, shifting register allocation and `-frename-registers` across the whole block (e.g. `CNvAudioNVTI::Tick` dropped from 40/192 diffs to 0 by changing `virtual int Notify(...)` to `virtual void Notify(...)`).
+- **`long long` vs two `int`s**: on SH-4, 64-bit arguments change register/stack splitting and live ranges (e.g. `CNvAudioNVTI::a5` dropped from 25/192 diffs to 0 once its `(int, int)` pair became the real `long long` used by its sibling `Submit`).
+- **Signed vs unsigned**: `cmp/hi` vs `cmp/gt` in a `switch` (`switch (d->flags & 7u)`) or loop bound, `shlr` vs `shar`, `extu` vs `exts`.
+- **`static` linkage in the same TU**: GCC 3.3's `mark_constant_function()` automatically infers `pure`/`const` on already-defined `static` functions. Without `static`, `calls.c` assumes a nested call can clobber addressable stack locals (`&x, &y`) and hoists them into callee-saved registers before the call (e.g. making `HWGDrawable_getFadeWidth` `static` eliminated an extra `r13` save and matched `HWGDrawable_drawShadow` byte for byte).
+
+## 4. Read C idioms directly from SH-4 patterns
+
+- **Inline helpers**:
+  - A small stack array written via a base pointer (`mov r14,r7; mov.l ...,@(k,r7)`) and read back via `r14` comes from an inline helper taking an array pointer (`hgeglDecodeConfig(idx, id)`).
+  - Repeated bit/math sequences whose final step happens inside vs outside the helper (`return 32 - n;` vs `32 - clz(...)`, or `n += expr; return n;` vs `return n + expr;`) control whether the tail `neg`/`add` folds into the caller's register.
+- **Initialization point**: initializing a flag/accumulator (`int flags = 0;`) at the top of a function can force a stack spill if earlier code uses all scratch registers; assign it right before its block instead.
+- **Bitwise `|` / `&` vs `||` / `&&`**: `tst; movt; tst; negc; or; tst; bt` is a non-short-circuit `(a == 0) | (b != 0)`, not `||`.
+- **Struct assignment vs `memcpy`**: a call to `__movstr_i4_odd` or `__movstr_i4_even` with `r6 = bytes / 8 - 1` (plus 4 for `_odd`) is `*(Struct *)dst = src;`, not `memcpy`.
+- **Constant in a local**: a flag constant loaded into a callee-saved register before a branch and inverted with `not` for clearing (`int f = 0x200; if (has(f)) { ... clear(f); }`) comes from a local variable, not repeated literals.
+
+## 5. Sweep small hypotheses instead of guessing one by one
+
+When a function is within a few dozen halfwords and 5–10 plausible C shapes exist (return/argument types, signedness, inline boundary, local scope), script a quick sweep in `out/` that compiles all variants and prints each variant's diff count from `objmatch.py`. One 3-second sweep tells you immediately which lever moves the compiler in the right direction—and when none does, park the function with a concise note of what differs and what was ruled out (`CLAUDE.md`) and move on.

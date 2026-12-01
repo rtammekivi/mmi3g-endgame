@@ -5196,6 +5196,16 @@ and its choices say what the source was.
   come from inline `a == b` helpers (libhybrid's `hgeglValidAPI`).
 - A C object that ends on a function starting at `2 mod 4` moves the next asm unit by the section padding: end
   the object's range on a 4-aligned function start instead (libhybrid's EGL).
+- Separate zero/one initialisation statements give each its own constant register, and their order decides
+  which; declaring `int ret = 1` first and the rest uninitialised makes the later `= 1` flags reuse `ret`'s
+  register. With a dozen such statements, a hill-climb over their order (move one, rebuild, keep the best) finds
+  the original's order quickly; keep data-dependent statements out of the moved set (sDD_RemoveFirstEntryMayBe).
+- A `&local` that cse keeps across calls is spilled to a frame slot of its own, with no pointer variable in the C.
+- In a bitwise loop test (`(i < n) & !found`, `_Bool found`) the operand order of the `&` fixes the load order.
+- `if ((p->f = malloc(n)) == 0) return 2;` tests the call result directly; a separate `p->f = malloc(n); if
+  (p->f == 0)` reloads it (smlc_StatusChal).
+- Event fields written right before a call and loaded as another type afterwards keep their store order when they
+  sit in a union (alias set 0), as the firmware's own event unions do.
 
 ## 9. Changing a function in a binary that is still partly asm
 

@@ -220,7 +220,7 @@ generated from the firmware file.
   it. `HWGTextElement_updateDrawList` (`0x1b504`) is a large float function parked at first sight; its C is a
   stub keeping the warning string.
 - Drawable, parked at first sight or after a try or two: `HWGDrawable_updateShadow` (`0x16f3c`),
-  `updateFade` (`0x1758c`), `drawShadow` (`0x17918`), `blurShadow` (`0x17a44`), `validate` (`0x17bfc`) and `render`
+  `updateFade` (`0x1758c`), `blurShadow` (`0x17a44`) and `render`
   (`0x17dc4`) are large float functions, their C is a stub keeping the two kernel tables; `drawSelf` and `fadeStops`
   are drafts (structure differs). `getScale` (9 of 74): `d`, the array and the pointer sit in `r8`-`r10` in the
   other order; local order doesn't move them. `setOpacity` (32 of 46): the original copies `d` into `r3` for an
@@ -246,8 +246,7 @@ generated from the firmware file.
   hoist it.
 - `hgeglConfigMaxSize` (`0x232a8`, 6 of 58): the original keeps the result in `r9` and the `2048` bound in `r8`,
   ours the other way round; declaration order and the clamp's operand order don't swap them, one bound variable or
-  a clamp inline fold the clamp away. `hgeglConfigGet` (`0x2331c`) decodes the config number into four table
-  indices and was parked at first sight; its park entry carries `__movstr_i4_odd@GOT` by hand.
+  a clamp inline fold the clamp away.
 - `vgiColorPack` (`0x2a6ec`, 11 of 182): the original keeps `c` in `r9` and `f` in `r8`, ours the other way round;
   locals at function or block scope, a copied `c`, a luminance inline and a quantize macro don't swap them.
 - `vgiStateRelease` (`0x2a8ac`, 65 of 104): the original copies the read surface into `r3` and decrements through a
@@ -255,8 +254,6 @@ generated from the firmware file.
   pointer don't give it.
 - `vgiContextSetTarget` (`0x2b648`, 9 of 240): only the call-address registers of the `t == 0` branch differ
   (`r1`/`r0` swapped). A `fence` local there or at function scope and a shared scratch-free inline don't move them.
-- `vgiConfigToFormat` (`0x2bf38`): bitfield packing with two inlined leading-zero counts, parked at first sight;
-  its C is a stub.
 - `vgiImageConfigDiffers` (`0x2c198`, 5 of 121): the original keeps the width in `r3` and the data pointer in `r2`,
   ours the other way round. Every declaration order of the locals, the data computed in one statement or inside
   the condition don't swap them.

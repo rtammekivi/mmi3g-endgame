@@ -72,20 +72,18 @@ int mpega_parse_frames(struct mpega_tags *t, long long remain, unsigned char *bu
     }
     if (mpega_xing_parse(&x, h, len - off)) {
         sr = x.rate;
-        channels = 2;
-        if (x.mode == 3)
-            channels = 1;
+        channels = x.mode == 3 ? 1 : 2;
         if (x.flags & 3) {
             spf = 384;
             if (x.layer)
                 spf = 1152;
             if (lsf)
                 spf /= 2;
-            if (sr != 0) {
-                secs = x.frames * spf / sr;
+            if (x.rate != 0) {
+                secs = spf * x.frames / x.rate;
                 if (secs != 0) {
                     br = x.bytes / secs / 125;
-                    dur = x.frames * spf * 1000000 / sr;
+                    dur = spf * x.frames * 1000000 / x.rate;
                 }
             }
         }

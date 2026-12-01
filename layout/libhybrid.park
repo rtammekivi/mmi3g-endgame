@@ -101,12 +101,8 @@
 @half 16f3c 1758c
 == park/HWGDrawable_updateFade
 @half 1758c 17918
-== park/HWGDrawable_drawShadow
-@half 17918 17a44
 == park/HWGDrawable_blurShadow
 @half 17a44 17bfc
-== park/HWGDrawable_validate
-@half 17bfc 17dc4
 == park/HWGDrawable_render
 @half 17dc4 183d4
 == park/HWGDrawable_setFadeOutRamp
@@ -154,11 +150,6 @@
 == park/FUN_000232a8
 	.p2align 2
 @half 232a8 2331c
-== park/FUN_0002331c
-	.p2align 2
-@half 2331c 234e8
-	.long	__movstr_i4_odd@GOT
-@half 234ec 23500
 == park/FUN_0002a6ec
 	.p2align 2
 @half 2a6ec 2a858
@@ -169,8 +160,6 @@
 @half 2adf4 2ae64
 == park/vgiContextSetTarget
 @half 2b648 2b828
-== park/vgiConfigToFormat
-@half 2bf38 2c198
 == park/vgiImageConfigDiffers
 @half 2c198 2c28a
 == park/vgiPixelFill

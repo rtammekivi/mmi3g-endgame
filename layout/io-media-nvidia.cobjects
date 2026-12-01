@@ -1187,10 +1187,12 @@
 0817a920 src/io-media-nvidia/nvti_audio_destroy.cc .gcc_except_table=0837c95a
 0817ab00 src/io-media-nvidia/nv_fk_map_find.cc
 0817ac40 src/io-media-nvidia/nvti_audio_call.cc .gcc_except_table=0837c960
+0817ada0 src/io-media-nvidia/nvti_audio_setup.cc .gcc_except_table=0837c966
 0817af40 src/io-media-nvidia/nvti_audio_ctor.cc .gcc_except_table=0837c96c
 0817b0c0 src/io-media-nvidia/nvti_audio_cb.cc
 0817b1a0 src/io-media-nvidia/nvti_audio_cb_submit.cc .gcc_except_table=0837c978
 0817b420 src/io-media-nvidia/nvti_audio_cb_free.cc
+0817b460 src/io-media-nvidia/nvti_audio_tick.cc .gcc_except_table=0837c97e
 0817b600 src/io-media-nvidia/nvti_audio_tcf.cc
 0817b620 src/io-media-nvidia/nvti_audio_dtor.cc
 0817b6e0 src/io-media-nvidia/nvti_audio_dtor.cc -gcc=q3.3 -O2 -fomit-frame-pointer -frename-registers -linkonce=_ZN12CNvAudioNVTI6CAudioD1Ev=FUN_0817b6e0 -lsda=FUN_0817b6e0=d_0837c912

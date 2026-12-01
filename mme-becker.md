@@ -250,16 +250,6 @@ cobjects. "N/M off" counts differing halfwords of the function's M.
 
 ### Media framework (-O2)
 
-- mpega_utf16_to_utf8 (0810a240, between `mpega_be32` and the frame-size helper): `short c` in memory (read back with
-  `mov.w @r14` after each store; the low byte through `*(unsigned char *)&c`), `src[1] << 8 | src[0]` with `src += 2`
-  (two induction registers), the three-byte case inline first and `if (c & 0xf800)` testing the sign-extended value.
-  Left: ours swaps with `swap.b` (`c << 8 | c >> 8`) where the original does `shlr8`/`shll8`/`or` on the `extu.w`
-  value kept in a register while the stored copy is volatile-like, and it puts `be` in r8 where the original keeps it
-  in r9 and the masks as `mov.l` constants. `volatile short c` with an `unsigned short t` register copy gets closer.
-  `((unsigned)c & 0xf000) >> 12` gives the original's `and; shld` (signed forms `shad`). The original loads the
-  masks in the loop body and hoists only the shift counts (-12, -6 and a copy of -6), and keeps the reread c in r2
-  across the `*dst++` stores; ours hoists the masks (with `-fno-rerun-loop-opt` 0xf800 and 0xfc0 only, 83/96 off)
-  and rereads c after each store. `(unsigned short)c >> n` forms share one `extu.w` (99 off).
 - stream_reader_next_buffer (08077fa0, NextBuffer, 190/1312 off, `src/mme-becker/near/stream_reader_next_buffer.c`,
   own TU with `.rodata=081dc0d0`, -O2 `-fno-function-cse`): the MM_DEFAULT_READ and MM_READ_LIST paths with the
   `MmfSetMra*Element` calls; with registers masked it is 0.981 of the original. The `got == 0` exits of both reads
@@ -317,20 +307,6 @@ cobjects. "N/M off" counts differing halfwords of the function's M.
   q`, chained assignments, an inline trim function returning its argument and `p[3 + j]` indexing did not get both.
   `k = t->count; t->len[k] = strlen(q);` (the original loads the count before the call) gives frame 16.
   Occupying any one of r1-r13 at the top with an empty-asm register variable is 474-551 off.
-- mpega_parse_frames (0810d2a0, 181/880 off, `src/mme-becker/near/mpega_parse_frames.c`, own TU with
-  `.rodata=081f6dac` after mpega_parse_id3v1's "TAG", `-O2 -fno-function-cse -fno-delayed-branch`; "Duration" is
-  the shared `s_081f695c`): first frame header, Xing/Info override, then TrackCount/MediaType/Fourcc/Duration/
-  Bitrate/Samplerate/Channels tags. Every fourcc is `FCC("M2AP")` etc.: the string reads are not constants at the
-  first jump pass, so the `if`/`else` chain keeps its branches and crossjumps the stores as in the original (621 to
-  241 off). layer is computed before `lsf = (((signed char)h[1] >> 3) ^ 1) & 1` (the `shad`), and the header's
-  channels as `channels = (h[3] & 0xc0) >> 6 == 3 ? 1 : 2;` (the 2 stored after the compare, index form); the Xing
-  block keeps the plain `channels = 2; if (x.mode == 3) channels = 1;` (the ternary there is 141 off but gives the
-  wrong store form). Left: from the Xing block on the original keeps sr in r13 and its sign in r10 across the
-  `__divdi3` libcalls (both divisions use them) and reloads `x.frames` into r12; ours puts sr in r10, keeps the
-  `__divdi3` address in r12 for three calls (the original's pseudo for it gets no register, so reload loads it at
-  each call) and recomputes the sign. A non-addressable `rate` copy for the divisions (block-local, function-level,
-  `long long`) grows the frame by 4 (558 off).
-  An occupy block searched over every statement and r1-r13 changes nothing (181 at best).
 - mpega_parser_process (0810f0c0, 709/816 off, `src/mme-becker/near/mpega_parser_process.c`, own TU, -O2; the
   find_header calls go through one register, so no `-fno-function-cse`): the reset under `m18`, the one-time
   `mpega_close_cb(o, 4, &tags->size, 8)`, property pass-through with the type 9 time minus `offset`, then per
