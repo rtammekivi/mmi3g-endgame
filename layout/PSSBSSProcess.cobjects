@@ -1300,6 +1300,7 @@
 080c5bf4 src/PSSBSSProcess/smlc_NewMapItem.c
 080c5cd0 src/PSSBSSProcess/smlc_AddMapItem.c
 080c5d8c src/PSSBSSProcess/smlc_CmdSync.c
+080c5f5c src/PSSBSSProcess/smlc_CmdMap.c
 080c6020 src/PSSBSSProcess/smlc_DispatchCmd.c
 080c6094 src/PSSBSSProcess/smlc_FindTarget.c
 080c60d4 src/PSSBSSProcess/smlc_StatusChal.c
@@ -1316,8 +1317,10 @@
 080d73f8 src/PSSBSSProcess/DB_RecordOp.c
 080d75e8 src/PSSBSSProcess/DataAccess_SmlUserCallbacks.c
 080d785c src/PSSBSSProcess/sml_auth.c
+080d8738 src/PSSBSSProcess/sml_B64Decode.c
 080d88a8 src/PSSBSSProcess/sml_begin.c
 080d893c src/PSSBSSProcess/smlc_BuildSyncHdr.c
+080d8b74 src/PSSBSSProcess/smlc_BuildChal.c
 080d8d2c src/PSSBSSProcess/smlc_CmdItem.c
 080d8e74 src/PSSBSSProcess/smlc_CmdAlert.c
 080d91e8 src/PSSBSSProcess/smlc_ItemFree.c
@@ -1428,6 +1431,7 @@
 08105b7c src/PSSBSSProcess/shift_jis_quotedPrintable_To_utf8.c
 08106648 src/PSSBSSProcess/shiftJIS_To_utf8.c
 081066cc src/PSSBSSProcess/utf8_To_shiftJIS.c
+08106834 src/PSSBSSProcess/Utf16_ToUtf8.c
 08106934 src/PSSBSSProcess/UTF8_To_UTF16.c
 08106a3c src/PSSBSSProcess/StarRec_UTF8_strlen.c
 08106a88 src/PSSBSSProcess/StarRec_UTF8_strsize.c
@@ -2004,6 +2008,7 @@
 0812b254 src/PSSBSSProcess/sPhone_ProcessNADModemState.c
 0812b338 src/PSSBSSProcess/sPhone_ReasonToString.c
 081303b8 src/PSSBSSProcess/sPhone_CreateCallName.c
+0813043c src/PSSBSSProcess/sPhone_SwitchOFFCallback.c
 08130720 src/PSSBSSProcess/sPhone_SwitchONCallback.c
 0813093c src/PSSBSSProcess/sPhone_GetInbandRingingCallback.c
 08130aa8 src/PSSBSSProcess/sPhone_GetEchoCancellationCallback.c
@@ -4952,6 +4957,7 @@
 081edef0 src/PSSBSSProcess/bt_hciNameCancelStep.c
 081edf4c src/PSSBSSProcess/bt_hciPolicyStep.c
 081edfe8 src/PSSBSSProcess/bt_lnkByAddr.c
+081ee054 src/PSSBSSProcess/bt_lnkAlloc.c
 081ee104 src/PSSBSSProcess/bt_lnkFree.c
 081ee118 src/PSSBSSProcess/bt_lnkByHandle.c
 081ee174 src/PSSBSSProcess/bt_lnkNotify.c
@@ -4997,6 +5003,7 @@
 081f03f4 src/PSSBSSProcess/bt_nameRequest.c
 081f0488 src/PSSBSSProcess/bt_setName.c
 081f04d4 src/PSSBSSProcess/bt_getLocalAddr.c
+081f0514 src/PSSBSSProcess/bt_lnkConnect.c
 081f077c src/PSSBSSProcess/bt_lnkRegDrop.c
 081f080c src/PSSBSSProcess/bt_setConnCb.c
 081f0824 src/PSSBSSProcess/bt_setF178.c
@@ -5009,6 +5016,8 @@
 081f0aac src/PSSBSSProcess/bt_regRemove2.c
 081f0ae8 src/PSSBSSProcess/bt_lnkReqStart.c
 081f0bd8 src/PSSBSSProcess/bt_lnkReqCancel.c
+081f0ca0 src/PSSBSSProcess/bt_regAuthOn.c
+081f0cfc src/PSSBSSProcess/bt_regAuthOff.c
 081f0d44 src/PSSBSSProcess/bt_histForget.c
 081f0d90 src/PSSBSSProcess/bt_histStore.c
 081f0de8 src/PSSBSSProcess/bt_histLookup.c
@@ -5094,6 +5103,8 @@
 081f443c src/PSSBSSProcess/bt_muxSendCtl.c
 081f44c8 src/PSSBSSProcess/bt_muxSendFc.c
 081f4564 src/PSSBSSProcess/bt_muxSendNsc.c
+081f45f8 src/PSSBSSProcess/bt_chSendMsc.c
+081f4768 src/PSSBSSProcess/bt_chSendRls.c
 081f489c src/PSSBSSProcess/bt_chSendMscSig.c
 081f49d8 src/PSSBSSProcess/bt_chSendPn.c
 081f55e0 src/PSSBSSProcess/bt_chMuxEvent.c

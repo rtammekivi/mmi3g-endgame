@@ -778,6 +778,17 @@ the old-SDK one (test-dev-nvram, ipc-test).
      them: the cleanups come where it is parsed, its body after its callees (srv-drvflsh `attachAtaDrive`). A static
      helper inlined into a wrapper gives the same layout, but its parameter copies take the spill slots below
      the return value's.
+   - sched2 reorders stores through different base registers only when alias analysis can tell the `MEM_EXPR`s
+     apart: stores written as `l->dl.next = ...` next to `l->q8c...` are hoisted above them, while the same stores
+     through a pointer (`struct dl *d = &l->dl; d->next = d->prev = 0;`) keep source order, as the original has
+     them (bt_lnkAlloc). Two pseudos holding the same loop index in the original are written as `for (;;)` with
+     `j = i + 1; if (j > 6) return 0; i = j;` and a second counter used after a call.
+   - A queue the original addresses as `base + 16`/`base + 24` in call delay slots is one array symbol, not
+     `bt_glob.hq[k]` (which CSEs into separate literals); a queue the original loads as its own literal is a separate
+     `extern` at its `d_` address (bt_lnkConnect's `&hq[1]`, bt_hciCmdSubmit). Two adjacent globals whose second
+     address the original derives from the first (`add #8`) are one struct (bt_timerHwInit's `bt_ldevs`/free pair), and a
+     per-list pointer chain `p->prev = p; q[k].next = p; p++` gives `prev` through the chain register and `next`
+     through the base.
    - At `-Os` `REG_FREQ_FROM_BB` is constant, so global priority is `floor_log2(refs) * refs / live_length` and
      loop depth does not matter; count refs and `across N insns` in the `-dl` dump to predict the order.
    - A VLA saves `r15` into a pseudo; a `return` inside its scope adds a restore and raises that pseudo's priority
@@ -3065,6 +3076,18 @@ where `add #imm` would fit is past 127: `! 104` is a 0x104-byte frame, `! 88` is
   handlers, each case's own `notify(c); return;` instead of a `break` to one shared call adds a `c` ref per case
   (avrcp_connAvctpEvent: 17 sites lift `c` over a case's pointer). Blanked hex also hides jump-table entries: check
   them raw, since swapped case labels in the decompile (0x17/0x18 there) show only as two swapped offsets.
+- Scalars that sit in frame slots next to an address-taken local (a stack argument copied to a slot at entry, the
+  return value stored at the start and reloaded at the end, a loop counter that is reloaded on each pass) are
+  members of one local struct with it: GCC 3.4 keeps every member of an address-taken aggregate in memory, so
+  `struct { struct Req req; void *arg5; int ret; } l;` with `&l.req` passed reproduces the 56-byte frame and the
+  entry copy that `volatile` and local copies do not (PCtrl_BssHfpRemoteFeaturesGet_Call). Order the stores of a
+  struct the original fills in the order of its decompile, and write `ret = 0` under an `if (r == 0)` chain when the
+  original loads `mov #0,r1` in the delay slot instead of reusing the zero result of the call (`switch (r) case 0`).
+- Two diagnostic `asm` uses on different variables fix a swap that one overshoots: a single use on `ret` lifted it
+  over `instance` and `name` in TTYdev_Start (8 halfwords left), a second on `instance` put it back (identical).
+  Sweep pairs of (variable, position) when one use swaps two neighbours.
+- A byte store that the original emits as `extu.b r7,r1; mov.b r1,@r6` (in the delay slot of the preceding test) is
+  `unsigned char b = acc;` before the test and `*dst++ = b;` after; a bare `*dst++ = acc;` stores `mov.b r7,@r6`.
 - An error block the original wrote once per check (`SendError(owner, ...); free(self); *out = 0; ret = 1;` after
   each of two calls) crossjumps back to one copy but keeps each copy's refs of `owner`, `out` and `ret`; one
   shared block (`a != 0 || b != 0`, or a `goto` into it) ranks those pseudos a `floor_log2` step lower. A call
@@ -3884,6 +3907,31 @@ where `add #imm` would fit is past 127: `! 104` is a 0x104-byte frame, `! 88` is
 - A spilled flag's `= 0` and a pointer local's `= 0` stored from one callee-saved zero that later holds another
   variable: initialise that variable to 0 and assign the others from it (`int service = 0; ... lines = (void
   *)service; held = service;`) before the call that sets it (Mot_Poll, 1 halfword left).
+- A product the original recomputes after an early-return test (`m * 0x760` after `if (q->next == q) return 12;`,
+  three more multiplications further down) and a base register reloaded from the callee-saved copy instead of the
+  argument register: the TU takes `-fno-cse-skip-blocks`. Run `-fno-cse-skip-blocks`, `-fno-cse-follow-jumps` and
+  both over every unmatched draft before touching the C: bt_chSendMsc went 129 to 44 and bt_chSendRls 136 to 18
+  halfwords with it alone (single flags, then pairs and triples of the `-fno-*` optimisation flags, are one script).
+- `c->f78 = t->buf[0] = x;` stores `c->f78` first; the original's `t->buf[0] = x; c->f78 = x;` as two statements stores
+  the buffer byte first and re-evaluates `x` (bt_chSendMsc). A pointer to a later byte taken before a conditional
+  (`b = t->buf + 3; ... *b = v;`) puts the `mov.l @(8,rN),r1; add #3,r1` ahead of the test (bt_chSendRls).
+- A length that is 1 or 8 depending on a pointer and lives across a call in the 8 arm needs `len = 1; if (p) { len =
+  8; ...call... }`: assigning 8 at the end of the block lets the compiler keep it in a scratch register.
+- `mov.l sym,r1; mov.w K,r2; add r1,r2; @r2` for a base plus a constant too large for `add #` (bt_regAuthOn/Off,
+  `&bt_glob + 0x20d8`) is `g = &bt_glob; __asm__ volatile ("" : "+r" (g));` and a `(char *)g + 0x20d8` pointer. The
+  literal and the constant swap registers unless `g` is still live afterwards: `__asm__ volatile ("" : : "r" (g));`
+  after the pointer is built fixes it. Inside the `else` of `if (hciState > 1) ret = 22; else {...}` with `ret`
+  assigned in every arm and the result returned once, `ret` lands in r0 without a tail call.
+- `clrt; movt` for a stored zero is an unsigned comparison against a zero that cse only learns late: `unsigned z;
+  ...; z = 0; l->reg = (void *)((unsigned)l < z);` (bt_scoLnkDown). A flush argument the original reloads after
+  intervening stores is a `volatile` read: `bt_aclFlushHandle(*(volatile unsigned short *)&s->handle);`.
+- A copy of a parameter in its own register inside a loop (`mov r11,r9` where r9 then holds `m` for the call and the
+  multiply) is a `static __inline__` helper taking `m`; the pointer register order then follows from an unused
+  `struct bt_mux *p = &bt_glob.mux[m];` at the top, which changes the allocator's priorities without emitting code
+  (bt_muxFree).
+- A value read once into a register that cse would replace by the argument register (`mov.l @r4,r3` where the
+  original loads through the callee-saved copy `@r10`): load it into the local before the loop and use the local
+  (bt_scoConnect, 10 halfwords left).
 
 ### QNX GCC 2.95 `-O1` (QNX MME code: mme-becker, iofs-pfs)
 
