@@ -2345,6 +2345,9 @@ where `add #imm` would fit is past 127: `! 104` is a 0x104-byte frame, `! 88` is
   copy of the next parameter, mean a `void *` parameter with a typed local: `struct X *p = pv;`. Test the
   parameter (`if (pv == 0) return;`) and use the local for the rest (VCardDyn_EvtObjectAccessOpenedCB,
   DataAccess_Handle_IrmcEvntCB). Without a call in between the copies coalesce anyway (nulldrv).
+  A call-saved register pushed in the prologue but never used (`r10` beside the parameter's `r9`) is the same
+  shape with the second copy gone: global allocation gave the typed local its own register, and reload's cse later
+  replaced its uses with the parameter's register after the save set was fixed (AC75_ClearLastDialled).
 - A pointer parameter tested in the entry block through its argument register and copied to a callee-saved
   register only after the tests (`tst r5; ...; mov.l @(8,r5),r1; ...; mov r5,r12`) is a `void *` parameter tested
   directly and assigned to the typed local after the early exits (`if (((struct X *)p)->used == 0) ...; inst = p;`).
