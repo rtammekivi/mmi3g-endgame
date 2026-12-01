@@ -2683,6 +2683,7 @@
 0816a908 src/PSSBSSProcess/AC75_GetImsi.c
 0816a9e4 src/PSSBSSProcess/AC75_GetManufacturer.c
 0816aa00 src/PSSBSSProcess/AC75_GetModel.c
+0816aa1c src/PSSBSSProcess/AC75_GetScid.c
 0816aaf8 src/PSSBSSProcess/AC75_GetRevision.c
 0816ab14 src/PSSBSSProcess/AC75_SetRadioBand.c
 0816ace4 src/PSSBSSProcess/AC75_ResetAudioParam.c
