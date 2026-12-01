@@ -38,17 +38,32 @@ typedef struct VGISurface {
 } VGISurface;
 
 
+typedef struct VGILevel {
+    char *data;
+    int stride;
+    int width;
+    int height;
+} VGILevel;
+
 typedef struct VGIImage {
     int unk00;
     int unk04;
-    int unk08;
+    void *unk08;
     VGIFormat format;
     int unk14;
     int width;
     int height;
     int refs;
     int stride;
-    int unk28[57];
+    int unk28;
+    int numLevels;
+    int unk30[2];
+    int ownsData;
+    int unk3c;
+    struct VGIImage *parent;
+    struct VGIImage *firstChild;
+    struct VGIImage *next;
+    VGILevel levels[12];
     char *data;
 } VGIImage;
 
@@ -249,10 +264,10 @@ extern VGIContext *vgiContextCreate(VGIContext *share) __asm__("FUN_0002af58");
 extern int vgiApiTryLock(int a, int b) __asm__("FUN_00024f3e");
 extern void vgiApiUnlock(int a, int b) __asm__("FUN_00024f4c");
 extern void vgiUnk38164(void *p) __asm__("FUN_00038164");
-extern VGIImage *vgiImageCreate(const VGIFormat *f, int w, int h, int stride, char *data) __asm__("FUN_0002c8c4");
-extern void vgiImageDestroy(VGIImage *img) __asm__("FUN_0002c80c");
+extern VGIImage *vgiImageCreate(const VGIFormat *f, int w, int h, int stride, char *data);
+extern void vgiImageDestroy(VGIImage *img);
 extern int vgiUnk371e8(int w) __asm__("FUN_000371e8");
-extern int vgiUnk2c964(void) __asm__("FUN_0002c964");
+extern int vgiUnk2c964(void);
 extern void *vgiRasterCreate(int w, int h, void *(*realloc)(void *, unsigned)) __asm__("FUN_00040a84");
 extern void vgiRasterDestroy(void *r) __asm__("FUN_00040b6c");
 extern void *vgiReallocTagged(unsigned tag, void *p, unsigned size) __asm__("FUN_00024de8");

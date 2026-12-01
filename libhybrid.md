@@ -117,6 +117,9 @@ generated from the firmware file.
   table at `0x48d2c`, colour space and alpha format as EGL enums) and fills the backend function table the EGL layer
   calls (two of its entries, `0x27328` and `0x273cc`, are API functions in the low half). A function stored in the
   table is global (a GOT word); `VGIFormat` is 8 bytes.
+- `vgimage.c` (`0x2c720`-`0x2cb60`) is the image object: mip levels, parent and child links, creation over caller
+  memory and the pixel readers and writers (`switch` on the bits-per-pixel log2, `0`-`2` packed in bytes). The
+  pixel address is computed in the parameters (`x = (x << order) + xoff; base += stride * y + (x >> 3)`).
 
 ## Parked
 
@@ -196,6 +199,9 @@ generated from the firmware file.
 - `vgiImageConfigDiffers` (`0x2c198`, 5 of 121): the original keeps the width in `r3` and the data pointer in `r2`,
   ours the other way round. Every declaration order of the locals, the data computed in one statement or inside
   the condition don't swap them.
+- `vgiPixelFill` (`0x2caa4`, 65 of 92, a two-instruction shift): the 32- and 16-bit loops store through a copy of
+  the pointer (`mov r4,r1`), ours through the pointer itself. A typed pointer local in the case or at function
+  scope and indexed loops don't keep the copy.
 - `vgiQueueAdd` (`0x2adf4`, 35 of 54): the original tests `kind` before copying it to `r0` and loads the table as
   `mov.l @(r0,r1)` with the queue in `r0`; the `switch` that matches its find and remove siblings, and `if`/`else`,
   don't.
