@@ -161,14 +161,6 @@ noted. Halfword and line counts are the size of the difference.
   and keeps `freeSvc` in r12, ours the reverse (`ret` 10 uses over 306 insns, `freeSvc` 5 over 106). `(ret == 1) & (k
   < 8)` is closer than `ret & ...`; `long`, `const` parameters, a late `ret = 0`, the body written into the caller and
   `ret` declared at the callback top tried.
-- DmlMgrDeviceList_Destroy (0804abcc, C in out/wip/pss-low): 9 halfwords with `pp == 0 || (l = *pp) == 0` and `l =
-  *pp` again in the else (that gives the original's load into r4 and late copy); `ret` and `l` swap r9/r10 and reorg
-  puts the copy into the `bf` slot. Declaration orders, return types, `void *` parameter, early returns and else-if
-  heads tried. An occupy block on `pp` with r0 at the top of the else gets 4 (out/wip/pss-low-c), but keeps the `l =
-  *pp` reload where the original copies `mov r4,r9`; without the second `l = *pp` `ret`/`l` take r9/r8. In `.lreg`
-  `ret` has 4 refs over 40 insns (0.2) against `l`'s 2 over 11 (0.18), so `ret` takes r9 first; `l` needs a third ref
-  or a shorter life. A separate test temporary `t` (coalesced with `l`) and a three-round block search over r0-r13
-  with asm-use and constant-use blocks find nothing better.
 - ObjectAccessCore_DevGroup_Add (08073f64, C in out/wip/pss-low2): the original reads `core->db` and `core->mutex`
   through `core ? ... : 0` for LastInsertRowid, GetTable and MutexSignal (after the entry `core == 0` test), and spills
   `id` and `q` where ours spills `&res`. Written as ternaries, GCC folds them; an inlined static helper for the rowid
@@ -210,12 +202,14 @@ noted. Halfword and line counts are the size of the difference.
   helper, `-fno-cse-*`, `ret`/`i` initialisers, `found ^ 1` and an `asm` `"+r"` on `i` tried. Two blocks from a
   scripted search of occupy and asm-use blocks at every statement get 10 halfwords (out/wip/pss-low-b). The remaining
   10 are the r0/r1/r2 choice of short-lived values; a three-round block search finds nothing more (out/wip/pss-low-c).
+  Pinned r0/r1/r2 constants and a pinned service test change nothing.
 - PB_GcfMsgMgr_FinishBgDlCB (08055ab8, C in out/wip/pss-low7, with sPhonebook_BackgroundDownloadFinished inlined): 11
   halfwords; `ctx` and the `&pb->a[i]` base swap r11/r12 (priorities 0.159 against 0.156 in `-dl`). Block forms, a
   `pb` local, pointer parameters for the inline, a `const` parameter and empty `asm` uses tried. Two blocks from a
   scripted search of occupy and asm-use blocks at every statement get 6 halfwords (out/wip/pss-low-b). A
   function-pointer local for the two PB_Availability_EventV2 calls gives the original's `jsr @r8` pair without the
   blocks (out/wip/pss-low-c); left is the original r11/r12 swap, and a full block search on that base finds nothing.
+  A local copy of `ctx`, a pinned base and a pinned `ctx` tried; pinning `ctx` loses the loop hoisting (168 halfwords).
 - VCard_GcfMsgMgr_Call_RecvAcceptCB (0804e000, C in out/wip/pss-low7, sVCard_Action_RecvAccept inlined): the original
   tests `state & 1` as `mov r8,r0; mov.l @(r0,r1),r1; and r2,r1` with `mov #1,r2` where ours uses `and #1,r0`, and
   sets the accept bit from `mov r11,r0; cmp/eq #1,r0; subc r11,r0; and #1,r0` (ours `movt`). Bit fields, a
@@ -304,12 +298,6 @@ noted. Halfword and line counts are the size of the difference.
   the final `out->len = p - out->data` has `data` in r1 and `&out->len` in r2 (ours the reverse). The quad store
   needs a `q = st->q` set inside the loop and the decode through `st->q`. Length casts, loop forms and declaration
   orders tried.
-- StarRec_UTF8_strlen (08106a3c, 27 halfwords): the original copies `s` to r1 before the null test and enters the loop
-  past a duplicated `mov.b @r1,r1`; ours loads `*s` from r4 directly. Declaration order, `p == 0` tests and for/while
-  forms change nothing. StarRec_UTF8_strsize after it is in C on its own. `__asm__ ("" : "+r" (p))` after the null
-  test keeps the copy in r1 (9 halfwords) but stores `p` again; an r1-pinned copy, a `do`/`while` with its own first
-  test and occupy blocks don't. The original is a top-tested loop whose back edge `bra`s to the `mov.b` with `n++` in
-  the slot; `for (;;)` with `break`/`return n`, goto loops and a `c` local get 12 at best. Draft in out/wip/pss-low-c.
 - bin2hex (081201ec, 31 halfwords) with hex2bin: the original keeps `-4`, `9` and `15` in r3/r2/r7 and branches
   `bt.s` over `add #48`/`add #55`, storing the high nibble before the low compare; ours CSEs the nibble arithmetic
   and computes both before storing. Inline helpers and unsigned char, int or char nibbles did not help. hex2bin
@@ -363,14 +351,6 @@ noted. Halfword and line counts are the size of the difference.
   handle `tst`, result store before `add #76,r5`); ~20 init-order variants don't change it.
 - 0812b470 (4528 bytes), 0812c620 (~13 KB), 0812f964 (2644 bytes): not started.
 - From an interrupted wave, C drafts in out/wip with no notes yet: sPhone_GetWriteError, ReadPhonebookEntryCallback.
-- sPhone_AppendEvSignalQuality (08137278, 24 halfwords): the original copies `ev` (r5) to r2 and adds 20 and 21 to two
-  copies for the rssi and ber loads; ours reuses r5 for +21. rssi/ber locals as signed char, char or int, a `sq[2]`
-  array, load order and cse/scheduling flags tried. One block from a scripted search of occupy and asm-use blocks at
-  every statement gets 5 halfwords (out/wip/pss-low-b); a second round finds nothing. A second block (`"+r" (gcf)`
-  with r6 after the first) gets 3 (out/wip/pss-low-c); the `+r` on `gcf` costs the original's direct use of r4 for the
-  first call, and occupy-only, `ev` and r5 variants of both blocks are further off. The +21 address is a reload of
-  `ev`'s r1 pseudo into the free r5 where the original takes r2. A five-kind block search over r0-r13 from the
-  3-halfword draft finds nothing; `&ev->rssi` pointer locals and `char` casts change nothing.
 - sPCtrl_GetInstanceNames (0813f394, C in out/wip): far off; the original spills the two stack arguments into frame
   slots (frame 228 vs 220) and swaps err/context in r12/r10. Logic is complete.
 - PhoneCtrl_Init (0813f644, ~3.1 KB): not started.
@@ -378,9 +358,11 @@ noted. Halfword and line counts are the size of the difference.
   scheduling in the OFF branch and r10/r11 swapped in the IODump part; FUN_0804855c named Timer_Stop is a guess.
 - sPhone_ModemWriteDataCallback (0813e6e0, C in out/wip): `cmd.len = len` store lands after `add #76,r8`.
 - 0813ce14 (~5.3 KB): not started.
-- sPhone callbacks parked on frame-local store order or scheduling (drafts lost): DeletePhonebookEntryCallback
-  (0813a37c) and SetRingtoneCallback (0813afe0) on cmd stores around a call; SMS_WritePDUCallback (08139260) reloads `buf`/`statusVal` from the frame; EditPhonebookEntryCallback
-  (0813a670) keeps `entry` in r13 and `result` on the stack where ours swaps them.
+- sPhone_SMS_WritePDUCallback (08139260, C in out/wip/pss-low-e, 50 halfwords): `buf` and `statusVal` live in frame
+  slots 96/100. Before pdu_InitString the original loads each once (`statusVal` into r2 first, `buf` into r0) and
+  stores `status` then `pdu`; ours loads one of them twice, whichever store comes second. Status-first stores give 172
+  halfwords, pdu-first 50. Field reads for the arguments, a local copy, a flag variable, `long`/`char *` types,
+  declaration moves, an inner-scope `statusVal` and `cmd.u.p.status` as the variable tried.
 - sPCtrl_Connect (08141828, 3612 bytes): not started.
 - PCtrl SysCall `*_Call` parked on scheduling (C in out/wip): SimServiceOpen_Call (081462fc, 2 halfwords; keep-alives
   for pInstData/pPhone fix allocation but block the `add #68,r14` delay-slot fill), PhoneConnected_Event (08146a58,
@@ -944,11 +926,6 @@ noted. Halfword and line counts are the size of the difference.
 - BssGap_BDMHCIEventCB (081b4d6c, C in out/wip/pss2): 66 halfwords, our error sibcall is cross-jumped into the
   `Resp(DEFAULT)` sibcall tail of case 2, where the original keeps three separate sibcall epilogues. An unsigned
   event type fixed the `cmp/hi`. Early returns, an if/else chain and a `void` error function tried.
-- rawlp_Init (080aeae8, C in out/wip/pss2): 17 halfwords, the original copies `h` to r2 before the NULL test and
-  stores `self` through that copy, computing the `name` address in r3. A `p = h` local in every placement, a `void *`
-  parameter, `strcpy(h->name, "")`, `memset` and other store orders tried. Sweeps over which of `h`/`p` each store and
-  the test read, and over four `ret`-variable layouts (352 variants), change nothing. A constant use `__asm__ ("" : :
-  "r" (1));` at the top gets 7 halfwords (out/wip/pss-low-c); the `h` copy to r2 before the test is still missing.
 - RcCtrl_EnumLookup (08102ae8, C in out/wip/pss2): 19+ halfwords, the original keeps `ret` in r0 and tests the loop as
   `(e->value != 0) & ret` (`negc`/`and`), ours normalizes `ret` or keeps it in r3. `int`/`_Bool`/`unsigned char`
   `ret`, `&&`/`&`, early returns and nested NULL tests tried. Repeated rounds of the scripted
@@ -975,17 +952,6 @@ noted. Halfword and line counts are the size of the difference.
 - Map16_Find (080ab768, C in out/wip/pss-mid, unfinished): binary search over (code, value) pairs; the original pushes
   an unused r8 and loops as a do-while. Repeated rounds of the scripted occupy/asm-use/constant-use search get 17
   halfwords (out/wip/pss-low-c).
-- sml_NextTransport (080b3a04, C in out/wip/pss-mid2): 23 halfwords, all at the end; the original fills the `bt.s`
-  slot before the `cfg->fail(cfg, r)` call with `mov r8,r5` from the fallthrough, ours leaves it empty. if/else
-  polarities, return types and an early return tried. Repeated rounds of the scripted occupy/asm-use/constant-use
-  search get 10 halfwords (out/wip/pss-low-c), but two of the blocks are constant uses that emit a `mov #1,r1` the
-  original lacks.
-- sVCardDyn_ParserInit (0809d4b4, C in out/wip/pss-mid2): one extra dead `mov r0,r2` before the void
-  `PDIParser_GetInterface` call in the original. Local `pdi` forms and passing the version through the field tried.
-  The dead move is a copy of the calloc result made in the else block whose use cprop puts back on r0. A `p` local
-  (chained, before or after the test) and `if ((vc->pdi = ...) == 0)` change nothing. Repeated rounds of the scripted
-  occupy/asm-use/constant-use search get 7 halfwords (out/wip/pss-low-c) with `"+r" (iface)` after GetInterface, which
-  stores `iface` back in the `bf` slot; the dead `mov r0,r2` is still missing.
 - BssGap_CallDeviceRemoveCB (081ae760, C in out/wip/pss-high2): matches only with `--param max-cse-path-length=20`.
   The original reuses the `g+0x27c` base for the final strcpy and message; ours recomputes it. A combined busy test,
   a nested else and an inverted strlen test tried.
@@ -1000,23 +966,12 @@ noted. Halfword and line counts are the size of the difference.
   crossjumped into the case-2/5 tail in ours, and the ERROR/CANCELED choice is a branch where the original
   duplicates the `addr` test in both arms. An unsigned `type`, a block-local buffer, reading `type` before
   `addr`, and two sprintf calls tried.
-- sml_Abort (080b3078, C in out/wip/pss-low-d, 35 of 98 halfwords): `ret = smlc_Abort()` directly, `ret =
-  smlc_Close()` (cse otherwise knows `ret` is 0 there, drops the `tgt == 1` zero and keeps `ret` live across the call
-  in r9) and a `void *` parameter copied to `struct sml *s` after `int ret = 2` give the original's r3 `ret` and
-  prologue. Left: the original puts `ret = 2` for `smlc_Abort() == 11` in its own block between case 2 and case 1
-  (`bt.s` there, `bra` back to the final test), ours inline with `bf`. A `goto` to a block placed there (merged back
-  inline), `default:` on it (the init then dies and `ret` takes r0), `else if` chains and an inline helper tried.
 - SMS_PhoneSMSPeekDetail_Call (080956cc) and SMS_PhoneSMSReadDetail_Call (08095990), PeekDetail's C in
   out/wip/pss-mid4: with `int *const pResult` and `struct SMSEntry *const pSMSEntry` the entry copy and registers
   match; 55 halfwords from the resp stores on: the original stores `resp.entry` through `r12 = r14 + 96` (`mov
   r14,r12; add #96,r12`), ours through the `r14 + 64` base of the req stores and sets r12 by `mov #96; add r14`.
   Statement and declaration orders, `long` fields, a BLKmode resp and `pSMSEntry` for the clears tried. Repeated
   rounds of the scripted occupy/asm-use/constant-use search get 53 halfwords (out/wip/pss-low-c).
-- ObjectAccessCore_OICmplx_NormalizeNumber (08079264, C in out/wip/pss-mid4): 3 halfwords, only the order of the
-  parameter copies at entry: the original copies `max` (r6) first, ours `src`, `dst`, `max`. `const` parameters, the
-  null-test shapes and all orders of the six local declarations tried. A `"+r"` or input-only asm on `max` at the top
-  and `max` pinned to r10 are 18-75 off. A scripted search of occupy, asm-use and constant-use blocks (r0-r13) finds
-  nothing. Draft in out/wip/pss-low-c.
 - prvObjectAccessCore_IntegrityCheck (08079c8c, C in out/wip/pss-mid4): 10 halfwords; the error path's
   `FreeResult(&err)` reuses the `&err` register only when the address comes from a `char **pErr = &err` local, and
   then `err` and `ncol` swap frame slots (0x200/0x204) and r10/r11. All orders of the five declarations and
@@ -1030,7 +985,7 @@ noted. Halfword and line counts are the size of the difference.
 - CSet_UTF8_To_UTF8hex (08106fd0, C in out/wip/pss-high4): 2 halfwords. The body is a static inline taking `&size`
   (the slot at r14). Its `in == 0` test comes out `cmp/pl` on the cse'd `movt` flag where the original tests that flag
   with `tst`/`bf`; `!in`, `in != 0` with `else`, `ret = 3` presets, other outer null-check orders and `char`/`void *`
-  parameters don't change it. CSet_UTF8hex_To_UTF8 (08106eb0, same file set) is further off: postreload's move2add
+  parameters don't change it, nor do `(in == 0) != 0`, an `unsigned long` cast, an `else` return or a non-inline body. CSet_UTF8hex_To_UTF8 (08106eb0, same file set) is further off: postreload's move2add
   turns the second nibble arm into `add #32` on the first arm's register. The outer test is `(in == 0) | (out == 0)`
   either way; `"+r"` on `in` or `out` at the top and split or reversed outer tests are further off. Draft in
   out/wip/pss-low-c. The `cmp/pl` is movsi_ie loading T from the flag register (cse replaced `(eq in 0)` by the movt
@@ -1102,13 +1057,6 @@ noted. Halfword and line counts are the size of the difference.
   use of `storage` at the end flips it (all else then matches), but a `"g"`/`"r"` asm use costs a reload. No `e`,
   declaration orders, a `switch`, `int` storage and sequential `if (ret == 1)` blocks tried. Repeated rounds of the
   scripted occupy/asm-use/constant-use search get 65 halfwords (out/wip/pss-low-c).
-- dproto_Parse (080afaf8, C in out/wip/pss-mid12, 28 halfwords): layout matches with `if (0) { fail: return -2; }`
-  after the `src == 0` block and locals copied from the parameters after the checks; `data`, `n` and `list` come out
-  r10/r11/r9 against the original's r9/r10/r11, and the original stores the `src == 0` zeros from a fresh `mov #0,r0`
-  (ours from `src`, or from `n` with `n = 0; *restLen = n;`, which is what fixes the size). Declaration and assignment
-  orders and `data = src` before the test tried. One block from a scripted search of occupy and asm-use blocks at
-  every statement gets 14 halfwords (out/wip/pss-low-b). Repeated rounds of the scripted occupy/asm-use/constant-use
-  search get 9 halfwords (out/wip/pss-low-c).
 - sml_Reset (080b2b84, C in out/wip/pss-mid13): the layout matches with the `strcmp` tests as `type != 0 &&
   bt_os_strcmp(...) == 0` macros; `ret` has to outrank `s` for r8 (ours 9 refs over 46 insns, 0.59, against `s` 0.81)
   and the original loads the state byte once and zero-extends it at each use. An initialised `ret`, `ret = 1`
@@ -1158,7 +1106,8 @@ noted. Halfword and line counts are the size of the difference.
   the case 8 `sub == 3` sibcall epilogue into the `smlt_Next` one (a `bra`), the original keeps both. A `switch
   (ev->sub)`, `if (r == 2) return`, int return types for the callees and different `obex` address forms tried. Two
   constant uses after the case 8 `sub == 3` call stop the cross-jump (7 halfwords, out/wip/pss-low-c) but also the
-  sibcall; any asm before the call, or a use of `t`, keeps the cross-jump.
+  sibcall; any asm before the call, or a use of `t`, keeps the cross-jump. `char`/`long long` callee returns, a
+  function-pointer local (loses the sibcall), a volatile pointer and an explicit `return` in the arm tried.
 - oppsrv_event (08210220, C in out/wip/pss-high14 with its `oppsrv.h`): the original keeps `ev` in r4 and copies p
   and ev to r11/r13 for case 7 (an inlined put helper) and to r5 for case 1; ours keeps ev in r8 for the whole
   function (p in r9), so most of it is a register shift. Inline helpers for cases 1 and 7, (p, ev) and (p, sub, ev)

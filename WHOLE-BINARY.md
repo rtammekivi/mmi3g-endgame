@@ -501,6 +501,36 @@ the old-SDK one (test-dev-nvram, ipc-test).
      to a call-saved register only after a field load and test (`mov.l @r4,r1; mov r4,r8; cmp/eq`) is a
      block-scoped pinned copy made before the test and used after it: `{ register struct smlp *s __asm__ ("r8")
      = h; if (h != h->self) return 3; MsgQ_DeInit(s->msgq); ... }` (smlp_Deinit, smlp_Close).
+     A field loaded into an argument register for a null test and copied to a call-saved register only in the
+     taken arm (`mov.l @r4,r4; tst r4,r4; ... mov r4,r9; mov.l @(44,r4),r4`) is a test temporary pinned to that
+     register and a block-local copy: `register struct L *t __asm__ ("r4"); if (pp == 0 || (t = *pp) == 0) ...
+     else { struct L *l = t; ... }` (DmlMgrDeviceList_Destroy).
+     A parameter copied to a scratch register before its null test and used as a store base after it (`mov r4,r2`
+     ... `mov.l r4,@r2`) is a pinned copy hidden by `__asm__ ("" : "+r" (p));`, which keeps cprop_hardreg from
+     putting the parameter back. Reload registers the original takes around it (`r3` for a field address) need the
+     copy still live there: put its store after theirs in the source and let sched2 move it up (rawlp_Init).
+     A dead copy in the original (`mov r0,r2` whose only use cprop_hardreg moved back to `r0`) is a pinned copy
+     kept alive by a non-volatile asm that ties its use to another value: `register struct P *q __asm__ ("r2") =
+     vc->pdi; __asm__ ("" : "=r" (v) : "r" (q), "0" (str));` with `q->version = v` and `v` as the call argument.
+     An input-only asm keeps the copy too, but is a barrier for sched2 and flushes cse's table, so constants and
+     a shared zero are loaded again after it (sVCardDyn_ParserInit).
+     A byte field address the original builds in another scratch register than ours (`mov r5,r2; add #21,r2`
+     against ours `add #21,r5`) is a pinned address local: `{ register signed char *pb __asm__ ("r2") =
+     &ev->ber; ber = *pb; }` (sPhone_AppendEvSignalQuality).
+     Three variables rotated through three call-saved registers often settle with one of them pinned
+     (`register struct dproto_node **list __asm__ ("r11");`): global allocation then hands out the rest in
+     the original's order (dproto_Parse, after a pinned `r0` zero for its early-exit stores).
+     A loop pointer the original keeps in a scratch register next to an address-taken copy (`mov r4,r1` at entry,
+     `mov.l @r14,r1` after each call, `mov.b @r1,r1` at the head) is a pinned local reloaded from the copy at the
+     end of the body: `register const char *q __asm__ ("r1") = s; while (*q) { f(&p); ...; q = p; }`; an
+     unpinned `q` with a `"+r"` asm gets the same code but schedules the copy earlier (StarRec_UTF8_strlen).
+     Entry copies of parameters to call-saved registers in another order than the parameters' (`mov r6,r10`
+     before `mov r4,r11`, `mov r5,r9`) follow the order the copies are emitted in: a parameter read after the
+     entry tests only through a local initialised at the top (`const char *s = src; register char *d __asm__ ("r9") = dst;`) is copied
+     there, after the copies of the parameters used directly (ObjectAccessCore_OICmplx_NormalizeNumber).
+   - A one-statement arm the original places out of line, after a later arm of the same `case` (`bt.s` to a
+     `bra back; mov #2,r3` block), is written after that arm: `if (ret != 0) { if (ret != 11) break; } else {
+     ...; break; } ret = 2; break;` (sml_Abort).
    - A frame local whose address goes to a callee and whose load ours schedules ahead of a pool constant takes an
      enum type (`enum VCardClass class_` with an enum pointer prototype): an enum has its own alias set, so the
      load loses its anti-dependents (sPhonebook_VCardNewPhoneookEntry_EvntCB). A frame store the original issues
@@ -519,6 +549,10 @@ the old-SDK one (test-dev-nvram, ipc-test).
      then go by declaration order. A store that the original keeps ahead of loads of the retyped local writes
      through a union with a `char` member (`cmd.max.p`). Script the type choices together with all declaration
      orders (the sPhone_*Callback family: result, resp, respId, count, lists).
+     The same goes for stores into a freshly allocated struct: a `0` field store sched2 issues later than the
+     original is a `long` field (sPhone_EditPhonebookEntryCallback's `fd4`). Fix the declaration order of the
+     zero-initialised locals first (one local moved at a time, then permutations of the same-typed ones), then
+     the retypes.
    - Two calls that differ in one argument, `if (c) rc = f(a, x); else rc = f(a, y); if (rc != 0)`, written as
      `if ((c ? f(a, x) : f(a, y)) != 0)` give the same code with fewer insns and refs, which can flip a global
      allocation tie between two pseudos (`buf` against an `inst + 124` base, BssIrmc_WT_CB_Read). At -Os global's
@@ -559,8 +593,9 @@ the old-SDK one (test-dev-nvram, ipc-test).
      (s));` after an early return gives `s` the refs to win its register from the other parameter
      (RcssMsgHandleEvent). Try all four forms (occupy with `"+r"`, occupy use only, bare use, bare `"+r"`) at
      every statement before reshaping the C. Repeat the search from the best variant (a second or third block
-     settles what one does not: sml_NextTransport 24, 11, 10), and add a bare use of a constant
-     (`__asm__ ("" : : "r" (0));`), which takes a scratch register for one insn (rawlp_Init 17 to 7).
+     settles what one does not), and add a bare use of a constant (`__asm__ ("" : : "r" (0));`), which takes a
+     scratch register for one insn. Blocks that only bring a diff down are often a sign of a wrong source shape:
+     sml_NextTransport and rawlp_Init came down this way and then matched with other forms and no blocks.
      Search the scratch registers `r0`-`r7` too when the diff is in short-lived values.
      A pinned variable that replaces a reload does not advance reload's round-robin, so the reload registers
      after it can shift (mediacopier_copy's `one`). The other way round, a call through a constant-initialised
@@ -582,6 +617,9 @@ the old-SDK one (test-dev-nvram, ipc-test).
      `&grc->data.sms[mem]`, not the `0` the draft passed (RcssMsgReceive_SmsGetStorageProp, 11 to 4; a `*(long *)&`
      store for the field sched2 issued late settled the rest). Check each call's argument registers before
      treating a diff as scheduling.
+     A conditional branch whose delay slot holds an argument copy that the fallthrough call repeats (`bt.s;
+     mov r8,r5` then `jsr @r1; mov r8,r5`) took it from the branch target: the call there passes that argument
+     too (sml_NextTransport's `sml_TransportEvent(s, r)`, where the draft had a one-argument prototype).
    - An -O2 value the original computes into a register of its own and copies (`sts macl,r1; mov r1,r5; mov
      r1,r4` for a `(long long)` operand, where ours computes into `r4`), and a return value it keeps outside `r0`
      until the end (`add #1,r1; shll2 r1; mov r1,r0`, freeing `r0` for an `and #2,r0` test), are pinned
