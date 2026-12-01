@@ -125,7 +125,10 @@ generated from the firmware file.
   GOT. A guard written `a && b` gives `negc`/`movt` into `tst`; an inline helper `&` gives `and #1`. Locks are
   a mutex word followed by a `short` count and a dead flag (`HGEGLRef`); objects found in two loops of one
   function hold their lock in separate (block-scope) locals, or the registers swap. A `return 0` reached from a
-  test of a value still in `r0` is one `&&`/`||` condition, not nested `if`s.
+  test of a value still in `r0` is one `&&`/`||` condition, not nested `if`s; a lookup whose `return 0` sits at
+  the end, after the unlock, is a guarded block `if (d != 0 && d->lock != 0) { ... } return 0;`. A result moved
+  through `fr1` (`lds`/`fsts`) is a pointer assigned in both arms of an `if`/`else`, one of them `0`. Two
+  equality tests or-ed with `movt` are inline `a == b` helpers; written out GCC folds them to a range check.
 - The OpenVG API from `0x295a8` (`vgpathquery.c`, `vgpaintapi.c`) and the colour and pixel format helpers
   (`vgformat.c`, `0x2a150`-`0x2a6ec`, ending in zero fill) use `vgi.h`: the context (`0x247a0`), the API lock
   (`0x24688`/`0x24714`), the error setter and the handle checks. Pixel formats are bitfield descriptors in an asm
@@ -210,6 +213,12 @@ generated from the firmware file.
 - `eglChooseConfig` (`0x1ecac`), `eglCreatePbufferSurface` (`0x1f194`), `eglCreateContext` (`0x1fd6c`),
   `eglMakeCurrent` (`0x207ec`) and `eglCreateImageSurfaceHG` (`0x21b50`): large attribute parsers and state
   switches, parked at first sight; their C is a stub.
+- `hgeglSurfaceRemove` (`0x22bd8`, 154 of 186): the original keeps the `0` it stores into `image` in `r11` across
+  the release call for `buffer`, and addresses the fields past 60 through a copy of `sf`; ours rematerialises
+  both. A draft.
+- `hgeglContextCreateNative` (`0x23170`, 88 of 122): the original reads the stacked `version` at each test and
+  sets the result to `0` before the switch; ours loads `version` once ahead of it. `switch` and `if`/`else` both
+  hoist it.
 - `vgiColorPack` (`0x2a6ec`, 11 of 182): the original keeps `c` in `r9` and `f` in `r8`, ours the other way round;
   locals at function or block scope, a copied `c`, a luminance inline and a quantize macro don't swap them.
 - `vgiStateRelease` (`0x2a8ac`, 65 of 104): the original copies the read surface into `r3` and decrements through a
