@@ -518,12 +518,12 @@ noted. Halfword and line counts are the size of the difference.
   but sched2 puts `op->arg` after the `cmp/eq #4` and loads the `bt_glob` base for `f20d8` after the branch instead of
   before it. 480 orders of the four stores and the mode select, `g->` vs `bt_glob.`, did not change it. A ternary,
   stores in both arms, `v = 3; if (mode == 4) v = 1;` and the inverted test are 10-47 off. C in
-  out/wip/pss-high-r4/bt_secModeSet.c is 4 off: a block-local `gg` pinned to r2 for the `f20d8` store loads the base
+  out/wip/pss-high-r5/bt_secModeSet.c is 4 off: a block-local `gg` pinned to r2 for the `f20d8` store loads the base
   before the branch, and `__asm__ ("" : "+r" (mode))` after `op->busy = 14` gives `mode` r8 and `cb` r9; only the
   `bt_hciTmrA`/`bt_glob` base loads still come before the `cmp/eq #4` (120 statement orders, a pinned r1 timer base
   34-36). A one-insn occupy/asm-use block (any local, r1-r10) after each statement, an r1 pin on the timer base,
   `bt_glob + 0x13c` for the timer (it lies inside `bt_glob`) and `v = mode == 4 ? 1 : 3` (9-10) leave it at 4 or
-  worse.
+  worse, and so does the block search over r0-r7 with constant uses and `"+r"`/use asms on each local.
 - bt_chSendMsc (081f45f8): the original keeps the frame length (1, or 8 with a parameter block) in r11, set in the
   `dl_pop` and `le16_put` delay slots, and only afterwards takes r11 for `&c->f51`; ours folds the length into
   constants and holds `&c->f51` in r11 from the start. The length as char/short/unsigned, set before or after the pop,
@@ -653,8 +653,11 @@ noted. Halfword and line counts are the size of the difference.
   `extra` don't fix it. Pinning `q` to r1 (`register struct dl *q __asm__ ("r1")`) fixes the `q`/`ret` swap (8 off);
   the store addresses then need `len`/`hlen` pointers pinned to r7/r3 and a pinned r1 zero to get the `add #-17` flags
   address, which leaves 13 off in sched2 order for every statement order. That draft is
-  out/wip/pss-high-r4/bt_l2pktGet_pinned.c, the r1-pinned `q` one out/wip/pss-high-r4/bt_l2pktGet.c. One occupy/asm-use block (any local, r1-r7) after each statement of the
-  unpinned draft, and all 120 orders of the stores, get no further than 8.
+  out/wip/pss-high-r5/bt_l2pktGet_pinned.c, the r1-pinned `q` one out/wip/pss-high-r5/bt_l2pktGet.c. One occupy/asm-use block (any local, r1-r7) after each statement of the
+  unpinned draft, and all 120 orders of the stores, get no further than 8. The cause is local-alloc: the original's
+  `u16` zero takes r1 and keeps r2 (the `extra` address) free, so reload's move2add derives `flags` from it; ours
+  gives the zero r2. Pointer locals for len/hlen/flags in all 72 declaration and store orders (15) and a block-local
+  zero (`int`/`unsigned short`/`unsigned`, unpinned or pinned to r1/r2/r3/r7) in all store orders (10) don't fix it.
 - sModem_Start_SysCallCB (08165154, C in out/wip): the original keeps `call` in r5 until GCFStruct_CreateRespHeader;
   ours moves it to r4 in the prologue. A `p = m` copy, `void *call`, declaration permutations, `char open`, a nested
   `if` and a static IsOpen helper don't fix it.
@@ -673,16 +676,22 @@ noted. Halfword and line counts are the size of the difference.
   match. The two number-parse loops differ: the original keeps an extra copy of the found pointer, loads s[7] before
   s[8] and adds a redundant `exts.b`; its sap_role block does `mov r0,r2; add #9,r2`. A static inline parse helper
   (`SapDrv_Response_inline.c.txt`) gets the load order but swaps `str` and the strstr pointer (r8/r9).
-- AC75_GetParam (0816813c, draft lost): 4 halfwords off with `-fno-optimize-sibling-calls` and strcpy declared
-  `char *`; case 4 loads the strcpy address first into r3 (`jsr @r3`), ours late into r0 with `add #4,r4` / `mov
-  r10,r5` swapped. Void/int/varargs/unprototyped callees, wide return types and a function pointer don't fix it.
-- AC75_AbortReq (081695ac, draft lost): 128 diff lines. The original zeroes r10 in the prologue and passes it as
-  callback and argument on the code != 10 and req2 paths, copies `d` into r10 on the busy path, and keeps the req3
-  tail (GetState in r10, zeros from r0) separate where ours merges req2/req3. Probably an inlined helper.
-- AC75_SetAudioParam (0816ac18, C in out/wip/pss-high-r4): 6 halfwords, the `d+0xfc` pointer setup against the
-  argument loads before `jsr GPhoneJob_GetState`. A void return with a sibcall Dispatch, all 5040 orders of the seven
-  locals (best `a, p, b, d, e, c, job`) and one occupy/asm-use block (r8-r13 on d/req/job/p/c/dd) after each
-  statement leave it at 6; the 2-argument sibling ResetAudioParam matches.
+- AC75_GetParam (0816813c, C in out/wip/pss-high-r5): 4 halfwords, the case-4 strcpy as in Psc_ReadParam: the
+  original is no sibcall and loads the strcpy address first into r3 (`jsr @r3`), ours into r0 after the arguments
+  (or a sibcall). `unsigned id` gives the `cmp/hi` tree; `-fno-optimize-sibling-calls`, void/int/varargs callees,
+  wide return types and function-pointer locals don't fix it.
+- AC75_AbortReq (081695ac, C in out/wip/pss-high-r5): Mds_AbortReq's shape with a third and fourth request (`cur2`
+  at 0x74, `cur3` at 0xbe4, per-channel jobs at 0xb9c + ch * 32) gets the USSD path exactly, but the original
+  zeroes r10 in the prologue (`fl`, set to `&d->fl` on the USSD path) and passes it as callback and argument on the
+  mode != 10 and `cur2` paths, which keeps them apart from the `cur3` copy (zeros from r0); ours merges `cur2` and
+  `cur3`. An inline helper per request, three written-out copies and `(void *)fl` arguments are 130-189 off.
+- AC75_SetAudioParam (0816ac18, C in out/wip/pss-high-r5): 6 halfwords, the `d+0xfc` pointer setup against the
+  argument loads before `jsr GPhoneJob_GetState`: the original loads `e`, then `c` and `d`, and fills the call's slot
+  with `mov r11,r4`; ours loads `c` last into the slot. A void return with a sibcall Dispatch, all 5040 orders of
+  the seven locals (best `a, p, b, d, e, c, job`), `long` for any subset of the arg fields, `c`/`dd` pinned to
+  r12/r13 in all orders with `c` before `dd`, an arg-struct pointer, a `cmd` local, early return, the `*p = 8`
+  store moved, and one occupy/asm-use block (r8-r13) after each statement leave it at 6; the 2-argument sibling
+  ResetAudioParam matches.
 - AC75_Dial (0816a03c, draft lost): 258/1020 off, structure decoded (0x2e4-byte frame buffer, dial-code switch,
   inlined debug helper at case 28, final status switch). The original keeps a zero variable in frame slot 0x2f0 and
   reloads it for several stores (ours folds it), branches separately on `d == 0 || code == 0`, and builds
@@ -703,17 +712,21 @@ noted. Halfword and line counts are the size of the difference.
   The Ext decoder keeps the byte in a QI register (`exts.b` for `< 0`/`== 27`, separate `extu.b` before `& 0x7f`);
   ours folds the extu (4 bytes short). The UCS2 decoder uses three inline helpers for the parameter copies, but
   in/out/len/max sit in other registers and the "80" null check is laid out inverted.
-- Psc_ReadParam (08180ad0, C in out/wip/pss-high-r4): 4 halfwords, only the case-4 strcpy address register/scheduling
+- Psc_ReadParam (08180ad0, C in out/wip/pss-high-r5): 4 halfwords, only the case-4 strcpy address register/scheduling
   (as AC75_GetParam). Case bodies in 4, 16, 20, 21, 22, 3, 9 order with direct `p->u.v` stores; a strcpy pointer
-  pinned to r3 with dst/src temps in any order is 2 off at best.
+  pinned to r3 with dst/src temps in any order is 2 off at best. Inline copy helpers (void or returning the
+  pointer), a `(char *)p + 4` destination and a `__typeof__(strcpy) *` local (function-wide or in the case) stay at 4.
 - SieHfp_UrcCpin (08189f54, C in out/wip): the `add #-8,r15` of the SMS-type-1 call sits at the branch site in the
   original (`bf L; add #-8,r15; bra X`), ours schedules it into the call block. `==`/`!=` swaps, a goto to a shared
   call and a `cmds` variable don't move it.
 - SieHfp_UrcSdbr (08189d14, C in out/wip): `default: e.type = 0` reuses the known-zero result of
   `GPhoneParse_Char(p, status, '(')` (one more spill slot, two delay slots change); the original loads a fresh
   `mov #0,r1`. Return types, casts, `> 0`, a saved result and an early `e.type = 0` don't fix it.
-- Psc_UrcPpbl (081855d4, draft lost): 16 halfwords, prologue order only: the original loads the memset address into
-  r9 before computing and spilling `slot = d+0x94`. Pointer temps for the buffer inits got it from 213 to 16.
+- Psc_UrcPpbl (081855d4, C in out/wip/pss-high-r5): 16 halfwords, prologue order only: the original loads the memset
+  address into r9 before computing and spilling `slot = d+0x94`, and stores the spill after the `cs[0]` byte. The
+  `slot` assignment at every position before the `(` parse (plain or through a block-local) is 16 or worse (after
+  `pcs[0] = ...` `slot` takes r10 and `pcs` spills), a `__typeof__(memset) *` local changes nothing, and one
+  occupy/asm-use block search (r0-r2, r8-r10) gets 14 (`Psc_UrcPpbl_occ.c`).
 - Psc_SendMsg (08186a24, draft lost): register allocation only (d/f/len/send/type in r13..r9 in the original, one
   off in ours). `ret`/`p` as plain spilled locals and a separate `send = 1; break;` per case got the structure.
 - Psc frame dispatcher 08185ec8 (2.2 KB), 08186c68, 08186d7c, 08186f6c, 081874d8 (Psc create): not attempted.
