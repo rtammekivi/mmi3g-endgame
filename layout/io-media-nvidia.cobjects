@@ -267,6 +267,7 @@
 08096380 src/io-media-nvidia/buf_desc_table.c
 08096720 src/io-media-nvidia/nv_iface_cast.cc
 080967a0 src/io-media-nvidia/nv_iface_instance.c
+08097940 src/io-media-nvidia/nedl_dtor.cc
 080983e0 src/io-media-nvidia/nedl_thread.cc
 080984c0 src/io-media-nvidia/nedl_post.c
 08098520 src/io-media-nvidia/nedl_send.cc .gcc_except_table=0837a910
