@@ -511,9 +511,6 @@ noted. Halfword and line counts are the size of the difference.
 - bt_hciCmdSubmit (081f10d8): with a single `ret` exit the original keeps `&hq[1]` in one register and adds 16/24 in
   each call's delay slot, then reloads the literal after `bt_hciReqConn`; ours CSEs `&hq[3]`/`&hq[4]` into
   callee-saved registers. It also compares `hciState` (with `extu.b`) against the `ret` register holding 1.
-- bt_scoLnkDown (081f2254): two spots. The original reloads `s->handle` for the flush call after the event stores
-  (ours reuses the earlier load: `&bt_glob.sco1` against `bt_glob.scoF44` is disambiguated by offset), and the final
-  `l->reg = 0` is `clrt; movt` (a comparison folded after reload), not `mov #0`.
 - bt_scoConnect (081f2428): control flow matches (the counting loop over `bt_scos[1]` must be an `int j` loop so
   loop.c peels it, `same = 1`, `other == 1 && same`); allocation does not: ours puts `s` in r0 and the return value in
   r1, `i`/`same`/`other` one register off.
@@ -549,9 +546,6 @@ noted. Halfword and line counts are the size of the difference.
 - bt_dlcAlloc (081f729c): the original keeps the `ret = 5` exit of the slot search out of line and computes the DLC
   list head late, just before the sorted insert, whose loop tests `q->next != h` before the priority compare. if/else
   orders, a `goto`, three loop shapes and an `h` variable versus direct `&mux[m - 1].lnk` left 43 lines.
-- bt_muxFree (081f7cc4): only register choice differs; the original gives `&bt_glob + m * 0x760` r9 and the flags
-  pointer r10, then reuses r9 for a copy of `m` in the DLC close loop, while ours swaps r9/r10. Loop index types, an
-  explicit `m` copy, a block scope and `!= 0` nesting kept 30 lines.
 - bt_muxTxNext (081f76a4): round-robin over the mux DLC list. A `while (!ready(m))` loop with a static inline
   readiness test (nested `?:`, `if (x) return 1; return 0;` for the credit check) gets the loop layout, but `m` lands
   in r11 instead of r10 and the original places the `txCnt--` block after the send-failure path; `!= 2` first was
