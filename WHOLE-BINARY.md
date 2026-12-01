@@ -5162,6 +5162,11 @@ and its choices say what the source was.
   first `new`), can come from a `throw()` inline accessor called before the loop: its exception-spec handler makes
   the pseudo there and leaves no code (`park/nv_ts_parser_set_program.cc`).
 
+- An SjLj result slot that the original fills with its error constant only after the field load the `if` tests
+  (`mov.l @(32,r3),r1; mov.l r2,@(44,r0)`), where ours stores it into the load's latency slot, had the field in alias
+  set 0: `union { int m_flushing; };` (or a virtual base) gives the load an anti-dependence on the slot store
+  (`au_event_post32.cc`).
+
 - An `int` or pointer moved through an FP register (`lds r0,fpul; fsts fpul,fr1`, back with `flds`/`sts`) is
   GCC 3.x's own register choice, not a float: a result assigned in both arms of an `if`/`else`, one arm `0`
   (`if (t == 0) r = 0; else r = t; return r;`), or a value kept across calls when the callee-saved registers
