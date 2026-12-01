@@ -217,7 +217,12 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   sync/result, r0 for arg[9], r2 again for arg[8]) and loads the last stack argument early; ours zeros from one r0.
   cmd before the zeros comes closest; store orders, a chained assignment, a `long long` zero and the stack arguments
   as a struct don't help.
-- `FUN_0809fba0` (NEDL worker), `FUN_0809b4a0` (NEDL capture): SjLj. Not tried.
+- `FUN_0809fba0` (NEDL worker): SjLj. Not tried.
+- `FUN_0809b4a0` (NEDL capture port alloc, `src/io-media-nvidia/park/nv_port_alloc.cc`, SjLj): flow, slots and the
+  `negc` mode argument (an inline `bool nv_pal()` in `nv_pal(std) ? 2 : 1`) match. Left: the surface fill colour is
+  built as `0xff108000 | 0x80` in the original (a `mov.w 0x80; or`); a local for `0x80` gives the `or` but
+  reorders the loop counter update, a folded constant keeps the loop; the `new nv_grab` block before the rate call
+  is scheduled differently (`self + 0x1fc` slot and the `mov #1` call-site register).
 - `FUN_080d0780` (creates a `CNvmEncodeAudio` with `new (std::nothrow)` in a `try`/`catch (int)`, then
   `cdvd_create` in a second one, `src/io-media-nvidia/park/nvm_encode_audio_create.cc`): 3 lines. `int r` declared
   first gives the frame, `__builtin_expect(r < 0, 1)` the layout and a `CNvmEncodeAudio *m_sink` the store order.
