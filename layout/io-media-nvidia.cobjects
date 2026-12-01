@@ -1741,6 +1741,7 @@
 08245c40 src/io-media-nvidia/nv_vb_pair_dtor.cc .gcc_except_table=0837eda0
 08245f00 src/io-media-nvidia/nv_vb_iface_dtor.cc
 08245fa0 src/io-media-nvidia/nv_vb_alloc_copy.cc .gcc_except_table=0837edb0
+08246aa0 src/io-media-nvidia/nv_file_handle_net_dtor.cc
 08247600 src/io-media-nvidia/nv_conn_call.cc
 082480c0 src/io-media-nvidia/nv_conn_raw.cc .gcc_except_table=0837ee6b
 082482c0 src/io-media-nvidia/nv_net_fetch.cc
