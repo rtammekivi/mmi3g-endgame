@@ -825,6 +825,7 @@
 0811cb80 src/io-media-nvidia/nv_asf_langs.cc
 0811d6a0 src/io-media-nvidia/nv_asf_obj_lists.cc
 0811e200 src/io-media-nvidia/nv_asf_data_obj.cc
+0811e9c0 src/io-media-nvidia/nv_asf_index_obj.cc
 0811fa20 src/io-media-nvidia/nv_asf_parser_io.cc
 0811fd80 src/io-media-nvidia/nv_asf_parser_bytes.cc
 0811ff40 src/io-media-nvidia/nv_asf_parser_dwords.cc
