@@ -388,6 +388,12 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
 - `FUN_080ebb60` (PS trick-play process, `src/io-media-nvidia/park/nv_ps_src_process.cc`): blocks match; the original
   keeps `r` in r0 into the shared fail block and returns through r1, ours copies to r2 and returns in r0. Member form,
   per-site Fail blocks and flags don't help.
+- `FUN_080ea5e0` (TS reopen, `park/nv_ts_restart.cc`: `NvPtr` handle, `nv_fs_get()->Open(arg, 0, 0, &h, x != 0)`,
+  then `FUN_0819bbe0(s + 0x94, h)`): the original frame is 80 bytes (result 48, `r` 64, `r < 0` flag 68, ? 72,
+  `x != 0` 76, computed before the `nv_fs_get` call) and 416 bytes long with two release-and-return exits, the
+  attach-fail one reusing the flag slot's zero for `h = 0`. Explicit returns with an inline `NV_FAILED` give 448
+  bytes (three exits) or 384 (two); a `bool b` local in any position, `if (r >= 0)` forms and a `bool` parameter
+  don't make the 72/76 slots.
 - NV TS source layout: 0x1d4 PCR-valid flag, 0x1d8 PCR (`long long`), 0x1c4/0x1c8 NvPtr output buffers (data +12, len
   +16, pts +20), err at 0x1e8. `nv_ts_src_probe.cc` needs `-fno-strict-aliasing` and an `unsigned long long` size
   for FUN_0819cd00.

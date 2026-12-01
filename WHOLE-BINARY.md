@@ -4597,6 +4597,11 @@ and its choices say what the source was.
 - A virtual-base constructor that resists hand-written vptr and VTT stores matches as the real hierarchy, with its
   destructors (`nvti_atapi_ctor.cc`). Declaring an inherited override (`AddRef`) before the destructor makes it the
   key function: the vtable, VTT, construction vtables and the base's linkonce destructors, LSDAs included, stay out.
+  Read the members off the landing pad, not the body: a POD-looking word that the pad tests, calls through one
+  vtable slot and then zeroes is a release-style smart pointer (`if (p) p->Release(); p = 0;`), and leaving it a
+  plain `int` makes the frame two slots short. A secondary vptr literal a few words low (the `this + 8` vptr
+  8 bytes before the firmware's) counts the primary vtable's slots: add overriders or new virtuals until it lands
+  (`demux_raw_ctor.cc`).
 - A `new (std::nothrow)` create whose allocation and result frame slots come out swapped takes the out parameter as
   the base interface (`INvAtapi **out`) and tests through it: `*out = new (std::nothrow) X; if (*out == 0) return E;`.
 - A template base constructed inline (`CNvWorkerThread<T, 32>` in a derived constructor) emits its vtable and
