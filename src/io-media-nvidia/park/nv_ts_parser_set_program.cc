@@ -11,7 +11,7 @@ struct CNvCrc {
 
 struct INvTsHandler {
     virtual void h0();
-    virtual int Release();
+    virtual void Release();
 };
 
 struct CNvTransportSectionFilter : INvTsHandler {
@@ -38,7 +38,7 @@ struct TsProgram {
 struct TsProgList {
     TsProgram *b, *e, *c;
     unsigned size() const { return e - b; }
-    TsProgram &operator[](unsigned i) { return b[i]; }
+    TsProgram &operator[](unsigned i) throw() { return b[i]; }
 };
 
 struct CNvTransportParser {
@@ -47,7 +47,7 @@ struct CNvTransportParser {
     virtual int Restart();
     virtual int Start();
     virtual int SetProgram(int number);
-    void ResetPids();
+    void ResetPids() throw();
     int x4;
     INvTsHandler **m_pids;
     int m_pid0c;

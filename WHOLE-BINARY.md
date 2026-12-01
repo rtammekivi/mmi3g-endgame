@@ -5099,6 +5099,21 @@ and its choices say what the source was.
   members; the same fields in a member struct value-initialized with `d()` get one register each. A complete-object
   constructor (C1) also stores the virtual base's own vptr, which needs that base's vtable bound by `.set`
   (`nv_netdir_ctor.cc`).
+- A constructor whose vptr store and member stores keep their source order around the parameter frame-slot loads
+  (each `mov.l @(48,r15)` behind the previous store), where ours hoists all the loads, belongs to a class with no
+  alias set: one member's class has a virtual base (`ok_to_generate_alias_set_for_type`), so every `this->` access
+  is alias set 0, while an inlined base destructor's stores through the base type keep theirs. The member's
+  typeinfo shows it (`__vmi_class_type_info`, base flags with bit 0 set) (`nv_spy_server_thread.cc`). The converse:
+  member stores that ours keeps ahead of the parameter loads, where the original loads first, had a type of another
+  alias set than the parameters (`long` members, `int` parameters) (`nv_cthread_ctor.cc`).
+- A call-site `#1` as `sett; movt` right after a member's inline destructor stored its vptr, in a landing pad or a
+  destructor: that destructor is `virtual`, and its inlined clone's folded delete-flag test leaves T set.
+- A loop in a constructor whose pointer starts at a member's address with fields at small positive offsets
+  (`p = this + 0xc4`, stores to `@(4,p)`, `@(8,p)`) was in that member's inline constructor: its `this` is a pseudo
+  of its own. Written in the outer constructor, the loop indexes from the outer `this`.
+- An SjLj exception-pointer slot that the original has below a loop counter, where ours makes it later (at the
+  first `new`), can come from a `throw()` inline accessor called before the loop: its exception-spec handler makes
+  the pseudo there and leaves no code (`park/nv_ts_parser_set_program.cc`).
 
 - An `int` or pointer moved through an FP register (`lds r0,fpul; fsts fpul,fr1`, back with `flds`/`sts`) is
   GCC 3.x's own register choice, not a float: a result assigned in both arms of an `if`/`else`, one arm `0`
