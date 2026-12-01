@@ -98,6 +98,11 @@ generated from the firmware file.
 - `textelement.c` (`0x1ace4`-`0x1b9a0`, `.rodata` `0x487dc`-`0x488dc`) is `HWGTextElement`. Its glyph
   reference loops are inline helpers taking the font, characters and count: their parameters get their own frame
   slots, which is how they show.
+- `texturemanager.c` (`0x1b9a0`-`0x1c298`, `.rodata` `0x488dc`-`0x489e4`) is the texture pool behind
+  `context->pool`: pools of equal cells sorted by cell area, pages of one texture each, and single textures outside
+  the pools. `hgPoolAlloc` returns `void *`: as `HWGTextureEntry *` `HWGFont_getPage` allocates its registers
+  differently. Running maxima are an inline `if (b > a) a = b; return a;`, the bytes per texel a multiplication by
+  `(format == 3 ? 1 : 4)`.
 
 ## Parked
 

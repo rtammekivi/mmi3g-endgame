@@ -30,7 +30,7 @@ extern int hgRef(void *owner, void *obj) __asm__("FUN_0001da18");
 extern int hgUnref(void *owner, void *obj) __asm__("FUN_0001da80");
 extern float hgByteToUnit(unsigned char b);
 
-extern void hgLog(int level, const char *msg) __asm__("FUN_0001d434");
+extern void hgLog(int level, const char *msg, ...) __asm__("FUN_0001d434");
 
 typedef union HGFloat {
     int i;

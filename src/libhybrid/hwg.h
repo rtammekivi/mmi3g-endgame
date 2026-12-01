@@ -161,10 +161,17 @@ typedef struct HWGGlyphCache {
 } HWGGlyphCache;
 
 extern void hgFontSetSize(void *face, int size) __asm__("FUN_00006f50");
-extern void *hgPoolAlloc(void *pool, int format, int w, int h) __asm__("FUN_0001c030");
-extern void hgPoolFree(void *pool, void *e) __asm__("FUN_0001c13c");
-extern void *hgPoolTexture(void *e) __asm__("FUN_0001bf64");
-extern void hgPoolOffset(void *e, int *x, int *y) __asm__("FUN_0001bfac");
+typedef struct HWGTextureManager HWGTextureManager;
+typedef struct HWGTextureEntry HWGTextureEntry;
+
+HWGTextureManager *hgPoolCreate(HWGContextImpl *c);
+void hgPoolDestroy(HWGTextureManager *m);
+void hgPoolPrintStats(HWGTextureManager *m);
+int hgPoolInit(HWGTextureManager *m, int format, int w, int h, int size, int maxPage);
+void *hgPoolAlloc(HWGTextureManager *m, int format, int w, int h);
+void hgPoolFree(HWGTextureManager *m, HWGTextureEntry *e);
+void *hgPoolTexture(HWGTextureEntry *e);
+void hgPoolOffset(HWGTextureEntry *e, int *x, int *y);
 
 void *HWGContextImpl_getPlatformImpl(HWGContextImpl *c);
 void *HWGFont_getPage(HWGFont *f, unsigned i);
