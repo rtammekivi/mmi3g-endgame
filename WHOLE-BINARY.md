@@ -4733,6 +4733,10 @@ and its choices say what the source was.
   whose LSDA stays in `.gcc_except_table`.
 - A field whose stores the original schedules apart from a same-typed store through a pointer parameter (`*out =
   i` versus `ent[i].used = 1`) had a different alias set: `long` instead of `int` frees the order (`nv_tab_alloc.cc`).
+  The reverse: a local scope object `{T *p; int a; int b;}` whose pointer the original stores after the two ints,
+  and whose destructor's load of `p` still moves above the int result store, takes the pointer as an `int` store in
+  the constructor body (`*(int *)&p = (int)v;`, `nv_cdda_close.cc`); `-fno-strict-aliasing` fixes the first and
+  breaks the second.
 - The link lays out `.gcc_except_table` in cobjects order. A function whose LSDA sits before LSDAs of functions
   earlier in `.text` (a linkonce emitted at the top of its unit) can't be its own object: its LSDA lands after
   theirs, the asm copy at its address stays, and the data grows.
