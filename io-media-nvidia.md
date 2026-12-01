@@ -500,8 +500,8 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   permuted. The unit's linkonce tail (0x81126c0-0x8112d80: render manager tcf, inline dtors, `-4` thunks, the
   `CNvQueue<NvVideoIpcPacket>` ctor/dtor and `CNvWorkerThread<NvVideoIpcPacket, 32>` D1/D0) matches as plain C
   functions plus templates (`nv_render_mgr_thunks.cc`, `nv_video_ipc_queue.cc`, `nv_video_ipc_dtors.cc`). Still
-  asm: `CNvVideoIpcThread` (`CNvWorkerThread` at +4, private) C2/C1 0x810f420/0x810fa40 and D2/D1/D0 from
-  0x8110060 (members at 0x94-0x1e0 inlined).
+  asm: `CNvVideoIpcThread` (`CNvWorkerThread` at +4, private) C2/C1 0x810f420/0x810fa40; its D2/D1/D0
+  (`nv_video_ipc_thread_dtor.cc`) give the class layout.
 - CNvAsfParser (`nv_asf_parser*.cc`, `nv_asf_type_data.cc`): stream +0, state +4, pos +8, callback +16/+20, buf/size
   +24/+28, cur +36, data start +64, packet flags/min/max 0x108-0x110. GUIDs are `d_082b1ea3 + 1 + 16 * i`; two compares
   against neighbouring GUIDs need separate `.set` symbols or GCC shares one base. Parked in
@@ -732,11 +732,6 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   `0x54c` offset before `0x4fc` and stores both raw offsets (`0x4fc`, `0xbc`) to the stack slots it later fills
   with `s + offset`; all 120 orders of the five head statements, an inline `FpsBc::set` and plain `s->` accesses
   don't give that, nor does a member function `FpsSpu::set_out`.
-- `FUN_080b3d40` (`CNvAvSyncBase` posts an `ev32` into `m_q32`, `park/au_event_post32.cc`): one store. The
-  original stores the `0x80000013` result into its frame slot after loading `m_flushing`; ours stores it before
-  the `add #64`. Early returns give the right slot order (the result pseudo first); a result variable,
-  `if`/`else`, `goto`, a `volatile` flag, `__builtin_expect` and a member function don't move the store. The
-  sibling `FUN_080b3860` (posts with `d[0] = 1`, returns 0) has the same store order and likely the same fix.
 
 ## NVIDIA DSP decoder and mixer classes (0x81439c0 on)
 
@@ -1726,7 +1721,7 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   posts Start/SetRate/Stop as commands to a clock thread (`au_cmd_post.c`, `au_cmd_send.cc`); the thread loop
   `FUN_080b2d20` runs them through `FUN_080b3360`, fires the queued events and calls every listener's slot 3 with
   `Time()` every 22500 ticks. The base class is `CNvAvSyncBase` (`au_clock_class.h`, its C2/C1 in
-  `au_clock_ctor.cc`); still asm: its destructors (0x80b1840..0x80b24c0) and the derived ctor/dtor.
+  `au_clock_ctor.cc`, D2/D1/D0 in `au_clock_dtor.cc`); still asm: the derived ctor/dtor.
 - Parked in `park/`: `nv_rm_reg_read.cc` (0x8227b20: scratch registers; the zero for `r.value` is a reload register renamed to r2,
   the original's r1 means it came out of reload elsewhere; callee return types, store order, an initializer list, temporaries and test forms don't help), `nv_minirm_gpio_set.cc` (0x82288a0:
   trace-guard load before the stack struct stores). `CNvI2C` and `CNvGPIO` (`INvX : INvRefCount` plus
