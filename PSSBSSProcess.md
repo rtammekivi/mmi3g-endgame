@@ -377,7 +377,8 @@ noted. Halfword and line counts are the size of the difference.
   CradleSelfTestCallback.
 - sPhone_AppendEvSignalQuality (08137278, 24 halfwords): the original copies `ev` (r5) to r2 and adds 20 and 21 to two
   copies for the rssi and ber loads; ours reuses r5 for +21. rssi/ber locals as signed char, char or int, a `sq[2]`
-  array, load order and cse/scheduling flags tried.
+  array, load order and cse/scheduling flags tried. One block from a scripted search of occupy and asm-use blocks at
+  every statement gets 5 halfwords (out/wip/pss-low-b); a second round finds nothing.
 - sPCtrl_GetInstanceNames (0813f394, C in out/wip): far off; the original spills the two stack arguments into frame
   slots (frame 228 vs 220) and swaps err/context in r12/r10. Logic is complete.
 - PhoneCtrl_Init (0813f644, ~3.1 KB): not started.
@@ -808,7 +809,8 @@ noted. Halfword and line counts are the size of the difference.
   r11 (ours swaps them) and zeroes the four stack locals in the order resp, remote, instance, mode. All 720
   declaration orders and explicit init statements leave it; its sibling at 08102e7c matched first try. Its twin
   sRcCtrl_SysCallSwitchAudioCallback matched with the same C (resp field typed apart from msgMgr, `remote` declared
-  second); here those fix the scheduling but not the swap.
+  second); here those fix the scheduling but not the swap. One block from a scripted search of occupy and asm-use
+  blocks at every statement gets 5 halfwords (out/wip/pss-low-b); a second round finds nothing.
 - sppch_init (081e81ac, C in out/wip/pss-high10 with its sppch.h diff): 166/266, structure right (`ret = 11; goto
   out`, a shared `fail: ret = 1`, `dl_init` inline, an `rf` pointer for the two zeroed words). Left is the channel
   loop's allocation: ours keeps `&sppch` in a callee-saved register that cse shares with the code after the loop,
