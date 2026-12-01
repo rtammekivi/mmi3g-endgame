@@ -27,6 +27,7 @@ int MsgQ_Init(struct MsgQ *q, unsigned count, unsigned size, void *buf) __asm__(
 int MsgQ_DeInit(struct MsgQ *q) __asm__("FUN_081594e0");
 int MsgQ_Put(struct MsgQ *q, const void *msg) __asm__("FUN_08159514");
 int MsgQ_Get(struct MsgQ *q, void *msg) __asm__("FUN_081595b4");
+int MsgQ_Peek(struct MsgQ *q, unsigned idx, void **msg) __asm__("FUN_08159640");
 
 int MsgQ_Init(struct MsgQ *q, unsigned count, unsigned size, void *buf)
 {
@@ -93,6 +94,31 @@ int MsgQ_Get(struct MsgQ *q, void *msg)
                 StarRec_PAL_memcpy(msg, q->buf + q->head * q->size, q->size);
             q->head = (q->head + 1) % q->count;
             ret = q->used--;
+        }
+        Lock_Signal(&q->lock);
+    }
+    return ret;
+}
+
+int MsgQ_Peek(struct MsgQ *q, unsigned idx, void **msg)
+{
+    int ret = 0;
+    unsigned pos;
+
+    if (q == 0 || q != q->self)
+        ret = -9999;
+    else {
+        Lock_Wait(&q->lock);
+        if (idx >= q->used) {
+            *msg = 0;
+            ret = -9997;
+        } else {
+            register unsigned s __asm__ ("r7") = q->head + idx;
+            register unsigned n __asm__ ("r2") = q->count;
+
+            pos = s % n;
+            if (msg != 0)
+                *msg = q->buf + pos * q->size;
         }
         Lock_Signal(&q->lock);
     }

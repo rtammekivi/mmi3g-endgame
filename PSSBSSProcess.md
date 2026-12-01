@@ -233,10 +233,6 @@ noted. Halfword and line counts are the size of the difference.
   if-conversion hoists it to the top and spills `device`; `return 2` avoids that but `ret` still loses r8 (61 of 142
   halfwords). `ret` initialised or not, merged parameter tests and `= {0}` tried. Repeated rounds of the scripted
   occupy/asm-use/constant-use search get 49 halfwords (out/wip/pss-low-c).
-- nulldrv object (080aeaa4-080aebc6, C in out/wip/nulldrv.c): GetOps and the five Deinit..Abort functions match;
-  Init (080aeae8, 17 halfwords) copies `d` to r2 before the null test and stores `self` through r2, the same copy as
-  sOA_Ready_Event. A `p = d` local, a `&d->self` pointer, `if (p == 0)`, a `ret` variable and `p->self = p` all fold
-  the copy away.
 - DA_vcExport_Encode_strcatFold (080be48c, 80 halfwords): appends src to dst, inserting "\r\n " every 75 characters. The
   original keeps `ret` and the character count in frame slots reloaded on every use (volatile-like), saves r9/r10
   without using them, and gives the two `ret = 1` arms separate registers (r1, r0); volatile locals reproduce the frame
@@ -386,8 +382,6 @@ noted. Halfword and line counts are the size of the difference.
   between r0 and r1 where the original uses r0 throughout, which also stops its crossjumping.
 - Not started: 0814f688 (4956 bytes), sNetAccess_ProcessThread (08151344, 1768 bytes), 08151cb4 (~10 KB).
 - GPhoneSrv_SyncLines (0815bbd8, ~1512 bytes): not started.
-- MsgQ_Peek (08159640, C in out/wip): 11 halfwords of register numbering in `(head + idx) % count` (original r3 divide
-  address, r7 sum, r2 count).
 - SmsPdu_EncodeDeliver (08159848) and SmsPdu_InitString (08159bcc, first draft), C in out/wip: the original keeps
   copies of the PDU index (`mov r3,r2`) before storing `idx[4]`/`addrIdx` and adds `(len + 1) >> 1` to the saved
   index; GCC folds ours into constant offsets on one pseudo.
@@ -559,9 +553,6 @@ noted. Halfword and line counts are the size of the difference.
 - sdp_reqValid (081fa680): first draft at 212 lines. `p`/`len` sit in r10/r11 (ours swaps them), the failure exits
   share one `bra; mov #0,r0` block, and the original stores the attribute byte count into the same stack slot as the
   data-element header length.
-- The enum lookup copy at 08102a88/08102ae8 (wrappers in GcfEnum.c): enumtab_fromStr/toStr (081fb798/081fb7f8)
-  matched with nested `if (s != 0) { if (out != 0) { if (t != 0) {` checks around the indexed `while (t[i].name != 0 &&
-  ret == 1)` loop and `v == t[i].val`; the copy is the same code.
 - MediaCtrl_RegisterCallbacks (081fba90): 12 lines. The original reloads `cb->msg` from the table for the
   `CDispatcher_AddCallMsgListener` argument after the stack-argument stores; ours reuses the register loaded for the
   `while (cb->msg != 0 && !fail)` test. Index access, a const table, other field types, `for`, loop test orders and an
