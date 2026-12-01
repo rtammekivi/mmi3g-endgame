@@ -850,12 +850,13 @@ noted. Halfword and line counts are the size of the difference.
   the final GPhoneSrv_Dispatch call, and jumps from the mode-1 path to the shared `tst r0,r0`; an `rc` result with
   an early return or an `if (rc) ... else if (Start)` tail is 92-94 off. The `num[81] = ""` initialiser is the
   unit's `.rodata` at 0835ab94 (81 bytes).
-- GPhoneSms_ParseRead (081a6f0c, C in out/wip/pss-high-r3): 46 halfwords, only `b` and the GPhoneParse_UInt
-  address swapped (r10/r12). The entry is 0x128 bytes with `length` at 0x124 (the `mov.w` offset), and the second
-  branch tests `GPhoneParse_UInt(...) != 0` first with `ok = 1` in the else.
-- GPhoneSms_DeleteStep (081a75a8, C in out/wip): the original keeps a zero in r11 from the prologue for `s->f2b4 = 0`
-  and spills `status` to the frame; ours merges the zero into `status` (known zero there) and keeps it in r11. The
-  same class as GPhoneCpin_Start; a zero local doesn't help.
+- GPhoneSms_ParseRead (081a6f0c, C in out/wip/pss-high-r3): 6 halfwords, `b` and the GPhoneParse_UInt address
+  swapped (r10/r12) around the second branch. The entry is 0x128 bytes with `length` at 0x124 (the `mov.w` offset),
+  the second branch tests `GPhoneParse_UInt(...) != 0` first with `ok = 1` in the else, and two occ.py passes added
+  a `"+r"` on `ok` and an occupy block on `status`.
+- GPhoneSms_DeleteStep (081a75a8, C in out/wip/pss-high-r3, 68 halfwords after two occ.py passes): the original
+  keeps a zero in r11 from the prologue for `s->f2b4 = 0` and spills `status` to the frame; ours merges the zero
+  into `status` (known zero there) and keeps it in r11. Same class as GPhoneCpin_Start; a zero local doesn't help.
 - GPhoneSms request handlers (081a7a18-081a8690): start with the same prologue zero as `GPhoneSms_Delete.c`; not
   started.
 - BssGap_CallLinkPolicySetCB (081acb20, 12 halfwords, C in out/wip/BssGap_LinkPolicySet.c): only the schedule
@@ -1105,11 +1106,12 @@ noted. Halfword and line counts are the size of the difference.
   spills `list`, keeps the word end as an `int` offset (`mov r14,r10; add r12,r10` per reset) and gives `p` r10,
   `q` r11. An `int` end spills the offset instead of `list`; a `char *` end spills `list` but swaps `p`/`q`. `||` vs
   separate null checks, declaration orders and `ret &=` tried.
-- callA2dpAcceptCb (081cb53c, C in out/wip/pss-high12, 15 halfwords): callA2dpRejectCb's code with type 0 and the
-  callA2dpConnectCb error tail (handle, codecType, feature, output appends); only `fail` and `ret` swap r11/r12 (the
-  original allocates `fail` first). Declaration orders, `int fail;`, `unsigned char`/`unsigned` flags, the msg/fail
-  store order, `fail == 1 && resp` and empty asm uses of `fail`/`ret` tried. Pinning `fail`/`ret` to r12/r11 is
-  113-138 off; an occupy block on r12 (alone or with `"+r" (ret)`) at every statement stays at 15.
+- callA2dpAcceptCb (081cb53c, C in out/wip/pss-high-r3, 4 halfwords): callA2dpRejectCb's code with type 0 and the
+  callA2dpConnectCb error tail (handle, codecType, feature, output appends). Two passes of occ.py (one occupy/asm-use
+  block after each statement) brought it from 15; left: two zero-initialiser stores at the top (`@(24)`/`@(36)`)
+  come from r12/r12 in the original, r13/r12 in ours, and one `mov #1,r11` is scheduled after the `@r8` load.
+  Declaration orders, `int fail;`, `unsigned char`/`unsigned` flags, the msg/fail store order, `fail == 1 && resp`
+  and pinning `fail`/`ret` (113-138) tried.
 - sdap_write (081dedc0, C and sdap.h diff in out/wip/pss-high12): the body matches up to registers; the original
   keeps two copies of `arg`, one in r9 for the switch cases and one spilled (stored after `slot`) that only the
   shared `sdap_poll(..., arg->addr)` block reads. Ours coalesces them into one register and spills only `slot`.
