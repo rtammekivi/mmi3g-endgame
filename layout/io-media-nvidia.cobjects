@@ -1112,6 +1112,7 @@
 081638e0 src/io-media-nvidia/nv_threading_qnx.cc
 08163d40 src/io-media-nvidia/nv_sem_create.cc
 08163de0 src/io-media-nvidia/nv_threading_sem.cc
+081640e0 src/io-media-nvidia/nv_timer_create.cc
 081641c0 src/io-media-nvidia/nv_threading_thread.cc
 08164560 src/io-media-nvidia/nv_thread_join.cc
 08164860 src/io-media-nvidia/nv_thread_tree.cc
