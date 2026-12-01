@@ -141,7 +141,7 @@ cobjects. "N/M off" counts differing halfwords of the function's M.
 
 ### mss, fs, browse, explore
 
-- folder_trim (FUN_08171dc0, 122/3120 halfwords off, `src/mme-becker/near/folder_trim.c`, own TU with
+- folder_trim (FUN_08171dc0, 76/3120 halfwords off, `src/mme-becker/near/folder_trim.c`, own TU with
   `.rodata=08201020` and a cobjects line before 08173620; `bfs_trim_folder` in `mss_bfsrecurse_folder_trim.c` calls
   it): everything up to the "unchanged" log matches (signed `i`/`count`, `fdone = 0;` etc. one per line,
   `nfiles != fmatched` in the file loop but `pmatched != npl` and `dmatched != ndirs`), including `size =
@@ -156,6 +156,8 @@ cobjects. "N/M off" counts differing halfwords of the function's M.
   `4000` as a variable in the `sync_priority_folder` calls is 142 off.
   Pinning the log's `path` argument to r3 and the flag test's `c` to r6 (statement-expression register
   variables) gives those loads the original's registers (118 off), but the reloads after them still differ.
+  An empty `__asm__("");` at the top of the do-loop body after `off = 0;` (found by script) gives 76 off; the first
+  difference is then at +0x1640, the reloads around the third `args[2]` call. A second search found nothing more.
 - mss_bfs_sync_pass2 (FUN_0816f400, `src/mme-becker/near/mss_bfs_sync_pass2.c`, own TU with `.rodata=082000e8`): a priority
   folder check plus `while (!done)` file loop, then a `do { } while (n == 0x400)` subfolder loop. `uint64_t limit =
   option_sync_buffer;` declared after `done` and before `rc` gives the original's init order. Left: c is in r13, the
@@ -183,7 +185,7 @@ cobjects. "N/M off" counts differing halfwords of the function's M.
 
 ### mmpl, ms, pathmonitor, sync
 
-- pathmonitor_check_change (FUN_0819c240, 313/1248 off, `src/mme-becker/near/pathmonitor_check_change.c`, the whole TU
+- pathmonitor_check_change (FUN_0819c240, 199/1248 off, `src/mme-becker/near/pathmonitor_check_change.c`, the whole TU
   from 0819c240; the three functions after it are the committed `pathmonitor.c`): `err = errno; if (errno == EIO &&
   ...)` and the nested fstat-error path fixed the layout. Left: loop.c hoists the constant 4 of `verbose > 4` out
   of the main loop and reload rematerializes it at each site, which shifts the reload registers after it. The
@@ -194,6 +196,9 @@ cobjects. "N/M off" counts differing halfwords of the function's M.
   `MME_VLOG` at any subset of sites, the 520 test nested, in `while (...) { ...; break; }` or in its own
   `do { } while (0)`, `rc = f()` on the calls (the copies are gone before loop.c runs), an inner `for (;;)` that
   breaks on the fstat failure, `>= 5`, `4 < verbose`, a cast and an `int lvl` local all leave it hoisted. The 520 test as its own `if (verbose > k)` with `int k = 4; __asm__("" : "+r"(k));` loads the 4 locally (268 off) but keeps a second copy of the error block that the original crossjumps, so the tail is 32 bytes longer.
+  The draft occupies r1 (empty-asm register variable) at the top of the `if (fd != -1)` block after the reopen,
+  which takes 114 off (199); the `verbose > 4` reload registers at the start stay one step off. A second search
+  found nothing more, and an empty `__asm__("")` there does not do it.
 - mediacopier_copy (FUN_081c0900, 7/1232 off, `src/mme-becker/near/mediacopier_copy.c`): the last function of the
   `mediacopier.c` unit. Left: `case 5: done = 1;` stores through reload registers `mov #1,r1; mov.w 0x1050,r0;
   mov.l r1,@(r0,r14)` in the original, ours `mov #1,r0` with `r3 = r14 + 0x103c` and `@(20,r3)`, one insn longer;
@@ -222,7 +227,9 @@ cobjects. "N/M off" counts differing halfwords of the function's M.
   it `cmp/pl`), 7/1232 off: left is the reload round robin after the loop, the `dst` stack argument of
   `mediacopier_delete_incomplete` loaded into r1 against the original's r3 and the two loads after it. Pinning that
   argument to r3 (statement or statement expression in the call) moves its load ahead of the stack adjustment and
-  splits the address (52 off).
+  splits the address (52 off), also with an `"+r"` asm on the pin (53 off). The three loads after the loop
+  (r3, r2, r0 in the original) are two round-robin steps behind: the pins `one` and `d` replace the two reloads
+  that stepped it. Occupying r1 and r2 across the call does not move reload's choice (216 off).
 - mediacopier (081c26c0, 1943/3056 off, `src/mme-becker/near/mediacopier_loop.c`): the copy-queue thread, to be appended
   to `mediacopier_thread.c` after `_get_dest_fid`. A first full draft from the decompile; the control flow and
   calls are in place but not yet ordered like the original. Known: the frame is 0x53e4 (ours 4 bytes more), the
