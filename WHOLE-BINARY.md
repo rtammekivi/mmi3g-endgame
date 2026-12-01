@@ -493,6 +493,17 @@ the old-SDK one (test-dev-nvram, ipc-test).
      (`({ int r_ = f(...); __asm__ ("" : : "r" (buf)); r_; })`, BssPbap_WT_CB_Read's `p`). Pinning `p` itself
      reshapes its `if`/`else` pick. A pinned `zero` local also takes every zero store the original makes from
      its register; a plain `= 0` there becomes a store of the r0 just tested (BssHfp_WT_CB_Reject).
+   - A variable known to be 0 that is stored on a path entered by testing a call result (`if (f(x) != 0) {...}
+     d->dialing = st;`) is replaced by cse with the tested result's register, which drops the variable's `= 0`
+     and two refs, enough to lose a global allocation tie (the original keeps `st` in r13 and spills `req`).
+     `__asm__ ("" : "+r" (st));` after the first call hides the 0. Other ties from the same function family: a
+     short-range pin of a value used by only the first compares (`register char *code __asm__ ("r9") = number + 5`)
+     gives a long-lived `d` the register the original has; a constant reused after a call (`sizeof msg` as an
+     address offset and a length) is a pin assigned right after that call (Iphone_Dial, Mot_Dial).
+   - A load the original issues after stores that ours moves ahead of them (a callee's argument load after a
+     two-word struct copy, a parameter's field load after the parameter's spill store) reads or writes through a
+     union with a `char` member: alias set 0 makes the load depend on the stores (Iphone_Dial's `dbg` copy and
+     `req->arg`).
    - A zero store to a `void *` field that the next call's `void *` argument load may alias gives the store's
      index constant (`mov.w 0xd8,r0`) a dependent, and it wins the tie against the call address; a `char *`
      message field drops the dependence and the address load goes first (BssBths_WT_CB_Read's `msg->data`).

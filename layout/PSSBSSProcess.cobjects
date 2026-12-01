@@ -2702,6 +2702,7 @@
 0816fd3c src/PSSBSSProcess/Hfp_AbortReq.c
 0816fe04 src/PSSBSSProcess/Hfp_StartCallReq.c
 0816fe38 src/PSSBSSProcess/Hfp_SendAt.c
+0816fec4 src/PSSBSSProcess/Hfp_Dial.c
 081704b4 src/PSSBSSProcess/Hfp_SendDtmf.c
 081704d0 src/PSSBSSProcess/Hfp_IndRefresh.c
 08170504 src/PSSBSSProcess/Hfp_PbRead.c
@@ -2798,6 +2799,7 @@
 08174794 src/PSSBSSProcess/N3230_AbortReq.c
 0817485c src/PSSBSSProcess/N3230_StartCallReq.c
 08174890 src/PSSBSSProcess/N3230_SendAt.c
+0817491c src/PSSBSSProcess/N3230_Dial.c
 08174ee8 src/PSSBSSProcess/N3230_SendDtmf.c
 08174f04 src/PSSBSSProcess/N3230_IndRefresh.c
 08174f48 src/PSSBSSProcess/N3230_PbRead.c
@@ -2849,6 +2851,7 @@
 08176cd0 src/PSSBSSProcess/N6310_AbortReq.c
 08176d98 src/PSSBSSProcess/N6310_StartCallReq.c
 08176dcc src/PSSBSSProcess/N6310_SendAt.c
+08176e58 src/PSSBSSProcess/N6310_Dial.c
 08177448 src/PSSBSSProcess/N6310_SendDtmf.c
 08177464 src/PSSBSSProcess/N6310_IndRefresh.c
 08177498 src/PSSBSSProcess/N6310_PbRead.c
@@ -3012,6 +3015,7 @@
 0817dff8 src/PSSBSSProcess/GsmSia_GetOwnNumber.c
 0817e02c src/PSSBSSProcess/GsmSia_StartCallReq.c
 0817e060 src/PSSBSSProcess/GsmSia_SendAt.c
+0817e0ec src/PSSBSSProcess/GsmSia_Dial.c
 0817e690 src/PSSBSSProcess/GsmSia_SendDtmf.c
 0817e6ac src/PSSBSSProcess/GsmSia_IndRefresh.c
 0817e6f0 src/PSSBSSProcess/GsmSia_PbRead.c
@@ -3204,6 +3208,7 @@
 08188a68 src/PSSBSSProcess/SieHfp_SdbrDone.c
 08188cb8 src/PSSBSSProcess/SieHfp_StartCallReq.c
 08188cec src/PSSBSSProcess/SieHfp_SendAt.c
+08188d78 src/PSSBSSProcess/SieHfp_Dial.c
 08189344 src/PSSBSSProcess/SieHfp_SendDtmf.c
 08189360 src/PSSBSSProcess/SieHfp_IndRefresh.c
 08189394 src/PSSBSSProcess/SieHfp_PbRead.c
@@ -3279,6 +3284,7 @@
 0818bc9c src/PSSBSSProcess/Hfp15_AbortReq.c
 0818bd64 src/PSSBSSProcess/Hfp15_StartCallReq.c
 0818bd98 src/PSSBSSProcess/Hfp15_SendAt.c
+0818be24 src/PSSBSSProcess/Hfp15_Dial.c
 0818c3f0 src/PSSBSSProcess/Hfp15_SendDtmf.c
 0818c40c src/PSSBSSProcess/Hfp15_IndRefresh.c
 0818c450 src/PSSBSSProcess/Hfp15_PbRead.c
@@ -3354,6 +3360,7 @@
 0818e9f0 src/PSSBSSProcess/MotV3Hfp_AbortReq.c
 0818eab8 src/PSSBSSProcess/MotV3Hfp_StartCallReq.c
 0818eaec src/PSSBSSProcess/MotV3Hfp_SendAt.c
+0818eb78 src/PSSBSSProcess/MotV3Hfp_Dial.c
 0818f168 src/PSSBSSProcess/MotV3Hfp_SendDtmf.c
 0818f184 src/PSSBSSProcess/MotV3Hfp_IndRefresh.c
 0818f1b8 src/PSSBSSProcess/MotV3Hfp_PbRead.c
@@ -3408,6 +3415,7 @@
 08190f90 src/PSSBSSProcess/Mot_AbortReq.c
 08191058 src/PSSBSSProcess/Mot_StartCallReq.c
 0819108c src/PSSBSSProcess/Mot_SendAt.c
+08191118 src/PSSBSSProcess/Mot_Dial.c
 081916e4 src/PSSBSSProcess/Mot_SendDtmf.c
 08191700 src/PSSBSSProcess/Mot_IndRefresh.c
 08191744 src/PSSBSSProcess/Mot_PbRead.c
@@ -3643,6 +3651,7 @@
 0819cc48 src/PSSBSSProcess/AppleIphone_GetOwnNumber.c
 0819cc7c src/PSSBSSProcess/AppleIphone_StartCallReq.c
 0819ccb0 src/PSSBSSProcess/AppleIphone_SendAt.c
+0819cd3c src/PSSBSSProcess/AppleIphone_Dial.c
 0819d304 src/PSSBSSProcess/AppleIphone_SendDtmf.c
 0819d320 src/PSSBSSProcess/AppleIphone_IndRefresh.c
 0819d364 src/PSSBSSProcess/AppleIphone_PbRead.c

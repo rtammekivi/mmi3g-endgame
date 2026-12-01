@@ -822,13 +822,9 @@ noted. Halfword and line counts are the size of the difference.
   order are off. `req->code` must be unsigned.
 - GsmSia_Create (0817fca4, C in out/wip): keeps the constant 12 in r12. The other drivers' Create matched once the
   `this` parameter was copied into a local (`struct X *h = d;`); here that alone isn't enough.
-- Hfp_Dial (0816fec4, 170/760), Hfp10_Dial (08172b4c, 90/806), N3230_Dial (0817491c, 254/470), GsmSia_Dial (0817e0ec, 3 halfwords with `register int st asm("r13")`:
-  the memset size/`number` load order and an `extu.b` from `(st & 0xff) == 3`), Mds_Dial (0817bc08: the original keeps a separate zero
-  in r10 for the `h->f588`/`dbg.a` stores, ours reloads `st`'s 0 from its slot) and N6310_Dial (08176e58, 682/770: `d` r9 vs r10,
-  `st` spilled where the original keeps it in r13 and spills `req`), C in out/wip: structure decoded (0x2e4 debug frame,
-  `*#06*` codes, AT+BLDN/ATD), `number + 5` written inline per strcmp. `d` sits in r9 where the original has r10, the
-  param words are copied 8 before 4 (dbg2 before dbg), and a status-4 argument uses `movt r7`. Declaration orders, a
-  `d` copy and pinning don't fix it.
+- Hfp10_Dial (08172b4c, 90/806) and Mds_Dial (0817bc08: the original keeps a separate zero in r10 for the
+  `h->f588`/`dbg.a` stores, ours reloads `st`'s 0 from its slot): not retried with the matched Dial template
+  (`Iphone_Dial.c`); Hfp10_Dial spills `st` and keeps `req` in r13 like MotHfp15_Dial below.
 - Hfp10_IndCallSetup (0817165c, C in out/wip): 3 halfwords, same SetLine argument order as Hfp_IndCallSetup.
 - Hfp10_Poll (08171cc4, C in out/wip): 17/398, two delay slots filled differently (`bt.s end; mov #4,r0` in the
   profile 15 branch, `mov r3,r0` in the profile != 16 `bf.s`). Nested if/else instead of `?:` for the type > 5 test
@@ -876,27 +872,18 @@ noted. Halfword and line counts are the size of the difference.
 - Psc_SendMsg (08186a24, C in out/wip): register allocation only (d/f/len/send/type in r13..r9 in the original, one
   off in ours). `ret`/`p` as plain spilled locals and a separate `send = 1; break;` per case got the structure.
 - Psc frame dispatcher 08185ec8 (2.2 KB), 08186c68, 08186d7c, 08186f6c, 081874d8 (Psc create): not attempted.
-- SieHfp_Dial (08188d78, C in out/wip): register allocation only, like the other drivers' Dial: the original keeps
-  `st` in r13, `d` in r10 and spills `req` to r14+0x324; ours spills `st` and keeps `req` in r13. Psc_Dial's shape
-  (which matched) is the template; declaration permutations not finished.
 - SieHfp_InitSeqDone (081883c8, C in out/wip): the `type == 1` call's `add #-8,r15` placement, same as
   SieHfp_UrcCpin. Needed so far: `while (cmds[i] && strncmp(cmds[i], s_cnmi, 7) != 0) i++;`, an int-declared
   GPhoneInd_QueryCIND and an unsigned `type`.
 - SieHfp_AbortReq (08188bac, C in out/wip): same unsolved zero-register pattern as AC75_AbortReq.
 - Hfp15_InitSeqDone (0818b5c4, C in out/wip): the `type == 1` call's `add #-8,r15` placement, same as
   SieHfp_InitSeqDone and SieHfp_UrcCpin.
-- Hfp15_Dial (0818be24, C in out/wip): 92/744 halfwords, the Dial family's register allocation; `register int st
-  asm ("r13") = 0`, inline param sending, int-returning memset and the second param word copied first got it there.
 - MotV3Hfp_Process (08190394, C in out/wip): the Process family's leftovers: the `GPhoneJob_Start` zero (original
   `mov #0,r12` in GetCurrent's delay slot, ours reuses r0), `&status` as `mov #20,r6; add r14,r6`, one unfilled
   `bt.s`. The req.code 9/10 order is solved (`if (code != 9) {if (code == 10 && lineId == 0) ...} else ...`).
-- MotV3Hfp_StartReq (0818eb78, C in out/wip): the Dial family: the original keeps `ret` in r13 and spills `req` to
-  r14+0x324 (frame 0x328); ours spills `ret` (frame 0x324). Per-branch `ret = 3` is closest; all 24 orders of four
-  declarations, a local copy of `h` and inline `cmd + 5` don't fix it.
 - Mot_Poll (08190c10, C in out/wip): 1 halfword: the first loop's `i` is loaded from flag's frame slot
   (`mov.l @(12,r14),r8`), ours `mov #0,r8`. Declaration order is from a 720-way permutation; `for (i = flag`, `flag = 0`
   placements and the parameter copy don't fix it.
-- Mot_Dial (08191118, C in out/wip): the Dial family (d in r10, st in r13, req spilled to 0x324).
 - Mot_Process (08192be0, C in out/wip): `&status` as `mov #20,r6; add r14,r6` is fixed by moving the
   job-state/switch/FUN_081a5e30 part of the line handler into a `static __inline__` helper taking `char **line, int
   *status` (should carry over to the other `*_Process` drafts). Left: the `GPhoneJob_Start` zero (`mov #0,r12` in
@@ -906,7 +893,11 @@ noted. Halfword and line counts are the size of the difference.
 - MotHfp15_UrcClcc (081949c8, C in out/wip): 10 halfwords, r8/r9 swapped for `&type`/`&id` from +0x2ae. A pointer
   for the second buffer and `if ((pnumber == 0) <= 0)` fixed the rest; 720 declaration orders don't fix the swap.
 - MotHfp15_Dial (08193e60) and Hfp10Clcc_Dial (081973d8), C in out/wip: the Dial family, `d`/`number` swapped
-  between r9 and r10. Pinning `number` to r9 halves the diff but moves `st`/`req`.
+  between r9 and r10. Pinning `number` to r9 halves the diff but moves `st`/`req`. Here `st` is spilled and `req`
+  kept in r13: `Iphone_Dial.c` without the `st` asm and the `code` pin, with `d->dialing = 0` and `feat =
+  GPhoneSrv_GetFeatures(d->srv); if (!GPhoneFlags_TestBit(d->features, 0) && (feat & 0x100000)) { Dispatch(.., 3,
+  1); return; }` before it, leaves both at 79/778: only `d` (ours r9) and `number` (ours r10) swapped.
+  A `number` pin to r9 breaks the frame (651/762); a `code` local for the first compares is worse (88).
 - MotHfp15_Poll (08193400, 1.5 KB): not attempted.
 - Hfp10Clcc_Poll (08196ac0, C in out/wip): 8 halfwords: the `ret`/`flag` frame stores (and `mov #100`) come after the
   `h->pollCpas = 1` store in the original, before it in ours, in three branches. Statement orders, flag types,
@@ -980,7 +971,7 @@ noted. Halfword and line counts are the size of the difference.
 - DA_vcExport_Encode_strcat (080be534, C in out/wip): the original spills `ret` and `max` to frame slots and saves
   r12/r13 without using them. `volatile` ret/max gives the frame but not the r12/r13 saves, and swaps dst/src.
 - AppleIphone 0819c6cc (GetJobDelay/Poll shape, 600 bytes) and AppleIphone_UrcClcc (0819d840, 924 bytes) are far
-  from the sibling drivers' C; 0819e004 is the UrcCscs zero-register family and 0819cd3c the Dial family above.
+  from the sibling drivers' C; 0819e004 is the UrcCscs zero-register family.
 - Ecall_Create (081a0d58, 5 halfwords, C in out/wip): only the `*cmds` argument of the first GPhoneJob_Start; the
   original loads the init-command table into r1 and Ecall_InitStep into r2, ours the reverse. `*h->cmds`,
   `Ecall_InitCmds[0]`, an assignment inside the argument, an inline start helper and other pointer types give the
@@ -1004,7 +995,8 @@ noted. Halfword and line counts are the size of the difference.
 - GPhoneCbc_Parse (081a698c, 1 halfword, C in out/wip): the `level` default of 0 is loaded from `ret`'s frame slot
   in the original; ours loads `info->valid`, which is the only form that also gets the registers right
   (`line`/`info` r11/r10). `ret`, a literal 0, a ternary and an `info->level = 0` prefix all swap the registers.
-  `level` has to be `unsigned long` for the store to sink below the `*status` load.
+  `level` has to be `unsigned long` for the store to sink below the `*status` load. `__asm__ ("" : "+r" (ret))`
+  (top, before the `valid` store, before `lvl = ret`) and one on `lvl` after `lvl = ret` are all worse (14-71).
 - GPhoneSms_Init (081a6a84, 3 halfwords, C in out/wip): the original loads `#64,r0` for the `mode` stack argument
   before `r2 = s + 64`; ours after. Store order, a `memcpy` for the task list and a task-list pointer don't move it.
 - GPhoneSms_SetCenter (081a6c08, C in out/wip): the original keeps the zero for `s->err` in r10 from the prologue
