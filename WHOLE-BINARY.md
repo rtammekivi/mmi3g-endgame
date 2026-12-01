@@ -543,6 +543,13 @@ the old-SDK one (test-dev-nvram, ipc-test).
      r0,r3` against ours `and #12,r0`) and leaves the `tst` free to move above it (mpega_frame_bitrate, which
      also pins the bitrate to r2). Search the position and register by script, one block at a time, and
      keep the best block before searching for the next.
+     The same search settles parked near-misses whose notes say "declaration orders don't move it": two
+     variables swapped between two call-saved registers (sPhone_PeikerWriteThread, Collation_KoreaMap), a
+     pointer and its field address swapped (smlc_AddMapItem), and, as a pure barrier, a sched2 order of two
+     independent loads (RcssMsgReceive_SignalQuality: `s->grc` before `*ber`). A bare `__asm__ ("" : : "r"
+     (s));` after an early return gives `s` the refs to win its register from the other parameter
+     (RcssMsgHandleEvent). Try all four forms (occupy with `"+r"`, occupy use only, bare use, bare `"+r"`) at
+     every statement before reshaping the C.
      A pinned variable that replaces a reload does not advance reload's round-robin, so the reload registers
      after it can shift (mediacopier_copy's `one`). The other way round, a call through a constant-initialised
      function-pointer local (`__typeof__(f) *g = f;`) becomes a reload of the address: one step more, with the
@@ -555,6 +562,14 @@ the old-SDK one (test-dev-nvram, ipc-test).
      dependency, `__asm__ ("" : "+r" (sr) : "r" (p));` right before the division. Keep such an asm out of
      if/else arms that should crossjump: the copies sit on different source lines and no longer compare equal
      (mpega_frame_bytes).
+   - A length stored into a struct and passed on as `memcpy(..., it->len)` reads the stored register back:
+     the original's `mov.w r0,@r10; extu.w r0,r6` (store, then zero-extend for the `unsigned short`
+     argument) instead of ours `extu.w` first from a local (smlc_AddMapItem).
+   - `if (ok) return 1; return 0;` that the original compiles to `tst r11; subc r0,r0; add #1,r0`, where ours
+     returns `ok` as is because combine knows it is 0 or 1, takes `__asm__ ("" : "+r" (ok));` before the test.
+     Entry zero stores of address-taken locals from a call-saved register (`mov #0,r8` then `mov.l r8,@(4,r14)`)
+     come from a later-assigned local declared `= 0` first (`unsigned int len = 0;`): cse sources the other
+     zeros from its pseudo (RcssMsgReceive_ReadFile).
    - A load the original issues after stores that ours moves ahead of them (a callee's argument load after a
      two-word struct copy, a parameter's field load after the parameter's spill store) reads or writes through a
      union with a `char` member: alias set 0 makes the load depend on the stores (Iphone_Dial's `dbg` copy and
