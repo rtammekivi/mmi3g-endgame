@@ -77,3 +77,53 @@ int fq_poll(fq_obj *o)
     }
     return r;
 }
+
+int fq_r0a(void);
+int fq_r0b(void);
+void fq_seek(fq_obj *o, unsigned idx, unsigned end) __asm__("FUN_08194320");
+void fq_seek2(fq_obj *o, unsigned idx, unsigned end) __asm__("FUN_081944e0");
+int fq_play(fq_obj *o, unsigned ms) __asm__("FUN_08194620");
+int fq_stop(fq_obj *o) __asm__("FUN_08194780");
+int fq_seek_time(fq_obj *o, long long t) __asm__("FUN_081947c0");
+
+int fq_cb_r0a(fq_obj *o) __asm__("FUN_081941e0");
+int fq_cb_r0a(fq_obj *o)
+{
+    return fq_r0a();
+}
+
+int fq_cb_r0b(fq_obj *o) __asm__("FUN_08194200");
+int fq_cb_r0b(fq_obj *o)
+{
+    return fq_r0b();
+}
+
+void fq_cb_seek(fq_obj *o, unsigned idx, unsigned end) __asm__("FUN_08194220");
+void fq_cb_seek(fq_obj *o, unsigned idx, unsigned end)
+{
+    fq_seek(o, idx, end);
+}
+
+void fq_cb_seek2(fq_obj *o, unsigned idx, unsigned end) __asm__("FUN_08194240");
+void fq_cb_seek2(fq_obj *o, unsigned idx, unsigned end)
+{
+    fq_seek2(o, idx, end);
+}
+
+int fq_cb_play(fq_obj *o, unsigned ms) __asm__("FUN_08194260");
+int fq_cb_play(fq_obj *o, unsigned ms)
+{
+    return fq_play(o, ms);
+}
+
+int fq_cb_stop(fq_obj *o) __asm__("FUN_08194280");
+int fq_cb_stop(fq_obj *o)
+{
+    return fq_stop(o);
+}
+
+int fq_cb_seek_time(fq_obj *o, long long t) __asm__("FUN_081942a0");
+int fq_cb_seek_time(fq_obj *o, long long t)
+{
+    return fq_seek_time(o, t);
+}

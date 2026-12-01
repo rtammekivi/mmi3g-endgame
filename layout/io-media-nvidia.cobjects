@@ -1255,6 +1255,7 @@
 08192080 src/io-media-nvidia/nvdec2_close.cc
 081921c0 src/io-media-nvidia/nvdec_base2_ops.cc
 081924e0 src/io-media-nvidia/nvdec_base2_tcf.cc
+081925c0 src/io-media-nvidia/nv_spu_dec_ctor.cc .gcc_except_table=0837cfd0
 08192c00 src/io-media-nvidia/nv_spu_dec_dtor.cc .gcc_except_table=0837cfe0
 081930a0 src/io-media-nvidia/nv_spu_ops.cc
 08193160 src/io-media-nvidia/nv_spu_scope_open.cc .gcc_except_table=0837cff8
@@ -1272,6 +1273,7 @@
 08194840 src/io-media-nvidia/nv_pts_update.cc
 08194920 src/io-media-nvidia/nv_file_dvd_ctor.cc .gcc_except_table=0837d030
 08194fe0 src/io-media-nvidia/nv_file_dvd_dtor.cc .gcc_except_table=0837d065
+08195d40 src/io-media-nvidia/nv_file_dvd_open.cc
 08196980 src/io-media-nvidia/nv_dvd_file.cc
 08196dc0 src/io-media-nvidia/nv_dvd_file_open.cc
 08196fa0 src/io-media-nvidia/nv_dvd_file_start.cc
@@ -1309,6 +1311,8 @@
 081a3e80 src/io-media-nvidia/nv_cdda_demux_fmt.cc
 081a3f80 src/io-media-nvidia/nv_cdda_demux_read.cc
 081a4640 src/io-media-nvidia/nv_fsr_ops.cc
+081a4740 src/io-media-nvidia/nv_fsr_dtor.cc -gcc=q3.3 -O2 -fomit-frame-pointer -frename-registers -linkonce=_ZN9CFsReaderD1Ev=FUN_081a4740 -lsda=FUN_081a4740=d_0837d3cc -nostdinc -D__GNUC__=3 -D__GNUC_MINOR__=3 -D__LANGUAGE_C -D_LANGUAGE_C -D__QNX__ -D__QNXNTO__ -D__unix__ -D__unix -D__ELF__ -D__SH__ -D__SH4__ -D__sh__ -D__LITTLEENDIAN__ -I.cache/qnx-target/usr/include/c++/3.3.5 -I.cache/qnx-target/usr/include/c++/3.3.5/sh-unknown-nto-qnx6.3.0 -I.cache/qnx-target/usr/include
+081a4dc0 src/io-media-nvidia/nv_fsr_dtor.cc -gcc=q3.3 -O2 -fomit-frame-pointer -frename-registers -linkonce=_ZN9CFsReaderD0Ev=FUN_081a4dc0 -lsda=FUN_081a4dc0=d_0837d3e8 -nostdinc -D__GNUC__=3 -D__GNUC_MINOR__=3 -D__LANGUAGE_C -D_LANGUAGE_C -D__QNX__ -D__QNXNTO__ -D__unix__ -D__unix -D__ELF__ -D__SH__ -D__SH4__ -D__sh__ -D__LITTLEENDIAN__ -I.cache/qnx-target/usr/include/c++/3.3.5 -I.cache/qnx-target/usr/include/c++/3.3.5/sh-unknown-nto-qnx6.3.0 -I.cache/qnx-target/usr/include
 081a5500 src/io-media-nvidia/nv_fsr_vec.cc
 081a5960 src/io-media-nvidia/nv_fsr_vec_erase.cc
 081a5ec0 src/io-media-nvidia/nv_ts_section_filter.cc
