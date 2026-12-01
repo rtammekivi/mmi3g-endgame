@@ -220,7 +220,7 @@ generated from the firmware file.
   it. `HWGTextElement_updateDrawList` (`0x1b504`) is a large float function parked at first sight; its C is a
   stub keeping the warning string.
 - Drawable, parked at first sight or after a try or two: `HWGDrawable_updateShadow` (`0x16f3c`),
-  `updateFade` (`0x1758c`), `drawShadow` (`0x17918`), `blurShadow` (`0x17a44`), `validate` (`0x17bfc`) and `render`
+  `updateFade` (`0x1758c`), `blurShadow` (`0x17a44`), `validate` (`0x17bfc`) and `render`
   (`0x17dc4`) are large float functions, their C is a stub keeping the two kernel tables; `drawSelf` and `fadeStops`
   are drafts (structure differs). `getScale` (9 of 74): `d`, the array and the pointer sit in `r8`-`r10` in the
   other order; local order doesn't move them. `setOpacity` (32 of 46): the original copies `d` into `r3` for an

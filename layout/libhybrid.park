@@ -101,8 +101,6 @@
 @half 16f3c 1758c
 == park/HWGDrawable_updateFade
 @half 1758c 17918
-== park/HWGDrawable_drawShadow
-@half 17918 17a44
 == park/HWGDrawable_blurShadow
 @half 17a44 17bfc
 == park/HWGDrawable_validate

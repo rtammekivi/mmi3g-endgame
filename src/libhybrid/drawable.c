@@ -46,7 +46,7 @@ static __inline__ int hwgUnitToByte(float x)
     return hgUnitToByte(u.i);
 }
 
-int HWGDrawable_getFadeWidth(HWGDrawable *d)
+static int HWGDrawable_getFadeWidth(HWGDrawable *d)
 {
     int w;
 
@@ -396,9 +396,25 @@ int HWGDrawable_updateFade(HWGDrawable *d)
     return d->flags;
 }
 
-int HWGDrawable_drawShadow(HWGDrawable *d)
+void HWGDrawable_drawShadow(HWGDrawable *d)
 {
-    return d->flags;
+    HWGContextImpl *c = d->context;
+    void *r = HWGContextImpl_getRenderer(c);
+    void *tex;
+    int x, y;
+
+    if (d->fadeImage == 0) {
+        d->fadeImage = hgPoolAlloc(c->pool, HWGDrawable_isVisible(d), HWGDrawable_getFadeWidth(d), d->height);
+        if (d->fadeImage == 0) {
+            hgOutOfMemory(d->ctx);
+            return;
+        }
+    }
+    tex = hgPoolTexture(d->fadeImage);
+    hgPoolOffset(d->fadeImage, &x, &y);
+    c->funcs->beginCopy(r, tex, x, y, HWGDrawable_getFadeWidth(d), d->height, 1.0f);
+    HWGDrawable_drawSelf(d, 1.0f, 0.0f, 0.0f);
+    c->funcs->endCopy(r, tex);
 }
 
 int HWGDrawable_blurShadow(HWGDrawable *d)
