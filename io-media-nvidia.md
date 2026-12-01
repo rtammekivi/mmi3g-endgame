@@ -98,10 +98,6 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   alloc. The three error returns sit before the walk loop, which only `goto`s give; the original then spills the
   `struct mm_resolve *` argument and keeps the component length in r13, ours spills the length. A `for (;;)` around
   the walk (loop notes) rotates the loop instead; declaration orders and `path += n + 1` don't help.
-- `FUN_0807e480` (mediafs play rate update, `src/io-media-nvidia/park/mediafs_dev_rate.c`, `-gcc=2.95 -O1`): 7
-  lines. The original keeps both `speed * 1000` and `speed * -1000` arms whole; ours cross-jumps the first into
-  the second's `mul.l; sts macl` tail. Operand order, `-(speed * 1000)`, a `goto` to the flag clear and writing the
-  shared `x20 |= 4` twice don't help.
 - `FUN_0806525c`, `FUN_08065324` (discplayer DVD audio/subpicture attribute getters) and `FUN_080653ea` (language
   setter, starts 2-aligned so it shares their object), `src/io-media-nvidia/park/discplayer_dvd_attr.cc`: all but the
   title-count read in `case 5`. The original loads `d` into r7 before `d->title`, adds `0x56e` after the multiply
@@ -227,15 +223,13 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   first gives the frame, `__builtin_expect(r < 0, 1)` the layout and a `CNvmEncodeAudio *m_sink` the store order.
   Left: the error path's `p->Release()` reloads `p` from its slot for `this` (ours copies the register the test
   loaded), and the success path loads `out` before the `m_sink` store. A reference, a condition-scoped copy,
-  `(*p).`, an inline `release(T *)`, a base-class `Release` and `-fno-strict-aliasing` (worse) don't help.
-- `CDspBoot::Deinit` (`FUN_08143700`, `src/io-media-nvidia/park/dsp_boot_deinit.cc`): 2 lines. In the first
-  inline `nv_trace_get` the original schedules the `_Znaj` address load before the `0x2000` load, ours after; the
-  second copy matches. `nv_trace_nop` needs `throw()`. A local for the trace, a second inline with `new char[]` or
-  `_Znaj(t->size)`, `-fno-regmove` and other forms of the `m_running` test don't help.
+  `(*p).`, an inline `release(T *)`, a base-class `Release`, a cast or condition-declared copy for the call, asm uses of `p`, `m_sink` as `INvmSink *`/`void *`/`long`, a local copy of `out`, `out` as `T **const` and `-fno-strict-aliasing` (worse) don't help.
 - `FUN_0809abc0` (NVMA init, `src/io-media-nvidia/park/nedl_nvma_init.c`): registers in two inline trace-init
   blocks. The original holds 3 in r6 (ours r5) after the resource manager version check, and stores `x4` from r0
   with the guard in r4 after the NVMA version check (ours from the guard byte in r1). Return types, dropping
-  `__builtin_expect`, inverted/nested returns, direct `self->nvma`, local order and assignment in the if don't help.
+  `__builtin_expect`, inverted/nested returns, direct `self->nvma`, local order and assignment in the if don't help, nor per-block inline copies with `"+r"` asm on 3 or 0x2000,
+  the return value passed for `x4`, or `register` pins on the level and guard (renamed away by regrename; a pin with a
+  `"+r"` asm sticks but moves the `mov #3` after `mov #1`).
 - `FUN_0809ae40` (NEDL output create, `src/io-media-nvidia/park/nedl_output_create.c`): one instruction, `&self->out`
   from the self copy in r3 (`add r3,r7`) where ours uses r4. Declaration/assignment order, an inline accessor, a
   second self pointer, a result local and `!x` don't help.
@@ -427,6 +421,8 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   `FUN_080f01c0` (ID3 header size, `nv_mpa_src_id3.cc`): 28 lines of renames. The original stores the 0 of
   `return 0` and the caught `e` through one shared `mov.l r1,@(48,r15)`; ours keeps 0 in r14 so the catch path
   gets its own store (`r` set in both arms, `int &e`, a local `r = 0`, an `int` length don't help).
+  `register int r __asm__ ("r1") = 0; __asm__ ("" : "+r" (r)); return r;` gives the shared store and the original
+  literal pool, but 20 lines of `-frename-registers` choices are left (r10/r5/r6/r2/r14/r9 against r11/r14/r4/r5/r3/r10).
   In a `do`/`while` body, `if (NV_FAILED(r)) continue;` and `if (!NV_FAILED(r)) { ... }` swap two call-saved
   registers (get rate, `nv_mpa_src_rate.cc`).
 - libstdc++ 3.3 templates (`nv_set_list.cc`, `nv_set_tree.cc`): iterators need a user-written copy constructor to get
@@ -1018,7 +1014,9 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   the original sets `r4 = m` in both arms (only the call is cross-jumped), ours shares it; on the fopen error path
   the original stores `err` to its frame slot before loading the trace guard. Ruled out: `if`/`?:`/variable forms of
   the access test, `&m[0]`, a `char *` copy of `m`, `errno` read twice, `const`/`volatile` err, non-const
-  `__get_errno_ptr`, `-fno-strict-aliasing` (worse). Needs `operator new(nothrow)` with `throw()`, a `throw()`
+  `__get_errno_ptr`, `-fno-strict-aliasing` (worse), an `__asm__ ("")` after either `strcat`
+  or swapped cases (worse); a `"+r"` asm on a copy of `m` in one arm moves the `r5` load ahead of the `bf` but not
+  `mov r15,r4` (9 lines). Needs `operator new(nothrow)` with `throw()`, a `throw()`
   `nv_trace_nop`, the `NvTraceInit` placement-new trace getter, return statements (rc in the lowest slot).
 - The listener notify (`if (listener && id != -1) listener->notify(id, ev)`) loads id into r2 and copies it to r0
   for `cmp/eq #-1` because `notify` returns `int`: its call address takes r0 (`nv_fk_player_src_*.cc`). The
@@ -1525,11 +1523,14 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   `dc = 128` variable gives the `mov.w` 128. Parked `park/nv_pred16_plane.cc` (0x8288760): with the `nv_clamp`
   helper clamping straight into `d[y][x]` the row step order matches and only the pixel loop's `x` counter and row
   accumulator swap r3/r6. Ruled out: term orders in `p`, `x` declared in the `for`, last or first, `unsigned x`,
-  the `h`/`v` and `a`/`b`/`cc` statement orders.
+  the `h`/`v` and `a`/`b`/`cc` statement orders, `register` pins on `x` (r3) or an explicit row accumulator (r6), a
+  row pointer, `long`/`short x`.
 - `nv_weighted_pred.cc` is the one-reference weighted prediction (0x8288f80, 8-byte rows from `y0`). Parked
   `park/nv_weighted_pred_bi.cc` (the two-reference one, 0x8289080): left are the `logwd + 1` add scheduled ahead
   of the row count and `o0` loaded into r3 (r1), and the average branch's registers. Ruled out: `o0`/`o1` and
-  shift spellings, a shift variable, `logwd++`.
+  shift spellings, a shift variable, `logwd++`, term orders in `p`, `o` hoisted
+  before or after `r`, a `y` count from 0, `"+r"` asm on `logwd` or a hidden zero with `ht` as input, and the
+  average written as `/ 2`, `unsigned`, operand orders or through temporaries.
 - `nv_qpel_avg.cc`, `nv_qpel_avg_h2.cc` and `nv_qpel_avg_v2.cc` are the `ops` members that call the 6-tap
   filters at 0x828aa60/0x828ad60 (still in asm) with two `int` out-parameters and average the result with one of
   them clamped. The callee's result is kept `unsigned` (logical `shlr`); the rounded value goes in a variable
@@ -1565,7 +1566,10 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   registers and spills differ throughout. Untried: the coefficient terms' orders per path.
 - Parked `park/nv_pred_chroma_plane.cc` (chroma plane, 0x8286fc0): left are the inner loop's `x` counter and the
   clamped value swapped between r3 and r6 (global alloc, no renames there). Ruled out: clamp spellings (`?:`
-  orders, `if`s, a helper, an `unsigned char` temporary), `x`/`p` declaration and type, a row pointer, term order.
+  orders, `if`s, a helper, an `unsigned char` temporary), `x`/`p` declaration and type, a row pointer, term order, pins
+  and `"+r"` asm on `x`, `p` or the value. An `__asm__ ("" : : "r" (x))` after `unsigned char *q = &d[y][x]` gives
+  the original registers, but then the `add r3,r5` for `q` goes ahead of `mov #0,r6; cmp/pz` (3 lines; other asm
+  positions and clamp spellings are worse).
 - `nv_weighted_pred16.cc` (0x828b060) is `nv_weighted_pred.cc` with 16-byte rows; its two-reference twin at 0x828b160
   has the same differences as the parked 8-byte one. Parked `park/nv_hmsf_bcd.cc` (0x828b260, a BCD time word to
   `NvHmsf::Set` with 25/30 fps frames): left is the frame-rate test, where the original hoists the `-6` shift count

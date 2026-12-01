@@ -133,6 +133,7 @@
 0807de00 src/io-media-nvidia/mediafs_dev_attach.c
 0807e080 src/io-media-nvidia/mediafs_dev_close.c
 0807e2c0 src/io-media-nvidia/mediafs_dev_notify.c
+0807e480 src/io-media-nvidia/mediafs_dev_rate.c
 0807e620 src/io-media-nvidia/mediafs_dev_poll.c
 0807e760 src/io-media-nvidia/mediafs_dev_status.c
 0807e840 src/io-media-nvidia/mediafs_dev_set_rate.c
@@ -959,6 +960,7 @@
 08142bc0 src/io-media-nvidia/dsp_cmd_queue.cc
 08142f00 src/io-media-nvidia/dsp_cmd_queue_get.cc
 08143000 src/io-media-nvidia/dsp_boot.cc .gcc_except_table=0837c48a
+08143700 src/io-media-nvidia/dsp_boot_deinit.cc .gcc_except_table=0837c4ae
 081438e0 src/io-media-nvidia/dsp_boot_misc.cc
 081439c0 src/io-media-nvidia/dsp_decoder_instance.cc
 08143c00 src/io-media-nvidia/dsp_codec_instance_ctor.cc .gcc_except_table=0837c4c0

@@ -21,12 +21,29 @@ int dsp_usage_release(void *u, int id) __asm__("FUN_080b07a0");
 extern const char s_deinit[] __asm__("s_082b38c4");
 extern const char s_watch_failed[] __asm__("s_082b38dc");
 
+inline nv_trace *nv_trace_get_new(void)
+{
+    if (nv_trace_guard == 0) {
+        nv_trace *t = &nv_trace_obj;
+        unsigned n = 0x2000;
+        __asm__ ("" : "+r" (n));
+        t->x0 = 1;
+        t->x4 = 0;
+        t->level = 3;
+        t->size = n;
+        t->buf = (char *)_Znaj(n);
+        nv_trace_guard = 1;
+        atexit(dsp_boot_trace_tcf);
+    }
+    return &nv_trace_obj;
+}
+
 int CDspBoot::Deinit()
 {
     CNvLock lock(&m_mutex);
     int r = 0;
     if (m_running && --m_running == 0) {
-        nv_trace_nop(nv_trace_get(), 3, s_deinit);
+        nv_trace_nop(nv_trace_get_new(), 3, s_deinit);
         if (dsp_watch_destroy((DspWatch **)&m_state) != 0) {
             nv_trace_print(nv_trace_get(), 1, s_watch_failed);
             r = 0x8000000a;
