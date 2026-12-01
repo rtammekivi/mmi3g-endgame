@@ -217,7 +217,7 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   sync/result, r0 for arg[9], r2 again for arg[8]) and loads the last stack argument early; ours zeros from one r0.
   cmd before the zeros comes closest; store orders, a chained assignment, a `long long` zero and the stack arguments
   as a struct don't help.
-- `FUN_0809fba0` (NEDL worker), `FUN_0809b4a0`, `FUN_0809b9a0` (NEDL capture): SjLj. Not tried.
+- `FUN_0809fba0` (NEDL worker), `FUN_0809b4a0` (NEDL capture): SjLj. Not tried.
 - `FUN_080d0780` (creates a `CNvmEncodeAudio` with `new (std::nothrow)` in a `try`/`catch (int)`, then
   `cdvd_create` in a second one, `src/io-media-nvidia/park/nvm_encode_audio_create.cc`): 3 lines. `int r` declared
   first gives the frame, `__builtin_expect(r < 0, 1)` the layout and a `CNvmEncodeAudio *m_sink` the store order.

@@ -4972,6 +4972,14 @@ and its choices say what the source was.
 - Two SjLj forwarders of the same shape can differ only in frame size: with a >0x400-byte local (`mov.w` frame
   offsets) the scope's `this + 0x117c` base took r4 and the tracer r2, where the small-frame sibling keeps the
   tracer in r4 (`park/nv_dev_fwd14.cc`, unresolved).
+- A chain of result tests where the first is `cmp/pz` and the rest `shld #-31; tst` is one inline `bool
+  failed(int r) { return r < 0; }` used for all of them: its first use folds back to a compare. In SjLj code
+  `if (failed(r)) return 0;` puts a label before the next call, which re-stores the call-site number; nested
+  `if (!failed(r)) { ... }` does not. A field stored from the shifted `r0` after the test is a constant 0
+  (`nv_capture_open.cc`).
+- A field the original reloads after stores to other fields of the same object, where a neighbour stored just
+  before is forwarded, was stored through a cast pointer: `x.h = (&y.w)[1] = s.h` (plain member stores, pointer
+  locals and inline setters are all disambiguated or change the address bases) (`nv_capture_open.cc`).
 
 ## 9. Changing a function in a binary that is still partly asm
 

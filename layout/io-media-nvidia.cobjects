@@ -281,6 +281,7 @@
 0809ae00 src/io-media-nvidia/nedl_nvma_term.c
 0809af20 src/io-media-nvidia/nedl_nvma_objects.c
 0809b820 src/io-media-nvidia/nedl_capture_stop.cc
+0809b9a0 src/io-media-nvidia/nv_capture_open.cc .gcc_except_table=0837a91c
 0809bca0 src/io-media-nvidia/nedl_capture_close.cc
 0809bf00 src/io-media-nvidia/nedl_open_reset.cc
 0809bf80 src/io-media-nvidia/nedl_free_bufs.c
