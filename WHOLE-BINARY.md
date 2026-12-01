@@ -484,7 +484,25 @@ the old-SDK one (test-dev-nvram, ipc-test).
      for `msg.type` (BssHfp_WT_CB_Connect).
    - Call arguments from the pool that the original loads before a field load for another argument (`"?"` into r6
      ahead of `h->srv` into r4) take a short-range pin of the constant to its argument register: `{ register const
-     char *u __asm__ ("r6") = s_unknown; f(h->srv, 1, u, 0, s_empty); }` (the `*_IndCallSetup` family).
+     char *u __asm__ ("r6") = s_unknown; f(h->srv, 1, u, 0, s_empty); }` (the `*_IndCallSetup` family). The same
+     short-range pin settles a temporary that takes another free register than the original: a -1 field store
+     (`register int m1 __asm__ ("r2") = -1`, fbusTransport_Deinit), a field update `{ register int n __asm__ ("r2")
+     = h->len + ev->len; h->len = n; }` (smlp_ReadCb), a frame buffer base used for two calls (`register char *nm
+     __asm__ ("r13") = name;` in the block, DD_DASetEventDestination_Call), a zero for an address-taken local
+     (`{ register unsigned int z __asm__ ("r0") = 0; decLen = z; }`, VCardDyn_..._BssOppServerPushDataCB), an
+     entry zero the original sets in an argument register (`register void *z __asm__ ("r4") = 0;`, BSS_DeInit),
+     a call's callback argument (`({ register void *f __asm__ ("r2") = Ecall_InitStep; GPhoneJob_Start(...,
+     f, h); })`, Ecall_Create) and a whole-function string local swapped with a constant base (`register const
+     char *str __asm__ ("r10") = s_OK;`, DataAccess_Call_SelectModelCB). A parameter that the original copies
+     to a call-saved register only after a field load and test (`mov.l @r4,r1; mov r4,r8; cmp/eq`) is a
+     block-scoped pinned copy made before the test and used after it: `{ register struct smlp *s __asm__ ("r8")
+     = h; if (h != h->self) return 3; MsgQ_DeInit(s->msgq); ... }` (smlp_Deinit, smlp_Close).
+   - A frame local whose address goes to a callee and whose load ours schedules ahead of a pool constant takes an
+     enum type (`enum VCardClass class_` with an enum pointer prototype): an enum has its own alias set, so the
+     load loses its anti-dependents (sPhonebook_VCardNewPhoneookEntry_EvntCB). A frame store the original issues
+     earlier takes a union with a `char` member (`union { char *p; char c; } resp`, DCtrl_SendData_Call).
+   - A parameter copy (`mov r5,r9`) the original puts into a `bf.s` slot ahead of the arms is a local initialised
+     from the parameter at the top of the function, before the null tests, not at the top of the arm (smlp_ReadCb).
    - A pointer load that the original issues only after some stores, where ours hoists it, gets the stored fields'
      pointer type: `void *slots` in the struct, `((struct Slot *)self->slots)[id - 1]` at the use, after `void *`
      msg stores (BssSppcrd_WT_CB_RemoteFeaturesGet). Different pointer types have different alias sets.
