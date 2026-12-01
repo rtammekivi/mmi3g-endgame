@@ -520,6 +520,10 @@ the old-SDK one (test-dev-nvram, ipc-test).
      Three variables rotated through three call-saved registers often settle with one of them pinned
      (`register struct dproto_node **list __asm__ ("r11");`): global allocation then hands out the rest in
      the original's order (dproto_Parse, after a pinned `r0` zero for its early-exit stores).
+     A loop pointer the original keeps in a scratch register next to an address-taken copy (`mov r4,r1` at entry,
+     `mov.l @r14,r1` after each call, `mov.b @r1,r1` at the head) is a pinned local reloaded from the copy at the
+     end of the body: `register const char *q __asm__ ("r1") = s; while (*q) { f(&p); ...; q = p; }`; an
+     unpinned `q` with a `"+r"` asm gets the same code but schedules the copy earlier (StarRec_UTF8_strlen).
    - A frame local whose address goes to a callee and whose load ours schedules ahead of a pool constant takes an
      enum type (`enum VCardClass class_` with an enum pointer prototype): an enum has its own alias set, so the
      load loses its anti-dependents (sPhonebook_VCardNewPhoneookEntry_EvntCB). A frame store the original issues

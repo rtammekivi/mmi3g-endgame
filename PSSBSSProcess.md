@@ -296,12 +296,6 @@ noted. Halfword and line counts are the size of the difference.
   the final `out->len = p - out->data` has `data` in r1 and `&out->len` in r2 (ours the reverse). The quad store
   needs a `q = st->q` set inside the loop and the decode through `st->q`. Length casts, loop forms and declaration
   orders tried.
-- StarRec_UTF8_strlen (08106a3c, 27 halfwords): the original copies `s` to r1 before the null test and enters the loop
-  past a duplicated `mov.b @r1,r1`; ours loads `*s` from r4 directly. Declaration order, `p == 0` tests and for/while
-  forms change nothing. StarRec_UTF8_strsize after it is in C on its own. `__asm__ ("" : "+r" (p))` after the null
-  test keeps the copy in r1 (9 halfwords) but stores `p` again; an r1-pinned copy, a `do`/`while` with its own first
-  test and occupy blocks don't. The original is a top-tested loop whose back edge `bra`s to the `mov.b` with `n++` in
-  the slot; `for (;;)` with `break`/`return n`, goto loops and a `c` local get 12 at best. Draft in out/wip/pss-low-c.
 - bin2hex (081201ec, 31 halfwords) with hex2bin: the original keeps `-4`, `9` and `15` in r3/r2/r7 and branches
   `bt.s` over `add #48`/`add #55`, storing the high nibble before the low compare; ours CSEs the nibble arithmetic
   and computes both before storing. Inline helpers and unsigned char, int or char nibbles did not help. hex2bin
