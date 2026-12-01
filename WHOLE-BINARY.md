@@ -984,6 +984,9 @@ the old-SDK one (test-dev-nvram, ipc-test).
    - Operand order and form of a comparison change branch probabilities and so the order of cold blocks:
      `size % n != 0` and `size / n * n != size` compile alike but place their error block differently, and
      `a < b * 2` against `b * 2 > a` decides which arm of an `if` is the fall-through.
+   - A `%` whose dividend and divisor sit in other scratch registers than ours (r7 and r2 before the division
+     call) takes both as register locals pinned there in a block of their own: `register unsigned s __asm__ ("r7")
+     = q->head + idx; register unsigned n __asm__ ("r2") = q->count; pos = s % n;` (MsgQ_Peek).
    - fold puts a plain variable second, so `n < p->count` is compiled as `p->count > n` (`cmp/hi`, `bt`). A
      `cmp/hs` with `bf` there means the variable is converted first: an `int` counter against an unsigned bound.
    - A search loop whose hit jumps straight to the outer `continue`, with no `j < n` test after the loop and a
