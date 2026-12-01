@@ -4,10 +4,6 @@
 extern void *hgfGetGL(void *p);
 extern void *hgfContextCreate(void *d);
 extern void hgfContextDestroy(void *d, void *c);
-extern void *hgPoolCreate(HWGContextImpl *c) __asm__("FUN_0001be90");
-extern void hgPoolDestroy(void *pool) __asm__("FUN_0001bef0");
-extern void hgPoolPrintStats(void *pool) __asm__("FUN_0001bd50");
-extern int hgPoolInit(void *pool, int a, int b, int c, int d, int e) __asm__("FUN_0001c1b4");
 extern void *HWGFont_create(HWGContextImpl *c, const jchar *s, int n, int size, int style);
 extern void *HWGBitmap_create(void *src);
 extern int HWGBitmap_initEmpty(void *b, unsigned format, int w, int h);

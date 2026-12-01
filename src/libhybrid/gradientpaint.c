@@ -2,20 +2,20 @@
 
 typedef A2DGPaint A2DGGradientPaint;
 
-unsigned A2DG_getMagic(void)
+void *hgNullMutexCreate(void)
 {
-    return 0xcafebabe;
+    return (void *)0xcafebabe;
 }
 
-void A2DG_nop0(void)
-{
-}
-
-void A2DG_nop1(void)
+void hgNullMutexDestroy(void *m)
 {
 }
 
-void A2DG_nop2(void)
+void hgNullMutexLock(void *m)
+{
+}
+
+void hgNullMutexUnlock(void *m)
 {
 }
 

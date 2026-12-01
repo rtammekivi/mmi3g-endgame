@@ -642,7 +642,10 @@ the old-SDK one (test-dev-nvram, ipc-test).
      the join (btp_txStart).
    - The written order of `==` operands gives `cmp/eq`'s operand order (`size == nread` is `cmp/eq r0,r11`).
    - A result variable initialized to 0 and returned once at a join (`return nread;`) returns its register on every
-     path (`mov r10,r0`). Early `return 0;` statements load `mov #0,r0`.
+     path (`mov r10,r0`). Early `return 0;` statements load `mov #0,r0`. Two tests that each `return 0;` load it
+     once, between the first test and its branch to the shared epilogue; `if (a || b) return 0;` and
+     `if (!a && !b) { ...; return 1; } return 0;` put the `return 0` behind the code instead (libhybrid's
+     `hgSetError`).
    - With `-fcse-follow-jumps`, a function whose labels each have one use is one CSE block from start to end. A local
      copy (`char *buf = data;`) only becomes CSE's preferred register if it lives past that block, so CSE replaces it
      with the parameter and deletes it, wherever the copy is placed.
@@ -3704,6 +3707,15 @@ where `add #imm` would fit is past 127: `! 104` is a 0x104-byte frame, `! 88` is
   (`mov r3,r8; mov r3,r5`, ours `mov r8,r5`) is a result variable plus a copy for the later tests (`reason = r;
   SetParam5(srv, r);`) with an empty asm use of `r` after the call: cse2 keeps an argument on the variable whose last
   use comes later (AC75_UrcCeer).
+- Of two pseudos holding the same pointer (a `void *p` parameter and `struct smlt *t = p`), cse makes the copy the
+  canonical one only on a path that ends before the copy's last use. An arm that still uses the incoming register
+  (`add r4,r1` next to the callee-saved copy) is the last one in the function with its exits written apart, `if
+  (t->pending == 1) { ...; return 2; } return 2;`, so that both of its paths run to the end; `if (t->pending != 1)
+  return 2; ...` ends one path early and that path gets the copy (smlt_Flush).
+- A parameter copied to a scratch register before its entry null test and used from there (`mov r4,r3; tst r3,r3`),
+  while the other parameter's callee-saved copy comes after the test: the other parameter has a block-local copy
+  after the test that the rest uses (`if (e == 0 || h == 0) return; { struct dproto_h *c = h; switch (e->type)
+  ...`). Brute-forcing which of the copies each case reads through finds it (dproto_Event).
 
 ### QNX GCC 2.95 `-O1` (QNX MME code: mme-becker, iofs-pfs)
 

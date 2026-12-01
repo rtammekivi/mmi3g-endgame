@@ -1030,6 +1030,7 @@
 080ae6e2 src/PSSBSSProcess/dproto_Call16a0.c
 080ae710 src/PSSBSSProcess/dproto_Write.c
 080ae818 src/PSSBSSProcess/dproto_Poll.c
+080ae9e4 src/PSSBSSProcess/dproto_Event.c
 080aeb12 src/PSSBSSProcess/rawlp_Deinit.c
 080aeb34 src/PSSBSSProcess/rawlp_Open.c
 080aeb68 src/PSSBSSProcess/rawlp_Close.c
@@ -1081,6 +1082,7 @@
 080b3d28 src/PSSBSSProcess/smltObex_Create.c
 080b3dd4 src/PSSBSSProcess/smlt_Stop.c
 080b3dec src/PSSBSSProcess/smlt_SetId.c
+080b3e04 src/PSSBSSProcess/smlt_Flush.c
 080b3f90 src/PSSBSSProcess/smltObex_Send.c
 080b402c src/PSSBSSProcess/smlt_Next.c
 080b40ec src/PSSBSSProcess/smlt_Kick.c
