@@ -4595,6 +4595,9 @@ and its choices say what the source was.
   throw: declare it without `throw()` (`nvti_audio_destroy.cc`).
 - A scoped pointer that resets itself after deleting writes `delete p; p = 0;` without its own `if (p)`: the explicit
   test lets CSE turn the next call-site 0 into `movt` (`nvti_audio_create.cc`).
+- A call-site `#1` stored as `sett; movt` right after a smart pointer is zeroed, before the call that fills it
+  through `&p`, is NvPtr's `operator&` asserting `m_pT == 0`: the folded compare leaves T set, and CSE takes the 1
+  from it (`nvti_audio_cb_submit.cc`).
 - Linkonce template instances with landing pads (`std::map::insert_unique`) leave their LSDAs in
   `.gcc_except_table` after `-linkonce=` drops their code; bind the object's own LSDA with
   `-lsda=<mangled function>=d_<address>` instead of `.gcc_except_table=`.
@@ -4734,6 +4737,12 @@ and its choices say what the source was.
   `_M_fill_insert`, the uninitialized helpers, over element types of the right size) and comparing each with every
   asm function of similar size. Every class type gets `__false_type` from 3.3's `__type_traits`, so POD-struct
   vectors use the element-wise loops (`vec16_vec12_ops.cc`, `nv_netdir_vec_helpers.cc`).
+- A run of `std::sort` helpers (`__final_insertion_sort` through `make_heap`) whose loops keep the iterator in two
+  frame slots, or that hand-written pointer versions miss on frame size and inlining, was sorted through a
+  `vector::iterator` (`__normal_iterator`), not a pointer: instantiate `std::sort` on the vector iterator and keep
+  the helpers with `-linkonce=`. The inlining then comes out as the original's, down to static
+  `__gthread_mutex_lock`/`unlock` copies in `.text` and an out-of-line element destructor. Bind each LSDA with
+  `-lsda=`, since the unit's other linkonce copies leave tables between them (`sv_ent_sort.cc`).
 - A table in a run of template LSDAs that no code points at belongs to a linkonce copy that lost the link to another
   object's: instantiate it in its place and drop its code with `-linkonce=` so the table stays
   (`nv_netdir_vec_helpers.cc`). `-linkonce=name=FUN_x` renames only the definition: a kept function called by
