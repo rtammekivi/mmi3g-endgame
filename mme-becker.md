@@ -122,8 +122,13 @@ Proprietary, left in asm: FUN_08082e00, FUN_08084b60 and FUN_080878c0 (the WMA f
 FUN_0808dde0 (the WMA decoder), FUN_081220e0-FUN_0816b3a0 (all FUN_ in 08122000-0816c6a0: Gracenote eDB, album data,
 GCSP, lists, `_dbi_*`, crypto, gnfs and gncomm neighbours) and the DVD-IFO library from `__dvdMetaDataOpen` (081182c0)
 through `Get_Chapter_Duration__4CVTSii` (`dvdV*`, CAMG, CATS, CVMG, CVTS, CTableRead), which is contiguous with it.
-In scope: the media framework ones (08077fa0-0810f0c0, 08115f20, 0811e5e0 process_cdtext at the end of `mds_cdtext.c`)
-and the mss/sync ones from 0816dcc0 on.
+What the build still takes from asm, by name: the WMA decoder (0808xxxx-080axxxx: `audec*`, `au*`, `drc*`,
+`ibstrm*` bitstream, `ltrt*`, `huff*`, `qst*`, `msaudio*`, the WAVEFORMAT helpers and `mallocAligned`), Gracenote
+eDB in 08122000-0816c6a0 (`load_record`/`load_key`, `crypt_*`, `zip_*`, `edb_*`, `toc`/`gap`/`offset` storage,
+`*XMLTag*`, `generate_iv`, `gen_random`, `hash_data`), the DVD-IFO library, QNX's `_init`/`_start`/`_fini`, data
+tails after libgcc/libstdc++/regex objects, and the PLT stubs of imported functions (`pthread*`, libc; four-instruction
+`jmp @r1` trampolines). None of those is MME code with source. The only in-scope functions left are the ones in
+"Parked functions" below.
 
 ## Parked functions
 
@@ -199,7 +204,7 @@ cobjects. "N/M off" counts differing halfwords of the function's M.
   The draft occupies r1 (empty-asm register variable) at the top of the `if (fd != -1)` block after the reopen,
   which takes 114 off (199); the `verbose > 4` reload registers at the start stay one step off. A second search
   found nothing more, and an empty `__asm__("")` there does not do it.
-- mediacopier_copy (FUN_081c0900, 7/1232 off, `src/mme-becker/near/mediacopier_copy.c`): the last function of the
+- mediacopier_copy (FUN_081c0900, 2/1232 off, `src/mme-becker/near/mediacopier_copy.c`): the last function of the
   `mediacopier.c` unit. Left: `case 5: done = 1;` stores through reload registers `mov #1,r1; mov.w 0x1050,r0;
   mov.l r1,@(r0,r14)` in the original, ours `mov #1,r0` with `r3 = r14 + 0x103c` and `@(20,r3)`, one insn longer;
   the `done` test after the inner loop then loads into r2 against our r1. Swapping the `done`/`failed`
@@ -230,6 +235,13 @@ cobjects. "N/M off" counts differing halfwords of the function's M.
   splits the address (52 off), also with an `"+r"` asm on the pin (53 off). The three loads after the loop
   (r3, r2, r0 in the original) are two round-robin steps behind: the pins `one` and `d` replace the two reloads
   that stepped it. Occupying r1 and r2 across the call does not move reload's choice (216 off).
+  Calling `pthread_mutex_unlock` (the second lock) and `iom_destroy_graph` through constant-initialised
+  function-pointer locals (`__typeof__(f) *ul = f;`) makes each a reload of r1 (same bytes) that steps the round
+  robin: 2/1232 off, left is the `dst` load in r2 against r3, one step. Any second step before it is visible: every
+  call, string and `&verbose` there is in r1 in the original, so a reloaded one takes r2 (`ps`, `lk`, the log's
+  `"Cancelled/Failed"` as a local, `&verbose` through a pointer, an `int m8 = ~7`/`s7 = 7` in the event loop, which
+  take r0). A search over these and the zero arguments, swapped `failed` arms and the event-loop calls, up to three
+  at a time, found nothing below 2.
 - mediacopier (081c26c0, 1943/3056 off, `src/mme-becker/near/mediacopier_loop.c`): the copy-queue thread, to be appended
   to `mediacopier_thread.c` after `_get_dest_fid`. A first full draft from the decompile; the control flow and
   calls are in place but not yet ordered like the original. Known: the frame is 0x53e4 (ours 4 bytes more), the
@@ -248,17 +260,6 @@ cobjects. "N/M off" counts differing halfwords of the function's M.
   masks in the loop body and hoists only the shift counts (-12, -6 and a copy of -6), and keeps the reread c in r2
   across the `*dst++` stores; ours hoists the masks (with `-fno-rerun-loop-opt` 0xf800 and 0xfc0 only, 83/96 off)
   and rereads c after each store. `(unsigned short)c >> n` forms share one `extu.w` (99 off).
-- mpega_frame_bytes (0810a400, 47/160 off, `src/mme-becker/near/mpega_frame_bytes.c`, own object at 0810a400 like
-  `mpega_frame_bitrate.c`, `-O2 -fno-function-cse -fno-delayed-branch`): the same header decode with `bi` after
-  `mpeg25`, then `n = (long long)(K * bitrate) / sr` (`__divdi3_i4`) written in all three arms of `if (col) { if
-  (lsf) 72000 else 144000 } else 12000` (cross-jumping merges them at the `mul.l`; one arm with a constant `k`
-  comes out as a store-flag `k = 144000; if (lsf) k = 72000`), `if (h[2] & 2) n++; if (col == 0) n <<= 2;`. The
-  header part now matches with `mpega_frame_bitrate`'s si fix (non-volatile r0 occupy after the block-local `s`),
-  a second non-volatile occupy of r2 and `bitrate` pinned to r7. Left: the division tail: the original computes
-  the product in r1 and copies it to r5 and r4, then sr to r7 and r6; ours computes it in r4 and copies sr to r6
-  before the product; then ours tests the pad bit in r1 (`mov #2,r2; and`) where the original copies n to r1 and
-  tests in r0 (`and #2,r0`). Before: unsigned si/s, a pointer local, `do { } while (0)`, a shared
-  `static __inline__` rate helper or the bitrate function inlined, return forms and `-fno-gcse` were no closer.
 - stream_reader_next_buffer (08077fa0, NextBuffer, 190/1312 off, `src/mme-becker/near/stream_reader_next_buffer.c`,
   own TU with `.rodata=081dc0d0`, -O2 `-fno-function-cse`): the MM_DEFAULT_READ and MM_READ_LIST paths with the
   `MmfSetMra*Element` calls; with registers masked it is 0.981 of the original. The `got == 0` exits of both reads
@@ -303,6 +304,8 @@ cobjects. "N/M off" counts differing halfwords of the function's M.
   passed to it (143) or from its return value (373) are worse.
   An occupy block searched over the statements up to the switch: any register after `info->f410 = 2;` is 31 off
   but reorders the stores around it (a barrier); the volatile asm is the problem there, not the register.
+  The non-volatile form (`__asm__("" : "+r"(v) : "r"(k))` for f, info, info2, o, chunk and n, every statement
+  from the stream peek to the switch, r1-r13) is 95 at best, and `f` pinned to r7 is 388.
 - mpega_parse_id3v1 (0810cd20, 423/704 off, `src/mme-becker/near/mpega_parse_id3v1.c`, `-O2 -fno-function-cse -fno-delayed-branch`):
   "TAG" at 0x081f6da8, size 0x89, Name/Artist/Album/Year/Comment, the track through itoa and the genre through
   `id3_genres` (above 147 `strdup("")` with len 1 and owned 1), fourcc `TXT0` as `FCC("TXT0")` (then cse keeps it
