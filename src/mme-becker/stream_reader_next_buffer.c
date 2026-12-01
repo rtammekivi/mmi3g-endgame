@@ -3,10 +3,7 @@
 
 struct srn_vt {
     char pad[0xc];
-    union {
-        int64_t (*read)(void *, char *, int64_t);
-        int (*read32)(void *, char *, int64_t);
-    };
+    int64_t (*read)(void *, char *, int64_t);
 };
 
 struct srn_src {
@@ -78,7 +75,7 @@ struct srn_mra {
 struct srn_status {
     int type;
     int f4;
-    int64_t pos;
+    struct { int64_t v; } pos;
 };
 
 struct srn_info {
@@ -86,7 +83,7 @@ struct srn_info {
     int f4;
     int f8;
     int fc;
-    int64_t pos;
+    struct { int64_t v; } pos;
 };
 
 int MmfAcquireMra(void *pool, struct srn_mra **out, int nowait);
@@ -98,7 +95,8 @@ void AoLog(int level, const char *fmt, ...);
 int reader_seek(struct srn_pad *p, int64_t t, int whence, int64_t off);
 void reader_get_info(struct srn_pad *p, struct srn_info *info);
 void reader_get_status(struct srn_pad *p, struct srn_status *st);
-void reader_set_a(struct srn_pad *p, int64_t *pos);
+void reader_set_a(struct srn_pad *p, void *pos);
+void reader_set_b(struct srn_pad *p, void *pos);
 
 int stream_reader_next_buffer(struct srn_pad *p, struct srn_mra **out)
 {
@@ -106,7 +104,7 @@ int stream_reader_next_buffer(struct srn_pad *p, struct srn_mra **out)
     struct srn_info info;
     struct srn_buf *buf;
     struct srn_mra *mra;
-    int64_t pos;
+    struct { int64_t v; } pos;
     struct srn_ops *ops;
     int got;
     int idx;
@@ -114,7 +112,7 @@ int stream_reader_next_buffer(struct srn_pad *p, struct srn_mra **out)
     struct srn_src *src;
     int mode;
     void *pool;
-    struct srn_entry *e;
+    int fc;
     int rc;
     int rc2;
     int f;
@@ -125,11 +123,12 @@ int stream_reader_next_buffer(struct srn_pad *p, struct srn_mra **out)
     got = 0;
     idx = 0;
     ops = p->ops;
+    pool = ops->pool;
+    fc = ops->fc;
     iface = ops->iface;
     src = ops->src;
     mode = ops->mode;
-    pool = ops->pool;
-    iface->get(ops->fc, &buf, 0);
+    iface->get(fc, &buf, 0);
     MmfAcquireMra(pool, &mra, 0);
     pthread_mutex_lock(&ops->m18);
     if (ops->f38) {
@@ -143,28 +142,28 @@ int stream_reader_next_buffer(struct srn_pad *p, struct srn_mra **out)
         ops->f34 = 0;
         MmfSetMraPropertyElement(mra, idx++, 4, mode, 0);
         if (mode == 0) {
-            e = p->ops->list->e;
-            pos = ops->f40;
+            struct srn_entry *e = p->ops->list->e;
+            pos.v = ops->f40;
             if ((rc = reader_seek(p, e->t, e->whence, e->off)) != 0) {
                 MmfReleaseMra(mra, iface);
                 iface->put(buf);
                 pthread_mutex_unlock(&ops->m18);
                 AoLog(2, "stream_reader->NextBuffer() MM_DEFAULT_READ seek to %d mode = 0x%x failed", e->off,
                       e->whence);
-                info.pos = ops->f40;
+                info.pos.v = ops->f40;
                 reader_get_info(p, &info);
                 return 1;
             }
             MmfSetMraPropertyElement(mra, idx++, 3, ops->f50, ops->f50 >> 32);
             pthread_mutex_lock(&ops->m20);
             if (ops->f3c == 1)
-                reader_set_a(p, &pos);
+                reader_set_b(p, &pos);
             pthread_mutex_unlock(&ops->m20);
         }
         ops->f2c = 0;
     }
     if (mode == 0) {
-        while ((got = src->vt->read32(src->cookie, buf->data, buf->size)) <= 0) {
+        while ((got = ({ register struct srn_src *s __asm__("r3") = src; s->vt->read(s->cookie, buf->data, buf->size); })) <= 0) {
             if (got == -2) {
                 pthread_mutex_lock(&ops->m20);
                 f = ops->f48;
@@ -185,13 +184,13 @@ int stream_reader_next_buffer(struct srn_pad *p, struct srn_mra **out)
             ops->f3c = 1;
             pthread_mutex_unlock(&ops->m20);
             AoLog(2, "stream_reader->NextBuffer() MM_DEFAULT_READ detecting MM_STATUS_ERROR");
-            info.pos = ops->f40;
+            info.pos.v = ops->f40;
             reader_get_info(p, &info);
             return 1;
         }
         pthread_mutex_lock(&ops->m20);
         if (ops->f3c) {
-            pos = ops->f40;
+            pos.v = ops->f40;
             reader_set_a(p, &pos);
             ops->f3c = 0;
         }
@@ -226,7 +225,7 @@ int stream_reader_next_buffer(struct srn_pad *p, struct srn_mra **out)
                     pthread_mutex_lock(&ops->m20);
                     ops->f3c = 1;
                     pthread_mutex_unlock(&ops->m20);
-                    info.pos = ops->f40;
+                    info.pos.v = ops->f40;
                     reader_get_info(p, &info);
                     return 1;
                 }
@@ -238,7 +237,7 @@ int stream_reader_next_buffer(struct srn_pad *p, struct srn_mra **out)
             }
             pthread_mutex_lock(&ops->m20);
             if (ops->f3c) {
-                pos = ops->f40;
+                pos.v = ops->f40;
                 reader_set_a(p, &pos);
                 ops->f3c = 0;
             }
@@ -251,6 +250,7 @@ int stream_reader_next_buffer(struct srn_pad *p, struct srn_mra **out)
             cur += got;
         }
         while (remain > 0) {
+            struct srn_entry *e;
             if (ops->f34 >= ops->list->count) {
                 pthread_mutex_unlock(&ops->m18);
                 if ((rc = MmfGetNextReadList(ops->list->handle, ops->list)) != 0) {
@@ -259,8 +259,8 @@ int stream_reader_next_buffer(struct srn_pad *p, struct srn_mra **out)
                     AoLog(2, "stream_reader->NextBuffer() MM_READ_LIST MmfGetNextReadList() failed err = 0x%x", rc);
                     return 1;
                 }
-                pthread_mutex_lock(&ops->m18);
                 ops->f34 = 0;
+                pthread_mutex_lock(&ops->m18);
             }
             e = &ops->list->e[ops->f34];
             if ((rc2 = reader_seek(p, e->t, e->whence, e->off)) != 0) {
@@ -268,7 +268,7 @@ int stream_reader_next_buffer(struct srn_pad *p, struct srn_mra **out)
                 iface->put(buf);
                 pthread_mutex_unlock(&ops->m18);
                 AoLog(2, "stream_reader->NextBuffer() MM_READ_LIST seek %d failed mode 0x%x", e->off, e->whence);
-                info.pos = ops->f40;
+                info.pos.v = ops->f40;
                 reader_get_info(p, &info);
                 return 1;
             }
@@ -288,13 +288,13 @@ int stream_reader_next_buffer(struct srn_pad *p, struct srn_mra **out)
                 ops->f34--;
                 pthread_mutex_unlock(&ops->m18);
                 *out = mra;
-                return 100;
+                return 0x100;
             }
             if (idx + 4 > mra->count) {
                 ops->f30 = e->len;
                 pthread_mutex_unlock(&ops->m18);
                 *out = mra;
-                return 100;
+                return 0x100;
             }
             if (e->len > remain) {
                 len = remain;
@@ -324,7 +324,7 @@ int stream_reader_next_buffer(struct srn_pad *p, struct srn_mra **out)
                     }
                     pthread_mutex_unlock(&ops->m18);
                     *out = mra;
-                    return 100;
+                    return 0x100;
                 }
                 if (got == -2) {
                     MmfReleaseMra(mra, iface);
@@ -332,7 +332,7 @@ int stream_reader_next_buffer(struct srn_pad *p, struct srn_mra **out)
                     return 16;
                 }
                 ops->f30 += len;
-                info.pos = ops->f40;
+                info.pos.v = ops->f40;
                 reader_get_info(p, &info);
                 if (remain == buf->size) {
                     MmfReleaseMra(mra, iface);
@@ -346,11 +346,11 @@ int stream_reader_next_buffer(struct srn_pad *p, struct srn_mra **out)
                 }
                 pthread_mutex_unlock(&ops->m18);
                 *out = mra;
-                return 100;
+                return 0x100;
             }
             pthread_mutex_lock(&ops->m20);
             if (ops->f3c) {
-                pos = ops->f40;
+                pos.v = ops->f40;
                 reader_set_a(p, &pos);
                 ops->f3c = 0;
             }
@@ -364,5 +364,5 @@ int stream_reader_next_buffer(struct srn_pad *p, struct srn_mra **out)
     }
     pthread_mutex_unlock(&ops->m18);
     *out = mra;
-    return 100;
+    return 0x100;
 }

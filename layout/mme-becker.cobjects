@@ -8,6 +8,7 @@
 080779e0 src/mme-becker/reader_seek.c -gcc=2.95 -qnx -O2 -fno-function-cse -fno-delayed-branch
 08077ae0 src/mme-becker/stream_reader.c .rodata=081dc078 -gcc=2.95 -qnx -O2 -fno-function-cse -fno-delayed-branch
 08077ee0 src/mme-becker/stream_reader_pad.c -gcc=2.95 -qnx -O2 -fno-function-cse -fno-delayed-branch
+08077fa0 src/mme-becker/stream_reader_next_buffer.c .rodata=081dc0d0 -gcc=2.95 -qnx -O2 -fno-function-cse -fno-delayed-branch
 080789e0 src/mme-becker/stream_reader_connect.c .rodata=081dc284 -gcc=2.95 -qnx -O2 -fno-function-cse -fno-delayed-branch
 08078ac0 src/mme-becker/stream_reader_ops.c -gcc=2.95 -qnx -O2 -fno-function-cse -fno-delayed-branch
 08078c40 src/mme-becker/stream_reader_state.c .rodata=081dc29c -gcc=2.95 -qnx -O2 -fno-function-cse -fno-delayed-branch

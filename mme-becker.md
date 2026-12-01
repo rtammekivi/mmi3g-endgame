@@ -250,27 +250,6 @@ cobjects. "N/M off" counts differing halfwords of the function's M.
 
 ### Media framework (-O2)
 
-- stream_reader_next_buffer (08077fa0, NextBuffer, 190/1312 off, `src/mme-becker/near/stream_reader_next_buffer.c`,
-  own TU with `.rodata=081dc0d0`, -O2 `-fno-function-cse`): the MM_DEFAULT_READ and MM_READ_LIST paths with the
-  `MmfSetMra*Element` calls; with registers masked it is 0.981 of the original. The `got == 0` exits of both reads
-  share one `eof:` block placed after the first read-list loop's error path (a `goto eof` from the default read),
-  `get(fc, &buf, 0)` takes a third argument, and `got = 0; idx = 0; ops = p->ops;` come before the interface,
-  source, mode and pool loads (`ops` initialized at its declaration is 146 halfwords worse). The default read
-  keeps only a 32-bit result (frame 112): the draft calls it through an `int`-returning member of a union with the
-  64-bit `read`, a guess at how the source typed it; the two read-list reads keep the 64-bit result spilled. The
-  mode-0 seek and `MmfGetNextReadList` share `rc`, the read-list seek has its own `rc2` (12 better; three
-  variables or a split mode-0 one are worse). Left: register permutations (`&ops->f40` r11 against ours r12, the
-  default read's copy in r12 that ours spills, `&ops->m18` r13 against ours r9) and three `return 100` that the
-  original loads with `mov.w` from the pool. sh_reorg's `broken_move` only pools a `const_int` outside -128..127,
-  so that 100 is not a plain literal at RTL level; `short`/`unsigned short` return types, `short`, `static short`,
-  `static const short` and `int` status variables all give `mov #100`. In the original the first seek's `rc`
-  shares r9 with the dead `p + 0x47c`, which needs `p + 0x47c` allocated before `&ops->m18`. Declaration order changes nothing (300 random orders), nor do
-  a block-local `n` copy of the default read, an inline read wrapper, a `short`/`int` status variable for 100,
-  separate `e`/`pos`/`len`/`f` per block, `remain`/`cur`/`len` locals, the `f48` load after the `f3c` store and
-  a non-incremented last `idx`.
-  An occupy block (empty-asm register variable) searched over every statement and r1-r13: best is any register
-  after the second `pthread_mutex_lock(&ops->m20)` (167, a scheduling barrier, not a register effect); the 5040
-  orders of the entry loads (`got`..`pool`) are 188 at best.
 - wma9_meta_build (08081ee0, 1131/1264 off, `src/mme-becker/near/wma9_meta_build.c`, own TU with
   `.rodata=081dcd20`, -O2 `-fno-function-cse`; "Duration" is `s_081dc930`, the alias table the unlabelled
   `d_082250fc+4`): ASF header through a `wm_cache` and `WMA_ParseAsfHeader`, the TrackCount..Channels and Protected
