@@ -4928,6 +4928,12 @@ and its choices say what the source was.
   (`park/nv_pred_chroma_plane.cc`).
 - At GCC 2.95 `-O1` an arm cross-jumped into a sibling's `mul.l; sts macl` tail stays whole with an
   `__asm__ ("" : "+r" (v))` on its result (`mediafs_dev_rate.c`).
+- A fixed-count loop whose `dt` counter is reloaded from a stack slot that a later loop reuses is one counter
+  variable declared for both loops; when nested loops spill their counters, `int i, c;` against `int c, i;` at
+  function scope swaps the two slots (q3.3, `nv_sei_film_grain.cc`).
+- Two SjLj forwarders of the same shape can differ only in frame size: with a >0x400-byte local (`mov.w` frame
+  offsets) the scope's `this + 0x117c` base took r4 and the tracer r2, where the small-frame sibling keeps the
+  tracer in r4 (`park/nv_dev_fwd14.cc`, unresolved).
 
 ## 9. Changing a function in a binary that is still partly asm
 
