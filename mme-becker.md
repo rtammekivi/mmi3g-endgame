@@ -163,6 +163,10 @@ cobjects. "N/M off" counts differing halfwords of the function's M.
   loses the loop-invariant hoists (`&offset` spill, `r9 = 0x90`). `goto cancelled` into check 3 makes the loop
   invalid. Wrapping checks or the second `sql_exec` in `do { } while (0)` fixes c's register (any two wrappers) but
   moves every block out of line. An empty `__asm__("" : : "r"(v))` before the final `return`, for each local and parameter in turn, does not move c either (642-672 off).
+  The draft now occupies r13 at the top (`register int k __asm__("r13")` with an empty `"=r"` asm and an `"r"` use),
+  which puts c in r12; left is the `return 0x85` layout. A `do { } while (0)` around the do-loop body after check 3
+  and `if (!cancelled) { } else return 0x85;` for check 3 leave it moved; `goto cancelled` from checks 1 and 2 to a
+  label in check 3 is 495 off (frame 88 against 92, loop hoists lost).
 - dvdifo_update_dvdv_title (08115f20, 935 halfwords off, ours 1232 against 1168,
   `src/mme-becker/near/dvdifo_update_dvdv_title.c`, to append to `dvdifo_parental_level.c`, whose `.rodata` its
   strings follow, -O1): folder lookup, per-stream language lookups, `sql_lock`, then per title and stream the
@@ -188,7 +192,7 @@ cobjects. "N/M off" counts differing halfwords of the function's M.
   `MME_VLOG` at any subset of sites, the 520 test nested, in `while (...) { ...; break; }` or in its own
   `do { } while (0)`, `rc = f()` on the calls (the copies are gone before loop.c runs), an inner `for (;;)` that
   breaks on the fstat failure, `>= 5`, `4 < verbose`, a cast and an `int lvl` local all leave it hoisted. The 520 test as its own `if (verbose > k)` with `int k = 4; __asm__("" : "+r"(k));` loads the 4 locally (268 off) but keeps a second copy of the error block that the original crossjumps, so the tail is 32 bytes longer.
-- mediacopier_copy (FUN_081c0900, 2/853 off, `src/mme-becker/near/mediacopier_copy.c`): the last function of the
+- mediacopier_copy (FUN_081c0900, 7/1232 off, `src/mme-becker/near/mediacopier_copy.c`): the last function of the
   `mediacopier.c` unit. Left: `case 5: done = 1;` stores through reload registers `mov #1,r1; mov.w 0x1050,r0;
   mov.l r1,@(r0,r14)` in the original, ours `mov #1,r0` with `r3 = r14 + 0x103c` and `@(20,r3)`, one insn longer;
   the `done` test after the inner loop then loads into r2 against our r1. Swapping the `done`/`failed`
@@ -211,6 +215,12 @@ cobjects. "N/M off" counts differing halfwords of the function's M.
   takes a call-saved register (207-960 off); `int one = 1` is folded back.
   `(void)&done;` after the declarations (802 off), case 5 as `do { done = 1; } while (0);` or with an empty
   `__asm__("")` after it change nothing.
+  The draft now stores case 5 from `register int one __asm__("r1") = 1;` (the original's bytes) and tests `done`
+  through `({ register int d __asm__("r2") = done; __asm__("" : "+r"(d)); !d; })` (without the asm, combine makes
+  it `cmp/pl`), 7/1232 off: left is the reload round robin after the loop, the `dst` stack argument of
+  `mediacopier_delete_incomplete` loaded into r1 against the original's r3 and the two loads after it. Pinning that
+  argument to r3 (statement or statement expression in the call) moves its load ahead of the stack adjustment and
+  splits the address (52 off).
 - mediacopier (081c26c0, 1943/3056 off, `src/mme-becker/near/mediacopier_loop.c`): the copy-queue thread, to be appended
   to `mediacopier_thread.c` after `_get_dest_fid`. A first full draft from the decompile; the control flow and
   calls are in place but not yet ordered like the original. Known: the frame is 0x53e4 (ours 4 bytes more), the

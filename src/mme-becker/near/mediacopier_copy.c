@@ -130,14 +130,17 @@ static int mediacopier_copy(void *db, const char *src, const char *dst, uint64_t
                 done = 1;
                 break;
             case 5:
-                done = 1;
+                {
+                    register int one __asm__("r1") = 1;
+                    done = one;
+                }
                 break;
             }
             n = (ev->size + 7) & ~7;
             len -= n;
             ev = (struct mc_event *)((char *)ev + n);
         } while (len > 7);
-    } while (!done);
+    } while (({ register int d __asm__("r2") = done; __asm__("" : "+r"(d)); !d; }));
     if (verbose > 0)
         MME_LOG(5, "mediacopier_copy", 434, 1, "Destroying 'trackcopier' graph (%s)", failed ? "Cancelled/Failed" : "Finished");
     if (iom_destroy_graph(graph) == -1 && verbose > 0)
