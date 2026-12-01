@@ -4635,6 +4635,11 @@ and its choices say what the source was.
   pad stored under a nonzero call site where ours has 0, held some members in a nested struct: its own implicit
   destructor adds the region. Group the members by the offset the original spills (`nv_fsr_dtor.cc`: the leading
   `long long` and two vectors). A vtable whose second vptr lands further in has more virtuals than declared.
+- In SjLj code, a temporary destroyed once before an error test (`if (ret < 0) return ret;`) had its own block
+  around the call; declared in the enclosing scope it is destroyed on both paths. Two zero registers stored to
+  adjacent words are one `long long` member. An error return reached through a new `bra` trampoline where the
+  original's branch goes straight out or reuses another block's `bra` took `__builtin_expect(ret < 0, 1)`
+  (`nv_file_dvd_open.cc`).
 - Stock 3.3 emits an inline virtual destructor's D1 before D0 (vtable order). An original with D0 first takes two
   cobjects lines on the same source, each keeping one with `-linkonce=` and binding its LSDA with `-lsda=`
   (`daudio_encoder_dtor.cc`). A `.gnu.linkonce.t` address on the cobjects line does not reorder code.
