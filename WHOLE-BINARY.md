@@ -509,6 +509,11 @@ the old-SDK one (test-dev-nvram, ipc-test).
      ... `mov.l r4,@r2`) is a pinned copy hidden by `__asm__ ("" : "+r" (p));`, which keeps cprop_hardreg from
      putting the parameter back. Reload registers the original takes around it (`r3` for a field address) need the
      copy still live there: put its store after theirs in the source and let sched2 move it up (rawlp_Init).
+     A dead copy in the original (`mov r0,r2` whose only use cprop_hardreg moved back to `r0`) is a pinned copy
+     kept alive by a non-volatile asm that ties its use to another value: `register struct P *q __asm__ ("r2") =
+     vc->pdi; __asm__ ("" : "=r" (v) : "r" (q), "0" (str));` with `q->version = v` and `v` as the call argument.
+     An input-only asm keeps the copy too, but is a barrier for sched2 and flushes cse's table, so constants and
+     a shared zero are loaded again after it (sVCardDyn_ParserInit).
    - A frame local whose address goes to a callee and whose load ours schedules ahead of a pool constant takes an
      enum type (`enum VCardClass class_` with an enum pointer prototype): an enum has its own alias set, so the
      load loses its anti-dependents (sPhonebook_VCardNewPhoneookEntry_EvntCB). A frame store the original issues

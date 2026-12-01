@@ -967,12 +967,6 @@ noted. Halfword and line counts are the size of the difference.
   polarities, return types and an early return tried. Repeated rounds of the scripted occupy/asm-use/constant-use
   search get 10 halfwords (out/wip/pss-low-c), but two of the blocks are constant uses that emit a `mov #1,r1` the
   original lacks.
-- sVCardDyn_ParserInit (0809d4b4, C in out/wip/pss-mid2): one extra dead `mov r0,r2` before the void
-  `PDIParser_GetInterface` call in the original. Local `pdi` forms and passing the version through the field tried.
-  The dead move is a copy of the calloc result made in the else block whose use cprop puts back on r0. A `p` local
-  (chained, before or after the test) and `if ((vc->pdi = ...) == 0)` change nothing. Repeated rounds of the scripted
-  occupy/asm-use/constant-use search get 7 halfwords (out/wip/pss-low-c) with `"+r" (iface)` after GetInterface, which
-  stores `iface` back in the `bf` slot; the dead `mov r0,r2` is still missing.
 - BssGap_CallDeviceRemoveCB (081ae760, C in out/wip/pss-high2): matches only with `--param max-cse-path-length=20`.
   The original reuses the `g+0x27c` base for the final strcpy and message; ours recomputes it. A combined busy test,
   a nested else and an inverted strlen test tried.
