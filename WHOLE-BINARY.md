@@ -555,6 +555,11 @@ the old-SDK one (test-dev-nvram, ipc-test).
    - A length stored into a struct and passed on as `memcpy(..., it->len)` reads the stored register back:
      the original's `mov.w r0,@r10; extu.w r0,r6` (store, then zero-extend for the `unsigned short`
      argument) instead of ours `extu.w` first from a local (smlc_AddMapItem).
+   - `if (ok) return 1; return 0;` that the original compiles to `tst r11; subc r0,r0; add #1,r0`, where ours
+     returns `ok` as is because combine knows it is 0 or 1, takes `__asm__ ("" : "+r" (ok));` before the test.
+     Entry zero stores of address-taken locals from a call-saved register (`mov #0,r8` then `mov.l r8,@(4,r14)`)
+     come from a later-assigned local declared `= 0` first (`unsigned int len = 0;`): cse sources the other
+     zeros from its pseudo (RcssMsgReceive_ReadFile).
    - A load the original issues after stores that ours moves ahead of them (a callee's argument load after a
      two-word struct copy, a parameter's field load after the parameter's spill store) reads or writes through a
      union with a `char` member: alias set 0 makes the load depend on the stores (Iphone_Dial's `dbg` copy and

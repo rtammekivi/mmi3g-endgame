@@ -1426,6 +1426,7 @@
 08107d0c src/PSSBSSProcess/RcssMsgHandleEvent.c
 08107da0 src/PSSBSSProcess/RcssMsgHandleResp.c
 08107f58 src/PSSBSSProcess/RcssMsgReceive_GetStates.c
+081081e8 src/PSSBSSProcess/RcssMsgReceive_ReadFile.c
 081082dc src/PSSBSSProcess/RcssMsgSend_RespSetAudio.c
 0810850c src/PSSBSSProcess/RcssMsgReceive_SignalQuality.c
 081085e4 src/PSSBSSProcess/RcssMsgReceive_RegisterState.c

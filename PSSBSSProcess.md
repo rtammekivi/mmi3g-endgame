@@ -202,10 +202,12 @@ noted. Halfword and line counts are the size of the difference.
   four forms of the `min(2 * maxLen, count)` tried.
 - sDmlMgr_IdentifyDevice (0804a190, C in out/wip/pss-low8): 18 halfwords; at the first loop's entry cse takes `ret`'s
   zero in r9 for the `cmp/hi`, so `a` gets r10 and `i` r12 (original r9/r11) and the svc/found stores swap. An inline
-  helper, `-fno-cse-*`, `ret`/`i` initialisers, `found ^ 1` and an `asm` `"+r"` on `i` tried.
-- PB_GcfMsgMgr_FinishBgDlCB (08055ab8, C in out/wip/pss-low7, with sPhonebook_BackgroundDownloadFinished inlined):
-  11 halfwords; `ctx` and the `&pb->a[i]` base swap r11/r12 (priorities 0.159 against 0.156 in `-dl`). Block forms,
-  a `pb` local, pointer parameters for the inline, a `const` parameter and empty `asm` uses tried.
+  helper, `-fno-cse-*`, `ret`/`i` initialisers, `found ^ 1` and an `asm` `"+r"` on `i` tried. Two blocks from a
+  scripted search of occupy and asm-use blocks at every statement get 10 halfwords (out/wip/pss-low-b).
+- PB_GcfMsgMgr_FinishBgDlCB (08055ab8, C in out/wip/pss-low7, with sPhonebook_BackgroundDownloadFinished inlined): 11
+  halfwords; `ctx` and the `&pb->a[i]` base swap r11/r12 (priorities 0.159 against 0.156 in `-dl`). Block forms, a
+  `pb` local, pointer parameters for the inline, a `const` parameter and empty `asm` uses tried. Two blocks from a
+  scripted search of occupy and asm-use blocks at every statement get 6 halfwords (out/wip/pss-low-b).
 - VCard_GcfMsgMgr_Call_RecvAcceptCB (0804e000, C in out/wip/pss-low7, sVCard_Action_RecvAccept inlined): the original
   tests `state & 1` as `mov r8,r0; mov.l @(r0,r1),r1; and r2,r1` with `mov #1,r2` where ours uses `and #1,r0`, and
   sets the accept bit from `mov r11,r0; cmp/eq #1,r0; subc r11,r0; and #1,r0` (ours `movt`). Bit fields, a
@@ -257,7 +259,8 @@ noted. Halfword and line counts are the size of the difference.
   straight.
 - fbusl2cTransport_Deinit (080c25cc, 34 halfwords): with a `void *` parameter copied into a zero-initialised local
   after the null test (fbusTransport_Deinit's form) it still reorders its w[16..23] stores. Store orders, an unsigned
-  -1 and storing through the parameter tried.
+  -1 and storing through the parameter tried. One block from a scripted search of occupy and asm-use blocks at every
+  statement gets 15 halfwords (out/wip/pss-low-b).
 - smlc_CmdMap (080c5f5c, 16 halfwords): body after ArenaGrow matches; the original computes `&it->src.len` and
   `&it->tgt.len` into r11/r13 at entry, spills `it` to the frame and adds the two aligned sizes as `(u16)(src + 12) +
   tgt + 12`. Inline size helpers give the sum but reload `it` from the frame for the pointers; `unsigned short *` locals
@@ -277,7 +280,8 @@ noted. Halfword and line counts are the size of the difference.
   it. Reading `*src` in each case instead of a `c` local and a `char *q = dst++` copy fixed the rest.
 - Utf8_ToUtf16 (08106758, 14 halfwords, C in out/wip): only the surrogate arithmetic is scheduled differently (the
   original issues `t << 6` and `cp & 0x3ff` before the `(cp >> 10) & 63` part). Statement orders, `|` for `+`, types
-  of `t` and all declaration orders tried.
+  of `t` and all declaration orders tried. One block from a scripted search of occupy and asm-use blocks at every
+  statement gets 12 halfwords (out/wip/pss-low-b).
 - Utf16_ToUtf8 (08106834, 50 halfwords, C in out/wip): the original places the shared `return 4` block inside the copy
   loop (before its latch) and ORs the surrogate parts in another order. `else if`/early-return arms, incremental `|=`
   forms and `(char)src[1] >> 6` (gives the `exts.b`) tried.
@@ -309,9 +313,6 @@ noted. Halfword and line counts are the size of the difference.
   (08120246, C in out/wip/pss-high4) has the CSet_UTF8hex_To_UTF8 move2add problem: each nibble's `c - 55` and
   `c - 48` arms become `add #32`/`add #7` on the `c - 87` register; `int`/`unsigned` nibble values, an `unsigned int`
   char and a nibble helper writing through a pointer don't avoid it.
-- RcssMsgReceive_ReadFile (081081e8): ends `tst r11; subc r0,r0; add #1` for `if (ok) return 1; return 0;`, where
-  ours returns `ok` as is because combine knows it is 0 or 1; other types of `ok`, a `ret` local and a ternary give
-  the same.
 - RcssMsgReceive_PowerState (08108710, 2 halfwords): sched2 puts the `old` spill store and the enum-table load
   before the `mode` store, which the original does first. It needs `old` read before `mode` and `goto out` for the
   early exit. Declaration orders, operand order, casts and an unsigned `mode` don't change it.
@@ -1160,8 +1161,9 @@ noted. Halfword and line counts are the size of the difference.
 - dproto_Parse (080afaf8, C in out/wip/pss-mid12, 28 halfwords): layout matches with `if (0) { fail: return -2; }`
   after the `src == 0` block and locals copied from the parameters after the checks; `data`, `n` and `list` come out
   r10/r11/r9 against the original's r9/r10/r11, and the original stores the `src == 0` zeros from a fresh `mov #0,r0`
-  (ours from `src`, or from `n` with `n = 0; *restLen = n;`, which is what fixes the size). Declaration and
-  assignment orders and `data = src` before the test tried.
+  (ours from `src`, or from `n` with `n = 0; *restLen = n;`, which is what fixes the size). Declaration and assignment
+  orders and `data = src` before the test tried. One block from a scripted search of occupy and asm-use blocks at
+  every statement gets 14 halfwords (out/wip/pss-low-b).
 - dsdk_Start (080905f0, C in out/wip/pss-mid12, 11 halfwords): all but the success block after
   `r = StarRec_PAL_ThreadWait(...); if (r != 0 && r != 6)` matches. The original keeps the SemaInit result in r10
   (`mov r0,r10` in the `bf.s` slot) and stores `d->aborted = 0` from it, then tests the `&&` with `tst r1,r2`; cse
