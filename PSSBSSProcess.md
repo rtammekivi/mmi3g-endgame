@@ -803,9 +803,8 @@ noted. Halfword and line counts are the size of the difference.
   order are off. `req->code` must be unsigned.
 - GsmSia_Create (0817fca4, C in out/wip): keeps the constant 12 in r12. The other drivers' Create matched once the
   `this` parameter was copied into a local (`struct X *h = d;`); here that alone isn't enough.
-- Hfp10_Dial (08172b4c, 90/806) and Mds_Dial (0817bc08: the original keeps a separate zero in r10 for the
-  `h->f588`/`dbg.a` stores, ours reloads `st`'s 0 from its slot): not retried with the matched Dial template
-  (`Iphone_Dial.c`); Hfp10_Dial spills `st` and keeps `req` in r13 like MotHfp15_Dial below.
+- Mds_Dial (0817bc08): the original keeps a separate zero in r10 for the `h->f588`/`dbg.a` stores, ours reloads
+  `st`'s 0 from its slot; not retried with the matched Dial template (`Iphone_Dial.c`).
 - Hfp10_Poll (08171cc4, C in out/wip): 17/398, two delay slots filled differently (`bt.s end; mov #4,r0` in the
   profile 15 branch, `mov r3,r0` in the profile != 16 `bf.s`). Nested if/else instead of `?:` for the type > 5 test
   brought it from 275; inverted conditions, `goto`, store orders and bitwise forms don't.
@@ -850,12 +849,6 @@ noted. Halfword and line counts are the size of the difference.
   placements and the parameter copy don't fix it.
 - MotHfp15_UrcClcc (081949c8, C in out/wip): 10 halfwords, r8/r9 swapped for `&type`/`&id` from +0x2ae. A pointer
   for the second buffer and `if ((pnumber == 0) <= 0)` fixed the rest; 720 declaration orders don't fix the swap.
-- MotHfp15_Dial (08193e60) and Hfp10Clcc_Dial (081973d8), C in out/wip: the Dial family, `d`/`number` swapped
-  between r9 and r10. Pinning `number` to r9 halves the diff but moves `st`/`req`. Here `st` is spilled and `req`
-  kept in r13: `Iphone_Dial.c` without the `st` asm and the `code` pin, with `d->dialing = 0` and `feat =
-  GPhoneSrv_GetFeatures(d->srv); if (!GPhoneFlags_TestBit(d->features, 0) && (feat & 0x100000)) { Dispatch(.., 3,
-  1); return; }` before it, leaves both at 79/778: only `d` (ours r9) and `number` (ours r10) swapped.
-  A `number` pin to r9 breaks the frame (651/762); a `code` local for the first compares is worse (88).
 - MotHfp15_Poll (08193400, 1.5 KB): not attempted.
 - Hfp10Clcc_Poll (08196ac0, C in out/wip): 8 halfwords: the `ret`/`flag` frame stores (and `mov #100`) come after the
   `h->pollCpas = 1` store in the original, before it in ours, in three branches. Statement orders, flag types,
@@ -932,8 +925,6 @@ noted. Halfword and line counts are the size of the difference.
   store, before `lvl = ret`) and one on `lvl` after `lvl = ret` are all worse (14-71). A hidden `zero` (`"+r"`) for
   `ret`, `valid` and `lvl`, `lvl = ret` with an asm use of `info`, or a `"+r"` on `lvl` (12-75); with `lvl = ret` cse
   folds it to `mov #0` ahead of the test (4).
-- GPhoneSms_Init (081a6a84, 3 halfwords, C in out/wip): the original loads `#64,r0` for the `mode` stack argument
-  before `r2 = s + 64`; ours after. Store order, a `memcpy` for the task list and a task-list pointer don't move it.
 - GPhoneSms_SetCenter (081a6c08, C in out/wip): the original keeps the zero for `s->err` in r10 from the prologue
   and loads `req->buf.buf` before the `num` initialiser; ours reuses the GPhoneJob_GetState result. Its `num[81]
   = ""` initialiser is the unit's `.rodata` at 0835ab94 (81 bytes).
@@ -946,11 +937,8 @@ noted. Halfword and line counts are the size of the difference.
 - GPhoneSms_DeleteStep (081a75a8, C in out/wip): the original keeps a zero in r11 from the prologue for `s->f2b4 = 0`
   and spills `status` to the frame; ours merges the zero into `status` (known zero there) and keeps it in r11. The
   same class as GPhoneCpin_Start; a zero local doesn't help.
-- GPhoneSms_Delete (081a7910, 19 halfwords, C in out/wip): the prologue zero in r9 that the original stores to
-  `err`/`f18`/`f08`/`unexpected` only survives CSE in ours when `s->f14 = zero` uses it too; then `zero` and `req`
-  swap r9/r10 and `f14` takes the zero instead of the known-zero `f08`. All 96 combinations of `zero`/0 at the
-  store sites, `f14 = s->f08` and the declaration order were tried. The other GPhoneSms request handlers
-  (081a7a18-081a8690) start with the same prologue zero.
+- GPhoneSms request handlers (081a7a18-081a8690): start with the same prologue zero as `GPhoneSms_Delete.c`; not
+  started.
 - BssGap_CallLinkPolicySetCB (081acb20, 12 halfwords, C in out/wip/BssGap_LinkPolicySet.c): only the schedule
   around the inlined ExecLinkPolicySet. The original stores `f20` before loading the register-passed `inHold` and
   `inSniff` copies and loads `inMss` ahead of the `msg` zeroing; ours loads them first. `f20` set in the caller or in
@@ -1069,10 +1057,6 @@ noted. Halfword and line counts are the size of the difference.
   orders tried (with an `unsigned char kind`, 7 halfwords at best).
 - irmc_ctl (081de450, C in out/wip/h3c): 12 halfwords, scheduling only; the original copies r to r2 in the switch
   range-check delay slot (ours in the prologue) and stores the stacked 0 argument of case 4 after the r6/r7 loads
-- sDD_DAFlowControl_CallDataComposeFunc (08089388) and sVCardDyn_DAFlowControl_CallDataComposeFunc (0809fe90), C in
-  out/wip/pssl5, 9 halfwords: `ret` and the GCF pointer swap r9/r10 (the original gives `ret` r9). The
-  BssFbusOpen/ReadPbProperty compose shape with the busy pair; declaration orders, a typed parameter, a `gcf` local,
-  `!= 0` and a pinned `ret` tried.
 - sdps_rxPdu (081f9d80, C in out/wip/h3d; len is unsigned short): all matches except that the original loads `mov
   #20,r12` early and builds `conn + 20 + 33` with `add r8,r12; add #33`, where ours folds it to +53; header-variable
   forms tried.
@@ -1087,11 +1071,6 @@ noted. Halfword and line counts are the size of the difference.
   original gives case 1's bt_l2Respond sibcall its own epilogue and shares only the rxPdu/SendErr tail, while ours
   crossjumps Respond into the shared tail. An int return with `return bt_l2Respond(...)` gets 45 of 152 but leaves
   the other cases' calls as jsr. return/break, int/char and `else if` forms tried.
-- SMS_Switch_SysCallResp (0809a1c8), DeviceData_Switch_SysCallResp (0808cf7c) and SMS_Download_SysCallResp
-  (08099660), C in out/wip/pss2: 15, 15 and 21 halfwords, only `ret` and `m` swapped (the original gives `ret` r8,
-  `m` r9). `const` on the stacked `count` gets the frame copy, and `int ret = 0;` followed by `ret = 1;` gets the
-  zero from ret's register for the pointer locals. Local orders (all permutations), a `void *` parameter with a typed
-  local copy, `T *const` and `const` parameters, `__builtin_expect` and extra `ret = 1` stores tried.
 - sVCard_OppObject_ClearAll (0804d084, C in out/wip/pss2; StarRec_LL_getLast/removeLast are the 080488dc/08047d98
   PLT stubs): 38 of 100 halfwords; the original keeps the MutexWait result (0) in r9, stores it as the `obj = 0` of a
   failed getLast and reloads r9 with 0 at the loop end, and recomputes `vc + 0xfc` (list, mutex at +0x20) per
@@ -1168,9 +1147,6 @@ noted. Halfword and line counts are the size of the difference.
 - Collation_KoreaMap (080ab9f8, C in out/wip/pss-mid): only r11/r12 swapped, the original gives the `Map16_Find`
   address r11 and `ret` r12. Collation_JapanMap, the same shape with two tables, matches. Declaration orders, a late
   `ret = 0`, flat or nested `found` tests and a function pointer local tried.
-- ObjectAccessCore_GetColumn (08079aac, C in out/wip/pss-mid): 12 halfwords, register allocation only: the original
-  gives `sql`/`nrow`/`ret` r10/r11/r12, ours r11/r12/r10, and branches `ncol > 1` the other way. `&&` and else-if
-  argument checks, declaration orders, a late `ret = 4`, `?:` and nested `ret = 1; if (ncol > 1)` tried.
 - dproto_Event (080ae9e4, C in out/wip/pss-mid2): 17 halfwords; the original copies `e` r4→r3 at entry and tests r3,
   ours tests r4 and copies later (the nulldrv Init copy). A `void *` parameter with a typed local and test orders tried.
 - sml_NextTransport (080b3a04, C in out/wip/pss-mid2): 23 halfwords, all at the end; the original fills the `bt.s`
@@ -1243,10 +1219,6 @@ noted. Halfword and line counts are the size of the difference.
 - bt_l2sigRsp (08228fcc, C in out/wip/pss-high4 with its btstack.h diff for the `sigLen`/`sigPkt` fields at 0xe5a6):
   code right, registers rotated: the original gives `code` r8, `c` r9 and `p` r10, ours `c`, `p`, `code`. All
   declaration orders of `code`/`id`/`c`, late assignments and an inline helper for the switch tried.
-- MtagPlugin_PhonebookCheck (080a6e6c, C in out/wip/pss-mid5) and its clones 080a6774, 080a6d64, 080a818c and 080a84a8: 13 halfwords,
-  registers only: the original gives `pbId`/`s_id`/`ret` r9/r10/r11, ours `ret` r9. The `subc; not; and #1` result
-  needs `ret = 1; if (SelectInt(...) == 0) ret = 0;` and `ret` declared after the zeroed locals (declared first it
-  shares their zero). `const`/`long` parameter and locals, `&&` chain or gotos and extra `ret` stores tried.
 - sDataAccess_SetEventDestinationCallback (080675fc, C in out/wip/pss-low5): 170 halfwords from a register swap:
   the original gives `ret` r10 and the event name r11, ours the reverse (and ours if-converts the event choice).
   A ternary, an inner-scope or earlier-declared `ev` and a `void *` parameter alias tried.

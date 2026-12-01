@@ -505,6 +505,7 @@
 08079724 src/PSSBSSProcess/prvObjectAccessCore_TraceOn.c
 080797fc src/PSSBSSProcess/sPrvObjectAccessCore_InsertVersion.c
 080799c0 src/PSSBSSProcess/prvObjectAccessCore_GetVersion.c
+08079aac src/PSSBSSProcess/ObjectAccessCore_GetColumn.c
 08079b48 src/PSSBSSProcess/ObjectAccessCore_ToIntArray.c
 08079be4 src/PSSBSSProcess/ObjectAccessCore_Exists.c
 08079c74 src/PSSBSSProcess/ObjectAccessCore_FreeCb.c
@@ -659,6 +660,7 @@
 080891a0 src/PSSBSSProcess/sDD_BssPBFTPDisconnect_callDataComposeFunc.c
 080891fc src/PSSBSSProcess/sDD_BssPBFTPDisconnect_respDataDecompFunc.c
 08089258 src/PSSBSSProcess/DD_DAFlowControl_Call.c
+08089388 src/PSSBSSProcess/sDD_DAFlowControl_CallDataComposeFunc.c
 08089414 src/PSSBSSProcess/sDD_DAFlowControl_respDataDecompFunc.c
 08089498 src/PSSBSSProcess/DD_BssPbapAuthenticate_Call.c
 08089584 src/PSSBSSProcess/sDD_BssPbapAuthenticate_callDataComposeFunc.c
@@ -707,6 +709,7 @@
 0808cb08 src/PSSBSSProcess/sDeviceData_GetAvailableStorages_SysCallCB.c
 0808cc30 src/PSSBSSProcess/sDeviceData_SetDevGroup_SysCallCB.c
 0808cd88 src/PSSBSSProcess/sDeviceData_Switch_SysCallCB.c
+0808cf7c src/PSSBSSProcess/DeviceData_Switch_SysCallResp.c
 0808d0d8 src/PSSBSSProcess/sDeviceData_DADeviceData_EvntCB.c
 0808d31c src/PSSBSSProcess/sDeviceData_PhoneCallList_EvntCB.c
 0808d630 src/PSSBSSProcess/sDeviceData_PhoneSuppService_EvntCB.c
@@ -839,6 +842,7 @@
 08099310 src/PSSBSSProcess/sSMS_Send_SysCallCB.c
 0809944c src/PSSBSSProcess/SMS_ReadSCA_SysCallResp.c
 08099548 src/PSSBSSProcess/sSMS_ReadSCA_SysCallCB.c
+08099660 src/PSSBSSProcess/SMS_Download_SysCallResp.c
 080997e8 src/PSSBSSProcess/sSMS_Download_SysCallCB.c
 080999e0 src/PSSBSSProcess/sSMS_SetEventDestination_SysCallCB.c
 08099b98 src/PSSBSSProcess/sSMS_PhoneSimState_EvntCB.c
@@ -846,6 +850,7 @@
 08099d60 src/PSSBSSProcess/sSMS_PhoneSMSReceived_EvntCB.c
 08099e74 src/PSSBSSProcess/sSMS_SetDevGroup_SysCallCB.c
 08099fcc src/PSSBSSProcess/sSMS_Switch_SysCallCB.c
+0809a1c8 src/PSSBSSProcess/SMS_Switch_SysCallResp.c
 0809a324 src/PSSBSSProcess/SMS_Read_SysCallResp.c
 0809a434 src/PSSBSSProcess/sSMS_Read_SysCallCB.c
 0809a608 src/PSSBSSProcess/sSMS_SwitchStatus_SysCallCB.c
@@ -898,6 +903,7 @@
 0809fc68 src/PSSBSSProcess/VCardDyn_VCardSent_Event.c
 0809fce0 src/PSSBSSProcess/sVCardDyn_VCardSent_eventDataComposeFunc.c
 0809fd38 src/PSSBSSProcess/VCardDyn_DAFlowControl_Call.c
+0809fe90 src/PSSBSSProcess/sVCardDyn_DAFlowControl_CallDataComposeFunc.c
 0809ff1c src/PSSBSSProcess/sVCardDyn_DAFlowControl_respDataDecompFunc.c
 0809ffa0 src/PSSBSSProcess/VCardDyn_PhoneCtrlGetInstProps_Call.c
 080a00b0 src/PSSBSSProcess/sVCardDyn_PhoneCtrlGetInstProps_CallDataComposeFunc.c
@@ -971,16 +977,21 @@
 080a6438 src/PSSBSSProcess/DataBase_FreeResult.c
 080a6464 src/PSSBSSProcess/MtagPlugin_SelectValue.c
 080a6708 src/PSSBSSProcess/MtagPlugin_SelectInt.c
+080a6774 src/PSSBSSProcess/BasePlugin_PhonebookCheck.c
 080a687c src/PSSBSSProcess/MtagPlugin_GetPhonebooks.c
 080a6a4c src/PSSBSSProcess/MtagPlugin_CopyStr.c
 080a6aa0 src/PSSBSSProcess/MtagPlugin_Stop.c
+080a6d64 src/PSSBSSProcess/MtagPlugin_PbTypeCheck.c
+080a6e6c src/PSSBSSProcess/MtagPlugin_PhonebookCheck.c
 080a6f74 src/PSSBSSProcess/MtagPlugin_RemovePhonebook.c
 080a7074 src/PSSBSSProcess/MtagPlugin_CountEntries.c
 080a7188 src/PSSBSSProcess/MtagPlugin_GetPhonebookIds.c
 080a7c94 src/PSSBSSProcess/MergePlugin_Stop.c
 080a7fc0 src/PSSBSSProcess/MergePlugin_GetPhonebookIds.c
+080a818c src/PSSBSSProcess/MergePlugin_PhonebookCheck.c
 080a8294 src/PSSBSSProcess/MergePlugin_RemovePhonebook.c
 080a8394 src/PSSBSSProcess/MergePlugin_CountEntries.c
+080a84a8 src/PSSBSSProcess/MergePlugin_PbTypeCheck.c
 080a85b0 src/PSSBSSProcess/MergePlugin_GetPhonebookTypeId.c
 080a8764 src/PSSBSSProcess/MergePlugin_AddPhonebook.c
 080a88d0 src/PSSBSSProcess/MergePlugin_SplitNumber.c
@@ -2787,6 +2798,7 @@
 081729c8 src/PSSBSSProcess/Hfp10_UrcCpbs.c
 081729f4 src/PSSBSSProcess/Hfp10_UrcCreg.c
 08172a70 src/PSSBSSProcess/Hfp10_UrcCsq.c
+08172b4c src/PSSBSSProcess/Hfp10_Dial.c
 08173198 src/PSSBSSProcess/Hfp10_UrcCscs.c
 081733ac src/PSSBSSProcess/Hfp10_UrcOk.c
 0817342c src/PSSBSSProcess/Hfp10_UrcBusy.c
@@ -3494,6 +3506,7 @@
 08193d14 src/PSSBSSProcess/MotHfp15_GetOwnNumber.c
 08193d48 src/PSSBSSProcess/MotHfp15_StartCallReq.c
 08193dd4 src/PSSBSSProcess/MotHfp15_SendAt.c
+08193e60 src/PSSBSSProcess/MotHfp15_Dial.c
 08194474 src/PSSBSSProcess/MotHfp15_SendDtmf.c
 08194490 src/PSSBSSProcess/MotHfp15_IndRefresh.c
 081944d4 src/PSSBSSProcess/MotHfp15_PbRead.c
@@ -3557,6 +3570,7 @@
 081971f8 src/PSSBSSProcess/Hfp10Clcc_AbortReq.c
 081972c0 src/PSSBSSProcess/Hfp10Clcc_StartCallReq.c
 0819734c src/PSSBSSProcess/Hfp10Clcc_SendAt.c
+081973d8 src/PSSBSSProcess/Hfp10Clcc_Dial.c
 081979ec src/PSSBSSProcess/Hfp10Clcc_SendDtmf.c
 08197a08 src/PSSBSSProcess/Hfp10Clcc_IndRefresh.c
 08197a4c src/PSSBSSProcess/Hfp10Clcc_PbRead.c
@@ -3851,6 +3865,7 @@
 081a677c src/PSSBSSProcess/GPhoneFeat_Apply.c
 081a6854 src/PSSBSSProcess/GPhoneCbc.c
 081a6a48 src/PSSBSSProcess/GPhoneCbc_Done.c
+081a6a84 src/PSSBSSProcess/GPhoneSms_Init.c
 081a6b18 src/PSSBSSProcess/GPhoneSms_DeInit.c
 081a6b44 src/PSSBSSProcess/GPhoneSms_GetCenter.c
 081a6d44 src/PSSBSSProcess/GPhoneSms_GetStorageProp.c
@@ -3867,6 +3882,7 @@
 081a76e4 src/PSSBSSProcess/GPhoneSms_MemName.c
 081a7748 src/PSSBSSProcess/GPhoneSms_SetStorage.c
 081a7874 src/PSSBSSProcess/GPhoneSms_QueryStorage.c
+081a7910 src/PSSBSSProcess/GPhoneSms_Delete.c
 081a7b58 src/PSSBSSProcess/GPhoneSms_ListSie.c
 081a7cbc src/PSSBSSProcess/GPhoneSms_List.c
 081a7e08 src/PSSBSSProcess/GPhoneSms_ReadSie.c
