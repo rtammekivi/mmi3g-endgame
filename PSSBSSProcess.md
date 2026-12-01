@@ -676,10 +676,9 @@ noted. Halfword and line counts are the size of the difference.
   match. The two number-parse loops differ: the original keeps an extra copy of the found pointer, loads s[7] before
   s[8] and adds a redundant `exts.b`; its sap_role block does `mov r0,r2; add #9,r2`. A static inline parse helper
   (`SapDrv_Response_inline.c.txt`) gets the load order but swaps `str` and the strstr pointer (r8/r9).
-- AC75_GetParam (0816813c, C in out/wip/pss-high-r5): 4 halfwords, the case-4 strcpy as in Psc_ReadParam: the
-  original is no sibcall and loads the strcpy address first into r3 (`jsr @r3`), ours into r0 after the arguments
-  (or a sibcall). `unsigned id` gives the `cmp/hi` tree; `-fno-optimize-sibling-calls`, void/int/varargs callees,
-  wide return types and function-pointer locals don't fix it.
+- AC75_GetParam (0816813c, draft lost): 4 halfwords off with `-fno-optimize-sibling-calls` and strcpy declared
+  `char *`; case 4 loads the strcpy address first into r3 (`jsr @r3`), ours late into r0 with `add #4,r4` / `mov
+  r10,r5` swapped. Void/int/varargs/unprototyped callees, wide return types and a function pointer don't fix it.
 - AC75_AbortReq (081695ac, C in out/wip/pss-high-r5): Mds_AbortReq's shape with a third and fourth request (`cur2`
   at 0x74, `cur3` at 0xbe4, per-channel jobs at 0xb9c + ch * 32) gets the USSD path exactly, but the original
   zeroes r10 in the prologue (`fl`, set to `&d->fl` on the USSD path) and passes it as callback and argument on the
