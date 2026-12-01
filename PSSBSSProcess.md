@@ -551,10 +551,11 @@ noted. Halfword and line counts are the size of the difference.
   but sched2 puts `op->arg` after the `cmp/eq #4` and loads the `bt_glob` base for `f20d8` after the branch instead of
   before it. 480 orders of the four stores and the mode select, `g->` vs `bt_glob.`, did not change it. A ternary,
   stores in both arms, `v = 3; if (mode == 4) v = 1;` and the inverted test are 10-47 off. C in
-  out/wip/pss-high/bt_secModeSet.c is 4 off: a block-local `gg` pinned to r2 for the `f20d8` store loads the base
+  out/wip/pss-high-r3/bt_secModeSet.c is 4 off: a block-local `gg` pinned to r2 for the `f20d8` store loads the base
   before the branch, and `__asm__ ("" : "+r" (mode))` after `op->busy = 14` gives `mode` r8 and `cb` r9; only the
   `bt_hciTmrA`/`bt_glob` base loads still come before the `cmp/eq #4` (120 statement orders, a pinned r1 timer base
-  34-36).
+  34-36). A one-insn occupy/asm-use block (any local, r1-r10) after each statement, an r1 pin on the timer base and
+  `bt_glob + 0x13c` for the timer (it lies inside `bt_glob`) leave it at 4 or worse. Draft in out/wip/pss-high-r3.
 - bt_chSendMsc (081f45f8): the original keeps the frame length (1, or 8 with a parameter block) in r11, set in the
   `dl_pop` and `le16_put` delay slots, and only afterwards takes r11 for `&c->f51`; ours folds the length into
   constants and holds `&c->f51` in r11 from the start. The length as char/short/unsigned, set before or after the pop,
@@ -684,7 +685,8 @@ noted. Halfword and line counts are the size of the difference.
   `extra` don't fix it. Pinning `q` to r1 (`register struct dl *q __asm__ ("r1")`) fixes the `q`/`ret` swap (8 off);
   the store addresses then need `len`/`hlen` pointers pinned to r7/r3 and a pinned r1 zero to get the `add #-17` flags
   address, which leaves 13 off in sched2 order for every statement order. That draft is
-  out/wip/pss-high/bt_l2pktGet_pinned.c.
+  out/wip/pss-high-r3/bt_l2pktGet_pinned.c. One occupy/asm-use block (any local, r1-r7) after each statement of the
+  unpinned draft gets no further than 8.
 - sModem_Start_SysCallCB (08165154, C in out/wip): the original keeps `call` in r5 until GCFStruct_CreateRespHeader;
   ours moves it to r4 in the prologue. A `p = m` copy, `void *call`, declaration permutations, `char open`, a nested
   `if` and a static IsOpen helper don't fix it.
@@ -780,9 +782,11 @@ noted. Halfword and line counts are the size of the difference.
   the copies (the first branches into the second after its stack stores), ours keeps two.
 - Hfp15_InitSeqDone (0818b5c4, C in out/wip): the `type == 1` call's `add #-8,r15` placement, same as
   SieHfp_InitSeqDone and SieHfp_UrcCpin.
-- Mot_Poll (08190c10, C in out/wip): 1 halfword: the first loop's `i` is loaded from flag's frame slot
-  (`mov.l @(12,r14),r8`), ours `mov #0,r8`. Declaration order is from a 720-way permutation; `for (i = flag`, `flag = 0`
-  placements and the parameter copy don't fix it.
+- Mot_Poll (08190c10, C in out/wip/pss-high-r3, rewritten): 1 halfword: the first loop's `i` is loaded from
+  `held`'s frame slot (`mov.l @(12,r14),r8`), ours `mov #0,r8`. The rest needs `int service = 0;` with `lines =
+  (void *)service; held = service; active = 0;` before GPhoneSrv_GetLines. `for (i = held`, `for (i = active`, an
+  `i = held` before the `if` (6), any early `i` assignment (183), `"+r"`/`"+m"` on `held` or `i` at every line and
+  one occupy/asm-use block (r1-r3, r8, r12, r13) after each statement don't fix it.
 - MotHfp15_UrcClcc (081949c8, C in out/wip): 10 halfwords, r8/r9 swapped for `&type`/`&id` from +0x2ae. A pointer
   for the second buffer and `if ((pnumber == 0) <= 0)` fixed the rest; 720 declaration orders don't fix the swap.
 - MotHfp15_Poll (08193400, 1.5 KB): not attempted.
@@ -790,8 +794,6 @@ noted. Halfword and line counts are the size of the difference.
   `h->pollCpas = 1` store in the original, before it in ours, in three branches. Statement orders, flag types,
   volatile and the parameter copy don't fix it; `unsigned active`, `(state != 0) & !busy` and statement-form
   `calls = 0; lines = 0;` got the rest.
-- Iphone_UrcClip (0819afd8, C in out/wip): the original stores `clip = 0` from its own `mov #0,r1` before the charset
-  load; ours shares one zero (r2) with the call arguments, like Hfp10_UrcClip. Switch and a `g = h` copy don't fix it.
 - MD5Transform (08231760, C in out/wip): Colin Plumb's MD5 (byteReverse/Init/Update/Final match), same size and
   instructions but other registers and spill slots; the original keeps `-21` in r7 from the top and c/d in r11/r12.
   `register` or not, declaration order, MD5STEP operand order and an RFC-style ROTATE_LEFT don't move it.
@@ -820,8 +822,6 @@ noted. Halfword and line counts are the size of the difference.
 - btser_listen (0820c1ec): the original reads the server channel byte through the first `&btser_flag` register before
   loading the registration's address and reloads the address for the SDP channel byte; ours keeps `&btser_flag` in r10
   across the calls. All 24 orders of the registration stores leave it there.
-- btport_create (0820b774): the original stores 0x18/0x1c right after 0x10/0x14 (all through r0) before loading 0xe4;
-  every order of the field stores (720 tried, writes through `*pp`) puts them elsewhere.
 - OPPCLIENT_callConnectCb (081c7194): ours spills `ret` (frame 72, not 68); the original keeps `ret` in r13 and
   spills `value` and `sent` at 60/64. Separate `else if`s and an `||` condition don't change it.
 - callOppCloseCb (081c5840): ours cross-jumps the append-failure SendError tail into the `inst == 0` reset-failed
@@ -840,30 +840,19 @@ noted. Halfword and line counts are the size of the difference.
   request field so the `arg` load stays behind the `idx` store). Left: the `req->arg` load is scheduled before the
   frame setup, and the original keeps `c + 88` in r9 for the sprintf argument; a `cmd` pointer local gets r9 but drops
   the `mov r8,r5` in the mode-1 `bf.s` slot (90).
-- GPhoneDtmf_Step (081a5774, 6 halfwords, C in out/wip): only the GPhoneJob_Start argument order; the original loads
-  `d->job` and `d->delay` before the stack-argument stores, ours after. Local copies don't change it. `long`/`char
-  *`/`unsigned short` field types for `job`/`delay` and pinning them to r4/r6 in a statement expression change
-  nothing. Copies forced into registers before the call (`"+r"` asm on `job`/`delay`) are 37 off and 2 bytes longer:
-  sched2 still issues the loads after the first stack store.
-- GPhoneCbc_Parse (081a698c, 1 halfword, C in out/wip): the `level` default of 0 is loaded from `ret`'s frame slot in
-  the original; ours loads `info->valid`, which is the only form that also gets the registers right (`line`/`info`
-  r11/r10). `ret`, a literal 0, a ternary and an `info->level = 0` prefix all swap the registers. `level` has to be
-  `unsigned long` for the store to sink below the `*status` load. `__asm__ ("" : "+r" (ret))` (top, before the `valid`
-  store, before `lvl = ret`) and one on `lvl` after `lvl = ret` are all worse (14-71). A hidden `zero` (`"+r"`) for
-  `ret`, `valid` and `lvl`, `lvl = ret` with an asm use of `info`, or a `"+r"` on `lvl` (12-75); with `lvl = ret` cse
-  folds it to `mov #0` ahead of the test (4).
-- GPhoneSms_SetCenter (081a6c08, C in out/wip): the original keeps the zero for `s->err` in r10 from the prologue
-  and loads `req->buf.buf` before the `num` initialiser; ours reuses the GPhoneJob_GetState result. Its `num[81]
-  = ""` initialiser is the unit's `.rodata` at 0835ab94 (81 bytes).
-- GPhoneSms_ParseList (081a6e04, C in out/wip): CSE reuses the folded `code != 57 && code != 55` value (known
-  zero) for `e->alpha[0] = 0`, keeping it in r11 and shifting `line`/`s` to r12/r13; the original stores a fresh
-  0 and tests with `tst r1,r2`. The `idx * 128` stride is `mulu.w`, which needs an `unsigned short` size local.
-- GPhoneSms_ParseRead (081a6f0c, C in out/wip): the original adds the `length` offset 124 from a `mov.w`
-  constant (also in GPhoneSms_ParseList); ours uses `add #124`, and everything after it shifts. An `unsigned short`
-  offset local is folded back to the immediate. With a `struct GPhoneBuf *b = &r->buf` base the code before it matches.
-- GPhoneSms_DeleteStep (081a75a8, C in out/wip): the original keeps a zero in r11 from the prologue for `s->f2b4 = 0`
-  and spills `status` to the frame; ours merges the zero into `status` (known zero there) and keeps it in r11. The
-  same class as GPhoneCpin_Start; a zero local doesn't help.
+- GPhoneSms_SetCenter (081a6c08, C in out/wip/pss-high-r3): 40 halfwords. Declaring `c = req->buf.buf` first, then
+  `rc = 0`, `num[81] = ""` and `__asm__ ("" : "+r" (rc));` gives the prologue zero in r10 and the early `c` load.
+  Left: the original puts the conversion-failure dispatch (`..., 4, 0`) inline after the default-mode test, sharing
+  the final GPhoneSrv_Dispatch call, and jumps from the mode-1 path to the shared `tst r0,r0`; an `rc` result with
+  an early return or an `if (rc) ... else if (Start)` tail is 92-94 off. The `num[81] = ""` initialiser is the
+  unit's `.rodata` at 0835ab94 (81 bytes).
+- GPhoneSms_ParseRead (081a6f0c, C in out/wip/pss-high-r3): 6 halfwords, `b` and the GPhoneParse_UInt address
+  swapped (r10/r12) around the second branch. The entry is 0x128 bytes with `length` at 0x124 (the `mov.w` offset),
+  the second branch tests `GPhoneParse_UInt(...) != 0` first with `ok = 1` in the else, and two occ.py passes added
+  a `"+r"` on `ok` and an occupy block on `status`.
+- GPhoneSms_DeleteStep (081a75a8, C in out/wip/pss-high-r3, 68 halfwords after two occ.py passes): the original
+  keeps a zero in r11 from the prologue for `s->f2b4 = 0` and spills `status` to the frame; ours merges the zero
+  into `status` (known zero there) and keeps it in r11. Same class as GPhoneCpin_Start; a zero local doesn't help.
 - GPhoneSms request handlers (081a7a18-081a8690): start with the same prologue zero as `GPhoneSms_Delete.c`; not
   started.
 - BssGap_CallLinkPolicySetCB (081acb20, 12 halfwords, C in out/wip/BssGap_LinkPolicySet.c): only the schedule
@@ -988,12 +977,6 @@ noted. Halfword and line counts are the size of the difference.
 - PB_PhoneRegisterEvents_Call (0805c124, C in out/wip/pss2): 113 halfwords, the DD_PhoneRegisterEvents_Call shape:
   `device` spilled and `ret = 2` hoisted into the prologue. Split and `||` null tests, an uninitialised `ret` and
   all local orders tried.
-- BssPbap_WT_CB_Authenticate (081bd684, C in out/wip/pss-wtcb): 2 halfwords, the original loads `inst->self` before
-  `inst->id`, ours after. `void *` user/password fields and a `void *` `self->slots` (so the slots load follows the
-  msg stores) fixed the rest. Not a tie: sched2 gives the `id` load priority 29 (it feeds the stride `mul.l`) and the
-  `self` load 24. All orders of the msg/id/slots statements and the inner locals, a late `self = inst->self`, an
-  inline slot index, no `self` local, a `long` id and -fno-strict-aliasing tried. Pinning `self` to r10 or `id` to r7
-  and `"+r"` asms on `self` or `id` tried (2-17).
 - BssSppcrd_WT_CB_Reject (081c2cb4, C in out/wip/pss-wtcb): 72 halfwords with `zero` pinned to r10 at the
   top (BssHfp_WT_CB_Reject's fix; 84 without). The original keeps 0 in r10 from the prologue
   (a threaded `fail`), reloads it after io_write and reuses `inst + 124` (adjusted by -60) for the resp at 0x78,
@@ -1116,11 +1099,12 @@ noted. Halfword and line counts are the size of the difference.
   spills `list`, keeps the word end as an `int` offset (`mov r14,r10; add r12,r10` per reset) and gives `p` r10,
   `q` r11. An `int` end spills the offset instead of `list`; a `char *` end spills `list` but swaps `p`/`q`. `||` vs
   separate null checks, declaration orders and `ret &=` tried.
-- callA2dpAcceptCb (081cb53c, C in out/wip/pss-high12, 15 halfwords): callA2dpRejectCb's code with type 0 and the
-  callA2dpConnectCb error tail (handle, codecType, feature, output appends); only `fail` and `ret` swap r11/r12 (the
-  original allocates `fail` first). Declaration orders, `int fail;`, `unsigned char`/`unsigned` flags, the msg/fail
-  store order, `fail == 1 && resp` and empty asm uses of `fail`/`ret` tried. Pinning `fail`/`ret` to r12/r11 is
-  113-138 off; an occupy block on r12 (alone or with `"+r" (ret)`) at every statement stays at 15.
+- callA2dpAcceptCb (081cb53c, C in out/wip/pss-high-r3, 4 halfwords): callA2dpRejectCb's code with type 0 and the
+  callA2dpConnectCb error tail (handle, codecType, feature, output appends). Two passes of occ.py (one occupy/asm-use
+  block after each statement) brought it from 15; left: two zero-initialiser stores at the top (`@(24)`/`@(36)`)
+  come from r12/r12 in the original, r13/r12 in ours, and one `mov #1,r11` is scheduled after the `@r8` load.
+  Declaration orders, `int fail;`, `unsigned char`/`unsigned` flags, the msg/fail store order, `fail == 1 && resp`
+  and pinning `fail`/`ret` (113-138) tried.
 - sdap_write (081dedc0, C and sdap.h diff in out/wip/pss-high12): the body matches up to registers; the original
   keeps two copies of `arg`, one in r9 for the switch cases and one spilled (stored after `slot`) that only the
   shared `sdap_poll(..., arg->addr)` block reads. Ours coalesces them into one register and spills only `slot`.

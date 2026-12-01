@@ -3773,6 +3773,21 @@ where `add #imm` would fit is past 127: `! 104` is a 0x104-byte frame, `! 88` is
     its field reference in combine and is ordered against the other stores by alias set alone: after the stores of
     its own type, free of the others. `long handle; long pos;` next to `int state` gives the original's order where
     all-`int` fields do not (sRemoteCtrl_CallClose).
+  - Register-argument loads through a pointer parameter (`mov.l @(4,r9),r4`) that the original schedules ahead of
+    the stack-argument stores of the same call, ours after them: the stores to `@r15` may alias the parameter's
+    memory. A local copy of the parameter used for every access (`struct D *d = dd;`) gives the original's order;
+    assigning it after the declarations does not (GPhoneDtmf_Step).
+- A default `0` the original reloads from another variable's frame slot (`mov.l @(8,r14),r1` where ours has
+  `mov #0`): a store or copy whose value cse replaced with the spilled pseudo known to hold zero. Put the zero arm
+  last (`if (n) lvl = n / 20 + 1; else lvl = info->valid;` after `info->valid = 0`), not as a default before the
+  test (GPhoneCbc_Parse).
+- An address-taken local's `= 0` stored from its own `mov #0` in the prologue, and one zero register for the
+  constant arguments of the calls in every arm of the following `if` chain, set in the first test's delay slot:
+  `__asm__ ("" : : "m" (clip));` after the declaration keeps the store's zero apart, and a `z = 0;` assigned right
+  before the test and passed for the constants gives the shared register (Iphone_UrcClip).
+- A spilled flag's `= 0` and a pointer local's `= 0` stored from one callee-saved zero that later holds another
+  variable: initialise that variable to 0 and assign the others from it (`int service = 0; ... lines = (void
+  *)service; held = service;`) before the call that sets it (Mot_Poll, 1 halfword left).
 
 ### QNX GCC 2.95 `-O1` (QNX MME code: mme-becker, iofs-pfs)
 
