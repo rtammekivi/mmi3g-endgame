@@ -501,6 +501,10 @@ the old-SDK one (test-dev-nvram, ipc-test).
      to a call-saved register only after a field load and test (`mov.l @r4,r1; mov r4,r8; cmp/eq`) is a
      block-scoped pinned copy made before the test and used after it: `{ register struct smlp *s __asm__ ("r8")
      = h; if (h != h->self) return 3; MsgQ_DeInit(s->msgq); ... }` (smlp_Deinit, smlp_Close).
+     A field loaded into an argument register for a null test and copied to a call-saved register only in the
+     taken arm (`mov.l @r4,r4; tst r4,r4; ... mov r4,r9; mov.l @(44,r4),r4`) is a test temporary pinned to that
+     register and a block-local copy: `register struct L *t __asm__ ("r4"); if (pp == 0 || (t = *pp) == 0) ...
+     else { struct L *l = t; ... }` (DmlMgrDeviceList_Destroy).
    - A frame local whose address goes to a callee and whose load ours schedules ahead of a pool constant takes an
      enum type (`enum VCardClass class_` with an enum pointer prototype): an enum has its own alias set, so the
      load loses its anti-dependents (sPhonebook_VCardNewPhoneookEntry_EvntCB). A frame store the original issues

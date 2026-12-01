@@ -161,14 +161,6 @@ noted. Halfword and line counts are the size of the difference.
   and keeps `freeSvc` in r12, ours the reverse (`ret` 10 uses over 306 insns, `freeSvc` 5 over 106). `(ret == 1) & (k
   < 8)` is closer than `ret & ...`; `long`, `const` parameters, a late `ret = 0`, the body written into the caller and
   `ret` declared at the callback top tried.
-- DmlMgrDeviceList_Destroy (0804abcc, C in out/wip/pss-low): 9 halfwords with `pp == 0 || (l = *pp) == 0` and `l =
-  *pp` again in the else (that gives the original's load into r4 and late copy); `ret` and `l` swap r9/r10 and reorg
-  puts the copy into the `bf` slot. Declaration orders, return types, `void *` parameter, early returns and else-if
-  heads tried. An occupy block on `pp` with r0 at the top of the else gets 4 (out/wip/pss-low-c), but keeps the `l =
-  *pp` reload where the original copies `mov r4,r9`; without the second `l = *pp` `ret`/`l` take r9/r8. In `.lreg`
-  `ret` has 4 refs over 40 insns (0.2) against `l`'s 2 over 11 (0.18), so `ret` takes r9 first; `l` needs a third ref
-  or a shorter life. A separate test temporary `t` (coalesced with `l`) and a three-round block search over r0-r13
-  with asm-use and constant-use blocks find nothing better.
 - ObjectAccessCore_DevGroup_Add (08073f64, C in out/wip/pss-low2): the original reads `core->db` and `core->mutex`
   through `core ? ... : 0` for LastInsertRowid, GetTable and MutexSignal (after the entry `core == 0` test), and spills
   `id` and `q` where ours spills `&res`. Written as ternaries, GCC folds them; an inlined static helper for the rowid
