@@ -44,7 +44,7 @@ stub "$root/layout/so/libc.so.2"
 "${as[@]}" --isa=sh3e -o slog.o "$QNX_SLOG/slog-mux.s"
 
 for name in collation convert; do
-    "${cc[@]}" -S -o $name.s "$src/$name.c"
+    "${cc[@]}" $([ $name = collation ] && echo -fno-cse-follow-jumps) -S -o $name.s "$src/$name.c"
     sed -i 's/^\t\.section\t\.data\.rel.*/\t.data/' $name.s
     python3 -I "$root/tools/splicefn.py" $name.s "$out/fw/asm"
     "${as[@]}" --isa=sh3e -o $name.o $name.s

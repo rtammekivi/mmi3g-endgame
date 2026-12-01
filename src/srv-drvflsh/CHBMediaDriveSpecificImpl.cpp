@@ -109,12 +109,15 @@ bool CHBMediaDriveSpecificImplBase::checkFileCRCAndCalcDriveCRC(const unsigned c
             crc.calcCRC(value);
             current++;
             if (pageEnd == current && pages != 0) {
-                pageEnd = 0;
-                pageCRC = 0;
                 pageIndex++;
+                register int z __asm__ ("r3") = 0;
+                pageEnd = (const unsigned char *)z;
+                pageCRC = (CHBMediaDriveCRC *)z;
                 if (pageCount > pageIndex) {
-                    pageEnd = current + pages[pageIndex].size;
-                    pageCRC = pages[pageIndex].pCRC;
+                    register const SHBFirmwareUpdatePage *p __asm__ ("r0") = &pages[pageIndex];
+                    pageEnd = current + p->size;
+                    pageCRC = p->pCRC;
+                    __asm__ ("" : : "r" (p));
                 }
             }
         }
