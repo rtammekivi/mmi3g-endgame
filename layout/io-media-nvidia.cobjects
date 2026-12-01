@@ -1915,6 +1915,7 @@
 08280000 src/io-media-nvidia/nv_netdir_vec_insert.cc
 082817a0 src/io-media-nvidia/nv_netdir_vec_helpers.cc .gcc_except_table=0837fc34
 08283760 src/io-media-nvidia/nv_netfile_open_dtor.cc
+08283a60 src/io-media-nvidia/nv_netfile_open_ser.cc
 08283c20 src/io-media-nvidia/nv_netfile_cmd.cc
 08284ec0 src/io-media-nvidia/nv_netfile_cmd_dtor.cc
 08284fc0 src/io-media-nvidia/nv_random.cc
