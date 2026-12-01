@@ -4212,7 +4212,9 @@
 081c4174 src/PSSBSSProcess/BssBths_WT_CB_DisconnectSCO.c
 081c4208 src/PSSBSSProcess/BssBths_WT_CB_Write.c
 081c42b8 src/PSSBSSProcess/BssBths_WT_CB_Read.c
+081c44ac src/PSSBSSProcess/BssBths__WT_CB_SetSniffModeParams.c
 081c4574 src/PSSBSSProcess/BssBths__WT_CB_ChangeMode.c
+081c4620 src/PSSBSSProcess/BssBths_Callback.c
 081c4de4 src/PSSBSSProcess/OPP_Init.c
 081c4ff0 src/PSSBSSProcess/OPP_DeInit.c
 081c5160 src/PSSBSSProcess/callOppOpenCb.c
@@ -4381,6 +4383,7 @@
 081d2398 src/PSSBSSProcess/sap_findPendingCall.c
 081d243c src/PSSBSSProcess/sap_resetInstance.c
 081d24dc src/PSSBSSProcess/sap_getGcfParamHandle.c
+081d2554 src/PSSBSSProcess/sap_getGcfParamCodec.c
 081d2644 src/PSSBSSProcess/sap_io_disconnect.c
 081d2670 src/PSSBSSProcess/SAP_Init.c
 081d28d4 src/PSSBSSProcess/sap_sendGCFResp.c
@@ -4545,6 +4548,7 @@
 081dda78 src/PSSBSSProcess/fbusl_close.c
 081ddacc src/PSSBSSProcess/fbusl_write.c
 081ddb64 src/PSSBSSProcess/hsp_slotReset.c
+081ddb80 src/PSSBSSProcess/hsp_init.c
 081ddc9c src/PSSBSSProcess/hsp_open.c
 081ddd1c src/PSSBSSProcess/hsp_close.c
 081de04c src/PSSBSSProcess/hspctrl_open.c
@@ -5357,6 +5361,7 @@
 0820d7ec src/PSSBSSProcess/btpc_sniff.c
 0820d850 src/PSSBSSProcess/btpc_linkEvent.c
 0820d88c src/PSSBSSProcess/btpc_find.c
+0820d8c4 src/PSSBSSProcess/btpc_listen.c
 0820d954 src/PSSBSSProcess/btpc_destroy.c
 0820da1c src/PSSBSSProcess/btpc_event.c
 0820db88 src/PSSBSSProcess/btpc_connect.c
@@ -5546,6 +5551,7 @@
 08224a20 src/PSSBSSProcess/obsrv_secRegister.c
 08224a84 src/PSSBSSProcess/obex_srvSecure.c
 08224b1c src/PSSBSSProcess/obex_srvGet.c
+08224c74 src/PSSBSSProcess/obex_srvPut.c
 08224e18 src/PSSBSSProcess/obex_srvPutBody.c
 08224fc0 src/PSSBSSProcess/obex_srvDisconnect.c
 082250d8 src/PSSBSSProcess/obex_srvConnectReq.c
@@ -5602,6 +5608,7 @@
 08229a60 src/PSSBSSProcess/bt_l2sigCheck.c
 08229ba8 src/PSSBSSProcess/bt_l2timer.c
 08229c94 src/PSSBSSProcess/rf_fcsCalc.c
+08229cd0 src/PSSBSSProcess/rf_fcsCheck.c
 08229d14 src/PSSBSSProcess/MCtrl_GetInstByName.c
 08229da4 src/PSSBSSProcess/sMCtrl_Disconnect.c
 08229fdc src/PSSBSSProcess/sMCtrl_GetInstBySvcHandle.c
