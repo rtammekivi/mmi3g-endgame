@@ -342,9 +342,6 @@ noted. Halfword and line counts are the size of the difference.
   the original copies the parameter to r2 in the prologue for the first `rc->nRcData` test in the closing==1 loop.
 - RcCtrl_GcfMsgMgr_Event_ServiceConnectCB (0811c974): not started, 0x69c bytes, a 17-state jump table after the
   closing@8 check.
-- sPhone_CloseCallback (08129280, C in out/wip): 6 halfwords after the 8-channel clear loop; the original loads the
-  p+0xebc base before storing `p->notOpen = 2` (swapping the 0xebc/0xe0 pool entries). Loop forms, store order,
-  temps, volatile and reading `p->diag` first don't change it.
 - 081294f4 (~2680 bytes): not started.
 - sPhone_SwitchOFFCallback (0813043c, C in out/wip): 8 halfwords of prologue scheduling (`mov #0,r10` before the
   handle `tst`, result store before `add #76,r5`); ~20 init-order variants don't change it.
@@ -355,7 +352,6 @@ noted. Halfword and line counts are the size of the difference.
 - PhoneCtrl_Init (0813f644, ~3.1 KB): not started.
 - sPhone_ProcessNADPower (0813c9e4, C in out/wip, GetNADIODump and ProcessEvent inlined): EventMgr_Send argument
   scheduling in the OFF branch and r10/r11 swapped in the IODump part; FUN_0804855c named Timer_Stop is a guess.
-- sPhone_ModemWriteDataCallback (0813e6e0, C in out/wip): `cmd.len = len` store lands after `add #76,r8`.
 - 0813ce14 (~5.3 KB): not started.
 - sPCtrl_Connect (08141828, 3612 bytes): not started.
 - PCtrl SysCall `*_Call` parked on scheduling (C in out/wip): SimServiceOpen_Call (081462fc, 2 halfwords; keep-alives

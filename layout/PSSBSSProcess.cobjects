@@ -1975,6 +1975,7 @@
 08129030 src/PSSBSSProcess/sPhone_SendSimAPResp.c
 081290d0 src/PSSBSSProcess/sPhone_SetHandsfreeMode.c
 081291c4 src/PSSBSSProcess/sPhone_SetAudioMode.c
+08129280 src/PSSBSSProcess/sPhone_CloseCallback.c
 08129f6c src/PSSBSSProcess/sPhone_SendGetTemperatureResp.c
 0812a01c src/PSSBSSProcess/sPhone_SendGetPhonebooksResp.c
 0812a0c8 src/PSSBSSProcess/sPhone_SendReadPhonebookEntryResp.c
@@ -2126,6 +2127,7 @@
 0813e300 src/PSSBSSProcess/sPhone_ModemOpenCallback.c
 0813e3fc src/PSSBSSProcess/sPhone_ModemCloseCallback.c
 0813e4bc src/PSSBSSProcess/sPhone_ModemReadDataCallback.c
+0813e6e0 src/PSSBSSProcess/sPhone_ModemWriteDataCallback.c
 0813e974 src/PSSBSSProcess/sPhone_SMS_ReadPropertyCallback.c
 0813ebc8 src/PSSBSSProcess/sPhone_SwitchOffTimerExpired.c
 0813ecf0 src/PSSBSSProcess/ResponseMgr_DeInit.c
