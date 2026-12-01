@@ -1067,6 +1067,11 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   `volatile` `pos` does that here (a struct by value writes through a base register), and it adds a re-read of
   `pos`. The request stores and the scope dtor in the landing pad are scheduled differently.
   `FUN_0818a7c0` (id 28) and `FUN_0818abc0` (id 30, `FUN_080e1280(d->c, r)`) are the same shape and wait for it.
+- Parked: `FUN_081878e0` (`park/nv_dev_fwd3.cc`, id 3, open: `FUN_081961c0` on the interface at +0x23c, on failure
+  `FUN_08198e60` on the one at +0x218 with `trace.alt = 1` and a trace print, then the sub/a/b/c binds): 832 of 864
+  bytes, the flow matches. The original tests the fallback's result with `mov #-31; shld; tst` (a computed
+  `hr < 0`), the trace-object init stores `level` first, and the first block's loads schedule differently (one insn
+  more). `__builtin_expect` on the fallback test doesn't give the `shld`.
 - `FUN_0818b4c0` (id 37, `iface->get(a, &v)`, `*out = v`): the original keeps the result in a frame slot (88-byte frame),
   ours returns through r1 (84); `park/nv_dev_fwd37.cc`.
 - Parked: `FUN_08188ba0` (`park/nv_dev_fwd13.cc`, id 13, an `NvFaConf` filled from three DVD-audio attribute

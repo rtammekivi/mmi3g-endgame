@@ -42,6 +42,7 @@ struct fo_trace_cfg {
     int pad;
     fo_tracer *tracer;
     int ctx;
+    int alt;
 };
 
 struct fo_iface {
