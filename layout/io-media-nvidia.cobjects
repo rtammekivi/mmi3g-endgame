@@ -690,6 +690,7 @@
 080f0ba0 src/io-media-nvidia/nv_mpa_src_rate.cc
 080f0d40 src/io-media-nvidia/nv_mpa_src_sync.cc
 080f1560 src/io-media-nvidia/nv_mpa_hdr_same.cc
+080f1bc0 src/io-media-nvidia/nv_mpa_xing.cc .gcc_except_table=0837bd58
 080f2000 src/io-media-nvidia/demux_mp3_create.cc .gcc_except_table=0837bd6c
 080f2140 src/io-media-nvidia/demux_mp3_dtor.cc
 080f2660 src/io-media-nvidia/demux_dts_ctor.cc .gcc_except_table=0837bd9c
