@@ -4,21 +4,20 @@
 
 extern const unsigned long long au_time_invalid __asm__("d_082a6a18");
 
-int au_obj::post36(int a, unsigned long long t, int b, int c)
+int au_obj::post36(int a, int b, unsigned long long t)
 {
     if (m_flushing != 0)
         return 0x80000013;
     ev36 e;
     e.key = t;
     e.rev = m_rate < 0.0;
-    e.d[0] = 1;
-    e.d[3] = a;
-    e.d[4] = b;
-    e.d[5] = c;
+    e.d[0] = 0;
+    e.d[1] = a;
+    e.d[2] = b;
     if (t == au_time_invalid)
         deliver(e, 0);
     else
         m_q36.push(e);
-    return 0;
+    return 2;
 }
-extern "C" void FUN_080b3aa0() __attribute__((alias("_ZN6au_obj6post36Eiyii")));
+extern "C" void FUN_080b3f60() __attribute__((alias("_ZN6au_obj6post36Eiiy")));

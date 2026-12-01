@@ -153,5 +153,6 @@ struct au_obj : virtual au_vbase {
     float m_rate;
     int post32(int a, int b, unsigned long long t);
     int post32(int a, unsigned long long t, int b, int c);
+    int post36(int a, int b, unsigned long long t);
     int post36(int a, unsigned long long t, int b, int c);
 };
