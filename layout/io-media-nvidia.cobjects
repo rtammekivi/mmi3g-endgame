@@ -326,6 +326,7 @@
 080a3400 src/io-media-nvidia/nv_static_get.c
 080a38a0 src/io-media-nvidia/nv_obj_dtor.cc .gcc_except_table=0837aa22
 080a3f20 src/io-media-nvidia/nv_obj_stop.cc .gcc_except_table=0837aa3c
+080a40a0 src/io-media-nvidia/nv_obj_mixer_set.cc .gcc_except_table=0837aa42
 080a53a0 src/io-media-nvidia/nv_mixer_map.c
 080a5880 src/io-media-nvidia/nv_mixer_set.c
 080a8f80 src/io-media-nvidia/cd_dev_name.c
