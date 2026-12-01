@@ -1451,6 +1451,7 @@
 081082dc src/PSSBSSProcess/RcssMsgSend_RespSetAudio.c
 0810850c src/PSSBSSProcess/RcssMsgReceive_SignalQuality.c
 081085e4 src/PSSBSSProcess/RcssMsgReceive_RegisterState.c
+081089f0 src/PSSBSSProcess/RcssMsgReceive_LockState.c
 081091e0 src/PSSBSSProcess/RcssMsgReceive_NetworkOperator.c
 08109348 src/PSSBSSProcess/RcssMsgReceive_NetworkOperatorList.c
 081096bc src/PSSBSSProcess/RcssMsgReceive_SmsGetStorageProp.c
@@ -1539,6 +1540,8 @@
 08110058 src/PSSBSSProcess/RcssMsgSend_OnOff.c
 08110128 src/PSSBSSProcess/RcssMsgSend_SimState.c
 08110220 src/PSSBSSProcess/RcssMsgSend_MuteState.c
+08110318 src/PSSBSSProcess/RcssMsgSend_CallBarring.c
+08110498 src/PSSBSSProcess/RcssMsgSend_CallForward.c
 08110654 src/PSSBSSProcess/RcssMsgSend_CallWaiting.c
 08110774 src/PSSBSSProcess/RcssMsgSend_ChangeCode.c
 08110890 src/PSSBSSProcess/RcssMsgSend_GetMissedCalls.c
@@ -1980,6 +1983,7 @@
 0812a1c4 src/PSSBSSProcess/sPhone_SendReadPhonebookPropertyResp.c
 0812a2cc src/PSSBSSProcess/sPhone_SendGetDriverInfoResp.c
 0812a388 src/PSSBSSProcess/sPhone_SendReadRingtonePropertiesResp.c
+0812a470 src/PSSBSSProcess/sPhone_SendGetRadioBandsResp.c
 0812a5fc src/PSSBSSProcess/sPhone_SendReadEmergencyNumbersResp.c
 0812a6d0 src/PSSBSSProcess/sPhone_SendSendPDUResp.c
 0812a780 src/PSSBSSProcess/sPhone_SendSMSWritePDUResp.c
@@ -2087,6 +2091,7 @@
 08138af0 src/PSSBSSProcess/sPhone_SMS_ReadDetailPDUCallback.c
 08138dc8 src/PSSBSSProcess/sPhone_SendPDUCallback.c
 08138fe0 src/PSSBSSProcess/sPhone_SendStorageCallback.c
+08139260 src/PSSBSSProcess/sPhone_SMS_WritePDUCallback.c
 081395dc src/PSSBSSProcess/sPhone_SMS_ReadSCACallback.c
 081397b0 src/PSSBSSProcess/sPhone_SMS_WriteSCACallback.c
 08139a00 src/PSSBSSProcess/sPhone_SMS_DeleteAllCallback.c
@@ -2477,6 +2482,7 @@
 0815f69c src/PSSBSSProcess/sTTYdev_DisconnectService_respDataDecompFunc.c
 0815f6dc src/PSSBSSProcess/TTYdev_DisconnectService.c
 0815f74c src/PSSBSSProcess/sTTYdev_Start_respDataDecompFunc.c
+0815f874 src/PSSBSSProcess/TTYdev_Start.c
 0815f99c src/PSSBSSProcess/sTTYdev_Read_respCallback.c
 0815faa0 src/PSSBSSProcess/TTYdev_Read.c
 0815fb64 src/PSSBSSProcess/sTTYdev_Write_respCallback.c
@@ -4891,6 +4897,7 @@
 081eb864 src/PSSBSSProcess/bt_connFind.c
 081eb8c4 src/PSSBSSProcess/bt_connNewHandle.c
 081ebafc src/PSSBSSProcess/bt_coreRegsInit.c
+081ebb14 src/PSSBSSProcess/bt_timerHwInit.c
 081ebc04 src/PSSBSSProcess/bt_timerHwDeinit.c
 081ebc34 src/PSSBSSProcess/bt_hciKick.c
 081ebe98 src/PSSBSSProcess/bt_hciCmd0.c
