@@ -356,8 +356,7 @@ noted. Halfword and line counts are the size of the difference.
   scheduling in the OFF branch and r10/r11 swapped in the IODump part; FUN_0804855c named Timer_Stop is a guess.
 - sPhone_ModemWriteDataCallback (0813e6e0, C in out/wip): `cmd.len = len` store lands after `add #76,r8`.
 - 0813ce14 (~5.3 KB): not started.
-- sPhone callbacks parked on frame-local store order or scheduling (drafts lost): SetRingtoneCallback (0813afe0)
-  on cmd stores around a call; SMS_WritePDUCallback (08139260) reloads `buf`/`statusVal` from the frame; EditPhonebookEntryCallback
+- sPhone callbacks parked on frame-local store order or scheduling (drafts lost): SMS_WritePDUCallback (08139260) reloads `buf`/`statusVal` from the frame; EditPhonebookEntryCallback
   (0813a670) keeps `entry` in r13 and `result` on the stack where ours swaps them.
 - sPCtrl_Connect (08141828, 3612 bytes): not started.
 - PCtrl SysCall `*_Call` parked on scheduling (C in out/wip): SimServiceOpen_Call (081462fc, 2 halfwords; keep-alives

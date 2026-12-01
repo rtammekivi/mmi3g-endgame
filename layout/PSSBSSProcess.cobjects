@@ -2090,6 +2090,7 @@
 0813ac08 src/PSSBSSProcess/sPhone_GetDriverInfoCallback.c
 0813adac src/PSSBSSProcess/sPhone_AppendDriverInfo.c
 0813ae4c src/PSSBSSProcess/sPhone_ReadRingtonePropertiesCallback.c
+0813afe0 src/PSSBSSProcess/sPhone_SetRingtoneCallback.c
 0813b1f4 src/PSSBSSProcess/sPhone_ReadEmergencyNumbersCallback.c
 0813b42c src/PSSBSSProcess/sPhone_GetRadioBandsCallback.c
 0813b5b4 src/PSSBSSProcess/sPhone_SetRadioBandsCallback.c
