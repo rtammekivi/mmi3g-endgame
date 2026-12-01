@@ -4355,6 +4355,9 @@ and its choices say what the source was.
   means the callee returns `int` (`nv_fk_player_src_a.cc`).
   With several indirect calls, ticks make the right void/int mix hard to see: compile all 2^n combinations
   (`mp4_file_close` in `mp4_file.cc`, where trying them one at a time failed, needed three void releases out of six calls).
+  The same holds for the function's own return: a small function that tests a call's result in r1-r3 (`not r0,r2`)
+  and never touches r0 again returns that result. Declared `void`, its registers shift (`nv_fk_pair_ok.cc`, whose
+  caller stores the r0 it gets back).
 - A temporary that sits in an argument register the call doesn't seem to need (`mov.l @r11,r6; mov.l @(20,r6),r5`
   before a two-argument call) is a further argument: hard-register arguments are not renamed.
 - regrename sees the insns before sched2 reorders them: a later call argument assigned before a copy in the source
