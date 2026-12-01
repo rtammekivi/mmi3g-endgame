@@ -5016,6 +5016,8 @@
 081f0aac src/PSSBSSProcess/bt_regRemove2.c
 081f0ae8 src/PSSBSSProcess/bt_lnkReqStart.c
 081f0bd8 src/PSSBSSProcess/bt_lnkReqCancel.c
+081f0ca0 src/PSSBSSProcess/bt_regAuthOn.c
+081f0cfc src/PSSBSSProcess/bt_regAuthOff.c
 081f0d44 src/PSSBSSProcess/bt_histForget.c
 081f0d90 src/PSSBSSProcess/bt_histStore.c
 081f0de8 src/PSSBSSProcess/bt_histLookup.c
@@ -5101,6 +5103,8 @@
 081f443c src/PSSBSSProcess/bt_muxSendCtl.c
 081f44c8 src/PSSBSSProcess/bt_muxSendFc.c
 081f4564 src/PSSBSSProcess/bt_muxSendNsc.c
+081f45f8 src/PSSBSSProcess/bt_chSendMsc.c
+081f4768 src/PSSBSSProcess/bt_chSendRls.c
 081f489c src/PSSBSSProcess/bt_chSendMscSig.c
 081f49d8 src/PSSBSSProcess/bt_chSendPn.c
 081f55e0 src/PSSBSSProcess/bt_chMuxEvent.c

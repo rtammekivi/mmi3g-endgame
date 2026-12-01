@@ -485,48 +485,45 @@ noted. Halfword and line counts are the size of the difference.
   64 of 124 off, only the first half left: the original keeps `ret` in r11 (preset 1, then 22/18, `mov r11,r0` at each
   exit), and every shape with `ret` live across the later calls (single exit, nested, `do { } while (0)`, helper with
   `int *ret`) merges the two halves again (97-109 off).
-- bt_scoConnect (081f2428): control flow matches (the counting loop over `bt_scos[1]` must be an `int j` loop so
-  loop.c peels it, `same = 1`, `other == 1 && same`); allocation does not: ours puts `s` in r0 and the return value in
-  r1, `i`/`same`/`other` one register off.
-- bt_scoAdd (081f2568): same counting shape as bt_scoConnect (`s = &bt_scos[j]` in the peeled loop, `l == s->lnk`);
-  global alloc ranks `pktType` first (ours r8, original r13), and the original reads `scoVoice` as `bt_glob` + `r0 =
-  0x1c0` where ours loads a `bt_glob+0x1c0` literal.
-- bt_secModeSet (081f3744): registers match with `op->busy` stored before `op->arg` (as in its twin bt_secOpQueue5),
-  but sched2 puts `op->arg` after the `cmp/eq #4` and loads the `bt_glob` base for `f20d8` after the branch instead of
-  before it. 480 orders of the four stores and the mode select, `g->` vs `bt_glob.`, did not change it. A ternary,
-  stores in both arms, `v = 3; if (mode == 4) v = 1;` and the inverted test are 10-47 off. C in
-  out/wip/pss-high-r5/bt_secModeSet.c is 4 off: a block-local `gg` pinned to r2 for the `f20d8` store loads the base
-  before the branch, and `__asm__ ("" : "+r" (mode))` after `op->busy = 14` gives `mode` r8 and `cb` r9; only the
-  `bt_hciTmrA`/`bt_glob` base loads still come before the `cmp/eq #4` (120 statement orders, a pinned r1 timer base
-  34-36). A one-insn occupy/asm-use block (any local, r1-r10) after each statement, an r1 pin on the timer base,
-  `bt_glob + 0x13c` for the timer (it lies inside `bt_glob`) and `v = mode == 4 ? 1 : 3` (9-10) leave it at 4 or
-  worse, and so does the block search over r0-r7 with constant uses and `"+r"`/use asms on each local.
-- bt_chSendMsc (081f45f8): the original keeps the frame length (1, or 8 with a parameter block) in r11, set in the
-  `dl_pop` and `le16_put` delay slots, and only afterwards takes r11 for `&c->f51`; ours folds the length into
-  constants and holds `&c->f51` in r11 from the start. The length as char/short/unsigned, set before or after the pop,
-  initialised at declaration, and early-return vs nested vs `goto` for the empty-queue test did not change it.
-- bt_chConnectReq (081f3ca8): one spot; the `mtu <= 22` failure returns 18 through its own `add #4,r14; bra` into the
-  epilogue after the `bt_chConnect` tail call, where ours shares the other `return 18` exit. Folding the two MTU
-  tests, nesting the rest under `mtu > 22`, a `goto` to a trailing `return 18`, and a `ret` variable did not change
-  it. Draft (header-adjusted) in out/wip/pss-park2.
-- bt_chSendRls (081f4768): same pattern as bt_chSendMsc: the original reads `c->f51` for the empty-queue test through
-  a scratch register and recomputes `&c->f51` and `0x760` after `dl_pop`, as if the test sat in its own extended basic
-  block; ours CSEs both across the whole function and needs r13. A `volatile` read, a local copy, an inline
-  `&mux[c->f51].txFree` helper and nested/`goto`/`do while` forms did not change it; an inline getter returning NULL
-  when empty fixes the head but adds a `tst` on the popped pointer.
-- bt_dlcSendFrame (081f5ea0): the bt_chSendRls pattern again: the original recomputes `m * 0x760` after the optional
-  `dlc[m][j].ch->f53` load, ours keeps it from the empty-queue test in r11 and needs r12. if/else and ternary forms of
-  the DLCI and the NULL-returning inline getter did not change it.
+- bt_scoConnect (081f2428, C in out/wip/pss-bt2, 10 halfwords): the loop reads `s = *ps` once before it (`s->st`,
+  `s->custom`) and `__asm__ volatile ("" : : "r" (s));` before the `bt_scoAlloc` call gets the rest of the layout.
+  Left: the original loads `*ps` through the callee-saved copy (`@r10`, ours `@r4`) and keeps `s` in r2 with
+  `&s->st` in r3 (ours swapped). A separate pointer for the loop, `-fno-cse-*` flags and a second asm sweep
+  (every statement, every local, use and `+r`) did not change it.
+- bt_scoAdd (081f2568, C in out/wip/pss-bt2, 35 halfwords): the counting loop shape of bt_scoConnect; an asm use of
+  `other` after the loop gets the frame and call layout right. Left: global alloc ranks `pktType` first (ours r8,
+  original r13: `l` r11, `ps` r12, the zero `(other == 1) & same` r8 that `parm.retrans = 0` reuses), `same`/`other`
+  one register off, and the `scoVoice` read: the original is `mov.w 0x1c0,r0; mov.l bt_glob,r1; @(r0,r1)`, ours a
+  `bt_glob+0x1c0` literal (a laundered `g` base made the first divergence worse).
+- bt_secModeSet (081f3744, C in out/wip/pss-bt2, 4 halfwords): registers match with `op->busy` stored before
+  `op->arg` (as in its twin bt_secOpQueue5), `__asm__ ("" : "+r" (mode))` after `op->busy = 14` and a block-local
+  `register gg __asm__("r2")` for the `f20d8` store; only the `bt_hciTmrA`/`bt_glob` literal loads still come before
+  the `cmp/eq #4` where the original puts them after it. Statement orders, barriers (`asm volatile`, memory
+  clobber) at every position, a laundered `g` and the `-fno-cse-*` flags leave it at 4 or worse.
+- bt_chConnectReq (081f3ca8, C in out/wip/pss-bt2): one spot; the `mtu <= 22` failure returns 18 through its own
+  `add #4,r14; bra` into the epilogue after the `bt_chConnect` tail call, where ours shares the other `return 18`
+  exit (the layout is a different block order, not a reordering of the tests). Folding the two MTU tests, nesting the
+  rest under `mtu > 22`, a `goto` to a trailing `return 18`, a `ret` variable, a local `mtu` and every single
+  `-fno-*` flag give the same code; the best flag set (`-fno-cse-skip-blocks -fno-cse-follow-jumps
+  -fno-if-conversion`) changes the shape and is 64 off.
+- bt_dlcSendFrame (081f5ea0, C in out/wip/pss-bt2, 20 halfwords with `-fno-cse-skip-blocks`): the product recompute
+  after the empty-queue test is the flag, as for bt_chSendMsc/bt_chSendRls; an `__asm__ ("" : "+r" (ret))` after
+  the `bt_muxXmit` call fixes the registers. Left: the original builds the address byte in the shifted `dlci`
+  register in place (`shll2 r3; mov #3,r2; or r2,r3` and `shll2 r3; or r0,r3` with `mov #1,r0` in the `bt.s` slot)
+  where ours makes `dlci << 2` in r0 and uses `or #3,r0`. `dlci = dlci << 2 | 3` per arm, `dlci <<= 2`, an
+  `a = 3 / 1` variable and `*4 + 3` all fix the arms and move `m`/`f` to the other registers (51-64 off).
 - bt_dlcAlloc (081f729c): the original keeps the `ret = 5` exit of the slot search out of line and computes the DLC
   list head late, just before the sorted insert, whose loop tests `q->next != h` before the priority compare. if/else
-  orders, a `goto`, three loop shapes and an `h` variable versus direct `&mux[m - 1].lnk` left 43 lines.
+  orders, a `goto`, three loop shapes and an `h` variable versus direct `&mux[m - 1].lnk` left 43 lines; no pair or
+  triple of `-fno-*` flags helps (129 to 126).
 - bt_muxTxNext (081f76a4): round-robin over the mux DLC list. A `while (!ready(m))` loop with a static inline
   readiness test (nested `?:`, `if (x) return 1; return 0;` for the credit check) gets the loop layout, but `m` lands
   in r11 instead of r10 and the original places the `txCnt--` block after the send-failure path; `!= 2` first was
-  worse. 90 lines left.
+  worse. 90 lines left; flags sets reach 132 at best.
 - bt_chCreditSend (081f74bc): over 200 lines. The original zeroes r10 in the prologue and keeps it for the frame's
   `credits = 0` store far below, holds `&c->f51`/`&c->f52` in r11/r12 and indexes the DLC flags as `@(r0 = 0xf0b8,
   &bt_glob + (m * 118 + j) * 16)`; a zero-initialised local and a single flags load did not reproduce that plan.
+  `-fno-optimize-sibling-calls` gives 188 of 195; the other flag sets do nothing.
 - sdp_deCheck (081fa3d0): 48 lines. The nil/bool, UUID and text/URL cases share one `bf.s; mov #0,r0; bra; mov #1,r0`
   tail, the UUID test is a `movt`/`negc`/`and` flag, `p` sits in r9 and `len` in r8. Direct returns, `?:` returns, a
   `ret` variable with if/else and `!`/`<=` forms each fixed some cases but broke others.
@@ -535,7 +532,8 @@ noted. Halfword and line counts are the size of the difference.
   data-element header length.
 - bt_muxSend (081f6a28): header written backwards with `((u8 *)f)[57 - n--]`, the original keeps `m` in r11, `dlci` in
   r9 and the frame in r10 where ours swaps them (r10/r11/r9), and its block layout differs after the length bytes.
-  Declaration orders, `n` as ternary or `(len > 127) + 3`, and a `void *` frame parameter did not change it.
+  Declaration orders, `n` as ternary or `(len > 127) + 3`, and a `void *` frame parameter did not change it;
+  `-fno-cse-follow-jumps -fno-cse-skip-blocks` is 149 of 196 and still has the register swap.
 - bt_scanSet (081f00d4, twin 081f0264 for the next slot): size and layout match with
   `d_083d8d96`/`d_083d8d98`/`d_083d8d85` as separate externs; global alloc swaps `ret` and `mode` (original r8/r9,
   ours r10/r8), and `ret` pinned to r8 still leaves the busy branch addressing `bt_glob` from a fresh base.
@@ -545,12 +543,6 @@ noted. Halfword and line counts are the size of the difference.
   `cmp/pl`. `f94` is `nch` and `f75` is `pad75` in btstack.h; with those the draft is 25 of 132 off, and a local for
   the count or its zero test is further off. `(l->nch == 0 | disc | (force > 0))` as one expression is 5 off (ours
   tests `force > 0` first, then `or`/`tst`); `(z + disc) > 0` gives `add`/`cmp/pl`.
-- bt_secModeSet (081f0ca0): the two calls (FUN_081f37c8, FUN_081f3744) stay apart in the original, ours cross-jumps
-  them into one `jsr`.
-- bt_secModeClear (081f0cfc): with a `g` base the 0x20d8 block is addressed right but `ret` lands in r3 instead of r0;
-  early returns sibcall, and a sub-struct pointer changes the addressing. `ret` pinned to r0 gets the register but
-  drops the `ret = 0` store (r0 is the tested zero); pinning the `f20d8` byte to r1 as well cse's the `bt_glob` base
-  into the `hciState` load (23 off).
 - bt_ldevAdd (081ef818): the original places the three free-list pops (`dl_removeHead(&bt_ldevFree)`) side by side
   after the first one, each branching back to its pass; ours keeps them inside the two reclaim loops. Also has the
   bt_ldevRemove event-store order difference. `f28`/`f2c` in the draft are `rank.next`/`rank.prev`.
@@ -790,9 +782,6 @@ noted. Halfword and line counts are the size of the difference.
 - obex_connect (081e62d8, C in out/wip/h3c): the original keeps `cfg->mode` twice (the raw `mov.b` in r9, its `extu.b`
   in r8, six callee-saved registers) and ands the raw byte with `obex_defaultMode()`; return and mode types and
   nested forms keep one register.
-- bt_regAuthOn/bt_regAuthOff (081f0ca0, 081f0cfc, C in out/wip/h3c): the original addresses bt_glob.f20d8/f20dc as
-  base literal + mov.w 0x20d8 add then @r2 and @(4,r2), and keeps ret in r0 with no tail call; direct fields, a g
-  pointer, a cast sub-struct pointer and an inline helper give a sym+K literal or @(r0,rn) indexing.
 - tti_canon (082395a0, C in out/wip/h3c): the tail is `nbytes = cbp->cnt > nbytes ? nbytes : cbp->cnt; return
   nbytes;` (the original's `mov r9,r1; mov r1,r9; mov r9,r0`). Left: the original keeps the two `*done = 1; goto
   out` blocks (cbuf non-empty, tti_edit non-zero) separate where jump2 cross-jumps them, and a register permutation
@@ -891,9 +880,6 @@ noted. Halfword and line counts are the size of the difference.
 - BssGap_BDMHCIEventCB (081b4d6c, C in out/wip/pss2): 66 halfwords, our error sibcall is cross-jumped into the
   `Resp(DEFAULT)` sibcall tail of case 2, where the original keeps three separate sibcall epilogues. An unsigned
   event type fixed the `cmp/hi`. Early returns, an if/else chain and a `void` error function tried.
-- bt_authPending (081f0cfc, C in out/wip/pss2): 22 halfwords, the original adds 0x20d8 to `&bt_glob` in a register
-  and keeps `ret` in r0; ours folds the address into one constant and keeps `ret` in r3. Early returns, a `ret`
-  local, a `switch`, a `struct bt_glob *` local and a cast struct pointer tried.
 - BssIrmc_Init (081b9640, C in out/wip/pss-high5, 28 halfwords): `!fail & (p->msg != 0)` gives the loop entry's
   `mov #1`/`negc`/`and`; left are one instance-init store order and the call's `p->msg`, which ours takes from the
   condition's load (cse) where the original loads it again. `*(int *)p`, index loops, `while`, `long`/`unsigned`

@@ -3895,6 +3895,31 @@ where `add #imm` would fit is past 127: `! 104` is a 0x104-byte frame, `! 88` is
 - A spilled flag's `= 0` and a pointer local's `= 0` stored from one callee-saved zero that later holds another
   variable: initialise that variable to 0 and assign the others from it (`int service = 0; ... lines = (void
   *)service; held = service;`) before the call that sets it (Mot_Poll, 1 halfword left).
+- A product the original recomputes after an early-return test (`m * 0x760` after `if (q->next == q) return 12;`,
+  three more multiplications further down) and a base register reloaded from the callee-saved copy instead of the
+  argument register: the TU takes `-fno-cse-skip-blocks`. Run `-fno-cse-skip-blocks`, `-fno-cse-follow-jumps` and
+  both over every unmatched draft before touching the C: bt_chSendMsc went 129 to 44 and bt_chSendRls 136 to 18
+  halfwords with it alone (single flags, then pairs and triples of the `-fno-*` optimisation flags, are one script).
+- `c->f78 = t->buf[0] = x;` stores `c->f78` first; the original's `t->buf[0] = x; c->f78 = x;` as two statements stores
+  the buffer byte first and re-evaluates `x` (bt_chSendMsc). A pointer to a later byte taken before a conditional
+  (`b = t->buf + 3; ... *b = v;`) puts the `mov.l @(8,rN),r1; add #3,r1` ahead of the test (bt_chSendRls).
+- A length that is 1 or 8 depending on a pointer and lives across a call in the 8 arm needs `len = 1; if (p) { len =
+  8; ...call... }`: assigning 8 at the end of the block lets the compiler keep it in a scratch register.
+- `mov.l sym,r1; mov.w K,r2; add r1,r2; @r2` for a base plus a constant too large for `add #` (bt_regAuthOn/Off,
+  `&bt_glob + 0x20d8`) is `g = &bt_glob; __asm__ volatile ("" : "+r" (g));` and a `(char *)g + 0x20d8` pointer. The
+  literal and the constant swap registers unless `g` is still live afterwards: `__asm__ volatile ("" : : "r" (g));`
+  after the pointer is built fixes it. Inside the `else` of `if (hciState > 1) ret = 22; else {...}` with `ret`
+  assigned in every arm and the result returned once, `ret` lands in r0 without a tail call.
+- `clrt; movt` for a stored zero is an unsigned comparison against a zero that cse only learns late: `unsigned z;
+  ...; z = 0; l->reg = (void *)((unsigned)l < z);` (bt_scoLnkDown). A flush argument the original reloads after
+  intervening stores is a `volatile` read: `bt_aclFlushHandle(*(volatile unsigned short *)&s->handle);`.
+- A copy of a parameter in its own register inside a loop (`mov r11,r9` where r9 then holds `m` for the call and the
+  multiply) is a `static __inline__` helper taking `m`; the pointer register order then follows from an unused
+  `struct bt_mux *p = &bt_glob.mux[m];` at the top, which changes the allocator's priorities without emitting code
+  (bt_muxFree).
+- A value read once into a register that cse would replace by the argument register (`mov.l @r4,r3` where the
+  original loads through the callee-saved copy `@r10`): load it into the local before the loop and use the local
+  (bt_scoConnect, 10 halfwords left).
 
 ### QNX GCC 2.95 `-O1` (QNX MME code: mme-becker, iofs-pfs)
 
