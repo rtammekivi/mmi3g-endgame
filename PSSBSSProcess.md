@@ -179,9 +179,6 @@ noted. Halfword and line counts are the size of the difference.
   by 108 and the constant load stay in the loop) nor rotated; its exit test runs `cmp/pl` on entry and `cmp/gt` at the
   bottom, sharing the `movt; and; tst` tail. `for`/`while` rotate and strength-reduce, a `goto` loop keeps one test;
   condition order and forms don't change it.
-- sOA_OICmplx_Add_SysCallCB (0807162c, C in out/wip/l4): 11 halfwords; `call` and the `&sc->fields` base swap r10/r11.
-  A `void *` call parameter and a `fields` local don't change it; an empty `asm` use of `call` (at the end, after
-  the InsertSysCall chain) or of `&sc->fields` pushes `call` below `ret` instead.
 - ObjectAccessCore_OICmplx_Add (08077254, C in out/wip/pss-low8): both field loops have the shape of
   sOA_CmplxType_GetFields_SysCallResp's (`mov.w` 108 and 104 loaded in the loop, `mul.l`, no reduced pointer,
   `cmp/pl` entry test). Ours reduces the giv, which also hands `object` r12 and spills `values`; a diagnostic
@@ -241,9 +238,6 @@ noted. Halfword and line counts are the size of the difference.
   Init (080aeae8, 17 halfwords) copies `d` to r2 before the null test and stores `self` through r2, the same copy as
   sOA_Ready_Event. A `p = d` local, a `&d->self` pointer, `if (p == 0)`, a `ret` variable and `p->self = p` all fold
   the copy away.
-- DA_vcExport_Type_TERMINATE (080bd8c8, 15 halfwords): matches except that `ret` and the `self + 124` base for the
-  SysCallMgr fields swap r11/r12 (the original gives `ret` r11). Declaration order, `register`, storing a literal 0 to
-  the parser result, `gcf = ret` and an extra parser pointer tried.
 - DA_vcExport_Encode_strcatFold (080be48c, 80 halfwords): appends src to dst, inserting "\r\n " every 75 characters. The
   original keeps `ret` and the character count in frame slots reloaded on every use (volatile-like), saves r9/r10
   without using them, and gives the two `ret = 1` arms separate registers (r1, r0); volatile locals reproduce the frame
@@ -258,10 +252,6 @@ noted. Halfword and line counts are the size of the difference.
   the parser arm's `ret = 1` on the first path from the entry; `--param max-cse-path-length=1` keeps it but changes
   the frame. A run-once `do { } while (!done)` around the chain, no `ret = 1` in the pData arm, the VCARD-style
   `if (self == 0 || ...) ret = 1; else` head and a nested `if (pData != 0)` don't bring it back.
-- DeviceData_GetAvailableStorages_SysCallResp (0808aca4, C in out/wip/pss-mid7): 9 halfwords, `pCallGCFStruct` and
-  `count` swap r12/r13. Their `.lreg` priorities are 2*6/185 and 2*4/123 (0.0649 against 0.0650); an extra
-  `pCallGCFStruct` use lifts it over the `str_systemError` pseudo too, and an extra `count` use after the loop
-  changes the layout. Its SMS twin 08098868 matches with a different loop.
 - DataAccess_SCResponse_BssServiceWriteCB (080b9f7c, C in out/wip/pss-mid9): 19 halfwords in the fbus/fbl2c ok arms;
   the original stores the error-zero r2 before the cb load and loads the fbl2c cb into r0. Event-store orders, an
   `err` local, sub-struct params, block-scoped events and `m = ctx->m` placement tried.
@@ -920,9 +910,6 @@ noted. Halfword and line counts are the size of the difference.
   r12/r13 without using them. `volatile` ret/max gives the frame but not the r12/r13 saves, and swaps dst/src.
 - AppleIphone 0819c6cc (GetJobDelay/Poll shape, 600 bytes) and AppleIphone_UrcClcc (0819d840, 924 bytes) are far
   from the sibling drivers' C.
-- GPhoneCall_Hangup (081a225c, 15 halfwords, C in out/wip): register rotation only (the original has the base
-  `c + 64` in r10, `cmd` in r11 and `status` in r12; ours r11, r12, r10). Gotos into the switch, a `default`
-  that jumps to the shared fail call and a `cmd = 0` inside the outer `if` don't change it.
 - GPhoneCpin_Start (081a30a0, C in out/wip) and GPhoneDtmf_Send (081a56c0, C in out/wip): the original keeps the
   zero stored to `c->cmd[0]` / `d->idx` in a callee-saved register loaded in the prologue; ours reuses r0, known
   to be zero after the GPhoneJob_GetState test. A zero-initialised local (char or int, reassigned or not), a
@@ -1000,9 +987,6 @@ noted. Halfword and line counts are the size of the difference.
   the error branch gets the `-1` constant early; the original loads into r1 and sets `ret = 1` in the slot.
 - RingBuf_Write (08051bb8, 456 bytes): not started; the original keeps `ret`, the read offset and both parameters
   in frame slots.
-- fbus_handleAppTx (081c95bc, C in out/wip/h3b, 3 halfwords): the original loads the codec name into r5 and copies
-  it to r8 for the second encode; ours loads it straight into r8. An inline name helper (unsigned or int index), a
-  `?:`, the assignment inside the first call, other declaration orders and block scope don't change it.
 - OPPCLIENT_callback (081c7498, C in out/wip/h3b with its `oppclient_event` struct, 2 halfwords): the original
   sets the return `1` in r0 before copying `inst` to r8 in the prologue; ours copies first. Needs the case-3 body
   in an inline helper and the cases in 1, 2, 3, 9, 10, 4, 5 order. A `ret` variable, `||` or two `if`s, a
@@ -1280,11 +1264,6 @@ noted. Halfword and line counts are the size of the difference.
   loads the rx-list address again for `dl_removeHead` after the empty test (r2, then r8), ours keeps one register
   across both; and the queue head `l->next` / popped buffer sit in r7 where ours uses r3. `break`/`goto`/`while`
   forms of the empty test and other `l`/`p` spellings tried.
-- btcli_chEvent (0820cce4, C in out/wip/pss-high7, 4 halfwords): `c->state = 3` before `btcli_release` gets the
-  address in r1 and the 3 in r2, ours the other way round; btl2p_chEvent's identical store matches. Store via a
-  pointer, `ch->owner`, comma forms and `return` instead of `break` tried. Needs `struct btcli_uev` with `void *a, *b`
-  (btcli.h) for the case 5 store order. Also tried: a ternary or swapped `uev.code` arms, `btcli_release(ch->owner)`,
-  a trailing `return`, `void` btcli_release, and closing the link through `c->pad18` without the `l` local.
 - btraw_event (08210620, C in out/wip/pss-high8 with its btraw.h diff naming the frame's `cur`/`cnt`/`resp`): the
   structure matches (separate cases 51/52, a switch on the reason byte, `(unsigned)c->f24`, the SDP tail written in
   both arms of `*f->cur != 0`); left are the registers of the big-endian length reads (`(p[2] << 8 | p[3]) << 2` and
@@ -1396,10 +1375,6 @@ noted. Halfword and line counts are the size of the difference.
   keeps the GetDeviceID failure's own SendError2Router call; ours merges it into the call the sprintf, GetObjects and
   `count == 0` failures share. `ret` before or after the call, a `nothrow` prototype, `goto` after the first failure
   and the failure in a trailing `else` tried.
-- DeviceData_Download_SysCallResp (0808aecc, C in out/wip/pss-mid14): 2 halfwords. `int *const protocols, const
-  int count` give the frame copies and the registers; with `resStr` declared first only the order of the first two
-  initialiser stores differs (the original stores `str` at frame + 12 before `resStr` at frame + 0). All orders of
-  the five initialised locals and `resStr`/`ret` assigned as statements tried.
 - _dss_io_write (080bd1a8, C in out/wip/pss-mid14): two instructions. The arms are `s->mode == N && (fbusCmd = buf)
   != 0` (the assignment keeps fold from making `&&` bitwise) and `busy = 1` is the jump-equivalence register. The
   original loads the fbus callback's context from `s + 0xfc` with its own `mov.w` (ours `add #4` from the callback's
