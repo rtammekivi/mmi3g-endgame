@@ -1098,7 +1098,12 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   gets the call-site -1 stores; a notify-scope `Notify` must return `int`. Parked in `park/`: `nvdec_base2_close.cc` (`FUN_08192280` tail
   materialises `err >> 31` with `shld` + `tst`; `FUN_081923c0` sink load order), `nv_spu_palette.cc`
   (`FUN_08193aa0`: `@(r0,src)` indexing with r0 += 3 vs post-increment), `nv_spu_clear.cc` (SjLj `FUN_08193d40`, one
-  try).
+  try), `nv_spu_set_rect.cc` (SjLj `FUN_08193b60`, rect and colour nibbles under the `fpm_lock`: the original copies
+  the last stack argument `col` to a frame slot next to `x` at entry and reloads it per nibble, ours keeps it in a
+  register (frame 88 vs 92); `*const` on `s`/`col`, a reference `col`, store orders and `-fno-rename-registers`
+  don't change it).
+- The encoder base Open (`nv_dsp_enc_audio_base_open.cc`) is the decoder one with `Load(name, mode, 0)`; the
+  sink pointer needs the same `union { FpSink *sink; int sink_i; }` or its load schedules ahead of the name.
 - `nv_spu_scope_open.cc` (SjLj open/close) matched with `FpsSpu *const s`: the scheduling swaps came from the
   changing parameter pseudo.
 - `nv_spu_dec_dtor.cc`: the out-of-line destructor (D2, D1, D0 at 0x8192c00) of the `CMedia`-derived class with
