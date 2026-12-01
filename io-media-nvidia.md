@@ -1305,7 +1305,11 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   zeros), `nv_h264_reflist_pick.cc` (0x8258a60, 0x8258e40, 0x8258f20: prologue copy and scratch renames),
   `nv_h264_reflist_reorder_list.cc` (0x82590a0: `cur_pic_num` stored per branch), `nv_spu_blit2.cc` (0x8259e80,
   0x8259fe0: 2-bit blits; in `9e80` regrename gives the `sub * 2` shift r4 where the original has r9, the same
-  register as the later `mov #-6`; a separate `b <<=`, `sub + sub` and an `int sh` temporary don't help). pic_timing, spare_pic, film grain and the VUI slot-0 copy are left in asm.
+  register as the later `mov #-6`; a separate `b <<=`, `sub + sub` and an `int sh` temporary don't help),
+  `nv_sei_film_grain_get.cc` (0x8258460, film grain export into a bitfield/byte struct: the original zero-extends
+  the `a74 && bac` flag (`extu.b`) before the bit-7 insert and reads 0xa38 as a byte, with an 8-byte frame; ours
+  drops the `extu.b` and spills once more (12). An `unsigned char`/`bool` temporary, `bool`/`unsigned char`
+  bitfields and a char field at 0xa38 don't help). pic_timing, spare_pic and the VUI slot-0 copy are left in asm.
 
 ## DVD file names and SPU entries (0x825a000 on)
 

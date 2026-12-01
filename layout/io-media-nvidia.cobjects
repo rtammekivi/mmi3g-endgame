@@ -1788,6 +1788,7 @@
 08256b80 src/io-media-nvidia/nv_sei_message.cc
 082573c0 src/io-media-nvidia/nv_sei_payloads.cc
 082578e0 src/io-media-nvidia/nv_sei_subseq.cc
+08257d00 src/io-media-nvidia/nv_sei_film_grain.cc
 08257f40 src/io-media-nvidia/nv_sei_stereo.cc
 082580a0 src/io-media-nvidia/nv_sei_vui.cc
 08258660 src/io-media-nvidia/nv_h264_reflist_init.cc
