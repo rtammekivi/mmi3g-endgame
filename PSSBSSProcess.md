@@ -805,12 +805,6 @@ noted. Halfword and line counts are the size of the difference.
 - RemoteCtrl_EvntTestServiceReq (080ffe40, C in out/wip): 47/200 off, only registers: the original has `c` in r8,
   `msg` in r9, `failed` in r10 and the GCFStruct_GetString address/`gcf` in r11; ours swaps both pairs. All 720
   declaration orders and the cse path-following flags leave it.
-- sRcCtrl_SysCallSwdlReqCallback (08102f80, C in out/wip): 24/210 off. The original has `failed` in r10 and `msg` in
-  r11 (ours swaps them) and zeroes the four stack locals in the order resp, remote, instance, mode. All 720
-  declaration orders and explicit init statements leave it; its sibling at 08102e7c matched first try. Its twin
-  sRcCtrl_SysCallSwitchAudioCallback matched with the same C (resp field typed apart from msgMgr, `remote` declared
-  second); here those fix the scheduling but not the swap. One block from a scripted search of occupy and asm-use
-  blocks at every statement gets 5 halfwords (out/wip/pss-low-b); a second round finds nothing.
 - sppch_init (081e81ac, C in out/wip/pss-high10 with its sppch.h diff): 166/266, structure right (`ret = 11; goto
   out`, a shared `fail: ret = 1`, `dl_init` inline, an `rf` pointer for the two zeroed words). Left is the channel
   loop's allocation: ours keeps `&sppch` in a callee-saved register that cse shares with the code after the loop,

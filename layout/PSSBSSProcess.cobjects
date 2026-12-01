@@ -1372,6 +1372,7 @@
 08102b24 src/PSSBSSProcess/GcfEnum.c
 08102de0 src/PSSBSSProcess/RcCtrl_SendGCFResp.c
 08102e7c src/PSSBSSProcess/sRcCtrl_SysCallGetRemoteCtrlsCallback.c
+08102f80 src/PSSBSSProcess/sRcCtrl_SysCallSwdlReqCallback.c
 08103124 src/PSSBSSProcess/sRcCtrl_SysCallSwitchAudioCallback.c
 081032cc src/PSSBSSProcess/sRcCtrl_SysCallRcCtrlCallback.c
 08103314 src/PSSBSSProcess/sRcCtrl_EvntCommonCallback.c
