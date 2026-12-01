@@ -3724,6 +3724,16 @@ where `add #imm` would fit is past 127: `! 104` is a 0x104-byte frame, `! 88` is
   while the other parameter's callee-saved copy comes after the test: the other parameter has a block-local copy
   after the test that the rest uses (`if (e == 0 || h == 0) return; { struct dproto_h *c = h; switch (e->type)
   ...`). Brute-forcing which of the copies each case reads through finds it (dproto_Event).
+- For a sched2 order that no statement order reaches, compile with `-da -fsched-verbose=5` and read the block's
+  dependence table in the `.sched2` dump (insn, priority, dependents): the order is priority first, then insn order,
+  and the memory dependences behind the priorities come from the fields' alias sets, so field types move it.
+  - A `char` load or store (alias set 0) depends on every store before it. A store the original schedules late
+    although ours has it ahead of a byte load means the byte is not a character type: `_Bool` or a packed enum
+    (BssGap_ExecSendHCICommand, the `hciLen` byte after the opcode).
+  - A store through an indexed address (`mov.l r10,@(r0,r9)`, a field offset over the displacement range) has lost
+    its field reference in combine and is ordered against the other stores by alias set alone: after the stores of
+    its own type, free of the others. `long handle; long pos;` next to `int state` gives the original's order where
+    all-`int` fields do not (sRemoteCtrl_CallClose).
 
 ### QNX GCC 2.95 `-O1` (QNX MME code: mme-becker, iofs-pfs)
 

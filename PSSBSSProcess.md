@@ -810,9 +810,6 @@ noted. Halfword and line counts are the size of the difference.
 - RemoteCtrl_EvntTestServiceReq (080ffe40, C in out/wip): 47/200 off, only registers: the original has `c` in r8,
   `msg` in r9, `failed` in r10 and the GCFStruct_GetString address/`gcf` in r11; ours swaps both pairs. All 720
   declaration orders and the cse path-following flags leave it.
-- sRemoteCtrl_CallClose (080fe078, C in out/wip): 2/344 off, one store pair after GRemote_Close: the original stores
-  `readCallName` (+0x2c) before `pos` (+0x5a4); ours swaps them. All 24 orders of the four stores, int, pointer and
-  nested-struct types for both fields don't move it (the second pair, `cur`/`m`, needed different types).
 - sRcCtrl_SysCallSwdlReqCallback (08102f80, C in out/wip): 24/210 off. The original has `failed` in r10 and `msg` in
   r11 (ours swaps them) and zeroes the four stack locals in the order resp, remote, instance, mode. All 720
   declaration orders and explicit init statements leave it; its sibling at 08102e7c matched first try. Its twin
@@ -1009,17 +1006,14 @@ noted. Halfword and line counts are the size of the difference.
 - BssGap_CallRadioStatusGetCB (081b0bf4, C in out/wip/pss2): 108 halfwords, the original copies `g` into r8 and r11
   in the prologue and passes r8 only to BssGap_BusyRadioStatusGet, using r11 everywhere else; ours keeps one copy.
   A `void *` parameter with a typed local and an alias used only for the Busy calls are both copy-propagated away.
-- BssGap_ExecSendHCICommand (081b1628, C in out/wip/pss2): 2 halfwords, the `msg.ctx = g` store and the io_write
-  address load are swapped. The 5-byte copy at 0x5fc is an int opcode plus a char length (a 5-byte struct gives
-  memcpy), and a `bdm` local fixed the rest. All orders of the six msg stores tried. An `io_write` function-pointer
-  local (with and without a `"+r"` asm), asm uses of `g` around the `ctx` store and a hidden copy of `g` tried. `void
-  *`, `long`, `char *` and union `ctx` fields, a `long` opcode, and `io_write` or `g` pinned to r0/r8 change nothing.
 - BssGap_BDMHCIEventCB (081b4d6c, C in out/wip/pss2): 66 halfwords, our error sibcall is cross-jumped into the
   `Resp(DEFAULT)` sibcall tail of case 2, where the original keeps three separate sibcall epilogues. An unsigned
   event type fixed the `cmp/hi`. Early returns, an if/else chain and a `void` error function tried.
 - rawlp_Init (080aeae8, C in out/wip/pss2): 17 halfwords, the original copies `h` to r2 before the NULL test and
   stores `self` through that copy, computing the `name` address in r3. A `p = h` local in every placement, a `void *`
   parameter, `strcpy(h->name, "")`, `memset` and other store orders tried.
+  Sweeps over which of `h`/`p` each store and the test read, and over four `ret`-variable layouts (352 variants),
+  change nothing.
 - RcCtrl_EnumLookup (08102ae8, C in out/wip/pss2): 19+ halfwords, the original keeps `ret` in r0 and tests the loop
   as `(e->value != 0) & ret` (`negc`/`and`), ours normalizes `ret` or keeps it in r3. `int`/`_Bool`/`unsigned char`
   `ret`, `&&`/`&`, early returns and nested NULL tests tried.
@@ -1058,6 +1052,8 @@ noted. Halfword and line counts are the size of the difference.
   polarities, return types and an early return tried.
 - sVCardDyn_ParserInit (0809d4b4, C in out/wip/pss-mid2): one extra dead `mov r0,r2` before the void
   `PDIParser_GetInterface` call in the original. Local `pdi` forms and passing the version through the field tried.
+  The dead move is a copy of the calloc result made in the else block whose use cprop puts back on r0. A `p` local
+  (chained, before or after the test) and `if ((vc->pdi = ...) == 0)` change nothing.
 - sDD_DmlMgrGetDeviceProperties_respDataDecompFunc (08085c54, C in out/wip/pss-mid2): the original copies `pData`
   into two registers (r8 for `&->result`, r11 for `->modelData`) and shares `ret`'s zero with the local clears; the
   success and "UNDEFINED" arms then store `version` from r2 and from `ret` without crossjumping. Ours keeps one copy and
@@ -1195,6 +1191,9 @@ noted. Halfword and line counts are the size of the difference.
   original loads the fbus callback's context from `s + 0xfc` with its own `mov.w` (ours `add #4` from the callback's
   0xf8) and calls the l2c callback through r0, sharing the error call's `jsr`. A context local, a raw offset and the
   event fill in an inline helper (four frame slots) tried.
+  In the RTL the original's context address is `(plus C s)` with the 0xfc constant as the base: regclass then gives
+  the constant no r0 preference (r1) and reload copies `s` into r0. Ours is `(plus s C)`, the constant in r0, and
+  postreload makes its load `add #4`. Cast, array and `s->mode`-indexed forms of the context read tried.
 - DataAccess_Call_PhoneBookCancelCB (080b8120, C in out/wip/pss-mid14): the original keeps the final `if (ctx != 0)`
   before the free; ours loses it to `-fdelete-null-pointer-checks` (a diagnostic build without it keeps the test).
   Also `m` and the `m + 0xbc` base swap r3/r7. An early return, `ctx != 0 && ctx->m != 0`, nesting, `ctx = 0` after

@@ -1324,6 +1324,7 @@
 080fdd44 src/PSSBSSProcess/sRemoteCtrl_ProcessThread.c
 080fddec src/PSSBSSProcess/RemoteCtrl_DownloadAbort.c
 080fdf20 src/PSSBSSProcess/sRemoteCtrl_ReadFunc.c
+080fe078 src/PSSBSSProcess/sRemoteCtrl_CallClose.c
 080fe328 src/PSSBSSProcess/sRemoteCtrl_CallSwdl.c
 080fe440 src/PSSBSSProcess/sRemoteCtrl_CallSetEventDestination.c
 080fe5a4 src/PSSBSSProcess/RemoteCtrl_IsBusy.c
@@ -4035,6 +4036,7 @@
 081b14ec src/PSSBSSProcess/BssGap_ExecHCIClose.c
 081b1574 src/PSSBSSProcess/BssGap_TimeoutHCIClose.c
 081b15ec src/PSSBSSProcess/BssGap_TimeoutSendHCICommand.c
+081b1628 src/PSSBSSProcess/BssGap_ExecSendHCICommand.c
 081b16dc src/PSSBSSProcess/BssGap_BusySendHCICommand.c
 081b1b78 src/PSSBSSProcess/BssGap_FindName.c
 081b1c2c src/PSSBSSProcess/BssGap_AddRequest.c
