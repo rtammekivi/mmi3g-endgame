@@ -1634,6 +1634,11 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   file cache's thread-name getter 0x8249ea0 that sits behind it.
   `nv_conn_version.cc` (0x8248a20, version handshake): the request's `m_version` sits in an anonymous union, or
   the `0x200` load is scheduled after the `Serialize` address; the trace print, `_Znaj` and `atexit` are nothrow.
+- Parked `park/nv_conn_write.cc` (Write 0x82484a0, reconnect and resend on a failed send): size, flow, frame and the
+  `shld` flag tests match (one `bool f` for every result, the `m_size` in an anonymous union, strict aliasing, the
+  device's send at vtable slot 27). Left from the reconnect-failure cleanup on: register renames (the `D1` address
+  in r14 where ours has r6). `__builtin_expect` on the resend test is closest; a shared `fail:` label for the two
+  close-and-invalidate paths and expects on the other tests are worse.
 
 ## Refcounted virtual-base class and its vectors (0x8242000 on)
 
