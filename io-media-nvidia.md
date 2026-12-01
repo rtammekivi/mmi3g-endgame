@@ -650,14 +650,6 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   with its lock at 0x394). `FUN_080c10e0` (Alloc, `park/nv_tab_alloc.cc`): 18 lines, the found block's registers
   (`mov #1` in r4 for r2, the `strlen` address loaded after it, `out` in r1); `int`/`unsigned` counters and out
   types, a slot reference, `continue` and a break-then-test loop don't help.
-- `FUN_0817ada0` (`CNvAudioNVTI` slot 5, `park/nvti_audio_setup.cc`): the call passes its last stack parameter in
-  r7 and the other two on the stack (`Setup(a, b, e, c, d)`); left are renames from the `k` copy on (r3/r1 swapped,
-  then the stack-argument base in r0). Its siblings match with the real `std::map<unsigned, void *>` and a
-  `CNvAutoLock` whose ctor and dtor may throw (`nvti_audio_call.cc`, `nvti_audio_destroy.cc`).
-- `FUN_0817b460` (`CNvAudioNVTI` timer tick, `park/nvti_audio_tick.cc`): 42 lines, `bool ok = s->Time(&t) >= 0`
-  gives the `not; shld` test. Left: the second loop test's registers (r10-r13 vs r11-r13 and r3) and the
-  `_Unwind_SjLj_Unregister` address loaded ahead of the lock destructor call. `it++`, `!(it == end())` and an
-  iterator declared before the loop are worse.
 - `FUN_0810efa0` (creates the `CNvVideoIpcThread`, `park/nv_video_ipc_create.cc`): 86 lines, 32 bytes short; block
   order matches with `__builtin_expect(!thread, 1)`, but the original keeps the `_Znwj` and C1 addresses in r9/r8,
   copies the runnable into r14 before its `Start` call and places the trace init after the print.

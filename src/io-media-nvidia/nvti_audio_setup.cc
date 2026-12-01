@@ -34,7 +34,7 @@ struct CAudio {
     virtual ~CAudio();
     int Close() __asm__("FUN_0817b100");
     int Flush() __asm__("FUN_0817b180");
-    int Setup(int a, int b, int c, int d, int e) __asm__("FUN_0817b1a0");
+    int Submit(char *d, unsigned n, int x, long long t) __asm__("FUN_0817b1a0");
 };
 
 struct INvAudio {
@@ -43,7 +43,7 @@ struct INvAudio {
     virtual int a2() = 0;
     virtual int a3() = 0;
     virtual int a4(unsigned h) = 0;
-    virtual int a5(unsigned h, int a, int b, int c, int d, int e) = 0;
+    virtual int a5(unsigned h, char *d, unsigned n, long long t, int x) = 0;
     virtual int a6() = 0;
     virtual ~INvAudio() {}
 };
@@ -55,7 +55,7 @@ struct CNvAudioNVTI : INvAudio {
     int a2();
     int a3();
     int a4(unsigned h);
-    int a5(unsigned h, int a, int b, int c, int d, int e);
+    int a5(unsigned h, char *d, unsigned n, long long t, int x);
     int a6();
     static void OnTimer(void *ctx);
     std::map<unsigned, void *> m_audio;
@@ -64,13 +64,13 @@ struct CNvAudioNVTI : INvAudio {
 };
 
 __asm__(".set _ZNSt8_Rb_treeIjSt4pairIKjPvESt10_Select1stIS3_ESt4lessIjESaIS3_EE4findERS1_, FUN_0817bc80");
-__asm__(".global FUN_0817ada0\n.set FUN_0817ada0, _ZN12CNvAudioNVTI2a5Ejiiiii");
+__asm__(".global FUN_0817ada0\n.set FUN_0817ada0, _ZN12CNvAudioNVTI2a5EjPcjxi");
 
-int CNvAudioNVTI::a5(unsigned h, int a, int b, int c, int d, int e)
+int CNvAudioNVTI::a5(unsigned h, char *d, unsigned n, long long t, int x)
 {
     CNvAutoLock l(&m_mutex);
     unsigned k = h;
     if (__builtin_expect(m_audio.find(k) == m_audio.end(), 0))
         return 0x80000016;
-    return ((CAudio *)k)->Setup(a, b, e, c, d);
+    return ((CAudio *)k)->Submit(d, n, x, t);
 }

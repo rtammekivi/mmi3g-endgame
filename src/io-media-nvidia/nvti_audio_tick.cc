@@ -74,7 +74,7 @@ struct INvtiSink {
     virtual void s5();
     virtual void s6();
     virtual void s7();
-    virtual int Notify(long long t, long long x);
+    virtual void Notify(long long t, long long x);
     virtual void s9();
     virtual void s10();
     virtual void s11();
