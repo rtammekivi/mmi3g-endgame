@@ -158,33 +158,6 @@ cobjects. "N/M off" counts differing halfwords of the function's M.
 
 ### mss, fs, browse, explore
 
-- _mss_bfsrecurse_sync_dir_1 (FUN_0816dcc0, 3 places off, `src/mme-becker/near/mss_bfsrecurse.c`, to
-  append to `mss_bfs_sync_pass1.c` with `<dirent.h>`; it calls the static `how_process_file`). Everything matches
-  but the zero inits at the top: the original stores `sigdone` and `count` (0x110/0x114) from `mov #0,r7` through
-  base `r4` and reloads a fresh `mov #0,r3` for `rc`; ours uses `r3`/`r2` and lets `rc` inherit `r3`. A reload dump
-  (diagnostic compiler) shows our res/flags inits use local-allocated temps, so the round robin before `sigdone`
-  ends at `r1`; the original's ends at `r3`, as if those two stores were reloads. Init statements versus
-  initializers, chained assignments, `const` parameters and the init order did not change it. What matched: the
-  `case 0: case 1: break;` that makes the `how_process_file` switch a table (its `mova` keeps loop.c from hoisting
-  `mme_log` and `verbose` out of the readdir loop), separate `a0`/`a1` declared in the depth-check `else` block (so
-  the limit event lands at 0xb4 and the folder `stat64` reuses 0x84), a separate id variable for the priority
-  checks (it lives in `r5:r6`) and `MME_VLOG` for the "too many items" log.
-  Taking `&res`/`&flags` before their inits (`(void)&flags;`, all inits as statements) changes nothing: SH's
-  `prepare_move_operands` puts any constant stored to memory into a pseudo, and local-alloc allocates it.
-  A set-once `uint64_t none = 0` as the source of the inits (the trick of none_updateMediastoreMetaData) is
-  block-local here, so local-alloc gives it r3:r4 (152 off).
-  A reload trace of the current draft (7 off): spill registers r0-r4 and r7, the round robin at r4 before the
-  `sigdone` store, which then takes r3 for the base and r4 for the 0, so r7, r0, r1 and r2 are busy there; the
-  original's 0 in r7 means r7 is free at that store.
-  An `int zero = 0` as the source of both inits, also used for a later `changed`, `subfolders`, `rc` or `res`
-  store, is folded back (unchanged).
-  The draft now has all inits as statements and `res = nores` from a `void *nores` set in `do { } while (0)` (cse
-  forgets it), also used for the `res = 0` after the subfolder query, so it is a global pseudo with a REG_EQUIV 0
-  and the res store becomes a reload; `rc` then matches. Left: the res store emits `add #-32,r0` before `mov
-  #0,r2` (the original the other way round) and sigdone/count take const `r4`, base `r3` against `r7`/`r4`. The
-  same for `flags` (a hidden `uint64_t none` also used for the later `offset = 0`) reloads `r3:r4` after the base
-  (the original `r2:r3` before it), 201 off; `none` only in the first block is local (149 off); `sigdone =
-  (int)nores`/`count = (unsigned)nores` change nothing; hiding the zero after `changed = 1` is back to 133.
 - folder_trim (FUN_08171dc0, 122/3120 halfwords off, `src/mme-becker/near/folder_trim.c`, own TU with
   `.rodata=08201020` and a cobjects line before 08173620; `bfs_trim_folder` in `mss_bfsrecurse_folder_trim.c` calls
   it): everything up to the "unchanged" log matches (signed `i`/`count`, `fdone = 0;` etc. one per line,
