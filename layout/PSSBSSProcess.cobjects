@@ -1302,6 +1302,7 @@
 080c5d8c src/PSSBSSProcess/smlc_CmdSync.c
 080c6020 src/PSSBSSProcess/smlc_DispatchCmd.c
 080c6094 src/PSSBSSProcess/smlc_FindTarget.c
+080c60d4 src/PSSBSSProcess/smlc_StatusChal.c
 080c6fc8 src/PSSBSSProcess/wbxml_core.c
 080c75c0 src/PSSBSSProcess/wbxml_PopByte.c
 080c75f4 src/PSSBSSProcess/wbxml_bytes.c
