@@ -414,6 +414,7 @@
 08071298 src/PSSBSSProcess/sOA_Object_SectionCalcOfHashcode_SysCallCB.c
 08071478 src/PSSBSSProcess/sOA_Object_SectionCalcOfHashcode_SysCallResp.c
 08071568 src/PSSBSSProcess/sOA_Object_SectionCalcOfHashcode_GcfMsgMgrCB.c
+0807162c src/PSSBSSProcess/sOA_OICmplx_Add_SysCallCB.c
 08071810 src/PSSBSSProcess/sOA_OICmplx_Add_SysCallResp.c
 08071900 src/PSSBSSProcess/sOA_OICmplx_Add_GcfMsgMgrCB.c
 080719d4 src/PSSBSSProcess/sOA_OICmplx_Delete_SysCallCB.c
@@ -685,6 +686,8 @@
 0808a9f0 src/PSSBSSProcess/sDeviceData_Reset_CtrlCB.c
 0808aa4c src/PSSBSSProcess/sDeviceData_Common_AbortCB.c
 0808aac4 src/PSSBSSProcess/DeviceData_GetSupportedStorages_SysCallResp.c
+0808aca4 src/PSSBSSProcess/DeviceData_GetAvailableStorages_SysCallResp.c
+0808aecc src/PSSBSSProcess/DeviceData_Download_SysCallResp.c
 0808b0f4 src/PSSBSSProcess/sDeviceData_Download_SysCallCB.c
 0808b308 src/PSSBSSProcess/sDeviceData_SetEventDestination_SysCallCB.c
 0808b518 src/PSSBSSProcess/sDeviceData_PhoneSimState_EvntCB.c
@@ -731,8 +734,8 @@
 0809050c src/PSSBSSProcess/dsdk_Create.c
 080905a0 src/PSSBSSProcess/dsdk_Free.c
 080907b4 src/PSSBSSProcess/dsdk_Abort.c
-080908ac src/PSSBSSProcess/dsdk_Thread.c
 08090824 src/PSSBSSProcess/dsdk_Event.c
+080908ac src/PSSBSSProcess/dsdk_Thread.c
 080909e4 src/PSSBSSProcess/SMS_DeInit.c
 08090f1c src/PSSBSSProcess/sSMS_PhoneEnums.c
 08090f94 src/PSSBSSProcess/sSMS_BoolToStr.c
@@ -1165,6 +1168,7 @@
 080bd198 src/PSSBSSProcess/_dss_io_close.c
 080bd518 src/PSSBSSProcess/DataAccess_GcfAppend_PbTypeList.c
 080bd738 src/PSSBSSProcess/sDataAccess_CheckPhonebookType.c
+080bd8c8 src/PSSBSSProcess/DA_vcExport_Type_TERMINATE.c
 080bd9c8 src/PSSBSSProcess/DA_vcExport_Key_END.c
 080bda80 src/PSSBSSProcess/DA_vcExport_Key_BEGIN.c
 080bdb38 src/PSSBSSProcess/DA_vcExport_Key_NOTE.c
@@ -3762,6 +3766,7 @@
 081a20ac src/PSSBSSProcess/GPhoneCall_AnswerDone.c
 081a21e8 src/PSSBSSProcess/GPhoneCall_Done.c
 081a2208 src/PSSBSSProcess/GPhoneCall_Answer.c
+081a225c src/PSSBSSProcess/GPhoneCall_Hangup.c
 081a234c src/PSSBSSProcess/GPhoneClcc_Init.c
 081a23b4 src/PSSBSSProcess/GPhoneClcc_DeInit.c
 081a23e0 src/PSSBSSProcess/GPhoneClcc_Query.c
@@ -4005,9 +4010,9 @@
 081b3c60 src/PSSBSSProcess/BssGap_DeviceListEventCB.c
 081b4e38 src/PSSBSSProcess/BssHfp_Init.c
 081b51b8 src/PSSBSSProcess/BssHfp_SendGCFResp.c
-081b53e8 src/PSSBSSProcess/BssHfp_RespondAllCalls.c
 081b523c src/PSSBSSProcess/BssHfp_SendFeaturesResp.c
 081b52e8 src/PSSBSSProcess/BssHfp_DoWrite.c
+081b53e8 src/PSSBSSProcess/BssHfp_RespondAllCalls.c
 081b56d0 src/PSSBSSProcess/BssHfp_DeInit.c
 081b5790 src/PSSBSSProcess/BssHfp_GCF_CB_Open.c
 081b5910 src/PSSBSSProcess/BssHfp_GCF_CB_Reject.c
@@ -4220,6 +4225,7 @@
 081c9324 src/PSSBSSProcess/fbus_checkGcfHeaderContent.c
 081c9394 src/PSSBSSProcess/fbus_sendGCFResp.c
 081c941c src/PSSBSSProcess/FBUS_DeInit.c
+081c95bc src/PSSBSSProcess/fbus_handleAppTx.c
 081c9978 src/PSSBSSProcess/callFbusDisconnectCb.c
 081c9ad8 src/PSSBSSProcess/callFbusConnectCb.c
 081c9d7c src/PSSBSSProcess/callFbusCloseCb.c
@@ -5272,6 +5278,7 @@
 0820cc0c src/PSSBSSProcess/btcli_destroy.c
 0820cc5c src/PSSBSSProcess/btcli_send.c
 0820ccb0 src/PSSBSSProcess/btcli_flowOn.c
+0820cce4 src/PSSBSSProcess/btcli_chEvent.c
 0820ce9c src/PSSBSSProcess/btl2p_nop.c
 0820ceac src/PSSBSSProcess/btl2p_reset.c
 0820ced4 src/PSSBSSProcess/btl2p_find.c
