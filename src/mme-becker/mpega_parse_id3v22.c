@@ -29,7 +29,7 @@ extern const char s_track[] __asm__("s_081f6d84");
 extern const char s_tpa[] __asm__("s_081f6da4");
 extern const char s_disc[] __asm__("s_081f6d94");
 
-void mpega_utf16_to_utf8(const unsigned char *src, char *dst, int len, int be) __asm__("FUN_0810a240");
+void mpega_utf16_to_utf8(const unsigned char *src, char *dst, int len, int le);
 int mpega_parse_genre(struct id3_tags *t, char *s, int len);
 
 int mpega_parse_id3v22(struct id3_tags *t)
