@@ -2690,6 +2690,7 @@
 0816f3a4 src/PSSBSSProcess/Hfp_GetInterface.c
 0816f3d0 src/PSSBSSProcess/Hfp_MapLookup.c
 0816f3fc src/PSSBSSProcess/Hfp_IndCall.c
+0816f4b4 src/PSSBSSProcess/Hfp_IndCallSetup.c
 0816f640 src/PSSBSSProcess/Hfp_IndRoam.c
 0816f694 src/PSSBSSProcess/Hfp_IndService.c
 0816f6e8 src/PSSBSSProcess/Hfp_IndSignal.c
@@ -2738,6 +2739,7 @@
 0817154c src/PSSBSSProcess/Hfp10_GetInterface.c
 08171578 src/PSSBSSProcess/Hfp10_MapLookup.c
 081715a4 src/PSSBSSProcess/Hfp10_IndCall.c
+0817165c src/PSSBSSProcess/Hfp10_IndCallSetup.c
 081717e8 src/PSSBSSProcess/Hfp10_IndRoam.c
 0817186c src/PSSBSSProcess/Hfp10_IndService.c
 081718f8 src/PSSBSSProcess/Hfp10_IndBattChg.c
@@ -3048,6 +3050,7 @@
 0817f2d8 src/PSSBSSProcess/GsmSia_UrcCpin.c
 0817f3f0 src/PSSBSSProcess/GsmSia_UrcCreg.c
 0817f4b4 src/PSSBSSProcess/GsmSia_UrcCsq.c
+0817f51c src/PSSBSSProcess/GsmSia_UrcCscs.c
 0817f608 src/PSSBSSProcess/GsmSia_UrcOk.c
 0817f6e4 src/PSSBSSProcess/GsmSia_UrcDelayed.c
 0817f744 src/PSSBSSProcess/GsmSia_UrcBusy.c
@@ -3171,6 +3174,7 @@
 081852ec src/PSSBSSProcess/Psc_UrcCreg.c
 08185398 src/PSSBSSProcess/Psc_UrcCsq.c
 08185410 src/PSSBSSProcess/Psc_UrcCusd.c
+081854ac src/PSSBSSProcess/Psc_UrcCscs.c
 08185548 src/PSSBSSProcess/Psc_UrcCsvm.c
 081857c8 src/PSSBSSProcess/Psc_UrcError.c
 0818582c src/PSSBSSProcess/Psc_UrcNoAnswer.c
@@ -3582,6 +3586,7 @@
 08199750 src/PSSBSSProcess/Iphone_GetInterface.c
 0819977c src/PSSBSSProcess/Iphone_MapLookup.c
 081997a8 src/PSSBSSProcess/Iphone_IndCall.c
+08199860 src/PSSBSSProcess/Iphone_IndCallSetup.c
 081999ec src/PSSBSSProcess/Iphone_IndRoam.c
 08199a70 src/PSSBSSProcess/Iphone_IndService.c
 08199afc src/PSSBSSProcess/Iphone_IndBattChg.c
@@ -3684,6 +3689,7 @@
 0819def4 src/PSSBSSProcess/AppleIphone_UrcCpbs.c
 0819df20 src/PSSBSSProcess/AppleIphone_UrcCreg.c
 0819df9c src/PSSBSSProcess/AppleIphone_UrcCsq.c
+0819e004 src/PSSBSSProcess/AppleIphone_UrcCscs.c
 0819e240 src/PSSBSSProcess/AppleIphone_UrcOk.c
 0819e31c src/PSSBSSProcess/AppleIphone_UrcDelayed.c
 0819e37c src/PSSBSSProcess/AppleIphone_UrcBusy.c
@@ -4005,6 +4011,8 @@
 081b69b8 src/PSSBSSProcess/BssHfp_WT_CB_Open.c
 081b6b14 src/PSSBSSProcess/BssHfp_WT_CB_Reject.c
 081b6c30 src/PSSBSSProcess/BssHfp_WT_CB_Close.c
+081b6cc4 src/PSSBSSProcess/BssHfp_WT_CB_Connect.c
+081b6d70 src/PSSBSSProcess/BssHfp_WT_CB_Disconnect.c
 081b6e1c src/PSSBSSProcess/BssHfp_WT_CB_ConnectSCO.c
 081b6eb0 src/PSSBSSProcess/BssHfp_WT_CB_DisconnectSCO.c
 081b6f44 src/PSSBSSProcess/BssHfp_WT_CB_Write.c
@@ -4126,6 +4134,7 @@
 081c2ee0 src/PSSBSSProcess/BssSppcrd_WT_CB_Disconnect.c
 081c2f88 src/PSSBSSProcess/BssSppcrd_WT_CB_ConnectSCO.c
 081c301c src/PSSBSSProcess/BssSppcrd_WT_CB_DisconnectSCO.c
+081c30b0 src/PSSBSSProcess/BssSppcrd_WT_CB_Write.c
 081c3160 src/PSSBSSProcess/BssSppcrd_WT_CB_Read.c
 081c3354 src/PSSBSSProcess/BssSppcrd_WT_CB_RemoteFeaturesGet.c
 081c341c src/PSSBSSProcess/BssBths_WT_CB_ChangeMode.c

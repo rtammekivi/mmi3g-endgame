@@ -477,7 +477,14 @@ the old-SDK one (test-dev-nvram, ipc-test).
      field load counts the later stores it may alias as anti-dependents, so its type decides the tie: an `id` load
      that ours issues before an equal-priority pool constant, where `int msg.type = 4;` follows, is moved after it
      by declaring the field `long` (different alias set, one dependent fewer; BssHfp_WT_CB_ConnectSCO). The
-     reverse, keeping a load first, takes an `int` field that a following `int` store aliases.
+     reverse, keeping a load first, takes an `int` field that a following `int` store aliases: a buffer pointer
+     copied into a message ahead of an `int` length store is an `int` field with a `(void *)` cast at the copy
+     (BssSppcrd_WT_CB_Write; there `long id` also put the `self` load before `id`). A store's dependents count the
+     same way: a `char *` message field that no later load aliases lets a reload copy go ahead of the constant
+     for `msg.type` (BssHfp_WT_CB_Connect).
+   - Call arguments from the pool that the original loads before a field load for another argument (`"?"` into r6
+     ahead of `h->srv` into r4) take a short-range pin of the constant to its argument register: `{ register const
+     char *u __asm__ ("r6") = s_unknown; f(h->srv, 1, u, 0, s_empty); }` (the `*_IndCallSetup` family).
    - A pointer load that the original issues only after some stores, where ours hoists it, gets the stored fields'
      pointer type: `void *slots` in the struct, `((struct Slot *)self->slots)[id - 1]` at the use, after `void *`
      msg stores (BssSppcrd_WT_CB_RemoteFeaturesGet). Different pointer types have different alias sets.
@@ -506,8 +513,12 @@ the old-SDK one (test-dev-nvram, ipc-test).
      `req->arg`).
    - A zero the original sets in the prologue (`mov #0,r9`) and keeps across calls for a later argument and
      field store, where ours reuses the r0 a `tst` just proved zero, is `int sep = 0;` with `__asm__ ("" : "+r"
-     (sep));` at the top and `sep` at both uses (the `*_UrcCscs` family). A zero the original loads fresh inside
-     one arm (`mov #0,r1` in a `bt.s` slot) is not fixed by this.
+     (sep));` at the top and `sep` at both uses (the `*_UrcCscs` family). Use the hidden zero for every `= 0` it
+     covers, also a field store in another arm (AppleIphone_UrcCscs's last `charset = 0`), and pin it
+     (`register int sep __asm__ ("r12")`) when global allocation hands its register to another pseudo. A zero the
+     original loads fresh inside one arm (`mov #0,r1`, often moved into a `bt.s` slot) is a pinned local in that
+     arm without the asm: `register char sep __asm__ ("r1") = 0;` (Psc_UrcCscs, GsmSia_UrcCscs); cse does not
+     replace a hard register's constant with the tested r0, and an added `"+r"` asm costs an `exts.b`.
      The hiding asm can take another pseudo as an input, `__asm__ ("" : "+r" (zero) : "r" (req));`: one more
      ref lifts `req` above the zero in global allocation without the scheduling barrier of a separate input-only
      (volatile) asm (AC75_CallForward). Where the original spills `req` anyway the input only adds a reload copy;
