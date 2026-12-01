@@ -2647,16 +2647,19 @@
 0816875c src/PSSBSSProcess/AC75_SetupStep.c
 081687f8 src/PSSBSSProcess/AC75_SmsSetupStep.c
 081688d8 src/PSSBSSProcess/AC75_PostInitStep.c
+0816892c src/PSSBSSProcess/AC75_HangupDone.c
 08168ad4 src/PSSBSSProcess/AC75_SyncActivity.c
 08168af4 src/PSSBSSProcess/AC75_SmsSendDone.c
 08168b74 src/PSSBSSProcess/AC75_ReqDone.c
 08168bc0 src/PSSBSSProcess/AC75_SimInfoDone.c
 08168cd0 src/PSSBSSProcess/AC75_CallReqDone.c
 08168d44 src/PSSBSSProcess/AC75_AuxReqDone.c
+08168d8c src/PSSBSSProcess/AC75_Poll.c
 08168fa8 src/PSSBSSProcess/AC75_ReadSimStep.c
 08169018 src/PSSBSSProcess/AC75_ReadSim.c
 08169060 src/PSSBSSProcess/AC75_RegDone.c
 081690b8 src/PSSBSSProcess/AC75_OperDone.c
+08169128 src/PSSBSSProcess/AC75_ClearLastDialled.c
 08169214 src/PSSBSSProcess/AC75_CopsDone.c
 0816926c src/PSSBSSProcess/AC75_GetPollDelay.c
 0816934c src/PSSBSSProcess/AC75_GetCheckDelay.c
@@ -2682,8 +2685,11 @@
 08169ec8 src/PSSBSSProcess/AC75_PbSelect.c
 08169ee8 src/PSSBSSProcess/AC75_PowerOff.c
 08169f64 src/PSSBSSProcess/AC75_SimCmd.c
+0816a834 src/PSSBSSProcess/AC75_GetImei.c
+0816a908 src/PSSBSSProcess/AC75_GetImsi.c
 0816a9e4 src/PSSBSSProcess/AC75_GetManufacturer.c
 0816aa00 src/PSSBSSProcess/AC75_GetModel.c
+0816aa1c src/PSSBSSProcess/AC75_GetScid.c
 0816aaf8 src/PSSBSSProcess/AC75_GetRevision.c
 0816ab14 src/PSSBSSProcess/AC75_SetRadioBand.c
 0816ace4 src/PSSBSSProcess/AC75_ResetAudioParam.c
@@ -3168,6 +3174,7 @@
 08180b98 src/PSSBSSProcess/Psc_SendParam.c
 08180bd0 src/PSSBSSProcess/Psc_SetParam3.c
 08180c00 src/PSSBSSProcess/Psc_SetParam9.c
+08180c34 src/PSSBSSProcess/Psc_IndChanged.c
 08180d00 src/PSSBSSProcess/Psc_AnswerDone.c
 08180d60 src/PSSBSSProcess/Psc_DialDone.c
 08180dcc src/PSSBSSProcess/Psc_DialMemStep.c
@@ -3179,6 +3186,7 @@
 08181008 src/PSSBSSProcess/Psc_CindPollDone.c
 08181054 src/PSSBSSProcess/Psc_ClccPollDone.c
 0818112c src/PSSBSSProcess/Psc_CopsPollDone.c
+08181178 src/PSSBSSProcess/Psc_CpbsPollDone.c
 081811fc src/PSSBSSProcess/Psc_PbSelectStep.c
 081812dc src/PSSBSSProcess/Psc_PbReadStep.c
 081813b0 src/PSSBSSProcess/Psc_PbLoadStep.c
@@ -3211,6 +3219,7 @@
 08182854 src/PSSBSSProcess/Psc_ReleaseActive.c
 081828cc src/PSSBSSProcess/Psc_SplitCall.c
 08182984 src/PSSBSSProcess/Psc_HoldActive.c
+081829fc src/PSSBSSProcess/Psc_PbRead.c
 08182ad4 src/PSSBSSProcess/Psc_PbLoad.c
 08182ba0 src/PSSBSSProcess/Psc_PbSelect.c
 08182c50 src/PSSBSSProcess/Psc_PbReadTest.c
@@ -3509,6 +3518,7 @@
 08190a20 src/PSSBSSProcess/Mot_InitSeqDone.c
 08190b60 src/PSSBSSProcess/Mot_SlcDone.c
 08190bcc src/PSSBSSProcess/Mot_AtReqDone.c
+08190c10 src/PSSBSSProcess/Mot_Poll.c
 08190dc0 src/PSSBSSProcess/Mot_GetPollDelay.c
 08190e9c src/PSSBSSProcess/Mot_CallReqDone.c
 08190f90 src/PSSBSSProcess/Mot_AbortReq.c
