@@ -25,6 +25,11 @@ int mss_bfs_sync_pass2(struct sync_ctx *c, uint64_t folderid, int depth)
     uint64_t fid;
     unsigned n, i;
 
+    {
+        register int k __asm__("r13");
+        __asm__("" : "=r"(k));
+        __asm__("" : : "r"(k));
+    }
     MME_VLOG(2, 5, "mss_bfs_sync_pass2", 1757, 3, "Attemping second pass sync on media store %llu, folder %llu.", c->msid, folderid);
     if (sync_thread_is_cancelled(c->thread))
         return 0x85;

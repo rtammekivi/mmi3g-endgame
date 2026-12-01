@@ -525,6 +525,14 @@ the old-SDK one (test-dev-nvram, ipc-test).
      short-range pin of a value used by only the first compares (`register char *code __asm__ ("r9") = number + 5`)
      gives a long-lived `d` the register the original has; a constant reused after a call (`sizeof msg` as an
      address offset and a length) is a pin assigned right after that call (Iphone_Dial, Mot_Dial).
+   - Zero inits of spilled locals whose value or address registers differ from the original (reload's round robin
+     one step off): store each from a pinned block-local (`{ register int z __asm__ ("r7") = 0; a = z; b = z; }`),
+     and keep a pin alive with `__asm__ ("" : : "r" (z1));` past later stores to take its registers out of their
+     reloads (_mss_bfsrecurse_sync_dir_1: res from r2, flags from r2:r3 kept live over sigdone/count from r7).
+   - A global-alloc choice one register off (a pseudo in r10 against the original's r9) moves with a block that
+     occupies a hard register without emitting code: `{ register int k __asm__ ("r9"); __asm__ ("" : "=r" (k));
+     __asm__ ("" : : "r" (k)); }`, placed where it conflicts with the pseudos that should avoid that register or
+     where it marks the register as used (gracenote_extractdata's `p`, mss_bfs_sync_pass2's `c`).
    - A load the original issues after stores that ours moves ahead of them (a callee's argument load after a
      two-word struct copy, a parameter's field load after the parameter's spill store) reads or writes through a
      union with a `char` member: alias set 0 makes the load depend on the stores (Iphone_Dial's `dbg` copy and

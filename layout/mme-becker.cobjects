@@ -163,6 +163,7 @@
 0811fb80 src/mme-becker/gracenote_getRating.c -gcc=2.95 -qnx -O1 -fno-function-cse -fno-delayed-branch
 0811fbc0 src/mme-becker/gracenote_init.c .rodata=081fa068 -gcc=2.95 -qnx -O1 -fno-function-cse -fno-delayed-branch
 0811fea0 src/mme-becker/gracenote_dolookup.c .rodata=081fa17c -gcc=2.95 -qnx -O1 -fno-function-cse -fno-delayed-branch
+081200c0 src/mme-becker/gracenote_extractdata.c .rodata=081fa21c -gcc=2.95 -qnx -O1 -fno-function-cse -fno-delayed-branch
 08120ce0 src/mme-becker/gracenote_updateMediastoreMetaData.c .rodata=081fa458 -gcc=2.95 -qnx -O1 -fno-function-cse -fno-delayed-branch
 08153780 src/mme-becker/otp.c -gcc=2.95 -qnx -O -fno-delayed-branch -fcall-used-pr
 081537c0 src/mme-becker/tea128.c -gcc=2.95 -qnx -O -fno-delayed-branch -leaf=tea128_unpad,tea128_encrypted_size,tea128_unencrypted_size
