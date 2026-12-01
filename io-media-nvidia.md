@@ -874,12 +874,8 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   gives `not; cmp/pz`; `this+124` bases are just displacement limits. Parked: `FUN_0816bfa0`
   (`park/nv_spy_version.cc`: reply pointer spilled to a stack slot), `FUN_0816c460`/`FUN_0816c4e0`
   (`park/nv_spy_io.cc`: rename-register choices) and `FUN_0816c220` (`park/nv_spy_run.cc`: inverted block layout, ~300
-  lines). `CNvSpyServerThread` D2/D1/D0 (`FUN_0816a6e0`/`FUN_0816a880`/`FUN_0816aa20`, `park/nv_spy_server_thread_dtor.cc`,
-  LSDA 0x837c5de on): the slot-13 test needs a non-`this` call (an inline helper) to stay virtual; left are `this` loaded
-  into r4 before the slot load and the call-site 1 as `sett; movt` instead of `mov #1`, with the renames after them.
-  Ruled out: helper in `CNvThread` or the template, a `CNvThread *` local, bool/int slot and `Release` returns.
-  Untried: a folded compare that leaves T set before the call, as NvPtr's asserting `operator&` does
-  (`nvti_audio_cb_submit.cc`).
+  lines). `CNvSpyServerThread` (`nv_spy_server_thread.cc`): the serializer member derives virtually from its
+  interface, which takes the alias set from every `this->` access, and the interface's inline destructor is virtual.
 
 - platform/NvThreading/Qnx/NvThreadingQnx.cpp: CNvThreadingQnx vtable at 0x82b53d0 (mutex, event, semaphore, timer)
   and its singleton getter. Imports marked `weak` in layout/io-media-nvidia.link (`pthread_mutex_trylock`) must be
@@ -897,10 +893,9 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   TimerDestroy, ThreadCreate, ThreadPriorityGet, ThreadPrioritySet, ThreadDestroy, ThreadGetCurrent, GetTimeMs,
   ThreadGetId. `IsSucceeded` must be a `static inline bool` (a macro folds to cmp/pz). first.sh/ms.sh only find free
   functions defined at line start, so methods are written as labelled free functions. The thread registry's
-  `Register`/`Unregister` return `int` (their call addresses sit in r0).
-- Parked: `FUN_08167200`/`FUN_081674c0` (`park/nv_cthread_ctor_fn.cc`, CNvThread's thread-function constructor: the
-  `m_bSignal`/`m_bOnce` zero stores go ahead of the parameter loads; body assignments and an inline init helper
-  don't move them), `FUN_08168ba0`/`FUN_08168de0` (`park/nv_spy_listener_ctor.cc`, CNvSpyRequestListenerThread
+  `Register`/`Unregister` return `int` (their call addresses sit in r0). CNvThread's `m_bSignal`/`m_bOnce` are
+  `long`: as `int` their zero stores conflict with the `int` parameter loads and go first.
+- Parked: `FUN_08168ba0`/`FUN_08168de0` (`park/nv_spy_listener_ctor.cc`, CNvSpyRequestListenerThread
   constructors: the member-struct init stores are scheduled differently; plain body assignments were worse), `FUN_08163fc0`
   (`park/nv_timer_thread.cc`: rename-register choices), `FUN_081608c0` (`park/nvma_ring_term.cc`: unused 4-byte frame,
   fill and busy loops left unrotated).
@@ -1134,15 +1129,14 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   compare's register, and the renames drift from there. The PUSI arm first in the source, `T *const p` and the
   `{off, 0}` local struct (the slot pair at 80/84) are needed; a free function, a cc copy, an inline append
   helper, `__builtin_expect` on the PUSI test and other cc-update forms were no better.
-  `park/nv_ts_parser_start.cc` (`Start`, slot 4, `FUN_081a84c0`, 75 lines: the original keeps the 0x1fff loop bound
-  in r0 and reloads `this` for the stream-PID stores, ours uses r2 and one reload; an inline helper for the stores and
-  occupy blocks for r1-r14 don't move it) and `park/nv_ts_parser_set_program.cc` (`SetProgram(int)`, slot 5,
-  `FUN_081a8040`, ~300 lines: same body behind a program-number search; the original's frame is 4 bytes smaller and
-  spills the landing pads' exception pointer to the lowest slot, ours to a high one, so every slot shifts; ours
-  creates that pseudo at the first `new`, in the filter base's implicit `throw()` constructor, the original before
-  the release loop). The
-  trailing `m_xe4 = 0` in `Start` keeps the third filter's new-expression cleanup flag a real slot; `SetProgram` has
-  none and the flag folds.
+  `park/nv_ts_parser_set_program.cc` (`SetProgram(int)`, slot 5, `FUN_081a8040`, ~110 lines: the matched `Start`
+  (`nv_ts_parser_start.cc`) behind a program-number search). A `throw()` on the program list's inline `operator[]`
+  (or `size()`) makes the exception pointer before the release loop, at the lowest slot as in the original. Left: the
+  search block's registers (the `12` multiplier and the list offset swap r4/r13), the frame is 4 bytes larger, and
+  the third filter's new-expression pointer and its constructor's `this` keep two slots where the original merges
+  them (the trailing `m_xe4 = 0` in `Start` keeps its cleanup flag a real slot; here the flag folds). A `T *const t =
+  this` copy, a named or reference result for the search, an `int` index, a user-declared filter-base constructor and
+  a member with a virtual base (alias set 0) don't help.
   `CNvTransportParser` ctors and section handlers (0x81a5a80..0x81af060, 300-1500 lines, SjLj) are left in asm; the
   four 52-byte-entry section handlers (0x81af9a0..0x81b0480) are `nv_ts_desc_sections.cc`.
 
