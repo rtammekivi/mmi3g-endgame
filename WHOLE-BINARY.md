@@ -954,6 +954,17 @@ the old-SDK one (test-dev-nvram, ipc-test).
    - A conditional skip whose delay slot holds a copy of the target's first insn (`bt.s L+2` with `L: mov r10,r1`
      in the slot) was predicted taken; when the fall-through insn lands in the slot instead, the static heuristics
      (pointer, opcode) predicted it the other way. `__builtin_expect(h != 0, 0)` on the test reproduces it.
+   - The same hint works at `-Os` when the slot of `bt.s` holds the target's first insn and ours falls through
+     with a plain `bt` and a separate `bra`: `if (__builtin_expect(StarRec_PAL_strcmp(result, res_ok), 0) == 0)`
+     (sPhone_SMS_WritePDUCallback, 50 halfwords to 0 together with `int f = statusVal > 1;` computed before the
+     two `cmd` stores, which keeps both spilled locals in one reload register).
+   - Stores and loads that sched2 orders the other way (`mov.w` pool constants in the wrong order, a store ahead of
+     the `add` that forms a base) follow the alias sets of the fields: `long notOpen` against an `int diag` read
+     (sPhone_CloseCallback), `void *len = (void *)outLen` ahead of the frame-address `add` of the `&resp` argument
+     (sPhone_ModemWriteDataCallback). Sweep int/long/void */char * for every field the stores and loads touch.
+   - A diagnostic `__asm__ volatile ("" : : "r" (err));` before the first of several `if (bands & N)` tests and
+     one on `bands` after the last, put `err` and `bands` into the original's registers and keep `bands` live
+     (`mov r10,r0; and #4,r0`, sPhone_SendGetRadioBandsResp).
    - A flag test whose value is materialised before the branch (`shld #-13; xor #1; and #1; tst r0,r0; bf`) is
      the plain `(flags & F) == 0`. `__builtin_expect(!(flags & F), 0)` gives the same insns and moves the arm, but
      it also changes the frequency of every block behind it, so other cold blocks change places (devn-mlb's
