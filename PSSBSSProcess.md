@@ -361,9 +361,13 @@ noted. Halfword and line counts are the size of the difference.
 - PCtrl SysCall `*_Call` parked on scheduling (C in out/wip): SimServiceOpen_Call (081462fc, 2 halfwords; keep-alives
   for pInstData/pPhone fix allocation but block the `add #68,r14` delay-slot fill), PhoneConnected_Event (08146a58,
   `add #124,r5` in place where the original copies first).
-- PCtrl_BssHfpRemoteFeaturesGet_Call (0814910c, C in out/wip): the original copies the 5th (stack) argument into a
-  frame slot at entry (frame 56 vs 52), as sPCtrl_GetInstanceNames does; local copies, volatile and `+r` asm don't
-  reproduce it.
+- PCtrl_BssHfpRemoteFeaturesGet_Call (0814910c, C in out/wip/smsat/rf4.c, 37 halfwords): the frame (56) and the entry copy of
+  the 5th argument are reproduced by one address-taken local struct `{ req; void *arg5; int ret; } l` with `&l.req`
+  passed (WHOLE-BINARY.md, section 8); sPCtrl_GetInstanceNames likely needs the same. Left: `pVersion`/`pData` take
+  r11/r10 where the original has r10/r11 (store orders of the six field assignments, all 720, don't fix it); the
+  original keeps `&sc` in r12 (`mov r14,r12; add #16,r12`) and takes `&req` as `mov r14,r4; add #40,r4`, ours forms
+  `mov #40,r4; add r14,r4`; `ret = 0` is a `mov #0,r1` in the `bt.s` delay slot, an `if (r == 0)` chain gives it, a
+  `switch (r) case 0` reuses r0.
 - sNetAccess_GetStatCallback (0814e734, C in out/wip): the original has an 8-entry byte jump table and three separate
   NADStatusToString call blocks; ours has no table or merges the blocks. Case labels, distinct bodies, inline helper
   tried.
@@ -372,10 +376,15 @@ noted. Halfword and line counts are the size of the difference.
 - 0814c194 (1668 bytes): not started.
 - AT parser (C in out/wip): AT_ArgsAppend (08158244, 11 halfwords) with `a == 0`/`a->buf == 0` as separate else-if
   arms and the `pos + 16 > size` failure first: `more` and `len` swap r11/r12; declaration orders, `more` types and a
-  `len` copy don't move them. AT_ParamString (08158330) copies its stack argument `outlen` into a frame slot. AT_Parse (08157908) has a `negc id; cmp/eq #1` loop test. AT_ParseParam (08157a40) is a
+  `len` copy don't move them. A diagnostic `asm volatile` use of `len` at the top of the loop gets `len` to r10 and 10
+  halfwords left (original: ret r10, len r11, more r12; the use lifts `len` over `ret`), a second use on `ret` in 38..70
+  places and `break` for `more = 0` don't fix it. AT_ParamString (08158330) copies its stack argument `outlen` into a frame slot (try an address-taken local struct, WHOLE-BINARY.md section 8). AT_Parse (08157908) has a `negc id; cmp/eq #1` loop test. AT_ParseParam (08157a40) is a
   first draft (frame 16 vs 12); 08157e34 is its near-duplicate, not started. 08156f60 (2084 bytes) not started.
 - sNetAccess_RecvSermuxPorts (08151234, C in out/wip): 3 instructions of scheduling in the descriptor fill (`q`
-  reload early and `x->link.prev` before `x->port`; one or the other, not both).
+  reload early and `x->link.prev` before `x->port`; one or the other, not both). The draft behind that count is lost;
+  the rebuild in out/wip/smsat/rs8.c (107 halfwords) has the frame right (24 bytes, `i`, `port`, `&queue` in slots 12/16/20
+  from one local struct with the `MsgQueueStatus`) but allocates the port pointer and `rxq` pointer (r12/r13 in the
+  original, swapped here) and the `rb` pointer (r10) differently; declaration orders of the pointers don't change it.
 - sNetAccess_WriteCallback (08150bb0, 1248 bytes, C in out/wip): partial; frame-init zeros and `ret = 1` tails split
   between r0 and r1 where the original uses r0 throughout, which also stops its crossjumping.
 - Not started: 0814f688 (4956 bytes), sNetAccess_ProcessThread (08151344, 1768 bytes), 08151cb4 (~10 KB).
@@ -383,12 +392,21 @@ noted. Halfword and line counts are the size of the difference.
 - SmsPdu_EncodeDeliver (08159848) and SmsPdu_InitString (08159bcc, first draft), C in out/wip: the original keeps
   copies of the PDU index (`mov r3,r2`) before storing `idx[4]`/`addrIdx` and adds `(len + 1) >> 1` to the saved
   index; GCC folds ours into constant offsets on one pseudo.
-- SmsPdu_DecodeAddress (0815a568, C in out/wip): the BCD digit loop; the original keeps the nibbles in frame slots
-  (16-byte frame), stores the low one only after the loop and reloads the converter address each iteration.
-- SmsPdu_Pack7bit (0815a908, C in out/wip): acc/bits and src/-1 register swaps plus an `extu.b` before the store.
-- SIMClient_callback (0815ebe8, C in out/wip/pss-low-f, 18 halfwords, registers only): the original copies `ev` to r9
-  before the null test and tests the copy, and copies `c` to r8 in the range test's delay slot; ours tests r4 and swaps
-  r8/r9. Pinning either or both (the pins leave r4 uses), a `void *` parameter, local copies of either, `if (ev != 0)`
+- SmsPdu_DecodeAddress (0815a568, C in out/wip/smsat/SmsPdu_DecodeAddress.c, ~115 halfwords): the BCD digit loop; the
+  original keeps the nibbles in frame slots (16-byte frame: pointer 4, loop counter 8, low nibble 12, high nibble 1),
+  stores the low one into slot 0 only after the loop, reloads the converter address each iteration and indexes `out`
+  with the separate `idx` (`out[idx]`, `out[idx + 1]`, `idx += 2`). The `toa` switch needs `int t` (signed `cmp/gt`).
+  volatile `lo`/`hi` and a `nib[2]` array tried.
+- SmsPdu_Pack7bit (0815a908, C in out/wip/smsat/p7swapB.c, 2 halfwords): only the loop-entry `mov r4,r0` (`i` copied from
+  the zero in r4) against `mov #0,r0`, which also moves the skip branch from 0x815a982 to 0x815a980. What got the rest:
+  `i == len - 1 && bits != 0` (swapped), `unsigned char b = acc;` before each test (gives `extu.b r7,r1`), the
+  `bits != 0 { ... n < max ... } else bits = 7` orientation (blocks in the original's order), declaration order
+  `i n acc bits rc`, and one `asm volatile` use of `bits` at the top of the loop. `i = rc`, `i = n/acc/bits`, `rc = i = 0`,
+  `i = rc; return i`, early `return` forms, `int`/`long` index, while form and a do-while with `if (len != 0)` don't.
+- SIMClient_callback (0815ebe8, C in out/wip/pss-low-f, 15 halfwords with `asm volatile ("" : : "r" (c));` after
+  `m.c = 0;`, which gives the original's r8/r9; 18 without): the original copies `ev` to r9
+  before the null test and tests the copy (and reads every field from r9), and copies `c` to r8 in the range test's
+  delay slot; ours tests r4 and reads r4. Pinning either or both (the pins leave r4 uses), a `void *` parameter, local copies of either, `if (ev != 0)`
   around the body, `default` first, an unsigned switch, a per-case callback and `asm` uses of `c` around the call tried.
   So did a comma form, a flag and wrapper shapes.
 - Sermux_Receive (0815cf18, 612 bytes, C in out/wip): the GSM 07.10 frame state machine; the original spills both
