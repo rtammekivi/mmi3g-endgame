@@ -154,6 +154,8 @@ cobjects. "N/M off" counts differing halfwords of the function's M.
   r1 constant), which matches. Replacing any one constant assignment of the body with a constant-initialised
   variable, or any one call with a `__typeof__` function-pointer variable, changes nothing (cse folds both back);
   `4000` as a variable in the `sync_priority_folder` calls is 142 off.
+  Pinning the log's `path` argument to r3 and the flag test's `c` to r6 (statement-expression register
+  variables) gives those loads the original's registers (118 off), but the reloads after them still differ.
 - mss_bfs_sync_pass2 (FUN_0816f400, `src/mme-becker/near/mss_bfs_sync_pass2.c`, own TU with `.rodata=082000e8`): a priority
   folder check plus `while (!done)` file loop, then a `do { } while (n == 0x400)` subfolder loop. `uint64_t limit =
   option_sync_buffer;` declared after `done` and before `rc` gives the original's init order. Left: c is in r13, the
@@ -267,6 +269,8 @@ cobjects. "N/M off" counts differing halfwords of the function's M.
   where the original copies n to r1 and tests in r0. `-fno-gcse` changes the code from the second insn; unsigned
   si/s, a pointer local, `do { } while (0)`, a shared `static __inline__` rate helper or the bitrate function
   inlined, and return forms were no closer.
+  A register variable pinned to r3 for si (function-level or the block-local `s`) is computed in r0 and copied
+  (22-42 off on the bitrate draft).
 - stream_reader_next_buffer (08077fa0, NextBuffer, 190/1312 off, `src/mme-becker/near/stream_reader_next_buffer.c`,
   own TU with `.rodata=081dc0d0`, -O2 `-fno-function-cse`): the MM_DEFAULT_READ and MM_READ_LIST paths with the
   `MmfSetMra*Element` calls; with registers masked it is 0.981 of the original. The `got == 0` exits of both reads
@@ -314,6 +318,7 @@ cobjects. "N/M off" counts differing halfwords of the function's M.
   (547 off); the original computes b in r3 and copies it to q (r9) before the loop. `q = b` before the loop, `b =
   q`, chained assignments, an inline trim function returning its argument and `p[3 + j]` indexing did not get both.
   `k = t->count; t->len[k] = strlen(q);` (the original loads the count before the call) gives frame 16.
+  Occupying any one of r1-r13 at the top with an empty-asm register variable is 474-551 off.
 - mpega_parse_frames (0810d2a0, 181/880 off, `src/mme-becker/near/mpega_parse_frames.c`, own TU with
   `.rodata=081f6dac` after mpega_parse_id3v1's "TAG", `-O2 -fno-function-cse -fno-delayed-branch`; "Duration" is
   the shared `s_081f695c`): first frame header, Xing/Info override, then TrackCount/MediaType/Fourcc/Duration/
@@ -348,6 +353,7 @@ cobjects. "N/M off" counts differing halfwords of the function's M.
   `MmfGetMraPropertyElement`) have their own block-local `int r` (498 to 476 off). Left: i is in r9 against the
   original's r8, where ours puts the `__udivsi3_i4` result (`sts fpul`, the original's r10); nested `do { }
   while (0)` asm uses of i in the loop or at the end change nothing, nor does moving i's declaration.
+  Occupying any one of r1-r13 at the top with an empty-asm register variable is 486 off or worse.
 
 ### Libraries
 
