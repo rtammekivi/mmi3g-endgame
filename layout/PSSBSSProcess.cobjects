@@ -3680,6 +3680,7 @@
 0819af84 src/PSSBSSProcess/Iphone_UrcChld.c
 0819afa0 src/PSSBSSProcess/Iphone_UrcCiev.c
 0819afbc src/PSSBSSProcess/Iphone_UrcCind.c
+0819afd8 src/PSSBSSProcess/Iphone_UrcClip.c
 0819b0b0 src/PSSBSSProcess/Iphone_UrcCops.c
 0819b0fc src/PSSBSSProcess/Iphone_UrcCpbr.c
 0819b15c src/PSSBSSProcess/Iphone_UrcCpbs.c
@@ -3879,6 +3880,7 @@
 081a5674 src/PSSBSSProcess/GPhoneDtmf_Init.c
 081a5694 src/PSSBSSProcess/GPhoneDtmf_Cancel.c
 081a56c0 src/PSSBSSProcess/GPhoneDtmf_Send.c
+081a5774 src/PSSBSSProcess/GPhoneDtmf_Step.c
 081a5818 src/PSSBSSProcess/GPhoneSeq.c
 081a5968 src/PSSBSSProcess/GPhoneInfo_Init.c
 081a59d4 src/PSSBSSProcess/GPhoneInfo_Query.c
@@ -3899,12 +3901,14 @@
 081a6708 src/PSSBSSProcess/GPhoneFeat.c
 081a677c src/PSSBSSProcess/GPhoneFeat_Apply.c
 081a6854 src/PSSBSSProcess/GPhoneCbc.c
+081a698c src/PSSBSSProcess/GPhoneCbc_Parse.c
 081a6a48 src/PSSBSSProcess/GPhoneCbc_Done.c
 081a6a84 src/PSSBSSProcess/GPhoneSms_Init.c
 081a6b18 src/PSSBSSProcess/GPhoneSms_DeInit.c
 081a6b44 src/PSSBSSProcess/GPhoneSms_GetCenter.c
 081a6d44 src/PSSBSSProcess/GPhoneSms_GetStorageProp.c
 081a6de4 src/PSSBSSProcess/GPhoneSms_Complete.c
+081a6e04 src/PSSBSSProcess/GPhoneSms_ParseList.c
 081a7058 src/PSSBSSProcess/GPhoneSms_ParseCmgs.c
 081a70c0 src/PSSBSSProcess/GPhoneSms_ParseCmgw.c
 081a7128 src/PSSBSSProcess/GPhoneSms_ParseCmss.c
@@ -4163,6 +4167,7 @@
 081bd1b4 src/PSSBSSProcess/BssPbap_WT_CB_SetPhoneBook.c
 081bd238 src/PSSBSSProcess/BssPbap_WT_CB_Abort.c
 081bd390 src/PSSBSSProcess/BssPbap_WT_CB_Read.c
+081bd684 src/PSSBSSProcess/BssPbap_WT_CB_Authenticate.c
 081bd748 src/PSSBSSProcess/BssPbap_HexToUint64.c
 081bd854 src/PSSBSSProcess/BssPbap_Callback.c
 081be210 src/PSSBSSProcess/BssPbap_FormatFromStr.c
@@ -5316,6 +5321,7 @@
 0820a38c src/PSSBSSProcess/avrcp_copyText.c
 0820a3f4 src/PSSBSSProcess/avrcp_connAvctpEvent.c
 0820b744 src/PSSBSSProcess/btport_init.c
+0820b774 src/PSSBSSProcess/btport_create.c
 0820b7e8 src/PSSBSSProcess/btport_destroy.c
 0820b894 src/PSSBSSProcess/btport_isOpen.c
 0820b8b4 src/PSSBSSProcess/btport_listen.c

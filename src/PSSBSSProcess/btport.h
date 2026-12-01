@@ -17,7 +17,7 @@ struct btport {
         unsigned short len;
     } tx;
     char padb4[0xe0 - 0xb4];
-    int opened;
+    long opened;
     unsigned char fe4;
 };
 

@@ -3773,6 +3773,21 @@ where `add #imm` would fit is past 127: `! 104` is a 0x104-byte frame, `! 88` is
     its field reference in combine and is ordered against the other stores by alias set alone: after the stores of
     its own type, free of the others. `long handle; long pos;` next to `int state` gives the original's order where
     all-`int` fields do not (sRemoteCtrl_CallClose).
+  - Register-argument loads through a pointer parameter (`mov.l @(4,r9),r4`) that the original schedules ahead of
+    the stack-argument stores of the same call, ours after them: the stores to `@r15` may alias the parameter's
+    memory. A local copy of the parameter used for every access (`struct D *d = dd;`) gives the original's order;
+    assigning it after the declarations does not (GPhoneDtmf_Step).
+- A default `0` the original reloads from another variable's frame slot (`mov.l @(8,r14),r1` where ours has
+  `mov #0`): a store or copy whose value cse replaced with the spilled pseudo known to hold zero. Put the zero arm
+  last (`if (n) lvl = n / 20 + 1; else lvl = info->valid;` after `info->valid = 0`), not as a default before the
+  test (GPhoneCbc_Parse).
+- An address-taken local's `= 0` stored from its own `mov #0` in the prologue, and one zero register for the
+  constant arguments of the calls in every arm of the following `if` chain, set in the first test's delay slot:
+  `__asm__ ("" : : "m" (clip));` after the declaration keeps the store's zero apart, and a `z = 0;` assigned right
+  before the test and passed for the constants gives the shared register (Iphone_UrcClip).
+- A spilled flag's `= 0` and a pointer local's `= 0` stored from one callee-saved zero that later holds another
+  variable: initialise that variable to 0 and assign the others from it (`int service = 0; ... lines = (void
+  *)service; held = service;`) before the call that sets it (Mot_Poll, 1 halfword left).
 
 ### QNX GCC 2.95 `-O1` (QNX MME code: mme-becker, iofs-pfs)
 
@@ -5041,6 +5056,14 @@ and its choices say what the source was.
 - A field the original reloads after stores to other fields of the same object, where a neighbour stored just
   before is forwarded, was stored through a cast pointer: `x.h = (&y.w)[1] = s.h` (plain member stores, pointer
   locals and inline setters are all disambiguated or change the address bases) (`nv_capture_open.cc`).
+- In SjLj code with destructible locals, the two constant returns of a final test (`0` and an error code) each get
+  their own copy of the inline destructor stores; which arm loads its constant before those stores and which
+  after follows the source order of the returns: `if (x != K) return E; return 0;` and `if (x == K) return 0;
+  return E;` swap it (`nv_conn_link_version.cc`).
+- In a constructor, members zeroed in the mem-initializer list share one zero register when they are plain
+  members; the same fields in a member struct value-initialized with `d()` get one register each. A complete-object
+  constructor (C1) also stores the virtual base's own vptr, which needs that base's vtable bound by `.set`
+  (`nv_netdir_ctor.cc`).
 
 - An `int` or pointer moved through an FP register (`lds r0,fpul; fsts fpul,fr1`, back with `flds`/`sts`) is
   GCC 3.x's own register choice, not a float: a result assigned in both arms of an `if`/`else`, one arm `0`
