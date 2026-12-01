@@ -1013,6 +1013,7 @@
 080ab5d4 src/PSSBSSProcess/Collation_ChinaUtf8ToUcs4.c
 080ab7d8 src/PSSBSSProcess/Collation_JapanMap.c
 080ab84c src/PSSBSSProcess/UTF8CollationChina.c
+080ab9f8 src/PSSBSSProcess/Collation_KoreaMap.c
 080aba8c src/PSSBSSProcess/UTF8CollationKorea.c
 080abc48 src/PSSBSSProcess/DataBase_StopPlugins.c
 080abd10 src/PSSBSSProcess/DataBase_Stop.c
@@ -1283,6 +1284,7 @@
 080c5870 src/PSSBSSProcess/smlc_BuildAlert.c
 080c5a44 src/PSSBSSProcess/smlc_BuildStatus.c
 080c5bf4 src/PSSBSSProcess/smlc_NewMapItem.c
+080c5cd0 src/PSSBSSProcess/smlc_AddMapItem.c
 080c5d8c src/PSSBSSProcess/smlc_CmdSync.c
 080c6020 src/PSSBSSProcess/smlc_DispatchCmd.c
 080c6094 src/PSSBSSProcess/smlc_FindTarget.c
@@ -1414,15 +1416,18 @@
 08107088 src/PSSBSSProcess/GRemoteCtrl_Init.c
 08107168 src/PSSBSSProcess/GRemoteCtrl_Write.c
 0810722c src/PSSBSSProcess/GRemoteCtrl_Open.c
+08107394 src/PSSBSSProcess/GRemoteCtrl_AbortCmd.c
 0810742c src/PSSBSSProcess/GRemoteCtrl_SetCmd.c
 08107574 src/PSSBSSProcess/GRemoteCtrl_LinkSet.c
 08107594 src/PSSBSSProcess/GRemoteCtrl_Name.c
 081075d8 src/PSSBSSProcess/GRemoteCtrl_CurName.c
 081076fc src/PSSBSSProcess/GRemoteCtrl_Props.c
 08107b68 src/PSSBSSProcess/RcssEnum_ToValue.c
+08107d0c src/PSSBSSProcess/RcssMsgHandleEvent.c
 08107da0 src/PSSBSSProcess/RcssMsgHandleResp.c
 08107f58 src/PSSBSSProcess/RcssMsgReceive_GetStates.c
 081082dc src/PSSBSSProcess/RcssMsgSend_RespSetAudio.c
+0810850c src/PSSBSSProcess/RcssMsgReceive_SignalQuality.c
 081085e4 src/PSSBSSProcess/RcssMsgReceive_RegisterState.c
 081091e0 src/PSSBSSProcess/RcssMsgReceive_NetworkOperator.c
 08109348 src/PSSBSSProcess/RcssMsgReceive_NetworkOperatorList.c
@@ -1994,6 +1999,7 @@
 081331cc src/PSSBSSProcess/sPhone_RH_AcceptCallback.c
 08133358 src/PSSBSSProcess/sPhone_RH_RejectCallback.c
 081334e4 src/PSSBSSProcess/sPhone_PeikerWriteFunc.c
+081335c4 src/PSSBSSProcess/sPhone_PeikerWriteThread.c
 08133710 src/PSSBSSProcess/sPhone_PeikerReadFunc.c
 08133e28 src/PSSBSSProcess/sPhone_DownloadPhonebookCallback.c
 081340e8 src/PSSBSSProcess/sPhone_ReadPhonebookPropertyCallback.c

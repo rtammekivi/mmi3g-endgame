@@ -543,8 +543,18 @@ the old-SDK one (test-dev-nvram, ipc-test).
      r0,r3` against ours `and #12,r0`) and leaves the `tst` free to move above it (mpega_frame_bitrate, which
      also pins the bitrate to r2). Search the position and register by script, one block at a time, and
      keep the best block before searching for the next.
+     The same search settles parked near-misses whose notes say "declaration orders don't move it": two
+     variables swapped between two call-saved registers (sPhone_PeikerWriteThread, Collation_KoreaMap), a
+     pointer and its field address swapped (smlc_AddMapItem), and, as a pure barrier, a sched2 order of two
+     independent loads (RcssMsgReceive_SignalQuality: `s->grc` before `*ber`). A bare `__asm__ ("" : : "r"
+     (s));` after an early return gives `s` the refs to win its register from the other parameter
+     (RcssMsgHandleEvent). Try all four forms (occupy with `"+r"`, occupy use only, bare use, bare `"+r"`) at
+     every statement before reshaping the C.
      A pinned variable that replaces a reload does not advance reload's round-robin, so the reload registers
      after it can shift (mediacopier_copy's `one`).
+   - A length stored into a struct and passed on as `memcpy(..., it->len)` reads the stored register back:
+     the original's `mov.w r0,@r10; extu.w r0,r6` (store, then zero-extend for the `unsigned short`
+     argument) instead of ours `extu.w` first from a local (smlc_AddMapItem).
    - A load the original issues after stores that ours moves ahead of them (a callee's argument load after a
      two-word struct copy, a parameter's field load after the parameter's spill store) reads or writes through a
      union with a `char` member: alias set 0 makes the load depend on the stores (Iphone_Dial's `dbg` copy and
