@@ -1300,6 +1300,7 @@
 080c5bf4 src/PSSBSSProcess/smlc_NewMapItem.c
 080c5cd0 src/PSSBSSProcess/smlc_AddMapItem.c
 080c5d8c src/PSSBSSProcess/smlc_CmdSync.c
+080c5f5c src/PSSBSSProcess/smlc_CmdMap.c
 080c6020 src/PSSBSSProcess/smlc_DispatchCmd.c
 080c6094 src/PSSBSSProcess/smlc_FindTarget.c
 080c60d4 src/PSSBSSProcess/smlc_StatusChal.c
@@ -1316,8 +1317,10 @@
 080d73f8 src/PSSBSSProcess/DB_RecordOp.c
 080d75e8 src/PSSBSSProcess/DataAccess_SmlUserCallbacks.c
 080d785c src/PSSBSSProcess/sml_auth.c
+080d8738 src/PSSBSSProcess/sml_B64Decode.c
 080d88a8 src/PSSBSSProcess/sml_begin.c
 080d893c src/PSSBSSProcess/smlc_BuildSyncHdr.c
+080d8b74 src/PSSBSSProcess/smlc_BuildChal.c
 080d8d2c src/PSSBSSProcess/smlc_CmdItem.c
 080d8e74 src/PSSBSSProcess/smlc_CmdAlert.c
 080d91e8 src/PSSBSSProcess/smlc_ItemFree.c
@@ -1428,6 +1431,7 @@
 08105b7c src/PSSBSSProcess/shift_jis_quotedPrintable_To_utf8.c
 08106648 src/PSSBSSProcess/shiftJIS_To_utf8.c
 081066cc src/PSSBSSProcess/utf8_To_shiftJIS.c
+08106834 src/PSSBSSProcess/Utf16_ToUtf8.c
 08106934 src/PSSBSSProcess/UTF8_To_UTF16.c
 08106a3c src/PSSBSSProcess/StarRec_UTF8_strlen.c
 08106a88 src/PSSBSSProcess/StarRec_UTF8_strsize.c
@@ -1451,6 +1455,7 @@
 081082dc src/PSSBSSProcess/RcssMsgSend_RespSetAudio.c
 0810850c src/PSSBSSProcess/RcssMsgReceive_SignalQuality.c
 081085e4 src/PSSBSSProcess/RcssMsgReceive_RegisterState.c
+081089f0 src/PSSBSSProcess/RcssMsgReceive_LockState.c
 081091e0 src/PSSBSSProcess/RcssMsgReceive_NetworkOperator.c
 08109348 src/PSSBSSProcess/RcssMsgReceive_NetworkOperatorList.c
 081096bc src/PSSBSSProcess/RcssMsgReceive_SmsGetStorageProp.c
@@ -1539,6 +1544,7 @@
 08110058 src/PSSBSSProcess/RcssMsgSend_OnOff.c
 08110128 src/PSSBSSProcess/RcssMsgSend_SimState.c
 08110220 src/PSSBSSProcess/RcssMsgSend_MuteState.c
+08110318 src/PSSBSSProcess/RcssMsgSend_CallBarring.c
 08110498 src/PSSBSSProcess/RcssMsgSend_CallForward.c
 08110654 src/PSSBSSProcess/RcssMsgSend_CallWaiting.c
 08110774 src/PSSBSSProcess/RcssMsgSend_ChangeCode.c
@@ -1975,6 +1981,7 @@
 08129030 src/PSSBSSProcess/sPhone_SendSimAPResp.c
 081290d0 src/PSSBSSProcess/sPhone_SetHandsfreeMode.c
 081291c4 src/PSSBSSProcess/sPhone_SetAudioMode.c
+08129280 src/PSSBSSProcess/sPhone_CloseCallback.c
 08129f6c src/PSSBSSProcess/sPhone_SendGetTemperatureResp.c
 0812a01c src/PSSBSSProcess/sPhone_SendGetPhonebooksResp.c
 0812a0c8 src/PSSBSSProcess/sPhone_SendReadPhonebookEntryResp.c
@@ -2001,6 +2008,7 @@
 0812b254 src/PSSBSSProcess/sPhone_ProcessNADModemState.c
 0812b338 src/PSSBSSProcess/sPhone_ReasonToString.c
 081303b8 src/PSSBSSProcess/sPhone_CreateCallName.c
+0813043c src/PSSBSSProcess/sPhone_SwitchOFFCallback.c
 08130720 src/PSSBSSProcess/sPhone_SwitchONCallback.c
 0813093c src/PSSBSSProcess/sPhone_GetInbandRingingCallback.c
 08130aa8 src/PSSBSSProcess/sPhone_GetEchoCancellationCallback.c
@@ -2126,6 +2134,7 @@
 0813e300 src/PSSBSSProcess/sPhone_ModemOpenCallback.c
 0813e3fc src/PSSBSSProcess/sPhone_ModemCloseCallback.c
 0813e4bc src/PSSBSSProcess/sPhone_ModemReadDataCallback.c
+0813e6e0 src/PSSBSSProcess/sPhone_ModemWriteDataCallback.c
 0813e974 src/PSSBSSProcess/sPhone_SMS_ReadPropertyCallback.c
 0813ebc8 src/PSSBSSProcess/sPhone_SwitchOffTimerExpired.c
 0813ecf0 src/PSSBSSProcess/ResponseMgr_DeInit.c
@@ -2640,6 +2649,7 @@
 08167df0 src/PSSBSSProcess/GPhoneSlc.c
 0816807c src/PSSBSSProcess/AC75_GetInterface.c
 081680a8 src/PSSBSSProcess/GPhoneParse_Table.c
+0816813c src/PSSBSSProcess/AC75_GetParam.c
 081681f0 src/PSSBSSProcess/AC75_SendParam.c
 08168228 src/PSSBSSProcess/AC75_SetParam22.c
 0816828c src/PSSBSSProcess/AC75_StartPostInit.c
@@ -4061,6 +4071,7 @@
 081ae51c src/PSSBSSProcess/BssGap_CallDeviceAddCB.c
 081ae688 src/PSSBSSProcess/BssGap_TimeoutDeviceRemove.c
 081ae6c4 src/PSSBSSProcess/BssGap_ExecDeviceRemove.c
+081ae760 src/PSSBSSProcess/BssGap_CallDeviceRemoveCB.c
 081ae90c src/PSSBSSProcess/BssGap_RespDeviceConnect.c
 081ae960 src/PSSBSSProcess/BssGap_DoneDeviceConnect.c
 081ae9cc src/PSSBSSProcess/BssGap_TimeoutDeviceConnect.c
@@ -4111,6 +4122,7 @@
 081b1628 src/PSSBSSProcess/BssGap_ExecSendHCICommand.c
 081b16dc src/PSSBSSProcess/BssGap_BusySendHCICommand.c
 081b1b78 src/PSSBSSProcess/BssGap_FindName.c
+081b1bbc src/PSSBSSProcess/BssGap_NextEntry.c
 081b1c2c src/PSSBSSProcess/BssGap_AddRequest.c
 081b1d14 src/PSSBSSProcess/BssGap_CallRegisterEventsCB.c
 081b1ee4 src/PSSBSSProcess/BssGap_RemoveRequest.c
@@ -4477,6 +4489,8 @@
 081d4290 src/PSSBSSProcess/audioppBusyCommon.c
 081d4334 src/PSSBSSProcess/AudioPP_callback.c
 081d4428 src/PSSBSSProcess/audiopp_getParamId.c
+081d4554 src/PSSBSSProcess/AudioPP_callSetParamCb.c
+081d46a4 src/PSSBSSProcess/AudioPP_callGetParamCb.c
 081d47dc src/PSSBSSProcess/AudioPP_callSetModeCb.c
 081d4a04 src/PSSBSSProcess/audiopp_logic_start.c
 081d4a90 src/PSSBSSProcess/audiopp_logic_stop.c
@@ -4895,6 +4909,7 @@
 081eb864 src/PSSBSSProcess/bt_connFind.c
 081eb8c4 src/PSSBSSProcess/bt_connNewHandle.c
 081ebafc src/PSSBSSProcess/bt_coreRegsInit.c
+081ebb14 src/PSSBSSProcess/bt_timerHwInit.c
 081ebc04 src/PSSBSSProcess/bt_timerHwDeinit.c
 081ebc34 src/PSSBSSProcess/bt_hciKick.c
 081ebe98 src/PSSBSSProcess/bt_hciCmd0.c
@@ -4942,6 +4957,7 @@
 081edef0 src/PSSBSSProcess/bt_hciNameCancelStep.c
 081edf4c src/PSSBSSProcess/bt_hciPolicyStep.c
 081edfe8 src/PSSBSSProcess/bt_lnkByAddr.c
+081ee054 src/PSSBSSProcess/bt_lnkAlloc.c
 081ee104 src/PSSBSSProcess/bt_lnkFree.c
 081ee118 src/PSSBSSProcess/bt_lnkByHandle.c
 081ee174 src/PSSBSSProcess/bt_lnkNotify.c
@@ -4987,6 +5003,7 @@
 081f03f4 src/PSSBSSProcess/bt_nameRequest.c
 081f0488 src/PSSBSSProcess/bt_setName.c
 081f04d4 src/PSSBSSProcess/bt_getLocalAddr.c
+081f0514 src/PSSBSSProcess/bt_lnkConnect.c
 081f077c src/PSSBSSProcess/bt_lnkRegDrop.c
 081f080c src/PSSBSSProcess/bt_setConnCb.c
 081f0824 src/PSSBSSProcess/bt_setF178.c
@@ -4999,6 +5016,8 @@
 081f0aac src/PSSBSSProcess/bt_regRemove2.c
 081f0ae8 src/PSSBSSProcess/bt_lnkReqStart.c
 081f0bd8 src/PSSBSSProcess/bt_lnkReqCancel.c
+081f0ca0 src/PSSBSSProcess/bt_regAuthOn.c
+081f0cfc src/PSSBSSProcess/bt_regAuthOff.c
 081f0d44 src/PSSBSSProcess/bt_histForget.c
 081f0d90 src/PSSBSSProcess/bt_histStore.c
 081f0de8 src/PSSBSSProcess/bt_histLookup.c
@@ -5035,6 +5054,7 @@
 081f1fac src/PSSBSSProcess/bt_scoFailReqs.c
 081f20bc src/PSSBSSProcess/bt_hciScoDiscComplete.c
 081f2194 src/PSSBSSProcess/bt_hciScoDiscStep.c
+081f2254 src/PSSBSSProcess/bt_scoLnkDown.c
 081f233c src/PSSBSSProcess/bt_scoDataEvent.c
 081f26dc src/PSSBSSProcess/bt_scoDisconnect.c
 081f278c src/PSSBSSProcess/bt_scoSetPktType.c
@@ -5083,6 +5103,8 @@
 081f443c src/PSSBSSProcess/bt_muxSendCtl.c
 081f44c8 src/PSSBSSProcess/bt_muxSendFc.c
 081f4564 src/PSSBSSProcess/bt_muxSendNsc.c
+081f45f8 src/PSSBSSProcess/bt_chSendMsc.c
+081f4768 src/PSSBSSProcess/bt_chSendRls.c
 081f489c src/PSSBSSProcess/bt_chSendMscSig.c
 081f49d8 src/PSSBSSProcess/bt_chSendPn.c
 081f55e0 src/PSSBSSProcess/bt_chMuxEvent.c
@@ -5118,6 +5140,7 @@
 081f7830 src/PSSBSSProcess/bt_muxTxRun.c
 081f78d0 src/PSSBSSProcess/bt_chEvent.c
 081f7af0 src/PSSBSSProcess/bt_dlcClose.c
+081f7cc4 src/PSSBSSProcess/bt_muxFree.c
 081f7d74 src/PSSBSSProcess/bt_muxClose.c
 081f7dc0 src/PSSBSSProcess/bt_muxTimeout.c
 081f7ea8 src/PSSBSSProcess/bt_rfcInit.c
@@ -5165,6 +5188,7 @@
 081fb798 src/PSSBSSProcess/enumtab_fromStr.c
 081fb7f8 src/PSSBSSProcess/enumtab_toStr.c
 081fb834 src/PSSBSSProcess/bss_enumStr.c
+081fba90 src/PSSBSSProcess/MediaCtrl_RegisterCallbacks.c
 081fbbc4 src/PSSBSSProcess/MediaCtrl_SendGCFResp.c
 081fbc60 src/PSSBSSProcess/sMCtrl_SysCallGetMediaPlayersCallback.c
 081fbd64 src/PSSBSSProcess/sMCtrl_SysCallMediaCtrlCallback.c
@@ -5404,6 +5428,7 @@
 0820c0cc src/PSSBSSProcess/btser_setMode.c
 0820c13c src/PSSBSSProcess/btser_linkEvent.c
 0820c1b4 src/PSSBSSProcess/btser_find.c
+0820c1ec src/PSSBSSProcess/btser_listen.c
 0820c2cc src/PSSBSSProcess/btser_destroy.c
 0820c370 src/PSSBSSProcess/btser_release.c
 0820c530 src/PSSBSSProcess/btser_connect.c
@@ -5498,6 +5523,7 @@
 082120d8 src/PSSBSSProcess/crdser_setMode.c
 08212148 src/PSSBSSProcess/crdser_linkEvent.c
 082121c0 src/PSSBSSProcess/crdser_find.c
+082121f8 src/PSSBSSProcess/crdser_listen.c
 082122d8 src/PSSBSSProcess/crdser_destroy.c
 08212524 src/PSSBSSProcess/crdser_connect.c
 082125f4 src/PSSBSSProcess/crdser_release.c
