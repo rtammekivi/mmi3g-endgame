@@ -82,6 +82,19 @@ asm generated from the firmware file for the code not yet in C.
   stack slot only at the end of the frame, accessed through `r0` = frame + 64 style bases. The original keeping such
   a struct at a callee-saved base register (`r13` = frame + 104, VCard_DAOpen_Call) means BLKmode, which a flexible
   array member (`char end[];`) gives.
+- A table-walk loop whose body reloads the entry field (`cb->msg` for the call argument) is `if ((cb->msg != 0) &
+  !fail) do { ... } while ((cb->msg != 0) & !fail);` (MediaCtrl_RegisterCallbacks): the second test keeps cse from
+  reusing the first load.
+- A file's `asmtree-cflags` may carry `--param max-cse-path-length=N` (BssGap_CallDeviceRemoveCB 20, AudioPP_call
+  Set/GetParamCb 3): it decides which zero registers cse reuses across an `else` chain. A sweep of path lengths
+  1-50 and the `-fno-cse-*` flags on a parked draft is a one-minute check. AudioPP_callSetParamCb/GetParamCb then
+  differ only in the `ret`/`m` registers (r10/r11 swapped), fixed by `__asm__ volatile ("" : : "r" (ret));` in the
+  first `ret = 1` block.
+- BssGap_NextEntry: a loop over `*iter` (`while (*iter < n)`, `(*iter)++`) keeps the loaded index in a register
+  without strength-reducing the `mul`; `__asm__ volatile ("" : : "r" (*iter));` before the first increment raises that
+  pseudo's priority above the table base (r2/r3 swap).
+- AC75_GetParam: a call address the original loads into r3 instead of r0 is `register char *(*f)(...) __asm__("r3")`,
+  with an empty `__asm__ volatile ("")` after the call to get the argument order.
 - `tools/fnrefs.py` lists the functions not yet converted. Not started in the channel code: 081f3950 (connect),
   081f4ba0.
 
@@ -429,12 +442,7 @@ noted. Halfword and line counts are the size of the difference.
   change it.
 - SAP_callback (081d3740, 159 halfwords) on its inlined sap_handle* helpers: the original keeps `inst` and
   sap_prepareStoreData's `fail` in stack slots (36-byte frame, ours 32), SAP_abortReadCb (081d3be0, 35 halfwords) on
-  `ret` getting r8 ahead of `req` and `m`, AudioPP_callSetParamCb (081d4554) and AudioPP_callGetParamCb (081d46a4) on
-  the `pending[] = 0` stores: only the `id > 8` one reuses the zero in `ret`'s register, ours share one tail. With
-  `switch (r)` and an inverted `if (!busy)` (out/wip/*-switch.c) SetParam is one store off: case 3's `pending[1] = 0`
-  takes `ret`'s r10 where the original has `mov #0,r1`; GetParam is 22 instructions off on the same zero (r10/r11 swap
-  for `ret`/`m`). Case orders, fall-through, cse path lengths 2-10, `-fno-cse-skip-blocks` and opaque or pinned zeros
-  don't move it.
+  `ret` getting r8 ahead of `req` and `m`.
 - audiopp_cvc_callback (081d4d58, 153 halfwords) on its byte-accumulate loop: the original strength-reduces the shift
   to a register stepping by -8 after a `bytes != 0` guard and counts with `dt`; no source form tried reproduces both.
 - AUDIOPP_Init (081d3e24, 216 halfwords, first draft): the original spills the free-instance `id` (16-byte frame, ours
@@ -565,10 +573,6 @@ noted. Halfword and line counts are the size of the difference.
 - sdp_reqValid (081fa680): first draft at 212 lines. `p`/`len` sit in r10/r11 (ours swaps them), the failure exits
   share one `bra; mov #0,r0` block, and the original stores the attribute byte count into the same stack slot as the
   data-element header length.
-- MediaCtrl_RegisterCallbacks (081fba90): 12 lines. The original reloads `cb->msg` from the table for the
-  `CDispatcher_AddCallMsgListener` argument after the stack-argument stores; ours reuses the register loaded for the
-  `while (cb->msg != 0 && !fail)` test. Index access, a const table, other field types, `for`, loop test orders and an
-  explicit break did not force the reload.
 - bt_muxSend (081f6a28): header written backwards with `((u8 *)f)[57 - n--]`, the original keeps `m` in r11, `dlci` in
   r9 and the frame in r10 where ours swaps them (r10/r11/r9), and its block layout differs after the length bytes.
   Declaration orders, `n` as ternary or `(len > 127) + 3`, and a `void *` frame parameter did not change it.
@@ -678,11 +682,6 @@ noted. Halfword and line counts are the size of the difference.
   match. The two number-parse loops differ: the original keeps an extra copy of the found pointer, loads s[7] before
   s[8] and adds a redundant `exts.b`; its sap_role block does `mov r0,r2; add #9,r2`. A static inline parse helper
   (`SapDrv_Response_inline.c.txt`) gets the load order but swaps `str` and the strstr pointer (r8/r9).
-- AC75_GetParam (0816813c, C in out/wip/pss-low-f, case 26 a `long long` copy): 4 halfwords off with
-  `-fno-optimize-sibling-calls` and strcpy declared `char *`; case 4 loads the strcpy address first into r3 (`jsr @r3`),
-  ours late into r0 with `add #4,r4` / `mov r10,r5` swapped. Void/int/varargs/unprototyped callees, wide return types
-  and a function pointer don't fix it. All 16 void/pointer/int/char return-type pairs for memset and strcpy tried (void
-  strcpy puts the address in r1). So were temporaries for either argument.
 - AC75_AbortReq (081695ac, C in out/wip/pss-high-r5): Mds_AbortReq's shape with a third and fourth request (`cur2`
   at 0x74, `cur3` at 0xbe4, per-channel jobs at 0xb9c + ch * 32) gets the USSD path exactly, but the original
   zeroes r10 in the prologue (`fl`, set to `&d->fl` on the USSD path) and passes it as callback and argument on the
@@ -938,15 +937,10 @@ noted. Halfword and line counts are the size of the difference.
   copy then gets its own pseudo and folds `!fail` into `and #1,r0` (51 halfwords) where the original has
   `mov #1,r2`/`and r2,r1`. `if (c) do ... while (c)` (both orders, `&&` and `&`), a separate `!fail` variable, an
   `nz` variable, `asm volatile` in the body, index loops and other `go` types and declaration orders tried.
-- BssGap_NextEntry (081b1bbc, C in out/wip/pss3): the original does not strength-reduce the `mul` and keeps `*iter`
-  in a copy register.
 - smlp_Init (080b1c30, C in out/wip/pss-mid; smlp_Open and smltObex_Send are in C with a late block-local copy):
   the same late copy as smlp_Deinit; the original copies `h` to r8 (r10) in the first call's delay slot or after
   the first field test, ours at entry. It also shares one zero register for all its clears. `void *` parameters with
   typed locals, initialised locals, chained clears, nested and single-exit shapes and operand swaps tried.
-- BssGap_CallDeviceRemoveCB (081ae760, C in out/wip/pss-high2): matches only with `--param max-cse-path-length=20`.
-  The original reuses the `g+0x27c` base for the final strcpy and message; ours recomputes it. A combined busy test,
-  a nested else and an inverted strlen test tried.
 - BssGap_CallSendDataCB (081b37c8, C in out/wip/pss-high2): 121 halfwords. The original keeps the "data" string in
   r12 (one more saved register), and `*list = 0` loads a fresh zero where ours reuses `ok`'s register. Reordered
   failure blocks and an inline copy helper that takes `g` tried.

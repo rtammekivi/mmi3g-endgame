@@ -2636,6 +2636,7 @@
 08167df0 src/PSSBSSProcess/GPhoneSlc.c
 0816807c src/PSSBSSProcess/AC75_GetInterface.c
 081680a8 src/PSSBSSProcess/GPhoneParse_Table.c
+0816813c src/PSSBSSProcess/AC75_GetParam.c
 081681f0 src/PSSBSSProcess/AC75_SendParam.c
 08168228 src/PSSBSSProcess/AC75_SetParam22.c
 0816828c src/PSSBSSProcess/AC75_StartPostInit.c
@@ -4057,6 +4058,7 @@
 081ae51c src/PSSBSSProcess/BssGap_CallDeviceAddCB.c
 081ae688 src/PSSBSSProcess/BssGap_TimeoutDeviceRemove.c
 081ae6c4 src/PSSBSSProcess/BssGap_ExecDeviceRemove.c
+081ae760 src/PSSBSSProcess/BssGap_CallDeviceRemoveCB.c
 081ae90c src/PSSBSSProcess/BssGap_RespDeviceConnect.c
 081ae960 src/PSSBSSProcess/BssGap_DoneDeviceConnect.c
 081ae9cc src/PSSBSSProcess/BssGap_TimeoutDeviceConnect.c
@@ -4107,6 +4109,7 @@
 081b1628 src/PSSBSSProcess/BssGap_ExecSendHCICommand.c
 081b16dc src/PSSBSSProcess/BssGap_BusySendHCICommand.c
 081b1b78 src/PSSBSSProcess/BssGap_FindName.c
+081b1bbc src/PSSBSSProcess/BssGap_NextEntry.c
 081b1c2c src/PSSBSSProcess/BssGap_AddRequest.c
 081b1d14 src/PSSBSSProcess/BssGap_CallRegisterEventsCB.c
 081b1ee4 src/PSSBSSProcess/BssGap_RemoveRequest.c
@@ -4473,6 +4476,8 @@
 081d4290 src/PSSBSSProcess/audioppBusyCommon.c
 081d4334 src/PSSBSSProcess/AudioPP_callback.c
 081d4428 src/PSSBSSProcess/audiopp_getParamId.c
+081d4554 src/PSSBSSProcess/AudioPP_callSetParamCb.c
+081d46a4 src/PSSBSSProcess/AudioPP_callGetParamCb.c
 081d47dc src/PSSBSSProcess/AudioPP_callSetModeCb.c
 081d4a04 src/PSSBSSProcess/audiopp_logic_start.c
 081d4a90 src/PSSBSSProcess/audiopp_logic_stop.c
@@ -5161,6 +5166,7 @@
 081fb798 src/PSSBSSProcess/enumtab_fromStr.c
 081fb7f8 src/PSSBSSProcess/enumtab_toStr.c
 081fb834 src/PSSBSSProcess/bss_enumStr.c
+081fba90 src/PSSBSSProcess/MediaCtrl_RegisterCallbacks.c
 081fbbc4 src/PSSBSSProcess/MediaCtrl_SendGCFResp.c
 081fbc60 src/PSSBSSProcess/sMCtrl_SysCallGetMediaPlayersCallback.c
 081fbd64 src/PSSBSSProcess/sMCtrl_SysCallMediaCtrlCallback.c
