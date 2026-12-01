@@ -202,6 +202,8 @@ split src/MMI3GApplication/mme/CPlaylist.cc
 089f55a0 src/MMI3GApplication/iom/open.c .rodata=09728870
 089f5860 src/MMI3GApplication/iom/graph.c
 089f6940 src/MMI3GApplication/iom/graph_state.c
+089f6a60 src/MMI3GApplication/f3s/flash_probe.c .rodata=097288c4
+089f7320 src/MMI3GApplication/f3s/mem_access.c
 split src/MMI3GApplication/lmgr/GLayermanagerClientQNX.c
 split src/MMI3GApplication/lmgr/GLayermanagerClientResourcemanagerClient.c
 split src/MMI3GApplication/video/CVideoWatchdogWorker.cc

@@ -377,3 +377,10 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
 - MD5 (`src/MMI3GApplication/md5/md5.c`, split per function) is in C except `MD5Transform` (0x8a74c64, 2448 bytes),
   which stays asm: Plumb's `MD5STEP(f, w, x, y, z, in[i] + K, s)` gives 2568 bytes (the firmware adds F, w, in[i], K
   in that order) and RFC 1321's `a += F + x + ac` order 2512; neither schedules the same.
+- QNX's flash MTD probe (`f3s/flash_probe.c`, 0x89f6a60: `f3s_flash_probe`, `flashcfg_setup`, `set_flash_config`)
+  is the branch's 2.95 `-O1 -fno-delayed-branch`; its memory accessors (`f3s/mem_access.c`, 0x89f7320, eight leaves
+  plus `write_value` and `send_command`) are `$GCC_2_95_3_QNX_NTO` (`-gcc=nto2.95`), which saves no `pr` in the
+  leaves and does in the two callers. Both objects end in zeros, not `nop`s (`-nopad`). `F3S_BASETYPE` is 64-bit,
+  `flashcfg` is the first `.data` word of C, and the flash list advances in one expression
+  (`*flash_ptr = (f3s_flash_t *)((unsigned char *)*flash_ptr + (*flash_ptr)->struct_size)`): through a
+  `flash_ptr_inc` local the sum is kept in a register and the loop test reads `@r1` instead of `@(r0,r2)`.
