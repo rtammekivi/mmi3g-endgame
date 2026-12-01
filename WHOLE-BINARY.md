@@ -2706,6 +2706,13 @@ where `add #imm` would fit is past 127: `! 104` is a 0x104-byte frame, `! 88` is
   divisions before the `f850` load) has the later value in a local computed in an earlier statement; written in
   the argument list, register arguments are evaluated left to right.
 - A function that reads r2 on entry returns a struct: r2 is the SH struct-return pointer (`bt_str2addr`).
+- A store whose address is computed ahead of the loop or block that computes its value (`mov r4,r7; add #2,r7`
+  first) takes the value from a GNU statement expression or an inline call on the right of the `=`; the same code
+  as statements before a plain store computes the address after. Inline parameters are evaluated before the body,
+  so a bitfield argument is extracted early; a macro over a statement expression reads it where the body uses it
+  (libhybrid's `vgiColorSet`).
+- A GOTOFF word for data still in asm (a `static const` table of the original object) comes from an extern
+  declared `__asm__("d_<address>") __attribute__((visibility("hidden")))`; libhybrid's GCC accepts the attribute.
 - Consecutive register arguments loaded as `@(N,rB)` for the first and then through a copied base (`mov rB,r2;
   add #N,r2; mov.l @(4,r2),r6; mov.l @(8,r2),r7`) are one small struct passed by value; separate fields, an array or
   a sub-struct's fields fold to plain `@(N+4,rB)` loads (DataAccess_Call_GetPhonebookInfoCB).

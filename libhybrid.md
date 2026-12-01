@@ -98,6 +98,12 @@ generated from the firmware file.
 - `textelement.c` (`0x1ace4`-`0x1b9a0`, `.rodata` `0x487dc`-`0x488dc`) is `HWGTextElement`. Its glyph
   reference loops are inline helpers taking the font, characters and count: their parameters get their own frame
   slots, which is how they show.
+- The OpenVG API from `0x295a8` (`vgpathquery.c`, `vgpaintapi.c`) and the colour and pixel format helpers
+  (`vgformat.c`, `0x2a150`-`0x2a6ec`, ending in zero fill) use `vgi.h`: the context (`0x247a0`), the API lock
+  (`0x24688`/`0x24714`), the error setter and the handle checks. Pixel formats are bitfield descriptors in an asm
+  `.rodata` table, colours four `1.14` fixed-point `unsigned short`s. A pointer argument computed before the stack
+  argument is pushed (`ctx->pathCache`) is a local; `return -1.0f` after the context test reuses the constant
+  loaded for the first return when the result variable is initialised after the test.
 
 ## Parked
 
