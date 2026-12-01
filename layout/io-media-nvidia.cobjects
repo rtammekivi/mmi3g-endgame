@@ -1162,6 +1162,7 @@
 08176cc0 src/io-media-nvidia/ustr_entry_insert.cc
 08177060 src/io-media-nvidia/ustr_entry_median.cc
 081786a0 src/io-media-nvidia/ustr_entry_push_heap.cc
+08178a40 src/io-media-nvidia/nv_avsync_nvti_ctor.cc .gcc_except_table=0837c8cc
 08178f40 src/io-media-nvidia/nv_fk_rate_probe.cc
 081790e0 src/io-media-nvidia/nv_fk_src_now.cc .gcc_except_table=0837c8dc
 08179280 src/io-media-nvidia/nv_avsync_nvti_dtor.cc .gcc_except_table=0837c8e2
@@ -1169,6 +1170,7 @@
 08179940 src/io-media-nvidia/nv_fk_player_src_a.cc
 08179ac0 src/io-media-nvidia/nv_fk_src_attach.cc .gcc_except_table=0837c8fa
 08179dc0 src/io-media-nvidia/nv_fk_player_src_b.cc
+08179f40 src/io-media-nvidia/nv_avsync_create.cc .gcc_except_table=0837c900
 0817a080 src/io-media-nvidia/nv_fk_trace_static.cc
 0817a220 src/io-media-nvidia/nvti_audio_mgr_ctor.cc .gcc_except_table=0837c934
 0817a620 src/io-media-nvidia/nvti_audio_create.cc
@@ -1245,11 +1247,13 @@
 0818bfc0 src/io-media-nvidia/nv_audio_fmt_fill.cc
 0818c180 src/io-media-nvidia/nv_aud_thunks.cc
 0818c6a0 src/io-media-nvidia/nv_dsp_audio_base_ctor.cc .gcc_except_table=0837ce70
+0818d420 src/io-media-nvidia/nv_dsp_audio_base_dtor.cc .gcc_except_table=0837cea4
 0818ee00 src/io-media-nvidia/nvdec_base_open.cc .gcc_except_table=0837cf0a
 0818f320 src/io-media-nvidia/nvdec_close.cc
 0818f460 src/io-media-nvidia/nvdec_base_ops.cc
 0818f940 src/io-media-nvidia/nv_dsp_enc_audio_base_ctor.cc .gcc_except_table=0837cf3a
 08190520 src/io-media-nvidia/nv_dsp_enc_audio_base_dtor.cc .gcc_except_table=0837cf6a
+08191c40 src/io-media-nvidia/nv_dsp_enc_audio_base_open.cc .gcc_except_table=0837cfc4
 08192080 src/io-media-nvidia/nvdec2_close.cc
 081921c0 src/io-media-nvidia/nvdec_base2_ops.cc
 081924e0 src/io-media-nvidia/nvdec_base2_tcf.cc
@@ -1259,6 +1263,7 @@
 081934c0 src/io-media-nvidia/nv_spu_stop.cc .gcc_except_table=0837d004
 08193660 src/io-media-nvidia/nv_spu_out_get.cc .gcc_except_table=0837d00a
 081939a0 src/io-media-nvidia/nv_spu_set_mode.cc .gcc_except_table=0837d016
+08193e80 src/io-media-nvidia/nv_spu_push.cc .gcc_except_table=0837d028
 08194040 src/io-media-nvidia/nv_spu_vcalls.cc
 081940a0 src/io-media-nvidia/nv_pts_poll.cc
 081942c0 src/io-media-nvidia/nv_pts_track.cc
