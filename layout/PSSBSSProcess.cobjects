@@ -2615,6 +2615,7 @@
 0816aedc src/PSSBSSProcess/AC75_SmsGetStorageProp.c
 0816aef8 src/PSSBSSProcess/AC75_SmsDelete.c
 0816af14 src/PSSBSSProcess/AC75_FacilityLock.c
+0816af44 src/PSSBSSProcess/AC75_CallForward.c
 0816b19c src/PSSBSSProcess/AC75_Clir.c
 0816b270 src/PSSBSSProcess/AC75_EnterPin.c
 0816b2a4 src/PSSBSSProcess/AC75_RingToneTest.c
@@ -2771,6 +2772,7 @@
 081729c8 src/PSSBSSProcess/Hfp10_UrcCpbs.c
 081729f4 src/PSSBSSProcess/Hfp10_UrcCreg.c
 08172a70 src/PSSBSSProcess/Hfp10_UrcCsq.c
+08173198 src/PSSBSSProcess/Hfp10_UrcCscs.c
 081733ac src/PSSBSSProcess/Hfp10_UrcOk.c
 0817342c src/PSSBSSProcess/Hfp10_UrcBusy.c
 0817348c src/PSSBSSProcess/Hfp10_UrcError.c
@@ -2938,6 +2940,7 @@
 08179ef4 src/PSSBSSProcess/Mds_SmsWrite.c
 08179f10 src/PSSBSSProcess/Mds_SmsSetCenter.c
 08179f2c src/PSSBSSProcess/Mds_SmsGetState.c
+08179f48 src/PSSBSSProcess/Mds_CallForward.c
 0817a11c src/PSSBSSProcess/Mds_CallWaiting.c
 0817a254 src/PSSBSSProcess/Mds_Clir.c
 0817a328 src/PSSBSSProcess/Mds_GetMute.c
@@ -3501,6 +3504,7 @@
 08195160 src/PSSBSSProcess/MotHfp15_UrcCpbs.c
 0819518c src/PSSBSSProcess/MotHfp15_UrcCreg.c
 08195208 src/PSSBSSProcess/MotHfp15_UrcCsq.c
+081952e4 src/PSSBSSProcess/MotHfp15_UrcCscs.c
 081954f8 src/PSSBSSProcess/MotHfp15_UrcOk.c
 081955e4 src/PSSBSSProcess/MotHfp15_UrcDelayed.c
 08195644 src/PSSBSSProcess/MotHfp15_UrcBusy.c
@@ -3560,6 +3564,7 @@
 081984bc src/PSSBSSProcess/Hfp10Clcc_UrcCpbs.c
 081984e8 src/PSSBSSProcess/Hfp10Clcc_UrcCreg.c
 08198564 src/PSSBSSProcess/Hfp10Clcc_UrcCsq.c
+08198640 src/PSSBSSProcess/Hfp10Clcc_UrcCscs.c
 08198854 src/PSSBSSProcess/Hfp10Clcc_UrcOk.c
 08198918 src/PSSBSSProcess/Hfp10Clcc_UrcBusy.c
 08198978 src/PSSBSSProcess/Hfp10Clcc_UrcBlacklisted.c
@@ -3617,6 +3622,7 @@
 0819b188 src/PSSBSSProcess/Iphone_UrcCreg.c
 0819b204 src/PSSBSSProcess/Iphone_UrcCbc.c
 0819b250 src/PSSBSSProcess/Iphone_UrcCsq.c
+0819b2b8 src/PSSBSSProcess/Iphone_UrcCscs.c
 0819b4cc src/PSSBSSProcess/Iphone_UrcOk.c
 0819b53c src/PSSBSSProcess/Iphone_UrcBusy.c
 0819b59c src/PSSBSSProcess/Iphone_UrcError.c

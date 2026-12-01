@@ -805,9 +805,6 @@ noted. Halfword and line counts are the size of the difference.
   inlined debug helper at case 28, final status switch). The original keeps a zero variable in frame slot 0x2f0 and
   reloads it for several stores (ours folds it), branches separately on `d == 0 || code == 0`, and builds
   `t->f8 != 0` with `negc`.
-- AC75_CallForward (0816af44, C in out/wip): 44/190 off; the original loads a zero into r12 at entry for `a->time =
-  0`, ours reuses r0 from the GetState `tst` and shifts r11/r12/r13. Zero locals, GetState return types and `else if`
-  nesting don't fix it; `register int z asm("r12")` gets 16 off with req/sprintf and the cmd base still swapped.
 - AC75_CallWaiting (0816b0c0, C in out/wip): 10/110 off, `d` and `cmd` (d+0x6ac) swap r8/r9. A `cmd` local in several
   positions, a cast parameter, `a->` vs `req->a.` and field types don't fix it; pinning `d` is worse.
 - AC75_UrcCMSError (0816cf54, C in out/wip): 6/48 off, `d` and `status` swap r9/r8. Ternary, if/else temp, `c = 0;
@@ -831,17 +828,12 @@ noted. Halfword and line counts are the size of the difference.
   brought it from 275; inverted conditions, `goto`, store orders and bitwise forms don't.
 - Hfp10_UrcClip (08172740, C in out/wip): the original loads separate `mov #0` for `clip = 0` and the `0, 0` call
   arguments; ours shares one zero in r8 and shifts registers (the same shape matches in Hfp10_UrcCcwa).
-- Hfp10_UrcCscs (08173198, C in out/wip): the original keeps a zero in r9 from entry for the QuotedString separator
-  and `h->charset = 0`; ours reuses r0 from GPhoneParse_Char. Zero locals and branch inversions don't fix it.
-- Mds_CallForward (08179f48, C in out/wip): same zero problem as AC75_CallForward (original `mov #0,r11` at entry
-  for `a->time = 0`, ours reuses r0 from the GetState `tst`). Pinned `register int zero asm("r11")` gets 4 halfwords,
-  with the tail `d->cmd` in r11 instead of r9.
 - Mds_PbDecodeUcs2Ext (081794c8) and Mds_PbDecodeUcs2 (08179590), C in out/wip: control flow right, registers off.
   The Ext decoder keeps the byte in a QI register (`exts.b` for `< 0`/`== 27`, separate `extu.b` before `& 0x7f`);
   ours folds the extu (4 bytes short). The UCS2 decoder uses three inline helpers for the parameter copies, but
   in/out/len/max sit in other registers and the "80" null check is laid out inverted.
 - GsmSia_UrcCscs (0817f51c, C in out/wip): 25/118, the original loads a fresh `mov #0,r1` for the QuotedString
-  separator in the `bt.s` slot; ours reuses r0 (same as Hfp10_UrcCscs).
+  separator in the `bt.s` slot; ours reuses r0 (as Psc_UrcCscs).
 - Psc_ReadParam (08180ad0, C in out/wip): 4 halfwords, only the case-4 strcpy address register/scheduling (as
   AC75_GetParam).
 - Psc_IndChanged (08180c34, C in out/wip): case 5 (`Psc_SendParam(d, 21)`) is merged into the shared tail call where
@@ -859,7 +851,9 @@ noted. Halfword and line counts are the size of the difference.
   callee return types, casts, `!!`, loop forms don't fix it. Rewritten in out/wip/pss-park2 (the old draft was gone):
   the 5th argument as a local `char sep = 0` behind `__asm__ ("" : "+r" (sep))` gets the load into r1 but as `mov
   r0,r1`, and the `mov.l r1,@r15` comes after `mov r10,r5` (3 halfwords). An `int` sep, `"=r" : "0" (0)`, a hidden
-  call result, an empty asm in the else arm and an `== 0` first arm are further off.
+  call result, an empty asm in the else arm and an `== 0` first arm are further off. The UrcCscs fix
+  (a hidden `int sep = 0` at the top) does not apply: here the zero is local to the else arm, and setting
+  it hidden between the GPhoneParse_Char call and the test is 28 halfwords off.
 - Psc_UrcPpbl (081855d4, C in out/wip): 16 halfwords, prologue order only: the original loads the memset address into
   r9 before computing and spilling `slot = d+0x94`. Pointer temps for the buffer inits got it from 213 to 16.
 - Psc_FrameReset (08185c48, C in out/wip): scheduling only; the original computes the memset pointer `d+0x7c8` before
@@ -875,7 +869,10 @@ noted. Halfword and line counts are the size of the difference.
 - SieHfp_InitSeqDone (081883c8, C in out/wip): the `type == 1` call's `add #-8,r15` placement, same as
   SieHfp_UrcCpin. Needed so far: `while (cmds[i] && strncmp(cmds[i], s_cnmi, 7) != 0) i++;`, an int-declared
   GPhoneInd_QueryCIND and an unsigned `type`.
-- SieHfp_AbortReq (08188bac, C in out/wip): same unsolved zero-register pattern as AC75_AbortReq.
+- SieHfp_AbortReq (08188bac, C in out/wip/pss-fam1): 75/134 off. A `static __inline__` helper taken twice (job
+  0x2d0 and 0x354) gets the prologue and registers; the hidden zero (r10) feeds only the first copy's
+  GPhoneJob_Start, the second's zeros come from r0. The original shares that GPhoneJob_Start call between
+  the copies (the first branches into the second after its stack stores), ours keeps two.
 - Hfp15_InitSeqDone (0818b5c4, C in out/wip): the `type == 1` call's `add #-8,r15` placement, same as
   SieHfp_InitSeqDone and SieHfp_UrcCpin.
 - MotV3Hfp_Process (08190394, C in out/wip): the Process family's leftovers: the `GPhoneJob_Start` zero (original
@@ -888,8 +885,6 @@ noted. Halfword and line counts are the size of the difference.
   job-state/switch/FUN_081a5e30 part of the line handler into a `static __inline__` helper taking `char **line, int
   *status` (should carry over to the other `*_Process` drafts). Left: the `GPhoneJob_Start` zero (`mov #0,r12` in
   GetCurrent's delay slot, ours reuses r0) and one `bt` vs `bt.s`.
-- MotHfp15_UrcCscs (081952e4, C in out/wip): zero register only: the original sets `mov #0,r9` in the prologue for
-  the `sep` stack argument and `charset = 0`, ours reuses r0 (GPhoneParse_Char's zero). Same as Psc/GsmSia_UrcCscs.
 - MotHfp15_UrcClcc (081949c8, C in out/wip): 10 halfwords, r8/r9 swapped for `&type`/`&id` from +0x2ae. A pointer
   for the second buffer and `if ((pnumber == 0) <= 0)` fixed the rest; 720 declaration orders don't fix the swap.
 - MotHfp15_Dial (08193e60) and Hfp10Clcc_Dial (081973d8), C in out/wip: the Dial family, `d`/`number` swapped
@@ -903,13 +898,10 @@ noted. Halfword and line counts are the size of the difference.
   `h->pollCpas = 1` store in the original, before it in ours, in three branches. Statement orders, flag types,
   volatile and the parameter copy don't fix it; `unsigned active`, `(state != 0) & !busy` and statement-form
   `calls = 0; lines = 0;` got the rest.
-- Hfp10Clcc_UrcCscs (08198640) and Iphone_UrcCscs (0819b2b8), C in out/wip/pss-high10: the UrcCscs zero-register
-  family (as MotHfp15_UrcCscs). An `int sep = 0` also stored as `charset = sep` is folded away by cse; `sep = ','`
-  in the loop and `register int sep asm("r9")` are worse.
 - Iphone_IndCallSetup (08199860, C in out/wip): 2 halfwords: in the B SetLine block the original loads `"?"` into r6
   before `h->srv` into r4, ours after. A `g = h` copy and separate string symbols don't move it; the triple else-if
   busy form is needed to get this close. The `"?"` pointer behind a `"+r"` asm, an asm use of `h` after the call and a
-  `srv` local tried.
+  `srv` local tried, and so are a `const` srv field and loading it as `long`, `int`, `void *` or `char *`.
 - Iphone_IndLineId (08199bd8, C in out/wip): 2 halfwords, prologue order of `mov r7,r0` and `mov r4,r8`. Switch,
   if/else forms, passing `v` through and two separate ifs don't move it.
 - Iphone_UrcClip (0819afd8, C in out/wip): the original stores `clip = 0` from its own `mov #0,r1` before the charset
@@ -971,7 +963,12 @@ noted. Halfword and line counts are the size of the difference.
 - DA_vcExport_Encode_strcat (080be534, C in out/wip): the original spills `ret` and `max` to frame slots and saves
   r12/r13 without using them. `volatile` ret/max gives the frame but not the r12/r13 saves, and swaps dst/src.
 - AppleIphone 0819c6cc (GetJobDelay/Poll shape, 600 bytes) and AppleIphone_UrcClcc (0819d840, 924 bytes) are far
-  from the sibling drivers' C; 0819e004 is the UrcCscs zero-register family.
+  from the sibling drivers' C.
+- AppleIphone_UrcCscs (0819e004, C in out/wip/pss-fam1): Hfp10Clcc_UrcCscs plus a
+  GPhoneSrv_GetModel check after the loop and no forceGsm test. The zero register is right but allocation
+  is not: the original keeps the zero and `more` in r12 (lowest priority), `model` r10, `line` r11; ours
+  gives the zero r10. A separate `sep`, `sep` merged into `more`, the asm after the model call and a goto
+  loop don't change it; merged without the asm cse puts r0 back.
 - Ecall_Create (081a0d58, 5 halfwords, C in out/wip): only the `*cmds` argument of the first GPhoneJob_Start; the
   original loads the init-command table into r1 and Ecall_InitStep into r2, ours the reverse. `*h->cmds`,
   `Ecall_InitCmds[0]`, an assignment inside the argument, an inline start helper and other pointer types give the

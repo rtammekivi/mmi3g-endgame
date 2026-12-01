@@ -504,6 +504,17 @@ the old-SDK one (test-dev-nvram, ipc-test).
      two-word struct copy, a parameter's field load after the parameter's spill store) reads or writes through a
      union with a `char` member: alias set 0 makes the load depend on the stores (Iphone_Dial's `dbg` copy and
      `req->arg`).
+   - A zero the original sets in the prologue (`mov #0,r9`) and keeps across calls for a later argument and
+     field store, where ours reuses the r0 a `tst` just proved zero, is `int sep = 0;` with `__asm__ ("" : "+r"
+     (sep));` at the top and `sep` at both uses (the `*_UrcCscs` family). A zero the original loads fresh inside
+     one arm (`mov #0,r1` in a `bt.s` slot) is not fixed by this.
+     The hiding asm can take another pseudo as an input, `__asm__ ("" : "+r" (zero) : "r" (req));`: one more
+     ref lifts `req` above the zero in global allocation without the scheduling barrier of a separate input-only
+     (volatile) asm (AC75_CallForward). Where the original spills `req` anyway the input only adds a reload copy;
+     drop it there (Mds_CallForward).
+   - A pool load the original issues before the prologue's `sts.l pr` while ours waits behind it reads a `const`
+     object: `extern const char empty[]` for a `cs[0] = empty[0]` copy. `char cs[10] = ""` gives the same code
+     but a `.rodata` string the link would have to place.
    - A zero store to a `void *` field that the next call's `void *` argument load may alias gives the store's
      index constant (`mov.w 0xd8,r0`) a dependent, and it wins the tie against the call address; a `char *`
      message field drops the dependence and the address load goes first (BssBths_WT_CB_Read's `msg->data`).
