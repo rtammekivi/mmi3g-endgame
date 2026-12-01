@@ -598,11 +598,8 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   `park/mp4_es_desc_read.cc`: unrotated loop, err/val swap; the firmware predates the 2000 `streamDependenceFlag`
   code, and the 2012 upstream shape is worse).
   Subclass fields loaded before the `bytes_written`/`size` store need strict aliasing and a type outside `u32`'s alias
-  set (`long`); reads keep stream order under strict aliasing with the stream ptr as `u32`. Parked:
-  `FUN_08138320`/`FUN_08138ba0` (ftyp/bpcc reads, `park/mp4_ftyp_read.cc`, `park/mp4_j2k_bpcc_read.cc`: `sub` vs
-  bytes_read store in the unrotated loop, the `sub` outranks the store through its edge to the back-edge jump;
-  upstream `while` loops rotate, and in ftyp moving `items++`, splitting the subtraction, `GET32(list[items++])`
-  and `int` casts don't help). bpcc create (`mp4_j2k_bpcc_create.cc`) has `count` in an anonymous union, which orders its
+  set (`long`); reads keep stream order under strict aliasing with the stream ptr as `u32`. A volatile `__asm__ ("" : : "r" (bytes_to_read))` before the loop's `goto again` orders the `bytes_read` store ahead of the `sub`
+  (`mp4_ftyp_read.cc`, `mp4_j2k_bpcc_read.cc`); a volatile asm is a scheduling barrier and adds a reference with no code. bpcc create (`mp4_j2k_bpcc_create.cc`) has `count` in an anonymous union, which orders its
   `1` store behind `bits[0] = 0`.
   A flat atom struct (base fields copied in, not `: Mp4Atom`) keeps `bytes_read` apart from subclass fields even under
   `-fno-strict-aliasing`. Harman changes: dref
