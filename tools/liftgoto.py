@@ -27,9 +27,12 @@ class Lifter:
         self.allargs = allargs
         self.ret = ret
         self.frame = False
+        self.locals = 0
+        self.saved = None
+        self.stackargs = 0
         self.out = {}
         self.outvars = set()
-        self.defined = {4, 5, 6, 7}
+        self.defined = set() if allargs == "min" else {4, 5, 6, 7}
         self.base = base
         self.ins = ins
         self.data = data
@@ -60,6 +63,17 @@ class Lifter:
         return "r%d" % n
 
     def mem(self, text):
+        m = re.fullmatch(r"@r14|@\((\d+),r14\)", text)
+        if m and self.locals:
+            d = int(m.group(1) or 0)
+            if d >= self.locals:
+                return self.stackarg(d - self.locals)
+            return "(int)fr + %d" % d
+        if text == "@(r0,r14)" and self.locals:
+            return "(int)fr + %s" % self.r(0)
+        m = re.fullmatch(r"@\((\d+),r14\)", text)
+        if m and self.saved is not None:
+            return self.stackarg(int(m.group(1)))
         m = re.fullmatch(r"@r(\d+)", text)
         if m:
             return self.r(m.group(1))
@@ -71,14 +85,21 @@ class Lifter:
             return "%s + r0" % self.r(m.group(1))
         raise Bail()
 
-    def call(self, target, tail, k):
+    def stackarg(self, d):
+        d -= self.saved
+        if d < 0 or d % 4:
+            raise Bail()
+        self.stackargs = max(self.stackargs, d // 4 + 1)
+        return "(int)&s%d" % (d // 4)
+
+    def call(self, target, tail, k, reg=None):
         m = re.fullmatch(r"\(int\)R_(FUN_[0-9a-f]{8})", target)
         sym = m.group(1) if m else None
         if re.fullmatch(r"\d+", target) and 0x08048000 <= int(target) < 0x093caf60:
             sym = "FUN_%08x" % int(target)
         self.calls = True
         n = 0
-        while n < 4 and (self.allargs or 4 + n in self.defined):
+        while n < 4 and (self.allargs is True or 4 + n in self.defined):
             n += 1
         args = ", ".join("r%d" % (4 + j) for j in range(n))
         self.used.update(range(4, 4 + n))
@@ -91,7 +112,7 @@ class Lifter:
             self.outvars.update(self.out)
             self.out = {}
         self.defined = set()
-        used = (self.ret if tail else self.r0_used(k + 2))
+        used = (self.ret if tail else self.r0_used(k + 2) or reg == 0)
         rtype = "int" if used else "void"
         if sym:
             fn = "C%d%s_%s" % (n, "" if used else "v", sym)
@@ -105,10 +126,13 @@ class Lifter:
         return ("r0 = %s;" % e) if used else "%s;" % e
 
     def r0_used(self, k):
-        for i in self.ins[k:]:
+        for j, i in enumerate(self.ins[k:], k):
             op = i.split(" ")[0]
             if op == "rts":
                 return self.ret
+            if op == "jsr" and i != "jsr @r0" and j + 1 < len(self.ins):
+                slot = self.ins[j + 1]
+                return bool(re.search(r"\br0\b", slot.split(" ", 1)[1].rsplit(",", 1)[0])) if " " in slot else False
             if op in DELAYED or op in ("bt", "bf"):
                 return True
             ops = i.split(" ", 1)[1].split(",") if " " in i else []
@@ -128,7 +152,7 @@ class Lifter:
         if m and self.frame:
             d = int(m.group(2) or 0)
             self.out[d] = True
-            return "o%d = %s;" % (d, self.r(m.group(1)))
+            return "o%d = %s;" % (d, "(int)fr" if m.group(1) == "14" and self.locals else self.r(m.group(1)))
         if i == "nop":
             return ""
         m = re.fullmatch(r"sh([la])d r(\d+),r(\d+)", i)
@@ -139,6 +163,12 @@ class Lifter:
         m = re.fullmatch(r"mov #(-?\d+),r(\d+)", i)
         if m:
             return "%s = %s;" % (self.r(m.group(2)), m.group(1))
+        m = re.fullmatch(r"mov r14,r(\d+)", i)
+        if m and self.locals:
+            return "%s = (int)fr;" % self.r(m.group(1))
+        m = re.fullmatch(r"add r14,r(\d+)", i)
+        if m and self.locals:
+            return "%s += (int)fr;" % self.r(m.group(1))
         m = re.fullmatch(r"mov r(\d+),r(\d+)", i)
         if m:
             return "%s = %s;" % (self.r(m.group(2)), self.r(m.group(1)))
@@ -204,6 +234,17 @@ class Lifter:
         m = re.fullmatch(r"tst #(\d+),r0", i)
         if m:
             return "t = (%s & %s) == 0;" % (self.r(0), m.group(1))
+        m = re.fullmatch(r"mov\.([lwb]) @r(\d+)\+,r(\d+)", i)
+        if m and m.group(2) != m.group(3):
+            p = self.r(m.group(2))
+            return "%s = *(%s *)(%s); %s += %d;" % (self.r(m.group(3)), SIZES[m.group(1)], p, p,
+                                                   {"l": 4, "w": 2, "b": 1}[m.group(1)])
+        m = re.fullmatch(r"negc r(\d+),r(\d+)", i)
+        if m:
+            return "%s = -%s - t;" % (self.r(m.group(2)), self.r(m.group(1)))
+        m = re.fullmatch(r"subc r(\d+),r\1", i)
+        if m:
+            return "%s = -t;" % self.r(m.group(1))
         m = re.fullmatch(r"movt r(\d+)", i)
         if m:
             return "%s = t;" % self.r(m.group(1))
@@ -224,6 +265,54 @@ class Lifter:
         ins = self.ins
         addrs = [self.base + 2 * k for k in range(len(ins))]
         skip = set()
+        if "mov r15,r14" in ins:
+            self.saved = 4 * sum(1 for i in ins[:ins.index("mov r15,r14")]
+                                 if re.fullmatch(r"mov\.l r(8|9|1[0-4]),@-r15", i) or i == "sts.l pr,@-r15")
+            for k, i in enumerate(ins[:ins.index("mov r15,r14")]):
+                m = re.fullmatch(r"add #-(\d+),r15", i)
+                if m:
+                    self.locals += int(m.group(1))
+                    skip.add(k)
+                m = re.fullmatch(r"sub r(\d+),r15", i)
+                if m:
+                    ld = [j for j in range(k) if re.fullmatch(r"mov\.w 0x[0-9a-f]+,r%s" % m.group(1), ins[j])]
+                    if not ld:
+                        raise Bail()
+                    self.locals = int(self.lit(int(ins[ld[-1]].split()[1].split(",")[0], 16), 2))
+                    skip.update((k, ld[-1]))
+            if self.locals % 4 or self.locals < 0:
+                raise Bail()
+            for k, i in enumerate(ins[:-1]):
+                big = re.fullmatch(r"add r(\d+),r14", i)
+                if self.locals and not big and re.fullmatch(r"add #\d+,r14", i):
+                    run, tot, j, seen = [], 0, k, set()
+                    while j < len(ins) and j not in seen:
+                        seen.add(j)
+                        if re.fullmatch(r"add #\d+,r14", ins[j]):
+                            run.append(j)
+                            tot += int(ins[j][5:].split(",")[0])
+                        elif ins[j] == "mov r14,r15":
+                            break
+                        elif re.search(r"\br14\b", ins[j]):
+                            tot = -1
+                            break
+                        if j and ins[j - 1].startswith("bra "):
+                            j = (int(ins[j - 1].split()[1], 16) - self.base) // 2
+                        else:
+                            j += 1
+                    if tot == self.locals:
+                        skip.update(run)
+                    continue
+                if big:
+                    nxt = [x for x in ins[k + 1:] if re.search(r"\br14\b", x)]
+                    if not nxt or nxt[0] != "mov r14,r15":
+                        continue
+                    if big:
+                        ld = [j for j in range(k) if re.fullmatch(r"mov\.w 0x[0-9a-f]+,r%s" % big.group(1), ins[j])]
+                        if not ld or self.lit(int(ins[ld[-1]].split()[1].split(",")[0], 16), 2) != str(self.locals):
+                            continue
+                        skip.add(ld[-1])
+                    skip.add(k)
         for k, i in enumerate(ins):
             m = re.fullmatch(r"mov\.l r(\d+),@-r15", i)
             if (m and 8 <= int(m.group(1)) <= 14) or i in ("sts.l pr,@-r15", "mov r15,r14", "mov r14,r15",
@@ -232,7 +321,9 @@ class Lifter:
             m = re.fullmatch(r"mov\.l @r15\+,r(\d+)", i)
             if m and 8 <= int(m.group(1)) <= 14:
                 skip.add(k)
-            if re.fullmatch(r"add #-\d+,r15", i) and not self.frame:
+            if self.frame and re.fullmatch(r"add #\d+,r15", i):
+                skip.add(k)
+            if re.fullmatch(r"add #-\d+,r15", i) and k not in skip:
                 self.frame = True
                 skip.add(k)
         targets = set()
@@ -258,7 +349,10 @@ class Lifter:
                 slot = "" if k + 1 in skip else self.emit(ins[k + 1], addrs[k + 1])
                 if op in ("bt.s", "bf.s"):
                     tgt = int(i.split()[1], 16)
-                    out.append("{ int c = t; %s if (%sc) goto L%x; }" % (slot, "" if op == "bt.s" else "!", tgt))
+                    if re.search(r"\bt = ", slot):
+                        out.append("{ int c = t; %s if (%sc) goto L%x; }" % (slot, "" if op == "bt.s" else "!", tgt))
+                    else:
+                        out.append("%s if (%st) goto L%x;" % (slot, "" if op == "bt.s" else "!", tgt))
                 elif op == "bra":
                     out.append("%s goto L%x;" % (slot, int(i.split()[1], 16)))
                 elif op == "rts":
@@ -268,7 +362,7 @@ class Lifter:
                     if not m:
                         raise Bail()
                     tgt = self.target(out, int(m.group(1)), k)
-                    out.append("%s %s" % (slot, self.call(tgt, op == "jmp", k)))
+                    out.append("%s %s" % (slot, self.call(tgt, op == "jmp", k, int(m.group(1)))))
                 else:
                     raise Bail()
                 k += 2
@@ -303,11 +397,15 @@ class Lifter:
         regs = sorted(set(r for r in self.used if isinstance(r, int)) | {0})
         params = ["int r%d" % n for n in (4, 5, 6, 7)]
         locs = ["r%d" % n for n in regs if n not in (4, 5, 6, 7)] + ["t"]
+        if self.locals:
+            locs.append("fr[%d]" % (self.locals // 4))
         if "macl" in self.used:
             locs.append("macl")
         locs += ["o%d" % d for d in sorted(self.outvars)]
         body = " ".join(self.body).replace("return RET;", "return r0;" if ret else "return;")
-        while params and not re.search(r"\b%s\b" % params[-1].split()[1], body):
+        if self.stackargs:
+            params += ["int s%d" % j for j in range(self.stackargs)]
+        while not self.stackargs and params and not re.search(r"\b%s\b" % params[-1].split()[1], body):
             params.pop()
         decl = "".join('extern char R_%s[] __asm__("%s"); ' % (y, y) for y in sorted(self.syms) if "R_%s" % y in body)
         decl += "".join('%s %s(%s) __asm__("%s"); ' % (rtype, fn, ", ".join(["int"] * n) or "void", sym)
@@ -341,7 +439,7 @@ def main():
                     continue
                 try:
                     srcs = []
-                    for ret, allargs in ((True, False), (False, False), (True, True), (False, True)):
+                    for ret, allargs in ((True, False), (False, False), (True, True), (False, True), (True, "min"), (False, "min")):
                         lf = Lifter(base, ins, data, pool, ret, allargs)
                         lf.run()
                         srcs.append(lf.source(name))
@@ -350,7 +448,7 @@ def main():
                 cands[name] = (data, srcs)
     found, misses = {}, {}
     with tempfile.TemporaryDirectory() as tmp:
-        for suffix, v in [(x, y) for x in VARIANTS for y in range(4)]:
+        for suffix, v in [(x, y) for x in VARIANTS for y in range(6)]:
             todo = [(n, c) for n, c in cands.items() if n not in found]
             for k in range(0, len(todo), 4000):
                 chunk = todo[k:k + 4000]
