@@ -126,3 +126,152 @@ int FUN_08094e00(void)
 {
     return 8;
 }
+
+struct dev {
+    char pad0[8];
+    int state;
+    char pad1[16 - 12];
+    struct pos *pos;
+};
+
+struct pos {
+    int zero;
+    int start;
+    long long clk;
+    int len;
+};
+
+struct apriv {
+    char pad0[16];
+    int mutex[2];
+    char pad1[32 - 24];
+    void *hw;
+    struct dev *dev;
+    int len;
+    int lat;
+    long long len_t;
+    long long lat_t;
+    char pad2[88 - 64];
+    int flags;
+    int chunk;
+    int rate;
+    int off;
+    char pad3[108 - 104];
+    int nbuf;
+    int limit;
+    char pad4[168 - 116];
+    int bits;
+    int extra;
+};
+
+struct afilter {
+    char pad0[16];
+    struct apriv *priv;
+};
+
+int FUN_08095d80(void *, struct dev **) __asm__("FUN_08095d80");
+int FUN_08095e80(void *, int) __asm__("FUN_08095e80");
+
+int FUN_08094e20(struct afilter *f, unsigned pct)
+{
+    long long media, clk;
+    int pre = 1;
+    int n;
+    int err;
+
+    err = FUN_08094d80((struct filter *)f, &media, &clk);
+    if (err)
+        return err;
+    media -= f->priv->off;
+    n = f->priv->bits * f->priv->rate / 8 / f->priv->chunk * f->priv->chunk;
+    if (n < f->priv->chunk)
+        n = f->priv->chunk;
+    pthread_mutex_lock(&f->priv->mutex);
+    if (f->priv->chunk) {
+        if (f->priv->extra)
+            pre = 320 / f->priv->chunk + 11;
+        f->priv->nbuf = n / f->priv->chunk + pre - 1;
+    }
+    f->priv->lat = n * pct / 100 - n;
+    if ((f->priv->lat = f->priv->lat / f->priv->chunk * f->priv->chunk) <= -n)
+        f->priv->lat += f->priv->chunk;
+    f->priv->lat -= pre * f->priv->chunk;
+    f->priv->lat_t = (long long)f->priv->lat * 8000 / f->priv->rate;
+    n += pre * f->priv->chunk;
+    f->priv->len = n;
+    f->priv->len_t = (long long)n * 8000 / f->priv->rate;
+    err = FUN_08095d80(f->priv->hw, &f->priv->dev);
+    if (err) {
+        pthread_mutex_unlock(&f->priv->mutex);
+        return err;
+    }
+    f->priv->dev->pos->zero = 0;
+    f->priv->dev->pos->start = f->priv->off + (int)media;
+    f->priv->dev->pos->len = f->priv->len;
+    f->priv->dev->pos->clk = clk;
+    f->priv->dev->state = 1;
+    pthread_mutex_unlock(&f->priv->mutex);
+    err = FUN_08095e80(f->priv->hw, 1);
+    if (err)
+        return err;
+    f->priv->flags = 0x200;
+    return 0;
+}
+
+int FUN_08095060(struct afilter *f, unsigned pct)
+{
+    long long media, clk;
+    int pre = 1;
+    int n;
+    int err;
+
+    err = FUN_08094d80((struct filter *)f, &media, &clk);
+    if (err)
+        return err;
+    media -= f->priv->off;
+    if (f->priv->limit > 0 && media > f->priv->limit) {
+        media = f->priv->limit;
+        err = FUN_08094c80((struct filter *)f, media, &clk);
+        if (err)
+            return err;
+    }
+    n = f->priv->bits * f->priv->rate / 8 / f->priv->chunk * f->priv->chunk;
+    if (n < f->priv->chunk)
+        n = f->priv->chunk;
+    pthread_mutex_lock(&f->priv->mutex);
+    if (f->priv->chunk) {
+        if (f->priv->extra)
+            pre = 320 / f->priv->chunk + 11;
+        f->priv->nbuf = n / f->priv->chunk + pre - 1;
+    }
+    f->priv->lat = n * pct / 100 - n;
+    if ((f->priv->lat = f->priv->lat / f->priv->chunk * f->priv->chunk) <= -n)
+        f->priv->lat += f->priv->chunk;
+    f->priv->lat += pre * f->priv->chunk;
+    f->priv->lat_t = (long long)f->priv->lat * 8000 / f->priv->rate;
+    n += pre * f->priv->chunk;
+    f->priv->len = n;
+    f->priv->len_t = (long long)n * 8000 / f->priv->rate;
+    err = FUN_08095d80(f->priv->hw, &f->priv->dev);
+    if (err) {
+        pthread_mutex_unlock(&f->priv->mutex);
+        return err;
+    }
+    f->priv->dev->pos->zero = 0;
+    f->priv->dev->pos->start = f->priv->off + (int)media - f->priv->len;
+    if (f->priv->dev->pos->start <= f->priv->off) {
+        f->priv->dev->pos->start = f->priv->off;
+        f->priv->dev->pos->len = -1;
+        f->priv->dev->pos->clk = 0;
+    } else {
+        f->priv->dev->pos->len = f->priv->len;
+        f->priv->dev->pos->clk = clk - f->priv->len_t;
+    }
+    f->priv->dev->state = 1;
+    pthread_mutex_unlock(&f->priv->mutex);
+    err = FUN_08095e80(f->priv->hw, 1);
+    if (err)
+        return err;
+    f->priv->flags = 0x400;
+    return 0;
+}

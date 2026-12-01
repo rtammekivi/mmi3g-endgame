@@ -3,6 +3,7 @@
 08049c84 src/PSSBSSProcess/DmlMgr_GcfMsgMgr_SysCallSetDeviceFeatureCB.c
 08049d9c src/PSSBSSProcess/DmlMgr_GcfMsgMgr_SysCallRemoveDeviceCB.c
 08049ed0 src/PSSBSSProcess/DmlMgr_GcfMsgMgr_StartupCB.c
+08049f28 src/PSSBSSProcess/DmlMgr_GcfMsgMgr_SysCallDeRegisterDmlServiceCB.c
 0804a6d4 src/PSSBSSProcess/DmlMgr_GcfMsgMgr_SysCallGetDevicePropertiesCB.c
 0804abcc src/PSSBSSProcess/DmlMgrDeviceList_Destroy.c
 0804ac14 src/PSSBSSProcess/DmlMgrDeviceList_InitDevice.c
@@ -557,6 +558,7 @@
 0807f9b8 src/PSSBSSProcess/DeviceData_EvtObjectAccessSimuCSOpenedCB.c
 0807fa68 src/PSSBSSProcess/DD_GcfMsgMgr_Call_AuthenticateCB.c
 0807fb58 src/PSSBSSProcess/sDeviceData_InspectService.c
+080804d0 src/PSSBSSProcess/sDD_RemoveFirstEntryMayBe.c
 08083cb0 src/PSSBSSProcess/sDeviceData_CreateSysCallName.c
 08083d70 src/PSSBSSProcess/DD_PhoneReadPhonebookProperty_Call.c
 08083ef8 src/PSSBSSProcess/sDD_PhoneReadPbProperty_callDataComposeFunc.c
@@ -1300,6 +1302,7 @@
 080c5d8c src/PSSBSSProcess/smlc_CmdSync.c
 080c6020 src/PSSBSSProcess/smlc_DispatchCmd.c
 080c6094 src/PSSBSSProcess/smlc_FindTarget.c
+080c60d4 src/PSSBSSProcess/smlc_StatusChal.c
 080c6fc8 src/PSSBSSProcess/wbxml_core.c
 080c75c0 src/PSSBSSProcess/wbxml_PopByte.c
 080c75f4 src/PSSBSSProcess/wbxml_bytes.c
@@ -2432,6 +2435,7 @@
 0815ddd8 src/PSSBSSProcess/Sermux_FlushCtrl.c
 0815de68 src/PSSBSSProcess/Sermux_QueueCtrl.c
 0815ded8 src/PSSBSSProcess/SermuxLink_SetState.c
+0815e064 src/PSSBSSProcess/SermuxLink_ParseCtrl.c
 0815e350 src/PSSBSSProcess/SermuxRing_ReadFrame.c
 0815e400 src/PSSBSSProcess/Sermux_GetTxFrame.c
 0815e494 src/PSSBSSProcess/Sermux_Destroy.c
@@ -2764,6 +2768,7 @@
 0816d2ec src/PSSBSSProcess/AC75_UrcSAD.c
 0816d390 src/PSSBSSProcess/AC75_UrcSBC.c
 0816d3a0 src/PSSBSSProcess/AC75_UrcSCCFC.c
+0816d488 src/PSSBSSProcess/AC75_UrcSCFG.c
 0816d67c src/PSSBSSProcess/AC75_UrcSCID.c
 0816d720 src/PSSBSSProcess/AC75_UrcSCKS.c
 0816d7f0 src/PSSBSSProcess/AC75_UrcSCLCK.c
@@ -2843,6 +2848,7 @@
 08171b5c src/PSSBSSProcess/Hfp10_ReqDone.c
 08171c68 src/PSSBSSProcess/Hfp10_CscsDone.c
 08171c80 src/PSSBSSProcess/Hfp10_AtDone.c
+08171cc4 src/PSSBSSProcess/Hfp10_Poll.c
 08171fe0 src/PSSBSSProcess/Hfp10_CallReqDone.c
 081720cc src/PSSBSSProcess/Hfp10_AbortReq.c
 08172194 src/PSSBSSProcess/Hfp10_StartCallReq.c
