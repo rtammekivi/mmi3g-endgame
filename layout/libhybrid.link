@@ -212,6 +212,10 @@ object loadqueue .text 00019c34 0001a184 .rodata 000485bc 000485d8
 object hwgplatform .text 0001a184 0001ab54 .rodata 000485d8 000487bc
 object surface .text 0001ab54 0001ace4 .rodata 000487bc 000487dc
 object textelement .text 0001ace4 0001b9a0 .rodata 000487dc 000488dc
+object vgpathquery .text 000295a8 00029b24
+object vgpaintapi .text 00029b24 0002a150
+object vgformat .text 0002a150 0002a6ec
+object vgcontext .text 0002a6ec 0002aea8
 object @libimg .text 00046bbc 00046bbc
 textalign 2
 gotwalk single

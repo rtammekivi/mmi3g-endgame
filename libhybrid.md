@@ -98,6 +98,16 @@ generated from the firmware file.
 - `textelement.c` (`0x1ace4`-`0x1b9a0`, `.rodata` `0x487dc`-`0x488dc`) is `HWGTextElement`. Its glyph
   reference loops are inline helpers taking the font, characters and count: their parameters get their own frame
   slots, which is how they show.
+- The OpenVG API from `0x295a8` (`vgpathquery.c`, `vgpaintapi.c`) and the colour and pixel format helpers
+  (`vgformat.c`, `0x2a150`-`0x2a6ec`, ending in zero fill) use `vgi.h`: the context (`0x247a0`), the API lock
+  (`0x24688`/`0x24714`), the error setter and the handle checks. Pixel formats are bitfield descriptors in an asm
+  `.rodata` table, colours four `1.14` fixed-point `unsigned short`s. A pointer argument computed before the stack
+  argument is pushed (`ctx->pathCache`) is a local; `return -1.0f` after the context test reuses the constant
+  loaded for the first return when the result variable is initialised after the test.
+- `vgcontext.c` (`0x2a6ec`-`0x2aea8`) starts with the pixel packer, then the render queue: 64 `VGIState`s of 804
+  bytes in a ring, each with a `VGIBinding` at `764` (surfaces, fence), and the three handle tables behind
+  `vgiIsPath` and the like (the API context's `handles` is this queue). An element reached as `&q->states[i]` then
+  `&st->bind` keeps the two offsets apart (`add #12`, `add 764`); `&q->states[i].bind` folds them.
 
 ## Parked
 
@@ -165,3 +175,11 @@ generated from the firmware file.
   ternary form tried folds to `cmp/pz` or a branch.
 - The OpenVG implementation (from `0x27480`) has no strings or structure of a published one (Khronos RI, AmanithVG):
   the only paths are Hybrid's own `libs/hgjava/src/c/core/*.c`, so it is Hybrid's in-house engine, decompiled by hand.
+- `vgiColorPack` (`0x2a6ec`, 11 of 182): the original keeps `c` in `r9` and `f` in `r8`, ours the other way round;
+  locals at function or block scope, a copied `c`, a luminance inline and a quantize macro don't swap them.
+- `vgiStateRelease` (`0x2a8ac`, 65 of 104): the original copies the read surface into `r3` and decrements through a
+  copy of the count, and recomputes the binding base per block; pointer locals, `--`/`-1` forms and a binding
+  pointer don't give it.
+- `vgiQueueAdd` (`0x2adf4`, 35 of 54): the original tests `kind` before copying it to `r0` and loads the table as
+  `mov.l @(r0,r1)` with the queue in `r0`; the `switch` that matches its find and remove siblings, and `if`/`else`,
+  don't.
