@@ -1168,6 +1168,7 @@
 08179940 src/io-media-nvidia/nv_fk_player_src_a.cc
 08179ac0 src/io-media-nvidia/nv_fk_src_attach.cc .gcc_except_table=0837c8fa
 08179dc0 src/io-media-nvidia/nv_fk_player_src_b.cc
+08179f40 src/io-media-nvidia/nv_avsync_create.cc .gcc_except_table=0837c900
 0817a080 src/io-media-nvidia/nv_fk_trace_static.cc
 0817a220 src/io-media-nvidia/nvti_audio_mgr_ctor.cc .gcc_except_table=0837c934
 0817a620 src/io-media-nvidia/nvti_audio_create.cc
@@ -1244,6 +1245,7 @@
 0818bfc0 src/io-media-nvidia/nv_audio_fmt_fill.cc
 0818c180 src/io-media-nvidia/nv_aud_thunks.cc
 0818c6a0 src/io-media-nvidia/nv_dsp_audio_base_ctor.cc .gcc_except_table=0837ce70
+0818d420 src/io-media-nvidia/nv_dsp_audio_base_dtor.cc .gcc_except_table=0837cea4
 0818ee00 src/io-media-nvidia/nvdec_base_open.cc .gcc_except_table=0837cf0a
 0818f320 src/io-media-nvidia/nvdec_close.cc
 0818f460 src/io-media-nvidia/nvdec_base_ops.cc
