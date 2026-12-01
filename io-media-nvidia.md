@@ -372,6 +372,11 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   `cmp/pz`, so use the hand-written string struct (`nv_stream_src.cc`); write large-offset fields flat (`q->st.x`) so
   GCC splits the bases itself; a separate store per switch case keeps cross-jumped r0-indexed tails; write a struct
   out-parameter as ints through a cast to stop TBAA reordering.
+- `FUN_080e6740` (video queue duration, `src/io-media-nvidia/park/nv_vqueue_duration.cc`, SjLj, odd LSDA 0x837bb99):
+  `FqEv` length of `name.c_str()` (the 3.3 `c_str` that stores the terminal), `v * 8 / rate * 90000` into a
+  `{long long, int, int}`. The original stores `out` before `q` in the prologue, zeroes the struct from three
+  registers and reloads `name.p` after the terminal store; returning `p` instead of the local gives the reload
+  but 32 more bytes, and `-fno-strict-aliasing`, `__builtin_expect` on the type test and the local order don't help.
 - `FUN_080e6980` (video queue reconfigure, `src/io-media-nvidia/park/nv_vqueue_reconfigure.cc`): `__builtin_expect(i->width
   == w, 1) && __builtin_expect(i->height == h, 0)` gives the block order; the probe callee's address lands in r8, so
   `&rate` spills (8-byte frame vs 4) and aspect/rate swap fr12/fr13. Load order and flags don't help.
