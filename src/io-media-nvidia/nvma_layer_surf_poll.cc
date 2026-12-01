@@ -48,6 +48,7 @@ int nvma_layer_surf_poll(nvma_surf *s, nvma_layer *l, int *busy, unsigned long l
 {
     int pending = 0;
     if (l->disp != s->disp) {
+        __asm__ volatile ("" : : "r" (pending));
         nvma_error = 101;
         return 0;
     }
