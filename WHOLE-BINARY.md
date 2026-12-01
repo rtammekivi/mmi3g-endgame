@@ -4631,6 +4631,10 @@ and its choices say what the source was.
 - `.gcc_except_table` follows assembly order, not `.text` order: linkonce functions compiled before the `.text`
   ones have their LSDAs first although their code is last. The io-media demux units have the implicit D1/D0 LSDAs
   before the constructor's, so such a destructor can't go in its own object behind the others.
+- An implicit destructor whose call-site numbers run one higher than ours, with one member's cleanup in the landing
+  pad stored under a nonzero call site where ours has 0, held some members in a nested struct: its own implicit
+  destructor adds the region. Group the members by the offset the original spills (`nv_fsr_dtor.cc`: the leading
+  `long long` and two vectors). A vtable whose second vptr lands further in has more virtuals than declared.
 - Stock 3.3 emits an inline virtual destructor's D1 before D0 (vtable order). An original with D0 first takes two
   cobjects lines on the same source, each keeping one with `-linkonce=` and binding its LSDA with `-lsda=`
   (`daudio_encoder_dtor.cc`). A `.gnu.linkonce.t` address on the cobjects line does not reorder code.
