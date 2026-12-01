@@ -1047,10 +1047,6 @@ noted. Halfword and line counts are the size of the difference.
   (chained, before or after the test) and `if ((vc->pdi = ...) == 0)` change nothing. Repeated rounds of the scripted
   occupy/asm-use/constant-use search get 7 halfwords (out/wip/pss-low-c) with `"+r" (iface)` after GetInterface, which
   stores `iface` back in the `bf` slot; the dead `mov r0,r2` is still missing.
-- sDD_DmlMgrGetDeviceProperties_respDataDecompFunc (08085c54, C in out/wip/pss-mid2): the original copies `pData`
-  into two registers (r8 for `&->result`, r11 for `->modelData`) and shares `ret`'s zero with the local clears; the
-  success and "UNDEFINED" arms then store `version` from r2 and from `ret` without crossjumping. Ours keeps one copy and
-  merges the tails. A cast per use, a struct-typed parameter and a `&pData->modelData` pointer local tried.
 - BssGap_CallDeviceRemoveCB (081ae760, C in out/wip/pss-high2): matches only with `--param max-cse-path-length=20`.
   The original reuses the `g+0x27c` base for the final strcpy and message; ours recomputes it. A combined busy test,
   a nested else and an inverted strlen test tried.

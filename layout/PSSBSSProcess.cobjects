@@ -594,6 +594,7 @@
 08085a78 src/PSSBSSProcess/sDD_DASetEventDest_respDataDecompFunc.c
 08085afc src/PSSBSSProcess/DD_DmlMgrGetDeviceProperties_Call.c
 08085bf8 src/PSSBSSProcess/sDD_DmlMgrGetDeviceProperties_callDataComposeFunc.c
+08085c54 src/PSSBSSProcess/sDD_DmlMgrGetDeviceProperties_respDataDecompFunc.c
 08085d5c src/PSSBSSProcess/DD_DASelectModel_Call.c
 08085ed0 src/PSSBSSProcess/sDD_DASelectModel_callDataComposeFunc.c
 08085f80 src/PSSBSSProcess/sDD_DASelectModel_respDataDecompFunc.c
