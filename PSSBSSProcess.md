@@ -688,7 +688,8 @@ noted. Halfword and line counts are the size of the difference.
   order, a chained `len = hlen = 0`, a direct `&bt_glob.sigq` and all orders of the len/hlen/flags stores after
   `extra` don't fix it. Pinning `q` to r1 (`register struct dl *q __asm__ ("r1")`) fixes the `q`/`ret` swap (8 off);
   the store addresses then need `len`/`hlen` pointers pinned to r7/r3 and a pinned r1 zero to get the `add #-17` flags
-  address, which leaves 13 off in sched2 order for every statement order.
+  address, which leaves 13 off in sched2 order for every statement order. That draft is
+  out/wip/pss-high/bt_l2pktGet_pinned.c.
 - sModem_Start_SysCallCB (08165154, C in out/wip): the original keeps `call` in r5 until GCFStruct_CreateRespHeader;
   ours moves it to r4 in the prologue. A `p = m` copy, `void *call`, declaration permutations, `char open`, a nested
   `if` and a static IsOpen helper don't fix it.
@@ -837,11 +838,12 @@ noted. Halfword and line counts are the size of the difference.
   r12/r13 without using them. `volatile` ret/max gives the frame but not the r12/r13 saves, and swaps dst/src.
 - AppleIphone 0819c6cc (GetJobDelay/Poll shape, 600 bytes) and AppleIphone_UrcClcc (0819d840, 924 bytes) are far
   from the sibling drivers' C.
-- GPhoneCpin_Start (081a30a0, C in out/wip) and GPhoneDtmf_Send (081a56c0, C in out/wip): the original keeps the
-  zero stored to `c->cmd[0]` / `d->idx` in a callee-saved register loaded in the prologue; ours reuses r0, known
-  to be zero after the GPhoneJob_GetState test. A zero-initialised local (char or int, reassigned or not), a
-  `cmd` pointer and an `if` around the whole body don't reproduce it. In GPhoneCpin_Start the extra pseudo also
-  spills `delay` to the frame.
+- GPhoneCpin_Start (081a30a0, C in out/wip/pss-high, 71 halfwords): the prologue zero for `c->cmd[0]` is the hidden
+  zero (`int z = 0; __asm__ ("" : "+r" (z));`) pinned to r10, with `mode` pinned to r11 (GPhoneDtmf_Send, in C, needed
+  only the hidden zero, a `goto` to put the status-4 dispatch before the send path and a `union { char *arg; int i; }`
+  request field so the `arg` load stays behind the `idx` store). Left: the `req->arg` load is scheduled before the
+  frame setup, and the original keeps `c + 88` in r9 for the sprintf argument; a `cmd` pointer local gets r9 but drops
+  the `mov r8,r5` in the mode-1 `bf.s` slot (90).
 - GPhoneDtmf_Step (081a5774, 6 halfwords, C in out/wip): only the GPhoneJob_Start argument order; the original loads
   `d->job` and `d->delay` before the stack-argument stores, ours after. Local copies don't change it. `long`/`char
   *`/`unsigned short` field types for `job`/`delay` and pinning them to r4/r6 in a statement expression change
