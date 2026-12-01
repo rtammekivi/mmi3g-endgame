@@ -90,10 +90,6 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   register and spills `value`. A `volatile` counter lands at the wrong slot; declaration order does not help.
   The original also reloads the `memcmp`/`strlen` addresses per call and keeps `i` in a frame byte (`mov.b
   @(r0,r14)` with r0 = 4), so seven values compete for six call-saved registers there.
-- `FUN_081787a0` (destructor of a `{svu_str; int}` heap element, `src/io-media-nvidia/park/sv_ent_heap_dtor.cc`):
-  inlining. The original keeps the string release inline in the destructor and calls the destructor out of line
-  from `make_heap` (`FUN_081788e0`); ours inlines the destructor into `make_heap`, or with `-finline-limit` 250 to
-  275 calls `~basic_string` out of line in it. A function that destroys 64 elements first doesn't exhaust the budget.
 - `FUN_0807cb80` (resource manager path resolve, `src/io-media-nvidia/park/mm_resolve.c`, `-gcc=2.95 -O1`): global
   alloc. The three error returns sit before the walk loop, which only `goto`s give; the original then spills the
   `struct mm_resolve *` argument and keeps the component length in r13, ours spills the length. A `for (;;)` around
