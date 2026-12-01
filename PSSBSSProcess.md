@@ -1036,7 +1036,8 @@ noted. Halfword and line counts are the size of the difference.
   `self` loads match, but the `mov #1,r1` of `msg.type` is issued before the reload copy `mov r2,r9` of `inst` (the
   `inst + 64` base): both have priority 29 and three dependents, and the copy sits later in the stream. A `long` id
   makes it 4 halfwords (`self` before `id`); all 120 orders of the id/type/buf/arg/slots statements, a `long` or
-  `unsigned` msg.type and a `"+r"` asm on `inst` tried.
+  `unsigned` msg.type and a `"+r"` asm on `inst` tried; asm uses of `inst` before `msg.type` or in its value
+  give 4, after the msg stores or in the io_write-failed branch 2 (unchanged).
 - fbus_handleBtRx (081c9814): the original tests `type == 0` and `type == 1` separately where ours folds them into
   one unsigned `<= 1`; `||`, a two-case `switch` and duplicated if/else-if bodies (not cross-jumped) don't keep
   both. `more` is `1 - (count + 2 >= max)` (subc) in the original and `movt` of `<` in ours; `!`, a ternary and
@@ -1221,7 +1222,8 @@ noted. Halfword and line counts are the size of the difference.
   without a `slots` local, and a late `self` tried. The `msg.type` store wins sched2's tie with the 0x128 pool load
   on dependents (six may-alias loads follow it); with strict aliasing the `slots` load is hoisted above the msg
   stores instead (10). `long` id/len fields and a `void *` `self->slots` change neither.
-- BssSppcrd_WT_CB_Reject (081c2cb4, C in out/wip/pss2): 84 halfwords. The original keeps 0 in r10 from the prologue
+- BssSppcrd_WT_CB_Reject (081c2cb4, C in out/wip/pss-wtcb): 72 halfwords with `zero` pinned to r10 at the
+  top (BssHfp_WT_CB_Reject's fix; 84 without). The original keeps 0 in r10 from the prologue
   (a threaded `fail`), reloads it after io_write and reuses `inst + 124` (adjusted by -60) for the resp at 0x78,
   where ours recomputes `inst + 64`. With `fail` or without it, and with a `zero` local, tried.
 - BssGap_CallRadioStatusGetCB (081b0bf4, C in out/wip/pss2): 108 halfwords, the original copies `g` into r8 and r11
@@ -1241,12 +1243,6 @@ noted. Halfword and line counts are the size of the difference.
 - BssGap_BDMHCIEventCB (081b4d6c, C in out/wip/pss2): 66 halfwords, our error sibcall is cross-jumped into the
   `Resp(DEFAULT)` sibcall tail of case 2, where the original keeps three separate sibcall epilogues. An unsigned
   event type fixed the `cmp/hi`. Early returns, an if/else chain and a `void` error function tried.
-- BssHfp_WT_CB_Reject (081b6b14, C in out/wip/pss2): 64 halfwords, only r10/r11 swapped: the original gives the
-  `zero` local r10 and the `inst + 64` base r11, and reloads `mov #0,r10` in the io_write-failed branch. A `zero`
-  local (without one the shape is far off), a separate zero for the second branch, other `zero` placements and a
-  `fail` flag tried. In global's priorities the base (6 refs over 45 insns) beats `zero` (12 over 186); `zero`
-  declared in the `io == 0` branch is short-lived but takes the tested `r0` there (24 halfwords), and a branch-two
-  `z` with or without a `"+r"` asm is CSE'd away or reshapes more.
 - rawlp_Init (080aeae8, C in out/wip/pss2): 17 halfwords, the original copies `h` to r2 before the NULL test and
   stores `self` through that copy, computing the `name` address in r3. A `p = h` local in every placement, a `void *`
   parameter, `strcpy(h->name, "")`, `memset` and other store orders tried.
@@ -1379,19 +1375,6 @@ noted. Halfword and line counts are the size of the difference.
 - sDataAccess_SetEventDestinationCallback (080675fc, C in out/wip/pss-low5): 170 halfwords from a register swap:
   the original gives `ret` r10 and the event name r11, ours the reverse (and ours if-converts the event choice).
   A ternary, an inner-scope or earlier-declared `ev` and a `void *` parameter alias tried.
-- BssBths_WT_CB_Read (081c42b8, C in out/wip/pss-high5, 13 halfwords): `inst = 0` declared first and assigned
-  after the zero stores gives `fail` r12 and `inst` r13; left is the `inst + 0xbc` base against `buf` (r10/r11
-  swapped). Their priorities are 3*8/126 and 2*7/71 refs per insn in the `.lreg` dump, so one more base reference or
-  one less `buf` reference would flip them; `buf = 0` after the frees, one shared free, the `fail = 1` order in the
-  arms and declaration orders tried. BssHfp_WT_CB_Read (081b6f7c) and BssSppcrd_WT_CB_Read (081c3160) are the same
-  code with other offsets. Testing a temporary (`(t = calloc(len, 1)) == 0`, then `buf = t;` first in the else,
-  out/wip/pss-high6) flips the two registers, but sched2 then moves the `buf` copy into the encode call's delay slot
-  where the original has it in the `bf.s` slot after the test. With the copy before the test (comma forms,
-  `buf = t = ...`, `char *buf = 0`) CSE makes `buf` canonical again and the swap returns. `-Os` makes `REG_FREQ`
-  constant, so branch-prediction hints (`!buf`, a non-pointer `buf`, `__builtin_expect`) change nothing. The
-  conditional-expression SendGCFResp that matched BssIrmc_WT_CB_Read (draft in out/wip/pss-wtcb) leaves `buf` at
-  7 refs over 73 insns against the base's 8 over 126, one insn short of flipping; moving `fail = 1` before the
-  encode-fail free reshapes the function.
 - SermuxLink_RecvCtrl (0815df0c, C in out/wip/pss-high6, 76 halfwords): the control-frame handler (`type` 0x63, 0x0f
   and 0xef switch, a `switch (ctrl)` for 0x2f/0x43 inside 0x63). Same instructions; cross-jumping keeps the first
   `SermuxLink_SetState` sibcall (after `Sermux_SendVersion`) and redirects case 0x0f's into it, where the original
@@ -1645,6 +1628,3 @@ noted. Halfword and line counts are the size of the difference.
   pointer `d` swap r8/r9 (declaration orders tried), so the state > 13 `ItemFree` tail is not shared; the
   `d->flags &= ~0x40` store comes before the `userLen`/`userSent` loads (all 30 single moves of the six statements,
   a bitfield flag, `int` return of `ItemFree`, `switch`/`!= 4` forms of the timer test tried).
-- BssPbap_WT_CB_Read (081bd390, not started): BssPbftp_WT_CB_Read's shape (conditional-expression SendGCFResp,
-  `unsigned long rxLen`), but it tests three pull responses (0x180, 0x1bc, 0x1f8) and resumes each, with the read
-  fields at other offsets.
