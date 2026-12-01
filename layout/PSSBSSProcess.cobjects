@@ -2831,6 +2831,7 @@
 081726ec src/PSSBSSProcess/Hfp10_UrcChld.c
 08172708 src/PSSBSSProcess/Hfp10_UrcCiev.c
 08172724 src/PSSBSSProcess/Hfp10_UrcCind.c
+08172740 src/PSSBSSProcess/Hfp10_UrcClip.c
 08172894 src/PSSBSSProcess/Hfp10_UrcCops.c
 081728e0 src/PSSBSSProcess/Hfp10_UrcCpbr.c
 081729c8 src/PSSBSSProcess/Hfp10_UrcCpbs.c
@@ -3914,6 +3915,7 @@
 081a6a84 src/PSSBSSProcess/GPhoneSms_Init.c
 081a6b18 src/PSSBSSProcess/GPhoneSms_DeInit.c
 081a6b44 src/PSSBSSProcess/GPhoneSms_GetCenter.c
+081a6c08 src/PSSBSSProcess/GPhoneSms_SetCenter.c
 081a6d44 src/PSSBSSProcess/GPhoneSms_GetStorageProp.c
 081a6de4 src/PSSBSSProcess/GPhoneSms_Complete.c
 081a6e04 src/PSSBSSProcess/GPhoneSms_ParseList.c
