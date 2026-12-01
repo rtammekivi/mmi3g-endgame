@@ -1038,6 +1038,7 @@
 080ae710 src/PSSBSSProcess/dproto_Write.c
 080ae818 src/PSSBSSProcess/dproto_Poll.c
 080ae9e4 src/PSSBSSProcess/dproto_Event.c
+080aeaa4 src/PSSBSSProcess/rawlp_GetOps.c
 080aeae8 src/PSSBSSProcess/rawlp_Init.c
 080aeb12 src/PSSBSSProcess/rawlp_Deinit.c
 080aeb34 src/PSSBSSProcess/rawlp_Open.c
