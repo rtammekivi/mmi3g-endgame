@@ -42,9 +42,10 @@ int mdev_update_rate(struct mdev *d)
                 rate = 1000;
             } else if (d->st.trick & 1) {
                 flags |= 8;
-                if (d->st.trick & 4)
+                if (d->st.trick & 4) {
                     rate = d->st.speed * 1000;
-                else {
+                    __asm__ ("" : "+r" (rate));
+                } else {
                     rate = 2000;
                     goto fast;
                 }
