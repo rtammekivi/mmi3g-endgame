@@ -3673,6 +3673,7 @@
 0819af84 src/PSSBSSProcess/Iphone_UrcChld.c
 0819afa0 src/PSSBSSProcess/Iphone_UrcCiev.c
 0819afbc src/PSSBSSProcess/Iphone_UrcCind.c
+0819afd8 src/PSSBSSProcess/Iphone_UrcClip.c
 0819b0b0 src/PSSBSSProcess/Iphone_UrcCops.c
 0819b0fc src/PSSBSSProcess/Iphone_UrcCpbr.c
 0819b15c src/PSSBSSProcess/Iphone_UrcCpbs.c
@@ -3900,6 +3901,7 @@
 081a6b44 src/PSSBSSProcess/GPhoneSms_GetCenter.c
 081a6d44 src/PSSBSSProcess/GPhoneSms_GetStorageProp.c
 081a6de4 src/PSSBSSProcess/GPhoneSms_Complete.c
+081a6e04 src/PSSBSSProcess/GPhoneSms_ParseList.c
 081a7058 src/PSSBSSProcess/GPhoneSms_ParseCmgs.c
 081a70c0 src/PSSBSSProcess/GPhoneSms_ParseCmgw.c
 081a7128 src/PSSBSSProcess/GPhoneSms_ParseCmss.c
@@ -5312,6 +5314,7 @@
 0820a38c src/PSSBSSProcess/avrcp_copyText.c
 0820a3f4 src/PSSBSSProcess/avrcp_connAvctpEvent.c
 0820b744 src/PSSBSSProcess/btport_init.c
+0820b774 src/PSSBSSProcess/btport_create.c
 0820b7e8 src/PSSBSSProcess/btport_destroy.c
 0820b894 src/PSSBSSProcess/btport_isOpen.c
 0820b8b4 src/PSSBSSProcess/btport_listen.c

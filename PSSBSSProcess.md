@@ -787,9 +787,11 @@ noted. Halfword and line counts are the size of the difference.
   the copies (the first branches into the second after its stack stores), ours keeps two.
 - Hfp15_InitSeqDone (0818b5c4, C in out/wip): the `type == 1` call's `add #-8,r15` placement, same as
   SieHfp_InitSeqDone and SieHfp_UrcCpin.
-- Mot_Poll (08190c10, C in out/wip): 1 halfword: the first loop's `i` is loaded from flag's frame slot
-  (`mov.l @(12,r14),r8`), ours `mov #0,r8`. Declaration order is from a 720-way permutation; `for (i = flag`, `flag = 0`
-  placements and the parameter copy don't fix it.
+- Mot_Poll (08190c10, C in out/wip/pss-high-r3, rewritten): 1 halfword: the first loop's `i` is loaded from
+  `held`'s frame slot (`mov.l @(12,r14),r8`), ours `mov #0,r8`. The rest needs `int service = 0;` with `lines =
+  (void *)service; held = service; active = 0;` before GPhoneSrv_GetLines. `for (i = held`, `for (i = active`, an
+  `i = held` before the `if` (6), any early `i` assignment (183), `"+r"`/`"+m"` on `held` or `i` at every line and
+  one occupy/asm-use block (r1-r3, r8, r12, r13) after each statement don't fix it.
 - MotHfp15_UrcClcc (081949c8, C in out/wip): 10 halfwords, r8/r9 swapped for `&type`/`&id` from +0x2ae. A pointer
   for the second buffer and `if ((pnumber == 0) <= 0)` fixed the rest; 720 declaration orders don't fix the swap.
 - MotHfp15_Poll (08193400, 1.5 KB): not attempted.
@@ -797,8 +799,6 @@ noted. Halfword and line counts are the size of the difference.
   `h->pollCpas = 1` store in the original, before it in ours, in three branches. Statement orders, flag types,
   volatile and the parameter copy don't fix it; `unsigned active`, `(state != 0) & !busy` and statement-form
   `calls = 0; lines = 0;` got the rest.
-- Iphone_UrcClip (0819afd8, C in out/wip): the original stores `clip = 0` from its own `mov #0,r1` before the charset
-  load; ours shares one zero (r2) with the call arguments, like Hfp10_UrcClip. Switch and a `g = h` copy don't fix it.
 - MD5Transform (08231760, C in out/wip): Colin Plumb's MD5 (byteReverse/Init/Update/Final match), same size and
   instructions but other registers and spill slots; the original keeps `-21` in r7 from the top and c/d in r11/r12.
   `register` or not, declaration order, MD5STEP operand order and an RFC-style ROTATE_LEFT don't move it.
@@ -826,8 +826,6 @@ noted. Halfword and line counts are the size of the difference.
 - btser_listen (0820c1ec): the original reads the server channel byte through the first `&btser_flag` register before
   loading the registration's address and reloads the address for the SDP channel byte; ours keeps `&btser_flag` in r10
   across the calls. All 24 orders of the registration stores leave it there.
-- btport_create (0820b774): the original stores 0x18/0x1c right after 0x10/0x14 (all through r0) before loading 0xe4;
-  every order of the field stores (720 tried, writes through `*pp`) puts them elsewhere.
 - OPPCLIENT_callConnectCb (081c7194): ours spills `ret` (frame 72, not 68); the original keeps `ret` in r13 and
   spills `value` and `sent` at 60/64. Separate `else if`s and an `||` condition don't change it.
 - callOppCloseCb (081c5840): ours cross-jumps the append-failure SendError tail into the `inst == 0` reset-failed
@@ -846,15 +844,15 @@ noted. Halfword and line counts are the size of the difference.
   request field so the `arg` load stays behind the `idx` store). Left: the `req->arg` load is scheduled before the
   frame setup, and the original keeps `c + 88` in r9 for the sprintf argument; a `cmd` pointer local gets r9 but drops
   the `mov r8,r5` in the mode-1 `bf.s` slot (90).
-- GPhoneSms_SetCenter (081a6c08, C in out/wip): the original keeps the zero for `s->err` in r10 from the prologue
-  and loads `req->buf.buf` before the `num` initialiser; ours reuses the GPhoneJob_GetState result. Its `num[81]
-  = ""` initialiser is the unit's `.rodata` at 0835ab94 (81 bytes).
-- GPhoneSms_ParseList (081a6e04, C in out/wip): CSE reuses the folded `code != 57 && code != 55` value (known
-  zero) for `e->alpha[0] = 0`, keeping it in r11 and shifting `line`/`s` to r12/r13; the original stores a fresh
-  0 and tests with `tst r1,r2`. The `idx * 128` stride is `mulu.w`, which needs an `unsigned short` size local.
-- GPhoneSms_ParseRead (081a6f0c, C in out/wip): the original adds the `length` offset 124 from a `mov.w`
-  constant (also in GPhoneSms_ParseList); ours uses `add #124`, and everything after it shifts. An `unsigned short`
-  offset local is folded back to the immediate. With a `struct GPhoneBuf *b = &r->buf` base the code before it matches.
+- GPhoneSms_SetCenter (081a6c08, C in out/wip/pss-high-r3): 40 halfwords. Declaring `c = req->buf.buf` first, then
+  `rc = 0`, `num[81] = ""` and `__asm__ ("" : "+r" (rc));` gives the prologue zero in r10 and the early `c` load.
+  Left: the original puts the conversion-failure dispatch (`..., 4, 0`) inline after the default-mode test, sharing
+  the final GPhoneSrv_Dispatch call, and jumps from the mode-1 path to the shared `tst r0,r0`; an `rc` result with
+  an early return or an `if (rc) ... else if (Start)` tail is 92-94 off. The `num[81] = ""` initialiser is the
+  unit's `.rodata` at 0835ab94 (81 bytes).
+- GPhoneSms_ParseRead (081a6f0c, C in out/wip/pss-high-r3): 46 halfwords, only `b` and the GPhoneParse_UInt
+  address swapped (r10/r12). The entry is 0x128 bytes with `length` at 0x124 (the `mov.w` offset), and the second
+  branch tests `GPhoneParse_UInt(...) != 0` first with `ok = 1` in the else.
 - GPhoneSms_DeleteStep (081a75a8, C in out/wip): the original keeps a zero in r11 from the prologue for `s->f2b4 = 0`
   and spills `status` to the frame; ours merges the zero into `status` (known zero there) and keeps it in r11. The
   same class as GPhoneCpin_Start; a zero local doesn't help.
