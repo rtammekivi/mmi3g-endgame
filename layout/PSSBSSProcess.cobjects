@@ -3504,6 +3504,7 @@
 08190a20 src/PSSBSSProcess/Mot_InitSeqDone.c
 08190b60 src/PSSBSSProcess/Mot_SlcDone.c
 08190bcc src/PSSBSSProcess/Mot_AtReqDone.c
+08190c10 src/PSSBSSProcess/Mot_Poll.c
 08190dc0 src/PSSBSSProcess/Mot_GetPollDelay.c
 08190e9c src/PSSBSSProcess/Mot_CallReqDone.c
 08190f90 src/PSSBSSProcess/Mot_AbortReq.c

@@ -743,12 +743,6 @@ noted. Halfword and line counts are the size of the difference.
   the copies (the first branches into the second after its stack stores), ours keeps two.
 - Hfp15_InitSeqDone (0818b5c4, C in out/wip): the `type == 1` call's `add #-8,r15` placement, same as
   SieHfp_InitSeqDone and SieHfp_UrcCpin.
-- Mot_Poll (08190c10, C in out/wip/pss-high-r4): 1 halfword: the first loop's `i` is loaded from
-  `held`'s frame slot (`mov.l @(12,r14),r8`), ours `mov #0,r8`. The rest needs `int service = 0;` with `lines =
-  (void *)service; held = service; active = 0;` before GPhoneSrv_GetLines. `for (i = held`, `for (i = active`, an
-  `i = held` before the `if` (6), any early `i` assignment (183), `"+r"`/`"+m"` on `held` or `i` at every line and
-  one occupy/asm-use block (r1-r3, r8, r12, r13) after each statement don't fix it, nor do do-while loops, `(void)&held`,
-  a volatile `held`, an `"m"` asm operand or a ret/call/held struct (179).
 - MotHfp15_UrcClcc (081949c8, draft lost): 10 halfwords, r8/r9 swapped for `&type`/`&id` from +0x2ae. A pointer
   for the second buffer and `if ((pnumber == 0) <= 0)` fixed the rest; 720 declaration orders don't fix the swap.
 - MotHfp15_Poll (08193400, 1.5 KB): not attempted.
