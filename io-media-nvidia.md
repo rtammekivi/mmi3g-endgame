@@ -1272,6 +1272,16 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   r4, and the cold `a != 0` path's sub-block load is not crossjumped into the hot one (the original ends it with
   `bra` to the shared `extu.b`). No `s` local, a `const` or pinned `s`/`c`, extra uses and `__builtin_expect` don't
   move it.
+  `park/nv_h264_nbr_b.cc` has the twin (top neighbour, `a` unsigned for the `shlr2`): the flow and size match, but
+  the original moves `c` to r8 and `y` to r4 at entry where ours keeps `c` in r4 and `y` in r9, so every register
+  after differs. `const int x` (142 of 151 lines left), `*const` parameters and locals, index operand orders and the
+  single `-fno-*` flags don't move `c`.
+- Parked `park/nv_h264_decode_c_mbpos.cc` (`FUN_081e7bc0`) and its three-plane twin `park/nv_h264_decode_c_mbpos3.cc`
+  (`FUN_081e79e0`): macroblock address to pixel position and plane pointers. The `/ 16` of the width is a
+  `__sdivsi3_i4` call, so the divisor came through an inline function's parameter (`gp_div(d->width, 16)`). Left:
+  the original reads `d->width`, the luma pointer and the stride with the full offset in r0 (`@(r0,rN)`) in the
+  non-field paths and with `add` anchors in the field path, and keeps `mb` in r8 (ours: a scratch register, the
+  division call clobbers none) without saving `field`. A plane sub-struct pointer gives `@(r0,rN)` off the wrong base.
 
 ## SPU colour conversion and fills (0x81f1040 on)
 
@@ -1623,6 +1633,22 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   result directly instead of assigning it put `r` in r8.
 - Parked in `park/`: `nv_net_read.cc` (0x8248040: connect address kept in r10, five saved registers). The message
   round-trips with inline request vtable stores (0x82c202c) are left in asm.
+- `nv_conn_flush.cc` (0x82476c0): the network file's Flush round-trip with a stack `CNvNetFileFlushCommand` (inline
+  ctor/dtor around the basic command's C2/D2) and `CNvNetFileResponse`; the failing `hf_conn_call` test is
+  `__builtin_expect(e < 0, 1)`, which keeps the failure path inline and the success path out of line.
+- `nv_conn_pos.cc` (GetPosition 0x8247bc0, GetSize 0x8247e00): one `bool f` assigned from both the connect and
+  the call result, `-fno-strict-aliasing` (the `m_result` load stays behind the `*out` stores) and `*const out`.
+  `nv_conn_seek.cc` (0x82478c0) moves the read cache at +32 by the distance and only sends a seek when that fails
+  (`Reset()` is `throw()`: no call-site store); whence 1 is from the end, the default from the current position.
+  `nv_conn_file_close.cc` (0x8249ca0) is Close the same way (early returns under `__builtin_expect`), with the
+  file cache's thread-name getter 0x8249ea0 that sits behind it.
+  `nv_conn_version.cc` (0x8248a20, version handshake): the request's `m_version` sits in an anonymous union, or
+  the `0x200` load is scheduled after the `Serialize` address; the trace print, `_Znaj` and `atexit` are nothrow.
+- Parked `park/nv_conn_write.cc` (Write 0x82484a0, reconnect and resend on a failed send): size, flow, frame and the
+  `shld` flag tests match (one `bool f` for every result, the `m_size` in an anonymous union, strict aliasing, the
+  device's send at vtable slot 27). Left from the reconnect-failure cleanup on: register renames (the `D1` address
+  in r14 where ours has r6). `__builtin_expect` on the resend test is closest; a shared `fail:` label for the two
+  close-and-invalidate paths and expects on the other tests are worse.
 
 ## Refcounted virtual-base class and its vectors (0x8242000 on)
 
@@ -1796,10 +1822,9 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   calls are direct (`__asm__` names). The objects keep the vtables in asm with a dummy `key()` declared first in
   each class: a derived class's new virtuals go after the inherited slots, so the layout stays.
 - `nv_netfile_cmd.cc` covers 0x8283c20..0x8284ec0, `nv_netfile_cmd_dtor.cc` its linkonce tail (Close, Flush and
-  `INvNetFilePacket` D1/D0). Left in asm: `CNvNetFileOpenCommand` (0x8283320..0x8283c20, string member)
-  except its D1/D0 (`nv_netfile_open_dtor.cc`, 0x8283760).
-- Parked `park/nv_netfile_open_ctor.cc` (`CNvNetFileOpenCommand` C2/C1/D2/D1/D0, 0x8283320..0x8283a60, would
-  replace `nv_netfile_open_dtor.cc`): the destructor is out of line (D2 at 0x82835e0), the serializer vptr literal
+  `INvNetFilePacket` D1/D0). `CNvNetFileOpenCommand`'s out-of-line D2/D1/D0 (0x82835e0..0x8283a60) are
+  `nv_netfile_open_dtor.cc`; its C2/C1 (0x8283320..0x82835e0) are left in asm.
+- Parked `park/nv_netfile_open_ctor.cc` (`CNvNetFileOpenCommand` C2/C1, 0x8283320): the serializer vptr literal
   is `_ZTV19CNvBinarySerializer + 12`. Left in both constructors: the original loads `this` before `&m_path` after
   the empty-rep unlock, ours the other way round. `m_create` as mem-initializer (also `const`), `m_path()`, a
   `const` path and `-fno-*` flags don't help.
