@@ -4864,6 +4864,16 @@ and its choices say what the source was.
   `if (__builtin_expect(NV_SUCCEEDED(hr), 0)) { ... }` keeps one cleanup path with the success arm out of line, and
   the inline `NV_SUCCEEDED` gives `not; cmp/pz` where `hr >= 0` gives `cmp/pz`. A smart-pointer destructor whose
   release block falls through is `if (T *p = m_pT) { m_pT = 0; p->Release(); }` (`park/nv_error_log.cc`).
+- When one copy of an inline differs from its twins in one scheduled constant (the `_Znaj` address load before the
+  `0x2000` that is both the size store and the argument), give that call site its own copy of the inline with the
+  constant in a local behind `__asm__ ("" : "+r" (n))` (`dsp_boot_deinit.cc`).
+- `register T x __asm__ ("rN")` alone does not survive `-frename-registers`: regrename moves the chain like any
+  other. Adding `__asm__ ("" : "+r" (x))` pins it, but the asm also reorders the neighbouring constants.
+- An `__asm__ ("" : : "r" (x))` input after the store lifts a loop counter's global-allocation priority (the
+  counter and the clamped value swap registers back), at the cost of a scheduling barrier
+  (`park/nv_pred_chroma_plane.cc`).
+- At GCC 2.95 `-O1` an arm cross-jumped into a sibling's `mul.l; sts macl` tail stays whole with an
+  `__asm__ ("" : "+r" (v))` on its result (`mediafs_dev_rate.c`).
 
 ## 9. Changing a function in a binary that is still partly asm
 

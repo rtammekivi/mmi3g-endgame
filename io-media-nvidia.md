@@ -232,7 +232,8 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   `"+r"` asm sticks but moves the `mov #3` after `mov #1`).
 - `FUN_0809ae40` (NEDL output create, `src/io-media-nvidia/park/nedl_output_create.c`): one instruction, `&self->out`
   from the self copy in r3 (`add r3,r7`) where ours uses r4. Declaration/assignment order, an inline accessor, a
-  second self pointer, a result local and `!x` don't help.
+  second self pointer, a result local, `!x`, `*const self`, a
+  `"+r"` asm on `o`, a pinned r3 copy, a byte-offset cast, `self->out.width` and an `nvma` pointer don't help.
 - `FUN_0809cb60`-`FUN_0809ce60` (NvRender capture interface, `src/io-media-nvidia/park/nv_capture.cc`): `cb60`
   hoists the `@(44,r0)` vtable load above the md stores (4 lines); `cbc0` should build `s = p + 4` in r5 before the
   first `force` test, one block differs; `cc60` keeps 0 in r13 and 1 in r11 across `nv_stop_all`, ours
@@ -300,7 +301,8 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   `exts.b`); `b00` is normalized-identical with valid/pts and len/pos swapped. A stack `char` local comes from taking
   its address (`(void)&id` or an inline taking `const char &`); the tables are `pes_sub_ids=0x082ad4ac` and
   `pes_sub_skips=0x082ad4b0`. Char signedness, mask forms, loop and valid forms don't help; an `int c` drops the
-  `exts.b` but masks with `0xf8` instead of `-8` (20 lines), `c &= ~7` / `(char)0xf8` forms stay at 6-12.
+  `exts.b` but masks with `0xf8` instead of `-8` (20 lines), `c &= ~7` / `(char)0xf8` forms stay at 6-12;
+  the assignment chain orders (`id = c = c & 0xf8`, `c &= 0xf8; id = c`, `id &= 0xf8; c = id`) don't move it.
 - `FUN_080dd780` (video stop and restart, `src/io-media-nvidia/park/nv_video_restart.cc`): `-fno-regmove` fixes
   this/priv in r9/r8; left are the result held in r1 (`mov r0,r1`/`mov r1,r0`) and the priv base built as `mov.w
   ...,r8; add r4,r8` (ours `mov r4,r8; add r0,r8`). `int r = 0` forms, declaration order, inlining, NV_FAILED and
@@ -400,7 +402,8 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   `src/io-media-nvidia/park/nv_cdda_src_ainfo.cc`): with the stores in the order type, x56, bits, ch, freq, rate
   (constant) the pool order is right; 4 lines left: the original keeps 1411200 in r6 and the x56 zero in r0, ours
   the other way round. All 120 orders of the six stores, the rate as constant or product, a shared zero local
-  returned, a pointer-typed x56 and the flags read first or last don't help.
+  returned, a pointer-typed x56 the flags read first or last, and a hidden zero or
+  1411200 behind `"+r"` asm (also pinned to r0) don't help.
   `nv_cdda_src_read.cc` (`FUN_080f4240`, `CDemuxCdda` slot 18, the demux-table entry for type 4): the skip, step,
   count and mult words sit in an anonymous union (alias set 0), which keeps the `skip = 0` store ahead of the
   stack loads of `pos`; the queue failure and the read failure are `__builtin_expect(..., 1)`, the clamp is
@@ -633,9 +636,6 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   with its lock at 0x394). `FUN_080c10e0` (Alloc, `park/nv_tab_alloc.cc`): 18 lines, the found block's registers
   (`mov #1` in r4 for r2, the `strlen` address loaded after it, `out` in r1); `int`/`unsigned` counters and out
   types, a slot reference, `continue` and a break-then-test loop don't help.
-- `FUN_080b0660` (DSP usage add, `park/dsp_usage_add.cc`): 2 lines, the original loads `used` before the size
-  table entry. Compound, split and reversed sums, `int`/`unsigned` fields, table and index types and a hoisted table
-  pointer don't help.
 - `FUN_0817ada0` (`CNvAudioNVTI` slot 5, `park/nvti_audio_setup.cc`): the call passes its last stack parameter in
   r7 and the other two on the stack (`Setup(a, b, e, c, d)`); left are renames from the `k` copy on (r3/r1 swapped,
   then the stack-argument base in r0). Its siblings match with the real `std::map<unsigned, void *>` and a
