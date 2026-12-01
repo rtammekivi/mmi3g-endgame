@@ -3571,6 +3571,10 @@ where `add #imm` would fit is past 127: `! 104` is a 0x104-byte frame, `! 88` is
   __asm__ ("" : "+r" (i)); i->f4 = o->ch.f4; i->f0 = o->ch.fa; }` (obex_notify).
 - An `extu.b` of an `unsigned char` parameter that is only stored as a byte, which the original keeps and ours
   drops: an empty `__asm__ volatile ("" : : "r" (op))` after the store needs the extended value (obex_chSendFinal).
+- A switch result built in a scratch register and copied to both a callee-saved register and the call argument
+  (`mov r3,r8; mov r3,r5`, ours `mov r8,r5`) is a result variable plus a copy for the later tests (`reason = r;
+  SetParam5(srv, r);`) with an empty asm use of `r` after the call: cse2 keeps an argument on the variable whose last
+  use comes later (AC75_UrcCeer).
 
 ### QNX GCC 2.95 `-O1` (QNX MME code: mme-becker, iofs-pfs)
 
