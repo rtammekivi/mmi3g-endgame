@@ -79,6 +79,7 @@ uint64_t qdb_last_insert_rowid(void *hdl, void *res);
 int getBrowserPluginIndex(struct mmpl_db *db, int stype, uint64_t msid);
 int browse_getminbid(struct mmpl_db *db, uint64_t msid, uint64_t *bid);
 int browse_list(struct browse_handle *b, uint64_t bid);
+int browse_getbid(struct mmpl_db *db, uint64_t msid, const char *name, uint64_t parent, uint64_t *bid);
 int browse_getpath(struct mmpl_db *db, uint64_t bid, char *path, int size);
 int browse_cancel(struct browse_session *s, int lock)
 {
@@ -321,4 +322,97 @@ int browse_list(struct browse_handle *b, uint64_t bid)
         b->s.busy = 0;
     pthread_mutex_unlock(&b->s.mutex);
     return rc != 0 ? -1 : 1;
+}
+
+const char s_root[] __asm__("s_08205934") = "/";
+const char s_browse_path[] __asm__("s_08205938") = "browse_path";
+const char s_no_root_bid[] __asm__("s_08205944") = "Could not find the bid for msid=%lld, parent=0, name=/";
+const char s_select_fullpath[] __asm__("s_0820597c") = "SELECT mountpath || '%q' AS fullpath FROM mediastores  WHERE msid=%lld;";
+const char s_error_executing[] __asm__("s_082059c4") = "error executing";
+const char s_error_getting_result[] __asm__("s_082059d4") = "error getting result";
+
+int browse_path(struct browse_handle *b, uint64_t msid, char *path, uint64_t parent, uint64_t *bidout)
+{
+    struct stat64 st;
+    uint64_t bid;
+    char *save;
+    uint64_t newbid;
+    void *res = NULL;
+    char *tok;
+    int rc;
+    const char *sep = s_root;
+
+    if (*path != '/') {
+        errno = ENOTSUP;
+        return -1;
+    }
+    if (parent == 0) {
+        rc = browse_getbid(&b->s.db, msid, s_root, parent, &bid);
+        if (rc == -1) {
+            MME_LOG(2, s_browse_path, 462, 0, s_no_root_bid, msid);
+            goto out;
+        }
+    }
+    if (parent == 0 && strncmp(path, s_root, 1) != 0) {
+        *bidout = bid;
+        goto list;
+    }
+    if (qdb_statement(b->s.db.hdl, s_select_fullpath, path, msid) == -1) {
+        MME_LOG(2, s_browse_path, 480, 0, s_error_executing);
+        return -1;
+    }
+    res = qdb_getresult(b->s.db.hdl);
+    if (res == NULL) {
+        MME_LOG(2, s_browse_path, 485, 0, s_error_getting_result);
+        return -1;
+    }
+    if (qdb_rows(res) <= 0) {
+        MME_LOG(2, s_browse_path, 489, 0, s_error_getting_result);
+        qdb_freeresult(res);
+        return -1;
+    }
+    rc = stat64(qdb_cell(res, 0, 0), &st);
+    qdb_freeresult(res);
+    res = NULL;
+    if (rc == -1) {
+        errno = ENOENT;
+        goto out;
+    }
+    if (!S_ISDIR(st.st_mode)) {
+        errno = EINVAL;
+        goto out;
+    }
+    rc = browse_getbid(&b->s.db, msid, s_root, 0, &bid);
+    if (rc == -1) {
+        MME_LOG(2, s_browse_path, 513, 0, "Could not find the bid for msid=%lld, parent=%d, name=%s", msid, 0, s_root);
+        goto out;
+    }
+    for (tok = strtok_r(path, sep, &save); tok != NULL; tok = strtok_r(NULL, s_root, &save)) {
+        rc = browse_getbid(&b->s.db, msid, tok, bid, &newbid);
+        if (rc == 1) {
+            bid = newbid;
+        } else if (rc == 0) {
+            rc = qdb_statement(b->s.db.hdl, "INSERT INTO browse(msid, parent, btype, filesysname)  VALUES(%lld, %lld, %d, '%q');", msid, bid, 1, tok);
+            bid = qdb_last_insert_rowid(b->s.db.hdl, NULL);
+            if (rc == -1 || bid == 0) {
+                MME_LOG(2, s_browse_path, 532, 0, "Could not insert new browse entry %s", tok);
+                goto out;
+            }
+        } else {
+            MME_LOG(2, s_browse_path, 538, 0, "Could not find the bid for msid=%lld, parentid=%lld, name=%s", msid, bid, tok);
+            goto out;
+        }
+    }
+    *bidout = bid;
+list:
+    rc = browse_list(b, bid);
+out:
+    do {
+        do {
+            __asm__("" : : "r"(rc));
+        } while (0);
+    } while (0);
+    if (res)
+        qdb_freeresult(res);
+    return rc;
 }

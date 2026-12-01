@@ -73,7 +73,7 @@ extern pthread_mutex_t sessions_mutex;
 extern const char explore_str_mutex[];
 extern const char explore_str_end_error[];
 
-struct msx *msx_find(const char *path) __asm__("FUN_08184960");
+struct msx *msx_find(const char *path);
 struct explore_session *explore_session_add(int client, uint64_t msid, const char *path, int hdl, struct msx *msx) __asm__("FUN_08184aa0");
 struct explore_session *explore_session_find(struct explore_session *s) __asm__("FUN_08184ce0");
 int explore_start(int client, void *db, void *ctp, struct explore_msg *msg, int msglen, void *reply) __asm__("FUN_08184e80");

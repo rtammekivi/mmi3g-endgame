@@ -7,8 +7,53 @@ struct smlc_cb {
     unsigned char mode;
     char pad0a[0x0c - 0x0a];
     void (*notify)(void *ev);
-    char pad10[0x12 - 0x10];
+    unsigned short maxSize;
     unsigned short maxMsg;
+    unsigned int maxObj;
+};
+
+struct smlc_metInf {
+    char pad00[0x0c];
+    void *type;
+    char pad10[0x2c - 0x10];
+    char *nextNonce;
+    unsigned short nonceLen;
+    char pad32[0x3c - 0x32];
+    char *format;
+};
+
+struct smlc_sess {
+    struct smlc_sess *next;
+    unsigned char type;
+    char pad05[0x0c - 0x05];
+    char *data;
+    unsigned short len;
+    char pad12[0x1c - 0x12];
+    struct smlc_metInf *meta;
+    struct smlc_uri *src;
+    struct smlc_uri *tgt;
+    char pad28[42 - 0x28];
+    unsigned short status;
+};
+
+struct smlc_uri {
+    char pad00[8];
+    char *uri;
+};
+
+struct smlc_chal {
+    char *type;
+    char pad04[0x0c - 0x04];
+    char *buf;
+    char *out;
+    unsigned short outlen;
+    char *nonce;
+    unsigned short noncelen;
+};
+
+struct smlc_op {
+    char pad00[0x18];
+    struct smlc_chal *chal;
 };
 
 struct smlc_dev {
@@ -16,6 +61,12 @@ struct smlc_dev {
     unsigned char kind;
     char pad15[0x1c - 0x15];
     char *name;
+    char pad20[0x24 - 0x20];
+    struct smlc_metInf *chal;
+    struct smlc_sess *items;
+    char pad2c[0x30 - 0x2c];
+    struct smlc_sess *mapItems;
+    struct smlc_metInf *meta;
 };
 
 struct smlc_cfg {
@@ -45,6 +96,7 @@ struct smlc_cred {
     unsigned short outlen;
     char *nonce;
     unsigned short noncelen;
+    char *user;
 };
 
 struct smlc_ev {
@@ -52,9 +104,11 @@ struct smlc_ev {
     unsigned short arg;
     struct smlc_cb *cb;
     char *str;
-    char pad0c[0x14 - 0x0c];
+    void *cred;
+    void *rx;
     union {
         char *data;
+        unsigned short n;
     } u;
     unsigned short len;
     char pad1a[72 - 0x1a];
@@ -69,9 +123,14 @@ struct smlc_msg {
     char *data;
 };
 
-struct smlc_sess {
-    char pad00[42];
-    unsigned short status;
+struct smlc_hdrEv {
+    char pad00[8];
+    char *locUri;
+    char *sessId;
+    char *respUri;
+    char *srcName;
+    char *verDTD;
+    char *verProto;
 };
 
 struct smlc_auth {
@@ -90,17 +149,20 @@ struct smlc {
     char pad00e;
     unsigned char seq;
     unsigned short timeout;
-    char pad012[0x18 - 0x12];
+    char sessId[0x18 - 0x12];
     unsigned char resp;
     char pad019;
     unsigned short msgId;
     unsigned short cmdId;
-    char pad01e[0x2c - 0x1e];
+    char pad01e[0x20 - 0x1e];
+    unsigned int used;
+    unsigned int max;
+    char pad028[0x2c - 0x28];
     unsigned short pending;
     char pad02e[0x30 - 0x2e];
     struct dl items;
     struct smlc_sess *sess;
-    char pad03c[0x40 - 0x3c];
+    struct smlc_metInf *meta;
     char wbx[0x17c - 0x40];
     struct smlc_cb *cb;
     struct smlc_cred *cred;
@@ -110,12 +172,18 @@ struct smlc {
     struct smlc_dev *dev;
     struct dl *next;
     void *pendingData;
-    char pad19c[0x1a0 - 0x19c];
+    void *pendItem;
     void *locUri;
-    char pad1a4[0x1a8 - 0x1a4];
+    unsigned short locUriLen;
+    char pad1a6[0x1a8 - 0x1a6];
     void *tgtUri;
-    char pad1ac[0x1b0 - 0x1ac];
-    struct smlc_ev ev;
+    unsigned short tgtUriLen;
+    char pad1ae[0x1b0 - 0x1ae];
+    union {
+        struct smlc_ev ev;
+        struct smlc_op op;
+        struct smlc_hdrEv hdrEv;
+    };
     struct smlc_msg msg;
     char buf[0x60c - 0x20c];
     char nonce[0x620 - 0x60c];
@@ -124,7 +192,8 @@ struct smlc {
     void (*onItem)(void);
     struct smlc_auth *auth;
     struct smlc_cfg *cfg;
-    char pad630[0x790 - 0x630];
+    char pad630[0x78c - 0x630];
+    void *mapItem;
     unsigned char cmd;
     unsigned char cmdDone;
     char pad792[0x794 - 0x792];
@@ -144,7 +213,9 @@ struct smlc {
     char pad818[0x820 - 0x818];
     const char *authNonce;
     void *user;
-    char pad828[0x8a8 - 0x828];
+    unsigned short userLen;
+    unsigned short userSent;
+    char pad82c[0x8a8 - 0x82c];
 };
 
 extern struct smlc smlc __asm__("d_083d4550");

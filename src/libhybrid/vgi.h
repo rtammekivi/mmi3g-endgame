@@ -1,0 +1,282 @@
+#ifndef VGI_H
+#define VGI_H
+
+#include "vg.h"
+
+#define VG_BAD_HANDLE_ERROR 0x1000
+#define VGI_QUEUE_TAG 0xdefa110cu
+#define VG_PATH_CAPABILITY_ERROR 0x1003
+
+typedef struct VGIFormat {
+    unsigned rBits : 4;
+    unsigned gBits : 4;
+    unsigned bBits : 4;
+    unsigned aBits : 4;
+    unsigned lBits : 4;
+    unsigned order : 3;
+    unsigned rgb : 1;
+    unsigned unk0_24 : 8;
+    unsigned rShift : 5;
+    unsigned gShift : 5;
+    unsigned bShift : 5;
+    unsigned aShift : 5;
+    unsigned lShift : 5;
+    unsigned unk4_25 : 5;
+    unsigned flags : 2;
+} VGIFormat;
+
+typedef struct VGIImageRef {
+    int refs;
+} VGIImageRef;
+
+typedef struct VGISurface {
+    int refs;
+    int unk04;
+    VGIImageRef *image;
+    int unk0c[25];
+    int bound;
+} VGISurface;
+
+
+typedef struct VGILevel {
+    char *data;
+    int stride;
+    int width;
+    int height;
+} VGILevel;
+
+typedef struct VGIImage {
+    int unk00;
+    int unk04;
+    void *unk08;
+    VGIFormat format;
+    int unk14;
+    int width;
+    int height;
+    int refs;
+    int stride;
+    int unk28;
+    int numLevels;
+    int unk30[2];
+    int ownsData;
+    int unk3c;
+    struct VGIImage *parent;
+    struct VGIImage *firstChild;
+    struct VGIImage *next;
+    VGILevel levels[12];
+    char *data;
+} VGIImage;
+
+typedef struct VGIObject {
+    int refs;
+    VGIImage *target;
+} VGIObject;
+
+typedef struct VGIPathCache {
+    int unk00[6];
+    void *unk18;
+} VGIPathCache;
+
+typedef struct VGIContext {
+    int unk000[209];
+    VGPaint fillPaint;
+    VGPaint strokePaint;
+    int unk34c;
+    struct VGIQueue *handles;
+    struct VGIObject *unk354;
+    void *unk358;
+    void *unk35c;
+    VGIImageRef *image;
+    void *fence;
+    void *unk368;
+    char unk36c[320];
+    void *unk4ac;
+    VGIPathCache pathCache;
+    void *unk4cc;
+} VGIContext;
+
+typedef struct VGIBinding {
+    int unk00;
+    void *refs[5];
+    VGISurface *draw;
+    VGISurface *read;
+    VGISurface *mask;
+    void *fence;
+} VGIBinding;
+
+typedef struct VGIState {
+    int unk000[22];
+    int unk058;
+    int unk05c;
+    void *unk060;
+    void *unk064;
+    int unk068[152];
+    void *unk2c8;
+    int unk2cc;
+    void *paintImage;
+    int unk2d4[10];
+    VGIBinding bind;
+} VGIState;
+
+typedef struct VGIQueue {
+    int unk0;
+    int head;
+    int tail;
+    VGIState states[64];
+    void *tables[3];
+    void *font;
+} VGIQueue;
+
+typedef struct VGIPath {
+    int unk00[7];
+    int caps;
+    int unk20;
+    int numSegments;
+} VGIPath;
+
+typedef struct VGIPaint {
+    int unk00;
+    int unk04;
+    void *unk08;
+    unsigned short color[4];
+    int unk14[9];
+    float r;
+    float g;
+    float b;
+    float a;
+    int unk48;
+    void *unk4c;
+    int unk50[6];
+    VGIObject *image;
+    void *unk6c;
+    int unk70;
+} VGIPaint;
+
+typedef struct VGIPaintRef {
+    int unk00;
+    VGIPaint *paint;
+    void *unk08;
+} VGIPaintRef;
+
+typedef struct VGIConfig {
+    int width;
+    int height;
+    int rBits;
+    int gBits;
+    int bBits;
+    int aBits;
+    int lBits;
+    int rShift;
+    int gShift;
+    int bShift;
+    int aShift;
+    char *data;
+    int stride;
+    char *maskData;
+    int maskStride;
+    int alphaFormat;
+    int colorSpace;
+    int unk44[4];
+    int bytesPerPixel;
+} VGIConfig;
+
+
+extern const signed char vgiConfigs[20][12] __asm__("d_00048d2c") __attribute__((visibility("hidden")));
+extern const VGIFormat vgiFormats[] __asm__("d_00048d24") __attribute__((visibility("hidden")));
+#define VGI_FORMAT_RGBA8888 0
+
+typedef struct VGIColor16 {
+    unsigned short c[4];
+} VGIColor16;
+
+extern VGIContext *vgiGetContext(int lock) __asm__("FUN_000247a0");
+extern void vgiLock(int lock) __asm__("FUN_00024688");
+extern void vgiUnlock(int lock) __asm__("FUN_00024714");
+extern void vgiSetError(VGIContext *ctx, int error) __asm__("FUN_0002521c");
+extern int vgiIsAligned(const void *p, int align) __asm__("FUN_00025236");
+extern int vgiIsPath(VGIContext *ctx, VGPath path) __asm__("FUN_0002b86c");
+extern int vgiIsPaint(VGIContext *ctx, VGPaint paint) __asm__("FUN_0002b8b0");
+extern VGIPath *vgiPathObject(VGPath path) __asm__("FUN_00031570");
+extern int vgiPathLength(VGIPath *p, void *cache, int start, int n, float *length) __asm__("FUN_00033f3c");
+extern int vgiPointAlongPath(VGIPath *p, void *cache, int start, int n, float distance, float *point,
+    float *tangent) __asm__("FUN_00033fd4");
+extern int vgiPathBounds(VGIPath *p, float *minX, float *minY, float *maxX, float *maxY) __asm__("FUN_00032918");
+extern void *vgiPaintCreate(void) __asm__("FUN_0002f2ac");
+extern void vgiPaintDestroy(void *p) __asm__("FUN_0002f2f8");
+extern VGPaint vgiRegisterPaint(VGIContext *ctx, void *p) __asm__("FUN_0002bc04");
+extern void vgiReleasePaint(VGIContext *ctx, VGPaint paint) __asm__("FUN_0002b954");
+extern void vgiClearPaints(VGIContext *ctx, int modes) __asm__("FUN_0002b984");
+extern void vgiSetFillPaint(VGIContext *ctx, VGPaint paint) __asm__("FUN_0002bc34");
+extern void vgiSetStrokePaint(VGIContext *ctx, VGPaint paint) __asm__("FUN_0002bc50");
+extern VGIPaint *vgiPaintObject(VGPaint paint) __asm__("FUN_0002fcb8");
+extern void vgiPaintChanged(VGIContext *ctx, VGIPaint *p) __asm__("FUN_0002bb10");
+extern void vgiColorSet(unsigned short *c, unsigned rgba, const VGIFormat *f) __asm__("FUN_0002a500");
+extern float vgiByteToFloat(unsigned char b) __asm__("FUN_0002d100");
+extern void vgiPaintUsed(VGIContext *ctx, VGIPaint *p) __asm__("FUN_0002b9f8");
+extern unsigned vgiColorPack(const unsigned short *c, const VGIFormat *f) __asm__("FUN_0002a6ec");
+extern int vgiFtoi(int bits) __asm__("FUN_00042490");
+extern int vgiFormatEqual(const VGIFormat *a, const VGIFormat *b) __asm__("FUN_0002a150");
+extern void vgiColorUnpremultiply(unsigned short *c) __asm__("FUN_0002a240");
+extern VGIColor16 vgiColorLerp(const unsigned short *a, const unsigned short *b, unsigned short t)
+    __asm__("FUN_0002a300");
+extern void vgiColorPremultiply(unsigned short *c) __asm__("FUN_0002a3c8");
+extern void vgiColorConvert(unsigned short *c, int flags) __asm__("FUN_0002a40c");
+extern unsigned short vgiLinearToGamma(unsigned short x) __asm__("FUN_0002d034");
+extern unsigned short vgiGammaToLinear(unsigned short x) __asm__("FUN_0002d098");
+extern void vgiImageRelease(VGIImageRef *image, int how) __asm__("FUN_00037858");
+extern VGIImageRef *vgiPaintImage(void *p) __asm__("FUN_0002fcc6");
+extern int vgiQueuePop(VGIQueue *q, int wait) __asm__("FUN_0002ab6c");
+extern void vgiTableDestroy(void *table, int kind) __asm__("FUN_0003794c");
+extern void vgiFontDestroy(void *font) __asm__("FUN_0004323c");
+extern void vgiFreeTagged(unsigned tag, void *p) __asm__("FUN_00024db8");
+extern void *vgiAllocTagged(unsigned tag, int size) __asm__("FUN_00024d8c");
+extern void *vgiTableCreate(void) __asm__("FUN_000378fc");
+extern void *vgiFontCreate(void) __asm__("FUN_000431d4");
+extern void vgiFenceWait(void *fence) __asm__("FUN_00040a48");
+extern void vgiStateSetSurfaces(VGIState *st, void *fence, VGISurface *draw, VGISurface *read, VGISurface *mask)
+    __asm__("FUN_0002a858");
+extern void vgiStateRelease(VGIState *st) __asm__("FUN_0002a8ac");
+extern int vgiTableFind(void *table, void *h) __asm__("FUN_000379c4");
+extern int vgiTableRemove(void *table, void *h) __asm__("FUN_00037a10");
+extern int vgiTableAdd(void *table, void *h) __asm__("FUN_00037a94");
+extern void vgiQueueDestroy(VGIQueue *q);
+extern int vgiQueueFind(VGIQueue *q, void *h, int kind);
+extern int vgiQueueRemove(VGIQueue *q, void *h, int kind);
+extern int vgiQueueAdd(VGIQueue *q, void *h, int kind);
+extern void vgiQueuePush(VGIQueue *q, void *fence, VGISurface *draw, VGISurface *read, VGISurface *mask);
+extern void vgiQueueReplace(VGIQueue *q, VGISurface *to, VGISurface *from);
+extern void vgiQueueWaitSurface(VGIQueue *q, VGISurface *s);
+extern void vgiQueueWaitObject(VGIQueue *q, VGISurface *s);
+extern void vgiUnk38054(void *p) __asm__("FUN_00038054");
+extern void vgiFreeTagged2(unsigned tag, void *p) __asm__("FUN_00024ee0");
+extern void vgiUnk40ec4(void *p) __asm__("FUN_00040ec4");
+extern void vgiPathCacheDestroy(VGIPathCache *c) __asm__("FUN_00032d74");
+extern void vgiPaintInit(VGIPaint *p) __asm__("FUN_0002f4a4");
+extern void vgiPaintCopy(VGIPaint *to, VGIPaint *from) __asm__("FUN_0002f37c");
+extern void vgiContextDestroy(VGIContext *ctx);
+extern void vgiContextFinish(VGIContext *ctx);
+extern int vgiContextSetTarget(VGIContext *ctx, VGIObject *t);
+extern int vgiIsImage(VGIContext *ctx, VGHandle h);
+extern VGHandle vgiRegisterImage(VGIContext *ctx, void *p);
+extern void vgiReleaseImage(VGIContext *ctx, VGHandle h);
+extern void vgiContextSetSurfaces(VGIContext *ctx, void *a, void *b);
+extern void vgiFormatToConfig(const VGIFormat *f, VGIConfig *c);
+extern VGIContext *vgiContextCreate(VGIContext *share) __asm__("FUN_0002af58");
+extern int vgiApiTryLock(int a, int b) __asm__("FUN_00024f3e");
+extern void vgiApiUnlock(int a, int b) __asm__("FUN_00024f4c");
+extern void vgiUnk38164(void *p) __asm__("FUN_00038164");
+extern VGIImage *vgiImageCreate(const VGIFormat *f, int w, int h, int stride, char *data);
+extern void vgiImageDestroy(VGIImage *img);
+extern int vgiUnk371e8(int w) __asm__("FUN_000371e8");
+extern int vgiUnk2c964(void);
+extern void *vgiRasterCreate(int w, int h, void *(*realloc)(void *, unsigned)) __asm__("FUN_00040a84");
+extern void vgiRasterDestroy(void *r) __asm__("FUN_00040b6c");
+extern void *vgiReallocTagged(unsigned tag, void *p, unsigned size) __asm__("FUN_00024de8");
+
+static __inline__ int vgiAddSaturate(int a, int b)
+{
+    int s = a + b;
+    return s >= a ? s : 0x7fffffff;
+}
+
+#endif

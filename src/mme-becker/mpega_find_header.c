@@ -16,7 +16,7 @@ struct mpega_hdr {
     int emphasis;
 };
 
-int mpega_frame_bytes(unsigned char *h) __asm__("FUN_0810a400");
+int mpega_frame_bytes(unsigned char *h);
 int mpega_sync_frame_size(unsigned char *h, int len);
 
 int mpega_find_header(unsigned char *buf, int len, int *offset, unsigned char *ref)

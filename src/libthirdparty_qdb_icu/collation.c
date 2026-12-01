@@ -89,8 +89,9 @@ static int unicode_compare(void *arg, int len1, const void *s1, int len2, const 
         }
         memcpy(p1, s1, len1);
         memcpy(p2, s2, len2);
-        p1[len1] = 0;
-        p2[len2] = 0;
+        register int z __asm__ ("r10") = 0;
+        p1[len1] = z;
+        p2[len2] = z;
         ret = strcmp(p1, p2);
         if (alloc1) {
             del_arr(p1);
@@ -116,11 +117,11 @@ static int unicode_compare(void *arg, int len1, const void *s1, int len2, const 
         u_strFromUTF8_3_5(0, 0, &ulen2, (const char *)s2, len2, &err2);
 
         if (MAX(len1, ulen1) > 255) {
-            u1 = (UChar *)_Znaj((MAX(len1, ulen1) + 1) * 2);
+            u1 = (UChar *)({ int n = MAX(len1, ulen1) + 1; __asm__ ("" : "+r" (n)); _Znaj(n * 2); });
             alloc1 = 1;
         }
         if (MAX(len2, ulen2) > 255) {
-            u2 = (UChar *)_Znaj((MAX(len2, ulen2) + 1) * 2);
+            u2 = (UChar *)({ int n = MAX(len2, ulen2) + 1; __asm__ ("" : "+r" (n)); _Znaj(n * 2); });
             alloc2 = 1;
         }
         memcpy(u1, s1, len1);

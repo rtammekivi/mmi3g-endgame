@@ -194,6 +194,9 @@ def scan_pool(img, lo, hi, plt, gotslots):
                     pool[t] = "%s@PLT-(%s+2-(.))" % (plt[target], after[b + 2])
                 local = True
                 break
+            if o == 0x30CC | (r << 8) and v in gotslots:
+                pool[t] = "%s@GOT" % gotslots[v]
+                break
             if o == 0x300C | (r << 8):
                 if (t + v) & 0xFFFFFFFF in plt:
                     pool[t] = "%s@PLT" % plt[(t + v) & 0xFFFFFFFF]
@@ -215,13 +218,13 @@ def scan_pool(img, lo, hi, plt, gotslots):
     return {t: e for t, e in pool.items() if e}, after
 
 
-def emit_code(out, img, a, b, marks, pool, after, exports, need):
+def emit_code(out, img, a, b, marks, pool, after, exports, need, refs={}):
     marks = set(marks)
     while a < b:
         if a in marks:
             emit_label(out, a, exports, need)
-        if a in pool:
-            out.write("\t.long %s\n" % pool[a])
+        if a in pool or a in refs:
+            out.write("\t.long %s\n" % pool.get(a, refs.get(a)))
             a += 4
             continue
         out.write("\t.short 0x%04x\n" % struct.unpack("<H", img.get(a, 2))[0])
@@ -444,7 +447,7 @@ def main():
             if name == ".text":
                 pool, after = scan_pool(img, a, b, plt, gotslots)
                 nrefs += len(pool)
-                emit_code(out, img, a, b, marks, pool, after, exports, need)
+                emit_code(out, img, a, b, marks, pool, after, exports, need, refs)
             elif name == ".bss":
                 cur = a
                 for v in marks + [b]:

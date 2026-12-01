@@ -1,0 +1,1298 @@
+#include <string.h>
+#include "hgegli.h"
+
+int eglGetError(void)
+{
+    HGEGLState *s = hgeglGetState();
+    HGEGLThread *t;
+    int e;
+
+    if (s == 0)
+        return EGL_BAD_ALLOC;
+    t = hgeglFindThread();
+    if (t == 0) {
+        if (s->owner != vgiThreadSelf())
+            return EGL_SUCCESS;
+        return s->error;
+    }
+    if (t->id == s->owner) {
+        t->error = s->error;
+        s->error = EGL_SUCCESS;
+        s->owner = 0;
+    }
+    e = t->error;
+    t->error = EGL_SUCCESS;
+    return e;
+}
+
+int eglInitialize(EGLDisplay dpy, int *major, int *minor)
+{
+    HGEGLState *s = hgeglGetState();
+    HGEGLDisplay *d;
+
+    if (s == 0)
+        return 0;
+    hgeglSetError(EGL_SUCCESS, hgeglGetThread());
+    d = hgeglGetDisplay(dpy, s);
+    if (d == 0) {
+        hgeglSetError(EGL_BAD_DISPLAY, hgeglGetThread());
+        return 0;
+    }
+    if (major != 0)
+        *major = 1;
+    if (minor != 0)
+        *minor = 3;
+    if (d->initialized == 0) {
+        if (s->lock != 0) {
+            hgeglRefInc(&s->lock->ref);
+            vgiMutexLock(s->lock);
+        }
+        if (!hgeglDisplayInit(d)) {
+            if (s->gles1 != 0) {
+                vgiFreeTagged(hgeglTag(), s->gles1);
+                s->gles1 = 0;
+            }
+            if (s->gles2 != 0) {
+                vgiFreeTagged(hgeglTag(), s->gles2);
+                s->gles2 = 0;
+            }
+            if (s->vg != 0) {
+                vgiFreeTagged(hgeglTag(), s->vg);
+                s->vg = 0;
+            }
+            if (s->lock != 0) {
+                vgiMutexUnlock(s->lock);
+                hgeglRefDec(&s->lock->ref);
+            }
+            hgeglSetError(EGL_NOT_INITIALIZED, hgeglGetThread());
+            return 0;
+        }
+        if (s->lock != 0)
+            vgiMutexUnlock(s->lock);
+    }
+    return 1;
+}
+
+int eglGetConfigs(EGLDisplay dpy, EGLConfig *configs, int size, int *num)
+{
+    HGEGLState *s = hgeglGetState();
+    HGEGLDisplay *d;
+    int n, i, count;
+
+    if (s == 0)
+        return 0;
+    hgeglSetError(EGL_SUCCESS, hgeglGetThread());
+    d = hgeglGetDisplay(dpy, s);
+    n = hgeglConfigCount();
+    count = 0;
+    if (d == 0) {
+        hgeglSetError(EGL_BAD_DISPLAY, hgeglGetThread());
+        return 0;
+    }
+    if (d->initialized == 0) {
+        hgeglSetError(EGL_NOT_INITIALIZED, hgeglGetThread());
+        return 0;
+    }
+    if (num == 0) {
+        hgeglSetError(EGL_BAD_PARAMETER, hgeglGetThread());
+        return 0;
+    }
+    for (i = 1; i < n + 1; i++) {
+        if (configs != 0 && count >= size)
+            break;
+        if (hgeglConfigValid((EGLConfig)i, s)) {
+            if (configs != 0)
+                configs[count] = (EGLConfig)i;
+            count++;
+        }
+    }
+    *num = count;
+    return 1;
+}
+
+int eglGetConfigAttrib(EGLDisplay dpy, EGLConfig config, int attribute, int *value)
+{
+    HGEGLState *s = hgeglGetState();
+    HGEGLDisplay *d;
+    int max, i;
+    int attrs[29];
+
+    if (s == 0)
+        return 0;
+    hgeglSetError(EGL_SUCCESS, hgeglGetThread());
+    d = hgeglGetDisplay(dpy, s);
+    if (d == 0) {
+        hgeglSetError(EGL_BAD_DISPLAY, hgeglGetThread());
+        return 0;
+    }
+    if (d->initialized == 0) {
+        hgeglSetError(EGL_NOT_INITIALIZED, hgeglGetThread());
+        return 0;
+    }
+    if (!hgeglConfigValid(config, s)) {
+        hgeglSetError(EGL_BAD_CONFIG, hgeglGetThread());
+        return 0;
+    }
+    if (value == 0) {
+        hgeglSetError(EGL_BAD_PARAMETER, hgeglGetThread());
+        return 0;
+    }
+    max = hgeglConfigMaxSize(config, s);
+    if (max < 0) {
+        hgeglSetError(EGL_BAD_ALLOC, hgeglGetThread());
+        return 0;
+    }
+    switch (attribute) {
+    case EGL_MAX_PBUFFER_HEIGHT:
+    case EGL_MAX_PBUFFER_WIDTH:
+        *value = max;
+        return 1;
+    case EGL_MAX_PBUFFER_PIXELS:
+        *value = max * max;
+        return 1;
+    case EGL_MIN_SWAP_INTERVAL:
+    case EGL_MAX_SWAP_INTERVAL:
+        *value = 1;
+        return 1;
+    }
+    i = hgeglAttribIndex(attribute);
+    if (i == -1) {
+        hgeglSetError(EGL_BAD_ATTRIBUTE, hgeglGetThread());
+        return 0;
+    }
+    hgeglConfigGet(attrs, config, s);
+    if (attribute == EGL_BUFFER_SIZE)
+        *value = attrs[3] + attrs[2] + attrs[4] + attrs[1] + attrs[24];
+    else
+        *value = attrs[i];
+    return 1;
+}
+
+int eglChooseConfig(EGLDisplay dpy, const int *attribs, EGLConfig *configs, int size, int *num)
+{
+    return 0;
+}
+
+EGLSurface eglCreatePbufferSurface(EGLDisplay dpy, EGLConfig config, const int *attribs)
+{
+    return 0;
+}
+
+int eglDestroySurface(EGLDisplay dpy, EGLSurface surface)
+{
+    HGEGLState *s = hgeglGetState();
+    HGEGLDisplay *d;
+    HGEGLSurface *sf;
+    HGEGLLock *l;
+
+    if (s == 0)
+        return 0;
+    hgeglSetError(EGL_SUCCESS, hgeglGetThread());
+    d = hgeglGetDisplay(dpy, s);
+    if (d == 0) {
+        hgeglSetError(EGL_BAD_DISPLAY, hgeglGetThread());
+        return 0;
+    }
+    if (d->initialized == 0) {
+        hgeglSetError(EGL_NOT_INITIALIZED, hgeglGetThread());
+        return 0;
+    }
+    sf = hgeglFindSurface(d, surface);
+    if (sf == 0) {
+        hgeglSetError(EGL_BAD_SURFACE, hgeglGetThread());
+        return 0;
+    }
+    l = sf->lock;
+    if (hgeglRefKill(&sf->ref)) {
+        vgiMutexLock(d->surfaceLock);
+        hgeglSurfaceRemove(sf, s);
+        vgiMutexUnlock(d->surfaceLock);
+        hgeglRefDec(&l->ref);
+        hgeglLockRelease(l);
+    } else
+        hgeglLockUnlock(l);
+    return 1;
+}
+
+int eglBindAPI(int api)
+{
+    HGEGLThread *t = hgeglGetThread();
+
+    if (t == 0)
+        return 0;
+    hgeglSetError(EGL_SUCCESS, t);
+    if (!hgeglValidAPI(api)) {
+        hgeglSetError(EGL_BAD_PARAMETER, hgeglGetThread());
+        return 0;
+    }
+    if (api == EGL_OPENVG_API) {
+        if (!hgeglHasAPI(1, t->state)) {
+            hgeglSetError(EGL_BAD_PARAMETER, hgeglGetThread());
+            return 0;
+        }
+    } else if (api == EGL_OPENGL_ES_API) {
+        if (!hgeglHasAPI(0, t->state) && !hgeglHasAPI(2, t->state)) {
+            hgeglSetError(EGL_BAD_PARAMETER, hgeglGetThread());
+            return 0;
+        }
+    }
+    t->api = api;
+    return 1;
+}
+
+EGLContext eglCreateContext(EGLDisplay dpy, EGLConfig config, EGLContext share, const int *attribs)
+{
+    return 0;
+}
+
+EGLDisplay eglGetDisplay(void *native)
+{
+    HGEGLState *s = hgeglGetState();
+
+    if (s == 0)
+        return 0;
+    hgeglSetError(EGL_SUCCESS, hgeglGetThread());
+    if (!hgeglValidNative(native))
+        return 0;
+    return hgeglDisplayFor(native, s);
+}
+
+int eglDestroyContext(EGLDisplay dpy, EGLContext ctx)
+{
+    HGEGLState *s = hgeglGetState();
+    HGEGLDisplay *d;
+    HGEGLContext *c;
+    HGEGLLock *l;
+    int last;
+
+    if (s == 0)
+        return 0;
+    hgeglSetError(EGL_SUCCESS, hgeglGetThread());
+    d = hgeglGetDisplay(dpy, s);
+    if (d == 0) {
+        hgeglSetError(EGL_BAD_DISPLAY, hgeglGetThread());
+        return 0;
+    }
+    if (d->initialized == 0) {
+        hgeglSetError(EGL_NOT_INITIALIZED, hgeglGetThread());
+        return 0;
+    }
+    c = hgeglFindContext(d, ctx);
+    if (c == 0) {
+        hgeglSetError(EGL_BAD_CONTEXT, hgeglGetThread());
+        return 0;
+    }
+    l = c->lock;
+    if (hgeglRefKill(&c->ref)) {
+        last = --l->ref.count == 0;
+        c->ref.count++;
+        hgeglContextDestroy(c, d);
+        if (!last)
+            hgeglLockUnlock(l);
+    } else
+        hgeglLockUnlock(l);
+    return 1;
+}
+
+int eglTerminate(EGLDisplay dpy)
+{
+    HGEGLState *s = hgeglGetState();
+    HGEGLDisplay *d;
+    HGEGLSurface *sf, *nsf;
+    HGEGLContext *c, *nc;
+    HGEGLLock *l;
+
+    if (s == 0)
+        return 0;
+    hgeglSetError(EGL_SUCCESS, hgeglGetThread());
+    d = hgeglGetDisplay(dpy, s);
+    if (d == 0) {
+        hgeglSetError(EGL_BAD_DISPLAY, hgeglGetThread());
+        return 0;
+    }
+    if (d->initialized == 0) {
+        hgeglSetError(EGL_SUCCESS, hgeglGetThread());
+        return 1;
+    }
+    d->initialized = 0;
+    vgiMutexLock(d->surfaceLock);
+    for (sf = d->surfaces; sf != 0; sf = nsf) {
+        l = sf->lock;
+        vgiMutexLock(l);
+        hgeglRefInc(&l->ref);
+        nsf = sf->next;
+        if (hgeglRefKill(&sf->ref)) {
+            hgeglSurfaceRemove(sf, s);
+            hgeglRefDec(&l->ref);
+            hgeglLockRelease(l);
+        } else
+            hgeglLockUnlock(l);
+    }
+    if (hgeglRefKill(&d->surfaceLock->ref)) {
+        HGEGLLock *m = d->surfaceLock;
+
+        vgiMutexUnlock(m);
+        d->surfaceLock = 0;
+        vgiMutexDestroy(m);
+        vgiFreeTagged(hgeglTag(), m);
+    } else
+        vgiMutexUnlock(d->surfaceLock);
+    vgiMutexLock(d->contextLock);
+    for (c = d->contexts; c != 0; c = nc) {
+        HGEGLLock *cl = c->lock;
+
+        vgiMutexLock(cl);
+        hgeglRefInc(&cl->ref);
+        nc = c->next;
+        if (hgeglRefKill(&c->ref)) {
+            hgeglContextRemove(c, s);
+            hgeglRefDec(&cl->ref);
+            if (cl->ref.count == 0)
+                hgeglLockRelease(cl);
+            else
+                hgeglLockUnlock(cl);
+        } else
+            hgeglLockUnlock(cl);
+    }
+    if (hgeglRefKill(&d->contextLock->ref)) {
+        vgiMutexUnlock(d->contextLock);
+        vgiMutexDestroy(d->contextLock);
+        vgiFreeTagged(hgeglTag(), d->contextLock);
+        d->contextLock = 0;
+    } else
+        vgiMutexUnlock(d->contextLock);
+    hgeglRefDec(&s->lock->ref);
+    if (hgeglRefKill(&d->ref))
+        hgeglDisplayDestroy(d, s);
+    return 1;
+}
+
+int hgeglSurfaceCheckNative(HGEGLSurface *sf)
+{
+    switch (sf->type) {
+    case 0:
+        if (!hgeglValidWindow(sf->window)) {
+            hgeglSetError(EGL_BAD_NATIVE_WINDOW, hgeglGetThread());
+            return 0;
+        }
+        break;
+    case 2:
+        if (!hgeglValidPixmap(sf->pixmap)) {
+            hgeglSetError(EGL_BAD_NATIVE_PIXMAP, hgeglGetThread());
+            return 0;
+        }
+        break;
+    }
+    return 1;
+}
+
+int eglMakeCurrent(EGLDisplay dpy, EGLSurface draw, EGLSurface read, EGLContext ctx)
+{
+    return 0;
+}
+
+int eglWaitNative(int engine)
+{
+    HGEGLState *s = hgeglGetState();
+
+    if (s == 0)
+        return 0;
+    hgeglSetError(EGL_SUCCESS, hgeglGetThread());
+    if (engine == EGL_CORE_NATIVE_ENGINE)
+        return 1;
+    hgeglSetError(EGL_BAD_PARAMETER, hgeglGetThread());
+    return 0;
+}
+
+int eglSwapBuffers(EGLDisplay dpy, EGLSurface surface)
+{
+    HGEGLThread *t = hgeglGetThread();
+    HGEGLState *s = t != 0 ? t->state : 0;
+    HGEGLDisplay *d;
+    HGEGLSurface *sf;
+    HGEGLContext *c, *c2;
+    int ok;
+
+    if (s == 0 || t == 0)
+        return 0;
+    hgeglSetError(EGL_SUCCESS, t);
+    sf = 0;
+    ok = 1;
+    d = hgeglGetDisplay(dpy, s);
+    if (d == 0) {
+        hgeglSetError(EGL_BAD_DISPLAY, hgeglGetThread());
+        return 0;
+    }
+    if (d->initialized == 0) {
+        hgeglSetError(EGL_NOT_INITIALIZED, hgeglGetThread());
+        return 0;
+    }
+    if (t->draw != 0 && t->draw->handle == surface)
+        sf = t->draw;
+    if (t->read != 0 && t->read->handle == surface)
+        sf = t->read;
+    if (sf == 0) {
+        hgeglSetError(EGL_BAD_SURFACE, hgeglGetThread());
+        return 0;
+    }
+    vgiMutexLock(sf->lock);
+    hgeglRefInc(&sf->lock->ref);
+    if (sf->lock->ref.dead) {
+        hgeglLockUnlock(sf->lock);
+        hgeglSetError(EGL_BAD_SURFACE, hgeglGetThread());
+        return 0;
+    }
+    c = t->context;
+    c2 = t->context2;
+    if (c != 0) {
+        vgiMutexLock(c->lock);
+        hgeglRefInc(&c->lock->ref);
+    }
+    if (c2 != 0) {
+        vgiMutexLock(c2->lock);
+        hgeglRefInc(&c2->lock->ref);
+    }
+    if (!hgeglSurfaceFlush(sf, t, s)) {
+        if (c != 0)
+            hgeglLockUnlock(c->lock);
+        if (c2 != 0)
+            hgeglLockUnlock(c2->lock);
+        hgeglLockUnlock(sf->lock);
+        hgeglSetError(EGL_BAD_ALLOC, hgeglGetThread());
+        return 0;
+    }
+    if (sf->type == 0) {
+        if (sf->unk08 != 0 && sf->unk0c != 0)
+            hgeglSurfaceResolve(sf);
+        if (!hgeglSurfacePost(sf, 1, t)) {
+            hgeglSetError(EGL_BAD_ALLOC, hgeglGetThread());
+            ok = 0;
+        }
+    }
+    if (c != 0)
+        hgeglLockUnlock(c->lock);
+    if (c2 != 0)
+        hgeglLockUnlock(c2->lock);
+    hgeglLockUnlock(sf->lock);
+    return ok;
+}
+
+int eglReleaseThread(void)
+{
+    HGEGLState *s = hgeglGetState();
+    HGEGLThread *t, *cur;
+    HGEGLLock *l;
+    int r;
+
+    if (s == 0)
+        return 0;
+    t = hgeglGetThread();
+    if (t == 0) {
+        hgeglSetError(EGL_BAD_ALLOC, hgeglGetThread());
+        return 0;
+    }
+    cur = hgeglFindThread();
+    t->api = EGL_OPENGL_ES_API;
+    eglMakeCurrent(0, 0, 0, 0);
+    t->api = EGL_OPENVG_API;
+    r = eglMakeCurrent(0, 0, 0, 0);
+    t->api = hgeglHasAPI(2, s) || hgeglHasAPI(0, s) ? EGL_OPENGL_ES_API : EGL_NONE;
+    if (hgeglRefKill(&cur->ref))
+        hgeglThreadDestroy(s, cur);
+    l = s->lock;
+    if (l != 0) {
+        vgiMutexLock(l);
+        if (l->ref.count == 0) {
+            s->lock = 0;
+            vgiMutexUnlock(l);
+            vgiMutexDestroy(l);
+            vgiFreeTagged(hgeglTag(), l);
+            hgeglStateRelease(s);
+        } else
+            vgiMutexUnlock(l);
+    }
+    return r;
+}
+
+HGEGLState *hgeglGetState(void)
+{
+    HGEGLLock *l;
+
+    if (hgeglState.lock == 0) {
+        hgeglThread0.state = &hgeglState;
+        l = vgiAllocTagged(hgeglTag(), sizeof *l);
+        if (l == 0) {
+            hgeglState.error = EGL_BAD_ALLOC;
+            hgeglState.owner = vgiThreadSelf();
+            return 0;
+        }
+        memset(l, 0, sizeof *l);
+        hgeglRefInit(&l->ref);
+        if (!vgiMutexInit(l)) {
+            hgeglState.error = EGL_BAD_ALLOC;
+            hgeglState.owner = vgiThreadSelf();
+            vgiFreeTagged(hgeglTag(), l);
+            return 0;
+        }
+        hgeglState.lock = l;
+        hgeglStateInit(&hgeglState);
+        hgeglState.threads->api = hgeglHasAPI(2, &hgeglState) || hgeglHasAPI(0, &hgeglState) ?
+            EGL_OPENGL_ES_API : EGL_NONE;
+    }
+    if (hgeglState.displayLock == 0) {
+        l = vgiAllocTagged(hgeglTag(), sizeof *l);
+        if (l == 0) {
+            hgeglState.error = EGL_BAD_ALLOC;
+            hgeglState.owner = vgiThreadSelf();
+            return 0;
+        }
+        memset(l, 0, sizeof *l);
+        hgeglRefInit(&l->ref);
+        if (!vgiMutexInit(l)) {
+            hgeglState.error = EGL_BAD_ALLOC;
+            hgeglState.owner = vgiThreadSelf();
+            vgiFreeTagged(hgeglTag(), l);
+            return 0;
+        }
+        hgeglState.displayLock = l;
+    }
+    return &hgeglState;
+}
+
+void hgeglThreadExit(void)
+{
+}
+
+HGEGLThread *hgeglGetThread(void)
+{
+    HGEGLThread *t = hgeglCurrentThread();
+    HGEGLThread *r;
+
+    if (t == 0)
+        r = 0;
+    else
+        r = t;
+    return r;
+}
+
+unsigned hgeglTag(void)
+{
+    return 0xdeafcafe;
+}
+
+int hgeglStateFree(void)
+{
+    vgiMutexDestroy(hgeglState.displayLock);
+    vgiFreeTagged(hgeglTag(), hgeglState.displayLock);
+    hgeglState.displayLock = 0;
+    hgeglState.threads->api = hgeglHasAPI(2, &hgeglState) || hgeglHasAPI(0, &hgeglState) ?
+        EGL_OPENGL_ES_API : EGL_NONE;
+    return 1;
+}
+
+EGLSurface eglCreateImageSurfaceHG(EGLDisplay dpy, void *buffer, EGLConfig config, const int *attribs)
+{
+    return 0;
+}
+
+void hgeglSetError(int error, HGEGLThread *t)
+{
+    HGEGLState *s;
+
+    if (t != 0) {
+        t->error = error;
+        if (t->state != 0) {
+            t->state->error = EGL_SUCCESS;
+            t->state->owner = 0;
+        }
+    } else {
+        s = hgeglGetState();
+        if (s != 0) {
+            s->error = EGL_BAD_ALLOC;
+            s->owner = vgiThreadSelf();
+        }
+    }
+}
+
+void hgeglRefInit(HGEGLRef *r)
+{
+    r->count = 0;
+    r->dead = 0;
+}
+
+void hgeglRefInc(HGEGLRef *r)
+{
+    r->count++;
+}
+
+int hgeglRefKill(HGEGLRef *r)
+{
+    r->dead = 1;
+    return r->count == 0;
+}
+
+int hgeglRefDec(HGEGLRef *r)
+{
+    int last;
+
+    r->count--;
+    last = r->count == 0 && r->dead != 0;
+    return last;
+}
+
+HGEGLThread *hgeglCurrentThread(void)
+{
+    return hgeglThreadFor(hgeglGetState());
+}
+
+HGEGLThread *hgeglThreadFor(HGEGLState *s)
+{
+    int self;
+    HGEGLThread *t;
+
+    if (s == 0)
+        return 0;
+    self = vgiThreadSelf();
+    vgiMutexLock(s->lock);
+    if (s->threads == 0) {
+        vgiMutexUnlock(s->lock);
+        return hgeglThreadCreate(s, self);
+    }
+    if (s->threads->id == 0) {
+        s->threads->id = self;
+        t = s->threads;
+        vgiMutexUnlock(s->lock);
+        return t;
+    }
+    for (t = s->threads; t != 0; t = t->next) {
+        if (vgiThreadEqual(t->id, self)) {
+            vgiMutexUnlock(s->lock);
+            return t;
+        }
+    }
+    vgiMutexUnlock(s->lock);
+    return hgeglThreadCreate(s, self);
+}
+
+HGEGLThread *hgeglFindThread(void)
+{
+    HGEGLState *s = hgeglGetState();
+    int self = vgiThreadSelf();
+    HGEGLThread *t;
+
+    if (s == 0)
+        return 0;
+    if (s->lock == 0 && ((s = hgeglGetState()) == 0 || s->lock == 0))
+        return 0;
+    vgiMutexLock(s->lock);
+    for (t = s->threads; t != 0; t = t->next) {
+        if (vgiThreadEqual(t->id, self)) {
+            vgiMutexUnlock(s->lock);
+            return t;
+        }
+    }
+    vgiMutexUnlock(s->lock);
+    return 0;
+}
+
+HGEGLThread *hgeglThreadCreate(HGEGLState *s, int id)
+{
+    HGEGLThread *t = vgiAllocTagged(hgeglTag(), sizeof *t);
+
+    if (t == 0) {
+        hgeglSetError(EGL_BAD_ALLOC, hgeglGetThread());
+        return 0;
+    }
+    memset(t, 0, sizeof *t);
+    hgeglRefInit(&t->ref);
+    t->id = id;
+    t->error = EGL_SUCCESS;
+    t->api = hgeglHasAPI(2, s) || hgeglHasAPI(0, s) ? EGL_OPENGL_ES_API : EGL_NONE;
+    t->state = s;
+    hgeglThreadAdd(s, t);
+    return t;
+}
+
+void hgeglThreadAdd(HGEGLState *s, HGEGLThread *t)
+{
+    hgeglRefInc(&s->lock->ref);
+    vgiMutexLock(s->lock);
+    t->next = s->threads;
+    t->prev = 0;
+    t->state = s;
+    if (s->threads != 0)
+        s->threads->prev = t;
+    s->threads = t;
+    vgiMutexUnlock(s->lock);
+}
+
+void hgeglThreadRemove(HGEGLState *s, HGEGLThread *t)
+{
+    HGEGLLock *l = s->lock;
+
+    vgiMutexLock(l);
+    hgeglRefDec(&l->ref);
+    if (t->prev != 0)
+        t->prev->next = t->next;
+    else
+        s->threads = t->next;
+    if (t->next != 0)
+        t->next->prev = t->prev;
+    vgiMutexUnlock(l);
+}
+
+void hgeglThreadDestroy(HGEGLState *s, HGEGLThread *t)
+{
+    hgeglThreadRemove(s, t);
+    vgiFreeTagged(hgeglTag(), t);
+    hgeglThreadExit();
+}
+
+void hgeglLockFree(HGEGLLock *l)
+{
+    vgiMutexDestroy(l);
+    vgiFreeTagged(hgeglTag(), l);
+}
+
+void hgeglLockRelease(HGEGLLock *l)
+{
+    int k = hgeglRefKill(&l->ref);
+
+    vgiMutexUnlock(l);
+    if (k)
+        hgeglLockFree(l);
+}
+
+int hgeglLockUnlock(HGEGLLock *l)
+{
+    int k = hgeglRefDec(&l->ref);
+
+    vgiMutexUnlock(l);
+    if (k)
+        hgeglLockFree(l);
+    return k;
+}
+
+void hgeglUnlockAll(HGEGLContext *c, HGEGLSurface *draw, HGEGLSurface *read)
+{
+    if (c != 0 && c->lock != 0)
+        hgeglLockUnlock(c->lock);
+    if (draw != 0 && draw->lock != 0)
+        hgeglLockUnlock(draw->lock);
+    if (read != 0 && read->lock != 0 && read != draw)
+        hgeglLockUnlock(read->lock);
+}
+
+HGEGLDisplay *hgeglGetDisplay(EGLDisplay dpy, HGEGLState *s)
+{
+    HGEGLDisplay *d;
+
+    if (s == 0 || dpy == 0)
+        return 0;
+    vgiMutexLock(s->displayLock);
+    for (d = s->displays; d != 0; d = d->next) {
+        if (d->handle == dpy) {
+            vgiMutexUnlock(s->displayLock);
+            return d;
+        }
+    }
+    vgiMutexUnlock(s->displayLock);
+    return 0;
+}
+
+HGEGLSurface *hgeglFindSurface(HGEGLDisplay *d, EGLSurface surface)
+{
+    HGEGLSurface *sf;
+    HGEGLLock *l;
+
+    if (d != 0 && d->surfaceLock != 0) {
+        vgiMutexLock(d->surfaceLock);
+        for (sf = d->surfaces; sf != 0; sf = sf->next) {
+            if (sf->handle == surface) {
+                l = sf->lock;
+                vgiMutexUnlock(d->surfaceLock);
+                vgiMutexLock(l);
+                if (l->ref.dead) {
+                    hgeglLockUnlock(l);
+                    return 0;
+                }
+                hgeglRefInc(&l->ref);
+                return sf;
+            }
+        }
+        vgiMutexUnlock(d->surfaceLock);
+    }
+    return 0;
+}
+
+HGEGLContext *hgeglFindContext(HGEGLDisplay *d, EGLContext ctx)
+{
+    HGEGLContext *c;
+    HGEGLLock *l;
+
+    if (d != 0 && d->contextLock != 0) {
+        vgiMutexLock(d->contextLock);
+        for (c = d->contexts; c != 0; c = c->next) {
+            if (c->handle == ctx) {
+                l = c->lock;
+                vgiMutexUnlock(d->contextLock);
+                vgiMutexLock(l);
+                if (l->ref.dead) {
+                    hgeglLockUnlock(l);
+                    return 0;
+                }
+                hgeglRefInc(&l->ref);
+                return c;
+            }
+        }
+        vgiMutexUnlock(d->contextLock);
+    }
+    return 0;
+}
+
+void hgeglSurfaceAdd(HGEGLDisplay *d, HGEGLSurface *sf)
+{
+    sf->display = d;
+    sf->handle = (EGLSurface)++d->surfaceSerial;
+    sf->next = d->surfaces;
+    sf->prev = 0;
+    if (d->surfaces != 0)
+        d->surfaces->prev = sf;
+    d->surfaces = sf;
+    hgeglRefInc(&d->surfaceLock->ref);
+}
+
+void hgeglSurfaceUnlink(HGEGLDisplay *d, HGEGLSurface *sf)
+{
+    if (sf->prev != 0)
+        sf->prev->next = sf->next;
+    else
+        d->surfaces = sf->next;
+    if (sf->next != 0)
+        sf->next->prev = sf->prev;
+    hgeglRefDec(&d->surfaceLock->ref);
+}
+
+void hgeglContextAdd(HGEGLDisplay *d, HGEGLContext *c)
+{
+    c->display = d;
+    c->handle = (EGLContext)++d->contextSerial;
+    c->next = d->contexts;
+    c->prev = 0;
+    if (d->contexts != 0)
+        d->contexts->prev = c;
+    d->contexts = c;
+    hgeglRefInc(&d->contextLock->ref);
+}
+
+void hgeglContextUnlink(HGEGLDisplay *d, HGEGLContext *c)
+{
+    if (c->prev != 0)
+        c->prev->next = c->next;
+    else
+        d->contexts = c->next;
+    if (c->next != 0)
+        c->next->prev = c->prev;
+    hgeglRefDec(&d->contextLock->ref);
+}
+
+void hgeglSurfaceRemove(HGEGLSurface *sf, HGEGLState *s)
+{
+    hgeglSurfaceUnlink(sf->display, sf);
+    switch (sf->type) {
+    case 0:
+        hgeglWindowRelease(sf);
+        break;
+    case 2:
+        hgeglPixmapRelease(sf);
+        break;
+    default:
+        if (sf->image != 0) {
+            if (sf->image->kind == 1)
+                s->gles1->unbind(sf->image->handle, sf->unk64, sf->window);
+            if (sf->image->kind == 2)
+                s->gles2->unbind(sf->image->handle, sf->unk64, sf->window);
+        }
+        sf->image = 0;
+        if (sf->vgImage != 0 && s->vg != 0) {
+            s->vg->release(0, sf->vgImage);
+            sf->buffer = 0;
+        }
+        sf->unk5c = 0;
+        if (sf->flags.owner != 0)
+            sf->buffer = 0;
+        if (sf->buffer != 0)
+            vgiFreeTagged(hgeglTag(), sf->buffer);
+        break;
+    }
+    if (sf->unk2c != 0)
+        vgiFreeTagged(hgeglTag(), sf->unk2c);
+    if (sf->unk30 != 0)
+        vgiFreeTagged(hgeglTag(), sf->unk30);
+    if (sf->unk34 != 0)
+        vgiFreeTagged(hgeglTag(), sf->unk34);
+    vgiFreeTagged(hgeglTag(), sf);
+}
+
+int hgeglDisplayInit(HGEGLDisplay *d)
+{
+    int ok;
+
+    if (d == 0)
+        return 0;
+    if (d->surfaceLock == 0) {
+        d->surfaceLock = vgiAllocTagged(hgeglTag(), sizeof *d->surfaceLock);
+        if (d->surfaceLock == 0)
+            return 0;
+        memset(d->surfaceLock, 0, sizeof *d->surfaceLock);
+        hgeglRefInit(&d->surfaceLock->ref);
+        ok = vgiMutexInit(d->surfaceLock);
+        if (!ok) {
+            vgiFreeTagged(hgeglTag(), d->surfaceLock);
+            d->surfaceLock = 0;
+            return 0;
+        }
+    } else if (d->surfaceLock->ref.dead)
+        d->surfaceLock->ref.dead = 0;
+    if (d->contextLock == 0) {
+        d->contextLock = vgiAllocTagged(hgeglTag(), sizeof *d->contextLock);
+        if (d->contextLock == 0) {
+            vgiMutexDestroy(d->surfaceLock);
+            vgiFreeTagged(hgeglTag(), d->surfaceLock);
+            d->surfaceLock = 0;
+            return 0;
+        }
+        memset(d->contextLock, 0, sizeof *d->contextLock);
+        hgeglRefInit(&d->contextLock->ref);
+        ok = vgiMutexInit(d->contextLock);
+        if (!ok) {
+            vgiMutexDestroy(d->surfaceLock);
+            vgiFreeTagged(hgeglTag(), d->surfaceLock);
+            d->surfaceLock = 0;
+            vgiFreeTagged(hgeglTag(), d->contextLock);
+            d->contextLock = 0;
+            return 0;
+        }
+    } else if (d->contextLock->ref.dead)
+        d->contextLock->ref.dead = 0;
+    ok = hgeglDisplayOpen(d);
+    if (!ok) {
+        vgiMutexDestroy(d->contextLock);
+        vgiMutexDestroy(d->surfaceLock);
+        vgiFreeTagged(hgeglTag(), d->surfaceLock);
+        d->surfaceLock = 0;
+        vgiFreeTagged(hgeglTag(), d->contextLock);
+        d->contextLock = 0;
+        return 0;
+    }
+    d->initialized = 1;
+    return 1;
+}
+
+void hgeglStateRelease(HGEGLState *s)
+{
+    if (s->vg != 0)
+        vgiFreeTagged(hgeglTag(), s->vg);
+    s->vg = 0;
+    if (s->gles1 != 0)
+        vgiFreeTagged(hgeglTag(), s->gles1);
+    s->gles1 = 0;
+    if (s->gles2 != 0)
+        vgiFreeTagged(hgeglTag(), s->gles2);
+    s->gles2 = 0;
+    hgeglStateFree();
+}
+
+void hgeglSurfaceRelease(HGEGLSurface *sf)
+{
+    HGEGLLock *l;
+    HGEGLDisplay *d;
+    HGEGLLock *dl;
+
+    if (sf == 0)
+        return;
+    l = sf->lock;
+    if (!hgeglRefDec(&sf->ref))
+        return;
+    d = sf->display;
+    dl = d->surfaceLock;
+    hgeglRefInc(&dl->ref);
+    vgiMutexLock(dl);
+    hgeglSurfaceRemove(sf, hgeglGetState());
+    hgeglRefKill(&l->ref);
+    if (hgeglLockUnlock(dl))
+        d->surfaceLock = 0;
+}
+
+int hgeglSurfaceFlush(HGEGLSurface *sf, HGEGLThread *t, HGEGLState *s)
+{
+    int r = 1;
+
+    if (sf == t->draw && t->context2 != 0) {
+        if (t->context2->kind == 1)
+            s->gles1->finish();
+        else if (t->context2->kind == 2)
+            s->gles2->finish();
+    }
+    if (sf == t->read)
+        r = s->vg->flush(t->context->vgContext);
+    return r;
+}
+
+static __inline__ int hgeglIs(int a, int b)
+{
+    return a == b;
+}
+
+int hgeglValidAPI(int api)
+{
+    return hgeglIs(api, EGL_OPENGL_ES_API) | hgeglIs(api, EGL_OPENVG_API);
+}
+
+int hgeglValidVersion(int api, int version)
+{
+    if (api == EGL_OPENVG_API && version == 1)
+        return 1;
+    if (api == EGL_OPENGL_ES_API && (unsigned)(version - 1) <= 1)
+        return 1;
+    return 0;
+}
+
+int hgeglHasAPI(int which, HGEGLState *s)
+{
+    int r;
+
+    switch (which) {
+    case 0:
+        r = s->missing;
+        break;
+    case 2:
+        r = s->missing >> 2;
+        break;
+    default:
+        r = s->missing >> 1;
+        break;
+    }
+    return (r ^ 1) & 1;
+}
+
+void *hgeglContextCreateNative(HGEGLContext *share, HGEGLContext *first, int api, HGEGLState *s, int version)
+{
+    HGEGLFuncs *f;
+    void *r = 0;
+    void *ret;
+
+    if (api == EGL_OPENGL_ES_API) {
+        f = 0;
+        if (version == 1) {
+            if (s->gles1 == 0)
+                hgeglLoadGLES(s, 0);
+            f = s->gles1;
+        } else if (version == 2) {
+            if (s->gles2 == 0)
+                hgeglLoadGLES(s, 2);
+            f = s->gles2;
+        }
+        if (f == 0)
+            return 0;
+        r = f->create(share != 0 ? share->native : 0, first != 0 ? first->native : 0, hgeglTag());
+    } else if (api == EGL_OPENVG_API) {
+        if (s->vg == 0) {
+            hgeglLoadVG(s, 0);
+            if (s->vg == 0)
+                return 0;
+        }
+        r = s->vg->create(share != 0 ? share->vgContext : 0);
+    }
+    if (r == 0)
+        ret = 0;
+    else
+        ret = r;
+    return ret;
+}
+
+void hgeglContextInit(HGEGLContext *c, void *native, int api, short kind)
+{
+    c->native = 0;
+    c->vgContext = 0;
+    c->kind = kind;
+    switch (api) {
+    case EGL_OPENGL_ES_API:
+        c->native = native;
+        break;
+    case EGL_OPENVG_API:
+        c->vgContext = native;
+        break;
+    }
+}
+
+int hgeglConfigMaxSize(EGLConfig config, HGEGLState *s)
+{
+    int max = 0;
+    int w = 2048;
+    int h = 2048;
+    int attrs[29];
+
+    hgeglConfigGet(attrs, config, s);
+    switch (attrs[26]) {
+    case 1:
+    case 2:
+    case 4:
+    case 5:
+        max = h;
+        break;
+    case 3:
+    case 6:
+    case 7:
+        max = h;
+        if (max > w)
+            max = w;
+        break;
+    }
+    return max;
+}
+
+void hgeglConfigGet(int *attrs, EGLConfig config, HGEGLState *s)
+{
+}
+
+static __inline__ int hgeglInRange(int x, int lo, int hi)
+{
+    return (unsigned)(x - lo) <= (unsigned)(hi - lo);
+}
+
+int hgeglConfigValid(EGLConfig config, HGEGLState *s)
+{
+    int attrs[29];
+
+    if (hgeglInRange((int)config, 1, 192)) {
+        hgeglConfigGet(attrs, config, s);
+        if (attrs[7] != 0 || attrs[14] != 0) {
+            if ((attrs[26] & 5) == 0)
+                return 0;
+        }
+        if (attrs[27] != 0) {
+            if ((attrs[26] & 2) == 0)
+                return 0;
+        }
+        if (attrs[15] != 0 && attrs[26] != 0)
+            return 1;
+    }
+    return 0;
+}
+
+int hgeglContextMatches(void *a, HGEGLContext *c, int api, int version)
+{
+    if (a == 0)
+        return c == 0;
+    if (c == 0)
+        return 0;
+    if (!hgeglValidVersion(api, version))
+        return 0;
+    if (api == EGL_OPENGL_ES_API && c->native != 0 && c->vgContext == 0)
+        return version == c->kind;
+    if (api == EGL_OPENVG_API && c->native == 0 && c->vgContext != 0)
+        return 1;
+    return 0;
+}
+
+int hgeglConfigCount(void)
+{
+    return 192;
+}
+
+int hgeglAttribIndex(int attribute)
+{
+    int i = -1;
+
+    switch (attribute) {
+    case 0x3020:
+        i = 0;
+        break;
+    case 0x3021:
+        i = 1;
+        break;
+    case 0x3022:
+        i = 2;
+        break;
+    case 0x3023:
+        i = 3;
+        break;
+    case 0x3024:
+        i = 4;
+        break;
+    case 0x3027:
+        i = 5;
+        break;
+    case 0x3028:
+        i = 6;
+        break;
+    case 0x3025:
+        i = 7;
+        break;
+    case 0x3029:
+        i = 8;
+        break;
+    case 0x302d:
+        i = 9;
+        break;
+    case 0x302f:
+        i = 10;
+        break;
+    case 0x302e:
+        i = 11;
+        break;
+    case 0x3032:
+        i = 12;
+        break;
+    case 0x3031:
+        i = 13;
+        break;
+    case 0x3026:
+        i = 14;
+        break;
+    case 0x3033:
+        i = 15;
+        break;
+    case 0x3034:
+        i = 16;
+        break;
+    case 0x3037:
+        i = 17;
+        break;
+    case 0x3036:
+        i = 18;
+        break;
+    case 0x3035:
+        i = 19;
+        break;
+    case 0x3039:
+        i = 20;
+        break;
+    case 0x303a:
+        i = 21;
+        break;
+    case 0x303c:
+        i = 23;
+        break;
+    case 0x303b:
+        i = 22;
+        break;
+    case 0x303d:
+        i = 24;
+        break;
+    case 0x303f:
+        i = 25;
+        break;
+    case 0x3040:
+        i = 26;
+        break;
+    case 0x303e:
+        i = 27;
+        break;
+    case 0x3042:
+        i = 28;
+        break;
+    }
+    return i;
+}

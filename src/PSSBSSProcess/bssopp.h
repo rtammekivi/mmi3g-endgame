@@ -23,7 +23,8 @@ struct bssopp_inst {
     int codec;
     int order;
     int pullState;
-    int pad4[2];
+    int rxRet;
+    int pushing;
 };
 
 struct bssopp_pull {

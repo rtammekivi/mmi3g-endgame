@@ -48,6 +48,11 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   parameter returns, single field loads and stores), `tools/liftstraight.py` (branch-free code by symbolic execution,
   `calls`/`fields`) and `tools/liftgoto.py` (one statement per instruction, registers as variables, branches as
   `goto`). `*_nosib.cc` adds `-fno-optimize-sibling-calls`, which a large share of the HMI was built with.
+- `liftgoto.py` also takes frame-pointer functions: the prologue's `add #-N,r15` before `mov r15,r14` is one local
+  `int fr[N/4]` at `r14+0` (outgoing arguments are pushed per call, so nothing sits below it), `@(d,r14)` past it
+  is an incoming stack argument (`s0`, `s1` after `r7`, behind the saved registers), and every later
+  `add #-N,r15`/`add #N,r15` pair is a call's argument push and pop. Calls get as many arguments as were set since
+  the last call (the `min` variant: `new` plus constructor factories), and a call through `r0` returns `int`.
 - Rerun a lifter on the pruned tree with the leaf directory as output; it adds only functions that match.
 
 ## Classes
@@ -365,8 +370,10 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   source-level calls the local copy.
 - `png_handle_sCAL` (0x8beefdc) is parked (`layout/MMI3GApplication.park`, spliced into pngrutil): its
   duplicate-chunk `png_crc_finish` tail jumps into the function's final `png_free` sibcall epilogue, ours keeps a
-  separate 20-byte epilogue (`-fno-schedule-insns2`, `-fno-optimize-sibling-calls`, `-fno-crossjumping`,
-  `-fno-gcse`, `-fno-if-conversion2` all worse).
+  separate 20-byte epilogue; that epilogue is the only difference. Both tails are `sibcalli` with the same epilogue
+  and argument registers, so the patterns would match. `-fno-schedule-insns2`, `-fno-optimize-sibling-calls`,
+  `-fno-crossjumping`, `-fno-gcse`, `-fno-if-conversion2`, `-freorder-blocks`, `-fsched2-use-superblocks` and
+  `-fsched2-use-traces` are all worse; `-fno-sched-interblock` and `-fcrossjumping` change nothing.
 - libpng calls a second zlib 1.2.3 (pngz1-5 in `layout/MMI3GApplication.link`): the same fetched source under the
   libjpeg flags and `-D` symbols, `-DNOBYFOUR`, strings merged. Its globals get a `pngz_` prefix so they don't clash
   with the first copy. zutil stays asm: in the firmware its `z_errmsg` strings run "file error" to "incompatible
@@ -375,3 +382,31 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
 - MD5 (`src/MMI3GApplication/md5/md5.c`, split per function) is in C except `MD5Transform` (0x8a74c64, 2448 bytes),
   which stays asm: Plumb's `MD5STEP(f, w, x, y, z, in[i] + K, s)` gives 2568 bytes (the firmware adds F, w, in[i], K
   in that order) and RFC 1321's `a += F + x + ac` order 2512; neither schedules the same.
+  The step written `w = F(x, y, z) + w + in[i] + K, w = x + ROTL(w, s)` (or `... + x`) with `UWORD32 *buf, *in`
+  locals gives 2440 bytes and the firmware's first instructions, but its registers are one higher (a, b, c, d in
+  r13, r12, r10, r11 for the firmware's r12, r11, r9, r10): global alloc keeps the CSE'd `in[10]` load in `r9`.
+  Without `register`, with `const` or swapped `in`/`buf` locals it is the same; through `ctx->in` directly 2420.
+- QNX's flash MTD probe (`f3s/flash_probe.c`, 0x89f6a60: `f3s_flash_probe`, `flashcfg_setup`, `set_flash_config`)
+  is the branch's 2.95 `-O1 -fno-delayed-branch`; its memory accessors (`f3s/mem_access.c`, 0x89f7320, eight leaves
+  plus `write_value` and `send_command`) are `$GCC_2_95_3_QNX_NTO` (`-gcc=nto2.95`), which saves no `pr` in the
+  leaves and does in the two callers. Both objects end in zeros, not `nop`s (`-nopad`). `F3S_BASETYPE` is 64-bit,
+  `flashcfg` is the first `.data` word of C, and the flash list advances in one expression
+  (`*flash_ptr = (f3s_flash_t *)((unsigned char *)*flash_ptr + (*flash_ptr)->struct_size)`): through a
+  `flash_ptr_inc` local the sum is kept in a register and the loop test reads `@r1` instead of `@(r0,r2)`.
+- QNX's libcache (`libcache/`, 0x93c29e0-0x93c2cdc) is the 2.95 of mme-becker's static QNX libc: the branch with
+  `-O1 -fdelayed-branch`, the leaf `cache_flags` with `-fcall-used-pr`, so it is an object of its own
+  (`cache_flags.c`, nop-padded to `cache_init`), and the two `msync` callbacks another (`cache_msync.c`, `-nopad`).
+  With nto2.95 the argument copies (`mov r14,r5`, `mov r8,r4`) come after the callee's address load. Function and
+  `257` are CSE'd across the two `confstr` calls only when their failures share one `return -1` (`||` chain,
+  `goto fail`); the `CACHE_NOP` arm jumps into the write-back arm's `flags = 0x30000000` store (`goto nop`), and the
+  `dlopen` failure's `return 0` is reached by cross-jumping only when written as its own `return 0`.
+  `cache_init` (0x93c2a80) is parked (draft in `libcache/parked.c`): all but the `dll_init` failure arm matches.
+  The firmware copies the `dll_init` result to `r11` in the `bf.s` delay slot (dead afterwards) and reads `errno`
+  through a copy (`mov r0,r10; mov.l @r10,r8`), ours reads `@r0`. Ruled out: the result in a variable (`err`,
+  `len1`, a new `int`) with `== -1` or `return` of it, a block-scoped `errno` copy, an `int *` to `errno`, the
+  success path as the `if` arm with the failure as `else` or after it.
+- 0x89f1130-0x89f1840 (13 functions, S-box and inverse S-box at 0x9728384 and 0x9728490) is a byte-oriented
+  AES-256 in the shape of Ilya Levin's `aes256.c` (`rj_xtime`, `aes_subBytes`, ..., `aes256_decrypt_ecb`, with
+  `BACK_TO_TABLES`); not attempted beyond a first compile. The 2011 upstream file under the HMI flags gives other
+  sizes (its `aes_mixColumns` is inlined, the firmware's calls `rj_xtime` four times out of line at 0x89f11d8), so
+  the firmware has an older revision or other flags.

@@ -1,0 +1,80 @@
+#!/usr/bin/env bash
+set -euo pipefail
+root=$(cd "$(dirname "$0")/../.." && pwd)
+fw=$root/firmware/3gh-k0257
+ifs=$fw/0257_6---5th_3_MU9308_ifs-root_41
+original=$fw/0257_6---5th_3_MU9308_efs-system_41/lsd/libhybrid.so
+sdk=$("$root/tools/qnxsdk.sh")
+out=${1:?usage: build.sh <outdir>}
+src=$root/src/libhybrid
+image=$out/image
+bu=$BINUTILS_2_16_1
+ld=$bu/ld/ld-new
+as=("$bu/gas/as-new" -little)
+variant=(--defsym VARIANT_a=1 --defsym VARIANT_le=1 --defsym VARIANT_startup=1)
+pic=(--defsym __PIC__=1)
+rm -rf "$out"
+mkdir -p "$out"
+cd "$out"
+python3 -I "$root/tools/parkgen.py" "$original" "$root/layout/libhybrid.park" fw
+"$root/tools/fwasm.sh" "$original" libhybrid - "$out"
+
+for name in crti crtn crtbegin crtend; do
+    "${as[@]}" "${pic[@]}" "${variant[@]}" -o $name.o "$sdk/$name.s"
+done
+
+stub() {
+    "$root/tools/sostub.py" --sizes-from "$image" "$1" stub.s > /dev/null
+    "${as[@]}" -o stub.o stub.s
+    "$ld" -EL -m shlelf_nto -shared -soname "$2" -o "$2" stub.o
+}
+stub "$ifs/mnt/ifs-root/usr/lib/libm.so.2" libm.so.2
+stub "$ifs/mnt/ifs-root/lib/libFF-T2K.so.2" libFF-T2K.so.2
+stub "$ifs/mnt/ifs-root/usr/lib/libimg.so.1" libimg.so.1
+stub "$ifs/mnt/ifs-root/usr/lib/libGLES_CM.so.6" libGLES_CM.so.1
+stub "$ifs/mnt/ifs-root/usr/lib/libEGL.so.6" libEGL.so.6
+stub "$ifs/mnt/ifs-root/usr/lib/libgf.so.1" libgf.so.1
+stub "$ifs/proc/boot/libc.so.2" libc.so.2
+
+objects=($(awk '$1=="object" {print $2}' "$root/layout/libhybrid.link"))
+mkdir -p objs
+gcc=$GCC_3_3_QNX/gcc
+for name in "${objects[@]}"; do
+    case $name in @*) continue ;; esac
+    "$gcc/xgcc" -B"$gcc/" -m4 -ml -fno-leading-underscore -nostdinc -I"$QNX_INCLUDE" -I"$root/src/libsysutil/include" \
+        -D__LANGUAGE_C -D_LANGUAGE_C -D__QNX__ -D__QNXNTO__ -D__unix__ -D__unix -D__ELF__ -D__SH__ -D__SH4__ \
+        -D__sh__ -D__LITTLEENDIAN__ -O -fno-delayed-branch -fno-merge-constants -fno-zero-initialized-in-bss -fPIC -ffunction-sections -fno-ident -I"$src" -S -o objs/$name.s "$src/$name.c"
+    python3 -I "$root/tools/splicefn.py" objs/$name.s fw/park
+    "${as[@]}" -o objs/$name.o objs/$name.s
+done
+
+python3 -I "$root/tools/linkso.py" --objects objs "$image" "$root/layout/libhybrid.link" units
+sed -i -e '/^\t\.section \.ident$/,+1d' -e '/^\t\.section \.comment$/,+1d' units/unit*.s
+sed -i -e '/^\t\.section \.rodata,/{n;s/^\t\.p2align 2$/\t.p2align 3/}' \
+    "$(grep -l '^\s\.section \.rodata,' units/unit*.s | sort -V | head -1)"
+printf '\t.section .comment\n' >> units/unit0.s
+for k in 1 2 3; do
+    printf '\t.byte 0\n\t.string "GCC: (GNU) 3.4.4"\n' >> units/unit0.s
+done
+for u in units/unit*.s; do
+    "${as[@]}" --isa=sh2a-or-sh4 --no-pad-sections -o "${u%.s}.o" "$u"
+done
+inputs=(units/unit0.o)
+i=1
+for name in "${objects[@]}"; do
+    case $name in
+        @libm) inputs+=(libm.so.2) ;;
+        @libimg) inputs+=(libFF-T2K.so.2 libimg.so.1) ;;
+        *)
+            [ ! -s units/redefine.txt ] || sh4-unknown-linux-gnu-objcopy $(cat units/redefine.txt) objs/$name.o
+            inputs+=(objs/$name.o)
+            ;;
+    esac
+    inputs+=(units/unit$i.o)
+    i=$((i + 1))
+done
+
+echo '{ global: Java_*; local: *; };' > exports.ver
+"$ld" -EL -m shlelf_nto -shared -s -z now --version-script exports.ver -o libhybrid.elf \
+    crti.o crtbegin.o "${inputs[@]}" libGLES_CM.so.1 libEGL.so.6 libgf.so.1 libc.so.2 crtend.o crtn.o
+"$root/tools/qnx_usemsg.py" --crlf --note '1:hb_high\libhybrid.so' libhybrid.elf libhybrid.so "$src/version.c"

@@ -399,7 +399,8 @@ struct bt_glob {
     struct dl sigq;
     unsigned char sigFlags;
     unsigned char sigId;
-    char pade5a6[0xe5ac - 0xe5a6];
+    unsigned short sigLen;
+    unsigned char *sigPkt;
     struct bt_l2ev {
         unsigned char code;
         char pad1;

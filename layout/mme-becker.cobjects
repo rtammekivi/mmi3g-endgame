@@ -13,7 +13,7 @@
 08078c40 src/mme-becker/stream_reader_state.c .rodata=081dc29c -gcc=2.95 -qnx -O2 -fno-function-cse -fno-delayed-branch
 080790a0 src/mme-becker/wav_parser_init.c -gcc=2.95 -qnx -O1 -fno-function-cse -fno-delayed-branch
 080790e0 src/mme-becker/wav_parser_create.c .rodata=081dc438 -gcc=2.95 -qnx -O2 -fno-function-cse -fno-delayed-branch
-080792c0 src/mme-becker/wav_parser.c -gcc=2.95 -qnx -O2 -fno-function-cse -fno-delayed-branch
+080792c0 src/mme-becker/wav_parser.c .rodata=081dc45c -gcc=2.95 -qnx -O2 -fno-function-cse -fno-delayed-branch
 08079a80 src/mme-becker/wav_pad.c -gcc=2.95 -qnx -O2 -fno-function-cse -fno-delayed-branch
 08079e00 src/mme-becker/wav_codec.c -gcc=2.95 -qnx -O2 -fno-function-cse -fno-delayed-branch
 08079f00 src/mme-becker/wav_ima_block.c -gcc=2.95 -qnx -O2 -fno-function-cse -fno-delayed-branch -fno-builtin
@@ -119,10 +119,13 @@
 0810a020 src/mme-becker/mp4v2/atom_vmhd.cpp .rodata=081f61a4 .gnu.linkonce.d._vt.11MP4VmhdAtom=08227b88 -gcc=2.95 -qnx -fno-delayed-branch -fno-exceptions -fcheck-new -fhonor-std -fno-builtin -filepath=/home/builder/cruisecontrol-bin/projects/mediaware_12.7/svn/lib/mmedia/filters/parsers/mp4_parser -linkonce=_._11MP4VmhdAtom,__tf11MP4VmhdAtom,_vt.11MP4VmhdAtom
 0810a1a0 src/mme-becker/mpega_parser_init.c -gcc=2.95 -qnx -O1 -fno-function-cse -fno-delayed-branch
 0810a1e0 src/mme-becker/mpega_parser_util.c -gcc=2.95 -qnx -O2 -fno-function-cse -fno-delayed-branch
+0810a320 src/mme-becker/mpega_frame_bitrate.c -gcc=2.95 -qnx -O2 -fno-function-cse -fno-delayed-branch
+0810a400 src/mme-becker/mpega_frame_bytes.c -gcc=2.95 -qnx -O2 -fno-function-cse -fno-delayed-branch
 0810a540 src/mme-becker/mpega_xing_parse.c -gcc=2.95 -qnx -O2 -fno-delayed-branch
 0810a6e0 src/mme-becker/mpega_destroy.c -gcc=2.95 -qnx -O2 -fno-function-cse -fno-delayed-branch
 0810a7c0 src/mme-becker/mpega_create.c .rodata=081f6b5c -gcc=2.95 -qnx -O2 -fno-delayed-branch
 0810a980 src/mme-becker/mpega_scansize.c .rodata=081f6b8c -gcc=2.95 -qnx -O2 -fno-function-cse -fno-delayed-branch
+0810aa00 src/mme-becker/mpega_probe.c .rodata=081f6be4 -gcc=2.95 -qnx -O2 -fno-delayed-branch
 0810acc0 src/mme-becker/mpega_scan_frames.c -gcc=2.95 -qnx -O2 -fno-function-cse -fno-delayed-branch
 0810b120 src/mme-becker/mpega_count_frames.c -gcc=2.95 -qnx -O2 -fno-function-cse -fno-delayed-branch
 0810b1a0 src/mme-becker/mpega_sync_frame_size.c -gcc=2.95 -qnx -O2 -fno-function-cse -fno-delayed-branch
@@ -130,6 +133,8 @@
 0810b4e0 src/mme-becker/mpega_memdup.c -gcc=2.95 -qnx -O2 -fno-function-cse -fno-delayed-branch
 0810b540 src/mme-becker/mpega_tags_free.c -gcc=2.95 -qnx -O2 -fno-function-cse -fno-delayed-branch
 0810b5e0 src/mme-becker/mpega_genre.c -gcc=2.95 -qnx -O2 -fno-function-cse -fno-delayed-branch
+0810b9e0 src/mme-becker/mpega_parse_id3v2.c -gcc=2.95 -qnx -O2 -fno-function-cse -fno-delayed-branch -fno-builtin
+0810c520 src/mme-becker/mpega_parse_id3v22.c -gcc=2.95 -qnx -O2 -fno-function-cse -fno-delayed-branch -fno-builtin
 0810d980 src/mme-becker/mpega_scan.c .rodata=081f6dec -gcc=2.95 -qnx -O2 -fno-function-cse -fno-delayed-branch
 0810dec0 src/mme-becker/mpega_read_metadata.c -gcc=2.95 -qnx -O2 -fno-function-cse -fno-delayed-branch
 0810e000 src/mme-becker/mpega_iface.c .rodata=081f6ea4 -gcc=2.95 -qnx -O2 -fno-function-cse -fno-delayed-branch
@@ -158,7 +163,9 @@
 0811f880 src/mme-becker/gracenote_load_classical_config.c .rodata=081f9f18 -gcc=2.95 -qnx -O1 -fno-function-cse -fno-delayed-branch
 0811fb00 src/mme-becker/gracenote_genre_is_classical.c -gcc=2.95 -qnx -O1 -fno-function-cse -fno-delayed-branch
 0811fb80 src/mme-becker/gracenote_getRating.c -gcc=2.95 -qnx -O1 -fno-function-cse -fno-delayed-branch
+0811fbc0 src/mme-becker/gracenote_init.c .rodata=081fa068 -gcc=2.95 -qnx -O1 -fno-function-cse -fno-delayed-branch
 0811fea0 src/mme-becker/gracenote_dolookup.c .rodata=081fa17c -gcc=2.95 -qnx -O1 -fno-function-cse -fno-delayed-branch
+081200c0 src/mme-becker/gracenote_extractdata.c .rodata=081fa21c -gcc=2.95 -qnx -O1 -fno-function-cse -fno-delayed-branch
 08120ce0 src/mme-becker/gracenote_updateMediastoreMetaData.c .rodata=081fa458 -gcc=2.95 -qnx -O1 -fno-function-cse -fno-delayed-branch
 08153780 src/mme-becker/otp.c -gcc=2.95 -qnx -O -fno-delayed-branch -fcall-used-pr
 081537c0 src/mme-becker/tea128.c -gcc=2.95 -qnx -O -fno-delayed-branch -leaf=tea128_unpad,tea128_encrypted_size,tea128_unencrypted_size
@@ -185,11 +192,15 @@
 0816efe0 src/mme-becker/mss_bfsrecurse_sync_file_1.c .rodata=081ffffc -gcc=2.95 -qnx -O1 -fno-function-cse -fno-delayed-branch
 0816fa40 src/mme-becker/mss_bfsrecurse_sync_file_2.c .rodata=082002fc -gcc=2.95 -qnx -O1 -fno-function-cse -fno-delayed-branch
 0816fd20 src/mme-becker/mss_bfsrecurse_sync_playlists.c .rodata=0820037c -gcc=2.95 -qnx -O1 -fno-function-cse -fno-delayed-branch
+08170200 src/mme-becker/playlists_check_accurate.c .rodata=08200528 -gcc=2.95 -qnx -O1 -fno-function-cse -fno-delayed-branch
+08170800 src/mme-becker/playlists_sync.c .rodata=082008e8 -gcc=2.95 -qnx -O1 -fno-function-cse -fno-delayed-branch
+08170d60 src/mme-becker/mss_syncplaylists.c .rodata=08200af4 -gcc=2.95 -qnx -O1 -fno-function-cse -fno-delayed-branch
 08171140 src/mme-becker/mss_fsrecurse_syncplaylists.c .rodata=08200c3c -gcc=2.95 -qnx -O1 -fno-function-cse -fno-delayed-branch
 08171340 src/mme-becker/db_list_delete.c .rodata=08200ca0 -gcc=2.95 -qnx -O1 -fno-function-cse -fno-delayed-branch
 08171780 src/mme-becker/folder_has_changed.c .rodata=08200eb8 -gcc=2.95 -qnx -O1 -fno-function-cse -fno-delayed-branch
+081719a0 src/mme-becker/populate_dirent_block.c .rodata=08200fc0 -gcc=2.95 -qnx -O1 -fno-function-cse -fno-delayed-branch
 08173620 src/mme-becker/mss_bfsrecurse_folder_trim.c .rodata=0820131c -gcc=2.95 -qnx -O1 -fno-function-cse -fno-delayed-branch
-081739e0 src/mme-becker/mss_audiocd.c .rodata=0820145c -gcc=2.95 -qnx -O1 -fno-function-cse -fno-delayed-branch
+08173800 src/mme-becker/mss_audiocd.c .rodata=08201400 -gcc=2.95 -qnx -O1 -fno-function-cse -fno-delayed-branch
 08173e40 src/mme-becker/mss_dvdvideo.c .rodata=082015c0 -gcc=2.95 -qnx -O1 -fno-function-cse -fno-delayed-branch
 08174320 src/mme-becker/mss_dvdaudio.c .rodata=082017ac -gcc=2.95 -qnx -O1 -fno-function-cse -fno-delayed-branch
 08174720 src/mme-becker/mss_vcd.c .rodata=082018b8 -gcc=2.95 -qnx -O1 -fno-function-cse -fno-delayed-branch

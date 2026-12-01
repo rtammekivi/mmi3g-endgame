@@ -121,8 +121,8 @@ int mpega_scan(struct mpega_src *s, struct mpega_scan *sc, int size, int flags);
 void mpega_tags_free(struct mpega_meta *t);
 int mpega_find_header(unsigned char *buf, int len, int *offset, unsigned char *ref);
 int mpega_xing_parse(struct mpega_xing *x, unsigned char *h, int len);
-int mpega_frame_bytes(unsigned char *h) __asm__("FUN_0810a400");
-int mpega_frame_bitrate(unsigned char *h, int *rate) __asm__("FUN_0810a320");
+int mpega_frame_bytes(unsigned char *h);
+int mpega_frame_bitrate(unsigned char *h, int *rate);
 int mpega_scan_frames(struct mpega_src *s, unsigned int segs, int frames, unsigned int start, long long size,
                       int *framelen, int *bitrate, int *rate);
 extern const char s_id3[] __asm__("d_081f6be4");

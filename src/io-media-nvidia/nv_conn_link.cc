@@ -60,6 +60,17 @@ struct gw_link {
 };
 
 void gw_put_u32(void *w, unsigned v, unsigned char *out) __asm__("FUN_0817e320");
+unsigned gw_get_u32(void *w, const unsigned char *in) __asm__("FUN_0817e4e0");
+
+static inline bool gw_failed(int r)
+{
+    return r < 0;
+}
+
+static inline bool gw_ok(int r)
+{
+    return r >= 0;
+}
 
 int gw_link_attach(gw_link *l, gw_dev *b, int arg) __asm__("FUN_082329e0");
 int gw_link_attach(gw_link *l, gw_dev *b, int arg)
@@ -82,4 +93,30 @@ int gw_link_send(gw_link *l)
     }
     gw_put_u32(l->w, n - 4, l->buf->vt->data(l->buf));
     return l->dev->vt->write(l->dev, l->buf->vt->data(l->buf), &n, 0);
+}
+
+int gw_link_recv(gw_link *l) __asm__("FUN_08232ae0");
+int gw_link_recv(gw_link *l)
+{
+    unsigned char hdr[4];
+    unsigned n = 4;
+    unsigned len;
+    int r;
+
+    if (__builtin_expect(gw_failed(l->dev->vt->wait_read(l->dev, 3000)), 0)) {
+        gw_link_close(l);
+        return 0x8000000a;
+    }
+    r = l->dev->vt->read(l->dev, hdr, &n, 0);
+    if (gw_ok(r)) {
+        len = gw_get_u32(l->w, hdr);
+        r = 0x8000000a;
+        if (len <= 0xffff) {
+            r = l->dev->vt->read(l->dev, l->buf->vt->data(l->buf), &len, 0);
+            l->buf->vt->set_size(l->buf, len);
+        }
+    }
+    if (gw_failed(r))
+        gw_link_close(l);
+    return r;
 }
