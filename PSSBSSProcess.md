@@ -493,8 +493,6 @@ noted. Halfword and line counts are the size of the difference.
   bt_glob.conn)->`, a `c = &bt_glob.conn[i]` pointer and `c = bt_glob.conn; c[i]` for the final stores are further off
   (54). `for (;;)` with a `break`, `while ((q = ...)->next != q)` and `q != q->next` don't move the product either. An
   occupy block on r2 or r3 at every statement leaves it at 10.
-- bt_timerHwInit (081ebb14): six list heads at `d_083d6d6c` are initialised with `prev` stored through a per-list
-  pointer and `next` through the base (`@(8k,r2)`); direct `q[k]` stores use the base for both.
 - bt_hciReqFind (081ec3c4): the inlined request compare keeps its result in r0 and loads both type bytes before
   extending them; ours keeps the result in r2, if-converts `a->f28 == b->f28` to `movt` and orders the cases
   differently.

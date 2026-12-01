@@ -4891,6 +4891,7 @@
 081eb864 src/PSSBSSProcess/bt_connFind.c
 081eb8c4 src/PSSBSSProcess/bt_connNewHandle.c
 081ebafc src/PSSBSSProcess/bt_coreRegsInit.c
+081ebb14 src/PSSBSSProcess/bt_timerHwInit.c
 081ebc04 src/PSSBSSProcess/bt_timerHwDeinit.c
 081ebc34 src/PSSBSSProcess/bt_hciKick.c
 081ebe98 src/PSSBSSProcess/bt_hciCmd0.c
