@@ -638,7 +638,10 @@ the old-SDK one (test-dev-nvram, ipc-test).
      the join (btp_txStart).
    - The written order of `==` operands gives `cmp/eq`'s operand order (`size == nread` is `cmp/eq r0,r11`).
    - A result variable initialized to 0 and returned once at a join (`return nread;`) returns its register on every
-     path (`mov r10,r0`). Early `return 0;` statements load `mov #0,r0`.
+     path (`mov r10,r0`). Early `return 0;` statements load `mov #0,r0`. Two tests that each `return 0;` load it
+     once, between the first test and its branch to the shared epilogue; `if (a || b) return 0;` and
+     `if (!a && !b) { ...; return 1; } return 0;` put the `return 0` behind the code instead (libhybrid's
+     `hgSetError`).
    - With `-fcse-follow-jumps`, a function whose labels each have one use is one CSE block from start to end. A local
      copy (`char *buf = data;`) only becomes CSE's preferred register if it lives past that block, so CSE replaces it
      with the parameter and deletes it, wherever the copy is placed.

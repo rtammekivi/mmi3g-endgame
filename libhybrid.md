@@ -35,8 +35,8 @@ generated from the firmware file.
 - `sys.c` (`0xf318`-`0xf7e0`, `.rodata` `0x47c64`-`0x47c6c`) wraps threads, mutexes, condition variables, the
   console and slog output and `malloc`.
 - The engine from `0xf7e0` is one object per `A2DG` class in alphabetical order, each with its own strings:
-  `gradientpaint.c` (`0xf7e0`-`0xffb0`, `.rodata` `0x47c6c`-`0x47cc8`) starts with four unused stubs. The next
-  object, Graphics2D, starts with a static helper at `0xffb0` and has `.data` from `0x4b9f8`.
+  `gradientpaint.c` (`0xf7e0`-`0xffb0`, `.rodata` `0x47c6c`-`0x47cc8`) starts with the null mutex stubs the
+  context locks with. The next object, Graphics2D, starts with a static helper at `0xffb0` and has `.data` from `0x4b9f8`.
   The engine underneath is OpenVG (`vg.h`: `vgSeti`, paths and paints from `0x27480`), `a2dg.h` holds the shared
   object layouts. `hgRef`, `hgUnref` and `hgObjectInit` are declared `int`: as `void` the call address moves from
   `r1` to `r0` in `setPaint`.
@@ -98,6 +98,27 @@ generated from the firmware file.
 - `textelement.c` (`0x1ace4`-`0x1b9a0`, `.rodata` `0x487dc`-`0x488dc`) is `HWGTextElement`. Its glyph
   reference loops are inline helpers taking the font, characters and count: their parameters get their own frame
   slots, which is how they show.
+- `texturemanager.c` (`0x1b9a0`-`0x1c298`, `.rodata` `0x488dc`-`0x489e4`) is the texture pool behind
+  `context->pool`: pools of equal cells sorted by cell area, pages of one texture each, and single textures outside
+  the pools. `hgPoolAlloc` returns `void *`: as `HWGTextureEntry *` `HWGFont_getPage` allocates its registers
+  differently. Running maxima are an inline `if (b > a) a = b; return a;`, the bytes per texel a multiplication by
+  `(format == 3 ? 1 : 4)`.
+- `string.c` (`0x1c298`-`0x1c700`, `.rodata` `0x489e4`-`0x489f0`) is the C string helpers and the path
+  normalizer, `bytefloat.c` (`0x1c700`-`0x1c7b4`) `hgByteToFloat`, the same code as `hgByteToUnit`.
+- `hgjcontext.c` (`0x1c7b4`-`0x1d508`, `.rodata` `0x489f0`-`0x48a44`) is `hgjContext.c`: the context behind every
+  `ctx` (reference count, recursive lock, allocation wrappers over its memory object, the pending exception) and
+  the command buffer the Java side fetches, 4096-word chunks. It defines its own types and does not include `hg.h`.
+- `hgjmemory.c` (`0x1d508`-`0x1d904`, `.rodata` `0x48a44`-`0x48ab0`) is the memory object over the heap at
+  `0x41bd8` with the failure pattern and the temp stack. Its `.rodata` ends with a file-scope `static const` read
+  through `@GOTOFF` (C does not fold it), defined after the last function.
+- `hgjobject.c` (`0x1d904`-`0x1dc5c`, `.rodata` `0x48ab0`-`0x48ac8`) is the native object base (`ctx`, destroy
+  callback) and the reference commands it queues: a failed append cancels the opposite command still pending with
+  `hgReplaceCmds`, each function with its own `{ 4, 0, 0 }`.
+- `hgjstring.c` (`0x1dc5c`-`0x1e774`) is the string transcoder (Latin-1, UTF-8, modified UTF-8, CESU-8, UTF-16,
+  UTF-32) behind `hgjStringDecode`. Range checks are an inline `c - lo <= hi - lo` (`sub` of two pool constants: the
+  difference is folded only in RTL, where the register is cheaper); a test whose value is branched on with `cmp/hs`
+  and `bf` is such an inline, not a written comparison. The decode loops are `for (;;)` with a declaration and the
+  `break` first, so they are not rotated.
 - The OpenVG API from `0x295a8` (`vgpathquery.c`, `vgpaintapi.c`) and the colour and pixel format helpers
   (`vgformat.c`, `0x2a150`-`0x2a6ec`, ending in zero fill) use `vgi.h`: the context (`0x247a0`), the API lock
   (`0x24688`/`0x24714`), the error setter and the handle checks. Pixel formats are bitfield descriptors in an asm
@@ -173,6 +194,10 @@ generated from the firmware file.
   register and keeps `fadeLength` in `r3`. `intersect` (55 of 65) and `setFadeOutRamp` (39 of 43): the original
   clamps with `mov #0; cmp/gt; movt; tst; movt; neg; and` (`x & -!(0 > x)` unfolded); every `max`, mask and
   ternary form tried folds to `cmp/pz` or a branch.
+- `hgAppendCmds` (24 of 154): the original keeps the result in `r1` and enters the chunk loop through its test at
+  the bottom, with `&c->cmdEnd` and `c + 124` hoisted; ours copies the test to the top and returns through `r0`.
+  An inline capacity helper (with or without a local), the loop in an inline returning the result, and a `do`/`while`
+  entered by `goto` (keeps the shape but loses the hoisting) don't give it.
 - The OpenVG implementation (from `0x27480`) has no strings or structure of a published one (Khronos RI, AmanithVG):
   the only paths are Hybrid's own `libs/hgjava/src/c/core/*.c`, so it is Hybrid's in-house engine, decompiled by hand.
 - `vgiColorPack` (`0x2a6ec`, 11 of 182): the original keeps `c` in `r9` and `f` in `r8`, ours the other way round;

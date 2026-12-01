@@ -61,8 +61,8 @@ typedef struct HWGBitmap {
 
 extern int hwgFontStyle __asm__("d_0004b944");
 
-extern void hgjLock(void *ctx) __asm__("FUN_0001ca9c");
-extern void hgjUnlock(void *ctx) __asm__("FUN_0001cad8");
+void hgjLock(void *ctx);
+void hgjUnlock(void *ctx);
 
 static __inline__ void hwgDrawableInvalidate(HWGDrawable *d)
 {

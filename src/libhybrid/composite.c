@@ -13,10 +13,10 @@ typedef struct HWGComposite {
     int capacity;
 } HWGComposite;
 
-extern int hgRefAdd(void *owner, void *obj) __asm__("FUN_0001dbd4");
-extern int hgRefRemove(void *owner, void *obj) __asm__("FUN_0001dc18");
-extern int hgRefRemoveAll(void *owner, void **objs, int n) __asm__("FUN_0001dae8");
-extern int hgRefReplace(void *owner, void *old, void *obj) __asm__("FUN_0001db60");
+extern int hgRefAdd(void *owner, void *obj);
+extern int hgRefRemove(void *owner, void *obj);
+extern int hgRefRemoveAll(void *owner, void **objs, int n);
+extern int hgRefReplace(void *owner, void *old, void *obj) __asm__("hgObjectReplace");
 
 int HWGComposite_grow(HWGComposite *c)
 {
