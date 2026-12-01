@@ -257,11 +257,6 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   `unsigned long long` don't move it.
 - SjLj, not tried: `FUN_080a0920`, `FUN_080a29e0`, `FUN_080a3460`, `FUN_080a3680`, `FUN_080a3b40`, `FUN_080a4d20`.
   The mixer get/set pairs (`nv_obj_mixer_set.cc`) store the guard's pointer as an `int` (see the CDDA scope).
-- `FUN_080a5580` (`std::set<unsigned>::insert_unique`, `src/io-media-nvidia/park/nv_mixer_insert_unique.c`): same
-  code and stack slots, but ours saves r8-r14 with r8/r9 unused where the original uses r8-r12 (x, y, return
-  pointer, v, this), shifting every register. Declaration order, `int` comp, if/else for the step, a DImode pair and
-  a goto-shared insert (closest, 68 lines) don't help. The 18 stubs, vptr setter and deleting dtor hidden in its
-  padding stay in asm with it.
 - "Copy q before `add #N`" (`mov r4,rX; add #N,rX`) comes from converting `this` to a base class at offset N inside a
   member function (`nv_vqueue_put.cc`: `struct NvVq : NvVqBase, NvVqHost` with member `put` labelled
   `__asm__("FUN_080e6de0")`); a free function with `static_cast` emits a null check instead. Try it on TS/PS
@@ -1098,8 +1093,7 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
 ## SPU, decoder base and audio format (0x818bfc0 on)
 
 - `out/fp_lsda.py SRC.cc ADDR` compares an object's LSDA with the firmware. A SjLj lock ctor/dtor without `throw()`
-  gets the call-site -1 stores; a notify-scope `Notify` must return `int`. Parked in `park/`: `nvdec_base_close.cc`
-  (`FUN_0818f320`: string rep in r8, length r7), `nvdec_base2_close.cc` (`FUN_08192080` same; `FUN_08192280` tail
+  gets the call-site -1 stores; a notify-scope `Notify` must return `int`. Parked in `park/`: `nvdec_base2_close.cc` (`FUN_08192280` tail
   materialises `err >> 31` with `shld` + `tst`; `FUN_081923c0` sink load order), `nv_spu_palette.cc`
   (`FUN_08193aa0`: `@(r0,src)` indexing with r0 += 3 vs post-increment), `nv_spu_clear.cc` (SjLj `FUN_08193d40`, one
   try).
@@ -1633,7 +1627,7 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   The `std::basic_string<unsigned short>` wrappers include the SDK C++ headers and bind `_S_empty_rep_storage` to
   `d_083807e8` and `_Rep::_M_destroy` to `FUN_08063618` through explicit specializations plus `.set`, so no
   `.gnu.linkonce.b` copy is emitted.
-- Parked in `park/`: `nv_conn_link_call.cc` (recv 0x8232ae0: `not; shld -31; tst` check; call 0x8232c20 with
+- Parked in `park/`: `nv_conn_link_call.cc` (call 0x8232c20 with
   `-finline-functions`: `err` in r11 vs r0), `nv_ustr_lookup_vec.cc` (0x8238aa0: prologue store order).
   Virtual-base ctors/dtors and ~1100-line methods are left in asm.
 - The net-directory requests (`nv_conn_req.h`, 0x82330c0..0x8236840) keep the command and the response as two locals
