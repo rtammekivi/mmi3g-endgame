@@ -880,6 +880,7 @@
 08134bc0 src/io-media-nvidia/mp4_es_id_inc.cc
 08134da0 src/io-media-nvidia/mp4_es_desc.cc
 08135060 src/io-media-nvidia/mp4_es_desc_size.cc
+08135a20 src/io-media-nvidia/mp4_iod_destroy.cc
 08135d20 src/io-media-nvidia/mp4_parse_desc.cc
 08135f40 src/io-media-nvidia/mp4_default_desc.cc
 08136160 src/io-media-nvidia/mp4_decoder_config_desc.cc
