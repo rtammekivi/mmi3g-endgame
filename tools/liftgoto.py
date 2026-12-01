@@ -349,7 +349,10 @@ class Lifter:
                 slot = "" if k + 1 in skip else self.emit(ins[k + 1], addrs[k + 1])
                 if op in ("bt.s", "bf.s"):
                     tgt = int(i.split()[1], 16)
-                    out.append("{ int c = t; %s if (%sc) goto L%x; }" % (slot, "" if op == "bt.s" else "!", tgt))
+                    if re.search(r"\bt = ", slot):
+                        out.append("{ int c = t; %s if (%sc) goto L%x; }" % (slot, "" if op == "bt.s" else "!", tgt))
+                    else:
+                        out.append("%s if (%st) goto L%x;" % (slot, "" if op == "bt.s" else "!", tgt))
                 elif op == "bra":
                     out.append("%s goto L%x;" % (slot, int(i.split()[1], 16)))
                 elif op == "rts":
