@@ -19,6 +19,7 @@
 0804f89c src/io-media-nvidia/nv_enc_cb_dtor.cc
 0804f8c8 src/io-media-nvidia/nv_quad_init.cc
 0804f8ec src/io-media-nvidia/nv_dbg_dtor.cc
+0804f90c src/io-media-nvidia/nv_dbg_ctor.cc .gcc_except_table=0837a6fc
 0804fab8 src/io-media-nvidia/nv_ptr_release.cc
 0804fbec src/io-media-nvidia/nv_enc_cb_dtor_d1d0.cc
 0804fc44 src/io-media-nvidia/nv_handle_init.cc
