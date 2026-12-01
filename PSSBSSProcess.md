@@ -697,8 +697,6 @@ noted. Halfword and line counts are the size of the difference.
   inlined debug helper at case 28, final status switch). The original keeps a zero variable in frame slot 0x2f0 and
   reloads it for several stores (ours folds it), branches separately on `d == 0 || code == 0`, and builds
   `t->f8 != 0` with `negc`.
-- AC75_UrcSCFG (0816d488, draft lost): 2/250 off, the `*10` product lands in r2 instead of r1 (`sts macl,r1`).
-  `*=`, `10*x`, `* 10u`, a temp, statement orders, int/unsigned and an `unsigned char` array don't fix it.
 - AC75_HandleLine (0816e034, draft lost): structure right; a `static __inline__` response helper taking `ctx = {&p,
   &status}` by value gives the original frame (p@0x368 ... ctx@0x37c, `d` spilled) but registers and the else block
   order are off. `req->code` must be unsigned.
@@ -706,9 +704,6 @@ noted. Halfword and line counts are the size of the difference.
   `this` parameter was copied into a local (`struct X *h = d;`); here that alone isn't enough.
 - Mds_Dial (0817bc08): the original keeps a separate zero in r10 for the `h->f588`/`dbg.a` stores, ours reloads
   `st`'s 0 from its slot; not retried with the matched Dial template (`Iphone_Dial.c`).
-- Hfp10_Poll (08171cc4, draft lost): 17/398, two delay slots filled differently (`bt.s end; mov #4,r0` in the
-  profile 15 branch, `mov r3,r0` in the profile != 16 `bf.s`). Nested if/else instead of `?:` for the type > 5 test
-  brought it from 275; inverted conditions, `goto`, store orders and bitwise forms don't.
 - Mds_PbDecodeUcs2Ext (081794c8) and Mds_PbDecodeUcs2 (08179590), C in out/wip: control flow right, registers off.
   The Ext decoder keeps the byte in a QI register (`exts.b` for `< 0`/`== 27`, separate `extu.b` before `& 0x7f`);
   ours folds the extu (4 bytes short). The UCS2 decoder uses three inline helpers for the parameter copies, but
@@ -743,13 +738,20 @@ noted. Halfword and line counts are the size of the difference.
   the copies (the first branches into the second after its stack stores), ours keeps two.
 - Hfp15_InitSeqDone (0818b5c4, C in out/wip): the `type == 1` call's `add #-8,r15` placement, same as
   SieHfp_InitSeqDone and SieHfp_UrcCpin.
-- MotHfp15_UrcClcc (081949c8, draft lost): 10 halfwords, r8/r9 swapped for `&type`/`&id` from +0x2ae. A pointer
-  for the second buffer and `if ((pnumber == 0) <= 0)` fixed the rest; 720 declaration orders don't fix the swap.
+- MotHfp15_UrcClcc (081949c8, C in out/wip/pss-high-r6): 10 halfwords, r8/r9 swapped for the cse'd `&type`
+  (frame + 0x15c) and `&id` (+0x148) after the switch. Global priority `floor_log2(refs) * refs / live_length`:
+  `&type` 6 refs over 54 insns (0.222) narrowly beats `&id` 7 over 64 (0.219) and takes r8; one more insn in the
+  `&type` range or one fewer in the `&id` range would flip it. `&dir` is a cse'd address spilled to +0x178 (no
+  pointer variable), `name` is cleared through `char *pn`. Operand orders of the `type == 0x80 || pnumber == 0`
+  test, `?:` for AttrA, `none` variants, `int type`, asm uses of `id` and an r8 occupy block don't flip it.
 - MotHfp15_Poll (08193400, 1.5 KB): not attempted.
-- Hfp10Clcc_Poll (08196ac0, draft lost): 8 halfwords: the `ret`/`flag` frame stores (and `mov #100`) come after the
-  `h->pollCpas = 1` store in the original, before it in ours, in three branches. Statement orders, flag types,
-  volatile and the parameter copy don't fix it; `unsigned active`, `(state != 0) & !busy` and statement-form
-  `calls = 0; lines = 0;` got the rest.
+- Hfp10Clcc_Poll (08196ac0, C in out/wip/pss-high-r6): 8 halfwords: the `ret`/`flag` frame stores (and `mov #100`)
+  come after the `h->pollCpas = 1` store in the original, before it in ours, in three branches. The `.sched2` dump
+  shows ours dual-issues the spill-slot store with the `or #4`; in the original the frame stores wait for the
+  `h` store, i.e. depend on it, which neither spill slots nor fixed scalars do (`(void)&ret`, flags in a union
+  don't change it; a local struct for the frame counters moves the whole layout). Needed so far: unsigned
+  counters, separate `in`/`out` flags zeroed before the GetState call, `void` FUN_081a2554/FUN_081a289c,
+  `SetLine(.., empty, 0, empty)`, `(unsigned int)c5 > 1`, `(state != 0) & !checked` and `calls = 0; lines = 0;`.
 - MD5Transform (08231760, C in out/wip): Colin Plumb's MD5 (byteReverse/Init/Update/Final match), same size and
   instructions but other registers and spill slots; the original keeps `-21` in r7 from the top and c/d in r11/r12.
   `register` or not, declaration order, MD5STEP operand order and an RFC-style ROTATE_LEFT don't move it.

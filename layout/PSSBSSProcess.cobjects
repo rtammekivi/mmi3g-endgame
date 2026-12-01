@@ -2768,6 +2768,7 @@
 0816d2ec src/PSSBSSProcess/AC75_UrcSAD.c
 0816d390 src/PSSBSSProcess/AC75_UrcSBC.c
 0816d3a0 src/PSSBSSProcess/AC75_UrcSCCFC.c
+0816d488 src/PSSBSSProcess/AC75_UrcSCFG.c
 0816d67c src/PSSBSSProcess/AC75_UrcSCID.c
 0816d720 src/PSSBSSProcess/AC75_UrcSCKS.c
 0816d7f0 src/PSSBSSProcess/AC75_UrcSCLCK.c
@@ -2847,6 +2848,7 @@
 08171b5c src/PSSBSSProcess/Hfp10_ReqDone.c
 08171c68 src/PSSBSSProcess/Hfp10_CscsDone.c
 08171c80 src/PSSBSSProcess/Hfp10_AtDone.c
+08171cc4 src/PSSBSSProcess/Hfp10_Poll.c
 08171fe0 src/PSSBSSProcess/Hfp10_CallReqDone.c
 081720cc src/PSSBSSProcess/Hfp10_AbortReq.c
 08172194 src/PSSBSSProcess/Hfp10_StartCallReq.c
