@@ -721,8 +721,6 @@ noted. Halfword and line counts are the size of the difference.
   pinned to r3 with dst/src temps in any order is 2 off at best.
 - Psc_IndChanged (08180c34, draft lost): case 5 (`Psc_SendParam(d, 21)`) is merged into the shared tail call where
   the original keeps its own epilogue. Case-group orders, callee int/void and explicit returns don't fix it.
-- Psc_CpbsPollDone (08181178) and Psc_PbRead (081829fc), drafts lost: register choice only (`d`/`&d->seq` swap
-  r2/r3; req/d/`&req->pb`/`&d->seq` in r8-r11 in another order). Declaration permutations don't fix them.
 - SieHfp_UrcCpin (08189f54, C in out/wip): the `add #-8,r15` of the SMS-type-1 call sits at the branch site in the
   original (`bf L; add #-8,r15; bra X`), ours schedules it into the call block. `==`/`!=` swaps, a goto to a shared
   call and a `cmds` variable don't move it.
