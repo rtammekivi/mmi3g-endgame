@@ -1285,6 +1285,11 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   the original reads `d->width`, the luma pointer and the stride with the full offset in r0 (`@(r0,rN)`) in the
   non-field paths and with `add` anchors in the field path, and keeps `mb` in r8 (ours: a scratch register, the
   division call clobbers none) without saving `field`. A plane sub-struct pointer gives `@(r0,rN)` off the wrong base.
+- Parked `park/nv_h264_implicit_wp.cc` (`FUN_081e5800`, implicit weighted-prediction weights): size and flow match;
+  the two references are `gw_ref` struct copies (the four stack slots), the weights are two variables set on both
+  paths before one tail. Left: the original keeps `ref` in r12, `s + 0x23c` in r8 and the current POC in r10, ours
+  `ref` in r8, which shifts the frame-path loads; a `sub` pointer local, `*const ref` and the parity written as
+  `if`/ternary don't move it.
 
 ## SPU colour conversion and fills (0x81f1040 on)
 
