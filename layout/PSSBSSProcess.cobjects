@@ -5038,6 +5038,7 @@
 081f1fac src/PSSBSSProcess/bt_scoFailReqs.c
 081f20bc src/PSSBSSProcess/bt_hciScoDiscComplete.c
 081f2194 src/PSSBSSProcess/bt_hciScoDiscStep.c
+081f2254 src/PSSBSSProcess/bt_scoLnkDown.c
 081f233c src/PSSBSSProcess/bt_scoDataEvent.c
 081f26dc src/PSSBSSProcess/bt_scoDisconnect.c
 081f278c src/PSSBSSProcess/bt_scoSetPktType.c
@@ -5121,6 +5122,7 @@
 081f7830 src/PSSBSSProcess/bt_muxTxRun.c
 081f78d0 src/PSSBSSProcess/bt_chEvent.c
 081f7af0 src/PSSBSSProcess/bt_dlcClose.c
+081f7cc4 src/PSSBSSProcess/bt_muxFree.c
 081f7d74 src/PSSBSSProcess/bt_muxClose.c
 081f7dc0 src/PSSBSSProcess/bt_muxTimeout.c
 081f7ea8 src/PSSBSSProcess/bt_rfcInit.c
