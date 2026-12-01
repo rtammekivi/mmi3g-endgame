@@ -312,10 +312,6 @@ noted. Halfword and line counts are the size of the difference.
 - RcssMsgReceive_PowerState (08108710, 2 halfwords): sched2 puts the `old` spill store and the enum-table load
   before the `mode` store, which the original does first. It needs `old` read before `mode` and `goto out` for the
   early exit. Declaration orders, operand order, casts and an unsigned `mode` don't change it.
-- RcssMsgReceive_LockState (081089f0): matches except for `-fno-cse-skip-blocks`. The original recomputes `s->grc`
-  after the GREMOTE_CMD_LockState error block and keeps the `s != 0` checks in the RegisterState and Network error
-  paths. In ours, cse skips that block and keeps both. Already tried: `if (ok)` nesting instead of `goto out`, moving
-  the body out of the else, and the error-block shapes (`!`, empty then, order of `ok = 0`, an `s` check).
 - RcssMsgReceive_SmsReadStorages (081098f8): the original reloads the GetNextFV4Name address for total_list instead
   of reusing the cse'd register, and its loop loads `usedL->next` before the stores. Closest: `if (s != 0)` checks
   in all three GetNextFV4Name error blocks and the rest after the first exit wrapped in `if (ok != 0)`, which fixes
@@ -324,10 +320,6 @@ noted. Halfword and line counts are the size of the difference.
 - RcssMsgReceive_AbProfileGetInfo (0810cff8, C in out/wip): 146/652 off, only registers: the original gives the
   cse'd `&imeiL` frame address r11, `s` r12 and `ok` r13; ours has `s` r11, `ok` r12, `&imeiL` r13. A pointer loop
   (worse) and `ok` declared first don't change it.
-- RcssMsgSend_CallBarring (08110318, C in out/wip): 73/192 off, registers only: the original has `ok` in r10 and
-  `req` in r11 and copies `req` to r1 before adding 2 for the last field read; ours swaps them and adds to `req`.
-  Declaration orders, a typed local for `req`, `||` vs per-append `else if`, nesting, a `cls` temp and other casts
-  don't change it.
 - AT_Process (08114d48, C in out/wip): control flow matches, 118/140 halfwords off in registers: the original has
   `at` r8, `len` r9, `line` r10 and builds `line+1` in a temporary on the `len <= 2` path, so `line` stays live; ours
   increments `line` in place. An if/else chain instead of the switch, a single return, goto vs nesting, line/len
