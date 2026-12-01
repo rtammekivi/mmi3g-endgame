@@ -1016,6 +1016,7 @@
 080ab3cc src/PSSBSSProcess/Collation_JapanClassify.c
 080ab428 src/PSSBSSProcess/UTF8CollationWritingEntryJapan.c
 080ab5d4 src/PSSBSSProcess/Collation_ChinaUtf8ToUcs4.c
+080ab768 src/PSSBSSProcess/Map16_Find.c
 080ab7d8 src/PSSBSSProcess/Collation_JapanMap.c
 080ab84c src/PSSBSSProcess/UTF8CollationChina.c
 080ab9f8 src/PSSBSSProcess/Collation_KoreaMap.c

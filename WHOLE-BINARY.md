@@ -2858,6 +2858,12 @@ where `add #imm` would fit is past 127: `! 104` is a 0x104-byte frame, `! 88` is
   keeps the failure block separate and differs by whole-block layout (DD_DADisconnect_Call).
 - A field tested into r4 just before an indirect call that sets no arguments is that call's argument: the test
   load landed in r4 because the value is passed (`m->PDIParser_Reset(m->pdiParser)`, DataAccess_PDIParser_DeInit).
+- An `extu.w` of a key parameter that the original issues after the entry test, in the loop preheader, where an
+  `unsigned short` parameter is extended at entry: the parameter is `unsigned int` and narrowed after the test
+  (`key &= 0xffff;`). A binary search whose equal arm jumps straight into a later `t[i].value` load is `else return
+  t[mid].value;` inside the `do`/`while`; a `break` lays the arm out as a jump to the after-loop tests. A
+  callee-saved register pushed in a leaf whose loop uses every scratch register takes a `busy` pinned to it, set
+  after the entry test and used in the last condition (Map16_Find).
 - A table search whose key is loaded once before the loop is an inline helper taking the key by value; written
   inline, the load stays inside the loop. `for (i = 0, p = table; ...)` and `p = table; for (i = 0; ...)` swap
   the registers of `i` and `p`.
