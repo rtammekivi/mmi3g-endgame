@@ -104,7 +104,10 @@ Bodies spliced from `layout/srv-drvflsh.park`:
   and `while (retry)` do not change that. `updateWithNewMechanism` (`mUpdateResult` before `ret`, `const pageSize`,
   5164 bytes) first differs at `command = 0; option = 0;`: ours takes the zero from `ret`'s slot, the firmware
   loads `#0`; moving them up, `option = command`, a chained assignment, one declarator list, `'\0'`, declaring
-  `option` first, swapping `mUpdateProgress`/`ret` or `ret = mUpdateResult` and dropping `opened` do not change it.
+  `option` first, swapping `mUpdateProgress`/`ret` or `ret = mUpdateResult` and dropping `opened` do not change it. `register unsigned char z __asm__ ("r7") = 0;` for both
+  initializers gives the firmware's `mov #0,r7` and the `&option` argument from r1 (5156 bytes), but the next
+  reload (`mov.l @(r0,r15),r0` for the firmware's `r2`, at the first `fileName` test) and about 200 later hunks
+  still differ.
 - `CHBMediaDrivePanaYGFD63790`: the same three as `PanaYGFD13290` with the same differences, from
   `updateWithOldMechanism` (0x08059a2c) to `getMechanicalStatus` (0x0805c394); its source is
   `PanaYGFD13290`'s but for the temperature functions and the one id string.
