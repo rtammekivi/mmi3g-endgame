@@ -679,9 +679,6 @@ noted. Halfword and line counts are the size of the difference.
 - AC75_Poll (08168d8c, draft lost): 78-86/268 off, structure right (local frame struct, goto layout, dead `x = k`
   stores to keep the jump table). `n` and `held` swap r13/r12, `mov #-1,r1` is scheduled first in the original, and
   ours crossjumps the `timeout = 100` store with the 1000 one. Declaration and init orders don't fix it.
-- AC75_ClearLastDialled (08169128, draft lost): 33 diff lines; the original saves r10 without using it, keeps the
-  `recLen` pointer in r11 and shares less of the two FUN_081672e4 call tails (ours also merges the stack-argument
-  stores). Locals for req/len/n/cmd/at, one call with a callback variable, early returns and declaration orders don't.
 - AC75_AbortReq (081695ac, draft lost): 128 diff lines. The original zeroes r10 in the prologue and passes it as
   callback and argument on the code != 10 and req2 paths, copies `d` into r10 on the busy path, and keeps the req3
   tail (GetState in r10, zeros from r0) separate where ours merges req2/req3. Probably an inlined helper.
