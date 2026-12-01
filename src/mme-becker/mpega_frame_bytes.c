@@ -3,7 +3,9 @@ extern int mpega_samplerates[] __asm__("d_081f6b4c");
 
 int mpega_frame_bytes(unsigned char *h)
 {
-    int col, lsf, mpeg25, sr, si, bi, n, k;
+    int col, lsf, mpeg25, sr, si, bi, k;
+    register int n __asm__("r1");
+    register int p __asm__("r1");
     register int bitrate __asm__("r7");
 
     col = 3 - ((h[1] & 6) >> 1);
@@ -29,11 +31,13 @@ int mpega_frame_bytes(unsigned char *h)
         sr = mpega_samplerates[si];
     if (col) {
         if (lsf)
-            n = (long long)(72000 * bitrate) / sr;
+            p = 72000 * bitrate;
         else
-            n = (long long)(144000 * bitrate) / sr;
+            p = 144000 * bitrate;
     } else
-        n = (long long)(12000 * bitrate) / sr;
+        p = 12000 * bitrate;
+    __asm__("" : "+r"(sr) : "r"(p));
+    n = (long long)p / sr;
     if (h[2] & 2)
         n++;
     if (col == 0)

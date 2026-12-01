@@ -18,7 +18,7 @@ struct mpega_src {
 };
 
 extern int mpega_rates[4] __asm__("d_081f6b4c");
-int mpega_frame_bytes(unsigned char *h) __asm__("FUN_0810a400");
+int mpega_frame_bytes(unsigned char *h);
 int mpega_frame_bitrate(unsigned char *h, int *rate);
 int mpega_find_header(unsigned char *buf, int len, int *offset, unsigned char *ref);
 

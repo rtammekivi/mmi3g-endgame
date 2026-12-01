@@ -255,17 +255,6 @@ cobjects. "N/M off" counts differing halfwords of the function's M.
   masks in the loop body and hoists only the shift counts (-12, -6 and a copy of -6), and keeps the reread c in r2
   across the `*dst++` stores; ours hoists the masks (with `-fno-rerun-loop-opt` 0xf800 and 0xfc0 only, 83/96 off)
   and rereads c after each store. `(unsigned short)c >> n` forms share one `extu.w` (99 off).
-- mpega_frame_bytes (0810a400, 47/160 off, `src/mme-becker/near/mpega_frame_bytes.c`, own object at 0810a400 like
-  `mpega_frame_bitrate.c`, `-O2 -fno-function-cse -fno-delayed-branch`): the same header decode with `bi` after
-  `mpeg25`, then `n = (long long)(K * bitrate) / sr` (`__divdi3_i4`) written in all three arms of `if (col) { if
-  (lsf) 72000 else 144000 } else 12000` (cross-jumping merges them at the `mul.l`; one arm with a constant `k`
-  comes out as a store-flag `k = 144000; if (lsf) k = 72000`), `if (h[2] & 2) n++; if (col == 0) n <<= 2;`. The
-  header part now matches with `mpega_frame_bitrate`'s si fix (non-volatile r0 occupy after the block-local `s`),
-  a second non-volatile occupy of r2 and `bitrate` pinned to r7. Left: the division tail: the original computes
-  the product in r1 and copies it to r5 and r4, then sr to r7 and r6; ours computes it in r4 and copies sr to r6
-  before the product; then ours tests the pad bit in r1 (`mov #2,r2; and`) where the original copies n to r1 and
-  tests in r0 (`and #2,r0`). Before: unsigned si/s, a pointer local, `do { } while (0)`, a shared
-  `static __inline__` rate helper or the bitrate function inlined, return forms and `-fno-gcse` were no closer.
 - stream_reader_next_buffer (08077fa0, NextBuffer, 190/1312 off, `src/mme-becker/near/stream_reader_next_buffer.c`,
   own TU with `.rodata=081dc0d0`, -O2 `-fno-function-cse`): the MM_DEFAULT_READ and MM_READ_LIST paths with the
   `MmfSetMra*Element` calls; with registers masked it is 0.981 of the original. The `got == 0` exits of both reads

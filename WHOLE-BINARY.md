@@ -544,7 +544,17 @@ the old-SDK one (test-dev-nvram, ipc-test).
      also pins the bitrate to r2). Search the position and register by script, one block at a time, and
      keep the best block before searching for the next.
      A pinned variable that replaces a reload does not advance reload's round-robin, so the reload registers
-     after it can shift (mediacopier_copy's `one`).
+     after it can shift (mediacopier_copy's `one`). The other way round, a call through a constant-initialised
+     function-pointer local (`__typeof__(f) *g = f;`) becomes a reload of the address: one step more, with the
+     same bytes where the reload lands on the register the call used anyway.
+   - An -O2 value the original computes into a register of its own and copies (`sts macl,r1; mov r1,r5; mov
+     r1,r4` for a `(long long)` operand, where ours computes into `r4`), and a return value it keeps outside `r0`
+     until the end (`add #1,r1; shll2 r1; mov r1,r0`, freeing `r0` for an `and #2,r0` test), are pinned
+     variables (`register int p __asm__ ("r1")`, also `n` on the same register once `p` is dead). An argument
+     copy that sched2 hoists above the product (`mov r2,r6` before the `mul.l`) waits for it with a non-volatile
+     dependency, `__asm__ ("" : "+r" (sr) : "r" (p));` right before the division. Keep such an asm out of
+     if/else arms that should crossjump: the copies sit on different source lines and no longer compare equal
+     (mpega_frame_bytes).
    - A load the original issues after stores that ours moves ahead of them (a callee's argument load after a
      two-word struct copy, a parameter's field load after the parameter's spill store) reads or writes through a
      union with a `char` member: alias set 0 makes the load depend on the stores (Iphone_Dial's `dbg` copy and
