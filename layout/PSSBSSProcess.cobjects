@@ -3872,6 +3872,7 @@
 081a5674 src/PSSBSSProcess/GPhoneDtmf_Init.c
 081a5694 src/PSSBSSProcess/GPhoneDtmf_Cancel.c
 081a56c0 src/PSSBSSProcess/GPhoneDtmf_Send.c
+081a5774 src/PSSBSSProcess/GPhoneDtmf_Step.c
 081a5818 src/PSSBSSProcess/GPhoneSeq.c
 081a5968 src/PSSBSSProcess/GPhoneInfo_Init.c
 081a59d4 src/PSSBSSProcess/GPhoneInfo_Query.c
@@ -3892,6 +3893,7 @@
 081a6708 src/PSSBSSProcess/GPhoneFeat.c
 081a677c src/PSSBSSProcess/GPhoneFeat_Apply.c
 081a6854 src/PSSBSSProcess/GPhoneCbc.c
+081a698c src/PSSBSSProcess/GPhoneCbc_Parse.c
 081a6a48 src/PSSBSSProcess/GPhoneCbc_Done.c
 081a6a84 src/PSSBSSProcess/GPhoneSms_Init.c
 081a6b18 src/PSSBSSProcess/GPhoneSms_DeInit.c

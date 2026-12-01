@@ -844,18 +844,6 @@ noted. Halfword and line counts are the size of the difference.
   request field so the `arg` load stays behind the `idx` store). Left: the `req->arg` load is scheduled before the
   frame setup, and the original keeps `c + 88` in r9 for the sprintf argument; a `cmd` pointer local gets r9 but drops
   the `mov r8,r5` in the mode-1 `bf.s` slot (90).
-- GPhoneDtmf_Step (081a5774, 6 halfwords, C in out/wip): only the GPhoneJob_Start argument order; the original loads
-  `d->job` and `d->delay` before the stack-argument stores, ours after. Local copies don't change it. `long`/`char
-  *`/`unsigned short` field types for `job`/`delay` and pinning them to r4/r6 in a statement expression change
-  nothing. Copies forced into registers before the call (`"+r"` asm on `job`/`delay`) are 37 off and 2 bytes longer:
-  sched2 still issues the loads after the first stack store.
-- GPhoneCbc_Parse (081a698c, 1 halfword, C in out/wip): the `level` default of 0 is loaded from `ret`'s frame slot in
-  the original; ours loads `info->valid`, which is the only form that also gets the registers right (`line`/`info`
-  r11/r10). `ret`, a literal 0, a ternary and an `info->level = 0` prefix all swap the registers. `level` has to be
-  `unsigned long` for the store to sink below the `*status` load. `__asm__ ("" : "+r" (ret))` (top, before the `valid`
-  store, before `lvl = ret`) and one on `lvl` after `lvl = ret` are all worse (14-71). A hidden `zero` (`"+r"`) for
-  `ret`, `valid` and `lvl`, `lvl = ret` with an asm use of `info`, or a `"+r"` on `lvl` (12-75); with `lvl = ret` cse
-  folds it to `mov #0` ahead of the test (4).
 - GPhoneSms_SetCenter (081a6c08, C in out/wip): the original keeps the zero for `s->err` in r10 from the prologue
   and loads `req->buf.buf` before the `num` initialiser; ours reuses the GPhoneJob_GetState result. Its `num[81]
   = ""` initialiser is the unit's `.rodata` at 0835ab94 (81 bytes).
