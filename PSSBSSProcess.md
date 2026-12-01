@@ -337,9 +337,6 @@ noted. Halfword and line counts are the size of the difference.
 - sPhone_CloseCallback (08129280, C in out/wip): 6 halfwords after the 8-channel clear loop; the original loads the
   p+0xebc base before storing `p->notOpen = 2` (swapping the 0xebc/0xe0 pool entries). Loop forms, store order,
   temps, volatile and reading `p->diag` first don't change it.
-- sPhone_SendGetRadioBandsResp (0812a470, C in out/wip): 5 halfwords in the last `bands & 4` test; the original keeps
-  `bands` live (`mov r10,r0; and #4,r0`), ours does `and r1,r10`. Comparison forms, casts, copies and nesting don't
-  change it.
 - 081294f4 (~2680 bytes): not started.
 - sPhone_SwitchOFFCallback (0813043c, C in out/wip): 8 halfwords of prologue scheduling (`mov #0,r10` before the
   handle `tst`, result store before `add #76,r5`); ~20 init-order variants don't change it.
@@ -386,8 +383,6 @@ noted. Halfword and line counts are the size of the difference.
   r8/r9. Pinning either or both (the pins leave r4 uses), a `void *` parameter, local copies of either, `if (ev != 0)`
   around the body, `default` first, an unsigned switch, a per-case callback and `asm` uses of `c` around the call tried.
   So did a comma form, a flag and wrapper shapes.
-- TTYdev_Start (0815f874, C in out/wip): 15 halfwords of callee-saved register choice (original ret r11, strcpy
-  r12, strlen r13; ours strcpy r11, strlen r12, ret r13); declaration orders and pins don't change it.
 - Sermux_Receive (0815cf18, 612 bytes, C in out/wip): the GSM 07.10 frame state machine; the original spills both
   `len` and `step` to frame slots (frame 200), ours keeps `step` in r13 (frame 196). Buffer sizes, volatile and
   address-taken `step` don't reproduce it.

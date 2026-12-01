@@ -1983,6 +1983,7 @@
 0812a1c4 src/PSSBSSProcess/sPhone_SendReadPhonebookPropertyResp.c
 0812a2cc src/PSSBSSProcess/sPhone_SendGetDriverInfoResp.c
 0812a388 src/PSSBSSProcess/sPhone_SendReadRingtonePropertiesResp.c
+0812a470 src/PSSBSSProcess/sPhone_SendGetRadioBandsResp.c
 0812a5fc src/PSSBSSProcess/sPhone_SendReadEmergencyNumbersResp.c
 0812a6d0 src/PSSBSSProcess/sPhone_SendSendPDUResp.c
 0812a780 src/PSSBSSProcess/sPhone_SendSMSWritePDUResp.c
@@ -2481,6 +2482,7 @@
 0815f69c src/PSSBSSProcess/sTTYdev_DisconnectService_respDataDecompFunc.c
 0815f6dc src/PSSBSSProcess/TTYdev_DisconnectService.c
 0815f74c src/PSSBSSProcess/sTTYdev_Start_respDataDecompFunc.c
+0815f874 src/PSSBSSProcess/TTYdev_Start.c
 0815f99c src/PSSBSSProcess/sTTYdev_Read_respCallback.c
 0815faa0 src/PSSBSSProcess/TTYdev_Read.c
 0815fb64 src/PSSBSSProcess/sTTYdev_Write_respCallback.c
