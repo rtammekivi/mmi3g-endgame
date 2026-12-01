@@ -285,14 +285,11 @@ noted. Halfword and line counts are the size of the difference.
   it also reloads the spilled `i` before `src` after the EncodeChar call. Pad-loop forms and tail nesting
   don't move
   it. Reading `*src` in each case instead of a `c` local and a `char *q = dst++` copy fixed the rest.
-- Utf8_ToUtf16 (08106758, 14 halfwords, C in out/wip): only the surrogate arithmetic is scheduled differently (the
-  original issues `t << 6` and `cp & 0x3ff` before the `(cp >> 10) & 63` part). Statement orders, `|` for `+`, types
-  of `t` and all declaration orders tried. One block from a scripted search of occupy and asm-use blocks at every
-  statement gets 12 halfwords (out/wip/pss-low-b). A three-round block search with scratch registers finds nothing
-  more (out/wip/pss-low-c).
-- Utf16_ToUtf8 (08106834, 50 halfwords, C in out/wip): the original places the shared `return 4` block inside the copy
-  loop (before its latch) and ORs the surrogate parts in another order. `else if`/early-return arms, incremental `|=`
-  forms and `(char)src[1] >> 6` (gives the `exts.b`) tried.
+- Utf8_ToUtf16 (08106758, 4 halfwords, C in out/wip/Utf8_ToUtf16-4.c): with the surrogate parts in locals (`w = (cp & 0x1f0000)
+  >> 16; t = ((w - 1) & 15) << 6; x = (cp >> 10) & 63; y = cp & 0x3ff; hi = t + x + 0xd800; lo = y + 0xdc00`, in that
+  order) and an `__asm__ volatile ("" : : "r" (dst))` before `hi`, only the `tst r10,r10` of the surrogate `dst == 0`
+  test sits after `shlr2`/`and #63`/`add` where the original issues it after `shlr8`. Other asm positions and
+  variables, pairs of asm uses, swapped `dst` arms and expression forms of `hi`/`lo` tried.
 - smlc_BuildChal (080d8b74, C in out/wip): the original spills the `code == 1225` flag (reused by the switch) to a
   frame slot and keeps `size` in r10; ours keeps both flags in registers, which shifts every register after it.
   Named flag variables and all declaration orders tried.

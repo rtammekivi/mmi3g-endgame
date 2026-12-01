@@ -1428,6 +1428,7 @@
 08105b7c src/PSSBSSProcess/shift_jis_quotedPrintable_To_utf8.c
 08106648 src/PSSBSSProcess/shiftJIS_To_utf8.c
 081066cc src/PSSBSSProcess/utf8_To_shiftJIS.c
+08106834 src/PSSBSSProcess/Utf16_ToUtf8.c
 08106934 src/PSSBSSProcess/UTF8_To_UTF16.c
 08106a3c src/PSSBSSProcess/StarRec_UTF8_strlen.c
 08106a88 src/PSSBSSProcess/StarRec_UTF8_strsize.c
