@@ -312,10 +312,6 @@ noted. Halfword and line counts are the size of the difference.
 - RcssMsgReceive_PowerState (08108710, 2 halfwords): sched2 puts the `old` spill store and the enum-table load
   before the `mode` store, which the original does first. It needs `old` read before `mode` and `goto out` for the
   early exit. Declaration orders, operand order, casts and an unsigned `mode` don't change it.
-- RcssMsgReceive_LockState (081089f0): matches except for `-fno-cse-skip-blocks`. The original recomputes `s->grc`
-  after the GREMOTE_CMD_LockState error block and keeps the `s != 0` checks in the RegisterState and Network error
-  paths. In ours, cse skips that block and keeps both. Already tried: `if (ok)` nesting instead of `goto out`, moving
-  the body out of the else, and the error-block shapes (`!`, empty then, order of `ok = 0`, an `s` check).
 - RcssMsgReceive_SmsReadStorages (081098f8): the original reloads the GetNextFV4Name address for total_list instead
   of reusing the cse'd register, and its loop loads `usedL->next` before the stores. Closest: `if (s != 0)` checks
   in all three GetNextFV4Name error blocks and the rest after the first exit wrapped in `if (ok != 0)`, which fixes
@@ -324,13 +320,6 @@ noted. Halfword and line counts are the size of the difference.
 - RcssMsgReceive_AbProfileGetInfo (0810cff8, C in out/wip): 146/652 off, only registers: the original gives the
   cse'd `&imeiL` frame address r11, `s` r12 and `ok` r13; ours has `s` r11, `ok` r12, `&imeiL` r13. A pointer loop
   (worse) and `ok` declared first don't change it.
-- RcssMsgSend_CallBarring (08110318, C in out/wip): 73/192 off, registers only: the original has `ok` in r10 and
-  `req` in r11 and copies `req` to r1 before adding 2 for the last field read; ours swaps them and adds to `req`.
-  Declaration orders, a typed local for `req`, `||` vs per-append `else if`, nesting, a `cls` temp and other casts
-  don't change it.
-- RcssMsgSend_CallForward (08110498, C in out/wip): only the last read of `req->time` (offset 49): the original
-  does `mov r9,r1; add #49,r1`, ours `add #49,r9`. In both functions the original keeps `req` live past its last
-  visible use; casts and the CallBarring variants don't change it.
 - AT_Process (08114d48, C in out/wip): control flow matches, 118/140 halfwords off in registers: the original has
   `at` r8, `len` r9, `line` r10 and builds `line+1` in a temporary on the `len <= 2` path, so `line` stays live; ours
   increments `line` in place. An if/else chain instead of the switch, a single return, goto vs nesting, line/len
@@ -348,9 +337,6 @@ noted. Halfword and line counts are the size of the difference.
 - sPhone_CloseCallback (08129280, C in out/wip): 6 halfwords after the 8-channel clear loop; the original loads the
   p+0xebc base before storing `p->notOpen = 2` (swapping the 0xebc/0xe0 pool entries). Loop forms, store order,
   temps, volatile and reading `p->diag` first don't change it.
-- sPhone_SendGetRadioBandsResp (0812a470, C in out/wip): 5 halfwords in the last `bands & 4` test; the original keeps
-  `bands` live (`mov r10,r0; and #4,r0`), ours does `and r1,r10`. Comparison forms, casts, copies and nesting don't
-  change it.
 - 081294f4 (~2680 bytes): not started.
 - sPhone_SwitchOFFCallback (0813043c, C in out/wip): 8 halfwords of prologue scheduling (`mov #0,r10` before the
   handle `tst`, result store before `add #76,r5`); ~20 init-order variants don't change it.
@@ -363,11 +349,6 @@ noted. Halfword and line counts are the size of the difference.
   scheduling in the OFF branch and r10/r11 swapped in the IODump part; FUN_0804855c named Timer_Stop is a guess.
 - sPhone_ModemWriteDataCallback (0813e6e0, C in out/wip): `cmd.len = len` store lands after `add #76,r8`.
 - 0813ce14 (~5.3 KB): not started.
-- sPhone_SMS_WritePDUCallback (08139260, C in out/wip/pss-low-e, 50 halfwords): `buf` and `statusVal` live in frame
-  slots 96/100. Before pdu_InitString the original loads each once (`statusVal` into r2 first, `buf` into r0) and
-  stores `status` then `pdu`; ours loads one of them twice, whichever store comes second. Status-first stores give 172
-  halfwords, pdu-first 50. Field reads for the arguments, a local copy, a flag variable, `long`/`char *` types,
-  declaration moves, an inner-scope `statusVal` and `cmd.u.p.status` as the variable tried.
 - sPCtrl_Connect (08141828, 3612 bytes): not started.
 - PCtrl SysCall `*_Call` parked on scheduling (C in out/wip): SimServiceOpen_Call (081462fc, 2 halfwords; keep-alives
   for pInstData/pPhone fix allocation but block the `add #68,r14` delay-slot fill), PhoneConnected_Event (08146a58,
@@ -402,8 +383,6 @@ noted. Halfword and line counts are the size of the difference.
   r8/r9. Pinning either or both (the pins leave r4 uses), a `void *` parameter, local copies of either, `if (ev != 0)`
   around the body, `default` first, an unsigned switch, a per-case callback and `asm` uses of `c` around the call tried.
   So did a comma form, a flag and wrapper shapes.
-- TTYdev_Start (0815f874, C in out/wip): 15 halfwords of callee-saved register choice (original ret r11, strcpy
-  r12, strlen r13; ours strcpy r11, strlen r12, ret r13); declaration orders and pins don't change it.
 - Sermux_Receive (0815cf18, 612 bytes, C in out/wip): the GSM 07.10 frame state machine; the original spills both
   `len` and `step` to frame slots (frame 200), ours keeps `step` in r13 (frame 196). Buffer sizes, volatile and
   address-taken `step` don't reproduce it.
