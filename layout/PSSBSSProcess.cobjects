@@ -1980,6 +1980,7 @@
 0812a1c4 src/PSSBSSProcess/sPhone_SendReadPhonebookPropertyResp.c
 0812a2cc src/PSSBSSProcess/sPhone_SendGetDriverInfoResp.c
 0812a388 src/PSSBSSProcess/sPhone_SendReadRingtonePropertiesResp.c
+0812a470 src/PSSBSSProcess/sPhone_SendGetRadioBandsResp.c
 0812a5fc src/PSSBSSProcess/sPhone_SendReadEmergencyNumbersResp.c
 0812a6d0 src/PSSBSSProcess/sPhone_SendSendPDUResp.c
 0812a780 src/PSSBSSProcess/sPhone_SendSMSWritePDUResp.c
