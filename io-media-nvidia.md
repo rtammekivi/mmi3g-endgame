@@ -570,11 +570,8 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   The library is err/goto-bail C; split parameter checks (`if (!t) return -2; if (!a) return -2;`) give the branchy
   form, `||` gives movt/or; `-fno-strict-aliasing` for load-before-store order. Parked: `FUN_0812d2c0`
   (`park/mp4_track_add_udta.cc`): the original's `!a && !b` is `movt; movt; and; tst`, ours folds it;
-  `FUN_0812d5c0` (`park/mp4_track_map_time.cc`): `out`/`time` registers swapped by the duplicated `*out` store;
-  `FUN_08130e40` (`park/mp4_open.cc`): a/b parameter registers swapped and their argument copies in the other order
-  (C instead of C++, a copy of `b`, `*const a`, `register` and declaration order don't help; neither do the
-  scheduling, regmove, gcse and rename flags or the other compilers). `FUN_08130960` has the same swap after the
-  same `init(0)` call, so one cause likely fixes both. A hidden tail call at 0x8130de0 sits at the end
+  `FUN_08130960` has the a/b parameter register swap after `init(0)` that `FUN_08130e40` (`mp4_open.cc`) lost to a
+  volatile `__asm__ ("" : : "r" (b))` after the call; `mp4_track_map_time.cc` has one on `time` before `mp4_track_media`. A hidden tail call at 0x8130de0 sits at the end
   of `FUN_08130b80.S`.
   The library (0x812c000-0x8130900) and the plain-C reader/file layer above it need `-fno-optimize-sibling-calls`
   (no sibcalls in the original) and often `-fno-strict-aliasing`. Parked: `FUN_08130960` (avc1 check,
@@ -598,11 +595,8 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   `park/mp4_es_desc_read.cc`: unrotated loop, err/val swap; the firmware predates the 2000 `streamDependenceFlag`
   code, and the 2012 upstream shape is worse).
   Subclass fields loaded before the `bytes_written`/`size` store need strict aliasing and a type outside `u32`'s alias
-  set (`long`); reads keep stream order under strict aliasing with the stream ptr as `u32`. Parked:
-  `FUN_08138320`/`FUN_08138ba0` (ftyp/bpcc reads, `park/mp4_ftyp_read.cc`, `park/mp4_j2k_bpcc_read.cc`: `sub` vs
-  bytes_read store in the unrotated loop, the `sub` outranks the store through its edge to the back-edge jump;
-  upstream `while` loops rotate, and in ftyp moving `items++`, splitting the subtraction, `GET32(list[items++])`
-  and `int` casts don't help). bpcc create (`mp4_j2k_bpcc_create.cc`) has `count` in an anonymous union, which orders its
+  set (`long`); reads keep stream order under strict aliasing with the stream ptr as `u32`. A volatile `__asm__ ("" : : "r" (bytes_to_read))` before the loop's `goto again` orders the `bytes_read` store ahead of the `sub`
+  (`mp4_ftyp_read.cc`, `mp4_j2k_bpcc_read.cc`); a volatile asm is a scheduling barrier and adds a reference with no code. bpcc create (`mp4_j2k_bpcc_create.cc`) has `count` in an anonymous union, which orders its
   `1` store behind `bits[0] = 0`.
   A flat atom struct (base fields copied in, not `: Mp4Atom`) keeps `bytes_read` apart from subclass fields even under
   `-fno-strict-aliasing`. Harman changes: dref
@@ -804,7 +798,7 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   `FUN_0814c280`/`FUN_0814c4e0` (`nvma_rgb_surf_io.cc`: one stack slot more), `FUN_0814c720`/`FUN_0814c820`
   (`nvma_rgb_surf_map.cc`: error-address registers), `FUN_0814c980` (`nvma_layer_create.cc`: `fmt` vs `h` spill),
   `FUN_0814cd80` (`nvma_layer_flush.cc`: 64-bit timestamp build), `FUN_0814cec0` (`nvma_layer_surf_stamp.cc`: `l` copy
-  to r8), `FUN_0814d0a0` (`nvma_layer_surf_poll.cc`: r3/r7 swap).
+  to r8).
 
 ## NVMA vmix, decoder RPC and RM memory (0x814db60 on)
 
@@ -1228,8 +1222,7 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   `-O3 -fno-gcse`. `FUN_081d9f60` is declared taking only `this`.
 - Parked in `park/`: `nv_h264_pending.cc` (`FUN_081d4660`: event type register and first scheduled store),
   `nv_h264_cavlc_vlc.cc` (0x81d5b60..0x81d6020: loop counter r2 vs r3; with the tables' `-O3 -fno-gcse` 0x81d5ec0
-  is closer, a 12-byte frame against 8), `nv_h264_mb_start.cc` (`FUN_081d7840`: r9/r10
-  swap), `nv_h264_slice_mbinit.cc` (`FUN_081d7780`: extra `mov r3,r7`), `nv_h264_cabac_coef.cc` (`FUN_081d6fc0`:
+  is closer, a 12-byte frame against 8), `nv_h264_slice_mbinit.cc` (`FUN_081d7780`: extra `mov r3,r7`), `nv_h264_cabac_coef.cc` (`FUN_081d6fc0`:
   `lvl` kept on the stack in the original), `nv_h264_mb_nbr_frame.cc` (`FUN_081d78e0`: register allocation).
   0x81d6100, 0x81d6740, 0x81d6dc0, 0x81d71c0, 0x81d7500, 0x81d7a00 are left in asm.
 

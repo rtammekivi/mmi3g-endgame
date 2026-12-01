@@ -97,6 +97,7 @@ again:
         GET32(self->list[items]);
         items++;
         bytes_to_read = self->size - self->bytes_read;
+        __asm__ volatile ("" : : "r" (bytes_to_read));
         goto again;
     }
     self->item_count = items;
