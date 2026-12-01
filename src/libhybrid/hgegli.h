@@ -7,7 +7,10 @@
 #define EGL_NOT_INITIALIZED 0x3001
 #define EGL_BAD_ATTRIBUTE 0x3004
 #define EGL_BAD_CONFIG 0x3005
+#define EGL_BAD_CONTEXT 0x3006
 #define EGL_BAD_DISPLAY 0x3008
+#define EGL_BAD_NATIVE_PIXMAP 0x300a
+#define EGL_BAD_NATIVE_WINDOW 0x300b
 #define EGL_BAD_PARAMETER 0x300c
 #define EGL_BAD_SURFACE 0x300d
 #define EGL_BUFFER_SIZE 0x3020
@@ -30,11 +33,18 @@ typedef struct HGEGLLock {
 } HGEGLLock;
 
 typedef struct HGEGLState HGEGLState;
+typedef struct HGEGLSurface HGEGLSurface;
+typedef struct HGEGLContext HGEGLContext;
 
 typedef struct HGEGLThread {
     int error;
     int api;
-    int unk08[6];
+    HGEGLContext *context2;
+    int unk0c;
+    HGEGLSurface *draw;
+    HGEGLContext *context;
+    HGEGLSurface *read;
+    int unk1c;
     HGEGLState *state;
     struct HGEGLThread *prev;
     struct HGEGLThread *next;
@@ -42,19 +52,44 @@ typedef struct HGEGLThread {
     HGEGLRef ref;
 } HGEGLThread;
 
+struct HGEGLSurface {
+    int unk00[2];
+    int unk08;
+    int unk0c;
+    int unk10[3];
+    HGEGLSurface *next;
+    int unk20;
+    HGEGLLock *lock;
+    int unk28[4];
+    EGLSurface handle;
+    int unk3c;
+    int type;
+    HGEGLRef ref;
+    int unk48;
+    void *pixmap;
+    int unk50;
+    void *window;
+};
+
+struct HGEGLContext {
+    int unk00[3];
+    HGEGLContext *next;
+    int unk10[2];
+    HGEGLLock *lock;
+    int unk1c[2];
+    HGEGLRef ref;
+};
+
 typedef struct HGEGLDisplay {
-    int unk00[6];
-    void *mutex;
-    int unk1c[4];
+    int unk00[4];
+    HGEGLSurface *surfaces;
+    HGEGLContext *contexts;
+    HGEGLLock *surfaceLock;
+    HGEGLLock *contextLock;
+    HGEGLRef ref;
+    int unk24[2];
     int initialized;
 } HGEGLDisplay;
-
-typedef struct HGEGLSurface {
-    int unk00[9];
-    HGEGLLock *lock;
-    int unk28[7];
-    HGEGLRef ref;
-} HGEGLSurface;
 
 struct HGEGLState {
     int error;
@@ -70,21 +105,46 @@ struct HGEGLState {
     int unk3c[5];
 };
 
+extern HGEGLThread hgeglThread0 __asm__("d_0004ba34");
+extern HGEGLState hgeglState __asm__("d_0004ba98");
+
 extern HGEGLState *hgeglGetState(void) __asm__("FUN_000218bc");
+extern void hgeglThreadExit(void) __asm__("FUN_00021a6c");
 extern HGEGLThread *hgeglGetThread(void) __asm__("FUN_00021a78");
 extern unsigned hgeglTag(void) __asm__("FUN_00021ab4");
+extern int hgeglStateFree(void) __asm__("FUN_00021ac8");
 extern void hgeglSetError(int error, HGEGLThread *t) __asm__("FUN_000222e0");
 extern void hgeglRefInit(HGEGLRef *r) __asm__("FUN_00022340");
 extern void hgeglRefInc(HGEGLRef *r) __asm__("FUN_00022354");
 extern int hgeglRefKill(HGEGLRef *r) __asm__("FUN_00022366");
 extern int hgeglRefDec(HGEGLRef *r) __asm__("FUN_00022380");
+extern HGEGLThread *hgeglCurrentThread(void) __asm__("FUN_000223a8");
+extern HGEGLThread *hgeglThreadFor(HGEGLState *s) __asm__("FUN_000223dc");
 extern HGEGLThread *hgeglFindThread(void) __asm__("FUN_000224bc");
+extern HGEGLThread *hgeglThreadCreate(HGEGLState *s, int id) __asm__("FUN_00022574");
+extern void hgeglThreadAdd(HGEGLState *s, HGEGLThread *t) __asm__("FUN_00022658");
+extern void hgeglThreadRemove(HGEGLState *s, HGEGLThread *t) __asm__("FUN_000226bc");
+extern void hgeglLockFree(HGEGLLock *l) __asm__("FUN_00022780");
 extern void hgeglLockRelease(HGEGLLock *l) __asm__("FUN_000227c8");
 extern void hgeglLockUnlock(HGEGLLock *l) __asm__("FUN_0002281c");
 extern HGEGLSurface *hgeglFindSurface(HGEGLDisplay *d, EGLSurface surface) __asm__("FUN_00022960");
 extern void hgeglSurfaceRemove(HGEGLSurface *sf, HGEGLState *s) __asm__("FUN_00022bd8");
 extern int hgeglValidAPI(int api) __asm__("FUN_000230e6");
 extern int hgeglHasAPI(int which, HGEGLState *s) __asm__("FUN_0002313a");
+extern HGEGLContext *hgeglFindContext(HGEGLDisplay *d, EGLContext ctx) __asm__("FUN_00022a0c");
+extern void hgeglContextRemove(HGEGLContext *c, HGEGLState *s) __asm__("FUN_00024178");
+extern void hgeglContextDestroy(HGEGLContext *c, HGEGLDisplay *d) __asm__("FUN_000241d8");
+extern EGLDisplay hgeglDisplayFor(void *native, HGEGLState *s) __asm__("FUN_0002481c");
+extern void hgeglDisplayDestroy(HGEGLDisplay *d, HGEGLState *s) __asm__("FUN_00024908");
+extern int hgeglValidWindow(void *window) __asm__("FUN_00025040");
+extern int hgeglValidPixmap(void *pixmap) __asm__("FUN_0002504e");
+extern int hgeglValidNative(void *native) __asm__("FUN_000251b2");
+extern void hgeglThreadDestroy(HGEGLState *s, HGEGLThread *t) __asm__("FUN_00022730");
+extern void hgeglStateRelease(HGEGLState *s) __asm__("FUN_00022f48");
+extern int hgeglSurfaceFlush(HGEGLSurface *sf, HGEGLThread *t, HGEGLState *s) __asm__("FUN_0002307c");
+extern int hgeglSurfacePost(HGEGLSurface *sf, int swap, HGEGLThread *t) __asm__("FUN_0002404c");
+extern void hgeglSurfaceResolve(HGEGLSurface *sf) __asm__("FUN_00025088");
+extern void hgeglStateInit(HGEGLState *s) __asm__("FUN_000251c2");
 extern HGEGLDisplay *hgeglGetDisplay(EGLDisplay dpy, HGEGLState *s) __asm__("FUN_000228e0");
 extern int hgeglConfigMaxSize(EGLConfig config, HGEGLState *s) __asm__("FUN_000232a8");
 extern void hgeglConfigGet(int *attrs, EGLConfig config, HGEGLState *s) __asm__("FUN_0002331c");

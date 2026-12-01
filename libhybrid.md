@@ -122,7 +122,10 @@ generated from the firmware file.
 - `hgegl.c` (from `0x1e774`) is the library's own EGL (`hgegl.h`, internals in `hgegli.h`): every entry point
   gets the state (`0x218bc`), clears the error through the thread (`0x21a78`), then looks up the display. Its
   `.data` (`0x4ba34`-`0x4bae8`, the static first thread, display and the state) is still asm, reached through the
-  GOT. A guard written `a && b` gives `negc`/`movt` into `tst`; an inline helper `&` gives `and #1`.
+  GOT. A guard written `a && b` gives `negc`/`movt` into `tst`; an inline helper `&` gives `and #1`. Locks are
+  a mutex word followed by a `short` count and a dead flag (`HGEGLRef`); objects found in two loops of one
+  function hold their lock in separate (block-scope) locals, or the registers swap. A `return 0` reached from a
+  test of a value still in `r0` is one `&&`/`||` condition, not nested `if`s.
 - The OpenVG API from `0x295a8` (`vgpathquery.c`, `vgpaintapi.c`) and the colour and pixel format helpers
   (`vgformat.c`, `0x2a150`-`0x2a6ec`, ending in zero fill) use `vgi.h`: the context (`0x247a0`), the API lock
   (`0x24688`/`0x24714`), the error setter and the handle checks. Pixel formats are bitfield descriptors in an asm
@@ -204,8 +207,9 @@ generated from the firmware file.
   entered by `goto` (keeps the shape but loses the hoisting) don't give it.
 - The OpenVG implementation (from `0x27480`) has no strings or structure of a published one (Khronos RI, AmanithVG):
   the only paths are Hybrid's own `libs/hgjava/src/c/core/*.c`, so it is Hybrid's in-house engine, decompiled by hand.
-- `eglChooseConfig` (`0x1ecac`) and `eglCreatePbufferSurface` (`0x1f194`): large attribute parsers, parked at
-  first sight; their C is a stub.
+- `eglChooseConfig` (`0x1ecac`), `eglCreatePbufferSurface` (`0x1f194`), `eglCreateContext` (`0x1fd6c`),
+  `eglMakeCurrent` (`0x207ec`) and `eglCreateImageSurfaceHG` (`0x21b50`): large attribute parsers and state
+  switches, parked at first sight; their C is a stub.
 - `vgiColorPack` (`0x2a6ec`, 11 of 182): the original keeps `c` in `r9` and `f` in `r8`, ours the other way round;
   locals at function or block scope, a copied `c`, a luminance inline and a quantize macro don't swap them.
 - `vgiStateRelease` (`0x2a8ac`, 65 of 104): the original copies the read surface into `r3` and decrements through a
