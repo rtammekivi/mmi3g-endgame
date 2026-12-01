@@ -3174,6 +3174,7 @@
 08181008 src/PSSBSSProcess/Psc_CindPollDone.c
 08181054 src/PSSBSSProcess/Psc_ClccPollDone.c
 0818112c src/PSSBSSProcess/Psc_CopsPollDone.c
+08181178 src/PSSBSSProcess/Psc_CpbsPollDone.c
 081811fc src/PSSBSSProcess/Psc_PbSelectStep.c
 081812dc src/PSSBSSProcess/Psc_PbReadStep.c
 081813b0 src/PSSBSSProcess/Psc_PbLoadStep.c
