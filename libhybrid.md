@@ -108,6 +108,9 @@ generated from the firmware file.
 - `hgjcontext.c` (`0x1c7b4`-`0x1d508`, `.rodata` `0x489f0`-`0x48a44`) is `hgjContext.c`: the context behind every
   `ctx` (reference count, recursive lock, allocation wrappers over its memory object, the pending exception) and
   the command buffer the Java side fetches, 4096-word chunks. It defines its own types and does not include `hg.h`.
+- `hgjmemory.c` (`0x1d508`-`0x1d904`, `.rodata` `0x48a44`-`0x48ab0`) is the memory object over the heap at
+  `0x41bd8` with the failure pattern and the temp stack. Its `.rodata` ends with a file-scope `static const` read
+  through `@GOTOFF` (C does not fold it), defined after the last function.
 
 ## Parked
 

@@ -36,16 +36,16 @@ typedef struct HGJMemFrame {
     int b;
 } HGJMemFrame;
 
-extern void *hgMemCreate(int size) __asm__("FUN_0001d508");
-extern void hgMemDestroy(void *m) __asm__("FUN_0001d5cc");
-extern void *hgMemAlloc(void *m, int size, const char *tag, const char *file, int line) __asm__("FUN_0001d680");
-extern void hgMemFree(void *m, void *p) __asm__("FUN_0001d6c8");
-extern void *hgMemRealloc(void *m, void *p, int size) __asm__("FUN_0001d6f8");
-extern void *hgMemTempAlloc(void *m, int size) __asm__("FUN_0001d758");
-extern void hgMemTempFree(void *m, void *p) __asm__("FUN_0001d7e8");
-extern int hgMemSetFailPattern(void *m, jint *v, int n) __asm__("FUN_0001d838");
-extern void hgMemPush(void *m, HGJMemFrame *f) __asm__("FUN_0001d8d4");
-extern void hgMemPop(void *m, HGJMemFrame *f) __asm__("FUN_0001d8e8");
+extern void *hgMemCreate(int size);
+extern void hgMemDestroy(void *m);
+extern void *hgMemAlloc(void *m, int size, const char *tag, const char *file, int line);
+extern void hgMemFree(void *m, void *p);
+extern void *hgMemRealloc(void *m, void *p, int size);
+extern void *hgMemTempAlloc(void *m, int size);
+extern void hgMemTempFree(void *m, void *p);
+extern int hgMemSetFailPattern(void *m, jint *v, int n);
+extern void hgMemPush(void *m, HGJMemFrame *f);
+extern void hgMemPop(void *m, HGJMemFrame *f);
 extern char *hgjStringDecode(int enc, int arg, const char *s, const char *e, const char **end, void *ctx)
     __asm__("FUN_0001e680");
 extern void *hgNullMutexCreate(void);
