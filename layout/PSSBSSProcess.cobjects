@@ -2680,6 +2680,7 @@
 08169ee8 src/PSSBSSProcess/AC75_PowerOff.c
 08169f64 src/PSSBSSProcess/AC75_SimCmd.c
 0816a834 src/PSSBSSProcess/AC75_GetImei.c
+0816a908 src/PSSBSSProcess/AC75_GetImsi.c
 0816a9e4 src/PSSBSSProcess/AC75_GetManufacturer.c
 0816aa00 src/PSSBSSProcess/AC75_GetModel.c
 0816aaf8 src/PSSBSSProcess/AC75_GetRevision.c
