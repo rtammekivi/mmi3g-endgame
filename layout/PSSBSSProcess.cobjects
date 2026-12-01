@@ -1307,6 +1307,7 @@
 080c75c0 src/PSSBSSProcess/wbxml_PopByte.c
 080c75f4 src/PSSBSSProcess/wbxml_bytes.c
 080c7988 src/PSSBSSProcess/wbxml_DecodeList.c
+080c7a18 src/PSSBSSProcess/wbxml_Feed.c
 080c7b14 src/PSSBSSProcess/wbxml_stack.c
 080c7f68 src/PSSBSSProcess/wbxml_NewElement.c
 080c8050 src/PSSBSSProcess/wbxml_elements.c
