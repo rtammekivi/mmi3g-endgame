@@ -739,9 +739,6 @@ noted. Halfword and line counts are the size of the difference.
   so the rfEvent address is rematerialised; the original loads `&sppch` into the base register (`add r4,r8`), keeps
   rfEvent in r12 and reloads `&sppch` after the loop. A `c` pointer, `break` with a test after the loop, an inline
   loop helper, a function-pointer local and do/while don't fix it.
-- btser_listen (0820c1ec): the original reads the server channel byte through the first `&btser_flag` register before
-  loading the registration's address and reloads the address for the SDP channel byte; ours keeps `&btser_flag` in r10
-  across the calls. All 24 orders of the registration stores leave it there.
 - OPPCLIENT_callConnectCb (081c7194): ours spills `ret` (frame 72, not 68); the original keeps `ret` in r13 and
   spills `value` and `sent` at 60/64. Separate `else if`s and an `||` condition don't change it.
 - callOppCloseCb (081c5840): ours cross-jumps the append-failure SendError tail into the `inst == 0` reset-failed
@@ -821,8 +818,6 @@ noted. Halfword and line counts are the size of the difference.
 - obsrv_putStart (0820fd38, C in out/wip/h3c): the original clamps len with a branch on a copy in r7 and clears get.f4
   through `mov.w #0x240` + `mov.l r1,@(r0,r8)`; ours turns the clamp into `neg`/`and`, reuses the get base and
   allocates an extra callee-saved register
-- crdser_listen (082121f8, C in out/wip/h3c): logic and block order match; the original keeps &crdser_flag and then
-  &crdser_secReg in r8 with ret in r11, ours gives the flag address its own register (r11, ret in r12, one more save)
 - obapp_srvRemove (08223900, C in out/wip/h3c): with ret = 0 before the init test and `ret = 11`/`ret = 0` ahead of
   the f24 and used tests, all that differs is the delay slot after the `e->h[i] != p` compare: ours fills it with `add
   #100,r1` on the loaded slot value, the original leaves the branch unfilled and reads f24 through p (r8)
