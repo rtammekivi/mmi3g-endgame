@@ -3164,6 +3164,7 @@
 08180b98 src/PSSBSSProcess/Psc_SendParam.c
 08180bd0 src/PSSBSSProcess/Psc_SetParam3.c
 08180c00 src/PSSBSSProcess/Psc_SetParam9.c
+08180c34 src/PSSBSSProcess/Psc_IndChanged.c
 08180d00 src/PSSBSSProcess/Psc_AnswerDone.c
 08180d60 src/PSSBSSProcess/Psc_DialDone.c
 08180dcc src/PSSBSSProcess/Psc_DialMemStep.c

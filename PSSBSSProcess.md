@@ -715,8 +715,6 @@ noted. Halfword and line counts are the size of the difference.
 - Psc_ReadParam (08180ad0, C in out/wip/pss-high-r4): 4 halfwords, only the case-4 strcpy address register/scheduling
   (as AC75_GetParam). Case bodies in 4, 16, 20, 21, 22, 3, 9 order with direct `p->u.v` stores; a strcpy pointer
   pinned to r3 with dst/src temps in any order is 2 off at best.
-- Psc_IndChanged (08180c34, draft lost): case 5 (`Psc_SendParam(d, 21)`) is merged into the shared tail call where
-  the original keeps its own epilogue. Case-group orders, callee int/void and explicit returns don't fix it.
 - SieHfp_UrcCpin (08189f54, C in out/wip): the `add #-8,r15` of the SMS-type-1 call sits at the branch site in the
   original (`bf L; add #-8,r15; bra X`), ours schedules it into the call block. `==`/`!=` swaps, a goto to a shared
   call and a `cmds` variable don't move it.
