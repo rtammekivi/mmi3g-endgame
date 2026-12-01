@@ -233,10 +233,6 @@ noted. Halfword and line counts are the size of the difference.
   if-conversion hoists it to the top and spills `device`; `return 2` avoids that but `ret` still loses r8 (61 of 142
   halfwords). `ret` initialised or not, merged parameter tests and `= {0}` tried. Repeated rounds of the scripted
   occupy/asm-use/constant-use search get 49 halfwords (out/wip/pss-low-c).
-- nulldrv object (080aeaa4-080aebc6, C in out/wip/nulldrv.c): GetOps and the five Deinit..Abort functions match;
-  Init (080aeae8, 17 halfwords) copies `d` to r2 before the null test and stores `self` through r2, the same copy as
-  sOA_Ready_Event. A `p = d` local, a `&d->self` pointer, `if (p == 0)`, a `ret` variable and `p->self = p` all fold
-  the copy away.
 - DA_vcExport_Encode_strcatFold (080be48c, 80 halfwords): appends src to dst, inserting "\r\n " every 75 characters. The
   original keeps `ret` and the character count in frame slots reloaded on every use (volatile-like), saves r9/r10
   without using them, and gives the two `ret = 1` arms separate registers (r1, r0); volatile locals reproduce the frame
@@ -251,17 +247,21 @@ noted. Halfword and line counts are the size of the difference.
   the parser arm's `ret = 1` on the first path from the entry; `--param max-cse-path-length=1` keeps it but changes
   the frame. A run-once `do { } while (!done)` around the chain, no `ret = 1` in the pData arm, the VCARD-style
   `if (self == 0 || ...) ret = 1; else` head and a nested `if (pData != 0)` don't bring it back.
-- DataAccess_SCResponse_BssServiceWriteCB (080b9f7c, C in out/wip/pss-mid9): 19 halfwords in the fbus/fbl2c ok arms;
-  the original stores the error-zero r2 before the cb load and loads the fbl2c cb into r0. Event-store orders, an
-  `err` local, sub-struct params, block-scoped events and `m = ctx->m` placement tried. Repeated rounds of the
-  scripted occupy/asm-use/constant-use search get 18 halfwords (out/wip/pss-low-c).
+- DataAccess_SCResponse_BssServiceWriteCB (080b9f7c, C in out/wip/pss-mid9): 19 halfwords in the fbus/fbl2c ok arms; the
+  original stores the error-zero r2 before the cb load and loads the fbl2c cb into r0. Event-store orders, an `err`
+  local, sub-struct params, block-scoped events and `m = ctx->m` placement tried. Repeated rounds of the scripted
+  occupy/asm-use/constant-use search get 18 halfwords (out/wip/pss-low-c). The fbl2c callback returns a value (`jsr
+  @r0`): `int (*fbl2cCb)` takes it to 17 halfwords (out/wip/pss-low-f); left is the `ctx->error` zero in r1 where the
+  original has r2 (and `m` r3). A pinned `err` in r2 (23), occupying r1 around the error load and every a/b/type store
+  order with `m = ctx->m` inside or before the test tried.
 - DataAccess_Call_ExportVCardCB (080b8900, C in out/wip/pss-mid9): 166 halfwords; ours keeps a cse'd 0xfc base and a
   zero in r9/r11/r12 across the CheckSendVCardBuf call, the original recomputes 0x130 as 0x154-36 with fresh `mov #0`.
   Unsigned kind, a local opp, a switch on response, -fno-cse-follow-jumps and reordering tried.
-- fbusl2cTransport_Close (080c19c4, 31 halfwords) and fbusTransport_Close (080c2820, same body at 0x58/0x364/0x8e0):
-  the original sets `ret = 4` in a delay slot, then branches over an out-of-line `return 3` block that the failing
-  close call jumps back to. Early returns, a single `ret`, nested ifs and a `for (;;)` with breaks all lay it out
-  straight.
+- fbusl2cTransport_Close (080c19c4, 31 halfwords) and fbusTransport_Close (080c2820, same body at 0x58/0x364/0x8e0): the
+  original sets `ret = 4` in a delay slot, then branches over an out-of-line `return 3` block that the failing close
+  call jumps back to. Early returns, a single `ret`, nested ifs and a `for (;;)` with breaks all lay it out straight.
+  `for (;;)`, `while (1)`, `do while (1)`, `while (state != 99)`, `do while (0)`, a goto layout and the call inside a
+  `while` condition do not give the out-of-line `return 3` block after the `bra`.
 - fbusl2cTransport_Deinit (080c25cc, 34 halfwords): with a `void *` parameter copied into a zero-initialised local
   after the null test (fbusTransport_Deinit's form) it still reorders its w[16..23] stores. Store orders, an unsigned
   -1 and storing through the parameter tried. One block from a scripted search of occupy and asm-use blocks at every
@@ -294,16 +294,19 @@ noted. Halfword and line counts are the size of the difference.
 - smlc_BuildChal (080d8b74, C in out/wip): the original spills the `code == 1225` flag (reused by the switch) to a
   frame slot and keeps `size` in r10; ours keeps both flags in registers, which shifts every register after it.
   Named flag variables and all declaration orders tried.
-- sml_B64Decode (080d8738, 8 halfwords, C in out/wip): the original holds `in` in r0 before copying it to r8, and
-  the final `out->len = p - out->data` has `data` in r1 and `&out->len` in r2 (ours the reverse). The quad store
-  needs a `q = st->q` set inside the loop and the decode through `st->q`. Length casts, loop forms and declaration
-  orders tried.
-- bin2hex (081201ec, 31 halfwords) with hex2bin: the original keeps `-4`, `9` and `15` in r3/r2/r7 and branches
-  `bt.s` over `add #48`/`add #55`, storing the high nibble before the low compare; ours CSEs the nibble arithmetic
-  and computes both before storing. Inline helpers and unsigned char, int or char nibbles did not help. hex2bin
-  (08120246, C in out/wip/pss-high4) has the CSet_UTF8hex_To_UTF8 move2add problem: each nibble's `c - 55` and
-  `c - 48` arms become `add #32`/`add #7` on the `c - 87` register; `int`/`unsigned` nibble values, an `unsigned int`
-  char and a nibble helper writing through a pointer don't avoid it.
+- sml_B64Decode (080d8738, 8 halfwords, C in out/wip): the original holds `in` in r0 before copying it to r8, and the
+  final `out->len = p - out->data` has `data` in r1 and `&out->len` in r2 (ours the reverse). The quad store needs a `q
+  = st->q` set inside the loop and the decode through `st->q`. Length casts, loop forms and declaration orders tried. A
+  `void *` input with a typed copy (25), a copied parameter (25), const input/output (8) and a separate data local (18)
+  tried.
+- bin2hex (081201ec, 31 halfwords) with hex2bin: the original keeps `-4`, `9` and `15` in r3/r2/r7 and branches `bt.s`
+  over `add #48`/`add #55`, storing the high nibble before the low compare; ours CSEs the nibble arithmetic and computes
+  both before storing. Inline helpers and unsigned char, int or char nibbles did not help. hex2bin (08120246, C in
+  out/wip/pss-high4) has the CSet_UTF8hex_To_UTF8 move2add problem: each nibble's `c - 55` and `c - 48` arms become `add
+  #32`/`add #7` on the `c - 87` register; `int`/`unsigned` nibble values, an `unsigned int` char and a nibble helper
+  writing through a pointer don't avoid it. bin2hex matches with the nibble stores written in each arm (`if (hi <= 9)
+  *dst = hi + 48; else *dst = hi + 55; dst++;`, out/wip/pss-low-f/bin2hex_hex2bin.c); hex2bin in the same object is
+  still 98 of 108 halfwords off.
 - RcssMsgReceive_PowerState (08108710, 2 halfwords): sched2 puts the `old` spill store and the enum-table load
   before the `mode` store, which the original does first. It needs `old` read before `mode` and `goto out` for the
   early exit. Declaration orders, operand order, casts and an unsigned `mode` don't change it.
@@ -386,18 +389,19 @@ noted. Halfword and line counts are the size of the difference.
   between r0 and r1 where the original uses r0 throughout, which also stops its crossjumping.
 - Not started: 0814f688 (4956 bytes), sNetAccess_ProcessThread (08151344, 1768 bytes), 08151cb4 (~10 KB).
 - GPhoneSrv_SyncLines (0815bbd8, ~1512 bytes): not started.
-- MsgQ_Peek (08159640, C in out/wip): 11 halfwords of register numbering in `(head + idx) % count` (original r3 divide
-  address, r7 sum, r2 count).
 - SmsPdu_EncodeDeliver (08159848) and SmsPdu_InitString (08159bcc, first draft), C in out/wip: the original keeps
   copies of the PDU index (`mov r3,r2`) before storing `idx[4]`/`addrIdx` and adds `(len + 1) >> 1` to the saved
   index; GCC folds ours into constant offsets on one pseudo.
 - SmsPdu_DecodeAddress (0815a568, C in out/wip): the BCD digit loop; the original keeps the nibbles in frame slots
   (16-byte frame), stores the low one only after the loop and reloads the converter address each iteration.
 - SmsPdu_Pack7bit (0815a908, C in out/wip): acc/bits and src/-1 register swaps plus an `extu.b` before the store.
+- SIMClient_callback (0815ebe8, C in out/wip/pss-low-f, 18 halfwords, registers only): the original copies `ev` to r9
+  before the null test and tests the copy, and copies `c` to r8 in the range test's delay slot; ours tests r4 and swaps
+  r8/r9. Pinning either or both (the pins leave r4 uses), a `void *` parameter, local copies of either, `if (ev != 0)`
+  around the body, `default` first, an unsigned switch, a per-case callback and `asm` uses of `c` around the call tried.
+  So did a comma form, a flag and wrapper shapes.
 - TTYdev_Start (0815f874, C in out/wip): 15 halfwords of callee-saved register choice (original ret r11, strcpy
   r12, strlen r13; ours strcpy r11, strlen r12, ret r13); declaration orders and pins don't change it.
-- SIMClient_callback (0815ebe8, C in out/wip): event/client swapped between r9/r8; local copies, comma form, flag
-  and wrapper shapes don't change it.
 - Sermux_Receive (0815cf18, 612 bytes, C in out/wip): the GSM 07.10 frame state machine; the original spills both
   `len` and `step` to frame slots (frame 200), ours keeps `step` in r13 (frame 196). Buffer sizes, volatile and
   address-taken `step` don't reproduce it.
@@ -559,14 +563,10 @@ noted. Halfword and line counts are the size of the difference.
 - sdp_reqValid (081fa680): first draft at 212 lines. `p`/`len` sit in r10/r11 (ours swaps them), the failure exits
   share one `bra; mov #0,r0` block, and the original stores the attribute byte count into the same stack slot as the
   data-element header length.
-- The enum lookup copy at 08102a88/08102ae8 (wrappers in GcfEnum.c): enumtab_fromStr/toStr (081fb798/081fb7f8)
-  matched with nested `if (s != 0) { if (out != 0) { if (t != 0) {` checks around the indexed `while (t[i].name != 0 &&
-  ret == 1)` loop and `v == t[i].val`; the copy is the same code.
 - MediaCtrl_RegisterCallbacks (081fba90): 12 lines. The original reloads `cb->msg` from the table for the
   `CDispatcher_AddCallMsgListener` argument after the stack-argument stores; ours reuses the register loaded for the
   `while (cb->msg != 0 && !fail)` test. Index access, a const table, other field types, `for`, loop test orders and an
   explicit break did not force the reload.
-- RcCtrl_RegisterCallbacks (08102cac, C in out/wip) is the same loop with the same miss.
 - bt_muxSend (081f6a28): header written backwards with `((u8 *)f)[57 - n--]`, the original keeps `m` in r11, `dlci` in
   r9 and the frame in r10 where ours swaps them (r10/r11/r9), and its block layout differs after the length bytes.
   Declaration orders, `n` as ternary or `(len > 127) + 3`, and a `void *` frame parameter did not change it.
@@ -673,9 +673,11 @@ noted. Halfword and line counts are the size of the difference.
   match. The two number-parse loops differ: the original keeps an extra copy of the found pointer, loads s[7] before
   s[8] and adds a redundant `exts.b`; its sap_role block does `mov r0,r2; add #9,r2`. A static inline parse helper
   (`SapDrv_Response_inline.c.txt`) gets the load order but swaps `str` and the strstr pointer (r8/r9).
-- AC75_GetParam (0816813c, draft lost): 4 halfwords off with `-fno-optimize-sibling-calls` and strcpy declared
-  `char *`; case 4 loads the strcpy address first into r3 (`jsr @r3`), ours late into r0 with `add #4,r4` / `mov
-  r10,r5` swapped. Void/int/varargs/unprototyped callees, wide return types and a function pointer don't fix it.
+- AC75_GetParam (0816813c, C in out/wip/pss-low-f, case 26 a `long long` copy): 4 halfwords off with
+  `-fno-optimize-sibling-calls` and strcpy declared `char *`; case 4 loads the strcpy address first into r3 (`jsr @r3`),
+  ours late into r0 with `add #4,r4` / `mov r10,r5` swapped. Void/int/varargs/unprototyped callees, wide return types
+  and a function pointer don't fix it. All 16 void/pointer/int/char return-type pairs for memset and strcpy tried (void
+  strcpy puts the address in r1). So were temporaries for either argument.
 - AC75_HangupDone (0816892c, draft lost): one delay slot; the original fills the `bf.s` after the
   `FUN_081673e0(d->hupAt) == 0` test with `mov #19,r5` from the target, ours with `mov r8,r0` from the fallthrough.
   Swapped if/else, `!f()`, a `void *` return, early return and switch/goto shapes for `status == 1` don't fix it.
@@ -914,8 +916,9 @@ noted. Halfword and line counts are the size of the difference.
   the null-test delay slot, reusing r11 (`events`) for `&resp`. A `||` null test gives movt/or; split tests, a
   switch on the Send result, a `void *` first parameter, an early `return 2` and other `ret` placements tried.
 - PB_PhoneRegisterEvents_Call (0805c124, C in out/wip/pss2): 113 halfwords, the DD_PhoneRegisterEvents_Call shape:
-  `device` spilled and `ret = 2` hoisted into the prologue. Split and `||` null tests, an uninitialised `ret` and
-  all local orders tried.
+  `device` spilled and `ret = 2` hoisted into the prologue. Split and `||` null tests, an uninitialised `ret` and all
+  local orders tried. `if (m == 0) ret = 2; else if` chains with split or `||` device/events tests, `ret` uninitialised,
+  `= 0` or declared first: 114-121 halfwords.
 - BssSppcrd_WT_CB_Reject (081c2cb4, C in out/wip/pss-wtcb): 72 halfwords with `zero` pinned to r10 at the
   top (BssHfp_WT_CB_Reject's fix; 84 without). The original keeps 0 in r10 from the prologue
   (a threaded `fail`), reloads it after io_write and reuses `inst + 124` (adjusted by -60) for the resp at 0x78,
@@ -926,10 +929,6 @@ noted. Halfword and line counts are the size of the difference.
 - BssGap_BDMHCIEventCB (081b4d6c, C in out/wip/pss2): 66 halfwords, our error sibcall is cross-jumped into the
   `Resp(DEFAULT)` sibcall tail of case 2, where the original keeps three separate sibcall epilogues. An unsigned
   event type fixed the `cmp/hi`. Early returns, an if/else chain and a `void` error function tried.
-- RcCtrl_EnumLookup (08102ae8, C in out/wip/pss2): 19+ halfwords, the original keeps `ret` in r0 and tests the loop as
-  `(e->value != 0) & ret` (`negc`/`and`), ours normalizes `ret` or keeps it in r3. `int`/`_Bool`/`unsigned char`
-  `ret`, `&&`/`&`, early returns and nested NULL tests tried. Repeated rounds of the scripted
-  occupy/asm-use/constant-use search get 32 halfwords (out/wip/pss-low-c).
 - bt_authPending (081f0cfc, C in out/wip/pss2): 22 halfwords, the original adds 0x20d8 to `&bt_glob` in a register
   and keeps `ret` in r0; ours folds the address into one constant and keeps `ret` in r3. Early returns, a `ret`
   local, a `switch`, a `struct bt_glob *` local and a cast struct pointer tried.
@@ -949,9 +948,6 @@ noted. Halfword and line counts are the size of the difference.
   the same late copy as smlp_Deinit; the original copies `h` to r8 (r10) in the first call's delay slot or after
   the first field test, ours at entry. It also shares one zero register for all its clears. `void *` parameters with
   typed locals, initialised locals, chained clears, nested and single-exit shapes and operand swaps tried.
-- Map16_Find (080ab768, C in out/wip/pss-mid, unfinished): binary search over (code, value) pairs; the original pushes
-  an unused r8 and loops as a do-while. Repeated rounds of the scripted occupy/asm-use/constant-use search get 17
-  halfwords (out/wip/pss-low-c).
 - BssGap_CallDeviceRemoveCB (081ae760, C in out/wip/pss-high2): matches only with `--param max-cse-path-length=20`.
   The original reuses the `g+0x27c` base for the final strcpy and message; ours recomputes it. A combined busy test,
   a nested else and an inverted strlen test tried.

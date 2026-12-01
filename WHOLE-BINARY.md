@@ -984,6 +984,9 @@ the old-SDK one (test-dev-nvram, ipc-test).
    - Operand order and form of a comparison change branch probabilities and so the order of cold blocks:
      `size % n != 0` and `size / n * n != size` compile alike but place their error block differently, and
      `a < b * 2` against `b * 2 > a` decides which arm of an `if` is the fall-through.
+   - A `%` whose dividend and divisor sit in other scratch registers than ours (r7 and r2 before the division
+     call) takes both as register locals pinned there in a block of their own: `register unsigned s __asm__ ("r7")
+     = q->head + idx; register unsigned n __asm__ ("r2") = q->count; pos = s % n;` (MsgQ_Peek).
    - fold puts a plain variable second, so `n < p->count` is compiled as `p->count > n` (`cmp/hi`, `bt`). A
      `cmp/hs` with `bf` there means the variable is converted first: an `int` counter against an unsigned bound.
    - A search loop whose hit jumps straight to the outer `continue`, with no `j < n` test after the loop and a
@@ -2858,6 +2861,12 @@ where `add #imm` would fit is past 127: `! 104` is a 0x104-byte frame, `! 88` is
   keeps the failure block separate and differs by whole-block layout (DD_DADisconnect_Call).
 - A field tested into r4 just before an indirect call that sets no arguments is that call's argument: the test
   load landed in r4 because the value is passed (`m->PDIParser_Reset(m->pdiParser)`, DataAccess_PDIParser_DeInit).
+- An `extu.w` of a key parameter that the original issues after the entry test, in the loop preheader, where an
+  `unsigned short` parameter is extended at entry: the parameter is `unsigned int` and narrowed after the test
+  (`key &= 0xffff;`). A binary search whose equal arm jumps straight into a later `t[i].value` load is `else return
+  t[mid].value;` inside the `do`/`while`; a `break` lays the arm out as a jump to the after-loop tests. A
+  callee-saved register pushed in a leaf whose loop uses every scratch register takes a `busy` pinned to it, set
+  after the entry test and used in the last condition (Map16_Find).
 - A table search whose key is loaded once before the loop is an inline helper taking the key by value; written
   inline, the load stays inside the loop. `for (i = 0, p = table; ...)` and `p = table; for (i = 0; ...)` swap
   the registers of `i` and `p`.

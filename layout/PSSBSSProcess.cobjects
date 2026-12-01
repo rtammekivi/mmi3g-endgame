@@ -1016,6 +1016,7 @@
 080ab3cc src/PSSBSSProcess/Collation_JapanClassify.c
 080ab428 src/PSSBSSProcess/UTF8CollationWritingEntryJapan.c
 080ab5d4 src/PSSBSSProcess/Collation_ChinaUtf8ToUcs4.c
+080ab768 src/PSSBSSProcess/Map16_Find.c
 080ab7d8 src/PSSBSSProcess/Collation_JapanMap.c
 080ab84c src/PSSBSSProcess/UTF8CollationChina.c
 080ab9f8 src/PSSBSSProcess/Collation_KoreaMap.c
@@ -1037,6 +1038,7 @@
 080ae710 src/PSSBSSProcess/dproto_Write.c
 080ae818 src/PSSBSSProcess/dproto_Poll.c
 080ae9e4 src/PSSBSSProcess/dproto_Event.c
+080aeaa4 src/PSSBSSProcess/rawlp_GetOps.c
 080aeae8 src/PSSBSSProcess/rawlp_Init.c
 080aeb12 src/PSSBSSProcess/rawlp_Deinit.c
 080aeb34 src/PSSBSSProcess/rawlp_Open.c
@@ -1379,7 +1381,10 @@
 08101cc4 src/PSSBSSProcess/xmodem_sendBlock.c
 08101d64 src/PSSBSSProcess/xmodem_send.c
 08101e80 src/PSSBSSProcess/RcCtrl_DeInit.c
+08102a88 src/PSSBSSProcess/GcfEnum_FromString.c
+08102ae8 src/PSSBSSProcess/GcfEnum_ToString.c
 08102b24 src/PSSBSSProcess/GcfEnum.c
+08102cac src/PSSBSSProcess/RcCtrl_RegisterCallbacks.c
 08102de0 src/PSSBSSProcess/RcCtrl_SendGCFResp.c
 08102e7c src/PSSBSSProcess/sRcCtrl_SysCallGetRemoteCtrlsCallback.c
 08102f80 src/PSSBSSProcess/sRcCtrl_SysCallSwdlReqCallback.c
