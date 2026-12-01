@@ -275,8 +275,6 @@ noted. Halfword and line counts are the size of the difference.
   tgt + 12`. Inline size helpers give the sum but reload `it` from the frame for the pointers; `unsigned short *` locals
   give the pointers but drop the spill and move memcpy out of r11. Register pins of either pointer, operand orders
   of the sum, a size local and occupy blocks at every statement (r11/r12/r13 on `it` and `m`) don't fix it.
-- wbxml_Feed (080c7a18, 7-17 halfwords, draft `wbxml_Feed_080c7a18_draft.c`): only `m` and the type-table base swap
-  r10/r11. 080c7770 (DecodeTable, 536 bytes) is not started.
 - sml_b64Encode (080d76dc): the original re-reads `in->len`/`in->pos` after the `len <= pos` return and computes the
   copy count as an int `min(len - pos, 3 - cnt)` before narrowing; ours keeps `out` in r8 instead of r9 and does not
   rotate the copy loop. Ternary, int temporary, MIN macro, `while (n)` and `for` loops all tried.
