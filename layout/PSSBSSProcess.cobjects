@@ -2677,6 +2677,7 @@
 0816aef8 src/PSSBSSProcess/AC75_SmsDelete.c
 0816af14 src/PSSBSSProcess/AC75_FacilityLock.c
 0816af44 src/PSSBSSProcess/AC75_CallForward.c
+0816b0c0 src/PSSBSSProcess/AC75_CallWaiting.c
 0816b19c src/PSSBSSProcess/AC75_Clir.c
 0816b270 src/PSSBSSProcess/AC75_EnterPin.c
 0816b2a4 src/PSSBSSProcess/AC75_RingToneTest.c
@@ -3931,10 +3932,12 @@
 081a7498 src/PSSBSSProcess/GPhoneSms_SendDone.c
 081a74d0 src/PSSBSSProcess/GPhoneSms_Done.c
 081a7544 src/PSSBSSProcess/GPhoneSms_StepDone.c
+081a75a8 src/PSSBSSProcess/GPhoneSms_DeleteStep.c
 081a76e4 src/PSSBSSProcess/GPhoneSms_MemName.c
 081a7748 src/PSSBSSProcess/GPhoneSms_SetStorage.c
 081a7874 src/PSSBSSProcess/GPhoneSms_QueryStorage.c
 081a7910 src/PSSBSSProcess/GPhoneSms_Delete.c
+081a7a18 src/PSSBSSProcess/GPhoneSms_SendStored.c
 081a7b58 src/PSSBSSProcess/GPhoneSms_ListSie.c
 081a7cbc src/PSSBSSProcess/GPhoneSms_List.c
 081a7e08 src/PSSBSSProcess/GPhoneSms_ReadSie.c

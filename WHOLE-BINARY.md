@@ -559,6 +559,15 @@ the old-SDK one (test-dev-nvram, ipc-test).
      same bytes where the reload lands on the register the call used anyway. Where the original calls one
      function twice through a call-saved register (`jsr @r8` both times), the same local keeps the address
      there (PB_GcfMsgMgr_FinishBgDlCB).
+   - One field loaded twice where ours CSEs it (a range test on `len - 1`, then `len - 2` kept in a local): read
+     the second use through `*(volatile unsigned int *)&d->len` (Psc_FrameRead).
+   - Two pointer locals swapped between call-saved registers around one branch: declare the pointer block-local
+     in that branch instead of sharing a function-scope variable (GPhoneSms_ParseRead).
+   - Separate `mov #0` loads for call arguments where ours reuses another variable's zero: pass a block-local
+     `register int z __asm__ ("r2") = 0;` for those arguments (Hfp10_UrcClip).
+   - A failure path that the original jumps into from several arms, sharing the final call: write the call and
+     `return` in each arm (`if (conv() != 0) { Dispatch(..., 4, 0); return; }`) and let crossjumping merge them
+     (GPhoneSms_SetCenter).
    - An argument register the original never sets before a `jsr` carries a value the call really passes: a
      third argument left in `r6` from `add r2,r6` (the address the stores just went through) is
      `&grc->data.sms[mem]`, not the `0` the draft passed (RcssMsgReceive_SmsGetStorageProp, 11 to 4; a `*(long *)&`
