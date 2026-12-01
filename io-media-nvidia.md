@@ -732,6 +732,11 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   `0x54c` offset before `0x4fc` and stores both raw offsets (`0x4fc`, `0xbc`) to the stack slots it later fills
   with `s + offset`; all 120 orders of the five head statements, an inline `FpsBc::set` and plain `s->` accesses
   don't give that, nor does a member function `FpsSpu::set_out`.
+- `FUN_080b3d40` (`CNvAvSyncBase` posts an `ev32` into `m_q32`, `park/au_event_post32.cc`): one store. The
+  original stores the `0x80000013` result into its frame slot after loading `m_flushing`; ours stores it before
+  the `add #64`. Early returns give the right slot order (the result pseudo first); a result variable,
+  `if`/`else`, `goto`, a `volatile` flag, `__builtin_expect` and a member function don't move the store. The
+  sibling `FUN_080b3860` (posts with `d[0] = 1`, returns 0) has the same store order and likely the same fix.
 
 ## NVIDIA DSP decoder and mixer classes (0x81439c0 on)
 
