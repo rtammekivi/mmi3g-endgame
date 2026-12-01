@@ -1074,6 +1074,13 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   registers (`r8`/`r12`/`r13` against `r5`/`r8`/`r13`, the `-frename-registers` choice). Case order, `default`
   placement, switch-to-`if` for the bit depth, direct field stores, the `k` declaration and a `~fo_conf() {}` don't
   move it.
+- Parked: `FUN_08188160` (`park/nv_dev_fwd8.cc`, id 8) and `FUN_08188fe0` (`park/nv_dev_fwd14.cc`, id 14): a
+  0x468-byte `NvVReq` (ctor 0x80de5a0, `'MPEG'` at +0x440) filled by the DVD video-info parsers (0x818bac0/0x818bce0),
+  then `FUN_080dea00`. Branch layout matches with `__builtin_expect(a == 0, 0)` and an expected-false parser failure;
+  the frame (0x4bc/0x4c4) needs the full struct size. Left: the scope constructor takes `d + 0x117c` in r4 and
+  the tracer in r2 (the original r5/r4, then no `mov.l @r15,r4` reload), which shifts everything by 2 bytes and
+  reorders the prologue stores. A `fo_trace_cfg &` local, a scope built from the struct, a copy of `a` and a hoisted
+  `d->a` don't move it; the small-frame siblings (ids 9, 12) match with the same scope.
 - Parked: `FUN_08189700` (`park/nv_dev_fwd18.cc`, id 18, eight `gg_nib` calls into a 4-bit bitfield word passed
   by address as the 8th argument of `FUN_08193b60`): the original builds the word in a spilled pseudo (r15+76) and
   copies it to an addressable slot right after the function context (r15+56). A by-value argument with a user copy
