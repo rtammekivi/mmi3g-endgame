@@ -3254,11 +3254,13 @@
 08185c84 src/PSSBSSProcess/Psc_ResetState.c
 08185d00 src/PSSBSSProcess/Psc_ResetDone.c
 08185d8c src/PSSBSSProcess/Psc_FrameBuf.c
+08185da0 src/PSSBSSProcess/Psc_FrameRead.c
 08185ea8 src/PSSBSSProcess/Psc_FrameType.c
 08186764 src/PSSBSSProcess/Psc_FrameSetType.c
 08186782 src/PSSBSSProcess/Psc_NextSeq.c
 081867ac src/PSSBSSProcess/Psc_FrameSetWord5.c
 081867cc src/PSSBSSProcess/Psc_FrameChecksum.c
+08186868 src/PSSBSSProcess/Psc_FrameSend.c
 081868d8 src/PSSBSSProcess/Psc_FrameWrite.c
 08187660 src/PSSBSSProcess/Psc_Destroy.c
 081881e0 src/PSSBSSProcess/SieHfp_GetInterface.c
@@ -4322,6 +4324,7 @@
 081cb1b8 src/PSSBSSProcess/a2dp_GcfHeaderCheckHandle.c
 081cb22c src/PSSBSSProcess/callA2dpConfigureCb.c
 081cb3cc src/PSSBSSProcess/callA2dpStartCb.c
+081cb53c src/PSSBSSProcess/callA2dpAcceptCb.c
 081cb7c8 src/PSSBSSProcess/callA2dpRejectCb.c
 081cb9c8 src/PSSBSSProcess/callA2dpReopenAcceptCb.c
 081cbb38 src/PSSBSSProcess/callA2dpReopenRejectCb.c
