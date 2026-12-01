@@ -528,6 +528,7 @@
 080d1d40 src/io-media-nvidia/nv_dsp_video_base_ctor.cc .gcc_except_table=0837b55c
 080d2660 src/io-media-nvidia/nv_dsp_video_base_dtor.cc .gcc_except_table=0837b57c
 080d34a0 src/io-media-nvidia/nv_frame_rate_code.cc
+080d3580 src/io-media-nvidia/nvvid_base_open.cc .gcc_except_table=0837b5ac
 080d39a0 src/io-media-nvidia/nv_codec_close.cc
 080d3ae0 src/io-media-nvidia/nv_codec_ops.cc
 080d3f40 src/io-media-nvidia/nv_wmv_vdsp.cc .gcc_except_table=0837b5c4
