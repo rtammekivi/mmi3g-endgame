@@ -328,6 +328,7 @@
 080a3f20 src/io-media-nvidia/nv_obj_stop.cc .gcc_except_table=0837aa3c
 080a40a0 src/io-media-nvidia/nv_obj_mixer_set.cc .gcc_except_table=0837aa42
 080a53a0 src/io-media-nvidia/nv_mixer_map.c
+080a5580 src/io-media-nvidia/nv_mixer_set_insert.cc
 080a5880 src/io-media-nvidia/nv_mixer_set.c
 080a8b00 src/io-media-nvidia/nv_path_open.cc
 080a8f80 src/io-media-nvidia/cd_dev_name.c
@@ -1222,6 +1223,8 @@
 08187c40 src/io-media-nvidia/nv_dev_fwd4.cc .gcc_except_table=0837cd82
 08187de0 src/io-media-nvidia/nv_sub_call16.cc
 08187e00 src/io-media-nvidia/nv_dev_fwd5.cc .gcc_except_table=0837cd88
+081884e0 src/io-media-nvidia/nv_dev_fwd9.cc .gcc_except_table=0837cd9a
+08188720 src/io-media-nvidia/nv_dev_fwd10.cc .gcc_except_table=0837cda0
 08188980 src/io-media-nvidia/nv_dev_fwd12.cc .gcc_except_table=0837cda6
 08189280 src/io-media-nvidia/nv_dev_fwd15.cc .gcc_except_table=0837cdb8
 081895c0 src/io-media-nvidia/nv_dev_fwd17.cc .gcc_except_table=0837cdc4
@@ -1239,9 +1242,11 @@
 0818c180 src/io-media-nvidia/nv_aud_thunks.cc
 0818c6a0 src/io-media-nvidia/nv_dsp_audio_base_ctor.cc .gcc_except_table=0837ce70
 0818ee00 src/io-media-nvidia/nvdec_base_open.cc .gcc_except_table=0837cf0a
+0818f320 src/io-media-nvidia/nvdec_close.cc
 0818f460 src/io-media-nvidia/nvdec_base_ops.cc
 0818f940 src/io-media-nvidia/nv_dsp_enc_audio_base_ctor.cc .gcc_except_table=0837cf3a
 08190520 src/io-media-nvidia/nv_dsp_enc_audio_base_dtor.cc .gcc_except_table=0837cf6a
+08192080 src/io-media-nvidia/nvdec2_close.cc
 081921c0 src/io-media-nvidia/nvdec_base2_ops.cc
 081924e0 src/io-media-nvidia/nvdec_base2_tcf.cc
 08192c00 src/io-media-nvidia/nv_spu_dec_dtor.cc .gcc_except_table=0837cfe0
@@ -1741,6 +1746,7 @@
 08245c40 src/io-media-nvidia/nv_vb_pair_dtor.cc .gcc_except_table=0837eda0
 08245f00 src/io-media-nvidia/nv_vb_iface_dtor.cc
 08245fa0 src/io-media-nvidia/nv_vb_alloc_copy.cc .gcc_except_table=0837edb0
+08246aa0 src/io-media-nvidia/nv_file_handle_net_dtor.cc
 08247600 src/io-media-nvidia/nv_conn_call.cc
 082480c0 src/io-media-nvidia/nv_conn_raw.cc .gcc_except_table=0837ee6b
 082482c0 src/io-media-nvidia/nv_net_fetch.cc
@@ -1785,6 +1791,7 @@
 08256b80 src/io-media-nvidia/nv_sei_message.cc
 082573c0 src/io-media-nvidia/nv_sei_payloads.cc
 082578e0 src/io-media-nvidia/nv_sei_subseq.cc
+08257d00 src/io-media-nvidia/nv_sei_film_grain.cc
 08257f40 src/io-media-nvidia/nv_sei_stereo.cc
 082580a0 src/io-media-nvidia/nv_sei_vui.cc
 08258660 src/io-media-nvidia/nv_h264_reflist_init.cc
