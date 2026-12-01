@@ -594,6 +594,7 @@
 08085a78 src/PSSBSSProcess/sDD_DASetEventDest_respDataDecompFunc.c
 08085afc src/PSSBSSProcess/DD_DmlMgrGetDeviceProperties_Call.c
 08085bf8 src/PSSBSSProcess/sDD_DmlMgrGetDeviceProperties_callDataComposeFunc.c
+08085c54 src/PSSBSSProcess/sDD_DmlMgrGetDeviceProperties_respDataDecompFunc.c
 08085d5c src/PSSBSSProcess/DD_DASelectModel_Call.c
 08085ed0 src/PSSBSSProcess/sDD_DASelectModel_callDataComposeFunc.c
 08085f80 src/PSSBSSProcess/sDD_DASelectModel_respDataDecompFunc.c
@@ -740,6 +741,7 @@
 080904a0 src/PSSBSSProcess/dsdk_NewList.c
 0809050c src/PSSBSSProcess/dsdk_Create.c
 080905a0 src/PSSBSSProcess/dsdk_Free.c
+080905f0 src/PSSBSSProcess/dsdk_Start.c
 080907b4 src/PSSBSSProcess/dsdk_Abort.c
 08090824 src/PSSBSSProcess/dsdk_Event.c
 080908ac src/PSSBSSProcess/dsdk_Thread.c
@@ -1110,6 +1112,7 @@
 080b5710 src/PSSBSSProcess/DCtrl_GcfMsgMgr_Event_StartupCB.c
 080b5794 src/PSSBSSProcess/DCtrl_GetCompDataPtrByVCardName.c
 080b5818 src/PSSBSSProcess/DCtrl_GetVCardCompDataByAddress.c
+080b589c src/PSSBSSProcess/DCtrl_GcfMsgMgr_Event_ServiceConnectCB.c
 080b59c4 src/PSSBSSProcess/DCtrl_GetCompDataByGapHandle.c
 080b5a2c src/PSSBSSProcess/DCtrl_GcfMsgMgr_Event_ServiceDisconnectCB.c
 080b5b14 src/PSSBSSProcess/sDCtrl_CompareVCardName.c
@@ -1372,6 +1375,7 @@
 08102b24 src/PSSBSSProcess/GcfEnum.c
 08102de0 src/PSSBSSProcess/RcCtrl_SendGCFResp.c
 08102e7c src/PSSBSSProcess/sRcCtrl_SysCallGetRemoteCtrlsCallback.c
+08102f80 src/PSSBSSProcess/sRcCtrl_SysCallSwdlReqCallback.c
 08103124 src/PSSBSSProcess/sRcCtrl_SysCallSwitchAudioCallback.c
 081032cc src/PSSBSSProcess/sRcCtrl_SysCallRcCtrlCallback.c
 08103314 src/PSSBSSProcess/sRcCtrl_EvntCommonCallback.c
@@ -1432,6 +1436,7 @@
 081085e4 src/PSSBSSProcess/RcssMsgReceive_RegisterState.c
 081091e0 src/PSSBSSProcess/RcssMsgReceive_NetworkOperator.c
 08109348 src/PSSBSSProcess/RcssMsgReceive_NetworkOperatorList.c
+081096bc src/PSSBSSProcess/RcssMsgReceive_SmsGetStorageProp.c
 08109830 src/PSSBSSProcess/RcssMsgReceive_SmsBufferState.c
 08109b58 src/PSSBSSProcess/RcssMsgReceive_GetPduSmsFromGcf.c
 08109fd8 src/PSSBSSProcess/RcssMsgReceive_GetTextSmsFromGcf.c
