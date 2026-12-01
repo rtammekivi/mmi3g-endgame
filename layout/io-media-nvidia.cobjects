@@ -1737,6 +1737,7 @@
 08231520 src/io-media-nvidia/nv_bits_show.cc
 082315a0 src/io-media-nvidia/nv_bitstream.cc
 08231960 src/io-media-nvidia/nv_bytestream.cc
+08231e80 src/io-media-nvidia/nv_netdir_ctor.cc .gcc_except_table=0837e88c
 082329e0 src/io-media-nvidia/nv_conn_link.cc
 08232be0 src/io-media-nvidia/nv_conn_close.cc
 08232fa0 src/io-media-nvidia/nv_conn_open.cc

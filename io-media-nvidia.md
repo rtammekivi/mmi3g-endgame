@@ -1202,7 +1202,10 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   `nv_h264p_mbpart.cc` (`FUN_081d11e0`: original recomputes `c+64` and keeps an `exts.w`),
   `nv_h264_cabac_init_one.cc`
   (`FUN_081d98e0`: clip constant 1 shares the result register), `nv_h264_cabac_decision.cc` (`FUN_081d99c0`: one more
-  saved register), `nv_h264_cabac_cbp_luma.cc` (`FUN_081d9b60`: neighbour tail renames). Large context derivations, the slice header `FUN_081cfbe0`, the
+  saved register), `nv_h264_cabac_cbp_luma.cc` (`FUN_081d9b60`: neighbour tail renames), `nv_h264_cabac_cbf_cac.cc`
+  (`FUN_081da840`, chroma AC coded_block_flag: size and flow match; `k` and the `0x100` flag sit one register
+  lower, the MBAFF `cur & -2` is computed after the field load, and the B neighbour's `ac` address is formed in
+  the shared tail instead of each predecessor; `-fno-gcse` is closer than without). Large context derivations, the slice header `FUN_081cfbe0`, the
   start-code scanner and CAVLC residual are left in asm.
 
 ## Descriptor erase and insert templates (0x81be860 on)
@@ -1649,6 +1652,11 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   device's send at vtable slot 27). Left from the reconnect-failure cleanup on: register renames (the `D1` address
   in r14 where ours has r6). `__builtin_expect` on the resend test is closest; a shared `fail:` label for the two
   close-and-invalidate paths and expects on the other tests are worse.
+- Parked `park/nv_file_handle_net_ctor.cc` (`CNvFileHandleNet` C2/C1 0x8246240/0x8246640, class in
+  `nv_file_handle_net.h`): size, flow and registers match; only the inline `std::string` member's first
+  `__gthread_active_p` test is scheduled later (the `pthread_create` literal load comes after the zero stores, the
+  original loads it first). `-fno-strict-aliasing`, a member struct for the four ints, body assignments, the plain
+  gthreads header and `-f[no-]schedule-insns` don't move it.
 
 ## Refcounted virtual-base class and its vectors (0x8242000 on)
 
@@ -1661,6 +1669,10 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
 - Labels bound with `.set` to a mangled member need their own `.global`, or objects linked earlier lose the
   reference (`FUN_08231880` from `c_081bd860`). The directory factory matched with a real class with five virtual
   bases; its ctor binds to `FUN_08232120`.
+- `nv_netdir_ctor.cc` (`CNvNetDirectory` C2/C1): `conn(0), shared(0)` as plain members share one zero register
+  (a member struct's `d()` gives two), the cache-get failure test is `__builtin_expect(..., 1)`, and C1 stores the
+  virtual base `INvDirectory`'s own vptr (0x82bef78). With the destructor in the same file D2 matches too, but
+  D1/D0 store the main vptr before the virtual base's (the original the other way round).
 - Parked in `park/`: `nv_bits_get.cc` (0x8231480: `cur` vs mask load order), `nv_bbits_get.cc` (0x82318a0: `left` reload, 4 bytes shorter). The pthread/mutex, catch-block,
   NvRefCountImpl and VTT ctor functions (SjLj) are left in asm.
 
