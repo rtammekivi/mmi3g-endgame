@@ -2085,6 +2085,7 @@
 08139ef4 src/PSSBSSProcess/sPhone_GetTemperatureCallback.c
 0813a080 src/PSSBSSProcess/sPhone_GetTempStateCallback.c
 0813a1ec src/PSSBSSProcess/sPhone_DiagAntennaCallback.c
+0813a37c src/PSSBSSProcess/sPhone_DeletePhonebookEntryCallback.c
 0813aa8c src/PSSBSSProcess/sPhone_GetHFPVersionCallback.c
 0813ac08 src/PSSBSSProcess/sPhone_GetDriverInfoCallback.c
 0813adac src/PSSBSSProcess/sPhone_AppendDriverInfo.c
