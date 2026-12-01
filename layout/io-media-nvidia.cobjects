@@ -1230,6 +1230,8 @@
 0818c6a0 src/io-media-nvidia/nv_dsp_audio_base_ctor.cc .gcc_except_table=0837ce70
 0818ee00 src/io-media-nvidia/nvdec_base_open.cc .gcc_except_table=0837cf0a
 0818f460 src/io-media-nvidia/nvdec_base_ops.cc
+0818f940 src/io-media-nvidia/nv_dsp_enc_audio_base_ctor.cc .gcc_except_table=0837cf3a
+08190520 src/io-media-nvidia/nv_dsp_enc_audio_base_dtor.cc .gcc_except_table=0837cf6a
 081921c0 src/io-media-nvidia/nvdec_base2_ops.cc
 081924e0 src/io-media-nvidia/nvdec_base2_tcf.cc
 08192c00 src/io-media-nvidia/nv_spu_dec_dtor.cc .gcc_except_table=0837cfe0
