@@ -2189,6 +2189,10 @@ where `add #imm` would fit is past 127: `! 104` is a 0x104-byte frame, `! 88` is
   asm before pruning. That includes the libgcc divide: signed and unsigned `int` division both return in `fpul`, but
   `__sdivsi3_i4` clobbers r0-r3, so a register difference next to a division can be a wrong signedness (in
   PSSBSSProcess `__sdivsi3_i4` is 08046860, `__udivsi3_i4` 0804760c).
+- Machine lifting (one C statement per instruction, registers as `int` variables) also reproduces frame-pointer
+  functions: the locals frame becomes one `int fr[N/4]` (GCC puts it at `r14+0`, since SH pushes outgoing arguments
+  per call), incoming stack arguments become extra parameters read through `&s0`, and a callee whose address is
+  loaded into `r0` is declared returning `int` even when the result is unused.
 - A call whose argument is a 0/1 choice made with branches (both arms load the same registers) is two calls in an
   if/else that crossjumping merged; a flag set at the start of a failure block is assigned first in the source, not
   after the calls; `if (p) { free(p); p = 0; } len = 0;` gives a fresh `mov #0` for `len` (CSE loses the zero across
