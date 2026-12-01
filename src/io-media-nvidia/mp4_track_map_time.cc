@@ -115,6 +115,7 @@ int mp4_track_map_time(Mp4Track *t, u64 time, u64 *out)
     err = mp4_file_timescale(moov, &movie_scale);
     if (err)
         goto bail;
+    __asm__ volatile ("" : : "r" (time));
     err = mp4_track_media(t, &media);
     if (err)
         goto bail;

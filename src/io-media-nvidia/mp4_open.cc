@@ -8,6 +8,7 @@ int mp4_open(void *a, void *b)
     int err;
     void *obj;
     err = mp4_base_init(0);
+    __asm__ volatile ("" : : "r" (b));
     if (err)
         return err;
     err = mp4_open_obj(a, b, &obj);
