@@ -130,6 +130,35 @@
 == park/hgAppendCmds
 @half 1cf6c 1d08c
 	.long	memcpy@PLT-(hgAppendCmds+0xc0-(.))
+== park/FUN_0001ecac
+	.p2align 2
+@half 1ecac 1f194
+== park/FUN_0001f194
+	.p2align 2
+@half 1f194 1fb20
+== park/FUN_0001fd6c
+	.p2align 2
+@half 1fd6c 202e0
+== park/FUN_000207ec
+	.p2align 2
+@half 207ec 21464
+== park/FUN_00021b50
+	.p2align 2
+@half 21b50 222e0
+== park/FUN_00022bd8
+	.p2align 2
+@half 22bd8 22d5c
+== park/FUN_00023170
+	.p2align 2
+@half 23170 23274
+== park/FUN_000232a8
+	.p2align 2
+@half 232a8 2331c
+== park/FUN_0002331c
+	.p2align 2
+@half 2331c 234e8
+	.long	__movstr_i4_odd@GOT
+@half 234ec 23500
 == park/FUN_0002a6ec
 	.p2align 2
 @half 2a6ec 2a858
