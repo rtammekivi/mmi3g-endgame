@@ -328,9 +328,6 @@ noted. Halfword and line counts are the size of the difference.
   `req` in r11 and copies `req` to r1 before adding 2 for the last field read; ours swaps them and adds to `req`.
   Declaration orders, a typed local for `req`, `||` vs per-append `else if`, nesting, a `cls` temp and other casts
   don't change it.
-- RcssMsgSend_CallForward (08110498, C in out/wip): only the last read of `req->time` (offset 49): the original
-  does `mov r9,r1; add #49,r1`, ours `add #49,r9`. In both functions the original keeps `req` live past its last
-  visible use; casts and the CallBarring variants don't change it.
 - AT_Process (08114d48, C in out/wip): control flow matches, 118/140 halfwords off in registers: the original has
   `at` r8, `len` r9, `line` r10 and builds `line+1` in a temporary on the `len <= 2` path, so `line` stays live; ours
   increments `line` in place. An if/else chain instead of the switch, a single return, goto vs nesting, line/len
@@ -363,11 +360,6 @@ noted. Halfword and line counts are the size of the difference.
   scheduling in the OFF branch and r10/r11 swapped in the IODump part; FUN_0804855c named Timer_Stop is a guess.
 - sPhone_ModemWriteDataCallback (0813e6e0, C in out/wip): `cmd.len = len` store lands after `add #76,r8`.
 - 0813ce14 (~5.3 KB): not started.
-- sPhone_SMS_WritePDUCallback (08139260, C in out/wip/pss-low-e, 50 halfwords): `buf` and `statusVal` live in frame
-  slots 96/100. Before pdu_InitString the original loads each once (`statusVal` into r2 first, `buf` into r0) and
-  stores `status` then `pdu`; ours loads one of them twice, whichever store comes second. Status-first stores give 172
-  halfwords, pdu-first 50. Field reads for the arguments, a local copy, a flag variable, `long`/`char *` types,
-  declaration moves, an inner-scope `statusVal` and `cmd.u.p.status` as the variable tried.
 - sPCtrl_Connect (08141828, 3612 bytes): not started.
 - PCtrl SysCall `*_Call` parked on scheduling (C in out/wip): SimServiceOpen_Call (081462fc, 2 halfwords; keep-alives
   for pInstData/pPhone fix allocation but block the `add #68,r14` delay-slot fill), PhoneConnected_Event (08146a58,
