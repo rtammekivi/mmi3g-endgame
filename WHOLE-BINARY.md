@@ -3054,6 +3054,18 @@ where `add #imm` would fit is past 127: `! 104` is a 0x104-byte frame, `! 88` is
   handlers, each case's own `notify(c); return;` instead of a `break` to one shared call adds a `c` ref per case
   (avrcp_connAvctpEvent: 17 sites lift `c` over a case's pointer). Blanked hex also hides jump-table entries: check
   them raw, since swapped case labels in the decompile (0x17/0x18 there) show only as two swapped offsets.
+- Scalars that sit in frame slots next to an address-taken local (a stack argument copied to a slot at entry, the
+  return value stored at the start and reloaded at the end, a loop counter that is reloaded on each pass) are
+  members of one local struct with it: GCC 3.4 keeps every member of an address-taken aggregate in memory, so
+  `struct { struct Req req; void *arg5; int ret; } l;` with `&l.req` passed reproduces the 56-byte frame and the
+  entry copy that `volatile` and local copies do not (PCtrl_BssHfpRemoteFeaturesGet_Call). Order the stores of a
+  struct the original fills in the order of its decompile, and write `ret = 0` under an `if (r == 0)` chain when the
+  original loads `mov #0,r1` in the delay slot instead of reusing the zero result of the call (`switch (r) case 0`).
+- Two diagnostic `asm` uses on different variables fix a swap that one overshoots: a single use on `ret` lifted it
+  over `instance` and `name` in TTYdev_Start (8 halfwords left), a second on `instance` put it back (identical).
+  Sweep pairs of (variable, position) when one use swaps two neighbours.
+- A byte store that the original emits as `extu.b r7,r1; mov.b r1,@r6` (in the delay slot of the preceding test) is
+  `unsigned char b = acc;` before the test and `*dst++ = b;` after; a bare `*dst++ = acc;` stores `mov.b r7,@r6`.
 - An error block the original wrote once per check (`SendError(owner, ...); free(self); *out = 0; ret = 1;` after
   each of two calls) crossjumps back to one copy but keeps each copy's refs of `owner`, `out` and `ret`; one
   shared block (`a != 0 || b != 0`, or a `goto` into it) ranks those pseudos a `floor_log2` step lower. A call
