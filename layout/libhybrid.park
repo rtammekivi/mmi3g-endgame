@@ -127,3 +127,9 @@
 @half 1b504 1b8e4
 	.long	fprintf@PLT-(HWGTextElement_updateDrawList+0xa2-(.))
 @half 1b8e8 1b934
+== park/FUN_0002a6ec
+	.p2align 2
+@half 2a6ec 2a858
+== park/FUN_0002a8ac
+	.p2align 2
+@half 2a8ac 2a97c

@@ -2099,6 +2099,8 @@ words, with no GOT slot of its own, parks as one `@half <start> <end>` range: ev
 comes out right once the layout matches (libhybrid's JNI wrappers).
 If the parked function holds the only call to an import, a raw word drops its PLT entry: write that pool word as a
 spec line `.long f@PLT-(<function>+<bsrf offset + 4>-(.))` between `@half` ranges (libhybrid's `hglTextureCreate`).
+A parked body whose function starts after one ending on a `.short` pool word needs a `\t.p2align 2` line first: the
+C body's `.align 2` before its pool set its section's alignment, the raw halfwords don't (libhybrid's `vgcontext`).
 A GOT slot only the parked function uses (a global function's address loaded `mov.l @(r0,r12)`) is lost the
 same way: write it as `.long f@GOT` (libhybrid's `A2DGGraphics2D_create`).
 Each C object's `.ident` is one `.comment` entry; unit0 adds only the ones the original has beyond them. When the
