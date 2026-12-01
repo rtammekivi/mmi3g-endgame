@@ -241,36 +241,17 @@ cobjects. "N/M off" counts differing halfwords of the function's M.
   masks in the loop body and hoists only the shift counts (-12, -6 and a copy of -6), and keeps the reread c in r2
   across the `*dst++` stores; ours hoists the masks (with `-fno-rerun-loop-opt` 0xf800 and 0xfc0 only, 83/96 off)
   and rereads c after each store. `(unsigned short)c >> n` forms share one `extu.w` (99 off).
-- mpega header bitrate (0810a320, `int f(unsigned char *h, int *rate)`): tables `d_081f6a0c` (`[16][5]` bitrates)
-  and `d_081f6b4c` (sample rates); `col = 3 - ((h[1] & 6) >> 1)`, `lsf = (((signed char)h[1] >> 3) ^ 1) & 1`,
-  `mpeg25 = h[0] == 0xff && (h[1] & 0xf0) == 0xe0`, the bitrate load written in both arms of `if (lsf)`, then
-  `si = (h[2] & 0xc) >> 2` and `if (lsf) { if (mpeg25) tab[si] >> 2 else >> 1 } else tab[si]`. Left: our `si` gets
-  r0 (`and #12,r0`, index in r0), the original keeps it in r3 (`mov #12,r3; and r0,r3`) and moves the table address
-  into r0; `si[tab]`, unsigned `si`, a signed read and a table pointer local do not change it. 0810a400 (frame size)
-  has the same header decode.
-  Draft `src/mme-becker/near/mpega_frame_bitrate.c` (callers name it `mpega_frame_bitrate`; own object at
-  0810a320, the parked 0810a240 splits it from `mpega_parser_util.c`), 21/112 off: `bi = (h[2] & 0xf0) >> 4`
-  before `mpeg25`, `((col + 1) >> 1) + 3`, and si computed in a block-local `s` and copied, which gives the third
-  load the original's form. si's R0 preference comes from the `and #12,r0` alternative; a 12 hidden in an empty
-  `__asm__` with `(signed char)h[2]` drops it, but local-alloc ties si to the byte in r0 (40-42 off); `/ 4`,
-  compound assignments, an asm on si or on `s`, a ternary, `!lsf` first and a pointer local do not help.
-  The 12 in a function-level variable (`int m = 12`, `unsigned`, or set in a `do { } while (0)`) is 21-56 off.
-  Without the block-local `s` (`si = (h[2] & 0xc) >> 2`, `(h[2] >> 2) & 3`, `s = 0xc & h[2]; si = s >> 2`, `si =
-  h[2]` first, `/ 4`) it is 42-44 off; the original's `mov #12,r3; and r0,r3` is andsi3's register alternative
-  with the 12 reloaded into the output, so si must not get r0 while the byte does.
-- mpega_frame_bytes (0810a400, 74/160 off, `src/mme-becker/near/mpega_frame_bytes.c`, own object at 0810a400 like
-  the bitrate draft, `-O2 -fno-function-cse -fno-delayed-branch`): the same header decode with `bi` after
+- mpega_frame_bytes (0810a400, 47/160 off, `src/mme-becker/near/mpega_frame_bytes.c`, own object at 0810a400 like
+  `mpega_frame_bitrate.c`, `-O2 -fno-function-cse -fno-delayed-branch`): the same header decode with `bi` after
   `mpeg25`, then `n = (long long)(K * bitrate) / sr` (`__divdi3_i4`) written in all three arms of `if (col) { if
   (lsf) 72000 else 144000 } else 12000` (cross-jumping merges them at the `mul.l`; one arm with a constant `k`
-  comes out as a store-flag `k = 144000; if (lsf) k = 72000`), `if (h[2] & 2) n++; if (col == 0) n <<= 2;`. Left:
-  the bitrate draft's si problem. The block-local `s` keeps the three sample-rate loads apart (any other si form
-  lets gcse merge them, 144 halfwords), but gcse propagates `s` into two arms and `s` gets r0, so the bitrate
-  takes r3 and lsf/mpeg25 shift from r6/r5 to r7/r6; at the end ours keeps n in r0 and tests the pad bit in r1
-  where the original copies n to r1 and tests in r0. `-fno-gcse` changes the code from the second insn; unsigned
-  si/s, a pointer local, `do { } while (0)`, a shared `static __inline__` rate helper or the bitrate function
-  inlined, and return forms were no closer.
-  A register variable pinned to r3 for si (function-level or the block-local `s`) is computed in r0 and copied
-  (22-42 off on the bitrate draft).
+  comes out as a store-flag `k = 144000; if (lsf) k = 72000`), `if (h[2] & 2) n++; if (col == 0) n <<= 2;`. The
+  header part now matches with `mpega_frame_bitrate`'s si fix (non-volatile r0 occupy after the block-local `s`),
+  a second non-volatile occupy of r2 and `bitrate` pinned to r7. Left: the division tail: the original computes
+  the product in r1 and copies it to r5 and r4, then sr to r7 and r6; ours computes it in r4 and copies sr to r6
+  before the product; then ours tests the pad bit in r1 (`mov #2,r2; and`) where the original copies n to r1 and
+  tests in r0 (`and #2,r0`). Before: unsigned si/s, a pointer local, `do { } while (0)`, a shared
+  `static __inline__` rate helper or the bitrate function inlined, return forms and `-fno-gcse` were no closer.
 - stream_reader_next_buffer (08077fa0, NextBuffer, 190/1312 off, `src/mme-becker/near/stream_reader_next_buffer.c`,
   own TU with `.rodata=081dc0d0`, -O2 `-fno-function-cse`): the MM_DEFAULT_READ and MM_READ_LIST paths with the
   `MmfSetMra*Element` calls; with registers masked it is 0.981 of the original. The `got == 0` exits of both reads
