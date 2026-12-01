@@ -1,0 +1,129 @@
+== park/Java_fi_hybrid_a2dg_GradientPaint_setStopList
+@half 758c 7618
+== park/Java_fi_hybrid_a2dg_Path_appendData
+@half 8964 89f0
+== park/Java_fi_hybrid_a2dg_Path_getPointAndTangentOnPath
+@half 8b74 8c08
+== park/Java_fi_hybrid_hwg_Composite_setGroupOpacityModeEnabled
+@half 9bf0 9c64
+== park/hglTextureCreate
+@half cde0 cf24
+	.long	glGenTextures@PLT-(hglTextureCreate+0x9a-(.))
+	.long	glBindTexture@PLT-(hglTextureCreate+0xb2-(.))
+	.long	glTexParameterx@PLT-(hglTextureCreate+0xc6-(.))
+	.long	glTexParameterx@PLT-(hglTextureCreate+0xd2-(.))
+	.long	glTexImage2D@PLT-(hglTextureCreate+0xfa-(.))
+== park/hglDrawMesh
+@half d35c d508
+	.long	glShadeModel@PLT-(hglDrawMesh+0x40-(.))
+@half d50c d514
+	.long	glEnableClientState@PLT-(hglDrawMesh+0x52-(.))
+	.long	glShadeModel@PLT-(hglDrawMesh+0x5e-(.))
+	.long	glDisableClientState@PLT-(hglDrawMesh+0x66-(.))
+@half d520 d52c
+	.long	glBindTexture@PLT-(hglDrawMesh+0xbe-(.))
+	.long	glTexParameterx@PLT-(hglDrawMesh+0xd2-(.))
+	.long	glTexParameterx@PLT-(hglDrawMesh+0xe4-(.))
+	.long	glTexParameterx@PLT-(hglDrawMesh+0xfc-(.))
+	.long	glTexParameterx@PLT-(hglDrawMesh+0x10c-(.))
+	.long	glTexParameterx@PLT-(hglDrawMesh+0x11c-(.))
+	.long	glTexParameterx@PLT-(hglDrawMesh+0x12a-(.))
+@half d548 d550
+	.long	glDrawElements@PLT-(hglDrawMesh+0x170-(.))
+== park/hglMeshCreate
+@half d840 dca4
+	.long	memset@PLT-(hglMeshCreate+0x278-(.))
+@half dca8 dcd4
+== park/hgfDisplayCreate
+@half eaf0 ec1c
+	.long	gf_display_attach@PLT-(hgfDisplayCreate+0x5c-(.))
+@half ec20 ec24
+	.long	eglGetDisplay@PLT-(hgfDisplayCreate+0x94-(.))
+	.long	eglGetError@PLT-(hgfDisplayCreate+0xa0-(.))
+@half ec2c ec30
+	.long	eglInitialize@PLT-(hgfDisplayCreate+0xba-(.))
+	.long	eglGetError@PLT-(hgfDisplayCreate+0xc4-(.))
+@half ec38 ec40
+	.long	eglChooseConfig@PLT-(hgfDisplayCreate+0xf2-(.))
+@half ec44 ec48
+== park/hgfTargetCreate
+@half eda8 ee98
+== park/hgfMakeCurrent
+@half eec4 ef7c
+	.long	eglMakeCurrent@PLT-(hgfMakeCurrent+0x3e-(.))
+	.long	eglMakeCurrent@PLT-(hgfMakeCurrent+0x74-(.))
+	.long	eglGetError@PLT-(hgfMakeCurrent+0x7a-(.))
+	.long	gf_context_set_surface@PLT-(hgfMakeCurrent+0x9c-(.))
+== park/hgListScan
+@half f0e4 f2a4
+	.long	opendir@PLT-(hgListScan+0x7e-(.))
+@half f2a8 f2b0
+	.long	lstat@PLT-(hgListScan+0xba-(.))
+@half f2b4 f2d4
+	.long	readdir@PLT-(hgListScan+0x174-(.))
+	.long	closedir@PLT-(hgListScan+0x184-(.))
+== park/A2DGGradientPaint_setStopList
+@half f8bc faf8
+== park/A2DGGraphics2D_clearRect
+@half 105cc 106f0
+== park/A2DGPath_appendData
+@half 115f4 117b4
+	.long	memcpy@PLT-(A2DGPath_appendData+0x11a-(.))
+@half 117b8 118b0
+== park/hgTargetManagerChooseConfig
+@half 125f0 126d0
+== park/hgTargetManagerRelease
+@half 13220 13298
+== park/hgTargetManagerBind
+@half 13298 13444
+== park/HWGComposite_grow
+@half 150e4 15140
+== park/HWGContextImpl_createFont
+@half 15e98 15f48
+	.long	hwgFontMode@GOT
+@half 15f4c 15f64
+	.long	_Stderr@GOT
+	.long	fwrite@PLT-(HWGContextImpl_createFont+0x8c-(.))
+@half 15f6c 15f70
+== park/HWGDrawable_getScale
+@half 168e0 16974
+== park/HWGDrawable_setOpacity
+@half 16a64 16ac0
+== park/HWGDrawable_intersect
+@half 16bb0 16c44
+== park/HWGDrawable_drawSelf
+@half 16c44 16dc8
+== park/HWGDrawable_fadeStops
+@half 16dc8 16ecc
+== park/HWGDrawable_fadeAlpha
+@half 16ecc 16f3c
+== park/HWGDrawable_updateShadow
+@half 16f3c 1758c
+== park/HWGDrawable_updateFade
+@half 1758c 17918
+== park/HWGDrawable_drawShadow
+@half 17918 17a44
+== park/HWGDrawable_blurShadow
+@half 17a44 17bfc
+== park/HWGDrawable_validate
+@half 17bfc 17dc4
+== park/HWGDrawable_render
+@half 17dc4 183d4
+== park/HWGDrawable_setFadeOutRamp
+@half 1853e 185a2
+== park/HWGFont_create
+@half 185e4 18848
+	.long	HWGFont_destroy@GOT
+@half 1884c 18890
+	.long	memset@PLT-(HWGFont_create+0x1c2-(.))
+@half 18894 188b4
+== park/HWGPlatform_deinitDisplays
+@half 1a614 1a684
+== park/HWGTextElement_setStringFromString
+@half 1afd8 1b164
+	.long	memcpy@PLT-(HWGTextElement_setStringFromString+0x12a-(.))
+@half 1b168 1b16c
+== park/HWGTextElement_updateDrawList
+@half 1b504 1b8e4
+	.long	fprintf@PLT-(HWGTextElement_updateDrawList+0xa2-(.))
+@half 1b8e8 1b934

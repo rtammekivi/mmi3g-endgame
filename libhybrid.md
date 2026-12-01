@@ -1,0 +1,167 @@
+# libhybrid
+
+Hybrid Graphics' Java binding library (`lsd/libhybrid.so`): the `fi.hybrid.a2dg` and `fi.hybrid.hwg` natives and
+the 2D/OpenGL ES engine behind them. `make libhybrid` is byte identical; the JNI wrappers are C, the rest is asm
+generated from the firmware file.
+
+- Link: `crti crtbegin <units/objects> libGLES_CM.so.1 libEGL.so.6 libgf.so.1 libc.so.2 crtend crtn`, ld 2.16.1
+  `-shared -s -z now`, version script exporting `Java_*`. `libm.so.2` links after the units before `0xf7e0`, and
+  `libFF-T2K.so.2 libimg.so.1` before `0x46bbc` (`.dynstr` order). The GLES stub is built from `libGLES_CM.so.6`
+  with soname `libGLES_CM.so.1`. crt objects are PIC but not `SHARED`; there is no libgcc object and
+  `__fpscr_values` comes from libc. `usemsg` adds the `hb_high\libhybrid.so` note and `QNX_usage`.
+- `.comment` has three `GCC: (GNU) 3.4.4` entries, written by the build; the objects are `-fno-ident`. Only the
+  first unit with `.rodata` gets `.p2align 3`.
+- Code is `$GCC_3_3_QNX` `-O -fno-delayed-branch -fno-merge-constants -fno-zero-initialized-in-bss -fPIC
+  -ffunction-sections` (context's zero `hwgFontMode` is in `.data`): the engine
+  objects keep their own copies of `"Null array"` and the like, so no string is merged across objects. `0x46bbc` to
+  the end is a separately
+  built non-PIC object (filled delay slots, text relocations), not yet looked at.
+- `jni.c` (`0x758c`-`0xc31c`, `.rodata` `0x47960`-`0x4797c`) is the JNI glue in one unit: the a2dg and hwg
+  wrappers, the array and string accessors the core calls through the descriptors, and the `commons` natives.
+  Wrappers are `if (h == -1) return 0;` (`||` for two handles), `ctx = *(void **)h`, the `HGJArray`/`HGJString`
+  descriptors (`hgj.h`) initialised field by field, then lock (`0x1ca9c`), core call, unlock (`0x1cad8`). The
+  natives that take the context as an argument copy it into their own `ctx` local. Flag accessors are
+  `static __inline__` helpers in `hgj.h` (the setter's invalidate is an inlined parameter copy, `mov r8,r6`).
+  `HGJArray.type` selects the Release function (byte, short, int, float), `write` its mode (`0` or `JNI_ABORT`).
+- `platform.c` (`0xc31c`-`0xe688`, `.rodata` `0x4797c`-`0x47bf8`) is the OpenGL ES renderer (`hgl.h`): extension
+  checks, the `GL_OES_vertex_buffer_object` and `GL_NV_register_combiners` entry points, state, viewport, textures
+  and meshes, then the libimg image loader.
+  Helpers shared by two functions (texture bind, power-of-two rounding) are `static __inline__`. Its `.data` is the
+  two function tables the core reaches through `hglGetFunctions` and `hgiGetFunctions` (`0x4b948`-`0x4b9bc`).
+  Its `.rodata` is in the order GCC emits it: a file-scope `static const` (`hgiEndian`) where it is defined, a
+  literal with its function.
+- `gf.c` (`0xe688`-`0xf318`, `.rodata` `0x47bf8`-`0x47c64`, `.data` from `0x4b9bc`) is the gf/EGL display
+  backend and the directory listing. `"error with clock"` has no user left and is a top-level `.string`.
+- `sys.c` (`0xf318`-`0xf7e0`, `.rodata` `0x47c64`-`0x47c6c`) wraps threads, mutexes, condition variables, the
+  console and slog output and `malloc`.
+- The engine from `0xf7e0` is one object per `A2DG` class in alphabetical order, each with its own strings:
+  `gradientpaint.c` (`0xf7e0`-`0xffb0`, `.rodata` `0x47c6c`-`0x47cc8`) starts with four unused stubs. The next
+  object, Graphics2D, starts with a static helper at `0xffb0` and has `.data` from `0x4b9f8`.
+  The engine underneath is OpenVG (`vg.h`: `vgSeti`, paths and paints from `0x27480`), `a2dg.h` holds the shared
+  object layouts. `hgRef`, `hgUnref` and `hgObjectInit` are declared `int`: as `void` the call address moves from
+  `r1` to `r0` in `setPaint`.
+- `graphics2d.c` (`0xffb0`-`0x11020`, `.rodata` `0x47cc8`-`0x47e14`, `.data` the flip matrix `0x4b9f8`-`0x4ba1c`,
+  `.bss` the clear colour `0x4bdc8`-`0x4bdd8`).
+- `lineargradientpaint.c`, `paint.c`, `path.c` (`0x112b0`-`0x12154`, `.rodata` `0x47e30`-`0x47f74`),
+  `radialgradientpaint.c` and `solidpaint.c` follow. Path's `.rodata` starts with the file-scope coordinate count
+  table, then the strings, then the segment offset arrays of the shape appenders: function-scope statics would go
+  ahead of their function's strings, so they are file-scope, declared at the top and defined at the end. Failed
+  reallocations are `if (o != 0) { ... } else { error }`. The parameter arrays of the gradient setters are
+  function-scope statics in `.bss`.
+- `targetmanager.c` (`0x12408`-`0x13464`, `.data` the pbuffer attributes `0x4ba1c`-`0x4ba30`) keeps one EGL
+  surface per bound image in ten slots, evicting the oldest. Its EGL is the library's own (`hgegl.h`, from
+  `0x1e774`), not libEGL. Attribute lists are filled through a pointer (`*a++ = ...`); a switch value only used in
+  one store is an inline helper. `if (s != tm->current) { ... } return 0;` gives the shared `return 0`.
+- `transform.c` (`0x13464`-`0x13d6c`, `.rodata` `0x47f74`-`0x47f98`) is the matrix helpers and the Transform
+  natives. The products only match with every operand read into a local in the original's load order. A
+  comparison whose value is tested (`negc`) is an inline helper returning `a != b`.
+- `loadqueuebatch.c` (`0x13d6c`-`0x14504`, `.rodata` `0x47f98`-`0x47fb8`) is `hgByteToUnit` and
+  `HWGLoadQueueBatch`, whose entries are `volatile`; its flags are bitfields, read into a local and stored back
+  whole. Float results moved through an integer (`lds`/`fsts` to `fr2`, then `fmov`) come from an `HGFloat` union
+  copied into a float local; the engine's sine and cosine at `0x42b24`/`0x42b7c` take and return the bits in
+  `r4`/`r0`, wrapped in inline helpers. A size computed before the stack argument is pushed is a local; a field
+  read before a test that only feeds an inline helper is that helper's local.
+- `bitmap.c` (`0x14504`-`0x150e4`, `.rodata` `0x47fb8`-`0x481f8`) and `composite.c` (`0x150e4`-`0x15b28`, `.rodata`
+  `0x481f8`-`0x48270`) are the HWG drawables. Their objects embed `HWGDrawable` (`hgj.h`) as `base`; flag updates go
+  through inline helpers taking a `HWGDrawable *` (`hwgSetFlag(d, f, on)`): written on `b->base.flags` directly the
+  next field is not reloaded and constant `|=` merge. Flag tests are an inline `hwgHasFlag(flags, mask)` returning
+  `!= 0` (`negc`), a null test `!(p == 0)` an inline `hwgIsNull`. A parameter copied into a local after the first
+  field load (`int id = rid;`) moves its register copy behind that load.
+- `context.c` (`0x15b28`-`0x16620`, `.rodata` `0x48270`-`0x48398`, `.data` `0x4ba30`-`0x4ba34`) is `HWGContextImpl`
+  (`hwg.h`: the renderer function table is `platform.c`'s `hglFunctions`, the display behind `context->display`).
+  A product used twice is a local; a struct filled for a call reads its fields into locals first.
+- `drawable.c` (`0x16620`-`0x185e4`, `.rodata` `0x48398`-`0x48478`) is the `HWGDrawable` base (full layout in
+  `hgj.h`). Its `.rodata` ends with two function-scope `float[18]` 3x3 offset tables (`1.5`, `2.25`) of the shadow
+  blur and the renderer. A setter whose flag constant is loaded before the field (`mov.w ...,r7` first) keeps the
+  flag in a local (`int f = 0x2000;`); the engine's float cleaner `0x42ea8` and unit-to-byte `0x4229c` take bits.
+  SH4 little-endian passes float arguments in `fr5`, `fr4`, `fr7`, `fr6`, `fr9`, `fr8`, `fr11`.
+- `font.c` (`0x185e4`-`0x18f1c`, `.rodata` `0x48478`-`0x484c4`) is `HWGFont` over the T2K wrappers below `0x758c`
+  and the glyph cache. A clamp that stores its register in both paths (`cmp/ge`, `bt`, `mov r2,r1`) is an inline
+  `if (b < a) a = b; return a;`; a pair of zero words stored with two registers is one `long long` store. The
+  array accessors take `(a, offset, count)`.
+- `glyphcache.c` (`0x18f1c`-`0x196a4`, `.rodata` `0x484c4`-`0x485a8`) is the font's glyph cache, `hash.c`
+  (`0x196a4`-`0x19b98`, `.rodata` `0x485a8`-`0x485bc`) the open-addressing hash under it (Jenkins mix on the key).
+  Zero stores alternating between two registers (`r2`, `r1`, ...) are an inlined `memset(p, 0, sizeof *p)`:
+  GCC clears it in `DImode` pieces, split after CSE, and drops the pieces later stores overwrite; an explicit
+  zero store after it gets its own register. A local initialised to `0` and assigned later gives its register
+  to the zero stores of the locals declared after it. A `return` inside the `if` whose branch skips it shows as
+  a branch past the following code. A stack pop that comes straight after a call, ahead of the next store, is
+  the call wrapped in an inline function (`A2DGGraphics2D_create`'s `hgObjectInit`).
+- `error.c` (`0x19b98`-`0x19c34`) is the `HGError` helpers; a result register set to `0` on every path is a
+  `switch` with `case 0: return 0;`. `loadqueue.c` (`0x19c34`-`0x1a184`, `.rodata` `0x485bc`-`0x485d8`) is the
+  loader thread and its two batch lists, ending with its own context getter. A loop test reached from the bottom
+  that jumps back to a test at the top of the body is a `for` with `if (...) break;` first.
+- `hwgplatform.c` (`0x1a184`-`0x1ab54`, `.rodata` `0x485d8`-`0x487bc`) is `HWGPlatform` (version check, font
+  path list, displays, current context and surface, image backend, load queue) and `HWGDisplay`; `surface.c`
+  (`0x1ab54`-`0x1ace4`, `.rodata` `0x487bc`-`0x487dc`) is `HWGPlatformSurfaceImpl`. `HWGDisplay_create` frees
+  and clears the platform instead of the display on failure, as in the original.
+- `textelement.c` (`0x1ace4`-`0x1b9a0`, `.rodata` `0x487dc`-`0x488dc`) is `HWGTextElement`. Its glyph
+  reference loops are inline helpers taking the font, characters and count: their parameters get their own frame
+  slots, which is how they show.
+
+## Parked
+
+- `A2DGPath_appendData` (96 of 350): parked at first sight for its switch table (`9`-`12` swapped in pairs).
+  Its C keeps the strings in order.
+- `hgTargetManagerChooseConfig` (6 of 112): the original reloads `n` from its slot after the `alloca` for the
+  count argument (`r11`, shared with the loop index); ours reuses the register it computed the size from. A VLA
+  (block or function scope) saves `sp`; `i = n` after the alloca gets this close.
+- `hgTargetManagerRelease` (26 of 58), `hgTargetManagerBind` (174 of 202): the original stores the image flags
+  twice (`&= ~0x80`, then `|= 8`), ours merges them into one store; plain fields, bitfields, a pointer to the
+  field and an inline helper all merge. Bind also tests the lock bits with `negc` into `r9`/`r3` and hoists
+  `t->buffer`, the size, the stamps and the clock out of the slot loop; locals for them made it longer.
+- `GradientPaint_setStopList`, `Path_appendData`, `Path_getPointAndTangentOnPath` (7 of 70-74): the two-array
+  wrappers. The original keeps `ctx` in `r8` and the handle in `r9`, ours the other way round. Declaring `ctx`
+  first, an array of descriptors, temporaries, a pointer local, an inline init and block scope don't change it.
+- `Composite_setGroupOpacityModeEnabled` (4 of 58): the inlined invalidate uses `r2`/`r3` where ours uses
+  `r1`/`r2`. Writing the `|= 0x100` through a pointer, a temporary, a setter helper or a copied pointer doesn't
+  move it.
+- `hglTextureCreate` (2 of 172): the original loads `0` into `r1` for both the border and pixels arguments of
+  `glTexImage2D`, ours keeps one `r2` for both. `GL_NONE`, a cast null pointer, an `int` format, a split
+  `nextTexture++`, an `if (t != 0)` block and an inline size helper don't change it.
+- `hglDrawMesh` (122 of 252): the original keeps the part index in `r11` and two spilled copies of `&r->texTarget`,
+  one for the bind and `GL_LINEAR` calls, one for `GL_NEAREST`; the wrap calls recompute it. Ours spills the index.
+  The bind inline, a nested filter inline, a select inline around bind and `GL_LINEAR`, and the bind written out
+  with only `GL_NEAREST` inline get no closer.
+- `hglMeshCreate` (465 of 586): a first pass. The zeroed buffers as initializers and the counters declared before
+  them got the prologue close; the frame slots of `buf` and its views still differ.
+- `hgfDisplayCreate` (2 of 172): the original copies `r5` before `r4`, as in `hgfTargetCreate` below. Its
+  zeroing is `memset`.
+- `hgfTargetCreate` (2 of 120), `hgfMakeCurrent` (3 of 100): the original copies the last parameter into its
+  callee-saved register first (`mov r5,r10; mov r4,r9`, `mov r6,r9` ahead of `r4`, `r5`), ours in order. A
+  `p = d->p` local, assigning the allocation as a statement, local order, `&`/`|` conditions, a local copy of the
+  parameter and a K&R definition with the declarations reordered don't move it.
+- `hgListScan` (202 of 250, most of it a shift): the original keeps a `0` in `r13` for both the allocator's stack
+  argument and `n->next`, which pushes `suffix` into `fr13`. Ours loads `0` twice. A zero local in the loop or at
+  function scope is propagated away.
+- `A2DGGradientPaint_setStopList` (230 of 298): the original spills both array parameters and keeps `max`, `k`
+  and the buffer in `r8`-`r10`; ours keeps the arrays in registers and spills the counters.
+- `A2DGGraphics2D_clearRect` (107 of 140): the original loads the stacked `h` into `r13` and keeps `x` and `w` in
+  `fr12`/`fr13`; ours reads `h` from its stack slot and needs one float register fewer.
+- `HWGComposite_grow` (2 of 46): the original tests the result before loading the `0` for its `ok` flag, ours
+  after. `ok` declared first, assigned after the call, `if`/`else`, `e ? 1 : 0` and early returns (which lose the
+  hoisted field addresses) don't give it.
+- `HWGContextImpl_createFont` (2 of 108): the original zeroes `end` through `r0`, ours through `r1`. Declaring it
+  later or casting don't move it. Its park entry carries `hwgFontMode@GOT` and `_Stderr@GOT` by hand.
+- `HWGFont_create` (1 of 360): the original copies the stacked `size` into a frame slot and keeps `name` in `r13`;
+  as a parameter ours stores `f->size` from the incoming slot, and a local copy takes `r13` from `name` (copy at
+  the top, after the locals, name copied too).
+- `HWGPlatform_deinitDisplays` (3 of 56): the original keeps `p + i * 4` in `r8` built as `i * 4` plus `p`;
+  `&p->displays[i]` recomputes it after the call, an `int *` or a shifted `HWGPlatform *` keeps it but adds in the
+  other order, an inline slot helper loses it.
+- `HWGTextElement_setStringFromString` (2 of 202): the original zeroes `end` through `r0`, ours through `r1`
+  (like `HWGContextImpl_createFont`); `== 0` tests, assigning it after the declarations or from an inline don't move
+  it. `HWGTextElement_updateDrawList` (`0x1b504`) is a large float function parked at first sight; its C is a
+  stub keeping the warning string.
+- Drawable, parked at first sight or after a try or two: `HWGDrawable_updateShadow` (`0x16f3c`),
+  `updateFade` (`0x1758c`), `drawShadow` (`0x17918`), `blurShadow` (`0x17a44`), `validate` (`0x17bfc`) and `render`
+  (`0x17dc4`) are large float functions, their C is a stub keeping the two kernel tables; `drawSelf` and `fadeStops`
+  are drafts (structure differs). `getScale` (9 of 74): `d`, the array and the pointer sit in `r8`-`r10` in the
+  other order; local order doesn't move them. `setOpacity` (32 of 46): the original copies `d` into `r3` for an
+  inlined setter and loads both clamp bounds first; an inline setter, a clamp inline (`if` or `?:`), a pointer
+  clamp and bound locals don't give it. `fadeAlpha` (33 of 54): the original computes `x - start` into a fresh
+  register and keeps `fadeLength` in `r3`. `intersect` (55 of 65) and `setFadeOutRamp` (39 of 43): the original
+  clamps with `mov #0; cmp/gt; movt; tst; movt; neg; and` (`x & -!(0 > x)` unfolded); every `max`, mask and
+  ternary form tried folds to `cmp/pz` or a branch.
+- The OpenVG implementation (from `0x27480`) has no strings or structure of a published one (Khronos RI, AmanithVG):
+  the only paths are Hybrid's own `libs/hgjava/src/c/core/*.c`, so it is Hybrid's in-house engine, decompiled by hand.

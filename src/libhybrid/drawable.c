@@ -1,0 +1,496 @@
+#include "hwg.h"
+
+typedef struct HWGFontMetrics {
+    int unk00[10];
+    int ascent;
+} HWGFontMetrics;
+
+typedef struct HWGTextElementBase {
+    HWGDrawable base;
+    int unk74[4];
+    HWGFontMetrics *font;
+} HWGTextElementBase;
+
+typedef struct HWGCompositeBase {
+    HWGDrawable base;
+    HWGDrawable *mask;
+    struct {
+        HWGDrawable *drawable;
+        int z;
+    } *entries;
+    int count;
+} HWGCompositeBase;
+
+extern int hgFloatClean(int x) __asm__("FUN_00042ea8");
+extern int hgUnitToByte(int x) __asm__("FUN_0004229c");
+extern int *hgjArrayIntsRW(HGJArray *a, int i, int n);
+extern float *hgjArrayFloatsRW(HGJArray *a, int i, int n);
+extern void HWGComposite_render(HWGDrawable *c, HWGRenderState *s);
+
+static __inline__ float hwgClean(float x)
+{
+    HGFloat u;
+    float f;
+
+    u.f = x;
+    u.i = hgFloatClean(u.i);
+    f = u.f;
+    return f;
+}
+
+static __inline__ int hwgUnitToByte(float x)
+{
+    HGFloat u;
+
+    u.f = x;
+    return hgUnitToByte(u.i);
+}
+
+int HWGDrawable_getFadeWidth(HWGDrawable *d)
+{
+    int w;
+
+    if (hwgHasFlag(d->flags, 0x1000)) {
+        int e;
+
+        w = d->width;
+        e = d->fadeStart + d->fadeLength;
+        if (e < w)
+            w = e;
+    } else
+        w = d->width;
+    return w;
+}
+
+int HWGDrawable_isVisible(HWGDrawable *d)
+{
+    return 1;
+}
+
+void HWGDrawable_init(HWGDrawable *d, HWGContextImpl *c)
+{
+    d->refs = 0;
+    c->refs++;
+    d->x = 0;
+    d->y = 0;
+    d->width = 0;
+    d->height = 0;
+    d->scaleX = 1.0f;
+    d->scaleY = 1.0f;
+    d->rotation = 0.0f;
+    d->rotX = 0;
+    d->rotY = 0;
+    d->context = c;
+    d->opacity = 1.0f;
+    d->flags = 0x100;
+    d->mesh = 0;
+    d->color = -1;
+    d->fadeStart = 0;
+    d->fadeLength = 64;
+    d->shadowColor = 0xff000000;
+    d->shadowIntensity = 1.0f;
+    d->shadowDx = 0.0f;
+    d->shadowDy = 0.0f;
+    d->shadowImage = 0;
+    d->shadowMesh = 0;
+    d->unk64 = 0;
+    d->fadeImage = 0;
+    d->fadeMesh = 0;
+    d->unk70 = 0;
+}
+
+void HWGDrawable_releaseEffects(HWGDrawable *d);
+
+void HWGDrawable_done(HWGDrawable *d)
+{
+    void *r = HWGContextImpl_getRenderer(d->context);
+
+    HWGDrawable_releaseEffects(d);
+    if (d->mesh != 0) {
+        d->context->funcs->meshDestroy(r, d->mesh);
+        d->mesh = 0;
+    }
+    d->context->refs--;
+}
+
+void HWGDrawable_releaseEffects(HWGDrawable *d)
+{
+    void *r = HWGContextImpl_getRenderer(d->context);
+
+    if (d->fadeImage != 0) {
+        hgPoolFree(d->context->pool, d->fadeImage);
+        d->fadeImage = 0;
+    }
+    if (d->shadowImage != 0) {
+        hgPoolFree(d->context->pool, d->shadowImage);
+        d->shadowImage = 0;
+    }
+    if (d->fadeMesh != 0) {
+        d->context->funcs->meshDestroy(r, d->fadeMesh);
+        d->fadeMesh = 0;
+    }
+    if (d->shadowMesh != 0) {
+        d->context->funcs->meshDestroy(r, d->shadowMesh);
+        d->shadowMesh = 0;
+    }
+}
+
+void HWGDrawable_setPosition(HWGDrawable *d, int x, int y)
+{
+    d->x = x;
+    d->y = y;
+    d->flags |= 0x100;
+}
+
+void HWGDrawable_getPosition(HWGDrawable *d, HGJArray *a)
+{
+    void *ctx = d->ctx;
+    int *p;
+
+    if (a == 0) {
+        hgError(ctx, 1, 0);
+        return;
+    }
+    p = hgjArrayIntsRW(a, 0, 2);
+    p[0] = d->x;
+    p[1] = d->y;
+    hgjArrayRelease(a);
+}
+
+void HWGDrawable_setScale(HWGDrawable *d, float sx, float sy)
+{
+    if ((d->flags & 7) == 4) {
+        hgError(d->context->ctx, 6, "Scaling a TextElement is not allowed.");
+        return;
+    }
+    d->scaleX = sx;
+    d->scaleY = sy;
+    d->flags |= 0x100;
+}
+
+void HWGDrawable_getScale(HWGDrawable *d, HGJArray *a)
+{
+    void *ctx = d->ctx;
+    float *p;
+
+    if (a == 0) {
+        hgError(ctx, 1, 0);
+        return;
+    }
+    p = hgjArrayFloatsRW(a, 0, 2);
+    *p = hwgClean(d->scaleX);
+    p++;
+    *p = hwgClean(d->scaleY);
+    hgjArrayRelease(a);
+}
+
+void HWGDrawable_setRotation(HWGDrawable *d, float angle, int x, int y)
+{
+    if ((d->flags & 7) == 4) {
+        hgError(d->context->ctx, 6, "Rotating a TextElement is not allowed.");
+        return;
+    }
+    d->rotation = hwgClean(angle);
+    d->rotX = x;
+    d->rotY = y;
+    d->flags |= 0x100;
+}
+
+float HWGDrawable_getRotationParams(HWGDrawable *d, HGJArray *a)
+{
+    void *ctx = d->ctx;
+    int *p;
+
+    if (a == 0) {
+        hgError(ctx, 1, 0);
+        return 0.0f;
+    }
+    p = hgjArrayIntsRW(a, 0, 2);
+    p[0] = d->rotX;
+    p[1] = d->rotY;
+    hgjArrayRelease(a);
+    return d->rotation;
+}
+
+static __inline__ float hwgClamp(float a, float lo, float hi)
+{
+    if (a < lo)
+        return lo;
+    if (a > hi)
+        return hi;
+    return a;
+}
+
+static __inline__ void hwgSetOpacity(HWGDrawable *d, float a)
+{
+    d->opacity = hwgClamp(a, 0.0f, 1.0f);
+    d->flags |= 0x100;
+}
+
+void HWGDrawable_setOpacity(HWGDrawable *d, float a)
+{
+    hwgSetOpacity(d, a);
+}
+
+float HWGDrawable_getOpacity(HWGDrawable *d)
+{
+    return d->opacity;
+}
+
+void HWGDrawable_commit(HWGDrawable *d)
+{
+    unsigned f = d->flags;
+    int i;
+
+    d->flags = f & ~0x120;
+    if (f & 1) {
+        HWGCompositeBase *c = (HWGCompositeBase *)d;
+
+        for (i = 0; i < c->count; i++)
+            HWGDrawable_commit(c->entries[i].drawable);
+        if (c->mask != 0)
+            HWGDrawable_commit(c->mask);
+    }
+}
+
+void HWGDrawable_getSize(HWGDrawable *d, float *w, float *h)
+{
+    if (d->flags & 4) {
+        *w = ((int *)d)[31];
+        *h = ((int *)d)[32];
+    } else
+        *w = *h = 0.0f;
+}
+
+static __inline__ int hwgIsNegative(int x)
+{
+    return x < 0;
+}
+
+static __inline__ int hwgPositiveMask(int x)
+{
+    int n = !hwgIsNegative(x);
+
+    return -n;
+}
+
+void HWGDrawable_intersect(int *a, const int *b)
+{
+    int e = a[2];
+    int bw;
+    int s;
+
+    if (e >= 0 && (bw = b[2]) >= 0 && a[3] >= 0 && b[3] >= 0) {
+        e += a[0];
+        if (b[0] + bw < e)
+            e = b[0] + bw;
+        s = a[0];
+        if (b[0] > s)
+            s = b[0];
+        a[0] = s;
+        e -= s;
+        a[2] = e & hwgPositiveMask(e);
+        e = a[1] + a[3];
+        if (b[1] + b[3] < e)
+            e = b[1] + b[3];
+        s = a[1];
+        if (b[1] > s)
+            s = b[1];
+        a[1] = s;
+        e -= s;
+        a[3] = e & hwgPositiveMask(e);
+    } else {
+        a[0] = 0;
+        a[1] = 0;
+        a[2] = 0;
+        a[3] = 0;
+    }
+}
+
+static __inline__ unsigned hwgColorAlpha(unsigned c, float a)
+{
+    return (hwgUnitToByte(hgByteToFloat(c >> 24) * a) << 24) | (c & 0xffffff);
+}
+
+void HWGDrawable_drawSelf(HWGDrawable *d, float opacity, float x, float y)
+{
+    HWGContextImpl *c = d->context;
+    void *r = HWGContextImpl_getRenderer(c);
+    HWGRenderState s;
+
+    if (d->mesh != 0) {
+        unsigned color;
+
+        if (d->flags & 4)
+            y += ((HWGTextElementBase *)d)->font->ascent;
+        color = -1;
+        if (opacity < 1.0f)
+            color = hwgColorAlpha(-1, opacity);
+        c->funcs->setColor(r, color);
+        c->funcs->setTransform(r, x, y, 1.0f, 1.0f, 0.0f, 1.0f, 1.0f);
+        c->funcs->drawMesh(r, d->mesh, 0, 0);
+    } else if (d->flags & 1) {
+        s.x = 0;
+        s.y = 0;
+        s.w = d->width;
+        s.h = d->height;
+        s.mask = 0;
+        s.tx = x;
+        s.ty = y;
+        s.opacity = opacity;
+        HWGComposite_render(d, &s);
+    }
+}
+
+void HWGDrawable_fadeStops(HWGDrawable *d, float *s, int *n)
+{
+    int start = d->fadeStart;
+    int end = start + d->fadeLength;
+    int w = HWGDrawable_getFadeWidth(d);
+    int k;
+
+    if (hwgHasFlag(d->flags, 0x1000) && end > 0 && start < w) {
+        k = 2 - (start <= 0);
+        s[0] = 0.0f;
+        if (k == 1)
+            s[1] = end < w ? end : w;
+        else {
+            s[1] = s[2] = d->fadeStart;
+            s[3] = end < w ? end : w;
+        }
+    } else {
+        k = 1;
+        s[0] = 0.0f;
+        s[1] = w;
+    }
+    *n = k;
+}
+
+float HWGDrawable_fadeAlpha(HWGDrawable *d, int x)
+{
+    int start = d->fadeStart;
+    int end = start + d->fadeLength;
+    float r;
+
+    if (start > x)
+        r = 1.0f;
+    else if (end <= x)
+        r = 0.0f;
+    else {
+        int len;
+
+        r = 1.0f;
+        if ((len = d->fadeLength) != 0)
+            r = 1.0f - (float)(x - start) / (float)len;
+    }
+    return r;
+}
+
+int HWGDrawable_updateShadow(HWGDrawable *d)
+{
+    return d->flags;
+}
+
+int HWGDrawable_updateFade(HWGDrawable *d)
+{
+    return d->flags;
+}
+
+int HWGDrawable_drawShadow(HWGDrawable *d)
+{
+    return d->flags;
+}
+
+int HWGDrawable_blurShadow(HWGDrawable *d)
+{
+    static const float k[18] = {-1.5f, -1.5f, 0.0f, -1.5f, 1.5f, -1.5f, -1.5f, 0.0f, 0.0f, 0.0f, 1.5f, 0.0f, -1.5f, 1.5f, 0.0f, 1.5f, 1.5f, 1.5f};
+
+    return (int)k;
+}
+
+int HWGDrawable_validate(HWGDrawable *d)
+{
+    return d->flags;
+}
+
+void HWGDrawable_render(HWGDrawable *d, HWGRenderState *s)
+{
+    static const float k[18] = {-2.25f, -2.25f, 0.0f, -2.25f, 2.25f, -2.25f, -2.25f, 0.0f, 0.0f, 0.0f, 2.25f, 0.0f, -2.25f, 2.25f, 0.0f, 2.25f, 2.25f, 2.25f};
+
+    s->mask = (void *)k;
+}
+
+void HWGDrawable_setShadowColor(HWGDrawable *d, unsigned c)
+{
+    if (d->shadowColor != c) {
+        d->shadowColor = c;
+        if (hwgHasFlag(d->flags, 0x2000))
+            d->flags |= 0x100;
+    }
+}
+
+unsigned HWGDrawable_getShadowColor(HWGDrawable *d)
+{
+    return d->shadowColor;
+}
+
+void HWGDrawable_setShadowIntensity(HWGDrawable *d, float a)
+{
+    float v = hwgClamp(a, 0.0f, 1.0f);
+
+    if (d->shadowIntensity != v) {
+        d->shadowIntensity = v;
+        if (hwgHasFlag(d->flags, 0x2000)) {
+            hwgSetFlag(d, 0x400, 1);
+            hwgSetFlag(d, 0x100, 1);
+        }
+    }
+}
+
+float HWGDrawable_getShadowIntensity(HWGDrawable *d)
+{
+    return d->shadowIntensity;
+}
+
+void HWGDrawable_setShadowOffset(HWGDrawable *d, float dx, float dy)
+{
+    if (d->shadowDx != dx || d->shadowDy != dy) {
+        d->shadowDx = dx;
+        d->shadowDy = dy;
+        if (hwgHasFlag(d->flags, 0x2000))
+            d->flags |= 0x100;
+    }
+}
+
+void HWGDrawable_enableShadow(HWGDrawable *d, int on)
+{
+    int f = 0x2000;
+
+    if (hwgHasFlag(d->flags, f) != on) {
+        hwgSetFlag(d, f, on);
+        hwgSetFlag(d, 0x100, 1);
+    }
+}
+
+void HWGDrawable_setFadeOutRamp(HWGDrawable *d, int start, int len)
+{
+    if (d->fadeStart != start || d->fadeLength != (len & hwgPositiveMask(len))) {
+        d->fadeStart = start;
+        d->fadeLength = len & hwgPositiveMask(len);
+        if (hwgHasFlag(d->flags, 0x1000)) {
+            hwgSetFlag(d, 0x200, 1);
+            hwgSetFlag(d, 0x100, 1);
+        }
+    }
+}
+
+void HWGDrawable_enableFade(HWGDrawable *d, int on)
+{
+    int f = 0x1000;
+
+    if (hwgHasFlag(d->flags, f) != on) {
+        hwgSetFlag(d, f, on);
+        hwgSetFlag(d, 0x200, 1);
+        hwgSetFlag(d, 0x100, 1);
+    }
+}
