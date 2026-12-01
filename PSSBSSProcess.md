@@ -486,7 +486,13 @@ noted. Halfword and line counts are the size of the difference.
   tail, and case 8's `cur` base differs. A separate initialised local and `a = b = 0` did not help.
 - bt_hciCmdSubmit (081f10d8): with a single `ret` exit the original keeps `&hq[1]` in one register and adds 16/24 in
   each call's delay slot, then reloads the literal after `bt_hciReqConn`; ours CSEs `&hq[3]`/`&hq[4]` into
-  callee-saved registers. It also compares `hciState` (with `extu.b`) against the `ret` register holding 1.
+  callee-saved registers. It also compares `hciState` (with `extu.b`) against the `ret` register holding 1. The
+  three queues are one array at `d_083d6d74` (`extern struct dl bt_hqs[4]`, `&hqs[0]`/`[2]`/`[3]`), and the hciState
+  read is `@(r0,r10)` off the same register. A `static inline` check helper returning the status
+  (`ret = chk(r); if (ret) return ret;`) makes the second half match completely (literal reloaded, `add #16,r5`);
+  64 of 124 off, only the first half left: the original keeps `ret` in r11 (preset 1, then 22/18, `mov r11,r0` at each
+  exit), and every shape with `ret` live across the later calls (single exit, nested, `do { } while (0)`, helper with
+  `int *ret`) merges the two halves again (97-109 off).
 - bt_scoConnect (081f2428): control flow matches (the counting loop over `bt_scos[1]` must be an `int j` loop so
   loop.c peels it, `same = 1`, `other == 1 && same`); allocation does not: ours puts `s` in r0 and the return value in
   r1, `i`/`same`/`other` one register off.
@@ -545,7 +551,8 @@ noted. Halfword and line counts are the size of the difference.
 - bt_lnkRelease (081f0674, needs `f74`/`f75`/`f94` in bt_lnk): all but the last test match; the original computes
   `(l->f94 == 0) | disc` with `movt`/`or` and one `tst`, ours branches on each operand. `force > 0` reproduces its
   `cmp/pl`. `f94` is `nch` and `f75` is `pad75` in btstack.h; with those the draft is 25 of 132 off, and a local for
-  the count or its zero test is further off.
+  the count or its zero test is further off. `(l->nch == 0 | disc | (force > 0))` as one expression is 5 off (ours
+  tests `force > 0` first, then `or`/`tst`); `(z + disc) > 0` gives `add`/`cmp/pl`.
 - bt_secModeSet (081f0ca0): the two calls (FUN_081f37c8, FUN_081f3744) stay apart in the original, ours cross-jumps
   them into one `jsr`.
 - bt_secModeClear (081f0cfc): with a `g` base the 0x20d8 block is addressed right but `ret` lands in r3 instead of r0;
@@ -554,7 +561,7 @@ noted. Halfword and line counts are the size of the difference.
   into the `hciState` load (23 off).
 - bt_ldevAdd (081ef818): the original places the three free-list pops (`dl_removeHead(&bt_ldevFree)`) side by side
   after the first one, each branching back to its pass; ours keeps them inside the two reclaim loops. Also has the
-  bt_ldevRemove event-store order difference.
+  bt_ldevRemove event-store order difference. `f28`/`f2c` in the draft are `rank.next`/`rank.prev`.
 - bt_lnkReqDrop (081eed44): 38-case switch. The original saves r9 but never uses it and shares one `return 0` block;
   compare cases return through `bt.s`/`bra` pairs. An `int ret = 1` returned everywhere saves r9 but keeps it live;
   plain `return 1` drops the r9 save; a `ret` set per case uses it.

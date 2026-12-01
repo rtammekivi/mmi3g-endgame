@@ -778,6 +778,17 @@ the old-SDK one (test-dev-nvram, ipc-test).
      them: the cleanups come where it is parsed, its body after its callees (srv-drvflsh `attachAtaDrive`). A static
      helper inlined into a wrapper gives the same layout, but its parameter copies take the spill slots below
      the return value's.
+   - sched2 reorders stores through different base registers only when alias analysis can tell the `MEM_EXPR`s
+     apart: stores written as `l->dl.next = ...` next to `l->q8c...` are hoisted above them, while the same stores
+     through a pointer (`struct dl *d = &l->dl; d->next = d->prev = 0;`) keep source order, as the original has
+     them (bt_lnkAlloc). Two pseudos holding the same loop index in the original are written as `for (;;)` with
+     `j = i + 1; if (j > 6) return 0; i = j;` and a second counter used after a call.
+   - A queue the original addresses as `base + 16`/`base + 24` in call delay slots is one array symbol, not
+     `bt_glob.hq[k]` (which CSEs into separate literals); a queue the original loads as its own literal is a separate
+     `extern` at its `d_` address (bt_lnkConnect's `&hq[1]`, bt_hciCmdSubmit). Two adjacent globals whose second
+     address the original derives from the first (`add #8`) are one struct (bt_timerHwInit's `bt_ldevs`/free pair), and a
+     per-list pointer chain `p->prev = p; q[k].next = p; p++` gives `prev` through the chain register and `next`
+     through the base.
    - At `-Os` `REG_FREQ_FROM_BB` is constant, so global priority is `floor_log2(refs) * refs / live_length` and
      loop depth does not matter; count refs and `across N insns` in the `-dl` dump to predict the order.
    - A VLA saves `r15` into a pseudo; a `return` inside its scope adds a restore and raises that pseudo's priority
