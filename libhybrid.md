@@ -103,6 +103,8 @@ generated from the firmware file.
   the pools. `hgPoolAlloc` returns `void *`: as `HWGTextureEntry *` `HWGFont_getPage` allocates its registers
   differently. Running maxima are an inline `if (b > a) a = b; return a;`, the bytes per texel a multiplication by
   `(format == 3 ? 1 : 4)`.
+- `string.c` (`0x1c298`-`0x1c700`, `.rodata` `0x489e4`-`0x489f0`) is the C string helpers and the path
+  normalizer, `bytefloat.c` (`0x1c700`-`0x1c7b4`) `hgByteToFloat`, the same code as `hgByteToUnit`.
 
 ## Parked
 

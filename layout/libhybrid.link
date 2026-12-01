@@ -213,6 +213,8 @@ object hwgplatform .text 0001a184 0001ab54 .rodata 000485d8 000487bc
 object surface .text 0001ab54 0001ace4 .rodata 000487bc 000487dc
 object textelement .text 0001ace4 0001b9a0 .rodata 000487dc 000488dc
 object texturemanager .text 0001b9a0 0001c298 .rodata 000488dc 000489e4
+object string .text 0001c298 0001c700 .rodata 000489e4 000489f0
+object bytefloat .text 0001c700 0001c7b4
 object @libimg .text 00046bbc 00046bbc
 textalign 2
 gotwalk single

@@ -19,12 +19,12 @@ int hgErrorInit(HGError *e);
 int hgErrorSet(HGError *e, int code, const char *msg);
 int hgErrorReport(HGError *e, void *ctx);
 
-extern unsigned hgStrLen(const char *s) __asm__("FUN_0001c338");
-extern void hgStrCpy(char *d, const char *s) __asm__("FUN_0001c354");
-extern char *hgStrDup(const char *s, void *ctx) __asm__("FUN_0001c2e0");
-extern int hgStrAppend(char **ps, const char *s, void *ctx) __asm__("FUN_0001c37c");
-extern char *hgStrConcat(const char *a, const char *b, void *ctx) __asm__("FUN_0001c420");
-extern int hgStrEndsWith(const char *s, const char *suffix) __asm__("FUN_0001c4d8");
+unsigned hgStrLen(const char *s);
+void hgStrCpy(char *d, const char *s);
+char *hgStrDup(const char *s, void *ctx);
+int hgStrAppend(char **ps, const char *s, void *ctx);
+char *hgStrConcat(const char *a, const char *b, void *ctx);
+int hgStrEndsWith(const char *s, const char *suffix);
 
 extern int hgRef(void *owner, void *obj) __asm__("FUN_0001da18");
 extern int hgUnref(void *owner, void *obj) __asm__("FUN_0001da80");
@@ -40,6 +40,6 @@ typedef union HGFloat {
 extern int hgSin(int x) __asm__("FUN_00042b24");
 extern int hgCos(int x) __asm__("FUN_00042b7c");
 
-extern float hgByteToFloat(int b) __asm__("FUN_0001c700");
+float hgByteToFloat(int b);
 
 #endif
