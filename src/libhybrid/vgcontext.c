@@ -212,3 +212,19 @@ void vgiQueueWaitSurface(VGIQueue *q, VGISurface *s)
     while (s->unk04 != 0)
         vgiQueuePop(q, 1);
 }
+
+void vgiQueueWaitObject(VGIQueue *q, VGISurface *s)
+{
+    while (s->unk04 != 0 || s->refs != 0)
+        vgiQueuePop(q, 1);
+}
+
+void *vgiAlloc(int size)
+{
+    return vgiAllocTagged(VGI_QUEUE_TAG, size);
+}
+
+void vgiFree(void *p)
+{
+    vgiFreeTagged(VGI_QUEUE_TAG, p);
+}

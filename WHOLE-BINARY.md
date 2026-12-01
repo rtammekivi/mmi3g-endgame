@@ -2738,6 +2738,12 @@ where `add #imm` would fit is past 127: `! 104` is a 0x104-byte frame, `! 88` is
   (libhybrid's `vgiColorSet`).
 - A GOTOFF word for data still in asm (a `static const` table of the original object) comes from an extern
   declared `__asm__("d_<address>") __attribute__((visibility("hidden")))`; libhybrid's GCC accepts the attribute.
+- A shared `mov #0,r0; bra <epilogue>` placed between a block and the code after it, reached by a `bra` over it,
+  is an `if (...) { ... } else return 0;` whose earlier `return 0`s cross-jump into the `else`; early returns
+  put the block and the tail together (libhybrid's `vgiPaintSnapshot`).
+- A field loaded twice with nothing between the loads that could change it is read through a `volatile` pointer
+  in an inline helper; making the struct field `volatile` also changes the other users (libhybrid's `vgiQueueLast`).
+- A function only reached through a function pointer whose address is a GOTOFF word is `static`.
 - Consecutive register arguments loaded as `@(N,rB)` for the first and then through a copied base (`mov rB,r2;
   add #N,r2; mov.l @(4,r2),r6; mov.l @(8,r2),r7`) are one small struct passed by value; separate fields, an array or
   a sub-struct's fields fold to plain `@(N+4,rB)` loads (DataAccess_Call_GetPhonebookInfoCB).

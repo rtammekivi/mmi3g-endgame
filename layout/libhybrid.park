@@ -138,3 +138,11 @@
 @half 2a8ac 2a97c
 == park/vgiQueueAdd
 @half 2adf4 2ae64
+== park/vgiContextSetTarget
+@half 2b648 2b828
+== park/vgiConfigToFormat
+@half 2bf38 2c198
+== park/vgiImageConfigDiffers
+@half 2c198 2c28a
+== park/vgiPixelFill
+@half 2caa4 2cb60
