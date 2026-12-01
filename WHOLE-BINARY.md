@@ -4462,6 +4462,11 @@ and its choices say what the source was.
 - SjLj call-site numbers count up from the last cleanup region in the source: the first scope gets the highest.
 - An argument register loaded with the call-site number (`mov #1,r5; mov.l r5,@(16,r15)`) right before a call need
   not be an argument: when ours adds a second `mov #1,r5`, drop the int parameter (`set(float)`, `nv_dev_fwd23.cc`).
+- In SjLj code every pseudo lives in the frame and its loads are reloads, inherited along fall-through edges. A
+  value the original tests in r4 and then passes as the call's `this` with no second load had its reload in r4
+  already; ours reloads into r2 and loads the argument again. A `register T *p __asm__("r4") = ...;` local, passed
+  on to the callee by value instead of re-read from memory, gives that (`nv_dev_fwd8.cc`, through `fo_scope_r`).
+  The occupy block did nothing here.
 - An SjLj function that reloads a frame-resident parameter after a test (`mov.l @(56,r15),rN` again) wants an early
   `if (!x) return 0;` rather than the body inside `if (x) { ... }` (`nv_dev_fwd21.cc`).
 - When a variable is live across a call in an SjLj function, its frame slot order follows declaration order: declare
