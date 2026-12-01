@@ -223,11 +223,14 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   first gives the frame, `__builtin_expect(r < 0, 1)` the layout and a `CNvmEncodeAudio *m_sink` the store order.
   Left: the error path's `p->Release()` reloads `p` from its slot for `this` (ours copies the register the test
   loaded), and the success path loads `out` before the `m_sink` store. A reference, a condition-scoped copy,
-  `(*p).`, an inline `release(T *)`, a base-class `Release`, a cast or condition-declared copy for the call, asm uses of `p`, `m_sink` as `INvmSink *`/`void *`/`long`, a local copy of `out`, `out` as `T **const` and `-fno-strict-aliasing` (worse) don't help.
+  `(*p).`, an inline `release(T *)`, a base-class `Release`, a cast or condition-declared copy for
+  the call, asm uses of `p`, `m_sink` as `INvmSink *`/`void *`/`long`, a local copy of `out`,
+  `out` as `T **const` and `-fno-strict-aliasing` (worse) don't help.
 - `FUN_0809abc0` (NVMA init, `src/io-media-nvidia/park/nedl_nvma_init.c`): registers in two inline trace-init
   blocks. The original holds 3 in r6 (ours r5) after the resource manager version check, and stores `x4` from r0
   with the guard in r4 after the NVMA version check (ours from the guard byte in r1). Return types, dropping
-  `__builtin_expect`, inverted/nested returns, direct `self->nvma`, local order and assignment in the if don't help, nor per-block inline copies with `"+r"` asm on 3 or 0x2000,
+  `__builtin_expect`, inverted/nested returns, direct `self->nvma`, local order and assignment in the if
+  don't help, nor per-block inline copies with `"+r"` asm on 3 or 0x2000,
   the return value passed for `x4`, or `register` pins on the level and guard (renamed away by regrename; a pin with a
   `"+r"` asm sticks but moves the `mov #3` after `mov #1`).
 - `FUN_0809ae40` (NEDL output create, `src/io-media-nvidia/park/nedl_output_create.c`): one instruction, `&self->out`
