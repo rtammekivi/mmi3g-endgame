@@ -1384,6 +1384,7 @@
 08102a88 src/PSSBSSProcess/GcfEnum_FromString.c
 08102ae8 src/PSSBSSProcess/GcfEnum_ToString.c
 08102b24 src/PSSBSSProcess/GcfEnum.c
+08102cac src/PSSBSSProcess/RcCtrl_RegisterCallbacks.c
 08102de0 src/PSSBSSProcess/RcCtrl_SendGCFResp.c
 08102e7c src/PSSBSSProcess/sRcCtrl_SysCallGetRemoteCtrlsCallback.c
 08102f80 src/PSSBSSProcess/sRcCtrl_SysCallSwdlReqCallback.c

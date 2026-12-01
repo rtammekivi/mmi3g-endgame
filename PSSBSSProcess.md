@@ -557,7 +557,6 @@ noted. Halfword and line counts are the size of the difference.
   `CDispatcher_AddCallMsgListener` argument after the stack-argument stores; ours reuses the register loaded for the
   `while (cb->msg != 0 && !fail)` test. Index access, a const table, other field types, `for`, loop test orders and an
   explicit break did not force the reload.
-- RcCtrl_RegisterCallbacks (08102cac, C in out/wip) is the same loop with the same miss.
 - bt_muxSend (081f6a28): header written backwards with `((u8 *)f)[57 - n--]`, the original keeps `m` in r11, `dlci` in
   r9 and the frame in r10 where ours swaps them (r10/r11/r9), and its block layout differs after the length bytes.
   Declaration orders, `n` as ternary or `(len > 127) + 3`, and a `void *` frame parameter did not change it.
