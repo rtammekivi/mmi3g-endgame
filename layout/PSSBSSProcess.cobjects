@@ -5400,6 +5400,7 @@
 0820c0cc src/PSSBSSProcess/btser_setMode.c
 0820c13c src/PSSBSSProcess/btser_linkEvent.c
 0820c1b4 src/PSSBSSProcess/btser_find.c
+0820c1ec src/PSSBSSProcess/btser_listen.c
 0820c2cc src/PSSBSSProcess/btser_destroy.c
 0820c370 src/PSSBSSProcess/btser_release.c
 0820c530 src/PSSBSSProcess/btser_connect.c
@@ -5494,6 +5495,7 @@
 082120d8 src/PSSBSSProcess/crdser_setMode.c
 08212148 src/PSSBSSProcess/crdser_linkEvent.c
 082121c0 src/PSSBSSProcess/crdser_find.c
+082121f8 src/PSSBSSProcess/crdser_listen.c
 082122d8 src/PSSBSSProcess/crdser_destroy.c
 08212524 src/PSSBSSProcess/crdser_connect.c
 082125f4 src/PSSBSSProcess/crdser_release.c
