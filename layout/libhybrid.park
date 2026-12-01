@@ -133,3 +133,5 @@
 == park/FUN_0002a8ac
 	.p2align 2
 @half 2a8ac 2a97c
+== park/vgiQueueAdd
+@half 2adf4 2ae64

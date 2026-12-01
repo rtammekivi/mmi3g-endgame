@@ -76,12 +76,12 @@ void vgiQueueDestroy(VGIQueue *q)
 {
     while (vgiQueuePop(q, 1))
         ;
-    if (q->glyphCache[0] != 0)
-        vgiCacheDestroy(q->glyphCache[0], 0);
-    if (q->glyphCache[1] != 0)
-        vgiCacheDestroy(q->glyphCache[1], 1);
-    if (q->glyphCache[2] != 0)
-        vgiCacheDestroy(q->glyphCache[2], 2);
+    if (q->tables[0] != 0)
+        vgiTableDestroy(q->tables[0], 0);
+    if (q->tables[1] != 0)
+        vgiTableDestroy(q->tables[1], 1);
+    if (q->tables[2] != 0)
+        vgiTableDestroy(q->tables[2], 2);
     if (q->font != 0)
         vgiFontDestroy(q->font);
     vgiFreeTagged(VGI_QUEUE_TAG, q);
@@ -93,15 +93,15 @@ VGIQueue *vgiQueueCreate(void)
     if (q == 0)
         return 0;
     memset(q, 0, sizeof(VGIQueue));
-    if ((q->glyphCache[0] = vgiCacheCreate()) == 0) {
+    if ((q->tables[0] = vgiTableCreate()) == 0) {
         vgiQueueDestroy(q);
         return 0;
     }
-    if ((q->glyphCache[1] = vgiCacheCreate()) == 0) {
+    if ((q->tables[1] = vgiTableCreate()) == 0) {
         vgiQueueDestroy(q);
         return 0;
     }
-    if ((q->glyphCache[2] = vgiCacheCreate()) == 0) {
+    if ((q->tables[2] = vgiTableCreate()) == 0) {
         vgiQueueDestroy(q);
         return 0;
     }
@@ -150,4 +150,65 @@ void vgiQueuePush(VGIQueue *q, void *fence, VGISurface *draw, VGISurface *read, 
     }
     vgiStateSetSurfaces(&q->states[q->tail], fence, draw, read, mask);
     q->tail = (q->tail + 1) & 63;
+}
+
+void vgiQueueReplace(VGIQueue *q, VGISurface *to, VGISurface *from)
+{
+    int i;
+    for (i = 0; i < 64; i++) {
+        if (q->states[i].bind.read == from) {
+            to->image->refs++;
+            vgiImageRelease(from->image, 2);
+            q->states[i].bind.read = to;
+        }
+        if (q->states[i].paintImage == from) {
+            to->image->refs++;
+            vgiImageRelease(from->image, 2);
+            q->states[i].paintImage = to;
+        }
+    }
+    from->refs = 0;
+    from->unk04 = 0;
+}
+
+int vgiQueueFind(VGIQueue *q, void *h, int kind)
+{
+    switch (kind) {
+    case 0:
+        return vgiTableFind(q->tables[0], h);
+    case 1:
+        return vgiTableFind(q->tables[1], h);
+    default:
+        return vgiTableFind(q->tables[2], h);
+    }
+}
+
+int vgiQueueRemove(VGIQueue *q, void *h, int kind)
+{
+    switch (kind) {
+    case 0:
+        return vgiTableRemove(q->tables[0], h);
+    case 1:
+        return vgiTableRemove(q->tables[1], h);
+    default:
+        return vgiTableRemove(q->tables[2], h);
+    }
+}
+
+int vgiQueueAdd(VGIQueue *q, void *h, int kind)
+{
+    switch (kind) {
+    case 0:
+        return vgiTableAdd(q->tables[0], h);
+    case 1:
+        return vgiTableAdd(q->tables[1], h);
+    default:
+        return vgiTableAdd(q->tables[2], h);
+    }
+}
+
+void vgiQueueWaitSurface(VGIQueue *q, VGISurface *s)
+{
+    while (s->unk04 != 0)
+        vgiQueuePop(q, 1);
 }

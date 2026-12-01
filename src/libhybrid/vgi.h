@@ -50,7 +50,7 @@ typedef struct VGIQueue {
     int head;
     int tail;
     VGIState states[64];
-    void *glyphCache[3];
+    void *tables[3];
     void *font;
 } VGIQueue;
 
@@ -134,16 +134,19 @@ extern unsigned short vgiGammaToLinear(unsigned short x) __asm__("FUN_0002d098")
 extern void vgiImageRelease(VGIImageRef *image, int how) __asm__("FUN_00037858");
 extern VGIImageRef *vgiPaintImage(void *p) __asm__("FUN_0002fcc6");
 extern int vgiQueuePop(VGIQueue *q, int wait) __asm__("FUN_0002ab6c");
-extern void vgiCacheDestroy(void *cache, int kind) __asm__("FUN_0003794c");
+extern void vgiTableDestroy(void *table, int kind) __asm__("FUN_0003794c");
 extern void vgiFontDestroy(void *font) __asm__("FUN_0004323c");
 extern void vgiFreeTagged(unsigned tag, void *p) __asm__("FUN_00024db8");
 extern void *vgiAllocTagged(unsigned tag, int size) __asm__("FUN_00024d8c");
-extern void *vgiCacheCreate(void) __asm__("FUN_000378fc");
+extern void *vgiTableCreate(void) __asm__("FUN_000378fc");
 extern void *vgiFontCreate(void) __asm__("FUN_000431d4");
 extern void vgiFenceWait(void *fence) __asm__("FUN_00040a48");
 extern void vgiStateSetSurfaces(VGIState *st, void *fence, VGISurface *draw, VGISurface *read, VGISurface *mask)
     __asm__("FUN_0002a858");
 extern void vgiStateRelease(VGIState *st) __asm__("FUN_0002a8ac");
+extern int vgiTableFind(void *table, void *h) __asm__("FUN_000379c4");
+extern int vgiTableRemove(void *table, void *h) __asm__("FUN_00037a10");
+extern int vgiTableAdd(void *table, void *h) __asm__("FUN_00037a94");
 
 static __inline__ int vgiAddSaturate(int a, int b)
 {
