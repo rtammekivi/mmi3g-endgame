@@ -89,6 +89,7 @@ again:
         self->bytes_read += 1;
         items++;
         bytes_to_read = self->size - self->bytes_read;
+        __asm__ volatile ("" : : "r" (bytes_to_read));
         goto again;
     }
     self->count = items;

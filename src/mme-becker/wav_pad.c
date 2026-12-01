@@ -40,7 +40,7 @@ struct wp_obj {
     struct wp_priv *priv;
 };
 
-int wav_parser_start(void *a, void *b, void *c, int *done) __asm__("FUN_08079580");
+int wav_parser_start(void *a, void *b, void *c, int *done);
 int MmfAllocateReadlist(void **list, struct wp_pad *pad, int a, int b);
 int MmfAcquireReadList(void *list, void **out);
 int MmfFreeReadlist(void *list);

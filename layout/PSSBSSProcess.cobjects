@@ -1539,6 +1539,7 @@
 08110058 src/PSSBSSProcess/RcssMsgSend_OnOff.c
 08110128 src/PSSBSSProcess/RcssMsgSend_SimState.c
 08110220 src/PSSBSSProcess/RcssMsgSend_MuteState.c
+08110498 src/PSSBSSProcess/RcssMsgSend_CallForward.c
 08110654 src/PSSBSSProcess/RcssMsgSend_CallWaiting.c
 08110774 src/PSSBSSProcess/RcssMsgSend_ChangeCode.c
 08110890 src/PSSBSSProcess/RcssMsgSend_GetMissedCalls.c
@@ -1980,6 +1981,7 @@
 0812a1c4 src/PSSBSSProcess/sPhone_SendReadPhonebookPropertyResp.c
 0812a2cc src/PSSBSSProcess/sPhone_SendGetDriverInfoResp.c
 0812a388 src/PSSBSSProcess/sPhone_SendReadRingtonePropertiesResp.c
+0812a470 src/PSSBSSProcess/sPhone_SendGetRadioBandsResp.c
 0812a5fc src/PSSBSSProcess/sPhone_SendReadEmergencyNumbersResp.c
 0812a6d0 src/PSSBSSProcess/sPhone_SendSendPDUResp.c
 0812a780 src/PSSBSSProcess/sPhone_SendSMSWritePDUResp.c
@@ -2087,6 +2089,7 @@
 08138af0 src/PSSBSSProcess/sPhone_SMS_ReadDetailPDUCallback.c
 08138dc8 src/PSSBSSProcess/sPhone_SendPDUCallback.c
 08138fe0 src/PSSBSSProcess/sPhone_SendStorageCallback.c
+08139260 src/PSSBSSProcess/sPhone_SMS_WritePDUCallback.c
 081395dc src/PSSBSSProcess/sPhone_SMS_ReadSCACallback.c
 081397b0 src/PSSBSSProcess/sPhone_SMS_WriteSCACallback.c
 08139a00 src/PSSBSSProcess/sPhone_SMS_DeleteAllCallback.c
