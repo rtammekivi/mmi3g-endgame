@@ -3540,6 +3540,10 @@ where `add #imm` would fit is past 127: `! 104` is a 0x104-byte frame, `! 88` is
 - A run of zero and constant stores into a freshly allocated struct follows source order, with the base split at
   the 64-byte steps GCC picks (`m + 0xbc`, `m + 0xfc`, `m + 0x13c`); a pointer-typed local for a byte array gives
   `add #1`/`add #37` walks over its stores (DataAccess_Init, parked).
+- A far-field base (`inst + 0xbc`) the original keeps across branches and calls, where ours rebuilds the address
+  after the join (`mov.w #240,r0; @(r0,r11)`), is a pointer to an overlay struct at that offset (`struct { char
+  pad[52]; void *resp, *a, *b; } *s = (void *)((char *)inst + 0xbc)`), assigned where the original adds it
+  (BssBths__WT_CB_SetSniffModeParams).
 - A signed `cmp/ge rB,rA` with `bt` to the `else` arm is `if (a < b)`; `if (b > a)` gives `cmp/gt rA,rB` with `bf`,
   the same branch with the operands kept in source order (dproto_Convert). Two equality tests on the switch value
   that `bt` to their bodies, then a `bra` past them, are a `switch` with those two cases, not an `if`/`else if`
