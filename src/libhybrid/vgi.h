@@ -19,14 +19,41 @@ typedef struct VGISurface {
     int bound;
 } VGISurface;
 
+typedef struct VGITarget {
+    int unk00;
+    int unk04;
+    int unk08[4];
+    int width;
+    int height;
+    int refs;
+} VGITarget;
+
+typedef struct VGIObject {
+    int refs;
+    VGITarget *target;
+} VGIObject;
+
+typedef struct VGIPathCache {
+    int unk00[6];
+    void *unk18;
+} VGIPathCache;
+
 typedef struct VGIContext {
     int unk000[209];
     VGPaint fillPaint;
     VGPaint strokePaint;
     int unk34c;
-    void *handles;
-    int unk354[87];
-    char pathCache[4];
+    struct VGIQueue *handles;
+    struct VGIObject *unk354;
+    void *unk358;
+    void *unk35c;
+    VGIImageRef *image;
+    void *fence;
+    void *unk368;
+    char unk36c[320];
+    void *unk4ac;
+    VGIPathCache pathCache;
+    void *unk4cc;
 } VGIContext;
 
 typedef struct VGIBinding {
@@ -39,7 +66,14 @@ typedef struct VGIBinding {
 } VGIBinding;
 
 typedef struct VGIState {
-    int unk000[180];
+    int unk000[22];
+    int unk058;
+    int unk05c;
+    void *unk060;
+    void *unk064;
+    int unk068[152];
+    void *unk2c8;
+    int unk2cc;
     void *paintImage;
     int unk2d4[10];
     VGIBinding bind;
@@ -81,14 +115,28 @@ typedef struct VGIFormat {
 } VGIFormat;
 
 typedef struct VGIPaint {
-    int unk00[3];
+    int unk00;
+    int unk04;
+    void *unk08;
     unsigned short color[4];
     int unk14[9];
     float r;
     float g;
     float b;
     float a;
+    int unk48;
+    void *unk4c;
+    int unk50[6];
+    VGIObject *image;
+    void *unk6c;
+    int unk70;
 } VGIPaint;
+
+typedef struct VGIPaintRef {
+    int unk00;
+    VGIPaint *paint;
+    void *unk08;
+} VGIPaintRef;
 
 extern const VGIFormat vgiFormats[] __asm__("d_00048d24") __attribute__((visibility("hidden")));
 #define VGI_FORMAT_RGBA8888 0
@@ -147,6 +195,24 @@ extern void vgiStateRelease(VGIState *st) __asm__("FUN_0002a8ac");
 extern int vgiTableFind(void *table, void *h) __asm__("FUN_000379c4");
 extern int vgiTableRemove(void *table, void *h) __asm__("FUN_00037a10");
 extern int vgiTableAdd(void *table, void *h) __asm__("FUN_00037a94");
+extern void vgiQueueDestroy(VGIQueue *q);
+extern int vgiQueueFind(VGIQueue *q, void *h, int kind);
+extern int vgiQueueRemove(VGIQueue *q, void *h, int kind);
+extern int vgiQueueAdd(VGIQueue *q, void *h, int kind);
+extern void vgiQueuePush(VGIQueue *q, void *fence, VGISurface *draw, VGISurface *read, VGISurface *mask);
+extern void vgiQueueReplace(VGIQueue *q, VGISurface *to, VGISurface *from);
+extern void vgiQueueWaitSurface(VGIQueue *q, VGISurface *s);
+extern void vgiQueueWaitObject(VGIQueue *q, VGISurface *s);
+extern void vgiUnk38054(void *p) __asm__("FUN_00038054");
+extern void vgiFreeTagged2(unsigned tag, void *p) __asm__("FUN_00024ee0");
+extern void vgiUnk40ec4(void *p) __asm__("FUN_00040ec4");
+extern void vgiPathCacheDestroy(VGIPathCache *c) __asm__("FUN_00032d74");
+extern void vgiPaintCopy(VGIPaint *to, VGIPaint *from) __asm__("FUN_0002f37c");
+extern int vgiUnk371e8(int w) __asm__("FUN_000371e8");
+extern int vgiUnk2c964(void) __asm__("FUN_0002c964");
+extern void *vgiRasterCreate(int w, int h, void *(*realloc)(void *, unsigned)) __asm__("FUN_00040a84");
+extern void vgiRasterDestroy(void *r) __asm__("FUN_00040b6c");
+extern void *vgiReallocTagged(unsigned tag, void *p, unsigned size) __asm__("FUN_00024de8");
 
 static __inline__ int vgiAddSaturate(int a, int b)
 {

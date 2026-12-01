@@ -215,7 +215,8 @@ object textelement .text 0001ace4 0001b9a0 .rodata 000487dc 000488dc
 object vgpathquery .text 000295a8 00029b24
 object vgpaintapi .text 00029b24 0002a150
 object vgformat .text 0002a150 0002a6ec
-object vgcontext .text 0002a6ec 0002aea8
+object vgcontext .text 0002a6ec 0002af58
+object vgapicontext .text 0002b424 0002bda0
 object @libimg .text 00046bbc 00046bbc
 textalign 2
 gotwalk single

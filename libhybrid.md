@@ -108,6 +108,11 @@ generated from the firmware file.
   bytes in a ring, each with a `VGIBinding` at `764` (surfaces, fence), and the three handle tables behind
   `vgiIsPath` and the like (the API context's `handles` is this queue). An element reached as `&q->states[i]` then
   `&st->bind` keeps the two offsets apart (`add #12`, `add 764`); `&q->states[i].bind` folds them.
+  It ends with the queue's allocator wrappers (`0x2af58`).
+- `vgapicontext.c` (`0x2b424`-`0x2bda0`) is the API context's lifetime, target binding, handle tables (`kind` 0
+  image, 1 path, 2 paint) and paint snapshots pushed on the render queue. The context's fields from `828` are
+  reached through one `ctx + 828` base GCC builds itself; the scratch reallocator handed to the rasterizer is
+  `static` (a GOTOFF word).
 
 ## Parked
 
@@ -180,6 +185,8 @@ generated from the firmware file.
 - `vgiStateRelease` (`0x2a8ac`, 65 of 104): the original copies the read surface into `r3` and decrements through a
   copy of the count, and recomputes the binding base per block; pointer locals, `--`/`-1` forms and a binding
   pointer don't give it.
+- `vgiContextSetTarget` (`0x2b648`, 9 of 240): only the call-address registers of the `t == 0` branch differ
+  (`r1`/`r0` swapped). A `fence` local there or at function scope and a shared scratch-free inline don't move them.
 - `vgiQueueAdd` (`0x2adf4`, 35 of 54): the original tests `kind` before copying it to `r0` and loads the table as
   `mov.l @(r0,r1)` with the queue in `r0`; the `switch` that matches its find and remove siblings, and `if`/`else`,
   don't.
