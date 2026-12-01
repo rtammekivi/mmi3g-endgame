@@ -676,9 +676,6 @@ noted. Halfword and line counts are the size of the difference.
 - AC75_GetParam (0816813c, draft lost): 4 halfwords off with `-fno-optimize-sibling-calls` and strcpy declared
   `char *`; case 4 loads the strcpy address first into r3 (`jsr @r3`), ours late into r0 with `add #4,r4` / `mov
   r10,r5` swapped. Void/int/varargs/unprototyped callees, wide return types and a function pointer don't fix it.
-- AC75_HangupDone (0816892c, draft lost): one delay slot; the original fills the `bf.s` after the
-  `FUN_081673e0(d->hupAt) == 0` test with `mov #19,r5` from the target, ours with `mov r8,r0` from the fallthrough.
-  Swapped if/else, `!f()`, a `void *` return, early return and switch/goto shapes for `status == 1` don't fix it.
 - AC75_Poll (08168d8c, draft lost): 78-86/268 off, structure right (local frame struct, goto layout, dead `x = k`
   stores to keep the jump table). `n` and `held` swap r13/r12, `mov #-1,r1` is scheduled first in the original, and
   ours crossjumps the `timeout = 100` store with the 1000 one. Declaration and init orders don't fix it.

@@ -2642,6 +2642,7 @@
 0816875c src/PSSBSSProcess/AC75_SetupStep.c
 081687f8 src/PSSBSSProcess/AC75_SmsSetupStep.c
 081688d8 src/PSSBSSProcess/AC75_PostInitStep.c
+0816892c src/PSSBSSProcess/AC75_HangupDone.c
 08168ad4 src/PSSBSSProcess/AC75_SyncActivity.c
 08168af4 src/PSSBSSProcess/AC75_SmsSendDone.c
 08168b74 src/PSSBSSProcess/AC75_ReqDone.c
