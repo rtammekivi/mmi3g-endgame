@@ -697,8 +697,6 @@ noted. Halfword and line counts are the size of the difference.
   inlined debug helper at case 28, final status switch). The original keeps a zero variable in frame slot 0x2f0 and
   reloads it for several stores (ours folds it), branches separately on `d == 0 || code == 0`, and builds
   `t->f8 != 0` with `negc`.
-- AC75_UrcSCFG (0816d488, draft lost): 2/250 off, the `*10` product lands in r2 instead of r1 (`sts macl,r1`).
-  `*=`, `10*x`, `* 10u`, a temp, statement orders, int/unsigned and an `unsigned char` array don't fix it.
 - AC75_HandleLine (0816e034, draft lost): structure right; a `static __inline__` response helper taking `ctx = {&p,
   &status}` by value gives the original frame (p@0x368 ... ctx@0x37c, `d` spilled) but registers and the else block
   order are off. `req->code` must be unsigned.
