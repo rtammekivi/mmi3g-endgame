@@ -360,11 +360,6 @@ noted. Halfword and line counts are the size of the difference.
   scheduling in the OFF branch and r10/r11 swapped in the IODump part; FUN_0804855c named Timer_Stop is a guess.
 - sPhone_ModemWriteDataCallback (0813e6e0, C in out/wip): `cmd.len = len` store lands after `add #76,r8`.
 - 0813ce14 (~5.3 KB): not started.
-- sPhone_SMS_WritePDUCallback (08139260, C in out/wip/pss-low-e, 50 halfwords): `buf` and `statusVal` live in frame
-  slots 96/100. Before pdu_InitString the original loads each once (`statusVal` into r2 first, `buf` into r0) and
-  stores `status` then `pdu`; ours loads one of them twice, whichever store comes second. Status-first stores give 172
-  halfwords, pdu-first 50. Field reads for the arguments, a local copy, a flag variable, `long`/`char *` types,
-  declaration moves, an inner-scope `statusVal` and `cmd.u.p.status` as the variable tried.
 - sPCtrl_Connect (08141828, 3612 bytes): not started.
 - PCtrl SysCall `*_Call` parked on scheduling (C in out/wip): SimServiceOpen_Call (081462fc, 2 halfwords; keep-alives
   for pInstData/pPhone fix allocation but block the `add #68,r14` delay-slot fill), PhoneConnected_Event (08146a58,
