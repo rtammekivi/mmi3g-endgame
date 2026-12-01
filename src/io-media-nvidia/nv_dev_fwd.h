@@ -22,10 +22,27 @@ struct fo_scope {
     }
 };
 
+struct fo_scope_r {
+    fo_tracer *t;
+    int code;
+    int ctx;
+    fo_scope_r(fo_tracer *tr, int c, int id) : t(tr), code(39), ctx(c)
+    {
+        if (t && ctx != -1)
+            tr->Log(ctx, id);
+    }
+    ~fo_scope_r()
+    {
+        if (t && ctx != -1)
+            t->Log(ctx, code);
+    }
+};
+
 struct fo_trace_cfg {
     int pad;
     fo_tracer *tracer;
     int ctx;
+    int alt;
 };
 
 struct fo_iface {
