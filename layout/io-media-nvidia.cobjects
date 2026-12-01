@@ -361,6 +361,7 @@
 080b07a0 src/io-media-nvidia/dsp_usage_sub.cc .gcc_except_table=0837acc0
 080b0900 src/io-media-nvidia/dsp_usage_get.c
 080b0ac0 src/io-media-nvidia/au_clock_ctor.cc .gcc_except_table=0837acd8
+080b1840 src/io-media-nvidia/au_clock_dtor.cc
 080b2600 src/io-media-nvidia/au_ref_time.cc .gcc_except_table=0837ad62
 080b26e0 src/io-media-nvidia/au_clock_time.cc .gcc_except_table=0837ad68
 080b2820 src/io-media-nvidia/au_media_time.c
