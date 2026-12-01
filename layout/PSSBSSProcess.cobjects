@@ -4158,6 +4158,7 @@
 081bd1b4 src/PSSBSSProcess/BssPbap_WT_CB_SetPhoneBook.c
 081bd238 src/PSSBSSProcess/BssPbap_WT_CB_Abort.c
 081bd390 src/PSSBSSProcess/BssPbap_WT_CB_Read.c
+081bd684 src/PSSBSSProcess/BssPbap_WT_CB_Authenticate.c
 081bd748 src/PSSBSSProcess/BssPbap_HexToUint64.c
 081bd854 src/PSSBSSProcess/BssPbap_Callback.c
 081be210 src/PSSBSSProcess/BssPbap_FormatFromStr.c

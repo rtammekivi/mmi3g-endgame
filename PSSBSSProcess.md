@@ -556,10 +556,11 @@ noted. Halfword and line counts are the size of the difference.
   but sched2 puts `op->arg` after the `cmp/eq #4` and loads the `bt_glob` base for `f20d8` after the branch instead of
   before it. 480 orders of the four stores and the mode select, `g->` vs `bt_glob.`, did not change it. A ternary,
   stores in both arms, `v = 3; if (mode == 4) v = 1;` and the inverted test are 10-47 off. C in
-  out/wip/pss-high/bt_secModeSet.c is 4 off: a block-local `gg` pinned to r2 for the `f20d8` store loads the base
+  out/wip/pss-high-r3/bt_secModeSet.c is 4 off: a block-local `gg` pinned to r2 for the `f20d8` store loads the base
   before the branch, and `__asm__ ("" : "+r" (mode))` after `op->busy = 14` gives `mode` r8 and `cb` r9; only the
   `bt_hciTmrA`/`bt_glob` base loads still come before the `cmp/eq #4` (120 statement orders, a pinned r1 timer base
-  34-36).
+  34-36). A one-insn occupy/asm-use block (any local, r1-r10) after each statement, an r1 pin on the timer base and
+  `bt_glob + 0x13c` for the timer (it lies inside `bt_glob`) leave it at 4 or worse. Draft in out/wip/pss-high-r3.
 - bt_chSendMsc (081f45f8): the original keeps the frame length (1, or 8 with a parameter block) in r11, set in the
   `dl_pop` and `le16_put` delay slots, and only afterwards takes r11 for `&c->f51`; ours folds the length into
   constants and holds `&c->f51` in r11 from the start. The length as char/short/unsigned, set before or after the pop,
@@ -689,7 +690,8 @@ noted. Halfword and line counts are the size of the difference.
   `extra` don't fix it. Pinning `q` to r1 (`register struct dl *q __asm__ ("r1")`) fixes the `q`/`ret` swap (8 off);
   the store addresses then need `len`/`hlen` pointers pinned to r7/r3 and a pinned r1 zero to get the `add #-17` flags
   address, which leaves 13 off in sched2 order for every statement order. That draft is
-  out/wip/pss-high/bt_l2pktGet_pinned.c.
+  out/wip/pss-high-r3/bt_l2pktGet_pinned.c. One occupy/asm-use block (any local, r1-r7) after each statement of the
+  unpinned draft gets no further than 8.
 - sModem_Start_SysCallCB (08165154, C in out/wip): the original keeps `call` in r5 until GCFStruct_CreateRespHeader;
   ours moves it to r4 in the prologue. A `p = m` copy, `void *call`, declaration permutations, `char open`, a nested
   `if` and a static IsOpen helper don't fix it.
@@ -980,12 +982,6 @@ noted. Halfword and line counts are the size of the difference.
 - PB_PhoneRegisterEvents_Call (0805c124, C in out/wip/pss2): 113 halfwords, the DD_PhoneRegisterEvents_Call shape:
   `device` spilled and `ret = 2` hoisted into the prologue. Split and `||` null tests, an uninitialised `ret` and
   all local orders tried.
-- BssPbap_WT_CB_Authenticate (081bd684, C in out/wip/pss-wtcb): 2 halfwords, the original loads `inst->self` before
-  `inst->id`, ours after. `void *` user/password fields and a `void *` `self->slots` (so the slots load follows the
-  msg stores) fixed the rest. Not a tie: sched2 gives the `id` load priority 29 (it feeds the stride `mul.l`) and the
-  `self` load 24. All orders of the msg/id/slots statements and the inner locals, a late `self = inst->self`, an
-  inline slot index, no `self` local, a `long` id and -fno-strict-aliasing tried. Pinning `self` to r10 or `id` to r7
-  and `"+r"` asms on `self` or `id` tried (2-17).
 - BssSppcrd_WT_CB_Reject (081c2cb4, C in out/wip/pss-wtcb): 72 halfwords with `zero` pinned to r10 at the
   top (BssHfp_WT_CB_Reject's fix; 84 without). The original keeps 0 in r10 from the prologue
   (a threaded `fail`), reloads it after io_write and reuses `inst + 124` (adjusted by -60) for the resp at 0x78,
