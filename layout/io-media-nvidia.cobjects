@@ -1278,6 +1278,7 @@
 08197da0 src/io-media-nvidia/nv_str_map_erase.cc .gcc_except_table=0837d0fd
 08197f40 src/io-media-nvidia/nv_str_map.cc .gcc_except_table=0837d104
 081986a0 src/io-media-nvidia/nv_strm_dev.cc
+08198740 src/io-media-nvidia/nv_strm_dev_start.cc .gcc_except_table=0837d120
 08198820 src/io-media-nvidia/nv_strm_dev_seek.cc .gcc_except_table=0837d130
 08198b00 src/io-media-nvidia/nv_strm_ioctl.cc .gcc_except_table=0837d158
 08198c60 src/io-media-nvidia/nv_ev_owner.cc .gcc_except_table=0837d178
