@@ -962,12 +962,6 @@ noted. Halfword and line counts are the size of the difference.
   crossjumped into the case-2/5 tail in ours, and the ERROR/CANCELED choice is a branch where the original
   duplicates the `addr` test in both arms. An unsigned `type`, a block-local buffer, reading `type` before
   `addr`, and two sprintf calls tried.
-- sml_Abort (080b3078, C in out/wip/pss-low-d, 35 of 98 halfwords): `ret = smlc_Abort()` directly, `ret =
-  smlc_Close()` (cse otherwise knows `ret` is 0 there, drops the `tgt == 1` zero and keeps `ret` live across the call
-  in r9) and a `void *` parameter copied to `struct sml *s` after `int ret = 2` give the original's r3 `ret` and
-  prologue. Left: the original puts `ret = 2` for `smlc_Abort() == 11` in its own block between case 2 and case 1
-  (`bt.s` there, `bra` back to the final test), ours inline with `bf`. A `goto` to a block placed there (merged back
-  inline), `default:` on it (the init then dies and `ret` takes r0), `else if` chains and an inline helper tried.
 - SMS_PhoneSMSPeekDetail_Call (080956cc) and SMS_PhoneSMSReadDetail_Call (08095990), PeekDetail's C in
   out/wip/pss-mid4: with `int *const pResult` and `struct SMSEntry *const pSMSEntry` the entry copy and registers
   match; 55 halfwords from the resp stores on: the original stores `resp.entry` through `r12 = r14 + 96` (`mov
