@@ -154,11 +154,6 @@
 == park/FUN_000232a8
 	.p2align 2
 @half 232a8 2331c
-== park/FUN_0002331c
-	.p2align 2
-@half 2331c 234e8
-	.long	__movstr_i4_odd@GOT
-@half 234ec 23500
 == park/FUN_0002a6ec
 	.p2align 2
 @half 2a6ec 2a858
