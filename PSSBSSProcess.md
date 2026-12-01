@@ -255,23 +255,9 @@ noted. Halfword and line counts are the size of the difference.
   the original sets `ret = 4` in a delay slot, then branches over an out-of-line `return 3` block that the failing
   close call jumps back to. Early returns, a single `ret`, nested ifs and a `for (;;)` with breaks all lay it out
   straight.
-- fbusl2cTransport_ReadCb (080c1f70) and fbusTransport_ReadCb (080c2de4), 2 halfwords each: the original keeps `r` in
-  r6 (`mov r4,r6`) for the MsgQ_Put arm, ours in r2. Early returns, `void *` parameters, a local copy, `&queue[0]` and
-  cse/regmove flags tried. Reading `len = r->len` inside `if (r->data != 0)` gives `r` r6, and one `||` for the two
-  length tests then leaves 1 halfword: the `@(8,r4)` len load is not moved into the data test's `bt` slot (`bt.s` in
-  the original). Asm uses of `r` there and an early `return` for the data test tried.
 - fbusl2cTransport_Deinit (080c25cc, 34 halfwords): with a `void *` parameter copied into a zero-initialised local
   after the null test (fbusTransport_Deinit's form) it still reorders its w[16..23] stores. Store orders, an unsigned
   -1 and storing through the parameter tried.
-- fbusTransport_Write (080c2d58, 4 halfwords) and fbusl2cTransport_Write (080c1ed4, 9 halfwords): the original moves
-  `len` into r0 in the delay slot before the `< 0` test and clears r0 on failure; ours clears `len` (r10) and copies
-  it. The `fd` local is needed for the schedule and the `void *ctx` parameter for the registers; `return 0`/`return
-  len` arms and a `ret` local swap len and t or break the layout. In the l2c copy an `fd` local fixes the schedule but
-  swaps `t` and `t + 124` (r13/r12); without it the registers match and the stores of `cmd` and the states schedule
-  differently. `return 0` in the failure arm, an inverted test and a `"+r"` on the cleared `len` tried (7-14).
-- FbusPhonet_Request (080c3608, 4 halfwords): in case 4 the original keeps `msg` in r5 (`mov r5,r1; add #4,r1`) and
-  the state byte in r3, moved to r5 at the call; ours loads the state straight into r5. State locals as char,
-  unsigned char, int and unsigned, function-scope locals and inline helpers all keep ours.
 - smlc_AddMapItem (080c5cd0, 2 halfwords long): with the uri chosen by an if/else on `s->tgt` the head matches; the
   original keeps `&smlc_map` (d_083d4ccc) in r11 and reloads the ArenaAlloc address before each call, while ours keeps
   ArenaAlloc in r11 and reloads the global's address. A local `struct *m = &smlc_map`, folding the length store into the
@@ -298,23 +284,12 @@ noted. Halfword and line counts are the size of the difference.
 - Utf16_ToUtf8 (08106834, 50 halfwords, C in out/wip): the original places the shared `return 4` block inside the copy
   loop (before its latch) and ORs the surrogate parts in another order. `else if`/early-return arms, incremental `|=`
   forms and `(char)src[1] >> 6` (gives the `exts.b`) tried.
-- smlc_CmdAlert (080d8e74, 5 halfwords, C in out/wip): with `((src.len + 3) & ~3) + smlc_StrSize(&tgt) + 12` (a
-  pointer helper) only the `&tgt.len` copy (`mov r5,r12`, ours `mov r11,r12`) and one `add #12` slot differ. Helper
-  bodies and operand orders tried; the same form gives smlc_CmdMap 21 halfwords.
-- smlc_BuildStatus (080c5a44, 4 instructions, C in out/wip): the original addresses `smlc+0x790` from the smlc base
-  (`mov.w #0x790,r4; add r6,r4`); ours derives it from the `0x791` address in r0 (`add #-1,r0`) and is 2 bytes short.
-  All 120 orders of the five stores, `volatile` and a byte-pointer form tried. The item reload after the challenge
-  store needs the data field typed like the item pointer.
 - sPhone_PeikerWriteThread (081335c4, 18 instructions, C in out/wip): only the registers of `p` (r10) and the
   `p+0xebc` base (r9) are swapped. The loop test needs `while ((quit ^ 1) & (err ^ 1))`. All 120 declaration orders,
   a `void *` parameter with a local `p` and a block-local copy tried.
 - smlc_BuildChal (080d8b74, C in out/wip): the original spills the `code == 1225` flag (reused by the switch) to a
   frame slot and keeps `size` in r10; ours keeps both flags in registers, which shifts every register after it.
   Named flag variables and all declaration orders tried.
-- smlc_ItemStatus (080d92d0, C in out/wip/pss-high11, 2 halfwords): only the `extu.w` of the locUri length for
-  bt_memcpy, which the original schedules after the `uri.data` store and ours before it. `int`/`unsigned`
-  length parameters, the length store before or after the copy, `it->uri.len` as the argument, a pointer local
-  and an asm use of `uri.data` tried.
 - sml_B64Decode (080d8738, 8 halfwords, C in out/wip): the original holds `in` in r0 before copying it to r8, and
   the final `out->len = p - out->data` has `data` in r1 and `&out->len` in r2 (ours the reverse). The quad store
   needs a `q = st->q` set inside the loop and the decode through `st->q`. Length casts, loop forms and declaration
@@ -337,11 +312,6 @@ noted. Halfword and line counts are the size of the difference.
 - GRemoteCtrl_AbortCmd (08107394, 8 halfwords): `grc` (r9) and the `grc + 0x8ebc` base of `cmd` (r8) are swapped.
   Their `.lreg` priorities are 0.286 and 0.278 (6 refs over 42 insns, 5 over 36); declaration orders, an early
   return, a `cmd` local, a `void *` parameter and `abort = f() != 0` don't flip them.
-- RcssMsgHandleResp (08107da0, C in out/wip/pss-high5, 4 halfwords): the RcssMsgReceive_Result part is an inline
-  that starts with `GRemoteCtrl_SetCmd` through `g = &s->g` (that gives the r11 base). The original's SetCmd
-  failure jumps straight to the exit and the end is `ok ? 3 : 0` with `mov #3` in the slot; ours shares one `ret =
-  3` for both (or keeps `mov #3` on the failure path with `return ok ? 3 : 0`). SetCmd in the caller costs a copy
-  of `g`; `ret`/early-return forms tried.
 - RcssMsgHandleEvent (08107d0c, 5 halfwords): `s` and `msg` swap r9/r10; `void *` parameters copied into typed
   locals and declaration orders don't move them.
 - RcssMsgReceive_ReadFile (081081e8): ends `tst r11; subc r0,r0; add #1` for `if (ok) return 1; return 0;`, where
@@ -528,12 +498,6 @@ noted. Halfword and line counts are the size of the difference.
 - oppserver_reject (081e2c70): an inlined send helper; the original keeps the helper's `address` in the caller's
   register and its `ok` in r10, ours copies `address` into r4 and reuses r8. The parse call returns a 6-byte struct in
   memory (result pointer in r2) that is never used.
-- obex_serverStart (081e4bf0, 15 halfwords): the two byte stores take a fresh zero register in the original where
-  ours reuses the known-zero `ret`. Writing all four stores as literal 0 fixes that; left: the original loads the
-  loop's store zero (r3) before the stores, puts the 0x1fc base in r1 and the byte zero in r2, ours r2/r3 with the loop
-  zero after `i = 0`. Shapes with `ret` in the stores (an empty `if`/else, `i = 0` at the declaration or before the
-  stores, `f22c = f242 = 0`, `(unsigned char)ret`, `i` as the byte value, a `r` copy of the setup result), a `do` loop
-  and storing `ret` in the loop are further off.
 - obex_serverTick (081e5008): the original decrements the 0x240 counter through an address register (`add r8,r2; mov.b
   @r2`), ours through `@(r0,r8)`; pointer variables don't reproduce it.
 - obex_serverFill (081e5130): each `min(len, max)` keeps the raw value, compares its `extu.w` and widens again into
@@ -547,8 +511,6 @@ noted. Halfword and line counts are the size of the difference.
 - obex_linkEvent (081e7144): an if/else chain on the event (the original compares 5, 6, 8, 7, 4 in that order; a
   switch becomes a jump table); left: the flag update goes through r0 with `or #1`/`and #254` in the original, and
   both skip tests share one `next = l->next` block.
-- obex_linkInit (081e7a44): sched2 puts the `f4`/`f0` zero stores before the callback store in the original; all 24
-  orders of the first four stores and a shared zero variable give ours.
 - obex_linkConnect (081e7e04): the `(f & 1) == 0` test of a char flags copy becomes `xor #1; and #1` in ours, and the
   `f & 1` form puts the `ret = 0` block first; the original tests `and #1; bf` with `ret = 0` last.
 - sppch_sdpParse (081e88c8): the 0x111e/0x111f retry reproduces the stack copy of the first result, but the original
@@ -691,8 +653,6 @@ noted. Halfword and line counts are the size of the difference.
 - obapp_unregister/obapp_respond/obapp_setTarget (0822346c, 08223570, 08223610): the original keeps testing the handle
   register after `e->h[idx] == h` where ours substitutes the loaded table entry, and orders the `active` test the
   other way; out/wip/obapp_srv.c.
-- obapp_append (08223fa0): 12 halfwords off; the original loads `*pos` into r1 and the clamped length into r2 and adds
-  the buffer offset in the branch delay slot, ours swaps those registers and adds after the call.
 - obapp_lsnEvent (0822417c): the original keeps `&conn` (0x083d662c) in r11 and derives the peer pointer at 0x083d6624
   from the separately loaded 0x083d6636 (-74, then @(56)); every global layout tried derives one from the other the
   opposite way (needs `f64` in obsrv, kept in out/wip/obapp_lsnEvent.obsrv.h).
@@ -869,9 +829,6 @@ noted. Halfword and line counts are the size of the difference.
   across the calls. All 24 orders of the registration stores leave it there.
 - btport_create (0820b774): the original stores 0x18/0x1c right after 0x10/0x14 (all through r0) before loading 0xe4;
   every order of the field stores (720 tried, writes through `*pp`) puts them elsewhere.
-- cvc_parseHex (08200e38, 3 instructions): `for (;;) { if (!isHex(*s)) break; v = (v << 4) + hexValue(*s); s++; }`
-  with an inlined digit search gets the registers (`s` r8, `v` r9) but increments after the search; `*s++` in the
-  argument gives the original's `mov.b @r8+` and swaps the two registers.
 - OPPCLIENT_callConnectCb (081c7194): ours spills `ret` (frame 72, not 68); the original keeps `ret` in r13 and
   spills `value` and `sent` at 60/64. Separate `else if`s and an `||` condition don't change it.
 - callOppCloseCb (081c5840): ours cross-jumps the append-failure SendError tail into the `inst == 0` reset-failed
@@ -918,23 +875,13 @@ noted. Halfword and line counts are the size of the difference.
   around the inlined ExecLinkPolicySet. The original stores `f20` before loading the register-passed `inHold` and
   `inSniff` copies and loads `inMss` ahead of the `msg` zeroing; ours loads them first. `f20` set in the caller or in
   Exec before or after the zeroing, and `bssgap.` instead of `g->` don't change it.
-- BSS_timerCb (081a90cc, 15 halfwords, C in out/wip): only the schedule. The original fills the `bt.s` slot with
-  `mov r15,r14` and copies `t` to r8 after the GPhoneJob address load; ours puts `mov r5,r8` in the slot. Store
-  order, a `struct BssMsg *` local, an inverted test and the operand order of `||` don't change it.
 - fbus_handleBtRx (081c9814): the original tests `type == 0` and `type == 1` separately where ours folds them into
   one unsigned `<= 1`; `||`, a two-case `switch` and duplicated if/else-if bodies (not cross-jumped) don't keep
   both. `more` is `1 - (count + 2 >= max)` (subc) in the original and `movt` of `<` in ours; `!`, a ternary and
   `1 -` forms don't change it. inst is r11 there and r10 here.
-- BssBths__WT_CB_ChangeMode (081c4574, 6 halfwords): the `io` load sits in the `_io_write` delay slot in the
-  original and ahead of the `msg.a` store in ours; reading `id` first and ordering `msg.b`, the `io`/slot lookup
-  and `msg.a` other ways don't move it.
 - BssBths__WT_CB_SetSniffModeParams (081c44ac): the original reaches every field through the `inst + 0xbc` base
   (r9) and lets `inst` die in r2; ours keeps `inst` in r11 and addresses `sniffResp` at 240 via `@(r0,r11)` after
   the branches. A single call with a `?:` value and dropping `-fno-gcse` don't fix it.
-- callOppOpenCb (081c5160, C in out/wip/h3b, 4 halfwords): the original copies the free instance's address to r8
-  before the `config.ctx` store and stores `inst->id` before `config.callback`; ours stores ctx and callback first
-  and copies later. All orders of the ctx/id/callback/inst statements, indexing the array instead of `inst` and a
-  cast callback don't change it.
 - Unidb_GetTable (080b4738, C in out/wip/pssl3/Unidb_GetTable.c, 4 halfwords): the original fills the last `bf.s` with
   the `sql` argument move; ours puts `add #-8,r15` first and leaves the slot empty. Parameter types, an `rc` temporary
   and cast arguments don't change it. `sql` pinned to r5 (before the tests or at the call) and a `"+r"` on it tried
@@ -957,9 +904,6 @@ noted. Halfword and line counts are the size of the difference.
 - obex_connect (081e62d8, C in out/wip/h3c): the original keeps `cfg->mode` twice (the raw `mov.b` in r9, its `extu.b`
   in r8, six callee-saved registers) and ands the raw byte with `obex_defaultMode()`; return and mode types and
   nested forms keep one register.
-- obex_linkInit (081e7a44, 7 halfwords, C in out/wip/h3c): the original stores f4, f0 = 0 before f8 = obex_l2Event and
-  f18 = 0 ahead of the bt_regAdd call; every statement order, a shared zero, chained assignment and an inline init
-  helper schedule f8/f18 first.
 - bt_regAuthOn/bt_regAuthOff (081f0ca0, 081f0cfc, C in out/wip/h3c): the original addresses bt_glob.f20d8/f20dc as
   base literal + mov.w 0x20d8 add then @r2 and @(4,r2), and keeps ret in r0 with no tail call; direct fields, a g
   pointer, a cast sub-struct pointer and an inline helper give a sym+K literal or @(r0,rn) indexing.
@@ -1015,9 +959,6 @@ noted. Halfword and line counts are the size of the difference.
 - obsrv_pullVcard (0820fbb4, C in out/wip/h3c): only the 8-byte reversed copy loop differs; original recomputes info - i
   + 16 each pass, ours strength-reduces the source to a decrementing pointer; tried pointer, cast, int-index and
   do-while forms
-- obex_srvClose (08223c38, C in out/wip/h3c; returns int, obsrv.h declares char for obsrv_close): 8 halfwords; the
-  original fills the n>1 branch's delay slot with the disconnect call's mov r9,r4, ours schedules that after the pool
-  load and leaves bf without slot
 - obex_srvAddHeader (08223d24, C in out/wip/h3c, needs out/wip/h3c/obapp_hdr.diff): best 66 of 114 with ret=0 init, goto
   fail and the || chain; the original re-sets ret=0 in the (len&1) and room-check delay slots and puts the store block
   ahead of the slot loop
@@ -1030,8 +971,6 @@ noted. Halfword and line counts are the size of the difference.
 - obex_srvSend (081e33e4, 6 halfwords): with `kind` passed as `int` the stores of f2a0, f2a2, f2ac, f298, f2a4, f2ad
   and f2b0 match in content, but sched2 interleaves the shared `#2` and the `f298` store differently; all 5040 store
   orders tried (with an `unsigned char kind`, 7 halfwords at best).
-- irmc_ctl (081de450, C in out/wip/h3c): 12 halfwords, scheduling only; the original copies r to r2 in the switch
-  range-check delay slot (ours in the prologue) and stores the stacked 0 argument of case 4 after the r6/r7 loads
 - sdps_rxPdu (081f9d80, C in out/wip/h3d; len is unsigned short): all matches except that the original loads `mov
   #20,r12` early and builds `conn + 20 + 33` with `add r8,r12; add #33`, where ours folds it to +53; header-variable
   forms tried.
@@ -1091,12 +1030,6 @@ noted. Halfword and line counts are the size of the difference.
   so one 0xff register serves both the `f` start value and the `len--` end test. Ours puts the 0xff in r2 and `f` in
   r3. Casts on the index, `unsigned char *p`, a table pointer local, the return type and the result written as
   `if`/`?:` tried.
-- obapp_append (08223fa0, C in out/wip/pss2): 23 halfwords, the original loads `*pos` before the stack argument `n`
-  and zero-extends the clamped length only after the `cmp/gt`; ours extends `n` first. An `int room` local,
-  `?:` into an `unsigned short`, recomputing `max - *pos` and an `int len` with casts at the uses tried.
-- BssHspgw_TimeoutRead (081b91b4, C in out/wip/pss3): 14 halfwords, `c->entry[6] = 0` reuses FindConn's zero
-  result (kept in r9); the original loads a fresh `mov #0,r2`. Separate `ret = 1` arms (they fixed `ret`'s register),
-  `&&` chains, a swapped final arm, a do-while wrap, -fno-cse-follow-jumps and an inline helper tried.
 - BssIrmc_Init (081b9640, C in out/wip/pss-high5, 28 halfwords): `!fail & (p->msg != 0)` gives the loop entry's
   `mov #1`/`negc`/`and`; left are one instance-init store order and the call's `p->msg`, which ours takes from the
   condition's load (cse) where the original loads it again. `*(int *)p`, index loops, `while`, `long`/`unsigned`
@@ -1109,10 +1042,12 @@ noted. Halfword and line counts are the size of the difference.
   `nz` variable, `asm volatile` in the body, index loops and other `go` types and declaration orders tried.
 - BssGap_NextEntry (081b1bbc, C in out/wip/pss3): the original does not strength-reduce the `mul` and keeps `*iter`
   in a copy register.
-- smlp_Init (080b1c30), smlp_Open (080b1d0c, 10 halfwords) and smltObex_Send (080b3f90), C in out/wip/pss-mid: the
-  same late copy as smlp_Deinit, the original copies `h` to r8 (r10) in the first call's delay slot or after the first
-  field test, ours at entry. smlp_Init also shares one zero register for all its clears. `void *` parameters with
+- smlp_Init (080b1c30, C in out/wip/pss-mid; smlp_Open and smltObex_Send are in C with a late block-local copy):
+  the same late copy as smlp_Deinit; the original copies `h` to r8 (r10) in the first call's delay slot or after
+  the first field test, ours at entry. It also shares one zero register for all its clears. `void *` parameters with
   typed locals, initialised locals, chained clears, nested and single-exit shapes and operand swaps tried.
+- BssBths_Callback (081c4620): the same code as BssSppcrd_Callback (in C) with the Bths offsets and strings;
+  start from src/PSSBSSProcess/BssSppcrd_Callback.c.
 - Map16_Find (080ab768, C in out/wip/pss-mid, unfinished): binary search over (code, value) pairs; the original pushes
   an unused r8 and loops as a do-while.
 - Collation_KoreaMap (080ab9f8, C in out/wip/pss-mid): only r11/r12 swapped, the original gives the `Map16_Find`
@@ -1165,18 +1100,11 @@ noted. Halfword and line counts are the size of the difference.
 - SMS_GcfMsgMgr_Call_DownloadCB (080931d0-08093778, 0x5a8 bytes, frame 0x218): one function with sSMS_Download and
   the sSMS_ProcessDownload state machine inlined; `bodies` splits it at 080932fa, 08093518, 080935a0, 080936b4 and
   08093710. Not started.
-- bths_connEvent (081dd64c, C in out/wip/pss-high3): 12 halfwords. Cases 6/10, 8/11 and 9/12 have identical
-  `bths_connNotify` bodies that crossjumping merges; the original keeps the 8/11 copy (shift count in r1) first with
-  the 6/10 (r0) and 9/12 (r2) stubs after it, ours places the 6/10 stub first. All orders of the three groups, and
-  of the groups against the other cases, tried; putting case 14 before 13 fixed that pair.
 - CSet_UTF8_To_UTF8hex (08106fd0, C in out/wip/pss-high4): 2 halfwords. The body is a static inline taking `&size`
   (the slot at r14). Its `in == 0` test comes out `cmp/pl` on the cse'd `movt` flag where the original tests that flag
   with `tst`/`bf`; `!in`, `in != 0` with `else`, `ret = 3` presets, other outer null-check orders and `char`/`void *`
   parameters don't change it. CSet_UTF8hex_To_UTF8 (08106eb0, same file set) is further off: postreload's move2add
   turns the second nibble arm into `add #32` on the first arm's register.
-- bt_l2sigRsp (08228fcc, C in out/wip/pss-high4 with its btstack.h diff for the `sigLen`/`sigPkt` fields at 0xe5a6):
-  code right, registers rotated: the original gives `code` r8, `c` r9 and `p` r10, ours `c`, `p`, `code`. All
-  declaration orders of `code`/`id`/`c`, late assignments and an inline helper for the switch tried.
 - sDataAccess_SetEventDestinationCallback (080675fc, C in out/wip/pss-low5): 170 halfwords from a register swap:
   the original gives `ret` r10 and the event name r11, ours the reverse (and ours if-converts the event choice).
   A ternary, an inner-scope or earlier-declared `ev` and a `void *` parameter alias tried.
@@ -1185,10 +1113,6 @@ noted. Halfword and line counts are the size of the difference.
   `SermuxLink_SetState` sibcall (after `Sermux_SendVersion`) and redirects case 0x0f's into it, where the original
   keeps case 0x0f's copy and the 0x2f path branches into it (as both do for `MuxChan_SetF64`). Inverted
   SendVersion tests, `return`/`break` arms, a shared state variable and a `goto` into case 0x0f's `state = 2` tried.
-- sdp_attrList (081f93ec, C in out/wip/pss-high7, 19 halfwords): sums `sdp_attrMark` over an attribute id/range
-  list. Same code; the original gives `total` r11 and `lo` r13, ours swaps them (and the inner loop index and its
-  `* 12` giv). Reusing `off` for the clearing loop fixed `off`; declaration orders, `lo`/`hi` types, `>`/`>=`
-  spellings and loop forms don't move the other two.
 - bt_coreRxTask (081eb12c, C in out/wip/pss-high7, 20 lines): the stack's rx loop (pops `d_083d8eac`, offers it to
   `bt_coreRegs`, then credits the ACL queue or reports the command list `d_083d8ec4`). Two spots differ: the original
   loads the rx-list address again for `dl_removeHead` after the empty test (r2, then r8), ours keeps one register
@@ -1205,23 +1129,6 @@ noted. Halfword and line counts are the size of the difference.
   and the twelve callback stores. Ours treats the `do { ... } while (oppserver_busy)` checks as loops: the
   `oppserver_busy` address is hoisted and the assert blocks move out of line, where the original keeps them inline
   and reloads the address per test (as in oppserver_close). Not yet tried beyond the plain macro form.
-- BssSppcrd_Callback (081c34bc, C in out/wip/pss-high9, 14 halfwords): the BssHfp_Callback shape plus the mode-change
-  events. GCC copies `p` for the ET_MODE_CHANGED `p != inst->modeResp` test into r3 where the original uses r4 (and
-  so reads `ev->type` through r13, not r4), and the end of the inlined read schedules the free address after the
-  `0xbc` base with the zero in r1 instead of r2. A `void *ctx = p` alias in either test and statement orders tried.
-  BssBths_Callback (081c4620) is the same code with the Bths offsets and strings.
-- DataAccess DataSync event callback (080b85a4, C in out/wip/pss-mid8, 9 halfwords): the original sets `ret = 1`
-  (r10) after the address-type join, just before the `sprintf` call; ours hoists it into the `bf.s` slot of the
-  test. A ternary, `ret = 1` in both arms or before the test, `sprintf` in both arms and declaration orders tried.
-- DD_GcfMsgMgr_Call_DeleteStorageCB (0807d0ac, C in out/wip/pss-mid8, 2 halfwords): the two zero stores at entry come
-  in the other order: the original stores `deviceId` (frame 0) before `phonebook` (frame 12), ours the reverse with
-  the same slots. All orders of the three locals, statement initialisations, `long`/`unsigned` types and an inline
-  helper taking `&phonebook` tried. A `"+r"` asm on either zero (with or without an `m` input), a hidden `zero` for
-  both and a pinned `phonebook` are 88-144 off.
-- DataAccess_Phonebook_PDIPropertyEvent (080bc34c, C in out/wip/pss-mid8, 14 halfwords): only the order of the
-  event struct stores in the entry loop and the last-entry branch. An `int` `vc` field gets the closest (in
-  DataAccess_DeviceData_PDIPropertyEvent a `const char *` data field fixed the same kind of swap); other field types,
-  fill orders and a shared inline send helper tried.
 - sDD_AnalyzeKeyPhoto (0808ee20, C in out/wip/pss-mid10, 4 halfwords): only sched2 placing the
   ObjectAccessCore_Blob_Add (080c0ddc) address load after the stack-argument stores instead of before `add #16`.
   Ternary vs if/else arguments, a local copy of `m->photo` or `*pObjectID`, `itemId` scope and parameter types tried.
@@ -1266,12 +1173,6 @@ noted. Halfword and line counts are the size of the difference.
   `storage` has 7 refs over 91 insns (regmove folds the range test's `storage - 1` into it), `e` 3 over 26; an extra
   use of `storage` at the end flips it (all else then matches), but a `"g"`/`"r"` asm use costs a reload. No `e`,
   declaration orders, a `switch`, `int` storage and sequential `if (ret == 1)` blocks tried.
-- dproto_Write (080ae710, Protocol_write, C in out/wip/pss-mid12, 2 halfwords): case 4 issues `add r4,r1` (the `h +
-  0x16b8` buffer address) after the `ev.type = 4` store in the original, before it in ours. All orders of the four
-  `ev` stores and `h->f24 = 0`, every position of `ev.type`/`ev.p` in the block, `break` vs a return per case, the
-  buffer inside the 0x167c sub-struct, inline helpers for the sub-struct and the event, and field types tried. The
-  buffer pointer behind a `"+r"` asm (before, between and after the `ev` stores), an asm use of `h` and `ev.type =
-  ev.len` tried. Pinning the buffer pointer to r1 or the 4 to r2 for the case-4 stores tried (2-13).
 - dproto_Parse (080afaf8, C in out/wip/pss-mid12, 28 halfwords): layout matches with `if (0) { fail: return -2; }`
   after the `src == 0` block and locals copied from the parameters after the checks; `data`, `n` and `list` come out
   r10/r11/r9 against the original's r9/r10/r11, and the original stores the `src == 0` zeros from a fresh `mov #0,r0`
@@ -1319,19 +1220,6 @@ noted. Halfword and line counts are the size of the difference.
   the `bt_coreOpDone(...)` one where the original keeps three separate `jmp @r1` epilogues, and compares
   `++btvnd_retry` against `ev` (known 1) where the original loads `#1`. Ternary, if/else and early-return forms of
   both tails, `< 2`/`<= 1` and `cmd[11] = 1` tried.
-- sPDIPropertyEventComposeFunc of the phonebook (080bcdec, C in out/wip/pss-mid15/sPDIPropertyEventComposeFunc_Phonebook.c):
-  6 halfwords; the category count (`num + 68`, reached through `num + 64` in r1) loads into r2 in the original and
-  into r1 in ours. `n` and `int *` locals, nested ifs, `>= 1`, reversed tests, a ternary and an `else cat = 0` tried.
-  The class value has no initial `cls = 0` (each arm and the else assign it, so it stays out of a callee-saved
-  register), and the entry checks are `gcf == 0`, `e == 0` and `e->m == 0 || e->entry == 0` as separate `ret = 2`
-  arms, which gives `ret` r11 over `gcf`.
-- fbusTransport_Request (080c2878, C in out/wip/pss-mid15, name guessed): 10 halfwords. Case 0 stores the
-  deadline into `t->x6c` after `ctl.cmd = 1` in the original, right after the call in ours; in case 4 (an inlined
-  helper on `&r->cfg`, which gives the `r + 4` base and the `t` copy in r8) the original loads the mode selector into
-  r3 (the dead `cfg` base), ours into r5. What brought it there: `void *h` and `t = h` after the null checks (moves
-  the `t` copy out of the prologue), `< 0` → `return 3` after `_dss_io_ctl`, the event local in the case 9 block, and
-  `a = c->a` before the `x40` store. Statement orders for case 0, `x20 = 2` inside the helper, a helper on `r` and
-  splitting the helper around the inner switch tried.
 - smlc_LoadItems (080d9ce8, C in out/wip/pss-mid16 with its `smlc.h`, 2 halfwords): needs `sess` at 0x38 as the
   item list type (a union with another pointer type there blocks hoisting the list loads) and the inline node list at
   `op + 0x18`. The two loops never advance (the original's bug); the link loop matches only as
