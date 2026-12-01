@@ -5206,6 +5206,12 @@ and its choices say what the source was.
   (p->f == 0)` reloads it (smlc_StatusChal).
 - Event fields written right before a call and loaded as another type afterwards keep their store order when they
   sit in a union (alias set 0), as the firmware's own event unions do.
+- Byte-identical functions back to back (same code, own literal pools) are instances of one template: explicitly
+  instantiate `template <int N>` copies and keep them in order with `-linkonce=<mangled>=FUN_<address>,...`. An
+  `always_inline` body in three wrappers changes the allocation (`nv_asf_index_obj.cc`). A libstdc++ member of a
+  `basic_string<unsigned short>` matches as `template void ustr::_M_mutate(...)` with `char_traits` `copy`/`move`
+  specializations on `memcpy`/`memmove` (nothrow, so the `try`/`catch` folds away) and `-linkonce=` keeping only it
+  (`ustr_mutate.cc`).
 
 ## 9. Changing a function in a binary that is still partly asm
 
