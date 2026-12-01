@@ -26,7 +26,7 @@ float vgPathLength(VGPath path, int start, int n)
         vgiUnlock(1);
         return -1.0f;
     }
-    cache = ctx->pathCache;
+    cache = &ctx->pathCache;
     if (!vgiPathLength(p, cache, start, n, &length))
         vgiSetError(ctx, VG_OUT_OF_MEMORY_ERROR);
     vgiUnlock(1);
@@ -64,7 +64,7 @@ void vgPointAlongPath(VGPath path, int start, int n, float distance, float *x, f
         vgiUnlock(1);
         return;
     }
-    cache = ctx->pathCache;
+    cache = &ctx->pathCache;
     if (!vgiPointAlongPath(p, cache, start, n, distance, point, tangent)) {
         vgiSetError(ctx, VG_OUT_OF_MEMORY_ERROR);
     } else {

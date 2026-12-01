@@ -129,6 +129,29 @@ generated from the firmware file.
   bytes in a ring, each with a `VGIBinding` at `764` (surfaces, fence), and the three handle tables behind
   `vgiIsPath` and the like (the API context's `handles` is this queue). An element reached as `&q->states[i]` then
   `&st->bind` keeps the two offsets apart (`add #12`, `add 764`); `&q->states[i].bind` folds them.
+  It ends with the queue's allocator wrappers (`0x2af58`).
+- `vgapicontext.c` (`0x2b424`-`0x2bda0`) is the API context's lifetime, target binding, handle tables (`kind` 0
+  image, 1 path, 2 paint) and paint snapshots pushed on the render queue. The context's fields from `828` are
+  reached through one `ctx + 828` base GCC builds itself; the scratch reallocator handed to the rasterizer is
+  `static` (a GOTOFF word).
+- `vgbackend.c` (`0x2bda0`-`0x2c720`) converts between pixel formats and the EGL-side surface descriptions (format
+  table at `0x48d2c`, colour space and alpha format as EGL enums) and fills the backend function table the EGL layer
+  calls (two of its entries, `0x27328` and `0x273cc`, are API functions in the low half). A function stored in the
+  table is global (a GOT word); `VGIFormat` is 8 bytes.
+- `vgimage.c` (`0x2c720`-`0x2cb60`) is the image object: mip levels, parent and child links, creation over caller
+  memory and the pixel readers and writers (`switch` on the bits-per-pixel log2, `0`-`2` packed in bytes). The
+  pixel address is computed in the parameters (`x = (x << order) + xoff; base += stride * y + (x >> 3)`).
+- `vgmath.c` (`0x2d034`-`0x2d1f8`) is the gamma conversions over four `unsigned short` tables in `.rodata` and the
+  engine's own byte-to-float and float-to-fixed conversions (the former is `hgByteToUnit` again, with its
+  `return 0.0f` after the computation). `vgfixed.c` (`0x2d610`-`0x2d64c`) is the smaller of two mantissa-exponent
+  pairs, passed and returned by value in registers (an 8-byte struct is `DImode` on SH).
+- `vgpaintobj.c` (`0x2f2ac`-`0x2f37c`) creates and frees paint objects; `vgobject.c` (`0x2fcb8`-`0x2fdbc`) is the
+  handle accessors, the path coordinate count over the segment table at `0x49918` and the Bezier evaluators
+  (an inline `a + (b - a) * t` lerp, float code between the `__fpscr_values` switches GCC emits for `-m4`).
+- Left in asm at first sight: the API context's constructor `0x2af58` (1228 bytes), the fixed-point helpers
+  `0x2d1f8`-`0x2d610` and the matrix code from `0x2d64c`. `0x2d958` (matrix times vector) gets within 45 of 78
+  with every operand in a local: the original keeps `z` in `fr6` and `m[2]` in `fr4`, and computes `&out[1]` before
+  loading the second row.
 
 ## Parked
 
@@ -205,6 +228,16 @@ generated from the firmware file.
 - `vgiStateRelease` (`0x2a8ac`, 65 of 104): the original copies the read surface into `r3` and decrements through a
   copy of the count, and recomputes the binding base per block; pointer locals, `--`/`-1` forms and a binding
   pointer don't give it.
+- `vgiContextSetTarget` (`0x2b648`, 9 of 240): only the call-address registers of the `t == 0` branch differ
+  (`r1`/`r0` swapped). A `fence` local there or at function scope and a shared scratch-free inline don't move them.
+- `vgiConfigToFormat` (`0x2bf38`): bitfield packing with two inlined leading-zero counts, parked at first sight;
+  its C is a stub.
+- `vgiImageConfigDiffers` (`0x2c198`, 5 of 121): the original keeps the width in `r3` and the data pointer in `r2`,
+  ours the other way round. Every declaration order of the locals, the data computed in one statement or inside
+  the condition don't swap them.
+- `vgiPixelFill` (`0x2caa4`, 65 of 92, a two-instruction shift): the 32- and 16-bit loops store through a copy of
+  the pointer (`mov r4,r1`), ours through the pointer itself. A typed pointer local in the case or at function
+  scope and indexed loops don't keep the copy.
 - `vgiQueueAdd` (`0x2adf4`, 35 of 54): the original tests `kind` before copying it to `r0` and loads the table as
   `mov.l @(r0,r1)` with the queue in `r0`; the `switch` that matches its find and remove siblings, and `if`/`else`,
   don't.
