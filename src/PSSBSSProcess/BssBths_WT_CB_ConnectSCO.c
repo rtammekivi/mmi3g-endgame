@@ -1,0 +1,68 @@
+/* asmtree-cflags: -gcc=3.4 -Os -fno-gcse */
+struct BssBthsSlot {
+    char pad[0x10];
+    void *io;
+    char pad14[0x128 - 0x14];
+};
+
+struct BssBths {
+    void *owner;
+    int pad[5];
+    struct BssBthsSlot *slots;
+};
+
+struct BssBthsInst {
+    struct BssBths *self;
+    long id;
+    char pad08[0x90 - 0x08];
+    void *scoResp;
+};
+
+struct BssBthsCtx {
+    void *f00;
+    struct BssBthsInst *inst;
+};
+
+struct BssBthsMsg {
+    int type;
+    int pad[2];
+};
+
+extern const char s_error[] __asm__("s_08375904");
+extern const char s_errorDefault[] __asm__("s_0837590c");
+extern const char msg_send[] __asm__("s_0837836c");
+
+int io_write(void *h, void *msg, int flags) __asm__("FUN_081d80c0");
+int BssBths_SendGCFResp(struct BssBths *self, void *gcf, const char *ident, const char *value) __asm__("FUN_081c0cdc");
+int CDispatcher_SendError2Router(void *owner, const char *msg) __asm__("FUN_080477b0");
+int GCFStruct_FreeGCFStruct(void *gcf) __asm__("FUN_08047c2c");
+
+void BssBths_WT_CB_ConnectSCO(struct BssBthsCtx *ctx) __asm__("FUN_081c40e0");
+
+void BssBths_WT_CB_ConnectSCO(struct BssBthsCtx *ctx)
+{
+    int fail = 0;
+    struct BssBthsInst *inst = ctx->inst;
+
+    if (inst != 0) {
+        struct BssBths *self = inst->self;
+        struct BssBthsMsg msg;
+        struct BssBthsSlot *slots;
+        void *io;
+        int id;
+
+        id = inst->id;
+        msg.type = 4;
+        slots = self->slots;
+        io = slots[id - 1].io;
+        if (io_write(io, &msg, 0) != 1) {
+            if (BssBths_SendGCFResp(self, inst->scoResp, s_error, s_errorDefault) != 0) {
+                fail = 1;
+                CDispatcher_SendError2Router(self->owner, msg_send);
+            }
+            if (fail)
+                GCFStruct_FreeGCFStruct(inst->scoResp);
+            inst->scoResp = 0;
+        }
+    }
+}
