@@ -2615,6 +2615,7 @@
 0816aedc src/PSSBSSProcess/AC75_SmsGetStorageProp.c
 0816aef8 src/PSSBSSProcess/AC75_SmsDelete.c
 0816af14 src/PSSBSSProcess/AC75_FacilityLock.c
+0816af44 src/PSSBSSProcess/AC75_CallForward.c
 0816b19c src/PSSBSSProcess/AC75_Clir.c
 0816b270 src/PSSBSSProcess/AC75_EnterPin.c
 0816b2a4 src/PSSBSSProcess/AC75_RingToneTest.c
@@ -2939,6 +2940,7 @@
 08179ef4 src/PSSBSSProcess/Mds_SmsWrite.c
 08179f10 src/PSSBSSProcess/Mds_SmsSetCenter.c
 08179f2c src/PSSBSSProcess/Mds_SmsGetState.c
+08179f48 src/PSSBSSProcess/Mds_CallForward.c
 0817a11c src/PSSBSSProcess/Mds_CallWaiting.c
 0817a254 src/PSSBSSProcess/Mds_Clir.c
 0817a328 src/PSSBSSProcess/Mds_GetMute.c
