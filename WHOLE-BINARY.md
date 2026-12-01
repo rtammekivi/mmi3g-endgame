@@ -485,6 +485,17 @@ the old-SDK one (test-dev-nvram, ipc-test).
      `if ((c ? f(a, x) : f(a, y)) != 0)` give the same code with fewer insns and refs, which can flip a global
      allocation tie between two pseudos (`buf` against an `inst + 124` base, BssIrmc_WT_CB_Read). At -Os global's
      priority is floor_log2(refs) * refs / live insns, from the `.lreg` "used N times across M insns" lines.
+     When no source form moves a user variable across the other pseudo, pin it: `register char *buf __asm__
+     ("r11");` takes it out of global allocation and the base gets the register left (BssBths_WT_CB_Read). An
+     asm use that lengthens its range adds two refs and is a sched2 barrier where it lands. A pinned register
+     counts as already used, so a pseudo that could take a fresh call-saved register takes it instead where the
+     pinned variable is dead: keep the variable live there with an asm use after a call
+     (`({ int r_ = f(...); __asm__ ("" : : "r" (buf)); r_; })`, BssPbap_WT_CB_Read's `p`). Pinning `p` itself
+     reshapes its `if`/`else` pick. A pinned `zero` local also takes every zero store the original makes from
+     its register; a plain `= 0` there becomes a store of the r0 just tested (BssHfp_WT_CB_Reject).
+   - A zero store to a `void *` field that the next call's `void *` argument load may alias gives the store's
+     index constant (`mov.w 0xd8,r0`) a dependent, and it wins the tie against the call address; a `char *`
+     message field drops the dependence and the address load goes first (BssBths_WT_CB_Read's `msg->data`).
    - Reload reuses a register's contents only up to the next label (`reload_as_needed`, postreload cselib), so a
      spilled value the original reloads from its slot right after a test marks a label there: an `else if` chain
      (`if (h == NULL) ...; else if (*h == NULL) ...`) has one before every condition, `a || b` has none.

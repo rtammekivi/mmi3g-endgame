@@ -3987,10 +3987,12 @@
 081b6650 src/PSSBSSProcess/BssHfp_GCF_CB_Read.c
 081b6850 src/PSSBSSProcess/BssHfp_GCF_CB_RemoteFeaturesGet.c
 081b69b8 src/PSSBSSProcess/BssHfp_WT_CB_Open.c
+081b6b14 src/PSSBSSProcess/BssHfp_WT_CB_Reject.c
 081b6c30 src/PSSBSSProcess/BssHfp_WT_CB_Close.c
 081b6e1c src/PSSBSSProcess/BssHfp_WT_CB_ConnectSCO.c
 081b6eb0 src/PSSBSSProcess/BssHfp_WT_CB_DisconnectSCO.c
 081b6f44 src/PSSBSSProcess/BssHfp_WT_CB_Write.c
+081b6f7c src/PSSBSSProcess/BssHfp_WT_CB_Read.c
 081b7170 src/PSSBSSProcess/BssHfp_WT_CB_RemoteFeaturesGet.c
 081b7210 src/PSSBSSProcess/BssHfp_Callback.c
 081b7a10 src/PSSBSSProcess/BssHspgw_CheckParams.c
@@ -4063,6 +4065,7 @@
 081bd10c src/PSSBSSProcess/BssPbap_WT_CB_PullvCardEntry.c
 081bd1b4 src/PSSBSSProcess/BssPbap_WT_CB_SetPhoneBook.c
 081bd238 src/PSSBSSProcess/BssPbap_WT_CB_Abort.c
+081bd390 src/PSSBSSProcess/BssPbap_WT_CB_Read.c
 081bd748 src/PSSBSSProcess/BssPbap_HexToUint64.c
 081bd854 src/PSSBSSProcess/BssPbap_Callback.c
 081be210 src/PSSBSSProcess/BssPbap_FormatFromStr.c
@@ -4107,6 +4110,7 @@
 081c2ee0 src/PSSBSSProcess/BssSppcrd_WT_CB_Disconnect.c
 081c2f88 src/PSSBSSProcess/BssSppcrd_WT_CB_ConnectSCO.c
 081c301c src/PSSBSSProcess/BssSppcrd_WT_CB_DisconnectSCO.c
+081c3160 src/PSSBSSProcess/BssSppcrd_WT_CB_Read.c
 081c3354 src/PSSBSSProcess/BssSppcrd_WT_CB_RemoteFeaturesGet.c
 081c341c src/PSSBSSProcess/BssBths_WT_CB_ChangeMode.c
 081c3d8c src/PSSBSSProcess/BssBths_WT_CB_Open.c
@@ -4116,6 +4120,7 @@
 081c40e0 src/PSSBSSProcess/BssBths_WT_CB_ConnectSCO.c
 081c4174 src/PSSBSSProcess/BssBths_WT_CB_DisconnectSCO.c
 081c4208 src/PSSBSSProcess/BssBths_WT_CB_Write.c
+081c42b8 src/PSSBSSProcess/BssBths_WT_CB_Read.c
 081c4de4 src/PSSBSSProcess/OPP_Init.c
 081c4ff0 src/PSSBSSProcess/OPP_DeInit.c
 081c5330 src/PSSBSSProcess/opp_CheckInstance.c
