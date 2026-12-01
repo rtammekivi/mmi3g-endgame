@@ -629,6 +629,7 @@
 080e5840 src/io-media-nvidia/nv_src_c_release.cc
 080e58c0 src/io-media-nvidia/demux_wav_create.cc .gcc_except_table=0837bb2c
 080e59c0 src/io-media-nvidia/demux_wav_dtor.cc
+080e5de0 src/io-media-nvidia/demux_raw_ctor.cc .gcc_except_table=0837bb64
 080e6580 src/io-media-nvidia/nv_vqueue_open.cc
 080e68e0 src/io-media-nvidia/nv_vqueue_start.cc
 080e6bc0 src/io-media-nvidia/nv_vqueue_ops.cc
@@ -636,6 +637,7 @@
 080e6f00 src/io-media-nvidia/nv_vqueue_ctl.cc
 080e7f60 src/io-media-nvidia/demux_raw_create.cc .gcc_except_table=0837bba9
 080e8060 src/io-media-nvidia/demux_raw_tcf.cc
+080e82e0 src/io-media-nvidia/demux_raw_dtor.cc
 080e8ba0 src/io-media-nvidia/demux_raw_thunks.cc
 080e8dc0 src/io-media-nvidia/demux_mpgts_ctor.cc .gcc_except_table=0837bbe0
 080e9120 src/io-media-nvidia/nv_raw_src_open.cc
