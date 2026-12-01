@@ -2664,6 +2664,8 @@ where `add #imm` would fit is past 127: `! 104` is a 0x104-byte frame, `! 88` is
   loop is behind an if/else chain, where the declaration initializer is too far away (GRemoteCtrl_Open). Assigning
   from the zero variable (`i = ret`) does not work: cse folds it back to the constant. `k = i = 0;` right before the
   first of two loops gives its counter `k` as a copy of the second loop's zero `i` (avrcp_connAvctpEvent).
+  When the oldest zero is spilled, the copy is a load from its frame slot (`mov.l @(12,r14),r8` for a loop
+  counter where ours has `mov #0,r8`), from the same `int i = 0;` at the declaration (Mot_Poll).
 - A delay slot filled from the branch target in the original and from the fallthrough in ours, right after a call
   whose result is tested, can come from branch prediction: declaring the callee `__attribute__((pure))` changed the
   guess and matched (Mds_DialReqDone, GPhoneFlags_TestBit). A `bt.s` that holds the fall-through's loop counter
