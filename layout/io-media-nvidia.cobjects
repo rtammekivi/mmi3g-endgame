@@ -1757,9 +1757,14 @@
 08245fa0 src/io-media-nvidia/nv_vb_alloc_copy.cc .gcc_except_table=0837edb0
 08246aa0 src/io-media-nvidia/nv_file_handle_net_dtor.cc
 08247600 src/io-media-nvidia/nv_conn_call.cc
+082476c0 src/io-media-nvidia/nv_conn_flush.cc .gcc_except_table=0837ee4b
+082478c0 src/io-media-nvidia/nv_conn_seek.cc .gcc_except_table=0837ee53
+08247bc0 src/io-media-nvidia/nv_conn_pos.cc .gcc_except_table=0837ee5b
 082480c0 src/io-media-nvidia/nv_conn_raw.cc .gcc_except_table=0837ee6b
 082482c0 src/io-media-nvidia/nv_net_fetch.cc
 08248800 src/io-media-nvidia/nv_conn_xfer.cc
+08248a20 src/io-media-nvidia/nv_conn_version.cc .gcc_except_table=0837ee7b
+08249ca0 src/io-media-nvidia/nv_conn_file_close.cc .gcc_except_table=0837eebd
 08249ec0 src/io-media-nvidia/nv_conn_buf.cc
 08249fe0 src/io-media-nvidia/nv_file_cache_ctor.cc .gcc_except_table=0837eec5
 0824a520 src/io-media-nvidia/nv_file_cache_dtor.cc .gcc_except_table=0837eee5
@@ -1939,7 +1944,7 @@
 0827fbc0 src/io-media-nvidia/nv_netdir_find_next_dtor.cc
 08280000 src/io-media-nvidia/nv_netdir_vec_insert.cc
 082817a0 src/io-media-nvidia/nv_netdir_vec_helpers.cc .gcc_except_table=0837fc34
-08283760 src/io-media-nvidia/nv_netfile_open_dtor.cc
+082835e0 src/io-media-nvidia/nv_netfile_open_dtor.cc .gcc_except_table=0837fd8d
 08283a60 src/io-media-nvidia/nv_netfile_open_ser.cc
 08283c20 src/io-media-nvidia/nv_netfile_cmd.cc
 08284ec0 src/io-media-nvidia/nv_netfile_cmd_dtor.cc
