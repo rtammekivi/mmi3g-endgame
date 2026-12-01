@@ -37,6 +37,7 @@
 08054394 src/io-media-nvidia/nvaudio_check_path.cc
 080549a0 src/io-media-nvidia/nvaudio_on_ptm.c
 0805520c src/io-media-nvidia/nvaudio_dev_events.cc
+08056144 src/io-media-nvidia/nvaudio_add_drive.cc .gcc_except_table=0837a766
 08056448 src/io-media-nvidia/nvaudio_tracks_update.cc .gcc_except_table=0837a76e
 08056620 src/io-media-nvidia/nvaudio_track_copy.cc
 08057bc0 src/io-media-nvidia/nvaudio_noop.cc
