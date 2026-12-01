@@ -317,20 +317,6 @@ cobjects. "N/M off" counts differing halfwords of the function's M.
   q`, chained assignments, an inline trim function returning its argument and `p[3 + j]` indexing did not get both.
   `k = t->count; t->len[k] = strlen(q);` (the original loads the count before the call) gives frame 16.
   Occupying any one of r1-r13 at the top with an empty-asm register variable is 474-551 off.
-- mpega_parse_frames (0810d2a0, 181/880 off, `src/mme-becker/near/mpega_parse_frames.c`, own TU with
-  `.rodata=081f6dac` after mpega_parse_id3v1's "TAG", `-O2 -fno-function-cse -fno-delayed-branch`; "Duration" is
-  the shared `s_081f695c`): first frame header, Xing/Info override, then TrackCount/MediaType/Fourcc/Duration/
-  Bitrate/Samplerate/Channels tags. Every fourcc is `FCC("M2AP")` etc.: the string reads are not constants at the
-  first jump pass, so the `if`/`else` chain keeps its branches and crossjumps the stores as in the original (621 to
-  241 off). layer is computed before `lsf = (((signed char)h[1] >> 3) ^ 1) & 1` (the `shad`), and the header's
-  channels as `channels = (h[3] & 0xc0) >> 6 == 3 ? 1 : 2;` (the 2 stored after the compare, index form); the Xing
-  block keeps the plain `channels = 2; if (x.mode == 3) channels = 1;` (the ternary there is 141 off but gives the
-  wrong store form). Left: from the Xing block on the original keeps sr in r13 and its sign in r10 across the
-  `__divdi3` libcalls (both divisions use them) and reloads `x.frames` into r12; ours puts sr in r10, keeps the
-  `__divdi3` address in r12 for three calls (the original's pseudo for it gets no register, so reload loads it at
-  each call) and recomputes the sign. A non-addressable `rate` copy for the divisions (block-local, function-level,
-  `long long`) grows the frame by 4 (558 off).
-  An occupy block searched over every statement and r1-r13 changes nothing (181 at best).
 - mpega_parser_process (0810f0c0, 709/816 off, `src/mme-becker/near/mpega_parser_process.c`, own TU, -O2; the
   find_header calls go through one register, so no `-fno-function-cse`): the reset under `m18`, the one-time
   `mpega_close_cb(o, 4, &tags->size, 8)`, property pass-through with the type 9 time minus `offset`, then per
