@@ -730,7 +730,7 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   matches with `FpsBc *bc = &s->bc` and `FpsCur *cur = &s->cur` locals (70+ lines left). The original loads the
   `0x54c` offset before `0x4fc` and stores both raw offsets (`0x4fc`, `0xbc`) to the stack slots it later fills
   with `s + offset`; all 120 orders of the five head statements, an inline `FpsBc::set` and plain `s->` accesses
-  don't give that.
+  don't give that, nor does a member function `FpsSpu::set_out`.
 
 ## NVIDIA DSP decoder and mixer classes (0x81439c0 on)
 
@@ -1067,6 +1067,11 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   `volatile` `pos` does that here (a struct by value writes through a base register), and it adds a re-read of
   `pos`. The request stores and the scope dtor in the landing pad are scheduled differently.
   `FUN_0818a7c0` (id 28) and `FUN_0818abc0` (id 30, `FUN_080e1280(d->c, r)`) are the same shape and wait for it.
+- Parked: `FUN_081878e0` (`park/nv_dev_fwd3.cc`, id 3, open: `FUN_081961c0` on the interface at +0x23c, on failure
+  `FUN_08198e60` on the one at +0x218 with `trace.alt = 1` and a trace print, then the sub/a/b/c binds): 832 of 864
+  bytes, the flow matches. The original tests the fallback's result with `mov #-31; shld; tst` (a computed
+  `hr < 0`), the trace-object init stores `level` first, and the first block's loads schedule differently (one insn
+  more). `__builtin_expect` on the fallback test doesn't give the `shld`.
 - `FUN_0818b4c0` (id 37, `iface->get(a, &v)`, `*out = v`): the original keeps the result in a frame slot (88-byte frame),
   ours returns through r1 (84); `park/nv_dev_fwd37.cc`.
 - Parked: `FUN_08188ba0` (`park/nv_dev_fwd13.cc`, id 13, an `NvFaConf` filled from three DVD-audio attribute
@@ -1074,13 +1079,10 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   registers (`r8`/`r12`/`r13` against `r5`/`r8`/`r13`, the `-frename-registers` choice). Case order, `default`
   placement, switch-to-`if` for the bit depth, direct field stores, the `k` declaration and a `~fo_conf() {}` don't
   move it.
-- Parked: `FUN_08188160` (`park/nv_dev_fwd8.cc`, id 8) and `FUN_08188fe0` (`park/nv_dev_fwd14.cc`, id 14): a
-  0x468-byte `NvVReq` (ctor 0x80de5a0, `'MPEG'` at +0x440) filled by the DVD video-info parsers (0x818bac0/0x818bce0),
-  then `FUN_080dea00`. Branch layout matches with `__builtin_expect(a == 0, 0)` and an expected-false parser failure;
-  the frame (0x4bc/0x4c4) needs the full struct size. Left: the scope constructor takes `d + 0x117c` in r4 and
-  the tracer in r2 (the original r5/r4, then no `mov.l @r15,r4` reload), which shifts everything by 2 bytes and
-  reorders the prologue stores. A `fo_trace_cfg &` local, a scope built from the struct, a copy of `a` and a hoisted
-  `d->a` don't move it; the small-frame siblings (ids 9, 12) match with the same scope.
+- Ids 8 and 14 (`nv_dev_fwd8.cc`, `nv_dev_fwd14.cc`, 0x468-byte `NvVReq` filled by the DVD video-info parsers):
+  in a frame past the displacement range the tracer comes from a `register fo_tracer *tr __asm__("r4")` local
+  passed to `fo_scope_r`, whose constructor calls `Log` through the parameter (no `mov.l @r15,r4` reload); the
+  request field stores follow the scheduled order (`fourcc` first).
 - Parked: `FUN_08189700` (`park/nv_dev_fwd18.cc`, id 18, eight `gg_nib` calls into a 4-bit bitfield word passed
   by address as the 8th argument of `FUN_08193b60`): the original builds the word in a spilled pseudo (r15+76) and
   copies it to an addressable slot right after the function context (r15+56). A by-value argument with a user copy
@@ -1255,6 +1257,11 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   cond/store order variants do not help), `nv_h264_decode_c_refidx.cc` (`FUN_081e3660`: the original keeps `k->pic`
   in r3 and the index in r6/r0, ours swaps them; per-loop locals, inline helpers, early returns and operand order do
   not help). The 21 large decode functions are left in asm.
+- Parked `park/nv_h264_nbr_a.cc` (`FUN_081e4540`, MBAFF left-neighbour lookup; `FUN_081e4760` is its top twin): 512
+  of 544 bytes, the flow matches. Global gives `&c->s` r8 and `c` r9 where the original has `c` in r8 and `&c->s` in
+  r4, and the cold `a != 0` path's sub-block load is not crossjumped into the hot one (the original ends it with
+  `bra` to the shared `extu.b`). No `s` local, a `const` or pinned `s`/`c`, extra uses and `__builtin_expect` don't
+  move it.
 
 ## SPU colour conversion and fills (0x81f1040 on)
 
@@ -1679,7 +1686,8 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   `AddRef` (0x8230dc0) stays in asm, as an object of its own would carry the dropped destructors' LSDAs. Parked:
   `park/nv_netdir_dtor.cc` (`CNvNetDirectory : virtual INvDirectory, INvRefCountImpl` D2/D1/D0 0x82323c0..0x82329e0,
   size and flow match: the function-context literals load in another order and every rename is one register off;
-  `int` callee returns, member structs, base order and an empty virtual base don't fix it).
+  `int` callee returns, member structs, base order and an empty virtual base don't fix it; nor does a code-free
+  occupy block of any of r1-r14 at the top or end of the body).
 
 ## ATS lookup, file stream and MP4 atoms (0x8216000 on)
 
