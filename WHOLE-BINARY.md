@@ -2123,6 +2123,11 @@ original's `add #1,r4; add r4,r4` is `({ int k = n + 1; __asm__ ("" : "+r" (k));
 takes from a register it knows is 0 (a tested pointer field, then spilled) is a pinned `register int z __asm__
 ("rN") = 0` even under `-frename-registers` (libthirdparty_qdb_icu `unicode_compare`).
 
+A value the original computes into a register of its own (`mov.l @(28,r11),r2; mov r2,r3; sub r1,r3`) where ours
+reuses another variable's pseudo, or with a fresh variable lands elsewhere, is a pinned pair: `register int size
+__asm__ ("r2") = ocb->size; register int left __asm__ ("r3") = size - ocb->hdr.offset;`. Ending the reuse also
+freed the earlier variable's allocation elsewhere in the function (srv-drvflsh `io_read`).
+
 objdump's `! N` note after a `mov.w` pool load is hex without `0x`. An offset or frame size loaded with `mov.w`
 where `add #imm` would fit is past 127: `! 104` is a 0x104-byte frame, `! 88` is `this + 0x88` (mediafs
 `FUN_0807ed20`, a `char path[256]`).

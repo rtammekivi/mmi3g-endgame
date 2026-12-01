@@ -123,12 +123,3 @@ Bodies spliced from `layout/srv-drvflsh.park`:
 - `CHBMediaDrivePanaYGFD63790`: the same three as `PanaYGFD13290` with the same differences, from
   `updateWithOldMechanism` (0x08059a2c) to `getMechanicalStatus` (0x0805c394); its source is
   `PanaYGFD13290`'s but for the temperature functions and the one id string.
-- `io_read` (0x08060e10): 1008 bytes, 10 halfwords differ. The firmware computes the second `size - offset` in
-  `r3`, reloads `msg` into `r6` and `binary` into `r0`; ours gets `r12`/`r3`/`r6` with `state0` reused for it, and
-  `r2` with a variable of its own (46 halfwords). Tried every declaration position, reusing `nleft`, `nbytes`,
-  `status`, `device` and the loader `state`, the ternary and if/else `min` forms, `-=`, `< 1` and a `bool`, the
-  `ATIME` test first, the difference inline in the test, nested `if`s and the state locals in the case 6 block.
-  A second difference sits in case 6: the original computes `(unsigned char)(state0 >> 16)` in r0 (`swap.w r12,r0;
-  exts.w r0,r0; extu.b r0,r6`), ours in r6, where local-alloc ties the shift temporary to the argument;
-  `(state0 >> 16) & 0xff`, `(short)` and `(int)`/`(unsigned)` casts on it, `/ 0x10000` and `(state0 & 0xff0000) >>
-  16` keep r6 or get worse.
