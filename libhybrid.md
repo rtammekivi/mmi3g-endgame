@@ -255,8 +255,6 @@ generated from the firmware file.
   pointer don't give it.
 - `vgiContextSetTarget` (`0x2b648`, 9 of 240): only the call-address registers of the `t == 0` branch differ
   (`r1`/`r0` swapped). A `fence` local there or at function scope and a shared scratch-free inline don't move them.
-- `vgiConfigToFormat` (`0x2bf38`): bitfield packing with two inlined leading-zero counts, parked at first sight;
-  its C is a stub.
 - `vgiImageConfigDiffers` (`0x2c198`, 5 of 121): the original keeps the width in `r3` and the data pointer in `r2`,
   ours the other way round. Every declaration order of the locals, the data computed in one statement or inside
   the condition don't swap them.

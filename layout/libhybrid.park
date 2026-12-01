@@ -169,8 +169,6 @@
 @half 2adf4 2ae64
 == park/vgiContextSetTarget
 @half 2b648 2b828
-== park/vgiConfigToFormat
-@half 2bf38 2c198
 == park/vgiImageConfigDiffers
 @half 2c198 2c28a
 == park/vgiPixelFill

@@ -35,8 +35,55 @@ int vgiConfigFormat(const VGIConfig *c)
     return 255;
 }
 
+static __inline__ int vgiLog2Mask(unsigned x)
+{
+    int n = 0;
+    if (x <= 0xffff) n += 16; else x >>= 16;
+    if (x <= 0xff) n += 8; else x >>= 8;
+    if (x <= 0xf) n += 4; else x >>= 4;
+    if (x <= 3) n += 2; else x >>= 2;
+    n += 2 >> x;
+    return 32 - n;
+}
+
 void vgiConfigToFormat(VGIFormat *f, const VGIConfig *c)
 {
+    int bpp = c->bytesPerPixel << 3;
+    int rgbBits = c->rBits + c->gBits + c->bBits;
+    int flags;
+    int xShift;
+
+    f->rBits = c->rBits;
+    f->gBits = c->gBits;
+    f->bBits = c->bBits;
+    f->aBits = c->aBits;
+    f->lBits = c->lBits;
+    f->rShift = c->rShift;
+    f->gShift = c->gShift;
+    f->bShift = c->bShift;
+    f->aShift = c->aShift;
+    f->lShift = 0;
+    f->order = vgiLog2Mask(~bpp & (bpp - 1));
+
+    flags = 0;
+    if (c->colorSpace == 0x3089)
+        flags |= 1;
+    if (c->alphaFormat == 0x308c)
+        flags |= 2;
+    f->flags = flags;
+    f->rgb = rgbBits != 0;
+
+    xShift = 0;
+    if (bpp > rgbBits + c->aBits + c->lBits) {
+        unsigned mask = (((1 << c->rBits) - 1) << c->rShift)
+                      | (((1 << c->gBits) - 1) << c->gShift)
+                      | (((1 << c->bBits) - 1) << c->bShift)
+                      | (((1 << c->aBits) - 1) << c->aShift)
+                      | ((1 << c->lBits) - 1);
+        xShift = vgiLog2Mask(mask & (~mask - 1));
+    }
+    f->unk4_25 = xShift;
+    f->unk0_24 = vgiConfigFormat(c);
 }
 
 int vgiImageConfigDiffers(VGIImage *img, VGIConfig *c)
