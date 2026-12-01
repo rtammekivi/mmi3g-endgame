@@ -3586,6 +3586,7 @@
 0819a3f8 src/PSSBSSProcess/Iphone_GetOwnNumber.c
 0819a42c src/PSSBSSProcess/Iphone_StartCallReq.c
 0819a460 src/PSSBSSProcess/Iphone_SendAt.c
+0819a4ec src/PSSBSSProcess/Iphone_Dial.c
 0819aab8 src/PSSBSSProcess/Iphone_SendDtmf.c
 0819aad4 src/PSSBSSProcess/Iphone_IndRefresh.c
 0819ab08 src/PSSBSSProcess/Iphone_PbRead.c
