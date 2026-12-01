@@ -739,6 +739,7 @@
 08105880 src/io-media-nvidia/nv_dev_slot.cc
 08105d00 src/io-media-nvidia/cbuffers_base.cc .gcc_except_table=0837c164
 08106380 src/io-media-nvidia/cbuffers.cc
+08106700 src/io-media-nvidia/cbuffer_release.cc .gcc_except_table=0837c196
 081068e0 src/io-media-nvidia/cbuffers_client.cc
 08106c60 src/io-media-nvidia/cbuffers_fixed.cc
 08106cc0 src/io-media-nvidia/cbuffers_heap_ctor.cc .gcc_except_table=0837c19c
