@@ -165,7 +165,10 @@ noted. Halfword and line counts are the size of the difference.
   *pp` again in the else (that gives the original's load into r4 and late copy); `ret` and `l` swap r9/r10 and reorg
   puts the copy into the `bf` slot. Declaration orders, return types, `void *` parameter, early returns and else-if
   heads tried. An occupy block on `pp` with r0 at the top of the else gets 4 (out/wip/pss-low-c), but keeps the `l =
-  *pp` reload where the original copies `mov r4,r9`; without the second `l = *pp` `ret`/`l` take r9/r8.
+  *pp` reload where the original copies `mov r4,r9`; without the second `l = *pp` `ret`/`l` take r9/r8. In `.lreg`
+  `ret` has 4 refs over 40 insns (0.2) against `l`'s 2 over 11 (0.18), so `ret` takes r9 first; `l` needs a third ref
+  or a shorter life. A separate test temporary `t` (coalesced with `l`) and a three-round block search over r0-r13
+  with asm-use and constant-use blocks find nothing better.
 - ObjectAccessCore_DevGroup_Add (08073f64, C in out/wip/pss-low2): the original reads `core->db` and `core->mutex`
   through `core ? ... : 0` for LastInsertRowid, GetTable and MutexSignal (after the entry `core == 0` test), and spills
   `id` and `q` where ours spills `&res`. Written as ternaries, GCC folds them; an inlined static helper for the rowid
@@ -301,19 +304,6 @@ noted. Halfword and line counts are the size of the difference.
   the final `out->len = p - out->data` has `data` in r1 and `&out->len` in r2 (ours the reverse). The quad store
   needs a `q = st->q` set inside the loop and the decode through `st->q`. Length casts, loop forms and declaration
   orders tried.
-- sPhone_ReadSubscriberNumberListCallback (08126230, 4 halfwords, C in out/wip): only the order of the zeroing stores
-  for `resp` (r12) and `&maxCount` (r11) in the prologue differs. `cmd.max` must be typed `void *` so that
-  `p->respMgr` is loaded after it. All declaration orders of the zeroed locals tried, also `long`/`unsigned`
-  `respId`, inits moved into statements and occupy/asm-use blocks at every statement. sched2 sees all six
-  stores ready at once and picks by insn order (`-dR`).
-- sPhone_ReadOperatorListCallback (081265c4, 2 halfwords, C in out/wip/pss-low-b): same C shape as the subscriber list
-  callback (no `max_count < 0` test, four lists, `result` in a frame slot); an occupy block on `err` (r10) in the
-  not-open arm settles the r9/r10 swap. Left: the `result` store (`@(r0,r14)`) and the `resp` zero store (`@r12`) in
-  the prologue are swapped. Every position of `result`'s declaration, a union, `void *`/`int` types and a pinned `r2`
-  source don't move it. The `result` store is a reload spill slot (own alias set, no dependents) and loses the sched2
-  tie to the `resp` zero store, which has one output dependent (the `shortNameList` store); retyping `result` (`void
-  *`, `int *`), `register`, a `= res_ok` statement instead of the initialiser, `&result` and an `"m"` asm operand
-  tried. Draft in out/wip/pss-low-c.
 - StarRec_UTF8_strlen (08106a3c, 27 halfwords): the original copies `s` to r1 before the null test and enters the loop
   past a duplicated `mov.b @r1,r1`; ours loads `*s` from r4 directly. Declaration order, `p == 0` tests and for/while
   forms change nothing. StarRec_UTF8_strsize after it is in C on its own. `__asm__ ("" : "+r" (p))` after the null
@@ -362,14 +352,6 @@ noted. Halfword and line counts are the size of the difference.
   the original copies the parameter to r2 in the prologue for the first `rc->nRcData` test in the closing==1 loop.
 - RcCtrl_GcfMsgMgr_Event_ServiceConnectCB (0811c974): not started, 0x69c bytes, a 17-state jump table after the
   closing@8 check.
-- sPhone_SMS_ReadStoragesCallback (08126c84, 5 halfwords) and sPhone_GetPhonebooksCallback (08133828, 6 halfwords, one
-  list and a `short` command argument): the battery-charge callback template plus a paused test and three
-  `GCFStruct_InitListFV` calls (the first failing one only reports; the other two set `err` in separate arms) matches
-  except for the order of the entry stores: the original zeroes rd, wr, resp, respId, rx and computes `&respId` between
-  resp and respId; ours (rd, wr, resp, rx, respId declared in that order) stores resp before computing `&respId`
-  (GetPhonebooks: the original computes `&resp`, `&respId` and `&list` before any of the three stores). All orders of
-  the five list/response locals and of err/cmd/result around them, a `void *list[3]` array and declaring the lists after
-  `p` tried.
 - sPhone_CloseCallback (08129280, C in out/wip): 6 halfwords after the 8-channel clear loop; the original loads the
   p+0xebc base before storing `p->notOpen = 2` (swapping the 0xebc/0xe0 pool entries). Loop forms, store order,
   temps, volatile and reading `p->diag` first don't change it.
@@ -380,30 +362,24 @@ noted. Halfword and line counts are the size of the difference.
 - sPhone_SwitchOFFCallback (0813043c, C in out/wip): 8 halfwords of prologue scheduling (`mov #0,r10` before the
   handle `tst`, result store before `add #76,r5`); ~20 init-order variants don't change it.
 - 0812b470 (4528 bytes), 0812c620 (~13 KB), 0812f964 (2644 bytes): not started.
-- From an interrupted wave, C drafts in out/wip with no notes yet: sPhone_DummyCallback, ReadOperatorListCallback,
-  ReadSubscriberNumberListCallback, SMS_ReadStoragesCallback, AbortCallback, GetPhonebooksCallback, GetWriteError,
-  PeikerWriteFunc, PeikerWriteThread (19 halfwords), ReadPhonebookEntryCallback, AppendEvSignalQuality,
-  CradleSelfTestCallback.
+- From an interrupted wave, C drafts in out/wip with no notes yet: sPhone_GetWriteError, ReadPhonebookEntryCallback.
 - sPhone_AppendEvSignalQuality (08137278, 24 halfwords): the original copies `ev` (r5) to r2 and adds 20 and 21 to two
   copies for the rssi and ber loads; ours reuses r5 for +21. rssi/ber locals as signed char, char or int, a `sq[2]`
   array, load order and cse/scheduling flags tried. One block from a scripted search of occupy and asm-use blocks at
   every statement gets 5 halfwords (out/wip/pss-low-b); a second round finds nothing. A second block (`"+r" (gcf)`
   with r6 after the first) gets 3 (out/wip/pss-low-c); the `+r` on `gcf` costs the original's direct use of r4 for the
-  first call, and occupy-only, `ev` and r5 variants of both blocks are further off.
+  first call, and occupy-only, `ev` and r5 variants of both blocks are further off. The +21 address is a reload of
+  `ev`'s r1 pseudo into the free r5 where the original takes r2. A five-kind block search over r0-r13 from the
+  3-halfword draft finds nothing; `&ev->rssi` pointer locals and `char` casts change nothing.
 - sPCtrl_GetInstanceNames (0813f394, C in out/wip): far off; the original spills the two stack arguments into frame
   slots (frame 228 vs 220) and swaps err/context in r12/r10. Logic is complete.
 - PhoneCtrl_Init (0813f644, ~3.1 KB): not started.
-- sPhone_GetSupportedFeaturesCallback (0813bf14, C in out/wip): 6 halfwords of prologue scheduling of the zeroed
-  frame slots (resp@76, respId@80, list@84; `mov.l r9,@r12` too early); init-order permutations don't change it.
 - sPhone_ProcessNADPower (0813c9e4, C in out/wip, GetNADIODump and ProcessEvent inlined): EventMgr_Send argument
   scheduling in the OFF branch and r10/r11 swapped in the IODump part; FUN_0804855c named Timer_Stop is a guess.
 - sPhone_ModemWriteDataCallback (0813e6e0, C in out/wip): `cmd.len = len` store lands after `add #76,r8`.
 - 0813ce14 (~5.3 KB): not started.
-- sPhone callbacks parked on frame-local store order or scheduling (C in out/wip): SMS_DeleteAllCallback (08139a00),
-  SetRadioBandsCallback (0813b5b4) and ReadEmergencyNumbersCallback (0813b1f4) on the prologue zero-store order of
-  four address-taken locals (all 120 declaration orders tried; WriteSCA matched with `result, resp, respId, number,
-  numberType`); DeletePhonebookEntryCallback (0813a37c) and SetRingtoneCallback (0813afe0) on cmd stores around a
-  call; SMS_WritePDUCallback (08139260) reloads `buf`/`statusVal` from the frame; EditPhonebookEntryCallback
+- sPhone callbacks parked on frame-local store order or scheduling (drafts lost): DeletePhonebookEntryCallback
+  (0813a37c) and SetRingtoneCallback (0813afe0) on cmd stores around a call; SMS_WritePDUCallback (08139260) reloads `buf`/`statusVal` from the frame; EditPhonebookEntryCallback
   (0813a670) keeps `entry` in r13 and `result` on the stack where ours swaps them.
 - sPCtrl_Connect (08141828, 3612 bytes): not started.
 - PCtrl SysCall `*_Call` parked on scheduling (C in out/wip): SimServiceOpen_Call (081462fc, 2 halfwords; keep-alives
@@ -871,7 +847,9 @@ noted. Halfword and line counts are the size of the difference.
 - Unidb_GetTable (080b4738, C in out/wip/pssl3/Unidb_GetTable.c, 4 halfwords): the original fills the last `bf.s` with
   the `sql` argument move; ours puts `add #-8,r15` first and leaves the slot empty. Parameter types, an `rc` temporary
   and cast arguments don't change it. `sql` pinned to r5 (before the tests or at the call) and a `"+r"` on it tried
-  (4-11).
+  (4-11). sched2 ranks the function address load (38) and `add #-8` (36) above `mov r10,r5` (35), and reorg only takes
+  a slot insn ahead of the stack stores, so the original's move was probably set before the `ncol`/`err` test; an r5
+  pin between the two tests gets 10.
 - sDA_BssOppWrite_callDataComposeFunc (080bbde8, C in out/wip/pssl3, 57 halfwords): register allocation only; the
   `ret`, first-list and second-list locals rotate through r9/r10/r11 against the original.
 - sDA_Expand_PDIProperty_ParamList (080bc568, C in out/wip/pssl3): the `@(12,r5)` null check loads into r0 and the
@@ -1044,9 +1022,12 @@ noted. Halfword and line counts are the size of the difference.
   crossjumped into the case-2/5 tail in ours, and the ERROR/CANCELED choice is a branch where the original
   duplicates the `addr` test in both arms. An unsigned `type`, a block-local buffer, reading `type` before
   `addr`, and two sprintf calls tried.
-- sml_Abort (080b3078, C in out/wip/pss-mid3): the original keeps `ret` in r3 (never live across a call) and sets
-  `ret = 0` after `smlc_Close()`; ours hoists the zero into the `jsr` slot and gives `ret` r9. A separate `r` for
-  `smlc_Abort()`, case orders (2, 1, 0 matches the layout), a `default:` and `ret = 0` placements tried.
+- sml_Abort (080b3078, C in out/wip/pss-low-d, 35 of 98 halfwords): `ret = smlc_Abort()` directly, `ret =
+  smlc_Close()` (cse otherwise knows `ret` is 0 there, drops the `tgt == 1` zero and keeps `ret` live across the call
+  in r9) and a `void *` parameter copied to `struct sml *s` after `int ret = 2` give the original's r3 `ret` and
+  prologue. Left: the original puts `ret = 2` for `smlc_Abort() == 11` in its own block between case 2 and case 1
+  (`bt.s` there, `bra` back to the final test), ours inline with `bf`. A `goto` to a block placed there (merged back
+  inline), `default:` on it (the init then dies and `ret` takes r0), `else if` chains and an inline helper tried.
 - SMS_PhoneSMSPeekDetail_Call (080956cc) and SMS_PhoneSMSReadDetail_Call (08095990), PeekDetail's C in
   out/wip/pss-mid4: with `int *const pResult` and `struct SMSEntry *const pSMSEntry` the entry copy and registers
   match; 55 halfwords from the resp stores on: the original stores `resp.entry` through `r12 = r14 + 96` (`mov
@@ -1074,7 +1055,9 @@ noted. Halfword and line counts are the size of the difference.
   parameters don't change it. CSet_UTF8hex_To_UTF8 (08106eb0, same file set) is further off: postreload's move2add
   turns the second nibble arm into `add #32` on the first arm's register. The outer test is `(in == 0) | (out == 0)`
   either way; `"+r"` on `in` or `out` at the top and split or reversed outer tests are further off. Draft in
-  out/wip/pss-low-c.
+  out/wip/pss-low-c. The `cmp/pl` is movsi_ie loading T from the flag register (cse replaced `(eq in 0)` by the movt
+  pseudo); the original's `tst` is a compare of that pseudo with 0. `(unsigned long)in` compares, `<= 0`/`< 1` forms
+  and `!in || !out` change nothing.
 - sDataAccess_SetEventDestinationCallback (080675fc, C in out/wip/pss-low5): 170 halfwords from a register swap:
   the original gives `ret` r10 and the event name r11, ours the reverse (and ours if-converts the event choice).
   A ternary, an inner-scope or earlier-declared `ev` and a `void *` parameter alias tried.

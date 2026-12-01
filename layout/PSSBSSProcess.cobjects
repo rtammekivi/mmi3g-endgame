@@ -1925,10 +1925,13 @@
 08125f00 src/PSSBSSProcess/sPhone_DummyCallback.c
 08125fa4 src/PSSBSSProcess/sPhone_RejectCallback.c
 08126134 src/PSSBSSProcess/sPhone_SendReadSubscriberNumberListResp.c
+08126230 src/PSSBSSProcess/sPhone_ReadSubscriberNumberListCallback.c
 081264a4 src/PSSBSSProcess/sPhone_SendReadOperatorListResp.c
+081265c4 src/PSSBSSProcess/sPhone_ReadOperatorListCallback.c
 08126854 src/PSSBSSProcess/sPhone_SendCallHandlingResp.c
 081268f4 src/PSSBSSProcess/sPhone_SelectNetworkOperatorCallback.c
 08126ba0 src/PSSBSSProcess/sPhone_SendReadStoragesResp.c
+08126c84 src/PSSBSSProcess/sPhone_SMS_ReadStoragesCallback.c
 08126e74 src/PSSBSSProcess/sPhone_SMS_DeleteCallback.c
 08127108 src/PSSBSSProcess/sPhone_SendReadStringResp.c
 081271a0 src/PSSBSSProcess/sPhone_ReadRevisionCallback.c
@@ -2007,6 +2010,7 @@
 081334e4 src/PSSBSSProcess/sPhone_PeikerWriteFunc.c
 081335c4 src/PSSBSSProcess/sPhone_PeikerWriteThread.c
 08133710 src/PSSBSSProcess/sPhone_PeikerReadFunc.c
+08133828 src/PSSBSSProcess/sPhone_GetPhonebooksCallback.c
 08133e28 src/PSSBSSProcess/sPhone_DownloadPhonebookCallback.c
 081340e8 src/PSSBSSProcess/sPhone_ReadPhonebookPropertyCallback.c
 081343b4 src/PSSBSSProcess/sPhone_DeletePhonebookCallback.c
@@ -2067,6 +2071,7 @@
 08138fe0 src/PSSBSSProcess/sPhone_SendStorageCallback.c
 081395dc src/PSSBSSProcess/sPhone_SMS_ReadSCACallback.c
 081397b0 src/PSSBSSProcess/sPhone_SMS_WriteSCACallback.c
+08139a00 src/PSSBSSProcess/sPhone_SMS_DeleteAllCallback.c
 08139d68 src/PSSBSSProcess/sPhone_SMS_DeliverAck.c
 08139ef4 src/PSSBSSProcess/sPhone_GetTemperatureCallback.c
 0813a080 src/PSSBSSProcess/sPhone_GetTempStateCallback.c
@@ -2075,11 +2080,14 @@
 0813ac08 src/PSSBSSProcess/sPhone_GetDriverInfoCallback.c
 0813adac src/PSSBSSProcess/sPhone_AppendDriverInfo.c
 0813ae4c src/PSSBSSProcess/sPhone_ReadRingtonePropertiesCallback.c
+0813b1f4 src/PSSBSSProcess/sPhone_ReadEmergencyNumbersCallback.c
 0813b42c src/PSSBSSProcess/sPhone_GetRadioBandsCallback.c
+0813b5b4 src/PSSBSSProcess/sPhone_SetRadioBandsCallback.c
 0813b864 src/PSSBSSProcess/sPhone_SetMuteStateCallback.c
 0813ba78 src/PSSBSSProcess/sPhone_GetMuteStateCallback.c
 0813bc08 src/PSSBSSProcess/sPhone_SetSuppServiceSessionCallback.c
 0813be1c src/PSSBSSProcess/sPhone_AppendFeatureList.c
+0813bf14 src/PSSBSSProcess/sPhone_GetSupportedFeaturesCallback.c
 0813c0a8 src/PSSBSSProcess/sPhone_AppendDebugEER.c
 0813c110 src/PSSBSSProcess/sPhone_GetDebugEERCallback.c
 0813c280 src/PSSBSSProcess/sPhone_AppendExtendedReleaseCause.c

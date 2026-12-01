@@ -510,6 +510,15 @@ the old-SDK one (test-dev-nvram, ipc-test).
    - A pointer load that the original issues only after some stores, where ours hoists it, gets the stored fields'
      pointer type: `void *slots` in the struct, `((struct Slot *)self->slots)[id - 1]` at the use, after `void *`
      msg stores (BssSppcrd_WT_CB_RemoteFeaturesGet). Different pointer types have different alias sets.
+   - Zero-initialised address-taken locals get their frame slots in the order their addresses are first taken, not
+     in declaration order, so the declaration order is free to set the order of their entry stores. Their stores
+     have equal priority except where one aliases a later one: `void *` locals chain by output dependences, and a
+     link of that chain wins over an unrelated store (a spilled `result`, an `int` local). A store that the
+     original issues later than ours is taken out of the chain by giving the local its own pointer type
+     (`struct GcfS *resp` with a matching callee prototype, or `long` for one of two `int` locals); the others
+     then go by declaration order. A store that the original keeps ahead of loads of the retyped local writes
+     through a union with a `char` member (`cmd.max.p`). Script the type choices together with all declaration
+     orders (the sPhone_*Callback family: result, resp, respId, count, lists).
    - Two calls that differ in one argument, `if (c) rc = f(a, x); else rc = f(a, y); if (rc != 0)`, written as
      `if ((c ? f(a, x) : f(a, y)) != 0)` give the same code with fewer insns and refs, which can flip a global
      allocation tie between two pseudos (`buf` against an `inst + 124` base, BssIrmc_WT_CB_Read). At -Os global's
