@@ -4989,6 +4989,15 @@ and its choices say what the source was.
   offsets) the scope's `this + 0x117c` base took r4 and the tracer r2, where the small-frame sibling keeps the
   tracer in r4 (`park/nv_dev_fwd14.cc`, unresolved).
 
+- An `int` or pointer moved through an FP register (`lds r0,fpul; fsts fpul,fr1`, back with `flds`/`sts`) is
+  GCC 3.x's own register choice, not a float: a result assigned in both arms of an `if`/`else`, one arm `0`
+  (`if (t == 0) r = 0; else r = t; return r;`), or a value kept across calls when the callee-saved registers
+  run out (libhybrid's `eglReleaseThread`, `eglCreateContext`).
+- `(x == A) | (x == A + 1)` written out folds to a `sub`/`cmp/hs` range check; two `cmp/eq`/`movt` and an `or`
+  come from inline `a == b` helpers (libhybrid's `hgeglValidAPI`).
+- A C object that ends on a function starting at `2 mod 4` moves the next asm unit by the section padding: end
+  the object's range on a 4-aligned function start instead (libhybrid's EGL).
+
 ## 9. Changing a function in a binary that is still partly asm
 
 The whole link only holds at the stock addresses. A function that grows moves everything behind it, and the asm
