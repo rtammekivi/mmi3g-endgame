@@ -328,9 +328,6 @@ noted. Halfword and line counts are the size of the difference.
   `req` in r11 and copies `req` to r1 before adding 2 for the last field read; ours swaps them and adds to `req`.
   Declaration orders, a typed local for `req`, `||` vs per-append `else if`, nesting, a `cls` temp and other casts
   don't change it.
-- RcssMsgSend_CallForward (08110498, C in out/wip): only the last read of `req->time` (offset 49): the original
-  does `mov r9,r1; add #49,r1`, ours `add #49,r9`. In both functions the original keeps `req` live past its last
-  visible use; casts and the CallBarring variants don't change it.
 - AT_Process (08114d48, C in out/wip): control flow matches, 118/140 halfwords off in registers: the original has
   `at` r8, `len` r9, `line` r10 and builds `line+1` in a temporary on the `len <= 2` path, so `line` stays live; ours
   increments `line` in place. An if/else chain instead of the switch, a single return, goto vs nesting, line/len
