@@ -174,6 +174,7 @@ void *pm_slot_thread(void *arg)
             close(fd);
             fd = open64(path, O_RDONLY);
             if (fd != -1) {
+                { register int k __asm__("r1"); __asm__("" : "=r"(k)); __asm__("" : : "r"(k)); }
                 ires = NULL;
                 args[0].idx = 1;
                 args[0].type = 1;

@@ -141,7 +141,7 @@ cobjects. "N/M off" counts differing halfwords of the function's M.
 
 ### mss, fs, browse, explore
 
-- folder_trim (FUN_08171dc0, 122/3120 halfwords off, `src/mme-becker/near/folder_trim.c`, own TU with
+- folder_trim (FUN_08171dc0, 76/3120 halfwords off, `src/mme-becker/near/folder_trim.c`, own TU with
   `.rodata=08201020` and a cobjects line before 08173620; `bfs_trim_folder` in `mss_bfsrecurse_folder_trim.c` calls
   it): everything up to the "unchanged" log matches (signed `i`/`count`, `fdone = 0;` etc. one per line,
   `nfiles != fmatched` in the file loop but `pmatched != npl` and `dmatched != ndirs`), including `size =
@@ -156,6 +156,8 @@ cobjects. "N/M off" counts differing halfwords of the function's M.
   `4000` as a variable in the `sync_priority_folder` calls is 142 off.
   Pinning the log's `path` argument to r3 and the flag test's `c` to r6 (statement-expression register
   variables) gives those loads the original's registers (118 off), but the reloads after them still differ.
+  An empty `__asm__("");` at the top of the do-loop body after `off = 0;` (found by script) gives 76 off; the first
+  difference is then at +0x1640, the reloads around the third `args[2]` call. A second search found nothing more.
 - mss_bfs_sync_pass2 (FUN_0816f400, `src/mme-becker/near/mss_bfs_sync_pass2.c`, own TU with `.rodata=082000e8`): a priority
   folder check plus `while (!done)` file loop, then a `do { } while (n == 0x400)` subfolder loop. `uint64_t limit =
   option_sync_buffer;` declared after `done` and before `rc` gives the original's init order. Left: c is in r13, the
@@ -183,7 +185,7 @@ cobjects. "N/M off" counts differing halfwords of the function's M.
 
 ### mmpl, ms, pathmonitor, sync
 
-- pathmonitor_check_change (FUN_0819c240, 313/1248 off, `src/mme-becker/near/pathmonitor_check_change.c`, the whole TU
+- pathmonitor_check_change (FUN_0819c240, 199/1248 off, `src/mme-becker/near/pathmonitor_check_change.c`, the whole TU
   from 0819c240; the three functions after it are the committed `pathmonitor.c`): `err = errno; if (errno == EIO &&
   ...)` and the nested fstat-error path fixed the layout. Left: loop.c hoists the constant 4 of `verbose > 4` out
   of the main loop and reload rematerializes it at each site, which shifts the reload registers after it. The
@@ -194,6 +196,9 @@ cobjects. "N/M off" counts differing halfwords of the function's M.
   `MME_VLOG` at any subset of sites, the 520 test nested, in `while (...) { ...; break; }` or in its own
   `do { } while (0)`, `rc = f()` on the calls (the copies are gone before loop.c runs), an inner `for (;;)` that
   breaks on the fstat failure, `>= 5`, `4 < verbose`, a cast and an `int lvl` local all leave it hoisted. The 520 test as its own `if (verbose > k)` with `int k = 4; __asm__("" : "+r"(k));` loads the 4 locally (268 off) but keeps a second copy of the error block that the original crossjumps, so the tail is 32 bytes longer.
+  The draft occupies r1 (empty-asm register variable) at the top of the `if (fd != -1)` block after the reopen,
+  which takes 114 off (199); the `verbose > 4` reload registers at the start stay one step off. A second search
+  found nothing more, and an empty `__asm__("")` there does not do it.
 - mediacopier_copy (FUN_081c0900, 7/1232 off, `src/mme-becker/near/mediacopier_copy.c`): the last function of the
   `mediacopier.c` unit. Left: `case 5: done = 1;` stores through reload registers `mov #1,r1; mov.w 0x1050,r0;
   mov.l r1,@(r0,r14)` in the original, ours `mov #1,r0` with `r3 = r14 + 0x103c` and `@(20,r3)`, one insn longer;
@@ -222,7 +227,9 @@ cobjects. "N/M off" counts differing halfwords of the function's M.
   it `cmp/pl`), 7/1232 off: left is the reload round robin after the loop, the `dst` stack argument of
   `mediacopier_delete_incomplete` loaded into r1 against the original's r3 and the two loads after it. Pinning that
   argument to r3 (statement or statement expression in the call) moves its load ahead of the stack adjustment and
-  splits the address (52 off).
+  splits the address (52 off), also with an `"+r"` asm on the pin (53 off). The three loads after the loop
+  (r3, r2, r0 in the original) are two round-robin steps behind: the pins `one` and `d` replace the two reloads
+  that stepped it. Occupying r1 and r2 across the call does not move reload's choice (216 off).
 - mediacopier (081c26c0, 1943/3056 off, `src/mme-becker/near/mediacopier_loop.c`): the copy-queue thread, to be appended
   to `mediacopier_thread.c` after `_get_dest_fid`. A first full draft from the decompile; the control flow and
   calls are in place but not yet ordered like the original. Known: the frame is 0x53e4 (ours 4 bytes more), the
@@ -241,36 +248,17 @@ cobjects. "N/M off" counts differing halfwords of the function's M.
   masks in the loop body and hoists only the shift counts (-12, -6 and a copy of -6), and keeps the reread c in r2
   across the `*dst++` stores; ours hoists the masks (with `-fno-rerun-loop-opt` 0xf800 and 0xfc0 only, 83/96 off)
   and rereads c after each store. `(unsigned short)c >> n` forms share one `extu.w` (99 off).
-- mpega header bitrate (0810a320, `int f(unsigned char *h, int *rate)`): tables `d_081f6a0c` (`[16][5]` bitrates)
-  and `d_081f6b4c` (sample rates); `col = 3 - ((h[1] & 6) >> 1)`, `lsf = (((signed char)h[1] >> 3) ^ 1) & 1`,
-  `mpeg25 = h[0] == 0xff && (h[1] & 0xf0) == 0xe0`, the bitrate load written in both arms of `if (lsf)`, then
-  `si = (h[2] & 0xc) >> 2` and `if (lsf) { if (mpeg25) tab[si] >> 2 else >> 1 } else tab[si]`. Left: our `si` gets
-  r0 (`and #12,r0`, index in r0), the original keeps it in r3 (`mov #12,r3; and r0,r3`) and moves the table address
-  into r0; `si[tab]`, unsigned `si`, a signed read and a table pointer local do not change it. 0810a400 (frame size)
-  has the same header decode.
-  Draft `src/mme-becker/near/mpega_frame_bitrate.c` (callers name it `mpega_frame_bitrate`; own object at
-  0810a320, the parked 0810a240 splits it from `mpega_parser_util.c`), 21/112 off: `bi = (h[2] & 0xf0) >> 4`
-  before `mpeg25`, `((col + 1) >> 1) + 3`, and si computed in a block-local `s` and copied, which gives the third
-  load the original's form. si's R0 preference comes from the `and #12,r0` alternative; a 12 hidden in an empty
-  `__asm__` with `(signed char)h[2]` drops it, but local-alloc ties si to the byte in r0 (40-42 off); `/ 4`,
-  compound assignments, an asm on si or on `s`, a ternary, `!lsf` first and a pointer local do not help.
-  The 12 in a function-level variable (`int m = 12`, `unsigned`, or set in a `do { } while (0)`) is 21-56 off.
-  Without the block-local `s` (`si = (h[2] & 0xc) >> 2`, `(h[2] >> 2) & 3`, `s = 0xc & h[2]; si = s >> 2`, `si =
-  h[2]` first, `/ 4`) it is 42-44 off; the original's `mov #12,r3; and r0,r3` is andsi3's register alternative
-  with the 12 reloaded into the output, so si must not get r0 while the byte does.
-- mpega_frame_bytes (0810a400, 74/160 off, `src/mme-becker/near/mpega_frame_bytes.c`, own object at 0810a400 like
-  the bitrate draft, `-O2 -fno-function-cse -fno-delayed-branch`): the same header decode with `bi` after
+- mpega_frame_bytes (0810a400, 47/160 off, `src/mme-becker/near/mpega_frame_bytes.c`, own object at 0810a400 like
+  `mpega_frame_bitrate.c`, `-O2 -fno-function-cse -fno-delayed-branch`): the same header decode with `bi` after
   `mpeg25`, then `n = (long long)(K * bitrate) / sr` (`__divdi3_i4`) written in all three arms of `if (col) { if
   (lsf) 72000 else 144000 } else 12000` (cross-jumping merges them at the `mul.l`; one arm with a constant `k`
-  comes out as a store-flag `k = 144000; if (lsf) k = 72000`), `if (h[2] & 2) n++; if (col == 0) n <<= 2;`. Left:
-  the bitrate draft's si problem. The block-local `s` keeps the three sample-rate loads apart (any other si form
-  lets gcse merge them, 144 halfwords), but gcse propagates `s` into two arms and `s` gets r0, so the bitrate
-  takes r3 and lsf/mpeg25 shift from r6/r5 to r7/r6; at the end ours keeps n in r0 and tests the pad bit in r1
-  where the original copies n to r1 and tests in r0. `-fno-gcse` changes the code from the second insn; unsigned
-  si/s, a pointer local, `do { } while (0)`, a shared `static __inline__` rate helper or the bitrate function
-  inlined, and return forms were no closer.
-  A register variable pinned to r3 for si (function-level or the block-local `s`) is computed in r0 and copied
-  (22-42 off on the bitrate draft).
+  comes out as a store-flag `k = 144000; if (lsf) k = 72000`), `if (h[2] & 2) n++; if (col == 0) n <<= 2;`. The
+  header part now matches with `mpega_frame_bitrate`'s si fix (non-volatile r0 occupy after the block-local `s`),
+  a second non-volatile occupy of r2 and `bitrate` pinned to r7. Left: the division tail: the original computes
+  the product in r1 and copies it to r5 and r4, then sr to r7 and r6; ours computes it in r4 and copies sr to r6
+  before the product; then ours tests the pad bit in r1 (`mov #2,r2; and`) where the original copies n to r1 and
+  tests in r0 (`and #2,r0`). Before: unsigned si/s, a pointer local, `do { } while (0)`, a shared
+  `static __inline__` rate helper or the bitrate function inlined, return forms and `-fno-gcse` were no closer.
 - stream_reader_next_buffer (08077fa0, NextBuffer, 190/1312 off, `src/mme-becker/near/stream_reader_next_buffer.c`,
   own TU with `.rodata=081dc0d0`, -O2 `-fno-function-cse`): the MM_DEFAULT_READ and MM_READ_LIST paths with the
   `MmfSetMra*Element` calls; with registers masked it is 0.981 of the original. The `got == 0` exits of both reads
@@ -289,6 +277,9 @@ cobjects. "N/M off" counts differing halfwords of the function's M.
   a block-local `n` copy of the default read, an inline read wrapper, a `short`/`int` status variable for 100,
   separate `e`/`pos`/`len`/`f` per block, `remain`/`cur`/`len` locals, the `f48` load after the `f3c` store and
   a non-incremented last `idx`.
+  An occupy block (empty-asm register variable) searched over every statement and r1-r13: best is any register
+  after the second `pthread_mutex_lock(&ops->m20)` (167, a scheduling barrier, not a register effect); the 5040
+  orders of the entry loads (`got`..`pool`) are 188 at best.
 - wma9_meta_build (08081ee0, 1131/1264 off, `src/mme-becker/near/wma9_meta_build.c`, own TU with
   `.rodata=081dcd20`, -O2 `-fno-function-cse`; "Duration" is `s_081dc930`, the alias table the unlabelled
   `d_082250fc+4`): ASF header through a `wm_cache` and `WMA_ParseAsfHeader`, the TrackCount..Channels and Protected
@@ -298,6 +289,8 @@ cobjects. "N/M off" counts differing halfwords of the function's M.
   (s)[3])` (also `WMAA` and `BOOL`; the plain pool constants `TXT2`, `BINA`, `NUM2..8` are literals). Left: the
   original keeps `meta` spilled at 0x5b4, the literal 4 in r8 and `NUM4` in r13; ours keeps `meta` in r13. A
   `volatile` meta and declaration orders were worse.
+  An occupy block searched over every statement and r1-r13: r12 or r13 at the top of the alias loop is 1009 off
+  but grows the frame by 4.
 - wav_parser_start (08079580, `src/mme-becker/near/wav_parser_start.c`, own TU with `.rodata=081dc474`): stream peek
   (+8), read (+0xc) and size (+0x1c) take and return `int64_t`; the cases go 1, 6/7, 2/0x11, 0x31 with the `%`
   rounding; `len = hdr.size; o->priv->rate = len;`. Left: before the switch the original keeps priv in r3 and copies
@@ -308,6 +301,8 @@ cobjects. "N/M off" counts differing halfwords of the function's M.
   An empty `__asm__` on f or on a priv copy, or f as `(char *)priv + 24`, are 96-108 off.
   `__asm__("" : "+r"(f))` after the assignment (99), f set right before the switch (100), before the `memcpy` and
   passed to it (143) or from its return value (373) are worse.
+  An occupy block searched over the statements up to the switch: any register after `info->f410 = 2;` is 31 off
+  but reorders the stores around it (a barrier); the volatile asm is the problem there, not the register.
 - mpega_parse_id3v1 (0810cd20, 423/704 off, `src/mme-becker/near/mpega_parse_id3v1.c`, `-O2 -fno-function-cse -fno-delayed-branch`):
   "TAG" at 0x081f6da8, size 0x89, Name/Artist/Album/Year/Comment, the track through itoa and the genre through
   `id3_genres` (above 147 `strdup("")` with len 1 and owned 1), fourcc `TXT0` as `FCC("TXT0")` (then cse keeps it
@@ -332,6 +327,7 @@ cobjects. "N/M off" counts differing halfwords of the function's M.
   `__divdi3` address in r12 for three calls (the original's pseudo for it gets no register, so reload loads it at
   each call) and recomputes the sign. A non-addressable `rate` copy for the divisions (block-local, function-level,
   `long long`) grows the frame by 4 (558 off).
+  An occupy block searched over every statement and r1-r13 changes nothing (181 at best).
 - mpega_parser_process (0810f0c0, 709/816 off, `src/mme-becker/near/mpega_parser_process.c`, own TU, -O2; the
   find_header calls go through one register, so no `-fno-function-cse`): the reset under `m18`, the one-time
   `mpega_close_cb(o, 4, &tags->size, 8)`, property pass-through with the type 9 time minus `offset`, then per

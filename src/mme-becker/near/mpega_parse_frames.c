@@ -18,7 +18,7 @@ struct mpega_xing {
 };
 
 extern const char s_duration[] __asm__("s_081f695c");
-int mpega_frame_bitrate(unsigned char *h, int *rate) __asm__("FUN_0810a320");
+int mpega_frame_bitrate(unsigned char *h, int *rate);
 int mpega_find_header(unsigned char *buf, int len, int *offset, unsigned char *ref);
 int mpega_xing_parse(struct mpega_xing *x, unsigned char *h, int len);
 
