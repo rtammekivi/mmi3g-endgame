@@ -402,8 +402,6 @@ noted. Halfword and line counts are the size of the difference.
   r8/r9. Pinning either or both (the pins leave r4 uses), a `void *` parameter, local copies of either, `if (ev != 0)`
   around the body, `default` first, an unsigned switch, a per-case callback and `asm` uses of `c` around the call tried.
   So did a comma form, a flag and wrapper shapes.
-- TTYdev_Start (0815f874, C in out/wip): 15 halfwords of callee-saved register choice (original ret r11, strcpy
-  r12, strlen r13; ours strcpy r11, strlen r12, ret r13); declaration orders and pins don't change it.
 - Sermux_Receive (0815cf18, 612 bytes, C in out/wip): the GSM 07.10 frame state machine; the original spills both
   `len` and `step` to frame slots (frame 200), ours keeps `step` in r13 (frame 196). Buffer sizes, volatile and
   address-taken `step` don't reproduce it.

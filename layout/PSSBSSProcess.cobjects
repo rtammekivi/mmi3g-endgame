@@ -2477,6 +2477,7 @@
 0815f69c src/PSSBSSProcess/sTTYdev_DisconnectService_respDataDecompFunc.c
 0815f6dc src/PSSBSSProcess/TTYdev_DisconnectService.c
 0815f74c src/PSSBSSProcess/sTTYdev_Start_respDataDecompFunc.c
+0815f874 src/PSSBSSProcess/TTYdev_Start.c
 0815f99c src/PSSBSSProcess/sTTYdev_Read_respCallback.c
 0815faa0 src/PSSBSSProcess/TTYdev_Read.c
 0815fb64 src/PSSBSSProcess/sTTYdev_Write_respCallback.c
