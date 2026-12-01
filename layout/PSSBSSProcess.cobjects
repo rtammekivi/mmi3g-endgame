@@ -740,6 +740,7 @@
 080904a0 src/PSSBSSProcess/dsdk_NewList.c
 0809050c src/PSSBSSProcess/dsdk_Create.c
 080905a0 src/PSSBSSProcess/dsdk_Free.c
+080905f0 src/PSSBSSProcess/dsdk_Start.c
 080907b4 src/PSSBSSProcess/dsdk_Abort.c
 08090824 src/PSSBSSProcess/dsdk_Event.c
 080908ac src/PSSBSSProcess/dsdk_Thread.c
@@ -1110,6 +1111,7 @@
 080b5710 src/PSSBSSProcess/DCtrl_GcfMsgMgr_Event_StartupCB.c
 080b5794 src/PSSBSSProcess/DCtrl_GetCompDataPtrByVCardName.c
 080b5818 src/PSSBSSProcess/DCtrl_GetVCardCompDataByAddress.c
+080b589c src/PSSBSSProcess/DCtrl_GcfMsgMgr_Event_ServiceConnectCB.c
 080b59c4 src/PSSBSSProcess/DCtrl_GetCompDataByGapHandle.c
 080b5a2c src/PSSBSSProcess/DCtrl_GcfMsgMgr_Event_ServiceDisconnectCB.c
 080b5b14 src/PSSBSSProcess/sDCtrl_CompareVCardName.c

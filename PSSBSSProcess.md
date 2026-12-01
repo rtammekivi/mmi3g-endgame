@@ -872,11 +872,6 @@ noted. Halfword and line counts are the size of the difference.
   the `sql` argument move; ours puts `add #-8,r15` first and leaves the slot empty. Parameter types, an `rc` temporary
   and cast arguments don't change it. `sql` pinned to r5 (before the tests or at the call) and a `"+r"` on it tried
   (4-11).
-- DCtrl_GcfMsgMgr_Event_ServiceConnectCB (080b589c, C in out/wip/pssl3, 81 halfwords): crossjumping keeps the
-  `hasHandle` error call as the shared one and merges the `notFound` info call with the final error; the original
-  keeps the last check's error (`alreadyOpen`) and a separate tail for the final error. Its ServiceDisconnectCB
-  sibling with the same shape but no info call in the chain matches. Nesting the last two checks either way doesn't
-  fix it.
 - sDA_BssOppWrite_callDataComposeFunc (080bbde8, C in out/wip/pssl3, 57 halfwords): register allocation only; the
   `ret`, first-list and second-list locals rotate through r9/r10/r11 against the original.
 - sDA_Expand_PDIProperty_ParamList (080bc568, C in out/wip/pssl3): the `@(12,r5)` null check loads into r0 and
@@ -1154,12 +1149,6 @@ noted. Halfword and line counts are the size of the difference.
   (ours from `src`, or from `n` with `n = 0; *restLen = n;`, which is what fixes the size). Declaration and assignment
   orders and `data = src` before the test tried. One block from a scripted search of occupy and asm-use blocks at
   every statement gets 14 halfwords (out/wip/pss-low-b).
-- dsdk_Start (080905f0, C in out/wip/pss-mid12, 11 halfwords): all but the success block after
-  `r = StarRec_PAL_ThreadWait(...); if (r != 0 && r != 6)` matches. The original keeps the SemaInit result in r10
-  (`mov r0,r10` in the `bf.s` slot) and stores `d->aborted = 0` from it, then tests the `&&` with `tst r1,r2`; cse
-  gives ours the `and` result (known 0 on that edge) for the store, which keeps the `and`. `d->aborted = e` with
-  `e` the SemaInit result, `long`/unsigned types, store orders, `||`/`&&` heads and empty asm uses of `e` tried.
-  `*(d->name + 17) = 0` (not `d->name[17]`) fixes the scheduling before sml_Init.
 - sml_Reset (080b2b84, C in out/wip/pss-mid13): the layout matches with the `strcmp` tests as `type != 0 &&
   bt_os_strcmp(...) == 0` macros; `ret` has to outrank `s` for r8 (ours 9 refs over 46 insns, 0.59, against `s` 0.81)
   and the original loads the state byte once and zero-extends it at each use. An initialised `ret`, `ret = 1`
