@@ -537,6 +537,14 @@ the old-SDK one (test-dev-nvram, ipc-test).
      occupies a hard register without emitting code: `{ register int k __asm__ ("r9"); __asm__ ("" : "=r" (k));
      __asm__ ("" : : "r" (k)); }`, placed where it conflicts with the pseudos that should avoid that register or
      where it marks the register as used (gracenote_extractdata's `p`, mss_bfs_sync_pass2's `c`).
+     The input-only asm is volatile, a barrier for the -O2 schedulers; where the original moves code across that
+     point, give the use an output on the variable to push away: `{ register int k __asm__ ("r0"); __asm__ (""
+     : "=r" (k)); __asm__ ("" : "+r" (si) : "r" (k)); }` keeps `si` off `r0` (the original's `mov #12,r3; and
+     r0,r3` against ours `and #12,r0`) and leaves the `tst` free to move above it (mpega_frame_bitrate, which
+     also pins the bitrate to r2). Search the position and register by script, one block at a time, and
+     keep the best block before searching for the next.
+     A pinned variable that replaces a reload does not advance reload's round-robin, so the reload registers
+     after it can shift (mediacopier_copy's `one`).
    - A load the original issues after stores that ours moves ahead of them (a callee's argument load after a
      two-word struct copy, a parameter's field load after the parameter's spill store) reads or writes through a
      union with a `char` member: alias set 0 makes the load depend on the stores (Iphone_Dial's `dbg` copy and

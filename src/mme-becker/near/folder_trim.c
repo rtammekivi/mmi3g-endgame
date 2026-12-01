@@ -465,6 +465,7 @@ int folder_trim(struct sync_ctx *c, uint64_t folderid, char *path, int depth)
         pathend = path + strlen(c->mountpath);
         off = 0;
         do {
+            __asm__("");
             args[2].idx = 3;
             args[2].type = 1;
             args[2].len = 8;
