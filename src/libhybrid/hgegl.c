@@ -1110,3 +1110,189 @@ void *hgeglContextCreateNative(HGEGLContext *share, HGEGLContext *first, int api
         ret = r;
     return ret;
 }
+
+void hgeglContextInit(HGEGLContext *c, void *native, int api, short kind)
+{
+    c->native = 0;
+    c->vgContext = 0;
+    c->kind = kind;
+    switch (api) {
+    case EGL_OPENGL_ES_API:
+        c->native = native;
+        break;
+    case EGL_OPENVG_API:
+        c->vgContext = native;
+        break;
+    }
+}
+
+int hgeglConfigMaxSize(EGLConfig config, HGEGLState *s)
+{
+    int max = 0;
+    int w = 2048;
+    int h = 2048;
+    int attrs[29];
+
+    hgeglConfigGet(attrs, config, s);
+    switch (attrs[26]) {
+    case 1:
+    case 2:
+    case 4:
+    case 5:
+        max = h;
+        break;
+    case 3:
+    case 6:
+    case 7:
+        max = h;
+        if (max > w)
+            max = w;
+        break;
+    }
+    return max;
+}
+
+void hgeglConfigGet(int *attrs, EGLConfig config, HGEGLState *s)
+{
+}
+
+static __inline__ int hgeglInRange(int x, int lo, int hi)
+{
+    return (unsigned)(x - lo) <= (unsigned)(hi - lo);
+}
+
+int hgeglConfigValid(EGLConfig config, HGEGLState *s)
+{
+    int attrs[29];
+
+    if (hgeglInRange((int)config, 1, 192)) {
+        hgeglConfigGet(attrs, config, s);
+        if (attrs[7] != 0 || attrs[14] != 0) {
+            if ((attrs[26] & 5) == 0)
+                return 0;
+        }
+        if (attrs[27] != 0) {
+            if ((attrs[26] & 2) == 0)
+                return 0;
+        }
+        if (attrs[15] != 0 && attrs[26] != 0)
+            return 1;
+    }
+    return 0;
+}
+
+int hgeglContextMatches(void *a, HGEGLContext *c, int api, int version)
+{
+    if (a == 0)
+        return c == 0;
+    if (c == 0)
+        return 0;
+    if (!hgeglValidVersion(api, version))
+        return 0;
+    if (api == EGL_OPENGL_ES_API && c->native != 0 && c->vgContext == 0)
+        return version == c->kind;
+    if (api == EGL_OPENVG_API && c->native == 0 && c->vgContext != 0)
+        return 1;
+    return 0;
+}
+
+int hgeglConfigCount(void)
+{
+    return 192;
+}
+
+int hgeglAttribIndex(int attribute)
+{
+    int i = -1;
+
+    switch (attribute) {
+    case 0x3020:
+        i = 0;
+        break;
+    case 0x3021:
+        i = 1;
+        break;
+    case 0x3022:
+        i = 2;
+        break;
+    case 0x3023:
+        i = 3;
+        break;
+    case 0x3024:
+        i = 4;
+        break;
+    case 0x3027:
+        i = 5;
+        break;
+    case 0x3028:
+        i = 6;
+        break;
+    case 0x3025:
+        i = 7;
+        break;
+    case 0x3029:
+        i = 8;
+        break;
+    case 0x302d:
+        i = 9;
+        break;
+    case 0x302f:
+        i = 10;
+        break;
+    case 0x302e:
+        i = 11;
+        break;
+    case 0x3032:
+        i = 12;
+        break;
+    case 0x3031:
+        i = 13;
+        break;
+    case 0x3026:
+        i = 14;
+        break;
+    case 0x3033:
+        i = 15;
+        break;
+    case 0x3034:
+        i = 16;
+        break;
+    case 0x3037:
+        i = 17;
+        break;
+    case 0x3036:
+        i = 18;
+        break;
+    case 0x3035:
+        i = 19;
+        break;
+    case 0x3039:
+        i = 20;
+        break;
+    case 0x303a:
+        i = 21;
+        break;
+    case 0x303c:
+        i = 23;
+        break;
+    case 0x303b:
+        i = 22;
+        break;
+    case 0x303d:
+        i = 24;
+        break;
+    case 0x303f:
+        i = 25;
+        break;
+    case 0x3040:
+        i = 26;
+        break;
+    case 0x303e:
+        i = 27;
+        break;
+    case 0x3042:
+        i = 28;
+        break;
+    }
+    return i;
+}

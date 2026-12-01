@@ -129,6 +129,8 @@ generated from the firmware file.
   the end, after the unlock, is a guarded block `if (d != 0 && d->lock != 0) { ... } return 0;`. A result moved
   through `fr1` (`lds`/`fsts`) is a pointer assigned in both arms of an `if`/`else`, one of them `0`. Two
   equality tests or-ed with `movt` are inline `a == b` helpers; written out GCC folds them to a range check.
+  A range test branched on with `cmp/hs` and `bf` into the body is the `hgeglInRange` inline. Many functions
+  start at `2 mod 4`; a C object may only end on a 4-aligned one, or the next unit moves.
 - The OpenVG API from `0x295a8` (`vgpathquery.c`, `vgpaintapi.c`) and the colour and pixel format helpers
   (`vgformat.c`, `0x2a150`-`0x2a6ec`, ending in zero fill) use `vgi.h`: the context (`0x247a0`), the API lock
   (`0x24688`/`0x24714`), the error setter and the handle checks. Pixel formats are bitfield descriptors in an asm
@@ -219,6 +221,10 @@ generated from the firmware file.
 - `hgeglContextCreateNative` (`0x23170`, 88 of 122): the original reads the stacked `version` at each test and
   sets the result to `0` before the switch; ours loads `version` once ahead of it. `switch` and `if`/`else` both
   hoist it.
+- `hgeglConfigMaxSize` (`0x232a8`, 6 of 58): the original keeps the result in `r9` and the `2048` bound in `r8`,
+  ours the other way round; declaration order and the clamp's operand order don't swap them, one bound variable or
+  a clamp inline fold the clamp away. `hgeglConfigGet` (`0x2331c`) decodes the config number into four table
+  indices and was parked at first sight; its park entry carries `__movstr_i4_odd@GOT` by hand.
 - `vgiColorPack` (`0x2a6ec`, 11 of 182): the original keeps `c` in `r9` and `f` in `r8`, ours the other way round;
   locals at function or block scope, a copied `c`, a luminance inline and a quantize macro don't swap them.
 - `vgiStateRelease` (`0x2a8ac`, 65 of 104): the original copies the read surface into `r3` and decrements through a

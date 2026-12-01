@@ -115,7 +115,7 @@ struct HGEGLContext {
     int unk1c;
     EGLContext handle;
     HGEGLRef ref;
-    short kind;
+    unsigned short kind;
 };
 
 struct HGEGLDisplay {
@@ -201,13 +201,16 @@ extern int hgeglSurfacePost(HGEGLSurface *sf, int swap, HGEGLThread *t) __asm__(
 extern void hgeglSurfaceResolve(HGEGLSurface *sf) __asm__("FUN_00025088");
 extern void hgeglStateInit(HGEGLState *s) __asm__("FUN_000251c2");
 extern HGEGLDisplay *hgeglGetDisplay(EGLDisplay dpy, HGEGLState *s) __asm__("FUN_000228e0");
+extern void hgeglContextInit(HGEGLContext *c, void *native, int api, short kind) __asm__("FUN_00023274");
 extern void *hgeglContextCreateNative(HGEGLContext *share, HGEGLContext *first, int api, HGEGLState *s,
     int version) __asm__("FUN_00023170");
 extern int hgeglConfigMaxSize(EGLConfig config, HGEGLState *s) __asm__("FUN_000232a8");
 extern void hgeglConfigGet(int *attrs, EGLConfig config, HGEGLState *s) __asm__("FUN_0002331c");
 extern int hgeglConfigValid(EGLConfig config, HGEGLState *s) __asm__("FUN_00023500");
+extern int hgeglContextMatches(void *a, HGEGLContext *c, int api, int version) __asm__("FUN_00023580");
 extern int hgeglConfigCount(void) __asm__("FUN_00023610");
 extern int hgeglAttribIndex(int attribute) __asm__("FUN_00023620");
+extern int hgeglIsBoolean(unsigned v) __asm__("FUN_00023714");
 extern int hgeglDisplayInit(HGEGLDisplay *d) __asm__("FUN_00022d5c");
 
 extern int vgiMutexInit(void *m) __asm__("FUN_00024f58");
