@@ -4635,6 +4635,13 @@ and its choices say what the source was.
   pad stored under a nonzero call site where ours has 0, held some members in a nested struct: its own implicit
   destructor adds the region. Group the members by the offset the original spills (`nv_fsr_dtor.cc`: the leading
   `long long` and two vectors). A vtable whose second vptr lands further in has more virtuals than declared.
+- The SjLj exception pointer is a pseudo made at the first exception-spec handler or cleanup end, and spilled
+  pseudos get frame slots in pseudo order, so where its landing-pad spill sits shows how early it was made. An
+  interface base constructed inline in a constructor or a `new` gets an implicit `throw()` constructor whose
+  `__cxa_call_unexpected` handler makes it at once (`-dr` dump): when the original spills it last, the interfaces
+  belonged to an out-of-line base (`nv_spu_dec_ctor.cc`: `CMedia : CNvThread, If1, If2`, not
+  `gs_Spu : CMedia, If1, If2`); a base without a declared destructor also inlines its implicit one into the landing
+  pad.
 - In SjLj code, a temporary destroyed once before an error test (`if (ret < 0) return ret;`) had its own block
   around the call; declared in the enclosing scope it is destroyed on both paths. Two zero registers stored to
   adjacent words are one `long long` member. An error return reached through a new `bra` trampoline where the

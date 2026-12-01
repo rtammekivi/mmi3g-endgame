@@ -1138,7 +1138,9 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   in r0 and reloads `this` for the stream-PID stores, ours uses r2 and one reload; an inline helper for the stores and
   occupy blocks for r1-r14 don't move it) and `park/nv_ts_parser_set_program.cc` (`SetProgram(int)`, slot 5,
   `FUN_081a8040`, ~300 lines: same body behind a program-number search; the original's frame is 4 bytes smaller and
-  spills the landing pads' exception pointer to the lowest slot, ours to a high one, so every slot shifts). The
+  spills the landing pads' exception pointer to the lowest slot, ours to a high one, so every slot shifts; ours
+  creates that pseudo at the first `new`, in the filter base's implicit `throw()` constructor, the original before
+  the release loop). The
   trailing `m_xe4 = 0` in `Start` keeps the third filter's new-expression cleanup flag a real slot; `SetProgram` has
   none and the flag folds.
   `CNvTransportParser` ctors and section handlers (0x81a5a80..0x81af060, 300-1500 lines, SjLj) are left in asm; the

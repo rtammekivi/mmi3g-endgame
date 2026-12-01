@@ -1255,6 +1255,7 @@
 08192080 src/io-media-nvidia/nvdec2_close.cc
 081921c0 src/io-media-nvidia/nvdec_base2_ops.cc
 081924e0 src/io-media-nvidia/nvdec_base2_tcf.cc
+081925c0 src/io-media-nvidia/nv_spu_dec_ctor.cc .gcc_except_table=0837cfd0
 08192c00 src/io-media-nvidia/nv_spu_dec_dtor.cc .gcc_except_table=0837cfe0
 081930a0 src/io-media-nvidia/nv_spu_ops.cc
 08193160 src/io-media-nvidia/nv_spu_scope_open.cc .gcc_except_table=0837cff8
