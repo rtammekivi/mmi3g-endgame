@@ -114,6 +114,11 @@ generated from the firmware file.
 - `hgjobject.c` (`0x1d904`-`0x1dc5c`, `.rodata` `0x48ab0`-`0x48ac8`) is the native object base (`ctx`, destroy
   callback) and the reference commands it queues: a failed append cancels the opposite command still pending with
   `hgReplaceCmds`, each function with its own `{ 4, 0, 0 }`.
+- `hgjstring.c` (`0x1dc5c`-`0x1e774`) is the string transcoder (Latin-1, UTF-8, modified UTF-8, CESU-8, UTF-16,
+  UTF-32) behind `hgjStringDecode`. Range checks are an inline `c - lo <= hi - lo` (`sub` of two pool constants: the
+  difference is folded only in RTL, where the register is cheaper); a test whose value is branched on with `cmp/hs`
+  and `bf` is such an inline, not a written comparison. The decode loops are `for (;;)` with a declaration and the
+  `break` first, so they are not rotated.
 
 ## Parked
 

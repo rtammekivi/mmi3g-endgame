@@ -2599,7 +2599,7 @@ JNIEXPORT jint JNICALL Java_fi_hybrid_hwg_TextElement_getWidth(JNIEnv *env, jcla
 
 
 extern void hgjFree(void *ctx, void *p) __asm__("hgFree");
-extern void *hgjStringDecode(int enc, int arg, const char *s, const char *e, int len, void *ctx) __asm__("FUN_0001e680");
+extern void *hgjStringDecode(int enc, int arg, const char *s, const char *e, int len, void *ctx);
 
 int hgjArrayLength(HGJArray *a)
 {

@@ -46,8 +46,7 @@ extern void hgMemTempFree(void *m, void *p);
 extern int hgMemSetFailPattern(void *m, jint *v, int n);
 extern void hgMemPush(void *m, HGJMemFrame *f);
 extern void hgMemPop(void *m, HGJMemFrame *f);
-extern char *hgjStringDecode(int enc, int arg, const char *s, const char *e, const char **end, void *ctx)
-    __asm__("FUN_0001e680");
+extern char *hgjStringDecode(int enc, int arg, const char *s, const char *e, const char **end, void *ctx);
 extern void *hgNullMutexCreate(void);
 extern void hgNullMutexDestroy(void *m);
 extern void hgNullMutexLock(void *m);
