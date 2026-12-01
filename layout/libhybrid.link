@@ -219,6 +219,8 @@ object vgcontext .text 0002a6ec 0002af58
 object vgapicontext .text 0002b424 0002bda0
 object vgbackend .text 0002bda0 0002c720
 object vgimage .text 0002c720 0002cb60
+object vgmath .text 0002d034 0002d1f8
+object vgfixed .text 0002d610 0002d64c
 object @libimg .text 00046bbc 00046bbc
 textalign 2
 gotwalk single

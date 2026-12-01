@@ -211,7 +211,7 @@ extern void vgiSetStrokePaint(VGIContext *ctx, VGPaint paint) __asm__("FUN_0002b
 extern VGIPaint *vgiPaintObject(VGPaint paint) __asm__("FUN_0002fcb8");
 extern void vgiPaintChanged(VGIContext *ctx, VGIPaint *p) __asm__("FUN_0002bb10");
 extern void vgiColorSet(unsigned short *c, unsigned rgba, const VGIFormat *f) __asm__("FUN_0002a500");
-extern float vgiByteToFloat(unsigned b) __asm__("FUN_0002d100");
+extern float vgiByteToFloat(unsigned char b) __asm__("FUN_0002d100");
 extern void vgiPaintUsed(VGIContext *ctx, VGIPaint *p) __asm__("FUN_0002b9f8");
 extern unsigned vgiColorPack(const unsigned short *c, const VGIFormat *f) __asm__("FUN_0002a6ec");
 extern int vgiFtoi(int bits) __asm__("FUN_00042490");

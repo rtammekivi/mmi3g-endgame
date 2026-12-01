@@ -120,6 +120,10 @@ generated from the firmware file.
 - `vgimage.c` (`0x2c720`-`0x2cb60`) is the image object: mip levels, parent and child links, creation over caller
   memory and the pixel readers and writers (`switch` on the bits-per-pixel log2, `0`-`2` packed in bytes). The
   pixel address is computed in the parameters (`x = (x << order) + xoff; base += stride * y + (x >> 3)`).
+- `vgmath.c` (`0x2d034`-`0x2d1f8`) is the gamma conversions over four `unsigned short` tables in `.rodata` and the
+  engine's own byte-to-float and float-to-fixed conversions (the former is `hgByteToUnit` again, with its
+  `return 0.0f` after the computation). `vgfixed.c` (`0x2d610`-`0x2d64c`) is the smaller of two mantissa-exponent
+  pairs, passed and returned by value in registers (an 8-byte struct is `DImode` on SH).
 
 ## Parked
 
