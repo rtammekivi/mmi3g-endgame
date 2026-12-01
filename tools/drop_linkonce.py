@@ -21,6 +21,8 @@ def main():
             rename = (lo.group(1), keep[lo.group(1)]) if lo and keep.get(lo.group(1)) else None
             if drop:
                 continue
+            if rename:
+                line = line.replace(m.group(1), m.group(1)[:-len(rename[0])] + rename[1], 1)
         if drop and not re.match(r"\s*\.(weak|local|comm|lcomm)\s", line):
             continue
         if rename and not m:

@@ -411,10 +411,11 @@ int io_read(resmgr_context_t *context, io_read_t *msg, s_PrjSpecOcb *ocb)
     else
         MsgReply(context->rcvid, 0, NULL, 0);
     ocb->hdr.offset += nbytes;
-    state0 = ocb->size - ocb->hdr.offset;
+    register int size __asm__ ("r2") = ocb->size;
+    register int left __asm__ ("r3") = size - ocb->hdr.offset;
     if (msg->i.nbytes > 0)
         ocb->hdr.attr->attr.flags |= IOFUNC_ATTR_ATIME;
-    if ((state0 <= 0) & (binary == true) && ocb->buffer != NULL) {
+    if ((left <= 0) & (binary == true) && ocb->buffer != NULL) {
         {
             free(ocb->buffer);
             ocb->buffer = NULL;

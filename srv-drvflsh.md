@@ -79,21 +79,6 @@ procedure is in `WHOLE-BINARY.md`.
 
 Bodies spliced from `layout/srv-drvflsh.park`:
 
-- `CHBMediaDriveSpecificImplBase::checkFileCRCAndCalcDriveCRC` (0x0805fbf8): 21 halfwords differ, all in the page
-  switch. The `const` parameters (stack arguments copied to frame slots), the CRC header's null-checked `calcCRC` with
-  its by-value `unsigned char` overload (the per-call byte temporaries) and the `unsigned int value` give the rest.
-  The firmware increments `pageIndex` and the page pointer (a loop giv, slot 0x90) first, then zeroes `pageEnd` and
-  `pageCRC` from `r3` and compares the `r1` still holding `pageIndex`; with that statement order ours takes `r1` for
-  the zero and reloads `pageIndex` (4 bytes more), and zeroing first (the source now) is the 21. Tried every order of
-  the three statements with `++`/`+= 1`, `<`, `>` and `<= count - 1` tests, a `next` local, and five header forms.
-  `__builtin_expect` on each condition and each `&&` operand, the three locals in anonymous unions, and an explicit
-  page pointer stepped with `pageIndex` (190 to 214) change nothing or more. All these locals live in frame slots,
-  so the registers are reload's: with the increment-first order, `pageIndex++` takes r1, the giv's address and
-  value r2/r3, and the zero for `pageEnd`/`pageCRC` comes next in reload's round-robin over the spill registers
-  r0-r3 (`allocate_reload_reg` starts after `last_spill_reg`), which skips r0 (the `+64` base) and gives r1, so the
-  compare reloads `pageIndex`. The original's r3 means the round-robin stood one register earlier, i.e. one
-  reload allocation more or less between the giv store and the zero; the reload numbering of the giv insn
-  (address before value) is fixed by `find_reloads`.
 - `CFlashIt::pickOptsAndFlash` (0x0804d6fc): 1256 bytes, 514 halfwords, register allocation: the firmware keeps the
   device name in `r14` and the `-d` flag in `r13`, spills the address, size, file name, file handle and verbose flag
   to frame slots (0x184-byte frame) and rematerializes the `0` for each `length = 0`; ours keeps `0` and the size in
@@ -119,16 +104,10 @@ Bodies spliced from `layout/srv-drvflsh.park`:
   and `while (retry)` do not change that. `updateWithNewMechanism` (`mUpdateResult` before `ret`, `const pageSize`,
   5164 bytes) first differs at `command = 0; option = 0;`: ours takes the zero from `ret`'s slot, the firmware
   loads `#0`; moving them up, `option = command`, a chained assignment, one declarator list, `'\0'`, declaring
-  `option` first, swapping `mUpdateProgress`/`ret` or `ret = mUpdateResult` and dropping `opened` do not change it.
+  `option` first, swapping `mUpdateProgress`/`ret` or `ret = mUpdateResult` and dropping `opened` do not change it. `register unsigned char z __asm__ ("r7") = 0;` for both
+  initializers gives the firmware's `mov #0,r7` and the `&option` argument from r1 (5156 bytes), but the next
+  reload (`mov.l @(r0,r15),r0` for the firmware's `r2`, at the first `fileName` test) and about 200 later hunks
+  still differ.
 - `CHBMediaDrivePanaYGFD63790`: the same three as `PanaYGFD13290` with the same differences, from
   `updateWithOldMechanism` (0x08059a2c) to `getMechanicalStatus` (0x0805c394); its source is
   `PanaYGFD13290`'s but for the temperature functions and the one id string.
-- `io_read` (0x08060e10): 1008 bytes, 10 halfwords differ. The firmware computes the second `size - offset` in
-  `r3`, reloads `msg` into `r6` and `binary` into `r0`; ours gets `r12`/`r3`/`r6` with `state0` reused for it, and
-  `r2` with a variable of its own (46 halfwords). Tried every declaration position, reusing `nleft`, `nbytes`,
-  `status`, `device` and the loader `state`, the ternary and if/else `min` forms, `-=`, `< 1` and a `bool`, the
-  `ATIME` test first, the difference inline in the test, nested `if`s and the state locals in the case 6 block.
-  A second difference sits in case 6: the original computes `(unsigned char)(state0 >> 16)` in r0 (`swap.w r12,r0;
-  exts.w r0,r0; extu.b r0,r6`), ours in r6, where local-alloc ties the shift temporary to the argument;
-  `(state0 >> 16) & 0xff`, `(short)` and `(int)`/`(unsigned)` casts on it, `/ 0x10000` and `(state0 & 0xff0000) >>
-  16` keep r6 or get worse.

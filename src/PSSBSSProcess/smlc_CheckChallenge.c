@@ -1,16 +1,6 @@
 /* asmtree-cflags: -gcc=3.4 -Os -fno-gcse */
 #include "smlc.h"
 
-struct smlc_chal {
-    char *type;
-    char pad04[0x0c - 0x04];
-    char *buf;
-    char *out;
-    unsigned short outlen;
-    char *nonce;
-    unsigned short noncelen;
-};
-
 extern const char smlc_authMac[] __asm__("s_082e3a98");
 
 unsigned char bt_os_strcmp(const char *a, const char *b) __asm__("FUN_081d5c94");

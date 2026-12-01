@@ -1,4 +1,6 @@
 #include <alloca.h>
+#include <fcntl.h>
+#include <unistd.h>
 #include "explore.h"
 
 extern const char str_no_mountpath[] __asm__("s_082080c8");
@@ -182,4 +184,85 @@ int explore_set_pos(void *db, void *ctp, struct explore_msg *msg)
         MME_VLOG(3, 5, "explore_set_pos", 762, 4, "Cleared metadata types for media store %llu.", s->msid);
     }
     return rc;
+}
+
+int explore_get(void *db, void *ctp, struct explore_msg *msg, void **reply, unsigned replysize)
+{
+    struct explore_session *s;
+    char *buf;
+    unsigned size;
+    int n;
+    char *p;
+    char *np;
+    unsigned len;
+    unsigned need;
+    int fd;
+    unsigned off;
+    struct md_hdr *hdr;
+
+    s = explore_session_find(msg->session);
+    if (s == NULL) {
+        MME_LOG(2, "explore_get", 796, 0, "Media store explorer with session ID of %p not found.", msg->session);
+        return -1;
+    }
+    buf = s->reply;
+    size = s->replysize;
+    if (size > replysize)
+        size = replysize;
+    size -= 4;
+    n = s->msx->get(db, s->hdl, buf, buf + 4, size);
+    if (n == -1) {
+        if (errno == 0)
+            errno = ENODATA;
+        if (errno != ENODATA)
+            MME_LOG(2, "explore_get", 822, 0, "msx plug-in \"%s\" reported error getting items for session on media store %llu: %s (%d).", s->msx->name, s->msid, strerror(errno), errno);
+        return -1;
+    }
+    if (s->metadata != NULL && s->metadata[0] != '\0') {
+        p = s->path + strlen(s->path);
+        len = strlen(s->path);
+        do { do { need = len + strlen(buf + 4) + 1; } while (0); } while (0);
+        if (need > s->pathsize) {
+            np = realloc(s->path, (need + 255) & ~255);
+            if (np == NULL) {
+                MME_LOG(2, "explore_get", 865, 0, "Unable to build full filename; no memory.");
+                goto out;
+            }
+            s->path = np;
+            s->pathsize = (need + 255) & ~255;
+        }
+        strcpy(p, buf + 4);
+        fd = open64(s->path, O_RDONLY);
+        if (fd == -1) {
+            MME_LOG(2, "explore_get", 879, 0, "Unable to get metadata from \"%s\": %s (%d).", s->path, strerror(errno), errno);
+            *p = '\0';
+            goto out;
+        }
+        *p = '\0';
+        s->md.len = 0;
+        metadata_parse(&s->md, &fd, s->metadata);
+        close(fd);
+        if (s->md.data == NULL) {
+            errno = ENOMEM;
+            MME_VLOG(0, 3, "explore_get", 910, 1, "No metadata retrieved for \"%s\".", buf + 4);
+            goto out;
+        }
+        off = (n + 3) & ~3;
+        if (s->md.len + (12 + off) > size) {
+            errno = ENOMEM;
+            MME_VLOG(0, 3, "explore_get", 923, 1, "Insufficient reply space for metadata for \"%s\".", buf + 4);
+            goto out;
+        }
+        hdr = (struct md_hdr *)(buf + 4 + off);
+        hdr->data = hdr + 1;
+        memcpy(hdr + 1, s->md.data, s->md.len);
+        hdr->len = hdr->size = s->md.len;
+        n = off + 12 + hdr->len;
+        MME_VLOG(3, 5, "explore_get", 951, 4, "Found metadata for \"%s\".", buf + 4);
+        *(int *)buf |= 2;
+    }
+out:
+    __asm__("" : : "r"(size));
+    *reply = buf;
+    return n + 4;
 }

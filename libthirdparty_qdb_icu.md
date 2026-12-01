@@ -21,21 +21,19 @@
 
 ## Parked functions
 
-- `unicode_compare` (`0x1140..0x1444`, exact size `0x304` in C): in the `cfg->collator == 0` fallback branch, GCC
-  3.4.4's CSE records `cfg->collator == 0` across the two `len > 255` skip-blocks and substitutes `(subreg:QI reg)`
-  for `0` in `p1[len1] = 0`, spilling `r1` to `@(36,r14)` and growing the frame from `-36` to `-40` (and likewise
-  reuses `alloc2 == 0` at `@(32,r14)` for the `ulen1 = ulen2 = err1 = err2 = 0` stores in the ICU branch). In C mode,
-  `(MAX(len, ulen) + 1) * 2` also folds to `add r4,r4; add #2,r4` instead of C++ `new UChar[...]`'s `add #1,r4;
-  add r4,r4`. Ruled out: inverting `if (cfg->collator != 0)`, `-fno-cse-follow-jumps` (breaks `convert_to_utf8` and
-  drops `r5` reuse at `cmp/gt r10,r5`), `-fno-cse-skip-blocks` (reloads `255` twice), single return, `len >= 256`,
-  `p1[len1] = 0` before second `memcpy`, `alloc = 1` before `_Znaj`, inline `has_col`/`new_u`/`MAX`, the i686-hosted 3.4.4,
-  C++ mode (`-x c++ -fno-exceptions -fno-rtti`, which still spills `r1` to `@(36,r14)` and adds `extu.b`; with
-  `$GCC_3_4_4_SJLJ`'s 4-byte `bool` the spill stays). The substitution is CSE's fall-through equivalence, which it
-  records without jump following: `-fno-cse-follow-jumps` for `collation.c` alone (`convert.c` is its own unit, or
-  spliced with `ccsplice.py`) only gives fresh zeros in the ICU branch. With the test inverted (`!= 0`, ICU block
-  first) plus `-fno-cse-follow-jumps` the frame is `-36` and the fallback block allocates as the original, except
-  that its zero is a fresh `r3` after the second `memcpy` instead of `mov #0,r10` reusing 255's register; adding
-  `-fno-cse-skip-blocks` reloads 255.
+- `unicode_compare` (`0x1140..0x1444`): 13 instructions off in C, built with `-fno-cse-follow-jumps` for
+  `collation.c` (`convert.c` is its own unit). Matched: the fallback block's `p1[len1] = 0` zero as `register int z
+  __asm__ ("r10") = 0` (cse otherwise stores the `cfg->collator == 0` register and spills it), the ICU branch's
+  fresh zeros from the flag, and `new UChar[n + 1]`'s `add #1,r4; add r4,r4` as `({ int n = MAX(...) + 1; __asm__
+  ("" : "+r" (n)); _Znaj(n * 2); })` (C folds `(n + 1) * 2` to `n * 2 + 2`). Left: the original's `err = 0` before
+  the collator call is `movt r1` in the delay slot of the `U_FAILURE(err2)` branch (cse's jump-following
+  equivalence, which the flag turns off), and the alloc flags' reloads take `r4`/`r1` where ours take `r7`/`r5`.
+  With jump following on, cse stores the ICU branch's four zeros from the spilled `alloc2` slot instead. Ruled out
+  besides: a pinned `r5` zero for those stores (merges with the call's `0` argument, also with a hiding asm after
+  the stores, which is deleted as dead), an `"+r"` asm on `alloc2` (at entry it moves the prologue store; in the
+  branch cse picks `alloc1`), `err = U_FAILURE(err2)` (recomputes the test), a flag variable set in the condition
+  (`movt`/`tst`), inverting `if (cfg->collator != 0)`, single return, `len >= 256`, inline helpers, C++ mode, the
+  i686-hosted 3.4.4, `-fno-cse-skip-blocks`.
 - `unicode_setup` (`0x1444..0x19c4`, `0x580` bytes): prologue, `data`/`nbytes` checks, VLA `buf[nbytes]`, `getsubopt`
   jump table, `Locale` ctor/dtor, `init_icu` mutex inline asm, `Collator::createInstance`, and all error `slogf` cold
   blocks match with `static inline int U_FAILURE(UErrorCode)` and `static inline void del_arr(void *)`. Remaining

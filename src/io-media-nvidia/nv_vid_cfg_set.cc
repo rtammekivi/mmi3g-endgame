@@ -48,6 +48,52 @@ struct gj_If2 {
     virtual void set(int v);
 };
 
+struct gj_Ctl {
+    virtual void f0();
+    virtual void f1();
+    virtual gj_Ctl *get();
+    virtual gj_Ctl *ctl();
+    virtual void set(int v);
+    virtual void f5();
+    virtual char *notifier();
+    virtual void f7();
+    virtual void f8();
+    virtual void f9();
+    virtual void f10();
+    virtual void f11();
+    virtual void f12();
+    virtual void f13();
+    virtual void f14();
+    virtual void f15();
+    virtual void f16();
+    virtual void f17();
+    virtual void f18();
+    virtual void f19();
+    virtual void f20();
+    virtual void f21();
+    virtual void f22();
+    virtual void f23();
+    virtual void f24();
+    virtual void f25();
+    virtual void f26();
+    virtual void f27();
+    virtual void f28();
+    virtual void f29();
+    virtual void f30();
+    virtual void f31();
+    virtual void f32();
+    virtual void f33();
+    virtual void f34();
+    virtual void f35();
+    virtual void f36();
+    virtual void f37();
+    virtual void f38();
+    virtual void f39();
+    virtual void f40();
+    virtual int mode(int v);
+};
+
+void gj_ctx_notify(char *p, int n, int flag) __asm__("FUN_082043a0");
 int gj_valid_d(gj_Cfg *p, int v) __asm__("FUN_08206060");
 int gj_valid_e(gj_Cfg *p, int v) __asm__("FUN_08206080");
 void gj_sub_set(gj_Sub *s, int v) __asm__("FUN_08260ec0");
@@ -167,4 +213,19 @@ int gj_cfg_state(gj_Cfg *p) __asm__("FUN_08205e00");
 int gj_cfg_state(gj_Cfg *p)
 {
     return p->state;
+}
+
+void gj_cfg_set_state(gj_Cfg *p, int s) __asm__("FUN_08205e20");
+void gj_cfg_set_state(gj_Cfg *p, int s)
+{
+    gj_Ctl *c = (gj_Ctl *)p;
+    c->get()->ctl()->mode(s);
+    if (p->state == s)
+        return;
+    c->get()->get()->set(s);
+    if (s == 1)
+        gj_ctx_notify(c->get()->notifier(), 0, 0);
+    else if (p->state == 1)
+        gj_ctx_notify(c->get()->notifier(), 1, 0);
+    p->state = s;
 }

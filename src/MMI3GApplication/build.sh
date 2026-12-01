@@ -186,6 +186,7 @@ while read -r addr src rest; do
     for f in $flags; do
         case $f in
             -gcc=2.95) cc=$GCC_2_95_3/gcc ;;
+            -gcc=nto2.95) cc=$GCC_2_95_3_QNX_NTO/gcc ;;
             -gcc=3.3) cc=$GCC_3_3_5/gcc ;;
             -gcc=3.4) cc=$GCC_3_4_4/gcc ;;
             -nopad) asflags=(--no-pad-sections) ;;

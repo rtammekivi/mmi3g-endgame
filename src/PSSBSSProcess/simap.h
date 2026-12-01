@@ -43,7 +43,8 @@ struct simap_ev {
     unsigned char reason;
     struct simap *p;
     int link;
-    char pad[20];
+    char status;
+    char pad[19];
 };
 
 extern struct simap simap_tbl[1] __asm__("d_083d30bc");

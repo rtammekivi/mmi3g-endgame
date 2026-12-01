@@ -78,7 +78,7 @@ int MmfGetMraBufferElement(struct mmf_mra *mra, unsigned index, struct mmf_buffe
 int MmfGetMraElementType(struct mmf_mra *mra, unsigned index, int *type);
 void mpega_close_cb(struct mpp_obj *o, int event, void *data, int len);
 int mpega_find_header(unsigned char *buf, int len, unsigned *offset, unsigned char *ref);
-int mpega_frame_bytes(unsigned char *h) __asm__("FUN_0810a400");
+int mpega_frame_bytes(unsigned char *h);
 
 int mpega_parser_process(struct mpp_ipad *p, struct mmf_mra **out)
 {
@@ -87,21 +87,29 @@ int mpega_parser_process(struct mpp_ipad *p, struct mmf_mra **out)
     struct mmf_mra *mra;
     char *value;
     int type;
-    struct mmf_buffer *buf = NULL;
-    char *data = NULL;
-    int len = 0;
-    unsigned framelen = 0;
+    struct mmf_buffer *buf;
+    char *data;
+    int len;
+    unsigned framelen;
     int stop;
-    unsigned sz = 0;
+    unsigned sz;
     struct mpp_obj *o;
     struct mpp_pad *pad2;
-    int k = 0;
-    unsigned i = 0;
-    int cut = -1;
+    int k;
+    unsigned i;
+    int cut;
     int rc;
     unsigned n;
     long long t;
 
+    buf = NULL;
+    data = NULL;
+    k = 0;
+    sz = 0;
+    i = 0;
+    len = 0;
+    framelen = 0;
+    cut = -1;
     o = p->filter;
     pad2 = o->pad2;
     pthread_mutex_lock(&o->priv->m18);

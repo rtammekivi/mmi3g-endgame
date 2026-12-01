@@ -2,7 +2,7 @@
 #define OBAPP_H
 
 struct obapp_h {
-    unsigned char f0[4];
+    void (*event)(unsigned char *ev);
     unsigned char idx;
     unsigned char f5[3];
     void (*cb)(unsigned char *ev);
@@ -13,7 +13,12 @@ struct obapp_h {
 };
 
 struct obapp_ent1 {
-    unsigned char f0[0x14a];
+    unsigned char f0[8];
+    void *ops;
+    int fc;
+    void *buf;
+    unsigned short bufsz;
+    unsigned char f16[0x14a - 0x16];
     signed char f14a;
     unsigned char f14b[0x158 - 0x14b];
     unsigned char sreg[0x29c - 0x158];
@@ -24,7 +29,8 @@ struct obapp_ent1 {
     unsigned int f2a4;
     unsigned char f2a8[0x3bc - 0x2a8];
     int conn;
-    unsigned char f3c0[0x620 - 0x3c0];
+    unsigned char f3c0[0x61c - 0x3c0];
+    int pending;
     unsigned char f620;
     unsigned char id;
     unsigned char used;
@@ -32,13 +38,25 @@ struct obapp_ent1 {
     void *target;
     unsigned char f628[0x678 - 0x628];
     struct obapp_h *h[7];
-    unsigned char f694[0x6b8 - 0x694];
+    struct obapp_hdr {
+        unsigned char id;
+        char pad1[3];
+        void *data;
+        unsigned short len;
+        char pada[2];
+    } hdr[3];
 };
 
 struct obsrv;
+struct obsrv_ops;
 
 struct obapp_ent2 {
-    unsigned char f0[0x20c];
+    unsigned char f0[8];
+    struct obsrv_ops *ops;
+    int fc;
+    void *buf;
+    unsigned short bufsz;
+    unsigned char f16[0x20c - 0x16];
     int f20c;
     unsigned char f210[0x27c - 0x210];
     struct obapp_srvst {
@@ -58,7 +76,7 @@ struct obapp_ent2 {
     unsigned char f528[0x63d - 0x528];
     unsigned char f63d[0x650 - 0x63d];
     struct obsrv *h[7];
-    unsigned char f66c[0x690 - 0x66c];
+    struct obapp_hdr hdr[3];
 };
 
 extern struct obapp_pool1 {

@@ -1,6 +1,6 @@
 struct a2dp_stream {
     void **owner;
-    int pad;
+    int id;
     int active;
     void *io;
     int pad1;
@@ -9,9 +9,12 @@ struct a2dp_stream {
 
 struct a2dp {
     void *owner;
-    int pad[2];
+    void *config;
+    void **dispatcher;
     int stream_count;
-    int pad1[3];
+    int max_sinks;
+    int max_sources;
+    int pad1;
     struct a2dp_stream *streams;
     struct a2dp_stream *instance;
 };

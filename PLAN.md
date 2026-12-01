@@ -24,9 +24,8 @@ source. Links with ld 2.16.1. Harman's code is GCC 3.4.4 `-Os -fdelayed-branch -
 ## mme-becker
 
 Fully from source except proprietary code with no source, which stays asm: Gracenote (`gn*`, `_dbi_*`, `uXML*`,
-`db_*`), the WMA parser (`prv*`) and the DVD-IFO metadata library (`dvdMetaData*`, `dvdA*`). Left to convert: QNX MME
-(`mme_*`, `mmpl_*`, `mss_*`, `plss_*`, `trk_*`, the media library, sync and playback logic), the qdb client and AOI.
-Links with ld 2.15 `-E`. MME code is QNX GCC 2.95 `-O1 -fno-function-cse -fno-delayed-branch`; each cobjects line
+`db_*`), the WMA parser (`prv*`) and the DVD-IFO metadata library (`dvdMetaData*`, `dvdA*`). Left to convert: the
+parked functions in `mme-becker.md` (media framework parsers, mss/sync, pathmonitor, mediacopier). Links with ld 2.15 `-E`. MME code is QNX GCC 2.95 `-O1 -fno-function-cse -fno-delayed-branch`; each cobjects line
 carries its data section addresses.
 
 ## io-media-nvidia
@@ -65,6 +64,12 @@ ld 2.18 through `tools/linkso.py`. Harman's code (`gcfstub.c`, the driver callba
 functions per C object (`tools/unitext.py` for the statics and literals of the unit that are still asm), the
 mediafs callbacks and the driver unit next, and join the objects of a unit into one file once the unit is
 complete. `gcfstub.c` is in C but for three functions. `iofs-mediabt.md` has the unit map and what was tried.
+
+## libhybrid
+
+Hybrid Graphics' JNI library (`lsd/libhybrid.so`), about 1200 functions. The JNI wrappers are C; left are the
+array/string callbacks after them, the a2dg/hwg engine (`0xc070`-`0x46bbc`) and the non-PIC object at the end,
+plus the parked wrappers in `layout/libhybrid.park`. GCC 3.4.4 `-O -fno-delayed-branch -fPIC` (`libhybrid.md`).
 
 ## Parked functions in otherwise finished binaries
 

@@ -22,10 +22,27 @@ struct fo_scope {
     }
 };
 
+struct fo_scope_r {
+    fo_tracer *t;
+    int code;
+    int ctx;
+    fo_scope_r(fo_tracer *tr, int c, int id) : t(tr), code(39), ctx(c)
+    {
+        if (t && ctx != -1)
+            tr->Log(ctx, id);
+    }
+    ~fo_scope_r()
+    {
+        if (t && ctx != -1)
+            t->Log(ctx, code);
+    }
+};
+
 struct fo_trace_cfg {
     int pad;
     fo_tracer *tracer;
     int ctx;
+    int alt;
 };
 
 struct fo_iface {
@@ -38,13 +55,30 @@ struct fo_iface {
 };
 
 struct fo_dev {
-    char pad0[28];
+    char pad0[24];
+    int x18;
     int x1c;
     char sub[0x214 - 32];
     fo_iface *iface;
-    char pad218[0x3e4 - 0x218];
+    char pad218[0x3e0 - 0x218];
+    char p3e0[4];
     char a[0x400 - 0x3e4];
     char b[0x428 - 0x400];
     char c[0x117c - 0x428];
     fo_trace_cfg trace;
+};
+
+extern "C" int fprintf(void *f, const char *fmt, ...);
+extern char _Stderr[] __asm__("0x08380678");
+extern const char s_assert[] __asm__("s_082b8658");
+extern const char s_nvptr_h[] __asm__("s_082b8678");
+extern const char s_m_pt[] __asm__("s_082b88e8");
+
+template <class T> struct NvPtr {
+    T *m_pT;
+    T *operator->()
+    {
+        (m_pT) || (fprintf(_Stderr, s_assert, s_nvptr_h, 0x85, s_m_pt) && --*(volatile int *)0);
+        return m_pT;
+    }
 };
