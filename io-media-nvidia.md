@@ -1127,7 +1127,11 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   member too. The descriptor parsers bind `std::vector<unsigned char>::_M_insert_aux` to asm `FUN_081c11c0` via
   `extern template` + `.set`.
 - Parked in `park/`: `nv_desc_registration.cc` (SjLj `FUN_081b17e0`: function-context setup order and call-site
-  `#1` placement).
+  `#1` placement). `nv_ts_section_packet.cc` (`FUN_081a6020`, section filter packet input, 151 lines): in the
+  continuity branch of the non-PUSI path the original reloads the packet pointer from its slot, ours reuses the
+  compare's register, and the renames drift from there. The PUSI arm first in the source, `T *const p` and the
+  `{off, 0}` local struct (the slot pair at 80/84) are needed; a free function, a cc copy, an inline append
+  helper, `__builtin_expect` on the PUSI test and other cc-update forms were no better.
   `CNvTransportParser` ctors and section handlers (0x81a5a80..0x81af060, 300-1500 lines, SjLj) are left in asm; the
   four 52-byte-entry section handlers (0x81af9a0..0x81b0480) are `nv_ts_desc_sections.cc`.
 
