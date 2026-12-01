@@ -549,11 +549,21 @@ the old-SDK one (test-dev-nvram, ipc-test).
      independent loads (RcssMsgReceive_SignalQuality: `s->grc` before `*ber`). A bare `__asm__ ("" : : "r"
      (s));` after an early return gives `s` the refs to win its register from the other parameter
      (RcssMsgHandleEvent). Try all four forms (occupy with `"+r"`, occupy use only, bare use, bare `"+r"`) at
-     every statement before reshaping the C.
+     every statement before reshaping the C. Repeat the search from the best variant (a second or third block
+     settles what one does not: sml_NextTransport 24, 11, 10), and add a bare use of a constant
+     (`__asm__ ("" : : "r" (0));`), which takes a scratch register for one insn (rawlp_Init 17 to 7).
+     Search the scratch registers `r0`-`r7` too when the diff is in short-lived values.
      A pinned variable that replaces a reload does not advance reload's round-robin, so the reload registers
      after it can shift (mediacopier_copy's `one`). The other way round, a call through a constant-initialised
      function-pointer local (`__typeof__(f) *g = f;`) becomes a reload of the address: one step more, with the
-     same bytes where the reload lands on the register the call used anyway.
+     same bytes where the reload lands on the register the call used anyway. Where the original calls one
+     function twice through a call-saved register (`jsr @r8` both times), the same local keeps the address
+     there (PB_GcfMsgMgr_FinishBgDlCB).
+   - An argument register the original never sets before a `jsr` carries a value the call really passes: a
+     third argument left in `r6` from `add r2,r6` (the address the stores just went through) is
+     `&grc->data.sms[mem]`, not the `0` the draft passed (RcssMsgReceive_SmsGetStorageProp, 11 to 4; a `*(long *)&`
+     store for the field sched2 issued late settled the rest). Check each call's argument registers before
+     treating a diff as scheduling.
    - An -O2 value the original computes into a register of its own and copies (`sts macl,r1; mov r1,r5; mov
      r1,r4` for a `(long long)` operand, where ours computes into `r4`), and a return value it keeps outside `r0`
      until the end (`add #1,r1; shll2 r1; mov r1,r0`, freeing `r0` for an `and #2,r0` test), are pinned
