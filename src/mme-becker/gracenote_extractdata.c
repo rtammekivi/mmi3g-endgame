@@ -164,6 +164,11 @@ int gracenote_extractdata(void *db, uint64_t msid, struct gn_trackinfo *ti, void
         if (verbose > 2)
             mme_log(5, "gracenote_extractdata", 619, 3, "Track %d, %s (%s) [%s] (%d msecs),", i, title, gname ? gname : "Unknown Genre", artist, start);
         if (gname != 0 && gracenote_genre_is_classical(gname)) {
+            {
+                register int k __asm__("r9");
+                __asm__("" : "=r"(k));
+                __asm__("" : : "r"(k));
+            }
             composer = 0;
             opus = 0;
             ensemble = 0;
