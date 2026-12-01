@@ -304,6 +304,8 @@ cobjects. "N/M off" counts differing halfwords of the function's M.
   passed to it (143) or from its return value (373) are worse.
   An occupy block searched over the statements up to the switch: any register after `info->f410 = 2;` is 31 off
   but reorders the stores around it (a barrier); the volatile asm is the problem there, not the register.
+  The non-volatile form (`__asm__("" : "+r"(v) : "r"(k))` for f, info, info2, o, chunk and n, every statement
+  from the stream peek to the switch, r1-r13) is 95 at best, and `f` pinned to r7 is 388.
 - mpega_parse_id3v1 (0810cd20, 423/704 off, `src/mme-becker/near/mpega_parse_id3v1.c`, `-O2 -fno-function-cse -fno-delayed-branch`):
   "TAG" at 0x081f6da8, size 0x89, Name/Artist/Album/Year/Comment, the track through itoa and the genre through
   `id3_genres` (above 147 `strdup("")` with len 1 and owned 1), fourcc `TXT0` as `FCC("TXT0")` (then cse keeps it
