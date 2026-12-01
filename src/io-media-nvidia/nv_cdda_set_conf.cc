@@ -14,7 +14,7 @@ struct cdda_scope {
     int id;
     cdda_scope(cdda_notify *nn, int i, int w, int start) : what(w), id(i)
     {
-        n = nn;
+        *(int *)&n = (int)nn;
         if (n && id != -1)
             n->Notify(id, start);
     }

@@ -255,8 +255,8 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   renaming; left is the spill store of `&slot` (`mov.l r13,@(60,r15)`), which ours schedules after the
   `slot.src` load instead of before. A `nv_slot *` local, a `nv_src *` or `long long` temporary, braces and
   `unsigned long long` don't move it.
-- SjLj, not tried: `FUN_080a0920`, `FUN_080a29e0`,
-  `FUN_080a3460`-`FUN_080a4320`, `FUN_080a44e0`-`FUN_080a4d20`.
+- SjLj, not tried: `FUN_080a0920`, `FUN_080a29e0`, `FUN_080a3460`, `FUN_080a3680`, `FUN_080a3b40`, `FUN_080a4d20`.
+  The mixer get/set pairs (`nv_obj_mixer_set.cc`) store the guard's pointer as an `int` (see the CDDA scope).
 - `FUN_080a5580` (`std::set<unsigned>::insert_unique`, `src/io-media-nvidia/park/nv_mixer_insert_unique.c`): same
   code and stack slots, but ours saves r8-r14 with r8/r9 unused where the original uses r8-r12 (x, y, return
   pointer, v, this), shifting every register. Declaration order, `int` comp, if/else for the step, a DImode pair and
@@ -457,9 +457,13 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
 - CCdda (`nv_cdda_*.cc`, `ccdda_refcount.cc`, vtable 0x82b0d80): sink 28, NvPtr device 36, audio queue 40, TOC at 80
   (`long long` total, `vector<long long>` starts at 88/92/96), conf 0x8c, open 0xec, track 0xf0, start 0xf4. The vector
   bases come from a libstdc++-style iterator `explicit It(long long *const &i)`; `-fno-strict-aliasing` in ops/track.
-- Parked in `park/`: `nv_cdda_set_conf.cc` (`FUN_0810aa00`, slot 4, notify scope around the encoder config): the
-  original stores the scope's `what`, `id`, then `n`; ours stores `n` first. Mem-initializers, body assignments in
-  that order, testing the parameters and `-fno-strict-aliasing` don't move it.
+- `nv_cdda_set_conf.cc` and `nv_cdda_close.cc`: the scope stores `what` and `id` before the tracer pointer only when
+  the pointer is stored as an `int` in the scope's constructor body (`*(int *)&n = (int)nn;`).
+- Parked `park/nv_cdda_get_toc.cc` (`FUN_0810b320`, id 4, copies the TOC total and both `vector<long long>`s out):
+  `long long *tot = &toc.total` and `if (!out) return 0;` give the shape; left are the copy's registers (`out` in r8,
+  the second `operator=` address reloaded into r2, ours r12/r13) and the `!out` return, which the original sends to
+  its own epilogue copy. `void`/reference returns per call, `*out = toc`, `operator=` and `__builtin_expect` on the
+  total don't move it.
 - libstdc++ template instances (`ccdda_refcount.cc`, `nv_dev_factory.cc`) match with the real 3.3 headers (`-nostdinc`
   plus relative `-I`) as labelled members of a struct derived from the std type with the library body copied in; an
   empty `__asm__ __volatile__("")` after a call blocks an unwanted tail call (also the CBuffers D1 dtors).
@@ -1007,10 +1011,6 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   stores the union through `&n` and `long long n` high word after the vtable load; rd_f32, rd_line (rename ticks; rd_str's `while` with the call in the condition is worse), wr_u32
   (vtable load before the swap), wr_u64 (r14 vs r13)). Try strict aliasing first on the rest: wr_u16 and wr_line
   only needed that.
-  `nv_fk_pair_ok/first/second.cc` (`FUN_08175f80`/`FUN_081762c0`/`FUN_08176600`: r2 vs r1/r0 around `not`; pair_ok
-  re-materialises the `>= 0` as 0/1: `int x = r >= 0; if (x) x = 1; *ok = x;` gives the shape with x in r0 (12
-  lines), `*ok = x; if (x) *ok = 1;` 8; `?:`, `!= 0`, `!!`, bool locals and bool-returning inlines drop the
-  re-test (6) or use `cmp/pz; movt` (12-14)).
 - CNvFileHandleLinux, CNvFileHandleQnx and CNvFileHandleCommon ctors/dtors (`nv_file_handle_*.cc`, classes in
   `nv_file_handle.h`; the Qnx Open at `FUN_081700a0` has the same access switch as the parked Linux one).
   Parked in `park/`: `nv_fs_open.cc` (`FUN_081719e0`, the fopen-based Open; 11 lines left): in the access switch
