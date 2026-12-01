@@ -1300,6 +1300,7 @@
 080c5bf4 src/PSSBSSProcess/smlc_NewMapItem.c
 080c5cd0 src/PSSBSSProcess/smlc_AddMapItem.c
 080c5d8c src/PSSBSSProcess/smlc_CmdSync.c
+080c5f5c src/PSSBSSProcess/smlc_CmdMap.c
 080c6020 src/PSSBSSProcess/smlc_DispatchCmd.c
 080c6094 src/PSSBSSProcess/smlc_FindTarget.c
 080c60d4 src/PSSBSSProcess/smlc_StatusChal.c
@@ -1316,8 +1317,10 @@
 080d73f8 src/PSSBSSProcess/DB_RecordOp.c
 080d75e8 src/PSSBSSProcess/DataAccess_SmlUserCallbacks.c
 080d785c src/PSSBSSProcess/sml_auth.c
+080d8738 src/PSSBSSProcess/sml_B64Decode.c
 080d88a8 src/PSSBSSProcess/sml_begin.c
 080d893c src/PSSBSSProcess/smlc_BuildSyncHdr.c
+080d8b74 src/PSSBSSProcess/smlc_BuildChal.c
 080d8d2c src/PSSBSSProcess/smlc_CmdItem.c
 080d8e74 src/PSSBSSProcess/smlc_CmdAlert.c
 080d91e8 src/PSSBSSProcess/smlc_ItemFree.c

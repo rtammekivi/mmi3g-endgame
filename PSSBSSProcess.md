@@ -250,10 +250,14 @@ noted. Halfword and line counts are the size of the difference.
   if-conversion hoists it to the top and spills `device`; `return 2` avoids that but `ret` still loses r8 (61 of 142
   halfwords). `ret` initialised or not, merged parameter tests and `= {0}` tried. Repeated rounds of the scripted
   occupy/asm-use/constant-use search get 49 halfwords (out/wip/pss-low-c).
-- DA_vcExport_Encode_strcatFold (080be48c, 80 halfwords): appends src to dst, inserting "\r\n " every 75 characters. The
-  original keeps `ret` and the character count in frame slots reloaded on every use (volatile-like), saves r9/r10
-  without using them, and gives the two `ret = 1` arms separate registers (r1, r0); volatile locals reproduce the frame
-  but not the prologue or the unmerged arms. Separate returns and volatile ordering tried.
+- DA_vcExport_Encode_strcatFold (080be48c, 3 halfwords, C in out/wip/sc7.c): `ret` and `n` need no volatile; plain
+  locals already get the frame slots, and r9/r10 are pushed for the 64-bit `n % 75` product. A `const char *q = src`
+  copy for the loop's `*q++`, set after `p = dst + strlen(dst)`, and `__asm__ volatile ("" : : "r" (p))` after
+  `len = strlen(src)` bring it to 5 (src and dst swapped in r11/r12: src and dst tie in priority and dst has the lower
+  pseudo number). An asm use of `src` before `len = ...` gets 3 but src then takes r9 ahead of the 64-bit product
+  (needs a priority between the two). Pair searches of asm uses on src/dst/ret/n at every statement of the else block
+  (out/wip/pair.py) find nothing below 3; `q = src` earlier or later, a function-pointer local for strlen and a
+  `while (len--)` loop are worse.
 - DA_vcExport_Key_ORG (080bef64, C in out/wip/pss-mid6): 2-5 values (`num < 2` errors but still emits the line,
   each Get past the second guarded by `num > i`, each later value appended only when non-empty). The original sets
   `ret = 1` again in the parser test's slot and the GetNum arm and loads a fresh `mov #1` for the `num` compare, so
@@ -283,11 +287,6 @@ noted. Halfword and line counts are the size of the difference.
   after the null test (fbusTransport_Deinit's form) it still reorders its w[16..23] stores. Store orders, an unsigned
   -1 and storing through the parameter tried. One block from a scripted search of occupy and asm-use blocks at every
   statement gets 15 halfwords (out/wip/pss-low-b).
-- smlc_CmdMap (080c5f5c, 16 halfwords): body after ArenaGrow matches; the original computes `&it->src.len` and
-  `&it->tgt.len` into r11/r13 at entry, spills `it` to the frame and adds the two aligned sizes as `(u16)(src + 12) +
-  tgt + 12`. Inline size helpers give the sum but reload `it` from the frame for the pointers; `unsigned short *` locals
-  give the pointers but drop the spill and move memcpy out of r11. Register pins of either pointer, operand orders
-  of the sum, a size local and occupy blocks at every statement (r11/r12/r13 on `it` and `m`) don't fix it.
 - sml_b64Encode (080d76dc): the original re-reads `in->len`/`in->pos` after the `len <= pos` return and computes the
   copy count as an int `min(len - pos, 3 - cnt)` before narrowing; ours keeps `out` in r8 instead of r9 and does not
   rotate the copy loop. Ternary, int temporary, MIN macro, `while (n)` and `for` loops all tried.
@@ -303,22 +302,13 @@ noted. Halfword and line counts are the size of the difference.
   order) and an `__asm__ volatile ("" : : "r" (dst))` before `hi`, only the `tst r10,r10` of the surrogate `dst == 0`
   test sits after `shlr2`/`and #63`/`add` where the original issues it after `shlr8`. Other asm positions and
   variables, pairs of asm uses, swapped `dst` arms and expression forms of `hi`/`lo` tried.
-- smlc_BuildChal (080d8b74, C in out/wip): the original spills the `code == 1225` flag (reused by the switch) to a
-  frame slot and keeps `size` in r10; ours keeps both flags in registers, which shifts every register after it.
-  Named flag variables and all declaration orders tried.
-- sml_B64Decode (080d8738, 8 halfwords, C in out/wip): the original holds `in` in r0 before copying it to r8, and the
-  final `out->len = p - out->data` has `data` in r1 and `&out->len` in r2 (ours the reverse). The quad store needs a `q
-  = st->q` set inside the loop and the decode through `st->q`. Length casts, loop forms and declaration orders tried. A
-  `void *` input with a typed copy (25), a copied parameter (25), const input/output (8) and a separate data local (18)
-  tried.
-- bin2hex (081201ec, 31 halfwords) with hex2bin: the original keeps `-4`, `9` and `15` in r3/r2/r7 and branches `bt.s`
-  over `add #48`/`add #55`, storing the high nibble before the low compare; ours CSEs the nibble arithmetic and computes
-  both before storing. Inline helpers and unsigned char, int or char nibbles did not help. hex2bin (08120246, C in
-  out/wip/pss-high4) has the CSet_UTF8hex_To_UTF8 move2add problem: each nibble's `c - 55` and `c - 48` arms become `add
-  #32`/`add #7` on the `c - 87` register; `int`/`unsigned` nibble values, an `unsigned int` char and a nibble helper
-  writing through a pointer don't avoid it. bin2hex matches with the nibble stores written in each arm (`if (hi <= 9)
-  *dst = hi + 48; else *dst = hi + 55; dst++;`, out/wip/pss-low-f/bin2hex_hex2bin.c); hex2bin in the same object is
-  still 98 of 108 halfwords off.
+- bin2hex (081201ec, matches alone in out/wip/bin2hex_alone.c) with hex2bin (08120246): the object is 90 bytes, so
+  bin2hex alone as a C object makes the whole binary differ (the 90-byte object probably gets 4-byte padding); it has to
+  land together with hex2bin. hex2bin (C in out/wip/h2b2.c, 70 of 90 halfwords) is closer than the helper form: with
+  the nibble as a macro and no `n` pointer there is no frame, the layout matches, and what is left is the original
+  extending the nibble once after the join (`extu.b` in the delay slot after the `src == 0` test, hi/lo in r2/r1)
+  while ours extends in each arm and keeps constants in other registers (r10/r9/r8/r0/r6/r7 against r9/r8/r0/r6/r7/r3).
+  `int`/`unsigned` temporaries and `hi`/`lo`/`c` types tried (62 at best).
 - RcssMsgReceive_PowerState (08108710, 2 halfwords): sched2 puts the `old` spill store and the enum-table load
   before the `mode` store, which the original does first. It needs `old` read before `mode` and `goto out` for the
   early exit. Declaration orders, operand order, casts and an unsigned `mode` don't change it.
