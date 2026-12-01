@@ -2459,7 +2459,7 @@ JNIEXPORT jint JNICALL Java_fi_hybrid_hwg_Platform_00024SurfaceImpl_getHeight(JN
     return r;
 }
 
-extern void hgjThrow(void *ctx, int type, const char *msg) __asm__("FUN_0001cda8");
+extern void hgjThrow(void *ctx, int type, const char *msg) __asm__("hgError");
 extern void HWGResource_destroy(void *) __asm__("FUN_0001d9c4");
 
 static __inline__ void hwgResourceDispose(HWGDrawable *r)
@@ -2598,7 +2598,7 @@ JNIEXPORT jint JNICALL Java_fi_hybrid_hwg_TextElement_getWidth(JNIEnv *env, jcla
 }
 
 
-extern void hgjFree(void *ctx, void *p) __asm__("FUN_0001cc04");
+extern void hgjFree(void *ctx, void *p) __asm__("hgFree");
 extern void *hgjStringDecode(int enc, int arg, const char *s, const char *e, int len, void *ctx) __asm__("FUN_0001e680");
 
 int hgjArrayLength(HGJArray *a)
@@ -2691,16 +2691,16 @@ void hgjStringRelease(HGJString *s)
 }
 
 
-extern int hgVersion(void) __asm__("FUN_0001c9d4");
-extern int hgContextCreate(void) __asm__("FUN_0001c7b4");
-extern jboolean hgSetMallocFailPattern(void *ctx, HGJArray *a) __asm__("FUN_0001ccb4");
-extern int hgCanFetchCmds(void *ctx) __asm__("FUN_0001d190");
-extern int hgFetchCmds(void *ctx, HGJArray *a, int n, int flags) __asm__("FUN_0001d22c");
-extern int hgGetExceptionType(void *ctx) __asm__("FUN_0001ce70");
-extern int hgGetExceptionMessageSize(void *ctx) __asm__("FUN_0001cf24");
-extern jboolean hgGetExceptionMessage(void *ctx, HGJArray *a) __asm__("FUN_0001ce80");
-extern int hgGetExceptionDetails(void *ctx) __asm__("FUN_0001cf32");
-extern void hgNativeProxyFinalize(int h) __asm__("FUN_0001cb00");
+extern int hgVersion(void);
+extern int hgContextCreate(void);
+extern jboolean hgSetMallocFailPattern(void *ctx, HGJArray *a);
+extern int hgCanFetchCmds(void *ctx);
+extern int hgFetchCmds(void *ctx, HGJArray *a, int n, int flags);
+extern int hgGetExceptionType(void *ctx);
+extern int hgGetExceptionMessageSize(void *ctx);
+extern jboolean hgGetExceptionMessage(void *ctx, HGJArray *a);
+extern int hgGetExceptionDetails(void *ctx);
+extern void hgNativeProxyFinalize(int h);
 
 JNIEXPORT jboolean JNICALL Java_fi_hybrid_commons_HGContext_getVersion(JNIEnv *env, jclass cls, jint p0, jintArray p1)
 {

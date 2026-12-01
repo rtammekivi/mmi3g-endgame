@@ -35,8 +35,8 @@ generated from the firmware file.
 - `sys.c` (`0xf318`-`0xf7e0`, `.rodata` `0x47c64`-`0x47c6c`) wraps threads, mutexes, condition variables, the
   console and slog output and `malloc`.
 - The engine from `0xf7e0` is one object per `A2DG` class in alphabetical order, each with its own strings:
-  `gradientpaint.c` (`0xf7e0`-`0xffb0`, `.rodata` `0x47c6c`-`0x47cc8`) starts with four unused stubs. The next
-  object, Graphics2D, starts with a static helper at `0xffb0` and has `.data` from `0x4b9f8`.
+  `gradientpaint.c` (`0xf7e0`-`0xffb0`, `.rodata` `0x47c6c`-`0x47cc8`) starts with the null mutex stubs the
+  context locks with. The next object, Graphics2D, starts with a static helper at `0xffb0` and has `.data` from `0x4b9f8`.
   The engine underneath is OpenVG (`vg.h`: `vgSeti`, paths and paints from `0x27480`), `a2dg.h` holds the shared
   object layouts. `hgRef`, `hgUnref` and `hgObjectInit` are declared `int`: as `void` the call address moves from
   `r1` to `r0` in `setPaint`.
@@ -105,6 +105,9 @@ generated from the firmware file.
   `(format == 3 ? 1 : 4)`.
 - `string.c` (`0x1c298`-`0x1c700`, `.rodata` `0x489e4`-`0x489f0`) is the C string helpers and the path
   normalizer, `bytefloat.c` (`0x1c700`-`0x1c7b4`) `hgByteToFloat`, the same code as `hgByteToUnit`.
+- `hgjcontext.c` (`0x1c7b4`-`0x1d508`, `.rodata` `0x489f0`-`0x48a44`) is `hgjContext.c`: the context behind every
+  `ctx` (reference count, recursive lock, allocation wrappers over its memory object, the pending exception) and
+  the command buffer the Java side fetches, 4096-word chunks. It defines its own types and does not include `hg.h`.
 
 ## Parked
 
@@ -170,5 +173,9 @@ generated from the firmware file.
   register and keeps `fadeLength` in `r3`. `intersect` (55 of 65) and `setFadeOutRamp` (39 of 43): the original
   clamps with `mov #0; cmp/gt; movt; tst; movt; neg; and` (`x & -!(0 > x)` unfolded); every `max`, mask and
   ternary form tried folds to `cmp/pz` or a branch.
+- `hgAppendCmds` (24 of 154): the original keeps the result in `r1` and enters the chunk loop through its test at
+  the bottom, with `&c->cmdEnd` and `c + 124` hoisted; ours copies the test to the top and returns through `r0`.
+  An inline capacity helper (with or without a local), the loop in an inline returning the result, and a `do`/`while`
+  entered by `goto` (keeps the shape but loses the hoisting) don't give it.
 - The OpenVG implementation (from `0x27480`) has no strings or structure of a published one (Khronos RI, AmanithVG):
   the only paths are Hybrid's own `libs/hgjava/src/c/core/*.c`, so it is Hybrid's in-house engine, decompiled by hand.

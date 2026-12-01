@@ -75,7 +75,7 @@ typedef struct HWGRenderState {
 
 extern void *hgSysMalloc(int size);
 extern void hgSysFree(void *p);
-extern int hgHasError(void *ctx) __asm__("FUN_0001ce54");
+extern int hgHasError(void *ctx);
 
 extern void *hwgPlatformImpl(HWGPlatform *p);
 extern void *hwgPlatformGL(HWGPlatform *p);
