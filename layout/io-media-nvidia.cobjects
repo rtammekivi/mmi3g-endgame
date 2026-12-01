@@ -329,6 +329,7 @@
 080a40a0 src/io-media-nvidia/nv_obj_mixer_set.cc .gcc_except_table=0837aa42
 080a53a0 src/io-media-nvidia/nv_mixer_map.c
 080a5880 src/io-media-nvidia/nv_mixer_set.c
+080a8b00 src/io-media-nvidia/nv_path_open.cc
 080a8f80 src/io-media-nvidia/cd_dev_name.c
 080a9ea0 src/io-media-nvidia/cd_drive_dtor.cc
 080aa440 src/io-media-nvidia/cd_passthru.c
@@ -750,6 +751,7 @@
 08107480 src/io-media-nvidia/cbuffers_heap_dtor.cc
 08107640 src/io-media-nvidia/cbuffers_ref_dtor.cc
 08107940 src/io-media-nvidia/cbuffers_queue.cc
+08108cc0 src/io-media-nvidia/nv_cdda_dtor.cc .gcc_except_table=0837c1f2
 0810a820 src/io-media-nvidia/nv_cdda_uninit.cc .gcc_except_table=0837c260
 0810aa00 src/io-media-nvidia/nv_cdda_set_conf.cc .gcc_except_table=0837c266
 0810b560 src/io-media-nvidia/nv_cdda_play.cc .gcc_except_table=0837c278
