@@ -2677,6 +2677,7 @@
 0816aef8 src/PSSBSSProcess/AC75_SmsDelete.c
 0816af14 src/PSSBSSProcess/AC75_FacilityLock.c
 0816af44 src/PSSBSSProcess/AC75_CallForward.c
+0816b0c0 src/PSSBSSProcess/AC75_CallWaiting.c
 0816b19c src/PSSBSSProcess/AC75_Clir.c
 0816b270 src/PSSBSSProcess/AC75_EnterPin.c
 0816b2a4 src/PSSBSSProcess/AC75_RingToneTest.c
@@ -2722,6 +2723,7 @@
 0816ca18 src/PSSBSSProcess/AC75_UrcCUSD.c
 0816cb74 src/PSSBSSProcess/AC75_UrcError.c
 0816ccb4 src/PSSBSSProcess/AC75_UrcCMEError.c
+0816cf54 src/PSSBSSProcess/AC75_UrcCMSError.c
 0816cfb4 src/PSSBSSProcess/AC75_UrcNoCarrier.c
 0816d078 src/PSSBSSProcess/AC75_UrcNoDialtone.c
 0816d0d8 src/PSSBSSProcess/AC75_UrcOk.c
@@ -2830,6 +2832,7 @@
 081726ec src/PSSBSSProcess/Hfp10_UrcChld.c
 08172708 src/PSSBSSProcess/Hfp10_UrcCiev.c
 08172724 src/PSSBSSProcess/Hfp10_UrcCind.c
+08172740 src/PSSBSSProcess/Hfp10_UrcClip.c
 08172894 src/PSSBSSProcess/Hfp10_UrcCops.c
 081728e0 src/PSSBSSProcess/Hfp10_UrcCpbr.c
 081729c8 src/PSSBSSProcess/Hfp10_UrcCpbs.c
@@ -3253,11 +3256,13 @@
 08185c84 src/PSSBSSProcess/Psc_ResetState.c
 08185d00 src/PSSBSSProcess/Psc_ResetDone.c
 08185d8c src/PSSBSSProcess/Psc_FrameBuf.c
+08185da0 src/PSSBSSProcess/Psc_FrameRead.c
 08185ea8 src/PSSBSSProcess/Psc_FrameType.c
 08186764 src/PSSBSSProcess/Psc_FrameSetType.c
 08186782 src/PSSBSSProcess/Psc_NextSeq.c
 081867ac src/PSSBSSProcess/Psc_FrameSetWord5.c
 081867cc src/PSSBSSProcess/Psc_FrameChecksum.c
+08186868 src/PSSBSSProcess/Psc_FrameSend.c
 081868d8 src/PSSBSSProcess/Psc_FrameWrite.c
 08187660 src/PSSBSSProcess/Psc_Destroy.c
 081881e0 src/PSSBSSProcess/SieHfp_GetInterface.c
@@ -3911,9 +3916,11 @@
 081a6a84 src/PSSBSSProcess/GPhoneSms_Init.c
 081a6b18 src/PSSBSSProcess/GPhoneSms_DeInit.c
 081a6b44 src/PSSBSSProcess/GPhoneSms_GetCenter.c
+081a6c08 src/PSSBSSProcess/GPhoneSms_SetCenter.c
 081a6d44 src/PSSBSSProcess/GPhoneSms_GetStorageProp.c
 081a6de4 src/PSSBSSProcess/GPhoneSms_Complete.c
 081a6e04 src/PSSBSSProcess/GPhoneSms_ParseList.c
+081a6f0c src/PSSBSSProcess/GPhoneSms_ParseRead.c
 081a7058 src/PSSBSSProcess/GPhoneSms_ParseCmgs.c
 081a70c0 src/PSSBSSProcess/GPhoneSms_ParseCmgw.c
 081a7128 src/PSSBSSProcess/GPhoneSms_ParseCmss.c
@@ -3925,10 +3932,12 @@
 081a7498 src/PSSBSSProcess/GPhoneSms_SendDone.c
 081a74d0 src/PSSBSSProcess/GPhoneSms_Done.c
 081a7544 src/PSSBSSProcess/GPhoneSms_StepDone.c
+081a75a8 src/PSSBSSProcess/GPhoneSms_DeleteStep.c
 081a76e4 src/PSSBSSProcess/GPhoneSms_MemName.c
 081a7748 src/PSSBSSProcess/GPhoneSms_SetStorage.c
 081a7874 src/PSSBSSProcess/GPhoneSms_QueryStorage.c
 081a7910 src/PSSBSSProcess/GPhoneSms_Delete.c
+081a7a18 src/PSSBSSProcess/GPhoneSms_SendStored.c
 081a7b58 src/PSSBSSProcess/GPhoneSms_ListSie.c
 081a7cbc src/PSSBSSProcess/GPhoneSms_List.c
 081a7e08 src/PSSBSSProcess/GPhoneSms_ReadSie.c
@@ -4320,6 +4329,7 @@
 081cb1b8 src/PSSBSSProcess/a2dp_GcfHeaderCheckHandle.c
 081cb22c src/PSSBSSProcess/callA2dpConfigureCb.c
 081cb3cc src/PSSBSSProcess/callA2dpStartCb.c
+081cb53c src/PSSBSSProcess/callA2dpAcceptCb.c
 081cb7c8 src/PSSBSSProcess/callA2dpRejectCb.c
 081cb9c8 src/PSSBSSProcess/callA2dpReopenAcceptCb.c
 081cbb38 src/PSSBSSProcess/callA2dpReopenRejectCb.c
