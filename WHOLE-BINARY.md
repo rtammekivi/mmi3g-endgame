@@ -3563,6 +3563,14 @@ where `add #imm` would fit is past 127: `! 104` is a 0x104-byte frame, `! 88` is
   `jsr`) and diff it against the converted Create with the highest opcode-sequence similarity; inserted,
   removed and unchecked init calls, error codes and struct offsets are all that changes (Iphone_Create,
   AppleIphone_Create from Hfp10_Create).
+- A constant store the original repeats in an arm although the variable already holds that value (`ret = 1;` before
+  the tests and again in two error arms) is dropped by cse; `__asm__ ("" : "+r" (ret));` before each repeated store
+  makes the value unknown and keeps the store (DataAccess_DeviceData_VCExportEvent).
+- A global's address that sched2 puts ahead of a field load the original issues first (`mov.l @(r0,r8),r1` before
+  the `&obex_info` pool load) is loaded later through a hidden pointer: `{ struct obex_info *i = &obex_info;
+  __asm__ ("" : "+r" (i)); i->f4 = o->ch.f4; i->f0 = o->ch.fa; }` (obex_notify).
+- An `extu.b` of an `unsigned char` parameter that is only stored as a byte, which the original keeps and ours
+  drops: an empty `__asm__ volatile ("" : : "r" (op))` after the store needs the extended value (obex_chSendFinal).
 
 ### QNX GCC 2.95 `-O1` (QNX MME code: mme-becker, iofs-pfs)
 

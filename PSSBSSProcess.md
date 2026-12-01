@@ -251,11 +251,6 @@ noted. Halfword and line counts are the size of the difference.
   original keeps `ret` and the character count in frame slots reloaded on every use (volatile-like), saves r9/r10
   without using them, and gives the two `ret = 1` arms separate registers (r1, r0); volatile locals reproduce the frame
   but not the prologue or the unmerged arms. Separate returns and volatile ordering tried.
-- DataAccess_DeviceData_VCExportEvent (080c0874, one insn short, C in out/wip/pss-mid6): with the DA_vcExport_Key
-  shape (`int ret = 0;`, `ret = 1;` before `if (d != 0 && d->owner != 0)`, `(ret = GCFStruct_CreateEvnt(...)) != 0`)
-  only the toStr arm differs: the original sets `ret = 1` there again, ours knows it is still 1 and drops it.
-  `(ret = BssOppclient_toStr(...)) == 1` keeps the call result in `ret` instead (`mov r0,r9`); `int ret = 1;` and
-  the init inside the else are further off.
 - DA_vcExport_Key_ORG (080bef64, C in out/wip/pss-mid6): 2-5 values (`num < 2` errors but still emits the line,
   each Get past the second guarded by `num > i`, each later value appended only when non-empty). The original sets
   `ret = 1` again in the parser test's slot and the GetNum arm and loads a fresh `mov #1` for the `num` compare, so
@@ -568,8 +563,6 @@ noted. Halfword and line counts are the size of the difference.
   and storing `ret` in the loop are further off.
 - obex_serverTick (081e5008): the original decrements the 0x240 counter through an address register (`add r8,r2; mov.b
   @r2`), ours through `@(r0,r8)`; pointer variables don't reproduce it.
-- obex_notify (081e52f4, one instruction): sched2 puts the `&info` pool load after the `o->ch.f4` load in the
-  original; all 24 orders of the four stores, int/long/pointer field types and a struct from 0x083d544c don't.
 - obex_serverFill (081e5130): each `min(len, max)` keeps the raw value, compares its `extu.w` and widens again into
   the count (`extu.w r2,r1; cmp/hi; mov r9,r2; extu.w r2,r9`); u16/u32 temporaries, casts, an inline min and a u8 copy
   all fold the extensions. Also `o`/`dst`/`max` take r11/r10/r9.
@@ -694,8 +687,7 @@ noted. Halfword and line counts are the size of the difference.
 - bt_lnkReqDrop (081eed44): 38-case switch. The original saves r9 but never uses it and shares one `return 0` block;
   compare cases return through `bt.s`/`bra` pairs. An `int ret = 1` returned everywhere saves r9 but keeps it live;
   plain `return 1` drops the r9 save; a `ret` set per case uses it.
-- obex_chSendFinal (081e4a64, 1 instruction: an `extu.b` of `op` the original keeps), obex_chLimit (081e4ba4: the
-  original reloads the flags byte for each test).
+- obex_chLimit (081e4ba4): the original reloads the flags byte for each test.
 - btmgr_disconnect (082024e8): the original uses five call-saved registers, `reason` r8 and `lnk` r9; ours puts `lnk`
   into r8 once `reason` is dead after the switch (four registers). One `reg` variable for both the release argument and
   the drop gives five registers but turns the argument into `movt`/`neg`/`and` and swaps `lnk`/`reg`. Empty asm uses of

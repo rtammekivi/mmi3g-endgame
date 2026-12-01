@@ -1186,6 +1186,7 @@
 080c0048 src/PSSBSSProcess/DA_vcExport_Key_NAME.c
 080c0290 src/PSSBSSProcess/DA_vcExport_Type_PROPERTY.c
 080c0690 src/PSSBSSProcess/DA_vcExport_CheckSendVCardBuf.c
+080c0874 src/PSSBSSProcess/DataAccess_DeviceData_VCExportEvent.c
 080c094c src/PSSBSSProcess/DA_vcExport_Key_ERROR.c
 080c0a58 src/PSSBSSProcess/DA_vcExport_Type_VCARD.c
 080c0b8c src/PSSBSSProcess/ObjectAccess_enumToStr.c
@@ -4564,6 +4565,7 @@
 081e4248 src/PSSBSSProcess/obex_chReset.c
 081e426e src/PSSBSSProcess/obex_chClose.c
 081e4a20 src/PSSBSSProcess/obex_chSend.c
+081e4a64 src/PSSBSSProcess/obex_chSendFinal.c
 081e4a88 src/PSSBSSProcess/obex_chSetPending.c
 081e4a9c src/PSSBSSProcess/obex_chKick.c
 081e4b40 src/PSSBSSProcess/obex_chAbort.c
@@ -4576,6 +4578,7 @@
 081e4f20 src/PSSBSSProcess/obex_serverCurReq.c
 081e4f6c src/PSSBSSProcess/obex_serverRemoveReq.c
 081e5278 src/PSSBSSProcess/obex_serverBody.c
+081e52f4 src/PSSBSSProcess/obex_notify.c
 081e5710 src/PSSBSSProcess/obex_serverStore.c
 081e5868 src/PSSBSSProcess/obex_serverGetEvent.c
 081e59e4 src/PSSBSSProcess/obex_serverPutEvent.c
