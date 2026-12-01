@@ -878,6 +878,8 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   LSDA 0x837c5de on): the slot-13 test needs a non-`this` call (an inline helper) to stay virtual; left are `this` loaded
   into r4 before the slot load and the call-site 1 as `sett; movt` instead of `mov #1`, with the renames after them.
   Ruled out: helper in `CNvThread` or the template, a `CNvThread *` local, bool/int slot and `Release` returns.
+  Untried: a folded compare that leaves T set before the call, as NvPtr's asserting `operator&` does
+  (`nvti_audio_cb_submit.cc`).
 
 - platform/NvThreading/Qnx/NvThreadingQnx.cpp: CNvThreadingQnx vtable at 0x82b53d0 (mutex, event, semaphore, timer)
   and its singleton getter. Imports marked `weak` in layout/io-media-nvidia.link (`pthread_mutex_trylock`) must be

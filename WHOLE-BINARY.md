@@ -4576,6 +4576,9 @@ and its choices say what the source was.
   throw: declare it without `throw()` (`nvti_audio_destroy.cc`).
 - A scoped pointer that resets itself after deleting writes `delete p; p = 0;` without its own `if (p)`: the explicit
   test lets CSE turn the next call-site 0 into `movt` (`nvti_audio_create.cc`).
+- A call-site `#1` stored as `sett; movt` right after a smart pointer is zeroed, before the call that fills it
+  through `&p`, is NvPtr's `operator&` asserting `m_pT == 0`: the folded compare leaves T set, and CSE takes the 1
+  from it (`nvti_audio_cb_submit.cc`).
 - Linkonce template instances with landing pads (`std::map::insert_unique`) leave their LSDAs in
   `.gcc_except_table` after `-linkonce=` drops their code; bind the object's own LSDA with
   `-lsda=<mangled function>=d_<address>` instead of `.gcc_except_table=`.
