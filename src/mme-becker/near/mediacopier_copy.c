@@ -17,6 +17,8 @@ static int mediacopier_copy(void *db, const char *src, const char *dst, uint64_t
     int graph;
     int len;
     unsigned n;
+    __typeof__(iom_destroy_graph) *dg = iom_destroy_graph;
+    __typeof__(pthread_mutex_unlock) *ul = pthread_mutex_unlock;
 
     SIGEV_UNBLOCK_INIT(&sev);
     tmo.tv_sec = 5;
@@ -143,7 +145,7 @@ static int mediacopier_copy(void *db, const char *src, const char *dst, uint64_t
     } while (({ register int d __asm__("r2") = done; __asm__("" : "+r"(d)); !d; }));
     if (verbose > 0)
         MME_LOG(5, "mediacopier_copy", 434, 1, "Destroying 'trackcopier' graph (%s)", failed ? "Cancelled/Failed" : "Finished");
-    if (iom_destroy_graph(graph) == -1 && verbose > 0)
+    if (dg(graph) == -1 && verbose > 0)
         MME_LOG(3, "mediacopier_copy", 437, 1, "iom_destroy failed, errno %d", errno);
     mediacopier_copy_progress_set(0);
     if (pthread_mutex_lock(&mc_current.mutex) != 0)
@@ -158,7 +160,7 @@ static int mediacopier_copy(void *db, const char *src, const char *dst, uint64_t
     mc_current.status.pos = 0;
     mc_current.status.len = 0;
     mc_current.status.state = 0;
-    if (pthread_mutex_unlock(&mc_current.mutex) != 0)
+    if (ul(&mc_current.mutex) != 0)
         MME_LOG(1, "mediacopier_copy", 460, 0, "Could not unlock mutex, errno %d", errno);
     if (failed)
         return -1;
