@@ -688,10 +688,6 @@ noted. Halfword and line counts are the size of the difference.
 - AC75_AbortReq (081695ac, draft lost): 128 diff lines. The original zeroes r10 in the prologue and passes it as
   callback and argument on the code != 10 and req2 paths, copies `d` into r10 on the busy path, and keeps the req3
   tail (GetState in r10, zeros from r0) separate where ours merges req2/req3. Probably an inlined helper.
-- AC75_GetImei (0816a834, draft lost): right block order and registers, but ours shares one epilogue (`bra`) between
-  the Complete and SimCmd tail-call blocks where the original keeps one each, so `mov r11,r5` / `mov r12,r5` don't
-  move into the `bf.s`/`bt.s` slots. ~14 control-flow shapes tried; early returns swap req/q (r11/r12). GetImsi
-  (0816a908) and GetScid (0816aa1c) are the same template and not started.
 - AC75_SetAudioParam (0816ac18, C in out/wip/pss-high-r4): 6 halfwords, the `d+0xfc` pointer setup against the
   argument loads before `jsr GPhoneJob_GetState`. A void return with a sibcall Dispatch, all 5040 orders of the seven
   locals (best `a, p, b, d, e, c, job`) and one occupy/asm-use block (r8-r13 on d/req/job/p/c/dd) after each
