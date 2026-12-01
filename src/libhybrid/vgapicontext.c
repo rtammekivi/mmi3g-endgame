@@ -34,9 +34,9 @@ void vgiContextReplaceFence(VGIContext *ctx, void *fence)
     }
 }
 
-void vgiContextReplaceTarget(VGIContext *ctx, VGITarget *from)
+void vgiContextReplaceTarget(VGIContext *ctx, VGIImage *from)
 {
-    VGITarget *to = ctx->unk354->target;
+    VGIImage *to = ctx->unk354->target;
     int i;
     for (i = 0; i < 64; i++) {
         VGIState *st = &ctx->handles->states[i];
@@ -87,7 +87,7 @@ int vgiContextSetTarget(VGIContext *ctx, VGIObject *t)
     int w = 0;
     int h = 0;
     int size = 0;
-    VGITarget *old = 0;
+    VGIImage *old = 0;
     int newSize;
     if (changed && ctx->unk354 != 0) {
         old = ctx->unk354->target;
@@ -98,7 +98,7 @@ int vgiContextSetTarget(VGIContext *ctx, VGIObject *t)
     }
     ctx->unk354 = 0;
     if (changed && t != 0) {
-        VGITarget *nt = t->target;
+        VGIImage *nt = t->target;
         newSize = vgiScratchSize(nt->width);
         if (w != nt->width || h != nt->height) {
             void *fence = ctx->fence;
@@ -277,7 +277,7 @@ static __inline__ VGIState *vgiQueueLast(VGIQueue *q)
 
 VGIState *vgiContextPushPaint(VGIContext *ctx, VGIPaint *p)
 {
-    VGITarget *t = 0;
+    VGIImage *t = 0;
     vgiQueueWaitSurface(ctx->handles, (VGISurface *)p);
     if (p->image != 0) {
         t = p->image->target;

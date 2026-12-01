@@ -7,6 +7,24 @@
 #define VGI_QUEUE_TAG 0xdefa110cu
 #define VG_PATH_CAPABILITY_ERROR 0x1003
 
+typedef struct VGIFormat {
+    unsigned rBits : 4;
+    unsigned gBits : 4;
+    unsigned bBits : 4;
+    unsigned aBits : 4;
+    unsigned lBits : 4;
+    unsigned order : 3;
+    unsigned rgb : 1;
+    unsigned unk0_24 : 8;
+    unsigned rShift : 5;
+    unsigned gShift : 5;
+    unsigned bShift : 5;
+    unsigned aShift : 5;
+    unsigned lShift : 5;
+    unsigned unk4_25 : 5;
+    unsigned flags : 2;
+} VGIFormat;
+
 typedef struct VGIImageRef {
     int refs;
 } VGIImageRef;
@@ -19,18 +37,24 @@ typedef struct VGISurface {
     int bound;
 } VGISurface;
 
-typedef struct VGITarget {
+
+typedef struct VGIImage {
     int unk00;
     int unk04;
-    int unk08[4];
+    int unk08;
+    VGIFormat format;
+    int unk14;
     int width;
     int height;
     int refs;
-} VGITarget;
+    int stride;
+    int unk28[57];
+    char *data;
+} VGIImage;
 
 typedef struct VGIObject {
     int refs;
-    VGITarget *target;
+    VGIImage *target;
 } VGIObject;
 
 typedef struct VGIPathCache {
@@ -95,25 +119,6 @@ typedef struct VGIPath {
     int numSegments;
 } VGIPath;
 
-typedef struct VGIFormat {
-    unsigned rBits : 4;
-    unsigned gBits : 4;
-    unsigned bBits : 4;
-    unsigned aBits : 4;
-    unsigned lBits : 4;
-    unsigned order : 3;
-    unsigned rgb : 1;
-    unsigned unk0_24 : 8;
-    unsigned rShift : 5;
-    unsigned gShift : 5;
-    unsigned bShift : 5;
-    unsigned aShift : 5;
-    unsigned lShift : 5;
-    unsigned unk4_25 : 5;
-    unsigned flags : 2;
-    unsigned char unk08[4];
-} VGIFormat;
-
 typedef struct VGIPaint {
     int unk00;
     int unk04;
@@ -138,6 +143,30 @@ typedef struct VGIPaintRef {
     void *unk08;
 } VGIPaintRef;
 
+typedef struct VGIConfig {
+    int width;
+    int height;
+    int rBits;
+    int gBits;
+    int bBits;
+    int aBits;
+    int lBits;
+    int rShift;
+    int gShift;
+    int bShift;
+    int aShift;
+    char *data;
+    int stride;
+    char *maskData;
+    int maskStride;
+    int alphaFormat;
+    int colorSpace;
+    int unk44[4];
+    int bytesPerPixel;
+} VGIConfig;
+
+
+extern const signed char vgiConfigs[20][12] __asm__("d_00048d2c") __attribute__((visibility("hidden")));
 extern const VGIFormat vgiFormats[] __asm__("d_00048d24") __attribute__((visibility("hidden")));
 #define VGI_FORMAT_RGBA8888 0
 
@@ -208,6 +237,20 @@ extern void vgiFreeTagged2(unsigned tag, void *p) __asm__("FUN_00024ee0");
 extern void vgiUnk40ec4(void *p) __asm__("FUN_00040ec4");
 extern void vgiPathCacheDestroy(VGIPathCache *c) __asm__("FUN_00032d74");
 extern void vgiPaintCopy(VGIPaint *to, VGIPaint *from) __asm__("FUN_0002f37c");
+extern void vgiContextDestroy(VGIContext *ctx);
+extern void vgiContextFinish(VGIContext *ctx);
+extern int vgiContextSetTarget(VGIContext *ctx, VGIObject *t);
+extern int vgiIsImage(VGIContext *ctx, VGHandle h);
+extern VGHandle vgiRegisterImage(VGIContext *ctx, void *p);
+extern void vgiReleaseImage(VGIContext *ctx, VGHandle h);
+extern void vgiContextSetSurfaces(VGIContext *ctx, void *a, void *b);
+extern void vgiFormatToConfig(const VGIFormat *f, VGIConfig *c);
+extern VGIContext *vgiContextCreate(VGIContext *share) __asm__("FUN_0002af58");
+extern int vgiApiTryLock(int a, int b) __asm__("FUN_00024f3e");
+extern void vgiApiUnlock(int a, int b) __asm__("FUN_00024f4c");
+extern void vgiUnk38164(void *p) __asm__("FUN_00038164");
+extern VGIImage *vgiImageCreate(const VGIFormat *f, int w, int h, int stride, char *data) __asm__("FUN_0002c8c4");
+extern void vgiImageDestroy(VGIImage *img) __asm__("FUN_0002c80c");
 extern int vgiUnk371e8(int w) __asm__("FUN_000371e8");
 extern int vgiUnk2c964(void) __asm__("FUN_0002c964");
 extern void *vgiRasterCreate(int w, int h, void *(*realloc)(void *, unsigned)) __asm__("FUN_00040a84");

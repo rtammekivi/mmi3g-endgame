@@ -113,6 +113,10 @@ generated from the firmware file.
   image, 1 path, 2 paint) and paint snapshots pushed on the render queue. The context's fields from `828` are
   reached through one `ctx + 828` base GCC builds itself; the scratch reallocator handed to the rasterizer is
   `static` (a GOTOFF word).
+- `vgbackend.c` (`0x2bda0`-`0x2c720`) converts between pixel formats and the EGL-side surface descriptions (format
+  table at `0x48d2c`, colour space and alpha format as EGL enums) and fills the backend function table the EGL layer
+  calls (two of its entries, `0x27328` and `0x273cc`, are API functions in the low half). A function stored in the
+  table is global (a GOT word); `VGIFormat` is 8 bytes.
 
 ## Parked
 
@@ -187,6 +191,11 @@ generated from the firmware file.
   pointer don't give it.
 - `vgiContextSetTarget` (`0x2b648`, 9 of 240): only the call-address registers of the `t == 0` branch differ
   (`r1`/`r0` swapped). A `fence` local there or at function scope and a shared scratch-free inline don't move them.
+- `vgiConfigToFormat` (`0x2bf38`): bitfield packing with two inlined leading-zero counts, parked at first sight;
+  its C is a stub.
+- `vgiImageConfigDiffers` (`0x2c198`, 5 of 121): the original keeps the width in `r3` and the data pointer in `r2`,
+  ours the other way round. Every declaration order of the locals, the data computed in one statement or inside
+  the condition don't swap them.
 - `vgiQueueAdd` (`0x2adf4`, 35 of 54): the original tests `kind` before copying it to `r0` and loads the table as
   `mov.l @(r0,r1)` with the queue in `r0`; the `switch` that matches its find and remove siblings, and `if`/`else`,
   don't.
