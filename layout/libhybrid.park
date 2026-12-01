@@ -103,8 +103,6 @@
 @half 1758c 17918
 == park/HWGDrawable_blurShadow
 @half 17a44 17bfc
-== park/HWGDrawable_validate
-@half 17bfc 17dc4
 == park/HWGDrawable_render
 @half 17dc4 183d4
 == park/HWGDrawable_setFadeOutRamp
