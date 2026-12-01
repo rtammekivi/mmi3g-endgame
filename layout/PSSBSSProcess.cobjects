@@ -2722,6 +2722,7 @@
 0816ca18 src/PSSBSSProcess/AC75_UrcCUSD.c
 0816cb74 src/PSSBSSProcess/AC75_UrcError.c
 0816ccb4 src/PSSBSSProcess/AC75_UrcCMEError.c
+0816cf54 src/PSSBSSProcess/AC75_UrcCMSError.c
 0816cfb4 src/PSSBSSProcess/AC75_UrcNoCarrier.c
 0816d078 src/PSSBSSProcess/AC75_UrcNoDialtone.c
 0816d0d8 src/PSSBSSProcess/AC75_UrcOk.c
@@ -3914,6 +3915,7 @@
 081a6d44 src/PSSBSSProcess/GPhoneSms_GetStorageProp.c
 081a6de4 src/PSSBSSProcess/GPhoneSms_Complete.c
 081a6e04 src/PSSBSSProcess/GPhoneSms_ParseList.c
+081a6f0c src/PSSBSSProcess/GPhoneSms_ParseRead.c
 081a7058 src/PSSBSSProcess/GPhoneSms_ParseCmgs.c
 081a70c0 src/PSSBSSProcess/GPhoneSms_ParseCmgw.c
 081a7128 src/PSSBSSProcess/GPhoneSms_ParseCmss.c
