@@ -117,13 +117,6 @@ noted. Halfword and line counts are the size of the difference.
   three entry checks share one `ret = 1` store where the original has three (r2/r1/r0); `service == 1 ||
   service == 2` folds to a range test the original does not have; scheduling in most handlers. Helpers with
   `int *ret`, or `ret = H()` for every handler, put `ret` in a register or a slot at 0xc8.
-- sPhonebook_DownloadViaAT (08056404, C in out/wip/pss-low14, the entry read loop an inlined static helper with
-  `const` pb/type parameters, which gives the original's first/last/ppEntries/pNum frame copies; the Insert result a
-  `switch`): 41 halfwords, `pb` and `state` swap r12/r11. Global allocation ranks `pb` (19 refs over 381 insns)
-  above `state` (25 refs; 316 insns in life1, 600 by local-alloc); an empty `asm` use of `state` after any
-  outer-loop statement does not flip them, seven (32 refs) move `state` to r8. The flat form, non-`const`
-  parameters, `while` loops, the mode check without `else`, the call in the condition and merging case 5 into
-  `default` tried.
 - PB_GcfMsgMgr_Call_GetStorageTypesCB (08055c68, C in out/wip/pss-low18, sPhonebook_GetStorageTypes,
   sPhonebook_PhoneGetPhonebooks and sPhonebook_DAGetPhoneBooks inlined, `const` pb on all three): right size,
   register-insensitive 15 opcodes, all from `i = 0` of the storage loop. The original stores it after the support
@@ -418,9 +411,6 @@ noted. Halfword and line counts are the size of the difference.
   ReadSubscriberNumberListCallback, SMS_ReadStoragesCallback, AbortCallback, GetPhonebooksCallback, GetWriteError,
   PeikerWriteFunc, PeikerWriteThread (19 halfwords), ReadPhonebookEntryCallback, AppendEvSignalQuality,
   CradleSelfTestCallback.
-- sPhone_GcfMsgMgr_Call_DiagOpenCB (08135400, C in out/wip/pss-high14): 11 halfwords; in both GPhone_Execute paths
-  the `cmd.type = 79` store lands before the `p + 0xefc` base add instead of after it. All 120 orders of the five
-  stores around it leave 10 or more.
 - sPhone_AppendEvSignalQuality (08137278, 24 halfwords): the original copies `ev` (r5) to r2 and adds 20 and 21 to two
   copies for the rssi and ber loads; ours reuses r5 for +21. rssi/ber locals as signed char, char or int, a `sq[2]`
   array, load order and cse/scheduling flags tried.
@@ -530,12 +520,8 @@ noted. Halfword and line counts are the size of the difference.
   loop's `ret = 5; break;` block sits inline before the increment in the original; ours moves it after the loop
   whatever the loop form (`for`/`do`, `continue`, `&& ret == 0`, an inline search helper). Nesting the body under
   `if (active != 0)` gets the entry right.
-- irmc_open (081de30c, 13 halfwords): `h`/`cfg` swap r9/r10; statement and declaration orders and a `void *` parameter
-  copy don't move it (the same shape matched for fbus_open, where `cfg` has fewer uses).
 - sdap_uuidCmp (081df090): the memcmp result is turned into 0/1 with `subc; not; and #1` in the original; ours keeps
   the `-1` from the null checks in a callee-saved register across the call and uses `negc`.
-- history_add_entry (081e1010, 11 halfwords): the search loop's counter and 50-byte offset swap r9/r10; the same loop
-  in history_remove_entry matches. Loop spellings don't move it.
 - db_threadMain (081e2398): ours spills `done` to the frame (0x404 instead of 0x400) because `path` doesn't share r8
   with the cse'd `&db_mutex`; all 720 declaration orders give the same.
 - hci_monitorCmd (081e256c): ours spills the same locals but the switch/loop code differs; 360 orders tried.
@@ -705,8 +691,6 @@ noted. Halfword and line counts are the size of the difference.
 - obapp_unregister/obapp_respond/obapp_setTarget (0822346c, 08223570, 08223610): the original keeps testing the handle
   register after `e->h[idx] == h` where ours substitutes the loaded table entry, and orders the `active` test the
   other way; out/wip/obapp_srv.c.
-- obapp_cliSend (082239f0): 8 halfwords off; the original gives the return value r9 and the arguments r10/r11, ours
-  the other way round; moving the `ret = 0` and declaration order don't change the priority.
 - obapp_append (08223fa0): 12 halfwords off; the original loads `*pos` into r1 and the clamped length into r2 and adds
   the buffer offset in the branch delay slot, ours swaps those registers and adds after the call.
 - obapp_lsnEvent (0822417c): the original keeps `&conn` (0x083d662c) in r11 and derives the peer pointer at 0x083d6624
@@ -733,9 +717,6 @@ noted. Halfword and line counts are the size of the difference.
 - btio_rxCredit (082270c0): the original keeps `c > 0xff` on the sign-extended quotient byte (`exts.b`, `cmp/gt`
   against 0xff) and reloads lock/unlock from the pool each call; ours folds the test away (int or signed char `c`,
   macro or if forms) and CSEs the call addresses. Header copy in out/wip.
-- btio_linkUp (0822744c): 5 halfwords off, `ret` and `addr` swap r10/r11. The goto shape that lets the stop and drop
-  paths share one `jsr @r0` matches; declaration order, an extra `ret = 1` and the type of `ret` don't move the
-  registers. Empty asm uses of `ret`, `addr`, `l`, `info` or `d` at any statement don't move them either.
 - bt_poolFree (0822788c): the original keeps two copies of `b` (r8/r9) and a separate code path for the `& 2` pool
   with the list/element registers swapped, so the paths don't merge; ours merges them whatever the shape (decompiled
   pointer-preset form, nested else, separate `& 2` block).
@@ -908,16 +889,10 @@ noted. Halfword and line counts are the size of the difference.
   to be zero after the GPhoneJob_GetState test. A zero-initialised local (char or int, reassigned or not), a
   `cmd` pointer and an `if` around the whole body don't reproduce it. In GPhoneCpin_Start the extra pseudo also
   spills `delay` to the frame.
-- GPhoneCpin_Parse (081a31b0, 15 halfwords, C in out/wip): `status` and the `c + 64` base / Parse_Literal pointer
-  swap r10/r11. Status and the function pointer tie on priority (5 refs over 52 insns) and the lower pseudo
-  number wins; a `feat` local fixes the registers but caches `c->feat`. Condition forms, a switch, statement
-  order and a typed function-pointer local don't help.
 - GPhoneDtmf_Step (081a5774, 6 halfwords, C in out/wip): only the GPhoneJob_Start argument order; the original loads
   `d->job` and `d->delay` before the stack-argument stores, ours after. Local copies don't change it. `long`/`char
   *`/`unsigned short` field types for `job`/`delay` and pinning them to r4/r6 in a statement expression change
   nothing.
-- GPhoneLock_Set (081a62c4, 25 halfwords, C in out/wip): `req` and the strcat pointer swap r12/r13, and the
-  epilogue orders `add #60,r14` and `mov r9,r0` the other way.
 - GPhoneCbc_Parse (081a698c, 1 halfword, C in out/wip): the `level` default of 0 is loaded from `ret`'s frame slot in
   the original; ours loads `info->valid`, which is the only form that also gets the registers right (`line`/`info`
   r11/r10). `ret`, a literal 0, a ternary and an `info->level = 0` prefix all swap the registers. `level` has to be
@@ -1075,10 +1050,6 @@ noted. Halfword and line counts are the size of the difference.
   PLT stubs): 38 of 100 halfwords; the original keeps the MutexWait result (0) in r9, stores it as the `obj = 0` of a
   failed getLast and reloads r9 with 0 at the loop end, and recomputes `vc + 0xfc` (list, mutex at +0x20) per
   iteration. A list/mutex sub-struct, `obj = r` and a reset `r = 0` tried.
-- sDeviceData_SetDeviceName (0807e0d0, C in out/wip/pss2): 38 halfwords, register allocation only: the original
-  gives `name`/`m->model`/`m`/`len` r8/r9/r10/r11 and copies `len` for every strncat count, ours r8/r11/r10/r9 and
-  consumes `len` in the last one. `int len`, `len - 1 - n`, a `model` local, a ternary strncat, a `void *` first or
-  third parameter, a `len` copy and `volatile ret` tried.
 - DD_PhoneRegisterEvents_Call (08087bf8, C in out/wip/pss2): 116 halfwords, register pressure: ours spills `prefix`
   to the frame and sets `ret = 2` in the prologue, where the original keeps `prefix` in r13 and sets `ret` (r8) in
   the null-test delay slot, reusing r11 (`events`) for `&resp`. A `||` null test gives movt/or; split tests, a
@@ -1168,20 +1139,10 @@ noted. Halfword and line counts are the size of the difference.
   ExecSupportedServicesGet zeroes its three locals with a fresh `mov #0,r0`; ours copies the CreateRespHeader
   result that the branch proved zero. Not the cse path length (4 to 8 tried). Local order, an explicit `== 0` arm
   and an Exec without the call pointer tried.
-- GPhoneSms_WritePdu (081a7390, C in out/wip/pss-high2): 13 halfwords. `abort` and the cached GPhoneJob_GetState
-  address swap r11/r12. All 120 orders of the locals, `register`, `unsigned`, per-site `abort = 1` and moving the
-  init tried. The `goto fail` structure fixed the block layout.
-- GPhoneSms_ParseCsca (081a7220, C in out/wip/pss-high2): 31 halfwords. The center pointer and `status` swap
-  r9/r10. Loading `c = req->center` inside the condition, before the code test, is what gives the extra saved
-  register. Local order, `&&` and a cast `&c->type` tried.
 - BssGap_SDAPEventCB (081b4bb0, C in out/wip/pss-high2): 116 halfwords. The case-1 SetServiceList call is
   crossjumped into the case-2/5 tail in ours, and the ERROR/CANCELED choice is a branch where the original
   duplicates the `addr` test in both arms. An unsigned `type`, a block-local buffer, reading `type` before
   `addr`, and two sprintf calls tried.
-- MergePlugin_StripNumber (080a8814, C in out/wip/pss-mid3): 15 halfwords, register allocation only: the original
-  gives `j` r8 (its zero also starts `i`), ours gives it r11 behind `s`, `n` and `d`. The first test needs `s[i]`
-  per comparison (on a `char` local, fold pairs `'/' || '-'`). Declaration orders, `j = 0` placement, `d[j] = ..;
-  j++` and a fail-first if/else tried.
 - sml_Abort (080b3078, C in out/wip/pss-mid3): the original keeps `ret` in r3 (never live across a call) and sets
   `ret = 0` after `smlc_Close()`; ours hoists the zero into the `jsr` slot and gives `ret` r9. A separate `r` for
   `smlc_Abort()`, case orders (2, 1, 0 matches the layout), a `default:` and `ret = 0` placements tried.
@@ -1204,9 +1165,6 @@ noted. Halfword and line counts are the size of the difference.
 - SMS_GcfMsgMgr_Call_DownloadCB (080931d0-08093778, 0x5a8 bytes, frame 0x218): one function with sSMS_Download and
   the sSMS_ProcessDownload state machine inlined; `bodies` splits it at 080932fa, 08093518, 080935a0, 080936b4 and
   08093710. Not started.
-- obex_chPump (081e48d8, C in out/wip/pss-high3): 38 halfwords, all register choice. `o` and `c = &o->ch` swap
-  r9/r10: `c` has 17 references against 8 for `o`, so ours ranks `c` first. `&o->ch` at the close calls, `o->ch` in
-  the first block, a `void *` parameter and an inline helper computing `&o->ch` itself tried.
 - bths_connEvent (081dd64c, C in out/wip/pss-high3): 12 halfwords. Cases 6/10, 8/11 and 9/12 have identical
   `bths_connNotify` bodies that crossjumping merges; the original keeps the 8/11 copy (shift count in r1) first with
   the 6/10 (r0) and 9/12 (r2) stubs after it, ours places the 6/10 stub first. All orders of the three groups, and
@@ -1264,10 +1222,6 @@ noted. Halfword and line counts are the size of the difference.
   event struct stores in the entry loop and the last-entry branch. An `int` `vc` field gets the closest (in
   DataAccess_DeviceData_PDIPropertyEvent a `const char *` data field fixed the same kind of swap); other field types,
   fill orders and a shared inline send helper tried.
-- sDeviceData_PhoneGetPhonebooks (0807bcd0, C in out/wip/pss-mid10, 22 halfwords): the retry state machine of
-  sPhonebook_GetATPhonebookProperties; only `m` and `state` swap r9/r10 (`state` has 13 references over 188 insns
-  against `m`'s 9 over 105 and needs to outrank it but not the `m + 0x67c` base). Declaration orders, a `void *`
-  parameter, `int state`, inverted tests, early return and `asm` uses of `state` tried.
 - sDD_AnalyzeKeyPhoto (0808ee20, C in out/wip/pss-mid10, 4 halfwords): only sched2 placing the
   ObjectAccessCore_Blob_Add (080c0ddc) address load after the stack-argument stores instead of before `add #16`.
   Ternary vs if/else arguments, a local copy of `m->photo` or `*pObjectID`, `itemId` scope and parameter types tried.
@@ -1402,9 +1356,6 @@ noted. Halfword and line counts are the size of the difference.
   and ev to r11/r13 for case 7 (an inlined put helper) and to r5 for case 1; ours keeps ev in r8 for the whole
   function (p in r9), so most of it is a register shift. Inline helpers for cases 1 and 7, (p, ev) and (p, sub, ev)
   signatures, a local name pointer and the sub test outside the inline don't change it.
-- GPhoneSms_UrcCpms (081a885c, C in out/wip/pss-high14): 36 halfwords, a register swap only: the original has
-  `line` in r10 and alt, the quoted-loop index and `done` in r11 (the `(` loop index in r8); ours swaps r10/r11 and
-  puts `done` in r8. One variable for alt/index/done, char types and the `cnt` forms don't change it.
 - DeviceData_InsertExtendedData (0808fe34, C in out/wip/pss-mid17, sDD_AnalyzeTypeVCard inlined): right size, 48
   halfwords, register-insensitive 2 opcodes: `dd` and `pRecData->type` swap r8/r9. Every parameter `const` on both
   the outer function and the inline (dd, pRecData, pbType, device, pObjectID) is what gives the original's frame
