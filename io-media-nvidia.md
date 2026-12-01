@@ -1623,6 +1623,15 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   result directly instead of assigning it put `r` in r8.
 - Parked in `park/`: `nv_net_read.cc` (0x8248040: connect address kept in r10, five saved registers). The message
   round-trips with inline request vtable stores (0x82c202c) are left in asm.
+- `nv_conn_flush.cc` (0x82476c0): the network file's Flush round-trip with a stack `CNvNetFileFlushCommand` (inline
+  ctor/dtor around the basic command's C2/D2) and `CNvNetFileResponse`; the failing `hf_conn_call` test is
+  `__builtin_expect(e < 0, 1)`, which keeps the failure path inline and the success path out of line.
+- `nv_conn_pos.cc` (GetPosition 0x8247bc0, GetSize 0x8247e00): one `bool f` assigned from both the connect and
+  the call result, `-fno-strict-aliasing` (the `m_result` load stays behind the `*out` stores) and `*const out`.
+  `nv_conn_seek.cc` (0x82478c0) moves the read cache at +32 by the distance and only sends a seek when that fails
+  (`Reset()` is `throw()`: no call-site store); whence 1 is from the end, the default from the current position.
+  `nv_conn_file_close.cc` (0x8249ca0) is Close the same way (early returns under `__builtin_expect`), with the
+  file cache's thread-name getter 0x8249ea0 that sits behind it.
 
 ## Refcounted virtual-base class and its vectors (0x8242000 on)
 

@@ -4639,6 +4639,9 @@ and its choices say what the source was.
   (`while (--n != 0 && f(&c) >= 0 && c != 0) *d++ = c;`) jump.c doesn't duplicate the test, and bb-reorder lays it out
   at the top again, so it looks like a `for (;;)` with `break`s, whose preheader falls through (nv_stream_rd_str).
 
+- A call result tested as a value (`mov #-31; shld; tst; bt`) where a plain `r < 0` gives `cmp/pz` is a flag
+  local assigned more than once (`bool f = failed(r); if (f) return r; ... f = failed(r2); if (f) ...`): a
+  single-use flag combines into the compare (`nv_conn_pos.cc`).
 - `mov #0,r0; cmp/eq #1,r0` in a test that can never pass is a local initialized to 0 and never assigned again
   (`int timeout = 0; ... && timeout == 1`): with -fno-gcse the merge block after an `if`/`else` does not know its
   value, and reload rematerializes the constant at the use (BssHspgw_TimeoutConnect).
