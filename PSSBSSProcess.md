@@ -726,8 +726,11 @@ noted. Halfword and line counts are the size of the difference.
   `slot` assignment at every position before the `(` parse (plain or through a block-local) is 16 or worse (after
   `pcs[0] = ...` `slot` takes r10 and `pcs` spills), a `__typeof__(memset) *` local changes nothing, and one
   occupy/asm-use block search (r0-r2, r8-r10) gets 14 (`Psc_UrcPpbl_occ.c`).
-- Psc_SendMsg (08186a24, draft lost): register allocation only (d/f/len/send/type in r13..r9 in the original, one
-  off in ours). `ret`/`p` as plain spilled locals and a separate `send = 1; break;` per case got the structure.
+- Psc_SendMsg (08186a24, C in out/wip/pss-high-r5): 5 halfwords, the scheduling of the mux-path header stores only:
+  the original computes `q = f + 2` before `len + 2` and stores `f[1]` after `tst len`; ours stores `f[1]` first.
+  Needed so far: a separate `send = 1; break;` per case, one `q` for `f + 2` (mux path) and `f + 4` (the sequence
+  byte) pinned to r8. All six orders of the three stores, `q` set first or through `q++`/`q[-1]`, `2 + len`, an
+  `int len`, a `+r` asm on `f` and the occupy/asm-use block search (f, q, len, d over r1-r3, r8) leave it at 5 or worse.
 - Psc frame dispatcher 08185ec8 (2.2 KB), 08186c68, 08186d7c, 08186f6c, 081874d8 (Psc create): not attempted.
 - SieHfp_InitSeqDone (081883c8, C in out/wip): the `type == 1` call's `add #-8,r15` placement, same as
   SieHfp_UrcCpin. Needed so far: `while (cmds[i] && strncmp(cmds[i], s_cnmi, 7) != 0) i++;`, an int-declared
