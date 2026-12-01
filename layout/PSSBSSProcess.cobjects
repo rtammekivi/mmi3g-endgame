@@ -4952,6 +4952,7 @@
 081edef0 src/PSSBSSProcess/bt_hciNameCancelStep.c
 081edf4c src/PSSBSSProcess/bt_hciPolicyStep.c
 081edfe8 src/PSSBSSProcess/bt_lnkByAddr.c
+081ee054 src/PSSBSSProcess/bt_lnkAlloc.c
 081ee104 src/PSSBSSProcess/bt_lnkFree.c
 081ee118 src/PSSBSSProcess/bt_lnkByHandle.c
 081ee174 src/PSSBSSProcess/bt_lnkNotify.c
@@ -4997,6 +4998,7 @@
 081f03f4 src/PSSBSSProcess/bt_nameRequest.c
 081f0488 src/PSSBSSProcess/bt_setName.c
 081f04d4 src/PSSBSSProcess/bt_getLocalAddr.c
+081f0514 src/PSSBSSProcess/bt_lnkConnect.c
 081f077c src/PSSBSSProcess/bt_lnkRegDrop.c
 081f080c src/PSSBSSProcess/bt_setConnCb.c
 081f0824 src/PSSBSSProcess/bt_setF178.c

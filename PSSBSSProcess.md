@@ -484,13 +484,6 @@ noted. Halfword and line counts are the size of the difference.
 - bt_hciInitSeq (081ed110): the original zeroes two frame words at entry from two separate `mov #0` registers and
   saves r10 for case 8; ours shares one zero and reuses it for later byte stores. Cases 2-4 share one `mov #0,r5`
   tail, and case 8's `cur` base differs. A separate initialised local and `a = b = 0` did not help.
-- bt_lnkAlloc (081ee054): the original keeps the loop index twice (r3 for the `lnk[i]` multiply, r10 for the increment
-  and the `lnkTbl[i]` multiply, `mov r3,r10; add #1,r10; ...; mov r10,r3`) and schedules the `dl.next = dl.prev = 0`
-  stores after the `lnkTbl` multiply; ours has one index register and hoists the stores. Index types, an inline helper
-  for the table pointer and do/while/continue loop forms do not change it.
-- bt_lnkConnect (081f0514): two spots; the original stores `psm` from a fresh `mov #0` (ours reuses the zero `page`
-  register, as both do for `clkoff`) and loads `&bt_glob.hq[1]` as its own literal (ours adds 8 to the bt_glob base
-  still live from the `f2018[0]++`). Needs `f74`/`f75` in bt_lnk.
 - bt_hciCmdSubmit (081f10d8): with a single `ret` exit the original keeps `&hq[1]` in one register and adds 16/24 in
   each call's delay slot, then reloads the literal after `bt_hciReqConn`; ours CSEs `&hq[3]`/`&hq[4]` into
   callee-saved registers. It also compares `hciState` (with `extu.b`) against the `ret` register holding 1.
