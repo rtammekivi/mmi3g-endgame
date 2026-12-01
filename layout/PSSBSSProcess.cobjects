@@ -498,6 +498,7 @@
 08078e28 src/PSSBSSProcess/ObjectAccessCore_OICmplx_DeleteObject.c
 08078f4c src/PSSBSSProcess/ObjectAccessCore_OICmplx_GetFiltered.c
 080791fc src/PSSBSSProcess/ObjectAccessCore_FreeStrArrays.c
+08079264 src/PSSBSSProcess/ObjectAccessCore_OICmplx_NormalizeNumber.c
 08079334 src/PSSBSSProcess/ObjectAccessCore_FreeResult.c
 08079360 src/PSSBSSProcess/sPrvObjectAccessCore_CheckVersion.c
 08079480 src/PSSBSSProcess/ObjectAccessCore_FreeName.c

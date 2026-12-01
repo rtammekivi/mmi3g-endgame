@@ -524,6 +524,10 @@ the old-SDK one (test-dev-nvram, ipc-test).
      `mov.l @r14,r1` after each call, `mov.b @r1,r1` at the head) is a pinned local reloaded from the copy at the
      end of the body: `register const char *q __asm__ ("r1") = s; while (*q) { f(&p); ...; q = p; }`; an
      unpinned `q` with a `"+r"` asm gets the same code but schedules the copy earlier (StarRec_UTF8_strlen).
+     Entry copies of parameters to call-saved registers in another order than the parameters' (`mov r6,r10`
+     before `mov r4,r11`, `mov r5,r9`) follow the order the copies are emitted in: a parameter read after the
+     entry tests only through a local initialised at the top (`const char *s = src; register char *d __asm__ ("r9") = dst;`) is copied
+     there, after the copies of the parameters used directly (ObjectAccessCore_OICmplx_NormalizeNumber).
    - A one-statement arm the original places out of line, after a later arm of the same `case` (`bt.s` to a
      `bra back; mov #2,r3` block), is written after that arm: `if (ret != 0) { if (ret != 11) break; } else {
      ...; break; } ret = 2; break;` (sml_Abort).
