@@ -439,7 +439,9 @@ noted. Halfword and line counts are the size of the difference.
   whatever the loop form (`for`/`do`, `continue`, `&& ret == 0`, an inline search helper). Nesting the body under
   `if (active != 0)` gets the entry right.
 - sdap_uuidCmp (081df090): the memcmp result is turned into 0/1 with `subc; not; and #1` in the original; ours keeps
-  the `-1` from the null checks in a callee-saved register across the call and uses `negc`.
+  the `-1` from the null checks in a callee-saved register across the call and uses `negc`. `ret = memcmp(...); ret
+  &= 1;` or `ret = (memcmp(...) == 0) ^ 1;` drops the saved -1 (14 halfwords left, the tail uses `movt; xor`); every
+  `!= 0` spelling folds back to `negc`.
 - db_threadMain (081e2398): ours spills `done` to the frame (0x404 instead of 0x400) because `path` doesn't share r8
   with the cse'd `&db_mutex`; all 720 declaration orders give the same.
 - hci_monitorCmd (081e256c): ours spills the same locals but the switch/loop code differs; 360 orders tried.
@@ -573,7 +575,9 @@ noted. Halfword and line counts are the size of the difference.
   separate `ret`, an inlined collect helper, a `while (n--)` walk and `out++` did not give the reversal.
 - btl2p_create (0820d1c4): the free-slot search as a static helper gives the right blocks, but the return code lands
   in r2 instead of r1 and the stores through the reloaded `*pp` schedule after the event pointer's load. `ret` pinned
-  to r1 is 44 off (C in out/wip/btl2p_create.c is 24).
+  to r1 is 44 off (C in out/wip/btl2p_create.c is 24). Without a `ret` variable (plain `return 3/4/0` at each exit,
+  nested early returns) the return code is r1 and 16 halfwords are left: p lands in r2 with p+124 in r1 where the
+  original has p r1 and p+124 r7; statement order permutations and asm uses don't move it.
 - btio_open (0820dfdc): the original copies `cb` into a second register for the late `s->cb`/`s->ctx` loads and reuses
   the first for the slot; it also places the `s->used = 1` block after the `h_free` exit. Ours keeps one `cb`
   register, and the slot loop as a static helper is further off.
@@ -589,7 +593,8 @@ noted. Halfword and line counts are the size of the difference.
   `MIN` macro form folds to one MIN_EXPR. bt_bufSkip only schedules the `end` load early.
 - btvnd_cmdDone (08212c00): after `ev == 1` the original rematerialises the constant 1 for the state store and the
   callback's first argument; ours keeps `ev` in r9 across the calls whichever of the constant, `ev`, a switch or other
-  state types is written.
+  state types is written. `if ((ev ^ 1) == 0 && ...)` stops `ev` being kept (8 halfwords left); the original then
+  has the constant 1 in r4 before the status test and stores it from there, ours loads r2 per arm.
 - obapp_unregister/obapp_respond/obapp_setTarget (0822346c, 08223570, 08223610): the original keeps testing the handle
   register after `e->h[idx] == h` where ours substitutes the loaded table entry, and orders the `active` test the
   other way; out/wip/obapp_srv.c.
