@@ -90,10 +90,6 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   register and spills `value`. A `volatile` counter lands at the wrong slot; declaration order does not help.
   The original also reloads the `memcmp`/`strlen` addresses per call and keeps `i` in a frame byte (`mov.b
   @(r0,r14)` with r0 = 4), so seven values compete for six call-saved registers there.
-- `FUN_081787a0` (destructor of a `{svu_str; int}` heap element, `src/io-media-nvidia/park/sv_ent_heap_dtor.cc`):
-  inlining. The original keeps the string release inline in the destructor and calls the destructor out of line
-  from `make_heap` (`FUN_081788e0`); ours inlines the destructor into `make_heap`, or with `-finline-limit` 250 to
-  275 calls `~basic_string` out of line in it. A function that destroys 64 elements first doesn't exhaust the budget.
 - `FUN_0807cb80` (resource manager path resolve, `src/io-media-nvidia/park/mm_resolve.c`, `-gcc=2.95 -O1`): global
   alloc. The three error returns sit before the walk loop, which only `goto`s give; the original then spills the
   `struct mm_resolve *` argument and keeps the component length in r13, ours spills the length. A `for (;;)` around
@@ -882,6 +878,8 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   LSDA 0x837c5de on): the slot-13 test needs a non-`this` call (an inline helper) to stay virtual; left are `this` loaded
   into r4 before the slot load and the call-site 1 as `sett; movt` instead of `mov #1`, with the renames after them.
   Ruled out: helper in `CNvThread` or the template, a `CNvThread *` local, bool/int slot and `Release` returns.
+  Untried: a folded compare that leaves T set before the call, as NvPtr's asserting `operator&` does
+  (`nvti_audio_cb_submit.cc`).
 
 - platform/NvThreading/Qnx/NvThreadingQnx.cpp: CNvThreadingQnx vtable at 0x82b53d0 (mutex, event, semaphore, timer)
   and its singleton getter. Imports marked `weak` in layout/io-media-nvidia.link (`pthread_mutex_trylock`) must be
@@ -1131,7 +1129,11 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   member too. The descriptor parsers bind `std::vector<unsigned char>::_M_insert_aux` to asm `FUN_081c11c0` via
   `extern template` + `.set`.
 - Parked in `park/`: `nv_desc_registration.cc` (SjLj `FUN_081b17e0`: function-context setup order and call-site
-  `#1` placement).
+  `#1` placement). `nv_ts_section_packet.cc` (`FUN_081a6020`, section filter packet input, 151 lines): in the
+  continuity branch of the non-PUSI path the original reloads the packet pointer from its slot, ours reuses the
+  compare's register, and the renames drift from there. The PUSI arm first in the source, `T *const p` and the
+  `{off, 0}` local struct (the slot pair at 80/84) are needed; a free function, a cc copy, an inline append
+  helper, `__builtin_expect` on the PUSI test and other cc-update forms were no better.
   `CNvTransportParser` ctors and section handlers (0x81a5a80..0x81af060, 300-1500 lines, SjLj) are left in asm; the
   four 52-byte-entry section handlers (0x81af9a0..0x81b0480) are `nv_ts_desc_sections.cc`.
 

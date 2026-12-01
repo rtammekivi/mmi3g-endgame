@@ -1158,10 +1158,7 @@
 08176300 src/io-media-nvidia/nv_fk_pair_first_utf8.cc .gcc_except_table=0837c7fc
 08176600 src/io-media-nvidia/nv_fk_pair_second.cc
 08176640 src/io-media-nvidia/nv_fk_pair_second_utf8.cc .gcc_except_table=0837c810
-08176940 src/io-media-nvidia/nv_fk_gthr_mutex.cc
-08176cc0 src/io-media-nvidia/ustr_entry_insert.cc
-08177060 src/io-media-nvidia/ustr_entry_median.cc
-081786a0 src/io-media-nvidia/ustr_entry_push_heap.cc
+08176940 src/io-media-nvidia/sv_ent_sort.cc
 08178a40 src/io-media-nvidia/nv_avsync_nvti_ctor.cc .gcc_except_table=0837c8cc
 08178f40 src/io-media-nvidia/nv_fk_rate_probe.cc
 081790e0 src/io-media-nvidia/nv_fk_src_now.cc .gcc_except_table=0837c8dc
@@ -1179,6 +1176,7 @@
 0817ac40 src/io-media-nvidia/nvti_audio_call.cc .gcc_except_table=0837c960
 0817af40 src/io-media-nvidia/nvti_audio_ctor.cc .gcc_except_table=0837c96c
 0817b0c0 src/io-media-nvidia/nvti_audio_cb.cc
+0817b1a0 src/io-media-nvidia/nvti_audio_cb_submit.cc .gcc_except_table=0837c978
 0817b420 src/io-media-nvidia/nvti_audio_cb_free.cc
 0817b600 src/io-media-nvidia/nvti_audio_tcf.cc
 0817b620 src/io-media-nvidia/nvti_audio_dtor.cc
@@ -1273,6 +1271,7 @@
 081947c0 src/io-media-nvidia/nv_pts_seek_time.cc
 08194840 src/io-media-nvidia/nv_pts_update.cc
 08194920 src/io-media-nvidia/nv_file_dvd_ctor.cc .gcc_except_table=0837d030
+08194fe0 src/io-media-nvidia/nv_file_dvd_dtor.cc .gcc_except_table=0837d065
 08196980 src/io-media-nvidia/nv_dvd_file.cc
 08196dc0 src/io-media-nvidia/nv_dvd_file_open.cc
 08196fa0 src/io-media-nvidia/nv_dvd_file_start.cc
@@ -1280,6 +1279,7 @@
 08197da0 src/io-media-nvidia/nv_str_map_erase.cc .gcc_except_table=0837d0fd
 08197f40 src/io-media-nvidia/nv_str_map.cc .gcc_except_table=0837d104
 081986a0 src/io-media-nvidia/nv_strm_dev.cc
+08198740 src/io-media-nvidia/nv_strm_dev_start.cc .gcc_except_table=0837d120
 08198820 src/io-media-nvidia/nv_strm_dev_seek.cc .gcc_except_table=0837d130
 08198b00 src/io-media-nvidia/nv_strm_ioctl.cc .gcc_except_table=0837d158
 08198c60 src/io-media-nvidia/nv_ev_owner.cc .gcc_except_table=0837d178
@@ -1303,6 +1303,7 @@
 081a21c0 src/io-media-nvidia/nv_cmdq_advance.cc
 081a25a0 src/io-media-nvidia/nv_cmdq_queue.cc
 081a2840 src/io-media-nvidia/nv_fsr_reset.cc
+081a28a0 src/io-media-nvidia/nv_fsr_ctor.cc .gcc_except_table=0837d404
 081a2de0 src/io-media-nvidia/nv_fsr_close.cc
 081a37a0 src/io-media-nvidia/nv_fsr_state.cc
 081a3e80 src/io-media-nvidia/nv_cdda_demux_fmt.cc
