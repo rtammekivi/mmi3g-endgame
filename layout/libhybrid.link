@@ -217,6 +217,7 @@ object string .text 0001c298 0001c700 .rodata 000489e4 000489f0
 object bytefloat .text 0001c700 0001c7b4
 object hgjcontext .text 0001c7b4 0001d508 .rodata 000489f0 00048a44
 object hgjmemory .text 0001d508 0001d904 .rodata 00048a44 00048ab0
+object hgjobject .text 0001d904 0001dc5c .rodata 00048ab0 00048ac8
 object @libimg .text 00046bbc 00046bbc
 textalign 2
 gotwalk single

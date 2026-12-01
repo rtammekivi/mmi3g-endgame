@@ -26,8 +26,8 @@ int hgStrAppend(char **ps, const char *s, void *ctx);
 char *hgStrConcat(const char *a, const char *b, void *ctx);
 int hgStrEndsWith(const char *s, const char *suffix);
 
-extern int hgRef(void *owner, void *obj) __asm__("FUN_0001da18");
-extern int hgUnref(void *owner, void *obj) __asm__("FUN_0001da80");
+extern int hgRef(void *owner, void *obj);
+extern int hgUnref(void *owner, void *obj);
 extern float hgByteToUnit(unsigned char b);
 
 extern void hgLog(int level, const char *msg, ...);

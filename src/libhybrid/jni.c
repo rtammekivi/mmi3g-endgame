@@ -2460,7 +2460,7 @@ JNIEXPORT jint JNICALL Java_fi_hybrid_hwg_Platform_00024SurfaceImpl_getHeight(JN
 }
 
 extern void hgjThrow(void *ctx, int type, const char *msg) __asm__("hgError");
-extern void HWGResource_destroy(void *) __asm__("FUN_0001d9c4");
+extern void HWGResource_destroy(void *) __asm__("hgObjectAbort");
 
 static __inline__ void hwgResourceDispose(HWGDrawable *r)
 {
