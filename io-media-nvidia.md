@@ -726,6 +726,11 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
 - The inlined NvTrace init in an SjLj block before `_Znaj` (Configure's `conf` failure) needs `size` as a `const`
   member set by a constructor (`NvTraceInit` placed with a non-`throw()` placement new): otherwise the `size` store
   has an output dependence on the call-site store and the `0x2000` load outranks the `_Znaj` address load.
+- `FUN_081937c0` (SPU output select, `src/io-media-nvidia/park/nv_spu_set_out.cc`, LSDA 0x837d010): the size
+  matches with `FpsBc *bc = &s->bc` and `FpsCur *cur = &s->cur` locals (70+ lines left). The original loads the
+  `0x54c` offset before `0x4fc` and stores both raw offsets (`0x4fc`, `0xbc`) to the stack slots it later fills
+  with `s + offset`; all 120 orders of the five head statements, an inline `FpsBc::set` and plain `s->` accesses
+  don't give that.
 
 ## NVIDIA DSP decoder and mixer classes (0x81439c0 on)
 
