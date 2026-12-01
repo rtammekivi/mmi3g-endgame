@@ -477,7 +477,32 @@ the old-SDK one (test-dev-nvram, ipc-test).
      field load counts the later stores it may alias as anti-dependents, so its type decides the tie: an `id` load
      that ours issues before an equal-priority pool constant, where `int msg.type = 4;` follows, is moved after it
      by declaring the field `long` (different alias set, one dependent fewer; BssHfp_WT_CB_ConnectSCO). The
-     reverse, keeping a load first, takes an `int` field that a following `int` store aliases.
+     reverse, keeping a load first, takes an `int` field that a following `int` store aliases: a buffer pointer
+     copied into a message ahead of an `int` length store is an `int` field with a `(void *)` cast at the copy
+     (BssSppcrd_WT_CB_Write; there `long id` also put the `self` load before `id`). A store's dependents count the
+     same way: a `char *` message field that no later load aliases lets a reload copy go ahead of the constant
+     for `msg.type` (BssHfp_WT_CB_Connect).
+   - Call arguments from the pool that the original loads before a field load for another argument (`"?"` into r6
+     ahead of `h->srv` into r4) take a short-range pin of the constant to its argument register: `{ register const
+     char *u __asm__ ("r6") = s_unknown; f(h->srv, 1, u, 0, s_empty); }` (the `*_IndCallSetup` family). The same
+     short-range pin settles a temporary that takes another free register than the original: a -1 field store
+     (`register int m1 __asm__ ("r2") = -1`, fbusTransport_Deinit), a field update `{ register int n __asm__ ("r2")
+     = h->len + ev->len; h->len = n; }` (smlp_ReadCb), a frame buffer base used for two calls (`register char *nm
+     __asm__ ("r13") = name;` in the block, DD_DASetEventDestination_Call), a zero for an address-taken local
+     (`{ register unsigned int z __asm__ ("r0") = 0; decLen = z; }`, VCardDyn_..._BssOppServerPushDataCB), an
+     entry zero the original sets in an argument register (`register void *z __asm__ ("r4") = 0;`, BSS_DeInit),
+     a call's callback argument (`({ register void *f __asm__ ("r2") = Ecall_InitStep; GPhoneJob_Start(...,
+     f, h); })`, Ecall_Create) and a whole-function string local swapped with a constant base (`register const
+     char *str __asm__ ("r10") = s_OK;`, DataAccess_Call_SelectModelCB). A parameter that the original copies
+     to a call-saved register only after a field load and test (`mov.l @r4,r1; mov r4,r8; cmp/eq`) is a
+     block-scoped pinned copy made before the test and used after it: `{ register struct smlp *s __asm__ ("r8")
+     = h; if (h != h->self) return 3; MsgQ_DeInit(s->msgq); ... }` (smlp_Deinit, smlp_Close).
+   - A frame local whose address goes to a callee and whose load ours schedules ahead of a pool constant takes an
+     enum type (`enum VCardClass class_` with an enum pointer prototype): an enum has its own alias set, so the
+     load loses its anti-dependents (sPhonebook_VCardNewPhoneookEntry_EvntCB). A frame store the original issues
+     earlier takes a union with a `char` member (`union { char *p; char c; } resp`, DCtrl_SendData_Call).
+   - A parameter copy (`mov r5,r9`) the original puts into a `bf.s` slot ahead of the arms is a local initialised
+     from the parameter at the top of the function, before the null tests, not at the top of the arm (smlp_ReadCb).
    - A pointer load that the original issues only after some stores, where ours hoists it, gets the stored fields'
      pointer type: `void *slots` in the struct, `((struct Slot *)self->slots)[id - 1]` at the use, after `void *`
      msg stores (BssSppcrd_WT_CB_RemoteFeaturesGet). Different pointer types have different alias sets.
@@ -506,8 +531,12 @@ the old-SDK one (test-dev-nvram, ipc-test).
      `req->arg`).
    - A zero the original sets in the prologue (`mov #0,r9`) and keeps across calls for a later argument and
      field store, where ours reuses the r0 a `tst` just proved zero, is `int sep = 0;` with `__asm__ ("" : "+r"
-     (sep));` at the top and `sep` at both uses (the `*_UrcCscs` family). A zero the original loads fresh inside
-     one arm (`mov #0,r1` in a `bt.s` slot) is not fixed by this.
+     (sep));` at the top and `sep` at both uses (the `*_UrcCscs` family). Use the hidden zero for every `= 0` it
+     covers, also a field store in another arm (AppleIphone_UrcCscs's last `charset = 0`), and pin it
+     (`register int sep __asm__ ("r12")`) when global allocation hands its register to another pseudo. A zero the
+     original loads fresh inside one arm (`mov #0,r1`, often moved into a `bt.s` slot) is a pinned local in that
+     arm without the asm: `register char sep __asm__ ("r1") = 0;` (Psc_UrcCscs, GsmSia_UrcCscs); cse does not
+     replace a hard register's constant with the tested r0, and an added `"+r"` asm costs an `exts.b`.
      The hiding asm can take another pseudo as an input, `__asm__ ("" : "+r" (zero) : "r" (req));`: one more
      ref lifts `req` above the zero in global allocation without the scheduling barrier of a separate input-only
      (volatile) asm (AC75_CallForward). Where the original spills `req` anyway the input only adds a reload copy;
