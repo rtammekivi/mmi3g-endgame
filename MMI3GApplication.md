@@ -365,8 +365,10 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   source-level calls the local copy.
 - `png_handle_sCAL` (0x8beefdc) is parked (`layout/MMI3GApplication.park`, spliced into pngrutil): its
   duplicate-chunk `png_crc_finish` tail jumps into the function's final `png_free` sibcall epilogue, ours keeps a
-  separate 20-byte epilogue (`-fno-schedule-insns2`, `-fno-optimize-sibling-calls`, `-fno-crossjumping`,
-  `-fno-gcse`, `-fno-if-conversion2` all worse).
+  separate 20-byte epilogue; that epilogue is the only difference. Both tails are `sibcalli` with the same epilogue
+  and argument registers, so the patterns would match. `-fno-schedule-insns2`, `-fno-optimize-sibling-calls`,
+  `-fno-crossjumping`, `-fno-gcse`, `-fno-if-conversion2`, `-freorder-blocks`, `-fsched2-use-superblocks` and
+  `-fsched2-use-traces` are all worse; `-fno-sched-interblock` and `-fcrossjumping` change nothing.
 - libpng calls a second zlib 1.2.3 (pngz1-5 in `layout/MMI3GApplication.link`): the same fetched source under the
   libjpeg flags and `-D` symbols, `-DNOBYFOUR`, strings merged. Its globals get a `pngz_` prefix so they don't clash
   with the first copy. zutil stays asm: in the firmware its `z_errmsg` strings run "file error" to "incompatible
