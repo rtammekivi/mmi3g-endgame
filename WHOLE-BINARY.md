@@ -3353,6 +3353,11 @@ where `add #imm` would fit is past 127: `! 104` is a 0x104-byte frame, `! 88` is
   when `e` is reloaded). The order only survives sched2 with the right alias sets, see above. For diagnosis, gdb on
   the unstripped cc1 with breakpoints on `choose_reload_regs` and `set_reload_reg` (regparm: `$eax`, `$edx`) prints
   the sequence per insn.
+- A product stored straight to a field (`x->v *= 10;`) is a reload: combine folds the `sts macl` copy into the
+  store and reload moves `macl` through a spill register, which advances the round-robin. When the product and a
+  later shift-count reload must both land in r1, the product went through a pseudo instead: a block-local
+  `int t = x->v * 10; __asm__ ("" : "+r" (t)); x->v = t;` keeps combine off it and emits nothing
+  (AC75_UrcSCFG). `-dg` lists every reload with its `reload_reg_rtx`.
 - A byte or word zero stored from the low part of a spilled local's slot (`mov.w @(r0,r14),r1; mov.w r1,@r3`) is cse
   looking the constant up in a wider mode and finding a local that holds it (`i = 0`), not a chained assignment.
 - Copies of one event struct at several frame offsets, each filled before its own callback call, with the handler's
