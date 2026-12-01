@@ -730,7 +730,7 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   matches with `FpsBc *bc = &s->bc` and `FpsCur *cur = &s->cur` locals (70+ lines left). The original loads the
   `0x54c` offset before `0x4fc` and stores both raw offsets (`0x4fc`, `0xbc`) to the stack slots it later fills
   with `s + offset`; all 120 orders of the five head statements, an inline `FpsBc::set` and plain `s->` accesses
-  don't give that.
+  don't give that, nor does a member function `FpsSpu::set_out`.
 
 ## NVIDIA DSP decoder and mixer classes (0x81439c0 on)
 
@@ -1686,7 +1686,8 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   `AddRef` (0x8230dc0) stays in asm, as an object of its own would carry the dropped destructors' LSDAs. Parked:
   `park/nv_netdir_dtor.cc` (`CNvNetDirectory : virtual INvDirectory, INvRefCountImpl` D2/D1/D0 0x82323c0..0x82329e0,
   size and flow match: the function-context literals load in another order and every rename is one register off;
-  `int` callee returns, member structs, base order and an empty virtual base don't fix it).
+  `int` callee returns, member structs, base order and an empty virtual base don't fix it; nor does a code-free
+  occupy block of any of r1-r14 at the top or end of the body).
 
 ## ATS lookup, file stream and MP4 atoms (0x8216000 on)
 
