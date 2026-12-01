@@ -970,6 +970,7 @@
 08142bc0 src/io-media-nvidia/dsp_cmd_queue.cc
 08142f00 src/io-media-nvidia/dsp_cmd_queue_get.cc
 08143000 src/io-media-nvidia/dsp_boot.cc .gcc_except_table=0837c48a
+081434c0 src/io-media-nvidia/dsp_boot_init.cc .gcc_except_table=0837c4a8
 08143700 src/io-media-nvidia/dsp_boot_deinit.cc .gcc_except_table=0837c4ae
 081438e0 src/io-media-nvidia/dsp_boot_misc.cc
 081439c0 src/io-media-nvidia/dsp_decoder_instance.cc

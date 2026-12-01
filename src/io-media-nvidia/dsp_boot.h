@@ -31,6 +31,23 @@ inline nv_trace *nv_trace_get(void)
     return &nv_trace_obj;
 }
 
+inline nv_trace *nv_trace_get_new(void)
+{
+    if (nv_trace_guard == 0) {
+        nv_trace *t = &nv_trace_obj;
+        unsigned n = 0x2000;
+        __asm__ ("" : "+r" (n));
+        t->x0 = 1;
+        t->x4 = 0;
+        t->level = 3;
+        t->size = n;
+        t->buf = (char *)_Znaj(n);
+        nv_trace_guard = 1;
+        atexit(dsp_boot_trace_tcf);
+    }
+    return &nv_trace_obj;
+}
+
 struct CNvMutex {
     CNvMutex();
     ~CNvMutex();
