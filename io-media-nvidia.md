@@ -1694,6 +1694,8 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   in an inner block: one object would nest the response's destructor inside the command's cleanup and duplicate
   the landing pads. The command's vptr is a one-member union (alias set 0) except in the interface base's
   destructor.
+- `nv_conn_link_version.cc` (0x8232e20, the link's version handshake): request and response locals with inline
+  destructors, `lv_link *const l`, and the version test written `if (v.version != 0x200) return 0x8000000a;`.
 
 ## Object descriptors and MP4 handlers (0x8222000 on)
 
