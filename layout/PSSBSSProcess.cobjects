@@ -3988,7 +3988,10 @@
 081b6850 src/PSSBSSProcess/BssHfp_GCF_CB_RemoteFeaturesGet.c
 081b69b8 src/PSSBSSProcess/BssHfp_WT_CB_Open.c
 081b6c30 src/PSSBSSProcess/BssHfp_WT_CB_Close.c
+081b6e1c src/PSSBSSProcess/BssHfp_WT_CB_ConnectSCO.c
+081b6eb0 src/PSSBSSProcess/BssHfp_WT_CB_DisconnectSCO.c
 081b6f44 src/PSSBSSProcess/BssHfp_WT_CB_Write.c
+081b7170 src/PSSBSSProcess/BssHfp_WT_CB_RemoteFeaturesGet.c
 081b7210 src/PSSBSSProcess/BssHfp_Callback.c
 081b7a10 src/PSSBSSProcess/BssHspgw_CheckParams.c
 081b7a28 src/PSSBSSProcess/BssHspgw_CheckInst.c
@@ -4033,6 +4036,7 @@
 081baa84 src/PSSBSSProcess/BssIrmc_WT_CB_Disconnect.c
 081bab2c src/PSSBSSProcess/BssIrmc_WT_CB_Pull.c
 081babe8 src/PSSBSSProcess/BssIrmc_WT_CB_Abort.c
+081bad10 src/PSSBSSProcess/BssIrmc_WT_CB_Read.c
 081baf94 src/PSSBSSProcess/BssIrmc_Callback.c
 081bb844 src/PSSBSSProcess/BssPbap_SendGCFResp.c
 081bb8b4 src/PSSBSSProcess/BssPbap_RespondAllCalls.c
@@ -4081,6 +4085,7 @@
 081bfe88 src/PSSBSSProcess/BssPbftp_WT_CB_Disconnect.c
 081bff30 src/PSSBSSProcess/BssPbftp_WT_CB_Pull.c
 081bffec src/PSSBSSProcess/BssPbftp_WT_CB_Abort.c
+081c0114 src/PSSBSSProcess/BssPbftp_WT_CB_Read.c
 081c03ac src/PSSBSSProcess/BssPbftp_Callback.c
 081c0cdc src/PSSBSSProcess/BssSppcrd_SendGCFResp.c
 081c0d60 src/PSSBSSProcess/BssSppcrd_RespondAllCalls.c
@@ -4100,11 +4105,16 @@
 081c2da4 src/PSSBSSProcess/BssSppcrd_WT_CB_Close.c
 081c2e38 src/PSSBSSProcess/BssSppcrd_WT_CB_Connect.c
 081c2ee0 src/PSSBSSProcess/BssSppcrd_WT_CB_Disconnect.c
+081c2f88 src/PSSBSSProcess/BssSppcrd_WT_CB_ConnectSCO.c
+081c301c src/PSSBSSProcess/BssSppcrd_WT_CB_DisconnectSCO.c
+081c3354 src/PSSBSSProcess/BssSppcrd_WT_CB_RemoteFeaturesGet.c
 081c341c src/PSSBSSProcess/BssBths_WT_CB_ChangeMode.c
 081c3d8c src/PSSBSSProcess/BssBths_WT_CB_Open.c
 081c3efc src/PSSBSSProcess/BssBths_WT_CB_Close.c
 081c3f90 src/PSSBSSProcess/BssBths_WT_CB_Connect.c
 081c4038 src/PSSBSSProcess/BssBths_WT_CB_Disconnect.c
+081c40e0 src/PSSBSSProcess/BssBths_WT_CB_ConnectSCO.c
+081c4174 src/PSSBSSProcess/BssBths_WT_CB_DisconnectSCO.c
 081c4208 src/PSSBSSProcess/BssBths_WT_CB_Write.c
 081c4de4 src/PSSBSSProcess/OPP_Init.c
 081c4ff0 src/PSSBSSProcess/OPP_DeInit.c

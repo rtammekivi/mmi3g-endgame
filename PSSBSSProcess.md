@@ -1031,14 +1031,12 @@ noted. Halfword and line counts are the size of the difference.
 - BSS_timerCb (081a90cc, 15 halfwords, C in out/wip): only the schedule. The original fills the `bt.s` slot with
   `mov r15,r14` and copies `t` to r8 after the GPhoneJob address load; ours puts `mov r5,r8` in the slot. Store
   order, a `struct BssMsg *` local, an inverted test and the operand order of `||` don't change it.
-- BssHfp_WT_CB_ConnectSCO (081b6e1c, 2 halfwords; also DisconnectSCO 081b6eb0, BssSppcrd 081c2f88/081c301c, BssBths
-  081c40e0/081c4174, C generator in out/wip/h2b-wtsco.py): only the first two insns after the null test. The original
-  loads the `0x118` slot stride before `inst->id`; ours loads `id` first (sched2 tie, `id` has the lower LUID). All
-  orders of the self/id/type/slots/io statements, both aliasing modes, five index spellings, `unsigned` and `long` ids
-  and inline slot helpers tried. BssHfp_WT_CB_Connect/Disconnect (081b6cc4/081b6d70) have the same problem with the
-  `mov r2,r9` copy of `inst` (2 halfwords). Rewritten from the BssBths_WT_CB_ChangeMode shape in out/wip/pss-park2:
-  the sched2 ready list ranks the `id` load above the 0x118 pool load. `"+r"` asms on `id`, `slots` or a `&inst->id`
-  pointer reorder more.
+- BssHfp_WT_CB_Connect (081b6cc4, C in out/wip/pss-wtcb, 2 halfwords; Disconnect 081b6d70 is the same): with an
+  `int` id (its load then also feeds the aliasing `msg.type` store, so it wins the dependence-count tie) the `id`,
+  `self` loads match, but the `mov #1,r1` of `msg.type` is issued before the reload copy `mov r2,r9` of `inst` (the
+  `inst + 64` base): both have priority 29 and three dependents, and the copy sits later in the stream. A `long` id
+  makes it 4 halfwords (`self` before `id`); all 120 orders of the id/type/buf/arg/slots statements, a `long` or
+  `unsigned` msg.type and a `"+r"` asm on `inst` tried.
 - fbus_handleBtRx (081c9814): the original tests `type == 0` and `type == 1` separately where ours folds them into
   one unsigned `<= 1`; `||`, a two-case `switch` and duplicated if/else-if bodies (not cross-jumped) don't keep
   both. `more` is `1 - (count + 2 >= max)` (subc) in the original and `movt` of `<` in ours; `!`, a ternary and
@@ -1213,22 +1211,19 @@ noted. Halfword and line counts are the size of the difference.
 - PB_PhoneRegisterEvents_Call (0805c124, C in out/wip/pss2): 113 halfwords, the DD_PhoneRegisterEvents_Call shape:
   `device` spilled and `ret = 2` hoisted into the prologue. Split and `||` null tests, an uninitialised `ret` and
   all local orders tried.
-- BssPbap_WT_CB_Authenticate (081bd684, C in out/wip/pss2): 4 halfwords, the original loads `inst->self` before
-  `inst->id`, ours after. All orders of the msg/id/slots statements and the inner locals, a late `self = inst->self`,
-  an inline slot index, no `self` local and -fno-strict-aliasing tried.
+- BssPbap_WT_CB_Authenticate (081bd684, C in out/wip/pss-wtcb): 2 halfwords, the original loads `inst->self` before
+  `inst->id`, ours after. `void *` user/password fields and a `void *` `self->slots` (so the slots load follows the
+  msg stores) fixed the rest. Not a tie: sched2 gives the `id` load priority 29 (it feeds the stride `mul.l`) and
+  the `self` load 24. All orders of the msg/id/slots statements and the inner locals, a late `self = inst->self`,
+  an inline slot index, no `self` local, a `long` id and -fno-strict-aliasing tried.
 - BssSppcrd_WT_CB_Write (081c30b0, C in out/wip/pss2, -fno-strict-aliasing): 2 halfwords, `mov.l r1,@r14` (msg.type)
   comes before `mov #0,r6` where the original has it after. Without the flag it is 5. All statement orders, with and
-  without a `slots` local, and a late `self` tried.
-- BssSppcrd_WT_CB_RemoteFeaturesGet (081c3354, C in out/wip/pss2): 9 halfwords, the original loads `self->slots`
-  after the 0x128 multiply, ours before it. A `zero` local (the original keeps 0 in r11 for every store) and a
-  `feat` sub-struct pointer brought it from 64 down. All statement orders, an inline slot index, a late `self` and
-  -fno-strict-aliasing tried.
+  without a `slots` local, and a late `self` tried. The `msg.type` store wins sched2's tie with the 0x128 pool load
+  on dependents (six may-alias loads follow it); with strict aliasing the `slots` load is hoisted above the msg
+  stores instead (10). `long` id/len fields and a `void *` `self->slots` change neither.
 - BssSppcrd_WT_CB_Reject (081c2cb4, C in out/wip/pss2): 84 halfwords. The original keeps 0 in r10 from the prologue
   (a threaded `fail`), reloads it after io_write and reuses `inst + 124` (adjusted by -60) for the resp at 0x78,
   where ours recomputes `inst + 64`. With `fail` or without it, and with a `zero` local, tried.
-- BssHfp_WT_CB_RemoteFeaturesGet (081b7170, C in out/wip/pss2): 2 halfwords, the 0x118 constant and the `mov #6`
-  (msg.type) are swapped. All orders of the statements and the inner locals, inline slot indexing and
-  -fno-strict-aliasing tried.
 - BssGap_CallRadioStatusGetCB (081b0bf4, C in out/wip/pss2): 108 halfwords, the original copies `g` into r8 and r11
   in the prologue and passes r8 only to BssGap_BusyRadioStatusGet, using r11 everywhere else; ours keeps one copy.
   A `void *` parameter with a typed local and an alias used only for the Busy calls are both copy-propagated away.
@@ -1249,7 +1244,9 @@ noted. Halfword and line counts are the size of the difference.
 - BssHfp_WT_CB_Reject (081b6b14, C in out/wip/pss2): 64 halfwords, only r10/r11 swapped: the original gives the
   `zero` local r10 and the `inst + 64` base r11, and reloads `mov #0,r10` in the io_write-failed branch. A `zero`
   local (without one the shape is far off), a separate zero for the second branch, other `zero` placements and a
-  `fail` flag tried.
+  `fail` flag tried. In global's priorities the base (6 refs over 45 insns) beats `zero` (12 over 186); `zero`
+  declared in the `io == 0` branch is short-lived but takes the tested `r0` there (24 halfwords), and a branch-two
+  `z` with or without a `"+r"` asm is CSE'd away or reshapes more.
 - rawlp_Init (080aeae8, C in out/wip/pss2): 17 halfwords, the original copies `h` to r2 before the NULL test and
   stores `self` through that copy, computing the `name` address in r3. A `p = h` local in every placement, a `void *`
   parameter, `strcpy(h->name, "")`, `memset` and other store orders tried.
@@ -1391,7 +1388,10 @@ noted. Halfword and line counts are the size of the difference.
   out/wip/pss-high6) flips the two registers, but sched2 then moves the `buf` copy into the encode call's delay slot
   where the original has it in the `bf.s` slot after the test. With the copy before the test (comma forms,
   `buf = t = ...`, `char *buf = 0`) CSE makes `buf` canonical again and the swap returns. `-Os` makes `REG_FREQ`
-  constant, so branch-prediction hints (`!buf`, a non-pointer `buf`) change nothing.
+  constant, so branch-prediction hints (`!buf`, a non-pointer `buf`, `__builtin_expect`) change nothing. The
+  conditional-expression SendGCFResp that matched BssIrmc_WT_CB_Read (draft in out/wip/pss-wtcb) leaves `buf` at
+  7 refs over 73 insns against the base's 8 over 126, one insn short of flipping; moving `fail = 1` before the
+  encode-fail free reshapes the function.
 - SermuxLink_RecvCtrl (0815df0c, C in out/wip/pss-high6, 76 halfwords): the control-frame handler (`type` 0x63, 0x0f
   and 0xef switch, a `switch (ctrl)` for 0x2f/0x43 inside 0x63). Same instructions; cross-jumping keeps the first
   `SermuxLink_SetState` sibcall (after `Sermux_SendVersion`) and redirects case 0x0f's into it, where the original
@@ -1645,9 +1645,6 @@ noted. Halfword and line counts are the size of the difference.
   pointer `d` swap r8/r9 (declaration orders tried), so the state > 13 `ItemFree` tail is not shared; the
   `d->flags &= ~0x40` store comes before the `userLen`/`userSent` loads (all 30 single moves of the six statements,
   a bitfield flag, `int` return of `ItemFree`, `switch`/`!= 4` forms of the timer test tried).
-- BssIrmc_WT_CB_Read (081bad10, C in out/wip/pss-high16, 16 halfwords): only the register choice of `buf` and the
-  `inst + 124` base in the read block (original base r10, buf r11; ours swapped) and the `mov #0,r11` of the
-  `rxLen`/`readResp` stores scheduled after `mov r12,r10`. `buf = 0;` before the stores makes the zero `buf`'s
-  register as in the original but keeps the swap. Declaration orders, block-scope `buf`, a nested calloc test
-  and store orders tried. BssPbftp_WT_CB_Read (081c0114) is the same plus a `readCodec` free in the no-pull path;
-  BssPbap_WT_CB_Read (081bd390) tests three pull responses (0x180, 0x1bc, 0x1f8) and resumes each, not started.
+- BssPbap_WT_CB_Read (081bd390, not started): BssPbftp_WT_CB_Read's shape (conditional-expression SendGCFResp,
+  `unsigned long rxLen`), but it tests three pull responses (0x180, 0x1bc, 0x1f8) and resumes each, with the read
+  fields at other offsets.

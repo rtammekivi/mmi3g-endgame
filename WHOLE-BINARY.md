@@ -473,6 +473,18 @@ the old-SDK one (test-dev-nvram, ipc-test).
      gets its own frame slot at entry (`updateReconnectLists`). Try `const` on each parameter before reshaping.
    - Equal-priority insns in sched2 keep source order, so the declaration order of initialized locals in a block
      decides their stores' order (`long long time = 0;` before `String s1, s2;`).
+   - Between equal priorities sched2 then prefers the insn with more dependents, and only then the lower LUID. A
+     field load counts the later stores it may alias as anti-dependents, so its type decides the tie: an `id` load
+     that ours issues before an equal-priority pool constant, where `int msg.type = 4;` follows, is moved after it
+     by declaring the field `long` (different alias set, one dependent fewer; BssHfp_WT_CB_ConnectSCO). The
+     reverse, keeping a load first, takes an `int` field that a following `int` store aliases.
+   - A pointer load that the original issues only after some stores, where ours hoists it, gets the stored fields'
+     pointer type: `void *slots` in the struct, `((struct Slot *)self->slots)[id - 1]` at the use, after `void *`
+     msg stores (BssSppcrd_WT_CB_RemoteFeaturesGet). Different pointer types have different alias sets.
+   - Two calls that differ in one argument, `if (c) rc = f(a, x); else rc = f(a, y); if (rc != 0)`, written as
+     `if ((c ? f(a, x) : f(a, y)) != 0)` give the same code with fewer insns and refs, which can flip a global
+     allocation tie between two pseudos (`buf` against an `inst + 124` base, BssIrmc_WT_CB_Read). At -Os global's
+     priority is floor_log2(refs) * refs / live insns, from the `.lreg` "used N times across M insns" lines.
    - Reload reuses a register's contents only up to the next label (`reload_as_needed`, postreload cselib), so a
      spilled value the original reloads from its slot right after a test marks a label there: an `else if` chain
      (`if (h == NULL) ...; else if (*h == NULL) ...`) has one before every condition, `a || b` has none.
