@@ -37,6 +37,7 @@
 08054394 src/io-media-nvidia/nvaudio_check_path.cc
 080549a0 src/io-media-nvidia/nvaudio_on_ptm.c
 0805520c src/io-media-nvidia/nvaudio_dev_events.cc
+08056144 src/io-media-nvidia/nvaudio_add_drive.cc .gcc_except_table=0837a766
 08056448 src/io-media-nvidia/nvaudio_tracks_update.cc .gcc_except_table=0837a76e
 08056620 src/io-media-nvidia/nvaudio_track_copy.cc
 08057bc0 src/io-media-nvidia/nvaudio_noop.cc
@@ -354,6 +355,7 @@
 080af4e0 src/io-media-nvidia/uvec_assign.cc
 080af580 src/io-media-nvidia/nv_str3_item_ctor.cc .gcc_except_table=0837ac50
 080afbc0 src/io-media-nvidia/uvec_ops.c
+080afe40 src/io-media-nvidia/ustr_mutate.cc .gcc_except_table=0837ac8d
 080b0120 src/io-media-nvidia/ustr_create.cc .gcc_except_table=0837ac93
 080b0260 src/io-media-nvidia/nv_caps.cc .gcc_except_table=0837ac9c
 080b0620 src/io-media-nvidia/lk_get.c
@@ -527,6 +529,7 @@
 080d1d40 src/io-media-nvidia/nv_dsp_video_base_ctor.cc .gcc_except_table=0837b55c
 080d2660 src/io-media-nvidia/nv_dsp_video_base_dtor.cc .gcc_except_table=0837b57c
 080d34a0 src/io-media-nvidia/nv_frame_rate_code.cc
+080d3580 src/io-media-nvidia/nvvid_base_open.cc .gcc_except_table=0837b5ac
 080d39a0 src/io-media-nvidia/nv_codec_close.cc
 080d3ae0 src/io-media-nvidia/nv_codec_ops.cc
 080d3f40 src/io-media-nvidia/nv_wmv_vdsp.cc .gcc_except_table=0837b5c4
@@ -690,6 +693,7 @@
 080f0ba0 src/io-media-nvidia/nv_mpa_src_rate.cc
 080f0d40 src/io-media-nvidia/nv_mpa_src_sync.cc
 080f1560 src/io-media-nvidia/nv_mpa_hdr_same.cc
+080f15e0 src/io-media-nvidia/nv_mpa_vbri.cc .gcc_except_table=0837bd44
 080f1bc0 src/io-media-nvidia/nv_mpa_xing.cc .gcc_except_table=0837bd58
 080f2000 src/io-media-nvidia/demux_mp3_create.cc .gcc_except_table=0837bd6c
 080f2140 src/io-media-nvidia/demux_mp3_dtor.cc
@@ -823,6 +827,7 @@
 0811cb80 src/io-media-nvidia/nv_asf_langs.cc
 0811d6a0 src/io-media-nvidia/nv_asf_obj_lists.cc
 0811e200 src/io-media-nvidia/nv_asf_data_obj.cc
+0811e9c0 src/io-media-nvidia/nv_asf_index_obj.cc
 0811fa20 src/io-media-nvidia/nv_asf_parser_io.cc
 0811fd80 src/io-media-nvidia/nv_asf_parser_bytes.cc
 0811ff40 src/io-media-nvidia/nv_asf_parser_dwords.cc
