@@ -60,6 +60,11 @@ Hybrid Graphics' JNI library (`lsd/libhybrid.so`), about 1200 functions. The JNI
 array/string callbacks after them, the a2dg/hwg engine (`0xc070`-`0x46bbc`) and the non-PIC object at the end,
 plus the parked wrappers in `layout/libhybrid.park`. GCC 3.4.4 `-O -fno-delayed-branch -fPIC` (`libhybrid.md`).
 
+## mmelauncher
+
+Harman's MME launcher and database checker (`usr/bin/mmelauncher`), 28 functions behind the asm-first link (ld 2.16.1,
+`hashorder split`). QNX libc's static `popen.c` is linked behind `libc.so.2` (`object @LIBS`).
+
 ## Parked functions in otherwise finished binaries
 
 - `libpdiparser`: the bodies in `layout/libpdiparser.park`.
