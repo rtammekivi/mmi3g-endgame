@@ -142,6 +142,7 @@
 0810e000 src/mme-becker/mpega_iface.c .rodata=081f6ea4 -gcc=2.95 -qnx -O2 -fno-function-cse -fno-delayed-branch
 0810e2e0 src/mme-becker/mpega_parser_start.c .rodata=081f6eb8 -gcc=2.95 -qnx -O2 -fno-function-cse -fno-delayed-branch
 0810eda0 src/mme-becker/mpega_pad.c -gcc=2.95 -qnx -O2 -fno-function-cse -fno-delayed-branch
+0810f0c0 src/mme-becker/mpega_parser_process.c -gcc=2.95 -qnx -O2 -fno-function-cse -fno-delayed-branch -fno-defer-pop
 0810f740 src/mme-becker/mpega_time.c -gcc=2.95 -qnx -O2 -fno-function-cse -fno-delayed-branch
 0810faa0 src/mme-becker/mpega_stream.c .rodata=081f6f3c -gcc=2.95 -qnx -O2 -fno-function-cse -fno-delayed-branch
 08110460 src/mme-becker/mpega_parser_ifaces.c .rodata=081f6f80 -gcc=2.95 -qnx -O2 -fno-function-cse -fno-delayed-branch
