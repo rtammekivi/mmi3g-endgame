@@ -455,10 +455,6 @@ noted. Halfword and line counts are the size of the difference.
   loop's `ret = 5; break;` block sits inline before the increment in the original; ours moves it after the loop
   whatever the loop form (`for`/`do`, `continue`, `&& ret == 0`, an inline search helper). Nesting the body under
   `if (active != 0)` gets the entry right.
-- sdap_uuidCmp (081df090): the memcmp result is turned into 0/1 with `subc; not; and #1` in the original; ours keeps
-  the `-1` from the null checks in a callee-saved register across the call and uses `negc`. `ret = memcmp(...); ret
-  &= 1;` or `ret = (memcmp(...) == 0) ^ 1;` drops the saved -1 (14 halfwords left, the tail uses `movt; xor`); every
-  `!= 0` spelling folds back to `negc`.
 - db_threadMain (081e2398): ours spills `done` to the frame (0x404 instead of 0x400) because `path` doesn't share r8
   with the cse'd `&db_mutex`; all 720 declaration orders give the same.
 - hci_monitorCmd (081e256c): ours spills the same locals but the switch/loop code differs; 360 orders tried.
@@ -520,11 +516,6 @@ noted. Halfword and line counts are the size of the difference.
   original r13: `l` r11, `ps` r12, the zero `(other == 1) & same` r8 that `parm.retrans = 0` reuses), `same`/`other`
   one register off, and the `scoVoice` read: the original is `mov.w 0x1c0,r0; mov.l bt_glob,r1; @(r0,r1)`, ours a
   `bt_glob+0x1c0` literal (a laundered `g` base made the first divergence worse).
-- bt_secModeSet (081f3744, C in out/wip/pss-bt2, 4 halfwords): registers match with `op->busy` stored before
-  `op->arg` (as in its twin bt_secOpQueue5), `__asm__ ("" : "+r" (mode))` after `op->busy = 14` and a block-local
-  `register gg __asm__("r2")` for the `f20d8` store; only the `bt_hciTmrA`/`bt_glob` literal loads still come before
-  the `cmp/eq #4` where the original puts them after it. Statement orders, barriers (`asm volatile`, memory
-  clobber) at every position, a laundered `g` and the `-fno-cse-*` flags leave it at 4 or worse.
 - bt_chConnectReq (081f3ca8, C in out/wip/pss-bt2): one spot; the `mtu <= 22` failure returns 18 through its own
   `add #4,r14; bra` into the epilogue after the `bt_chConnect` tail call, where ours shares the other `return 18`
   exit (the layout is a different block order, not a reordering of the tests). Folding the two MTU tests, nesting the
@@ -863,9 +854,6 @@ noted. Halfword and line counts are the size of the difference.
 - btio_devCtl (0820e578, C in out/wip/h3c): a switch on r->op with n address-taken for btio_devPut gets the unsigned
   `cmp/hs` case tree but stores n and loads the -1 later; the original preloads -1 into r2 and r0 before the saves and
   shares the `mov.l @r14` tail. If chains are further off (74 of 90)
-- obsrv_getResp (0820fde8, C in out/wip/h3c): the `(len != 0) & (buf == 0)` test and block layout match with a ret
-  variable and `goto out`, but ret lands in r3 with a `mov r3,r0` at the exit where the original loads every status
-  straight into r0 in the delay slots; early returns move the 3 path out of line
 - obsrv_putStart (0820fd38, C in out/wip/h3c): the original clamps len with a branch on a copy in r7 and clears get.f4
   through `mov.w #0x240` + `mov.l r1,@(r0,r8)`; ours turns the clamp into `neg`/`and`, reuses the get base and
   allocates an extra callee-saved register
@@ -908,9 +896,6 @@ noted. Halfword and line counts are the size of the difference.
   goto loop gives the unreduced shape but leaves the `#7` constant unhoisted.
 - obex_schedule (081e6074, C in out/wip/h3d): 39 halfwords; the round-robin over the client/server lists matches in
   logic, but next lands in r6 where the original has r3, which blocks the original's crossjumping.
-- obex_serverEvent (081e66b8, C in out/wip/h3d, needs obexreg.h fb0 split as `unsigned short fb0; unsigned char fb2`):
-  12 halfwords; only the obex_sendData address is loaded early into r0 where the original loads it late into r1. The
-  client twin 081e68d8 has the same shape.
 - sdps_l2Event (081f9f14, C in out/wip/h3d, needs out/wip/h3d/sdps_btstack.diff): the switch logic matches; the
   original gives case 1's bt_l2Respond sibcall its own epilogue and shares only the rxPdu/SendErr tail, while ours
   crossjumps Respond into the shared tail. An int return with `return bt_l2Respond(...)` gets 45 of 152 but leaves
