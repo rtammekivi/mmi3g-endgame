@@ -5542,6 +5542,7 @@
 08212ab8 src/PSSBSSProcess/bt_bufWrite.c
 08212ba2 src/PSSBSSProcess/bt_bufSkip.c
 08212be0 src/PSSBSSProcess/btvnd_notify.c
+08212c00 src/PSSBSSProcess/btvnd_cmdDone.c
 08212c58 src/PSSBSSProcess/btvnd_start.c
 08212d08 src/PSSBSSProcess/btvnd_setBaud.c
 08213014 src/PSSBSSProcess/btvnd_setBaud2.c
