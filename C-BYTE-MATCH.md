@@ -137,6 +137,13 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   constant (cse'd function addresses, `int x = 0;` locals, even when set again later). The `.greg` dump lists the
   order after `regs to allocate:`, the `.lreg` dump each pseudo's refs and length; computing the ranks shows which
   source change can swap two callee-saved registers before sweeping (fbus_handleBtRx).
+- **Allocated buffer spilled, parameter kept**: a `calloc` result the original spills while a less-used parameter
+  keeps a callee-saved register is a pointer initialised to 0 (`T *list = 0;` declared in the block that allocates
+  it): the constant first set doubles its live length and drops its priority, and flow2 deletes the dead zero store
+  when it shares a block with the allocation's store. The same zeroes feed the counts stored next: a zero kept in a
+  callee-saved register across the call and reused as the next loop's entry test is a second such pointer whose last
+  use (its `free`) comes after the loop counter's, which makes it cse's class head for 0. Two search loops sharing
+  one counter register are one variable reused (BssGap_DoneServiceDiscovery).
 - **Fresh zero after a test proved a result zero**: locals zeroed with a fresh `mov #0,r0` where ours stores from a
   copy of a call result that a `!= 0` test just proved zero (cse's jump equivalence carried along a followed path that
   no file flag cuts without losing other cse) take their zero from a hard-register local: `register int z
