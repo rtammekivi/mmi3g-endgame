@@ -866,9 +866,6 @@ noted. Halfword and line counts are the size of the difference.
 - btpc_portEvent (0820dc7c, C in out/wip/h3c; btser_portEvent 0820c600 and crdser_portEvent 0821264c are the same code
   with sniff setup): control flow and case layout match; the original holds ev/s/dev/info in r11/r12/r9/r10, ours
   s/dev/info in r10/r12/r9, and all declaration orders and block-scoped locals give the same 74 of 184 halfwords
-- obsrv_pullVcard (0820fbb4, C in out/wip/h3c): only the 8-byte reversed copy loop differs; original recomputes info - i
-  + 16 each pass, ours strength-reduces the source to a decrementing pointer; tried pointer, cast, int-index and
-  do-while forms
 - obex_srvAddHeader (08223d24, C in out/wip/h3c; obapp.h now has `hdr[3]`, so the diff is not needed): 88 of 118
   against the current headers (66 of 114 before); ret=0 init, goto fail and the || chain. The original re-sets ret=0
   in the (len&1) and room-check delay slots and puts the store block ahead of the slot loop: the room check ends in
@@ -883,8 +880,6 @@ noted. Halfword and line counts are the size of the difference.
   tried (with an `unsigned char kind`, 7 halfwords at best). Now 15 halfwords with the current headers; `*mode = 2`
   (char alias set) in all 720 orders of the other stores: 15 at best; the arm's `v` as `?:`, a `t` temporary or a `lim`
   local with the `final` asm use before/after/at the top: 15 at best.
-- obsrv_pullPhonebook (0820f934, C in out/wip/h3d): the same unreduced `info[16 - i]` copy loop as obsrv_pullVcard; a
-  goto loop gives the unreduced shape but leaves the `#7` constant unhoisted.
 - obex_schedule (081e6074, C in out/wip/h3d): 39 halfwords; the round-robin over the client/server lists matches in
   logic, but next lands in r6 where the original has r3, which blocks the original's crossjumping. The original's first
   test uses `h->next` (r3) as the base for `h[1].next` after `h->next == h` (cse picks the loaded value), ours `h`;
