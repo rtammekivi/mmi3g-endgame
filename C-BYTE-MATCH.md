@@ -156,6 +156,20 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   hoisted above its test: ce2 skips IF-CASE-1 when the arm sets a hard register (SMALL_REGISTER_CLASSES), so assign
   the argument to `register const char *what __asm__("r6")` in both arms, and `-fno-if-conversion2` stops ce3 from
   hoisting it after reload. Nothing may call between the assignment and the call (BssGap_SDAPEventCB).
+- **Large-offset field read through a fresh base**: `mov.w #off,r0; mov.l =glob,r1; mov.w @(r0,r1),rN` where ours
+  loads a `glob+off` literal is a read through a pointer local, `struct G *g = &glob; ... g->field`: the address
+  `g + off` is not a legitimate SH address, so cse keeps the symbol in a register (bt_scoAdd).
+- **Zero kept alive past its last use**: a known-zero register the original frees right after one store (the next
+  address computation reuses it) where ours keeps it for a later `= 0` across calls is cse carrying the zero too
+  far; an asm use that ends it also flushes cse's table (call addresses get reloaded). Sweep
+  `--param max-cse-path-length` first (bt_scoAdd matched with 4).
+- **Early return sharing the final constant load**: an early `return K` that branches to the function's last
+  `mov.l =K,r0` block where ours returns from a register cse knows holds K (`mov r1,r0` after a `cmp/eq r1,r0`
+  against K) is the rest nested under the inverted test with one `return K` at the end: `if (find(h) == K) { for
+  ... return i; } return K;` (bt_connAdd).
+- **Constant reused from a loop bound**: a store of 9 from the register that holds the `i < 10` bound (`cmp/hi r9`)
+  is `flags = 1; ... flags |= 8;`: cse folds the known 1 into 9 and takes the bound's register; `flags = 9` loads
+  its own (bt_connAdd).
 - **Minimum in a narrow register**: a clamp that loads the field raw into the result register (`mov.w @rA,r2`, or
   `extu.b r1,r6` from a byte), compares a separate `extu.w` of it, overwrites it with a plain `mov rMax,r2` and
   extends once after the join (`extu.w r2,r9`) is a MIN_EXPR of `unsigned short` type: `max = max < o->f228 ? max :
