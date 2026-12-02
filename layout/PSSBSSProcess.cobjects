@@ -5678,6 +5678,7 @@
 0822341c src/PSSBSSProcess/obapp_entry.c
 082236dc src/PSSBSSProcess/obapp_ctl.c
 0822374c src/PSSBSSProcess/obex_srvCreate.c
+08223900 src/PSSBSSProcess/obapp_srvRemove.c
 082239b0 src/PSSBSSProcess/obapp_strlen.c
 082239f0 src/PSSBSSProcess/obapp_cliSend.c
 08223a84 src/PSSBSSProcess/obex_srvConnect.c
