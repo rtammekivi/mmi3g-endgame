@@ -4565,6 +4565,7 @@
 081d7bc4 src/PSSBSSProcess/bt_getServices.c
 081d7c10 src/PSSBSSProcess/a2dp_open.c
 081d7c7c src/PSSBSSProcess/a2dp_close.c
+081d7cb4 src/PSSBSSProcess/bt_ctl.c
 081d7fac src/PSSBSSProcess/io_findNode.c
 081d7fe4 src/PSSBSSProcess/io_nextComponent.c
 081d8018 src/PSSBSSProcess/io_open.c
@@ -5704,6 +5705,7 @@
 0822809c src/PSSBSSProcess/bt_l2conf.c
 08228370 src/PSSBSSProcess/bt_l2txNext.c
 08228428 src/PSSBSSProcess/bt_lnkFlush.c
+082284e8 src/PSSBSSProcess/bt_aclRx.c
 08228778 src/PSSBSSProcess/bt_l2confSend.c
 08228fcc src/PSSBSSProcess/bt_l2sigRsp.c
 082294a8 src/PSSBSSProcess/bt_l2init.c
