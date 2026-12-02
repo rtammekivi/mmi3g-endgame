@@ -4344,6 +4344,7 @@
 081c6c04 src/PSSBSSProcess/OPPCLIENT_callPushCb.c
 081c6d80 src/PSSBSSProcess/OPPCLIENT_callWriteCb.c
 081c7088 src/PSSBSSProcess/OPPCLIENT_callDisconnectCb.c
+081c7194 src/PSSBSSProcess/OPPCLIENT_callConnectCb.c
 081c73e4 src/PSSBSSProcess/oppclient_terminateCall.c
 081c76cc src/PSSBSSProcess/oppserver_gcfResultString.c
 081c7784 src/PSSBSSProcess/oppserver_gcfSend.c
@@ -4379,6 +4380,7 @@
 081c95bc src/PSSBSSProcess/fbus_handleAppTx.c
 081c9978 src/PSSBSSProcess/callFbusDisconnectCb.c
 081c9ad8 src/PSSBSSProcess/callFbusConnectCb.c
+081c9c38 src/PSSBSSProcess/callFbusReadAbortCb.c
 081c9d7c src/PSSBSSProcess/callFbusCloseCb.c
 081c9ec0 src/PSSBSSProcess/callFbusOpenCb.c
 081ca104 src/PSSBSSProcess/fbus_handleConnected.c
@@ -4496,6 +4498,7 @@
 081d3cb4 src/PSSBSSProcess/SAP_abortConnectCb.c
 081d3de8 src/PSSBSSProcess/audiopp_checkParams.c
 081d3e00 src/PSSBSSProcess/audiopp_checkGcfHeaderContent.c
+081d3e24 src/PSSBSSProcess/AUDIOPP_Init.c
 081d4080 src/PSSBSSProcess/audiopp_sendGCFResp.c
 081d4124 src/PSSBSSProcess/AUDIOPP_DeInit.c
 081d425c src/PSSBSSProcess/audiopp_terminateCall.c
