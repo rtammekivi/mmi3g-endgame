@@ -600,10 +600,6 @@ noted. Halfword and line counts are the size of the difference.
 - bt_bufPeek (08212b58, with bt_bufSkip in one object): the original evaluates the nested minimum twice (compare
   against `(unsigned short)(end - rd)`, store the unextended difference) and stores `*p` after loading `end`; every
   `MIN` macro form folds to one MIN_EXPR. bt_bufSkip only schedules the `end` load early.
-- btvnd_cmdDone (08212c00): after `ev == 1` the original rematerialises the constant 1 for the state store and the
-  callback's first argument; ours keeps `ev` in r9 across the calls whichever of the constant, `ev`, a switch or other
-  state types is written. `if ((ev ^ 1) == 0 && ...)` stops `ev` being kept (8 halfwords left); the original then
-  has the constant 1 in r4 before the status test and stores it from there, ours loads r2 per arm.
 - obapp_unregister/obapp_respond/obapp_setTarget (0822346c, 08223570, 08223610): the original keeps testing the handle
   register after `e->h[idx] == h` where ours substitutes the loaded table entry, and orders the `active` test the
   other way; out/wip/obapp_srv.c.
@@ -1075,11 +1071,31 @@ noted. Halfword and line counts are the size of the difference.
   the switch range check and the case 9/case 1 `f12 > 1` arms each load -1 and branch to their own store, and the
   crdser call arms don't share one `jsr` tail. The counters are also rotated (`found` r9, `i` r10, offset r11; ours
   r10, r9, r12). Declaration orders and case 4 as `ret = -1; if (... == 0) ret = len` or an else-if chain tried.
-- btvnd_cmdDone1 (08212de4, C in out/wip/pss-high13): the body matches but the function is 14 halfwords short, so
-  the switch branches and the mid-function pool move. Ours crossjumps the `btvnd_setBaud(115)` sibcall epilogue into
-  the `bt_coreOpDone(...)` one where the original keeps three separate `jmp @r1` epilogues, and compares
-  `++btvnd_retry` against `ev` (known 1) where the original loads `#1`. Ternary, if/else and early-return forms of
-  both tails, `< 2`/`<= 1` and `cmd[11] = 1` tried.
+- btvnd_cmdDone1 (08212de4, C in out/wip/btprof): `(ev ^ 1) == 0` in the second `ev == 1` test makes the
+  `++btvnd_retry < 2` compare load `#1` (60 register-exact ops left). The function is still 14 halfwords short:
+  ours crossjumps the `btvnd_setBaud(115)` sibcall epilogue into the `bt_coreOpDone(...)` one where the original
+  keeps three separate `jmp @r1` epilogues. An `int` function with `return btvnd_setBaud(115);` keeps that epilogue
+  apart but stops the void `bt_coreQueue` tails being sibcalls; `return` on those too (and an `int` coreOpDone)
+  merges again; a `char` coreOpDone or function return adds extensions. Return-type and parameter variants of the
+  two callee prototypes, ternary, if/else and early-return forms of both tails tried.
+- btio_devInit (0820e0e0, C and its btio.h diff in out/wip/btprof, 21 halfwords): fills the nine device slots
+  (sDialup..cSerial), their SDP service/record structs and the rx/tx rings. Needs a pointer `d` per device set from
+  a separate `extern` per slot (`d_083d1d80`...; the original loads each slot address as its own literal, a
+  `btio_devs[n]` or one array lets cse address them off one base), the srv and rec structs as separate externs,
+  `btio_devs[i].f1dc` (not `d->`) for the loop test, `{ for (i = 0; i < 9; i++) ; return; }` for its empty loop,
+  `if (btio_inited == 0) { ... }` and `i = 0` after the server devices. Left: the 0x1bc/0x13c constant registers
+  (r6/r5) swap with the dev0 `name, flags, srv` order, and with `name, srv, flags` the scheduling around the dev0
+  stores and the hoisted 0x160 load differ. Single-line moves and group permutations of the first two devices,
+  flags/srv swaps per device and inline per-device helpers tried.
+- simap_dispatch (08211884, the SIM access profile queue callback, C in out/wip/btprof, ~62 halfwords): the case
+  shapes match with `if (m->status == 0)` first in cases 2 and 4, a `switch` on the notify result in case 5, the
+  case 6 f474 store as if/else stores (a ternary becomes `subc`), the queue cancel through `p->f10` (not the `q`
+  parameter, which case 6 uses), and `register ... __asm__("r3")` for the two strcpy calls (the original's cse'd
+  address is rematerialised into r3, which also stops case 5's credit call crossjumping into case 6). Needs an
+  empty `asm` use of `lk` after `btmgr_getLocalInfo()` to get lk r8 / info r10. Left: case 4's link pointer lands
+  in r11 (the original r8; a separate local there swaps `m` and `l`), and the scheduling of the event code store
+  and the `bt_addrToStr` arguments at the three report sites. Statement permutations at each site, the buffer
+  inside the event struct, an inline report helper and an initialised event struct tried.
 - smlc_LoadItems (080d9ce8, C in out/wip/pss-mid16 with its `smlc.h`, 2 halfwords): needs `sess` at 0x38 as the
   item list type (a union with another pointer type there blocks hoisting the list loads) and the inline node list at
   `op + 0x18`. The two loops never advance (the original's bug); the link loop matches only as
