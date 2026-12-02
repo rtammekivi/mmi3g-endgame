@@ -466,9 +466,11 @@ noted. Halfword and line counts are the size of the difference.
 - obex_serverFill (081e5130): each `min(len, max)` keeps the raw value, compares its `extu.w` and widens again into
   the count (`extu.w r2,r1; cmp/hi; mov r9,r2; extu.w r2,r9`); u16/u32 temporaries, casts, an inline min and a u8 copy
   all fold the extensions. Also `o`/`dst`/`max` take r11/r10/r9.
-- obex_connected/obex_disconnected (081e61b4/081e6208): the original loads the callback through a copy of `o` made
-  early (`mov r4,r2` / `mov r4,r5`); inline event helpers reproduce the copy in obex_connected (left: the `f17 = 1`
-  store is scheduled before the flags load), not in obex_disconnected.
+- obex_disconnected (081e6208, C in out/wip/obex_disconnected.c, 23 halfwords): with everything after the `evt.cli = o`
+  test in an inline `obex_down(o, reason)` the body matches and the inline's copy of `o` serves the 7/6 callback load,
+  but the copy is made after the `flags & 2` test (`mov r8,r5`) where the original copies `r4` before it, and the
+  `extu.b` of `reason` sits in the first delay slot instead of the prologue. Helper param types (int/unsigned/short/
+  char), the split at the 2/3 test and volatile `obex_cliState` stores don't move either.
 - obex_clientRegister (081e6400): the original keeps the callback address in r10 from before the memset and bases the
   0xc0/0xe0 stores on `c + 0xbc`; ours bases them differently with or without a sink pointer.
 - obex_linkEvent (081e7144): an if/else chain on the event (the original compares 5, 6, 8, 7, 4 in that order; a
@@ -526,12 +528,6 @@ noted. Halfword and line counts are the size of the difference.
   Retry: an asm use of `other` or `same` after every other statement is worse; the volatile asm also flushes cse, so
   `bt_featTest`'s address is reloaded where the original keeps it in r10 from the first call. `s->lnk == l` and the
   flag sweep don't help.
-- bt_chConnectReq (081f3ca8, C in out/wip/pss-bt2): one spot; the `mtu <= 22` failure returns 18 through its own
-  `add #4,r14; bra` into the epilogue after the `bt_chConnect` tail call, where ours shares the other `return 18`
-  exit (the layout is a different block order, not a reordering of the tests). Folding the two MTU tests, nesting the
-  rest under `mtu > 22`, a `goto` to a trailing `return 18`, a `ret` variable, a local `mtu` and every single
-  `-fno-*` flag give the same code; the best flag set (`-fno-cse-skip-blocks -fno-cse-follow-jumps
-  -fno-if-conversion`) changes the shape and is 64 off.
 - bt_dlcSendFrame (081f5ea0, C in out/wip/pss-bt2, 20 halfwords with `-fno-cse-skip-blocks`): the product recompute
   after the empty-queue test is the flag, as for bt_chSendMsc/bt_chSendRls; an `__asm__ ("" : "+r" (ret))` after
   the `bt_muxXmit` call fixes the registers. Left: the original builds the address byte in the shifted `dlci`
@@ -649,13 +645,6 @@ noted. Halfword and line counts are the size of the difference.
   `u16` zero takes r1 and keeps r2 (the `extra` address) free, so reload's move2add derives `flags` from it; ours
   gives the zero r2. Pointer locals for len/hlen/flags in all 72 declaration and store orders (15) and a block-local
   zero (`int`/`unsigned short`/`unsigned`, unpinned or pinned to r1/r2/r3/r7) in all store orders (10) don't fix it.
-- bt_l2sigReq (08229150, C in out/wip/btcore, 6 halfwords): the L2CAP request handler (switch on the code, a
-  25-byte response buffer, the send tail backwards into `pkt->sig`). The echo case's zero is `len` reused (`len =
-  0`, the original's `mov #0,r12` is the parameter's register), each `n = K` sits right after `rsp[1] = id` (so `n`
-  shares `id`'s register), `rsp[2] = 2` before `n = 6` in the default case and the `pkt->extra != 0` test give the
-  crossjumped tails. Left: `len` takes r9 where the original has r12, so the original's `len` conflicts with an r9
-  pseudo (the info case's `p + 4`, case 2's `c` or the tail's buffer pointer). All declaration orders, `int len`, a
-  `void *` `p` or `l`, a `sl = len` copy, `len` pinned to r12 (73) and `len` used for `n` everywhere (88) don't fix it.
 - bt_l2chCfg (0822891c, C in out/wip/btcore, ~116 halfwords): the configuration events (4 request, 5 response, 18
   done, 23 retry). Case 4 and 5 bodies are static helpers (their parameter copies are the original's spilled `c` and
   the `mov r4,r12` copy for bt_l2discReq), the option writes go through `o = c->opt` (alias set 0, so `c->reg` is
@@ -864,9 +853,6 @@ noted. Halfword and line counts are the size of the difference.
 - btio_devCtl (0820e578, C in out/wip/h3c): a switch on r->op with n address-taken for btio_devPut gets the unsigned
   `cmp/hs` case tree but stores n and loads the -1 later; the original preloads -1 into r2 and r0 before the saves and
   shares the `mov.l @r14` tail. If chains are further off (74 of 90)
-- obsrv_putStart (0820fd38, C in out/wip/h3c): the original clamps len with a branch on a copy in r7 and clears get.f4
-  through `mov.w #0x240` + `mov.l r1,@(r0,r8)`; ours turns the clamp into `neg`/`and`, reuses the get base and
-  allocates an extra callee-saved register
 - obapp_srvRemove (08223900, C in out/wip/h3c): with ret = 0 before the init test and `ret = 11`/`ret = 0` ahead of
   the f24 and used tests, all that differs is the delay slot after the `e->h[i] != p` compare: ours fills it with `add
   #100,r1` on the loaded slot value, the original leaves the branch unfilled and reads f24 through p (r8)
@@ -962,9 +948,6 @@ noted. Halfword and line counts are the size of the difference.
   `g + 0x5bc` and `g + 64` across blocks; cse path 10 drops them (384/540 halfwords differ), 14 and up keeps them
   but also merges `&len` (frame 0x118, not 0x114), 13 and below give frame 0x110. All 48 orders of the buffer
   init statements and the cse follow/skip and rerun flags tried.
-- OPPCLIENT_callWriteCb (081c6d80, C in out/wip/bss-src): 9-10 halfwords, only the `more` reload: the original
-  loads it after the msg.len store, ours hoists it to the top. All 120 orders of the msg fill, 420 declaration
-  orders, a volatile `more` and -fno-strict-aliasing tried.
 - BssHspgw_Callback (081b8e08, C in out/wip/bss-src): 12 halfwords, all in the data-received case (an inline
   helper): the original gives `len` r8 and the shared calloc address r11, ours swaps them. All 720 orders of the
   helper's locals, `data`/`len` as helper parameters in both orders, and assignment-in-condition forms of the calloc
