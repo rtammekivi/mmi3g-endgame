@@ -475,16 +475,17 @@ noted. Halfword and line counts are the size of the difference.
   char *p = &o->f240;` at the top gives the register form but computes it before the calls into r9 (18 halfwords);
   assigned inside the condition it folds back to `@(r0,r8)`; volatile accesses and an inline decrement helper are
   further off.
-- obex_serverFill (081e5130): each `min(len, max)` keeps the raw value, compares its `extu.w` and widens again into
-  the count (`extu.w r2,r1; cmp/hi; mov r9,r2; extu.w r2,r9`); u16/u32 temporaries, casts, an inline min and a u8 copy
-  all fold the extensions. Also `o`/`dst`/`max` take r11/r10/r9.
+- obex_serverFill (081e5130): each `min(len, max)` keeps the raw value, compares its `extu.w` and widens again into the
+  count (`extu.w r2,r1; cmp/hi; mov r9,r2; extu.w r2,r9`); u16/u32 temporaries, casts, an inline min and a u8 copy all
+  fold the extensions. Also `o`/`dst`/`max` take r11/r10/r9. Retry: the min is an inline `unsigned short min16(unsigned
+  short a, unsigned short b) { if (a > b) a = b; return a; }` with `int n, t`: 33 halfwords (from 138). Left: `max`/`n`
+  swapped (r9/r8 in the original) and the original tests the raw byte before `extu.b`; `?:` bodies, `short`/`int`
+  parameter types and 32 declaration type/order pairs don't change it.
 - obex_disconnected (081e6208, C in out/wip/obex_disconnected.c, 23 halfwords): with everything after the `evt.cli = o`
   test in an inline `obex_down(o, reason)` the body matches and the inline's copy of `o` serves the 7/6 callback load,
   but the copy is made after the `flags & 2` test (`mov r8,r5`) where the original copies `r4` before it, and the
   `extu.b` of `reason` sits in the first delay slot instead of the prologue. Helper param types (int/unsigned/short/
   char), the split at the 2/3 test and volatile `obex_cliState` stores don't move either.
-- obex_clientRegister (081e6400): the original keeps the callback address in r10 from before the memset and bases the
-  0xc0/0xe0 stores on `c + 0xbc`; ours bases them differently with or without a sink pointer.
 - sppch_sdpParse (081e88c8): the 0x111e/0x111f retry reproduces the stack copy of the first result, but the original
   keeps `ret = 1` live in r13 and loads the stack copy into r2, so both paths cross-jump at the length compare; ours
   loads it into r0 and merges only after the first store.
@@ -618,13 +619,6 @@ noted. Halfword and line counts are the size of the difference.
   `d->flags & 1` cse knows the and result is 0 in the client branch and stores it for `sdp.f2e = 0`, which keeps it
   across a call (r8, `mov #1; and`); the original has `and #1,r0; tst` and a fresh `mov #0`. `(d->flags & 1) > 0`
   gives everything but a `cmp/pl`; `== 1`, casts, a `fl` local and a signed-char load don't.
-- btio_sdpEvent (08226a9c, C in out/wip/btio_sdpEvent.c, its `struct btio_sdp` header in btio_sdpEvent.btio.h): 5/128, only `ok` is in r2 where the original
-  has r0. The `subc` form comes from an inline `if (bt_chAccept(...) == 2) return 0; return 1;` assigned to `ok`,
-  `if (ok != 0) break; return;` gives the branch order and `link` read before `ch` gives their registers. `ok` as
-  `int`/`char`/`short`, set before the link store, `r` reused, a ternary and the excl test inside the helper don't
-  move it to r0. Also tried: `ok = bt_chAccept(...)` with if/else 0/1, the helper's result in an `int r` first,
-  `T *const` helper parameters, `ok` set in an if/else, max-cse-path-length 2/3/5. `ok` is global-allocated (it
-  spans the join) and nothing else is live there, so r2 wins unless r1-r4 conflict or a copy prefers r0.
 - bt_poolFree (0822788c): the original keeps two copies of `b` (r8/r9) and a separate code path for the `& 2` pool
   with the list/element registers swapped, so the paths don't merge; ours merges them whatever the shape (decompiled
   pointer-preset form, nested else, separate `& 2` block). A `bt_poolPut(q, n)` inline (also `T *const`, taking
@@ -828,8 +822,12 @@ noted. Halfword and line counts are the size of the difference.
   in an inline helper and the cases in 1, 2, 3, 9, 10, 4, 5 order. A `ret` variable, `||` or two `if`s, a
   `void *ctx` parameter and other helper signatures don't move it.
 - obex_connect (081e62d8, C in out/wip/h3c): the original keeps `cfg->mode` twice (the raw `mov.b` in r9, its `extu.b`
-  in r8, six callee-saved registers) and ands the raw byte with `obex_defaultMode()`; return and mode types and
-  nested forms keep one register.
+  in r8, six callee-saved registers) and ands the raw byte with `obex_defaultMode()`; return and mode types and nested
+  forms keep one register. Retry: `(c == 0 || o == 0 || cfg == 0)` (the `movt; movt; or` test), then `m = cfg->mode;
+  mode = m;` with an `int m` and `mode != (obex_defaultMode() & m)`: 17 halfwords. Left: the original zero-extends the
+  `and` result in r0 (`and r9,r0; extu.b r0,r0`) and keeps `mode` in r8, `m` in r9; a `(unsigned char)` cast, an
+  `unsigned char` temporary, `char`/`int` `m` and the return type of obex_defaultMode give the `extu.b` but put the
+  result in `m`'s register (63).
 - tti_canon (082395a0, C in out/wip/h3c): the tail is `nbytes = cbp->cnt > nbytes ? nbytes : cbp->cnt; return
   nbytes;` (the original's `mov r9,r1; mov r1,r9; mov r9,r0`). Left: the original keeps the two `*done = 1; goto
   out` blocks (cbuf non-empty, tti_edit non-zero) separate where jump2 cross-jumps them, and a register permutation
@@ -851,9 +849,6 @@ noted. Halfword and line counts are the size of the difference.
 - bt_bufPeek (08212b58, C in out/wip/h3c): `*n = MIN(*n, MIN((unsigned short)(end - rd), b->n))` is the logic, but the
   original evaluates the inner MIN twice (the compare uses the raw `end - rd`, the else arm reloads every field) and
   is 37 halfwords against our 24; cast, macro, inline and volatile forms tried
-- btio_devCtl (0820e578, C in out/wip/h3c): a switch on r->op with n address-taken for btio_devPut gets the unsigned
-  `cmp/hs` case tree but stores n and loads the -1 later; the original preloads -1 into r2 and r0 before the saves and
-  shares the `mov.l @r14` tail. If chains are further off (74 of 90)
 - obapp_srvRemove (08223900, C in out/wip/h3c): with ret = 0 before the init test and `ret = 11`/`ret = 0` ahead of
   the f24 and used tests, all that differs is the delay slot after the `e->h[i] != p` compare: ours fills it with `add
   #100,r1` on the loaded slot value, the original leaves the branch unfilled and reads f24 through p (r8).
@@ -885,10 +880,6 @@ noted. Halfword and line counts are the size of the difference.
   against the current headers (66 of 114 before); ret=0 init, goto fail and the || chain. The original re-sets ret=0
   in the (len&1) and room-check delay slots and puts the store block ahead of the slot loop: the room check ends in
   `bra` over the store block to the loop's `i = 0`, and a found slot branches back to it.
-- obex_serverRegister (081e651c, C in out/wip/h3c): stores, calls and the container pointer match; the original returns
-  every result in r0 directly (mov #1,r0 in the delay slot), ours routes the sink-register result through a copy (mov
-  r0,r3); early returns, nested ifs and goto-out shapes tried (best 78). Final `regPublish` result spellings (`!= 0`
-  return, `== 0` return, plain tail return): 78-84; `-fno-if-conversion` alone gives 37 (the `mov #1,r0` delay slots).
 - obex_srvSendDone (081e35d4, C in out/wip/h3c): the 2/3 test needs goto form (|| and switch fold to a range check); the
   original re-reads o->f2ad from memory after the f2a0/f124 stores, ours forwards the stored f2a4 value (reading f124
   through a pointer brings the reload back but changes the register allocation) Reading `f2ad` through a volatile
