@@ -5531,10 +5531,12 @@
 0820da1c src/PSSBSSProcess/btpc_event.c
 0820db88 src/PSSBSSProcess/btpc_connect.c
 0820dc24 src/PSSBSSProcess/btpc_release.c
+0820dc7c src/PSSBSSProcess/btpc_portEvent.c
 0820ddec src/PSSBSSProcess/btio_notify.c
 0820de68 src/PSSBSSProcess/btio_close.c
 0820dec8 src/PSSBSSProcess/btio_write.c
 0820df38 src/PSSBSSProcess/btio_devClaim.c
+0820dfdc src/PSSBSSProcess/btio_open.c
 0820e088 src/PSSBSSProcess/btio_devSetOwner.c
 0820e3c4 src/PSSBSSProcess/btio_dun.c
 0820e464 src/PSSBSSProcess/btio_devOpen.c
@@ -5585,6 +5587,7 @@
 08211440 src/PSSBSSProcess/simap_handler.c
 08211678 src/PSSBSSProcess/simap_connect.c
 0821180c src/PSSBSSProcess/simap_evCb.c
+08211884 src/PSSBSSProcess/simap_dispatch.c
 08211b4c src/PSSBSSProcess/simap_api.c
 08211d80 src/PSSBSSProcess/crdser_init.c
 08211e00 src/PSSBSSProcess/crdser_create.c
