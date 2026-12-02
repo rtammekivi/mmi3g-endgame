@@ -5190,6 +5190,7 @@
 081fa9a8 src/PSSBSSProcess/bt_hexDigit.c
 081fa9c4 src/PSSBSSProcess/bt_fmtInt.c
 081faae4 src/PSSBSSProcess/MediaCtrl_DeInit.c
+081fac3c src/PSSBSSProcess/MediaCtrl_Init.c .rodata=08387434
 081fb798 src/PSSBSSProcess/enumtab_fromStr.c
 081fb7f8 src/PSSBSSProcess/enumtab_toStr.c
 081fb834 src/PSSBSSProcess/bss_enumStr.c
