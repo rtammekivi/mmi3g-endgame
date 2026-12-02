@@ -727,6 +727,13 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   `0x54c` offset before `0x4fc` and stores both raw offsets (`0x4fc`, `0xbc`) to the stack slots it later fills
   with `s + offset`; all 120 orders of the five head statements, an inline `FpsBc::set` and plain `s->` accesses
   don't give that, nor does a member function `FpsSpu::set_out`.
+- A volatile `__asm__ ("" : : "r" (x))` adds a reference and is a scheduling barrier; swept over every statement
+  boundary and the commonest locals (greedy, up to five insertions) it matched `mp4_open.cc`, `mp4_track_map_time.cc`,
+  `nv_h264_mb_start.cc`, `nvma_layer_surf_poll.cc`, `nv_timer_create.cc` and the ftyp/bpcc reads. It brought
+  `utf8_to_utf16.c` to 2 differing lines (the `mov #1` against the `*dst = 0` store before the return; two asms on
+  `ch` and on `end`/`src`), `nvma_vip_create.cc` to 1 (the `r11` store base `@(48,r8)` against `r0`), `nvma_vmix_render.cc`
+  to 7, `ustr_assign_buf.c` to 8 and `nvma_vip_next.cc` to 9, and left `nv_thread_set_prio.cc` at 2 (r9/r10) and
+  `nedl_output_create.c` at 1 (no pair of asms helps either). Compiler flags (-O1/-O3/-Os and 29 `-fno-*`) move none of them.
 
 ## NVIDIA DSP decoder and mixer classes (0x81439c0 on)
 
