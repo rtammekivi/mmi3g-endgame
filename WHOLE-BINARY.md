@@ -3868,6 +3868,11 @@ where `add #imm` would fit is past 127: `! 104` is a 0x104-byte frame, `! 88` is
   shared one that several tests and switch cases branch to is a `busy: ret = 2;` label falling into `out:`
   (bt_secStep). Tests on a byte reached through a reloaded pointer (`op->lnk->f` after a char store) are written
   through the pointer field each time, not through a local.
+  In such a function each exit code is either preset (`ret = 22; if (c) goto out;`) or set in the failing block
+  (`if (c) { ret = 19; goto out; }`). Both can give the same `bt.s; mov #K,rR`, but the choice moves cse's constants
+  and the register ranks of `ret` and the parameters, so sweep every subset of the sites (bt_hciCmdSubmit,
+  bt_scanInquiry). A result constant in the delay slot of the call before the last one (`jsr @insertTail; mov
+  #2,r8; jsr @kick`) is `ret = 2;` written after the last call.
 - Driver Create functions are one template: list the call sequence (literal loads, `mov #imm` arguments and
   `jsr`) and diff it against the converted Create with the highest opcode-sequence similarity; inserted,
   removed and unchecked init calls, error codes and struct offsets are all that changes (Iphone_Create,
