@@ -578,10 +578,6 @@ noted. Halfword and line counts are the size of the difference.
 - obex_chLimit (081e4ba4): the original reloads the flags byte for each test. Volatile flag reads (30), an inline flag
   test, a switch, early returns and the cse/ifcvt/regmove flag sweep (best 18 with `-fno-regmove` on the volatile form)
   don't give it: the original also recomputes `c + 14`/`c + 40` from an untouched `c` in each block.
-- btmgr_disconnect (082024e8): the original uses five call-saved registers, `reason` r8 and `lnk` r9; ours puts `lnk`
-  into r8 once `reason` is dead after the switch (four registers). One `reg` variable for both the release argument and
-  the drop gives five registers but turns the argument into `movt`/`neg`/`and` and swaps `lnk`/`reg`. Empty asm uses of
-  `reason` or `lnk` at any statement don't give the fifth register.
 - btl2p_create (0820d1c4): the free-slot search as a static helper gives the right blocks, but the return code lands
   in r2 instead of r1 and the stores through the reloaded `*pp` schedule after the event pointer's load. `ret` pinned
   to r1 is 44 off (C in out/wip/btl2p_create.c is 24). Without a `ret` variable (plain `return 3/4/0` at each exit,
