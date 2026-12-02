@@ -160,20 +160,6 @@ cobjects. "N/M off" counts differing halfwords of the function's M.
 
 ### mmpl, ms, pathmonitor, sync
 
-- pathmonitor_check_change (FUN_0819c240, 199/1248 off, `src/mme-becker/near/pathmonitor_check_change.c`, the whole TU
-  from 0819c240; the three functions after it are the committed `pathmonitor.c`): `err = errno; if (errno == EIO &&
-  ...)` and the nested fstat-error path fixed the layout. Left: loop.c hoists the constant 4 of `verbose > 4` out
-  of the main loop and reload rematerializes it at each site, which shifts the reload registers after it. The
-  loop has 645 insns and the constant's six sites give 18 * 6 * 6 = 648, so it is hoisted by a margin of 3; the
-  constants 0 and 1 are hoisted in the original too, so a longer loop is not the answer (four more insns drop the
-  0 instead). The original's 520 site loads both `verbose`'s address and the 4 locally, so that site is not one of
-  the matched movables there: five sites give 450 and stay. No source form found that takes the 520 test out:
-  `MME_VLOG` at any subset of sites, the 520 test nested, in `while (...) { ...; break; }` or in its own
-  `do { } while (0)`, `rc = f()` on the calls (the copies are gone before loop.c runs), an inner `for (;;)` that
-  breaks on the fstat failure, `>= 5`, `4 < verbose`, a cast and an `int lvl` local all leave it hoisted. The 520 test as its own `if (verbose > k)` with `int k = 4; __asm__("" : "+r"(k));` loads the 4 locally (268 off) but keeps a second copy of the error block that the original crossjumps, so the tail is 32 bytes longer.
-  The draft occupies r1 (empty-asm register variable) at the top of the `if (fd != -1)` block after the reopen,
-  which takes 114 off (199); the `verbose > 4` reload registers at the start stay one step off. A second search
-  found nothing more, and an empty `__asm__("")` there does not do it.
 - mediacopier_copy (FUN_081c0900, 2/1232 off, `src/mme-becker/near/mediacopier_copy.c`): the last function of the
   `mediacopier.c` unit. Left: `case 5: done = 1;` stores through reload registers `mov #1,r1; mov.w 0x1050,r0;
   mov.l r1,@(r0,r14)` in the original, ours `mov #1,r0` with `r3 = r14 + 0x103c` and `@(20,r3)`, one insn longer;

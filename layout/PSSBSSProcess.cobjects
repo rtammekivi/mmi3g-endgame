@@ -4108,6 +4108,7 @@
 081b097c src/PSSBSSProcess/BssGap_TimeoutRadioStatusGet.c
 081b09bc src/PSSBSSProcess/BssGap_ExecRadioStatusGet.c
 081b0a54 src/PSSBSSProcess/BssGap_BusyRadioStatusGet.c
+081b0bf4 src/PSSBSSProcess/BssGap_CallRadioStatusGetCB.c
 081b0d30 src/PSSBSSProcess/BssGap_CallConnectionHistoryGetCB.c
 081b0ee8 src/PSSBSSProcess/BssGap_RespDatabaseStore.c
 081b0f4c src/PSSBSSProcess/BssGap_CallDatabaseStoreCB.c
@@ -4139,11 +4140,13 @@
 081b304c src/PSSBSSProcess/BssGap_CallServiceConnectCB.c
 081b3474 src/PSSBSSProcess/BssGap_EvntSendData.c
 081b353c src/PSSBSSProcess/BssGap_ExecOpen.c
+081b37c8 src/PSSBSSProcess/BssGap_CallSendDataCB.c
 081b391c src/PSSBSSProcess/BssGap_EvntHciFatalError.c
 081b39c4 src/PSSBSSProcess/BssGap_HciFatalError.c
 081b39e4 src/PSSBSSProcess/BssGap_TimeoutPasskeyRequired.c
 081b3b04 src/PSSBSSProcess/BssGap_EvntServiceRequestError.c
 081b3c60 src/PSSBSSProcess/BssGap_DeviceListEventCB.c
+081b3cb4 src/PSSBSSProcess/BssGap_BDMEventCB.c
 081b4d6c src/PSSBSSProcess/BssGap_BDMHCIEventCB.c
 081b4e38 src/PSSBSSProcess/BssHfp_Init.c
 081b51b8 src/PSSBSSProcess/BssHfp_SendGCFResp.c
@@ -4344,6 +4347,7 @@
 081c6c04 src/PSSBSSProcess/OPPCLIENT_callPushCb.c
 081c6d80 src/PSSBSSProcess/OPPCLIENT_callWriteCb.c
 081c7088 src/PSSBSSProcess/OPPCLIENT_callDisconnectCb.c
+081c7194 src/PSSBSSProcess/OPPCLIENT_callConnectCb.c
 081c73e4 src/PSSBSSProcess/oppclient_terminateCall.c
 081c76cc src/PSSBSSProcess/oppserver_gcfResultString.c
 081c7784 src/PSSBSSProcess/oppserver_gcfSend.c
@@ -4379,6 +4383,7 @@
 081c95bc src/PSSBSSProcess/fbus_handleAppTx.c
 081c9978 src/PSSBSSProcess/callFbusDisconnectCb.c
 081c9ad8 src/PSSBSSProcess/callFbusConnectCb.c
+081c9c38 src/PSSBSSProcess/callFbusReadAbortCb.c
 081c9d7c src/PSSBSSProcess/callFbusCloseCb.c
 081c9ec0 src/PSSBSSProcess/callFbusOpenCb.c
 081ca104 src/PSSBSSProcess/fbus_handleConnected.c
@@ -4496,6 +4501,7 @@
 081d3cb4 src/PSSBSSProcess/SAP_abortConnectCb.c
 081d3de8 src/PSSBSSProcess/audiopp_checkParams.c
 081d3e00 src/PSSBSSProcess/audiopp_checkGcfHeaderContent.c
+081d3e24 src/PSSBSSProcess/AUDIOPP_Init.c
 081d4080 src/PSSBSSProcess/audiopp_sendGCFResp.c
 081d4124 src/PSSBSSProcess/AUDIOPP_DeInit.c
 081d425c src/PSSBSSProcess/audiopp_terminateCall.c

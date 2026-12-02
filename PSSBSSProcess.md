@@ -440,7 +440,10 @@ noted. Halfword and line counts are the size of the difference.
   `-fno-cse-*`, `-fno-crossjumping`, `-fno-if-conversion2`) doesn't help. Retry 2: `switch ((unsigned int)ev->arg)`
   fixes a `cmp/gt` and the disconnect case's two terminateCalls (with the `pending[4]` test) belong at the top of its
   inline helper, where the original copies `inst` to r8 and keeps `key_error` in r13: 132 (out/wip/SAP_callback.c). Left
-  is the data-received case's frame (`inst` stored at @16).
+  is the data-received case's frame (`inst` stored at @16). Retry 3: sap_handleBtRx with the
+  fbus_handleBtRx shapes (queue-full last, `if (s0 + 2 >= s2) resume = 0;`, `tx == 1 && ...`): 88. Left: the original keeps
+  sap_trace's address in r13 across case 6 and spills the store helper's `fail` (@32); ours keeps `fail` and
+  rematerialises sap_trace; helper return shapes, a `len` asm use and the flag sweep don't change it.
 - audiopp_cvc_callback (081d4d58, 153 halfwords) on its byte-accumulate loop: the original strength-reduces the shift to
   a register stepping by -8 after a `bytes != 0` guard and counts with `dt`; no source form tried reproduces both. The
   file-flag sweep (cse path length 1-30, `-fno-cse-*`, `-fno-crossjumping`, `-fno-if-conversion2`) doesn't help. Retry
@@ -448,10 +451,9 @@ noted. Halfword and line counts are the size of the difference.
   (out/wip/audiopp_cvc_callback-n.c) gives the preheader shift, the -8 step and the `dt` count: 146. Left at the loop
   entry: ours tests `cmp/hs` against `value`'s zero register, the original `tst` on `bytes` with the zero set in the
   delay slot; `value` initialised later, `!=` loops, an explicit guard, do/while and `int`/`unsigned` counters don't
-  change it.
-- AUDIOPP_Init (081d3e24, 216 halfwords, first draft): the original spills the free-instance `id` (16-byte frame, ours
-  12). The file-flag sweep (cse path length 1-30, `-fno-cse-*`, `-fno-crossjumping`, `-fno-if-conversion2`) doesn't
-  help.
+  change it. Retry 3: `int i = 0` declarations,
+  `T *const`/const parameters, `while` forms and the flags `-fno-rerun-cse-after-loop`, `-fno-strength-reduce`,
+  `-fno-branch-count-reg`, `-fno-delete-null-pointer-checks` leave 146.
 - btlink_hciEvent (081d5074, C in out/wip/btlink_hciEvent.c): all cases line up except case 1, where the original
   rematerialises the zero for the switch default (`mov #0,r1`) and ours keeps one zero register, a 2-byte shift that
   runs through the rest. A `status` local, `msg.type = 0` in the then-arm, the reason switch as if/else or `?:`, and an
@@ -821,15 +823,6 @@ noted. Halfword and line counts are the size of the difference.
   rfEvent in r12 and reloads `&sppch` after the loop. A `c` pointer, `break` with a test after the loop, an inline
   loop helper, a function-pointer local and do/while don't fix it.
   The out/wip/pss-high10 draft is gone.
-- OPPCLIENT_callConnectCb (081c7194): ours spills `ret` (frame 72, not 68); the original keeps `ret` in r13 and spills
-  `value` and `sent` at 60/64. Separate `else if`s and an `||` condition don't change it. Now 100 halfwords
-  (out/wip/OPPCLIENT_callConnectCb.c): two `asm` uses of `ret` and one of `req` give the frame and registers,
-  getFreeInstance has an `if (m == 0) return 0;` early return and a `m->count > i + 1` loop. Left: the io == 0 failure
-  stores `inst->buf = 0` from the reloaded io (r8) where the original uses `sent` (r11), so ours crossjumps it into the
-  connect failure. Retry 2: `nothrow` on each prototype in `oppclient.h` doesn't change the 100.
-- callFbusReadAbortCb (081c9c38): CSE keeps the checkGcfHeaderContent zero in r13, and the `value`/`ret` register roles
-  differ. Dropping the fail-path `value` assignment makes it worse. The out/wip draft no longer compiles against
-  `bssfbus.h` (no `readCall` member).
 - DA_vcExport_Encode_strcat (080be534, C in out/wip): the original spills `ret` and `max` to frame slots and saves
   r12/r13 without using them. `volatile` ret/max gives the frame but not the r12/r13 saves, and swaps dst/src.
 - AppleIphone 0819c6cc (GetJobDelay/Poll shape, 600 bytes) and AppleIphone_UrcClcc (0819d840, 924 bytes) are far
@@ -863,7 +856,11 @@ noted. Halfword and line counts are the size of the difference.
   (ev->type == 1) { rx: ... } else error` keeps both tests, and `full = status[0] + 2 >= status[2]; more = 1 - full;`
   the compare (99, out/wip/fbus_handleBtRx.c, `subc` still `movt; xor #1` there). Left: inst r10 not r11, the zero/fail
   registers r12/r13 swapped, and ce3 hoists the queue-full message load above its `cmp/ge` where the original jumps to a
-  block that loads it; the flag sweep doesn't help.
+  block that loads it; the flag sweep doesn't help. Retry 3: queue-full as the last
+  `else`, `if (s0 + 2 >= s2) more = 0; else more = 1;` (subc), `reading != 0 && first == 1`, `fbus_handleAppTx` (int) and
+  `__asm__ volatile ("" : : "r" (len))` after the rx block: 17 (out/wip/fbus_handleBtRx.c). Left: inst r10 not r11 (global
+  ranks inst at about 3x the calloc address cse register; `__builtin_expect` on every test, `T *const` parameters,
+  helper shapes and the flag sweep don't move it) and the rx block's data store after the len load.
 - Unidb_GetTable (080b4738, C in out/wip/pssl3/Unidb_GetTable.c, 4 halfwords): the original fills the last `bf.s` with
   the `sql` argument move; ours puts `add #-8,r15` first and leaves the slot empty. Parameter types, an `rc` temporary
   and cast arguments don't change it. `sql` pinned to r5 (before the tests or at the call) and a `"+r"` on it tried
@@ -965,20 +962,10 @@ noted. Halfword and line counts are the size of the difference.
   `-fno-crossjumping`, `-fno-if-conversion2`) doesn't help. Retry 2: in the original both arms set `r8 = inst + 124` for
   `rejBuf` (128) and turn it into `inst + 64` with `add #-60` for `rejArg` (124), which the join reuses for `rejResp`
   (120); ours builds `inst + 64` in r1 per arm and again at the join.
-- BssGap_CallRadioStatusGetCB (081b0bf4, C in out/wip/pss2): 108 halfwords, the original copies `g` into r8 and r11 in
-  the prologue and passes r8 only to BssGap_BusyRadioStatusGet, using r11 everywhere else; ours keeps one copy. A `void
-  *` parameter with a typed local and an alias used only for the Busy calls are both copy-propagated away. File flags:
-  `--param max-cse-path-length=3` 96, the rest no better. Retry 2: an inline helper called as `exec(g, req, g)` (Busy
-  gets the third parameter, `const` or not, either order), a helper taking only `g`, and a `self` parameter copied into
-  a local `g` keep one copy (108; 96-114 with path length 3).
 - smlp_Init (080b1c30, C in out/wip/pss-mid; smlp_Open and smltObex_Send are in C with a late block-local copy):
   the same late copy as smlp_Deinit; the original copies `h` to r8 (r10) in the first call's delay slot or after
   the first field test, ours at entry. It also shares one zero register for all its clears. `void *` parameters with
   typed locals, initialised locals, chained clears, nested and single-exit shapes and operand swaps tried.
-- BssGap_CallSendDataCB (081b37c8, C in out/wip/pss-high2): 121 halfwords. The original keeps the "data" string in
-  r12 (one more saved register), and `*list = 0` loads a fresh zero where ours reuses `ok`'s register. Reordered
-  failure blocks and an inline copy helper that takes `g` tried. File flags: `-fno-cse-follow-jumps` 98, the rest no
-  better.
 - BssGap_CallSupportedServicesGetCB (081abb58, C in out/wip/pss-high2): 31 halfwords. The inlined
   ExecSupportedServicesGet zeroes its three locals with a fresh `mov #0,r0`; ours copies the CreateRespHeader result
   that the branch proved zero. Not the cse path length (4 to 8 tried). Local order, an explicit `== 0` arm and an Exec
@@ -994,11 +981,16 @@ noted. Halfword and line counts are the size of the difference.
   test in both arms. An unsigned `type`, a block-local buffer, reading `type` before `addr`, and two sprintf calls
   tried. The file-flag sweep (cse path length 1-30, `-fno-cse-*`, `-fno-crossjumping`, `-fno-if-conversion2`) doesn't
   help (`-fno-crossjumping` 170). Retry 2: 127 against the current headers; `nothrow` on every subset of the callees
-  doesn't change it.
+  doesn't change it. Retry 3: 108 with SetServiceList (BssGap_DoneServiceDiscovery) `void`, which keeps the case-1
+  call apart, and one sprintf taking `type == 2 ? ... : ...`. Left: ce2's IF-CASE-1 moves the ERROR string load above
+  the type test (both `-fno-if-conversion*` keep the branch but lose the connHandle ones, 144), and memset's argument
+  setup schedules differently. A `what` local (if/else, default and override, switch), two sprintf calls with a shared
+  or per-call `addr` choice, `ev->type` re-read and explicit `buf[0] = s_empty[0]; memset(...)` orders tried.
 - BssGap_CallSendHCICommandCB (081b1760, C in out/wip/bss-src): structure right. The original keeps the cse bases
   `g + 0x5bc` and `g + 64` across blocks; cse path 10 drops them (384/540 halfwords differ), 14 and up keeps them
   but also merges `&len` (frame 0x118, not 0x114), 13 and below give frame 0x110. All 48 orders of the buffer
-  init statements and the cse follow/skip and rerun flags tried.
+  init statements and the cse follow/skip and rerun flags tried. Retry 3: path lengths 1-20 combined with
+  `-fno-rerun-cse-after-loop`, `-fno-crossjumping` and `-fno-strength-reduce`: best 368 (path 13 alone).
 - BssHspgw_Callback (081b8e08, C in out/wip/bss-src): 12 halfwords, all in the data-received case (an inline helper):
   the original gives `len` r8 and the shared calloc address r11, ours swaps them. All 720 orders of the helper's locals,
   `data`/`len` as helper parameters in both orders, and assignment-in-condition forms of the calloc tests tried.
@@ -1012,11 +1004,9 @@ noted. Halfword and line counts are the size of the difference.
   pointer (@20); ours spills `address` and keeps the list in a register. A volatile list pointer gives the
   original's registers (so it is the allocator's priority, not the shape), a helper taking `&profileList`,
   declaration orders (120 sampled), `i = 0` before `bt_devGet` and loop/zero-init forms tried. File flags: `--param
-  max-cse-path-length=2` 356, the rest no better.
-- BssGap_BDMEventCB (081b3cb4, callers name it `BssGap_BdmCallback`): not started, 2778 bytes. A 39-entry `braf`
-  switch on `ev->type - 1` after a NULL-event and a handle check against the second parameter, with a 160-byte frame
-  and most cases inlined handlers on the GAP sub-structs at 083b7fd0, 083b80d0, 083b8110, 083b8190 and 083b81d0
-  (service-list walks over FUN_081b1bbc, conn-request records through FUN_08047fe4).
+  max-cse-path-length=2` 356, the rest no better. Retry 3: `asm volatile` uses of `address` at seven places, single
+  and in pairs (353-407), the profile part as an inline helper returning the list (386) and the flags combined with
+  `-fno-rerun-cse-after-loop` don't help.
 - SMS_PhoneSMSPeekDetail_Call (080956cc) and SMS_PhoneSMSReadDetail_Call (08095990), PeekDetail's C in
   out/wip/pss-mid4: with `int *const pResult` and `struct SMSEntry *const pSMSEntry` the entry copy and registers
   match; 55 halfwords from the resp stores on: the original stores `resp.entry` through `r12 = r14 + 96` (`mov
