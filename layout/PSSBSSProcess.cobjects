@@ -5704,6 +5704,7 @@
 082230f4 src/PSSBSSProcess/obapp_init.c
 08223208 src/PSSBSSProcess/obapp_srvAdd.c
 0822341c src/PSSBSSProcess/obapp_entry.c
+0822346c src/PSSBSSProcess/obapp_unregister.c
 08223570 src/PSSBSSProcess/obapp_respond.c
 08223610 src/PSSBSSProcess/obapp_setTarget.c
 082236dc src/PSSBSSProcess/obapp_ctl.c
@@ -5720,6 +5721,7 @@
 08223fe0 src/PSSBSSProcess/obapp_appendU.c
 08224000 src/PSSBSSProcess/obapp_findOwner.c
 082240b0 src/PSSBSSProcess/obapp_setState.c
+0822417c src/PSSBSSProcess/obapp_lsnEvent.c
 08224208 src/PSSBSSProcess/obapp_notify.c
 08224270 src/PSSBSSProcess/obapp_notifyAll.c
 0822432c src/PSSBSSProcess/obex_srvChEvent.c
@@ -5769,6 +5771,7 @@
 08227504 src/PSSBSSProcess/btio_cbConn.c
 08227690 src/PSSBSSProcess/bt_poolInit.c
 082277bc src/PSSBSSProcess/bt_poolAlloc.c
+0822788c src/PSSBSSProcess/bt_poolFree.c
 08227918 src/PSSBSSProcess/bt_l2psmReg.c
 082279c0 src/PSSBSSProcess/bt_l2chMtu.c
 08227a14 src/PSSBSSProcess/bt_lnkQueue.c
