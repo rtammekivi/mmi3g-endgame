@@ -4748,10 +4748,12 @@
 081e1d9c src/PSSBSSProcess/db_deinit.c
 081e1de4 src/PSSBSSProcess/db_close.c
 081e1e30 src/PSSBSSProcess/db_init.c .rodata=08386938
+081e2398 src/PSSBSSProcess/db_threadMain.c .rodata=08386950
 081e24c0 src/PSSBSSProcess/hci_monitorWrite.c .rodata=08386958
 081e2528 src/PSSBSSProcess/hci_monitorEnable.c
 081e2544 src/PSSBSSProcess/hci_monitorNop.c
 081e2554 src/PSSBSSProcess/hci_monitorSetMode.c
+081e256c src/PSSBSSProcess/hci_monitorCmd.c
 081e26bc src/PSSBSSProcess/hci_monitorPacket.c
 081e279c src/PSSBSSProcess/bt_ctxAlloc.c
 081e27bc src/PSSBSSProcess/oppserver_delete.c
@@ -5324,6 +5326,7 @@
 08202338 src/PSSBSSProcess/btmgr_inquiryStart.c
 082023c4 src/PSSBSSProcess/btmgr_inquiryCancel.c
 08202404 src/PSSBSSProcess/btmgr_connect.c
+082024e8 src/PSSBSSProcess/btmgr_disconnect.c
 08202658 src/PSSBSSProcess/btmgr_readLocalAddr.c
 082026ac src/PSSBSSProcess/btmgr_setLocalName.c
 0820270c src/PSSBSSProcess/btmgr_nameRequest.c
@@ -5524,7 +5527,9 @@
 0820ee6c src/PSSBSSProcess/obsrv_disconnect.c
 0820ef80 src/PSSBSSProcess/obsrv_create.c
 0820f7c0 src/PSSBSSProcess/obsrv_pullEntry.c
+0820f934 src/PSSBSSProcess/obsrv_pullPhonebook.c
 0820fa40 src/PSSBSSProcess/obsrv_pullList.c
+0820fbb4 src/PSSBSSProcess/obsrv_pullVcard.c
 0820fc80 src/PSSBSSProcess/obsrv_getPath.c
 0820fd38 src/PSSBSSProcess/obsrv_putStart.c
 0820fde8 src/PSSBSSProcess/obsrv_getResp.c
@@ -5567,6 +5572,7 @@
 08212a80 src/PSSBSSProcess/bt_bufReset.c
 08212a9c src/PSSBSSProcess/bt_bufInit.c
 08212ab8 src/PSSBSSProcess/bt_bufWrite.c
+08212b58 src/PSSBSSProcess/bt_bufPeek.c
 08212ba2 src/PSSBSSProcess/bt_bufSkip.c
 08212be0 src/PSSBSSProcess/btvnd_notify.c
 08212c00 src/PSSBSSProcess/btvnd_cmdDone.c
