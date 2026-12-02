@@ -270,7 +270,9 @@ each has a file of its own for build facts and parked functions (`PSSBSSProcess.
 - QNX libc objects (`slog.o`) are `$GCC_2_95_3` at `-O2 -fPIC -fdelayed-branch -msmallpools`. The branch's
   `nto.h` adds `-fno-delayed-branch` to every compile, which a later `-fdelayed-branch` overrides; `-msmallpools`
   (QNX's own option) turns off the 32-byte alignment of labels after barriers. An object with filled delay slots and
-  no `.align 5` after `bra`/`rts` came from this setting.
+  no `.align 5` after `bra`/`rts` came from this setting. libc.a's `popen.o` (mmelauncher, linked behind `libc.so.2`)
+  builds from `$OPENQNX`'s `lib/c/1a/popen.c` at `-O2 -fno-delayed-branch -msmallpools`: `nop` delay slots, and its
+  32-aligned `.text` aligns the executable's.
   `$QNX_HWI` builds libc's `hwi_find_item`, `hwi_find_tag` and `hwi_off2tag` the same way (devn-mlb), and the
   leaves `__hwi_base` and `__hwi_find_string`, which save no PR, with `-fcall-used-pr` added.
 - 2.95's cse runs over label-free stretches, across conditional jumps: two calls of one function share an address

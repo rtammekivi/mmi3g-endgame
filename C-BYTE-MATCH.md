@@ -265,6 +265,16 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   `f = h->next; if (f != h) { q = f; while ((n = q->next) != h) { if (!(...)) break; q = n; } } else q = f;`
   (bt_dlcAlloc). The asm-block search got there in steps (59 to 13 with a `"+r"` block, 10 with `n` pinned), and the
   blocks then fell away with the right shape.
+- **`strerror(errno)` calls `__get_errno_ptr` again after an EINTR loop**: `do fd = open(...); while (errno == EINTR);
+  if (fd == -1) ... strerror(errno)` where ours reuses the loaded `errno` is `-fno-rerun-cse-after-loop` (mmelauncher).
+- **`tst; subc r1,r1; add #1,r1`** for a 0/1 store is if-conversion of `if (x) h = 1; else h = 0; s->f = h;`; `h = 1; if
+  (!x) h = 0;` gives `subc; not; and #1`, `x != 0` / `?:` give `negc` (mmelauncher's io_devctl).
+- **A two-way `if`/`else if`/`else` whose tests sit together before both bodies** is a `switch` with two cases and a
+  `default` (io_devctl's `DCMD_HDD_MODE`).
+- **A `break` block that loop.c moved past the loop test** where the original keeps it inline: set the loop variable
+  instead (`ok = 0; p = NULL;` for `do { ... } while (p);`, mkdir_p).
+- **An inline `<stdio.h>` `getc` emitted out of line** (`.gnu.linkonce.t`) while `std::strchr` still inlines needs a
+  lower `-finline-limit` (26-34 for mmelauncher).
 
 ## 5. Sweep small hypotheses instead of guessing one by one
 
