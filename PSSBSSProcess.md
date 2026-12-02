@@ -881,9 +881,10 @@ noted. Halfword and line counts are the size of the difference.
 - obsrv_pullVcard (0820fbb4, C in out/wip/h3c): only the 8-byte reversed copy loop differs; original recomputes info - i
   + 16 each pass, ours strength-reduces the source to a decrementing pointer; tried pointer, cast, int-index and
   do-while forms
-- obex_srvAddHeader (08223d24, C in out/wip/h3c, needs out/wip/h3c/obapp_hdr.diff): best 66 of 114 with ret=0 init, goto
-  fail and the || chain; the original re-sets ret=0 in the (len&1) and room-check delay slots and puts the store block
-  ahead of the slot loop
+- obex_srvAddHeader (08223d24, C in out/wip/h3c; obapp.h now has `hdr[3]`, so the diff is not needed): 88 of 118
+  against the current headers (66 of 114 before); ret=0 init, goto fail and the || chain. The original re-sets ret=0
+  in the (len&1) and room-check delay slots and puts the store block ahead of the slot loop: the room check ends in
+  `bra` over the store block to the loop's `i = 0`, and a found slot branches back to it.
 - obex_serverRegister (081e651c, C in out/wip/h3c): stores, calls and the container pointer match; the original returns
   every result in r0 directly (mov #1,r0 in the delay slot), ours routes the sink-register result through a copy (mov
   r0,r3); early returns, nested ifs and goto-out shapes tried
