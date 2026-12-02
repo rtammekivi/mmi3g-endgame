@@ -435,13 +435,6 @@ noted. Halfword and line counts are the size of the difference.
   slot before reloading the limit (`e+40`), leaves the `bt` slot empty and zeroes `buf[0]` through r0; ours loads the
   limit first and puts the store in a `bt.s` slot. Declaration orders, loop forms, volatile and type variants don't
   change it.
-- btlink_hciEvent (081d5074, C in out/wip/btlink_hciEvent.c): all cases line up except case 1, where the original
-  rematerialises the zero for the switch default (`mov #0,r1`) and ours keeps one zero register, a 2-byte shift that
-  runs through the rest. A `status` local, `msg.type = 0` in the then-arm, the reason switch as if/else or `?:`, and an
-  empty asm in the default don't change it. With one constant per reason case (`case 4: msg.arg.i = 4; break; case 19:
-  msg.arg.i = 19;`) the jump table and most cases line up: 127 of 402. Left: case 1's status test and zero register
-  (`bf.s; mov #0,r1` in the original), and later a `movt r1` zero (a stored comparison cse resolved to false, as in
-  btlink_init) where ours has `mov #0,r1`.
 - btlink_devctl (081d5550, 232 halfwords, first draft): frame matches with four function-scope message structs
   (block-scope ones share a slot), `ret` lands in r11 not r9. An `__asm__ volatile ("" : : "r" (ret))` after each
   statement: 215 at best.

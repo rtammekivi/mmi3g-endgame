@@ -4536,6 +4536,7 @@
 081d4fc0 src/PSSBSSProcess/btlink_chanEvent.c
 081d4ff2 src/PSSBSSProcess/btlink_chanData.c
 081d501c src/PSSBSSProcess/btlink_findByAddr.c
+081d5074 src/PSSBSSProcess/btlink_hciEvent.c
 081d5398 src/PSSBSSProcess/btlink_getMtu.c
 081d53b0 src/PSSBSSProcess/btlink_setMtu.c
 081d53c8 src/PSSBSSProcess/btlink_init.c

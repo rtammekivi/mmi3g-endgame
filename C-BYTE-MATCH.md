@@ -171,6 +171,14 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   counter's compare in the `bra` slot, is a guarded `do`/`while` testing a hard-register zero: `register int z
   __asm__("r1") = 0; i = 0; if (z < len) do { ... i++; } while (i < len);`. A plain `0 < len` folds to `cmp/pl`, and
   `for`/`while` share one compare on `i` (bt_genPin; its `tmp[strlen(tmp) - 1]` index is an `unsigned n` local).
+- **Status in the second scratch register**: a loaded value the original keeps in r2 across a test, with the else
+  arm's first insn in the `bf.s` slot, where ours gets r1, conflicts in the original with a block-local load that
+  local-alloc gives r1 first: the source loads the other field before storing the value (`int st = ev->status; if (st
+  == 0) { chan->f12 = ev->u.i; msg.type = st; ...`), and a temporary loaded before a field store keeps the load ahead
+  of it (`a = ev->arg; chan->f4 = 0; msg.arg.i = a;`). A field load sched2 hoists above an `int` store the original
+  keeps first is a read through a union (`ev->u.w.f2`, alias set 0); two stores the original issues against their
+  source order (a constant load first, then a field store, then the struct store) need distinct alias sets (`long
+  f28` against the message's `int type`, btlink_hciEvent).
 
 ## 5. Sweep small hypotheses instead of guessing one by one
 
