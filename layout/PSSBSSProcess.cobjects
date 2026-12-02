@@ -5031,6 +5031,7 @@
 081f0488 src/PSSBSSProcess/bt_setName.c
 081f04d4 src/PSSBSSProcess/bt_getLocalAddr.c
 081f0514 src/PSSBSSProcess/bt_lnkConnect.c
+081f0674 src/PSSBSSProcess/bt_lnkRelease.c
 081f077c src/PSSBSSProcess/bt_lnkRegDrop.c
 081f080c src/PSSBSSProcess/bt_setConnCb.c
 081f0824 src/PSSBSSProcess/bt_setF178.c
@@ -5581,6 +5582,7 @@
 08212c00 src/PSSBSSProcess/btvnd_cmdDone.c
 08212c58 src/PSSBSSProcess/btvnd_start.c
 08212d08 src/PSSBSSProcess/btvnd_setBaud.c
+08212de4 src/PSSBSSProcess/btvnd_cmdDone1.c
 08213014 src/PSSBSSProcess/btvnd_setBaud2.c
 082130c0 src/PSSBSSProcess/btvnd_cmdDone2.c
 082131c8 src/PSSBSSProcess/btvnd_baudTimer.c
