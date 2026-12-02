@@ -477,11 +477,6 @@ noted. Halfword and line counts are the size of the difference.
   short a, unsigned short b) { if (a > b) a = b; return a; }` with `int n, t`: 33 halfwords (from 138). Left: `max`/`n`
   swapped (r9/r8 in the original) and the original tests the raw byte before `extu.b`; `?:` bodies, `short`/`int`
   parameter types and 32 declaration type/order pairs don't change it.
-- obex_disconnected (081e6208, C in out/wip/obex_disconnected.c, 23 halfwords): with everything after the `evt.cli = o`
-  test in an inline `obex_down(o, reason)` the body matches and the inline's copy of `o` serves the 7/6 callback load,
-  but the copy is made after the `flags & 2` test (`mov r8,r5`) where the original copies `r4` before it, and the
-  `extu.b` of `reason` sits in the first delay slot instead of the prologue. Helper param types (int/unsigned/short/
-  char), the split at the 2/3 test and volatile `obex_cliState` stores don't move either.
 - sppch_sdpParse (081e88c8): the 0x111e/0x111f retry reproduces the stack copy of the first result, but the original
   keeps `ret = 1` live in r13 and loads the stack copy into r2, so both paths cross-jump at the length compare; ours
   loads it into r0 and merges only after the first store.
