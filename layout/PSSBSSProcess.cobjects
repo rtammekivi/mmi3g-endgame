@@ -4623,6 +4623,7 @@
 081dc940 src/PSSBSSProcess/avrcp_connEvent.c
 081dd0d0 src/PSSBSSProcess/bths_slotReset.c
 081dd0ec src/PSSBSSProcess/bths_init.c
+081dd1b4 src/PSSBSSProcess/bths_deinit.c
 081dd250 src/PSSBSSProcess/bths_open.c
 081dd2d0 src/PSSBSSProcess/bths_close.c
 081dd320 src/PSSBSSProcess/bths_write.c
@@ -4645,6 +4646,7 @@
 081ddacc src/PSSBSSProcess/fbusl_write.c
 081ddb64 src/PSSBSSProcess/hsp_slotReset.c
 081ddb80 src/PSSBSSProcess/hsp_init.c
+081ddc24 src/PSSBSSProcess/hsp_deinit.c
 081ddc9c src/PSSBSSProcess/hsp_open.c
 081ddd1c src/PSSBSSProcess/hsp_close.c
 081de04c src/PSSBSSProcess/hspctrl_open.c
@@ -4690,6 +4692,7 @@
 081df4b4 src/PSSBSSProcess/sdap_sendNext.c
 081dfe88 src/PSSBSSProcess/sppcrd_slotReset.c
 081dfea4 src/PSSBSSProcess/sppcrd_init.c
+081dff38 src/PSSBSSProcess/sppcrd_deinit.c
 081dffb8 src/PSSBSSProcess/sppcrd_open.c
 081e0038 src/PSSBSSProcess/sppcrd_close.c
 081e038c src/PSSBSSProcess/sppcrdctrl_open.c .rodata=083866b8
@@ -4813,6 +4816,7 @@
 081e5fb8 src/PSSBSSProcess/obex_setup.c
 081e604c src/PSSBSSProcess/obex_poolGet.c
 081e6194 src/PSSBSSProcess/obex_poolPut.c
+081e61b4 src/PSSBSSProcess/obex_connected.c
 081e62bc src/PSSBSSProcess/obex_attach.c
 081e63b0 src/PSSBSSProcess/obex_sendData.c
 081e63c8 src/PSSBSSProcess/obex_lock.c
@@ -4840,6 +4844,7 @@
 081e7054 src/PSSBSSProcess/obex_linkTimeout.c
 081e70cc src/PSSBSSProcess/obex_linkSharedFlags.c
 081e7110 src/PSSBSSProcess/obex_linkAnyFlag8.c
+081e7144 src/PSSBSSProcess/obex_linkEvent.c
 081e7224 src/PSSBSSProcess/obex_linkDevActive.c
 081e7264 src/PSSBSSProcess/obex_linkDevCount.c
 081e72a8 src/PSSBSSProcess/obex_linkSetup.c
@@ -4852,6 +4857,7 @@
 081e7c08 src/PSSBSSProcess/obex_linkOpen.c
 081e7d00 src/PSSBSSProcess/obex_linkDrop.c
 081e7d80 src/PSSBSSProcess/obex_linkClose.c
+081e7e04 src/PSSBSSProcess/obex_linkConnect.c
 081e7ee4 src/PSSBSSProcess/obex_linkSniff.c
 081e7f38 src/PSSBSSProcess/obex_linkSetMode.c
 081e7fbc src/PSSBSSProcess/obex_linkStart.c
@@ -4991,6 +4997,7 @@
 081eeecc src/PSSBSSProcess/bt_hciAcceptStep.c
 081eef48 src/PSSBSSProcess/bt_hciAcceptConnStep.c
 081eefe4 src/PSSBSSProcess/bt_hciCreateConnStep.c
+081ef0c0 src/PSSBSSProcess/bt_hciDisconnComplete.c
 081ef41c src/PSSBSSProcess/bt_lnkAt.c
 081ef444 src/PSSBSSProcess/bt_lnkConnSetup.c
 081ef55c src/PSSBSSProcess/bt_hciConnComplete.c
@@ -5010,6 +5017,8 @@
 081eff60 src/PSSBSSProcess/bt_inqStart.c
 081effd4 src/PSSBSSProcess/bt_inqCancel.c
 081f0068 src/PSSBSSProcess/bt_lnkSetPktType.c
+081f00d4 src/PSSBSSProcess/bt_scanInquiry.c
+081f0264 src/PSSBSSProcess/bt_scanPage.c
 081f03f4 src/PSSBSSProcess/bt_nameRequest.c
 081f0488 src/PSSBSSProcess/bt_setName.c
 081f04d4 src/PSSBSSProcess/bt_getLocalAddr.c
@@ -5102,6 +5111,7 @@
 081f38f4 src/PSSBSSProcess/bt_srvReg.c
 081f392c src/PSSBSSProcess/bt_srvUnreg.c
 081f3bf0 src/PSSBSSProcess/bt_chConnEvent.c
+081f3ca8 src/PSSBSSProcess/bt_chConnectReq.c
 081f3dbc src/PSSBSSProcess/bt_chResume.c
 081f3e80 src/PSSBSSProcess/bt_chSendCtl.c
 081f3ee8 src/PSSBSSProcess/bt_chWrite.c
@@ -5129,6 +5139,7 @@
 081f5b60 src/PSSBSSProcess/bt_chDiscEvent.c
 081f5bf8 src/PSSBSSProcess/bt_chMscEvent.c
 081f5d40 src/PSSBSSProcess/bt_chOpenEvent.c
+081f5ea0 src/PSSBSSProcess/bt_dlcSendFrame.c
 081f5f74 src/PSSBSSProcess/bt_chStartEvent.c
 081f6014 src/PSSBSSProcess/bt_chConnectingEvent.c
 081f60ac src/PSSBSSProcess/bt_muxRxResume.c
@@ -5181,6 +5192,7 @@
 081f9304 src/PSSBSSProcess/sdp_attrMark.c
 081f93ec src/PSSBSSProcess/sdp_attrList.c
 081f9550 src/PSSBSSProcess/bt_sdpAttrByMask.c
+081f9d80 src/PSSBSSProcess/sdps_rxPdu.c
 081f9e50 src/PSSBSSProcess/bt_sdpConnAlloc.c
 081fa058 src/PSSBSSProcess/bt_sdpRecFree.c
 081fa0d0 src/PSSBSSProcess/bt_sdpCodUpdate.c
@@ -5509,6 +5521,7 @@
 0820f7c0 src/PSSBSSProcess/obsrv_pullEntry.c
 0820fa40 src/PSSBSSProcess/obsrv_pullList.c
 0820fc80 src/PSSBSSProcess/obsrv_getPath.c
+0820fd38 src/PSSBSSProcess/obsrv_putStart.c
 0820fde8 src/PSSBSSProcess/obsrv_getResp.c
 0820fe5c src/PSSBSSProcess/oppsrv_init.c
 0820fea4 src/PSSBSSProcess/oppsrv_create.c
@@ -5525,6 +5538,7 @@
 08210e70 src/PSSBSSProcess/sdpp_parseAttrs.c
 08211248 src/PSSBSSProcess/simap_nop.c
 0821127c src/PSSBSSProcess/simap_event.c
+08211334 src/PSSBSSProcess/simap_create.c
 082113e0 src/PSSBSSProcess/simap_destroy.c
 08211440 src/PSSBSSProcess/simap_handler.c
 08211678 src/PSSBSSProcess/simap_connect.c
@@ -5700,6 +5714,7 @@
 08226b9c src/PSSBSSProcess/btio_devRelease.c
 08226e20 src/PSSBSSProcess/btio_txKick.c
 08226f2c src/PSSBSSProcess/btio_chEvent.c
+082270c0 src/PSSBSSProcess/btio_rxCredit.c
 08227178 src/PSSBSSProcess/btio_devGet.c
 08227220 src/PSSBSSProcess/btio_linkDown.c
 0822744c src/PSSBSSProcess/btio_linkUp.c
@@ -5720,6 +5735,7 @@
 082284e8 src/PSSBSSProcess/bt_aclRx.c
 08228778 src/PSSBSSProcess/bt_l2confSend.c
 08228fcc src/PSSBSSProcess/bt_l2sigRsp.c
+08229150 src/PSSBSSProcess/bt_l2sigReq.c
 082294a8 src/PSSBSSProcess/bt_l2init.c
 08229570 src/PSSBSSProcess/bt_l2chFind.c
 082298fc src/PSSBSSProcess/bt_l2optMtu.c
