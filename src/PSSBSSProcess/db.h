@@ -16,7 +16,7 @@ int StarRec_PAL_SemaInit(void **s, int n) __asm__("FUN_08047120");
 int StarRec_PAL_SemaSignal(void *s) __asm__("FUN_08047e24");
 int StarRec_PAL_SemaDeInit(void **s) __asm__("FUN_080480a8");
 int StarRec_PAL_ThreadInit(void **t, const char *name, int prio) __asm__("FUN_08048770");
-int StarRec_PAL_ThreadCreate(void *t, void (*fn)(void *), void *arg) __asm__("FUN_08048984");
+int StarRec_PAL_ThreadCreate(void *t, int (*fn)(void *), void *arg) __asm__("FUN_08048984");
 int StarRec_PAL_ThreadWait(void *t, int ms) __asm__("FUN_080472fc");
 int StarRec_PAL_ThreadDeInit(void **t) __asm__("FUN_08046a58");
 
@@ -25,4 +25,4 @@ void db_stopThread(void) __asm__("FUN_081e1cf8");
 int db_deinit(void) __asm__("FUN_081e1d9c");
 void bt_devClearAll(void) __asm__("FUN_081e0ba4");
 void hist_clear(void) __asm__("FUN_081e0fa8");
-void db_threadMain(void *arg) __asm__("FUN_081e2398");
+int db_threadMain(void *arg) __asm__("FUN_081e2398");
