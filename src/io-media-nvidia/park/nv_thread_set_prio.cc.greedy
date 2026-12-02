@@ -135,27 +135,25 @@ unsigned long long nv_get_ms(void) __asm__("FUN_08164680");
 
 extern unsigned long long nv_last_ms __asm__("d_08382384");
 
-int CNvThreadingQnx::nv_timer_create(NvTimer **pt, int (*cb)(void *), void *arg, unsigned delay, unsigned period)
+int CNvThreadingQnx::nv_thread_set_priority(int tid, int prio)
 {
-    NvTimer *t = new NvTimer;
-
-    if (!t) {
-        *pt = t;
-        return 0x80000015;
-    }
-    *pt = t;
-    t->next = nv_get_ms() + delay;
-    t->cb = cb;
-    t->period = period;
-    t->arg = arg;
-    t->stop = 0;
-    nv_pthread_mutex_init(t->mutex, 0);
-    nv_pthread_cond_init(t->cond, 0);
-    if (nv_pthread_create(&t->thread, 0, nv_timer_thread, t) == 0)
-        return 0;
-    nv_pthread_mutex_destroy(t->mutex);
-    nv_pthread_cond_destroy(t->cond);
-    delete t;
-    *pt = 0;
-    return 0x80000015;
+    nv_pthread_mutex_lock(this->mutex);
+    nv_thread_tree::iterator it = this->threads.find(tid);
+    NvThreadInfo *ti = 0;
+    if (!(it == this->threads.end()))
+        ti = (*it).second;
+__asm__ volatile ("" : : "r" (ti));
+    nv_pthread_mutex_unlock(this->mutex);
+    if (!ti)
+        return 0x80000016;
+    nv_sched_param param;
+    ti->prio = this->prio_base + prio;
+    if (ti->prio < this->prio_min)
+        ti->prio = this->prio_min;
+    else if (ti->prio > this->prio_max)
+        ti->prio = this->prio_max;
+    param.sched_priority = ti->prio;
+    if (nv_pthread_setschedparam(ti->tid, this->policy, &param))
+        return 0x8000000a;
+    return 0;
 }
