@@ -437,7 +437,10 @@ noted. Halfword and line counts are the size of the difference.
   `-fno-cse-*`, `-fno-crossjumping`, `-fno-if-conversion2`) doesn't help. Retry 2: `switch ((unsigned int)ev->arg)`
   fixes a `cmp/gt` and the disconnect case's two terminateCalls (with the `pending[4]` test) belong at the top of its
   inline helper, where the original copies `inst` to r8 and keeps `key_error` in r13: 132 (out/wip/SAP_callback.c). Left
-  is the data-received case's frame (`inst` stored at @16).
+  is the data-received case's frame (`inst` stored at @16). Retry 3: sap_handleBtRx with the
+  fbus_handleBtRx shapes (queue-full last, `if (s0 + 2 >= s2) resume = 0;`, `tx == 1 && ...`): 88. Left: the original keeps
+  sap_trace's address in r13 across case 6 and spills the store helper's `fail` (@32); ours keeps `fail` and
+  rematerialises sap_trace; helper return shapes, a `len` asm use and the flag sweep don't change it.
 - audiopp_cvc_callback (081d4d58, 153 halfwords) on its byte-accumulate loop: the original strength-reduces the shift to
   a register stepping by -8 after a `bytes != 0` guard and counts with `dt`; no source form tried reproduces both. The
   file-flag sweep (cse path length 1-30, `-fno-cse-*`, `-fno-crossjumping`, `-fno-if-conversion2`) doesn't help. Retry
@@ -445,10 +448,9 @@ noted. Halfword and line counts are the size of the difference.
   (out/wip/audiopp_cvc_callback-n.c) gives the preheader shift, the -8 step and the `dt` count: 146. Left at the loop
   entry: ours tests `cmp/hs` against `value`'s zero register, the original `tst` on `bytes` with the zero set in the
   delay slot; `value` initialised later, `!=` loops, an explicit guard, do/while and `int`/`unsigned` counters don't
-  change it.
-- AUDIOPP_Init (081d3e24, 216 halfwords, first draft): the original spills the free-instance `id` (16-byte frame, ours
-  12). The file-flag sweep (cse path length 1-30, `-fno-cse-*`, `-fno-crossjumping`, `-fno-if-conversion2`) doesn't
-  help.
+  change it. Retry 3: `int i = 0` declarations,
+  `T *const`/const parameters, `while` forms and the flags `-fno-rerun-cse-after-loop`, `-fno-strength-reduce`,
+  `-fno-branch-count-reg`, `-fno-delete-null-pointer-checks` leave 146.
 - btlink_hciEvent (081d5074, C in out/wip/btlink_hciEvent.c): all cases line up except case 1, where the original
   rematerialises the zero for the switch default (`mov #0,r1`) and ours keeps one zero register, a 2-byte shift that
   runs through the rest. A `status` local, `msg.type = 0` in the then-arm, the reason switch as if/else or `?:`, and an
@@ -800,15 +802,6 @@ noted. Halfword and line counts are the size of the difference.
   rfEvent in r12 and reloads `&sppch` after the loop. A `c` pointer, `break` with a test after the loop, an inline
   loop helper, a function-pointer local and do/while don't fix it.
   The out/wip/pss-high10 draft is gone.
-- OPPCLIENT_callConnectCb (081c7194): ours spills `ret` (frame 72, not 68); the original keeps `ret` in r13 and spills
-  `value` and `sent` at 60/64. Separate `else if`s and an `||` condition don't change it. Now 100 halfwords
-  (out/wip/OPPCLIENT_callConnectCb.c): two `asm` uses of `ret` and one of `req` give the frame and registers,
-  getFreeInstance has an `if (m == 0) return 0;` early return and a `m->count > i + 1` loop. Left: the io == 0 failure
-  stores `inst->buf = 0` from the reloaded io (r8) where the original uses `sent` (r11), so ours crossjumps it into the
-  connect failure. Retry 2: `nothrow` on each prototype in `oppclient.h` doesn't change the 100.
-- callFbusReadAbortCb (081c9c38): CSE keeps the checkGcfHeaderContent zero in r13, and the `value`/`ret` register roles
-  differ. Dropping the fail-path `value` assignment makes it worse. The out/wip draft no longer compiles against
-  `bssfbus.h` (no `readCall` member).
 - DA_vcExport_Encode_strcat (080be534, C in out/wip): the original spills `ret` and `max` to frame slots and saves
   r12/r13 without using them. `volatile` ret/max gives the frame but not the r12/r13 saves, and swaps dst/src.
 - AppleIphone 0819c6cc (GetJobDelay/Poll shape, 600 bytes) and AppleIphone_UrcClcc (0819d840, 924 bytes) are far
@@ -842,7 +835,11 @@ noted. Halfword and line counts are the size of the difference.
   (ev->type == 1) { rx: ... } else error` keeps both tests, and `full = status[0] + 2 >= status[2]; more = 1 - full;`
   the compare (99, out/wip/fbus_handleBtRx.c, `subc` still `movt; xor #1` there). Left: inst r10 not r11, the zero/fail
   registers r12/r13 swapped, and ce3 hoists the queue-full message load above its `cmp/ge` where the original jumps to a
-  block that loads it; the flag sweep doesn't help.
+  block that loads it; the flag sweep doesn't help. Retry 3: queue-full as the last
+  `else`, `if (s0 + 2 >= s2) more = 0; else more = 1;` (subc), `reading != 0 && first == 1`, `fbus_handleAppTx` (int) and
+  `__asm__ volatile ("" : : "r" (len))` after the rx block: 17 (out/wip/fbus_handleBtRx.c). Left: inst r10 not r11 (global
+  ranks inst at about 3x the calloc address cse register; `__builtin_expect` on every test, `T *const` parameters,
+  helper shapes and the flag sweep don't move it) and the rx block's data store after the len load.
 - Unidb_GetTable (080b4738, C in out/wip/pssl3/Unidb_GetTable.c, 4 halfwords): the original fills the last `bf.s` with
   the `sql` argument move; ours puts `add #-8,r15` first and leaves the slot empty. Parameter types, an `rc` temporary
   and cast arguments don't change it. `sql` pinned to r5 (before the tests or at the call) and a `"+r"` on it tried
