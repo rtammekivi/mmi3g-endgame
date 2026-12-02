@@ -1063,6 +1063,10 @@ noted. Halfword and line counts are the size of the difference.
   and ev to r11/r13 for case 7 (an inlined put helper) and to r5 for case 1; ours keeps ev in r8 for the whole
   function (p in r9), so most of it is a register shift. Inline helpers for cases 1 and 7, (p, ev) and (p, sub, ev)
   signatures, a local name pointer and the sub test outside the inline don't change it.
+  Retry (269 of 292): cse folds the inline's parameter copies back into the outer `p`/`ev` (make_regs_eqv keeps the
+  older pseudo canonical unless the copy outlives it), so ev crosses case 7's calls. A dead `ev = 0`/`p = 0` at the
+  end of the put helper, `p0`/`ev0` parameters copied into locals, a separate `p` copy in the connect helper and
+  `*const p` all compile identically; case 7 moved last in the switch is 266, and with `-fno-cse-follow-jumps` 244.
 - DeviceData_InsertExtendedData (0808fe34, C in out/wip/pss-mid17, sDD_AnalyzeTypeVCard inlined): right size, 48
   halfwords, register-insensitive 2 opcodes: `dd` and `pRecData->type` swap r8/r9. Every parameter `const` on both the
   outer function and the inline (dd, pRecData, pbType, device, pObjectID) is what gives the original's frame
