@@ -273,6 +273,16 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   `default` (io_devctl's `DCMD_HDD_MODE`).
 - **A `break` block that loop.c moved past the loop test** where the original keeps it inline: set the loop variable
   instead (`ok = 0; p = NULL;` for `do { ... } while (p);`, mkdir_p).
+- **A shared `return 0` stub right after a loop, then the loop's error blocks in reverse order**: the blocks `goto
+  fail` and the loop exits by a `goto` from inside, so no outer-depth barrier sits between loop and stub: `for (;;) {
+  ... if (!(a || b)) goto ok; } fail: return 0; ok:` (`continue` paths become `goto` the test). `} while (a || b); goto
+  ok;` or an inline helper's return value put loop.c's moved blocks or the stub elsewhere (mmelauncher's supervise).
+- **`cmp/ge a,b; bt` against our `cmp/gt b,a; bf`** is the comparison written the other way round: `exp < v`, not
+  `v > exp`; same for `!=` operand order (supervise).
+- **A VLA's `r15` save after a call** means that call is outside the VLA's block: the save is emitted at the start of
+  the enclosing `{` (supervise's "Starting QDB").
+- **`x == 1` kept as `cmp/eq #1; movt`** where ours folds it to `and` (combine's nonzero_bits sees `x` only ever 0 or
+  1) is a variable reused from a non-boolean value, e.g. the element count set by `count_tokens()` (supervise).
 - **An inline `<stdio.h>` `getc` emitted out of line** (`.gnu.linkonce.t`) while `std::strchr` still inlines needs a
   lower `-finline-limit` (26-34 for mmelauncher).
 
