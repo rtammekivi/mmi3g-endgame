@@ -10,8 +10,10 @@ void *MemMgr_Malloc(void *mem, unsigned int size, int flags);
 void *MemMgr_Calloc(void *mem, unsigned int size, int flags);
 void MemMgr_Free__(void *mem, void *ptr);
 
-int MsgQueue_Init(void *queue, int size);
-int MsgQueue_DeInit(void *queue);
+typedef struct MsgQueue MsgQueue;
+
+int MsgQueue_Init(MsgQueue **queue, unsigned int size);
+int MsgQueue_DeInit(MsgQueue **queue);
 
 int GCFParse_Init(void *parser);
 int GCFParse_DeInit(void *parser);
@@ -36,7 +38,7 @@ typedef struct GCFRouterData {
     GCFRouterNode *channels;
     GCFRouterNode *defChannel;
     void *table;
-    void *queue;
+    MsgQueue *queue;
     int a34;
     int a38;
     int a3c;
