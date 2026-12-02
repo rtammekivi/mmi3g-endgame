@@ -73,6 +73,7 @@ Before rewriting control flow or shuffling locals, verify every callee and param
 - **Loop address not strength-reduced**: a loop that recomputes `base - i + k` every pass (`mov r6,r1; sub r2,r1; add #16,r1`) while a store pointer still steps is `-fno-strength-reduce` in the file's flags; no source form stops loop.c reducing the giv, and an extension that does (`info[(short)(16 - i)]`) changes the address arithmetic. Check that the module's other files still match with the flag (obsrv_pullVcard, obsrv_pullPhonebook).
 - **Zero stored from a call result**: ours stores 0 from the register holding a call result that a `!= 0` test proved zero (`mov r0,r9` in the delay slot, `mov.l r9,@(36,r1)` later) where the original loads a fresh `mov #0`. That is cse's jump equivalence carried along a followed path; `-fno-cse-skip-blocks` (or `--param max-cse-path-length=1`/`2`) in the file's flags may cut it. Fix the register allocation first: with the wrong allocation the flag changed nothing (SAP_abortReadCb, which also needed two `ret` uses).
 - **`global.field` against `p->field` for cse bases**: with `p` known equal to `&global` (a jump equivalence or a REG_EQUAL note), cse relates `global.field` constants to `p` and addresses them as `p + K`; `p->field` gets no such relation across blocks. When the original addresses a field from a base register that ours recomputes, or the reverse, write the accesses through the global, and sweep `--param max-cse-path-length` with it: how far a path reaches decides which blocks share the base (BssGap_CallSendHCICommandCB).
+- **One arm keeps a literal the others address from a cse base**: pass `g` to that arm through an inline helper (`self = g`). Root paths give the copy a REG_EQUAL note for the global, which puts it in the symbol's class, and cse keeps the constant; it needs `-fno-rerun-cse-after-loop`. A 0-displacement `@(0,rN)` for `g->field` likewise comes from a REG_EQUAL note set on a long root path (`--param max-cse-path-length` 14+) (BssGap_CallSendHCICommandCB).
 - **Only jump-table bytes differ**: identical code with two entries of a `switch` table swapped means the two `case` labels are swapped in the source, not the bodies (sdps_l2Event's cases 5 and 6).
 - **Parameter copied into two registers**: a parameter the original copies into two callee-saved registers in the prologue, one used only by a few calls and the other everywhere else, is `T *self = g;` with those calls taking `g` and the rest `self`. cse makes `self` the class head (it lives longer) and leaves `g` where its path stops; the rerun cse pass (`.18.cse2`) then merges them back into one, so the file's flags need `-fno-rerun-cse-after-loop` (BssGap_CallRadioStatusGetCB).
 - **Post-loop address tied to the wrong operand**: a `base + i * size` recomputed after a loop whose sum the original builds in the product's register (`mov.l =glob,r1; add r1,r2`) where ours adds into the base's is the cse pass rerun after loop.c: `-fno-rerun-cse-after-loop` in the file's flags (bt_connRemove).
@@ -169,7 +170,102 @@ Before rewriting control flow or shuffling locals, verify every callee and param
 - **Constant reused from a loop bound**: a store of 9 from the register that holds the `i < 10` bound (`cmp/hi r9`)
   is `flags = 1; ... flags |= 8;`: cse folds the known 1 into 9 and takes the bound's register; `flags = 9` loads
   its own (bt_connAdd).
+- **Minimum in a narrow register**: a clamp that loads the field raw into the result register (`mov.w @rA,r2`, or
+  `extu.b r1,r6` from a byte), compares a separate `extu.w` of it, overwrites it with a plain `mov rMax,r2` and
+  extends once after the join (`extu.w r2,r9`) is a MIN_EXPR of `unsigned short` type: `max = max < o->f228 ? max :
+  o->f228;`, `n = (unsigned short)(max < o->f242 ? max : o->f242);`. fold makes MIN_EXPR(field, max) and expands it
+  in HImode (target = field, compare, target = max); an `if` or an inline min promotes the value and gives `exts.w`
+  or folds the `extu.w` (obex_serverFill).
+- **Parameter copied before its test**: a copy of a parameter into a caller-saved register in the delay slot of the
+  branch testing it (`tst r8,r8; bt.s; mov r8,r7`), used only on one arm, is an inline helper with a `T *const`
+  parameter taking a non-const caller variable: the inliner copies it once at the call, before the helper's test.
+  A `T *const` parameter whose argument is itself `const` (a `const` local or another helper's `const` parameter) gets
+  no copy at all, so nested helpers pass `const` pointers through and only the outermost copies
+  (`btlink_finish(dev, cb)` with `struct btlink_dev *const dev = ...;` in the caller, btlink_infoOpen).
+- **Zero made with `clrt; movt`**: a stored 0 built as `clrt; movt rN` is a comparison cse folded to false through a
+  local known to be 0, not the T of a preceding branch (`= arg == 0` after `if (arg == 0)` reuses the live T):
+  `int open = 0; ... c->state = open == 1;`. Stores to consecutive table slots through `add #60` steps are a pointer
+  stepped between them (`c = tab; c->state = z; c++; c->state = z;`); storing the live T of the branch instead turns
+  the same pointer form into `@(60,r1)` (btlink_init).
+- **Loop entry tested against a fresh zero**: a loop whose entry test compares a fresh `mov #0,r1` with the bound
+  while the counter already holds 0 in a callee-saved register, and whose back edge jumps to the shared `bt` with the
+  counter's compare in the `bra` slot, is a guarded `do`/`while` testing a hard-register zero: `register int z
+  __asm__("r1") = 0; i = 0; if (z < len) do { ... i++; } while (i < len);`. A plain `0 < len` folds to `cmp/pl`, and
+  `for`/`while` share one compare on `i` (bt_genPin; its `tmp[strlen(tmp) - 1]` index is an `unsigned n` local).
+- **Status in the second scratch register**: a loaded value the original keeps in r2 across a test, with the else
+  arm's first insn in the `bf.s` slot, where ours gets r1, conflicts in the original with a block-local load that
+  local-alloc gives r1 first: the source loads the other field before storing the value (`int st = ev->status; if (st
+  == 0) { chan->f12 = ev->u.i; msg.type = st; ...`), and a temporary loaded before a field store keeps the load ahead
+  of it (`a = ev->arg; chan->f4 = 0; msg.arg.i = a;`). A field load sched2 hoists above an `int` store the original
+  keeps first is a read through a union (`ev->u.w.f2`, alias set 0); two stores the original issues against their
+  source order (a constant load first, then a field store, then the struct store) need distinct alias sets (`long
+  f28` against the message's `int type`, btlink_hciEvent).
+- **Parameter copied twice, paths with swapped registers**: two callee-saved copies of one parameter (`mov r4,r8` at
+  the top, `mov r4,r9` in a delay slot) where one path uses the first copy and another path the second, with the list
+  and element registers swapped between the paths, is a local copy (`struct dl *e = &b->dl;`) used only on the path
+  reached by a `goto` to a block placed after the shared tail. Arms that only pick a constant (`q = &list[0];`) and
+  stay in their own blocks behind a `bra`, where ours loads them before the test, need `-fno-if-conversion` (ce1/ce2,
+  not ce3) in the file's flags (bt_poolFree).
+- **Zero and offset constant of one store swapped**: `mov #0,rA; mov.w K,rB; mov.l rA,@(r0,rB)` where ours has the
+  two registers the other way round is local-alloc's tie: update_equiv_regs moves both constant sets next to the
+  store in the order of its REG_DEAD notes, the one moved last is shorter-lived and gets the lower register, and no
+  source order changes those notes. A hard-register local for the offset, with the index read first, gives the
+  original's pair: `unsigned char x = h->idx; register int k __asm__("r1") = 0x678; *(T **)((char *)e + k + x * 4) =
+  0;` (obapp_unregister).
+- **Field address derived from another constant**: a global field address the original builds from a different
+  pool constant (`mov r8,r9; add #-74,r9; mov.l @(56,r9),r5`) while a third address of the same block sits in a
+  callee-saved register, where ours derives everything from that register, is two extern symbols: the register's
+  struct declared at its interior address (`extern struct obapp_lsnc obapp_lsnConn __asm__("d_083d662c")`) and the
+  other accesses through the enclosing object. cse relates constant offsets of one symbol only (obapp_lsnEvent).
+- **Parameter kept twice**: the original copies a parameter into a callee-saved register and also spills a second
+  copy (stored late, after other spills) read by one block only. That block reads a local copy (`m = arg;` after the
+  early returns, `m` used only there); without gcse the copy stays a separate pseudo (sdap_write).
+- **Field reloaded after an unrelated store**: when `-fno-strict-aliasing` fixes it, the load's type shares an alias
+  set with the store in the original. An integer field (`unsigned int list`, cast at use) against an `unsigned` store
+  made case 2 of sdap_write reload `m->list`.
+- **Inline parameter that is the caller's register**: an inline helper that tests and stores the caller's own
+  pointer register (`mov.b @r8`, `mov.l r8,@(12,r14)`) where ours copies it into a new register first is a
+  `const` on both sides: the 3.4 inliner substitutes the argument for a `T *const` parameter only when the argument
+  is itself a read-only declaration, so the caller's parameter is `const char *const address` too. A parameter the
+  caller keeps using after the call (`self`) stays a copy (oppserver_reject, oppserver_accept).
+- **List head read through the loaded pointer**: after `h->next == h`, a second test the original addresses from the
+  loaded `next` (`mov.l @(8,r3),r1; mov r3,r2; add #8,r2`) where ours uses `h` is cse's class head: `h` is a
+  block-local used only in that first test and the rest of the function names the global (`obex_lists->next`,
+  `(obex_lists + 1)->next`), so `h` no longer outlives the loaded value. `obex_lists[1].next` (an ARRAY_REF) and a
+  separate extern per list compile differently again (obex_schedule).
+- **And tied to the call result**: `and rM,r0` with the result left in r0 (then `extu.b r0,r0`) where ours ties the
+  `and` to the other operand: regmove skips the call-result copy (R0_REGS preference, a likely-spilled class) and
+  ties to the operand that dies. An operand still live after the `and` leaves only the call result; an empty asm use
+  of it later does that (obex_connect, which then needed asm uses to rank `mode` over `m` and `o` over `cfg`).
+- **Narrow store from the shared zero**: a `short` field zeroed with `mov.w rZ,@rA` from the register the `int`
+  zero stores use, its address built as `mov.w #off,r2; add r2,rP` where ours stores a fresh `mov #0` through
+  `@(r0,rP)`, is a chained assignment with an `int` field: `p->cid = p->fa8 = 0;`. The value is the `int` zero's
+  subreg, and reload then keeps the address add (btl2p_create).
+- **Shared error exit after the back edge**: crossjumped `return 4` blocks that the original jumps to forward, placed
+  after the loop body's `bra` back to the top, where ours branches over an inline `bra exit; mov #4` at the last
+  test, come from the last test written as `if (i < *len) out[i++] = lo; else return 4;`: its `else` block is laid
+  out after the loop body and the other `return 4`s crossjump into it (bt_utf8ToUtf16).
+- **Constants loaded in an interleaved order**: two narrowed sums whose constants the original loads in the order
+  `0x3ff, 0xd800, 0xdc00` (the `and` of one between the parts of the other) are `int` partial sums added into the
+  `short` results afterwards: `h = a + b; l = cp & 0x3ff; hi = h + 0xd800; lo = l + 0xdc00;`. One expression per
+  result orders the constants by statement (bt_utf8ToUtf16).
+- **Pointer reloaded after every narrow store**: a record pointer read from an `int` field (`(T *)ev->link`) that
+  the original reloads before each `mov.w`/`mov.b` store through it, where ours keeps it in one register, means
+  the stored fields are bitfields (`unsigned state : 16;`). A bitfield store takes the struct's alias set, which
+  holds `int`, so it may clobber the field the pointer came from; `volatile` reloads are placed differently
+  (btser_event).
+- **Shift and extension kept apart**: `shar; shar; extu.w` for a `(x - 1) / 4` assigned to an `unsigned short`, where
+  ours gets `shld 14; shlr16` (combine merges the shifts and the zero-extend into one and/shift pattern), is the
+  quotient in a hard-register local: `register int k __asm__("r1") = (num - 1) / 4; cnt = k;`. combine does not
+  substitute through a hard register under SMALL_REGISTER_CLASSES; any pseudo spelling (int/short temporaries, asm
+  uses, inline helpers) is merged (bt_sdpSearchReq).
+- **List walk entered through a copy**: a sorted-insert walk whose first element is loaded into one register and
+  copied into the walk pointer in a delay slot (`mov.l @r2,r1; mov r2,r7; cmp/eq r2,r1; bf.s; mov r1,r4`), where ours
+  loads straight into the walk pointer, is a separate first-element local assigned to the pointer in both arms:
+  `f = h->next; if (f != h) { q = f; while ((n = q->next) != h) { if (!(...)) break; q = n; } } else q = f;`
+  (bt_dlcAlloc). The asm-block search got there in steps (59 to 13 with a `"+r"` block, 10 with `n` pinned), and the
+  blocks then fell away with the right shape.
 
 ## 5. Sweep small hypotheses instead of guessing one by one
 
-When a function is within a few dozen halfwords and 5–10 plausible C shapes exist (return/argument types, signedness, inline boundary, local scope), script a quick sweep in `out/` that compiles all variants and prints each variant's diff count from `objmatch.py`. Sweep the file flags too (`-fno-cse-skip-blocks`, `-fno-cse-follow-jumps`, `--param max-cse-path-length=1..30`, `-fno-crossjumping`, `-fno-if-conversion2`, `-fno-strict-aliasing`, `-fno-rerun-cse-after-loop`): a tail the original keeps separate where ours is crossjumped matched with `-fno-crossjumping` (callOppCloseCb). One 3-second sweep tells you immediately which lever moves the compiler in the right direction—and when none does, park the function with a concise note of what differs and what was ruled out (`CLAUDE.md`) and move on.
+When a function is within a few dozen halfwords and 5–10 plausible C shapes exist (return/argument types, signedness, inline boundary, local scope), script a quick sweep in `out/` that compiles all variants and prints each variant's diff count from `objmatch.py`. Sweep the file flags too (`-fno-cse-skip-blocks`, `-fno-cse-follow-jumps`, `--param max-cse-path-length=1..30`, `-fno-crossjumping`, `-fno-if-conversion2`, `-fno-strict-aliasing`, `-fno-rerun-cse-after-loop`): a tail the original keeps separate where ours is crossjumped matched with `-fno-crossjumping` (callOppCloseCb). Sweep far-off drafts too: `--param max-cse-path-length=4` took avrcpdev_write from 1296 to 288 of 2148. One 3-second sweep tells you immediately which lever moves the compiler in the right direction—and when none does, park the function with a concise note of what differs and what was ruled out (`CLAUDE.md`) and move on.
