@@ -60,6 +60,12 @@ Hybrid Graphics' JNI library (`lsd/libhybrid.so`), about 1200 functions. The JNI
 array/string callbacks after them, the a2dg/hwg engine (`0xc070`-`0x46bbc`) and the non-PIC object at the end,
 plus the parked wrappers in `layout/libhybrid.park`. GCC 3.4.4 `-O -fno-delayed-branch -fPIC` (`libhybrid.md`).
 
+## libscp_core
+
+The speech control core (`usr/lib/libscp_core.so`), about 600 functions. It links from firmware asm with C objects
+unit by unit (GCF router, config, channels, MsgQueue, Tracer, PaCo, the IS* services, SysCallMgr, Rmss); the router
+unit needs to be in C as a whole. GCC 3.4.4 `-Os -fPIC` as libpdiparser (`libscp_core.md`).
+
 ## Parked functions in otherwise finished binaries
 
 - `libpdiparser`: the bodies in `layout/libpdiparser.park`.
