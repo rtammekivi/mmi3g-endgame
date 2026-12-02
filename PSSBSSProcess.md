@@ -934,6 +934,11 @@ noted. Halfword and line counts are the size of the difference.
   `valueLen` tests read through the spilled `&valueLen` (cse2's init path reaches them). Passing them through a
   `d_083b8548` array alias fixes the Close arm (113, `-alias.c`), but not the valueLen reads. All 256 g/bssgap mixes on
   the hci accesses, 192 final-block forms, a valid-flag helper, redundant `g` tests and volatile/copied valueLen don't.
+  Retry 5 (`-r5.c`): `hci` as a `{call; timer}` pair, the Close CreateResp on `&bssgap` and the final block through an
+  inline helper taking `&bssgap.hciOpcode`/`hciLen`/`hciData`/`hciMsg` as `T *const` params gives the right literal set
+  and Close arm at path 11 (112/522, 21 lines), 18 lines at path 13. Left: `@(0,r8)` for the opcode, `hciMsg.arg` via
+  r4 not r11, and frame size. A Close-arm helper with `&bssgap` as a const param (416 mixes), a `self = &bssgap` local
+  (188 mixes) and 324 param/bssgap/g mixes of the final-block helper don't beat it.
 - BssGap_DoneServiceDiscovery (081b2474, C in out/wip/bss-src): structure and both inline conn-list helpers right
   (386 halfwords differ, all register allocation). The original keeps `address` in r13 and spills the profile list
   pointer (@20); ours spills `address` and keeps the list in a register. A volatile list pointer gives the
