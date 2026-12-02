@@ -4059,6 +4059,7 @@
 081ac620 src/PSSBSSProcess/BssGap_SecurityModeSet.c
 081ac87c src/PSSBSSProcess/BssGap_ConnectionRoleSet.c
 081acae0 src/PSSBSSProcess/BssGap_DoneLinkPolicySet.c
+081acb20 src/PSSBSSProcess/BssGap_CallLinkPolicySetCB.c
 081acfd0 src/PSSBSSProcess/BssGap_TimeoutPasskeySet.c
 081ad00c src/PSSBSSProcess/BssGap_PasskeySet.c
 081ad3b0 src/PSSBSSProcess/BssGap_DeviceSearch.c
@@ -4291,6 +4292,7 @@
 081c2358 src/PSSBSSProcess/BssSppcrd_GCF_CB_SetSniffModeParams.c
 081c267c src/PSSBSSProcess/BssSppcrd_GCF_CB_ChangeMode.c
 081c29a4 src/PSSBSSProcess/BssSppcrd_WT_CB_Open.c
+081c2cb4 src/PSSBSSProcess/BssSppcrd_WT_CB_Reject.c
 081c2da4 src/PSSBSSProcess/BssSppcrd_WT_CB_Close.c
 081c2e38 src/PSSBSSProcess/BssSppcrd_WT_CB_Connect.c
 081c2ee0 src/PSSBSSProcess/BssSppcrd_WT_CB_Disconnect.c
@@ -4349,6 +4351,7 @@
 081c7088 src/PSSBSSProcess/OPPCLIENT_callDisconnectCb.c
 081c7194 src/PSSBSSProcess/OPPCLIENT_callConnectCb.c
 081c73e4 src/PSSBSSProcess/oppclient_terminateCall.c
+081c7498 src/PSSBSSProcess/OPPCLIENT_callback.c
 081c76cc src/PSSBSSProcess/oppserver_gcfResultString.c
 081c7784 src/PSSBSSProcess/oppserver_gcfSend.c
 081c7848 src/PSSBSSProcess/oppserver_gcfPushAborted.c

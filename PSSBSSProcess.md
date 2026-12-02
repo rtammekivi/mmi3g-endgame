@@ -833,20 +833,6 @@ noted. Halfword and line counts are the size of the difference.
   request field so the `arg` load stays behind the `idx` store). Left: the `req->arg` load is scheduled before the
   frame setup, and the original keeps `c + 88` in r9 for the sprintf argument; a `cmd` pointer local gets r9 but drops
   the `mov r8,r5` in the mode-1 `bf.s` slot (90).
-- BssGap_CallLinkPolicySetCB (081acb20, 12 halfwords, C in out/wip/BssGap_LinkPolicySet.c): only the schedule around the
-  inlined ExecLinkPolicySet. The original stores `f20` before loading the register-passed `inHold` and `inSniff` copies
-  and loads `inMss` ahead of the `msg` zeroing; ours loads them first. `f20` set in the caller or in Exec before or
-  after the zeroing, and `bssgap.` instead of `g->` don't change it. The inlined call's argument loads precede the
-  callee's `f20` store in program order; `__asm__ volatile ("" ::: "memory");` right after the store gets 9
-  (out/wip/BssGap_LinkPolicySet-barrier.c), more barriers, volatile stores, passing `g` instead of `&bssgap` (63) and
-  150 random orders of the eight zero stores don't get lower. In sched2 the `f20` store ties with the inHold/inSniff
-  reloads (priority 18), which come first as inline parameter inits; `f20` has no dependence on the msg stores (symbol
-  vs frame base). The file-flag sweep (cse path length 1-30, `-fno-cse-*`, `-fno-crossjumping`, `-fno-if-conversion2`)
-  doesn't help. Retry 2: local-alloc's update_equiv_regs moves the inMss inline-parameter load (`@(36,r14)`) down to the
-  first strcmp call, behind the msg zeroing; the original loads it ahead of the zero stores. An empty `asm volatile`
-  after the zeroing keeps it there but gets 17 (with `"memory"` 145); alias-set-0 `f20` stores (one-member union,
-  `may_alias`, a union field), `f20` set in the caller with barriers or volatile (48-197), a later inMss parameter and
-  `nothrow` on every callee don't get below 9.
 - fbus_handleBtRx (081c9814): the original tests `type == 0` and `type == 1` separately where ours folds them into one
   unsigned `<= 1`; `||`, a two-case `switch` and duplicated if/else-if bodies (not cross-jumped) don't keep both. `more`
   is `1 - (count + 2 >= max)` (subc) in the original and `movt` of `<` in ours; `!`, a ternary and `1 -` forms don't
@@ -874,15 +860,6 @@ noted. Halfword and line counts are the size of the difference.
   `pPropertyParam` for the List tests, a `while` loop and `i < 10` first tried; the block search finds nothing.
 - RingBuf_Write (08051bb8, 456 bytes): not started; the original keeps `ret`, the read offset and both parameters
   in frame slots.
-- OPPCLIENT_callback (081c7498, C in out/wip/h3b with its `oppclient_event` struct, 2 halfwords): the original sets the
-  return `1` in r0 before copying `inst` to r8 in the prologue; ours copies first. Needs the case-3 body in an inline
-  helper and the cases in 1, 2, 3, 9, 10, 4, 5 order. A `ret` variable, `||` or two `if`s, a `void *ctx` parameter and
-  other helper signatures don't move it. In sched2 the if-converted `mov #1,r0` and the r8 copy tie (same priority and
-  dependence count), so insn order decides. The body as an inline helper (with or without the tests, `const`
-  parameters), `ret` as a helper parameter and the file-flag sweep (cse path length 1-30, `-fno-cse-*`,
-  `-fno-crossjumping`, `-fno-if-conversion2`) don't help. Retry 2: in the sched2 dump both insns have priority 1 and one
-  dependent, so INSN_LUID decides, and the parameter copies always come before the if-converted `r0 = 1` (ifcvt puts it
-  before the test insn); `nothrow` on every callee in the header doesn't change it.
 - obex_connect (081e62d8, C in out/wip/h3c): the original keeps `cfg->mode` twice (the raw `mov.b` in r9, its `extu.b`
   in r8, six callee-saved registers) and ands the raw byte with `obex_defaultMode()`; return and mode types and nested
   forms keep one register. Retry: `(c == 0 || o == 0 || cfg == 0)` (the `movt; movt; or` test), then `m = cfg->mode;
@@ -955,13 +932,6 @@ noted. Halfword and line counts are the size of the difference.
   `device` spilled and `ret = 2` hoisted into the prologue. Split and `||` null tests, an uninitialised `ret` and all
   local orders tried. `if (m == 0) ret = 2; else if` chains with split or `||` device/events tests, `ret` uninitialised,
   `= 0` or declared first: 114-121 halfwords.
-- BssSppcrd_WT_CB_Reject (081c2cb4, C in out/wip/pss-wtcb): 72 halfwords with `zero` pinned to r10 at the top
-  (BssHfp_WT_CB_Reject's fix; 84 without). The original keeps 0 in r10 from the prologue (a threaded `fail`), reloads it
-  after io_write and reuses `inst + 124` (adjusted by -60) for the resp at 0x78, where ours recomputes `inst + 64`. With
-  `fail` or without it, and with a `zero` local, tried. The file-flag sweep (cse path length 1-30, `-fno-cse-*`,
-  `-fno-crossjumping`, `-fno-if-conversion2`) doesn't help. Retry 2: in the original both arms set `r8 = inst + 124` for
-  `rejBuf` (128) and turn it into `inst + 64` with `add #-60` for `rejArg` (124), which the join reuses for `rejResp`
-  (120); ours builds `inst + 64` in r1 per arm and again at the join.
 - smlp_Init (080b1c30, C in out/wip/pss-mid; smlp_Open and smltObex_Send are in C with a late block-local copy):
   the same late copy as smlp_Deinit; the original copies `h` to r8 (r10) in the first call's delay slot or after
   the first field test, ours at entry. It also shares one zero register for all its clears. `void *` parameters with
@@ -976,6 +946,10 @@ noted. Halfword and line counts are the size of the difference.
   appears in the first cse pass (`.06.cse`). A hidden zero (`int z = 0; asm ("" : "+r" (z));`) gets the result register
   as its input (170), `"+m"` on the three locals, `__builtin_expect` on the test, a `const` CreateRespHeader prototype,
   `ok = 1` set later and `nothrow` on every callee don't help; `-fno-cse-follow-jumps` loses the `g + 0x5bc` base (189).
+  Retry 3: the zero is a jump equivalence carried along the followed path (Create test, state test, Exec). Reusing the
+  result for the state load, comma forms (122), char/short/_Bool/pointer/unsigned Create returns, do-while/break
+  chains, inverted or nested else-if (149-176) and a second use of the Exec label don't help; cse path 7 and under
+  lose the `g + 0x5bc` base. Of the file flags only `-fno-if-conversion2` comes close (48).
 - BssGap_SDAPEventCB (081b4bb0, C in out/wip/pss-high2): 116 halfwords. The case-1 SetServiceList call is crossjumped
   into the case-2/5 tail in ours, and the ERROR/CANCELED choice is a branch where the original duplicates the `addr`
   test in both arms. An unsigned `type`, a block-local buffer, reading `type` before `addr`, and two sprintf calls
@@ -998,7 +972,9 @@ noted. Halfword and line counts are the size of the difference.
   c/fail/calloc then get r11/r12/r13 where the original allocates the calloc address first (c r12, fail r13, calloc
   r11). `asm` uses of `len` or of the calloc address, `const` and order of the DataReceived parameters, and 720
   declaration orders on that base don't. Retry 2: 1-5 `asm` uses of `len` or `data` at four places in the helper (12-40)
-  and `nothrow` on every callee don't change it.
+  and `nothrow` on every callee don't change it. Retry 3: with data first the priorities are c .171, fail .161, calloc
+  .136. `fail = 0` after the second calloc lifts calloc above c but lets `fail` reuse r11 (236). `const` on the helper
+  and outer parameters, 32 fail/flow/pending/test spellings and a temp for the second calloc don't help.
 - BssGap_DoneServiceDiscovery (081b2474, C in out/wip/bss-src): structure and both inline conn-list helpers right
   (386 halfwords differ, all register allocation). The original keeps `address` in r13 and spills the profile list
   pointer (@20); ours spills `address` and keeps the list in a register. A volatile list pointer gives the

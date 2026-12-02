@@ -69,5 +69,9 @@ struct oppclient_abort_callback {
 int CDispatcher_AddAbrtMsgListener(void *owner, void *dispatcher, int msg, int a, void *ctx) __asm__("FUN_08048e54");
 int MsgQueue_Init(void **queue, int size) __asm__("FUN_08047af8");
 int oppclient_terminateCall(struct oppclient *inst, unsigned slot, const char *ident, const char *value) __asm__("FUN_081c73e4");
-struct oppclient_event;
+struct oppclient_event {
+    int type;
+    int reason;
+};
+
 int OPPCLIENT_callback(struct oppclient_event *ev, struct oppclient *inst) __asm__("FUN_081c7498");
