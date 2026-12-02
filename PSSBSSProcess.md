@@ -539,14 +539,18 @@ noted. Halfword and line counts are the size of the difference.
   local is computed early, 101). Left: ours spills the head to the frame (`add #-8`) where the original keeps it in
   r7, and enters the loop at the compare instead of at the `q->next` test. `while ((nx = q->next) != h)`, `&&` loop
   tests, a block-local `h` and the walk as an inline helper with `struct dl *const h` are 59-106.
-- bt_muxTxNext (081f76a4): round-robin over the mux DLC list. A `while (!ready(m))` loop with a static inline
-  readiness test (nested `?:`, `if (x) return 1; return 0;` for the credit check) gets the loop layout, but `m` lands
-  in r11 instead of r10 and the original places the `txCnt--` block after the send-failure path; `!= 2` first was
-  worse. 90 lines left; flags sets reach 132 at best.
+- bt_muxTxNext (081f76a4, C in out/wip/pss-bt2, 84 of 198 halfwords): round-robin over the mux DLC list. The loop
+  matches with the empty-queue test written in the `while` condition (`while (txq empty || !ready(m))`, threaded
+  straight to the advance) and the rest of the readiness test as a static inline that returns a materialised flag
+  (`if (x) return 1; return 0;` for the credit check, `?:` for the 0x10 bit); an `__asm__ volatile ("" : : "r" (m))`
+  before the `dl_pop` puts `m` in r10. Left: after the loop the original computes `&bt_glob.mux[m].f104` once into
+  r11 before the state tests and reloads `*r11` after the calls, and its two failure tests share the `flags &= ~8`
+  tail; ours indexes `@(r0,base)` and recomputes the base after `dl_pop`. A `struct dl **cur` local, the after-loop
+  expressions without `d`/`c` and the asm elsewhere are 90-128.
 - bt_chCreditSend (081f74bc): over 200 lines. The original zeroes r10 in the prologue and keeps it for the frame's
   `credits = 0` store far below, holds `&c->f51`/`&c->f52` in r11/r12 and indexes the DLC flags as `@(r0 = 0xf0b8,
   &bt_glob + (m * 118 + j) * 16)`; a zero-initialised local and a single flags load did not reproduce that plan.
-  `-fno-optimize-sibling-calls` gives 188 of 195; the other flag sets do nothing.
+  `-fno-optimize-sibling-calls` gives 188 of 195; the other flag sets (cse path lengths 1-30 too) do nothing.
 - sdp_deCheck (081fa3d0, C in out/wip/sdp_deCheck.c, 32 of 152 halfwords): `p += hl` in the container loop puts `p`
   in r9; `if (c) goto yes; goto no;` with shared `yes`/`no` returns keeps the nil/UUID/text tests branchy (plain
   `return 1/0` pairs become `movt`/`subc` store-flags; the original has none). Left: the original returns straight
@@ -555,7 +559,7 @@ noted. Halfword and line counts are the size of the difference.
   orders, `goto` for each of the loop and length exits, a `ret` variable and `-fno-if-conversion` don't fix it.
 - sdp_reqValid (081fa680): first draft at 212 lines. `p`/`len` sit in r10/r11 (ours swaps them), the failure exits
   share one `bra; mov #0,r0` block, and the original stores the attribute byte count into the same stack slot as the
-  data-element header length.
+  data-element header length. Draft in out/wip/sdp_reqValid.c; the cse flags reach 196 of its halfwords at best.
 - bt_muxSend (081f6a28): header written backwards with `((u8 *)f)[57 - n--]`, the original keeps `m` in r11, `dlci` in
   r9 and the frame in r10 where ours swaps them (r10/r11/r9), and its block layout differs after the length bytes.
   Declaration orders, `n` as ternary or `(len > 127) + 3`, and a `void *` frame parameter did not change it;
