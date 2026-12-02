@@ -4485,6 +4485,7 @@
 081d3178 src/PSSBSSProcess/SAP_callDisconnectCb.c
 081d32ec src/PSSBSSProcess/SAP_callConnectCb.c
 081d3604 src/PSSBSSProcess/sap_terminateCall.c
+081d3be0 src/PSSBSSProcess/SAP_abortReadCb.c
 081d3cb4 src/PSSBSSProcess/SAP_abortConnectCb.c
 081d3de8 src/PSSBSSProcess/audiopp_checkParams.c
 081d3e00 src/PSSBSSProcess/audiopp_checkGcfHeaderContent.c
@@ -4820,7 +4821,9 @@
 081e63b0 src/PSSBSSProcess/obex_sendData.c
 081e63c8 src/PSSBSSProcess/obex_lock.c
 081e63e4 src/PSSBSSProcess/obex_unlock.c
+081e6400 src/PSSBSSProcess/obex_clientRegister.c
 081e64d0 src/PSSBSSProcess/obex_clientUnregister.c
+081e651c src/PSSBSSProcess/obex_serverRegister.c
 081e6610 src/PSSBSSProcess/obex_serverUnregister.c
 081e666c src/PSSBSSProcess/obex_serverDesc.c
 081e66b8 src/PSSBSSProcess/obex_serverEvent.c
@@ -5331,6 +5334,7 @@
 082029ac src/PSSBSSProcess/bt_hciCommand.c
 08202a24 src/PSSBSSProcess/btmgr_moduleSetCtx.c
 08202aa0 src/PSSBSSProcess/btmgr_setEncrypt.c
+08202afc src/PSSBSSProcess/btmgr_devList.c
 08202b94 src/PSSBSSProcess/btmgr_devCount.c
 08202bac src/PSSBSSProcess/btmgr_isDiscoverable.c
 08202bf0 src/PSSBSSProcess/btmgr_setScanMode.c
@@ -5712,6 +5716,7 @@
 08226914 src/PSSBSSProcess/btio_cbClose.c
 082269ac src/PSSBSSProcess/btio_devResume.c
 08226a20 src/PSSBSSProcess/btio_devFlush.c
+08226a9c src/PSSBSSProcess/btio_sdpEvent.c
 08226b9c src/PSSBSSProcess/btio_devRelease.c
 08226e20 src/PSSBSSProcess/btio_txKick.c
 08226f2c src/PSSBSSProcess/btio_chEvent.c

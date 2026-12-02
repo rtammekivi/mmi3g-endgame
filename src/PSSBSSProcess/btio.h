@@ -61,7 +61,15 @@ struct btio_dev {
             void *rec;
         } *srv;
     } u;
-    char pad14c[0x1bc - 0x14c];
+    struct btio_sdp {
+        unsigned char f0[8];
+        int link;
+        unsigned char fc[0x2e - 0xc];
+        unsigned char f2e;
+        unsigned char f2f[0x38 - 0x2f];
+        unsigned char *val;
+    } sdp;
+    char pad188[0x1bc - 0x188];
     int f1bc;
     char *name;
     void *owner;
