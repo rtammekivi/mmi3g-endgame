@@ -5192,6 +5192,7 @@
 081f7044 src/PSSBSSProcess/bt_srvUnregister.c
 081f70e0 src/PSSBSSProcess/bt_muxAlloc.c
 081f7240 src/PSSBSSProcess/bt_muxFind.c
+081f729c src/PSSBSSProcess/bt_dlcAlloc.c
 081f740c src/PSSBSSProcess/bt_dlcFind.c
 081f7468 src/PSSBSSProcess/bt_dlcDisc.c
 081f7830 src/PSSBSSProcess/bt_muxTxRun.c

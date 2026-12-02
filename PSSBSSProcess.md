@@ -536,13 +536,6 @@ noted. Halfword and line counts are the size of the difference.
   Retry: an asm use of `other` or `same` after every other statement is worse; the volatile asm also flushes cse, so
   `bt_featTest`'s address is reloaded where the original keeps it in r10 from the first call. `s->lnk == l` and the
   flag sweep don't help.
-- bt_dlcAlloc (081f729c, C in out/wip/pss-bt2, 54 of 180 halfwords): the slot search matches with `goto dup` to a
-  `dup: ret = 5; goto chk;` block placed after the sorted-insert loop inside an `if (0) { }` (`chk:` labels the
-  `if (ret == 0)`), and the insert loop as `q = head->next; while (q != head) { if (q->next == head) break; if
-  (!(prio > ...)) break; q = q->next; }` with the head written out as `&bt_glob.mux[m].dlcList` each time (an `h`
-  local is computed early, 101). Left: ours spills the head to the frame (`add #-8`) where the original keeps it in
-  r7, and enters the loop at the compare instead of at the `q->next` test. `while ((nx = q->next) != h)`, `&&` loop
-  tests, a block-local `h` and the walk as an inline helper with `struct dl *const h` are 59-106.
 - bt_muxTxNext (081f76a4, C in out/wip/pss-bt2, 84 of 198 halfwords): round-robin over the mux DLC list. The loop
   matches with the empty-queue test written in the `while` condition (`while (txq empty || !ready(m))`, threaded
   straight to the advance) and the rest of the readiness test as a static inline that returns a materialised flag
