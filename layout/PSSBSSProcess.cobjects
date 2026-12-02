@@ -5515,6 +5515,7 @@
 08210ab8 src/PSSBSSProcess/btraw_free.c
 08210b38 src/PSSBSSProcess/sdpp_deSize.c
 08210bd8 src/PSSBSSProcess/sdpp_uuid.c
+08210e70 src/PSSBSSProcess/sdpp_parseAttrs.c
 08211248 src/PSSBSSProcess/simap_nop.c
 0821127c src/PSSBSSProcess/simap_event.c
 082113e0 src/PSSBSSProcess/simap_destroy.c

@@ -1101,6 +1101,14 @@ noted. Halfword and line counts are the size of the difference.
   apart but stops the void `bt_coreQueue` tails being sibcalls; `return` on those too (and an `int` coreOpDone)
   merges again; a `char` coreOpDone or function return adds extensions. Return-type and parameter variants of the
   two callee prototypes, ternary, if/else and early-return forms of both tails tried.
+- obsrv_event (0820f0f4, the OBEX server event handler, C in out/wip/btprof, 864 of 852 halfwords, ~270
+  register-exact ops off): the outer switch on `ev->type`, its case order (2, 4, 9, 10, 11, 12, 14, 3, 5) and the
+  inner switches match. `p` is a local because `obsrv_destroy(&p)` takes its address. Uses its own `struct obsrv_e`
+  view (fields at 0xb0-0xe4, 0x124-0x248) rather than obsrv.h. Type 10 sub 5 needs one constant per case
+  (`case 0x40: a = 0x40;`), which keeps the compare tree; type 10 sub 6 is the byte-table switch in that order.
+  Left: the type 4 app-parameter loop (the original computes `i + 1` and `i + 2` up front and addresses the local
+  through `&s`), the type 10 sub 1 branch order and its tails, which the original crossjumps into type 11's
+  `state = 3; obsrv_close(p)`, and the scheduling in type 3. Not yet swept.
 - btio_devInit (0820e0e0, C and its btio.h diff in out/wip/btprof, 21 halfwords): fills the nine device slots
   (sDialup..cSerial), their SDP service/record structs and the rx/tx rings. Needs a pointer `d` per device set from
   a separate `extern` per slot (`d_083d1d80`...; the original loads each slot address as its own literal, a
