@@ -97,6 +97,10 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   order decides: the parameter inits all come before the helper body. Put the store into an argument, between the
   inits it goes after: `exec(&g, (g.busy = 1, a), b, ...)` (BssGap_CallLinkPolicySetCB, whose zeroed message struct
   also needed alias set 0 through a one-member union).
+- **One field in alias set 0**: when a stack struct's stores sit in the wrong order against neighbouring loads, a
+  union around the whole struct can order all its stores too strictly. Wrapping only the one field
+  (`union { void *p; } buf;`) puts just that store in alias set 0 (BssSppcrd_WT_CB_Reject, which also took a `zero`
+  pinned to r10 that the io_write failure arm sets as a literal 0).
 
 ## 5. Sweep small hypotheses instead of guessing one by one
 

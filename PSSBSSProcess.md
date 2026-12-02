@@ -932,13 +932,6 @@ noted. Halfword and line counts are the size of the difference.
   `device` spilled and `ret = 2` hoisted into the prologue. Split and `||` null tests, an uninitialised `ret` and all
   local orders tried. `if (m == 0) ret = 2; else if` chains with split or `||` device/events tests, `ret` uninitialised,
   `= 0` or declared first: 114-121 halfwords.
-- BssSppcrd_WT_CB_Reject (081c2cb4, C in out/wip/pss-wtcb): 72 halfwords with `zero` pinned to r10 at the top
-  (BssHfp_WT_CB_Reject's fix; 84 without). The original keeps 0 in r10 from the prologue (a threaded `fail`), reloads it
-  after io_write and reuses `inst + 124` (adjusted by -60) for the resp at 0x78, where ours recomputes `inst + 64`. With
-  `fail` or without it, and with a `zero` local, tried. The file-flag sweep (cse path length 1-30, `-fno-cse-*`,
-  `-fno-crossjumping`, `-fno-if-conversion2`) doesn't help. Retry 2: in the original both arms set `r8 = inst + 124` for
-  `rejBuf` (128) and turn it into `inst + 64` with `add #-60` for `rejArg` (124), which the join reuses for `rejResp`
-  (120); ours builds `inst + 64` in r1 per arm and again at the join.
 - smlp_Init (080b1c30, C in out/wip/pss-mid; smlp_Open and smltObex_Send are in C with a late block-local copy):
   the same late copy as smlp_Deinit; the original copies `h` to r8 (r10) in the first call's delay slot or after
   the first field test, ours at entry. It also shares one zero register for all its clears. `void *` parameters with
@@ -953,6 +946,10 @@ noted. Halfword and line counts are the size of the difference.
   appears in the first cse pass (`.06.cse`). A hidden zero (`int z = 0; asm ("" : "+r" (z));`) gets the result register
   as its input (170), `"+m"` on the three locals, `__builtin_expect` on the test, a `const` CreateRespHeader prototype,
   `ok = 1` set later and `nothrow` on every callee don't help; `-fno-cse-follow-jumps` loses the `g + 0x5bc` base (189).
+  Retry 3: the zero is a jump equivalence carried along the followed path (Create test, state test, Exec). Reusing the
+  result for the state load, comma forms (122), char/short/_Bool/pointer/unsigned Create returns, do-while/break
+  chains, inverted or nested else-if (149-176) and a second use of the Exec label don't help; cse path 7 and under
+  lose the `g + 0x5bc` base. Of the file flags only `-fno-if-conversion2` comes close (48).
 - BssGap_SDAPEventCB (081b4bb0, C in out/wip/pss-high2): 116 halfwords. The case-1 SetServiceList call is crossjumped
   into the case-2/5 tail in ours, and the ERROR/CANCELED choice is a branch where the original duplicates the `addr`
   test in both arms. An unsigned `type`, a block-local buffer, reading `type` before `addr`, and two sprintf calls
@@ -975,7 +972,9 @@ noted. Halfword and line counts are the size of the difference.
   c/fail/calloc then get r11/r12/r13 where the original allocates the calloc address first (c r12, fail r13, calloc
   r11). `asm` uses of `len` or of the calloc address, `const` and order of the DataReceived parameters, and 720
   declaration orders on that base don't. Retry 2: 1-5 `asm` uses of `len` or `data` at four places in the helper (12-40)
-  and `nothrow` on every callee don't change it.
+  and `nothrow` on every callee don't change it. Retry 3: with data first the priorities are c .171, fail .161, calloc
+  .136. `fail = 0` after the second calloc lifts calloc above c but lets `fail` reuse r11 (236). `const` on the helper
+  and outer parameters, 32 fail/flow/pending/test spellings and a temp for the second calloc don't help.
 - BssGap_DoneServiceDiscovery (081b2474, C in out/wip/bss-src): structure and both inline conn-list helpers right
   (386 halfwords differ, all register allocation). The original keeps `address` in r13 and spills the profile list
   pointer (@20); ours spills `address` and keeps the list in a register. A volatile list pointer gives the

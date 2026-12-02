@@ -4292,6 +4292,7 @@
 081c2358 src/PSSBSSProcess/BssSppcrd_GCF_CB_SetSniffModeParams.c
 081c267c src/PSSBSSProcess/BssSppcrd_GCF_CB_ChangeMode.c
 081c29a4 src/PSSBSSProcess/BssSppcrd_WT_CB_Open.c
+081c2cb4 src/PSSBSSProcess/BssSppcrd_WT_CB_Reject.c
 081c2da4 src/PSSBSSProcess/BssSppcrd_WT_CB_Close.c
 081c2e38 src/PSSBSSProcess/BssSppcrd_WT_CB_Connect.c
 081c2ee0 src/PSSBSSProcess/BssSppcrd_WT_CB_Disconnect.c
