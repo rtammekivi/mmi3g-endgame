@@ -20,6 +20,8 @@
   Shapes: a `ret` variable assigned in each arm where the original stores the error before returning; swap loops
   as `for (i = 0; i < cnt; i++)` over a pointer recomputed from `i`; header reading and magic check are
   `static __inline__` helpers of `mstream_open`.
+- `0x26b80`-`0x2702c` (`mempool.c`, `memarray.c`): the memory pool, static (caller's buffer, bump pointer) or heap
+  (`calloc` per block). The bump allocation is a `static __inline__` helper of `mem_alloc`.
 
 ## Parked
 
@@ -28,3 +30,10 @@
   `0x105` is `0x101 + 4`. Early returns, a `ret` variable, nested `else`s and a `static __inline__` handle check all
   if-convert the first test too or move the zero to `r1`; `-fno-if-conversion` fixes the first block but breaks
   the second.
+- `mem_create` (`0x26dac`): the original keeps `size2` (5th arg) in its stack slot and `buf2` in `r7`, `pad` in `r8`
+  for both alignments and computes `cur` as `buf + 48 + pad`; ours folds `cur` to `m + 48` and moves `buf`, `m` and
+  `size2` to other registers. Tried `char *` and `unsigned` buffers, `pad = 0; if (x & 7) pad = 8 - (x & 7)`, a
+  separate `avail` for `size2 - pad`.
+- `mem_array2` (`0x2702c`): the original copies the 5th argument (`count`) from its stack slot into a frame slot at
+  entry (frame 24 bytes, ours 20); the rest matches. `unsigned`/`short`/`register` count, K&R definition, a
+  `static __inline__` row helper and `res[i] + j` did not make the copy.
