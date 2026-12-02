@@ -970,11 +970,10 @@ noted. Halfword and line counts are the size of the difference.
   spills `list`, keeps the word end as an `int` offset (`mov r14,r10; add r12,r10` per reset) and gives `p` r10,
   `q` r11. An `int` end spills the offset instead of `list`; a `char *` end spills `list` but swaps `p`/`q`. `||` vs
   separate null checks, declaration orders and `ret &=` tried.
-- sdap_write (081dedc0, C and sdap.h diff in out/wip/pss-high12): the body matches up to registers; the original keeps
-  two copies of `arg`, one in r9 for the switch cases and one spilled (stored after `slot`) that only the shared
-  `sdap_poll(..., arg->addr)` block reads. Ours coalesces them into one register and spills only `slot`. `m = arg` at
-  the declaration or after the tests, `arg` or `m` in the poll calls and the `type == 4` test tried. Retry: the shared
-  poll as an inline `sdap_start(slot, arg)` (four return/argument shapes) stays at 218-225 of 262.
+- sdap_write (081dedc0, C and sdap.h diff in out/wip/pss-high12): 33 of 262; only ret (r12) and the
+  `&conns[slot].f98` pointer (r11) are swapped. Needed: `m = arg` after `slot`, `m` only in the poll calls (a second
+  pseudo that gets spilled), `struct sdap_msg`'s `list` as `unsigned int` so the `idx = 0` store makes case 2 reload it.
+  Ruled out: declaration orders, `ret = 0` placements, a block-local ret in the `f98 != 0` arm, asm-block search.
 - MtagPlugin_Start (080a6ac4, C in out/wip/pss-mid11, 20 halfwords): the system-table setup. The original loads
   `mov #0,r0` in the entry block (the early `return 4` overwrites it) and stores that register for `err = 0`, where
   ours stores `ret`'s zero; the tail picks the `MtagPlugin_state` value with `bf.s`/`mov #0`/`mov #1`. Statement and
@@ -1030,7 +1029,9 @@ noted. Halfword and line counts are the size of the difference.
   call arms don't share one `jsr` tail. The counters are also rotated (`found` r9, `i` r10, offset r11; ours r10, r9,
   r12). Declaration orders and case 4 as `ret = -1; if (... == 0) ret = len` or an else-if chain tried. Retry: the
   remaining blocks are crossjump/layout: the original's call arms branch to one shared `bt`-and-store-`-1` block with
-  the `tst r0`/`cmp/eq #1` in the delay slot. Not reworked further.
+  the `tst r0`/`cmp/eq #1` in the delay slot. Asm-block search: occupying `found` after case 0's `f28 = slot`, a
+  use of `ret` before case 1's ctlOff and occupying `j` after case 0's `j == 2` test give 91, so the case 0/1 shapes are
+  off. No flag moves it.
 - obsrv_event (0820f0f4, the OBEX server event handler, C in out/wip/btprof, 864 of 852 halfwords, ~270
   register-exact ops off): the outer switch on `ev->type`, its case order (2, 4, 9, 10, 11, 12, 14, 3, 5) and the
   inner switches match. `p` is a local because `obsrv_destroy(&p)` takes its address. Uses its own `struct obsrv_e`
@@ -1167,5 +1168,6 @@ noted. Halfword and line counts are the size of the difference.
   0x8390050 serves both FORWARD and ANGLE. Left: the zero registers and spill-slot order of Connect's and SendKey's
   initialisations (streams before press puts the stores in order but swaps their slots), Disconnect's `case 12`
   (stored from r0 in the original) merging with `case 1` (r9), the RELEASE mask (`add #1; neg` against `not`), the
-  SetValues and SendKey switch body order. Retry 2: the draft compiles to 1296 differing halfwords against the
-  current headers; not reworked.
+  SetValues and SendKey switch body order. Retry 3: `--param max-cse-path-length=4` takes the draft from 1296 to 288
+  of 2148 (the size matches; 1-3 and 5+ are worse), and Connect's locals ordered items, streams, found, typeOk, dev to
+  284. Left first: Connect's zero stores (the original stores `dev` from r0 and its slots are swapped).
