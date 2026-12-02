@@ -36,4 +36,9 @@ asm-first with C objects from `layout/mmelauncher.cobjects` and parked bodies fr
   gives the rest.
 - `db_version`: the original returns `-1` and `atol()` in r0 directly from each path; ours merges them in r1.
   Early returns, one `ver` variable, `long` and `const char *` do not move it.
-- `check_mount`: one scheduling difference in the `sprintf(cmd, "%s %s %s", exe, params, mp)` argument stores.
+- `check_mount`: 2 halfwords. sched2 issues the `sprintf` stack argument store `mov.l r8,@r15` before reload's
+  `add r14,r1` (the address of the spilled `exe`/`params`); the original issues the add first. Both have priority 35
+  and 5 dependents, so insn order decides, and reload puts its add after the store. No change from: an inline helper
+  for the format block or for `sprintf` alone, copies or casts of the arguments, `mountpoint` for `mp`, `"m"` asm on
+  `exe`/`params`, declaration order, `-fstrict-aliasing`, `-fno-optimize-sibling-calls`, `-fno-sched-interblock`,
+  `-fno-sched-spec`, `-fno-defer-pop`.

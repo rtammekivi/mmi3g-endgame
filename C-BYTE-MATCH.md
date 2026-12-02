@@ -275,6 +275,16 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   instead (`ok = 0; p = NULL;` for `do { ... } while (p);`, mkdir_p).
 - **An inline `<stdio.h>` `getc` emitted out of line** (`.gnu.linkonce.t`) while `std::strchr` still inlines needs a
   lower `-finline-limit` (26-34 for mmelauncher).
+- **A global's address reloaded at a loop head while a callee address is hoisted above its exit test**, where ours
+  keeps the address from the block before the loop and loads the callee in each arm: classic gcse replaced the
+  head's loads with copies of earlier ones, which the original's CFG prevented. The block before the head ends in
+  an `exit` that is not `noreturn` at expand time, so its edge into the loop carries no `&ctp`:
+  `void (*quit)(int) = exit; quit(1);` (same `exit` literal; an `__asm__("exit")` declaration adds a second literal).
+  gcse's code hoisting then hoists the callee address (mmelauncher's main).
+- **A `||` test kept as two branches**: `if (bad || file == NULL)` folds to `movt`/`or`; `if (bad) goto usage;
+  if (file == NULL) { usage: ... }` keeps the branches.
+- **A failure arm branching straight into a later shared `exit(1)`** is `ok = 0;` in that arm: jump threading sends
+  it past the `if (!ok) exit(1);` test.
 
 ## 5. Sweep small hypotheses instead of guessing one by one
 
