@@ -5504,7 +5504,9 @@
 0820c1ec src/PSSBSSProcess/btser_listen.c
 0820c2cc src/PSSBSSProcess/btser_destroy.c
 0820c370 src/PSSBSSProcess/btser_release.c
+0820c3c8 src/PSSBSSProcess/btser_event.c
 0820c530 src/PSSBSSProcess/btser_connect.c
+0820c600 src/PSSBSSProcess/btser_portEvent.c
 0820c7d8 src/PSSBSSProcess/btcli_find.c
 0820c810 src/PSSBSSProcess/btcli_notify.c
 0820c83c src/PSSBSSProcess/btcli_event.c
@@ -5523,6 +5525,7 @@
 0820cf0c src/PSSBSSProcess/btl2p_event.c
 0820d128 src/PSSBSSProcess/btl2p_release.c
 0820d184 src/PSSBSSProcess/btl2p_init.c
+0820d1c4 src/PSSBSSProcess/btl2p_create.c
 0820d270 src/PSSBSSProcess/btl2p_destroy.c
 0820d2d8 src/PSSBSSProcess/btl2p_connect.c
 0820d35c src/PSSBSSProcess/btl2p_disconnect.c
@@ -5539,10 +5542,12 @@
 0820da1c src/PSSBSSProcess/btpc_event.c
 0820db88 src/PSSBSSProcess/btpc_connect.c
 0820dc24 src/PSSBSSProcess/btpc_release.c
+0820dc7c src/PSSBSSProcess/btpc_portEvent.c
 0820ddec src/PSSBSSProcess/btio_notify.c
 0820de68 src/PSSBSSProcess/btio_close.c
 0820dec8 src/PSSBSSProcess/btio_write.c
 0820df38 src/PSSBSSProcess/btio_devClaim.c
+0820dfdc src/PSSBSSProcess/btio_open.c
 0820e088 src/PSSBSSProcess/btio_devSetOwner.c
 0820e3c4 src/PSSBSSProcess/btio_dun.c
 0820e464 src/PSSBSSProcess/btio_devOpen.c
@@ -5593,6 +5598,7 @@
 08211440 src/PSSBSSProcess/simap_handler.c
 08211678 src/PSSBSSProcess/simap_connect.c
 0821180c src/PSSBSSProcess/simap_evCb.c
+08211884 src/PSSBSSProcess/simap_dispatch.c
 08211b4c src/PSSBSSProcess/simap_api.c
 08211d80 src/PSSBSSProcess/crdser_init.c
 08211e00 src/PSSBSSProcess/crdser_create.c
@@ -5605,8 +5611,11 @@
 082121c0 src/PSSBSSProcess/crdser_find.c
 082121f8 src/PSSBSSProcess/crdser_listen.c
 082122d8 src/PSSBSSProcess/crdser_destroy.c
+082123b4 src/PSSBSSProcess/crdser_event.c
 08212524 src/PSSBSSProcess/crdser_connect.c
 082125f4 src/PSSBSSProcess/crdser_release.c
+0821264c src/PSSBSSProcess/crdser_portEvent.c
+0821281c src/PSSBSSProcess/bt_utf8ToUtf16.c
 082128f8 src/PSSBSSProcess/bt_utf16ToUtf8.c
 082129f8 src/PSSBSSProcess/bt_utf8ToUtf16Buf.c
 08212a80 src/PSSBSSProcess/bt_bufReset.c

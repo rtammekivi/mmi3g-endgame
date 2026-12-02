@@ -5,6 +5,14 @@
 
 struct btio_lnk;
 
+struct btio_sdpRec {
+    struct dl dl;
+    unsigned char nattr;
+    const void *attrs;
+    int f10;
+    char pad14[0x24 - 0x14];
+};
+
 struct btio_lnkEv {
     unsigned char code;
     unsigned char reason;
@@ -56,7 +64,8 @@ struct btio_dev {
         unsigned char chn;
         struct btio_srv {
             unsigned char used;
-            unsigned char f1[9];
+            const char *name;
+            unsigned short nameLen;
             unsigned short refs;
             void *rec;
         } *srv;
@@ -64,7 +73,11 @@ struct btio_dev {
     struct btio_sdp {
         unsigned char f0[8];
         int link;
-        unsigned char fc[0x2e - 0xc];
+        unsigned char fc;
+        unsigned char fd[3];
+        const char *req;
+        unsigned short reqLen;
+        unsigned char f16[0x2e - 0x16];
         unsigned char f2e;
         unsigned char f2f[0x38 - 0x2f];
         unsigned char *val;
@@ -78,7 +91,10 @@ struct btio_dev {
     unsigned char addr[6];
     char pad1d6[0x1d8 - 0x1d6];
     void *user;
-    char pad1dc[0x1ec - 0x1dc];
+    int f1dc;
+    int f1e0;
+    int f1e4;
+    int f1e8;
     struct btio_ring *rx;
     struct btio_ring *tx;
 };

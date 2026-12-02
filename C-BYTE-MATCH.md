@@ -223,6 +223,23 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   `and` to the other operand: regmove skips the call-result copy (R0_REGS preference, a likely-spilled class) and
   ties to the operand that dies. An operand still live after the `and` leaves only the call result; an empty asm use
   of it later does that (obex_connect, which then needed asm uses to rank `mode` over `m` and `o` over `cfg`).
+- **Narrow store from the shared zero**: a `short` field zeroed with `mov.w rZ,@rA` from the register the `int`
+  zero stores use, its address built as `mov.w #off,r2; add r2,rP` where ours stores a fresh `mov #0` through
+  `@(r0,rP)`, is a chained assignment with an `int` field: `p->cid = p->fa8 = 0;`. The value is the `int` zero's
+  subreg, and reload then keeps the address add (btl2p_create).
+- **Shared error exit after the back edge**: crossjumped `return 4` blocks that the original jumps to forward, placed
+  after the loop body's `bra` back to the top, where ours branches over an inline `bra exit; mov #4` at the last
+  test, come from the last test written as `if (i < *len) out[i++] = lo; else return 4;`: its `else` block is laid
+  out after the loop body and the other `return 4`s crossjump into it (bt_utf8ToUtf16).
+- **Constants loaded in an interleaved order**: two narrowed sums whose constants the original loads in the order
+  `0x3ff, 0xd800, 0xdc00` (the `and` of one between the parts of the other) are `int` partial sums added into the
+  `short` results afterwards: `h = a + b; l = cp & 0x3ff; hi = h + 0xd800; lo = l + 0xdc00;`. One expression per
+  result orders the constants by statement (bt_utf8ToUtf16).
+- **Pointer reloaded after every narrow store**: a record pointer read from an `int` field (`(T *)ev->link`) that
+  the original reloads before each `mov.w`/`mov.b` store through it, where ours keeps it in one register, means
+  the stored fields are bitfields (`unsigned state : 16;`). A bitfield store takes the struct's alias set, which
+  holds `int`, so it may clobber the field the pointer came from; `volatile` reloads are placed differently
+  (btser_event).
 
 ## 5. Sweep small hypotheses instead of guessing one by one
 
