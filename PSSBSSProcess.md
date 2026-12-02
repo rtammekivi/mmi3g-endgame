@@ -928,11 +928,6 @@ noted. Halfword and line counts are the size of the difference.
   in the prologue and passes r8 only to BssGap_BusyRadioStatusGet, using r11 everywhere else; ours keeps one copy.
   A `void *` parameter with a typed local and an alias used only for the Busy calls are both copy-propagated away.
   File flags: `--param max-cse-path-length=3` 96, the rest no better.
-- BssGap_BDMHCIEventCB (081b4d6c, C in out/wip/pss2): 66 halfwords, our error sibcall is cross-jumped into the
-  `Resp(DEFAULT)` sibcall tail of case 2, where the original keeps three separate sibcall epilogues. An unsigned
-  event type fixed the `cmp/hi`. Early returns, an if/else chain and a `void` error function tried.
-  `-fno-crossjumping` keeps every tail separate, including the two errors the original shares (76); with
-  `-fno-optimize-sibling-calls` 45 but no sibcalls; one SendError call after an `if`/`else if` message choice 61.
 - smlp_Init (080b1c30, C in out/wip/pss-mid; smlp_Open and smltObex_Send are in C with a late block-local copy):
   the same late copy as smlp_Deinit; the original copies `h` to r8 (r10) in the first call's delay slot or after
   the first field test, ours at entry. It also shares one zero register for all its clears. `void *` parameters with

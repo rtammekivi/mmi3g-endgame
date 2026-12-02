@@ -4144,6 +4144,7 @@
 081b39e4 src/PSSBSSProcess/BssGap_TimeoutPasskeyRequired.c
 081b3b04 src/PSSBSSProcess/BssGap_EvntServiceRequestError.c
 081b3c60 src/PSSBSSProcess/BssGap_DeviceListEventCB.c
+081b4d6c src/PSSBSSProcess/BssGap_BDMHCIEventCB.c
 081b4e38 src/PSSBSSProcess/BssHfp_Init.c
 081b51b8 src/PSSBSSProcess/BssHfp_SendGCFResp.c
 081b523c src/PSSBSSProcess/BssHfp_SendFeaturesResp.c
