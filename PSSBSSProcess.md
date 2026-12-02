@@ -566,15 +566,6 @@ noted. Halfword and line counts are the size of the difference.
   `-fno-cse-follow-jumps -fno-cse-skip-blocks` is 149 of 196 and still has the register swap. The original's address
   and control bytes are if/else arms each storing `[57 - n--]` with `dlci` shifted in place (`shll2 r9` per arm, `or`
   at the join); written that way (also `dlci = dlci << 2 | 3`) it is 167 plain, the swap unchanged.
-- bt_lnkRelease (081f0674, needs `f74`/`f75`/`f94` in bt_lnk): all but the last test match; the original computes
-  `(l->f94 == 0) | disc` with `movt`/`or` and one `tst`, ours branches on each operand. `force > 0` reproduces its
-  `cmp/pl`. `f94` is `nch` and `f75` is `pad75` in btstack.h; with those the draft is 25 of 132 off, and a local for
-  the count or its zero test is further off. `(l->nch == 0 | disc | (force > 0))` as one expression is 5 off (ours
-  tests `force > 0` first, then `or`/`tst`); `(z + disc) > 0` gives `add`/`cmp/pl`.
-  Retry: fold turns `(nch == 0 | disc)` into a COND_EXPR and branches per operand; `nch == 0 || disc || force > 0`
-  gives the original's `movt; or; tst; bf.s; cmp/pl` shape but tests `disc` with `negc` (34 off), `op == 21` there
-  recomputes the compare and swaps r8/r9 (68), `_Bool`/`unsigned char disc` and `(t | disc) & 1` with `t` a local
-  are 6-32 off.
 - bt_ldevAdd (081ef818): the original places the three free-list pops (`dl_removeHead(&bt_ldevFree)`) side by side
   after the first one, each branching back to its pass; ours keeps them inside the two reclaim loops. Also has the
   bt_ldevRemove event-store order difference. `f28`/`f2c` in the draft are `rank.next`/`rank.prev`.

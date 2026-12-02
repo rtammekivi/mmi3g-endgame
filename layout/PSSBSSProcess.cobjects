@@ -5031,6 +5031,7 @@
 081f0488 src/PSSBSSProcess/bt_setName.c
 081f04d4 src/PSSBSSProcess/bt_getLocalAddr.c
 081f0514 src/PSSBSSProcess/bt_lnkConnect.c
+081f0674 src/PSSBSSProcess/bt_lnkRelease.c
 081f077c src/PSSBSSProcess/bt_lnkRegDrop.c
 081f080c src/PSSBSSProcess/bt_setConnCb.c
 081f0824 src/PSSBSSProcess/bt_setF178.c
