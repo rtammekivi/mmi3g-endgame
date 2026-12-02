@@ -463,9 +463,6 @@ noted. Halfword and line counts are the size of the difference.
   constant 0 with `len`; ours tests `i`. `for`, `while`, guarded `do`/`while`, a goto loop and `tmp[n - 1]` index forms
   (separate `n`, `(int)` cast) with `i` set at the declaration or before the loop: 54-59. `n = strlen(tmp) - 1; buf[i] =
   tmp[n];` with `int`/`unsigned`/`u8`/`u16` `n`, `(tmp - 1)[len]` and `n[-1]` forms: 55-58.
-- db_threadMain (081e2398): ours spills `done` to the frame (0x404 instead of 0x400) because `path` doesn't share r8
-  with the cse'd `&db_mutex`; all 720 declaration orders give the same.
-- hci_monitorCmd (081e256c): ours spills the same locals but the switch/loop code differs; 360 orders tried.
 - oppserver_reject (081e2c70): an inlined send helper; the original keeps the helper's `address` in the caller's
   register and its `ok` in r10, ours copies `address` into r4 and reuses r8. The parse call returns a 6-byte struct in
   memory (result pointer in r2) that is never used. `const` qualifiers on the inline's `self`/`address` parameters
@@ -1022,8 +1019,13 @@ noted. Halfword and line counts are the size of the difference.
 - oppserver_accept (081e2df4, C in out/wip/pss-high8, first draft): three SCP checks (address, accept and disconnect
   callbacks), oppserver_new/open, an inlined listen (SCP_CHECK_SELF/STR at lines 440/441, `io_write` of `{0, address}`)
   and the twelve callback stores. Ours treats the `do { ... } while (oppserver_busy)` checks as loops: the
-  `oppserver_busy` address is hoisted and the assert blocks move out of line, where the original keeps them inline
-  and reloads the address per test (as in oppserver_close). Not yet tried beyond the plain macro form.
+  `oppserver_busy` address is hoisted and the assert blocks move out of line, where the original keeps them inline and
+  reloads the address per test (as in oppserver_close). Not yet tried beyond the plain macro form. Retry:
+  `-fno-loop-optimize` confirms loop.c hoists the `oppserver_busy` address; the three outer checks as `chkN: { ... } if
+  (oppserver_busy) goto chkN;` keep it inline (164), the listen's two as well with `return io_write(...) == 1` 154 of
+  244. Left: the original tests the outer `address` (r9) in the listen checks where ours copies the inline parameter to
+  r4, and keeps one more pseudo (frame 20, `start` spilled); argument order, `ret` forms and local order don't change
+  it.
 - sDD_AnalyzeKeyPhoto (0808ee20, C in out/wip/pss-mid10, 4 halfwords): only sched2 placing the
   ObjectAccessCore_Blob_Add (080c0ddc) address load after the stack-argument stores instead of before `add #16`.
   Ternary vs if/else arguments, a local copy of `m->photo` or `*pObjectID`, `itemId` scope and parameter types tried.
@@ -1031,10 +1033,11 @@ noted. Halfword and line counts are the size of the difference.
   spills `list`, keeps the word end as an `int` offset (`mov r14,r10; add r12,r10` per reset) and gives `p` r10,
   `q` r11. An `int` end spills the offset instead of `list`; a `char *` end spills `list` but swaps `p`/`q`. `||` vs
   separate null checks, declaration orders and `ret &=` tried.
-- sdap_write (081dedc0, C and sdap.h diff in out/wip/pss-high12): the body matches up to registers; the original
-  keeps two copies of `arg`, one in r9 for the switch cases and one spilled (stored after `slot`) that only the
-  shared `sdap_poll(..., arg->addr)` block reads. Ours coalesces them into one register and spills only `slot`.
-  `m = arg` at the declaration or after the tests, `arg` or `m` in the poll calls and the `type == 4` test tried.
+- sdap_write (081dedc0, C and sdap.h diff in out/wip/pss-high12): the body matches up to registers; the original keeps
+  two copies of `arg`, one in r9 for the switch cases and one spilled (stored after `slot`) that only the shared
+  `sdap_poll(..., arg->addr)` block reads. Ours coalesces them into one register and spills only `slot`. `m = arg` at
+  the declaration or after the tests, `arg` or `m` in the poll calls and the `type == 4` test tried. Retry: the shared
+  poll as an inline `sdap_start(slot, arg)` (four return/argument shapes) stays at 218-225 of 262.
 - MtagPlugin_Start (080a6ac4, C in out/wip/pss-mid11, 20 halfwords): the system-table setup. The original loads
   `mov #0,r0` in the entry block (the early `return 4` overwrites it) and stores that register for `err = 0`, where
   ours stores `ret`'s zero; the tail picks the `MtagPlugin_state` value with `bf.s`/`mov #0`/`mov #1`. Statement and

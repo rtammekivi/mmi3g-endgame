@@ -4746,10 +4746,12 @@
 081e1d9c src/PSSBSSProcess/db_deinit.c
 081e1de4 src/PSSBSSProcess/db_close.c
 081e1e30 src/PSSBSSProcess/db_init.c .rodata=08386938
+081e2398 src/PSSBSSProcess/db_threadMain.c .rodata=08386950
 081e24c0 src/PSSBSSProcess/hci_monitorWrite.c .rodata=08386958
 081e2528 src/PSSBSSProcess/hci_monitorEnable.c
 081e2544 src/PSSBSSProcess/hci_monitorNop.c
 081e2554 src/PSSBSSProcess/hci_monitorSetMode.c
+081e256c src/PSSBSSProcess/hci_monitorCmd.c
 081e26bc src/PSSBSSProcess/hci_monitorPacket.c
 081e279c src/PSSBSSProcess/bt_ctxAlloc.c
 081e27bc src/PSSBSSProcess/oppserver_delete.c
