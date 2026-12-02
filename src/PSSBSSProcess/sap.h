@@ -76,7 +76,10 @@ void sap_resetInstance(struct sap *self) __asm__("FUN_081d243c");
 
 struct sap_event {
     int type;
-    int arg;
+    union {
+        int arg;
+        const void *data;
+    } u;
     int len;
 };
 

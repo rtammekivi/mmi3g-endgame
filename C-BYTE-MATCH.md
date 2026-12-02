@@ -72,6 +72,7 @@ Before rewriting control flow or shuffling locals, verify every callee and param
 - **Minimum evaluated twice**: a nested minimum whose compare runs in each arm of the inner test and whose store arm reloads every field is the macro text written out with an `int`-typed inner `?:` (`*n < (b->n > (unsigned short)d ? d : b->n) ? *n : (...)`); with a `short` inner value the conversion hides the `?:` and fold makes one MIN_EXPR. A field load the original shares with an earlier store through a parameter (`*p = b->rd`) needs another pointer type for that store (`void **p`, bt_bufPeek).
 - **Loop address not strength-reduced**: a loop that recomputes `base - i + k` every pass (`mov r6,r1; sub r2,r1; add #16,r1`) while a store pointer still steps is `-fno-strength-reduce` in the file's flags; no source form stops loop.c reducing the giv, and an extension that does (`info[(short)(16 - i)]`) changes the address arithmetic. Check that the module's other files still match with the flag (obsrv_pullVcard, obsrv_pullPhonebook).
 - **Zero stored from a call result**: ours stores 0 from the register holding a call result that a `!= 0` test proved zero (`mov r0,r9` in the delay slot, `mov.l r9,@(36,r1)` later) where the original loads a fresh `mov #0`. That is cse's jump equivalence carried along a followed path; `-fno-cse-skip-blocks` (or `--param max-cse-path-length=1`/`2`) in the file's flags may cut it. Fix the register allocation first: with the wrong allocation the flag changed nothing (SAP_abortReadCb, which also needed two `ret` uses).
+- **`global.field` against `p->field` for cse bases**: with `p` known equal to `&global` (a jump equivalence or a REG_EQUAL note), cse relates `global.field` constants to `p` and addresses them as `p + K`; `p->field` gets no such relation across blocks. When the original addresses a field from a base register that ours recomputes, or the reverse, write the accesses through the global, and sweep `--param max-cse-path-length` with it: how far a path reaches decides which blocks share the base (BssGap_CallSendHCICommandCB).
 - **Only jump-table bytes differ**: identical code with two entries of a `switch` table swapped means the two `case` labels are swapped in the source, not the bodies (sdps_l2Event's cases 5 and 6).
 - **Parameter copied into two registers**: a parameter the original copies into two callee-saved registers in the prologue, one used only by a few calls and the other everywhere else, is `T *self = g;` with those calls taking `g` and the rest `self`. cse makes `self` the class head (it lives longer) and leaves `g` where its path stops; the rerun cse pass (`.18.cse2`) then merges them back into one, so the file's flags need `-fno-rerun-cse-after-loop` (BssGap_CallRadioStatusGetCB).
 - **Post-loop address tied to the wrong operand**: a `base + i * size` recomputed after a loop whose sum the original builds in the product's register (`mov.l =glob,r1; add r1,r2`) where ours adds into the base's is the cse pass rerun after loop.c: `-fno-rerun-cse-after-loop` in the file's flags (bt_connRemove).
@@ -101,6 +102,21 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   union around the whole struct can order all its stores too strictly. Wrapping only the one field
   (`union { void *p; } buf;`) puts just that store in alias set 0 (BssSppcrd_WT_CB_Reject, which also took a `zero`
   pinned to r10 that the io_write failure arm sets as a literal 0).
+- **Function address in the wrong register**: under `-Os` every ref weighs the same, so global.c's priority is
+  `floor_log2(refs) * refs / live_length`, readable from the `.lreg` dump ("used N times across M insns") and the
+  `.greg` "regs to allocate" order. A callee address cse shares between two calls (3 refs) that the original allocates
+  ahead of longer-lived locals needs more refs over a longer range: load it into a function-pointer local and add
+  `__asm__ volatile ("" : : "r" (fp))` uses at the ends of the paths after the calls, not at their join (an asm at the
+  join blocks dbr's delay-slot fill). An asm use naming the function directly gets a new pseudo (BssHspgw_Callback).
+- **Inline result in its own register**: a spilled helper flag (`fail` set through its stack slot) whose test reloads
+  it into a free callee-saved register that later zero stores reuse (`mov.l @(32,r14),r11; tst r11,r11`, then
+  `mov.l r11,@r9`) is a caller local holding the result, initialised at the top: `int err = 0; ... else if ((err =
+  helper(...), err) != 0)`. cse makes a register the class head when its first use lies before the cse block, so the
+  test and the known-zero stores use `err` instead of `fail`; its short live range gets a register and leaves `fail`
+  the lowest priority. `(err = helper()) != 0` tests the inliner's return variable instead (SAP_callback).
+- **Field load kept behind spill stores**: a field load the original issues after the stores of spilled locals
+  (`mov.l r1,@(20,r14)` before `mov.l @(4,r9),r0`) where ours hoists it is a union member: alias set 0 conflicts with
+  the spill slots' sets (`union { int arg; const void *data; } u;` in the event struct, SAP_callback).
 
 - **Loop entry tested with `tst` on the bound**: a strength-reduced `for (i = 0; i < n; i++)` whose entry test is
   `tst rN,rN` on `n` (the accumulator's `mov #0` in the delay slot), where ours compares `n` with `cmp/hs` against the
@@ -121,6 +137,16 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   constant (cse'd function addresses, `int x = 0;` locals, even when set again later). The `.greg` dump lists the
   order after `regs to allocate:`, the `.lreg` dump each pseudo's refs and length; computing the ranks shows which
   source change can swap two callee-saved registers before sweeping (fbus_handleBtRx).
+- **Fresh zero after a test proved a result zero**: locals zeroed with a fresh `mov #0,r0` where ours stores from a
+  copy of a call result that a `!= 0` test just proved zero (cse's jump equivalence carried along a followed path that
+  no file flag cuts without losing other cse) take their zero from a hard-register local: `register int z
+  __asm__("r0") = 0; count = z; en = (void *)z; svc = (void *)z;`. cse does not canonicalise to a hard register, and
+  the assignment order then sets the store order (BssGap_CallSupportedServicesGetCB).
+- **Diamond kept where ours hoists one arm**: an if/else choosing a call argument that the original keeps as two arms
+  (`bf.s`, one load per arm, the next test duplicated into the `bra` slot) while another `?:` in the function is
+  hoisted above its test: ce2 skips IF-CASE-1 when the arm sets a hard register (SMALL_REGISTER_CLASSES), so assign
+  the argument to `register const char *what __asm__("r6")` in both arms, and `-fno-if-conversion2` stops ce3 from
+  hoisting it after reload. Nothing may call between the assignment and the call (BssGap_SDAPEventCB).
 
 ## 5. Sweep small hypotheses instead of guessing one by one
 

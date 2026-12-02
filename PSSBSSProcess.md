@@ -435,15 +435,6 @@ noted. Halfword and line counts are the size of the difference.
   slot before reloading the limit (`e+40`), leaves the `bt` slot empty and zeroes `buf[0]` through r0; ours loads the
   limit first and puts the store in a `bt.s` slot. Declaration orders, loop forms, volatile and type variants don't
   change it.
-- SAP_callback (081d3740, 159 halfwords) on its inlined sap_handle* helpers: the original keeps `inst` and
-  sap_prepareStoreData's `fail` in stack slots (36-byte frame, ours 32). The file-flag sweep (cse path length 1-30,
-  `-fno-cse-*`, `-fno-crossjumping`, `-fno-if-conversion2`) doesn't help. Retry 2: `switch ((unsigned int)ev->arg)`
-  fixes a `cmp/gt` and the disconnect case's two terminateCalls (with the `pending[4]` test) belong at the top of its
-  inline helper, where the original copies `inst` to r8 and keeps `key_error` in r13: 132 (out/wip/SAP_callback.c). Left
-  is the data-received case's frame (`inst` stored at @16). Retry 3: sap_handleBtRx with the
-  fbus_handleBtRx shapes (queue-full last, `if (s0 + 2 >= s2) resume = 0;`, `tx == 1 && ...`): 88. Left: the original keeps
-  sap_trace's address in r13 across case 6 and spills the store helper's `fail` (@32); ours keeps `fail` and
-  rematerialises sap_trace; helper return shapes, a `len` asm use and the flag sweep don't change it.
 - btlink_hciEvent (081d5074, C in out/wip/btlink_hciEvent.c): all cases line up except case 1, where the original
   rematerialises the zero for the switch default (`mov #0,r1`) and ours keeps one zero register, a 2-byte shift that
   runs through the rest. A `status` local, `msg.type = 0` in the then-arm, the reason switch as if/else or `?:`, and an
@@ -933,45 +924,16 @@ noted. Halfword and line counts are the size of the difference.
   the same late copy as smlp_Deinit; the original copies `h` to r8 (r10) in the first call's delay slot or after
   the first field test, ours at entry. It also shares one zero register for all its clears. `void *` parameters with
   typed locals, initialised locals, chained clears, nested and single-exit shapes and operand swaps tried.
-- BssGap_CallSupportedServicesGetCB (081abb58, C in out/wip/pss-high2): 31 halfwords. The inlined
-  ExecSupportedServicesGet zeroes its three locals with a fresh `mov #0,r0`; ours copies the CreateRespHeader result
-  that the branch proved zero. Not the cse path length (4 to 8 tried). Local order, an explicit `== 0` arm and an Exec
-  without the call pointer tried; a result local for the `CreateRespHeader` test, zeroing the locals after the
-  declarations (orders and chained) and `noinline` don't remove the copy. The copy is cse replacing `reg = 0` by the
-  CreateRespHeader result, known 0 from the jump. 744 orders of the locals and their initialisation and the file-flag
-  sweep (cse path length 1-30, `-fno-cse-*`, `-fno-crossjumping`, `-fno-if-conversion2`) don't help. Retry 2: the copy
-  appears in the first cse pass (`.06.cse`). A hidden zero (`int z = 0; asm ("" : "+r" (z));`) gets the result register
-  as its input (170), `"+m"` on the three locals, `__builtin_expect` on the test, a `const` CreateRespHeader prototype,
-  `ok = 1` set later and `nothrow` on every callee don't help; `-fno-cse-follow-jumps` loses the `g + 0x5bc` base (189).
-  Retry 3: the zero is a jump equivalence carried along the followed path (Create test, state test, Exec). Reusing the
-  result for the state load, comma forms (122), char/short/_Bool/pointer/unsigned Create returns, do-while/break
-  chains, inverted or nested else-if (149-176) and a second use of the Exec label don't help; cse path 7 and under
-  lose the `g + 0x5bc` base. Of the file flags only `-fno-if-conversion2` comes close (48).
-- BssGap_SDAPEventCB (081b4bb0, C in out/wip/pss-high2): 116 halfwords. The case-1 SetServiceList call is crossjumped
-  into the case-2/5 tail in ours, and the ERROR/CANCELED choice is a branch where the original duplicates the `addr`
-  test in both arms. An unsigned `type`, a block-local buffer, reading `type` before `addr`, and two sprintf calls
-  tried. The file-flag sweep (cse path length 1-30, `-fno-cse-*`, `-fno-crossjumping`, `-fno-if-conversion2`) doesn't
-  help (`-fno-crossjumping` 170). Retry 2: 127 against the current headers; `nothrow` on every subset of the callees
-  doesn't change it. Retry 3: 108 with SetServiceList (BssGap_DoneServiceDiscovery) `void`, which keeps the case-1
-  call apart, and one sprintf taking `type == 2 ? ... : ...`. Left: ce2's IF-CASE-1 moves the ERROR string load above
-  the type test (both `-fno-if-conversion*` keep the branch but lose the connHandle ones, 144), and memset's argument
-  setup schedules differently. A `what` local (if/else, default and override, switch), two sprintf calls with a shared
-  or per-call `addr` choice, `ev->type` re-read and explicit `buf[0] = s_empty[0]; memset(...)` orders tried.
 - BssGap_CallSendHCICommandCB (081b1760, C in out/wip/bss-src): structure right. The original keeps the cse bases
   `g + 0x5bc` and `g + 64` across blocks; cse path 10 drops them (384/540 halfwords differ), 14 and up keeps them
   but also merges `&len` (frame 0x118, not 0x114), 13 and below give frame 0x110. All 48 orders of the buffer
   init statements and the cse follow/skip and rerun flags tried. Retry 3: path lengths 1-20 combined with
   `-fno-rerun-cse-after-loop`, `-fno-crossjumping` and `-fno-strength-reduce`: best 368 (path 13 alone).
-- BssHspgw_Callback (081b8e08, C in out/wip/bss-src): 12 halfwords, all in the data-received case (an inline helper):
-  the original gives `len` r8 and the shared calloc address r11, ours swaps them. All 720 orders of the helper's locals,
-  `data`/`len` as helper parameters in both orders, and assignment-in-condition forms of the calloc tests tried.
-  Initialising `data` before `len` gives len r8 (15 halfwords, out/wip/bss-src/BssHspgw_Callback-datafirst.c), but
-  c/fail/calloc then get r11/r12/r13 where the original allocates the calloc address first (c r12, fail r13, calloc
-  r11). `asm` uses of `len` or of the calloc address, `const` and order of the DataReceived parameters, and 720
-  declaration orders on that base don't. Retry 2: 1-5 `asm` uses of `len` or `data` at four places in the helper (12-40)
-  and `nothrow` on every callee don't change it. Retry 3: with data first the priorities are c .171, fail .161, calloc
-  .136. `fail = 0` after the second calloc lifts calloc above c but lets `fail` reuse r11 (236). `const` on the helper
-  and outer parameters, 32 fail/flow/pending/test spellings and a temp for the second calloc don't help.
+  Retry 4: the final block through `bssgap.` (not `g->`) gets frame 0x114 and the r11+64 bases at path 13: 171/524
+  (draft). Left: the Close arm's `&hciReq`/`&hciTimer` come from r11 where the original loads `bssgap+0x5f4`, and the
+  `valueLen` tests read through the spilled `&valueLen` (cse2's init path reaches them). Passing them through a
+  `d_083b8548` array alias fixes the Close arm (113, `-alias.c`), but not the valueLen reads. All 256 g/bssgap mixes on
+  the hci accesses, 192 final-block forms, a valid-flag helper, redundant `g` tests and volatile/copied valueLen don't.
 - BssGap_DoneServiceDiscovery (081b2474, C in out/wip/bss-src): structure and both inline conn-list helpers right
   (386 halfwords differ, all register allocation). The original keeps `address` in r13 and spills the profile list
   pointer (@20); ours spills `address` and keeps the list in a register. A volatile list pointer gives the
@@ -980,6 +942,7 @@ noted. Halfword and line counts are the size of the difference.
   max-cse-path-length=2` 356, the rest no better. Retry 3: `asm volatile` uses of `address` at seven places, single
   and in pairs (353-407), the profile part as an inline helper returning the list (386) and the flags combined with
   `-fno-rerun-cse-after-loop` don't help.
+  Retry 4: `i = 0` or `s = 0` next to `nprofiles = 0` / `nservices = 0` (367-454, paths 8-13) don't help.
 - SMS_PhoneSMSPeekDetail_Call (080956cc) and SMS_PhoneSMSReadDetail_Call (08095990), PeekDetail's C in
   out/wip/pss-mid4: with `int *const pResult` and `struct SMSEntry *const pSMSEntry` the entry copy and registers
   match; 55 halfwords from the resp stores on: the original stores `resp.entry` through `r12 = r14 + 96` (`mov
