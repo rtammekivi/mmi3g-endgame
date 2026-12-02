@@ -855,7 +855,9 @@ noted. Halfword and line counts are the size of the difference.
   original re-reads o->f2ad from memory after the f2a0/f124 stores, ours forwards the stored f2a4 value (reading f124
   through a pointer brings the reload back but changes the register allocation) Reading `f2ad` through a volatile
   pointer everywhere gives the reloads (79 of 142, the address is still cse'd where the original recomputes it per
-  block); volatile only in the two tests or the cse path flags don't get below 101.
+  block); volatile only in the two tests or the cse path flags don't get below 101. Retry 3: a non-volatile
+  draft with every cse/ifcvt/crossjump flag and path lengths 1-11 gives 106 at best (`-fno-cse-follow-jumps`), and
+  a greedy asm-block search on `o`/`kind` (two rounds) 76: the shape is still wrong, not the allocation.
 - sVCard_OppObject_ClearAll (0804d084, C in out/wip/pss2; StarRec_LL_getLast/removeLast are the 080488dc/08047d98
   PLT stubs): 38 of 100 halfwords; the original keeps the MutexWait result (0) in r9, stores it as the `obj = 0` of a
   failed getLast and reloads r9 with 0 at the loop end, and recomputes `vc + 0xfc` (list, mutex at +0x20) per
@@ -929,16 +931,6 @@ noted. Halfword and line counts are the size of the difference.
   `p[0] << 8 | p[1]`): the original loads the second byte straight into n's callee-saved register and adds 4 in
   place, ours puts the shifted first byte there and adds through r1. A separate `t`, int/unsigned n, `n += 4`, an
   inline be16 helper, swapped `|` operands and `*p++` reads tried.
-- oppserver_accept (081e2df4, C in out/wip/pss-high8, first draft): three SCP checks (address, accept and disconnect
-  callbacks), oppserver_new/open, an inlined listen (SCP_CHECK_SELF/STR at lines 440/441, `io_write` of `{0, address}`)
-  and the twelve callback stores. Ours treats the `do { ... } while (oppserver_busy)` checks as loops: the
-  `oppserver_busy` address is hoisted and the assert blocks move out of line, where the original keeps them inline and
-  reloads the address per test (as in oppserver_close). Not yet tried beyond the plain macro form. Retry:
-  `-fno-loop-optimize` confirms loop.c hoists the `oppserver_busy` address; the three outer checks as `chkN: { ... } if
-  (oppserver_busy) goto chkN;` keep it inline (164), the listen's two as well with `return io_write(...) == 1` 154 of
-  244. Left: the original tests the outer `address` (r9) in the listen checks where ours copies the inline parameter to
-  r4, and keeps one more pseudo (frame 20, `start` spilled); argument order, `ret` forms and local order don't change
-  it.
 - sDD_AnalyzeKeyPhoto (0808ee20, C in out/wip/pss-mid10, 4 halfwords): only sched2 placing the
   ObjectAccessCore_Blob_Add (080c0ddc) address load after the stack-argument stores instead of before `add #16`.
   Ternary vs if/else arguments, a local copy of `m->photo` or `*pObjectID`, `itemId` scope and parameter types tried.
