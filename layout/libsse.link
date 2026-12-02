@@ -19,7 +19,11 @@ export sseSetParam 00007d5c function 820
 export sseInitialize 0000828c function 9764
 export sseInit 0000a8b0 function 1224
 export sseProcess 0000bf30 function 572
+object create .text 000019ac 00001a14
+object frameinfo .text 0000232c 00002474
+object mstream .text 0001f9f4 0001fecc
 object libgcc .text 0003314c 00033180 .rodata 0003d950 0003d950 .data 0003eafc 0003eb04
 got 0003eafc =__fpscr_values
 textalign 2
 gotwalk single
+provide __fpscr_values
