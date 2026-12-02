@@ -4335,6 +4335,7 @@
 081c6a2c src/PSSBSSProcess/oppclient_sendGCFResp.c
 081c6a9c src/PSSBSSProcess/OPPCLIENT_DeInit.c
 081c6c04 src/PSSBSSProcess/OPPCLIENT_callPushCb.c
+081c6d80 src/PSSBSSProcess/OPPCLIENT_callWriteCb.c
 081c7088 src/PSSBSSProcess/OPPCLIENT_callDisconnectCb.c
 081c73e4 src/PSSBSSProcess/oppclient_terminateCall.c
 081c76cc src/PSSBSSProcess/oppserver_gcfResultString.c
@@ -4818,6 +4819,7 @@
 081e64d0 src/PSSBSSProcess/obex_clientUnregister.c
 081e6610 src/PSSBSSProcess/obex_serverUnregister.c
 081e666c src/PSSBSSProcess/obex_serverDesc.c
+081e66b8 src/PSSBSSProcess/obex_serverEvent.c
 081e67e8 src/PSSBSSProcess/obex_serverSinkEvent.c
 081e6848 src/PSSBSSProcess/obex_clientSetMode.c
 081e6870 src/PSSBSSProcess/obex_clientRelease.c
@@ -5036,6 +5038,7 @@
 081f1008 src/PSSBSSProcess/bt_lnkReq24.c
 081f1050 src/PSSBSSProcess/bt_setCodService.c
 081f1080 src/PSSBSSProcess/bt_featTest.c
+081f10d8 src/PSSBSSProcess/bt_hciCmdSubmit.c
 081f11d0 src/PSSBSSProcess/bt_hciCmdSubmitFlush.c
 081f11ec src/PSSBSSProcess/bt_hciCmdSubmitPlain.c
 081f1208 src/PSSBSSProcess/bt_lnkHandle.c
@@ -5506,6 +5509,7 @@
 0820f7c0 src/PSSBSSProcess/obsrv_pullEntry.c
 0820fa40 src/PSSBSSProcess/obsrv_pullList.c
 0820fc80 src/PSSBSSProcess/obsrv_getPath.c
+0820fde8 src/PSSBSSProcess/obsrv_getResp.c
 0820fe5c src/PSSBSSProcess/oppsrv_init.c
 0820fea4 src/PSSBSSProcess/oppsrv_create.c
 0820ff10 src/PSSBSSProcess/oppsrv_listen.c

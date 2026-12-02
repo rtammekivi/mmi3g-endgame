@@ -497,15 +497,6 @@ noted. Halfword and line counts are the size of the difference.
 - bt_hciInitSeq (081ed110): the original zeroes two frame words at entry from two separate `mov #0` registers and
   saves r10 for case 8; ours shares one zero and reuses it for later byte stores. Cases 2-4 share one `mov #0,r5`
   tail, and case 8's `cur` base differs. A separate initialised local and `a = b = 0` did not help.
-- bt_hciCmdSubmit (081f10d8): with a single `ret` exit the original keeps `&hq[1]` in one register and adds 16/24 in
-  each call's delay slot, then reloads the literal after `bt_hciReqConn`; ours CSEs `&hq[3]`/`&hq[4]` into
-  callee-saved registers. It also compares `hciState` (with `extu.b`) against the `ret` register holding 1. The
-  three queues are one array at `d_083d6d74` (`extern struct dl bt_hqs[4]`, `&hqs[0]`/`[2]`/`[3]`), and the hciState
-  read is `@(r0,r10)` off the same register. A `static inline` check helper returning the status
-  (`ret = chk(r); if (ret) return ret;`) makes the second half match completely (literal reloaded, `add #16,r5`);
-  64 of 124 off, only the first half left: the original keeps `ret` in r11 (preset 1, then 22/18, `mov r11,r0` at each
-  exit), and every shape with `ret` live across the later calls (single exit, nested, `do { } while (0)`, helper with
-  `int *ret`) merges the two halves again (97-109 off).
 - bt_scoConnect (081f2428, C in out/wip/pss-bt2, 10 halfwords): the loop reads `s = *ps` once before it (`s->st`,
   `s->custom`) and `__asm__ volatile ("" : : "r" (s));` before the `bt_scoAlloc` call gets the rest of the layout.
   Left: the original loads `*ps` through the callee-saved copy (`@r10`, ours `@r4`) and keeps `s` in r2 with
@@ -848,9 +839,6 @@ noted. Halfword and line counts are the size of the difference.
 - btio_devCtl (0820e578, C in out/wip/h3c): a switch on r->op with n address-taken for btio_devPut gets the unsigned
   `cmp/hs` case tree but stores n and loads the -1 later; the original preloads -1 into r2 and r0 before the saves and
   shares the `mov.l @r14` tail. If chains are further off (74 of 90)
-- obsrv_getResp (0820fde8, C in out/wip/h3c): the `(len != 0) & (buf == 0)` test and block layout match with a ret
-  variable and `goto out`, but ret lands in r3 with a `mov r3,r0` at the exit where the original loads every status
-  straight into r0 in the delay slots; early returns move the 3 path out of line
 - obsrv_putStart (0820fd38, C in out/wip/h3c): the original clamps len with a branch on a copy in r7 and clears get.f4
   through `mov.w #0x240` + `mov.l r1,@(r0,r8)`; ours turns the clamp into `neg`/`and`, reuses the get base and
   allocates an extra callee-saved register
@@ -893,9 +881,6 @@ noted. Halfword and line counts are the size of the difference.
   goto loop gives the unreduced shape but leaves the `#7` constant unhoisted.
 - obex_schedule (081e6074, C in out/wip/h3d): 39 halfwords; the round-robin over the client/server lists matches in
   logic, but next lands in r6 where the original has r3, which blocks the original's crossjumping.
-- obex_serverEvent (081e66b8, C in out/wip/h3d, needs obexreg.h fb0 split as `unsigned short fb0; unsigned char fb2`):
-  12 halfwords; only the obex_sendData address is loaded early into r0 where the original loads it late into r1. The
-  client twin 081e68d8 has the same shape.
 - sdps_l2Event (081f9f14, C in out/wip/h3d, needs out/wip/h3d/sdps_btstack.diff): the switch logic matches; the
   original gives case 1's bt_l2Respond sibcall its own epilogue and shares only the rxPdu/SendErr tail, while ours
   crossjumps Respond into the shared tail. An int return with `return bt_l2Respond(...)` gets 45 of 152 but leaves
@@ -952,9 +937,6 @@ noted. Halfword and line counts are the size of the difference.
   `g + 0x5bc` and `g + 64` across blocks; cse path 10 drops them (384/540 halfwords differ), 14 and up keeps them
   but also merges `&len` (frame 0x118, not 0x114), 13 and below give frame 0x110. All 48 orders of the buffer
   init statements and the cse follow/skip and rerun flags tried.
-- OPPCLIENT_callWriteCb (081c6d80, C in out/wip/bss-src): 9-10 halfwords, only the `more` reload: the original
-  loads it after the msg.len store, ours hoists it to the top. All 120 orders of the msg fill, 420 declaration
-  orders, a volatile `more` and -fno-strict-aliasing tried.
 - BssHspgw_Callback (081b8e08, C in out/wip/bss-src): 12 halfwords, all in the data-received case (an inline
   helper): the original gives `len` r8 and the shared calloc address r11, ours swaps them. All 720 orders of the
   helper's locals, `data`/`len` as helper parameters in both orders, and assignment-in-condition forms of the calloc
