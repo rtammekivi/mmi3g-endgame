@@ -5602,6 +5602,7 @@
 082121c0 src/PSSBSSProcess/crdser_find.c
 082121f8 src/PSSBSSProcess/crdser_listen.c
 082122d8 src/PSSBSSProcess/crdser_destroy.c
+082123b4 src/PSSBSSProcess/crdser_event.c
 08212524 src/PSSBSSProcess/crdser_connect.c
 082125f4 src/PSSBSSProcess/crdser_release.c
 0821264c src/PSSBSSProcess/crdser_portEvent.c
