@@ -1,49 +1,51 @@
 /* asmtree-cflags: -gcc=q3.3 -O2 -fomit-frame-pointer -frename-registers -nopad */
-/* asmtree-syms: __gxx_personality_sj0=0x08045c24 _Unwind_SjLj_Register=0x08295200 _Unwind_SjLj_Unregister=0x082952a0 _Unwind_SjLj_Resume=0x082958a0 _ZdaPv=0x08045984 memcpy=0x0804524c */
+/* asmtree-syms: __gxx_personality_sj0=0x08045c24 _Unwind_SjLj_Register=0x08295200 _Unwind_SjLj_Unregister=0x082952a0 _Unwind_SjLj_Resume=0x082958a0 _ZdaPv=0x08045984 memcpy=0x0804524c _Znaj=0x08044fdc strlen=0x08045d20 strcpy=0x08044fb8 __movstr_i4_odd=0x0804527c */
 extern "C" void *memcpy(void *d, const void *s, unsigned n);
+extern "C" unsigned strlen(const char *s);
+extern "C" char *strcpy(char *d, const char *s);
 
-struct gg_hmsf {
+struct gk_hmsf {
     unsigned char h;
     unsigned char m;
     unsigned char s;
     unsigned char f;
-    gg_hmsf(const gg_hmsf &o);
-    gg_hmsf &operator=(const gg_hmsf &o)
+    gk_hmsf(const gk_hmsf &o);
+    gk_hmsf &operator=(const gk_hmsf &o)
     {
         memcpy(this, &o, 4);
         return *this;
     }
 };
 
-struct gg_s24 {
+struct gk_s24 {
     int w[6];
 };
 
-union gg_args {
+union gk_args {
     int i[33];
     unsigned short s[66];
-    gg_s24 st;
+    gk_s24 st;
 };
 
-struct gg_call {
+struct gk_call {
     int id;
-    gg_args u;
-    char *buf;
+    gk_args u;
+    union { char *buf; int buf_i; };
     int *out;
-    gg_call(int i, int *o)
+    gk_call(int i, int *o)
     {
         id = i;
         out = o;
         buf = 0;
     }
-    ~gg_call()
+    ~gk_call()
     {
         if (buf)
             delete[] buf;
     }
 };
 
-struct gg_proxy {
+struct gk_proxy {
     virtual void v0();
     virtual void v1();
     virtual void v2();
@@ -112,23 +114,13 @@ struct gg_proxy {
     virtual void v65();
     virtual void v66();
     virtual void v67();
-    virtual int call(gg_call *c);
+    virtual int call(gk_call *c);
 
-    int m40(int a, gg_hmsf b, int *out) __asm__("FUN_081f5360");
-    int m41(gg_hmsf a, int *out) __asm__("FUN_081f54e0");
+    int m1(int *out) __asm__("FUN_081f2180");
 };
 
-int gg_proxy::m40(int a, gg_hmsf b, int *out)
+int gk_proxy::m1(int *out)
 {
-    gg_call m(40, out);
-    m.u.i[0] = a;
-    *(gg_hmsf *)&m.u.i[1] = b;
-    return call(&m);
-}
-
-int gg_proxy::m41(gg_hmsf a, int *out)
-{
-    gg_call m(41, out);
-    *(gg_hmsf *)&m.u.i[0] = a;
+    gk_call m(1, out);
     return call(&m);
 }
