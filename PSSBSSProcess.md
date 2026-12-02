@@ -981,11 +981,16 @@ noted. Halfword and line counts are the size of the difference.
   test in both arms. An unsigned `type`, a block-local buffer, reading `type` before `addr`, and two sprintf calls
   tried. The file-flag sweep (cse path length 1-30, `-fno-cse-*`, `-fno-crossjumping`, `-fno-if-conversion2`) doesn't
   help (`-fno-crossjumping` 170). Retry 2: 127 against the current headers; `nothrow` on every subset of the callees
-  doesn't change it.
+  doesn't change it. Retry 3: 108 with SetServiceList (BssGap_DoneServiceDiscovery) `void`, which keeps the case-1
+  call apart, and one sprintf taking `type == 2 ? ... : ...`. Left: ce2's IF-CASE-1 moves the ERROR string load above
+  the type test (both `-fno-if-conversion*` keep the branch but lose the connHandle ones, 144), and memset's argument
+  setup schedules differently. A `what` local (if/else, default and override, switch), two sprintf calls with a shared
+  or per-call `addr` choice, `ev->type` re-read and explicit `buf[0] = s_empty[0]; memset(...)` orders tried.
 - BssGap_CallSendHCICommandCB (081b1760, C in out/wip/bss-src): structure right. The original keeps the cse bases
   `g + 0x5bc` and `g + 64` across blocks; cse path 10 drops them (384/540 halfwords differ), 14 and up keeps them
   but also merges `&len` (frame 0x118, not 0x114), 13 and below give frame 0x110. All 48 orders of the buffer
-  init statements and the cse follow/skip and rerun flags tried.
+  init statements and the cse follow/skip and rerun flags tried. Retry 3: path lengths 1-20 combined with
+  `-fno-rerun-cse-after-loop`, `-fno-crossjumping` and `-fno-strength-reduce`: best 368 (path 13 alone).
 - BssHspgw_Callback (081b8e08, C in out/wip/bss-src): 12 halfwords, all in the data-received case (an inline helper):
   the original gives `len` r8 and the shared calloc address r11, ours swaps them. All 720 orders of the helper's locals,
   `data`/`len` as helper parameters in both orders, and assignment-in-condition forms of the calloc tests tried.
@@ -999,7 +1004,9 @@ noted. Halfword and line counts are the size of the difference.
   pointer (@20); ours spills `address` and keeps the list in a register. A volatile list pointer gives the
   original's registers (so it is the allocator's priority, not the shape), a helper taking `&profileList`,
   declaration orders (120 sampled), `i = 0` before `bt_devGet` and loop/zero-init forms tried. File flags: `--param
-  max-cse-path-length=2` 356, the rest no better.
+  max-cse-path-length=2` 356, the rest no better. Retry 3: `asm volatile` uses of `address` at seven places, single
+  and in pairs (353-407), the profile part as an inline helper returning the list (386) and the flags combined with
+  `-fno-rerun-cse-after-loop` don't help.
 - SMS_PhoneSMSPeekDetail_Call (080956cc) and SMS_PhoneSMSReadDetail_Call (08095990), PeekDetail's C in
   out/wip/pss-mid4: with `int *const pResult` and `struct SMSEntry *const pSMSEntry` the entry copy and registers
   match; 55 halfwords from the resp stores on: the original stores `resp.entry` through `r12 = r14 + 96` (`mov
