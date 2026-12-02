@@ -777,8 +777,6 @@ noted. Halfword and line counts are the size of the difference.
   The out/wip/pss-high10 draft is gone.
 - OPPCLIENT_callConnectCb (081c7194): ours spills `ret` (frame 72, not 68); the original keeps `ret` in r13 and
   spills `value` and `sent` at 60/64. Separate `else if`s and an `||` condition don't change it.
-- callOppCloseCb (081c5840): ours cross-jumps the append-failure SendError tail into the `inst == 0` reset-failed
-  block, which the original keeps separate.
 - callFbusReadAbortCb (081c9c38): CSE keeps the checkGcfHeaderContent zero in r13, and the `value`/`ret` register
   roles differ. Dropping the fail-path `value` assignment makes it worse.
 - DA_vcExport_Encode_strcat (080be534, C in out/wip): the original spills `ret` and `max` to frame slots and saves
