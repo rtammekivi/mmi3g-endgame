@@ -4536,8 +4536,10 @@
 081d4fc0 src/PSSBSSProcess/btlink_chanEvent.c
 081d4ff2 src/PSSBSSProcess/btlink_chanData.c
 081d501c src/PSSBSSProcess/btlink_findByAddr.c
+081d5074 src/PSSBSSProcess/btlink_hciEvent.c
 081d5398 src/PSSBSSProcess/btlink_getMtu.c
 081d53b0 src/PSSBSSProcess/btlink_setMtu.c
+081d53c8 src/PSSBSSProcess/btlink_init.c
 081d5450 src/PSSBSSProcess/btlink_connect.c
 081d54ec src/PSSBSSProcess/btlink_checkState.c
 081d5510 src/PSSBSSProcess/btlink_close.c
@@ -4545,6 +4547,7 @@
 081d5810 src/PSSBSSProcess/btlink_dump.c
 081d595c src/PSSBSSProcess/btlink_read.c
 081d5a58 src/PSSBSSProcess/btlink_infoRead.c
+081d5a80 src/PSSBSSProcess/btlink_infoOpen.c
 081d5b08 src/PSSBSSProcess/btlink_infoClose.c
 081d5b58 src/PSSBSSProcess/bt_os_getHandle.c
 081d5b94 src/PSSBSSProcess/bt_os_deinit.c
@@ -4564,6 +4567,7 @@
 081d5ebc src/PSSBSSProcess/bt_getState.c
 081d5ed0 src/PSSBSSProcess/bt_onClose.c
 081d5fac src/PSSBSSProcess/bt_resetEntry.c
+081d5fdc src/PSSBSSProcess/bt_genPin.c
 081d60a4 src/PSSBSSProcess/bt_stepRun.c
 081d6268 src/PSSBSSProcess/bt_stepStatus.c
 081d6300 src/PSSBSSProcess/bt_stepAbort.c

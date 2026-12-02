@@ -9,7 +9,7 @@ struct btlink_chan {
     unsigned char addr[6];
     unsigned char pad22[2];
     int f24;
-    int f28;
+    long f28;
     unsigned f32;
     unsigned short f36;
     unsigned short pad38;
@@ -44,8 +44,16 @@ struct btlink_hci_event {
         unsigned short mask;
         unsigned char mode;
         char name[45];
+        struct {
+            char name[45];
+            unsigned char len;
+        } str;
+        struct {
+            unsigned short f0;
+            unsigned short f2;
+            unsigned short f4;
+        } w;
     } u;
-    unsigned char namelen;
 };
 
 extern struct btlink_chan btlink_chans[] __asm__("d_083b866c");

@@ -156,6 +156,30 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   hoisted above its test: ce2 skips IF-CASE-1 when the arm sets a hard register (SMALL_REGISTER_CLASSES), so assign
   the argument to `register const char *what __asm__("r6")` in both arms, and `-fno-if-conversion2` stops ce3 from
   hoisting it after reload. Nothing may call between the assignment and the call (BssGap_SDAPEventCB).
+- **Parameter copied before its test**: a copy of a parameter into a caller-saved register in the delay slot of the
+  branch testing it (`tst r8,r8; bt.s; mov r8,r7`), used only on one arm, is an inline helper with a `T *const`
+  parameter taking a non-const caller variable: the inliner copies it once at the call, before the helper's test.
+  A `T *const` parameter whose argument is itself `const` (a `const` local or another helper's `const` parameter) gets
+  no copy at all, so nested helpers pass `const` pointers through and only the outermost copies
+  (`btlink_finish(dev, cb)` with `struct btlink_dev *const dev = ...;` in the caller, btlink_infoOpen).
+- **Zero made with `clrt; movt`**: a stored 0 built as `clrt; movt rN` is a comparison cse folded to false through a
+  local known to be 0, not the T of a preceding branch (`= arg == 0` after `if (arg == 0)` reuses the live T):
+  `int open = 0; ... c->state = open == 1;`. Stores to consecutive table slots through `add #60` steps are a pointer
+  stepped between them (`c = tab; c->state = z; c++; c->state = z;`); storing the live T of the branch instead turns
+  the same pointer form into `@(60,r1)` (btlink_init).
+- **Loop entry tested against a fresh zero**: a loop whose entry test compares a fresh `mov #0,r1` with the bound
+  while the counter already holds 0 in a callee-saved register, and whose back edge jumps to the shared `bt` with the
+  counter's compare in the `bra` slot, is a guarded `do`/`while` testing a hard-register zero: `register int z
+  __asm__("r1") = 0; i = 0; if (z < len) do { ... i++; } while (i < len);`. A plain `0 < len` folds to `cmp/pl`, and
+  `for`/`while` share one compare on `i` (bt_genPin; its `tmp[strlen(tmp) - 1]` index is an `unsigned n` local).
+- **Status in the second scratch register**: a loaded value the original keeps in r2 across a test, with the else
+  arm's first insn in the `bf.s` slot, where ours gets r1, conflicts in the original with a block-local load that
+  local-alloc gives r1 first: the source loads the other field before storing the value (`int st = ev->status; if (st
+  == 0) { chan->f12 = ev->u.i; msg.type = st; ...`), and a temporary loaded before a field store keeps the load ahead
+  of it (`a = ev->arg; chan->f4 = 0; msg.arg.i = a;`). A field load sched2 hoists above an `int` store the original
+  keeps first is a read through a union (`ev->u.w.f2`, alias set 0); two stores the original issues against their
+  source order (a constant load first, then a field store, then the struct store) need distinct alias sets (`long
+  f28` against the message's `int type`, btlink_hciEvent).
 - **Parameter copied twice, paths with swapped registers**: two callee-saved copies of one parameter (`mov r4,r8` at
   the top, `mov r4,r9` in a delay slot) where one path uses the first copy and another path the second, with the list
   and element registers swapped between the paths, is a local copy (`struct dl *e = &b->dl;`) used only on the path
