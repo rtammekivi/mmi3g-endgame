@@ -814,27 +814,6 @@ noted. Halfword and line counts are the size of the difference.
   request field so the `arg` load stays behind the `idx` store). Left: the `req->arg` load is scheduled before the
   frame setup, and the original keeps `c + 88` in r9 for the sprintf argument; a `cmd` pointer local gets r9 but drops
   the `mov r8,r5` in the mode-1 `bf.s` slot (90).
-- fbus_handleBtRx (081c9814): the original tests `type == 0` and `type == 1` separately where ours folds them into one
-  unsigned `<= 1`; `||`, a two-case `switch` and duplicated if/else-if bodies (not cross-jumped) don't keep both. `more`
-  is `1 - (count + 2 >= max)` (subc) in the original and `movt` of `<` in ours; `!`, a ternary and `1 -` forms don't
-  change it. inst is r11 there and r10 here. The draft needs `#define fbus_handleBtRx fbus_handleBtRx_hdr` around the
-  include (the header now declares `int **ev`); 136 of 180 halfwords, and the file-flag sweep (cse path length 1-30,
-  `-fno-cse-*`, `-fno-crossjumping`, `-fno-if-conversion2`) doesn't help. Retry 2: `if (ev->type == 0) goto rx; if
-  (ev->type == 1) { rx: ... } else error` keeps both tests, and `full = status[0] + 2 >= status[2]; more = 1 - full;`
-  the compare (99, out/wip/fbus_handleBtRx.c, `subc` still `movt; xor #1` there). Left: inst r10 not r11, the zero/fail
-  registers r12/r13 swapped, and ce3 hoists the queue-full message load above its `cmp/ge` where the original jumps to a
-  block that loads it; the flag sweep doesn't help. Retry 3: queue-full as the last
-  `else`, `if (s0 + 2 >= s2) more = 0; else more = 1;` (subc), `reading != 0 && first == 1`, `fbus_handleAppTx` (int) and
-  `__asm__ volatile ("" : : "r" (len))` after the rx block: 17 (out/wip/fbus_handleBtRx.c). Left: inst r10 not r11 (global
-  ranks inst at about 3x the calloc address cse register; `__builtin_expect` on every test, `T *const` parameters,
-  helper shapes and the flag sweep don't move it) and the rx block's data store after the len load. Retry 4: `len`
-  read through a one-member union (`union { int v; } len;` in the rx struct, alias set 0) keeps the len load behind
-  the spilled `data` store: 15, only inst r10/calloc address r11 left. Global ranks inst (11 refs over 126 insns:
-  2619) above the calloc address (3 refs, live length 11 doubled by its REG_EQUIV: 1363), with len (1320) and fail
-  (1282) just below; the original needs 1363 > inst > 1320. About 120 empty `__asm__ volatile` (inst's length past
-  242) give the original registers, so nothing else differs. Splitting inst through inline helpers leaves a copy (no
-  pseudo-pseudo coalescing in global), an `r11` clobber after the last use moves `rd` instead, and init/asm/tail
-  shapes of len, data, more and first (96-variant sweep) leave 15.
 - Unidb_GetTable (080b4738, C in out/wip/pssl3/Unidb_GetTable.c, 4 halfwords): the original fills the last `bf.s` with
   the `sql` argument move; ours puts `add #-8,r15` first and leaves the slot empty. Parameter types, an `rc` temporary
   and cast arguments don't change it. `sql` pinned to r5 (before the tests or at the call) and a `"+r"` on it tried
@@ -939,15 +918,6 @@ noted. Halfword and line counts are the size of the difference.
   and Close arm at path 11 (112/522, 21 lines), 18 lines at path 13. Left: `@(0,r8)` for the opcode, `hciMsg.arg` via
   r4 not r11, and frame size. A Close-arm helper with `&bssgap` as a const param (416 mixes), a `self = &bssgap` local
   (188 mixes) and 324 param/bssgap/g mixes of the final-block helper don't beat it.
-- BssGap_DoneServiceDiscovery (081b2474, C in out/wip/bss-src): structure and both inline conn-list helpers right
-  (386 halfwords differ, all register allocation). The original keeps `address` in r13 and spills the profile list
-  pointer (@20); ours spills `address` and keeps the list in a register. A volatile list pointer gives the
-  original's registers (so it is the allocator's priority, not the shape), a helper taking `&profileList`,
-  declaration orders (120 sampled), `i = 0` before `bt_devGet` and loop/zero-init forms tried. File flags: `--param
-  max-cse-path-length=2` 356, the rest no better. Retry 3: `asm volatile` uses of `address` at seven places, single
-  and in pairs (353-407), the profile part as an inline helper returning the list (386) and the flags combined with
-  `-fno-rerun-cse-after-loop` don't help.
-  Retry 4: `i = 0` or `s = 0` next to `nprofiles = 0` / `nservices = 0` (367-454, paths 8-13) don't help.
 - SMS_PhoneSMSPeekDetail_Call (080956cc) and SMS_PhoneSMSReadDetail_Call (08095990), PeekDetail's C in
   out/wip/pss-mid4: with `int *const pResult` and `struct SMSEntry *const pSMSEntry` the entry copy and registers
   match; 55 halfwords from the resp stores on: the original stores `resp.entry` through `r12 = r14 + 96` (`mov
