@@ -275,6 +275,10 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   instead (`ok = 0; p = NULL;` for `do { ... } while (p);`, mkdir_p).
 - **An inline `<stdio.h>` `getc` emitted out of line** (`.gnu.linkonce.t`) while `std::strchr` still inlines needs a
   lower `-finline-limit` (26-34 for mmelauncher).
+- **A search loop exiting on a flag test, then the bound** (`tst rF; bf.s out; add #1,ri; cmp/hi; bt`) is `for (i = 0;
+  !found && i < N; i++)` with a C++ `bool found`; an `int` flag folds the condition to `movt; xor; and`, and `if
+  (found) break;` reallocates the whole function. Two such loops over the same table use two counters (`i`, `j`)
+  when the original gives each its own register (mmelauncher's cfg_read).
 
 ## 5. Sweep small hypotheses instead of guessing one by one
 
