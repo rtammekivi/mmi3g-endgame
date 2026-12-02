@@ -854,9 +854,6 @@ noted. Halfword and line counts are the size of the difference.
 - btio_devCtl (0820e578, C in out/wip/h3c): a switch on r->op with n address-taken for btio_devPut gets the unsigned
   `cmp/hs` case tree but stores n and loads the -1 later; the original preloads -1 into r2 and r0 before the saves and
   shares the `mov.l @r14` tail. If chains are further off (74 of 90)
-- obsrv_putStart (0820fd38, C in out/wip/h3c): the original clamps len with a branch on a copy in r7 and clears get.f4
-  through `mov.w #0x240` + `mov.l r1,@(r0,r8)`; ours turns the clamp into `neg`/`and`, reuses the get base and
-  allocates an extra callee-saved register
 - obapp_srvRemove (08223900, C in out/wip/h3c): with ret = 0 before the init test and `ret = 11`/`ret = 0` ahead of
   the f24 and used tests, all that differs is the delay slot after the `e->h[i] != p` compare: ours fills it with `add
   #100,r1` on the loaded slot value, the original leaves the branch unfilled and reads f24 through p (r8)
