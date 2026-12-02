@@ -5098,6 +5098,7 @@
 081f38f4 src/PSSBSSProcess/bt_srvReg.c
 081f392c src/PSSBSSProcess/bt_srvUnreg.c
 081f3bf0 src/PSSBSSProcess/bt_chConnEvent.c
+081f3ca8 src/PSSBSSProcess/bt_chConnectReq.c
 081f3dbc src/PSSBSSProcess/bt_chResume.c
 081f3e80 src/PSSBSSProcess/bt_chSendCtl.c
 081f3ee8 src/PSSBSSProcess/bt_chWrite.c
