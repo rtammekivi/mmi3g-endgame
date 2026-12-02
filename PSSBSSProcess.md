@@ -786,8 +786,6 @@ noted. Halfword and line counts are the size of the difference.
   spills `value` and `sent` at 60/64. Separate `else if`s and an `||` condition don't change it.
 - callOppCloseCb (081c5840): ours cross-jumps the append-failure SendError tail into the `inst == 0` reset-failed
   block, which the original keeps separate.
-- opp_handlePullstartEvent (081c59e0): `inst` and `pull` swap r9/r10. A `void *` parameter copy, a nested `if`,
-  statement order and an inline free helper don't change it.
 - callFbusReadAbortCb (081c9c38): CSE keeps the checkGcfHeaderContent zero in r13, and the `value`/`ret` register
   roles differ. Dropping the fail-path `value` assignment makes it worse.
 - DA_vcExport_Encode_strcat (080be534, C in out/wip): the original spills `ret` and `max` to frame slots and saves
