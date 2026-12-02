@@ -435,9 +435,15 @@ noted. Halfword and line counts are the size of the difference.
   slot before reloading the limit (`e+40`), leaves the `bt` slot empty and zeroes `buf[0]` through r0; ours loads the
   limit first and puts the store in a `bt.s` slot. Declaration orders, loop forms, volatile and type variants don't
   change it.
-- btlink_devctl (081d5550, 232 halfwords, first draft): frame matches with four function-scope message structs
-  (block-scope ones share a slot), `ret` lands in r11 not r9. An `__asm__ volatile ("" : : "r" (ret))` after each
-  statement: 215 at best.
+- btlink_devctl (081d5550, C in out/wip/btlink_devctl.c): reshaped. Case 0 and case 1 are inline helpers whose
+  results go to `ret` through one shared `mov r0,r9` (write(c, ptr, arg) with `ret = -1; if (r == 2) ret = n; else if
+  (r == 11) ret = 0;`, pair(c, ptr) owning `a` with nested `if (c->f4 == 0)`, `if (e) {...} else {...; return ret;}`),
+  the messages are block-scoped per case (`case 4: { struct btlink_msg m4; ...`, that gives the frame), case 6 sets
+  `ret = 0` after its `if`. With `-fno-if-conversion` only case 0's ifcvt'd `subc r9,r1; not` and case 1's first exit
+  differ (29 of 278); with if-conversion case 0's tail is `mov r1,r0; bra; mov r0,r9` against the original's `bra;
+  mov r1,r0` and the shift runs on (207). An asm block after case 0's assignment gives 41; a second block search, the
+  result shapes `-(r != 11)`, `(r == 11) - 1`, `ret = n; if (r != 2) ...` (12 forms) and the flag sweep don't move it.
+  The connect arm returns `r9` in the original where ours folds `mov #1,r0` (an `"+r"` asm on `ret` fixes that alone).
 - oppserver_reject (081e2c70): an inlined send helper; the original keeps the helper's `address` in the caller's
   register and its `ok` in r10, ours copies `address` into r4 and reuses r8. The parse call returns a 6-byte struct in
   memory (result pointer in r2) that is never used. `const` qualifiers on the inline's `self`/`address` parameters
