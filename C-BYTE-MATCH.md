@@ -59,6 +59,7 @@ Before rewriting control flow or shuffling locals, verify every callee and param
 - **Shift built in place**: a value shifted and or-ed in its own register (`shll2 r3; or r2,r3`) where ours copies it to r0 for `or #3,r0` is a `unsigned char` local, not `unsigned int`; the type also dropped an asm hack on the call result (bt_dlcSendFrame).
 - **Clamp kept as a branch**: `mov rP,rN` before a `cmp/pz` and `mov #0,rN` on the fall-through is `if (len >= 0) n = len; else n = 0;` into a local; `if (len < 0) len = 0;` and ternaries become `movt`/`neg`/`and` (obsrv_putStart).
 - **Slot picked with a mask**: `add #-1` on a counter and `and` with the slot pointer (`(i - 1) & p`, combine's form of `i == 1 ? 0 : p` when `i` is only ever 0 or 1) is an inline search ending `if (i == 1) p = 0; return p;` whose caller tests the result in a nested `if (p != 0) { ... }` with one `return p` at the end. A ternary, or an early `return` after the call, lets jump threading take the null test apart and the select stays a branch (simap_create).
+- **Case result in its own register**: a `switch` arm that keeps its result in a separate callee-saved register (`mov #-1,r8` before its calls, `mov r8,r2` into the shared `ret` at the join) is an inline helper with its own `int ret = -1;`, called as `ret = helper(...)`. A `-1` loaded into `r0` in the prologue is an early `return -1;` ahead of the `switch` (btio_devCtl).
 
 ## 5. Sweep small hypotheses instead of guessing one by one
 

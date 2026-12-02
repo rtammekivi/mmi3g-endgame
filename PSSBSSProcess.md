@@ -854,9 +854,6 @@ noted. Halfword and line counts are the size of the difference.
 - bt_bufPeek (08212b58, C in out/wip/h3c): `*n = MIN(*n, MIN((unsigned short)(end - rd), b->n))` is the logic, but the
   original evaluates the inner MIN twice (the compare uses the raw `end - rd`, the else arm reloads every field) and
   is 37 halfwords against our 24; cast, macro, inline and volatile forms tried
-- btio_devCtl (0820e578, C in out/wip/h3c): a switch on r->op with n address-taken for btio_devPut gets the unsigned
-  `cmp/hs` case tree but stores n and loads the -1 later; the original preloads -1 into r2 and r0 before the saves and
-  shares the `mov.l @r14` tail. If chains are further off (74 of 90)
 - obapp_srvRemove (08223900, C in out/wip/h3c): with ret = 0 before the init test and `ret = 11`/`ret = 0` ahead of
   the f24 and used tests, all that differs is the delay slot after the `e->h[i] != p` compare: ours fills it with `add
   #100,r1` on the loaded slot value, the original leaves the branch unfilled and reads f24 through p (r8).
