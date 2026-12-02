@@ -489,15 +489,6 @@ noted. Halfword and line counts are the size of the difference.
   first diff at the f1a8 base); left are `&sppch`/the `f1a8` base in r9/r10 (original r10/r9) and `&f1a4`, which the
   original derives as `f1a8` base - 4 where ours loads a literal. `(char *)&f1a4 + 4`, `f1a8 - 4` and store orders
   don't change it.
-- bt_connAdd (081eb924): with `g = &bt_glob` for the `cfgB` path and `nconn` as a `bt_glob` field the shape matches,
-  but the loop invariants land in other registers and the `flags = 9` store does not reuse the loop bound register.
-  Retry: `int`/`unsigned` index (80 of 120), `unsigned char` index, an `i = bt_connFind(h)` copy and a `do`/`while`
-  loop; `-fno-loop-optimize` with an `int` index is 63 of 122, not closer in shape.
-  Retry 2 (draft in out/wip/bt_connAdd.c, 49 of 122): `-fno-rerun-loop-opt` is 62; with the type test as
-  `switch (type) { case 0: case 2: flags = 9; }` it gets the original's invariant registers (r4 `bt_glob`, r5 `nconn`,
-  r6 28, r7 0x2300) but branches per case where the original has `movt`/`or`, and neither hoists the 9 into r9 for
-  both the loop bound and the store. A local `n = 9` (any type) for both, `i <= 9`, `flags |= 8` and separate
-  `else if`s don't; the h/`bt_glob` registers (r11/r10, ours r10/r11) stay swapped.
 - bt_hciEventIn (081ea838, C in out/wip/rp2-btcore with its btstack.h diff naming `aclMtu`/`scoMtu`/`bufCmd`/`f241e`,
   86 of 386 aligned lines): HCI event dispatch. Case order 19, 3/44, 5, 15 (`q++`, falling into) 14, 16/26, 0xff; the
   completed-packets loop as `for (j = 0; j < n; j++)` over `q + j * 4` (loop.c makes the `dt` counter and pointer);

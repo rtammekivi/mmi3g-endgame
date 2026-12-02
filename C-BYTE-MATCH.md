@@ -162,6 +162,13 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   address computation reuses it) where ours keeps it for a later `= 0` across calls is cse carrying the zero too
   far; an asm use that ends it also flushes cse's table (call addresses get reloaded). Sweep
   `--param max-cse-path-length` first (bt_scoAdd matched with 4).
+- **Early return sharing the final constant load**: an early `return K` that branches to the function's last
+  `mov.l =K,r0` block where ours returns from a register cse knows holds K (`mov r1,r0` after a `cmp/eq r1,r0`
+  against K) is the rest nested under the inverted test with one `return K` at the end: `if (find(h) == K) { for
+  ... return i; } return K;` (bt_connAdd).
+- **Constant reused from a loop bound**: a store of 9 from the register that holds the `i < 10` bound (`cmp/hi r9`)
+  is `flags = 1; ... flags |= 8;`: cse folds the known 1 into 9 and takes the bound's register; `flags = 9` loads
+  its own (bt_connAdd).
 
 ## 5. Sweep small hypotheses instead of guessing one by one
 
