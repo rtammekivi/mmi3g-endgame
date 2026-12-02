@@ -854,9 +854,6 @@ noted. Halfword and line counts are the size of the difference.
 - btio_devCtl (0820e578, C in out/wip/h3c): a switch on r->op with n address-taken for btio_devPut gets the unsigned
   `cmp/hs` case tree but stores n and loads the -1 later; the original preloads -1 into r2 and r0 before the saves and
   shares the `mov.l @r14` tail. If chains are further off (74 of 90)
-- obsrv_getResp (0820fde8, C in out/wip/h3c): the `(len != 0) & (buf == 0)` test and block layout match with a ret
-  variable and `goto out`, but ret lands in r3 with a `mov r3,r0` at the exit where the original loads every status
-  straight into r0 in the delay slots; early returns move the 3 path out of line
 - obsrv_putStart (0820fd38, C in out/wip/h3c): the original clamps len with a branch on a copy in r7 and clears get.f4
   through `mov.w #0x240` + `mov.l r1,@(r0,r8)`; ours turns the clamp into `neg`/`and`, reuses the get base and
   allocates an extra callee-saved register
