@@ -4199,6 +4199,7 @@
 081b9260 src/PSSBSSProcess/BssHspgw_TimeoutConnect.c
 081b9360 src/PSSBSSProcess/BssHspgw_GCF_CB_Reject.c
 081b94c8 src/PSSBSSProcess/BssHspgw_GCF_CB_Accept.c
+081b9640 src/PSSBSSProcess/BssIrmc_Init.c
 081b97f8 src/PSSBSSProcess/BssIrmc_SendGCFResp.c
 081b987c src/PSSBSSProcess/BssIrmc_RespondAllCalls.c
 081b9ab8 src/PSSBSSProcess/BssIrmc_DeInit.c
@@ -4217,6 +4218,7 @@
 081babe8 src/PSSBSSProcess/BssIrmc_WT_CB_Abort.c
 081bad10 src/PSSBSSProcess/BssIrmc_WT_CB_Read.c
 081baf94 src/PSSBSSProcess/BssIrmc_Callback.c
+081bb68c src/PSSBSSProcess/BssPbap_Init.c
 081bb844 src/PSSBSSProcess/BssPbap_SendGCFResp.c
 081bb8b4 src/PSSBSSProcess/BssPbap_RespondAllCalls.c
 081bbbd4 src/PSSBSSProcess/BssPbap_DeInit.c
@@ -4250,6 +4252,7 @@
 081be27c src/PSSBSSProcess/BssPbap_GCF_CB_PullvCardEntry.c
 081be484 src/PSSBSSProcess/BssPbap_GCF_CB_PullPhoneBook.c
 081be6f8 src/PSSBSSProcess/BssPbap_GCF_CB_PullvCardListing.c
+081bea44 src/PSSBSSProcess/BssPbftp_Init.c
 081bebfc src/PSSBSSProcess/BssPbftp_SendGCFResp.c
 081bec80 src/PSSBSSProcess/BssPbftp_RespondAllCalls.c
 081beebc src/PSSBSSProcess/BssPbftp_DeInit.c
@@ -4268,6 +4271,7 @@
 081bffec src/PSSBSSProcess/BssPbftp_WT_CB_Abort.c
 081c0114 src/PSSBSSProcess/BssPbftp_WT_CB_Read.c
 081c03ac src/PSSBSSProcess/BssPbftp_Callback.c
+081c0ab8 src/PSSBSSProcess/BssBths_Init.c
 081c0cdc src/PSSBSSProcess/BssSppcrd_SendGCFResp.c
 081c0d60 src/PSSBSSProcess/BssSppcrd_RespondAllCalls.c
 081c1034 src/PSSBSSProcess/BssSppcrd_DeInit.c

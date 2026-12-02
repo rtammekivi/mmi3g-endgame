@@ -944,18 +944,6 @@ noted. Halfword and line counts are the size of the difference.
   event type fixed the `cmp/hi`. Early returns, an if/else chain and a `void` error function tried.
   `-fno-crossjumping` keeps every tail separate, including the two errors the original shares (76); with
   `-fno-optimize-sibling-calls` 45 but no sibcalls; one SendError call after an `if`/`else if` message choice 61.
-- BssIrmc_Init (081b9640, C in out/wip/pss-high5, 28 halfwords): `!fail & (p->msg != 0)` gives the loop entry's
-  `mov #1`/`negc`/`and`; left are one instance-init store order and the call's `p->msg`, which ours takes from the
-  condition's load (cse) where the original loads it again. `*(int *)p`, index loops, `while`, `long`/`unsigned`
-  fields and operand orders tried. BssPbap_Init (081bb68c), BssPbftp_Init (081bea44) and BssBths_Init (081c0ab8,
-  a loop over `count` instances with a message queue each) share the loop. The reuse is CSE's around-loop copy
-  (`WHOLE-BINARY.md`); a `go` flag (`go = (p->msg != 0) & !fail;` before the loop and at the end of the body,
-  `while (go)`, out/wip/pss-high6) reloads `p->msg` in the body and gives the original's loop tail, but the entry
-  copy then gets its own pseudo and folds `!fail` into `and #1,r0` (51 halfwords) where the original has
-  `mov #1,r2`/`and r2,r1`. `if (c) do ... while (c)` (both orders, `&&` and `&`), a separate `!fail` variable, an
-  `nz` variable, `asm volatile` in the body, index loops and other `go` types and declaration orders tried. The
-  file-flag sweep (cse path length 1-30, `-fno-cse-*`, `-fno-crossjumping`, `-fno-if-conversion2`) doesn't help (base
-  and `go` drafts).
 - smlp_Init (080b1c30, C in out/wip/pss-mid; smlp_Open and smltObex_Send are in C with a late block-local copy):
   the same late copy as smlp_Deinit; the original copies `h` to r8 (r10) in the first call's delay slot or after
   the first field test, ours at entry. It also shares one zero register for all its clears. `void *` parameters with
