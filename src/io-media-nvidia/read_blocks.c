@@ -110,3 +110,94 @@ void blk_queue_trim(struct blk_queue *q)
     if (b == 0)
         q->cur = 0;
 }
+
+void reader_reply(int rcvid, unsigned nbytes, struct reader *rd, struct reader_queue *q)
+{
+    struct iov iovs[16];
+    struct iov *iov = iovs;
+    struct blk *b = rd->blk;
+    unsigned off = rd->off;
+    unsigned rem = b->len - off;
+    unsigned *p = (unsigned *)(b->data + off);
+    unsigned total = 0;
+    unsigned size;
+    unsigned len;
+    struct reader **head;
+    int r;
+
+    iov->base = p;
+    iov->len = 0;
+    while (nbytes >= *p) {
+        size = (*p + 7) & ~7;
+        len = size;
+        if (size > nbytes) {
+            len = *p;
+            nbytes = 0;
+        } else
+            nbytes -= size;
+        total += len;
+        while (size > rem) {
+            iov->len += rem;
+            size -= rem;
+            len -= rem;
+            b = b->next;
+            rem = b->len;
+            iov++;
+            iov->base = b->data;
+            iov->len = 0;
+            off = 0;
+        }
+        iov->len += len;
+        off += size;
+        rem -= size;
+        if (rem)
+            p = (unsigned *)(b->data + off);
+        else {
+            b = b->next;
+            if (b == 0)
+                break;
+            off = 0;
+            p = (unsigned *)b->data;
+            rem = b->len;
+            iov++;
+            iov->base = p;
+            iov->len = 0;
+        }
+    }
+    {
+        struct reader **pv = rd->prev;
+        struct reader *nx = rd->next;
+
+        if (nx)
+            nx->prev = pv;
+        *pv = nx;
+    }
+    rd->blk = b;
+    if (b == 0) {
+        struct reader *f;
+        head = &q->first;
+        if ((f = q->first) != 0)
+            f->prev = &rd->next;
+        *head = rd;
+        rd->next = f;
+        rd->prev = head;
+    } else {
+        struct reader *f;
+        if (nbytes > 3) {
+            iov->len += 4;
+            total += 4;
+        }
+        rd->off = off;
+        head = &b->used;
+        if ((f = b->used) != 0)
+            f->prev = &rd->next;
+        *head = rd;
+        rd->next = f;
+        rd->prev = head;
+    }
+    if (iov->len)
+        iov++;
+    r = MsgReplyv_r(rcvid, total, iovs, iov - iovs);
+    if (r)
+        reply_failed(rcvid, r);
+}
