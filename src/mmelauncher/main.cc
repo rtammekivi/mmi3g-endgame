@@ -244,7 +244,7 @@ int mkdir_p(const char *path, mode_t mode)
 int make_dirs(void)
 {
     struct stat st;
-    int ok = 1;
+    register int ok __asm__("r10") = 1;
 
     if (cfg[K_MME_DB1].value.s && stat(cfg[K_MME_DB1].value.s, &st) == -1) {
         mlog(17, 0, "Creating %s", cfg[K_MME_DB1].value.s);
@@ -736,7 +736,7 @@ int main(int argc, char **argv)
     dispatch_t *dpp;
     const char *file;
     int print;
-    int bad;
+    register int bad __asm__("r10");
     int ok;
     int c;
     const char *name;
@@ -764,7 +764,10 @@ int main(int argc, char **argv)
             break;
         }
     }
-    if (bad || file == NULL) {
+    if (bad)
+        goto usage;
+    if (file == NULL) {
+usage:
         name = argv[0];
         printf("%s - MME launcher/supervisor and database integrity checker (build %d)\n", name, BUILD);
         printf("%s [options]\n", name);
@@ -816,7 +819,7 @@ int main(int argc, char **argv)
     }
     if (!cfg[K_SCRIPT_PATH].value.s) {
         fprintf(stderr, "The path to the update scripts is not set in the config file! Exiting...\n");
-        exit(1);
+        ok = 0;
     }
     if (!ok)
         exit(1);
@@ -840,7 +843,10 @@ int main(int argc, char **argv)
         }
     }
     mlog(64, 0, "Could not create interface %s. Exiting now!", "/dev/mmelauncher");
-    exit(1);
+    {
+        void (*quit)(int) = exit;
+        quit(1);
+    }
 run:
     if ((ctp = dispatch_block(ctp)) == NULL) {
         mlog(64, 0, "dispatch_block error. Exiting now!");

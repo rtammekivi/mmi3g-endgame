@@ -11,18 +11,6 @@
 @word 1c50
 	.long	strchr
 	.long	atol
-== park/_Z9make_dirsv
-@half 1dac 1e94
-@word 1e94
-@word 1e98
-	.long	stat
-@word 1ea0
-@word 1ea4
-@word 1ea8
-	.long	__get_errno_ptr
-	.long	strerror
-@word 1eb4
-@word 1eb8
 == park/_Z11check_mountPKcS0_S0_
 @half 2080 2228
 @word 2228
@@ -273,83 +261,3 @@
 @word 37d8
 @word 37dc
 @word 37e0
-== park/main
-@half 3e44 414c
-	.long	getpid
-@word 4150
-@word 4154
-@word 4158
-@word 415c
-	.long	optarg
-@word 4164
-	.long	getopt
-@word 416c
-	.long	printf
-@word 4174
-@word 4178
-@word 417c
-@word 4180
-@word 4184
-@word 4188
-@word 418c
-@word 4190
-@word 4194
-	.long	exit
-@word 419c
-@word 41a0
-@word 41a4
-@word 41a8
-@word 41ac
-@word 41b0
-@word 41b4
-@word 41b8
-	.long	fprintf
-	.long	_Stderr
-@word 41c4
-@word 41c8
-@word 41cc
-@word 41d0
-@word 41d4
-@word 41d8
-@word 41dc
-@word 41e0
-@word 41e4
-@word 41e8
-@word 41ec
-@word 41f0
-@word 41f4
-@word 41f8
-@word 41fc
-@word 4200
-@word 4204
-@word 4208
-@word 420c
-@word 4210
-@word 4214
-@word 4218
-@word 421c
-@word 4220
-@word 4224
-	.long	dispatch_create
-@word 422c
-@half 4230 4308
-	.long	memset
-@word 430c
-@word 4310
-	.long	iofunc_func_init
-@word 4318
-@word 431c
-@word 4320
-	.long	iofunc_attr_init
-	.long	resmgr_attach
-@word 432c
-@word 4330
-@word 4334
-	.long	dispatch_context_alloc
-@word 433c
-@word 4340
-	.long	exit
-	.long	dispatch_block
-@word 434c
-@word 4350
-	.long	dispatch_handler

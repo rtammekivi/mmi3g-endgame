@@ -36,7 +36,4 @@ asm-first with C objects from `layout/mmelauncher.cobjects` and parked bodies fr
   gives the rest.
 - `db_version`: the original returns `-1` and `atol()` in r0 directly from each path; ours merges them in r1.
   Early returns, one `ver` variable, `long` and `const char *` do not move it.
-- `make_dirs`: `ok` in r10 and the hoisted `mlog` in r11 are swapped; declaration order does not move it.
 - `check_mount`: one scheduling difference in the `sprintf(cmd, "%s %s %s", exe, params, mp)` argument stores.
-- `main`: the getopt result test `bad || file == NULL` is two branches in the original (ours `or`s them), `argc`/`bad`
-  registers swap, and the dispatch loop's `mlog` address is hoisted above the `dispatch_block` test.
