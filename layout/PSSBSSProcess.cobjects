@@ -4767,6 +4767,7 @@
 081e3178 src/PSSBSSProcess/obex_start.c
 081e323c src/PSSBSSProcess/obex_stop.c
 081e32a8 src/PSSBSSProcess/obex_srvRequest.c
+081e33e4 src/PSSBSSProcess/obex_srvSend.c
 081e3534 src/PSSBSSProcess/obex_abort.c
 081e36f0 src/PSSBSSProcess/obex_finish.c
 081e372c src/PSSBSSProcess/obex_cliChEvent.c
@@ -5031,6 +5032,7 @@
 081f0488 src/PSSBSSProcess/bt_setName.c
 081f04d4 src/PSSBSSProcess/bt_getLocalAddr.c
 081f0514 src/PSSBSSProcess/bt_lnkConnect.c
+081f0674 src/PSSBSSProcess/bt_lnkRelease.c
 081f077c src/PSSBSSProcess/bt_lnkRegDrop.c
 081f080c src/PSSBSSProcess/bt_setConnCb.c
 081f0824 src/PSSBSSProcess/bt_setF178.c
@@ -5677,6 +5679,8 @@
 082230f4 src/PSSBSSProcess/obapp_init.c
 08223208 src/PSSBSSProcess/obapp_srvAdd.c
 0822341c src/PSSBSSProcess/obapp_entry.c
+08223570 src/PSSBSSProcess/obapp_respond.c
+08223610 src/PSSBSSProcess/obapp_setTarget.c
 082236dc src/PSSBSSProcess/obapp_ctl.c
 0822374c src/PSSBSSProcess/obex_srvCreate.c
 08223900 src/PSSBSSProcess/obapp_srvRemove.c

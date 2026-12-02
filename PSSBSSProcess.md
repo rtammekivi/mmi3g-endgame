@@ -566,15 +566,6 @@ noted. Halfword and line counts are the size of the difference.
   `-fno-cse-follow-jumps -fno-cse-skip-blocks` is 149 of 196 and still has the register swap. The original's address
   and control bytes are if/else arms each storing `[57 - n--]` with `dlci` shifted in place (`shll2 r9` per arm, `or`
   at the join); written that way (also `dlci = dlci << 2 | 3`) it is 167 plain, the swap unchanged.
-- bt_lnkRelease (081f0674, needs `f74`/`f75`/`f94` in bt_lnk): all but the last test match; the original computes
-  `(l->f94 == 0) | disc` with `movt`/`or` and one `tst`, ours branches on each operand. `force > 0` reproduces its
-  `cmp/pl`. `f94` is `nch` and `f75` is `pad75` in btstack.h; with those the draft is 25 of 132 off, and a local for
-  the count or its zero test is further off. `(l->nch == 0 | disc | (force > 0))` as one expression is 5 off (ours
-  tests `force > 0` first, then `or`/`tst`); `(z + disc) > 0` gives `add`/`cmp/pl`.
-  Retry: fold turns `(nch == 0 | disc)` into a COND_EXPR and branches per operand; `nch == 0 || disc || force > 0`
-  gives the original's `movt; or; tst; bf.s; cmp/pl` shape but tests `disc` with `negc` (34 off), `op == 21` there
-  recomputes the compare and swaps r8/r9 (68), `_Bool`/`unsigned char disc` and `(t | disc) & 1` with `t` a local
-  are 6-32 off.
 - bt_ldevAdd (081ef818): the original places the three free-list pops (`dl_removeHead(&bt_ldevFree)`) side by side
   after the first one, each branching back to its pass; ours keeps them inside the two reclaim loops. Also has the
   bt_ldevRemove event-store order difference. `f28`/`f2c` in the draft are `rank.next`/`rank.prev`.
@@ -603,9 +594,11 @@ noted. Halfword and line counts are the size of the difference.
   The high surrogate needs signed `int` arithmetic and `* 64` to get the original's `shld`. `lo` computed before `hi`
   and `goto err` to a `return 4` after the loop are 70-80 off. A sweep of the `hi` sum orders, `lo` forms
   (`cp &= 0x3ff` first) and `hi` types (75 variants) leaves the first difference at the mask.
-- obapp_unregister/obapp_respond/obapp_setTarget (0822346c, 08223570, 08223610): the original keeps testing the handle
-  register after `e->h[idx] == h` where ours substitutes the loaded table entry, and orders the `active` test the
-  other way; out/wip/obapp_srv.c.
+- obapp_unregister (0822346c, C in out/wip/obapp_unregister.c, 3 of 130 halfwords): `-fno-cse-skip-blocks`, the
+  failure test first (`if (idx > 6 || ... || e->h[idx] != h) ret = 18; else {...}`) and two `ret` asm uses at `out:`
+  (ret/i r8, h r9, e r10 like the original). Left: the `e->h[idx] = 0` store gets the zero in r1 and 0x678 in r2
+  (original r2/r1). local-alloc's update_equiv_regs moves both constants before the store, 0x678 first; a `z = 0`
+  local, `(void *)0`, an index local, an `hp = e->h` pointer and loop shapes don't swap them.
 - obapp_lsnEvent (0822417c): the original keeps `&conn` (0x083d662c) in r11 and derives the peer pointer at 0x083d6624
   from the separately loaded 0x083d6636 (-74, then @(56)); every global layout tried derives one from the other the
   opposite way (needs `f64` in obsrv, kept in out/wip/obapp_lsnEvent.obsrv.h).
@@ -629,6 +622,10 @@ noted. Halfword and line counts are the size of the difference.
   pointer-preset form, nested else, separate `& 2` block). A `bt_poolPut(q, n)` inline (also `T *const`, taking
   `b`, either argument order) in four if/else/early-return shapes and a pointer-preset with an `& 2` arm stay at 34
   of 56. The original's copy `mov r4,r9` sits before the `& 4` test (delay slot of the `& 8` branch).
+  Retry 2: the original's `mov r4,r9` copy is set before the `& 8` test (dbr took it from before the branch), which
+  also keeps ce3 from hoisting `q = pool8` into the test block as ours does. Inline helpers over the `& 4`/`& 2` arms
+  (with `T *const` parameters, the loaded flags passed in), a `c = b` copy used only in the `& 2` arm (also behind an
+  `"+r"` asm) and the cse/crossjumping/ifcvt flags stay at 34 or worse.
 - bt_l2pktGet (08229894): 20 halfwords. Using one variable for the free-list walk and the `dl_removeHead` result puts
   it in r0 like the original, and a separate `ret` set at each exit gives the final `mov r2,r0` shape. Still
   different: `q`/`ret` take r2/r1 instead of r1/r2, and ours chains the `len`/`hlen` addresses (`add #12` twice) where
@@ -647,6 +644,10 @@ noted. Halfword and line counts are the size of the difference.
   out/wip/pss-high-r5/bt_l2pktGet_quse.c); `ret = 0` at the declaration gives 17. On top of the `q` use, pointer
   locals for any subset of len/hlen/flags/extra in every address and store order, `extra` first or last, with a
   literal or a `z` zero (1560 variants) stay at 8 or worse.
+  Retry 2: the stores in a `static inline` init helper (`T *const` or not, all store orders) stay at 8. `lp = &p->len`
+  assigned right after `dl_removeHead`, before the data/extra stores, gives the original's r7 for the len address,
+  but with `hp`/`fp` pointer locals in every position and store order (1050 variants) the best is 10; the cse,
+  loop, regmove and scheduling flags don't move the unpinned draft below 8.
 - bt_l2chCfg (0822891c, C in out/wip/btcore, 70 of 340 halfwords): the configuration events (4 request, 5 response,
   18 done, 23 retry). Case 4 and 5 bodies are static helpers (their parameter copies are the original's spilled `c`
   and the `mov r4,r12` copy for bt_l2discReq), the option writes go through `o = c->opt` (alias set 0, so `c->reg` is
@@ -882,20 +883,17 @@ noted. Halfword and line counts are the size of the difference.
   with sniff setup): control flow and case layout match; the original holds ev/s/dev/info in r11/r12/r9/r10, ours
   s/dev/info in r10/r12/r9, and all declaration orders and block-scoped locals give the same 74 of 184 halfwords;
   empty asm uses of dev or info add code.
-- obex_srvAddHeader (08223d24, C in out/wip/h3c; obapp.h now has `hdr[3]`, so the diff is not needed): 88 of 118
-  against the current headers (66 of 114 before); ret=0 init, goto fail and the || chain. The original re-sets ret=0
-  in the (len&1) and room-check delay slots and puts the store block ahead of the slot loop: the room check ends in
-  `bra` over the store block to the loop's `i = 0`, and a found slot branches back to it.
+- obex_srvAddHeader (08223d24, C in out/wip/h3c, 48 of 118): `ret = 0` before `if (p != 0)` (no barrier there for
+  loop.c), `len > obex_room(e)` and a `for` search loop with `break` and `if (i < 3)` stores give the original's
+  registers, header tests and loop body. Left: the original re-sets `ret = 0` in the (len&1) and room-check delay
+  slots (ours: cse drops them; with `if (p == 0) ret = 0; else` the first is kept but postreload deletes it after
+  ce hoists the p==0 store) and puts the store block, using the loop's slot address registers, ahead of the loop
+  behind a `bra` to `i = 0`. `goto fail` exits, do/while, `goto`-built loops and the cse/ifcvt flags don't do it.
 - obex_srvSendDone (081e35d4, C in out/wip/h3c): the 2/3 test needs goto form (|| and switch fold to a range check); the
   original re-reads o->f2ad from memory after the f2a0/f124 stores, ours forwards the stored f2a4 value (reading f124
   through a pointer brings the reload back but changes the register allocation) Reading `f2ad` through a volatile
   pointer everywhere gives the reloads (79 of 142, the address is still cse'd where the original recomputes it per
   block); volatile only in the two tests or the cse path flags don't get below 101.
-- obex_srvSend (081e33e4, 6 halfwords): with `kind` passed as `int` the stores of f2a0, f2a2, f2ac, f298, f2a4, f2ad and
-  f2b0 match in content, but sched2 interleaves the shared `#2` and the `f298` store differently; all 5040 store orders
-  tried (with an `unsigned char kind`, 7 halfwords at best). Now 15 halfwords with the current headers; `*mode = 2`
-  (char alias set) in all 720 orders of the other stores: 15 at best; the arm's `v` as `?:`, a `t` temporary or a `lim`
-  local with the `final` asm use before/after/at the top: 15 at best.
 - obex_schedule (081e6074, C in out/wip/h3d): 39 halfwords; the round-robin over the client/server lists matches in
   logic, but next lands in r6 where the original has r3, which blocks the original's crossjumping. The original's first
   test uses `h->next` (r3) as the base for `h[1].next` after `h->next == h` (cse picks the loaded value), ours `h`;
