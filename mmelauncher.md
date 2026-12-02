@@ -28,9 +28,3 @@ asm-first with C objects from `layout/mmelauncher.cobjects` and parked bodies fr
 
 - `supervise` (`0x08042570`, 0x1274 bytes, the QDB/MME start state machine): its C is a stub that only uses its
   literals in order (`.rodata` `0x08045338`-`0x08045aa0`).
-- `check_mount`: 2 halfwords. sched2 issues the `sprintf` stack argument store `mov.l r8,@r15` before reload's
-  `add r14,r1` (the address of the spilled `exe`/`params`); the original issues the add first. Both have priority 35
-  and 5 dependents, so insn order decides, and reload puts its add after the store. No change from: an inline helper
-  for the format block or for `sprintf` alone, copies or casts of the arguments, `mountpoint` for `mp`, `"m"` asm on
-  `exe`/`params`, declaration order, `-fstrict-aliasing`, `-fno-optimize-sibling-calls`, `-fno-sched-interblock`,
-  `-fno-sched-spec`, `-fno-defer-pop`.

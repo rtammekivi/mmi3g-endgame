@@ -1,31 +1,3 @@
-== park/_Z11check_mountPKcS0_S0_
-@half 2080 2228
-@word 2228
-@word 222c
-@word 2230
-	.long	memset
-	.long	open
-	.long	__get_errno_ptr
-	.long	strerror
-@word 2244
-	.long	devctl
-@word 224c
-@word 2250
-@word 2254
-	.long	fstatvfs
-@word 225c
-@word 2260
-	.long	strncmp
-@word 2268
-	.long	close
-@word 2270
-	.long	sprintf
-@word 2278
-@word 227c
-@word 2280
-@half 2284 22b8
-@word 22b8
-@word 22bc
 == park/_Z9supervisev
 @half 2570 273c
 @word 273c
