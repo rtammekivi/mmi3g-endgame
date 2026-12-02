@@ -988,10 +988,6 @@ noted. Halfword and line counts are the size of the difference.
   original's registers (so it is the allocator's priority, not the shape), a helper taking `&profileList`,
   declaration orders (120 sampled), `i = 0` before `bt_devGet` and loop/zero-init forms tried. File flags: `--param
   max-cse-path-length=2` 356, the rest no better.
-- BssGap_BDMEventCB (081b3cb4, callers name it `BssGap_BdmCallback`): not started, 2778 bytes. A 39-entry `braf`
-  switch on `ev->type - 1` after a NULL-event and a handle check against the second parameter, with a 160-byte frame
-  and most cases inlined handlers on the GAP sub-structs at 083b7fd0, 083b80d0, 083b8110, 083b8190 and 083b81d0
-  (service-list walks over FUN_081b1bbc, conn-request records through FUN_08047fe4).
 - SMS_PhoneSMSPeekDetail_Call (080956cc) and SMS_PhoneSMSReadDetail_Call (08095990), PeekDetail's C in
   out/wip/pss-mid4: with `int *const pResult` and `struct SMSEntry *const pSMSEntry` the entry copy and registers
   match; 55 halfwords from the resp stores on: the original stores `resp.entry` through `r12 = r14 + 96` (`mov
