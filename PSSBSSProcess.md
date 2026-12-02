@@ -958,11 +958,10 @@ noted. Halfword and line counts are the size of the difference.
   spills `list`, keeps the word end as an `int` offset (`mov r14,r10; add r12,r10` per reset) and gives `p` r10,
   `q` r11. An `int` end spills the offset instead of `list`; a `char *` end spills `list` but swaps `p`/`q`. `||` vs
   separate null checks, declaration orders and `ret &=` tried.
-- sdap_write (081dedc0, C and sdap.h diff in out/wip/pss-high12): the body matches up to registers; the original keeps
-  two copies of `arg`, one in r9 for the switch cases and one spilled (stored after `slot`) that only the shared
-  `sdap_poll(..., arg->addr)` block reads. Ours coalesces them into one register and spills only `slot`. `m = arg` at
-  the declaration or after the tests, `arg` or `m` in the poll calls and the `type == 4` test tried. Retry: the shared
-  poll as an inline `sdap_start(slot, arg)` (four return/argument shapes) stays at 218-225 of 262.
+- sdap_write (081dedc0, C and sdap.h diff in out/wip/pss-high12): 33 of 262; only ret (r12) and the
+  `&conns[slot].f98` pointer (r11) are swapped. Needed: `m = arg` after `slot`, `m` only in the poll calls (a second
+  pseudo that gets spilled), `struct sdap_msg`'s `list` as `unsigned int` so the `idx = 0` store makes case 2 reload it.
+  Ruled out: declaration orders, `ret = 0` placements, a block-local ret in the `f98 != 0` arm, asm-block search.
 - MtagPlugin_Start (080a6ac4, C in out/wip/pss-mid11, 20 halfwords): the system-table setup. The original loads
   `mov #0,r0` in the entry block (the early `return 4` overwrites it) and stores that register for `err = 0`, where
   ours stores `ret`'s zero; the tail picks the `MtagPlugin_state` value with `bf.s`/`mov #0`/`mov #1`. Statement and

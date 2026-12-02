@@ -179,6 +179,12 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   keeps first is a read through a union (`ev->u.w.f2`, alias set 0); two stores the original issues against their
   source order (a constant load first, then a field store, then the struct store) need distinct alias sets (`long
   f28` against the message's `int type`, btlink_hciEvent).
+- **Parameter kept twice**: the original copies a parameter into a callee-saved register and also spills a second
+  copy (stored late, after other spills) read by one block only. That block reads a local copy (`m = arg;` after the
+  early returns, `m` used only there); without gcse the copy stays a separate pseudo (sdap_write).
+- **Field reloaded after an unrelated store**: when `-fno-strict-aliasing` fixes it, the load's type shares an alias
+  set with the store in the original. An integer field (`unsigned int list`, cast at use) against an `unsigned` store
+  made case 2 of sdap_write reload `m->list`.
 
 ## 5. Sweep small hypotheses instead of guessing one by one
 
