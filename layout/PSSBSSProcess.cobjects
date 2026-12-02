@@ -5536,6 +5536,7 @@
 08210e70 src/PSSBSSProcess/sdpp_parseAttrs.c
 08211248 src/PSSBSSProcess/simap_nop.c
 0821127c src/PSSBSSProcess/simap_event.c
+08211334 src/PSSBSSProcess/simap_create.c
 082113e0 src/PSSBSSProcess/simap_destroy.c
 08211440 src/PSSBSSProcess/simap_handler.c
 08211678 src/PSSBSSProcess/simap_connect.c
@@ -5711,6 +5712,7 @@
 08226b9c src/PSSBSSProcess/btio_devRelease.c
 08226e20 src/PSSBSSProcess/btio_txKick.c
 08226f2c src/PSSBSSProcess/btio_chEvent.c
+082270c0 src/PSSBSSProcess/btio_rxCredit.c
 08227178 src/PSSBSSProcess/btio_devGet.c
 08227220 src/PSSBSSProcess/btio_linkDown.c
 0822744c src/PSSBSSProcess/btio_linkUp.c
