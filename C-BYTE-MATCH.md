@@ -155,6 +155,12 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   hoisted above its test: ce2 skips IF-CASE-1 when the arm sets a hard register (SMALL_REGISTER_CLASSES), so assign
   the argument to `register const char *what __asm__("r6")` in both arms, and `-fno-if-conversion2` stops ce3 from
   hoisting it after reload. Nothing may call between the assignment and the call (BssGap_SDAPEventCB).
+- **Minimum in a narrow register**: a clamp that loads the field raw into the result register (`mov.w @rA,r2`, or
+  `extu.b r1,r6` from a byte), compares a separate `extu.w` of it, overwrites it with a plain `mov rMax,r2` and
+  extends once after the join (`extu.w r2,r9`) is a MIN_EXPR of `unsigned short` type: `max = max < o->f228 ? max :
+  o->f228;`, `n = (unsigned short)(max < o->f242 ? max : o->f242);`. fold makes MIN_EXPR(field, max) and expands it
+  in HImode (target = field, compare, target = max); an `if` or an inline min promotes the value and gives `exts.w`
+  or folds the `extu.w` (obex_serverFill).
 
 ## 5. Sweep small hypotheses instead of guessing one by one
 

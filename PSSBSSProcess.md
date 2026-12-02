@@ -467,17 +467,6 @@ noted. Halfword and line counts are the size of the difference.
   register and its `ok` in r10, ours copies `address` into r4 and reuses r8. The parse call returns a 6-byte struct in
   memory (result pointer in r2) that is never used. `const` qualifiers on the inline's `self`/`address` parameters
   change nothing (92 of 194).
-- obex_serverFill (081e5130): each `min(len, max)` keeps the raw value, compares its `extu.w` and widens again into the
-  count (`extu.w r2,r1; cmp/hi; mov r9,r2; extu.w r2,r9`); u16/u32 temporaries, casts, an inline min and a u8 copy all
-  fold the extensions. Also `o`/`dst`/`max` take r11/r10/r9. Retry: the min is an inline `unsigned short min16(unsigned
-  short a, unsigned short b) { if (a > b) a = b; return a; }` with `int n, t`: 33 halfwords (from 138). Left: `max`/`n`
-  swapped (r9/r8 in the original) and the original tests the raw byte before `extu.b`; `?:` bodies, `short`/`int`
-  parameter types and 32 declaration type/order pairs don't change it. Retry 2: 8 halfwords. The second and third
-  mins assign `max = min16(o->f228, max)` (the result lives in `max`'s r9), `min16(short a, unsigned short b)` with
-  `(unsigned short)a > b` keeps the raw `mov.w` in `a` and compares a separate `extu.w`, and an `__asm__ volatile` use
-  of `max` after `o->f22a = 0` puts `max`/`n` in r9/r8. Left: `a = b` sign-extends (`exts.w r9`, the original `mov
-  r9,rN`), and the first min tests the `extu.b`'d byte where the original tests the raw one; `int`/`unsigned` `a`
-  drops the `extu.w`s altogether and a `char` `t` or `(short)` field casts reorder the arm.
 - sppch_sdpParse (081e88c8): the 0x111e/0x111f retry reproduces the stack copy of the first result, but the original
   keeps `ret = 1` live in r13 and loads the stack copy into r2, so both paths cross-jump at the length compare; ours
   loads it into r0 and merges only after the first store.
