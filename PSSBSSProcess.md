@@ -501,15 +501,6 @@ noted. Halfword and line counts are the size of the difference.
 - bt_hciInitSeq (081ed110): the original zeroes two frame words at entry from two separate `mov #0` registers and
   saves r10 for case 8; ours shares one zero and reuses it for later byte stores. Cases 2-4 share one `mov #0,r5`
   tail, and case 8's `cur` base differs. A separate initialised local and `a = b = 0` did not help.
-- bt_hciCmdSubmit (081f10d8): with a single `ret` exit the original keeps `&hq[1]` in one register and adds 16/24 in
-  each call's delay slot, then reloads the literal after `bt_hciReqConn`; ours CSEs `&hq[3]`/`&hq[4]` into
-  callee-saved registers. It also compares `hciState` (with `extu.b`) against the `ret` register holding 1. The
-  three queues are one array at `d_083d6d74` (`extern struct dl bt_hqs[4]`, `&hqs[0]`/`[2]`/`[3]`), and the hciState
-  read is `@(r0,r10)` off the same register. A `static inline` check helper returning the status
-  (`ret = chk(r); if (ret) return ret;`) makes the second half match completely (literal reloaded, `add #16,r5`);
-  64 of 124 off, only the first half left: the original keeps `ret` in r11 (preset 1, then 22/18, `mov r11,r0` at each
-  exit), and every shape with `ret` live across the later calls (single exit, nested, `do { } while (0)`, helper with
-  `int *ret`) merges the two halves again (97-109 off).
 - bt_scoConnect (081f2428, C in out/wip/pss-bt2, 10 halfwords): the loop reads `s = *ps` once before it (`s->st`,
   `s->custom`) and `__asm__ volatile ("" : : "r" (s));` before the `bt_scoAlloc` call gets the rest of the layout.
   Left: the original loads `*ps` through the callee-saved copy (`@r10`, ours `@r4`) and keeps `s` in r2 with

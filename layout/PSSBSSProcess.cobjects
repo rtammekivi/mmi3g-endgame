@@ -5035,6 +5035,7 @@
 081f1008 src/PSSBSSProcess/bt_lnkReq24.c
 081f1050 src/PSSBSSProcess/bt_setCodService.c
 081f1080 src/PSSBSSProcess/bt_featTest.c
+081f10d8 src/PSSBSSProcess/bt_hciCmdSubmit.c
 081f11d0 src/PSSBSSProcess/bt_hciCmdSubmitFlush.c
 081f11ec src/PSSBSSProcess/bt_hciCmdSubmitPlain.c
 081f1208 src/PSSBSSProcess/bt_lnkHandle.c
