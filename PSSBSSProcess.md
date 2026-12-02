@@ -612,20 +612,24 @@ noted. Halfword and line counts are the size of the difference.
   `rx[0]` test and the terminating store), ours keeps 0x8ee8 in r10 across the read call and the copy in r9. Single
   and pair flips of which accesses use `grc` or `g`, the read and the timers as inline helpers, and the retry
   timer's `t = f28; if (t > 0 && (f28 = t - 1) == 0)` with `cfg.f24 = t` are in that draft.
-- btio_devWrite (08226c54, C in out/wip/pss-high10 with its btio.h diff): 9/230. Needs both branches as inline
+- btio_devWrite (08226c54): 9/230; the draft is lost (out/wip/pss-high10 has no copy), so a retry starts over. Needs both branches as inline
   helpers (the server one's parameter copy is the original's r12), the attr search in a nested inline with an `a =
   rec->attrs` local, and `if (r == 2) return 0; return 1;` for the `subc` tail. Left is the flags test: with
   `d->flags & 1` cse knows the and result is 0 in the client branch and stores it for `sdp.f2e = 0`, which keeps it
   across a call (r8, `mov #1; and`); the original has `and #1,r0; tst` and a fresh `mov #0`. `(d->flags & 1) > 0`
   gives everything but a `cmp/pl`; `== 1`, casts, a `fl` local and a signed-char load don't.
-- btio_sdpEvent (08226a9c, C and btio.h diff in out/wip/pss-high10): 5/128, only `ok` is in r2 where the original
+- btio_sdpEvent (08226a9c, C in out/wip/btio_sdpEvent.c, its `struct btio_sdp` header in btio_sdpEvent.btio.h): 5/128, only `ok` is in r2 where the original
   has r0. The `subc` form comes from an inline `if (bt_chAccept(...) == 2) return 0; return 1;` assigned to `ok`,
   `if (ok != 0) break; return;` gives the branch order and `link` read before `ch` gives their registers. `ok` as
   `int`/`char`/`short`, set before the link store, `r` reused, a ternary and the excl test inside the helper don't
-  move it to r0.
+  move it to r0. Also tried: `ok = bt_chAccept(...)` with if/else 0/1, the helper's result in an `int r` first,
+  `T *const` helper parameters, `ok` set in an if/else, max-cse-path-length 2/3/5. `ok` is global-allocated (it
+  spans the join) and nothing else is live there, so r2 wins unless r1-r4 conflict or a copy prefers r0.
 - bt_poolFree (0822788c): the original keeps two copies of `b` (r8/r9) and a separate code path for the `& 2` pool
   with the list/element registers swapped, so the paths don't merge; ours merges them whatever the shape (decompiled
-  pointer-preset form, nested else, separate `& 2` block).
+  pointer-preset form, nested else, separate `& 2` block). A `bt_poolPut(q, n)` inline (also `T *const`, taking
+  `b`, either argument order) in four if/else/early-return shapes and a pointer-preset with an `& 2` arm stay at 34
+  of 56. The original's copy `mov r4,r9` sits before the `& 4` test (delay slot of the `& 8` branch).
 - bt_l2pktGet (08229894): 20 halfwords. Using one variable for the free-list walk and the `dl_removeHead` result puts
   it in r0 like the original, and a separate `ret` set at each exit gives the final `mov r2,r0` shape. Still
   different: `q`/`ret` take r2/r1 instead of r1/r2, and ours chains the `len`/`hlen` addresses (`add #12` twice) where
@@ -639,6 +643,9 @@ noted. Halfword and line counts are the size of the difference.
   `u16` zero takes r1 and keeps r2 (the `extra` address) free, so reload's move2add derives `flags` from it; ours
   gives the zero r2. Pointer locals for len/hlen/flags in all 72 declaration and store orders (15) and a block-local
   zero (`int`/`unsigned short`/`unsigned`, unpinned or pinned to r1/r2/r3/r7) in all store orders (10) don't fix it.
+  Unpinned, `q`/`ret` is a global-alloc priority tie (`ret` 4 refs over 24 insns beats `q` 4 over 28): one
+  `__asm__ ("" : : "r" (q))` after the loop's `ret = 0` fixes it without a pin (8 off,
+  out/wip/pss-high-r5/bt_l2pktGet_quse.c); `ret = 0` at the declaration gives 17.
 - bt_l2chCfg (0822891c, C in out/wip/btcore, ~116 halfwords): the configuration events (4 request, 5 response, 18
   done, 23 retry). Case 4 and 5 bodies are static helpers (their parameter copies are the original's spilled `c` and
   the `mov r4,r12` copy for bt_l2discReq), the option writes go through `o = c->opt` (alias set 0, so `c->reg` is
@@ -849,7 +856,14 @@ noted. Halfword and line counts are the size of the difference.
   shares the `mov.l @r14` tail. If chains are further off (74 of 90)
 - obapp_srvRemove (08223900, C in out/wip/h3c): with ret = 0 before the init test and `ret = 11`/`ret = 0` ahead of
   the f24 and used tests, all that differs is the delay slot after the `e->h[i] != p` compare: ours fills it with `add
-  #100,r1` on the loaded slot value, the original leaves the branch unfilled and reads f24 through p (r8)
+  #100,r1` on the loaded slot value, the original leaves the branch unfilled and reads f24 through p (r8).
+  Retry: the failure block first (`if (i > 6 || p->f0d != 0 || e->h[i] != p) ret = 18; else { ... }`) gives the
+  original's `bt; bra; mov #18` layout (7 off), and `p != e->h[i]` stops cse from reading f24 through the slot value
+  (1 off, only `cmp/eq r1,r8` for `cmp/eq r8,r1`; the draft). With the slot first, cse's jump equivalence puts `p`
+  into the slot value's class, and `p` only becomes its head when it lives outside the cse block. A `for (;;) {
+  ...; break; }` around `i = p->type` ends cse1's block there (f24 through p) but cse2 still substitutes, and
+  `-fno-rerun-cse-after-loop` or max-cse-path-length 1 break the rest. Casts, `!(... == ...)`, an `owns()`/`busy()`
+  or whole-body inline helper with `T *const` parameters and a `q = e->h[i]` local don't help.
 - btser_event (0820c3c8, C in out/wip/h3c; crdser_event 082123b4 is the same code): the case dispatch matches with
   separate case 51/52 bodies, `ev->link` re-read per access and the shared `uev.code = 3` failure blocks, but in case 7
   the original loads s->dev through an `s + 124` base in r8 that the failure join reuses, and in case 50 it reloads
