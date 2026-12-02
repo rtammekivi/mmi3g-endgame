@@ -155,6 +155,12 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   hoisted above its test: ce2 skips IF-CASE-1 when the arm sets a hard register (SMALL_REGISTER_CLASSES), so assign
   the argument to `register const char *what __asm__("r6")` in both arms, and `-fno-if-conversion2` stops ce3 from
   hoisting it after reload. Nothing may call between the assignment and the call (BssGap_SDAPEventCB).
+- **Parameter copied twice, paths with swapped registers**: two callee-saved copies of one parameter (`mov r4,r8` at
+  the top, `mov r4,r9` in a delay slot) where one path uses the first copy and another path the second, with the list
+  and element registers swapped between the paths, is a local copy (`struct dl *e = &b->dl;`) used only on the path
+  reached by a `goto` to a block placed after the shared tail. Arms that only pick a constant (`q = &list[0];`) and
+  stay in their own blocks behind a `bra`, where ours loads them before the test, need `-fno-if-conversion` (ce1/ce2,
+  not ce3) in the file's flags (bt_poolFree).
 
 ## 5. Sweep small hypotheses instead of guessing one by one
 

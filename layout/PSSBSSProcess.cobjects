@@ -5769,6 +5769,7 @@
 08227504 src/PSSBSSProcess/btio_cbConn.c
 08227690 src/PSSBSSProcess/bt_poolInit.c
 082277bc src/PSSBSSProcess/bt_poolAlloc.c
+0822788c src/PSSBSSProcess/bt_poolFree.c
 08227918 src/PSSBSSProcess/bt_l2psmReg.c
 082279c0 src/PSSBSSProcess/bt_l2chMtu.c
 08227a14 src/PSSBSSProcess/bt_lnkQueue.c
