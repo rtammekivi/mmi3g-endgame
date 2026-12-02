@@ -4824,6 +4824,7 @@
 081e604c src/PSSBSSProcess/obex_poolGet.c
 081e6194 src/PSSBSSProcess/obex_poolPut.c
 081e61b4 src/PSSBSSProcess/obex_connected.c
+081e6208 src/PSSBSSProcess/obex_disconnected.c
 081e62bc src/PSSBSSProcess/obex_attach.c
 081e63b0 src/PSSBSSProcess/obex_sendData.c
 081e63c8 src/PSSBSSProcess/obex_lock.c
