@@ -4820,7 +4820,9 @@
 081e63b0 src/PSSBSSProcess/obex_sendData.c
 081e63c8 src/PSSBSSProcess/obex_lock.c
 081e63e4 src/PSSBSSProcess/obex_unlock.c
+081e6400 src/PSSBSSProcess/obex_clientRegister.c
 081e64d0 src/PSSBSSProcess/obex_clientUnregister.c
+081e651c src/PSSBSSProcess/obex_serverRegister.c
 081e6610 src/PSSBSSProcess/obex_serverUnregister.c
 081e666c src/PSSBSSProcess/obex_serverDesc.c
 081e66b8 src/PSSBSSProcess/obex_serverEvent.c
