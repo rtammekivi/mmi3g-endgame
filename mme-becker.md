@@ -176,17 +176,6 @@ cobjects. "N/M off" counts differing halfwords of the function's M.
   which puts c in r12; left is the `return 0x85` layout. A `do { } while (0)` around the do-loop body after check 3
   and `if (!cancelled) { } else return 0x85;` for check 3 leave it moved; `goto cancelled` from checks 1 and 2 to a
   label in check 3 is 495 off (frame 88 against 92, loop hoists lost).
-- dvdifo_update_dvdv_title (08115f20, 935 halfwords off, ours 1232 against 1168,
-  `src/mme-becker/near/dvdifo_update_dvdv_title.c`, to append to `dvdifo_parental_level.c`, whose `.rodata` its
-  strings follow, -O1): folder lookup, per-stream language lookups, `sql_lock`, then per title and stream the
-  SELECT, UPDATE or INSERT (default title from `unknown_title`/`unknown_chapter`) and the first-file notify.
-  The `sql_arg` stores give one `r14 + offset` base per element (`mov.w off,r0; mov r14,rN; add r0,rN`, the `idx`
-  through `@(r0,r14)`) only through `static __inline__` setters taking `&args[k]`; plain `args[k].f =` lets reload
-  share one base per 64 bytes, and a pointer variable or a `do {} while (0)` macro relates the bases to the array
-  address. Left: the original reads `info->ts.dir` twice for the string setter, which an inline parameter cannot
-  do; `info` is spilled in the original and in r13 in ours; both lock-error logs share their tail from the format
-  push (ours only from the register loads); and `&args[k].value` comes from the hoisted array address plus an
-  offset in the original.
 
 ### mmpl, ms, pathmonitor, sync
 
