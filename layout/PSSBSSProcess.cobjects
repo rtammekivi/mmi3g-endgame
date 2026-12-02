@@ -4545,6 +4545,7 @@
 081d5810 src/PSSBSSProcess/btlink_dump.c
 081d595c src/PSSBSSProcess/btlink_read.c
 081d5a58 src/PSSBSSProcess/btlink_infoRead.c
+081d5a80 src/PSSBSSProcess/btlink_infoOpen.c
 081d5b08 src/PSSBSSProcess/btlink_infoClose.c
 081d5b58 src/PSSBSSProcess/bt_os_getHandle.c
 081d5b94 src/PSSBSSProcess/bt_os_deinit.c

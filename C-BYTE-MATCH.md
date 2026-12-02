@@ -155,6 +155,12 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   hoisted above its test: ce2 skips IF-CASE-1 when the arm sets a hard register (SMALL_REGISTER_CLASSES), so assign
   the argument to `register const char *what __asm__("r6")` in both arms, and `-fno-if-conversion2` stops ce3 from
   hoisting it after reload. Nothing may call between the assignment and the call (BssGap_SDAPEventCB).
+- **Parameter copied before its test**: a copy of a parameter into a caller-saved register in the delay slot of the
+  branch testing it (`tst r8,r8; bt.s; mov r8,r7`), used only on one arm, is an inline helper with a `T *const`
+  parameter taking a non-const caller variable: the inliner copies it once at the call, before the helper's test.
+  A `T *const` parameter whose argument is itself `const` (a `const` local or another helper's `const` parameter) gets
+  no copy at all, so nested helpers pass `const` pointers through and only the outermost copies
+  (`btlink_finish(dev, cb)` with `struct btlink_dev *const dev = ...;` in the caller, btlink_infoOpen).
 
 ## 5. Sweep small hypotheses instead of guessing one by one
 
