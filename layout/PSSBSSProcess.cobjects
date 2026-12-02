@@ -5495,7 +5495,9 @@
 0820c1ec src/PSSBSSProcess/btser_listen.c
 0820c2cc src/PSSBSSProcess/btser_destroy.c
 0820c370 src/PSSBSSProcess/btser_release.c
+0820c3c8 src/PSSBSSProcess/btser_event.c
 0820c530 src/PSSBSSProcess/btser_connect.c
+0820c600 src/PSSBSSProcess/btser_portEvent.c
 0820c7d8 src/PSSBSSProcess/btcli_find.c
 0820c810 src/PSSBSSProcess/btcli_notify.c
 0820c83c src/PSSBSSProcess/btcli_event.c
@@ -5602,6 +5604,7 @@
 082122d8 src/PSSBSSProcess/crdser_destroy.c
 08212524 src/PSSBSSProcess/crdser_connect.c
 082125f4 src/PSSBSSProcess/crdser_release.c
+0821264c src/PSSBSSProcess/crdser_portEvent.c
 0821281c src/PSSBSSProcess/bt_utf8ToUtf16.c
 082128f8 src/PSSBSSProcess/bt_utf16ToUtf8.c
 082129f8 src/PSSBSSProcess/bt_utf8ToUtf16Buf.c

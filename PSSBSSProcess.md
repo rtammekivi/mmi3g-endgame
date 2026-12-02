@@ -830,11 +830,6 @@ noted. Halfword and line counts are the size of the difference.
   all 9 kick calls like the original, jump2 leaves 5; `-gcc=nto2.95` and -fno-function-cse merge them too, and the
   insns compared (`mov r10,r4`, the address load, the call) are the same in every tail, so a different argument
   expression would show in the output.
-- btser_event (0820c3c8, C in out/wip/h3c; crdser_event 082123b4 is the same code): the case dispatch matches with
-  separate case 51/52 bodies, `ev->link` re-read per access and the shared `uev.code = 3` failure blocks, but in case 7
-  the original loads s->dev through an `s + 124` base in r8 that the failure join reuses, and in case 50 it reloads
-  ev->link after every store to the SDP record; ours keeps the link pointer and loads dev through a temporary (129 of
-  180 halfwords differ)
 - pstore_save_state (08239a80, io-char, C in out/wip/h3c): 24 of 160 halfwords, a register permutation only (the
   original has dev r10, the `dev + 0x1fc` base r9, n r8; ours dev r9, base r8, n r10). Getting there took nested
   `if ((ps = ...) != NULL && ...) { ... }` tests (an `||` early return puts a label in the way, so CSE cannot share
