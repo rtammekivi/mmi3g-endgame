@@ -435,16 +435,6 @@ noted. Halfword and line counts are the size of the difference.
   slot before reloading the limit (`e+40`), leaves the `bt` slot empty and zeroes `buf[0]` through r0; ours loads the
   limit first and puts the store in a `bt.s` slot. Declaration orders, loop forms, volatile and type variants don't
   change it.
-- audiopp_cvc_callback (081d4d58, 153 halfwords) on its byte-accumulate loop: the original strength-reduces the shift to
-  a register stepping by -8 after a `bytes != 0` guard and counts with `dt`; no source form tried reproduces both. The
-  file-flag sweep (cse path length 1-30, `-fno-cse-*`, `-fno-crossjumping`, `-fno-if-conversion2`) doesn't help. Retry
-  2: `n = p->bytes; for (i = 0; i < n; i++) value |= data[p->offsets[i]] << ((p->bytes - i - 1) * 8);`
-  (out/wip/audiopp_cvc_callback-n.c) gives the preheader shift, the -8 step and the `dt` count: 146. Left at the loop
-  entry: ours tests `cmp/hs` against `value`'s zero register, the original `tst` on `bytes` with the zero set in the
-  delay slot; `value` initialised later, `!=` loops, an explicit guard, do/while and `int`/`unsigned` counters don't
-  change it. Retry 3: `int i = 0` declarations,
-  `T *const`/const parameters, `while` forms and the flags `-fno-rerun-cse-after-loop`, `-fno-strength-reduce`,
-  `-fno-branch-count-reg`, `-fno-delete-null-pointer-checks` leave 146.
 - btlink_hciEvent (081d5074, C in out/wip/btlink_hciEvent.c): all cases line up except case 1, where the original
   rematerialises the zero for the switch default (`mov #0,r1`) and ours keeps one zero register, a 2-byte shift that
   runs through the rest. A `status` local, `msg.type = 0` in the then-arm, the reason switch as if/else or `?:`, and an
@@ -837,7 +827,14 @@ noted. Halfword and line counts are the size of the difference.
   `else`, `if (s0 + 2 >= s2) more = 0; else more = 1;` (subc), `reading != 0 && first == 1`, `fbus_handleAppTx` (int) and
   `__asm__ volatile ("" : : "r" (len))` after the rx block: 17 (out/wip/fbus_handleBtRx.c). Left: inst r10 not r11 (global
   ranks inst at about 3x the calloc address cse register; `__builtin_expect` on every test, `T *const` parameters,
-  helper shapes and the flag sweep don't move it) and the rx block's data store after the len load.
+  helper shapes and the flag sweep don't move it) and the rx block's data store after the len load. Retry 4: `len`
+  read through a one-member union (`union { int v; } len;` in the rx struct, alias set 0) keeps the len load behind
+  the spilled `data` store: 15, only inst r10/calloc address r11 left. Global ranks inst (11 refs over 126 insns:
+  2619) above the calloc address (3 refs, live length 11 doubled by its REG_EQUIV: 1363), with len (1320) and fail
+  (1282) just below; the original needs 1363 > inst > 1320. About 120 empty `__asm__ volatile` (inst's length past
+  242) give the original registers, so nothing else differs. Splitting inst through inline helpers leaves a copy (no
+  pseudo-pseudo coalescing in global), an `r11` clobber after the last use moves `rd` instead, and init/asm/tail
+  shapes of len, data, more and first (96-variant sweep) leave 15.
 - Unidb_GetTable (080b4738, C in out/wip/pssl3/Unidb_GetTable.c, 4 halfwords): the original fills the last `bf.s` with
   the `sql` argument move; ours puts `add #-8,r15` first and leaves the slot empty. Parameter types, an `rc` temporary
   and cast arguments don't change it. `sql` pinned to r5 (before the tests or at the call) and a `"+r"` on it tried
