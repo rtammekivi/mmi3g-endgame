@@ -631,13 +631,17 @@ noted. Halfword and line counts are the size of the difference.
   zero (`int`/`unsigned short`/`unsigned`, unpinned or pinned to r1/r2/r3/r7) in all store orders (10) don't fix it.
   Unpinned, `q`/`ret` is a global-alloc priority tie (`ret` 4 refs over 24 insns beats `q` 4 over 28): one
   `__asm__ ("" : : "r" (q))` after the loop's `ret = 0` fixes it without a pin (8 off,
-  out/wip/pss-high-r5/bt_l2pktGet_quse.c); `ret = 0` at the declaration gives 17.
-- bt_l2chCfg (0822891c, C in out/wip/btcore, ~116 halfwords): the configuration events (4 request, 5 response, 18
-  done, 23 retry). Case 4 and 5 bodies are static helpers (their parameter copies are the original's spilled `c` and
-  the `mov r4,r12` copy for bt_l2discReq), the option writes go through `o = c->opt` (alias set 0, so `c->reg` is
-  reloaded). Left: case 4's `bt_glob` base and `&sigLen` take r12/r8 where the original has r8/r9 (n/p order and
-  types don't move them), case 5's `a & 1` constant is in r0 in the original (ours r1, which move2add turns into
-  0x80), case 18 computes `f & 0x30` into r0 where the original uses r2.
+  out/wip/pss-high-r5/bt_l2pktGet_quse.c); `ret = 0` at the declaration gives 17. On top of the `q` use, pointer
+  locals for any subset of len/hlen/flags/extra in every address and store order, `extra` first or last, with a
+  literal or a `z` zero (1560 variants) stay at 8 or worse.
+- bt_l2chCfg (0822891c, C in out/wip/btcore, 70 of 340 halfwords): the configuration events (4 request, 5 response,
+  18 done, 23 retry). Case 4 and 5 bodies are static helpers (their parameter copies are the original's spilled `c`
+  and the `mov r4,r12` copy for bt_l2discReq), the option writes go through `o = c->opt` (alias set 0, so `c->reg` is
+  reloaded). `p = bt_glob.sigPkt + 8` before `n = bt_glob.sigLen - 4` gives case 4's r8/r9 registers, and case 18
+  inline in the switch with `c->flags |= 2` gives its `f & 0x30` in r2. Left: a `ret`/`o` register tie, case 5's
+  `a & 1` constant in r0 (ours r1, which move2add turns into 0x80) and the `mov r12,r4` schedule, and the
+  bt_l2sigSent tail, which ours crossjumps with case 23. Callee return types (void/int for sigSent, confRspSend,
+  confReqSend, chDeliver) and three case 23 if/else shapes (48 variants) don't separate the tails.
 - bt_scoConnRequest (081f17a0, C in out/wip/btcore, 75 aligned lines): the link search keeps `l` in r2 where the
   original computes it in r0 and reloads it from the frame for bt_os_memeq, which shifts the loop exit and the
   `fail`/`l + 64` registers (r9/r8, original r8/r9); the abort block stores `tmrCb` through the `bt_glob` register
@@ -650,13 +654,16 @@ noted. Halfword and line counts are the size of the difference.
   `shar`/`shar`/`extu.w` in the original, ours combines the shift and zero-extend into `shld 14`/`shlr16` (u16/short/int
   `cnt`, an `int` temporary, casts, `& 0xffff` and `--num` don't stop it); `f` reloads take r1/r2 where the original
   has r0/r2 (declaration orders don't move them).
-- bt_l2chEvent (08228bd8, C in out/wip/btcore, 64 aligned lines): the L2CAP channel state machine, `switch (ev)` with
-  cases 16/17, 21, 1, 6, 22 in that order and `switch (c->st)` as default. The wait-for-connect-response state is a
-  static inline (the original's `c` copy in r8) with one `bt_l2chClose(c, reason)` for its failures (`short reason`),
-  and the closing state tests `((c->flags >> 13) ^ 1) & 1` (the original's `xor #1`). Left: sibcall tails crossjump
-  differently (the original keeps separate epilogues for `bt_l2confReqSend` and `bt_l2chCfg` and a `mov r9,r4` close
-  tail), the error reason is `exts.w` where the original has `extu.w`, and `ev.n ? ev.n : 1` goes through r1. Callee
-  return types (void/int/char), if/else forms of the reason and `ev.n` paths don't fix them.
+- bt_l2chEvent (08228bd8, C in out/wip/btcore, 196 of 490 halfwords, 53 aligned lines): the L2CAP channel state
+  machine, `switch (ev)` with cases 16/17, 21, 1, 6, 22 in that order and `switch (c->st)` as default. The
+  wait-for-connect-response state is a static inline (the original's `c` copy in r8) with one `bt_l2chClose(c,
+  reason)` for its failures (`short reason`), and the closing state tests `((c->flags >> 13) ^ 1) & 1` (the original's
+  `xor #1`). The three outer closes share one `close: bt_l2chClose(c, why)` reached by `goto` (the original's `mov
+  r9,r4` close tail), `c->lnk` goes through a block local, and `n = ev.n; if (n == 0) n = 1;` for case 6. Left: sibcall
+  tails crossjump differently (the original keeps separate epilogues for `bt_l2confReqSend` and `bt_l2chCfg`), case
+  6's `n == 0` path (the original branches to the shared `mov #1,r5`), and the le16 error reason is `exts.w` where the
+  original has `extu.w r0,r0` then `extu.w r0,r5` (unsigned/int/char `reason` and `(unsigned short)` casts move it to
+  r5 or don't change it). Callee return types (void/int/char), if/else and `?:` forms of `ev.n` don't fix them.
 - sModem_Start_SysCallCB (08165154, C in out/wip): the original keeps `call` in r5 until GCFStruct_CreateRespHeader;
   ours moves it to r4 in the prologue. A `p = m` copy, `void *call`, declaration permutations, `char open`, a nested
   `if` and a static IsOpen helper don't fix it.
@@ -847,7 +854,8 @@ noted. Halfword and line counts are the size of the difference.
   into the slot value's class, and `p` only becomes its head when it lives outside the cse block. A `for (;;) {
   ...; break; }` around `i = p->type` ends cse1's block there (f24 through p) but cse2 still substitutes, and
   `-fno-rerun-cse-after-loop` or max-cse-path-length 1 break the rest. Casts, `!(... == ...)`, an `owns()`/`busy()`
-  or whole-body inline helper with `T *const` parameters and a `q = e->h[i]` local don't help.
+  or whole-body inline helper with `T *const` parameters and a `q = e->h[i]` local don't help, nor do `__asm__` uses of
+  `p` or the slot value around the compare and the failure tests joined into one condition in either order.
 - btser_event (0820c3c8, C in out/wip/h3c; crdser_event 082123b4 is the same code): the case dispatch matches with
   separate case 51/52 bodies, `ev->link` re-read per access and the shared `uev.code = 3` failure blocks, but in case 7
   the original loads s->dev through an `s + 124` base in r8 that the failure join reuses, and in case 50 it reloads
