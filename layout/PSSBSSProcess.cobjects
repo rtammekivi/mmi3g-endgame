@@ -4965,6 +4965,7 @@
 081eac08 src/PSSBSSProcess/bt_coreRxQueue.c
 081eb864 src/PSSBSSProcess/bt_connFind.c
 081eb8c4 src/PSSBSSProcess/bt_connNewHandle.c
+081eb924 src/PSSBSSProcess/bt_connAdd.c
 081eba18 src/PSSBSSProcess/bt_connRemove.c
 081ebafc src/PSSBSSProcess/bt_coreRegsInit.c
 081ebb14 src/PSSBSSProcess/bt_timerHwInit.c
@@ -5048,6 +5049,7 @@
 081ef708 src/PSSBSSProcess/bt_ldevNext.c
 081ef764 src/PSSBSSProcess/bt_ldevFind.c
 081ef7b0 src/PSSBSSProcess/bt_ldevRemove.c
+081ef818 src/PSSBSSProcess/bt_ldevAdd.c
 081ef978 src/PSSBSSProcess/bt_ldevBest.c
 081efb00 src/PSSBSSProcess/bt_ldevQuery.c
 081efb94 src/PSSBSSProcess/bt_ldevClearFlags.c
@@ -5119,6 +5121,7 @@
 081f2194 src/PSSBSSProcess/bt_hciScoDiscStep.c
 081f2254 src/PSSBSSProcess/bt_scoLnkDown.c
 081f233c src/PSSBSSProcess/bt_scoDataEvent.c
+081f2568 src/PSSBSSProcess/bt_scoAdd.c
 081f26dc src/PSSBSSProcess/bt_scoDisconnect.c
 081f278c src/PSSBSSProcess/bt_scoSetPktType.c
 081f27ec src/PSSBSSProcess/bt_lnkSetReg.c
