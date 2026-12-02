@@ -34,6 +34,7 @@ sdk_obj crtn - "${pic[@]}" "${variant[@]}" --defsym SHARED=1
 sdk_obj crtbegin abs "${pic[@]}" "${variant[@]}" --defsym SHARED=1
 sdk_obj crtend abs "${pic[@]}" "${variant[@]}" --defsym SHARED=1
 
+[ ! -f "$root/layout/mmelauncher.park" ] || python3 -I "$root/tools/parkgen.py" "$original" "$root/layout/mmelauncher.park" fw
 : > members.txt
 : > cobjects.txt
 : > extern.txt
@@ -71,6 +72,7 @@ while read -r addr src rest; do
     esac
     "$cc/xgcc" -B"$cc/" -m4 -ml -fno-leading-underscore "${qnxdefs[@]}" -I"$(dirname "$path")" "${cflags[@]}" \
         -S -o "c/$name.s" "$path"
+    [ ! -d fw/park ] || python3 -I "$root/tools/splicefn.py" "c/$name.s" fw/park
     "${as[@]}" --isa=sh2a-or-sh4 "${asflags[@]}" -o "c/$name.o" "c/$name.s"
     sh4-unknown-linux-gnu-objcopy -R .comment -R .ident "c/$name.o"
     echo "$name c/$name.o $addr$sections" >> cplace.txt

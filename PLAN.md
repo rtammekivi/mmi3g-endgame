@@ -62,9 +62,9 @@ plus the parked wrappers in `layout/libhybrid.park`. GCC 3.4.4 `-O -fno-delayed-
 
 ## mmelauncher
 
-Harman's MME launcher and database checker (`usr/bin/mmelauncher`), 28 functions behind the asm-first link (ld 2.16.1,
-`hashorder split`). QNX libc's static `popen.c` (built from `$OPENQNX`) is linked behind `libc.so.2` (`object @LIBS`). The Harman
-code is C++ (Dinkumware `libecpp-ne`), GCC 3.4.4 `-Os -ffunction-sections`.
+Harman's MME launcher and database checker (`usr/bin/mmelauncher`): asm-first link (ld 2.16.1, `hashorder split`)
+with the main and config units in C++ (GCC 3.4.4) and QNX libc's static `popen.c` from `$OPENQNX`. Open: the parked
+functions in `mmelauncher.md`, `supervise` first.
 
 ## Parked functions in otherwise finished binaries
 

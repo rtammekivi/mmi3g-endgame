@@ -1,9 +1,42 @@
-/* cflags: -Os -ffunction-sections -fno-exceptions -fno-builtin -fno-strict-aliasing -fno-crossjumping */
+/* cflags: -fno-zero-initialized-in-bss -Os -ffunction-sections -fno-exceptions -fno-builtin -fno-strict-aliasing -fno-crossjumping -fno-rerun-cse-after-loop -finline-limit=30 */
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 #include <errno.h>
 #include "config.h"
+
+const int K_MME_EXE = CFG_MME_EXE;
+const int K_MME_HDD_PARAMS = CFG_MME_HDD_PARAMS;
+const int K_MME_NOHDD_PARAMS = CFG_MME_NOHDD_PARAMS;
+const int K_QDB_EXE = CFG_QDB_EXE;
+const int K_QDB_HDD_PARAMS = CFG_QDB_HDD_PARAMS;
+const int K_QDB_NOHDD_PARAMS = CFG_QDB_NOHDD_PARAMS;
+const int K_QDBC_EXE = CFG_QDBC_EXE;
+const int K_SCRIPT_PATH = CFG_SCRIPT_PATH;
+const int K_HDDMGR_DEVICE = CFG_HDDMGR_DEVICE;
+const int K_MME_DB = CFG_MME_DB;
+const int K_MME_DB1 = CFG_MME_DB1;
+const int K_MME_DB2 = CFG_MME_DB2;
+const int K_MME_MEDIA_LINK = CFG_MME_MEDIA_LINK;
+const int K_MME_MEDIA_REAL = CFG_MME_MEDIA_REAL;
+const int K_CHECK_DB_INTEGRITY = CFG_CHECK_DB_INTEGRITY;
+const int K_CHECK_CUSTOM_VERSION = CFG_CHECK_CUSTOM_VERSION;
+const int K_CHECK_HDD_AVAILABILITY = CFG_CHECK_HDD_AVAILABILITY;
+const int K_ON_DB_VERSION_MISMATCH = CFG_ON_DB_VERSION_MISMATCH;
+const int K_DB_RECOVERY_METHOD = CFG_DB_RECOVERY_METHOD;
+const int K_DB_CUSTOM_VERSION = CFG_DB_CUSTOM_VERSION;
+const int K_HDD_TIMEOUT = CFG_HDD_TIMEOUT;
+const int K_DINIT_MEDSTORE_EXE = CFG_DINIT_MEDSTORE_EXE;
+const int K_DINIT_MEDSTORE_PARAMS = CFG_DINIT_MEDSTORE_PARAMS;
+const int K_REMOUNT_HDD = CFG_REMOUNT_HDD;
+const int K_QDB_START_BY_SRVSTARTER = CFG_QDB_START_BY_SRVSTARTER;
+const int K_QDB_DB_ON_HDD = CFG_QDB_DB_ON_HDD;
+const int K_DINIT_DB1_EXE = CFG_DINIT_DB1_EXE;
+const int K_DINIT_DB1_PARAMS = CFG_DINIT_DB1_PARAMS;
+const int K_DINIT_DB2_EXE = CFG_DINIT_DB2_EXE;
+const int K_DINIT_DB2_PARAMS = CFG_DINIT_DB2_PARAMS;
+const int K_MME_MEDIA_DEV = CFG_MME_MEDIA_DEV;
+const char *const state_names[] = { state_idle, state_busy, state_done };
 
 void cfg_init(cfg_entry **cfg)
 {

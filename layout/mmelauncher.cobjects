@@ -1,2 +1,3 @@
 08044ac0 $OPENQNX/trunk/lib/c/1a/popen.c .rodata=080465bc .data=080476e4 .bss=08047ed8 -gcc=2.95 -O2 -fno-delayed-branch -msmallpools
-08044358 src/mmelauncher/config.cc .rodata=080461d4
+0804165c src/mmelauncher/main.cc .rodata=08044e8c .data=080476c8 .bss=08047860
+08044358 src/mmelauncher/config.cc .rodata=0804614c
