@@ -547,9 +547,12 @@ noted. Halfword and line counts are the size of the difference.
   `credits = 0` store far below, holds `&c->f51`/`&c->f52` in r11/r12 and indexes the DLC flags as `@(r0 = 0xf0b8,
   &bt_glob + (m * 118 + j) * 16)`; a zero-initialised local and a single flags load did not reproduce that plan.
   `-fno-optimize-sibling-calls` gives 188 of 195; the other flag sets do nothing.
-- sdp_deCheck (081fa3d0): 48 lines. The nil/bool, UUID and text/URL cases share one `bf.s; mov #0,r0; bra; mov #1,r0`
-  tail, the UUID test is a `movt`/`negc`/`and` flag, `p` sits in r9 and `len` in r8. Direct returns, `?:` returns, a
-  `ret` variable with if/else and `!`/`<=` forms each fixed some cases but broke others.
+- sdp_deCheck (081fa3d0, C in out/wip/sdp_deCheck.c, 32 of 152 halfwords): `p += hl` in the container loop puts `p`
+  in r9; `if (c) goto yes; goto no;` with shared `yes`/`no` returns keeps the nil/UUID/text tests branchy (plain
+  `return 1/0` pairs become `movt`/`subc` store-flags; the original has none). Left: the original returns straight
+  into the epilogue with `r0` in delay slots (`bt.s; mov #0,r0; bra; mov #1,r0`) and gives the loop's `return 0`
+  its own `mov #0,r0; bra; add #4,r14` block; ours routes through the label blocks. Return types char/short, label
+  orders, `goto` for each of the loop and length exits, a `ret` variable and `-fno-if-conversion` don't fix it.
 - sdp_reqValid (081fa680): first draft at 212 lines. `p`/`len` sit in r10/r11 (ours swaps them), the failure exits
   share one `bra; mov #0,r0` block, and the original stores the attribute byte count into the same stack slot as the
   data-element header length.
@@ -649,7 +652,8 @@ noted. Halfword and line counts are the size of the difference.
   and the `recs` list as `(&bt_glob.sdp.recs)->next` match the rest. Left: the continuation count `(num - 1) / 4` keeps
   `shar`/`shar`/`extu.w` in the original, ours combines the shift and zero-extend into `shld 14`/`shlr16` (u16/short/int
   `cnt`, an `int` temporary, casts, `& 0xffff` and `--num` don't stop it); `f` reloads take r1/r2 where the original
-  has r0/r2 (declaration orders don't move them).
+  has r0/r2 (declaration orders don't move them). Also ruled out: an `int k` for `(num - 1) / 4`, `int num`, asm uses
+  of `cnt`, `(short)` casts and the cse flags (`--param max-cse-path-length` 3+ is the same 24, lower is worse).
 - bt_l2chEvent (08228bd8, C in out/wip/btcore, 64 aligned lines): the L2CAP channel state machine, `switch (ev)` with
   cases 16/17, 21, 1, 6, 22 in that order and `switch (c->st)` as default. The wait-for-connect-response state is a
   static inline (the original's `c` copy in r8) with one `bt_l2chClose(c, reason)` for its failures (`short reason`),
@@ -889,7 +893,9 @@ noted. Halfword and line counts are the size of the difference.
 - sdps_l2Event (081f9f14, C in out/wip/h3d, needs out/wip/h3d/sdps_btstack.diff): the switch logic matches; the
   original gives case 1's bt_l2Respond sibcall its own epilogue and shares only the rxPdu/SendErr tail, while ours
   crossjumps Respond into the shared tail. An int return with `return bt_l2Respond(...)` gets 45 of 152 but leaves
-  the other cases' calls as jsr. return/break, int/char and `else if` forms tried.
+  the other cases' calls as jsr. return/break, int/char and `else if` forms tried; all 24 case orders (96 best) and an
+  `int` return type on bt_l2Respond (its sibcall stays a plain `call` with the same USE list) don't separate it. btstack.h
+  now has `sdpF068` at 0xf068; only `padc` -> `unsigned char nconn` in `bt_sdpDb` is still needed.
 - sVCard_OppObject_ClearAll (0804d084, C in out/wip/pss2; StarRec_LL_getLast/removeLast are the 080488dc/08047d98
   PLT stubs): 38 of 100 halfwords; the original keeps the MutexWait result (0) in r9, stores it as the `obj = 0` of a
   failed getLast and reloads r9 with 0 at the loop end, and recomputes `vc + 0xfc` (list, mutex at +0x20) per
