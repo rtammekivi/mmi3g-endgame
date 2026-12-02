@@ -520,11 +520,6 @@ noted. Halfword and line counts are the size of the difference.
   original r13: `l` r11, `ps` r12, the zero `(other == 1) & same` r8 that `parm.retrans = 0` reuses), `same`/`other`
   one register off, and the `scoVoice` read: the original is `mov.w 0x1c0,r0; mov.l bt_glob,r1; @(r0,r1)`, ours a
   `bt_glob+0x1c0` literal (a laundered `g` base made the first divergence worse).
-- bt_secModeSet (081f3744, C in out/wip/pss-bt2, 4 halfwords): registers match with `op->busy` stored before
-  `op->arg` (as in its twin bt_secOpQueue5), `__asm__ ("" : "+r" (mode))` after `op->busy = 14` and a block-local
-  `register gg __asm__("r2")` for the `f20d8` store; only the `bt_hciTmrA`/`bt_glob` literal loads still come before
-  the `cmp/eq #4` where the original puts them after it. Statement orders, barriers (`asm volatile`, memory
-  clobber) at every position, a laundered `g` and the `-fno-cse-*` flags leave it at 4 or worse.
 - bt_chConnectReq (081f3ca8, C in out/wip/pss-bt2): one spot; the `mtu <= 22` failure returns 18 through its own
   `add #4,r14; bra` into the epilogue after the `bt_chConnect` tail call, where ours shares the other `return 18`
   exit (the layout is a different block order, not a reordering of the tests). Folding the two MTU tests, nesting the

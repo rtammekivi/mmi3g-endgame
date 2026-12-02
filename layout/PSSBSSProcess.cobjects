@@ -5090,6 +5090,7 @@
 081f35e0 src/PSSBSSProcess/bt_hciAuthReqStep.c
 081f3680 src/PSSBSSProcess/bt_hciSecDoneStep.c
 081f3710 src/PSSBSSProcess/bt_lnkReqTimeout.c
+081f3744 src/PSSBSSProcess/bt_secModeSet.c
 081f37c8 src/PSSBSSProcess/bt_secOpQueue5.c
 081f3830 src/PSSBSSProcess/bt_hciPinCmdDone.c
 081f389c src/PSSBSSProcess/bt_chOpen.c
