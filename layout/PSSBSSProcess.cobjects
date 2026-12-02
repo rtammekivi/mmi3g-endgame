@@ -4562,6 +4562,7 @@
 081d7830 src/PSSBSSProcess/bt_shutdown.c
 081d78ac src/PSSBSSProcess/bt_diagStop.c
 081d78e0 src/PSSBSSProcess/bt_resetAll.c
+081d7948 src/PSSBSSProcess/BDM_EnableService.c
 081d7bc4 src/PSSBSSProcess/bt_getServices.c
 081d7c10 src/PSSBSSProcess/a2dp_open.c
 081d7c7c src/PSSBSSProcess/a2dp_close.c
