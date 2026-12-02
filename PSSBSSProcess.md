@@ -867,17 +867,6 @@ noted. Halfword and line counts are the size of the difference.
   all 9 kick calls like the original, jump2 leaves 5; `-gcc=nto2.95` and -fno-function-cse merge them too, and the
   insns compared (`mov r10,r4`, the address load, the call) are the same in every tail, so a different argument
   expression would show in the output.
-- obapp_srvRemove (08223900, C in out/wip/h3c): with ret = 0 before the init test and `ret = 11`/`ret = 0` ahead of
-  the f24 and used tests, all that differs is the delay slot after the `e->h[i] != p` compare: ours fills it with `add
-  #100,r1` on the loaded slot value, the original leaves the branch unfilled and reads f24 through p (r8).
-  Retry: the failure block first (`if (i > 6 || p->f0d != 0 || e->h[i] != p) ret = 18; else { ... }`) gives the
-  original's `bt; bra; mov #18` layout (7 off), and `p != e->h[i]` stops cse from reading f24 through the slot value
-  (1 off, only `cmp/eq r1,r8` for `cmp/eq r8,r1`; the draft). With the slot first, cse's jump equivalence puts `p`
-  into the slot value's class, and `p` only becomes its head when it lives outside the cse block. A `for (;;) {
-  ...; break; }` around `i = p->type` ends cse1's block there (f24 through p) but cse2 still substitutes, and
-  `-fno-rerun-cse-after-loop` or max-cse-path-length 1 break the rest. Casts, `!(... == ...)`, an `owns()`/`busy()`
-  or whole-body inline helper with `T *const` parameters and a `q = e->h[i]` local don't help, nor do `__asm__` uses of
-  `p` or the slot value around the compare and the failure tests joined into one condition in either order.
 - btser_event (0820c3c8, C in out/wip/h3c; crdser_event 082123b4 is the same code): the case dispatch matches with
   separate case 51/52 bodies, `ev->link` re-read per access and the shared `uev.code = 3` failure blocks, but in case 7
   the original loads s->dev through an `s + 124` base in r8 that the failure join reuses, and in case 50 it reloads
@@ -1113,13 +1102,6 @@ noted. Halfword and line counts are the size of the difference.
   r12). Declaration orders and case 4 as `ret = -1; if (... == 0) ret = len` or an else-if chain tried. Retry: the
   remaining blocks are crossjump/layout: the original's call arms branch to one shared `bt`-and-store-`-1` block with
   the `tst r0`/`cmp/eq #1` in the delay slot. Not reworked further.
-- btvnd_cmdDone1 (08212de4, C in out/wip/btprof): `(ev ^ 1) == 0` in the second `ev == 1` test makes the
-  `++btvnd_retry < 2` compare load `#1` (60 register-exact ops left). The function is still 14 halfwords short:
-  ours crossjumps the `btvnd_setBaud(115)` sibcall epilogue into the `bt_coreOpDone(...)` one where the original
-  keeps three separate `jmp @r1` epilogues. An `int` function with `return btvnd_setBaud(115);` keeps that epilogue
-  apart but stops the void `bt_coreQueue` tails being sibcalls; `return` on those too (and an `int` coreOpDone)
-  merges again; a `char` coreOpDone or function return adds extensions. Return-type and parameter variants of the
-  two callee prototypes, ternary, if/else and early-return forms of both tails tried; -fno-crossjumping is 300 off.
 - obsrv_event (0820f0f4, the OBEX server event handler, C in out/wip/btprof, 864 of 852 halfwords, ~270
   register-exact ops off): the outer switch on `ev->type`, its case order (2, 4, 9, 10, 11, 12, 14, 3, 5) and the
   inner switches match. `p` is a local because `obsrv_destroy(&p)` takes its address. Uses its own `struct obsrv_e`
