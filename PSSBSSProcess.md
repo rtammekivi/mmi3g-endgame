@@ -600,10 +600,6 @@ noted. Halfword and line counts are the size of the difference.
 - bt_bufPeek (08212b58, with bt_bufSkip in one object): the original evaluates the nested minimum twice (compare
   against `(unsigned short)(end - rd)`, store the unextended difference) and stores `*p` after loading `end`; every
   `MIN` macro form folds to one MIN_EXPR. bt_bufSkip only schedules the `end` load early.
-- btvnd_cmdDone (08212c00): after `ev == 1` the original rematerialises the constant 1 for the state store and the
-  callback's first argument; ours keeps `ev` in r9 across the calls whichever of the constant, `ev`, a switch or other
-  state types is written. `if ((ev ^ 1) == 0 && ...)` stops `ev` being kept (8 halfwords left); the original then
-  has the constant 1 in r4 before the status test and stores it from there, ours loads r2 per arm.
 - obapp_unregister/obapp_respond/obapp_setTarget (0822346c, 08223570, 08223610): the original keeps testing the handle
   register after `e->h[idx] == h` where ours substitutes the loaded table entry, and orders the `active` test the
   other way; out/wip/obapp_srv.c.
@@ -649,6 +645,42 @@ noted. Halfword and line counts are the size of the difference.
   `u16` zero takes r1 and keeps r2 (the `extra` address) free, so reload's move2add derives `flags` from it; ours
   gives the zero r2. Pointer locals for len/hlen/flags in all 72 declaration and store orders (15) and a block-local
   zero (`int`/`unsigned short`/`unsigned`, unpinned or pinned to r1/r2/r3/r7) in all store orders (10) don't fix it.
+- bt_l2sigReq (08229150, C in out/wip/btcore, 6 halfwords): the L2CAP request handler (switch on the code, a
+  25-byte response buffer, the send tail backwards into `pkt->sig`). The echo case's zero is `len` reused (`len =
+  0`, the original's `mov #0,r12` is the parameter's register), each `n = K` sits right after `rsp[1] = id` (so `n`
+  shares `id`'s register), `rsp[2] = 2` before `n = 6` in the default case and the `pkt->extra != 0` test give the
+  crossjumped tails. Left: `len` takes r9 where the original has r12, so the original's `len` conflicts with an r9
+  pseudo (the info case's `p + 4`, case 2's `c` or the tail's buffer pointer). All declaration orders, `int len`, a
+  `void *` `p` or `l`, a `sl = len` copy, `len` pinned to r12 (73) and `len` used for `n` everywhere (88) don't fix it.
+- bt_l2chCfg (0822891c, C in out/wip/btcore, ~116 halfwords): the configuration events (4 request, 5 response, 18
+  done, 23 retry). Case 4 and 5 bodies are static helpers (their parameter copies are the original's spilled `c` and
+  the `mov r4,r12` copy for bt_l2discReq), the option writes go through `o = c->opt` (alias set 0, so `c->reg` is
+  reloaded). Left: case 4's `bt_glob` base and `&sigLen` take r12/r8 where the original has r8/r9 (n/p order and
+  types don't move them), case 5's `a & 1` constant is in r0 in the original (ours r1, which move2add turns into
+  0x80), case 18 computes `f & 0x30` into r0 where the original uses r2.
+- bt_scoConnRequest (081f17a0, C in out/wip/btcore, 75 aligned lines): the link search keeps `l` in r2 where the
+  original computes it in r0 and reloads it from the frame for bt_os_memeq, which shifts the loop exit and the
+  `fail`/`l + 64` registers (r9/r8, original r8/r9); the abort block stores `tmrCb` through the `bt_glob` register
+  (`@(r0,r3)`) where the original loads `bt_glob+0x13c`. Loop forms, index types and a `g = &bt_glob` pointer at
+  function or block scope don't fix it.
+- bt_sdpSearchReq (081f908c, C in out/wip/btcore, 24 halfwords): the SDP service search request. `n = sdp_deLen(..)
+  + hl` with `e = p + n`, `MIN` for the total and the MTU, one `num` for the MTU, the count copy and the reply count,
+  and the `recs` list as `(&bt_glob.sdp.recs)->next` match the rest. Left: the continuation count `(num - 1) / 4` keeps
+  `shar`/`shar`/`extu.w` in the original, ours combines the shift and zero-extend into `shld 14`/`shlr16` (u16/short/int
+  `cnt`, an `int` temporary, casts, `& 0xffff` and `--num` don't stop it); `f` reloads take r1/r2 where the original
+  has r0/r2 (declaration orders don't move them).
+- bt_hciDisconnComplete (081ef0c0, C in out/wip/btcore, 33 aligned lines): the request drop (current command, the
+  three queues) and the auth/notify/encryption tests are a static inline, which gives the original's `l` copy in r11
+  and `cur` in r13. Left: the error path's `bt_hciNotifyRegs(32)` sibcall is crossjumped into the final `bt_lnkFree`
+  sibcall epilogue (`bra` with `mov #32,r4` in the slot); the original keeps three full sibcall epilogues. if/else
+  shapes, the callee's prototype (char/int/unprototyped/int return) and `-fno-crossjumping` (much worse) don't help.
+- bt_l2chEvent (08228bd8, C in out/wip/btcore, 64 aligned lines): the L2CAP channel state machine, `switch (ev)` with
+  cases 16/17, 21, 1, 6, 22 in that order and `switch (c->st)` as default. The wait-for-connect-response state is a
+  static inline (the original's `c` copy in r8) with one `bt_l2chClose(c, reason)` for its failures (`short reason`),
+  and the closing state tests `((c->flags >> 13) ^ 1) & 1` (the original's `xor #1`). Left: sibcall tails crossjump
+  differently (the original keeps separate epilogues for `bt_l2confReqSend` and `bt_l2chCfg` and a `mov r9,r4` close
+  tail), the error reason is `exts.w` where the original has `extu.w`, and `ev.n ? ev.n : 1` goes through r1. Callee
+  return types (void/int/char), if/else forms of the reason and `ev.n` paths don't fix them.
 - sModem_Start_SysCallCB (08165154, C in out/wip): the original keeps `call` in r5 until GCFStruct_CreateRespHeader;
   ours moves it to r4 in the prologue. A `p = m` copy, `void *call`, declaration permutations, `char open`, a nested
   `if` and a static IsOpen helper don't fix it.
@@ -1062,11 +1094,31 @@ noted. Halfword and line counts are the size of the difference.
   the switch range check and the case 9/case 1 `f12 > 1` arms each load -1 and branch to their own store, and the
   crdser call arms don't share one `jsr` tail. The counters are also rotated (`found` r9, `i` r10, offset r11; ours
   r10, r9, r12). Declaration orders and case 4 as `ret = -1; if (... == 0) ret = len` or an else-if chain tried.
-- btvnd_cmdDone1 (08212de4, C in out/wip/pss-high13): the body matches but the function is 14 halfwords short, so
-  the switch branches and the mid-function pool move. Ours crossjumps the `btvnd_setBaud(115)` sibcall epilogue into
-  the `bt_coreOpDone(...)` one where the original keeps three separate `jmp @r1` epilogues, and compares
-  `++btvnd_retry` against `ev` (known 1) where the original loads `#1`. Ternary, if/else and early-return forms of
-  both tails, `< 2`/`<= 1` and `cmd[11] = 1` tried.
+- btvnd_cmdDone1 (08212de4, C in out/wip/btprof): `(ev ^ 1) == 0` in the second `ev == 1` test makes the
+  `++btvnd_retry < 2` compare load `#1` (60 register-exact ops left). The function is still 14 halfwords short:
+  ours crossjumps the `btvnd_setBaud(115)` sibcall epilogue into the `bt_coreOpDone(...)` one where the original
+  keeps three separate `jmp @r1` epilogues. An `int` function with `return btvnd_setBaud(115);` keeps that epilogue
+  apart but stops the void `bt_coreQueue` tails being sibcalls; `return` on those too (and an `int` coreOpDone)
+  merges again; a `char` coreOpDone or function return adds extensions. Return-type and parameter variants of the
+  two callee prototypes, ternary, if/else and early-return forms of both tails tried.
+- btio_devInit (0820e0e0, C and its btio.h diff in out/wip/btprof, 21 halfwords): fills the nine device slots
+  (sDialup..cSerial), their SDP service/record structs and the rx/tx rings. Needs a pointer `d` per device set from
+  a separate `extern` per slot (`d_083d1d80`...; the original loads each slot address as its own literal, a
+  `btio_devs[n]` or one array lets cse address them off one base), the srv and rec structs as separate externs,
+  `btio_devs[i].f1dc` (not `d->`) for the loop test, `{ for (i = 0; i < 9; i++) ; return; }` for its empty loop,
+  `if (btio_inited == 0) { ... }` and `i = 0` after the server devices. Left: the 0x1bc/0x13c constant registers
+  (r6/r5) swap with the dev0 `name, flags, srv` order, and with `name, srv, flags` the scheduling around the dev0
+  stores and the hoisted 0x160 load differ. Single-line moves and group permutations of the first two devices,
+  flags/srv swaps per device and inline per-device helpers tried.
+- simap_dispatch (08211884, the SIM access profile queue callback, C in out/wip/btprof, ~62 halfwords): the case
+  shapes match with `if (m->status == 0)` first in cases 2 and 4, a `switch` on the notify result in case 5, the
+  case 6 f474 store as if/else stores (a ternary becomes `subc`), the queue cancel through `p->f10` (not the `q`
+  parameter, which case 6 uses), and `register ... __asm__("r3")` for the two strcpy calls (the original's cse'd
+  address is rematerialised into r3, which also stops case 5's credit call crossjumping into case 6). Needs an
+  empty `asm` use of `lk` after `btmgr_getLocalInfo()` to get lk r8 / info r10. Left: case 4's link pointer lands
+  in r11 (the original r8; a separate local there swaps `m` and `l`), and the scheduling of the event code store
+  and the `bt_addrToStr` arguments at the three report sites. Statement permutations at each site, the buffer
+  inside the event struct, an inline report helper and an initialised event struct tried.
 - smlc_LoadItems (080d9ce8, C in out/wip/pss-mid16 with its `smlc.h`, 2 halfwords): needs `sess` at 0x38 as the
   item list type (a union with another pointer type there blocks hoisting the list loads) and the inline node list at
   `op + 0x18`. The two loops never advance (the original's bug); the link loop matches only as
@@ -1160,3 +1212,13 @@ noted. Halfword and line counts are the size of the difference.
   param-name loop (`i < 10 && params[i] != -1`, GetPropParamName failure sends an error without `ret = 2`), the
   value loop, a second switch giving the minimum value count (N 5, ORG 5, ADR 7, SOUND 5 if no params, else 1),
   `""` padding, then InsertExtendedData with the 0x4/0x40/0x80 flags and the disconnect tail, `flags |= 0x800`.
+- avrcpdev_write (081db620, the avrcpdev write op, C in out/wip/avrcpdev_write, generated by its gen_body.py):
+  a2dp_streamWrite's shape, 16 inline helpers each with its own 96-byte event (frame 0x5bc: 15 events, the 2-byte key
+  at 0x1e0, Connect's `dev` at 0x5a4, five spill slots) calling avrcp_conn*. The frame matches; 2142 against 2148
+  halfwords. Needed so far: Connect's locals in the order found, typeOk, streams, dev; ChanClose tests `ref == 0`
+  first; SendKey and InformBattery set `ret = 1` again when the call returns 0 (their `ret` is r2/r0, not kept across
+  calls), SendKey keeps `msg->press` in a local and `avrcp_keyFromName(name, &key)` nests `if (key) if (name)`; key
+  0x8390050 serves both FORWARD and ANGLE. Left: the zero registers and spill-slot order of Connect's and SendKey's
+  initialisations (streams before press puts the stores in order but swaps their slots), Disconnect's `case 12`
+  (stored from r0 in the original) merging with `case 1` (r9), the RELEASE mask (`add #1; neg` against `not`), the
+  SetValues and SendKey switch body order.

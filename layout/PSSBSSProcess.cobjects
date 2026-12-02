@@ -4562,6 +4562,7 @@
 081d7830 src/PSSBSSProcess/bt_shutdown.c
 081d78ac src/PSSBSSProcess/bt_diagStop.c
 081d78e0 src/PSSBSSProcess/bt_resetAll.c
+081d7948 src/PSSBSSProcess/BDM_EnableService.c
 081d7bc4 src/PSSBSSProcess/bt_getServices.c
 081d7c10 src/PSSBSSProcess/a2dp_open.c
 081d7c7c src/PSSBSSProcess/a2dp_close.c
@@ -5190,6 +5191,7 @@
 081fa9a8 src/PSSBSSProcess/bt_hexDigit.c
 081fa9c4 src/PSSBSSProcess/bt_fmtInt.c
 081faae4 src/PSSBSSProcess/MediaCtrl_DeInit.c
+081fac3c src/PSSBSSProcess/MediaCtrl_Init.c .rodata=08387434
 081fb798 src/PSSBSSProcess/enumtab_fromStr.c
 081fb7f8 src/PSSBSSProcess/enumtab_toStr.c
 081fb834 src/PSSBSSProcess/bss_enumStr.c
@@ -5291,6 +5293,7 @@
 082011e4 src/PSSBSSProcess/btmgr_onConnEvent.c
 082012ac src/PSSBSSProcess/btmgr_scoDefaultPktType.c
 08201c34 src/PSSBSSProcess/btmgr_getLocalInfo.c
+08201c48 src/PSSBSSProcess/btmgr_start.c
 08202098 src/PSSBSSProcess/btmgr_stop.c
 08202114 src/PSSBSSProcess/btmgr_deinit.c
 08202180 src/PSSBSSProcess/bt_stackReset.c
@@ -5539,6 +5542,7 @@
 08212ab8 src/PSSBSSProcess/bt_bufWrite.c
 08212ba2 src/PSSBSSProcess/bt_bufSkip.c
 08212be0 src/PSSBSSProcess/btvnd_notify.c
+08212c00 src/PSSBSSProcess/btvnd_cmdDone.c
 08212c58 src/PSSBSSProcess/btvnd_start.c
 08212d08 src/PSSBSSProcess/btvnd_setBaud.c
 08213014 src/PSSBSSProcess/btvnd_setBaud2.c
