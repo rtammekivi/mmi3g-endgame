@@ -1098,13 +1098,6 @@ noted. Halfword and line counts are the size of the difference.
   r12). Declaration orders and case 4 as `ret = -1; if (... == 0) ret = len` or an else-if chain tried. Retry: the
   remaining blocks are crossjump/layout: the original's call arms branch to one shared `bt`-and-store-`-1` block with
   the `tst r0`/`cmp/eq #1` in the delay slot. Not reworked further.
-- btvnd_cmdDone1 (08212de4, C in out/wip/btprof): `(ev ^ 1) == 0` in the second `ev == 1` test makes the
-  `++btvnd_retry < 2` compare load `#1` (60 register-exact ops left). The function is still 14 halfwords short:
-  ours crossjumps the `btvnd_setBaud(115)` sibcall epilogue into the `bt_coreOpDone(...)` one where the original
-  keeps three separate `jmp @r1` epilogues. An `int` function with `return btvnd_setBaud(115);` keeps that epilogue
-  apart but stops the void `bt_coreQueue` tails being sibcalls; `return` on those too (and an `int` coreOpDone)
-  merges again; a `char` coreOpDone or function return adds extensions. Return-type and parameter variants of the
-  two callee prototypes, ternary, if/else and early-return forms of both tails tried; -fno-crossjumping is 300 off.
 - obsrv_event (0820f0f4, the OBEX server event handler, C in out/wip/btprof, 864 of 852 halfwords, ~270
   register-exact ops off): the outer switch on `ev->type`, its case order (2, 4, 9, 10, 11, 12, 14, 3, 5) and the
   inner switches match. `p` is a local because `obsrv_destroy(&p)` takes its address. Uses its own `struct obsrv_e`

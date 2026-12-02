@@ -5582,6 +5582,7 @@
 08212c00 src/PSSBSSProcess/btvnd_cmdDone.c
 08212c58 src/PSSBSSProcess/btvnd_start.c
 08212d08 src/PSSBSSProcess/btvnd_setBaud.c
+08212de4 src/PSSBSSProcess/btvnd_cmdDone1.c
 08213014 src/PSSBSSProcess/btvnd_setBaud2.c
 082130c0 src/PSSBSSProcess/btvnd_cmdDone2.c
 082131c8 src/PSSBSSProcess/btvnd_baudTimer.c
