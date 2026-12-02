@@ -101,6 +101,12 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   union around the whole struct can order all its stores too strictly. Wrapping only the one field
   (`union { void *p; } buf;`) puts just that store in alias set 0 (BssSppcrd_WT_CB_Reject, which also took a `zero`
   pinned to r10 that the io_write failure arm sets as a literal 0).
+- **Function address in the wrong register**: under `-Os` every ref weighs the same, so global.c's priority is
+  `floor_log2(refs) * refs / live_length`, readable from the `.lreg` dump ("used N times across M insns") and the
+  `.greg` "regs to allocate" order. A callee address cse shares between two calls (3 refs) that the original allocates
+  ahead of longer-lived locals needs more refs over a longer range: load it into a function-pointer local and add
+  `__asm__ volatile ("" : : "r" (fp))` uses at the ends of the paths after the calls, not at their join (an asm at the
+  join blocks dbr's delay-slot fill). An asm use naming the function directly gets a new pseudo (BssHspgw_Callback).
 
 ## 5. Sweep small hypotheses instead of guessing one by one
 

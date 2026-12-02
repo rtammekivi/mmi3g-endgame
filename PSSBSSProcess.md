@@ -965,16 +965,6 @@ noted. Halfword and line counts are the size of the difference.
   but also merges `&len` (frame 0x118, not 0x114), 13 and below give frame 0x110. All 48 orders of the buffer
   init statements and the cse follow/skip and rerun flags tried. Retry 3: path lengths 1-20 combined with
   `-fno-rerun-cse-after-loop`, `-fno-crossjumping` and `-fno-strength-reduce`: best 368 (path 13 alone).
-- BssHspgw_Callback (081b8e08, C in out/wip/bss-src): 12 halfwords, all in the data-received case (an inline helper):
-  the original gives `len` r8 and the shared calloc address r11, ours swaps them. All 720 orders of the helper's locals,
-  `data`/`len` as helper parameters in both orders, and assignment-in-condition forms of the calloc tests tried.
-  Initialising `data` before `len` gives len r8 (15 halfwords, out/wip/bss-src/BssHspgw_Callback-datafirst.c), but
-  c/fail/calloc then get r11/r12/r13 where the original allocates the calloc address first (c r12, fail r13, calloc
-  r11). `asm` uses of `len` or of the calloc address, `const` and order of the DataReceived parameters, and 720
-  declaration orders on that base don't. Retry 2: 1-5 `asm` uses of `len` or `data` at four places in the helper (12-40)
-  and `nothrow` on every callee don't change it. Retry 3: with data first the priorities are c .171, fail .161, calloc
-  .136. `fail = 0` after the second calloc lifts calloc above c but lets `fail` reuse r11 (236). `const` on the helper
-  and outer parameters, 32 fail/flow/pending/test spellings and a temp for the second calloc don't help.
 - BssGap_DoneServiceDiscovery (081b2474, C in out/wip/bss-src): structure and both inline conn-list helpers right
   (386 halfwords differ, all register allocation). The original keeps `address` in r13 and spills the profile list
   pointer (@20); ours spills `address` and keeps the list in a register. A volatile list pointer gives the
