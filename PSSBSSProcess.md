@@ -931,6 +931,22 @@ noted. Halfword and line counts are the size of the difference.
   crossjumped into the case-2/5 tail in ours, and the ERROR/CANCELED choice is a branch where the original
   duplicates the `addr` test in both arms. An unsigned `type`, a block-local buffer, reading `type` before
   `addr`, and two sprintf calls tried.
+- BssGap_CallSendHCICommandCB (081b1760, C in out/wip/bss-src): structure right. The original keeps the cse bases
+  `g + 0x5bc` and `g + 64` across blocks; cse path 10 drops them (384/540 halfwords differ), 14 and up keeps them
+  but also merges `&len` (frame 0x118, not 0x114), 13 and below give frame 0x110. All 48 orders of the buffer
+  init statements and the cse follow/skip and rerun flags tried.
+- OPPCLIENT_callWriteCb (081c6d80, C in out/wip/bss-src): 9-10 halfwords, only the `more` reload: the original
+  loads it after the msg.len store, ours hoists it to the top. All 120 orders of the msg fill, 420 declaration
+  orders, a volatile `more` and -fno-strict-aliasing tried.
+- BssHspgw_Callback (081b8e08, C in out/wip/bss-src): 12 halfwords, all in the data-received case (an inline
+  helper): the original gives `len` r8 and the shared calloc address r11, ours swaps them. All 720 orders of the
+  helper's locals, `data`/`len` as helper parameters in both orders, and assignment-in-condition forms of the calloc
+  tests tried.
+- BssGap_DoneServiceDiscovery (081b2474, C in out/wip/bss-src): structure and both inline conn-list helpers right
+  (386 halfwords differ, all register allocation). The original keeps `address` in r13 and spills the profile list
+  pointer (@20); ours spills `address` and keeps the list in a register. A volatile list pointer gives the
+  original's registers (so it is the allocator's priority, not the shape), a helper taking `&profileList`,
+  declaration orders (120 sampled), `i = 0` before `bt_devGet` and loop/zero-init forms tried.
 - SMS_PhoneSMSPeekDetail_Call (080956cc) and SMS_PhoneSMSReadDetail_Call (08095990), PeekDetail's C in
   out/wip/pss-mid4: with `int *const pResult` and `struct SMSEntry *const pSMSEntry` the entry copy and registers
   match; 55 halfwords from the resp stores on: the original stores `resp.entry` through `r12 = r14 + 96` (`mov
