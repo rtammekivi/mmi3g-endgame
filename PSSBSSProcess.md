@@ -502,13 +502,6 @@ noted. Halfword and line counts are the size of the difference.
   Retry: an asm use of `other` or `same` after every other statement is worse; the volatile asm also flushes cse, so
   `bt_featTest`'s address is reloaded where the original keeps it in r10 from the first call. `s->lnk == l` and the
   flag sweep don't help.
-- bt_dlcAlloc (081f729c, C in out/wip/pss-bt2, 54 of 180 halfwords): the slot search matches with `goto dup` to a
-  `dup: ret = 5; goto chk;` block placed after the sorted-insert loop inside an `if (0) { }` (`chk:` labels the
-  `if (ret == 0)`), and the insert loop as `q = head->next; while (q != head) { if (q->next == head) break; if
-  (!(prio > ...)) break; q = q->next; }` with the head written out as `&bt_glob.mux[m].dlcList` each time (an `h`
-  local is computed early, 101). Left: ours spills the head to the frame (`add #-8`) where the original keeps it in
-  r7, and enters the loop at the compare instead of at the `q->next` test. `while ((nx = q->next) != h)`, `&&` loop
-  tests, a block-local `h` and the walk as an inline helper with `struct dl *const h` are 59-106.
 - bt_muxTxNext (081f76a4, C in out/wip/pss-bt2, 84 of 198 halfwords): round-robin over the mux DLC list. The loop
   matches with the empty-queue test written in the `while` condition (`while (txq empty || !ready(m))`, threaded
   straight to the advance) and the rest of the readiness test as a static inline that returns a materialised flag
@@ -517,11 +510,15 @@ noted. Halfword and line counts are the size of the difference.
   r11 before the state tests and reloads `*r11` after the calls, and its two failure tests share the `flags &= ~8`
   tail; ours indexes `@(r0,base)` and recomputes the base after `dl_pop`. A `struct dl **cur` local, the after-loop
   expressions without `d`/`c` and the asm elsewhere are 90-128.
+  Retry: a `struct dl **cur = &bt_glob.mux[m].f104` after the loop (the original's r11) folds into one
+  `G + 0xf1b4` constant and loses the shared `G + m * 0x760` base (r9) that f13c and the flags use after the calls;
+  the volatile asm on `m` flushes cse there. if/else, `goto out` and nested forms with `cur` are 112-175; the
+  asm-block search (two rounds, m/start/c/d/f/cur) reaches 85 from the plain draft, so the shape is still wrong.
 - bt_chCreditSend (081f74bc): over 200 lines. The original zeroes r10 in the prologue and keeps it for the frame's
   `credits = 0` store far below, holds `&c->f51`/`&c->f52` in r11/r12 and indexes the DLC flags as `@(r0 = 0xf0b8,
   &bt_glob + (m * 118 + j) * 16)`; a zero-initialised local and a single flags load did not reproduce that plan.
   `-fno-optimize-sibling-calls` gives 188 of 195; the other flag sets (cse path lengths 1-30 too) do nothing.
-- sdp_deCheck (081fa3d0, C in out/wip/sdp_deCheck.c, 32 of 152 halfwords): `p += hl` in the container loop puts `p`
+- sdp_deCheck (081fa3d0, C in out/wip/sdp_deCheck.c, 13 of 152 halfwords): `p += hl` in the container loop puts `p`
   in r9; `if (c) goto yes; goto no;` with shared `yes`/`no` returns keeps the nil/UUID/text tests branchy (plain
   `return 1/0` pairs become `movt`/`subc` store-flags; the original has none). Left: the original returns straight
   into the epilogue with `r0` in delay slots (`bt.s; mov #0,r0; bra; mov #1,r0`) and gives the loop's `return 0`
@@ -529,6 +526,13 @@ noted. Halfword and line counts are the size of the difference.
   orders, `goto` for each of the loop and length exits, a `ret` variable and `-fno-if-conversion` don't fix it.
   Retry 2: plain returns with `-fno-if-conversion` (143), `goto no` for the loop's `return 0`, `yes`/`no` label order
   (33) don't separate the loop's `return 0` block.
+  Retry 3: the postreload RTL already has the original's blocks; flow2's crossjumping merges the loop's `return 0`
+  into `no` and the default `return 1` into `yes`. `--param max-crossjump-edges=5`..`7` (no crossjumping into the
+  epilogue) with `goto yes` after the switch keeps both (13): left is the shared case test, `bt yes` falling into
+  `no` where the original has `bf no; bra yes` with the loop's `return 0` block between (loop.c puts it after `no`).
+  The 1024 `goto`/`return` forms of the four case tails, label orders and the loop exit as `goto no`/`return r`/
+  `break` don't move it.
+  The asm-block search on the 13 (all statements, p/len/depth/n/i/hl) does not move it.
 - sdp_reqValid (081fa680): first draft at 212 lines. `p`/`len` sit in r10/r11 (ours swaps them), the failure exits
   share one `bra; mov #0,r0` block, and the original stores the attribute byte count into the same stack slot as the
   data-element header length. Draft in out/wip/sdp_reqValid.c; the cse flags reach 196 of its halfwords at best.
@@ -538,6 +542,9 @@ noted. Halfword and line counts are the size of the difference.
   `-fno-cse-follow-jumps -fno-cse-skip-blocks` is 149 of 196 and still has the register swap. The original's address
   and control bytes are if/else arms each storing `[57 - n--]` with `dlci` shifted in place (`shll2 r9` per arm, `or`
   at the join); written that way (also `dlci = dlci << 2 | 3`) it is 167 plain, the swap unchanged.
+  Retry: the draft in out/wip/pss-bt2 is 196 plain, 149 with the cse flags; the asm-block search reaches 141 (an
+  `n` block after the length bytes) or 144 (`"+r"` on `dlci` at the top, which moves the frame to r9 but not to r10),
+  so the if/else-arm shape is still the thing to rebuild.
 - bt_ldevAdd (081ef818): the original places the three free-list pops (`dl_removeHead(&bt_ldevFree)`) side by side
   after the first one, each branching back to its pass; ours keeps them inside the two reclaim loops. Also has the
   bt_ldevRemove event-store order difference. `f28`/`f2c` in the draft are `rank.next`/`rank.prev`.
@@ -605,16 +612,6 @@ noted. Halfword and line counts are the size of the difference.
   (`@(r0,r3)`) where the original loads `bt_glob+0x13c`. Loop forms, index types and a `g = &bt_glob` pointer at
   function or block scope don't fix it.
   Retry: `nothrow` on the earlier callees and the flag sweep don't change it.
-- bt_sdpSearchReq (081f908c, C in out/wip/btcore, 24 halfwords): the SDP service search request. `n = sdp_deLen(..)
-  + hl` with `e = p + n`, `MIN` for the total and the MTU, one `num` for the MTU, the count copy and the reply count,
-  and the `recs` list as `(&bt_glob.sdp.recs)->next` match the rest. Left: the continuation count `(num - 1) / 4` keeps
-  `shar`/`shar`/`extu.w` in the original, ours combines the shift and zero-extend into `shld 14`/`shlr16` (u16/short/int
-  `cnt`, an `int` temporary, casts, `& 0xffff` and `--num` don't stop it); `f` reloads take r1/r2 where the original
-  has r0/r2 (declaration orders don't move them). Also ruled out: an `int k` for `(num - 1) / 4`, `int num`, asm uses
-  of `cnt`, `(short)` casts and the cse flags (`--param max-cse-path-length` 3+ is the same 24, lower is worse).
-  Retry 2: an `int`/`short`/`long` `k` for `(num - 1) / 4` before or after the bt_sdpNextSeq call, `k` also assigned
-  to `num`, an asm use of `k`, `(short)` divisor or dividend, inline helpers returning the quotient (int or u16), a
-  pointer-out helper and a ternary shift all leave the `shld 14`/`shlr16` (24 at best).
 - bt_l2chEvent (08228bd8, C in out/wip/btcore, 196 of 490 halfwords, 53 aligned lines): the L2CAP channel state
   machine, `switch (ev)` with cases 16/17, 21, 1, 6, 22 in that order and `switch (c->st)` as default. The
   wait-for-connect-response state is a static inline (the original's `c` copy in r8) with one `bt_l2chClose(c,

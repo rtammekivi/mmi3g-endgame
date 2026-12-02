@@ -240,6 +240,17 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   the stored fields are bitfields (`unsigned state : 16;`). A bitfield store takes the struct's alias set, which
   holds `int`, so it may clobber the field the pointer came from; `volatile` reloads are placed differently
   (btser_event).
+- **Shift and extension kept apart**: `shar; shar; extu.w` for a `(x - 1) / 4` assigned to an `unsigned short`, where
+  ours gets `shld 14; shlr16` (combine merges the shifts and the zero-extend into one and/shift pattern), is the
+  quotient in a hard-register local: `register int k __asm__("r1") = (num - 1) / 4; cnt = k;`. combine does not
+  substitute through a hard register under SMALL_REGISTER_CLASSES; any pseudo spelling (int/short temporaries, asm
+  uses, inline helpers) is merged (bt_sdpSearchReq).
+- **List walk entered through a copy**: a sorted-insert walk whose first element is loaded into one register and
+  copied into the walk pointer in a delay slot (`mov.l @r2,r1; mov r2,r7; cmp/eq r2,r1; bf.s; mov r1,r4`), where ours
+  loads straight into the walk pointer, is a separate first-element local assigned to the pointer in both arms:
+  `f = h->next; if (f != h) { q = f; while ((n = q->next) != h) { if (!(...)) break; q = n; } } else q = f;`
+  (bt_dlcAlloc). The asm-block search got there in steps (59 to 13 with a `"+r"` block, 10 with `n` pinned), and the
+  blocks then fell away with the right shape.
 
 ## 5. Sweep small hypotheses instead of guessing one by one
 
