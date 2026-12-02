@@ -225,11 +225,6 @@ cobjects. "N/M off" counts differing halfwords of the function's M.
   `"Cancelled/Failed"` as a local, `&verbose` through a pointer, an `int m8 = ~7`/`s7 = 7` in the event loop, which
   take r0). A search over these and the zero arguments, swapped `failed` arms and the event-loop calls, up to three
   at a time, found nothing below 2.
-- mediacopier (081c26c0, 1943/3056 off, `src/mme-becker/near/mediacopier_loop.c`): the copy-queue thread, to be appended
-  to `mediacopier_thread.c` after `_get_dest_fid`. A first full draft from the decompile; the control flow and
-  calls are in place but not yet ordered like the original. Known: the frame is 0x53e4 (ours 4 bytes more), the
-  original keeps the first `sql_exec` result in r8 before the `-1` test, tests `PriorityFid == 0` first when setting
-  `row_last`, and the inner-loop `enc = { mime, 255, ext, 255, 0 }` is built in a temp at 0x5320.
 
 ### Media framework (-O2)
 

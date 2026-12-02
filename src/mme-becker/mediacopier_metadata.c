@@ -100,10 +100,10 @@ static int mediacopier_metadata_lookup(void **db, int type, uint64_t id, char **
     return 0;
 }
 
-static int mediacopier_freemetadata(struct mediacopier_metadata *md) __asm__("FUN_081c4280");
-static int mediacopier_getmetadata(void *db, uint64_t fid, struct mediacopier_metadata *md, char *accurate) __asm__("FUN_081c42e0");
+int mediacopier_freemetadata(struct mediacopier_metadata *md) __asm__("FUN_081c4280");
+int mediacopier_getmetadata(void *db, uint64_t fid, struct mediacopier_metadata *md, char *accurate) __asm__("FUN_081c42e0");
 
-static int mediacopier_freemetadata(struct mediacopier_metadata *md)
+int mediacopier_freemetadata(struct mediacopier_metadata *md)
 {
     int i;
 
@@ -120,7 +120,7 @@ static int mediacopier_freemetadata(struct mediacopier_metadata *md)
     return 0;
 }
 
-static int mediacopier_getmetadata(void *db, uint64_t fid, struct mediacopier_metadata *md, char *accurate)
+int mediacopier_getmetadata(void *db, uint64_t fid, struct mediacopier_metadata *md, char *accurate)
 {
     struct sql_arg arg;
     void *res = 0;
@@ -180,9 +180,9 @@ struct mediacopier_tag {
     short fmt;
 };
 
-static int mediacopier_expand(char *out, int outsize, char *pattern, struct mediacopier_metadata *md, time_t *ts, uint64_t srcfid, int unused, unsigned char dir) __asm__("FUN_081c4620");
+int mediacopier_expand(char *out, int outsize, char *pattern, struct mediacopier_metadata *md, time_t *ts, uint64_t srcfid, int unused, unsigned char dir) __asm__("FUN_081c4620");
 
-static int mediacopier_expand(char *out, int outsize, char *pattern, struct mediacopier_metadata *md, time_t *ts, uint64_t srcfid, int unused, unsigned char dir)
+int mediacopier_expand(char *out, int outsize, char *pattern, struct mediacopier_metadata *md, time_t *ts, uint64_t srcfid, int unused, unsigned char dir)
 {
     char timestamp[256];
     char datestamp[256];
@@ -309,10 +309,10 @@ struct mediacopier_encodeinfo {
     uint64_t bitrate;
 };
 
-static int mediacopier_getencodeinfo(void *db, uint64_t id, struct mediacopier_encodeinfo *info) __asm__("FUN_081c4dc0");
-static int copyqueue_delete(void *db, uint64_t cqid) __asm__("FUN_081c4fa0");
+int mediacopier_getencodeinfo(void *db, uint64_t id, struct mediacopier_encodeinfo *info) __asm__("FUN_081c4dc0");
+int copyqueue_delete(void *db, uint64_t cqid) __asm__("FUN_081c4fa0");
 
-static int mediacopier_getencodeinfo(void *db, uint64_t id, struct mediacopier_encodeinfo *info)
+int mediacopier_getencodeinfo(void *db, uint64_t id, struct mediacopier_encodeinfo *info)
 {
     struct sql_arg arg;
     void *res;
@@ -356,7 +356,7 @@ static int mediacopier_getencodeinfo(void *db, uint64_t id, struct mediacopier_e
     return 0;
 }
 
-static int copyqueue_delete(void *db, uint64_t cqid)
+int copyqueue_delete(void *db, uint64_t cqid)
 {
     struct sql_arg arg;
 
@@ -373,7 +373,7 @@ static int copyqueue_delete(void *db, uint64_t cqid)
 
 static int mediacopier_build_datacd_path(void *db, char *buf, int size, uint64_t msid, uint64_t fid) __asm__("FUN_081c5020");
 static int mediacopier_build_cdda_path(void *db, char *buf, int size, uint64_t msid, uint64_t fid) __asm__("FUN_081c5140");
-static int mediacopier_getinputurl(void *db, char *buf, int size, uint64_t msid, uint64_t fid) __asm__("FUN_081c5260");
+int mediacopier_getinputurl(void *db, char *buf, int size, uint64_t msid, uint64_t fid) __asm__("FUN_081c5260");
 
 static int mediacopier_build_datacd_path(void *db, char *buf, int size, uint64_t msid, uint64_t fid)
 {
@@ -425,7 +425,7 @@ static int mediacopier_build_cdda_path(void *db, char *buf, int size, uint64_t m
     return 0;
 }
 
-static int mediacopier_getinputurl(void *db, char *buf, int size, uint64_t msid, uint64_t fid)
+int mediacopier_getinputurl(void *db, char *buf, int size, uint64_t msid, uint64_t fid)
 {
     int n;
 
@@ -450,9 +450,9 @@ static int mediacopier_getinputurl(void *db, char *buf, int size, uint64_t msid,
     return 0;
 }
 
-static int mediacopier_getdstpath(void *db, char *buf, int size, char *name, uint64_t folderid) __asm__("FUN_081c53a0");
+int mediacopier_getdstpath(void *db, char *buf, int size, char *name, uint64_t folderid) __asm__("FUN_081c53a0");
 
-static int mediacopier_getdstpath(void *db, char *buf, int size, char *name, uint64_t folderid)
+int mediacopier_getdstpath(void *db, char *buf, int size, char *name, uint64_t folderid)
 {
     struct sql_arg args[2];
     void *res = 0;
@@ -481,9 +481,9 @@ static int mediacopier_getdstpath(void *db, char *buf, int size, char *name, uin
 
 uint64_t qdb_last_insert_rowid(void *hdl, void *res);
 
-static uint64_t mediacopier_addlibrary(void **db, uint64_t msid, char *name, uint64_t folderid, uint64_t srcfid) __asm__("FUN_081c54e0");
+uint64_t mediacopier_addlibrary(void **db, uint64_t msid, char *name, uint64_t folderid, uint64_t srcfid) __asm__("FUN_081c54e0");
 
-static uint64_t mediacopier_addlibrary(void **db, uint64_t msid, char *name, uint64_t folderid, uint64_t srcfid)
+uint64_t mediacopier_addlibrary(void **db, uint64_t msid, char *name, uint64_t folderid, uint64_t srcfid)
 {
     struct sql_arg args[4];
     int rc;
@@ -535,9 +535,9 @@ static uint64_t mediacopier_addlibrary(void **db, uint64_t msid, char *name, uin
     return qdb_last_insert_rowid(*db, 0);
 }
 
-static int mediacopier_updatelibrary(void **db, uint64_t msid, char *name, uint64_t folderid, uint64_t srcfid, uint64_t dstfid) __asm__("FUN_081c56c0");
+int mediacopier_updatelibrary(void **db, uint64_t msid, char *name, uint64_t folderid, uint64_t srcfid, uint64_t dstfid) __asm__("FUN_081c56c0");
 
-static int mediacopier_updatelibrary(void **db, uint64_t msid, char *name, uint64_t folderid, uint64_t srcfid, uint64_t dstfid)
+int mediacopier_updatelibrary(void **db, uint64_t msid, char *name, uint64_t folderid, uint64_t srcfid, uint64_t dstfid)
 {
     struct sql_arg args[2];
 
@@ -580,7 +580,7 @@ static int mediacopier_updatelibrary(void **db, uint64_t msid, char *name, uint6
     return dstfid;
 }
 
-static void mediacopier_copyerror(void *db, int code, uint64_t cqid, uint64_t fid, char remove) __asm__("FUN_081c5a20");
+void mediacopier_copyerror(void *db, int code, uint64_t cqid, uint64_t fid, char remove) __asm__("FUN_081c5a20");
 
 int mediacopier_cleanup_incomplete(void *db)
 {
@@ -617,7 +617,7 @@ int mediacopier_cleanup_incomplete(void *db)
     return 0;
 }
 
-static void mediacopier_copyerror(void *db, int code, uint64_t cqid, uint64_t fid, char remove)
+void mediacopier_copyerror(void *db, int code, uint64_t cqid, uint64_t fid, char remove)
 {
     mediacopier_copy_progress_set(2);
     if (code != 0)
