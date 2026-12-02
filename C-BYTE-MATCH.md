@@ -136,6 +136,16 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   constant (cse'd function addresses, `int x = 0;` locals, even when set again later). The `.greg` dump lists the
   order after `regs to allocate:`, the `.lreg` dump each pseudo's refs and length; computing the ranks shows which
   source change can swap two callee-saved registers before sweeping (fbus_handleBtRx).
+- **Fresh zero after a test proved a result zero**: locals zeroed with a fresh `mov #0,r0` where ours stores from a
+  copy of a call result that a `!= 0` test just proved zero (cse's jump equivalence carried along a followed path that
+  no file flag cuts without losing other cse) take their zero from a hard-register local: `register int z
+  __asm__("r0") = 0; count = z; en = (void *)z; svc = (void *)z;`. cse does not canonicalise to a hard register, and
+  the assignment order then sets the store order (BssGap_CallSupportedServicesGetCB).
+- **Diamond kept where ours hoists one arm**: an if/else choosing a call argument that the original keeps as two arms
+  (`bf.s`, one load per arm, the next test duplicated into the `bra` slot) while another `?:` in the function is
+  hoisted above its test: ce2 skips IF-CASE-1 when the arm sets a hard register (SMALL_REGISTER_CLASSES), so assign
+  the argument to `register const char *what __asm__("r6")` in both arms, and `-fno-if-conversion2` stops ce3 from
+  hoisting it after reload. Nothing may call between the assignment and the call (BssGap_SDAPEventCB).
 
 ## 5. Sweep small hypotheses instead of guessing one by one
 
