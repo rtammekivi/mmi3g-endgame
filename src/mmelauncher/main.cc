@@ -332,7 +332,7 @@ int remount(int rw, const char *path)
 }
 
 
-int check_mount(const char *dev, const char *exe, const char *params)
+int check_mount(const char *dev, const char *const exe, const char *const params)
 {
     char cmd[1024];
     struct statvfs sv;
