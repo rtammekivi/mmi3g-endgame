@@ -169,7 +169,7 @@ struct bt_sdpAttr {
 struct bt_sdpDb {
     struct dl recs;
     unsigned int nextHandle;
-    char padc;
+    unsigned char nconn;
     unsigned char seq;
     char pade[2];
     struct bt_l2Psm psm;
