@@ -161,6 +161,12 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   reached by a `goto` to a block placed after the shared tail. Arms that only pick a constant (`q = &list[0];`) and
   stay in their own blocks behind a `bra`, where ours loads them before the test, need `-fno-if-conversion` (ce1/ce2,
   not ce3) in the file's flags (bt_poolFree).
+- **Zero and offset constant of one store swapped**: `mov #0,rA; mov.w K,rB; mov.l rA,@(r0,rB)` where ours has the
+  two registers the other way round is local-alloc's tie: update_equiv_regs moves both constant sets next to the
+  store in the order of its REG_DEAD notes, the one moved last is shorter-lived and gets the lower register, and no
+  source order changes those notes. A hard-register local for the offset, with the index read first, gives the
+  original's pair: `unsigned char x = h->idx; register int k __asm__("r1") = 0x678; *(T **)((char *)e + k + x * 4) =
+  0;` (obapp_unregister).
 
 ## 5. Sweep small hypotheses instead of guessing one by one
 
