@@ -466,9 +466,11 @@ noted. Halfword and line counts are the size of the difference.
 - obex_serverFill (081e5130): each `min(len, max)` keeps the raw value, compares its `extu.w` and widens again into
   the count (`extu.w r2,r1; cmp/hi; mov r9,r2; extu.w r2,r9`); u16/u32 temporaries, casts, an inline min and a u8 copy
   all fold the extensions. Also `o`/`dst`/`max` take r11/r10/r9.
-- obex_connected/obex_disconnected (081e61b4/081e6208): the original loads the callback through a copy of `o` made
-  early (`mov r4,r2` / `mov r4,r5`); inline event helpers reproduce the copy in obex_connected (left: the `f17 = 1`
-  store is scheduled before the flags load), not in obex_disconnected.
+- obex_disconnected (081e6208, C in out/wip/obex_disconnected.c, 23 halfwords): with everything after the `evt.cli = o`
+  test in an inline `obex_down(o, reason)` the body matches and the inline's copy of `o` serves the 7/6 callback load,
+  but the copy is made after the `flags & 2` test (`mov r8,r5`) where the original copies `r4` before it, and the
+  `extu.b` of `reason` sits in the first delay slot instead of the prologue. Helper param types (int/unsigned/short/
+  char), the split at the 2/3 test and volatile `obex_cliState` stores don't move either.
 - obex_clientRegister (081e6400): the original keeps the callback address in r10 from before the memset and bases the
   0xc0/0xe0 stores on `c + 0xbc`; ours bases them differently with or without a sink pointer.
 - obex_linkEvent (081e7144): an if/else chain on the event (the original compares 5, 6, 8, 7, 4 in that order; a
