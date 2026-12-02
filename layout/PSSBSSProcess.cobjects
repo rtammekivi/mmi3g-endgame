@@ -4818,6 +4818,7 @@
 081e64d0 src/PSSBSSProcess/obex_clientUnregister.c
 081e6610 src/PSSBSSProcess/obex_serverUnregister.c
 081e666c src/PSSBSSProcess/obex_serverDesc.c
+081e66b8 src/PSSBSSProcess/obex_serverEvent.c
 081e67e8 src/PSSBSSProcess/obex_serverSinkEvent.c
 081e6848 src/PSSBSSProcess/obex_clientSetMode.c
 081e6870 src/PSSBSSProcess/obex_clientRelease.c
