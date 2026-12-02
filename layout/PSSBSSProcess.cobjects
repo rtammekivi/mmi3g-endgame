@@ -4800,6 +4800,7 @@
 081e4e8c src/PSSBSSProcess/obex_serverAddReq.c
 081e4f20 src/PSSBSSProcess/obex_serverCurReq.c
 081e4f6c src/PSSBSSProcess/obex_serverRemoveReq.c
+081e5008 src/PSSBSSProcess/obex_serverTick.c
 081e5278 src/PSSBSSProcess/obex_serverBody.c
 081e52f4 src/PSSBSSProcess/obex_notify.c
 081e5710 src/PSSBSSProcess/obex_serverStore.c
