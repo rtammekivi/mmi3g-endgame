@@ -585,9 +585,11 @@ noted. Halfword and line counts are the size of the difference.
   The high surrogate needs signed `int` arithmetic and `* 64` to get the original's `shld`. `lo` computed before `hi`
   and `goto err` to a `return 4` after the loop are 70-80 off. A sweep of the `hi` sum orders, `lo` forms
   (`cp &= 0x3ff` first) and `hi` types (75 variants) leaves the first difference at the mask.
-- obapp_unregister/obapp_respond/obapp_setTarget (0822346c, 08223570, 08223610): the original keeps testing the handle
-  register after `e->h[idx] == h` where ours substitutes the loaded table entry, and orders the `active` test the
-  other way; out/wip/obapp_srv.c.
+- obapp_unregister (0822346c, C in out/wip/obapp_unregister.c, 3 of 130 halfwords): `-fno-cse-skip-blocks`, the
+  failure test first (`if (idx > 6 || ... || e->h[idx] != h) ret = 18; else {...}`) and two `ret` asm uses at `out:`
+  (ret/i r8, h r9, e r10 like the original). Left: the `e->h[idx] = 0` store gets the zero in r1 and 0x678 in r2
+  (original r2/r1). local-alloc's update_equiv_regs moves both constants before the store, 0x678 first; a `z = 0`
+  local, `(void *)0`, an index local, an `hp = e->h` pointer and loop shapes don't swap them.
 - obapp_lsnEvent (0822417c): the original keeps `&conn` (0x083d662c) in r11 and derives the peer pointer at 0x083d6624
   from the separately loaded 0x083d6636 (-74, then @(56)); every global layout tried derives one from the other the
   opposite way (needs `f64` in obsrv, kept in out/wip/obapp_lsnEvent.obsrv.h).
@@ -873,11 +875,6 @@ noted. Halfword and line counts are the size of the difference.
   through a pointer brings the reload back but changes the register allocation) Reading `f2ad` through a volatile
   pointer everywhere gives the reloads (79 of 142, the address is still cse'd where the original recomputes it per
   block); volatile only in the two tests or the cse path flags don't get below 101.
-- obex_srvSend (081e33e4, 6 halfwords): with `kind` passed as `int` the stores of f2a0, f2a2, f2ac, f298, f2a4, f2ad and
-  f2b0 match in content, but sched2 interleaves the shared `#2` and the `f298` store differently; all 5040 store orders
-  tried (with an `unsigned char kind`, 7 halfwords at best). Now 15 halfwords with the current headers; `*mode = 2`
-  (char alias set) in all 720 orders of the other stores: 15 at best; the arm's `v` as `?:`, a `t` temporary or a `lim`
-  local with the `final` asm use before/after/at the top: 15 at best.
 - obex_schedule (081e6074, C in out/wip/h3d): 39 halfwords; the round-robin over the client/server lists matches in
   logic, but next lands in r6 where the original has r3, which blocks the original's crossjumping. The original's first
   test uses `h->next` (r3) as the base for `h[1].next` after `h->next == h` (cse picks the loaded value), ours `h`;
