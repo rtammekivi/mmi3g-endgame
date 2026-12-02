@@ -901,12 +901,6 @@ noted. Halfword and line counts are the size of the difference.
   test uses `h->next` (r3) as the base for `h[1].next` after `h->next == h` (cse picks the loaded value), ours `h`;
   `obex_lists[0]` spelled directly, a separate `&h[1]` pointer, `obex_rr.clients` and `h` hoisted out of the loop don't
   change it.
-- sdps_l2Event (081f9f14, C in out/wip/h3d, needs out/wip/h3d/sdps_btstack.diff): the switch logic matches; the
-  original gives case 1's bt_l2Respond sibcall its own epilogue and shares only the rxPdu/SendErr tail, while ours
-  crossjumps Respond into the shared tail. An int return with `return bt_l2Respond(...)` gets 45 of 152 but leaves
-  the other cases' calls as jsr. return/break, int/char and `else if` forms tried; all 24 case orders (96 best) and an
-  `int` return type on bt_l2Respond (its sibcall stays a plain `call` with the same USE list) don't separate it. btstack.h
-  now has `sdpF068` at 0xf068; only `padc` -> `unsigned char nconn` in `bt_sdpDb` is still needed.
 - sVCard_OppObject_ClearAll (0804d084, C in out/wip/pss2; StarRec_LL_getLast/removeLast are the 080488dc/08047d98
   PLT stubs): 38 of 100 halfwords; the original keeps the MutexWait result (0) in r9, stores it as the `obj = 0` of a
   failed getLast and reloads r9 with 0 at the loop end, and recomputes `vc + 0xfc` (list, mutex at +0x20) per

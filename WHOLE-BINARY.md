@@ -2567,7 +2567,8 @@ where `add #imm` would fit is past 127: `! 104` is a 0x104-byte frame, `! 88` is
   The same attribute decides which of several sibcall epilogues merge at all: two calls to one callee that the
   original merges while ours merges one of them with another callee's epilogue are fixed the same way
   (bt_hciAuthEnStep, bt_hciEncStep, bt_chCtlEvent, bt_chDiscEvent). Try `nothrow` on the callees at lower addresses
-  first; a script over every subset of the prototypes settles it in seconds.
+  first; a script over every subset of the prototypes settles it in seconds. The callee need not be at a lower address: sdps_l2Event
+  needed it on bt_l2Respond (08227d8c), btvnd_cmdDone1 on btvnd_setBaud.
 - A call result kept in a scratch register, copied to a callee-saved one right before a second call (`mov r3,r10`
   in the test's delay slot) and stored after it, where ours keeps one callee-saved register throughout: the value
   was saved in a second local before the test and the first variable reused for the second call's result (`one =
