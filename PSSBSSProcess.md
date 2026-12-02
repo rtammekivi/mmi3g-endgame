@@ -473,7 +473,9 @@ noted. Halfword and line counts are the size of the difference.
   loses the `mov r8,r7` copy of `cb` (53); an inline doing the close too copies `dev` as well (57). Helper endings
   (`return 0`, `goto`, `if (l)` fill) with plain or `const` `cb` all stay at 20 or worse. Retry: an inline taking `dev`
   and `cb` that also stores `dev->chan` (returning `dev` or a flag, with the close inside or in the caller) copies `dev`
-  too: 56-58.
+  too: 56-58. Retry 2: inline exits `if (l == 0) return 0/l`, `goto out`, `if (l) fill` and an empty then-arm
+  against four caller shapes (`!= 0` nest, `dev = 0` join), `const` `cb`, and the flag sweep: 20 at best
+  (`-fno-thread-jumps` 38).
 - bt_genPin (081d5fdc, 55 halfwords): the PIN loop sets `i = 0` in the prologue and its entry test compares a fresh
   constant 0 with `len`; ours tests `i`. `for`, `while`, guarded `do`/`while`, a goto loop and `tmp[n - 1]` index forms
   (separate `n`, `(int)` cast) with `i` set at the declaration or before the loop: 54-59. `n = strlen(tmp) - 1; buf[i] =
@@ -487,7 +489,12 @@ noted. Halfword and line counts are the size of the difference.
   fold the extensions. Also `o`/`dst`/`max` take r11/r10/r9. Retry: the min is an inline `unsigned short min16(unsigned
   short a, unsigned short b) { if (a > b) a = b; return a; }` with `int n, t`: 33 halfwords (from 138). Left: `max`/`n`
   swapped (r9/r8 in the original) and the original tests the raw byte before `extu.b`; `?:` bodies, `short`/`int`
-  parameter types and 32 declaration type/order pairs don't change it.
+  parameter types and 32 declaration type/order pairs don't change it. Retry 2: 8 halfwords. The second and third
+  mins assign `max = min16(o->f228, max)` (the result lives in `max`'s r9), `min16(short a, unsigned short b)` with
+  `(unsigned short)a > b` keeps the raw `mov.w` in `a` and compares a separate `extu.w`, and an `__asm__ volatile` use
+  of `max` after `o->f22a = 0` puts `max`/`n` in r9/r8. Left: `a = b` sign-extends (`exts.w r9`, the original `mov
+  r9,rN`), and the first min tests the `extu.b`'d byte where the original tests the raw one; `int`/`unsigned` `a`
+  drops the `extu.w`s altogether and a `char` `t` or `(short)` field casts reorder the arm.
 - sppch_sdpParse (081e88c8): the 0x111e/0x111f retry reproduces the stack copy of the first result, but the original
   keeps `ret = 1` live in r13 and loads the stack copy into r2, so both paths cross-jump at the length compare; ours
   loads it into r0 and merges only after the first store.
@@ -885,7 +892,10 @@ noted. Halfword and line counts are the size of the difference.
   mode = m;` with an `int m` and `mode != (obex_defaultMode() & m)`: 17 halfwords. Left: the original zero-extends the
   `and` result in r0 (`and r9,r0; extu.b r0,r0`) and keeps `mode` in r8, `m` in r9; a `(unsigned char)` cast, an
   `unsigned char` temporary, `char`/`int` `m` and the return type of obex_defaultMode give the `extu.b` but put the
-  result in `m`'s register (63).
+  result in `m`'s register (63). Retry 2: the draft now gives 28 (the 17 is not reproducible with the current
+  headers). regmove ties the `and` to whichever input dies, and with any cast it picks `m` (or a `(subreg:QI)` of the
+  call result makes `m` the first operand); casts, a typed temporary for the call or the sum, `m & f()` order,
+  `__attribute__((const))` on obex_defaultMode (lets cse reuse the load across the call) and the flag sweep: 28 at best.
 - tti_canon (082395a0, C in out/wip/h3c): the tail is `nbytes = cbp->cnt > nbytes ? nbytes : cbp->cnt; return
   nbytes;` (the original's `mov r9,r1; mov r1,r9; mov r9,r0`). Left: the original keeps the two `*done = 1; goto
   out` blocks (cbuf non-empty, tti_edit non-zero) separate where jump2 cross-jumps them, and a register permutation
@@ -934,7 +944,8 @@ noted. Halfword and line counts are the size of the difference.
   logic, but next lands in r6 where the original has r3, which blocks the original's crossjumping. The original's first
   test uses `h->next` (r3) as the base for `h[1].next` after `h->next == h` (cse picks the loaded value), ours `h`;
   `obex_lists[0]` spelled directly, a separate `&h[1]` pointer, `obex_rr.clients` and `h` hoisted out of the loop don't
-  change it.
+  change it. Retry 2: all 64 operand orders of the six list-empty tests (`h == h->next`) and the two heads
+  loaded into locals at the loop top (with and without asm uses) don't move it: 39 at best.
 - sVCard_OppObject_ClearAll (0804d084, C in out/wip/pss2; StarRec_LL_getLast/removeLast are the 080488dc/08047d98
   PLT stubs): 38 of 100 halfwords; the original keeps the MutexWait result (0) in r9, stores it as the `obj = 0` of a
   failed getLast and reloads r9 with 0 at the loop end, and recomputes `vc + 0xfc` (list, mutex at +0x20) per
@@ -1267,4 +1278,5 @@ noted. Halfword and line counts are the size of the difference.
   0x8390050 serves both FORWARD and ANGLE. Left: the zero registers and spill-slot order of Connect's and SendKey's
   initialisations (streams before press puts the stores in order but swaps their slots), Disconnect's `case 12`
   (stored from r0 in the original) merging with `case 1` (r9), the RELEASE mask (`add #1; neg` against `not`), the
-  SetValues and SendKey switch body order.
+  SetValues and SendKey switch body order. Retry 2: the draft compiles to 1296 differing halfwords against the
+  current headers; not reworked.
