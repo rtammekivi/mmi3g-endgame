@@ -433,8 +433,7 @@ noted. Halfword and line counts are the size of the difference.
   limit first and puts the store in a `bt.s` slot. Declaration orders, loop forms, volatile and type variants don't
   change it.
 - SAP_callback (081d3740, 159 halfwords) on its inlined sap_handle* helpers: the original keeps `inst` and
-  sap_prepareStoreData's `fail` in stack slots (36-byte frame, ours 32), SAP_abortReadCb (081d3be0, 35 halfwords) on
-  `ret` getting r8 ahead of `req` and `m`.
+  sap_prepareStoreData's `fail` in stack slots (36-byte frame, ours 32).
 - audiopp_cvc_callback (081d4d58, 153 halfwords) on its byte-accumulate loop: the original strength-reduces the shift
   to a register stepping by -8 after a `bytes != 0` guard and counts with `dt`; no source form tried reproduces both.
 - AUDIOPP_Init (081d3e24, 216 halfwords, first draft): the original spills the free-instance `id` (16-byte frame, ours
@@ -576,13 +575,6 @@ noted. Halfword and line counts are the size of the difference.
 - obex_chLimit (081e4ba4): the original reloads the flags byte for each test. Volatile flag reads (30), an inline flag
   test, a switch, early returns and the cse/ifcvt/regmove flag sweep (best 18 with `-fno-regmove` on the volatile form)
   don't give it: the original also recomputes `c + 14`/`c + 40` from an untouched `c` in each block.
-- btmgr_disconnect (082024e8): the original uses five call-saved registers, `reason` r8 and `lnk` r9; ours puts `lnk`
-  into r8 once `reason` is dead after the switch (four registers). One `reg` variable for both the release argument and
-  the drop gives five registers but turns the argument into `movt`/`neg`/`and` and swaps `lnk`/`reg`. Empty asm uses of
-  `reason` or `lnk` at any statement don't give the fifth register.
-- btmgr_devList (08202afc): the original keeps the collected count in r6, copies it to the return register and to a
-  `dt` counter and steps `out` itself; ours keeps count and index in call-saved registers and compares upward. A
-  separate `ret`, an inlined collect helper, a `while (n--)` walk and `out++` did not give the reversal.
 - btl2p_create (0820d1c4): the free-slot search as a static helper gives the right blocks, but the return code lands
   in r2 instead of r1 and the stores through the reloaded `*pp` schedule after the event pointer's load. `ret` pinned
   to r1 is 44 off (C in out/wip/btl2p_create.c is 24). Without a `ret` variable (plain `return 3/4/0` at each exit,
@@ -595,9 +587,6 @@ noted. Halfword and line counts are the size of the difference.
   `return 4` after the loop's back edge; ours schedules the mask after the high-surrogate sum and puts the exit first.
   The high surrogate needs signed `int` arithmetic and `* 64` to get the original's `shld`. `lo` computed before `hi`
   and `goto err` to a `return 4` after the loop are 70-80 off.
-- bt_bufPeek (08212b58, with bt_bufSkip in one object): the original evaluates the nested minimum twice (compare
-  against `(unsigned short)(end - rd)`, store the unextended difference) and stores `*p` after loading `end`; every
-  `MIN` macro form folds to one MIN_EXPR. bt_bufSkip only schedules the `end` load early.
 - obapp_unregister/obapp_respond/obapp_setTarget (0822346c, 08223570, 08223610): the original keeps testing the handle
   register after `e->h[idx] == h` where ours substitutes the loaded table entry, and orders the `active` test the
   other way; out/wip/obapp_srv.c.
@@ -619,13 +608,6 @@ noted. Halfword and line counts are the size of the difference.
   `d->flags & 1` cse knows the and result is 0 in the client branch and stores it for `sdp.f2e = 0`, which keeps it
   across a call (r8, `mov #1; and`); the original has `and #1,r0; tst` and a fresh `mov #0`. `(d->flags & 1) > 0`
   gives everything but a `cmp/pl`; `== 1`, casts, a `fl` local and a signed-char load don't.
-- btio_sdpEvent (08226a9c, C in out/wip/btio_sdpEvent.c, its `struct btio_sdp` header in btio_sdpEvent.btio.h): 5/128, only `ok` is in r2 where the original
-  has r0. The `subc` form comes from an inline `if (bt_chAccept(...) == 2) return 0; return 1;` assigned to `ok`,
-  `if (ok != 0) break; return;` gives the branch order and `link` read before `ch` gives their registers. `ok` as
-  `int`/`char`/`short`, set before the link store, `r` reused, a ternary and the excl test inside the helper don't
-  move it to r0. Also tried: `ok = bt_chAccept(...)` with if/else 0/1, the helper's result in an `int r` first,
-  `T *const` helper parameters, `ok` set in an if/else, max-cse-path-length 2/3/5. `ok` is global-allocated (it
-  spans the join) and nothing else is live there, so r2 wins unless r1-r4 conflict or a copy prefers r0.
 - bt_poolFree (0822788c): the original keeps two copies of `b` (r8/r9) and a separate code path for the `& 2` pool
   with the list/element registers swapped, so the paths don't merge; ours merges them whatever the shape (decompiled
   pointer-preset form, nested else, separate `& 2` block). A `bt_poolPut(q, n)` inline (also `T *const`, taking
@@ -646,13 +628,17 @@ noted. Halfword and line counts are the size of the difference.
   zero (`int`/`unsigned short`/`unsigned`, unpinned or pinned to r1/r2/r3/r7) in all store orders (10) don't fix it.
   Unpinned, `q`/`ret` is a global-alloc priority tie (`ret` 4 refs over 24 insns beats `q` 4 over 28): one
   `__asm__ ("" : : "r" (q))` after the loop's `ret = 0` fixes it without a pin (8 off,
-  out/wip/pss-high-r5/bt_l2pktGet_quse.c); `ret = 0` at the declaration gives 17.
-- bt_l2chCfg (0822891c, C in out/wip/btcore, ~116 halfwords): the configuration events (4 request, 5 response, 18
-  done, 23 retry). Case 4 and 5 bodies are static helpers (their parameter copies are the original's spilled `c` and
-  the `mov r4,r12` copy for bt_l2discReq), the option writes go through `o = c->opt` (alias set 0, so `c->reg` is
-  reloaded). Left: case 4's `bt_glob` base and `&sigLen` take r12/r8 where the original has r8/r9 (n/p order and
-  types don't move them), case 5's `a & 1` constant is in r0 in the original (ours r1, which move2add turns into
-  0x80), case 18 computes `f & 0x30` into r0 where the original uses r2.
+  out/wip/pss-high-r5/bt_l2pktGet_quse.c); `ret = 0` at the declaration gives 17. On top of the `q` use, pointer
+  locals for any subset of len/hlen/flags/extra in every address and store order, `extra` first or last, with a
+  literal or a `z` zero (1560 variants) stay at 8 or worse.
+- bt_l2chCfg (0822891c, C in out/wip/btcore, 70 of 340 halfwords): the configuration events (4 request, 5 response,
+  18 done, 23 retry). Case 4 and 5 bodies are static helpers (their parameter copies are the original's spilled `c`
+  and the `mov r4,r12` copy for bt_l2discReq), the option writes go through `o = c->opt` (alias set 0, so `c->reg` is
+  reloaded). `p = bt_glob.sigPkt + 8` before `n = bt_glob.sigLen - 4` gives case 4's r8/r9 registers, and case 18
+  inline in the switch with `c->flags |= 2` gives its `f & 0x30` in r2. Left: a `ret`/`o` register tie, case 5's
+  `a & 1` constant in r0 (ours r1, which move2add turns into 0x80) and the `mov r12,r4` schedule, and the
+  bt_l2sigSent tail, which ours crossjumps with case 23. Callee return types (void/int for sigSent, confRspSend,
+  confReqSend, chDeliver) and three case 23 if/else shapes (48 variants) don't separate the tails.
 - bt_scoConnRequest (081f17a0, C in out/wip/btcore, 75 aligned lines): the link search keeps `l` in r2 where the
   original computes it in r0 and reloads it from the frame for bt_os_memeq, which shifts the loop exit and the
   `fail`/`l + 64` registers (r9/r8, original r8/r9); the abort block stores `tmrCb` through the `bt_glob` register
@@ -665,13 +651,16 @@ noted. Halfword and line counts are the size of the difference.
   `shar`/`shar`/`extu.w` in the original, ours combines the shift and zero-extend into `shld 14`/`shlr16` (u16/short/int
   `cnt`, an `int` temporary, casts, `& 0xffff` and `--num` don't stop it); `f` reloads take r1/r2 where the original
   has r0/r2 (declaration orders don't move them).
-- bt_l2chEvent (08228bd8, C in out/wip/btcore, 64 aligned lines): the L2CAP channel state machine, `switch (ev)` with
-  cases 16/17, 21, 1, 6, 22 in that order and `switch (c->st)` as default. The wait-for-connect-response state is a
-  static inline (the original's `c` copy in r8) with one `bt_l2chClose(c, reason)` for its failures (`short reason`),
-  and the closing state tests `((c->flags >> 13) ^ 1) & 1` (the original's `xor #1`). Left: sibcall tails crossjump
-  differently (the original keeps separate epilogues for `bt_l2confReqSend` and `bt_l2chCfg` and a `mov r9,r4` close
-  tail), the error reason is `exts.w` where the original has `extu.w`, and `ev.n ? ev.n : 1` goes through r1. Callee
-  return types (void/int/char), if/else forms of the reason and `ev.n` paths don't fix them.
+- bt_l2chEvent (08228bd8, C in out/wip/btcore, 196 of 490 halfwords, 53 aligned lines): the L2CAP channel state
+  machine, `switch (ev)` with cases 16/17, 21, 1, 6, 22 in that order and `switch (c->st)` as default. The
+  wait-for-connect-response state is a static inline (the original's `c` copy in r8) with one `bt_l2chClose(c,
+  reason)` for its failures (`short reason`), and the closing state tests `((c->flags >> 13) ^ 1) & 1` (the original's
+  `xor #1`). The three outer closes share one `close: bt_l2chClose(c, why)` reached by `goto` (the original's `mov
+  r9,r4` close tail), `c->lnk` goes through a block local, and `n = ev.n; if (n == 0) n = 1;` for case 6. Left: sibcall
+  tails crossjump differently (the original keeps separate epilogues for `bt_l2confReqSend` and `bt_l2chCfg`), case
+  6's `n == 0` path (the original branches to the shared `mov #1,r5`), and the le16 error reason is `exts.w` where the
+  original has `extu.w r0,r0` then `extu.w r0,r5` (unsigned/int/char `reason` and `(unsigned short)` casts move it to
+  r5 or don't change it). Callee return types (void/int/char), if/else and `?:` forms of `ev.n` don't fix them.
 - sModem_Start_SysCallCB (08165154, C in out/wip): the original keeps `call` in r5 until GCFStruct_CreateRespHeader;
   ours moves it to r4 in the prologue. A `p = m` copy, `void *call`, declaration permutations, `char open`, a nested
   `if` and a static IsOpen helper don't fix it.
@@ -853,9 +842,6 @@ noted. Halfword and line counts are the size of the difference.
   all 9 kick calls like the original, jump2 leaves 5; `-gcc=nto2.95` and -fno-function-cse merge them too, and the
   insns compared (`mov r10,r4`, the address load, the call) are the same in every tail, so a different argument
   expression would show in the output.
-- bt_bufPeek (08212b58, C in out/wip/h3c): `*n = MIN(*n, MIN((unsigned short)(end - rd), b->n))` is the logic, but the
-  original evaluates the inner MIN twice (the compare uses the raw `end - rd`, the else arm reloads every field) and
-  is 37 halfwords against our 24; cast, macro, inline and volatile forms tried
 - obapp_srvRemove (08223900, C in out/wip/h3c): with ret = 0 before the init test and `ret = 11`/`ret = 0` ahead of
   the f24 and used tests, all that differs is the delay slot after the `e->h[i] != p` compare: ours fills it with `add
   #100,r1` on the loaded slot value, the original leaves the branch unfilled and reads f24 through p (r8).
@@ -865,7 +851,8 @@ noted. Halfword and line counts are the size of the difference.
   into the slot value's class, and `p` only becomes its head when it lives outside the cse block. A `for (;;) {
   ...; break; }` around `i = p->type` ends cse1's block there (f24 through p) but cse2 still substitutes, and
   `-fno-rerun-cse-after-loop` or max-cse-path-length 1 break the rest. Casts, `!(... == ...)`, an `owns()`/`busy()`
-  or whole-body inline helper with `T *const` parameters and a `q = e->h[i]` local don't help.
+  or whole-body inline helper with `T *const` parameters and a `q = e->h[i]` local don't help, nor do `__asm__` uses of
+  `p` or the slot value around the compare and the failure tests joined into one condition in either order.
 - btser_event (0820c3c8, C in out/wip/h3c; crdser_event 082123b4 is the same code): the case dispatch matches with
   separate case 51/52 bodies, `ev->link` re-read per access and the shared `uev.code = 3` failure blocks, but in case 7
   the original loads s->dev through an `s + 124` base in r8 that the failure join reuses, and in case 50 it reloads
