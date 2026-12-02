@@ -156,6 +156,23 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   hoisted above its test: ce2 skips IF-CASE-1 when the arm sets a hard register (SMALL_REGISTER_CLASSES), so assign
   the argument to `register const char *what __asm__("r6")` in both arms, and `-fno-if-conversion2` stops ce3 from
   hoisting it after reload. Nothing may call between the assignment and the call (BssGap_SDAPEventCB).
+- **Parameter copied twice, paths with swapped registers**: two callee-saved copies of one parameter (`mov r4,r8` at
+  the top, `mov r4,r9` in a delay slot) where one path uses the first copy and another path the second, with the list
+  and element registers swapped between the paths, is a local copy (`struct dl *e = &b->dl;`) used only on the path
+  reached by a `goto` to a block placed after the shared tail. Arms that only pick a constant (`q = &list[0];`) and
+  stay in their own blocks behind a `bra`, where ours loads them before the test, need `-fno-if-conversion` (ce1/ce2,
+  not ce3) in the file's flags (bt_poolFree).
+- **Zero and offset constant of one store swapped**: `mov #0,rA; mov.w K,rB; mov.l rA,@(r0,rB)` where ours has the
+  two registers the other way round is local-alloc's tie: update_equiv_regs moves both constant sets next to the
+  store in the order of its REG_DEAD notes, the one moved last is shorter-lived and gets the lower register, and no
+  source order changes those notes. A hard-register local for the offset, with the index read first, gives the
+  original's pair: `unsigned char x = h->idx; register int k __asm__("r1") = 0x678; *(T **)((char *)e + k + x * 4) =
+  0;` (obapp_unregister).
+- **Field address derived from another constant**: a global field address the original builds from a different
+  pool constant (`mov r8,r9; add #-74,r9; mov.l @(56,r9),r5`) while a third address of the same block sits in a
+  callee-saved register, where ours derives everything from that register, is two extern symbols: the register's
+  struct declared at its interior address (`extern struct obapp_lsnc obapp_lsnConn __asm__("d_083d662c")`) and the
+  other accesses through the enclosing object. cse relates constant offsets of one symbol only (obapp_lsnEvent).
 
 ## 5. Sweep small hypotheses instead of guessing one by one
 
