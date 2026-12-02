@@ -4538,6 +4538,7 @@
 081d501c src/PSSBSSProcess/btlink_findByAddr.c
 081d5398 src/PSSBSSProcess/btlink_getMtu.c
 081d53b0 src/PSSBSSProcess/btlink_setMtu.c
+081d53c8 src/PSSBSSProcess/btlink_init.c
 081d5450 src/PSSBSSProcess/btlink_connect.c
 081d54ec src/PSSBSSProcess/btlink_checkState.c
 081d5510 src/PSSBSSProcess/btlink_close.c
