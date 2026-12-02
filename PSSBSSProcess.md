@@ -455,10 +455,6 @@ noted. Halfword and line counts are the size of the difference.
   loop's `ret = 5; break;` block sits inline before the increment in the original; ours moves it after the loop
   whatever the loop form (`for`/`do`, `continue`, `&& ret == 0`, an inline search helper). Nesting the body under
   `if (active != 0)` gets the entry right.
-- sdap_uuidCmp (081df090): the memcmp result is turned into 0/1 with `subc; not; and #1` in the original; ours keeps
-  the `-1` from the null checks in a callee-saved register across the call and uses `negc`. `ret = memcmp(...); ret
-  &= 1;` or `ret = (memcmp(...) == 0) ^ 1;` drops the saved -1 (14 halfwords left, the tail uses `movt; xor`); every
-  `!= 0` spelling folds back to `negc`.
 - db_threadMain (081e2398): ours spills `done` to the frame (0x404 instead of 0x400) because `path` doesn't share r8
   with the cse'd `&db_mutex`; all 720 declaration orders give the same.
 - hci_monitorCmd (081e256c): ours spills the same locals but the switch/loop code differs; 360 orders tried.
