@@ -1,6 +1,10 @@
 #include "sync.h"
 
 #define THREAD(c) ((struct sync_thread *)(c)->thread)
+#define CHECK_CANCELLED(c) do { \
+    if (sync_thread_is_cancelled((c)->thread)) \
+        return 0x85; \
+} while (0)
 
 extern unsigned option_sync_buffer;
 
@@ -25,14 +29,8 @@ int mss_bfs_sync_pass2(struct sync_ctx *c, uint64_t folderid, int depth)
     uint64_t fid;
     unsigned n, i;
 
-    {
-        register int k __asm__("r13");
-        __asm__("" : "=r"(k));
-        __asm__("" : : "r"(k));
-    }
     MME_VLOG(2, 5, "mss_bfs_sync_pass2", 1757, 3, "Attemping second pass sync on media store %llu, folder %llu.", c->msid, folderid);
-    if (sync_thread_is_cancelled(c->thread))
-        return 0x85;
+    CHECK_CANCELLED(c);
     folder_sync_event_started(c->msid, 2, folderid);
     now = mmpl_get_time_now();
     args[0].idx = 1;
@@ -58,13 +56,12 @@ int mss_bfs_sync_pass2(struct sync_ctx *c, uint64_t folderid, int depth)
     while (!done) {
         prio = sync_get_prioritized_folderid(c->msid, depth);
         if (prio != 0) {
-            MME_VLOG(2, 5, "mss_bfs_sync_pass2", 1780, 3, "Requested priority folder ID %llu (current %llu).", prio, folderid);
+            MME_VLOG(2, 5, "mss_bfs_sync_pass2", 1780, 3, (const char *)0x081ff94c, prio, folderid);
             rc = mss_bfs_sync_pass2(c, prio, depth + 1);
             if (rc & 0x80)
                 return rc;
         }
-        if (sync_thread_is_cancelled(c->thread))
-            return 0x85;
+        CHECK_CANCELLED(c);
         if (device_mountpath_valid(c->mountpath) == -1)
             return 0x82;
         if (sql_exec(c->db, 0x108, "SELECT fid,       ?1 || (SELECT basepath                  FROM folders                 WHERE folderid=?2) || filename    AS filename  FROM library WHERE msid=?3   AND accurate=0   AND folderid=?2   AND last_sync<?4 LIMIT ?5;", args, 5, &res) == -1) {
@@ -116,8 +113,7 @@ int mss_bfs_sync_pass2(struct sync_ctx *c, uint64_t folderid, int depth)
         args[3].len = 8;
         args[3].data = &offset;
         do {
-            if (sync_thread_is_cancelled(c->thread))
-                return 0x85;
+            CHECK_CANCELLED(c);
             if (sql_exec(c->db, 0x109, "SELECT folderid  FROM folders  WHERE msid=?1   AND parentid=?2 LIMIT ?3 OFFSET ?4;", args, 4, &res) == -1) {
                 rc = 6;
                 goto out;
