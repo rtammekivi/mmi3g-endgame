@@ -5209,6 +5209,7 @@
 081f9304 src/PSSBSSProcess/sdp_attrMark.c
 081f93ec src/PSSBSSProcess/sdp_attrList.c
 081f9550 src/PSSBSSProcess/bt_sdpAttrByMask.c
+081f9594 src/PSSBSSProcess/sdps_attrCopy.c
 081f9d80 src/PSSBSSProcess/sdps_rxPdu.c
 081f9e50 src/PSSBSSProcess/bt_sdpConnAlloc.c
 081f9f14 src/PSSBSSProcess/sdps_l2Event.c
