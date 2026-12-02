@@ -913,15 +913,6 @@ noted. Halfword and line counts are the size of the difference.
   `valueLen` tests read through the spilled `&valueLen` (cse2's init path reaches them). Passing them through a
   `d_083b8548` array alias fixes the Close arm (113, `-alias.c`), but not the valueLen reads. All 256 g/bssgap mixes on
   the hci accesses, 192 final-block forms, a valid-flag helper, redundant `g` tests and volatile/copied valueLen don't.
-- BssGap_DoneServiceDiscovery (081b2474, C in out/wip/bss-src): structure and both inline conn-list helpers right
-  (386 halfwords differ, all register allocation). The original keeps `address` in r13 and spills the profile list
-  pointer (@20); ours spills `address` and keeps the list in a register. A volatile list pointer gives the
-  original's registers (so it is the allocator's priority, not the shape), a helper taking `&profileList`,
-  declaration orders (120 sampled), `i = 0` before `bt_devGet` and loop/zero-init forms tried. File flags: `--param
-  max-cse-path-length=2` 356, the rest no better. Retry 3: `asm volatile` uses of `address` at seven places, single
-  and in pairs (353-407), the profile part as an inline helper returning the list (386) and the flags combined with
-  `-fno-rerun-cse-after-loop` don't help.
-  Retry 4: `i = 0` or `s = 0` next to `nprofiles = 0` / `nservices = 0` (367-454, paths 8-13) don't help.
 - SMS_PhoneSMSPeekDetail_Call (080956cc) and SMS_PhoneSMSReadDetail_Call (08095990), PeekDetail's C in
   out/wip/pss-mid4: with `int *const pResult` and `struct SMSEntry *const pSMSEntry` the entry copy and registers
   match; 55 halfwords from the resp stores on: the original stores `resp.entry` through `r12 = r14 + 96` (`mov

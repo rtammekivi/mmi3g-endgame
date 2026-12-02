@@ -4135,6 +4135,7 @@
 081b20dc src/PSSBSSProcess/BssGap_TimeoutOpen.c
 081b2160 src/PSSBSSProcess/BssGap_EvntDeviceListChanged.c
 081b2354 src/PSSBSSProcess/BssGap_EvntServiceListChanged.c
+081b2474 src/PSSBSSProcess/BssGap_DoneServiceDiscovery.c
 081b28c0 src/PSSBSSProcess/BssGap_CallServiceDisconnectedCB.c
 081b2c64 src/PSSBSSProcess/BssGap_EvntServiceDisconnect.c
 081b2d28 src/PSSBSSProcess/BssGap_CallServiceDisconnectCB.c
