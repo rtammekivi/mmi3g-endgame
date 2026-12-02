@@ -1,0 +1,25 @@
+# libsse.so link: output section ranges not owned by crt objects, real objects in link order, exports.
+section .text 00001834 00033180
+section .rodata 0003320c 0003d950
+section .data 0003ea78 0003eb04
+section .bss 0003edc0 0003eec0
+export sseGetErrorMessage 00001834 function 132
+export sseCreate 000019ac function 104
+export sseDeInit 00001cdc function 1616
+export sseGetParam 000038e8 function 1300
+export sseGetVersion 00004388 function 80
+export sseRegisterCallback 000046ac function 400
+export sseDeRegisterCallback 0000483c function 172
+export sseGetDataString 00005490 function 484
+export sseGetData 00005674 function 252
+export sseReset 00005968 function 1356
+export sseSetDataString 00007748 function 408
+export sseSetData 000078e0 function 304
+export sseSetParam 00007d5c function 820
+export sseInitialize 0000828c function 9764
+export sseInit 0000a8b0 function 1224
+export sseProcess 0000bf30 function 572
+object libgcc .text 0003314c 00033180 .rodata 0003d950 0003d950 .data 0003eafc 0003eb04
+got 0003eafc =__fpscr_values
+textalign 2
+gotwalk single
