@@ -73,6 +73,7 @@ Before rewriting control flow or shuffling locals, verify every callee and param
 - **Loop address not strength-reduced**: a loop that recomputes `base - i + k` every pass (`mov r6,r1; sub r2,r1; add #16,r1`) while a store pointer still steps is `-fno-strength-reduce` in the file's flags; no source form stops loop.c reducing the giv, and an extension that does (`info[(short)(16 - i)]`) changes the address arithmetic. Check that the module's other files still match with the flag (obsrv_pullVcard, obsrv_pullPhonebook).
 - **Zero stored from a call result**: ours stores 0 from the register holding a call result that a `!= 0` test proved zero (`mov r0,r9` in the delay slot, `mov.l r9,@(36,r1)` later) where the original loads a fresh `mov #0`. That is cse's jump equivalence carried along a followed path; `-fno-cse-skip-blocks` (or `--param max-cse-path-length=1`/`2`) in the file's flags may cut it. Fix the register allocation first: with the wrong allocation the flag changed nothing (SAP_abortReadCb, which also needed two `ret` uses).
 - **`global.field` against `p->field` for cse bases**: with `p` known equal to `&global` (a jump equivalence or a REG_EQUAL note), cse relates `global.field` constants to `p` and addresses them as `p + K`; `p->field` gets no such relation across blocks. When the original addresses a field from a base register that ours recomputes, or the reverse, write the accesses through the global, and sweep `--param max-cse-path-length` with it: how far a path reaches decides which blocks share the base (BssGap_CallSendHCICommandCB).
+- **One arm keeps a literal the others address from a cse base**: pass `g` to that arm through an inline helper (`self = g`). Root paths give the copy a REG_EQUAL note for the global, which puts it in the symbol's class, and cse keeps the constant; it needs `-fno-rerun-cse-after-loop`. A 0-displacement `@(0,rN)` for `g->field` likewise comes from a REG_EQUAL note set on a long root path (`--param max-cse-path-length` 14+) (BssGap_CallSendHCICommandCB).
 - **Only jump-table bytes differ**: identical code with two entries of a `switch` table swapped means the two `case` labels are swapped in the source, not the bodies (sdps_l2Event's cases 5 and 6).
 - **Parameter copied into two registers**: a parameter the original copies into two callee-saved registers in the prologue, one used only by a few calls and the other everywhere else, is `T *self = g;` with those calls taking `g` and the rest `self`. cse makes `self` the class head (it lives longer) and leaves `g` where its path stops; the rerun cse pass (`.18.cse2`) then merges them back into one, so the file's flags need `-fno-rerun-cse-after-loop` (BssGap_CallRadioStatusGetCB).
 - **Post-loop address tied to the wrong operand**: a `base + i * size` recomputed after a loop whose sum the original builds in the product's register (`mov.l =glob,r1; add r1,r2`) where ours adds into the base's is the cse pass rerun after loop.c: `-fno-rerun-cse-after-loop` in the file's flags (bt_connRemove).
@@ -179,6 +180,23 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   keeps first is a read through a union (`ev->u.w.f2`, alias set 0); two stores the original issues against their
   source order (a constant load first, then a field store, then the struct store) need distinct alias sets (`long
   f28` against the message's `int type`, btlink_hciEvent).
+- **Parameter copied twice, paths with swapped registers**: two callee-saved copies of one parameter (`mov r4,r8` at
+  the top, `mov r4,r9` in a delay slot) where one path uses the first copy and another path the second, with the list
+  and element registers swapped between the paths, is a local copy (`struct dl *e = &b->dl;`) used only on the path
+  reached by a `goto` to a block placed after the shared tail. Arms that only pick a constant (`q = &list[0];`) and
+  stay in their own blocks behind a `bra`, where ours loads them before the test, need `-fno-if-conversion` (ce1/ce2,
+  not ce3) in the file's flags (bt_poolFree).
+- **Zero and offset constant of one store swapped**: `mov #0,rA; mov.w K,rB; mov.l rA,@(r0,rB)` where ours has the
+  two registers the other way round is local-alloc's tie: update_equiv_regs moves both constant sets next to the
+  store in the order of its REG_DEAD notes, the one moved last is shorter-lived and gets the lower register, and no
+  source order changes those notes. A hard-register local for the offset, with the index read first, gives the
+  original's pair: `unsigned char x = h->idx; register int k __asm__("r1") = 0x678; *(T **)((char *)e + k + x * 4) =
+  0;` (obapp_unregister).
+- **Field address derived from another constant**: a global field address the original builds from a different
+  pool constant (`mov r8,r9; add #-74,r9; mov.l @(56,r9),r5`) while a third address of the same block sits in a
+  callee-saved register, where ours derives everything from that register, is two extern symbols: the register's
+  struct declared at its interior address (`extern struct obapp_lsnc obapp_lsnConn __asm__("d_083d662c")`) and the
+  other accesses through the enclosing object. cse relates constant offsets of one symbol only (obapp_lsnEvent).
 - **Parameter kept twice**: the original copies a parameter into a callee-saved register and also spills a second
   copy (stored late, after other spills) read by one block only. That block reads a local copy (`m = arg;` after the
   early returns, `m` used only there); without gcse the copy stays a separate pseudo (sdap_write).
