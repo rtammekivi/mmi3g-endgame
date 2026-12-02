@@ -594,9 +594,11 @@ noted. Halfword and line counts are the size of the difference.
   The high surrogate needs signed `int` arithmetic and `* 64` to get the original's `shld`. `lo` computed before `hi`
   and `goto err` to a `return 4` after the loop are 70-80 off. A sweep of the `hi` sum orders, `lo` forms
   (`cp &= 0x3ff` first) and `hi` types (75 variants) leaves the first difference at the mask.
-- obapp_unregister/obapp_respond/obapp_setTarget (0822346c, 08223570, 08223610): the original keeps testing the handle
-  register after `e->h[idx] == h` where ours substitutes the loaded table entry, and orders the `active` test the
-  other way; out/wip/obapp_srv.c.
+- obapp_unregister (0822346c, C in out/wip/obapp_unregister.c, 3 of 130 halfwords): `-fno-cse-skip-blocks`, the
+  failure test first (`if (idx > 6 || ... || e->h[idx] != h) ret = 18; else {...}`) and two `ret` asm uses at `out:`
+  (ret/i r8, h r9, e r10 like the original). Left: the `e->h[idx] = 0` store gets the zero in r1 and 0x678 in r2
+  (original r2/r1). local-alloc's update_equiv_regs moves both constants before the store, 0x678 first; a `z = 0`
+  local, `(void *)0`, an index local, an `hp = e->h` pointer and loop shapes don't swap them.
 - obapp_lsnEvent (0822417c): the original keeps `&conn` (0x083d662c) in r11 and derives the peer pointer at 0x083d6624
   from the separately loaded 0x083d6636 (-74, then @(56)); every global layout tried derives one from the other the
   opposite way (needs `f64` in obsrv, kept in out/wip/obapp_lsnEvent.obsrv.h).
