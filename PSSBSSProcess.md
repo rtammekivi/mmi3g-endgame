@@ -597,9 +597,6 @@ noted. Halfword and line counts are the size of the difference.
   `return 4` after the loop's back edge; ours schedules the mask after the high-surrogate sum and puts the exit first.
   The high surrogate needs signed `int` arithmetic and `* 64` to get the original's `shld`. `lo` computed before `hi`
   and `goto err` to a `return 4` after the loop are 70-80 off.
-- bt_bufPeek (08212b58, with bt_bufSkip in one object): the original evaluates the nested minimum twice (compare
-  against `(unsigned short)(end - rd)`, store the unextended difference) and stores `*p` after loading `end`; every
-  `MIN` macro form folds to one MIN_EXPR. bt_bufSkip only schedules the `end` load early.
 - obapp_unregister/obapp_respond/obapp_setTarget (0822346c, 08223570, 08223610): the original keeps testing the handle
   register after `e->h[idx] == h` where ours substitutes the loaded table entry, and orders the `active` test the
   other way; out/wip/obapp_srv.c.
@@ -851,9 +848,6 @@ noted. Halfword and line counts are the size of the difference.
   all 9 kick calls like the original, jump2 leaves 5; `-gcc=nto2.95` and -fno-function-cse merge them too, and the
   insns compared (`mov r10,r4`, the address load, the call) are the same in every tail, so a different argument
   expression would show in the output.
-- bt_bufPeek (08212b58, C in out/wip/h3c): `*n = MIN(*n, MIN((unsigned short)(end - rd), b->n))` is the logic, but the
-  original evaluates the inner MIN twice (the compare uses the raw `end - rd`, the else arm reloads every field) and
-  is 37 halfwords against our 24; cast, macro, inline and volatile forms tried
 - obapp_srvRemove (08223900, C in out/wip/h3c): with ret = 0 before the init test and `ret = 11`/`ret = 0` ahead of
   the f24 and used tests, all that differs is the delay slot after the `e->h[i] != p` compare: ours fills it with `add
   #100,r1` on the loaded slot value, the original leaves the branch unfilled and reads f24 through p (r8).
