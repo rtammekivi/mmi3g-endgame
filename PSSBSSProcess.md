@@ -602,9 +602,6 @@ noted. Halfword and line counts are the size of the difference.
   `if (ok != 0) break; return;` gives the branch order and `link` read before `ch` gives their registers. `ok` as
   `int`/`char`/`short`, set before the link store, `r` reused, a ternary and the excl test inside the helper don't
   move it to r0.
-- btio_rxCredit (082270c0): the original keeps `c > 0xff` on the sign-extended quotient byte (`exts.b`, `cmp/gt`
-  against 0xff) and reloads lock/unlock from the pool each call; ours folds the test away (int or signed char `c`,
-  macro or if forms) and CSEs the call addresses. Header copy in out/wip.
 - bt_poolFree (0822788c): the original keeps two copies of `b` (r8/r9) and a separate code path for the `& 2` pool
   with the list/element registers swapped, so the paths don't merge; ours merges them whatever the shape (decompiled
   pointer-preset form, nested else, separate `& 2` block).
