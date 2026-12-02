@@ -435,15 +435,6 @@ noted. Halfword and line counts are the size of the difference.
   slot before reloading the limit (`e+40`), leaves the `bt` slot empty and zeroes `buf[0]` through r0; ours loads the
   limit first and puts the store in a `bt.s` slot. Declaration orders, loop forms, volatile and type variants don't
   change it.
-- SAP_callback (081d3740, 159 halfwords) on its inlined sap_handle* helpers: the original keeps `inst` and
-  sap_prepareStoreData's `fail` in stack slots (36-byte frame, ours 32). The file-flag sweep (cse path length 1-30,
-  `-fno-cse-*`, `-fno-crossjumping`, `-fno-if-conversion2`) doesn't help. Retry 2: `switch ((unsigned int)ev->arg)`
-  fixes a `cmp/gt` and the disconnect case's two terminateCalls (with the `pending[4]` test) belong at the top of its
-  inline helper, where the original copies `inst` to r8 and keeps `key_error` in r13: 132 (out/wip/SAP_callback.c). Left
-  is the data-received case's frame (`inst` stored at @16). Retry 3: sap_handleBtRx with the
-  fbus_handleBtRx shapes (queue-full last, `if (s0 + 2 >= s2) resume = 0;`, `tx == 1 && ...`): 88. Left: the original keeps
-  sap_trace's address in r13 across case 6 and spills the store helper's `fail` (@32); ours keeps `fail` and
-  rematerialises sap_trace; helper return shapes, a `len` asm use and the flag sweep don't change it.
 - audiopp_cvc_callback (081d4d58, 153 halfwords) on its byte-accumulate loop: the original strength-reduces the shift to
   a register stepping by -8 after a `bytes != 0` guard and counts with `dt`; no source form tried reproduces both. The
   file-flag sweep (cse path length 1-30, `-fno-cse-*`, `-fno-crossjumping`, `-fno-if-conversion2`) doesn't help. Retry
