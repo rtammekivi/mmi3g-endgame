@@ -154,9 +154,7 @@
 08112360 src/qdb/qdb_connect.c .rodata=081f7a9c -gcc=2.95 -qnx -O1 -fno-function-cse -fno-delayed-branch
 08112800 src/qdb/qdb.c .rodata=081f7aac -gcc=2.95 -qnx -O1 -fno-function-cse -fno-delayed-branch
 08114840 src/qdb/printf.c .rodata=081f7c64 -gcc=2.95 -qnx -O1 -fno-function-cse -fno-delayed-branch
-08115ea0 src/mme-becker/dvdifo_parental_level.c .rodata=081f7d80 -gcc=2.95 -qnx -O1 -fno-function-cse -fno-delayed-branch
-081168a0 src/mme-becker/dvdifo_getRating.c -gcc=2.95 -qnx -O1 -fno-function-cse -fno-delayed-branch
-081168e0 src/mme-becker/dvdifo_init.c .rodata=081f828c -gcc=2.95 -qnx -O1 -fno-function-cse -fno-delayed-branch
+08115ea0 src/mme-becker/mds_dvdifo.c .rodata=081f7d80 -gcc=2.95 -qnx -O1 -fno-function-cse -fno-delayed-branch
 0811dbc0 src/mme-becker/mmf_init.c .rodata=081f9710 -gcc=2.95 -qnx -O1 -fno-function-cse -fno-delayed-branch
 0811dc80 src/mme-becker/mmf_getRating.c -gcc=2.95 -qnx -O1 -fno-function-cse -fno-delayed-branch
 0811dcc0 src/mme-becker/mmf_getFileMetaData.c .rodata=081f971c -gcc=2.95 -qnx -O1 -fno-function-cse -fno-delayed-branch
