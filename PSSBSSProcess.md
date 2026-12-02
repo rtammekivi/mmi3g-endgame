@@ -583,9 +583,6 @@ noted. Halfword and line counts are the size of the difference.
   into r8 once `reason` is dead after the switch (four registers). One `reg` variable for both the release argument and
   the drop gives five registers but turns the argument into `movt`/`neg`/`and` and swaps `lnk`/`reg`. Empty asm uses of
   `reason` or `lnk` at any statement don't give the fifth register.
-- btmgr_devList (08202afc): the original keeps the collected count in r6, copies it to the return register and to a
-  `dt` counter and steps `out` itself; ours keeps count and index in call-saved registers and compares upward. A
-  separate `ret`, an inlined collect helper, a `while (n--)` walk and `out++` did not give the reversal.
 - btl2p_create (0820d1c4): the free-slot search as a static helper gives the right blocks, but the return code lands
   in r2 instead of r1 and the stores through the reloaded `*pp` schedule after the event pointer's load. `ret` pinned
   to r1 is 44 off (C in out/wip/btl2p_create.c is 24). Without a `ret` variable (plain `return 3/4/0` at each exit,

@@ -5333,6 +5333,7 @@
 082029ac src/PSSBSSProcess/bt_hciCommand.c
 08202a24 src/PSSBSSProcess/btmgr_moduleSetCtx.c
 08202aa0 src/PSSBSSProcess/btmgr_setEncrypt.c
+08202afc src/PSSBSSProcess/btmgr_devList.c
 08202b94 src/PSSBSSProcess/btmgr_devCount.c
 08202bac src/PSSBSSProcess/btmgr_isDiscoverable.c
 08202bf0 src/PSSBSSProcess/btmgr_setScanMode.c
