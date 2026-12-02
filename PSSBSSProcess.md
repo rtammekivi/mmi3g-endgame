@@ -528,14 +528,6 @@ noted. Halfword and line counts are the size of the difference.
   Retry 2: `-fno-cprop-registers` (16) shows the `@r4` is cprop_hardreg following the single-predecessor chain from
   the entry; the original's load block was not chained. An asm clobber of r4 around the load, `T *const`
   parameters, a separate loop pointer with the asm use on either (83+) and `-fno-rerun-*` are no closer.
-- bt_scoAdd (081f2568, C in out/wip/pss-bt2, 35 halfwords): the counting loop shape of bt_scoConnect; an asm use of
-  `other` after the loop gets the frame and call layout right. Left: global alloc ranks `pktType` first (ours r8,
-  original r13: `l` r11, `ps` r12, the zero `(other == 1) & same` r8 that `parm.retrans = 0` reuses), `same`/`other`
-  one register off, and the `scoVoice` read: the original is `mov.w 0x1c0,r0; mov.l bt_glob,r1; @(r0,r1)`, ours a
-  `bt_glob+0x1c0` literal (a laundered `g` base made the first divergence worse).
-  Retry: an asm use of `other` or `same` after every other statement is worse; the volatile asm also flushes cse, so
-  `bt_featTest`'s address is reloaded where the original keeps it in r10 from the first call. `s->lnk == l` and the
-  flag sweep don't help.
 - bt_dlcAlloc (081f729c, C in out/wip/pss-bt2, 54 of 180 halfwords): the slot search matches with `goto dup` to a
   `dup: ret = 5; goto chk;` block placed after the sorted-insert loop inside an `if (0) { }` (`chk:` labels the
   `if (ret == 0)`), and the insert loop as `q = head->next; while (q != head) { if (q->next == head) break; if

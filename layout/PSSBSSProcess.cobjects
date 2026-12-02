@@ -5110,6 +5110,7 @@
 081f2194 src/PSSBSSProcess/bt_hciScoDiscStep.c
 081f2254 src/PSSBSSProcess/bt_scoLnkDown.c
 081f233c src/PSSBSSProcess/bt_scoDataEvent.c
+081f2568 src/PSSBSSProcess/bt_scoAdd.c
 081f26dc src/PSSBSSProcess/bt_scoDisconnect.c
 081f278c src/PSSBSSProcess/bt_scoSetPktType.c
 081f27ec src/PSSBSSProcess/bt_lnkSetReg.c

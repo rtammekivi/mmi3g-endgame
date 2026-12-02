@@ -155,6 +155,13 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   hoisted above its test: ce2 skips IF-CASE-1 when the arm sets a hard register (SMALL_REGISTER_CLASSES), so assign
   the argument to `register const char *what __asm__("r6")` in both arms, and `-fno-if-conversion2` stops ce3 from
   hoisting it after reload. Nothing may call between the assignment and the call (BssGap_SDAPEventCB).
+- **Large-offset field read through a fresh base**: `mov.w #off,r0; mov.l =glob,r1; mov.w @(r0,r1),rN` where ours
+  loads a `glob+off` literal is a read through a pointer local, `struct G *g = &glob; ... g->field`: the address
+  `g + off` is not a legitimate SH address, so cse keeps the symbol in a register (bt_scoAdd).
+- **Zero kept alive past its last use**: a known-zero register the original frees right after one store (the next
+  address computation reuses it) where ours keeps it for a later `= 0` across calls is cse carrying the zero too
+  far; an asm use that ends it also flushes cse's table (call addresses get reloaded). Sweep
+  `--param max-cse-path-length` first (bt_scoAdd matched with 4).
 
 ## 5. Sweep small hypotheses instead of guessing one by one
 
