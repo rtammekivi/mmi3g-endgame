@@ -26,5 +26,10 @@ asm-first with C objects from `layout/mmelauncher.cobjects` and parked bodies fr
 
 ## Parked
 
-- `supervise` (`0x08042570`, 0x1274 bytes, the QDB/MME start state machine): its C is a stub that only uses its
-  literals in order (`.rodata` `0x08045338`-`0x08045aa0`).
+- `supervise` (`0x08042570`, 0x1274 bytes, the QDB/MME start state machine): control flow and frame (836) match;
+  2348 against 2362 halfwords, 317 normalized diff lines, all register allocation and scheduling. fd and the hoisted
+  `mlog` pseudo swap r11/r12 in the HDD wait (a shared function-wide `fd`, extra `asm` uses and moving its declaration
+  change nothing; pinning it to r12 grows the frame). Classic gcse carries the device loop's `usleep` address into the
+  `busy` sleep (r13) and keeps `&is`/`&in` in r10/r9 where the original reloads them and copies `mlog` (`mov r11,r9`).
+  `hdd_mode = hdd == 2; if` gives one `movt` (original two). No file flag helps (`-fno-loop-optimize`,
+  `-fno-cse-follow-jumps`, `-fno-thread-jumps`, `-fno-gcse`, max-cse-path-length and the rest are all worse).

@@ -16,6 +16,8 @@
 #include <pthread.h>
 #include <sys/iofunc.h>
 #include <sys/dispatch.h>
+#include <sys/select.h>
+#include <process.h>
 #include "config.h"
 
 #define BUILD 58
@@ -455,80 +457,503 @@ int format_dbs(void)
     return ok;
 }
 
+extern "C" int pathmgr_symlink(const char *path, const char *symlink);
+
+struct hddmgr_status {
+    int state;
+    int reserved;
+    unsigned flags;
+    int reserved2[2];
+};
+
+static inline int get_expected(int *main_ver, int *lib_ver)
+{
+    char cmd[52];
+    char name[144];
+    char buf[500];
+    int ver;
+    char *p;
+    int ok = 1;
+
+    *main_ver = 0;
+    *lib_ver = 0;
+    memset(buf, 0, sizeof buf);
+    sprintf(cmd, "%s -V 2>&1", cfg[K_MME_EXE].value.s);
+    if (run_cmd(cmd, buf, sizeof buf)) {
+        mlog(32, 0, "Could not get expected versions from the MME");
+        ok = 0;
+        *main_ver = -1;
+        *lib_ver = -1;
+    } else {
+        for (p = buf; (p = strstr(p, "Database")) != NULL; p++) {
+            if (sscanf(p, "Database:%s expected:%d", name, &ver) == 2) {
+                if (strcmp(name, "main") == 0)
+                    *main_ver = ver;
+                if (strcmp(name, "mme_library") == 0)
+                    *lib_ver = ver;
+            }
+        }
+    }
+    return ok;
+}
+
 int supervise(void)
 {
-    mlog(0, 0, "Checking HDD availability...");
-    mlog(0, 0, "usleep: %s");
-    mlog(0, 0, "clock_gettime: %s");
-    mlog(0, 0, "Could not open %s. Assuming HDD is not available.");
-    mlog(0, 0, "Opened %s");
-    mlog(0, 0, "");
-    mlog(0, 0, "attached");
-    mlog(0, 0, "detached");
-    mlog(0, 0, "suspended");
-    mlog(0, 0, "malfunction");
-    mlog(0, 0, "initializing");
-    mlog(0, 0, "unknown");
-    mlog(0, 0, "UTEMP,");
-    mlog(0, 0, "OTEMP,");
-    mlog(0, 0, "UHEIGHT,");
-    mlog(0, 0, "OHEIGHT,");
-    mlog(0, 0, "TEMP_GRAD,");
-    mlog(0, 0, "DIAG_WARN,");
-    mlog(0, 0, "DIAG_CRIT,");
-    mlog(0, 0, "DIAG_SMART,");
-    mlog(0, 0, "MALFUNC_CONNECTION,");
-    mlog(0, 0, "MALFUNC_EIDE_ACCESS,");
-    mlog(0, 0, "MALFUNC_SMART_ACCESS,");
-    mlog(0, 0, "DETACHED_CONDITIONS,");
-    mlog(0, 0, "DISK_CHECKING,");
-    mlog(0, 0, "CHECKING_ERROR,");
-    mlog(0, 0, "DEBUG_MODE,");
-    mlog(0, 0, "HDD is in state: %s - flags %s");
-    mlog(0, 0, "Select: Error: %s");
-    mlog(0, 0, "Select: Timeout");
-    mlog(0, 0, "HDD available after %f seconds");
-    mlog(0, 0, "HDD did not become available within %d seconds");
-    mlog(0, 0, "Creating symlink %s -> %s");
-    mlog(0, 0, "Could not create symlink %s -> %s. Error: %s. Entering error state!");
-    mlog(0, 0, "File/Symlink exists: %s");
-    mlog(0, 0, "Basic file system setup error. Running in no-hdd mode");
-    mlog(0, 0, "Error removing database");
-    mlog(0, 0, "MME could not be started - even after DB discard Entering error state!");
-    mlog(0, 0, "Starting QDB");
-    mlog(0, 0, "starting %s with params '%s'");
-    mlog(0, 0, "QDB exit code %d");
-    mlog(0, 0, "/dev/qdb/mme");
-    mlog(0, 0, "/dev/qdb/_mme");
-    mlog(0, 0, "/dev/qdb/mme_library");
-    mlog(0, 0, "QDB devices found");
-    mlog(0, 0, "Could not find QDB devices");
-    mlog(0, 0, "QDB started successfully");
-    mlog(0, 0, "Integrity check time: %lf seconds");
-    mlog(0, 0, "DB Integrity check failed - deleting db");
-    mlog(0, 0, "%s version detected:%d expected:%d");
-    mlog(0, 0, "Downgrade routines not available");
-    mlog(0, 0, "DB Upgrade failed!");
-    mlog(0, 0, "Update custom database time: %lf sec");
-    mlog(0, 0, "Still DB integrity failure after database discard Entering error state!");
-    mlog(0, 0, "Got errors while discading MME databases. Entering error state!");
-    mlog(0, 0, "Still DB integrity failure after database discard. Entering error state!");
-    mlog(0, 0, "The QDB could not be started! Entering error state!");
-    mlog(0, 0, "Starting MME");
-    mlog(0, 0, "MME exit code %d");
-    mlog(0, 0, "MME reports DB version mismatch - upgrading DBs");
-    mlog(0, 0, "%s -V 2>&1");
-    mlog(0, 0, "Could not get expected versions from the MME");
-    mlog(0, 0, "Database:%s expected:%d");
-    mlog(0, 0, "main");
-    mlog(0, 0, "Database");
-    mlog(0, 0, "Downgrade routines not available for %s");
-    mlog(0, 0, "Update MME database time: %lf seconds");
-    mlog(0, 0, "DB Upgrade failed");
-    mlog(0, 0, "MME started successfully");
-    mlog(0, 0, "MME returned exit code: %d");
-    mlog(0, 0, "Start QDB/MME time: %lf seconds");
-    return hdd_flags[0];
+    struct timespec start, now;
+    int mme_retry = 0;
+    int ok;
+    int hdd;
+
+    time_now(&start, &now);
+    ok = 1;
+    hdd_mode = 0;
+    if (cfg[K_CHECK_HDD_AVAILABILITY].value.i == 1) {
+        struct hddmgr_status st;
+        struct timespec hs, hn;
+        int timeout;
+        int fd;
+        int rc;
+
+        hdd = 1;
+        timeout = cfg[K_HDD_TIMEOUT].value.i;
+        memset(&st, 0, sizeof st);
+        mlog(18, 0, "Checking HDD availability...");
+        fd = -1;
+        time_now(&hs, &hn);
+        while (fd < 0 && timeout - (int)(hn.tv_sec - hs.tv_sec) > 0) {
+            do
+                fd = open(cfg[K_HDDMGR_DEVICE].value.s, O_RDWR);
+            while (errno == EINTR);
+            if (fd < 0) {
+                mlog(32, 0, "Could not open %s", cfg[K_HDDMGR_DEVICE].value.s);
+                if (usleep(200000)) {
+                    mlog(64, 0, "usleep: %s", strerror(errno));
+                    exit(1);
+                }
+            }
+            if (clock_gettime(CLOCK_MONOTONIC, &hn))
+                mlog(64, 0, "clock_gettime: %s", strerror(errno));
+        }
+        if (fd < 0) {
+            mlog(32, 0, "Could not open %s. Assuming HDD is not available.", cfg[K_HDDMGR_DEVICE].value.s);
+            hdd = 0;
+        } else {
+            mlog(17, 0, "Opened %s", cfg[K_HDDMGR_DEVICE].value.s);
+            while ((timeout - (int)(hn.tv_sec - hs.tv_sec) > 0) & (hdd != 2)) {
+                do
+                    rc = devctl(fd, 0x40140550, &st, sizeof st, NULL);
+                while (rc == EINTR);
+                if (rc == 0) {
+                    const char *name = "";
+                    unsigned f;
+
+                    switch (st.state) {
+                    case 0:
+                        name = "attached";
+                        break;
+                    case 1:
+                        name = "detached";
+                        break;
+                    case 2:
+                        name = "suspended";
+                        break;
+                    case 3:
+                        name = "malfunction";
+                        break;
+                    case 4:
+                        name = "initializing";
+                        break;
+                    case -1:
+                        name = "unknown";
+                        break;
+                    }
+                    f = st.flags;
+                    memset(hdd_flags, 0, sizeof hdd_flags);
+                    if (f & 1)
+                        strcat(hdd_flags, "UTEMP,");
+                    if ((f >> 1) & 1)
+                        strcat(hdd_flags, "OTEMP,");
+                    if ((f >> 2) & 1)
+                        strcat(hdd_flags, "UHEIGHT,");
+                    if ((f >> 3) & 1)
+                        strcat(hdd_flags, "OHEIGHT,");
+                    if ((f >> 4) & 1)
+                        strcat(hdd_flags, "TEMP_GRAD,");
+                    if ((f >> 5) & 1)
+                        strcat(hdd_flags, "DIAG_WARN,");
+                    if ((f >> 6) & 1)
+                        strcat(hdd_flags, "DIAG_CRIT,");
+                    if ((f >> 7) & 1)
+                        strcat(hdd_flags, "DIAG_SMART,");
+                    if ((f >> 8) & 1)
+                        strcat(hdd_flags, "MALFUNC_CONNECTION,");
+                    if ((f >> 9) & 1)
+                        strcat(hdd_flags, "MALFUNC_EIDE_ACCESS,");
+                    if ((f >> 10) & 1)
+                        strcat(hdd_flags, "MALFUNC_SMART_ACCESS,");
+                    if ((f >> 11) & 1)
+                        strcat(hdd_flags, "DETACHED_CONDITIONS,");
+                    if ((f >> 12) & 1)
+                        strcat(hdd_flags, "DISK_CHECKING,");
+                    if ((f >> 13) & 1)
+                        strcat(hdd_flags, "CHECKING_ERROR,");
+                    if ((f >> 14) & 1)
+                        strcat(hdd_flags, "DEBUG_MODE,");
+                    mlog(18, 0, "HDD is in state: %s - flags %s", name, hdd_flags);
+                    if (st.state == 0)
+                        hdd = 2;
+                } else {
+                    mlog(32, 0, "HDDMgr devctl() failed");
+                }
+                if (hdd != 2) {
+                    int n;
+
+                    do {
+                        fd_set fds;
+                        struct timeval tv;
+
+                        tv.tv_sec = 2;
+                        tv.tv_usec = 0;
+                        FD_ZERO(&fds);
+                        FD_SET(fd, &fds);
+                        n = select(fd + 1, NULL, NULL, &fds, &tv);
+                    } while (errno == EINTR);
+                    switch (n) {
+                    case -1:
+                        mlog(32, 0, "Select: Error: %s", strerror(errno));
+                        break;
+                    case 0:
+                        mlog(34, 0, "Select: Timeout");
+                        break;
+                    }
+                }
+                if (clock_gettime(CLOCK_MONOTONIC, &hn))
+                    mlog(64, 0, "clock_gettime: %s", strerror(errno));
+            }
+            close(fd);
+        }
+        if (fd >= 0 && st.state == 0)
+            mlog(17, 0, "HDD available after %f seconds", elapsed(&hs, &hn));
+        else
+            mlog(32, 0, "HDD did not become available within %d seconds", cfg[K_HDD_TIMEOUT].value.i);
+        hdd_mode = hdd == 2;
+        if (hdd == 2) {
+            struct stat sl, sr;
+
+            if (cfg[K_MME_MEDIA_REAL].value.s && stat(cfg[K_MME_MEDIA_REAL].value.s, &sr) == -1) {
+                mlog(17, 0, "Creating %s", cfg[K_MME_MEDIA_REAL].value.s);
+                if (mkdir_p(cfg[K_MME_MEDIA_REAL].value.s, 0777) == 0)
+                    goto mkfail;
+            }
+            if (stat(cfg[K_MME_MEDIA_LINK].value.s, &sl) == -1) {
+                mlog(18, 0, "Creating symlink %s -> %s", cfg[K_MME_MEDIA_LINK].value.s,
+                     cfg[K_MME_MEDIA_REAL].value.s);
+                if (pathmgr_symlink(cfg[K_MME_MEDIA_REAL].value.s, cfg[K_MME_MEDIA_LINK].value.s) == -1) {
+                    mlog(64, 0, "Could not create symlink %s -> %s. Error: %s. Entering error state!",
+                         cfg[K_MME_MEDIA_LINK].value.s, cfg[K_MME_MEDIA_REAL].value.s, strerror(errno));
+                    ok = 0;
+                }
+            } else {
+                mlog(18, 0, "File/Symlink exists: %s", cfg[K_MME_MEDIA_LINK].value.s);
+            }
+            goto linked;
+        mkfail:
+            mlog(64, 0, "Could not create %s: %s", cfg[K_MME_MEDIA_REAL].value.s, strerror(errno));
+            ok = 0;
+        linked:
+            if (cfg[K_QDB_DB_ON_HDD].value.i == 1) {
+                if (make_dirs() == 0)
+                    ok = 0;
+            }
+        }
+    }
+    if (cfg[K_QDB_DB_ON_HDD].value.i == 0) {
+        if (make_dirs() == 0)
+            ok = 0;
+    }
+    if (ok == 0) {
+        mlog(64, 0, "Basic file system setup error. Running in no-hdd mode");
+        hdd_mode = ok;
+    }
+    {
+        int fd = open("/HBpersistence/rm_qdb_backup_flag", O_RDONLY);
+
+        if (fd != -1 && hdd_mode) {
+            close(fd);
+            mlog(16, 0, "Found db removal flag file - discarding db backup");
+            if (format_dbs() == 0) {
+                mlog(64, 0, "Error removing database");
+                state = 3;
+                return 0;
+            }
+        }
+    }
+    do {
+        int rc;
+
+            int integ_retry = 0;
+            int custom_retry = 0;
+            (void)&integ_retry;
+            (void)&custom_retry;
+
+            if (cfg[K_QDB_START_BY_SRVSTARTER].value.i == 0) {
+                for (;;) {
+                    int n;
+
+                    {
+                        char *params;
+                        int i;
+                        char *tok;
+                        int rc;
+                        struct stat sq;
+
+                        mlog(17, 0, "Starting QDB");
+                        if (hdd_mode)
+                            params = strdup(cfg[K_QDB_HDD_PARAMS].value.s);
+                        else
+                            params = strdup(cfg[K_QDB_NOHDD_PARAMS].value.s);
+                        mlog(18, 0, "starting %s with params '%s'", cfg[K_QDB_EXE].value.s, params);
+                        n = count_tokens(params);
+                        n += 2;
+                        char *args[n];
+                        tok = strtok(params, " ");
+                        args[0] = strdup(cfg[K_QDB_EXE].value.s);
+                        for (i = 1; i < n - 1; i++) {
+                            args[i] = strdup(tok);
+                            tok = strtok(NULL, " ");
+                        }
+                        args[n - 1] = NULL;
+                        rc = spawnv(P_WAIT, cfg[K_QDB_EXE].value.s, args);
+                        mlog(18, 0, "QDB exit code %d", rc >> 8);
+                        for (i = 0; i < n; i++) {
+                            if (args[i]) {
+                                free(args[i]);
+                                args[i] = NULL;
+                            }
+                        }
+                        free(params);
+                        n = 1;
+                        i = 0;
+                        do {
+                            if (stat("/dev/qdb/mme", &sq) == 0 && stat("/dev/qdb/_mme", &sq) == 0 &&
+                                stat("/dev/qdb/mme_library", &sq) == 0) {
+                                mlog(18, 0, "QDB devices found");
+                                n = 0;
+                            }
+                            if (usleep(200000)) {
+                                mlog(64, 0, "usleep: %s", strerror(errno));
+                                exit(1);
+                            }
+                            i++;
+                        } while ((i < 25) & (n == 1));
+                        if (n == 1)
+                            mlog(64, 0, "Could not find QDB devices");
+                    }
+                    if (n == 1) {
+                        mlog(64, 0, "The QDB could not be started! Entering error state!");
+                        state = 3;
+                        goto fail;
+                    }
+                    mlog(16, 0, "QDB started successfully");
+                    if (cfg[K_CHECK_DB_INTEGRITY].value.i && hdd_mode) {
+                        struct timespec is, in;
+
+                        time_now(&is, &in);
+                        if (check_integrity("mme") && check_integrity("mme_library") && check_integrity("_mme") &&
+                            check_integrity("mme_custom")) {
+                            mlog(18, 0, "Integrity check time: %lf seconds", elapsed(&is, &in));
+                            integ_retry = 0;
+                        } else {
+                            mlog(32, 0, "DB Integrity check failed - deleting db");
+                            stop_proc(cfg[K_QDB_EXE].value.s);
+                            if (format_dbs() == 0) {
+                                mlog(64, 0, "Got errors while discading MME databases. Entering error state!");
+                                state = 3;
+                                goto fail;
+                            }
+                            if (integ_retry) {
+                                mlog(64, 0, "Still DB integrity failure after database discard. Entering error state!");
+                                state = 3;
+                                goto fail;
+                            }
+                            integ_retry = 1;
+                            goto again;
+                        }
+                    }
+                    if (cfg[K_CHECK_CUSTOM_VERSION].value.i && hdd_mode) {
+                        int good = 1;
+                        int v = db_version("mme_custom");
+
+                        mlog(32, 0, "%s version detected:%d expected:%d", "mme_custom", v, cfg[K_DB_CUSTOM_VERSION].value.i);
+                        if (cfg[K_DB_CUSTOM_VERSION].value.i < v) {
+                            mlog(32, 0, "Downgrade routines not available");
+                            good = 0;
+                        } else if (cfg[K_DB_CUSTOM_VERSION].value.i != v) {
+                            if (cfg[K_ON_DB_VERSION_MISMATCH].value.i == 1) {
+                                struct timespec cs, cn;
+                                int i;
+
+                                time_now(&cs, &cn);
+                                for (i = v; i < cfg[K_DB_CUSTOM_VERSION].value.i;) {
+                                    mlog(17, 0, "%s", "mme_custom");
+                                    i++;
+                                    if (run_upgrade("mme_custom", i) == 0) {
+                                        mlog(32, 0, "DB Upgrade failed!");
+                                        good = 0;
+                                        break;
+                                    }
+                                }
+                                mlog(18, 0, "Update custom database time: %lf sec", elapsed(&cs, &cn));
+                            } else {
+                                good = 0;
+                            }
+                        }
+                        if (!good) {
+                            stop_proc(cfg[K_QDB_EXE].value.s);
+                            if (format_dbs() == 0) {
+                                mlog(64, 0, "Got errors while discading MME databases. Entering error state!");
+                                state = 3;
+                                goto fail;
+                            }
+                            if (custom_retry) {
+                                mlog(64, 0, "Still DB integrity failure after database discard Entering error state!");
+                                state = 3;
+                                goto fail;
+                            }
+                            custom_retry = 1;
+                        } else {
+                            custom_retry = 0;
+                        }
+                    }
+                again:
+                    if (integ_retry || custom_retry)
+                        continue;
+                    goto ok;
+                }
+        fail:
+                return 0;
+        ok:
+                if (busy)
+                    usleep(1000000);
+            } else {
+                cfg[K_QDB_START_BY_SRVSTARTER].value.i = 0;
+            }
+        {
+            char *params;
+            int n, i;
+            char *tok;
+
+            mlog(17, 0, "Starting MME");
+            if (hdd_mode)
+                params = strdup(cfg[K_MME_HDD_PARAMS].value.s);
+            else
+                params = strdup(cfg[K_MME_NOHDD_PARAMS].value.s);
+            mlog(18, 0, "starting %s with params '%s'", cfg[K_MME_EXE].value.s, params);
+            n = count_tokens(params);
+            n += 2;
+            char *args[n];
+            tok = strtok(params, " ");
+            args[0] = strdup(cfg[K_MME_EXE].value.s);
+            for (i = 1; i < n - 1; i++) {
+                args[i] = strdup(tok);
+                tok = strtok(NULL, " ");
+            }
+            args[n - 1] = NULL;
+            rc = spawnv(P_WAIT, cfg[K_MME_EXE].value.s, args) >> 8;
+            mlog(18, 0, "MME exit code %d", rc);
+            for (i = 0; i < n; i++) {
+                if (args[i]) {
+                    free(args[i]);
+                    args[i] = NULL;
+                }
+            }
+            free(params);
+        }
+        switch (rc) {
+        case 2: {
+            int good = 0;
+
+            mlog(32, 0, "MME reports DB version mismatch - upgrading DBs");
+            if (cfg[K_SCRIPT_PATH].value.s) {
+                int det_main, det_lib;
+                int exp_main, exp_lib;
+
+                good = 1;
+                det_main = db_version("mme");
+                det_lib = db_version("mme_library");
+                if (get_expected(&exp_main, &exp_lib) == 0) {
+                    good = 0;
+                } else {
+                    mlog(32, 0, "%s version detected:%d expected:%d", "mme", det_main, exp_main);
+                    mlog(32, 0, "%s version detected:%d expected:%d", "mme_library", det_lib, exp_lib);
+                    if (exp_main < det_main) {
+                        mlog(33, 0, "Downgrade routines not available for %s", "mme");
+                        good = 0;
+                    }
+                    if (exp_lib < det_lib) {
+                        mlog(33, 0, "Downgrade routines not available for %s", "mme_library");
+                        good = 0;
+                    } else if (good) {
+                        struct timespec ms, mn;
+                        int i;
+
+                        time_now(&ms, &mn);
+                        for (i = det_main; i < exp_main;) {
+                            mlog(17, 0, "%s", "mme");
+                            i++;
+                            if (run_upgrade("mme", i) == 0)
+                                good = 0;
+                        }
+                        for (i = det_lib; i < exp_lib;) {
+                            mlog(17, 0, "%s", "mme_library");
+                            i++;
+                            if (run_upgrade("mme_library", i) == 0)
+                                good = 0;
+                        }
+                        mlog(18, 0, "Update MME database time: %lf seconds", elapsed(&ms, &mn));
+                    }
+                }
+                if (!good)
+                    mlog(32, 0, "DB Upgrade failed");
+            }
+            if (!good) {
+                stop_proc(cfg[K_QDB_EXE].value.s);
+                if (format_dbs() == 0) {
+                    state = 3;
+                    return 0;
+                }
+                if (mme_retry) {
+                    mlog(64, 0, "MME could not be started - even after DB discard Entering error state!");
+                    state = 3;
+                    return 0;
+                }
+                mme_retry = 1;
+            }
+            break;
+        }
+        case 0:
+            mlog(16, 0, "MME started successfully");
+            goto started;
+        default:
+            mlog(32, 0, "MME returned exit code: %d", rc);
+            stop_proc(cfg[K_QDB_EXE].value.s);
+            if (format_dbs() == 0) {
+                state = 3;
+                return 0;
+            }
+            if (mme_retry) {
+                mlog(64, 0, "MME could not be started - even after DB discard Entering error state!");
+                state = 3;
+                return 0;
+            }
+            mme_retry = 1;
+            break;
+        }
+    } while (mme_retry);
+started:
+    if (state != 3)
+        mlog(18, 0, "Start QDB/MME time: %lf seconds", elapsed(&start, &now));
+    return state != 3;
 }
 
 void *worker(void *arg)
