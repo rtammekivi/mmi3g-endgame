@@ -4566,6 +4566,7 @@
 081d5ebc src/PSSBSSProcess/bt_getState.c
 081d5ed0 src/PSSBSSProcess/bt_onClose.c
 081d5fac src/PSSBSSProcess/bt_resetEntry.c
+081d5fdc src/PSSBSSProcess/bt_genPin.c
 081d60a4 src/PSSBSSProcess/bt_stepRun.c
 081d6268 src/PSSBSSProcess/bt_stepStatus.c
 081d6300 src/PSSBSSProcess/bt_stepAbort.c

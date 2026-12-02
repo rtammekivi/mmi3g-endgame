@@ -166,6 +166,11 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   `int open = 0; ... c->state = open == 1;`. Stores to consecutive table slots through `add #60` steps are a pointer
   stepped between them (`c = tab; c->state = z; c++; c->state = z;`); storing the live T of the branch instead turns
   the same pointer form into `@(60,r1)` (btlink_init).
+- **Loop entry tested against a fresh zero**: a loop whose entry test compares a fresh `mov #0,r1` with the bound
+  while the counter already holds 0 in a callee-saved register, and whose back edge jumps to the shared `bt` with the
+  counter's compare in the `bra` slot, is a guarded `do`/`while` testing a hard-register zero: `register int z
+  __asm__("r1") = 0; i = 0; if (z < len) do { ... i++; } while (i < len);`. A plain `0 < len` folds to `cmp/pl`, and
+  `for`/`while` share one compare on `i` (bt_genPin; its `tmp[strlen(tmp) - 1]` index is an `unsigned n` local).
 
 ## 5. Sweep small hypotheses instead of guessing one by one
 
