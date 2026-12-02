@@ -235,6 +235,7 @@ export IPC_Com_Init_MQUEUE_QNX 0003a2c8 function 112
 export IPC_Com_DeInit_MQUEUE_QNX 0003a338 function 136
 export StarRec_Rmss_DeInit 0003bb7c function 432
 export StarRec_Rmss_Init 0003bd2c function 1748
+object gcflexer .text 0000876c 00008c70
 object libgcc .text 0003ddd4 0003de00 .rodata 00058a50 00058a50 .data 00059e10 00059e18
 got 00059e10 =__fpscr_values
 textalign 2

@@ -48,11 +48,13 @@ mkdir -p objs
 gcc=$GCC_3_4_4/gcc
 for name in "${objects[@]}"; do
     case $name in libgcc) continue ;; esac
+    c=$src/$name.c
+    [ -f "$c" ] || c=$root/src/libparsercreator/$name.c
     "$gcc/xgcc" -B"$gcc/" -m4 -ml -fno-leading-underscore -nostdinc -I"$QNX_INCLUDE" \
         -D__LANGUAGE_C -D_LANGUAGE_C -D__QNX__ -D__QNXNTO__ -D__unix__ -D__unix -D__LITTLEENDIAN__ -D__SH__ \
         -fno-omit-frame-pointer -falign-functions=1 -falign-jumps=1 -falign-labels=1 -falign-loops=1 \
         -Os -fPIC -ffunction-sections -fno-gcse -fno-unit-at-a-time -fno-zero-initialized-in-bss -I"$src" \
-        -S -o objs/$name.s "$src/$name.c"
+        -I"$root/src/libparsercreator" -I"$root/src/libpal_audio" -S -o objs/$name.s "$c"
     sed -i 's/^\t\.section\t\.data\.rel.*/\t.data/' objs/$name.s
     [ ! -d fw/park ] || python3 -I "$root/tools/splicefn.py" objs/$name.s fw/park
     "${as[@]}" --isa=sh3e -o objs/$name.o objs/$name.s
