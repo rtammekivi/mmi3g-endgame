@@ -87,6 +87,11 @@ Before rewriting control flow or shuffling locals, verify every callee and param
 - **Out-parameter cleared before the helper's copies**: `*out = 0` stored ahead of an inline helper's parameter copies (`mov r12,r6`) and of its loop counter, with the `m == 0` test after them, is a wrapper `{ *out = 0; return find(m, out); }` whose inner helper starts `int i = 0; ... if (m == 0) return 0;` (OPPCLIENT_callConnectCb, AUDIOPP_Init).
 - **Zero taken from the wrong register**: a reloaded field tested `== 0` becomes the class head for 0 and its register stores the following zeros; the original stores them from an older known-zero (a helper's `fail`). Reading the field through `*(void *volatile *)&inst->io` keeps the reload out of the class (OPPCLIENT_callConnectCb). The reverse, a zero stored from a local's register (`mov #0,r9` into the pointer local, then `mov.l r9,@(48,r8)`), is the local cleared first: `call = 0; inst->calls[6] = 0;` (callFbusReadAbortCb).
 - **Redundant null test kept**: an inline helper's `if (m == 0) return 0;` the original still tests after `m` was dereferenced is `-fno-delete-null-pointer-checks` in the file's flags (AUDIOPP_Init; the other audiopp files match with it too).
+- **Return constant issued before a parameter copy**: a prologue `mov #1,r0` (an early `return 1`) that sched2 issues
+  ahead of the copy of a parameter into a callee-saved register, where ours copies first, is a tie that insn order
+  decides: ifcvt puts the if-converted `r0 = 1` right before the jump, after the entry copies. A hard-register local
+  set before a copy of the parameter gives the original order: `register int one __asm__("r0") = 1; inst = inst0;
+  if (inst0 == 0) return one;` (OPPCLIENT_callback).
 
 ## 5. Sweep small hypotheses instead of guessing one by one
 

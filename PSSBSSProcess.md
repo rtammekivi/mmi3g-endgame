@@ -874,15 +874,6 @@ noted. Halfword and line counts are the size of the difference.
   `pPropertyParam` for the List tests, a `while` loop and `i < 10` first tried; the block search finds nothing.
 - RingBuf_Write (08051bb8, 456 bytes): not started; the original keeps `ret`, the read offset and both parameters
   in frame slots.
-- OPPCLIENT_callback (081c7498, C in out/wip/h3b with its `oppclient_event` struct, 2 halfwords): the original sets the
-  return `1` in r0 before copying `inst` to r8 in the prologue; ours copies first. Needs the case-3 body in an inline
-  helper and the cases in 1, 2, 3, 9, 10, 4, 5 order. A `ret` variable, `||` or two `if`s, a `void *ctx` parameter and
-  other helper signatures don't move it. In sched2 the if-converted `mov #1,r0` and the r8 copy tie (same priority and
-  dependence count), so insn order decides. The body as an inline helper (with or without the tests, `const`
-  parameters), `ret` as a helper parameter and the file-flag sweep (cse path length 1-30, `-fno-cse-*`,
-  `-fno-crossjumping`, `-fno-if-conversion2`) don't help. Retry 2: in the sched2 dump both insns have priority 1 and one
-  dependent, so INSN_LUID decides, and the parameter copies always come before the if-converted `r0 = 1` (ifcvt puts it
-  before the test insn); `nothrow` on every callee in the header doesn't change it.
 - obex_connect (081e62d8, C in out/wip/h3c): the original keeps `cfg->mode` twice (the raw `mov.b` in r9, its `extu.b`
   in r8, six callee-saved registers) and ands the raw byte with `obex_defaultMode()`; return and mode types and nested
   forms keep one register. Retry: `(c == 0 || o == 0 || cfg == 0)` (the `movt; movt; or` test), then `m = cfg->mode;
