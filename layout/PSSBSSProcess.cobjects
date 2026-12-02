@@ -4085,8 +4085,10 @@
 081aef74 src/PSSBSSProcess/BssGap_ExecRemoteNameSet.c
 081af008 src/PSSBSSProcess/BssGap_CallRemoteNameSetCB.c
 081af1d0 src/PSSBSSProcess/BssGap_CodNames.c
+081af288 src/PSSBSSProcess/BssGap_RespServiceListQuery.c
 081af60c src/PSSBSSProcess/BssGap_AddServiceListParameters.c
 081af7dc src/PSSBSSProcess/BssGap_RespServiceListGet.c
+081af8b8 src/PSSBSSProcess/BssGap_ExecClose.c
 081afc24 src/PSSBSSProcess/BssGap_TimeoutServiceListGet.c
 081afc70 src/PSSBSSProcess/BssGap_ExecServiceListGet.c
 081afd48 src/PSSBSSProcess/BssGap_CallServiceListGetCB.c
@@ -4130,9 +4132,11 @@
 081b20dc src/PSSBSSProcess/BssGap_TimeoutOpen.c
 081b2160 src/PSSBSSProcess/BssGap_EvntDeviceListChanged.c
 081b2354 src/PSSBSSProcess/BssGap_EvntServiceListChanged.c
+081b28c0 src/PSSBSSProcess/BssGap_CallServiceDisconnectedCB.c
 081b2c64 src/PSSBSSProcess/BssGap_EvntServiceDisconnect.c
 081b2d28 src/PSSBSSProcess/BssGap_CallServiceDisconnectCB.c
 081b2ee4 src/PSSBSSProcess/BssGap_CallCloseCB.c
+081b304c src/PSSBSSProcess/BssGap_CallServiceConnectCB.c
 081b3474 src/PSSBSSProcess/BssGap_EvntSendData.c
 081b353c src/PSSBSSProcess/BssGap_ExecOpen.c
 081b391c src/PSSBSSProcess/BssGap_EvntHciFatalError.c
@@ -5186,6 +5190,7 @@
 081fa9a8 src/PSSBSSProcess/bt_hexDigit.c
 081fa9c4 src/PSSBSSProcess/bt_fmtInt.c
 081faae4 src/PSSBSSProcess/MediaCtrl_DeInit.c
+081fac3c src/PSSBSSProcess/MediaCtrl_Init.c .rodata=08387434
 081fb798 src/PSSBSSProcess/enumtab_fromStr.c
 081fb7f8 src/PSSBSSProcess/enumtab_toStr.c
 081fb834 src/PSSBSSProcess/bss_enumStr.c
