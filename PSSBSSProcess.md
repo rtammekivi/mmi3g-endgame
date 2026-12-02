@@ -663,6 +663,17 @@ noted. Halfword and line counts are the size of the difference.
   `fail`/`l + 64` registers (r9/r8, original r8/r9); the abort block stores `tmrCb` through the `bt_glob` register
   (`@(r0,r3)`) where the original loads `bt_glob+0x13c`. Loop forms, index types and a `g = &bt_glob` pointer at
   function or block scope don't fix it.
+- bt_sdpSearchReq (081f908c, C in out/wip/btcore, 24 halfwords): the SDP service search request. `n = sdp_deLen(..)
+  + hl` with `e = p + n`, `MIN` for the total and the MTU, one `num` for the MTU, the count copy and the reply count,
+  and the `recs` list as `(&bt_glob.sdp.recs)->next` match the rest. Left: the continuation count `(num - 1) / 4` keeps
+  `shar`/`shar`/`extu.w` in the original, ours combines the shift and zero-extend into `shld 14`/`shlr16` (u16/short/int
+  `cnt`, an `int` temporary, casts, `& 0xffff` and `--num` don't stop it); `f` reloads take r1/r2 where the original
+  has r0/r2 (declaration orders don't move them).
+- bt_hciDisconnComplete (081ef0c0, C in out/wip/btcore, 33 aligned lines): the request drop (current command, the
+  three queues) and the auth/notify/encryption tests are a static inline, which gives the original's `l` copy in r11
+  and `cur` in r13. Left: the error path's `bt_hciNotifyRegs(32)` sibcall is crossjumped into the final `bt_lnkFree`
+  sibcall epilogue (`bra` with `mov #32,r4` in the slot); the original keeps three full sibcall epilogues. if/else
+  shapes, the callee's prototype (char/int/unprototyped/int return) and `-fno-crossjumping` (much worse) don't help.
 - sModem_Start_SysCallCB (08165154, C in out/wip): the original keeps `call` in r5 until GCFStruct_CreateRespHeader;
   ours moves it to r4 in the prologue. A `p = m` copy, `void *call`, declaration permutations, `char open`, a nested
   `if` and a static IsOpen helper don't fix it.

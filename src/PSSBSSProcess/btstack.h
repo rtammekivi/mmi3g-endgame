@@ -342,7 +342,9 @@ struct bt_glob {
     char pad21f6[0x2300 - 0x21f6];
     struct bt_conn conn[10];
     unsigned short nconn;
-    char pad241a[6];
+    char pad241a[2];
+    unsigned char f241c;
+    char pad241d[3];
     unsigned short cfgA;
     unsigned short cfgB;
     char pad2424[0x246c - 0x2424];
