@@ -1156,5 +1156,6 @@ noted. Halfword and line counts are the size of the difference.
   0x8390050 serves both FORWARD and ANGLE. Left: the zero registers and spill-slot order of Connect's and SendKey's
   initialisations (streams before press puts the stores in order but swaps their slots), Disconnect's `case 12`
   (stored from r0 in the original) merging with `case 1` (r9), the RELEASE mask (`add #1; neg` against `not`), the
-  SetValues and SendKey switch body order. Retry 2: the draft compiles to 1296 differing halfwords against the
-  current headers; not reworked.
+  SetValues and SendKey switch body order. Retry 3: `--param max-cse-path-length=4` takes the draft from 1296 to 288
+  of 2148 (the size matches; 1-3 and 5+ are worse), and Connect's locals ordered items, streams, found, typeOk, dev to
+  284. Left first: Connect's zero stores (the original stores `dev` from r0 and its slots are swapped).
