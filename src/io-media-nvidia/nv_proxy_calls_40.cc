@@ -114,21 +114,21 @@ struct gg_proxy {
     virtual void v67();
     virtual int call(gg_call *c);
 
-    int m52(int a, gg_hmsf b, int *out) __asm__("FUN_081f6380");
-    int m53(gg_hmsf a, int *out) __asm__("FUN_081f6500");
+    int m40(int a, const gg_hmsf &b, int *out) __asm__("FUN_081f5360");
+    int m41(const gg_hmsf &a, int *out) __asm__("FUN_081f54e0");
 };
 
-int gg_proxy::m52(int a, gg_hmsf b, int *out)
+int gg_proxy::m40(int a, const gg_hmsf &b, int *out)
 {
-    gg_call m(52, out);
+    gg_call m(40, out);
     m.u.i[0] = a;
     *(gg_hmsf *)&m.u.i[1] = b;
     return call(&m);
 }
 
-int gg_proxy::m53(gg_hmsf a, int *out)
+int gg_proxy::m41(const gg_hmsf &a, int *out)
 {
-    gg_call m(53, out);
+    gg_call m(41, out);
     *(gg_hmsf *)&m.u.i[0] = a;
     return call(&m);
 }

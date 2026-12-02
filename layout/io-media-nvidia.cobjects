@@ -1544,14 +1544,20 @@
 081f1700 src/io-media-nvidia/nv_spu_render_fill3.cc
 081f1e00 src/io-media-nvidia/nv_spu_render_hide.cc
 081f1e20 src/io-media-nvidia/nv_spu_item.cc
+081f2180 src/io-media-nvidia/nv_proxy_calls_1.cc .gcc_except_table=0837de9a
 081f22c0 src/io-media-nvidia/nv_proxy_calls_2.cc .gcc_except_table=0837dea0
 081f2400 src/io-media-nvidia/nv_proxy_calls_3.cc .gcc_except_table=0837dea6
 081f2540 src/io-media-nvidia/nv_proxy_calls_4.cc .gcc_except_table=0837deac
 081f44c0 src/io-media-nvidia/nv_proxy_calls.cc .gcc_except_table=0837df42
+081f4740 src/io-media-nvidia/nv_proxy_calls_31.cc .gcc_except_table=0837df4e
 081f4a40 src/io-media-nvidia/nv_proxy_calls_33.cc .gcc_except_table=0837df5a
+081f5360 src/io-media-nvidia/nv_proxy_calls_40.cc .gcc_except_table=0837df84
 081f5660 src/io-media-nvidia/nv_proxy_calls_42.cc .gcc_except_table=0837df90
+081f5b60 src/io-media-nvidia/nv_proxy_calls_46.cc .gcc_except_table=0837dfa8
 081f5fa0 src/io-media-nvidia/nv_proxy_calls_49.cc .gcc_except_table=0837dfba
+081f6380 src/io-media-nvidia/nv_proxy_calls_52.cc .gcc_except_table=0837dfcc
 081f6680 src/io-media-nvidia/nv_proxy_calls_54.cc .gcc_except_table=0837dfd8
+081f7460 src/io-media-nvidia/nv_proxy_calls_65.cc .gcc_except_table=0837e01a
 081f75e0 src/io-media-nvidia/nv_proxy_dispatch.cc
 081f8040 src/io-media-nvidia/nv_field_get.cc
 081fb360 src/io-media-nvidia/nv_dec_seek.cc .gcc_except_table=0837e158

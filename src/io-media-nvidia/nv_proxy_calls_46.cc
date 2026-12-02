@@ -1,3 +1,4 @@
+enum gg_cmd { CMD_DUMMY = 0 };
 /* asmtree-cflags: -gcc=q3.3 -O2 -fomit-frame-pointer -frename-registers -nopad */
 /* asmtree-syms: __gxx_personality_sj0=0x08045c24 _Unwind_SjLj_Register=0x08295200 _Unwind_SjLj_Unregister=0x082952a0 _Unwind_SjLj_Resume=0x082958a0 _ZdaPv=0x08045984 memcpy=0x0804524c */
 extern "C" void *memcpy(void *d, const void *s, unsigned n);
@@ -26,13 +27,13 @@ union gg_args {
 };
 
 struct gg_call {
-    int id;
+    gg_cmd id;
     gg_args u;
-    char *buf;
+    union { char *buf; int buf_i; };
     int *out;
     gg_call(int i, int *o)
     {
-        id = i;
+        id = (gg_cmd)i;
         out = o;
         buf = 0;
     }
@@ -114,15 +115,15 @@ struct gg_proxy {
     virtual void v67();
     virtual int call(gg_call *c);
 
-    int m46(const gg_s24 * a, int *out) __asm__("FUN_081f5b60");
+    int m46(const gg_s24 &a, int *out) __asm__("FUN_081f5b60");
     int m47(int a, int b, int c, int *out) __asm__("FUN_081f5cc0");
-    int m48(int a, gg_hmsf b, gg_hmsf c, int *out) __asm__("FUN_081f5e20");
+    int m48(int a, const gg_hmsf &b, const gg_hmsf &c, int *out) __asm__("FUN_081f5e20");
 };
 
-int gg_proxy::m46(const gg_s24 * a, int *out)
+int gg_proxy::m46(const gg_s24 &a, int *out)
 {
     gg_call m(46, out);
-    m.u.st = *a;
+    m.u.st = a;
     return call(&m);
 }
 
@@ -135,7 +136,7 @@ int gg_proxy::m47(int a, int b, int c, int *out)
     return call(&m);
 }
 
-int gg_proxy::m48(int a, gg_hmsf b, gg_hmsf c, int *out)
+int gg_proxy::m48(int a, const gg_hmsf &b, const gg_hmsf &c, int *out)
 {
     gg_call m(48, out);
     m.u.i[0] = a;
