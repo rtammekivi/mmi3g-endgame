@@ -201,28 +201,31 @@ cobjects. "N/M off" counts differing halfwords of the function's M.
 
 ### Media framework (-O2)
 
-- wma9_meta_build (08081ee0, 1131/1264 off, `src/mme-becker/near/wma9_meta_build.c`, own TU with
-  `.rodata=081dcd20`, -O2 `-fno-function-cse`; "Duration" is `s_081dc930`, the alias table the unlabelled
-  `d_082250fc+4`): ASF header through a `wm_cache` and `WMA_ParseAsfHeader`, the TrackCount..Channels and Protected
+- wma9_meta_build (08081ee0, 34/1360 off pure C, `src/mme-becker/near/wma9_meta_build.c`, own TU with
+  `.rodata=081dcd20`, -O2 `-fno-function-cse -fno-delayed-branch`; "Duration" is `s_081dc930`, the alias table
+  `d_08225100`): ASF header through a `wm_cache` and `WMA_ParseAsfHeader`, the TrackCount..Channels and Protected
   tags, the content description strings through `wma9_memdup`, then the extended descriptors with the ASF type
-  switch and the nine-entry alias table. The `NUM\0` value spilled at 0x5b8 and or-ed with `'4'`/`'8'` is cse's
-  intermediate of `FCC("NUM4")`/`FCC("NUM8")` with `#define FCC(s) ((s)[0] << 24 | (s)[1] << 16 | (s)[2] << 8 |
-  (s)[3])` (also `WMAA` and `BOOL`; the plain pool constants `TXT2`, `BINA`, `NUM2..8` are literals). Left: the
-  original keeps `meta` spilled at 0x5b4, the literal 4 in r8 and `NUM4` in r13; ours keeps `meta` in r13. A
-  `volatile` meta and declaration orders were worse.
-  An occupy block searched over every statement and r1-r13: r12 or r13 at the top of the alias loop is 1009 off
-  but grows the frame by 4.
-- mpega_parse_id3v1 (0810cd20, 423/704 off, `src/mme-becker/near/mpega_parse_id3v1.c`, `-O2 -fno-function-cse -fno-delayed-branch`):
-  "TAG" at 0x081f6da8, size 0x89, Name/Artist/Album/Year/Comment, the track through itoa and the genre through
-  `id3_genres` (above 147 `strdup("")` with len 1 and owned 1), fourcc `TXT0` as `FCC("TXT0")` (then cse keeps it
-  in the two pseudos the original spills at 12 and 20, Album to Year and Comment to Genre, like the original). Left:
-  t is in r13 (original r12), and the frame is 32: ours keeps the comment's `q = p + 101` spilled at 24, where the
-  original computes `p + 101` after the loop's entry test (loop-hoisted) and again from p for the value and
-  `strlen`. `(p + 101)[i]` in that loop gives frame 28 but merges b and q of the first trim loop into one register
-  (547 off); the original computes b in r3 and copies it to q (r9) before the loop. `q = b` before the loop, `b =
-  q`, chained assignments, an inline trim function returning its argument and `p[3 + j]` indexing did not get both.
-  `k = t->count; t->len[k] = strlen(q);` (the original loads the count before the call) gives frame 16.
-  Occupying any one of r1-r13 at the top with an empty-asm register variable is 474-551 off.
+  switch (`case 0, 2, 1, 5, 3, 4` order) and the nine-entry alias table. The `NUM\0` value spilled at 0x5b8 and
+  or-ed with `'4'`/`'8'` is cse's intermediate of `FCC("NUM4")`/`FCC("NUM8")` with `#define FCC(s) ((s)[0] << 24 |
+  (s)[1] << 16 | (s)[2] << 8 | (s)[3])` (also `WMAA` and `BOOL`; the plain pool constants `TXT2`, `BINA`, `NUM2..8`
+  are multi-char literals). Separate `hf`/`hfree` locals (assigned `&hdr` after `hdr.get_data = wma9_file_get_data`)
+  and `meta` spilled at `0x5b4` match the exact frame (`0x5c4`), callee-saved layout, and all 1,180 halfwords from
+  `MediaType` through the epilogue. Left: a `reload1.c` round-robin step at `hf = &hdr; hfree = &hdr;` (+0xd6),
+  where `c.src = src` reloads `r14` into `r0` (`last_spill_reg = 0`), so the `0x57c` base reload picks `r1` against
+  the original's `r3` (the 34 differing halfwords all lie in `hf`/`hfree` and `TrackCount` before reload resyncs).
+  Avoiding the `r0` reload on `c.src` and stepping `last_spill_reg` once via a reloaded `free` pointer drops the
+  diff to 2/1360 (only `free` itself in `r2` vs `r1`), confirming every instruction from `WMA_ParseAsfHeader` to the
+  end matches 100%; no reload between `meta = calloc` and `hf = &hdr` writes `r2` in the original.
+- mpega_parse_id3v1 (0810cd20, 70/704 off pure C, `src/mme-becker/near/mpega_parse_id3v1.c`, `-O2 -fno-function-cse
+  -fno-delayed-branch`): "TAG" at 0x081f6da8, size 0x89, Name/Artist/Album/Year/Comment, the track through itoa and
+  the genre through `id3_genres` (above 147 `strdup("")` with len 1 and owned 1), fourcc `TXT0` as `FCC("TXT0")`.
+  Reading `(unsigned char)p[132]` directly (no local `g`, which had `preferences: 0 4 9` and pushed Comment's
+  `t+0x7bc` from `r9` to `r10`) matches Track, Comment, Genre and epilogue (lines 424-704) 100%, with exact frame
+  28, `t` in `r12`, and `p` spilled at `@(8, r14)`. Left: (1) in all four trim loops `b[i]` is in `r7` and `#0` in
+  `r1` vs the original's `r1` and `r7` (`unsigned char *b` moves `b[i]` to `r1` via `local-alloc` on `QImode` and
+  lets `t->cur[64] = 0` stay before `b = p + 34`, but then `b` takes `r0` -> spilled to `r7` and `#0` takes `r3`);
+  (2) `p` (`18 refs / 1271 insns`, pri 566) beats `t+0x4bc` (300) and `p+65` (246) unless `b = p + 65` is inside
+  the Album loop (which shifts literal pool 1 by +4 and puts `p+65` in `r10` instead of `r13`).
 
 ### Libraries
 

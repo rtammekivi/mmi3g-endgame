@@ -45,9 +45,8 @@ int mpega_parse_id3v1(struct mpega_id3 *t, struct mpega_src *s)
 {
     char tag[3];
     char *p;
-    char *q;
+    char *b;
     int i;
-    unsigned char g;
 
     if (s->io->read2(s->handle, tag, 3) != 3 || strncmp(tag, S_TAG, 3) != 0)
         return 0;
@@ -60,50 +59,40 @@ int mpega_parse_id3v1(struct mpega_id3 *t, struct mpega_src *s)
     if (s->io->read2(s->handle, t->cur + 3, 30) != 30)
         return 0;
     t->cur[33] = 0;
-    {
-        char *b = p + 3;
-        int j;
-        for (j = 29; j >= 0 && b[j] == ' '; j--)
-            b[j] = 0;
-        q = b;
-    }
+    b = p + 3;
+    for (i = 29; i >= 0 && b[i] == ' '; i--)
+        b[i] = 0;
     if ((t->name[t->count] = strdup(s_name)) == NULL)
         return 0;
     t->fourcc[t->count] = TXT0;
-    t->value[t->count] = q;
-    t->len[t->count] = strlen(q);
+    t->value[t->count] = p + 3;
+    t->len[t->count] = strlen(p + 3);
     t->count++;
     if (s->io->read2(s->handle, t->cur + 34, 30) != 30)
         return 0;
+    b = p + 34;
     t->cur[64] = 0;
-    {
-        char *b = p + 34;
-        int j;
-        for (j = 29; j >= 0 && b[j] == ' '; j--)
-            b[j] = 0;
-        q = b;
-    }
+    for (i = 29; i >= 0 && b[i] == ' '; i--)
+        b[i] = 0;
     if ((t->name[t->count] = strdup(s_artist)) == NULL)
         return 0;
     t->fourcc[t->count] = TXT0;
-    t->value[t->count] = q;
-    t->len[t->count] = strlen(q);
+    t->value[t->count] = p + 34;
+    t->len[t->count] = strlen(p + 34);
     t->count++;
     if (s->io->read2(s->handle, t->cur + 65, 30) != 30)
         return 0;
     t->cur[95] = 0;
-    {
-        char *b = p + 65;
-        int j;
-        for (j = 29; j >= 0 && b[j] == ' '; j--)
-            b[j] = 0;
-        q = b;
+    for (i = 29; i >= 0; i--) {
+        b = p + 65;
+        if (b[i] != ' ') break;
+        b[i] = 0;
     }
     if ((t->name[t->count] = strdup(s_album)) == NULL)
         return 0;
     t->fourcc[t->count] = TXT0;
-    t->value[t->count] = q;
-    t->len[t->count] = strlen(q);
+    t->value[t->count] = p + 65;
+    t->len[t->count] = strlen(p + 65);
     t->count++;
     if (s->io->read2(s->handle, t->cur + 96, 4) != 4)
         return 0;
@@ -120,14 +109,16 @@ int mpega_parse_id3v1(struct mpega_id3 *t, struct mpega_src *s)
     i = 29;
     if (p[129] == 0 && p[130] != 0)
         i = 27;
-    q = p + 101;
-    for (; i >= 0 && q[i] == ' '; i--)
-        q[i] = 0;
+    if (i >= 0) {
+        b = p + 101;
+        for (; i >= 0 && b[i] == ' '; i--)
+            b[i] = 0;
+    }
     if (p[129] == 0 && p[130] != 0) {
         if ((t->name[t->count] = strdup(s_track)) == NULL)
             return 0;
         t->fourcc[t->count] = TXT0;
-        itoa(p[130], p + 133, 10);
+        itoa((unsigned char)p[130], p + 133, 10);
         t->value[t->count] = p + 133;
         t->len[t->count] = strlen(p + 133);
         t->count++;
@@ -143,15 +134,14 @@ int mpega_parse_id3v1(struct mpega_id3 *t, struct mpega_src *s)
     if ((t->name[t->count] = strdup(s_genre)) == NULL)
         return 0;
     t->fourcc[t->count] = TXT0;
-    g = p[132];
-    if (g > 147) {
+    if ((unsigned char)p[132] > 147) {
         if ((t->value[t->count] = strdup(S_EMPTY)) == NULL)
             return 0;
         t->len[t->count] = 1;
         t->owned[t->count] = 1;
     } else {
-        t->value[t->count] = id3_genres[g];
-        t->len[t->count] = strlen(id3_genres[g]);
+        t->value[t->count] = id3_genres[(unsigned char)p[132]];
+        t->len[t->count] = strlen(id3_genres[(unsigned char)p[132]]);
     }
     t->count++;
     return 1;

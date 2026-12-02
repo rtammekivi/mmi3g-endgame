@@ -84,12 +84,7 @@ struct wmb_alias {
     const char *alias;
 };
 
-struct wmb_aliases {
-    int count;
-    struct wmb_alias tab[9];
-};
-
-extern struct wmb_aliases wma9_aliases __asm__("d_082250fc");
+extern struct wmb_alias wma9_aliases[9] __asm__("d_08225100");
 extern const char s_duration[] __asm__("s_081dc930");
 
 int wma9_parser_probe(struct wmb_src *src);
@@ -109,10 +104,8 @@ struct wmb_meta *wma9_meta_build(struct wmb_src *src)
     char name[0x400];
     struct wmb_hdr *hf;
     struct wmb_hdr *hfree;
-    struct wmb_meta *meta;
-    int i;
+    struct wmb_meta *meta = NULL;
     int j;
-    unsigned k;
 
     if (wma9_parser_probe(src) == 0 || (meta = calloc(1, 0x7f8)) == NULL)
         return NULL;
@@ -120,7 +113,7 @@ struct wmb_meta *wma9_meta_build(struct wmb_src *src)
     if ((c.buf = calloc(1, 0x2000)) == NULL)
         goto out;
     c.size = 0x2000;
-    if ((int)(c.nread = src->vt->read(src->cookie, c.buf, 0x2000)) <= 0) {
+    if ((int)(c.nread = src->vt->read(src->cookie, c.buf, c.size)) <= 0) {
         free(c.buf);
         goto out;
     }
@@ -195,8 +188,9 @@ struct wmb_meta *wma9_meta_build(struct wmb_src *src)
     meta->type[meta->count] = FCC("NUM4");
     meta->count++;
 
-    if (hdr.drm && hdr.drm_type[0] == 'D' && hdr.drm_type[1] == 'R' && hdr.drm_type[2] == 'M'
-        && hdr.drm_type[3] == 0) {
+    if (hdr.drm) {
+        char *p = hdr.drm_type;
+        if (p[0] == 'D' && p[1] == 'R' && p[2] == 'M' && p[3] == 0) {
         if ((meta->name[meta->count] = strdup("Protected")) == NULL)
             goto fail;
         if ((meta->value[meta->count] = malloc(4)) == NULL)
@@ -205,6 +199,7 @@ struct wmb_meta *wma9_meta_build(struct wmb_src *src)
         meta->len[meta->count] = 4;
         meta->type[meta->count] = FCC("NUM4");
         meta->count++;
+    }
     }
 
     if (WMAFileContentDesc(hf, &cd) == 0 && cd != NULL) {
@@ -256,6 +251,7 @@ struct wmb_meta *wma9_meta_build(struct wmb_src *src)
     }
 
     if (WMAFileExtendedContentDesc(hf, &ecd) == 0 && ecd != NULL) {
+        int i;
         for (i = 0; meta->count <= 99 && i < ecd->count; i++) {
             for (j = 0; j < ecd->descs[i].name_len / 2; j++)
                 name[j] = ecd->descs[i].name[j * 2];
@@ -265,10 +261,10 @@ struct wmb_meta *wma9_meta_build(struct wmb_src *src)
             case 0:
                 meta->type[meta->count] = 'TXT2';
                 break;
-            case 1:
+            case 2:
                 meta->type[meta->count] = FCC("BOOL");
                 break;
-            case 2:
+            case 1:
                 meta->type[meta->count] = 'BINA';
                 break;
             case 5:
@@ -285,10 +281,10 @@ struct wmb_meta *wma9_meta_build(struct wmb_src *src)
             if ((meta->value[meta->count] = wma9_memdup(ecd->descs[i].value, meta->len[meta->count])) == NULL)
                 goto fail;
             meta->count++;
-            for (k = 0; k <= 8; k++) {
-                if (strcmp(wma9_aliases.tab[k].name, meta->name[meta->count - 1]) == 0) {
+            for (j = 0; j < sizeof(wma9_aliases) / sizeof(wma9_aliases[0]); j++) {
+                if (strcmp(wma9_aliases[j].name, meta->name[meta->count - 1]) == 0) {
                     meta->keep[meta->count] = 1;
-                    if ((meta->name[meta->count] = strdup(wma9_aliases.tab[k].alias)) == NULL)
+                    if ((meta->name[meta->count] = strdup(wma9_aliases[j].alias)) == NULL)
                         goto fail;
                     meta->type[meta->count] = meta->type[meta->count - 1];
                     meta->value[meta->count] = meta->value[meta->count - 1];
