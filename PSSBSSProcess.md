@@ -674,6 +674,13 @@ noted. Halfword and line counts are the size of the difference.
   and `cur` in r13. Left: the error path's `bt_hciNotifyRegs(32)` sibcall is crossjumped into the final `bt_lnkFree`
   sibcall epilogue (`bra` with `mov #32,r4` in the slot); the original keeps three full sibcall epilogues. if/else
   shapes, the callee's prototype (char/int/unprototyped/int return) and `-fno-crossjumping` (much worse) don't help.
+- bt_l2chEvent (08228bd8, C in out/wip/btcore, 64 aligned lines): the L2CAP channel state machine, `switch (ev)` with
+  cases 16/17, 21, 1, 6, 22 in that order and `switch (c->st)` as default. The wait-for-connect-response state is a
+  static inline (the original's `c` copy in r8) with one `bt_l2chClose(c, reason)` for its failures (`short reason`),
+  and the closing state tests `((c->flags >> 13) ^ 1) & 1` (the original's `xor #1`). Left: sibcall tails crossjump
+  differently (the original keeps separate epilogues for `bt_l2confReqSend` and `bt_l2chCfg` and a `mov r9,r4` close
+  tail), the error reason is `exts.w` where the original has `extu.w`, and `ev.n ? ev.n : 1` goes through r1. Callee
+  return types (void/int/char), if/else forms of the reason and `ev.n` paths don't fix them.
 - sModem_Start_SysCallCB (08165154, C in out/wip): the original keeps `call` in r5 until GCFStruct_CreateRespHeader;
   ours moves it to r4 in the prologue. A `p = m` copy, `void *call`, declaration permutations, `char open`, a nested
   `if` and a static IsOpen helper don't fix it.

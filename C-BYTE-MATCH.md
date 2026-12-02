@@ -34,6 +34,8 @@ Before rewriting control flow or shuffling locals, verify every callee and param
 - **Inline helpers**:
   - A small stack array written via a base pointer (`mov r14,r7; mov.l ...,@(k,r7)`) and read back via `r14` comes from an inline helper taking an array pointer (`hgeglDecodeConfig(idx, id)`).
   - Repeated bit/math sequences whose final step happens inside vs outside the helper (`return 32 - n;` vs `32 - clz(...)`, or `n += expr; return n;` vs `return n + expr;`) control whether the tail `neg`/`add` folds into the caller's register.
+  - A global's address held in a callee-saved register and used once as `@(r0,rN)` while its other fields are stored through folded constants is an inline helper's pointer parameter (`helper(&g, ...)` with `b->field`). One store of several branch constants through that register (`mov rK,@(r0,rN)` after `mov #a,rK`/`mov.w X,rK` in each arm) is a store in every arm, crossjumped, not one store of a temporary (btmgr_start).
+  - A parameter copy into a callee-saved register (`mov r4,r8` where the outer value stays live) is an inline helper's parameter; moving a block into a `static inline` taking the pointer fixes the copy (bt_l2chEvent, bt_hciDisconnComplete).
 - **Initialization point**: initializing a flag/accumulator (`int flags = 0;`) at the top of a function can force a stack spill if earlier code uses all scratch registers; assign it right before its block instead.
 - **Bitwise `|` / `&` vs `||` / `&&`**: `tst; movt; tst; negc; or; tst; bt` is a non-short-circuit `(a == 0) | (b != 0)`, not `||`.
 - **Struct assignment vs `memcpy`**: a call to `__movstr_i4_odd` or `__movstr_i4_even` with `r6 = bytes / 8 - 1` (plus 4 for `_odd`) is `*(Struct *)dst = src;`, not `memcpy`.

@@ -5293,6 +5293,7 @@
 082011e4 src/PSSBSSProcess/btmgr_onConnEvent.c
 082012ac src/PSSBSSProcess/btmgr_scoDefaultPktType.c
 08201c34 src/PSSBSSProcess/btmgr_getLocalInfo.c
+08201c48 src/PSSBSSProcess/btmgr_start.c
 08202098 src/PSSBSSProcess/btmgr_stop.c
 08202114 src/PSSBSSProcess/btmgr_deinit.c
 08202180 src/PSSBSSProcess/bt_stackReset.c
