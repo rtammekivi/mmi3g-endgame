@@ -2395,6 +2395,17 @@ where `add #imm` would fit is past 127: `! 104` is a 0x104-byte frame, `! 88` is
   later load of the flags word behind unrelated field stores, where masks on an `unsigned int` let sched1 hoist it
   (GRemoteCtrl_Open). When the test is a plain `and #4` but the following owner load stays behind the flags store,
   set the bit through a bitfield in a union with the word and test the word (sPhonebook_PhoneCallList_EvntCB).
+- sched2 hoists a global load above frame stores only when their alias sets differ: a `void *` field load that the
+  original schedules before the zero stores of `void *` locals means the locals had another pointer type (`struct
+  GcfList *` lists in BssGap_RespServiceListQuery). Spill slots get a fresh alias set each under strict aliasing, so a
+  spilled local reload that the original keeps behind `int` stores (OPPCLIENT_callWriteCb's `more` after `msg.len`)
+  points at a memory variable, or at `-fno-strict-aliasing` (new alias sets are 0 there).
+- A run of error arms that each set `r4`/`r5` and branch to one shared call (`bra; mov.l @(r0,r14),r4`) is the same
+  call written in every arm and merged by crossjumping, not a `name` local set in the arms
+  (BssGap_RespServiceListQuery's string-list appends).
+- After `if (g != &bssgap)`, cse may replace later `bssgap.` loads with `g`'s register for as far as its path
+  reaches; a function whose `g`-based accesses stop at another block than ours wants `--param
+  max-cse-path-length` (BssGap_CallServiceConnectCB 12).
 - After an `ok` flag check, a `bf` with an empty delay slot followed by `bra <exit>; mov #0,r0`, where the next block
   starts with a call-address load, is the rest of the function wrapped in `if (ok != 0) { ... }`. `if (ok == 0) goto
   out;` gives the same code except that the first argument move gets hoisted into the `bf` slot, and `return 0`
@@ -3929,6 +3940,10 @@ where `add #imm` would fit is past 127: `! 104` is a 0x104-byte frame, `! 88` is
   multiply) is a `static __inline__` helper taking `m`; the pointer register order then follows from an unused
   `struct bt_mux *p = &bt_glob.mux[m];` at the top, which changes the allocator's priorities without emitting code
   (bt_muxFree).
+- A `static __inline__` helper called from another inline with the caller's own parameters, where the original
+  keeps them in the caller's register or spill slot and ours gives them extra frame slots: declare the parameters
+  `T *const` in both helpers. The tree inliner then substitutes a readonly argument directly instead of copying it
+  into a new variable (MediaCtrl_Init: 16 bytes of frame).
 - A value read once into a register that cse would replace by the argument register (`mov.l @r4,r3` where the
   original loads through the callee-saved copy `@r10`): load it into the local before the loop and use the local
   (bt_scoConnect, 10 halfwords left).

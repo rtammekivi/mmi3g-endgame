@@ -11,7 +11,9 @@ struct bt_sdpConn {
     char pad48[0x50 - 0x48];
     unsigned short cid;
     unsigned short mask;
-    char pad54[0x5f - 0x54];
+    unsigned short total;
+    unsigned short sent;
+    char pad58[0x5f - 0x58];
     unsigned char cont;
     unsigned char busy;
     char pad61[0x69 - 0x61];
