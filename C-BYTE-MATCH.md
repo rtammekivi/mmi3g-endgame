@@ -164,8 +164,8 @@ Before rewriting control flow or shuffling locals, verify every callee and param
 - **Zero made with `clrt; movt`**: a stored 0 built as `clrt; movt rN` is a comparison cse folded to false through a
   local known to be 0, not the T of a preceding branch (`= arg == 0` after `if (arg == 0)` reuses the live T):
   `int open = 0; ... c->state = open == 1;`. Stores to consecutive table slots through `add #60` steps are a pointer
-  stepped between them (`c = tab; c->state = z; c++; c->state = z;`); with a plain `0` or a stored comparison the
-  same pointer form becomes `@(60,r1)` (btlink_init).
+  stepped between them (`c = tab; c->state = z; c++; c->state = z;`); storing the live T of the branch instead turns
+  the same pointer form into `@(60,r1)` (btlink_init).
 
 ## 5. Sweep small hypotheses instead of guessing one by one
 
