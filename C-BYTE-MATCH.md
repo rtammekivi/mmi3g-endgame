@@ -57,6 +57,7 @@ Before rewriting control flow or shuffling locals, verify every callee and param
 - **Exit with its own epilogue jump**: one failure test of a chain that returns through its own `add #4,r14; bra` into the epilogue instead of the shared `return` block is a `return` placed inline between `goto`s: `if (a > 667) goto bad; if (a > 22) goto ok; bad: return 18; ok:` (bt_chConnectReq; a switch with the `return` under `default:` gives the same).
 - **Constant kept in a register**: a local constant the original loads in the prologue (`mov #20,r12`) and adds late after an if-then (`add r8,r12; add #33`) where ours folds the sum is cse following the path through the skipped block: `-fno-cse-skip-blocks` in the file's flags (sdps_rxPdu).
 - **Clamp kept as a branch**: `mov rP,rN` before a `cmp/pz` and `mov #0,rN` on the fall-through is `if (len >= 0) n = len; else n = 0;` into a local; `if (len < 0) len = 0;` and ternaries become `movt`/`neg`/`and` (obsrv_putStart).
+- **Slot picked with a mask**: `add #-1` on a counter and `and` with the slot pointer (`(i - 1) & p`, combine's form of `i == 1 ? 0 : p` when `i` is only ever 0 or 1) is an inline search ending `if (i == 1) p = 0; return p;` whose caller tests the result in a nested `if (p != 0) { ... }` with one `return p` at the end. A ternary, or an early `return` after the call, lets jump threading take the null test apart and the select stays a branch (simap_create).
 
 ## 5. Sweep small hypotheses instead of guessing one by one
 
