@@ -833,20 +833,6 @@ noted. Halfword and line counts are the size of the difference.
   request field so the `arg` load stays behind the `idx` store). Left: the `req->arg` load is scheduled before the
   frame setup, and the original keeps `c + 88` in r9 for the sprintf argument; a `cmd` pointer local gets r9 but drops
   the `mov r8,r5` in the mode-1 `bf.s` slot (90).
-- BssGap_CallLinkPolicySetCB (081acb20, 12 halfwords, C in out/wip/BssGap_LinkPolicySet.c): only the schedule around the
-  inlined ExecLinkPolicySet. The original stores `f20` before loading the register-passed `inHold` and `inSniff` copies
-  and loads `inMss` ahead of the `msg` zeroing; ours loads them first. `f20` set in the caller or in Exec before or
-  after the zeroing, and `bssgap.` instead of `g->` don't change it. The inlined call's argument loads precede the
-  callee's `f20` store in program order; `__asm__ volatile ("" ::: "memory");` right after the store gets 9
-  (out/wip/BssGap_LinkPolicySet-barrier.c), more barriers, volatile stores, passing `g` instead of `&bssgap` (63) and
-  150 random orders of the eight zero stores don't get lower. In sched2 the `f20` store ties with the inHold/inSniff
-  reloads (priority 18), which come first as inline parameter inits; `f20` has no dependence on the msg stores (symbol
-  vs frame base). The file-flag sweep (cse path length 1-30, `-fno-cse-*`, `-fno-crossjumping`, `-fno-if-conversion2`)
-  doesn't help. Retry 2: local-alloc's update_equiv_regs moves the inMss inline-parameter load (`@(36,r14)`) down to the
-  first strcmp call, behind the msg zeroing; the original loads it ahead of the zero stores. An empty `asm volatile`
-  after the zeroing keeps it there but gets 17 (with `"memory"` 145); alias-set-0 `f20` stores (one-member union,
-  `may_alias`, a union field), `f20` set in the caller with barriers or volatile (48-197), a later inMss parameter and
-  `nothrow` on every callee don't get below 9.
 - fbus_handleBtRx (081c9814): the original tests `type == 0` and `type == 1` separately where ours folds them into one
   unsigned `<= 1`; `||`, a two-case `switch` and duplicated if/else-if bodies (not cross-jumped) don't keep both. `more`
   is `1 - (count + 2 >= max)` (subc) in the original and `movt` of `<` in ours; `!`, a ternary and `1 -` forms don't

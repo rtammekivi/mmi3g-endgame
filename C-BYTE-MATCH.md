@@ -92,6 +92,11 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   decides: ifcvt puts the if-converted `r0 = 1` right before the jump, after the entry copies. A hard-register local
   set before a copy of the parameter gives the original order: `register int one __asm__("r0") = 1; inst = inst0;
   if (inst0 == 0) return one;` (OPPCLIENT_callback).
+- **Store into an inlined helper's parameter loads**: a global store at the top of an inline helper that the original
+  issues between the helper's parameter loads, where ours issues those loads first, is a tie on priority that insn
+  order decides: the parameter inits all come before the helper body. Put the store into an argument, between the
+  inits it goes after: `exec(&g, (g.busy = 1, a), b, ...)` (BssGap_CallLinkPolicySetCB, whose zeroed message struct
+  also needed alias set 0 through a one-member union).
 
 ## 5. Sweep small hypotheses instead of guessing one by one
 

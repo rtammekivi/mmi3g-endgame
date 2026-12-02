@@ -4059,6 +4059,7 @@
 081ac620 src/PSSBSSProcess/BssGap_SecurityModeSet.c
 081ac87c src/PSSBSSProcess/BssGap_ConnectionRoleSet.c
 081acae0 src/PSSBSSProcess/BssGap_DoneLinkPolicySet.c
+081acb20 src/PSSBSSProcess/BssGap_CallLinkPolicySetCB.c
 081acfd0 src/PSSBSSProcess/BssGap_TimeoutPasskeySet.c
 081ad00c src/PSSBSSProcess/BssGap_PasskeySet.c
 081ad3b0 src/PSSBSSProcess/BssGap_DeviceSearch.c
