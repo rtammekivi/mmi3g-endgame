@@ -71,6 +71,31 @@ class Dyn:
                 out.add(self.symname(i))
         return out
 
+    def hashname(self, name):
+        if not hasattr(self, "_hashnames"):
+            self._hashnames = {}
+            if 0x6FFFFFF0 in self.tags and 0x6FFFFFFE in self.tags:
+                vers, off = {}, self.at(self.tags[0x6FFFFFFE])
+                while True:
+                    _, cnt, _, aux, nxt = struct.unpack_from("<HHIII", self.d, off)
+                    a = off + aux
+                    for _ in range(cnt):
+                        _, _, other, vname, anxt = struct.unpack_from("<IHHII", self.d, a)
+                        s = self.at(self.tags[5]) + vname
+                        vers[other] = self.d[s:self.d.index(b"\0", s)].decode()
+                        a += anxt
+                    if not nxt:
+                        break
+                    off += nxt
+                nsyms, = struct.unpack_from("<I", self.d, self.at(self.tags[4]) + 4)
+                for i in range(1, nsyms):
+                    shndx, = struct.unpack_from("<H", self.d, self.at(self.tags[6]) + 16 * i + 14)
+                    v, = struct.unpack_from("<H", self.d, self.at(self.tags[0x6FFFFFF0]) + 2 * i)
+                    if shndx == 0 and (v & 0x7FFF) in vers:
+                        n = self.symname(i)
+                        self._hashnames[n] = "%s@@%s" % (n, vers[v & 0x7FFF])
+        return self._hashnames.get(name, name)
+
     def relas(self, tag, size):
         out = []
         if tag not in self.tags:
@@ -334,7 +359,7 @@ def main():
 
     gotslots, renames, dir32 = {}, {}, {}
     last, last_global = -1, -1
-    imported = sorted((off, bucket(name)) for off, kind, name, _ in relas if kind == 163)
+    imported = sorted((off, bucket(dyn.hashname(name))) for off, kind, name, _ in relas if kind == 163)
     for off, kind, name, addend in relas:
         if "gotwalk-single" in options and kind != 163:
             last = max([last] + [b for o, b in imported if o < off])
@@ -345,9 +370,10 @@ def main():
                 sys.exit("%x: relocation type %d in data" % (off, kind))
             continue
         if kind == 163:
-            if bucket(name) <= last_global:
-                sys.exit("%s: bucket %d not above %d" % (name, bucket(name), last_global))
-            last_global = bucket(name)
+            b = bucket(dyn.hashname(name))
+            if b <= last_global:
+                sys.exit("%s: bucket %d not above %d" % (name, b, last_global))
+            last_global = b
             gotslots[off - dyn.got] = name
             continue
         if gotnames.get(addend, "").startswith("="):
