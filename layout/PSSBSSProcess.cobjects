@@ -4843,6 +4843,7 @@
 081e67e8 src/PSSBSSProcess/obex_serverSinkEvent.c
 081e6848 src/PSSBSSProcess/obex_clientSetMode.c
 081e6870 src/PSSBSSProcess/obex_clientRelease.c
+081e68d8 src/PSSBSSProcess/obex_clientInd.c
 081e6a1c src/PSSBSSProcess/obex_clientEvent.c
 081e6c50 src/PSSBSSProcess/obex_clientDisconnect.c
 081e6cc0 src/PSSBSSProcess/obex_clientConnect.c
