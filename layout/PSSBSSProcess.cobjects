@@ -4989,6 +4989,7 @@
 081eeecc src/PSSBSSProcess/bt_hciAcceptStep.c
 081eef48 src/PSSBSSProcess/bt_hciAcceptConnStep.c
 081eefe4 src/PSSBSSProcess/bt_hciCreateConnStep.c
+081ef0c0 src/PSSBSSProcess/bt_hciDisconnComplete.c
 081ef41c src/PSSBSSProcess/bt_lnkAt.c
 081ef444 src/PSSBSSProcess/bt_lnkConnSetup.c
 081ef55c src/PSSBSSProcess/bt_hciConnComplete.c
@@ -5008,6 +5009,8 @@
 081eff60 src/PSSBSSProcess/bt_inqStart.c
 081effd4 src/PSSBSSProcess/bt_inqCancel.c
 081f0068 src/PSSBSSProcess/bt_lnkSetPktType.c
+081f00d4 src/PSSBSSProcess/bt_scanInquiry.c
+081f0264 src/PSSBSSProcess/bt_scanPage.c
 081f03f4 src/PSSBSSProcess/bt_nameRequest.c
 081f0488 src/PSSBSSProcess/bt_setName.c
 081f04d4 src/PSSBSSProcess/bt_getLocalAddr.c

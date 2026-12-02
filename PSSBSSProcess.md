@@ -541,10 +541,6 @@ noted. Halfword and line counts are the size of the difference.
   r9 and the frame in r10 where ours swaps them (r10/r11/r9), and its block layout differs after the length bytes.
   Declaration orders, `n` as ternary or `(len > 127) + 3`, and a `void *` frame parameter did not change it;
   `-fno-cse-follow-jumps -fno-cse-skip-blocks` is 149 of 196 and still has the register swap.
-- bt_scanSet (081f00d4, twin 081f0264 for the next slot): size and layout match with
-  `d_083d8d96`/`d_083d8d98`/`d_083d8d85` as separate externs; global alloc swaps `ret` and `mode` (original r8/r9,
-  ours r10/r8), and `ret` pinned to r8 still leaves the busy branch addressing `bt_glob` from a fresh base.
-  Declaration order, a widened `mode`, an initialised `ret` and an inverted filter did not change it.
 - bt_lnkRelease (081f0674, needs `f74`/`f75`/`f94` in bt_lnk): all but the last test match; the original computes
   `(l->f94 == 0) | disc` with `movt`/`or` and one `tst`, ours branches on each operand. `force > 0` reproduces its
   `cmp/pl`. `f94` is `nch` and `f75` is `pad75` in btstack.h; with those the draft is 25 of 132 off, and a local for
@@ -651,11 +647,6 @@ noted. Halfword and line counts are the size of the difference.
   `shar`/`shar`/`extu.w` in the original, ours combines the shift and zero-extend into `shld 14`/`shlr16` (u16/short/int
   `cnt`, an `int` temporary, casts, `& 0xffff` and `--num` don't stop it); `f` reloads take r1/r2 where the original
   has r0/r2 (declaration orders don't move them).
-- bt_hciDisconnComplete (081ef0c0, C in out/wip/btcore, 33 aligned lines): the request drop (current command, the
-  three queues) and the auth/notify/encryption tests are a static inline, which gives the original's `l` copy in r11
-  and `cur` in r13. Left: the error path's `bt_hciNotifyRegs(32)` sibcall is crossjumped into the final `bt_lnkFree`
-  sibcall epilogue (`bra` with `mov #32,r4` in the slot); the original keeps three full sibcall epilogues. if/else
-  shapes, the callee's prototype (char/int/unprototyped/int return) and `-fno-crossjumping` (much worse) don't help.
 - bt_l2chEvent (08228bd8, C in out/wip/btcore, 64 aligned lines): the L2CAP channel state machine, `switch (ev)` with
   cases 16/17, 21, 1, 6, 22 in that order and `switch (c->st)` as default. The wait-for-connect-response state is a
   static inline (the original's `c` copy in r8) with one `bt_l2chClose(c, reason)` for its failures (`short reason`),
