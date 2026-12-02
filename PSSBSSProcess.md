@@ -965,6 +965,11 @@ noted. Halfword and line counts are the size of the difference.
   but also merges `&len` (frame 0x118, not 0x114), 13 and below give frame 0x110. All 48 orders of the buffer
   init statements and the cse follow/skip and rerun flags tried. Retry 3: path lengths 1-20 combined with
   `-fno-rerun-cse-after-loop`, `-fno-crossjumping` and `-fno-strength-reduce`: best 368 (path 13 alone).
+  Retry 4: the final block through `bssgap.` (not `g->`) gets frame 0x114 and the r11+64 bases at path 13: 171/524
+  (draft). Left: the Close arm's `&hciReq`/`&hciTimer` come from r11 where the original loads `bssgap+0x5f4`, and the
+  `valueLen` tests read through the spilled `&valueLen` (cse2's init path reaches them). Passing them through a
+  `d_083b8548` array alias fixes the Close arm (113, `-alias.c`), but not the valueLen reads. All 256 g/bssgap mixes on
+  the hci accesses, 192 final-block forms, a valid-flag helper, redundant `g` tests and volatile/copied valueLen don't.
 - BssHspgw_Callback (081b8e08, C in out/wip/bss-src): 12 halfwords, all in the data-received case (an inline helper):
   the original gives `len` r8 and the shared calloc address r11, ours swaps them. All 720 orders of the helper's locals,
   `data`/`len` as helper parameters in both orders, and assignment-in-condition forms of the calloc tests tried.
@@ -983,6 +988,7 @@ noted. Halfword and line counts are the size of the difference.
   max-cse-path-length=2` 356, the rest no better. Retry 3: `asm volatile` uses of `address` at seven places, single
   and in pairs (353-407), the profile part as an inline helper returning the list (386) and the flags combined with
   `-fno-rerun-cse-after-loop` don't help.
+  Retry 4: `i = 0` or `s = 0` next to `nprofiles = 0` / `nservices = 0` (367-454, paths 8-13) don't help.
 - SMS_PhoneSMSPeekDetail_Call (080956cc) and SMS_PhoneSMSReadDetail_Call (08095990), PeekDetail's C in
   out/wip/pss-mid4: with `int *const pResult` and `struct SMSEntry *const pSMSEntry` the entry copy and registers
   match; 55 halfwords from the resp stores on: the original stores `resp.entry` through `r12 = r14 + 96` (`mov
