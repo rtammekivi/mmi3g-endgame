@@ -29,14 +29,13 @@ asm-first with C objects from `layout/mmelauncher.cobjects` and parked bodies fr
 - `cfg_read` (`0x080446f8`, config unit), still asm with its strings (`.rodata` from `0x0804644c`); `config.h` names it
   `FUN_080446f8`. A near-miss C version has the same control flow and calls, but the original spills `ret`, `fp`
   and `lineno` to frame slots past the three 200-byte buffers and keeps `found`/`i`/`strcmp` in r13/r11/r12.
-- `supervise` (`0x08042570`, 0x1274 bytes, the QDB/MME start state machine): its C is a stub that only uses its
-  literals in order (`.rodata` `0x08045338`-`0x08045aa0`). The closest full C (frame 836, MME part matched;
-  helpers `get_expected` and a `start_qdb` holding the SRV test, QDB do-while and busy sleep) still differs in
-  ~1320 of 2362 halfwords: loop.c moves the `start_qdb() == 0` return stub ahead of the outer loop (the original
-  keeps it after the inner do-while, then the five error blocks in reverse order, then `busy`); passing the retry
-  flags by pointer keeps them in memory (frame 844), and a tri-state return fixes the block order but not the stub.
-  Also `notfound == 1` folds to `and` (original `cmp/eq #1; movt`), `hdd_mode = hdd == 2; if` branches with
-  `bt.s` (original `movt; tst; bf`), and fd/mlog swap r11/r12.
+- `supervise` (`0x08042570`, 0x1274 bytes, the QDB/MME start state machine): control flow and frame (836) match;
+  2348 against 2362 halfwords, 317 normalized diff lines, all register allocation and scheduling. fd and the hoisted
+  `mlog` pseudo swap r11/r12 in the HDD wait (a shared function-wide `fd`, extra `asm` uses and moving its declaration
+  change nothing; pinning it to r12 grows the frame). Classic gcse carries the device loop's `usleep` address into the
+  `busy` sleep (r13) and keeps `&is`/`&in` in r10/r9 where the original reloads them and copies `mlog` (`mov r11,r9`).
+  `hdd_mode = hdd == 2; if` gives one `movt` (original two). No file flag helps (`-fno-loop-optimize`,
+  `-fno-cse-follow-jumps`, `-fno-thread-jumps`, `-fno-gcse`, max-cse-path-length and the rest are all worse).
 - `mlog`: the `flags & 1` / `flags & 2` tests copy `flags` into r0 on both arms of the `& 1` branch (`mov r3,r0` in
   the slot and after the `doit = 1`); ours shifts r3 in place. An `unsigned char` copy of `flags` after `va_start`
   gives the rest.
