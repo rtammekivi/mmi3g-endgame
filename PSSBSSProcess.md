@@ -566,15 +566,6 @@ noted. Halfword and line counts are the size of the difference.
   `-fno-cse-follow-jumps -fno-cse-skip-blocks` is 149 of 196 and still has the register swap. The original's address
   and control bytes are if/else arms each storing `[57 - n--]` with `dlci` shifted in place (`shll2 r9` per arm, `or`
   at the join); written that way (also `dlci = dlci << 2 | 3`) it is 167 plain, the swap unchanged.
-- bt_lnkRelease (081f0674, needs `f74`/`f75`/`f94` in bt_lnk): all but the last test match; the original computes
-  `(l->f94 == 0) | disc` with `movt`/`or` and one `tst`, ours branches on each operand. `force > 0` reproduces its
-  `cmp/pl`. `f94` is `nch` and `f75` is `pad75` in btstack.h; with those the draft is 25 of 132 off, and a local for
-  the count or its zero test is further off. `(l->nch == 0 | disc | (force > 0))` as one expression is 5 off (ours
-  tests `force > 0` first, then `or`/`tst`); `(z + disc) > 0` gives `add`/`cmp/pl`.
-  Retry: fold turns `(nch == 0 | disc)` into a COND_EXPR and branches per operand; `nch == 0 || disc || force > 0`
-  gives the original's `movt; or; tst; bf.s; cmp/pl` shape but tests `disc` with `negc` (34 off), `op == 21` there
-  recomputes the compare and swaps r8/r9 (68), `_Bool`/`unsigned char disc` and `(t | disc) & 1` with `t` a local
-  are 6-32 off.
 - bt_ldevAdd (081ef818): the original places the three free-list pops (`dl_removeHead(&bt_ldevFree)`) side by side
   after the first one, each branching back to its pass; ours keeps them inside the two reclaim loops. Also has the
   bt_ldevRemove event-store order difference. `f28`/`f2c` in the draft are `rank.next`/`rank.prev`.
@@ -603,9 +594,11 @@ noted. Halfword and line counts are the size of the difference.
   The high surrogate needs signed `int` arithmetic and `* 64` to get the original's `shld`. `lo` computed before `hi`
   and `goto err` to a `return 4` after the loop are 70-80 off. A sweep of the `hi` sum orders, `lo` forms
   (`cp &= 0x3ff` first) and `hi` types (75 variants) leaves the first difference at the mask.
-- obapp_unregister/obapp_respond/obapp_setTarget (0822346c, 08223570, 08223610): the original keeps testing the handle
-  register after `e->h[idx] == h` where ours substitutes the loaded table entry, and orders the `active` test the
-  other way; out/wip/obapp_srv.c.
+- obapp_unregister (0822346c, C in out/wip/obapp_unregister.c, 3 of 130 halfwords): `-fno-cse-skip-blocks`, the
+  failure test first (`if (idx > 6 || ... || e->h[idx] != h) ret = 18; else {...}`) and two `ret` asm uses at `out:`
+  (ret/i r8, h r9, e r10 like the original). Left: the `e->h[idx] = 0` store gets the zero in r1 and 0x678 in r2
+  (original r2/r1). local-alloc's update_equiv_regs moves both constants before the store, 0x678 first; a `z = 0`
+  local, `(void *)0`, an index local, an `hp = e->h` pointer and loop shapes don't swap them.
 - obapp_lsnEvent (0822417c): the original keeps `&conn` (0x083d662c) in r11 and derives the peer pointer at 0x083d6624
   from the separately loaded 0x083d6636 (-74, then @(56)); every global layout tried derives one from the other the
   opposite way (needs `f64` in obsrv, kept in out/wip/obapp_lsnEvent.obsrv.h).
