@@ -113,7 +113,8 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   `mov.l r11,@r9`) is a caller local holding the result, initialised at the top: `int err = 0; ... else if ((err =
   helper(...), err) != 0)`. cse makes a register the class head when its first use lies before the cse block, so the
   test and the known-zero stores use `err` instead of `fail`; its short live range gets a register and leaves `fail`
-  the lowest priority. `(err = helper()) != 0` tests the inliner's return variable instead (SAP_callback).
+  the lowest priority. `(err = helper()) != 0` tests the inliner's return variable instead (SAP_callback). It also
+  reorders the global ranks of unrelated pseudos: try it before tuning a callee address's priority (fbus_handleBtRx).
 - **Field load kept behind spill stores**: a field load the original issues after the stores of spilled locals
   (`mov.l r1,@(20,r14)` before `mov.l @(4,r9),r0`) where ours hoists it is a union member: alias set 0 conflicts with
   the spill slots' sets (`union { int arg; const void *data; } u;` in the event struct, SAP_callback).

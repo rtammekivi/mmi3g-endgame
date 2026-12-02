@@ -4388,6 +4388,7 @@
 081c9394 src/PSSBSSProcess/fbus_sendGCFResp.c
 081c941c src/PSSBSSProcess/FBUS_DeInit.c
 081c95bc src/PSSBSSProcess/fbus_handleAppTx.c
+081c9814 src/PSSBSSProcess/fbus_handleBtRx.c
 081c9978 src/PSSBSSProcess/callFbusDisconnectCb.c
 081c9ad8 src/PSSBSSProcess/callFbusConnectCb.c
 081c9c38 src/PSSBSSProcess/callFbusReadAbortCb.c
