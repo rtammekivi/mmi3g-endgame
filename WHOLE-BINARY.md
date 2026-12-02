@@ -2566,8 +2566,9 @@ where `add #imm` would fit is past 127: `! 104` is a 0x104-byte frame, `! 88` is
   Calls with different argument counts never merge; return type does not matter (bt_hciReqFail).
   The same attribute decides which of several sibcall epilogues merge at all: two calls to one callee that the
   original merges while ours merges one of them with another callee's epilogue are fixed the same way
-  (bt_hciAuthEnStep, bt_hciEncStep, bt_chCtlEvent, bt_chDiscEvent). Try `nothrow` on the callees at lower addresses
-  first; a script over every subset of the prototypes settles it in seconds.
+  (bt_hciAuthEnStep, bt_hciEncStep, bt_chCtlEvent, bt_chDiscEvent, BssGap_BDMHCIEventCB). Try `nothrow` on the callees at lower addresses
+  first; a script over every subset of the prototypes settles it in seconds. The callee need not be at a lower address: sdps_l2Event
+  needed it on bt_l2Respond (08227d8c), btvnd_cmdDone1 on btvnd_setBaud.
 - A call result kept in a scratch register, copied to a callee-saved one right before a second call (`mov r3,r10`
   in the test's delay slot) and stored after it, where ours keeps one callee-saved register throughout: the value
   was saved in a second local before the test and the first variable reused for the second call's result (`one =
@@ -3868,6 +3869,11 @@ where `add #imm` would fit is past 127: `! 104` is a 0x104-byte frame, `! 88` is
   shared one that several tests and switch cases branch to is a `busy: ret = 2;` label falling into `out:`
   (bt_secStep). Tests on a byte reached through a reloaded pointer (`op->lnk->f` after a char store) are written
   through the pointer field each time, not through a local.
+  In such a function each exit code is either preset (`ret = 22; if (c) goto out;`) or set in the failing block
+  (`if (c) { ret = 19; goto out; }`). Both can give the same `bt.s; mov #K,rR`, but the choice moves cse's constants
+  and the register ranks of `ret` and the parameters, so sweep every subset of the sites (bt_hciCmdSubmit,
+  bt_scanInquiry). A result constant in the delay slot of the call before the last one (`jsr @insertTail; mov
+  #2,r8; jsr @kick`) is `ret = 2;` written after the last call.
 - Driver Create functions are one template: list the call sequence (literal loads, `mov #imm` arguments and
   `jsr`) and diff it against the converted Create with the highest opcode-sequence similarity; inserted,
   removed and unchecked init calls, error codes and struct offsets are all that changes (Iphone_Create,
