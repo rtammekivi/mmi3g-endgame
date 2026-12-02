@@ -309,17 +309,24 @@ noted. Halfword and line counts are the size of the difference.
   writing through a pointer don't avoid it. bin2hex matches with the nibble stores written in each arm (`if (hi <= 9)
   *dst = hi + 48; else *dst = hi + 55; dst++;`, out/wip/pss-low-f/bin2hex_hex2bin.c); hex2bin in the same object is
   still 98 of 108 halfwords off.
-- RcssMsgReceive_PowerState (08108710, 2 halfwords): sched2 puts the `old` spill store and the enum-table load
-  before the `mode` store, which the original does first. It needs `old` read before `mode` and `goto out` for the
-  early exit. Declaration orders, operand order, casts and an unsigned `mode` don't change it.
-- RcssMsgReceive_SmsReadStorages (081098f8): the original reloads the GetNextFV4Name address for total_list instead
-  of reusing the cse'd register, and its loop loads `usedL->next` before the stores. Closest: `if (s != 0)` checks
-  in all three GetNextFV4Name error blocks and the rest after the first exit wrapped in `if (ok != 0)`, which fixes
-  that exit's delay slot. Already tried: the order of the next-pointer updates, a `usedL->next` local, the lookups
-  under their own `if (ok != 0)`, and `-fno-cse-*`.
-- RcssMsgReceive_AbProfileGetInfo (0810cff8, C in out/wip): 146/652 off, only registers: the original gives the
-  cse'd `&imeiL` frame address r11, `s` r12 and `ok` r13; ours has `s` r11, `ok` r12, `&imeiL` r13. A pointer loop
-  (worse) and `ok` declared first don't change it.
+- RcssMsgReceive_PowerState (08108710, 2 halfwords, C in out/wip/pss-rcss): the original stores `old310` (frame @12)
+  and then the `old308` spill (@24) before loading the first RcssEnum_ToValue table address into r4; ours loads the
+  table first and stores @24 before @12. The C reads `old308` before `old310` (the other order rotates
+  r8/r9/r10 for 20 diffs), declares `ok` first (frame @16), `flag` (@20) after the pointers, and needs `goto out` for the
+  early `ok == 0` exit. Permutations of the five read/assign statements, declaration orders, a memory-clobber asm
+  and the diagnostic reference asm (s, msg, ok, flag, old, power, `&s->grc->data` and its fields) at every statement,
+  singly and in pairs, don't change it.
+- RcssMsgReceive_SmsReadStorages (081098f8, C in out/wip/pss-rcss): 22 of 304 halfwords off, only the third
+  GetNextFV4Name block: the original loads the call address into r0 for total_list (cse did not carry r11 past the
+  second error block, and its `if (s != 0)` check survives) and the early exit is `bf; bra; mov #0,r0` instead of a
+  filled delay slot. The loop body matches with the order storage, used, `next = usedL->next`, `usedL = next`, total,
+  `totalL = totalL->next`, `i++` (`(usedL != 0) & (i < 3)` as the while test, unsigned `i`, `storage` and `flag`
+  declared first). Error block shapes (`ok = 0` before/after, `if (s != 0)` in any block), `do {} while (0)` around
+  any block, exit forms (`return 0` vs `goto out`, tails), `-fno-cse-*` and the reference asm don't change it.
+- RcssMsgReceive_AbProfileGetInfo (0810cff8, C in out/wip/pss-rcss): 270 of 646 halfwords off, the body matches
+  and only registers differ: the original gives the cse'd `&imeiL` frame address r11, `s` r12 and `ok` r13; ours has
+  `s` r11, `ok` r12, `&imeiL` r13. The diagnostic reference asm on `&imeiL`, `&profileL`, `s` and `ok` at every
+  statement (pairs too) and `ok` declared first don't change it; a pointer loop is worse.
 - AT_Process (08114d48, C in out/wip): control flow matches, 118/140 halfwords off in registers: the original has
   `at` r8, `len` r9, `line` r10 and builds `line+1` in a temporary on the `len <= 2` path, so `line` stays live; ours
   increments `line` in place. An if/else chain instead of the switch, a single return, goto vs nesting, line/len
