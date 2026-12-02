@@ -528,12 +528,6 @@ noted. Halfword and line counts are the size of the difference.
   Retry: an asm use of `other` or `same` after every other statement is worse; the volatile asm also flushes cse, so
   `bt_featTest`'s address is reloaded where the original keeps it in r10 from the first call. `s->lnk == l` and the
   flag sweep don't help.
-- bt_dlcSendFrame (081f5ea0, C in out/wip/pss-bt2, 20 halfwords with `-fno-cse-skip-blocks`): the product recompute
-  after the empty-queue test is the flag, as for bt_chSendMsc/bt_chSendRls; an `__asm__ ("" : "+r" (ret))` after
-  the `bt_muxXmit` call fixes the registers. Left: the original builds the address byte in the shifted `dlci`
-  register in place (`shll2 r3; mov #3,r2; or r2,r3` and `shll2 r3; or r0,r3` with `mov #1,r0` in the `bt.s` slot)
-  where ours makes `dlci << 2` in r0 and uses `or #3,r0`. `dlci = dlci << 2 | 3` per arm, `dlci <<= 2`, an
-  `a = 3 / 1` variable and `*4 + 3` all fix the arms and move `m`/`f` to the other registers (51-64 off).
 - bt_dlcAlloc (081f729c): the original keeps the `ret = 5` exit of the slot search out of line and computes the DLC
   list head late, just before the sorted insert, whose loop tests `q->next != h` before the priority compare. if/else
   orders, a `goto`, three loop shapes and an `h` variable versus direct `&mux[m - 1].lnk` left 43 lines; no pair or

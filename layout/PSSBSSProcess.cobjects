@@ -5133,6 +5133,7 @@
 081f5b60 src/PSSBSSProcess/bt_chDiscEvent.c
 081f5bf8 src/PSSBSSProcess/bt_chMscEvent.c
 081f5d40 src/PSSBSSProcess/bt_chOpenEvent.c
+081f5ea0 src/PSSBSSProcess/bt_dlcSendFrame.c
 081f5f74 src/PSSBSSProcess/bt_chStartEvent.c
 081f6014 src/PSSBSSProcess/bt_chConnectingEvent.c
 081f60ac src/PSSBSSProcess/bt_muxRxResume.c
