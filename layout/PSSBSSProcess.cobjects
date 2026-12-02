@@ -4784,6 +4784,7 @@
 081e2a18 src/PSSBSSProcess/oppserver_continue.c
 081e2b3c src/PSSBSSProcess/oppserver_closeIo.c
 081e2bc4 src/PSSBSSProcess/oppserver_close.c
+081e2c70 src/PSSBSSProcess/oppserver_reject.c
 081e2fd0 src/PSSBSSProcess/oppserver_event.c
 081e3178 src/PSSBSSProcess/obex_start.c
 081e323c src/PSSBSSProcess/obex_stop.c
@@ -4844,6 +4845,7 @@
 081e5f9c src/PSSBSSProcess/obex_valid.c
 081e5fb8 src/PSSBSSProcess/obex_setup.c
 081e604c src/PSSBSSProcess/obex_poolGet.c
+081e6074 src/PSSBSSProcess/obex_schedule.c
 081e6194 src/PSSBSSProcess/obex_poolPut.c
 081e61b4 src/PSSBSSProcess/obex_connected.c
 081e6208 src/PSSBSSProcess/obex_disconnected.c

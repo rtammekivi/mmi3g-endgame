@@ -161,6 +161,20 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   o->f228;`, `n = (unsigned short)(max < o->f242 ? max : o->f242);`. fold makes MIN_EXPR(field, max) and expands it
   in HImode (target = field, compare, target = max); an `if` or an inline min promotes the value and gives `exts.w`
   or folds the `extu.w` (obex_serverFill).
+- **Inline parameter that is the caller's register**: an inline helper that tests and stores the caller's own
+  pointer register (`mov.b @r8`, `mov.l r8,@(12,r14)`) where ours copies it into a new register first is a
+  `const` on both sides: the 3.4 inliner substitutes the argument for a `T *const` parameter only when the argument
+  is itself a read-only declaration, so the caller's parameter is `const char *const address` too. A parameter the
+  caller keeps using after the call (`self`) stays a copy (oppserver_reject, oppserver_accept).
+- **List head read through the loaded pointer**: after `h->next == h`, a second test the original addresses from the
+  loaded `next` (`mov.l @(8,r3),r1; mov r3,r2; add #8,r2`) where ours uses `h` is cse's class head: `h` is a
+  block-local used only in that first test and the rest of the function names the global (`obex_lists->next`,
+  `(obex_lists + 1)->next`), so `h` no longer outlives the loaded value. `obex_lists[1].next` (an ARRAY_REF) and a
+  separate extern per list compile differently again (obex_schedule).
+- **And tied to the call result**: `and rM,r0` with the result left in r0 (then `extu.b r0,r0`) where ours ties the
+  `and` to the other operand: regmove skips the call-result copy (R0_REGS preference, a likely-spilled class) and
+  ties to the operand that dies. An operand still live after the `and` leaves only the call result; an empty asm use
+  of it later does that (obex_connect, which then needed asm uses to rank `mode` over `m` and `o` over `cfg`).
 
 ## 5. Sweep small hypotheses instead of guessing one by one
 

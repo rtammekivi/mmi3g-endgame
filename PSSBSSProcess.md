@@ -463,10 +463,6 @@ noted. Halfword and line counts are the size of the difference.
   constant 0 with `len`; ours tests `i`. `for`, `while`, guarded `do`/`while`, a goto loop and `tmp[n - 1]` index forms
   (separate `n`, `(int)` cast) with `i` set at the declaration or before the loop: 54-59. `n = strlen(tmp) - 1; buf[i] =
   tmp[n];` with `int`/`unsigned`/`u8`/`u16` `n`, `(tmp - 1)[len]` and `n[-1]` forms: 55-58.
-- oppserver_reject (081e2c70): an inlined send helper; the original keeps the helper's `address` in the caller's
-  register and its `ok` in r10, ours copies `address` into r4 and reuses r8. The parse call returns a 6-byte struct in
-  memory (result pointer in r2) that is never used. `const` qualifiers on the inline's `self`/`address` parameters
-  change nothing (92 of 194).
 - sppch_sdpParse (081e88c8): the 0x111e/0x111f retry reproduces the stack copy of the first result, but the original
   keeps `ret = 1` live in r13 and loads the stack copy into r2, so both paths cross-jump at the length compare; ours
   loads it into r0 and merges only after the first store.
@@ -860,12 +856,6 @@ noted. Halfword and line counts are the size of the difference.
   through a pointer brings the reload back but changes the register allocation) Reading `f2ad` through a volatile
   pointer everywhere gives the reloads (79 of 142, the address is still cse'd where the original recomputes it per
   block); volatile only in the two tests or the cse path flags don't get below 101.
-- obex_schedule (081e6074, C in out/wip/h3d): 39 halfwords; the round-robin over the client/server lists matches in
-  logic, but next lands in r6 where the original has r3, which blocks the original's crossjumping. The original's first
-  test uses `h->next` (r3) as the base for `h[1].next` after `h->next == h` (cse picks the loaded value), ours `h`;
-  `obex_lists[0]` spelled directly, a separate `&h[1]` pointer, `obex_rr.clients` and `h` hoisted out of the loop don't
-  change it. Retry 2: all 64 operand orders of the six list-empty tests (`h == h->next`) and the two heads
-  loaded into locals at the loop top (with and without asm uses) don't move it: 39 at best.
 - sVCard_OppObject_ClearAll (0804d084, C in out/wip/pss2; StarRec_LL_getLast/removeLast are the 080488dc/08047d98
   PLT stubs): 38 of 100 halfwords; the original keeps the MutexWait result (0) in r9, stores it as the `obj = 0` of a
   failed getLast and reloads r9 with 0 at the loop end, and recomputes `vc + 0xfc` (list, mutex at +0x20) per
