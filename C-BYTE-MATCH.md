@@ -281,6 +281,11 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   an `exit` that is not `noreturn` at expand time, so its edge into the loop carries no `&ctp`:
   `void (*quit)(int) = exit; quit(1);` (same `exit` literal; an `__asm__("exit")` declaration adds a second literal).
   gcse's code hoisting then hoists the callee address (mmelauncher's main).
+- **A stack-argument store issued after reload's address add for spilled parameters** (`add r14,r1` before
+  `mov.l rN,@r15`, then `mov.l @(44,r1),r6`), where ours stores first: the original's push does not depend on the
+  spill-slot loads. Make the spilled parameters `T *const`. alter_reg copies the pseudo's RTX_UNCHANGING_P to its
+  spill slot, and true_dependence ignores an unchanging read against a normal store, so the add wins the tie on
+  dependent count (mmelauncher's check_mount; the mangled name does not change).
 - **A `||` test kept as two branches**: `if (bad || file == NULL)` folds to `movt`/`or`; `if (bad) goto usage;
   if (file == NULL) { usage: ... }` keeps the branches.
 - **A failure arm branching straight into a later shared `exit(1)`** is `ok = 0;` in that arm: jump threading sends
