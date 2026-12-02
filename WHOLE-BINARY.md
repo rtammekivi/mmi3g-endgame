@@ -2205,10 +2205,12 @@ version from `DT_VERNEED`. A GOT slot loaded through `r0` on the target of a con
 the GOT after `bf`) is found by following the branch. A name `.dynstr` stores only as the tail of a longer one
 (`strcpy` in `StarRec_PAL_strcpy`) has no position of its own: when `.dynsym` shows it on the wrong side of a
 bucket mate, `strafter <name> <name>` in the link description moves its `.global` in unit0 (libtools).
-Dynamic relocations of one `.data` range listed ahead of the lower `.data` ones, right after crtbegin's, mean
-the objects owning the other data had no `.text` and were met only at `.data`: zero-size `object @<name>` markers
-split the units there, and the build strips `.text` from the units that have none (`objcopy --remove-section`,
-libtools' `@tables`/`@code`). A GOT symbol of a real
+A `-shared` link collects an input section's dynamic relocations in a dynobj section named after the input
+reloc section (`.rela.data`, `.rela.data.rel.local`), created in `check_relocs` order and output in that order, so
+`R_SH_RELATIVE`s group by input section name. A `.data` range whose relocations follow crtbegin's ahead of lower
+`.data` was plain `.data` among `.data.rel.local` objects: zero-size `object @<name>` markers split the units there,
+`datakeep <lo> <hi>` keeps that range `.data` and `dataname .data.rel.local` names every other unit's data; C
+objects then keep GCC's `.data.rel*` under that one name (libtools' `@fixtypes`). A GOT symbol of a real
 object, such as slog's `_slogfd`, needs a `got <address> =<name>` line. `.dynstr` follows the order in which ld
 first sees the names: unit0 starts with a `.global` per name the original's string table has before the first
 `DT_NEEDED`. Names after the `DT_NEEDED` strings came from an object linked after the shared libraries, usually

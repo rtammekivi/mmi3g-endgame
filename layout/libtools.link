@@ -516,10 +516,23 @@ export CSet_UTF8_Encode 0003d6c8 function 116
 export CSet_UTF8hex_To_UTF8 0003d73c function 298
 export CSet_UTF8_To_UTF8hex 0003d866 function 184
 export StarRec_DataBase_GetDataBaseFctPtr 0003d920 function 520
-object @tables .data 00081dcc 00081dcc
-object @code .text 0003dbe8 0003dbe8 .rodata 0007de80 0007de80 .data 00081ddc 00081ddc
+object @fixtypes .data 00081dcc 00081dcc
+object @fixtypes_end .data 00081ddc 00081ddc
+object adler32 .text 0002e4cc 0002e5ec
+object compress .text 0002e5ec 0002e6c8 .rodata 00079724 0007972c
+object crc32 .text 0002e6c8 0002e9ac .rodata 0007972c 0007b72c
+object deflate .text 0002e9ac 00030208 .rodata 0007b72c 0007b76c .data 00081f04 00081f7c
+object infback .text 00030208 00030dd4 .rodata 0007b76c 0007c12c
+object inffast .text 00030dd4 000311a8 .rodata 0007c12c 0007c180
+object inflate .text 000311a8 00032734 .rodata 0007c180 0007cbe8
+object inftrees .text 00032734 00032bd0 .rodata 0007cbe8 0007cd14
+object trees .text 00032bd0 00034260 .rodata 0007cd14 0007d744 .data 00081f7c 00081fb8
+object uncompr .text 00034260 000342f4 .rodata 0007d744 0007d74c
+object zutil .text 000342f4 000343ac .rodata 0007d74c 0007d7d8 .data 00081fb8 00081fe0
 object libgcc .text 0003dbe8 0003dc20 .rodata 0007de80 0007de80 .data 00091bbc 00091bc4
 got 00091bbc =__fpscr_values
 strafter strcpy StarRec_LL_getNext
 strafter UTF8_Decode StarRec_UTF8_strncpy
 gotwalk single
+dataname .data.rel.local
+datakeep 00081dcc 00081ddc

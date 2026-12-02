@@ -13,9 +13,28 @@ ld=$bu/ld/ld-new
 as=("$bu/gas/as-new" -little)
 variant=(--defsym VARIANT_a=1 --defsym VARIANT_le=1 --defsym VARIANT_startup=1)
 pic=(--defsym __PIC__=1)
+
+fetch() {
+    local name=$1 url=$2 sha=$3 tarball=$root/.cache/src/$(basename "$2")
+    [ ! -d "$root/.cache/$name" ] || return 0
+    mkdir -p "$root/.cache/src"
+    [ -f "$tarball" ] || curl -sSfL -o "$tarball" "$url"
+    echo "$sha  $tarball" | sha256sum -c --quiet
+    rm -rf "$root/.cache/$name.tmp"
+    mkdir -p "$root/.cache/$name.tmp"
+    tar -C "$root/.cache/$name.tmp" -xzf "$tarball"
+    mv "$root/.cache/$name.tmp/$name" "$root/.cache/$name"
+    rmdir "$root/.cache/$name.tmp"
+}
+fetch zlib-1.2.2 https://zlib.net/fossils/zlib-1.2.2.tar.gz \
+    ebb6f4ded5d95b9c4915c60b53926e4268c4ff06079a4ee15b1714df16d61881
+
 rm -rf "$out"
 mkdir -p "$out"
 cd "$out"
+zsrc=$out/zlib-1.2.2
+cp -r "$root/.cache/zlib-1.2.2" "$zsrc"
+patch -s -d "$zsrc" -p1 < "$src/zlib-1.2.2.patch"
 [ ! -f "$root/layout/libtools.park" ] || python3 -I "$root/tools/parkgen.py" "$original" "$root/layout/libtools.park" fw
 "$root/tools/fwasm.sh" "$original" libtools - "$out"
 
@@ -43,20 +62,26 @@ stub "$root/layout/so/libpal_core.so" --version-script pal_core.map
 objects=($(awk '$1=="object" {print $2}' "$root/layout/libtools.link"))
 mkdir -p objs
 gcc=$GCC_3_4_4/gcc
+zlib=" adler32 compress crc32 deflate infback inffast inflate inftrees trees uncompr zutil "
 for name in "${objects[@]}"; do
     case $name in libgcc | @*) continue ;; esac
+    if [[ $zlib == *" $name "* ]]; then
+        c=("$zsrc/$name.c" -I"$zsrc" -funit-at-a-time)
+    else
+        c=("$src/$name.c" -I"$src" -fno-unit-at-a-time)
+    fi
     "$gcc/xgcc" -B"$gcc/" -m4 -ml -fno-leading-underscore -nostdinc -I"$QNX_INCLUDE" \
         -D__LANGUAGE_C -D_LANGUAGE_C -D__QNX__ -D__QNXNTO__ -D__unix__ -D__unix -D__LITTLEENDIAN__ -D__SH__ \
         -fno-omit-frame-pointer -falign-functions=1 -falign-jumps=1 -falign-labels=1 -falign-loops=1 \
-        -Os -fPIC -ffunction-sections -fno-gcse -fno-unit-at-a-time -fno-zero-initialized-in-bss -I"$src" -S -o objs/$name.s "$src/$name.c"
-    sed -i 's/^\t\.section\t\.data\.rel.*/\t.data/' objs/$name.s
+        -Os -fPIC -ffunction-sections -fno-gcse -fno-zero-initialized-in-bss -S -o objs/$name.s "${c[@]}"
+    sed -i -e 's/^\t\.section\t\.data\.rel.*/\t.section\t.data.rel.local,"aw",@progbits/' \
+        -e 's/^\t\.data$/\t.section\t.data.rel.local,"aw",@progbits/' objs/$name.s
     "${as[@]}" --isa=sh4 -o objs/$name.o objs/$name.s
 done
 
 python3 -I "$root/tools/linkso.py" --objects objs "$image" "$root/layout/libtools.link" units
 for u in units/unit*.s; do
     "${as[@]}" --isa=sh4 --no-pad-sections -o "${u%.s}.o" "$u"
-    grep -q '^\s\.section \.text,' "$u" || "$bu/binutils/objcopy" --remove-section .text "${u%.s}.o"
 done
 inputs=(units/unit0.o)
 i=1

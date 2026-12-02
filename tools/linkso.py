@@ -126,6 +126,10 @@ def load_config(path):
             options.add("gotwalk-" + p[1])
         elif p[0] == "textalign":
             options.add("textalign-" + p[1])
+        elif p[0] == "dataname":
+            options.add(("dataname", p[1]))
+        elif p[0] == "datakeep":
+            options.add(("datakeep", int(p[1], 16), int(p[2], 16)))
         elif p[0] == "strafter":
             options.add(("strafter", p[1], p[2]))
     return secs, objects, exports, gotnames, provided, options
@@ -479,7 +483,11 @@ def main():
                 name, '"a",@progbits' if name == ".rodata" else '"aw",@progbits')
             top = next((int(o[10:]) for o in options if isinstance(o, str) and o.startswith("textalign-")), 5)
             align = next(k for k in (range(top, -1, -1) if name == ".text" else (2, 1, 0)) if a % (1 << k) == 0)
-            out.write('\n\t.section %s,%s\n\t.p2align %d\n' % (name, flags, align))
+            sname = name
+            if name == ".data" and not any(o[0] == "datakeep" and o[1] <= a and b <= o[2]
+                                           for o in options if isinstance(o, tuple)):
+                sname = next((o[1] for o in options if isinstance(o, tuple) and o[0] == "dataname"), name)
+            out.write('\n\t.section %s,%s\n\t.p2align %d\n' % (sname, flags, align))
             here = (set(v for v in labels[u] if a <= v < b) | set(v for v in exports if a <= v < b)
                     | set(v for v in need if a <= v < b))
             for v in sorted(here & globl):
