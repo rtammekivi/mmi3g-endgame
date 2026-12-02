@@ -38,7 +38,5 @@ asm-first with C objects from `layout/mmelauncher.cobjects` and parked bodies fr
   Early returns, one `ver` variable, `long` and `const char *` do not move it.
 - `make_dirs`: `ok` in r10 and the hoisted `mlog` in r11 are swapped; declaration order does not move it.
 - `check_mount`: one scheduling difference in the `sprintf(cmd, "%s %s %s", exe, params, mp)` argument stores.
-- `io_devctl`: `st->hdd = hdd_mode != 0` is `subc; add #1` (store-flag constants) in the original; `if`/`else`
-  stores, `?:`, `!!` and a flag local give `negc`, two stores or `subc; not; and #1`.
 - `main`: the getopt result test `bad || file == NULL` is two branches in the original (ours `or`s them), `argc`/`bad`
   registers swap, and the dispatch loop's `mlog` address is hoisted above the `dispatch_block` test.

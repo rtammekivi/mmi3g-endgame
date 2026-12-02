@@ -681,8 +681,9 @@ int io_devctl(resmgr_context_t *ctp, io_devctl_t *msg, RESMGR_OCB_T *ocb)
         st = (struct mmelauncher_status *)_DEVCTL_DATA(msg->o);
         mlog(18, 0, "Received cmd DCMD_REQUESTSTATUS");
         st->state = state;
-        h = 1;
-        if (!hdd_mode)
+        if (hdd_mode)
+            h = 1;
+        else
             h = 0;
         st->hdd = h;
         memset(&msg->o, 0, sizeof msg->o);
@@ -691,13 +692,16 @@ int io_devctl(resmgr_context_t *ctp, io_devctl_t *msg, RESMGR_OCB_T *ocb)
     case DCMD_HDD_MODE:
         mlog(18, 0, "Received cmd DCMD_HDD_MODE");
         v = *(int *)_DEVCTL_DATA(msg->i);
-        if (v == 0) {
+        switch (v) {
+        case 0:
             mlog(16, 0, "Disabling HDD mode. (DCMD_HDD_MODE)");
             cfg[K_CHECK_HDD_AVAILABILITY].value.i = v;
-        } else if (v == 1) {
+            break;
+        case 1:
             mlog(16, 0, "Enabling HDD mode. (DCMD_HDD_MODE)");
             cfg[K_CHECK_HDD_AVAILABILITY].value.i = v;
-        } else {
+            break;
+        default:
             return EINVAL;
         }
         state = 1;

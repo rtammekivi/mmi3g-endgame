@@ -273,33 +273,6 @@
 @word 37d8
 @word 37dc
 @word 37e0
-== park/_Z9io_devctlP15_resmgr_contextP11io_devctl_tP11_iofunc_ocb
-@half 3c14 3de0
-@word 3de0
-@word 3de4
-@word 3de8
-@word 3dec
-@word 3df0
-@word 3df4
-	.long	pthread_create
-@word 3dfc
-@word 3e00
-@word 3e04
-@word 3e08
-@word 3e0c
-	.long	memset
-@word 3e14
-@word 3e18
-@word 3e1c
-@word 3e20
-@word 3e24
-@word 3e28
-@word 3e2c
-@word 3e30
-@word 3e34
-@word 3e38
-@word 3e3c
-@word 3e40
 == park/main
 @half 3e44 414c
 	.long	getpid
