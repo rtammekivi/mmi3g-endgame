@@ -582,14 +582,21 @@ noted. Halfword and line counts are the size of the difference.
   in r2 instead of r1 and the stores through the reloaded `*pp` schedule after the event pointer's load. `ret` pinned
   to r1 is 44 off (C in out/wip/btl2p_create.c is 24). Without a `ret` variable (plain `return 3/4/0` at each exit,
   nested early returns) the return code is r1 and 16 halfwords are left: p lands in r2 with p+124 in r1 where the
-  original has p r1 and p+124 r7; statement order permutations and asm uses don't move it.
+  original has p r1 and p+124 r7; statement order permutations and asm uses don't move it. Not moved either: all
+  720 orders of the field stores, `(*pp)->` for every store, an init helper with `*const` parameters,
+  `-fno-strict-aliasing` (the original keeps source order, ours reorders; the p+124 add is reload's in ours).
 - btio_open (0820dfdc): the original copies `cb` into a second register for the late `s->cb`/`s->ctx` loads and reuses
   the first for the slot; it also places the `s->used = 1` block after the `h_free` exit. Ours keeps one `cb`
-  register, and the slot loop as a static helper is further off.
+  register, and the slot loop as a static helper is further off. With a separate loop pointer and
+  `s = p; if (i == 3) s = 0;` the slot loop and the `(i == 3)` mask into r8 match (39 halfwords,
+  out/wip/btio_open.c); left are the second `cb` register and the block placement. A `hd = cb` copy, an asm use of
+  `cb`, the body as an inline helper (`*const` parameters, `h_alloc()` as its argument), do-while and goto loops and
+  the slot search as a mask-returning helper don't give them.
 - bt_utf8ToUtf16 (0821281c): the original masks `cp & 0x3ff` before loading the 0xd800 constant and places the shared
   `return 4` after the loop's back edge; ours schedules the mask after the high-surrogate sum and puts the exit first.
   The high surrogate needs signed `int` arithmetic and `* 64` to get the original's `shld`. `lo` computed before `hi`
-  and `goto err` to a `return 4` after the loop are 70-80 off.
+  and `goto err` to a `return 4` after the loop are 70-80 off. A sweep of the `hi` sum orders, `lo` forms
+  (`cp &= 0x3ff` first) and `hi` types (75 variants) leaves the first difference at the mask.
 - obapp_unregister/obapp_respond/obapp_setTarget (0822346c, 08223570, 08223610): the original keeps testing the handle
   register after `e->h[idx] == h` where ours substitutes the loaded table entry, and orders the `active` test the
   other way; out/wip/obapp_srv.c.
@@ -870,7 +877,8 @@ noted. Halfword and line counts are the size of the difference.
   extra dev copy do not change the permutation.
 - btpc_portEvent (0820dc7c, C in out/wip/h3c; btser_portEvent 0820c600 and crdser_portEvent 0821264c are the same code
   with sniff setup): control flow and case layout match; the original holds ev/s/dev/info in r11/r12/r9/r10, ours
-  s/dev/info in r10/r12/r9, and all declaration orders and block-scoped locals give the same 74 of 184 halfwords
+  s/dev/info in r10/r12/r9, and all declaration orders and block-scoped locals give the same 74 of 184 halfwords;
+  empty asm uses of dev or info add code.
 - obex_srvAddHeader (08223d24, C in out/wip/h3c; obapp.h now has `hdr[3]`, so the diff is not needed): 88 of 118
   against the current headers (66 of 114 before); ret=0 init, goto fail and the || chain. The original re-sets ret=0
   in the (len&1) and room-check delay slots and puts the store block ahead of the slot loop: the room check ends in
@@ -1086,7 +1094,7 @@ noted. Halfword and line counts are the size of the difference.
   keeps three separate `jmp @r1` epilogues. An `int` function with `return btvnd_setBaud(115);` keeps that epilogue
   apart but stops the void `bt_coreQueue` tails being sibcalls; `return` on those too (and an `int` coreOpDone)
   merges again; a `char` coreOpDone or function return adds extensions. Return-type and parameter variants of the
-  two callee prototypes, ternary, if/else and early-return forms of both tails tried.
+  two callee prototypes, ternary, if/else and early-return forms of both tails tried; -fno-crossjumping is 300 off.
 - obsrv_event (0820f0f4, the OBEX server event handler, C in out/wip/btprof, 864 of 852 halfwords, ~270
   register-exact ops off): the outer switch on `ev->type`, its case order (2, 4, 9, 10, 11, 12, 14, 3, 5) and the
   inner switches match. `p` is a local because `obsrv_destroy(&p)` takes its address. Uses its own `struct obsrv_e`
@@ -1103,7 +1111,8 @@ noted. Halfword and line counts are the size of the difference.
   `if (btio_inited == 0) { ... }` and `i = 0` after the server devices. Left: the 0x1bc/0x13c constant registers
   (r6/r5) swap with the dev0 `name, flags, srv` order, and with `name, srv, flags` the scheduling around the dev0
   stores and the hoisted 0x160 load differ. Single-line moves and group permutations of the first two devices,
-  flags/srv swaps per device and inline per-device helpers tried.
+  flags/srv swaps per device and inline per-device helpers tried; flag sweeps (`--param max-cse-path-length` 1-30,
+  `-fno-cse-*`, `-fno-strength-reduce`) do not help.
 - simap_dispatch (08211884, the SIM access profile queue callback, C in out/wip/btprof, ~62 halfwords): the case
   shapes match with `if (m->status == 0)` first in cases 2 and 4, a `switch` on the notify result in case 5, the
   case 6 f474 store as if/else stores (a ternary becomes `subc`), the queue cancel through `p->f10` (not the `q`
@@ -1112,7 +1121,8 @@ noted. Halfword and line counts are the size of the difference.
   empty `asm` use of `lk` after `btmgr_getLocalInfo()` to get lk r8 / info r10. Left: case 4's link pointer lands
   in r11 (the original r8; a separate local there swaps `m` and `l`), and the scheduling of the event code store
   and the `bt_addrToStr` arguments at the three report sites. Statement permutations at each site, the buffer
-  inside the event struct, an inline report helper and an initialised event struct tried.
+  inside the event struct, an inline report helper and an initialised event struct tried; the same flag sweeps do
+  not help.
 - smlc_LoadItems (080d9ce8, C in out/wip/pss-mid16 with its `smlc.h`, 2 halfwords): needs `sess` at 0x38 as the
   item list type (a union with another pointer type there blocks hoisting the list loads) and the inline node list at
   `op + 0x18`. The two loops never advance (the original's bug); the link loop matches only as
