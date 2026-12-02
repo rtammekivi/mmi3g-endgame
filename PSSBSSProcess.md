@@ -645,13 +645,6 @@ noted. Halfword and line counts are the size of the difference.
   `u16` zero takes r1 and keeps r2 (the `extra` address) free, so reload's move2add derives `flags` from it; ours
   gives the zero r2. Pointer locals for len/hlen/flags in all 72 declaration and store orders (15) and a block-local
   zero (`int`/`unsigned short`/`unsigned`, unpinned or pinned to r1/r2/r3/r7) in all store orders (10) don't fix it.
-- bt_l2sigReq (08229150, C in out/wip/btcore, 6 halfwords): the L2CAP request handler (switch on the code, a
-  25-byte response buffer, the send tail backwards into `pkt->sig`). The echo case's zero is `len` reused (`len =
-  0`, the original's `mov #0,r12` is the parameter's register), each `n = K` sits right after `rsp[1] = id` (so `n`
-  shares `id`'s register), `rsp[2] = 2` before `n = 6` in the default case and the `pkt->extra != 0` test give the
-  crossjumped tails. Left: `len` takes r9 where the original has r12, so the original's `len` conflicts with an r9
-  pseudo (the info case's `p + 4`, case 2's `c` or the tail's buffer pointer). All declaration orders, `int len`, a
-  `void *` `p` or `l`, a `sl = len` copy, `len` pinned to r12 (73) and `len` used for `n` everywhere (88) don't fix it.
 - bt_l2chCfg (0822891c, C in out/wip/btcore, ~116 halfwords): the configuration events (4 request, 5 response, 18
   done, 23 retry). Case 4 and 5 bodies are static helpers (their parameter copies are the original's spilled `c` and
   the `mov r4,r12` copy for bt_l2discReq), the option writes go through `o = c->opt` (alias set 0, so `c->reg` is
