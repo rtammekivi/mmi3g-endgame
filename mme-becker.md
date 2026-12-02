@@ -223,17 +223,6 @@ cobjects. "N/M off" counts differing halfwords of the function's M.
   q`, chained assignments, an inline trim function returning its argument and `p[3 + j]` indexing did not get both.
   `k = t->count; t->len[k] = strlen(q);` (the original loads the count before the call) gives frame 16.
   Occupying any one of r1-r13 at the top with an empty-asm register variable is 474-551 off.
-- wav_parser_process (0807a3e0, 476/736 off, `src/mme-becker/near/wav_parser_process.c`, own TU, -O2
-  `-fno-function-cse -fno-delayed-branch`): the control flow and calls match (rotated element loop, held MRA
-  resume, the per-format decode loops). The type 9 time is 64-bit, `t = (int64_t)(unsigned short)extra << 32 |
-  value` as in wma9_parser_process (the `mov #0; or` pair), and the `int64_t t` local declared before i also gives
-  the original's slot order (`&type` 0x40, i 0x44). The zero inits are statements in the order `ob, dst, buf, data,
-  i, len, k` (declarations unchanged): the stores then come in the original's order and k and len take i's zero
-  register (cse makes the longer-lived i canonical once it is set). The first two call results (`next`,
-  `MmfGetMraPropertyElement`) have their own block-local `int r` (498 to 476 off). Left: i is in r9 against the
-  original's r8, where ours puts the `__udivsi3_i4` result (`sts fpul`, the original's r10); nested `do { }
-  while (0)` asm uses of i in the loop or at the end change nothing, nor does moving i's declaration.
-  Occupying any one of r1-r13 at the top with an empty-asm register variable is 486 off or worse.
 
 ### Libraries
 

@@ -99,12 +99,8 @@ int wav_parser_process(struct wpr_ipad *p, struct mmf_mra **out)
     unsigned i;
     int rc;
     unsigned n;
-    int total;
-    int left;
-    int chunk;
-    char *src;
-    short *d;
     unsigned j;
+    int chunk;
 
     ob = NULL;
     dst = NULL;
@@ -141,9 +137,9 @@ int wav_parser_process(struct wpr_ipad *p, struct mmf_mra **out)
                 o->priv->discont = 0;
             }
             if (format != 1) {
-                rc = MmfSetMraPropertyElement(mra, k++, type, value, extra);
-                if (rc != 0)
-                    AoLog(3, "wav_parser MmfSetMraPropertyElement() failed err = %d", rc);
+                int err = MmfSetMraPropertyElement(mra, k++, type, value, extra);
+                if (err != 0)
+                    AoLog(3, "wav_parser MmfSetMraPropertyElement() failed err = %d", err);
             }
             continue;
         }
@@ -168,44 +164,68 @@ int wav_parser_process(struct wpr_ipad *p, struct mmf_mra **out)
             dst = ob->start;
         }
         if (format == 2) {
-            total = 0;
+            int left;
+            char *src;
+            short *d;
+
+            n = 0;
             src = data;
             d = (short *)dst;
             for (left = len; left > 0; left -= chunk) {
-                chunk = left;
                 if (left > o->priv->align)
                     chunk = o->priv->align;
+                else
+                    chunk = left;
                 rc = wav_msadpcm_block(src, chunk, d, o->priv->channels, o->priv->align);
-                total += rc;
                 d += rc / 2;
+                n += rc;
                 src += chunk;
             }
             o->priv->pos += len;
-            rc = MmfSetMraBufferElement(mra, k++, o->priv->bufs, ob, dst, total);
-            if (rc != 0)
-                AoLog(3, "wav_parser MmfSetMraBufferElement() failed err = %d", rc);
-            dst += total;
+            {
+                int err = MmfSetMraBufferElement(mra, k++, o->priv->bufs, ob, dst, n);
+                if (err != 0)
+                    AoLog(3, "wav_parser MmfSetMraBufferElement() failed err = %d", err);
+            }
+            dst += n;
             *out = mra;
         } else if (format == 6) {
-            src = data;
-            d = (short *)dst;
+            char *s = data;
+
             for (j = 0; j < len; j++)
-                *d++ = wav_alaw_to_linear(src[j]);
-            goto pcm;
-        } else if (format == 7) {
-            src = data;
-            d = (short *)ob->start;
-            for (j = 0; j < len; j++)
-                *d++ = wav_ulaw_to_linear(src[j]);
-pcm:
+                ((short *)dst)[j] = wav_alaw_to_linear(s[j]);
+            n = len * 2;
             o->priv->pos += len;
-            rc = MmfSetMraBufferElement(mra, k++, o->priv->bufs, ob, dst, len * 2);
-            if (rc != 0)
-                AoLog(3, "wav_parser MmfSetMraBufferElement() failed err = %d", rc);
-            dst += len * 2;
+            {
+                int err = MmfSetMraBufferElement(mra, k++, o->priv->bufs, ob, dst, n);
+                if (err != 0)
+                    AoLog(3, "wav_parser MmfSetMraBufferElement() failed err = %d", err);
+            }
+            dst += n;
+            *out = mra;
+        } else if (format == 7) {
+            {
+                short *d = (short *)ob->start;
+                char *s = data;
+
+                for (j = 0; j < len; j++)
+                    d[j] = wav_ulaw_to_linear(s[j]);
+            }
+            n = len * 2;
+            o->priv->pos += len;
+            {
+                int err = MmfSetMraBufferElement(mra, k++, o->priv->bufs, ob, dst, n);
+                if (err != 0)
+                    AoLog(3, "wav_parser MmfSetMraBufferElement() failed err = %d", err);
+            }
+            dst += n;
             *out = mra;
         } else if (format == 0x11) {
-            total = 0;
+            int left;
+            char *src;
+            short *d;
+
+            n = 0;
             src = data;
             d = (short *)ob->start;
             for (left = len; left > 0; left -= chunk) {
@@ -215,40 +235,47 @@ pcm:
                 rc = wav_ima_block(src, chunk, d, o->priv->channels);
                 src += chunk;
                 d += rc / 2;
-                total += rc;
+                n += rc;
             }
             o->priv->pos += len;
-            rc = MmfSetMraBufferElement(mra, k++, o->priv->bufs, ob, dst, total);
-            if (rc != 0)
-                AoLog(3, "wav_parser MmfSetMraBufferElement() failed err = %d", rc);
-            dst += total;
+            {
+                int err = MmfSetMraBufferElement(mra, k++, o->priv->bufs, ob, dst, n);
+                if (err != 0)
+                    AoLog(3, "wav_parser MmfSetMraBufferElement() failed err = %d", err);
+            }
+            dst += n;
             *out = mra;
         } else {
             if (format != 0x31)
                 continue;
-            src = data;
-            d = (short *)ob->start;
-            for (left = len; left > 0; left -= chunk) {
-                chunk = left;
-                if (left > o->priv->align)
-                    chunk = o->priv->align;
-                n = GSMDecompressPacket(o->priv->gsm, src, chunk, d);
-                rc = MmfSetMraBufferElement(mra, k++, o->priv->bufs, ob, (char *)d, n);
-                if (rc != 0)
-                    AoLog(3, "wav_parser MmfSetMraBufferElement() failed err = %d", rc);
-                dst += n;
-                src += chunk;
-                d += n / 2;
+            {
+                int left, chunk31;
+                char *src = data;
+                short *d = (short *)ob->start;
+
+                for (left = len; left > 0; left -= chunk31) {
+                    chunk31 = left;
+                    if (left > o->priv->align)
+                        chunk31 = o->priv->align;
+                    n = GSMDecompressPacket(o->priv->gsm, src, chunk31, d);
+                    {
+                        int err = MmfSetMraBufferElement(mra, k++, o->priv->bufs, ob, (char *)d, n);
+                        if (err != 0)
+                            AoLog(3, "wav_parser MmfSetMraBufferElement() failed err = %d", err);
+                    }
+                    src += chunk31;
+                    d += n / 2;
+                    dst += n;
+                }
             }
             o->priv->pos += len;
             *out = mra;
         }
     }
-    if (format == 1)
-        *out = in;
-    else {
+    if (format != 1) {
         MmfReleaseMra(in, o->priv->release);
         *out = mra;
-    }
+    } else
+        *out = in;
     return 0x100;
 }
