@@ -4938,6 +4938,7 @@
 081eac08 src/PSSBSSProcess/bt_coreRxQueue.c
 081eb864 src/PSSBSSProcess/bt_connFind.c
 081eb8c4 src/PSSBSSProcess/bt_connNewHandle.c
+081eba18 src/PSSBSSProcess/bt_connRemove.c
 081ebafc src/PSSBSSProcess/bt_coreRegsInit.c
 081ebb14 src/PSSBSSProcess/bt_timerHwInit.c
 081ebc04 src/PSSBSSProcess/bt_timerHwDeinit.c
