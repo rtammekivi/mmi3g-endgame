@@ -1,0 +1,157 @@
+/* cflags: -Os -ffunction-sections -fno-exceptions -fno-builtin -fno-strict-aliasing -fno-crossjumping */
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <errno.h>
+#include "config.h"
+
+void cfg_init(cfg_entry **cfg)
+{
+    *cfg = (cfg_entry *)malloc(CFG_COUNT * sizeof(cfg_entry));
+    if (*cfg == NULL)
+        return;
+    (*cfg)[CFG_MME_EXE].name = "mme_exe";
+    (*cfg)[CFG_MME_HDD_PARAMS].name = "mme_hdd_params";
+    (*cfg)[CFG_MME_NOHDD_PARAMS].name = "mme_nohdd_params";
+    (*cfg)[CFG_QDB_EXE].name = "qdb_exe";
+    (*cfg)[CFG_QDB_HDD_PARAMS].name = "qdb_hdd_params";
+    (*cfg)[CFG_QDB_NOHDD_PARAMS].name = "qdb_nohdd_params";
+    (*cfg)[CFG_QDBC_EXE].name = "qdbc_exe";
+    (*cfg)[CFG_SCRIPT_PATH].name = "script_path";
+    (*cfg)[CFG_HDDMGR_DEVICE].name = "hddmgr_device";
+    (*cfg)[CFG_MME_DB].name = "mme_db";
+    (*cfg)[CFG_MME_DB1].name = "mme_db1";
+    (*cfg)[CFG_MME_DB2].name = "mme_db2";
+    (*cfg)[CFG_MME_MEDIA_LINK].name = "mme_media_link";
+    (*cfg)[CFG_MME_MEDIA_REAL].name = "mme_media_real";
+    (*cfg)[CFG_MME_MEDIA_DEV].name = "mme_media_dev";
+    (*cfg)[CFG_CHECK_DB_INTEGRITY].name = "check_db_integrity";
+    (*cfg)[CFG_CHECK_CUSTOM_VERSION].name = "check_custom_version";
+    (*cfg)[CFG_CHECK_HDD_AVAILABILITY].name = "check_hdd_availability";
+    (*cfg)[CFG_ON_DB_VERSION_MISMATCH].name = "on_db_version_mismatch";
+    (*cfg)[CFG_DB_RECOVERY_METHOD].name = "db_recovery_method";
+    (*cfg)[CFG_DB_CUSTOM_VERSION].name = "db_custom_version";
+    (*cfg)[CFG_HDD_TIMEOUT].name = "hdd_timeout";
+    (*cfg)[CFG_DINIT_MEDSTORE_EXE].name = "dinit_medstore_exe";
+    (*cfg)[CFG_DINIT_MEDSTORE_PARAMS].name = "dinit_medstore_params";
+    (*cfg)[CFG_DINIT_DB1_EXE].name = "dinit_db1_exe";
+    (*cfg)[CFG_DINIT_DB1_PARAMS].name = "dinit_db1_params";
+    (*cfg)[CFG_DINIT_DB2_EXE].name = "dinit_db2_exe";
+    (*cfg)[CFG_DINIT_DB2_PARAMS].name = "dinit_db2_params";
+    (*cfg)[CFG_REMOUNT_HDD].name = "remount_hdd";
+    (*cfg)[CFG_QDB_START_BY_SRVSTARTER].name = "qdb_start_by_srvstarter";
+    (*cfg)[CFG_QDB_DB_ON_HDD].name = "qdb_db_on_hdd";
+    (*cfg)[CFG_MME_EXE].value.i = 0;
+    (*cfg)[CFG_MME_HDD_PARAMS].value.i = 0;
+    (*cfg)[CFG_MME_NOHDD_PARAMS].value.i = 0;
+    (*cfg)[CFG_QDB_EXE].value.i = 0;
+    (*cfg)[CFG_QDB_HDD_PARAMS].value.i = 0;
+    (*cfg)[CFG_QDB_NOHDD_PARAMS].value.i = 0;
+    (*cfg)[CFG_QDBC_EXE].value.i = 0;
+    (*cfg)[CFG_SCRIPT_PATH].value.i = 0;
+    (*cfg)[CFG_HDDMGR_DEVICE].value.i = 0;
+    (*cfg)[CFG_MME_DB].value.i = 0;
+    (*cfg)[CFG_MME_DB1].value.i = 0;
+    (*cfg)[CFG_MME_DB2].value.i = 0;
+    (*cfg)[CFG_MME_MEDIA_LINK].value.i = 0;
+    (*cfg)[CFG_MME_MEDIA_REAL].value.i = 0;
+    (*cfg)[CFG_MME_MEDIA_DEV].value.i = 0;
+    (*cfg)[CFG_CHECK_DB_INTEGRITY].value.i = 0;
+    (*cfg)[CFG_CHECK_CUSTOM_VERSION].value.i = 0;
+    (*cfg)[CFG_CHECK_HDD_AVAILABILITY].value.i = 0;
+    (*cfg)[CFG_QDB_DB_ON_HDD].value.i = 1;
+    (*cfg)[CFG_ON_DB_VERSION_MISMATCH].value.i = 1;
+    (*cfg)[CFG_DB_RECOVERY_METHOD].value.i = 2;
+    (*cfg)[CFG_DB_CUSTOM_VERSION].value.i = 0;
+    (*cfg)[CFG_HDD_TIMEOUT].value.i = 10;
+    (*cfg)[CFG_DINIT_MEDSTORE_EXE].value.i = 0;
+    (*cfg)[CFG_DINIT_MEDSTORE_PARAMS].value.i = 0;
+    (*cfg)[CFG_DINIT_DB1_EXE].value.i = 0;
+    (*cfg)[CFG_DINIT_DB1_PARAMS].value.i = 0;
+    (*cfg)[CFG_DINIT_DB2_EXE].value.i = 0;
+    (*cfg)[CFG_DINIT_DB2_PARAMS].value.i = 0;
+    (*cfg)[CFG_REMOUNT_HDD].value.i = 0;
+    (*cfg)[CFG_QDB_START_BY_SRVSTARTER].value.i = 0;
+}
+
+void cfg_print(cfg_entry **cfg)
+{
+    unsigned i;
+    const char *s;
+
+    for (i = 0; i < CFG_COUNT; i++) {
+        switch (i) {
+        case CFG_MME_EXE:
+        case CFG_MME_HDD_PARAMS:
+        case CFG_MME_NOHDD_PARAMS:
+        case CFG_QDB_EXE:
+        case CFG_QDB_HDD_PARAMS:
+        case CFG_QDB_NOHDD_PARAMS:
+        case CFG_QDBC_EXE:
+        case CFG_SCRIPT_PATH:
+        case CFG_HDDMGR_DEVICE:
+        case CFG_MME_DB:
+        case CFG_MME_DB1:
+        case CFG_MME_DB2:
+        case CFG_MME_MEDIA_LINK:
+        case CFG_MME_MEDIA_REAL:
+        case CFG_MME_MEDIA_DEV:
+        case CFG_DINIT_MEDSTORE_EXE:
+        case CFG_DINIT_MEDSTORE_PARAMS:
+        case CFG_DINIT_DB1_EXE:
+        case CFG_DINIT_DB1_PARAMS:
+        case CFG_DINIT_DB2_EXE:
+        case CFG_DINIT_DB2_PARAMS:
+            printf("%s = %s\n", (*cfg)[i].name, (*cfg)[i].value.s ? (*cfg)[i].value.s : "<null>");
+            break;
+        case CFG_CHECK_DB_INTEGRITY:
+        case CFG_CHECK_CUSTOM_VERSION:
+        case CFG_CHECK_HDD_AVAILABILITY:
+        case CFG_REMOUNT_HDD:
+        case CFG_QDB_START_BY_SRVSTARTER:
+        case CFG_QDB_DB_ON_HDD:
+            printf("%s = %s\n", (*cfg)[i].name, (*cfg)[i].value.i ? "true" : "false");
+            break;
+        case CFG_ON_DB_VERSION_MISMATCH:
+            switch ((*cfg)[i].value.i) {
+            case 1:
+                s = "update";
+                break;
+            case 0:
+                s = "invalid";
+                break;
+            case 2:
+                s = "recover";
+                break;
+            default:
+                s = "";
+                fprintf(stderr, "Error: unhandled case element!");
+                break;
+            }
+            printf("%s = %s\n", (*cfg)[i].name, s);
+            break;
+        case CFG_DB_RECOVERY_METHOD:
+            switch ((*cfg)[i].value.i) {
+            case 1:
+                s = "format";
+                break;
+            case 0:
+                s = "invalid";
+                break;
+            case 2:
+                s = "remove";
+                break;
+            default:
+                s = "";
+                fprintf(stderr, "Error: unhandled case element!");
+                break;
+            }
+            printf("%s = %s\n", (*cfg)[i].name, s);
+            break;
+        case CFG_DB_CUSTOM_VERSION:
+        case CFG_HDD_TIMEOUT:
+            printf("%s = %d\n", (*cfg)[i].name, (*cfg)[i].value.i);
+            break;
+        }
+    }
+}
