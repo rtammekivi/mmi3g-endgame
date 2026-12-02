@@ -499,15 +499,6 @@ noted. Halfword and line counts are the size of the difference.
 - bt_hciInitSeq (081ed110): the original zeroes two frame words at entry from two separate `mov #0` registers and
   saves r10 for case 8; ours shares one zero and reuses it for later byte stores. Cases 2-4 share one `mov #0,r5`
   tail, and case 8's `cur` base differs. A separate initialised local and `a = b = 0` did not help.
-- bt_hciCmdSubmit (081f10d8): with a single `ret` exit the original keeps `&hq[1]` in one register and adds 16/24 in
-  each call's delay slot, then reloads the literal after `bt_hciReqConn`; ours CSEs `&hq[3]`/`&hq[4]` into
-  callee-saved registers. It also compares `hciState` (with `extu.b`) against the `ret` register holding 1. The
-  three queues are one array at `d_083d6d74` (`extern struct dl bt_hqs[4]`, `&hqs[0]`/`[2]`/`[3]`), and the hciState
-  read is `@(r0,r10)` off the same register. A `static inline` check helper returning the status
-  (`ret = chk(r); if (ret) return ret;`) makes the second half match completely (literal reloaded, `add #16,r5`);
-  64 of 124 off, only the first half left: the original keeps `ret` in r11 (preset 1, then 22/18, `mov r11,r0` at each
-  exit), and every shape with `ret` live across the later calls (single exit, nested, `do { } while (0)`, helper with
-  `int *ret`) merges the two halves again (97-109 off).
 - bt_scoConnect (081f2428, C in out/wip/pss-bt2, 10 halfwords): the loop reads `s = *ps` once before it (`s->st`,
   `s->custom`) and `__asm__ volatile ("" : : "r" (s));` before the `bt_scoAlloc` call gets the rest of the layout.
   Left: the original loads `*ps` through the callee-saved copy (`@r10`, ours `@r4`) and keeps `s` in r2 with
@@ -518,12 +509,6 @@ noted. Halfword and line counts are the size of the difference.
   original r13: `l` r11, `ps` r12, the zero `(other == 1) & same` r8 that `parm.retrans = 0` reuses), `same`/`other`
   one register off, and the `scoVoice` read: the original is `mov.w 0x1c0,r0; mov.l bt_glob,r1; @(r0,r1)`, ours a
   `bt_glob+0x1c0` literal (a laundered `g` base made the first divergence worse).
-- bt_chConnectReq (081f3ca8, C in out/wip/pss-bt2): one spot; the `mtu <= 22` failure returns 18 through its own
-  `add #4,r14; bra` into the epilogue after the `bt_chConnect` tail call, where ours shares the other `return 18`
-  exit (the layout is a different block order, not a reordering of the tests). Folding the two MTU tests, nesting the
-  rest under `mtu > 22`, a `goto` to a trailing `return 18`, a `ret` variable, a local `mtu` and every single
-  `-fno-*` flag give the same code; the best flag set (`-fno-cse-skip-blocks -fno-cse-follow-jumps
-  -fno-if-conversion`) changes the shape and is 64 off.
 - bt_dlcSendFrame (081f5ea0, C in out/wip/pss-bt2, 20 halfwords with `-fno-cse-skip-blocks`): the product recompute
   after the empty-queue test is the flag, as for bt_chSendMsc/bt_chSendRls; an `__asm__ ("" : "+r" (ret))` after
   the `bt_muxXmit` call fixes the registers. Left: the original builds the address byte in the shifted `dlci`
@@ -638,13 +623,6 @@ noted. Halfword and line counts are the size of the difference.
   `u16` zero takes r1 and keeps r2 (the `extra` address) free, so reload's move2add derives `flags` from it; ours
   gives the zero r2. Pointer locals for len/hlen/flags in all 72 declaration and store orders (15) and a block-local
   zero (`int`/`unsigned short`/`unsigned`, unpinned or pinned to r1/r2/r3/r7) in all store orders (10) don't fix it.
-- bt_l2sigReq (08229150, C in out/wip/btcore, 6 halfwords): the L2CAP request handler (switch on the code, a
-  25-byte response buffer, the send tail backwards into `pkt->sig`). The echo case's zero is `len` reused (`len =
-  0`, the original's `mov #0,r12` is the parameter's register), each `n = K` sits right after `rsp[1] = id` (so `n`
-  shares `id`'s register), `rsp[2] = 2` before `n = 6` in the default case and the `pkt->extra != 0` test give the
-  crossjumped tails. Left: `len` takes r9 where the original has r12, so the original's `len` conflicts with an r9
-  pseudo (the info case's `p + 4`, case 2's `c` or the tail's buffer pointer). All declaration orders, `int len`, a
-  `void *` `p` or `l`, a `sl = len` copy, `len` pinned to r12 (73) and `len` used for `n` everywhere (88) don't fix it.
 - bt_l2chCfg (0822891c, C in out/wip/btcore, ~116 halfwords): the configuration events (4 request, 5 response, 18
   done, 23 retry). Case 4 and 5 bodies are static helpers (their parameter copies are the original's spilled `c` and
   the `mov r4,r12` copy for bt_l2discReq), the option writes go through `o = c->opt` (alias set 0, so `c->reg` is
@@ -954,9 +932,6 @@ noted. Halfword and line counts are the size of the difference.
   `g + 0x5bc` and `g + 64` across blocks; cse path 10 drops them (384/540 halfwords differ), 14 and up keeps them
   but also merges `&len` (frame 0x118, not 0x114), 13 and below give frame 0x110. All 48 orders of the buffer
   init statements and the cse follow/skip and rerun flags tried.
-- OPPCLIENT_callWriteCb (081c6d80, C in out/wip/bss-src): 9-10 halfwords, only the `more` reload: the original
-  loads it after the msg.len store, ours hoists it to the top. All 120 orders of the msg fill, 420 declaration
-  orders, a volatile `more` and -fno-strict-aliasing tried.
 - BssHspgw_Callback (081b8e08, C in out/wip/bss-src): 12 halfwords, all in the data-received case (an inline
   helper): the original gives `len` r8 and the shared calloc address r11, ours swaps them. All 720 orders of the
   helper's locals, `data`/`len` as helper parameters in both orders, and assignment-in-condition forms of the calloc
