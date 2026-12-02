@@ -4622,6 +4622,7 @@
 081dc940 src/PSSBSSProcess/avrcp_connEvent.c
 081dd0d0 src/PSSBSSProcess/bths_slotReset.c
 081dd0ec src/PSSBSSProcess/bths_init.c
+081dd1b4 src/PSSBSSProcess/bths_deinit.c
 081dd250 src/PSSBSSProcess/bths_open.c
 081dd2d0 src/PSSBSSProcess/bths_close.c
 081dd320 src/PSSBSSProcess/bths_write.c
@@ -4644,6 +4645,7 @@
 081ddacc src/PSSBSSProcess/fbusl_write.c
 081ddb64 src/PSSBSSProcess/hsp_slotReset.c
 081ddb80 src/PSSBSSProcess/hsp_init.c
+081ddc24 src/PSSBSSProcess/hsp_deinit.c
 081ddc9c src/PSSBSSProcess/hsp_open.c
 081ddd1c src/PSSBSSProcess/hsp_close.c
 081de04c src/PSSBSSProcess/hspctrl_open.c
@@ -4689,6 +4691,7 @@
 081df4b4 src/PSSBSSProcess/sdap_sendNext.c
 081dfe88 src/PSSBSSProcess/sppcrd_slotReset.c
 081dfea4 src/PSSBSSProcess/sppcrd_init.c
+081dff38 src/PSSBSSProcess/sppcrd_deinit.c
 081dffb8 src/PSSBSSProcess/sppcrd_open.c
 081e0038 src/PSSBSSProcess/sppcrd_close.c
 081e038c src/PSSBSSProcess/sppcrdctrl_open.c .rodata=083866b8
@@ -4840,6 +4843,7 @@
 081e7054 src/PSSBSSProcess/obex_linkTimeout.c
 081e70cc src/PSSBSSProcess/obex_linkSharedFlags.c
 081e7110 src/PSSBSSProcess/obex_linkAnyFlag8.c
+081e7144 src/PSSBSSProcess/obex_linkEvent.c
 081e7224 src/PSSBSSProcess/obex_linkDevActive.c
 081e7264 src/PSSBSSProcess/obex_linkDevCount.c
 081e72a8 src/PSSBSSProcess/obex_linkSetup.c
@@ -4852,6 +4856,7 @@
 081e7c08 src/PSSBSSProcess/obex_linkOpen.c
 081e7d00 src/PSSBSSProcess/obex_linkDrop.c
 081e7d80 src/PSSBSSProcess/obex_linkClose.c
+081e7e04 src/PSSBSSProcess/obex_linkConnect.c
 081e7ee4 src/PSSBSSProcess/obex_linkSniff.c
 081e7f38 src/PSSBSSProcess/obex_linkSetMode.c
 081e7fbc src/PSSBSSProcess/obex_linkStart.c
@@ -5532,6 +5537,7 @@
 08210e70 src/PSSBSSProcess/sdpp_parseAttrs.c
 08211248 src/PSSBSSProcess/simap_nop.c
 0821127c src/PSSBSSProcess/simap_event.c
+08211334 src/PSSBSSProcess/simap_create.c
 082113e0 src/PSSBSSProcess/simap_destroy.c
 08211440 src/PSSBSSProcess/simap_handler.c
 08211678 src/PSSBSSProcess/simap_connect.c
@@ -5707,6 +5713,7 @@
 08226b9c src/PSSBSSProcess/btio_devRelease.c
 08226e20 src/PSSBSSProcess/btio_txKick.c
 08226f2c src/PSSBSSProcess/btio_chEvent.c
+082270c0 src/PSSBSSProcess/btio_rxCredit.c
 08227178 src/PSSBSSProcess/btio_devGet.c
 08227220 src/PSSBSSProcess/btio_linkDown.c
 0822744c src/PSSBSSProcess/btio_linkUp.c
