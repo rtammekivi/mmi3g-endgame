@@ -4524,6 +4524,7 @@
 081d4c38 src/PSSBSSProcess/AudioPP_logic_GetParam.c
 081d4c9c src/PSSBSSProcess/audiopp_sink_callback.c
 081d4d2c src/PSSBSSProcess/audiopp_logic_notify.c
+081d4d58 src/PSSBSSProcess/audiopp_cvc_callback.c
 081d4f3c src/PSSBSSProcess/btlink_send.c
 081d4f54 src/PSSBSSProcess/btlink_dispatch.c
 081d4fc0 src/PSSBSSProcess/btlink_chanEvent.c

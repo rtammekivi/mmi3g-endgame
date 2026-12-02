@@ -444,16 +444,6 @@ noted. Halfword and line counts are the size of the difference.
   fbus_handleBtRx shapes (queue-full last, `if (s0 + 2 >= s2) resume = 0;`, `tx == 1 && ...`): 88. Left: the original keeps
   sap_trace's address in r13 across case 6 and spills the store helper's `fail` (@32); ours keeps `fail` and
   rematerialises sap_trace; helper return shapes, a `len` asm use and the flag sweep don't change it.
-- audiopp_cvc_callback (081d4d58, 153 halfwords) on its byte-accumulate loop: the original strength-reduces the shift to
-  a register stepping by -8 after a `bytes != 0` guard and counts with `dt`; no source form tried reproduces both. The
-  file-flag sweep (cse path length 1-30, `-fno-cse-*`, `-fno-crossjumping`, `-fno-if-conversion2`) doesn't help. Retry
-  2: `n = p->bytes; for (i = 0; i < n; i++) value |= data[p->offsets[i]] << ((p->bytes - i - 1) * 8);`
-  (out/wip/audiopp_cvc_callback-n.c) gives the preheader shift, the -8 step and the `dt` count: 146. Left at the loop
-  entry: ours tests `cmp/hs` against `value`'s zero register, the original `tst` on `bytes` with the zero set in the
-  delay slot; `value` initialised later, `!=` loops, an explicit guard, do/while and `int`/`unsigned` counters don't
-  change it. Retry 3: `int i = 0` declarations,
-  `T *const`/const parameters, `while` forms and the flags `-fno-rerun-cse-after-loop`, `-fno-strength-reduce`,
-  `-fno-branch-count-reg`, `-fno-delete-null-pointer-checks` leave 146.
 - btlink_hciEvent (081d5074, C in out/wip/btlink_hciEvent.c): all cases line up except case 1, where the original
   rematerialises the zero for the switch default (`mov #0,r1`) and ours keeps one zero register, a 2-byte shift that
   runs through the rest. A `status` local, `msg.type = 0` in the then-arm, the reason switch as if/else or `?:`, and an
