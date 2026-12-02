@@ -433,8 +433,7 @@ noted. Halfword and line counts are the size of the difference.
   limit first and puts the store in a `bt.s` slot. Declaration orders, loop forms, volatile and type variants don't
   change it.
 - SAP_callback (081d3740, 159 halfwords) on its inlined sap_handle* helpers: the original keeps `inst` and
-  sap_prepareStoreData's `fail` in stack slots (36-byte frame, ours 32), SAP_abortReadCb (081d3be0, 35 halfwords) on
-  `ret` getting r8 ahead of `req` and `m`.
+  sap_prepareStoreData's `fail` in stack slots (36-byte frame, ours 32).
 - audiopp_cvc_callback (081d4d58, 153 halfwords) on its byte-accumulate loop: the original strength-reduces the shift
   to a register stepping by -8 after a `bytes != 0` guard and counts with `dt`; no source form tried reproduces both.
 - AUDIOPP_Init (081d3e24, 216 halfwords, first draft): the original spills the free-instance `id` (16-byte frame, ours
@@ -579,13 +578,6 @@ noted. Halfword and line counts are the size of the difference.
 - obex_chLimit (081e4ba4): the original reloads the flags byte for each test. Volatile flag reads (30), an inline flag
   test, a switch, early returns and the cse/ifcvt/regmove flag sweep (best 18 with `-fno-regmove` on the volatile form)
   don't give it: the original also recomputes `c + 14`/`c + 40` from an untouched `c` in each block.
-- btmgr_disconnect (082024e8): the original uses five call-saved registers, `reason` r8 and `lnk` r9; ours puts `lnk`
-  into r8 once `reason` is dead after the switch (four registers). One `reg` variable for both the release argument and
-  the drop gives five registers but turns the argument into `movt`/`neg`/`and` and swaps `lnk`/`reg`. Empty asm uses of
-  `reason` or `lnk` at any statement don't give the fifth register.
-- btmgr_devList (08202afc): the original keeps the collected count in r6, copies it to the return register and to a
-  `dt` counter and steps `out` itself; ours keeps count and index in call-saved registers and compares upward. A
-  separate `ret`, an inlined collect helper, a `while (n--)` walk and `out++` did not give the reversal.
 - btl2p_create (0820d1c4): the free-slot search as a static helper gives the right blocks, but the return code lands
   in r2 instead of r1 and the stores through the reloaded `*pp` schedule after the event pointer's load. `ret` pinned
   to r1 is 44 off (C in out/wip/btl2p_create.c is 24). Without a `ret` variable (plain `return 3/4/0` at each exit,
@@ -598,9 +590,6 @@ noted. Halfword and line counts are the size of the difference.
   `return 4` after the loop's back edge; ours schedules the mask after the high-surrogate sum and puts the exit first.
   The high surrogate needs signed `int` arithmetic and `* 64` to get the original's `shld`. `lo` computed before `hi`
   and `goto err` to a `return 4` after the loop are 70-80 off.
-- bt_bufPeek (08212b58, with bt_bufSkip in one object): the original evaluates the nested minimum twice (compare
-  against `(unsigned short)(end - rd)`, store the unextended difference) and stores `*p` after loading `end`; every
-  `MIN` macro form folds to one MIN_EXPR. bt_bufSkip only schedules the `end` load early.
 - obapp_unregister/obapp_respond/obapp_setTarget (0822346c, 08223570, 08223610): the original keeps testing the handle
   register after `e->h[idx] == h` where ours substitutes the loaded table entry, and orders the `active` test the
   other way; out/wip/obapp_srv.c.
@@ -856,9 +845,6 @@ noted. Halfword and line counts are the size of the difference.
   all 9 kick calls like the original, jump2 leaves 5; `-gcc=nto2.95` and -fno-function-cse merge them too, and the
   insns compared (`mov r10,r4`, the address load, the call) are the same in every tail, so a different argument
   expression would show in the output.
-- bt_bufPeek (08212b58, C in out/wip/h3c): `*n = MIN(*n, MIN((unsigned short)(end - rd), b->n))` is the logic, but the
-  original evaluates the inner MIN twice (the compare uses the raw `end - rd`, the else arm reloads every field) and
-  is 37 halfwords against our 24; cast, macro, inline and volatile forms tried
 - obapp_srvRemove (08223900, C in out/wip/h3c): with ret = 0 before the init test and `ret = 11`/`ret = 0` ahead of
   the f24 and used tests, all that differs is the delay slot after the `e->h[i] != p` compare: ours fills it with `add
   #100,r1` on the loaded slot value, the original leaves the branch unfilled and reads f24 through p (r8).
