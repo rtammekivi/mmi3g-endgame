@@ -2,7 +2,8 @@
 
 StarRec support library (`usr/lib/libtools.so`): linked lists, strings and character set conversion, the uio
 reader/writer, SML/SCF/TEF stream formats, the ANS decoder and zlib 1.2.2. `make libtools` is byte identical; zlib
-is built from its source, the rest is asm generated from the firmware file.
+is built from its source, the PDI parser and character set code (`0x35e4c`-`0x3dbe8`) from C, the rest is asm
+generated from the firmware file.
 
 - Link: `crti crtbegin <units/objects> libpal_core.so libm.so.2 libasound.so.2 libsocket.so.2 libgcc.a libc.so.2
   crtend crtn`, ld 2.16.1 `-z now -z nocombreloc`, version script exporting the 513 functions as `VERSION`,
@@ -25,3 +26,10 @@ is built from its source, the rest is asm generated from the firmware file.
   (`layout/so/sdk2.sizes`).
 - Code is GCC 3.4.4 `-Os -fPIC -ffunction-sections -fno-omit-frame-pointer` like libpal_core (`mov #3,r0` scheduled
   ahead of the first `bt.s`, frame pointer and `pr` saved in leaves).
+- `pdiparser.c`, `codec.c` and `utf8.c` are libpdiparser's sources under the names libtools exports. Exported
+  functions are called through the PLT, so the converters libpdiparser declares hidden or static (`hex2bin`) are plain
+  globals here. `utf8.c` adds `StarRec_DataBase_GetDataBaseFctPtr` ahead of the trace functions.
+
+## Parked
+
+- `PDI_ParseLines` (`0x37360`-`0x39cf4`): the function parked in libpdiparser, same C and same difference.
