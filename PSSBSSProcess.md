@@ -936,16 +936,6 @@ noted. Halfword and line counts are the size of the difference.
   the same late copy as smlp_Deinit; the original copies `h` to r8 (r10) in the first call's delay slot or after
   the first field test, ours at entry. It also shares one zero register for all its clears. `void *` parameters with
   typed locals, initialised locals, chained clears, nested and single-exit shapes and operand swaps tried.
-- BssGap_SDAPEventCB (081b4bb0, C in out/wip/pss-high2): 116 halfwords. The case-1 SetServiceList call is crossjumped
-  into the case-2/5 tail in ours, and the ERROR/CANCELED choice is a branch where the original duplicates the `addr`
-  test in both arms. An unsigned `type`, a block-local buffer, reading `type` before `addr`, and two sprintf calls
-  tried. The file-flag sweep (cse path length 1-30, `-fno-cse-*`, `-fno-crossjumping`, `-fno-if-conversion2`) doesn't
-  help (`-fno-crossjumping` 170). Retry 2: 127 against the current headers; `nothrow` on every subset of the callees
-  doesn't change it. Retry 3: 108 with SetServiceList (BssGap_DoneServiceDiscovery) `void`, which keeps the case-1
-  call apart, and one sprintf taking `type == 2 ? ... : ...`. Left: ce2's IF-CASE-1 moves the ERROR string load above
-  the type test (both `-fno-if-conversion*` keep the branch but lose the connHandle ones, 144), and memset's argument
-  setup schedules differently. A `what` local (if/else, default and override, switch), two sprintf calls with a shared
-  or per-call `addr` choice, `ev->type` re-read and explicit `buf[0] = s_empty[0]; memset(...)` orders tried.
 - BssGap_CallSendHCICommandCB (081b1760, C in out/wip/bss-src): structure right. The original keeps the cse bases
   `g + 0x5bc` and `g + 64` across blocks; cse path 10 drops them (384/540 halfwords differ), 14 and up keeps them
   but also merges `&len` (frame 0x118, not 0x114), 13 and below give frame 0x110. All 48 orders of the buffer
