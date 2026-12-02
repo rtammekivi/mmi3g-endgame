@@ -4485,6 +4485,7 @@
 081d3178 src/PSSBSSProcess/SAP_callDisconnectCb.c
 081d32ec src/PSSBSSProcess/SAP_callConnectCb.c
 081d3604 src/PSSBSSProcess/sap_terminateCall.c
+081d3be0 src/PSSBSSProcess/SAP_abortReadCb.c
 081d3cb4 src/PSSBSSProcess/SAP_abortConnectCb.c
 081d3de8 src/PSSBSSProcess/audiopp_checkParams.c
 081d3e00 src/PSSBSSProcess/audiopp_checkGcfHeaderContent.c
@@ -5566,6 +5567,7 @@
 08212a80 src/PSSBSSProcess/bt_bufReset.c
 08212a9c src/PSSBSSProcess/bt_bufInit.c
 08212ab8 src/PSSBSSProcess/bt_bufWrite.c
+08212b58 src/PSSBSSProcess/bt_bufPeek.c
 08212ba2 src/PSSBSSProcess/bt_bufSkip.c
 08212be0 src/PSSBSSProcess/btvnd_notify.c
 08212c00 src/PSSBSSProcess/btvnd_cmdDone.c
