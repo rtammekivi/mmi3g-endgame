@@ -167,6 +167,11 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   source order changes those notes. A hard-register local for the offset, with the index read first, gives the
   original's pair: `unsigned char x = h->idx; register int k __asm__("r1") = 0x678; *(T **)((char *)e + k + x * 4) =
   0;` (obapp_unregister).
+- **Field address derived from another constant**: a global field address the original builds from a different
+  pool constant (`mov r8,r9; add #-74,r9; mov.l @(56,r9),r5`) while a third address of the same block sits in a
+  callee-saved register, where ours derives everything from that register, is two extern symbols: the register's
+  struct declared at its interior address (`extern struct obapp_lsnc obapp_lsnConn __asm__("d_083d662c")`) and the
+  other accesses through the enclosing object. cse relates constant offsets of one symbol only (obapp_lsnEvent).
 
 ## 5. Sweep small hypotheses instead of guessing one by one
 

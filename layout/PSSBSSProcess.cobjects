@@ -5721,6 +5721,7 @@
 08223fe0 src/PSSBSSProcess/obapp_appendU.c
 08224000 src/PSSBSSProcess/obapp_findOwner.c
 082240b0 src/PSSBSSProcess/obapp_setState.c
+0822417c src/PSSBSSProcess/obapp_lsnEvent.c
 08224208 src/PSSBSSProcess/obapp_notify.c
 08224270 src/PSSBSSProcess/obapp_notifyAll.c
 0822432c src/PSSBSSProcess/obex_srvChEvent.c
