@@ -97,6 +97,8 @@ int mpega_parser_process(struct mpp_ipad *p, struct mmf_mra **out)
     struct mpp_pad *pad2;
     int k;
     unsigned i;
+    int *typep;
+    unsigned save_i;
     int cut;
     int rc;
     unsigned n;
@@ -107,8 +109,8 @@ int mpega_parser_process(struct mpp_ipad *p, struct mmf_mra **out)
     k = 0;
     sz = 0;
     i = 0;
-    len = 0;
     framelen = 0;
+    len = 0;
     cut = -1;
     o = p->filter;
     pad2 = o->pad2;
@@ -127,12 +129,17 @@ int mpega_parser_process(struct mpp_ipad *p, struct mmf_mra **out)
         o->priv->tags->sent = 1;
         mpega_close_cb(o, 4, &o->priv->tags->size, 8);
     }
-    if ((rc = o->priv->reader->next(pad2->cookie, &in)) != 0x100)
-        return rc;
+    {
+        int r = o->priv->reader->next(pad2->cookie, &in);
+        if (r != 0x100)
+            return r;
+    }
     MmfAcquireMra(o->priv->pool, &mra, 0);
-    while (MmfGetMraElementType(in, i, &type) == 0) {
+    __asm__("" : : "X"(&value));
+    typep = &type;
+    while (MmfGetMraElementType(in, i, typep) == 0) {
         if (type != 1) {
-            if (MmfGetMraPropertyElement(in, i++, &type, &value, &extra) != 0)
+            if (MmfGetMraPropertyElement(in, i++, typep, &value, &extra) != 0)
                 continue;
             if (type == 3) {
                 o->priv->held = 0;
@@ -153,89 +160,107 @@ int mpega_parser_process(struct mpp_ipad *p, struct mmf_mra **out)
         pthread_mutex_lock(&o->priv->m18);
         if (o->priv->skip && o->priv->skip_end < o->priv->pos + len) {
             cut = o->priv->skip_end - o->priv->pos;
-            sz = (unsigned char)data[cut] << 4;
-            if (data + cut + sz + 1 < data + len && sz)
-                memcpy(o->priv->skip_buf, data + cut + 1, sz);
-            o->priv->skip_end = o->priv->pos + cut + sz + o->priv->skip + 1;
+            {
+                unsigned s = (unsigned char)data[cut] << 4;
+                unsigned s1;
+                sz = s;
+                s1 = s + 1;
+                if (data + (cut + s1) < data + len) {
+                    unsigned n2 = s;
+                    if (n2)
+                        memcpy(o->priv->skip_buf, data + cut + 1, n2);
+                }
+                o->priv->skip_end = o->priv->pos + cut + s + o->priv->skip + 1;
+            }
         }
         o->priv->pos += len;
         pthread_mutex_unlock(&o->priv->m18);
         if (cut != -1)
             len = cut;
         i++;
-        while (!stop && (o->priv->frames < o->priv->limit || (o->priv->mode != 0x200 && o->priv->mode != 0x400))) {
-            if (o->priv->need) {
-                if (o->priv->need <= len) {
-                    MmfSetMraPropertyElement(mra, k++, 8, 0, 0);
-                    MmfSetMraBufferElement(mra, k++, o->priv->bufs, buf, data, o->priv->need);
-                    data += o->priv->need;
-                    len -= o->priv->need;
-                    o->priv->need = 0;
-                } else {
-                    MmfSetMraPropertyElement(mra, k++, 7, (char *)len, 0);
-                    MmfSetMraBufferElement(mra, k++, o->priv->bufs, buf, data, len);
-                    o->priv->need -= len;
-                    len = 0;
-                }
-            }
-            if (o->priv->held) {
-                memcpy(o->priv->hdr + o->priv->held, data, 4 - o->priv->held);
-                if (mpega_find_header(o->priv->hdr, 4, &framelen, o->priv->ref) == 0)
-                    framelen = mpega_frame_bytes(o->priv->hdr) - o->priv->held;
-                else if (mpega_find_header((unsigned char *)data, len, &framelen, o->priv->ref) != 0)
-                    framelen = 0;
-                if (framelen > len) {
-                    MmfSetMraPropertyElement(mra, k++, 7, (char *)len, 0);
-                    MmfSetMraBufferElement(mra, k++, o->priv->bufs, buf, data, len);
-                    o->priv->need = framelen - len;
-                    len = 0;
-                } else {
-                    MmfSetMraPropertyElement(mra, k++, 8, 0, 0);
-                    MmfSetMraBufferElement(mra, k++, o->priv->bufs, buf, data, framelen);
-                    data += framelen;
-                    len -= framelen;
-                }
-                o->priv->held = 0;
-            }
-            rc = mpega_find_header((unsigned char *)data, len, &framelen, o->priv->ref);
-            if (rc == 0) {
-                n = mpega_frame_bytes((unsigned char *)data + framelen);
-                o->priv->frames++;
-                if (n == 0)
-                    n = o->priv->fsize;
-                if (n == 0) {
-                    data += framelen + 1;
-                    len -= framelen + 1;
-                } else if (n > len - framelen) {
-                    MmfSetMraPropertyElement(mra, k++, 7, (char *)n, rc);
-                    MmfSetMraBufferElement(mra, k++, o->priv->bufs, buf, data + framelen, len - framelen);
-                    o->priv->need = n - (len - framelen);
-                    if (cut == -1)
-                        stop = 1;
-                    else
-                        goto next;
-                } else {
-                    MmfSetMraBufferElement(mra, k++, o->priv->bufs, buf, data + framelen, n);
-                    data += framelen + n;
-                    len -= framelen + n;
-                }
-                continue;
-            }
-            if (len - 1 <= 2 && *(unsigned char *)data == 0xff) {
-                MmfSetMraPropertyElement(mra, k++, 7, 0, 0);
+        save_i = i;
+        __asm__("" : "+g"(save_i));
+        goto inner_cond;
+inner_top:
+        if (o->priv->need) {
+            if (o->priv->need <= len) {
+                MmfSetMraPropertyElement(mra, k++, 8, 0, 0);
+                MmfSetMraBufferElement(mra, k++, o->priv->bufs, buf, data, o->priv->need);
+                data += o->priv->need;
+                len -= o->priv->need;
+                o->priv->need = 0;
+            } else {
+                MmfSetMraPropertyElement(mra, k++, 7, (char *)len, 0);
                 MmfSetMraBufferElement(mra, k++, o->priv->bufs, buf, data, len);
-                o->priv->held = len;
-                memcpy(o->priv->hdr, data, len);
+                o->priv->need -= len;
+                len = 0;
             }
-            if (cut == -1) {
-                stop = 1;
-                continue;
-            }
-next:
-            data = buf->start + cut + sz + 1;
-            len = buf->size - cut - (sz + 1);
-            cut = -1;
         }
+        if (o->priv->held) {
+            memcpy(o->priv->hdr + o->priv->held, data, 4 - o->priv->held);
+            if (mpega_find_header(o->priv->hdr, 4, &framelen, o->priv->ref) == 0)
+                framelen = mpega_frame_bytes(o->priv->hdr) - o->priv->held;
+            else if (mpega_find_header((unsigned char *)data, len, &framelen, o->priv->ref) != 0)
+                framelen = 0;
+            if (framelen <= len) {
+                MmfSetMraPropertyElement(mra, k++, 8, 0, 0);
+                MmfSetMraBufferElement(mra, k++, o->priv->bufs, buf, data, framelen);
+                data += framelen;
+                len -= framelen;
+            } else {
+                MmfSetMraPropertyElement(mra, k++, 7, (char *)len, 0);
+                MmfSetMraBufferElement(mra, k++, o->priv->bufs, buf, data, len);
+                o->priv->need = framelen - len;
+                len = 0;
+            }
+            o->priv->held = 0;
+        }
+        rc = mpega_find_header((unsigned char *)data, len, &framelen, o->priv->ref);
+        if (rc == 0) {
+            n = mpega_frame_bytes((unsigned char *)data + framelen);
+            o->priv->frames++;
+            if (n == 0)
+                n = o->priv->fsize;
+            if (n == 0) {
+                data += framelen + 1;
+                len -= framelen + 1;
+            } else if (n > len - framelen) {
+                MmfSetMraPropertyElement(mra, k++, 7, (char *)n, rc);
+                MmfSetMraBufferElement(mra, k++, o->priv->bufs, buf, data + framelen, len - framelen);
+                o->priv->need = n - (len - framelen);
+                if (cut != -1) {
+                    unsigned skip = sz + 1;
+                    data = buf->start + (cut + skip);
+                    len = buf->size - cut - skip;
+                    cut = -1;
+                } else {
+                    stop = 1;
+                }
+            } else {
+                MmfSetMraBufferElement(mra, k++, o->priv->bufs, buf, data + framelen, n);
+                data += framelen + n;
+                len -= framelen + n;
+            }
+            goto inner_cond;
+        }
+        if (len >= 1 && len <= 3 && *(unsigned char *)data == 0xff) {
+            MmfSetMraPropertyElement(mra, k++, 7, (char *)len, 0);
+            MmfSetMraBufferElement(mra, k++, o->priv->bufs, buf, data, len);
+            o->priv->held = len;
+            memcpy(o->priv->hdr, data, len);
+        }
+        if (cut != -1) {
+            unsigned skip = sz + 1;
+            data = buf->start + (cut + skip);
+            len = buf->size - cut - skip;
+            cut = -1;
+        } else {
+            stop = 1;
+        }
+inner_cond:
+        if (!stop && (o->priv->frames < o->priv->limit || (o->priv->mode != 0x200 && o->priv->mode != 0x400)))
+            goto inner_top;
+        i = save_i;
     }
     MmfReleaseMra(in, o->priv->bufs);
     *out = mra;
