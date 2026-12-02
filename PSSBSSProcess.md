@@ -966,10 +966,6 @@ noted. Halfword and line counts are the size of the difference.
   the same late copy as smlp_Deinit; the original copies `h` to r8 (r10) in the first call's delay slot or after
   the first field test, ours at entry. It also shares one zero register for all its clears. `void *` parameters with
   typed locals, initialised locals, chained clears, nested and single-exit shapes and operand swaps tried.
-- BssGap_CallSendDataCB (081b37c8, C in out/wip/pss-high2): 121 halfwords. The original keeps the "data" string in
-  r12 (one more saved register), and `*list = 0` loads a fresh zero where ours reuses `ok`'s register. Reordered
-  failure blocks and an inline copy helper that takes `g` tried. File flags: `-fno-cse-follow-jumps` 98, the rest no
-  better.
 - BssGap_CallSupportedServicesGetCB (081abb58, C in out/wip/pss-high2): 31 halfwords. The inlined
   ExecSupportedServicesGet zeroes its three locals with a fresh `mov #0,r0`; ours copies the CreateRespHeader result
   that the branch proved zero. Not the cse path length (4 to 8 tried). Local order, an explicit `== 0` arm and an Exec
