@@ -102,6 +102,26 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   (`union { void *p; } buf;`) puts just that store in alias set 0 (BssSppcrd_WT_CB_Reject, which also took a `zero`
   pinned to r10 that the io_write failure arm sets as a literal 0).
 
+- **Loop entry tested with `tst` on the bound**: a strength-reduced `for (i = 0; i < n; i++)` whose entry test is
+  `tst rN,rN` on `n` (the accumulator's `mov #0` in the delay slot), where ours compares `n` with `cmp/hs` against the
+  accumulator's zero register, is cse picking the class head for 0: the accumulator wins when it lives longer than
+  `i`. Reusing `i` for a later loop and giving a second, later use of the result its own variable (`v =
+  helper(...)`) keeps `i` the head; once loop.c removes `i` from the body, combine folds `i = 0` into `(gtu n 0)`.
+  Two copies of the same loop that differ only here are different sources: the one with `tst` written inline, the
+  other an inline helper (audiopp_cvc_callback).
+- **Preheader order of a loop's pointer and counter**: `add #-8,rS` before `mov rN,rC` (or the pointer advanced in
+  place) where ours interleaves them differently is the loop reading through the parameter (`ev->data[...]`) rather
+  than a local copy (`data = ev->data`): loop.c's hoisted invariant changes the preheader insns (audiopp_cvc_callback).
+- **Value computed before the store address**: a byte store whose value (`shld`/`neg`) is computed before the
+  `offsets[i]` address where ours computes the address first is a temporary: `b = v >> s; p[o[i]] = b;`. `<< 3`
+  instead of `* 8` keeps `(n - i - 1)` as `sub; add #-1; shld` (fold distributes `* 8` into `-8`).
+
+- **Global allocation order**: under `-Os` global.c ranks pseudos by `floor_log2(refs) * refs / live_length`
+  (block frequencies are flat), and update_equiv_regs doubles the live length of a pseudo whose first set is a
+  constant (cse'd function addresses, `int x = 0;` locals, even when set again later). The `.greg` dump lists the
+  order after `regs to allocate:`, the `.lreg` dump each pseudo's refs and length; computing the ranks shows which
+  source change can swap two callee-saved registers before sweeping (fbus_handleBtRx).
+
 ## 5. Sweep small hypotheses instead of guessing one by one
 
 When a function is within a few dozen halfwords and 5–10 plausible C shapes exist (return/argument types, signedness, inline boundary, local scope), script a quick sweep in `out/` that compiles all variants and prints each variant's diff count from `objmatch.py`. Sweep the file flags too (`-fno-cse-skip-blocks`, `-fno-cse-follow-jumps`, `--param max-cse-path-length=1..30`, `-fno-crossjumping`, `-fno-if-conversion2`, `-fno-strict-aliasing`, `-fno-rerun-cse-after-loop`): a tail the original keeps separate where ours is crossjumped matched with `-fno-crossjumping` (callOppCloseCb). One 3-second sweep tells you immediately which lever moves the compiler in the right direction—and when none does, park the function with a concise note of what differs and what was ruled out (`CLAUDE.md`) and move on.

@@ -19,6 +19,7 @@
 08079e00 src/mme-becker/wav_codec.c -gcc=2.95 -qnx -O2 -fno-function-cse -fno-delayed-branch
 08079f00 src/mme-becker/wav_ima_block.c -gcc=2.95 -qnx -O2 -fno-function-cse -fno-delayed-branch -fno-builtin
 0807a0a0 src/mme-becker/wav_adpcm.c -gcc=2.95 -qnx -O2 -fno-function-cse -fno-delayed-branch
+0807a3e0 src/mme-becker/wav_parser_process.c .rodata=081dc4c8 -gcc=2.95 -qnx -O2 -fno-function-cse -fno-delayed-branch
 0807a9a0 src/mme-becker/wav_parser_get_state.c -gcc=2.95 -qnx -O2 -fno-function-cse -fno-delayed-branch
 0807a9c0 src/mme-becker/wav_set_position.c -gcc=2.95 -qnx -O2 -fno-function-cse -fno-delayed-branch
 0807aa40 src/mme-becker/wav_time.c -gcc=2.95 -qnx -O2 -fno-function-cse -fno-delayed-branch
