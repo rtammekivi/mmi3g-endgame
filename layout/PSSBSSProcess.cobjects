@@ -5710,6 +5710,7 @@
 08226914 src/PSSBSSProcess/btio_cbClose.c
 082269ac src/PSSBSSProcess/btio_devResume.c
 08226a20 src/PSSBSSProcess/btio_devFlush.c
+08226a9c src/PSSBSSProcess/btio_sdpEvent.c
 08226b9c src/PSSBSSProcess/btio_devRelease.c
 08226e20 src/PSSBSSProcess/btio_txKick.c
 08226f2c src/PSSBSSProcess/btio_chEvent.c
