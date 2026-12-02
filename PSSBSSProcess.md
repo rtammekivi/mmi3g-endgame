@@ -622,13 +622,6 @@ noted. Halfword and line counts are the size of the difference.
   `d->flags & 1` cse knows the and result is 0 in the client branch and stores it for `sdp.f2e = 0`, which keeps it
   across a call (r8, `mov #1; and`); the original has `and #1,r0; tst` and a fresh `mov #0`. `(d->flags & 1) > 0`
   gives everything but a `cmp/pl`; `== 1`, casts, a `fl` local and a signed-char load don't.
-- btio_sdpEvent (08226a9c, C in out/wip/btio_sdpEvent.c, its `struct btio_sdp` header in btio_sdpEvent.btio.h): 5/128, only `ok` is in r2 where the original
-  has r0. The `subc` form comes from an inline `if (bt_chAccept(...) == 2) return 0; return 1;` assigned to `ok`,
-  `if (ok != 0) break; return;` gives the branch order and `link` read before `ch` gives their registers. `ok` as
-  `int`/`char`/`short`, set before the link store, `r` reused, a ternary and the excl test inside the helper don't
-  move it to r0. Also tried: `ok = bt_chAccept(...)` with if/else 0/1, the helper's result in an `int r` first,
-  `T *const` helper parameters, `ok` set in an if/else, max-cse-path-length 2/3/5. `ok` is global-allocated (it
-  spans the join) and nothing else is live there, so r2 wins unless r1-r4 conflict or a copy prefers r0.
 - bt_poolFree (0822788c): the original keeps two copies of `b` (r8/r9) and a separate code path for the `& 2` pool
   with the list/element registers swapped, so the paths don't merge; ours merges them whatever the shape (decompiled
   pointer-preset form, nested else, separate `& 2` block). A `bt_poolPut(q, n)` inline (also `T *const`, taking
