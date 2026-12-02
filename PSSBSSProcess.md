@@ -674,16 +674,6 @@ noted. Halfword and line counts are the size of the difference.
   (`@(r0,r3)`) where the original loads `bt_glob+0x13c`. Loop forms, index types and a `g = &bt_glob` pointer at
   function or block scope don't fix it.
   Retry: `nothrow` on the earlier callees and the flag sweep don't change it.
-- bt_sdpSearchReq (081f908c, C in out/wip/btcore, 24 halfwords): the SDP service search request. `n = sdp_deLen(..)
-  + hl` with `e = p + n`, `MIN` for the total and the MTU, one `num` for the MTU, the count copy and the reply count,
-  and the `recs` list as `(&bt_glob.sdp.recs)->next` match the rest. Left: the continuation count `(num - 1) / 4` keeps
-  `shar`/`shar`/`extu.w` in the original, ours combines the shift and zero-extend into `shld 14`/`shlr16` (u16/short/int
-  `cnt`, an `int` temporary, casts, `& 0xffff` and `--num` don't stop it); `f` reloads take r1/r2 where the original
-  has r0/r2 (declaration orders don't move them). Also ruled out: an `int k` for `(num - 1) / 4`, `int num`, asm uses
-  of `cnt`, `(short)` casts and the cse flags (`--param max-cse-path-length` 3+ is the same 24, lower is worse).
-  Retry 2: an `int`/`short`/`long` `k` for `(num - 1) / 4` before or after the bt_sdpNextSeq call, `k` also assigned
-  to `num`, an asm use of `k`, `(short)` divisor or dividend, inline helpers returning the quotient (int or u16), a
-  pointer-out helper and a ternary shift all leave the `shld 14`/`shlr16` (24 at best).
 - bt_l2chEvent (08228bd8, C in out/wip/btcore, 196 of 490 halfwords, 53 aligned lines): the L2CAP channel state
   machine, `switch (ev)` with cases 16/17, 21, 1, 6, 22 in that order and `switch (c->st)` as default. The
   wait-for-connect-response state is a static inline (the original's `c` copy in r8) with one `bt_l2chClose(c,

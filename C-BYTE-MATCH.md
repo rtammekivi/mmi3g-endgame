@@ -155,6 +155,11 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   hoisted above its test: ce2 skips IF-CASE-1 when the arm sets a hard register (SMALL_REGISTER_CLASSES), so assign
   the argument to `register const char *what __asm__("r6")` in both arms, and `-fno-if-conversion2` stops ce3 from
   hoisting it after reload. Nothing may call between the assignment and the call (BssGap_SDAPEventCB).
+- **Shift and extension kept apart**: `shar; shar; extu.w` for a `(x - 1) / 4` assigned to an `unsigned short`, where
+  ours gets `shld 14; shlr16` (combine merges the shifts and the zero-extend into one and/shift pattern), is the
+  quotient in a hard-register local: `register int k __asm__("r1") = (num - 1) / 4; cnt = k;`. combine does not
+  substitute through a hard register under SMALL_REGISTER_CLASSES; any pseudo spelling (int/short temporaries, asm
+  uses, inline helpers) is merged (bt_sdpSearchReq).
 
 ## 5. Sweep small hypotheses instead of guessing one by one
 

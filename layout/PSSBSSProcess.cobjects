@@ -5223,6 +5223,7 @@
 081f8e9c src/PSSBSSProcess/bt_sdpWalk.c
 081f8f64 src/PSSBSSProcess/bt_sdpRecMatch.c
 081f8fd8 src/PSSBSSProcess/bt_sdpSearch.c
+081f908c src/PSSBSSProcess/bt_sdpSearchReq.c
 081f9304 src/PSSBSSProcess/sdp_attrMark.c
 081f93ec src/PSSBSSProcess/sdp_attrList.c
 081f9550 src/PSSBSSProcess/bt_sdpAttrByMask.c
