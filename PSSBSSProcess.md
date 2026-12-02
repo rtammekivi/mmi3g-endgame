@@ -1012,7 +1012,7 @@ noted. Halfword and line counts are the size of the difference.
   Left: the type 4 app-parameter loop (the original computes `i + 1` and `i + 2` up front and addresses the local
   through `&s`), the type 10 sub 1 branch order and its tails, which the original crossjumps into type 11's
   `state = 3; obsrv_close(p)`, and the scheduling in type 3. Not yet swept.
-- btio_devInit (0820e0e0, C and its btio.h diff in out/wip/btprof, 21 halfwords): fills the nine device slots
+- btio_devInit (0820e0e0, C and its btio.h diff in out/wip/btprof, 4 halfwords): fills the nine device slots
   (sDialup..cSerial), their SDP service/record structs and the rx/tx rings. Needs a pointer `d` per device set from
   a separate `extern` per slot (`d_083d1d80`...; the original loads each slot address as its own literal, a
   `btio_devs[n]` or one array lets cse address them off one base), the srv and rec structs as separate externs,
@@ -1027,6 +1027,10 @@ noted. Halfword and line counts are the size of the difference.
   ops: draft and btio.h/diff refreshed in out/wip/btprof). Left: d+0x13c lands in r1 and d+4 in r11 (original
   swapped), and the 0x160 load is hoisted into dev0 in the original. All 720 orders of the dev0 block, asm uses of
   `d`, a union byte store for `flags` and the flag sweep tried; `-fno-strict-aliasing` is 20 halfwords but 16 ops.
+  Retry 3: the device's `name` as `unsigned char *` (or the srv's, so the two differ in type) puts the 0x160 load
+  and the scheduling in place (4 halfwords, 2 ops). Left only the d+0x13c/d+4 register swap. A scripted asm-block
+  search (four forms on `d` and `i` and a constant use at every statement), d-> vs `btio_devs[0].` per store with
+  every order and `d =` position, the f10/nattr/flags/used field types and the cse/reload flags tried.
 - smlc_LoadItems (080d9ce8, C in out/wip/pss-mid16 with its `smlc.h`, 2 halfwords): needs `sess` at 0x38 as the
   item list type (a union with another pointer type there blocks hoisting the list loads) and the inline node list at
   `op + 0x18`. The two loops never advance (the original's bug); the link loop matches only as
