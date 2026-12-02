@@ -285,6 +285,32 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   1) is a variable reused from a non-boolean value, e.g. the element count set by `count_tokens()` (supervise).
 - **An inline `<stdio.h>` `getc` emitted out of line** (`.gnu.linkonce.t`) while `std::strchr` still inlines needs a
   lower `-finline-limit` (26-34 for mmelauncher).
+- **A global's address reloaded at a loop head while a callee address is hoisted above its exit test**, where ours
+  keeps the address from the block before the loop and loads the callee in each arm: classic gcse replaced the
+  head's loads with copies of earlier ones, which the original's CFG prevented. The block before the head ends in
+  an `exit` that is not `noreturn` at expand time, so its edge into the loop carries no `&ctp`:
+  `void (*quit)(int) = exit; quit(1);` (same `exit` literal; an `__asm__("exit")` declaration adds a second literal).
+  gcse's code hoisting then hoists the callee address (mmelauncher's main).
+- **A stack-argument store issued after reload's address add for spilled parameters** (`add r14,r1` before
+  `mov.l rN,@r15`, then `mov.l @(44,r1),r6`), where ours stores first: the original's push does not depend on the
+  spill-slot loads. Make the spilled parameters `T *const`. alter_reg copies the pseudo's RTX_UNCHANGING_P to its
+  spill slot, and true_dependence ignores an unchanging read against a normal store, so the add wins the tie on
+  dependent count (mmelauncher's check_mount; the mangled name does not change).
+- **A `||` test kept as two branches**: `if (bad || file == NULL)` folds to `movt`/`or`; `if (bad) goto usage;
+  if (file == NULL) { usage: ... }` keeps the branches.
+- **A failure arm branching straight into a later shared `exit(1)`** is `ok = 0;` in that arm: jump threading sends
+  it past the `if (!ok) exit(1);` test.
+- **A search loop exiting on a flag test, then the bound** (`tst rF; bf.s out; add #1,ri; cmp/hi; bt`) is `for (i = 0;
+  !found && i < N; i++)` with a C++ `bool found`; an `int` flag folds the condition to `movt; xor; and`, and `if
+  (found) break;` reallocates the whole function. Two such loops over the same table use two counters (`i`, `j`)
+  when the original gives each its own register (mmelauncher's cfg_read).
+- **A dying parameter copied before a two-address op** (`mov r3,r0; shlr r0; and #1,r0` where ours shifts `r3` in
+  place) is a `const` scalar parameter: regmove's `fixup_match_1` never rewrites an unchanging register into the
+  result, so the result pseudo gets its own register (`const int flags`, mlog). Top-level `const` leaves the mangled
+  name unchanged.
+- **A conditional branch whose delay slot holds the target's `mov #-1,r0`** (target entered one insn later) is a
+  branch predicted taken: a literal `return -1;` gets PRED_NEGATIVE_RETURN and fills from the fallthrough instead.
+  Return a variable: `int ret = -1; if (ok) { ... if (p) return atol(p + 1); } return ret;` (db_version).
 
 ## 5. Sweep small hypotheses instead of guessing one by one
 

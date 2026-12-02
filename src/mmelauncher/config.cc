@@ -188,3 +188,152 @@ void cfg_print(cfg_entry **cfg)
         }
     }
 }
+
+int cfg_read(const char *file, cfg_entry **cfg)
+{
+    char line[200];
+    char key[200];
+    char value[200];
+    int ret = 1;
+    FILE *fp;
+    int lineno = 0;
+    unsigned i;
+    unsigned j;
+    bool found;
+
+    if (file == NULL || *cfg == NULL)
+        return 0;
+    do {
+        fp = fopen(file, "r");
+    } while (errno == EINTR);
+    if (fp == NULL) {
+        ret = 0;
+        fprintf(stderr, "Could not open config file %s. Error: %s\n", file, strerror(errno));
+    } else {
+        while (fgets(line, sizeof(line), fp) != NULL) {
+            lineno++;
+            if (line[0] == '#' || strncmp("\n", line, 1) == 0 || strncmp("\r\n", line, 2) == 0)
+                continue;
+            found = false;
+            if (sscanf(line, "%s = %[^\r\n]+", key, value) == 2) {
+                for (i = 0; !found && i < CFG_COUNT; i++) {
+                    if (strcmp((*cfg)[i].name, key) == 0) {
+                        switch (i) {
+                        case CFG_MME_EXE:
+                        case CFG_MME_HDD_PARAMS:
+                        case CFG_MME_NOHDD_PARAMS:
+                        case CFG_QDB_EXE:
+                        case CFG_QDB_HDD_PARAMS:
+                        case CFG_QDB_NOHDD_PARAMS:
+                        case CFG_QDBC_EXE:
+                        case CFG_SCRIPT_PATH:
+                        case CFG_HDDMGR_DEVICE:
+                        case CFG_MME_DB:
+                        case CFG_MME_DB1:
+                        case CFG_MME_DB2:
+                        case CFG_MME_MEDIA_LINK:
+                        case CFG_MME_MEDIA_REAL:
+                        case CFG_MME_MEDIA_DEV:
+                        case CFG_DINIT_MEDSTORE_EXE:
+                        case CFG_DINIT_MEDSTORE_PARAMS:
+                        case CFG_DINIT_DB1_EXE:
+                        case CFG_DINIT_DB1_PARAMS:
+                        case CFG_DINIT_DB2_EXE:
+                        case CFG_DINIT_DB2_PARAMS:
+                            if ((*cfg)[i].value.s != NULL)
+                                free((*cfg)[i].value.s);
+                            (*cfg)[i].value.s = strdup(value);
+                            break;
+                        case CFG_CHECK_DB_INTEGRITY:
+                        case CFG_CHECK_CUSTOM_VERSION:
+                        case CFG_CHECK_HDD_AVAILABILITY:
+                        case CFG_REMOUNT_HDD:
+                        case CFG_QDB_START_BY_SRVSTARTER:
+                        case CFG_QDB_DB_ON_HDD:
+                            (*cfg)[i].value.i = 0;
+                            if (strcmp("1", value) == 0)
+                                (*cfg)[i].value.i = 1;
+                            else if (strcmp("0", value) == 0)
+                                (*cfg)[i].value.i = 0;
+                            else
+                                goto bad;
+                            break;
+                        case CFG_ON_DB_VERSION_MISMATCH:
+                            if (strcmp("update", value) == 0)
+                                (*cfg)[i].value.i = 1;
+                            else if (strcmp("recover", value) == 0)
+                                (*cfg)[i].value.i = 2;
+                            else
+                                goto bad;
+                            break;
+                        case CFG_DB_RECOVERY_METHOD:
+                            if (strcmp("format", value) == 0)
+                                (*cfg)[i].value.i = 1;
+                            else if (strcmp("remove", value) == 0)
+                                (*cfg)[i].value.i = 2;
+                            else
+                                goto bad;
+                            break;
+                        case CFG_DB_CUSTOM_VERSION:
+                        case CFG_HDD_TIMEOUT:
+                            (*cfg)[i].value.i = atoi(value);
+                            break;
+                        default:
+                            ret = 0;
+                            fprintf(stderr, "Error: unhandled case element - This is a programming error - fix it!");
+                            break;
+                        bad:
+                            fprintf(stderr, "Warning: Line %d contains a parameter error. Ignored\n-> <%s>\n", lineno, line);
+                            break;
+                        }
+                        found = true;
+                    }
+                }
+                if (!found)
+                    fprintf(stderr, "Warning: Line %d contains an unrecognized statement. Ignored\n-> <%s>\n", lineno, line);
+            } else {
+                if (sscanf(line, "%s =%*[ \t\r\n]+", key) == 1) {
+                    for (j = 0; !found && j < CFG_COUNT; j++) {
+                        if (strcmp((*cfg)[j].name, key) == 0) {
+                            switch (j) {
+                            case CFG_MME_EXE:
+                            case CFG_MME_HDD_PARAMS:
+                            case CFG_MME_NOHDD_PARAMS:
+                            case CFG_QDB_EXE:
+                            case CFG_QDB_HDD_PARAMS:
+                            case CFG_QDB_NOHDD_PARAMS:
+                            case CFG_QDBC_EXE:
+                            case CFG_SCRIPT_PATH:
+                            case CFG_HDDMGR_DEVICE:
+                            case CFG_MME_DB:
+                            case CFG_MME_DB1:
+                            case CFG_MME_DB2:
+                            case CFG_MME_MEDIA_LINK:
+                            case CFG_MME_MEDIA_REAL:
+                            case CFG_MME_MEDIA_DEV:
+                            case CFG_DINIT_MEDSTORE_EXE:
+                            case CFG_DINIT_MEDSTORE_PARAMS:
+                            case CFG_DINIT_DB1_EXE:
+                            case CFG_DINIT_DB1_PARAMS:
+                            case CFG_DINIT_DB2_EXE:
+                            case CFG_DINIT_DB2_PARAMS:
+                                if ((*cfg)[j].value.s != NULL) {
+                                    free((*cfg)[j].value.s);
+                                    (*cfg)[j].value.s = NULL;
+                                }
+                                break;
+                            default:
+                                break;
+                            }
+                            found = true;
+                        }
+                    }
+                }
+                if (!found)
+                    fprintf(stderr, "Warning: Line %d has an incorrect syntax. Ignored\n-> <%s>\n", lineno, line);
+            }
+        }
+        fclose(fp);
+    }
+    return ret;
+}

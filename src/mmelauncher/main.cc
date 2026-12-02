@@ -48,7 +48,7 @@ iofunc_attr_t attr;
 
 int supervise(void);
 
-void mlog(int flags, int code, const char *fmt, ...)
+void mlog(const int flags, int code, const char *fmt, ...)
 {
     va_list ap;
     int sev = _SLOG_INFO;
@@ -191,14 +191,15 @@ int db_version(const char *db)
 {
     char buf[100];
     char *p;
+    int ret = -1;
 
-    if (sql_exec(db, "SELECT version FROM main._qdb_info_ LIMIT 1", buf, sizeof buf))
-        return -1;
-    mlog(18, 0, "result: '%s'", buf);
-    p = strchr(buf, '|');
-    if (p)
-        return atol(p + 1);
-    return -1;
+    if (sql_exec(db, "SELECT version FROM main._qdb_info_ LIMIT 1", buf, sizeof buf) == 0) {
+        mlog(18, 0, "result: '%s'", buf);
+        p = strchr(buf, '|');
+        if (p)
+            return atol(p + 1);
+    }
+    return ret;
 }
 
 void stop_proc(char *name)
@@ -246,7 +247,7 @@ int mkdir_p(const char *path, mode_t mode)
 int make_dirs(void)
 {
     struct stat st;
-    int ok = 1;
+    register int ok __asm__("r10") = 1;
 
     if (cfg[K_MME_DB1].value.s && stat(cfg[K_MME_DB1].value.s, &st) == -1) {
         mlog(17, 0, "Creating %s", cfg[K_MME_DB1].value.s);
@@ -333,7 +334,7 @@ int remount(int rw, const char *path)
 }
 
 
-int check_mount(const char *dev, const char *exe, const char *params)
+int check_mount(const char *dev, const char *const exe, const char *const params)
 {
     char cmd[1024];
     struct statvfs sv;
@@ -1161,7 +1162,7 @@ int main(int argc, char **argv)
     dispatch_t *dpp;
     const char *file;
     int print;
-    int bad;
+    register int bad __asm__("r10");
     int ok;
     int c;
     const char *name;
@@ -1189,7 +1190,10 @@ int main(int argc, char **argv)
             break;
         }
     }
-    if (bad || file == NULL) {
+    if (bad)
+        goto usage;
+    if (file == NULL) {
+usage:
         name = argv[0];
         printf("%s - MME launcher/supervisor and database integrity checker (build %d)\n", name, BUILD);
         printf("%s [options]\n", name);
@@ -1241,7 +1245,7 @@ int main(int argc, char **argv)
     }
     if (!cfg[K_SCRIPT_PATH].value.s) {
         fprintf(stderr, "The path to the update scripts is not set in the config file! Exiting...\n");
-        exit(1);
+        ok = 0;
     }
     if (!ok)
         exit(1);
@@ -1265,7 +1269,10 @@ int main(int argc, char **argv)
         }
     }
     mlog(64, 0, "Could not create interface %s. Exiting now!", "/dev/mmelauncher");
-    exit(1);
+    {
+        void (*quit)(int) = exit;
+        quit(1);
+    }
 run:
     if ((ctp = dispatch_block(ctp)) == NULL) {
         mlog(64, 0, "dispatch_block error. Exiting now!");

@@ -26,9 +26,6 @@ asm-first with C objects from `layout/mmelauncher.cobjects` and parked bodies fr
 
 ## Parked
 
-- `cfg_read` (`0x080446f8`, config unit), still asm with its strings (`.rodata` from `0x0804644c`); `config.h` names it
-  `FUN_080446f8`. A near-miss C version has the same control flow and calls, but the original spills `ret`, `fp`
-  and `lineno` to frame slots past the three 200-byte buffers and keeps `found`/`i`/`strcmp` in r13/r11/r12.
 - `supervise` (`0x08042570`, 0x1274 bytes, the QDB/MME start state machine): control flow and frame (836) match;
   2348 against 2362 halfwords, 317 normalized diff lines, all register allocation and scheduling. fd and the hoisted
   `mlog` pseudo swap r11/r12 in the HDD wait (a shared function-wide `fd`, extra `asm` uses and moving its declaration
@@ -36,12 +33,3 @@ asm-first with C objects from `layout/mmelauncher.cobjects` and parked bodies fr
   `busy` sleep (r13) and keeps `&is`/`&in` in r10/r9 where the original reloads them and copies `mlog` (`mov r11,r9`).
   `hdd_mode = hdd == 2; if` gives one `movt` (original two). No file flag helps (`-fno-loop-optimize`,
   `-fno-cse-follow-jumps`, `-fno-thread-jumps`, `-fno-gcse`, max-cse-path-length and the rest are all worse).
-- `mlog`: the `flags & 1` / `flags & 2` tests copy `flags` into r0 on both arms of the `& 1` branch (`mov r3,r0` in
-  the slot and after the `doit = 1`); ours shifts r3 in place. An `unsigned char` copy of `flags` after `va_start`
-  gives the rest.
-- `db_version`: the original returns `-1` and `atol()` in r0 directly from each path; ours merges them in r1.
-  Early returns, one `ver` variable, `long` and `const char *` do not move it.
-- `make_dirs`: `ok` in r10 and the hoisted `mlog` in r11 are swapped; declaration order does not move it.
-- `check_mount`: one scheduling difference in the `sprintf(cmd, "%s %s %s", exe, params, mp)` argument stores.
-- `main`: the getopt result test `bad || file == NULL` is two branches in the original (ours `or`s them), `argc`/`bad`
-  registers swap, and the dispatch loop's `mlog` address is hoisted above the `dispatch_block` test.
