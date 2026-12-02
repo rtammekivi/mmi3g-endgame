@@ -536,12 +536,6 @@ noted. Halfword and line counts are the size of the difference.
   Retry: an asm use of `other` or `same` after every other statement is worse; the volatile asm also flushes cse, so
   `bt_featTest`'s address is reloaded where the original keeps it in r10 from the first call. `s->lnk == l` and the
   flag sweep don't help.
-- bt_dlcSendFrame (081f5ea0, C in out/wip/pss-bt2, 20 halfwords with `-fno-cse-skip-blocks`): the product recompute
-  after the empty-queue test is the flag, as for bt_chSendMsc/bt_chSendRls; an `__asm__ ("" : "+r" (ret))` after
-  the `bt_muxXmit` call fixes the registers. Left: the original builds the address byte in the shifted `dlci`
-  register in place (`shll2 r3; mov #3,r2; or r2,r3` and `shll2 r3; or r0,r3` with `mov #1,r0` in the `bt.s` slot)
-  where ours makes `dlci << 2` in r0 and uses `or #3,r0`. `dlci = dlci << 2 | 3` per arm, `dlci <<= 2`, an
-  `a = 3 / 1` variable and `*4 + 3` all fix the arms and move `m`/`f` to the other registers (51-64 off).
 - bt_dlcAlloc (081f729c): the original keeps the `ret = 5` exit of the slot search out of line and computes the DLC
   list head late, just before the sorted insert, whose loop tests `q->next != h` before the priority compare. if/else
   orders, a `goto`, three loop shapes and an `h` variable versus direct `&mux[m - 1].lnk` left 43 lines; no pair or
@@ -865,9 +859,6 @@ noted. Halfword and line counts are the size of the difference.
 - bt_bufPeek (08212b58, C in out/wip/h3c): `*n = MIN(*n, MIN((unsigned short)(end - rd), b->n))` is the logic, but the
   original evaluates the inner MIN twice (the compare uses the raw `end - rd`, the else arm reloads every field) and
   is 37 halfwords against our 24; cast, macro, inline and volatile forms tried
-- btio_devCtl (0820e578, C in out/wip/h3c): a switch on r->op with n address-taken for btio_devPut gets the unsigned
-  `cmp/hs` case tree but stores n and loads the -1 later; the original preloads -1 into r2 and r0 before the saves and
-  shares the `mov.l @r14` tail. If chains are further off (74 of 90)
 - obapp_srvRemove (08223900, C in out/wip/h3c): with ret = 0 before the init test and `ret = 11`/`ret = 0` ahead of
   the f24 and used tests, all that differs is the delay slot after the `e->h[i] != p` compare: ours fills it with `add
   #100,r1` on the loaded slot value, the original leaves the branch unfilled and reads f24 through p (r8).

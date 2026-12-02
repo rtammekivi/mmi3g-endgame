@@ -5140,6 +5140,7 @@
 081f5b60 src/PSSBSSProcess/bt_chDiscEvent.c
 081f5bf8 src/PSSBSSProcess/bt_chMscEvent.c
 081f5d40 src/PSSBSSProcess/bt_chOpenEvent.c
+081f5ea0 src/PSSBSSProcess/bt_dlcSendFrame.c
 081f5f74 src/PSSBSSProcess/bt_chStartEvent.c
 081f6014 src/PSSBSSProcess/bt_chConnectingEvent.c
 081f60ac src/PSSBSSProcess/bt_muxRxResume.c
@@ -5501,6 +5502,7 @@
 0820e464 src/PSSBSSProcess/btio_devOpen.c
 0820e4c4 src/PSSBSSProcess/btio_devDisconnect.c
 0820e524 src/PSSBSSProcess/btio_devClose.c
+0820e578 src/PSSBSSProcess/btio_devCtl.c
 0820e63c src/PSSBSSProcess/btio_devRead.c
 0820e670 src/PSSBSSProcess/btio_ring.c
 0820e770 src/PSSBSSProcess/btio_flush.c
