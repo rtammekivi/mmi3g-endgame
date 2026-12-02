@@ -72,6 +72,12 @@ The speech control core (`usr/lib/libscp_core.so`), about 600 functions. It link
 unit by unit (GCF router, config, channels, MsgQueue, Tracer, PaCo, the IS* services, SysCallMgr, Rmss); the router
 unit needs to be in C as a whole. GCC 3.4.4 `-Os -fPIC` as libpdiparser (`libscp_core.md`).
 
+## libtools
+
+StarRec support library (`usr/lib/libtools.so`), about 800 functions, linked by `tools/linkso.py` (ld 2.16.1).
+zlib 1.2.2 is built from its source; Harman's code is GCC 3.4.4 `-Os -fPIC -ffunction-sections -fno-gcse`
+with the frame pointer, as libpal_core (`libtools.md`).
+
 ## Parked functions in otherwise finished binaries
 
 - `libpdiparser`: the bodies in `layout/libpdiparser.park`.
