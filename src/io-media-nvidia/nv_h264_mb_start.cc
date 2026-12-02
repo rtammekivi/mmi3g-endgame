@@ -41,6 +41,7 @@ void fz_sparser::StartMb(int x)
         InitMbField();
     else
         InitMbFrame();
+    __asm__ volatile ("" : : "r" (x));
     fz_smb *m = c->mb;
     m->x8 = x;
     memset(c->mb->nz16, 0, 16);
