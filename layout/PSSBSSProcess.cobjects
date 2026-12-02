@@ -4108,6 +4108,7 @@
 081b097c src/PSSBSSProcess/BssGap_TimeoutRadioStatusGet.c
 081b09bc src/PSSBSSProcess/BssGap_ExecRadioStatusGet.c
 081b0a54 src/PSSBSSProcess/BssGap_BusyRadioStatusGet.c
+081b0bf4 src/PSSBSSProcess/BssGap_CallRadioStatusGetCB.c
 081b0d30 src/PSSBSSProcess/BssGap_CallConnectionHistoryGetCB.c
 081b0ee8 src/PSSBSSProcess/BssGap_RespDatabaseStore.c
 081b0f4c src/PSSBSSProcess/BssGap_CallDatabaseStoreCB.c

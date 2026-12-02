@@ -962,12 +962,6 @@ noted. Halfword and line counts are the size of the difference.
   `-fno-crossjumping`, `-fno-if-conversion2`) doesn't help. Retry 2: in the original both arms set `r8 = inst + 124` for
   `rejBuf` (128) and turn it into `inst + 64` with `add #-60` for `rejArg` (124), which the join reuses for `rejResp`
   (120); ours builds `inst + 64` in r1 per arm and again at the join.
-- BssGap_CallRadioStatusGetCB (081b0bf4, C in out/wip/pss2): 108 halfwords, the original copies `g` into r8 and r11 in
-  the prologue and passes r8 only to BssGap_BusyRadioStatusGet, using r11 everywhere else; ours keeps one copy. A `void
-  *` parameter with a typed local and an alias used only for the Busy calls are both copy-propagated away. File flags:
-  `--param max-cse-path-length=3` 96, the rest no better. Retry 2: an inline helper called as `exec(g, req, g)` (Busy
-  gets the third parameter, `const` or not, either order), a helper taking only `g`, and a `self` parameter copied into
-  a local `g` keep one copy (108; 96-114 with path length 3).
 - smlp_Init (080b1c30, C in out/wip/pss-mid; smlp_Open and smltObex_Send are in C with a late block-local copy):
   the same late copy as smlp_Deinit; the original copies `h` to r8 (r10) in the first call's delay slot or after
   the first field test, ours at entry. It also shares one zero register for all its clears. `void *` parameters with
