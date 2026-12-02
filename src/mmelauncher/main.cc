@@ -46,7 +46,7 @@ iofunc_attr_t attr;
 
 int supervise(void);
 
-void mlog(int flags, int code, const char *fmt, ...)
+void mlog(const int flags, int code, const char *fmt, ...)
 {
     va_list ap;
     int sev = _SLOG_INFO;
@@ -189,14 +189,15 @@ int db_version(const char *db)
 {
     char buf[100];
     char *p;
+    int ret = -1;
 
-    if (sql_exec(db, "SELECT version FROM main._qdb_info_ LIMIT 1", buf, sizeof buf))
-        return -1;
-    mlog(18, 0, "result: '%s'", buf);
-    p = strchr(buf, '|');
-    if (p)
-        return atol(p + 1);
-    return -1;
+    if (sql_exec(db, "SELECT version FROM main._qdb_info_ LIMIT 1", buf, sizeof buf) == 0) {
+        mlog(18, 0, "result: '%s'", buf);
+        p = strchr(buf, '|');
+        if (p)
+            return atol(p + 1);
+    }
+    return ret;
 }
 
 void stop_proc(char *name)

@@ -285,6 +285,17 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   if (file == NULL) { usage: ... }` keeps the branches.
 - **A failure arm branching straight into a later shared `exit(1)`** is `ok = 0;` in that arm: jump threading sends
   it past the `if (!ok) exit(1);` test.
+- **A search loop exiting on a flag test, then the bound** (`tst rF; bf.s out; add #1,ri; cmp/hi; bt`) is `for (i = 0;
+  !found && i < N; i++)` with a C++ `bool found`; an `int` flag folds the condition to `movt; xor; and`, and `if
+  (found) break;` reallocates the whole function. Two such loops over the same table use two counters (`i`, `j`)
+  when the original gives each its own register (mmelauncher's cfg_read).
+- **A dying parameter copied before a two-address op** (`mov r3,r0; shlr r0; and #1,r0` where ours shifts `r3` in
+  place) is a `const` scalar parameter: regmove's `fixup_match_1` never rewrites an unchanging register into the
+  result, so the result pseudo gets its own register (`const int flags`, mlog). Top-level `const` leaves the mangled
+  name unchanged.
+- **A conditional branch whose delay slot holds the target's `mov #-1,r0`** (target entered one insn later) is a
+  branch predicted taken: a literal `return -1;` gets PRED_NEGATIVE_RETURN and fills from the fallthrough instead.
+  Return a variable: `int ret = -1; if (ok) { ... if (p) return atol(p + 1); } return ret;` (db_version).
 
 ## 5. Sweep small hypotheses instead of guessing one by one
 

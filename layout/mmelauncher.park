@@ -1,16 +1,3 @@
-== park/_Z4mlogiiPKcz
-@half 1694 1774
-@word 1774
-	.long	memcpy
-	.long	vslogf
-== park/_Z10db_versionPKc
-@half 1bfc 1c44
-@word 1c44
-@word 1c48
-@word 1c4c
-@word 1c50
-	.long	strchr
-	.long	atol
 == park/_Z11check_mountPKcS0_S0_
 @half 2080 2228
 @word 2228

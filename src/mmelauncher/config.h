@@ -82,6 +82,6 @@ extern const char *const state_names[];
 
 void cfg_init(cfg_entry **cfg);
 void cfg_print(cfg_entry **cfg);
-int cfg_read(const char *file, cfg_entry **cfg) __asm__("FUN_080446f8");
+int cfg_read(const char *file, cfg_entry **cfg);
 
 #endif
