@@ -31,9 +31,6 @@ asm-first with C objects from `layout/mmelauncher.cobjects` and parked bodies fr
   and `lineno` to frame slots past the three 200-byte buffers and keeps `found`/`i`/`strcmp` in r13/r11/r12.
 - `supervise` (`0x08042570`, 0x1274 bytes, the QDB/MME start state machine): its C is a stub that only uses its
   literals in order (`.rodata` `0x08045338`-`0x08045aa0`).
-- `mlog`: the `flags & 1` / `flags & 2` tests copy `flags` into r0 on both arms of the `& 1` branch (`mov r3,r0` in
-  the slot and after the `doit = 1`); ours shifts r3 in place. An `unsigned char` copy of `flags` after `va_start`
-  gives the rest.
 - `make_dirs`: `ok` in r10 and the hoisted `mlog` in r11 are swapped; declaration order does not move it.
 - `check_mount`: one scheduling difference in the `sprintf(cmd, "%s %s %s", exe, params, mp)` argument stores.
 - `main`: the getopt result test `bad || file == NULL` is two branches in the original (ours `or`s them), `argc`/`bad`

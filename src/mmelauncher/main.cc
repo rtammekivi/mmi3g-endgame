@@ -46,7 +46,7 @@ iofunc_attr_t attr;
 
 int supervise(void);
 
-void mlog(int flags, int code, const char *fmt, ...)
+void mlog(const int flags, int code, const char *fmt, ...)
 {
     va_list ap;
     int sev = _SLOG_INFO;

@@ -1,8 +1,3 @@
-== park/_Z4mlogiiPKcz
-@half 1694 1774
-@word 1774
-	.long	memcpy
-	.long	vslogf
 == park/_Z9make_dirsv
 @half 1dac 1e94
 @word 1e94
