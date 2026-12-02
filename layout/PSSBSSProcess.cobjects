@@ -5209,6 +5209,7 @@
 081f9304 src/PSSBSSProcess/sdp_attrMark.c
 081f93ec src/PSSBSSProcess/sdp_attrList.c
 081f9550 src/PSSBSSProcess/bt_sdpAttrByMask.c
+081f9594 src/PSSBSSProcess/sdps_attrCopy.c
 081f9d80 src/PSSBSSProcess/sdps_rxPdu.c
 081f9e50 src/PSSBSSProcess/bt_sdpConnAlloc.c
 081f9f14 src/PSSBSSProcess/sdps_l2Event.c
@@ -5715,6 +5716,7 @@
 08224e18 src/PSSBSSProcess/obex_srvPutBody.c
 08224fc0 src/PSSBSSProcess/obex_srvDisconnect.c
 082250d8 src/PSSBSSProcess/obex_srvConnectReq.c
+0822523c src/PSSBSSProcess/obapp_srvChEvent.c
 0822563c src/PSSBSSProcess/obsrv_secEvent.c
 082256d4 src/PSSBSSProcess/obsrv_tabInit.c
 08225714 src/PSSBSSProcess/obsrv_tabReg.c
