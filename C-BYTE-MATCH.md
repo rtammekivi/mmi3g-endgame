@@ -209,6 +209,48 @@ Before rewriting control flow or shuffling locals, verify every callee and param
 - **Field reloaded after an unrelated store**: when `-fno-strict-aliasing` fixes it, the load's type shares an alias
   set with the store in the original. An integer field (`unsigned int list`, cast at use) against an `unsigned` store
   made case 2 of sdap_write reload `m->list`.
+- **Inline parameter that is the caller's register**: an inline helper that tests and stores the caller's own
+  pointer register (`mov.b @r8`, `mov.l r8,@(12,r14)`) where ours copies it into a new register first is a
+  `const` on both sides: the 3.4 inliner substitutes the argument for a `T *const` parameter only when the argument
+  is itself a read-only declaration, so the caller's parameter is `const char *const address` too. A parameter the
+  caller keeps using after the call (`self`) stays a copy (oppserver_reject, oppserver_accept).
+- **List head read through the loaded pointer**: after `h->next == h`, a second test the original addresses from the
+  loaded `next` (`mov.l @(8,r3),r1; mov r3,r2; add #8,r2`) where ours uses `h` is cse's class head: `h` is a
+  block-local used only in that first test and the rest of the function names the global (`obex_lists->next`,
+  `(obex_lists + 1)->next`), so `h` no longer outlives the loaded value. `obex_lists[1].next` (an ARRAY_REF) and a
+  separate extern per list compile differently again (obex_schedule).
+- **And tied to the call result**: `and rM,r0` with the result left in r0 (then `extu.b r0,r0`) where ours ties the
+  `and` to the other operand: regmove skips the call-result copy (R0_REGS preference, a likely-spilled class) and
+  ties to the operand that dies. An operand still live after the `and` leaves only the call result; an empty asm use
+  of it later does that (obex_connect, which then needed asm uses to rank `mode` over `m` and `o` over `cfg`).
+- **Narrow store from the shared zero**: a `short` field zeroed with `mov.w rZ,@rA` from the register the `int`
+  zero stores use, its address built as `mov.w #off,r2; add r2,rP` where ours stores a fresh `mov #0` through
+  `@(r0,rP)`, is a chained assignment with an `int` field: `p->cid = p->fa8 = 0;`. The value is the `int` zero's
+  subreg, and reload then keeps the address add (btl2p_create).
+- **Shared error exit after the back edge**: crossjumped `return 4` blocks that the original jumps to forward, placed
+  after the loop body's `bra` back to the top, where ours branches over an inline `bra exit; mov #4` at the last
+  test, come from the last test written as `if (i < *len) out[i++] = lo; else return 4;`: its `else` block is laid
+  out after the loop body and the other `return 4`s crossjump into it (bt_utf8ToUtf16).
+- **Constants loaded in an interleaved order**: two narrowed sums whose constants the original loads in the order
+  `0x3ff, 0xd800, 0xdc00` (the `and` of one between the parts of the other) are `int` partial sums added into the
+  `short` results afterwards: `h = a + b; l = cp & 0x3ff; hi = h + 0xd800; lo = l + 0xdc00;`. One expression per
+  result orders the constants by statement (bt_utf8ToUtf16).
+- **Pointer reloaded after every narrow store**: a record pointer read from an `int` field (`(T *)ev->link`) that
+  the original reloads before each `mov.w`/`mov.b` store through it, where ours keeps it in one register, means
+  the stored fields are bitfields (`unsigned state : 16;`). A bitfield store takes the struct's alias set, which
+  holds `int`, so it may clobber the field the pointer came from; `volatile` reloads are placed differently
+  (btser_event).
+- **Shift and extension kept apart**: `shar; shar; extu.w` for a `(x - 1) / 4` assigned to an `unsigned short`, where
+  ours gets `shld 14; shlr16` (combine merges the shifts and the zero-extend into one and/shift pattern), is the
+  quotient in a hard-register local: `register int k __asm__("r1") = (num - 1) / 4; cnt = k;`. combine does not
+  substitute through a hard register under SMALL_REGISTER_CLASSES; any pseudo spelling (int/short temporaries, asm
+  uses, inline helpers) is merged (bt_sdpSearchReq).
+- **List walk entered through a copy**: a sorted-insert walk whose first element is loaded into one register and
+  copied into the walk pointer in a delay slot (`mov.l @r2,r1; mov r2,r7; cmp/eq r2,r1; bf.s; mov r1,r4`), where ours
+  loads straight into the walk pointer, is a separate first-element local assigned to the pointer in both arms:
+  `f = h->next; if (f != h) { q = f; while ((n = q->next) != h) { if (!(...)) break; q = n; } } else q = f;`
+  (bt_dlcAlloc). The asm-block search got there in steps (59 to 13 with a `"+r"` block, 10 with `n` pinned), and the
+  blocks then fell away with the right shape.
 
 ## 5. Sweep small hypotheses instead of guessing one by one
 
