@@ -71,6 +71,31 @@ class Dyn:
                 out.add(self.symname(i))
         return out
 
+    def hashname(self, name):
+        if 0x6FFFFFF0 not in self.tags or 0x6FFFFFFE not in self.tags:
+            return name
+        nsyms, = struct.unpack_from("<I", self.d, self.at(self.tags[4]) + 4)
+        for i in range(1, nsyms):
+            if self.symname(i) != name:
+                continue
+            ver, = struct.unpack_from("<H", self.d, self.at(self.tags[0x6FFFFFF0]) + 2 * i)
+            v = self.at(self.tags[0x6FFFFFFE])
+            while True:
+                _, _, _, aux, nxt = struct.unpack_from("<HHIII", self.d, v)
+                a = v + aux
+                while True:
+                    _, _, other, vname, anext = struct.unpack_from("<IHHII", self.d, a)
+                    if other == ver & 0x7FFF:
+                        s = self.at(self.tags[5]) + vname
+                        return name + "@@" + self.d[s:self.d.index(b"\0", s)].decode()
+                    if not anext:
+                        break
+                    a += anext
+                if not nxt:
+                    return name
+                v += nxt
+        return name
+
     def relas(self, tag, size):
         out = []
         if tag not in self.tags:
@@ -101,6 +126,8 @@ def load_config(path):
             options.add("gotwalk-" + p[1])
         elif p[0] == "textalign":
             options.add("textalign-" + p[1])
+        elif p[0] == "strafter":
+            options.add(("strafter", p[1], p[2]))
     return secs, objects, exports, gotnames, provided, options
 
 
@@ -170,10 +197,13 @@ def scan_pool(img, lo, hi, plt, gotslots):
         v = img.word(t)
         b, jump, r = a + 2, None, rn
         local = False
+        branches = []
         for _ in range(400):
             if not lo <= b < hi:
                 break
             o = half(b)
+            if o >> 8 in (0x89, 0x8B, 0x8D, 0x8F):
+                branches.append((b + 4 + ((o & 0xFF) ^ 0x80) * 2 - 0x100, r))
             if jump is not None:
                 nxt, jump = jump, None
             elif o >> 12 == 0xA:
@@ -208,6 +238,18 @@ def scan_pool(img, lo, hi, plt, gotslots):
             if (o >> 8) & 15 == r and o >> 12 in (0x6, 0xD, 0xE, 0x9):
                 break
             b = nxt
+        if pool[t] is None and not local and v in gotslots:
+            for b, r in branches:
+                for b in range(b, min(hi, b + 16), 2):
+                    o = half(b)
+                    if r == 0 and (o & 0xF0FF) == 0x00CE:
+                        pool[t] = "%s@GOT" % gotslots[v]
+                        break
+                    if (o >> 8) & 15 == r and o >> 12 in (0x6, 0xD, 0xE, 0x9) or o >> 12 in (0x8, 0xA, 0xB) \
+                            or o & 0xF0FF in (0x000B, 0x402B, 0x0003, 0x0023, 0x400B):
+                        break
+                if pool[t] is not None:
+                    break
         if pool[t] is None and not local:
             for b in range(max(lo, a - 1024), min(hi, a + 1024), 2):
                 if half(b) == (rn << 8) | 0x03 and (b + 4 + v) & 0xFFFFFFFF in plt and b not in pool \
@@ -334,7 +376,7 @@ def main():
 
     gotslots, renames, dir32 = {}, {}, {}
     last, last_global = -1, -1
-    imported = sorted((off, bucket(name)) for off, kind, name, _ in relas if kind == 163)
+    imported = sorted((off, bucket(dyn.hashname(name))) for off, kind, name, _ in relas if kind == 163)
     for off, kind, name, addend in relas:
         if "gotwalk-single" in options and kind != 163:
             last = max([last] + [b for o, b in imported if o < off])
@@ -345,9 +387,10 @@ def main():
                 sys.exit("%x: relocation type %d in data" % (off, kind))
             continue
         if kind == 163:
-            if bucket(name) <= last_global:
-                sys.exit("%s: bucket %d not above %d" % (name, bucket(name), last_global))
-            last_global = bucket(name)
+            hb = bucket(dyn.hashname(name))
+            if hb <= last_global:
+                sys.exit("%s: bucket %d not above %d" % (name, hb, last_global))
+            last_global = hb
             gotslots[off - dyn.got] = name
             continue
         if gotnames.get(addend, "").startswith("="):
@@ -426,11 +469,15 @@ def main():
         path = os.path.join(args.outdir, "unit%d.s" % u)
         out = io.StringIO()
         if u == 0:
-            out.write("".join("\t.global %s\n" % n for n in dyn.strorder()))
+            names = dyn.strorder()
+            for o in sorted(o for o in options if isinstance(o, tuple) and o[0] == "strafter"):
+                names.remove(o[1])
+                names.insert(names.index(o[2]) + 1, o[1])
+            out.write("".join("\t.global %s\n" % n for n in names))
         for name, (a, b) in g.items():
             flags = {".text": '"ax",@progbits', ".bss": '"aw",@nobits'}.get(
                 name, '"a",@progbits' if name == ".rodata" else '"aw",@progbits')
-            top = next((int(o[10:]) for o in options if o.startswith("textalign-")), 5)
+            top = next((int(o[10:]) for o in options if isinstance(o, str) and o.startswith("textalign-")), 5)
             align = next(k for k in (range(top, -1, -1) if name == ".text" else (2, 1, 0)) if a % (1 << k) == 0)
             out.write('\n\t.section %s,%s\n\t.p2align %d\n' % (name, flags, align))
             here = (set(v for v in labels[u] if a <= v < b) | set(v for v in exports if a <= v < b)

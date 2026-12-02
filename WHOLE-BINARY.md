@@ -2199,7 +2199,16 @@ names the hidden symbols' slots in ascending buckets along the original's `.rela
 are two separate walks (the forced-local symbols are output first), so their buckets ascend each on their own
 (iofs-hbextdrive: `_slogfd` at 1249 ahead of `_Stdout` at 557). An import's `GLOB_DAT` slot between hidden
 slots (libpdiparser's `StarRec_PAL_strncat`) means one walk over both: `gotwalk single` in the link description
-keeps the hidden names after it above its bucket. A GOT symbol of a real
+keeps the hidden names after it above its bucket. An import with a default version (`StarRec_PAL_memset` from
+libpal_core's `VERSION`) sits in ld's hash table as `name@@VERSION`, so its bucket is that string's; linkso takes the
+version from `DT_VERNEED`. A GOT slot loaded through `r0` on the target of a conditional branch (a tail call through
+the GOT after `bf`) is found by following the branch. A name `.dynstr` stores only as the tail of a longer one
+(`strcpy` in `StarRec_PAL_strcpy`) has no position of its own: when `.dynsym` shows it on the wrong side of a
+bucket mate, `strafter <name> <name>` in the link description moves its `.global` in unit0 (libtools).
+Dynamic relocations of one `.data` range listed ahead of the lower `.data` ones, right after crtbegin's, mean
+the objects owning the other data had no `.text` and were met only at `.data`: zero-size `object @<name>` markers
+split the units there, and the build strips `.text` from the units that have none (`objcopy --remove-section`,
+libtools' `@tables`/`@code`). A GOT symbol of a real
 object, such as slog's `_slogfd`, needs a `got <address> =<name>` line. `.dynstr` follows the order in which ld
 first sees the names: unit0 starts with a `.global` per name the original's string table has before the first
 `DT_NEEDED`. Names after the `DT_NEEDED` strings came from an object linked after the shared libraries, usually
