@@ -5322,6 +5322,7 @@
 08202338 src/PSSBSSProcess/btmgr_inquiryStart.c
 082023c4 src/PSSBSSProcess/btmgr_inquiryCancel.c
 08202404 src/PSSBSSProcess/btmgr_connect.c
+082024e8 src/PSSBSSProcess/btmgr_disconnect.c
 08202658 src/PSSBSSProcess/btmgr_readLocalAddr.c
 082026ac src/PSSBSSProcess/btmgr_setLocalName.c
 0820270c src/PSSBSSProcess/btmgr_nameRequest.c
