@@ -457,7 +457,9 @@ noted. Halfword and line counts are the size of the difference.
   the caller, and `if (i == 2) return 0`-style exits in the inline are further off. The listener search alone as the
   inline (no `cb`, fill in the caller after `if (l == 0) { close; return 0; }`) gives the original's block order but
   loses the `mov r8,r7` copy of `cb` (53); an inline doing the close too copies `dev` as well (57). Helper endings
-  (`return 0`, `goto`, `if (l)` fill) with plain or `const` `cb` all stay at 20 or worse.
+  (`return 0`, `goto`, `if (l)` fill) with plain or `const` `cb` all stay at 20 or worse. Retry: an inline taking `dev`
+  and `cb` that also stores `dev->chan` (returning `dev` or a flag, with the close inside or in the caller) copies `dev`
+  too: 56-58.
 - bt_genPin (081d5fdc, 55 halfwords): the PIN loop sets `i = 0` in the prologue and its entry test compares a fresh
   constant 0 with `len`; ours tests `i`. `for`, `while`, guarded `do`/`while`, a goto loop and `tmp[n - 1]` index forms
   (separate `n`, `(int)` cast) with `i` set at the declaration or before the loop: 54-59. `n = strlen(tmp) - 1; buf[i] =
@@ -466,11 +468,6 @@ noted. Halfword and line counts are the size of the difference.
   register and its `ok` in r10, ours copies `address` into r4 and reuses r8. The parse call returns a 6-byte struct in
   memory (result pointer in r2) that is never used. `const` qualifiers on the inline's `self`/`address` parameters
   change nothing (92 of 194).
-- obex_serverTick (081e5008, C in out/wip/obex_serverTick.c): the original decrements the 0x240 counter through an
-  address register (`add r8,r2; mov.b @r2`), ours through `@(r0,r8)`; pointer variables don't reproduce it. `unsigned
-  char *p = &o->f240;` at the top gives the register form but computes it before the calls into r9 (18 halfwords);
-  assigned inside the condition it folds back to `@(r0,r8)`; volatile accesses and an inline decrement helper are
-  further off.
 - obex_serverFill (081e5130): each `min(len, max)` keeps the raw value, compares its `extu.w` and widens again into the
   count (`extu.w r2,r1; cmp/hi; mov r9,r2; extu.w r2,r9`); u16/u32 temporaries, casts, an inline min and a u8 copy all
   fold the extensions. Also `o`/`dst`/`max` take r11/r10/r9. Retry: the min is an inline `unsigned short min16(unsigned
@@ -1076,9 +1073,11 @@ noted. Halfword and line counts are the size of the difference.
   Also `m` and the `m + 0xbc` base swap r3/r7. An early return, `ctx != 0 && ctx->m != 0`, nesting, `ctx = 0` after
   the free and testing `arg` instead tried.
 - sppcrd_write (081e0088, C in out/wip/pss-high13): 252 halfwords. The original keeps more separate `ret = -1` tails:
-  the switch range check and the case 9/case 1 `f12 > 1` arms each load -1 and branch to their own store, and the
-  crdser call arms don't share one `jsr` tail. The counters are also rotated (`found` r9, `i` r10, offset r11; ours
-  r10, r9, r12). Declaration orders and case 4 as `ret = -1; if (... == 0) ret = len` or an else-if chain tried.
+  the switch range check and the case 9/case 1 `f12 > 1` arms each load -1 and branch to their own store, and the crdser
+  call arms don't share one `jsr` tail. The counters are also rotated (`found` r9, `i` r10, offset r11; ours r10, r9,
+  r12). Declaration orders and case 4 as `ret = -1; if (... == 0) ret = len` or an else-if chain tried. Retry: the
+  remaining blocks are crossjump/layout: the original's call arms branch to one shared `bt`-and-store-`-1` block with
+  the `tst r0`/`cmp/eq #1` in the delay slot. Not reworked further.
 - btvnd_cmdDone1 (08212de4, C in out/wip/btprof): `(ev ^ 1) == 0` in the second `ev == 1` test makes the
   `++btvnd_retry < 2` compare load `#1` (60 register-exact ops left). The function is still 14 halfwords short:
   ours crossjumps the `btvnd_setBaud(115)` sibcall epilogue into the `bt_coreOpDone(...)` one where the original
