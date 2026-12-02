@@ -544,6 +544,10 @@ noted. Halfword and line counts are the size of the difference.
   r11 before the state tests and reloads `*r11` after the calls, and its two failure tests share the `flags &= ~8`
   tail; ours indexes `@(r0,base)` and recomputes the base after `dl_pop`. A `struct dl **cur` local, the after-loop
   expressions without `d`/`c` and the asm elsewhere are 90-128.
+  Retry: a `struct dl **cur = &bt_glob.mux[m].f104` after the loop (the original's r11) folds into one
+  `G + 0xf1b4` constant and loses the shared `G + m * 0x760` base (r9) that f13c and the flags use after the calls;
+  the volatile asm on `m` flushes cse there. if/else, `goto out` and nested forms with `cur` are 112-175; the
+  asm-block search (two rounds, m/start/c/d/f/cur) reaches 85 from the plain draft, so the shape is still wrong.
 - bt_chCreditSend (081f74bc): over 200 lines. The original zeroes r10 in the prologue and keeps it for the frame's
   `credits = 0` store far below, holds `&c->f51`/`&c->f52` in r11/r12 and indexes the DLC flags as `@(r0 = 0xf0b8,
   &bt_glob + (m * 118 + j) * 16)`; a zero-initialised local and a single flags load did not reproduce that plan.
@@ -562,6 +566,7 @@ noted. Halfword and line counts are the size of the difference.
   `no` where the original has `bf no; bra yes` with the loop's `return 0` block between (loop.c puts it after `no`).
   The 1024 `goto`/`return` forms of the four case tails, label orders and the loop exit as `goto no`/`return r`/
   `break` don't move it.
+  The asm-block search on the 13 (all statements, p/len/depth/n/i/hl) does not move it.
 - sdp_reqValid (081fa680): first draft at 212 lines. `p`/`len` sit in r10/r11 (ours swaps them), the failure exits
   share one `bra; mov #0,r0` block, and the original stores the attribute byte count into the same stack slot as the
   data-element header length. Draft in out/wip/sdp_reqValid.c; the cse flags reach 196 of its halfwords at best.
@@ -571,6 +576,9 @@ noted. Halfword and line counts are the size of the difference.
   `-fno-cse-follow-jumps -fno-cse-skip-blocks` is 149 of 196 and still has the register swap. The original's address
   and control bytes are if/else arms each storing `[57 - n--]` with `dlci` shifted in place (`shll2 r9` per arm, `or`
   at the join); written that way (also `dlci = dlci << 2 | 3`) it is 167 plain, the swap unchanged.
+  Retry: the draft in out/wip/pss-bt2 is 196 plain, 149 with the cse flags; the asm-block search reaches 141 (an
+  `n` block after the length bytes) or 144 (`"+r"` on `dlci` at the top, which moves the frame to r9 but not to r10),
+  so the if/else-arm shape is still the thing to rebuild.
 - bt_ldevAdd (081ef818): the original places the three free-list pops (`dl_removeHead(&bt_ldevFree)`) side by side
   after the first one, each branching back to its pass; ours keeps them inside the two reclaim loops. Also has the
   bt_ldevRemove event-store order difference. `f28`/`f2c` in the draft are `rank.next`/`rank.prev`.
