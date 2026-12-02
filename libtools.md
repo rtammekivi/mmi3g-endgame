@@ -10,8 +10,9 @@ generated from the firmware file.
   `mkifs_strip.py --size` of the original. Runtime as libpdiparser: `SHARED=1` crt objects and libgcc's
   `__set_fpscr` (`0x3dbe8`, `__fpscr_values` at `0x91bbc`). `e_flags` 9: the units are assembled `--isa=sh4`.
 - `.text` `0x11d6c`-`0x3dbe8`, `.rodata` `0x3dcac`-`0x7de80`, `.data` `0x7efa0`-`0x91bbc`, `.bss`
-  `0x9207c`-`0x9339c`. Function entries in `layout/libtools.bodies` are the exports, `bsrf`/`braf` targets,
-  `R_SH_RELATIVE` and GOTOFF code addresses and frame-pointer prologues; each body runs to the next entry.
+  `0x9207c`-`0x9339c`; `textalign 2` keeps `.text` 4-aligned. Function entries in `layout/libtools.bodies` are the
+  exports, `bsrf`/`braf` targets, `R_SH_RELATIVE` and GOTOFF code addresses and frame-pointer prologues; each body
+  runs to the next entry.
 - Dynamic relocations: after crtend's and crtbegin's words come the four at `0x81dcc`-`0x81dd8` (the uio record
   type names `write_fix_header` reads), then all other `.data` in address order, zlib's included. So those four
   words were plain `.data` and every other relocated datum one `.data.rel.local` section kind: `@fixtypes` and
@@ -33,3 +34,8 @@ generated from the firmware file.
 ## Parked
 
 - `PDI_ParseLines` (`0x37360`-`0x39cf4`): the function parked in libpdiparser, same C and same difference.
+- `StarRec_ANS_Decoder_DeInit`: the original loads `*handle` into one register and copies it to both `d` and `d+64`;
+  the C loads it straight into `d` (one `mov` short). Tried a `t = &d->t` pointer, assigning in the condition,
+  `(*handle)->` without a local, `-funit-at-a-time`/`-fgcse`.
+- `StarRec_ANS_Decoder_Init`: the `d+64` base and the constants swap `r1`/`r2` in the field stores, everything else
+  identical. Store order in the C is set from the original's; a `t` pointer is far worse.

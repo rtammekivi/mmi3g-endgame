@@ -251,3 +251,48 @@
 	.long	StarRec_PAL_memset@PLT-(.Lpark39c14+2-(.))
 @word 39cc8
 @half 39ccc 39cf4
+== park/StarRec_ANS_Decoder_DeInit
+@half 343ac 343e4
+.Lpark343e2:
+@half 343e4 343f2
+.Lpark343f0:
+@half 343f2 34400
+.Lpark343fe:
+@half 34400 3440e
+.Lpark3440c:
+@half 3440e 3441c
+.Lpark3441a:
+@half 3441c 34424
+.Lpark34422:
+@half 34424 3443c
+@word 3443c
+	.long	internStarRec_PAL_free@PLT-(.Lpark343e2+2-(.))
+	.long	internStarRec_PAL_free@PLT-(.Lpark343f0+2-(.))
+	.long	internStarRec_PAL_free@PLT-(.Lpark343fe+2-(.))
+	.long	internStarRec_PAL_free@PLT-(.Lpark3440c+2-(.))
+	.long	internStarRec_PAL_free@PLT-(.Lpark3441a+2-(.))
+	.long	internStarRec_PAL_free@PLT-(.Lpark34422+2-(.))
+== park/StarRec_ANS_Decoder_Init
+@half 34458 3448e
+.Lpark3448c:
+@half 3448e 344e0
+.Lpark344de:
+@half 344e0 34520
+.Lpark3451e:
+@half 34520 34538
+.Lpark34536:
+@half 34538 34564
+.Lpark34562:
+@half 34564 34578
+.Lpark34576:
+@half 34578 34594
+.Lpark34592:
+@half 34594 345c0
+@word 345c0
+	.long	internStarRec_PAL_calloc@PLT-(.Lpark3448c+2-(.))
+	.long	internStarRec_PAL_calloc@PLT-(.Lpark344de+2-(.))
+	.long	internStarRec_PAL_calloc@PLT-(.Lpark3451e+2-(.))
+	.long	internStarRec_PAL_calloc@PLT-(.Lpark34536+2-(.))
+	.long	internStarRec_PAL_calloc@PLT-(.Lpark34562+2-(.))
+	.long	internStarRec_PAL_calloc@PLT-(.Lpark34576+2-(.))
+	.long	StarRec_ANS_Decoder_DeInit@PLT-(.Lpark34592+2-(.))
