@@ -588,11 +588,6 @@ noted. Halfword and line counts are the size of the difference.
   out/wip/btio_open.c); left are the second `cb` register and the block placement. A `hd = cb` copy, an asm use of
   `cb`, the body as an inline helper (`*const` parameters, `h_alloc()` as its argument), do-while and goto loops and
   the slot search as a mask-returning helper don't give them.
-- bt_utf8ToUtf16 (0821281c): the original masks `cp & 0x3ff` before loading the 0xd800 constant and places the shared
-  `return 4` after the loop's back edge; ours schedules the mask after the high-surrogate sum and puts the exit first.
-  The high surrogate needs signed `int` arithmetic and `* 64` to get the original's `shld`. `lo` computed before `hi`
-  and `goto err` to a `return 4` after the loop are 70-80 off. A sweep of the `hi` sum orders, `lo` forms
-  (`cp &= 0x3ff` first) and `hi` types (75 variants) leaves the first difference at the mask.
 - obapp_unregister (0822346c, C in out/wip/obapp_unregister.c, 3 of 130 halfwords): `-fno-cse-skip-blocks`, the
   failure test first (`if (idx > 6 || ... || e->h[idx] != h) ret = 18; else {...}`) and two `ret` asm uses at `out:`
   (ret/i r8, h r9, e r10 like the original). Left: the `e->h[idx] = 0` store gets the zero in r1 and 0x678 in r2

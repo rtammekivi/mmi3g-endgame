@@ -5599,6 +5599,7 @@
 082122d8 src/PSSBSSProcess/crdser_destroy.c
 08212524 src/PSSBSSProcess/crdser_connect.c
 082125f4 src/PSSBSSProcess/crdser_release.c
+0821281c src/PSSBSSProcess/bt_utf8ToUtf16.c
 082128f8 src/PSSBSSProcess/bt_utf16ToUtf8.c
 082129f8 src/PSSBSSProcess/bt_utf8ToUtf16Buf.c
 08212a80 src/PSSBSSProcess/bt_bufReset.c
