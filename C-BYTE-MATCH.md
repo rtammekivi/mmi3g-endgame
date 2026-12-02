@@ -101,6 +101,11 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   union around the whole struct can order all its stores too strictly. Wrapping only the one field
   (`union { void *p; } buf;`) puts just that store in alias set 0 (BssSppcrd_WT_CB_Reject, which also took a `zero`
   pinned to r10 that the io_write failure arm sets as a literal 0).
+- **Fresh zero after a test proved a result zero**: locals zeroed with a fresh `mov #0,r0` where ours stores from a
+  copy of a call result that a `!= 0` test just proved zero (cse's jump equivalence carried along a followed path that
+  no file flag cuts without losing other cse) take their zero from a hard-register local: `register int z
+  __asm__("r0") = 0; count = z; en = (void *)z; svc = (void *)z;`. cse does not canonicalise to a hard register, and
+  the assignment order then sets the store order (BssGap_CallSupportedServicesGetCB).
 
 ## 5. Sweep small hypotheses instead of guessing one by one
 
