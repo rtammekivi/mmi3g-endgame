@@ -18,6 +18,9 @@ bodies from `layout/libscp_core.park`, the rest generated from the firmware file
   and the frame-pointer prologue after each `rts` and its pool.
 - Argument checks are else-if chains (`||` gives `movt`/`or`). A loop that stops on a value is written with an
   inner `if (...) break;` (`sMsgQueue_Insert`).
+- Most functions keep one `ret` and an else-if chain down to a single return. A zero that `ret` starts with is
+  shared with the locals' `NULL`/`0` stores; declaring `ret` after them gives the separate `mov #0` (`GCFStrArray`).
+  Initialised locals are stored in declaration order.
 
 ## Parked
 
