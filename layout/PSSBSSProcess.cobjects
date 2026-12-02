@@ -4996,6 +4996,7 @@
 081eeecc src/PSSBSSProcess/bt_hciAcceptStep.c
 081eef48 src/PSSBSSProcess/bt_hciAcceptConnStep.c
 081eefe4 src/PSSBSSProcess/bt_hciCreateConnStep.c
+081ef0c0 src/PSSBSSProcess/bt_hciDisconnComplete.c
 081ef41c src/PSSBSSProcess/bt_lnkAt.c
 081ef444 src/PSSBSSProcess/bt_lnkConnSetup.c
 081ef55c src/PSSBSSProcess/bt_hciConnComplete.c
@@ -5015,6 +5016,8 @@
 081eff60 src/PSSBSSProcess/bt_inqStart.c
 081effd4 src/PSSBSSProcess/bt_inqCancel.c
 081f0068 src/PSSBSSProcess/bt_lnkSetPktType.c
+081f00d4 src/PSSBSSProcess/bt_scanInquiry.c
+081f0264 src/PSSBSSProcess/bt_scanPage.c
 081f03f4 src/PSSBSSProcess/bt_nameRequest.c
 081f0488 src/PSSBSSProcess/bt_setName.c
 081f04d4 src/PSSBSSProcess/bt_getLocalAddr.c
@@ -5187,6 +5190,7 @@
 081f9304 src/PSSBSSProcess/sdp_attrMark.c
 081f93ec src/PSSBSSProcess/sdp_attrList.c
 081f9550 src/PSSBSSProcess/bt_sdpAttrByMask.c
+081f9d80 src/PSSBSSProcess/sdps_rxPdu.c
 081f9e50 src/PSSBSSProcess/bt_sdpConnAlloc.c
 081fa058 src/PSSBSSProcess/bt_sdpRecFree.c
 081fa0d0 src/PSSBSSProcess/bt_sdpCodUpdate.c
@@ -5515,6 +5519,7 @@
 0820f7c0 src/PSSBSSProcess/obsrv_pullEntry.c
 0820fa40 src/PSSBSSProcess/obsrv_pullList.c
 0820fc80 src/PSSBSSProcess/obsrv_getPath.c
+0820fd38 src/PSSBSSProcess/obsrv_putStart.c
 0820fde8 src/PSSBSSProcess/obsrv_getResp.c
 0820fe5c src/PSSBSSProcess/oppsrv_init.c
 0820fea4 src/PSSBSSProcess/oppsrv_create.c
