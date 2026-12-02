@@ -20,7 +20,8 @@ struct obex_reg {
     void *fa4;
     int fa8;
     int fac;
-    int fb0;
+    unsigned short fb0;
+    unsigned char fb2;
 };
 
 struct obex_creg {
