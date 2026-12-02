@@ -622,6 +622,10 @@ noted. Halfword and line counts are the size of the difference.
   pointer-preset form, nested else, separate `& 2` block). A `bt_poolPut(q, n)` inline (also `T *const`, taking
   `b`, either argument order) in four if/else/early-return shapes and a pointer-preset with an `& 2` arm stay at 34
   of 56. The original's copy `mov r4,r9` sits before the `& 4` test (delay slot of the `& 8` branch).
+  Retry 2: the original's `mov r4,r9` copy is set before the `& 8` test (dbr took it from before the branch), which
+  also keeps ce3 from hoisting `q = pool8` into the test block as ours does. Inline helpers over the `& 4`/`& 2` arms
+  (with `T *const` parameters, the loaded flags passed in), a `c = b` copy used only in the `& 2` arm (also behind an
+  `"+r"` asm) and the cse/crossjumping/ifcvt flags stay at 34 or worse.
 - bt_l2pktGet (08229894): 20 halfwords. Using one variable for the free-list walk and the `dl_removeHead` result puts
   it in r0 like the original, and a separate `ret` set at each exit gives the final `mov r2,r0` shape. Still
   different: `q`/`ret` take r2/r1 instead of r1/r2, and ours chains the `len`/`hlen` addresses (`add #12` twice) where
@@ -640,6 +644,10 @@ noted. Halfword and line counts are the size of the difference.
   out/wip/pss-high-r5/bt_l2pktGet_quse.c); `ret = 0` at the declaration gives 17. On top of the `q` use, pointer
   locals for any subset of len/hlen/flags/extra in every address and store order, `extra` first or last, with a
   literal or a `z` zero (1560 variants) stay at 8 or worse.
+  Retry 2: the stores in a `static inline` init helper (`T *const` or not, all store orders) stay at 8. `lp = &p->len`
+  assigned right after `dl_removeHead`, before the data/extra stores, gives the original's r7 for the len address,
+  but with `hp`/`fp` pointer locals in every position and store order (1050 variants) the best is 10; the cse,
+  loop, regmove and scheduling flags don't move the unpinned draft below 8.
 - bt_l2chCfg (0822891c, C in out/wip/btcore, 70 of 340 halfwords): the configuration events (4 request, 5 response,
   18 done, 23 retry). Case 4 and 5 bodies are static helpers (their parameter copies are the original's spilled `c`
   and the `mov r4,r12` copy for bt_l2discReq), the option writes go through `o = c->opt` (alias set 0, so `c->reg` is
@@ -875,10 +883,12 @@ noted. Halfword and line counts are the size of the difference.
   with sniff setup): control flow and case layout match; the original holds ev/s/dev/info in r11/r12/r9/r10, ours
   s/dev/info in r10/r12/r9, and all declaration orders and block-scoped locals give the same 74 of 184 halfwords;
   empty asm uses of dev or info add code.
-- obex_srvAddHeader (08223d24, C in out/wip/h3c; obapp.h now has `hdr[3]`, so the diff is not needed): 88 of 118
-  against the current headers (66 of 114 before); ret=0 init, goto fail and the || chain. The original re-sets ret=0
-  in the (len&1) and room-check delay slots and puts the store block ahead of the slot loop: the room check ends in
-  `bra` over the store block to the loop's `i = 0`, and a found slot branches back to it.
+- obex_srvAddHeader (08223d24, C in out/wip/h3c, 48 of 118): `ret = 0` before `if (p != 0)` (no barrier there for
+  loop.c), `len > obex_room(e)` and a `for` search loop with `break` and `if (i < 3)` stores give the original's
+  registers, header tests and loop body. Left: the original re-sets `ret = 0` in the (len&1) and room-check delay
+  slots (ours: cse drops them; with `if (p == 0) ret = 0; else` the first is kept but postreload deletes it after
+  ce hoists the p==0 store) and puts the store block, using the loop's slot address registers, ahead of the loop
+  behind a `bra` to `i = 0`. `goto fail` exits, do/while, `goto`-built loops and the cse/ifcvt flags don't do it.
 - obex_srvSendDone (081e35d4, C in out/wip/h3c): the 2/3 test needs goto form (|| and switch fold to a range check); the
   original re-reads o->f2ad from memory after the f2a0/f124 stores, ours forwards the stored f2a4 value (reading f124
   through a pointer brings the reload back but changes the register allocation) Reading `f2ad` through a volatile
