@@ -926,6 +926,12 @@ noted. Halfword and line counts are the size of the difference.
   `p[0] << 8 | p[1]`): the original loads the second byte straight into n's callee-saved register and adds 4 in
   place, ours puts the shifted first byte there and adds through r1. A separate `t`, int/unsigned n, `n += 4`, an
   inline be16 helper, swapped `|` operands and `*p++` reads tried.
+  Retry: `t = p[2] << 8; n = p[3]; n = (t | n) << 2;`, then `uev.b = n; n += 4;` before btraw_notify and
+  `n = (unsigned short)n; f->cur = f->resp + n;` after it give the in-place add and `extu.w` (13 of 218 halfwords,
+  draft refreshed). Left: the low byte loads into a scratch register and `extu.b` moves it into n's r8 (the original
+  loads straight into r8), and in case 2 the p+2 cursor is r3 where the original uses r1. A scripted asm-block search
+  on n/p/f/c/t, `register` n in r8 (117), a second variable for `n + 4`, and nine `|`/`+`/`*` forms of the two reads
+  in both cases tried.
 - oppserver_accept (081e2df4, C in out/wip/pss-high8, first draft): three SCP checks (address, accept and disconnect
   callbacks), oppserver_new/open, an inlined listen (SCP_CHECK_SELF/STR at lines 440/441, `io_write` of `{0, address}`)
   and the twelve callback stores. Ours treats the `do { ... } while (oppserver_busy)` checks as loops: the
