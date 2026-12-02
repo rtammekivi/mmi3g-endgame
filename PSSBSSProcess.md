@@ -439,30 +439,42 @@ noted. Halfword and line counts are the size of the difference.
   to a register stepping by -8 after a `bytes != 0` guard and counts with `dt`; no source form tried reproduces both.
 - AUDIOPP_Init (081d3e24, 216 halfwords, first draft): the original spills the free-instance `id` (16-byte frame, ours
   12).
-- btlink_hciEvent (081d5074): all cases line up except case 1, where the original rematerialises the zero for the switch
-  default (`mov #0,r1`) and ours keeps one zero register, a 2-byte shift that runs through the rest. A `status` local,
-  `msg.type = 0` in the then-arm, the reason switch as if/else or `?:`, and an empty asm in the default don't change it.
+- btlink_hciEvent (081d5074, C in out/wip/btlink_hciEvent.c): all cases line up except case 1, where the original
+  rematerialises the zero for the switch default (`mov #0,r1`) and ours keeps one zero register, a 2-byte shift that
+  runs through the rest. A `status` local, `msg.type = 0` in the then-arm, the reason switch as if/else or `?:`, and an
+  empty asm in the default don't change it. With one constant per reason case (`case 4: msg.arg.i = 4; break; case 19:
+  msg.arg.i = 19;`) the jump table and most cases line up: 127 of 402. Left: case 1's status test and zero register
+  (`bf.s; mov #0,r1` in the original), and later a `movt r1` zero (a stored comparison cse resolved to false, as in
+  btlink_init) where ours has `mov #0,r1`.
 - btlink_init (081d53c8) clears two table slots with a zero made by `clrt; movt` and stores through `add #60` / `add
-  #16` pointer steps; no plain C store tried gives either.
+  #16` pointer steps; no plain C store tried gives either. `clrt; movt` is a stored comparison cse resolved to false (`=
+  arg == 0` gives `movt` of the live T); loops, a reset inline with `T *const` params and pointer-variable stores don't
+  give the `add #60`/`add #16` steps (40-52 halfwords).
 - btlink_devctl (081d5550, 232 halfwords, first draft): frame matches with four function-scope message structs
-  (block-scope ones share a slot), `ret` lands in r11 not r9.
+  (block-scope ones share a slot), `ret` lands in r11 not r9. An `__asm__ volatile ("" : : "r" (ret))` after each
+  statement: 215 at best.
 - btlink_infoOpen (081d5a80, 20 halfwords): registers match with the listener fill in an inline taking `cb`; only the
   order of the close and fill arms after the search differs. Inverted `l != 0` tests in the caller, the fill moved into
-  the caller, and `if (i == 2) return 0`-style exits in the inline are further off.
+  the caller, and `if (i == 2) return 0`-style exits in the inline are further off. The listener search alone as the
+  inline (no `cb`, fill in the caller after `if (l == 0) { close; return 0; }`) gives the original's block order but
+  loses the `mov r8,r7` copy of `cb` (53); an inline doing the close too copies `dev` as well (57). Helper endings
+  (`return 0`, `goto`, `if (l)` fill) with plain or `const` `cb` all stay at 20 or worse.
 - bt_genPin (081d5fdc, 55 halfwords): the PIN loop sets `i = 0` in the prologue and its entry test compares a fresh
-  constant 0 with `len`; ours tests `i`.
-- hsp_deinit (081ddc24), bths_deinit (081dd1b4) and sppcrd_deinit (081dff38, drafts in out/wip/h3c): the first
-  loop's `ret = 5; break;` block sits inline before the increment in the original; ours moves it after the loop
-  whatever the loop form (`for`/`do`, `continue`, `&& ret == 0`, an inline search helper). Nesting the body under
-  `if (active != 0)` gets the entry right.
+  constant 0 with `len`; ours tests `i`. `for`, `while`, guarded `do`/`while`, a goto loop and `tmp[n - 1]` index forms
+  (separate `n`, `(int)` cast) with `i` set at the declaration or before the loop: 54-59. `n = strlen(tmp) - 1; buf[i] =
+  tmp[n];` with `int`/`unsigned`/`u8`/`u16` `n`, `(tmp - 1)[len]` and `n[-1]` forms: 55-58.
 - db_threadMain (081e2398): ours spills `done` to the frame (0x404 instead of 0x400) because `path` doesn't share r8
   with the cse'd `&db_mutex`; all 720 declaration orders give the same.
 - hci_monitorCmd (081e256c): ours spills the same locals but the switch/loop code differs; 360 orders tried.
 - oppserver_reject (081e2c70): an inlined send helper; the original keeps the helper's `address` in the caller's
   register and its `ok` in r10, ours copies `address` into r4 and reuses r8. The parse call returns a 6-byte struct in
-  memory (result pointer in r2) that is never used.
-- obex_serverTick (081e5008): the original decrements the 0x240 counter through an address register (`add r8,r2; mov.b
-  @r2`), ours through `@(r0,r8)`; pointer variables don't reproduce it.
+  memory (result pointer in r2) that is never used. `const` qualifiers on the inline's `self`/`address` parameters
+  change nothing (92 of 194).
+- obex_serverTick (081e5008, C in out/wip/obex_serverTick.c): the original decrements the 0x240 counter through an
+  address register (`add r8,r2; mov.b @r2`), ours through `@(r0,r8)`; pointer variables don't reproduce it. `unsigned
+  char *p = &o->f240;` at the top gives the register form but computes it before the calls into r9 (18 halfwords);
+  assigned inside the condition it folds back to `@(r0,r8)`; volatile accesses and an inline decrement helper are
+  further off.
 - obex_serverFill (081e5130): each `min(len, max)` keeps the raw value, compares its `extu.w` and widens again into
   the count (`extu.w r2,r1; cmp/hi; mov r9,r2; extu.w r2,r9`); u16/u32 temporaries, casts, an inline min and a u8 copy
   all fold the extensions. Also `o`/`dst`/`max` take r11/r10/r9.
@@ -473,11 +485,6 @@ noted. Halfword and line counts are the size of the difference.
   char), the split at the 2/3 test and volatile `obex_cliState` stores don't move either.
 - obex_clientRegister (081e6400): the original keeps the callback address in r10 from before the memset and bases the
   0xc0/0xe0 stores on `c + 0xbc`; ours bases them differently with or without a sink pointer.
-- obex_linkEvent (081e7144): an if/else chain on the event (the original compares 5, 6, 8, 7, 4 in that order; a
-  switch becomes a jump table); left: the flag update goes through r0 with `or #1`/`and #254` in the original, and
-  both skip tests share one `next = l->next` block.
-- obex_linkConnect (081e7e04): the `(f & 1) == 0` test of a char flags copy becomes `xor #1; and #1` in ours, and the
-  `f & 1` form puts the `ret = 0` block first; the original tests `and #1; bf` with `ret = 0` last.
 - sppch_sdpParse (081e88c8): the 0x111e/0x111f retry reproduces the stack copy of the first result, but the original
   keeps `ret = 1` live in r13 and loads the stack copy into r2, so both paths cross-jump at the length compare; ours
   loads it into r0 and merges only after the first store.
@@ -552,7 +559,9 @@ noted. Halfword and line counts are the size of the difference.
 - bt_lnkReqDrop (081eed44): 38-case switch. The original saves r9 but never uses it and shares one `return 0` block;
   compare cases return through `bt.s`/`bra` pairs. An `int ret = 1` returned everywhere saves r9 but keeps it live;
   plain `return 1` drops the r9 save; a `ret` set per case uses it.
-- obex_chLimit (081e4ba4): the original reloads the flags byte for each test.
+- obex_chLimit (081e4ba4): the original reloads the flags byte for each test. Volatile flag reads (30), an inline flag
+  test, a switch, early returns and the cse/ifcvt/regmove flag sweep (best 18 with `-fno-regmove` on the volatile form)
+  don't give it: the original also recomputes `c + 14`/`c + 40` from an untouched `c` in each block.
 - btmgr_disconnect (082024e8): the original uses five call-saved registers, `reason` r8 and `lnk` r9; ours puts `lnk`
   into r8 once `reason` is dead after the switch (four registers). One `reg` variable for both the release argument and
   the drop gives five registers but turns the argument into `movt`/`neg`/`and` and swaps `lnk`/`reg`. Empty asm uses of
@@ -862,20 +871,28 @@ noted. Halfword and line counts are the size of the difference.
   ahead of the slot loop
 - obex_serverRegister (081e651c, C in out/wip/h3c): stores, calls and the container pointer match; the original returns
   every result in r0 directly (mov #1,r0 in the delay slot), ours routes the sink-register result through a copy (mov
-  r0,r3); early returns, nested ifs and goto-out shapes tried
+  r0,r3); early returns, nested ifs and goto-out shapes tried (best 78). Final `regPublish` result spellings (`!= 0`
+  return, `== 0` return, plain tail return): 78-84; `-fno-if-conversion` alone gives 37 (the `mov #1,r0` delay slots).
 - obex_srvSendDone (081e35d4, C in out/wip/h3c): the 2/3 test needs goto form (|| and switch fold to a range check); the
-  original re-reads o->f2ad from memory after the f2a0/f124 stores, ours forwards the stored f2a4 value
-  (reading f124 through a pointer brings the reload back but changes the register allocation)
-- obex_srvSend (081e33e4, 6 halfwords): with `kind` passed as `int` the stores of f2a0, f2a2, f2ac, f298, f2a4, f2ad
-  and f2b0 match in content, but sched2 interleaves the shared `#2` and the `f298` store differently; all 5040 store
-  orders tried (with an `unsigned char kind`, 7 halfwords at best).
+  original re-reads o->f2ad from memory after the f2a0/f124 stores, ours forwards the stored f2a4 value (reading f124
+  through a pointer brings the reload back but changes the register allocation) Reading `f2ad` through a volatile
+  pointer everywhere gives the reloads (79 of 142, the address is still cse'd where the original recomputes it per
+  block); volatile only in the two tests or the cse path flags don't get below 101.
+- obex_srvSend (081e33e4, 6 halfwords): with `kind` passed as `int` the stores of f2a0, f2a2, f2ac, f298, f2a4, f2ad and
+  f2b0 match in content, but sched2 interleaves the shared `#2` and the `f298` store differently; all 5040 store orders
+  tried (with an `unsigned char kind`, 7 halfwords at best). Now 15 halfwords with the current headers; `*mode = 2`
+  (char alias set) in all 720 orders of the other stores: 15 at best; the arm's `v` as `?:`, a `t` temporary or a `lim`
+  local with the `final` asm use before/after/at the top: 15 at best.
 - sdps_rxPdu (081f9d80, C in out/wip/h3d; len is unsigned short): all matches except that the original loads `mov
   #20,r12` early and builds `conn + 20 + 33` with `add r8,r12; add #33`, where ours folds it to +53; header-variable
   forms tried.
 - obsrv_pullPhonebook (0820f934, C in out/wip/h3d): the same unreduced `info[16 - i]` copy loop as obsrv_pullVcard; a
   goto loop gives the unreduced shape but leaves the `#7` constant unhoisted.
 - obex_schedule (081e6074, C in out/wip/h3d): 39 halfwords; the round-robin over the client/server lists matches in
-  logic, but next lands in r6 where the original has r3, which blocks the original's crossjumping.
+  logic, but next lands in r6 where the original has r3, which blocks the original's crossjumping. The original's first
+  test uses `h->next` (r3) as the base for `h[1].next` after `h->next == h` (cse picks the loaded value), ours `h`;
+  `obex_lists[0]` spelled directly, a separate `&h[1]` pointer, `obex_rr.clients` and `h` hoisted out of the loop don't
+  change it.
 - sdps_l2Event (081f9f14, C in out/wip/h3d, needs out/wip/h3d/sdps_btstack.diff): the switch logic matches; the
   original gives case 1's bt_l2Respond sibcall its own epilogue and shares only the rxPdu/SendErr tail, while ours
   crossjumps Respond into the shared tail. An int return with `return bt_l2Respond(...)` gets 45 of 152 but leaves
