@@ -480,11 +480,6 @@ noted. Halfword and line counts are the size of the difference.
   short a, unsigned short b) { if (a > b) a = b; return a; }` with `int n, t`: 33 halfwords (from 138). Left: `max`/`n`
   swapped (r9/r8 in the original) and the original tests the raw byte before `extu.b`; `?:` bodies, `short`/`int`
   parameter types and 32 declaration type/order pairs don't change it.
-- obex_disconnected (081e6208, C in out/wip/obex_disconnected.c, 23 halfwords): with everything after the `evt.cli = o`
-  test in an inline `obex_down(o, reason)` the body matches and the inline's copy of `o` serves the 7/6 callback load,
-  but the copy is made after the `flags & 2` test (`mov r8,r5`) where the original copies `r4` before it, and the
-  `extu.b` of `reason` sits in the first delay slot instead of the prologue. Helper param types (int/unsigned/short/
-  char), the split at the 2/3 test and volatile `obex_cliState` stores don't move either.
 - sppch_sdpParse (081e88c8): the 0x111e/0x111f retry reproduces the stack copy of the first result, but the original
   keeps `ret = 1` live in r13 and loads the stack copy into r2, so both paths cross-jump at the length compare; ours
   loads it into r0 and merges only after the first store.
@@ -500,15 +495,20 @@ noted. Halfword and line counts are the size of the difference.
   but the loop invariants land in other registers and the `flags = 9` store does not reuse the loop bound register.
   Retry: `int`/`unsigned` index (80 of 120), `unsigned char` index, an `i = bt_connFind(h)` copy and a `do`/`while`
   loop; `-fno-loop-optimize` with an `int` index is 63 of 122, not closer in shape.
-- bt_connRemove (081eba18): matches except that the `i * 28` product lives in r3 instead of r2, so the post-loop `base
-  + product` lands in a fresh register. The original ties the post-loop sum to the product (`mov.l =bt_glob,r1; add
-  r1,r2`), which frees r3 for the zero in the `bf.s` slot; ours ties it to the base. `(bt_glob.conn + i)->`, `(i +
-  bt_glob.conn)->`, a `c = &bt_glob.conn[i]` pointer and `c = bt_glob.conn; c[i]` for the final stores are further off
-  (54). `for (;;)` with a `break`, `while ((q = ...)->next != q)` and `q != q->next` don't move the product either. An
-  occupy block on r2 or r3 at every statement leaves it at 10.
-  Retry: regmove ties the post-loop sum to the `bt_glob` temporary because the product pseudo comes from the
-  loop-exit block. Index types (`int`, `unsigned short`, `short`, `unsigned long`), store orders and the cse/flag
-  sweep leave it at 10.
+  Retry 2 (draft in out/wip/bt_connAdd.c, 49 of 122): `-fno-rerun-loop-opt` is 62; with the type test as
+  `switch (type) { case 0: case 2: flags = 9; }` it gets the original's invariant registers (r4 `bt_glob`, r5 `nconn`,
+  r6 28, r7 0x2300) but branches per case where the original has `movt`/`or`, and neither hoists the 9 into r9 for
+  both the loop bound and the store. A local `n = 9` (any type) for both, `i <= 9`, `flags |= 8` and separate
+  `else if`s don't; the h/`bt_glob` registers (r11/r10, ours r10/r11) stay swapped.
+- bt_hciEventIn (081ea838, C in out/wip/rp2-btcore with its btstack.h diff naming `aclMtu`/`scoMtu`/`bufCmd`/`f241e`,
+  86 of 386 aligned lines): HCI event dispatch. Case order 19, 3/44, 5, 15 (`q++`, falling into) 14, 16/26, 0xff; the
+  completed-packets loop as `for (j = 0; j < n; j++)` over `q + j * 4` (loop.c makes the `dt` counter and pointer);
+  the Read Buffer Size reply as a helper with an `if (*r == 0) { ... } else kick` body; the tail's event struct in a
+  one-member union (keeps the `len` spill reload behind its stores) and `params = q - (ev == 15)`. Left: `q`/`ev`
+  in r10/r11 (original r11/r12); cse keeps the 0xc33 opcode in r13 for the later `bt_coreQueue(0xc33, ...)`
+  (`--param max-cse-path-length=3` stops it, 93) and folds the helper's `r + 4` into `q + 7` where the original keeps
+  `r = q + 3` in r13 and computes `&bt_glob.aclMtu` before the call (a `g = &bt_glob` pointer, `T *const` and a
+  `(q, r)` helper don't change it). The flag sweep is no closer.
 - bt_hciReqFind (081ec3c4): the inlined request compare keeps its result in r0 and loads both type bytes before
   extending them; ours keeps the result in r2, if-converts `a->f28 == b->f28` to `movt` and orders the cases
   differently.
@@ -527,6 +527,9 @@ noted. Halfword and line counts are the size of the difference.
   Retry: `l == bt_scos[j].lnk` fixes the `cmp/eq` operand order (9 halfwords). Separate/`||`/negated forms of the
   entry test, `s = *ps` inside the loop, a `"+r"` asm on `ps` before the load (loads through r9 but swaps `l`/`ps`),
   the cse path lengths and single `-fno-*` flags don't fix the `@r4` load or the r2/r3 swap.
+  Retry 2: `-fno-cprop-registers` (16) shows the `@r4` is cprop_hardreg following the single-predecessor chain from
+  the entry; the original's load block was not chained. An asm clobber of r4 around the load, `T *const`
+  parameters, a separate loop pointer with the asm use on either (83+) and `-fno-rerun-*` are no closer.
 - bt_scoAdd (081f2568, C in out/wip/pss-bt2, 35 halfwords): the counting loop shape of bt_scoConnect; an asm use of
   `other` after the loop gets the frame and call layout right. Left: global alloc ranks `pktType` first (ours r8,
   original r13: `l` r11, `ps` r12, the zero `(other == 1) & same` r8 that `parm.retrans = 0` reuses), `same`/`other`
