@@ -816,16 +816,6 @@ noted. Halfword and line counts are the size of the difference.
   `pPropertyParam` for the List tests, a `while` loop and `i < 10` first tried; the block search finds nothing.
 - RingBuf_Write (08051bb8, 456 bytes): not started; the original keeps `ret`, the read offset and both parameters
   in frame slots.
-- obex_connect (081e62d8, C in out/wip/h3c): the original keeps `cfg->mode` twice (the raw `mov.b` in r9, its `extu.b`
-  in r8, six callee-saved registers) and ands the raw byte with `obex_defaultMode()`; return and mode types and nested
-  forms keep one register. Retry: `(c == 0 || o == 0 || cfg == 0)` (the `movt; movt; or` test), then `m = cfg->mode;
-  mode = m;` with an `int m` and `mode != (obex_defaultMode() & m)`: 17 halfwords. Left: the original zero-extends the
-  `and` result in r0 (`and r9,r0; extu.b r0,r0`) and keeps `mode` in r8, `m` in r9; a `(unsigned char)` cast, an
-  `unsigned char` temporary, `char`/`int` `m` and the return type of obex_defaultMode give the `extu.b` but put the
-  result in `m`'s register (63). Retry 2: the draft now gives 28 (the 17 is not reproducible with the current
-  headers). regmove ties the `and` to whichever input dies, and with any cast it picks `m` (or a `(subreg:QI)` of the
-  call result makes `m` the first operand); casts, a typed temporary for the call or the sum, `m & f()` order,
-  `__attribute__((const))` on obex_defaultMode (lets cse reuse the load across the call) and the flag sweep: 28 at best.
 - tti_canon (082395a0, C in out/wip/h3c): the tail is `nbytes = cbp->cnt > nbytes ? nbytes : cbp->cnt; return
   nbytes;` (the original's `mov r9,r1; mov r1,r9; mov r9,r0`). Left: the original keeps the two `*done = 1; goto
   out` blocks (cbuf non-empty, tti_edit non-zero) separate where jump2 cross-jumps them, and a register permutation
