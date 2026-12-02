@@ -967,9 +967,6 @@ noted. Halfword and line counts are the size of the difference.
   `g + 0x5bc` and `g + 64` across blocks; cse path 10 drops them (384/540 halfwords differ), 14 and up keeps them
   but also merges `&len` (frame 0x118, not 0x114), 13 and below give frame 0x110. All 48 orders of the buffer
   init statements and the cse follow/skip and rerun flags tried.
-- OPPCLIENT_callWriteCb (081c6d80, C in out/wip/bss-src): 9-10 halfwords, only the `more` reload: the original
-  loads it after the msg.len store, ours hoists it to the top. All 120 orders of the msg fill, 420 declaration
-  orders, a volatile `more` and -fno-strict-aliasing tried.
 - BssHspgw_Callback (081b8e08, C in out/wip/bss-src): 12 halfwords, all in the data-received case (an inline
   helper): the original gives `len` r8 and the shared calloc address r11, ours swaps them. All 720 orders of the
   helper's locals, `data`/`len` as helper parameters in both orders, and assignment-in-condition forms of the calloc
