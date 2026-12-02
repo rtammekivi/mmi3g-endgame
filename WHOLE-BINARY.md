@@ -2199,8 +2199,9 @@ names the hidden symbols' slots in ascending buckets along the original's `.rela
 are two separate walks (the forced-local symbols are output first), so their buckets ascend each on their own
 (iofs-hbextdrive: `_slogfd` at 1249 ahead of `_Stdout` at 557). An import's `GLOB_DAT` slot between hidden
 slots (libpdiparser's `StarRec_PAL_strncat`) means one walk over both: `gotwalk single` in the link description
-keeps the hidden names after it above its bucket. An import with a version (`DT_VERNEED`) sits in ld's table as
-`name@@VERSION`, which is the bucket its slot and `.dynsym` entry follow (libscp_core). A GOT symbol of a real
+keeps the hidden names after it above its bucket. An import from a library with symbol versions sits in ld's hash
+table as `name@@VERSION`, so its bucket (GOT slot, `.dynsym` and `GLOB_DAT` order) is that string's; linkso reads
+the version from the original's `DT_VERNEED` (libsse: `read_ni2@@VERSION` at 87 ahead of `sqrt` at 98). A GOT symbol of a real
 object, such as slog's `_slogfd`, needs a `got <address> =<name>` line. `.dynstr` follows the order in which ld
 first sees the names: unit0 starts with a `.global` per name the original's string table has before the first
 `DT_NEEDED`. Names after the `DT_NEEDED` strings came from an object linked after the shared libraries, usually
