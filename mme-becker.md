@@ -157,36 +157,9 @@ cobjects. "N/M off" counts differing halfwords of the function's M.
   variables) gives those loads the original's registers (118 off), but the reloads after them still differ.
   An empty `__asm__("");` at the top of the do-loop body after `off = 0;` (found by script) gives 76 off; the first
   difference is then at +0x1640, the reloads around the third `args[2]` call. A second search found nothing more.
-- mss_bfs_sync_pass2 (FUN_0816f400, `src/mme-becker/near/mss_bfs_sync_pass2.c`, own TU with `.rodata=082000e8`): a priority
-  folder check plus `while (!done)` file loop, then a `do { } while (n == 0x400)` subfolder loop. `uint64_t limit =
-  option_sync_buffer;` declared after `done` and before `rc` gives the original's init order. Left: c is in r13, the
-  original r12, and the `return 0x85` layout. In the original the third check (subfolder loop) keeps its block inline
-  and the first two branch to it (`bt; bra`). Ours keeps the first inline, because loop.c moves the blocks from
-  checks 2 and 3 out of their loops and jump2 crossjumps them into it. A `goto` loop leaves check 3 inline but
-  loses the loop-invariant hoists (`&offset` spill, `r9 = 0x90`). `goto cancelled` into check 3 makes the loop
-  invalid. Wrapping checks or the second `sql_exec` in `do { } while (0)` fixes c's register (any two wrappers) but
-  moves every block out of line. An empty `__asm__("" : : "r"(v))` before the final `return`, for each local and parameter in turn, does not move c either (642-672 off).
-  The draft now occupies r13 at the top (`register int k __asm__("r13")` with an empty `"=r"` asm and an `"r"` use),
-  which puts c in r12; left is the `return 0x85` layout. A `do { } while (0)` around the do-loop body after check 3
-  and `if (!cancelled) { } else return 0x85;` for check 3 leave it moved; `goto cancelled` from checks 1 and 2 to a
-  label in check 3 is 495 off (frame 88 against 92, loop hoists lost).
 
 ### mmpl, ms, pathmonitor, sync
 
-- pathmonitor_check_change (FUN_0819c240, 199/1248 off, `src/mme-becker/near/pathmonitor_check_change.c`, the whole TU
-  from 0819c240; the three functions after it are the committed `pathmonitor.c`): `err = errno; if (errno == EIO &&
-  ...)` and the nested fstat-error path fixed the layout. Left: loop.c hoists the constant 4 of `verbose > 4` out
-  of the main loop and reload rematerializes it at each site, which shifts the reload registers after it. The
-  loop has 645 insns and the constant's six sites give 18 * 6 * 6 = 648, so it is hoisted by a margin of 3; the
-  constants 0 and 1 are hoisted in the original too, so a longer loop is not the answer (four more insns drop the
-  0 instead). The original's 520 site loads both `verbose`'s address and the 4 locally, so that site is not one of
-  the matched movables there: five sites give 450 and stay. No source form found that takes the 520 test out:
-  `MME_VLOG` at any subset of sites, the 520 test nested, in `while (...) { ...; break; }` or in its own
-  `do { } while (0)`, `rc = f()` on the calls (the copies are gone before loop.c runs), an inner `for (;;)` that
-  breaks on the fstat failure, `>= 5`, `4 < verbose`, a cast and an `int lvl` local all leave it hoisted. The 520 test as its own `if (verbose > k)` with `int k = 4; __asm__("" : "+r"(k));` loads the 4 locally (268 off) but keeps a second copy of the error block that the original crossjumps, so the tail is 32 bytes longer.
-  The draft occupies r1 (empty-asm register variable) at the top of the `if (fd != -1)` block after the reopen,
-  which takes 114 off (199); the `verbose > 4` reload registers at the start stay one step off. A second search
-  found nothing more, and an empty `__asm__("")` there does not do it.
 - mediacopier_copy (FUN_081c0900, 2/1232 off, `src/mme-becker/near/mediacopier_copy.c`): the last function of the
   `mediacopier.c` unit. Left: `case 5: done = 1;` stores through reload registers `mov #1,r1; mov.w 0x1050,r0;
   mov.l r1,@(r0,r14)` in the original, ours `mov #1,r0` with `r3 = r14 + 0x103c` and `@(20,r3)`, one insn longer;
@@ -225,11 +198,6 @@ cobjects. "N/M off" counts differing halfwords of the function's M.
   `"Cancelled/Failed"` as a local, `&verbose` through a pointer, an `int m8 = ~7`/`s7 = 7` in the event loop, which
   take r0). A search over these and the zero arguments, swapped `failed` arms and the event-loop calls, up to three
   at a time, found nothing below 2.
-- mediacopier (081c26c0, 1943/3056 off, `src/mme-becker/near/mediacopier_loop.c`): the copy-queue thread, to be appended
-  to `mediacopier_thread.c` after `_get_dest_fid`. A first full draft from the decompile; the control flow and
-  calls are in place but not yet ordered like the original. Known: the frame is 0x53e4 (ours 4 bytes more), the
-  original keeps the first `sql_exec` result in r8 before the `-1` test, tests `PriorityFid == 0` first when setting
-  `row_last`, and the inner-loop `enc = { mime, 255, ext, 255, 0 }` is built in a temp at 0x5320.
 
 ### Media framework (-O2)
 

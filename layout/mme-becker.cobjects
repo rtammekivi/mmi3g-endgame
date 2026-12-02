@@ -191,6 +191,7 @@
 0816ca00 src/mme-becker/mss_fsrecurse_sync_metadata.c .rodata=081ff268 -gcc=2.95 -qnx -O1 -fno-function-cse -fno-delayed-branch
 0816cca0 src/mme-becker/mss_bfs_sync_pass1.c .rodata=081ff378 -gcc=2.95 -qnx -O1 -fno-function-cse -fno-delayed-branch
 0816efe0 src/mme-becker/mss_bfsrecurse_sync_file_1.c .rodata=081ffffc -gcc=2.95 -qnx -O1 -fno-function-cse -fno-delayed-branch
+0816f400 src/mme-becker/mss_bfs_sync_pass2.c .rodata=082000e8 -gcc=2.95 -qnx -O1 -fno-function-cse -fno-delayed-branch
 0816fa40 src/mme-becker/mss_bfsrecurse_sync_file_2.c .rodata=082002fc -gcc=2.95 -qnx -O1 -fno-function-cse -fno-delayed-branch
 0816fd20 src/mme-becker/mss_bfsrecurse_sync_playlists.c .rodata=0820037c -gcc=2.95 -qnx -O1 -fno-function-cse -fno-delayed-branch
 08170200 src/mme-becker/playlists_check_accurate.c .rodata=08200528 -gcc=2.95 -qnx -O1 -fno-function-cse -fno-delayed-branch
@@ -286,7 +287,7 @@
 0819b700 src/mme-becker/ocb.c .rodata=082116d4 -gcc=2.95 -qnx -O1 -fno-function-cse -fno-delayed-branch
 0819bba0 src/mme-becker/fd_node.c -gcc=2.95 -qnx -O1 -fno-function-cse -fno-delayed-branch
 0819be60 src/mme-becker/pathmonitor_ctl.c .rodata=08211870 -gcc=2.95 -qnx -O1 -fno-function-cse -fno-delayed-branch
-0819cc00 src/mme-becker/pathmonitor.c .rodata=08211c64 -gcc=2.95 -qnx -O1 -fno-function-cse -fno-delayed-branch
+0819c240 src/mme-becker/pathmonitor.c .rodata=08211964 -gcc=2.95 -qnx -O1 -fno-function-cse -fno-delayed-branch
 0819d3a0 src/mme-becker/mme_status.c -gcc=2.95 -qnx -O1 -fno-function-cse -fno-delayed-branch
 0819d5c0 src/mme-becker/plss.c .rodata=08211e98 -gcc=2.95 -qnx -O1 -fno-function-cse -fno-delayed-branch
 0819df00 src/mme-becker/plss_playlist.c .rodata=08212498 -gcc=2.95 -qnx -O1 -fno-function-cse -fno-delayed-branch
