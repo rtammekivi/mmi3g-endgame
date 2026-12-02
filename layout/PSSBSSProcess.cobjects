@@ -4681,6 +4681,7 @@
 081defcc src/PSSBSSProcess/sdapctrl_open.c
 081df038 src/PSSBSSProcess/sdapctrl_close.c
 081df080 src/PSSBSSProcess/sdap_nop.c
+081df090 src/PSSBSSProcess/sdap_uuidCmp.c
 081df0fc src/PSSBSSProcess/sdapctrl_notify.c
 081df11c src/PSSBSSProcess/sdap_sendRequest.c
 081df21c src/PSSBSSProcess/sdap_nextRecord.c .rodata=08386620
