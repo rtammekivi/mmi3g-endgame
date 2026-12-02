@@ -155,6 +155,10 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   hoisted above its test: ce2 skips IF-CASE-1 when the arm sets a hard register (SMALL_REGISTER_CLASSES), so assign
   the argument to `register const char *what __asm__("r6")` in both arms, and `-fno-if-conversion2` stops ce3 from
   hoisting it after reload. Nothing may call between the assignment and the call (BssGap_SDAPEventCB).
+- **Narrow store from the shared zero**: a `short` field zeroed with `mov.w rZ,@rA` from the register the `int`
+  zero stores use, its address built as `mov.w #off,r2; add r2,rP` where ours stores a fresh `mov #0` through
+  `@(r0,rP)`, is a chained assignment with an `int` field: `p->cid = p->fa8 = 0;`. The value is the `int` zero's
+  subreg, and reload then keeps the address add (btl2p_create).
 
 ## 5. Sweep small hypotheses instead of guessing one by one
 

@@ -581,19 +581,6 @@ noted. Halfword and line counts are the size of the difference.
   compare cases return through `bt.s`/`bra` pairs. An `int ret = 1` returned everywhere saves r9 but keeps it live;
   plain `return 1` drops the r9 save; a `ret` set per case uses it.
   Retry: `nothrow` on the earlier callees and the flag sweep (`-fno-if-conversion2` 146 of 198) don't change it.
-- btl2p_create (0820d1c4): the free-slot search as a static helper gives the right blocks, but the return code lands
-  in r2 instead of r1 and the stores through the reloaded `*pp` schedule after the event pointer's load. `ret` pinned
-  to r1 is 44 off (C in out/wip/btl2p_create.c is 24). Without a `ret` variable (plain `return 3/4/0` at each exit,
-  nested early returns) the return code is r1 and 16 halfwords are left: p lands in r2 with p+124 in r1 where the
-  original has p r1 and p+124 r7; statement order permutations and asm uses don't move it. Not moved either: all
-  720 orders of the field stores, `(*pp)->` for every store, an init helper with `*const` parameters,
-  `-fno-strict-aliasing` (the original keeps source order, ours reorders; the p+124 add is reload's in ours).
-  Retry 2 (draft now in out/wip/btl2p_create.c, 16 of 86): a separate `ret = 3` per test (`if (pp == 0) ret = 3; else
-  if (*pp != 0) ret = 3; else if (cb == 0) ret = 3; else { ... }`) matches the head and puts `ret` in r1; two
-  `__asm__ volatile ("" : : "r" (p))` after the `slot` store give p r1 and source store order. Left: the original
-  computes p+124 into r7 at the top and the cid address as `mov.w #0xb0,r2; add r2,r1` (reload-like), ours puts p+124
-  in r2 after the event store and indexes cid off r0. Every position of the far-field group and of `cid` among the
-  stores, asm uses of p/s/cb/ctx/pp after each store and the flag sweep don't move it.
 - btio_open (0820dfdc): the original copies `cb` into a second register for the late `s->cb`/`s->ctx` loads and reuses
   the first for the slot; it also places the `s->used = 1` block after the `h_free` exit. Ours keeps one `cb`
   register, and the slot loop as a static helper is further off. With a separate loop pointer and
