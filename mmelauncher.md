@@ -40,3 +40,10 @@ asm-first with C objects from `layout/mmelauncher.cobjects` and parked bodies fr
   original keeps `&cfg` in r11 through the custom-version block (`&K_DB_CUSTOM_VERSION` r12, `good` r13). The `n`
   use in the integrity arm and the r3 occupy before "Starting MME" are still needed. Searches of single `"r"`
   uses and r0-r7 occupies over the rest of the function only reach error-stub tweaks.
+  Reload's spill set is r0 r1 r2 r3 r7 (`.greg` "Reloads for insn"): `hdd_mode = ok` reloads `ok` into r2 in both,
+  then the original has one fresh reload more (it takes r3) before the retry stores, whose addresses then get r7
+  and the zero r0; ours has only optional reloads there (the `hdd_mode` load, the `state = 3` stores). Tried for
+  the `hdd == 2` pair: `q = 0; if (hdd == 2) q = 1;` before the store (2362 halfwords, but a branch);
+  `int q = 0;` at the top, `q = hdd == 2;` after the store and `if (q)` after the HDD block gives the exact
+  `movt r1; tst` (q copied from T) with `mov #3,r3` for r7 after it, but moving the symlink block out breaks the
+  shared `ok` tail of `make_dirs`. `(void)&custom_retry` alone: 488 halfwords off, other block order.
