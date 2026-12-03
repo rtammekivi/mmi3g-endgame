@@ -1,5 +1,6 @@
 0804980c src/PSSBSSProcess/Main_SamStopCB.c
 08049830 src/PSSBSSProcess/DmlMgr_DeInit.c
+08049924 src/PSSBSSProcess/DmlMgr_Init.c
 08049c84 src/PSSBSSProcess/DmlMgr_GcfMsgMgr_SysCallSetDeviceFeatureCB.c
 08049d9c src/PSSBSSProcess/DmlMgr_GcfMsgMgr_SysCallRemoveDeviceCB.c
 08049ed0 src/PSSBSSProcess/DmlMgr_GcfMsgMgr_StartupCB.c
@@ -541,6 +542,7 @@
 0807c288 src/PSSBSSProcess/DD_GcfMsgMgr_Event_PhoneLockStateCB.c
 0807c324 src/PSSBSSProcess/DD_GcfMsgMgr_Event_PhoneSimStateCB.c
 0807c3c0 src/PSSBSSProcess/DD_IsCallState.c
+0807c3dc src/PSSBSSProcess/sDeviceData_GetDeviceID.c
 0807c80c src/PSSBSSProcess/DD_GcfMsgMgr_Call_SwitchCB.c
 0807cadc src/PSSBSSProcess/DD_GcfMsgMgr_Call_GetAvailableStoragesCB.c
 0807ccac src/PSSBSSProcess/DD_GcfMsgMgr_Call_GetSupportedStoragesCB.c
@@ -548,17 +550,24 @@
 0807d03c src/PSSBSSProcess/DD_GcfMsgMgr_Event_SuppServiceCB.c
 0807d0ac src/PSSBSSProcess/DD_GcfMsgMgr_Call_DeleteStorageCB.c
 0807d314 src/PSSBSSProcess/sDeviceData_CheckObject.c
+0807d6ac src/PSSBSSProcess/DD_GcfMsgMgr_Call_WriteEntryCB.c
+0807db80 src/PSSBSSProcess/DD_GcfMsgMgr_Call_DeleteEntryCB.c
 0807df6c src/PSSBSSProcess/DD_GcfMsgMgr_Event_SimServiceEventCB.c
 0807e090 src/PSSBSSProcess/DeviceData_GetFlowControl.c
 0807e0d0 src/PSSBSSProcess/sDeviceData_SetDeviceName.c
+0807e19c src/PSSBSSProcess/sDeviceData_InsertSimuCSEntry.c
 0807e8b4 src/PSSBSSProcess/DD_GcfMsgMgr_Event_CallListCB.c
+0807eb84 src/PSSBSSProcess/DD_GcfMsgMgr_Call_OpenCB.c
 0807f160 src/PSSBSSProcess/sDeviceData_FlowControl.c
 0807f818 src/PSSBSSProcess/sDeviceData_CalculataContactsAvailable.c
 0807f910 src/PSSBSSProcess/DeviceData_EvtObjectAccessOpenedCB.c
 0807f9b8 src/PSSBSSProcess/DeviceData_EvtObjectAccessSimuCSOpenedCB.c
 0807fa68 src/PSSBSSProcess/DD_GcfMsgMgr_Call_AuthenticateCB.c
 0807fb58 src/PSSBSSProcess/sDeviceData_InspectService.c
+0807fc30 src/PSSBSSProcess/sDeviceData_DownloadViaSyncMLMultiple.c
 080804d0 src/PSSBSSProcess/sDD_RemoveFirstEntryMayBe.c
+080807f8 src/PSSBSSProcess/sDeviceData_DownloadViaPBFTPMultiple.c
+08080e18 src/PSSBSSProcess/sDeviceData_DownloadViaPBAP.c .rodata=08288af4
 08083cb0 src/PSSBSSProcess/sDeviceData_CreateSysCallName.c
 08083d70 src/PSSBSSProcess/DD_PhoneReadPhonebookProperty_Call.c
 08083ef8 src/PSSBSSProcess/sDD_PhoneReadPbProperty_callDataComposeFunc.c
@@ -707,6 +716,7 @@
 0808b7a8 src/PSSBSSProcess/DD_PhoneDownloadDeviceData_Call.c
 0808b930 src/PSSBSSProcess/sDeviceData_PhonePhonebookEntry_EvntCB.c
 0808bb08 src/PSSBSSProcess/DeviceData_DAReadPhoneBook_AsyncCall.c
+0808bc7c src/PSSBSSProcess/sDeviceData_Common_RespCB.c
 0808c068 src/PSSBSSProcess/sDeviceData_BssFbusDisconnected_EvntCB.c
 0808c14c src/PSSBSSProcess/sDeviceData_BssIrmcDisconnected_EvntCB.c
 0808c230 src/PSSBSSProcess/sDeviceData_DeleteEntry_SysCallCB.c
@@ -731,6 +741,7 @@
 0808dc68 src/PSSBSSProcess/DeviceData_Authenticate_SysCallResp.c
 0808dd58 src/PSSBSSProcess/sDeviceData_Authenticate_SysCallCB.c
 0808df48 src/PSSBSSProcess/sDeviceData_DownloadEx_SysCallCB.c
+0808dfb8 src/PSSBSSProcess/sDeviceData_InsertBasicData.c
 0808e440 src/PSSBSSProcess/sDD_AnalyzeKeyOrg.c
 0808e6d4 src/PSSBSSProcess/sDD_AnalyzeKeyTel.c
 0808e914 src/PSSBSSProcess/sDD_AnalyzeKeyAdr.c
@@ -1170,10 +1181,12 @@
 080b7978 src/PSSBSSProcess/DataAccess_Call_IdentifyModelCB.c
 080b7ab4 src/PSSBSSProcess/DataAccess_Call_SelectModelCB.c
 080b7bf8 src/PSSBSSProcess/DataAccess_Call_GetPhoneBooksCB.c
+080b7d54 src/PSSBSSProcess/DataAccess_Call_ReadPhoneBookCB.c
 080b83b0 src/PSSBSSProcess/DataAccess_Call_GetPhonebookInfoCB.c
 080b84cc src/PSSBSSProcess/DataAccess_Call_GetSystemStatusCB.c
 080b85a4 src/PSSBSSProcess/DataAccess_DataSync_EventCB.c
 080b874c src/PSSBSSProcess/DataAccess_Call_SynchronizeCB.c
+080b8b30 src/PSSBSSProcess/DataAccess_Call_FlowControlCB.c
 080b8ed4 src/PSSBSSProcess/DataAccess_SCResponse_BssServiceReadCB.c
 080b9000 src/PSSBSSProcess/DataAccess_SCResponse_BssIrmcReadCB.c
 080b92c0 src/PSSBSSProcess/DataAccess_SCResponse_BssOppReadCB.c
@@ -1379,6 +1392,7 @@
 08100640 src/PSSBSSProcess/RcssSwDl_CbProgress.c
 08100684 src/PSSBSSProcess/RcssSwdl_GetFile.c
 08100720 src/PSSBSSProcess/RcssSwDl_ReqFileData.c
+0810084c src/PSSBSSProcess/sRcssSwDl_Run.c
 08100cd8 src/PSSBSSProcess/RcssSwDl_CbReadFile.c
 08100df0 src/PSSBSSProcess/RcssSwdl_ReadFile.c
 08100f14 src/PSSBSSProcess/RcssSwDl_QueueRead.c
@@ -1424,6 +1438,7 @@
 08104610 src/PSSBSSProcess/RcCtrl_RcSwdl_DeviceDisconnect.c
 0810471c src/PSSBSSProcess/RcCtrl_RcSwdl_Connection.c
 081048d8 src/PSSBSSProcess/RcCtrl_SwdlInit.c
+08104990 src/PSSBSSProcess/RcCtrl_SwDlFsm.c
 08104de4 src/PSSBSSProcess/sRcCtrl_SwDlTimerCallback.c
 08104e80 src/PSSBSSProcess/Lock_Init.c
 08104f7c src/PSSBSSProcess/Base64_EncodeChar.c
@@ -1435,6 +1450,8 @@
 081055bc src/PSSBSSProcess/Utf8_QuotedPrintableToUtf8.c
 081059f0 src/PSSBSSProcess/iso8859_1_quotedPrintable_To_utf8.c
 08105b7c src/PSSBSSProcess/shift_jis_quotedPrintable_To_utf8.c
+08105cdc src/PSSBSSProcess/ShiftJIS_ToUtf8.c
+081061e8 src/PSSBSSProcess/Utf8_ToShiftJIS.c
 08106648 src/PSSBSSProcess/shiftJIS_To_utf8.c
 081066cc src/PSSBSSProcess/utf8_To_shiftJIS.c
 08106834 src/PSSBSSProcess/Utf16_ToUtf8.c
@@ -2723,6 +2740,7 @@
 0816aa1c src/PSSBSSProcess/AC75_GetScid.c
 0816aaf8 src/PSSBSSProcess/AC75_GetRevision.c
 0816ab14 src/PSSBSSProcess/AC75_SetRadioBand.c
+0816ac18 src/PSSBSSProcess/AC75_SetAudioParam.c
 0816ace4 src/PSSBSSProcess/AC75_ResetAudioParam.c
 0816ad98 src/PSSBSSProcess/AC75_SmsDeleteIndex.c
 0816adb4 src/PSSBSSProcess/AC75_SmsGetStorage.c
@@ -3639,6 +3657,7 @@
 08194974 src/PSSBSSProcess/MotHfp15_UrcChld.c
 08194990 src/PSSBSSProcess/MotHfp15_UrcCiev.c
 081949ac src/PSSBSSProcess/MotHfp15_UrcCind.c
+081949c8 src/PSSBSSProcess/MotHfp15_UrcClcc.c
 08194d80 src/PSSBSSProcess/MotHfp15_UrcClip.c
 08194e10 src/PSSBSSProcess/MotHfp15_UrcCnum.c
 08194eac src/PSSBSSProcess/MotHfp15_UpcaseFirst.c
@@ -3702,6 +3721,7 @@
 08197db4 src/PSSBSSProcess/Hfp10Clcc_UrcChld.c
 08197dd0 src/PSSBSSProcess/Hfp10Clcc_UrcCiev.c
 08197dec src/PSSBSSProcess/Hfp10Clcc_UrcCind.c
+08197e08 src/PSSBSSProcess/Hfp10Clcc_UrcClcc.c
 081981c0 src/PSSBSSProcess/Hfp10Clcc_UrcClip.c
 08198250 src/PSSBSSProcess/Hfp10Clcc_UrcCops.c
 0819829c src/PSSBSSProcess/Hfp10Clcc_UrcCpas.c
@@ -3940,6 +3960,7 @@
 081a3944 src/PSSBSSProcess/GPhonePb_Init.c
 081a39b4 src/PSSBSSProcess/GPhonePb_DeInit.c
 081a39e0 src/PSSBSSProcess/GPhonePb_Done.c
+081a39f8 src/PSSBSSProcess/GPhonePb_UrcCpbr.c
 081a3cdc src/PSSBSSProcess/GPhonePb_Storage.c
 081a3e64 src/PSSBSSProcess/GPhonePb_CpbsResp.c
 081a4010 src/PSSBSSProcess/GPhonePb_CpbsTest.c
@@ -3960,6 +3981,7 @@
 081a5018 src/PSSBSSProcess/GPhonePb_CpbrTestDone.c
 081a50ac src/PSSBSSProcess/GPhonePb_CpbsSetDone.c
 081a511c src/PSSBSSProcess/GPhoneSs.c
+081a51f8 src/PSSBSSProcess/GPhoneSs_Parse.c
 081a5674 src/PSSBSSProcess/GPhoneDtmf_Init.c
 081a5694 src/PSSBSSProcess/GPhoneDtmf_Cancel.c
 081a56c0 src/PSSBSSProcess/GPhoneDtmf_Send.c
@@ -4778,6 +4800,7 @@
 081e1250 src/PSSBSSProcess/history_removeFiles.c
 081e12c4 src/PSSBSSProcess/dynbuf_free.c
 081e12f8 src/PSSBSSProcess/dynbuf_append.c
+081e1358 src/PSSBSSProcess/db_save.c
 081e16a8 src/PSSBSSProcess/bt_devRemove.c
 081e1770 src/PSSBSSProcess/hist_save.c
 081e179c src/PSSBSSProcess/hist_find.c
@@ -4792,6 +4815,7 @@
 081e1d9c src/PSSBSSProcess/db_deinit.c
 081e1de4 src/PSSBSSProcess/db_close.c
 081e1e30 src/PSSBSSProcess/db_init.c .rodata=08386938
+081e1ef8 src/PSSBSSProcess/db_load.c
 081e2398 src/PSSBSSProcess/db_threadMain.c .rodata=08386950
 081e24c0 src/PSSBSSProcess/hci_monitorWrite.c .rodata=08386958
 081e2528 src/PSSBSSProcess/hci_monitorEnable.c
@@ -4853,6 +4877,7 @@
 081e5130 src/PSSBSSProcess/obex_serverFill.c
 081e5278 src/PSSBSSProcess/obex_serverBody.c
 081e52f4 src/PSSBSSProcess/obex_notify.c
+081e53f8 src/PSSBSSProcess/obex_serverChCb.c
 081e5710 src/PSSBSSProcess/obex_serverStore.c
 081e5868 src/PSSBSSProcess/obex_serverGetEvent.c
 081e59e4 src/PSSBSSProcess/obex_serverPutEvent.c
@@ -5208,6 +5233,7 @@
 081f5f74 src/PSSBSSProcess/bt_chStartEvent.c
 081f6014 src/PSSBSSProcess/bt_chConnectingEvent.c
 081f60ac src/PSSBSSProcess/bt_muxRxResume.c
+081f6124 src/PSSBSSProcess/bt_muxRxFrame.c
 081f6558 src/PSSBSSProcess/bt_chL2Event.c
 081f6774 src/PSSBSSProcess/bt_chDiscingEvent.c
 081f6870 src/PSSBSSProcess/bt_chUaEvent.c

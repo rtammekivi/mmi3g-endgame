@@ -434,7 +434,7 @@ struct bt_glob {
             char pad101[3];
             struct dl *f104;
             unsigned short txCnt;
-            char pad10a;
+            unsigned char f10a;
             unsigned char f10b;
             unsigned short cid;
             char pad10e[2];
@@ -442,7 +442,9 @@ struct bt_glob {
             struct bt_muxPeer {
                 char pad0[0x10];
                 void *f10;
-                char pad14[0x37 - 0x14];
+                char pad14[0x35 - 0x14];
+                unsigned char f35;
+                unsigned char f36;
                 unsigned char ctl;
             } *peer;
             void *f118;

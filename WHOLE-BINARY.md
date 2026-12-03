@@ -1231,6 +1231,10 @@ the old-SDK one (test-dev-nvram, ipc-test).
    - A `switch` that becomes a jump table puts a `mova` label reference into its enclosing loops, and loop.c skips
      those loops: nothing is hoisted (strings and call addresses reloaded at each use) while refs are still weighted
      by loop depth. Few cases plus a table in the firmware means empty `case`s in range (`case 1: break;`).
+   - GCC 3.4 ce2 hoists a one-insn `default:` body (`state = 3;`) above the table's range branch, which puts it in
+     the `bt.s` delay slot. A case label sharing the default (`case 3: default:`) gives the block a second
+     predecessor and keeps it out of line; a label in the middle of the range keeps the table's size
+     (sDeviceData_DownloadViaSyncMLMultiple).
    - Cases that each set up a full call and branch to one shared call in the last block end with `return` after the
      call; with `break` cross-jumping keeps the shared call in a middle case.
    - SH4 passes a `uint64_t` that no longer fits in r4-r7 on the stack and still gives the next `int` r7; entry code
