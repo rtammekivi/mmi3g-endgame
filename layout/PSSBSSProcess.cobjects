@@ -884,6 +884,7 @@
 0809abc8 src/PSSBSSProcess/sSMS_PhoneCallList_EvntCB.c
 0809acf4 src/PSSBSSProcess/sSMS_PhoneSMSMemState_EvntCB.c
 0809adc4 src/PSSBSSProcess/VCardDyn_DeInit.c
+0809aefc src/PSSBSSProcess/VCardDyn_Init.c
 0809b78c src/PSSBSSProcess/VCardDyn_GcfMsgMgr_Call_OpenCB.c
 0809bb4c src/PSSBSSProcess/sVCardDyn_ParserDeInit.c
 0809bbcc src/PSSBSSProcess/VCardDyn_GcfMsgMgr_Event_BssOppServerPushCompleteCB.c
@@ -985,6 +986,7 @@
 080a37f4 src/PSSBSSProcess/sVCardDyn_AnalyzeKeyClass.c
 080a5228 src/PSSBSSProcess/sDataBase_CloseDB.c
 080a527c src/PSSBSSProcess/DataBase_DeInit.c
+080a5340 src/PSSBSSProcess/DataBase_Init.c
 080a58f0 src/PSSBSSProcess/DataBase_RegisterCallbacks.c
 080a59bc src/PSSBSSProcess/DataBase_Common_SysCallResp.c
 080a5a58 src/PSSBSSProcess/sDataBase_DataBase_SysCallCB.c
@@ -1043,6 +1045,8 @@
 080abde8 src/PSSBSSProcess/DataBase_GetPhoneId.c
 080abffc src/PSSBSSProcess/DataBase_GetPhonebookTypeId.c
 080ac1b4 src/PSSBSSProcess/DataBase_CountPhonebookEntries.c
+080ac68c src/PSSBSSProcess/DataBase_AddNewPhonebookEntries.c
+080aceb0 src/PSSBSSProcess/BasePlugin_AddPhonebook.c
 080ae478 src/PSSBSSProcess/dconn_Open.c
 080ae4c0 src/PSSBSSProcess/dconn_Close.c
 080ae4f8 src/PSSBSSProcess/dproto_Init.c
@@ -1096,6 +1100,7 @@
 080b3078 src/PSSBSSProcess/sml_Abort.c
 080b3140 src/PSSBSSProcess/sml_Free.c
 080b31e4 src/PSSBSSProcess/sml_Process.c
+080b32b4 src/PSSBSSProcess/sml_HandleEvent.c
 080b39ec src/PSSBSSProcess/smlt_GetUserData.c
 080b3a04 src/PSSBSSProcess/sml_NextTransport.c
 080b3ab4 src/PSSBSSProcess/smlt_Dispatch.c
@@ -1176,6 +1181,7 @@
 080b6f88 src/PSSBSSProcess/sDCtrl_SMSOpen_respDataDecompFunc.c
 080b6fdc src/PSSBSSProcess/DCtrl_SMSClose_Call.c
 080b70ec src/PSSBSSProcess/sDCtrl_SMSClose_respDataDecompFunc.c
+080b7140 src/PSSBSSProcess/DataAccess_Call_CloseCB.c
 080b7680 src/PSSBSSProcess/DataAccess_Call_ConnectCB.c
 080b77f4 src/PSSBSSProcess/DataAccess_Call_DisconnectCB.c
 080b7978 src/PSSBSSProcess/DataAccess_Call_IdentifyModelCB.c
@@ -1379,6 +1385,7 @@
 080fef88 src/PSSBSSProcess/sRemoteCtrl_ReadMsgs.c
 080ff074 src/PSSBSSProcess/sRemoteCtrl_SendWriteCall.c
 080ff3c8 src/PSSBSSProcess/RemoteCtrl_WriteFuncExt.c
+080ff544 src/PSSBSSProcess/sRemoteCtrl_ResponseCallback.c
 080ff9dc src/PSSBSSProcess/sRemoteCtrl_EventCallback.c
 080ffac8 src/PSSBSSProcess/sRemoteCtrl_EvntStartup.c
 080ffc0c src/PSSBSSProcess/sRemoteCtrl_EvntSwdl.c
@@ -1929,6 +1936,7 @@
 081201ec src/PSSBSSProcess/bin2hex.c
 081202f8 src/PSSBSSProcess/sPhone_ResetPeikerFrame.c
 08120338 src/PSSBSSProcess/Phone_DeInit.c
+081206a0 src/PSSBSSProcess/Phone_Init.c
 081211c8 src/PSSBSSProcess/sPhone_SendGCFResp.c
 0812124c src/PSSBSSProcess/sPhone_ProcessThread.c
 081212d4 src/PSSBSSProcess/sPhone_ReadFunc.c
@@ -2224,6 +2232,7 @@
 08145fe4 src/PSSBSSProcess/PCtrl_BssSapConnect_Call.c
 08146184 src/PSSBSSProcess/PCtrl_BssSapDisconnect_Call.c
 081462a0 src/PSSBSSProcess/sPCtrl_BssSapDisconnect_respDataDecompFunc.c
+081462fc src/PSSBSSProcess/PCtrl_SimServiceOpen_Call.c
 08146438 src/PSSBSSProcess/sPCtrl_SimServiceOpen_callDataComposeFunc.c
 081465f8 src/PSSBSSProcess/PCtrl_SimServiceClose_Call.c
 0814676c src/PSSBSSProcess/PCtrl_SimServiceConnect_Call.c
@@ -2350,8 +2359,10 @@
 08157874 src/PSSBSSProcess/AT_SelectParser.c
 08157cfc src/PSSBSSProcess/AT_ParseLiteral.c
 08157da0 src/PSSBSSProcess/AT_ParseOptional.c
+08157e34 src/PSSBSSProcess/AT_ParseParam.c
 08158134 src/PSSBSSProcess/AT_ParseSkip.c
 081581d8 src/PSSBSSProcess/AT_ArgsInit.c
+08158244 src/PSSBSSProcess/AT_ArgsAppendString.c
 08158454 src/PSSBSSProcess/AT_ArgsAppendInt.c
 0815852c src/PSSBSSProcess/AT_ParamInt.c
 08158618 src/PSSBSSProcess/AT_ParamCount.c
@@ -3816,6 +3827,7 @@
 0819c65c src/PSSBSSProcess/AppleIphone_CscsDone.c
 0819c674 src/PSSBSSProcess/AppleIphone_AtDone.c
 0819c6b8 src/PSSBSSProcess/AppleIphone_Poll.c
+0819c6cc src/PSSBSSProcess/AppleIphone_PollLines.c
 0819c924 src/PSSBSSProcess/AppleIphone_GetPollDelay.c
 0819ca08 src/PSSBSSProcess/AppleIphone_OwnNumberDone.c
 0819ca4c src/PSSBSSProcess/AppleIphone_CallReqDone.c

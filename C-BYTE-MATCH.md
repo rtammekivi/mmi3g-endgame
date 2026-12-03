@@ -49,6 +49,7 @@ Before rewriting control flow or shuffling locals, verify every callee and param
 - **Parameter spilled late**: a parameter the original copies to another register, or stores to its stack slot, only after the early `return`s means the body after those checks is an inline helper. Its parameters are new pseudos (`if (buf == 0) return 3; ... return helper(buf, &pos, out);`, sdpp_parseAttrs). Nested `ret = 0` reloads of a value already known to be 0 also point to inline helpers that each have their own `int ret = 0;`.
 - **Byte parameter spilled in one arm**: an `unsigned char` parameter stored with `mov.l` to a frame slot inside one `switch` arm and reloaded there without `extu.b` is that arm's inline helper taking it as `int`. A delay slot in another arm that loads the argument register (`mov r10,r4`) early for a shared tail call, where ours loads it at each exit, is also an inline helper around that arm's if chain (bt_muxRxFrame).
 - **Separate compares for same-bodied cases**: case labels that share one body get merged into ranges (`add #-64; cmp/hi`). If the original tests every value with its own `cmp/eq` and then joins, each case stores its own constant (`case 0x40: a = 0x40; break;`); cse turns the constants into the switch value and crossjumping merges the arms. The same goes for an `else if` arm the original keeps that does the same thing as the `else`: write it as a `switch` with both labels.
+- **`tst #0,r0` on a computed value**: `cmp/eq; subc rX,rX; not rX,rX; mov rX,r0; tst #0,r0; bt` is `if (v & m)` where `m` is assigned once, `m = 0`, on a path to the test but uninitialized on another (`int m;`, set inside an earlier `if`). Live at entry, combine cannot fold it; local-alloc gives it a REG_EQUIV constant and reload substitutes `#0`. With `int m = 0;` combine folds the test away, with `m = 0` after the test flow deletes the store and `m` is a stack load. The `subc; not` value is `f() == 2 ? 0 : -1` (bt_onStackEvent draft).
 - **Variable reuse for register conflicts**: a value in a later callee-saved register than ours conflicts in the original with the pseudo that holds ours. Reusing that pseudo's variable for an earlier result (`if (id != 0 && (c = lookup(id, l)) != 0) return;`) creates the conflict; two values the original keeps in one register back to back (`id`, then a length `n`) can be one variable, whose summed refs raise its global priority (bt_l2sigReq).
 - **Last call returned with `jsr`, not a sibcall**: a final call whose result goes straight to `r0` and through the shared epilogue, with every other status loaded into `r0` in a delay slot, is plain early returns ending in `return ret = f(...);`. `return f(...)` becomes a sibcall, and a `ret` variable assigned on every path (`ret = f(...); return ret;`, `goto out`) lands in another register with a `mov rN,r0` at the exit (obsrv_getResp).
 - **Clamp of a narrowed value kept**: `exts.b` then `cmp/gt` against 0xff (a test GCC folds away on a `signed char`) is an `int` assigned through a cast, `int c = (signed char)(a / b);`, clamped with `if (c > 0xff) n = 0xff; else n = c;`. The `MIN` macro or a ternary there lets cse keep call addresses and `&d->field` in callee-saved registers across the calls that follow; the if/else reloads them per call like the original (btio_rxCredit).
@@ -65,8 +66,22 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   slots in pseudo order, not a struct or volatile locals (those are allocated at their declaration, and cse keeps a
   struct's base in a register). A stack parameter copied into such a slot has a pseudo without its REG_EQUIV to the
   incoming slot; one that keeps the equivalence is read in place (sPCtrl_GetInstanceNames).
+- **Spill slots and prologue stores in different orders**: spilled locals take their slots in declaration order,
+  while the zero/constant stores at the top follow the order of their initialisations. When no declaration order
+  gives both (and moving a declaration reshuffles the global allocation), declare the locals without initialisers in
+  slot order and assign the constants as statements in store order (AppleIphone_PollLines: `call = -1` stored
+  before `calls`/`lines` but slotted after `waiting` and `service`). A sweep over declaration orders that keeps the
+  slot order fixed finds the order the allocation needs first.
 - **Spill-slot load kept behind stores**: reload gives a spilled pseudo's stack slot a fresh alias set that conflicts only with alias set 0, so sched2 hoists its reload above any typed store. If the original loads it after a run of stores to a local message struct, those stores have alias set 0: the struct is reached through a union (`union { struct msg w; } msg; msg.w.type = 2;`, OPPCLIENT_callWriteCb). `-da` dumps show the set as the first number in a MEM's `[N ...]`.
 - **Store issued too late**: a store sched2 places later than the original (an independent compare goes first) gains priority from an output dependence: give it the alias set of a later store in the block (`void *arg` stored before a `void *` global field, bt_secModeSet). A global's address loaded in the compare block, before the branch, is a block-local `g = &glob` with a store in every arm. The reverse, a frame store issued before a constant load the original puts first, drops that priority with a type unlike the later stores (`void *type` among `int` fields, obsrv_putStart).
+- **Stores in the reverse order of their addresses**: two zero stores to address-taken locals where the original computes `&value` before `&len` but stores `len` first: sched1 follows the source order of the stores, and each address is computed just before its store. Taking the first address into a pointer before the other store gives both orders: `{ const char **pv = &value; len = 0; *pv = 0; }` (VCardDyn_Init); `value = (len = 0)` evaluates `len` first.
+- **`sett; movt` for a constant argument**: a 1 built with `sett; movt` is a store-flag whose compare cse folded to true, e.g. `!err` with `err` known to be 0 there (DataBase_Init's `Config_GetInt(..., 0, 0, !err, 0, &val)`). A plain `1` is `mov #1`, and other zero arguments then pick up a `movt` of an earlier test.
+- **Store order set by field types**: stores sched2 orders differently around a struct init (a spilled flag's zero, an `&val` local's zero) can follow from alias sets: `long val` with an `int` struct field let them settle where the original has them (DataBase_Init's `m->prio = 3` and `val = 0`); try `int`/`long`/pointer variants of the stored fields and locals.
+- **Address computed ahead of a tied load**: two ready insns that sched2 issues in the other order (ours `mov.l
+  @r9,r7` before `add #60,r8`) where nothing in the block orders them: rank_for_schedule goes by priority, then the
+  number of dependent insns, then insn order. A longer chain behind the original's first insn gives it priority:
+  `&resp` feeds the `resp.result` store, and a later load that may alias that store (`p->svc` declared `int` with a
+  cast at the use, sharing the `int` store's alias set) becomes a true dependence (PCtrl_SimServiceOpen_Call).
 - **Exit with its own epilogue jump**: one failure test of a chain that returns through its own `add #4,r14; bra` into the epilogue instead of the shared `return` block is a `return` placed inline between `goto`s: `if (a > 667) goto bad; if (a > 22) goto ok; bad: return 18; ok:` (bt_chConnectReq; a switch with the `return` under `default:` gives the same).
 - **Constant kept in a register**: a local constant the original loads in the prologue (`mov #20,r12`) and adds late after an if-then (`add r8,r12; add #33`) where ours folds the sum is cse following the path through the skipped block: `-fno-cse-skip-blocks` in the file's flags (sdps_rxPdu).
 - **Shift built in place**: a value shifted and or-ed in its own register (`shll2 r3; or r2,r3`) where ours copies it to r0 for `or #3,r0` is a `unsigned char` local, not `unsigned int`; the type also dropped an asm hack on the call result (bt_dlcSendFrame).
@@ -127,6 +142,24 @@ Before rewriting control flow or shuffling locals, verify every callee and param
 - **Field load kept behind spill stores**: a field load the original issues after the stores of spilled locals
   (`mov.l r1,@(20,r14)` before `mov.l @(4,r9),r0`) where ours hoists it is a union member: alias set 0 conflicts with
   the spill slots' sets (`union { int arg; const void *data; } u;` in the event struct, SAP_callback).
+- **Loop base taking the parameter's register**: a loop base `self + 104` that ours allocates to `r4` (global copies
+  `self`'s r4 preference once `self` dies at the add) where the original computes it into another register from
+  `self`'s callee-saved copy needs `self` kept live into the loop body: `__asm__ volatile ("" : : "r" (self));` after
+  `t = &self->tgt[i]`. The store after the loop that sched2 then sank below later loads went back ahead of them
+  through a one-member union (`union { unsigned int last; } u;`: alias set 0 makes the loads depend on it)
+  (sml_HandleEvent).
+- **Load issued between stores of the same width**: a field load sched2 lifts above some `int` stores to another
+  struct (`mov.l @(8,r9),r0` between `state` stores) has a type with another alias set: `long type;` against `int`
+  fields (DataAccess_Call_CloseCB).
+- **Inline helper's spilled parameters**: reload gives spill slots in pseudo order, so the helper's parameter order
+  decides which slot comes first (`helper(msg, handle)`). A parameter spilled only after the helper's null test is a
+  `void *handle` copied into the typed local after it (`if (handle == 0) return 1; c = handle;`). A `= 0` the
+  original stores from a fresh callee-saved register, where ours uses a call result proven zero, comes from that
+  local initialised to 0 (`struct T *c = 0;`) (sRemoteCtrl_ResponseCallback).
+- **Own zero for one store**: the original clears many zero-initialised locals from one `mov #0,r1` and then stores
+  a field from a fresh `mov #0,r2`, where ours uses the init register for both. A hard-register local gives the
+  store its own zero: `register unsigned int z __asm__("r2") = 0; p->f = z;`. It also fixed the pool layout
+  (RcssMsgReceive_CallList, in out/wip).
 
 - **Loop entry tested with `tst` on the bound**: a strength-reduced `for (i = 0; i < n; i++)` whose entry test is
   `tst rN,rN` on `n` (the accumulator's `mov #0` in the delay slot), where ours compares `n` with `cmp/hs` against the
@@ -353,6 +386,15 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   call's result in a temporary first: `f = Psc_GetResp(d, 0); Psc_SendMsg(d, f, 1, 14, s);`. Written as an argument,
   the stack adjust is emitted before the inner call. The calls also need to fall through to the function's end (if/
   else arms, not `return`s): a pending pop that only one copy drops stops the crossjump (Psc_AbortReq).
+- **Zero stack arguments from the last call's `r0`**: a run of calls whose zero stack arguments switch from the
+  status register (`mov.l r10,@r15`) to `r0` (`mov.l r0,@r15`, the previous call's result, known 0 after its `tst`)
+  part way through is a chain of separate `else if (f(...) != 0) { error(m); err = 1; }` arms with the same message,
+  crossjumped into one error block, not one `if (a || b || ...)` test: the `||` form keeps `err` as the zero
+  throughout (sPhone_CheckDefValues in Phone_Init).
+- **A store the original keeps out of a crossjump**: two switch arms ending in the same store (`mov.w K,r0; bra;
+  mov.l r1,@(r0,r8)`) where ours sends one to the other's store: in the original something followed the store in that
+  arm, e.g. the `name = ...; compose = ...;` assignments written after the store and scheduled above it
+  (sPhone_Callback case 0x1e).
 - **Status from a call result**: `tst r0,r0; bt.s; mov r0,rN` then `mov.w K,rN`, with no `mov #0` for the status
   anywhere earlier, is `ret = f(); if (ret != 0) ret = K;` with `ret` first assigned there (Psc_Create).
 - **Stack argument stored right after a field load**: the outgoing-argument store issued directly after the `r4` load
