@@ -148,13 +148,12 @@ noted. Halfword and line counts are the size of the difference.
   `int i`, `numStorages > i`, and `k = i = 0`, `found = i = 0`, `queried = i = 0`, `numPhonebooks = i = 0`
   tried (15 to 31 opcodes).
 - sPhonebook_DownloadViaFBUSMultiple (080551dc, C in out/wip/pss-low16, sPhonebook_DownloadViaFBUS inlined with
-  `const` parameters on both, its init `ret = 5; memset(&st, ...)` and `pbData = 0` just before `l2c = 0`): 730 of
-  732 halfwords, register-insensitive 38 opcodes. The inner `ret` and `pbData` swap r10/r12, which leaves an
-  extra `mov r12,r10` after the inline. The state switch's default is folded into the dispatch (`bt.s; mov #0,r8`)
-  where the original branches into case 2's `ret = 2; state = 0` tail, and that tail jumps to case 12's
-  `state = 0` instead of keeping its own. Writing it `state = 0; ret = 2;` gives 732 halfwords but the same
-  default. Moving `default:` and `case 12:` (first, after case 2, after case 17, as a label inside case 17), a
-  ternary `pbData`, a `switch (ret)` in the outer, declaration orders and empty `asm` uses of `ret` tried.
+  `const` parameters on both, its init `ret = 5; memset(&st, ...)` and `pbData = 0` just before `l2c = 0`, no
+  `case 12:` so state 12 takes `default`): 91 of 732 halfwords, all of them the inner `ret` and `pbData` swapping
+  r10/r12, plus the extra `mov r12,r10` after the inline that swap leaves. In `-dl` `pbData` is used 14 times over
+  840 insns and the inner `ret` 13 over 880, so global alloc gives `pbData` r10 first. Moving any init line,
+  a ternary or `+ type` `pbData`, `unsigned` `ret`, a `switch (ret)` in the outer, declaration orders and empty
+  `asm` uses of `ret` tried.
 - sDeviceData_DownloadViaFBUSMultiple (0807f204-0807f818, C in out/wip/pss-r1, sDeviceData_DownloadViaFBUS
   inlined; the Device Data twin of the entry above, with break-download checks, the FBUS/FBUS_L2C support tables at
   0x4fc/0x530 and DeviceData_InsertExtendedData): 144 of 778 halfwords, register-insensitive 4 lines. The
