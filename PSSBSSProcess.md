@@ -147,15 +147,14 @@ noted. Halfword and line counts are the size of the difference.
   another zero register. `i = 0; for (; ...)`, `while` with `i++` at the end, `i` declared in an inner block,
   `int i`, `numStorages > i`, and `k = i = 0`, `found = i = 0`, `queried = i = 0`, `numPhonebooks = i = 0`
   tried (15 to 31 opcodes).
-- sPhonebook_DownloadViaFBUSMultiple (080551dc, C in out/wip/pss-r1b, sPhonebook_DownloadViaFBUS inlined with
-  `const` parameters on both, its init `ret = 5; memset(&st, ...)` and `pbData = 0` just before `l2c = 0`, no
-  `case 12:` so state 12 takes `default`): 2 of 732 halfwords. The allocation (ret r10, service r11, pbData r12,
-  type r13) needs asm uses in the draft: `__asm__ volatile ("" : : "r" (ret), "r" (ret));` after ClearMsgQueue
-  lifts the inner `ret` over `pbData`, and `__asm__ ("" : "+r" (service) : "r" (service) x4);` placed after the
-  type-1 reply's `pb->flags &= ~1;` lifts `service` over `pbData` (anywhere else it reschedules nearby code). Left:
-  in that reply block the original issues `mov #1,r10` (`ret = 1`) before the flags load, ours after it. All
-  orders of the four statements, an `int`/union `flags`, an asm use of `ret` there and a scripted occupy/constant
-  search over the case tried.
+- DeviceData_Init (0807a6b4, 0x1160 bytes, sDeviceData_GetConfigParams inlined; unfinished draft in
+  out/wip/pss-r1c/DeviceData_Init.c: struct, externs and the inline up to PreferredServiceOrder written, not yet
+  compiled). Shape of the rest, from the asm: it is Phonebook_Init's pattern with `calloc(1, 0x748)` instead of
+  malloc+memset, `strcpy(m->region, "EUROPE")`, `m->f80 = m->f84 = 0`, an int `val` at frame 96 for most
+  Config_GetInt reads, the flow thresholds `m->inQueueSize * val / 100` (unsigned, DImode spills at 184..196),
+  Cfg{AT,IRMC,PBFTP,FBUS,SYNCML,AccAT} count blocks with block-local `n`/`v[]` (CfgSYNCML is a `switch` whose
+  `case 9:` sets 3/30), then the GetBuf/GCFMsgMgr/SharedMem x4 (sizes 4,4,4,8)/SysCallMgr/EventMgr/MsgQueue/
+  StrArray x2/RegisterCallbacks/RegisterOpenedCB x2 else-if chain; pp, owner, ret, m spilled at 168..180.
 - PB_GcfMsgMgr_Call_DownloadCB (0805823c, C in out/wip/pss-low15, sPhonebook_GetCachedStorages inlined): the
   k < 6 / k == 6 download is a `switch (k)` with `case 0 ... 5:`, the type loop walks `char *p` with `*p++`, and the
   SIM handle is loaded before the phone test. Left: the SIM branch. The original computes the flag twice from one
@@ -341,6 +340,16 @@ noted. Halfword and line counts are the size of the difference.
   `__asm__ volatile ("")` at the head of the numberType block fixes both slots but makes sched2 issue that block's
   r5/r6 loads before `mov.l @(24,r9),r4`. Ruled out: `goto end`, `ok = 0` first, an `s != 0` guard, an inverted test,
   `s != 0` on the type and numType Info calls, asm with inputs or a memory clobber there, and asm in the error block.
+  2 halfwords (out/wip/pss-r3d): `{ struct RcssNode *root = msg->root; __asm__ volatile (""); if (GetNextFV4Name(root,
+  ...) }` keeps the `@(24,r9),r4` load first; left is `add #16`'s `mov r14,r6` issued after the `r5` literal load
+  instead of before. `"r"(root)`/`"+r"` inputs, a memory clobber, asm before the load and `&& s != 0` on the call
+  (660 off) and the crossjump/ifcvt/thread/reorder/aliasing/sched2 flags don't fix it.
+- WBXML decoder (080da84c, the input feed after wbxml_InExt in wbxml_out.c's object, no gap: append it there; draft
+  out/wip/pss-r3d/wbxml_InFeed.c, 673 of 776 halfwords, control flow first pass only): the loop over
+  `wbxml_g.sub->type` (7, 8, 9 tested first, then a 1..6 `braf` table). The original's loop base is `0x83d4550 + 0x87c`
+  built in registers, which `wbxml_g` declared as a member at 0x87c of an object at `d_083d4550` (smlc) reproduces;
+  other paths load the 0x83d4dcc literal. The frame pointer (`mov r15,r14`) comes out of GCC unasked. Tags table rows
+  are `{page, tag, pad[2], const char *name}`.
 - RcssMsgReceive_SmsReadStorages (081098f8, C in out/wip/pss-rcss): 22 of 304 halfwords off, only the third
   GetNextFV4Name block: the original loads the call address into r0 for total_list (cse did not carry r11 past the
   second error block, and its `if (s != 0)` check survives) and the early exit is `bf; bra; mov #0,r0` instead of a
@@ -392,7 +401,15 @@ noted. Halfword and line counts are the size of the difference.
   stack parameters into slots of their own (frame 228), so their pseudos lost the REG_EQUIV to the incoming slot.
   A struct parameter, a local struct copy, volatile parameters or copies, and address-taken parameters don't give
   that.
-- PhoneCtrl_Init (0813f644, ~3.1 KB): not started.
+- PhoneCtrl_Init (0813f644, C in out/wip/pss-r4e, first draft, 1594 vs 1554 halfwords): sPCtrl_CheckDefValues with
+  sPCtrl_GetPhoneProperties and sPCtrl_GetModemProperties inlined, `err = 1;` before every error call, `void
+  *const cfg` and `struct PhoneCtrl *const c` on all three helpers (gives the frame of 76). The prologue, the field
+  init and the CheckDefValues entry match. Open: in the original the helpers' first `else if` chain (c, cfg, inst,
+  name, InitInstData) is threaded to the return and crossjumped with the last error call (version too long), while
+  the Name arms stay before an unfolded `if (err == 0)`; ours sends the chain to the Name/InitInstData error call
+  (with `else { inst->type = 0; ... }`) or threads all but the fall-through InitInstData arm (`if (err == 0) {
+  inst->type = 0; ...}` after the chain). `max-cse-path-length` 2-30 does not change it. Init store order
+  (types, 5000, f58, f50, f54, info, owner, stop) not checked yet; the zero for them comes from reloaded `ret`.
 - sPhone_ProcessNADPower (0813c9e4, 170 halfwords, C in out/wip/pss-r4, GetNADIODump inlined with split
   AddGCFAddr else-if arms): registers and the IODump part match; `union { int v; }` for the event value orders its
   store. Left: the OFF branch's `r != 0 && r != 3` error is inline in ours where the original jumps out (`bf` to the
@@ -451,6 +468,12 @@ noted. Halfword and line counts are the size of the difference.
 - sNetAccess_WriteCallback (08150bb0, 1248 bytes, C in out/wip): partial; frame-init zeros and `ret = 1` tails split
   between r0 and r1 where the original uses r0 throughout, which also stops its crossjumping.
 - Not started: 0814f688 (4956 bytes), sNetAccess_ProcessThread (08151344, 1768 bytes), 08151cb4 (~10 KB).
+- SimService_Init (08154834, 1KB): decoded, no C yet. MediaRm_Init's shape (`ret` r11, `calloc(1, 0x704)`, field
+  inits, `SimService_DeInit(&s)` on a local `s` at frame+12, `*pp = s` at the end) with sSimService_CheckDefValues
+  (fail r10; `cfg == 0` kept as a spilled `movt` flag reused by the helper, else-if chain StringListSize/Name/calloc
+  `buf88`/strcpy) and sSimService_RegCallbacks (fail at frame+32, Phonebook_RegisterCallbacks' loop over the
+  16-byte table at 083b1934 with `name + "_" + msg` built by calloc/strcpy/strcat, then RespMsgListenerSrc
+  08156f60 and EvntMsgListener 08156d80) inlined; then ThreadCreate of the timer and process threads.
 - GPhoneSrv_SyncLines (0815bbd8, ~1512 bytes): not started.
 - SmsPdu_EncodeDeliver (08159848) and SmsPdu_InitString (08159bcc, first draft), C in out/wip: the original keeps
   copies of the PDU index (`mov r3,r2`) before storing `idx[4]`/`addrIdx` and adds `(len + 1) >> 1` to the saved
@@ -968,9 +991,19 @@ noted. Halfword and line counts are the size of the difference.
   r11. Left: the `bt` after `ObjectExists(..) == 103` jumps to the `db == 0` block's `bra` with an empty slot in the
   original; dbr fills ours with the next block's `mov r8,r6`. Not branch prediction (the block is at 48.8% nested,
   29% with the goto, `__builtin_expect` fills it too); nested `!= 103`, `goto` forms and the cse/ifcvt flags tried.
+  The `bt` target is the near label sh.c's `split_branches` puts in front of the `db == 0` block's `bra end` (with a
+  zero-length `block_branch_redirect`, not slot-eligible), so the slot stays empty only if dbr rejects the
+  fall-through's `mov r8,r6`: r6 live at that target per `mark_target_live_regs`, or the fall-through not owned (a
+  label there). The base plugin's Start (080acafc) shows it more often: each `bf` to its near `bra` leaves a
+  fall-through `mov #0,r6` out of the slot. An asm use of r6 at `end` changes nothing, `__asm__ volatile ("")`
+  before the BEGIN Exec reorders the fall-through (2 halfwords), and none of 25 `-fno-*` file flags helps.
   MergePlugin_Start (080a7cb8, C in out/wip/pss-r2d-MergePlugin_Start.c) takes the same helper shape (161 to 90
   halfwords, two bytes short): its `if (ret != 0) goto end;` before the delete-trigger block is `bt` over `bra end;
-  nop` in the original where dbr steals the target's `mov #1,r6` into ours, then only literal offsets differ. The
+  nop` in the original where dbr steals the target's `mov #1,r6` into ours, then only literal offsets differ. That
+  `bt` over `bra` is `gen_far_branch` output with a zero-length `stuff_delay_slot` after the `bt`: dbr leaves the
+  slot empty by filling it with that insn from the fall-through, which it tries first only when the jump is not
+  predicted taken (REG_BR_PROB below 5000; ours is exactly 5000, so it fills from the target first). The original
+  also schedules the target's call-address load before `mov #1,r6`. The
   base plugin's Start (080acafc) opens the same way; not started.
 - DataAccess_GetPhonebookInfo (080bd3e8, C in out/wip/pss-mid11, 86 halfwords): the table match with the struct
   argument. The original spills `args.model` (frame 116) and the `i * 11` giv and keeps `v`/`found` in r12/r4; ours
