@@ -1181,10 +1181,12 @@
 080b7978 src/PSSBSSProcess/DataAccess_Call_IdentifyModelCB.c
 080b7ab4 src/PSSBSSProcess/DataAccess_Call_SelectModelCB.c
 080b7bf8 src/PSSBSSProcess/DataAccess_Call_GetPhoneBooksCB.c
+080b7d54 src/PSSBSSProcess/DataAccess_Call_ReadPhoneBookCB.c
 080b83b0 src/PSSBSSProcess/DataAccess_Call_GetPhonebookInfoCB.c
 080b84cc src/PSSBSSProcess/DataAccess_Call_GetSystemStatusCB.c
 080b85a4 src/PSSBSSProcess/DataAccess_DataSync_EventCB.c
 080b874c src/PSSBSSProcess/DataAccess_Call_SynchronizeCB.c
+080b8b30 src/PSSBSSProcess/DataAccess_Call_FlowControlCB.c
 080b8ed4 src/PSSBSSProcess/DataAccess_SCResponse_BssServiceReadCB.c
 080b9000 src/PSSBSSProcess/DataAccess_SCResponse_BssIrmcReadCB.c
 080b92c0 src/PSSBSSProcess/DataAccess_SCResponse_BssOppReadCB.c
@@ -1390,6 +1392,7 @@
 08100640 src/PSSBSSProcess/RcssSwDl_CbProgress.c
 08100684 src/PSSBSSProcess/RcssSwdl_GetFile.c
 08100720 src/PSSBSSProcess/RcssSwDl_ReqFileData.c
+0810084c src/PSSBSSProcess/sRcssSwDl_Run.c
 08100cd8 src/PSSBSSProcess/RcssSwDl_CbReadFile.c
 08100df0 src/PSSBSSProcess/RcssSwdl_ReadFile.c
 08100f14 src/PSSBSSProcess/RcssSwDl_QueueRead.c
@@ -1435,6 +1438,7 @@
 08104610 src/PSSBSSProcess/RcCtrl_RcSwdl_DeviceDisconnect.c
 0810471c src/PSSBSSProcess/RcCtrl_RcSwdl_Connection.c
 081048d8 src/PSSBSSProcess/RcCtrl_SwdlInit.c
+08104990 src/PSSBSSProcess/RcCtrl_SwDlFsm.c
 08104de4 src/PSSBSSProcess/sRcCtrl_SwDlTimerCallback.c
 08104e80 src/PSSBSSProcess/Lock_Init.c
 08104f7c src/PSSBSSProcess/Base64_EncodeChar.c
@@ -1446,6 +1450,8 @@
 081055bc src/PSSBSSProcess/Utf8_QuotedPrintableToUtf8.c
 081059f0 src/PSSBSSProcess/iso8859_1_quotedPrintable_To_utf8.c
 08105b7c src/PSSBSSProcess/shift_jis_quotedPrintable_To_utf8.c
+08105cdc src/PSSBSSProcess/ShiftJIS_ToUtf8.c
+081061e8 src/PSSBSSProcess/Utf8_ToShiftJIS.c
 08106648 src/PSSBSSProcess/shiftJIS_To_utf8.c
 081066cc src/PSSBSSProcess/utf8_To_shiftJIS.c
 08106834 src/PSSBSSProcess/Utf16_ToUtf8.c
