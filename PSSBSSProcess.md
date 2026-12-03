@@ -391,7 +391,15 @@ noted. Halfword and line counts are the size of the difference.
   stack parameters into slots of their own (frame 228), so their pseudos lost the REG_EQUIV to the incoming slot.
   A struct parameter, a local struct copy, volatile parameters or copies, and address-taken parameters don't give
   that.
-- PhoneCtrl_Init (0813f644, ~3.1 KB): not started.
+- PhoneCtrl_Init (0813f644, C in out/wip/pss-r4e, first draft, 1594 vs 1554 halfwords): sPCtrl_CheckDefValues with
+  sPCtrl_GetPhoneProperties and sPCtrl_GetModemProperties inlined, `err = 1;` before every error call, `void
+  *const cfg` and `struct PhoneCtrl *const c` on all three helpers (gives the frame of 76). The prologue, the field
+  init and the CheckDefValues entry match. Open: in the original the helpers' first `else if` chain (c, cfg, inst,
+  name, InitInstData) is threaded to the return and crossjumped with the last error call (version too long), while
+  the Name arms stay before an unfolded `if (err == 0)`; ours sends the chain to the Name/InitInstData error call
+  (with `else { inst->type = 0; ... }`) or threads all but the fall-through InitInstData arm (`if (err == 0) {
+  inst->type = 0; ...}` after the chain). `max-cse-path-length` 2-30 does not change it. Init store order
+  (types, 5000, f58, f50, f54, info, owner, stop) not checked yet; the zero for them comes from reloaded `ret`.
 - sPhone_ProcessNADPower (0813c9e4, 170 halfwords, C in out/wip/pss-r4, GetNADIODump inlined with split
   AddGCFAddr else-if arms): registers and the IODump part match; `union { int v; }` for the event value orders its
   store. Left: the OFF branch's `r != 0 && r != 3` error is inline in ours where the original jumps out (`bf` to the
