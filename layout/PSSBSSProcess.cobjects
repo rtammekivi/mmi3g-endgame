@@ -556,6 +556,7 @@
 0807e090 src/PSSBSSProcess/DeviceData_GetFlowControl.c
 0807e0d0 src/PSSBSSProcess/sDeviceData_SetDeviceName.c
 0807e8b4 src/PSSBSSProcess/DD_GcfMsgMgr_Event_CallListCB.c
+0807eb84 src/PSSBSSProcess/DD_GcfMsgMgr_Call_OpenCB.c
 0807f160 src/PSSBSSProcess/sDeviceData_FlowControl.c
 0807f818 src/PSSBSSProcess/sDeviceData_CalculataContactsAvailable.c
 0807f910 src/PSSBSSProcess/DeviceData_EvtObjectAccessOpenedCB.c
