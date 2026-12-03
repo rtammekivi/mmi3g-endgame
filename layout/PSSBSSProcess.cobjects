@@ -750,6 +750,7 @@
 08090824 src/PSSBSSProcess/dsdk_Event.c
 080908ac src/PSSBSSProcess/dsdk_Thread.c
 080909e4 src/PSSBSSProcess/SMS_DeInit.c
+08090b30 src/PSSBSSProcess/SMS_Init.c
 08090f1c src/PSSBSSProcess/sSMS_PhoneEnums.c
 08090f94 src/PSSBSSProcess/sSMS_BoolToStr.c
 08090fd0 src/PSSBSSProcess/sSMS_DevPropInit.c
