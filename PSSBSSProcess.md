@@ -353,7 +353,22 @@ noted. Halfword and line counts are the size of the difference.
 - RcCtrl_GcfMsgMgr_Event_ServiceConnectCB (0811c974): not started, 0x69c bytes, a 17-state jump table after the
   closing@8 check.
 - 081294f4 (~2680 bytes): not started.
-- 0812b470 (4528 bytes), 0812c620 (~13 KB), 0812f964 (2644 bytes): not started.
+- 0812b470 (4528 bytes), 0812c620 (~13 KB, sPhone_ProcessResponse): not started.
+- sPhone_Callback (0812f964, 2644 bytes, C in out/wip/pss-r4c, sPhone_ProcessEvent and sPhone_ProcessInfoEvent
+  inlined): everything matches but three spots once one store is forced. Both helpers take `void *handle` and the
+  callback passes `handle` to ProcessInfoEvent/ProcessResponse but its copy `p = handle` (set after `if (handle ==
+  0) return;`, the spill at 84) to ProcessEvent; ProcessEvent's inits are statements `err = 0; compose = 0; name2 =
+  0; compose2 = 0; name = 0; p = handle;`; `flags` is a bitfield struct (`handsfree : 1` at bit 20, which keeps the
+  `cmp/eq #1`); the call-list tests are `else if` chains repeating the condition (jump threading, not cse, drops
+  the second test). Left: (1) case 0x1e's `p->pbState = msg->pbState` store is crossjumped with case 0x20's where the
+  original keeps its own (`bra; mov.l r1,@(r0,r8)`), which shifts everything after by 2 halfwords; `register int st
+  __asm__("r2")` for the value stops it (10 halfwords left, the r2 draft) so at flow2 the original's store differed
+  from 0x20's (`(plus r0 r8)` against `(plus r8 r0)` would do: rtx_renumbered_equal_p does not treat PLUS as
+  commutative), statement orders in 0x1e, a `pb` sub-struct and moving the empty `case 0x18: case 0x19:` labels
+  don't; (2) the call-count loop loads `n7` before `n`'s `add #1` (sched tie); (3) the dial command's stores: the
+  original stores type, id, arg, pos, flags in that order with the 0 in r2 and 1 in r3; `cmd.id = 0; cmd.type = 24;
+  p->dial.pos = 0; cmd.flags = 1; cmd.arg = 0;` with `arg` in a `{ char *; int; }` union gets the registers but
+  swaps id/type and arg/pos (all 120 orders swept, with and without the union).
 - From an interrupted wave, C drafts in out/wip with no notes yet: sPhone_GetWriteError.
 - sPhone_ReadPhonebookEntryCallback (081339e8, C in out/wip/pss-r4): the Edit callback's shape with a read arm in
   the cmd union (`type = 41`, book/first/last/entries/count). Frame and entry stores match with `respId` and the five
@@ -383,7 +398,13 @@ noted. Halfword and line counts are the size of the difference.
   (pVersion));` at the top the r10/r11 order. Left: `&l.req` is `mov #40,r4; add r14,r4` (reload of a REG_EQUIV
   pseudo that cse shares with the `l.result`/`l.ret` stores at the top) where the original has `mov r14,r4; add
   #40,r4`, and the `pVersion`/`pData` stores swap with it. Separate `req` and `{result, ret}` objects break the frame
-  (102); `&l`, pointer stores and the cse flags don't change it.
+  (102); `&l`, pointer stores and the cse flags don't change it. The `&l.req` form is cse sharing `frame + 40` because
+  `req` is BLKmode in memory; an 8-byte `req` alone is an ADDRESSOF candidate and gets the direct `mov r14,r4; add
+  #40,r4` (purge_addressof runs after cse), so the original probably has `req` separate with the 5th argument and
+  `ret` as spilled pseudos (slots 48/52 in pseudo order). That needs a copy of the stack argument without its
+  REG_EQUIV: a typed local copy (`int *pHfpResult = pResult;`), a wrapper around a `static inline` body (also with a
+  `void *const` parameter) and the `max-cse-path-length`/`-fno-cse-*` flags don't keep it (cse merges the copy;
+  path length 3 keeps it but breaks the rest). `{ result; ret; char end[]; }` after `req` puts `req` at 48.
 - sNetAccess_GetStatCallback (0814e734, C in out/wip/pss-r4): `if (n->powerState) str = ToString(&n->status); else
   switch (n->status)` with cases 0-7 (1 and 7 ToString, the others the `NAD_STATUS_UNDEFINED` literal) gives the
   8-entry byte table, but flow2's crossjumping merges the three ToString blocks the original keeps (and ce3 hoists the
