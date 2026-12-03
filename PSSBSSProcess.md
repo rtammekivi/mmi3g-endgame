@@ -701,12 +701,6 @@ noted. Halfword and line counts are the size of the difference.
   the copies (the first branches into the second after its stack stores), ours keeps two.
 - Hfp15_InitSeqDone (0818b5c4, C in out/wip): the `type == 1` call's `add #-8,r15` placement, same as
   SieHfp_InitSeqDone and SieHfp_UrcCpin.
-- MotHfp15_UrcClcc (081949c8, C in out/wip/pss-high-r6): 10 halfwords, r8/r9 swapped for the cse'd `&type`
-  (frame + 0x15c) and `&id` (+0x148) after the switch. Global priority `floor_log2(refs) * refs / live_length`:
-  `&type` 6 refs over 54 insns (0.222) narrowly beats `&id` 7 over 64 (0.219) and takes r8; one more insn in the
-  `&type` range or one fewer in the `&id` range would flip it. `&dir` is a cse'd address spilled to +0x178 (no
-  pointer variable), `name` is cleared through `char *pn`. Operand orders of the `type == 0x80 || pnumber == 0`
-  test, `?:` for AttrA, `none` variants, `int type`, asm uses of `id` and an r8 occupy block don't flip it.
 - MotHfp15_Poll (08193400, 1.5 KB): not attempted.
 - Hfp10Clcc_Poll (08196ac0, C in out/wip/pss-high-r6): 8 halfwords: the `ret`/`flag` frame stores (and `mov #100`)
   come after the `h->pollCpas = 1` store in the original, before it in ours, in three branches. The `.sched2` dump

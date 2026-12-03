@@ -145,6 +145,10 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   constant (cse'd function addresses, `int x = 0;` locals, even when set again later). The `.greg` dump lists the
   order after `regs to allocate:`, the `.lreg` dump each pseudo's refs and length; computing the ranks shows which
   source change can swap two callee-saved registers before sweeping (fbus_handleBtRx).
+- **Priority tie between two address pseudos**: when two cse'd frame addresses (`&type` 6 refs over 54 insns,
+  `&id` 7 over 64) take each other's callee-saved register and the ranks differ in the third digit, an empty
+  `__asm__ volatile ("");` inside only the winner's range (after its first set, before the other's) adds one insn
+  to its live length and flips the order without emitting code (MotHfp15_UrcClcc, Hfp10Clcc_UrcClcc).
 - **Allocated buffer spilled, parameter kept**: a `calloc` result the original spills while a less-used parameter
   keeps a callee-saved register is a pointer initialised to 0 (`T *list = 0;` declared in the block that allocates
   it): the constant first set doubles its live length and drops its priority, and flow2 deletes the dead zero store

@@ -3637,6 +3637,7 @@
 08194974 src/PSSBSSProcess/MotHfp15_UrcChld.c
 08194990 src/PSSBSSProcess/MotHfp15_UrcCiev.c
 081949ac src/PSSBSSProcess/MotHfp15_UrcCind.c
+081949c8 src/PSSBSSProcess/MotHfp15_UrcClcc.c
 08194d80 src/PSSBSSProcess/MotHfp15_UrcClip.c
 08194e10 src/PSSBSSProcess/MotHfp15_UrcCnum.c
 08194eac src/PSSBSSProcess/MotHfp15_UpcaseFirst.c
@@ -3700,6 +3701,7 @@
 08197db4 src/PSSBSSProcess/Hfp10Clcc_UrcChld.c
 08197dd0 src/PSSBSSProcess/Hfp10Clcc_UrcCiev.c
 08197dec src/PSSBSSProcess/Hfp10Clcc_UrcCind.c
+08197e08 src/PSSBSSProcess/Hfp10Clcc_UrcClcc.c
 081981c0 src/PSSBSSProcess/Hfp10Clcc_UrcClip.c
 08198250 src/PSSBSSProcess/Hfp10Clcc_UrcCops.c
 0819829c src/PSSBSSProcess/Hfp10Clcc_UrcCpas.c
