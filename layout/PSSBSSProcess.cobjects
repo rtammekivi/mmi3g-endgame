@@ -4628,6 +4628,7 @@
 081d6360 src/PSSBSSProcess/bt_stepFinish.c
 081d63cc src/PSSBSSProcess/bt_stepConnect.c
 081d6538 src/PSSBSSProcess/bt_stepPair.c
+081d6660 src/PSSBSSProcess/bt_stepDiscovery.c
 081d6bfc src/PSSBSSProcess/bt_stepLocalName.c
 081d6c58 src/PSSBSSProcess/bt_stepSetMode.c
 081d6cc8 src/PSSBSSProcess/bt_stepReset.c
