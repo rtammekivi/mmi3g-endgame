@@ -1120,3 +1120,14 @@ noted. Halfword and line counts are the size of the difference.
   `q4`..`q6` in r11/r10/r9). `register int ret __asm__("r13")` gets the frame size but loses the original's zero
   stores from r13 and spills `&nrow` instead of `&err`. `n != n / 7 * 7` is the original's `cmp/eq` order. A use asm
   on `ret` in the loop and separate `else if` chains for the entry checks don't change the allocation.
+- dproto_ParseNode (080af39c, C in out/wip/pss-r2c/dproto_ParseNode.c, 944 against 942 halfwords, ~209
+  register-insensitive opcode lines): the vCard line parser called by dproto_Parse, with four inlined scanners (group,
+  name, value, quoted-printable value) of the shape `(data, len, &out, &outLen, rest, restLen)`. These match the
+  original's flow: one `out == 0 || outLen == 0 || rest == 0 || restLen == 0` test, the in-loop fold exit as `return
+  lines != 1 ? -1 : X` and the after-loop one as `lines == 1 ? X : -1` (so crossjumping merges them), a 5-case
+  `switch` with one `return ret;` per case for the group result (jump table, not bit tests), and a nested `if (ret ==
+  -1) if (beginEnd == 2 && ...)` at the end. Left: in the group scanner the original copies `rest` to r13, keeps
+  `lines` in r5 and builds `len - i - 1` in r10 in place (`add #-1,r10`); ours copies len to r5, puts `lines` in r13
+  and spills the `rest` copy (frame 84 instead of 80, every later slot 4 off). In the LF cases the original loads `cr`
+  after the `(*outLen)++` store, ours before it. `break` instead of the in-loop return, `i < len`, `const`
+  parameters and separate locals for the second half (frame 76) tried.
