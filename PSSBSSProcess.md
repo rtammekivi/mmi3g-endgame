@@ -335,6 +335,13 @@ noted. Halfword and line counts are the size of the difference.
   early `ok == 0` exit. Permutations of the five read/assign statements, declaration orders, a memory-clobber asm
   and the diagnostic reference asm (s, msg, ok, flag, old, power, `&s->grc->data` and its fields) at every statement,
   singly and in pairs, don't change it.
+- RcssMsgReceive_CallList (08108b54, 4 halfwords, C in out/wip/pss-r3c with its gremotectrl.h diff, needs
+  `-fno-cse-follow-jumps` and an r2-pinned zero for `fd40 = 0`): the numberL error block. The original leaves both
+  the `bt` past it and its `bra` to the shared SendError tail unfilled (`bt; mov.l @r10,r4; mov.l msg,r5; bra; nop`).
+  A plain C gets `bt.s` with the target's `mov r14,r6` and `mov.l @r10,r4` in the `bra` slot (5 diffs). An
+  `__asm__ volatile ("")` at the head of the numberType block fixes both slots but makes sched2 issue that block's
+  r5/r6 loads before `mov.l @(24,r9),r4`. Ruled out: `goto end`, `ok = 0` first, an `s != 0` guard, an inverted test,
+  `s != 0` on the type and numType Info calls, asm with inputs or a memory clobber there, and asm in the error block.
 - RcssMsgReceive_SmsReadStorages (081098f8, C in out/wip/pss-rcss): 22 of 304 halfwords off, only the third
   GetNextFV4Name block: the original loads the call address into r0 for total_list (cse did not carry r11 past the
   second error block, and its `if (s != 0)` check survives) and the early exit is `bf; bra; mov #0,r0` instead of a
@@ -1167,6 +1174,13 @@ noted. Halfword and line counts are the size of the difference.
   width copy r6, 0x66666667 kept in r7 and the digit table in r11 across the digit loop; ours `val` r6 and both
   constants reloaded). Helper parameter orders, declaration and init orders of width/left/pad, `pad` types, a local
   for the `va_arg` value, `n++` placement and `-fno-*` flag sweeps tried.
+- VCardDyn_Init (0809aefc, C in out/wip/pss-r2b, sVCardDyn_GetConfigParams inlined, 2 of 1096 halfwords): two
+  stores swapped. The original zeroes `len` (`@r9`, frame+68) before `value` (`@r11`, frame+64) but computes `&value`
+  before `&len`; `value = 0; len = 0;` gets the address order and swaps the stores, `len = 0; value = 0;` swaps both
+  (4 halfwords). All 36 orders of the `value`/`len`/`val` declarations and zero stores, `const` inline parameters and
+  `err = 0` after the stores tried. The PropertyFilter part needs `switch (r)` with `case 9`, `default`, `case 0` in
+  that order, the `strcmp(str_empty, m->dataAccess) != 0` test with the `memset(filter, 1, ...)` in its `else`, and
+  `(err != 1) & (count > i)` as the loop test.
 - sml_HandleEvent (080b32b4, C in out/wip/pss-r3b, 2 of 624 halfwords): the SyncML event switch (dsdk_Event calls it as
   `sml_IsIdle`). It matches up to case 10's `s->dbs` loads, which use r8 (the parameter `self`, which also gives the
   `tgt` loop base and the `sml_Process` argument) where the original uses r9 (the local copy `s`). Writing `s->dbs`

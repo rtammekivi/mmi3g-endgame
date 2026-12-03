@@ -1100,6 +1100,7 @@
 080b3078 src/PSSBSSProcess/sml_Abort.c
 080b3140 src/PSSBSSProcess/sml_Free.c
 080b31e4 src/PSSBSSProcess/sml_Process.c
+080b32b4 src/PSSBSSProcess/sml_HandleEvent.c
 080b39ec src/PSSBSSProcess/smlt_GetUserData.c
 080b3a04 src/PSSBSSProcess/sml_NextTransport.c
 080b3ab4 src/PSSBSSProcess/smlt_Dispatch.c
@@ -1180,6 +1181,7 @@
 080b6f88 src/PSSBSSProcess/sDCtrl_SMSOpen_respDataDecompFunc.c
 080b6fdc src/PSSBSSProcess/DCtrl_SMSClose_Call.c
 080b70ec src/PSSBSSProcess/sDCtrl_SMSClose_respDataDecompFunc.c
+080b7140 src/PSSBSSProcess/DataAccess_Call_CloseCB.c
 080b7680 src/PSSBSSProcess/DataAccess_Call_ConnectCB.c
 080b77f4 src/PSSBSSProcess/DataAccess_Call_DisconnectCB.c
 080b7978 src/PSSBSSProcess/DataAccess_Call_IdentifyModelCB.c
@@ -1383,6 +1385,7 @@
 080fef88 src/PSSBSSProcess/sRemoteCtrl_ReadMsgs.c
 080ff074 src/PSSBSSProcess/sRemoteCtrl_SendWriteCall.c
 080ff3c8 src/PSSBSSProcess/RemoteCtrl_WriteFuncExt.c
+080ff544 src/PSSBSSProcess/sRemoteCtrl_ResponseCallback.c
 080ff9dc src/PSSBSSProcess/sRemoteCtrl_EventCallback.c
 080ffac8 src/PSSBSSProcess/sRemoteCtrl_EvntStartup.c
 080ffc0c src/PSSBSSProcess/sRemoteCtrl_EvntSwdl.c
