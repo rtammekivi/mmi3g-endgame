@@ -497,6 +497,18 @@ static inline int get_expected(int *main_ver, int *lib_ver)
     return ok;
 }
 
+static inline int wait_fd(int fd)
+{
+    fd_set fds;
+    struct timeval tv;
+
+    tv.tv_sec = 2;
+    tv.tv_usec = 0;
+    FD_ZERO(&fds);
+    FD_SET(fd, &fds);
+    return select(fd + 1, NULL, NULL, &fds, &tv);
+}
+
 int supervise(void)
 {
     struct timespec start, now;
@@ -609,16 +621,9 @@ int supervise(void)
                 if (hdd != 2) {
                     int n;
 
-                    do {
-                        fd_set fds;
-                        struct timeval tv;
-
-                        tv.tv_sec = 2;
-                        tv.tv_usec = 0;
-                        FD_ZERO(&fds);
-                        FD_SET(fd, &fds);
-                        n = select(fd + 1, NULL, NULL, &fds, &tv);
-                    } while (errno == EINTR);
+                    do
+                        n = wait_fd(fd);
+                    while (errno == EINTR);
                     switch (n) {
                     case -1:
                         mlog(32, 0, "Select: Error: %s", strerror(errno));
