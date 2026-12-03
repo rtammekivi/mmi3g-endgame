@@ -319,6 +319,20 @@ Before rewriting control flow or shuffling locals, verify every callee and param
 - **A conditional branch whose delay slot holds the target's `mov #-1,r0`** (target entered one insn later) is a
   branch predicted taken: a literal `return -1;` gets PRED_NEGATIVE_RETURN and fills from the fallthrough instead.
   Return a variable: `int ret = -1; if (ok) { ... if (p) return atol(p + 1); } return ret;` (db_version).
+- **Loop counter copied from another zero**: `mov #0,r4; cmp/hs r5,r4; mov r4,r0` (the counter in r0 copied from the
+  status zero, and a skip branch that dbr moves past the epilogue's now redundant `mov r4,r0`) where ours has `mov
+  #0,r0` is `i` initialised from a hard-register status: `register int rc __asm__("r4") = 0; for (i = rc; ...)`. cse
+  folds a copy of a pseudo known to be 0 into the constant but keeps a hard register as the source (SmsPdu_Pack7bit).
+- **Calls with a stack argument sharing one `jsr`**: two calls whose argument setups end in one crossjumped `jsr`
+  (plus its `add #4,r15`), where ours keeps two calls and an `add #-4,r15` ahead of the inner call, take the inner
+  call's result in a temporary first: `f = Psc_GetResp(d, 0); Psc_SendMsg(d, f, 1, 14, s);`. Written as an argument,
+  the stack adjust is emitted before the inner call. The calls also need to fall through to the function's end (if/
+  else arms, not `return`s): a pending pop that only one copy drops stops the crossjump (Psc_AbortReq).
+- **Status from a call result**: `tst r0,r0; bt.s; mov r0,rN` then `mov.w K,rN`, with no `mov #0` for the status
+  anywhere earlier, is `ret = f(); if (ret != 0) ret = K;` with `ret` first assigned there (Psc_Create).
+- **Stack argument stored right after a field load**: the outgoing-argument store issued directly after the `r4` load
+  of `d->srv` (ours) where the original loads `r5` first is the parameter used directly; a local copy `struct T *d =
+  h;` like the sibling Create functions gives the original's order (Psc_Create).
 - **Test or sum repeated in each arm of a helper**: a helper whose caller's `tst`, `cmp/pl` or `add rH; extu.w` is
   duplicated into each arm, next to that arm's own result register (`bra; tst r2,r2` and `jsr; tst r0,r0`), is a `?:`
   macro, not an inline function: fold distributes `(a ? b : c) == 0` and `> 0` into the arms. A test byte the
