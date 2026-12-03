@@ -1065,6 +1065,7 @@
 080af31c src/PSSBSSProcess/dproto_NewList.c
 080af360 src/PSSBSSProcess/dproto_NewItem.c
 080afaf8 src/PSSBSSProcess/dproto_Parse.c
+080afc34 src/PSSBSSProcess/dproto_GetParams.c
 080b0060 src/PSSBSSProcess/dproto_Convert.c
 080b1bb4 src/PSSBSSProcess/smlp_InitOps.c
 080b1bf8 src/PSSBSSProcess/smlp_SetMode.c
