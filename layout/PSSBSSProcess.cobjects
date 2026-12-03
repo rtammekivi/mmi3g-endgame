@@ -2739,6 +2739,7 @@
 0816aa1c src/PSSBSSProcess/AC75_GetScid.c
 0816aaf8 src/PSSBSSProcess/AC75_GetRevision.c
 0816ab14 src/PSSBSSProcess/AC75_SetRadioBand.c
+0816ac18 src/PSSBSSProcess/AC75_SetAudioParam.c
 0816ace4 src/PSSBSSProcess/AC75_ResetAudioParam.c
 0816ad98 src/PSSBSSProcess/AC75_SmsDeleteIndex.c
 0816adb4 src/PSSBSSProcess/AC75_SmsGetStorage.c
@@ -3655,6 +3656,7 @@
 08194974 src/PSSBSSProcess/MotHfp15_UrcChld.c
 08194990 src/PSSBSSProcess/MotHfp15_UrcCiev.c
 081949ac src/PSSBSSProcess/MotHfp15_UrcCind.c
+081949c8 src/PSSBSSProcess/MotHfp15_UrcClcc.c
 08194d80 src/PSSBSSProcess/MotHfp15_UrcClip.c
 08194e10 src/PSSBSSProcess/MotHfp15_UrcCnum.c
 08194eac src/PSSBSSProcess/MotHfp15_UpcaseFirst.c
@@ -3718,6 +3720,7 @@
 08197db4 src/PSSBSSProcess/Hfp10Clcc_UrcChld.c
 08197dd0 src/PSSBSSProcess/Hfp10Clcc_UrcCiev.c
 08197dec src/PSSBSSProcess/Hfp10Clcc_UrcCind.c
+08197e08 src/PSSBSSProcess/Hfp10Clcc_UrcClcc.c
 081981c0 src/PSSBSSProcess/Hfp10Clcc_UrcClip.c
 08198250 src/PSSBSSProcess/Hfp10Clcc_UrcCops.c
 0819829c src/PSSBSSProcess/Hfp10Clcc_UrcCpas.c
@@ -3956,6 +3959,7 @@
 081a3944 src/PSSBSSProcess/GPhonePb_Init.c
 081a39b4 src/PSSBSSProcess/GPhonePb_DeInit.c
 081a39e0 src/PSSBSSProcess/GPhonePb_Done.c
+081a39f8 src/PSSBSSProcess/GPhonePb_UrcCpbr.c
 081a3cdc src/PSSBSSProcess/GPhonePb_Storage.c
 081a3e64 src/PSSBSSProcess/GPhonePb_CpbsResp.c
 081a4010 src/PSSBSSProcess/GPhonePb_CpbsTest.c
@@ -3976,6 +3980,7 @@
 081a5018 src/PSSBSSProcess/GPhonePb_CpbrTestDone.c
 081a50ac src/PSSBSSProcess/GPhonePb_CpbsSetDone.c
 081a511c src/PSSBSSProcess/GPhoneSs.c
+081a51f8 src/PSSBSSProcess/GPhoneSs_Parse.c
 081a5674 src/PSSBSSProcess/GPhoneDtmf_Init.c
 081a5694 src/PSSBSSProcess/GPhoneDtmf_Cancel.c
 081a56c0 src/PSSBSSProcess/GPhoneDtmf_Send.c
