@@ -4977,6 +4977,7 @@
 081e8c18 src/PSSBSSProcess/sppch_find.c
 081e8c68 src/PSSBSSProcess/sppch_linkEvent.c
 081e925c src/PSSBSSProcess/sppch_findL2.c
+081e92ac src/PSSBSSProcess/sppch_rfEvent.c
 081e981c src/PSSBSSProcess/bt_strToAddr.c
 081e98cc src/PSSBSSProcess/bt_addrToStr.c
 081e9920 src/PSSBSSProcess/bt_timerInit.c
