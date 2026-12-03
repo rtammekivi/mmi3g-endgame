@@ -91,6 +91,7 @@ Before rewriting control flow or shuffling locals, verify every callee and param
 - **Fresh zero after a call**: a `mov #0,rN` for a store after a call where ours stores from a register the block already set to 0 means the store comes first in the source: `destroy(*l); *l = 0; e = 0; ok = 0;` (sched2 still moves the later zeroes above the call) (BssGap_CallSendDataCB).
 - **Copy before an add into the join register**: `mov r1,r0; add #3,r0` where ours loads straight into `r0` (or `extu.w` with a cast) is a loaded value regmove did not tie to the sum: `len = o->f29c; __asm__ volatile ("" : : "r" (len)); v = len + 3;` (obex_srvSend).
 - **Flag built with `subc`**: `cmp/ge; subc rX,rX; add #1` is `if (a >= b) more = 0; else more = 1;` (ifcvt's store-flag constants); `x = a < b`, `1 - (a >= b)` and `!` give `movt; xor #1` or `negc`. With `more = 1` set earlier and only `if (a >= b) more = 0;`, ce1 gives `subc; not; and #1` (fbus_handleBtRx, SAP_callback).
+- **Bitwise loop test on an error flag**: a rotated loop whose bottom test is `mov rE,r0; xor #1,r0; cmp/hi; movt; and; tst` is `(err != 1) & (count > i)` (or `!err & ...`); `(err ^ 1) & (count > i)` on an `int err` that is only set to 0 or 1 splits into two branches with a `cmp/pl rE` (VCardDyn_Init's PropertyFilter loop).
 - **Raw flag in a non-short-circuit test**: `tst; negc` on one operand and an `and` with the other operand unnormalised is `x != 0 && flag == 1`, a flag only ever set to 0 or 1; `&& flag` and `& flag` normalise it or branch (fbus_handleBtRx).
 - **Error block placed last**: a failure branch that loads its message in its own block next to the crossjumped error call, where ours hoists the load above the compare (ce3) and puts the shared call elsewhere, is the last `else` of the chain: `else if (n < max) { ... } else error(m, full);` instead of testing `n >= max` first (fbus_handleBtRx).
 - **Out-parameter cleared before the helper's copies**: `*out = 0` stored ahead of an inline helper's parameter copies (`mov r12,r6`) and of its loop counter, with the `m == 0` test after them, is a wrapper `{ *out = 0; return find(m, out); }` whose inner helper starts `int i = 0; ... if (m == 0) return 0;` (OPPCLIENT_callConnectCb, AUDIOPP_Init).
@@ -256,11 +257,28 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   `0x3ff, 0xd800, 0xdc00` (the `and` of one between the parts of the other) are `int` partial sums added into the
   `short` results afterwards: `h = a + b; l = cp & 0x3ff; hi = h + 0xd800; lo = l + 0xdc00;`. One expression per
   result orders the constants by statement (bt_utf8ToUtf16).
+- **Spill-store registers shifted by one**: constant stores into spill slots (`mov #32,rV; mov #64,rB; add
+  r14,rB; mov.l rV,@(8,rB)`) whose value and base registers are one step further along r0, r1, r2, r3 in the
+  original are reload registers: `allocate_reload_reg` picks them round-robin from the last fresh choice in the
+  function, so an earlier reload that needed a new register (not inherited, not an equivalent register) is
+  missing or extra. Two stores in one block also show their source order this way (sNetAccess_UpdateThread).
 - **Pointer reloaded after every narrow store**: a record pointer read from an `int` field (`(T *)ev->link`) that
   the original reloads before each `mov.w`/`mov.b` store through it, where ours keeps it in one register, means
   the stored fields are bitfields (`unsigned state : 16;`). A bitfield store takes the struct's alias set, which
   holds `int`, so it may clobber the field the pointer came from; `volatile` reloads are placed differently
   (btser_event).
+- **Load lifted over byte stores**: a load sched2 issues before `mov.b` stores into a freshly allocated struct,
+  where ours keeps it after them, needs the stores out of alias set 0: 8-bit bitfields (`unsigned cmd : 8;
+  unsigned : 24;`) in a struct with no `char` members (one `char pad[]` makes the struct conflict with every load),
+  and the loaded field typed unlike any member of that struct (`const unsigned char *` against its `const char *`
+  fields, sml_HandleEvent).
+- **Wait loop whose head test exits into the bottom test**: `while (x == 0)` gives a loop whose test sits only at the
+  head; when the original's head test jumps to a second copy of the test at the bottom (which then reloads through a
+  base register), the source is `do { if (x == 0 && wait() != 0) ...; } while (x == 0);` (sRcssSwDl_Run).
+- **Values not carried past an inlined helper**: when the original recomputes addresses (`&s->swdl`, a frame
+  buffer) after an inlined `if (p->buf) { sprintf(...); found = 1; } return found;` where ours keeps them in
+  registers, the helper returns early instead (`if (p->buf == 0) return 0; sprintf(...); return 1;`): the return
+  label's second use stops cse skipping the block (sRcssSwDl_Run).
 - **Shift and extension kept apart**: `shar; shar; extu.w` for a `(x - 1) / 4` assigned to an `unsigned short`, where
   ours gets `shld 14; shlr16` (combine merges the shifts and the zero-extend into one and/shift pattern), is the
   quotient in a hard-register local: `register int k __asm__("r1") = (num - 1) / 4; cnt = k;`. combine does not
@@ -320,6 +338,20 @@ Before rewriting control flow or shuffling locals, verify every callee and param
 - **A conditional branch whose delay slot holds the target's `mov #-1,r0`** (target entered one insn later) is a
   branch predicted taken: a literal `return -1;` gets PRED_NEGATIVE_RETURN and fills from the fallthrough instead.
   Return a variable: `int ret = -1; if (ok) { ... if (p) return atol(p + 1); } return ret;` (db_version).
+- **Loop counter copied from another zero**: `mov #0,r4; cmp/hs r5,r4; mov r4,r0` (the counter in r0 copied from the
+  status zero, and a skip branch that dbr moves past the epilogue's now redundant `mov r4,r0`) where ours has `mov
+  #0,r0` is `i` initialised from a hard-register status: `register int rc __asm__("r4") = 0; for (i = rc; ...)`. cse
+  folds a copy of a pseudo known to be 0 into the constant but keeps a hard register as the source (SmsPdu_Pack7bit).
+- **Calls with a stack argument sharing one `jsr`**: two calls whose argument setups end in one crossjumped `jsr`
+  (plus its `add #4,r15`), where ours keeps two calls and an `add #-4,r15` ahead of the inner call, take the inner
+  call's result in a temporary first: `f = Psc_GetResp(d, 0); Psc_SendMsg(d, f, 1, 14, s);`. Written as an argument,
+  the stack adjust is emitted before the inner call. The calls also need to fall through to the function's end (if/
+  else arms, not `return`s): a pending pop that only one copy drops stops the crossjump (Psc_AbortReq).
+- **Status from a call result**: `tst r0,r0; bt.s; mov r0,rN` then `mov.w K,rN`, with no `mov #0` for the status
+  anywhere earlier, is `ret = f(); if (ret != 0) ret = K;` with `ret` first assigned there (Psc_Create).
+- **Stack argument stored right after a field load**: the outgoing-argument store issued directly after the `r4` load
+  of `d->srv` (ours) where the original loads `r5` first is the parameter used directly; a local copy `struct T *d =
+  h;` like the sibling Create functions gives the original's order (Psc_Create).
 - **Test or sum repeated in each arm of a helper**: a helper whose caller's `tst`, `cmp/pl` or `add rH; extu.w` is
   duplicated into each arm, next to that arm's own result register (`bra; tst r2,r2` and `jsr; tst r0,r0`), is a `?:`
   macro, not an inline function: fold distributes `(a ? b : c) == 0` and `> 0` into the arms. A test byte the
