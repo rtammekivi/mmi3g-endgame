@@ -5872,6 +5872,7 @@
 08229150 src/PSSBSSProcess/bt_l2sigReq.c
 082294a8 src/PSSBSSProcess/bt_l2init.c
 08229570 src/PSSBSSProcess/bt_l2chFind.c
+08229894 src/PSSBSSProcess/bt_l2pktGet.c
 082298fc src/PSSBSSProcess/bt_l2optMtu.c
 082299a4 src/PSSBSSProcess/bt_l2chClose.c
 08229a60 src/PSSBSSProcess/bt_l2sigCheck.c
