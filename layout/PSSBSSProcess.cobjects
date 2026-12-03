@@ -4676,6 +4676,7 @@
 081ddc24 src/PSSBSSProcess/hsp_deinit.c
 081ddc9c src/PSSBSSProcess/hsp_open.c
 081ddd1c src/PSSBSSProcess/hsp_close.c
+081ddd6c src/PSSBSSProcess/hsp_write.c
 081de04c src/PSSBSSProcess/hspctrl_open.c
 081de0b8 src/PSSBSSProcess/hspctrl_close.c
 081de100 src/PSSBSSProcess/hsp_connNotify.c
