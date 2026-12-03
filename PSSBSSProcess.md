@@ -647,10 +647,6 @@ noted. Halfword and line counts are the size of the difference.
   The Ext decoder keeps the byte in a QI register (`exts.b` for `< 0`/`== 27`, separate `extu.b` before `& 0x7f`);
   ours folds the extu (4 bytes short). The UCS2 decoder uses three inline helpers for the parameter copies, but
   in/out/len/max sit in other registers and the "80" null check is laid out inverted.
-- Psc_ReadParam (08180ad0, C in out/wip/pss-high-r5): 4 halfwords, only the case-4 strcpy address register/scheduling
-  (as AC75_GetParam). Case bodies in 4, 16, 20, 21, 22, 3, 9 order with direct `p->u.v` stores; a strcpy pointer
-  pinned to r3 with dst/src temps in any order is 2 off at best. Inline copy helpers (void or returning the
-  pointer), a `(char *)p + 4` destination and a `__typeof__(strcpy) *` local (function-wide or in the case) stay at 4.
 - SieHfp_UrcCpin (08189f54, C in out/wip): the `add #-8,r15` of the SMS-type-1 call sits at the branch site in the
   original (`bf L; add #-8,r15; bra X`), ours schedules it into the call block. `==`/`!=` swaps, a goto to a shared
   call and a `cmds` variable don't move it.

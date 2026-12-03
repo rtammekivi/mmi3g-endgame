@@ -3193,6 +3193,7 @@
 08180894 src/PSSBSSProcess/Psc_SmsStorageFromName.c
 0818093c src/PSSBSSProcess/Psc_SmsStatusFromName.c
 081809b8 src/PSSBSSProcess/Psc_ParseScts.c
+08180ad0 src/PSSBSSProcess/Psc_ReadParam.c
 08180b98 src/PSSBSSProcess/Psc_SendParam.c
 08180bd0 src/PSSBSSProcess/Psc_SetParam3.c
 08180c00 src/PSSBSSProcess/Psc_SetParam9.c
