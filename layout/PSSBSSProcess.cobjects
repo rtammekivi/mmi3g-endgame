@@ -775,6 +775,8 @@
 08092c28 src/PSSBSSProcess/SMS_GcfMsgMgr_Call_OpenCB.c
 08092f2c src/PSSBSSProcess/sSMS_Insert.c
 08093084 src/PSSBSSProcess/SMS_GcfMsgMgr_Event_PhoneSMSDeliverCB.c
+080937c8 src/PSSBSSProcess/SMS_GcfMsgMgr_Call_SendCB.c
+08093b20 src/PSSBSSProcess/SMS_GcfMsgMgr_Call_WriteCB.c
 08094060 src/PSSBSSProcess/sSMS_Read.c
 08094414 src/PSSBSSProcess/SMS_GcfMsgMgr_Call_ReadCB.c
 080945ac src/PSSBSSProcess/SMS_GcfMsgMgr_Call_SwitchStatusCB.c
@@ -1254,6 +1256,7 @@
 080c18bc src/PSSBSSProcess/DbResult_toStr.c
 080c18d8 src/PSSBSSProcess/fbusl2cTransport_InitOps.c
 080c191c src/PSSBSSProcess/fbusl2cTransport_Open.c
+080c1a1c src/PSSBSSProcess/fbusl2cTransport_Request.c
 080c1bdc src/PSSBSSProcess/fbusl2cTransport_Notify.c
 080c1ed4 src/PSSBSSProcess/fbusl2cTransport_Write.c
 080c1f70 src/PSSBSSProcess/fbusl2cTransport_ReadCb.c
@@ -1307,6 +1310,7 @@
 080c6fc8 src/PSSBSSProcess/wbxml_core.c
 080c75c0 src/PSSBSSProcess/wbxml_PopByte.c
 080c75f4 src/PSSBSSProcess/wbxml_bytes.c
+080c7770 src/PSSBSSProcess/wbxml_DecodeTable.c
 080c7988 src/PSSBSSProcess/wbxml_DecodeList.c
 080c7a18 src/PSSBSSProcess/wbxml_Feed.c
 080c7b14 src/PSSBSSProcess/wbxml_stack.c
@@ -1438,6 +1442,8 @@
 08106ab0 src/PSSBSSProcess/StarRec_UTF8_strncpy.c
 08106b8c src/PSSBSSProcess/StarRec_UTF8_strsizecpy.c
 08106e3c src/PSSBSSProcess/CSet_UTF8_Encode.c
+08106eb0 src/PSSBSSProcess/CSet_UTF8hex_To_UTF8.c
+08106fd0 src/PSSBSSProcess/CSet_UTF8_To_UTF8hex.c
 08107088 src/PSSBSSProcess/GRemoteCtrl_Init.c
 08107168 src/PSSBSSProcess/GRemoteCtrl_Write.c
 0810722c src/PSSBSSProcess/GRemoteCtrl_Open.c
@@ -1901,6 +1907,7 @@
 0811ff70 src/PSSBSSProcess/RcCtrl_DmlMgrGetDeviceProperties_Call.c
 0812008c src/PSSBSSProcess/sRcCtrl_DmlMgrGetDeviceProperties_callDataComposeFunc.c
 081200e8 src/PSSBSSProcess/sRcCtrl_DmlMgrGetDeviceProperties_respDataDecompFunc.c
+081201ec src/PSSBSSProcess/bin2hex.c
 081202f8 src/PSSBSSProcess/sPhone_ResetPeikerFrame.c
 08120338 src/PSSBSSProcess/Phone_DeInit.c
 081211c8 src/PSSBSSProcess/sPhone_SendGCFResp.c
@@ -2202,6 +2209,7 @@
 081465f8 src/PSSBSSProcess/PCtrl_SimServiceClose_Call.c
 0814676c src/PSSBSSProcess/PCtrl_SimServiceConnect_Call.c
 081468e4 src/PSSBSSProcess/PCtrl_SimServiceDisconnect_Call.c
+08146a58 src/PSSBSSProcess/PCtrl_PhoneConnected_Event.c
 08146ae4 src/PSSBSSProcess/sPCtrl_PhoneConnected_eventDataComposeFunc.c
 08146ba0 src/PSSBSSProcess/PCtrl_PhoneDisconnected_Event.c
 08146c74 src/PSSBSSProcess/PCtrl_DmlMgrRegisterDmlService_Call.c
@@ -4676,6 +4684,7 @@
 081ddc24 src/PSSBSSProcess/hsp_deinit.c
 081ddc9c src/PSSBSSProcess/hsp_open.c
 081ddd1c src/PSSBSSProcess/hsp_close.c
+081ddd6c src/PSSBSSProcess/hsp_write.c
 081de04c src/PSSBSSProcess/hspctrl_open.c
 081de0b8 src/PSSBSSProcess/hspctrl_close.c
 081de100 src/PSSBSSProcess/hsp_connNotify.c
@@ -4814,6 +4823,7 @@
 081e408c src/PSSBSSProcess/obex_nextTag.c
 081e4248 src/PSSBSSProcess/obex_chReset.c
 081e426e src/PSSBSSProcess/obex_chClose.c
+081e465c src/PSSBSSProcess/obex_xfer.c
 081e48d8 src/PSSBSSProcess/obex_chPump.c
 081e4a20 src/PSSBSSProcess/obex_chSend.c
 081e4a64 src/PSSBSSProcess/obex_chSendFinal.c

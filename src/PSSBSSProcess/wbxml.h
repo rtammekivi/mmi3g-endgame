@@ -105,7 +105,7 @@ struct wbxml_item {
 struct wbxml_type {
     void *a;
     void *(*grammar)(void);
-    int (*run)(void);
+    int (*run)(unsigned char type);
     void *(*newArena)(void);
     unsigned char kind;
     char pad11[3];
