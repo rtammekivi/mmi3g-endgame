@@ -965,9 +965,19 @@ noted. Halfword and line counts are the size of the difference.
   r11. Left: the `bt` after `ObjectExists(..) == 103` jumps to the `db == 0` block's `bra` with an empty slot in the
   original; dbr fills ours with the next block's `mov r8,r6`. Not branch prediction (the block is at 48.8% nested,
   29% with the goto, `__builtin_expect` fills it too); nested `!= 103`, `goto` forms and the cse/ifcvt flags tried.
+  The `bt` target is the near label sh.c's `split_branches` puts in front of the `db == 0` block's `bra end` (with a
+  zero-length `block_branch_redirect`, not slot-eligible), so the slot stays empty only if dbr rejects the
+  fall-through's `mov r8,r6`: r6 live at that target per `mark_target_live_regs`, or the fall-through not owned (a
+  label there). The base plugin's Start (080acafc) shows it more often: each `bf` to its near `bra` leaves a
+  fall-through `mov #0,r6` out of the slot. An asm use of r6 at `end` changes nothing, `__asm__ volatile ("")`
+  before the BEGIN Exec reorders the fall-through (2 halfwords), and none of 25 `-fno-*` file flags helps.
   MergePlugin_Start (080a7cb8, C in out/wip/pss-r2d-MergePlugin_Start.c) takes the same helper shape (161 to 90
   halfwords, two bytes short): its `if (ret != 0) goto end;` before the delete-trigger block is `bt` over `bra end;
-  nop` in the original where dbr steals the target's `mov #1,r6` into ours, then only literal offsets differ. The
+  nop` in the original where dbr steals the target's `mov #1,r6` into ours, then only literal offsets differ. That
+  `bt` over `bra` is `gen_far_branch` output with a zero-length `stuff_delay_slot` after the `bt`: dbr leaves the
+  slot empty by filling it with that insn from the fall-through, which it tries first only when the jump is not
+  predicted taken (REG_BR_PROB below 5000; ours is exactly 5000, so it fills from the target first). The original
+  also schedules the target's call-address load before `mov #1,r6`. The
   base plugin's Start (080acafc) opens the same way; not started.
 - DataAccess_GetPhonebookInfo (080bd3e8, C in out/wip/pss-mid11, 86 halfwords): the table match with the struct
   argument. The original spills `args.model` (frame 116) and the `i * 11` giv and keeps `v`/`found` in r12/r4; ours
