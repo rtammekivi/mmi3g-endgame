@@ -580,6 +580,12 @@ noted. Halfword and line counts are the size of the difference.
   the entry; the original's load block was not chained. An asm clobber of r4 around the load, `T *const`
   parameters, a separate loop pointer with the asm use on either (83+) and `-fno-rerun-*` are no closer.
   Retry 3: a hard-register loop pointer (`register struct bt_sco *t __asm__("r1"/"r2"/"r3") = *ps;`) is 84-89.
+  Retry 4: `struct bt_sco *t = &bt_scos[i]; s = *ps; if (s == t)` inside the loop gives the `@r10` load (loop
+  hoists the 68 ahead of the load, which ends r4's copy of `ps`; still 9, only the s/&s->st r3/r2 swap left).
+  A separate loop pointer `u` (bt_scoConnect-u.c) puts `u`/`&u->st` in r2/r3 like the original, but the later `s`
+  takes the call's r0 and moves the return value to r1; `__asm__ volatile ("" : : : "r0");` after the null test
+  fixes that (23). Left there: `i`/the bt_scos base in r6/r5 (original r5/r6) and same/other in r3/r7 (r7/r6).
+  Padding asms, asm uses on `u`/`s` and clobbers of r0-r3 elsewhere don't flip them.
 - bt_muxTxNext (081f76a4, C in out/wip/pss-bt2, 84 of 198 halfwords): round-robin over the mux DLC list. The loop
   matches with the empty-queue test written in the `while` condition (`while (txq empty || !ready(m))`, threaded
   straight to the advance) and the rest of the readiness test as a static inline that returns a materialised flag

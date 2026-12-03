@@ -10,8 +10,8 @@ struct bt_sdpConn {
     struct bt_sdpAttr *attr;
     struct bt_sdpRec *rec;
     int used;
-    int len;
-    char pad4c[0x50 - 0x4c];
+    unsigned int len;
+    unsigned int rlen;
     unsigned short cid;
     unsigned short mask;
     unsigned short total;
