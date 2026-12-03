@@ -1151,6 +1151,9 @@ noted. Halfword and line counts are the size of the difference.
   the other way. `-fno-guess-branch-probability` fixes that spot but moves four others. If chains, nested ifs,
   case orders, `break` with a test after the switch, `goto dflt`, inlined hdr/next tails and other `op` types tried.
   Swapping case 5's `f12 = op` before `f25 = 2` gives the right size (24 lines).
+  Every `goto` puts a PRED_GOTO NOT_TAKEN note on the edge from its block's nearest non-post-dominated dominator,
+  so `goto next` in case 0 makes the `op == 0` jump not taken; only `continue` (PRED_CONTINUE) predicts taken.
+  `__builtin_expect(op == 0, 1)` in an if chain inverts the test instead (`bf.s`, case 0 as the fall-through).
 - sppch_chEvent (081e8d88, C in out/wip/r6b with its sppch.h diff, evt `pad1[7]` -> `pad1[3]; int f4`): about 241
   lines. Cases 7, 45 and 51/52 are close. In case 50, on the `sdpParse == 0` path, cse reuses the result as the
   zero for `evt.f14 = 0` and the f8 value for `type = 1`, which spills it and `st` (frame 8). The original uses
@@ -1183,6 +1186,24 @@ noted. Halfword and line counts are the size of the difference.
   `q4`..`q6` in r11/r10/r9). `register int ret __asm__("r13")` gets the frame size but loses the original's zero
   stores from r13 and spills `&nrow` instead of `&err`. `n != n / 7 * 7` is the original's `cmp/eq` order. A use asm
   on `ret` in the loop and separate `else if` chains for the entry checks don't change the allocation.
+- DataBase_Init (080a5340, C in out/wip/pss-r2b, sDataBase_CheckDefValues and sDataBase_OpenDB inlined, 21 opcode
+  lines of 728 halfwords): all of it is in the inlined CheckDefValues before the Config_GetInt call. The original
+  makes the `max` argument 1 with `sett; movt` and `a` with `mov #0,r7`, where ours has `mov #1` and takes 0 from
+  `movt` of the `cfg == 0` test; it also stores `err` through `#124 + r14` with displacement 52 where ours indexes
+  `@(r0,r14)`, and schedules the `info`/`owner` stores differently. The plugin loops need `if (p->fpInitFunc != 0)`
+  with `p = 0` in the `else`. Tried: all 36 orders of the `val`/`value`/`len` declarations and zero stores (no change),
+  `err` types, `err = 0` after the stores, `cfg != 0` as the argument, `if (cfg != 0)` first (all worse).
+- bt_onStackEvent (081d7044, C in out/wip/r6c/bt_onStackEvent.c): the stack event dispatcher that fills the step
+  table and notifies the handlers. Case order is 1, 2-4, 5-6, 7, 15, 16, 17, 8, 11-12, 9-10, 13-14, 18-20; case
+  17's reason switch stores its own constant per case (one `cmp/eq` each, root 20), the 1/2/0 mode is a `switch` into
+  a local, and case 7's name request is an inline taking the event by value (two 24-byte frame copies) around
+  `bt_setReq(&bt_nameReq, ...)` and the slot loop, returning `bt_nameRequest(...) == 2 ? 0 : -1`. Its dead
+  `tst #0,r0` test is `if (ret & pin)` with `int pin;` set to 0 only inside `if (idx < bt_devGetCount())`. 534 vs
+  524 halfwords; left is allocation: the original keeps the inlined name lookup's result (r9) and the outer `name`
+  (r12, copied at the join) apart, uses that r12 for `clkoff` and the slot loop's `i = 0`, keeps `ev` in r13, cse's
+  malloc into r12 and spills the slot pointer (frame 76); ours has one `name` pseudo, `ev` in r12, the slot pointer
+  in r13 and malloc reloaded per call (frame 72). The lookup inline (with and without an out parameter), direct code
+  and `i` seeded from `name` tried.
 - dproto_ParseNode (080af39c, C in out/wip/pss-r2c/dproto_ParseNode.c, 944 against 942 halfwords, ~209
   register-insensitive opcode lines): the vCard line parser called by dproto_Parse, with four inlined scanners (group,
   name, value, quoted-printable value) of the shape `(data, len, &out, &outLen, rest, restLen)`. These match the
