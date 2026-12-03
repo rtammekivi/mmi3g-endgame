@@ -835,7 +835,12 @@ noted. Halfword and line counts are the size of the difference.
   initialisations tried.
 - 0807a04c (ObjectAccessCore database open, 0x274 bytes): one function; 0807a0a8 in `bodies` is its `braf` jump
   table (10 entries from 0807a0a2), and its code runs 0807a04c-0807a0a2, 0807a0bc-0807a1f8 and 0807a238-0807a2a8.
-  Not started.
+  C in out/wip/pss-r1/ObjectAccessCore_Open.c (by-value `struct OAVersion` parameter, case order 1, 2, 3, 4, 6, 7,
+  10, 8, 9, 5): 7 of 314 halfwords. In the InsertVersion call the original loads `ver` from the incoming stack
+  slots through r0 (`r14 + 0x2fc`), then the callee address into r0, then `mov r9,r4`; ours uses r3 as the base and
+  loads the address and r4 first. An int-args callee, a 7-int signature, a const struct parameter, a K&R prototype
+  and `-fno-function-cse`, `-fno-regmove`, `-fno-force-mem`, `-fno-cse-*`, `-fno-crossjumping`,
+  `-fno-strict-aliasing`, `-fno-if-conversion*` don't change it.
 - SMS_GcfMsgMgr_Call_DownloadCB (080931d0-08093778, 0x5a8 bytes, frame 0x218): one function with sSMS_Download and
   the sSMS_ProcessDownload state machine inlined; `bodies` splits it at 080932fa, 08093518, 080935a0, 080936b4 and
   08093710. Not started.
