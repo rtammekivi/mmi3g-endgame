@@ -921,6 +921,16 @@ noted. Halfword and line counts are the size of the difference.
   keeps case 0x0f's copy and the 0x2f path branches into it (as both do for `MuxChan_SetF64`). Inverted SendVersion
   tests, `return`/`break` arms, a shared state variable and a `goto` into case 0x0f's `state = 2` tried. Repeated
   rounds of the scripted occupy/asm-use/constant-use search get 46 halfwords (out/wip/pss-low-c).
+- bt_coreTxFill (081eac48, ACL/SCO segmenter called from 081eb2cc, C in out/wip/r6d/bt_coreTxFill.c, first
+  draft, 576 of 628 halfwords against 564; opcode-level match ratio 0.875): counts the packets (`left / mtu`
+  through `__udivsi3_i4`), clamps by `acl` and `d_083d8f58`, then fills pool buffers from `d_083d8ecc` segment by
+  segment. Established: `n` is an `unsigned short` whose address goes to an inline count helper (`&n`; a promoted
+  mode gets no ADDRESSOF, so its slot is at frame 0 before the helper's event struct at 4); `idx` is `int`
+  (`mul.l`); the SCO quotient is an `int q` (`mul.l` in the `q * room != left` test); `i` is unsigned; the fill
+  loop addresses `bt_glob.conn[idx].field` (row base plus 0x23xx, loop.c hoists the field addresses into spill
+  slots 44..68), not a `c` pointer, while the count helper reads flags and handle through `c = &g->conn[idx]`.
+  Left: ours is 64 bytes longer and keeps fewer values spilled (frame and register allocation not yet aligned,
+  `handle` r11 against r13).
 - bt_coreRxTask (081eb12c, C in out/wip/pss-high7, 20 lines): the stack's rx loop (pops `d_083d8eac`, offers it to
   `bt_coreRegs`, then credits the ACL queue or reports the command list `d_083d8ec4`). Two spots differ: the original
   loads the rx-list address again for `dl_removeHead` after the empty test (r2, then r8), ours keeps one register
