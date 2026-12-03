@@ -126,6 +126,12 @@ Before rewriting control flow or shuffling locals, verify every callee and param
 - **Field load kept behind spill stores**: a field load the original issues after the stores of spilled locals
   (`mov.l r1,@(20,r14)` before `mov.l @(4,r9),r0`) where ours hoists it is a union member: alias set 0 conflicts with
   the spill slots' sets (`union { int arg; const void *data; } u;` in the event struct, SAP_callback).
+- **Loop base taking the parameter's register**: a loop base `self + 104` that ours allocates to `r4` (global copies
+  `self`'s r4 preference once `self` dies at the add) where the original computes it into another register from
+  `self`'s callee-saved copy needs `self` kept live into the loop body: `__asm__ volatile ("" : : "r" (self));` after
+  `t = &self->tgt[i]`. The store after the loop that sched2 then sank below later loads went back ahead of them
+  through a one-member union (`union { unsigned int last; } u;`: alias set 0 makes the loads depend on it)
+  (sml_HandleEvent).
 
 - **Loop entry tested with `tst` on the bound**: a strength-reduced `for (i = 0; i < n; i++)` whose entry test is
   `tst rN,rN` on `n` (the accumulator's `mov #0` in the delay slot), where ours compares `n` with `cmp/hs` against the
