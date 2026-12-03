@@ -132,6 +132,7 @@
 08054a4c src/PSSBSSProcess/sPhonebook_Insert.c
 08054c74 src/PSSBSSProcess/sPhonebook_ComposeStorage.c
 08054ef0 src/PSSBSSProcess/PB_GcfMsgMgr_Call_GetPropertiesCB.c
+080551dc src/PSSBSSProcess/sPhonebook_DownloadViaFBUSMultiple.c
 08056250 src/PSSBSSProcess/sPhonebook_GetATPhonebookProperties.c
 08056404 src/PSSBSSProcess/sPhonebook_DownloadViaAT.c
 080568c0 src/PSSBSSProcess/sPhonebook_DownloadViaSyncML.c
