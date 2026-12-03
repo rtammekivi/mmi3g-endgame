@@ -90,6 +90,7 @@ Before rewriting control flow or shuffling locals, verify every callee and param
 - **Fresh zero after a call**: a `mov #0,rN` for a store after a call where ours stores from a register the block already set to 0 means the store comes first in the source: `destroy(*l); *l = 0; e = 0; ok = 0;` (sched2 still moves the later zeroes above the call) (BssGap_CallSendDataCB).
 - **Copy before an add into the join register**: `mov r1,r0; add #3,r0` where ours loads straight into `r0` (or `extu.w` with a cast) is a loaded value regmove did not tie to the sum: `len = o->f29c; __asm__ volatile ("" : : "r" (len)); v = len + 3;` (obex_srvSend).
 - **Flag built with `subc`**: `cmp/ge; subc rX,rX; add #1` is `if (a >= b) more = 0; else more = 1;` (ifcvt's store-flag constants); `x = a < b`, `1 - (a >= b)` and `!` give `movt; xor #1` or `negc`. With `more = 1` set earlier and only `if (a >= b) more = 0;`, ce1 gives `subc; not; and #1` (fbus_handleBtRx, SAP_callback).
+- **Bitwise loop test on an error flag**: a rotated loop whose bottom test is `mov rE,r0; xor #1,r0; cmp/hi; movt; and; tst` is `(err != 1) & (count > i)` (or `!err & ...`); `(err ^ 1) & (count > i)` on an `int err` that is only set to 0 or 1 splits into two branches with a `cmp/pl rE` (VCardDyn_Init's PropertyFilter loop).
 - **Raw flag in a non-short-circuit test**: `tst; negc` on one operand and an `and` with the other operand unnormalised is `x != 0 && flag == 1`, a flag only ever set to 0 or 1; `&& flag` and `& flag` normalise it or branch (fbus_handleBtRx).
 - **Error block placed last**: a failure branch that loads its message in its own block next to the crossjumped error call, where ours hoists the load above the compare (ce3) and puts the shared call elsewhere, is the last `else` of the chain: `else if (n < max) { ... } else error(m, full);` instead of testing `n >= max` first (fbus_handleBtRx).
 - **Out-parameter cleared before the helper's copies**: `*out = 0` stored ahead of an inline helper's parameter copies (`mov r12,r6`) and of its loop counter, with the `m == 0` test after them, is a wrapper `{ *out = 0; return find(m, out); }` whose inner helper starts `int i = 0; ... if (m == 0) return 0;` (OPPCLIENT_callConnectCb, AUDIOPP_Init).
@@ -324,6 +325,20 @@ Before rewriting control flow or shuffling locals, verify every callee and param
 - **A conditional branch whose delay slot holds the target's `mov #-1,r0`** (target entered one insn later) is a
   branch predicted taken: a literal `return -1;` gets PRED_NEGATIVE_RETURN and fills from the fallthrough instead.
   Return a variable: `int ret = -1; if (ok) { ... if (p) return atol(p + 1); } return ret;` (db_version).
+- **Loop counter copied from another zero**: `mov #0,r4; cmp/hs r5,r4; mov r4,r0` (the counter in r0 copied from the
+  status zero, and a skip branch that dbr moves past the epilogue's now redundant `mov r4,r0`) where ours has `mov
+  #0,r0` is `i` initialised from a hard-register status: `register int rc __asm__("r4") = 0; for (i = rc; ...)`. cse
+  folds a copy of a pseudo known to be 0 into the constant but keeps a hard register as the source (SmsPdu_Pack7bit).
+- **Calls with a stack argument sharing one `jsr`**: two calls whose argument setups end in one crossjumped `jsr`
+  (plus its `add #4,r15`), where ours keeps two calls and an `add #-4,r15` ahead of the inner call, take the inner
+  call's result in a temporary first: `f = Psc_GetResp(d, 0); Psc_SendMsg(d, f, 1, 14, s);`. Written as an argument,
+  the stack adjust is emitted before the inner call. The calls also need to fall through to the function's end (if/
+  else arms, not `return`s): a pending pop that only one copy drops stops the crossjump (Psc_AbortReq).
+- **Status from a call result**: `tst r0,r0; bt.s; mov r0,rN` then `mov.w K,rN`, with no `mov #0` for the status
+  anywhere earlier, is `ret = f(); if (ret != 0) ret = K;` with `ret` first assigned there (Psc_Create).
+- **Stack argument stored right after a field load**: the outgoing-argument store issued directly after the `r4` load
+  of `d->srv` (ours) where the original loads `r5` first is the parameter used directly; a local copy `struct T *d =
+  h;` like the sibling Create functions gives the original's order (Psc_Create).
 - **Test or sum repeated in each arm of a helper**: a helper whose caller's `tst`, `cmp/pl` or `add rH; extu.w` is
   duplicated into each arm, next to that arm's own result register (`bra; tst r2,r2` and `jsr; tst r0,r0`), is a `?:`
   macro, not an inline function: fold distributes `(a ? b : c) == 0` and `> 0` into the arms. A test byte the

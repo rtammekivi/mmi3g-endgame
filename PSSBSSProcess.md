@@ -122,7 +122,8 @@ noted. Halfword and line counts are the size of the difference.
   in r12 and reloads `str` as `@(r0,r14)`, ours cse's `&str` and `&slen` into callee-saved registers and spills `i`
   (frame 120, not 116). The bottom test `(ret ^ 1) & (count > i)` is computed bitwise in the original; ours splits
   it with `cmp/pl`, and `_Bool ret` with `!ret & ...` stops the rotation. `do`/`while`, `&&`, declaration orders and a
-  cast `&str` tried.
+  cast `&str` tried. Untried: `(ret != 1) & (count > i)` with an `int ret`, which kept VCardDyn_Init's identical loop
+  test bitwise.
 - sDataAccess_Common_RespCB (08064738, C in out/wip/pss-low20, 1882 of 1906 halfwords, ~500 op lines): a strcmp
   chain over 13 system call names. Frame (`char buf[200]` at 0, the handlers' address-taken locals in chain order,
   `ret` spilled to 0x13c last) matches with the result handlers (IrmcPull, PbftpPull, the aborts, ServiceWrite,
@@ -436,12 +437,6 @@ noted. Halfword and line counts are the size of the difference.
   stores the low one into slot 0 only after the loop, reloads the converter address each iteration and indexes `out`
   with the separate `idx` (`out[idx]`, `out[idx + 1]`, `idx += 2`). The `toa` switch needs `int t` (signed `cmp/gt`).
   volatile `lo`/`hi` and a `nib[2]` array tried.
-- SmsPdu_Pack7bit (0815a908, C in out/wip/smsat/p7swapB.c, 2 halfwords): only the loop-entry `mov r4,r0` (`i` copied from
-  the zero in r4) against `mov #0,r0`, which also moves the skip branch from 0x815a982 to 0x815a980. What got the rest:
-  `i == len - 1 && bits != 0` (swapped), `unsigned char b = acc;` before each test (gives `extu.b r7,r1`), the
-  `bits != 0 { ... n < max ... } else bits = 7` orientation (blocks in the original's order), declaration order
-  `i n acc bits rc`, and one `asm volatile` use of `bits` at the top of the loop. `i = rc`, `i = n/acc/bits`, `rc = i = 0`,
-  `i = rc; return i`, early `return` forms, `int`/`long` index, while form and a do-while with `if (len != 0)` don't.
 - SIMClient_callback (0815ebe8, C in out/wip/pss-low-f, 15 halfwords with `asm volatile ("" : : "r" (c));` after
   `m.c = 0;`, which gives the original's r8/r9; 18 without): the original copies `ev` to r9
   before the null test and tests the copy (and reads every field from r9), and copies `c` to r8 in the range test's
@@ -463,8 +458,12 @@ noted. Halfword and line counts are the size of the difference.
 - GPhoneLoader_Start (0816265c, C in out/wip): partial; the `started` bitfield test (`and #1; tst` vs `cmp/eq #1`)
   and a `clrt; movt` zero.
 - 08161f20 (AT+CGDCONT? parser, ~890 bytes): not started.
-- GPhoneTask_Process (0816364c, C in out/wip): 2 halfwords; `state3 = 0` before the third loop is stored from i's
-  fresh zero register (r10) in the original, from ret's (r11) or after the `*out` load in ours.
+- GPhoneTask_Process (0816364c, C in out/wip/pss-r5, 3 halfwords; the 2-halfword draft is lost): `state3 = 0` before
+  the third loop is stored from i's fresh zero register (r10) in the original, from ret's (r11) in ours; and the second
+  loop's counter (its own variable `j`, which gets the original's r8/r10 split) starts as `mov r11,r8`, a copy of the
+  zero `ret`, where ours loads `mov #0`. `j = ret` and `j = state2 = 0` fold to the constant (cse knows ret is 0 from
+  the `ret == 0` test), a hard-register `ret` wrecks the allocation; `i = 0` before `state3 = 0` and
+  `--param max-cse-path-length` 1-30 don't help.
 - GPhoneParse_QuotedText (08163c4c, C in out/wip): n/sep swapped and `quoted`/`ret` not spilled; backtrack loop test
   order and the `**p != '"'` fail path still open.
 - ATResp_CPBRSet (08119b28, C in out/wip): 8 halfwords in the loop tail: the original stores the spilled `i` to its
@@ -690,10 +689,6 @@ noted. Halfword and line counts are the size of the difference.
   The Ext decoder keeps the byte in a QI register (`exts.b` for `< 0`/`== 27`, separate `extu.b` before `& 0x7f`);
   ours folds the extu (4 bytes short). The UCS2 decoder uses three inline helpers for the parameter copies, but
   in/out/len/max sit in other registers and the "80" null check is laid out inverted.
-- Psc_ReadParam (08180ad0, C in out/wip/pss-high-r5): 4 halfwords, only the case-4 strcpy address register/scheduling
-  (as AC75_GetParam). Case bodies in 4, 16, 20, 21, 22, 3, 9 order with direct `p->u.v` stores; a strcpy pointer
-  pinned to r3 with dst/src temps in any order is 2 off at best. Inline copy helpers (void or returning the
-  pointer), a `(char *)p + 4` destination and a `__typeof__(strcpy) *` local (function-wide or in the case) stay at 4.
 - SieHfp_UrcCpin (08189f54, C in out/wip): the `add #-8,r15` of the SMS-type-1 call sits at the branch site in the
   original (`bf L; add #-8,r15; bra X`), ours schedules it into the call block. `==`/`!=` swaps, a goto to a shared
   call and a `cmds` variable don't move it.
@@ -710,7 +705,12 @@ noted. Halfword and line counts are the size of the difference.
   Needed so far: a separate `send = 1; break;` per case, one `q` for `f + 2` (mux path) and `f + 4` (the sequence
   byte) pinned to r8. All six orders of the three stores, `q` set first or through `q++`/`q[-1]`, `2 + len`, an
   `int len`, a `+r` asm on `f` and the occupy/asm-use block search (f, q, len, d over r1-r3, r8) leave it at 5 or worse.
-- Psc frame dispatcher 08185ec8 (2.2 KB), 08186c68, 08186d7c, 08186f6c, 081874d8 (Psc create): not attempted.
+- Psc frame dispatcher 08185ec8 (2.2 KB): not attempted.
+- Psc_FrameReadAck (08186d7c, C in out/wip/pss-r5, 11 halfwords): the ack-frame arms after the checksum compare
+  only. The original issues `mov #4,r1` before the `r14+6` address of `ack[2] = 4` (so dbr takes it from both arms
+  into the `bf.s` slot) and `r14+7` for `ack[3]` before the `f[0x209]` store; ours computes each address first.
+  Statement orders of the three stores (36 tried, best 8), a value local, a hard-register value and the
+  cse/crossjump/sched flag sweep don't give it.
 - SieHfp_InitSeqDone (081883c8, C in out/wip): the `type == 1` call's `add #-8,r15` placement, same as
   SieHfp_UrcCpin. Needed so far: `while (cmds[i] && strncmp(cmds[i], s_cnmi, 7) != 0) i++;`, an int-declared
   GPhoneInd_QueryCIND and an unsigned `type`.
@@ -1123,3 +1123,24 @@ noted. Halfword and line counts are the size of the difference.
   in r0 (`or #1,r0`) where the original shifts in place in r8 with `mov #1,r0; or r0,r8`, and every exit of the
   original goes through `ret` in r10 to one `mov r10,r0`. Nesting the returns under one `return ret`
   (bt_chConnect_nested.c) gets the exits but loses the frame-pointer copies (`&m` in r13, `&j` in r12) and is at 277.
+- VCardDyn_Init (0809aefc, C in out/wip/pss-r2b, sVCardDyn_GetConfigParams inlined, 2 of 1096 halfwords): two
+  stores swapped. The original zeroes `len` (`@r9`, frame+68) before `value` (`@r11`, frame+64) but computes `&value`
+  before `&len`; `value = 0; len = 0;` gets the address order and swaps the stores, `len = 0; value = 0;` swaps both
+  (4 halfwords). All 36 orders of the `value`/`len`/`val` declarations and zero stores, `const` inline parameters and
+  `err = 0` after the stores tried. The PropertyFilter part needs `switch (r)` with `case 9`, `default`, `case 0` in
+  that order, the `strcmp(str_empty, m->dataAccess) != 0` test with the `memset(filter, 1, ...)` in its `else`, and
+  `(err != 1) & (count > i)` as the loop test.
+- DataBase_AddPhonebookEntries (080ac2c0, C in out/wip/pss-r2b, 434 of 464 halfwords): the inserts loop of 7
+  GCFStrArray_Get calls per entry and `INSERT INTO` per row. Control flow and the stack layout (address-taken
+  `n`, `ncol`, `err`, `table`, `nrow`, then `s0`..`s6` as separate scalars, not an array) match; `ret` is spilled to the
+  frame where the original keeps it in r13 and spills `q3` (the Unidb_Quote results `q0`..`q3` are in the frame,
+  `q4`..`q6` in r11/r10/r9). `register int ret __asm__("r13")` gets the frame size but loses the original's zero
+  stores from r13 and spills `&nrow` instead of `&err`. `n != n / 7 * 7` is the original's `cmp/eq` order. A use asm
+  on `ret` in the loop and separate `else if` chains for the entry checks don't change the allocation.
+- DataBase_Init (080a5340, C in out/wip/pss-r2b, sDataBase_CheckDefValues and sDataBase_OpenDB inlined, 21 opcode
+  lines of 728 halfwords): all of it is in the inlined CheckDefValues before the Config_GetInt call. The original
+  makes the `max` argument 1 with `sett; movt` and `a` with `mov #0,r7`, where ours has `mov #1` and takes 0 from
+  `movt` of the `cfg == 0` test; it also stores `err` through `#124 + r14` with displacement 52 where ours indexes
+  `@(r0,r14)`, and schedules the `info`/`owner` stores differently. The plugin loops need `if (p->fpInitFunc != 0)`
+  with `p = 0` in the `else`. Tried: all 36 orders of the `val`/`value`/`len` declarations and zero stores (no change),
+  `err` types, `err = 0` after the stores, `cfg != 0` as the argument, `if (cfg != 0)` first (all worse).
