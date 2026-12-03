@@ -1438,6 +1438,8 @@
 08106ab0 src/PSSBSSProcess/StarRec_UTF8_strncpy.c
 08106b8c src/PSSBSSProcess/StarRec_UTF8_strsizecpy.c
 08106e3c src/PSSBSSProcess/CSet_UTF8_Encode.c
+08106eb0 src/PSSBSSProcess/CSet_UTF8hex_To_UTF8.c
+08106fd0 src/PSSBSSProcess/CSet_UTF8_To_UTF8hex.c
 08107088 src/PSSBSSProcess/GRemoteCtrl_Init.c
 08107168 src/PSSBSSProcess/GRemoteCtrl_Write.c
 0810722c src/PSSBSSProcess/GRemoteCtrl_Open.c
