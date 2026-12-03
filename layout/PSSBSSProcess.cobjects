@@ -737,6 +737,7 @@
 0808dc68 src/PSSBSSProcess/DeviceData_Authenticate_SysCallResp.c
 0808dd58 src/PSSBSSProcess/sDeviceData_Authenticate_SysCallCB.c
 0808df48 src/PSSBSSProcess/sDeviceData_DownloadEx_SysCallCB.c
+0808dfb8 src/PSSBSSProcess/sDeviceData_InsertBasicData.c
 0808e440 src/PSSBSSProcess/sDD_AnalyzeKeyOrg.c
 0808e6d4 src/PSSBSSProcess/sDD_AnalyzeKeyTel.c
 0808e914 src/PSSBSSProcess/sDD_AnalyzeKeyAdr.c
