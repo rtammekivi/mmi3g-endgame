@@ -4680,6 +4680,7 @@
 081ddc24 src/PSSBSSProcess/hsp_deinit.c
 081ddc9c src/PSSBSSProcess/hsp_open.c
 081ddd1c src/PSSBSSProcess/hsp_close.c
+081ddd6c src/PSSBSSProcess/hsp_write.c
 081de04c src/PSSBSSProcess/hspctrl_open.c
 081de0b8 src/PSSBSSProcess/hspctrl_close.c
 081de100 src/PSSBSSProcess/hsp_connNotify.c
@@ -4818,6 +4819,7 @@
 081e408c src/PSSBSSProcess/obex_nextTag.c
 081e4248 src/PSSBSSProcess/obex_chReset.c
 081e426e src/PSSBSSProcess/obex_chClose.c
+081e465c src/PSSBSSProcess/obex_xfer.c
 081e48d8 src/PSSBSSProcess/obex_chPump.c
 081e4a20 src/PSSBSSProcess/obex_chSend.c
 081e4a64 src/PSSBSSProcess/obex_chSendFinal.c
