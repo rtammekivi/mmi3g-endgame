@@ -346,12 +346,27 @@ noted. Halfword and line counts are the size of the difference.
   closing@8 check.
 - 081294f4 (~2680 bytes): not started.
 - 0812b470 (4528 bytes), 0812c620 (~13 KB), 0812f964 (2644 bytes): not started.
-- From an interrupted wave, C drafts in out/wip with no notes yet: sPhone_GetWriteError, ReadPhonebookEntryCallback.
-- sPCtrl_GetInstanceNames (0813f394, C in out/wip): far off; the original spills the two stack arguments into frame
-  slots (frame 228 vs 220) and swaps err/context in r12/r10. Logic is complete.
+- From an interrupted wave, C drafts in out/wip with no notes yet: sPhone_GetWriteError.
+- sPhone_ReadPhonebookEntryCallback (081339e8, C in out/wip/pss-r4): the Edit callback's shape with a read arm in
+  the cmd union (`type = 41`, book/first/last/entries/count). Frame and entry stores match with `respId` and the five
+  lists declared first. Left: crossjumping keeps the InitList failure's `Err; err = 1` tail and sends the msg==0 and
+  type arms to it, where the original keeps the msg==0 copy (0x8133a52) and also points handle==0 at its
+  `bra; mov #1,r11` tail. `return 1` on that arm fixes the early code but gives `mov #1,r0` and an extra epilogue
+  path; `if (err == 0 && Send(...))` after the InitList arm (the -thr draft, 106 halfwords) fixes it too but leaves
+  the arm unthreaded. goto, nesting, inverted `if (err == 0)` and `return 1` everywhere don't.
+- sPCtrl_GetInstanceNames (0813f394, C in out/wip/pss-r4, logic complete, plain parameters): the block at 0xcc-0xe0
+  holds reload spill slots in pseudo order (the `bc` base on every access is reload's legitimised offset), not a
+  struct. Ours spills only the r5-r7 parameters (frame 220). The original also spills the loop index and copies both
+  stack parameters into slots of their own (frame 228), so their pseudos lost the REG_EQUIV to the incoming slot.
+  A struct parameter, a local struct copy, volatile parameters or copies, and address-taken parameters don't give
+  that.
 - PhoneCtrl_Init (0813f644, ~3.1 KB): not started.
-- sPhone_ProcessNADPower (0813c9e4, C in out/wip, GetNADIODump and ProcessEvent inlined): EventMgr_Send argument
-  scheduling in the OFF branch and r10/r11 swapped in the IODump part; FUN_0804855c named Timer_Stop is a guess.
+- sPhone_ProcessNADPower (0813c9e4, 170 halfwords, C in out/wip/pss-r4, GetNADIODump inlined with split
+  AddGCFAddr else-if arms): registers and the IODump part match; `union { int v; }` for the event value orders its
+  store. Left: the OFF branch's `r != 0 && r != 3` error is inline in ours where the original jumps out (`bf` to the
+  error, `bra` to the shared `tst r13`), which shifts every block after it; the CHECK arm's `nadPower = 1` store is
+  crossjumped with ON's (`-fno-crossjumping` splits it but breaks the error tails). Inverting the test, swapping
+  `err = 1` with the call and a goto to the dump test are worse. FUN_0804855c named Timer_Stop is a guess.
 - 0813ce14 (~5.3 KB): not started.
 - sPCtrl_Connect (08141828, 3612 bytes): not started.
 - PCtrl_SimServiceOpen_Call (081462fc, 2 halfwords, C in out/wip/pss-r4): with `struct PCtrl_inst *const` for
@@ -373,8 +388,12 @@ noted. Halfword and line counts are the size of the difference.
   8-entry byte table, but flow2's crossjumping merges the three ToString blocks the original keeps (and ce3 hoists the
   literal above the range check); `-fno-crossjumping` keeps them but then the error-call tails the original shares
   stay apart. `case 0: case 2: ... default:` labels drop the table.
-- sNetAccess_SendVersionResponse (0814ec28, C in out/wip): register allocation only (`err` r12 vs r9, function
-  addresses shifted); pinning `err` to r9 breaks the shared zero.
+- sNetAccess_SendVersionResponse (0814ec28, C in out/wip/pss-r4): the code matches but for a rotation of r9-r12:
+  `err` gets r12 where the original has r9, and the cse'd function addresses sit one register lower. That needs
+  `void *handle` with `n = handle` after the first test, hw/sw declared before the lists, and a separate Append call
+  per arm of both version choices (crossjumped into one `jsr`). `register int err __asm__("r9")` gives everything
+  but the shared zero (stores use r1/r0, 15 aligned ops); unsigned/long `err`, declaring it last or zeroing it late
+  don't move it.
 - 0814c194 (1668 bytes): not started.
 - AT parser (C in out/wip): AT_ArgsAppend (08158244, 11 halfwords) with `a == 0`/`a->buf == 0` as separate else-if
   arms and the `pos + 16 > size` failure first: `more` and `len` swap r11/r12; declaration orders, `more` types and a
@@ -385,7 +404,8 @@ noted. Halfword and line counts are the size of the difference.
 - sNetAccess_RecvSermuxPorts (08151234, C in out/wip): 3 instructions of scheduling in the descriptor fill (`q`
   reload early and `x->link.prev` before `x->port`; one or the other, not both). The draft behind that count is lost;
   the rebuild in out/wip/smsat/rs8.c (107 halfwords) has the frame right (24 bytes, `i`, `port`, `&queue` in slots 12/16/20
-  from one local struct with the `MsgQueueStatus`) but allocates the port pointer and `rxq` pointer (r12/r13 in the
+  from one local struct with the `MsgQueueStatus`; in the original those three are probably spill slots, see
+  C-BYTE-MATCH.md) but allocates the port pointer and `rxq` pointer (r12/r13 in the
   original, swapped here) and the `rb` pointer (r10) differently; declaration orders of the pointers don't change it.
 - sNetAccess_WriteCallback (08150bb0, 1248 bytes, C in out/wip): partial; frame-init zeros and `ret = 1` tails split
   between r0 and r1 where the original uses r0 throughout, which also stops its crossjumping.
