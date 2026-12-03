@@ -147,15 +147,14 @@ noted. Halfword and line counts are the size of the difference.
   another zero register. `i = 0; for (; ...)`, `while` with `i++` at the end, `i` declared in an inner block,
   `int i`, `numStorages > i`, and `k = i = 0`, `found = i = 0`, `queried = i = 0`, `numPhonebooks = i = 0`
   tried (15 to 31 opcodes).
-- sPhonebook_DownloadViaFBUSMultiple (080551dc, C in out/wip/pss-r1b, sPhonebook_DownloadViaFBUS inlined with
-  `const` parameters on both, its init `ret = 5; memset(&st, ...)` and `pbData = 0` just before `l2c = 0`, no
-  `case 12:` so state 12 takes `default`): 2 of 732 halfwords. The allocation (ret r10, service r11, pbData r12,
-  type r13) needs asm uses in the draft: `__asm__ volatile ("" : : "r" (ret), "r" (ret));` after ClearMsgQueue
-  lifts the inner `ret` over `pbData`, and `__asm__ ("" : "+r" (service) : "r" (service) x4);` placed after the
-  type-1 reply's `pb->flags &= ~1;` lifts `service` over `pbData` (anywhere else it reschedules nearby code). Left:
-  in that reply block the original issues `mov #1,r10` (`ret = 1`) before the flags load, ours after it. All
-  orders of the four statements, an `int`/union `flags`, an asm use of `ret` there and a scripted occupy/constant
-  search over the case tried.
+- DeviceData_Init (0807a6b4, 0x1160 bytes, sDeviceData_GetConfigParams inlined; unfinished draft in
+  out/wip/pss-r1c/DeviceData_Init.c: struct, externs and the inline up to PreferredServiceOrder written, not yet
+  compiled). Shape of the rest, from the asm: it is Phonebook_Init's pattern with `calloc(1, 0x748)` instead of
+  malloc+memset, `strcpy(m->region, "EUROPE")`, `m->f80 = m->f84 = 0`, an int `val` at frame 96 for most
+  Config_GetInt reads, the flow thresholds `m->inQueueSize * val / 100` (unsigned, DImode spills at 184..196),
+  Cfg{AT,IRMC,PBFTP,FBUS,SYNCML,AccAT} count blocks with block-local `n`/`v[]` (CfgSYNCML is a `switch` whose
+  `case 9:` sets 3/30), then the GetBuf/GCFMsgMgr/SharedMem x4 (sizes 4,4,4,8)/SysCallMgr/EventMgr/MsgQueue/
+  StrArray x2/RegisterCallbacks/RegisterOpenedCB x2 else-if chain; pp, owner, ret, m spilled at 168..180.
 - PB_GcfMsgMgr_Call_DownloadCB (0805823c, C in out/wip/pss-low15, sPhonebook_GetCachedStorages inlined): the
   k < 6 / k == 6 download is a `switch (k)` with `case 0 ... 5:`, the type loop walks `char *p` with `*p++`, and the
   SIM handle is loaded before the phone test. Left: the SIM branch. The original computes the flag twice from one
