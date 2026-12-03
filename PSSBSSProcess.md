@@ -451,6 +451,12 @@ noted. Halfword and line counts are the size of the difference.
 - sNetAccess_WriteCallback (08150bb0, 1248 bytes, C in out/wip): partial; frame-init zeros and `ret = 1` tails split
   between r0 and r1 where the original uses r0 throughout, which also stops its crossjumping.
 - Not started: 0814f688 (4956 bytes), sNetAccess_ProcessThread (08151344, 1768 bytes), 08151cb4 (~10 KB).
+- SimService_Init (08154834, 1KB): decoded, no C yet. MediaRm_Init's shape (`ret` r11, `calloc(1, 0x704)`, field
+  inits, `SimService_DeInit(&s)` on a local `s` at frame+12, `*pp = s` at the end) with sSimService_CheckDefValues
+  (fail r10; `cfg == 0` kept as a spilled `movt` flag reused by the helper, else-if chain StringListSize/Name/calloc
+  `buf88`/strcpy) and sSimService_RegCallbacks (fail at frame+32, Phonebook_RegisterCallbacks' loop over the
+  16-byte table at 083b1934 with `name + "_" + msg` built by calloc/strcpy/strcat, then RespMsgListenerSrc
+  08156f60 and EvntMsgListener 08156d80) inlined; then ThreadCreate of the timer and process threads.
 - GPhoneSrv_SyncLines (0815bbd8, ~1512 bytes): not started.
 - SmsPdu_EncodeDeliver (08159848) and SmsPdu_InitString (08159bcc, first draft), C in out/wip: the original keeps
   copies of the PDU index (`mov r3,r2`) before storing `idx[4]`/`addrIdx` and adds `(len + 1) >> 1` to the saved
