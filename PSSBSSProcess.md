@@ -1206,3 +1206,17 @@ noted. Halfword and line counts are the size of the difference.
   and spills the `rest` copy (frame 84 instead of 80, every later slot 4 off). In the LF cases the original loads `cr`
   after the `(*outLen)++` store, ours before it. `break` instead of the in-loop return, `i < len`, `const`
   parameters and separate locals for the second half (frame 76) tried.
+- MtagPlugin_Exec (080a7354, C in out/wip/pss-r2d-MtagPlugin_Exec.c, 573 of 1184 halfwords, frame 0xc7c matches):
+  the Mtag plugin's `exec(handle, cmd, params, values)`, a `switch` with the cases in the order 8 (remove all), 7
+  (phonebook ids), 0 (create), 5 (remove), 3 (entries), 4 (count), 1/2 (`ret = 4`), 6/default (`ret = 1`); 0 and
+  3 have inline helpers (creation type, insert phonebook, create with the temp table and trigger, select). Control
+  flow is close: separate `if`s per parameter check, `values` `const` (else the select helper spills a copy), the
+  BEGIN failure in a trailing `else`, `!= 1` then `else if (ObjectExists() == 103)`, `cnt != nrow`, `i < nrow + 1`,
+  the range test as `total <= from`. Left: register allocation (create's `ret` r11 instead of r10, ranked below
+  `&err` of the insert helper; the select's `&total`/`&to`, and `&err`/`&nrow` which tie at 6 refs over 124/126
+  insns). The original reloads `to` through a fresh frame address and stores the select's zeros from the last
+  GetAsInteger result (r6), where ours uses the `&to` register and `ret`. In case 8 the loop index starts as a copy
+  of the `values` register (`mov r7,r8`) and the loop's count load sits in the preheader and the latch with the
+  compare at the head; ours loads 0 and the count at the head. `for (;;) { if (i >= count) break; ... }` is the
+  closest; `for`, `while`, a `goto` loop, `i = pbId` and file-flag sweeps (cse path length, cse/crossjump/ifcvt/
+  loop flags) are not better.
