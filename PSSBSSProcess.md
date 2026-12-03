@@ -480,7 +480,8 @@ noted. Halfword and line counts are the size of the difference.
   loop's counter (its own variable `j`, which gets the original's r8/r10 split) starts as `mov r11,r8`, a copy of the
   zero `ret`, where ours loads `mov #0`. `j = ret` and `j = state2 = 0` fold to the constant (cse knows ret is 0 from
   the `ret == 0` test), a hard-register `ret` wrecks the allocation; `i = 0` before `state3 = 0` and
-  `--param max-cse-path-length` 1-30 don't help.
+  `--param max-cse-path-length` 1-30 don't help. `j = best`, `j = state2`, `j = idx + 1` keep 3; `state3 = i = 0` or
+  `i = 0; state3 = i;` before the loop give 23.
 - GPhoneParse_QuotedText (08163c4c, C in out/wip): n/sep swapped and `quoted`/`ret` not spilled; backtrack loop test
   order and the `**p != '"'` fail path still open.
 - ATResp_CPBRSet (08119b28, C in out/wip): 8 halfwords in the loop tail: the original stores the spilled `i` to its
