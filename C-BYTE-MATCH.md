@@ -200,6 +200,12 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   `&id` 7 over 64) take each other's callee-saved register and the ranks differ in the third digit, an empty
   `__asm__ volatile ("");` inside only the winner's range (after its first set, before the other's) adds one insn
   to its live length and flips the order without emitting code (MotHfp15_UrcClcc, Hfp10Clcc_UrcClcc).
+- **Field-offset constants shared across repeated blocks**: in a run of per-object init blocks (`d = &devN;
+  d->name = ...; d->flags = ...;`) cse loads each large offset (0x1bc, 0x13c) once, and its live length runs from
+  its first use in the first block to its last use in the last block, so the statement order of those two blocks
+  decides which offset gets which register. Sweep the blocks jointly with one order shared by all the middle
+  blocks: per-block sweeps that fix one end move the other. The pointer `d` is added to in place at its last use,
+  so which field comes last in a block picks the register that keeps `d` (btio_devInit).
 - **Callee-saved register blocked for one pseudo only**: when two pseudos with ranges that start apart take each other's
   callee-saved register and no rank change flips them, a hard-register dummy live only where the earlier one starts
   (`register int x __asm__("r10"); __asm__ ("" : "=r" (x)); __asm__ ("" : : "r" (x));` at the head of the block,

@@ -924,13 +924,13 @@ noted. Halfword and line counts are the size of the difference.
   slots 44..68), not a `c` pointer, while the count helper reads flags and handle through `c = &g->conn[idx]`.
   Left: ours is 64 bytes longer and keeps fewer values spilled (frame and register allocation not yet aligned,
   `handle` r11 against r13).
-- bt_coreRxTask (081eb12c, C in out/wip/pss-high7, 20 lines): the stack's rx loop (pops `d_083d8eac`, offers it to
-  `bt_coreRegs`, then credits the ACL queue or reports the command list `d_083d8ec4`). Two spots differ: the original
-  loads the rx-list address again for `dl_removeHead` after the empty test (r2, then r8), ours keeps one register
-  across both; and the queue head `l->next` / popped buffer sit in r7 where ours uses r3. `break`/`goto`/`while`
-  forms of the empty test and other `l`/`p` spellings tried.
-  Retry: `*(struct dl **)&`, reversed and loop-note spellings of the empty test don't split the list address into
-  two pseudos; `-fno-expensive-optimizations` is 95 lines off (163 plain).
+- bt_coreRxTask (081eb12c, C in out/wip/a2s/bt_coreRxTask.c, 8 of 208 halfwords): the stack's rx loop (pops
+  `d_083d8eac`, offers it to `bt_coreRegs`, then credits the ACL queue or reports the command list `d_083d8ec4`).
+  The rx-list address loaded twice comes from `stopHw(); while (!empty) { ...; next: stopHw(); }` (the removeHead
+  block then has two predecessors), and one `p` for both the queue head and the `dl_removeHead` result gives the
+  original's `r0` load and copy. Left: `p` takes r3 where the original has r7, so the `h` copy and the `macl`
+  offset swap with it. `h` types and compare orders, `p`/`h` declaration positions, an asm use of `p`/`h`/`l` at
+  every statement, the cse flags and `p` pinned to r7 (worse) don't fix it.
 - btraw_event (08210620, C in out/wip/pss-high8 with its btraw.h diff naming the frame's `cur`/`cnt`/`resp`): the
   structure matches (separate cases 51/52, a switch on the reason byte, `(unsigned)c->f24`, the SDP tail written in
   both arms of `*f->cur != 0`); left are the registers of the big-endian length reads (`(p[2] << 8 | p[3]) << 2` and
@@ -1029,25 +1029,6 @@ noted. Halfword and line counts are the size of the difference.
   Left: the type 4 app-parameter loop (the original computes `i + 1` and `i + 2` up front and addresses the local
   through `&s`), the type 10 sub 1 branch order and its tails, which the original crossjumps into type 11's
   `state = 3; obsrv_close(p)`, and the scheduling in type 3. Not yet swept.
-- btio_devInit (0820e0e0, C and its btio.h diff in out/wip/btprof, 4 halfwords): fills the nine device slots
-  (sDialup..cSerial), their SDP service/record structs and the rx/tx rings. Needs a pointer `d` per device set from
-  a separate `extern` per slot (`d_083d1d80`...; the original loads each slot address as its own literal, a
-  `btio_devs[n]` or one array lets cse address them off one base), the srv and rec structs as separate externs,
-  `btio_devs[i].f1dc` (not `d->`) for the loop test, `{ for (i = 0; i < 9; i++) ; return; }` for its empty loop,
-  `if (btio_inited == 0) { ... }` and `i = 0` after the server devices. Left: the 0x1bc/0x13c constant registers
-  (r6/r5) swap with the dev0 `name, flags, srv` order, and with `name, srv, flags` the scheduling around the dev0
-  stores and the hoisted 0x160 load differ. Single-line moves and group permutations of the first two devices,
-  flags/srv swaps per device and inline per-device helpers tried; flag sweeps (`--param max-cse-path-length` 1-30,
-  `-fno-cse-*`, `-fno-strength-reduce`) do not help.
-  Retry 2: with btio_recDun's stores in the other devices' order (`attrs, nattr, f10` before `d = &btio_devs[0]`,
-  then name, srv, flags, `srv.rec`) the dev0 block's first half and the 0x1bc/0x13c registers match (26 halfwords, 7
-  ops: draft and btio.h/diff refreshed in out/wip/btprof). Left: d+0x13c lands in r1 and d+4 in r11 (original
-  swapped), and the 0x160 load is hoisted into dev0 in the original. All 720 orders of the dev0 block, asm uses of
-  `d`, a union byte store for `flags` and the flag sweep tried; `-fno-strict-aliasing` is 20 halfwords but 16 ops.
-  Retry 3: the device's `name` as `unsigned char *` (or the srv's, so the two differ in type) puts the 0x160 load
-  and the scheduling in place (4 halfwords, 2 ops). Left only the d+0x13c/d+4 register swap. A scripted asm-block
-  search (four forms on `d` and `i` and a constant use at every statement), d-> vs `btio_devs[0].` per store with
-  every order and `d =` position, the f10/nattr/flags/used field types and the cse/reload flags tried.
 - smlc_LoadItems (080d9ce8, C in out/wip/pss-mid16 with its `smlc.h`, 2 halfwords): needs `sess` at 0x38 as the
   item list type (a union with another pointer type there blocks hoisting the list loads) and the inline node list at
   `op + 0x18`. The two loops never advance (the original's bug); the link loop matches only as
