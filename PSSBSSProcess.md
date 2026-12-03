@@ -836,12 +836,13 @@ noted. Halfword and line counts are the size of the difference.
 - 0807a04c (ObjectAccessCore database open, 0x274 bytes): one function; 0807a0a8 in `bodies` is its `braf` jump
   table (10 entries from 0807a0a2), and its code runs 0807a04c-0807a0a2, 0807a0bc-0807a1f8 and 0807a238-0807a2a8.
   Not started.
-- SMS_GcfMsgMgr_Call_DeleteEntryCB (08094920, first draft in out/wip/pss-r2, 455 of 610 halfwords): sSMS_DeleteEntry
-  and sSMS_CheckObject inlined (strings name both), frame 80: obj 0, storage 36, count 40, items 44, index 48, result
-  52, value 56, str 60, spills objectId/mode 64/68 and CheckObject's ret/ok 72/76. Size and control flow are close;
-  the original keeps `m` in r8 and r10 (outer and inline copies) and `m + 0x13c` in r9, ours spills `m` (frame 84).
-  Its validation loop and delete loop are `(i < count) & (ret == 1)` tests at the top, `mode == 0` jumps straight to
-  the Object_Delete block. Only one draft compiled; nothing ruled out yet.
+- SMS_GcfMsgMgr_Call_DeleteEntryCB (08094920, early draft in out/wip/pss-r2, 452 halfwords differ, 606 against 610):
+  sSMS_DeleteEntry and sSMS_CheckObject inlined (strings name both), frame 80: obj 0, storage 36 (`unsigned`), count
+  40, items 44, index 48, result 52, value 56, str 60, spills objectId/mode 64/68 and CheckObject's ret/ok 72/76.
+  `struct SMS *const m` on both inlines gives the original's prologue, the m copies (r8/r10) and the frame; the
+  first difference is the items/count zero stores (the original stores them from the outer `str = 0` register, index
+  from `i`'s), then the CheckObject storage branches and the literal pool position. Its loops test
+  `(i < count) & (ret == 1)` at the top, `mode == 0` jumps straight to the Object_Delete block. One session of work.
 - SMS_GcfMsgMgr_Call_DownloadCB (080931d0-08093778, 0x5a8 bytes, frame 0x218): one function with sSMS_Download and
   the sSMS_ProcessDownload state machine inlined; `bodies` splits it at 080932fa, 08093518, 080935a0, 080936b4 and
   08093710. Not started.
