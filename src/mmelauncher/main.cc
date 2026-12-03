@@ -707,10 +707,10 @@ int supervise(void)
             if (cfg[K_QDB_START_BY_SRVSTARTER].value.i == 0) {
                 for (;;) {
                     int n;
+                    int i;
 
                     {
                         char *params;
-                        int i;
                         char *tok;
                         int rc;
                         struct stat sq;
@@ -740,24 +740,24 @@ int supervise(void)
                             }
                         }
                         free(params);
-                        n = 1;
-                        i = 0;
+                        i = 1;
+                        n = 0;
                         do {
                             if (stat("/dev/qdb/mme", &sq) == 0 && stat("/dev/qdb/_mme", &sq) == 0 &&
                                 stat("/dev/qdb/mme_library", &sq) == 0) {
                                 mlog(18, 0, "QDB devices found");
-                                n = 0;
+                                i = 0;
                             }
                             if (usleep(200000)) {
                                 mlog(64, 0, "usleep: %s", strerror(errno));
                                 exit(1);
                             }
-                            i++;
-                        } while ((i < 25) & (n == 1));
-                        if (n == 1)
+                            n++;
+                        } while ((n < 25) & (i == 1));
+                        if (i == 1)
                             mlog(64, 0, "Could not find QDB devices");
                     }
-                    if (n == 1) {
+                    if (i == 1) {
                         mlog(64, 0, "The QDB could not be started! Entering error state!");
                         state = 3;
                         goto fail;
@@ -851,6 +851,7 @@ int supervise(void)
             char *params;
             int n, i;
             char *tok;
+            { register int k_ __asm__ ("r3"); __asm__ ("" : "=r" (k_)); __asm__ ("" : : "r" (k_)); }
 
             mlog(17, 0, "Starting MME");
             if (hdd_mode)
