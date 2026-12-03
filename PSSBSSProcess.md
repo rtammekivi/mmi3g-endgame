@@ -1181,13 +1181,6 @@ noted. Halfword and line counts are the size of the difference.
   bitfields in a struct with no char members and `e->p24` as `const unsigned char *` (lets sched2 lift the load
   over the stores), `goto out` for `return smlc_SetCred(...)`, case 2's cancel last, and both `srvAuth->type`
   null tests repeated.
-- VCardDyn_Init (0809aefc, C in out/wip/pss-r2b, sVCardDyn_GetConfigParams inlined, 2 of 1096 halfwords): two
-  stores swapped. The original zeroes `len` (`@r9`, frame+68) before `value` (`@r11`, frame+64) but computes `&value`
-  before `&len`; `value = 0; len = 0;` gets the address order and swaps the stores, `len = 0; value = 0;` swaps both
-  (4 halfwords). All 36 orders of the `value`/`len`/`val` declarations and zero stores, `const` inline parameters and
-  `err = 0` after the stores tried. The PropertyFilter part needs `switch (r)` with `case 9`, `default`, `case 0` in
-  that order, the `strcmp(str_empty, m->dataAccess) != 0` test with the `memset(filter, 1, ...)` in its `else`, and
-  `(err != 1) & (count > i)` as the loop test.
 - DataBase_AddPhonebookEntries (080ac2c0, C in out/wip/pss-r2b, 434 of 464 halfwords): the inserts loop of 7
   GCFStrArray_Get calls per entry and `INSERT INTO` per row. Control flow and the stack layout (address-taken
   `n`, `ncol`, `err`, `table`, `nrow`, then `s0`..`s6` as separate scalars, not an array) match; `ret` is spilled to the
