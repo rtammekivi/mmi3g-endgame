@@ -459,6 +459,14 @@ noted. Halfword and line counts are the size of the difference.
   which moves the `extu.b` delay-slot fill and drops the original's `mov r3,r6` before MuxRing_Read.
 - Sermux_HandleCtrl, Sermux_HandleResponse,
   Sermux_SetLinkState: drafts in out/wip from an interrupted agent, no notes.
+- DialUp_GetGPRSContext (08161f20, C in out/wip/pss-r5c, 323 of 440 halfwords, 12 bytes short): `AT+CGDCONT?`
+  over `/dev/<device>`, then two passes per `+CGDCONT: ` line (pass 1 sizes and reallocs the 24-byte entry array
+  with its strings behind it, pass 2 fills it). Control flow and the two `switch (field)` (jump table for the field
+  pointer, then the 3.4 case bit test `0x31`/`0x0e`) are right; register allocation is not: the original keeps `p`
+  in r9 with `device`/`fd`, `sp` r10, the bit-test value r11 (also its known zero for `strs[n] = 0`), `strs` r12,
+  `ip` r13, and `field` in r3 through caller-saves (`@(36)` around the calls), with `total`, `pass`, `start`,
+  `strl`, `stop` on the stack. Ours gives `field` and `p` callee-saved registers and spills `strs`. Flag sweep moved
+  nothing.
 - GPhoneLoader_Poll (08162d2c, 1148 bytes, C in out/wip): first drafts; the original frame (0x128) holds two
   128-byte trace buffers and address-taken `line`/`code` from an inlined ReadLine. Flat C gives 0x118, static inline
   helpers 0x144 with extra spills.
