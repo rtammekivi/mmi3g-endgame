@@ -655,14 +655,6 @@ noted. Halfword and line counts are the size of the difference.
   zeroes r10 in the prologue (`fl`, set to `&d->fl` on the USSD path) and passes it as callback and argument on the
   mode != 10 and `cur2` paths, which keeps them apart from the `cur3` copy (zeros from r0); ours merges `cur2` and
   `cur3`. An inline helper per request, three written-out copies and `(void *)fl` arguments are 130-189 off.
-- AC75_SetAudioParam (0816ac18, C in out/wip/pss-high-r5): 6 halfwords, the `d+0xfc` pointer setup against the
-  argument loads before `jsr GPhoneJob_GetState`: the original loads `e`, then `c` and `d`, and fills the call's slot
-  with `mov r11,r4`; ours loads `c` last into the slot. A void return with a sibcall Dispatch, all 5040 orders of
-  the seven locals (best `a, p, b, d, e, c, job`), `long` for any subset of the arg fields, `c`/`dd` pinned to
-  r12/r13 in all orders with `c` before `dd`, an arg-struct pointer, a `cmd` local, early return, the `*p = 8`
-  store moved, and one occupy/asm-use block (r8-r13) after each statement leave it at 6; the 2-argument sibling
-  ResetAudioParam matches. An `asm` use of each local after each statement (1-2 copies) and the cse/crossjump/
-  sibcall flag grid (`--param max-cse-path-length` 1-50 included) don't change it either.
 - AC75_Dial (0816a03c, draft lost): 258/1020 off, structure decoded (0x2e4-byte frame buffer, dial-code switch,
   inlined debug helper at case 28, final status switch). The original keeps a zero variable in frame slot 0x2f0 and
   reloads it for several stores (ours folds it), branches separately on `d == 0 || code == 0`, and builds

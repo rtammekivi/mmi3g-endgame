@@ -2720,6 +2720,7 @@
 0816aa1c src/PSSBSSProcess/AC75_GetScid.c
 0816aaf8 src/PSSBSSProcess/AC75_GetRevision.c
 0816ab14 src/PSSBSSProcess/AC75_SetRadioBand.c
+0816ac18 src/PSSBSSProcess/AC75_SetAudioParam.c
 0816ace4 src/PSSBSSProcess/AC75_ResetAudioParam.c
 0816ad98 src/PSSBSSProcess/AC75_SmsDeleteIndex.c
 0816adb4 src/PSSBSSProcess/AC75_SmsGetStorage.c
