@@ -1,3 +1,4 @@
+080493dc src/PSSBSSProcess/main.c
 0804980c src/PSSBSSProcess/Main_SamStopCB.c
 08049830 src/PSSBSSProcess/DmlMgr_DeInit.c
 08049924 src/PSSBSSProcess/DmlMgr_Init.c
@@ -559,6 +560,7 @@
 0807e8b4 src/PSSBSSProcess/DD_GcfMsgMgr_Event_CallListCB.c
 0807eb84 src/PSSBSSProcess/DD_GcfMsgMgr_Call_OpenCB.c
 0807f160 src/PSSBSSProcess/sDeviceData_FlowControl.c
+0807f204 src/PSSBSSProcess/sDeviceData_DownloadViaFBUSMultiple.c
 0807f818 src/PSSBSSProcess/sDeviceData_CalculataContactsAvailable.c
 0807f910 src/PSSBSSProcess/DeviceData_EvtObjectAccessOpenedCB.c
 0807f9b8 src/PSSBSSProcess/DeviceData_EvtObjectAccessSimuCSOpenedCB.c

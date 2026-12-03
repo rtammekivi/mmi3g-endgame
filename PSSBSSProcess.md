@@ -147,22 +147,15 @@ noted. Halfword and line counts are the size of the difference.
   another zero register. `i = 0; for (; ...)`, `while` with `i++` at the end, `i` declared in an inner block,
   `int i`, `numStorages > i`, and `k = i = 0`, `found = i = 0`, `queried = i = 0`, `numPhonebooks = i = 0`
   tried (15 to 31 opcodes).
-- sPhonebook_DownloadViaFBUSMultiple (080551dc, C in out/wip/pss-r1, sPhonebook_DownloadViaFBUS inlined with
+- sPhonebook_DownloadViaFBUSMultiple (080551dc, C in out/wip/pss-r1b, sPhonebook_DownloadViaFBUS inlined with
   `const` parameters on both, its init `ret = 5; memset(&st, ...)` and `pbData = 0` just before `l2c = 0`, no
-  `case 12:` so state 12 takes `default`): 91 of 732 halfwords, all of them the inner `ret` and `pbData` swapping
-  r10/r12, plus the extra `mov r12,r10` after the inline that swap leaves. In `-dl` `pbData` is used 14 times over
-  840 insns and the inner `ret` 13 over 880, so global alloc gives `pbData` r10 first. Moving any init line,
-  a ternary or `+ type` `pbData`, `unsigned` `ret`, a `switch (ret)` in the outer, declaration orders and empty
-  `asm` uses of `ret` tried.
-- sDeviceData_DownloadViaFBUSMultiple (0807f204-0807f818, C in out/wip/pss-r1, sDeviceData_DownloadViaFBUS
-  inlined; the Device Data twin of the entry above, with break-download checks, the FBUS/FBUS_L2C support tables at
-  0x4fc/0x530 and DeviceData_InsertExtendedData): 144 of 778 halfwords, register-insensitive 4 lines. The
-  shapes that matched sDeviceData_DownloadViaPBFTPMultiple fix the rest: no `case 12:` (it falls to `default`),
-  `if (msg == 0) state = 17; else` in case 16, `state = 17; SendError(...); ret = 11;` for the GetStatus failure
-  against `SendError(...); state = 17; ret = 11;` for the timeouts. Left: `m` (pseudo used 67 times over 578
-  insns in `-dl`) beats the inner state (55 over 500) for r8, where the original gives the states r8 and `m` r9;
-  declaration and init orders, `unsigned` states and dropping `const` (much worse) don't flip it. The type-1 reply
-  stores `reading = 0` after the flags store where ours schedules it into the `bt.s` slot.
+  `case 12:` so state 12 takes `default`): 2 of 732 halfwords. The allocation (ret r10, service r11, pbData r12,
+  type r13) needs asm uses in the draft: `__asm__ volatile ("" : : "r" (ret), "r" (ret));` after ClearMsgQueue
+  lifts the inner `ret` over `pbData`, and `__asm__ ("" : "+r" (service) : "r" (service) x4);` placed after the
+  type-1 reply's `pb->flags &= ~1;` lifts `service` over `pbData` (anywhere else it reschedules nearby code). Left:
+  in that reply block the original issues `mov #1,r10` (`ret = 1`) before the flags load, ours after it. All
+  orders of the four statements, an `int`/union `flags`, an asm use of `ret` there and a scripted occupy/constant
+  search over the case tried.
 - PB_GcfMsgMgr_Call_DownloadCB (0805823c, C in out/wip/pss-low15, sPhonebook_GetCachedStorages inlined): the
   k < 6 / k == 6 download is a `switch (k)` with `case 0 ... 5:`, the type loop walks `char *p` with `*p++`, and the
   SIM handle is loaded before the phone test. Left: the SIM branch. The original computes the flag twice from one
@@ -242,13 +235,16 @@ noted. Halfword and line counts are the size of the difference.
   tests `state & 1` as `mov r8,r0; mov.l @(r0,r1),r1; and r2,r1` with `mov #1,r2` where ours uses `and #1,r0`, and
   sets the accept bit from `mov r11,r0; cmp/eq #1,r0; subc r11,r0; and #1,r0` (ours `movt`). Bit fields, a
   helper inline for the state test, the test inside the action inline and boolean spellings tried.
-- sVCard_OppObject_ClearAll (0804d084, C in out/wip/pss-low7): all but the loop's null test match; the original loads
-  `obj` twice (`mov.l @r14,r1; tst r1,r1; bt.s` with `mov.l @r14,r4` in the slot), ours once. The zero kept in r9
-  across the loop only comes from reusing the MutexWait result (`obj = (void *)r`, `r = 0` in the body). A volatile or
-  `void *` obj, int-typed tests, a temp and do/while forms tried; a memory clobber gives the reload but moves the
-  store. Testing `obj` through another type (`*(int *)&obj`, `*(char **)&obj`), the getLast call in a `while`
-  condition (rotated, still one load) and a label before the body don't give the second load either. Repeated rounds
-  of the scripted occupy/asm-use/constant-use search get 31 halfwords (out/wip/pss-low-c).
+- sVCard_OppObject_ClearAll (0804d084, C in out/wip/pss-low7, an older 38-halfword draft in out/wip/pss2;
+  StarRec_LL_getLast/removeLast are the 080488dc/08047d98 PLT stubs): all but the loop's null test match; the
+  original loads `obj` twice (`mov.l @r14,r1; tst r1,r1; bt.s` with `mov.l @r14,r4` in the slot), ours once. It
+  keeps the MutexWait result (0) in r9 across the loop, stores it as the `obj = 0` of a failed getLast and reloads
+  r9 with 0 at the loop end; that zero only comes from reusing the MutexWait result (`obj = (void *)r`, `r = 0` in
+  the body). A volatile or `void *` obj, int-typed tests, a temp, do/while forms and a list/mutex sub-struct tried; a
+  memory clobber gives the reload but moves the store. Testing `obj` through another type (`*(int *)&obj`,
+  `*(char **)&obj`), the getLast call in a `while` condition (rotated, still one load) and a label before the body
+  don't give the second load either. Repeated rounds of the scripted occupy/asm-use/constant-use search get 31
+  halfwords (out/wip/pss-low-c).
 - VCard_ProcessThread (0804d7cc, C in out/wip/pss-low9, sVCard_OppObject_ReadData and _DeleteLast inlined with
   `const` parameters): about 120 of 483 lines, all register allocation. The original holds the `0xfc` of `vc + 0xfc`
   in r11 from the loop top to ReadData's MutexWait (`add r9,r11`) and spills `del` to the frame (44 bytes, ours
@@ -256,11 +252,14 @@ noted. Halfword and line counts are the size of the difference.
   `disconnected = 1` and `empty = 1`; only a later use of `cmd` gets that (`disconnected = cmd` in the draft;
   cse makes a register canonical for a constant when its last use lies beyond the path). Switch, `cmd` variable
   forms and `max-cse-path-length` tried.
-- PB_PhoneRegisterEvents_Call (0805c124, C in out/wip/pss-low7): the original gives `ret` r8, shared with the memset
-  address of the prologue, so `ret` is born after the memsets and `m` lands in r9. With `ret = 2` in the `m == 0` arm
-  if-conversion hoists it to the top and spills `device`; `return 2` avoids that but `ret` still loses r8 (61 of 142
-  halfwords). `ret` initialised or not, merged parameter tests and `= {0}` tried. Repeated rounds of the scripted
-  occupy/asm-use/constant-use search get 49 halfwords (out/wip/pss-low-c).
+- PB_PhoneRegisterEvents_Call (0805c124, C in out/wip/pss-low7, an older 113-halfword draft in out/wip/pss2): the
+  DD_PhoneRegisterEvents_Call shape. The original gives `ret` r8, shared with the memset address of the prologue,
+  so `ret` is born after the memsets and `m` lands in r9. With `ret = 2` in the `m == 0` arm if-conversion hoists it
+  to the top and spills `device`; `return 2` avoids that but `ret` still loses r8 (61 of 142 halfwords). `ret`
+  initialised, uninitialised or declared first, merged, split and `||` parameter tests, `if (m == 0) ret = 2; else
+  if` chains, all local orders and `= {0}` tried. Repeated rounds of the scripted draft with every cse/ifcvt/crossjump
+  flag and path lengths 1-11 gives 106 at best (`-fno-cse-follow-jumps`), and a greedy asm-block search on
+  `o`/`kind` (two rounds) 76: the shape is still wrong, not the allocation.
 - DA_vcExport_Encode_strcatFold (080be48c, 3 halfwords, C in out/wip/sc7.c): `ret` and `n` need no volatile; plain
   locals already get the frame slots, and r9/r10 are pushed for the 64-bit `n % 75` product. A `const char *q = src`
   copy for the loop's `*q++`, set after `p = dst + strlen(dst)`, and `__asm__ volatile ("" : : "r" (p))` after
@@ -853,18 +852,10 @@ noted. Halfword and line counts are the size of the difference.
   block); volatile only in the two tests or the cse path flags don't get below 101. Retry 3: a non-volatile
   draft with every cse/ifcvt/crossjump flag and path lengths 1-11 gives 106 at best (`-fno-cse-follow-jumps`), and
   a greedy asm-block search on `o`/`kind` (two rounds) 76: the shape is still wrong, not the allocation.
-- sVCard_OppObject_ClearAll (0804d084, C in out/wip/pss2; StarRec_LL_getLast/removeLast are the 080488dc/08047d98
-  PLT stubs): 38 of 100 halfwords; the original keeps the MutexWait result (0) in r9, stores it as the `obj = 0` of a
-  failed getLast and reloads r9 with 0 at the loop end, and recomputes `vc + 0xfc` (list, mutex at +0x20) per
-  iteration. A list/mutex sub-struct, `obj = r` and a reset `r = 0` tried.
 - DD_PhoneRegisterEvents_Call (08087bf8, C in out/wip/pss2): 116 halfwords, register pressure: ours spills `prefix`
   to the frame and sets `ret = 2` in the prologue, where the original keeps `prefix` in r13 and sets `ret` (r8) in
   the null-test delay slot, reusing r11 (`events`) for `&resp`. A `||` null test gives movt/or; split tests, a
   switch on the Send result, a `void *` first parameter, an early `return 2` and other `ret` placements tried.
-- PB_PhoneRegisterEvents_Call (0805c124, C in out/wip/pss2): 113 halfwords, the DD_PhoneRegisterEvents_Call shape:
-  `device` spilled and `ret = 2` hoisted into the prologue. Split and `||` null tests, an uninitialised `ret` and all
-  local orders tried. `if (m == 0) ret = 2; else if` chains with split or `||` device/events tests, `ret` uninitialised,
-  `= 0` or declared first: 114-121 halfwords.
 - smlp_Init (080b1c30, C in out/wip/pss-mid; smlp_Open and smltObex_Send are in C with a late block-local copy):
   the same late copy as smlp_Deinit; the original copies `h` to r8 (r10) in the first call's delay slot or after
   the first field test, ours at entry. It also shares one zero register for all its clears. `void *` parameters with
@@ -908,8 +899,9 @@ noted. Halfword and line counts are the size of the difference.
   slots through r0 (`r14 + 0x2fc`), then the callee address into r0, then `mov r9,r4`; ours uses r3 as the base and
   loads the address and r4 first. An int-args callee, a 7-int signature, a const struct parameter, a K&R prototype
   and `-fno-function-cse`, `-fno-regmove`, `-fno-force-mem`, `-fno-cse-*`, `-fno-crossjumping`,
-  `-fno-strict-aliasing`, `-fno-if-conversion*` don't change it.
-  Not started.
+  `-fno-strict-aliasing`, `-fno-if-conversion*` don't change it. The base is reload's register: allocate_reload_reg
+  picks round-robin after the last spill register used (r1, busyOpt's reload in case 6), so ours takes r3 where
+  the original wraps to r0. A scripted occupy (r0-r7)/constant-use search over the whole body moves nothing.
 - SMS_GcfMsgMgr_Call_DeleteEntryCB (08094920, early draft in out/wip/pss-r2, 452 halfwords differ, 606 against 610):
   sSMS_DeleteEntry and sSMS_CheckObject inlined (strings name both), frame 80: obj 0, storage 36 (`unsigned`), count
   40, items 44, index 48, result 52, value 56, str 60, spills objectId/mode 64/68 and CheckObject's ret/ok 72/76.

@@ -331,6 +331,19 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   blocks then fell away with the right shape.
 - **`strerror(errno)` calls `__get_errno_ptr` again after an EINTR loop**: `do fd = open(...); while (errno == EINTR);
   if (fd == -1) ... strerror(errno)` where ours reuses the loaded `errno` is `-fno-rerun-cse-after-loop` (mmelauncher).
+- **Priority raised by a fixed amount**: when the `.lreg` refs show how many references a pseudo lacks to cross the
+  next `floor_log2` step (64 for 55 refs), one non-volatile asm adds them without a scheduling barrier: each extra
+  `"r"` input of the same variable counts, `__asm__ ("" : "+r" (state) : "r" (state), "r" (state), "r" (state));`
+  at the loop top (sDeviceData_DownloadViaFBUSMultiple). A `"+r"` hides a known constant, so place it where the
+  value is unknown anyway (loop top, after a merge).
+- **Comparisons merged or kept**: fold turns `(a == 0) & (b == 0)` into `(a | b) == 0` and joins a following `&& p
+  != 0` into the bitwise test; combine turns `x == 0` into `x + 1` for a 0/-1 flag and `f != 1` into `f ^ 1` for a 0/1
+  flag. An original with `add #1` and `xor #1` and a separate `tst` on the pointer is `((err == 0) & (found != 1)) && e
+  != 0 && e->name != 0` (main's channel loop).
+- **Option value passed from the tested load**: `if (!strcmp(argv[i], "-d") && argv[i + 1] != 0)` followed by a
+  helper taking `argv[i + 1]` and `i++` after it reuses the tested register; `i++` before the call reloads through
+  the stepped pointer. A value passed as `i + 1` (`add #1` with no pointer step) is not an increment of the loop
+  variable (main).
 - **`tst; subc r1,r1; add #1,r1`** for a 0/1 store is if-conversion of `if (x) h = 1; else h = 0; s->f = h;`; `h = 1; if
   (!x) h = 0;` gives `subc; not; and #1`, `x != 0` / `?:` give `negc` (mmelauncher's io_devctl).
 - **A two-way `if`/`else if`/`else` whose tests sit together before both bodies** is a `switch` with two cases and a
