@@ -1379,6 +1379,7 @@
 08100640 src/PSSBSSProcess/RcssSwDl_CbProgress.c
 08100684 src/PSSBSSProcess/RcssSwdl_GetFile.c
 08100720 src/PSSBSSProcess/RcssSwDl_ReqFileData.c
+0810084c src/PSSBSSProcess/sRcssSwDl_Run.c
 08100cd8 src/PSSBSSProcess/RcssSwDl_CbReadFile.c
 08100df0 src/PSSBSSProcess/RcssSwdl_ReadFile.c
 08100f14 src/PSSBSSProcess/RcssSwDl_QueueRead.c
