@@ -4769,6 +4769,7 @@
 081e1250 src/PSSBSSProcess/history_removeFiles.c
 081e12c4 src/PSSBSSProcess/dynbuf_free.c
 081e12f8 src/PSSBSSProcess/dynbuf_append.c
+081e1358 src/PSSBSSProcess/db_save.c
 081e16a8 src/PSSBSSProcess/bt_devRemove.c
 081e1770 src/PSSBSSProcess/hist_save.c
 081e179c src/PSSBSSProcess/hist_find.c
@@ -4783,6 +4784,7 @@
 081e1d9c src/PSSBSSProcess/db_deinit.c
 081e1de4 src/PSSBSSProcess/db_close.c
 081e1e30 src/PSSBSSProcess/db_init.c .rodata=08386938
+081e1ef8 src/PSSBSSProcess/db_load.c
 081e2398 src/PSSBSSProcess/db_threadMain.c .rodata=08386950
 081e24c0 src/PSSBSSProcess/hci_monitorWrite.c .rodata=08386958
 081e2528 src/PSSBSSProcess/hci_monitorEnable.c
