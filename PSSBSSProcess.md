@@ -427,12 +427,6 @@ noted. Halfword and line counts are the size of the difference.
   stores the low one into slot 0 only after the loop, reloads the converter address each iteration and indexes `out`
   with the separate `idx` (`out[idx]`, `out[idx + 1]`, `idx += 2`). The `toa` switch needs `int t` (signed `cmp/gt`).
   volatile `lo`/`hi` and a `nib[2]` array tried.
-- SmsPdu_Pack7bit (0815a908, C in out/wip/smsat/p7swapB.c, 2 halfwords): only the loop-entry `mov r4,r0` (`i` copied from
-  the zero in r4) against `mov #0,r0`, which also moves the skip branch from 0x815a982 to 0x815a980. What got the rest:
-  `i == len - 1 && bits != 0` (swapped), `unsigned char b = acc;` before each test (gives `extu.b r7,r1`), the
-  `bits != 0 { ... n < max ... } else bits = 7` orientation (blocks in the original's order), declaration order
-  `i n acc bits rc`, and one `asm volatile` use of `bits` at the top of the loop. `i = rc`, `i = n/acc/bits`, `rc = i = 0`,
-  `i = rc; return i`, early `return` forms, `int`/`long` index, while form and a do-while with `if (len != 0)` don't.
 - SIMClient_callback (0815ebe8, C in out/wip/pss-low-f, 15 halfwords with `asm volatile ("" : : "r" (c));` after
   `m.c = 0;`, which gives the original's r8/r9; 18 without): the original copies `ev` to r9
   before the null test and tests the copy (and reads every field from r9), and copies `c` to r8 in the range test's
@@ -454,8 +448,12 @@ noted. Halfword and line counts are the size of the difference.
 - GPhoneLoader_Start (0816265c, C in out/wip): partial; the `started` bitfield test (`and #1; tst` vs `cmp/eq #1`)
   and a `clrt; movt` zero.
 - 08161f20 (AT+CGDCONT? parser, ~890 bytes): not started.
-- GPhoneTask_Process (0816364c, C in out/wip): 2 halfwords; `state3 = 0` before the third loop is stored from i's
-  fresh zero register (r10) in the original, from ret's (r11) or after the `*out` load in ours.
+- GPhoneTask_Process (0816364c, C in out/wip/pss-r5, 3 halfwords; the 2-halfword draft is lost): `state3 = 0` before
+  the third loop is stored from i's fresh zero register (r10) in the original, from ret's (r11) in ours; and the second
+  loop's counter (its own variable `j`, which gets the original's r8/r10 split) starts as `mov r11,r8`, a copy of the
+  zero `ret`, where ours loads `mov #0`. `j = ret` and `j = state2 = 0` fold to the constant (cse knows ret is 0 from
+  the `ret == 0` test), a hard-register `ret` wrecks the allocation; `i = 0` before `state3 = 0` and
+  `--param max-cse-path-length` 1-30 don't help.
 - GPhoneParse_QuotedText (08163c4c, C in out/wip): n/sep swapped and `quoted`/`ret` not spilled; backtrack loop test
   order and the `**p != '"'` fail path still open.
 - ATResp_CPBRSet (08119b28, C in out/wip): 8 halfwords in the loop tail: the original stores the spilled `i` to its
@@ -681,10 +679,6 @@ noted. Halfword and line counts are the size of the difference.
   The Ext decoder keeps the byte in a QI register (`exts.b` for `< 0`/`== 27`, separate `extu.b` before `& 0x7f`);
   ours folds the extu (4 bytes short). The UCS2 decoder uses three inline helpers for the parameter copies, but
   in/out/len/max sit in other registers and the "80" null check is laid out inverted.
-- Psc_ReadParam (08180ad0, C in out/wip/pss-high-r5): 4 halfwords, only the case-4 strcpy address register/scheduling
-  (as AC75_GetParam). Case bodies in 4, 16, 20, 21, 22, 3, 9 order with direct `p->u.v` stores; a strcpy pointer
-  pinned to r3 with dst/src temps in any order is 2 off at best. Inline copy helpers (void or returning the
-  pointer), a `(char *)p + 4` destination and a `__typeof__(strcpy) *` local (function-wide or in the case) stay at 4.
 - SieHfp_UrcCpin (08189f54, C in out/wip): the `add #-8,r15` of the SMS-type-1 call sits at the branch site in the
   original (`bf L; add #-8,r15; bra X`), ours schedules it into the call block. `==`/`!=` swaps, a goto to a shared
   call and a `cmds` variable don't move it.
@@ -701,7 +695,12 @@ noted. Halfword and line counts are the size of the difference.
   Needed so far: a separate `send = 1; break;` per case, one `q` for `f + 2` (mux path) and `f + 4` (the sequence
   byte) pinned to r8. All six orders of the three stores, `q` set first or through `q++`/`q[-1]`, `2 + len`, an
   `int len`, a `+r` asm on `f` and the occupy/asm-use block search (f, q, len, d over r1-r3, r8) leave it at 5 or worse.
-- Psc frame dispatcher 08185ec8 (2.2 KB), 08186c68, 08186d7c, 08186f6c, 081874d8 (Psc create): not attempted.
+- Psc frame dispatcher 08185ec8 (2.2 KB): not attempted.
+- Psc_FrameReadAck (08186d7c, C in out/wip/pss-r5, 11 halfwords): the ack-frame arms after the checksum compare
+  only. The original issues `mov #4,r1` before the `r14+6` address of `ack[2] = 4` (so dbr takes it from both arms
+  into the `bf.s` slot) and `r14+7` for `ack[3]` before the `f[0x209]` store; ours computes each address first.
+  Statement orders of the three stores (36 tried, best 8), a value local, a hard-register value and the
+  cse/crossjump/sched flag sweep don't give it.
 - SieHfp_InitSeqDone (081883c8, C in out/wip): the `type == 1` call's `add #-8,r15` placement, same as
   SieHfp_UrcCpin. Needed so far: `while (cmds[i] && strncmp(cmds[i], s_cnmi, 7) != 0) i++;`, an int-declared
   GPhoneInd_QueryCIND and an unsigned `type`.
