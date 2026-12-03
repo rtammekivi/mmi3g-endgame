@@ -1113,3 +1113,21 @@ noted. Halfword and line counts are the size of the difference.
   in r0 (`or #1,r0`) where the original shifts in place in r8 with `mov #1,r0; or r0,r8`, and every exit of the
   original goes through `ret` in r10 to one `mov r10,r0`. Nesting the returns under one `return ret`
   (bt_chConnect_nested.c) gets the exits but loses the frame-pointer copies (`&m` in r13, `&j` in r12) and is at 277.
+- StarRec_utf8vsnprintf (080fc834, C in out/wip/pss-r3b, 152 of 588 halfwords with `--param max-cse-path-length=3`):
+  the control flow, frame (`fmt` and `size` as address-taken local copies of the parameters at @0/@4, `start` @8
+  assigned after the `size == 0` test, `go` @12) and the `c`/`s` helpers match. Left: register allocation of the main
+  loop's `left`/`pad` (original r6/r5, ours r5/r8) and of the inlined `%d` helper (original `val` r10, `pad` copy r8,
+  width copy r6, 0x66666667 kept in r7 and the digit table in r11 across the digit loop; ours `val` r6 and both
+  constants reloaded). Helper parameter orders, declaration and init orders of width/left/pad, `pad` types, a local
+  for the `va_arg` value, `n++` placement and `-fno-*` flag sweeps tried.
+- sml_HandleEvent (080b32b4, C in out/wip/pss-r3b, 2 of 624 halfwords): the SyncML event switch (dsdk_Event calls it as
+  `sml_IsIdle`). It matches up to case 10's `s->dbs` loads, which use r8 (the parameter `self`, which also gives the
+  `tgt` loop base and the `sml_Process` argument) where the original uses r9 (the local copy `s`). Writing `s->dbs`
+  ends `self` at the loop-base add, so global ties the base to `self`'s r4 preference and cprop drops the copy (539).
+  Ruled out: every s/self split over tgt, last, next and the `sml_Process` call; two locals copied from an unused
+  parameter; `self` copied through an inline; a pointer induction variable; a `dbItem`/`dbs` local; inline helpers
+  for the anchor and the string copy; `t->next` or `self->tgt[i].next` as the copy source. What it needed: a
+  `union { unsigned short noncelen; }` (a union store kills the cached `s->auth`), `devInf` `cmd`/`kind` as 8-bit
+  bitfields in a struct with no char members and `e->p24` as `const unsigned char *` (lets sched2 lift the load
+  over the stores), `goto out` for `return smlc_SetCred(...)`, case 2's cancel last, and both `srvAuth->type`
+  null tests repeated.
