@@ -1380,6 +1380,7 @@
 080fef88 src/PSSBSSProcess/sRemoteCtrl_ReadMsgs.c
 080ff074 src/PSSBSSProcess/sRemoteCtrl_SendWriteCall.c
 080ff3c8 src/PSSBSSProcess/RemoteCtrl_WriteFuncExt.c
+080ff544 src/PSSBSSProcess/sRemoteCtrl_ResponseCallback.c
 080ff9dc src/PSSBSSProcess/sRemoteCtrl_EventCallback.c
 080ffac8 src/PSSBSSProcess/sRemoteCtrl_EvntStartup.c
 080ffc0c src/PSSBSSProcess/sRemoteCtrl_EvntSwdl.c
