@@ -1436,6 +1436,8 @@
 081055bc src/PSSBSSProcess/Utf8_QuotedPrintableToUtf8.c
 081059f0 src/PSSBSSProcess/iso8859_1_quotedPrintable_To_utf8.c
 08105b7c src/PSSBSSProcess/shift_jis_quotedPrintable_To_utf8.c
+08105cdc src/PSSBSSProcess/ShiftJIS_ToUtf8.c
+081061e8 src/PSSBSSProcess/Utf8_ToShiftJIS.c
 08106648 src/PSSBSSProcess/shiftJIS_To_utf8.c
 081066cc src/PSSBSSProcess/utf8_To_shiftJIS.c
 08106834 src/PSSBSSProcess/Utf16_ToUtf8.c
