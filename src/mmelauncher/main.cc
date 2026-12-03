@@ -528,7 +528,6 @@ int supervise(void)
 
         hdd = 1;
         timeout = cfg[K_HDD_TIMEOUT].value.i;
-        __asm__ ("" : "+r" (timeout));
         memset(&st, 0, sizeof st);
         mlog(18, 0, "Checking HDD availability...");
         fd = -1;
@@ -643,15 +642,16 @@ int supervise(void)
         else
             mlog(32, 0, "HDD did not become available within %d seconds", cfg[K_HDD_TIMEOUT].value.i);
         hdd_mode = hdd == 2;
-        __asm__ ("" : : "r" (fd));
-        if (hdd == 2) {
+        __asm__ ("" : : "r" (timeout));
+        int q = hdd == 2;
+        __asm__ ("" : "+r" (q));
+        if (q) {
             struct stat sl, sr;
 
             if (cfg[K_MME_MEDIA_REAL].value.s && stat(cfg[K_MME_MEDIA_REAL].value.s, &sr) == -1) {
                 mlog(17, 0, "Creating %s", cfg[K_MME_MEDIA_REAL].value.s);
                 if (mkdir_p(cfg[K_MME_MEDIA_REAL].value.s, 0777) == 0)
                     goto mkfail;
-            __asm__ ("" : : "r" (timeout));
             }
             if (stat(cfg[K_MME_MEDIA_LINK].value.s, &sl) == -1) {
                 mlog(18, 0, "Creating symlink %s -> %s", cfg[K_MME_MEDIA_LINK].value.s,
