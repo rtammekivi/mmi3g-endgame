@@ -147,7 +147,7 @@ noted. Halfword and line counts are the size of the difference.
   another zero register. `i = 0; for (; ...)`, `while` with `i++` at the end, `i` declared in an inner block,
   `int i`, `numStorages > i`, and `k = i = 0`, `found = i = 0`, `queried = i = 0`, `numPhonebooks = i = 0`
   tried (15 to 31 opcodes).
-- sPhonebook_DownloadViaFBUSMultiple (080551dc, C in out/wip/pss-low16, sPhonebook_DownloadViaFBUS inlined with
+- sPhonebook_DownloadViaFBUSMultiple (080551dc, C in out/wip/pss-r1, sPhonebook_DownloadViaFBUS inlined with
   `const` parameters on both, its init `ret = 5; memset(&st, ...)` and `pbData = 0` just before `l2c = 0`, no
   `case 12:` so state 12 takes `default`): 91 of 732 halfwords, all of them the inner `ret` and `pbData` swapping
   r10/r12, plus the extra `mov r12,r10` after the inline that swap leaves. In `-dl` `pbData` is used 14 times over
