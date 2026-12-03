@@ -1163,7 +1163,7 @@ noted. Halfword and line counts are the size of the difference.
   Every `goto` puts a PRED_GOTO NOT_TAKEN note on the edge from its block's nearest non-post-dominated dominator,
   so `goto next` in case 0 makes the `op == 0` jump not taken; only `continue` (PRED_CONTINUE) predicts taken.
   `__builtin_expect(op == 0, 1)` in an if chain inverts the test instead (`bf.s`, case 0 as the fall-through).
-- sppch_chEvent (081e8d88, C in out/wip/r6b with its sppch.h diff, evt `pad1[7]` -> `pad1[3]; int f4`): about 241
+- sppch_chEvent (081e8d88, C in out/wip/r6b): about 241
   lines. Cases 7, 45 and 51/52 are close. In case 50, on the `sdpParse == 0` path, cse reuses the result as the
   zero for `evt.f14 = 0` and the f8 value for `type = 1`, which spills it and `st` (frame 8). The original uses
   fresh constants. A switch on the result, narrower return types, and each of `-fno-cse-follow-jumps`,
