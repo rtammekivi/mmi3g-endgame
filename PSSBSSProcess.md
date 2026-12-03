@@ -1099,7 +1099,9 @@ noted. Halfword and line counts are the size of the difference.
   3 instructions left, the loop's `psc_urcs` start load sits after the asm barrier instead of before the `p`
   store. The same use inside or after the loop raises `handler` above the loop pointer (r9/r10 swap);
   `handler = 0` in HandleLine instead swaps p/handler (r10/r13); a pointer loop, a non-volatile asm with a dead
-  output (deleted by cse1) and `handler != 0` loop tests are worse.
+  output (deleted by cse1) and `handler != 0` loop tests are worse. Also no better: `"+r"`/`"=r"` non-volatile asms on
+  `handler` (163), `return`/`goto found`/flag/label/`for` forms of the search loop without the asm, asm uses of `t`
+  with or beside `handler`, and asms on `&handler` in HandleLine.
 - smlc_OnEvent (080d979c, the wbxml callback smlc_Open installs, C in out/wip/pss-mid21, 15 ops; needs a
   `struct smlc_doneEv done` member in the `smlc` union at 0x1b0: item, uri, cred, str, `unsigned int result`): a
   `void *` parameter with a typed local gives the original's r4 uses before the first call. Left: ours cross-jumps
