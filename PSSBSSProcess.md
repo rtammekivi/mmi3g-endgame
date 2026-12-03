@@ -147,14 +147,22 @@ noted. Halfword and line counts are the size of the difference.
   another zero register. `i = 0; for (; ...)`, `while` with `i++` at the end, `i` declared in an inner block,
   `int i`, `numStorages > i`, and `k = i = 0`, `found = i = 0`, `queried = i = 0`, `numPhonebooks = i = 0`
   tried (15 to 31 opcodes).
-- sPhonebook_DownloadViaFBUSMultiple (080551dc, C in out/wip/pss-low16, sPhonebook_DownloadViaFBUS inlined with
-  `const` parameters on both, its init `ret = 5; memset(&st, ...)` and `pbData = 0` just before `l2c = 0`): 730 of
-  732 halfwords, register-insensitive 38 opcodes. The inner `ret` and `pbData` swap r10/r12, which leaves an
-  extra `mov r12,r10` after the inline. The state switch's default is folded into the dispatch (`bt.s; mov #0,r8`)
-  where the original branches into case 2's `ret = 2; state = 0` tail, and that tail jumps to case 12's
-  `state = 0` instead of keeping its own. Writing it `state = 0; ret = 2;` gives 732 halfwords but the same
-  default. Moving `default:` and `case 12:` (first, after case 2, after case 17, as a label inside case 17), a
-  ternary `pbData`, a `switch (ret)` in the outer, declaration orders and empty `asm` uses of `ret` tried.
+- sPhonebook_DownloadViaFBUSMultiple (080551dc, C in out/wip/pss-r1, sPhonebook_DownloadViaFBUS inlined with
+  `const` parameters on both, its init `ret = 5; memset(&st, ...)` and `pbData = 0` just before `l2c = 0`, no
+  `case 12:` so state 12 takes `default`): 91 of 732 halfwords, all of them the inner `ret` and `pbData` swapping
+  r10/r12, plus the extra `mov r12,r10` after the inline that swap leaves. In `-dl` `pbData` is used 14 times over
+  840 insns and the inner `ret` 13 over 880, so global alloc gives `pbData` r10 first. Moving any init line,
+  a ternary or `+ type` `pbData`, `unsigned` `ret`, a `switch (ret)` in the outer, declaration orders and empty
+  `asm` uses of `ret` tried.
+- sDeviceData_DownloadViaFBUSMultiple (0807f204-0807f818, C in out/wip/pss-r1, sDeviceData_DownloadViaFBUS
+  inlined; the Device Data twin of the entry above, with break-download checks, the FBUS/FBUS_L2C support tables at
+  0x4fc/0x530 and DeviceData_InsertExtendedData): 144 of 778 halfwords, register-insensitive 4 lines. The
+  shapes that matched sDeviceData_DownloadViaPBFTPMultiple fix the rest: no `case 12:` (it falls to `default`),
+  `if (msg == 0) state = 17; else` in case 16, `state = 17; SendError(...); ret = 11;` for the GetStatus failure
+  against `SendError(...); state = 17; ret = 11;` for the timeouts. Left: `m` (pseudo used 67 times over 578
+  insns in `-dl`) beats the inner state (55 over 500) for r8, where the original gives the states r8 and `m` r9;
+  declaration and init orders, `unsigned` states and dropping `const` (much worse) don't flip it. The type-1 reply
+  stores `reading = 0` after the flags store where ours schedules it into the `bt.s` slot.
 - PB_GcfMsgMgr_Call_DownloadCB (0805823c, C in out/wip/pss-low15, sPhonebook_GetCachedStorages inlined): the
   k < 6 / k == 6 download is a `switch (k)` with `case 0 ... 5:`, the type loop walks `char *p` with `*p++`, and the
   SIM handle is loaded before the phone test. Left: the SIM branch. The original computes the flag twice from one
@@ -778,8 +786,12 @@ noted. Halfword and line counts are the size of the difference.
 - sDA_Expand_PDIProperty_ParamList (080bc568, C in out/wip/pssl3): the `@(12,r5)` null check loads into r0 and the
   error branch gets the `-1` constant early; the original loads into r1 and sets `ret = 1` in the slot.
   `pPropertyParam` for the List tests, a `while` loop and `i < 10` first tried; the block search finds nothing.
-- RingBuf_Write (08051bb8, 456 bytes): not started; the original keeps `ret`, the read offset and both parameters
-  in frame slots.
+- RingBuf_Write (08051bb8, 456 bytes, C in out/wip/pss-r1/RingBuf_Write.c): 136 of 232 halfwords. The original
+  keeps `src`, `n`, `ret` and the write offset in frame slots and holds `n` (memcpy) or the wrapped length (memmove)
+  in r10 across the first of the two split copies, subtracting the first part after the call. Written plainly
+  (`n - first` as the argument) ours has the same size but keeps the offset in r13; a `rest = n - first` local
+  spills the offset like the original but computes `rest` before the call. A `rest = n` copy is folded into `n`,
+  and static inline move/copy helpers change nothing. Count and new size also swap r6/r8 after the realloc.
 - tti_canon (082395a0, C in out/wip/h3c): the tail is `nbytes = cbp->cnt > nbytes ? nbytes : cbp->cnt; return
   nbytes;` (the original's `mov r9,r1; mov r1,r9; mov r9,r0`). Left: the original keeps the two `*done = 1; goto
   out` blocks (cbuf non-empty, tti_edit non-zero) separate where jump2 cross-jumps them, and a register permutation
@@ -872,6 +884,12 @@ noted. Halfword and line counts are the size of the difference.
   initialisations tried.
 - 0807a04c (ObjectAccessCore database open, 0x274 bytes): one function; 0807a0a8 in `bodies` is its `braf` jump
   table (10 entries from 0807a0a2), and its code runs 0807a04c-0807a0a2, 0807a0bc-0807a1f8 and 0807a238-0807a2a8.
+  C in out/wip/pss-r1/ObjectAccessCore_Open.c (by-value `struct OAVersion` parameter, case order 1, 2, 3, 4, 6, 7,
+  10, 8, 9, 5): 7 of 314 halfwords. In the InsertVersion call the original loads `ver` from the incoming stack
+  slots through r0 (`r14 + 0x2fc`), then the callee address into r0, then `mov r9,r4`; ours uses r3 as the base and
+  loads the address and r4 first. An int-args callee, a 7-int signature, a const struct parameter, a K&R prototype
+  and `-fno-function-cse`, `-fno-regmove`, `-fno-force-mem`, `-fno-cse-*`, `-fno-crossjumping`,
+  `-fno-strict-aliasing`, `-fno-if-conversion*` don't change it.
   Not started.
 - SMS_GcfMsgMgr_Call_DeleteEntryCB (08094920, early draft in out/wip/pss-r2, 452 halfwords differ, 606 against 610):
   sSMS_DeleteEntry and sSMS_CheckObject inlined (strings name both), frame 80: obj 0, storage 36 (`unsigned`), count

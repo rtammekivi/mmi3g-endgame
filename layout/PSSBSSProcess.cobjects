@@ -1,5 +1,6 @@
 0804980c src/PSSBSSProcess/Main_SamStopCB.c
 08049830 src/PSSBSSProcess/DmlMgr_DeInit.c
+08049924 src/PSSBSSProcess/DmlMgr_Init.c
 08049c84 src/PSSBSSProcess/DmlMgr_GcfMsgMgr_SysCallSetDeviceFeatureCB.c
 08049d9c src/PSSBSSProcess/DmlMgr_GcfMsgMgr_SysCallRemoveDeviceCB.c
 08049ed0 src/PSSBSSProcess/DmlMgr_GcfMsgMgr_StartupCB.c
@@ -541,6 +542,7 @@
 0807c288 src/PSSBSSProcess/DD_GcfMsgMgr_Event_PhoneLockStateCB.c
 0807c324 src/PSSBSSProcess/DD_GcfMsgMgr_Event_PhoneSimStateCB.c
 0807c3c0 src/PSSBSSProcess/DD_IsCallState.c
+0807c3dc src/PSSBSSProcess/sDeviceData_GetDeviceID.c
 0807c80c src/PSSBSSProcess/DD_GcfMsgMgr_Call_SwitchCB.c
 0807cadc src/PSSBSSProcess/DD_GcfMsgMgr_Call_GetAvailableStoragesCB.c
 0807ccac src/PSSBSSProcess/DD_GcfMsgMgr_Call_GetSupportedStoragesCB.c
@@ -548,17 +550,24 @@
 0807d03c src/PSSBSSProcess/DD_GcfMsgMgr_Event_SuppServiceCB.c
 0807d0ac src/PSSBSSProcess/DD_GcfMsgMgr_Call_DeleteStorageCB.c
 0807d314 src/PSSBSSProcess/sDeviceData_CheckObject.c
+0807d6ac src/PSSBSSProcess/DD_GcfMsgMgr_Call_WriteEntryCB.c
+0807db80 src/PSSBSSProcess/DD_GcfMsgMgr_Call_DeleteEntryCB.c
 0807df6c src/PSSBSSProcess/DD_GcfMsgMgr_Event_SimServiceEventCB.c
 0807e090 src/PSSBSSProcess/DeviceData_GetFlowControl.c
 0807e0d0 src/PSSBSSProcess/sDeviceData_SetDeviceName.c
+0807e19c src/PSSBSSProcess/sDeviceData_InsertSimuCSEntry.c
 0807e8b4 src/PSSBSSProcess/DD_GcfMsgMgr_Event_CallListCB.c
+0807eb84 src/PSSBSSProcess/DD_GcfMsgMgr_Call_OpenCB.c
 0807f160 src/PSSBSSProcess/sDeviceData_FlowControl.c
 0807f818 src/PSSBSSProcess/sDeviceData_CalculataContactsAvailable.c
 0807f910 src/PSSBSSProcess/DeviceData_EvtObjectAccessOpenedCB.c
 0807f9b8 src/PSSBSSProcess/DeviceData_EvtObjectAccessSimuCSOpenedCB.c
 0807fa68 src/PSSBSSProcess/DD_GcfMsgMgr_Call_AuthenticateCB.c
 0807fb58 src/PSSBSSProcess/sDeviceData_InspectService.c
+0807fc30 src/PSSBSSProcess/sDeviceData_DownloadViaSyncMLMultiple.c
 080804d0 src/PSSBSSProcess/sDD_RemoveFirstEntryMayBe.c
+080807f8 src/PSSBSSProcess/sDeviceData_DownloadViaPBFTPMultiple.c
+08080e18 src/PSSBSSProcess/sDeviceData_DownloadViaPBAP.c .rodata=08288af4
 08083cb0 src/PSSBSSProcess/sDeviceData_CreateSysCallName.c
 08083d70 src/PSSBSSProcess/DD_PhoneReadPhonebookProperty_Call.c
 08083ef8 src/PSSBSSProcess/sDD_PhoneReadPbProperty_callDataComposeFunc.c
@@ -707,6 +716,7 @@
 0808b7a8 src/PSSBSSProcess/DD_PhoneDownloadDeviceData_Call.c
 0808b930 src/PSSBSSProcess/sDeviceData_PhonePhonebookEntry_EvntCB.c
 0808bb08 src/PSSBSSProcess/DeviceData_DAReadPhoneBook_AsyncCall.c
+0808bc7c src/PSSBSSProcess/sDeviceData_Common_RespCB.c
 0808c068 src/PSSBSSProcess/sDeviceData_BssFbusDisconnected_EvntCB.c
 0808c14c src/PSSBSSProcess/sDeviceData_BssIrmcDisconnected_EvntCB.c
 0808c230 src/PSSBSSProcess/sDeviceData_DeleteEntry_SysCallCB.c
@@ -731,6 +741,7 @@
 0808dc68 src/PSSBSSProcess/DeviceData_Authenticate_SysCallResp.c
 0808dd58 src/PSSBSSProcess/sDeviceData_Authenticate_SysCallCB.c
 0808df48 src/PSSBSSProcess/sDeviceData_DownloadEx_SysCallCB.c
+0808dfb8 src/PSSBSSProcess/sDeviceData_InsertBasicData.c
 0808e440 src/PSSBSSProcess/sDD_AnalyzeKeyOrg.c
 0808e6d4 src/PSSBSSProcess/sDD_AnalyzeKeyTel.c
 0808e914 src/PSSBSSProcess/sDD_AnalyzeKeyAdr.c
