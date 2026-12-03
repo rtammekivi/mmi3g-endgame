@@ -497,6 +497,18 @@ static inline int get_expected(int *main_ver, int *lib_ver)
     return ok;
 }
 
+static inline int wait_fd(int fd)
+{
+    fd_set fds;
+    struct timeval tv;
+
+    tv.tv_sec = 2;
+    tv.tv_usec = 0;
+    FD_ZERO(&fds);
+    FD_SET(fd, &fds);
+    return select(fd + 1, NULL, NULL, &fds, &tv);
+}
+
 int supervise(void)
 {
     struct timespec start, now;
@@ -516,6 +528,7 @@ int supervise(void)
 
         hdd = 1;
         timeout = cfg[K_HDD_TIMEOUT].value.i;
+        __asm__ ("" : "+r" (timeout));
         memset(&st, 0, sizeof st);
         mlog(18, 0, "Checking HDD availability...");
         fd = -1;
@@ -608,16 +621,9 @@ int supervise(void)
                 if (hdd != 2) {
                     int n;
 
-                    do {
-                        fd_set fds;
-                        struct timeval tv;
-
-                        tv.tv_sec = 2;
-                        tv.tv_usec = 0;
-                        FD_ZERO(&fds);
-                        FD_SET(fd, &fds);
-                        n = select(fd + 1, NULL, NULL, &fds, &tv);
-                    } while (errno == EINTR);
+                    do
+                        n = wait_fd(fd);
+                    while (errno == EINTR);
                     switch (n) {
                     case -1:
                         mlog(32, 0, "Select: Error: %s", strerror(errno));
@@ -637,6 +643,7 @@ int supervise(void)
         else
             mlog(32, 0, "HDD did not become available within %d seconds", cfg[K_HDD_TIMEOUT].value.i);
         hdd_mode = hdd == 2;
+        __asm__ ("" : : "r" (fd));
         if (hdd == 2) {
             struct stat sl, sr;
 
@@ -644,6 +651,7 @@ int supervise(void)
                 mlog(17, 0, "Creating %s", cfg[K_MME_MEDIA_REAL].value.s);
                 if (mkdir_p(cfg[K_MME_MEDIA_REAL].value.s, 0777) == 0)
                     goto mkfail;
+            __asm__ ("" : : "r" (timeout));
             }
             if (stat(cfg[K_MME_MEDIA_LINK].value.s, &sl) == -1) {
                 mlog(18, 0, "Creating symlink %s -> %s", cfg[K_MME_MEDIA_LINK].value.s,
@@ -761,6 +769,7 @@ int supervise(void)
                         time_now(&is, &in);
                         if (check_integrity("mme") && check_integrity("mme_library") && check_integrity("_mme") &&
                             check_integrity("mme_custom")) {
+                            __asm__ ("" : : "r" (n));
                             mlog(18, 0, "Integrity check time: %lf seconds", elapsed(&is, &in));
                             integ_retry = 0;
                         } else {
