@@ -27,11 +27,11 @@ asm-first with C objects from `layout/mmelauncher.cobjects` and parked bodies fr
 ## Parked
 
 - `supervise` (`0x08042570`, 0x1274 bytes, the QDB/MME start state machine): control flow, frame (836) and length
-  (2362 halfwords) match; 716 halfwords differ (161 normalized diff lines). Four asm blocks found by the greedy
+  (2362 halfwords) match; 711 halfwords differ (143 normalized diff lines). Five asm blocks found by the greedy
   search are in the C: `"+r"` on `timeout` after its load, uses of `fd` after the `hdd_mode` store, of `timeout`
-  in the symlink block and of `n` in the integrity success arm. No source shape for them found yet (function-wide
-  `fd`/`timeout`, `n` reused as `good`/`v`/`i`, declaration moves: no effect). Left: `timeout`/hoisted `mlog`
-  swap r11/r13 in the HDD wait; `hdd_mode = hdd == 2; if` repeats `cmp/eq` (original `movt; tst`); device-loop `n`/`i` in r10/r9 (original r9/r10); custom version's `cfg` base and
-  `custom_retry = 0` store (original `mov #0,r0` with an `r7` base); "Starting MME" mlog/count_tokens scheduling
-  (any volatile asm at the MME block's start gets 157 but leaves `mlog` in r3, original r0). Single-block searches
-  keeping the length at 2362 (uses, `"+r"`, occupying r0-r7) find nothing better.
+  in the symlink block and of `n` in the integrity success arm, and an r3 occupy at the MME block's start. No
+  source shape for them found yet (function-wide `fd`/`timeout`, declaration moves: no effect). Left: `timeout`
+  and the hoisted `mlog` swap r11/r13 in the HDD wait and the QDB start; `hdd_mode = hdd == 2; if` repeats
+  `cmp/eq` (original `movt; tst`); the custom-version block's `cfg` base and `custom_retry = 0` store (original
+  `mov #0,r0` with an `r7` base); "Starting MME" keeps `mlog` in r3 (original r0). Single-block searches keeping
+  the length at 2362 (uses, `"+r"`, occupying r0-r7) find nothing better than 141.
