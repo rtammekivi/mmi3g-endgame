@@ -1308,6 +1308,7 @@
 080c6fc8 src/PSSBSSProcess/wbxml_core.c
 080c75c0 src/PSSBSSProcess/wbxml_PopByte.c
 080c75f4 src/PSSBSSProcess/wbxml_bytes.c
+080c7770 src/PSSBSSProcess/wbxml_DecodeTable.c
 080c7988 src/PSSBSSProcess/wbxml_DecodeList.c
 080c7a18 src/PSSBSSProcess/wbxml_Feed.c
 080c7b14 src/PSSBSSProcess/wbxml_stack.c
