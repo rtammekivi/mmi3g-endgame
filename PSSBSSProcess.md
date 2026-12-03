@@ -1141,6 +1141,20 @@ noted. Halfword and line counts are the size of the difference.
   in r0 (`or #1,r0`) where the original shifts in place in r8 with `mov #1,r0; or r0,r8`, and every exit of the
   original goes through `ret` in r10 to one `mov r10,r0`. Nesting the returns under one `return ret`
   (bt_chConnect_nested.c) gets the exits but loses the frame-pointer copies (`&m` in r13, `&j` in r12) and is at 277.
+- obex_chInput (081e4298, C in out/wip/r6b with its obex.h diff `pad10[4]` -> `f10`, `f12`): 482 vs 484
+  halfwords, 15 lines differ, all in case 1's `switch (f22 & 0x7f)` (case 0, case 5 with `flags & 2`, default
+  `f12 = 3; goto hdr`). The original fills the `op == 0` branch's delay slot from the target (`mov r9,r2`) and the
+  case 5 branch's from its target (`mov r9,r1`); ours fills both from the fall-through, so the branch is predicted
+  the other way. `-fno-guess-branch-probability` fixes that spot but moves four others. If chains, nested ifs,
+  case orders, `break` with a test after the switch, `goto dflt`, inlined hdr/next tails and other `op` types tried.
+  Swapping case 5's `f12 = op` before `f25 = 2` gives the right size (24 lines).
+- sppch_chEvent (081e8d88, C in out/wip/r6b with its sppch.h diff, evt `pad1[7]` -> `pad1[3]; int f4`): about 241
+  lines. Cases 7, 45 and 51/52 are close. In case 50, on the `sdpParse == 0` path, cse reuses the result as the
+  zero for `evt.f14 = 0` and the f8 value for `type = 1`, which spills it and `st` (frame 8). The original uses
+  fresh constants. A switch on the result, narrower return types, and each of `-fno-cse-follow-jumps`,
+  `-fno-cse-skip-blocks` and `-fno-rerun-cse-after-loop` tried. The two cse-path flags together, or
+  `max-cse-path-length=2`, drop the frame but break other blocks. Case 6's status switch default recomputes the base
+  and uses a fresh zero.
 - StarRec_utf8vsnprintf (080fc834, C in out/wip/pss-r3b, 152 of 588 halfwords with `--param max-cse-path-length=3`):
   the control flow, frame (`fmt` and `size` as address-taken local copies of the parameters at @0/@4, `start` @8
   assigned after the `size == 0` test, `go` @12) and the `c`/`s` helpers match. Left: register allocation of the main
