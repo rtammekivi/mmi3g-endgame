@@ -196,6 +196,20 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   `&id` 7 over 64) take each other's callee-saved register and the ranks differ in the third digit, an empty
   `__asm__ volatile ("");` inside only the winner's range (after its first set, before the other's) adds one insn
   to its live length and flips the order without emitting code (MotHfp15_UrcClcc, Hfp10Clcc_UrcClcc).
+- **Callee-saved register blocked for one pseudo only**: when two pseudos with ranges that start apart take each other's
+  callee-saved register and no rank change flips them, a hard-register dummy live only where the earlier one starts
+  (`register int x __asm__("r10"); __asm__ ("" : "=r" (x)); __asm__ ("" : : "r" (x));` at the head of the block,
+  before the later pseudo's first set) makes r10 conflict with the first and leaves it to the second (supervise).
+- **Fresh address loads where gcse shares one pseudo**: classic gcse (`-Os`) replaces `&global` by the one reaching
+  computation, so every later `cfg[K]` reads one long-lived pseudo that ends up spilled or in a callee-saved
+  register. A block where the original loads the address fresh (into its own callee-saved register, or into the
+  local registers r1/r2 with the shift count in r0) is a laundered copy: `__asm__ ("" : "=r" (pc) : "0" (&cfg));`.
+  Launder all the addresses one statement needs in one asm (`"=r" (pk), "=r" (pcf) : "0" (&K), "1" (&cfg)`):
+  separate asms are barriers that fix the load order (supervise).
+- **Asm at the head of a branch's fall-through**: dbr's `stop_search_p` stops at any asm insn, so an asm use at the
+  start of a conditional's then-arm keeps dbr from stealing the arm's first free insn into the `bt.s` slot. Put the
+  use before the branch instead, after the last call of the condition:
+  `({ int r = f (); __asm__ ("" : : "r" (n)); r; })` (supervise).
 - **Allocated buffer spilled, parameter kept**: a `calloc` result the original spills while a less-used parameter
   keeps a callee-saved register is a pointer initialised to 0 (`T *list = 0;` declared in the block that allocates
   it): the constant first set doubles its live length and drops its priority, and flow2 deletes the dead zero store

@@ -642,9 +642,8 @@ int supervise(void)
         else
             mlog(32, 0, "HDD did not become available within %d seconds", cfg[K_HDD_TIMEOUT].value.i);
         hdd_mode = hdd == 2;
-        __asm__ ("" : : "r" (timeout));
         int q = hdd == 2;
-        __asm__ ("" : "+r" (q));
+        __asm__ ("" : : "r" (hdd), "r" (timeout));
         if (q) {
             struct stat sl, sr;
 
@@ -699,12 +698,14 @@ int supervise(void)
     do {
         int rc;
 
-            int integ_retry = 0;
-            int custom_retry = 0;
+            int integ_retry;
+            int custom_retry;
             (void)&integ_retry;
             (void)&custom_retry;
 
             if (cfg[K_QDB_START_BY_SRVSTARTER].value.i == 0) {
+                integ_retry = 0;
+                custom_retry = 0;
                 for (;;) {
                     int n;
                     int i;
@@ -768,8 +769,7 @@ int supervise(void)
 
                         time_now(&is, &in);
                         if (check_integrity("mme") && check_integrity("mme_library") && check_integrity("_mme") &&
-                            check_integrity("mme_custom")) {
-                            __asm__ ("" : : "r" (n));
+                            ({ int r_ = check_integrity("mme_custom"); __asm__ ("" : : "r" (n)); r_; })) {
                             mlog(18, 0, "Integrity check time: %lf seconds", elapsed(&is, &in));
                             integ_retry = 0;
                         } else {
@@ -789,49 +789,61 @@ int supervise(void)
                             goto again;
                         }
                     }
-                    if (cfg[K_CHECK_CUSTOM_VERSION].value.i && hdd_mode) {
-                        int good = 1;
-                        int v = db_version("mme_custom");
+                    {
+                        cfg_entry **pc;
+                        register int x_ __asm__ ("r10");
+                        __asm__ ("" : "=r" (pc) : "0" (&cfg));
+                        if ((*pc)[K_CHECK_CUSTOM_VERSION].value.i && hdd_mode) {
+                            __asm__ ("" : "=r" (x_));
+                            __asm__ ("" : : "r" (x_));
+                            int good = 1;
+                            int v = db_version("mme_custom");
 
-                        mlog(32, 0, "%s version detected:%d expected:%d", "mme_custom", v, cfg[K_DB_CUSTOM_VERSION].value.i);
-                        if (cfg[K_DB_CUSTOM_VERSION].value.i < v) {
-                            mlog(32, 0, "Downgrade routines not available");
-                            good = 0;
-                        } else if (cfg[K_DB_CUSTOM_VERSION].value.i != v) {
-                            if (cfg[K_ON_DB_VERSION_MISMATCH].value.i == 1) {
-                                struct timespec cs, cn;
-                                int i;
-
-                                time_now(&cs, &cn);
-                                for (i = v; i < cfg[K_DB_CUSTOM_VERSION].value.i;) {
-                                    mlog(17, 0, "%s", "mme_custom");
-                                    i++;
-                                    if (run_upgrade("mme_custom", i) == 0) {
-                                        mlog(32, 0, "DB Upgrade failed!");
-                                        good = 0;
-                                        break;
-                                    }
-                                }
-                                mlog(18, 0, "Update custom database time: %lf sec", elapsed(&cs, &cn));
-                            } else {
+                            mlog(32, 0, "%s version detected:%d expected:%d", "mme_custom", v, (*pc)[K_DB_CUSTOM_VERSION].value.i);
+                            if ((*pc)[K_DB_CUSTOM_VERSION].value.i < v) {
+                                mlog(32, 0, "Downgrade routines not available");
                                 good = 0;
+                            } else if ((*pc)[K_DB_CUSTOM_VERSION].value.i != v) {
+                                if ((*pc)[K_ON_DB_VERSION_MISMATCH].value.i == 1) {
+                                    struct timespec cs, cn;
+                                    int i;
+
+                                    time_now(&cs, &cn);
+                                    for (i = v; i < (*pc)[K_DB_CUSTOM_VERSION].value.i;) {
+                                        mlog(17, 0, "%s", "mme_custom");
+                                        i++;
+                                        if (run_upgrade("mme_custom", i) == 0) {
+                                            mlog(32, 0, "DB Upgrade failed!");
+                                            good = 0;
+                                            break;
+                                        }
+                                    }
+                                    mlog(18, 0, "Update custom database time: %lf sec", elapsed(&cs, &cn));
+                                } else {
+                                    good = 0;
+                                }
                             }
-                        }
-                        if (!good) {
-                            stop_proc(cfg[K_QDB_EXE].value.s);
-                            if (format_dbs() == 0) {
-                                mlog(64, 0, "Got errors while discading MME databases. Entering error state!");
-                                state = 3;
-                                goto fail;
+                            if (!good) {
+                                {
+                                    int *pk;
+                                    cfg_entry **pcf;
+                                    __asm__ ("" : "=r" (pk), "=r" (pcf) : "0" (&K_QDB_EXE), "1" (&cfg));
+                                    stop_proc((*pcf)[*pk].value.s);
+                                }
+                                if (format_dbs() == 0) {
+                                    mlog(64, 0, "Got errors while discading MME databases. Entering error state!");
+                                    state = 3;
+                                    goto fail;
+                                }
+                                if (custom_retry) {
+                                    mlog(64, 0, "Still DB integrity failure after database discard Entering error state!");
+                                    state = 3;
+                                    goto fail;
+                                }
+                                custom_retry = 1;
+                            } else {
+                                custom_retry = 0;
                             }
-                            if (custom_retry) {
-                                mlog(64, 0, "Still DB integrity failure after database discard Entering error state!");
-                                state = 3;
-                                goto fail;
-                            }
-                            custom_retry = 1;
-                        } else {
-                            custom_retry = 0;
                         }
                     }
                 again:
@@ -851,7 +863,6 @@ int supervise(void)
             char *params;
             int n, i;
             char *tok;
-            { register int k_ __asm__ ("r3"); __asm__ ("" : "=r" (k_)); __asm__ ("" : : "r" (k_)); }
 
             mlog(17, 0, "Starting MME");
             if (hdd_mode)

@@ -78,12 +78,6 @@ StarRec support library (`usr/lib/libtools.so`), about 800 functions, linked by 
 zlib 1.2.2 is built from its source; Harman's code is GCC 3.4.4 `-Os -fPIC -ffunction-sections -fno-gcse`
 with the frame pointer, as libpal_core (`libtools.md`).
 
-## mmelauncher
-
-Harman's MME launcher and database checker (`usr/bin/mmelauncher`): asm-first link (ld 2.16.1, `hashorder split`)
-with the main and config units in C++ (GCC 3.4.4) and QNX libc's static `popen.c` from `$OPENQNX`. Open: the parked
-functions in `mmelauncher.md`, `supervise` first.
-
 ## Parked functions in otherwise finished binaries
 
 - `libpdiparser`: the bodies in `layout/libpdiparser.park`.
