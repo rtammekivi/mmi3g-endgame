@@ -351,8 +351,6 @@ noted. Halfword and line counts are the size of the difference.
   increments `line` in place. An if/else chain instead of the switch, a single return, goto vs nesting, line/len
   types, `*(line+1)`, a `line` copy and a hand-inlined helper don't change it.
 - AT_strtoul (08117080, draft C in out/wip): unfinished, 180 of 222 halfwords differ; not yet worked on properly.
-- Phone_Init (081206a0): not started, 2246 bytes, probably with sPhone_CheckDefValues and sPhone_RegisterCallbacks
-  inlined (their log strings are in its pool).
 - RcssAddrBookSend_Details (08118194, C in out/wip): the inner flag loop; the original keeps an unfolded top test
   `k >= 13` as `cmp/ge` against a register holding 13, ours folds it or uses `cmp/gt` against 12. `len` is unsigned,
   the table `d_083a0907+0xff69`. while/for/goto, const bound, inline helper, flag after the loop don't change it.
@@ -362,21 +360,18 @@ noted. Halfword and line counts are the size of the difference.
   closing@8 check.
 - 081294f4 (~2680 bytes): not started.
 - 0812b470 (4528 bytes), 0812c620 (~13 KB, sPhone_ProcessResponse): not started.
-- sPhone_Callback (0812f964, 2644 bytes, C in out/wip/pss-r4c, sPhone_ProcessEvent and sPhone_ProcessInfoEvent
-  inlined): everything matches but three spots once one store is forced. Both helpers take `void *handle` and the
-  callback passes `handle` to ProcessInfoEvent/ProcessResponse but its copy `p = handle` (set after `if (handle ==
-  0) return;`, the spill at 84) to ProcessEvent; ProcessEvent's inits are statements `err = 0; compose = 0; name2 =
-  0; compose2 = 0; name = 0; p = handle;`; `flags` is a bitfield struct (`handsfree : 1` at bit 20, which keeps the
-  `cmp/eq #1`); the call-list tests are `else if` chains repeating the condition (jump threading, not cse, drops
-  the second test). Left: (1) case 0x1e's `p->pbState = msg->pbState` store is crossjumped with case 0x20's where the
-  original keeps its own (`bra; mov.l r1,@(r0,r8)`), which shifts everything after by 2 halfwords; `register int st
-  __asm__("r2")` for the value stops it (10 halfwords left, the r2 draft) so at flow2 the original's store differed
-  from 0x20's (`(plus r0 r8)` against `(plus r8 r0)` would do: rtx_renumbered_equal_p does not treat PLUS as
-  commutative), statement orders in 0x1e, a `pb` sub-struct and moving the empty `case 0x18: case 0x19:` labels
-  don't; (2) the call-count loop loads `n7` before `n`'s `add #1` (sched tie); (3) the dial command's stores: the
-  original stores type, id, arg, pos, flags in that order with the 0 in r2 and 1 in r3; `cmd.id = 0; cmd.type = 24;
-  p->dial.pos = 0; cmd.flags = 1; cmd.arg = 0;` with `arg` in a `{ char *; int; }` union gets the registers but
-  swaps id/type and arg/pos (all 120 orders swept, with and without the union).
+- sPhone_Callback (0812f964, 2644 bytes, C in out/wip/pss-r4d, 8 halfwords; sPhone_ProcessEvent and
+  sPhone_ProcessInfoEvent inlined). Both helpers take `void *handle` and the callback passes `handle` to
+  ProcessInfoEvent/ProcessResponse but its copy `p = handle` (set after `if (handle == 0) return;`, the spill at 84)
+  to ProcessEvent; ProcessEvent's inits are statements `err = 0; compose = 0; name2 = 0; compose2 = 0; name = 0; p =
+  handle;`; `flags` is a bitfield struct (`handsfree : 1` at bit 20, which keeps the `cmp/eq #1`); the call-list tests
+  are `else if` chains repeating the condition (jump threading, not cse, drops the second test); case 0x1e sets
+  `name`/`compose` after the strncpy and the `pbState` store (otherwise its store is crossjumped with case 0x20's).
+  Left: (1) the call-count loop loads `n7` before `n`'s `add #1` (sched2 tie; statement forms, `+= 1`, ternaries and
+  declaration orders/types of `n`/`n7` don't move it); (2) the dial command's stores: the original stores type, id,
+  arg, pos, flags with 24 in r1, the 0 in r2 and 1 in r3, i.e. the 1 is live before the `pos` store. With the union
+  `arg` (alias set 0) the `arg` and `pos` stores keep their source order; sched2 puts the 0 before the 24 (more
+  dependents). All 120 orders with and without the union, `long pos` and chained zero assignments don't give it.
 - From an interrupted wave, C drafts in out/wip with no notes yet: sPhone_GetWriteError.
 - sPhone_ReadPhonebookEntryCallback (081339e8, C in out/wip/pss-r4): the Edit callback's shape with a read arm in
   the cmd union (`type = 41`, book/first/last/entries/count). Frame and entry stores match with `respId` and the five
@@ -1155,6 +1150,9 @@ noted. Halfword and line counts are the size of the difference.
   the other way. `-fno-guess-branch-probability` fixes that spot but moves four others. If chains, nested ifs,
   case orders, `break` with a test after the switch, `goto dflt`, inlined hdr/next tails and other `op` types tried.
   Swapping case 5's `f12 = op` before `f25 = 2` gives the right size (24 lines).
+  Every `goto` puts a PRED_GOTO NOT_TAKEN note on the edge from its block's nearest non-post-dominated dominator,
+  so `goto next` in case 0 makes the `op == 0` jump not taken; only `continue` (PRED_CONTINUE) predicts taken.
+  `__builtin_expect(op == 0, 1)` in an if chain inverts the test instead (`bf.s`, case 0 as the fall-through).
 - sppch_chEvent (081e8d88, C in out/wip/r6b with its sppch.h diff, evt `pad1[7]` -> `pad1[3]; int f4`): about 241
   lines. Cases 7, 45 and 51/52 are close. In case 50, on the `sdpParse == 0` path, cse reuses the result as the
   zero for `evt.f14 = 0` and the f8 value for `type = 1`, which spills it and `st` (frame 8). The original uses
@@ -1187,6 +1185,24 @@ noted. Halfword and line counts are the size of the difference.
   `q4`..`q6` in r11/r10/r9). `register int ret __asm__("r13")` gets the frame size but loses the original's zero
   stores from r13 and spills `&nrow` instead of `&err`. `n != n / 7 * 7` is the original's `cmp/eq` order. A use asm
   on `ret` in the loop and separate `else if` chains for the entry checks don't change the allocation.
+- DataBase_Init (080a5340, C in out/wip/pss-r2b, sDataBase_CheckDefValues and sDataBase_OpenDB inlined, 21 opcode
+  lines of 728 halfwords): all of it is in the inlined CheckDefValues before the Config_GetInt call. The original
+  makes the `max` argument 1 with `sett; movt` and `a` with `mov #0,r7`, where ours has `mov #1` and takes 0 from
+  `movt` of the `cfg == 0` test; it also stores `err` through `#124 + r14` with displacement 52 where ours indexes
+  `@(r0,r14)`, and schedules the `info`/`owner` stores differently. The plugin loops need `if (p->fpInitFunc != 0)`
+  with `p = 0` in the `else`. Tried: all 36 orders of the `val`/`value`/`len` declarations and zero stores (no change),
+  `err` types, `err = 0` after the stores, `cfg != 0` as the argument, `if (cfg != 0)` first (all worse).
+- bt_onStackEvent (081d7044, C in out/wip/r6c/bt_onStackEvent.c): the stack event dispatcher that fills the step
+  table and notifies the handlers. Case order is 1, 2-4, 5-6, 7, 15, 16, 17, 8, 11-12, 9-10, 13-14, 18-20; case
+  17's reason switch stores its own constant per case (one `cmp/eq` each, root 20), the 1/2/0 mode is a `switch` into
+  a local, and case 7's name request is an inline taking the event by value (two 24-byte frame copies) around
+  `bt_setReq(&bt_nameReq, ...)` and the slot loop, returning `bt_nameRequest(...) == 2 ? 0 : -1`. Its dead
+  `tst #0,r0` test is `if (ret & pin)` with `int pin;` set to 0 only inside `if (idx < bt_devGetCount())`. 534 vs
+  524 halfwords; left is allocation: the original keeps the inlined name lookup's result (r9) and the outer `name`
+  (r12, copied at the join) apart, uses that r12 for `clkoff` and the slot loop's `i = 0`, keeps `ev` in r13, cse's
+  malloc into r12 and spills the slot pointer (frame 76); ours has one `name` pseudo, `ev` in r12, the slot pointer
+  in r13 and malloc reloaded per call (frame 72). The lookup inline (with and without an out parameter), direct code
+  and `i` seeded from `name` tried.
 - dproto_ParseNode (080af39c, C in out/wip/pss-r2c/dproto_ParseNode.c, 944 against 942 halfwords, ~209
   register-insensitive opcode lines): the vCard line parser called by dproto_Parse, with four inlined scanners (group,
   name, value, quoted-printable value) of the shape `(data, len, &out, &outLen, rest, restLen)`. These match the
