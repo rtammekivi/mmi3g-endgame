@@ -359,6 +359,15 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   call's result in a temporary first: `f = Psc_GetResp(d, 0); Psc_SendMsg(d, f, 1, 14, s);`. Written as an argument,
   the stack adjust is emitted before the inner call. The calls also need to fall through to the function's end (if/
   else arms, not `return`s): a pending pop that only one copy drops stops the crossjump (Psc_AbortReq).
+- **Zero stack arguments from the last call's `r0`**: a run of calls whose zero stack arguments switch from the
+  status register (`mov.l r10,@r15`) to `r0` (`mov.l r0,@r15`, the previous call's result, known 0 after its `tst`)
+  part way through is a chain of separate `else if (f(...) != 0) { error(m); err = 1; }` arms with the same message,
+  crossjumped into one error block, not one `if (a || b || ...)` test: the `||` form keeps `err` as the zero
+  throughout (sPhone_CheckDefValues in Phone_Init).
+- **A store the original keeps out of a crossjump**: two switch arms ending in the same store (`mov.w K,r0; bra;
+  mov.l r1,@(r0,r8)`) where ours sends one to the other's store: in the original something followed the store in that
+  arm, e.g. the `name = ...; compose = ...;` assignments written after the store and scheduled above it
+  (sPhone_Callback case 0x1e).
 - **Status from a call result**: `tst r0,r0; bt.s; mov r0,rN` then `mov.w K,rN`, with no `mov #0` for the status
   anywhere earlier, is `ret = f(); if (ret != 0) ret = K;` with `ret` first assigned there (Psc_Create).
 - **Stack argument stored right after a field load**: the outgoing-argument store issued directly after the `r4` load
