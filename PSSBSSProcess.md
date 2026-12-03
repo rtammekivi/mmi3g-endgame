@@ -401,7 +401,17 @@ noted. Halfword and line counts are the size of the difference.
   per arm of both version choices (crossjumped into one `jsr`). `register int err __asm__("r9")` gives everything
   but the shared zero (stores use r1/r0, 15 aligned ops); unsigned/long `err`, declaring it last or zeroing it late
   don't move it.
-- 0814c194 (1668 bytes): not started.
+- sNetAccess_UpdateThread (0814c194, 7 halfwords, C in out/wip/pss-r4b): everything matches but the stores after
+  the `msleep(1000)`: the original loads `remain`'s 32 into r0 with the spill base in r2 (state's 1 in r3), ours
+  takes base r1 and values r2/r3, and sched2 then hoists the strlen address into r0. These are reload registers,
+  picked round-robin (`last_spill_reg` in reload1.c) over the spill regs, so the original made one more fresh
+  reload register choice before this point. With `state = 1;` first and `written`/`nread` declared after `count`
+  (their zero then comes from spilled `result`, reload r1) the stores match, but `result`'s own zero store moves
+  ahead of them (2 halfwords). Declaration orders (all 720 of the six initialised locals), statement orders around
+  the msleep, dead initialisers, `n`'s placement and the file-flag sweep don't give both. Getting here took
+  `end` merged into `ret`, the `K\r` TryWait result in `left`, a `switch (state)`, `if (n->updDone == 0) if
+  (timeout > 0)` nested, `Info(...); err = 1;` order and the final loop as `if ((sema = n->updSema) != 0) for (;;)
+  { if (TryWait(sema) != 0) break; ...; sema = n->updSema; }`.
 - AT parser (C in out/wip): AT_ArgsAppend (08158244, 11 halfwords) with `a == 0`/`a->buf == 0` as separate else-if
   arms and the `pos + 16 > size` failure first: `more` and `len` swap r11/r12; declaration orders, `more` types and a
   `len` copy don't move them. A diagnostic `asm volatile` use of `len` at the top of the loop gets `len` to r10 and 10
