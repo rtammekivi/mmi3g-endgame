@@ -66,6 +66,12 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   slots in pseudo order, not a struct or volatile locals (those are allocated at their declaration, and cse keeps a
   struct's base in a register). A stack parameter copied into such a slot has a pseudo without its REG_EQUIV to the
   incoming slot; one that keeps the equivalence is read in place (sPCtrl_GetInstanceNames).
+- **Spill slots and prologue stores in different orders**: spilled locals take their slots in declaration order,
+  while the zero/constant stores at the top follow the order of their initialisations. When no declaration order
+  gives both (and moving a declaration reshuffles the global allocation), declare the locals without initialisers in
+  slot order and assign the constants as statements in store order (AppleIphone_PollLines: `call = -1` stored
+  before `calls`/`lines` but slotted after `waiting` and `service`). A sweep over declaration orders that keeps the
+  slot order fixed finds the order the allocation needs first.
 - **Spill-slot load kept behind stores**: reload gives a spilled pseudo's stack slot a fresh alias set that conflicts only with alias set 0, so sched2 hoists its reload above any typed store. If the original loads it after a run of stores to a local message struct, those stores have alias set 0: the struct is reached through a union (`union { struct msg w; } msg; msg.w.type = 2;`, OPPCLIENT_callWriteCb). `-da` dumps show the set as the first number in a MEM's `[N ...]`.
 - **Store issued too late**: a store sched2 places later than the original (an independent compare goes first) gains priority from an output dependence: give it the alias set of a later store in the block (`void *arg` stored before a `void *` global field, bt_secModeSet). A global's address loaded in the compare block, before the branch, is a block-local `g = &glob` with a store in every arm. The reverse, a frame store issued before a constant load the original puts first, drops that priority with a type unlike the later stores (`void *type` among `int` fields, obsrv_putStart).
 - **Stores in the reverse order of their addresses**: two zero stores to address-taken locals where the original computes `&value` before `&len` but stores `len` first: sched1 follows the source order of the stores, and each address is computed just before its store. Taking the first address into a pointer before the other store gives both orders: `{ const char **pv = &value; len = 0; *pv = 0; }` (VCardDyn_Init); `value = (len = 0)` evaluates `len` first.
