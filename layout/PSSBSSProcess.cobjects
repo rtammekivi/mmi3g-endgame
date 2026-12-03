@@ -2207,6 +2207,7 @@
 08145fe4 src/PSSBSSProcess/PCtrl_BssSapConnect_Call.c
 08146184 src/PSSBSSProcess/PCtrl_BssSapDisconnect_Call.c
 081462a0 src/PSSBSSProcess/sPCtrl_BssSapDisconnect_respDataDecompFunc.c
+081462fc src/PSSBSSProcess/PCtrl_SimServiceOpen_Call.c
 08146438 src/PSSBSSProcess/sPCtrl_SimServiceOpen_callDataComposeFunc.c
 081465f8 src/PSSBSSProcess/PCtrl_SimServiceClose_Call.c
 0814676c src/PSSBSSProcess/PCtrl_SimServiceConnect_Call.c

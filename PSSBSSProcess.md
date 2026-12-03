@@ -377,13 +377,6 @@ noted. Halfword and line counts are the size of the difference.
   `err = 1` with the call and a goto to the dump test are worse. FUN_0804855c named Timer_Stop is a guess.
 - 0813ce14 (~5.3 KB): not started.
 - sPCtrl_Connect (08141828, 3612 bytes): not started.
-- PCtrl_SimServiceOpen_Call (081462fc, 2 halfwords, C in out/wip/pss-r4): with `struct PCtrl_inst *const` for
-  pInstData and pPhone (the copies before `add #4`/`add #124`), `req` declared before `sc`, the two null tests as
-  `if (a == 0) goto bad; if (b == 0) { bad: ... }` and `if (resp.result == 0) ret = 0; else error` everything matches
-  but one pair: sched2 issues the `p->owner` load (`mov.l @r9,r7`) before `add #60,r8` (`&resp`); both are ready
-  together and the tie goes to the earlier insn. Moving every field store (singly), an `owner` local, `resp.owner =
-  req.owner`, unions and other types on the owner/result fields, a `&resp` pointer local and asm uses at every
-  statement don't swap them.
 - PCtrl_BssHfpRemoteFeaturesGet_Call (0814910c, 8 halfwords, C in out/wip/pss-r4): one address-taken local struct
   `{ req; void *arg5; int ret; } l` gives the frame (56) and the entry copy of the 5th argument; `switch (r)` with
   `case 0: { register int z __asm__("r1") = 0; l.ret = z; }` gives the `bt.s; mov #0,r1`, and `__asm__ ("" : "+r"
