@@ -311,6 +311,15 @@ Before rewriting control flow or shuffling locals, verify every callee and param
 - **A conditional branch whose delay slot holds the target's `mov #-1,r0`** (target entered one insn later) is a
   branch predicted taken: a literal `return -1;` gets PRED_NEGATIVE_RETURN and fills from the fallthrough instead.
   Return a variable: `int ret = -1; if (ok) { ... if (p) return atol(p + 1); } return ret;` (db_version).
+- **Test or sum repeated in each arm of a helper**: a helper whose caller's `tst`, `cmp/pl` or `add rH; extu.w` is
+  duplicated into each arm, next to that arm's own result register (`bra; tst r2,r2` and `jsr; tst r0,r0`), is a `?:`
+  macro, not an inline function: fold distributes `(a ? b : c) == 0` and `> 0` into the arms. A test byte the
+  original reloads into the argument register in every use (`extu.b r1,r5`) is one variable assigned inside each use
+  (`((st) = (c)->f20) == 0 ? 0 : ...`) and passed on as the call argument (obex_xfer).
+- **Call result compared without extension**: a function-pointer result clamped with `cmp/hi` and no `extu.w` after
+  the call returns `unsigned short`; cast the pointer (`((unsigned short (*)(void *))ops->f4)(ctx)`) (obex_xfer).
+- **Constant loaded before its store address**: `mov #16,r1` ahead of `mov rB,r2; add #3,r2` where ours computes the
+  address first is a hard-register local: `register int v __asm__("r1") = 0x10; buf[3] = v;` (obex_xfer).
 
 ## 5. Sweep small hypotheses instead of guessing one by one
 

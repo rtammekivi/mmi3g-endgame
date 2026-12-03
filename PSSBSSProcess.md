@@ -98,8 +98,7 @@ asm generated from the firmware file for the code not yet in C.
   pseudo's priority above the table base (r2/r3 swap).
 - AC75_GetParam: a call address the original loads into r3 instead of r0 is `register char *(*f)(...) __asm__("r3")`,
   with an empty `__asm__ volatile ("")` after the call to get the argument order.
-- `tools/fnrefs.py` lists the functions not yet converted. Not started in the channel code: 081f3950 (connect),
-  081f4ba0.
+- `tools/fnrefs.py` lists the functions not yet converted. Not started in the channel code: 081f4ba0.
 
 ## Names
 
@@ -1081,3 +1080,10 @@ noted. Halfword and line counts are the size of the difference.
   SetValues and SendKey switch body order. Retry 3: `--param max-cse-path-length=4` takes the draft from 1296 to 288
   of 2148 (the size matches; 1-3 and 5+ are worse), and Connect's locals ordered items, streams, found, typeOk, dev to
   284. Left first: Connect's zero stores (the original stores `dev` from r0 and its slots are swapped).
+- bt_chConnect (081f3950, RFCOMM DLC connect: `bt_muxFind`, else `bt_l2Connect` on `chPsm` and `bt_muxAlloc`; then
+  `bt_dlcAlloc`, the `ch->mtu` clamp against `bt_linkMtu(cid) - 5` written as a double-evaluating MIN, `bt_chSendPn`;
+  C in out/wip/pss-r6/bt_chConnect.c, 101 of 336 halfwords). The direction bit needs an `int d` set in an if/else and
+  `dlci = d` (one `extu.b` after the join); `?:` forms convert in each arm. Left: `a`/`dlci` swap r8/r9, `d` is built
+  in r0 (`or #1,r0`) where the original shifts in place in r8 with `mov #1,r0; or r0,r8`, and every exit of the
+  original goes through `ret` in r10 to one `mov r10,r0`. Nesting the returns under one `return ret`
+  (bt_chConnect_nested.c) gets the exits but loses the frame-pointer copies (`&m` in r13, `&j` in r12) and is at 277.
