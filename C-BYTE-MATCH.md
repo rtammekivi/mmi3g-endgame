@@ -140,6 +140,10 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   `void *handle` copied into the typed local after it (`if (handle == 0) return 1; c = handle;`). A `= 0` the
   original stores from a fresh callee-saved register, where ours uses a call result proven zero, comes from that
   local initialised to 0 (`struct T *c = 0;`) (sRemoteCtrl_ResponseCallback).
+- **Own zero for one store**: the original clears many zero-initialised locals from one `mov #0,r1` and then stores
+  a field from a fresh `mov #0,r2`, where ours uses the init register for both. A hard-register local gives the
+  store its own zero: `register unsigned int z __asm__("r2") = 0; p->f = z;`. It also fixed the pool layout
+  (RcssMsgReceive_CallList, in out/wip).
 
 - **Loop entry tested with `tst` on the bound**: a strength-reduced `for (i = 0; i < n; i++)` whose entry test is
   `tst rN,rN` on `n` (the accumulator's `mov #0` in the delay slot), where ours compares `n` with `cmp/hs` against the

@@ -335,6 +335,13 @@ noted. Halfword and line counts are the size of the difference.
   early `ok == 0` exit. Permutations of the five read/assign statements, declaration orders, a memory-clobber asm
   and the diagnostic reference asm (s, msg, ok, flag, old, power, `&s->grc->data` and its fields) at every statement,
   singly and in pairs, don't change it.
+- RcssMsgReceive_CallList (08108b54, 4 halfwords, C in out/wip/pss-r3c with its gremotectrl.h diff, needs
+  `-fno-cse-follow-jumps` and an r2-pinned zero for `fd40 = 0`): the numberL error block. The original leaves both
+  the `bt` past it and its `bra` to the shared SendError tail unfilled (`bt; mov.l @r10,r4; mov.l msg,r5; bra; nop`).
+  A plain C gets `bt.s` with the target's `mov r14,r6` and `mov.l @r10,r4` in the `bra` slot (5 diffs). An
+  `__asm__ volatile ("")` at the head of the numberType block fixes both slots but makes sched2 issue that block's
+  r5/r6 loads before `mov.l @(24,r9),r4`. Ruled out: `goto end`, `ok = 0` first, an `s != 0` guard, an inverted test,
+  `s != 0` on the type and numType Info calls, asm with inputs or a memory clobber there, and asm in the error block.
 - RcssMsgReceive_SmsReadStorages (081098f8, C in out/wip/pss-rcss): 22 of 304 halfwords off, only the third
   GetNextFV4Name block: the original loads the call address into r0 for total_list (cse did not carry r11 past the
   second error block, and its `if (s != 0)` check survives) and the early exit is `bf; bra; mov #0,r0` instead of a
