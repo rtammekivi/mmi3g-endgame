@@ -4844,6 +4844,7 @@
 081e5130 src/PSSBSSProcess/obex_serverFill.c
 081e5278 src/PSSBSSProcess/obex_serverBody.c
 081e52f4 src/PSSBSSProcess/obex_notify.c
+081e53f8 src/PSSBSSProcess/obex_serverChCb.c
 081e5710 src/PSSBSSProcess/obex_serverStore.c
 081e5868 src/PSSBSSProcess/obex_serverGetEvent.c
 081e59e4 src/PSSBSSProcess/obex_serverPutEvent.c
