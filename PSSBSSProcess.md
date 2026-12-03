@@ -400,12 +400,6 @@ noted. Halfword and line counts are the size of the difference.
   stores the low one into slot 0 only after the loop, reloads the converter address each iteration and indexes `out`
   with the separate `idx` (`out[idx]`, `out[idx + 1]`, `idx += 2`). The `toa` switch needs `int t` (signed `cmp/gt`).
   volatile `lo`/`hi` and a `nib[2]` array tried.
-- SmsPdu_Pack7bit (0815a908, C in out/wip/smsat/p7swapB.c, 2 halfwords): only the loop-entry `mov r4,r0` (`i` copied from
-  the zero in r4) against `mov #0,r0`, which also moves the skip branch from 0x815a982 to 0x815a980. What got the rest:
-  `i == len - 1 && bits != 0` (swapped), `unsigned char b = acc;` before each test (gives `extu.b r7,r1`), the
-  `bits != 0 { ... n < max ... } else bits = 7` orientation (blocks in the original's order), declaration order
-  `i n acc bits rc`, and one `asm volatile` use of `bits` at the top of the loop. `i = rc`, `i = n/acc/bits`, `rc = i = 0`,
-  `i = rc; return i`, early `return` forms, `int`/`long` index, while form and a do-while with `if (len != 0)` don't.
 - SIMClient_callback (0815ebe8, C in out/wip/pss-low-f, 15 halfwords with `asm volatile ("" : : "r" (c));` after
   `m.c = 0;`, which gives the original's r8/r9; 18 without): the original copies `ev` to r9
   before the null test and tests the copy (and reads every field from r9), and copies `c` to r8 in the range test's

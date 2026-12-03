@@ -2354,6 +2354,7 @@
 0815a6cc src/PSSBSSProcess/SmsPdu_CharToSemiOctet.c
 0815a6ec src/PSSBSSProcess/SmsPdu_EncodeAddress.c
 0815a7c0 src/PSSBSSProcess/SmsPdu_UserDataToUtf8.c
+0815a908 src/PSSBSSProcess/SmsPdu_Pack7bit.c
 0815a998 src/PSSBSSProcess/Sms_HasPartPrefix.c
 0815aa48 src/PSSBSSProcess/Sms_Crc16.c
 0815aa8c src/PSSBSSProcess/Sms_StrToUpper.c
