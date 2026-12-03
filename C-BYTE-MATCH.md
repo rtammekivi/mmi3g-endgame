@@ -256,6 +256,11 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   `0x3ff, 0xd800, 0xdc00` (the `and` of one between the parts of the other) are `int` partial sums added into the
   `short` results afterwards: `h = a + b; l = cp & 0x3ff; hi = h + 0xd800; lo = l + 0xdc00;`. One expression per
   result orders the constants by statement (bt_utf8ToUtf16).
+- **Spill-store registers shifted by one**: constant stores into spill slots (`mov #32,rV; mov #64,rB; add
+  r14,rB; mov.l rV,@(8,rB)`) whose value and base registers are one step further along r0, r1, r2, r3 in the
+  original are reload registers: `allocate_reload_reg` picks them round-robin from the last fresh choice in the
+  function, so an earlier reload that needed a new register (not inherited, not an equivalent register) is
+  missing or extra. Two stores in one block also show their source order this way (sNetAccess_UpdateThread).
 - **Pointer reloaded after every narrow store**: a record pointer read from an `int` field (`(T *)ev->link`) that
   the original reloads before each `mov.w`/`mov.b` store through it, where ours keeps it in one register, means
   the stored fields are bitfields (`unsigned state : 16;`). A bitfield store takes the struct's alias set, which
