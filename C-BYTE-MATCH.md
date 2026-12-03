@@ -132,6 +132,14 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   `t = &self->tgt[i]`. The store after the loop that sched2 then sank below later loads went back ahead of them
   through a one-member union (`union { unsigned int last; } u;`: alias set 0 makes the loads depend on it)
   (sml_HandleEvent).
+- **Load issued between stores of the same width**: a field load sched2 lifts above some `int` stores to another
+  struct (`mov.l @(8,r9),r0` between `state` stores) has a type with another alias set: `long type;` against `int`
+  fields (DataAccess_Call_CloseCB).
+- **Inline helper's spilled parameters**: reload gives spill slots in pseudo order, so the helper's parameter order
+  decides which slot comes first (`helper(msg, handle)`). A parameter spilled only after the helper's null test is a
+  `void *handle` copied into the typed local after it (`if (handle == 0) return 1; c = handle;`). A `= 0` the
+  original stores from a fresh callee-saved register, where ours uses a call result proven zero, comes from that
+  local initialised to 0 (`struct T *c = 0;`) (sRemoteCtrl_ResponseCallback).
 
 - **Loop entry tested with `tst` on the bound**: a strength-reduced `for (i = 0; i < n; i++)` whose entry test is
   `tst rN,rN` on `n` (the accumulator's `mov #0` in the delay slot), where ours compares `n` with `cmp/hs` against the
