@@ -155,6 +155,13 @@ noted. Halfword and line counts are the size of the difference.
   `state = 0` instead of keeping its own. Writing it `state = 0; ret = 2;` gives 732 halfwords but the same
   default. Moving `default:` and `case 12:` (first, after case 2, after case 17, as a label inside case 17), a
   ternary `pbData`, a `switch (ret)` in the outer, declaration orders and empty `asm` uses of `ret` tried.
+- sDeviceData_DownloadViaFBUSMultiple (0807f204-0807f818, C in out/wip/pss-r1, sDeviceData_DownloadViaFBUS
+  inlined; the Device Data twin of the entry above, with break-download checks, the FBUS/FBUS_L2C support tables at
+  0x4fc/0x530 and DeviceData_InsertExtendedData): 403 of 776 against 778 halfwords. The init matches with
+  `support = 0` after `service = 0`. Left: `m` and both states swap r8/r9 (outer and inner declaration orders
+  don't move it), the same default-into-case-2-tail dispatch as the Phonebook one, and case 14's timeout chain:
+  the original keeps the `MsgQueue_GetStatus` failure's own error call (`state = 17` in the branch delay slot)
+  where ours crossjumps it into the timeout or generic error block.
 - PB_GcfMsgMgr_Call_DownloadCB (0805823c, C in out/wip/pss-low15, sPhonebook_GetCachedStorages inlined): the
   k < 6 / k == 6 download is a `switch (k)` with `case 0 ... 5:`, the type loop walks `char *p` with `*p++`, and the
   SIM handle is loaded before the phone test. Left: the SIM branch. The original computes the flag twice from one
