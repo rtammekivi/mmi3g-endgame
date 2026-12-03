@@ -8,7 +8,7 @@ void btio_sdpEvent(unsigned char *ev) __asm__("FUN_08226a9c");
 
 static inline int btio_accept(struct btio_dev *d, unsigned char *chn)
 {
-    if (bt_chAccept(d->lnk.link, *chn, d->ch, d->f9e) == 2)
+    if (bt_chAccept(d->lnk.link, *chn, &d->ch, d->f9e) == 2)
         return 0;
     return 1;
 }

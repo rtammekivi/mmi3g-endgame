@@ -10,7 +10,7 @@ int btio_srvRelease(struct btio_dev *d) __asm__("FUN_08226b9c");
 
 int btio_srvRelease(struct btio_dev *d)
 {
-    if (bt_srvReg(d->ch, d->u.srv) == 0) {
+    if (bt_srvReg(&d->ch, d->u.srv) == 0) {
         d->u.srv->refs--;
         if (d->u.srv->refs == 0) {
             bt_srvSync(d->u.srv);

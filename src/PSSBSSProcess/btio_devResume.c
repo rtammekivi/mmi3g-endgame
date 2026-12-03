@@ -15,7 +15,7 @@ int btio_devResume(struct btio_dev *d)
         int r;
 
         btio_unlock(d->f0);
-        r = bt_chResume(d->ch);
+        r = bt_chResume(&d->ch);
         ret = (r == 2 || r == 19) == 0;
         d->excl = 1;
         btio_lock(d->f0);

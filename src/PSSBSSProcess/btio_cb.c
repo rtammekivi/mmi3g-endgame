@@ -27,20 +27,20 @@ int btio_cbAccept(void)
 int btio_cbCtl(struct btio_dev *d, unsigned char *ev)
 {
     if (ev[0] == 1)
-        bt_chSendCtl(d->ch, 0);
+        bt_chSendCtl(&d->ch, 0);
     return 1;
 }
 
 int btio_cbResume(struct btio_dev *d)
 {
-    bt_chResume(d->ch);
+    bt_chResume(&d->ch);
     d->excl = 1;
     return 1;
 }
 
 int btio_cbResume2(struct btio_dev *d)
 {
-    bt_chResume(d->ch);
+    bt_chResume(&d->ch);
     d->excl = 1;
     return 1;
 }

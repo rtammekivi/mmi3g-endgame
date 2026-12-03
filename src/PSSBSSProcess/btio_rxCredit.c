@@ -15,7 +15,7 @@ void btio_rxCredit(struct btio_dev *d)
     int r;
 
     btio_unlock(d->f0);
-    c = (signed char)((short)(d->f9c - btio_rxAvail(d->f0)) / bt_l2Mtu(d->ch));
+    c = (signed char)((short)(d->f9c - btio_rxAvail(d->f0)) / bt_l2Mtu(&d->ch));
     btio_lock(d->f0);
     if (c > 0xff)
         n = 0xff;
@@ -24,7 +24,7 @@ void btio_rxCredit(struct btio_dev *d)
     if (d->f9e < n) {
         n -= d->f9e;
         btio_unlock(d->f0);
-        r = bt_chCredit(d->ch, n);
+        r = bt_chCredit(&d->ch, n);
         btio_lock(d->f0);
         if (r == 0)
             d->f9e += n;

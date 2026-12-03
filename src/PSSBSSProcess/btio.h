@@ -1,6 +1,7 @@
 #ifndef BTIO_H
 #define BTIO_H
 #include "btprof.h"
+#include "btch.h"
 #include "dlist.h"
 
 struct btio_lnk;
@@ -35,7 +36,7 @@ struct btio_dev {
     unsigned char excl;
     unsigned char up;
     unsigned char f7;
-    unsigned char ch[0x8c - 8];
+    struct bt_ch ch;
     unsigned char f8c;
     unsigned char f8d;
     unsigned char f8e;
@@ -77,7 +78,11 @@ struct btio_dev {
         unsigned char fd[3];
         const char *req;
         unsigned short reqLen;
-        unsigned char f16[0x2e - 0x16];
+        unsigned char f16[2];
+        void (*cb)(unsigned char *ev);
+        unsigned char f1c[0x2a - 0x1c];
+        unsigned short f2a;
+        unsigned short f2c;
         unsigned char f2e;
         unsigned char f2f[0x38 - 0x2f];
         unsigned char *val;
