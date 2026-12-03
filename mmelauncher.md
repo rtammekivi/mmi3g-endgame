@@ -26,10 +26,12 @@ asm-first with C objects from `layout/mmelauncher.cobjects` and parked bodies fr
 
 ## Parked
 
-- `supervise` (`0x08042570`, 0x1274 bytes, the QDB/MME start state machine): control flow and frame (836) match;
-  2348 against 2362 halfwords, 317 normalized diff lines, all register allocation and scheduling. fd and the hoisted
-  `mlog` pseudo swap r11/r12 in the HDD wait (a shared function-wide `fd`, extra `asm` uses and moving its declaration
-  change nothing; pinning it to r12 grows the frame). Classic gcse carries the device loop's `usleep` address into the
-  `busy` sleep (r13) and keeps `&is`/`&in` in r10/r9 where the original reloads them and copies `mlog` (`mov r11,r9`).
-  `hdd_mode = hdd == 2; if` gives one `movt` (original two). No file flag helps (`-fno-loop-optimize`,
-  `-fno-cse-follow-jumps`, `-fno-thread-jumps`, `-fno-gcse`, max-cse-path-length and the rest are all worse).
+- `supervise` (`0x08042570`, 0x1274 bytes, the QDB/MME start state machine): control flow, frame (836) and length
+  (2362 halfwords) match; 718 halfwords differ (165 normalized diff lines). Four asm blocks found by the greedy
+  search are in the C: `"+r"` on `timeout` after its load, uses of `fd` after the `hdd_mode` store, of `timeout`
+  in the symlink block and of `n` in the integrity success arm. No source shape for them found yet (function-wide
+  `fd`/`timeout`, `n` reused as `good`/`v`/`i`, declaration moves: no effect). Left: `timeout`/hoisted `mlog`
+  swap r11/r13 in the HDD wait; `hdd_mode = hdd == 2; if` repeats `cmp/eq` (original `movt; tst`); select's stack
+  pop after the result copy; device-loop `n`/`i` in r10/r9 (original r9/r10); custom version's `cfg` base and
+  `custom_retry = 0` store (original `mov #0,r0` with an `r7` base); "Starting MME" mlog/count_tokens scheduling.
+  A second single-block search keeping the length at 2362 gets only to 163.
