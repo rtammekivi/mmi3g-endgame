@@ -340,6 +340,16 @@ noted. Halfword and line counts are the size of the difference.
   `__asm__ volatile ("")` at the head of the numberType block fixes both slots but makes sched2 issue that block's
   r5/r6 loads before `mov.l @(24,r9),r4`. Ruled out: `goto end`, `ok = 0` first, an `s != 0` guard, an inverted test,
   `s != 0` on the type and numType Info calls, asm with inputs or a memory clobber there, and asm in the error block.
+  2 halfwords (out/wip/pss-r3d): `{ struct RcssNode *root = msg->root; __asm__ volatile (""); if (GetNextFV4Name(root,
+  ...) }` keeps the `@(24,r9),r4` load first; left is `add #16`'s `mov r14,r6` issued after the `r5` literal load
+  instead of before. `"r"(root)`/`"+r"` inputs, a memory clobber, asm before the load and `&& s != 0` on the call
+  (660 off) and the crossjump/ifcvt/thread/reorder/aliasing/sched2 flags don't fix it.
+- WBXML decoder (080da84c, the input feed after wbxml_InExt in wbxml_out.c's object, no gap: append it there; draft
+  out/wip/pss-r3d/wbxml_InFeed.c, 673 of 776 halfwords, control flow first pass only): the loop over
+  `wbxml_g.sub->type` (7, 8, 9 tested first, then a 1..6 `braf` table). The original's loop base is `0x83d4550 + 0x87c`
+  built in registers, which `wbxml_g` declared as a member at 0x87c of an object at `d_083d4550` (smlc) reproduces;
+  other paths load the 0x83d4dcc literal. The frame pointer (`mov r15,r14`) comes out of GCC unasked. Tags table rows
+  are `{page, tag, pad[2], const char *name}`.
 - RcssMsgReceive_SmsReadStorages (081098f8, C in out/wip/pss-rcss): 22 of 304 halfwords off, only the third
   GetNextFV4Name block: the original loads the call address into r0 for total_list (cse did not carry r11 past the
   second error block, and its `if (s != 0)` check survives) and the early exit is `bf; bra; mov #0,r0` instead of a
