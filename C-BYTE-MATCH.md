@@ -179,7 +179,9 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   (block frequencies are flat), and update_equiv_regs doubles the live length of a pseudo whose first set is a
   constant (cse'd function addresses, `int x = 0;` locals, even when set again later). The `.greg` dump lists the
   order after `regs to allocate:`, the `.lreg` dump each pseudo's refs and length; computing the ranks shows which
-  source change can swap two callee-saved registers before sweeping (fbus_handleBtRx).
+  source change can swap two callee-saved registers before sweeping (fbus_handleBtRx). Asm uses kept from an
+  earlier greedy search add refs and live length too: dropping two of them in supervise (mmelauncher) put `mlog`,
+  `fd` and `timeout` in the original's r11/r12/r13 at once, where every new block had been compensating.
 - **Priority tie between two address pseudos**: when two cse'd frame addresses (`&type` 6 refs over 54 insns,
   `&id` 7 over 64) take each other's callee-saved register and the ranks differ in the third digit, an empty
   `__asm__ volatile ("");` inside only the winner's range (after its first set, before the other's) adds one insn

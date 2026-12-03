@@ -26,12 +26,17 @@ asm-first with C objects from `layout/mmelauncher.cobjects` and parked bodies fr
 
 ## Parked
 
-- `supervise` (`0x08042570`, 0x1274 bytes, the QDB/MME start state machine): control flow, frame (836) and length
-  (2362 halfwords) match; 711 halfwords differ (143 normalized diff lines). Five asm blocks found by the greedy
-  search are in the C: `"+r"` on `timeout` after its load, uses of `fd` after the `hdd_mode` store, of `timeout`
-  in the symlink block and of `n` in the integrity success arm, and an r3 occupy at the MME block's start. No
-  source shape for them found yet (function-wide `fd`/`timeout`, declaration moves: no effect). Left: `timeout`
-  and the hoisted `mlog` swap r11/r13 in the HDD wait and the QDB start; `hdd_mode = hdd == 2; if` repeats
-  `cmp/eq` (original `movt; tst`); the custom-version block's `cfg` base and `custom_retry = 0` store (original
-  `mov #0,r0` with an `r7` base); "Starting MME" keeps `mlog` in r3 (original r0). Single-block searches keeping
-  the length at 2362 (uses, `"+r"`, occupying r0-r7) find nothing better than 141.
+- `supervise` (`0x08042570`, 0x1274 bytes, the QDB/MME start state machine): control flow and frame (836) match,
+  2360 halfwords (original 2362), 995 differ. Global alloc orders pseudos by `floor_log2(refs) * refs / live length`
+  (`-Os`: every ref weighs the same), so `-dl`/`-dg` give the order directly. Without the old `"+r"` on `timeout`
+  and the `fd` use, `mlog` (gcse's single reaching pseudo) gets r11, `fd` r12, `timeout` r13 as in the original,
+  and the HDD wait matches. `hdd_mode = hdd == 2; if` is a second `hdd == 2` that cse must not merge but
+  postreload deletes (its hdd reload advances the round robin: `mov #3,r7` next); no source shape found (bool/int
+  locals, `?:`, if/else store, `(void)&hdd`, register locals, `hdd_mode` reread): the draft keeps a `timeout` use
+  and `"+r"` on `q`, which leaves one extra `cmp/eq`. `hdd >= 2` matches the whole symlink block but is
+  `cmp/gt`. Left: the QDB start's retry stores and later reloads are one round-robin step off (one reload missing
+  between the `hdd_mode = ok` store and the retry stores); the first `check_integrity` call keeps its address in
+  r13 (original rematerializes it in r2) and the `&cfg` pseudo (8 refs over 660 insns) is spilled where the
+  original keeps `&cfg` in r11 through the custom-version block (`&K_DB_CUSTOM_VERSION` r12, `good` r13). The `n`
+  use in the integrity arm and the r3 occupy before "Starting MME" are still needed. Searches of single `"r"`
+  uses and r0-r7 occupies over the rest of the function only reach error-stub tweaks.
