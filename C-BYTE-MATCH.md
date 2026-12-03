@@ -76,6 +76,10 @@ Before rewriting control flow or shuffling locals, verify every callee and param
 - **Store issued too late**: a store sched2 places later than the original (an independent compare goes first) gains priority from an output dependence: give it the alias set of a later store in the block (`void *arg` stored before a `void *` global field, bt_secModeSet). A global's address loaded in the compare block, before the branch, is a block-local `g = &glob` with a store in every arm. The reverse, a frame store issued before a constant load the original puts first, drops that priority with a type unlike the later stores (`void *type` among `int` fields, obsrv_putStart).
 - **Stores in the reverse order of their addresses**: two zero stores to address-taken locals where the original computes `&value` before `&len` but stores `len` first: sched1 follows the source order of the stores, and each address is computed just before its store. Taking the first address into a pointer before the other store gives both orders: `{ const char **pv = &value; len = 0; *pv = 0; }` (VCardDyn_Init); `value = (len = 0)` evaluates `len` first.
 - **`sett; movt` for a constant argument**: a 1 built with `sett; movt` is a store-flag whose compare cse folded to true, e.g. `!err` with `err` known to be 0 there (DataBase_Init's `Config_GetInt(..., 0, 0, !err, 0, &val)`). A plain `1` is `mov #1`, and other zero arguments then pick up a `movt` of an earlier test.
+- **Byte store issued ahead of an address add**: a `mov.b` field store sched2 issues one slot early, with a later
+  `*(T *)(p->buf + n)` store in the block, is that cast store: it has no field info, so it conflicts with the byte
+  store and gives it a dependence chain. The original names the field (`btio_dev.ch` is a `struct bt_ch`, written
+  as `d->ch.mtu`, btio_devWrite). A raw store that should conflict keeps a load behind it the same way.
 - **Store order set by field types**: stores sched2 orders differently around a struct init (a spilled flag's zero, an `&val` local's zero) can follow from alias sets: `long val` with an `int` struct field let them settle where the original has them (DataBase_Init's `m->prio = 3` and `val = 0`); try `int`/`long`/pointer variants of the stored fields and locals.
 - **Address computed ahead of a tied load**: two ready insns that sched2 issues in the other order (ours `mov.l
   @r9,r7` before `add #60,r8`) where nothing in the block orders them: rank_for_schedule goes by priority, then the
@@ -222,6 +226,10 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   no file flag cuts without losing other cse) take their zero from a hard-register local: `register int z
   __asm__("r0") = 0; count = z; en = (void *)z; svc = (void *)z;`. cse does not canonicalise to a hard register, and
   the assignment order then sets the store order (BssGap_CallSupportedServicesGetCB).
+  The tested value itself can be the hard register: `register int srv __asm__("r0") = d->flags & 1; if (srv)` gives
+  `and #1,r0; tst r0,r0` and a fresh zero in the else arm, where `if (d->flags & 1)` keeps the `and` result in a
+  callee-saved register for a later zero store (btio_devWrite). Pin only that value: a pinned `ret` there stopped
+  cse from using it as the known zero of a loop's entry test.
 - **Diamond kept where ours hoists one arm**: an if/else choosing a call argument that the original keeps as two arms
   (`bf.s`, one load per arm, the next test duplicated into the `bra` slot) while another `?:` in the function is
   hoisted above its test: ce2 skips IF-CASE-1 when the arm sets a hard register (SMALL_REGISTER_CLASSES), so assign

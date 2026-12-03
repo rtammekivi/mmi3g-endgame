@@ -15,9 +15,9 @@ int btio_cbClose(int on, const char *addr, struct btio_dev *d)
     if (d->f7 && StarRec_PAL_strcmp(bt_addr2str((char *)d->lnk.link + 0x3c, buf), addr) == 0) {
         btio_unlock(d->f0);
         if (on)
-            bt_chSendCtl(d->ch, 1);
+            bt_chSendCtl(&d->ch, 1);
         else
-            bt_chSendCtl(d->ch, 0);
+            bt_chSendCtl(&d->ch, 0);
         ret = 0;
         btio_lock(d->f0);
         d->f7 = 0;

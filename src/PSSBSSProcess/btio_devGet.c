@@ -24,7 +24,7 @@ int btio_devGet(struct btio_dev *d, void *buf, int n)
 
 void btio_rxLimit(struct btio_dev *d)
 {
-    if (bt_chMode(d->ch) == 1)
+    if (bt_chMode(&d->ch) == 1)
         d->f9c = btio_rxSize(d->f0);
     else
         d->f9c = btio_rxSize(d->f0) >> 1;

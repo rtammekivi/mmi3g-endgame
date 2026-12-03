@@ -7,7 +7,6 @@ struct btio_handler {
 };
 
 struct bt_ioh *btio_open(const char *name, struct btio_handler *cb) __asm__("FUN_0820dfdc");
-int btio_devFlush(struct btio_dev *d, int a) __asm__("FUN_08226c54");
 
 struct bt_ioh *btio_open(const char *name, struct btio_handler *cb)
 {
@@ -38,7 +37,7 @@ struct bt_ioh *btio_open(const char *name, struct btio_handler *cb)
         d = btio_devClaim(name, h, 0);
         if (d != 0) {
             if (d->flags & 1) {
-                btio_devFlush(d, 0);
+                btio_devWrite(d, 0);
                 s->dev = d;
             }
             d->user = 0;
