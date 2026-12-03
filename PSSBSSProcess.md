@@ -98,8 +98,7 @@ asm generated from the firmware file for the code not yet in C.
   pseudo's priority above the table base (r2/r3 swap).
 - AC75_GetParam: a call address the original loads into r3 instead of r0 is `register char *(*f)(...) __asm__("r3")`,
   with an empty `__asm__ volatile ("")` after the call to get the argument order.
-- `tools/fnrefs.py` lists the functions not yet converted. Not started in the channel code: 081f3950 (connect),
-  081f4ba0.
+- `tools/fnrefs.py` lists the functions not yet converted. Not started in the channel code: 081f4ba0.
 
 ## Names
 
@@ -320,13 +319,6 @@ noted. Halfword and line counts are the size of the difference.
   order) and an `__asm__ volatile ("" : : "r" (dst))` before `hi`, only the `tst r10,r10` of the surrogate `dst == 0`
   test sits after `shlr2`/`and #63`/`add` where the original issues it after `shlr8`. Other asm positions and
   variables, pairs of asm uses, swapped `dst` arms and expression forms of `hi`/`lo` tried.
-- bin2hex (081201ec, matches alone in out/wip/bin2hex_alone.c) with hex2bin (08120246): the object is 90 bytes, so
-  bin2hex alone as a C object makes the whole binary differ (the 90-byte object probably gets 4-byte padding); it has to
-  land together with hex2bin. hex2bin (C in out/wip/h2b2.c, 70 of 90 halfwords) is closer than the helper form: with
-  the nibble as a macro and no `n` pointer there is no frame, the layout matches, and what is left is the original
-  extending the nibble once after the join (`extu.b` in the delay slot after the `src == 0` test, hi/lo in r2/r1)
-  while ours extends in each arm and keeps constants in other registers (r10/r9/r8/r0/r6/r7 against r9/r8/r0/r6/r7/r3).
-  `int`/`unsigned` temporaries and `hi`/`lo`/`c` types tried (62 at best).
 - RcssMsgReceive_PowerState (08108710, 2 halfwords, C in out/wip/pss-rcss): the original stores `old310` (frame @12)
   and then the `old308` spill (@24) before loading the first RcssEnum_ToValue table address into r4; ours loads the
   table first and stores @24 before @12. The C reads `old308` before `old310` (the other order rotates
@@ -369,19 +361,25 @@ noted. Halfword and line counts are the size of the difference.
   scheduling in the OFF branch and r10/r11 swapped in the IODump part; FUN_0804855c named Timer_Stop is a guess.
 - 0813ce14 (~5.3 KB): not started.
 - sPCtrl_Connect (08141828, 3612 bytes): not started.
-- PCtrl SysCall `*_Call` parked on scheduling (C in out/wip): SimServiceOpen_Call (081462fc, 2 halfwords; keep-alives
-  for pInstData/pPhone fix allocation but block the `add #68,r14` delay-slot fill), PhoneConnected_Event (08146a58,
-  `add #124,r5` in place where the original copies first).
-- PCtrl_BssHfpRemoteFeaturesGet_Call (0814910c, C in out/wip/smsat/rf4.c, 37 halfwords): the frame (56) and the entry copy of
-  the 5th argument are reproduced by one address-taken local struct `{ req; void *arg5; int ret; } l` with `&l.req`
-  passed (WHOLE-BINARY.md, section 8); sPCtrl_GetInstanceNames likely needs the same. Left: `pVersion`/`pData` take
-  r11/r10 where the original has r10/r11 (store orders of the six field assignments, all 720, don't fix it); the
-  original keeps `&sc` in r12 (`mov r14,r12; add #16,r12`) and takes `&req` as `mov r14,r4; add #40,r4`, ours forms
-  `mov #40,r4; add r14,r4`; `ret = 0` is a `mov #0,r1` in the `bt.s` delay slot, an `if (r == 0)` chain gives it, a
-  `switch (r) case 0` reuses r0.
-- sNetAccess_GetStatCallback (0814e734, C in out/wip): the original has an 8-entry byte jump table and three separate
-  NADStatusToString call blocks; ours has no table or merges the blocks. Case labels, distinct bodies, inline helper
-  tried.
+- PCtrl_SimServiceOpen_Call (081462fc, 2 halfwords, C in out/wip/pss-r4): with `struct PCtrl_inst *const` for
+  pInstData and pPhone (the copies before `add #4`/`add #124`), `req` declared before `sc`, the two null tests as
+  `if (a == 0) goto bad; if (b == 0) { bad: ... }` and `if (resp.result == 0) ret = 0; else error` everything matches
+  but one pair: sched2 issues the `p->owner` load (`mov.l @r9,r7`) before `add #60,r8` (`&resp`); both are ready
+  together and the tie goes to the earlier insn. Moving every field store (singly), an `owner` local, `resp.owner =
+  req.owner`, unions and other types on the owner/result fields, a `&resp` pointer local and asm uses at every
+  statement don't swap them.
+- PCtrl_BssHfpRemoteFeaturesGet_Call (0814910c, 8 halfwords, C in out/wip/pss-r4): one address-taken local struct
+  `{ req; void *arg5; int ret; } l` gives the frame (56) and the entry copy of the 5th argument; `switch (r)` with
+  `case 0: { register int z __asm__("r1") = 0; l.ret = z; }` gives the `bt.s; mov #0,r1`, and `__asm__ ("" : "+r"
+  (pVersion));` at the top the r10/r11 order. Left: `&l.req` is `mov #40,r4; add r14,r4` (reload of a REG_EQUIV
+  pseudo that cse shares with the `l.result`/`l.ret` stores at the top) where the original has `mov r14,r4; add
+  #40,r4`, and the `pVersion`/`pData` stores swap with it. Separate `req` and `{result, ret}` objects break the frame
+  (102); `&l`, pointer stores and the cse flags don't change it.
+- sNetAccess_GetStatCallback (0814e734, C in out/wip/pss-r4): `if (n->powerState) str = ToString(&n->status); else
+  switch (n->status)` with cases 0-7 (1 and 7 ToString, the others the `NAD_STATUS_UNDEFINED` literal) gives the
+  8-entry byte table, but flow2's crossjumping merges the three ToString blocks the original keeps (and ce3 hoists the
+  literal above the range check); `-fno-crossjumping` keeps them but then the error-call tails the original shares
+  stay apart. `case 0: case 2: ... default:` labels drop the table.
 - sNetAccess_SendVersionResponse (0814ec28, C in out/wip): register allocation only (`err` r12 vs r9, function
   addresses shifted); pinning `err` to r9 breaks the shared zero.
 - 0814c194 (1668 bytes): not started.
@@ -496,6 +494,7 @@ noted. Halfword and line counts are the size of the difference.
   Retry 2: `-fno-cprop-registers` (16) shows the `@r4` is cprop_hardreg following the single-predecessor chain from
   the entry; the original's load block was not chained. An asm clobber of r4 around the load, `T *const`
   parameters, a separate loop pointer with the asm use on either (83+) and `-fno-rerun-*` are no closer.
+  Retry 3: a hard-register loop pointer (`register struct bt_sco *t __asm__("r1"/"r2"/"r3") = *ps;`) is 84-89.
 - bt_muxTxNext (081f76a4, C in out/wip/pss-bt2, 84 of 198 halfwords): round-robin over the mux DLC list. The loop
   matches with the empty-queue test written in the `while` condition (`while (txq empty || !ready(m))`, threaded
   straight to the advance) and the rest of the readiness test as a static inline that returns a materialised flag
@@ -844,6 +843,13 @@ noted. Halfword and line counts are the size of the difference.
 - 0807a04c (ObjectAccessCore database open, 0x274 bytes): one function; 0807a0a8 in `bodies` is its `braf` jump
   table (10 entries from 0807a0a2), and its code runs 0807a04c-0807a0a2, 0807a0bc-0807a1f8 and 0807a238-0807a2a8.
   Not started.
+- SMS_GcfMsgMgr_Call_DeleteEntryCB (08094920, early draft in out/wip/pss-r2, 452 halfwords differ, 606 against 610):
+  sSMS_DeleteEntry and sSMS_CheckObject inlined (strings name both), frame 80: obj 0, storage 36 (`unsigned`), count
+  40, items 44, index 48, result 52, value 56, str 60, spills objectId/mode 64/68 and CheckObject's ret/ok 72/76.
+  `struct SMS *const m` on both inlines gives the original's prologue, the m copies (r8/r10) and the frame; the
+  first difference is the items/count zero stores (the original stores them from the outer `str = 0` register, index
+  from `i`'s), then the CheckObject storage branches and the literal pool position. Its loops test
+  `(i < count) & (ret == 1)` at the top, `mode == 0` jumps straight to the Object_Delete block. One session of work.
 - SMS_GcfMsgMgr_Call_DownloadCB (080931d0-08093778, 0x5a8 bytes, frame 0x218): one function with sSMS_Download and
   the sSMS_ProcessDownload state machine inlined; `bodies` splits it at 080932fa, 08093518, 080935a0, 080936b4 and
   08093710. Not started.
@@ -1080,3 +1086,10 @@ noted. Halfword and line counts are the size of the difference.
   SetValues and SendKey switch body order. Retry 3: `--param max-cse-path-length=4` takes the draft from 1296 to 288
   of 2148 (the size matches; 1-3 and 5+ are worse), and Connect's locals ordered items, streams, found, typeOk, dev to
   284. Left first: Connect's zero stores (the original stores `dev` from r0 and its slots are swapped).
+- bt_chConnect (081f3950, RFCOMM DLC connect: `bt_muxFind`, else `bt_l2Connect` on `chPsm` and `bt_muxAlloc`; then
+  `bt_dlcAlloc`, the `ch->mtu` clamp against `bt_linkMtu(cid) - 5` written as a double-evaluating MIN, `bt_chSendPn`;
+  C in out/wip/pss-r6/bt_chConnect.c, 101 of 336 halfwords). The direction bit needs an `int d` set in an if/else and
+  `dlci = d` (one `extu.b` after the join); `?:` forms convert in each arm. Left: `a`/`dlci` swap r8/r9, `d` is built
+  in r0 (`or #1,r0`) where the original shifts in place in r8 with `mov #1,r0; or r0,r8`, and every exit of the
+  original goes through `ret` in r10 to one `mov r10,r0`. Nesting the returns under one `return ret`
+  (bt_chConnect_nested.c) gets the exits but loses the frame-pointer copies (`&m` in r13, `&j` in r12) and is at 277.

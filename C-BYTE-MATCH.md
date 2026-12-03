@@ -308,10 +308,29 @@ Before rewriting control flow or shuffling locals, verify every callee and param
 - **A dying parameter copied before a two-address op** (`mov r3,r0; shlr r0; and #1,r0` where ours shifts `r3` in
   place) is a `const` scalar parameter: regmove's `fixup_match_1` never rewrites an unchanging register into the
   result, so the result pseudo gets its own register (`const int flags`, mlog). Top-level `const` leaves the mangled
-  name unchanged.
+  name unchanged. The same holds for pointers: a field address built in a copy (`mov r5,r1; add #124,r1`) where ours
+  adds into the parameter is `struct T *const p` (PCtrl_PhoneConnected_Event; it also fixed the allocation of
+  PCtrl_SimServiceOpen_Call).
 - **A conditional branch whose delay slot holds the target's `mov #-1,r0`** (target entered one insn later) is a
   branch predicted taken: a literal `return -1;` gets PRED_NEGATIVE_RETURN and fills from the fallthrough instead.
   Return a variable: `int ret = -1; if (ok) { ... if (p) return atol(p + 1); } return ret;` (db_version).
+- **Test or sum repeated in each arm of a helper**: a helper whose caller's `tst`, `cmp/pl` or `add rH; extu.w` is
+  duplicated into each arm, next to that arm's own result register (`bra; tst r2,r2` and `jsr; tst r0,r0`), is a `?:`
+  macro, not an inline function: fold distributes `(a ? b : c) == 0` and `> 0` into the arms. A test byte the
+  original reloads into the argument register in every use (`extu.b r1,r5`) is one variable assigned inside each use
+  (`((st) = (c)->f20) == 0 ? 0 : ...`) and passed on as the call argument (obex_xfer).
+- **Call result compared without extension**: a function-pointer result clamped with `cmp/hi` and no `extu.w` after
+  the call returns `unsigned short`; cast the pointer (`((unsigned short (*)(void *))ops->f4)(ctx)`) (obex_xfer).
+- **Constant loaded before its store address**: `mov #16,r1` ahead of `mov rB,r2; add #3,r2` where ours computes the
+  address first is a hard-register local: `register int v __asm__("r1") = 0x10; buf[3] = v;` (obex_xfer).
+- **Constant stored in every failure test's delay slot**: `bf.s out; mov.l r2,@(ret_slot)` with `mov #5,r2` after
+  each call of a chain, the success path storing 5 too, is `if (f() != 0) { ret = 5; goto out; }` per step with `ret`
+  left uninitialised and spilled: dbr copies the arm's spill-slot store into the slot. An initialised `ret = 5` or
+  nested `if`s let cse drop the arms, and an `else if` chain puts the success block behind a `bra`. A test without
+  the store (`count == 0`) still sets `ret = 5`: dbr finds it redundant there (SMS_GcfMsgMgr_Call_SendCB/WriteCB).
+- **Struct-looking frame words after all locals**: frame words after all locals that the original
+  stores parameters into right after the prologue and reloads before tests (`mov.l @(4,r1),r0; tst`) are spill
+  slots of an inline helper's parameters and `ret`, not a struct.
 
 ## 5. Sweep small hypotheses instead of guessing one by one
 
