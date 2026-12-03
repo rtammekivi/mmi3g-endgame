@@ -289,6 +289,14 @@ noted. Halfword and line counts are the size of the difference.
   after the null test (fbusTransport_Deinit's form) it still reorders its w[16..23] stores. Store orders, an unsigned
   -1 and storing through the parameter tried. One block from a scripted search of occupy and asm-use blocks at every
   statement gets 15 halfwords (out/wip/pss-low-b).
+- fbusTransport_Process (080c2e68, draft out/wip/fbusTransport_Process.c; fbusl2cTransport_Process at 080c2008 is its
+  sibling, not started): MsgQ_Get, a switch on the message type, then a switch on `state` (3..7) with the
+  `GPhoneTimer_Pending(x6c)` timeout tail shared by three paths. The inner `switch (state)` of message 2 needs
+  `case 0: case 1: case 2: goto after;` for the original's 0-based table (plain `break` cases are dropped). The
+  original keeps a copy of `t` in r2 across the message switch, which a static inline message helper gives
+  (`-helper.c`, its `evt` as a pointer parameter, 409/492) but its evt pointer is cse'd into r4; with a local `evt`
+  in the helper the frame is 0x16a8 against 0x16bc (`-scoped.c`). Unsolved: the stack layout (msg @0, evt @12, a
+  0x1668 block @32 of which 0x988 is copied for fbusTransport_Close, req @0x1688, req @0x1698, evt @0x16a8).
 - sml_b64Encode (080d76dc): the original re-reads `in->len`/`in->pos` after the `len <= pos` return and computes the
   copy count as an int `min(len - pos, 3 - cnt)` before narrowing; ours keeps `out` in r8 instead of r9 and does not
   rotate the copy loop. Ternary, int temporary, MIN macro, `while (n)` and `for` loops all tried.
@@ -845,15 +853,6 @@ noted. Halfword and line counts are the size of the difference.
 - SMS_GcfMsgMgr_Call_DownloadCB (080931d0-08093778, 0x5a8 bytes, frame 0x218): one function with sSMS_Download and
   the sSMS_ProcessDownload state machine inlined; `bodies` splits it at 080932fa, 08093518, 080935a0, 080936b4 and
   08093710. Not started.
-- CSet_UTF8_To_UTF8hex (08106fd0, C in out/wip/pss-high4): 2 halfwords. The body is a static inline taking `&size`
-  (the slot at r14). Its `in == 0` test comes out `cmp/pl` on the cse'd `movt` flag where the original tests that flag
-  with `tst`/`bf`; `!in`, `in != 0` with `else`, `ret = 3` presets, other outer null-check orders and `char`/`void *`
-  parameters don't change it, nor do `(in == 0) != 0`, an `unsigned long` cast, an `else` return or a non-inline body. CSet_UTF8hex_To_UTF8 (08106eb0, same file set) is further off: postreload's move2add
-  turns the second nibble arm into `add #32` on the first arm's register. The outer test is `(in == 0) | (out == 0)`
-  either way; `"+r"` on `in` or `out` at the top and split or reversed outer tests are further off. Draft in
-  out/wip/pss-low-c. The `cmp/pl` is movsi_ie loading T from the flag register (cse replaced `(eq in 0)` by the movt
-  pseudo); the original's `tst` is a compare of that pseudo with 0. `(unsigned long)in` compares, `<= 0`/`< 1` forms
-  and `!in || !out` change nothing.
 - sDataAccess_SetEventDestinationCallback (080675fc, C in out/wip/pss-low5): 170 halfwords from a register swap:
   the original gives `ret` r10 and the event name r11, ours the reverse (and ours if-converts the event choice).
   A ternary, an inner-scope or earlier-declared `ev` and a `void *` parameter alias tried.

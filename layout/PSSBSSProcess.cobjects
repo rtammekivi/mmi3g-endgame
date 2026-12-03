@@ -1256,6 +1256,7 @@
 080c18bc src/PSSBSSProcess/DbResult_toStr.c
 080c18d8 src/PSSBSSProcess/fbusl2cTransport_InitOps.c
 080c191c src/PSSBSSProcess/fbusl2cTransport_Open.c
+080c1a1c src/PSSBSSProcess/fbusl2cTransport_Request.c
 080c1bdc src/PSSBSSProcess/fbusl2cTransport_Notify.c
 080c1ed4 src/PSSBSSProcess/fbusl2cTransport_Write.c
 080c1f70 src/PSSBSSProcess/fbusl2cTransport_ReadCb.c
@@ -1309,6 +1310,7 @@
 080c6fc8 src/PSSBSSProcess/wbxml_core.c
 080c75c0 src/PSSBSSProcess/wbxml_PopByte.c
 080c75f4 src/PSSBSSProcess/wbxml_bytes.c
+080c7770 src/PSSBSSProcess/wbxml_DecodeTable.c
 080c7988 src/PSSBSSProcess/wbxml_DecodeList.c
 080c7a18 src/PSSBSSProcess/wbxml_Feed.c
 080c7b14 src/PSSBSSProcess/wbxml_stack.c
@@ -1440,6 +1442,8 @@
 08106ab0 src/PSSBSSProcess/StarRec_UTF8_strncpy.c
 08106b8c src/PSSBSSProcess/StarRec_UTF8_strsizecpy.c
 08106e3c src/PSSBSSProcess/CSet_UTF8_Encode.c
+08106eb0 src/PSSBSSProcess/CSet_UTF8hex_To_UTF8.c
+08106fd0 src/PSSBSSProcess/CSet_UTF8_To_UTF8hex.c
 08107088 src/PSSBSSProcess/GRemoteCtrl_Init.c
 08107168 src/PSSBSSProcess/GRemoteCtrl_Write.c
 0810722c src/PSSBSSProcess/GRemoteCtrl_Open.c
