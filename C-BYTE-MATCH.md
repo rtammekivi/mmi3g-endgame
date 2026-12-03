@@ -313,6 +313,14 @@ Before rewriting control flow or shuffling locals, verify every callee and param
 - **A conditional branch whose delay slot holds the target's `mov #-1,r0`** (target entered one insn later) is a
   branch predicted taken: a literal `return -1;` gets PRED_NEGATIVE_RETURN and fills from the fallthrough instead.
   Return a variable: `int ret = -1; if (ok) { ... if (p) return atol(p + 1); } return ret;` (db_version).
+- **Constant stored in every failure test's delay slot**: `bf.s out; mov.l r2,@(ret_slot)` with `mov #5,r2` after
+  each call of a chain, the success path storing 5 too, is `if (f() != 0) { ret = 5; goto out; }` per step with `ret`
+  left uninitialised and spilled: dbr copies the arm's spill-slot store into the slot. An initialised `ret = 5` or
+  nested `if`s let cse drop the arms, and an `else if` chain puts the success block behind a `bra`. A test without
+  the store (`count == 0`) still sets `ret = 5`: dbr finds it redundant there (SMS_GcfMsgMgr_Call_SendCB/WriteCB).
+- **Struct-looking frame words after all locals**: frame words after all locals that the original
+  stores parameters into right after the prologue and reloads before tests (`mov.l @(4,r1),r0; tst`) are spill
+  slots of an inline helper's parameters and `ret`, not a struct.
 
 ## 5. Sweep small hypotheses instead of guessing one by one
 
