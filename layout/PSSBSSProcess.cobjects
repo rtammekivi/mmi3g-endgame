@@ -1,5 +1,6 @@
 0804980c src/PSSBSSProcess/Main_SamStopCB.c
 08049830 src/PSSBSSProcess/DmlMgr_DeInit.c
+08049924 src/PSSBSSProcess/DmlMgr_Init.c
 08049c84 src/PSSBSSProcess/DmlMgr_GcfMsgMgr_SysCallSetDeviceFeatureCB.c
 08049d9c src/PSSBSSProcess/DmlMgr_GcfMsgMgr_SysCallRemoveDeviceCB.c
 08049ed0 src/PSSBSSProcess/DmlMgr_GcfMsgMgr_StartupCB.c
@@ -541,6 +542,7 @@
 0807c288 src/PSSBSSProcess/DD_GcfMsgMgr_Event_PhoneLockStateCB.c
 0807c324 src/PSSBSSProcess/DD_GcfMsgMgr_Event_PhoneSimStateCB.c
 0807c3c0 src/PSSBSSProcess/DD_IsCallState.c
+0807c3dc src/PSSBSSProcess/sDeviceData_GetDeviceID.c
 0807c80c src/PSSBSSProcess/DD_GcfMsgMgr_Call_SwitchCB.c
 0807cadc src/PSSBSSProcess/DD_GcfMsgMgr_Call_GetAvailableStoragesCB.c
 0807ccac src/PSSBSSProcess/DD_GcfMsgMgr_Call_GetSupportedStoragesCB.c
@@ -548,6 +550,7 @@
 0807d03c src/PSSBSSProcess/DD_GcfMsgMgr_Event_SuppServiceCB.c
 0807d0ac src/PSSBSSProcess/DD_GcfMsgMgr_Call_DeleteStorageCB.c
 0807d314 src/PSSBSSProcess/sDeviceData_CheckObject.c
+0807db80 src/PSSBSSProcess/DD_GcfMsgMgr_Call_DeleteEntryCB.c
 0807df6c src/PSSBSSProcess/DD_GcfMsgMgr_Event_SimServiceEventCB.c
 0807e090 src/PSSBSSProcess/DeviceData_GetFlowControl.c
 0807e0d0 src/PSSBSSProcess/sDeviceData_SetDeviceName.c
