@@ -3866,6 +3866,7 @@
 081a0560 src/PSSBSSProcess/Ecall_UrcChld.c
 081a057c src/PSSBSSProcess/Ecall_UrcCiev.c
 081a0598 src/PSSBSSProcess/Ecall_UrcCind.c
+081a05b4 src/PSSBSSProcess/Ecall_UrcClcc.c
 081a083c src/PSSBSSProcess/Ecall_UrcCops.c
 081a0888 src/PSSBSSProcess/Ecall_UrcCreg.c
 081a0904 src/PSSBSSProcess/Ecall_UrcCsq.c
