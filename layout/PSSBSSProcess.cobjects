@@ -1903,6 +1903,7 @@
 0811ff70 src/PSSBSSProcess/RcCtrl_DmlMgrGetDeviceProperties_Call.c
 0812008c src/PSSBSSProcess/sRcCtrl_DmlMgrGetDeviceProperties_callDataComposeFunc.c
 081200e8 src/PSSBSSProcess/sRcCtrl_DmlMgrGetDeviceProperties_respDataDecompFunc.c
+081201ec src/PSSBSSProcess/bin2hex.c
 081202f8 src/PSSBSSProcess/sPhone_ResetPeikerFrame.c
 08120338 src/PSSBSSProcess/Phone_DeInit.c
 081211c8 src/PSSBSSProcess/sPhone_SendGCFResp.c
@@ -2204,6 +2205,7 @@
 081465f8 src/PSSBSSProcess/PCtrl_SimServiceClose_Call.c
 0814676c src/PSSBSSProcess/PCtrl_SimServiceConnect_Call.c
 081468e4 src/PSSBSSProcess/PCtrl_SimServiceDisconnect_Call.c
+08146a58 src/PSSBSSProcess/PCtrl_PhoneConnected_Event.c
 08146ae4 src/PSSBSSProcess/sPCtrl_PhoneConnected_eventDataComposeFunc.c
 08146ba0 src/PSSBSSProcess/PCtrl_PhoneDisconnected_Event.c
 08146c74 src/PSSBSSProcess/PCtrl_DmlMgrRegisterDmlService_Call.c

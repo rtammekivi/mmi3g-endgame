@@ -307,7 +307,9 @@ Before rewriting control flow or shuffling locals, verify every callee and param
 - **A dying parameter copied before a two-address op** (`mov r3,r0; shlr r0; and #1,r0` where ours shifts `r3` in
   place) is a `const` scalar parameter: regmove's `fixup_match_1` never rewrites an unchanging register into the
   result, so the result pseudo gets its own register (`const int flags`, mlog). Top-level `const` leaves the mangled
-  name unchanged.
+  name unchanged. The same holds for pointers: a field address built in a copy (`mov r5,r1; add #124,r1`) where ours
+  adds into the parameter is `struct T *const p` (PCtrl_PhoneConnected_Event; it also fixed the allocation of
+  PCtrl_SimServiceOpen_Call).
 - **A conditional branch whose delay slot holds the target's `mov #-1,r0`** (target entered one insn later) is a
   branch predicted taken: a literal `return -1;` gets PRED_NEGATIVE_RETURN and fills from the fallthrough instead.
   Return a variable: `int ret = -1; if (ok) { ... if (p) return atol(p + 1); } return ret;` (db_version).
