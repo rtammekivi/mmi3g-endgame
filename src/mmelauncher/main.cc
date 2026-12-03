@@ -528,7 +528,6 @@ int supervise(void)
 
         hdd = 1;
         timeout = cfg[K_HDD_TIMEOUT].value.i;
-        __asm__ ("" : "+r" (timeout));
         memset(&st, 0, sizeof st);
         mlog(18, 0, "Checking HDD availability...");
         fd = -1;
@@ -643,15 +642,16 @@ int supervise(void)
         else
             mlog(32, 0, "HDD did not become available within %d seconds", cfg[K_HDD_TIMEOUT].value.i);
         hdd_mode = hdd == 2;
-        __asm__ ("" : : "r" (fd));
-        if (hdd == 2) {
+        __asm__ ("" : : "r" (timeout));
+        int q = hdd == 2;
+        __asm__ ("" : "+r" (q));
+        if (q) {
             struct stat sl, sr;
 
             if (cfg[K_MME_MEDIA_REAL].value.s && stat(cfg[K_MME_MEDIA_REAL].value.s, &sr) == -1) {
                 mlog(17, 0, "Creating %s", cfg[K_MME_MEDIA_REAL].value.s);
                 if (mkdir_p(cfg[K_MME_MEDIA_REAL].value.s, 0777) == 0)
                     goto mkfail;
-            __asm__ ("" : : "r" (timeout));
             }
             if (stat(cfg[K_MME_MEDIA_LINK].value.s, &sl) == -1) {
                 mlog(18, 0, "Creating symlink %s -> %s", cfg[K_MME_MEDIA_LINK].value.s,
@@ -707,10 +707,10 @@ int supervise(void)
             if (cfg[K_QDB_START_BY_SRVSTARTER].value.i == 0) {
                 for (;;) {
                     int n;
+                    int i;
 
                     {
                         char *params;
-                        int i;
                         char *tok;
                         int rc;
                         struct stat sq;
@@ -740,24 +740,24 @@ int supervise(void)
                             }
                         }
                         free(params);
-                        n = 1;
-                        i = 0;
+                        i = 1;
+                        n = 0;
                         do {
                             if (stat("/dev/qdb/mme", &sq) == 0 && stat("/dev/qdb/_mme", &sq) == 0 &&
                                 stat("/dev/qdb/mme_library", &sq) == 0) {
                                 mlog(18, 0, "QDB devices found");
-                                n = 0;
+                                i = 0;
                             }
                             if (usleep(200000)) {
                                 mlog(64, 0, "usleep: %s", strerror(errno));
                                 exit(1);
                             }
-                            i++;
-                        } while ((i < 25) & (n == 1));
-                        if (n == 1)
+                            n++;
+                        } while ((n < 25) & (i == 1));
+                        if (i == 1)
                             mlog(64, 0, "Could not find QDB devices");
                     }
-                    if (n == 1) {
+                    if (i == 1) {
                         mlog(64, 0, "The QDB could not be started! Entering error state!");
                         state = 3;
                         goto fail;
@@ -851,6 +851,7 @@ int supervise(void)
             char *params;
             int n, i;
             char *tok;
+            { register int k_ __asm__ ("r3"); __asm__ ("" : "=r" (k_)); __asm__ ("" : : "r" (k_)); }
 
             mlog(17, 0, "Starting MME");
             if (hdd_mode)
