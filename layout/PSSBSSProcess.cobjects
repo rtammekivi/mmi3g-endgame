@@ -975,6 +975,7 @@
 080a37f4 src/PSSBSSProcess/sVCardDyn_AnalyzeKeyClass.c
 080a5228 src/PSSBSSProcess/sDataBase_CloseDB.c
 080a527c src/PSSBSSProcess/DataBase_DeInit.c
+080a5340 src/PSSBSSProcess/DataBase_Init.c
 080a58f0 src/PSSBSSProcess/DataBase_RegisterCallbacks.c
 080a59bc src/PSSBSSProcess/DataBase_Common_SysCallResp.c
 080a5a58 src/PSSBSSProcess/sDataBase_DataBase_SysCallCB.c

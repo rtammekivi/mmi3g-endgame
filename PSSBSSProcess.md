@@ -1120,10 +1120,3 @@ noted. Halfword and line counts are the size of the difference.
   `q4`..`q6` in r11/r10/r9). `register int ret __asm__("r13")` gets the frame size but loses the original's zero
   stores from r13 and spills `&nrow` instead of `&err`. `n != n / 7 * 7` is the original's `cmp/eq` order. A use asm
   on `ret` in the loop and separate `else if` chains for the entry checks don't change the allocation.
-- DataBase_Init (080a5340, C in out/wip/pss-r2b, sDataBase_CheckDefValues and sDataBase_OpenDB inlined, 21 opcode
-  lines of 728 halfwords): all of it is in the inlined CheckDefValues before the Config_GetInt call. The original
-  makes the `max` argument 1 with `sett; movt` and `a` with `mov #0,r7`, where ours has `mov #1` and takes 0 from
-  `movt` of the `cfg == 0` test; it also stores `err` through `#124 + r14` with displacement 52 where ours indexes
-  `@(r0,r14)`, and schedules the `info`/`owner` stores differently. The plugin loops need `if (p->fpInitFunc != 0)`
-  with `p = 0` in the `else`. Tried: all 36 orders of the `val`/`value`/`len` declarations and zero stores (no change),
-  `err` types, `err = 0` after the stores, `cfg != 0` as the argument, `if (cfg != 0)` first (all worse).
