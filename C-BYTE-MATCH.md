@@ -260,6 +260,18 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   the stored fields are bitfields (`unsigned state : 16;`). A bitfield store takes the struct's alias set, which
   holds `int`, so it may clobber the field the pointer came from; `volatile` reloads are placed differently
   (btser_event).
+- **Load lifted over byte stores**: a load sched2 issues before `mov.b` stores into a freshly allocated struct,
+  where ours keeps it after them, needs the stores out of alias set 0: 8-bit bitfields (`unsigned cmd : 8;
+  unsigned : 24;`) in a struct with no `char` members (one `char pad[]` makes the struct conflict with every load),
+  and the loaded field typed unlike any member of that struct (`const unsigned char *` against its `const char *`
+  fields, sml_HandleEvent).
+- **Wait loop whose head test exits into the bottom test**: `while (x == 0)` gives a loop whose test sits only at the
+  head; when the original's head test jumps to a second copy of the test at the bottom (which then reloads through a
+  base register), the source is `do { if (x == 0 && wait() != 0) ...; } while (x == 0);` (sRcssSwDl_Run).
+- **Values not carried past an inlined helper**: when the original recomputes addresses (`&s->swdl`, a frame
+  buffer) after an inlined `if (p->buf) { sprintf(...); found = 1; } return found;` where ours keeps them in
+  registers, the helper returns early instead (`if (p->buf == 0) return 0; sprintf(...); return 1;`): the return
+  label's second use stops cse skipping the block (sRcssSwDl_Run).
 - **Shift and extension kept apart**: `shar; shar; extu.w` for a `(x - 1) / 4` assigned to an `unsigned short`, where
   ours gets `shld 14; shlr16` (combine merges the shifts and the zero-extend into one and/shift pattern), is the
   quotient in a hard-register local: `register int k __asm__("r1") = (num - 1) / 4; cnt = k;`. combine does not
