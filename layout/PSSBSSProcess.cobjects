@@ -3818,6 +3818,7 @@
 0819c65c src/PSSBSSProcess/AppleIphone_CscsDone.c
 0819c674 src/PSSBSSProcess/AppleIphone_AtDone.c
 0819c6b8 src/PSSBSSProcess/AppleIphone_Poll.c
+0819c6cc src/PSSBSSProcess/AppleIphone_PollLines.c
 0819c924 src/PSSBSSProcess/AppleIphone_GetPollDelay.c
 0819ca08 src/PSSBSSProcess/AppleIphone_OwnNumberDone.c
 0819ca4c src/PSSBSSProcess/AppleIphone_CallReqDone.c
