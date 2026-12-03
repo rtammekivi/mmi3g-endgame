@@ -1929,6 +1929,7 @@
 081201ec src/PSSBSSProcess/bin2hex.c
 081202f8 src/PSSBSSProcess/sPhone_ResetPeikerFrame.c
 08120338 src/PSSBSSProcess/Phone_DeInit.c
+081206a0 src/PSSBSSProcess/Phone_Init.c
 081211c8 src/PSSBSSProcess/sPhone_SendGCFResp.c
 0812124c src/PSSBSSProcess/sPhone_ProcessThread.c
 081212d4 src/PSSBSSProcess/sPhone_ReadFunc.c
