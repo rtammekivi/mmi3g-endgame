@@ -157,11 +157,13 @@ noted. Halfword and line counts are the size of the difference.
   ternary `pbData`, a `switch (ret)` in the outer, declaration orders and empty `asm` uses of `ret` tried.
 - sDeviceData_DownloadViaFBUSMultiple (0807f204-0807f818, C in out/wip/pss-r1, sDeviceData_DownloadViaFBUS
   inlined; the Device Data twin of the entry above, with break-download checks, the FBUS/FBUS_L2C support tables at
-  0x4fc/0x530 and DeviceData_InsertExtendedData): 403 of 776 against 778 halfwords. The init matches with
-  `support = 0` after `service = 0`. Left: `m` and both states swap r8/r9 (outer and inner declaration orders
-  don't move it), the same default-into-case-2-tail dispatch as the Phonebook one, and case 14's timeout chain:
-  the original keeps the `MsgQueue_GetStatus` failure's own error call (`state = 17` in the branch delay slot)
-  where ours crossjumps it into the timeout or generic error block.
+  0x4fc/0x530 and DeviceData_InsertExtendedData): 144 of 778 halfwords, register-insensitive 4 lines. The
+  shapes that matched sDeviceData_DownloadViaPBFTPMultiple fix the rest: no `case 12:` (it falls to `default`),
+  `if (msg == 0) state = 17; else` in case 16, `state = 17; SendError(...); ret = 11;` for the GetStatus failure
+  against `SendError(...); state = 17; ret = 11;` for the timeouts. Left: `m` (pseudo used 67 times over 578
+  insns in `-dl`) beats the inner state (55 over 500) for r8, where the original gives the states r8 and `m` r9;
+  declaration and init orders, `unsigned` states and dropping `const` (much worse) don't flip it. The type-1 reply
+  stores `reading = 0` after the flags store where ours schedules it into the `bt.s` slot.
 - PB_GcfMsgMgr_Call_DownloadCB (0805823c, C in out/wip/pss-low15, sPhonebook_GetCachedStorages inlined): the
   k < 6 / k == 6 download is a `switch (k)` with `case 0 ... 5:`, the type loop walks `char *p` with `*p++`, and the
   SIM handle is loaded before the phone test. Left: the SIM branch. The original computes the flag twice from one
