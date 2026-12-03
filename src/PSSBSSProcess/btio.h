@@ -89,7 +89,7 @@ struct btio_dev {
     } sdp;
     char pad188[0x1bc - 0x188];
     int f1bc;
-    char *name;
+    unsigned char *name;
     void *owner;
     void (*cb)(int *ev, void *ctx);
     void *ctx;

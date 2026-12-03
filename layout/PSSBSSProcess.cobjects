@@ -5614,6 +5614,7 @@
 0820df38 src/PSSBSSProcess/btio_devClaim.c
 0820dfdc src/PSSBSSProcess/btio_open.c
 0820e088 src/PSSBSSProcess/btio_devSetOwner.c
+0820e0e0 src/PSSBSSProcess/btio_devInit.c
 0820e3c4 src/PSSBSSProcess/btio_dun.c
 0820e464 src/PSSBSSProcess/btio_devOpen.c
 0820e4c4 src/PSSBSSProcess/btio_devDisconnect.c
