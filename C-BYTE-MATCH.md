@@ -187,6 +187,11 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   source change can swap two callee-saved registers before sweeping (fbus_handleBtRx). Asm uses kept from an
   earlier greedy search add refs and live length too: dropping two of them in supervise (mmelauncher) put `mlog`,
   `fd` and `timeout` in the original's r11/r12/r13 at once, where every new block had been compensating.
+- **Constant-initialised local losing its register to a short pseudo**: a long-lived `char *cmd = 0;` whose
+  callee-saved register the original keeps while a short-lived flag (`line == 0` across one call) takes the next
+  one: update_equiv_regs doubles `cmd`'s live length for the constant first set, and no ref count makes up for it.
+  `__asm__ ("" : "+r" (cmd));` right after the init (before the `switch`) hides the constant and gives the original
+  order without emitting code (GPhoneCall_Start).
 - **Priority tie between two address pseudos**: when two cse'd frame addresses (`&type` 6 refs over 54 insns,
   `&id` 7 over 64) take each other's callee-saved register and the ranks differ in the third digit, an empty
   `__asm__ volatile ("");` inside only the winner's range (after its first set, before the other's) adds one insn

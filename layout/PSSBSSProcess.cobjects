@@ -3927,6 +3927,7 @@
 081a1a2c src/PSSBSSProcess/GPhoneIndTab.c
 081a1c74 src/PSSBSSProcess/GPhoneCall_Init.c
 081a1c9c src/PSSBSSProcess/GPhoneCall_DeInit.c
+081a1cac src/PSSBSSProcess/GPhoneCall_Start.c
 081a20ac src/PSSBSSProcess/GPhoneCall_AnswerDone.c
 081a21e8 src/PSSBSSProcess/GPhoneCall_Done.c
 081a2208 src/PSSBSSProcess/GPhoneCall_Answer.c
