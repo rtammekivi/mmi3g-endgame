@@ -643,30 +643,6 @@ noted. Halfword and line counts are the size of the difference.
   `d->flags & 1` cse knows the and result is 0 in the client branch and stores it for `sdp.f2e = 0`, which keeps it
   across a call (r8, `mov #1; and`); the original has `and #1,r0; tst` and a fresh `mov #0`. `(d->flags & 1) > 0`
   gives everything but a `cmp/pl`; `== 1`, casts, a `fl` local and a signed-char load don't.
-- bt_l2pktGet (08229894): 20 halfwords. Using one variable for the free-list walk and the `dl_removeHead` result puts
-  it in r0 like the original, and a separate `ret` set at each exit gives the final `mov r2,r0` shape. Still
-  different: `q`/`ret` take r2/r1 instead of r1/r2, and ours chains the `len`/`hlen` addresses (`add #12` twice) where
-  the original forms `p + 12` and `p + 24` separately and derives `&flags` from `&extra` (`add #-17`). Declaration
-  order, a chained `len = hlen = 0`, a direct `&bt_glob.sigq` and all orders of the len/hlen/flags stores after
-  `extra` don't fix it. Pinning `q` to r1 (`register struct dl *q __asm__ ("r1")`) fixes the `q`/`ret` swap (8 off);
-  the store addresses then need `len`/`hlen` pointers pinned to r7/r3 and a pinned r1 zero to get the `add #-17` flags
-  address, which leaves 13 off in sched2 order for every statement order. That draft is
-  out/wip/pss-high-r5/bt_l2pktGet_pinned.c, the r1-pinned `q` one out/wip/pss-high-r5/bt_l2pktGet.c. One occupy/asm-use block (any local, r1-r7) after each statement of the
-  unpinned draft, and all 120 orders of the stores, get no further than 8. The cause is local-alloc: the original's
-  `u16` zero takes r1 and keeps r2 (the `extra` address) free, so reload's move2add derives `flags` from it; ours
-  gives the zero r2. Pointer locals for len/hlen/flags in all 72 declaration and store orders (15) and a block-local
-  zero (`int`/`unsigned short`/`unsigned`, unpinned or pinned to r1/r2/r3/r7) in all store orders (10) don't fix it.
-  Unpinned, `q`/`ret` is a global-alloc priority tie (`ret` 4 refs over 24 insns beats `q` 4 over 28): one
-  `__asm__ ("" : : "r" (q))` after the loop's `ret = 0` fixes it without a pin (8 off,
-  out/wip/pss-high-r5/bt_l2pktGet_quse.c); `ret = 0` at the declaration gives 17. On top of the `q` use, pointer
-  locals for any subset of len/hlen/flags/extra in every address and store order, `extra` first or last, with a
-  literal or a `z` zero (1560 variants) stay at 8 or worse.
-  Retry 2: the stores in a `static inline` init helper (`T *const` or not, all store orders) stay at 8. `lp = &p->len`
-  assigned right after `dl_removeHead`, before the data/extra stores, gives the original's r7 for the len address,
-  but with `hp`/`fp` pointer locals in every position and store order (1050 variants) the best is 10; the cse,
-  loop, regmove and scheduling flags don't move the unpinned draft below 8.
-  Retry 3: the scripted asm-block search (four forms on `n`/`q`/`ret`/`i` at every statement, two rounds) and
-  `-f[no-]force-addr`/`-f[no-]force-mem` leave the quse draft at 8.
 - bt_l2chCfg (0822891c, C in out/wip/btcore, 51 of 340 halfwords): the configuration events (4 request, 5 response,
   18 done, 23 retry). Case 4 and 5 bodies are static helpers (their parameter copies are the original's spilled `c`
   and the `mov r4,r12` copy for bt_l2discReq), the option writes go through `o = c->opt` (alias set 0, so `c->reg` is

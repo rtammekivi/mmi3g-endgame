@@ -312,6 +312,9 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   zero stores use, its address built as `mov.w #off,r2; add r2,rP` where ours stores a fresh `mov #0` through
   `@(r0,rP)`, is a chained assignment with an `int` field: `p->cid = p->fa8 = 0;`. The value is the `int` zero's
   subreg, and reload then keeps the address add (btl2p_create).
+  The same chain decides reload registers: `p->len = p->hlen = p->extra = 0;` (two `short`s and a `char`) puts the
+  zero in r1 and gives each `short` address its own reload register, where separate stores chain the addresses with
+  `add #12` (bt_l2pktGet; 120 store orders and pinned address pointers didn't get there).
 - **Shared error exit after the back edge**: crossjumped `return 4` blocks that the original jumps to forward, placed
   after the loop body's `bra` back to the top, where ours branches over an inline `bra exit; mov #4` at the last
   test, come from the last test written as `if (i < *len) out[i++] = lo; else return 4;`: its `else` block is laid
