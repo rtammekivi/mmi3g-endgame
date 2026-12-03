@@ -122,7 +122,8 @@ noted. Halfword and line counts are the size of the difference.
   in r12 and reloads `str` as `@(r0,r14)`, ours cse's `&str` and `&slen` into callee-saved registers and spills `i`
   (frame 120, not 116). The bottom test `(ret ^ 1) & (count > i)` is computed bitwise in the original; ours splits
   it with `cmp/pl`, and `_Bool ret` with `!ret & ...` stops the rotation. `do`/`while`, `&&`, declaration orders and a
-  cast `&str` tried.
+  cast `&str` tried. Untried: `(ret != 1) & (count > i)` with an `int ret`, which kept VCardDyn_Init's identical loop
+  test bitwise.
 - sDataAccess_Common_RespCB (08064738, C in out/wip/pss-low20, 1882 of 1906 halfwords, ~500 op lines): a strcmp
   chain over 13 system call names. Frame (`char buf[200]` at 0, the handlers' address-taken locals in chain order,
   `ret` spilled to 0x13c last) matches with the result handlers (IrmcPull, PbftpPull, the aborts, ServiceWrite,
@@ -1113,3 +1114,17 @@ noted. Halfword and line counts are the size of the difference.
   in r0 (`or #1,r0`) where the original shifts in place in r8 with `mov #1,r0; or r0,r8`, and every exit of the
   original goes through `ret` in r10 to one `mov r10,r0`. Nesting the returns under one `return ret`
   (bt_chConnect_nested.c) gets the exits but loses the frame-pointer copies (`&m` in r13, `&j` in r12) and is at 277.
+- VCardDyn_Init (0809aefc, C in out/wip/pss-r2b, sVCardDyn_GetConfigParams inlined, 2 of 1096 halfwords): two
+  stores swapped. The original zeroes `len` (`@r9`, frame+68) before `value` (`@r11`, frame+64) but computes `&value`
+  before `&len`; `value = 0; len = 0;` gets the address order and swaps the stores, `len = 0; value = 0;` swaps both
+  (4 halfwords). All 36 orders of the `value`/`len`/`val` declarations and zero stores, `const` inline parameters and
+  `err = 0` after the stores tried. The PropertyFilter part needs `switch (r)` with `case 9`, `default`, `case 0` in
+  that order, the `strcmp(str_empty, m->dataAccess) != 0` test with the `memset(filter, 1, ...)` in its `else`, and
+  `(err != 1) & (count > i)` as the loop test.
+- DataBase_AddPhonebookEntries (080ac2c0, C in out/wip/pss-r2b, 434 of 464 halfwords): the inserts loop of 7
+  GCFStrArray_Get calls per entry and `INSERT INTO` per row. Control flow and the stack layout (address-taken
+  `n`, `ncol`, `err`, `table`, `nrow`, then `s0`..`s6` as separate scalars, not an array) match; `ret` is spilled to the
+  frame where the original keeps it in r13 and spills `q3` (the Unidb_Quote results `q0`..`q3` are in the frame,
+  `q4`..`q6` in r11/r10/r9). `register int ret __asm__("r13")` gets the frame size but loses the original's zero
+  stores from r13 and spills `&nrow` instead of `&err`. `n != n / 7 * 7` is the original's `cmp/eq` order. A use asm
+  on `ret` in the loop and separate `else if` chains for the entry checks don't change the allocation.
