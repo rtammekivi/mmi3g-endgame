@@ -1424,6 +1424,7 @@
 08104610 src/PSSBSSProcess/RcCtrl_RcSwdl_DeviceDisconnect.c
 0810471c src/PSSBSSProcess/RcCtrl_RcSwdl_Connection.c
 081048d8 src/PSSBSSProcess/RcCtrl_SwdlInit.c
+08104990 src/PSSBSSProcess/RcCtrl_SwDlFsm.c
 08104de4 src/PSSBSSProcess/sRcCtrl_SwDlTimerCallback.c
 08104e80 src/PSSBSSProcess/Lock_Init.c
 08104f7c src/PSSBSSProcess/Base64_EncodeChar.c
