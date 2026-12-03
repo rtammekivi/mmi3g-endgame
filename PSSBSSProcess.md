@@ -663,7 +663,7 @@ noted. Halfword and line counts are the size of the difference.
   Needed so far: a separate `send = 1; break;` per case, one `q` for `f + 2` (mux path) and `f + 4` (the sequence
   byte) pinned to r8. All six orders of the three stores, `q` set first or through `q++`/`q[-1]`, `2 + len`, an
   `int len`, a `+r` asm on `f` and the occupy/asm-use block search (f, q, len, d over r1-r3, r8) leave it at 5 or worse.
-- Psc frame dispatcher 08185ec8 (2.2 KB), 08186c68, 08186d7c, 08186f6c, 081874d8 (Psc create): not attempted.
+- Psc frame dispatcher 08185ec8 (2.2 KB), 08186d7c, 08186f6c, 081874d8 (Psc create): not attempted.
 - SieHfp_InitSeqDone (081883c8, C in out/wip): the `type == 1` call's `add #-8,r15` placement, same as
   SieHfp_UrcCpin. Needed so far: `while (cmds[i] && strncmp(cmds[i], s_cnmi, 7) != 0) i++;`, an int-declared
   GPhoneInd_QueryCIND and an unsigned `type`.
