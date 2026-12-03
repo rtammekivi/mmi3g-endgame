@@ -943,18 +943,17 @@ noted. Halfword and line counts are the size of the difference.
   `&conns[slot].f98` pointer (r11) are swapped. Needed: `m = arg` after `slot`, `m` only in the poll calls (a second
   pseudo that gets spilled), `struct sdap_msg`'s `list` as `unsigned int` so the `idx = 0` store makes case 2 reload it.
   Ruled out: declaration orders, `ret = 0` placements, a block-local ret in the `f98 != 0` arm, asm-block search.
-- MtagPlugin_Start (080a6ac4, C in out/wip/pss-mid11, 20 halfwords): the system-table setup. The original loads
-  `mov #0,r0` in the entry block (the early `return 4` overwrites it) and stores that register for `err = 0`, where
-  ours stores `ret`'s zero; the tail picks the `MtagPlugin_state` value with `bf.s`/`mov #0`/`mov #1`. Statement and
-  declaration initialisations of `ret`/`err`/`began`, gotos vs nested ifs and the state if/else orders tried.
-  MergePlugin_Start (080a7cb8, C in out/wip/pss-mid19) has the same entry `mov #0,r0` and tail, plus the second
-  `ObjectExists` test's `bt.s` slot; setting `err` before the state test, `err = ret` and a zero local don't help.
-  The base plugin's Start (080acafc, `_PB_BASE_PLUGIN_CREATE_SYSTABLES`) opens with the same `mov #0,r0`; not started.
-  Writing it as `ret = 0; if (state != 0) ret = 4; else { ... }` (out/wip/pss-mid20/MtagPlugin_Start_ifelse.c) moves
-  a zero into the entry block, but as `ret` in r11 with `mov #4,r11` on the early path; the original's entry zero
-  is a separate r0 value used only by the `err` store, with `return 4` in r0 and `ret = 0` loaded after the test.
-  `ret = 0` before the state test (or `state != ret`) puts ret's zero into the prologue (r11) and the `err` and
-  `began` stores both use it; `char *err = 0` or `err = 0` before the test are worse (30 ops).
+- MtagPlugin_Start (080a6ac4, C in out/wip/pss-r2d-MtagPlugin_Start.c, 1 halfword): the table setup is an inline
+  helper with its own `ret` (r11), called from `int ret = 0; if (state != 0) ret = 4; else { ret = helper(); if (ret
+  != 0) state = 0; else state = 1; } return ret;`. The outer `ret` is the prologue's `mov #0,r0` that the helper's
+  `err = 0` stores, and `ret = 0; err = 0; began = 0;` in that order lets postreload store the spilled `began` from
+  r11. Left: the `bt` after `ObjectExists(..) == 103` jumps to the `db == 0` block's `bra` with an empty slot in the
+  original; dbr fills ours with the next block's `mov r8,r6`. Not branch prediction (the block is at 48.8% nested,
+  29% with the goto, `__builtin_expect` fills it too); nested `!= 103`, `goto` forms and the cse/ifcvt flags tried.
+  MergePlugin_Start (080a7cb8, C in out/wip/pss-r2d-MergePlugin_Start.c) takes the same helper shape (161 to 90
+  halfwords, two bytes short): its `if (ret != 0) goto end;` before the delete-trigger block is `bt` over `bra end;
+  nop` in the original where dbr steals the target's `mov #1,r6` into ours, then only literal offsets differ. The
+  base plugin's Start (080acafc) opens the same way; not started.
 - DataAccess_GetPhonebookInfo (080bd3e8, C in out/wip/pss-mid11, 86 halfwords): the table match with the struct
   argument. The original spills `args.model` (frame 116) and the `i * 11` giv and keeps `v`/`found` in r12/r4; ours
   spills `v` and `found`. Indexed loop (needed for the `bra` entry), declaration orders and `found` types tried.
@@ -1215,3 +1214,17 @@ noted. Halfword and line counts are the size of the difference.
   and spills the `rest` copy (frame 84 instead of 80, every later slot 4 off). In the LF cases the original loads `cr`
   after the `(*outLen)++` store, ours before it. `break` instead of the in-loop return, `i < len`, `const`
   parameters and separate locals for the second half (frame 76) tried.
+- MtagPlugin_Exec (080a7354, C in out/wip/pss-r2d-MtagPlugin_Exec.c, 573 of 1184 halfwords, frame 0xc7c matches):
+  the Mtag plugin's `exec(handle, cmd, params, values)`, a `switch` with the cases in the order 8 (remove all), 7
+  (phonebook ids), 0 (create), 5 (remove), 3 (entries), 4 (count), 1/2 (`ret = 4`), 6/default (`ret = 1`); 0 and
+  3 have inline helpers (creation type, insert phonebook, create with the temp table and trigger, select). Control
+  flow is close: separate `if`s per parameter check, `values` `const` (else the select helper spills a copy), the
+  BEGIN failure in a trailing `else`, `!= 1` then `else if (ObjectExists() == 103)`, `cnt != nrow`, `i < nrow + 1`,
+  the range test as `total <= from`. Left: register allocation (create's `ret` r11 instead of r10, ranked below
+  `&err` of the insert helper; the select's `&total`/`&to`, and `&err`/`&nrow` which tie at 6 refs over 124/126
+  insns). The original reloads `to` through a fresh frame address and stores the select's zeros from the last
+  GetAsInteger result (r6), where ours uses the `&to` register and `ret`. In case 8 the loop index starts as a copy
+  of the `values` register (`mov r7,r8`) and the loop's count load sits in the preheader and the latch with the
+  compare at the head; ours loads 0 and the count at the head. `for (;;) { if (i >= count) break; ... }` is the
+  closest; `for`, `while`, a `goto` loop, `i = pbId` and file-flag sweeps (cse path length, cse/crossjump/ifcvt/
+  loop flags) are not better.
