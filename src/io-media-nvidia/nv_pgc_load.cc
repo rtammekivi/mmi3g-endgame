@@ -20,7 +20,7 @@ struct sr_stream {
     virtual void v12();
     virtual void v13();
     virtual void v14();
-    virtual void seek(unsigned off, int whence);
+    virtual void seek(long long off);
 };
 
 struct pl_cells {
@@ -49,7 +49,7 @@ struct pl_map {
 };
 
 struct pl_pos {
-    char d[0x3fc];
+    unsigned d[0xff];
     void load(sr_stream *p, unsigned n) throw(int) __asm__("FUN_0826c140");
 };
 
@@ -69,23 +69,26 @@ void pl_pgc::load(sr_stream *p) throw(int)
 {
     hdr.load(p);
     if (hdr.cmd_off != 0) {
-        p->seek(hdr.cmd_off, 0);
+        p->seek(hdr.cmd_off);
         cmds.load(p);
     } else
         memset(&cmds, 0, sizeof cmds);
     if (hdr.map_off != 0) {
-        p->seek(hdr.map_off, 0);
-        map.load(p, hdr.counts >> 8 & 127);
+        p->seek(hdr.map_off);
+        unsigned n = hdr.counts >> 8 & 127;
+        map.load(p, n);
     } else
         memset(&map, 0, sizeof map);
     if (hdr.cell_off != 0) {
-        p->seek(hdr.cell_off, 0);
-        cells.load(p, hdr.counts & 0xff);
+        p->seek(hdr.cell_off);
+        unsigned n = hdr.counts & 0xff;
+        cells.load(p, n);
     } else
         memset(&cells, 0, sizeof cells);
     if (hdr.pos_off != 0) {
-        p->seek(hdr.pos_off, 0);
-        pos.load(p, hdr.counts & 0xff);
+        p->seek(hdr.pos_off);
+        unsigned n = hdr.counts & 0xff;
+        pos.load(p, n);
     } else
         memset(&pos, 0, sizeof pos);
 }

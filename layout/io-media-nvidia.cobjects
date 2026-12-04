@@ -1502,6 +1502,7 @@
 081d0800 src/io-media-nvidia/nv_h264p_marking.cc
 081d1280 src/io-media-nvidia/nv_h264p_mb_start.cc
 081d1340 src/io-media-nvidia/nv_h264p_mb_cabac.cc
+081d1700 src/io-media-nvidia/nv_h264p_mb_cavlc.cc
 081d1b80 src/io-media-nvidia/nv_h264p_mb_init.cc
 081d1ca0 src/io-media-nvidia/nv_h264p_mb_pred.cc
 081d2480 src/io-media-nvidia/nv_h264p_sub_mb_pred.cc
@@ -1632,6 +1633,7 @@
 081f75e0 src/io-media-nvidia/nv_proxy_dispatch.cc
 081f8040 src/io-media-nvidia/nv_field_get.cc
 081f81a0 src/io-media-nvidia/nv_navmain_ctor.cc .gcc_except_table=0837e020
+081f90e0 src/io-media-nvidia/nv_navmain_dtor.cc .gcc_except_table=0837e084
 081fb360 src/io-media-nvidia/nv_dec_seek.cc .gcc_except_table=0837e158
 081fb580 src/io-media-nvidia/nv_dec_media_if.cc
 081fb7c0 src/io-media-nvidia/nv_dec_read_sector.cc
@@ -1843,6 +1845,7 @@
 0822bd60 src/io-media-nvidia/nv_path_dir.cc .gcc_except_table=0837e688
 0822c6c0 src/io-media-nvidia/nv_dir_expand_path.cc .gcc_except_table=0837e6b8
 0822cee0 src/io-media-nvidia/nv_path_remove.cc .gcc_except_table=0837e6dc
+0822d3a0 src/io-media-nvidia/nv_dir_file_copy.cc .gcc_except_table=0837e6f4
 0822f0c0 src/io-media-nvidia/nv_dir_entry_new.cc .gcc_except_table=0837e771
 0822fba0 src/io-media-nvidia/nv_dirent_vec_insert.cc .gcc_except_table=0837e788
 08230900 src/io-media-nvidia/nv_dir_vec_ucopy.cc .gcc_except_table=0837e7c8
@@ -1962,6 +1965,7 @@
 08267580 src/io-media-nvidia/nv_vtsi_mat.cc .gcc_except_table=0837f404
 08267920 src/io-media-nvidia/nv_vtsi.cc
 08268020 src/io-media-nvidia/nv_vts_tmapt_ctor.cc
+08268080 src/io-media-nvidia/nv_vts_tmapt_load.cc .gcc_except_table=0837f470
 08268260 src/io-media-nvidia/nv_vts_tmapt_map.cc
 082682e0 src/io-media-nvidia/nv_vts_ptt_srpt_ctor.cc
 082686a0 src/io-media-nvidia/nv_vts_pgcit_ctor.cc
@@ -1971,6 +1975,7 @@
 08269380 src/io-media-nvidia/nv_txtdt_mg.cc .gcc_except_table=0837f508
 08269600 src/io-media-nvidia/nv_tt_srpt.cc .gcc_except_table=0837f51c
 082699e0 src/io-media-nvidia/nv_ptl_mait_ctor.cc
+08269a20 src/io-media-nvidia/nv_ptl_mait.cc .gcc_except_table=0837f530
 08269e00 src/io-media-nvidia/nv_ptl_mait_level.cc
 08269e80 src/io-media-nvidia/nv_pgci_ut.cc .gcc_except_table=0837f544
 0826a5e0 src/io-media-nvidia/nv_pgci_ctor.cc .gcc_except_table=0837f580
@@ -1982,6 +1987,7 @@
 0826b180 src/io-media-nvidia/nv_pgc_cell_vobu.cc
 0826b240 src/io-media-nvidia/nv_pgc_prog_time.cc
 0826b680 src/io-media-nvidia/nv_pgc_cell_type.cc
+0826b720 src/io-media-nvidia/nv_pgc_load.cc .gcc_except_table=0837f58c
 0826b980 src/io-media-nvidia/nv_pgc_hdr.cc .gcc_except_table=0837f5a0
 0826bc80 src/io-media-nvidia/nv_pgc_cmdt.cc .gcc_except_table=0837f5b4
 0826be00 src/io-media-nvidia/nv_pgc_read_bytes.cc .gcc_except_table=0837f5c8
