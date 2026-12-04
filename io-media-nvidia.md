@@ -253,19 +253,10 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   first `force` test, one block differs; `cc60` keeps 0 in r13 and 1 in r11 across `nv_stop_all`, ours
   rematerialises 0; `ce60` stores `running` (0x528) through base `self + 0x4fc` with `@(44)`, ours r0-indexed.
   vt/function-pointer locals, real virtuals, store orders, zero locals, sub-struct pointers and `volatile` don't help.
-- `FUN_0809c460` (NEDL YCbCr palette, `src/io-media-nvidia/park/nedl_palette.cc`): the loop matches; the tail builds
-  `self + 0x248` in place in r8 where the original copies to r5 first. An inline wrapper evaluating the palette
-  first fixes the order but moves self out of r8; prototypes, pointer forms and `-fno-regmove` don't help.
 - `FUN_0809c4e0`: SjLj. Not tried.
 - `FUN_080a2c80` (NEDL video config ctor, `src/io-media-nvidia/park/nv_video_cfg.cc`): 8 normalized lines. An inline
   `nv_rect::set()` and `src.set(z, z, nw, nh)` repeated in both branches give the c+12/c+32 bases and the
   cross-jumped tail; the zero register is r5 after the mode store in the original, r3 in ours.
-- `FUN_080b24c0` (SjLj `nv_player::attach`, `src/io-media-nvidia/park/sjlj_src_attach.cc`): q3.3 C++, LSDA
-  identical, `.text` a few registers off. `-O1`/`-O3`/`-Os` and ~20 `-fno-*` flags don't help;
-  `-frename-registers` is needed. `attach` with `if (s == 0) slot.src = &def; else slot.src = s;` gets the r9/r10
-  renaming; left is the spill store of `&slot` (`mov.l r13,@(60,r15)`), which ours schedules after the
-  `slot.src` load instead of before. A `nv_slot *` local, a `nv_src *` or `long long` temporary, braces and
-  `unsigned long long` don't move it.
 - SjLj, not tried: `FUN_080a0920`, `FUN_080a29e0`, `FUN_080a3b40`, `FUN_080a4d20`.
   The mixer get/set pairs (`nv_obj_mixer_set.cc`) store the guard's pointer as an `int` (see the CDDA scope).
 - "Copy q before `add #N`" (`mov r4,rX; add #N,rX`) comes from converting `this` to a base class at offset N inside a
@@ -424,12 +415,7 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
 - NV constant-bitrate audio source (`nv_aud_src*.cc`): block at 0x7c (ctl 0x84, ev 0x88, ptr 0xa0, dur 0xa4, pos
   0xac), queue 0xb8, header 0x120, fmt 0x13c.
 - NV CD-DA source (`nv_cdda_src*.cc`): owner 0x7c+8, device 0x88, NvPtr 0xb4, size `unsigned long long` 0xb8, flags
-  0xc0, xc4-xd0, queue 0xd4. `FUN_080f3fe0` (hidden get_ainfo, object 0x80f3fe0-0x80f4020,
-  `src/io-media-nvidia/park/nv_cdda_src_ainfo.cc`): with the stores in the order type, x56, bits, ch, freq, rate
-  (constant) the pool order is right; 4 lines left: the original keeps 1411200 in r6 and the x56 zero in r0, ours
-  the other way round. All 120 orders of the six stores, the rate as constant or product, a shared zero local
-  returned, a pointer-typed x56 the flags read first or last, and a hidden zero or
-  1411200 behind `"+r"` asm (also pinned to r0) don't help.
+  0xc0, xc4-xd0, queue 0xd4.
   `nv_cdda_src_read.cc` (`FUN_080f4240`, `CDemuxCdda` slot 18, the demux-table entry for type 4): the skip, step,
   count and mult words sit in an anonymous union (alias set 0), which keeps the `skip = 0` store ahead of the
   stack loads of `pos`; the queue failure and the read failure are `__builtin_expect(..., 1)`, the clamp is
@@ -928,8 +914,7 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
 ## NvThreadingQnx (0x8162ec0 on)
 - 0x816a020-0x816d9e0: CNvSpy debug server (proxy, server-thread command handlers, socket I/O, message queue) and
   `std::vector<void*>` members matched by explicit instantiation from the SDK headers. `bool ok = hr >= 0; if (!ok)`
-  gives `not; cmp/pz`; `this+124` bases are just displacement limits. Parked: `FUN_0816bfa0`
-  (`park/nv_spy_version.cc`: reply pointer spilled to a stack slot), `FUN_0816c460`/`FUN_0816c4e0`
+  gives `not; cmp/pz`; `this+124` bases are just displacement limits. Parked: `FUN_0816c460`/`FUN_0816c4e0`
   (`park/nv_spy_io.cc`: rename-register choices) and `FUN_0816c220` (`park/nv_spy_run.cc`: inverted block layout, ~300
   lines). `CNvSpyServerThread` (`nv_spy_server_thread.cc`): the serializer member derives virtually from its
   interface, which takes the alias set from every `this->` access, and the interface's inline destructor is virtual.
@@ -954,7 +939,13 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
 - Parked: `FUN_08168ba0`/`FUN_08168de0` (`park/nv_spy_listener_ctor.cc`, CNvSpyRequestListenerThread
   constructors: the member-struct init stores are scheduled differently; plain body assignments were worse), `FUN_08163fc0`
   (`park/nv_timer_thread.cc`: rename-register choices), `FUN_081608c0` (`park/nvma_ring_term.cc`: unused 4-byte frame,
-  fill and busy loops left unrotated).
+  fill and busy loops left unrotated). `FUN_08169800` (`park/nv_spy_listener_run.cc`, CNvSpyRequestListenerThread
+  ThreadProc, SjLj, LSDA d_0837c5c0; 5 halfwords): in the lost-connection path the trace init stores `size` second
+  where the original loads `_Znaj` first and stores it last (the connected path's identical init matches). The rest
+  needed `erase` behind an inline helper (compiled before ThreadProc, so nothrow: no call-site store), the client
+  test as `if (client) {...} else` (no label, no store), `void *t = new ...` before `push_back`, and an enum `type`
+  with an `int` thread field for the packet's zero-store order. Store-order permutations of a second getter, `new
+  char[]`, `t->size` as the size and the usual flags don't move it.
 
 ## BT demux (0x80f5400)
 
@@ -1995,10 +1986,8 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
 - The dump filters the nop delay slot after `jsr`, so a `mov` right after a call runs after it returns. Jump-table
   switches whose cases return 0 matched only with the real cases first. A call written as one nested expression
   merges its stack push into the prologue.
-- Parked in `park/`: `nv_dec_ctx_pg.cc` (0x82034e0) and `nv_dec_ctx_alt.cc` (0x8203600) (original keeps a dead
-  `v == 15`/`62` test on the v=0 path), `nv_dec_ctx_seek.cc` (0x82037c0: out-of-line fallback and block order),
-  `nv_region_mask_ifo.cc` (0x8205f20: the disc-region failure arm is inline where the original moves it out of line
-  after the return; `goto`, result-variable and inverted-test forms do not help). SjLj and large functions are left in asm.
+- Parked in `park/`: `nv_dec_ctx_alt.cc` (0x8203600) (original keeps a dead
+  `v == 15`/`62` test on the v=0 path), `nv_dec_ctx_seek.cc` (0x82037c0: out-of-line fallback and block order). SjLj and large functions are left in asm.
 - `nv_dec_ctx_vts_load.cc` (0x8204060) loads the VTS IFO the IFO-loader way (`nv_navctx_load.cc`), with the name
   built as a temporary inside the `open` call's arguments; there the name's `str()` is not `throw()`.
 
@@ -2011,8 +2000,7 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   it gets the `-1` call-site store, the entry getter `throw()`, the file's `void seek(long long)`; the original
   keeps a second copy of `&seg` in its own slot (B+32) for the clear and the `malloc` store, which a local, an
   inline `clear()` or `seg.` accesses don't give),
-  `nv_seg_range.cc` (`FUN_081fe660`: `n` in r3 vs r5), `nv_navctx_trk.cc` (`FUN_08201c60`: one
-  swapped register pair), `nv_navctx_lookup.cc` (`FUN_08201da0`: `shld #-31` flag test and store scheduling). 22 SjLj
+  `nv_seg_range.cc` (`FUN_081fe660`: `n` in r3 vs r5). 22 SjLj
   functions are left in asm.
 - The IFO/BUP loaders 0x81fee40..0x81ffb20 load a file named by `FUN_0825ac00`/`FUN_0825acc0` (28-byte name object,
   `str()` is `FUN_0825ad80`) in `try`/`catch (int e) { ret = e; }`; `nv_navctx_sappt_load.cc` (0x81ff9c0) retries
@@ -2057,8 +2045,7 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   `nv_spu_render_area.cc` (0x81f0060: high-word-first pair copies), `nv_spu_pes_header.cc` (0x81f00e0: `&pos` kept in
   r8), `nv_spu_render_open.cc` (0x81ef460: hoisted loop limit and store order), `nv_spu_render_reset.cc`
   (0x81ef560/0x81ef660: register renames), `nv_spu_render_info.cc` (0x81ef8e0: the entry loop spills a second copy of
-  the `this+0x343fc` base and swaps r9/r10), `nv_h264_dblk_flush.cc` (0x81e8fe0: the result constant is stored
-  after the item stores, not before; ruled out `*const`, helper shapes, `-fno-strict-aliasing`). The large deblock
+  the `this+0x343fc` base and swaps r9/r10). The large deblock
   functions and the RLE decoder are left in asm.
 - Parked `park/nv_h264_dblk_mv_left.cc` (0x81eaae0, left-edge motion-vector boundary test; 0x81eae40 is its top
   twin with `(y - 1) & 3`): 118 of 432 halfwords. The 44-byte frame comes from the refs and mvs as scalars (an array

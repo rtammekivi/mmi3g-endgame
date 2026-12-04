@@ -96,7 +96,7 @@ struct gi_ctx {
         if (n == 0 || n > trk[0].count)
             return false;
         unsigned int len = trk_len(n);
-        if (m == 0 || m > len)
+        if (__builtin_expect(m == 0 || m > len, 1))
             return false;
         return true;
     }
@@ -118,27 +118,23 @@ int gi_tl_next(gi_sub *s, unsigned int i, int d, unsigned int *pn) __asm__("FUN_
 unsigned int gi_tl_count(gi_sub *s) __asm__("FUN_0826a7c0");
 int gi_tl_flag(gi_sub *s, unsigned int i) __asm__("FUN_0826a8c0");
 
-int gi_ctx::lookup(int a, int b, unsigned int *pa, unsigned int *pb, gi_rec **pr)
+int gi_ctx::trk_pos(unsigned int n, unsigned int m, unsigned int *pp, unsigned int *px, unsigned int *py)
 {
-    if (pa == 0 || pb == 0 || pr == 0)
-        return 0x8000000f;
-    *pa = 0;
-    *pb = 0;
-    *pr = 0;
-    gi_rec *p;
-    int r = gi_s8cf0_test(&s8cf0, a, b, &p, pr);
-    if (r < 0)
+    if (!has(n, m))
+        return 0x8000002f;
+    gi_trk *t = &trk[n];
+    int r = use_b(t->b6);
+    if (r)
         return r;
-    if ((unsigned int)(int)p->flags >> 31) {
-        r = use_a(p->n);
-        if (r)
-            return r;
-        *pa = p->v;
-    } else {
-        r = use_b(p->n);
-        if (r)
-            return r;
-        *pb = p->v;
-    }
+    int v = mask_of(x15300);
+    if (v != 0xffff && (v & t->mask) == 0)
+        return 0x8000002d;
+    if (t->pg > pg[0].num)
+        return 0x8000002f;
+    if (m == 0 || m > pg[t->pg].cnt)
+        return 0x80000030;
+    *pp = t->pg;
+    *px = pg[t->pg].ent[m - 1].x;
+    *py = pg[t->pg].ent[m - 1].y;
     return 0;
 }

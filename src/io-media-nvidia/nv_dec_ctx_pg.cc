@@ -1,4 +1,4 @@
-/* asmtree-cflags: -gcc=q3.3 -O2 -fomit-frame-pointer -frename-registers */
+/* asmtree-cflags: -gcc=q3.3 -O2 -fomit-frame-pointer -frename-registers -fno-gcse */
 struct gj_Ctx;
 
 struct gj_If {
@@ -30,9 +30,9 @@ int gj_ctx_4e0(char *p, int *a, int *out)
 {
     int s = gj_cfg_state(((gj_If *)p)->f3()->f11());
     int v = 0;
-    if (s == 5) {
+    if (__builtin_expect(s == 5, 0)) {
         v = *a;
-        if (v == 15 || !gj_pg_valid(gj_ctx_02d20(p), v)) {
+        if (__builtin_expect(v == 15 || !gj_pg_valid(gj_ctx_02d20(p), v), 0)) {
             *a = gj_ctx_first(p);
         }
         v = *a;
