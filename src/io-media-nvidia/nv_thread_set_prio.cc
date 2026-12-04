@@ -137,8 +137,9 @@ extern unsigned long long nv_last_ms __asm__("d_08382384");
 
 int CNvThreadingQnx::nv_thread_set_priority(int tid, int prio)
 {
+    int key = tid;
     nv_pthread_mutex_lock(this->mutex);
-    nv_thread_tree::iterator it = this->threads.find(tid);
+    nv_thread_tree::iterator it = this->threads.find(key);
     NvThreadInfo *ti = 0;
     if (__builtin_expect(!(it == this->threads.end()), 1))
         ti = (*it).second;

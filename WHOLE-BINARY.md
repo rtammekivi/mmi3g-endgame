@@ -4697,6 +4697,13 @@ and its choices say what the source was.
   caller stores the r0 it gets back).
 - A temporary that sits in an argument register the call doesn't seem to need (`mov.l @r11,r6; mov.l @(20,r6),r5`
   before a two-argument call) is a further argument: hard-register arguments are not renamed.
+- After regrename, copy propagation rewrites a use of a copy (`mov r4,r3`, `mov r0,r8`) to the older register as
+  long as that still holds the value. A use the original left on the copy (`add r3,r7` where ours has `add r4,r7`)
+  came after the older register was overwritten in insn order: the argument loaded into r4 earlier because it was
+  computed into a local first (`dev = self->nvma.dev;` before the call, `nedl_output_create.c`), or a field store
+  moved after a store whose constant took r0 (`nvma_vip_create.cc`).
+- A parameter whose address is taken is stored to its slot at entry; the original storing it after the next
+  parameter's copy passed a local copy instead (`int key = tid; find(key)`, `nv_thread_set_prio.cc`).
 - regrename sees the insns before sched2 reorders them: a later call argument assigned before a copy in the source
   (`dcmd = X; *(W4 *)m.w = p->w;`) holds its argument register across the copy, so the copy's temporaries skip it
   (`nvdsp_rm_ctl.cc`). A 16-byte struct copy instead of four element copies also drops the pointer's refs, which
