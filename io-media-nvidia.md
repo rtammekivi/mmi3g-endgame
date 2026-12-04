@@ -1232,15 +1232,18 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   (`FUN_081da840`, chroma AC coded_block_flag: size and flow match; `k` and the `0x100` flag sit one register
   lower, the MBAFF `cur & -2` is computed after the field load, and the B neighbour's `ac` address is formed in
   the shared tail instead of each predecessor; `-fno-gcse` is closer than without),
-  `nv_h264p_mb_pred.cc` (`FUN_081d1ca0`, CAVLC mb_pred: flow and calls match, 342 of 512 differ; the original
-  recomputes `c+64` in every loop, `-fno-gcse` makes it worse and `-fno-rerun-loop-opt` stops the inner loops
-  being reversed), `nv_h264p_mb_pred_cabac.cc` (`FUN_081d20a0`, its CABAC twin, 286 of 496: `p`/`t` swap r14 and
-  the stack slot, the original sets up `c` and `i` before the first `part_pred` call). Large context derivations,
-  the slice header `FUN_081cfbe0` and 0x81d1340/0x81d1700 are left in asm. `nv_h264p_residual.cc` (`FUN_081d2b00`,
+  `nv_h264p_mb_pred_cabac.cc` (`FUN_081d20a0`, CABAC mb_pred, 286 of 496: `p`/`t` swap r14 and the stack slot,
+  the original sets up `c` and `i` before the first `part_pred` call; the `#define c` form of its CAVLC twin
+  `nv_h264p_mb_pred.cc` is worse, 429). Large context derivations,
+  the slice header `FUN_081cfbe0` are left in asm. `nv_h264p_mb_cavlc.cc` (`FUN_081d1700`, CAVLC macroblock_layer,
+  29 of 576): the CABAC twin `nv_h264p_mb_cabac.cc` in the same shape matches; this one differs only in renames
+  from the `cbp / 16` block on (`-4` in r4 against r7, so `52` for the qp modulo lands in r12 and sched2 lifts it
+  above the `se` call). Ruled out: all void/int mixes of the seven void callees, the `-fno-*` list, swapping the
+  sub_mb/mb_pred or intra16/cbp arms, `int`/`short` for the first `ue`. `nv_h264p_residual.cc` (`FUN_081d2b00`,
   CAVLC residual, 348 of 480): the 4x4/8x8 arms, `cdc` ternary and OR loop are laid out like the original, but the
   outer `i8` loop hoists `c+64` and `c+0x4ebc` out of the inner loops' preheaders (the original recomputes them
   there and in the 4x4 body after each call), so the frame is 52 bytes against 44; no `-fno-*` flag is closer.
-- `nv_h264p_sub_mb_pred.cc`: a pointer `c` keeps `p+68` in a register; `#define c (&p->ctx)` gives the original's
+- `nv_h264p_mb_pred.cc`, `nv_h264p_sub_mb_pred.cc`: a pointer `c` keeps `p+68` in a register; `#define c (&p->ctx)` gives the original's
   `p+68` spill and `c+64` recomputed per loop. `x == 0 ? (unsigned char)a : (unsigned char)(a + 4)` keeps fold from
   swapping the arms (it moves a plain variable second), so `a` is the unconditional move. A loop tested at the top
   with nothing hoisted and the `0 > 3` entry test kept (`nv_h264p_sub_mb_pred_cabac.cc`) is a hand-rotated goto
@@ -1898,6 +1901,12 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   the `this+0x343fc` base and swaps r9/r10), `nv_h264_dblk_flush.cc` (0x81e8fe0: the result constant is stored
   after the item stores, not before; ruled out `*const`, helper shapes, `-fno-strict-aliasing`). The large deblock
   functions and the RLE decoder are left in asm.
+- Parked `park/nv_h264_dblk_mv_left.cc` (0x81eaae0, left-edge motion-vector boundary test; 0x81eae40 is its top
+  twin with `(y - 1) & 3`): 118 of 432 halfwords. The 44-byte frame comes from the refs and mvs as scalars (an array
+  or a `&` helper adds slots), `d->sub.mbs[m]` indexed each time, the sub-block lookup as an inline helper with a
+  `&p` out-parameter, and both pairings in one `||`. Left: the helper masks `x & 3` for both blocks, but the
+  original masks only the left neighbour's `x - 1`, so the first block's registers differ; a caller-side mask, a
+  mask parameter, the first block written out and `% 4` are worse.
 
 ## Net file and directory packets (0x8276560 on)
 
