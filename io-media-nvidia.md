@@ -1142,8 +1142,21 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   them (the trailing `m_xe4 = 0` in `Start` keeps its cleanup flag a real slot; here the flag folds). A `T *const t =
   this` copy, a named or reference result for the search, an `int` index, a user-declared filter-base constructor and
   a member with a virtual base (alias set 0) don't help.
+  `park/nv_ts_packet_parse.cc` (`CNvTransportPacket::Parse`, `FUN_081a5a80`, 4-byte header and adaptation field
+  through `CNvBitReader`, the inline `clear()` is the template one in `nv_fsr_vec_erase.cc`): same size and block
+  layout (the bad paths `goto` one `return 0` after the payload `return 1`, `__builtin_expect(len != 0, 1)` puts it
+  there). Left: cse follows the scrambling test's jump around the pid test (skip-block) and reuses the `afc` load in
+  the `afc == 2 || afc == 3` test, where the original reloads it; the `afc == 0` test reuses it in both. Separate
+  `return 0`s with `(afc != 1 && pid == 0x1fff) || afc == 0` give exactly that cse (the `&&` false label has two
+  uses, so the path stops), but their return blocks then get different reload registers for the `-1` call-site and
+  the `0` result and crossjumping merges only their tails, where the original has one block. A memory clobber before
+  `len = 184` (diagnostic) shows the rest is register renames. Also open: a `mov #0,r8` for `pcr` hoisted into the
+  prologue (rename ticks).
   `CNvTransportParser` ctors and section handlers (0x81a5a80..0x81af060, 300-1500 lines, SjLj) are left in asm; the
-  four 52-byte-entry section handlers (0x81af9a0..0x81b0480) are `nv_ts_desc_sections.cc`.
+  four 52-byte-entry section handlers (0x81af9a0..0x81b0480) are `nv_ts_desc_sections.cc`. Roles: 0x81a6400/0x81a7220
+  the C2/C1 constructor (it stores the PID handler table), 0x81abf80 the packet loop (`FindSync`, `Parse`, PCR
+  discontinuity traces), 0x81ac760 PAT, 0x81acd60 PMT, 0x81add80 NIT and 0x81ae800 a fourth section handler, all with
+  the inline trace-logger init and a frame pointer for the stack-argument trace calls.
 
 ## PTS tracking, DVD file, stream device, command queue and file-source reader (0x81942c0 on)
 
@@ -1220,7 +1233,10 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   recomputes `c+64` in every loop, `-fno-gcse` makes it worse and `-fno-rerun-loop-opt` stops the inner loops
   being reversed), `nv_h264p_mb_pred_cabac.cc` (`FUN_081d20a0`, its CABAC twin, 286 of 496: `p`/`t` swap r14 and
   the stack slot, the original sets up `c` and `i` before the first `part_pred` call). Large context derivations,
-  the slice header `FUN_081cfbe0` and CAVLC residual are left in asm.
+  the slice header `FUN_081cfbe0` and CAVLC residual are left in asm, and 0x81d1280, 0x81d27e0 and 0x81d2b00.
+- `nv_h264p_sub_mb_pred.cc`: a pointer `c` keeps `p+68` in a register; `#define c (&p->ctx)` gives the original's
+  `p+68` spill and `c+64` recomputed per loop. `x == 0 ? (unsigned char)a : (unsigned char)(a + 4)` keeps fold from
+  swapping the arms (it moves a plain variable second), so `a` is the unconditional move.
 
 ## Descriptor erase and insert templates (0x81be860 on)
 
@@ -1274,13 +1290,25 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   and keeps `dst` in r8). The top-right test 0x81e1e20 (`nv_h264_ctx_nbr_cr.cc`) needed the availability test written
   out per branch with its own locals, so cross-jumping merges only the `sts macl` tail. SjLj 0x81de180/0x81ded80 and
   seven untried functions are left in asm.
+- Parked `park/nv_h264_mb_motion.cc` (`FUN_081e24e0`, per-partition motion: skip, direct or the two lists with
+  `pred_mv` plus mvd, then the MBAFF fix-up and the store into the macroblock): block order and calls match, 32 bytes
+  short. The original keeps `c` in r13 and `part` in r14, loads the `part_pred` address at each call and computes
+  `c + 0x23c` twice (r11 hoisted out of the list loop, r8 in the second `part_pred` call's blocks); ours hoists the
+  function address, which leaves `part` spilled. `b` per iteration or outside the loop doesn't change it.
+- Parked `park/nv_h264_intra8_modes.cc` (`FUN_081e1720`, the four 8x8 intra prediction modes with the
+  availability flags): 261 of 464 halfwords, 32 bytes long. The odd-`i` and `i <= 1` arms come first (as `if`
+  arms, not `else`). Left: the original keeps `c` in r12, `c + 0x23c` in r13 and `i` in r9 with a 20-byte frame;
+  ours copies `c` into two registers, spills `c + 0x23c` and uses a 24-byte frame. `c->b` against `b` per access
+  and the loop bound form don't fix it.
 
 ## H.264 decode_c (0x81e2fe0 on)
 
 - Availability callees need `__attribute__((pure))`. `FUN_081e6140`, `FUN_081e6a20` and `FUN_081e82a0` keep labels for
   `nv_ps_demux_close.cc`; `nv_h264_decode_c_pics.cc` starts with a thunk (`FN=thunk_FUN_081e6a60`).
+- `nv_h264_decode_c_ctor.cc` (0x81e5de0, Ghidra's `FUN_081e5de2`) is a real constructor, so it emits both copies;
+  its five 8-byte zeroes are `{int, int}` struct copies, which order the scheduler like the original.
 - Parked in `park/`: `nv_h264_flush_pending.cc` (`FUN_081e5b40`: two row pointers vs one induction variable),
-  `nv_h264_decode_c_ctor.cc` (0x81e5de0/0x81e5ec0: two `add`s scheduled early), `nv_h264_decode_c_sps.cc`
+  `nv_h264_decode_c_sps.cc`
   (`FUN_081e6240`), `nv_h264_decode_c_endpic.cc` (`FUN_081e6800`: used-mask scratch registers),
   `nv_h264_decode_c_alloc.cc` (`FUN_081e6ac0`: three-register loop permutation), `nv_h264_decode_c_wait.cc`
   (`FUN_081e8240`: mask built in r1 then moved), `nv_h264_decode_c_dbk.cc` (`FUN_081e8360`),
