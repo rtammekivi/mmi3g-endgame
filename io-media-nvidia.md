@@ -1292,6 +1292,11 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   short. The original keeps `c` in r13 and `part` in r14, loads the `part_pred` address at each call and computes
   `c + 0x23c` twice (r11 hoisted out of the list loop, r8 in the second `part_pred` call's blocks); ours hoists the
   function address, which leaves `part` spilled. `b` per iteration or outside the loop doesn't change it.
+- Parked `park/nv_h264_intra8_modes.cc` (`FUN_081e1720`, the four 8x8 intra prediction modes with the
+  availability flags): 261 of 464 halfwords, 32 bytes long. The odd-`i` and `i <= 1` arms come first (as `if`
+  arms, not `else`). Left: the original keeps `c` in r12, `c + 0x23c` in r13 and `i` in r9 with a 20-byte frame;
+  ours copies `c` into two registers, spills `c + 0x23c` and uses a 24-byte frame. `c->b` against `b` per access
+  and the loop bound form don't fix it.
 
 ## H.264 decode_c (0x81e2fe0 on)
 
