@@ -43,6 +43,7 @@
 08080e00 src/mme-becker/wma9_time.c -gcc=2.95 -qnx -O2 -fno-function-cse -fno-delayed-branch
 080811c0 src/mme-becker/wma9_stream.c -gcc=2.95 -qnx -O2 -fno-function-cse -fno-delayed-branch
 080817e0 src/mme-becker/wma9_list.c -gcc=2.95 -qnx -O2 -fno-function-cse -fno-delayed-branch
+08081ee0 src/mme-becker/wma9_meta_build.c .rodata=081dcd20 -gcc=2.95 -qnx -O2 -fno-function-cse -fno-delayed-branch
 08082980 src/mme-becker/wma9_meta.c -gcc=2.95 -qnx -O2 -fno-function-cse -fno-delayed-branch
 080a7da0 src/mme-becker/mp4_parser_init.c -gcc=2.95 -qnx -O1 -fno-function-cse -fno-delayed-branch
 080a7de0 src/mme-becker/mp4_vstream.c .rodata=081ea2e8 .data=0822544c -gcc=2.95 -qnx -fno-delayed-branch

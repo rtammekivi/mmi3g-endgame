@@ -305,6 +305,7 @@
 0809a700 src/io-media-nvidia/nedl_set_params.cc
 0809a760 src/io-media-nvidia/nedl_cmds.c
 0809ae00 src/io-media-nvidia/nedl_nvma_term.c
+0809ae40 src/io-media-nvidia/nedl_output_create.c
 0809af20 src/io-media-nvidia/nedl_nvma_objects.c
 0809b820 src/io-media-nvidia/nedl_capture_stop.cc
 0809b9a0 src/io-media-nvidia/nv_capture_open.cc .gcc_except_table=0837a91c
@@ -1123,6 +1124,7 @@
 081537a0 src/io-media-nvidia/nv_pb_scaler.cc
 08154a80 src/io-media-nvidia/nv_gr_upload.cc
 08154e00 src/io-media-nvidia/nv_gr_bind.cc
+081561a0 src/io-media-nvidia/nvma_vip_create.cc
 08156340 src/io-media-nvidia/nvma_vip_ops.cc
 08156500 src/io-media-nvidia/nvma_vip_free.cc
 08156740 src/io-media-nvidia/nvma_vip_start.cc
@@ -1169,6 +1171,7 @@
 08163de0 src/io-media-nvidia/nv_threading_sem.cc
 081640e0 src/io-media-nvidia/nv_timer_create.cc
 081641c0 src/io-media-nvidia/nv_threading_thread.cc
+081644a0 src/io-media-nvidia/nv_thread_set_prio.cc
 08164560 src/io-media-nvidia/nv_thread_join.cc
 08164860 src/io-media-nvidia/nv_thread_tree.cc
 08165260 src/io-media-nvidia/nv_threading_classes.cc
@@ -1905,6 +1908,7 @@
 082482c0 src/io-media-nvidia/nv_net_fetch.cc
 08248800 src/io-media-nvidia/nv_conn_xfer.cc
 08248a20 src/io-media-nvidia/nv_conn_version.cc .gcc_except_table=0837ee7b
+082495c0 src/io-media-nvidia/nv_conn_file_open.cc .gcc_except_table=0837eea4
 08249ca0 src/io-media-nvidia/nv_conn_file_close.cc .gcc_except_table=0837eebd
 08249ec0 src/io-media-nvidia/nv_conn_buf.cc
 08249fe0 src/io-media-nvidia/nv_file_cache_ctor.cc .gcc_except_table=0837eec5
@@ -2126,6 +2130,7 @@
 08290ce0 src/io-media-nvidia/nv_sappti.cc .gcc_except_table=0837fdd8
 08290e80 src/io-media-nvidia/nv_atsi_mat.cc .gcc_except_table=0837fdec
 082910c0 src/io-media-nvidia/nv_amgi_mat.cc .gcc_except_table=0837fe00
+08292340 src/io-media-nvidia/nv_enum_drives.cc .gcc_except_table=0837fe48
 08293aa0 src/io-media-nvidia/isv_ent_insert_aux.cc
 08294b00 src/io-media-nvidia/isv_ent_ucopy.cc
 08294fc0 $GCC_3_3_QNX_SRC/gcc/libgcc2.c -gcc=q3.3 -libgcc -DL_lshrdi3
