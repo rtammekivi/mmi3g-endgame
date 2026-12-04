@@ -1,162 +1,150 @@
-/* asmtree-cflags: -gcc=2.95 -O2 */
+/* asmtree-cflags: -gcc=2.95 -qnx -O2 -fno-function-cse */
 /* asmtree-syms: strncmp=0x0804572c calloc=0x08045510 memcpy=0x0804524c strdup=0x080458d0 strlen=0x08045d20 itoa=0x08045384 */
-int strncmp(const char *a, const char *b, unsigned n);
-void *calloc(unsigned n, unsigned size);
-void *memcpy(void *d, const void *s, unsigned n);
-char *strdup(const char *s);
-unsigned strlen(const char *s);
-char *itoa(int v, char *buf, int radix);
+#include <stdlib.h>
+#include <string.h>
+#include <stdint.h>
 
-#define TRIM(s, n) \
-    { \
-        char *t = (s); \
-        int k; \
-        for (k = (n); k >= 0 && t[k] == ' '; k--) \
-            t[k] = 0; \
-    }
-
-struct strm_ops {
-    int pad0[3];
-    long long (*read)(void *, void *, long long);
+struct mpega_io {
+    void *f0;
+    void *f4;
+    int64_t (*read)(void *h, void *buf, int64_t len);
+    int64_t (*read2)(void *h, void *buf, int64_t len);
 };
 
-struct strm {
-    int f0;
-    struct strm_ops *ops;
-    int f8;
-    void *h;
+struct mpega_src {
+    char *path;
+    struct mpega_io *io;
+    void *f8;
+    void *handle;
 };
 
-struct mpa_meta {
+struct mpega_id3 {
     int size;
-    unsigned char *data;
-    void *buf;
+    char *cur;
+    char *buf;
     char *name[100];
     char *value[100];
-    int type[100];
+    int fourcc[100];
     int len[100];
     int owned[100];
     int count;
 };
 
-extern const char *const mpa_genres[] __asm__("d_082c4b08");
-extern const char str_empty[] __asm__("s_082a42c4");
-extern const char str_tag[] __asm__("s_082a47b0");
-extern const char str_name[] __asm__("s_082a4740");
-extern const char str_artist[] __asm__("s_082a4734");
-extern const char str_album[] __asm__("s_082a4728");
-extern const char str_year[] __asm__("s_082a471c");
-extern const char str_track[] __asm__("s_082a478c");
-extern const char str_comment[] __asm__("s_082a46d8");
-extern const char str_genre[] __asm__("s_082a4710");
+extern char *id3_genres[] __asm__("d_082c4b08");
+extern const char s_tag[] __asm__("s_082a47b0");
+extern const char s_empty[] __asm__("s_082a42c4");
+extern const char s_name[] __asm__("s_082a4740");
+extern const char s_artist[] __asm__("s_082a4734");
+extern const char s_album[] __asm__("s_082a4728");
+extern const char s_year[] __asm__("s_082a471c");
+extern const char s_track[] __asm__("s_082a478c");
+extern const char s_comment[] __asm__("s_082a46d8");
+extern const char s_genre[] __asm__("s_082a4710");
+#define FCC(s) ((s)[0] << 24 | (s)[1] << 16 | (s)[2] << 8 | (s)[3])
+#define TXT0 FCC("TXT0")
 
-int FUN_080920a0(struct mpa_meta *m, struct strm *st)
+int FUN_080920a0(struct mpega_id3 *t, struct mpega_src *s)
 {
     char tag[3];
-    unsigned char *data;
-    char **names;
-    int r;
+    char *p;
+    char *b;
     int i;
-    char *v;
-    unsigned g;
 
-    if (st->ops->read(st->h, tag, 3) != 3)
+    if (s->io->read2(s->handle, tag, 3) != 3 || strncmp(tag, s_tag, 3) != 0)
         return 0;
-    if ((r = strncmp(tag, str_tag, 3)) != 0)
+    t->size = 0x89;
+    p = calloc(1, t->size);
+    t->cur = t->buf = p;
+    if (p == NULL)
         return 0;
-    m->size = 137;
-    m->buf = data = calloc(1, 137);
-    m->data = data;
-    if (!data)
+    memcpy(p, tag, 3);
+    if (s->io->read2(s->handle, t->cur + 3, 30) != 30)
         return 0;
-    memcpy(data, tag, 3);
-
-    if (st->ops->read(st->h, m->data + 3, 30) != 30)
+    t->cur[33] = 0;
+    b = p + 3;
+    for (i = 29; i >= 0 && (unsigned char)b[i] == ' '; i--)
+        b[i] = 0;
+    if ((t->name[t->count] = strdup(s_name)) == NULL)
         return 0;
-    m->data[33] = r;
-    v = (char *)data + 3;
-    TRIM(v, 29);
-    names = m->name;
-    if ((names[m->count] = strdup(str_name)) == 0)
+    t->fourcc[t->count] = TXT0;
+    t->value[t->count] = p + 3;
+    t->len[t->count] = strlen(p + 3);
+    t->count++;
+    if (s->io->read2(s->handle, t->cur + 34, 30) != 30)
         return 0;
-    m->type[m->count] = 0x54585430;
-    m->value[m->count] = v;
-    m->len[m->count] = strlen(v);
-    m->count++;
-
-    if (st->ops->read(st->h, m->data + 34, 30) != 30)
+    b = p + 34;
+    t->cur[64] = 0;
+    for (i = 29; i >= 0 && (unsigned char)b[i] == ' '; i--)
+        b[i] = 0;
+    if ((t->name[t->count] = strdup(s_artist)) == NULL)
         return 0;
-    m->data[64] = 0;
-    v = (char *)data + 34;
-    TRIM(v, 29);
-    if ((names[m->count] = strdup(str_artist)) == 0)
+    t->fourcc[t->count] = TXT0;
+    t->value[t->count] = p + 34;
+    t->len[t->count] = strlen(p + 34);
+    t->count++;
+    if (s->io->read2(s->handle, t->cur + 65, 30) != 30)
         return 0;
-    m->type[m->count] = 0x54585430;
-    m->value[m->count] = v;
-    m->len[m->count] = strlen(v);
-    m->count++;
-
-    if (st->ops->read(st->h, m->data + 65, 30) != 30)
+    t->cur[95] = 0;
+    for (i = 29; i >= 0; i--) {
+        b = p + 65;
+        if (b[i] != ' ') break;
+        b[i] = 0;
+    }
+    if ((t->name[t->count] = strdup(s_album)) == NULL)
         return 0;
-    m->data[95] = 0;
-    v = (char *)data + 65;
-    TRIM(v, 29);
-    if ((names[m->count] = strdup(str_album)) == 0)
+    t->fourcc[t->count] = TXT0;
+    t->value[t->count] = p + 65;
+    t->len[t->count] = strlen(p + 65);
+    t->count++;
+    if (s->io->read2(s->handle, t->cur + 96, 4) != 4)
         return 0;
-    m->type[m->count] = 0x54585430;
-    m->value[m->count] = v;
-    m->len[m->count] = strlen(v);
-    m->count++;
-
-    if (st->ops->read(st->h, m->data + 96, 4) != 4)
+    t->cur[100] = 0;
+    if ((t->name[t->count] = strdup(s_year)) == NULL)
         return 0;
-    m->data[100] = 0;
-    if ((names[m->count] = strdup(str_year)) == 0)
+    t->fourcc[t->count] = TXT0;
+    t->value[t->count] = p + 96;
+    t->len[t->count] = strlen(p + 96);
+    t->count++;
+    if (s->io->read2(s->handle, t->cur + 101, 30) != 30)
         return 0;
-    m->type[m->count] = 0x54585430;
-    m->value[m->count] = (char *)data + 96;
-    m->len[m->count] = strlen((char *)data + 96);
-    m->count++;
-
-    if (st->ops->read(st->h, m->data + 101, 30) != 30)
-        return 0;
-    m->data[131] = 0;
+    t->cur[131] = 0;
     i = 29;
-    if (data[129] == 0 && data[130] != 0)
+    if (p[129] == 0 && p[130] != 0)
         i = 27;
-    v = (char *)data + 101;
-    TRIM(v, i);
-    if (data[129] == 0 && data[130] != 0) {
-        if ((names[m->count] = strdup(str_track)) == 0)
-            return 0;
-        m->type[m->count] = 0x54585430;
-        itoa(data[130], (char *)data + 133, 10);
-        m->value[m->count] = (char *)data + 133;
-        m->len[m->count] = strlen((char *)data + 133);
-        m->count++;
+    if (i >= 0) {
+        b = p + 101;
+        for (; i >= 0 && (unsigned char)b[i] == ' '; i--)
+            b[i] = 0;
     }
-    if ((names[m->count] = strdup(str_comment)) == 0)
-        return 0;
-    m->type[m->count] = 0x54585430;
-    m->value[m->count] = v;
-    m->len[m->count] = strlen(v);
-    m->count++;
-
-    if (st->ops->read(st->h, m->data + 132, 1) != 1)
-        return 0;
-    if ((names[m->count] = strdup(str_genre)) == 0)
-        return 0;
-    m->type[m->count] = 0x54585430;
-    g = data[132];
-    if (g > 147) {
-        if ((m->value[m->count] = strdup(str_empty)) == 0)
+    if (p[129] == 0 && p[130] != 0) {
+        if ((t->name[t->count] = strdup(s_track)) == NULL)
             return 0;
-        m->len[m->count] = 1;
-        m->owned[m->count] = 1;
+        t->fourcc[t->count] = TXT0;
+        itoa((unsigned char)p[130], p + 133, 10);
+        t->value[t->count] = p + 133;
+        t->len[t->count] = strlen(p + 133);
+        t->count++;
+    }
+    if ((t->name[t->count] = strdup(s_comment)) == NULL)
+        return 0;
+    t->fourcc[t->count] = TXT0;
+    t->value[t->count] = p + 101;
+    t->len[t->count] = strlen(p + 101);
+    t->count++;
+    if (s->io->read2(s->handle, t->cur + 132, 1) != 1)
+        return 0;
+    if ((t->name[t->count] = strdup(s_genre)) == NULL)
+        return 0;
+    t->fourcc[t->count] = TXT0;
+    if ((unsigned char)p[132] > 147) {
+        if ((t->value[t->count] = strdup(s_empty)) == NULL)
+            return 0;
+        t->len[t->count] = 1;
+        t->owned[t->count] = 1;
     } else {
-        m->value[m->count] = (char *)mpa_genres[g];
-        m->len[m->count] = strlen(mpa_genres[g]);
+        t->value[t->count] = id3_genres[(unsigned char)p[132]];
+        t->len[t->count] = strlen(id3_genres[(unsigned char)p[132]]);
     }
-    m->count++;
+    t->count++;
     return 1;
 }
