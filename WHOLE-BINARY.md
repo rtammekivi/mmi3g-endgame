@@ -4722,6 +4722,10 @@ and its choices say what the source was.
   of `mov #1` for `count = 1;`) is a tie the scheduler broke by source order: the first store had a dependence on
   the second. Putting the second field in an anonymous union (alias set 0) gives it that dependence
   (`mp4_j2k_bpcc_create.cc`).
+- The reverse, loads of one struct the original hoists above stores through a pointer to another, needs the stored
+  fields in a different alias set: `long` for the fields whose stores sink below the loads, `int` for those that stay
+  ahead of them (`nv_h264_dpb_init_pic.cc`). With the dependences right, the order of a block of independent field
+  stores is cheap to find by a permutation sweep (random swaps, keep the lowest diff count).
 - An argument evaluated in an inlined helper can only be ordered through the helper's parameter order: a size
   constant loaded before the address of a stack local means the size parameter comes first
   (`NvRead(sizeof(T), cur, v)`, `nv_asf_priorities.cc`).
