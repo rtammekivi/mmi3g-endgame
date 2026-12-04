@@ -17,8 +17,8 @@ struct ge_sync_event {
 extern int ge_no_tag __asm__("d_082b5314");
 
 struct ge_item {
-    int cmd;
-    unsigned tag;
+    long cmd;
+    unsigned long tag;
     int *result;
     int d[9];
     ge_item() : tag(ge_no_tag) {}
