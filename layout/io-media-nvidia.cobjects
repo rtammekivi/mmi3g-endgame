@@ -271,6 +271,8 @@
 080904a0 src/io-media-nvidia/mpa_sync.c
 08090860 src/io-media-nvidia/mpa_meta_free.c
 08090960 src/io-media-nvidia/mpa_genre.c
+08090d60 src/io-media-nvidia/mpa_parse_id3v2.c
+080918a0 src/io-media-nvidia/mpa_parse_id3v22.c
 08092620 src/io-media-nvidia/mpa_parse_frames.c
 08093240 src/io-media-nvidia/mpa_scan.c
 08094120 src/io-media-nvidia/chan_neg_ops.c
