@@ -1939,13 +1939,15 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   where the original stores it to its slot and reloads it, and the landing pads don't share their tail). Its C2/C1
   (`nv_timer_outer_ctor.cc`) show that the common base holds a `const int` at +4 set by a mem-initializer.
 - The DVD navigator `CMain` (RTTI names: `IMain`, `CNvThread`, `CNvParseFile::ICallback` bases; members `CControl`
-  0x110, `CData` 0x1f4, `CPres` 0x16140, `CState` 0x16538) has its C2/C1 at 0x81f81a0/0x81f8940 and D2/D1/D0 at
-  0x81f90e0/0x81f9a40/0x81fa3a0, one unit. Parked `park/nv_navmain_dtor.cc` (the three dtors): vptr offsets, frame,
-  all 31 call sites and the dispatch match; 0x920 bytes per dtor against 0x960. Left: reload choices, the same as
-  in `nv_timer_outer_dtor.cc`. Ours gives a vptr constant the hard reg that just held a spilled member `this`, so it
-  stores the pointer and reloads it where the original reuses it, and an `x = 0x104; x += this` slot store the
-  original keeps is deleted. Ruled out: explicit inline dtors, the body's `if` forms, a file-handle helper struct,
-  single `-fno-*` flags (`-fno-crossjumping` gets closest, 0x93c).
+  0x110, `CData` 0x1f4, `CPres` 0x16140, `CState` 0x16538, `CUop` 0x167a0) has its C2/C1 at 0x81f81a0/0x81f8940
+  (`nv_navmain_ctor.cc`) and D2/D1/D0 at 0x81f90e0/0x81f9a40/0x81fa3a0. `CUop`'s virtual base gives `CMain` alias
+  set 0, which keeps `this->` stores ordered against spill-slot loads; the first parameter is `void *const` so its
+  slot loads are unchanging and move above them. Parked `park/nv_navmain_dtor.cc` (the three dtors): vptr offsets,
+  frame, all 31 call sites and the dispatch match; 0x920 bytes per dtor against 0x960. Left: reload choices, the
+  same as in `nv_timer_outer_dtor.cc`. Ours gives a vptr constant the hard reg that just held a spilled member
+  `this`, so it stores the pointer and reloads it where the original reuses it, and an `x = 0x104; x += this` slot
+  store the original keeps is deleted. Ruled out: explicit inline dtors, the body's `if` forms, a file-handle helper
+  struct, single `-fno-*` flags (`-fno-crossjumping` gets closest, 0x93c).
 
 ## H.264 deblocking and SPU render (0x81e8520 on)
 
