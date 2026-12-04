@@ -1,6 +1,6 @@
 /* asmtree-cflags: -gcc=q3.3 -O2 -fomit-frame-pointer -frename-registers */
 /* asmtree-syms: fprintf=0x0804557c __gxx_personality_sj0=0x08045c24 _Unwind_SjLj_Register=0x08295200 _Unwind_SjLj_Unregister=0x082952a0 _Unwind_SjLj_Resume=0x082958a0 */
-#include "nv_dev_fwd.h"
+#include "../nv_dev_fwd.h"
 
 struct fo_ctl {
     virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3(); virtual void v4();
