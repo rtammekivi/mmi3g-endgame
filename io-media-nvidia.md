@@ -1316,8 +1316,11 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   stores in register pairs are struct clears done as 64-bit pieces.
 - Parked in `park/`: `nv_h264_bsp_init.cc` (`FUN_081db920`: `&bits` from a copy of p), `nv_h264_bsp_more_data.cc`
   (`FUN_081dddc0`: extra `mov r1,r2`),
-  `nv_h264_bsp_sps.cc` (`FUN_081dc4a0`: 20 vs 16 byte frame, `negc` vs `tst/movt`). Decode, PPS and slice header
-  are left in asm.
+  `nv_h264_bsp_sps.cc` (`FUN_081dc4a0`: 20 vs 16 byte frame, `negc` vs `tst/movt`), `nv_h264_bsp_feed.cc`
+  (`FUN_081dbb00`, the NAL feed loop, 22 halfwords: the original issues the `t.flags`/`t.e` stores after the copied
+  loop test, the put after the emulation-prevention test stores the raw byte rather than the extended local, and the vtable and `&tm`
+  registers swap r3/r11; statement order, `gb_tm` ctor, `done`/`put` types and `buf[i]` per use were tried).
+  Decode, PPS and slice header are left in asm.
 - `nv_h264_bsp_dtor.cc`: the out-of-line destructor (D2, D1, D0 at 0x81db540) with a key-function dummy virtual
   declared first, so its vtable stays in asm; the `out = 0` store after the inline cleanup is in the destructor
   body, not the inline.
