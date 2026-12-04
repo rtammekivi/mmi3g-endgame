@@ -1160,8 +1160,12 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   `CNvTransportParser` ctors and section handlers (0x81a5a80..0x81af060, 300-1500 lines, SjLj) are left in asm; the
   four 52-byte-entry section handlers (0x81af9a0..0x81b0480) are `nv_ts_desc_sections.cc`. Roles: 0x81a6400/0x81a7220
   the C2/C1 constructor (it stores the PID handler table), 0x81abf80 the packet loop (`FindSync`, `Parse`, PCR
-  discontinuity traces), 0x81acd60 PMT, 0x81add80 NIT and 0x81ae800 a fourth section handler, all with
-  the inline trace-logger init and a frame pointer for the stack-argument trace calls. PAT is `nv_ts_parser_pat.cc`:
+  discontinuity traces) and 0x81acd60 PMT, with
+  the inline trace-logger init and a frame pointer for the stack-argument trace calls. NIT and SDT are
+  `nv_ts_parser_nit.cc` and `nv_ts_parser_sdt.cc`: one `if (!current || (version == old && number == last))
+  return 0`, the descriptor helper without the `Skip`, which the caller does with its own length, the entry's `-1`
+  fields set before the zeroed ones in the order of the original's stores, and the helper's parameter order
+  read off the frame slots of its inlined copies (NIT `(v, p, len)`, SDT `(p, len, v)`). PAT is `nv_ts_parser_pat.cc`:
   one `if (!current || version == old) return 0`, the `new` arm last in its if/else (else no frame pointer), the
   init-path trace getter with `__builtin_expect` and the loop one without, `TsProgram` set field by field.
   `park/nv_ts_parser_pmt.cc` (PMT, `FUN_081acd60`, fr12-fr15 spills, frame 0x254 and the block order as the
@@ -1170,7 +1174,8 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   `if`s for the listener and the video-search conditions (`&&` becomes `negc`/`and`); `unsigned i; unsigned len =
   f->length; i = 0;` gives the original prologue registers. Left: register and spill-slot choices from the block
   after the `current` test on (the original stores `i` before loading `f`, here `f` loads first; `i = 0` first
-  orders the `current` load before `length` instead).
+  orders the `current` load before `length` instead). The `Skip` moved out of the helper (as in NIT/SDT), with either parameter order, changes nothing before that first
+  difference.
 
 ## PTS tracking, DVD file, stream device, command queue and file-source reader (0x81942c0 on)
 
@@ -1281,7 +1286,10 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   instead of r4, the 16x16 path forms `blk` as `b8*128` where the original multiplies `(b8*4)*32`, and hoists the
   call address; `n = b8 * 4` in that path makes the outer loop reduce `n`), `nv_h264_cabac_resid8.cc`
   (`FUN_081d6dc0`, 8x8 residual, 127 of 256: the original spills both `eq1` and `gt1` and keeps 426 in r8; arrays,
-  `*const` and expect placement don't move it). 0x81d71c0 and 0x81d7a00 are left in asm.
+  `*const` and expect placement don't move it). 0x81d7a00 is left in asm.
+- `nv_h264_mb_part_nbrs.cc` (0x81d71c0) inlines `FUN_081d7140` as an early-return helper: with an `r = -1` default,
+  cse skips the `if` block and shares the two store addresses. The outer loop's `x8`/`y8` come before `t >>= 2`, so
+  `h2` inherits the reload of `t` and regrename gives `t` the older register.
 
 ## H.264 parser BSP and DPB (0x81daca0 on)
 
@@ -1317,11 +1325,16 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   short. The original keeps `c` in r13 and `part` in r14, loads the `part_pred` address at each call and computes
   `c + 0x23c` twice (r11 hoisted out of the list loop, r8 in the second `part_pred` call's blocks); ours hoists the
   function address, which leaves `part` spilled. `b` per iteration or outside the loop doesn't change it.
-- Parked `park/nv_h264_intra8_modes.cc` (`FUN_081e1720`, the four 8x8 intra prediction modes with the
-  availability flags): 261 of 464 halfwords, 32 bytes long. The odd-`i` and `i <= 1` arms come first (as `if`
-  arms, not `else`). Left: the original keeps `c` in r12, `c + 0x23c` in r13 and `i` in r9 with a 20-byte frame;
-  ours copies `c` into two registers, spills `c + 0x23c` and uses a 24-byte frame. `c->b` against `b` per access
-  and the loop bound form don't fix it.
+- Intra 4x4 and 8x8 mode loops (0x81e0a00, 0x81e1720 matched): a `b = &c->b` local stops loop strength reduction of
+  the table pointers, so write `c->b.x` everywhere. The neighbour check matched only as a macro that assigns the
+  caller's variable (an inline function's return value got its own register). The DC fallback's `movt; xor` and `movt;
+  tst; movt` come from `!inline_bool()` and `inline_bool() == 0`. In 0x81e1720 the order of two independent
+  assignments in an arm (`ba = i + 1;` before `na = ...;`) set the rename ticks for the rest of the loop.
+- Parked `park/nv_h264_intra4x4_mode_mbaff.cc` (`FUN_081e0e80`, the MBAFF form of 0x81e0a00 with the table 6-4
+  left/top pair rules): 310 of 784 halfwords, 32 bytes short. The tail matches 0x81e0a00. Left: the original keeps
+  `c` in r14 and `c + 0x23c` in r10, reloads `cur` for `nb = cur - 1` and re-adds `bblk` into its stack slot in the
+  top 4x4 lookup; ours keeps `c` in r11 and reuses the loaded `cur`. Pointer `a` against `c->a` per access doesn't
+  fix it.
 
 ## H.264 decode_c (0x81e2fe0 on)
 
