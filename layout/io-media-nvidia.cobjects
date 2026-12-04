@@ -496,6 +496,7 @@
 080c97e0 src/io-media-nvidia/dvd_scramble.cc
 080c9920 src/io-media-nvidia/dvd_auth_title.cc
 080c9a60 src/io-media-nvidia/dvd_auth.cc
+080c9be0 src/io-media-nvidia/dvd_css_unlock.cc .gcc_except_table=0837b38f
 080ca220 src/io-media-nvidia/dvd_atapi_close.cc
 080ca2a0 src/io-media-nvidia/dvd_atapi_status.cc .gcc_except_table=0837b395
 080ca3e0 src/io-media-nvidia/dvd_atapi_reset.cc
