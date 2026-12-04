@@ -3,6 +3,18 @@
 Working notes for the io-media-nvidia whole link (`PLAN.md`): build facts and the functions tried and left in asm.
 The procedure and the general source shapes are in `WHOLE-BINARY.md`.
 
+## Code shared with other binaries
+
+- `NvSpy` (efs-system `/usr/sbin`, QNX GCC 3.3.5, unstripped) has the NVIDIA common code byte for byte: about 640
+  functions here (CNvSocket, CNvThreadingQnx, CNvFile*, CNvDirectory, CNvNetFile, CNvUnicode, CNvSpecialFolders,
+  CNvTrace) have the same code (registers and all) as its `.symtab` functions, which gives their mangled names
+  (argument types) and sizes. No source: the 52 of them still in asm here are parked.
+- mme-becker: the MPEG audio parser (`mpa_*.c`, `stream_reader_next_buffer.c`) only; the ID3v1 parser is parked in
+  both. No other leftover shares a body or literal-pool strings with it.
+- Strings only, no rebuilt sources: `GPIOSet` and `devg-NVMiniRM` (minirm client, GPIOSet also the
+  `gt_minirm`/`gt_minirm_a` constructors), `libned.so` and `devg-nv.so` (`CNvWorkerThread`), libmmedia and the
+  parser DLLs (`MmSetInputPosition`).
+
 ## Link
 
 - Old layout, ld 2.15 `-z now -z nocombreloc`, ifs-root usemsg form (`qnx_info.py --pack --usemsg`), the GOT's
