@@ -40,6 +40,7 @@
 08056144 src/io-media-nvidia/nvaudio_add_drive.cc .gcc_except_table=0837a766
 08056448 src/io-media-nvidia/nvaudio_tracks_update.cc .gcc_except_table=0837a76e
 08056620 src/io-media-nvidia/nvaudio_track_copy.cc
+080575f0 src/io-media-nvidia/nvaudio_create.cc .gcc_except_table=0837a774
 08057bc0 src/io-media-nvidia/nvaudio_noop.cc
 08058104 src/io-media-nvidia/nvaudio_drv_new.cc .gcc_except_table=0837a780
 08058400 src/io-media-nvidia/nvaudio_track_free.cc

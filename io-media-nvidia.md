@@ -1142,8 +1142,21 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   them (the trailing `m_xe4 = 0` in `Start` keeps its cleanup flag a real slot; here the flag folds). A `T *const t =
   this` copy, a named or reference result for the search, an `int` index, a user-declared filter-base constructor and
   a member with a virtual base (alias set 0) don't help.
+  `park/nv_ts_packet_parse.cc` (`CNvTransportPacket::Parse`, `FUN_081a5a80`, 4-byte header and adaptation field
+  through `CNvBitReader`, the inline `clear()` is the template one in `nv_fsr_vec_erase.cc`): same size and block
+  layout (the bad paths `goto` one `return 0` after the payload `return 1`, `__builtin_expect(len != 0, 1)` puts it
+  there). Left: cse follows the scrambling test's jump around the pid test (skip-block) and reuses the `afc` load in
+  the `afc == 2 || afc == 3` test, where the original reloads it; the `afc == 0` test reuses it in both. Separate
+  `return 0`s with `(afc != 1 && pid == 0x1fff) || afc == 0` give exactly that cse (the `&&` false label has two
+  uses, so the path stops), but their return blocks then get different reload registers for the `-1` call-site and
+  the `0` result and crossjumping merges only their tails, where the original has one block. A memory clobber before
+  `len = 184` (diagnostic) shows the rest is register renames. Also open: a `mov #0,r8` for `pcr` hoisted into the
+  prologue (rename ticks).
   `CNvTransportParser` ctors and section handlers (0x81a5a80..0x81af060, 300-1500 lines, SjLj) are left in asm; the
-  four 52-byte-entry section handlers (0x81af9a0..0x81b0480) are `nv_ts_desc_sections.cc`.
+  four 52-byte-entry section handlers (0x81af9a0..0x81b0480) are `nv_ts_desc_sections.cc`. Roles: 0x81a6400/0x81a7220
+  the C2/C1 constructor (it stores the PID handler table), 0x81abf80 the packet loop (`FindSync`, `Parse`, PCR
+  discontinuity traces), 0x81ac760 PAT, 0x81acd60 PMT, 0x81add80 NIT and 0x81ae800 a fourth section handler, all with
+  the inline trace-logger init and a frame pointer for the stack-argument trace calls.
 
 ## PTS tracking, DVD file, stream device, command queue and file-source reader (0x81942c0 on)
 
@@ -1284,6 +1297,11 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   short. The original keeps `c` in r13 and `part` in r14, loads the `part_pred` address at each call and computes
   `c + 0x23c` twice (r11 hoisted out of the list loop, r8 in the second `part_pred` call's blocks); ours hoists the
   function address, which leaves `part` spilled. `b` per iteration or outside the loop doesn't change it.
+- Parked `park/nv_h264_intra8_modes.cc` (`FUN_081e1720`, the four 8x8 intra prediction modes with the
+  availability flags): 261 of 464 halfwords, 32 bytes long. The odd-`i` and `i <= 1` arms come first (as `if`
+  arms, not `else`). Left: the original keeps `c` in r12, `c + 0x23c` in r13 and `i` in r9 with a 20-byte frame;
+  ours copies `c` into two registers, spills `c + 0x23c` and uses a 24-byte frame. `c->b` against `b` per access
+  and the loop bound form don't fix it.
 
 ## H.264 decode_c (0x81e2fe0 on)
 
