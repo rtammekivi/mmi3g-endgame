@@ -698,9 +698,7 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   for r8. Declaration order, `int`/`size_type` counters, `it++`, `<`, a precomputed end, `data()` pointers and an
   inline counting helper don't help (the C version was 70 lines).
 - Format table (`nv_tab.h`, the object at 0x08380fc0: 32 28-byte slots from +8, lock at 0x39c, `T12` list at 0x388
-  with its lock at 0x394). `FUN_080c10e0` (Alloc, `park/nv_tab_alloc.cc`): 18 lines, the found block's registers
-  (`mov #1` in r4 for r2, the `strlen` address loaded after it, `out` in r1); `int`/`unsigned` counters and out
-  types, a slot reference, `continue` and a break-then-test loop don't help.
+  with its lock at 0x394).
 - `FUN_0810efa0` (creates the `CNvVideoIpcThread`, `park/nv_video_ipc_create.cc`): 86 lines, 32 bytes short; block
   order matches with `__builtin_expect(!thread, 1)`, but the original keeps the `_Znwj` and C1 addresses in r9/r8,
   copies the runnable into r14 before its `Start` call and places the trace init after the print.
@@ -1261,7 +1259,7 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   the device is a real class with virtuals (object checked before the buffer).
 - Parked in `park/`: `nv_dvd_file_data.cc` (GetData 0x8196b40 and ReadSector 0x81971a0: trace guard and
   object swap r12/r13; Open 0x8196e40: constant 1 in r4 vs r12; Read 0x8196fe0: `cmp/pz` vs `shld`),
-  `nv_strm_dev_rewind.cc` (SjLj 0x8198740, LSDA 0x837d120: pool order and scheduling), `nv_cdda_demux_play.cc`
+  `nv_cdda_demux_play.cc`
   (0x81a3840: constant 1 kept in r14 vs reloaded per cold block), `nv_cdda_demux_speed.cc` (0x81a3d20: `m_speed`
   reloaded after the `mult = 22` store in the original), `nv_cmdq_open.cc` (SjLj 0x81a1440: flow and blocks match
   with `__builtin_expect` on the two cold tests, ~210 lines of register choices and function-context scheduling left;
