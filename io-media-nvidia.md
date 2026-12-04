@@ -1287,7 +1287,10 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   instead of r4, the 16x16 path forms `blk` as `b8*128` where the original multiplies `(b8*4)*32`, and hoists the
   call address; `n = b8 * 4` in that path makes the outer loop reduce `n`), `nv_h264_cabac_resid8.cc`
   (`FUN_081d6dc0`, 8x8 residual, 127 of 256: the original spills both `eq1` and `gt1` and keeps 426 in r8; arrays,
-  `*const` and expect placement don't move it). 0x81d71c0 and 0x81d7a00 are left in asm.
+  `*const` and expect placement don't move it). 0x81d7a00 is left in asm.
+- `nv_h264_mb_part_nbrs.cc` (0x81d71c0) inlines `FUN_081d7140` as an early-return helper: with an `r = -1` default,
+  cse skips the `if` block and shares the two store addresses. The outer loop's `x8`/`y8` come before `t >>= 2`, so
+  `h2` inherits the reload of `t` and regrename gives `t` the older register.
 
 ## H.264 parser BSP and DPB (0x81daca0 on)
 
