@@ -344,7 +344,10 @@
 080a53a0 src/io-media-nvidia/nv_mixer_map.c
 080a5580 src/io-media-nvidia/nv_mixer_set_insert.cc
 080a5880 src/io-media-nvidia/nv_mixer_set.c
+080a5cc0 src/io-media-nvidia/nv_path_devinfo.cc
 080a6280 src/io-media-nvidia/nv_path_devctl.cc
+080a67e0 src/io-media-nvidia/nv_path_audio_disc.cc
+080a6e60 src/io-media-nvidia/nv_path_read_tracks.cc
 080a8620 src/io-media-nvidia/nv_path_umount.cc
 080a8b00 src/io-media-nvidia/nv_path_open.cc
 080a8f80 src/io-media-nvidia/cd_dev_name.c
