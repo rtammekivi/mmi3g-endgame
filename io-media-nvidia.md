@@ -525,6 +525,11 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   functions plus templates (`nv_render_mgr_thunks.cc`, `nv_video_ipc_queue.cc`, `nv_video_ipc_dtors.cc`). Still
   asm: `CNvVideoIpcThread` (`CNvWorkerThread` at +4, private) C2/C1 0x810f420/0x810fa40; its D2/D1/D0
   (`nv_video_ipc_thread_dtor.cc`) give the class layout.
+  Parked draft `park/nv_video_ipc_thread_ctor.cc` (same size and call sequence; config copy at 0x78 with its
+  buffer, video format at 0xbc, profiler names via `m_trace`): the original spills `this + 0x78` twice (one copy for
+  the buffer swap, one for the `memcpy`), ours once, which shifts every later stack slot; it also re-reads
+  `m_trace.tracer` after the 0x120-0x138 zero stores where ours keeps the call result. Inline `Alloc`/`CopyData`
+  helpers and `operator=` don't give the second copy.
 - CNvAsfParser (`nv_asf_parser*.cc`, `nv_asf_type_data.cc`): stream +0, state +4, pos +8, callback +16/+20, buf/size
   +24/+28, cur +36, data start +64, packet flags/min/max 0x108-0x110. GUIDs are `d_082b1ea3 + 1 + 16 * i`; two compares
   against neighbouring GUIDs need separate `.set` symbols or GCC shares one base. Parked in
@@ -823,7 +828,9 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
 
 - NVIDIA's mixer/subpicture/surface/DMA/fifo layer: ops table d_082c53f8, fifo ops d_082c5438, error global
   d_0838215c. q3.3 C++; the fifo code needs `-fno-strict-aliasing` (pushbuffer pointer reloaded after every store).
-  `if (s->no_sync) sync = 0;` gives the movt/neg/and sequence.
+  `if (s->no_sync) sync = 0;` gives the movt/neg/and sequence. The mixer render at 0x8148a40
+  (`nvma_mixer_render.cc`) needs its `ret = 0` failure as an `else` after the whole body (its rename tick comes
+  last), and a flag set after the test it guards, or jump threading skips the next test of the same pointer.
 - Left in asm: `FUN_081490a0`, `FUN_0814a5e0` (large). Parked in `park/`: `FUN_08149a20` (`nvma_mixer_submit.cc`:
   byte load at +81 via `add #81` vs r0-indexed), `FUN_08149c60` (`nvma_subpic_create.cc`: field store schedule),
   `FUN_08149f40` (`nvma_subpic_upload.cc`: stack-arg pitch kept in r14), `FUN_0814a2e0` (`nvma_surface_blit.cc`: first
