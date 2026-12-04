@@ -5371,6 +5371,11 @@ and its choices say what the source was.
   `basic_string<unsigned short>` matches as `template void ustr::_M_mutate(...)` with `char_traits` `copy`/`move`
   specializations on `memcpy`/`memmove` (nothrow, so the `try`/`catch` folds away) and `-linkonce=` keeping only it
   (`ustr_mutate.cc`).
+- Fields the original loads again after storing one of them (`x17c = x174;`, then both read for a compare), while
+  fields read earlier stay in registers, follow a join CSE could not skip: a `long long e = ext ? ext / 27 : 0;`
+  temporary makes one (`if (ext) t += ...` is a skippable block, `t + (c ? a : 0)` folds away). A field the
+  original loads ahead of a libcall that the source uses after it went through an inline's parameter
+  (`Time(x14c, x15c)`, `nv_ps_stream_pack.cc`).
 
 ## 9. Changing a function in a binary that is still partly asm
 

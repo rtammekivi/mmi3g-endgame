@@ -909,6 +909,7 @@
 08128140 src/io-media-nvidia/nv_ps_stream_video.cc
 08128520 src/io-media-nvidia/nv_ps_stream_tcf.cc
 08128560 src/io-media-nvidia/nv_ps_stream_find.cc
+08128720 src/io-media-nvidia/nv_ps_stream_pack.cc
 081297e0 src/io-media-nvidia/nv_ps_stream_pts.cc
 08129bc0 src/io-media-nvidia/nv_ps_stream_mpeg2_header.cc
 08129d80 src/io-media-nvidia/nv_h264dec_ctor.cc .gcc_except_table=0837c36a
@@ -1299,6 +1300,7 @@
 08183d60 src/io-media-nvidia/nv_guid_eq.cc
 08183de0 src/io-media-nvidia/nv_guid_dtor.cc
 08185c60 src/io-media-nvidia/nv_aes_ecb.cc
+08185e00 src/io-media-nvidia/nv_dev_ctor.cc .gcc_except_table=0837cd00
 08186c00 src/io-media-nvidia/nv_dev_dtor.cc .gcc_except_table=0837cd28
 08187520 src/io-media-nvidia/nv_dev_fwd0.cc .gcc_except_table=0837cd6a
 08187c40 src/io-media-nvidia/nv_dev_fwd4.cc .gcc_except_table=0837cd82
