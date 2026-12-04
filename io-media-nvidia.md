@@ -1279,8 +1279,10 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
 
 - Availability callees need `__attribute__((pure))`. `FUN_081e6140`, `FUN_081e6a20` and `FUN_081e82a0` keep labels for
   `nv_ps_demux_close.cc`; `nv_h264_decode_c_pics.cc` starts with a thunk (`FN=thunk_FUN_081e6a60`).
+- `nv_h264_decode_c_ctor.cc` (0x81e5de0, Ghidra's `FUN_081e5de2`) is a real constructor, so it emits both copies;
+  its five 8-byte zeroes are `{int, int}` struct copies, which order the scheduler like the original.
 - Parked in `park/`: `nv_h264_flush_pending.cc` (`FUN_081e5b40`: two row pointers vs one induction variable),
-  `nv_h264_decode_c_ctor.cc` (0x81e5de0/0x81e5ec0: two `add`s scheduled early), `nv_h264_decode_c_sps.cc`
+  `nv_h264_decode_c_sps.cc`
   (`FUN_081e6240`), `nv_h264_decode_c_endpic.cc` (`FUN_081e6800`: used-mask scratch registers),
   `nv_h264_decode_c_alloc.cc` (`FUN_081e6ac0`: three-register loop permutation), `nv_h264_decode_c_wait.cc`
   (`FUN_081e8240`: mask built in r1 then moved), `nv_h264_decode_c_dbk.cc` (`FUN_081e8360`),
