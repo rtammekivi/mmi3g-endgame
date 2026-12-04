@@ -107,12 +107,11 @@ void gm_mb_motion(gm_ctx *c, int part, int sub, gm_mv *mv, gm_mv *mvo, int *ref,
         mb->ref[i][part] = ref[i];
         mb->pred[i][part] = pred[i];
         if (pred[i]) {
-            if (!mb->field)
-                mb->r[i][part] = c->list[i][ref[i]];
-            else {
+            if (mb->field) {
                 mb->r[i][part].pic = c->list[i][ref[i] / 2].pic;
                 mb->r[i][part].par = b->cur % 2 != ref[i] % 2;
-            }
+            } else
+                mb->r[i][part] = c->list[i][ref[i]];
         }
     }
 }
