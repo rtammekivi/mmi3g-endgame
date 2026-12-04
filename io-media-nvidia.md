@@ -1326,15 +1326,11 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   short. The original keeps `c` in r13 and `part` in r14, loads the `part_pred` address at each call and computes
   `c + 0x23c` twice (r11 hoisted out of the list loop, r8 in the second `part_pred` call's blocks); ours hoists the
   function address, which leaves `part` spilled. `b` per iteration or outside the loop doesn't change it.
-- Parked `park/nv_h264_intra8_modes.cc` (`FUN_081e1720`, the four 8x8 intra prediction modes with the
-  availability flags): 261 of 464 halfwords, 32 bytes long. The odd-`i` and `i <= 1` arms come first (as `if`
-  arms, not `else`). Left: the original keeps `c` in r12, `c + 0x23c` in r13 and `i` in r9 with a 20-byte frame;
-  ours copies `c` into two registers, spills `c + 0x23c` and uses a 24-byte frame. `c->b` against `b` per access
-  and the loop bound form don't fix it.
-- Intra 4x4 mode loops (0x81e0a00 matched): a `b = &c->b` local stops loop strength reduction of the table
-  pointers, so write `c->b.x` everywhere. The neighbour check matched only as a macro that assigns the caller's
-  variable (an inline function's return value got its own register). The DC fallback's `movt; xor` and
-  `movt; tst; movt` come from `!inline_bool()` and `inline_bool() == 0`.
+- Intra 4x4 and 8x8 mode loops (0x81e0a00, 0x81e1720 matched): a `b = &c->b` local stops loop strength reduction of
+  the table pointers, so write `c->b.x` everywhere. The neighbour check matched only as a macro that assigns the
+  caller's variable (an inline function's return value got its own register). The DC fallback's `movt; xor` and `movt;
+  tst; movt` come from `!inline_bool()` and `inline_bool() == 0`. In 0x81e1720 the order of two independent
+  assignments in an arm (`ba = i + 1;` before `na = ...;`) set the rename ticks for the rest of the loop.
 - Parked `park/nv_h264_intra4x4_mode_mbaff.cc` (`FUN_081e0e80`, the MBAFF form of 0x81e0a00 with the table 6-4
   left/top pair rules): 310 of 784 halfwords, 32 bytes short. The tail matches 0x81e0a00. Left: the original keeps
   `c` in r14 and `c + 0x23c` in r10, reloads `cur` for `nb = cur - 1` and re-adds `bblk` into its stack slot in the
