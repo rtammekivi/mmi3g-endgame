@@ -1371,6 +1371,7 @@
 081a2840 src/io-media-nvidia/nv_fsr_reset.cc
 081a28a0 src/io-media-nvidia/nv_fsr_ctor.cc .gcc_except_table=0837d404
 081a2de0 src/io-media-nvidia/nv_fsr_close.cc
+081a2f20 src/io-media-nvidia/nv_fsr_open.cc .gcc_except_table=0837d434
 081a37a0 src/io-media-nvidia/nv_fsr_state.cc
 081a3e80 src/io-media-nvidia/nv_cdda_demux_fmt.cc
 081a3f80 src/io-media-nvidia/nv_cdda_demux_read.cc
