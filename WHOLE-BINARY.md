@@ -4804,6 +4804,10 @@ and its choices say what the source was.
 - Linkonce template instances with landing pads (`std::map::insert_unique`) leave their LSDAs in
   `.gcc_except_table` after `-linkonce=` drops their code; bind the object's own LSDA with
   `-lsda=<mangled function>=d_<address>` instead of `.gcc_except_table=`.
+- A library template call with no call-site store (`map::lower_bound` inside an inlined `operator[]`) while its
+  neighbours have one was compiled after that template in the same unit, which marked it nothrow. Make the
+  function a member template, explicitly instantiate the library template and then `<0>` of it, and keep only
+  it with `-linkonce=<mangled>=FUN_x` and `-lsda=FUN_x=d_...` (`demux_asf_video_conf.cc`).
 - A constructor landing pad that holds the base's whole destructor (vptr stores, member destructors, the base
   classes' destructor calls) had an inline `~Base() {}` written in the class. The implicit destructor is not
   inlined there: q3.3 emits it as a linkonce function and calls it, and the pad's call-site numbers come out lower
