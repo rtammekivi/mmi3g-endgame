@@ -1914,6 +1914,9 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
 - The loop filters share one `clip3(0, 255, x)` helper; a separate ternary does not match. Spill slots follow
   declaration order. `d_082b5314` is `extern const` in the deblock `Run` but not in the decode post (load placement).
   The asm split at 0x81e8d64 is wrong; the hidden function starts at 0x81e8d60.
+- `nv_h264_dblk_filter_mb.cc` (0x81ecee0, the six edge passes of one macroblock): the flag pointer `f` declared
+  first gives the slot at sp12 and the frame; the flags read as a byte `b & 1` / `b & 2`; `stride * (i * 4 - 4)`
+  operand order. With `-fno-rerun-loop-opt` the loop iteration counts are not predicted and `j` outranks `d`.
 - Parked in `park/`: `nv_spu_render_pal.cc` (0x81eff60: original keeps `3*i` indexing, ours strength-reduces),
   `nv_spu_render_area.cc` (0x81f0060: high-word-first pair copies), `nv_spu_pes_header.cc` (0x81f00e0: `&pos` kept in
   r8), `nv_spu_render_open.cc` (0x81ef460: hoisted loop limit and store order), `nv_spu_render_reset.cc`
