@@ -31,7 +31,7 @@ struct gs_file {
     virtual void v12();
     virtual void v13();
     virtual void v14();
-    virtual int seek(unsigned pos, int whence);
+    virtual void seek(long long pos);
 };
 
 struct gs_media {
@@ -86,7 +86,7 @@ int gs_ctx::load(unsigned n)
         return 0x8000000a;
     try {
         gs_file *f = media()->open(gs_name(gs_play_dir(media()->regs()), 7, 0, 0).str(), 0);
-        f->seek(off << 11, 0);
+        f->seek(off << 11);
         f->read(g->buf, len << 11);
     } catch (int e) {
         return e;

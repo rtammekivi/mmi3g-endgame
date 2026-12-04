@@ -1610,11 +1610,11 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   stay in asm. `nv_pgci_ctor.cc` is the `CPgci` C2/C1 (0x826a5e0); its D1/D0 sit at 0x826c280 behind the `nv_pgc_*`
   objects. The stream's `seek` is `void seek(long long)` throughout.
 - `nv_ptl_mait.cc` (`CPtl_Mait::load`, 0x8269a20) matched once `seek` took one `long long`. Parked in `park/`:
-  `nv_pgci_pgc_offset.cc` (`FUN_0826a380`): with `seek(long long)` and the `mask == 0xffff` arm unlikely the prologue
-  matches, but ours is 32 bytes longer: after the first `u32` pair it keeps `r15 + 64` (the `cat` slot) in a
-  register and reloads through it where the original rebuilds `mov #64,r0; mov.l @(r0,r15)` per use, and the
-  result 0 and the `Unregister` address get other registers. `*const` and `const` parameters, an `int` seek and
-  a separate `cat` declaration don't help. `nv_pgc_angle_index.cc`
+  `nv_pgci_pgc_offset.cc` (`FUN_0826a380`): with `seek(long long)`, the `mask == 0xffff` arm unlikely and the
+  angle-block loop written `for (;;) { if (cat & mask & 0xffff) break; ... }` (a `while` rotates its test to the
+  bottom) only the found exit differs: the original loads `off` (stack argument) before storing the result 0,
+  ours after, and the registers after it. Tried: a copy of `off` or `start`, `o += start`, result and `off` types,
+  `const`/`*const` parameters, `__builtin_expect` on each loop test. `nv_pgc_angle_index.cc`
   (`FUN_0826b6a0`): the original keeps the result and loop counter apart (`mov r7,r1` at the loop exit); ours
   coalesces them. `nv_pci_sector.cc` (`FUN_0826c6a0`): the 0x7fffffff mask is loaded first in the original,
   after the array load in ours.
@@ -1996,8 +1996,9 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   returns, and `if (x == 0) return false; return true;` for `movt`/`xor #1` (`!= 0` gives `negc`). `NvHmsf` members bind
   with `.set` to the `nv_hmsf_time.cc` functions.
 - Parked in `park/`: `nv_seg_load.cc` (`FUN_081fe3e0`, segment load: `malloc` outside the `try` by an asm name so
-  it gets the `-1` call-site store, the entry getter `throw()`; the original keeps a second copy of `&seg` in its own
-  slot (B+32) for the clear and the `malloc` store, which a local, an inline `clear()` or `seg.` accesses don't give),
+  it gets the `-1` call-site store, the entry getter `throw()`, the file's `void seek(long long)`; the original
+  keeps a second copy of `&seg` in its own slot (B+32) for the clear and the `malloc` store, which a local, an
+  inline `clear()` or `seg.` accesses don't give),
   `nv_seg_range.cc` (`FUN_081fe660`: `n` in r3 vs r5), `nv_navctx_trk.cc` (`FUN_08201c60`: one
   swapped register pair), `nv_navctx_lookup.cc` (`FUN_08201da0`: `shld #-31` flag test and store scheduling). 22 SjLj
   functions are left in asm.
@@ -2029,12 +2030,8 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   0x110, `CData` 0x1f4, `CPres` 0x16140, `CState` 0x16538, `CUop` 0x167a0) has its C2/C1 at 0x81f81a0/0x81f8940
   (`nv_navmain_ctor.cc`) and D2/D1/D0 at 0x81f90e0/0x81f9a40/0x81fa3a0. `CUop`'s virtual base gives `CMain` alias
   set 0, which keeps `this->` stores ordered against spill-slot loads; the first parameter is `void *const` so its
-  slot loads are unchanging and move above them. Parked `park/nv_navmain_dtor.cc` (the three dtors): vptr offsets,
-  frame, all 31 call sites and the dispatch match; 0x920 bytes per dtor against 0x960. Left: reload choices, the
-  same as `CState`'s had before it used the real `CSprm` classes (`nv_state_dtor.cc`). Ours gives a vptr constant the hard reg that just held a spilled member
-  `this`, so it stores the pointer and reloads it where the original reuses it, and an `x = 0x104; x += this` slot
-  store the original keeps is deleted. Ruled out: explicit inline dtors, the body's `if` forms, a file-handle helper
-  struct, single `-fno-*` flags (`-fno-crossjumping` gets closest, 0x93c).
+  slot loads are unchanging and move above them. Its D2/D1/D0 (`nv_navmain_dtor.cc`) needed only
+  `IFile::Close` returning `int` (the handle copied to r0 for `cmp/eq #-1` ahead of the call).
 
 ## H.264 deblocking and SPU render (0x81e8520 on)
 
