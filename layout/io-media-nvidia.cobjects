@@ -1948,6 +1948,7 @@
 08268260 src/io-media-nvidia/nv_vts_tmapt_map.cc
 082682e0 src/io-media-nvidia/nv_vts_ptt_srpt_ctor.cc
 082686a0 src/io-media-nvidia/nv_vts_pgcit_ctor.cc
+08268700 src/io-media-nvidia/nv_vts_pgcit_find.cc .gcc_except_table=0837f498
 08268960 src/io-media-nvidia/nv_vmgm_pgci_ut.cc .gcc_except_table=0837f4ac
 08268be0 src/io-media-nvidia/nv_vmgi.cc .gcc_except_table=0837f4c0
 08269380 src/io-media-nvidia/nv_txtdt_mg.cc .gcc_except_table=0837f508

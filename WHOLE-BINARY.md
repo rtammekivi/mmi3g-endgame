@@ -4741,6 +4741,8 @@ and its choices say what the source was.
 - An argument evaluated in an inlined helper can only be ordered through the helper's parameter order: a size
   constant loaded before the address of a stack local means the size parameter comes first
   (`NvRead(sizeof(T), cur, v)`, `nv_asf_priorities.cc`).
+- A constant argument loaded ahead of `this` (`mov #0,r6` before `mov r9,r4`), where argument order can't move it,
+  is the high word of a 64-bit argument: `seek(long long)` called with a 32-bit offset (`nv_vts_pgcit_find.cc`).
 - A pseudo that can't get the hard register the original gave it is often in a hard-register conflict. Local-alloc
   pseudos count as hard registers in global's conflict list (`-dg` top: `;; N conflicts: ... 0 1 4`). An `int` callee
   whose address local-alloc put in r0 while a value is live keeps that value out of r0. Making the callee `void`
