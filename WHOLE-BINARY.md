@@ -4168,6 +4168,11 @@ where `add #imm` would fit is past 127: `! 104` is a 0x104-byte frame, `! 88` is
 - A call result copied into a call-saved register that nothing reads (`jsr; mov r0,r9; cmp/eq #-1,r0`) comes from
   each check written as its own `if (f(...) == -1) { <cleanup>; return -1; }` with the cleanup repeated; an `||`
   chain, a result variable or a shared `goto fail` drop the copy (mediafs attach input, XML PI and text nodes).
+  The repeated cleanup also counts in global's priorities: jump2 crossjumps the copies only after allocation, so
+  a socket the original keeps in a call-saved register while a loop's length is spilled needs `close(fd); return
+  0;` written in every failure path, not a shared `goto fail` (HTTP streamer open). Its header loop's three givs
+  came in the original's registers with `f(line + n++, 1, fd); hdr[hlen++] = line[n - 1];`; `n++` as its own
+  statement rotates them.
 - Two pseudos with equal `-dl` priority (`2/234` against `3/351`) fall back to pseudo order; one more reference,
   such as reading `q->first` directly in a branch instead of through `*head`, breaks the tie (reader reply).
 - A `for (n = first(el); n; n = next(n))` loop shows as the initial test before the hoisted invariants and the
