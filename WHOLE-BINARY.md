@@ -4552,6 +4552,13 @@ where `add #imm` would fit is past 127: `! 104` is a 0x104-byte frame, `! 88` is
   -1;` instead of `goto fail`) is processed by reload and then crossjumped into the shared tail, so its reloads
   count but do not show (gracenote_extractdata). The patched-compiler trace of `allocate_reload_reg` per insn finds
   the step.
+- A spilled `int` stored through `mov.w off,r0; mov.l rV,@(r0,r14)` where ours splits the address (`r3 = r14 +
+  0x103c; mov.l r0,@(20,r3)`) is the same reload one round-robin step off: reload always splits the address and
+  `reload_combine` folds it into the `r0` index form only when the stored value is not in `r0`. The base register
+  it folds away is invisible, so a missing step can come from a store of that kind: an error branch with its own
+  copy of the shared tail (`ntfy(...); failed = 1; done = 1;` in both the lock and the unlock failure arms instead
+  of after them) adds one; the gdb watch on `last_spill_reg` with `INSN_UID` of `choose_reload_regs`' chain
+  (`$eax` + 16) gives the trace without a patched compiler (mediacopier_copy).
 - A constant that the original loads fresh into the next round-robin reload register at each use (`mov #1,r0; mov
   #0,r1` for a DImode 1) while ours keeps it in a local or loop-hoisted register is a variable set once at the top
   (`uint64_t none = 1;`): a global pseudo with a REG_EQUIV constant that gets no hard register, so reload

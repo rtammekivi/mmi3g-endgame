@@ -488,8 +488,8 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
 - Parked `park/nv_cdda_configure.cc` (`FUN_0810ab40`, id 3: demux configure/info, track check, audio conf, queue
   start, `PlayTrack`), 285/1024 after the head matches: the `GetConf(&conf)` call loads the vtable before the `0x8c`
   spill store in the original, and the reset tail reloads `this` twice (into r4 for `&pos`, into r0 for the float
-  stores) with 0.0f first in the pool. Store-order permutations, an inline reset helper, a C-style vtable and the
-  usual cse/ifcvt flags don't get there.
+  stores) with 0.0f first in the pool. Store-order permutations, an inline reset helper, a C-style vtable, a
+  union-held demux pointer (as in `nv_cdda_ctor.cc`) and the usual cse/ifcvt flags don't get there.
 - libstdc++ template instances (`ccdda_refcount.cc`, `nv_dev_factory.cc`) match with the real 3.3 headers (`-nostdinc`
   plus relative `-I`) as labelled members of a struct derived from the std type with the library body copied in; an
   empty `__asm__ __volatile__("")` after a call blocks an unwanted tail call (also the CBuffers D1 dtors).
@@ -578,11 +578,18 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   (`nv_ps_stream_pts.cc`) has `__builtin_expect(..., 0)` on the first marker-bit test.
   A `shld` test outside a loop also survives when CSE reuses the known-zero result as a later `0`
   (`id2[0] = 0`, `short w = 0`), which needs an unbroken CSE path from the test (`nv_ps_stream_video.cc`).
+  `FUN_08127a40` (private stream 1 dispatch, `park/nv_ps_stream_private.cc`): layout and code match, 326
+  halfwords apart from register choice. Every exit goes through one result variable that the original keeps in
+  r2 (`mov r2,r0` before the epilogue) and ours in r0; global gives it r0 ahead of the call-result variable `r`.
+  Single `skip:`/`out:` labels, `rc` for the call results, tail spellings and an expect sweep didn't change that.
+  `en[1]` takes its `mov.w #0x10c,r0; @(r0,r10)` form from `en[slot]` with `int slot = 1`; `x0f0[1]` gets the
+  `r0` form without it.
   `FUN_08126f40` (audio packet handler, `park/nv_ps_stream_audio.cc`): 22 lines apart register-normalized. The
   original reads and clears `x0f0[1]` as `mov.w #0xf4,r0; @(r0,r11)` twice, ours CSE-shares an `r11+0xbc` base
   (`@(56,rN)`); a `for (;;)` around the `x0f0[1]` branch gives the `r0` form but cuts the CSE path into the
   `else` block (`this+0xfc`, the known 0), and an index variable or inline accessors don't help. The shift result
-  of the first test gets r7 where the original has r3. The format test needs the body inside
+  of the first test gets r7 where the original has r3. `x0f0[slot]` with `int slot = 1` (the form that gives
+  `en[1]` its `r0` index in the private-stream dispatch) puts `this+0xf4` in a register instead. The format test needs the body inside
   `if (fmt == 9 || fmt == 2 || fmt == 5) { ... } return Skip();` (then `movt; or`), `x16` read through `int &fmt`.
   The `mov #-31; shld` tests come from a bool inline (`NV_FAILED(r) { return r < 0; }`, `NV_SUCCEEDED` adds the
   `not`) inside a loop: loop.c hoists the `-31` into a register before combine, which then can't fold it to
@@ -1857,6 +1864,11 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   (`Reset()` is `throw()`: no call-site store); whence 1 is from the end, the default from the current position.
   `nv_conn_file_close.cc` (0x8249ca0) is Close the same way (early returns under `__builtin_expect`), with the
   file cache's thread-name getter 0x8249ea0 that sits behind it.
+  `nv_conn_file_open.cc` (0x82495c0, `CNvNetFile::Open`): the file class and the serializer each need a virtual
+  base, which gives their member accesses alias set 0 while the inline `std::string` code keeps strict aliasing
+  (`-fno-strict-aliasing` fixes the former and breaks the latter); the call result test is an inline `bool`
+  helper under `__builtin_expect(..., 1)` (a plain `r < 0` shifts the regrename ticks), and the cache's `Reset()`
+  returns `int`.
   `nv_conn_version.cc` (0x8248a20, version handshake): the request's `m_version` sits in an anonymous union, or
   the `0x200` load is scheduled after the `Serialize` address; the trace print, `_Znaj` and `atexit` are nothrow.
 - Parked `park/nv_conn_write.cc` (Write 0x82484a0, reconnect and resend on a failed send): size, flow, frame and the
