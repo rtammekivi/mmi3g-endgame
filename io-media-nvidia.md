@@ -808,7 +808,9 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
 
 - NVIDIA's mixer/subpicture/surface/DMA/fifo layer: ops table d_082c53f8, fifo ops d_082c5438, error global
   d_0838215c. q3.3 C++; the fifo code needs `-fno-strict-aliasing` (pushbuffer pointer reloaded after every store).
-  `if (s->no_sync) sync = 0;` gives the movt/neg/and sequence.
+  `if (s->no_sync) sync = 0;` gives the movt/neg/and sequence. The mixer render at 0x8148a40
+  (`nvma_mixer_render.cc`) needs its `ret = 0` failure as an `else` after the whole body (its rename tick comes
+  last), and a flag set after the test it guards, or jump threading skips the next test of the same pointer.
 - Left in asm: `FUN_081490a0`, `FUN_0814a5e0` (large). Parked in `park/`: `FUN_08149a20` (`nvma_mixer_submit.cc`:
   byte load at +81 via `add #81` vs r0-indexed), `FUN_08149c60` (`nvma_subpic_create.cc`: field store schedule),
   `FUN_08149f40` (`nvma_subpic_upload.cc`: stack-arg pitch kept in r14), `FUN_0814a2e0` (`nvma_surface_blit.cc`: first
