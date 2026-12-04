@@ -478,9 +478,16 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   field read that must stay behind the store is a one-member union (`union { unsigned cur; };`) under strict
   aliasing. A `vector::at` there is libstdc++ 3.3's `_M_range_check(n)` plus `*(begin() + n)` through a
   `__normal_iterator` (nv_cdda_track_pos.cc).
+  A field store the original keeps ahead of an unrelated load (`p->m = 0` before the vtable load of a following
+  virtual call, or a float field store before a pointer field load) wants that store in alias set 0: a one-member
+  union field, or a store through a union with a `char` member (`((U *)&m_pT)->q = 0` in an NvPtr reset;
+  nv_cdda_open.cc, nv_cdda_set_speed.cc).
 - **Struct-looking frame words after all locals**: frame words after all locals that the original
   stores parameters into right after the prologue and reloads before tests (`mov.l @(4,r1),r0; tst`) are spill
   slots of an inline helper's parameters and `ret`, not a struct.
+- **One register chained through several sizes**: `r8 = n*16+32; new[](r8); r8 += 1; r8 <<= 3; new[](r8)` is one
+  local (`sz = (n + 2) * 16;` then `new T[sz]`, `new U[sz + 1]`); writing each size out folds them apart
+  (nv_h264_mb_alloc.cc).
 
 ## 5. Sweep small hypotheses instead of guessing one by one
 
