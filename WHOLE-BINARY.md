@@ -4704,6 +4704,11 @@ and its choices say what the source was.
   scheduling differs) with an `fprintf` after `do_replace (this, best_new_reg)` in `regrename.c` printing `reg`,
   `best_new_reg`, `this_tick` and `tick[]` of the registers not in `this_unavailable`: `overrideAttrs` with a
   `postPatch` on `gcc-3_3_5`, built with `nix build --impure -f`. `-dn` dumps the insns the chains refer to.
+  The same override works on `gcc-3_3_qnx` itself (`builtins.getFlake` on a copy of `flake.nix`, `flake.lock`, `nix`,
+  `patches` and `qnx`; about two minutes on devbox): an `fprintf` of `reg_names[new_reg]` and `tick[new_reg]` in
+  the candidate loop puts every chain's candidates and ticks on its `renamed as` line. The store directory copied
+  back runs as `gcc/.xgcc-wrapped` with `QNX_HOST`/`QNX_TARGET` set. Replaying those lines with a changed rename
+  order or an extra candidate shows which hidden difference the original had (`park/nv_vp1_dxva2_open.cc`).
 - A chain never keeps its own register, so the register reload picked matters too: reload gives its spill registers
   (r0-r3 on SH) out round-robin over the whole function (`allocate_reload_reg`, `last_spill_reg`), and one reload
   more or less earlier in source order turns the rotation. An `fprintf` before `return set_reload_reg (i, r)` in
@@ -4848,6 +4853,9 @@ and its choices say what the source was.
   classes' destructor calls) had an inline `~Base() {}` written in the class. The implicit destructor is not
   inlined there: q3.3 emits it as a linkonce function and calls it, and the pad's call-site numbers come out lower
   by the calls it would have held (`nv_dsp_audio_base_ctor.cc`).
+- An implicit destructor that inlines a member's destructor, where the original stores the member's `this` to its
+  slot and reloads it and ours keeps it in a register, wants the member's real classes: implicit destructors and
+  `const` members as the matched sources of that class have them, not stand-ins with `~T() {}` (`nv_state_dtor.cc`).
 - Before taking a lone C1 for an inline constructor, look for its C2: an unused C2 is referenced nowhere, so it is
   the function just before C1 that takes the VTT in r5 (`FUN_080f4d40` before `080f5060`). A class whose destructor has
   only D1/D0 (no D2) has an implicit or inline destructor, emitted as linkonce copies because the vtable needs them.
