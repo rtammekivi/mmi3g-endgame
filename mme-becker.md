@@ -163,21 +163,6 @@ cobjects. "N/M off" counts differing halfwords of the function's M.
 
 ### Media framework (-O2)
 
-- wma9_meta_build (08081ee0, 34/1360 off pure C, `src/mme-becker/near/wma9_meta_build.c`, own TU with
-  `.rodata=081dcd20`, -O2 `-fno-function-cse -fno-delayed-branch`; "Duration" is `s_081dc930`, the alias table
-  `d_08225100`): ASF header through a `wm_cache` and `WMA_ParseAsfHeader`, the TrackCount..Channels and Protected
-  tags, the content description strings through `wma9_memdup`, then the extended descriptors with the ASF type
-  switch (`case 0, 2, 1, 5, 3, 4` order) and the nine-entry alias table. The `NUM\0` value spilled at 0x5b8 and
-  or-ed with `'4'`/`'8'` is cse's intermediate of `FCC("NUM4")`/`FCC("NUM8")` with `#define FCC(s) ((s)[0] << 24 |
-  (s)[1] << 16 | (s)[2] << 8 | (s)[3])` (also `WMAA` and `BOOL`; the plain pool constants `TXT2`, `BINA`, `NUM2..8`
-  are multi-char literals). Separate `hf`/`hfree` locals (assigned `&hdr` after `hdr.get_data = wma9_file_get_data`)
-  and `meta` spilled at `0x5b4` match the exact frame (`0x5c4`), callee-saved layout, and all 1,180 halfwords from
-  `MediaType` through the epilogue. Left: a `reload1.c` round-robin step at `hf = &hdr; hfree = &hdr;` (+0xd6),
-  where `c.src = src` reloads `r14` into `r0` (`last_spill_reg = 0`), so the `0x57c` base reload picks `r1` against
-  the original's `r3` (the 34 differing halfwords all lie in `hf`/`hfree` and `TrackCount` before reload resyncs).
-  Avoiding the `r0` reload on `c.src` and stepping `last_spill_reg` once via a reloaded `free` pointer drops the
-  diff to 2/1360 (only `free` itself in `r2` vs `r1`), confirming every instruction from `WMA_ParseAsfHeader` to the
-  end matches 100%; no reload between `meta = calloc` and `hf = &hdr` writes `r2` in the original.
 - mpega_parse_id3v1 (0810cd20, 58/704 off pure C, `src/mme-becker/near/mpega_parse_id3v1.c`, `-O2 -fno-function-cse
   -fno-delayed-branch`): "TAG" at 0x081f6da8, size 0x89, Name/Artist/Album/Year/Comment, the track through itoa and
   the genre through `id3_genres` (above 147 `strdup("")` with len 1 and owned 1), fourcc `TXT0` as `FCC("TXT0")`.

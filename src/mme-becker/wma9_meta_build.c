@@ -95,6 +95,8 @@ int WMAFileContentDesc(struct wmb_hdr *hdr, struct wmb_desc **desc);
 int WMAFileExtendedContentDesc(struct wmb_hdr *hdr, struct wmb_extdesc **desc);
 void WMAFileFreeHdr(struct wmb_hdr *hdr);
 
+struct wmb_meta *wma9_meta_build(struct wmb_src *src) __asm__("FUN_08081ee0");
+
 struct wmb_meta *wma9_meta_build(struct wmb_src *src)
 {
     struct wmb_desc *cd = NULL;
@@ -111,11 +113,11 @@ struct wmb_meta *wma9_meta_build(struct wmb_src *src)
         return NULL;
     c.src = src;
     if ((c.buf = calloc(1, 0x2000)) == NULL)
-        goto out;
+        return meta;
     c.size = 0x2000;
     if ((int)(c.nread = src->vt->read(src->cookie, c.buf, c.size)) <= 0) {
         free(c.buf);
-        goto out;
+        return meta;
     }
     memset(&hdr, 0, sizeof(hdr));
     hdr.cache = &c;
@@ -298,6 +300,5 @@ struct wmb_meta *wma9_meta_build(struct wmb_src *src)
 fail:
     free(c.buf);
     WMAFileFreeHdr(hfree);
-out:
     return meta;
 }
