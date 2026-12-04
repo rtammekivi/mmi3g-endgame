@@ -154,8 +154,8 @@ void fy_mb_cavlc(fy_parser *p)
         }
         if (fy_part_pred(c->sub.cur->type, 0) != 5) {
             int cbp = fy_me(fy_bs(p), c->sub.cur->type == 0, c->sps->chroma == 0);
-            c->cbp_c = cbp / 16;
             c->cbp = cbp % 16;
+            c->cbp_c = cbp / 16;
             if (c->cbp && c->pps->t8x8 && ((c->sub.cur->type != 0) & (no_sub != 0))
                 && (c->sub.cur->type != 64 || c->sps->direct_8x8) && fy_u1(fy_bs(p)))
                 c->sub.cur_flags->flags |= 16;

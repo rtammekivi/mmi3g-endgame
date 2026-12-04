@@ -4709,6 +4709,10 @@ and its choices say what the source was.
   the candidate loop puts every chain's candidates and ticks on its `renamed as` line. The store directory copied
   back runs as `gcc/.xgcc-wrapped` with `QNX_HOST`/`QNX_TARGET` set. Replaying those lines with a changed rename
   order or an extra candidate shows which hidden difference the original had (`park/nv_vp1_dxva2_open.cc`).
+  A chain that skipped the lowest-tick candidate had it as its own register before renaming (or live alongside):
+  replay with that register removed from the chain's candidates, and if every later pick then matches, look for
+  a source order that changes local-alloc there. Storing `cbp % 16` before `cbp / 16` was it for
+  `nv_h264p_mb_cavlc.cc`.
 - A chain never keeps its own register, so the register reload picked matters too: reload gives its spill registers
   (r0-r3 on SH) out round-robin over the whole function (`allocate_reload_reg`, `last_spill_reg`), and one reload
   more or less earlier in source order turns the rotation. An `fprintf` before `return set_reload_reg (i, r)` in
