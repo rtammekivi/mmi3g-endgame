@@ -53,7 +53,8 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   trouble; the work is getting the call-site stores (`mov #N` to the function context) right. They come only before
   calls that may throw, so a call with no store in front is nothrow. g++ 3.3 makes libc functions nothrow by name
   (`cp/cfns.gperf`) only when declared `extern "C"` the way the SDK does (`extern "C" { namespace std { ... } }`
-  plus `using std::x;`); redeclaring memset/strcpy at global scope loses it, and a hand declaration needs `throw()`.
+  plus `using std::x;`); redeclaring memset/strcpy at global scope loses it, and a hand declaration needs `throw()`. `printf` stays
+  throwing even with `throw()`; only the `namespace std` form makes it nothrow (`discplayer_play_impl.cc`).
   `FUN_0804f7ec` (`nv_failed`) is nothrow, `FUN_0804f7d4` is not. `__get_errno_ptr` needs `__attribute__((__const__))`.
   Destructible locals (`nv_sync`, `nv_uni`) bind their ctor/dtor with `.set _ZN..C1E.., FUN_...`; each object's scope
   and every `return` inside it must match the original, and plain returns give the dtor/store/jump-to-Unregister
@@ -1288,6 +1289,19 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   paths before one tail. Left: the original keeps `ref` in r12, `s + 0x23c` in r8 and the current POC in r10, ours
   `ref` in r8, which shifts the frame-path loads; a `sub` pointer local, `*const ref` and the parity written as
   `if`/ternary don't move it.
+- Parked `park/nv_h264_direct_temporal.cc` (`FUN_081e3320`, temporal direct, the sibling of the implicit weights):
+  105 of 416 halfwords, frame, flow, block layout and the global allocation match. The current POC and the parity
+  sit in r10/r11 because the POC results reuse their variables (`cpar = FieldPoc(cur, cpar != 0); cur =
+  FieldPoc(r1...)`), and the long path stores `mv[3] = 0` crossjumped into the scaled path's last store. `&mvc`
+  only beats `r` for r13 with an `__asm__` use in the field arm; the rest is regrename: the field arm's Poc call
+  takes r10 for the function address where the original takes r11, and the arm keeps `idx & 1` in r3 with a copy
+  into r11. Arm order, the parity `if` forms, `*const` parameters and the single `-fno-*` flags don't move it.
+- Parked `park/nv_h264_pred_mv.cc` (`FUN_081e37c0`, motion-vector prediction with the 16x8/8x16 rules): 119 of 368
+  halfwords, prologue, frame and layout match from separate neighbour locals (a `{n, x, y, mv, ref}` struct per
+  neighbour lets cse address `C.ref` and `C.mv` from `&B.ref`) and element-wise `out` copies (the struct copy
+  leaves `out` spilled). The `w == h` call is its own statement in the `else`, kept apart from the shared one by
+  reload's register rotation. Left: renames from the first rule's out-of-line test block on (`movt r7`/`movt r0`
+  against our r4/r5); operand order, `&&` forms, `const` parameters and the `-fno-*` flags don't move it.
 
 ## SPU colour conversion and fills (0x81f1040 on)
 
