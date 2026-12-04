@@ -4550,7 +4550,8 @@ where `add #imm` would fit is past 127: `! 104` is a 0x104-byte frame, `! 88` is
 - Reload registers one round-robin step off from some point on, with every instruction before it equal: reload
   allocated a register in code that jump2 then deleted. An error exit written out in place (`cleanup(...); return
   -1;` instead of `goto fail`) is processed by reload and then crossjumped into the shared tail, so its reloads
-  count but do not show (gracenote_extractdata). The patched-compiler trace of `allocate_reload_reg` per insn finds
+  count but do not show (gracenote_extractdata; `return meta;` with a spilled `meta` in place of `goto out;`,
+  wma9_meta_build). The patched-compiler trace of `allocate_reload_reg` per insn finds
   the step.
 - A spilled `int` stored through `mov.w off,r0; mov.l rV,@(r0,r14)` where ours splits the address (`r3 = r14 +
   0x103c; mov.l r0,@(20,r3)`) is the same reload one round-robin step off: reload always splits the address and
