@@ -782,6 +782,7 @@
 0810b560 src/io-media-nvidia/nv_cdda_play.cc .gcc_except_table=0837c278
 0810b8a0 src/io-media-nvidia/nv_cdda_close.cc .gcc_except_table=0837c27e
 0810baa0 src/io-media-nvidia/nv_cdda_cmd.cc
+0810bb60 src/io-media-nvidia/nv_cdda_set_speed.cc .gcc_except_table=0837c284
 0810c560 src/io-media-nvidia/nv_cdda_track.cc
 0810c700 src/io-media-nvidia/nv_cdda_track_pos.cc .gcc_except_table=0837c28a
 0810cb00 src/io-media-nvidia/nv_cdda_seek_time.cc .gcc_except_table=0837c290
