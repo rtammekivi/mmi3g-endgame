@@ -56,7 +56,7 @@ struct ge_render_tail {
 void ge_free(void *p) __asm__("FUN_0816ff20");
 void ge_render_fini(ge_render *r) __asm__("FUN_0825a860");
 void ge_mutex_unlock(int m) __asm__("FUN_0824bba0");
-void ge_render_area(void *r, int a, struct ge_rect *rect) __asm__("FUN_0825a2e0");
+int ge_render_area(void *r, int a, struct ge_rect *rect) __asm__("FUN_0825a2e0");
 
 struct ge_rect {
     long long a;

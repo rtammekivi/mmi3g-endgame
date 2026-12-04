@@ -31,7 +31,7 @@ void nv_gr_copy_rect(Pb *pb, unsigned src, unsigned short w, unsigned dst_handle
 
 void nv_gr_copy_field(Pb *pb, VidSrc *src, unsigned short w, VidSurf *s, unsigned short x, unsigned short h,
                       unsigned char interlaced) __asm__("FUN_08154c80");
-void nv_gr_copy_field(Pb *pb, VidSrc *src, unsigned short w, VidSurf *s, unsigned short x, unsigned short h,
+void nv_gr_copy_field(Pb *pb, VidSrc *src, unsigned short w, VidSurf *const s, unsigned short x, unsigned short h,
                       unsigned char interlaced)
 {
     if (pb->free <= 1)

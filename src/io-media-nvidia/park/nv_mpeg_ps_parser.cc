@@ -261,7 +261,7 @@ int CNvMpegPsParser:: GetSize(void *a)
             xa0c = 0;
             return 0x8000000a;
         }
-    } else if (size == NV_TIME_MAX)
+    } else if (__builtin_expect(size == NV_TIME_MAX, 1))
         return 0x8000000a;
     return 0;
 }

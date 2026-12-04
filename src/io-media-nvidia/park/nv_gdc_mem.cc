@@ -7,7 +7,7 @@ struct he_mem_req {
     unsigned used;
     void *buf2;
     int handle2;
-    unsigned used2x2;
+    unsigned long used2x2;
     int pad[10];
 };
 

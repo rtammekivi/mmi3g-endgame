@@ -14,7 +14,7 @@ extern char nv_trace_guard __asm__("d_0838079c");
 extern "C" int atexit(void (*fn)(void));
 extern "C" void *_Znaj(unsigned int n);
 void nv_trace_tcf(void) __asm__("FUN_0818c180");
-void nv_trace_print(nv_trace *t, int level, const char *fmt, ...) __asm__("FUN_080a2960");
+int nv_trace_print(nv_trace *t, int level, const char *fmt, ...) __asm__("FUN_080a2960");
 extern const char s_open_fmt[] __asm__("s_082b88b0");
 extern const char s_open_arg[] __asm__("s_082b88b4");
 
@@ -43,6 +43,8 @@ int fo_c_bind(char *p, void *q, void *clk) __asm__("FUN_081930a0");
 
 struct fo_any;
 
+static inline bool NV_FAILED(int r) { return r < 0; }
+
 int fo_dev_78e0(fo_dev *const d, int a, unsigned char b, int c, int *e) __asm__("FUN_081878e0");
 int fo_dev_78e0(fo_dev *const d, int a, unsigned char b, int c, int *e)
 {
@@ -53,9 +55,9 @@ int fo_dev_78e0(fo_dev *const d, int a, unsigned char b, int c, int *e)
     e[0] = 0x20000;
     e[1] = 0x40000;
     hr = fo_open_main(d->pad218 + 0x24, a, b, e + 2);
-    if (__builtin_expect(hr < 0, 0)) {
+    if (NV_FAILED(hr)) {
         hr = fo_open_alt(d->pad218, a);
-        if (__builtin_expect(hr < 0, 0))
+        if (NV_FAILED(hr))
             return hr;
         d->iface = (fo_iface *)d->pad218;
         d->trace.alt = 1;

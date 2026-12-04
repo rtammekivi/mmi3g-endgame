@@ -1,4 +1,4 @@
-/* asmtree-cflags: -gcc=q3.3 -O2 -fomit-frame-pointer -frename-registers */
+/* asmtree-cflags: -gcc=q3.3 -O2 -fomit-frame-pointer -frename-registers -fno-strict-aliasing */
 /* asmtree-syms: _ZSt20__throw_length_errorPKc=0x08045468 memcpy=0x0804524c memmove=0x080450d8 */
 typedef unsigned short uchar16;
 struct ustr {

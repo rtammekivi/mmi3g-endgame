@@ -101,7 +101,7 @@ void gj_intra4x4_modes_mbaff(gj_ctx *c, int *modes, char *prev, unsigned char *r
                 ablk = gj_a_blk[i];
                 int nfr = !c->b.mbs[na].field;
                 if (frame) {
-                    if (top) {
+                    if (__builtin_expect(top, 0)) {
                         if (!nfr)
                             ablk = gj_a_blk_tf[i];
                     } else if (nfr)
@@ -118,7 +118,7 @@ void gj_intra4x4_modes_mbaff(gj_ctx *c, int *modes, char *prev, unsigned char *r
                     na += gj_a_bot[i] != 0;
                 } else
                     na++;
-                if (!(c->b.flags[na].flags & 1) || c->b.mbs[na].slice != c->a.x238) {
+                if (__builtin_expect(!(c->b.flags[na].flags & 1) || c->b.mbs[na].slice != c->a.x238, 0)) {
                     na = -2;
                     ablk = 0;
                 }

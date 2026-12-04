@@ -69,7 +69,7 @@ void gm_mb_motion(gm_ctx *c, int part, int sub, gm_mv *mv, gm_mv *mvo, int *ref,
     int i;
     int t = c->b.mb->type;
 
-    if (t == -1) {
+    if (__builtin_expect(t == -1, 0)) {
         gm_skip_mv(c, mv, ref);
         pred[0] = 1;
         ref[1] = -1;

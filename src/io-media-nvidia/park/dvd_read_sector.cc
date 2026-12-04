@@ -53,7 +53,7 @@ int dvd_read_sector(DvdDrive *d, int lba, void *buf)
     cdb[4] = lba >> 8;
     cdb[5] = lba;
     cdb[7] = 0;
-    if (d->atapi->Command(cdb, 10, buf, 0x800, 1) < 0)
+    if (__builtin_expect(d->atapi->Command(cdb, 10, buf, 0x800, 1) < 0, 1))
         return 0x8000000b;
     return 0;
 }

@@ -67,7 +67,7 @@ void na_nbr_a(na_ctx *c, int x, int y, int part, int *omb, int *oblk, int *osub)
     } else {
         n = s->idx;
         blk = s->mbs[n].tbl[(b >> 2 << 2) + ((a - 4) >> 2) + 4];
-        if (cur->tbl[0] == 4 || cur->type == 64 || cur->type == -2)
+        if (__builtin_expect(cur->tbl[0] == 4 || cur->type == 64 || cur->type == -2, 0))
             sub = c->s.mbs[n].sub[blk][((((a - 4) >> 2) & 1) | ((b & 4) >> 1)) + 4];
     }
     *omb = n;

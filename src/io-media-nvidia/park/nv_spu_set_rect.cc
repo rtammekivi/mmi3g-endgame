@@ -28,7 +28,7 @@ struct FpmSpu {
 void fpm_spu_update(FpmSpu *s) __asm__("FUN_080e1b80");
 
 int fpm_set_rect(FpmSpu *s, unsigned start, unsigned end, int x, int y, int w, int h, unsigned *col) __asm__("FUN_08193b60");
-int fpm_set_rect(FpmSpu *s, unsigned start, unsigned end, int x, int y, int w, int h, unsigned *col)
+int fpm_set_rect(FpmSpu *s, unsigned start, unsigned end, int x, int y, int w, int h, unsigned *const col)
 {
     fpm_lock l(s->mutex);
     s->start = start / 90;

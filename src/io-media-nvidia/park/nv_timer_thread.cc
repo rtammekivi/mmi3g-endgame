@@ -1,4 +1,4 @@
-/* asmtree-cflags: -gcc=q3.3 -O2 -fomit-frame-pointer -frename-registers */
+/* asmtree-cflags: -gcc=q3.3 -O2 -fomit-frame-pointer -frename-registers -fno-loop-optimize */
 /* asmtree-syms: pthread_mutex_lock=0x08045c48 pthread_mutex_trylock=0x08045c90 pthread_mutex_unlock=0x08045a5c pthread_mutex_destroy=0x08045c3c pthread_mutexattr_destroy=0x08045288 _ZdlPv=0x08045420 _Znwj=0x08045c60 pthread_mutex_init=0x08045d14 pthread_cond_init=0x0804581c gettimeofday=0x0804590c pthread_cond_timedwait=0x08045de0 pthread_cond_wait=0x08045c54 pthread_cond_signal=0x08045024 pthread_cond_destroy=0x08045cb4 pthread_cond_broadcast=0x080455dc __udivdi3_i4=0x08045bac */
 extern "C" int pthread_mutex_lock(void *m);
 extern "C" int pthread_mutex_trylock(void *m);

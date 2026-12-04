@@ -1,4 +1,4 @@
-/* asmtree-cflags: -gcc=q3.3 -O2 -fomit-frame-pointer -frename-registers */
+/* asmtree-cflags: -gcc=q3.3 -O2 -fomit-frame-pointer -frename-registers -fno-strict-aliasing */
 /* asmtree-syms: _ZNSs6assignEPKcj=0x08044fe8 _ZNSs4_Rep11_S_terminalE=0x08380540 strlen=0x08045d20 _Znaj=0x08044fdc atexit=0x08045b1c */
 extern "C" unsigned strlen(const char *s);
 extern "C" int atexit(void (*f)(void));
@@ -186,7 +186,7 @@ int nv_vq_reconfigure(NvVq *q, const char *name, int type)
     float rate = *pr;
     float aspect = *pa;
     int r = nv_vq_probe(q, name, 12);
-    if (r < 0)
+    if (NV_FAILED(r))
         return r;
     if (__builtin_expect(i->width == w, 1) && __builtin_expect(i->height == h, 0)) {
         q->info.name.assign(name);

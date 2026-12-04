@@ -3,6 +3,10 @@
 Working notes for the io-media-nvidia whole link (`PLAN.md`): build facts and the functions tried and left in asm.
 The procedure and the general source shapes are in `WHOLE-BINARY.md`.
 
+The drafts in `park/` hold the best variant of a greedy sweep (`*const` per pointer parameter, `__builtin_expect`
+per test, `NV_FAILED` for `< 0` tests, `int` for `void` callees, `long` per `int` field, 16 `-f` flags, repeated
+while the count drops), so a draft's cflags may carry a `-fno-*` that only lowered its count.
+
 ## Code shared with other binaries
 
 - `NvSpy` (efs-system `/usr/sbin`, QNX GCC 3.3.5, unstripped) has the NVIDIA common code byte for byte: about 640
@@ -87,6 +91,9 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   `-linkonce=` drops them all, for thunks and inline copies the firmware has in another place. The LSDAs of dropped
   functions stay in `.gcc_except_table`. A top-level `asm` or `alias` attribute that GCC emits after a dropped section goes with
   it, so `.set` and `.global` lines belong before the first function (`nv_dsp_thread_dtor.cc`).
+- A member `std::vector<T>` whose implicit construction leaves an out-of-line `~allocator<T>` call and whose landing pads
+  call `~vector<T>` where the original inlines them: name `~vector<T>` earlier in the unit with an explicit destructor
+  call in an unused inline (`nv_cdda_ctor.cc`). A local, `delete`, a user destructor or a method don't do it.
 - The MPEG audio parser (`mpa_*.c`, 0x808f580-0x8096000, 2.95 `-O2`) is the MME mpega parser mme-becker also
   links, already in C as `src/mme-becker/mpega_*.c`: port those (`mpa_parse_frames.c` matched as is, with an
   `int`-sized `long long len` kept on the stack and the string literals as `s_` externs).
@@ -307,7 +314,8 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   before `NvVidPriv *p` or as the plain return form, depending on the function.
 - `FUN_080ddc00` (video configure, `src/io-media-nvidia/park/nv_video_configure.cc`): flow decoded, ~400 lines off.
   The original copies 0x8c bytes through `__movstr_i4_even` (0x0804506c) where a q3.3 struct assignment gives
-  `__movstr_i4_odd`; probably a memcpy-like call.
+  `__movstr_i4_odd`; probably a memcpy-like call. The original tests `mode()` with `cmp/pz`, `f11()` with its own
+  `mov #-31; shld` and `set_mode()` with `cmp/pz`; `NV_FAILED` on the middle test still gives `cmp/pz` here.
 - `FUN_080dcca0`/`FUN_080dcee0` (`CMediaVideoBase` C2/C1, `src/io-media-nvidia/park/media_video_base_ctor.cc`; its
   D2/D1/D0 match in `media_video_base_dtor.cc`): LSDA identical, 23 lines each. After the `NvVReq` ctor the
   original holds `0x93c` in r4 and `this + 0x93c` in r5 around `nv_render_signal()`, ours the other way round, and
@@ -386,7 +394,9 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   `T **`; `if (t != A) { if (__builtin_expect(t != B, 0)) return err; v = ...; } else v = ...;` gives an out-of-line
   block plus shared store; merging conditions into one `||` gives a shared `mov #0,r0` exit.
 - `FUN_080e9260` (TS open/probe, `src/io-media-nvidia/park/nv_ts_open.cc`): flow decoded, ~490 lines off; the original
-  puts the first `open()` success path out of line and hoists `-31` into r9. TS seek (`nv_ts_seek.cc`) needs
+  puts the first `open()` success path out of line and hoists `-31` into r9. `NV_FAILED` on every test gives exactly
+  that and the `shld` tests (279 of 400 halfwords); left: a frame 4 bytes smaller (0x24c, the original spills one
+  more slot) and `&n` in r14 where the original has r12. `*const` parameters, a `bool` flag and local order don't help. TS seek (`nv_ts_seek.cc`) needs
   `-fno-strict-aliasing` and `__builtin_expect(pos < s->i.first, 1)`. `FUN_080e97e0` (TS process, `nv_ts_process.cc`): a member with host inlines
   and a `{ Fail(r); goto out; }` per site is 19 raw lines off: the original loads demux after rp/rlen before `parse`.
   `-fno-strict-aliasing` fixes that but breaks the NvPtr release order.
@@ -522,7 +532,8 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   `src/io-media-nvidia/park/`: `FUN_08117580` (Process, `nv_asf_parser_process.cc`): the result lives in r2 and
   returns with `mov r2,r0`, default block placed last; `FUN_081176c0` (Seek, `nv_asf_parser_seek.cc`): registers of
   the hoisted 64-bit pairs, the `< start` path doesn't cross-jump into the shared seek call.
-  `FUN_08118b40` (Data, `nv_asf_parser_data.cc`): end-of-data compare loads `pos` hi first in the original;
+  `FUN_08118b40` (Data, `nv_asf_parser_data.cc`): end-of-data compare loads `pos` hi first in the original (`end ==
+  pos`, a `pos` local, signed or union/`may_alias` fields don't help);
   `FUN_08119640` (ReadStream, `nv_asf_parser_stream.cc`): r12/r13 swap in the time-offset loop and `&o->ecc_data`
   copied before `add #96`. `FUN_08117980` (Object, 2282 lines), `FUN_08118cc0` (Payload), `FUN_0811dc40` not tried.
   The LE field reader `Get(p, v, n)` needs `n` as a parameter (`cmp/hs`) and `__attribute__((always_inline))` on a
@@ -537,7 +548,8 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   `FUN_0811be40` (1076 lines) not tried.
   Reader helpers parked: `FUN_0811fc20` (skip, `nv_asf_parser_skip.cc`): seek result copied to r7 in the original;
   `FUN_0811fce0` (`nv_asf_parser_readvar.cc`): Need argument scheduling, the original sets r6 before r4 (`this->`,
-  `r` declared up front, an assignment in the `if`, the size-first reader don't help); `FUN_0811fe60`, `FUN_081201e0`
+  `r` declared up front, an assignment in the `if`, the size-first reader, an inline
+  `Need0(n)` wrapper, a default argument, `!n` as the flag and `const` parameters don't help); `FUN_0811fe60`, `FUN_081201e0`
   (`nv_asf_parser_wchars.cc`, `nv_asf_parser_wstr.cc`): `mov #2,r0`/`mov r15,r4` order in the inlined u16 read;
   `FUN_08120020` (`nv_asf_parser_qwords.cc`): renamed registers. `NvAStr::p` must be `const char *` so it doesn't alias
   `cur`.
@@ -673,7 +685,9 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   normalized lines off. The original keeps `clock_gettime` in r14 throughout, spills other `this` fields (frame 96
   vs 92), builds `ok && status == 1` branch-free with movt/and, tests `load()` with `shld -31` and leaves a constant
   test on the retry back-edge. `ok = ... == 0`, `if (ok <= 0)`, a do/while retry and a `good` local got it from 374
-  lines; `&` and other status tests don't help. Next idea: a `failed = r < 0` local.
+  lines; `&` and other status tests don't help. A `_Bool NV_FAILED` inline on `load()` in the retry loop gives the
+  `mov #-31,r9` / `shld` test and the 96-byte frame, and `__builtin_expect(..., 1)` on the timeout test brings it to
+  217 halfwords; left: the original keeps `clock_gettime` in r14 for the whole function where ours keeps `usleep`.
 - `FUN_080b8820` (UTF-16 to UTF-8 `std::string`, `src/io-media-nvidia/park/ustr_to_utf8.cc`, C++ with real
   `erase`/`reserve`/`push_back` like `ustr_to_latin1.cc`): 19 lines, the hoisted loop constants of the counting
   loop (`n = 0`, `-1`, `127`, `0x7ff`) and the data load are scheduled in another order, so the iterator takes r2
@@ -1114,7 +1128,10 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   `FUN_08198e60` on the one at +0x218 with `trace.alt = 1` and a trace print, then the sub/a/b/c binds): 832 of 864
   bytes, the flow matches. The original tests the fallback's result with `mov #-31; shld; tst` (a computed
   `hr < 0`), the trace-object init stores `level` first, and the first block's loads schedule differently (one insn
-  more). `__builtin_expect` on the fallback test doesn't give the `shld`.
+  more). `__builtin_expect` on the fallback test doesn't give the `shld`; `NV_FAILED` on both open tests does and
+  brings the size to 864 (253 of 432 halfwords, the trace print returning `int`). Left: the first block's register
+  allocation (the original holds 0x20000/0x40000 in r12/r11) and the trace-init store order; `*const`/`const`
+  parameters, `fo_scope_r`, `long` trace fields and an expect on the guard don't help.
 - `FUN_0818b4c0` (id 37, `iface->get(a, &v)`, `*out = v`): the original keeps the result in a frame slot (88-byte frame),
   ours returns through r1 (84); `park/nv_dev_fwd37.cc`.
 - Parked: `FUN_08188ba0` (`park/nv_dev_fwd13.cc`, id 13, an `NvFaConf` filled from three DVD-audio attribute
@@ -1285,7 +1302,9 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   0x82bad2c, 0x8379450) bind as `.set name, 0x...` symbols, which allocate differently from `(T *)0x...` casts.
 - Parked in `park/`: `nv_h264p_pps.cc`
   (`FUN_081cf4a0`: two loop register pairs), `nv_h264p_ev_picture.cc` (`FUN_081d3fe0`: `bufs` load order),
-  `nv_h264p_getnbr.cc` (0x81d3a60: non-AFF neighbour registers), `nv_h264p_luma_nbr.cc` (0x81d3760, 4x4 luma
+  `nv_h264p_getnbr.cc` (0x81d3a60: non-AFF neighbour registers; `*const p` brings it from 57
+  to 21 halfwords, left is `p->ctx.mbd` (offset 148) loaded r0-indexed with a `mov.w` where ours splits it into
+  `add #124`/`@(24)`: a `ctx` pointer local, an inline accessor, `volatile` and 14 `-f` flags don't give it), `nv_h264p_luma_nbr.cc` (0x81d3760, 4x4 luma
   neighbours: 640 bytes against 672; the original cross-jumps the `*blkb = blk + 10` tails of the x-only and
   corner non-AFF arms, reload gives ours different registers there so they stay apart and sched2 hoists the
   `blkb` loads; `x`/`y` locals with table rereads in the AFF call arguments and a `ctx` pointer per arm, declared
@@ -1660,6 +1679,8 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
 
 ## Entry lists (0x8273260 on)
 
+  The flag is `not r0,r1; mov #-31,r8; shld r8,r1` (`r >= 0` with the `-31` in r8); a `bool ok = NV_SUCCEEDED()`
+  loop or `!NV_FAILED()` doesn't give it, `__builtin_expect` on the `Line()` test brings it from 400 to ~300.
 - `strw_vec_ucopy.cc` and `parser_str_vec_erase.cc` are template copies between the parsers and the next unit; the
   D1/D0 pair between them (vtable 0x82c134c, `CNvTxtParserEvents`) stays in asm; its other D1 at 0x8272bc0 is
   `txt_parser_events_d1.cc`. 0x8273720..0x8275480 is a class with a lock at +16
@@ -1678,6 +1699,7 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   its frame slot below the exception pointer, `*const` on `this`, `NV_SUCCEEDED`/`NV_FAILED` inlines, and the
   assert call takes three arguments. Ruled out: `Connect` parameter types, a port or socket temporary, the
   store order in the found arm, an inline lock destructor over an out-of-line unlock.
+  `throw()` on the lock, `cg_purge`, `cg_create`, `Connect` or `AddRef`/`Release` all make it worse.
 - The class is `INvConnectionCacheFactory::CNvConnectionCache` (vtable 0x82c13ec, `_ZTV` 44 bytes lower: the vbase
   offset is its first word), with `INvConnectionCache` as a virtual primary base (vbase offset at -44, C2 takes the
   VTT). `nv_conn_cache.cc` is its C2/C1 and out-of-line D2/D1/D0 (0x8273f20..0x8274740): the constructor assigns
@@ -1951,7 +1973,9 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   0x8219782 are 2 bytes late. An unrotated top-test loop needs a goto loop; `not; cmp/pz` comes from an inline
   `return r >= 0;`; virtual `Release()` must return `int`.
 - Parked in `park/`: `nv_ats_speed.cc` (0x8216160: block order from the prologue on), `nv_ats_look.cc` (0x82163c0:
-  r10/r12 swap in the last block). The file-stream parser 0x8217700 is left in asm.
+  r10/r12 swap in the last block: in the rename dump the `this+64` base chain takes r12 at tick 0, so the
+  original's had r12 before renaming; a base pointer taken before the call, `x108 = x104`, `long`/`may_alias`
+  fields and a `long` callee don't help). The file-stream parser 0x8217700 is left in asm.
 - `nv_ats_obj_dtor.cc`: the inline D1/D0 and their thunks (0x8216bc0..0x8216e80) of a four-base class whose last
   base has an out-of-line destructor. Its vtable group fixes the base layout: primary slots 36, the second base 33
   (pad with dummy virtuals, inline in the class so its vtable and destructors are still emitted). Its C2/C1

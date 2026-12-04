@@ -1,4 +1,4 @@
-/* asmtree-cflags: -gcc=q3.3 -O2 -fomit-frame-pointer -frename-registers */
+/* asmtree-cflags: -gcc=q3.3 -O2 -fomit-frame-pointer -frename-registers -fno-strict-aliasing */
 /* asmtree-syms: lseek64=0x08045d2c */
 extern "C" long long lseek64(int fd, long long off, int whence);
 
@@ -23,7 +23,7 @@ int nv_file_buf_reset(NvFileBuf *b) __asm__("FUN_081716c0");
 int nv_file_seek(NvFile *f, long long off, int whence) __asm__("FUN_081711a0");
 int nv_file_seek(NvFile *f, long long off, int whence)
 {
-    if (f->fd == -1)
+    if (__builtin_expect(f->fd == -1, 1))
         return 0x8000000a;
     long long old = f->pos;
     switch (whence) {

@@ -1,4 +1,5 @@
 /* asmtree-cflags: -gcc=q3.3 -O2 -fomit-frame-pointer -frename-registers -finline-functions -fno-strict-aliasing */
+static inline bool NV_FAILED(int r) { return r < 0; }
 /* asmtree-syms: fread=0x08045894 fwrite=0x08045c0c ferror=0x080456c0 */
 struct FILE;
 extern "C" unsigned fread(void *p, unsigned sz, unsigned n, FILE *fp);
@@ -35,7 +36,7 @@ int nv_sf_read(NvStdFile *f, long long n, char *buf, long long *got) __asm__("FU
 int nv_sf_read(NvStdFile *f, long long n, char *buf, long long *got)
 {
     int r = nv_sf_set_mode(f, 1);
-    if (r < 0)
+    if (NV_FAILED(r))
         return r;
     *got = 0;
     const long long max = 0x1000;
@@ -55,7 +56,7 @@ int nv_sf_write(NvStdFile *f, long long n, const char *buf, long long *written) 
 int nv_sf_write(NvStdFile *f, long long n, const char *buf, long long *written)
 {
     int r = nv_sf_set_mode(f, 0);
-    if (r < 0)
+    if (NV_FAILED(r))
         return r;
     unsigned len = fwrite(buf, 1, n, f->fp);
     *written = len;

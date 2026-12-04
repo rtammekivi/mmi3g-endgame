@@ -51,7 +51,7 @@ void nvma_recs_init(struct nvma_hdev *d)
         const struct nvma_rec_tmpl *t = &nvma_rec_tmpls[(unsigned char)i];
         unsigned int id = ((t->a & 15) << 4) | ((t->b & 1) << 3) | (i & 7);
         r->id = id;
-        if ((id >> 4) > 3)
+        if (__builtin_expect((id >> 4) > 3, 1))
             continue;
         r->type = nvma_rec_types[id >> 4];
         r->on = 1;
@@ -71,7 +71,7 @@ void nvma_recs_init(struct nvma_hdev *d)
                 continue;
         } else {
             char ok = 0;
-            if (t->data) {
+            if (__builtin_expect(t->data, 1)) {
                 memcpy(r->data, t->data, 0x80);
                 ok = 1;
             }
