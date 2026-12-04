@@ -1233,7 +1233,11 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   recomputes `c+64` in every loop, `-fno-gcse` makes it worse and `-fno-rerun-loop-opt` stops the inner loops
   being reversed), `nv_h264p_mb_pred_cabac.cc` (`FUN_081d20a0`, its CABAC twin, 286 of 496: `p`/`t` swap r14 and
   the stack slot, the original sets up `c` and `i` before the first `part_pred` call). Large context derivations,
-  the slice header `FUN_081cfbe0` and 0x81d1340/0x81d1700 are left in asm. `nv_h264p_residual.cc` (`FUN_081d2b00`,
+  the slice header `FUN_081cfbe0` are left in asm. `nv_h264p_mb_cavlc.cc` (`FUN_081d1700`, CAVLC macroblock_layer,
+  29 of 576): the CABAC twin `nv_h264p_mb_cabac.cc` in the same shape matches; this one differs only in renames
+  from the `cbp / 16` block on (`-4` in r4 against r7, so `52` for the qp modulo lands in r12 and sched2 lifts it
+  above the `se` call). Ruled out: all void/int mixes of the seven void callees, the `-fno-*` list, swapping the
+  sub_mb/mb_pred or intra16/cbp arms, `int`/`short` for the first `ue`. `nv_h264p_residual.cc` (`FUN_081d2b00`,
   CAVLC residual, 348 of 480): the 4x4/8x8 arms, `cdc` ternary and OR loop are laid out like the original, but the
   outer `i8` loop hoists `c+64` and `c+0x4ebc` out of the inner loops' preheaders (the original recomputes them
   there and in the 4x4 body after each call), so the frame is 52 bytes against 44; no `-fno-*` flag is closer.
