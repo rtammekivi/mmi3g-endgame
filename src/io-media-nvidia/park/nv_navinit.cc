@@ -1,4 +1,4 @@
-/* asmtree-cflags: -gcc=q3.3 -O2 -fomit-frame-pointer -frename-registers */
+/* asmtree-cflags: -gcc=q3.3 -O2 -fomit-frame-pointer -frename-registers -fno-regmove */
 struct gm_dvd2 {
     virtual void v0();
     virtual void v1();

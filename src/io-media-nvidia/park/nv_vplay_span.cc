@@ -98,7 +98,7 @@ int gl_dev_span(gl_Dev *d, int a, int b, unsigned int c, unsigned int e, unsigne
     }
     if (b)
         return 0;
-    if (d->title) {
+    if (__builtin_expect(d->title, 0)) {
         *start = qa + c;
         *start += gl_len_b(gl_media_b(d->get()->media()));
     } else {

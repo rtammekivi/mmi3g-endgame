@@ -62,7 +62,7 @@ int gr_render_rle(gr_render *r)
         }
         n += k;
         bits <<= k;
-        if (x + run > w)
+        if (__builtin_expect(x + run > w, 0))
             run = w - x;
         while ((x & 3) && run) {
             switch (x & 3) {

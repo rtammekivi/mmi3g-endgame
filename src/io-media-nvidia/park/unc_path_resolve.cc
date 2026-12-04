@@ -39,7 +39,7 @@ int unr_get_path(const nv_uni *p, std::string &s) __asm__("FUN_080b8820");
 int nv_socket_inet_addr(unsigned *out, const char *str) __asm__("FUN_0816e8c0");
 
 int unc_path_resolve(const nv_uni *in, nv_uni *out, unsigned *addr) __asm__("FUN_08270ec0");
-int unc_path_resolve(const nv_uni *in, nv_uni *out, unsigned *addr)
+int unc_path_resolve(const nv_uni *in, nv_uni *const out, unsigned *addr)
 {
     unsigned ip = 0;
     std::string s;

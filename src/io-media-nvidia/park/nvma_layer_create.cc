@@ -92,7 +92,7 @@ nvma_layer *nvma_layer_create(nvma_disp *d, unsigned int head, unsigned int fmt,
             free(l);
             return 0;
         }
-        if ((fmt & ~hd->fmts) || !nvma_single_bit(fmt, &cfg.fmt)) {
+        if (__builtin_expect((fmt & ~hd->fmts) || !nvma_single_bit(fmt, &cfg.fmt), 0)) {
             nvma_error = 0x193;
             free(l);
             return 0;

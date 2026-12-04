@@ -39,7 +39,7 @@ struct nvma_ops {
 };
 extern nvma_ops nvma_ops_obj __asm__("d_082c53f8");
 
-void nvma_ring_reserve(nvma_ring *r, unsigned int n) __asm__("FUN_0815e880");
+int nvma_ring_reserve(nvma_ring *r, unsigned int n) __asm__("FUN_0815e880");
 void nvma_ring_kick(nvma_ring *r) __asm__("FUN_0815e980");
 
 void nvma_ring_term(nvma_ring *r) __asm__("FUN_081608c0");
@@ -59,7 +59,7 @@ again:
     nvma_ring_kick(r);
     while (r->dev->hw.get != r->dev->hw.put)
         nvma_ring_ops_obj.wait(r->handle);
-    while (r->dev->busy)
+    while (__builtin_expect(r->dev->busy, 0))
         nvma_ring_ops_obj.wait(r->handle);
     r->fence = r->fence_cur;
 }

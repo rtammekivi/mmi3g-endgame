@@ -57,7 +57,7 @@ struct gt_rm_gpio {
 int gt_rm_control(int client, int handle, int op, void *msg) __asm__("FUN_0815b940");
 
 int gt_rm_set_gpio(gt_rm_dev *d, unsigned int gpio, int state) __asm__("FUN_082288a0");
-int gt_rm_set_gpio(gt_rm_dev *d, unsigned int gpio, int state)
+int gt_rm_set_gpio(gt_rm_dev *const d, unsigned int gpio, int state)
 {
     if (__builtin_expect(gpio > 9, 0)) {
         gt_trace_print(gt_trace_get(), 1, gt_s_gpio_invalid, 9);

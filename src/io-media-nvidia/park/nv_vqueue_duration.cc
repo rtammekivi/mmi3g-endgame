@@ -43,7 +43,7 @@ struct NvVqDur {
 };
 
 int nv_vq_duration(NvVq *q, NvVqDur *out) __asm__("FUN_080e6740");
-int nv_vq_duration(NvVq *q, NvVqDur *out)
+int nv_vq_duration(NvVq *const q, NvVqDur *out)
 {
     if (q->type != 12) {
         out->t = 0;
