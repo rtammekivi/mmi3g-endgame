@@ -1274,6 +1274,11 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   and keeps `dst` in r8). The top-right test 0x81e1e20 (`nv_h264_ctx_nbr_cr.cc`) needed the availability test written
   out per branch with its own locals, so cross-jumping merges only the `sts macl` tail. SjLj 0x81de180/0x81ded80 and
   seven untried functions are left in asm.
+- Parked `park/nv_h264_mb_motion.cc` (`FUN_081e24e0`, per-partition motion: skip, direct or the two lists with
+  `pred_mv` plus mvd, then the MBAFF fix-up and the store into the macroblock): block order and calls match, 32 bytes
+  short. The original keeps `c` in r13 and `part` in r14, loads the `part_pred` address at each call and computes
+  `c + 0x23c` twice (r11 hoisted out of the list loop, r8 in the second `part_pred` call's blocks); ours hoists the
+  function address, which leaves `part` spilled. `b` per iteration or outside the loop doesn't change it.
 
 ## H.264 decode_c (0x81e2fe0 on)
 
