@@ -71,6 +71,9 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   Destructible locals (`nv_sync`, `nv_uni`) bind their ctor/dtor with `.set _ZN..C1E.., FUN_...`; each object's scope
   and every `return` inside it must match the original, and plain returns give the dtor/store/jump-to-Unregister
   epilogue. The landing pad disassembles as a `.long` block in the asm.
+  A constructor of classes with only pure or inline virtuals emits their vtables, which clashes with the `.set`
+  aliases; `#pragma interface` at the top of the file keeps them (and the inline dtors) out (`nv_i2c_ctor.cc`).
+  Message structs zeroed as `long long` pairs in the original are `memset` (`__builtin_memset`), not `long long` stores.
   Alias vtables and ctors/dtors to asm names with `__asm__("_ZTV6nv_obj = d_082a5ec8")`, and declare a non-inline
   virtual first so the vtable isn't emitted. Code that only matches as real member functions exports its `FUN_` name
   with `extern "C" void f() __attribute__((alias("_ZN13nv_rect_stateC1Ev")))` (`nv_rect_state_init.cc`, where q3.3
@@ -1213,6 +1216,14 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   `*const` parameters, a free function, `insert(end(), it)`, case order and the usual `-fno-*` flags don't help),
   `nv_cdda_demux_seek.cc` (SetPosition 0x81a3ae0: the original keeps `this` in r14 and spills the seek flag; ours
   does the reverse).
+- Parked `park/nv_fsr_open.cc` (CFsReader open 0x81a2f20, SjLj, LSDA 0x837d434): size, blocks, layout, frame and the
+  string/landing-pad code match; ~270 halfwords of register choices left, starting in the read_tracks block, where
+  the original keeps its `NV_FAILED` test as `shld #-31; tst` (ours combines it to `cmp/pz`). Found on the way: the
+  erase call has no call-site store only when `vector::erase` is compiled earlier in the unit (a dummy user in a
+  dropped linkonce section; a `throw()` on the specialization is ignored), the vector `[]` check folds to
+  `shlr2; shlr2; tst` only with a literal 0 in the check, `n * 90000` needs `n` as its own `long long` to give the
+  unwidened multiply, and the open_file test wants `NV_FAILED` while the empty test wants `r = 0x80000018; if (...)
+  return r;`. `__builtin_expect`, `(unsigned)r >> 31`, other `NV_FAILED` shapes and loop/iterator forms don't move it.
 
 ## DVB descriptor parser handlers (0x81b20a0 on)
 
@@ -1848,8 +1859,8 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
 - Parked in `park/`: `nv_rm_reg_read.cc` (0x8227b20: scratch registers; the zero for `r.value` is a reload register renamed to r2,
   the original's r1 means it came out of reload elsewhere; callee return types, store order, an initializer list, temporaries and test forms don't help), `nv_minirm_gpio_set.cc` (0x82288a0:
   trace-guard load before the stack struct stores). `CNvI2C` and `CNvGPIO` (`INvX : INvRefCount` plus
-  `INvRefCountImpl`) have their D2/D1/D0 in `nv_i2c_dtor.cc` and `nv_gpio_dtor.cc`; the virtual-base ctors are left in
-  asm.
+  `INvRefCountImpl`) have their D2/D1/D0 in `nv_i2c_dtor.cc` and `nv_gpio_dtor.cc`, their C2/C1 in `nv_i2c_ctor.cc`
+  and `nv_gpio_ctor.cc`.
 
 ## libisomediafile atoms (0x821a100 on) and file path helpers (0x822a000 on)
 
@@ -1948,6 +1959,16 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   the class holding it at 0x104 and an inlined two-base member at 0x8c: ours keeps the member's `this` in a register
   where the original stores it to its slot and reloads it, and the landing pads don't share their tail). Its C2/C1
   (`nv_timer_outer_ctor.cc`) show that the common base holds a `const int` at +4 set by a mem-initializer.
+- The DVD navigator `CMain` (RTTI names: `IMain`, `CNvThread`, `CNvParseFile::ICallback` bases; members `CControl`
+  0x110, `CData` 0x1f4, `CPres` 0x16140, `CState` 0x16538, `CUop` 0x167a0) has its C2/C1 at 0x81f81a0/0x81f8940
+  (`nv_navmain_ctor.cc`) and D2/D1/D0 at 0x81f90e0/0x81f9a40/0x81fa3a0. `CUop`'s virtual base gives `CMain` alias
+  set 0, which keeps `this->` stores ordered against spill-slot loads; the first parameter is `void *const` so its
+  slot loads are unchanging and move above them. Parked `park/nv_navmain_dtor.cc` (the three dtors): vptr offsets,
+  frame, all 31 call sites and the dispatch match; 0x920 bytes per dtor against 0x960. Left: reload choices, the
+  same as in `nv_timer_outer_dtor.cc`. Ours gives a vptr constant the hard reg that just held a spilled member
+  `this`, so it stores the pointer and reloads it where the original reuses it, and an `x = 0x104; x += this` slot
+  store the original keeps is deleted. Ruled out: explicit inline dtors, the body's `if` forms, a file-handle helper
+  struct, single `-fno-*` flags (`-fno-crossjumping` gets closest, 0x93c).
 
 ## H.264 deblocking and SPU render (0x81e8520 on)
 
