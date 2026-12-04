@@ -261,20 +261,27 @@
 0808da20 src/io-media-nvidia/tmpfile_write.c
 0808dcc0 src/io-media-nvidia/chan_notify.c
 0808dea0 src/io-media-nvidia/streamreader_filter.c
+0808e460 src/io-media-nvidia/stream_reader_next_buffer.c
 0808eea0 src/io-media-nvidia/stream_reader.c
 0808f100 src/io-media-nvidia/stream_reader_ctl.c
 0808f560 src/io-media-nvidia/filter_hook.c
 0808f580 src/io-media-nvidia/be32_read.c
+0808f5c0 src/io-media-nvidia/mpa_utf16_to_utf8.c
+0808f6a0 src/io-media-nvidia/mpa_frame_bitrate.c
+0808f780 src/io-media-nvidia/mpa_frame_bytes.c
 0808f8c0 src/io-media-nvidia/mpa_parser.c
 0808fd80 src/io-media-nvidia/mpa_probe.c
 08090040 src/io-media-nvidia/mpa_vbr_scan.c
 080904a0 src/io-media-nvidia/mpa_sync.c
+08090600 src/io-media-nvidia/mpa_find_header.c
 08090860 src/io-media-nvidia/mpa_meta_free.c
 08090960 src/io-media-nvidia/mpa_genre.c
 08090d60 src/io-media-nvidia/mpa_parse_id3v2.c
 080918a0 src/io-media-nvidia/mpa_parse_id3v22.c
 08092620 src/io-media-nvidia/mpa_parse_frames.c
+08092d00 src/io-media-nvidia/mpa_scan_tags.c
 08093240 src/io-media-nvidia/mpa_scan.c
+08093660 src/io-media-nvidia/mpa_parser_start.c
 08094120 src/io-media-nvidia/chan_neg_ops.c
 08094440 src/io-media-nvidia/mpa_parser_process.c
 08094ac0 src/io-media-nvidia/aout_time.c
@@ -1533,7 +1540,9 @@
 081ddfc0 src/io-media-nvidia/nv_h264_dpb_reset.cc
 081de000 src/io-media-nvidia/nv_h264_dpb_flush.cc
 081de120 src/io-media-nvidia/nv_h264_bsp_set.cc
+081de180 src/io-media-nvidia/nv_h264_dpb_init_pic.cc .gcc_except_table=0837de28
 081de8e0 src/io-media-nvidia/nv_h264_dpb_get.cc
+081ded80 src/io-media-nvidia/nv_h264_dpb_fill_gap.cc .gcc_except_table=0837de2e
 081df360 src/io-media-nvidia/nv_h264_dpb_sliding.cc
 081df4e0 src/io-media-nvidia/nv_h264_dpb_mmco.cc
 081df9e0 src/io-media-nvidia/nv_h264_dpb_bump.cc
