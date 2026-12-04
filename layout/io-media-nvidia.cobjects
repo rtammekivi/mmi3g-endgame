@@ -266,6 +266,7 @@
 0808f580 src/io-media-nvidia/be32_read.c
 0808f8c0 src/io-media-nvidia/mpa_parser.c
 0808fd80 src/io-media-nvidia/mpa_probe.c
+08090040 src/io-media-nvidia/mpa_vbr_scan.c
 080904a0 src/io-media-nvidia/mpa_sync.c
 08090860 src/io-media-nvidia/mpa_meta_free.c
 08090960 src/io-media-nvidia/mpa_genre.c
