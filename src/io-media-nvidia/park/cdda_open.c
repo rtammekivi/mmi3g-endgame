@@ -1,4 +1,4 @@
-/* asmtree-cflags: -gcc=2.95 -O2 */
+/* asmtree-cflags: -gcc=2.95 -O2 -fno-rerun-cse-after-loop */
 /* asmtree-syms: strncmp=0x0804572c strnicmp=0x08045b70 strlen=0x08045d20 strcpy=0x08044fb8 strchr=0x08045d50 strcmp=0x08045a50 strrchr=0x080454f8 strtol=0x080454bc strcat=0x080455a0 open=0x08045d38 fcntl=0x08045db0 pthread_mutex_init=0x08045d14 malloc=0x08045300 AoLog=0x080453f0 strdup=0x080458d0 getpid=0x08045210 ConnectServerInfo=0x08045aa4 calloc=0x08045510 free=0x08045e64 close=0x08045e10 pthread_mutex_destroy=0x08045c3c pthread_mutex_lock=0x08045c48 pthread_mutex_unlock=0x08045a5c */
 struct cd_track {
     unsigned start;

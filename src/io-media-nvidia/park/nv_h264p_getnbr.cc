@@ -27,7 +27,7 @@ void fy_aff_nbr(fy_parser *p, int xn, int yn, int maxw, int *mb, int *x, int *y)
 
 void fy_nonaff_nbr(fy_parser *p, int xn, int yn, int maxw, int *mb, int *x, int *y) __asm__("FUN_081d3a60");
 
-void fy_nonaff_nbr(fy_parser *p, int xn, int yn, int maxw, int *mb, int *x, int *y)
+void fy_nonaff_nbr(fy_parser *const p, int xn, int yn, int maxw, int *mb, int *x, int *y)
 {
     int m = maxw - 1;
     int addr = -1;

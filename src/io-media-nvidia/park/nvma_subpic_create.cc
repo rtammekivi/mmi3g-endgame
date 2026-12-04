@@ -51,7 +51,7 @@ struct nvma_subpic {
 };
 
 void nvma_dev_unref(void *d) __asm__("FUN_0814bd40");
-void nvma_object_init(void *o) __asm__("FUN_08151fc0");
+int nvma_object_init(void *o) __asm__("FUN_08151fc0");
 void nvma_object_term(void *o) __asm__("FUN_08151fe0");
 void nvma_dev_blit(nvma_dev *d, unsigned char a, unsigned char b, char *c, int d2, unsigned short e, unsigned short f, unsigned short g, unsigned short h, int i) __asm__("FUN_0814bba0");
 void nvma_dev_copy(nvma_dev *d, unsigned char id, char *dst, int dpitch, unsigned short w, unsigned short h, const void *src, int spitch, int flag) __asm__("FUN_0814aac0");

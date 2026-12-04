@@ -1,4 +1,4 @@
-/* asmtree-cflags: -gcc=q3.3 -O2 -fomit-frame-pointer -frename-registers */
+/* asmtree-cflags: -gcc=q3.3 -O2 -fomit-frame-pointer -frename-registers -fno-if-conversion */
 /* asmtree-syms: fprintf=0x0804557c _Stderr=0x08380678 open=0x08045d38 devctl=0x08045690 fwrite=0x08045c0c __get_errno_ptr=0x08045684 strerror=0x080450b4 delay=0x08045a8c */
 extern "C" int fprintf(void *f, const char *fmt, ...);
 extern "C" int open(const char *path, int flags, ...);

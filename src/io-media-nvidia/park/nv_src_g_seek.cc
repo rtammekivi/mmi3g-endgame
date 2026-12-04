@@ -68,12 +68,12 @@ int nv_src_g_seek_time(NvG *s, long long t, long long *out)
             return r;
         pos = idx * s->x350 + s->x35c;
     } else {
-        if (!s->x350 || !s->x330 || !s->x328)
+        if (__builtin_expect(!s->x350 || !s->x330 || !s->x328, 0))
             return 0x8000000a;
         pos = t2 * s->x328 / s->x330 * s->x350 + s->x35c;
     }
     int r = nv_g_seek(s->demux, pos);
-    if (NV_FAILED(r))
+    if (__builtin_expect(NV_FAILED(r), 0))
         return r;
     NvBuf *b;
     if (s->x340) {

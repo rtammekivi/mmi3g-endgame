@@ -108,7 +108,7 @@ next:
             err = mp4_list_add(desc, self->ext);
             break;
         }
-    if (err)
+    if (__builtin_expect(err, 1))
         goto bail;
     self->bytes_read += desc->size;
     goto next;

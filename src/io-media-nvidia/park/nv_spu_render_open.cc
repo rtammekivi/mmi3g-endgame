@@ -1,4 +1,4 @@
-/* asmtree-cflags: -gcc=q3.3 -O2 -fomit-frame-pointer -frename-registers */
+/* asmtree-cflags: -gcc=q3.3 -O2 -fomit-frame-pointer -frename-registers -fno-gcse */
 /* asmtree-syms: memset=0x08045954 */
 extern "C" void *memset(void *d, int c, unsigned n);
 
@@ -31,7 +31,7 @@ struct ge_ent {
 };
 
 struct ge_render {
-    int a;
+    long a;
     int b;
     unsigned char *data;
     char pad12[32 - 12];

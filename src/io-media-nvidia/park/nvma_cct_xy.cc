@@ -1,4 +1,4 @@
-/* asmtree-cflags: -gcc=q3.3 -O2 -fomit-frame-pointer -frename-registers */
+/* asmtree-cflags: -gcc=q3.3 -O2 -fomit-frame-pointer -frename-registers -fno-expensive-optimizations */
 /* asmtree-syms: __fpscr_values=0x0837a6b4 */
 void nvma_cct_to_xy(float *px, float *py, float t) __asm__("FUN_08152cc0");
 void nvma_cct_to_xy(float *px, float *py, float t)

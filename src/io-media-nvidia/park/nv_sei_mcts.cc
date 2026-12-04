@@ -1,4 +1,4 @@
-/* asmtree-cflags: -gcc=q3.3 -O2 -fomit-frame-pointer -frename-registers */
+/* asmtree-cflags: -gcc=q3.3 -O2 -fomit-frame-pointer -frename-registers -fno-if-conversion */
 struct hf_bits;
 unsigned int hf_bs_read8(hf_bits *b) __asm__("FUN_081daf60");
 unsigned int hf_bs_un(hf_bits *b, unsigned char n) __asm__("FUN_081dafa0");

@@ -1,4 +1,4 @@
-/* asmtree-cflags: -gcc=q3.3 -O2 -fomit-frame-pointer */
+/* asmtree-cflags: -gcc=q3.3 -O2 -fomit-frame-pointer -fno-strict-aliasing */
 /* asmtree-syms: __fpscr_values=0x0837a6b4 __udivsi3_i4=0x0804548c */
 static inline bool NV_FAILED(int r) { return r < 0; }
 
@@ -49,7 +49,7 @@ int nv_mpa_find_end(NvMpaSrc *s)
     unsigned long long q;
     int shift = 0;
     int found;
-    if (s->dur < s->hdr.x1c)
+    if (__builtin_expect(s->dur < s->hdr.x1c, 0))
         return 0x80000018;
     unsigned long long p = s->dur - s->hdr.x1c;
     if (p > s->start)

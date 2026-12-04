@@ -141,11 +141,11 @@ int go_ats::Error(unsigned int r)
             return n;
         }
     }
-    if (x84 != 0) {
+    if (__builtin_expect(x84 != 0, 1)) {
         x116++;
         switch (r) {
         case 0x80000040:
-            if (x116 == 0)
+            if (__builtin_expect(x116 == 0, 1))
                 x116 = 1;
             break;
         case 0x80000041:

@@ -25,7 +25,7 @@ struct gc_frame_ev {
     };
     long long x12;
     long long x20;
-    int x28;
+    long x28;
     unsigned long long prev;
     unsigned long long ts;
     gc_frame_ev(int i) : idx(i), pts(0), x12(0), x20(0), x28(0) {}
@@ -47,7 +47,7 @@ struct gc_sink {
     virtual void f12();
     virtual void f13();
     virtual void f14();
-    virtual void Output(gc_frame_ev *ev);
+    virtual int Output(gc_frame_ev *ev);
 };
 
 struct gc_dpb {

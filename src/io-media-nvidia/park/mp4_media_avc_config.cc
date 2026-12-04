@@ -194,7 +194,7 @@ int mp4_media_avc_config(Mp4Media *m, u32 index, char ***h, u32 *type)
             goto bail;
         }
         err = mp4_set_handle_size(*h, *avcc->sps_len + *avcc->pps_len + 8);
-        if (err)
+        if (__builtin_expect(err, 1))
             goto bail;
         buf = (u8 *)**h;
         n = *avcc->sps_len;

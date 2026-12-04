@@ -139,7 +139,7 @@ void *nv_mmap(int fd, unsigned int region, unsigned long long off, unsigned int 
         if (sfd >= 0) {
             int prot = 0x300;
             unsigned int t = (flags >> 12) & 15;
-            if (t == 0 || t == 2)
+            if (__builtin_expect(t == 0 || t == 2, 0))
                 prot |= 0x800;
             r = mmap(0, len, prot, 1, sfd, 0);
             close(sfd);

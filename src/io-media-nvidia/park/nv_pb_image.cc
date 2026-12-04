@@ -18,7 +18,7 @@ struct nv_fifo {
     unsigned int *buf;
 };
 
-void nv_fifo_wait(nv_fifo *f, int n) __asm__("FUN_081518e0");
+int nv_fifo_wait(nv_fifo *f, int n) __asm__("FUN_081518e0");
 
 void nv_image_setup(nv_fifo *f, int i, unsigned offset, unsigned pitch, unsigned w, unsigned short h, unsigned fmt,
                     unsigned point) __asm__("FUN_08153320");

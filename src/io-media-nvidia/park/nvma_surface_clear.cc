@@ -1,4 +1,4 @@
-/* asmtree-cflags: -gcc=q3.3 -O2 -fomit-frame-pointer -frename-registers */
+/* asmtree-cflags: -gcc=q3.3 -O2 -fomit-frame-pointer -frename-registers -fno-if-conversion */
 /* asmtree-syms: memcpy=0x0804524c */
 extern "C" void *memcpy(void *d, const void *s, unsigned int n);
 
@@ -59,7 +59,7 @@ int nvma_surface_clear(nvma_surface *s, const nvma_rect *rect, int a, int b, int
             sync = 1;
         else if (s->sync)
             sync = 1;
-        if (s->no_sync)
+        if (__builtin_expect(s->no_sync, 1))
             sync = 0;
         if (sync)
             fence = dev->fence(hw, s->h);

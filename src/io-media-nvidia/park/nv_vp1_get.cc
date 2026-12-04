@@ -78,7 +78,7 @@ int CNvH264PredVP1::get(int f, int n, int idx, unsigned char **pp, int *pn)
         r->avail = 0;
     }
     int rc = 0;
-    if (!r->avail) {
+    if (__builtin_expect(!r->avail, 1)) {
         hist[2] = 0;
         hist[1] = 0;
         hist[0] = 0;

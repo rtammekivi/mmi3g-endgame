@@ -195,7 +195,7 @@ int dsp_codec_read(DspWatch *w, DspCodec *c, char *dst, unsigned int *plen)
         unsigned int avail = wr - rd;
         if (wr < rd)
             avail = size - rd + wr;
-        if (avail > 64)
+        if (__builtin_expect(avail > 64, 1))
             avail -= 64;
         else
             avail = 0;

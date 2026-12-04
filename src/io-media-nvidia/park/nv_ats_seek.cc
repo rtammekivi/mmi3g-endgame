@@ -67,7 +67,7 @@ struct go_dvd {
 void *go_title_info(void *info) __asm__("FUN_08202de0");
 int go_disc_pos(void *disc) __asm__("FUN_08205e00");
 int go_disc_type(void *disc) __asm__("FUN_08205d20");
-void go_stream_set(void *s, int pos, void *title) __asm__("FUN_08208880");
+int go_stream_set(void *s, int pos, void *title) __asm__("FUN_08208880");
 int go_stream_play(void *s, unsigned int first, unsigned int last, int flag) __asm__("FUN_08207b00");
 int go_stream_play_b(void *s, unsigned int first, unsigned int last, int flag) __asm__("FUN_08208160");
 
@@ -133,7 +133,7 @@ int go_ats::Seek(int lbn)
     void *s = dvd()->stream();
     int r = go_stream_play(s, lbn, lbn, x88 == 0 ? Flag() : 0);
     if (r != 0) {
-        if (x92 != 0)
+        if (__builtin_expect(x92 != 0, 0))
             return 0x8000000a;
         return Started(r);
     }
