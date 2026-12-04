@@ -1569,10 +1569,9 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   (`nv_vts_tmapt_ctor.cc`, `nv_vts_tmapt_map.cc`, `nv_vts_ptt_srpt_ctor.cc`, `nv_vts_pgcit_ctor.cc`,
   `nv_ptl_mait_ctor.cc`, `nv_ptl_mait_level.cc`), each exporting its `FUN_` names by `.set`; the park drafts are
   only needed for the loaders now.
-- Parked in `park/`: `nv_vts_tmapt.cc` (`CVts_Tmapt`, 0x8268020): the original computes `(n + 1) * 4` for the seek in
-  r0 (the register `n` was loaded into for the compare) and copies it to r5; ours computes into r5, and the rename
-  ticks shift from there. A plain `n` writes the sum back to its frame slot; `const`, `unsigned`, a temporary,
-  nesting the tests and `(void)&n` don't help.
+- `nv_vts_tmapt_load.cc` (`CVts_Tmapt::load`, 0x8268080): a plain `unsigned n` with `void seek(long long)` computes
+  the seek offset in the register the compare loaded `n` into; `unit` is an `unsigned : 8` bitfield, whose store
+  (unlike an `unsigned char` one, alias set 0) lets the stream's reload move above it.
 - `nv_vts_pgcit_find.cc` (`CVts_Pgcit::find`, 0x8268700): the stream's slot 15 is `seek(long long)` (the 0 in r6
   is the high word, loaded ahead of `this`), and the angle-block test is `__builtin_expect(..., 0)`.
 - Parked `park/nv_vts_ptt_srpt.cc` (`CVts_Ptt_Srpt` loader, 0x8268320, first draft): the logic is complete
@@ -1591,18 +1590,18 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   back to the block's first cell runs on a copy of the test's cell address (`mov r2,r1`) and of `c` (`mov r8,r5`
   ahead of the multiply); ours walks the test's own registers. Tried `k`/`last` declaration orders, a pointer walk,
   `for`/`while`, inline helpers and an `else` arm.
-- Parked `park/nv_pgc_load.cc` (`FUN_0826b720`, `CPgc` load: header, then each table seeked to or zeroed): the
-  original tests each offset in r2 and copies it to r5 for `seek`, loading the stream once (`mov r9,r4`); ours tests
-  in r5 and reloads the stream. Locals of each width, `seek` parameter types, an inline `seek_to` and `*const p`
-  don't help.
+- `nv_pgc_load.cc` (`FUN_0826b720`, `CPgc` load: header, then each table seeked to or zeroed): `void seek(long long)`,
+  and each count argument computed into a local before the table's `load` call, so `this` is loaded for the count
+  first and reused for the table address.
 - `nv_pgci_ut.cc` covers `CPgci_Ut` from its C2 to `find_entry`; `pgc_offset` (0x826a380) and the implicit D1/D0
   stay in asm. `nv_pgci_ctor.cc` is the `CPgci` C2/C1 (0x826a5e0); its D1/D0 sit at 0x826c280 behind the `nv_pgc_*`
-  objects. The stream's `seek` returns `void` in `find_entry` (address in r3) but looks like `int` in the others.
-- Parked in `park/`: `nv_ptl_mait.cc` (`CPtl_Mait`, 0x82699e0): all matches up to the found arm after the country
-  loop, where the original keeps `p` in r7 and calls `seek` through r0 (ours r0/r7 or r10 with an `int` seek), and
-  the ticks drift from there. Tried: arm order, `__builtin_expect`, an inline `seek_to`, `int`/`void` seek,
-  `bool` flags, `*const p`. `nv_pgci_pgc_offset.cc` (`FUN_0826a380`): the prologue stores `r7` before `r6` and
-  the personality goes to r7 (original r6); parameter types, `&off` and `*const` don't help. `nv_pgc_angle_index.cc`
+  objects. The stream's `seek` is `void seek(long long)` throughout.
+- `nv_ptl_mait.cc` (`CPtl_Mait::load`, 0x8269a20) matched once `seek` took one `long long`. Parked in `park/`:
+  `nv_pgci_pgc_offset.cc` (`FUN_0826a380`): with `seek(long long)` and the `mask == 0xffff` arm unlikely the prologue
+  matches, but ours is 32 bytes longer: after the first `u32` pair it keeps `r15 + 64` (the `cat` slot) in a
+  register and reloads through it where the original rebuilds `mov #64,r0; mov.l @(r0,r15)` per use, and the
+  result 0 and the `Unregister` address get other registers. `*const` and `const` parameters, an `int` seek and
+  a separate `cat` declaration don't help. `nv_pgc_angle_index.cc`
   (`FUN_0826b6a0`): the original keeps the result and loop counter apart (`mov r7,r1` at the loop exit); ours
   coalesces them. `nv_pci_sector.cc` (`FUN_0826c6a0`): the 0x7fffffff mask is loaded first in the original,
   after the array load in ours.
