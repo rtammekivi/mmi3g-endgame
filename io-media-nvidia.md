@@ -716,6 +716,9 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   pointers in a local right before the call; `NvAtapi::Command` as a real virtual (slot 6) rather than a
   function-pointer wrapper; results as `bool ok = ... >= 0`; unrolled byte copies; helpers returning `void`
   (`css_lfsr`) when their result is unused.
+- SjLj CNvCss units (`dvd_css_unlock.cc`): `getenv`, `strcmp` and the level-3 trace `FUN_080acae0` are `throw()` (no
+  call-site store before them); the trace init is the placement-new `NvTraceInit` ctor, whose field stores order
+  the `_Znaj` load ahead of `0x2000` where the init block also stores the call site.
 - FileAudio (`nv_file_audio.h`, vtable 0x82a96a4): store and load order in these units comes from alias sets. A field
   written through a union (`id`, `speed`/`saved`, `sink`, `started`, `((NvFaTime *)&f->pts)->t`) gets alias set 0
   and stays ordered against the SjLj stack slots; the plain field moves past them. In PlayStart the plain
