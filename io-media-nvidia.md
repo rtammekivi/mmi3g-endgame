@@ -71,6 +71,9 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   Destructible locals (`nv_sync`, `nv_uni`) bind their ctor/dtor with `.set _ZN..C1E.., FUN_...`; each object's scope
   and every `return` inside it must match the original, and plain returns give the dtor/store/jump-to-Unregister
   epilogue. The landing pad disassembles as a `.long` block in the asm.
+  A constructor of classes with only pure or inline virtuals emits their vtables, which clashes with the `.set`
+  aliases; `#pragma interface` at the top of the file keeps them (and the inline dtors) out (`nv_i2c_ctor.cc`).
+  Message structs zeroed as `long long` pairs in the original are `memset` (`__builtin_memset`), not `long long` stores.
   Alias vtables and ctors/dtors to asm names with `__asm__("_ZTV6nv_obj = d_082a5ec8")`, and declare a non-inline
   virtual first so the vtable isn't emitted. Code that only matches as real member functions exports its `FUN_` name
   with `extern "C" void f() __attribute__((alias("_ZN13nv_rect_stateC1Ev")))` (`nv_rect_state_init.cc`, where q3.3
@@ -1324,8 +1327,11 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   stores in register pairs are struct clears done as 64-bit pieces.
 - Parked in `park/`: `nv_h264_bsp_init.cc` (`FUN_081db920`: `&bits` from a copy of p), `nv_h264_bsp_more_data.cc`
   (`FUN_081dddc0`: extra `mov r1,r2`),
-  `nv_h264_bsp_sps.cc` (`FUN_081dc4a0`: 20 vs 16 byte frame, `negc` vs `tst/movt`). Decode, PPS and slice header
-  are left in asm.
+  `nv_h264_bsp_sps.cc` (`FUN_081dc4a0`: 20 vs 16 byte frame, `negc` vs `tst/movt`), `nv_h264_bsp_feed.cc`
+  (`FUN_081dbb00`, the NAL feed loop, 22 halfwords: the original issues the `t.flags`/`t.e` stores after the copied
+  loop test, the put after the emulation-prevention test stores the raw byte rather than the extended local, and the vtable and `&tm`
+  registers swap r3/r11; statement order, `gb_tm` ctor, `done`/`put` types and `buf[i]` per use were tried).
+  Decode, PPS and slice header are left in asm.
 - `nv_h264_bsp_dtor.cc`: the out-of-line destructor (D2, D1, D0 at 0x81db540) with a key-function dummy virtual
   declared first, so its vtable stays in asm; the `out = 0` store after the inline cleanup is in the destructor
   body, not the inline.
@@ -1843,8 +1849,8 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
 - Parked in `park/`: `nv_rm_reg_read.cc` (0x8227b20: scratch registers; the zero for `r.value` is a reload register renamed to r2,
   the original's r1 means it came out of reload elsewhere; callee return types, store order, an initializer list, temporaries and test forms don't help), `nv_minirm_gpio_set.cc` (0x82288a0:
   trace-guard load before the stack struct stores). `CNvI2C` and `CNvGPIO` (`INvX : INvRefCount` plus
-  `INvRefCountImpl`) have their D2/D1/D0 in `nv_i2c_dtor.cc` and `nv_gpio_dtor.cc`; the virtual-base ctors are left in
-  asm.
+  `INvRefCountImpl`) have their D2/D1/D0 in `nv_i2c_dtor.cc` and `nv_gpio_dtor.cc`, their C2/C1 in `nv_i2c_ctor.cc`
+  and `nv_gpio_ctor.cc`.
 
 ## libisomediafile atoms (0x821a100 on) and file path helpers (0x822a000 on)
 
@@ -1943,6 +1949,16 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   the class holding it at 0x104 and an inlined two-base member at 0x8c: ours keeps the member's `this` in a register
   where the original stores it to its slot and reloads it, and the landing pads don't share their tail). Its C2/C1
   (`nv_timer_outer_ctor.cc`) show that the common base holds a `const int` at +4 set by a mem-initializer.
+- The DVD navigator `CMain` (RTTI names: `IMain`, `CNvThread`, `CNvParseFile::ICallback` bases; members `CControl`
+  0x110, `CData` 0x1f4, `CPres` 0x16140, `CState` 0x16538, `CUop` 0x167a0) has its C2/C1 at 0x81f81a0/0x81f8940
+  (`nv_navmain_ctor.cc`) and D2/D1/D0 at 0x81f90e0/0x81f9a40/0x81fa3a0. `CUop`'s virtual base gives `CMain` alias
+  set 0, which keeps `this->` stores ordered against spill-slot loads; the first parameter is `void *const` so its
+  slot loads are unchanging and move above them. Parked `park/nv_navmain_dtor.cc` (the three dtors): vptr offsets,
+  frame, all 31 call sites and the dispatch match; 0x920 bytes per dtor against 0x960. Left: reload choices, the
+  same as in `nv_timer_outer_dtor.cc`. Ours gives a vptr constant the hard reg that just held a spilled member
+  `this`, so it stores the pointer and reloads it where the original reuses it, and an `x = 0x104; x += this` slot
+  store the original keeps is deleted. Ruled out: explicit inline dtors, the body's `if` forms, a file-handle helper
+  struct, single `-fno-*` flags (`-fno-crossjumping` gets closest, 0x93c).
 
 ## H.264 deblocking and SPU render (0x81e8520 on)
 
