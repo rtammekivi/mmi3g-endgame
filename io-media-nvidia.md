@@ -212,15 +212,15 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   cmd before the zeros comes closest; store orders, a chained assignment, a `long long` zero and the stack arguments
   as a struct don't help.
 - `FUN_0809fba0` (NEDL worker): SjLj. Not tried.
-- `FUN_08096800` (`Nedl::Nedl`, the constructor of `nedl_dtor.cc`'s class, 2208 bytes, SjLj, frame 104 plus
-  fr12-fr15): not tried. In order it stores the four interface vptrs, builds the `nedl_ev_thread` base at +88
-  (`FUN_08166c80(this+88, "NEDLDisplayThread", FUN_080a2900(37), 1)`, its queue through `FUN_080a2600(+152, 32)`),
-  stores the six `Nedl` vptrs, zeroes and initialises members (60.0f at +0x230, 0.0f at +0x308), constructs
-  `m310`/`m340` (`FUN_080a16e0`, 6 and 5), `m394` (`FUN_080a0aa0`), `m3bc` (`FUN_080bde80`), four 80-byte video
-  configs from +0x3f4 (`FUN_080a2c80`, parked) in a loop plus two more, `m4bc` (`FUN_080a1980(.., 10)`) and `m508`
-  (`FUN_08165320`), then three zeroing loops, the pointer-to-member handler tables at +0xbc..+0x1fc
-  (`FUN_0809b9a0`..`FUN_0809d260`), a trace begin with nine named counters when the tracer is set, and the thread
-  start through its vtable slot 2.
+- `FUN_08096800`/`FUN_080970a0` (`Nedl::Nedl` C2/C1, `src/io-media-nvidia/park/nedl_ctor.cc`): flow, member
+  layout, profiler block, loops, handler table, landing pads and LSDA match; 1164 of 1916 lines differ, all register
+  and schedule cascade. The first 144 lines match: the member stores before `m310` need `long` for `m220`, `m224`,
+  `m228`, `m238`, `m244`, `m30c` and `char *` for `m21c` (alias sets set their order). Left: the `nv_rect_state`
+  ctor call at +0x394 goes through r5 in the original, r0 in ours, because local-alloc put the following 0x3bc
+  anchor constant in r0 (the original's ends in r0 by renaming, so it started elsewhere). Tried: the ctor as a
+  void/int inline wrapper, with and without `throw()`, types of `m370`..`m380`, the 0x20c members in a sub-struct
+  (wrong base register), `memset` for the 0x3b0 zeros (a library call; seven `long long` stores match), the profiler
+  pair as a struct at 0x3bc, and a 700-step type sweep over all scalar members.
 - `FUN_0809b4a0` (NEDL capture port alloc, `src/io-media-nvidia/park/nv_port_alloc.cc`, SjLj): flow, slots and the
   `negc` mode argument (an inline `bool nv_pal()` in `nv_pal(std) ? 2 : 1`) match. Left: the surface fill colour is
   built as `0xff108000 | 0x80` in the original (a `mov.w 0x80; or`); a local for `0x80` gives the `or` but
