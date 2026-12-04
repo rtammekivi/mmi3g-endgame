@@ -57,84 +57,90 @@ int gc_avail_c(gc_ctx *c, int i) __asm__("FUN_081e1c40");
 int gc_avail_d(gc_ctx *c, int i) __asm__("FUN_081e1e20");
 
 void gc_intra8_modes(gc_ctx *c, int *out, char *flag, unsigned char *rem) __asm__("FUN_081e1720");
+static inline bool gc_na(gc_ctx *c, int i)
+{
+    return !gc_avail_a(c, i);
+}
+
+static inline bool gc_nb(gc_ctx *c, int i)
+{
+    return !gc_avail_b(c, i);
+}
+
 void gc_intra8_modes(gc_ctx *c, int *out, char *flag, unsigned char *rem)
 {
-    gc_pa *a = &c->a;
-    gc_pb *b = &c->b;
-    int i;
-
-    for (i = 0; i < 4; i++) {
+    for (int i = 0; i < 4; i++) {
         int na, ba, nb, bb, dcf, ma, mb, pred, mode;
 
         if (i & 1) {
-            na = b->cur;
+            na = c->b.cur;
             ba = i - 1;
         } else {
-            na = b->mb->left;
             ba = i + 1;
-            if (a->mbaff) {
-                na += b->mb->lnb[i];
+            na = c->b.mb->left;
+            if (c->a.mbaff) {
+                na += c->b.mb->lnb[i];
                 ba = 1;
-                if (b->mb->lnb[i + 4] > 7)
+                if (c->b.mb->lnb[i + 4] > 7)
                     ba = 3;
             }
         }
         if (i <= 1) {
-            gc_pb *p = &c->b;
             bb = i + 2;
-            nb = p->mb->top;
-            if (a->mbaff) {
-                nb += p->mb->dt;
-                if (p->mb->dt == -1)
-                    nb = p->cur - 1;
+            nb = c->b.mb->top;
+            if (c->a.mbaff) {
+                nb += c->b.mb->dt;
+                if (c->b.mb->dt == -1)
+                    nb = c->b.cur - 1;
             }
         } else {
-            nb = b->cur;
+            nb = c->b.cur;
             bb = i - 2;
         }
-        if (na < 0 || nb < 0 || (na >= 0 && gc_is_inter(b->mbs[na].type) && a->cip == 1)
-            || (nb >= 0 && gc_is_inter(b->mbs[nb].type) && a->cip == 1))
+        if (na < 0 || nb < 0 || (na >= 0 && gc_is_inter(c->b.mbs[na].type) && c->a.cip == 1)
+            || (nb >= 0 && gc_is_inter(c->b.mbs[nb].type) && c->a.cip == 1))
             dcf = 1;
         else
             dcf = 0;
-        if (dcf || b->mbs[na].type != 0)
+        if (dcf || c->b.mbs[na].type != 0)
             ma = 2;
-        else if (b->flags[na].flags & 16)
-            ma = b->blks[na].m4[ba];
-        else if (a->mbaff && !b->mb->field && b->mbs[na].field && i == 2)
-            ma = b->blks[na].m8[ba][3];
+        else if (c->b.flags[na].flags & 16)
+            ma = c->b.blks[na].m4[ba];
+        else if (c->a.mbaff && !c->b.mb->field && c->b.mbs[na].field && i == 2)
+            ma = c->b.blks[na].m8[ba][3];
         else
-            ma = b->blks[na].m8[ba][1];
-        if (dcf == 1 || b->mbs[nb].type != 0)
+            ma = c->b.blks[na].m8[ba][1];
+        if (dcf == 1 || c->b.mbs[nb].type != 0)
             mb = 2;
-        else if (b->flags[nb].flags & 16)
-            mb = b->blks[nb].m4[bb];
+        else if (c->b.flags[nb].flags & 16)
+            mb = c->b.blks[nb].m4[bb];
         else
-            mb = b->blks[nb].m8[bb][2];
+            mb = c->b.blks[nb].m8[bb][2];
         pred = ma > mb ? mb : ma;
-        mode = pred;
-        if (!flag[i]) {
+        if (flag[i])
+            mode = pred;
+        else if (rem[i] < pred)
             mode = rem[i];
-            if (rem[i] >= pred)
-                mode = rem[i] + 1;
-        }
-        b->blk->m4[i] = mode;
-        if (mode == 2) {
-            int av_a = gc_avail_a(c, i) != 0;
-            int av_b = gc_avail_b(c, i) != 0;
-            if (!(av_a && av_b)) {
-                if (av_a)
-                    mode = 10;
-                else if (av_b)
-                    mode = 11;
-                else
-                    mode = 9;
-            }
+        else
+            mode = rem[i] + 1;
+        c->b.blk->m4[i] = mode;
+        int m = mode;
+        if (m == 2) {
+            int l = !gc_na(c, i);
+            int t = gc_nb(c, i) == 0;
+            if (l && t)
+                m = 2;
+            else if (l)
+                m = 10;
+            else if (t)
+                m = 11;
+            else
+                m = 9;
         }
         if (gc_avail_c(c, i))
-            mode |= 16;
+            m |= 16;
         if (gc_avail_d(c, i))
-            mode |= 32;
-        out[i] = mode;
+            m |= 32;
+        out[i] = m;
     }
 }
