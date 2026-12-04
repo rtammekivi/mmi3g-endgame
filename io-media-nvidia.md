@@ -71,6 +71,9 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   Destructible locals (`nv_sync`, `nv_uni`) bind their ctor/dtor with `.set _ZN..C1E.., FUN_...`; each object's scope
   and every `return` inside it must match the original, and plain returns give the dtor/store/jump-to-Unregister
   epilogue. The landing pad disassembles as a `.long` block in the asm.
+  A constructor of classes with only pure or inline virtuals emits their vtables, which clashes with the `.set`
+  aliases; `#pragma interface` at the top of the file keeps them (and the inline dtors) out (`nv_i2c_ctor.cc`).
+  Message structs zeroed as `long long` pairs in the original are `memset` (`__builtin_memset`), not `long long` stores.
   Alias vtables and ctors/dtors to asm names with `__asm__("_ZTV6nv_obj = d_082a5ec8")`, and declare a non-inline
   virtual first so the vtable isn't emitted. Code that only matches as real member functions exports its `FUN_` name
   with `extern "C" void f() __attribute__((alias("_ZN13nv_rect_stateC1Ev")))` (`nv_rect_state_init.cc`, where q3.3
@@ -1838,8 +1841,8 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
 - Parked in `park/`: `nv_rm_reg_read.cc` (0x8227b20: scratch registers; the zero for `r.value` is a reload register renamed to r2,
   the original's r1 means it came out of reload elsewhere; callee return types, store order, an initializer list, temporaries and test forms don't help), `nv_minirm_gpio_set.cc` (0x82288a0:
   trace-guard load before the stack struct stores). `CNvI2C` and `CNvGPIO` (`INvX : INvRefCount` plus
-  `INvRefCountImpl`) have their D2/D1/D0 in `nv_i2c_dtor.cc` and `nv_gpio_dtor.cc`; the virtual-base ctors are left in
-  asm.
+  `INvRefCountImpl`) have their D2/D1/D0 in `nv_i2c_dtor.cc` and `nv_gpio_dtor.cc`, their C2/C1 in `nv_i2c_ctor.cc`
+  and `nv_gpio_ctor.cc`.
 
 ## libisomediafile atoms (0x821a100 on) and file path helpers (0x822a000 on)
 
