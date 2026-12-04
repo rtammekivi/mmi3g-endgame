@@ -83,6 +83,7 @@
 08067f60 src/io-media-nvidia/discplayer_time_events.cc
 08068674 src/io-media-nvidia/discplayer_dtor.cc .gcc_except_table=0837a7e8
 080698d0 src/io-media-nvidia/discplayer_region.cc
+0806a068 src/io-media-nvidia/discplayer_nav_check.cc .gcc_except_table=0837a81c
 0806acec src/io-media-nvidia/discplayer_create.cc
 0806c058 src/io-media-nvidia/discplayer_play_impl.cc .gcc_except_table=0837a822
 0806d81c src/io-media-nvidia/discplayer_play_stop.cc
