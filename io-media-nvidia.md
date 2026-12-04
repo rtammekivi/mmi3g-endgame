@@ -250,9 +250,6 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   first `force` test, one block differs; `cc60` keeps 0 in r13 and 1 in r11 across `nv_stop_all`, ours
   rematerialises 0; `ce60` stores `running` (0x528) through base `self + 0x4fc` with `@(44)`, ours r0-indexed.
   vt/function-pointer locals, real virtuals, store orders, zero locals, sub-struct pointers and `volatile` don't help.
-- `FUN_0809c460` (NEDL YCbCr palette, `src/io-media-nvidia/park/nedl_palette.cc`): the loop matches; the tail builds
-  `self + 0x248` in place in r8 where the original copies to r5 first. An inline wrapper evaluating the palette
-  first fixes the order but moves self out of r8; prototypes, pointer forms and `-fno-regmove` don't help.
 - `FUN_0809c4e0`: SjLj. Not tried.
 - `FUN_080a2c80` (NEDL video config ctor, `src/io-media-nvidia/park/nv_video_cfg.cc`): 8 normalized lines. An inline
   `nv_rect::set()` and `src.set(z, z, nw, nh)` repeated in both branches give the c+12/c+32 bases and the
@@ -925,8 +922,7 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
 ## NvThreadingQnx (0x8162ec0 on)
 - 0x816a020-0x816d9e0: CNvSpy debug server (proxy, server-thread command handlers, socket I/O, message queue) and
   `std::vector<void*>` members matched by explicit instantiation from the SDK headers. `bool ok = hr >= 0; if (!ok)`
-  gives `not; cmp/pz`; `this+124` bases are just displacement limits. Parked: `FUN_0816bfa0`
-  (`park/nv_spy_version.cc`: reply pointer spilled to a stack slot), `FUN_0816c460`/`FUN_0816c4e0`
+  gives `not; cmp/pz`; `this+124` bases are just displacement limits. Parked: `FUN_0816c460`/`FUN_0816c4e0`
   (`park/nv_spy_io.cc`: rename-register choices) and `FUN_0816c220` (`park/nv_spy_run.cc`: inverted block layout, ~300
   lines). `CNvSpyServerThread` (`nv_spy_server_thread.cc`): the serializer member derives virtually from its
   interface, which takes the alias set from every `this->` access, and the interface's inline destructor is virtual.
