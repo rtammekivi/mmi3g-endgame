@@ -84,10 +84,10 @@ static inline bool gj_nb(gj_ctx *c, int i)
 
 void gj_intra4x4_modes_mbaff(gj_ctx *c, int *modes, char *prev, unsigned char *rem)
 {
+    int na, nb, ablk, bblk, forced, ma, mb, pred, mode;
     int frame = !c->b.mbs[c->b.cur].field;
     int top = (c->b.cur & 1) ^ 1;
     for (int i = 0; i < 16; i++) {
-        int na, nb, ablk, bblk, forced, ma, mb, pred, mode;
         if (gj_a_in[i]) {
             na = c->b.cur;
             ablk = gj_a_blk[i];
