@@ -470,6 +470,11 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   the second `operator=` address reloaded into r2, ours r12/r13) and the `!out` return, which the original sends to
   its own epilogue copy. `void`/reference returns per call, `*out = toc`, `operator=` and `__builtin_expect` on the
   total don't move it.
+- Parked `park/nv_cdda_configure.cc` (`FUN_0810ab40`, id 3: demux configure/info, track check, audio conf, queue
+  start, `PlayTrack`), 285/1024 after the head matches: the `GetConf(&conf)` call loads the vtable before the `0x8c`
+  spill store in the original, and the reset tail reloads `this` twice (into r4 for `&pos`, into r0 for the float
+  stores) with 0.0f first in the pool. Store-order permutations, an inline reset helper, a C-style vtable and the
+  usual cse/ifcvt flags don't get there.
 - libstdc++ template instances (`ccdda_refcount.cc`, `nv_dev_factory.cc`) match with the real 3.3 headers (`-nostdinc`
   plus relative `-I`) as labelled members of a struct derived from the std type with the library body copied in; an
   empty `__asm__ __volatile__("")` after a call blocks an unwanted tail call (also the CBuffers D1 dtors).
