@@ -72,6 +72,9 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   `-linkonce=` drops them all, for thunks and inline copies the firmware has in another place. The LSDAs of dropped
   functions stay in `.gcc_except_table`. A top-level `asm` or `alias` attribute that GCC emits after a dropped section goes with
   it, so `.set` and `.global` lines belong before the first function (`nv_dsp_thread_dtor.cc`).
+- The MPEG audio parser (`mpa_*.c`, 0x808f580-0x8096000, 2.95 `-O2`) is the MME mpega parser mme-becker also
+  links, already in C as `src/mme-becker/mpega_*.c`: port those (`mpa_parse_frames.c` matched as is, with an
+  `int`-sized `long long len` kept on the stack and the string literals as `s_` externs).
 - The mediafs code (0x8046000-0x804a840) is QNX's GCC 2.95 at `-O1` (`-gcc=2.95 -O1`), `struct mfs` in
   `src/io-media-nvidia/mediafs/mediafs.h`.
 
@@ -1907,6 +1910,11 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   `&p` out-parameter, and both pairings in one `||`. Left: the helper masks `x & 3` for both blocks, but the
   original masks only the left neighbour's `x - 1`, so the first block's registers differ; a caller-side mask, a
   mask parameter, the first block written out and `% 4` are worse.
+- Parked `park/nv_spu_render_rle.cc` (0x81f0260, 2-bit SPU RLE decoder into the interlaced bitmap): 298 of 432
+  halfwords, flow, frame and slot order match (`pos` is `int`, the rest of the counters `unsigned short`). Left: the
+  original gives the colour `c` r11 and keeps the byte index `o` in r7 with a caller-save around the `memset`; ours
+  gives `o` r14 and spills `c`, which shifts every register after. Ruled out: `c` as `int`/`unsigned char`,
+  declaration order and placement, statement order in the code split, `&&` operand order, a `run >> 2` local.
 
 ## Net file and directory packets (0x8276560 on)
 
