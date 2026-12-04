@@ -352,6 +352,7 @@
 080a3020 src/io-media-nvidia/nedl_queue2.c
 080a3240 src/io-media-nvidia/nedl_iq_thread_dtor.cc
 080a3400 src/io-media-nvidia/nv_static_get.c
+080a3460 src/io-media-nvidia/nv_obj_ctor.cc .gcc_except_table=0837aa16
 080a38a0 src/io-media-nvidia/nv_obj_dtor.cc .gcc_except_table=0837aa22
 080a3f20 src/io-media-nvidia/nv_obj_stop.cc .gcc_except_table=0837aa3c
 080a40a0 src/io-media-nvidia/nv_obj_mixer_set.cc .gcc_except_table=0837aa42
@@ -1531,6 +1532,7 @@
 081db540 src/io-media-nvidia/nv_h264_bsp_dtor.cc .gcc_except_table=0837de10
 081db860 src/io-media-nvidia/nv_h264_bsp_core.cc
 081db9e0 src/io-media-nvidia/nv_h264_bsp_close.cc
+081dbb00 src/io-media-nvidia/nv_h264_bsp_feed.cc
 081dc0e0 src/io-media-nvidia/nv_h264_bsp_vfn.cc
 081dc8a0 src/io-media-nvidia/nv_h264_bsp_scaling.cc
 081dd660 src/io-media-nvidia/nv_h264_bsp_reorder.cc
@@ -1812,10 +1814,12 @@
 082267e0 src/io-media-nvidia/avsync_clock_tcf.cc
 08226840 src/io-media-nvidia/avsync_ti.cc
 08226dc0 src/io-media-nvidia/nv_minirm_create_a.cc .gcc_except_table=0837e540
+08226ea0 src/io-media-nvidia/nv_i2c_ctor.cc .gcc_except_table=0837e546
 082274c0 src/io-media-nvidia/nv_i2c_dtor.cc .gcc_except_table=0837e556
 08227a20 src/io-media-nvidia/nv_rm_reg_access.cc
 08227b80 src/io-media-nvidia/nv_rm_reg_write.cc
 08227be0 src/io-media-nvidia/nv_minirm_create.cc .gcc_except_table=0837e574
+08227cc0 src/io-media-nvidia/nv_gpio_ctor.cc .gcc_except_table=0837e57a
 082282e0 src/io-media-nvidia/nv_gpio_dtor.cc .gcc_except_table=0837e58a
 08228840 src/io-media-nvidia/nv_minirm_value.cc
 08228a40 src/io-media-nvidia/nv_minirm_inline.cc
