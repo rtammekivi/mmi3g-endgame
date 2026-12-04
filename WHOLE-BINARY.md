@@ -4741,6 +4741,8 @@ and its choices say what the source was.
 - An argument evaluated in an inlined helper can only be ordered through the helper's parameter order: a size
   constant loaded before the address of a stack local means the size parameter comes first
   (`NvRead(sizeof(T), cur, v)`, `nv_asf_priorities.cc`).
+- A constant argument loaded ahead of `this` (`mov #0,r6` before `mov r9,r4`), where argument order can't move it,
+  is the high word of a 64-bit argument: `seek(long long)` called with a 32-bit offset (`nv_vts_pgcit_find.cc`).
 - A pseudo that can't get the hard register the original gave it is often in a hard-register conflict. Local-alloc
   pseudos count as hard registers in global's conflict list (`-dg` top: `;; N conflicts: ... 0 1 4`). An `int` callee
   whose address local-alloc put in r0 while a value is live keeps that value out of r0. Making the callee `void`
@@ -4769,6 +4771,13 @@ and its choices say what the source was.
   already; ours reloads into r2 and loads the argument again. A `register T *p __asm__("r4") = ...;` local, passed
   on to the callee by value instead of re-read from memory, gives that (`nv_dev_fwd8.cc`, through `fo_scope_r`).
   The occupy block did nothing here.
+- In SjLj code a call that may throw ends its basic block, and regrename's ticks run per block, so an identical body
+  whose later blocks (loop test, epilogue, landing pad) rename one register off can mean a library call that the
+  original had nothrow: `printf` only through the `namespace std` form (`nv_ps_stream_dts.cc`). `-dn` lists the
+  renames per block.
+- A loop over two local arrays with one shared index register (`@(r0,r8)`, `@(r0,r4)`) reads them through pointer
+  locals; indexing the arrays directly makes loop.c walk one pointer and reach the other at a fixed offset
+  (`nv_ps_stream_ac3.cc`, where the pointers' declaration order picks their registers).
 - An SjLj function that reloads a frame-resident parameter after a test (`mov.l @(56,r15),rN` again) wants an early
   `if (!x) return 0;` rather than the body inside `if (x) { ... }` (`nv_dev_fwd21.cc`).
 - When a variable is live across a call in an SjLj function, its frame slot order follows declaration order: declare

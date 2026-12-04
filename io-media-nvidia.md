@@ -212,15 +212,15 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   cmd before the zeros comes closest; store orders, a chained assignment, a `long long` zero and the stack arguments
   as a struct don't help.
 - `FUN_0809fba0` (NEDL worker): SjLj. Not tried.
-- `FUN_08096800` (`Nedl::Nedl`, the constructor of `nedl_dtor.cc`'s class, 2208 bytes, SjLj, frame 104 plus
-  fr12-fr15): not tried. In order it stores the four interface vptrs, builds the `nedl_ev_thread` base at +88
-  (`FUN_08166c80(this+88, "NEDLDisplayThread", FUN_080a2900(37), 1)`, its queue through `FUN_080a2600(+152, 32)`),
-  stores the six `Nedl` vptrs, zeroes and initialises members (60.0f at +0x230, 0.0f at +0x308), constructs
-  `m310`/`m340` (`FUN_080a16e0`, 6 and 5), `m394` (`FUN_080a0aa0`), `m3bc` (`FUN_080bde80`), four 80-byte video
-  configs from +0x3f4 (`FUN_080a2c80`, parked) in a loop plus two more, `m4bc` (`FUN_080a1980(.., 10)`) and `m508`
-  (`FUN_08165320`), then three zeroing loops, the pointer-to-member handler tables at +0xbc..+0x1fc
-  (`FUN_0809b9a0`..`FUN_0809d260`), a trace begin with nine named counters when the tracer is set, and the thread
-  start through its vtable slot 2.
+- `FUN_08096800`/`FUN_080970a0` (`Nedl::Nedl` C2/C1, `src/io-media-nvidia/park/nedl_ctor.cc`): flow, member
+  layout, profiler block, loops, handler table, landing pads and LSDA match; 1164 of 1916 lines differ, all register
+  and schedule cascade. The first 144 lines match: the member stores before `m310` need `long` for `m220`, `m224`,
+  `m228`, `m238`, `m244`, `m30c` and `char *` for `m21c` (alias sets set their order). Left: the `nv_rect_state`
+  ctor call at +0x394 goes through r5 in the original, r0 in ours, because local-alloc put the following 0x3bc
+  anchor constant in r0 (the original's ends in r0 by renaming, so it started elsewhere). Tried: the ctor as a
+  void/int inline wrapper, with and without `throw()`, types of `m370`..`m380`, the 0x20c members in a sub-struct
+  (wrong base register), `memset` for the 0x3b0 zeros (a library call; seven `long long` stores match), the profiler
+  pair as a struct at 0x3bc, and a 700-step type sweep over all scalar members.
 - `FUN_0809b4a0` (NEDL capture port alloc, `src/io-media-nvidia/park/nv_port_alloc.cc`, SjLj): flow, slots and the
   `negc` mode argument (an inline `bool nv_pal()` in `nv_pal(std) ? 2 : 1`) match. Left: the surface fill colour is
   built as `0xff108000 | 0x80` in the original (a `mov.w 0x80; or`); a local for `0x80` gives the `or` but
@@ -568,6 +568,14 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   `park/nv_ps_stream_mpeg2_header.cc`). Also parked: `FUN_08128c40` (system header, shared 0x8000000a/0x80000013
   exits), `FUN_08129900` (MPEG-1 header, ~290 lines: `b == 0xff` becomes a signed compare). ReadPts
   (`nv_ps_stream_pts.cc`) has `__builtin_expect(..., 0)` on the first marker-bit test.
+  The `mov #-31; shld` tests come from a bool inline (`NV_FAILED(r) { return r < 0; }`, `NV_SUCCEEDED` adds the
+  `not`) inside a loop: loop.c hoists the `-31` into a register before combine, which then can't fold it to
+  `cmp/pz`; the same inline outside the loop gives `cmp/pz` (`park/nv_ps_stream_seq_header.cc`, its loop matches).
+  `FUN_08128ce0` (MPEG video sequence header, `park/nv_ps_stream_seq_header.cc`): 56 halfwords, the third
+  `Read32`'s value spills (`add #-8,r15`) where the original keeps it in r12. Each inline copy's value is
+  uninitialized on the short-read path, so it is live from entry and conflicts with everything; initializing it
+  removes the spill. A shared caller variable, a macro read (rc then leaves the stack) and flag sweeps didn't
+  help.
   `FUN_081263e0` (Parse loop: Sync, the 0x1ba/0x1b9 exits, the stream-id switch into the PES parser,
   `park/nv_ps_stream_parse.cc`): 20 lines, register choice only (r0 vs r3/r5/r6 around the jump table, r4/r5 vs r5/r6
   for `cur++`); `(unsigned char)`, int/unsigned code, one exit and `goto` forms don't move them.
@@ -1497,7 +1505,12 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   a polymorphic first base in the virtual base (the `src()` interface at +4) and `switch
   (__builtin_expect(mode, 2))`, which lays out case 2 as the fall-through. The scope stores exit code 27 and logs
   the method id on entry. The D0/D1 dtors and thunks after them (0x825f340..0x825fc80) are left in asm.
+  Methods 0 and 1 (`nv_vplay_scope_play.cc`, 0x825bac0) also check the disc type and set a busy word at +16; their
+  switch is plain, with each case returning on its own.
 - Parked in `park/`: `nv_spu_blit.cc` (0x825a160: register choice; hides 0x825a2e0).
+- `nv_spu_ent_add.cc` (0x825a4c0) queues a decoded subpicture into the eight 0x6860-byte entries at 0x108; the
+  entry's `t` is `long` (its store sinks below the lock load), and the byte stores follow the source order
+  `seq, shown, id, t, used`.
 
 ## DVD SPRMs, SPRM proxy and PGC info (0x82607e0 on)
 
@@ -1559,9 +1572,9 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
 - Parked in `park/`: `nv_vts_tmapt.cc` (`CVts_Tmapt`, 0x8268020): the original computes `(n + 1) * 4` for the seek in
   r0 (the register `n` was loaded into for the compare) and copies it to r5; ours computes into r5, and the rename
   ticks shift from there. A plain `n` writes the sum back to its frame slot; `const`, `unsigned`, a temporary,
-  nesting the tests and `(void)&n` don't help. `nv_vts_pgcit.cc` (`CVts_Pgcit`, 0x82686a0): left are the seek's
-  `mov #0,r6` ahead of `mov r9,r4` and `o`/0xffff in r2/r3 swapped; argument types, `*const` parameters,
-  declaration order and an enum don't help.
+  nesting the tests and `(void)&n` don't help.
+- `nv_vts_pgcit_find.cc` (`CVts_Pgcit::find`, 0x8268700): the stream's slot 15 is `seek(long long)` (the 0 in r6
+  is the high word, loaded ahead of `this`), and the angle-block test is `__builtin_expect(..., 0)`.
 - Parked `park/nv_vts_ptt_srpt.cc` (`CVts_Ptt_Srpt` loader, 0x8268320, first draft): the logic is complete
   (offsets into a stack `off[100]`, per-title counts, then the PTT entries at +0x324), but the frame slots differ
   from the start (the original keeps `this` below `p` and `&n` above it, ours `this` first) and ours is 32 bytes
@@ -1939,6 +1952,8 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   `v == 15`/`62` test on the v=0 path), `nv_dec_ctx_seek.cc` (0x82037c0: out-of-line fallback and block order),
   `nv_region_mask_ifo.cc` (0x8205f20: the disc-region failure arm is inline where the original moves it out of line
   after the return; `goto`, result-variable and inverted-test forms do not help). SjLj and large functions are left in asm.
+- `nv_dec_ctx_vts_load.cc` (0x8204060) loads the VTS IFO the IFO-loader way (`nv_navctx_load.cc`), with the name
+  built as a temporary inside the `open` call's arguments; there the name's `str()` is not `throw()`.
 
 ## Navigation context and segments (0x81fe020 on)
 
