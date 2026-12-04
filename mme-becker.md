@@ -157,6 +157,11 @@ cobjects. "N/M off" counts differing halfwords of the function's M.
   variables) gives those loads the original's registers (118 off), but the reloads after them still differ.
   An empty `__asm__("");` at the top of the do-loop body after `off = 0;` (found by script) gives 76 off; the first
   difference is then at +0x1640, the reloads around the third `args[2]` call. A second search found nothing more.
+  That `__asm__` only fixes the frame slot order (three slot offsets in the prologue); the unchanged log's `path`
+  is still `r2` against `r3`. The `last_spill_reg` trace (`WHOLE-BINARY.md`) shows spill regs `r0 r1 r2 r3 r6 r7`:
+  the `out:` frees step `r2 r3 r6 r7`, the subfolder loop's `rc = 6` block (placed before the `else`) takes `r0`
+  and `r1`, then `path` takes `r2`; the log's `folderid` arguments are not reloads (it is address-taken). One
+  invisible step is missing between the last free and `path`.
 
 ### mmpl, ms, pathmonitor, sync
 
@@ -176,6 +181,8 @@ cobjects. "N/M off" counts differing halfwords of the function's M.
   the Album loop (which shifts literal pool 1 by +4 and puts `p+65` in `r10` instead of `r13`). A separate `v` for
   `p + 65`, `b = v` copies, block-local trim pointers and `strlen(t->value[t->count])` were all worse. The
   io-media-nvidia copy (`FUN_080920a0`) is the same source and the same state.
+  A sweep of 22 flags and of Album/Artist loop shapes (`b = p + 65` before the loop, `while`, value and `strlen`
+  through `b`, `t->cur[64] = 0` first) found nothing below 58.
 
 ### Libraries
 
