@@ -705,7 +705,10 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   copies the runnable into r14 before its `Start` call and places the trace init after the print.
 - `FUN_080b5be0` (UTF-8 to UTF-16, `src/io-media-nvidia/park/utf8_to_utf16.c`): only the registers holding zero
   constants (r12 vs r9 at loop exit, r9/r11 vs r1 on the fail paths); `goto fail` shapes don't help. Needs a signed
-  `char` trailing table and a separate `unsigned short z = 0` store.
+  `char` trailing table and a separate `unsigned short z = 0` store. The fail-path zeros are not renamed because
+  post-reload crossjumping merges the `> 0x10ffff` path's store into the `*start = 0` path's (both zeros in r1);
+  the original kept two stores, so its zeros were in different registers after reload. Once they rename to r9/r11,
+  the loop-exit zero goes to r12. A volatile store, `int`/`short` `z` and `-fno-crossjumping` (134) don't do it.
 - `FUN_080baa60` (`basic_string<unsigned short>::assign(const ushort *, n)`, `src/io-media-nvidia/park/
   ustr_assign_buf.c`): an inline `is_shared` fixes block order; the original keeps `s->p` in r4 and stores the
   terminator as `mov r11,r0; mov.w r5,@(r0,r4)`, ours keeps it in r0 and adds `mov r0,r4` before the copies.
@@ -834,7 +837,9 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   (`nvma_mixer_render.cc`) needs its `ret = 0` failure as an `else` after the whole body (its rename tick comes
   last), and a flag set after the test it guards, or jump threading skips the next test of the same pointer.
 - Left in asm: `FUN_081490a0`, `FUN_0814a5e0` (large). Parked in `park/`: `FUN_08149a20` (`nvma_mixer_submit.cc`:
-  byte load at +81 via `add #81` vs r0-indexed), `FUN_08149c60` (`nvma_subpic_create.cc`: field store schedule),
+  byte load at +81 via `add #81` vs r0-indexed), `FUN_08149c60` (`nvma_subpic_create.cc`, 3 lines: the store
+  order from a permutation sweep gives the original's registers; left is the `type = 3` store, which the original
+  issues before the width/height stores; `long`/`unsigned`/union `type` and moving it earlier don't help),
   `FUN_08149f40` (`nvma_subpic_upload.cc`: stack-arg pitch kept in r14), `FUN_0814a2e0` (`nvma_surface_blit.cc`: first
   draft, frame 68 vs 52), `FUN_0814a980` (`nvma_surface_clear.cc`: byte at +94 via r0-indexed vs `add #94`),
   `FUN_0814aac0`/`FUN_0814ada0` (`nvma_dma_upload.cc`, `nvma_dma_download.cc`: register and stack allocation),
@@ -1186,8 +1191,7 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   instantiations land at the end of the unit in source order; a hidden function between them must be a template
   member too. The descriptor parsers bind `std::vector<unsigned char>::_M_insert_aux` to asm `FUN_081c11c0` via
   `extern template` + `.set`.
-- Parked in `park/`: `nv_desc_registration.cc` (SjLj `FUN_081b17e0`: function-context setup order and call-site
-  `#1` placement). `nv_ts_section_packet.cc` (`FUN_081a6020`, section filter packet input, 151 lines): in the
+- Parked in `park/`: `nv_ts_section_packet.cc` (`FUN_081a6020`, section filter packet input, 151 lines): in the
   continuity branch of the non-PUSI path the original reloads the packet pointer from its slot, ours reuses the
   compare's register, and the renames drift from there. The PUSI arm first in the source, `T *const p` and the
   `{off, 0}` local struct (the slot pair at 80/84) are needed; a free function, a cc copy, an inline append
@@ -1363,7 +1367,7 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   parser base at +16 (sps[32] +0xfe4, pps[256] +0xbe0, slice header +0x1068, NAL type +0x1ca5, params +0x1da8). Its
   vtable members only match with real multiple inheritance, and `gb_sub *c = this;` gives the `this+16` anchor. Zero
   stores in register pairs are struct clears done as 64-bit pieces.
-- Parked in `park/`: `nv_h264_bsp_init.cc` (`FUN_081db920`: `&bits` from a copy of p), `nv_h264_bsp_more_data.cc`
+- Parked in `park/`: `nv_h264_bsp_more_data.cc`
   (`FUN_081dddc0`: extra `mov r1,r2`),
   `nv_h264_bsp_sps.cc` (`FUN_081dc4a0`: 20 vs 16 byte frame, `negc` vs `tst/movt`).
   Decode, PPS and slice header are left in asm.

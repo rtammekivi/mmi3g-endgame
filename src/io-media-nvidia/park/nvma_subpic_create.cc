@@ -74,10 +74,10 @@ nvma_subpic *nvma_subpic_create(nvma_dev *dev, unsigned short w, unsigned short 
     }
     s->pitch = pitch;
     s->palette = s->mem.addr + size;
-    s->type = 3;
-    s->dev = dev;
     s->width = w;
+    s->dev = dev;
     s->height = h;
+    s->type = 3;
     s->owner = dev;
     nvma_object_init(s);
     s->w = w;
