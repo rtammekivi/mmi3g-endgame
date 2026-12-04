@@ -571,6 +571,8 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   The `mov #-31; shld` tests come from a bool inline (`NV_FAILED(r) { return r < 0; }`, `NV_SUCCEEDED` adds the
   `not`) inside a loop: loop.c hoists the `-31` into a register before combine, which then can't fold it to
   `cmp/pz`; the same inline outside the loop gives `cmp/pz` (`park/nv_ps_stream_seq_header.cc`, its loop matches).
+  Without a loop, an `NV_FAILED` on the test before it does the same: CSE reuses that test's `-31` register across
+  the block boundary (`nv_fsr_open.cc`, whose earlier test folds to `cmp/pz` while the later one keeps `shld`).
   `FUN_08128ce0` (MPEG video sequence header, `park/nv_ps_stream_seq_header.cc`): 56 halfwords, the third
   `Read32`'s value spills (`add #-8,r15`) where the original keeps it in r12. Each inline copy's value is
   uninitialized on the short-read path, so it is live from entry and conflicts with everything; initializing it
@@ -1224,14 +1226,6 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   `*const` parameters, a free function, `insert(end(), it)`, case order and the usual `-fno-*` flags don't help),
   `nv_cdda_demux_seek.cc` (SetPosition 0x81a3ae0: the original keeps `this` in r14 and spills the seek flag; ours
   does the reverse).
-- Parked `park/nv_fsr_open.cc` (CFsReader open 0x81a2f20, SjLj, LSDA 0x837d434): size, blocks, layout, frame and the
-  string/landing-pad code match; ~270 halfwords of register choices left, starting in the read_tracks block, where
-  the original keeps its `NV_FAILED` test as `shld #-31; tst` (ours combines it to `cmp/pz`). Found on the way: the
-  erase call has no call-site store only when `vector::erase` is compiled earlier in the unit (a dummy user in a
-  dropped linkonce section; a `throw()` on the specialization is ignored), the vector `[]` check folds to
-  `shlr2; shlr2; tst` only with a literal 0 in the check, `n * 90000` needs `n` as its own `long long` to give the
-  unwidened multiply, and the open_file test wants `NV_FAILED` while the empty test wants `r = 0x80000018; if (...)
-  return r;`. `__builtin_expect`, `(unsigned)r >> 31`, other `NV_FAILED` shapes and loop/iterator forms don't move it.
 
 ## DVB descriptor parser handlers (0x81b20a0 on)
 
