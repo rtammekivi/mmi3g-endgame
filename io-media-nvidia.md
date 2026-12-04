@@ -322,6 +322,11 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   original holds `0x93c` in r4 and `this + 0x93c` in r5 around `nv_render_signal()`, ours the other way round, and
   the assert strings in the landing pad follow. Body or initializer stores, a struct with an inline ctor for
   0x960-0x96c, `void *` types and the usual `-fno-*` flags don't help.
+- `FUN_080ded40`/`FUN_080df160` (`CMediaAudioBase` C2/C1, `src/io-media-nvidia/park/media_audio_base_ctor.cc`): same
+  instructions up to the parameter table (`m_ent[114]` at 0x174, defaults then `cur = def`), with the zeroed block at
+  0x15c as a member with an inline ctor and the table stores in the original's final order (index order is worse).
+  Left: reload reaches some `this + K` stores through `@(r0,rN)` where the original reloads `this` again and uses
+  `@(d,base)`, and the register choices that follow; C2 also differs in the VTT vptr loads. `-fno-*` flags don't help.
 - Mangled names the C++ calls or emits (base ctors like `_ZN7CThreadC2EPKcii`, vtables) don't resolve through
   `asmtree-syms` in build.sh: alias them to layout names with `__asm__(".set _ZN7CThreadC2EPKcii, FUN_08166c80")`
   (`enc_audio_source_queue.cc`). Constructors that only match as real C++ are written out of class, `X::X() :
@@ -568,6 +573,14 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   `FUN_08128c40` (system header, shared 0x8000000a/0x80000013
   exits), `FUN_08129900` (MPEG-1 header, ~290 lines: `b == 0xff` becomes a signed compare). ReadPts
   (`nv_ps_stream_pts.cc`) has `__builtin_expect(..., 0)` on the first marker-bit test.
+  A `shld` test outside a loop also survives when CSE reuses the known-zero result as a later `0`
+  (`id2[0] = 0`, `short w = 0`), which needs an unbroken CSE path from the test (`nv_ps_stream_video.cc`).
+  `FUN_08126f40` (audio packet handler, `park/nv_ps_stream_audio.cc`): 22 lines apart register-normalized. The
+  original reads and clears `x0f0[1]` as `mov.w #0xf4,r0; @(r0,r11)` twice, ours CSE-shares an `r11+0xbc` base
+  (`@(56,rN)`); a `for (;;)` around the `x0f0[1]` branch gives the `r0` form but cuts the CSE path into the
+  `else` block (`this+0xfc`, the known 0), and an index variable or inline accessors don't help. The shift result
+  of the first test gets r7 where the original has r3. The format test needs the body inside
+  `if (fmt == 9 || fmt == 2 || fmt == 5) { ... } return Skip();` (then `movt; or`), `x16` read through `int &fmt`.
   The `mov #-31; shld` tests come from a bool inline (`NV_FAILED(r) { return r < 0; }`, `NV_SUCCEEDED` adds the
   `not`) inside a loop: loop.c hoists the `-31` into a register before combine, which then can't fold it to
   `cmp/pz`; the same inline outside the loop gives `cmp/pz` (`park/nv_ps_stream_seq_header.cc`, its loop matches).
@@ -1912,7 +1925,18 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   `GetFirstEntry` 0x822e5a0, `GetNextEntry` 0x822ea60, the static `ExtractEntry(dirent*, std::string&,
   NvDirectoryEntry&)` 0x822f220. `nv_dir_expand_path.cc` (`ExpandPath`): the `ExtractUTF8` test is an inline
   `bool` helper (`not; shld -31; tst`, an `int` one gives `cmp/pz`), the `realpath` success test
-  `__builtin_expect(... != 0, 1)` with the `return` in the `else`.
+  `__builtin_expect(... != 0, 1)` with the `return` in the `else`. `nv_dir_file_copy.cc` (`FileCopy`): the
+  `FILE *`s and the read count declared at the top (their frame slots come before the string temporaries), the
+  counters' zero stores after the `if (!out) return` (if-conversion moves them above the branch, so the zero
+  gets r0).
+- Parked in `park/`: `nv_dir_first_entry.cc` (`GetFirstEntry`, 152 of 608 halfwords): flow, frame, call sites
+  and LSDA shape match, and every block up to the loop test renames the same. From the loop test on the original
+  picks other registers (r5/r2/r9 for `*count`/`n`/`&count`, ours r6/r9/r3), and reloads `ent` from its slot for
+  the `ExtractEntry` argument where ours inherits it. A `goto` loop is closest; `while`/`for`/`do`, an `ent`
+  local, inverted `if`/`else` on `ent`, `__builtin_expect` on every test, return-type and counter-type swaps and
+  `-fno-*` flags don't help. `nv_dir_next_entry.cc` (`GetNextEntry`, first try): the same loop after an extra
+  `CNvUnicode` constructed before the `m_p->dir` test; the original has 4 more bytes of locals below the
+  function context and stores `this` together with the other parameters.
 - `CNvDirectoryMonitor` (vtable group 0x82bca34) D0/D1 and their thunks are linkonce copies in
   `nv_dir_monitor_dtor.cc` (vtable referenced through a template, `-linkonce=` and `-lsda=` per line); its inline
   `AddRef` (0x8230dc0) stays in asm, as an object of its own would carry the dropped destructors' LSDAs. Parked:
