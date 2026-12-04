@@ -73,8 +73,10 @@ int MmfAcquireMra(void *pool, struct mmf_mra **out, int nowait) __asm__("FUN_080
 int MmfReleaseMra(struct mmf_mra *mra, void *iface) __asm__("FUN_08096160");
 int MmfSetMraBufferElement(struct mmf_mra *mra, int index, void *iface, struct mmf_buffer *buf, char *ptr,
                            unsigned len) __asm__("FUN_08096240");
-int MmfSetMraPropertyElement(struct mmf_mra *mra, int index, unsigned type, char *value, short extra) __asm__("FUN_08096380");
-int MmfGetMraPropertyElement(struct mmf_mra *mra, int index, int *type, char **value, short *extra) __asm__("FUN_08096420");
+int MmfSetMraPropertyElement(struct mmf_mra *mra, int index, unsigned type, char *value, short extra)
+    __asm__("FUN_08096380");
+int MmfGetMraPropertyElement(struct mmf_mra *mra, int index, int *type, char **value, short *extra)
+    __asm__("FUN_08096420");
 int MmfGetMraBufferElement(struct mmf_mra *mra, unsigned index, struct mmf_buffer **buf, char **ptr,
                            unsigned *len) __asm__("FUN_080964a0");
 int MmfGetMraElementType(struct mmf_mra *mra, unsigned index, int *type) __asm__("FUN_08096540");

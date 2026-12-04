@@ -145,11 +145,10 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   A shared `nomem:` return (also for the `alloca` check), `||` for the two allocations or the two `continue` tests,
   and `== 0` tests don't rotate the registers. `do { } while (0)` wrappers (one to three deep) around any run of the
   top-level statements leave at least 46 of the 78 differing lines.
-- `FUN_080920a0` (ID3v1 tag parser, `src/io-media-nvidia/park/mpa_id3v1.c`, 2.95 `-O2`): control flow and calls
-  match, register allocation does not (568 of 672 halfwords on a first draft). The original keeps the meta struct in
-  r12 with a 28-byte frame: `&m->name` at slot 24 and the `0x54585430` type constant spilled twice (slots 12 and 20)
-  with `&m->len` at 16; each trimmed field is a call-saved copy (r9) of a scratch trim pointer (r3). Ours has m in
-  r13 and a 24-byte frame. A trim macro with its own pointer did not change the allocation; not tried further.
+- `FUN_080920a0` (ID3v1 tag parser, `src/io-media-nvidia/park/mpa_id3v1.c`, 2.95 `-O2 -fno-function-cse`): the
+  same source as mme-becker's `mpega_parse_id3v1` (see `mme-becker.md`), 56 of 704 halfwords off with the same two
+  leftovers: the Artist block schedules `b = p + 34` before `t->cur[64] = 0` (swapping the two statements swaps `i`
+  and `b` between r2 and r3), and the Album copy of `p + 65` loses r13 to `p`, shifting literal pool 1 by 4 bytes.
 - `MmSetInputPosition` (`src/io-media-nvidia/park/mm_set_input_position.c`): identical but for the `a` argument
   (r11 in the original) and the found `MediaSetInputPosition` interface (r13) swapping registers. Declaration order,
   assignments instead of initialisers, `flt = (void *)(sp = 0)` and flipping the final `sp == 0` test don't change it.
@@ -1177,6 +1176,18 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   after the `current` test on (the original stores `i` before loading `f`, here `f` loads first; `i = 0` first
   orders the `current` load before `length` instead). The `Skip` moved out of the helper (as in NIT/SDT), with either parameter order, changes nothing before that first
   difference.
+  `park/nv_ts_parser_input.cc` (packet loop, `FUN_081abf80`, 588 of 880 halfwords differ, same size): the frame
+  and block layout match. What fixed them: `pkt` declared at function scope (inside the loop its landing pad puts
+  the SjLj dispatch label in the loop and loop.c skips it; the original hoists `this + 0xbc` into slot 168), a
+  `while ((p = FindSync(p, &n)) != 0 && n > 187)` loop with an empty inline destructor on the packet for the
+  cleanup-only LSDA, the PTS/DTS flag tests as inline functions taking the payload (`&pts` then stays an
+  `ADDRESSOF` and gets the slot before `n`), `(p[7] & 0x80) != 0` for the `mov.b; shld #-31` flag,
+  `__builtin_expect(c & 1, 0)` for the out-of-line timestamp blocks, signed `long long` PCR fields, `int`
+  listener callbacks, and the bad-packet `continue` arm. Left: register and reload choices from the loop head on
+  (`FindSync` in r13, the `r15 + 64` bases), the trace init at the `pid == 2` site keeping the guard address in a
+  call-saved reload register across `_Znaj` (the original reloads it, as at the other two sites), and the DI zero
+  for `pts`/`dts` that loop.c hoists here (the original shares one pair). A `for` loop with the step in the
+  header, and `__builtin_expect` sweeps over the other conditions, were worse.
 
 ## PTS tracking, DVD file, stream device, command queue and file-source reader (0x81942c0 on)
 
@@ -1923,6 +1934,9 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
 - The loop filters share one `clip3(0, 255, x)` helper; a separate ternary does not match. Spill slots follow
   declaration order. `d_082b5314` is `extern const` in the deblock `Run` but not in the decode post (load placement).
   The asm split at 0x81e8d64 is wrong; the hidden function starts at 0x81e8d60.
+- `nv_h264_dblk_filter_mb.cc` (0x81ecee0, the six edge passes of one macroblock): the flag pointer `f` declared
+  first gives the slot at sp12 and the frame; the flags read as a byte `b & 1` / `b & 2`; `stride * (i * 4 - 4)`
+  operand order. With `-fno-rerun-loop-opt` the loop iteration counts are not predicted and `j` outranks `d`.
 - Parked in `park/`: `nv_spu_render_pal.cc` (0x81eff60: original keeps `3*i` indexing, ours strength-reduces),
   `nv_spu_render_area.cc` (0x81f0060: high-word-first pair copies), `nv_spu_pes_header.cc` (0x81f00e0: `&pos` kept in
   r8), `nv_spu_render_open.cc` (0x81ef460: hoisted loop limit and store order), `nv_spu_render_reset.cc`
