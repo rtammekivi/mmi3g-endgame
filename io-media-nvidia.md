@@ -1694,6 +1694,16 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   `nv_vp1_dxva2_decode.cc` (0x824e680), `nv_vp1_dxva2_build.cc` (0x824f7e0: `o + n` not folded),
   `nv_vp1_dec_i.cc` (0x8250400: r3 vs r7), `nv_vp1_flush.cc` (0x82514a0/0x8251540: ring copy schedule),
   `nv_vp1_get.cc` (0x82515e0: one extra saved register). Nine large spill-heavy functions are left in asm.
+- Parked `park/nv_vp1_dxva2_open.cc` (vtable slot 0 at 0x824e180, fills a packed `DXVA_PicParams_H264`, 9 of 640
+  halfwords): flow, frame and all but three blocks match. Shape levers that got it there: `r < 0 ||
+  __builtin_expect(size < 0x410, 1)`, `hp_ctx *const ctx`, nested `?:` for the `cur.flag`/`mbaff` bits, the entry
+  byte written whole (`refs[i].b = 0xff`), the long-term bit through an inline `bool` helper, the `CurrFieldOrderCnt`
+  tail shared by a `goto`, `int idx` before the non-field `top_poc`. Left: regrename picks in the non-field,
+  bottom-field and submit blocks. A diagnostic cc1plus printing each candidate's tick shows two causes: the original
+  renamed the refs-body byte chain (r5) before the long-term vtable chain (r0), and its bottom-field byte chain had
+  r0 free (the reload register rotation differs). Ruled out: argument spellings and temporaries at each call,
+  parameter and return types of the `hp_src` virtuals, C-style `const` vtables, `-fno-*` flags, other `?:`/`if`
+  shapes of the refs body.
 
 ## VP1 prediction and ddsp_c decoder (0x8252000 on)
 
