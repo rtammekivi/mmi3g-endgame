@@ -1,8 +1,6 @@
-/* asmtree-cflags: -gcc=q3.3 -O2 -fomit-frame-pointer -frename-registers -linkonce=_ZN9CPtl_MaitD1Ev,_ZN9CPtl_MaitD0Ev */
+/* asmtree-cflags: -gcc=q3.3 -O2 -fomit-frame-pointer -frename-registers -linkonce= */
 /* asmtree-syms: __gxx_personality_sj0=0x08045c24 _Unwind_SjLj_Register=0x08295200 _Unwind_SjLj_Unregister=0x082952a0 _Unwind_SjLj_Resume=0x082958a0 __cxa_call_unexpected=0x08045228 _ZdlPv=0x08045420 */
 __asm__(".set _ZTIi, d_082a9f28");
-__asm__(".set _ZTV5CBase, 0x082bb72c - 8");
-__asm__(".set _ZTV9CPtl_Mait, 0x082c0f60 - 8");
 
 struct sr_ctx {
     virtual void v0();
@@ -67,7 +65,7 @@ struct sr_stream {
     virtual void skip(int n);
     virtual void v13();
     virtual void v14();
-    virtual void seek(unsigned off, int whence);
+    virtual void seek(long long off);
 };
 
 struct vt_disc {
@@ -94,10 +92,6 @@ struct CPtl_Mait : CBase {
     void load(sr_stream *p) throw(int) __asm__("FUN_08269a20");
     unsigned short level(int vts, int lvl) __asm__("FUN_08269e00");
 };
-
-CPtl_Mait::CPtl_Mait(sr_title *o) : CBase(o), id(0xffff), valid(0)
-{
-}
 
 void CPtl_Mait::load(sr_stream *const p) throw(int)
 {
@@ -126,7 +120,7 @@ void CPtl_Mait::load(sr_stream *const p) throw(int)
         valid = found;
     } else {
         valid = 1;
-        p->seek(off, 0);
+        p->seek(off);
         for (unsigned l = 0; l < 8; l++)
             for (unsigned j = 0; j < nv + 1; j++)
                 ptl[l][j] = p->u16();
@@ -141,11 +135,3 @@ void CPtl_Mait::load(sr_stream *const p) throw(int)
     }
 }
 
-unsigned short CPtl_Mait::level(int vts, int lvl)
-{
-    if (!valid)
-        return 0xffff;
-    return ptl[8 - lvl][vts];
-}
-
-extern "C" void FUN_08269a00() __attribute__((alias("_ZN9CPtl_MaitC1EP8sr_title")));

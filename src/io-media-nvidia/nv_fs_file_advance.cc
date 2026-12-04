@@ -30,7 +30,7 @@ struct FsVal {
 struct FsSrc {
     virtual void m0();
     virtual void m1();
-    virtual int Read(int h, long long pos, unsigned size, unsigned char *buf, unsigned *got);
+    virtual int Read(int h, long long pos, unsigned size, unsigned char *buf, unsigned long *got);
 };
 
 struct FsFile : FsVal {
@@ -54,7 +54,7 @@ void FsFile::Advance() throw(int)
     cur += 4;
     if (cur >= end) {
         int h = x20;
-        unsigned got = 0;
+        unsigned long got = 0;
         int r = src->Read(h, pos, size, data, &got);
         if (r != 0)
             throw r;
