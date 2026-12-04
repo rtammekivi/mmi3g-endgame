@@ -749,6 +749,9 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
 - The inlined NvTrace init in an SjLj block before `_Znaj` (Configure's `conf` failure) needs `size` as a `const`
   member set by a constructor (`NvTraceInit` placed with a non-`throw()` placement new): otherwise the `size` store
   has an output dependence on the call-site store and the `0x2000` load outranks the `_Znaj` address load.
+- A store to a member of a member (`m_st.x = 0`) written in the outer constructor body carries the full field path, so
+  sched2 tells it apart from an outer field at the same displacement off a reused base register; the same store in
+  the member's inline constructor (`CNvCdDrive` C1, `cd_drive_ctor.cc`) conflicts and hoists the outer store.
 - `FUN_081937c0` (SPU output select, `src/io-media-nvidia/park/nv_spu_set_out.cc`, LSDA 0x837d010): the size
   matches with `FpsBc *bc = &s->bc` and `FpsCur *cur = &s->cur` locals (70+ lines left). The original loads the
   `0x54c` offset before `0x4fc` and stores both raw offsets (`0x4fc`, `0xbc`) to the stack slots it later fills
@@ -1905,8 +1908,12 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
 - Parked in `park/`: `mp4_sl_config_read.cc` (0x821dfa0: `is->ptr` loaded before the stack adjust),
   `mp4_mdhd_read.cc` (0x82215a0: version-0 high-word store order),
   `mp4_mdat_atom.cc` (0x82219a0/0x8221a60: function-pointer store order, `err` on the stack), `nv_path_info.cc`
-  (0x822af00: argument loads vs call-site store, high words from r0). Realpath 0x822c6c0 and 0x822d3a0 are left in
-  asm.
+  (0x822af00: argument loads vs call-site store, high words from r0).
+- The CNvDirectory members from 0x822c6c0 on match NvSpy's: `ExpandPath` 0x822c6c0, `FileCopy` 0x822d3a0,
+  `GetFirstEntry` 0x822e5a0, `GetNextEntry` 0x822ea60, the static `ExtractEntry(dirent*, std::string&,
+  NvDirectoryEntry&)` 0x822f220. `nv_dir_expand_path.cc` (`ExpandPath`): the `ExtractUTF8` test is an inline
+  `bool` helper (`not; shld -31; tst`, an `int` one gives `cmp/pz`), the `realpath` success test
+  `__builtin_expect(... != 0, 1)` with the `return` in the `else`.
 - `CNvDirectoryMonitor` (vtable group 0x82bca34) D0/D1 and their thunks are linkonce copies in
   `nv_dir_monitor_dtor.cc` (vtable referenced through a template, `-linkonce=` and `-lsda=` per line); its inline
   `AddRef` (0x8230dc0) stays in asm, as an object of its own would carry the dropped destructors' LSDAs. Parked:
