@@ -756,6 +756,7 @@
 080f9760 src/io-media-nvidia/demux_avi_dtor.cc
 080fa240 src/io-media-nvidia/demux_asf_ctor.cc .gcc_except_table=0837bfac
 080fad00 src/io-media-nvidia/nv_src_g.cc
+080fae00 src/io-media-nvidia/nv_asf_src_start.cc .gcc_except_table=0837bff1
 080fb3c0 src/io-media-nvidia/nv_src_g_time.cc
 080fb440 src/io-media-nvidia/demux_asf_video_conf.cc
 080fb980 src/io-media-nvidia/demux_asf_audio_conf.cc
@@ -1542,6 +1543,7 @@
 081e2300 src/io-media-nvidia/nv_h264_ctx_mb16_left.cc
 081e2440 src/io-media-nvidia/nv_h264_ctx_mbtop16.cc
 081e29a0 src/io-media-nvidia/nv_h264_ctx_mc.cc
+081e29e0 src/io-media-nvidia/nv_h264_colocated.cc
 081e2fe0 src/io-media-nvidia/nv_h264_direct_spatial.cc
 081e32c0 src/io-media-nvidia/nv_h264_min_positive.cc
 081e3aa0 src/io-media-nvidia/nv_h264_mvpred.cc
