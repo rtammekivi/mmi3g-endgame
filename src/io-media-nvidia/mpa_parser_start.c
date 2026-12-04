@@ -127,7 +127,11 @@ int mpega_frame_bytes(unsigned char *h) __asm__("FUN_0808f780");
 int mpega_frame_bitrate(unsigned char *h, int *rate) __asm__("FUN_0808f6a0");
 int mpega_scan_frames(struct mpega_src *s, unsigned int segs, int frames, unsigned int start, long long size,
                       int *framelen, int *bitrate, int *rate) __asm__("FUN_08090040");
-extern const char s_id3[] __asm__("d_082a45ec"); extern const char s_082a48c0[] __asm__("s_082a48c0"); extern const char s_082a48f0[] __asm__("s_082a48f0"); extern const char s_082a4930[] __asm__("s_082a4930"); extern const char s_082a4940[] __asm__("s_082a4940");
+extern const char s_id3[] __asm__("d_082a45ec");
+extern const char s_082a48c0[] __asm__("s_082a48c0");
+extern const char s_082a48f0[] __asm__("s_082a48f0");
+extern const char s_082a4930[] __asm__("s_082a4930");
+extern const char s_082a4940[] __asm__("s_082a4940");
 
 int FUN_08093660(struct mp_pad *p, struct mp_info *in, struct mp_info *out, int *done)
 {
