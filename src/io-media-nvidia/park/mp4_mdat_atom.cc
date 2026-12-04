@@ -103,7 +103,7 @@ int gr_mdat_open(Mp4MdatAtom *self, const char *filename)
     strcpy(self->filename, filename);
     fp = mp4_fopen(filename, s_082bc278);
     self->fp = fp;
-    if (fp == 0) {
+    if (__builtin_expect(fp == 0, 1)) {
         err = -2;
     } else {
         mp4_fwrite(gr_mdat_hdr, 1, fp, 24);

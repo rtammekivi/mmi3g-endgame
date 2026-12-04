@@ -1,4 +1,4 @@
-/* asmtree-cflags: -gcc=q3.3 -O2 -fomit-frame-pointer -frename-registers */
+/* asmtree-cflags: -gcc=q3.3 -O2 -fomit-frame-pointer -frename-registers -fno-strict-aliasing */
 /* asmtree-syms: _Znaj=0x08044fdc atexit=0x08045b1c open=0x08045d38 strcpy=0x08044fb8 mmap=0x08045438 mem_offset=0x08045a08 getenv=0x08045198 atoi=0x08045ca8 close=0x08045e10 munmap=0x08045108 memcpy=0x0804524c devctlv=0x08045b58 */
 extern "C" {
 int atexit(void (*f)(void));

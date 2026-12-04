@@ -81,7 +81,7 @@ int cdx_sdemux::SetPosition(long long t, int seek)
 
     if (seek && end) {
         flush_it = 1;
-        if (p >= size) {
+        if (__builtin_expect(p >= size, 0)) {
             nv_trace_print(nv_trace_get(), 1, "*** CddaDemux: Invalid position!\n");
             return 0x8000000f;
         }

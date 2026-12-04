@@ -12,7 +12,7 @@ struct NvEsPkt {
     int type;
     unsigned char *data;
     unsigned cap;
-    unsigned len;
+    unsigned long len;
 };
 
 struct NvEsDmx {

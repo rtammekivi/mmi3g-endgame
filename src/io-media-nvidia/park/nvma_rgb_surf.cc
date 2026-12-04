@@ -75,7 +75,7 @@ void nvma_dev_id_free(nvma_dev *dev, int id) __asm__("FUN_081520a0");
 void nvma_object_init(void *o) __asm__("FUN_08151fc0");
 void nvma_object_term(void *o) __asm__("FUN_08151fe0");
 void nvma_dev_unref(void *d) __asm__("FUN_0814bd40");
-void nvma_surf_unmap(nvma_surf *s) __asm__("FUN_0814c820");
+int nvma_surf_unmap(nvma_surf *s) __asm__("FUN_0814c820");
 void nvma_plane_detach(void *p, nvma_surf *s) __asm__("FUN_0814d1c0");
 
 nvma_surf *nvma_rgb_surf_create(nvma_dev *dev, unsigned short w, unsigned short h) __asm__("FUN_0814c000");

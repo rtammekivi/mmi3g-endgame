@@ -69,7 +69,7 @@ int ev_prio_cmp() __asm__("FUN_08083f00");
 
 int ev_routes_build(struct ev_graph *g) __asm__("FUN_08083f20");
 
-int ev_routes_build(struct ev_graph *g)
+int ev_routes_build(struct ev_graph *const g)
 {
     void **buf;
     unsigned i, j, k, m;

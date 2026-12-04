@@ -1,4 +1,4 @@
-/* asmtree-cflags: -gcc=q3.3 -O2 -fomit-frame-pointer -frename-registers */
+/* asmtree-cflags: -gcc=q3.3 -O2 -fomit-frame-pointer -frename-registers -fno-if-conversion */
 struct fz_kparser;
 
 int fz_decision(fz_kparser *p, int ctx) __asm__("FUN_081d99c0");

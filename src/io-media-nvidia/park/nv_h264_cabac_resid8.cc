@@ -1,4 +1,4 @@
-/* asmtree-cflags: -gcc=q3.3 -O2 -fomit-frame-pointer -frename-registers */
+/* asmtree-cflags: -gcc=q3.3 -O2 -fomit-frame-pointer -frename-registers -fno-regmove */
 /* asmtree-syms: memset=0x08045954 */
 typedef unsigned int size_t;
 extern "C" void *memset(void *s, int c, size_t n);

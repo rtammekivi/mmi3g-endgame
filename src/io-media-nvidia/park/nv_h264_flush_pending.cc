@@ -38,7 +38,7 @@ void gd_flush_pending(gd_slice *s)
         for (int j = 0; j < 2; j++) {
             int *a = &s->sub.pa[i][j];
             int *b = &s->sub.pb[i][j];
-            if (*a) {
+            if (__builtin_expect(*a, 0)) {
                 s->sink->vt->post(s->sink, 0);
                 *a = 0;
             }

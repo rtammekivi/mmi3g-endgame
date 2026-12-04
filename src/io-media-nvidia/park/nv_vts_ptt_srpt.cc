@@ -46,7 +46,7 @@ void vp_srpt::load(sr_stream *const p) throw(int)
     unsigned end = p->u32();
     if (n == 0)
         return;
-    if (n > 99)
+    if (__builtin_expect(n > 99, 1))
         throw (int)0x80000043;
     for (unsigned i = 0; i < n; i++)
         off[i] = p->u32();

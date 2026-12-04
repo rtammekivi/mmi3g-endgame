@@ -22,7 +22,7 @@ struct fz_psink {
     virtual void f1();
     virtual void f2();
     virtual void f3();
-    virtual void notify(int what);
+    virtual int notify(int what);
 };
 
 struct fz_pout {

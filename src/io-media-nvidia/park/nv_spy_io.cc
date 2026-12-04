@@ -42,7 +42,7 @@ struct INvMsgBuf {
     virtual char *Data();
     virtual int v9();
     virtual int v10();
-    virtual void SetSize(unsigned n);
+    virtual int SetSize(unsigned n);
 };
 
 struct NvByteOrder {

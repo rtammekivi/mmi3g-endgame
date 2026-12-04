@@ -99,7 +99,7 @@ int nv_mpa_tab_seek(void *t, NvMpaHdr *h, long long t0, long long *out) __asm__(
 int nv_mpa_tab2_seek(void *t, NvMpaHdr *h, long long t0, unsigned long long dur, long long *out) __asm__("FUN_080f1e20");
 
 int nv_mpa_src_start(NvMpaSrc *s, int x) __asm__("FUN_080ef3e0");
-int nv_mpa_src_start(NvMpaSrc *s, int x)
+int nv_mpa_src_start(NvMpaSrc *const s, int x)
 {
     int r = nv_ev_dur(s->ev, x, &s->dur);
     if (__builtin_expect(NV_FAILED(r), 1))

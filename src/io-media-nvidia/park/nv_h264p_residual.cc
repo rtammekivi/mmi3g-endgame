@@ -125,7 +125,7 @@ void fy_residual_cavlc(fy_parser *p)
                 int t = c->sub.cur_flags->cdc[k];
                 c->sub.cur_flags->cdc[k] = fy_residual(p, c->sub.cur_res->cdc[k], 4, 3, 0, k) ? t | 1 : t;
             }
-        if (c->cbp_c & 2)
+        if (__builtin_expect(c->cbp_c & 2, 0))
             for (k = 0; k < 2; k++)
                 for (b = 0; b < 4; b++)
                     c->sub.cur_flags->cac[k] |= fy_residual(p, &c->sub.cur_res->cac[k][b][1], 15, 4, b, k) << b;

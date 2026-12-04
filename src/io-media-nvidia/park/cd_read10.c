@@ -29,7 +29,7 @@ extern const char s_no_drive_err_cb[] __asm__("s_082a640c");
 
 static __inline__ struct nv_trace *nv_trace_get(void)
 {
-    if (*NV_TRACE_GUARD == 0) {
+    if (__builtin_expect(*NV_TRACE_GUARD == 0, 1)) {
         struct nv_trace *t = NV_TRACE;
         t->x0 = 1;
         t->x4 = 0;
@@ -158,7 +158,7 @@ int cd_read10(struct cd_drive *d, unsigned int lba, unsigned int *count, char *b
         if (d->single)
             break;
         d->single = 1;
-        if (r == 0)
+        if (__builtin_expect(r == 0, 1))
             continue;
         if (!d->retry_once)
             continue;

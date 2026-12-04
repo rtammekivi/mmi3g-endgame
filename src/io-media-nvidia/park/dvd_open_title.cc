@@ -22,7 +22,7 @@ int fprintf(void *f, const char *fmt, ...);
 
 void dvd_trace_tcf(void) __asm__("FUN_080ca460");
 void dvd_trace_nop(struct nv_trace *t, int level, const char *fmt, ...) __asm__("FUN_080acae0");
-void dvd_trace_print(struct nv_trace *t, int level, const char *fmt, ...) __asm__("FUN_080a2960");
+int dvd_trace_print(struct nv_trace *t, int level, const char *fmt, ...) __asm__("FUN_080a2960");
 
 extern const char s_rpc_failed[] __asm__("s_082a8984");
 extern const char s_fpga_env[] __asm__("s_082a89b4");

@@ -1,4 +1,4 @@
-/* asmtree-cflags: -gcc=q3.3 -O2 -fomit-frame-pointer -frename-registers */
+/* asmtree-cflags: -gcc=q3.3 -O2 -fomit-frame-pointer -frename-registers -fno-gcse */
 /* asmtree-syms: _Znaj=0x08044fdc atexit=0x08045b1c memcpy=0x0804524c getenv=0x08045198 strcmp=0x08045a50 fprintf=0x0804557c */
 struct nv_trace {
     int x0;
@@ -133,7 +133,7 @@ int dvd_encrypted(DvdDrive *d) __asm__("FUN_080c9880");
 int dvd_descramble(void *css, DvdReq *r, char *key) __asm__("FUN_080ca6e0");
 int dvd_close_dev(DvdDrive *d) __asm__("FUN_080c93a0");
 DvdSink *dvd_sink(void) __asm__("FUN_0816cae0");
-void nvptr_create(NvPtr<NvAtapi> *p) __asm__("FUN_0817c0e0");
+int nvptr_create(NvPtr<NvAtapi> *p) __asm__("FUN_0817c0e0");
 
 int dvd_open(DvdDrive *d, int dev) __asm__("FUN_080c8300");
 int dvd_open(DvdDrive *d, int dev)
@@ -141,7 +141,7 @@ int dvd_open(DvdDrive *d, int dev)
     NvPtr<NvAtapi> *p = &d->atapi;
     if (__builtin_expect(p->m_pT == 0, 0))
         nvptr_create(p);
-    if (NV_FAILED((*p)->Open(dev))) {
+    if (__builtin_expect(NV_FAILED((*p)->Open(dev)), 0)) {
         dvd_trace_print(nv_trace_get(), 1, s_open_failed);
         return 0x8000000b;
     }

@@ -1,4 +1,4 @@
-/* asmtree-cflags: -gcc=2.95 -O2 */
+/* asmtree-cflags: -gcc=2.95 -O2 -fno-regmove */
 /* asmtree-syms: AoLog=0x080453f0 __get_errno_ptr=0x08045684 __divdi3_i4=0x08045630 pthread_mutex_lock=0x08045c48 pthread_mutex_unlock=0x08045a5c strerror=0x080450b4 */
 struct cd_track {
     unsigned start;
