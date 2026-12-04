@@ -1810,10 +1810,12 @@
 082267e0 src/io-media-nvidia/avsync_clock_tcf.cc
 08226840 src/io-media-nvidia/avsync_ti.cc
 08226dc0 src/io-media-nvidia/nv_minirm_create_a.cc .gcc_except_table=0837e540
+08226ea0 src/io-media-nvidia/nv_i2c_ctor.cc .gcc_except_table=0837e546
 082274c0 src/io-media-nvidia/nv_i2c_dtor.cc .gcc_except_table=0837e556
 08227a20 src/io-media-nvidia/nv_rm_reg_access.cc
 08227b80 src/io-media-nvidia/nv_rm_reg_write.cc
 08227be0 src/io-media-nvidia/nv_minirm_create.cc .gcc_except_table=0837e574
+08227cc0 src/io-media-nvidia/nv_gpio_ctor.cc .gcc_except_table=0837e57a
 082282e0 src/io-media-nvidia/nv_gpio_dtor.cc .gcc_except_table=0837e58a
 08228840 src/io-media-nvidia/nv_minirm_value.cc
 08228a40 src/io-media-nvidia/nv_minirm_inline.cc
