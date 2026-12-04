@@ -212,15 +212,15 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   cmd before the zeros comes closest; store orders, a chained assignment, a `long long` zero and the stack arguments
   as a struct don't help.
 - `FUN_0809fba0` (NEDL worker): SjLj. Not tried.
-- `FUN_08096800` (`Nedl::Nedl`, the constructor of `nedl_dtor.cc`'s class, 2208 bytes, SjLj, frame 104 plus
-  fr12-fr15): not tried. In order it stores the four interface vptrs, builds the `nedl_ev_thread` base at +88
-  (`FUN_08166c80(this+88, "NEDLDisplayThread", FUN_080a2900(37), 1)`, its queue through `FUN_080a2600(+152, 32)`),
-  stores the six `Nedl` vptrs, zeroes and initialises members (60.0f at +0x230, 0.0f at +0x308), constructs
-  `m310`/`m340` (`FUN_080a16e0`, 6 and 5), `m394` (`FUN_080a0aa0`), `m3bc` (`FUN_080bde80`), four 80-byte video
-  configs from +0x3f4 (`FUN_080a2c80`, parked) in a loop plus two more, `m4bc` (`FUN_080a1980(.., 10)`) and `m508`
-  (`FUN_08165320`), then three zeroing loops, the pointer-to-member handler tables at +0xbc..+0x1fc
-  (`FUN_0809b9a0`..`FUN_0809d260`), a trace begin with nine named counters when the tracer is set, and the thread
-  start through its vtable slot 2.
+- `FUN_08096800`/`FUN_080970a0` (`Nedl::Nedl` C2/C1, `src/io-media-nvidia/park/nedl_ctor.cc`): flow, member
+  layout, profiler block, loops, handler table, landing pads and LSDA match; 1164 of 1916 lines differ, all register
+  and schedule cascade. The first 144 lines match: the member stores before `m310` need `long` for `m220`, `m224`,
+  `m228`, `m238`, `m244`, `m30c` and `char *` for `m21c` (alias sets set their order). Left: the `nv_rect_state`
+  ctor call at +0x394 goes through r5 in the original, r0 in ours, because local-alloc put the following 0x3bc
+  anchor constant in r0 (the original's ends in r0 by renaming, so it started elsewhere). Tried: the ctor as a
+  void/int inline wrapper, with and without `throw()`, types of `m370`..`m380`, the 0x20c members in a sub-struct
+  (wrong base register), `memset` for the 0x3b0 zeros (a library call; seven `long long` stores match), the profiler
+  pair as a struct at 0x3bc, and a 700-step type sweep over all scalar members.
 - `FUN_0809b4a0` (NEDL capture port alloc, `src/io-media-nvidia/park/nv_port_alloc.cc`, SjLj): flow, slots and the
   `negc` mode argument (an inline `bool nv_pal()` in `nv_pal(std) ? 2 : 1`) match. Left: the surface fill colour is
   built as `0xff108000 | 0x80` in the original (a `mov.w 0x80; or`); a local for `0x80` gives the `or` but
@@ -571,6 +571,8 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   The `mov #-31; shld` tests come from a bool inline (`NV_FAILED(r) { return r < 0; }`, `NV_SUCCEEDED` adds the
   `not`) inside a loop: loop.c hoists the `-31` into a register before combine, which then can't fold it to
   `cmp/pz`; the same inline outside the loop gives `cmp/pz` (`park/nv_ps_stream_seq_header.cc`, its loop matches).
+  Without a loop, an `NV_FAILED` on the test before it does the same: CSE reuses that test's `-31` register across
+  the block boundary (`nv_fsr_open.cc`, whose earlier test folds to `cmp/pz` while the later one keeps `shld`).
   `FUN_08128ce0` (MPEG video sequence header, `park/nv_ps_stream_seq_header.cc`): 56 halfwords, the third
   `Read32`'s value spills (`add #-8,r15`) where the original keeps it in r12. Each inline copy's value is
   uninitialized on the short-read path, so it is live from entry and conflicts with everything; initializing it
@@ -1224,14 +1226,6 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   `*const` parameters, a free function, `insert(end(), it)`, case order and the usual `-fno-*` flags don't help),
   `nv_cdda_demux_seek.cc` (SetPosition 0x81a3ae0: the original keeps `this` in r14 and spills the seek flag; ours
   does the reverse).
-- Parked `park/nv_fsr_open.cc` (CFsReader open 0x81a2f20, SjLj, LSDA 0x837d434): size, blocks, layout, frame and the
-  string/landing-pad code match; ~270 halfwords of register choices left, starting in the read_tracks block, where
-  the original keeps its `NV_FAILED` test as `shld #-31; tst` (ours combines it to `cmp/pz`). Found on the way: the
-  erase call has no call-site store only when `vector::erase` is compiled earlier in the unit (a dummy user in a
-  dropped linkonce section; a `throw()` on the specialization is ignored), the vector `[]` check folds to
-  `shlr2; shlr2; tst` only with a literal 0 in the check, `n * 90000` needs `n` as its own `long long` to give the
-  unwidened multiply, and the open_file test wants `NV_FAILED` while the empty test wants `r = 0x80000018; if (...)
-  return r;`. `__builtin_expect`, `(unsigned)r >> 31`, other `NV_FAILED` shapes and loop/iterator forms don't move it.
 
 ## DVB descriptor parser handlers (0x81b20a0 on)
 
@@ -1508,6 +1502,9 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   Methods 0 and 1 (`nv_vplay_scope_play.cc`, 0x825bac0) also check the disc type and set a busy word at +16; their
   switch is plain, with each case returning on its own.
 - Parked in `park/`: `nv_spu_blit.cc` (0x825a160: register choice; hides 0x825a2e0).
+- `nv_spu_ent_add.cc` (0x825a4c0) queues a decoded subpicture into the eight 0x6860-byte entries at 0x108; the
+  entry's `t` is `long` (its store sinks below the lock load), and the byte stores follow the source order
+  `seq, shown, id, t, used`.
 
 ## DVD SPRMs, SPRM proxy and PGC info (0x82607e0 on)
 
@@ -1704,6 +1701,16 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   `nv_vp1_dxva2_decode.cc` (0x824e680), `nv_vp1_dxva2_build.cc` (0x824f7e0: `o + n` not folded),
   `nv_vp1_dec_i.cc` (0x8250400: r3 vs r7), `nv_vp1_flush.cc` (0x82514a0/0x8251540: ring copy schedule),
   `nv_vp1_get.cc` (0x82515e0: one extra saved register). Nine large spill-heavy functions are left in asm.
+- Parked `park/nv_vp1_dxva2_open.cc` (vtable slot 0 at 0x824e180, fills a packed `DXVA_PicParams_H264`, 9 of 640
+  halfwords): flow, frame and all but three blocks match. Shape levers that got it there: `r < 0 ||
+  __builtin_expect(size < 0x410, 1)`, `hp_ctx *const ctx`, nested `?:` for the `cur.flag`/`mbaff` bits, the entry
+  byte written whole (`refs[i].b = 0xff`), the long-term bit through an inline `bool` helper, the `CurrFieldOrderCnt`
+  tail shared by a `goto`, `int idx` before the non-field `top_poc`. Left: regrename picks in the non-field,
+  bottom-field and submit blocks. A diagnostic cc1plus printing each candidate's tick shows two causes: the original
+  renamed the refs-body byte chain (r5) before the long-term vtable chain (r0), and its bottom-field byte chain had
+  r0 free (the reload register rotation differs). Ruled out: argument spellings and temporaries at each call,
+  parameter and return types of the `hp_src` virtuals, C-style `const` vtables, `-fno-*` flags, other `?:`/`if`
+  shapes of the refs body.
 
 ## VP1 prediction and ddsp_c decoder (0x8252000 on)
 
