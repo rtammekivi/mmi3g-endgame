@@ -84,7 +84,7 @@ int NvMpegPsStreamParser:: Mpeg2Header()
     if (NV_SUCCEEDED(r) && __builtin_expect((flags & 0xc000) != 0x8000, 0))
         return 0x8000000a;
     NvChk(r, Peek8(8, &hdrlen));
-    if (r < 0)
+    if (NV_FAILED(r))
         return r;
     hdrlen += 9;
     if (__builtin_expect(cur + hdrlen > end, 0)) {
