@@ -452,11 +452,11 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   return-value elision into r2 and by-reference iterator arguments; build with `-fpcc-struct-return`.
 - NV ASF source (`CDemuxAsf`, vtable 0x82b02ac, `nv_asf_*.cc`): ctl 0x8c, queue 0x2a4, NvPtr bufs 0x30c-0x318, start
   0x338, stream ids 0x340/0x344, packet size 0x350, `NvAsfIndex {ull interval; unsigned count; unsigned *entries}` at
-  0x578. No `-fno-strict-aliasing`; `ctl->done` returns `void`; `.set __lshrdi3, FUN_08294fc0`. Parked in
+  0x578. No `-fno-strict-aliasing`; `ctl->done` returns `void`; `.set __lshrdi3, FUN_08294fc0`. `nv_asf_src_build_index.cc` picks the stream id with `if (vid) id = vid; else if
+  (aid) id = aid; else return 0;`: a ternary or `if (!id) id = aid;` puts `id` in the argument register. Parked in
   `src/io-media-nvidia/park/`: `FUN_08101320` (put, `nv_asf_src_put.cc`): the original copies stack arg `out` to its
   own frame slot and uses `movt` for the release zero (`NvPtr<NvBuf> *const out` and `__builtin_expect(..., 1)` on
-  `p->key` in the first two tests bring it from 133 to 19 lines); `FUN_08101640` (build index, `nv_asf_src_build_index.cc`): the
-  id loads into r1 then r6, sharing the final `mov #0,r1`; `FUN_08101780` (`NvAsfIndex::build`,
+  `p->key` in the first two tests bring it from 133 to 19 lines); `FUN_08101780` (`NvAsfIndex::build`,
   `nv_asf_index_build.cc`): call-saved registers only (base r11:r12, d r13, this r14). `FUN_08100f60` (325 lines)
   not tried.
 - CBuffers pool (`cbuffers*.cc`, RTTI at 0x82b0cb4): 56-byte element; field +40 needs its own pointer type so strict
@@ -467,10 +467,10 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   callback (+64, `throw()` dtor) and the mutex (+72); the body of the dtor is `Destroy()`. A dummy first virtual
   keeps the vtable out.
   Parked in `src/io-media-nvidia/park/`: `FUN_08106f00` (`CBuffersHeap::get`, `cbuffers_heap_get.cc`): q3.3 threads
-  the constant result into the fail block where the original keeps it in r10 and tests `cmp/pz`; `FUN_08107240`
-  (`CBuffersReference::get`, `cbuffers_ref_get.cc`): only the inlined buffer-fill stores schedule differently.
-  `CBuffersFixed::get` (`FUN_08106bc0`) matches as the client file's inline get, `pos` stored before `size`; the
-  reference get in that order is still 12 lines off.
+  the constant result into the fail block where the original keeps it in r10 and tests `cmp/pz`.
+  `CBuffersFixed::get` (`FUN_08106bc0`) and `CBuffersReference::get` (`cbuffers_ref_get.cc`) match as the client
+  file's inline get: `pos` stored before `size`, and `ref` cleared as `*(char **)&e->ref` so the store keeps its
+  place after `x36`.
 - CCdda (`nv_cdda_*.cc`, `ccdda_refcount.cc`, vtable 0x82b0d80): sink 28, NvPtr device 36, audio queue 40, TOC at 80
   (`long long` total, `vector<long long>` starts at 88/92/96), conf 0x8c, open 0xec, track 0xf0, start 0xf4. The vector
   bases come from a libstdc++-style iterator `explicit It(long long *const &i)`; `-fno-strict-aliasing` in ops/track.
@@ -551,7 +551,8 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   `cur`.
 - NV ES demux (`NvEsDmx`, `nv_es_*.cc`): `NvEsInfo` (88 bytes) at 0, name 0x58, need_hdr 0x70, mode 0x84, per-stream
   obj 0x90, rate 0xa0 (float), type 0xa8 (5 = closed), eos 0xc0, pos 0xd0. `Reset()` needs `throw()` or the ctor gets
-  SjLj. `FUN_081211a0` (Read, `src/io-media-nvidia/park/nv_es_demux_read.cc`): `p`/`this + 64` swap r8/r9.
+  SjLj. Read (`nv_es_demux_read.cc`) needs `__builtin_expect(need_hdr != 0, 1)` on both flags, or `p` and
+  `this + 64` swap r8/r9.
   Seek (`nv_es_seek.cc`) takes `NvEsDemux *const d`; MP4 track select (`mp4_select_tracks.cc`) has
   `__builtin_expect(mp4_track_count(f, &n) != 0, 0)`.
 - CNvMpegPsParser (vtable 0x82b2378, `nv_mpeg_ps_parser_*.cc`, `nv_ps_parser_*.cc`): sink at 0x190, state 0x198, input
@@ -1554,9 +1555,8 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   `bool` or 2-bit enum unmasked (`shll8; shlr2` for `<< 6`), it is `(w & m) | (unsigned short)(b << n)`; the mask
   spelling matters (`~15` vs `0xfff0`, `~0x40` vs `0xffbf`). `sizeof(bool)` is 4 here.
 - The proxy (`nv_sprm_proxy.cc`) stores its arguments before the id: the argument words are a union.
-- Parked in `park/`: `nv_pgc_angle_cell.cc` (`FUN_0826b120`): loop.c makes `c + n - 1` an induction variable where
-  the original keeps `c` and adds in the exit block; `while`, `for (;;)`, `int`/`unsigned`, `-fno-strength-reduce`
-  and `-fno-loop-optimize` don't help.
+- `nv_pgc_angle_cell.cc` returns `c` early and adds `c + n - 1` after a plain `while`: a `return` inside the loop
+  lets loop.c make the sum an induction variable.
 - `nv_sprm_regs.cc` is the whole `CSprm` unit from its C2/C1 (0x8260520) to the D0 thunk: the implicit D1/D0 are
   linkonce text at the end, but their LSDAs come first, so `-lsda=` binds all seven tables to the asm. The owner
   pointer at +8 is a `const` member of the second base, set by its inline constructor; slot 4 (0x82615a0) is the

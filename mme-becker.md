@@ -157,27 +157,17 @@ cobjects. "N/M off" counts differing halfwords of the function's M.
   variables) gives those loads the original's registers (118 off), but the reloads after them still differ.
   An empty `__asm__("");` at the top of the do-loop body after `off = 0;` (found by script) gives 76 off; the first
   difference is then at +0x1640, the reloads around the third `args[2]` call. A second search found nothing more.
+  That `__asm__` only fixes the frame slot order (three slot offsets in the prologue); the unchanged log's `path`
+  is still `r2` against `r3`. The `last_spill_reg` trace (`WHOLE-BINARY.md`) shows spill regs `r0 r1 r2 r3 r6 r7`:
+  the `out:` frees step `r2 r3 r6 r7`, the subfolder loop's `rc = 6` block (placed before the `else`) takes `r0`
+  and `r1`, then `path` takes `r2`; the log's `folderid` arguments are not reloads (it is address-taken). One
+  invisible step is missing between the last free and `path`.
 
 ### mmpl, ms, pathmonitor, sync
 
 
 ### Media framework (-O2)
 
-- wma9_meta_build (08081ee0, 34/1360 off pure C, `src/mme-becker/near/wma9_meta_build.c`, own TU with
-  `.rodata=081dcd20`, -O2 `-fno-function-cse -fno-delayed-branch`; "Duration" is `s_081dc930`, the alias table
-  `d_08225100`): ASF header through a `wm_cache` and `WMA_ParseAsfHeader`, the TrackCount..Channels and Protected
-  tags, the content description strings through `wma9_memdup`, then the extended descriptors with the ASF type
-  switch (`case 0, 2, 1, 5, 3, 4` order) and the nine-entry alias table. The `NUM\0` value spilled at 0x5b8 and
-  or-ed with `'4'`/`'8'` is cse's intermediate of `FCC("NUM4")`/`FCC("NUM8")` with `#define FCC(s) ((s)[0] << 24 |
-  (s)[1] << 16 | (s)[2] << 8 | (s)[3])` (also `WMAA` and `BOOL`; the plain pool constants `TXT2`, `BINA`, `NUM2..8`
-  are multi-char literals). Separate `hf`/`hfree` locals (assigned `&hdr` after `hdr.get_data = wma9_file_get_data`)
-  and `meta` spilled at `0x5b4` match the exact frame (`0x5c4`), callee-saved layout, and all 1,180 halfwords from
-  `MediaType` through the epilogue. Left: a `reload1.c` round-robin step at `hf = &hdr; hfree = &hdr;` (+0xd6),
-  where `c.src = src` reloads `r14` into `r0` (`last_spill_reg = 0`), so the `0x57c` base reload picks `r1` against
-  the original's `r3` (the 34 differing halfwords all lie in `hf`/`hfree` and `TrackCount` before reload resyncs).
-  Avoiding the `r0` reload on `c.src` and stepping `last_spill_reg` once via a reloaded `free` pointer drops the
-  diff to 2/1360 (only `free` itself in `r2` vs `r1`), confirming every instruction from `WMA_ParseAsfHeader` to the
-  end matches 100%; no reload between `meta = calloc` and `hf = &hdr` writes `r2` in the original.
 - mpega_parse_id3v1 (0810cd20, 58/704 off pure C, `src/mme-becker/near/mpega_parse_id3v1.c`, `-O2 -fno-function-cse
   -fno-delayed-branch`): "TAG" at 0x081f6da8, size 0x89, Name/Artist/Album/Year/Comment, the track through itoa and
   the genre through `id3_genres` (above 147 `strdup("")` with len 1 and owned 1), fourcc `TXT0` as `FCC("TXT0")`.
@@ -191,6 +181,8 @@ cobjects. "N/M off" counts differing halfwords of the function's M.
   the Album loop (which shifts literal pool 1 by +4 and puts `p+65` in `r10` instead of `r13`). A separate `v` for
   `p + 65`, `b = v` copies, block-local trim pointers and `strlen(t->value[t->count])` were all worse. The
   io-media-nvidia copy (`FUN_080920a0`) is the same source and the same state.
+  A sweep of 22 flags and of Album/Artist loop shapes (`b = p + 65` before the loop, `while`, value and `strlen`
+  through `b`, `t->cur[64] = 0` first) found nothing below 58.
 
 ### Libraries
 
