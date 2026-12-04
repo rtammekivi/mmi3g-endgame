@@ -488,8 +488,8 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
 - Parked `park/nv_cdda_configure.cc` (`FUN_0810ab40`, id 3: demux configure/info, track check, audio conf, queue
   start, `PlayTrack`), 285/1024 after the head matches: the `GetConf(&conf)` call loads the vtable before the `0x8c`
   spill store in the original, and the reset tail reloads `this` twice (into r4 for `&pos`, into r0 for the float
-  stores) with 0.0f first in the pool. Store-order permutations, an inline reset helper, a C-style vtable and the
-  usual cse/ifcvt flags don't get there.
+  stores) with 0.0f first in the pool. Store-order permutations, an inline reset helper, a C-style vtable, a
+  union-held demux pointer (as in `nv_cdda_ctor.cc`) and the usual cse/ifcvt flags don't get there.
 - libstdc++ template instances (`ccdda_refcount.cc`, `nv_dev_factory.cc`) match with the real 3.3 headers (`-nostdinc`
   plus relative `-I`) as labelled members of a struct derived from the std type with the library body copied in; an
   empty `__asm__ __volatile__("")` after a call blocks an unwanted tail call (also the CBuffers D1 dtors).
@@ -1864,6 +1864,11 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   (`Reset()` is `throw()`: no call-site store); whence 1 is from the end, the default from the current position.
   `nv_conn_file_close.cc` (0x8249ca0) is Close the same way (early returns under `__builtin_expect`), with the
   file cache's thread-name getter 0x8249ea0 that sits behind it.
+  `nv_conn_file_open.cc` (0x82495c0, `CNvNetFile::Open`): the file class and the serializer each need a virtual
+  base, which gives their member accesses alias set 0 while the inline `std::string` code keeps strict aliasing
+  (`-fno-strict-aliasing` fixes the former and breaks the latter); the call result test is an inline `bool`
+  helper under `__builtin_expect(..., 1)` (a plain `r < 0` shifts the regrename ticks), and the cache's `Reset()`
+  returns `int`.
   `nv_conn_version.cc` (0x8248a20, version handshake): the request's `m_version` sits in an anonymous union, or
   the `0x200` load is scheduled after the `Serialize` address; the trace print, `_Znaj` and `atexit` are nothrow.
 - Parked `park/nv_conn_write.cc` (Write 0x82484a0, reconnect and resend on a failed send): size, flow, frame and the

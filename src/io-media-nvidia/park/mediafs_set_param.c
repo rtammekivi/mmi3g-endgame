@@ -1,5 +1,5 @@
 /* asmtree-cflags: -gcc=2.95 -O1 */
-#include "mediafs.h"
+#include "../mediafs/mediafs.h"
 
 extern const char s_2wire[] __asm__("s_08296560");
 extern const char s_prio[] __asm__("s_082968bc");
