@@ -1032,8 +1032,9 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   bytes, `switch (__builtin_expect(at, 3))`; case 3 loads the `&n->ext` slot twice where the original loads it once
   and crossjumps the `off` store into the shared tail; store orders, `e = &n->ext`, an `off` variable and the
   field types don't fix it), `nv_fs_bits_get_b.cc` (0x8181a20: after the refill `b`/`avail` in r1/r11 instead of r11/r1;
-  block order, `__builtin_expect`, temporaries and `*const` don't move them), `nv_fs_file_advance.cc` (0x8182ea0:
-  the `got = 0` store and the `&pos` spill swap places).
+  block order, `__builtin_expect`, temporaries and `*const` don't move them).
+- `FsFile::Advance` (`nv_fs_file_advance.cc`) needs the read count as `unsigned long`: as `unsigned` its zero store
+  schedules after the `&pos` spill's offset load.
 
 ## stdio file, byte-order stream and STL helpers (0x81725e0 on)
 
