@@ -1695,8 +1695,15 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   element type per object, or the linker keeps only one.
 - Parked in `park/`: `nv_crc_init.cc` (0x824b800: inner `mov #8; dt` count kept in the loop),
   `nv_file_cache_thread.cc` (0x824aca0: pointer-to-member dispatch, `&m` set early), `nv_h264dec_buf_release.cc` (0x824ce60: `i`/`this` in r8/r9). The file
-  cache destructor (D2, D1, D0 at 0x824a520) is `nv_file_cache_dtor.cc`; its SjLj ctors (0x8249fe0, 0x824a280) and
-  the buffer allocate 0x824c7c0 are left in asm.
+  cache destructor (D2, D1, D0 at 0x824a520) is `nv_file_cache_dtor.cc`; its SjLj ctors (0x8249fe0, 0x824a280) are
+  left in asm.
+- Parked `park/nv_h264dec_pool_alloc.cc` (`hc_Pool` slot 2 at 0x824c7c0, 451 of 688 halfwords): one arm per pool
+  (sizes 10, 0x1c4, 0xf64) that hands out the half kept in `last`, or takes an index from the queue, reallocates on
+  a size change and memsets. The prologue, frame and instruction sequence match with the fresh-buffer path first
+  (`if (last == -1) { ... } else { ... }`; reuse first puts the `mov #1` in r2) and the free as an inline
+  `hc_Buf::release()` (the `&b[c]` pointer kept across the free call). Left: registers throughout; the reuse path's
+  two `*out` stores share one register before reload in ours, so crossjumping merges them, and regrename differs from
+  there on. Ruled out: `switch`, arm orders, the sum's operand order and an `unsigned` base.
 
 ## VP1 DXVA2 prediction (0x824e000 on)
 
