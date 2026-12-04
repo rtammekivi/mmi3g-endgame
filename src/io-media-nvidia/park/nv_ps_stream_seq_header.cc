@@ -63,6 +63,19 @@ struct NvMpegPsStreamParser {
         *rc = NV_FAILED(*rc) ? *rc : r;
         return v;
     }
+    void Read32(unsigned off, unsigned &v, int *rc)
+    {
+        int r;
+        unsigned char *p = (unsigned char *)cur + off;
+        if (__builtin_expect(p + 4 <= (unsigned char *)end, 1)) {
+            v = p[0] << 24 | p[1] << 16 | p[2] << 8 | p[3];
+            r = 0;
+        } else {
+            need = (char *)p - end + 4;
+            r = 0x80000013;
+        }
+        *rc = NV_FAILED(*rc) ? *rc : r;
+    }
     int SeqHeader(unsigned off, unsigned limit, NvVideoSeqInfo *o) __asm__("FUN_08128ce0");
 };
 
@@ -76,10 +89,11 @@ int NvMpegPsStreamParser::SeqHeader(unsigned off, unsigned limit, NvVideoSeqInfo
             break;
         off++;
     }
-    unsigned w = Read32(off + 4, &rc);
-    unsigned ar = (w >> 4) & 15;
+    unsigned w;
+    Read32(off + 4, w, &rc);
     o->width = (w >> 20) & 0xfff;
     o->height = (w >> 8) & 0xfff;
+    unsigned ar = (w >> 4) & 15;
     unsigned fr = w & 15;
     switch (ar) {
     case 1:
@@ -125,7 +139,7 @@ int NvMpegPsStreamParser::SeqHeader(unsigned off, unsigned limit, NvVideoSeqInfo
         o->fps = 0.0f;
         break;
     }
-    w = Read32(off + 8, &rc);
+    Read32(off + 8, w, &rc);
     o->bitrate = (w >> 14) & 0x3ffff;
     return rc;
 }
