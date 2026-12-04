@@ -1325,6 +1325,15 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   arms, not `else`). Left: the original keeps `c` in r12, `c + 0x23c` in r13 and `i` in r9 with a 20-byte frame;
   ours copies `c` into two registers, spills `c + 0x23c` and uses a 24-byte frame. `c->b` against `b` per access
   and the loop bound form don't fix it.
+- Intra 4x4 mode loops (0x81e0a00 matched): a `b = &c->b` local stops loop strength reduction of the table
+  pointers, so write `c->b.x` everywhere. The neighbour check matched only as a macro that assigns the caller's
+  variable (an inline function's return value got its own register). The DC fallback's `movt; xor` and
+  `movt; tst; movt` come from `!inline_bool()` and `inline_bool() == 0`.
+- Parked `park/nv_h264_intra4x4_mode_mbaff.cc` (`FUN_081e0e80`, the MBAFF form of 0x81e0a00 with the table 6-4
+  left/top pair rules): 310 of 784 halfwords, 32 bytes short. The tail matches 0x81e0a00. Left: the original keeps
+  `c` in r14 and `c + 0x23c` in r10, reloads `cur` for `nb = cur - 1` and re-adds `bblk` into its stack slot in the
+  top 4x4 lookup; ours keeps `c` in r11 and reuses the loaded `cur`. Pointer `a` against `c->a` per access doesn't
+  fix it.
 
 ## H.264 decode_c (0x81e2fe0 on)
 
