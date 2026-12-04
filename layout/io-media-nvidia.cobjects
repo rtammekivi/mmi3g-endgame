@@ -305,6 +305,7 @@
 0809a700 src/io-media-nvidia/nedl_set_params.cc
 0809a760 src/io-media-nvidia/nedl_cmds.c
 0809ae00 src/io-media-nvidia/nedl_nvma_term.c
+0809ae40 src/io-media-nvidia/nedl_output_create.c
 0809af20 src/io-media-nvidia/nedl_nvma_objects.c
 0809b820 src/io-media-nvidia/nedl_capture_stop.cc
 0809b9a0 src/io-media-nvidia/nv_capture_open.cc .gcc_except_table=0837a91c
@@ -1119,6 +1120,7 @@
 081537a0 src/io-media-nvidia/nv_pb_scaler.cc
 08154a80 src/io-media-nvidia/nv_gr_upload.cc
 08154e00 src/io-media-nvidia/nv_gr_bind.cc
+081561a0 src/io-media-nvidia/nvma_vip_create.cc
 08156340 src/io-media-nvidia/nvma_vip_ops.cc
 08156500 src/io-media-nvidia/nvma_vip_free.cc
 08156740 src/io-media-nvidia/nvma_vip_start.cc
@@ -1165,6 +1167,7 @@
 08163de0 src/io-media-nvidia/nv_threading_sem.cc
 081640e0 src/io-media-nvidia/nv_timer_create.cc
 081641c0 src/io-media-nvidia/nv_threading_thread.cc
+081644a0 src/io-media-nvidia/nv_thread_set_prio.cc
 08164560 src/io-media-nvidia/nv_thread_join.cc
 08164860 src/io-media-nvidia/nv_thread_tree.cc
 08165260 src/io-media-nvidia/nv_threading_classes.cc
