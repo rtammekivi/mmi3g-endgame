@@ -568,6 +568,14 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   `park/nv_ps_stream_mpeg2_header.cc`). Also parked: `FUN_08128c40` (system header, shared 0x8000000a/0x80000013
   exits), `FUN_08129900` (MPEG-1 header, ~290 lines: `b == 0xff` becomes a signed compare). ReadPts
   (`nv_ps_stream_pts.cc`) has `__builtin_expect(..., 0)` on the first marker-bit test.
+  The `mov #-31; shld` tests come from a bool inline (`NV_FAILED(r) { return r < 0; }`, `NV_SUCCEEDED` adds the
+  `not`) inside a loop: loop.c hoists the `-31` into a register before combine, which then can't fold it to
+  `cmp/pz`; the same inline outside the loop gives `cmp/pz` (`park/nv_ps_stream_seq_header.cc`, its loop matches).
+  `FUN_08128ce0` (MPEG video sequence header, `park/nv_ps_stream_seq_header.cc`): 56 halfwords, the third
+  `Read32`'s value spills (`add #-8,r15`) where the original keeps it in r12. Each inline copy's value is
+  uninitialized on the short-read path, so it is live from entry and conflicts with everything; initializing it
+  removes the spill. A shared caller variable, a macro read (rc then leaves the stack) and flag sweeps didn't
+  help.
   `FUN_081263e0` (Parse loop: Sync, the 0x1ba/0x1b9 exits, the stream-id switch into the PES parser,
   `park/nv_ps_stream_parse.cc`): 20 lines, register choice only (r0 vs r3/r5/r6 around the jump table, r4/r5 vs r5/r6
   for `cur++`); `(unsigned char)`, int/unsigned code, one exit and `goto` forms don't move them.
