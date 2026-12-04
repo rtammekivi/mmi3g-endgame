@@ -72,6 +72,9 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   `-linkonce=` drops them all, for thunks and inline copies the firmware has in another place. The LSDAs of dropped
   functions stay in `.gcc_except_table`. A top-level `asm` or `alias` attribute that GCC emits after a dropped section goes with
   it, so `.set` and `.global` lines belong before the first function (`nv_dsp_thread_dtor.cc`).
+- The MPEG audio parser (`mpa_*.c`, 0x808f580-0x8096000, 2.95 `-O2`) is the MME mpega parser mme-becker also
+  links, already in C as `src/mme-becker/mpega_*.c`: port those (`mpa_parse_frames.c` matched as is, with an
+  `int`-sized `long long len` kept on the stack and the string literals as `s_` externs).
 - The mediafs code (0x8046000-0x804a840) is QNX's GCC 2.95 at `-O1` (`-gcc=2.95 -O1`), `struct mfs` in
   `src/io-media-nvidia/mediafs/mediafs.h`.
 
