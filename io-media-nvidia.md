@@ -1161,8 +1161,19 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   `CNvTransportParser` ctors and section handlers (0x81a5a80..0x81af060, 300-1500 lines, SjLj) are left in asm; the
   four 52-byte-entry section handlers (0x81af9a0..0x81b0480) are `nv_ts_desc_sections.cc`. Roles: 0x81a6400/0x81a7220
   the C2/C1 constructor (it stores the PID handler table), 0x81abf80 the packet loop (`FindSync`, `Parse`, PCR
-  discontinuity traces), 0x81ac760 PAT, 0x81acd60 PMT, 0x81add80 NIT and 0x81ae800 a fourth section handler, all with
-  the inline trace-logger init and a frame pointer for the stack-argument trace calls.
+  discontinuity traces), 0x81acd60 PMT and 0x81add80 NIT, with
+  the inline trace-logger init and a frame pointer for the stack-argument trace calls. SDT is
+  `nv_ts_parser_sdt.cc`: the descriptor helper without the `Skip`, which the caller does with its own length, and
+  the entry's `-1` field set before the zeroed ones in the order of the original's stores. PAT is `nv_ts_parser_pat.cc`:
+  one `if (!current || version == old) return 0`, the `new` arm last in its if/else (else no frame pointer), the
+  init-path trace getter with `__builtin_expect` and the loop one without, `TsProgram` set field by field.
+  `park/nv_ts_parser_pmt.cc` (PMT, `FUN_081acd60`, fr12-fr15 spills, frame 0x254 and the block order as the
+  original): the two descriptor loops are one inline helper taking the vector by reference (its `j` start shares a
+  slot with `i`); `es[i].a == 1 || es[i].a == 2` written out per test (a local `t` folds into range tests); nested
+  `if`s for the listener and the video-search conditions (`&&` becomes `negc`/`and`); `unsigned i; unsigned len =
+  f->length; i = 0;` gives the original prologue registers. Left: register and spill-slot choices from the block
+  after the `current` test on (the original stores `i` before loading `f`, here `f` loads first; `i = 0` first
+  orders the `current` load before `length` instead). Not yet tried here: the `Skip` moved out of the helper as in SDT.
 
 ## PTS tracking, DVD file, stream device, command queue and file-source reader (0x81942c0 on)
 
