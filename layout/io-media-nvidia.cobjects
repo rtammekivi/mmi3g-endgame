@@ -95,6 +95,7 @@
 080743b0 src/io-media-nvidia/discplayer_region_check.cc
 08074480 src/io-media-nvidia/discplayer_device.cc .gcc_except_table=0837a85e
 080748b4 src/io-media-nvidia/discplayer_unsupported.cc
+08074a6c src/io-media-nvidia/discplayer_sprms.cc .gcc_except_table=0837a864
 08075f5c src/io-media-nvidia/discplayer_state.cc
 080768a0 src/io-media-nvidia/discplayer_settings.cc
 08077040 src/io-media-nvidia/discplayer_register.cc
