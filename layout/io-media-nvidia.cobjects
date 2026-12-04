@@ -808,6 +808,7 @@
 08107480 src/io-media-nvidia/cbuffers_heap_dtor.cc
 08107640 src/io-media-nvidia/cbuffers_ref_dtor.cc
 08107940 src/io-media-nvidia/cbuffers_queue.cc
+08107bc0 src/io-media-nvidia/nv_cdda_ctor.cc .gcc_except_table=0837c1c6
 08108cc0 src/io-media-nvidia/nv_cdda_dtor.cc .gcc_except_table=0837c1f2
 0810a1c0 src/io-media-nvidia/nv_cdda_open.cc .gcc_except_table=0837c258
 0810a820 src/io-media-nvidia/nv_cdda_uninit.cc .gcc_except_table=0837c260
@@ -1226,6 +1227,7 @@
 081739c0 src/io-media-nvidia/nv_file_stream_wr.cc
 08173b20 src/io-media-nvidia/nv_file_stream_thunks.cc
 08173f00 src/io-media-nvidia/nv_vec_sort.cc
+08173f60 src/io-media-nvidia/nv_dir_match_ext.cc .gcc_except_table=0837c774
 08175f80 src/io-media-nvidia/nv_fk_pair_ok.cc
 08175fc0 src/io-media-nvidia/nv_fk_pair_ok_utf8.cc .gcc_except_table=0837c7e8
 081762c0 src/io-media-nvidia/nv_fk_pair_first.cc
