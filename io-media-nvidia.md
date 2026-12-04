@@ -1153,7 +1153,10 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   `len = 184` (diagnostic) shows the rest is register renames. Also open: a `mov #0,r8` for `pcr` hoisted into the
   prologue (rename ticks).
   `CNvTransportParser` ctors and section handlers (0x81a5a80..0x81af060, 300-1500 lines, SjLj) are left in asm; the
-  four 52-byte-entry section handlers (0x81af9a0..0x81b0480) are `nv_ts_desc_sections.cc`.
+  four 52-byte-entry section handlers (0x81af9a0..0x81b0480) are `nv_ts_desc_sections.cc`. Roles: 0x81a6400/0x81a7220
+  the C2/C1 constructor (it stores the PID handler table), 0x81abf80 the packet loop (`FindSync`, `Parse`, PCR
+  discontinuity traces), 0x81ac760 PAT, 0x81acd60 PMT, 0x81add80 NIT and 0x81ae800 a fourth section handler, all with
+  the inline trace-logger init and a frame pointer for the stack-argument trace calls.
 
 ## PTS tracking, DVD file, stream device, command queue and file-source reader (0x81942c0 on)
 
