@@ -84,6 +84,7 @@
 08068674 src/io-media-nvidia/discplayer_dtor.cc .gcc_except_table=0837a7e8
 080698d0 src/io-media-nvidia/discplayer_region.cc
 0806acec src/io-media-nvidia/discplayer_create.cc
+0806c058 src/io-media-nvidia/discplayer_play_impl.cc .gcc_except_table=0837a822
 0806d81c src/io-media-nvidia/discplayer_play_stop.cc
 0806e60c src/io-media-nvidia/discplayer_stopit.cc
 0806efac src/io-media-nvidia/discplayer_control.cc
@@ -93,7 +94,9 @@
 08072cc4 src/io-media-nvidia/discplayer_stream_info.cc
 08073524 src/io-media-nvidia/discplayer_set_stream.cc .gcc_except_table=0837a84c
 080743b0 src/io-media-nvidia/discplayer_region_check.cc
+08074480 src/io-media-nvidia/discplayer_device.cc .gcc_except_table=0837a85e
 080748b4 src/io-media-nvidia/discplayer_unsupported.cc
+08074a6c src/io-media-nvidia/discplayer_sprms.cc .gcc_except_table=0837a864
 08075f5c src/io-media-nvidia/discplayer_state.cc
 080768a0 src/io-media-nvidia/discplayer_settings.cc
 08077040 src/io-media-nvidia/discplayer_register.cc
