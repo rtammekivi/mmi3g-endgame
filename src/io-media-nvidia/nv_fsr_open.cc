@@ -100,6 +100,7 @@ struct fsr_state {
     void reset() throw() __asm__("FUN_081a2840");
 };
 
+typedef int nv_ai __attribute__((may_alias));
 struct fsr_obj {
     virtual void v0();
     virtual void v1(), v2(), v3(), v4(), v5(), v6(), v7(), v8(), v9(), v10(), v11(), v12();
@@ -111,14 +112,14 @@ struct fsr_obj {
     fsr_items m_items;
     NvPtr<fsr_file> m_file;
     fsr_state m_st;
-    int m_x134;
-    int m_x138;
-    int m_x13c;
-    int m_x140;
-    int m_x144;
-    int m_x148;
-    int m_x14c;
-    int m_x150;
+    nv_ai m_x134;
+    nv_ai m_x138;
+    nv_ai m_x13c;
+    nv_ai m_x140;
+    nv_ai m_x144;
+    nv_ai m_x148;
+    nv_ai m_x14c;
+    nv_ai m_x150;
     int open(const char *name, int arg);
 };
 
@@ -146,15 +147,14 @@ int fsr_obj::open(const char *name, int arg)
             gx_ustr *n = gx_from_utf8(&s, name);
             r = sv_open(v, *n, &m_path);
         }
-        if (r < 0)
+        if (NV_FAILED(r))
             return r;
         m_name = name;
         r = m_path->read_tracks(m_items);
         if (NV_FAILED(r))
             return r;
-        r = 0x80000018;
-        if (m_items.empty())
-            return r;
+        if (__builtin_expect(m_items.empty(), 0))
+            return 0x80000018;
     }
     fsr_file **pp = &m_file.m_pT;
     if (*pp == 0) {
