@@ -87,6 +87,9 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   `-linkonce=` drops them all, for thunks and inline copies the firmware has in another place. The LSDAs of dropped
   functions stay in `.gcc_except_table`. A top-level `asm` or `alias` attribute that GCC emits after a dropped section goes with
   it, so `.set` and `.global` lines belong before the first function (`nv_dsp_thread_dtor.cc`).
+- A member `std::vector<T>` whose implicit construction leaves an out-of-line `~allocator<T>` call and whose landing pads
+  call `~vector<T>` where the original inlines them: name `~vector<T>` earlier in the unit with an explicit destructor
+  call in an unused inline (`nv_cdda_ctor.cc`). A local, `delete`, a user destructor or a method don't do it.
 - The MPEG audio parser (`mpa_*.c`, 0x808f580-0x8096000, 2.95 `-O2`) is the MME mpega parser mme-becker also
   links, already in C as `src/mme-becker/mpega_*.c`: port those (`mpa_parse_frames.c` matched as is, with an
   `int`-sized `long long len` kept on the stack and the string literals as `s_` externs).
