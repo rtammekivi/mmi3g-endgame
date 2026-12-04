@@ -160,44 +160,6 @@ cobjects. "N/M off" counts differing halfwords of the function's M.
 
 ### mmpl, ms, pathmonitor, sync
 
-- mediacopier_copy (FUN_081c0900, 2/1232 off, `src/mme-becker/near/mediacopier_copy.c`): the last function of the
-  `mediacopier.c` unit. Left: `case 5: done = 1;` stores through reload registers `mov #1,r1; mov.w 0x1050,r0;
-  mov.l r1,@(r0,r14)` in the original, ours `mov #1,r0` with `r3 = r14 + 0x103c` and `@(20,r3)`, one insn longer;
-  the `done` test after the inner loop then loads into r2 against our r1. Swapping the `done`/`failed`
-  declarations and a `volatile done` are much worse. `done = ev->type - 4` (a register source) gives the
-  original's index-form store but moves the later test's reload register to r0; `char`/`short`/`unsigned` done,
-  `done = !0` and `int done[1]` (breaks the frame) do not help, nor do `done = ev->type == 5`, `ev->type != 0`,
-  an inline function returning 1, `done = 1; failed = 1;` in case 8 or case 8 falling into case 5. The
-  original's `mov #1,r1` plus index form looks like a reload of a register source (a pseudo equal to 1), not of
-  the constant: sh.h's `LEGITIMIZE_RELOAD_ADDRESS` splits every SImode `r14+const` address it sees.
-  A reload trace confirms it: ours is `(set (reg done) (const_int 1))` with done spilled, reloaded as base
-  `r14+0x103c` in r3 plus the 1 in r0. A set-once `int one = 1` for case 5 (or for every `done`/`failed` store)
-  is substituted back (unchanged), or worse when it takes a register.
-  Every other `done = 1` in the original is the index form too (cases 2 and 8 store failed's r11), so only
-  case 5's reload choice differs.
-  The reload trace: our case 5 reloads base `r14+0x103c` (RELOAD_FOR_OPERAND_ADDRESS, r3) and then the 1 (r0), so
-  `last_spill_reg` ends at r0 and the `done` test gets r1; the original's r0 index and then r1 for the 1 end at r1,
-  giving the test's r2. Register sources equal to 1 in case 5 (`ev->type >> 2`, `& 1`, `> 4`, `^ 4`, `len > 0`, `n
-  >= 0`) give the index form but local-allocated, so the test gets r0.
-  A function-level `int one` set in a `do { one = 1; } while (0)` (with or without an asm use after it) for case 5
-  takes a call-saved register (207-960 off); `int one = 1` is folded back.
-  `(void)&done;` after the declarations (802 off), case 5 as `do { done = 1; } while (0);` or with an empty
-  `__asm__("")` after it change nothing.
-  The draft now stores case 5 from `register int one __asm__("r1") = 1;` (the original's bytes) and tests `done`
-  through `({ register int d __asm__("r2") = done; __asm__("" : "+r"(d)); !d; })` (without the asm, combine makes
-  it `cmp/pl`), 7/1232 off: left is the reload round robin after the loop, the `dst` stack argument of
-  `mediacopier_delete_incomplete` loaded into r1 against the original's r3 and the two loads after it. Pinning that
-  argument to r3 (statement or statement expression in the call) moves its load ahead of the stack adjustment and
-  splits the address (52 off), also with an `"+r"` asm on the pin (53 off). The three loads after the loop
-  (r3, r2, r0 in the original) are two round-robin steps behind: the pins `one` and `d` replace the two reloads
-  that stepped it. Occupying r1 and r2 across the call does not move reload's choice (216 off).
-  Calling `pthread_mutex_unlock` (the second lock) and `iom_destroy_graph` through constant-initialised
-  function-pointer locals (`__typeof__(f) *ul = f;`) makes each a reload of r1 (same bytes) that steps the round
-  robin: 2/1232 off, left is the `dst` load in r2 against r3, one step. Any second step before it is visible: every
-  call, string and `&verbose` there is in r1 in the original, so a reloaded one takes r2 (`ps`, `lk`, the log's
-  `"Cancelled/Failed"` as a local, `&verbose` through a pointer, an `int m8 = ~7`/`s7 = 7` in the event loop, which
-  take r0). A search over these and the zero arguments, swapped `failed` arms and the event-loop calls, up to three
-  at a time, found nothing below 2.
 
 ### Media framework (-O2)
 
