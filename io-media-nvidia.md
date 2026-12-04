@@ -53,7 +53,8 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   trouble; the work is getting the call-site stores (`mov #N` to the function context) right. They come only before
   calls that may throw, so a call with no store in front is nothrow. g++ 3.3 makes libc functions nothrow by name
   (`cp/cfns.gperf`) only when declared `extern "C"` the way the SDK does (`extern "C" { namespace std { ... } }`
-  plus `using std::x;`); redeclaring memset/strcpy at global scope loses it, and a hand declaration needs `throw()`.
+  plus `using std::x;`); redeclaring memset/strcpy at global scope loses it, and a hand declaration needs `throw()`. `printf` stays
+  throwing even with `throw()`; only the `namespace std` form makes it nothrow (`discplayer_play_impl.cc`).
   `FUN_0804f7ec` (`nv_failed`) is nothrow, `FUN_0804f7d4` is not. `__get_errno_ptr` needs `__attribute__((__const__))`.
   Destructible locals (`nv_sync`, `nv_uni`) bind their ctor/dtor with `.set _ZN..C1E.., FUN_...`; each object's scope
   and every `return` inside it must match the original, and plain returns give the dtor/store/jump-to-Unregister
