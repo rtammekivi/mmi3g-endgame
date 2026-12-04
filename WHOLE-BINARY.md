@@ -4831,7 +4831,9 @@ and its choices say what the source was.
   before the first destructible local (`unsigned i;` at the top of `nv_uni_media_type`), not in the `for`.
 - Two parameter stores at entry in reverse order (`mov.l r5,@(4,r10)` before `mov.l r4,@(0,r10)`): the first
   parameter is a reference (or `T *const`). Its unchanging slot has no output dependence on the function-context
-  stores, so sched2 gives the store a lower priority than the second parameter's.
+  stores, so sched2 gives the store a lower priority than the second parameter's. In a member function `this` is
+  unchanging already: stores in parameter order there mean the next parameter is `T *const` too
+  (`nv_desc_registration.cc`).
 - A field store that the original issues later than its value would rank, ahead of an SjLj call-site store, is a
   `const` member set by a constructor's mem-initializer: unchanging, so the call-site store has no output dependence
   on it. Construct in place with an `operator new(size_t, void *)` declared without `throw()` (or with an extra tag

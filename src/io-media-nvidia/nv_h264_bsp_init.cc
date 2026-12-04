@@ -82,15 +82,15 @@ gb_dev *gb_dev_create(void) __asm__("FUN_08258440");
 int gb_bsp_init(gb_bsp *p, int arg)
 {
     gb_sub *c = &p->c;
-    gb_bits *b = &p->bits;
     c->arg = arg;
     c->out = gb_bsp_out(arg);
+    gb_bits *b = &p->bits;
     c->x1064 = 0;
     c->x1c88 = -1;
     c->x1c94 = -1;
-    c->x1c98 = 0;
     p->c.x0 = 0;
     c->x12 = 0;
+    c->x1c98 = 0;
     gb_tm *t = &p->c.tm;
     t->a = 0;
     t->b = 0;
@@ -104,8 +104,10 @@ int gb_bsp_init(gb_bsp *p, int arg)
     ts->v[3] = 0;
     ts->v[4] = 0;
     ts->v[5] = 0;
-    c->dev = gb_dev_create();
-    c->dev->vt->attach(c->dev, b);
+    gb_dev *d = gb_dev_create();
+    gb_dev_vt *v = d->vt;
+    c->dev = d;
+    v->attach(d, b);
     c->x4 = 0;
     c->x8 = 0;
     return 1;
