@@ -1,4 +1,5 @@
-/* asmtree-cflags: -gcc=q3.3 -O2 -fomit-frame-pointer -frename-registers */
+/* asmtree-cflags: -gcc=q3.3 -O2 -fomit-frame-pointer -frename-registers -fno-strict-aliasing */
+static inline bool NV_FAILED(int r) { return r < 0; }
 /* asmtree-syms: memcpy=0x0804524c */
 extern "C" void *memcpy(void *d, const void *s, unsigned int n);
 
@@ -118,23 +119,27 @@ int gi_tl_next(gi_sub *s, unsigned int i, int d, unsigned int *pn) __asm__("FUN_
 unsigned int gi_tl_count(gi_sub *s) __asm__("FUN_0826a7c0");
 int gi_tl_flag(gi_sub *s, unsigned int i) __asm__("FUN_0826a8c0");
 
-int gi_ctx::trk_pos(unsigned int n, unsigned int m, unsigned int *pp, unsigned int *px, unsigned int *py)
+int gi_ctx::lookup(int a, int b, unsigned int *pa, unsigned int *pb, gi_rec **pr)
 {
-    if (!has(n, m))
-        return 0x8000002f;
-    gi_trk *t = &trk[n];
-    int r = use_b(t->b6);
-    if (r)
+    if (pa == 0 || pb == 0 || pr == 0)
+        return 0x8000000f;
+    *pa = 0;
+    *pb = 0;
+    *pr = 0;
+    gi_rec *p;
+    int r = gi_s8cf0_test(&s8cf0, a, b, &p, pr);
+    if (NV_FAILED(r))
         return r;
-    int v = mask_of(x15300);
-    if (v != 0xffff && (v & t->mask) == 0)
-        return 0x8000002d;
-    if (t->pg > pg[0].num)
-        return 0x8000002f;
-    if (m == 0 || m > pg[t->pg].cnt)
-        return 0x80000030;
-    *pp = t->pg;
-    *px = pg[t->pg].ent[m - 1].x;
-    *py = pg[t->pg].ent[m - 1].y;
+    if ((unsigned int)(int)p->flags >> 31) {
+        r = use_a(p->n);
+        if (r)
+            return r;
+        *pa = p->v;
+    } else {
+        r = use_b(p->n);
+        if (r)
+            return r;
+        *pb = p->v;
+    }
     return 0;
 }
