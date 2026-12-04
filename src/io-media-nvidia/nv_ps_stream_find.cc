@@ -75,7 +75,7 @@ int NvMpegPsStreamParser:: Find()
         return 0x80000013;
     }
     int r = 0;
-    while (NvChk(r, Read32(&code)) >= 0 && code <= 1)
+    while (!NV_FAILED(NvChk(r, Read32(&code))) && code <= 1)
         cur++;
     if (NV_SUCCEEDED(r) && code > 0x1af && code <= 0x1ff) {
         pkt = cur;

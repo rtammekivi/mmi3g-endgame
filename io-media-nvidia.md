@@ -370,7 +370,8 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   NvSrcHostN` with `Poll`/`Eos`/`Error` inlines and `NvPtr::get()` gives the `this + 0xc0` in r8 (212 normalized
   lines); the final `r >= 0 || r == 0x8000001c` becomes branch-free `movt`/`or` where the original branches twice.
   Two `if`s with the same body, the inverted `r < 0 && r != ...` error block (with or without
-  `__builtin_expect`) and an if/else with one `return` all make it worse. Its bigger sibling `FUN_080e52e0` shares the block and stays in asm.
+  `__builtin_expect`) and an if/else with one `return` all make it worse; `NV_SUCCEEDED(r)` in it (209) and
+  `__builtin_expect` on either half alone don't bring the branches back. Its bigger sibling `FUN_080e52e0` shares the block and stays in asm.
 - NV video queue (`nv_vqueue_*.cc`): the real `<string>` with `-nostdinc` turns `if (NV_FAILED(r)) return r;` into
   `cmp/pz`, so use the hand-written string struct (`nv_stream_src.cc`); write large-offset fields flat (`q->st.x`) so
   GCC splits the bases itself; a separate store per switch case keeps cross-jumped r0-indexed tails; write a struct
@@ -559,20 +560,21 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
 - NvMpegPsStreamParser (inner parser at +4 of CNvMpegPsParser, `nv_ps_stream_*.cc`, drafts in
   `src/io-media-nvidia/park/nv_ps_stream_parser.cc`): `FUN_08125200` (Feed): prologue store/stack-load order;
   `FUN_081252e0` (Init+ResetTimes): ~40 stores in another order; `FUN_081255c0` (Sync, 89 lines) and the functions
-  from 0x8125cc0 (really before the `FUN_08125cc4` label) on. `FUN_08126160` (Deliver, `park/nv_ps_stream_deliver.cc`):
+  from 0x8125cc0 (really before the `FUN_08125cc4` label) on. 0x8125cc0 is the out-of-line copy of the inline
+  `PayloadPkt(id, a, b)` (`nv_ps_stream_video.cc`). `FUN_08126160` (Deliver, `park/nv_ps_stream_deliver.cc`):
   ~65 lines, the original keeps `p` in r8 and computes `p - this` once for the test and the new length; ours folds
   `p + n` and drops r8 (160 bytes vs 192). Three spellings of the local-buffer test don't help.
-  Layout: start 88, end 92, cur 96, need 40, code 0x120, hdrlen 0x126, PTS 0x128/0x12c, DTS 0x134/0x138. The
-  original's `NV_SUCCEEDED(r)` after some calls is `not; mov #-31; shld; tst` where every spelling tried gives
-  `not; cmp/pz`: parked `FUN_08128560` (find, `park/nv_ps_stream_find.cc`), `FUN_08129bc0` (MPEG-2 PES header,
-  `park/nv_ps_stream_mpeg2_header.cc`). Also parked: `FUN_08128c40` (system header, shared 0x8000000a/0x80000013
+  Layout: start 88, end 92, cur 96, need 40, code 0x120, hdrlen 0x126, PTS 0x128/0x12c, DTS 0x134/0x138. Parked:
+  `FUN_08128c40` (system header, shared 0x8000000a/0x80000013
   exits), `FUN_08129900` (MPEG-1 header, ~290 lines: `b == 0xff` becomes a signed compare). ReadPts
   (`nv_ps_stream_pts.cc`) has `__builtin_expect(..., 0)` on the first marker-bit test.
   The `mov #-31; shld` tests come from a bool inline (`NV_FAILED(r) { return r < 0; }`, `NV_SUCCEEDED` adds the
   `not`) inside a loop: loop.c hoists the `-31` into a register before combine, which then can't fold it to
   `cmp/pz`; the same inline outside the loop gives `cmp/pz` (`park/nv_ps_stream_seq_header.cc`, its loop matches).
   Without a loop, an `NV_FAILED` on the test before it does the same: CSE reuses that test's `-31` register across
-  the block boundary (`nv_fsr_open.cc`, whose earlier test folds to `cmp/pz` while the later one keeps `shld`).
+  the block boundary (`nv_fsr_open.cc`, whose earlier test folds to `cmp/pz` while the later one keeps `shld`;
+  `nv_ps_stream_mpeg2_header.cc`, `nv_ps_stream_find.cc` with `!NV_FAILED` in its loop condition); the
+  `mov #-31` can still sit right before the `shld`.
   `FUN_08128ce0` (MPEG video sequence header, `park/nv_ps_stream_seq_header.cc`): 56 halfwords, the third
   `Read32`'s value spills (`add #-8,r15`) where the original keeps it in r12. Each inline copy's value is
   uninitialized on the short-read path, so it is live from entry and conflicts with everything; initializing it
@@ -1692,8 +1694,15 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   element type per object, or the linker keeps only one.
 - Parked in `park/`: `nv_crc_init.cc` (0x824b800: inner `mov #8; dt` count kept in the loop),
   `nv_file_cache_thread.cc` (0x824aca0: pointer-to-member dispatch, `&m` set early), `nv_h264dec_buf_release.cc` (0x824ce60: `i`/`this` in r8/r9). The file
-  cache destructor (D2, D1, D0 at 0x824a520) is `nv_file_cache_dtor.cc`; its SjLj ctors (0x8249fe0, 0x824a280) and
-  the buffer allocate 0x824c7c0 are left in asm.
+  cache destructor (D2, D1, D0 at 0x824a520) is `nv_file_cache_dtor.cc`; its SjLj ctors (0x8249fe0, 0x824a280) are
+  left in asm.
+- Parked `park/nv_h264dec_pool_alloc.cc` (`hc_Pool` slot 2 at 0x824c7c0, 451 of 688 halfwords): one arm per pool
+  (sizes 10, 0x1c4, 0xf64) that hands out the half kept in `last`, or takes an index from the queue, reallocates on
+  a size change and memsets. The prologue, frame and instruction sequence match with the fresh-buffer path first
+  (`if (last == -1) { ... } else { ... }`; reuse first puts the `mov #1` in r2) and the free as an inline
+  `hc_Buf::release()` (the `&b[c]` pointer kept across the free call). Left: registers throughout; the reuse path's
+  two `*out` stores share one register before reload in ours, so crossjumping merges them, and regrename differs from
+  there on. Ruled out: `switch`, arm orders, the sum's operand order and an `unsigned` base.
 
 ## VP1 DXVA2 prediction (0x824e000 on)
 
@@ -1819,7 +1828,8 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   `shld` flag tests match (one `bool f` for every result, the `m_size` in an anonymous union, strict aliasing, the
   device's send at vtable slot 27). Left from the reconnect-failure cleanup on: register renames (the `D1` address
   in r14 where ours has r6). `__builtin_expect` on the resend test is closest; a shared `fail:` label for the two
-  close-and-invalidate paths and expects on the other tests are worse.
+  close-and-invalidate paths and expects on the other tests are worse. The original's last result test is
+  `not; shld #-31` (ours `cmp/pz`); `hw_failed` on the recv test and `f`/`?:`/`if` spellings of it don't change it.
 - Parked `park/nv_file_handle_net_ctor.cc` (`CNvFileHandleNet` C2/C1 0x8246240/0x8246640, class in
   `nv_file_handle_net.h`): size, flow and registers match; only the inline `std::string` member's first
   `__gthread_active_p` test is scheduled later (the `pthread_create` literal load comes after the zero stores, the
@@ -1981,9 +1991,11 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
 - The queue template's C1/D1 run (0x81fbaa0..0x81fc960) is in `nv_dec_queue_ctor.cc`: explicit `_dq_root`/`_dq_kill`
   instantiations in firmware order, `-linkonce=` keeping only the queue members. Other SjLj functions are left in asm.
 - `nv_timer_owner_dtor.cc` has the inline virtual D0/D1 (D0 first, two cobjects lines) of a class with a timer at
-  0x88 and a mutex at 0xb8 (vtable 0x82bb674). Parked: `park/nv_timer_outer_dtor.cc` (D0 0x81fd360, D1 0x81fd520 of
-  the class holding it at 0x104 and an inlined two-base member at 0x8c: ours keeps the member's `this` in a register
-  where the original stores it to its slot and reloads it, and the landing pads don't share their tail). Its C2/C1
+  0x88 and a mutex at 0xb8 (vtable 0x82bb674): that class is `CGprm`. `nv_state_dtor.cc` is the implicit D0/D1 of
+  `CState` (0x81fd360/0x81fd520), which holds a `CSprm` at 0x8c and the `CGprm` at 0x104. It matched only with the
+  real `CSprm` hierarchy from `nv_sprm_regs.cc` (`sr_base` and `sr_owner` with its `const` owner, implicit
+  destructors, the `sr_owner` base of `CState` too) and the vtable referenced, not constructed; hand-written
+  stand-in classes with inline destructors kept the member's `this` in a register. Its C2/C1
   (`nv_timer_outer_ctor.cc`) show that the common base holds a `const int` at +4 set by a mem-initializer.
 - The DVD navigator `CMain` (RTTI names: `IMain`, `CNvThread`, `CNvParseFile::ICallback` bases; members `CControl`
   0x110, `CData` 0x1f4, `CPres` 0x16140, `CState` 0x16538, `CUop` 0x167a0) has its C2/C1 at 0x81f81a0/0x81f8940
@@ -1991,7 +2003,7 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   set 0, which keeps `this->` stores ordered against spill-slot loads; the first parameter is `void *const` so its
   slot loads are unchanging and move above them. Parked `park/nv_navmain_dtor.cc` (the three dtors): vptr offsets,
   frame, all 31 call sites and the dispatch match; 0x920 bytes per dtor against 0x960. Left: reload choices, the
-  same as in `nv_timer_outer_dtor.cc`. Ours gives a vptr constant the hard reg that just held a spilled member
+  same as `CState`'s had before it used the real `CSprm` classes (`nv_state_dtor.cc`). Ours gives a vptr constant the hard reg that just held a spilled member
   `this`, so it stores the pointer and reloads it where the original reuses it, and an `x = 0x104; x += this` slot
   store the original keeps is deleted. Ruled out: explicit inline dtors, the body's `if` forms, a file-handle helper
   struct, single `-fno-*` flags (`-fno-crossjumping` gets closest, 0x93c).
