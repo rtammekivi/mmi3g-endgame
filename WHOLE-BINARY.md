@@ -49,7 +49,9 @@ each has a file of its own for build facts and parked functions (`PSSBSSProcess.
   and a `.comment` string per object; QNX's own libraries say `2.95.3qnx-nto.20030930`, Harman's 2.95 code `2.95.3`.
 - Siblings built from one SDK library share
   its objects byte for byte (testapp-file and testapp-rip: `src/iomedia-client/`); compare function sizes in
-  `.symtab` first and reuse the sources.
+  `.symtab` first and reuse the sources. Stripped binaries too: io-media-nvidia's MPEG audio parser is mme-becker's
+  `mpega_*` code, recognisable by equal function sizes and log strings, and the becker sources matched as they are
+  (only the names, data addresses and flags change) where independent drafts had been parked.
 - `QNX_usage`/`QNX_info` sections, an unaligned `e_shoff`, `.shstrtab` last, `p_paddr` 0 outside `PT_LOAD` and a
   `PT_NULL` header where ld wrote the empty `PT_NOTE` mean a QNX usemsg post-link pass (testapp-*, see section 6).
   Its `.symtab` keeps ld's section indices, so section symbols 22-24 seem to name `.symtab .strtab QNX_usage`
