@@ -22,11 +22,11 @@ int nvma_chan_request(nvma_chan *c, int a, int b, int *seq)
 {
     nvma_req r;
     *seq = nvma_next_seq(c);
-    r.chan = c->id;
-    r.a = a;
-    r.seq = *seq;
-    r.b = b;
     r.x10 = 0;
+    r.a = a;
+    r.chan = c->id;
+    r.b = b;
+    r.seq = *seq;
     if (nvma_send(5, &r, 24)) {
         nvma_error = 3;
         return 0;

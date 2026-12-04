@@ -52,7 +52,7 @@ int NvEsDmx::Read(NvEsPkt *p)
     if (!p)
         return 0x8000000e;
     p->len = 0;
-    if (need_hdr) {
+    if (__builtin_expect(need_hdr != 0, 1)) {
         need_hdr = 0;
         if (type[0] != 5) {
             int r = nv_es_read_header(this, p);
@@ -62,7 +62,7 @@ int NvEsDmx::Read(NvEsPkt *p)
                 return 0;
         }
     }
-    if (need_audio) {
+    if (__builtin_expect(need_audio != 0, 1)) {
         need_audio = 0;
         if (type[1] != 5) {
             int r = nv_es_read_audio(this, p);
