@@ -1582,6 +1582,7 @@
 081e8ee0 src/io-media-nvidia/nv_h264_dblk_cmd.cc
 081e97c0 src/io-media-nvidia/nv_h264_dblk_queue_ctor.cc
 081e9a80 src/io-media-nvidia/nv_h264_dblk_queue.cc
+081ecee0 src/io-media-nvidia/nv_h264_dblk_filter_mb.cc
 081eeae0 src/io-media-nvidia/nv_h264_dblk_luma.cc
 081eee00 src/io-media-nvidia/nv_h264_dblk_chroma.cc
 081eefc0 src/io-media-nvidia/nv_h264_dblk_luma_intra.cc
