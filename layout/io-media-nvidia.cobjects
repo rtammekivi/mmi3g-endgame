@@ -276,6 +276,7 @@
 08092620 src/io-media-nvidia/mpa_parse_frames.c
 08093240 src/io-media-nvidia/mpa_scan.c
 08094120 src/io-media-nvidia/chan_neg_ops.c
+08094440 src/io-media-nvidia/mpa_parser_process.c
 08094ac0 src/io-media-nvidia/aout_time.c
 08095300 src/io-media-nvidia/mpa_read_list.c
 080957e0 src/io-media-nvidia/mpa_params.c
