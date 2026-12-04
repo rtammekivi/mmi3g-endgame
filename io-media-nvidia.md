@@ -370,7 +370,8 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   NvSrcHostN` with `Poll`/`Eos`/`Error` inlines and `NvPtr::get()` gives the `this + 0xc0` in r8 (212 normalized
   lines); the final `r >= 0 || r == 0x8000001c` becomes branch-free `movt`/`or` where the original branches twice.
   Two `if`s with the same body, the inverted `r < 0 && r != ...` error block (with or without
-  `__builtin_expect`) and an if/else with one `return` all make it worse. Its bigger sibling `FUN_080e52e0` shares the block and stays in asm.
+  `__builtin_expect`) and an if/else with one `return` all make it worse; `NV_SUCCEEDED(r)` in it (209) and
+  `__builtin_expect` on either half alone don't bring the branches back. Its bigger sibling `FUN_080e52e0` shares the block and stays in asm.
 - NV video queue (`nv_vqueue_*.cc`): the real `<string>` with `-nostdinc` turns `if (NV_FAILED(r)) return r;` into
   `cmp/pz`, so use the hand-written string struct (`nv_stream_src.cc`); write large-offset fields flat (`q->st.x`) so
   GCC splits the bases itself; a separate store per switch case keeps cross-jumped r0-indexed tails; write a struct
@@ -1824,7 +1825,8 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   `shld` flag tests match (one `bool f` for every result, the `m_size` in an anonymous union, strict aliasing, the
   device's send at vtable slot 27). Left from the reconnect-failure cleanup on: register renames (the `D1` address
   in r14 where ours has r6). `__builtin_expect` on the resend test is closest; a shared `fail:` label for the two
-  close-and-invalidate paths and expects on the other tests are worse.
+  close-and-invalidate paths and expects on the other tests are worse. The original's last result test is
+  `not; shld #-31` (ours `cmp/pz`); `hw_failed` on the recv test and `f`/`?:`/`if` spellings of it don't change it.
 - Parked `park/nv_file_handle_net_ctor.cc` (`CNvFileHandleNet` C2/C1 0x8246240/0x8246640, class in
   `nv_file_handle_net.h`): size, flow and registers match; only the inline `std::string` member's first
   `__gthread_active_p` test is scheduled later (the `pthread_create` literal load comes after the zero stores, the
