@@ -3,6 +3,18 @@
 Working notes for the io-media-nvidia whole link (`PLAN.md`): build facts and the functions tried and left in asm.
 The procedure and the general source shapes are in `WHOLE-BINARY.md`.
 
+## Code shared with other binaries
+
+- `NvSpy` (efs-system `/usr/sbin`, QNX GCC 3.3.5, unstripped) has the NVIDIA common code byte for byte: about 640
+  functions here (CNvSocket, CNvThreadingQnx, CNvFile*, CNvDirectory, CNvNetFile, CNvUnicode, CNvSpecialFolders,
+  CNvTrace) have the same code (registers and all) as its `.symtab` functions, which gives their mangled names
+  (argument types) and sizes. No source: the 52 of them still in asm here are parked.
+- mme-becker: the MPEG audio parser (`mpa_*.c`, `stream_reader_next_buffer.c`) only; the ID3v1 parser is parked in
+  both. No other leftover shares a body or literal-pool strings with it.
+- Strings only, no rebuilt sources: `GPIOSet` and `devg-NVMiniRM` (minirm client, GPIOSet also the
+  `gt_minirm`/`gt_minirm_a` constructors), `libned.so` and `devg-nv.so` (`CNvWorkerThread`), libmmedia and the
+  parser DLLs (`MmSetInputPosition`).
+
 ## Link
 
 - Old layout, ld 2.15 `-z now -z nocombreloc`, ifs-root usemsg form (`qnx_info.py --pack --usemsg`), the GOT's
@@ -1148,9 +1160,11 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   the `0` result and crossjumping merges only their tails, where the original has one block. A memory clobber before
   `len = 184` (diagnostic) shows the rest is register renames. Also open: a `mov #0,r8` for `pcr` hoisted into the
   prologue (rename ticks).
-  `CNvTransportParser` ctors and section handlers (0x81a5a80..0x81af060, 300-1500 lines, SjLj) are left in asm; the
-  four 52-byte-entry section handlers (0x81af9a0..0x81b0480) are `nv_ts_desc_sections.cc`. Roles: 0x81a6400/0x81a7220
-  the C2/C1 constructor (it stores the PID handler table), 0x81abf80 the packet loop (`FindSync`, `Parse`, PCR
+  `CNvTransportParser` section handlers (0x81a5a80..0x81af060, 300-1500 lines, SjLj) are left in asm; the
+  four 52-byte-entry section handlers (0x81af9a0..0x81b0480) are `nv_ts_desc_sections.cc`. The C2/C1 constructor is
+  `nv_ts_parser_ctor.cc`: its member list (NIT/SDT/PAT/PMT infos, the two `new[]` tables as a `CNvArray<T>` whose
+  `operator T *()` gives the `this + 0x5c` loads) is the full parser layout; an unused `char[4]` local supplies a
+  frame word below the function context that the allocator temporaries alone don't. Roles: 0x81abf80 the packet loop (`FindSync`, `Parse`, PCR
   discontinuity traces) and 0x81acd60 PMT, with
   the inline trace-logger init and a frame pointer for the stack-argument trace calls. NIT and SDT are
   `nv_ts_parser_nit.cc` and `nv_ts_parser_sdt.cc`: one `if (!current || (version == old && number == last))
@@ -1946,6 +1960,12 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   `&p` out-parameter, and both pairings in one `||`. Left: the helper masks `x & 3` for both blocks, but the
   original masks only the left neighbour's `x - 1`, so the first block's registers differ; a caller-side mask, a
   mask parameter, the first block written out and `% 4` are worse.
+- Parked `park/nv_h264_dblk_bs.cc` (0x81e9ca0, boundary strengths and alpha/beta/tc0 of one macroblock): flow and
+  constants are right but 1888 halfwords against 1824 and a 120-byte frame against 108. The original keeps `d` in
+  r13 and `d + 0xb8` in r14, spilling `mb` (sp32), `lh` (sp36) and `&d->sub` (sp40); ours spills `d` too. A
+  `ge_sub *s` local brings back the sp40 slot, but GCSE then inserts the `s->mbt` load at the loop heads and
+  loop.c drops the edge loops for multiple entries, so `left * 10` and `mb * 10` are not hoisted as in the
+  original. Intra tests first and `if ((flags & 0x10) && (e & 1)) n += 4; else` give the original's block layout.
 - Parked `park/nv_spu_render_rle.cc` (0x81f0260, 2-bit SPU RLE decoder into the interlaced bitmap): 298 of 432
   halfwords, flow, frame and slot order match (`pos` is `int`, the rest of the counters `unsigned short`). Left: the
   original gives the colour `c` r11 and keeps the byte index `o` in r7 with a caller-save around the `memset`; ours
