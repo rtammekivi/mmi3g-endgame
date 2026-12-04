@@ -1505,6 +1505,8 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   a polymorphic first base in the virtual base (the `src()` interface at +4) and `switch
   (__builtin_expect(mode, 2))`, which lays out case 2 as the fall-through. The scope stores exit code 27 and logs
   the method id on entry. The D0/D1 dtors and thunks after them (0x825f340..0x825fc80) are left in asm.
+  Methods 0 and 1 (`nv_vplay_scope_play.cc`, 0x825bac0) also check the disc type and set a busy word at +16; their
+  switch is plain, with each case returning on its own.
 - Parked in `park/`: `nv_spu_blit.cc` (0x825a160: register choice; hides 0x825a2e0).
 
 ## DVD SPRMs, SPRM proxy and PGC info (0x82607e0 on)
