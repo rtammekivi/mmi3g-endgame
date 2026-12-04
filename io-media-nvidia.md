@@ -1904,6 +1904,11 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   `&p` out-parameter, and both pairings in one `||`. Left: the helper masks `x & 3` for both blocks, but the
   original masks only the left neighbour's `x - 1`, so the first block's registers differ; a caller-side mask, a
   mask parameter, the first block written out and `% 4` are worse.
+- Parked `park/nv_spu_render_rle.cc` (0x81f0260, 2-bit SPU RLE decoder into the interlaced bitmap): 298 of 432
+  halfwords, flow, frame and slot order match (`pos` is `int`, the rest of the counters `unsigned short`). Left: the
+  original gives the colour `c` r11 and keeps the byte index `o` in r7 with a caller-save around the `memset`; ours
+  gives `o` r14 and spills `c`, which shifts every register after. Ruled out: `c` as `int`/`unsigned char`,
+  declaration order and placement, statement order in the code split, `&&` operand order, a `run >> 2` local.
 
 ## Net file and directory packets (0x8276560 on)
 
