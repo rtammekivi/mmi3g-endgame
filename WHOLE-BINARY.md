@@ -4694,6 +4694,12 @@ and its choices say what the source was.
   (`dcmd = X; *(W4 *)m.w = p->w;`) holds its argument register across the copy, so the copy's temporaries skip it
   (`nvdsp_rm_ctl.cc`). A 16-byte struct copy instead of four element copies also drops the pointer's refs, which
   can reorder global's priorities.
+  A stack argument whose chain skips an argument register that ours already holds (the original's stack value in
+  r7, ours in r3 because the register argument was loaded first) was computed first: it went through an inline
+  wrapper's parameter (`PayloadPkt(0, hdrlen, 0)` around `Payload(id, pkt, len, a, b)`, `nv_ps_stream_video.cc`).
+  To find the first differing chain, compile with `-dn -dP` and pair each `renamed as` line of the `.rnreg` dump,
+  through the insn numbers in the assembly, with the original's register; the first mismatch in rename order is
+  the one to fix.
 - To see the chains, ticks and available sets, build a diagnostic stock 3.3.5 (it renames like QNX's, only the
   scheduling differs) with an `fprintf` after `do_replace (this, best_new_reg)` in `regrename.c` printing `reg`,
   `best_new_reg`, `this_tick` and `tick[]` of the registers not in `this_unavailable`: `overrideAttrs` with a
@@ -4842,6 +4848,9 @@ and its choices say what the source was.
   classes' destructor calls) had an inline `~Base() {}` written in the class. The implicit destructor is not
   inlined there: q3.3 emits it as a linkonce function and calls it, and the pad's call-site numbers come out lower
   by the calls it would have held (`nv_dsp_audio_base_ctor.cc`).
+- An implicit destructor that inlines a member's destructor, where the original stores the member's `this` to its
+  slot and reloads it and ours keeps it in a register, wants the member's real classes: implicit destructors and
+  `const` members as the matched sources of that class have them, not stand-ins with `~T() {}` (`nv_state_dtor.cc`).
 - Before taking a lone C1 for an inline constructor, look for its C2: an unused C2 is referenced nowhere, so it is
   the function just before C1 that takes the VTT in r5 (`FUN_080f4d40` before `080f5060`). A class whose destructor has
   only D1/D0 (no D2) has an implicit or inline destructor, emitted as linkonce copies because the vtable needs them.
