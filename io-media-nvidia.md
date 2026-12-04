@@ -1358,10 +1358,12 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   permutation sweep. `gc_dpb_full`, `picnum` and `sliding` are `throw()` (no call-site store in front). Both LSDAs
   end unaligned (`-nopad`).
 - Parked `park/nv_h264_mb_motion.cc` (`FUN_081e24e0`, per-partition motion: skip, direct or the two lists with
-  `pred_mv` plus mvd, then the MBAFF fix-up and the store into the macroblock): block order and calls match, 32 bytes
-  short. The original keeps `c` in r13 and `part` in r14, loads the `part_pred` address at each call and computes
-  `c + 0x23c` twice (r11 hoisted out of the list loop, r8 in the second `part_pred` call's blocks); ours hoists the
-  function address, which leaves `part` spilled. `b` per iteration or outside the loop doesn't change it.
+  `pred_mv` plus mvd, then the MBAFF fix-up and the store into the macroblock): block order, calls and size match
+  (288 of 464 halfwords; the size came from writing the `field` arm of the fix-up first). The original keeps `c` in
+  r13 and `part` in r14, loads the `part_pred` address at each call and computes `c + 0x23c` twice (r11 hoisted out
+  of the list loop, r8 in the second `part_pred` call's blocks); ours hoists the function address, which leaves
+  `part` spilled. `b` per iteration or outside the loop, `-fno-function-cse`, the `-fno-*` flags and
+  `__builtin_expect` per condition don't change it.
 - Intra 4x4 and 8x8 mode loops (0x81e0a00, 0x81e1720 matched): a `b = &c->b` local stops loop strength reduction of
   the table pointers, so write `c->b.x` everywhere. The neighbour check matched only as a macro that assigns the
   caller's variable (an inline function's return value got its own register). The DC fallback's `movt; xor` and `movt;
@@ -1371,7 +1373,9 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   left/top pair rules): 310 of 784 halfwords, 32 bytes short. The tail matches 0x81e0a00. Left: the original keeps
   `c` in r14 and `c + 0x23c` in r10, reloads `cur` for `nb = cur - 1` and re-adds `bblk` into its stack slot in the
   top 4x4 lookup; ours keeps `c` in r11 and reuses the loaded `cur`. Pointer `a` against `c->a` per access doesn't
-  fix it.
+  fix it. The loop's locals declared at function scope give the original's frame slots (`bblk` first at 12, then
+  `frame`, `top` and the hoisted table addresses); `frame`/`top` inside the loop or at their uses, the
+  `gj_a_bot[i] != 0` forms (the original's `movt; xor #1` against our `negc`) don't move the rest.
 
 ## H.264 decode_c (0x81e2fe0 on)
 
