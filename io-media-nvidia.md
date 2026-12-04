@@ -1167,6 +1167,18 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   after the `current` test on (the original stores `i` before loading `f`, here `f` loads first; `i = 0` first
   orders the `current` load before `length` instead). The `Skip` moved out of the helper (as in NIT/SDT), with either parameter order, changes nothing before that first
   difference.
+  `park/nv_ts_parser_input.cc` (packet loop, `FUN_081abf80`, 588 of 880 halfwords differ, same size): the frame
+  and block layout match. What fixed them: `pkt` declared at function scope (inside the loop its landing pad puts
+  the SjLj dispatch label in the loop and loop.c skips it; the original hoists `this + 0xbc` into slot 168), a
+  `while ((p = FindSync(p, &n)) != 0 && n > 187)` loop with an empty inline destructor on the packet for the
+  cleanup-only LSDA, the PTS/DTS flag tests as inline functions taking the payload (`&pts` then stays an
+  `ADDRESSOF` and gets the slot before `n`), `(p[7] & 0x80) != 0` for the `mov.b; shld #-31` flag,
+  `__builtin_expect(c & 1, 0)` for the out-of-line timestamp blocks, signed `long long` PCR fields, `int`
+  listener callbacks, and the bad-packet `continue` arm. Left: register and reload choices from the loop head on
+  (`FindSync` in r13, the `r15 + 64` bases), the trace init at the `pid == 2` site keeping the guard address in a
+  call-saved reload register across `_Znaj` (the original reloads it, as at the other two sites), and the DI zero
+  for `pts`/`dts` that loop.c hoists here (the original shares one pair). A `for` loop with the step in the
+  header, and `__builtin_expect` sweeps over the other conditions, were worse.
 
 ## PTS tracking, DVD file, stream device, command queue and file-source reader (0x81942c0 on)
 
@@ -1309,8 +1321,12 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   out-of-line success branches), `nv_h264_mv_field.cc` (`FUN_081e5740`: the original re-tests `field` after the
   `field || intra` test from `c+0x22c` and `a+48` without jump threading; ours threads it, even with a volatile load,
   and keeps `dst` in r8). The top-right test 0x81e1e20 (`nv_h264_ctx_nbr_cr.cc`) needed the availability test written
-  out per branch with its own locals, so cross-jumping merges only the `sts macl` tail. SjLj 0x81de180/0x81ded80 and
-  seven untried functions are left in asm.
+  out per branch with its own locals, so cross-jumping merges only the `sts macl` tail. SjLj 0x81ded80 and seven
+  untried functions are left in asm.
+- `nv_h264_dpb_init_pic.cc` (0x81de180, SjLj with a `std::vector<int>`): the frame-store fields stored after the
+  slice-header loads are `long`, the ones stored before are `int`; a different alias set is what let sched2 hoist
+  the `int` loads above the `long` stores. The statement order inside the init block then came from a permutation
+  sweep. The LSDA ends unaligned (`-nopad`).
 - Parked `park/nv_h264_mb_motion.cc` (`FUN_081e24e0`, per-partition motion: skip, direct or the two lists with
   `pred_mv` plus mvd, then the MBAFF fix-up and the store into the macroblock): block order and calls match, 32 bytes
   short. The original keeps `c` in r13 and `part` in r14, loads the `part_pred` address at each call and computes
