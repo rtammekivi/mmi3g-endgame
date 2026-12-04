@@ -49,7 +49,9 @@ each has a file of its own for build facts and parked functions (`PSSBSSProcess.
   and a `.comment` string per object; QNX's own libraries say `2.95.3qnx-nto.20030930`, Harman's 2.95 code `2.95.3`.
 - Siblings built from one SDK library share
   its objects byte for byte (testapp-file and testapp-rip: `src/iomedia-client/`); compare function sizes in
-  `.symtab` first and reuse the sources.
+  `.symtab` first and reuse the sources. Stripped binaries too: io-media-nvidia's MPEG audio parser is mme-becker's
+  `mpega_*` code, recognisable by equal function sizes and log strings, and the becker sources matched as they are
+  (only the names, data addresses and flags change) where independent drafts had been parked.
 - `QNX_usage`/`QNX_info` sections, an unaligned `e_shoff`, `.shstrtab` last, `p_paddr` 0 outside `PT_LOAD` and a
   `PT_NULL` header where ld wrote the empty `PT_NOTE` mean a QNX usemsg post-link pass (testapp-*, see section 6).
   Its `.symtab` keeps ld's section indices, so section symbols 22-24 seem to name `.symtab .strtab QNX_usage`
@@ -4722,9 +4724,25 @@ and its choices say what the source was.
   of `mov #1` for `count = 1;`) is a tie the scheduler broke by source order: the first store had a dependence on
   the second. Putting the second field in an anonymous union (alias set 0) gives it that dependence
   (`mp4_j2k_bpcc_create.cc`).
+- The reverse, loads of one struct the original hoists above stores through a pointer to another, needs the stored
+  fields in a different alias set: `long` for the fields whose stores sink below the loads, `int` for those that stay
+  ahead of them (`nv_h264_dpb_init_pic.cc`). With the dependences right, the order of a block of independent field
+  stores is cheap to find by a permutation sweep (random swaps, keep the lowest diff count).
+  Stores to a stack struct that sched2 places after the next block's test and constants also moved there once the
+  fields were `long` (`nv_h264_bsp_feed.cc`).
+- A byte store that uses the raw `mov.b` load register where ours stores the zero-extended local (or keeps an
+  `extu.b` copy alive) was written straight from memory: `p->data[p->size++] = buf[i]` through a pointer local. An
+  inline setter with an `unsigned char` parameter, given `b` or `buf[i]`, stores the extended value
+  (`nv_h264_bsp_feed.cc`).
+- Zero-initialized locals that live in stack slots get their slots in declaration order but their stores in
+  assignment order: `int ba, sa, ...;` then `bc = 0; bb = 0; ...` reproduces a store order that does not follow
+  the offsets (`park/nv_h264_nbr_abc.cc`). A spilled loop local whose slot sits below the locals set before the
+  loop was declared at the top of the function, ahead of them (`park/nv_h264_intra4x4_mode_mbaff.cc`).
 - An argument evaluated in an inlined helper can only be ordered through the helper's parameter order: a size
   constant loaded before the address of a stack local means the size parameter comes first
   (`NvRead(sizeof(T), cur, v)`, `nv_asf_priorities.cc`).
+- A constant argument loaded ahead of `this` (`mov #0,r6` before `mov r9,r4`), where argument order can't move it,
+  is the high word of a 64-bit argument: `seek(long long)` called with a 32-bit offset (`nv_vts_pgcit_find.cc`).
 - A pseudo that can't get the hard register the original gave it is often in a hard-register conflict. Local-alloc
   pseudos count as hard registers in global's conflict list (`-dg` top: `;; N conflicts: ... 0 1 4`). An `int` callee
   whose address local-alloc put in r0 while a value is live keeps that value out of r0. Making the callee `void`
@@ -4753,6 +4771,13 @@ and its choices say what the source was.
   already; ours reloads into r2 and loads the argument again. A `register T *p __asm__("r4") = ...;` local, passed
   on to the callee by value instead of re-read from memory, gives that (`nv_dev_fwd8.cc`, through `fo_scope_r`).
   The occupy block did nothing here.
+- In SjLj code a call that may throw ends its basic block, and regrename's ticks run per block, so an identical body
+  whose later blocks (loop test, epilogue, landing pad) rename one register off can mean a library call that the
+  original had nothrow: `printf` only through the `namespace std` form (`nv_ps_stream_dts.cc`). `-dn` lists the
+  renames per block.
+- A loop over two local arrays with one shared index register (`@(r0,r8)`, `@(r0,r4)`) reads them through pointer
+  locals; indexing the arrays directly makes loop.c walk one pointer and reach the other at a fixed offset
+  (`nv_ps_stream_ac3.cc`, where the pointers' declaration order picks their registers).
 - An SjLj function that reloads a frame-resident parameter after a test (`mov.l @(56,r15),rN` again) wants an early
   `if (!x) return 0;` rather than the body inside `if (x) { ... }` (`nv_dev_fwd21.cc`).
 - When a variable is live across a call in an SjLj function, its frame slot order follows declaration order: declare
@@ -5168,6 +5193,9 @@ and its choices say what the source was.
   original: a `throw()` on the explicit specialization's declaration is ignored, so call it through a free
   `throw()` function declared with the `FUN_` name and `this` as first argument. In a constructor this also keeps the
   member's address out of the frame (`v.clear()` with `&v` recomputed in the landing pad).
+- A pointer member reloaded as `add #N,rX; mov.l @rX` (the member's address kept as a value) where ours folds it into
+  `@(d,rY)` is read through an inline member of a wrapper class: `operator T *()` on an owning array
+  (`nv_ts_parser_ctor.cc`). Constant indexes then still fold at tree level (`0x1fc` base plus displacement).
 - A static initializer (`__static_initialization_and_destruction_0`, a 4-byte frame and `prio == 0xffff` tested
   before `init`) is matched as a plain function with one `if (prio == 0xffff && init == 1)` per global, as g++
   emits them. A vector's default constructor is three zero stores plus its allocator temporary: an inline helper
