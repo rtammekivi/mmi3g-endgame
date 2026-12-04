@@ -481,6 +481,9 @@ Before rewriting control flow or shuffling locals, verify every callee and param
 - **Struct-looking frame words after all locals**: frame words after all locals that the original
   stores parameters into right after the prologue and reloads before tests (`mov.l @(4,r1),r0; tst`) are spill
   slots of an inline helper's parameters and `ret`, not a struct.
+- **One register chained through several sizes**: `r8 = n*16+32; new[](r8); r8 += 1; r8 <<= 3; new[](r8)` is one
+  local (`sz = (n + 2) * 16;` then `new T[sz]`, `new U[sz + 1]`); writing each size out folds them apart
+  (nv_h264_mb_alloc.cc).
 
 ## 5. Sweep small hypotheses instead of guessing one by one
 
