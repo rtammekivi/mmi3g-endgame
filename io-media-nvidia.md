@@ -1210,8 +1210,12 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   saved register), `nv_h264_cabac_cbp_luma.cc` (`FUN_081d9b60`: neighbour tail renames), `nv_h264_cabac_cbf_cac.cc`
   (`FUN_081da840`, chroma AC coded_block_flag: size and flow match; `k` and the `0x100` flag sit one register
   lower, the MBAFF `cur & -2` is computed after the field load, and the B neighbour's `ac` address is formed in
-  the shared tail instead of each predecessor; `-fno-gcse` is closer than without). Large context derivations, the slice header `FUN_081cfbe0`, the
-  start-code scanner and CAVLC residual are left in asm.
+  the shared tail instead of each predecessor; `-fno-gcse` is closer than without),
+  `nv_h264p_mb_pred.cc` (`FUN_081d1ca0`, CAVLC mb_pred: flow and calls match, 342 of 512 differ; the original
+  recomputes `c+64` in every loop, `-fno-gcse` makes it worse and `-fno-rerun-loop-opt` stops the inner loops
+  being reversed), `nv_h264p_mb_pred_cabac.cc` (`FUN_081d20a0`, its CABAC twin, 286 of 496: `p`/`t` swap r14 and
+  the stack slot, the original sets up `c` and `i` before the first `part_pred` call). Large context derivations,
+  the slice header `FUN_081cfbe0` and CAVLC residual are left in asm.
 
 ## Descriptor erase and insert templates (0x81be860 on)
 
@@ -1229,7 +1233,12 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   `nv_h264_cavlc_vlc.cc` (0x81d5b60..0x81d6020: loop counter r2 vs r3; with the tables' `-O3 -fno-gcse` 0x81d5ec0
   is closer, a 12-byte frame against 8), `nv_h264_slice_mbinit.cc` (`FUN_081d7780`: extra `mov r3,r7`), `nv_h264_cabac_coef.cc` (`FUN_081d6fc0`:
   `lvl` kept on the stack in the original), `nv_h264_mb_nbr_frame.cc` (`FUN_081d78e0`: register allocation).
-  0x81d6100, 0x81d6740, 0x81d6dc0, 0x81d71c0, 0x81d7500, 0x81d7a00 are left in asm.
+  `nv_h264_cabac_residual.cc` (`FUN_081d6740`, CABAC residual dispatch, 275 of 480 with `-fno-gcse`: prologue
+  and branches match; every loop sits one register off, the 4x4 path's `1 << b8` goes to a callee-saved register
+  instead of r4, the 16x16 path forms `blk` as `b8*128` where the original multiplies `(b8*4)*32`, and hoists the
+  call address; `n = b8 * 4` in that path makes the outer loop reduce `n`), `nv_h264_cabac_resid8.cc`
+  (`FUN_081d6dc0`, 8x8 residual, 127 of 256: the original spills both `eq1` and `gt1` and keeps 426 in r8; arrays,
+  `*const` and expect placement don't move it). 0x81d71c0 and 0x81d7a00 are left in asm.
 
 ## H.264 parser BSP and DPB (0x81daca0 on)
 
