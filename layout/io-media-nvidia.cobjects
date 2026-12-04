@@ -84,6 +84,7 @@
 08068674 src/io-media-nvidia/discplayer_dtor.cc .gcc_except_table=0837a7e8
 080698d0 src/io-media-nvidia/discplayer_region.cc
 0806acec src/io-media-nvidia/discplayer_create.cc
+0806c058 src/io-media-nvidia/discplayer_play_impl.cc .gcc_except_table=0837a822
 0806d81c src/io-media-nvidia/discplayer_play_stop.cc
 0806e60c src/io-media-nvidia/discplayer_stopit.cc
 0806efac src/io-media-nvidia/discplayer_control.cc
@@ -91,8 +92,11 @@
 080711d8 src/io-media-nvidia/discplayer_output.cc
 080726a8 src/io-media-nvidia/discplayer_chapter.cc
 08072cc4 src/io-media-nvidia/discplayer_stream_info.cc
+08073524 src/io-media-nvidia/discplayer_set_stream.cc .gcc_except_table=0837a84c
 080743b0 src/io-media-nvidia/discplayer_region_check.cc
+08074480 src/io-media-nvidia/discplayer_device.cc .gcc_except_table=0837a85e
 080748b4 src/io-media-nvidia/discplayer_unsupported.cc
+08074a6c src/io-media-nvidia/discplayer_sprms.cc .gcc_except_table=0837a864
 08075f5c src/io-media-nvidia/discplayer_state.cc
 080768a0 src/io-media-nvidia/discplayer_settings.cc
 08077040 src/io-media-nvidia/discplayer_register.cc
@@ -640,6 +644,7 @@
 080e4140 src/io-media-nvidia/demux_sbc_dtor.cc
 080e48c0 src/io-media-nvidia/demux_wav_ctor.cc .gcc_except_table=0837bb04
 080e4be0 src/io-media-nvidia/nv_stream_src_b.cc
+080e4ca0 src/io-media-nvidia/demux_wav_start.cc .gcc_except_table=0837bb1c
 080e4fc0 src/io-media-nvidia/nv_src_seek.cc
 080e50a0 src/io-media-nvidia/nv_src_d_seek.cc
 080e5160 src/io-media-nvidia/nv_src_d_rate.cc
@@ -776,6 +781,7 @@
 0810b8a0 src/io-media-nvidia/nv_cdda_close.cc .gcc_except_table=0837c27e
 0810baa0 src/io-media-nvidia/nv_cdda_cmd.cc
 0810c560 src/io-media-nvidia/nv_cdda_track.cc
+0810c700 src/io-media-nvidia/nv_cdda_track_pos.cc .gcc_except_table=0837c28a
 0810cb00 src/io-media-nvidia/nv_cdda_seek_time.cc .gcc_except_table=0837c290
 0810d3c0 src/io-media-nvidia/nv_cdda_ops.cc
 0810d840 src/io-media-nvidia/nv_cdda_create.cc .gcc_except_table=0837c29c
@@ -1441,6 +1447,7 @@
 081cd3c0 src/io-media-nvidia/nv_h264dec_create.cc .gcc_except_table=0837dd7c
 081cdce0 src/io-media-nvidia/nv_ps_demux_dtor.cc .gcc_except_table=0837ddaa
 081cea20 src/io-media-nvidia/nv_ps_demux_close.cc
+081cecc0 src/io-media-nvidia/nv_h264p_scan.cc
 081cefe0 src/io-media-nvidia/nv_h264p_flush.cc
 081cf020 src/io-media-nvidia/nv_h264p_sps.cc
 081cf3e0 src/io-media-nvidia/nv_h264p_scaling.cc
