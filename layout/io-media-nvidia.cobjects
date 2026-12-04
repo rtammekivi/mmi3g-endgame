@@ -364,6 +364,7 @@
 080a6280 src/io-media-nvidia/nv_path_devctl.cc
 080a67e0 src/io-media-nvidia/nv_path_audio_disc.cc
 080a6e60 src/io-media-nvidia/nv_path_read_tracks.cc
+080a74a0 src/io-media-nvidia/nv_path_mount.cc
 080a8620 src/io-media-nvidia/nv_path_umount.cc
 080a8b00 src/io-media-nvidia/nv_path_open.cc
 080a8fa0 src/io-media-nvidia/nv_path_mounted_on.cc
