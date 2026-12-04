@@ -1233,7 +1233,10 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   recomputes `c+64` in every loop, `-fno-gcse` makes it worse and `-fno-rerun-loop-opt` stops the inner loops
   being reversed), `nv_h264p_mb_pred_cabac.cc` (`FUN_081d20a0`, its CABAC twin, 286 of 496: `p`/`t` swap r14 and
   the stack slot, the original sets up `c` and `i` before the first `part_pred` call). Large context derivations,
-  the slice header `FUN_081cfbe0` and CAVLC residual are left in asm, and 0x81d1280 and 0x81d2b00.
+  the slice header `FUN_081cfbe0` and 0x81d1340/0x81d1700 are left in asm. `nv_h264p_residual.cc` (`FUN_081d2b00`,
+  CAVLC residual, 348 of 480): the 4x4/8x8 arms, `cdc` ternary and OR loop are laid out like the original, but the
+  outer `i8` loop hoists `c+64` and `c+0x4ebc` out of the inner loops' preheaders (the original recomputes them
+  there and in the 4x4 body after each call), so the frame is 52 bytes against 44; no `-fno-*` flag is closer.
 - `nv_h264p_sub_mb_pred.cc`: a pointer `c` keeps `p+68` in a register; `#define c (&p->ctx)` gives the original's
   `p+68` spill and `c+64` recomputed per loop. `x == 0 ? (unsigned char)a : (unsigned char)(a + 4)` keeps fold from
   swapping the arms (it moves a plain variable second), so `a` is the unconditional move. A loop tested at the top
