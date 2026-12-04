@@ -184,24 +184,6 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   `mtx`/`cam` locals, `register`, declaration order and forms of the min don't help. By `-dl`, `nsectors` (15 refs
   over 391 insns) outranks `trk` (6/110) and `lba` (5/114); splitting the range test, an early `count == 0` return
   and other spellings of the halving and the min don't change that.
-- `FUN_0808f6a0`, `FUN_0808f780` (MPEG audio header bitrate/rate and frame length,
-  `src/io-media-nvidia/park/mpa_header.c`): register allocation in the first ~15 instructions. The original computes
-  `b & 6` as `mov #6,r1; and b,r1` and in `0808f6a0` copies `rate` into r8 and keeps `m25` in r5; ours uses `and
-  #6,r0`. `(unsigned char)h[0]`, a `b = h[1]` local, declaration order, `&&`, other lsf spellings, `int b` and
-  post-increment pointers don't help.
-  The original's `rate` lives in r8 and `m25` takes r5 after `rate` is copied out; ours keeps `rate` in r5 and puts
-  `m25` in r8. Moving `lsf` ahead of `layer`, a later `idx`, a `rate` copy and `sr >>= m25 ? 2 : 1` don't swap them.
-- `FUN_0808f5c0` (UTF-16 to UTF-8, `src/io-media-nvidia/park/utf16_utf8.c`): `*(short *)&c` and `src[0] |
-  (unsigned short)(src[1] << 8)` fix the address-taken code unit and byte swap, but ours hoists the `0xf800`/
-  `0xf000`/`0xfc0` masks out of the loop where the original reloads them, and the original keeps -6 in r8 (copy in
-  r10) and -12 in r11. A union and `u` suffixes or casts on the masks don't help.
-  `do { } while (0)` around the swap, the three-byte store or the whole body, indexed `dst[n]` stores, and `unsigned
-  short t` don't stop the hoisting either; loop.c's cost test needs a longer loop body or a shorter mask lifetime.
-- `FUN_08090600` (recursive MPEG frame sync search, `src/io-media-nvidia/park/mpa_frame_sync.c`): loop strength
-  reduction. The original keeps only `p` and `p + 1` as induction registers and reads `p[2]`/`p[3]` off `p`; ours
-  also makes `p + 2`/`p + 3` induction variables, spills one (frame 76 vs 68) and shifts every register. A `p++`
-  pointer, `&buf[i]` and a static inline header parse don't help.
-  `b2`/`b3` locals for the header bytes, `buf[i + 2]` and `(p + 1)[2]` don't change the induction variables.
 - NEDL/NV q3.3 C++ that matched (`nedl_thread.cc`, `nedl_capture_*.cc`, `nv_capture_stats.cc`): the notifier test
   as a local `nedl_notifier *n = &self->ntf; if (n->obj && n->id != -1) n->obj->vt->notify(n->obj, n->id, 4);`;
   vtable calls through C function-pointer vtables, not `virtual`; callees declared `int` even when the result is
@@ -215,6 +197,15 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   cmd before the zeros comes closest; store orders, a chained assignment, a `long long` zero and the stack arguments
   as a struct don't help.
 - `FUN_0809fba0` (NEDL worker): SjLj. Not tried.
+- `FUN_08096800` (`Nedl::Nedl`, the constructor of `nedl_dtor.cc`'s class, 2208 bytes, SjLj, frame 104 plus
+  fr12-fr15): not tried. In order it stores the four interface vptrs, builds the `nedl_ev_thread` base at +88
+  (`FUN_08166c80(this+88, "NEDLDisplayThread", FUN_080a2900(37), 1)`, its queue through `FUN_080a2600(+152, 32)`),
+  stores the six `Nedl` vptrs, zeroes and initialises members (60.0f at +0x230, 0.0f at +0x308), constructs
+  `m310`/`m340` (`FUN_080a16e0`, 6 and 5), `m394` (`FUN_080a0aa0`), `m3bc` (`FUN_080bde80`), four 80-byte video
+  configs from +0x3f4 (`FUN_080a2c80`, parked) in a loop plus two more, `m4bc` (`FUN_080a1980(.., 10)`) and `m508`
+  (`FUN_08165320`), then three zeroing loops, the pointer-to-member handler tables at +0xbc..+0x1fc
+  (`FUN_0809b9a0`..`FUN_0809d260`), a trace begin with nine named counters when the tracer is set, and the thread
+  start through its vtable slot 2.
 - `FUN_0809b4a0` (NEDL capture port alloc, `src/io-media-nvidia/park/nv_port_alloc.cc`, SjLj): flow, slots and the
   `negc` mode argument (an inline `bool nv_pal()` in `nv_pal(std) ? 2 : 1`) match. Left: the surface fill colour is
   built as `0xff108000 | 0x80` in the original (a `mov.w 0x80; or`); a local for `0x80` gives the `or` but
