@@ -91,6 +91,7 @@
 080711d8 src/io-media-nvidia/discplayer_output.cc
 080726a8 src/io-media-nvidia/discplayer_chapter.cc
 08072cc4 src/io-media-nvidia/discplayer_stream_info.cc
+08073524 src/io-media-nvidia/discplayer_set_stream.cc .gcc_except_table=0837a84c
 080743b0 src/io-media-nvidia/discplayer_region_check.cc
 080748b4 src/io-media-nvidia/discplayer_unsupported.cc
 08075f5c src/io-media-nvidia/discplayer_state.cc
@@ -1442,6 +1443,7 @@
 081cd3c0 src/io-media-nvidia/nv_h264dec_create.cc .gcc_except_table=0837dd7c
 081cdce0 src/io-media-nvidia/nv_ps_demux_dtor.cc .gcc_except_table=0837ddaa
 081cea20 src/io-media-nvidia/nv_ps_demux_close.cc
+081cecc0 src/io-media-nvidia/nv_h264p_scan.cc
 081cefe0 src/io-media-nvidia/nv_h264p_flush.cc
 081cf020 src/io-media-nvidia/nv_h264p_sps.cc
 081cf3e0 src/io-media-nvidia/nv_h264p_scaling.cc
