@@ -494,6 +494,11 @@ Before rewriting control flow or shuffling locals, verify every callee and param
 - **One register chained through several sizes**: `r8 = n*16+32; new[](r8); r8 += 1; r8 <<= 3; new[](r8)` is one
   local (`sz = (n + 2) * 16;` then `new T[sz]`, `new U[sz + 1]`); writing each size out folds them apart
   (nv_h264_mb_alloc.cc).
+- **Field reloaded after a chain of tests**: cse extends a path only through a conditional jump whose label has one
+  use (around a block with no labels, or to a label after a barrier). `if (a && b) goto bad;` leaves one use (jump
+  optimisation folds the second test into `bt bad`), so a field loaded before it is reused after it;
+  `if (a && b) return 0;` in an SjLj or cleanup function keeps two uses and stops the path there, and the field is
+  loaded again (park/nv_ts_packet_parse.cc).
 
 ## 5. Sweep small hypotheses instead of guessing one by one
 
