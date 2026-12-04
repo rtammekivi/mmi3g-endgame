@@ -261,6 +261,7 @@
 0808da20 src/io-media-nvidia/tmpfile_write.c
 0808dcc0 src/io-media-nvidia/chan_notify.c
 0808dea0 src/io-media-nvidia/streamreader_filter.c
+0808e460 src/io-media-nvidia/stream_reader_next_buffer.c
 0808eea0 src/io-media-nvidia/stream_reader.c
 0808f100 src/io-media-nvidia/stream_reader_ctl.c
 0808f560 src/io-media-nvidia/filter_hook.c

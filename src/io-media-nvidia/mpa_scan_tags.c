@@ -42,7 +42,10 @@ struct mpega_scan {
 };
 
 void AoLog(int level, const char *fmt, ...);
-extern const char s_id3[] __asm__("d_082a45ec"); extern const char s_082a47f4[] __asm__("s_082a47f4"); extern const char s_082a4828[] __asm__("s_082a4828"); extern const char s_082a4868[] __asm__("s_082a4868");
+extern const char s_id3[] __asm__("d_082a45ec");
+extern const char s_082a47f4[] __asm__("s_082a47f4");
+extern const char s_082a4828[] __asm__("s_082a4828");
+extern const char s_082a4868[] __asm__("s_082a4868");
 int mpega_find_header(unsigned char *buf, int len, unsigned int *offset, unsigned char *ref) __asm__("FUN_08090600");
 int mpega_parse_id3v22(struct mpega_id3 *t) __asm__("FUN_080918a0");
 int mpega_parse_id3v2(struct mpega_id3 *t, int v4) __asm__("FUN_08090d60");
