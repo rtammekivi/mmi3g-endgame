@@ -79,7 +79,7 @@ void CNvTransportSectionFilter::OnPacket(CNvTransportPacket *const p)
         Append(p->payload + h.off + 1, p->len - h.off - 1);
         cc = p->cc;
     } else {
-        if ((++cc & 15) == p->cc) {
+        if (__builtin_expect((++cc & 15) == p->cc, 1)) {
             cc &= 15;
             Append(p->payload, p->len);
         }

@@ -5,7 +5,7 @@ struct gv_bbits {
     const unsigned char *buf;
     unsigned size;
     unsigned bitpos;
-    unsigned bytepos;
+    unsigned long bytepos;
     int left;
 
     gv_bbits(const unsigned char *p, unsigned n);
@@ -26,7 +26,7 @@ unsigned gv_bbits::get(unsigned n)
         left = 8;
         bytepos++;
     }
-    if (n <= (unsigned)left) {
+    if (__builtin_expect(n <= (unsigned)left, 1)) {
         left -= n;
         return (buf[bytepos] >> left) & gv_mask[n];
     }

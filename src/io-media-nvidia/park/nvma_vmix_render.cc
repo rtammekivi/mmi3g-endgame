@@ -56,7 +56,7 @@ int nvma_vmix_render(nvma_vmix *v, unsigned char field, unsigned short flags, nv
     nvma_dev *dev = v->dev;
     nvma_vmix_hw *hw = dev->vmix;
     unsigned int f = field;
-    if ((unsigned char)(field - 1) > 2) {
+    if (__builtin_expect((unsigned char)(field - 1) > 2, 1)) {
         nvma_error = 0x2bc;
         return 0;
     }

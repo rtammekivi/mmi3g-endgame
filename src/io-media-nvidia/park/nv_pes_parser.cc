@@ -59,7 +59,7 @@ int pes_parse_sub(void *self, const unsigned char *buf, unsigned int *len, unsig
     (void)&id;
     for (*pos = 0; *pos + 6 < *len;) {
         const char *h = (const char *)buf + *pos;
-        if (h[0] != 0 || h[1] != 0 || h[2] != 1)
+        if (__builtin_expect(h[0] != 0 || h[1] != 0 || h[2] != 1, 0))
             break;
         id = h[3];
         switch ((unsigned char)id) {

@@ -74,7 +74,7 @@ char *nv_heap_alloc(unsigned n) __asm__("FUN_0816fec0");
 static inline int cbuffers_get(CBuffersHeap *p, CBuffer **out)
 {
     CBuffer *e;
-    if (!q_get(&p->q, &e, 0))
+    if (__builtin_expect(!q_get(&p->q, &e, 0), 0))
         return 0x80000012;
     e->vt->add_ref(e);
     e->size = p->esize;

@@ -1,4 +1,5 @@
 /* asmtree-cflags: -gcc=q3.3 -O2 -fomit-frame-pointer -frename-registers */
+static inline bool NV_FAILED(int r) { return r < 0; }
 /* asmtree-syms: memcpy=0x0804524c */
 extern "C" void *memcpy(void *d, const void *s, unsigned int n);
 
@@ -38,11 +39,11 @@ int nvma_bsurf_upload(nvma_bsurf *s, const nvma_rect *r, const char *src, int sp
     nvma_rect rc;
     if (r) {
         memcpy(&rc, r, sizeof rc);
-        if (rc.x0 < 0)
+        if (NV_FAILED(rc.x0))
             rc.x0 = 0;
         if (rc.x1 > s->width)
             rc.x1 = s->width;
-        if (rc.y0 < 0)
+        if (NV_FAILED(rc.y0))
             rc.y0 = 0;
         if (rc.y1 > s->height)
             rc.y1 = s->height;
@@ -53,11 +54,11 @@ int nvma_bsurf_upload(nvma_bsurf *s, const nvma_rect *r, const char *src, int sp
         rc.y1 = s->height;
         r = &rc;
     }
-    if (rc.x0 >= rc.x1 || rc.y0 >= rc.y1)
+    if (__builtin_expect(rc.x0 >= rc.x1 || rc.y0 >= rc.y1, 0))
         return 1;
     src += (rc.y0 - r->y0) * spitch + (rc.x0 - r->x0) * s->bpp;
     int edge = 0;
-    if ((d->caps & 1) && (s->width & 1) && rc.x1 == s->width)
+    if (__builtin_expect((d->caps & 1) && (s->width & 1) && rc.x1 == s->width, 1))
         edge = 1;
     nvma_dev_copy(d, s->id, (char *)s->base + rc.y0 * s->pitch + rc.x0 * s->bpp, s->pitch, (rc.x1 - rc.x0) * s->bpp, rc.y1 - rc.y0, src, spitch, 1);
     if (edge) {

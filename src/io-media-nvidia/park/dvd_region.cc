@@ -174,7 +174,7 @@ int dvd_region(DvdDrive *d, unsigned char want, unsigned char *out)
     } else {
         *out = want;
     }
-    if (want == 0 || *out == 0 || *out == want)
+    if (__builtin_expect(want == 0 || *out == 0 || *out == want, 1))
         return 0;
     return 0x8000003e;
 }

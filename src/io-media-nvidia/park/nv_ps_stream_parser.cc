@@ -129,7 +129,7 @@ struct NvMpegPsStreamParser {
     void SaveTail()
     {
         cnt = end - cur;
-        if (cnt < 3 && end > start + 3)
+        if (__builtin_expect(cnt < 3 && end > start + 3, 0))
             cnt = 3;
         memcpy(local, end - cnt, cnt);
         cur = end;
@@ -288,7 +288,7 @@ int NvMpegPsStreamParser:: Sync()
         end = local + cnt + n;
         if (cur < start || cur >= end)
             cur = start;
-        while (cur + 4 <= end) {
+        while (__builtin_expect(cur + 4 <= end, 1)) {
             r = Find();
             if (!NV_FAILED(r))
                 break;

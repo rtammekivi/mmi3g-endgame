@@ -1,4 +1,4 @@
-/* asmtree-cflags: -gcc=q3.3 -O2 -fomit-frame-pointer -frename-registers */
+/* asmtree-cflags: -gcc=q3.3 -O2 -fomit-frame-pointer -frename-registers -fno-gcse */
 struct gj_If {
     virtual void f0();
     virtual void f1();
@@ -40,7 +40,7 @@ int gj_ctx_600(char *p, int *a, int *out)
     int v = 0;
     if (s == 5) {
         v = *a;
-        if (v == 62)
+        if (__builtin_expect(v == 62, 1))
             *a = gj_ctx_alt1(p);
         else if (v == 63)
             *a = gj_ctx_alt2(p);

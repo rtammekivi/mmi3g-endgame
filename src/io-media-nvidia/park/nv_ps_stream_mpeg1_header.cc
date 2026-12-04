@@ -75,35 +75,35 @@ int NvMpegPsStreamParser:: Mpeg1Header()
     unsigned char n = 0;
     for (;;) {
         r = Peek8(off, &b);
-        if (!NV_SUCCEEDED(r) || !(b == 0xff && n <= 15))
+        if (__builtin_expect(!NV_SUCCEEDED(r) || !(b == 0xff && n <= 15), 0))
             break;
         off++;
         n++;
     }
-    if (NV_FAILED(r))
+    if (__builtin_expect(NV_FAILED(r), 0))
         return r;
     if ((b & 0xc0) == 0x40) {
         off += 2;
         NvChk(r, Peek8(off, &b));
     }
-    if (NV_FAILED(r))
+    if (__builtin_expect(NV_FAILED(r), 1))
         return r;
     x128 = 0;
     x134 = 0;
     if ((b & 0xf0) == 0x20) {
         NvChk(r, ReadPts(&x12c, off));
-        if (r < 0)
+        if (NV_FAILED(r))
             return r;
         x128 = NV_SUCCEEDED(r);
         off += 5;
     } else if ((b & 0xf0) == 0x30) {
         NvChk(r, ReadPts(&x12c, off));
-        if (r < 0)
+        if (NV_FAILED(r))
             return r;
         x128 = NV_SUCCEEDED(r);
         off += 5;
         NvChk(r, ReadPts(&x138, off));
-        if (r < 0)
+        if (NV_FAILED(r))
             return r;
         x134 = NV_SUCCEEDED(r);
         off += 5;

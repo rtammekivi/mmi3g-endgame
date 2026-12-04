@@ -5,7 +5,7 @@ struct hd_mb {
 
 struct hd_slc {
     char pad[0xecc];
-    unsigned type;
+    unsigned long type;
 };
 
 static inline int hd_failed(int r)

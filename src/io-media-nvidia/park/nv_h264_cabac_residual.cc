@@ -109,7 +109,7 @@ void fz_xparser::fz_residual()
         for (int b8 = 0; b8 < 4; b8++) {
             int m = 1 << b8;
             if (c->cbp & m)
-                if (fz_resid_luma_8x8(c->sub.cur_res->blk8[b8], b8, frame)) {
+                if (__builtin_expect(fz_resid_luma_8x8(c->sub.cur_res->blk8[b8], b8, frame), 1)) {
                     c->sub.cur_flags->cbf8 |= m;
                     for (int k = 0; k < 4; k++)
                         c->sub.cur_flags->cbf |= 1 << (b8 * 4 + k);

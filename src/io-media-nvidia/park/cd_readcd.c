@@ -116,7 +116,7 @@ int cd_read10(struct cd_drive *d, unsigned int lba, unsigned int *count, char *b
 int cd_readcd(struct cd_drive *d, unsigned int lba, unsigned int n, char *buf) __asm__("FUN_080aac40");
 int cd_send_passthru(struct cd_drive *d) __asm__("FUN_080aae40");
 
-int cd_readcd(struct cd_drive *d, unsigned int lba, unsigned int n, char *buf)
+int cd_readcd(struct cd_drive *const d, unsigned int lba, unsigned int n, char *buf)
 {
     unsigned int l;
     unsigned int be;

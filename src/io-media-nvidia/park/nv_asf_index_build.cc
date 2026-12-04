@@ -97,7 +97,7 @@ int NvAsfIndex:: build(const NvAsfIdxData *d, unsigned id, unsigned size)
         delete[] entries;
         entries = p;
     }
-    if (!entries)
+    if (__builtin_expect(!entries, 0))
         return 0x80000010;
     unsigned m = 0;
     for (unsigned j = 0; j < d->nsegs; j++) {
