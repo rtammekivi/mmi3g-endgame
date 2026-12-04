@@ -83,6 +83,7 @@
 08067f60 src/io-media-nvidia/discplayer_time_events.cc
 08068674 src/io-media-nvidia/discplayer_dtor.cc .gcc_except_table=0837a7e8
 080698d0 src/io-media-nvidia/discplayer_region.cc
+0806a068 src/io-media-nvidia/discplayer_nav_check.cc .gcc_except_table=0837a81c
 0806acec src/io-media-nvidia/discplayer_create.cc
 0806c058 src/io-media-nvidia/discplayer_play_impl.cc .gcc_except_table=0837a822
 0806d81c src/io-media-nvidia/discplayer_play_stop.cc
@@ -778,6 +779,7 @@
 08107640 src/io-media-nvidia/cbuffers_ref_dtor.cc
 08107940 src/io-media-nvidia/cbuffers_queue.cc
 08108cc0 src/io-media-nvidia/nv_cdda_dtor.cc .gcc_except_table=0837c1f2
+0810a1c0 src/io-media-nvidia/nv_cdda_open.cc .gcc_except_table=0837c258
 0810a820 src/io-media-nvidia/nv_cdda_uninit.cc .gcc_except_table=0837c260
 0810aa00 src/io-media-nvidia/nv_cdda_set_conf.cc .gcc_except_table=0837c266
 0810b560 src/io-media-nvidia/nv_cdda_play.cc .gcc_except_table=0837c278
@@ -1529,6 +1531,7 @@
 081e5380 src/io-media-nvidia/nv_h264_mv_nbr.cc
 081e5ae0 src/io-media-nvidia/nv_h264_qp_clip.cc
 081e5c20 src/io-media-nvidia/nv_h264_mb_avail.cc
+081e5de0 src/io-media-nvidia/nv_h264_decode_c_ctor.cc
 081e6140 src/io-media-nvidia/nv_h264_decode_c_close.cc
 081e66a0 src/io-media-nvidia/nv_h264_decode_c_slice.cc
 081e6700 src/io-media-nvidia/nv_h264_decode_c_mbs.cc
