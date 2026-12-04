@@ -145,11 +145,10 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   A shared `nomem:` return (also for the `alloca` check), `||` for the two allocations or the two `continue` tests,
   and `== 0` tests don't rotate the registers. `do { } while (0)` wrappers (one to three deep) around any run of the
   top-level statements leave at least 46 of the 78 differing lines.
-- `FUN_080920a0` (ID3v1 tag parser, `src/io-media-nvidia/park/mpa_id3v1.c`, 2.95 `-O2`): control flow and calls
-  match, register allocation does not (568 of 672 halfwords on a first draft). The original keeps the meta struct in
-  r12 with a 28-byte frame: `&m->name` at slot 24 and the `0x54585430` type constant spilled twice (slots 12 and 20)
-  with `&m->len` at 16; each trimmed field is a call-saved copy (r9) of a scratch trim pointer (r3). Ours has m in
-  r13 and a 24-byte frame. A trim macro with its own pointer did not change the allocation; not tried further.
+- `FUN_080920a0` (ID3v1 tag parser, `src/io-media-nvidia/park/mpa_id3v1.c`, 2.95 `-O2 -fno-function-cse`): the
+  same source as mme-becker's `mpega_parse_id3v1` (see `mme-becker.md`), 56 of 704 halfwords off with the same two
+  leftovers: the Artist block schedules `b = p + 34` before `t->cur[64] = 0` (swapping the two statements swaps `i`
+  and `b` between r2 and r3), and the Album copy of `p + 65` loses r13 to `p`, shifting literal pool 1 by 4 bytes.
 - `MmSetInputPosition` (`src/io-media-nvidia/park/mm_set_input_position.c`): identical but for the `a` argument
   (r11 in the original) and the found `MediaSetInputPosition` interface (r13) swapping registers. Declaration order,
   assignments instead of initialisers, `flt = (void *)(sp = 0)` and flipping the final `sp == 0` test don't change it.
@@ -1326,11 +1325,16 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   short. The original keeps `c` in r13 and `part` in r14, loads the `part_pred` address at each call and computes
   `c + 0x23c` twice (r11 hoisted out of the list loop, r8 in the second `part_pred` call's blocks); ours hoists the
   function address, which leaves `part` spilled. `b` per iteration or outside the loop doesn't change it.
-- Parked `park/nv_h264_intra8_modes.cc` (`FUN_081e1720`, the four 8x8 intra prediction modes with the
-  availability flags): 261 of 464 halfwords, 32 bytes long. The odd-`i` and `i <= 1` arms come first (as `if`
-  arms, not `else`). Left: the original keeps `c` in r12, `c + 0x23c` in r13 and `i` in r9 with a 20-byte frame;
-  ours copies `c` into two registers, spills `c + 0x23c` and uses a 24-byte frame. `c->b` against `b` per access
-  and the loop bound form don't fix it.
+- Intra 4x4 and 8x8 mode loops (0x81e0a00, 0x81e1720 matched): a `b = &c->b` local stops loop strength reduction of
+  the table pointers, so write `c->b.x` everywhere. The neighbour check matched only as a macro that assigns the
+  caller's variable (an inline function's return value got its own register). The DC fallback's `movt; xor` and `movt;
+  tst; movt` come from `!inline_bool()` and `inline_bool() == 0`. In 0x81e1720 the order of two independent
+  assignments in an arm (`ba = i + 1;` before `na = ...;`) set the rename ticks for the rest of the loop.
+- Parked `park/nv_h264_intra4x4_mode_mbaff.cc` (`FUN_081e0e80`, the MBAFF form of 0x81e0a00 with the table 6-4
+  left/top pair rules): 310 of 784 halfwords, 32 bytes short. The tail matches 0x81e0a00. Left: the original keeps
+  `c` in r14 and `c + 0x23c` in r10, reloads `cur` for `nb = cur - 1` and re-adds `bblk` into its stack slot in the
+  top 4x4 lookup; ours keeps `c` in r11 and reuses the loaded `cur`. Pointer `a` against `c->a` per access doesn't
+  fix it.
 
 ## H.264 decode_c (0x81e2fe0 on)
 

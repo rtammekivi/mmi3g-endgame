@@ -216,16 +216,19 @@ cobjects. "N/M off" counts differing halfwords of the function's M.
   Avoiding the `r0` reload on `c.src` and stepping `last_spill_reg` once via a reloaded `free` pointer drops the
   diff to 2/1360 (only `free` itself in `r2` vs `r1`), confirming every instruction from `WMA_ParseAsfHeader` to the
   end matches 100%; no reload between `meta = calloc` and `hf = &hdr` writes `r2` in the original.
-- mpega_parse_id3v1 (0810cd20, 70/704 off pure C, `src/mme-becker/near/mpega_parse_id3v1.c`, `-O2 -fno-function-cse
+- mpega_parse_id3v1 (0810cd20, 58/704 off pure C, `src/mme-becker/near/mpega_parse_id3v1.c`, `-O2 -fno-function-cse
   -fno-delayed-branch`): "TAG" at 0x081f6da8, size 0x89, Name/Artist/Album/Year/Comment, the track through itoa and
   the genre through `id3_genres` (above 147 `strdup("")` with len 1 and owned 1), fourcc `TXT0` as `FCC("TXT0")`.
   Reading `(unsigned char)p[132]` directly (no local `g`, which had `preferences: 0 4 9` and pushed Comment's
   `t+0x7bc` from `r9` to `r10`) matches Track, Comment, Genre and epilogue (lines 424-704) 100%, with exact frame
-  28, `t` in `r12`, and `p` spilled at `@(8, r14)`. Left: (1) in all four trim loops `b[i]` is in `r7` and `#0` in
-  `r1` vs the original's `r1` and `r7` (`unsigned char *b` moves `b[i]` to `r1` via `local-alloc` on `QImode` and
-  lets `t->cur[64] = 0` stay before `b = p + 34`, but then `b` takes `r0` -> spilled to `r7` and `#0` takes `r3`);
+  28, `t` in `r12`, and `p` spilled at `@(8, r14)`. Comparing `(unsigned char)b[i] == ' '` in the Name, Artist and
+  Comment trim loops puts `b[i]` in `r1` (local) and the hoisted `#0` in `r7` as in the original; the same cast in
+  the Album loop is worse. Left: (1) Artist schedules `b = p + 34` before `t->cur[64] = 0`; swapping the statements
+  (also with `i = 29` or `b` moved into the `for` init) swaps `i` and `b` between `r2` and `r3` everywhere;
   (2) `p` (`18 refs / 1271 insns`, pri 566) beats `t+0x4bc` (300) and `p+65` (246) unless `b = p + 65` is inside
-  the Album loop (which shifts literal pool 1 by +4 and puts `p+65` in `r10` instead of `r13`).
+  the Album loop (which shifts literal pool 1 by +4 and puts `p+65` in `r10` instead of `r13`). A separate `v` for
+  `p + 65`, `b = v` copies, block-local trim pointers and `strlen(t->value[t->count])` were all worse. The
+  io-media-nvidia copy (`FUN_080920a0`) is the same source and the same state.
 
 ### Libraries
 
