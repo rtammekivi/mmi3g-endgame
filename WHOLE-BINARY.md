@@ -4728,6 +4728,16 @@ and its choices say what the source was.
   fields in a different alias set: `long` for the fields whose stores sink below the loads, `int` for those that stay
   ahead of them (`nv_h264_dpb_init_pic.cc`). With the dependences right, the order of a block of independent field
   stores is cheap to find by a permutation sweep (random swaps, keep the lowest diff count).
+  Stores to a stack struct that sched2 places after the next block's test and constants also moved there once the
+  fields were `long` (`nv_h264_bsp_feed.cc`).
+- A byte store that uses the raw `mov.b` load register where ours stores the zero-extended local (or keeps an
+  `extu.b` copy alive) was written straight from memory: `p->data[p->size++] = buf[i]` through a pointer local. An
+  inline setter with an `unsigned char` parameter, given `b` or `buf[i]`, stores the extended value
+  (`nv_h264_bsp_feed.cc`).
+- Zero-initialized locals that live in stack slots get their slots in declaration order but their stores in
+  assignment order: `int ba, sa, ...;` then `bc = 0; bb = 0; ...` reproduces a store order that does not follow
+  the offsets (`park/nv_h264_nbr_abc.cc`). A spilled loop local whose slot sits below the locals set before the
+  loop was declared at the top of the function, ahead of them (`park/nv_h264_intra4x4_mode_mbaff.cc`).
 - An argument evaluated in an inlined helper can only be ordered through the helper's parameter order: a size
   constant loaded before the address of a stack local means the size parameter comes first
   (`NvRead(sizeof(T), cur, v)`, `nv_asf_priorities.cc`).

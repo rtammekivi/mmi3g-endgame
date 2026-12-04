@@ -3,8 +3,8 @@ struct gb_tm {
     unsigned char *buf;
     unsigned int pos;
     unsigned int len;
-    int flags;
-    int e;
+    long flags;
+    long e;
     void clear()
     {
         ((long long *)this)[0] = 0;
@@ -52,7 +52,8 @@ struct gb_bits {
     {
         if (size <= 0xffff)
             data[size++] = v;
-    }    void reset()
+    }
+    void reset()
     {
         size = 4;
         pos = 32;
@@ -194,7 +195,9 @@ void gb_bsp::Feed(unsigned int len, unsigned char *buf)
                 }
                 c->state = 1;
             } else if (buf[i] != 3 || c->zeros <= 1) {
-                bits.put(b);
+                gb_bits *p = &bits;
+                if (p->size <= 0xffff)
+                    p->data[p->size++] = buf[i];
             }
             c->zeros = 0;
             break;

@@ -1327,11 +1327,11 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   stores in register pairs are struct clears done as 64-bit pieces.
 - Parked in `park/`: `nv_h264_bsp_init.cc` (`FUN_081db920`: `&bits` from a copy of p), `nv_h264_bsp_more_data.cc`
   (`FUN_081dddc0`: extra `mov r1,r2`),
-  `nv_h264_bsp_sps.cc` (`FUN_081dc4a0`: 20 vs 16 byte frame, `negc` vs `tst/movt`), `nv_h264_bsp_feed.cc`
-  (`FUN_081dbb00`, the NAL feed loop, 22 halfwords: the original issues the `t.flags`/`t.e` stores after the copied
-  loop test, the put after the emulation-prevention test stores the raw byte rather than the extended local, and the vtable and `&tm`
-  registers swap r3/r11; statement order, `gb_tm` ctor, `done`/`put` types and `buf[i]` per use were tried).
+  `nv_h264_bsp_sps.cc` (`FUN_081dc4a0`: 20 vs 16 byte frame, `negc` vs `tst/movt`).
   Decode, PPS and slice header are left in asm.
+- `nv_h264_bsp_feed.cc` (the NAL feed loop): the `t.flags`/`t.e` stores land after the copied loop test only with
+  those fields `long`, and the put after the emulation-prevention test stores the raw `buf[i]` byte only when written
+  out through a `gb_bits *p = &bits` local; `bits.put(buf[i])` keeps the zero-extended copy.
 - `nv_h264_bsp_dtor.cc`: the out-of-line destructor (D2, D1, D0 at 0x81db540) with a key-function dummy virtual
   declared first, so its vtable stays in asm; the `out = 0` store after the inline cleanup is in the destructor
   body, not the inline.
@@ -1358,10 +1358,12 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   permutation sweep. `gc_dpb_full`, `picnum` and `sliding` are `throw()` (no call-site store in front). Both LSDAs
   end unaligned (`-nopad`).
 - Parked `park/nv_h264_mb_motion.cc` (`FUN_081e24e0`, per-partition motion: skip, direct or the two lists with
-  `pred_mv` plus mvd, then the MBAFF fix-up and the store into the macroblock): block order and calls match, 32 bytes
-  short. The original keeps `c` in r13 and `part` in r14, loads the `part_pred` address at each call and computes
-  `c + 0x23c` twice (r11 hoisted out of the list loop, r8 in the second `part_pred` call's blocks); ours hoists the
-  function address, which leaves `part` spilled. `b` per iteration or outside the loop doesn't change it.
+  `pred_mv` plus mvd, then the MBAFF fix-up and the store into the macroblock): block order, calls and size match
+  (288 of 464 halfwords; the size came from writing the `field` arm of the fix-up first). The original keeps `c` in
+  r13 and `part` in r14, loads the `part_pred` address at each call and computes `c + 0x23c` twice (r11 hoisted out
+  of the list loop, r8 in the second `part_pred` call's blocks); ours hoists the function address, which leaves
+  `part` spilled. `b` per iteration or outside the loop, `-fno-function-cse`, the `-fno-*` flags and
+  `__builtin_expect` per condition don't change it.
 - Intra 4x4 and 8x8 mode loops (0x81e0a00, 0x81e1720 matched): a `b = &c->b` local stops loop strength reduction of
   the table pointers, so write `c->b.x` everywhere. The neighbour check matched only as a macro that assigns the
   caller's variable (an inline function's return value got its own register). The DC fallback's `movt; xor` and `movt;
@@ -1371,7 +1373,9 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   left/top pair rules): 310 of 784 halfwords, 32 bytes short. The tail matches 0x81e0a00. Left: the original keeps
   `c` in r14 and `c + 0x23c` in r10, reloads `cur` for `nb = cur - 1` and re-adds `bblk` into its stack slot in the
   top 4x4 lookup; ours keeps `c` in r11 and reuses the loaded `cur`. Pointer `a` against `c->a` per access doesn't
-  fix it.
+  fix it. The loop's locals declared at function scope give the original's frame slots (`bblk` first at 12, then
+  `frame`, `top` and the hoisted table addresses); `frame`/`top` inside the loop or at their uses, the
+  `gj_a_bot[i] != 0` forms (the original's `movt; xor #1` against our `negc`) don't move the rest.
 
 ## H.264 decode_c (0x81e2fe0 on)
 
@@ -2002,6 +2006,20 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   original gives the colour `c` r11 and keeps the byte index `o` in r7 with a caller-save around the `memset`; ours
   gives `o` r14 and spills `c`, which shifts every register after. Ruled out: `c` as `int`/`unsigned char`,
   declaration order and placement, statement order in the code split, `&&` operand order, a `run >> 2` local.
+- Parked `park/nv_h264_dblk_filter_mbaff.cc` (0x81ed680, the MBAFF twin of `nv_h264_dblk_filter_mb.cc`): six
+  sections like 0x81ecee0, each with a mixed-edge part first (left edge: `e[(k & mask) == 0]` per row with
+  alpha/beta from two 4-entry `int` arrays at sp0/sp16, swapped for chroma; top edge: `n` over both fields with
+  doubled stride). The edge structs are 48 bytes (luma, `e[5]` plus `a1`/`b1`) and 52 bytes (chroma, `f[3][4]` and
+  20-byte planes); the flag word is an `unsigned short` bitfield (mask bits 2-3, top 0x10, field 0x20, on bits 6-7).
+  The start edge is its own variable in r3 (`int e = 1;` at the top, `e = 2` after a mixed part, `for (i = e; ...)`).
+  Flow and layout match; the allocation does not. The original keeps k, off, m, i, beta, alpha in r8-r13 and spills
+  d, y, u, v, n, j, stride, half (slots sp32-sp60 in that order); stock flags keep d and j in registers and spill
+  i, because GCSE merges all `ge_luma_h` address loads into one pseudo. With `-fno-gcse` d is spilled and the top
+  slots match, but j still outranks i and the frame is 184 bytes, not 232 (2227 of 2464 halfwords). Ruled out:
+  per-section `i`/alpha/beta, `register`, `*const` parameters, the type of alpha/beta/stride, `-fno-function-cse`,
+  `-fno-rerun-loop-opt`, `-fno-loop-optimize`, `-fno-caller-saves`, the cse flags.
+- 0x81eb1a0 (7488 bytes) is the MBAFF twin of the parked 0x81e9ca0: it clears the 96-byte luma and 104-byte chroma
+  edge structs at d+316 and d+412 and calls the motion-vector edge tests (0x81eae40 and others). Left in asm.
 
 ## Net file and directory packets (0x8276560 on)
 
