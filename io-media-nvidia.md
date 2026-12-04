@@ -1161,10 +1161,12 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   `CNvTransportParser` ctors and section handlers (0x81a5a80..0x81af060, 300-1500 lines, SjLj) are left in asm; the
   four 52-byte-entry section handlers (0x81af9a0..0x81b0480) are `nv_ts_desc_sections.cc`. Roles: 0x81a6400/0x81a7220
   the C2/C1 constructor (it stores the PID handler table), 0x81abf80 the packet loop (`FindSync`, `Parse`, PCR
-  discontinuity traces), 0x81acd60 PMT and 0x81add80 NIT, with
-  the inline trace-logger init and a frame pointer for the stack-argument trace calls. SDT is
-  `nv_ts_parser_sdt.cc`: the descriptor helper without the `Skip`, which the caller does with its own length, and
-  the entry's `-1` field set before the zeroed ones in the order of the original's stores. PAT is `nv_ts_parser_pat.cc`:
+  discontinuity traces) and 0x81acd60 PMT, with
+  the inline trace-logger init and a frame pointer for the stack-argument trace calls. NIT and SDT are
+  `nv_ts_parser_nit.cc` and `nv_ts_parser_sdt.cc`: one `if (!current || (version == old && number == last))
+  return 0`, the descriptor helper without the `Skip`, which the caller does with its own length, the entry's `-1`
+  fields set before the zeroed ones in the order of the original's stores, and the helper's parameter order
+  read off the frame slots of its inlined copies (NIT `(v, p, len)`, SDT `(p, len, v)`). PAT is `nv_ts_parser_pat.cc`:
   one `if (!current || version == old) return 0`, the `new` arm last in its if/else (else no frame pointer), the
   init-path trace getter with `__builtin_expect` and the loop one without, `TsProgram` set field by field.
   `park/nv_ts_parser_pmt.cc` (PMT, `FUN_081acd60`, fr12-fr15 spills, frame 0x254 and the block order as the
@@ -1173,7 +1175,8 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   `if`s for the listener and the video-search conditions (`&&` becomes `negc`/`and`); `unsigned i; unsigned len =
   f->length; i = 0;` gives the original prologue registers. Left: register and spill-slot choices from the block
   after the `current` test on (the original stores `i` before loading `f`, here `f` loads first; `i = 0` first
-  orders the `current` load before `length` instead). Not yet tried here: the `Skip` moved out of the helper as in SDT.
+  orders the `current` load before `length` instead). The `Skip` moved out of the helper (as in NIT/SDT), with either parameter order, changes nothing before that first
+  difference.
 
 ## PTS tracking, DVD file, stream device, command queue and file-source reader (0x81942c0 on)
 
@@ -1284,7 +1287,10 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   instead of r4, the 16x16 path forms `blk` as `b8*128` where the original multiplies `(b8*4)*32`, and hoists the
   call address; `n = b8 * 4` in that path makes the outer loop reduce `n`), `nv_h264_cabac_resid8.cc`
   (`FUN_081d6dc0`, 8x8 residual, 127 of 256: the original spills both `eq1` and `gt1` and keeps 426 in r8; arrays,
-  `*const` and expect placement don't move it). 0x81d71c0 and 0x81d7a00 are left in asm.
+  `*const` and expect placement don't move it). 0x81d7a00 is left in asm.
+- `nv_h264_mb_part_nbrs.cc` (0x81d71c0) inlines `FUN_081d7140` as an early-return helper: with an `r = -1` default,
+  cse skips the `if` block and shares the two store addresses. The outer loop's `x8`/`y8` come before `t >>= 2`, so
+  `h2` inherits the reload of `t` and regrename gives `t` the older register.
 
 ## H.264 parser BSP and DPB (0x81daca0 on)
 
