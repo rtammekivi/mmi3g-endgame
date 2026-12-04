@@ -1,4 +1,4 @@
-/* asmtree-cflags: -gcc=q3.3 -O2 -fomit-frame-pointer -frename-registers */
+/* asmtree-cflags: -gcc=q3.3 -O2 -fomit-frame-pointer -frename-registers -fno-regmove */
 struct go_pgc;
 
 struct go_out {
@@ -304,7 +304,7 @@ int go_ats::SelAudio(unsigned int n, int play)
 
 int go_ats::SetAudio(unsigned int n, int quiet)
 {
-    if (go_audio_count(go_info_audio(dvd()->info())) == 0)
+    if (__builtin_expect(go_audio_count(go_info_audio(dvd()->info())) == 0, 0))
         return 0;
     if (n == 0 || n > go_audio_count(go_info_audio(dvd()->info()))) {
         if (quiet == 0)

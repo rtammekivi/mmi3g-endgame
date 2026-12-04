@@ -108,7 +108,7 @@ int mp4_rd_audio_info(void *r, Mp4AudioInfo *out)
     err = mp4_rd_entry(r, &e);
     if (err)
         goto bail;
-    if (e->type == 0x6d703461) {
+    if (__builtin_expect(e->type == 0x6d703461, 0)) {
         Mp4Mp4vEntry *a = (Mp4Mp4vEntry *)e;
         Mp4DecCfg *cfg = a->esds->esd->cfg;
         u32 br = cfg->bitrate;

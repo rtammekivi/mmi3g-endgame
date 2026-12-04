@@ -3,9 +3,9 @@
 extern const char nv_rc_expr[] __asm__("s_082bf370");
 extern const char nv_rc_fmt[] __asm__("s_082bf394");
 extern const char nv_rc_file[] __asm__("s_082bf3b4");
-#include "nv_netdir_packets.h"
-#include "nv_file_handle.h"
-#include "nv_file_handle_net.h"
+#include "../nv_netdir_packets.h"
+#include "../nv_file_handle.h"
+#include "../nv_file_handle_net.h"
 
 struct hv_trace {
     int x0;

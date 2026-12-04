@@ -3,7 +3,7 @@
 extern const char nv_rc_expr[] __asm__("s_082b6f14");
 extern const char nv_rc_fmt[] __asm__("s_082b6f38");
 extern const char nv_rc_file[] __asm__("s_082b6f58");
-#include "nv_file_handle.h"
+#include "../nv_file_handle.h"
 
 extern "C" {
 namespace std {

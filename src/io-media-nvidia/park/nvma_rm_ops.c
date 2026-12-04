@@ -73,7 +73,7 @@ int nvma_sys_alloc(struct nvma_rm_dev *d, int size, int handle, int obj, int fla
     m.flags = ((flag & 1) << 12) | 16;
     m.offset = 0;
     m.size = (unsigned int)limit;
-    if (nvma_send(10, &m, 32))
+    if (__builtin_expect(nvma_send(10, &m, 32), 0))
         return 0;
     n[0] = d->client;
     n[1] = d->handle;

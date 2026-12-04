@@ -1,4 +1,4 @@
-/* asmtree-cflags: -gcc=q3.3 -O2 -fomit-frame-pointer -frename-registers */
+/* asmtree-cflags: -gcc=q3.3 -O2 -fomit-frame-pointer -frename-registers -fno-schedule-insns2 -fno-gcse -fno-rerun-cse-after-loop */
 struct gr_slice {
     char pad[6];
     unsigned char field;

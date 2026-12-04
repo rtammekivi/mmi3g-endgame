@@ -62,9 +62,9 @@ struct Fp2Info {
 struct Fp2Sink {
     virtual ~Fp2Sink();
     virtual void f8();
-    virtual void Close();
+    virtual int Close();
     virtual int Info(Fp2Info *i, int n);
-    virtual void Stop();
+    virtual int Stop();
     virtual int Pause();
     virtual int Start();
     int Write(int a, int *len, int *out) __asm__("FUN_08225dc0");
@@ -89,7 +89,7 @@ struct Fp2Req {
 struct Fp2Err {
     virtual void f0();
     virtual void f4();
-    virtual void Data(Fp2Buf *b);
+    virtual int Data(Fp2Buf *b);
     virtual void Error(int err);
     virtual void Underrun();
 };

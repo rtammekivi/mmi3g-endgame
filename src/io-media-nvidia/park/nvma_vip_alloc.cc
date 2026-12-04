@@ -160,7 +160,7 @@ int nvma_vip_alloc(nvma_vip *v)
     nvma_dev *dev = v->dev;
     v->nbuf = 5;
     v->bufs = (nvma_vip_buf *)calloc(5, sizeof(nvma_vip_buf));
-    if (!v->bufs) {
+    if (__builtin_expect(!v->bufs, 0)) {
         nvma_error = 1;
         return 0;
     }

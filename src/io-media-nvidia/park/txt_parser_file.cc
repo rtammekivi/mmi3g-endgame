@@ -129,7 +129,7 @@ int tpx_parser::parse(const char *name)
     NvArrayPtr<char> buf(new char[8192]);
     while (f->ReadLine(buf, 8192) >= 0) {
         char *p = buf;
-        while (tpx_ws(*p))
+        while (__builtin_expect(tpx_ws(*p), 0))
             p++;
         int n = strlen(p);
         for (char *e = p + n - 1; n != 0 && tpx_ws(*e); e--, n--)

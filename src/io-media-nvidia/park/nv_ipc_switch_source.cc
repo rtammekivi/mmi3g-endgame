@@ -170,7 +170,7 @@ int NvIpcCap:: SwitchSource(void *in_, int *res)
     d->vt->source(d, st.busy);
     NvIpcCapCfg c;
     int off = 0;
-    if (st.busy == 0) {
+    if (__builtin_expect(st.busy == 0, 0)) {
         c.pal = in->format == 2;
         off = 1;
     }

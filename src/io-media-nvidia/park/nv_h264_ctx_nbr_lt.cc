@@ -66,7 +66,7 @@ int gc_ctx_tr_avail(gc_ctx *c, int blk) __asm__("FUN_081e1620");
 
 int gc_ctx_left_avail(gc_ctx *c, int blk)
 {
-    if (!gc_nb_left_in[blk])
+    if (__builtin_expect(!gc_nb_left_in[blk], 1))
         return 1;
     gc_pb *b = &c->b;
     gc_mbi *mb = b->mb;
@@ -96,7 +96,7 @@ int gc_ctx_top_avail(gc_ctx *c, int blk)
         return 1;
     gc_pa *a = &c->a;
     gc_pb *b;
-    if (a->x234) {
+    if (__builtin_expect(a->x234, 0)) {
         b = &c->b;
         n = b->mb->top + b->mb->dt;
         if (b->mb->dt == -1)
@@ -105,7 +105,7 @@ int gc_ctx_top_avail(gc_ctx *c, int blk)
         b = &c->b;
         n = b->mb->top;
     }
-    if (n >= 0 && (a->x228 != 1 || (b->flags[n].flags & 0x100)))
+    if (__builtin_expect(n >= 0 && (a->x228 != 1 || (b->flags[n].flags & 0x100)), 0))
         return 1;
     return 0;
 }
@@ -118,7 +118,7 @@ int gc_ctx_tr_avail(gc_ctx *c, int blk)
         return 1;
     if (gc_nb_tr_none[blk])
         return 0;
-    if (blk <= 4)
+    if (__builtin_expect(blk <= 4, 0))
         return gc_ctx_top_avail(c, blk);
     gc_pa *a = &c->a;
     gc_pb *b;
@@ -131,7 +131,7 @@ int gc_ctx_tr_avail(gc_ctx *c, int blk)
         b = &c->b;
         n = b->mb->topr;
     }
-    if (n >= 0 && (a->x228 != 1 || (b->flags[n].flags & 0x100)))
+    if (__builtin_expect(n >= 0 && (a->x228 != 1 || (b->flags[n].flags & 0x100)), 0))
         return 1;
     return 0;
 }
@@ -146,7 +146,7 @@ int gc_ctx_cleft_avail(gc_ctx *c, int blk)
     if (n < 0)
         return 0;
     gc_pa *a = &c->a;
-    if (a->x228 != 1) {
+    if (__builtin_expect(a->x228 != 1, 0)) {
     yes:
         return 1;
     }

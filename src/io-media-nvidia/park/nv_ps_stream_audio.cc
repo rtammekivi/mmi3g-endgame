@@ -164,7 +164,7 @@ int NvMpegPsStreamParser:: Audio()
     if (__builtin_expect(NV_FAILED(rc), 0))
         return rc;
     int &fmt = x16;
-    if (fmt == 9 || fmt == 2 || fmt == 5) {
+    if (__builtin_expect(fmt == 9 || fmt == 2 || fmt == 5, 0)) {
     bool mp3 = fmt == 5;
     if (id0[1] == 0xff || (id1[1] == 0xff && id0[1] == (code & 7))) {
         short w = 0;

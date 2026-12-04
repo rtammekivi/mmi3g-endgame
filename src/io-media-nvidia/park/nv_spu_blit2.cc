@@ -86,7 +86,7 @@ void hf_spu_blit2_16(hf_spu_surf *s, hf_spu_fld *f, const unsigned *pal, int x, 
             unsigned char b = src[sp] << (sub * 2);
             n -= k;
             sp++;
-            while (k--) {
+            while (__builtin_expect(k--, 1)) {
                 dst[dp++] = pal[b >> 6];
                 b <<= 2;
             }

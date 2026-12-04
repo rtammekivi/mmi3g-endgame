@@ -4,11 +4,11 @@ extern const unsigned gv_mask[] __asm__("d_082bec08");
 struct gv_bits {
     const unsigned char *start;
     const unsigned char *ptr;
-    int left;
+    long left;
     unsigned bits;
     unsigned cur;
     unsigned next;
-    unsigned val;
+    unsigned long val;
 
     gv_bits(const unsigned char *p, int n);
     ~gv_bits();

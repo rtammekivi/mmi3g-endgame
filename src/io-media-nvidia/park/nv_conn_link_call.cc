@@ -129,7 +129,7 @@ int gw_link_call(gw_link *l, int arg)
         if (gw_ok(err))
             err = gw_link_recv(l);
     }
-    if (gw_failed(err)) {
+    if (__builtin_expect(gw_failed(err), 1)) {
 
         gw_link_close(l);
         l->cache->vt->fail(l->cache, l->arg, 1);
