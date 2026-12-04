@@ -770,6 +770,7 @@
 080fb440 src/io-media-nvidia/demux_asf_video_conf.cc
 080fb980 src/io-media-nvidia/demux_asf_audio_conf.cc
 080fbea0 src/io-media-nvidia/nv_asf_src_parse.cc
+080fd680 src/io-media-nvidia/nv_asf_src_set_speed.cc
 080feac0 src/io-media-nvidia/nv_src_g_b.cc
 081011e0 src/io-media-nvidia/nv_asf_src_eos.cc
 081015e0 src/io-media-nvidia/nv_asf_src_index.cc
