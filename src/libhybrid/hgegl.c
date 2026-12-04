@@ -1152,8 +1152,80 @@ int hgeglConfigMaxSize(EGLConfig config, HGEGLState *s)
     return max;
 }
 
+typedef struct HGEGLConfigDesc {
+    int bytes;
+    unsigned char r, g, b, a;
+    unsigned char unk08, unk09, unk0a, unk0b;
+    int conformant;
+    int surfaceFlags;
+} HGEGLConfigDesc;
+
+typedef struct HGEGLConfigAttrs {
+    int a[29];
+} HGEGLConfigAttrs;
+
+extern const HGEGLConfigDesc hgeglColorConfigs[] __asm__("d_00048b3c") __attribute__((visibility("hidden")));
+extern const unsigned char hgeglDepthTable[] __asm__("d_00048c2c") __attribute__((visibility("hidden")));
+extern const unsigned char hgeglStencilTable[] __asm__("d_00048c30") __attribute__((visibility("hidden")));
+extern const unsigned char hgeglMaskTable[] __asm__("d_00048c34") __attribute__((visibility("hidden")));
+extern const HGEGLConfigAttrs hgeglDefaultAttrs __asm__("d_00048c38") __attribute__((visibility("hidden")));
+extern void hgeglConfigPatch(int *attrs, HGEGLState *s) __asm__("FUN_000250d0");
+
+static __inline__ void hgeglDecodeConfig(int *idx, int id)
+{
+    int n = id - 1;
+    idx[0] = n / 16;
+    n -= idx[0] * 16;
+    idx[1] = n / 4;
+    n -= idx[1] * 4;
+    idx[2] = n / 2;
+    n -= idx[2] * 2;
+    idx[3] = n;
+}
+
 void hgeglConfigGet(int *attrs, EGLConfig config, HGEGLState *s)
 {
+    int idx[4];
+    const HGEGLConfigDesc *cfg;
+    unsigned char depth, stencil;
+
+    if (s == 0)
+        s = hgeglGetState();
+    *(HGEGLConfigAttrs *)attrs = hgeglDefaultAttrs;
+    hgeglDecodeConfig(idx, (int)config);
+    cfg = &hgeglColorConfigs[idx[0]];
+    depth = hgeglDepthTable[idx[1]];
+    stencil = hgeglStencilTable[idx[2]];
+
+    attrs[6] = (int)config;
+    attrs[4] = cfg->r;
+    attrs[3] = cfg->g;
+    attrs[2] = cfg->b;
+    attrs[1] = cfg->a;
+    attrs[0] = cfg->bytes << 3;
+    attrs[7] = depth * 8;
+    attrs[14] = stencil * 8;
+    attrs[20] = cfg->unk08;
+    attrs[21] = cfg->unk09;
+    attrs[24] = cfg->unk0a;
+    attrs[25] = cfg->unk0a ? 0x308f : 0x308e;
+    attrs[26] = cfg->unk0b;
+    attrs[28] = cfg->conformant;
+    attrs[27] = hgeglMaskTable[idx[3]] * 8;
+    if (attrs[27] == 0) {
+        attrs[26] &= ~2;
+        attrs[28] &= ~2;
+    }
+    hgeglConfigPatch(attrs, s);
+    if (s == 0 || (s->missing & 1))
+        attrs[26] &= ~1;
+    if (s == 0 || (s->missing & 4))
+        attrs[26] &= ~4;
+    if (s == 0 || (s->missing & 2))
+        attrs[26] &= ~2;
+    attrs[28] &= attrs[26];
+    if (attrs[27] != 0)
+        attrs[15] |= cfg->surfaceFlags;
 }
 
 static __inline__ int hgeglInRange(int x, int lo, int hi)

@@ -46,7 +46,7 @@ static __inline__ int hwgUnitToByte(float x)
     return hgUnitToByte(u.i);
 }
 
-int HWGDrawable_getFadeWidth(HWGDrawable *d)
+static int HWGDrawable_getFadeWidth(HWGDrawable *d)
 {
     int w;
 
@@ -396,9 +396,25 @@ int HWGDrawable_updateFade(HWGDrawable *d)
     return d->flags;
 }
 
-int HWGDrawable_drawShadow(HWGDrawable *d)
+void HWGDrawable_drawShadow(HWGDrawable *d)
 {
-    return d->flags;
+    HWGContextImpl *c = d->context;
+    void *r = HWGContextImpl_getRenderer(c);
+    void *tex;
+    int x, y;
+
+    if (d->fadeImage == 0) {
+        d->fadeImage = hgPoolAlloc(c->pool, HWGDrawable_isVisible(d), HWGDrawable_getFadeWidth(d), d->height);
+        if (d->fadeImage == 0) {
+            hgOutOfMemory(d->ctx);
+            return;
+        }
+    }
+    tex = hgPoolTexture(d->fadeImage);
+    hgPoolOffset(d->fadeImage, &x, &y);
+    c->funcs->beginCopy(r, tex, x, y, HWGDrawable_getFadeWidth(d), d->height, 1.0f);
+    HWGDrawable_drawSelf(d, 1.0f, 0.0f, 0.0f);
+    c->funcs->endCopy(r, tex);
 }
 
 int HWGDrawable_blurShadow(HWGDrawable *d)
@@ -408,9 +424,61 @@ int HWGDrawable_blurShadow(HWGDrawable *d)
     return (int)k;
 }
 
+extern int HWGComposite_validate(HWGDrawable *d);
+extern int HWGBitmap_update(HWGDrawable *d);
+extern int HWGTextElement_validate(HWGDrawable *d);
+
 int HWGDrawable_validate(HWGDrawable *d)
 {
-    return d->flags;
+    int dirty = 1;
+    void *ctx = d->ctx;
+    int f;
+
+    if (hwgHasFlag(d->flags, 0x20))
+        return hwgHasFlag(d->flags, 0x100);
+    d->flags |= 0x20;
+    switch (d->flags & 7u) {
+    case 1:
+        dirty = HWGComposite_validate(d);
+        break;
+    case 2:
+        dirty = HWGBitmap_update(d);
+        break;
+    case 4:
+        dirty = HWGTextElement_validate(d);
+        break;
+    }
+    if (hgHasError(ctx))
+        return 0;
+    f = 0x200;
+    if (hwgHasFlag(d->flags, f)) {
+        HWGDrawable_releaseEffects(d);
+        hwgSetFlag(d, f, 0);
+    }
+    if (hwgHasFlag(d->flags, 0x800) || hwgHasFlag(d->flags, 0x1000)) {
+        if ((d->fadeImage == 0) | (dirty != 0))
+            HWGDrawable_drawShadow(d);
+    } else {
+        if (d->fadeImage != 0) {
+            hgPoolFree(d->context->pool, d->fadeImage);
+            d->fadeImage = 0;
+        }
+    }
+    if (hwgHasFlag(d->flags, 0x2000)) {
+        if (((d->shadowImage == 0) | (dirty != 0)) || hwgHasFlag(d->flags, 0x400)) {
+            HWGDrawable_blurShadow(d);
+            hwgSetFlag(d, 0x400, 0);
+        }
+    } else {
+        if (d->shadowImage != 0) {
+            hgPoolFree(d->context->pool, d->shadowImage);
+            d->shadowImage = 0;
+        }
+    }
+    if (hgHasError(ctx))
+        return 0;
+    HWGDrawable_updateFade(d);
+    return hwgHasFlag(d->flags, 0x100) || dirty;
 }
 
 void HWGDrawable_render(HWGDrawable *d, HWGRenderState *s)

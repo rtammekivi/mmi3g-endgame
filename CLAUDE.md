@@ -18,6 +18,10 @@ by decompiling, stock QNX binaries from openQNX (section 7). Read it before star
 general that a binary teaches to it. It holds no per-binary write-ups: a finished binary is its build script and
 sources, and a partly finished one gets its own file (`PSSBSSProcess.md`) for build facts and parked functions.
 
+`C-BYTE-MATCH.md` is the playbook for matching one function in C/C++: the compare loop and the source shapes that
+steer GCC's codegen (register allocation, scheduling, cse). Read it before matching or retrying a parked function,
+and add anything general a function teaches to it. Build mechanics, layouts and flags stay in `WHOLE-BINARY.md`.
+
 # Scope and conventions
 
 - Rebuild Harman/Audi binaries and QNX's MME code only. Skip stock QNX utilities (fdisk, vi, qconn, touch, mmecli):

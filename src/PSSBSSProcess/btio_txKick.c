@@ -27,13 +27,13 @@ void btio_txKick(struct btio_dev *d)
         return;
     b = (struct btio_buf *)dl_removeHead(q);
     btio_unlock(d->f0);
-    n = bt_l2Mtu(d->ch);
+    n = bt_l2Mtu(&d->ch);
     btio_lock(d->f0);
     btio_txFill(d->f0, &b->data, &n);
     if (n != 0) {
         b->len = n;
         btio_unlock(d->f0);
-        r = bt_l2Send(d->ch, b);
+        r = bt_l2Send(&d->ch, b);
         btio_lock(d->f0);
         if (r == 2)
             return;

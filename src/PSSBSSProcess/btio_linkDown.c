@@ -54,7 +54,7 @@ int btio_cbDisc2(struct btio_dev *d, unsigned char *ev)
 int btio_cbEvent(struct btio_dev *d, unsigned char *ev)
 {
     if (ev[0] == 2)
-        bt_chResume(d->ch);
+        bt_chResume(&d->ch);
     else if (ev[0] == 4) {
         d->f8c &= 0x73;
         btio_lnkRelease(&d->lnk, d->lnk.link, 19, 0);
@@ -72,7 +72,7 @@ int btio_cbEvent(struct btio_dev *d, unsigned char *ev)
 int btio_cbEvent2(struct btio_dev *d, unsigned char *ev)
 {
     if (ev[0] == 2)
-        bt_chResume(d->ch);
+        bt_chResume(&d->ch);
     else if (ev[0] == 4) {
         d->f8c &= 0x73;
         btio_lnkRelease(&d->lnk, d->lnk.link, 19, 0);

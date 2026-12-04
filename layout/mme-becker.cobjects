@@ -8,6 +8,7 @@
 080779e0 src/mme-becker/reader_seek.c -gcc=2.95 -qnx -O2 -fno-function-cse -fno-delayed-branch
 08077ae0 src/mme-becker/stream_reader.c .rodata=081dc078 -gcc=2.95 -qnx -O2 -fno-function-cse -fno-delayed-branch
 08077ee0 src/mme-becker/stream_reader_pad.c -gcc=2.95 -qnx -O2 -fno-function-cse -fno-delayed-branch
+08077fa0 src/mme-becker/stream_reader_next_buffer.c .rodata=081dc0d0 -gcc=2.95 -qnx -O2 -fno-function-cse -fno-delayed-branch
 080789e0 src/mme-becker/stream_reader_connect.c .rodata=081dc284 -gcc=2.95 -qnx -O2 -fno-function-cse -fno-delayed-branch
 08078ac0 src/mme-becker/stream_reader_ops.c -gcc=2.95 -qnx -O2 -fno-function-cse -fno-delayed-branch
 08078c40 src/mme-becker/stream_reader_state.c .rodata=081dc29c -gcc=2.95 -qnx -O2 -fno-function-cse -fno-delayed-branch
@@ -18,6 +19,7 @@
 08079e00 src/mme-becker/wav_codec.c -gcc=2.95 -qnx -O2 -fno-function-cse -fno-delayed-branch
 08079f00 src/mme-becker/wav_ima_block.c -gcc=2.95 -qnx -O2 -fno-function-cse -fno-delayed-branch -fno-builtin
 0807a0a0 src/mme-becker/wav_adpcm.c -gcc=2.95 -qnx -O2 -fno-function-cse -fno-delayed-branch
+0807a3e0 src/mme-becker/wav_parser_process.c .rodata=081dc4c8 -gcc=2.95 -qnx -O2 -fno-function-cse -fno-delayed-branch
 0807a9a0 src/mme-becker/wav_parser_get_state.c -gcc=2.95 -qnx -O2 -fno-function-cse -fno-delayed-branch
 0807a9c0 src/mme-becker/wav_set_position.c -gcc=2.95 -qnx -O2 -fno-function-cse -fno-delayed-branch
 0807aa40 src/mme-becker/wav_time.c -gcc=2.95 -qnx -O2 -fno-function-cse -fno-delayed-branch
@@ -135,11 +137,13 @@
 0810b5e0 src/mme-becker/mpega_genre.c -gcc=2.95 -qnx -O2 -fno-function-cse -fno-delayed-branch
 0810b9e0 src/mme-becker/mpega_parse_id3v2.c -gcc=2.95 -qnx -O2 -fno-function-cse -fno-delayed-branch -fno-builtin
 0810c520 src/mme-becker/mpega_parse_id3v22.c -gcc=2.95 -qnx -O2 -fno-function-cse -fno-delayed-branch -fno-builtin
+0810d2a0 src/mme-becker/mpega_parse_frames.c .rodata=081f6dac -gcc=2.95 -qnx -O2 -fno-function-cse -fno-delayed-branch
 0810d980 src/mme-becker/mpega_scan.c .rodata=081f6dec -gcc=2.95 -qnx -O2 -fno-function-cse -fno-delayed-branch
 0810dec0 src/mme-becker/mpega_read_metadata.c -gcc=2.95 -qnx -O2 -fno-function-cse -fno-delayed-branch
 0810e000 src/mme-becker/mpega_iface.c .rodata=081f6ea4 -gcc=2.95 -qnx -O2 -fno-function-cse -fno-delayed-branch
 0810e2e0 src/mme-becker/mpega_parser_start.c .rodata=081f6eb8 -gcc=2.95 -qnx -O2 -fno-function-cse -fno-delayed-branch
 0810eda0 src/mme-becker/mpega_pad.c -gcc=2.95 -qnx -O2 -fno-function-cse -fno-delayed-branch
+0810f0c0 src/mme-becker/mpega_parser_process.c -gcc=2.95 -qnx -O2 -fno-function-cse -fno-delayed-branch -fno-defer-pop
 0810f740 src/mme-becker/mpega_time.c -gcc=2.95 -qnx -O2 -fno-function-cse -fno-delayed-branch
 0810faa0 src/mme-becker/mpega_stream.c .rodata=081f6f3c -gcc=2.95 -qnx -O2 -fno-function-cse -fno-delayed-branch
 08110460 src/mme-becker/mpega_parser_ifaces.c .rodata=081f6f80 -gcc=2.95 -qnx -O2 -fno-function-cse -fno-delayed-branch
@@ -151,14 +155,12 @@
 08112360 src/qdb/qdb_connect.c .rodata=081f7a9c -gcc=2.95 -qnx -O1 -fno-function-cse -fno-delayed-branch
 08112800 src/qdb/qdb.c .rodata=081f7aac -gcc=2.95 -qnx -O1 -fno-function-cse -fno-delayed-branch
 08114840 src/qdb/printf.c .rodata=081f7c64 -gcc=2.95 -qnx -O1 -fno-function-cse -fno-delayed-branch
-08115ea0 src/mme-becker/dvdifo_parental_level.c .rodata=081f7d80 -gcc=2.95 -qnx -O1 -fno-function-cse -fno-delayed-branch
-081168a0 src/mme-becker/dvdifo_getRating.c -gcc=2.95 -qnx -O1 -fno-function-cse -fno-delayed-branch
-081168e0 src/mme-becker/dvdifo_init.c .rodata=081f828c -gcc=2.95 -qnx -O1 -fno-function-cse -fno-delayed-branch
+08115ea0 src/mme-becker/mds_dvdifo.c .rodata=081f7d80 -gcc=2.95 -qnx -O1 -fno-function-cse -fno-delayed-branch
 0811dbc0 src/mme-becker/mmf_init.c .rodata=081f9710 -gcc=2.95 -qnx -O1 -fno-function-cse -fno-delayed-branch
 0811dc80 src/mme-becker/mmf_getRating.c -gcc=2.95 -qnx -O1 -fno-function-cse -fno-delayed-branch
 0811dcc0 src/mme-becker/mmf_getFileMetaData.c .rodata=081f971c -gcc=2.95 -qnx -O1 -fno-function-cse -fno-delayed-branch
 0811e1e0 src/mme-becker/getFileField.c .rodata=081f98d0 -gcc=2.95 -qnx -O1 -fno-function-cse -fno-delayed-branch
-0811e4c0 src/mme-becker/mds_cdtext.c .rodata=081f9994 -gcc=2.95 -qnx -O1 -fno-function-cse -fno-delayed-branch
+0811e4c0 src/mme-becker/mds_cdtext.c .rodata=081f9994 .data=08228164 -gcc=2.95 -qnx -O1 -fno-function-cse -fno-delayed-branch
 0811f480 src/mme-becker/mediafs.c .rodata=081f9dc4 -gcc=2.95 -qnx -O1 -fno-function-cse -fno-delayed-branch
 0811f880 src/mme-becker/gracenote_load_classical_config.c .rodata=081f9f18 -gcc=2.95 -qnx -O1 -fno-function-cse -fno-delayed-branch
 0811fb00 src/mme-becker/gracenote_genre_is_classical.c -gcc=2.95 -qnx -O1 -fno-function-cse -fno-delayed-branch
@@ -190,6 +192,7 @@
 0816ca00 src/mme-becker/mss_fsrecurse_sync_metadata.c .rodata=081ff268 -gcc=2.95 -qnx -O1 -fno-function-cse -fno-delayed-branch
 0816cca0 src/mme-becker/mss_bfs_sync_pass1.c .rodata=081ff378 -gcc=2.95 -qnx -O1 -fno-function-cse -fno-delayed-branch
 0816efe0 src/mme-becker/mss_bfsrecurse_sync_file_1.c .rodata=081ffffc -gcc=2.95 -qnx -O1 -fno-function-cse -fno-delayed-branch
+0816f400 src/mme-becker/mss_bfs_sync_pass2.c .rodata=082000e8 -gcc=2.95 -qnx -O1 -fno-function-cse -fno-delayed-branch
 0816fa40 src/mme-becker/mss_bfsrecurse_sync_file_2.c .rodata=082002fc -gcc=2.95 -qnx -O1 -fno-function-cse -fno-delayed-branch
 0816fd20 src/mme-becker/mss_bfsrecurse_sync_playlists.c .rodata=0820037c -gcc=2.95 -qnx -O1 -fno-function-cse -fno-delayed-branch
 08170200 src/mme-becker/playlists_check_accurate.c .rodata=08200528 -gcc=2.95 -qnx -O1 -fno-function-cse -fno-delayed-branch
@@ -285,7 +288,7 @@
 0819b700 src/mme-becker/ocb.c .rodata=082116d4 -gcc=2.95 -qnx -O1 -fno-function-cse -fno-delayed-branch
 0819bba0 src/mme-becker/fd_node.c -gcc=2.95 -qnx -O1 -fno-function-cse -fno-delayed-branch
 0819be60 src/mme-becker/pathmonitor_ctl.c .rodata=08211870 -gcc=2.95 -qnx -O1 -fno-function-cse -fno-delayed-branch
-0819cc00 src/mme-becker/pathmonitor.c .rodata=08211c64 -gcc=2.95 -qnx -O1 -fno-function-cse -fno-delayed-branch
+0819c240 src/mme-becker/pathmonitor.c .rodata=08211964 -gcc=2.95 -qnx -O1 -fno-function-cse -fno-delayed-branch
 0819d3a0 src/mme-becker/mme_status.c -gcc=2.95 -qnx -O1 -fno-function-cse -fno-delayed-branch
 0819d5c0 src/mme-becker/plss.c .rodata=08211e98 -gcc=2.95 -qnx -O1 -fno-function-cse -fno-delayed-branch
 0819df00 src/mme-becker/plss_playlist.c .rodata=08212498 -gcc=2.95 -qnx -O1 -fno-function-cse -fno-delayed-branch

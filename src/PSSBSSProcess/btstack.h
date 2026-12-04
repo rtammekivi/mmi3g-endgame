@@ -169,7 +169,7 @@ struct bt_sdpAttr {
 struct bt_sdpDb {
     struct dl recs;
     unsigned int nextHandle;
-    char padc;
+    unsigned char nconn;
     unsigned char seq;
     char pade[2];
     struct bt_l2Psm psm;
@@ -342,7 +342,9 @@ struct bt_glob {
     char pad21f6[0x2300 - 0x21f6];
     struct bt_conn conn[10];
     unsigned short nconn;
-    char pad241a[6];
+    char pad241a[2];
+    unsigned char f241c;
+    char pad241d[3];
     unsigned short cfgA;
     unsigned short cfgB;
     char pad2424[0x246c - 0x2424];
@@ -432,7 +434,7 @@ struct bt_glob {
             char pad101[3];
             struct dl *f104;
             unsigned short txCnt;
-            char pad10a;
+            unsigned char f10a;
             unsigned char f10b;
             unsigned short cid;
             char pad10e[2];
@@ -440,7 +442,9 @@ struct bt_glob {
             struct bt_muxPeer {
                 char pad0[0x10];
                 void *f10;
-                char pad14[0x37 - 0x14];
+                char pad14[0x35 - 0x14];
+                unsigned char f35;
+                unsigned char f36;
                 unsigned char ctl;
             } *peer;
             void *f118;

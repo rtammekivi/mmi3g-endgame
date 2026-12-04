@@ -8,7 +8,8 @@ struct sppch_buf {
 
 struct sppch_evt {
     unsigned char type;
-    char pad1[7];
+    char pad1[3];
+    int f4;
     unsigned char idx;
     char pad9[3];
     int fc;
@@ -19,6 +20,7 @@ struct sppch_evt {
         unsigned short w[2];
         unsigned char b;
     } f14;
+    unsigned short f18;
 };
 
 struct sppch_chan {
@@ -46,7 +48,7 @@ struct sppch_chan {
     char pad23c[4];
     void (*f240)(struct sppch_evt *e);
     struct sppch_evt evt;
-    char pad25c[0x2c];
+    char pad260[0x28];
 };
 
 struct sppch {

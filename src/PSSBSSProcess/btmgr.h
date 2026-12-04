@@ -1,3 +1,5 @@
+#include "dlist.h"
+
 struct btmgr_event {
     int type;
     int f4;
@@ -39,8 +41,26 @@ struct btmgr_nameReq {
     char pad2c[0x3c - 0x2c];
 };
 
+struct btmgr_sec {
+    struct dl dl;
+    void (*cb)(void *ev);
+    int f8;
+    unsigned char flags;
+};
+
 struct btmgr {
-    char pad0[0x70];
+    union {
+        char pad0[0x70];
+        struct {
+            struct dl reg;
+            void (*regCb)(void *ev);
+            int regMask;
+            struct dl cmd;
+            void (*cmdCb)(void *r);
+            char pad1c[4];
+            struct btmgr_sec sec[3];
+        };
+    };
     struct btmgr_module *modules;
     int nlisteners;
     void (*listener[5])(struct btmgr_event *ev, void *ctx);
@@ -55,7 +75,9 @@ struct btmgr {
     int scanMode;
     unsigned short connectable;
     unsigned short discoverable;
-    char padf4[0xfc - 0xf4];
+    unsigned char localAddr[6];
+    unsigned char localF;
+    char padfb;
     int supervisionTimeout;
     char pad100[0x1f0 - 0x100];
     unsigned char ndevs;
