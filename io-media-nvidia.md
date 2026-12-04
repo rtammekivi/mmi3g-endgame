@@ -2147,8 +2147,11 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
 - `CVts_Atrt`, `CVmgi_Mat`, `CSappti`, `CAtsi_Mat` and `CAmgi_Mat` (0x82901a0..0x8291420) are in C, one object each
   like the other IFO tables. `sr_stream` slot 9 reads bits (`read(n)`), slot 13 skips bits; a `throw` of a status
   needs `int err;` declared first for the frame slot order. `FUN_08291420` (a `switch` over string tables) is
-  referenced nowhere; 0x8292340 is a static initializer that fills a `std::vector` of 12-byte entries (`int` and two
-  `svu_str`); its `_M_insert_aux` (0x8293aa0) and `__uninitialized_copy_aux` (0x8294b00) are in C.
+  referenced nowhere. `nv_enum_drives.cc` is `CNvSpecialFolders::EnumDrives` (0x8292340, NvSpy has another version),
+  which fills a `std::vector<NvDrive>` (`int` and two `CNvUnicode`); its `_M_insert_aux` (0x8293aa0) and
+  `__uninitialized_copy_aux` (0x8294b00) are `isv_ent_*.cc`. The inliner's budget runs out inside it, so
+  `__gthread_mutex_lock`/`unlock` and `~allocator` stay calls. Its `not; cmp/pz` test with the success path falling
+  through is `int ok = NV_SUCCEEDED(r); if (__builtin_expect(ok, 1))`; `NV_FAILED`-style early returns grow the code.
 - Parked `park/nv_media_dir.cc` (`FUN_08292200`, resolves `./media` symlinks and builds the vendor path): stock
   flags CSE the `lstat` result's zero into `link[n] = 0`, which takes a call-saved register and pushes `vendor` to
   the frame. `-fno-cse-follow-jumps` fixes that; left are the `readlink`/`strcpy` addresses in r11/r10 (original
