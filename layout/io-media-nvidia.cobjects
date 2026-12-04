@@ -1283,6 +1283,7 @@
 08182ac0 src/io-media-nvidia/nv_fs_file_set.cc
 08182bc0 src/io-media-nvidia/nv_bitpos.cc
 08182e60 src/io-media-nvidia/nv_fs_file_word.cc
+08182ea0 src/io-media-nvidia/nv_fs_file_advance.cc
 08183820 src/io-media-nvidia/nv_path_str_wrap.cc .gcc_except_table=0837cce8
 08183b00 src/io-media-nvidia/nv_pc_create.cc .gcc_except_table=0837ccf9
 08183ca0 src/io-media-nvidia/nv_guid.cc
