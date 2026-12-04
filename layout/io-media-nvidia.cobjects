@@ -1378,6 +1378,7 @@
 081a5960 src/io-media-nvidia/nv_fsr_vec_erase.cc
 081a5ec0 src/io-media-nvidia/nv_ts_section_filter.cc
 081a6300 src/io-media-nvidia/nv_ts_section_append.cc
+081a6400 src/io-media-nvidia/nv_ts_parser_ctor.cc .gcc_except_table=0837d468
 081a8400 src/io-media-nvidia/nv_ts_parser_reset.cc
 081a84c0 src/io-media-nvidia/nv_ts_parser_start.cc .gcc_except_table=0837d4c2
 081ac660 src/io-media-nvidia/nv_ts_parser_sync.cc
@@ -1617,6 +1618,7 @@
 081f7460 src/io-media-nvidia/nv_proxy_calls_65.cc .gcc_except_table=0837e01a
 081f75e0 src/io-media-nvidia/nv_proxy_dispatch.cc
 081f8040 src/io-media-nvidia/nv_field_get.cc
+081f81a0 src/io-media-nvidia/nv_navmain_ctor.cc .gcc_except_table=0837e020
 081fb360 src/io-media-nvidia/nv_dec_seek.cc .gcc_except_table=0837e158
 081fb580 src/io-media-nvidia/nv_dec_media_if.cc
 081fb7c0 src/io-media-nvidia/nv_dec_read_sector.cc
