@@ -1840,6 +1840,11 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   (`Reset()` is `throw()`: no call-site store); whence 1 is from the end, the default from the current position.
   `nv_conn_file_close.cc` (0x8249ca0) is Close the same way (early returns under `__builtin_expect`), with the
   file cache's thread-name getter 0x8249ea0 that sits behind it.
+  `nv_conn_file_open.cc` (0x82495c0, `CNvNetFile::Open`): the file class and the serializer each need a virtual
+  base, which gives their member accesses alias set 0 while the inline `std::string` code keeps strict aliasing
+  (`-fno-strict-aliasing` fixes the former and breaks the latter); the call result test is an inline `bool`
+  helper under `__builtin_expect(..., 1)` (a plain `r < 0` shifts the regrename ticks), and the cache's `Reset()`
+  returns `int`.
   `nv_conn_version.cc` (0x8248a20, version handshake): the request's `m_version` sits in an anonymous union, or
   the `0x200` load is scheduled after the `Serialize` address; the trace print, `_Znaj` and `atexit` are nothrow.
 - Parked `park/nv_conn_write.cc` (Write 0x82484a0, reconnect and resend on a failed send): size, flow, frame and the
