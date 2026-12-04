@@ -4168,6 +4168,11 @@ where `add #imm` would fit is past 127: `! 104` is a 0x104-byte frame, `! 88` is
 - A call result copied into a call-saved register that nothing reads (`jsr; mov r0,r9; cmp/eq #-1,r0`) comes from
   each check written as its own `if (f(...) == -1) { <cleanup>; return -1; }` with the cleanup repeated; an `||`
   chain, a result variable or a shared `goto fail` drop the copy (mediafs attach input, XML PI and text nodes).
+  The repeated cleanup also counts in global's priorities: jump2 crossjumps the copies only after allocation, so
+  a socket the original keeps in a call-saved register while a loop's length is spilled needs `close(fd); return
+  0;` written in every failure path, not a shared `goto fail` (HTTP streamer open). Its header loop's three givs
+  came in the original's registers with `f(line + n++, 1, fd); hdr[hlen++] = line[n - 1];`; `n++` as its own
+  statement rotates them.
 - Two pseudos with equal `-dl` priority (`2/234` against `3/351`) fall back to pseudo order; one more reference,
   such as reading `q->first` directly in a branch instead of through `*head`, breaks the tie (reader reply).
 - A `for (n = first(el); n; n = next(n))` loop shows as the initial test before the hoisted invariants and the
@@ -4804,6 +4809,10 @@ and its choices say what the source was.
 - Linkonce template instances with landing pads (`std::map::insert_unique`) leave their LSDAs in
   `.gcc_except_table` after `-linkonce=` drops their code; bind the object's own LSDA with
   `-lsda=<mangled function>=d_<address>` instead of `.gcc_except_table=`.
+- A library template call with no call-site store (`map::lower_bound` inside an inlined `operator[]`) while its
+  neighbours have one was compiled after that template in the same unit, which marked it nothrow. Make the
+  function a member template, explicitly instantiate the library template and then `<0>` of it, and keep only
+  it with `-linkonce=<mangled>=FUN_x` and `-lsda=FUN_x=d_...` (`demux_asf_video_conf.cc`).
 - A constructor landing pad that holds the base's whole destructor (vptr stores, member destructors, the base
   classes' destructor calls) had an inline `~Base() {}` written in the class. The implicit destructor is not
   inlined there: q3.3 emits it as a linkonce function and calls it, and the pad's call-site numbers come out lower

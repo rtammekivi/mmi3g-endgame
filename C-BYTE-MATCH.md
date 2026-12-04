@@ -499,6 +499,12 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   optimisation folds the second test into `bt bad`), so a field loaded before it is reused after it;
   `if (a && b) return 0;` in an SjLj or cleanup function keeps two uses and stops the path there, and the field is
   loaded again (park/nv_ts_packet_parse.cc).
+- **SjLj error cleanup at `-O0`**: nested `if (!init()) { ...; } destroy();` blocks match where `if (init()) goto
+  fail_x;` does not: the label after the `bf`/`bra` resets the call-site store and adds extra `mov #-1` stores
+  (nVAudio_create, nvaudio_create.cc).
+- **`delete` at `-O0`**: `delete p` already tests for null; an explicit `if (p) delete p;` gives a second test.
+- **Infinite loop at `-O0`**: `while (1)` emits a `nop` after its label, `for (;;)` does not (dp_shutdown,
+  discplayer_shutdown.cc).
 
 ## 5. Sweep small hypotheses instead of guessing one by one
 
