@@ -250,9 +250,6 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   first `force` test, one block differs; `cc60` keeps 0 in r13 and 1 in r11 across `nv_stop_all`, ours
   rematerialises 0; `ce60` stores `running` (0x528) through base `self + 0x4fc` with `@(44)`, ours r0-indexed.
   vt/function-pointer locals, real virtuals, store orders, zero locals, sub-struct pointers and `volatile` don't help.
-- `FUN_0809c460` (NEDL YCbCr palette, `src/io-media-nvidia/park/nedl_palette.cc`): the loop matches; the tail builds
-  `self + 0x248` in place in r8 where the original copies to r5 first. An inline wrapper evaluating the palette
-  first fixes the order but moves self out of r8; prototypes, pointer forms and `-fno-regmove` don't help.
 - `FUN_0809c4e0`: SjLj. Not tried.
 - `FUN_080a2c80` (NEDL video config ctor, `src/io-media-nvidia/park/nv_video_cfg.cc`): 8 normalized lines. An inline
   `nv_rect::set()` and `src.set(z, z, nw, nh)` repeated in both branches give the c+12/c+32 bases and the
@@ -525,6 +522,11 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   functions plus templates (`nv_render_mgr_thunks.cc`, `nv_video_ipc_queue.cc`, `nv_video_ipc_dtors.cc`). Still
   asm: `CNvVideoIpcThread` (`CNvWorkerThread` at +4, private) C2/C1 0x810f420/0x810fa40; its D2/D1/D0
   (`nv_video_ipc_thread_dtor.cc`) give the class layout.
+  Parked draft `park/nv_video_ipc_thread_ctor.cc` (same size and call sequence; config copy at 0x78 with its
+  buffer, video format at 0xbc, profiler names via `m_trace`): the original spills `this + 0x78` twice (one copy for
+  the buffer swap, one for the `memcpy`), ours once, which shifts every later stack slot; it also re-reads
+  `m_trace.tracer` after the 0x120-0x138 zero stores where ours keeps the call result. Inline `Alloc`/`CopyData`
+  helpers and `operator=` don't give the second copy.
 - CNvAsfParser (`nv_asf_parser*.cc`, `nv_asf_type_data.cc`): stream +0, state +4, pos +8, callback +16/+20, buf/size
   +24/+28, cur +36, data start +64, packet flags/min/max 0x108-0x110. GUIDs are `d_082b1ea3 + 1 + 16 * i`; two compares
   against neighbouring GUIDs need separate `.set` symbols or GCC shares one base. Parked in
@@ -588,11 +590,13 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   the block boundary (`nv_fsr_open.cc`, whose earlier test folds to `cmp/pz` while the later one keeps `shld`;
   `nv_ps_stream_mpeg2_header.cc`, `nv_ps_stream_find.cc` with `!NV_FAILED` in its loop condition); the
   `mov #-31` can still sit right before the `shld`.
-  `FUN_08128ce0` (MPEG video sequence header, `park/nv_ps_stream_seq_header.cc`): 56 halfwords, the third
-  `Read32`'s value spills (`add #-8,r15`) where the original keeps it in r12. Each inline copy's value is
-  uninitialized on the short-read path, so it is live from entry and conflicts with everything; initializing it
-  removes the spill. A shared caller variable, a macro read (rc then leaves the stack) and flag sweeps didn't
-  help.
+  `FUN_08128ce0` (MPEG video sequence header, `park/nv_ps_stream_seq_header.cc`): 46 halfwords. The
+  third value stays in r12 like the original's (no spill) once the second and third reads go through a
+  `Read32(off, unsigned &v, int *rc)` that leaves `w` alone on a short read, with `width, height, ar, fr`
+  computed in that order. Left: `w`'s many `or` sets give it a higher global-alloc priority than the loop's `-31`
+  and `0x1b3`, so it takes r10 against r12; `v = (p[0] << 24 | p[1] << 16) | (p[2] << 8 | p[3])` fixes that
+  allocation but not the `or` order. A temporary, an inline `Get32`, casts, a pointer instead of the reference,
+  the loop read by reference and the second read by value were no closer.
   `FUN_081263e0` (Parse loop: Sync, the 0x1ba/0x1b9 exits, the stream-id switch into the PES parser,
   `park/nv_ps_stream_parse.cc`): 20 lines, register choice only (r0 vs r3/r5/r6 around the jump table, r4/r5 vs r5/r6
   for `cur++`); `(unsigned char)`, int/unsigned code, one exit and `goto` forms don't move them.
@@ -918,8 +922,7 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
 ## NvThreadingQnx (0x8162ec0 on)
 - 0x816a020-0x816d9e0: CNvSpy debug server (proxy, server-thread command handlers, socket I/O, message queue) and
   `std::vector<void*>` members matched by explicit instantiation from the SDK headers. `bool ok = hr >= 0; if (!ok)`
-  gives `not; cmp/pz`; `this+124` bases are just displacement limits. Parked: `FUN_0816bfa0`
-  (`park/nv_spy_version.cc`: reply pointer spilled to a stack slot), `FUN_0816c460`/`FUN_0816c4e0`
+  gives `not; cmp/pz`; `this+124` bases are just displacement limits. Parked: `FUN_0816c460`/`FUN_0816c4e0`
   (`park/nv_spy_io.cc`: rename-register choices) and `FUN_0816c220` (`park/nv_spy_run.cc`: inverted block layout, ~300
   lines). `CNvSpyServerThread` (`nv_spy_server_thread.cc`): the serializer member derives virtually from its
   interface, which takes the alias set from every `this->` access, and the interface's inline destructor is virtual.
@@ -1736,11 +1739,14 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   __builtin_expect(size < 0x410, 1)`, `hp_ctx *const ctx`, nested `?:` for the `cur.flag`/`mbaff` bits, the entry
   byte written whole (`refs[i].b = 0xff`), the long-term bit through an inline `bool` helper, the `CurrFieldOrderCnt`
   tail shared by a `goto`, `int idx` before the non-field `top_poc`. Left: regrename picks in the non-field,
-  bottom-field and submit blocks. A diagnostic cc1plus printing each candidate's tick shows two causes: the original
-  renamed the refs-body byte chain (r5) before the long-term vtable chain (r0), and its bottom-field byte chain had
-  r0 free (the reload register rotation differs). Ruled out: argument spellings and temporaries at each call,
+  bottom-field and submit blocks. Replaying the diagnostic cc1plus's rename lines, every pick matches once the
+  non-field block's `src` vtable chain may take r1 (ours sits in r1 before renaming, the original's did not) and,
+  in the same block, either the `& 127` constant chain cannot take r0 or the refs body renamed its byte chain (r5)
+  before the long-term vtable chain (r0). Without `int idx` the vtable load comes first and the chain does get
+  r1, but the constant then takes r0 (10 halfwords). Ruled out: argument spellings and temporaries at each call,
   parameter and return types of the `hp_src` virtuals, C-style `const` vtables, `-fno-*` flags, other `?:`/`if`
-  shapes of the refs body.
+  shapes of the refs body, `unsigned`/`char`/`b & 127` for `idx`, the `hp_desc` declared earlier, swapped
+  `poc`/`refs` statement orders.
 
 ## VP1 prediction and ddsp_c decoder (0x8252000 on)
 

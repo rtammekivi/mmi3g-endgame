@@ -23,7 +23,7 @@ int nv_port_set_palette(void *p, unsigned int *pal) __asm__("FUN_08149d40");
 
 int nedl_cmd_set_palette(nedl *self, ycc_msg *m) __asm__("FUN_0809c460");
 
-int nedl_cmd_set_palette(nedl *self, ycc_msg *m)
+int nedl_cmd_set_palette(nedl *const self, ycc_msg *m)
 {
     for (unsigned int i = 0; i < 16; i++)
         self->pal[i] = 0xff000000 | m->c[i].y << 16 | m->c[i].cr << 8 | m->c[i].cb;
