@@ -1160,9 +1160,11 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   the `0` result and crossjumping merges only their tails, where the original has one block. A memory clobber before
   `len = 184` (diagnostic) shows the rest is register renames. Also open: a `mov #0,r8` for `pcr` hoisted into the
   prologue (rename ticks).
-  `CNvTransportParser` ctors and section handlers (0x81a5a80..0x81af060, 300-1500 lines, SjLj) are left in asm; the
-  four 52-byte-entry section handlers (0x81af9a0..0x81b0480) are `nv_ts_desc_sections.cc`. Roles: 0x81a6400/0x81a7220
-  the C2/C1 constructor (it stores the PID handler table), 0x81abf80 the packet loop (`FindSync`, `Parse`, PCR
+  `CNvTransportParser` section handlers (0x81a5a80..0x81af060, 300-1500 lines, SjLj) are left in asm; the
+  four 52-byte-entry section handlers (0x81af9a0..0x81b0480) are `nv_ts_desc_sections.cc`. The C2/C1 constructor is
+  `nv_ts_parser_ctor.cc`: its member list (NIT/SDT/PAT/PMT infos, the two `new[]` tables as a `CNvArray<T>` whose
+  `operator T *()` gives the `this + 0x5c` loads) is the full parser layout; an unused `char[4]` local supplies a
+  frame word below the function context that the allocator temporaries alone don't. Roles: 0x81abf80 the packet loop (`FindSync`, `Parse`, PCR
   discontinuity traces) and 0x81acd60 PMT, with
   the inline trace-logger init and a frame pointer for the stack-argument trace calls. NIT and SDT are
   `nv_ts_parser_nit.cc` and `nv_ts_parser_sdt.cc`: one `if (!current || (version == old && number == last))

@@ -5174,6 +5174,9 @@ and its choices say what the source was.
   original: a `throw()` on the explicit specialization's declaration is ignored, so call it through a free
   `throw()` function declared with the `FUN_` name and `this` as first argument. In a constructor this also keeps the
   member's address out of the frame (`v.clear()` with `&v` recomputed in the landing pad).
+- A pointer member reloaded as `add #N,rX; mov.l @rX` (the member's address kept as a value) where ours folds it into
+  `@(d,rY)` is read through an inline member of a wrapper class: `operator T *()` on an owning array
+  (`nv_ts_parser_ctor.cc`). Constant indexes then still fold at tree level (`0x1fc` base plus displacement).
 - A static initializer (`__static_initialization_and_destruction_0`, a 4-byte frame and `prio == 0xffff` tested
   before `init`) is matched as a plain function with one `if (prio == 0xffff && init == 1)` per global, as g++
   emits them. A vector's default constructor is three zero stores plus its allocator temporary: an inline helper
