@@ -473,6 +473,11 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   left uninitialised and spilled: dbr copies the arm's spill-slot store into the slot. An initialised `ret = 5` or
   nested `if`s let cse drop the arms, and an `else if` chain puts the success block behind a `bra`. A test without
   the store (`count == 0`) still sets `ret = 5`: dbr finds it redundant there (SMS_GcfMsgMgr_Call_SendCB/WriteCB).
+- **SjLj spill store behind loads**: in SjLj code a value stored to its frame slot only after later field loads
+  (and a slot store kept ahead of a field load) follows alias sets: spill slots conflict only with alias set 0, so the
+  field read that must stay behind the store is a one-member union (`union { unsigned cur; };`) under strict
+  aliasing. A `vector::at` there is libstdc++ 3.3's `_M_range_check(n)` plus `*(begin() + n)` through a
+  `__normal_iterator` (nv_cdda_track_pos.cc).
 - **Struct-looking frame words after all locals**: frame words after all locals that the original
   stores parameters into right after the prologue and reloads before tests (`mov.l @(4,r1),r0; tst`) are spill
   slots of an inline helper's parameters and `ret`, not a struct.
