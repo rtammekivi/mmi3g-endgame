@@ -1929,6 +1929,8 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   `v == 15`/`62` test on the v=0 path), `nv_dec_ctx_seek.cc` (0x82037c0: out-of-line fallback and block order),
   `nv_region_mask_ifo.cc` (0x8205f20: the disc-region failure arm is inline where the original moves it out of line
   after the return; `goto`, result-variable and inverted-test forms do not help). SjLj and large functions are left in asm.
+- `nv_dec_ctx_vts_load.cc` (0x8204060) loads the VTS IFO the IFO-loader way (`nv_navctx_load.cc`), with the name
+  built as a temporary inside the `open` call's arguments; there the name's `str()` is not `throw()`.
 
 ## Navigation context and segments (0x81fe020 on)
 

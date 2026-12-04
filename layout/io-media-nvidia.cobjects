@@ -1654,6 +1654,7 @@
 08202be0 src/io-media-nvidia/nv_dec_ctx_get.cc
 08203740 src/io-media-nvidia/nv_dec_ctx_play.cc
 08203920 src/io-media-nvidia/nv_dec_ctx_seg.cc
+08204060 src/io-media-nvidia/nv_dec_ctx_vts_load.cc .gcc_except_table=0837e3e8
 082043a0 src/io-media-nvidia/nv_dec_ctx_angle.cc
 082054e0 src/io-media-nvidia/nv_dec_err.cc
 08205520 src/io-media-nvidia/nv_timer_outer_ctor.cc .gcc_except_table=0837e404
