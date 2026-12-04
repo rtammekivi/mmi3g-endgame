@@ -641,6 +641,7 @@
 080e4140 src/io-media-nvidia/demux_sbc_dtor.cc
 080e48c0 src/io-media-nvidia/demux_wav_ctor.cc .gcc_except_table=0837bb04
 080e4be0 src/io-media-nvidia/nv_stream_src_b.cc
+080e4ca0 src/io-media-nvidia/demux_wav_start.cc .gcc_except_table=0837bb1c
 080e4fc0 src/io-media-nvidia/nv_src_seek.cc
 080e50a0 src/io-media-nvidia/nv_src_d_seek.cc
 080e5160 src/io-media-nvidia/nv_src_d_rate.cc
