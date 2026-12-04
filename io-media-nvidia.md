@@ -1925,7 +1925,10 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   `GetFirstEntry` 0x822e5a0, `GetNextEntry` 0x822ea60, the static `ExtractEntry(dirent*, std::string&,
   NvDirectoryEntry&)` 0x822f220. `nv_dir_expand_path.cc` (`ExpandPath`): the `ExtractUTF8` test is an inline
   `bool` helper (`not; shld -31; tst`, an `int` one gives `cmp/pz`), the `realpath` success test
-  `__builtin_expect(... != 0, 1)` with the `return` in the `else`.
+  `__builtin_expect(... != 0, 1)` with the `return` in the `else`. `nv_dir_file_copy.cc` (`FileCopy`): the
+  `FILE *`s and the read count declared at the top (their frame slots come before the string temporaries), the
+  counters' zero stores after the `if (!out) return` (if-conversion moves them above the branch, so the zero
+  gets r0).
 - `CNvDirectoryMonitor` (vtable group 0x82bca34) D0/D1 and their thunks are linkonce copies in
   `nv_dir_monitor_dtor.cc` (vtable referenced through a template, `-linkonce=` and `-lsda=` per line); its inline
   `AddRef` (0x8230dc0) stays in asm, as an object of its own would carry the dropped destructors' LSDAs. Parked:
