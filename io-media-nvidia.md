@@ -1559,9 +1559,9 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
 - Parked in `park/`: `nv_vts_tmapt.cc` (`CVts_Tmapt`, 0x8268020): the original computes `(n + 1) * 4` for the seek in
   r0 (the register `n` was loaded into for the compare) and copies it to r5; ours computes into r5, and the rename
   ticks shift from there. A plain `n` writes the sum back to its frame slot; `const`, `unsigned`, a temporary,
-  nesting the tests and `(void)&n` don't help. `nv_vts_pgcit.cc` (`CVts_Pgcit`, 0x82686a0): left are the seek's
-  `mov #0,r6` ahead of `mov r9,r4` and `o`/0xffff in r2/r3 swapped; argument types, `*const` parameters,
-  declaration order and an enum don't help.
+  nesting the tests and `(void)&n` don't help.
+- `nv_vts_pgcit_find.cc` (`CVts_Pgcit::find`, 0x8268700): the stream's slot 15 is `seek(long long)` (the 0 in r6
+  is the high word, loaded ahead of `this`), and the angle-block test is `__builtin_expect(..., 0)`.
 - Parked `park/nv_vts_ptt_srpt.cc` (`CVts_Ptt_Srpt` loader, 0x8268320, first draft): the logic is complete
   (offsets into a stack `off[100]`, per-title counts, then the PTT entries at +0x324), but the frame slots differ
   from the start (the original keeps `this` below `p` and `&n` above it, ours `this` first) and ours is 32 bytes
