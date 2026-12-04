@@ -322,6 +322,11 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   original holds `0x93c` in r4 and `this + 0x93c` in r5 around `nv_render_signal()`, ours the other way round, and
   the assert strings in the landing pad follow. Body or initializer stores, a struct with an inline ctor for
   0x960-0x96c, `void *` types and the usual `-fno-*` flags don't help.
+- `FUN_080ded40`/`FUN_080df160` (`CMediaAudioBase` C2/C1, `src/io-media-nvidia/park/media_audio_base_ctor.cc`): same
+  instructions up to the parameter table (`m_ent[114]` at 0x174, defaults then `cur = def`), with the zeroed block at
+  0x15c as a member with an inline ctor and the table stores in the original's final order (index order is worse).
+  Left: reload reaches some `this + K` stores through `@(r0,rN)` where the original reloads `this` again and uses
+  `@(d,base)`, and the register choices that follow; C2 also differs in the VTT vptr loads. `-fno-*` flags don't help.
 - Mangled names the C++ calls or emits (base ctors like `_ZN7CThreadC2EPKcii`, vtables) don't resolve through
   `asmtree-syms` in build.sh: alias them to layout names with `__asm__(".set _ZN7CThreadC2EPKcii, FUN_08166c80")`
   (`enc_audio_source_queue.cc`). Constructors that only match as real C++ are written out of class, `X::X() :
