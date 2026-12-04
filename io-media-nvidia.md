@@ -1929,6 +1929,14 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   `FILE *`s and the read count declared at the top (their frame slots come before the string temporaries), the
   counters' zero stores after the `if (!out) return` (if-conversion moves them above the branch, so the zero
   gets r0).
+- Parked in `park/`: `nv_dir_first_entry.cc` (`GetFirstEntry`, 152 of 608 halfwords): flow, frame, call sites
+  and LSDA shape match, and every block up to the loop test renames the same. From the loop test on the original
+  picks other registers (r5/r2/r9 for `*count`/`n`/`&count`, ours r6/r9/r3), and reloads `ent` from its slot for
+  the `ExtractEntry` argument where ours inherits it. A `goto` loop is closest; `while`/`for`/`do`, an `ent`
+  local, inverted `if`/`else` on `ent`, `__builtin_expect` on every test, return-type and counter-type swaps and
+  `-fno-*` flags don't help. `nv_dir_next_entry.cc` (`GetNextEntry`, first try): the same loop after an extra
+  `CNvUnicode` constructed before the `m_p->dir` test; the original has 4 more bytes of locals below the
+  function context and stores `this` together with the other parameters.
 - `CNvDirectoryMonitor` (vtable group 0x82bca34) D0/D1 and their thunks are linkonce copies in
   `nv_dir_monitor_dtor.cc` (vtable referenced through a template, `-linkonce=` and `-lsda=` per line); its inline
   `AddRef` (0x8230dc0) stays in asm, as an object of its own would carry the dropped destructors' LSDAs. Parked:
