@@ -559,7 +559,8 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
 - NvMpegPsStreamParser (inner parser at +4 of CNvMpegPsParser, `nv_ps_stream_*.cc`, drafts in
   `src/io-media-nvidia/park/nv_ps_stream_parser.cc`): `FUN_08125200` (Feed): prologue store/stack-load order;
   `FUN_081252e0` (Init+ResetTimes): ~40 stores in another order; `FUN_081255c0` (Sync, 89 lines) and the functions
-  from 0x8125cc0 (really before the `FUN_08125cc4` label) on. `FUN_08126160` (Deliver, `park/nv_ps_stream_deliver.cc`):
+  from 0x8125cc0 (really before the `FUN_08125cc4` label) on. 0x8125cc0 is the out-of-line copy of the inline
+  `PayloadPkt(id, a, b)` (`nv_ps_stream_video.cc`). `FUN_08126160` (Deliver, `park/nv_ps_stream_deliver.cc`):
   ~65 lines, the original keeps `p` in r8 and computes `p - this` once for the test and the new length; ours folds
   `p + n` and drops r8 (160 bytes vs 192). Three spellings of the local-buffer test don't help.
   Layout: start 88, end 92, cur 96, need 40, code 0x120, hdrlen 0x126, PTS 0x128/0x12c, DTS 0x134/0x138. The
@@ -571,6 +572,8 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   The `mov #-31; shld` tests come from a bool inline (`NV_FAILED(r) { return r < 0; }`, `NV_SUCCEEDED` adds the
   `not`) inside a loop: loop.c hoists the `-31` into a register before combine, which then can't fold it to
   `cmp/pz`; the same inline outside the loop gives `cmp/pz` (`park/nv_ps_stream_seq_header.cc`, its loop matches).
+  Without a loop, an `NV_FAILED` on the test before it does the same: CSE reuses that test's `-31` register across
+  the block boundary (`nv_fsr_open.cc`, whose earlier test folds to `cmp/pz` while the later one keeps `shld`).
   `FUN_08128ce0` (MPEG video sequence header, `park/nv_ps_stream_seq_header.cc`): 56 halfwords, the third
   `Read32`'s value spills (`add #-8,r15`) where the original keeps it in r12. Each inline copy's value is
   uninitialized on the short-read path, so it is live from entry and conflicts with everything; initializing it
@@ -1224,14 +1227,6 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   `*const` parameters, a free function, `insert(end(), it)`, case order and the usual `-fno-*` flags don't help),
   `nv_cdda_demux_seek.cc` (SetPosition 0x81a3ae0: the original keeps `this` in r14 and spills the seek flag; ours
   does the reverse).
-- Parked `park/nv_fsr_open.cc` (CFsReader open 0x81a2f20, SjLj, LSDA 0x837d434): size, blocks, layout, frame and the
-  string/landing-pad code match; ~270 halfwords of register choices left, starting in the read_tracks block, where
-  the original keeps its `NV_FAILED` test as `shld #-31; tst` (ours combines it to `cmp/pz`). Found on the way: the
-  erase call has no call-site store only when `vector::erase` is compiled earlier in the unit (a dummy user in a
-  dropped linkonce section; a `throw()` on the specialization is ignored), the vector `[]` check folds to
-  `shlr2; shlr2; tst` only with a literal 0 in the check, `n * 90000` needs `n` as its own `long long` to give the
-  unwidened multiply, and the open_file test wants `NV_FAILED` while the empty test wants `r = 0x80000018; if (...)
-  return r;`. `__builtin_expect`, `(unsigned)r >> 31`, other `NV_FAILED` shapes and loop/iterator forms don't move it.
 
 ## DVB descriptor parser handlers (0x81b20a0 on)
 
@@ -1707,6 +1702,16 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   `nv_vp1_dxva2_decode.cc` (0x824e680), `nv_vp1_dxva2_build.cc` (0x824f7e0: `o + n` not folded),
   `nv_vp1_dec_i.cc` (0x8250400: r3 vs r7), `nv_vp1_flush.cc` (0x82514a0/0x8251540: ring copy schedule),
   `nv_vp1_get.cc` (0x82515e0: one extra saved register). Nine large spill-heavy functions are left in asm.
+- Parked `park/nv_vp1_dxva2_open.cc` (vtable slot 0 at 0x824e180, fills a packed `DXVA_PicParams_H264`, 9 of 640
+  halfwords): flow, frame and all but three blocks match. Shape levers that got it there: `r < 0 ||
+  __builtin_expect(size < 0x410, 1)`, `hp_ctx *const ctx`, nested `?:` for the `cur.flag`/`mbaff` bits, the entry
+  byte written whole (`refs[i].b = 0xff`), the long-term bit through an inline `bool` helper, the `CurrFieldOrderCnt`
+  tail shared by a `goto`, `int idx` before the non-field `top_poc`. Left: regrename picks in the non-field,
+  bottom-field and submit blocks. A diagnostic cc1plus printing each candidate's tick shows two causes: the original
+  renamed the refs-body byte chain (r5) before the long-term vtable chain (r0), and its bottom-field byte chain had
+  r0 free (the reload register rotation differs). Ruled out: argument spellings and temporaries at each call,
+  parameter and return types of the `hp_src` virtuals, C-style `const` vtables, `-fno-*` flags, other `?:`/`if`
+  shapes of the refs body.
 
 ## VP1 prediction and ddsp_c decoder (0x8252000 on)
 
