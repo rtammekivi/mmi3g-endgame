@@ -1220,10 +1220,12 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   recomputes `c+64` in every loop, `-fno-gcse` makes it worse and `-fno-rerun-loop-opt` stops the inner loops
   being reversed), `nv_h264p_mb_pred_cabac.cc` (`FUN_081d20a0`, its CABAC twin, 286 of 496: `p`/`t` swap r14 and
   the stack slot, the original sets up `c` and `i` before the first `part_pred` call). Large context derivations,
-  the slice header `FUN_081cfbe0` and CAVLC residual are left in asm, and 0x81d1280, 0x81d27e0 and 0x81d2b00.
+  the slice header `FUN_081cfbe0` and CAVLC residual are left in asm, and 0x81d1280 and 0x81d2b00.
 - `nv_h264p_sub_mb_pred.cc`: a pointer `c` keeps `p+68` in a register; `#define c (&p->ctx)` gives the original's
   `p+68` spill and `c+64` recomputed per loop. `x == 0 ? (unsigned char)a : (unsigned char)(a + 4)` keeps fold from
-  swapping the arms (it moves a plain variable second), so `a` is the unconditional move.
+  swapping the arms (it moves a plain variable second), so `a` is the unconditional move. A loop tested at the top
+  with nothing hoisted and the `0 > 3` entry test kept (`nv_h264p_sub_mb_pred_cabac.cc`) is a hand-rotated goto
+  loop, `i = 0; goto t; b: ...; i++; t: if (i < 4) goto b;`: the test block comes after the body for regrename.
 
 ## Descriptor erase and insert templates (0x81be860 on)
 
