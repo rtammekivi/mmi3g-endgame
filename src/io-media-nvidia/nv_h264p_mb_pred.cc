@@ -85,12 +85,13 @@ static inline fy_bits *fy_bs(fy_parser *p)
     return (fy_bits *)((char *)p + 0x7e0c);
 }
 
+#define c (&p->ctx)
+
 void fy_mb_pred(fy_parser *p, unsigned int t) __asm__("FUN_081d1ca0");
 
 void fy_mb_pred(fy_parser *p, unsigned int t)
 {
     if (t == 0 || fy_part_pred(t, 0) == 5) {
-        fy_ctx *c = &p->ctx;
         if (fy_part_pred2(t, 0, c->sub.cur_flags->flags & 16) == 3) {
             for (int i = 0; i < 16; i++) {
                 c->sub.cur_res->prev4[i] = fy_u1(fy_bs(p));
@@ -108,7 +109,6 @@ void fy_mb_pred(fy_parser *p, unsigned int t)
         if (c->sps->chroma)
             c->sub.cur_res->chroma = fy_ue(fy_bs(p));
     } else if (fy_part_pred(t, 0) != 6) {
-        fy_ctx *c = &p->ctx;
         int range;
         int i;
         range = c->sh.field ? c->slice->num_ref_l0 * 2 + 1 : c->slice->num_ref_l0;
