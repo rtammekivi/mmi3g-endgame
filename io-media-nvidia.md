@@ -1898,6 +1898,12 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   the `this+0x343fc` base and swaps r9/r10), `nv_h264_dblk_flush.cc` (0x81e8fe0: the result constant is stored
   after the item stores, not before; ruled out `*const`, helper shapes, `-fno-strict-aliasing`). The large deblock
   functions and the RLE decoder are left in asm.
+- Parked `park/nv_h264_dblk_mv_left.cc` (0x81eaae0, left-edge motion-vector boundary test; 0x81eae40 is its top
+  twin with `(y - 1) & 3`): 118 of 432 halfwords. The 44-byte frame comes from the refs and mvs as scalars (an array
+  or a `&` helper adds slots), `d->sub.mbs[m]` indexed each time, the sub-block lookup as an inline helper with a
+  `&p` out-parameter, and both pairings in one `||`. Left: the helper masks `x & 3` for both blocks, but the
+  original masks only the left neighbour's `x - 1`, so the first block's registers differ; a caller-side mask, a
+  mask parameter, the first block written out and `% 4` are worse.
 
 ## Net file and directory packets (0x8276560 on)
 
