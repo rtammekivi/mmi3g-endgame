@@ -26,7 +26,6 @@ __asm__(".set _ZN8CNvTimerD2Ev, FUN_08165fe0");
 __asm__(".set _ZN8CBuffersD2Ev, FUN_08105f40");
 __asm__(".set _ZN5CDataD1Ev, FUN_081fcf00");
 __asm__(".set _ZN7CStreamD1Ev, FUN_08182a40");
-__asm__(".set _ZN6CEventD1Ev, FUN_0825b780");
 __asm__(".set _ZN8gh_QueueI6gh_E16ED1Ev, FUN_081fbc40");
 __asm__(".set _ZN8gh_QueueI5gh_E8ED1Ev, FUN_081fbf20");
 __asm__(".set _ZN8gh_QueueI6gh_E40ED1Ev, FUN_081fc200");
@@ -185,9 +184,13 @@ struct CState : CBase {
     CGprm gprm;
 };
 
-struct CEvent {
-    ~CEvent();
-    int d[8];
+struct CUopBase {
+    virtual void u0();
+};
+
+struct CUop : virtual CUopBase {
+    virtual ~CUop();
+    int d[7];
 };
 
 struct CStream {
@@ -213,7 +216,7 @@ struct CMain : IMain, CNvThread, CNvParseFile::ICallback {
     CPres pres;
     CState state;
     char pad166fc[0x167a0 - 0x166fc];
-    CEvent ev;
+    CUop uop;
     CStream stream;
     int x167fc, x16800;
     IFile *m_file;
