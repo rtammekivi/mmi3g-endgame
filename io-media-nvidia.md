@@ -1943,6 +1943,12 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   `&p` out-parameter, and both pairings in one `||`. Left: the helper masks `x & 3` for both blocks, but the
   original masks only the left neighbour's `x - 1`, so the first block's registers differ; a caller-side mask, a
   mask parameter, the first block written out and `% 4` are worse.
+- Parked `park/nv_h264_dblk_bs.cc` (0x81e9ca0, boundary strengths and alpha/beta/tc0 of one macroblock): flow and
+  constants are right but 1888 halfwords against 1824 and a 120-byte frame against 108. The original keeps `d` in
+  r13 and `d + 0xb8` in r14, spilling `mb` (sp32), `lh` (sp36) and `&d->sub` (sp40); ours spills `d` too. A
+  `ge_sub *s` local brings back the sp40 slot, but GCSE then inserts the `s->mbt` load at the loop heads and
+  loop.c drops the edge loops for multiple entries, so `left * 10` and `mb * 10` are not hoisted as in the
+  original. Intra tests first and `if ((flags & 0x10) && (e & 1)) n += 4; else` give the original's block layout.
 - Parked `park/nv_spu_render_rle.cc` (0x81f0260, 2-bit SPU RLE decoder into the interlaced bitmap): 298 of 432
   halfwords, flow, frame and slot order match (`pos` is `int`, the rest of the counters `unsigned short`). Left: the
   original gives the colour `c` r11 and keeps the byte index `o` in r7 with a caller-save around the `memset`; ours
