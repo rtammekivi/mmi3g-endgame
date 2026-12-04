@@ -475,6 +475,11 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   the second `operator=` address reloaded into r2, ours r12/r13) and the `!out` return, which the original sends to
   its own epilogue copy. `void`/reference returns per call, `*out = toc`, `operator=` and `__builtin_expect` on the
   total don't move it.
+- Parked `park/nv_cdda_configure.cc` (`FUN_0810ab40`, id 3: demux configure/info, track check, audio conf, queue
+  start, `PlayTrack`), 285/1024 after the head matches: the `GetConf(&conf)` call loads the vtable before the `0x8c`
+  spill store in the original, and the reset tail reloads `this` twice (into r4 for `&pos`, into r0 for the float
+  stores) with 0.0f first in the pool. Store-order permutations, an inline reset helper, a C-style vtable and the
+  usual cse/ifcvt flags don't get there.
 - libstdc++ template instances (`ccdda_refcount.cc`, `nv_dev_factory.cc`) match with the real 3.3 headers (`-nostdinc`
   plus relative `-I`) as labelled members of a struct derived from the std type with the library body copied in; an
   empty `__asm__ __volatile__("")` after a call blocks an unwanted tail call (also the CBuffers D1 dtors).
@@ -1220,8 +1225,15 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   saved register), `nv_h264_cabac_cbp_luma.cc` (`FUN_081d9b60`: neighbour tail renames), `nv_h264_cabac_cbf_cac.cc`
   (`FUN_081da840`, chroma AC coded_block_flag: size and flow match; `k` and the `0x100` flag sit one register
   lower, the MBAFF `cur & -2` is computed after the field load, and the B neighbour's `ac` address is formed in
-  the shared tail instead of each predecessor; `-fno-gcse` is closer than without). Large context derivations, the slice header `FUN_081cfbe0`, the
-  start-code scanner and CAVLC residual are left in asm.
+  the shared tail instead of each predecessor; `-fno-gcse` is closer than without),
+  `nv_h264p_mb_pred.cc` (`FUN_081d1ca0`, CAVLC mb_pred: flow and calls match, 342 of 512 differ; the original
+  recomputes `c+64` in every loop, `-fno-gcse` makes it worse and `-fno-rerun-loop-opt` stops the inner loops
+  being reversed), `nv_h264p_mb_pred_cabac.cc` (`FUN_081d20a0`, its CABAC twin, 286 of 496: `p`/`t` swap r14 and
+  the stack slot, the original sets up `c` and `i` before the first `part_pred` call). Large context derivations,
+  the slice header `FUN_081cfbe0` and CAVLC residual are left in asm, and 0x81d1280, 0x81d27e0 and 0x81d2b00.
+- `nv_h264p_sub_mb_pred.cc`: a pointer `c` keeps `p+68` in a register; `#define c (&p->ctx)` gives the original's
+  `p+68` spill and `c+64` recomputed per loop. `x == 0 ? (unsigned char)a : (unsigned char)(a + 4)` keeps fold from
+  swapping the arms (it moves a plain variable second), so `a` is the unconditional move.
 
 ## Descriptor erase and insert templates (0x81be860 on)
 
@@ -1239,7 +1251,12 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   `nv_h264_cavlc_vlc.cc` (0x81d5b60..0x81d6020: loop counter r2 vs r3; with the tables' `-O3 -fno-gcse` 0x81d5ec0
   is closer, a 12-byte frame against 8), `nv_h264_slice_mbinit.cc` (`FUN_081d7780`: extra `mov r3,r7`), `nv_h264_cabac_coef.cc` (`FUN_081d6fc0`:
   `lvl` kept on the stack in the original), `nv_h264_mb_nbr_frame.cc` (`FUN_081d78e0`: register allocation).
-  0x81d6100, 0x81d6740, 0x81d6dc0, 0x81d71c0, 0x81d7500, 0x81d7a00 are left in asm.
+  `nv_h264_cabac_residual.cc` (`FUN_081d6740`, CABAC residual dispatch, 275 of 480 with `-fno-gcse`: prologue
+  and branches match; every loop sits one register off, the 4x4 path's `1 << b8` goes to a callee-saved register
+  instead of r4, the 16x16 path forms `blk` as `b8*128` where the original multiplies `(b8*4)*32`, and hoists the
+  call address; `n = b8 * 4` in that path makes the outer loop reduce `n`), `nv_h264_cabac_resid8.cc`
+  (`FUN_081d6dc0`, 8x8 residual, 127 of 256: the original spills both `eq1` and `gt1` and keeps 426 in r8; arrays,
+  `*const` and expect placement don't move it). 0x81d71c0 and 0x81d7a00 are left in asm.
 
 ## H.264 parser BSP and DPB (0x81daca0 on)
 
@@ -1270,13 +1287,20 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   and keeps `dst` in r8). The top-right test 0x81e1e20 (`nv_h264_ctx_nbr_cr.cc`) needed the availability test written
   out per branch with its own locals, so cross-jumping merges only the `sts macl` tail. SjLj 0x81de180/0x81ded80 and
   seven untried functions are left in asm.
+- Parked `park/nv_h264_mb_motion.cc` (`FUN_081e24e0`, per-partition motion: skip, direct or the two lists with
+  `pred_mv` plus mvd, then the MBAFF fix-up and the store into the macroblock): block order and calls match, 32 bytes
+  short. The original keeps `c` in r13 and `part` in r14, loads the `part_pred` address at each call and computes
+  `c + 0x23c` twice (r11 hoisted out of the list loop, r8 in the second `part_pred` call's blocks); ours hoists the
+  function address, which leaves `part` spilled. `b` per iteration or outside the loop doesn't change it.
 
 ## H.264 decode_c (0x81e2fe0 on)
 
 - Availability callees need `__attribute__((pure))`. `FUN_081e6140`, `FUN_081e6a20` and `FUN_081e82a0` keep labels for
   `nv_ps_demux_close.cc`; `nv_h264_decode_c_pics.cc` starts with a thunk (`FN=thunk_FUN_081e6a60`).
+- `nv_h264_decode_c_ctor.cc` (0x81e5de0, Ghidra's `FUN_081e5de2`) is a real constructor, so it emits both copies;
+  its five 8-byte zeroes are `{int, int}` struct copies, which order the scheduler like the original.
 - Parked in `park/`: `nv_h264_flush_pending.cc` (`FUN_081e5b40`: two row pointers vs one induction variable),
-  `nv_h264_decode_c_ctor.cc` (0x81e5de0/0x81e5ec0: two `add`s scheduled early), `nv_h264_decode_c_sps.cc`
+  `nv_h264_decode_c_sps.cc`
   (`FUN_081e6240`), `nv_h264_decode_c_endpic.cc` (`FUN_081e6800`: used-mask scratch registers),
   `nv_h264_decode_c_alloc.cc` (`FUN_081e6ac0`: three-register loop permutation), `nv_h264_decode_c_wait.cc`
   (`FUN_081e8240`: mask built in r1 then moved), `nv_h264_decode_c_dbk.cc` (`FUN_081e8360`),
