@@ -314,6 +314,7 @@
 0809c040 src/io-media-nvidia/nedl_close_reset.cc
 0809c0e0 src/io-media-nvidia/nedl_video_mode.c
 0809c360 src/io-media-nvidia/nedl_osd_size.cc
+0809c460 src/io-media-nvidia/nedl_palette.cc
 0809c700 src/io-media-nvidia/nedl_surface_cmds.c
 0809c7a0 src/io-media-nvidia/nedl_surf_info.cc
 0809c860 src/io-media-nvidia/nedl_surf_cmds.cc
@@ -1178,6 +1179,7 @@
 0816a160 src/io-media-nvidia/nv_spy_server_thread.cc .gcc_except_table=0837c5c6
 0816abc0 src/io-media-nvidia/nv_spy_ping.cc
 0816b1e0 src/io-media-nvidia/nv_spy_req_caps.cc
+0816bfa0 src/io-media-nvidia/nv_spy_version.cc
 0816c080 src/io-media-nvidia/nv_spy_handlers.cc
 0816c580 src/io-media-nvidia/nv_spy_server_ctor.cc .gcc_except_table=0837c626
 0816c900 src/io-media-nvidia/nv_spy_server.cc

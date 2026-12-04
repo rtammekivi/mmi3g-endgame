@@ -146,7 +146,7 @@ struct NvSpyHandler {
 };
 
 bool nv_spy_get_version(NvSpyHandler *s) __asm__("FUN_0816bfa0");
-bool nv_spy_get_version(NvSpyHandler *s)
+bool nv_spy_get_version(NvSpyHandler *const s)
 {
     NvVersionReply *r = &s->ver;
     r->change = atoi(strstr(s_change, S_SPACE));
