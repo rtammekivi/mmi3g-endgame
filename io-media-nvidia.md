@@ -142,6 +142,11 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   A shared `nomem:` return (also for the `alloca` check), `||` for the two allocations or the two `continue` tests,
   and `== 0` tests don't rotate the registers. `do { } while (0)` wrappers (one to three deep) around any run of the
   top-level statements leave at least 46 of the 78 differing lines.
+- `FUN_080920a0` (ID3v1 tag parser, `src/io-media-nvidia/park/mpa_id3v1.c`, 2.95 `-O2`): control flow and calls
+  match, register allocation does not (568 of 672 halfwords on a first draft). The original keeps the meta struct in
+  r12 with a 28-byte frame: `&m->name` at slot 24 and the `0x54585430` type constant spilled twice (slots 12 and 20)
+  with `&m->len` at 16; each trimmed field is a call-saved copy (r9) of a scratch trim pointer (r3). Ours has m in
+  r13 and a 24-byte frame. A trim macro with its own pointer did not change the allocation; not tried further.
 - `MmSetInputPosition` (`src/io-media-nvidia/park/mm_set_input_position.c`): identical but for the `a` argument
   (r11 in the original) and the found `MediaSetInputPosition` interface (r13) swapping registers. Declaration order,
   assignments instead of initialisers, `flt = (void *)(sp = 0)` and flipping the final `sp == 0` test don't change it.
