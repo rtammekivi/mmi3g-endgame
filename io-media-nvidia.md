@@ -1508,6 +1508,9 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   Methods 0 and 1 (`nv_vplay_scope_play.cc`, 0x825bac0) also check the disc type and set a busy word at +16; their
   switch is plain, with each case returning on its own.
 - Parked in `park/`: `nv_spu_blit.cc` (0x825a160: register choice; hides 0x825a2e0).
+- `nv_spu_ent_add.cc` (0x825a4c0) queues a decoded subpicture into the eight 0x6860-byte entries at 0x108; the
+  entry's `t` is `long` (its store sinks below the lock load), and the byte stores follow the source order
+  `seq, shown, id, t, used`.
 
 ## DVD SPRMs, SPRM proxy and PGC info (0x82607e0 on)
 
