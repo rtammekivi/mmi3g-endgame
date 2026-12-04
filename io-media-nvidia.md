@@ -322,6 +322,11 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   original holds `0x93c` in r4 and `this + 0x93c` in r5 around `nv_render_signal()`, ours the other way round, and
   the assert strings in the landing pad follow. Body or initializer stores, a struct with an inline ctor for
   0x960-0x96c, `void *` types and the usual `-fno-*` flags don't help.
+- `FUN_080ded40`/`FUN_080df160` (`CMediaAudioBase` C2/C1, `src/io-media-nvidia/park/media_audio_base_ctor.cc`): same
+  instructions up to the parameter table (`m_ent[114]` at 0x174, defaults then `cur = def`), with the zeroed block at
+  0x15c as a member with an inline ctor and the table stores in the original's final order (index order is worse).
+  Left: reload reaches some `this + K` stores through `@(r0,rN)` where the original reloads `this` again and uses
+  `@(d,base)`, and the register choices that follow; C2 also differs in the VTT vptr loads. `-fno-*` flags don't help.
 - Mangled names the C++ calls or emits (base ctors like `_ZN7CThreadC2EPKcii`, vtables) don't resolve through
   `asmtree-syms` in build.sh: alias them to layout names with `__asm__(".set _ZN7CThreadC2EPKcii, FUN_08166c80")`
   (`enc_audio_source_queue.cc`). Constructors that only match as real C++ are written out of class, `X::X() :
@@ -568,6 +573,14 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   `FUN_08128c40` (system header, shared 0x8000000a/0x80000013
   exits), `FUN_08129900` (MPEG-1 header, ~290 lines: `b == 0xff` becomes a signed compare). ReadPts
   (`nv_ps_stream_pts.cc`) has `__builtin_expect(..., 0)` on the first marker-bit test.
+  A `shld` test outside a loop also survives when CSE reuses the known-zero result as a later `0`
+  (`id2[0] = 0`, `short w = 0`), which needs an unbroken CSE path from the test (`nv_ps_stream_video.cc`).
+  `FUN_08126f40` (audio packet handler, `park/nv_ps_stream_audio.cc`): 22 lines apart register-normalized. The
+  original reads and clears `x0f0[1]` as `mov.w #0xf4,r0; @(r0,r11)` twice, ours CSE-shares an `r11+0xbc` base
+  (`@(56,rN)`); a `for (;;)` around the `x0f0[1]` branch gives the `r0` form but cuts the CSE path into the
+  `else` block (`this+0xfc`, the known 0), and an index variable or inline accessors don't help. The shift result
+  of the first test gets r7 where the original has r3. The format test needs the body inside
+  `if (fmt == 9 || fmt == 2 || fmt == 5) { ... } return Skip();` (then `movt; or`), `x16` read through `int &fmt`.
   The `mov #-31; shld` tests come from a bool inline (`NV_FAILED(r) { return r < 0; }`, `NV_SUCCEEDED` adds the
   `not`) inside a loop: loop.c hoists the `-31` into a register before combine, which then can't fold it to
   `cmp/pz`; the same inline outside the loop gives `cmp/pz` (`park/nv_ps_stream_seq_header.cc`, its loop matches).
@@ -1032,8 +1045,9 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   bytes, `switch (__builtin_expect(at, 3))`; case 3 loads the `&n->ext` slot twice where the original loads it once
   and crossjumps the `off` store into the shared tail; store orders, `e = &n->ext`, an `off` variable and the
   field types don't fix it), `nv_fs_bits_get_b.cc` (0x8181a20: after the refill `b`/`avail` in r1/r11 instead of r11/r1;
-  block order, `__builtin_expect`, temporaries and `*const` don't move them), `nv_fs_file_advance.cc` (0x8182ea0:
-  the `got = 0` store and the `&pos` spill swap places).
+  block order, `__builtin_expect`, temporaries and `*const` don't move them).
+- `FsFile::Advance` (`nv_fs_file_advance.cc`) needs the read count as `unsigned long`: as `unsigned` its zero store
+  schedules after the `&pos` spill's offset load.
 
 ## stdio file, byte-order stream and STL helpers (0x81725e0 on)
 
@@ -1568,10 +1582,9 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   (`nv_vts_tmapt_ctor.cc`, `nv_vts_tmapt_map.cc`, `nv_vts_ptt_srpt_ctor.cc`, `nv_vts_pgcit_ctor.cc`,
   `nv_ptl_mait_ctor.cc`, `nv_ptl_mait_level.cc`), each exporting its `FUN_` names by `.set`; the park drafts are
   only needed for the loaders now.
-- Parked in `park/`: `nv_vts_tmapt.cc` (`CVts_Tmapt`, 0x8268020): the original computes `(n + 1) * 4` for the seek in
-  r0 (the register `n` was loaded into for the compare) and copies it to r5; ours computes into r5, and the rename
-  ticks shift from there. A plain `n` writes the sum back to its frame slot; `const`, `unsigned`, a temporary,
-  nesting the tests and `(void)&n` don't help.
+- `nv_vts_tmapt_load.cc` (`CVts_Tmapt::load`, 0x8268080): a plain `unsigned n` with `void seek(long long)` computes
+  the seek offset in the register the compare loaded `n` into; `unit` is an `unsigned : 8` bitfield, whose store
+  (unlike an `unsigned char` one, alias set 0) lets the stream's reload move above it.
 - `nv_vts_pgcit_find.cc` (`CVts_Pgcit::find`, 0x8268700): the stream's slot 15 is `seek(long long)` (the 0 in r6
   is the high word, loaded ahead of `this`), and the angle-block test is `__builtin_expect(..., 0)`.
 - Parked `park/nv_vts_ptt_srpt.cc` (`CVts_Ptt_Srpt` loader, 0x8268320, first draft): the logic is complete
@@ -1590,18 +1603,18 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   back to the block's first cell runs on a copy of the test's cell address (`mov r2,r1`) and of `c` (`mov r8,r5`
   ahead of the multiply); ours walks the test's own registers. Tried `k`/`last` declaration orders, a pointer walk,
   `for`/`while`, inline helpers and an `else` arm.
-- Parked `park/nv_pgc_load.cc` (`FUN_0826b720`, `CPgc` load: header, then each table seeked to or zeroed): the
-  original tests each offset in r2 and copies it to r5 for `seek`, loading the stream once (`mov r9,r4`); ours tests
-  in r5 and reloads the stream. Locals of each width, `seek` parameter types, an inline `seek_to` and `*const p`
-  don't help.
+- `nv_pgc_load.cc` (`FUN_0826b720`, `CPgc` load: header, then each table seeked to or zeroed): `void seek(long long)`,
+  and each count argument computed into a local before the table's `load` call, so `this` is loaded for the count
+  first and reused for the table address.
 - `nv_pgci_ut.cc` covers `CPgci_Ut` from its C2 to `find_entry`; `pgc_offset` (0x826a380) and the implicit D1/D0
   stay in asm. `nv_pgci_ctor.cc` is the `CPgci` C2/C1 (0x826a5e0); its D1/D0 sit at 0x826c280 behind the `nv_pgc_*`
-  objects. The stream's `seek` returns `void` in `find_entry` (address in r3) but looks like `int` in the others.
-- Parked in `park/`: `nv_ptl_mait.cc` (`CPtl_Mait`, 0x82699e0): all matches up to the found arm after the country
-  loop, where the original keeps `p` in r7 and calls `seek` through r0 (ours r0/r7 or r10 with an `int` seek), and
-  the ticks drift from there. Tried: arm order, `__builtin_expect`, an inline `seek_to`, `int`/`void` seek,
-  `bool` flags, `*const p`. `nv_pgci_pgc_offset.cc` (`FUN_0826a380`): the prologue stores `r7` before `r6` and
-  the personality goes to r7 (original r6); parameter types, `&off` and `*const` don't help. `nv_pgc_angle_index.cc`
+  objects. The stream's `seek` is `void seek(long long)` throughout.
+- `nv_ptl_mait.cc` (`CPtl_Mait::load`, 0x8269a20) matched once `seek` took one `long long`. Parked in `park/`:
+  `nv_pgci_pgc_offset.cc` (`FUN_0826a380`): with `seek(long long)` and the `mask == 0xffff` arm unlikely the prologue
+  matches, but ours is 32 bytes longer: after the first `u32` pair it keeps `r15 + 64` (the `cat` slot) in a
+  register and reloads through it where the original rebuilds `mov #64,r0; mov.l @(r0,r15)` per use, and the
+  result 0 and the `Unregister` address get other registers. `*const` and `const` parameters, an `int` seek and
+  a separate `cat` declaration don't help. `nv_pgc_angle_index.cc`
   (`FUN_0826b6a0`): the original keeps the result and loop counter apart (`mov r7,r1` at the loop exit); ours
   coalesces them. `nv_pci_sector.cc` (`FUN_0826c6a0`): the 0x7fffffff mask is loaded first in the original,
   after the array load in ours.

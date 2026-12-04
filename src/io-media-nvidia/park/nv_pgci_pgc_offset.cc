@@ -62,7 +62,7 @@ struct sr_stream {
     virtual void skip(int n);
     virtual void v13();
     virtual void v14();
-    virtual void seek(unsigned off, int whence);
+    virtual void seek(long long off);
 };
 
 struct vt_disc {
@@ -132,7 +132,7 @@ void CPgci_Ut::load(sr_stream *const p, unsigned n) throw(int)
 
 int CPgci_Ut::find_entry(sr_stream *const p, unsigned type, unsigned *const i) throw(int)
 {
-    p->seek(start, 0);
+    p->seek(start);
     unsigned n = p->u16();
     p->skip(6);
     for (*i = 1; *i <= n; ++*i) {
@@ -146,12 +146,12 @@ int CPgci_Ut::find_entry(sr_stream *const p, unsigned type, unsigned *const i) t
 
 int CPgci_Ut::pgc_offset(sr_stream *p, unsigned i, unsigned mask, unsigned *off) throw(int)
 {
-    p->seek(start, 0);
+    p->seek(start);
     unsigned n = p->u16();
     if (__builtin_expect(i == 0 || i > n, 0))
         return 0x80000048;
-    p->seek(start + i * 8, 0);
-    if (mask == 0xffff) {
+    p->seek(start + i * 8);
+    if (__builtin_expect(mask == 0xffff, 0)) {
         p->skip(4);
         *off = start + p->u32();
         return 0;
