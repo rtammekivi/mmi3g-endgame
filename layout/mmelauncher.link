@@ -1,0 +1,84 @@
+# mmelauncher link: unit section ranges, then the symbols it exports and imports, newest .dynsym entry last.
+section .text 0804165c 08044e00
+section .rodata 08044e8c 080465d0
+section .data 080476c8 080476ec
+section .bss 08047860 08047edc
+object @LIBS .text 08044ac0 08044ac0 .rodata 080465bc 080465bc .data 080476e4 080476e4 .bss 08047ed8 08047ed8
+hashorder split
+import free 080415b0
+import dispatch_block 08041594
+import close 08041578
+import mkdir 0804155c
+import strchr 08041540
+import open 08041524
+import __set_fpscr 08041508
+import strlen 080414ec
+import atoi 080414d0
+import exit 080414b4
+import iofunc_func_init 08041498
+import pthread_mutex_lock 0804147c
+# linker _end 08047edc
+import _edata 08047800
+import stat 08041460
+import fwide 08041444
+import _Stderr 08047810 size=80
+import dispatch_create 08041428
+import atexit 0804140c
+import sprintf 080413f0
+import fgetc 080413d4
+# linker _fini 08044e00
+import pathfind_r 080413b8
+import pthread_mutex_unlock 0804139c
+import strcmp 08041380
+import iofunc_read_verify 08041364
+import fclose 08041348
+export main 08043e44 function 1300
+import memset 0804132c
+import getopt 08041310
+import __bss_start 08047800
+import fopen 080412f4
+import _init_libc 080412d8
+import strdup 080412bc
+import fread 080412a0
+# linker _btext 080415e0
+import sscanf 08041284
+import fdopen 08041268
+import strtok 0804124c
+import dispatch_context_alloc 08041230
+import unlink 08041214
+import strncpy 080411f8
+import strncmp 080411dc
+import strstr 080411c0
+import spawnv 080411a4
+import devctl 08041188
+import __get_errno_ptr 0804116c
+import fstatvfs 08041150
+import strcat 08041134
+import fprintf 08041118
+import basename 080410fc
+import _Multi_threaded 08047808
+import spawn 080410e0
+import pipe 080410c4
+import vslogf 080410a8
+import pathmgr_symlink 0804108c
+# linker _init 08040e2c
+import select 08041070
+import optarg 08047804
+import confstr 08041054
+import malloc 08041038
+import resmgr_attach 0804101c
+import memcpy 08041000
+import fgets 08040fe4
+import getpid 08040fc8
+import usleep 08040fac
+import errno 08047800
+import iofunc_attr_init 08040f90
+import atol 08040f74
+# linker _DYNAMIC 080475e0
+import strerror 08040f58
+import pthread_create 08040f3c
+import printf 08040f20
+import waitpid 08040f04
+import dispatch_handler 08040ee8
+import strcpy 08040ecc
+import clock_gettime 08040eb0

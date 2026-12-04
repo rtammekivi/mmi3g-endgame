@@ -2,6 +2,10 @@
 #include <pthread.h>
 #include <time.h>
 #include <sched.h>
+#include <fcntl.h>
+#include <unistd.h>
+#include <devctl.h>
+#include <sys/stat.h>
 #include <sys/neutrino.h>
 #include <sys/procmgr.h>
 
@@ -37,9 +41,185 @@ extern int pm_shutdown __asm__("d_0822bc60");
 extern int pm_policy __asm__("d_08233618");
 extern struct sched_param pm_param __asm__("d_0823361c");
 
+struct fd_node {
+    struct fd_node *next;
+    int fd;
+    char *path;
+    int type;
+    uint64_t msid;
+};
+
+extern struct fd_node *fd_node_head;
+
+struct fd_node *fd_add_node(struct fd_node **head, int fd, const char *path, int type, uint64_t msid);
+int fd_remove_node_by_msid(struct fd_node **head, uint64_t msid);
+uint64_t ms_inserted(void *db, uint64_t slotid, const char *path, int a, const char *name, int b, int auto_sync);
+int ms_ejected(void *db, uint64_t slotid, const char *path, uint64_t msid);
+int mmpl_ms_getident(void *db, const char *path, int *type, char *name, int namelen, char *buf, int len);
+int hbdrv_wait_for_eject(void);
+void nsec2timespec(struct timespec *ts, uint64_t nsec);
+int pm_cond_timedwait(pthread_cond_t *cond, pthread_mutex_t *mutex, const struct timespec *ts) __asm__("FUN_0819c1c0");
 void *pm_slot_thread(void *arg) __asm__("FUN_0819c240");
 int pm_receive(struct _pulse *msg) __asm__("FUN_0819cc00");
 int pm_setup_slot_threads(void *db, char auto_sync) __asm__("FUN_0819cd80");
+
+void *pm_slot_thread(void *arg)
+{
+    struct sql_arg args[1];
+    struct stat64 st;
+    struct stat64 mst;
+    char mountpath[256];
+    char ident[100];
+    void *res;
+    struct timespec ts;
+    uint64_t msid;
+    void *ires;
+    int itype;
+    struct pm_slot *t;
+    struct fd_node *node;
+    int fd;
+    int mounted;
+    const char *name;
+    uint64_t slottype;
+    const char *path;
+    const char *dbident;
+    int err;
+    int rc;
+
+    t = arg;
+    res = NULL;
+    node = NULL;
+    fd = -1;
+    mounted = 0;
+    msid = -1;
+    args[0].idx = 1;
+    args[0].type = 1;
+    args[0].len = 8;
+    args[0].data = &t->slotid;
+    if (sql_exec(t, 0x159, "SELECT slottype,name,path FROM slots WHERE slotid=?1 LIMIT 1;", args, 1, &res) == -1
+        || qdb_rows(res) != 1) {
+        MME_LOG(1, "pathmonitor_check_change", 432, 0, "Could not reload slot %llu information to monitor (%d)", t->slotid, errno);
+        goto out;
+    }
+    slottype = *(uint64_t *)qdb_cell(res, 0, 0);
+    name = qdb_cell(res, 0, 1);
+    path = qdb_cell(res, 0, 2);
+    if (slottype == 2)
+        nsec2timespec(&ts, 333000000);
+    else
+        nsec2timespec(&ts, 2000000000);
+    for (;;) {
+        pthread_mutex_lock(&pm_mux);
+        rc = 0;
+        while (*t->changed == 0 && pm_shutdown == 0 && rc != ETIMEDOUT)
+            rc = pm_cond_timedwait(&pm_cond, &pm_mux, &ts);
+        if (pm_shutdown) {
+            pthread_mutex_unlock(&pm_mux);
+            goto out;
+        }
+        *t->changed = 0;
+        pthread_mutex_unlock(&pm_mux);
+        if (verbose > 8)
+            MME_LOG(5, "pathmonitor_check_change", 462, 9, "Checking slot %llu %s %s", t->slotid, name ? name : "<no name>", path);
+        if (fd == -1) {
+            fd = open64(path, O_RDONLY);
+            if (fd == -1) {
+                if (verbose > 4)
+                    MME_LOG(5, "pathmonitor_check_change", 466, 5, "Path '%s' could not be opened.", path);
+                continue;
+            }
+            if (devctl(fd, 0x41000210, mountpath, sizeof mountpath, NULL) == ENODEV) {
+                if (verbose > 4)
+                    MME_LOG(5, "pathmonitor_check_change", 471, 5, "Path '%s' could not find mount point.", path);
+            } else
+                mounted = 1;
+            if (verbose > 4)
+                MME_LOG(5, "pathmonitor_check_change", 477, 5, "Path '%s' opened.", path);
+            msid = ms_inserted(t, t->slotid, path, 0, name, 1, t->auto_sync);
+            if (msid != 0) {
+                if (verbose > 4)
+                    MME_LOG(5, "pathmonitor_check_change", 480, 5, "Activation success path '%s' (%llu).", path, msid);
+                node = fd_add_node(&fd_node_head, fd, path, t->slotid, msid);
+                if (node == NULL)
+                    MME_LOG(2, "pathmonitor_check_change", 484, 0, "fd_add_node() failure for '%s'.", path);
+                if (verbose > 4)
+                    MME_LOG(5, "pathmonitor_check_change", 486, 5, "Monitoring '%s' (%llu).", path, msid);
+                continue;
+            }
+            if (verbose > 1)
+                MME_LOG(3, "pathmonitor_check_change", 488, 2, "Path '%s' could not be activated.", path);
+            close(fd);
+            fd = -1;
+            mounted = 0;
+            continue;
+        }
+        if (slottype == 2 && hbdrv_wait_for_eject() == 1) {
+            if (ms_ejected(t, t->slotid, path, msid) == -1)
+                MME_LOG(2, "pathmonitor_check_change", 498, 0, "Ejection failure on path '%s'.", path);
+            rc = fd_remove_node_by_msid(&fd_node_head, msid);
+            node = NULL;
+            if (verbose > 1)
+                MME_LOG(5, "pathmonitor_check_change", 505, 2, "Ejection on path '%s'.", path);
+            close(fd);
+            fd = -1;
+            mounted = 0;
+            continue;
+        }
+        if (fstat64(fd, &st) != -1)
+            continue;
+        err = errno;
+        if (errno == EIO && mounted == 1 && stat64(mountpath, &mst) == -1 && verbose > 4)
+            MME_LOG(5, "pathmonitor_check_change", 520, 5, "Could not stat '%s'.", mountpath);
+        if (err != EBADF && mst.st_size != 0) {
+            close(fd);
+            fd = open64(path, O_RDONLY);
+            if (fd != -1) {
+                ires = NULL;
+                args[0].idx = 1;
+                args[0].type = 1;
+                args[0].len = 8;
+                args[0].data = &msid;
+                if (sql_exec(t, 0x158, "SELECT identifier  FROM mediastores WHERE msid=?1   AND identifier NOTNULL LIMIT 1;", args, 1, &ires) == -1
+                    || qdb_rows(ires) != 1) {
+                    MME_LOG(2, "pathmonitor_check_change", 545, 0, "Unable to get info on media store ID %llu;assuming ejected.", msid);
+                } else {
+                    dbident = qdb_cell(ires, 0, 0);
+                    if (mmpl_ms_getident(t, path, &itype, NULL, 0, ident, sizeof ident) != -1 && strcmp(ident, dbident) == 0) {
+                        if (verbose > 0)
+                            MME_LOG(3, "pathmonitor_check_change", 552, 1, "Ignoring fstat error '%s' on %s.", strerror(err), path);
+                        if (ires != NULL)
+                            qdb_freeresult(ires);
+                        continue;
+                    }
+                }
+                if (ires != NULL)
+                    qdb_freeresult(ires);
+            } else if (verbose > 2)
+                MME_LOG(3, "pathmonitor_check_change", 561, 3, "Failed to reopen %s (%s) after fstat error '%s'.", path, strerror(errno), strerror(err));
+        }
+        if (ms_ejected(t, t->slotid, path, msid) == -1)
+            MME_LOG(2, "pathmonitor_check_change", 566, 0, "Ejection failure on path '%s'.", path);
+        rc = fd_remove_node_by_msid(&fd_node_head, msid);
+        node = NULL;
+        if (verbose > 1)
+            MME_LOG(5, "pathmonitor_check_change", 573, 2, "Ejection on path '%s'.", path);
+        close(fd);
+        fd = -1;
+        mounted = 0;
+    }
+out:
+    if (verbose > 1)
+        MME_LOG(5, "pathmonitor_check_change", 583, 2, "Stopping monitor thread for slotid %llu.", t->slotid);
+    if (fd != -1)
+        close(fd);
+    if (node != NULL)
+        fd_remove_node_by_msid(&fd_node_head, node->msid);
+    mmpl_disconnect(t);
+    if (res != NULL)
+        qdb_freeresult(res);
+    free(t);
+    return NULL;
+}
 
 int pm_receive(struct _pulse *msg)
 {

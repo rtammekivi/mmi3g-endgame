@@ -9,9 +9,9 @@ uint64_t mmpl_mk_folder(void *db, uint64_t msid, const char *name, uint64_t pare
 #define msg_could_not_lock_mutex ((const char *)0x0821e948)
 #define msg_could_not_unlock_mutex ((const char *)0x0821e968)
 
-static uint64_t mediacopier_getdestfolderid(void *db, uint64_t msid, const char *basepath) __asm__("FUN_081c1e60");
+uint64_t mediacopier_getdestfolderid(void *db, uint64_t msid, const char *basepath) __asm__("FUN_081c1e60");
 
-static uint64_t mediacopier_getdestfolderid(void *db, uint64_t msid, const char *basepath)
+uint64_t mediacopier_getdestfolderid(void *db, uint64_t msid, const char *basepath)
 {
     char path[4000];
     char name[4000];

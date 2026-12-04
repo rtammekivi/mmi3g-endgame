@@ -6,15 +6,24 @@
 struct bt_sdpConn {
     char pad0[8];
     unsigned char *buf;
-    char pad0c[0x44 - 0xc];
+    char pad0c[0x3c - 0xc];
+    struct bt_sdpAttr *attr;
+    struct bt_sdpRec *rec;
     int used;
-    char pad48[0x50 - 0x48];
+    unsigned int len;
+    unsigned int rlen;
     unsigned short cid;
     unsigned short mask;
-    char pad54[0x5f - 0x54];
+    unsigned short total;
+    unsigned short sent;
+    unsigned short vlen;
+    unsigned short voff;
+    unsigned char hlen;
+    unsigned char hoff;
+    unsigned char st;
     unsigned char cont;
     unsigned char busy;
-    char pad61[0x69 - 0x61];
+    unsigned char hdr[0x69 - 0x61];
     unsigned char data[0xe4 - 0x69];
 };
 

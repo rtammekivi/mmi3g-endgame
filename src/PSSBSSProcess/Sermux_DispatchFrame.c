@@ -25,7 +25,7 @@ struct Sermux {
 };
 
 void SermuxChan_Receive(struct SermuxChan *ch, unsigned char *buf, unsigned int len) __asm__("FUN_0815d63c");
-void SermuxLink_Receive(void *link, unsigned char *buf, unsigned int len) __asm__("d_0815e266+2");
+void SermuxLink_Receive(void *link, unsigned char *buf, unsigned int len) __asm__("FUN_0815e268");
 
 void Sermux_DispatchFrame(struct Sermux *m, unsigned int dlci, unsigned char *buf, unsigned int len) __asm__("FUN_0815ce48");
 

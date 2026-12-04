@@ -48,7 +48,7 @@ static void btio_chHandle(struct btio_dev *d, struct btio_chEv *e)
         btio_chRxPut(d->f0, e->data, &n);
         if (n < e->len) {
             d->f90 |= 2;
-            bt_chSendTest(d->ch, d->f90);
+            bt_chSendTest(&d->ch, d->f90);
         }
         btio_chNotify(d->f0, 4);
         break;
@@ -71,7 +71,7 @@ static void btio_chHandle(struct btio_dev *d, struct btio_chEv *e)
         e = 0;
         break;
     case 10:
-        bt_chFlowSet(d->ch, &d->f92, 0);
+        bt_chFlowSet(&d->ch, &d->f92, 0);
         break;
     }
 }

@@ -1,9 +1,18 @@
 #ifndef BTIO_H
 #define BTIO_H
 #include "btprof.h"
+#include "btch.h"
 #include "dlist.h"
 
 struct btio_lnk;
+
+struct btio_sdpRec {
+    struct dl dl;
+    unsigned char nattr;
+    const void *attrs;
+    int f10;
+    char pad14[0x24 - 0x14];
+};
 
 struct btio_lnkEv {
     unsigned char code;
@@ -27,7 +36,7 @@ struct btio_dev {
     unsigned char excl;
     unsigned char up;
     unsigned char f7;
-    unsigned char ch[0x8c - 8];
+    struct bt_ch ch;
     unsigned char f8c;
     unsigned char f8d;
     unsigned char f8e;
@@ -56,21 +65,41 @@ struct btio_dev {
         unsigned char chn;
         struct btio_srv {
             unsigned char used;
-            unsigned char f1[9];
+            const char *name;
+            unsigned short nameLen;
             unsigned short refs;
             void *rec;
         } *srv;
     } u;
-    char pad14c[0x1bc - 0x14c];
+    struct btio_sdp {
+        unsigned char f0[8];
+        int link;
+        unsigned char fc;
+        unsigned char fd[3];
+        const char *req;
+        unsigned short reqLen;
+        unsigned char f16[2];
+        void (*cb)(unsigned char *ev);
+        unsigned char f1c[0x2a - 0x1c];
+        unsigned short f2a;
+        unsigned short f2c;
+        unsigned char f2e;
+        unsigned char f2f[0x38 - 0x2f];
+        unsigned char *val;
+    } sdp;
+    char pad188[0x1bc - 0x188];
     int f1bc;
-    char *name;
+    unsigned char *name;
     void *owner;
     void (*cb)(int *ev, void *ctx);
     void *ctx;
     unsigned char addr[6];
     char pad1d6[0x1d8 - 0x1d6];
     void *user;
-    char pad1dc[0x1ec - 0x1dc];
+    int f1dc;
+    int f1e0;
+    int f1e4;
+    int f1e8;
     struct btio_ring *rx;
     struct btio_ring *tx;
 };

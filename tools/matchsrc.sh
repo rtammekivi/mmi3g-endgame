@@ -10,7 +10,7 @@ case $name in
     MMI3GApplication) path=usr/apps/$name ;;
 esac
 bin=$root/firmware/3gh-k0257/0257_6---5th_3_MU9308_ifs-root_41/mnt/ifs-root/$path
-gen=$root/out/$name/gen
+gen=$root/out/build/$name/gen
 files="$src $(sed -n 's|^#include "\(.*\)"|\1|p' "$src" | sed "s|^|$(dirname "$src")/|")"
 labels=$(cat $files | tr '\n' ' ' | grep -oE '[A-Za-z_][A-Za-z0-9_]*\([^;{]*\)[^;{(]*__asm__ *\( *"[A-Za-z0-9_]+"' | sed -E 's/^([A-Za-z_][A-Za-z0-9_]*)\(.*__asm__ *\( *"([A-Za-z0-9_]+)"$/\1=\2/' || true)
 fn=
