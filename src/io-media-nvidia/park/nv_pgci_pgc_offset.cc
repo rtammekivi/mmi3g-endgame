@@ -159,7 +159,9 @@ int CPgci_Ut::pgc_offset(sr_stream *p, unsigned i, unsigned mask, unsigned *off)
     unsigned cat = p->u32();
     unsigned o = p->u32();
     if (((cat >> 20) & 3) == 1) {
-        while (!(cat & mask & 0xffff)) {
+        for (;;) {
+            if (cat & mask & 0xffff)
+                break;
             cat = p->u32();
             o = p->u32();
             if (((cat >> 20) & 3) != 1)

@@ -1631,6 +1631,7 @@
 081f75e0 src/io-media-nvidia/nv_proxy_dispatch.cc
 081f8040 src/io-media-nvidia/nv_field_get.cc
 081f81a0 src/io-media-nvidia/nv_navmain_ctor.cc .gcc_except_table=0837e020
+081f90e0 src/io-media-nvidia/nv_navmain_dtor.cc .gcc_except_table=0837e084
 081fb360 src/io-media-nvidia/nv_dec_seek.cc .gcc_except_table=0837e158
 081fb580 src/io-media-nvidia/nv_dec_media_if.cc
 081fb7c0 src/io-media-nvidia/nv_dec_read_sector.cc
