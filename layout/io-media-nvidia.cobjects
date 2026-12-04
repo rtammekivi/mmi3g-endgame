@@ -1542,6 +1542,7 @@
 081de120 src/io-media-nvidia/nv_h264_bsp_set.cc
 081de180 src/io-media-nvidia/nv_h264_dpb_init_pic.cc .gcc_except_table=0837de28
 081de8e0 src/io-media-nvidia/nv_h264_dpb_get.cc
+081ded80 src/io-media-nvidia/nv_h264_dpb_fill_gap.cc .gcc_except_table=0837de2e
 081df360 src/io-media-nvidia/nv_h264_dpb_sliding.cc
 081df4e0 src/io-media-nvidia/nv_h264_dpb_mmco.cc
 081df9e0 src/io-media-nvidia/nv_h264_dpb_bump.cc

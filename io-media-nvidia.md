@@ -1321,12 +1321,14 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   out-of-line success branches), `nv_h264_mv_field.cc` (`FUN_081e5740`: the original re-tests `field` after the
   `field || intra` test from `c+0x22c` and `a+48` without jump threading; ours threads it, even with a volatile load,
   and keeps `dst` in r8). The top-right test 0x81e1e20 (`nv_h264_ctx_nbr_cr.cc`) needed the availability test written
-  out per branch with its own locals, so cross-jumping merges only the `sts macl` tail. SjLj 0x81ded80 and seven
-  untried functions are left in asm.
-- `nv_h264_dpb_init_pic.cc` (0x81de180, SjLj with a `std::vector<int>`): the frame-store fields stored after the
+  out per branch with its own locals, so cross-jumping merges only the `sts macl` tail. Seven untried functions
+  are left in asm.
+- `nv_h264_dpb_init_pic.cc` (0x81de180) and `nv_h264_dpb_fill_gap.cc` (0x81ded80, the frame_num gap fill) are SjLj
+  with a `std::vector<int>` and the same free frame-store search: the frame-store fields stored after the
   slice-header loads are `long`, the ones stored before are `int`; a different alias set is what let sched2 hoist
-  the `int` loads above the `long` stores. The statement order inside the init block then came from a permutation
-  sweep. The LSDA ends unaligned (`-nopad`).
+  the `int` loads above the `long` stores. The statement orders inside the field-init blocks came from a
+  permutation sweep. `gc_dpb_full`, `picnum` and `sliding` are `throw()` (no call-site store in front). Both LSDAs
+  end unaligned (`-nopad`).
 - Parked `park/nv_h264_mb_motion.cc` (`FUN_081e24e0`, per-partition motion: skip, direct or the two lists with
   `pred_mv` plus mvd, then the MBAFF fix-up and the store into the macroblock): block order and calls match, 32 bytes
   short. The original keeps `c` in r13 and `part` in r14, loads the `part_pred` address at each call and computes
