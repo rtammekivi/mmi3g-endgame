@@ -142,6 +142,11 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   A shared `nomem:` return (also for the `alloca` check), `||` for the two allocations or the two `continue` tests,
   and `== 0` tests don't rotate the registers. `do { } while (0)` wrappers (one to three deep) around any run of the
   top-level statements leave at least 46 of the 78 differing lines.
+- `FUN_080920a0` (ID3v1 tag parser, `src/io-media-nvidia/park/mpa_id3v1.c`, 2.95 `-O2`): control flow and calls
+  match, register allocation does not (568 of 672 halfwords on a first draft). The original keeps the meta struct in
+  r12 with a 28-byte frame: `&m->name` at slot 24 and the `0x54585430` type constant spilled twice (slots 12 and 20)
+  with `&m->len` at 16; each trimmed field is a call-saved copy (r9) of a scratch trim pointer (r3). Ours has m in
+  r13 and a 24-byte frame. A trim macro with its own pointer did not change the allocation; not tried further.
 - `MmSetInputPosition` (`src/io-media-nvidia/park/mm_set_input_position.c`): identical but for the `a` argument
   (r11 in the original) and the found `MediaSetInputPosition` interface (r13) swapping registers. Declaration order,
   assignments instead of initialisers, `flt = (void *)(sp = 0)` and flipping the final `sp == 0` test don't change it.
@@ -470,6 +475,11 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   the second `operator=` address reloaded into r2, ours r12/r13) and the `!out` return, which the original sends to
   its own epilogue copy. `void`/reference returns per call, `*out = toc`, `operator=` and `__builtin_expect` on the
   total don't move it.
+- Parked `park/nv_cdda_configure.cc` (`FUN_0810ab40`, id 3: demux configure/info, track check, audio conf, queue
+  start, `PlayTrack`), 285/1024 after the head matches: the `GetConf(&conf)` call loads the vtable before the `0x8c`
+  spill store in the original, and the reset tail reloads `this` twice (into r4 for `&pos`, into r0 for the float
+  stores) with 0.0f first in the pool. Store-order permutations, an inline reset helper, a C-style vtable and the
+  usual cse/ifcvt flags don't get there.
 - libstdc++ template instances (`ccdda_refcount.cc`, `nv_dev_factory.cc`) match with the real 3.3 headers (`-nostdinc`
   plus relative `-I`) as labelled members of a struct derived from the std type with the library body copied in; an
   empty `__asm__ __volatile__("")` after a call blocks an unwanted tail call (also the CBuffers D1 dtors).

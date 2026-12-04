@@ -86,6 +86,7 @@
 0806acec src/io-media-nvidia/discplayer_create.cc
 0806c058 src/io-media-nvidia/discplayer_play_impl.cc .gcc_except_table=0837a822
 0806d81c src/io-media-nvidia/discplayer_play_stop.cc
+0806d8f8 src/io-media-nvidia/discplayer_shutdown.cc .gcc_except_table=0837a82e
 0806e60c src/io-media-nvidia/discplayer_stopit.cc
 0806efac src/io-media-nvidia/discplayer_control.cc
 0806f954 src/io-media-nvidia/discplayer_command.cc
@@ -1472,6 +1473,7 @@
 081d4f80 src/io-media-nvidia/nv_h264_fmo.cc
 081d59c0 src/io-media-nvidia/nv_h264_cavlc_tables.cc
 081d6020 src/io-media-nvidia/nv_h264_cavlc_run_before.cc
+081d6100 src/io-media-nvidia/nv_h264_cavlc_coeff_token.cc
 081d63e0 src/io-media-nvidia/nv_h264_cavlc_read.cc
 081d6b00 src/io-media-nvidia/nv_h264_cabac_resid.cc
 081d7140 src/io-media-nvidia/nv_h264_mb_blkidx.cc
