@@ -1441,13 +1441,16 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   inline helper and a `ret` variable don't help),
   `nv_h264_bsp_sps.cc` (`FUN_081dc4a0`: 20 vs 16 byte frame, `negc` vs `tst/movt`).
   Decode and PPS are left in asm.
-- Parked `park/nv_h264_bsp_slice.cc` (`FUN_081dcc80`, the slice header and new-picture setup): 33 of 1264
+- Parked `park/nv_h264_bsp_slice.cc` (`FUN_081dcc80`, the slice header and new-picture setup): 10 of 1264
   halfwords, flow, calls, pool and frame match. What placed it: `RefPicMarking(c->sh)` taking the header (its r5
   load is shared with the `nal_ref_idc` test), the slice-group size as `prod = (w + 1) * (h + 1); rate = rate_m1 + 1;
-  len = (rate - 1 + prod) / rate;`, the reference flags as one `?:` store, `x0` (`this+16`) a `long`, and the
-  crop entries indexed `c->crops[cur].f` (a pointer local adds 20 to the base). Left: regrename picks in the
-  new-picture block (the `x0 = 1` constant, `this` and the 0x13c anchor take r8/r10/r13 against the original's
-  r3/r8/r10, so the `mbaff = 0` load moves up) and the crop flag store issued before the left/right stores.
+  len = (rate - 1 + prod) / rate;`, the reference flags as one `?:` store, `x0` (`this+16`) a `long`, the crop flag
+  field a `long` (its store waits behind the left/right stores), the crop entries indexed `c->crops[cur].f` (a
+  pointer local adds 20 to the base), and `int mbaff;` declared before `x0 = 1` with `mbaff = 0` after `c->w`.
+  Left: regrename in the frame-height product: the original has `fmo` in r14, `h + 1` in r11 and `2 - fmo` in r2
+  (`mul.l r11,r2`); `(2 - fmo) * (h + 1)` gets the multiply order but renames `2 - fmo` to r1, `(h + 1) * (2 - fmo)`
+  swaps the operands. Temporaries, hard-register and asm pins, statement permutations of that block and of the
+  sequence-header fill, and the `-f` flag sweep don't fix it.
 - `nv_h264_bsp_feed.cc` (the NAL feed loop): the `t.flags`/`t.e` stores land after the copied loop test only with
   those fields `long`, and the put after the emulation-prevention test stores the raw `buf[i]` byte only when written
   out through a `gb_bits *p = &bits` local; `bits.put(buf[i])` keeps the zero-extended copy.
@@ -1459,8 +1462,8 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
 
 - Neighbour-available checks match only when every `return 1` path shares one exit: an early `return 1`, then
   `goto yes; ... return 0; yes: return 1;` or `if (x != 1) { yes: return 1; }`.
-- Parked in `park/`: `nv_h264_dpb_store.cc` (`FUN_081de5e0`: d+0x15fc base kept in r12), `nv_h264_dpb_out.cc`
-  (`FUN_081e0280`: zero registers), `nv_h264_ctx_set_pic.cc` (`FUN_081e0780`), `nv_h264_ctx_nbr_lt.cc`
+- Parked in `park/`: `nv_h264_dpb_store.cc` (`FUN_081de5e0`: d+0x15fc base kept in r12),
+  `nv_h264_ctx_set_pic.cc` (`FUN_081e0780`), `nv_h264_ctx_nbr_lt.cc`
   (0x81e14a0/0x81e1ae0/0x81e1620: merged flag tests), `nv_h264_ctx_mb_left.cc` (0x81e1f00/0x81e1f80),
   `nv_h264_ctx_nbr_ctl.cc` (0x81e1c40, top-left: blocks and the shared `goto yes` exit match, 64 bytes short; the
   original saves r8 for `x234` and the `0x100` mask and reloads `c->b.mb` where both `topl + 1` fallbacks join, ours
@@ -1510,9 +1513,7 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   mask is global and gets r3 after local-alloc gives the field loads r1/r2, where the original has it in r1;
   `busy` operand orders and types, loop shapes and `-fno-regmove` don't move it), `nv_h264_decode_c_dbk.cc` (`FUN_081e8360`),
   `nv_h264_decode_c_refcopy.cc` (`FUN_081e7ea0`: the original copies the argument to r2 at entry; ours keeps it in r4,
-  cond/store order variants do not help), `nv_h264_decode_c_refidx.cc` (`FUN_081e3660`: the original keeps `k->pic`
-  in r3 and the index in r6/r0, ours swaps them; per-loop locals, inline helpers, early returns and operand order do
-  not help). The 21 large decode functions are left in asm.
+  cond/store order variants do not help). The 21 large decode functions are left in asm.
 - Parked `park/nv_h264_nbr_a.cc` (`FUN_081e4540`, MBAFF left-neighbour lookup; `FUN_081e4760` is its top twin): 512
   of 544 bytes, the flow matches. Global gives `&c->s` r8 and `c` r9 where the original has `c` in r8 and `&c->s` in
   r4, and the cold `a != 0` path's sub-block load is not crossjumped into the hot one (the original ends it with
