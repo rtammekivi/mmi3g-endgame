@@ -1416,8 +1416,8 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
 
 - Neighbour-available checks match only when every `return 1` path shares one exit: an early `return 1`, then
   `goto yes; ... return 0; yes: return 1;` or `if (x != 1) { yes: return 1; }`.
-- Parked in `park/`: `nv_h264_dpb_store.cc` (`FUN_081de5e0`: d+0x15fc base kept in r12), `nv_h264_dpb_out.cc`
-  (`FUN_081e0280`: zero registers), `nv_h264_ctx_set_pic.cc` (`FUN_081e0780`), `nv_h264_ctx_nbr_lt.cc`
+- Parked in `park/`: `nv_h264_dpb_store.cc` (`FUN_081de5e0`: d+0x15fc base kept in r12),
+  `nv_h264_ctx_set_pic.cc` (`FUN_081e0780`), `nv_h264_ctx_nbr_lt.cc`
   (0x81e14a0/0x81e1ae0/0x81e1620: merged flag tests), `nv_h264_ctx_mb_left.cc` (0x81e1f00/0x81e1f80),
   `nv_h264_ctx_nbr_ctl.cc` (0x81e1c40, top-left: blocks and the shared `goto yes` exit match, 64 bytes short; the
   original saves r8 for `x234` and the `0x100` mask and reloads `c->b.mb` where both `topl + 1` fallbacks join, ours
@@ -1467,9 +1467,7 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   mask is global and gets r3 after local-alloc gives the field loads r1/r2, where the original has it in r1;
   `busy` operand orders and types, loop shapes and `-fno-regmove` don't move it), `nv_h264_decode_c_dbk.cc` (`FUN_081e8360`),
   `nv_h264_decode_c_refcopy.cc` (`FUN_081e7ea0`: the original copies the argument to r2 at entry; ours keeps it in r4,
-  cond/store order variants do not help), `nv_h264_decode_c_refidx.cc` (`FUN_081e3660`: the original keeps `k->pic`
-  in r3 and the index in r6/r0, ours swaps them; per-loop locals, inline helpers, early returns and operand order do
-  not help). The 21 large decode functions are left in asm.
+  cond/store order variants do not help). The 21 large decode functions are left in asm.
 - Parked `park/nv_h264_nbr_a.cc` (`FUN_081e4540`, MBAFF left-neighbour lookup; `FUN_081e4760` is its top twin): 512
   of 544 bytes, the flow matches. Global gives `&c->s` r8 and `c` r9 where the original has `c` in r8 and `&c->s` in
   r4, and the cold `a != 0` path's sub-block load is not crossjumped into the hot one (the original ends it with

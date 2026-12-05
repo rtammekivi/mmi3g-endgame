@@ -1586,6 +1586,7 @@
 081df4e0 src/io-media-nvidia/nv_h264_dpb_mmco.cc
 081df9e0 src/io-media-nvidia/nv_h264_dpb_bump.cc
 081dfdc0 src/io-media-nvidia/nv_h264_dpb_poc.cc
+081e0280 src/io-media-nvidia/nv_h264_dpb_output.cc
 081e0340 src/io-media-nvidia/nv_h264_dpb_teardown.cc
 081e0560 src/io-media-nvidia/nv_h264_ctx_pic.cc
 081e08e0 src/io-media-nvidia/nv_h264_ctx_mb.cc
@@ -1601,6 +1602,7 @@
 081e29e0 src/io-media-nvidia/nv_h264_colocated.cc
 081e2fe0 src/io-media-nvidia/nv_h264_direct_spatial.cc
 081e32c0 src/io-media-nvidia/nv_h264_min_positive.cc
+081e3660 src/io-media-nvidia/nv_h264_decode_c_refidx.cc
 081e3aa0 src/io-media-nvidia/nv_h264_mvpred.cc
 081e4f60 src/io-media-nvidia/nv_h264_mv_nbrs.cc
 081e5380 src/io-media-nvidia/nv_h264_mv_nbr.cc

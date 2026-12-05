@@ -15,7 +15,7 @@ struct gc_fs {
 };
 
 struct gc_frame_ev {
-    int idx;
+    long idx;
     union {
         long long pts;
         struct {
@@ -28,7 +28,7 @@ struct gc_frame_ev {
     long x28;
     unsigned long long prev;
     unsigned long long ts;
-    gc_frame_ev(int i) : idx(i), pts(0), x12(0), x20(0), x28(0) {}
+    gc_frame_ev(int i) { __builtin_memset(this, 0, 32); idx = i; }
 };
 
 struct gc_sink {
@@ -69,11 +69,7 @@ struct gc_dpb {
     unsigned long long ts;
 };
 
-int gc_dpb_empty(gc_dpb *d) __asm__("FUN_081dfa20");
-void gc_dpb_bump(gc_dpb *d) __asm__("FUN_081dfa60");
-
 void gc_dpb_output(gc_dpb *d, int idx, int structure, int poc) __asm__("FUN_081e0280");
-void gc_dpb_flush(gc_dpb *d) __asm__("FUN_081e0340");
 
 void gc_dpb_output(gc_dpb *d, int idx, int structure, int poc)
 {
@@ -91,22 +87,4 @@ void gc_dpb_output(gc_dpb *d, int idx, int structure, int poc)
     if (ev.ts)
         ev.ts--;
     d->sink->Output(&ev);
-}
-
-void gc_dpb_flush(gc_dpb *d)
-{
-    int i;
-
-    for (i = 0; i < d->count; i++) {
-        d->fs[i].out_t = 0;
-        d->fs[i].out_b = 0;
-    }
-    for (i = 0; i < d->count; i++) {
-        gc_fs *fs = &d->fs[i];
-        int f = fs->flags;
-        if ((!(f & 1) || (!fs->ref_t && !fs->out_t)) && (!(f & 2) || (!fs->ref_b && !fs->out_b)))
-            fs->flags = 0;
-    }
-    while (!gc_dpb_empty(d))
-        gc_dpb_bump(d);
 }
