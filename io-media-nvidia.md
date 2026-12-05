@@ -2281,6 +2281,23 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   destructor sequences (the original loads `q.str` before the vtable constants, and the success path references
   `cr_base_vt` before the gthread test). The response declared before the request, a two-store ctor, an `if
   (size)` guard and `r = v.result` are worse.
+- Parked `park/nv_conn_req_info.cc` (0x8239080, the file-info request: `CNvDirectory::GetFileInfo` 0x822af00 as
+  the local fallback, `PrependServerAddressToPath` on the name, then the name, date and four words copied out):
+  every call matches up to the response's EH cleanups, 64 bytes over. The out-of-line `__gthread_mutex_lock`/
+  `unlock` calls reach 0x8244960/0x82449a0 through non-static inline wrappers with those asm names, defined after
+  `<bits/gthr.h>` and before `nv_conn_req.h` (`CR_GTHR` skips its own prologue) and dropped with `-linkonce=`.
+  Which calls go out of line is g++ 3.3's inline throttle (`tree-inline.c`: callees over `min-inline-insns`, 130,
+  are refused once the statements inlined under the current top-level call pass 600; the gthread wrappers count
+  about 14). A polymorphic response with an `NvFileInfo` member and `CNvUnicode() {}` written out puts the date
+  string's lock, unlock and allocator destructor out of line as in the original; its serializer is a `cr_sub`
+  subclass with an out-of-line destructor bound to 0x817e680 (`cr_sub` itself is always inlined). Left: in the
+  name's cleanup (call site 31) the original inlines the lock but not the unlock, which needs 4-14 more statements
+  under the response constructor: `(void)0;` padding there gives 115 of 3392 halfwords at the original size,
+  leaving the subclass's `C2` constructor as a second pool literal and the copy-out loads interleaved with the
+  stores. Explicit or out-of-class constructors and destructors, mem-initializers and a real
+  `CNvBinarySerializer` don't move the budget; an intermediate response base overshoots (the lock goes out of
+  line too) and separate response members undershoot. 0x823b4c0 and 0x823e500 show the same out-of-line calls in
+  their response constructors and cleanups.
 
 ## Object descriptors and MP4 handlers (0x8222000 on)
 
