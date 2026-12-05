@@ -194,6 +194,10 @@ Before rewriting control flow or shuffling locals, verify every callee and param
 - **Preheader order of a loop's pointer and counter**: `add #-8,rS` before `mov rN,rC` (or the pointer advanced in
   place) where ours interleaves them differently is the loop reading through the parameter (`ev->data[...]`) rather
   than a local copy (`data = ev->data`): loop.c's hoisted invariant changes the preheader insns (audiopp_cvc_callback).
+- **Indexed loads from hoisted bases**: a copy loop loading `@(r0,r5)`, `@(r0,r6)`, `@(r0,r7)` with `r6 = p + 1`,
+  `r7 = p + 2` set before it and `r0 += 3` is separate base pointers indexed by one counter: `p0 = p, p1 = p + 1, p2
+  = p + 2; ... d[k + 1] = p1[k]; k += 3;`. `p[k + 1]` becomes a strength-reduced pointer with post-increments
+  (nv_spu_render_pal.cc).
 - **Value computed before the store address**: a byte store whose value (`shld`/`neg`) is computed before the
   `offsets[i]` address where ours computes the address first is a temporary: `b = v >> s; p[o[i]] = b;`. `<< 3`
   instead of `* 8` keeps `(n - i - 1)` as `sub; add #-1; shld` (fold distributes `* 8` into `-8`).
@@ -214,6 +218,9 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   `&id` 7 over 64) take each other's callee-saved register and the ranks differ in the third digit, an empty
   `__asm__ volatile ("");` inside only the winner's range (after its first set, before the other's) adds one insn
   to its live length and flips the order without emitting code (MotHfp15_UrcClcc, Hfp10Clcc_UrcClcc).
+  Two parameters tied on refs and length (`heap`, `h`) flip when the later one's last use moves into a temporary
+  computed ahead of the other's last store: `sz = s->pitch * h; s->mem.id = heap; alloc(..., sz, ...)`
+  (nvma_obj6_create.cc).
 - **Field-offset constants shared across repeated blocks**: in a run of per-object init blocks (`d = &devN;
   d->name = ...; d->flags = ...;`) cse loads each large offset (0x1bc, 0x13c) once, and its live length runs from
   its first use in the first block to its last use in the last block, so the statement order of those two blocks

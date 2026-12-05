@@ -61,17 +61,15 @@ void ge_render_area(void *r, int a, int *rect) __asm__("FUN_0825a2e0");
 int ge_render_palette(ge_render *r, unsigned char *p) __asm__("FUN_081eff60");
 int ge_render_palette(ge_render *r, unsigned char *p)
 {
-    unsigned char (*d)[3] = (unsigned char (*)[3])r->pal;
-    unsigned char (*q)[3] = (unsigned char (*)[3])p;
+    unsigned char *p0 = p, *p1 = p + 1, *p2 = p + 2;
+    int k = 0;
     for (int i = 0; i < 16; i++) {
-__asm__ volatile ("" : : "r" (d));
-        d[i][0] = q[i][0];
-__asm__ volatile ("" : : "r" (d));
-        d[i][1] = q[i][1];
-        d[i][2] = q[i][2];
+        r->pal[k] = p0[k];
+        r->pal[k + 1] = p1[k];
+        r->pal[k + 2] = p2[k];
+        k += 3;
     }
     ge_rsub *s = &r->sub;
-__asm__ volatile ("" : : "r" (r));
     s->pal_dirty = 1;
     return 0;
 }

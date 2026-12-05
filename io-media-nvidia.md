@@ -1048,12 +1048,7 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   `d_082c53f8 + 64`; declaring it so gives the original's `mov.l @(0,rN)` loads. Left in asm: `FUN_0814e040`,
   `FUN_0814e580`, `FUN_0814fde0` (large), `FUN_0814f060` (same duplicated block as `FUN_0814ef40`), `FUN_0814f680`
   (same `clrt; movt` as `FUN_0814fa60`), `FUN_0814f320` (not tried).
-- Parked in `park/`: `FUN_0814dc40` (`nvma_vmix_render.cc`: register allocation),
-  `FUN_0814dfa0` (`nvma_chan_request.cc`, 4 halfwords: the two zeros as `int` fields from hard-register locals
-  (`z2` in r4, `z1` in r1) stored high word first and low word last; left are the regrename picks for the low
-  zero (r3, original r2) and the error block's 3 (r5, original r3). Other pin registers, all 720 store orders and
-  a `long long` pin are worse; the `long long` field with 480 store orders, `unsigned long long`, a `q`
-  temporary, a `{0, 0}` struct, `memset` and `double` stayed at 9), `FUN_0814ef40` (`nvma_heap_alloc.cc`: heap-caps block
+- Parked in `park/`: `FUN_0814dc40` (`nvma_vmix_render.cc`: register allocation), `FUN_0814ef40` (`nvma_heap_alloc.cc`: heap-caps block
   duplicated for `id == 1`), `FUN_0814f5c0` (`nvma_surf_free.cc`:
   callee-saved permutation, the original has &m r8, h r9, d r10, o r11, fn r12 where global-alloc ranks &m
   (6 refs/132 insns) last; a shared h, pointer locals, asm uses and an r8 pin don't help), `FUN_0814fa60` (`nvma_rm_heap_create.cc`: a constant-false compare emitted as
@@ -1071,10 +1066,7 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   (copy_rect, large). Parked: `FUN_08154c80` (`park/nv_gr_copy_field.cc`: `src`/`w`/`x` kept in stack slots, frame 12
   vs 8); VIP capture object (type 9, struct size 144): `FUN_081565e0` (`park/nvma_vip_alloc.cc`: `(w*2+127) & -128` via `mov #-128` and
   `mulu.w` on h), `FUN_081567c0` (`park/nvma_vip_next.cc`: indexed load vs `add; mov.l`), `FUN_08156860`
-  (`park/nvma_vip_capture.cc`: registers, 0x8000 loaded twice), `FUN_08156c60` (`park/nvma_obj6_create.cc`: r13/r14
-  swap around the `FUN_08151fc0` call: `heap` and `h` tie in greg (3 refs over 35 insns each) and `heap` wins on
-  pseudo number; 1200 orders of the seven field stores, local copies, `const` parameters, operand orders and
-  `"+r"` asm on either don't flip it).
+  (`park/nvma_vip_capture.cc`: registers, 0x8000 loaded twice).
 
 ## nvDsp resource-manager client (0x8156da0 on)
 
@@ -2525,10 +2517,7 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
 - `nv_h264_dblk_filter_mb.cc` (0x81ecee0, the six edge passes of one macroblock): the flag pointer `f` declared
   first gives the slot at sp12 and the frame; the flags read as a byte `b & 1` / `b & 2`; `stride * (i * 4 - 4)`
   operand order. With `-fno-rerun-loop-opt` the loop iteration counts are not predicted and `j` outranks `d`.
-- Parked in `park/`: `nv_spu_render_pal.cc` (0x81eff60: original keeps `3*i` indexing, ours strength-reduces;
-  an `int k += 3` gets the `dt` counter and the per-iteration dest but keeps post-increment sources; narrow types,
-  struct copies (memcpy) and `-fno-strength-reduce` (loses `dt`) don't help),
-  `nv_spu_pes_header.cc` (0x81f00e0, 138 of 192 halfwords, the flag test as `switch (flags & 0xc0)` on a `char`: size, flow and the 18-entry `braf` table match with
+- Parked in `park/`: `nv_spu_pes_header.cc` (0x81f00e0, 138 of 192 halfwords, the flag test as `switch (flags & 0xc0)` on a `char`: size, flow and the 18-entry `braf` table match with
   the switch written as `case 0, 1, 2, 3, 17` (all but 1 empty), the pos increments as `data[pos++]`, `== 0` bit
   tests and `f = flags & 0xc0` in its own local. Left: the original keeps `data` in r7 and `&pos` in r3, ANDs the
   flag byte with `0xc0` from a register (pool order `0xb2, 0xc0, 0x80`) and adds the `+= 3` to the third pos value;
