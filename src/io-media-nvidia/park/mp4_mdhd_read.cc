@@ -49,8 +49,6 @@ int mp4_serialize_full_fields(Mp4Atom *self, char *buffer) __asm__("FUN_081373a0
 int mp4_calc_full_size(Mp4Atom *self) __asm__("FUN_08137520");
 
 void gr_mdhd_destroy(Mp4Atom *s) __asm__("FUN_082211c0");
-int gr_mdhd_serialize(Mp4Atom *s, char *buffer) __asm__("FUN_08221200");
-int gr_mdhd_calc_size(Mp4Atom *s) __asm__("FUN_08221560");
 int gr_mdhd_read(Mp4Atom *s, Mp4Atom *proto, Mp4Stream *is) __asm__("FUN_082215a0");
 
 #define PUT_CHECK(n) \
@@ -84,43 +82,6 @@ int gr_mdhd_read(Mp4Atom *s, Mp4Atom *proto, Mp4Stream *is) __asm__("FUN_082215a
     *buffer++ = (self->m >> 8) & 0xff; \
     *buffer++ = self->m & 0xff; \
     self->bytes_written += 8;
-int gr_mdhd_serialize(Mp4Atom *s, char *buffer)
-{
-    int err;
-    Mp4MdhdAtom *self = (Mp4MdhdAtom *)s;
-    err = mp4_serialize_full_fields(s, buffer);
-    if (err)
-        goto bail;
-    buffer += self->bytes_written;
-    if (self->version == 1) {
-        PUT64(creation_time)
-        PUT64(modification_time)
-        PUT32(time_scale)
-        PUT64(duration)
-    } else {
-        PUT32(creation_time)
-        PUT32(modification_time)
-        PUT32(time_scale)
-        PUT32(duration)
-    }
-    PUT16(packed_language)
-    PUT16(qt_quality)
-bail:
-    return err;
-}
-
-int gr_mdhd_calc_size(Mp4Atom *s)
-{
-    int err;
-    Mp4MdhdAtom *self = (Mp4MdhdAtom *)s;
-    err = mp4_calc_full_size(s);
-    if (err)
-        goto bail;
-    self->size += 4;
-    self->size += self->version == 1 ? 28 : 16;
-bail:
-    return err;
-}
 
 #define GET16(m) \
     { \

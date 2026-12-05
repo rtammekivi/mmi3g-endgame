@@ -135,18 +135,13 @@ struct CNvMpegPsParser {
     int Reset() __asm__("FUN_08122680");
     int Process(void *a) __asm__("FUN_081229c0");
     int Seek(void *a, long long pos, long long *out) __asm__("FUN_08124240");
-    int GetPos(long long *out) __asm__("FUN_08124460");
     int GetBuffer(int i, unsigned n, int *ok) __asm__("FUN_081244a0");
     int GetCount(long long *out);
     int Put(int type, int idx, const void *src, unsigned n, int has_pts, long long pts, long long dts, int x,
             void *b) __asm__("FUN_08124600");
-    int RemoveVideo(unsigned i) __asm__("FUN_081247e0");
-    int AddVideo(unsigned i, int type, const NvPsVInfo *p) __asm__("FUN_081248e0");
-    int RemoveAudio(unsigned i) __asm__("FUN_081249e0");
     int AddAudio(int i, int x, int y, const NvPsAInfo *p) __asm__("FUN_08124ac0");
     int X5();
     int X7();
-    int SetInfo(long long a, unsigned rate, int c, int d) __asm__("FUN_08124c00");
     int Eos();
     int SetX(int v);
     int SetTime(long long t) __asm__("FUN_08124d60");
@@ -194,15 +189,6 @@ int CNvMpegPsParser:: Seek(void *a, long long p, long long *out)
     flags.Set(1, 1);
     *out = time;
     return 0;
-}
-
-int CNvMpegPsParser::GetPos(long long *out)
-{
-    if (xa0c && last >= 0) {
-        *out = last;
-        return 0;
-    }
-    return 0x8000000a;
 }
 
 int CNvMpegPsParser::GetBuffer(int i, unsigned n, int *ok)
@@ -298,77 +284,6 @@ int CNvMpegPsParser::Put(int type, int idx, const void *src, unsigned n, int has
     return r;
 }
 
-int CNvMpegPsParser::RemoveVideo(unsigned i)
-{
-    int r = 0;
-    vdone = 1;
-    if (state == 6 && adone) {
-        state = 3;
-        r = 3;
-    }
-    if (i == 0xffff) {
-        for (unsigned j = 0; j < 8; j++) {
-            int t = vt->remove_video(this, j);
-            if (t)
-                r = t;
-        }
-        flags.Set(1, 0);
-        return r;
-    }
-    vs[i].valid = 0;
-    vs[i].type = 9;
-    __builtin_memset(&vs[i].info, 0, sizeof(NvPsVInfo));
-    int t = sink->vt->video(sink, &vs[i]);
-    if (t)
-        r = t;
-    return r;
-}
-
-int CNvMpegPsParser::AddVideo(unsigned i, int type, const NvPsVInfo *p)
-{
-    if (i > 7)
-        return 0x8000000a;
-    int r = 0;
-    vdone = 1;
-    if (state == 6 && adone) {
-        state = 3;
-        r = 3;
-    }
-    if (state != 5)
-        flags.Set(1, 0);
-    has_video = 1;
-    vs[i].valid = 1;
-    vs[i].type = type;
-    __builtin_memcpy(&vs[i].info, p, sizeof(NvPsVInfo));
-    int t = sink->vt->video(sink, &vs[i]);
-    if (t)
-        r = t;
-    return r;
-}
-
-int CNvMpegPsParser::RemoveAudio(unsigned i)
-{
-    int r = 0;
-    adone = 1;
-    if (state == 6 && vdone) {
-        state = 3;
-        r = 3;
-    }
-    if (i == 0xffff) {
-        int t = vt->remove_audio(this, 0);
-        if (t)
-            r = t;
-        flags.Set(0, 0);
-        return r;
-    }
-    as[i].valid = 0;
-    as[i].type = 0;
-    int t = sink->vt->audio(sink, &as[i]);
-    if (t)
-        r = t;
-    return r;
-}
-
 int CNvMpegPsParser::AddAudio(int i, int x, int y, const NvPsAInfo *p)
 {
     if (i != 0)
@@ -402,28 +317,6 @@ int CNvMpegPsParser::X5()
 int CNvMpegPsParser::X7()
 {
     return 0;
-}
-
-int CNvMpegPsParser::SetInfo(long long a, unsigned rate, int c, int d)
-{
-    xa18 = d;
-    x9b4 = a;
-    info.x0 = c;
-    info.rate = rate;
-    this->rate = rate;
-    if (xa0c) {
-        state = 2;
-        flags.Set(0, 1);
-        flags.Set(1, 1);
-    } else
-        state = 5;
-    int r = sink->vt->info(sink, &info);
-    if (state == 5) {
-        int t = sink->vt->start(sink);
-        if (t)
-            r = t;
-    }
-    return r;
 }
 
 int CNvMpegPsParser::Eos()
@@ -489,14 +382,8 @@ ok:
     return 0;
 }
 
+
 NvPsFlags::NvPsFlags()
 {
     x36 = 0;
 }
-
-NvPsFlags::~NvPsFlags()
-{
-}
-
-__asm__(".global FUN_08125020\n.set FUN_08125020, _ZN9NvPsFlagsC1Ev\n"
-        ".global FUN_08125060\n.set FUN_08125060, _ZN9NvPsFlagsD1Ev");

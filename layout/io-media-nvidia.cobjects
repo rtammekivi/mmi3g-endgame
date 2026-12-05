@@ -1133,6 +1133,7 @@
 0814b0c0 src/io-media-nvidia/nvma_fifo_fence.cc
 0814b420 src/io-media-nvidia/nvma_dev_init.cc
 0814b960 src/io-media-nvidia/nvma_fifo_gr.cc
+0814c160 src/io-media-nvidia/nvma_rgb_surf_destroy.cc
 0814c900 src/io-media-nvidia/nvma_rgb_surf_info.cc
 0814cfc0 src/io-media-nvidia/nvma_layer_sync.cc
 0814d0a0 src/io-media-nvidia/nvma_layer_surf_poll.cc
@@ -1237,6 +1238,7 @@
 0816b2c0 src/io-media-nvidia/nv_spy_diag_info.cc .gcc_except_table=0837c608
 0816bfa0 src/io-media-nvidia/nv_spy_version.cc
 0816c080 src/io-media-nvidia/nv_spy_handlers.cc
+0816c4e0 src/io-media-nvidia/nv_spy_recv.cc
 0816c580 src/io-media-nvidia/nv_spy_server_ctor.cc .gcc_except_table=0837c626
 0816c900 src/io-media-nvidia/nv_spy_server.cc
 0816ce80 src/io-media-nvidia/nv_spy_queue_get.cc
@@ -1837,6 +1839,7 @@
 08212920 src/io-media-nvidia/nv_ats_range.cc
 08212a80 src/io-media-nvidia/nv_ats_time.cc
 08212f60 src/io-media-nvidia/nv_ats_locate2.cc
+08214860 src/io-media-nvidia/nv_ats_set_audio.cc
 08214a80 src/io-media-nvidia/nv_ats_stop.cc
 08214ee0 src/io-media-nvidia/nv_ats_resume.cc
 082152e0 src/io-media-nvidia/nv_ats_events.cc
