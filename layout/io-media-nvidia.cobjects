@@ -1434,6 +1434,7 @@
 08196fa0 src/io-media-nvidia/nv_dvd_file_start.cc
 08196fe0 src/io-media-nvidia/nv_dvd_file_read.cc
 081971a0 src/io-media-nvidia/nv_dvd_file_read_sector.cc
+08197380 src/io-media-nvidia/nv_dvd_file_locate.cc .gcc_except_table=0837d0d5
 08197c60 src/io-media-nvidia/nv_dvd_file_stop.cc
 08197da0 src/io-media-nvidia/nv_str_map_erase.cc .gcc_except_table=0837d0fd
 08197f40 src/io-media-nvidia/nv_str_map.cc .gcc_except_table=0837d104
@@ -1848,6 +1849,7 @@
 0820e540 src/io-media-nvidia/nv_nav_angle.cc
 0820e940 src/io-media-nvidia/nv_nav_mode.cc
 0820e960 src/io-media-nvidia/nv_nav_play.cc
+0820f5c0 src/io-media-nvidia/nv_nav_next.cc
 0820f900 src/io-media-nvidia/nv_nav_link.cc
 0820ff60 src/io-media-nvidia/nv_nav_menu.cc
 08210e00 src/io-media-nvidia/nv_nav_resume.cc
@@ -2085,6 +2087,7 @@
 08258660 src/io-media-nvidia/nv_h264_reflist_init.cc
 08258700 src/io-media-nvidia/nv_h264_reflist_build.cc
 08258a20 src/io-media-nvidia/nv_h264_reflist_fields.cc
+08258a60 src/io-media-nvidia/nv_h264_reflist_pick.cc
 08258b60 src/io-media-nvidia/nv_h264_reflist_blist.cc
 08259000 src/io-media-nvidia/nv_h264_reflist_reorder.cc
 082591c0 src/io-media-nvidia/nv_h264_reflist_modify.cc

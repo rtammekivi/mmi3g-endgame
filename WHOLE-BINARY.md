@@ -4703,6 +4703,10 @@ and its choices say what the source was.
   came after the older register was overwritten in insn order: the argument loaded into r4 earlier because it was
   computed into a local first (`dev = self->nvma.dev;` before the call, `nedl_output_create.c`), or a field store
   moved after a store whose constant took r0 (`nvma_vip_create.cc`).
+  The reverse, a copy the original reads from the parameter register (`mov r7,r11`) where ours reads it from the
+  parameter's own copy (`mov r2,r11`), was made before the zero that reuses the parameter register: the initialized
+  copies come ahead of the zeroed counters (`int par = bottom; int c = k; int j = 0;`). Sweep all orders of the
+  initialized declarations; only one of 24 matched (`nv_h264_reflist_pick.cc`).
 - A parameter whose address is taken is stored to its slot at entry; the original storing it after the next
   parameter's copy passed a local copy instead (`int key = tid; find(key)`, `nv_thread_set_prio.cc`).
 - regrename sees the insns before sched2 reorders them: a later call argument assigned before a copy in the source
@@ -4728,6 +4732,10 @@ and its choices say what the source was.
   replay with that register removed from the chain's candidates, and if every later pick then matches, look for
   a source order that changes local-alloc there. Storing `cbp % 16` before `cbp / 16` was it for
   `nv_h264p_mb_cavlc.cc`.
+  When picks differ in two blocks that no single ban explains, replay with the blocks walked in every order: in
+  `nv_nav_next.cc` only orders with the `n <= count` arm before the `m[12]` test reproduced both, so the `if` was
+  inverted (`if (!aae0()) { ...; goto check; }` first). `tools/rnreplay.py` replays a `-dn` dump
+  with `ban:`/`force:`/`order:` overrides.
 - Two chains that both end at one insn (the operands of a `mul.l`) are renamed in operand order: the second
   operand's chain first. Local-alloc gives the operand computed later r1 and the earlier one r2. When neither
   `a * b` nor `b * a` gets both the operand order and the registers, compute one operand into a local first and
