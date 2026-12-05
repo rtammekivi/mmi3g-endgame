@@ -801,6 +801,7 @@
 08103fc0 src/io-media-nvidia/demux_ac3_ctor.cc .gcc_except_table=0837c128
 081042c0 src/io-media-nvidia/nv_ac3_src.cc
 081044e0 src/io-media-nvidia/nv_ac3_src_seek.cc
+081046e0 src/io-media-nvidia/nv_ac3_src_read.cc
 08104cc0 src/io-media-nvidia/nv_ac3_src_sync.cc
 08105300 src/io-media-nvidia/demux_ac3_create.cc .gcc_except_table=0837c150
 08105400 src/io-media-nvidia/demux_ac3_dtor.cc
