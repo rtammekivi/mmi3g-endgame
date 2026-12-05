@@ -619,6 +619,11 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   counter's `mov #0`, where ours inits the counter first, is that counter as a giv of the loop variable (`s0[i * 3]`):
   loop.c emits hoisted invariants before strength reduction's giv inits, while a counter of its own (`k += 3`) keeps its
   source init ahead of them (nv_spu_palette.cc).
+- **Loop result copied out at the exit**: an exit block `mov r7,r1; bra` (`i = j`) that ours drops by coalescing
+  the two is the walk variable initialised before the test that guards the loop (`int j = c, i;`), so both live
+  at once. A result the original builds in the parameter's register (`mov r5,r2` at entry, `sub r1,r2; add #1,r2;
+  mov r2,r0`) is `c -= i; return c + 1;`, and a value set in the arm that skips the loop (`if (t != 1) i = c; else
+  { ... }`) gets a register that the test block's local-alloc constants don't take (nv_pgc_angle_index.cc).
 - **Switch whose range check jumps straight to the return with the error code preloaded**: the original's
   `mov.l K,r0` sits before the range `bt` and the return block comes right after the jump table. That is an explicit
   range test ahead of the switch whose arm ce3 speculates into the test block, with the shared return as a label
