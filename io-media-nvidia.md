@@ -635,6 +635,17 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   for `cur++`); `(unsigned char)`, int/unsigned code, one exit and `goto` forms don't move them. Nor do
   `NV_FAILED`, `||` exits, a second result variable, `*const p`, `__builtin_expect` on any one or two tests
   or any single `-f` flag; the first difference is sched2 putting the hoisted `sync` address before `sts.l pr`.
+  `FUN_08126220` (Flush, `park/nv_ps_stream_flush.cc`): 108 of 224 halfwords, 45 lines. The `x148` switch
+  matches with `case 0: default:` (the `x148 == 2 ? 9 : 7` inline in its own arm). The original computes `this+64`
+  into r9 between the trace call's argument loads and keeps it for the `x64`/`state` stores; a reference to `x64`
+  taken before the call moves the add there but into r11 with an extra r12 save. References to `remain` or
+  `state` and store-order permutations of the zeroing block were no closer.
+  `FUN_08126560` (ParseBuffered state machine, `park/nv_ps_stream_parse_buffered.cc`): 520 of 1264 halfwords, 63
+  lines, same size. Case order 2 (falling into 1), 1 (local-buffer copy and the start-code loop, `0xba` first),
+  3, 4, 5-7, 8-10 gives the original's block layout. Left: the DImode `Time()` product of cases 8-10 is live from
+  entry and takes r12:r13, so `r` goes to r14 against r12, and the `q`/`id` spill slots land at @12/@16 against
+  @4/@8. No single `-f` flag, other case orders, a `tloc` temporary for `Time()` (gives `r` r12 but shifts the
+  rest) or an `unsigned long long` product help.
 - CNvH264dec (`nv_h264dec_*.cc`, vtable d_082b29cc; bases at 0, thread +4, interface +68): owner 72, decoder 76,
   event 80, free queue 88, message queue 92, params[11] 0x8c, flushing 184. `__builtin_memset` on params gives the
   alternating zero stores; queue instances want `q->buf[q->wr] = *v; q->wr++;`. `FUN_0812ad20` (SetParam,
@@ -1291,6 +1302,11 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   call-saved reload register across `_Znaj` (the original reloads it, as at the other two sites), and the DI zero
   for `pts`/`dts` that loop.c hoists here (the original shares one pair). A `for` loop with the step in the
   header, and `__builtin_expect` sweeps over the other conditions, were worse.
+  `park/nv_ts_parser_eit.cc` (`ParseEIT`, `FUN_081af060`, 815 of 1184 halfwords differ, first at +0x18): frame,
+  literal pool and float code match. Left: the original stores `f` before `s` in the prologue, and reload and
+  rename registers differ throughout, the BCD time decode included. `*const` parameters, the order of the
+  `len`/`br` locals, `int` vs `unsigned` for `len` and `k`, a 16-flag sweep and a shift-based BCD decode (876) don't
+  help.
 
 ## PTS tracking, DVD file, stream device, command queue and file-source reader (0x81942c0 on)
 
@@ -1325,10 +1341,13 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   at that LSDA, or the in-object alignment shifts it. Items with a string field use `NvDescLStr` (a `gx_ustr` wrapper
   whose copy constructor `(const &, int = -1)` binds to `FUN_080b7040`); the 3-byte language code is a union with
   `unsigned char[4]` so its zero store schedules first.
-- Left in asm: 0x81b4b20, 0x81b5c40 (short event), 0x81b63c0, 0x81b6de0 and 0x81ba780 (multilingual service name).
-  They exceed the inline budget of the one-file original, so some `gx_ustr()` and `__gthread_mutex_lock/unlock` calls
-  are out of line (`FUN_08063a36`, `FUN_081c01a0`, `FUN_081c01e0`) while others stay inline; a split object cannot
-  reproduce the mix.
+- Handlers whose locals hold two strings call some `gx_ustr()` pieces out of line (`~allocator` `FUN_08063a36`,
+  `__gthread_mutex_lock/unlock` `FUN_081c01a0`/`FUN_081c01e0`, `_M_dispose` `FUN_08062fa0`) and inline others. That is
+  the 3.3 tree inliner's budget, counted per top-level inlined call: the strings sit in an `NvDescLStr` wrapper inside
+  a struct with an inline constructor, and the budget runs out in the second member. The out-of-line copies bind
+  through `#define __gthread_mutex_lock gx_mutex_lock` to an extern `inline` with the same body and an
+  `__asm__("FUN_081c01a0")` name (after `<bits/gthr.h>`, before `<string>`) plus `-linkonce=`
+  (`nv_desc_service_on.cc`, `nv_desc_ext_event.cc`).
 
 ## Descriptor vectors, H.264 decoder create, PS demux close (0x81c6120 on)
 
@@ -1421,11 +1440,14 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   the head (61). `-fno-gcse-lm`, `max-gcse-passes`, `for`/`do`/`goto` loops, a size local, `b` for `b2`, an
   inline helper and a `ret` variable don't help),
   `nv_h264_bsp_sps.cc` (`FUN_081dc4a0`: 20 vs 16 byte frame, `negc` vs `tst/movt`).
-  Decode, PPS and slice header are left in asm.
-- The slice header (0x81dcc80) builds the header in a 0x1044-byte local (`this` at sp+0x1038, `{arg, prev}` at
-  sp+0x103c), makes it the current header at `this+16+0x103c+44`, clears its first 0xc1c bytes and reloads it through
-  that pointer after every call (bit readers, Reorder, PredWeight, Mmco). It then fills 16 7-word entries from
-  decoder vtable slots 0x40..0x68.
+  Decode and PPS are left in asm.
+- Parked `park/nv_h264_bsp_slice.cc` (`FUN_081dcc80`, the slice header and new-picture setup): 33 of 1264
+  halfwords, flow, calls, pool and frame match. What placed it: `RefPicMarking(c->sh)` taking the header (its r5
+  load is shared with the `nal_ref_idc` test), the slice-group size as `prod = (w + 1) * (h + 1); rate = rate_m1 + 1;
+  len = (rate - 1 + prod) / rate;`, the reference flags as one `?:` store, `x0` (`this+16`) a `long`, and the
+  crop entries indexed `c->crops[cur].f` (a pointer local adds 20 to the base). Left: regrename picks in the
+  new-picture block (the `x0 = 1` constant, `this` and the 0x13c anchor take r8/r10/r13 against the original's
+  r3/r8/r10, so the `mbaff = 0` load moves up) and the crop flag store issued before the left/right stores.
 - `nv_h264_bsp_feed.cc` (the NAL feed loop): the `t.flags`/`t.e` stores land after the copied loop test only with
   those fields `long`, and the put after the emulation-prevention test stores the raw `buf[i]` byte only when written
   out through a `gb_bits *p = &bits` local; `bits.put(buf[i])` keeps the zero-extended copy.
