@@ -1120,6 +1120,7 @@
 08151b40 src/io-media-nvidia/nvma_object.cc
 08151ee0 src/io-media-nvidia/nvma_destroy.cc
 08151f80 src/io-media-nvidia/nvma_object_list.cc
+08152cc0 src/io-media-nvidia/nvma_cct_xy.cc
 08153180 src/io-media-nvidia/nv_gr_blend.cc
 081537a0 src/io-media-nvidia/nv_pb_scaler.cc
 08154a80 src/io-media-nvidia/nv_gr_upload.cc

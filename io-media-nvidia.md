@@ -242,8 +242,10 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   the call, asm uses of `p`, `m_sink` as `INvmSink *`/`void *`/`long`, a local copy of `out`,
   `out` as `T **const` and `-fno-strict-aliasing` (worse) don't help.
 - `FUN_0809abc0` (NVMA init, `src/io-media-nvidia/park/nedl_nvma_init.c`): registers in two inline trace-init
-  blocks. The original holds 3 in r6 (ours r5) after the resource manager version check, and stores `x4` from r0
-  with the guard in r4 after the NVMA version check (ours from the guard byte in r1). Return types, dropping
+  blocks. The trace init storing `size` before `level` fixes the r6 for 3 after the resource manager version
+  check (7 halfwords left); after the NVMA version check the original still stores `x4` from r0 (the call result
+  known 0) with the guard in r4, ours from the guard byte in r1. Guard types (`char`, `unsigned char`, `int`,
+  `short`), `!` spellings, the other 119 init store orders, return types, dropping
   `__builtin_expect`, inverted/nested returns, direct `self->nvma`, local order and assignment in the if
   don't help, nor per-block inline copies with `"+r"` asm on 3 or 0x2000,
   the return value passed for `x4`, or `register` pins on the level and guard (renamed away by regrename; a pin with a
@@ -872,9 +874,11 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   `FUN_0814e580`, `FUN_0814fde0` (large), `FUN_0814f060` (same duplicated block as `FUN_0814ef40`), `FUN_0814f680`
   (same `clrt; movt` as `FUN_0814fa60`), `FUN_0814f320` (not tried).
 - Parked in `park/`: `FUN_0814dc40` (`nvma_vmix_render.cc`: register allocation),
-  `FUN_0814dfa0` (`nvma_chan_request.cc`: zero high word stored first, error-block registers; the original's two
-  zeros (r2, r4) need the `long long` store, as `int` pairs or a union CSE them into one; all 120 store orders get
-  to 14 lines at best (`chan`, `x10`, then the rest)), `FUN_0814ef40` (`nvma_heap_alloc.cc`: heap-caps block
+  `FUN_0814dfa0` (`nvma_chan_request.cc`, 9 halfwords: the original's two zeros (r2, r4) need the `long long`
+  store, as `int` pairs or a union CSE them into one; with `x10` stored first and `r.seq = *seq` last the error
+  block matches, left is the zero pair loaded in r4/r3 and stored low first where the original stores the high
+  word first; 480 store orders, `unsigned long long`, a `q` temporary, a `{0, 0}` struct, `memset` and `double`
+  don't help), `FUN_0814ef40` (`nvma_heap_alloc.cc`: heap-caps block
   duplicated for `id == 1`), `FUN_0814f5c0` (`nvma_surf_free.cc`:
   callee-saved permutation), `FUN_0814fa60` (`nvma_rm_heap_create.cc`: a constant-false compare emitted as
   `clrt; movt`).
@@ -883,8 +887,9 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
 
 - q3.3 C++ with `-fno-strict-aliasing`. Left in asm: `FUN_081520c0`, `FUN_08153920`, `FUN_08154060` (large),
   `FUN_08152ea0` (double-precision 3x3 matrix code).
-- Parked in `park/`: `FUN_08152cc0` (`nvma_cct_xy.cc`: colour temperature to CIE xy in double; FP register copies
-  before the multiplies), `FUN_08153320` (`nv_pb_image.cc`: constant 1 kept in r14, `pitch`/`h` spilled),
+- `nvma_cct_xy` (colour temperature to CIE xy in double) needs each branch's four constants assigned in polynomial
+  order; another order adds FP register copies before the multiplies.
+- Parked in `park/`: `FUN_08153320` (`nv_pb_image.cc`: constant 1 kept in r14, `pitch`/`h` spilled),
   `FUN_08153560` (`nv_gr_init.cc`: submit/load addresses preloaded into r13/r8 before the `FUN_081519a0` call).
 - `FUN_08154e00` (nv_gr_bind) needs its floats set as v[4], v[0], v[1], v[5], v[2], v[3]. Left in asm: `FUN_08155400`
   (copy_rect, large). Parked: `FUN_08154c80` (`park/nv_gr_copy_field.cc`: `src`/`w`/`x` kept in stack slots, frame 12
@@ -1305,7 +1310,10 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   0x81db000 and the event post 0x81d4ae0 must return `int`. CABAC tables without `d_` labels (0x8378304..0x8378eac,
   0x82bad2c, 0x8379450) bind as `.set name, 0x...` symbols, which allocate differently from `(T *)0x...` casts.
 - Parked in `park/`: `nv_h264p_pps.cc`
-  (`FUN_081cf4a0`: two loop register pairs), `nv_h264p_ev_picture.cc` (`FUN_081d3fe0`: `bufs` load order),
+  (`FUN_081cf4a0`, 5 halfwords: one function-scope `i` shared by the slice-group-id and scaling-list loops fixes
+  the second loop's pair; in the run-length loop `i` and the hoisted `0x7e0c` still swap r9/r10, `i` wins global
+  priority with 4 refs; `unsigned`, `do`/`while`, a shared `i` there, temporaries and a `fy_bs` local don't flip
+  it), `nv_h264p_ev_picture.cc` (`FUN_081d3fe0`: `bufs` load order),
   `nv_h264p_getnbr.cc` (0x81d3a60: non-AFF neighbour registers; `*const p` brings it from 57
   to 21 halfwords, left is `p->ctx.mbd` (offset 148) loaded r0-indexed with a `mov.w` where ours splits it into
   `add #124`/`@(24)`: a `ctx` pointer local, an inline accessor, `volatile` and 14 `-f` flags don't give it), `nv_h264p_luma_nbr.cc` (0x81d3760, 4x4 luma
@@ -1428,7 +1436,9 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   `nv_h264_decode_c_sps.cc`
   (`FUN_081e6240`), `nv_h264_decode_c_endpic.cc` (`FUN_081e6800`: used-mask scratch registers),
   `nv_h264_decode_c_alloc.cc` (`FUN_081e6ac0`: three-register loop permutation), `nv_h264_decode_c_wait.cc`
-  (`FUN_081e8240`: mask built in r1 then moved), `nv_h264_decode_c_dbk.cc` (`FUN_081e8360`),
+  (`FUN_081e8240`, 8 halfwords: `busy(1 << idx)` in the loop test gives the preheader copy `mov r1,r9`; the
+  mask is global and gets r3 after local-alloc gives the field loads r1/r2, where the original has it in r1;
+  `busy` operand orders and types, loop shapes and `-fno-regmove` don't move it), `nv_h264_decode_c_dbk.cc` (`FUN_081e8360`),
   `nv_h264_decode_c_refcopy.cc` (`FUN_081e7ea0`: the original copies the argument to r2 at entry; ours keeps it in r4,
   cond/store order variants do not help), `nv_h264_decode_c_refidx.cc` (`FUN_081e3660`: the original keeps `k->pic`
   in r3 and the index in r6/r0, ours swaps them; per-loop locals, inline helpers, early returns and operand order do
@@ -1503,7 +1513,10 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   reproduces the r10/r11 allocation. The asm splits at 0x820f2e2, f902, 10142, 10222, 10262, 10f42 are 2 bytes late.
 - Parked in `park/`: `nv_nav_spu.cc` (`FUN_0820e280`),
   `nv_nav_ptt.cc` (`FUN_0820f4e0`: compare order vs block order), `nv_nav_next.cc` (0x820f5c0/0x820f7c0: scratch
-  renames), `nv_nav_seek_ptt.cc` (`FUN_08211ae0`: `p+144` in r11 vs r8).
+  renames), `nv_nav_seek_ptt.cc` (`FUN_08211ae0`, 2 halfwords: the
+  counts go in temporaries before the `p + 144` calls; left is the early `gn_resume` sibcall address in r0 where
+  the original has r2: it is the function's first renamed chain, so regrename takes r0; expect forms, a `goto`
+  to a tail call and a count local don't change it).
   Bookmark resume 0x820fb60, 0x8210f60 and the trace-macro functions 0x8210b60/0x8211dc0 are left in asm.
 
 ## Navigation lists, queue and control (0x820a000 on)
@@ -1767,7 +1780,10 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
 - `ddsp_c : ddsp_i` (vtable 0x82bfa0c); its D2/D1/D0 bind the vtables with `.set _ZTV6ddsp_c, d_082bfa01 + 3` and
   export `FUN_08252a00/ae0/bc0`. The asm split `FUN_08252ca2.S` is 2 bytes late. The intra copy needs the
   `stride * i + j` multiply order.
-- Parked in `park/`: `nv_gdc_decode.cc` (0x8252d00: append-entry registers), `nv_gdc_mem.cc` (0x82552c0, 0x8255360,
+- Parked in `park/`: `nv_gdc_decode.cc` (0x8252d00, 11 halfwords: the first append
+  stores `a`, `b`, `c`; the case-3 append in that order is crossjumped into it, `a`, `c`, `b` keeps it apart with
+  the original's registers but its store order; address spellings, a `q` local, inline push helpers and local
+  copies all crossjump), `nv_gdc_mem.cc` (0x82552c0, 0x8255360,
   0x8255400: flush-loop registers), `nv_ddsp_c_ctor.cc` (SjLj 0x82524c0/0x8252760, 5 lines: `ops` is an array of pointers
   to member functions, `ops[0..16]` are assigned in index order and `ops[17..29]` in callee address order, and the
   body zeroes `f4`, `f8`, `n`, `buf`; regrename then puts `this+0x33c` in r4 as in the original. Left: the
