@@ -1649,13 +1649,11 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   after the flag load that regrename also put in r8, so sched2 can't hoist it: `register int k asm("r8")` set after
   the flag is read into its own local. A plain `k` set there takes r4; set before the load, sched2 hoists it.
 - Parked in `park/`: `nv_h264_dpb_store.cc` (`FUN_081de5e0`: d+0x15fc base kept in r12),
-  `nv_h264_ctx_set_pic.cc` (`FUN_081e0780`),
-  `nv_h264_ctx_skip_mv.cc` (`FUN_081e2880`, 59 of 144: an `int r = 0` stored
-  through `*ref` on all three exits and passed as `pred_mv`'s zeros, with crossjumping on, gives the original's
-  shared `*ref` tail and r8-r12; left: the original loads the `nb_a` address into r0 and sets the `-1` argument last,
-  ours keeps the address in r11 and sets `-1` first; separate locals for the `gc_nb` fields don't help). The top-right test 0x81e1e20 (`nv_h264_ctx_nbr_cr.cc`) needed the availability test written
+  `nv_h264_ctx_set_pic.cc` (`FUN_081e0780`). The top-right test 0x81e1e20 (`nv_h264_ctx_nbr_cr.cc`) needed the availability test written
   out per branch with its own locals, so cross-jumping merges only the `sts macl` tail; so did its luma twin
   0x81e1620 (`nv_h264_ctx_nbr_tr.cc`, with the `blk <= 4` sibcall expected true). Seven untried functions are left in asm.
+- `nv_h264_ctx_skip_mv.cc` (0x81e2880, P-skip motion): `nb_a` is `void`, an `int r = 0` is stored through `*ref`
+  on all three exits and passed as `pred_mv`'s last zero, with crossjumping on (the shared `*ref` tail).
 - `nv_h264_dpb_init_pic.cc` (0x81de180) and `nv_h264_dpb_fill_gap.cc` (0x81ded80, the frame_num gap fill) are SjLj
   with a `std::vector<int>` and the same free frame-store search: the frame-store fields stored after the
   slice-header loads are `long`, the ones stored before are `int`; a different alias set is what let sched2 hoist

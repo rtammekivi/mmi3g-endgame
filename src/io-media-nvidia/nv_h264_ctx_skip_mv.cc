@@ -22,7 +22,7 @@ struct gc_nb {
     int c;
 };
 
-int gc_ctx_nb_a(gc_ctx *c, int a, int b, int d, int e, int *ref, int *pa, int *pb, gc_mv *mv, int *pc) __asm__("gc_ctx_nb_a");
+void gc_ctx_nb_a(gc_ctx *c, int a, int b, int d, int e, int *ref, int *pa, int *pb, gc_mv *mv, int *pc) __asm__("gc_ctx_nb_a");
 void gc_ctx_nb_b(gc_ctx *c, int a, int b, int d, int e, int *ref, int *pa, int *pb, gc_mv *mv, int *pc) __asm__("gc_ctx_nb_b");
 void gc_ctx_pred_mv(gc_ctx *c, int a, int b, int d, int e, int f, int *mv) __asm__("gc_ctx_pred_mv");
 __asm__(".set gc_ctx_nb_a, 0x081e5380\n"
@@ -50,6 +50,6 @@ void gc_ctx_skip_mv(gc_ctx *c, int *mv, int *ref)
         *ref = r;
         return;
     }
-    gc_ctx_pred_mv(c, 0, 0, -1, r, r, mv);
+    gc_ctx_pred_mv(c, 0, 0, -1, 0, r, mv);
     *ref = r;
 }
