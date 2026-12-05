@@ -526,6 +526,16 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   each arm before the `bra` into the shared tail (ours cross-jumps it) compute that base before the arm's own load:
   pass the base as an inline parameter ahead of the loaded value, `f(&s->hdr.f, s->x1d0)`, not a member function
   that takes only the value (nv_mpa_src_time.cc).
+- **Zero stores alternating between two registers**: a stack struct zeroed with one register for the words at
+  `8k` and another for those at `8k + 4` (the last odd word too) is `__builtin_memset(this, 0, n)` from offset 0:
+  SH4 clears by pieces in DImode, and flow2 deletes the piece words that later stores overwrite (the first field).
+  That first field's store issued before the zeros, not after, needs a type unlike the other stores (`long idx`
+  against `int` fields; nv_h264_dpb_output.cc).
+- **Loop counter in a later register with a copy to r0**: an index the original keeps in r6 and copies out (`mov
+  r6,r0; add r0,r0`) where ours keeps it in r0 (global alloc's preference from the tied return) is one variable shared
+  with another loop whose index cannot be r0 (it is live across an `@(r0,rN)` load): declare it once at function
+  scope for those loops only. A field the loops compare against (`k->pic`) read inside the loop test, not copied to a
+  local first, gives its hoisted load the register the original uses (nv_h264_decode_c_refidx.cc).
 
 ## 5. Sweep small hypotheses instead of guessing one by one
 
