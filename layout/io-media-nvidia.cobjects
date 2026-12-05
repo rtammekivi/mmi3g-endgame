@@ -1759,6 +1759,7 @@
 08201c60 src/io-media-nvidia/nv_navctx_trk.cc
 08201da0 src/io-media-nvidia/nv_navctx_lookup.cc
 08201e60 src/io-media-nvidia/nv_navctx_time.cc
+08202020 src/io-media-nvidia/nv_navctx_time_seek.cc
 08202780 src/io-media-nvidia/nv_dec_track.cc
 08202860 src/io-media-nvidia/nv_navctx_info_load.cc .gcc_except_table=0837e3bc
 08202be0 src/io-media-nvidia/nv_dec_ctx_get.cc
