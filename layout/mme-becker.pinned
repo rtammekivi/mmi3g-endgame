@@ -1,0 +1,8 @@
+081afa60 src/mme-becker/cc.c .rodata=0821800c .data=0822bd5c .bss=08233c9c -gcc=2.95 -qnx -O1 -fno-function-cse -fno-delayed-branch
+081ba100 src/mme-becker/cc_queue.c .rodata=0821b3e4 -gcc=2.95 -qnx -O1 -fno-function-cse -fno-delayed-branch
+#: patch FUN_081b4740
+#: patch FUN_081b49e0
+#: patch FUN_081b5ec0
+#: patch FUN_081bb800
+#: patch FUN_081b8d00
+#: patch FUN_081b0100

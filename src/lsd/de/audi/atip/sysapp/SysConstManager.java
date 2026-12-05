@@ -124,7 +124,7 @@ public class SysConstManager {
         boolean bl = (n2 & 1) != 1;
         boolean bl2 = (n2 & 4) != 4 || bl;
         boolean bl3 = (n2 & 2) != 2;
-        String string = System.getProperty((String)"media.config.bt", (String)"notinstalled");
+        String string = System.getProperty((String)"media.config.bt", (String)"installed");
         if (string.length() > 0) {
             if (string.equalsIgnoreCase((String)"installed")) {
                 bl3 = true;

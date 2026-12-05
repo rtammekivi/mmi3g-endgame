@@ -99,12 +99,12 @@ void nvaudio_on_ptm(struct graph *g, long long ptm)
             remain = ms / ((k = g->speed / 1000) ? -k : 1);
         else
             remain = (g->pos.duration - ms) / ((k = g->speed / 1000) ? k : 1);
-        if (!(g->run.flags & 2) && remain <= 2999) {
+        if (!g->filter && !(g->run.flags & 2) && remain <= 2999) {
             g->run.flags |= 2;
             TRACE(0, msg_emitting_eof_based_on_remaining_ptm, remain);
             iom_emit_event(g->owner, 1, &g->pos, 8);
         }
-        if (remain <= 249 && (g->speed < 0 || !g->run.a || !(g->flags128 & 0x20000)) &&
+        if (!g->filter && remain <= 249 && (g->speed < 0 || !g->run.a || !(g->flags128 & 0x20000)) &&
             mutex_lock_dbg(g->gr_mutex, msg_gr_gr_mutex, src_file, 1260) == 0) {
             if (!(g->run.flags & 0x60) && g->state > 1) {
                 if (!(g->run.flags & 0x2000) && !(g->flags64 & 2) && !(g->run.flags & 0x200) && !g->run.a) {

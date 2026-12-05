@@ -122,8 +122,7 @@ public class MediaSlot {
             case 9: 
             case 10: 
             case 11: 
-            case 12: 
-            case 13: {
+            case 12: {
                 n = 1;
                 break;
             }
@@ -131,6 +130,7 @@ public class MediaSlot {
                 n = 8;
                 break;
             }
+            case 13: 
             case 14: 
             case 15: {
                 n = 7;
@@ -158,7 +158,7 @@ public class MediaSlot {
     }
 
     public boolean isScanFinished() {
-        return this.mediaFlags.scanFinished || !this.mediaFlags.dataAvailable;
+        return this.mediaFlags.scanFinished || this.mediaType == 13 || !this.mediaFlags.dataAvailable;
     }
 
     public boolean isUnreadable() {

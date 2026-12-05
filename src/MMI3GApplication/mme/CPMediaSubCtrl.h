@@ -173,6 +173,7 @@ public:
     virtual void requestFullyQualifiedName(const void *entry) __asm__("FUN_0879cb4a");
     virtual void requestTrackInfo(const long long &id) __asm__("FUN_0879cbe4");
     virtual void skipFolder(const CPFolderPath &path, const CPlayPosition &position, int direction) __asm__("FUN_0879cb58");
+    void streamTrackInfo(const CPMediaTrackInfo &info);
 
 private:
     int m_8;

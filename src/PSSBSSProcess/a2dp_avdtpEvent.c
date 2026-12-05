@@ -453,6 +453,9 @@ static inline void a2dp_evClosed(struct a2dp_conn *c, struct a2dp_avdtpEv *ev)
     c->pendingStart = 0;
 }
 
+void a2dp_dbg_stack(void *ring, int kind, unsigned int n);
+void a2dp_dbg_ev(int type, int status);
+
 static inline void a2dp_evMediaData(struct a2dp_conn *c, struct a2dp_avdtpEv *ev)
 {
     char buf[256];
@@ -466,12 +469,14 @@ static inline void a2dp_evMediaData(struct a2dp_conn *c, struct a2dp_avdtpEv *ev
         return;
     if (ev->status != 0)
         return;
+    a2dp_dbg_stack(c->encoder->ring, 0, ev->len);
     hdr = rtp_unpack(&rtp, ev->u.data);
     if (c->encoder->seqValid == 0) {
         c->encoder->seq = rtp.seq;
         c->encoder->seqValid = 1;
     }
     if (c->encoder->seq != rtp.seq) {
+        a2dp_dbg_stack(c->encoder->ring, 5, 0);
         if (StarRec_PAL_abs(c->encoder->seq - rtp.seq) <= 9999) {
             StarRec_PAL_sprintf(buf, msg_packetsDropped, rtp.seq - c->encoder->seq);
             a2dp_connData(c, buf);
@@ -482,8 +487,10 @@ static inline void a2dp_evMediaData(struct a2dp_conn *c, struct a2dp_avdtpEv *ev
     btp_info(c);
     hdr++;
     b = a2dp_q0Get(c, 0);
-    if (b == 0)
+    if (b == 0) {
+        a2dp_dbg_stack(c->encoder->ring, 2, 0);
         return;
+    }
     b->len = ev->len - hdr;
     StarRec_PAL_memcpy(b->data, ev->u.data + hdr, b->len);
     a2dp_q1Put(c, b);
@@ -507,6 +514,8 @@ void a2dp_avdtpEvent(struct a2dp_conn *conn, struct a2dp_avdtpEv *ev)
     if (conn == 0)
         return;
     c = conn;
+    if (ev->type < 17)
+        a2dp_dbg_ev(ev->type, ev->status);
     switch (ev->type) {
     case 1:
         a2dp_evConfigured(c, ev);

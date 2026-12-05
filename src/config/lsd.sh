@@ -75,6 +75,7 @@ VMOPTIONS="$VMOPTIONS -Dshowcombi=true"
 ## definition directory for green engineering screens:
 VMOPTIONS="$VMOPTIONS -Dde.audi.tghu.engineering.base_dir=/HBpersistence/engdefs"
 
+VMOPTIONS="$VMOPTIONS -Dmedia.config.bt=installed"
 ## images reside in file-system
 VMOPTIONS="$VMOPTIONS -DImageRoot=/lsd/images"
 

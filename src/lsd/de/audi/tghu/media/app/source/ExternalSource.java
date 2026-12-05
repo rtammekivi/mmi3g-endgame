@@ -53,7 +53,7 @@ implements MediaChanger {
                 break;
             }
             case 11: {
-                this.AUDIO_CONNECTION_GENERIC = 21;
+                this.AUDIO_CONNECTION_GENERIC = 20;
                 this.AUDIO_CONNECTION_DATA = this.AUDIO_CONNECTION_GENERIC;
                 this.audioMgr.registerConnection(this.source, this.AUDIO_CONNECTION_GENERIC);
                 this.DEFAULT_CONTENT = 1;
