@@ -1680,6 +1680,15 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   crossjumps the `ecc` stores; one variable is if-converted, a `switch` is a table), and `pc->x54` loaded before
   the `ci`/`cm` stores. Left: the original computes `&d->m` at entry and spills it (sp+52); a `m` local at the top
   gets it r11 and is worse (682 vs 606 structural lines).
+- Parked `park/nv_h264_decode_c_start.cc` (`FUN_081e6360`, picture start: PPS copy with the slice-group ids,
+  slice header copy, field geometry, the free-picture wait, plane pointers and structure): 62 of 416 halfwords,
+  size, flow and pool match. What placed it: `b0` read back from the info struct (`info.c`, the original reloads it
+  from sp+8), `int` returns for `SetSlice`, `SetPic`, `Reset` and `Mode`, `h << 4`/`h << 3` in their own locals,
+  `w << 4` in a local after the stores, `d->w * h`, and the frame's `y` plane in one local. Left: the original
+  creates the `w << 4` shift constant before the `h << 4` one (r1/r0, ours r1/r3), computes the wait mask from the
+  copied index (`mov r0,r12; shld r12,r1`; ours shifts `r0` first, the same mask-register shift as
+  `nv_h264_decode_c_wait.cc`), and the stores after the wait take r8/r11 where ours take r11/r4. Statement orders of
+  the stores and bufs, the ternary stride forms, a mask local and an inline wait helper don't help.
 - Parked `park/nv_h264_nbr_a.cc` (`FUN_081e4540`, MBAFF left-neighbour lookup; `FUN_081e4760` is its top twin): 512
   of 544 bytes, the flow matches. Global gives `&c->s` r8 and `c` r9 where the original has `c` in r8 and `&c->s` in
   r4, and the cold `a != 0` path's sub-block load is not crossjumped into the hot one (the original ends it with
@@ -1964,10 +1973,9 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   `nv_ent_list_purge.cc`, `nv_ent_list_mark.cc` and `nv_ent_list_clear.cc` are in C, `vec16_vec12_ops.cc` its
   vector code. The entry's object takes `Release` from its second virtual base (vbase offset at -24) and
   returns `int` from `Close` (slot 5) and `Release`.
-- Parked `park/nv_ent_list_remove.cc` (0x8274cc0, find, close, release and erase under the lock, SjLj): left is
-  the tail, where the original loads the `-1` call-site value and the `erase` and unlock addresses into r12, r13
-  and r11 before the `erase` call; ours loads the unlock address after it. Ruled out: `*const` parameters, an
-  iterator variable before or after the calls, `i` declared outside the loop; the lock must not be `throw()` here.
+- `nv_ent_list_remove.cc` (0x8274cc0) matches once `erase` is a plain `throw()` function bound to the vector
+  `erase` address: the original treats that call as nothrow, so the `-1` call-site value and the `erase` and unlock
+  addresses load before it in one block. `throw()` on the explicit `erase` specialization is ignored.
 - Parked `park/conn_cache_get.cc` (0x8274920, get or open a pooled socket, SjLj, 10 lines): the same symptom
   twice, the original schedules a load earlier: the unlock address in the found arm (ours after `mov #0`/`mov
   #-1`), and `addr` for `Connect` ahead of the port `mov.w` (ours after the call-site store). Needs
