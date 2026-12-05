@@ -1886,12 +1886,16 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   original renamed a chain to r3 somewhere after case 4's first block, likely a tail crossjumped later in ours.
 - Parked `park/nv_sprm_proxy_link.cc` (`FUN_08263a60`, the second link executor: set domain, SPRM reset and the
   navigator's virtuals 13..31 with arguments): same size and frame (108, slots `a, s, y, x, p, q, n` from 56, then
-  the this+4/vtable temporaries of cases 2, 3 and 5), LSDA 0x837f230, 348 of 912 halfwords off, all renamed
-  registers (ours one register lower from case 1 on: `this` reload in r3 against the original's r12, Unregister
-  address in r6 against r9). The frame only matched with the last reads of case 6's `v27` and case 10's `v31` as
-  block-locals; case 6's `s == 3` read as a block-local, an inner `default` in case 8's switch only, and case 10
-  last in the switch each took off a few lines. Ruled out: `z` function-scope, a default in case 6's switch,
-  case 5's last read and case 9's read as block-locals, other case orders, and the usual flag sweep.
+  the this+4/vtable temporaries of cases 2, 3 and 5), LSDA 0x837f230, 211 of 912 halfwords off. What placed it:
+  `pk_set_dom` (`FUN_082118c0`) returning `int` (its address goes to a call-saved register, 348 to 291), case 6's
+  `s == 3` read into the function-scope `x` (the original's store to @68 and reload, and the `v26` call
+  crossjumped into `s == 1`'s), and a `default: return 0x80000044` in case 6's inner switch as well as case 8's.
+  The frame only matched with the last reads of case 6's `v27` and case 10's `v31` as block-locals.
+  Left, all renaming and reload: the case 6 `v27` call reloads `this` from @48 for its argument where ours copies
+  the vtable reload's register, case 6's default stores the constant to the result slot through r14 (ours loads it
+  into r0 and shares the `b10` store), and the `s == 1` block's call-site `1` takes r8 and the `v26` address r0
+  in the original (ours r2 and r8). Ruled out: `z` function-scope, case 5's last read and case 9's read as
+  block-locals, other case orders, `int` returns for `reset`/`skip`/`seek` (worse) and the usual flag sweep.
 - A stack `CSprmProxy` (`nv_sprm_proxy_run.cc`, `nv_hli_btn_cmd.cc`) is a class named `sp_proxy` with an
   out-of-line `sp_proxy(sr_title *)`, so the C1 binds to `nv_sprm_proxy.cc`'s symbol (a `FUN_082622c0` `.set`
   fails the link: it is not in a unit). Its destructor is `throw()`: out of line (`.set` to 0x8266d00) in the
