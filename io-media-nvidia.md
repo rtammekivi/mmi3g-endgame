@@ -388,17 +388,17 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
 - `FUN_080e6980` (video queue reconfigure, `src/io-media-nvidia/park/nv_vqueue_reconfigure.cc`): `__builtin_expect(i->width
   == w, 1) && __builtin_expect(i->height == h, 0)` gives the block order; the probe callee's address lands in r8, so
   `&rate` spills (8-byte frame vs 4) and aspect/rate swap fr12/fr13. Load order and flags don't help.
-- `FUN_080e70a0` (`nv_vq_probe(NvVq *q, const char *name, int type)`, 3776 bytes, SjLj with LSDA 0x837bb9f, frame
-  0x928): decoded but no draft yet. Types other than 12 and 38 return 0x8000000f. Both paths build a `FqEv` on the
-  stack (ctor 0x819ab40, dtor 0x819b1a0), then `nv_ev_init(&ev, 0)` and `nv_ev_start(&ev, name, 0, 0)`; a failure
-  returns its result. Type 38 first allocates a 0x40000-byte buffer with `new (std::nothrow) unsigned char[]`
-  (0x80000010 if that fails) held in a `delete[]` holder at sp+0x818. It reads 0x40000 bytes with `nv_ev_read`,
-  clears `q+0x2bc`, `ev_reset(q+0x2e4)`, and stores `FUN_08129d80()` into the holder-like pointer at `q+0x2e0`. It then
-  calls that object's vtable slots 0 (`q+0x84`), 2 and 9 (buffer, length read) behind three `NvPtr` asserts. A
-  negative result calls slot 15 and returns 0x8000000a. `nv_sync_wait(q+0x2e4, 1500)` follows, then fields are copied
-  to `q+0x2b4..0x2d4` and `q+0x27c+48/52`; 0x8000000f is returned when a flag is clear. Type 12 reads 0x800 bytes
-  and walks a header loop (byte compares 0xb3/0xb5, 64-bit position compares, `switch` through a `braf` table at
-  0x80e7bf0 storing floats at `q+0x2b4/0x2b8`), with `q+0x2d8 = ...` on exit.- NV TS/PS sources (`nv_ts_src*.cc`, `nv_ps_src*.cc`): `mov.l @(0,rN)` on a DImode field comes from direct
+- `FUN_080e70a0` (`nv_vq_probe`, `src/io-media-nvidia/park/nv_vqueue_probe.cc`, SjLj, LSDA 0x837bb9f): full draft,
+  1226 of 1888 halfwords off, same size. The block layout needs `switch (__builtin_expect(type, 38))` with cases 12,
+  default, 38 in that order (12 first also gives the original's frame slots: `ev`, the 0x800 header, then the
+  holder at 0x818), `__builtin_expect` on the `new (nothrow)` null test, `int r;` ahead of an `NvByteArray(p)`
+  constructor (the spill order of `r` and `&holder`), an `if (!q->st.dec)` through `operator T *()` after the
+  factory call (it folds the first `operator->` assert) and `-fno-cse-skip-blocks`. Left: the frame is 0x930 (one
+  more 8-byte slot, so the slots above 0x8f8 sit 8 higher), the literal pools fall elsewhere, reload addresses the
+  `&holder` spill with base+disp where the original uses `@(r0,r15)`, the type-12 header-mismatch return crossjumps
+  into a type-38 tail, and registers differ throughout. Single flags other than `-fno-cse-skip-blocks` make it
+  worse.
+- NV TS/PS sources (`nv_ts_src*.cc`, `nv_ps_src*.cc`): `mov.l @(0,rN)` on a DImode field comes from direct
   `this->field` (a pointer local gives `@rN`); a base like `this + 0x1bc` is SH large-offset splitting, not a
   sub-struct; an r0-indexed field sharing one offset constant for load and store was reached through an inline taking
   `T **`; `if (t != A) { if (__builtin_expect(t != B, 0)) return err; v = ...; } else v = ...;` gives an out-of-line
@@ -649,6 +649,13 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   `FUN_08128c40` (system header, shared 0x8000000a/0x80000013
   exits), `FUN_08129900` (MPEG-1 header, ~290 lines: `b == 0xff` becomes a signed compare). ReadPts
   (`nv_ps_stream_pts.cc`) has `__builtin_expect(..., 0)` on the first marker-bit test.
+  `FUN_08129120` (PES header: MPEG-1/2 header by `x148`, the SCR trace, SCR/PTS clock bases at 0x14c-0x184 against
+  the file offset at 56, `park/nv_ps_stream_pes.cc`): block layout matches, ~480 of 864 halfwords from scheduling
+  and registers of the DImode maths. Found: `int k = 4; cur[k]`, `int ret = 0; if (!priv) ret = r;` for the
+  failed-header return, `x15c ? x15c / 27 : 0` (its join makes the `x17c` reload), `x184 < p`. Left: the
+  `0x8000000a` default return is speculated before the `x148 == 2` branch by ce2 (`find_if_case_2`; the original
+  keeps it out of line), and the `t >= x174 ? t : 0` select of `x160` (a `v = 0; if (...) v = t` form gives the
+  original's zero-then-copy but shortens the code elsewhere).
   A `shld` test outside a loop also survives when CSE reuses the known-zero result as a later `0`
   (`id2[0] = 0`, `short w = 0`), which needs an unbroken CSE path from the test (`nv_ps_stream_video.cc`).
   `FUN_08127a40` (private stream 1 dispatch, `park/nv_ps_stream_private.cc`): layout and code match, 326
@@ -726,14 +733,11 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   belongs in `mp4_rd_wrap.cc`): 68 lines, `i` in r13 vs r12 and the copy loops' `>> 8` order. A typed copy of
   `e` in the avc1 branch stops the `e` reloads after the `e->x20` stores, and `total = 0; err = 0;` as statements
   gives the original's two zero registers.
-  `FUN_0812e1a0` (sawb/samr/mp4a audio info, `park/mp4_track_audio_info.cc`): 4 of 800 halfwords, the two
-  mode-search `tst r0,r3` that ours emits as `tst r3,r0`. The draft needs `-fno-force-mem`: with it `err` takes r13
-  after the `__movstr` copy, `sampleRate` r14 and `channels` stays in memory; with the default `-fforce-mem` (every
-  other unit) `err` takes r5 and both stack parameters get registers (150 halfwords, no asm position or single
-  flag helps). `-fno-force-mem` swaps the `and` operands (expand_binop puts the register first); a `set` local for
-  `mode_set` gives the right `tst` but moves `damr` from r3 to r2. The frame chains are `if (fps <= 4) { == 1 ...
-  == 4 } else fps * N` (gives the sawb store crossjump), `== 2` and `== 3` as separate tests, `damr` in a local;
-  the `__asm__ volatile ("")` after `d = dsi->data` lengthens `d` so the `d[1]` byte takes r3 first.
+  Audio info (`mp4_track_audio_info.cc`) needs `-fno-force-mem` (with `-fforce-mem` `err` and both stack parameters
+  take other registers). Under it `x->f & m` expands with the register first (`tst r3,r0`); a block-local `u32 s =
+  x->f;` inside the loop gives `tst r0,r3`. A pointer that should lose global allocation to a later byte value is
+  lengthened by an `__asm__ volatile ("")` where only it is live: in an empty `default:` of the switch before it
+  (right before its use, the asm also delays the post-increment copy behind a constant load).
   Hidden 0x8130de0 is a sibcall and needs its own object.
   From 0x8133700 on (lists, handles, descriptors) the library does sibcall: no `-fno-optimize-sibling-calls`; a
   tag range checked with `if` before a switch keeps a sibcall a GNU case range would merge. `FUN_08134180` (IOD
@@ -900,6 +904,15 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   `utf8_to_utf16.c` to 2 differing lines (the `mov #1` against the `*dst = 0` store before the return; two asms on
   `ch` and on `end`/`src`), `nvma_vmix_render.cc` to 7, `ustr_assign_buf.c` to 8 and `nvma_vip_next.cc` to 9.
   Compiler flags (-O1/-O3/-Os and 29 `-fno-*`) move none of them.
+
+## DSP health monitor (0x81409e0 on)
+
+- Parked in `park/`: `dsp_health_monitor_thread_proc.cc` (`FUN_08141b80`, `CNvDspHealthMonitorThread::ThreadProc`:
+  queue wait with a 0x1400 timeout, member-pointer dispatch, DSP crash recovery that reruns `NvElfLoader` and
+  `devg-NVTS`; 134 halfwords left with `-fno-strict-aliasing` (149 without). Blocks, frame and cold trace-init
+  blocks match; left are rename-register choices for call addresses and sched order (the `strcat` literal loads
+  after `s_codecs`, `fp_dsp_boot` loads before the trace call). Store orders, `done` type and loop form, the
+  recovery as an inline function, QNX headers for the libc calls and a 36-flag sweep don't fix it).
 
 ## NVIDIA DSP decoder and mixer classes (0x81439c0 on)
 
@@ -2209,6 +2222,12 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   `mp4_mdhd_read.cc` (0x82215a0: version-0 high-word store order),
   `mp4_mdat_atom.cc` (0x82219a0/0x8221a60: function-pointer store order, `err` on the stack), `nv_path_info.cc`
   (0x822af00: argument loads vs call-site store, high words from r0).
+- `CreateTree` 0x81747c0, `DeleteTree` 0x81751e0 and `CleanPath` 0x8175900 (`nv_dir_*_tree.cc`,
+  `nv_dir_clean_path.cc`) and `INvNetFile::ParseRemotePath` 0x8183080 (`nv_netfile_parse_path.cc`) are NvSpy's too.
+  `NvEnumRequest` has a constructor zeroing `hidden`, `r20`, `fileCount` and `cancel` (the field-store schedule shows
+  which zeros share a register); the `rfind` the tree code calls is nothrow (no call-site store before it); the
+  ParseRemotePath failures share one `return 0` after nested `if`s, and its literals and the inline `substr`
+  message are extern `s_` strings (a literal section would add a second copy).
 - The CNvDirectory members from 0x822c6c0 on match NvSpy's: `ExpandPath` 0x822c6c0, `FileCopy` 0x822d3a0,
   `GetFirstEntry` 0x822e5a0, `GetNextEntry` 0x822ea60, the static `ExtractEntry(dirent*, std::string&,
   NvDirectoryEntry&)` 0x822f220. `nv_dir_expand_path.cc` (`ExpandPath`): the `ExtractUTF8` test is an inline
@@ -2398,8 +2417,7 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   The deserializers declare `off` right after `p` (frame slot order) and the result word sits in an anonymous union.
   `CNvNetDirectoryFindEntry`'s temporary in `resize()` destroys its string out of line (the -O0 linkonce copy at
   0x8062e24); a declared `~basic_string()` specialization gives the call.
-- Parked `park/nv_netdir_enum_dir.cc` (EnumDirectory request/response, 0x8276aa0..0x8277b40, still in asm) and
-  `park/nv_netfile_open_cmd.cc` (`CNvNetFileOpenCommand` Serialize/Deserialize, 0x8283a60): the original adds each
+- Parked `park/nv_netdir_enum_dir.cc` (EnumDirectory request/response, 0x8276aa0..0x8277b40): the original adds each
   offset as `(n + K) + p` with `n` the path length in bytes; written as `p + (n + K)` CSE turns it into `p + n`
   plus running constants. An inline put taking `(p, n + K)` gives the right adds; left are `this` copied to r4 ahead
   of the value load into r5 at every put, the `SetSize(n + 28)` sum done in place on `n` (original: into r2, then
