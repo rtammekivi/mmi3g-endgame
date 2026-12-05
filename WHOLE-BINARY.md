@@ -4552,7 +4552,12 @@ where `add #imm` would fit is past 127: `! 104` is a 0x104-byte frame, `! 88` is
   -1;` instead of `goto fail`) is processed by reload and then crossjumped into the shared tail, so its reloads
   count but do not show (gracenote_extractdata; `return meta;` with a spilled `meta` in place of `goto out;`,
   wma9_meta_build). The patched-compiler trace of `allocate_reload_reg` per insn finds
-  the step.
+  the step. A loop `break` that only reaches a trailing `return rc;` may be `return rc;` in place: loop.c moves
+  that exit block after the loop's other moved exits, reload loads the spilled `rc` there and jump2 merges it into
+  the function's own `return rc;` (folder_trim's `if (rc & 0x80) return rc;`, one step after its moved
+  `rc = 6; break;` block). Without a patched compiler, a gdb `watch` on `last_spill_reg` in the i686 `cc1`, with a
+  breakpoint on `choose_reload_regs` that records `INSN_UID` of the chain's insn (`*(*($eax+16)+4)` in 2.95.3),
+  lists the step per insn; `-dg` maps the uids.
 - A spilled `int` stored through `mov.w off,r0; mov.l rV,@(r0,r14)` where ours splits the address (`r3 = r14 +
   0x103c; mov.l r0,@(20,r3)`) is the same reload one round-robin step off: reload always splits the address and
   `reload_combine` folds it into the `r0` index form only when the stored value is not in `r0`. The base register
@@ -4703,6 +4708,10 @@ and its choices say what the source was.
   came after the older register was overwritten in insn order: the argument loaded into r4 earlier because it was
   computed into a local first (`dev = self->nvma.dev;` before the call, `nedl_output_create.c`), or a field store
   moved after a store whose constant took r0 (`nvma_vip_create.cc`).
+  The reverse, a copy the original reads from the parameter register (`mov r7,r11`) where ours reads it from the
+  parameter's own copy (`mov r2,r11`), was made before the zero that reuses the parameter register: the initialized
+  copies come ahead of the zeroed counters (`int par = bottom; int c = k; int j = 0;`). Sweep all orders of the
+  initialized declarations; only one of 24 matched (`nv_h264_reflist_pick.cc`).
 - A parameter whose address is taken is stored to its slot at entry; the original storing it after the next
   parameter's copy passed a local copy instead (`int key = tid; find(key)`, `nv_thread_set_prio.cc`).
 - regrename sees the insns before sched2 reorders them: a later call argument assigned before a copy in the source
@@ -4728,6 +4737,17 @@ and its choices say what the source was.
   replay with that register removed from the chain's candidates, and if every later pick then matches, look for
   a source order that changes local-alloc there. Storing `cbp % 16` before `cbp / 16` was it for
   `nv_h264p_mb_cavlc.cc`.
+  A candidate missing because a short value inside the chain's range holds it before renaming (renamed later, so
+  it still blocks) comes back when that value is pinned elsewhere: `register int id __asm__("r3") = c->id;`
+  (`nvma_chan_request.cc`; sweep the pin register).
+  When picks differ in two blocks that no single ban explains, replay with the blocks walked in every order: in
+  `nv_nav_next.cc` only orders with the `n <= count` arm before the `m[12]` test reproduced both, so the `if` was
+  inverted (`if (!aae0()) { ...; goto check; }` first). `tools/rnreplay.py` replays a `-dn` dump
+  with `ban:`/`force:`/`order:` overrides.
+- Two chains that both end at one insn (the operands of a `mul.l`) are renamed in operand order: the second
+  operand's chain first. Local-alloc gives the operand computed later r1 and the earlier one r2. When neither
+  `a * b` nor `b * a` gets both the operand order and the registers, compute one operand into a local first and
+  write the product in the other order (`int hp = h + 1; fh = (2 - fmo) * hp;`, `nv_h264_bsp_slice.cc`).
 - A chain never keeps its own register, so the register reload picked matters too: reload gives its spill registers
   (r0-r3 on SH) out round-robin over the whole function (`allocate_reload_reg`, `last_spill_reg`), and one reload
   more or less earlier in source order turns the rotation. An `fprintf` before `return set_reload_reg (i, r)` in
@@ -4777,10 +4797,18 @@ and its choices say what the source was.
   pseudos count as hard registers in global's conflict list (`-dg` top: `;; N conflicts: ... 0 1 4`). An `int` callee
   whose address local-alloc put in r0 while a value is live keeps that value out of r0. Making the callee `void`
   fixed it (`FUN_080f5d20`).
+  The converse: a pointer that global gives r3 where the original has r7 lost r3 to a local-alloc pseudo in the
+  original. Header byte stores through pointer locals (`unsigned char *c1 = c + 1, *c2 = c + 2, *c3 = c + 3;`)
+  keep three addresses live at once and moved it (`park/nv_vp1_dec_i.cc`).
 - SH runs no first scheduling pass, and sched2 breaks ties by the original insn order. A store to a field past
   offset 60 gets its `add #64` base when the address is expanded, before the stored value: `p->b = val != 0;` gives
   `add #64` ahead of `mov #-1` (negc). The original's `mov #-1` first means the value was computed into a
   temporary before the store (`int on = val != 0; p->b = on;`, `FUN_081e7fa0`).
+- When equal priorities tie, sched2 prefers the insn with more dependents (`rank_for_schedule`; `-fsched-verbose=5`
+  prints each insn's priority and dependents). A store that the original issues ahead of stores earlier in insn
+  order, though regrename shows it closes last, has an extra dependent: a store of `r0` before a call to a `void`
+  callee gets an anti dependence on a later `mov rN,r0` (an `int` callee sets r0 itself and takes that use over).
+  The callee being `void` plus one swapped store fixed `nvma_subpic_create.cc`.
 - `mov rN,r0` right before the epilogue is a result variable returned once (`ret = X; goto out;` ... `out: return
   ret;`). Plain `return X;` statements load r0 directly.
 - A `mov #0,r0` in the prologue that later blocks store as their literal 0s, in a function with no result load
@@ -4900,6 +4928,19 @@ and its choices say what the source was.
   with no constructor (`nv_netdir_packets.h`, `ND_VTABLE`). A destructor that only matched under a raised
   `-finline-limit` was this. Destructors without an EH region come out after those with one, so a class with no
   SjLj destructor goes last in its object or alone.
+- Which inline calls stay calls is g++ 3.3's throttle (`inlinable_function_p` in `tree-inline.c`): a callee of
+  more than 13 statements (`DECL_NUM_STMTS`, every `add_stmt`, 10 insns each) is refused once
+  `300 - (10 * (sum + n) - 600) / 32 < 10 * n`, where `sum` is the statements already inlined under the current
+  top-level call. A callee's count joins `sum` before its body is walked, and a constructor's member cleanups are
+  walked right after each member, a destructor's member destructors in declaration order (so the last member is
+  walked last). Bigger callees are refused earlier, so `sum` is pinned between the limits of the calls that stay
+  inline and those that don't. For diagnosis, a cc1plus patched to print each expansion and refusal with `n` and
+  `sum` (not used by any build) shows the walk; a probe file gives a class's counts (`CNvBinarySerializer :
+  virtual INvSerializer` with implicit members: constructor 15, destructor 20). The real `__gthread_active_p`
+  counts 6 statements, the `&pthread_create != 0` stand-in 5. To keep 6 without its `.rodata` static, rename the
+  header's copy (`#define __gthread_active_p x` around `<bits/gthr.h>`) and redefine it with a `void *const` local
+  (`nv_conn_req_info.cc`). io-media-nvidia can't place `.rodata=` below 0x82c31d8: the library objects in
+  `link.txt` claim that address, so every earlier `.rodata` is one asm unit and the object's lands at the end.
 - `.gcc_except_table` follows assembly order, not `.text` order: linkonce functions compiled before the `.text`
   ones have their LSDAs first although their code is last. The io-media demux units have the implicit D1/D0 LSDAs
   before the constructor's, so such a destructor can't go in its own object behind the others.
@@ -4953,7 +4994,12 @@ and its choices say what the source was.
   drift from one block on, compare the firmware's registers in the cold blocks (trace inits, error paths) with
   ours to read off which renames came before them, then move statements between the arms of an `if`/`else` chain
   and the code after it. In `h264dec_configure.cc` the codec check sits in the baseline arm and the success path
-  after the whole profile chain; with it inside the baseline arm the ticks were off by two renames.
+  after the whole profile chain; with it inside the baseline arm the ticks were off by two renames. A cold `else`
+  arm whose register (`jsr @r0`) shows it renamed before the `then` arm's chains is the inverted test with the arms
+  swapped: `if (!mode) fini(r); else { ... }` (`nv_spu_render_reset.cc`).
+  A cheap test: replay the dump with the `else` arm's blocks walked first (`tools/rnreplay.py order:`). The
+  weighted prediction's average arm renamed into r3/r10 first in the original, which kept the hoisted `o0` load out
+  of r3 in the other arm's preheader; `if (logwd < 0) { average } else { weighted }` matched (`nv_weighted_pred.cc`).
 - An `inline` library template the original calls out of line with no SjLj call-site store in front (`make_heap` in
   the `priority_queue` constructor) was past the inline budget there and already known not to throw. A copy of the
   container that calls an undefined template declared `throw()`, bound to the firmware function with `.set`, gives
@@ -5057,7 +5103,10 @@ and its choices say what the source was.
   Deriving the interface from an empty virtual base fixes the order without changing the vtable slots
   (`nv_netdir_shared_folder.cc`).
   The same holds for a `new`ed object: its pointer's frame-slot store ahead of the vptr load needs the class to
-  have a virtual base (`nv_pc_create.cc`). A constant stored to a SjLj slot after the flag it depends on is
+  have a virtual base (`nv_pc_create.cc`). Fields read through an object with a virtual-base member get alias
+  set 0 too, so their loads stay behind every store; loads that the original hoists above the copies' stores were
+  read through a reference to the member struct, with element types that differ from the destination's
+  (`unsigned long` into `unsigned`, `nv_conn_req_info.cc`). A constant stored to a SjLj slot after the flag it depends on is
   loaded, with the slot base reused for the other arm, is `if (!flag) x = a; else x = b;`, not `x = a; if (flag)`.
 - A function whose request and response objects share one landing pad, with call-site 0 (must not throw) around
   a member destructor in the pad, declared both locals in one inner block after the early returns; separate blocks
@@ -5215,6 +5264,9 @@ and its choices say what the source was.
 - QNX's 3.3.5 `char_traits` only declares the generic members, so an inlined `basic_string<unsigned short>`
   compare needs `eq`, `lt` and `compare` as inline explicit specializations (`if (!eq) return lt ? -1 : 1`).
   `a == b` keeps a second test of the size difference (`sub; tst`) that `a.compare(b) == 0` folds into `cmp/eq`.
+  A last-character read as `p + len*2 - 2` (`add r,r; add r,p; add #-2,p; mov.w @p`) is `*(s.end() - 1)`;
+  `s[s.length() - 1]` indexes `@(r0,p)` with `(len-1)*2`. On a non-const string `end()` also gives the code around
+  it its own landing pad, one call-site index more than `operator[]` (`nv_str3_list_find_path.cc`).
 - In SjLj code a getter called as a member (`(*i)->Get(&t)`) issues the call-site store after the `*i` load; the
   same call as a free function `get(*i, &t)` hoists the store over both loads. A reference parameter in place of a
   pointer moves its prologue spill behind the context setup. A nothrow helper's return type matters: an erase that

@@ -73,27 +73,7 @@ struct Mp4Rates {
 
 extern const Mp4Rates mp4_aac_rates __asm__("d_082b2f14");
 
-int mp4_fn_46c0(int x) __asm__("FUN_081346c0");
-int mp4_rd_1f40(void *r, void *a, u32 *b) __asm__("FUN_0812e820");
-int mp4_rd_1c80(void *r, void *a, u32 *b) __asm__("FUN_0812e860");
 int mp4_rd_entry(void *r, Mp4Entry **e) __asm__("FUN_0812e8a0");
-int mp4_movie_iod(void *m, void *sl, void **h) __asm__("FUN_0812fcc0");
-
-int mp4_rd_avc(void *r, void *a) __asm__("FUN_08130960");
-int mp4_rd_avc(void *r, void *a)
-{
-    int err;
-    u32 type;
-    err = mp4_fn_46c0(0);
-    if (err)
-        return err;
-    err = mp4_rd_1f40(r, a, &type);
-    if (err)
-        return err;
-    if (type == 0x61766331)
-        err = mp4_rd_1c80(r, a, &type);
-    return err;
-}
 
 int mp4_rd_video_info(void *r, Mp4VideoInfo *out) __asm__("FUN_081309e0");
 int mp4_rd_audio_info(void *r, Mp4AudioInfo *out) __asm__("FUN_08130b80");
@@ -182,10 +162,4 @@ int mp4_rd_audio_info(void *r, Mp4AudioInfo *out)
     }
 bail:
     return err;
-}
-
-int mp4_movie_iod_default(void *m, void **h) __asm__("FUN_08130de0");
-int mp4_movie_iod_default(void *m, void **h)
-{
-    return mp4_movie_iod(m, 0, h);
 }

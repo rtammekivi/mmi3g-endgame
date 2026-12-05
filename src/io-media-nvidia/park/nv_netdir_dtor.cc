@@ -49,7 +49,7 @@ struct nd_conn {
     virtual void c2();
     virtual void c3();
     virtual void c4();
-    virtual int Close();
+    virtual void Close();
 };
 
 struct INvSerializer {

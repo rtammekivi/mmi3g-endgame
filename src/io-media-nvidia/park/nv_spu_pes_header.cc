@@ -1,4 +1,4 @@
-/* asmtree-cflags: -gcc=q3.3 -O2 -fomit-frame-pointer -frename-registers -fno-reorder-blocks */
+/* asmtree-cflags: -gcc=q3.3 -O2 -fomit-frame-pointer -frename-registers */
 struct ge_rsub {
     int x0;
     int x4;
@@ -82,21 +82,30 @@ int ge_pes_header(ge_render *r, unsigned pts)
         return 1;
     r->sub.pos += 3;
     switch ((ge_byte(r) >> 4) & 3) {
+    case 0:
+        break;
     case 1:
         ge_descramble(3, r->data, (unsigned char)r->x40, 0);
         r->x40 = 0;
         break;
+    case 2:
+        break;
+    case 3:
+        break;
+    case 17:
+        break;
     }
-    unsigned char flags = ge_byte(r);
+    char flags = ge_byte(r);
     unsigned char len = ge_byte(r);
-    if ((flags & 0xc0) == 0x80) {
+    switch (flags & 0xc0) {
+    case 0x80: {
         if ((ge_byte(r) & 0xf1) != 0x21)
             return 1;
         r->sub.pos++;
-        if (!(ge_byte(r) & 1))
+        if ((ge_byte(r) & 1) == 0)
             return 1;
         r->sub.pos++;
-        if (!(ge_byte(r) & 1))
+        if ((ge_byte(r) & 1) == 0)
             return 1;
         len -= 5;
         ge_rsub *s = &r->sub;
@@ -104,7 +113,9 @@ int ge_pes_header(ge_render *r, unsigned pts)
         r->pts = pts / 90;
         if (s->state == 4)
             s->state = 0;
-    } else if ((flags & 0xc0) == 0xc0) {
+        break;
+    }
+    case 0xc0:
         return 1;
     }
     r->sub.pos += len + 1;

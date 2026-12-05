@@ -119,7 +119,7 @@ struct gk_proxy {
     int m0(const gk_args * a, const char * b, int *out) __asm__("FUN_081f1fe0");
 };
 
-int gk_proxy::m0(const gk_args * a, const char * b, int *out)
+int gk_proxy::m0(const gk_args *const a, const char * b, int *out)
 {
     gk_call m(0, out);
     m.u = *a;

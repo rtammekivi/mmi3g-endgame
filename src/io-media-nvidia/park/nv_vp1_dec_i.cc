@@ -81,7 +81,7 @@ struct hd_ring {
 struct hd_cmd {
     virtual void v0();
     virtual void v1();
-    virtual int pic(hd_slice *s, int n);
+    virtual void pic(hd_slice *s, int n);
     virtual void v3();
     virtual void v4();
     virtual void seq(char *a, char *b, int n);
@@ -118,70 +118,6 @@ struct CNvH264PredVP1 : ddsp_i {
     void dec_x() __asm__("FUN_082517a0");
 };
 
-CNvH264PredVP1::~CNvH264PredVP1()
-{
-    delete (char *)m270;
-    delete (char *)m168;
-}
-
-int CNvH264PredVP1::v2()
-{
-    return 0;
-}
-
-int CNvH264PredVP1::open(hd_src *src, hd_ctx *ctx, int x, hd_fmt *fmt)
-{
-    unsigned n = (ctx->d.w + 1) * (2 - ctx->d.frame);
-    hd_buf_desc b;
-    b.f0 = src->handle();
-    int fl = fmt->field != 0;
-    if (fmt->bottom)
-        fl |= 2;
-    if (ctx->d.h && !fmt->field)
-        fl |= 4;
-    b.flags = fl;
-    b.pitch = (ctx->mbs << 4) + 16;
-    b.height = (n / (unsigned)(fmt->field + 1)) << 4;
-    b.f16 = 0;
-    return m172->alloc(&b);
-}
-
-void CNvH264PredVP1::decode(int x, short *a, unsigned char *b, hd_slice *s)
-{
-    int ref = 1;
-    m156 = a;
-    m160 = b;
-    m164 = s;
-    switch (s->type) {
-    case 0:
-        dec_i();
-        break;
-    case 1:
-        dec_p();
-        break;
-    case 2:
-        if (!(*m156 & 16))
-            dec_b();
-        else
-            dec_b2();
-        break;
-    case 3:
-        if ((m4 & m164->busy) || (m8 & m164->busy)) {
-            do
-                hd_sleep(1);
-            while ((m4 & m164->busy) || (m8 & m164->busy));
-        }
-        ref = 0;
-        dec_x();
-        break;
-    }
-    hist[2] = hist[1];
-    hist[1] = hist[0];
-    hist[0] = ref;
-    hist[4] = hist[3];
-    hist[3] = m160[6] != 0;
-}
-
 static inline int hd_failed(int r)
 {
     return r < 0;
@@ -197,9 +133,10 @@ void CNvH264PredVP1::dec_i()
     c[0] = 0;
     if (hist[0])
         c[0] = 8;
-    c[2] = 0;
-    c[1] = 1;
-    c[3] = 0;
+    unsigned char *c1 = c + 1, *c2 = c + 2, *c3 = c + 3;
+    *c2 = 0;
+    *c3 = 0;
+    *c1 = 1;
     *(short *)(c + 4) = m164->w;
     *(short *)(c + 6) = m164->h;
     if (m184) {
@@ -237,14 +174,4 @@ void CNvH264PredVP1::dec_i()
 }
 
 __asm__(".set _ZTV6ddsp_i, d_082bf962 + 2\n\t"
-        ".set _ZTV14CNvH264PredVP1, d_082bf9ac\n\t"
-        ".global FUN_08250160\n\t"
-        ".global FUN_082501a0\n\t"
-        ".global FUN_082501e0\n\t"
-        ".global FUN_08250240\n\t"
-        ".global FUN_082502e0\n\t"
-        ".set FUN_08250160, _ZN14CNvH264PredVP1D2Ev\n\t"
-        ".set FUN_082501a0, _ZN14CNvH264PredVP1D1Ev\n\t"
-        ".set FUN_082501e0, _ZN14CNvH264PredVP1D0Ev\n\t"
-        ".set FUN_08250240, _ZN14CNvH264PredVP14openEP6hd_srcP6hd_ctxiP6hd_fmt\n\t"
-        ".set FUN_082502e0, _ZN14CNvH264PredVP16decodeEiPsPhP8hd_slice");
+        ".set _ZTV14CNvH264PredVP1, d_082bf9ac");
