@@ -108,21 +108,23 @@ void gd_end_picture(gd_dec *d)
     d->ops->End();
     if (__builtin_expect(d->flush != 0, 0))
         d->out->Flush();
-    if (__builtin_expect(d->pic == 0 || d->skip != 0, 0)) {
-        d->out->Output(-1);
-    } else if (!d->mbaff) {
-        if (d->structure == 2)
-            d->used1 |= 1 << idx;
-        else
-            d->used0 |= 1 << idx;
-        d->ops->SetUsed(d->used0, d->used1);
-        d->lists->Set(0, d->l0);
-        d->lists->Set(1, d->l1);
-        gd_store_frame(d->pic, idx, d->l0, d->l1, d->pc->x14, d->structure, d->w, d->x1910, d->x1c34, d->x1c30);
+    if (__builtin_expect(d->pic != 0 && d->skip == 0, 1)) {
+        if (d->mbaff) {
+            d->lists->Set(0, d->l0);
+            d->lists->Set(1, d->l1);
+            gd_store_mbaff(d->pic, idx, d->l0, d->l1, d->pc->x14, d->structure, d->w, d->x1910, d->x1c34, d->x1c30);
+        } else {
+            if (d->structure == 2)
+                d->used1 |= 1 << idx;
+            else
+                d->used0 |= 1 << idx;
+            d->ops->SetUsed(d->used0, d->used1);
+            d->lists->Set(0, d->l0);
+            d->lists->Set(1, d->l1);
+            gd_store_frame(d->pic, idx, d->l0, d->l1, d->pc->x14, d->structure, d->w, d->x1910, d->x1c34, d->x1c30);
+        }
     } else {
-        d->lists->Set(0, d->l0);
-        d->lists->Set(1, d->l1);
-        gd_store_mbaff(d->pic, idx, d->l0, d->l1, d->pc->x14, d->structure, d->w, d->x1910, d->x1c34, d->x1c30);
+        d->out->Output(-1);
     }
     d->sink->EndPicture();
 }
