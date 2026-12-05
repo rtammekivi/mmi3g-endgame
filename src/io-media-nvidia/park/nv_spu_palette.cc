@@ -43,7 +43,7 @@ struct FpPalSpu {
 };
 
 void fp_pal_lock(FpPalMutex *m) __asm__("FUN_0824bb60");
-void fp_pal_unlock(FpPalMutex *m) __asm__("FUN_0824bba0");
+int fp_pal_unlock(FpPalMutex *m) __asm__("FUN_0824bba0");
 void fp_pal_render_set(void *r, FpRgb *pal) __asm__("FUN_081eff60");
 
 int fp_spu_palette(FpPalSpu *s, FpRgb *pal) __asm__("FUN_08193aa0");
@@ -53,11 +53,10 @@ int fp_spu_palette(FpPalSpu *s, FpRgb *pal)
     if (s->out)
         s->out->Palette(s->id, pal);
     unsigned char *s0 = &pal->r, *s1 = &pal->g, *s2 = &pal->b;
-    unsigned char *d = (unsigned char *)p;
     for (unsigned int i = 0, k = 0; i < 16; i++, k += 3) {
-        *d++ = s0[k];
-        *d++ = s1[k];
-        *d++ = s2[k];
+        p[i].r = s0[k];
+        p[i].g = s1[k];
+        p[i].b = s2[k];
     }
     fp_pal_lock(&s->lock);
     fp_pal_render_set(s->render, p);
