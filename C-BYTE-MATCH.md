@@ -647,9 +647,20 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   ... int pre = 1; if (v >= one) { pre = v; ... }`); `ga_clip(1, ...)` or `v >= pre` share one register. An address
   sum built in the index's register (`add rC,rI` after `add rI,rI`) is the index written first, `(T *)(ctx * 2 +
   (long)c)`, with a `const` index parameter for the copy (nv_h264_cabac_init_one.cc).
+- **Zero in a parameter's register after its store**: a zero the original builds in a parameter's register right
+  after storing that parameter (`mov.l r5,@r4; mov #0,r5`) is the parameter reused as the zero: `c->mode = mode;
+  mode = 0;` with `mode` in every later zero use. A separate `z`, `z` set after the store or a hard-register `z`
+  lands elsewhere (nv_video_cfg.cc, which also needed `const int h` for its stack argument's load).
 - **One inlined copy of a lazy init storing in another order**: field stores of an inlined singleton init that match
   in one caller's copy but not another's (a call-site store or another call nearby) come from a constructor, not
   member assignments: `new (&obj, place()) Init;` with an init list and a `const` field (`nv_spy_listener_run.cc`).
+- **Sign flag kept as a value**: `mov #-31; not; shld; tst` before a branch, where every spelling of `r >= 0` gives
+  `cmp/pz` (combine folds the constant, the shift and the test, three insns), is the shift result behind an empty
+  asm: `int t = (unsigned)~r >> 31; __asm__ ("" : "+r" (t)); return t;` in the inline test (`nv_conn_write.cc`).
+- **`bra` into the middle of another path's tail**: a return path that loads its value and jumps to another
+  path's store of the return slot is crossjumping, so a `-fno-crossjumping` in a parked file's flags is suspect
+  even when it keeps other tails apart; with it dropped, those other tails needed source fixes elsewhere
+  (`nv_conn_write.cc`).
 
 ## 5. Sweep small hypotheses instead of guessing one by one
 

@@ -96,8 +96,8 @@ int nvma_yuv_surf_fill(nvma_yuv_surf *s, const nvma_rect *rect, unsigned color)
         lock = dev->unbind(fifo, &s->hw);
     if (s->fourcc == 0x3231564e) {
         nvma_dev_blit(dev, 1, s->mem.id, s->mem.addr, s->pitch, r.x0, r.y0, r.x1 - r.x0, r.y1 - r.y0, color >> 16);
-        r.x1 >>= 1;
         r.x0 >>= 1;
+        r.x1 >>= 1;
         r.y0 >>= 1;
         r.y1 >>= 1;
         nvma_dev_blit(dev, 2, s->mem.id, s->uv, s->pitch, r.x0, r.y0, r.x1 - r.x0, r.y1 - r.y0, color);
