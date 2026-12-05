@@ -399,7 +399,9 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   more slot) and `&n` in r14 where the original has r12. `*const` parameters, a `bool` flag and local order don't help. TS seek (`nv_ts_seek.cc`) needs
   `-fno-strict-aliasing` and `__builtin_expect(pos < s->i.first, 1)`. `FUN_080e97e0` (TS process, `nv_ts_process.cc`): a member with host inlines
   and a `{ Fail(r); goto out; }` per site is 19 raw lines off: the original loads demux after rp/rlen before `parse`.
-  `-fno-strict-aliasing` fixes that but breaks the NvPtr release order.
+  `-fno-strict-aliasing` fixes that but breaks the NvPtr release order. The late demux load follows from the
+  original's `i.err = 0` zero in r11 (ours r5), which pins `this+124` behind the store; a direct `demux->parse`,
+  rp/rlen locals, `int n` and `!rlen` don't move it.
 - `FUN_080ebb60` (PS trick-play process, `src/io-media-nvidia/park/nv_ps_src_process.cc`): blocks match; the original
   keeps `r` in r0 into the shared fail block and returns through r1, ours copies to r2 and returns in r0. Member form,
   per-site Fail blocks and flags don't help.
@@ -522,7 +524,8 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   AVI parse/index (`nv_dmx_parse.cc`, `nv_dmx_idx_*.cc`): ctl 0x46c, need 0x470, state 0x474, rate 0x48c, dur 0x49c,
   idx 0x93c (20-byte entries), per-stream lists 0x958-0x978; the ctl-seek helper is a `static inline` per file. Parked in
   `src/io-media-nvidia/park/`: `FUN_08114120` (header, `nv_dmx_parse_hdr.cc`): the null-ctl path of the inlined need
-  folds `r == 1` to `clrt` in the original; `FUN_08114280` (`nv_dmx_idx_seek.cc`): d/s swap r8/r9 and an extra r12
+  folds `r == 1` to `clrt` in the original, and the ctl path jumps to the shared `bt` with T still set by the
+  inline's own compare (early-return inlines, a `bool` need with `int &r`, and expect on either test don't help); `FUN_08114280` (`nv_dmx_idx_seek.cc`): d/s swap r8/r9 and an extra r12
   for the 0x8fc base; `FUN_081144a0` (`nv_dmx_idx_merge.cc`): ~110 lines, loop counter register and copy scheduling.
   `FUN_081148e0` (3526 lines) not tried.
 - NEDL IPC capture server (`NvIpcCap`, `nv_ipc_capture*.cc`): plain `if (nv_trace_guard == 0)` (no expect) on the
@@ -570,7 +573,9 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   the same code either way); the object after the bitrate one also takes `*const o`. `-fno-regmove` fixes objects whose original computes a field address afresh for the last call
   (`nv_asf_obj_bytes.cc`).
   `FUN_0811be40` (1076 lines) not tried.
-  Reader helpers parked: `FUN_0811fc20` (skip, `nv_asf_parser_skip.cc`): seek result copied to r7 in the original;
+  Reader helpers parked: `FUN_0811fc20` (skip, `nv_asf_parser_skip.cc`): seek result copied to r7 in the original, which also
+  loads the read vtable into r6 (block-scoped or separate seek/read results, `goto` for the 0x8000000c retry, `long r`,
+  a `pos + n` local and the single `-f` flags don't help);
   `FUN_0811fce0` (`nv_asf_parser_readvar.cc`): Need argument scheduling, the original sets r6 before r4 (`this->`,
   `r` declared up front, an assignment in the `if`, the size-first reader, an inline
   `Need0(n)` wrapper, a default argument, `!n` as the flag and `const` parameters don't help); `FUN_0811fe60`, `FUN_081201e0`
@@ -925,7 +930,8 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   word first; 480 store orders, `unsigned long long`, a `q` temporary, a `{0, 0}` struct, `memset` and `double`
   don't help), `FUN_0814ef40` (`nvma_heap_alloc.cc`: heap-caps block
   duplicated for `id == 1`), `FUN_0814f5c0` (`nvma_surf_free.cc`:
-  callee-saved permutation), `FUN_0814fa60` (`nvma_rm_heap_create.cc`: a constant-false compare emitted as
+  callee-saved permutation, the original has &m r8, h r9, d r10, o r11, fn r12 where global-alloc ranks &m
+  (6 refs/132 insns) last; a shared h, pointer locals, asm uses and an r8 pin don't help), `FUN_0814fa60` (`nvma_rm_heap_create.cc`: a constant-false compare emitted as
   `clrt; movt`).
 
 ## NV graphics pushbuffer emits (0x81520c0 on)
@@ -1414,9 +1420,12 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
 
 - `nv_h264_fmo.cc` starts at 0x81d4f80, inside the data tail of `FUN_081d4f22.S`; `nv_h264_cavlc_tables.cc` needs
   `-O3 -fno-gcse`. `FUN_081d9f60` is declared taking only `this`.
-- Parked in `park/`: `nv_h264_pending.cc` (`FUN_081d4660`: event type register and first scheduled store),
+- Parked in `park/`: `nv_h264_pending.cc` (`FUN_081d4660`: event type register and first scheduled store;
+  the pend tests use r6 as if the pend0 test began a block; a pinned `register int t asm("r3")` gives 22, ctor
+  forms, void put, `*const`, queue-first, an inline pending helper and the flags don't help),
   `nv_h264_cavlc_vlc.cc` (0x81d5b60..0x81d6020: loop counter r2 vs r3; with the tables' `-O3 -fno-gcse` 0x81d5ec0
-  is closer, a 12-byte frame against 8), `nv_h264_slice_mbinit.cc` (`FUN_081d7780`: extra `mov r3,r7`), `nv_h264_cabac_coef.cc` (`FUN_081d6fc0`:
+  is closer, a 12-byte frame against 8), `nv_h264_slice_mbinit.cc` (`FUN_081d7780`: extra `mov r3,r7`
+  before the mbaff test, r7 used in that loop; inline helpers, bound forms, long types, expect and the flags don't help), `nv_h264_cabac_coef.cc` (`FUN_081d6fc0`:
   `lvl` kept on the stack in the original), `nv_h264_mb_nbr_frame.cc` (`FUN_081d78e0`: register allocation).
   `nv_h264_cabac_residual.cc` (`FUN_081d6740`, CABAC residual dispatch, 275 of 480 with `-fno-gcse`: prologue
   and branches match; every loop sits one register off, the 4x4 path's `1 << b8` goes to a callee-saved register
@@ -1507,7 +1516,8 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   its five 8-byte zeroes are `{int, int}` struct copies, which order the scheduler like the original.
 - Parked in `park/`: `nv_h264_flush_pending.cc` (`FUN_081e5b40`: two row pointers vs one induction variable),
   `nv_h264_decode_c_sps.cc`
-  (`FUN_081e6240`), `nv_h264_decode_c_endpic.cc` (`FUN_081e6800`: used-mask scratch registers),
+  (`FUN_081e6240`: SetInfo setup registers, the original has the vtable in r5, x34 r2, x38 r7 and the base r6;
+  info-store and k/x34/x38 orders and long fields don't help), `nv_h264_decode_c_endpic.cc` (`FUN_081e6800`: used-mask scratch registers),
   `nv_h264_decode_c_alloc.cc` (`FUN_081e6ac0`: three-register loop permutation), `nv_h264_decode_c_wait.cc`
   (`FUN_081e8240`, 8 halfwords: `busy(1 << idx)` in the loop test gives the preheader copy `mov r1,r9`; the
   mask is global and gets r3 after local-alloc gives the field loads r1/r2, where the original has it in r1;
@@ -1610,7 +1620,9 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
 - Parked in `park/`: `nv_sei_buffering_period.cc` (0x8257040: loop strength reduction), `nv_sei_mcts.cc`
   (0x8257c40: one extra saved register), `nv_h264_reflist_b_field.cc` (0x82588a0: hoisted pointer-to-member
   zeros), `nv_h264_reflist_pick.cc` (0x8258a60, 0x8258e40, 0x8258f20: prologue copy and scratch renames),
-  `nv_h264_reflist_reorder_list.cc` (0x82590a0: `cur_pic_num` stored per branch), `nv_spu_blit2.cc` (0x8259e80,
+  `nv_h264_reflist_reorder_list.cc` (0x82590a0: `cur_pic_num` stored per branch;
+  pred and i swap r11/r13: global-alloc ranks pred (7 refs/55 insns) above i (5/128) where the original needs i,
+  max, pred; declaration orders, loop shapes and the flags don't help), `nv_spu_blit2.cc` (0x8259e80,
   0x8259fe0: 2-bit blits; in `9e80` regrename gives the `sub * 2` shift r4 where the original has r9, the same
   register as the later `mov #-6`; a separate `b <<=`, `sub + sub` and an `int sh` temporary don't help),
   `nv_sei_film_grain_get.cc` (0x8258460, film grain export into a bitfield/byte struct: the original zero-extends
@@ -1833,7 +1845,9 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
 - The 8-byte queue element only matched as `long long`. The `hc_Queue<T>` ctor/dtor linkonce copies need a distinct
   element type per object, or the linker keeps only one.
 - Parked in `park/`: `nv_crc_init.cc` (0x824b800: inner `mov #8; dt` count kept in the loop),
-  `nv_file_cache_thread.cc` (0x824aca0: pointer-to-member dispatch, `&m` set early), `nv_h264dec_buf_release.cc` (0x824ce60: `i`/`this` in r8/r9). The file
+  `nv_file_cache_thread.cc` (0x824aca0: pointer-to-member dispatch, `&m` set early:
+  the original reloads `m.cmd` through r15 and sets r5 just before the call; a direct `(c->*c->handlers[m.cmd])(&m)`
+  is 55, `*const` and member typedefs stay at 24, and neither strict aliasing nor the flags move it), `nv_h264dec_buf_release.cc` (0x824ce60: `i`/`this` in r8/r9). The file
   cache destructor (D2, D1, D0 at 0x824a520) is `nv_file_cache_dtor.cc`; its SjLj ctors (0x8249fe0, 0x824a280) are
   left in asm.
 - Parked `park/nv_h264dec_pool_alloc.cc` (`hc_Pool` slot 2 at 0x824c7c0, 451 of 688 halfwords): one arm per pool
@@ -1849,7 +1863,9 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
 - `CNvH264PredVP1DXVA2` (vtable 0x82bf908) and `CNvH264PredVP1` (0x82bf9ac) derive from `ddsp_i`. A declared but
   undefined `virtual void key()` keeps the vtables and the inline `ddsp_i` dtor from being emitted. Cross-jumping a
   shared call site needed `ref = 0;` before the call.
-- Parked in `park/`: `nv_vp1_dxva2_end.cc` (0x824e0c0: 72-byte stack struct load/store interleave),
+- Parked in `park/`: `nv_vp1_dxva2_end.cc` (0x824e0c0: 72-byte stack struct load/store interleave;
+  the `int` stores block the `int` field loads, all-`long` fields over-free the schedule (27) and a 1024-combination
+  int/long sweep of the used fields bottoms out at 21),
   `nv_vp1_dxva2_decode.cc` (0x824e680, 18 halfwords, the prologue's member stores: the original stores `f8`
   first and loads the stack arguments behind the member stores; all store orders, field types, unions, an empty
   virtual base, a by-value struct for the stack arguments and every single `-f` flag leave it), `nv_vp1_dxva2_build.cc` (0x824f7e0: `o + n` not folded),
@@ -1962,7 +1978,8 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
 
 - `-fno-strict-aliasing` fixes stack-store and field-load order in xfer, fetch and call. Testing the first `send()`
   result directly instead of assigning it put `r` in r8.
-- Parked in `park/`: `nv_net_read.cc` (0x8248040: connect address kept in r10, five saved registers). The message
+- Parked in `park/`: `nv_net_read.cc` (0x8248040: connect address kept in r10, five saved registers;
+  function-pointer locals, `*const` parameters and the flags don't add r12). The message
   round-trips with inline request vtable stores (0x82c202c) are left in asm.
 - `nv_conn_flush.cc` (0x82476c0): the network file's Flush round-trip with a stack `CNvNetFileFlushCommand` (inline
   ctor/dtor around the basic command's C2/D2) and `CNvNetFileResponse`; the failing `hf_conn_call` test is
@@ -2040,7 +2057,9 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
 - The d263 and btrt create-from readers (in `mp4_d263_atom.c`, `mp4_btrt_atom.c`) set `err = 0` inside `GET32`,
   between the stream update and `bytes_read += 4`: regrename runs before sched2, so that statement order picks the
   r0/r4 choices of the byte copies.
-- Parked in `park/`: `mp4_object_desc_read.c` (0x8223e80: loop-test registers, same shape as the iod read).
+- Parked in `park/`: `mp4_object_desc_read.c` (0x8223e80: loop-test registers, same shape as the iod read;
+  the original duplicates `bytes_read += desc->size` and the test into the default case where ours crossjumps it;
+  `-fno-crossjumping` is 63, `while`/`for` loops 125).
 - 0x823a000..0x8242000 is mostly large SjLj functions with inlined refcounted-string and locale code (global mutex
   `d_083806c8`); only the stream copy 0x8240500 is in C so far.
 
@@ -2049,6 +2068,9 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
 - AVSync wrapper and nvTiAVSync DSP clock, then the Minirm RM/GPIO class with virtual bases. The SjLj factories use
   `new (std::nothrow)` with the ctor bound by `.set _ZN…C1Eii, FUN_…`. The wrapper's C2/C1/dtor at 0x8225fa0..0x8226000
   have the same body as 0x82260a0 and can match as their own object.
+- Parked in `park/`: `nv_minirm_gpio_set.cc` (0x82288a0, 27 halfwords): scheduling of the `tst r6` / guard load,
+  the stacked trace arguments and the third inlined trace init's stores; expect forms on the three tests and
+  member-wise, reordered or `?:` initialisations of the gpio message don't help.
 - The players' clock (`FileAudio`'s `clock`) is not this wrapper but the class created by `FUN_08179f40` (0x124
   bytes, ctor `FUN_08178cc0`, vtable 0x82b7314) that holds a wrapper at +0xf4. Its base class (0x80b24c0..0x80b4880)
   posts Start/SetRate/Stop as commands to a clock thread (`au_cmd_post.c`, `au_cmd_send.cc`); the thread loop
@@ -2192,10 +2214,16 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
 - `nv_h264_dblk_filter_mb.cc` (0x81ecee0, the six edge passes of one macroblock): the flag pointer `f` declared
   first gives the slot at sp12 and the frame; the flags read as a byte `b & 1` / `b & 2`; `stride * (i * 4 - 4)`
   operand order. With `-fno-rerun-loop-opt` the loop iteration counts are not predicted and `j` outranks `d`.
-- Parked in `park/`: `nv_spu_render_pal.cc` (0x81eff60: original keeps `3*i` indexing, ours strength-reduces),
+- Parked in `park/`: `nv_spu_render_pal.cc` (0x81eff60: original keeps `3*i` indexing, ours strength-reduces;
+  an `int k += 3` gets the `dt` counter and the per-iteration dest but keeps post-increment sources; narrow types,
+  struct copies (memcpy) and `-fno-strength-reduce` (loses `dt`) don't help),
   `nv_spu_pes_header.cc` (0x81f00e0: `&pos` kept in
-  r8), `nv_spu_render_open.cc` (0x81ef460: hoisted loop limit and store order), `nv_spu_render_reset.cc`
-  (0x81ef560/0x81ef660: register renames), `nv_spu_render_info.cc` (0x81ef8e0: the entry loop spills a second copy of
+  r8), `nv_spu_render_open.cc` (0x81ef460: hoisted loop limit and store order;
+  the original stores x344dc first and keeps 7 and the malloc address unhoisted; moving each store and all 720
+  orders of the non-lock stores don't help), `nv_spu_render_reset.cc`
+  (0x81ef560/0x81ef660: register renames;
+  in `560` the unlock address is loaded before the `cur` base, which flips the pool; store moves and direct
+  `r->cur`/`r->sub` members don't change it), `nv_spu_render_info.cc` (0x81ef8e0: the entry loop spills a second copy of
   the `this+0x343fc` base and swaps r9/r10). The large deblock
   functions and the RLE decoder are left in asm.
 - Parked `park/nv_h264_dblk_mv_left.cc` (0x81eaae0, left-edge motion-vector boundary test; 0x81eae40 is its top
