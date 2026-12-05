@@ -35,7 +35,7 @@ struct pr_rx {
     int read(pr_req *q) __asm__("FUN_08209dc0");
 };
 
-int pr_rx::read(pr_req *q)
+int pr_rx::read(pr_req *const q)
 {
     try {
         pr_bits b(0, q->buf, 0, 0x800);
@@ -69,27 +69,32 @@ int pr_rx::read(pr_req *q)
                 q->type = 1;
                 q->sub = s & 7;
             } else if ((s & 0xf8) == 0x80) {
-                q->sub = s & 7;
                 q->type = 1;
+                q->sub = s & 7;
             } else if ((s & 0xf8) == 0x88) {
-                q->sub = s & 7;
                 q->type = 1;
-            } else
+                q->sub = s & 7;
+            } else {
                 q->type = 0;
+            }
         } else if (code == 0x1e0) {
             q->type = 2;
             q->sub = 0;
             r = pes(q, &b);
             if (r)
                 return r;
-        } else if ((code & ~15) == 0x1c0 || (code & ~15) == 0x1d0) {
-            q->sub = code & 15;
+        } else if ((code & ~15) == 0x1c0) {
+            goto mpa;
+        } else if ((code & ~15) == 0x1d0) {
+        mpa:
             q->type = 1;
+            q->sub = code & 15;
             r = pes(q, &b);
             if (r)
                 return r;
-        } else
+        } else {
             q->type = 0;
+        }
         return 0;
     } catch (int e) {
         return e;

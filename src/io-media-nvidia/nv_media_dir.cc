@@ -28,7 +28,8 @@ extern "C" int FUN_08292200(nv_uni *out, int vendor, int product)
             break;
         if (!S_ISLNK(st.st_mode))
             return 0x8000000b;
-        int n = readlink(path, link, sizeof link);
+        register int (*rl)(const char *, char *, size_t) __asm__("r10") = readlink;
+        int n = rl(path, link, sizeof link);
         if (n == 0)
             return 0x8000000b;
         link[n] = 0;

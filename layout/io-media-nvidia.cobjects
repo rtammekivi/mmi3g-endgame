@@ -1228,7 +1228,9 @@
 0816a020 src/io-media-nvidia/nv_spy_params.cc
 0816a160 src/io-media-nvidia/nv_spy_server_thread.cc .gcc_except_table=0837c5c6
 0816abc0 src/io-media-nvidia/nv_spy_ping.cc
+0816abe0 src/io-media-nvidia/nv_spy_thread_info.cc .gcc_except_table=0837c5fc
 0816b1e0 src/io-media-nvidia/nv_spy_req_caps.cc
+0816b2c0 src/io-media-nvidia/nv_spy_diag_info.cc .gcc_except_table=0837c608
 0816bfa0 src/io-media-nvidia/nv_spy_version.cc
 0816c080 src/io-media-nvidia/nv_spy_handlers.cc
 0816c580 src/io-media-nvidia/nv_spy_server_ctor.cc .gcc_except_table=0837c626
@@ -1265,9 +1267,11 @@
 08173380 src/io-media-nvidia/nv_file_stream_rd_u32.cc
 081733e0 src/io-media-nvidia/nv_file_stream_rd_s32.cc
 08173500 src/io-media-nvidia/nv_file_stream_rd_s64.cc
+08173520 src/io-media-nvidia/nv_file_stream_rd_f32.cc
 081735a0 src/io-media-nvidia/nv_file_stream_rd_str.cc
 08173740 src/io-media-nvidia/nv_file_stream_wr8.cc
 081737e0 src/io-media-nvidia/nv_file_stream_wr_s16.cc
+08173800 src/io-media-nvidia/nv_file_stream_wr_u32.cc
 08173880 src/io-media-nvidia/nv_file_stream_wr_s32.cc
 081739c0 src/io-media-nvidia/nv_file_stream_wr.cc
 08173b20 src/io-media-nvidia/nv_file_stream_thunks.cc
@@ -1316,6 +1320,7 @@
 0817d140 src/io-media-nvidia/nvti_atapi_clear_status.cc
 0817d160 src/io-media-nvidia/nvti_atapi_reset.cc
 0817e080 src/io-media-nvidia/nvti_atapi_thunks.cc
+0817e3e0 src/io-media-nvidia/nvti_put_ustr.cc
 0817e460 src/io-media-nvidia/nvti_byteio.cc
 0817e640 src/io-media-nvidia/nv_marshal_str.cc
 0817e9a0 src/io-media-nvidia/nv_buffer_ctor.cc .gcc_except_table=0837c9f8
@@ -2141,6 +2146,7 @@
 082736c0 src/io-media-nvidia/nv_locked_set.cc
 08273d80 src/io-media-nvidia/conn_cache_static_init.cc
 08273f20 src/io-media-nvidia/nv_conn_cache.cc .gcc_except_table=0837f8e4
+08274740 src/io-media-nvidia/conn_cache_stale.cc
 08274880 src/io-media-nvidia/nv_ent_list_purge.cc
 08274c40 src/io-media-nvidia/nv_ent_list_mark.cc
 08274e40 src/io-media-nvidia/nv_ent_list_clear.cc
@@ -2213,6 +2219,7 @@
 08290ce0 src/io-media-nvidia/nv_sappti.cc .gcc_except_table=0837fdd8
 08290e80 src/io-media-nvidia/nv_atsi_mat.cc .gcc_except_table=0837fdec
 082910c0 src/io-media-nvidia/nv_amgi_mat.cc .gcc_except_table=0837fe00
+08292200 src/io-media-nvidia/nv_media_dir.cc
 08292340 src/io-media-nvidia/nv_enum_drives.cc .gcc_except_table=0837fe48
 08293aa0 src/io-media-nvidia/isv_ent_insert_aux.cc
 08294b00 src/io-media-nvidia/isv_ent_ucopy.cc
