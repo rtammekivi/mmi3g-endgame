@@ -87,6 +87,12 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   In C++ a class with a virtual base anywhere among its bases or members (recursively) has alias set 0, so every
   `this->` store of it keeps spill-slot loads behind it (`nv_navmain_ctor.cc`: a `CUop` member); a slot load that
   still moves above such stores is from a `const` parameter (`void *const o`), whose slot is unchanging memory.
+  The same holds for loads: an interface with an empty virtual base (`struct INvSocket : virtual INvSocketBase`)
+  gives its vptr loads alias set 0, so a store the original issues before a virtual call's vptr load stays there
+  (`nv_conn_req_find_next.cc`, `nv_conn_req_file_copy.cc`).
+- **Frame 4 bytes short**: list every r15-relative offset each side touches (resolve `mov #n,rX; add r15,rX` bases)
+  and diff the lists; the first offset where they part is the missing pseudo's slot, and the instruction using it
+  names the value (`nv_conn_req_file_copy.cc`: a call's result reused `r` where the original has a second `int`).
 - **Store issued too late**: a store sched2 places later than the original (an independent compare goes first) gains priority from an output dependence: give it the alias set of a later store in the block (`void *arg` stored before a `void *` global field, bt_secModeSet). A global's address loaded in the compare block, before the branch, is a block-local `g = &glob` with a store in every arm. The reverse, a frame store issued before a constant load the original puts first, drops that priority with a type unlike the later stores (`void *type` among `int` fields, obsrv_putStart).
 - **Stores in the reverse order of their addresses**: two zero stores to address-taken locals where the original computes `&value` before `&len` but stores `len` first: sched1 follows the source order of the stores, and each address is computed just before its store. Taking the first address into a pointer before the other store gives both orders: `{ const char **pv = &value; len = 0; *pv = 0; }` (VCardDyn_Init); `value = (len = 0)` evaluates `len` first.
 - **`sett; movt` for a constant argument**: a 1 built with `sett; movt` is a store-flag whose compare cse folded to true, e.g. `!err` with `err` known to be 0 there (DataBase_Init's `Config_GetInt(..., 0, 0, !err, 0, &val)`). A plain `1` is `mov #1`, and other zero arguments then pick up a `movt` of an earlier test.
