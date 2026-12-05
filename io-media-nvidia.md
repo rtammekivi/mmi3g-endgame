@@ -1958,10 +1958,9 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   angle-block loop written `for (;;) { if (cat & mask & 0xffff) break; ... }` (a `while` rotates its test to the
   bottom) only the found exit differs: the original loads `off` (stack argument) before storing the result 0,
   ours after, and the registers after it. Tried: a copy of `off` or `start`, `o += start`, result and `off` types,
-  `const`/`*const` parameters, `__builtin_expect` on each loop test. `nv_pgc_angle_index.cc`
-  (`FUN_0826b6a0`): the original keeps the result and loop counter apart (`mov r7,r1` at the loop exit); ours
-  coalesces them (the original's 0x826b700 exit block `i = j` is missing in ours). A pointer walk, `for`, `do`,
-  a search loop with `break`, `i` set in an `else`, an early `return 1` and other return spellings don't help.
+  `const`/`*const` parameters, `__builtin_expect` on each loop test.
+- `nv_pgc_angle_index.cc` (0x826b6a0): `j = c` set before the test, `i = c` in the first arm of an inverted
+  test (`!= 1`), and `c -= i; return c + 1;` so the result is computed in `c`'s register.
 - The `CHli` unit (0x826c740..0x826d500) is in C except its C2/C1. Parked `park/nv_hli_ctor.cc` (C2/C1, vtable 0x82c1000): the original stores the
   two words at 0x308/0x30c first, ahead of the vptr and the owner; ours stores them after the six 8-byte
   zeroings. Assigning them in the body, or the 8-byte words through an inline `clear()`, reorders the rest.
