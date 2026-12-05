@@ -1984,10 +1984,11 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
 
 - The 8-byte queue element only matched as `long long`. The `hc_Queue<T>` ctor/dtor linkonce copies need a distinct
   element type per object, or the linker keeps only one.
+- `nv_file_cache_thread.cc` (ThreadFunc 0x824aca0): the pointer-to-member call reads the index through a reference
+  to the message (`c.cmd`, `NvNetFileCacheCmdBlock &c = m`) and passes `&m`. Plain `m.cmd` lets gcse's PRE drop the
+  index reload after the virtual-call join; `&c` as the argument keeps the reference in r5 from before the join.
 - Parked in `park/`: `nv_crc_init.cc` (0x824b800: inner `mov #8; dt` count kept in the loop),
-  `nv_file_cache_thread.cc` (0x824aca0: pointer-to-member dispatch, `&m` set early:
-  the original reloads `m.cmd` through r15 and sets r5 just before the call; a direct `(c->*c->handlers[m.cmd])(&m)`
-  is 55, `*const` and member typedefs stay at 24, and neither strict aliasing nor the flags move it), `nv_h264dec_buf_release.cc` (0x824ce60: `i`/`this` in r8/r9). The file
+  `nv_h264dec_buf_release.cc` (0x824ce60: `i`/`this` in r8/r9). The file
   cache destructor (D2, D1, D0 at 0x824a520) is `nv_file_cache_dtor.cc`; its SjLj ctors (0x8249fe0, 0x824a280) are
   left in asm.
 - Parked `park/nv_h264dec_pool_alloc.cc` (`hc_Pool` slot 2 at 0x824c7c0, 451 of 688 halfwords): one arm per pool
@@ -2153,9 +2154,9 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
 
 - `-fno-strict-aliasing` fixes stack-store and field-load order in xfer, fetch and call. Testing the first `send()`
   result directly instead of assigning it put `r` in r8.
-- Parked in `park/`: `nv_net_read.cc` (0x8248040: connect address kept in r10, five saved registers;
-  function-pointer locals, `*const` parameters and the flags don't add r12). The message
-  round-trips with inline request vtable stores (0x82c202c) are left in asm.
+- The message round-trips with inline request vtable stores (0x82c202c) are left in asm.
+- `nv_conn_read_data.cc` (ReadData 0x8248040): the `long long` size takes a register pair whose unused half
+  regrename hands to the connect address (r10); the `bool f` failure test gives the layout and the allocation.
 - `nv_conn_flush.cc` (0x82476c0): the network file's Flush round-trip with a stack `CNvNetFileFlushCommand` (inline
   ctor/dtor around the basic command's C2/D2) and `CNvNetFileResponse`; the failing `hf_conn_call` test is
   `__builtin_expect(e < 0, 1)`, which keeps the failure path inline and the success path out of line.

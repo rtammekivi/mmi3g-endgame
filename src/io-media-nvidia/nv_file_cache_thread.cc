@@ -34,42 +34,42 @@ static inline nv_trace *nv_trace_get(void)
 
 extern const char s_exiting[] __asm__("s_082bf480");
 
-struct hc_Msg {
+struct NvNetFileCacheCmdBlock {
     int cmd;
-    void *arg;
+    void *event;
 };
 
 struct hc_Queue {
     int d[12];
 };
 
-int hc_queue_get(hc_Queue *q, hc_Msg *v, int timeout) __asm__("FUN_0824b580");
+int hc_queue_get(hc_Queue *q, NvNetFileCacheCmdBlock *v, int timeout) __asm__("FUN_0824b580");
 int hc_event_signal(void *e) __asm__("FUN_08165a80");
 
-struct hc_Cache {
+class CNvFileReadCacheAsync {
+public:
     virtual void v0();
     char pad[60];
-    hc_Queue q;
-    int (hc_Cache::*handlers[2])(hc_Msg *m);
-    int dispatch(hc_Msg *m)
-    {
-        return (this->*handlers[m->cmd])(m);
-    }
+    hc_Queue m_queue;
+    int (CNvFileReadCacheAsync::*m_handlers[2])(NvNetFileCacheCmdBlock *m);
+    int ThreadFunc();
 };
 
-int hc_cache_thread(hc_Cache *c) __asm__("FUN_0824aca0");
-int hc_cache_thread(hc_Cache *c)
+extern "C" int FUN_0824aca0(CNvFileReadCacheAsync *) __attribute__((alias("_ZN21CNvFileReadCacheAsync10ThreadFuncEv")));
+
+int CNvFileReadCacheAsync::ThreadFunc()
 {
-    hc_Msg m;
-    m.arg = 0;
+    NvNetFileCacheCmdBlock m;
+    m.event = 0;
     m.cmd = 0;
     for (;;) {
-        hc_queue_get(&c->q, &m, -1);
+        hc_queue_get(&m_queue, &m, -1);
         if (m.cmd > 1)
             return 0;
-        int r = c->dispatch(&m);
-        if (m.arg)
-            hc_event_signal(m.arg);
+        NvNetFileCacheCmdBlock &c = m;
+        int r = (this->*m_handlers[c.cmd])(&m);
+        if (m.event)
+            hc_event_signal(m.event);
         if (r)
             break;
     }
