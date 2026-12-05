@@ -54,7 +54,7 @@ struct gd_ops {
     virtual void f1();
     virtual void f2();
     virtual void f3();
-    virtual int Reset();
+    virtual void Reset();
     virtual void f5();
     virtual void f6();
     virtual void Range(void *a, void *b);
