@@ -2542,7 +2542,7 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   the empty-rep unlock, ours the other way round. In sched2 both reloads have priority 48 and six dependents, so
   ours falls to insn order (the `m_path` store comes first); the original had one tie-breaker more for `this`. `m_create` as mem-initializer (also `const`), `m_path()`, a
   `const` path and `-fno-*` flags don't help.
-- Netdir `.text` in C: 0x8276560..0x8276aa0 and 0x8277b40..0x82797a0. Packets with vectors use the real
+- Netdir `.text` in C: 0x8276560..0x82797a0. Packets with vectors use the real
   `std::vector`/`std::basic_string<unsigned short>` (`nv_netdir_shared_folder.cc`, `nv_netdir_find_first.cc`): the
   out-of-line `_M_fill_insert`/`erase` (and `_Rep::_M_destroy`, `throw()`) are declared explicit specializations
   bound by `.set`, so no template code or LSDA is emitted. `INvBuffer` derives from an empty virtual base, which
@@ -2550,11 +2550,9 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   The deserializers declare `off` right after `p` (frame slot order) and the result word sits in an anonymous union.
   `CNvNetDirectoryFindEntry`'s temporary in `resize()` destroys its string out of line (the -O0 linkonce copy at
   0x8062e24); a declared `~basic_string()` specialization gives the call.
-- Parked `park/nv_netdir_enum_dir.cc` (EnumDirectory request/response, 0x8276aa0..0x8277b40): the original adds each
-  offset as `(n + K) + p` with `n` the path length in bytes; written as `p + (n + K)` CSE turns it into `p + n`
-  plus running constants. An inline put taking `(p, n + K)` gives the right adds; left are `this` copied to r4 ahead
-  of the value load into r5 at every put, the `SetSize(n + 28)` sum done in place on `n` (original: into r2, then
-  r5), and the PutUString address in r3 (r7). `const n`, a named size, a free helper and argument orders don't help.
+- `nv_netdir_enum_dir.cc` (EnumDirectory request/response, 0x8276aa0..0x8277b40): the offsets are one running
+  `off += 4` per field (CSE folds them into `(n + K) + p`), with the path length read before `PutUString` and
+  added after it; `INvNetDirectoryPacket` needs an empty virtual base so the field stores keep their place.
 - `mp4_od_update.c` and `mp4_od_default_desc.cc` (0x8270820..0x8270ec0) are libisomediafile's `ODUpdateCommand.c`
   and a second `DefaultDescriptor.c` copy (the upstream source is MPEGGroup/isobmff).
 

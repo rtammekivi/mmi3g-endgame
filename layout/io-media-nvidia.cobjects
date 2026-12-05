@@ -2175,6 +2175,7 @@
 08275480 src/io-media-nvidia/vec16_vec12_ops.cc
 08275ca0 src/io-media-nvidia/conn_cache_dtor.cc
 08276560 src/io-media-nvidia/nv_netdir_cmd.cc
+08276aa0 src/io-media-nvidia/nv_netdir_enum_dir.cc .gcc_except_table=0837fae8
 08277b40 src/io-media-nvidia/nv_netdir_shared_folder.cc .gcc_except_table=0837fb14
 08278240 src/io-media-nvidia/nv_netdir_file_info.cc
 08278440 src/io-media-nvidia/nv_netdir_file_size.cc
