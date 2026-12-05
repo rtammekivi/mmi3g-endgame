@@ -2012,6 +2012,7 @@
 08256840 src/io-media-nvidia/nv_ddsp_flush.cc
 08256a00 src/io-media-nvidia/nv_sei_vui_dtor.cc
 08256b80 src/io-media-nvidia/nv_sei_message.cc
+08257140 src/io-media-nvidia/nv_sei_pic_timing.cc
 082573c0 src/io-media-nvidia/nv_sei_payloads.cc
 082578e0 src/io-media-nvidia/nv_sei_subseq.cc
 08257d00 src/io-media-nvidia/nv_sei_film_grain.cc
