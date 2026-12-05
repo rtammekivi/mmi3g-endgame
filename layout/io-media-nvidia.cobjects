@@ -383,6 +383,7 @@
 080a9580 src/io-media-nvidia/cd_drive_ctor.cc
 080a9ea0 src/io-media-nvidia/cd_drive_dtor.cc
 080aa440 src/io-media-nvidia/cd_passthru.c
+080ab280 src/io-media-nvidia/cd_sense.c
 080abf20 src/io-media-nvidia/nv_phys_buf.c
 080ac2e0 src/io-media-nvidia/rc_impl_dtor.cc .gcc_except_table=0837aa80
 080ac560 src/io-media-nvidia/rc_release.c
@@ -515,6 +516,7 @@
 080c6e20 src/io-media-nvidia/str_vec_alloc_copy.cc .gcc_except_table=0837b330
 080c6f60 src/io-media-nvidia/nv_dvd_obj_get.cc
 080c6fc0 src/io-media-nvidia/nv_css_obj.cc .gcc_except_table=0837b340
+080c7640 src/io-media-nvidia/dvd_open_path.cc .gcc_except_table=0837b36c
 080c7b00 src/io-media-nvidia/dvd_close.cc
 080c7d20 src/io-media-nvidia/dvd_drive_ops.cc
 080c81c0 src/io-media-nvidia/dvd_decrypt.cc
