@@ -2096,14 +2096,16 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   second base's, `ops` wrapped in a struct, stores through a `pmf *` local (538), clearing `ops[15]` first, the
   `.f`/`.a` words written through a `he_op` view with the `.a` store moved later (326-570, the struct stores change
   every alias set), and a 480-variant hill-climb over the body's statement order). Six large decode functions are left in asm.
-- Parked `park/nv_gdc_frame_i16.cc` (`hd_frame_i16`, 0x8252f20, 625 of 720 halfwords) and
-  `park/nv_gdc_frame_i4.cc` (`hd_frame_i4`, 0x8253500, 343 of 928). The clamp needs `int m = 255` inside the
-  inline (the constant is loaded before the `>= 0` test), and the 4x4 add is an inline helper taking `d`, `stride`,
-  `p`, `b` with sixteen explicit stores (written in the loop body, `&b[1]` is hoisted into r14). The intra mode
-  call is `(g->*g->ops[16 + mode])(...)`. Left in i4: the frame is 4 bytes larger, the chroma keeps a `k * 2` giv
-  for `dc[c][k]` the original indexes directly, so `k` and the row counter take other slots. Left in i16: the
-  original's frame is 0x1c0 against 0x1b8, it spills `j`, `k`, `y`, three `g->q` copies and `i * 4`, and does not
-  strength-reduce `k * 32`.
+- Parked `park/nv_gdc_frame_i16.cc` (`hd_frame_i16`, 0x8252f20, 625 of 720 halfwords),
+  `park/nv_gdc_frame_i4.cc` (`hd_frame_i4`, 0x8253500, 340 of 928) and `park/nv_gdc_frame_i8.cc` (`hd_frame_i8`,
+  0x8253c40, first draft, 596 of 704). The clamp needs `int m = 255` inside the inline (the constant is loaded
+  before the `>= 0` test), and the i4 add is an inline helper taking `d`, `stride`, `p`, `b` with sixteen explicit
+  stores (written in the loop body, `&b[1]` is hoisted into r14). The i4 mode call is
+  `(g->*g->ops[16 + mode])(...)`; `pred8` gets `(top == 0) & (y == 0)` and `(left == 0) & (x == 0)`. The
+  declaration order of the counters sets the spill slots (`int i, r, c, k;` puts i4's `k` at the original's slot).
+  i4's luma matches; left in its chroma: the zeroed `dc[c]` and the `scan4`/`dequant4` arguments take other
+  registers and slots. Left in i16: the original's frame is 0x1c0 against 0x1b8, it spills `j`, `k`, `y`, three
+  `g->q` copies and `i * 4`, and does not strength-reduce `k * 32`. i8 is the shape only: `k` lands one slot low.
 - Parked `park/nv_gdc_frame_d.cc` (`he_gdc_frame_d`, 0x82541c0, first draft): the 0x68-byte entry loop runs luma
   and chroma MC per entry type with weighted prediction when the log weight is `>= 0`, then the 4x4 or 8x8 luma
   residual (the 8x8 add is inline, eight clamped pels per row) and the chroma residual. Block layout and calls
