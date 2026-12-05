@@ -1516,6 +1516,13 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   cond/store order variants do not help), `nv_h264_decode_c_refidx.cc` (`FUN_081e3660`: the original keeps `k->pic`
   in r3 and the index in r6/r0, ours swaps them; per-loop locals, inline helpers, early returns and operand order do
   not help). The 21 large decode functions are left in asm.
+- Parked `park/nv_h264_decode_c_mb.cc` (`FUN_081e6c40`, per-macroblock setup called from `nv_h264_decode_c_mbs.cc`:
+  QP and chroma QP, scaling lists, plane pointers, intra modes, motion per partition into 104-byte blocks at
+  +0x5c0, then the reference plane pointers per list): a structural draft, 1407 of 1744 halfwords; size, flow and
+  block layout match, the rest is allocation and scheduling. What placed it: a store per class arm (the original
+  crossjumps the `ecc` stores; one variable is if-converted, a `switch` is a table), and `pc->x54` loaded before
+  the `ci`/`cm` stores. Left: the original computes `&d->m` at entry and spills it (sp+52); a `m` local at the top
+  gets it r11 and is worse (682 vs 606 structural lines).
 - Parked `park/nv_h264_nbr_a.cc` (`FUN_081e4540`, MBAFF left-neighbour lookup; `FUN_081e4760` is its top twin): 512
   of 544 bytes, the flow matches. Global gives `&c->s` r8 and `c` r9 where the original has `c` in r8 and `&c->s` in
   r4, and the cold `a != 0` path's sub-block load is not crossjumped into the hot one (the original ends it with
