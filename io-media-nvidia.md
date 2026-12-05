@@ -1242,9 +1242,9 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   byte-swap writers need two separate write calls. An inlined `__gthread_active_p` must compare `&pthread_create`
   directly: a `static void *const` copy leaves a `.rodata` section. Callers of matched C code bind mangled names with
   `.set`, not asmtree-syms.
-- Parked in `park/`: `nv_file_stdio_read.cc` (`FUN_08172780` read loop, `FUN_08172880` write, hidden getter 0x8172940:
-  the original copies stack arg `got` to a new slot and doesn't jump-thread the inlined set_mode result),
-  `nv_file_stream.cc` (rd_u64 0x8173400: `long long` count stored high word first, which rd_u16
+- `nv_file_stdio_read.cc` (read, write and the hidden getter at 0x8172940) needs `long long *const got` for the
+  stack-argument copy and set_mode as `if (r < 0) return r; f->mode = mode; return 0;`.
+- Parked in `park/`: `nv_file_stream.cc` (rd_u64 0x8173400: `long long` count stored high word first, which rd_u16
   and rd_u32 (`nv_file_stream_rd_u32.cc`, with an inline `sw32()` for the swap) get from a
   `union { long long v; int w[2]; }` set low word first under strict aliasing; rd_u24
   (`nv_file_stream_rd_u24.cc`) keeps buffer and count in one frame struct, so the stores address `r15` directly, and

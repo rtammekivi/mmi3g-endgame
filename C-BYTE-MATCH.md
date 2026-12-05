@@ -661,6 +661,10 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   path's store of the return slot is crossjumping, so a `-fno-crossjumping` in a parked file's flags is suspect
   even when it keeps other tails apart; with it dropped, those other tails needed source fixes elsewhere
   (`nv_conn_write.cc`).
+- **`shld #-31` sign value stored as a zero**: `mov #-31; shld; tst; bf` followed by a store of that same register
+  where the source stores the constant 0 is an inlined `if (r < 0) return r; f->mode = 0; return 0;`. cse reuses
+  the known-zero sign value for the 0, which keeps combine from folding to `cmp/pz`; the single-exit form
+  `if (r >= 0) { f->mode = mode; r = 0; } return r;` gets jump-threaded instead (`nv_file_stdio_read.cc`).
 
 ## 5. Sweep small hypotheses instead of guessing one by one
 
