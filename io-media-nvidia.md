@@ -334,7 +334,8 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   `exts.b` but masks with `0xf8` instead of `-8` (20 lines), `c &= ~7` / `(char)0xf8` forms stay at 6-12;
   the assignment chain orders (`id = c = c & 0xf8`, `c &= 0xf8; id = c`, `id &= 0xf8; c = id`) don't move it.
   `int c` with `c = id = c & ~7` drops the `exts.b` but the `and` lands in r1 where the original has r0 (6), and
-  `-fno-expensive-optimizations` gives 5; nothing reaches below 3.
+  `-fno-expensive-optimizations` gives 5; nothing reaches below 3. A hard-register `id` zero (`register char z
+  __asm__("r1") = 0; char id = z;`) and an `int m = c & -8` temporary don't move it either.
 - `FUN_080dd780` (video stop and restart, `src/io-media-nvidia/park/nv_video_restart.cc`): `-fno-regmove` fixes
   this/priv in r9/r8; left are the result held in r1 (`mov r0,r1`/`mov r1,r0`) and the priv base built as `mov.w
   ...,r8; add r4,r8` (ours `mov r4,r8; add r0,r8`). `int r = 0` forms, declaration order, inlining, NV_FAILED and
@@ -439,7 +440,8 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   and a `{ Fail(r); goto out; }` per site is 19 raw lines off: the original loads demux after rp/rlen before `parse`.
   `-fno-strict-aliasing` fixes that but breaks the NvPtr release order. The late demux load follows from the
   original's `i.err = 0` zero in r11 (ours r5), which pins `this+124` behind the store; a direct `demux->parse`,
-  rp/rlen locals, `int n` and `!rlen` don't move it.
+  rp/rlen locals, `int n` and `!rlen` don't move it, nor does a hard-register zero (`register int z
+  __asm__("rN") = 0; i.err = z;` for r1-r3, r7, r11).
 - `FUN_080ebb60` (PS trick-play process, `src/io-media-nvidia/park/nv_ps_src_process.cc`): blocks match; the original
   keeps `r` in r0 into the shared fail block and returns through r1, ours copies to r2 and returns in r0. Member form,
   per-site Fail blocks and flags don't help.
@@ -461,7 +463,8 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
 - `FUN_080e9d40`, `FUN_080ea0a0` (TS put video/audio, `src/io-media-nvidia/park/nv_ts_put_video.cc`,
   `nv_ts_put_audio.cc`): video spills `&oa` into a second slot across the assert fprintf (12-byte frame vs 8); audio
   as a member with `NvTsObj *o = i.ob.m_pT` is 77 raw lines off, the first `ob` test r0-indexed off `this` in the
-  original and `@(12,r8)` off the 0x1bc base in ours.
+  original and `@(12,r8)` off the 0x1bc base in ours (a cast pointer, `i.ob.get()`, nested ifs and the field read
+  in the test don't help).
 - Base-class member form (`nv_aud_src_get_time.cc`, `nv_aud_src_seek.cc`, `nv_src_d_seek.cc`): use inherited fields
   directly; where the original adds the base offset only inside a branch, take a base pointer local there.
   `step = X; if (rate > N) { step = Y; ... }` defaults fix literal-pool order (`nv_ps_src_set_speed.cc`).
@@ -577,7 +580,8 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   idx 0x93c (20-byte entries), per-stream lists 0x958-0x978; the ctl-seek helper is a `static inline` per file. Parked in
   `src/io-media-nvidia/park/`: `FUN_08114120` (header, `nv_dmx_parse_hdr.cc`): the null-ctl path of the inlined need
   folds `r == 1` to `clrt` in the original, and the ctl path jumps to the shared `bt` with T still set by the
-  inline's own compare (early-return inlines, a `bool` need with `int &r`, and expect on either test don't help); `FUN_08114280` (`nv_dmx_idx_seek.cc`): d/s swap r8/r9 and an extra r12
+  inline's own compare (early-return inlines, a `bool` need with `int &r` or `bool &one`, expect on either test and
+  the single `-f` flags don't help); `FUN_08114280` (`nv_dmx_idx_seek.cc`): d/s swap r8/r9 and an extra r12
   for the 0x8fc base; `FUN_081144a0` (`nv_dmx_idx_merge.cc`): ~110 lines, loop counter register and copy scheduling.
   `FUN_081148e0` (3526 lines) not tried. `FUN_081163a0` (chunk, `nv_dmx_parse_chunk.cc`, 248/640): the same `clrt`
   (no inline or caller form of the need test gives it: the original's join block has no compare, T comes from each
@@ -633,10 +637,7 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   the same code either way); the object after the bitrate one also takes `*const o`. `-fno-regmove` fixes objects whose original computes a field address afresh for the last call
   (`nv_asf_obj_bytes.cc`).
   `FUN_0811be40` (1076 lines) not tried.
-  Reader helpers parked: `FUN_0811fc20` (skip, `nv_asf_parser_skip.cc`): seek result copied to r7 in the original, which also
-  loads the read vtable into r6 (block-scoped or separate seek/read results, `goto` for the 0x8000000c retry, `long r`,
-  a `pos + n` local and the single `-f` flags don't help);
-  `FUN_0811fe60`, `FUN_081201e0`
+  Reader helpers parked: `FUN_0811fe60`, `FUN_081201e0`
   (`nv_asf_parser_wchars.cc`, `nv_asf_parser_wstr.cc`): `mov #2,r0`/`mov r15,r4` order in the inlined u16 read;
   `FUN_08120020` (`nv_asf_parser_qwords.cc`): renamed registers. `NvAStr::p` must be `const char *` so it doesn't alias
   `cur`.
@@ -769,7 +770,9 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   scheduling; `r->smp = 0` store order: 800 orders of the else-arm stores and `long`/union field types don't
   move it), `FUN_0812f080` (`park/mp4_rd_read_prev.cc`: duplicated `*flags` reload).
   `FUN_0812de80` (decoder config: mp4v DSI copy, avc1 SPS/PPS with 2-byte lengths, `park/mp4_track_dec_config.cc`,
-  belongs in `mp4_rd_wrap.cc`): 68 lines, `i` in r13 vs r12 and the copy loops' `>> 8` order. A typed copy of
+  belongs in `mp4_rd_wrap.cc`): 31 halfwords, the `stsd+64` base in r13 against the original's r14 (and the local
+  that takes r14 swapped with it). The copy loops read each length once into a `u16` local (`v = sps_len[j]; p[0] =
+  v >> 8; p[1] = v;`); hard-register `stsd` or an `entries` local, and asm uses of the locals don't help. A typed copy of
   `e` in the avc1 branch stops the `e` reloads after the `e->x20` stores, and `total = 0; err = 0;` as statements
   gives the original's two zero registers.
   Audio info (`mp4_track_audio_info.cc`) needs `-fno-force-mem` (with `-fforce-mem` `err` and both stack parameters
