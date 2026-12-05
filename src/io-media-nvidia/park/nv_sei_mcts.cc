@@ -97,8 +97,9 @@ void hf_sei_mcts(hf_sei *t, int size)
     int bits = 0;
     for (unsigned int n = t->num_sg; n; n >>= 1)
         bits++;
+    unsigned char nb = bits;
     for (int i = 0; i <= t->num_sg; i++)
-        hf_bs_un(t->bs, bits);
+        hf_bs_un(t->bs, nb);
     t->mcs_exact = hf_bs_un(t->bs, 1);
     t->ps_rect_flag = hf_bs_un(t->bs, 1);
     if (t->ps_rect_flag)

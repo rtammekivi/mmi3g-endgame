@@ -745,8 +745,10 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
 - CNvH264dec (`nv_h264dec_*.cc`, vtable d_082b29cc; bases at 0, thread +4, interface +68): owner 72, decoder 76,
   event 80, free queue 88, message queue 92, params[11] 0x8c, flushing 184. `__builtin_memset` on params gives the
   alternating zero stores; queue instances want `q->buf[q->wr] = *v; q->wr++;`. `FUN_0812ad20` (SetParam,
-  `src/io-media-nvidia/park/nv_h264dec_set_param.cc`): the original shares one out-of-line 0x8000000a return; ours
-  hoists the constant before each `bt`. Untried: `-fno-if-conversion` in its own object.
+  `src/io-media-nvidia/park/nv_h264dec_set_param.cc`, 60 of 176): the shared out-of-line 0x8000000a return comes
+  from `__builtin_expect(!dec, 0)`. Left: the original computes `this + 64` and `created = 0` in the head, before
+  the `i == 0` branch (an edge insertion), and keeps `this` in r11; ours computes the base at its uses and swaps
+  r11/r12. With gcse on it is 73; `bool created`, the expect forms and a `dec` local don't help.
 - `FUN_080d5ac0` (NvMedia set codec name, `src/io-media-nvidia/park/media_set_codec.cc`, LSDA 0x837b63c matches):
   5 halfwords off, all in the cold trace-init block: the original loads the `_Znaj` address before `mov.w 0x2000`
   and stores x4, x0, level, size; ours stores size second. `throw()` on the nop trace callee drops its call-site
@@ -1804,8 +1806,12 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
 
 - The B-list compare keys are hidden inside `FUN_08258b60`; callers reach them with `.set` to
   `FUN_08258b60 + 0xe0/0x120/0x1e0/0x240/0x280`. The hidden setter at 0x8256820 is inside `FUN_08255960.S`.
-- Parked in `park/`: `nv_sei_buffering_period.cc` (0x8257040: loop strength reduction), `nv_sei_mcts.cc`
-  (0x8257c40: one extra saved register), `nv_h264_reflist_b_field.cc` (0x82588a0: hoisted pointer-to-member
+- Parked in `park/`: `nv_sei_buffering_period.cc` (0x8257040, 45 of 128: in the NAL loop the original strength-reduces
+  `init_offset` into its own pointer (r13, `+= 4`) as in the VCL loop; ours adds the 0x800 offset to the
+  `init_delay` induction variable; `t->nal_hrd` against `h`, a shared or unsigned counter and the flags don't help),
+  `nv_sei_mcts.cc` (0x8257c40, 32: the original saves r14 and keeps `ue` there and `un` in r13 with r12 saved but
+  unused, as if the loop's hoisted `un` copy was renamed away after reload; ours loads `un` twice into r12; the
+  `unsigned char` width local gave 35 to 32), `nv_h264_reflist_b_field.cc` (0x82588a0: hoisted pointer-to-member
   zeros), `nv_h264_reflist_add.cc` (0x8258e40, 0x8258f20, 19 each: the
   `&dpb_size` address takes r1 where the original has r3, and the `best`/`bi` constants r6/r3 for r7/r6; the
   `best`/`bi` order doesn't help),
