@@ -901,6 +901,7 @@
 08120ea0 src/io-media-nvidia/nv_es_demux_open.cc
 081211a0 src/io-media-nvidia/nv_es_demux_read.cc
 08121260 src/io-media-nvidia/nv_es_demux_reset.cc
+081219a0 src/io-media-nvidia/nv_es_read_video.cc
 08121da0 src/io-media-nvidia/nv_es_seek.cc
 08121e80 src/io-media-nvidia/nv_es_demux.cc
 08122080 src/io-media-nvidia/mp4_select_tracks.cc
