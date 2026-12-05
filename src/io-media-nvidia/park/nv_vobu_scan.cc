@@ -155,8 +155,8 @@ int vs_rx::scan(int a, int n)
                     i--;
             }
         }
-        return 0;
     } catch (int e) {
         return e;
     }
+    return 0;
 }
