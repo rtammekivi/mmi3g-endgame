@@ -555,6 +555,12 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   path), then d in r10 and the 0x43c base in r9 against ours r9/r8, and the counter `x92c` reloaded for its
   `> lim` test (only a volatile read gives the reload). The stream clocks are an inline `nv_dmx_ts(d, i)` over
   `cnt[i] * rate[i]`: its unfolded `d + 4` index matches.
+  `FUN_081168e0` (seek: per-stream target frames, keyframe search in the index, matching audio chunk, ctl seek;
+  `park/nv_dmx_seek.cc`): 357 of 720 halfwords, same size and block layout. The `seekable && t > e` test must be
+  nested `if`s (`&&` gives a `negc` flag). Left: the `back` flag takes r12 and `prev` (the stop flag reused for the
+  old video frame) the @40 slot, the original the other way round; declaration order, `bool`, a separate stop flag
+  and `__asm__ volatile ("")` positions don't swap them. The `r >= 0` after the ctl seek wants the `not; cmp/pz`
+  form the PS parser gets from `~(unsigned)r >> 31` (untried here).
 - NEDL IPC capture server (`NvIpcCap`, `nv_ipc_capture*.cc`): plain `if (nv_trace_guard == 0)` (no expect) on the
   trace guard; `long` fields where the original hoists their loads above `int` stores. Parked in
   `src/io-media-nvidia/park/nv_ipc_capture_init.cc`: `FUN_081109c0` (Init): the original stores all three 0x1e4
@@ -720,14 +726,11 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   belongs in `mp4_rd_wrap.cc`): 68 lines, `i` in r13 vs r12 and the copy loops' `>> 8` order. A typed copy of
   `e` in the avc1 branch stops the `e` reloads after the `e->x20` stores, and `total = 0; err = 0;` as statements
   gives the original's two zero registers.
-  `FUN_0812e1a0` (sawb/samr/mp4a audio info, `park/mp4_track_audio_info.cc`): 4 of 800 halfwords, the two
-  mode-search `tst r0,r3` that ours emits as `tst r3,r0`. The draft needs `-fno-force-mem`: with it `err` takes r13
-  after the `__movstr` copy, `sampleRate` r14 and `channels` stays in memory; with the default `-fforce-mem` (every
-  other unit) `err` takes r5 and both stack parameters get registers (150 halfwords, no asm position or single
-  flag helps). `-fno-force-mem` swaps the `and` operands (expand_binop puts the register first); a `set` local for
-  `mode_set` gives the right `tst` but moves `damr` from r3 to r2. The frame chains are `if (fps <= 4) { == 1 ...
-  == 4 } else fps * N` (gives the sawb store crossjump), `== 2` and `== 3` as separate tests, `damr` in a local;
-  the `__asm__ volatile ("")` after `d = dsi->data` lengthens `d` so the `d[1]` byte takes r3 first.
+  Audio info (`mp4_track_audio_info.cc`) needs `-fno-force-mem` (with `-fforce-mem` `err` and both stack parameters
+  take other registers). Under it `x->f & m` expands with the register first (`tst r3,r0`); a block-local `u32 s =
+  x->f;` inside the loop gives `tst r0,r3`. A pointer that should lose global allocation to a later byte value is
+  lengthened by an `__asm__ volatile ("")` where only it is live: in an empty `default:` of the switch before it
+  (right before its use, the asm also delays the post-increment copy behind a constant load).
   Hidden 0x8130de0 is a sibcall and needs its own object.
   From 0x8133700 on (lists, handles, descriptors) the library does sibcall: no `-fno-optimize-sibling-calls`; a
   tag range checked with `if` before a switch keeps a sibcall a GNU case range would merge. `FUN_08134180` (IOD
@@ -894,6 +897,15 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   `utf8_to_utf16.c` to 2 differing lines (the `mov #1` against the `*dst = 0` store before the return; two asms on
   `ch` and on `end`/`src`), `nvma_vmix_render.cc` to 7, `ustr_assign_buf.c` to 8 and `nvma_vip_next.cc` to 9.
   Compiler flags (-O1/-O3/-Os and 29 `-fno-*`) move none of them.
+
+## DSP health monitor (0x81409e0 on)
+
+- Parked in `park/`: `dsp_health_monitor_thread_proc.cc` (`FUN_08141b80`, `CNvDspHealthMonitorThread::ThreadProc`:
+  queue wait with a 0x1400 timeout, member-pointer dispatch, DSP crash recovery that reruns `NvElfLoader` and
+  `devg-NVTS`; 134 halfwords left with `-fno-strict-aliasing` (149 without). Blocks, frame and cold trace-init
+  blocks match; left are rename-register choices for call addresses and sched order (the `strcat` literal loads
+  after `s_codecs`, `fp_dsp_boot` loads before the trace call). Store orders, `done` type and loop form, the
+  recovery as an inline function, QNX headers for the libc calls and a 36-flag sweep don't fix it).
 
 ## NVIDIA DSP decoder and mixer classes (0x81439c0 on)
 
@@ -2203,6 +2215,12 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   `mp4_mdhd_read.cc` (0x82215a0: version-0 high-word store order),
   `mp4_mdat_atom.cc` (0x82219a0/0x8221a60: function-pointer store order, `err` on the stack), `nv_path_info.cc`
   (0x822af00: argument loads vs call-site store, high words from r0).
+- `CreateTree` 0x81747c0, `DeleteTree` 0x81751e0 and `CleanPath` 0x8175900 (`nv_dir_*_tree.cc`,
+  `nv_dir_clean_path.cc`) and `INvNetFile::ParseRemotePath` 0x8183080 (`nv_netfile_parse_path.cc`) are NvSpy's too.
+  `NvEnumRequest` has a constructor zeroing `hidden`, `r20`, `fileCount` and `cancel` (the field-store schedule shows
+  which zeros share a register); the `rfind` the tree code calls is nothrow (no call-site store before it); the
+  ParseRemotePath failures share one `return 0` after nested `if`s, and its literals and the inline `substr`
+  message are extern `s_` strings (a literal section would add a second copy).
 - The CNvDirectory members from 0x822c6c0 on match NvSpy's: `ExpandPath` 0x822c6c0, `FileCopy` 0x822d3a0,
   `GetFirstEntry` 0x822e5a0, `GetNextEntry` 0x822ea60, the static `ExtractEntry(dirent*, std::string&,
   NvDirectoryEntry&)` 0x822f220. `nv_dir_expand_path.cc` (`ExpandPath`): the `ExtractUTF8` test is an inline

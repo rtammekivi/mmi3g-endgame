@@ -121,7 +121,8 @@ int mp4_track_audio_info(Mp4Track *track, u32 *bitrate, u32 *frameSize, u32 *cod
         } else
             *frameSize = damr->frames_per_sample * 60;
         for (i = 0; i <= 8; i++) {
-            if (damr->mode_set & (1 << i)) {
+            u32 s = damr->mode_set;
+            if (s & (1 << i)) {
                 mode = i;
                 break;
             }
@@ -154,7 +155,8 @@ int mp4_track_audio_info(Mp4Track *track, u32 *bitrate, u32 *frameSize, u32 *cod
         } else
             *frameSize = damr->frames_per_sample * 32;
         for (i = 0; i <= 7; i++) {
-            if (damr->mode_set & (1 << i)) {
+            u32 s = damr->mode_set;
+            if (s & (1 << i)) {
                 mode = i;
                 break;
             }
@@ -188,9 +190,11 @@ int mp4_track_audio_info(Mp4Track *track, u32 *bitrate, u32 *frameSize, u32 *cod
         case 5:
             *codec = 5;
             break;
+        default:
+            __asm__ volatile ("");
+            break;
         }
         d = dsi->data;
-        __asm__ volatile ("");
         index = ((d[0] & 7) << 1) | ((d[1] & 0x80) >> 7);
         if (index == 15) {
             *sampleRate = ((u8)(d[1] << 1) << 16) | (d[2] << 9) | (d[3] << 1) | ((d[4] & 0x80) >> 7);
