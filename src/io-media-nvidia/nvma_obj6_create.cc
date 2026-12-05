@@ -1,4 +1,4 @@
-/* asmtree-cflags: -gcc=q3.3 -O2 -fomit-frame-pointer -frename-registers -fno-strict-aliasing */
+/* asmtree-cflags: -gcc=q3.3 -O2 -fomit-frame-pointer -frename-registers -fno-strict-aliasing -fno-regmove */
 /* asmtree-syms: calloc=0x08045510 free=0x08045e64 */
 extern "C" void *calloc(unsigned int n, unsigned int size);
 extern "C" void free(void *p);
@@ -70,11 +70,11 @@ nvma_obj6 *nvma_obj6_create(nvma_dev *dev, int fmt, unsigned char heap, unsigned
     s->h = h;
     s->fmt = fmt;
     s->pitch = (w * bpp + 63) & -64;
+    unsigned int sz = s->pitch * h;
     s->mem.id = heap;
-    if (!nvma_ops_obj.alloc(dev, 3, s->pitch * h, &s->mem)) {
+    if (!nvma_ops_obj.alloc(dev, 3, sz, &s->mem)) {
         nvma_error = 2;
         free(s);
-__asm__ volatile ("" : : "r" (dev));
         return 0;
     }
     s->owner = dev;
