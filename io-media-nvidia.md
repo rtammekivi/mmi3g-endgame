@@ -2219,12 +2219,25 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   `entries[i]` puts `begin` in r0 and loads `i` through `r15+64` (original: `i` loaded and shifted in r0 as the
   index), after which the rename ticks drift through the rest. Index and iterator spellings, `int`/`unsigned i`,
   loop and `more` forms and the `-f` sweep don't help.
+- Parked `park/nv_netdir_enum_recursive.cc` (0x8238200, the recursive `EnumDirectory` that 0x8238aa0 calls; 5 of
+  1104 halfwords, same size). Found: the `char_traits<unsigned short>` inline specializations (the original inlines
+  the compare loop), `path != e.name` (operand order sets the length loads), `unsigned i;` declared after `int r = 0`
+  and set to 0 after the call, and `__builtin_expect(r < 0, 1)` on the early return (both destroy loops and the
+  error path first). Left: the frame base and zero after the first call are r11/r12 against r10/r11. `int i`,
+  `NV_SUCCEEDED`, `NvEnumResult e(list[i])`, explicit `!= 0` tests and `-fno-gcse` don't help.
 - The net-directory requests (`nv_conn_req.h`, 0x82330c0..0x8236840) keep the command and the response as two locals
   in an inner block: one object would nest the response's destructor inside the command's cleanup and duplicate
   the landing pads. The command's vptr is a one-member union (alias set 0) except in the interface base's
   destructor.
 - `nv_conn_link_version.cc` (0x8232e20, the link's version handshake): request and response locals with inline
   destructors, `lv_link *const l`, and the version test written `if (v.version != 0x200) return 0x8000000a;`.
+- Parked `park/nv_conn_req_size.cc` (0x823ab00, the file-size request through `nv_conn_req.h`; 174 of 1248
+  halfwords, same size). The response is `CNvNetDirectoryFileSizeResponse` with an inline serializer member whose
+  vptr is a plain `void *` (a one-member union is 180), and `int res = v.result;` read before `*size = v.size`
+  (the original stores the size first, but that order is 253). Left: register and schedule choices in the two
+  destructor sequences (the original loads `q.str` before the vtable constants, and the success path references
+  `cr_base_vt` before the gthread test). The response declared before the request, a two-store ctor, an `if
+  (size)` guard and `r = v.result` are worse.
 
 ## Object descriptors and MP4 handlers (0x8222000 on)
 
@@ -2237,7 +2250,12 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   the original duplicates `bytes_read += desc->size` and the test into the default case where ours crossjumps it;
   `-fno-crossjumping` is 63, `while`/`for` loops 125).
 - 0x823a000..0x8242000 is mostly large SjLj functions with inlined refcounted-string and locale code (global mutex
-  `d_083806c8`); only the stream copy 0x8240500 is in C so far.
+  `d_083806c8`); only the stream copy 0x8240500 is in C so far. 0x8239080 (file info: `d_082c17a8`/`d_082c17c4`,
+  response `FUN_08278340`, two strings and four words copied out, `PrependServerAddressToPath` on the name),
+  0x823b4c0 (two resolved paths, generic response plus `FUN_082785e0`) and 0x823e500 (`d_082c1690`/`d_082c16ac`,
+  `FUN_082788c0`/`FUN_08278ae0`) are more `nv_conn_req.h` requests. Late in each, g++ has used up its inlining
+  budget and calls the out-of-line `__gthread_mutex_lock`/`unlock` copies (0x8244960/0x82449a0, the TU's static
+  copies) instead of inlining them, so a draft needs those calls to reach the copies in `nv_vb_refcount.cc`.
 
 ## AVSync clock and Minirm device (0x8226000 on)
 
@@ -2343,12 +2361,17 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   `ret` (g++ expands the cleanup before the result move, the original has `ret` first), the `return 0` block
   crossjumps into that exit's store (the original keeps its own `mov #0`), and the catch block's frame base is
   renamed to r9 and hoisted above `__cxa_begin_catch`. A `ret` variable with `goto out` drops a frame slot;
-  `catch (int &)`, `int d[7]` in the bits object and every pair of 27 knobs don't move it.
+  `catch (int &)`, `int d[7]` in the bits object, every pair of 27 knobs and 600 random restarts don't move it.
+  The original's `return 0` keeps its zero in r10: `register int z __asm__("r10") = 0; __asm__("" : "+r"(z));
+  return z;` stops the crossjump and fixes the exit's store order (21), leaving the vptr load in r0 against r7 and
+  the exit's call register.
 - Parked `park/nv_vobu_scan.cc` (`FUN_0820b280`, sector scan feeding the 0x1e0/0x1bd packs to the decoder, SjLj):
   246 of 784 halfwords, 32 short. Layout, frame and slots match up to the pack dispatch; the rest is register
   renames and the `0x1b9` exit, where the original stores the bits dtor before loading `ret` into r0 and crossjumps
   that tail with the `return 0` one. A real base class for the player at +4 (not a member) gives virtual calls;
-  `goto` out of the bits scope, ternaries and the `-f` sweep don't move the exit.
+  `goto` out of the bits scope, ternaries and the `-f` sweep don't move the exit. `off = i * 0x800` is 243 (16
+  short); returning 0 first on `0x1b9` keeps the original's return-`ret` registers (r7/r0) but moves the catch
+  block; a register-asm zero on the in-loop `return 0` is 221 at the same size.
 - Parked `park/nv_vplay_feed.cc` (`FUN_08209760`, the video player's command loop: queue get under the 0x58
   mutex, then a five-way switch on the item type feeding the decoder slots 20 and 29-35): 454 of 816 halfwords and
   32 short. Block layout and the jump table match up to case 4; the original keeps `this+4` in one register
