@@ -44,37 +44,6 @@ __asm__(".set _ZN9hf_rl_ctx6cmp_pnEPKvS1_, FUN_08258b60 + 0xe0\n\t.set _ZN9hf_rl
         ".set _ZN9hf_rl_ctx6fieldsEP6hf_refS1_iiS1_, FUN_08258a20\n\t"
         ".set _ZN9hf_rl_ctx6b_listEP6hf_refi, FUN_08258b60");
 
-void hf_rl_ctx::p_frame(hf_ref *l0)
-{
-    int n = add_short(l0, 0, 0x7fffffff, &hf_rl_ctx::cmp_pn);
-    add_long(l0, n, 0x80000000, &hf_rl_ctx::cmp_lt);
-}
-
-void hf_rl_ctx::p_field(hf_ref *l0)
-{
-    hf_ref tmp[64];
-    int ns = add_short(tmp, 0, 0x7fffffff, &hf_rl_ctx::cmp_fn);
-    int nl = add_long(tmp + 32, 0, 0x80000000, &hf_rl_ctx::cmp_ltf);
-    fields(tmp, tmp + 32, ns, nl, l0);
-}
-
-void hf_rl_ctx::b_frame(hf_ref *l0, hf_ref *l1)
-{
-    int n0 = b_list(l0, 0);
-    int n1 = b_list(l1, 1);
-    if (n1 > 1 && n0 == n1) {
-        int i;
-        for (i = 0; i < n1; i++)
-            if (l0[i].pic != l1[i].pic)
-                break;
-        if (i == n1) {
-            int t = l1[0].pic;
-            l1[0].pic = l1[1].pic;
-            l1[1].pic = t;
-        }
-    }
-}
-
 void hf_rl_ctx::b_field(hf_ref *l0, hf_ref *l1)
 {
     hf_ref tmp0[32];
@@ -100,7 +69,4 @@ void hf_rl_ctx::b_field(hf_ref *l0, hf_ref *l1)
     }
 }
 
-extern "C" void FUN_08258700(void) __attribute__((alias("_ZN9hf_rl_ctx7p_frameEP6hf_ref")));
-extern "C" void FUN_08258760(void) __attribute__((alias("_ZN9hf_rl_ctx7p_fieldEP6hf_ref")));
-extern "C" void FUN_08258800(void) __attribute__((alias("_ZN9hf_rl_ctx7b_frameEP6hf_refS1_")));
 extern "C" void FUN_082588a0(void) __attribute__((alias("_ZN9hf_rl_ctx7b_fieldEP6hf_refS1_")));

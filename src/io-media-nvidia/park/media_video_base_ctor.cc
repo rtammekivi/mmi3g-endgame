@@ -103,9 +103,6 @@ __asm__(".set _ZN6CMediaD2Ev, FUN_080e0c80");
 __asm__(".set _ZN6NvVReqC1Ev, FUN_080de5a0");
 __asm__(".global FUN_080dcca0\n.set FUN_080dcca0, _ZN15CMediaVideoBaseC2Ev");
 __asm__(".global FUN_080dcee0\n.set FUN_080dcee0, _ZN15CMediaVideoBaseC1Ev");
-__asm__(".global FUN_080dd140\n.set FUN_080dd140, _ZN15CMediaVideoBaseD2Ev");
-__asm__(".global FUN_080dd300\n.set FUN_080dd300, _ZN15CMediaVideoBaseD1Ev");
-__asm__(".global FUN_080dd4c0\n.set FUN_080dd4c0, _ZN15CMediaVideoBaseD0Ev");
 
 CMediaVideoBase::CMediaVideoBase()
     : CMedia(0x100, media_video_base_name, NvThreadPriority(1)), m_signal(nv_render_signal()),
@@ -117,8 +114,4 @@ CMediaVideoBase::CMediaVideoBase()
         m_ent[i].c = 0;
     }
     m_ent[19].a = 64;
-}
-
-CMediaVideoBase::~CMediaVideoBase()
-{
 }

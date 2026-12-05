@@ -32,7 +32,3 @@ CNvNetFileOpenCommand::CNvNetFileOpenCommand()
 {
     m_create = 0x200;
 }
-
-CNvNetFileOpenCommand::~CNvNetFileOpenCommand()
-{
-}

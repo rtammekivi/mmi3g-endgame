@@ -31,7 +31,6 @@ struct mfs_dll {
     void *config;
 };
 
-
 void *malloc(unsigned n);
 void free(void *p);
 long strtol(const char *s, char **end, int base);
@@ -40,7 +39,6 @@ int pthread_mutex_destroy(struct pthread_mutex *m);
 
 void mfs_log(const char *mod, int level, const char *fmt, ...) __asm__("FUN_0807c420");
 const char *config_get(void *config, const char *key) __asm__("FUN_080781c0");
-
 
 int pthread_cond_init(struct pthread_cond *c, const void *attr);
 int pthread_cond_destroy(struct pthread_cond *c);
@@ -172,7 +170,6 @@ static inline int mfs_seeking(struct mfs *m)
     return r;
 }
 
-
 extern const char s_attach[] __asm__("s_08296b30");
 extern const char s_save_url[] __asm__("s_08296b4c");
 extern const char s_attached[] __asm__("s_08296b60");
@@ -188,72 +185,6 @@ extern const char s_out_attached[] __asm__("s_08296be4");
 extern const char s_pretend[] __asm__("s_08296c00");
 extern const char s_no_output[] __asm__("s_08296c2c");
 
-
-int mfs_get_caps(struct mfs *m, unsigned set, unsigned clr) __asm__("FUN_08049520");
-int mfs_attach_output(struct mfs *m, int idx, int *out) __asm__("FUN_08049600");
-int mfs_detach_output(struct mfs *m, int idx) __asm__("FUN_080498c0");
-
-int mfs_get_caps(struct mfs *m, unsigned set, unsigned clr)
-{
-    int caps = 1;
-
-    if (mfs_lock(m) != 0)
-        return -1;
-    if (!(m->info.attr & 2)) {
-        caps |= 12;
-        m->flags |= 0x100;
-    }
-    if (set & 2)
-        m->flags |= 8;
-    else if (clr & 2)
-        m->flags &= ~0x18;
-    if (m->flags & 8)
-        caps |= 2;
-    pthread_mutex_unlock(&m->mutex);
-    return caps;
-}
-
-int mfs_attach_output(struct mfs *m, int idx, int *out)
-{
-    int r;
-
-    if (mfs_lock(m) != 0)
-        return -1;
-    if (m->flags & 2) {
-        mfs_error(m, 0x20002, s_out_attached);
-        pthread_mutex_unlock(&m->mutex);
-        return -1;
-    }
-    if ((m->pcm != 0 || (r = mfs_audio_open(m)) == 0) && (r = mfs_autostart(m)) == 0) {
-        m->flags |= 2;
-        *out = 0;
-    } else {
-        mfs_log(s_2wire, 3, s_pretend);
-        m->flags |= 2;
-        *out = 0;
-        r = 0;
-    }
-    pthread_mutex_unlock(&m->mutex);
-    return mfs_errno(m, r);
-}
-
-int mfs_detach_output(struct mfs *m, int idx)
-{
-    int rc;
-
-    if (mfs_lock(m) != 0)
-        return -1;
-    if (idx != 0 || !(m->flags & 2)) {
-        mfs_error(m, 0x20002, s_no_output);
-        rc = -1;
-    } else {
-        m->flags &= ~2;
-        rc = 0;
-    }
-    pthread_mutex_unlock(&m->mutex);
-    return rc;
-}
-
 extern const char s_arm_timeout[] __asm__("s_08296c44");
 
 int FUN_0807ed20(int h, int track);
@@ -267,86 +198,9 @@ struct mfs_blk16 {
     int x[4];
 };
 
-int mfs_seek_pos(struct mfs *m) __asm__("FUN_08049ce0");
-int mfs_get_stat(struct mfs *m, struct mfs_stat *st, struct mfs_blk24 *b) __asm__("FUN_08049d20");
-int mfs_get_times(struct mfs *m, struct mfs_blk16 *b) __asm__("FUN_08049e00");
-
-int mfs_seek_pos(struct mfs *m)
-{
-    mfs_error(m, 0x10003, s_no_seek);
-    return -1;
-}
-
-int mfs_get_stat(struct mfs *m, struct mfs_stat *st, struct mfs_blk24 *b)
-{
-    int rc;
-
-    if (mfs_lock(m) == 0) {
-        *st = m->st;
-        *b = *(struct mfs_blk24 *)&m->x98;
-        pthread_mutex_unlock(&m->mutex);
-        rc = 0;
-    } else
-        rc = -1;
-    return rc;
-}
-
-int mfs_get_times(struct mfs *m, struct mfs_blk16 *b)
-{
-    int rc;
-
-    if (mfs_lock(m) == 0) {
-        *b = *(struct mfs_blk16 *)&m->sub.x14;
-        pthread_mutex_unlock(&m->mutex);
-        rc = 0;
-    } else
-        rc = -1;
-    return rc;
-}
-
 extern const char s_only_title[] __asm__("s_08296c5c");
 extern const char s_chapter_title[] __asm__("s_08296c8c");
 extern const char s_only_chapter[] __asm__("s_08296cbc");
-
-int mfs_get_title_info(struct mfs *m, int title, struct mfs_blk16 *b) __asm__("FUN_08049ec0");
-int mfs_get_chapter_info(struct mfs *m, int title, int chapter, struct mfs_blk24 *b) __asm__("FUN_08049fa0");
-
-int mfs_get_title_info(struct mfs *m, int title, struct mfs_blk16 *b)
-{
-    int rc;
-
-    if (mfs_lock(m) != 0)
-        return -1;
-    if (title != m->x98) {
-        mfs_error(m, 0x10003, s_only_title);
-        rc = -1;
-    } else {
-        *b = *(struct mfs_blk16 *)&m->sub.x24;
-        rc = 0;
-    }
-    pthread_mutex_unlock(&m->mutex);
-    return rc;
-}
-
-int mfs_get_chapter_info(struct mfs *m, int title, int chapter, struct mfs_blk24 *b)
-{
-    int rc;
-
-    if (mfs_lock(m) != 0)
-        return -1;
-    if (title != m->x98) {
-        mfs_error(m, 0x10003, s_chapter_title);
-        rc = -1;
-    } else if (chapter != 0) {
-        mfs_error(m, 0x20001, s_only_chapter);
-        rc = -1;
-    } else {
-        *b = *(struct mfs_blk24 *)&m->x98;
-        rc = 0;
-    }
-    pthread_mutex_unlock(&m->mutex);
-    return rc;
-}
 
 extern const char s_shuffle[] __asm__("s_08296cd8");
 extern const char s_repeat[] __asm__("s_08296ce0");

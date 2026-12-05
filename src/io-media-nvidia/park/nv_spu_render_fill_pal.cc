@@ -21,39 +21,6 @@ struct gf_out {
 unsigned gf_rgb444(unsigned char y, unsigned char cb, unsigned char cr) __asm__("FUN_081f10e0");
 unsigned gf_rgb888(unsigned char y, unsigned char cb, unsigned char cr) __asm__("FUN_081f1200");
 
-void gf_fill_c1(gf_out *o, gf_pal *p) __asm__("FUN_081f1400");
-void gf_fill_c1(gf_out *o, gf_pal *p)
-{
-    int i = 0;
-    unsigned *d = o->d;
-    for (; i < 4; i++) {
-        unsigned char *c = p->rgb[p->color[i]];
-        *d++ = gf_rgb444(c[0], c[1], c[2]) | (p->alpha[i] << 12);
-    }
-}
-
-void gf_fill_d1(gf_out *o, gf_pal *p) __asm__("FUN_081f1480");
-void gf_fill_d1(gf_out *o, gf_pal *p)
-{
-    int i = 0;
-    unsigned *d = o->d;
-    for (; i < 4; i++) {
-        unsigned char *c = p->rgb[p->color[i]];
-        *d++ = gf_rgb888(c[0], c[1], c[2]) | (p->alpha[i] << 28);
-    }
-}
-
-void gf_fill_d2(gf_out *o, gf_pal *p) __asm__("FUN_081f1680");
-void gf_fill_d2(gf_out *o, gf_pal *p)
-{
-    int i = 0;
-    unsigned *d = o->d2;
-    for (; i < 4; i++) {
-        unsigned char *c = p->rgb[o->color[i]];
-        *d++ = gf_rgb888(c[0], c[1], c[2]) | (o->alpha[i] << 28);
-    }
-}
-
 void gf_fill_c3(gf_out *o, gf_pal *p, unsigned char c0, unsigned char a0, unsigned char c1, unsigned char a1,
                 unsigned char c2, unsigned char a2, unsigned char c3, unsigned char a3) __asm__("FUN_081f18a0");
 void gf_fill_c3(gf_out *o, gf_pal *p, unsigned char c0, unsigned char a0, unsigned char c1, unsigned char a1,
