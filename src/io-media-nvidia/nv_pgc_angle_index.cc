@@ -1,4 +1,4 @@
-/* asmtree-cflags: -gcc=q3.3 -O2 -fomit-frame-pointer -frename-registers -fno-expensive-optimizations */
+/* asmtree-cflags: -gcc=q3.3 -O2 -fomit-frame-pointer -frename-registers */
 struct pt_cell {
     unsigned cat;
     unsigned time;
@@ -18,12 +18,14 @@ struct pt_info {
 
 int pt_info::angle_index(int c)
 {
-    int i = c;
-    if ((cells[c - 1].cat >> 28 & 3) == 1) {
-        int j = c;
+    int j = c, i;
+    if ((cells[c - 1].cat >> 28 & 3) != 1)
+        i = c;
+    else {
         while ((cells[j - 1].cat >> 30 & 3) != 1)
             j--;
         i = j;
     }
-    return c - i + 1;
+    c -= i;
+    return c + 1;
 }
