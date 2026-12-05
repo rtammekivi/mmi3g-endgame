@@ -2108,6 +2108,7 @@
 08259420 src/io-media-nvidia/nv_h264_scaling.cc
 08259a20 src/io-media-nvidia/nv_spu_clip.cc
 08259e80 src/io-media-nvidia/nv_spu_blit2_8.cc
+08259fe0 src/io-media-nvidia/nv_spu_blit2_16.cc
 0825a4c0 src/io-media-nvidia/nv_spu_ent_add.cc
 0825a760 src/io-media-nvidia/nv_spu_ent_show.cc
 0825a860 src/io-media-nvidia/nv_dvd_names.cc
