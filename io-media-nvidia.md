@@ -1440,11 +1440,14 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   the head (61). `-fno-gcse-lm`, `max-gcse-passes`, `for`/`do`/`goto` loops, a size local, `b` for `b2`, an
   inline helper and a `ret` variable don't help),
   `nv_h264_bsp_sps.cc` (`FUN_081dc4a0`: 20 vs 16 byte frame, `negc` vs `tst/movt`).
-  Decode, PPS and slice header are left in asm.
-- The slice header (0x81dcc80) builds the header in a 0x1044-byte local (`this` at sp+0x1038, `{arg, prev}` at
-  sp+0x103c), makes it the current header at `this+16+0x103c+44`, clears its first 0xc1c bytes and reloads it through
-  that pointer after every call (bit readers, Reorder, PredWeight, Mmco). It then fills 16 7-word entries from
-  decoder vtable slots 0x40..0x68.
+  Decode and PPS are left in asm.
+- Parked `park/nv_h264_bsp_slice.cc` (`FUN_081dcc80`, the slice header and new-picture setup): 33 of 1264
+  halfwords, flow, calls, pool and frame match. What placed it: `RefPicMarking(c->sh)` taking the header (its r5
+  load is shared with the `nal_ref_idc` test), the slice-group size as `prod = (w + 1) * (h + 1); rate = rate_m1 + 1;
+  len = (rate - 1 + prod) / rate;`, the reference flags as one `?:` store, `x0` (`this+16`) a `long`, and the
+  crop entries indexed `c->crops[cur].f` (a pointer local adds 20 to the base). Left: regrename picks in the
+  new-picture block (the `x0 = 1` constant, `this` and the 0x13c anchor take r8/r10/r13 against the original's
+  r3/r8/r10, so the `mbaff = 0` load moves up) and the crop flag store issued before the left/right stores.
 - `nv_h264_bsp_feed.cc` (the NAL feed loop): the `t.flags`/`t.e` stores land after the copied loop test only with
   those fields `long`, and the put after the emulation-prevention test stores the raw `buf[i]` byte only when written
   out through a `gb_bits *p = &bits` local; `bits.put(buf[i])` keeps the zero-extended copy.
