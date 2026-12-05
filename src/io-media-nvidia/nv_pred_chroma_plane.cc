@@ -4,10 +4,10 @@ void predc_plane(void *c, const unsigned char *s, int stride, nv_blk8 *d) __asm_
 
 void predc_plane(void *c, const unsigned char *s, int stride, nv_blk8 *d)
 {
-    int v = 0, h = 0, a, b, cc, i, x, y;
-    for (i = 0; i < 4; i++) {
-        h += (i + 1) * (s[4 + i - stride] - s[2 - i - stride]);
-        v += (i + 1) * (s[(4 + i) * stride - 1] - s[(2 - i) * stride - 1]);
+    int v = 0, h = 0, a, b, cc, x, y;
+    for (x = 0; x < 4; x++) {
+        h += (x + 1) * (s[4 + x - stride] - s[2 - x - stride]);
+        v += (x + 1) * (s[(4 + x) * stride - 1] - s[(2 - x) * stride - 1]);
     }
     a = 16 * (s[7 * stride - 1] + s[7 - stride]);
     b = (17 * h + 16) >> 5;
