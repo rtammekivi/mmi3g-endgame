@@ -270,6 +270,15 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   block the original loads `mixer` into r14 before `fill`'s `mov #0,r14`, ours sets the zero first; the rest is
   regrename picks (call-address registers r8/r9, test temporaries) and the `nedl_aspect_fit` argument copies. Flags,
   the `fill` position, a mixer local and the 24 rect store orders don't move it.
+- `FUN_0809da20` (capture render frame, `nv_render_frame` in `park/nv_capture.cc`): SjLj, 1548 bytes, every local
+  spilled. Not drafted. Arguments `(self, long long ts, int d)`; an auto-lock on `self + 0x508` (`FUN_08165640`,
+  unlock `FUN_08165740`) spans the body; a callback block at `self + 0x4fc` (flag, last time at +4, a count reset
+  above 15 at +20, an object at +24 and function pointers at +28..+40); `FUN_080a3120`/`FUN_080a2080` on
+  `self + 0x4bc`, the fill path through `nv_surf_pitch`/`nv_surf_lines`/`nv_surf_fill`, two trace prints, and
+  90 kHz late-frame limits 315000/8100000 picked by the count at 0x53c (> 25).
+- `FUN_080ae3e0` (path walk in the `NvStr3List` unit, beside `nv_dir_create_tree.cc`): SjLj, 1834 bytes with two
+  `CNvUnicode` locals, `'/'`/`'\\'` separator tests, `substr` (`FUN_080ba5c0`), `operator=` (`FUN_080ba480`),
+  `_M_leak_hard` (`FUN_080afe00`), `FUN_080b9a60` and `FUN_080afbc0`. Not drafted.
 - `FUN_080a2c80` (NEDL video config ctor, `src/io-media-nvidia/park/nv_video_cfg.cc`): 8 normalized lines. An inline
   `nv_rect::set()` and `src.set(z, z, nw, nh)` repeated in both branches give the c+12/c+32 bases and the
   cross-jumped tail; the zero register is r5 after the mode store in the original, r3 in ours. No `z`, `z` set
