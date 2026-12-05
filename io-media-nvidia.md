@@ -519,8 +519,7 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   `p->key` in the first two tests bring it from 133 to 19 lines). The `movt` is a stored comparison
   (`cur->m_pT = (NvBuf *)(b == 0)` in an inline first release gives it), but then the `m_pT == 0` path is
   threaded past the following `!cur->m_pT` test, which the original re-tests; `bool` null helpers, `&&` forms and
-  release/reset orders don't give both); `FUN_08101780` (`NvAsfIndex::build`,
-  `nv_asf_index_build.cc`): call-saved registers only (base r11:r12, d r13, this r14). `FUN_08100f60` (325 lines)
+  release/reset orders don't give both). `FUN_08100f60` (325 lines)
   not tried.
   `FUN_080ffbc0` (extended stream properties, `nv_asf_src_ext_stream.cc`): 475 of 832 halfwords differ from +0xb8,
   ours 16 bytes short with frame 0xb3c (original 0xb40). The original keeps a second pseudo for `sp+0xa7c` in an extra
@@ -766,7 +765,8 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   The library (0x812c000-0x8130900) and the plain-C reader/file layer above it need `-fno-optimize-sibling-calls`
   (no sibcalls in the original except the 0x8130de0 wrapper) and often `-fno-strict-aliasing`. Parked: `FUN_08130b80` (audio info,
   `park/mp4_stream_info.cc`: fresh zero on the
-  "neither" path), `FUN_0812ea20`/`FUN_0812ebc0` (`park/mp4_rd_fill.cc`: compare operand order and 64-bit maths
+  "neither" path where ours stores the known-zero `err`; a hard-register zero is CSEd back to it, and expect or
+  nesting on the `err` test and the single `-f` flags don't help), `FUN_0812ea20`/`FUN_0812ebc0` (`park/mp4_rd_fill.cc`: compare operand order and 64-bit maths
   scheduling; `r->smp = 0` store order: 800 orders of the else-arm stores and `long`/union field types don't
   move it), `FUN_0812f080` (`park/mp4_rd_read_prev.cc`: duplicated `*flags` reload).
   `FUN_0812de80` (decoder config: mp4v DSI copy, avc1 SPS/PPS with 2-byte lengths, `park/mp4_track_dec_config.cc`,

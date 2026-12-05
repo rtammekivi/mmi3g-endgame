@@ -614,6 +614,10 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   inside the switch so it is laid out first: `if ((unsigned)state > 5) { r = K; goto out; } switch (state) { case 0:
   default: return K; out: return r; case 1: ... }`. Exits through `goto out` also keep the result in r0
   (nv_asf_parser_process.cc).
+- **64-bit quotient stored through an index**: `entries[m] = (bv + off) / size;` schedules the `entries + m * 4`
+  address ahead of the `addc`; a 64-bit local for the sum, `unsigned long long v = bv + off; entries[m] = v /
+  size;`, gives the original's order. The `-1` test there wanted the arms flipped (`if (off != -1) ... else
+  entries[m] = 0;`) for the zero's register, and `interval = ...; count = 0;` in that order (nv_asf_index_build.cc).
 
 ## 5. Sweep small hypotheses instead of guessing one by one
 
