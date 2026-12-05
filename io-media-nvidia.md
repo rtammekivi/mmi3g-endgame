@@ -468,10 +468,13 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   `nv_mpa_src_time.cc` (get time, 0x80ef540): the frame-time helper is a free inline taking the header's format
   part (`hdr + 8`, the `0x17c` anchor) before the frame count, so the anchor is set up ahead of the count load in
   both arms and only the arms' loads stay out of the cross-jump.
-  Parked in `src/io-media-nvidia/park/`: `FUN_080ef3e0` (start, `nv_mpa_src_start.cc`): `this` copied to r7 before
-  `add #72` for the speed store and the tail store order (30 orders of the reset stores, the speed in an
-  `NvSpd` sub-struct with a `set` inline, volatile or not, a `volatile float *` local, and a zero local or
-  hard-register zero for the reset stores don't help);
+  Parked in `src/io-media-nvidia/park/`: `FUN_080ef3e0` (start, `nv_mpa_src_start.cc`, 4 halfwords): `volatile`
+  `xf4`-`x104` with a plain `float speed` order the reset stores; left are `add r8,r5` one slot early and the speed
+  store before the `x104` one. All six fields volatile in output order (speed between `xfc` and `x104`) gives the
+  store order but swaps the `1` and `0xbc` base between r0/r2 (7); every volatile mask over the six speed
+  positions, `int`/`long`/`unsigned` field types, a union speed and 720 store orders don't do better (30 orders of
+  the reset stores, the speed in an `NvSpd` sub-struct with a `set` inline, a `volatile float *` local, and a zero
+  local or hard-register zero for the reset stores don't help either);
   `FUN_080ef880` (set speed, `nv_mpa_src_speed.cc`): `this + 72` in r6 and `s + 0xfc` in r8, x104 store before
   the speed read; `FUN_080f0920` (find end, `nv_mpa_src_end.cc`): `s + 0xbc` and `s + 0x17c` in r7/r3 where the
   original has r3/r7, and the stack slots of `found` and `s + 0xbc` swapped (declaration orders, `found` in the
@@ -505,7 +508,11 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   `p->key` in the first two tests bring it from 133 to 19 lines). The `movt` is a stored comparison
   (`cur->m_pT = (NvBuf *)(b == 0)` in an inline first release gives it), but then the `m_pT == 0` path is
   threaded past the following `!cur->m_pT` test, which the original re-tests; `bool` null helpers, `&&` forms and
-  release/reset orders don't give both). `FUN_08100f60` (325 lines)
+  release/reset orders don't give both). `-fno-thread-jumps` keeps the re-test (13 lines, the `movt` left). With the
+  stored comparison on top the whole start matches, but regrename's first pick that differs moves to the assert
+  `fprintf` block (stack argument chain r4 against the original's r6: there r4 is unavailable or older-ticked), 53
+  lines; seven spellings of the first release (bool/int temporaries, `!p`, `m_pT == 0`, open-coded, `&&`) all give
+  that. `FUN_08100f60` (325 lines)
   not tried.
   `FUN_080ffbc0` (extended stream properties, `nv_asf_src_ext_stream.cc`): 475 of 832 halfwords differ from +0xb8,
   ours 16 bytes short with frame 0xb3c (original 0xb40). The original keeps a second pseudo for `sp+0xa7c` in an extra
@@ -770,7 +777,7 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   From 0x8133700 on (lists, handles, descriptors) the library does sibcall: no `-fno-optimize-sibling-calls`; a
   tag range checked with `if` before a switch keeps a sibcall a GNU case range would merge. `FUN_08134180` (IOD
   createFromInputStream, `park/mp4_iod_read.cc`): self/is swap r8/r9 and the original's duplicated loop-bottom test.
-  Media API parks: `FUN_08132420` (`park/mp4_media_add_data_ref.cc`: temporaries in the url/urn stores). Harman changed MP4GetMediaSample and
+  Harman changed MP4GetMediaSample and
   MP4GetIndMediaSample to pass the incoming `*out_flags` to the data handler.
   Atoms (0x8137060 on): create/destroy/serialize/calcSize often need strict aliasing while createFromInputStream
   needs `-fno-strict-aliasing`, so one atom splits into two objects at the read function; sibcall use also differs per
