@@ -96,11 +96,10 @@ int gl_dev_span5(gl_Dev *d, int a, unsigned int i, unsigned int s, unsigned int 
         }
         if (!(((s <= last) & (base <= e)) != 0))
             return 0;
-        if (__builtin_expect(s >= base, 1))
-            s -= base;
+        if (s >= base)
+            *start = s - base;
         else
-            s = 0;
-        *start = s;
+            *start = 0;
         if (__builtin_expect(e > last, 0)) {
             *end = d->rec5[i].len - 1;
             return 1;
@@ -130,11 +129,10 @@ int gl_dev_span7(gl_Dev *d, int a, unsigned int i, unsigned int s, unsigned int 
         }
         if (!(((s <= last) & (base <= e)) != 0))
             return 0;
-        if (__builtin_expect(s >= base, 1))
-            s -= base;
+        if (s >= base)
+            *start = s - base;
         else
-            s = 0;
-        *start = s;
+            *start = 0;
         if (__builtin_expect(e > last, 0)) {
             *end = d->rec7[i].len - 1;
             return 1;

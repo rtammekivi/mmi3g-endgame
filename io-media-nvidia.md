@@ -1808,8 +1808,7 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
 - `-frename-registers` follows source block order, not final layout: reordering `case` labels (8, 7, 6) or putting
   the `a == 0` arm first fixed register swaps. One error local `e` reused across calls and stored back to `p+88`
   reproduces the r10/r11 allocation. The asm splits at 0x820f2e2, f902, 10142, 10222, 10262, 10f42 are 2 bytes late.
-- Parked in `park/`: `nv_nav_spu.cc` (`FUN_0820e280`),
-  `nv_nav_ptt.cc` (`FUN_0820f4e0`: compare order vs block order). An early sibcall return whose address lands in r2 where ours takes r0 (regrename's first chain) is a
+- Parked in `park/`: `nv_nav_spu.cc` (`FUN_0820e280`). An early sibcall return whose address lands in r2 where ours takes r0 (regrename's first chain) is a
   `goto` to the tail call placed inside the `switch` after `default:` (`nv_nav_seek_ptt.cc`): regrename walks
   blocks in source order, and placed after the switch's renames r0 is no longer the oldest free register.
   Bookmark resume 0x820fb60, 0x8210f60 and the trace-macro functions 0x8210b60/0x8211dc0 are left in asm.
@@ -2438,8 +2437,11 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   `FN=`/`ADDR=`.
 - Parked in `park/`: `nv_vplay_sel.cc` (`FUN_08206160`), `nv_vplay_find.cc`
   (`FUN_08207440`) and `nv_vplay_span.cc` (`FUN_08209340`) (path loop register allocation),
-  `nv_vplay_load.cc` (`FUN_08209080`: `this+0x33c` kept live), `nv_vplay_spans.cc` (0x8209500/0x8209680: hoisted
-  `s - base`). SjLj ctors and seven large functions are left in asm.
+  `nv_vplay_load.cc` (`FUN_08209080`: `this+0x33c` kept live), `nv_vplay_spans.cc` (0x8209500/0x8209680, 17 halfwords
+  each: `*start` stored in each arm keeps `s - base` behind its branch; left, sched2 moves `e -= base` above the
+  `e > last` branch and lays the clamp block out as the fallthrough, where the original has `bt` to it and the
+  `sub` after; arm shapes, `__builtin_expect` either way, `-fno-sched-interblock`/`-spec` and the if-conversion
+  flags don't move it). SjLj ctors and seven large functions are left in asm.
 - `nv_vobu_pack_read.cc` (`FUN_08209dc0`, pack reader over a `pr_bits` stream, SjLj): every arm stores `type`
   before `sub`, the 0x1c0/0x1d0 tests are two branches (`goto` into the second arm), `q` is `pr_req *const`, and
   `return 0` comes after the `try`/`catch`. Inside the `try` g++ expands the cleanup before the result move and the
