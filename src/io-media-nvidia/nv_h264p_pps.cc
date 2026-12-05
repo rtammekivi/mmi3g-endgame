@@ -73,7 +73,7 @@ void fy_parse_pps(fy_parser *p) __asm__("FUN_081cf4a0");
 void fy_parse_pps(fy_parser *p)
 {
     fy_pps tmp;
-    int i;
+    int i, j;
     fy_pps *pps = &tmp;
 
     memset(pps, 0, sizeof *pps);
@@ -85,12 +85,12 @@ void fy_parse_pps(fy_parser *p)
     if (pps->num_slice_groups_minus1 > 0) {
         pps->slice_group_map_type = fy_ue(fy_bs(p));
         if (pps->slice_group_map_type == 0) {
-            for (int i = 0; i <= pps->num_slice_groups_minus1; i++)
-                pps->run_length_minus1[i] = fy_ue(fy_bs(p));
+            for (j = 0; j <= pps->num_slice_groups_minus1; j++)
+                pps->run_length_minus1[j] = fy_ue(fy_bs(p));
         } else if (pps->slice_group_map_type == 2) {
-            for (int i = 0; i < pps->num_slice_groups_minus1; i++) {
-                pps->top_left[i] = fy_ue(fy_bs(p));
-                pps->bottom_right[i] = fy_ue(fy_bs(p));
+            for (j = 0; j < pps->num_slice_groups_minus1; j++) {
+                pps->top_left[j] = fy_ue(fy_bs(p));
+                pps->bottom_right[j] = fy_ue(fy_bs(p));
             }
         } else if (pps->slice_group_map_type == 3 || pps->slice_group_map_type == 4 || pps->slice_group_map_type == 5) {
             pps->slice_group_change_direction = fy_u1(fy_bs(p));
