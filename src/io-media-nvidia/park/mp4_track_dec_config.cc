@@ -167,14 +167,20 @@ int mp4_track_dec_config(Mp4Trk *t, unsigned char **out, u32 *len)
                 goto bail;
             p = *out;
             for (j = 0; j < avcc->nsps; j++) {
-                p[0] = avcc->sps_len[j] >> 8;
-                p[1] = avcc->sps_len[j];
+                {
+                    unsigned short v = avcc->sps_len[j];
+                    p[0] = v >> 8;
+                    p[1] = v;
+                }
                 memcpy(p + 2, avcc->sps[j], sps_size[j]);
                 p += sps_size[j] + 2;
             }
             for (j = 0; j < avcc->npps; j++) {
-                p[0] = avcc->pps_len[j] >> 8;
-                p[1] = avcc->pps_len[j];
+                {
+                    unsigned short v = avcc->pps_len[j];
+                    p[0] = v >> 8;
+                    p[1] = v;
+                }
                 memcpy(p + 2, avcc->pps[j], pps_size[j]);
                 p += pps_size[j] + 2;
             }
