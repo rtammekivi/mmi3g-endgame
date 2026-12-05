@@ -1751,6 +1751,7 @@
 081f1040 src/io-media-nvidia/nv_spu_render_yuv.cc
 081f1500 src/io-media-nvidia/nv_spu_render_fill.cc
 081f1700 src/io-media-nvidia/nv_spu_render_fill3.cc
+081f18a0 src/io-media-nvidia/nv_spu_render_fill_pal.cc
 081f1e00 src/io-media-nvidia/nv_spu_render_hide.cc
 081f1e20 src/io-media-nvidia/nv_spu_item.cc
 081f2180 src/io-media-nvidia/nv_proxy_calls_1.cc .gcc_except_table=0837de9a

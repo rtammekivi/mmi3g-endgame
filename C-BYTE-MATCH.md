@@ -599,6 +599,11 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   (nv_asf_parser_skip.cc).
 - **Two-byte big-endian store of a halfword field**: `p[0] = a[j] >> 8; p[1] = a[j];` loads the halfword twice;
   an original with one load and `extu.w` wants `u16 v = a[j]; p[0] = v >> 8; p[1] = v;` (mp4_track_dec_config.cc).
+- **Spill reload issued before a constant after a call**: two ready insns tied on priority (a spill-slot reload and
+  a rematerialised `mov #12`) where ours issues the reload first: rank_for_schedule then counts forward dependences,
+  and a normal call makes every pending read depend on it. A `const`/`pure` callee only flushes writes, so the
+  reload loses that dependence and the constant goes first (`__attribute__((const))` on a colour converter,
+  nv_spu_render_fill_pal.cc). `-fsched-verbose=5` with `-dR` shows each insn's priority and dependents.
 
 ## 5. Sweep small hypotheses instead of guessing one by one
 
