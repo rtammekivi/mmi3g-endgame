@@ -126,7 +126,8 @@ int CNvAsfParser::ReadVar(unsigned type, unsigned *v)
 {
     unsigned n = LenSize(type);
     if (n) {
-        int r = Need(n, 0);
+        register int k __asm__("r6") = 0;
+        int r = Need(n, k);
         if (NV_FAILED(r) || r == 1)
             return r;
         NvRead(cur, *v, n);

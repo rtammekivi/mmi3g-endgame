@@ -531,6 +531,7 @@
 080ca2a0 src/io-media-nvidia/dvd_atapi_status.cc .gcc_except_table=0837b395
 080ca3e0 src/io-media-nvidia/dvd_atapi_reset.cc
 080ca460 src/io-media-nvidia/dvd_tcf.c
+080ca600 src/io-media-nvidia/dvd_css_disc_key.cc
 080ca820 src/io-media-nvidia/dvd_css_crypt.cc
 080cada0 src/io-media-nvidia/nv_file_audio_ctor.cc .gcc_except_table=0837b3bc
 080cba60 src/io-media-nvidia/nv_file_audio_dtor.cc .gcc_except_table=0837b3f1
@@ -907,6 +908,7 @@
 0811e6a0 src/io-media-nvidia/nv_asf_read_payload.cc
 0811e9c0 src/io-media-nvidia/nv_asf_index_obj.cc
 0811fa20 src/io-media-nvidia/nv_asf_parser_io.cc
+0811fce0 src/io-media-nvidia/nv_asf_parser_readvar.cc
 0811fd80 src/io-media-nvidia/nv_asf_parser_bytes.cc
 0811ff40 src/io-media-nvidia/nv_asf_parser_dwords.cc
 08120120 src/io-media-nvidia/nv_asf_parser_astr.cc
@@ -1269,6 +1271,7 @@
 08172b40 src/io-media-nvidia/nv_file_handle_common.cc .gcc_except_table=0837c754
 08173200 src/io-media-nvidia/nv_file_stream.cc
 081732c0 src/io-media-nvidia/nv_file_stream_rd_s16.cc
+081732e0 src/io-media-nvidia/nv_file_stream_rd_u24.cc
 08173360 src/io-media-nvidia/nv_file_stream_rd_s24.cc
 08173380 src/io-media-nvidia/nv_file_stream_rd_u32.cc
 081733e0 src/io-media-nvidia/nv_file_stream_rd_s32.cc
@@ -1834,6 +1837,7 @@
 08211520 src/io-media-nvidia/nv_nav_err.cc
 082118e0 src/io-media-nvidia/nv_nav_ret.cc
 08211a80 src/io-media-nvidia/nv_nav_seek_a80.cc
+08211ae0 src/io-media-nvidia/nv_nav_seek_ptt.cc
 08211ca0 src/io-media-nvidia/nv_nav_seek_pg.cc
 08212180 src/io-media-nvidia/nv_ats_continue.cc
 08212920 src/io-media-nvidia/nv_ats_range.cc
