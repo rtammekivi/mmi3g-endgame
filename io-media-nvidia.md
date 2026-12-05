@@ -264,10 +264,21 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   rematerialises 0; `ce60` stores `running` (0x528) through base `self + 0x4fc` with `@(44)`, ours r0-indexed.
   vt/function-pointer locals, real virtuals, store orders, zero locals, sub-struct pointers and `volatile` don't help.
 - `FUN_0809c4e0`: SjLj. Not tried.
-- `FUN_0809d4c0` (capture frame done, `src/io-media-nvidia/park/nv_frame_done.cc`): 704 halfwords against 688, flow
-  and blocks right. The original spills `f` to @28 and keeps `fill` in r14 (its `fill = self->fill_surf` inline);
-  ours spills `fill` and moves its store out of line. The sub rect is a scoped temp copied with `memcpy(&sub, &t, 8)`
-  (inlined as two `mov.l`). Ternary/if/nested `fill`, `bool` or `int f`, `f ? 1 : 2`, unsigned `idx` don't move it.
+- `FUN_0809d4c0` (capture frame done, `src/io-media-nvidia/park/nv_frame_done.cc`): 105 of 688 halfwords, same size.
+  `fill = 0` declared before the sub rect (its zero stores the rect's `p0`), set under `__builtin_expect(..., 1)`, the
+  sub rect stores in `p0.x, p1.x, p0.y, p1.y` order, and the std test is `!x0 || (!x8 && x30c)`. Left: in the first
+  block the original loads `mixer` into r14 before `fill`'s `mov #0,r14`, ours sets the zero first; the rest is
+  regrename picks (call-address registers r8/r9, test temporaries) and the `nedl_aspect_fit` argument copies. Flags,
+  the `fill` position, a mixer local and the 24 rect store orders don't move it.
+- `FUN_0809da20` (capture render frame, `nv_render_frame` in `park/nv_capture.cc`): SjLj, 1548 bytes, every local
+  spilled. Not drafted. Arguments `(self, long long ts, int d)`; an auto-lock on `self + 0x508` (`FUN_08165640`,
+  unlock `FUN_08165740`) spans the body; a callback block at `self + 0x4fc` (flag, last time at +4, a count reset
+  above 15 at +20, an object at +24 and function pointers at +28..+40); `FUN_080a3120`/`FUN_080a2080` on
+  `self + 0x4bc`, the fill path through `nv_surf_pitch`/`nv_surf_lines`/`nv_surf_fill`, two trace prints, and
+  90 kHz late-frame limits 315000/8100000 picked by the count at 0x53c (> 25).
+- `FUN_080ae3e0` (path walk in the `NvStr3List` unit, beside `nv_dir_create_tree.cc`): SjLj, 1834 bytes with two
+  `CNvUnicode` locals, `'/'`/`'\\'` separator tests, `substr` (`FUN_080ba5c0`), `operator=` (`FUN_080ba480`),
+  `_M_leak_hard` (`FUN_080afe00`), `FUN_080b9a60` and `FUN_080afbc0`. Not drafted.
 - `FUN_080a2c80` (NEDL video config ctor, `src/io-media-nvidia/park/nv_video_cfg.cc`): 8 normalized lines. An inline
   `nv_rect::set()` and `src.set(z, z, nw, nh)` repeated in both branches give the c+12/c+32 bases and the
   cross-jumped tail; the zero register is r5 after the mode store in the original, r3 in ours. No `z`, `z` set
@@ -735,6 +746,11 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   alternating zero stores; queue instances want `q->buf[q->wr] = *v; q->wr++;`. `FUN_0812ad20` (SetParam,
   `src/io-media-nvidia/park/nv_h264dec_set_param.cc`): the original shares one out-of-line 0x8000000a return; ours
   hoists the constant before each `bt`. Untried: `-fno-if-conversion` in its own object.
+- `FUN_080d5ac0` (NvMedia set codec name, `src/io-media-nvidia/park/media_set_codec.cc`, LSDA 0x837b63c matches):
+  5 halfwords off, all in the cold trace-init block: the original loads the `_Znaj` address before `mov.w 0x2000`
+  and stores x4, x0, level, size; ours stores size second. `throw()` on the nop trace callee drops its call-site
+  store, and the print paths want the guard without `__builtin_expect`. Store orders, `new char[]`, guard forms, a
+  size local or hard register, a placement-new ctor and flag sweeps don't help.
 - DVD IFO attribute accessors (`dvd_attr.cc`): an `add #1` base before an `i*3` index needs a real array member
   (`p->e[i].b`). MP4 (libisomediafile) track helpers (`mp4_track_*.cc`): an unused stack slot is reproduced with an
   unused local and `__asm__("" : : "m"(x))` after the call.
@@ -827,11 +843,10 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   lines; `&` and other status tests don't help. A `_Bool NV_FAILED` inline on `load()` in the retry loop gives the
   `mov #-31,r9` / `shld` test and the 96-byte frame, and `__builtin_expect(..., 1)` on the timeout test brings it to
   217 halfwords; left: the original keeps `clock_gettime` in r14 for the whole function where ours keeps `usleep`.
-- `FUN_080ab280`-`FUN_080abec0` (CAM sense decode `cpt_sense` and three small `cd_drive` setters/0xEA command,
-  `src/io-media-nvidia/park/cd_sense.c`, its own unit at 0x80ab280): same size and block order, 211 halfwords off.
-  Left: register names in the trace-guard init blocks and the case-0 print (r8 vs r0), and the SK_ILLEGAL case loads
-  the `"command"` pool word before `pt.cdb[0]`. Evaluating the retry count (`SKS`) inside the trace call put the
-  guard test first and took it from 813.
+- `FUN_080abec0` (CD CAM 0xEA command, asm after `cd_sense.c`): a 52-byte `pt` memset then `cdb_len`, flags 0xc0
+  and two cdb bytes. The original stores all zero words from one register first, then the rest, then `[48]`, with
+  the flags store right after the zeros; ours interleaves and stores flags last (30 halfwords). Statement orders,
+  `__builtin_memset`, struct-copy zeroing, char-pointer and `long long` fills don't help.
 - `FUN_080b8820` (UTF-16 to UTF-8 `std::string`, `src/io-media-nvidia/park/ustr_to_utf8.cc`, C++ with real
   `erase`/`reserve`/`push_back` like `ustr_to_latin1.cc`): 19 lines, the hoisted loop constants of the counting
   loop (`n = 0`, `-1`, `127`, `0x7ff`) and the data load are scheduled in another order, so the iterator takes r2
@@ -2264,12 +2279,10 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   `entries[i]` puts `begin` in r0 and loads `i` through `r15+64` (original: `i` loaded and shifted in r0 as the
   index), after which the rename ticks drift through the rest. Index and iterator spellings, `int`/`unsigned i`,
   loop and `more` forms and the `-f` sweep don't help.
-- Parked `park/nv_netdir_enum_recursive.cc` (0x8238200, the recursive `EnumDirectory` that 0x8238aa0 calls; 5 of
-  1104 halfwords, same size). Found: the `char_traits<unsigned short>` inline specializations (the original inlines
-  the compare loop), `path != e.name` (operand order sets the length loads), `unsigned i;` declared after `int r = 0`
-  and set to 0 after the call, and `__builtin_expect(r < 0, 1)` on the early return (both destroy loops and the
-  error path first). Left: the frame base and zero after the first call are r11/r12 against r10/r11. `int i`,
-  `NV_SUCCEEDED`, `NvEnumResult e(list[i])`, explicit `!= 0` tests and `-fno-gcse` don't help.
+- `nv_netdir_enum_recursive.cc` (0x8238200, the recursive `EnumDirectory`): `char_traits<unsigned short>` inline
+  specializations, `path != e.name`, and the first call's test as `if (__builtin_expect(r >= 0, 0)) i = 0; else
+  return r;`. Regrename takes chains in reverse closing order, and `i = 0; if (r < 0) return r;` puts the reload of
+  `r` for the compare after the `i` store, so its chain takes r10 ahead of the frame base and the zero.
 - The net-directory requests (`nv_conn_req.h`, 0x82330c0..0x8236840) keep the command and the response as two locals
   in an inner block: one object would nest the response's destructor inside the command's cleanup and duplicate
   the landing pads. The command's vptr is a one-member union (alias set 0) except in the interface base's
@@ -2356,6 +2369,8 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   `-fno-*` flags don't help. `nv_dir_next_entry.cc` (`GetNextEntry`, first try): the same loop after an extra
   `CNvUnicode` constructed before the `m_p->dir` test; the original has 4 more bytes of locals below the
   function context and stores `this` together with the other parameters.
+- `nv_dir_enum.cc` (`EnumDirectory` 0x8229360, NvSpy's): `SortDirectory` declared returning `int` (a `void` callee
+  changes the regrename chains at the end) and `-nopad` for its unaligned LSDA.
 - `CNvDirectoryMonitor` (vtable group 0x82bca34) D0/D1 and their thunks are linkonce copies in
   `nv_dir_monitor_dtor.cc` (vtable referenced through a template, `-linkonce=` and `-lsda=` per line); its inline
   `AddRef` (0x8230dc0) stays in asm, as an object of its own would carry the dropped destructors' LSDAs. Parked:
@@ -2398,22 +2413,14 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   (`FUN_08207440`) and `nv_vplay_span.cc` (`FUN_08209340`) (path loop register allocation),
   `nv_vplay_load.cc` (`FUN_08209080`: `this+0x33c` kept live), `nv_vplay_spans.cc` (0x8209500/0x8209680: hoisted
   `s - base`). SjLj ctors and seven large functions are left in asm.
-- Parked `park/nv_vobu_pack_read.cc` (`FUN_08209dc0`, pack reader over a `pr_bits` stream, SjLj): 26 of 512
-  halfwords, same size. The arms stay apart once every arm stores `type` before `sub`, the 0x1c0/0x1d0 tests are
-  two branches (`goto` into the second arm) and `q` is `pr_req *const` (its slot loads move above the call-site
-  stores). The flow2 crossjumps hang on reload's round-robin register choices, so a knob sweep (`return 0` per
-  arm, store orders, declarations) found these. Left: the pack-failure exit (0x8209e40) stores the vptr before
-  `ret` (g++ expands the cleanup before the result move, the original has `ret` first), the `return 0` block
-  crossjumps into that exit's store (the original keeps its own `mov #0`), and the catch block's frame base is
-  renamed to r9 and hoisted above `__cxa_begin_catch`. A `ret` variable with `goto out` drops a frame slot;
-  `catch (int &)`, `int d[7]` in the bits object, every pair of 27 knobs and 600 random restarts don't move it.
-  The original's `return 0` keeps its zero in r10: `register int z __asm__("r10") = 0; __asm__("" : "+r"(z));
-  return z;` stops the crossjump and fixes the exit's store order (21), leaving the vptr load in r0 against r7 and
-  the exit's call register.
+- `nv_vobu_pack_read.cc` (`FUN_08209dc0`, pack reader over a `pr_bits` stream, SjLj): every arm stores `type`
+  before `sub`, the 0x1c0/0x1d0 tests are two branches (`goto` into the second arm), `q` is `pr_req *const`, and
+  `return 0` comes after the `try`/`catch`. Inside the `try` g++ expands the cleanup before the result move and the
+  `return 0` block crossjumps into the pack-failure exit.
 - Parked `park/nv_vobu_scan.cc` (`FUN_0820b280`, sector scan feeding the 0x1e0/0x1bd packs to the decoder, SjLj):
-  246 of 784 halfwords, 32 short. Layout, frame and slots match up to the pack dispatch; the rest is register
-  renames and the `0x1b9` exit, where the original stores the bits dtor before loading `ret` into r0 and crossjumps
-  that tail with the `return 0` one. A real base class for the player at +4 (not a member) gives virtual calls;
+  229 of 784 halfwords, 32 short, with `return 0` after the `try`/`catch` (as in `nv_vobu_pack_read.cc`). Layout,
+  frame and slots match up to the pack dispatch; the rest is register renames and the `0x1b9` exit, where the
+  original stores the bits dtor before loading `ret` into r0 and crossjumps that tail with the `return 0` one. A real base class for the player at +4 (not a member) gives virtual calls;
   `goto` out of the bits scope, ternaries and the `-f` sweep don't move the exit. `off = i * 0x800` is 243 (16
   short); returning 0 first on `0x1b9` keeps the original's return-`ret` registers (r7/r0) but moves the catch
   block; a register-asm zero on the in-loop `return 0` is 221 at the same size.

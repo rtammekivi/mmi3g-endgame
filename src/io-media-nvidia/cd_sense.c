@@ -15,7 +15,6 @@ extern char nv_trace_guard __asm__("d_0838079c");
 
 int atexit(void (*fn)(void));
 void *_Znaj(unsigned int n);
-void *memset(void *d, int c, unsigned int n);
 void cd_trace_tcf(void) __asm__("FUN_080ac220");
 void nv_trace_print(struct nv_trace *t, int level, const char *fmt, ...) __asm__("FUN_080a2960");
 
@@ -123,15 +122,15 @@ struct cd_drive {
 
 #define TRACE(...) nv_trace_print(nv_trace_get(), 3, __VA_ARGS__)
 #define SENSE_U16(s, i) (*(unsigned short *)((s) + (i)))
+union su16 { unsigned short v; };
+#define SENSE_U16U(s, i) (((union su16 *)((s) + (i)))->v)
 #define SKS(s) ((s)[15] & 0x80 ? SENSE_U16(s, 16) : 0)
 
 int cd_sense(struct cd_drive *d, int unused, unsigned char *s, int *err, int *retry) __asm__("FUN_080ab280");
 int cd_set_raw_end(struct cd_drive *d, unsigned int v) __asm__("FUN_080abe80");
 int cd_set_raw_cache(struct cd_drive *d, int v) __asm__("FUN_080abea0");
-int cd_cmd_ea(struct cd_drive *d, int a) __asm__("FUN_080abec0");
-int cd_send(struct cd_drive *d) __asm__("FUN_080aae40");
 
-int cd_sense(struct cd_drive *d, int unused, unsigned char *s, int *err, int *retry)
+int cd_sense(struct cd_drive *const d, int unused, unsigned char *s, int *err, int *retry)
 {
     *retry = 0;
     if (!(d->pt.x4[3] & 0x80)) {
@@ -196,7 +195,7 @@ int cd_sense(struct cd_drive *d, int unused, unsigned char *s, int *err, int *re
         if (s[15] & 7)
             TRACE(s_field, SENSE_U16(s, 16), s[15] & 7);
         *retry = 0;
-        if (SENSE_U16(s, 12) == 0x36f) {
+        if (SENSE_U16U(s, 12) == 0x36f) {
             *retry = 1;
             *err = 13;
         } else
@@ -206,7 +205,10 @@ int cd_sense(struct cd_drive *d, int unused, unsigned char *s, int *err, int *re
         switch (s[12]) {
         case 0x28:
             TRACE(s_medium_changed);
-            *err = s[13] == 0xff ? 89 : 122;
+            if (s[13] == 0xff)
+                *err = 89;
+            else
+                *err = 122;
             if (s[13] == 0)
                 *retry = 1;
             break;
@@ -230,7 +232,7 @@ int cd_sense(struct cd_drive *d, int unused, unsigned char *s, int *err, int *re
     case 8:
         TRACE(s_blank_check);
         *retry = 0;
-        if (SENSE_U16(s, 12) == 98)
+        if (SENSE_U16U(s, 12) == 98)
             *retry = 1;
         *err = 5;
         break;
@@ -269,14 +271,4 @@ int cd_set_raw_cache(struct cd_drive *d, int v)
 {
     d->raw_cache = v;
     return 0;
-}
-
-int cd_cmd_ea(struct cd_drive *d, int a)
-{
-    memset(&d->pt, 0, sizeof(d->pt));
-    d->pt.cdb_len = 12;
-    d->pt.flags = 0xc0;
-    d->pt.cdb[0] = 0xea;
-    d->pt.cdb[1] = a;
-    return cd_send(d);
 }
