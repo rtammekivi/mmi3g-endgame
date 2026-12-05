@@ -1011,12 +1011,7 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   (`nvma_mixer_render.cc`) needs its `ret = 0` failure as an `else` after the whole body (its rename tick comes
   last), and a flag set after the test it guards, or jump threading skips the next test of the same pointer.
 - Left in asm: `FUN_081490a0`, `FUN_0814a5e0` (large). Parked in `park/`: `FUN_08149a20` (`nvma_mixer_submit.cc`:
-  byte load at +81 via `add #81` vs r0-indexed), `FUN_08149c60` (`nvma_subpic_create.cc`, 3 lines: the store
-  order from a permutation sweep gives the original's registers; left is the `type = 3` store, which the original
-  issues before the width/height stores; `long`/`unsigned`/union `type` and moving it earlier don't help; a full 5040-order store sweep keeps the base
-  order best, and `type` ahead of width/height gives the right schedule but regrename then swaps registers, even
-  with an r0 pin; the diagnostic compiler shows the base order's renames are the original's: the `3` chain is
-  renamed first of the three, so its store closes last in insn order and only sched2 lifts it in the original),
+  byte load at +81 via `add #81` vs r0-indexed),
   `FUN_08149f40` (`nvma_subpic_upload.cc`: stack-arg pitch kept in r14), `FUN_0814a2e0` (`nvma_surface_blit.cc`: first
   draft, frame 68 vs 52), `FUN_0814a980` (`nvma_surface_clear.cc`: byte at +94 via r0-indexed vs `add #94`),
   `FUN_0814aac0`/`FUN_0814ada0` (`nvma_dma_upload.cc`, `nvma_dma_download.cc`: register and stack allocation),

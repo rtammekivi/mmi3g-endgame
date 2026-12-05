@@ -4796,6 +4796,11 @@ and its choices say what the source was.
   offset 60 gets its `add #64` base when the address is expanded, before the stored value: `p->b = val != 0;` gives
   `add #64` ahead of `mov #-1` (negc). The original's `mov #-1` first means the value was computed into a
   temporary before the store (`int on = val != 0; p->b = on;`, `FUN_081e7fa0`).
+- When equal priorities tie, sched2 prefers the insn with more dependents (`rank_for_schedule`; `-fsched-verbose=5`
+  prints each insn's priority and dependents). A store that the original issues ahead of stores earlier in insn
+  order, though regrename shows it closes last, has an extra dependent: a store of `r0` before a call to a `void`
+  callee gets an anti dependence on a later `mov rN,r0` (an `int` callee sets r0 itself and takes that use over).
+  The callee being `void` plus one swapped store fixed `nvma_subpic_create.cc`.
 - `mov rN,r0` right before the epilogue is a result variable returned once (`ret = X; goto out;` ... `out: return
   ret;`). Plain `return X;` statements load r0 directly.
 - A `mov #0,r0` in the prologue that later blocks store as their literal 0s, in a function with no result load
