@@ -1388,6 +1388,18 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   each arm (`mov.l @(r0,rP)`) where a plain `p->ctx.mbd` splits it into `add #124`/`@(24)` is an index kept in a
   local, `int k = 37; ((fy_mbd **)p)[k]`: reload rematerialises the constant per use. The `mov #-1` reloaded in
   front of one branch is `addr` set in every `else` arm, with no initialiser.
+- `nv_h264p_mb_nbrs.cc` (0x81d0e40, mbAddrA..D): `c+64` recomputed after every join while the `__sdivsi3_i4`
+  address stays in one register is `#define c (&p->ctx)` with gcse on (a `c` pointer lets PRE hoist `c+64`).
+  The neighbour fields are chained assignments (`b = nb = nc = nd = -2`); their order sets the store order and
+  lets crossjumping merge the column-0 and other arms.
+- Parked `park/nv_h264p_slice_data.cc` (`FUN_081d0980`, slice_data loop with skip runs, 184 of 608): flow, calls,
+  pool and frame slots match; registers differ from the prologue on. The original keeps `p` in r4 for the
+  `&p->bits` add and the CAVLC init call (cprop_hardreg after regrename) because regrename gives `pps` r6 and `sh`
+  r7; ours renames `pps` to r4 and reloads `p` from r11. Without `-frename-registers` ours also keeps r4.
+  Prologue statement and `qp` operand permutations, a `pps` local, `*const p`, `#define c` and the `-f` sweep
+  don't move it. What placed the rest: a `qp` local passed to the CABAC init, `for (;;) { if (aligned) break; }`
+  for the alignment loop (both callee addresses hoisted), `for (int i = 0; i < run; i++)` for the skip run (`dt`
+  down-counter), `(mb & 1) == 0` (not `!`), `skip = 0` before `field = 0`, and `prev = 0; start = ...; pend = 0`.
 - Parked in `park/`: `nv_h264p_pps.cc`
   (`FUN_081cf4a0`, 5 halfwords: one function-scope `i` shared by the slice-group-id and scaling-list loops fixes
   the second loop's pair; in the run-length loop `i` and the hoisted `0x7e0c` still swap r9/r10, `i` wins global
