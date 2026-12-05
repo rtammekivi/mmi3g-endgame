@@ -68,3 +68,6 @@
   tried (`-fno-*` for cse, gcse, crossjumping, scheduling, loop, rerun, aliasing, force-mem, block reordering and
   alignment; `-freduce-all-givs`, `-frename-registers`, `-Os`/`-O1`/`-O3`) brings more halfwords in line than the
   build's flags.
+  Also ruled out (aligned mnemonic diff no better than the current source): the iov loop as `if (left == 0)` first,
+  with `continue`, or with `__builtin_expect` either way; the allocate test as `dev->tx_niov < tot_iov + 2` or
+  `!(>=)`, or through `niov = npkt->tot_iov + 2` first.

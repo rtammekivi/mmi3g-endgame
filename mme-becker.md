@@ -162,6 +162,14 @@ cobjects. "N/M off" counts differing halfwords of the function's M.
   the `out:` frees step `r2 r3 r6 r7`, the subfolder loop's `rc = 6` block (placed before the `else`) takes `r0`
   and `r1`, then `path` takes `r2`; the log's `folderid` arguments are not reloads (it is address-taken). One
   invisible step is missing between the last free and `path`.
+  It has to sit between the `rc = 6` block and `path`: that block's address reload (`RELOAD_FOR_OPERAND_ADDRESS`,
+  allocated before the constant) only yields `r0`/`r1` from the rotation as it is, and the log's insns before
+  `path` have no reloads (`verbose`, the format and `&folderid` are local pseudos in `r1`/`r2`). loop.c puts a
+  second exit block of the subfolder loop after the first (the backward barrier search stops at the first moved
+  block's barrier), so a deleted second exit is the likely candidate; none found. Ruled out: the else as
+  `MME_VLOG`, `MME_LOG`, or in braces; `return rc;`, `return 6;` or `goto` a label before the final `return rc;`
+  for the `rc = 6; break;`; `__asm__("")`, `do { } while (0);`, `if (0) rc = 6;`, `rc = rc;` and `n = n;` inserted
+  at every line from `out:` to the end.
 
 ### mmpl, ms, pathmonitor, sync
 
@@ -182,7 +190,10 @@ cobjects. "N/M off" counts differing halfwords of the function's M.
   `p + 65`, `b = v` copies, block-local trim pointers and `strlen(t->value[t->count])` were all worse. The
   io-media-nvidia copy (`FUN_080920a0`) is the same source and the same state.
   A sweep of 22 flags and of Album/Artist loop shapes (`b = p + 65` before the loop, `while`, value and `strlen`
-  through `b`, `t->cur[64] = 0` first) found nothing below 58.
+  through `b`, `t->cur[64] = 0` first) found nothing below 58. The original's Album loop is the Name/Artist shape
+  (hoisted `#0` in `r7`, `p + 65` copied to `r13`); our in-loop `b = p + 65` costs two insns, which is what shifts
+  literal pool 1 by 4 bytes. The plain shape gives `p` a register (624 off, frame 32). With the Artist statements
+  swapped (98 off), a `do { } while (0);` inserted at any line found nothing below 96.
 
 ### Libraries
 
