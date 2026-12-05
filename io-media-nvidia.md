@@ -2410,8 +2410,7 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   The deserializers declare `off` right after `p` (frame slot order) and the result word sits in an anonymous union.
   `CNvNetDirectoryFindEntry`'s temporary in `resize()` destroys its string out of line (the -O0 linkonce copy at
   0x8062e24); a declared `~basic_string()` specialization gives the call.
-- Parked `park/nv_netdir_enum_dir.cc` (EnumDirectory request/response, 0x8276aa0..0x8277b40, still in asm) and
-  `park/nv_netfile_open_cmd.cc` (`CNvNetFileOpenCommand` Serialize/Deserialize, 0x8283a60): the original adds each
+- Parked `park/nv_netdir_enum_dir.cc` (EnumDirectory request/response, 0x8276aa0..0x8277b40): the original adds each
   offset as `(n + K) + p` with `n` the path length in bytes; written as `p + (n + K)` CSE turns it into `p + n`
   plus running constants. An inline put taking `(p, n + K)` gives the right adds; left are `this` copied to r4 ahead
   of the value load into r5 at every put, the `SetSize(n + 28)` sum done in place on `n` (original: into r2, then
