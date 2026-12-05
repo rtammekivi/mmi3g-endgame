@@ -4703,6 +4703,10 @@ and its choices say what the source was.
   came after the older register was overwritten in insn order: the argument loaded into r4 earlier because it was
   computed into a local first (`dev = self->nvma.dev;` before the call, `nedl_output_create.c`), or a field store
   moved after a store whose constant took r0 (`nvma_vip_create.cc`).
+  The reverse, a copy the original reads from the parameter register (`mov r7,r11`) where ours reads it from the
+  parameter's own copy (`mov r2,r11`), was made before the zero that reuses the parameter register: the initialized
+  copies come ahead of the zeroed counters (`int par = bottom; int c = k; int j = 0;`). Sweep all orders of the
+  initialized declarations; only one of 24 matched (`nv_h264_reflist_pick.cc`).
 - A parameter whose address is taken is stored to its slot at entry; the original storing it after the next
   parameter's copy passed a local copy instead (`int key = tid; find(key)`, `nv_thread_set_prio.cc`).
 - regrename sees the insns before sched2 reorders them: a later call argument assigned before a copy in the source
@@ -5237,6 +5241,9 @@ and its choices say what the source was.
 - QNX's 3.3.5 `char_traits` only declares the generic members, so an inlined `basic_string<unsigned short>`
   compare needs `eq`, `lt` and `compare` as inline explicit specializations (`if (!eq) return lt ? -1 : 1`).
   `a == b` keeps a second test of the size difference (`sub; tst`) that `a.compare(b) == 0` folds into `cmp/eq`.
+  A last-character read as `p + len*2 - 2` (`add r,r; add r,p; add #-2,p; mov.w @p`) is `*(s.end() - 1)`;
+  `s[s.length() - 1]` indexes `@(r0,p)` with `(len-1)*2`. On a non-const string `end()` also gives the code around
+  it its own landing pad, one call-site index more than `operator[]` (`nv_str3_list_find_path.cc`).
 - In SjLj code a getter called as a member (`(*i)->Get(&t)`) issues the call-site store after the `*i` load; the
   same call as a free function `get(*i, &t)` hoists the store over both loads. A reference parameter in place of a
   pointer moves its prologue spill behind the context setup. A nothrow helper's return type matters: an erase that

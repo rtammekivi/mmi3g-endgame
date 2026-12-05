@@ -21,7 +21,7 @@ struct fy_event {
     int x13a4[4];
     int a;
     int b;
-    void *bufs[3];
+    long bufs[3];
 };
 
 struct fy_queue;
@@ -87,9 +87,9 @@ int fy_ev_picture(fy_parser *p, const fy_pps *pps, const fy_slice *slice)
     ev.type = 1;
     ev.pps = *pps;
     ev.slice = *slice;
-    ev.bufs[0] = c->frame.buf0;
-    ev.bufs[1] = c->frame.buf1;
-    ev.bufs[2] = c->frame.buf2;
+    ev.bufs[0] = (long)c->frame.buf0;
+    ev.bufs[1] = (long)c->frame.buf1;
+    ev.bufs[2] = (long)c->frame.buf2;
     fy_post(fy_q(p), &ev, -1);
     fy_snk(p)->signal();
     return 0;
