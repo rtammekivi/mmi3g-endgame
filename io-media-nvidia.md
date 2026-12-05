@@ -2343,6 +2343,8 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   `-fno-*` flags don't help. `nv_dir_next_entry.cc` (`GetNextEntry`, first try): the same loop after an extra
   `CNvUnicode` constructed before the `m_p->dir` test; the original has 4 more bytes of locals below the
   function context and stores `this` together with the other parameters.
+- `nv_dir_enum.cc` (`EnumDirectory` 0x8229360, NvSpy's): `SortDirectory` declared returning `int` (a `void` callee
+  changes the regrename chains at the end) and `-nopad` for its unaligned LSDA.
 - `CNvDirectoryMonitor` (vtable group 0x82bca34) D0/D1 and their thunks are linkonce copies in
   `nv_dir_monitor_dtor.cc` (vtable referenced through a template, `-linkonce=` and `-lsda=` per line); its inline
   `AddRef` (0x8230dc0) stays in asm, as an object of its own would carry the dropped destructors' LSDAs. Parked:
@@ -2385,22 +2387,14 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   (`FUN_08207440`) and `nv_vplay_span.cc` (`FUN_08209340`) (path loop register allocation),
   `nv_vplay_load.cc` (`FUN_08209080`: `this+0x33c` kept live), `nv_vplay_spans.cc` (0x8209500/0x8209680: hoisted
   `s - base`). SjLj ctors and seven large functions are left in asm.
-- Parked `park/nv_vobu_pack_read.cc` (`FUN_08209dc0`, pack reader over a `pr_bits` stream, SjLj): 26 of 512
-  halfwords, same size. The arms stay apart once every arm stores `type` before `sub`, the 0x1c0/0x1d0 tests are
-  two branches (`goto` into the second arm) and `q` is `pr_req *const` (its slot loads move above the call-site
-  stores). The flow2 crossjumps hang on reload's round-robin register choices, so a knob sweep (`return 0` per
-  arm, store orders, declarations) found these. Left: the pack-failure exit (0x8209e40) stores the vptr before
-  `ret` (g++ expands the cleanup before the result move, the original has `ret` first), the `return 0` block
-  crossjumps into that exit's store (the original keeps its own `mov #0`), and the catch block's frame base is
-  renamed to r9 and hoisted above `__cxa_begin_catch`. A `ret` variable with `goto out` drops a frame slot;
-  `catch (int &)`, `int d[7]` in the bits object, every pair of 27 knobs and 600 random restarts don't move it.
-  The original's `return 0` keeps its zero in r10: `register int z __asm__("r10") = 0; __asm__("" : "+r"(z));
-  return z;` stops the crossjump and fixes the exit's store order (21), leaving the vptr load in r0 against r7 and
-  the exit's call register.
+- `nv_vobu_pack_read.cc` (`FUN_08209dc0`, pack reader over a `pr_bits` stream, SjLj): every arm stores `type`
+  before `sub`, the 0x1c0/0x1d0 tests are two branches (`goto` into the second arm), `q` is `pr_req *const`, and
+  `return 0` comes after the `try`/`catch`. Inside the `try` g++ expands the cleanup before the result move and the
+  `return 0` block crossjumps into the pack-failure exit.
 - Parked `park/nv_vobu_scan.cc` (`FUN_0820b280`, sector scan feeding the 0x1e0/0x1bd packs to the decoder, SjLj):
-  246 of 784 halfwords, 32 short. Layout, frame and slots match up to the pack dispatch; the rest is register
-  renames and the `0x1b9` exit, where the original stores the bits dtor before loading `ret` into r0 and crossjumps
-  that tail with the `return 0` one. A real base class for the player at +4 (not a member) gives virtual calls;
+  229 of 784 halfwords, 32 short, with `return 0` after the `try`/`catch` (as in `nv_vobu_pack_read.cc`). Layout,
+  frame and slots match up to the pack dispatch; the rest is register renames and the `0x1b9` exit, where the
+  original stores the bits dtor before loading `ret` into r0 and crossjumps that tail with the `return 0` one. A real base class for the player at +4 (not a member) gives virtual calls;
   `goto` out of the bits scope, ternaries and the `-f` sweep don't move the exit. `off = i * 0x800` is 243 (16
   short); returning 0 first on `0x1b9` keeps the original's return-`ret` registers (r7/r0) but moves the catch
   block; a register-asm zero on the in-loop `return 0` is 221 at the same size.

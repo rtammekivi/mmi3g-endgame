@@ -95,8 +95,8 @@ int pr_rx::read(pr_req *const q)
         } else {
             q->type = 0;
         }
-        return 0;
     } catch (int e) {
         return e;
     }
+    return 0;
 }
