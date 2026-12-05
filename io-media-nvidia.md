@@ -2169,6 +2169,12 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   `mp4_mdhd_read.cc` (0x82215a0: version-0 high-word store order),
   `mp4_mdat_atom.cc` (0x82219a0/0x8221a60: function-pointer store order, `err` on the stack), `nv_path_info.cc`
   (0x822af00: argument loads vs call-site store, high words from r0).
+- `CreateTree` 0x81747c0, `DeleteTree` 0x81751e0 and `CleanPath` 0x8175900 (`nv_dir_*_tree.cc`,
+  `nv_dir_clean_path.cc`) and `INvNetFile::ParseRemotePath` 0x8183080 (`nv_netfile_parse_path.cc`) are NvSpy's too.
+  `NvEnumRequest` has a constructor zeroing `hidden`, `r20`, `fileCount` and `cancel` (the field-store schedule shows
+  which zeros share a register); the `rfind` the tree code calls is nothrow (no call-site store before it); the
+  ParseRemotePath failures share one `return 0` after nested `if`s, and its literals and the inline `substr`
+  message are extern `s_` strings (a literal section would add a second copy).
 - The CNvDirectory members from 0x822c6c0 on match NvSpy's: `ExpandPath` 0x822c6c0, `FileCopy` 0x822d3a0,
   `GetFirstEntry` 0x822e5a0, `GetNextEntry` 0x822ea60, the static `ExtractEntry(dirent*, std::string&,
   NvDirectoryEntry&)` 0x822f220. `nv_dir_expand_path.cc` (`ExpandPath`): the `ExtractUTF8` test is an inline
