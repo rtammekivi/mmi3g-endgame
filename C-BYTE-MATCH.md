@@ -603,6 +603,14 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   register (`mov r0,r7`), compares there and moves it back to r0 to return wants a hard-register local for that
   result, used by the tests and the return: `register int s __asm__("r7") = f(); r = s; if (s != X) return s;`
   (nv_asf_parser_skip.cc).
+- **Tested value in an argument register**: a flag loaded and tested in r6 (or r7) where ours renames it into a
+  scratch register, with a call in the taken arm that sets r4/r5 only, is that call's next argument: the
+  callee takes it (`sink->notify(0, c->pend0)`), local-alloc ties the load to r6, and regrename keeps it there
+  (`nv_h264_pending.cc`).
+- **Register copy ahead of a test, used by one arm**: `mov r3,r7` right after a flag load from `r3`'s struct, with
+  one arm's loop addressing through `r7` and the other arm through `r3`, is a pointer local assigned after the
+  load (`int m = x->dim.mbaff; fz_idim *dm = &x->dim; if (m) { ... dm->width ... }`): cse turns it into a copy of
+  the load's base, and `-fno-gcse` keeps cprop from merging the two (`nv_h264_slice_mbinit.cc`).
 - **Indexed load base in r0**: `@(r0,rI)` with the base pointer in r0 and the index elsewhere, where ours puts the
   index in r0 and copies the base, is a base pseudo without REG_POINTER: regclass gives a pointer-typed pseudo the
   base class and the other operand R0's index class. gcse's PRE reaching registers have no pointer flag, so under

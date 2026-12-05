@@ -1,7 +1,14 @@
-/* asmtree-cflags: -gcc=q3.3 -O2 -fomit-frame-pointer -frename-registers */
+/* asmtree-cflags: -gcc=q3.3 -O2 -fomit-frame-pointer -frename-registers -fno-gcse */
 struct fz_imb {
     int avail;
     char pad[112 - 4];
+};
+
+struct fz_idim {
+    char pad0[40];
+    int width;
+    char pad5[52 - 44];
+    int mbaff;
 };
 
 struct fz_ictx {
@@ -14,10 +21,8 @@ struct fz_ictx {
     fz_imb *mbs;
     char pad3[0x4f20 - 0x4f14];
     int x4f20;
-    char pad4[0x6c64 - 0x4f24];
-    int width;
-    char pad5[0x6c70 - 0x6c68];
-    int mbaff;
+    char pad4[0x6c3c - 0x4f24];
+    fz_idim dim;
 };
 
 struct fz_iparser {
@@ -37,11 +42,13 @@ void fz_iparser::StartSlice(int a, int type, int c, int d)
     x->x4b24 = -2;
     x->x4f20 = -1;
     fz_slice_setup(this, type == 2, c, d);
-    if (x->mbaff) {
-        for (int i = -2; i < x->width * 2 + 4; i++)
+    int m = x->dim.mbaff;
+    fz_idim *dm = &x->dim;
+    if (m) {
+        for (int i = -2; i < dm->width * 2 + 4; i++)
             x->mbs[i].avail = 0;
     } else {
-        for (int i = -2; i < x->width + 2; i++)
+        for (int i = -2; i < x->dim.width + 2; i++)
             x->mbs[i].avail = 0;
     }
 }
