@@ -1215,7 +1215,7 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
 - Parked in `park/`: `nv_fs_bits_get_b.cc` (0x8181a20: after the refill `b`/`avail` in r1/r11 instead of r11/r1;
   UDF entry open 0x8180a80 (the UDF functions in `nv_udf_find.cc` and `nv_udf_walk.cc` match with `try` around the
   whole body, `catch (int e) { return e; }` and `__builtin_expect` on the error returns).
-- Parked in `park/`: `nv_udf_open.cc` (0x8180a80, the whole `nv_udf_walk.cc` object: a stack `FsFile` of 0x44
+- Parked in `park/`: `nv_udf_open.cc` (0x8180a80: a stack `FsFile` of 0x44
   bytes, `switch (__builtin_expect(at, 3))`; case 3 loads the `&n->ext` slot twice where the original loads it once
   and crossjumps the `off` store into the shared tail; store orders, `e = &n->ext`, an `off` variable and the
   field types don't fix it), `nv_fs_bits_get_b.cc` (0x8181a20: after the refill `b`/`avail` in r1/r11 instead of r11/r1;
@@ -1719,7 +1719,7 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
 
 - `nv_spu_render_yuv.cc` needs `__fpscr_values=0x0837a6b4`. The 144-byte message item (type +0, name +136, val +140)
   at 0x81f1e20 is what the proxy wrappers send. 0x81f1aa0 is hidden inside `FUN_081f19a0.S`.
-- Parked in `park/`: `nv_spu_render_fill_pal.cc` (five fills calling the converters: pointer copy before the call,
+- Parked in `park/`: `nv_spu_render_fill_pal.cc` (two fills calling the converters: pointer copy before the call,
   load order, or one swapped `mov #12`/reload pair), `nv_spu_render_ent.cc` (0x81f1aa0: `s->mode` loaded after the
   stores).
 - Parked `park/nv_spu_colcon.cc` (0x81f0ca0, the CHG_COLCON renderer `nv_spu_render_ent` calls through 0x344fc and

@@ -104,8 +104,6 @@ struct go_ats : go_b0, go_base {
     void Play(int cell) __asm__("FUN_082125c0");
     void SetB(int n) __asm__("FUN_08212720");
     int Seek(int lbn) __asm__("FUN_08212760");
-    int RangeA(unsigned int first, unsigned int last) __asm__("FUN_08212920");
-    int RangeB(unsigned int first, unsigned int last) __asm__("FUN_08212a00");
     void Silent() __asm__("FUN_082166a0");
     int Started(int r) __asm__("FUN_08211880");
     int Flag() __asm__("FUN_08215f00");
@@ -139,21 +137,4 @@ int go_ats::Seek(int lbn)
     }
     x96 = lbn;
     return dvd()->stop(0, go_disc_type(dvd()->disc()) != 3 ? 2 : 3);
-}
-
-int go_ats::RangeA(unsigned int first, unsigned int last)
-{
-    void *s = dvd()->stream();
-    int r = go_stream_play(s, first, last, x88 == 0 ? Flag() : 0);
-    if (r == 0)
-        return dvd()->stop(0, 3);
-    return Started(r);
-}
-
-int go_ats::RangeB(unsigned int first, unsigned int last)
-{
-    int r = go_stream_play_b(dvd()->stream(), first, last, 0);
-    if (r == 0)
-        return 0;
-    return Started(r);
 }

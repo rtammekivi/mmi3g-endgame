@@ -9,32 +9,8 @@ struct pc_info {
     char pad28[4];
     unsigned srch[10];
 
-    unsigned mode() __asm__("FUN_0826c620");
-    unsigned current() __asm__("FUN_0826c640");
-    unsigned get24() __asm__("FUN_0826c660");
-    unsigned *search() __asm__("FUN_0826c680");
     int sector(int i, unsigned *out) __asm__("FUN_0826c6a0");
 };
-
-unsigned pc_info::mode()
-{
-    return flags >> 14 & 3;
-}
-
-unsigned pc_info::current()
-{
-    return cur;
-}
-
-unsigned pc_info::get24()
-{
-    return x24;
-}
-
-unsigned *pc_info::search()
-{
-    return srch;
-}
 
 int pc_info::sector(int i, unsigned *out)
 {

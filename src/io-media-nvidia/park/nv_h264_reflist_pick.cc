@@ -52,12 +52,6 @@ struct hf_rl_ctx {
     int add_asc(hf_ref *l, int n, int lim, hf_ref_key key);
 };
 
-int hf_rl_ctx::fields(hf_ref *a, hf_ref *b, int na, int nb, hf_ref *out)
-{
-    int n = pick(a, na, 0, out);
-    return pick(b, nb, n, out);
-}
-
 int hf_rl_ctx::pick(hf_ref *l, int n, int k, hf_ref *out)
 {
     int j = 0;
@@ -88,20 +82,6 @@ int hf_rl_ctx::pick(hf_ref *l, int n, int k, hf_ref *out)
         par = !par;
     }
     return c;
-}
-
-int hf_rl_ctx::b_list(hf_ref *l, int which)
-{
-    int n;
-
-    if (!which) {
-        n = add_desc(l, 0, cur->poc, &hf_rl_ctx::key_poc);
-        n = add_asc(l, n, cur->poc, &hf_rl_ctx::key_poc);
-    } else {
-        n = add_asc(l, 0, cur->poc, &hf_rl_ctx::key_poc);
-        n = add_desc(l, n, cur->poc, &hf_rl_ctx::key_poc);
-    }
-    return add_asc(l, n, 0x80000000, &hf_rl_ctx::key_lt);
 }
 
 int hf_rl_ctx::key_pn(int i, int *v)
@@ -188,8 +168,6 @@ int hf_rl_ctx::add_asc(hf_ref *l, int n, int lim, hf_ref_key key)
     return n;
 }
 
-extern "C" void FUN_08258a20(void) __attribute__((alias("_ZN9hf_rl_ctx6fieldsEP6hf_refS1_iiS1_")));
 extern "C" void FUN_08258a60(void) __attribute__((alias("_ZN9hf_rl_ctx4pickEP6hf_refiiS1_")));
-extern "C" void FUN_08258b60(void) __attribute__((alias("_ZN9hf_rl_ctx6b_listEP6hf_refi")));
 extern "C" void FUN_08258e40(void) __attribute__((alias("_ZN9hf_rl_ctx8add_descEP6hf_refiiMS_FiiPiE")));
 extern "C" void FUN_08258f20(void) __attribute__((alias("_ZN9hf_rl_ctx7add_ascEP6hf_refiiMS_FiiPiE")));

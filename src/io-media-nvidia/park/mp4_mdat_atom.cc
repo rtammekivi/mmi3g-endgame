@@ -112,14 +112,3 @@ int gr_mdat_open(Mp4MdatAtom *self, const char *filename)
     }
     return err;
 }
-
-void gr_mdat_destroy(Mp4Atom *s)
-{
-    Mp4MdatAtom *self = (Mp4MdatAtom *)s;
-    if (self->data) {
-        mp4_free(self->data);
-        self->data = 0;
-    }
-    if (self->super)
-        self->super->destroy(s);
-}

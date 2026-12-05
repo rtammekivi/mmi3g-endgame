@@ -56,7 +56,6 @@ struct CNvAsfParser {
     int ReadPacket(void *p) __asm__("FUN_0811e320");
     int ReadPayload(void *p, void *pl) __asm__("FUN_0811e6a0");
     int Data(int *st) __asm__("FUN_08118b40");
-    int Packet(int *st) __asm__("FUN_08118c20");
 };
 
 int CNvAsfParser:: Data(int *st)
@@ -83,23 +82,5 @@ int CNvAsfParser:: Data(int *st)
     npl = 0;
     x1c4 = x150;
     *st = 4;
-    return r;
-}
-
-int CNvAsfParser:: Packet(int *st)
-{
-    int r = ReadPayload(pkt, &pl);
-    if (NV_FAILED(r) || r == 1)
-        return r;
-    pl = pkt;
-    r = io->vt->payload(io, &pl);
-    if (NV_FAILED(r))
-        return r;
-    npl++;
-    x194 = (long)&pl;
-    x1a8 = x174;
-    x1ac = x18c;
-    x1c0 = x184;
-    *st = 5;
     return r;
 }
