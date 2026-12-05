@@ -70,8 +70,8 @@ int hf_rl_ctx::add_desc(hf_ref *l, int n, int lim, hf_ref_key key)
             break;
         l[n].pic = bi;
         l[n].parity = 0;
-        n++;
         lim = best;
+        n++;
     }
     return n;
 }
@@ -94,8 +94,8 @@ int hf_rl_ctx::add_asc(hf_ref *l, int n, int lim, hf_ref_key key)
             break;
         l[n].pic = bi;
         l[n].parity = 0;
-        n++;
         lim = best;
+        n++;
     }
     return n;
 }
