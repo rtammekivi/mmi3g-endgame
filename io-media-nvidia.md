@@ -1723,6 +1723,14 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   Left: the entry loads `s->mbs` before `s->cur` in the original, so its `c->s.cur` temporaries differ from there
   on; a separate `xm` for the masked x (the original copies `xn` to r6) moves `c` out of r8. The D lookup's
   `__builtin_expect` is a stand-in that swaps `b`/`ym` into r11/r12.
+- Parked `park/nv_h264_nbr_c.cc` (`FUN_081e4900`, the C neighbour with the D fallback on its own, from `s->cur`
+  instead of `mbs[idx]`): 376 of 816 halfwords, size and flow match. What placed it: the C and D code of
+  `nv_h264_nbr_abc.cc` with a separate `xm` in both (the original copies `xn` to r6 per branch), the 35/36 width
+  test re-read from `cur`, `c->s.cur->type != 64` in the flag test, `b` declared before `bc`/`sc` (slot order),
+  the odd-field `yn > 7` arm written as `mc = l; ym = yn; mc = mc + 1; ym = ym * 2 - 15` (the original recomputes
+  both there) and no `__builtin_expect` on the D lookup. Left: in the MBAFF D arms the original loads the
+  neighbour index straight into `mc` (r8) and keeps `l` in r6; ours goes through r5, so the r4-r6 and r11-r13
+  choices differ from there and the odd-field arm is padded differently.
 - Parked `park/nv_h264_decode_c_mbpos.cc` (`FUN_081e7bc0`) and its three-plane twin `park/nv_h264_decode_c_mbpos3.cc`
   (`FUN_081e79e0`): macroblock address to pixel position and plane pointers. The `/ 16` of the width is a
   `__sdivsi3_i4` call, so the divisor came through an inline function's parameter (`gp_div(d->width, 16)`). Left:
@@ -2519,8 +2527,8 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   `|=` and one-expression forms don't help), `nv_spu_render_open.cc` (0x81ef460: hoisted loop limit and store order;
   the original stores x344dc first and keeps 7 and the malloc address unhoisted; moving each store and all 720
   orders of the non-lock stores don't help), `nv_spu_render_reset.cc`
-  (0x81ef560/0x81ef660: register renames;
-  in `560` the unlock address is loaded before the `cur` base, which flips the pool; store moves and direct
+  (0x81ef560/0x81ef660: register renames; `long` cur `x4`/`x8`/`pts` fix the pool order in `560` (22 of 448
+  halfwords), the rest is regrename picking r5/r6 the other way round; store moves and direct
   `r->cur`/`r->sub` members don't change it). The large deblock
   functions and the RLE decoder are left in asm.
 - `nv_spu_render_info.cc` (0x81ef8e0): `r + 0x344dc` is a pointer whose `+0x3d8` is the hold flag (the
