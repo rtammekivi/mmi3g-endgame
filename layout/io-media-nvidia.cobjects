@@ -785,6 +785,7 @@
 080fbea0 src/io-media-nvidia/nv_asf_src_parse.cc
 080fd680 src/io-media-nvidia/nv_asf_src_set_speed.cc
 080feac0 src/io-media-nvidia/nv_src_g_b.cc
+080fed00 src/io-media-nvidia/nv_asf_src_stream_props.cc
 080ff660 src/io-media-nvidia/nv_asf_src_bitrate.cc
 08100240 src/io-media-nvidia/nv_asf_src_metadata.cc
 08100920 src/io-media-nvidia/nv_asf_src_stream_groups.cc
