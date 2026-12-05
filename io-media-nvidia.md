@@ -1567,7 +1567,13 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
 - The proxy's command handlers are objects of their own (`nv_sprm_proxy_go.cc`, `_cmp_go`, `_cmp_jump`, `_set`,
   `_cond`, `_gprm_op`, `_cmp`, `_gprm`), each SjLj with `throw(int)`; the command bit reader is `cur` at +12
   (slot 9 reads bits, 13 skips, 15 seeks), and `compare` (0x8266100) is `throw()`. Left in asm: 0x8262540,
-  0x8262ee0, 0x8263a60, 0x8264460, 0x8266240 (the large executors).
+  0x8263a60, 0x8264460, 0x8266240 (the large executors).
+- `nv_sprm_proxy_jump.cc` (0x8262ee0, the link commands calling the navigator's virtuals): each read value goes
+  into a block-local before the virtual call (inline, the vtable load comes first and spills), except cases 7
+  and 15, which share one function-scope `n` (global allocation keeps it out of r0, so their tails crossjump),
+  and the inner switch ends in its own `default: return 0x80000044;`. Both change reload's spill-register
+  rotation and the rename ticks for the rest of the function; `-fno-expensive-optimizations` got closer
+  without them.
 - Parked `park/nv_sprm_proxy_cmd.cc` (`FUN_08262540`, the command executor: a switch on the 3-bit type calling
   the handlers above): same size and frame, 38 lines off, all renamed registers from case 5 on (its first block
   takes r6/r3/r5 where the original has r7/r5/r6, as in case 4) and in the Unregister call. What got it there:
