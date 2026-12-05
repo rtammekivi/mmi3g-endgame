@@ -556,11 +556,11 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   `> lim` test (only a volatile read gives the reload). The stream clocks are an inline `nv_dmx_ts(d, i)` over
   `cnt[i] * rate[i]`: its unfolded `d + 4` index matches.
   `FUN_081168e0` (seek: per-stream target frames, keyframe search in the index, matching audio chunk, ctl seek;
-  `park/nv_dmx_seek.cc`): 357 of 720 halfwords, same size and block layout. The `seekable && t > e` test must be
+  `park/nv_dmx_seek.cc`): 349 of 720 halfwords, same size and block layout. The `seekable && t > e` test must be
   nested `if`s (`&&` gives a `negc` flag). Left: the `back` flag takes r12 and `prev` (the stop flag reused for the
   old video frame) the @40 slot, the original the other way round; declaration order, `bool`, a separate stop flag
-  and `__asm__ volatile ("")` positions don't swap them. The `r >= 0` after the ctl seek wants the `not; cmp/pz`
-  form the PS parser gets from `~(unsigned)r >> 31` (untried here).
+  and `__asm__ volatile ("")` positions don't swap them. The `r >= 0` after the ctl seek is `~(unsigned)r >> 31`
+  (`not; cmp/pz`, 349 off); the success block still lands after the branch instead of falling through.
 - NEDL IPC capture server (`NvIpcCap`, `nv_ipc_capture*.cc`): plain `if (nv_trace_guard == 0)` (no expect) on the
   trace guard; `long` fields where the original hoists their loads above `int` stores. Parked in
   `src/io-media-nvidia/park/nv_ipc_capture_init.cc`: `FUN_081109c0` (Init): the original stores all three 0x1e4
@@ -638,6 +638,14 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   `&time` in r12 vs r10; its .S also holds the NvPsFlags C2 ctor at 0x8125000, so `nv_ps_flags.cc` defines only C1 as
   `extern "C"` until SetTime matches); `FUN_08124ac0` (AddAudio: separate `p+8`/`p+12` float loads vs `fmov @r8+`);
   `FUN_08124240` (Seek), `FUN_081244a0` (GetBuffer), `FUN_08124600` (Put) not iterated.
+  `FUN_081229c0` (Process: sink seek/size, the state switch 2-8 with inlined Restart, GetNeed/read/Feed loop,
+  `park/nv_mpeg_ps_parser_process.cc`): first draft, ~80% normalized; frame 52 against 60, and the first seek's
+  failure test is a `shld` in the original (`NV_FAILED` as `(unsigned)r >> 31` folds to `cmp/pz` there).
+  `FUN_081235e0` (time seek: rate estimate, coarse sink seek, then Process loops stepping back and forward until
+  the time is within reach, `park/nv_mpeg_ps_parser_seek_time.cc`): ~58% normalized. The original spills `this`, `a` and `t` to
+  @0/@4/@8 in a 128-byte frame and places the epilogue after the `xa18` path's `return 0`; ours keeps `this` in r14
+  (144 bytes) and returns early. Expected-false entry checks move the two error returns out of line as in the
+  original.
 - NvMpegPsStreamParser (inner parser at +4 of CNvMpegPsParser, `nv_ps_stream_*.cc`, drafts in
   `src/io-media-nvidia/park/nv_ps_stream_parser.cc`): `FUN_08125200` (Feed): prologue store/stack-load order;
   `FUN_081252e0` (Init+ResetTimes): ~40 stores in another order; `FUN_081255c0` (Sync, 89 lines) and the functions
@@ -649,6 +657,13 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   `FUN_08128c40` (system header, shared 0x8000000a/0x80000013
   exits), `FUN_08129900` (MPEG-1 header, ~290 lines: `b == 0xff` becomes a signed compare). ReadPts
   (`nv_ps_stream_pts.cc`) has `__builtin_expect(..., 0)` on the first marker-bit test.
+  `FUN_08129120` (PES header: MPEG-1/2 header by `x148`, the SCR trace, SCR/PTS clock bases at 0x14c-0x184 against
+  the file offset at 56, `park/nv_ps_stream_pes.cc`): block layout matches, ~480 of 864 halfwords from scheduling
+  and registers of the DImode maths. Found: `int k = 4; cur[k]`, `int ret = 0; if (!priv) ret = r;` for the
+  failed-header return, `x15c ? x15c / 27 : 0` (its join makes the `x17c` reload), `x184 < p`. Left: the
+  `0x8000000a` default return is speculated before the `x148 == 2` branch by ce2 (`find_if_case_2`; the original
+  keeps it out of line), and the `t >= x174 ? t : 0` select of `x160` (a `v = 0; if (...) v = t` form gives the
+  original's zero-then-copy but shortens the code elsewhere).
   A `shld` test outside a loop also survives when CSE reuses the known-zero result as a later `0`
   (`id2[0] = 0`, `short w = 0`), which needs an unbroken CSE path from the test (`nv_ps_stream_video.cc`).
   `FUN_08127a40` (private stream 1 dispatch, `park/nv_ps_stream_private.cc`): layout and code match, 326
@@ -2292,6 +2307,17 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   halfwords and 32 halfwords short. Crossjumping merges the 0x80 and 0x88 subpicture arms and the `pes()` calls
   on the 0x1e0 and 0x1c0 paths, which the original keeps apart; `-fno-crossjumping` gives the right length and 209.
   Mask tests as separate `else if`s and the `-f` sweep don't keep them apart.
+- Parked `park/nv_vobu_scan.cc` (`FUN_0820b280`, sector scan feeding the 0x1e0/0x1bd packs to the decoder, SjLj):
+  246 of 784 halfwords, 32 short. Layout, frame and slots match up to the pack dispatch; the rest is register
+  renames and the `0x1b9` exit, where the original stores the bits dtor before loading `ret` into r0 and crossjumps
+  that tail with the `return 0` one. A real base class for the player at +4 (not a member) gives virtual calls;
+  `goto` out of the bits scope, ternaries and the `-f` sweep don't move the exit.
+- Parked `park/nv_vplay_feed.cc` (`FUN_08209760`, the video player's command loop: queue get under the 0x58
+  mutex, then a five-way switch on the item type feeding the decoder slots 20 and 29-35): 454 of 816 halfwords and
+  32 short. Block layout and the jump table match up to case 4; the original keeps `this+4` in one register
+  across the cases into the shared error block, copies each `dev()` result (`mov r0,r7; mov r7,r4`) before the
+  vtable load, and keeps a separate `f380 = 0` block (`clrt; movt`). `-fno-crossjumping` gives 364; inline
+  `dev()`/`dec()` wrappers, the case 4 arm order and the `f380` forms don't move it.
 
 ## Decoder context and video config (0x8202000 on)
 
