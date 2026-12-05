@@ -2260,17 +2260,15 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   `throw()` on any callee (send, recv, close, connect, `Send`, `invalidate`) does not help. An inline
   `ok()` with `*written = ok(s) ? size : 0` brings it from 107 to 104 lines; the original loads 0x8000004f after
   the destructor calls, and a shared `goto fail` block for it is worse.
-- Parked `park/nv_file_handle_net_ctor.cc` (`CNvFileHandleNet` C2/C1 0x8246240/0x8246640, class in
-  `nv_file_handle_net.h`): size, flow and registers match; only the inline `std::string` member's first
-  `__gthread_active_p` test is scheduled later (the `pthread_create` literal load comes after the zero stores, the
-  original loads it first). `-fno-strict-aliasing`, a member struct for the four ints, body assignments, the plain
-  gthreads header and `-f[no-]schedule-insns` don't move it.
+- `nv_file_handle_net_ctor.cc` (`CNvFileHandleNet` C2/C1 0x8246240/0x8246640) matched with the virtual-base
+  serializer member; `nv_netdir_packets.h`'s flat `INvSerializer`/`CNvBinarySerializer` are renamed away by macro
+  around its include. It binds its LSDAs with `-lsda=` because the destructors bind theirs to asm labels right after.
 
 ## Refcounted virtual-base class and its vectors (0x8242000 on)
 
 - The 25 virtual-base thunks after Release come out in definition order, so they are plain functions. The
   uninitialized-copy pair only matched with a `const_iterator` input and raw pointer output.
-- The large member 0x8243e40 is left in asm.
+- The large member 0x8243e40 is left in asm: its blocks branch to 0x8244020 and 0x8244600, outside its body.
 
 ## Directory objects and bit/byte streams (0x822e000 on)
 
@@ -2310,17 +2308,9 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   destructor.
 - `nv_conn_link_version.cc` (0x8232e20, the link's version handshake): request and response locals with inline
   destructors, `lv_link *const l`, and the version test written `if (v.version != 0x200) return 0x8000000a;`.
-- Parked `park/nv_conn_req_size.cc` (0x823ab00, the file-size request through `nv_conn_req.h`; 174 of 1248
-  halfwords, same size). The response is `CNvNetDirectoryFileSizeResponse` with an inline serializer member whose
-  vptr is a plain `void *` (a one-member union is 180), and `int res = v.result;` read before `*size = v.size`
-  (the original stores the size first, but that order is 253). Left: register and schedule choices in the two
-  destructor sequences (the original loads `q.str` before the vtable constants, and the success path references
-  `cr_base_vt` before the gthread test). The response declared before the request, a two-store ctor, an `if
-  (size)` guard and `r = v.result` are worse. With the real packet classes of `nv_conn_req_info.cc` the response
-  serializer must inline its implicit constructor while the request's is called (0x8245f40): the request's comes at
-  `sum` 380 under the request constructor and needs about 525 to be refused, so the original's request constructor
-  walks some 150 more statements before its serializer (619 with it inline). A copy of the size through a local or
-  a reference is 249.
+- `nv_conn_req_size.cc` (0x823ab00, `CNvNetDirectory::GetFileSize`) follows `nv_conn_req_find_first.cc`: a member
+  function with `CNvUnicode` as a one-`std::string` struct, the packet classes, and the local fallback a static
+  `CNvDirectory::GetFileSize(path, size)` (0x822b460 takes no `this`). The `nv_conn_req.h` form stayed at 174.
 - `nv_conn_req_info.cc` (0x8239080, the file-info request): the out-of-line `__gthread_mutex_lock`/`unlock`
   calls reach 0x8244960/0x82449a0 through non-static inline wrappers with those asm names, defined after
   `<bits/gthr.h>` and before `nv_conn_req.h` (`CR_GTHR` skips its stand-in), and dropped with `-linkonce=`. The
@@ -2330,6 +2320,15 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   virtual base) with an extern `throw()` constructor bound to its out-of-line copy 0x8245f40 and an implicit
   destructor that the throttle inlines in the request and calls (0x817e680) in the response. The copy-out reads
   the response's file info through a reference with `unsigned long` words.
+- `nv_conn_req_find_first.cc`, `nv_conn_req_find_next.cc` and `nv_conn_req_file_copy.cc` (0x8240660, 0x82414e0,
+  0x8241be0: `CNvNetDirectory` FindFirst, FindNext, FileCopy) use the same model as member functions. FindNext
+  inlines `Send()` with `__builtin_expect(WaitWrite(3000) < 0, 1)`, and `INvSocket : virtual INvSocketBase` (empty)
+  gives its vptr loads alias set 0 so the spill store stays ahead of them. FileCopy: the same-server branch comes
+  first (SjLj call-site numbers give the source order), the `Call` result is a second `int` (own spill slot),
+  `unsigned long long size;` sits after the response with `size = 0` inside `if (cb)`, the fallback
+  `CNvDirectory::FileCopy` is static, and `CNvNetDirectory : virtual INvDirectory` (empty) keeps the size stores
+  ahead of the `GetFileSize` vptr load. Diffing the r15-relative slot offsets both sides use finds a missing
+  pseudo: the first offset where they part is its slot.
 - Parked in `park/`: `mp4_object_desc_read.c` (0x8223e80: loop-test registers, same shape as the iod read;
   the original duplicates `bytes_read += desc->size` and the test into the default case where ours crossjumps it;
   `-fno-crossjumping` is 63, `while`/`for` loops 125).
@@ -2588,11 +2587,8 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
 - `nv_netfile_cmd.cc` covers 0x8283c20..0x8284ec0, `nv_netfile_cmd_dtor.cc` its linkonce tail (Close, Flush and
   `INvNetFilePacket` D1/D0). `CNvNetFileOpenCommand`'s out-of-line D2/D1/D0 (0x82835e0..0x8283a60) are
   `nv_netfile_open_dtor.cc`; its C2/C1 (0x8283320..0x82835e0) are left in asm.
-- Parked `park/nv_netfile_open_ctor.cc` (`CNvNetFileOpenCommand` C2/C1, 0x8283320): the serializer vptr literal
-  is `_ZTV19CNvBinarySerializer + 12`. Left in both constructors: the original loads `this` before `&m_path` after
-  the empty-rep unlock, ours the other way round. In sched2 both reloads have priority 48 and six dependents, so
-  ours falls to insn order (the `m_path` store comes first); the original had one tie-breaker more for `this`. `m_create` as mem-initializer (also `const`), `m_path()`, a
-  `const` path and `-fno-*` flags don't help.
+- `nv_netfile_open_ctor.cc` (`CNvNetFileOpenCommand` C2/C1, 0x8283320) matched once its serializer member is
+  `CNvBinarySerializer : public virtual INvSerializer` (vptr `_ZTV19CNvBinarySerializer + 20`).
 - Netdir `.text` in C: 0x8276560..0x82797a0. Packets with vectors use the real
   `std::vector`/`std::basic_string<unsigned short>` (`nv_netdir_shared_folder.cc`, `nv_netdir_find_first.cc`): the
   out-of-line `_M_fill_insert`/`erase` (and `_Rep::_M_destroy`, `throw()`) are declared explicit specializations
