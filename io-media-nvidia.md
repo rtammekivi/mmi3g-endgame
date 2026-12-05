@@ -2317,42 +2317,27 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   (the original stores the size first, but that order is 253). Left: register and schedule choices in the two
   destructor sequences (the original loads `q.str` before the vtable constants, and the success path references
   `cr_base_vt` before the gthread test). The response declared before the request, a two-store ctor, an `if
-  (size)` guard and `r = v.result` are worse.
-- Parked `park/nv_conn_req_info.cc` (0x8239080, the file-info request: `CNvDirectory::GetFileInfo` 0x822af00 as
-  the local fallback, `PrependServerAddressToPath` on the name, then the name, date and four words copied out):
-  every call matches up to the response's EH cleanups, 64 bytes over. The out-of-line `__gthread_mutex_lock`/
-  `unlock` calls reach 0x8244960/0x82449a0 through non-static inline wrappers with those asm names, defined after
-  `<bits/gthr.h>` and before `nv_conn_req.h` (`CR_GTHR` skips its own prologue) and dropped with `-linkonce=`.
-  Which calls go out of line is g++ 3.3's inline throttle (`tree-inline.c`: callees over `min-inline-insns`, 130,
-  are refused once the statements inlined under the current top-level call pass 600; the gthread wrappers count
-  about 14). A polymorphic response with an `NvFileInfo` member and `CNvUnicode() {}` written out puts the date
-  string's lock, unlock and allocator destructor out of line as in the original; its serializer is a `cr_sub`
-  subclass with an out-of-line destructor bound to 0x817e680 (`cr_sub` itself is always inlined). Left: in the
-  name's cleanup (call site 31) the original inlines the lock but not the unlock, which needs 4-14 more statements
-  under the response constructor: `(void)0;` padding there gives 115 of 3392 halfwords at the original size,
-  leaving the subclass's `C2` constructor as a second pool literal and the copy-out loads interleaved with the
-  stores. Explicit or out-of-class constructors and destructors, mem-initializers and a real
-  `CNvBinarySerializer` don't move the budget; an intermediate response base overshoots (the lock goes out of
-  line too) and separate response members undershoot. 0x823b4c0 and 0x823e500 show the same out-of-line calls in
-  their response constructors and cleanups.
-
-## Object descriptors and MP4 handlers (0x8222000 on)
-
-- A Harman-modified older libisomediafile. `mp4_stdio.c` `fseek` only matched with a local
-  `register int w __asm__("r6")`.
-- The d263 and btrt create-from readers (in `mp4_d263_atom.c`, `mp4_btrt_atom.c`) set `err = 0` inside `GET32`,
-  between the stream update and `bytes_read += 4`: regrename runs before sched2, so that statement order picks the
-  r0/r4 choices of the byte copies.
+  (size)` guard and `r = v.result` are worse. With the real packet classes of `nv_conn_req_info.cc` the response
+  serializer must inline its implicit constructor while the request's is called (0x8245f40): the request's comes at
+  `sum` 380 under the request constructor and needs about 525 to be refused, so the original's request constructor
+  walks some 150 more statements before its serializer (619 with it inline). A copy of the size through a local or
+  a reference is 249.
+- `nv_conn_req_info.cc` (0x8239080, the file-info request): the out-of-line `__gthread_mutex_lock`/`unlock`
+  calls reach 0x8244960/0x82449a0 through non-static inline wrappers with those asm names, defined after
+  `<bits/gthr.h>` and before `nv_conn_req.h` (`CR_GTHR` skips its stand-in), and dropped with `-linkonce=`. The
+  header's `__gthread_active_p` is renamed away and redefined with a local instead of its static: the same 6
+  statements, no `.rodata` (the asm keeps the static at 0x82beea8; `.rodata=` can't place it after `@SOCKET`). The request and response are the real
+  packet classes; their serializer is `CNvBinarySerializer : virtual INvSerializer` (typeinfo 0x82b8058 names the
+  virtual base) with an extern `throw()` constructor bound to its out-of-line copy 0x8245f40 and an implicit
+  destructor that the throttle inlines in the request and calls (0x817e680) in the response. The copy-out reads
+  the response's file info through a reference with `unsigned long` words.
 - Parked in `park/`: `mp4_object_desc_read.c` (0x8223e80: loop-test registers, same shape as the iod read;
   the original duplicates `bytes_read += desc->size` and the test into the default case where ours crossjumps it;
   `-fno-crossjumping` is 63, `while`/`for` loops 125).
-- 0x823a000..0x8242000 is mostly large SjLj functions with inlined refcounted-string and locale code (global mutex
-  `d_083806c8`); only the stream copy 0x8240500 is in C so far. 0x8239080 (file info: `d_082c17a8`/`d_082c17c4`,
-  response `FUN_08278340`, two strings and four words copied out, `PrependServerAddressToPath` on the name),
-  0x823b4c0 (two resolved paths, generic response plus `FUN_082785e0`) and 0x823e500 (`d_082c1690`/`d_082c16ac`,
-  `FUN_082788c0`/`FUN_08278ae0`) are more `nv_conn_req.h` requests. Late in each, g++ has used up its inlining
-  budget and calls the out-of-line `__gthread_mutex_lock`/`unlock` copies (0x8244960/0x82449a0, the TU's static
-  copies) instead of inlining them, so a draft needs those calls to reach the copies in `nv_vb_refcount.cc`.
+- `nv_conn_req_mtime.cc` (0x823b4c0) and `nv_conn_req_expand.cc` (0x823e500) follow `nv_conn_req_info.cc`. The
+  file-time request copies the caller's file info in through a reference with `unsigned long` words; its response
+  derives from the generic response (out-of-line C2/D2/`Deserialize`), and the out-of-line file-info destructor
+  0x8245c40 leaves its LSDA behind, so the unit binds its own with `-lsda=`.
 
 ## AVSync clock and Minirm device (0x8226000 on)
 
