@@ -56,7 +56,7 @@ int utf8_to_utf16(const unsigned char *src, unsigned short *dst, int n)
             }
             *dst = ch;
         } else if (ch > 0x10ffff) {
-            unsigned short z = 0;
+            register int z __asm__("r2") = 0;
 
             *start = z;
             goto fail;
@@ -72,12 +72,12 @@ int utf8_to_utf16(const unsigned char *src, unsigned short *dst, int n)
         }
         dst++;
     }
-    *dst = 0;
-    return 1;
     if (0) {
 bad:
         *start = 0;
-    }
 fail:
-    return 0;
+        return 0;
+    }
+    *dst = 0;
+    return 1;
 }

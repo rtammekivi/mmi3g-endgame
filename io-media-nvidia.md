@@ -762,11 +762,11 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   The library is err/goto-bail C; split parameter checks (`if (!t) return -2; if (!a) return -2;`) give the branchy
   form, `||` gives movt/or; `-fno-strict-aliasing` for load-before-store order. Parked: `FUN_0812d2c0`
   (`park/mp4_track_add_udta.cc`): the original's `!a && !b` is `movt; movt; and; tst`, ours folds it;
-  `FUN_08130960` has the a/b parameter register swap after `init(0)` that `FUN_08130e40` (`mp4_open.cc`) lost to a
-  volatile `__asm__ ("" : : "r" (b))` after the call; `mp4_track_map_time.cc` has one on `time` before `mp4_track_media`.
+  `mp4_open.cc` and `mp4_open_avc.cc` take their a/b parameter registers from a volatile `__asm__ ("" : : "r" (b))`
+  after `init(0)`; `mp4_track_map_time.cc` has one on `time` before `mp4_track_media`.
   The library (0x812c000-0x8130900) and the plain-C reader/file layer above it need `-fno-optimize-sibling-calls`
-  (no sibcalls in the original except the 0x8130de0 wrapper) and often `-fno-strict-aliasing`. Parked: `FUN_08130960` (avc1 check,
-  `park/mp4_stream_info.cc`, argument registers swapped), `FUN_08130b80` (audio info, same file: fresh zero on the
+  (no sibcalls in the original except the 0x8130de0 wrapper) and often `-fno-strict-aliasing`. Parked: `FUN_08130b80` (audio info,
+  `park/mp4_stream_info.cc`: fresh zero on the
   "neither" path), `FUN_0812ea20`/`FUN_0812ebc0` (`park/mp4_rd_fill.cc`: compare operand order and 64-bit maths
   scheduling; `r->smp = 0` store order), `FUN_0812f080` (`park/mp4_rd_read_prev.cc`: duplicated `*flags` reload).
   `FUN_0812de80` (decoder config: mp4v DSI copy, avc1 SPS/PPS with 2-byte lengths, `park/mp4_track_dec_config.cc`,
@@ -866,8 +866,12 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   constants (r12 vs r9 at loop exit, r9/r11 vs r1 on the fail paths); `goto fail` shapes don't help. Needs a signed
   `char` trailing table and a separate `unsigned short z = 0` store. The fail-path zeros are not renamed because
   post-reload crossjumping merges the `> 0x10ffff` path's store into the `*start = 0` path's (both zeros in r1);
-  the original kept two stores, so its zeros were in different registers after reload. Once they rename to r9/r11,
-  the loop-exit zero goes to r12. A volatile store, `int`/`short` `z` and `-fno-crossjumping` (134) don't do it.
+  the original kept two stores, so its zeros were in different registers after reload. A hard-register `z`
+  (`register int z __asm__("r2")`) keeps the two stores apart; regrename then takes the zero blocks in insn order,
+  so the loop exit (`*dst = 0; return 1;`) has to come after the `bad:`/`fail:` block (in an `if (0)`) to get r12.
+  Left at 4: the `*start = 0` block and the `> 0x10ffff` block take r11/r9 against the original's r9/r11. `goto
+  done` after the loop (any order of the tail blocks) aligns the case-3 label (141); `goto bad` for the inline
+  `*start = 0; return 0;` blocks gives 94; -fno-loop-optimize keeps them inline (A right) but moves the rest.
 - `FUN_080baa60` (`basic_string<unsigned short>::assign(const ushort *, n)`, `src/io-media-nvidia/park/
   ustr_assign_buf.c`): an inline `is_shared` fixes block order; the original keeps `s->p` in r4 and stores the
   terminator as `mov r11,r0; mov.w r5,@(r0,r4)`, ours keeps it in r0 and adds `mov r0,r4` before the copies.
@@ -1949,8 +1953,6 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   (`FUN_0826b6a0`): the original keeps the result and loop counter apart (`mov r7,r1` at the loop exit); ours
   coalesces them (the original's 0x826b700 exit block `i = j` is missing in ours). A pointer walk, `for`, `do`,
   a search loop with `break`, `i` set in an `else`, an early `return 1` and other return spellings don't help.
-  `nv_pci_sector.cc` (`FUN_0826c6a0`): the 0x7fffffff mask is loaded first in the original,
-  after the array load in ours.
 - The `CHli` unit (0x826c740..0x826d500) is in C except its C2/C1. Parked `park/nv_hli_ctor.cc` (C2/C1, vtable 0x82c1000): the original stores the
   two words at 0x308/0x30c first, ahead of the vptr and the owner; ours stores them after the six 8-byte
   zeroings. Assigning them in the body, or the 8-byte words through an inline `clear()`, reorders the rest.
@@ -2163,11 +2165,9 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   every `>> 1` logically, which takes `unsigned` taps; left is the `d + 6` address register (r2 in the original,
   r1 reused in ours). Ruled out: statement and chain orders (all 720 of the tail), tap types, `3 * t3`.
 - `nv_pred16.cc` is the 16x16 intra prediction switch and its modes but the plane (0x82884c0..0x8288760); a
-  `dc = 128` variable gives the `mov.w` 128. Parked `park/nv_pred16_plane.cc` (0x8288760): with the `nv_clamp`
-  helper clamping straight into `d[y][x]` the row step order matches and only the pixel loop's `x` counter and row
-  accumulator swap r3/r6. Ruled out: term orders in `p`, `x` declared in the `for`, last or first, `unsigned x`,
-  the `h`/`v` and `a`/`b`/`cc` statement orders, `register` pins on `x` (r3) or an explicit row accumulator (r6), a
-  row pointer, `long`/`short x`.
+  `dc = 128` variable gives the `mov.w` 128. `nv_pred16_plane.cc` clamps straight into `d[y][x]` through the
+  `nv_clamp` helper and uses `x` for the gradient loop too (the pixel loop's `x` and row accumulator swap r3/r6
+  with a separate `i`).
 - `nv_weighted_pred.cc` is the one-reference weighted prediction (0x8288f80, 8-byte rows from `y0`). Parked
   `park/nv_weighted_pred_bi.cc` (the two-reference one, 0x8289080): left are the `logwd + 1` add scheduled ahead
   of the row count and `o0` loaded into r3 (r1), and the average branch's registers. Ruled out: `o0`/`o1` and
@@ -2208,12 +2208,7 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   row with `o++` in the `j` loop's step (gives the `dt` loops). Left: 84-byte frame against 104 (the original keeps
   the four coefficients and `o` in slots, and computes `i << 3` per row where ours strength-reduces it), so
   registers and spills differ throughout. Untried: the coefficient terms' orders per path.
-- Parked `park/nv_pred_chroma_plane.cc` (chroma plane, 0x8286fc0): left are the inner loop's `x` counter and the
-  clamped value swapped between r3 and r6 (global alloc, no renames there). Ruled out: clamp spellings (`?:`
-  orders, `if`s, a helper, an `unsigned char` temporary), `x`/`p` declaration and type, a row pointer, term order, pins
-  and `"+r"` asm on `x`, `p` or the value. An `__asm__ ("" : : "r" (x))` after `unsigned char *q = &d[y][x]` gives
-  the original registers, but then the `add r3,r5` for `q` goes ahead of `mov #0,r6; cmp/pz` (3 lines; other asm
-  positions and clamp spellings are worse).
+- `nv_pred_chroma_plane.cc` (chroma plane, 0x8286fc0) also runs its gradient loop on `x`.
 - `nv_weighted_pred16.cc` (0x828b060) is `nv_weighted_pred.cc` with 16-byte rows; its two-reference twin at 0x828b160
   has the same differences as the parked 8-byte one (14 halfwords with the draft's row size changed): greg puts
   `o0`/`o1` in r2/r1 and regrename moves them to r3/r0 (original r1/r0), so `logwd + 1` schedules first. Parked `park/nv_hmsf_bcd.cc` (0x828b260, a BCD time word to

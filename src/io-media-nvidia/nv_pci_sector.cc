@@ -14,7 +14,7 @@ struct pc_info {
 
 int pc_info::sector(int i, unsigned *out)
 {
-    int ret = 0;
+    int ret;
     unsigned v = srch[i];
     unsigned o = v & 0x7fffffff;
     if (o != 0x7fffffff) {
@@ -23,6 +23,7 @@ int pc_info::sector(int i, unsigned *out)
         else
             *out = cur + o;
         ret = 1;
-    }
+    } else
+        ret = 0;
     return ret;
 }
