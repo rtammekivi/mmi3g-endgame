@@ -207,3 +207,88 @@ int mp4_media_check_data_refs(Mp4Media *m)
 bail:
     return err;
 }
+
+int mp4_media_add_data_ref(Mp4Media *m, u32 *out_index, char **url_h, char **urn_h) __asm__("FUN_08132420");
+int mp4_media_add_data_ref(Mp4Media *m, u32 *out_index, char **url_h, char **urn_h)
+{
+    int err;
+    Mp4Minf *minf;
+    Mp4Dinf *dinf;
+    Mp4Dref *dref;
+    err = 0;
+    if (m == 0) {
+        err = -2;
+        goto bail;
+    }
+    minf = m->minf;
+    if (minf == 0) {
+        err = -8;
+        goto bail;
+    }
+    dinf = minf->dinf;
+    if (dinf == 0) {
+        err = -8;
+        goto bail;
+    }
+    dref = dinf->dref;
+    if (dref == 0) {
+        err = -8;
+        goto bail;
+    }
+    if (url_h == 0) {
+        Mp4Moov *moov;
+        Mp4Url *url;
+        Mp4Moov *rec;
+        err = mp4_track_movie(m->track, &moov);
+        if (err)
+            goto bail;
+        err = mp4_create_url(&url);
+        if (err)
+            goto bail;
+        rec = moov;
+        url->flags |= 1;
+        url->mdat = rec->mdat;
+        err = dref->add(dref, url);
+        if (err)
+            goto bail;
+    } else if (urn_h == 0) {
+        Mp4Url *url;
+        u32 sz;
+        err = mp4_create_url(&url);
+        if (err)
+            goto bail;
+        err = mp4_handle_size(url_h, &sz);
+        if (err)
+            goto bail;
+        url->location_len = sz;
+        url->location = (char *)mp4_alloc(sz);
+        memcpy(url->location, *url_h, sz);
+        err = dref->add(dref, url);
+        if (err)
+            goto bail;
+    } else {
+        Mp4Urn *urn;
+        u32 sz;
+        err = mp4_create_urn(&urn);
+        if (err)
+            goto bail;
+        err = mp4_handle_size(url_h, &sz);
+        if (err)
+            goto bail;
+        urn->name_len = sz;
+        urn->name = (char *)mp4_alloc(sz);
+        memcpy(urn->name, *url_h, sz);
+        err = mp4_handle_size(urn_h, &sz);
+        if (err)
+            goto bail;
+        urn->location_len = sz;
+        urn->location = (char *)mp4_alloc(sz);
+        memcpy(urn->location, *urn_h, sz);
+        err = dref->add(dref, urn);
+        if (err)
+            goto bail;
+    }
+    *out_index = dref->count(dref);
+bail:
+    return err;
+}
