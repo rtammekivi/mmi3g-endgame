@@ -1425,6 +1425,8 @@
 081a2f20 src/io-media-nvidia/nv_fsr_open.cc .gcc_except_table=0837d434
 081a37a0 src/io-media-nvidia/nv_fsr_state.cc
 081a3840 src/io-media-nvidia/nv_cdda_demux_cont.cc
+081a3ae0 src/io-media-nvidia/nv_cdda_demux_set_pos.cc
+081a3d20 src/io-media-nvidia/nv_cdda_demux_set_speed.cc
 081a3e80 src/io-media-nvidia/nv_cdda_demux_fmt.cc
 081a3f80 src/io-media-nvidia/nv_cdda_demux_read.cc
 081a4640 src/io-media-nvidia/nv_fsr_ops.cc

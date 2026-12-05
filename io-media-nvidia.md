@@ -1337,12 +1337,14 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   `operator-`, and cse reuses that pseudo for the trace-init 1s, kept in a callee-saved register; `--upper_bound(...)`
   has no such constant. It also needs `-fno-strict-aliasing`, an `if`/`else` with one `return 0`, and the guard test
   without `__builtin_expect`.
-- Parked in `park/`: `nv_cdda_demux_speed.cc` (0x81a3d20: `m_speed`
-  reloaded after the `mult = 22` store in the original), `nv_cmdq_open.cc` (SjLj 0x81a1440: flow and blocks match
+- `nv_cdda_demux_set_speed.cc` (0x81a3d20): the speed reload after `mult = 22` comes from a `cdx_play *pl = &play`
+  pointer for that store and the step products (`pl->mult * ...`), with the tail through `play.` again.
+  `nv_cdda_demux_set_pos.cc` (0x81a3ae0): `this` stays in r14 and `seek` is spilled once the test is
+  `__builtin_expect(seek, 1) && end` (block frequencies weigh global allocation); `p = (unsigned)(s * 4)` keeps the
+  64-bit copy of `s`, and `flush` returns `int`.
+- Parked in `park/`: `nv_cmdq_open.cc` (SjLj 0x81a1440: flow and blocks match
   with `__builtin_expect` on the two cold tests, ~210 lines of register choices and function-context scheduling left;
-  `*const` parameters, a free function, `insert(end(), it)`, case order and the usual `-fno-*` flags don't help),
-  `nv_cdda_demux_seek.cc` (SetPosition 0x81a3ae0: the original keeps `this` in r14 and spills the seek flag; ours
-  does the reverse).
+  `*const` parameters, a free function, `insert(end(), it)`, case order and the usual `-fno-*` flags don't help).
 
 ## DVB descriptor parser handlers (0x81b20a0 on)
 
