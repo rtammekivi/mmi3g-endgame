@@ -441,6 +441,11 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   original has r3/r7, and the stack slots of `found` and `s + 0xbc` swapped (declaration orders, `found` in the
   loop block or `bool`, `shift` declared late, `while` for `if`+`do`, six forms of the first compare don't help).
   `FUN_080efa20` (890 lines) not tried.
+  `FUN_080f0460` (first-frame probe and VBRI/Xing detect, `nv_mpa_src_probe.cc`, SjLj with a `new[]` holder): the
+  flow and the 160-byte frame match, 437 of 608 halfwords are stack-slot and register choices. The original keeps
+  `s + 0xbc` in a slot set right after the register call and builds `end` in registers before storing it; ours
+  builds `end` in its slot. `end` before `pos` fixes the frame size; a `len` local, a data local, `const`, and
+  `*const` pointers don't help.
   `FUN_080f01c0` (ID3 header size, `nv_mpa_src_id3.cc`): 28 lines of renames. The original stores the 0 of
   `return 0` and the caught `e` through one shared `mov.l r1,@(48,r15)`; ours keeps 0 in r14 so the catch path
   gets its own store (`r` set in both arms, `int &e`, a local `r = 0`, an `int` length don't help).
@@ -681,7 +686,12 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   swaps, getEntryCount returns 0 on a list error, atom class prototypes are statics, bpcc create frees on failure,
   ftyp returns early under 4 bytes, the URN bail tests `if (err && self)`.
 - NV AC3 source (`nv_ac3_src*.cc`): division magic constants can hide a large divisor (0x057619f1 >> 47 is
-  `/ 1536000`); set_speed takes `volatile` only on the fields stored twice (0xb0, 0xb8).
+  `/ 1536000`); set_speed takes `volatile` only on the fields stored twice (0xb0, 0xb8). In read the frame time is
+  written inline (a `blk` member helper schedules the header loads early). Parked `FUN_08104e60` (BSI parse,
+  `park/nv_ac3_hdr_parse.cc`, SjLj `nv_parse`, tables after the `try`): 30 of 592 halfwords off; the original issues
+  `and r10,r14` (fscod) ahead of the `mov.l r10,@(12,r13)` bitfield-word store, ours stores first. Assignment
+  orders, table and field types, a `short` raw array, a separate bitfield struct, the lookups inside the `try` and
+  flag sweeps don't help.
 - NV source G (vtable 0x82b02ac, `nv_src_g*.cc`, `nv_dmx_src_c.cc`): a `__attribute__((may_alias))` int field keeps a
   load outside a split 64-bit store where file-wide `-fno-strict-aliasing` breaks the NvPtr releases. `FUN_080fd3e0`
   (seek to time, `src/io-media-nvidia/park/nv_src_g_seek.cc`): ~430 normalized lines; `this` in r14 with all pushes
