@@ -31,7 +31,7 @@ int pk_disc_pos(pk_disc *d) __asm__("FUN_08205e00");
 int pk_disc_ok(pk_disc *d) __asm__("FUN_08206040");
 
 struct pk_dom;
-void pk_set_dom(pk_dom *d) __asm__("FUN_082118c0");
+int pk_set_dom(pk_dom *d) __asm__("FUN_082118c0");
 
 struct pk_title {
     virtual void v0();
@@ -137,12 +137,11 @@ int pk_proxy::link(int c) throw(int)
             { unsigned r = cur->read(4); return v27(q, p, r); }
         case 3:
             cur->skip(1);
-            {
-                unsigned w = cur->read(15);
-                return v26(w);
-            }
+            x = cur->read(15);
+            return v26(x);
+        default:
+            return (int)0x80000044;
         }
-        break;
     case 8:
         if (pk_disc_pos(title()->disc()) == 7)
             return 0;
