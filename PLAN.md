@@ -30,7 +30,7 @@ carries its data section addresses.
 
 ## io-media-nvidia
 
-QNX's io-media with Harman's nVidia graph and filter code, C++. libgcc's `__set_fpscr` stays asm.
+QNX's io-media with Harman's nVidia graph and filter code, C++.
 Links with ld 2.15. Graph code (`nv-audio.cc`) is GCC 3.3.5 `-O0 -fomit-frame-pointer`, `wms_control` 3.3.5 `-O2`
 (`WHOLE-BINARY.md` section 3).
 
