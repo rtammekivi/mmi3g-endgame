@@ -196,7 +196,7 @@ int nv_dmx_seek(NvDemux *d, long long t, long long e, long long *out)
             d->x91c = (long long)((double)vframe * d->rate[0] + 0.5);
         }
         r = nv_dmx_seek_ctl(d, apos);
-        if (r >= 0) {
+        if (~(unsigned)r >> 31) {
             d->x940 = 1;
             d->x484[0] = vframe;
             d->x484[1] = aframe;
