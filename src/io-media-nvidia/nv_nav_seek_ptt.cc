@@ -174,8 +174,9 @@ int gn_err(gn_Self *s, int e) __asm__("FUN_082117a0");
 int gn_seek_ptt2(char *p, int n)
 {
     if (__builtin_expect(n > (unsigned)gn_pg_cnt(gn_pg(p)), 0))
-        return gn_resume(p);
-    int e = gn_reset_c(p);
+        goto resume;
+    int e;
+    e = gn_reset_c(p);
     if (e)
         return gn_err((gn_Self *)p, e);
     switch (gn_pg_aae0(gn_pg(p))) {
@@ -192,6 +193,8 @@ int gn_seek_ptt2(char *p, int n)
         break;
     default:
         return gn_err((gn_Self *)p, 0x80000043);
+    resume:
+        return gn_resume(p);
     }
     return gn_seek_ptt(p, n);
 }

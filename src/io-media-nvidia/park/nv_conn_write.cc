@@ -98,6 +98,11 @@ int hw_conn_recv(hw_conn *c) __asm__("FUN_082488a0");
 int hw_conn_close(hw_conn *c) __asm__("FUN_082489a0");
 int hw_conn_connect(hw_conn *c) __asm__("FUN_08248c60");
 
+static inline bool hw_ok(int r)
+{
+    return r >= 0;
+}
+
 static inline bool hw_failed(int r)
 {
     return r < 0;
@@ -138,6 +143,6 @@ int hw_conn_write(hw_conn *const c, unsigned long long size, const void *data, u
     }
     resp.Deserialize(c->buf);
     int s = resp.m_result;
-    *written = !hw_failed(s) ? size : 0;
+    *written = hw_ok(s) ? size : 0;
     return s;
 }

@@ -45,21 +45,6 @@ struct NvStream {
 
 static inline bool NV_SUCCEEDED(int r) { return r >= 0; }
 
-int nv_stream_rd_u24(NvStream *s, unsigned *p) __asm__("FUN_081732e0");
-int nv_stream_rd_u24(NvStream *s, unsigned *p)
-{
-    unsigned char b[4];
-    long long n = 3;
-    int r = s->vt->read(s, b, &n);
-    if (r < 0)
-        return r;
-    if (s->swap)
-        *p = (b[0] << 16) | (b[1] << 8) | b[2];
-    else
-        *p = b[0] | (b[1] << 8) | (b[2] << 16);
-    return 0;
-}
-
 int nv_stream_rd_u64(NvStream *s, unsigned long long *p) __asm__("FUN_08173400");
 int nv_stream_rd_u64(NvStream *s, unsigned long long *p)
 {

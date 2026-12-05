@@ -30,6 +30,14 @@ template <class T> struct NvPtr {
         return m_pT;
     }
     T **operator&() { return &m_pT; }
+    void Reset()
+    {
+        if (m_pT) {
+            T *p = m_pT;
+            m_pT = 0;
+            p->Release();
+        }
+    }
 };
 
 template <class T> struct NvArrayPtr {
@@ -96,6 +104,16 @@ struct tpx_parser {
     int parse(const char *name);
 };
 
+static inline bool tpx_ok(int r)
+{
+    return r >= 0;
+}
+
+static inline bool tpx_failed(int r)
+{
+    return r < 0;
+}
+
 static inline bool tpx_ws(char c)
 {
     return c == ' ' || c == '\t' || c == '\r' || c == '\n';
@@ -127,19 +145,20 @@ int tpx_parser::parse(const char *name)
     if (v->Begin(name) < 0)
         return 0x8000000a;
     NvArrayPtr<char> buf(new char[8192]);
-    while (f->ReadLine(buf, 8192) >= 0) {
+    while (tpx_ok(f->ReadLine(buf, 8192))) {
         char *p = buf;
-        while (__builtin_expect(tpx_ws(*p), 0))
+        while (tpx_ws(*p))
             p++;
         int n = strlen(p);
-        for (char *e = p + n - 1; n != 0 && tpx_ws(*e); e--, n--)
+        for (char *e = p + n; e--, n != 0 && tpx_ws(*e); n--)
             *e = 0;
         if (n != 0 && v->Line(p) < 0) {
             v->End(name);
             return 0x8000000a;
         }
     }
-    if (v->End(name) < 0)
+    f.Reset();
+    if (__builtin_expect(tpx_failed(v->End(name)), 0))
         return 0x8000000a;
     return 0;
 }

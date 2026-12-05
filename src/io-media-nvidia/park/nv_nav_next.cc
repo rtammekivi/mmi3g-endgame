@@ -182,9 +182,8 @@ int gn_cmd_f7c0(gn_Self *s)
     gn_stop(p);
     return gn_seek_ptt2(p, ptt);
 alt:
-    if (!gn_pg_aa80(gn_pg(p))) {
-        gn_stop(p);
-        return gn_seek_ptt2(p, 1);
-    }
-    return s->f13();
+    if (gn_pg_aa80(gn_pg(p)))
+        return s->f13();
+    gn_stop(p);
+    return gn_seek_ptt2(p, 1);
 }

@@ -511,6 +511,12 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   (never its own); chains live across a block edge stay put. The first renamed chain of a function takes r0, and
   `-da` `.rnreg` lists every chain and its pick. A register that differs only there comes from an earlier block's
   chains or the reload registers, not from the statement itself.
+  Chains close in insn order, so a store moved after another use flips which of two chains renames first:
+  `int pw = d->w * h; int ws = d->w << 4; d->pwh = pw;` (nv_h264_decode_c_start).
+- **Index computed after the base load**: an array index (`add #-1; and #3`) the original computes after the
+  base pointer's multiply and load, where ours computes it first, is evaluated inside the subscript, not passed in
+  as an inline parameter (parameters are set up before the body): `p->map[y][(xl = x - 1) & 3]`, with `xl`
+  reused later (nv_h264_dblk_mv_left.cc).
 - **Infinite loop at `-O0`**: `while (1)` emits a `nop` after its label, `for (;;)` does not (dp_shutdown,
   discplayer_shutdown.cc).
 - **Large field offset in r0**: `mov.w #off,r0; mov.l @(r0,rP),rN` repeated per use, where ours splits the offset
@@ -536,6 +542,10 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   with another loop whose index cannot be r0 (it is live across an `@(r0,rN)` load): declare it once at function
   scope for those loops only. A field the loops compare against (`k->pic`) read inside the loop test, not copied to a
   local first, gives its hoisted load the register the original uses (nv_h264_decode_c_refidx.cc).
+- **Return constant loaded above a loop's exit branch**: `mov.l =K,r0; bf top` in the latch where ours falls into
+  the `return K` block is ce3 (IF-CASE-1) hoisting that block, which needs it to end in a jump: the search loop's
+  hit leaves with `goto found;` to a `return f(...)` written after `return K;`. `-fno-gcse` then lets the call
+  there reuse the loop's hoisted callee register (dvd_css_disc_key.cc).
 
 ## 5. Sweep small hypotheses instead of guessing one by one
 

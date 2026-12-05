@@ -50,10 +50,25 @@ static inline int dm_abs(int x)
 
 static inline int dm_sub_idx(dm_dblk *d, int m, int *pp, int x, int y)
 {
-    int p = d->sub.mbs[m].part->map[y][x & 3];
+    int p = d->sub.mbs[m].part->map[y][x];
     if (d->sub.mbs[m].type == -2 || d->sub.mbs[m].type == 64 || d->sub.mbs[m].part->n == 4) {
-        int s = d->sub.mbs[m].part->bx[p] != x * 4;
-        if (d->sub.mbs[m].part->by[p] != y * 4)
+        int s = x * 4 != d->sub.mbs[m].part->bx[p];
+        if (y * 4 != d->sub.mbs[m].part->by[p])
+            s |= 2;
+        *pp = p;
+        return d->sub.mbs[m].sub[p]->map[0][s];
+    }
+    *pp = p;
+    return 0;
+}
+
+static inline int dm_sub_idx_l(dm_dblk *d, int m, int *pp, int x, int y)
+{
+    int xl;
+    int p = d->sub.mbs[m].part->map[y][(xl = x - 1) & 3];
+    if (d->sub.mbs[m].type == -2 || d->sub.mbs[m].type == 64 || d->sub.mbs[m].part->n == 4) {
+        int s = xl * 4 != d->sub.mbs[m].part->bx[p];
+        if (y * 4 != d->sub.mbs[m].part->by[p])
             s |= 2;
         *pp = p;
         return d->sub.mbs[m].sub[p]->map[0][s];
@@ -67,9 +82,12 @@ int dm_mv_left(dm_dblk *d, int a, int b, int x, int y, int lx, int ly)
 {
     int pa, pb;
     int sa = dm_sub_idx(d, a, &pa, x, y);
-    int sb = dm_sub_idx(d, b, &pb, x - 1, y);
-    int rb0 = -1, rb1 = -1, ra0 = -1, ra1 = -1;
-    int b0x = 0, b0y = 0, a0x = 0, a0y = 0, b1x = 0, b1y = 0, a1x = 0, a1y = 0;
+    int sb = dm_sub_idx_l(d, b, &pb, x, y);
+    int rb0, rb1, ra0, ra1;
+    int b0x, b0y, a0x, a0y, b1x, b1y, a1x, a1y;
+    rb0 = rb1 = ra0 = ra1 = -1;
+    b0y = b1y = a0y = a1y = 0;
+    b0x = b1x = a0x = a1x = 0;
     dm_mb *mb = &d->sub.mbs[b];
     if (d->sub.mbs[b].pf0[pb]) {
         rb0 = d->sub.mbs[b].ref0[pb].pic * 2 | d->sub.mbs[b].ref0[pb].parity;
