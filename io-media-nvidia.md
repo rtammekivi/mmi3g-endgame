@@ -597,6 +597,16 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   `this + 64` swap r8/r9.
   Seek (`nv_es_seek.cc`) takes `NvEsDemux *const d`; MP4 track select (`mp4_select_tracks.cc`) has
   `__builtin_expect(mp4_track_count(f, &n) != 0, 0)`.
+  `FUN_081212c0` (probe: open, per-track type/scale/duration/fps, `NvEsInfo` fill, SPS flags,
+  `park/nv_es_probe.cc`): block layout and the case order match, 437 of 880 halfwords from register allocation.
+  The original keeps `&dts` in r8 across `__udivdi3_i4` and the second sample count and spills `&rate[slot]`
+  (frame 124); ours leaves the `&dts` pseudo (3 refs) unallocated and gives r8 to `&rate[slot]` (4 refs), frame
+  120, and every spill slot from `&rate` on is 4 lower. No `__asm__ volatile ("")` position changes the frame; a
+  `u64[1]`/`u64[2]` for the timestamps, a `float *` for the rate slot and a temp for the sum don't help. Also
+  open: the fail path's `bt` to the `r ? 0x8000000a : 0` test where ours has `bf` to the return (every `if`/`goto`
+  form and `__builtin_expect` tried). Typed `Mp4Track *`/`Mp4Media *` locals let the `d->file` load schedule above
+  the zero stores; `__builtin_expect` on both `ntracks == 0` returns shares the epilogue; `dur + dts` in both
+  sums and `(p[2] & 0x80) != 0` for the first SPS flag.
 - CNvMpegPsParser (vtable 0x82b2378, `nv_mpeg_ps_parser_*.cc`, `nv_ps_parser_*.cc`): sink at 0x190, state 0x198, input
   buffer 0x1a0 (0x800), 64-bit times 0x9bc-0xa04, video streams 0xae8 (8 x 32), audio 0xbe8 (28 each). Parked, best
   drafts in `src/io-media-nvidia/park/nv_mpeg_ps_parser.cc` and `park/nv_ps_parser.cc`: `FUN_08122780` (Init: `cur_off`
@@ -1412,6 +1422,12 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   address stays in one register is `#define c (&p->ctx)` with gcse on (a `c` pointer lets PRE hoist `c+64`).
   The neighbour fields are chained assignments (`b = nb = nc = nd = -2`); their order sets the store order and
   lets crossjumping merge the column-0 and other arms.
+- `nv_h264_cabac_ref_ctx.cc` / `nv_h264_cabac_mvd_ctx.cc` (0x81d8b80 / 0x81d8fa0, ref_idx and mvd ctxIdxInc):
+  `#define c (&p->c)` recomputes `c+64` in each condition block; the `infos[mbs[m].blk]` expression is spelled
+  out at each use (an `info` local moves the `c+64` add). The predFlag tests are `if (f() == list || f() == 2)
+  x = 1; else x = 0;` with the 8x8 types (35, 86) taking the sub-macroblock path; `za == 1`, not `za`. The
+  mvd one needs `__builtin_abs` (branchless `shll`/`subc`), `if (base == 40) v = 0; else v = 1;` for the
+  `movt`/`xor #1`, and one predFlag variable shared by A and B (separate ones swap r5/r6).
 - Parked `park/nv_h264p_slice_data.cc` (`FUN_081d0980`, slice_data loop with skip runs, 184 of 608): flow, calls,
   pool and frame slots match; registers differ from the prologue on. The original keeps `p` in r4 for the
   `&p->bits` add and the CAVLC init call (cprop_hardreg after regrename) because regrename gives `pps` r6 and `sh`
