@@ -1,4 +1,4 @@
-/* asmtree-cflags: -gcc=q3.3 -O2 -fomit-frame-pointer -frename-registers -linkonce= */
+/* asmtree-cflags: -gcc=q3.3 -O2 -fomit-frame-pointer -frename-registers -linkonce= -fno-strict-aliasing */
 /* asmtree-syms: memset=0x08045954 */
 __asm__(".set _ZTV4CHli, 0x082c1000 - 8");
 

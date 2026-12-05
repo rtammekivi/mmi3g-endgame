@@ -64,7 +64,7 @@ int hc_pool_release(hc_Pool *p, int type, unsigned addr)
                 p->b2[i].ref1--;
                 break;
             }
-            if (p->b2[i].base + (p->b2[i].size >> 1) * 0xf64 == addr) {
+            if (__builtin_expect(p->b2[i].base + (p->b2[i].size >> 1) * 0xf64 == addr, 1)) {
                 p->b2[i].ref2--;
                 break;
             }

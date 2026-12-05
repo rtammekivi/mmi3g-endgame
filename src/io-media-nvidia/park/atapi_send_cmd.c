@@ -1,5 +1,6 @@
 /* asmtree-cflags: -gcc=q3.3 -O2 -fomit-frame-pointer -frename-registers */
 /* asmtree-syms: _Znaj=0x08044fdc atexit=0x08045b1c clock_gettime=0x08044fac devctlv=0x08045b58 puts=0x080452ac usleep=0x080451f8 close=0x08045e10 open=0x08045d38 */
+static inline _Bool NV_FAILED(int r) { return r < 0; }
 struct nv_trace {
     int x0;
     int x4;
@@ -167,7 +168,7 @@ int atapi_send_cmd(struct atapi *self)
             usleep(250000);
             if (clock_gettime(0, &t0) == -1)
                 puts(s_start);
-            while (self->dev->vt->load(self->dev, self->x172, self->x176, self->x168) < 0) {
+            while (NV_FAILED(self->dev->vt->load(self->dev, self->x172, self->x176, self->x168))) {
                 if (self->dev->vt->retry(self->dev) == 0)
                     return 0x8000000a;
                 usleep(250000);
@@ -184,7 +185,7 @@ int atapi_send_cmd(struct atapi *self)
             return 0x8000000a;
         if (clock_gettime(0, &now) == -1)
             puts(s_stop);
-        if (now.tv_sec - start.tv_sec > self->timeout) {
+        if (__builtin_expect(now.tv_sec - start.tv_sec > self->timeout, 1)) {
             self->timed_out = 1;
             nv_trace_print(nv_trace_get(), 3, s_bail);
             return 0x8000000a;

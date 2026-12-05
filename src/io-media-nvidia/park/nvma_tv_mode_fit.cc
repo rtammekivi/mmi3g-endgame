@@ -33,7 +33,7 @@ void nv_mode_fit(char *dev, unsigned char head, nv_mode *m)
     nv_res *t = nv_res_default;
     int n = 2;
     int cls = *(int *)(dev + head * 0x198 + 0x450);
-    if (cls == 0xc001) {
+    if (__builtin_expect(cls == 0xc001, 1)) {
         if (bit & 0x38) {
             t = nv_res_c001_a;
             n = 4;

@@ -118,7 +118,7 @@ struct NvVidReq {
 
 static inline bool NV_FAILED(int r) { return r < 0; }
 
-void nv_vid_get_sink(NvVidSink **s) __asm__("FUN_081124c0");
+int nv_vid_get_sink(NvVidSink **s) __asm__("FUN_081124c0");
 
 int nv_vid_configure(NvVid *v, NvVidReq *req) __asm__("FUN_080ddc00");
 int nv_vid_configure(NvVid *v, NvVidReq *req)

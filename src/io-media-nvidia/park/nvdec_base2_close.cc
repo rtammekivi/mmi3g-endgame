@@ -62,9 +62,9 @@ struct Fp2Info {
 struct Fp2Sink {
     virtual ~Fp2Sink();
     virtual void f8();
-    virtual void Close();
+    virtual int Close();
     virtual int Info(Fp2Info *i, int n);
-    virtual void Stop();
+    virtual int Stop();
     virtual int Pause();
     virtual int Start();
     int Write(int a, int *len, int *out) __asm__("FUN_08225dc0");
@@ -89,7 +89,7 @@ struct Fp2Req {
 struct Fp2Err {
     virtual void f0();
     virtual void f4();
-    virtual void Data(Fp2Buf *b);
+    virtual int Data(Fp2Buf *b);
     virtual void Error(int err);
     virtual void Underrun();
 };
@@ -121,23 +121,6 @@ int fp2_base_assign(Fp2Media *m, Fp2Req *r) __asm__("FUN_080e3160");
 int fp2_base_data(Fp2Media *m, Fp2Req *r) __asm__("FUN_080e3180");
 Fp2Err *fp2_base_err(Fp2Media *m) __asm__("FUN_080e3240");
 int fp2_sink_write(Fp2Sink *s, int a, int *b, int *c) __asm__("FUN_08225dc0");
-
-int fp2_dec_close(Fp2Media *m) __asm__("FUN_08192080");
-int fp2_dec_close(Fp2Media *m)
-{
-    m->priv.Note(2);
-    if (m->priv.sink) {
-        m->priv.sink->Stop();
-        m->priv.sink->Close();
-        delete m->priv.sink;
-        m->priv.sink = 0;
-    } else if (!m->priv.open_name.empty()) {
-        fp2_trace_print(fp2_trace_get(), 1, fp2_s_close);
-    }
-    if (m->priv.mixer)
-        fp2_mixer_release(m->priv.mixer);
-    return fp2_base_close(m);
-}
 
 int fp2_dec_assign(Fp2Media *m, Fp2Req *r) __asm__("FUN_08192280");
 int fp2_dec_assign(Fp2Media *m, Fp2Req *r)

@@ -40,7 +40,7 @@ int gx_collect(gx_obj *a, gx_ustr *s, gx_opts *c, gx_vec *d) __asm__("FUN_082382
 void gx_sort(gx_vec *d) __asm__("FUN_08173f00");
 void gx_elem_fix(gx_elem *e, int *found) __asm__("FUN_08271740");
 
-int gx_obj::lookup(gx_src *b, gx_opts *c, gx_vec *d)
+int gx_obj::lookup(gx_src *const b, gx_opts *c, gx_vec *d)
 {
     gx_ustr s;
     int found = 0;

@@ -1,4 +1,4 @@
-/* asmtree-cflags: -gcc=q3.3 -O2 -fomit-frame-pointer -frename-registers */
+/* asmtree-cflags: -gcc=q3.3 -O2 -fomit-frame-pointer -frename-registers -fno-if-conversion -fno-gcse */
 struct Frame16 {
     void *d[4];
 };
@@ -155,7 +155,7 @@ int H264Dec::SetParam(int i, int v)
         }
     }
     params[i] = v;
-    if (!dec)
+    if (__builtin_expect(!dec, 0))
         return 0x8000000a;
     if (created) {
         for (int j = 0; j <= 10; j++)

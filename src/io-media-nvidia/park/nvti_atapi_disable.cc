@@ -1,4 +1,4 @@
-/* asmtree-cflags: -gcc=q3.3 -O2 -fomit-frame-pointer -frename-registers */
+/* asmtree-cflags: -gcc=q3.3 -O2 -fomit-frame-pointer -frename-registers -fno-regmove */
 /* asmtree-syms: _Znaj=0x08044fdc atexit=0x08045b1c open=0x08045d38 close=0x08045e10 devctl=0x08045690 usleep=0x080451f8 clock_gettime=0x08044fac puts=0x080452ac */
 extern "C" {
 struct timespec {

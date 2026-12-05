@@ -62,7 +62,7 @@ struct sr_stream {
     virtual void skip(int n);
     virtual void v13();
     virtual void v14();
-    virtual void seek(unsigned off, int whence);
+    virtual void seek(long long off);
 };
 
 struct vt_disc {
@@ -85,8 +85,6 @@ struct CPgci_Ut : CBase {
     unsigned char flags;
     unsigned start;
     CPgci_Ut(sr_title *o);
-    void load(sr_stream *p, unsigned n) throw(int) __asm__("FUN_08269ec0");
-    int find_entry(sr_stream *p, unsigned type, unsigned *i) throw(int) __asm__("FUN_0826a220");
     int pgc_offset(sr_stream *p, unsigned i, unsigned mask, unsigned *off) throw(int) __asm__("FUN_0826a380");
 };
 
@@ -94,64 +92,14 @@ CPgci_Ut::CPgci_Ut(sr_title *o) : CBase(o), id(0xffff)
 {
 }
 
-void CPgci_Ut::load(sr_stream *const p, unsigned n) throw(int)
-{
-    unsigned nlu = p->u16();
-    p->skip(6);
-    if (n)
-        title()->ctx()->lu_count(nlu);
-    lang = p->u16();
-    p->skip(1);
-    flags = p->byte();
-    start = p->u32();
-    if (n)
-        title()->ctx()->lu(0, lang);
-    else {
-        int c = lang;
-        if (c == vt_disc_of(title()->get())->lang) {
-            id = vt_disc_of(title()->get())->lang;
-            return;
-        }
-    }
-    for (unsigned i = 1; i < nlu; i++) {
-        unsigned t = p->u16();
-        if (n)
-            title()->ctx()->lu(i, t);
-        if (t == vt_disc_of(title()->get())->lang) {
-            lang = t;
-            p->skip(1);
-            flags = p->byte();
-            start = p->u32();
-            if (!n)
-                break;
-        } else
-            p->skip(6);
-    }
-    id = vt_disc_of(title()->get())->lang;
-}
-
-int CPgci_Ut::find_entry(sr_stream *const p, unsigned type, unsigned *const i) throw(int)
-{
-    p->seek(start, 0);
-    unsigned n = p->u16();
-    p->skip(6);
-    for (*i = 1; *i <= n; ++*i) {
-        unsigned cat = p->u32();
-        if ((cat >> 31) & 1 && ((cat >> 24) & 15) == type)
-            return 0;
-        p->skip(4);
-    }
-    return 0x80000048;
-}
-
 int CPgci_Ut::pgc_offset(sr_stream *p, unsigned i, unsigned mask, unsigned *off) throw(int)
 {
-    p->seek(start, 0);
+    p->seek(start);
     unsigned n = p->u16();
     if (__builtin_expect(i == 0 || i > n, 0))
         return 0x80000048;
-    p->seek(start + i * 8, 0);
-    if (mask == 0xffff) {
+    p->seek(start + i * 8);
+    if (__builtin_expect(mask == 0xffff, 0)) {
         p->skip(4);
         *off = start + p->u32();
         return 0;
@@ -159,7 +107,9 @@ int CPgci_Ut::pgc_offset(sr_stream *p, unsigned i, unsigned mask, unsigned *off)
     unsigned cat = p->u32();
     unsigned o = p->u32();
     if (((cat >> 20) & 3) == 1) {
-        while (!(cat & mask & 0xffff)) {
+        for (;;) {
+            if (cat & mask & 0xffff)
+                break;
             cat = p->u32();
             o = p->u32();
             if (((cat >> 20) & 3) != 1)
@@ -173,4 +123,3 @@ int CPgci_Ut::pgc_offset(sr_stream *p, unsigned i, unsigned mask, unsigned *off)
     return 0;
 }
 
-extern "C" void FUN_08269ea0() __attribute__((alias("_ZN8CPgci_UtC1EP8sr_title")));

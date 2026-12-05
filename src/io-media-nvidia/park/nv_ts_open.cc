@@ -78,7 +78,7 @@ int nv_ts_open(NvTsSrc *s, void *arg) __asm__("FUN_080e9260");
 int nv_ts_open(NvTsSrc *s, void *arg)
 {
     int r = s->demux->open();
-    if (r < 0)
+    if (NV_FAILED(r))
         return r;
     r = nv_file_open(s->file, arg, &s->i.size);
     if (NV_FAILED(r))
@@ -108,7 +108,7 @@ int nv_ts_open(NvTsSrc *s, void *arg)
     long long pcr = 0;
     if (found) {
         r = nv_ts_restart(s, arg, 0);
-        if (r < 0)
+        if (NV_FAILED(r))
             return r;
         found = 0;
         unsigned long long lim = s->i.first;
@@ -130,7 +130,7 @@ int nv_ts_open(NvTsSrc *s, void *arg)
     s->t.start = 0;
 next:
     r = nv_ts_restart(s, arg, 1);
-    if (r < 0)
+    if (NV_FAILED(r))
         return r;
     r = nv_file_seek(s->file, s->i.first);
     if (NV_FAILED(r))

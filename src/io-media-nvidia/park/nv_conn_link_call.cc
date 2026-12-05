@@ -78,42 +78,6 @@ int gw_link_close(gw_link *l) __asm__("FUN_08232be0");
 
 int gw_link_send(gw_link *l) __asm__("FUN_08232a40");
 int gw_link_recv(gw_link *l) __asm__("FUN_08232ae0");
-int gw_link_recv(gw_link *l)
-{
-    unsigned char hdr[4];
-    unsigned len = 4;
-    unsigned n;
-    int err;
-    if (l->dev->vt->wait_read(l->dev, 3000) < 0) {
-        gw_link_close(l);
-        return 0x8000000a;
-    }
-    err = l->dev->vt->read(l->dev, hdr, &len, 0);
-    if (gw_ok(err)) {
-        n = gw_get_u32(l->w, hdr);
-        if (n > 0xffff)
-            err = 0x8000000a;
-        else {
-            err = l->dev->vt->read(l->dev, l->buf->vt->data(l->buf), &n, 0);
-            l->buf->vt->set_size(l->buf, n);
-        }
-    }
-    if (gw_failed(err))
-        gw_link_close(l);
-    return err;
-}
-
-int gw_link_close(gw_link *l)
-{
-    int err = 0x8000000a;
-    gw_dev *d = l->dev;
-    if (d) {
-        l->cache->vt->release(l->cache, d);
-        l->dev = 0;
-        err = 0;
-    }
-    return err;
-}
 
 int gw_link_call(gw_link *l, int arg) __asm__("FUN_08232c20");
 int gw_link_call(gw_link *l, int arg)
@@ -129,7 +93,7 @@ int gw_link_call(gw_link *l, int arg)
         if (gw_ok(err))
             err = gw_link_recv(l);
     }
-    if (gw_failed(err)) {
+    if (__builtin_expect(gw_failed(err), 1)) {
 
         gw_link_close(l);
         l->cache->vt->fail(l->cache, l->arg, 1);

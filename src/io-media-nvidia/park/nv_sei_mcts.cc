@@ -1,4 +1,4 @@
-/* asmtree-cflags: -gcc=q3.3 -O2 -fomit-frame-pointer -frename-registers */
+/* asmtree-cflags: -gcc=q3.3 -O2 -fomit-frame-pointer -frename-registers -fno-if-conversion */
 struct hf_bits;
 unsigned int hf_bs_read8(hf_bits *b) __asm__("FUN_081daf60");
 unsigned int hf_bs_un(hf_bits *b, unsigned char n) __asm__("FUN_081dafa0");
@@ -89,95 +89,7 @@ struct hf_sei {
     unsigned int uuid;
 };
 
-extern "C" void hf_sei_scene(hf_sei *t, int size) __asm__("FUN_082578e0");
-extern "C" void hf_sei_ss_info(hf_sei *t, int size) __asm__("FUN_08257960");
-extern "C" void hf_sei_ss_layer(hf_sei *t, int size) __asm__("FUN_08257a00");
-extern "C" void hf_sei_ss_char(hf_sei *t, int size) __asm__("FUN_08257a80");
-extern "C" void hf_sei_freeze(hf_sei *t, int size) __asm__("FUN_08257b80");
-extern "C" void hf_sei_release(hf_sei *t, int size) __asm__("FUN_08257ba0");
-extern "C" void hf_sei_snapshot(hf_sei *t, int size) __asm__("FUN_08257bc0");
-extern "C" void hf_sei_pr_start(hf_sei *t, int size) __asm__("FUN_08257be0");
-extern "C" void hf_sei_pr_end(hf_sei *t, int size) __asm__("FUN_08257c20");
 extern "C" void hf_sei_mcts(hf_sei *t, int size) __asm__("FUN_08257c40");
-
-void hf_sei_scene(hf_sei *t, int size)
-{
-    t->scene_present = hf_bs_un(t->bs, 1);
-    if (t->scene_present) {
-        t->scene_id = hf_bs_ue(t->bs);
-        t->transition = hf_bs_ue(t->bs);
-        if (t->transition > 3)
-            t->second_id = hf_bs_ue(t->bs);
-    }
-}
-
-void hf_sei_ss_info(hf_sei *t, int size)
-{
-    t->layer_num = hf_bs_ue(t->bs);
-    t->sub_seq_id = hf_bs_ue(t->bs);
-    t->first_ref_pic = hf_bs_un(t->bs, 1);
-    t->leading = hf_bs_un(t->bs, 1);
-    t->last_pic = hf_bs_un(t->bs, 1);
-    t->ssfn_present = hf_bs_un(t->bs, 1);
-    if (t->ssfn_present)
-        t->ssf_num = hf_bs_ue(t->bs);
-}
-
-void hf_sei_ss_layer(hf_sei *t, int size)
-{
-    t->num_layers = hf_bs_ue(t->bs);
-    for (int i = 0; i <= t->num_layers; i++) {
-        t->accurate = hf_bs_un(t->bs, 1);
-        t->avg_bit_rate = hf_bs_un(t->bs, 16);
-        t->avg_frame_rate = hf_bs_un(t->bs, 16);
-    }
-}
-
-void hf_sei_ss_char(hf_sei *t, int size)
-{
-    t->layer_num = hf_bs_ue(t->bs);
-    t->sub_seq_id = hf_bs_ue(t->bs);
-    t->duration_flag = hf_bs_un(t->bs, 1);
-    if (t->duration_flag)
-        t->duration = hf_bs_un(t->bs, 32);
-    t->avg_rate_flag = hf_bs_un(t->bs, 1);
-    if (t->avg_rate_flag) {
-        t->accurate = hf_bs_un(t->bs, 1);
-        t->avg_bit_rate = hf_bs_un(t->bs, 16);
-        t->avg_frame_rate = hf_bs_un(t->bs, 16);
-    }
-    t->num_ref = hf_bs_ue(t->bs);
-    for (int i = 0; i < t->num_ref; i++) {
-        t->ref_layer = hf_bs_ue(t->bs);
-        t->ref_id = hf_bs_ue(t->bs);
-        t->ref_dir = hf_bs_un(t->bs, 1);
-    }
-}
-
-void hf_sei_freeze(hf_sei *t, int size)
-{
-    t->ffreeze_period = hf_bs_ue(t->bs);
-}
-
-void hf_sei_release(hf_sei *t, int size)
-{
-}
-
-void hf_sei_snapshot(hf_sei *t, int size)
-{
-    t->snapshot_id = hf_bs_ue(t->bs);
-}
-
-void hf_sei_pr_start(hf_sei *t, int size)
-{
-    t->pr_id = hf_bs_ue(t->bs);
-    t->pr_num_frames = hf_bs_ue(t->bs);
-}
-
-void hf_sei_pr_end(hf_sei *t, int size)
-{
-    t->pr_id = hf_bs_ue(t->bs);
-}
 
 void hf_sei_mcts(hf_sei *t, int size)
 {
@@ -185,8 +97,9 @@ void hf_sei_mcts(hf_sei *t, int size)
     int bits = 0;
     for (unsigned int n = t->num_sg; n; n >>= 1)
         bits++;
+    unsigned char nb = bits;
     for (int i = 0; i <= t->num_sg; i++)
-        hf_bs_un(t->bs, bits);
+        hf_bs_un(t->bs, nb);
     t->mcs_exact = hf_bs_un(t->bs, 1);
     t->ps_rect_flag = hf_bs_un(t->bs, 1);
     if (t->ps_rect_flag)

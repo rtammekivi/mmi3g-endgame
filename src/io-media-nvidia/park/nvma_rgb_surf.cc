@@ -75,7 +75,7 @@ void nvma_dev_id_free(nvma_dev *dev, int id) __asm__("FUN_081520a0");
 void nvma_object_init(void *o) __asm__("FUN_08151fc0");
 void nvma_object_term(void *o) __asm__("FUN_08151fe0");
 void nvma_dev_unref(void *d) __asm__("FUN_0814bd40");
-void nvma_surf_unmap(nvma_surf *s) __asm__("FUN_0814c820");
+int nvma_surf_unmap(nvma_surf *s) __asm__("FUN_0814c820");
 void nvma_plane_detach(void *p, nvma_surf *s) __asm__("FUN_0814d1c0");
 
 nvma_surf *nvma_rgb_surf_create(nvma_dev *dev, unsigned short w, unsigned short h) __asm__("FUN_0814c000");
@@ -119,28 +119,4 @@ nvma_surf *nvma_rgb_surf_create(nvma_dev *dev, unsigned short w, unsigned short 
     s->x28 = -1;
     s->b25 = 2;
     return s;
-}
-
-int nvma_rgb_surf_destroy(nvma_surf *s) __asm__("FUN_0814c160");
-int nvma_rgb_surf_destroy(nvma_surf *s)
-{
-    nvma_dev *dev = s->dev;
-    void *fifo = dev->fifo;
-    if (s->mapped)
-        nvma_surf_unmap(s);
-    if (dev->bound || s->bound)
-        dev->unbind(fifo, &s->hw);
-    nvma_dev_unref(fifo);
-    for (int i = 0; i < 2; i++) {
-        void *p = s->planes[i].a;
-        if (!p)
-            p = s->planes[i].b;
-        if (p)
-            nvma_plane_detach(p, s);
-    }
-    nvma_object_term(s);
-    nvma_ops_obj.release(dev, &s->mem);
-    nvma_dev_id_free(dev, s->hw.id);
-    free(s);
-    return 1;
 }

@@ -1,4 +1,4 @@
-/* asmtree-cflags: -gcc=q3.3 -O2 -fomit-frame-pointer -frename-registers -nopad */
+/* asmtree-cflags: -gcc=q3.3 -O2 -fomit-frame-pointer -frename-registers -nopad -fno-crossjumping */
 /* asmtree-syms: __gxx_personality_sj0=0x08045c24 _Unwind_SjLj_Register=0x08295200 _Unwind_SjLj_Unregister=0x082952a0 _Unwind_SjLj_Resume=0x082958a0 _ZN18CNvNetFileResponseC1Ev=0x082848e0 _ZN18CNvNetFileResponseD1Ev=0x08284940 _ZN18CNvNetFileResponse11DeserializeEP9INvBuffer=0x08284a20 _ZN22CNvNetFileWriteCommandC1Ev=0x08283fc0 _ZN22CNvNetFileWriteCommandD1Ev=0x08284000 _ZN22CNvNetFileWriteCommand9SerializeEP9INvBuffer=0x08284040 */
 
 struct INvBuffer;
@@ -98,6 +98,11 @@ int hw_conn_recv(hw_conn *c) __asm__("FUN_082488a0");
 int hw_conn_close(hw_conn *c) __asm__("FUN_082489a0");
 int hw_conn_connect(hw_conn *c) __asm__("FUN_08248c60");
 
+static inline bool hw_ok(int r)
+{
+    return r >= 0;
+}
+
 static inline bool hw_failed(int r)
 {
     return r < 0;
@@ -138,6 +143,6 @@ int hw_conn_write(hw_conn *const c, unsigned long long size, const void *data, u
     }
     resp.Deserialize(c->buf);
     int s = resp.m_result;
-    *written = !hw_failed(s) ? size : 0;
+    *written = hw_ok(s) ? size : 0;
     return s;
 }

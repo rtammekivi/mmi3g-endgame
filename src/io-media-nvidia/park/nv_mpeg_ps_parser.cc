@@ -72,7 +72,6 @@ struct NvPsFlags {
     int Close() __asm__("FUN_081250a0");
     int Init() __asm__("FUN_081252e0");
     int Reset() __asm__("FUN_08126220");
-    void Destroy() __asm__("FUN_08125060");
 };
 
 struct CNvMpegPsParser {
@@ -115,52 +114,11 @@ struct CNvMpegPsParser {
     int Open(NvPsSink *s) __asm__("FUN_08122540");
     int Close() __asm__("FUN_08122580");
     void Reset() __asm__("FUN_08122680");
-    int Start() __asm__("FUN_08122760");
     int Init() __asm__("FUN_08122780");
-    int GetSize(void *a) __asm__("FUN_081228c0");
-    void Restart() __asm__("FUN_08122940");
     void ClearCur();
     void UseInbuf();
     void UseBuf(int i);
 };
-
-extern char ps_parser_vt[] __asm__("d_082b236f");
-
-void ps_parser_d2(CNvMpegPsParser *p) __asm__("_ZN15CNvMpegPsParserD2Ev");
-void ps_parser_d2(CNvMpegPsParser *p)
-{
-    p->vt = ps_parser_vt + 9;
-    p->flags.Destroy();
-    __asm__ __volatile__("");
-}
-
-void ps_parser_d1(CNvMpegPsParser *p) __asm__("FUN_081224e0");
-void ps_parser_d0(CNvMpegPsParser *p) __asm__("_ZN15CNvMpegPsParserD0Ev");
-void ps_parser_d0(CNvMpegPsParser *p)
-{
-    p->vt = ps_parser_vt + 9;
-    p->flags.Destroy();
-    operator delete(p);
-}
-
-int CNvMpegPsParser:: Open(NvPsSink *s)
-{
-    flags.Open(this);
-    Init();
-    sink = s;
-    state = 1;
-    return 0;
-}
-
-int CNvMpegPsParser:: Close()
-{
-    int r = flags.Close();
-    Reset();
-    Init();
-    sink = 0;
-    state = 0;
-    return r;
-}
 
 void CNvMpegPsParser:: ClearCur()
 {
@@ -185,34 +143,6 @@ void CNvMpegPsParser:: UseBuf(int i)
     cur_data = b->mem;
     cur_off = 0;
     cur_end = b->mem + b->size;
-}
-
-void CNvMpegPsParser:: Reset()
-{
-    if (state && sink) {
-        for (int i = 0; i < 3; i++) {
-            NvPsBuf *b = &bufs[i];
-            b->busy = 0;
-            b->used = 0;
-            if (b->data)
-                sink->vt->release(sink, b);
-            b->mem = 0;
-            b->used = 0;
-            b->size = 0;
-            b->pts = NV_TIME_INVALID;
-        }
-        memset(bufs, 0, sizeof(bufs));
-    }
-    cur = 0;
-    cur_data = 0;
-    cur_end = 0;
-    cur_off = 0;
-}
-
-int CNvMpegPsParser:: Start()
-{
-    Reset();
-    return Init();
 }
 
 int CNvMpegPsParser:: Init()
@@ -251,30 +181,4 @@ int CNvMpegPsParser:: Init()
     cur_off = 0;
     flags.Init();
     return 0;
-}
-
-int CNvMpegPsParser:: GetSize(void *a)
-{
-    if (__builtin_expect(size == -1, 0)) {
-        if (sink->vt->get_size(sink, a, &size) < 0) {
-            size = NV_TIME_MAX;
-            xa0c = 0;
-            return 0x8000000a;
-        }
-    } else if (size == NV_TIME_MAX)
-        return 0x8000000a;
-    return 0;
-}
-
-void CNvMpegPsParser:: Restart()
-{
-    flags.Reset();
-    xa10 = 0;
-    time = NV_TIME_INVALID;
-    x194 = 0;
-    Reset();
-    cur = inbuf;
-    cur_data = inbuf;
-    cur_end = inbuf + sizeof(inbuf);
-    cur_off = 0;
 }

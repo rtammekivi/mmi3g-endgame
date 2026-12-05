@@ -1,4 +1,4 @@
-/* asmtree-cflags: -gcc=2.95 -O1 */
+/* asmtree-cflags: -gcc=2.95 -O1 -fforce-addr */
 struct dattr {
     char pad[18];
     unsigned short flags;

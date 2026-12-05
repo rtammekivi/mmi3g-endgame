@@ -105,7 +105,7 @@ int mp4_rd_read_prev(Mp4Rd *r, void *buf, u32 *len, u32 *flags, u32 *cts, u32 *d
         goto out;
     if (!r->smp && r->cur > r->nsamples)
         goto out;
-    if (*flags & 1) {
+    if (__builtin_expect(*flags & 1, 1)) {
         do {
             e = mp4_media_sync(r->media, r->cur, &l8, len, &n, &f, &r->x68, 0);
             if (f & 1) {

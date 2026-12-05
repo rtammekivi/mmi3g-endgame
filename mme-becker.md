@@ -157,75 +157,43 @@ cobjects. "N/M off" counts differing halfwords of the function's M.
   variables) gives those loads the original's registers (118 off), but the reloads after them still differ.
   An empty `__asm__("");` at the top of the do-loop body after `off = 0;` (found by script) gives 76 off; the first
   difference is then at +0x1640, the reloads around the third `args[2]` call. A second search found nothing more.
+  That `__asm__` only fixes the frame slot order (three slot offsets in the prologue); the unchanged log's `path`
+  is still `r2` against `r3`. The `last_spill_reg` trace (`WHOLE-BINARY.md`) shows spill regs `r0 r1 r2 r3 r6 r7`:
+  the `out:` frees step `r2 r3 r6 r7`, the subfolder loop's `rc = 6` block (placed before the `else`) takes `r0`
+  and `r1`, then `path` takes `r2`; the log's `folderid` arguments are not reloads (it is address-taken). One
+  invisible step is missing between the last free and `path`.
+  It has to sit between the `rc = 6` block and `path`: that block's address reload (`RELOAD_FOR_OPERAND_ADDRESS`,
+  allocated before the constant) only yields `r0`/`r1` from the rotation as it is, and the log's insns before
+  `path` have no reloads (`verbose`, the format and `&folderid` are local pseudos in `r1`/`r2`). loop.c puts a
+  second exit block of the subfolder loop after the first (the backward barrier search stops at the first moved
+  block's barrier), so a deleted second exit is the likely candidate; none found. Ruled out: the else as
+  `MME_VLOG`, `MME_LOG`, or in braces; `return rc;`, `return 6;` or `goto` a label before the final `return rc;`
+  for the `rc = 6; break;`; `__asm__("")`, `do { } while (0);`, `if (0) rc = 6;`, `rc = rc;` and `n = n;` inserted
+  at every line from `out:` to the end.
 
 ### mmpl, ms, pathmonitor, sync
 
-- mediacopier_copy (FUN_081c0900, 2/1232 off, `src/mme-becker/near/mediacopier_copy.c`): the last function of the
-  `mediacopier.c` unit. Left: `case 5: done = 1;` stores through reload registers `mov #1,r1; mov.w 0x1050,r0;
-  mov.l r1,@(r0,r14)` in the original, ours `mov #1,r0` with `r3 = r14 + 0x103c` and `@(20,r3)`, one insn longer;
-  the `done` test after the inner loop then loads into r2 against our r1. Swapping the `done`/`failed`
-  declarations and a `volatile done` are much worse. `done = ev->type - 4` (a register source) gives the
-  original's index-form store but moves the later test's reload register to r0; `char`/`short`/`unsigned` done,
-  `done = !0` and `int done[1]` (breaks the frame) do not help, nor do `done = ev->type == 5`, `ev->type != 0`,
-  an inline function returning 1, `done = 1; failed = 1;` in case 8 or case 8 falling into case 5. The
-  original's `mov #1,r1` plus index form looks like a reload of a register source (a pseudo equal to 1), not of
-  the constant: sh.h's `LEGITIMIZE_RELOAD_ADDRESS` splits every SImode `r14+const` address it sees.
-  A reload trace confirms it: ours is `(set (reg done) (const_int 1))` with done spilled, reloaded as base
-  `r14+0x103c` in r3 plus the 1 in r0. A set-once `int one = 1` for case 5 (or for every `done`/`failed` store)
-  is substituted back (unchanged), or worse when it takes a register.
-  Every other `done = 1` in the original is the index form too (cases 2 and 8 store failed's r11), so only
-  case 5's reload choice differs.
-  The reload trace: our case 5 reloads base `r14+0x103c` (RELOAD_FOR_OPERAND_ADDRESS, r3) and then the 1 (r0), so
-  `last_spill_reg` ends at r0 and the `done` test gets r1; the original's r0 index and then r1 for the 1 end at r1,
-  giving the test's r2. Register sources equal to 1 in case 5 (`ev->type >> 2`, `& 1`, `> 4`, `^ 4`, `len > 0`, `n
-  >= 0`) give the index form but local-allocated, so the test gets r0.
-  A function-level `int one` set in a `do { one = 1; } while (0)` (with or without an asm use after it) for case 5
-  takes a call-saved register (207-960 off); `int one = 1` is folded back.
-  `(void)&done;` after the declarations (802 off), case 5 as `do { done = 1; } while (0);` or with an empty
-  `__asm__("")` after it change nothing.
-  The draft now stores case 5 from `register int one __asm__("r1") = 1;` (the original's bytes) and tests `done`
-  through `({ register int d __asm__("r2") = done; __asm__("" : "+r"(d)); !d; })` (without the asm, combine makes
-  it `cmp/pl`), 7/1232 off: left is the reload round robin after the loop, the `dst` stack argument of
-  `mediacopier_delete_incomplete` loaded into r1 against the original's r3 and the two loads after it. Pinning that
-  argument to r3 (statement or statement expression in the call) moves its load ahead of the stack adjustment and
-  splits the address (52 off), also with an `"+r"` asm on the pin (53 off). The three loads after the loop
-  (r3, r2, r0 in the original) are two round-robin steps behind: the pins `one` and `d` replace the two reloads
-  that stepped it. Occupying r1 and r2 across the call does not move reload's choice (216 off).
-  Calling `pthread_mutex_unlock` (the second lock) and `iom_destroy_graph` through constant-initialised
-  function-pointer locals (`__typeof__(f) *ul = f;`) makes each a reload of r1 (same bytes) that steps the round
-  robin: 2/1232 off, left is the `dst` load in r2 against r3, one step. Any second step before it is visible: every
-  call, string and `&verbose` there is in r1 in the original, so a reloaded one takes r2 (`ps`, `lk`, the log's
-  `"Cancelled/Failed"` as a local, `&verbose` through a pointer, an `int m8 = ~7`/`s7 = 7` in the event loop, which
-  take r0). A search over these and the zero arguments, swapped `failed` arms and the event-loop calls, up to three
-  at a time, found nothing below 2.
 
 ### Media framework (-O2)
 
-- wma9_meta_build (08081ee0, 34/1360 off pure C, `src/mme-becker/near/wma9_meta_build.c`, own TU with
-  `.rodata=081dcd20`, -O2 `-fno-function-cse -fno-delayed-branch`; "Duration" is `s_081dc930`, the alias table
-  `d_08225100`): ASF header through a `wm_cache` and `WMA_ParseAsfHeader`, the TrackCount..Channels and Protected
-  tags, the content description strings through `wma9_memdup`, then the extended descriptors with the ASF type
-  switch (`case 0, 2, 1, 5, 3, 4` order) and the nine-entry alias table. The `NUM\0` value spilled at 0x5b8 and
-  or-ed with `'4'`/`'8'` is cse's intermediate of `FCC("NUM4")`/`FCC("NUM8")` with `#define FCC(s) ((s)[0] << 24 |
-  (s)[1] << 16 | (s)[2] << 8 | (s)[3])` (also `WMAA` and `BOOL`; the plain pool constants `TXT2`, `BINA`, `NUM2..8`
-  are multi-char literals). Separate `hf`/`hfree` locals (assigned `&hdr` after `hdr.get_data = wma9_file_get_data`)
-  and `meta` spilled at `0x5b4` match the exact frame (`0x5c4`), callee-saved layout, and all 1,180 halfwords from
-  `MediaType` through the epilogue. Left: a `reload1.c` round-robin step at `hf = &hdr; hfree = &hdr;` (+0xd6),
-  where `c.src = src` reloads `r14` into `r0` (`last_spill_reg = 0`), so the `0x57c` base reload picks `r1` against
-  the original's `r3` (the 34 differing halfwords all lie in `hf`/`hfree` and `TrackCount` before reload resyncs).
-  Avoiding the `r0` reload on `c.src` and stepping `last_spill_reg` once via a reloaded `free` pointer drops the
-  diff to 2/1360 (only `free` itself in `r2` vs `r1`), confirming every instruction from `WMA_ParseAsfHeader` to the
-  end matches 100%; no reload between `meta = calloc` and `hf = &hdr` writes `r2` in the original.
-- mpega_parse_id3v1 (0810cd20, 70/704 off pure C, `src/mme-becker/near/mpega_parse_id3v1.c`, `-O2 -fno-function-cse
+- mpega_parse_id3v1 (0810cd20, 58/704 off pure C, `src/mme-becker/near/mpega_parse_id3v1.c`, `-O2 -fno-function-cse
   -fno-delayed-branch`): "TAG" at 0x081f6da8, size 0x89, Name/Artist/Album/Year/Comment, the track through itoa and
   the genre through `id3_genres` (above 147 `strdup("")` with len 1 and owned 1), fourcc `TXT0` as `FCC("TXT0")`.
   Reading `(unsigned char)p[132]` directly (no local `g`, which had `preferences: 0 4 9` and pushed Comment's
   `t+0x7bc` from `r9` to `r10`) matches Track, Comment, Genre and epilogue (lines 424-704) 100%, with exact frame
-  28, `t` in `r12`, and `p` spilled at `@(8, r14)`. Left: (1) in all four trim loops `b[i]` is in `r7` and `#0` in
-  `r1` vs the original's `r1` and `r7` (`unsigned char *b` moves `b[i]` to `r1` via `local-alloc` on `QImode` and
-  lets `t->cur[64] = 0` stay before `b = p + 34`, but then `b` takes `r0` -> spilled to `r7` and `#0` takes `r3`);
+  28, `t` in `r12`, and `p` spilled at `@(8, r14)`. Comparing `(unsigned char)b[i] == ' '` in the Name, Artist and
+  Comment trim loops puts `b[i]` in `r1` (local) and the hoisted `#0` in `r7` as in the original; the same cast in
+  the Album loop is worse. Left: (1) Artist schedules `b = p + 34` before `t->cur[64] = 0`; swapping the statements
+  (also with `i = 29` or `b` moved into the `for` init) swaps `i` and `b` between `r2` and `r3` everywhere;
   (2) `p` (`18 refs / 1271 insns`, pri 566) beats `t+0x4bc` (300) and `p+65` (246) unless `b = p + 65` is inside
-  the Album loop (which shifts literal pool 1 by +4 and puts `p+65` in `r10` instead of `r13`).
+  the Album loop (which shifts literal pool 1 by +4 and puts `p+65` in `r10` instead of `r13`). A separate `v` for
+  `p + 65`, `b = v` copies, block-local trim pointers and `strlen(t->value[t->count])` were all worse. The
+  io-media-nvidia copy (`FUN_080920a0`) is the same source and the same state.
+  A sweep of 22 flags and of Album/Artist loop shapes (`b = p + 65` before the loop, `while`, value and `strlen`
+  through `b`, `t->cur[64] = 0` first) found nothing below 58. The original's Album loop is the Name/Artist shape
+  (hoisted `#0` in `r7`, `p + 65` copied to `r13`); our in-loop `b = p + 65` costs two insns, which is what shifts
+  literal pool 1 by 4 bytes. The plain shape gives `p` a register (624 off, frame 32). With the Artist statements
+  swapped (98 off), a `do { } while (0);` inserted at any line found nothing below 96.
 
 ### Libraries
 

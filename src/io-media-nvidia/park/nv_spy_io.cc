@@ -42,7 +42,7 @@ struct INvMsgBuf {
     virtual char *Data();
     virtual int v9();
     virtual int v10();
-    virtual void SetSize(unsigned n);
+    virtual int SetSize(unsigned n);
 };
 
 struct NvByteOrder {
@@ -73,22 +73,4 @@ int nv_spy_send(NvSpyThread *s)
     char *d = s->base.msg->Data();
     nv_put_be32(&s->order, n - 4, d);
     return s->base.sock->Send(s->base.msg->Data(), &n, 0);
-}
-
-int nv_spy_recv(NvSpyThread *s) __asm__("FUN_0816c4e0");
-int nv_spy_recv(NvSpyThread *s)
-{
-    char hdr[4];
-    unsigned n = 4;
-    int hr = s->base.sock->Recv(hdr, &n, 0);
-    bool ok = hr >= 0;
-    if (ok) {
-        hr = 0x8000000a;
-        unsigned len = nv_get_be32(&s->order, hdr);
-        if (len <= 0x1fff) {
-            hr = s->base.sock->Recv(s->base.msg->Data(), &len, 0);
-            s->base.msg->SetSize(len);
-        }
-    }
-    return hr;
 }

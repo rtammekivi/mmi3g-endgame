@@ -47,7 +47,7 @@ struct nvma_ops {
 };
 extern nvma_ops nvma_ops_obj __asm__("d_082c53f8");
 
-void nvma_chan_wait(int chan, long long timeout) __asm__("FUN_08151e60");
+int nvma_chan_wait(int chan, long long timeout) __asm__("FUN_08151e60");
 unsigned long long nvma_time_conv(unsigned long long t) __asm__("FUN_0814bde0");
 
 void nvma_layer_flush(nvma_layer *l) __asm__("FUN_0814cd80");

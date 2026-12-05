@@ -15,7 +15,7 @@ struct nv_trace {
 extern nv_trace nv_trace_obj __asm__("d_083807ac");
 extern char nv_trace_guard __asm__("d_0838079c");
 
-void nv_trace_print(nv_trace *t, int level, const char *fmt, ...) __asm__("FUN_080a2960");
+int nv_trace_print(nv_trace *t, int level, const char *fmt, ...) __asm__("FUN_080a2960");
 void nv_trace_nop(nv_trace *t, int level, const char *fmt, ...) __asm__("FUN_080acae0");
 void nv_spy_trace_tcf(void) __asm__("FUN_0816cb40");
 
@@ -116,7 +116,7 @@ int nv_spy_run(NvSpyThread *s)
     do {
         int hr = nv_spy_recv(s);
         bool ok = hr >= 0;
-        if (!ok) {
+        if (__builtin_expect(!ok, 1)) {
             nv_trace_nop(nv_trace_get(), 3, s_bad_request);
             cont = false;
             s->sock->Close();

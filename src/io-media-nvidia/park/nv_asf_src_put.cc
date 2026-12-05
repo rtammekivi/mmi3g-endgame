@@ -1,4 +1,4 @@
-/* asmtree-cflags: -gcc=q3.3 -O2 -fomit-frame-pointer -frename-registers */
+/* asmtree-cflags: -gcc=q3.3 -O2 -fomit-frame-pointer -frename-registers -fno-expensive-optimizations */
 /* asmtree-syms: fprintf=0x0804557c */
 extern "C" {
 int fprintf(void *f, const char *fmt, ...);
@@ -92,12 +92,12 @@ int nv_queue_get(void *q, NvBuf **b, unsigned n) __asm__("FUN_08106f00");
 int nv_asf_src_parse(NvAsfSrc *s, NvAsfPkt *p, unsigned char *d) __asm__("FUN_08101c60");
 
 int nv_asf_src_put(NvAsfSrc *s, NvAsfPkt *p, int x, NvPtr<NvBuf> *cur, NvPtr<NvBuf> *out) __asm__("FUN_08101320");
-int nv_asf_src_put(NvAsfSrc *s, NvAsfPkt *p, int x, NvPtr<NvBuf> *cur, NvPtr<NvBuf> *out)
+int nv_asf_src_put(NvAsfSrc *s, NvAsfPkt *p, int x, NvPtr<NvBuf> *cur, NvPtr<NvBuf> *const out)
 {
     if (p->key)
         cur->release();
     if (__builtin_expect(!cur->m_pT, 1)) {
-        if (!p->key)
+        if (__builtin_expect(!p->key, 1))
             return 0;
         int r = nv_queue_get(s->queue, &cur->m_pT, p->st->size);
         if (r < 0)

@@ -1,4 +1,4 @@
-/* asmtree-cflags: -gcc=q3.3 -O2 -fomit-frame-pointer -frename-registers */
+/* asmtree-cflags: -gcc=q3.3 -O2 -fomit-frame-pointer -frename-registers -fno-if-conversion */
 /* asmtree-syms: memset=0x08045954 */
 extern "C" void *memset(void *d, int c, unsigned int n);
 
@@ -7,7 +7,7 @@ extern int nvma_error __asm__("d_0838215c");
 struct nvma_rm_dev {
     char pad0[36];
     int client;
-    int handle;
+    long handle;
     char pad2c[0x2d4 - 44];
     unsigned int caps;
     int base;
@@ -63,7 +63,7 @@ int nvma_heap_alloc(nvma_rm_dev *d, int heap, int size, nvma_mem *mem)
     int h = nvma_next_seq(d);
     nvma_heap *e = &nvma_heaps[heap];
     int ok;
-    if (!id)
+    if (__builtin_expect(!id, 0))
         id = 1;
     if (id == 1) {
         ok = nvma_heap_try(d, e, size, h, &offset);

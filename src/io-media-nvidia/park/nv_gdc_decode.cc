@@ -1,4 +1,4 @@
-/* asmtree-cflags: -gcc=q3.3 -O2 -fomit-frame-pointer -frename-registers -fno-strict-aliasing */
+/* asmtree-cflags: -gcc=q3.3 -O2 -fomit-frame-pointer -frename-registers -fno-strict-aliasing -fno-force-mem */
 
 struct he_frame {
     unsigned char y[0x220];
@@ -54,9 +54,9 @@ void he_gdc_decode(he_gdc *g, int x, void *a, void *b, he_frame *c)
 {
     if (g->q.n && c->type != 3) {
         he_job *e = &g->q.buf[g->q.n++].j;
-        e->c = c;
-        e->b = b;
         e->a = a;
+        e->b = b;
+        e->c = c;
         return;
     }
     g->q.a = a;
@@ -80,8 +80,8 @@ void he_gdc_decode(he_gdc *g, int x, void *a, void *b, he_frame *c)
             he_gdc_flush(g);
             he_job *e = &g->q.buf[g->q.n++].j;
             e->a = a;
-            e->b = b;
             e->c = c;
+            e->b = b;
             return;
         }
         he_gdc_frame_d(g);

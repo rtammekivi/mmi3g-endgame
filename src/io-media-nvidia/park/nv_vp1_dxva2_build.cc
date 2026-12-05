@@ -1,4 +1,4 @@
-/* asmtree-cflags: -gcc=q3.3 -O2 -fomit-frame-pointer -frename-registers */
+/* asmtree-cflags: -gcc=q3.3 -O2 -fomit-frame-pointer -frename-registers -fno-strict-aliasing */
 class hd_dxva2;
 
 struct hd_mb {
@@ -66,46 +66,8 @@ public:
     int f124;
     hd_acc *acc;
     int tail(short *o) __asm__("FUN_0824fb20");
-    int resid4(short *o) __asm__("FUN_0824f5e0");
-    int resid8(short *o) __asm__("FUN_0824f6e0");
     void build(short *o, int *len, unsigned char *w, int *hlen) __asm__("FUN_0824f7e0");
 };
-
-int hd_dxva2::resid4(short *o)
-{
-    short b[16];
-    int n = 0;
-    for (int i = 0; i < 16; i++) {
-        if ((mb->cbp4 >> i) & 1) {
-            xf->scan4(slc->coef4[i], b, slc->lossless != 0);
-            xf->dequant4(b, pps->qp, slc->scale4);
-            xf->idct4(b);
-            acc->put4(b, o + n, 4);
-            n += 16;
-            cbf[0] |= 1 << (15 - i);
-        }
-    }
-    n += tail(o + n);
-    return n * 2;
-}
-
-int hd_dxva2::resid8(short *o)
-{
-    short b[64];
-    int n = 0;
-    for (int i = 0; i < 4; i++) {
-        if ((mb->cbp8 >> i) & 1) {
-            xf->scan8(slc->coef8[i], b, slc->lossless != 0);
-            xf->dequant8(b, pps->qp, slc->scale8);
-            xf->idct8(b);
-            acc->put8(b, o + n, 8);
-            n += 64;
-            cbf[0] |= 1 << (3 - i);
-        }
-    }
-    n += tail(o + n);
-    return n * 2;
-}
 
 void hd_dxva2::build(short *o, int *len, unsigned char *w, int *hlen)
 {

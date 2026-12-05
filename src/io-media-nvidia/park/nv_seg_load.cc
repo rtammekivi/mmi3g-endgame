@@ -1,4 +1,4 @@
-/* asmtree-cflags: -gcc=q3.3 -O2 -fomit-frame-pointer -frename-registers */
+/* asmtree-cflags: -gcc=q3.3 -O2 -fomit-frame-pointer -frename-registers -fno-expensive-optimizations */
 /* asmtree-syms: __gxx_personality_sj0=0x08045c24 _Unwind_SjLj_Register=0x08295200 _Unwind_SjLj_Unregister=0x082952a0 _Unwind_SjLj_Resume=0x082958a0 __cxa_begin_catch=0x08045bb8 __cxa_end_catch=0x08045480 malloc=0x08044fdc free=0x08045984 */
 __asm__(".set _ZTIi, d_082a9f28");
 
@@ -31,7 +31,7 @@ struct gs_file {
     virtual void v12();
     virtual void v13();
     virtual void v14();
-    virtual int seek(unsigned pos, int whence);
+    virtual void seek(long long pos);
 };
 
 struct gs_media {
@@ -86,7 +86,7 @@ int gs_ctx::load(unsigned n)
         return 0x8000000a;
     try {
         gs_file *f = media()->open(gs_name(gs_play_dir(media()->regs()), 7, 0, 0).str(), 0);
-        f->seek(off << 11, 0);
+        f->seek(off << 11);
         f->read(g->buf, len << 11);
     } catch (int e) {
         return e;
