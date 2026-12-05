@@ -1494,6 +1494,11 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
 - Parked in `park/`: `nv_spu_render_fill_pal.cc` (five fills calling the converters: pointer copy before the call,
   load order, or one swapped `mov #12`/reload pair), `nv_spu_render_ent.cc` (0x81f1aa0: `s->mode` loaded after the
   stores).
+- Parked `park/nv_spu_colcon.cc` (0x81f0ca0, the CHG_COLCON renderer `nv_spu_render_ent` calls through 0x344fc and
+  0x34500): flow and call arguments match, 336 of 368 halfwords differ from +0x2. loop.c hoists `e + 20` out of the
+  outer loop into a spilled pseudo, so the frame is 28 bytes against 24 and `e`, `r` and `y` sit one register off
+  everywhere after. Ruled out: `x` per blit arm, one blit call with conditional arguments, a `p` pointer against
+  `e->data[off]` indexing, declaration order, and the `-f` flag sweep (`-fno-gcse` gets closest at 312).
 
 ## Marshalling proxy (0x81f1fe0 on)
 
