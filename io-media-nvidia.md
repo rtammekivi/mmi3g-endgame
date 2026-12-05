@@ -2269,7 +2269,10 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   `d_083807e8` and `_Rep::_M_destroy` to `FUN_08063618` through explicit specializations plus `.set`, so no
   `.gnu.linkonce.b` copy is emitted.
 - Parked in `park/`: `nv_conn_link_call.cc` (call 0x8232c20 with
-  `-finline-functions`: `err` in r11 vs r0), `nv_ustr_lookup_vec.cc` (0x8238aa0: prologue store order).
+  `-finline-functions`: `err` in r11 vs r0), `nv_ustr_lookup_vec.cc` (0x8238aa0, 167 of 752:
+  all three parameters `T *const` fix the prologue store order; left, the inlined string destructor after the
+  `gx_fallback` return renames one step up from its first chain on (the `__gthread_active_p` flag in r6/r7/r11
+  where the original has r5/r6/r7), every earlier pick matching, and `void`/`int` callee returns don't help).
   Virtual-base ctors/dtors and ~1100-line methods are left in asm.
 - Parked `park/nv_netdir_enum.cc` (0x8237500, the network `EnumDirectory(path, NvEnumRequest &, vector<NvEnumResult>
   &)` batch loop that recursive 0x8238200 calls; 402 of 1664 halfwords, same size). Found: `NV_SUCCEEDED` as an
