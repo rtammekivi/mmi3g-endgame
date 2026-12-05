@@ -562,6 +562,17 @@ Before rewriting control flow or shuffling locals, verify every callee and param
 - **Field copies issued in another order**: three pointer fields copied into a stack struct whose loads and stores
   sched2 issues last-first in the original take `long` fields with casts at the stores (`ev.bufs[i] =
   (long)c->buf`), which the original's alias sets kept apart from the `void *` loads (nv_h264p_ev_picture.cc).
+- **Rename candidates that tell what crossed a call**: a store base (`this + 64`) the original renames into a
+  call-saved register with an older tick than the free scratch ones was live across a call: take it before the
+  call (`int *p = (int *)((char *)this + 64); lbn = f(); p[10] = lbn;`). A callee chain that then skips a register
+  with tick 0 for a higher one with the same tick had the lower one busy: there `this` was still live, which an
+  `__asm__ volatile ("" : : "r" (this));` after the stores gives (nv_ats_look.cc).
+- **Cross-block base one register too high**: a base pseudo global-allocated to r2 because a block-local constant
+  (a zero stored to an address-taken local) took r1 first in local-alloc: give the constant a hard register,
+  `register u32 z __asm__("r3") = 0; u32 n = z;`, and regrename sorts the rest (mp4_edit_list_size.c).
+- **64-bit value in a pair the global allocator wouldn't pick**: a `long long` compared twice across blocks that
+  the original keeps in r5:r6 (loads reordered around it) where global gives r1:r2 is a hard-register local:
+  `register unsigned long long p __asm__("r5") = pos; if (p == end) ...; if (p > end)` (nv_asf_parser_data.cc).
 
 ## 5. Sweep small hypotheses instead of guessing one by one
 

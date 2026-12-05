@@ -118,9 +118,11 @@ int gp_ats::Look(int speed)
     if (r == 0) {
         r = gp_info_cell(dvd()->info(), cell);
         if (r == 0) {
+            int *p = (int *)((char *)this + 64);
             int lbn = gp_info_lbn(dvd()->info());
-            x104 = lbn;
-            x108 = lbn;
+            p[10] = lbn;
+            p[11] = lbn;
+            __asm__ volatile ("" : : "r" (this));
             return 0;
         }
     }

@@ -887,6 +887,7 @@
 08117200 src/io-media-nvidia/nv_asf_parser.cc
 081176a0 src/io-media-nvidia/nv_asf_parser_cb.cc
 08117860 src/io-media-nvidia/nv_asf_parser_hdr.cc
+08118b40 src/io-media-nvidia/nv_asf_parser_data.cc
 08118c20 src/io-media-nvidia/nv_asf_parser_packet.cc
 08119060 src/io-media-nvidia/nv_asf_parser_read.cc
 081198c0 src/io-media-nvidia/nv_asf_audio_fmt.cc
@@ -1047,6 +1048,7 @@
 0813a7e0 src/io-media-nvidia/mp4_edit_list_ops.c
 0813acc0 src/io-media-nvidia/mp4_edit_list_time.c
 0813aec0 src/io-media-nvidia/mp4_edit_list_serialize.c
+0813b160 src/io-media-nvidia/mp4_edit_list_size.c
 0813b1e0 src/io-media-nvidia/mp4_edit_list_read.c
 0813b4c0 src/io-media-nvidia/mp4_edts_atom.cc
 0813b880 src/io-media-nvidia/mp4_edts_read.cc
@@ -1874,6 +1876,7 @@
 082159c0 src/io-media-nvidia/nv_ats_open.cc
 08215cc0 src/io-media-nvidia/nv_ats_offset.cc
 08216020 src/io-media-nvidia/nv_ats_lookup.cc
+082163c0 src/io-media-nvidia/nv_ats_look.cc
 08216640 src/io-media-nvidia/nv_ats_disc_end.cc
 082166a0 src/io-media-nvidia/nv_ats_next.cc
 082168c0 src/io-media-nvidia/nv_ats_next_att.cc

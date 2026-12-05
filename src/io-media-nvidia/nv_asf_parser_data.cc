@@ -62,14 +62,15 @@ int CNvAsfParser:: Data(int *st)
 {
     if (__builtin_expect(!(flags & 1), 1)) {
         unsigned long long end = hdr.size + dat.size;
-        if (pos == end) {
+        register unsigned long long p __asm__("r5") = pos;
+        if (p == end) {
             int r = io->vt->data_end(io);
             if (NV_FAILED(r))
                 return r;
             *st = 2;
             return r;
         }
-        if (pos > hdr.size + dat.size)
+        if (p > end)
             return 0x80000018;
     }
     int r = ReadPacket(pkt);
