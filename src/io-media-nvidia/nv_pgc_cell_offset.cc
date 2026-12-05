@@ -1,4 +1,4 @@
-/* asmtree-cflags: -gcc=q3.3 -O2 -fomit-frame-pointer -frename-registers -fno-if-conversion */
+/* asmtree-cflags: -gcc=q3.3 -O2 -fomit-frame-pointer -frename-registers */
 struct NvHmsf {
     unsigned char h;
     unsigned char m;
@@ -65,8 +65,10 @@ struct pt_info {
 NvHmsf pt_info::cell_offset(unsigned c)
 {
     unsigned first = prog_cell(cell_prog(c));
-    unsigned k = c, last = c;
-    if ((cells[c - 1].cat >> 28 & 3) == 1) {
+    unsigned k = c, last;
+    if ((cells[c - 1].cat >> 28 & 3) != 1)
+        last = c;
+    else {
         while ((cells[k - 1].cat >> 30 & 3) != 1)
             k--;
         last = k;

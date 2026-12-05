@@ -898,10 +898,14 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   `m_pT || (fprintf(stderr, "%s:%d: NV_ASSERT failed: %s\n", "common/include/NvPtr.h", 0x85, "m_pT") &&
   --*(volatile int *)0)`, and interface calls need a member wrapper so `this` is its result; `__builtin_expect(x,
   1)` fixes block order.
-- `FUN_080c7b40` (CNvCss region check, `src/io-media-nvidia/park/dvd_region.cc`): only the final `want && *out &&
-  *out != want`: the original emits `cmp/eq r1,r10; bt ret0; bra err` with `*out` in r6, ours `cmp/eq r10,r1; bf
-  err; bra ret0` with r7. Operand order, if-chains, ternary, goto, casts, a `ret` variable either way round and
-  `__builtin_expect` on parts of the test don't help.
+- `FUN_080c7b40` (CNvCss region check, `src/io-media-nvidia/park/dvd_region.cc`, 12 halfwords): the final compare
+  matches with `int o; ... (o = *out) == 0 || want == o` (a `*out` operand is a `zero_extend`, which
+  `do_compare_rtx_and_jump` puts first). Left: renames from the `dvd_rpc_key` block on (`not r0,r5`, then `r0`,
+  `r1`, `r6`) and the `mov #0,r5`/`mov r9,r4` order that follows from them. A `.rnreg` replay matches every pick
+  with the `dvd_rpc_set(d, *out)` block ahead of the `dvd_rpc_key` block in insn order; writing the call in the
+  `want` arm with `set:` and `if (found) goto set;` after the loop gives those renames, but gcse's jump bypass
+  then deletes the `found` test the original keeps (`tst r13; bt; bra`). `goto` forms that keep the test send
+  the `want` arm through it too.
 - `FUN_080c7e80` (CNvCss open title, `src/io-media-nvidia/park/dvd_open_title.cc`): flow and pool match (needs `int
   k[2] = {a, c}` and NV_FAILED); renamed registers differ: the trace object in r13 (original r9) in the inline
   trace-init blocks and the sink `vt[13]` call through r1 (original r13).
@@ -1938,12 +1942,8 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
 - `nv_pgc_cell_find.cc` (`FUN_0826ae20`, cell lookup by VOB/cell id with a sector fallback): the last index is
   kept as `k = i` at the end of the loop body and re-tested after it; the cell count is `counts & 0xff` of a
   plain word (a bitfield or `unsigned char` cast loads it with `mov.b`).
-- Parked `park/nv_pgc_cell_offset.cc` (`FUN_0826b500`, time from the program start to a cell): the angle-block walk
-  back to the block's first cell runs on a copy of the test's cell address (`mov r2,r1`) and of `c` (`mov r8,r5`
-  ahead of the multiply); ours walks the test's own registers. Tried `k`/`last` declaration orders, a pointer walk,
-  `for`/`while`, inline helpers and an `else` arm, `last = k`, `int k`, a block-local `k`, `__builtin_expect` on
-  either test and `register` pins on `k` (r5) or the `-30` shift (r3). By `-dg` greg allocates `k` before the
-  hoisted `-30`, the original the other way round.
+- `nv_pgc_cell_offset.cc` (`FUN_0826b500`) is shaped like `nv_pgc_angle_index.cc`: `k = c` before the test,
+  `last = c` in the first arm of the inverted test.
 - `nv_pgc_load.cc` (`FUN_0826b720`, `CPgc` load: header, then each table seeked to or zeroed): `void seek(long long)`,
   and each count argument computed into a local before the table's `load` call, so `this` is loaded for the count
   first and reused for the table address.
