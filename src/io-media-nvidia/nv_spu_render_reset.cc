@@ -122,11 +122,11 @@ int ge_render_reset(ge_render *r)
     for (i = 0; i < 9; i++)
         r->used[i] = 0;
     r->stop = 0;
-    s->x24 = 1;
     ge_cur *c = &r->cur;
     c->x8 = 0;
     c->pts = 0;
     c->x4 = 0;
+    s->x24 = 1;
     s->state = 0;
     ge_mutex_unlock(s->lock2);
     ge_mutex_unlock(s->lock1);
@@ -140,13 +140,15 @@ int ge_render_mode(ge_render *r, int mode)
         return 0x10000;
     ge_rsub *s = &r->sub;
     s->mode = mode;
-    if (mode) {
+    if (!mode) {
+        ge_render_fini(r);
+    } else {
         int size = 0x65400;
         if (mode & 16)
             size = 0xca800;
         else if (mode & 40)
             size = 0x195000;
-        if (r->size != size) {
+        if (size != r->size) {
             ge_render_fini(r);
             r->size = size;
         }
@@ -159,8 +161,6 @@ int ge_render_mode(ge_render *r, int mode)
             }
         }
         r->n = r->cnt;
-    } else {
-        ge_render_fini(r);
     }
     if (s->mode & 2) {
         r->f0 = (void *)ge_fill_a0;

@@ -9,10 +9,10 @@ static inline int nv_clamp(int v, int lo, int hi)
 
 void pred16_plane(void *c, const unsigned char *s, int stride, nv_blk16 *d)
 {
-    int v = 0, h = 0, a, b, cc, i, x, y;
-    for (i = 0; i < 8; i++) {
-        h += (i + 1) * (s[8 + i - stride] - s[6 - i - stride]);
-        v += (i + 1) * (s[(8 + i) * stride - 1] - s[(6 - i) * stride - 1]);
+    int v = 0, h = 0, a, b, cc, x, y;
+    for (x = 0; x < 8; x++) {
+        h += (x + 1) * (s[8 + x - stride] - s[6 - x - stride]);
+        v += (x + 1) * (s[(8 + x) * stride - 1] - s[(6 - x) * stride - 1]);
     }
     a = 16 * (s[15 * stride - 1] + s[15 - stride]);
     b = (5 * h + 32) >> 6;

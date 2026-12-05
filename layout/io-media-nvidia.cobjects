@@ -394,6 +394,7 @@
 080acb80 src/io-media-nvidia/nv_str3_list_dtor.cc .gcc_except_table=0837abb8
 080ad5c0 src/io-media-nvidia/nv_str3_list_add.cc .gcc_except_table=0837abd4
 080adb20 src/io-media-nvidia/nv_str3_list_remove.cc .gcc_except_table=0837abec
+080ae3e0 src/io-media-nvidia/nv_str3_list_find_path.cc .gcc_except_table=0837ac0c
 080af020 src/io-media-nvidia/nv_str3_list_find.cc .gcc_except_table=0837ac38
 080af4e0 src/io-media-nvidia/uvec_assign.cc
 080af580 src/io-media-nvidia/nv_str3_item_ctor.cc .gcc_except_table=0837ac50
@@ -979,7 +980,9 @@
 0812f840 src/io-media-nvidia/mp4_make_esd.cc
 0812fc00 src/io-media-nvidia/mp4_movie_api.cc
 08130680 src/io-media-nvidia/mp4_movie_od.cc
+08130960 src/io-media-nvidia/mp4_open_avc.cc
 081309e0 src/io-media-nvidia/mp4_video_info.cc
+08130de0 src/io-media-nvidia/mp4_movie_iod_default.cc
 08130e00 src/io-media-nvidia/mp4_movie_set.cc
 08130e40 src/io-media-nvidia/mp4_open.cc
 08130ea0 src/io-media-nvidia/mp4_movie_parse.cc
@@ -1704,11 +1707,14 @@
 081e8fe0 src/io-media-nvidia/nv_h264_dblk_flush.cc .gcc_except_table=0837de7c
 081e97c0 src/io-media-nvidia/nv_h264_dblk_queue_ctor.cc
 081e9a80 src/io-media-nvidia/nv_h264_dblk_queue.cc
+081eaae0 src/io-media-nvidia/nv_h264_dblk_mv_left.cc
+081eae40 src/io-media-nvidia/nv_h264_dblk_mv_top.cc
 081ecee0 src/io-media-nvidia/nv_h264_dblk_filter_mb.cc
 081eeae0 src/io-media-nvidia/nv_h264_dblk_luma.cc
 081eee00 src/io-media-nvidia/nv_h264_dblk_chroma.cc
 081eefc0 src/io-media-nvidia/nv_h264_dblk_luma_intra.cc
 081ef340 src/io-media-nvidia/nv_h264_dblk_chroma_intra.cc
+081ef560 src/io-media-nvidia/nv_spu_render_reset.cc
 081ef8e0 src/io-media-nvidia/nv_spu_render_info.cc
 081efaa0 src/io-media-nvidia/nv_spu_feed.cc
 081efc80 src/io-media-nvidia/nv_spu_ent_lock.cc
@@ -2078,6 +2084,7 @@
 082591c0 src/io-media-nvidia/nv_h264_reflist_modify.cc
 08259420 src/io-media-nvidia/nv_h264_scaling.cc
 08259a20 src/io-media-nvidia/nv_spu_clip.cc
+08259e80 src/io-media-nvidia/nv_spu_blit2_8.cc
 0825a4c0 src/io-media-nvidia/nv_spu_ent_add.cc
 0825a760 src/io-media-nvidia/nv_spu_ent_show.cc
 0825a860 src/io-media-nvidia/nv_dvd_names.cc
@@ -2138,6 +2145,7 @@
 0826c2c0 src/io-media-nvidia/nv_pci_ctor.cc .gcc_except_table=0837f604
 0826c480 src/io-media-nvidia/nv_pci_load.cc .gcc_except_table=0837f610
 0826c620 src/io-media-nvidia/nv_pci_get.cc
+0826c6a0 src/io-media-nvidia/nv_pci_sector.cc
 0826c700 src/io-media-nvidia/nv_pci_dtor.cc
 0826c800 src/io-media-nvidia/nv_hli_load.cc .gcc_except_table=0837f624
 0826ca80 src/io-media-nvidia/nv_hli_update.cc
@@ -2226,10 +2234,12 @@
 08285280 src/io-media-nvidia/nv_h264dec_transform.cc
 08286280 src/io-media-nvidia/nv_vp1_clamping.cc
 08286820 src/io-media-nvidia/nv_pred_chroma.cc
+08286fc0 src/io-media-nvidia/nv_pred_chroma_plane.cc
 082870c0 src/io-media-nvidia/nv_pred8.cc
 08287a20 src/io-media-nvidia/nv_pred4.cc
 082883e0 src/io-media-nvidia/nv_pred4_horizontal_up.cc
 082884c0 src/io-media-nvidia/nv_pred16.cc
+08288760 src/io-media-nvidia/nv_pred16_plane.cc
 08288f80 src/io-media-nvidia/nv_weighted_pred.cc
 08289340 src/io-media-nvidia/nv_qpel_pel.cc
 08289380 src/io-media-nvidia/nv_mc_copy.cc

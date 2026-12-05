@@ -48,11 +48,26 @@ static inline int dm_abs(int x)
     return x < 0 ? -x : x;
 }
 
-static inline int dm_sub_idx(dm_dblk *d, int m, int *pp, int x, int y, int i)
+static inline int dm_sub_idx(dm_dblk *d, int m, int *pp, int x, int y)
 {
-    int p = d->sub.mbs[m].part->map[y][i];
+    int p = d->sub.mbs[m].part->map[y][x];
     if (d->sub.mbs[m].type == -2 || d->sub.mbs[m].type == 64 || d->sub.mbs[m].part->n == 4) {
         int s = x * 4 != d->sub.mbs[m].part->bx[p];
+        if (y * 4 != d->sub.mbs[m].part->by[p])
+            s |= 2;
+        *pp = p;
+        return d->sub.mbs[m].sub[p]->map[0][s];
+    }
+    *pp = p;
+    return 0;
+}
+
+static inline int dm_sub_idx_l(dm_dblk *d, int m, int *pp, int x, int y)
+{
+    int xl;
+    int p = d->sub.mbs[m].part->map[y][(xl = x - 1) & 3];
+    if (d->sub.mbs[m].type == -2 || d->sub.mbs[m].type == 64 || d->sub.mbs[m].part->n == 4) {
+        int s = xl * 4 != d->sub.mbs[m].part->bx[p];
         if (y * 4 != d->sub.mbs[m].part->by[p])
             s |= 2;
         *pp = p;
@@ -66,8 +81,8 @@ int dm_mv_left(dm_dblk *d, int a, int b, int x, int y, int lx, int ly) __asm__("
 int dm_mv_left(dm_dblk *d, int a, int b, int x, int y, int lx, int ly)
 {
     int pa, pb;
-    int sa = dm_sub_idx(d, a, &pa, x, y, x);
-    int sb = dm_sub_idx(d, b, &pb, x - 1, y, (x - 1) & 3);
+    int sa = dm_sub_idx(d, a, &pa, x, y);
+    int sb = dm_sub_idx_l(d, b, &pb, x, y);
     int rb0, rb1, ra0, ra1;
     int b0x, b0y, a0x, a0y, b1x, b1y, a1x, a1y;
     rb0 = rb1 = ra0 = ra1 = -1;
