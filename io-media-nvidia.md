@@ -2514,11 +2514,16 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   state's `on` are `long` (so the lock call and the flags load schedule ahead of the stores), `on == st->on`, and
   `-fforce-addr`.
 - Parked `park/nv_h264_dblk_mv_left.cc` (0x81eaae0, left-edge motion-vector boundary test; 0x81eae40 is its top
-  twin with `(y - 1) & 3`): 118 of 432 halfwords. The 44-byte frame comes from the refs and mvs as scalars (an array
-  or a `&` helper adds slots), `d->sub.mbs[m]` indexed each time, the sub-block lookup as an inline helper with a
-  `&p` out-parameter, and both pairings in one `||`. Left: the helper masks `x & 3` for both blocks, but the
-  original masks only the left neighbour's `x - 1`, so the first block's registers differ; a caller-side mask, a
-  mask parameter, the first block written out and `% 4` are worse.
+  twin, `park/nv_h264_dblk_mv_top.cc`): 28 of 432 halfwords. The 44-byte frame comes from the refs and mvs as
+  scalars (an array or a `&` helper adds slots), `d->sub.mbs[m]` indexed each time, the sub-block lookup as an
+  inline helper with a `&p` out-parameter and a separate column index (`x` for the block, `(x - 1) & 3` for the
+  left neighbour; only the neighbour is masked), `x * 4 != bx[p]` and `y * 4 != by[p]` in that operand order, the
+  zeros as chains `b0y = b1y = a0y = a1y = 0; b0x = b1x = a0x = a1x = 0;` after `rb0 = rb1 = ra0 = ra1 = -1;` (slot
+  order), and both pairings in one `||`. Left: the original computes `x - 1` and its mask after the `mbs[b]`
+  multiply, ours before it (an `x & k` mask parameter is worse), and regrename swaps r6/r7 in the `abs` tests.
+  The top twin (0x81eae40, 106 of 432) takes the row index the same way (`y` and `(y - 1) & 3`) with
+  `x * 4 != bx[p]`; the zero chains don't carry over there, the original interleaves the `-1`s with the zero
+  stores.
 - Parked `park/nv_h264_dblk_frame.cc` (0x81e9140, the per-picture deblock driver called from
   `nv_h264_dblk_cmd.cc`): a first draft, 693 halfwords differ and ours ends at 0x81e9720 against 0x81e9780. With
   `sub.sw` set it filters in software (plane pointers in a stack array, each written twice: `p[1] = stride * h16`
