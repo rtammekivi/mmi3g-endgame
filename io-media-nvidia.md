@@ -1015,7 +1015,8 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   order from a permutation sweep gives the original's registers; left is the `type = 3` store, which the original
   issues before the width/height stores; `long`/`unsigned`/union `type` and moving it earlier don't help; a full 5040-order store sweep keeps the base
   order best, and `type` ahead of width/height gives the right schedule but regrename then swaps registers, even
-  with an r0 pin),
+  with an r0 pin; the diagnostic compiler shows the base order's renames are the original's: the `3` chain is
+  renamed first of the three, so its store closes last in insn order and only sched2 lifts it in the original),
   `FUN_08149f40` (`nvma_subpic_upload.cc`: stack-arg pitch kept in r14), `FUN_0814a2e0` (`nvma_surface_blit.cc`: first
   draft, frame 68 vs 52), `FUN_0814a980` (`nvma_surface_clear.cc`: byte at +94 via r0-indexed vs `add #94`),
   `FUN_0814aac0`/`FUN_0814ada0` (`nvma_dma_upload.cc`, `nvma_dma_download.cc`: register and stack allocation),
@@ -1810,11 +1811,7 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   the `a == 0` arm first fixed register swaps. One error local `e` reused across calls and stored back to `p+88`
   reproduces the r10/r11 allocation. The asm splits at 0x820f2e2, f902, 10142, 10222, 10262, 10f42 are 2 bytes late.
 - Parked in `park/`: `nv_nav_spu.cc` (`FUN_0820e280`),
-  `nv_nav_ptt.cc` (`FUN_0820f4e0`: compare order vs block order), `nv_nav_next.cc` (0x820f5c0/0x820f7c0, 6 off, all in
-  `f5c0`: the `m[12]` test takes r2/r0 where the original has r4/r2, and the stop call in the `n <= count` block
-  takes r7 where the original has r0; `f7c0` matched once the `alt:` block tests `aa80` first and returns `f13()` before the
-  stop-and-seek. Test forms, block orders, a `switch` on the state and `asm` barriers at every statement
-  don't help). An early sibcall return whose address lands in r2 where ours takes r0 (regrename's first chain) is a
+  `nv_nav_ptt.cc` (`FUN_0820f4e0`: compare order vs block order). An early sibcall return whose address lands in r2 where ours takes r0 (regrename's first chain) is a
   `goto` to the tail call placed inside the `switch` after `default:` (`nv_nav_seek_ptt.cc`): regrename walks
   blocks in source order, and placed after the switch's renames r0 is no longer the oldest free register.
   Bookmark resume 0x820fb60, 0x8210f60 and the trace-macro functions 0x8210b60/0x8211dc0 are left in asm.

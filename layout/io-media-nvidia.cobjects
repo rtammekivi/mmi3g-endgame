@@ -1847,6 +1847,7 @@
 0820e540 src/io-media-nvidia/nv_nav_angle.cc
 0820e940 src/io-media-nvidia/nv_nav_mode.cc
 0820e960 src/io-media-nvidia/nv_nav_play.cc
+0820f5c0 src/io-media-nvidia/nv_nav_next.cc
 0820f900 src/io-media-nvidia/nv_nav_link.cc
 0820ff60 src/io-media-nvidia/nv_nav_menu.cc
 08210e00 src/io-media-nvidia/nv_nav_resume.cc
