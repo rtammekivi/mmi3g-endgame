@@ -110,8 +110,10 @@ void *nv_timer_thread(void *arg)
     while (!t->stop) {
         timespec_ ts;
         unsigned long long next = t->next;
-        ts.tv_sec = next / 1000;
-        ts.tv_nsec = (next - ts.tv_sec * 1000) * 1000000;
+        unsigned long sec = next / 1000;
+        ts.tv_sec = sec;
+        ts.tv_nsec = (next - sec * 1000) * 1000000;
+
         pthread_mutex_lock(t->mutex);
         if (t->stop) {
             pthread_mutex_unlock(t->mutex);
@@ -121,7 +123,6 @@ void *nv_timer_thread(void *arg)
         pthread_mutex_unlock(t->mutex);
         if (r != 260)
             break;
-__asm__ volatile ("" : : "r" (r));
         if (t->stop)
             break;
         if (!t->cb(t->arg))
