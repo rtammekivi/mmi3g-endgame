@@ -509,7 +509,12 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   trace guard; `long` fields where the original hoists their loads above `int` stores. Parked in
   `src/io-media-nvidia/park/nv_ipc_capture_init.cc`: `FUN_081109c0` (Init): the original stores all three 0x1e4
   handler entries before the six at 0x1fc; `FUN_08110ac0` (Close): zero-store registers and order. `FUN_08110fe0`
-  (LayerAcquire, ~700 lines) not tried.
+  (LayerAcquire, ~700 lines) not tried. `FUN_08110ce0` (AcquireCaptureUnit, `park/nv_ipc_capture_acquire.cc`, 168 of
+  384 halfwords off): 180-byte frame, a 24-byte local at r15+8 and a 72-byte config. The original stores the config's
+  +32/+52 fields as `@(32,r5)`/`@(52,r5)` off the second call's `&c`; ours folds them into an r15+64 base because the
+  ctor's `this` pseudo spans the first call and is replaced by its REG_EQUIV. Ruled out: inline or sub-object ctor,
+  an inline helper taking the pointer, cse/gcse/strict-aliasing flags; an asm-laundered pointer gives `@(32,r5)` but
+  loads the zero twice. Suspect a temporary or distinct object for the second call's argument.
   `FUN_08111f20` (SwitchSource, `park/nv_ipc_switch_source.cc`): the original reloads `busy` (0xe0) after the
   `c.pal` block and keeps a dead `c.x0` store; `FUN_081121c0` (Zoom, `park/nv_ipc_zoom.cc`): call-saved registers
   permuted. The unit's linkonce tail (0x81126c0-0x8112d80: render manager tcf, inline dtors, `-4` thunks, the
