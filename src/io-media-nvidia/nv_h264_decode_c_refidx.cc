@@ -24,44 +24,42 @@ struct gi_ctx {
 int gi_ref_index(gi_ctx *c, int unused, int mode, gi_ref *k) __asm__("FUN_081e3660");
 int gi_ref_index(gi_ctx *c, int unused, int mode, gi_ref *k)
 {
+    int i;
+
     if (mode == 0) {
         if (!c->mbaff && c->slice->field) {
-            int pic = k->pic;
-            int i;
             for (i = 0; i <= 32; i++)
-                if (c->list[i].pic == pic)
+                if (c->list[i].pic == k->pic)
                     break;
-            if ((c->bottom & 1) == k->parity)
+            if (k->parity == (c->bottom & 1))
                 return i * 2;
             return i * 2 + 1;
         }
-        int pic = k->pic;
+
         int i;
         for (i = 0; i <= 32; i++)
-            if (c->list[i].pic == pic && c->list[i].parity == k->parity)
+            if (c->list[i].pic == k->pic && c->list[i].parity == k->parity)
                 break;
         return i;
     }
     if (mode == 1) {
         if (!c->mbaff) {
-            int pic = k->pic;
-            int i;
             for (i = 0; i <= 32; i++)
-                if (c->list[i].pic == pic)
+                if (c->list[i].pic == k->pic)
                     break;
             return i * 2;
         }
-        int pic = k->pic;
+
         int i;
         for (i = 0; i <= 32; i++)
-            if (c->list[i].pic == pic && c->list[i].parity == c->parity)
+            if (c->list[i].pic == k->pic && c->list[i].parity == c->parity)
                 break;
         return i;
     }
-    int pic = k->pic;
-    int i;
-    for (i = 0; i <= 32; i++)
-        if (c->list[i].pic == pic)
+
+    int j;
+    for (j = 0; j <= 32; j++)
+        if (c->list[j].pic == k->pic)
             break;
-    return i;
+    return j;
 }
