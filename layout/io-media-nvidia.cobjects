@@ -1994,6 +1994,7 @@
 082476c0 src/io-media-nvidia/nv_conn_flush.cc .gcc_except_table=0837ee4b
 082478c0 src/io-media-nvidia/nv_conn_seek.cc .gcc_except_table=0837ee53
 08247bc0 src/io-media-nvidia/nv_conn_pos.cc .gcc_except_table=0837ee5b
+08248040 src/io-media-nvidia/nv_conn_read_data.cc
 082480c0 src/io-media-nvidia/nv_conn_raw.cc .gcc_except_table=0837ee6b
 082482c0 src/io-media-nvidia/nv_net_fetch.cc
 08248800 src/io-media-nvidia/nv_conn_xfer.cc
@@ -2005,6 +2006,7 @@
 0824a520 src/io-media-nvidia/nv_file_cache_dtor.cc .gcc_except_table=0837eee5
 0824ab20 src/io-media-nvidia/nv_file_cache_sync.cc .gcc_except_table=0837ef09
 0824ac40 src/io-media-nvidia/nv_file_cache_async.cc
+0824aca0 src/io-media-nvidia/nv_file_cache_thread.cc
 0824adc0 src/io-media-nvidia/nv_file_cache_rw.cc
 0824ae00 src/io-media-nvidia/nv_file_cache_vbase.cc
 0824aea0 src/io-media-nvidia/nv_file_cache_release.cc
