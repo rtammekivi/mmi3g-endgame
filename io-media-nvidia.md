@@ -1412,6 +1412,12 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   address stays in one register is `#define c (&p->ctx)` with gcse on (a `c` pointer lets PRE hoist `c+64`).
   The neighbour fields are chained assignments (`b = nb = nc = nd = -2`); their order sets the store order and
   lets crossjumping merge the column-0 and other arms.
+- `nv_h264_cabac_ref_ctx.cc` / `nv_h264_cabac_mvd_ctx.cc` (0x81d8b80 / 0x81d8fa0, ref_idx and mvd ctxIdxInc):
+  `#define c (&p->c)` recomputes `c+64` in each condition block; the `infos[mbs[m].blk]` expression is spelled
+  out at each use (an `info` local moves the `c+64` add). The predFlag tests are `if (f() == list || f() == 2)
+  x = 1; else x = 0;` with the 8x8 types (35, 86) taking the sub-macroblock path; `za == 1`, not `za`. The
+  mvd one needs `__builtin_abs` (branchless `shll`/`subc`), `if (base == 40) v = 0; else v = 1;` for the
+  `movt`/`xor #1`, and one predFlag variable shared by A and B (separate ones swap r5/r6).
 - Parked `park/nv_h264p_slice_data.cc` (`FUN_081d0980`, slice_data loop with skip runs, 184 of 608): flow, calls,
   pool and frame slots match; registers differ from the prologue on. The original keeps `p` in r4 for the
   `&p->bits` add and the CAVLC init call (cprop_hardreg after regrename) because regrename gives `pps` r6 and `sh`

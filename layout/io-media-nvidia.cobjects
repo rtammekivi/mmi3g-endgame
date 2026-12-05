@@ -1591,6 +1591,8 @@
 081d7bc0 src/io-media-nvidia/nv_h264_cabac_mb.cc
 081d7d60 src/io-media-nvidia/nv_h264_cabac_mb_type.cc
 081d7ea0 src/io-media-nvidia/nv_h264_cabac_se.cc
+081d8b80 src/io-media-nvidia/nv_h264_cabac_ref_ctx.cc
+081d8fa0 src/io-media-nvidia/nv_h264_cabac_mvd_ctx.cc
 081d9400 src/io-media-nvidia/nv_h264_cabac_dec.cc
 081d9960 src/io-media-nvidia/nv_h264_cabac_engine.cc
 081d9b00 src/io-media-nvidia/nv_h264_cabac_term.cc
