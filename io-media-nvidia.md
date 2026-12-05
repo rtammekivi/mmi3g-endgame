@@ -480,6 +480,11 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   release/reset orders don't give both); `FUN_08101780` (`NvAsfIndex::build`,
   `nv_asf_index_build.cc`): call-saved registers only (base r11:r12, d r13, this r14). `FUN_08100f60` (325 lines)
   not tried.
+  `FUN_080ffbc0` (extended stream properties, `nv_asf_src_ext_stream.cc`): 475 of 832 halfwords differ from +0xb8,
+  ours 16 bytes short with frame 0xb3c (original 0xb40). The original keeps a second pseudo for `sp+0xa7c` in an extra
+  spill slot (0xb30), allocates the copied item before the `memcpy` temporary and hoists more loop-invariant
+  addresses into slots 0xb14-0xb2c. `memcpy` stays a call only through an `NvAvItem(const NvGuid &, ...)` constructor
+  (or `-fno-builtin`). Item declared outside the loop, `int` counter and `insert(end(), it)` change nothing.
 - CBuffers pool (`cbuffers*.cc`, RTTI at 0x82b0cb4): 56-byte element; field +40 needs its own pointer type so strict
   aliasing lets its load pass the stack store; ctor stores vtable, owner, refs, then the rest in member order; C1
   ctors via `__attribute__((alias))` to the second label.
@@ -1410,6 +1415,16 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   don't move it. What placed the rest: a `qp` local passed to the CABAC init, `for (;;) { if (aligned) break; }`
   for the alignment loop (both callee addresses hoisted), `for (int i = 0; i < run; i++)` for the skip run (`dt`
   down-counter), `(mb & 1) == 0` (not `!`), `skip = 0` before `field = 0`, and `prev = 0; start = ...; pend = 0`.
+- Parked `park/nv_h264p_residual_block.cc` (`FUN_081d2ee0`, CAVLC residual_block: coeff_token, levels,
+  total_zeros, run_before, 382 of 496): flow and calls match, frame is 156 bytes against 164. The original keeps
+  `p` in r14, spills `total`, `total - 1`, the `ctx` base, the run table offset and a level pointer to their own
+  slots (@144..@160), loads the `shr2`/`and3` addresses before the token call and stores trailing-one levels
+  through the @160 pointer while later levels go to `level[i]`. A function-scope `zeros` and a `last` local
+  move it little; a walking level pointer and the run table as a separate local are untried.
+- Parked `park/nv_h264_cabac_cbf_luma.cc` (`FUN_081da200`, CABAC coded_block_flag ctxIdxInc for luma 4x4,
+  241 of 448, needs `-fno-gcse -fno-force-mem`): function-scope `ia`/`ib` shared by the MBAFF and plain paths
+  and the 4x4 block table as a `#define` cast of 0x082baf2c place the flow; in the A-neighbour block the `112`
+  constant and the `y * 2` temporaries land in other registers, which shifts the rest.
 - Parked in `park/`: `nv_h264p_pps.cc`
   (`FUN_081cf4a0`, 5 halfwords: one function-scope `i` shared by the slice-group-id and scaling-list loops fixes
   the second loop's pair; in the run-length loop `i` and the hoisted `0x7e0c` still swap r9/r10, `i` wins global
