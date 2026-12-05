@@ -1812,6 +1812,7 @@
 08208ba0 src/io-media-nvidia/nv_vplay_rx.cc
 08209200 src/io-media-nvidia/nv_vplay_rx2.cc
 082095e0 src/io-media-nvidia/nv_vplay_find.cc
+08209dc0 src/io-media-nvidia/nv_vobu_pack_read.cc -gcc=q3.3 -O2 -fomit-frame-pointer -frename-registers -lsda=FUN_08209dc0=d_0837e484
 0820a1c0 src/io-media-nvidia/nv_vobu_pack_hdr.cc -gcc=q3.3 -O2 -fomit-frame-pointer -frename-registers -lsda=FUN_0820a1c0=d_0837e498,FUN_0820a3c0=d_0837e4ac,FUN_0820a580=d_0837e4c0
 0820a840 src/io-media-nvidia/nv_dlist.cc
 0820b880 src/io-media-nvidia/nv_navhal_e0.cc
@@ -1957,6 +1958,7 @@
 08228840 src/io-media-nvidia/nv_minirm_value.cc
 08228a40 src/io-media-nvidia/nv_minirm_inline.cc
 08228d60 src/io-media-nvidia/nv_minirm_str_obj.cc .gcc_except_table=0837e5b0
+08229360 src/io-media-nvidia/nv_dir_enum.cc .gcc_except_table=0837e5e4
 0822b460 src/io-media-nvidia/nv_path_size.cc .gcc_except_table=0837e658
 0822b880 src/io-media-nvidia/nv_path_utime.cc .gcc_except_table=0837e670
 0822bd60 src/io-media-nvidia/nv_path_dir.cc .gcc_except_table=0837e688
@@ -1986,6 +1988,7 @@
 08236540 src/io-media-nvidia/nv_ustr_vcall9.cc .gcc_except_table=0837e9c0
 08236840 src/io-media-nvidia/nv_conn_req_f.cc .gcc_except_table=0837e9d4
 08237200 src/io-media-nvidia/nv_ustr_vcall11.cc .gcc_except_table=0837ea00
+08238200 src/io-media-nvidia/nv_netdir_enum_recursive.cc .gcc_except_table=0837ea3d
 0823d040 src/io-media-nvidia/nv_conn_req_g.cc .gcc_except_table=0837eb60
 0823faa0 src/io-media-nvidia/nv_conn_req_j.cc .gcc_except_table=0837ec0c
 08240500 src/io-media-nvidia/nv_stream_copy.cc
