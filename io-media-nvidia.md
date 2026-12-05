@@ -1948,10 +1948,9 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   `nv_ent_list_purge.cc`, `nv_ent_list_mark.cc` and `nv_ent_list_clear.cc` are in C, `vec16_vec12_ops.cc` its
   vector code. The entry's object takes `Release` from its second virtual base (vbase offset at -24) and
   returns `int` from `Close` (slot 5) and `Release`.
-- Parked `park/nv_ent_list_remove.cc` (0x8274cc0, find, close, release and erase under the lock, SjLj): left is
-  the tail, where the original loads the `-1` call-site value and the `erase` and unlock addresses into r12, r13
-  and r11 before the `erase` call; ours loads the unlock address after it. Ruled out: `*const` parameters, an
-  iterator variable before or after the calls, `i` declared outside the loop; the lock must not be `throw()` here.
+- `nv_ent_list_remove.cc` (0x8274cc0) matches once `erase` is a plain `throw()` function bound to the vector
+  `erase` address: the original treats that call as nothrow, so the `-1` call-site value and the `erase` and unlock
+  addresses load before it in one block. `throw()` on the explicit `erase` specialization is ignored.
 - Parked `park/conn_cache_get.cc` (0x8274920, get or open a pooled socket, SjLj, 10 lines): the same symptom
   twice, the original schedules a load earlier: the unlock address in the found arm (ours after `mov #0`/`mov
   #-1`), and `addr` for `Connect` ahead of the port `mov.w` (ours after the call-site store). Needs
