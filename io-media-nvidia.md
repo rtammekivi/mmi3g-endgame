@@ -898,10 +898,14 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   `m_pT || (fprintf(stderr, "%s:%d: NV_ASSERT failed: %s\n", "common/include/NvPtr.h", 0x85, "m_pT") &&
   --*(volatile int *)0)`, and interface calls need a member wrapper so `this` is its result; `__builtin_expect(x,
   1)` fixes block order.
-- `FUN_080c7b40` (CNvCss region check, `src/io-media-nvidia/park/dvd_region.cc`): only the final `want && *out &&
-  *out != want`: the original emits `cmp/eq r1,r10; bt ret0; bra err` with `*out` in r6, ours `cmp/eq r10,r1; bf
-  err; bra ret0` with r7. Operand order, if-chains, ternary, goto, casts, a `ret` variable either way round and
-  `__builtin_expect` on parts of the test don't help.
+- `FUN_080c7b40` (CNvCss region check, `src/io-media-nvidia/park/dvd_region.cc`, 12 halfwords): the final compare
+  matches with `int o; ... (o = *out) == 0 || want == o` (a `*out` operand is a `zero_extend`, which
+  `do_compare_rtx_and_jump` puts first). Left: renames from the `dvd_rpc_key` block on (`not r0,r5`, then `r0`,
+  `r1`, `r6`) and the `mov #0,r5`/`mov r9,r4` order that follows from them. A `.rnreg` replay matches every pick
+  with the `dvd_rpc_set(d, *out)` block ahead of the `dvd_rpc_key` block in insn order; writing the call in the
+  `want` arm with `set:` and `if (found) goto set;` after the loop gives those renames, but gcse's jump bypass
+  then deletes the `found` test the original keeps (`tst r13; bt; bra`). `goto` forms that keep the test send
+  the `want` arm through it too.
 - `FUN_080c7e80` (CNvCss open title, `src/io-media-nvidia/park/dvd_open_title.cc`): flow and pool match (needs `int
   k[2] = {a, c}` and NV_FAILED); renamed registers differ: the trace object in r13 (original r9) in the inline
   trace-init blocks and the sink `vt[13]` call through r1 (original r13).
