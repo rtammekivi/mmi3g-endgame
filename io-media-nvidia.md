@@ -1698,8 +1698,10 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   returns of `Reset`, `SetSize` and `gd_reset_refs`, an `ops` local, and one `__builtin_expect` per condition,
   `*const`/`const` parameters and the single `-fno-*` flags), `nv_h264_decode_c_wait.cc` (0x81e8240)
   computes the mask inside the inline (`busy(idx)` shifting after the two loads), which gives it r1,
-  `nv_h264_decode_c_refcopy.cc` (`FUN_081e7ea0`: the original copies the argument to r2 at entry; ours keeps it in r4,
-  cond/store order variants do not help). The 21 large decode functions are left in asm.
+  `nv_h264_decode_c_refcopy.cc` (`FUN_081e7ea0`, 66 of 96: an `rp = &mb->ref[list]` pointer and dropping
+  `-fno-schedule-insns2` gave 74 to 66. The original copies `d` to r2 at entry, keeps `mb` in r8 and `list` in r9
+  (ours swaps them) and shares one `list << 2` register between both `ref` arms and the `poc0` store base, its
+  field arm reading `list` from r6; cond/store order variants, an inline `ref` helper and the flags don't help). The 21 large decode functions are left in asm.
 - Parked `park/nv_h264_decode_c_mb.cc` (`FUN_081e6c40`, per-macroblock setup called from `nv_h264_decode_c_mbs.cc`:
   QP and chroma QP, scaling lists, plane pointers, intra modes, motion per partition into 104-byte blocks at
   +0x5c0, then the reference plane pointers per list): a structural draft, 1407 of 1744 halfwords; size, flow and
@@ -1818,9 +1820,11 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
 
 - The B-list compare keys are hidden inside `FUN_08258b60`; callers reach them with `.set` to
   `FUN_08258b60 + 0xe0/0x120/0x1e0/0x240/0x280`. The hidden setter at 0x8256820 is inside `FUN_08255960.S`.
-- Parked in `park/`: `nv_sei_buffering_period.cc` (0x8257040, 45 of 128: in the NAL loop the original strength-reduces
-  `init_offset` into its own pointer (r13, `+= 4`) as in the VCL loop; ours adds the 0x800 offset to the
-  `init_delay` induction variable; `t->nal_hrd` against `h`, a shared or unsigned counter and the flags don't help),
+- Parked in `park/`: `nv_sei_buffering_period.cc` (0x8257040, 14 of 128: `(&t->nal_hrd)->delay_len` in the NAL loop gives
+  `init_offset` its own pointer as in the VCL loop (45 to 14; `h->` and `t->nal_hrd.` both lose it). Left: the
+  counter takes r13 and the pointer r12 for the original's r12/r13, and the original's second `delay_len` load is
+  scheduled above the `init_delay` store; `t->nal_hrd.delay_len` there gets that order but drops the `h + 8`
+  address, temporaries, references, `const` and the flags don't help),
   `nv_sei_mcts.cc` (0x8257c40, 32: the original saves r14 and keeps `ue` there and `un` in r13 with r12 saved but
   unused, as if the loop's hoisted `un` copy was renamed away after reload; ours loads `un` twice into r12; the
   `unsigned char` width local gave 35 to 32), `nv_h264_reflist_b_field.cc` (0x82588a0: hoisted pointer-to-member
