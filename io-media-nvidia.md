@@ -1941,12 +1941,8 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
 - `nv_pgc_cell_find.cc` (`FUN_0826ae20`, cell lookup by VOB/cell id with a sector fallback): the last index is
   kept as `k = i` at the end of the loop body and re-tested after it; the cell count is `counts & 0xff` of a
   plain word (a bitfield or `unsigned char` cast loads it with `mov.b`).
-- Parked `park/nv_pgc_cell_offset.cc` (`FUN_0826b500`, time from the program start to a cell): the angle-block walk
-  back to the block's first cell runs on a copy of the test's cell address (`mov r2,r1`) and of `c` (`mov r8,r5`
-  ahead of the multiply); ours walks the test's own registers. Tried `k`/`last` declaration orders, a pointer walk,
-  `for`/`while`, inline helpers and an `else` arm, `last = k`, `int k`, a block-local `k`, `__builtin_expect` on
-  either test and `register` pins on `k` (r5) or the `-30` shift (r3). By `-dg` greg allocates `k` before the
-  hoisted `-30`, the original the other way round.
+- `nv_pgc_cell_offset.cc` (`FUN_0826b500`) is shaped like `nv_pgc_angle_index.cc`: `k = c` before the test,
+  `last = c` in the first arm of the inverted test.
 - `nv_pgc_load.cc` (`FUN_0826b720`, `CPgc` load: header, then each table seeked to or zeroed): `void seek(long long)`,
   and each count argument computed into a local before the table's `load` call, so `this` is loaded for the count
   first and reused for the table address.
