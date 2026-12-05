@@ -555,6 +555,12 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   path), then d in r10 and the 0x43c base in r9 against ours r9/r8, and the counter `x92c` reloaded for its
   `> lim` test (only a volatile read gives the reload). The stream clocks are an inline `nv_dmx_ts(d, i)` over
   `cnt[i] * rate[i]`: its unfolded `d + 4` index matches.
+  `FUN_081168e0` (seek: per-stream target frames, keyframe search in the index, matching audio chunk, ctl seek;
+  `park/nv_dmx_seek.cc`): 357 of 720 halfwords, same size and block layout. The `seekable && t > e` test must be
+  nested `if`s (`&&` gives a `negc` flag). Left: the `back` flag takes r12 and `prev` (the stop flag reused for the
+  old video frame) the @40 slot, the original the other way round; declaration order, `bool`, a separate stop flag
+  and `__asm__ volatile ("")` positions don't swap them. The `r >= 0` after the ctl seek wants the `not; cmp/pz`
+  form the PS parser gets from `~(unsigned)r >> 31` (untried here).
 - NEDL IPC capture server (`NvIpcCap`, `nv_ipc_capture*.cc`): plain `if (nv_trace_guard == 0)` (no expect) on the
   trace guard; `long` fields where the original hoists their loads above `int` stores. Parked in
   `src/io-media-nvidia/park/nv_ipc_capture_init.cc`: `FUN_081109c0` (Init): the original stores all three 0x1e4
