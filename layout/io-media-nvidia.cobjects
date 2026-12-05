@@ -1295,6 +1295,7 @@
 08171900 src/io-media-nvidia/nv_fs_thunks.cc
 08171e20 src/io-media-nvidia/nv_file_handle_linux.cc .gcc_except_table=0837c710
 081725e0 src/io-media-nvidia/nv_file_stdio.cc
+08172780 src/io-media-nvidia/nv_file_stdio_read.cc
 08172960 src/io-media-nvidia/nv_file_stdio_thunks.cc
 08172b40 src/io-media-nvidia/nv_file_handle_common.cc .gcc_except_table=0837c754
 08173200 src/io-media-nvidia/nv_file_stream.cc
@@ -2010,6 +2011,7 @@
 08226ea0 src/io-media-nvidia/nv_i2c_ctor.cc .gcc_except_table=0837e546
 082274c0 src/io-media-nvidia/nv_i2c_dtor.cc .gcc_except_table=0837e556
 08227a20 src/io-media-nvidia/nv_rm_reg_access.cc
+08227b20 src/io-media-nvidia/nv_rm_reg_read.cc
 08227b80 src/io-media-nvidia/nv_rm_reg_write.cc
 08227be0 src/io-media-nvidia/nv_minirm_create.cc .gcc_except_table=0837e574
 08227cc0 src/io-media-nvidia/nv_gpio_ctor.cc .gcc_except_table=0837e57a
