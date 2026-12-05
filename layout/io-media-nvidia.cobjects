@@ -1708,13 +1708,20 @@
 081ff9c0 src/io-media-nvidia/nv_navctx_sappt_load.cc .gcc_except_table=0837e2f0
 081ffb20 src/io-media-nvidia/nv_navctx_resume.cc
 081ffb60 src/io-media-nvidia/nv_navctx_ts_load.cc .gcc_except_table=0837e300
+082001c0 src/io-media-nvidia/nv_navctx_ats_load.cc .gcc_except_table=0837e320
+08200520 src/io-media-nvidia/nv_navctx_ats_pgc_load.cc .gcc_except_table=0837e330
+082008c0 src/io-media-nvidia/nv_navctx_title_load.cc .gcc_except_table=0837e340
 08200ba0 src/io-media-nvidia/nv_navctx_attr.cc
 08200d00 src/io-media-nvidia/nv_nav_pkt_load.cc .gcc_except_table=0837e350
 082010c0 src/io-media-nvidia/nv_navctx_query.cc
+082013a0 src/io-media-nvidia/nv_navctx_menu_id.cc .gcc_except_table=0837e38c
+08201680 src/io-media-nvidia/nv_navctx_title_id.cc .gcc_except_table=0837e39c
+08201960 src/io-media-nvidia/nv_navctx_ats_id.cc .gcc_except_table=0837e3ac
 08201c60 src/io-media-nvidia/nv_navctx_trk.cc
 08201da0 src/io-media-nvidia/nv_navctx_lookup.cc
 08201e60 src/io-media-nvidia/nv_navctx_time.cc
 08202780 src/io-media-nvidia/nv_dec_track.cc
+08202860 src/io-media-nvidia/nv_navctx_info_load.cc .gcc_except_table=0837e3bc
 08202be0 src/io-media-nvidia/nv_dec_ctx_get.cc
 082034e0 src/io-media-nvidia/nv_dec_ctx_pg.cc
 08203740 src/io-media-nvidia/nv_dec_ctx_play.cc
