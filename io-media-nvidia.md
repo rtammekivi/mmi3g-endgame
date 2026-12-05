@@ -1680,6 +1680,15 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   crossjumps the `ecc` stores; one variable is if-converted, a `switch` is a table), and `pc->x54` loaded before
   the `ci`/`cm` stores. Left: the original computes `&d->m` at entry and spills it (sp+52); a `m` local at the top
   gets it r11 and is worse (682 vs 606 structural lines).
+- Parked `park/nv_h264_decode_c_start.cc` (`FUN_081e6360`, picture start: PPS copy with the slice-group ids,
+  slice header copy, field geometry, the free-picture wait, plane pointers and structure): 62 of 416 halfwords,
+  size, flow and pool match. What placed it: `b0` read back from the info struct (`info.c`, the original reloads it
+  from sp+8), `int` returns for `SetSlice`, `SetPic`, `Reset` and `Mode`, `h << 4`/`h << 3` in their own locals,
+  `w << 4` in a local after the stores, `d->w * h`, and the frame's `y` plane in one local. Left: the original
+  creates the `w << 4` shift constant before the `h << 4` one (r1/r0, ours r1/r3), computes the wait mask from the
+  copied index (`mov r0,r12; shld r12,r1`; ours shifts `r0` first, the same mask-register shift as
+  `nv_h264_decode_c_wait.cc`), and the stores after the wait take r8/r11 where ours take r11/r4. Statement orders of
+  the stores and bufs, the ternary stride forms, a mask local and an inline wait helper don't help.
 - Parked `park/nv_h264_nbr_a.cc` (`FUN_081e4540`, MBAFF left-neighbour lookup; `FUN_081e4760` is its top twin): 512
   of 544 bytes, the flow matches. Global gives `&c->s` r8 and `c` r9 where the original has `c` in r8 and `&c->s` in
   r4, and the cold `a != 0` path's sub-block load is not crossjumped into the hot one (the original ends it with
@@ -1964,10 +1973,9 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   `nv_ent_list_purge.cc`, `nv_ent_list_mark.cc` and `nv_ent_list_clear.cc` are in C, `vec16_vec12_ops.cc` its
   vector code. The entry's object takes `Release` from its second virtual base (vbase offset at -24) and
   returns `int` from `Close` (slot 5) and `Release`.
-- Parked `park/nv_ent_list_remove.cc` (0x8274cc0, find, close, release and erase under the lock, SjLj): left is
-  the tail, where the original loads the `-1` call-site value and the `erase` and unlock addresses into r12, r13
-  and r11 before the `erase` call; ours loads the unlock address after it. Ruled out: `*const` parameters, an
-  iterator variable before or after the calls, `i` declared outside the loop; the lock must not be `throw()` here.
+- `nv_ent_list_remove.cc` (0x8274cc0) matches once `erase` is a plain `throw()` function bound to the vector
+  `erase` address: the original treats that call as nothrow, so the `-1` call-site value and the `erase` and unlock
+  addresses load before it in one block. `throw()` on the explicit `erase` specialization is ignored.
 - Parked `park/conn_cache_get.cc` (0x8274920, get or open a pooled socket, SjLj, 10 lines): the same symptom
   twice, the original schedules a load earlier: the unlock address in the found arm (ours after `mov #0`/`mov
   #-1`), and `addr` for `Connect` ahead of the port `mov.w` (ours after the call-site store). Needs
@@ -2026,7 +2034,7 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   `nv_vp1_dxva2_decode.cc` (0x824e680, 18 halfwords, the prologue's member stores: the original stores `f8`
   first and loads the stack arguments behind the member stores; all store orders, field types, unions, an empty
   virtual base, a by-value struct for the stack arguments and every single `-f` flag leave it), `nv_vp1_dxva2_build.cc` (0x824f7e0: `o + n` not folded),
-  `nv_vp1_dec_i.cc` (0x8250400: r3 vs r7), `nv_vp1_flush.cc` (0x82514a0/0x8251540: ring copy schedule),
+  `nv_vp1_dec_i.cc` (0x8250400, 100: `c` in r3, the original's in r7; `long` ring fields, `c = p` placement and the `ring[3]` order don't move it), `nv_vp1_flush.cc` (0x82514a0/0x8251540: ring copy schedule),
   `nv_vp1_get.cc` (0x82515e0: one extra saved register). Eight large spill-heavy functions are left in asm.
 - `nv_vp1_dxva2_slice.cc` (0x824e820): the 0x360-byte slice record is a packed struct written through a
   `put16(unsigned char *, unsigned short)` helper, except the first `top` store, which is a plain packed field
@@ -2041,12 +2049,12 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   explicit `case 1..31` don't move it. The `ri` byte copy renames differently. Ruled out: a switch for the
   sub-shapes (it gives a decision tree), `int`/`~0xffff` masks, a `sh = j * 2` local, `v` declared earlier,
   byte-pointer stores.
-- Parked `park/nv_vp1_dec_p.cc` (`CNvH264PredVP1::dec_p`, 0x8250600; 489 of 704 halfwords, shape 193). The
-  structure matches: header via `get()`, `w` and `qpy`/`qpc` as `int` fields read narrowed, luma DC16 path, 16
-  blocks with `hx_memset` and `m270->put`, then the chroma header. Left: global allocation of the luma pass. The
-  original keeps `this + 124` in r11, `b` in r14, `j` in r13, the coefficient giv in r12, x in r10 and y in r8,
-  and spills luma `i`, `this + 0x23c` and `i * 4` (frame 112). Ours puts `this + 124` in r10 (frame 108 with a
-  shared `i`), and the scheduling cascades from there.
+- Parked `park/nv_vp1_dec_p.cc` (`CNvH264PredVP1::dec_p`, 0x8250600; 145 of 704 halfwords). Levers: the luma
+  `put` is vtable slot 0 (`put4`, as in `dec_b`), both `put` offsets as their own `int o` statement, one `k`
+  declared with `i` at the top and reused as the chroma block counter, `unsigned x`, the chroma `ring[3]` updates
+  right after `d = p`. Left: the luma header's `c[1]`/`c[2]` and `w`/`h` store schedule, and in the chroma header
+  the original writes all header bytes before the `ring[3]` loads; moving the updates after the header gets that
+  order but drops two instructions and shifts everything after it (271).
 - Parked `park/nv_vp1_dec_b8.cc` (`CNvH264PredVP1::dec_b8`, 0x8250fe0, the 8x8 form of `dec_b`; 140 of 608
   halfwords). Levers from `dec_b`: `c = p` right after `get()`, `long` ring fields, the chroma header pointer taken
   before the ring updates, and the chroma `put` offset as its own `int o` statement. Here the ignored `get()` result
@@ -2054,7 +2062,7 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   Left: the luma header issues the `c[1]` chain before `y`; the second header's `0` is set before the second `get()`
   in r12; the chroma `i` (r11 in the original) and the `dc` giv (r12) are swapped, the giv outranking `i` (7 uses
   over 186 insns). Ruled out: a shared `k`, `"+r"` on `i`, x/y order and types, statement and ring orders, `z = 0`
-  locals, `unsigned k`.
+  locals, `unsigned k`, `unsigned x`, an `int o` for `put8`, `b4` at the top, the chroma `i` declared at the top.
 - Parked `park/nv_vp1_dec_x.cc` (`dec_x`, 0x82517a0, packs the 28/36-byte luma and chroma descriptors and the
   residual blocks; 316 of 1360 halfwords): the 216-byte frame and spill slots match. Levers: `memset` as a plain
   call (`hx_memset` bound by `__asm__`), the entry pointer in two steps (`e = slc + k * 104; e = e + 0x5c0`, so
@@ -2104,8 +2112,9 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   stores (written in the loop body, `&b[1]` is hoisted into r14). The i4 mode call is
   `(g->*g->ops[16 + mode])(...)`; `pred8` gets `(top == 0) & (y == 0)` and `(left == 0) & (x == 0)`. The
   declaration order of the counters sets the spill slots (`int i, r, c, k;` puts i4's `k` at the original's slot).
-  i4's luma matches; left in its chroma: the zeroed `dc[c]` and the `scan4`/`dequant4` arguments take other
-  registers and slots. Left in i16: the original's frame is 0x1c0 against 0x1b8, it spills `j`, `k`, `y`, three
+  i4's luma matches; left in its chroma: the original keeps `c * 8` (the `dc[c]` offset) and `c * 128` as
+  spilled givs and `c` at the slot after `k`; ours puts `c` first. `dec_b`'s flat `dc[c * 4 + k]` and `hd_s` zeroing
+  (360) and the i16 counter declaration orders (all 120) don't move it. Left in i16: the original's frame is 0x1c0 against 0x1b8, it spills `j`, `k`, `y`, three
   `g->q` copies and `i * 4`, and does not strength-reduce `k * 32`. i8 is the shape only: `k` lands one slot low.
 - Parked `park/nv_gdc_frame_d.cc` (`he_gdc_frame_d`, 0x82541c0, first draft): the 0x68-byte entry loop runs luma
   and chroma MC per entry type with weighted prediction when the log weight is `>= 0`, then the 4x4 or 8x8 luma
