@@ -58,5 +58,4 @@ int hf_rl_ctx::fields(hf_ref *a, hf_ref *b, int na, int nb, hf_ref *out)
     return pick(b, nb, n, out);
 }
 
-__asm__(".set _ZN9hf_rl_ctx4pickEP6hf_refiiS1_, FUN_08258a60");
 extern "C" void FUN_08258a20(void) __attribute__((alias("_ZN9hf_rl_ctx6fieldsEP6hf_refS1_iiS1_")));
