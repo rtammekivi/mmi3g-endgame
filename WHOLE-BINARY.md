@@ -4552,7 +4552,12 @@ where `add #imm` would fit is past 127: `! 104` is a 0x104-byte frame, `! 88` is
   -1;` instead of `goto fail`) is processed by reload and then crossjumped into the shared tail, so its reloads
   count but do not show (gracenote_extractdata; `return meta;` with a spilled `meta` in place of `goto out;`,
   wma9_meta_build). The patched-compiler trace of `allocate_reload_reg` per insn finds
-  the step.
+  the step. A loop `break` that only reaches a trailing `return rc;` may be `return rc;` in place: loop.c moves
+  that exit block after the loop's other moved exits, reload loads the spilled `rc` there and jump2 merges it into
+  the function's own `return rc;` (folder_trim's `if (rc & 0x80) return rc;`, one step after its moved
+  `rc = 6; break;` block). Without a patched compiler, a gdb `watch` on `last_spill_reg` in the i686 `cc1`, with a
+  breakpoint on `choose_reload_regs` that records `INSN_UID` of the chain's insn (`*(*($eax+16)+4)` in 2.95.3),
+  lists the step per insn; `-dg` maps the uids.
 - A spilled `int` stored through `mov.w off,r0; mov.l rV,@(r0,r14)` where ours splits the address (`r3 = r14 +
   0x103c; mov.l r0,@(20,r3)`) is the same reload one round-robin step off: reload always splits the address and
   `reload_combine` folds it into the `r0` index form only when the stored value is not in `r0`. The base register
