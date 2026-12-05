@@ -1163,6 +1163,7 @@
 0814d9e0 src/io-media-nvidia/nvma_layer_set_pos.cc
 0814da20 src/io-media-nvidia/nvma_layer_key.cc
 0814db60 src/io-media-nvidia/nvma_vmix.cc
+0814dc40 src/io-media-nvidia/nvma_vmix_render.cc
 0814dd80 src/io-media-nvidia/nvma_vmix_set_mode.cc
 0814dde0 src/io-media-nvidia/nvma_vmix_ops.cc
 0814dfa0 src/io-media-nvidia/nvma_chan_request.cc

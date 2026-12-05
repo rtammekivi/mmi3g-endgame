@@ -1037,7 +1037,7 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   `d_082c53f8 + 64`; declaring it so gives the original's `mov.l @(0,rN)` loads. Left in asm: `FUN_0814e040`,
   `FUN_0814e580`, `FUN_0814fde0` (large), `FUN_0814f060` (same duplicated block as `FUN_0814ef40`), `FUN_0814f680`
   (same `clrt; movt` as `FUN_0814fa60`), `FUN_0814f320` (not tried).
-- Parked in `park/`: `FUN_0814dc40` (`nvma_vmix_render.cc`: register allocation), `FUN_0814ef40` (`nvma_heap_alloc.cc`: heap-caps block
+- Parked in `park/`: `FUN_0814ef40` (`nvma_heap_alloc.cc`: heap-caps block
   duplicated for `id == 1`), `FUN_0814f5c0` (`nvma_surf_free.cc`:
   callee-saved permutation, the original has &m r8, h r9, d r10, o r11, fn r12 where global-alloc ranks &m
   (6 refs/132 insns) last; a shared h, pointer locals, asm uses and an r8 pin don't help).
@@ -1349,9 +1349,10 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
 - `out/fp_lsda.py SRC.cc ADDR` compares an object's LSDA with the firmware. A SjLj lock ctor/dtor without `throw()`
   gets the call-site -1 stores; a notify-scope `Notify` must return `int`. Parked in `park/`: `nvdec_base2_close.cc` (`FUN_08192280` tail
   materialises `err >> 31` with `shld` + `tst`; `FUN_081923c0` sink load order), `nv_spu_palette.cc`
-  (`FUN_08193aa0`, 9 halfwords: the loop matches with hoisted `s0/s1/s2` bases and loop optimisation on; the original
-  schedules the `d = p` init last and renames the `fp_pal_lock`/`render_set` addresses to r2/r9 where ours picks r5/r3;
-  declaration order, loop forms and a `render` local don't move it), `nv_spu_clear.cc` (SjLj `FUN_08193d40`, one
+  (`FUN_08193aa0`, 7 halfwords with an `int` `fp_pal_unlock`: the loop matches with hoisted `s0/s1/s2` bases, `p[i]` stores and loop optimisation
+  on; the original sets `#15` before `k = 0` and renames the `fp_pal_lock`/`render_set` addresses to r2/r9 where ours
+  picks r5/r3, which needs r5-r7 ticked in the loop, so its loop pseudos were renamed and ours keep their global-alloc
+  registers; declaration orders, counter types, loop forms and a `render` local don't move it), `nv_spu_clear.cc` (SjLj `FUN_08193d40`, one
   try), `nv_spu_set_rect.cc` (SjLj `FUN_08193b60`, rect and colour nibbles under the `fpm_lock`: the original copies
   the last stack argument `col` to a frame slot next to `x` at entry and reloads it per nibble, ours keeps it in a
   register (frame 88 vs 92); `*const` on `s`/`col`, a reference `col`, store orders and `-fno-rename-registers`
