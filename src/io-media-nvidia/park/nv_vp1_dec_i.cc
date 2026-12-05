@@ -81,7 +81,7 @@ struct hd_ring {
 struct hd_cmd {
     virtual void v0();
     virtual void v1();
-    virtual int pic(hd_slice *s, int n);
+    virtual void pic(hd_slice *s, int n);
     virtual void v3();
     virtual void v4();
     virtual void seq(char *a, char *b, int n);
