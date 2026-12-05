@@ -587,6 +587,12 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   (nv_ats_audio.cc). A tail call the original doesn't make goes away with `r = f(); return r;` after a
   `mode = 3; if (...) mode = 2;` select, and an empty asm use of a base-class cast of `this` after a call swaps
   `this` and a cached field between two call-saved registers (nv_ats_seek.cc).
+- **Call result copied out of r0 before its tests**: an original that moves a call's result to another scratch
+  register (`mov r0,r7`), compares there and moves it back to r0 to return wants a hard-register local for that
+  result, used by the tests and the return: `register int s __asm__("r7") = f(); r = s; if (s != X) return s;`
+  (nv_asf_parser_skip.cc).
+- **Two-byte big-endian store of a halfword field**: `p[0] = a[j] >> 8; p[1] = a[j];` loads the halfword twice;
+  an original with one load and `extu.w` wants `u16 v = a[j]; p[0] = v >> 8; p[1] = v;` (mp4_track_dec_config.cc).
 
 ## 5. Sweep small hypotheses instead of guessing one by one
 
