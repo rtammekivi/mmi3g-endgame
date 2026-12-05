@@ -4789,6 +4789,9 @@ and its choices say what the source was.
   pseudos count as hard registers in global's conflict list (`-dg` top: `;; N conflicts: ... 0 1 4`). An `int` callee
   whose address local-alloc put in r0 while a value is live keeps that value out of r0. Making the callee `void`
   fixed it (`FUN_080f5d20`).
+  The converse: a pointer that global gives r3 where the original has r7 lost r3 to a local-alloc pseudo in the
+  original. Header byte stores through pointer locals (`unsigned char *c1 = c + 1, *c2 = c + 2, *c3 = c + 3;`)
+  keep three addresses live at once and moved it (`park/nv_vp1_dec_i.cc`).
 - SH runs no first scheduling pass, and sched2 breaks ties by the original insn order. A store to a field past
   offset 60 gets its `add #64` base when the address is expanded, before the stored value: `p->b = val != 0;` gives
   `add #64` ahead of `mov #-1` (negc). The original's `mov #-1` first means the value was computed into a
