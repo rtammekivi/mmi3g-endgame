@@ -1591,6 +1591,7 @@
 081dbb00 src/io-media-nvidia/nv_h264_bsp_feed.cc
 081dc0e0 src/io-media-nvidia/nv_h264_bsp_vfn.cc
 081dc8a0 src/io-media-nvidia/nv_h264_bsp_scaling.cc
+081dcc80 src/io-media-nvidia/nv_h264_bsp_slice.cc
 081dd660 src/io-media-nvidia/nv_h264_bsp_reorder.cc
 081dd800 src/io-media-nvidia/nv_h264_bsp_pwt.cc
 081ddb00 src/io-media-nvidia/nv_h264_bsp_mmco.cc
