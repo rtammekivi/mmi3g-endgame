@@ -678,6 +678,14 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   belongs in `mp4_rd_wrap.cc`): 68 lines, `i` in r13 vs r12 and the copy loops' `>> 8` order. A typed copy of
   `e` in the avc1 branch stops the `e` reloads after the `e->x20` stores, and `total = 0; err = 0;` as statements
   gives the original's two zero registers.
+  `FUN_0812e1a0` (sawb/samr/mp4a audio info, `park/mp4_track_audio_info.cc`): 4 of 800 halfwords, the two
+  mode-search `tst r0,r3` that ours emits as `tst r3,r0`. The draft needs `-fno-force-mem`: with it `err` takes r13
+  after the `__movstr` copy, `sampleRate` r14 and `channels` stays in memory; with the default `-fforce-mem` (every
+  other unit) `err` takes r5 and both stack parameters get registers (150 halfwords, no asm position or single
+  flag helps). `-fno-force-mem` swaps the `and` operands (expand_binop puts the register first); a `set` local for
+  `mode_set` gives the right `tst` but moves `damr` from r3 to r2. The frame chains are `if (fps <= 4) { == 1 ...
+  == 4 } else fps * N` (gives the sawb store crossjump), `== 2` and `== 3` as separate tests, `damr` in a local;
+  the `__asm__ volatile ("")` after `d = dsi->data` lengthens `d` so the `d[1]` byte takes r3 first.
   Hidden 0x8130de0 is a sibcall and needs its own object.
   From 0x8133700 on (lists, handles, descriptors) the library does sibcall: no `-fno-optimize-sibling-calls`; a
   tag range checked with `if` before a switch keeps a sibcall a GNU case range would merge. `FUN_08134180` (IOD
@@ -1328,10 +1336,16 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   the two `end`/`total` arms each written out (`n = end >= pos ? end - pos : 0`); `lba` and `cnt` are locals set
   before the device call, `cnt` rounded up with `if (n % 0x930) cnt++` (`movt`/`xor #1`; a `!= 0` term gives `negc`);
   the device is a real class with virtuals (object checked before the buffer).
-- Parked in `park/`: `nv_dvd_file_data.cc` (GetData 0x8196b40 and ReadSector 0x81971a0: trace guard and
-  object swap r12/r13; Open 0x8196e40: constant 1 in r4 vs r12; Read 0x8196fe0: `cmp/pz` vs `shld`),
-  `nv_cdda_demux_play.cc`
-  (0x81a3840: constant 1 kept in r14 vs reloaded per cold block), `nv_cdda_demux_speed.cc` (0x81a3d20: `m_speed`
+- `nv_dvd_file_*.cc` trace getters test the guard without `__builtin_expect` (with it, the guard and trace object
+  addresses swap callee-saved registers). `FQ_FAILED` is a `bool` inline, so a test whose `-31` shift constant
+  loop.c hoists stays `shld; tst`: the read retry's second `FQ_FAILED(r) && !CanRetry()` test sits inside the
+  `while (1)` as the `else` arm before its `break` (after the loop combine folds it to `cmp/pz`). The device open's
+  two failure arms each call `Release()` (a shared `goto fail` changes rename choices).
+- `nv_cdda_demux_cont.cc` (0x81a3840): `upper_bound(...) - 1` passes the 1 by `const &` to the iterator's
+  `operator-`, and cse reuses that pseudo for the trace-init 1s, kept in a callee-saved register; `--upper_bound(...)`
+  has no such constant. It also needs `-fno-strict-aliasing`, an `if`/`else` with one `return 0`, and the guard test
+  without `__builtin_expect`.
+- Parked in `park/`: `nv_cdda_demux_speed.cc` (0x81a3d20: `m_speed`
   reloaded after the `mult = 22` store in the original), `nv_cmdq_open.cc` (SjLj 0x81a1440: flow and blocks match
   with `__builtin_expect` on the two cold tests, ~210 lines of register choices and function-context scheduling left;
   `*const` parameters, a free function, `insert(end(), it)`, case order and the usual `-fno-*` flags don't help),
