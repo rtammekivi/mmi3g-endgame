@@ -202,16 +202,18 @@ int nv_frame_done(nv_cap *self, nvma_surf *v, bool f)
         m = 2;
     v->mode = m;
     self->mixer->dirty = 1;
+    nvma_surf *fill = 0;
     nv_rect sub;
     {
         nv_rect t;
         t.p0.x = 0;
-        t.p0.y = 0;
         t.p1.x = self->lines;
+        t.p0.y = 0;
         t.p1.y = self->x218;
         memcpy(&sub, &t, 8);
     }
-    nvma_surf *fill = self->dirty && self->x224 && self->std->x0 == 1 ? self->fill_surf : 0;
+    if (__builtin_expect(self->dirty && self->x224 && self->std->x0 == 1, 1))
+        fill = self->fill_surf;
     if (!self->shown) {
         int busy = 0;
         nvma_layer_surf_poll(s, self->layer, &busy, 0);
@@ -228,7 +230,7 @@ int nv_frame_done(nv_cap *self, nvma_surf *v, bool f)
         nv_iqueue_put(self->iq, (void *const *)&self->slots[self->idx], -1);
     if (nv_rect_state_mode(&self->bars)) {
         nv_vstd2 *std = self->std;
-        if (!std->x0 || (!std->x8 && !self->x30c)) {
+        if (!std->x0 || (!std->x8 && self->x30c)) {
             self->dst.set(std->a[0], std->a[1], std->a[2], std->a[3]);
             self->src.set(std->b[0], std->b[1], std->b[2], std->b[3]);
             nv_rect_state_set_a(&self->bars, 0, 0, self->w, self->h >> 1);
