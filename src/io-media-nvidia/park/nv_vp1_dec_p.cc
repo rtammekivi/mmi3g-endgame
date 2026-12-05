@@ -60,7 +60,7 @@ public:
 };
 
 struct hd_cmd {
-    virtual void v0();
+    virtual void put4(short *b, short *o, int stride);
     virtual void v1();
     virtual void v2();
     virtual void v3();
@@ -99,7 +99,7 @@ void CNvH264PredVP1::dec_p()
 {
     unsigned char *p;
     int n;
-    int i;
+    int i, k;
     if (hd_failed(get(m184 ? ((slc->flags ^ 1) & 1) : 0, 1, 2, &p, &n)))
         return;
     unsigned char *c = p;
@@ -137,8 +137,8 @@ void CNvH264PredVP1::dec_p()
     xf->dequant_dc16(dc, pps->qp[0], slc->scale4[0][0]);
     for (i = 0; i < 4; i++) {
         for (int j = 0; j < 4; j++) {
-            int k = i * 4 + j;
-            int x = (((k & 4) >> 1) | (k & 1)) * 4;
+            k = i * 4 + j;
+            unsigned x = (((k & 4) >> 1) | (k & 1)) * 4;
             int y = (((k & 8) >> 2) | ((k & 2) >> 1)) * 4;
             if ((mb->cbp4 >> k) & 1) {
                 xf->scan4(slc->coef4[k], b, slc->lossless != 0);
@@ -148,12 +148,16 @@ void CNvH264PredVP1::dec_p()
             }
             b[0] = dc[y + x / 4];
             xf->idct4(b);
-            m270->put(b, &((short *)n)[y * 16 + x], 16);
+            int o = y * 16 + x;
+            m270->put4(b, (short *)n + o, 16);
         }
     }
     if (hd_failed(get(m184 ? ((slc->flags ^ 1) & 1) : 0, 1, 3, &p, &n)))
         return;
     unsigned char *d = p;
+    ring[3].cnt++;
+    ring[3].wr += 8;
+    ring[3].pos += 0x80;
     *d++ = fl | 2;
     *d++ = 2;
     *d++ = 0;
@@ -161,9 +165,6 @@ void CNvH264PredVP1::dec_p()
     *(short *)d = slc->w;
     d += 2;
     *(short *)d = slc->h;
-    ring[3].cnt++;
-    ring[3].wr += 8;
-    ring[3].pos += 0x80;
     for (int c = 0; c < 2; c++) {
         if (mb->dc[c]) {
             xf->idct_dc(&slc->dc[c * 4]);
@@ -175,18 +176,19 @@ void CNvH264PredVP1::dec_p()
             z[2].s = 0;
             z[3].s = 0;
         }
-        for (int i = 0; i < 4; i++) {
-            int x = (i & 1) * 4;
-            int y = (i >> 1) * 4;
-            if ((mb->ac[c] >> i) & 1) {
-                xf->scan4(slc->coef[c * 4 + i], b, slc->lossless != 0);
+        for (k = 0; k < 4; k++) {
+            int x = (k & 1) * 4;
+            int y = (k >> 1) * 4;
+            if ((mb->ac[c] >> k) & 1) {
+                xf->scan4(slc->coef[c * 4 + k], b, slc->lossless != 0);
                 xf->dequant4(b, pps->qp[1 + c], slc->scale4[1 + c]);
             } else {
                 hx_memset(b, 0, sizeof b);
             }
-            b[0] = slc->dc[c * 4 + i];
+            b[0] = slc->dc[c * 4 + k];
             xf->idct4(b);
-            m270->put(b, (short *)n + (y * 8 + x) * 2 + c, 16);
+            int o = (y * 8 + x) * 2 + c;
+            m270->put(b, (short *)n + o, 16);
         }
     }
 }
