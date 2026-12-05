@@ -536,6 +536,10 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   with another loop whose index cannot be r0 (it is live across an `@(r0,rN)` load): declare it once at function
   scope for those loops only. A field the loops compare against (`k->pic`) read inside the loop test, not copied to a
   local first, gives its hoisted load the register the original uses (nv_h264_decode_c_refidx.cc).
+- **Return constant loaded above a loop's exit branch**: `mov.l =K,r0; bf top` in the latch where ours falls into
+  the `return K` block is ce3 (IF-CASE-1) hoisting that block, which needs it to end in a jump: the search loop's
+  hit leaves with `goto found;` to a `return f(...)` written after `return K;`. `-fno-gcse` then lets the call
+  there reuse the loop's hoisted callee register (dvd_css_disc_key.cc).
 
 ## 5. Sweep small hypotheses instead of guessing one by one
 
