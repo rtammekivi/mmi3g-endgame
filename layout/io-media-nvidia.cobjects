@@ -1593,6 +1593,7 @@
 081cefe0 src/io-media-nvidia/nv_h264p_flush.cc
 081cf020 src/io-media-nvidia/nv_h264p_sps.cc
 081cf3e0 src/io-media-nvidia/nv_h264p_scaling.cc
+081cf4a0 src/io-media-nvidia/nv_h264p_pps.cc
 081cf820 src/io-media-nvidia/nv_h264p_nal.cc
 081d03c0 src/io-media-nvidia/nv_h264p_reorder.cc
 081d0540 src/io-media-nvidia/nv_h264p_pwt.cc
