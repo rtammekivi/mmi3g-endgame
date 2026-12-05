@@ -1,4 +1,4 @@
-/* asmtree-cflags: -gcc=q3.3 -O2 -fomit-frame-pointer -frename-registers */
+/* asmtree-cflags: -gcc=q3.3 -O2 -fomit-frame-pointer -frename-registers -fno-thread-jumps */
 /* asmtree-syms: free=0x08045e64 malloc=0x08045300 munmap=0x08045108 mmap=0x08045438 mmap_device_memory=0x08045744 sprintf=0x08045aec shm_open=0x08045144 shm_unlink=0x08045a44 strncpy=0x0804575c strtol=0x080454bc pthread_mutex_lock=0x08045c48 pthread_mutex_unlock=0x08045a5c snprintf=0x080450fc open=0x08045d38 exit=0x08045c78 strerror=0x080450b4 memset=0x08045954 close=0x08045e10 fprintf=0x0804557c __get_errno_ptr=0x08045684 _Stderr=0x08380678 */
 extern "C" void free(void *p);
 extern "C" void *malloc(unsigned int n);
