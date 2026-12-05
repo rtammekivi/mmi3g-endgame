@@ -1670,6 +1670,7 @@
 081dd660 src/io-media-nvidia/nv_h264_bsp_reorder.cc
 081dd800 src/io-media-nvidia/nv_h264_bsp_pwt.cc
 081ddb00 src/io-media-nvidia/nv_h264_bsp_mmco.cc
+081dddc0 src/io-media-nvidia/nv_h264_bsp_more_data.cc
 081dde40 src/io-media-nvidia/nv_h264_dpb_create.cc .gcc_except_table=0837de22
 081ddfa0 src/io-media-nvidia/nv_h264_dpb_ops.cc
 081ddfc0 src/io-media-nvidia/nv_h264_dpb_reset.cc

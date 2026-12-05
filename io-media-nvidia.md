@@ -1618,11 +1618,8 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   parser base at +16 (sps[32] +0xfe4, pps[256] +0xbe0, slice header +0x1068, NAL type +0x1ca5, params +0x1da8). Its
   vtable members only match with real multiple inheritance, and `gb_sub *c = this;` gives the `this+16` anchor. Zero
   stores in register pairs are struct clears done as 64-bit pieces.
-- Parked in `park/`: `nv_h264_bsp_more_data.cc`
-  (`FUN_081dddc0`: extra `mov r1,r2`: the original's size test loads into r1 and loop.c's hoisted bottom-test
-  load becomes a copy, where gcse's load PRE reuses one pseudo in ours; `-fno-gcse` gives the copy but changes
-  the head (61). `-fno-gcse-lm`, `max-gcse-passes`, `for`/`do`/`goto` loops, a size local, `b` for `b2`, an
-  inline helper and a `ret` variable don't help). Decode is left in asm.
+- `nv_h264_bsp_more_data.cc` (0x81dddc0): `-fno-gcse` for the loop's copied size bound, and the data pointer as
+  one `unsigned long d` set in the head and in the loop (see C-BYTE-MATCH.md, REG_POINTER). Decode is left in asm.
 - `nv_h264_bsp_sps.cc` (the SPS parser): the parser's constraint flags are `long`, so the copies into the new SPS
   load them ahead of the `profile` store; each copy is `bool z = !c->cs[k]; s->cs[k] = z == 0;` (the original's
   `tst; movt; tst; movt`). Both lookups allocate as `if (__builtin_expect(!s, 1)) { n = new; slot = n; if (!n)

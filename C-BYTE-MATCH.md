@@ -603,6 +603,11 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   register (`mov r0,r7`), compares there and moves it back to r0 to return wants a hard-register local for that
   result, used by the tests and the return: `register int s __asm__("r7") = f(); r = s; if (s != X) return s;`
   (nv_asf_parser_skip.cc).
+- **Indexed load base in r0**: `@(r0,rI)` with the base pointer in r0 and the index elsewhere, where ours puts the
+  index in r0 and copies the base, is a base pseudo without REG_POINTER: regclass gives a pointer-typed pseudo the
+  base class and the other operand R0's index class. gcse's PRE reaching registers have no pointer flag, so under
+  `-fno-gcse` the same comes from an integer local, `unsigned long d = (unsigned long)p->data; ((unsigned char
+  *)d)[i]`, assigned where gcse would have loaded it (`nv_h264_bsp_more_data.cc`).
 - **Two-byte big-endian store of a halfword field**: `p[0] = a[j] >> 8; p[1] = a[j];` loads the halfword twice;
   an original with one load and `extu.w` wants `u16 v = a[j]; p[0] = v >> 8; p[1] = v;` (mp4_track_dec_config.cc).
 - **Spill reload issued before a constant after a call**: two ready insns tied on priority (a spill-slot reload and
