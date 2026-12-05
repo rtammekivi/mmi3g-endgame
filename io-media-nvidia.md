@@ -638,6 +638,11 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   `&time` in r12 vs r10; its .S also holds the NvPsFlags C2 ctor at 0x8125000, so `nv_ps_flags.cc` defines only C1 as
   `extern "C"` until SetTime matches); `FUN_08124ac0` (AddAudio: separate `p+8`/`p+12` float loads vs `fmov @r8+`);
   `FUN_08124240` (Seek), `FUN_081244a0` (GetBuffer), `FUN_08124600` (Put) not iterated.
+  `FUN_081229c0` (Process: sink seek/size, the state switch 2-8 with inlined Restart, GetNeed/read/Feed loop,
+  `park/nv_mpeg_ps_parser_process.cc`): first draft, ~80% normalized; frame 52 against 60, and the first seek's
+  failure test is a `shld` in the original (`NV_FAILED` as `(unsigned)r >> 31` folds to `cmp/pz` there).
+  `FUN_081235e0` (time seek: rate estimate, coarse sink seek, then Process loops stepping back and forward until
+  the time is within reach, `park/nv_mpeg_ps_parser_seek_time.cc`): first draft, ~57% normalized.
 - NvMpegPsStreamParser (inner parser at +4 of CNvMpegPsParser, `nv_ps_stream_*.cc`, drafts in
   `src/io-media-nvidia/park/nv_ps_stream_parser.cc`): `FUN_08125200` (Feed): prologue store/stack-load order;
   `FUN_081252e0` (Init+ResetTimes): ~40 stores in another order; `FUN_081255c0` (Sync, 89 lines) and the functions
@@ -2290,6 +2295,17 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   halfwords and 32 halfwords short. Crossjumping merges the 0x80 and 0x88 subpicture arms and the `pes()` calls
   on the 0x1e0 and 0x1c0 paths, which the original keeps apart; `-fno-crossjumping` gives the right length and 209.
   Mask tests as separate `else if`s and the `-f` sweep don't keep them apart.
+- Parked `park/nv_vobu_scan.cc` (`FUN_0820b280`, sector scan feeding the 0x1e0/0x1bd packs to the decoder, SjLj):
+  246 of 784 halfwords, 32 short. Layout, frame and slots match up to the pack dispatch; the rest is register
+  renames and the `0x1b9` exit, where the original stores the bits dtor before loading `ret` into r0 and crossjumps
+  that tail with the `return 0` one. A real base class for the player at +4 (not a member) gives virtual calls;
+  `goto` out of the bits scope, ternaries and the `-f` sweep don't move the exit.
+- Parked `park/nv_vplay_feed.cc` (`FUN_08209760`, the video player's command loop: queue get under the 0x58
+  mutex, then a five-way switch on the item type feeding the decoder slots 20 and 29-35): 454 of 816 halfwords and
+  32 short. Block layout and the jump table match up to case 4; the original keeps `this+4` in one register
+  across the cases into the shared error block, copies each `dev()` result (`mov r0,r7; mov r7,r4`) before the
+  vtable load, and keeps a separate `f380 = 0` block (`clrt; movt`). `-fno-crossjumping` gives 364; inline
+  `dev()`/`dec()` wrappers, the case 4 arm order and the `f380` forms don't move it.
 
 ## Decoder context and video config (0x8202000 on)
 
