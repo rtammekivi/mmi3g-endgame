@@ -4732,6 +4732,10 @@ and its choices say what the source was.
   replay with that register removed from the chain's candidates, and if every later pick then matches, look for
   a source order that changes local-alloc there. Storing `cbp % 16` before `cbp / 16` was it for
   `nv_h264p_mb_cavlc.cc`.
+  When picks differ in two blocks that no single ban explains, replay with the blocks walked in every order: in
+  `nv_nav_next.cc` only orders with the `n <= count` arm before the `m[12]` test reproduced both, so the `if` was
+  inverted (`if (!aae0()) { ...; goto check; }` first). `tools/rnreplay.py` replays a `-dn` dump
+  with `ban:`/`force:`/`order:` overrides.
 - Two chains that both end at one insn (the operands of a `mul.l`) are renamed in operand order: the second
   operand's chain first. Local-alloc gives the operand computed later r1 and the earlier one r2. When neither
   `a * b` nor `b * a` gets both the operand order and the registers, compute one operand into a local first and
