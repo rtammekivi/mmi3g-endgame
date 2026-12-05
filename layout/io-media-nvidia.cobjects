@@ -42,6 +42,7 @@
 08056620 src/io-media-nvidia/nvaudio_track_copy.cc
 080575f0 src/io-media-nvidia/nvaudio_create.cc .gcc_except_table=0837a774
 08057bc0 src/io-media-nvidia/nvaudio_noop.cc
+08057bc4 src/io-media-nvidia/nvaudio_render_init.cc .gcc_except_table=0837a77a
 08058104 src/io-media-nvidia/nvaudio_drv_new.cc .gcc_except_table=0837a780
 08058400 src/io-media-nvidia/nvaudio_track_free.cc
 08058e10 src/io-media-nvidia/nvaudio_track_rip.cc .gcc_except_table=0837a786
@@ -77,7 +78,9 @@
 080646fc src/io-media-nvidia/discplayer_encoder.cc
 08064e98 src/io-media-nvidia/discplayer_parental.cc
 0806576c src/io-media-nvidia/discplayer_stream_events.cc
+08065d48 src/io-media-nvidia/discplayer_stop_thread.cc .gcc_except_table=0837a7dc
 080660e4 src/io-media-nvidia/discplayer_async_play.cc
+080663f4 src/io-media-nvidia/discplayer_ipod_rewind.cc .gcc_except_table=0837a7e2
 080668bc src/io-media-nvidia/discplayer_cmd_events.cc
 08066c94 src/io-media-nvidia/discplayer_nav_events.cc
 080674c8 src/io-media-nvidia/discplayer_title_events.cc
@@ -91,9 +94,12 @@
 0806d8f8 src/io-media-nvidia/discplayer_shutdown.cc .gcc_except_table=0837a82e
 0806e60c src/io-media-nvidia/discplayer_stopit.cc
 0806efac src/io-media-nvidia/discplayer_control.cc
+0806f260 src/io-media-nvidia/discplayer_set_play_speed.cc .gcc_except_table=0837a834
 0806f954 src/io-media-nvidia/discplayer_command.cc
 0806fa08 src/io-media-nvidia/discplayer_button.cc .gcc_except_table=0837a83a
 080711d8 src/io-media-nvidia/discplayer_output.cc
+08071e54 src/io-media-nvidia/discplayer_seek_title.cc .gcc_except_table=0837a840
+08072288 src/io-media-nvidia/discplayer_play_chapter.cc .gcc_except_table=0837a846
 080726a8 src/io-media-nvidia/discplayer_chapter.cc
 08072cc4 src/io-media-nvidia/discplayer_stream_info.cc
 08073524 src/io-media-nvidia/discplayer_set_stream.cc .gcc_except_table=0837a84c
@@ -512,6 +518,7 @@
 080c86c0 src/io-media-nvidia/dvd_css.cc
 080c9140 src/io-media-nvidia/dvd_title_key.cc
 080c92a0 src/io-media-nvidia/dvd_atapi.cc
+080c94c0 src/io-media-nvidia/dvd_read_pos.cc .gcc_except_table=0837b381
 080c97e0 src/io-media-nvidia/dvd_scramble.cc
 080c9920 src/io-media-nvidia/dvd_auth_title.cc
 080c9a60 src/io-media-nvidia/dvd_auth.cc
@@ -1221,7 +1228,9 @@
 0816a020 src/io-media-nvidia/nv_spy_params.cc
 0816a160 src/io-media-nvidia/nv_spy_server_thread.cc .gcc_except_table=0837c5c6
 0816abc0 src/io-media-nvidia/nv_spy_ping.cc
+0816abe0 src/io-media-nvidia/nv_spy_thread_info.cc .gcc_except_table=0837c5fc
 0816b1e0 src/io-media-nvidia/nv_spy_req_caps.cc
+0816b2c0 src/io-media-nvidia/nv_spy_diag_info.cc .gcc_except_table=0837c608
 0816bfa0 src/io-media-nvidia/nv_spy_version.cc
 0816c080 src/io-media-nvidia/nv_spy_handlers.cc
 0816c580 src/io-media-nvidia/nv_spy_server_ctor.cc .gcc_except_table=0837c626
@@ -1258,9 +1267,11 @@
 08173380 src/io-media-nvidia/nv_file_stream_rd_u32.cc
 081733e0 src/io-media-nvidia/nv_file_stream_rd_s32.cc
 08173500 src/io-media-nvidia/nv_file_stream_rd_s64.cc
+08173520 src/io-media-nvidia/nv_file_stream_rd_f32.cc
 081735a0 src/io-media-nvidia/nv_file_stream_rd_str.cc
 08173740 src/io-media-nvidia/nv_file_stream_wr8.cc
 081737e0 src/io-media-nvidia/nv_file_stream_wr_s16.cc
+08173800 src/io-media-nvidia/nv_file_stream_wr_u32.cc
 08173880 src/io-media-nvidia/nv_file_stream_wr_s32.cc
 081739c0 src/io-media-nvidia/nv_file_stream_wr.cc
 08173b20 src/io-media-nvidia/nv_file_stream_thunks.cc
@@ -1309,6 +1320,7 @@
 0817d140 src/io-media-nvidia/nvti_atapi_clear_status.cc
 0817d160 src/io-media-nvidia/nvti_atapi_reset.cc
 0817e080 src/io-media-nvidia/nvti_atapi_thunks.cc
+0817e3e0 src/io-media-nvidia/nvti_put_ustr.cc
 0817e460 src/io-media-nvidia/nvti_byteio.cc
 0817e640 src/io-media-nvidia/nv_marshal_str.cc
 0817e9a0 src/io-media-nvidia/nv_buffer_ctor.cc .gcc_except_table=0837c9f8
@@ -1748,6 +1760,7 @@
 08201c60 src/io-media-nvidia/nv_navctx_trk.cc
 08201da0 src/io-media-nvidia/nv_navctx_lookup.cc
 08201e60 src/io-media-nvidia/nv_navctx_time.cc
+08202020 src/io-media-nvidia/nv_navctx_time_seek.cc
 08202780 src/io-media-nvidia/nv_dec_track.cc
 08202860 src/io-media-nvidia/nv_navctx_info_load.cc .gcc_except_table=0837e3bc
 08202be0 src/io-media-nvidia/nv_dec_ctx_get.cc
@@ -2005,6 +2018,7 @@
 0824da60 src/io-media-nvidia/nv_vp1_dxva2_ctor.cc .gcc_except_table=0837ef94
 0824dd40 src/io-media-nvidia/nv_vp1_dxva2_pred.cc
 0824df00 src/io-media-nvidia/nv_vp1_dxva2_lock.cc
+0824e820 src/io-media-nvidia/nv_vp1_dxva2_slice.cc
 0824f320 src/io-media-nvidia/nv_vp1_dxva2_seq.cc
 0824f3a0 src/io-media-nvidia/nv_vp1_dxva2_resid16.cc
 0824f5e0 src/io-media-nvidia/nv_vp1_dxva2_resid.cc
@@ -2017,10 +2031,13 @@
 08252a00 src/io-media-nvidia/nv_ddsp_c_dtor.cc .gcc_except_table=0837efca
 08252ca0 src/io-media-nvidia/nv_gdc_queue.cc
 08252e60 src/io-media-nvidia/nv_gdc_intra.cc
+082555a0 src/io-media-nvidia/nv_ddsp_resid.cc
 08256840 src/io-media-nvidia/nv_ddsp_flush.cc
 08256a00 src/io-media-nvidia/nv_sei_vui_dtor.cc
 08256b80 src/io-media-nvidia/nv_sei_message.cc
+08257140 src/io-media-nvidia/nv_sei_pic_timing.cc
 082573c0 src/io-media-nvidia/nv_sei_payloads.cc
+08257660 src/io-media-nvidia/nv_sei_spare_pic.cc
 082578e0 src/io-media-nvidia/nv_sei_subseq.cc
 08257d00 src/io-media-nvidia/nv_sei_film_grain.cc
 08257f40 src/io-media-nvidia/nv_sei_stereo.cc
@@ -2131,6 +2148,7 @@
 082736c0 src/io-media-nvidia/nv_locked_set.cc
 08273d80 src/io-media-nvidia/conn_cache_static_init.cc
 08273f20 src/io-media-nvidia/nv_conn_cache.cc .gcc_except_table=0837f8e4
+08274740 src/io-media-nvidia/conn_cache_stale.cc
 08274880 src/io-media-nvidia/nv_ent_list_purge.cc
 08274c40 src/io-media-nvidia/nv_ent_list_mark.cc
 08274e40 src/io-media-nvidia/nv_ent_list_clear.cc
@@ -2203,6 +2221,7 @@
 08290ce0 src/io-media-nvidia/nv_sappti.cc .gcc_except_table=0837fdd8
 08290e80 src/io-media-nvidia/nv_atsi_mat.cc .gcc_except_table=0837fdec
 082910c0 src/io-media-nvidia/nv_amgi_mat.cc .gcc_except_table=0837fe00
+08292200 src/io-media-nvidia/nv_media_dir.cc
 08292340 src/io-media-nvidia/nv_enum_drives.cc .gcc_except_table=0837fe48
 08293aa0 src/io-media-nvidia/isv_ent_insert_aux.cc
 08294b00 src/io-media-nvidia/isv_ent_ucopy.cc
