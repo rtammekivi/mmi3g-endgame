@@ -14,7 +14,7 @@ struct nvma_vmix_hw {
     unsigned char mode;
     char pad42[6];
     void (*release)(nvma_dev *dev);
-    void (*render)(void *v, unsigned char field, unsigned short flags, nvma_surf *cur, nvma_surf *prev, nvma_surf *next, int a, int b, int c, int d);
+    void (*render)(void *v, nvma_surf *cur, nvma_surf *prev, nvma_surf *next, unsigned char field, unsigned short flags, int a, int b, int c, int d);
     void (*sync)(nvma_vmix_hw *hw, int a, int b);
     void (*start)(nvma_vmix_hw *hw);
 };
@@ -56,7 +56,7 @@ int nvma_vmix_render(nvma_vmix *v, unsigned char field, unsigned short flags, nv
     nvma_dev *dev = v->dev;
     nvma_vmix_hw *hw = dev->vmix;
     unsigned int f = field;
-    if (__builtin_expect((unsigned char)(field - 1) > 2, 1)) {
+    if ((unsigned char)(field - 1) > 2) {
         nvma_error = 0x2bc;
         return 0;
     }
@@ -94,6 +94,6 @@ int nvma_vmix_render(nvma_vmix *v, unsigned char field, unsigned short flags, nv
         nv_sync_wait(prev, 2);
     if (next)
         nv_sync_wait(next, 2);
-    hw->render(v, f, flags, cur, prev, next, a, b, c, d);
+    hw->render(v, cur, prev, next, f, flags, a, b, c, d);
     return 1;
 }
