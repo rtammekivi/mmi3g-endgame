@@ -556,11 +556,11 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   `> lim` test (only a volatile read gives the reload). The stream clocks are an inline `nv_dmx_ts(d, i)` over
   `cnt[i] * rate[i]`: its unfolded `d + 4` index matches.
   `FUN_081168e0` (seek: per-stream target frames, keyframe search in the index, matching audio chunk, ctl seek;
-  `park/nv_dmx_seek.cc`): 357 of 720 halfwords, same size and block layout. The `seekable && t > e` test must be
+  `park/nv_dmx_seek.cc`): 349 of 720 halfwords, same size and block layout. The `seekable && t > e` test must be
   nested `if`s (`&&` gives a `negc` flag). Left: the `back` flag takes r12 and `prev` (the stop flag reused for the
   old video frame) the @40 slot, the original the other way round; declaration order, `bool`, a separate stop flag
-  and `__asm__ volatile ("")` positions don't swap them. The `r >= 0` after the ctl seek wants the `not; cmp/pz`
-  form the PS parser gets from `~(unsigned)r >> 31` (untried here).
+  and `__asm__ volatile ("")` positions don't swap them. The `r >= 0` after the ctl seek is `~(unsigned)r >> 31`
+  (`not; cmp/pz`, 349 off); the success block still lands after the branch instead of falling through.
 - NEDL IPC capture server (`NvIpcCap`, `nv_ipc_capture*.cc`): plain `if (nv_trace_guard == 0)` (no expect) on the
   trace guard; `long` fields where the original hoists their loads above `int` stores. Parked in
   `src/io-media-nvidia/park/nv_ipc_capture_init.cc`: `FUN_081109c0` (Init): the original stores all three 0x1e4
@@ -642,7 +642,10 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   `park/nv_mpeg_ps_parser_process.cc`): first draft, ~80% normalized; frame 52 against 60, and the first seek's
   failure test is a `shld` in the original (`NV_FAILED` as `(unsigned)r >> 31` folds to `cmp/pz` there).
   `FUN_081235e0` (time seek: rate estimate, coarse sink seek, then Process loops stepping back and forward until
-  the time is within reach, `park/nv_mpeg_ps_parser_seek_time.cc`): first draft, ~57% normalized.
+  the time is within reach, `park/nv_mpeg_ps_parser_seek_time.cc`): ~58% normalized. The original spills `this`, `a` and `t` to
+  @0/@4/@8 in a 128-byte frame and places the epilogue after the `xa18` path's `return 0`; ours keeps `this` in r14
+  (144 bytes) and returns early. Expected-false entry checks move the two error returns out of line as in the
+  original.
 - NvMpegPsStreamParser (inner parser at +4 of CNvMpegPsParser, `nv_ps_stream_*.cc`, drafts in
   `src/io-media-nvidia/park/nv_ps_stream_parser.cc`): `FUN_08125200` (Feed): prologue store/stack-load order;
   `FUN_081252e0` (Init+ResetTimes): ~40 stores in another order; `FUN_081255c0` (Sync, 89 lines) and the functions

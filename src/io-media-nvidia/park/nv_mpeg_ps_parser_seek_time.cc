@@ -83,9 +83,9 @@ int CNvMpegPsParser:: SeekTime(void *a, long long t, long long *out)
 {
     int r;
 
-    if (!xa0c)
+    if (__builtin_expect(!xa0c, 0))
         return 0x8000000c;
-    if (state != 5 && state != 7 && state != 7)
+    if (__builtin_expect(state != 5 && state != 7 && state != 7, 0))
         return 0x8000001a;
     long long sz = size;
     long long tm = time;
