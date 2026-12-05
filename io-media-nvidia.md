@@ -679,8 +679,7 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   ~65 lines, the original keeps `p` in r8 and computes `p - this` once for the test and the new length; ours folds
   `p + n` and drops r8 (160 bytes vs 192). Three spellings of the local-buffer test don't help.
   Layout: start 88, end 92, cur 96, need 40, code 0x120, hdrlen 0x126, PTS 0x128/0x12c, DTS 0x134/0x138. Parked:
-  `FUN_08128c40` (system header, shared 0x8000000a/0x80000013
-  exits), `FUN_08129900` (MPEG-1 header, ~290 lines: `b == 0xff` becomes a signed compare). ReadPts
+  `FUN_08129900` (MPEG-1 header, ~290 lines: `b == 0xff` becomes a signed compare). ReadPts
   (`nv_ps_stream_pts.cc`) has `__builtin_expect(..., 0)` on the first marker-bit test.
   `FUN_08129120` (PES header: MPEG-1/2 header by `x148`, the SCR trace, SCR/PTS clock bases at 0x14c-0x184 against
   the file offset at 56, `park/nv_ps_stream_pes.cc`): block layout matches, ~480 of 864 halfwords from scheduling
@@ -780,8 +779,7 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   From 0x8133700 on (lists, handles, descriptors) the library does sibcall: no `-fno-optimize-sibling-calls`; a
   tag range checked with `if` before a switch keeps a sibcall a GNU case range would merge. `FUN_08134180` (IOD
   createFromInputStream, `park/mp4_iod_read.cc`): self/is swap r8/r9 and the original's duplicated loop-bottom test.
-  Media API parks: `FUN_08131c80` (avcC builder, `park/mp4_media_avc_config.cc`: avcc+64/SetHandleSize registers),
-  `FUN_08132420` (`park/mp4_media_add_data_ref.cc`: temporaries in the url/urn stores). Harman changed MP4GetMediaSample and
+  Media API parks: `FUN_08132420` (`park/mp4_media_add_data_ref.cc`: temporaries in the url/urn stores). Harman changed MP4GetMediaSample and
   MP4GetIndMediaSample to pass the incoming `*out_flags` to the data handler.
   Atoms (0x8137060 on): create/destroy/serialize/calcSize often need strict aliasing while createFromInputStream
   needs `-fno-strict-aliasing`, so one atom splits into two objects at the read function; sibcall use also differs per
@@ -2415,10 +2413,8 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
 
 - `nv_ats_locate2.cc` starts at 0x8212f60 inside `FUN_08212ce0.S`. A scoped `int r` per switch case matched Open;
   sign tests as `(unsigned)s >> 31`.
-- Parked in `park/`: `nv_ats_seek.cc` (0x8212760: `this+8`/`this+64` r11/r12 swap and tail block order),
-  `nv_ats_locate.cc` (0x8212ce0: stack-arg registers), `nv_ats_audio.cc` (0x82146a0: play-flag test via
-  `movt`), `nv_ats_save.cc` (0x8214ce0: resume bitfields and 24-byte copy), `nv_ats_error.cc` (0x8214f20: retry loop
-  and jump table, register allocation).
+- Parked in `park/`: `nv_ats_locate.cc` (0x8212ce0: stack-arg registers), `nv_ats_save.cc` (0x8214ce0: resume
+  bitfields and 24-byte copy), `nv_ats_error.cc` (0x8214f20: retry loop and jump table, register allocation).
 
 ## Video player (0x8206000 on)
 

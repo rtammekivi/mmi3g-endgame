@@ -203,17 +203,14 @@ int mp4_media_avc_config(Mp4Media *m, u32 index, char ***h, u32 *type)
         buf[2] = n >> 8;
         buf[3] = n;
         memcpy(buf + 4, *avcc->sps, *avcc->sps_len);
-        {
-            u32 s = *avcc->sps_len;
-            u32 k = *avcc->pps_len;
-            buf += s + 4;
-            buf[0] = k >> 24;
-            buf[1] = k >> 16;
-            buf[2] = k >> 8;
-            buf[3] = k;
-            buf += 4;
-            memcpy(buf, *avcc->pps, *avcc->pps_len);
-        }
+        buf += *avcc->sps_len + 4;
+        u32 k = *avcc->pps_len;
+        buf[0] = k >> 24;
+        buf[1] = k >> 16;
+        buf[2] = k >> 8;
+        buf[3] = k;
+        buf += 4;
+        memcpy(buf, *avcc->pps, *avcc->pps_len);
     }
 bail:
     return err;
