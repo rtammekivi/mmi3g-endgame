@@ -11,7 +11,8 @@ struct nvma_req {
     int a;
     int seq;
     int b;
-    long long x10;
+    int x10;
+    int x14;
 };
 
 int nvma_next_seq(nvma_chan *c) __asm__("FUN_08152020");
@@ -22,11 +23,14 @@ int nvma_chan_request(nvma_chan *c, int a, int b, int *seq)
 {
     nvma_req r;
     *seq = nvma_next_seq(c);
-    r.x10 = 0;
-    r.a = a;
+    register int z2 __asm__("r4") = 0;
+    register int z1 __asm__("r1") = 0;
     r.chan = c->id;
-    r.b = b;
+    r.x14 = z1;
+    r.a = a;
     r.seq = *seq;
+    r.b = b;
+    r.x10 = z2;
     if (nvma_send(5, &r, 24)) {
         nvma_error = 3;
         return 0;
