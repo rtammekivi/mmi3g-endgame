@@ -2026,7 +2026,7 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   `nv_vp1_dxva2_decode.cc` (0x824e680, 18 halfwords, the prologue's member stores: the original stores `f8`
   first and loads the stack arguments behind the member stores; all store orders, field types, unions, an empty
   virtual base, a by-value struct for the stack arguments and every single `-f` flag leave it), `nv_vp1_dxva2_build.cc` (0x824f7e0: `o + n` not folded),
-  `nv_vp1_dec_i.cc` (0x8250400: r3 vs r7), `nv_vp1_flush.cc` (0x82514a0/0x8251540: ring copy schedule),
+  `nv_vp1_dec_i.cc` (0x8250400, 100: `c` in r3, the original's in r7; `long` ring fields, `c = p` placement and the `ring[3]` order don't move it), `nv_vp1_flush.cc` (0x82514a0/0x8251540: ring copy schedule),
   `nv_vp1_get.cc` (0x82515e0: one extra saved register). Eight large spill-heavy functions are left in asm.
 - `nv_vp1_dxva2_slice.cc` (0x824e820): the 0x360-byte slice record is a packed struct written through a
   `put16(unsigned char *, unsigned short)` helper, except the first `top` store, which is a plain packed field
@@ -2041,12 +2041,12 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   explicit `case 1..31` don't move it. The `ri` byte copy renames differently. Ruled out: a switch for the
   sub-shapes (it gives a decision tree), `int`/`~0xffff` masks, a `sh = j * 2` local, `v` declared earlier,
   byte-pointer stores.
-- Parked `park/nv_vp1_dec_p.cc` (`CNvH264PredVP1::dec_p`, 0x8250600; 489 of 704 halfwords, shape 193). The
-  structure matches: header via `get()`, `w` and `qpy`/`qpc` as `int` fields read narrowed, luma DC16 path, 16
-  blocks with `hx_memset` and `m270->put`, then the chroma header. Left: global allocation of the luma pass. The
-  original keeps `this + 124` in r11, `b` in r14, `j` in r13, the coefficient giv in r12, x in r10 and y in r8,
-  and spills luma `i`, `this + 0x23c` and `i * 4` (frame 112). Ours puts `this + 124` in r10 (frame 108 with a
-  shared `i`), and the scheduling cascades from there.
+- Parked `park/nv_vp1_dec_p.cc` (`CNvH264PredVP1::dec_p`, 0x8250600; 145 of 704 halfwords). Levers: the luma
+  `put` is vtable slot 0 (`put4`, as in `dec_b`), both `put` offsets as their own `int o` statement, one `k`
+  declared with `i` at the top and reused as the chroma block counter, `unsigned x`, the chroma `ring[3]` updates
+  right after `d = p`. Left: the luma header's `c[1]`/`c[2]` and `w`/`h` store schedule, and in the chroma header
+  the original writes all header bytes before the `ring[3]` loads; moving the updates after the header gets that
+  order but drops two instructions and shifts everything after it (271).
 - Parked `park/nv_vp1_dec_b8.cc` (`CNvH264PredVP1::dec_b8`, 0x8250fe0, the 8x8 form of `dec_b`; 140 of 608
   halfwords). Levers from `dec_b`: `c = p` right after `get()`, `long` ring fields, the chroma header pointer taken
   before the ring updates, and the chroma `put` offset as its own `int o` statement. Here the ignored `get()` result
