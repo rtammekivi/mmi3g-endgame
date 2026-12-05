@@ -1,4 +1,4 @@
-/* asmtree-cflags: -gcc=q3.3 -O2 -fomit-frame-pointer -frename-registers */
+/* asmtree-cflags: -gcc=q3.3 -O2 -fomit-frame-pointer -frename-registers -fno-cse-skip-blocks */
 struct gc_mbf {
     unsigned short flags;
     char pad[8];
@@ -57,25 +57,29 @@ int gc_ctx_ctopl_avail(gc_ctx *c, int blk)
 
     if (blk == 3)
         return 1;
-    if (__builtin_expect(blk == 1, 0))
+    if (blk == 1)
         return gc_ctx_ctop_avail(c, 1);
-    if (__builtin_expect(blk == 2, 0)) {
-        gc_pb *b = &c->b;
-        gc_mbi *mb = b->mb;
-        n = mb->left;
+    if (blk == 2) {
+        n = c->b.mb->left;
         if (n < 0)
             return 0;
-        gc_pa *a = &c->a;
-        if (a->x228 != 1)
+        if (c->a.x228 != 1)
             goto yes;
-        if (a->x234 == 0)
-            goto test;
-        if (!(b->flags[mb->x52[blk] + n].flags & 0x100))
+        if (c->a.x234) {
+            int k = 0x100;
+            if (!(c->b.flags[c->b.mb->x52[blk] + n].flags & k))
+                return 0;
+            if (c->b.mb->intra || !c->b.mbs[n].intra)
+                goto yes;
+            int m = n + 1;
+            if (c->b.flags[m].flags & k)
+                goto yes;
+        } else {
+            if (c->b.flags[n].flags & 0x100)
+                goto yes;
             return 0;
-        if (mb->intra || !b->mbs[n].intra)
-            goto yes;
-        n++;
-        goto test;
+        }
+        return 0;
     }
     if (c->a.x234) {
         gc_pb *b = &c->b;
@@ -84,15 +88,17 @@ int gc_ctx_ctopl_avail(gc_ctx *c, int blk)
             if (b->cur & 1)
                 n = mb->topl + 1;
             else {
-                n = mb->topl;
-                if (n < 0 || !b->mbs[n].intra)
+                int t = mb->topl;
+                if (t >= 0 && b->mbs[t].intra)
+                    n = t;
+                else
                     n = c->b.mb->topl + 1;
             }
         } else {
             if (b->cur & 1) {
-                n = mb->left;
-                if (n >= 0 && b->mbs[n].intra)
-                    n = n + 1;
+                int l = mb->left;
+                if (l >= 0 && b->mbs[l].intra)
+                    n = l + 1;
                 else
                     n = c->b.mb->left;
             } else
@@ -104,7 +110,6 @@ int gc_ctx_ctopl_avail(gc_ctx *c, int blk)
         return 0;
     if (c->a.x228 != 1)
         goto yes;
-test:
     if (c->b.flags[n].flags & 0x100)
         goto yes;
     return 0;

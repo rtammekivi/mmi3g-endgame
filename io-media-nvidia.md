@@ -1596,7 +1596,7 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   the head (61). `-fno-gcse-lm`, `max-gcse-passes`, `for`/`do`/`goto` loops, a size local, `b` for `b2`, an
   inline helper and a `ret` variable don't help),
   `nv_h264_bsp_sps.cc` (`FUN_081dc4a0`: 20 vs 16 byte frame, `negc` vs `tst/movt`).
-  Decode and PPS are left in asm.
+  Decode is left in asm.
 - `nv_h264_bsp_feed.cc` (the NAL feed loop): the `t.flags`/`t.e` stores land after the copied loop test only with
   those fields `long`, and the put after the emulation-prevention test stores the raw `buf[i]` byte only when written
   out through a `gb_bits *p = &bits` local; `bits.put(buf[i])` keeps the zero-extended copy.
@@ -1608,17 +1608,24 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
 
 - Neighbour-available checks match only when every `return 1` path shares one exit: an early `return 1`, then
   `goto yes; ... return 0; yes: return 1;` or `if (x != 1) { yes: return 1; }`.
+- `nv_h264_ctx_mb_left.cc` (0x81e1f00/0x81e1f80): the MBAFF left test matched without `-fno-gcse`, with every
+  access through `c->b.` (the original recomputes `c + 0x23c` after the joins) and the final flag test inside each
+  arm, the `x234 == 0` arm ending in its own `return 0` so it crossjumps into the other arm's tail. The left
+  tests 0x81e14a0/0x81e1ae0 (`nv_h264_ctx_nbr_left.cc`, `nv_h264_ctx_nbr_cleft.cc`) take the same shape with the
+  pair's second flag index in its own `int m = n + 1;`. The DC fallback in 0x81e1f00 is `!gc_nl(c)` and
+  `gc_nt(c) == 0` over `!avail()` inlines, as in 0x81e1720.
 - Parked in `park/`: `nv_h264_dpb_store.cc` (`FUN_081de5e0`: d+0x15fc base kept in r12),
-  `nv_h264_ctx_set_pic.cc` (`FUN_081e0780`), `nv_h264_ctx_nbr_lt.cc`
-  (0x81e14a0/0x81e1ae0/0x81e1620: merged flag tests), `nv_h264_ctx_mb_left.cc` (0x81e1f00/0x81e1f80),
-  `nv_h264_ctx_nbr_ctl.cc` (0x81e1c40, top-left: blocks and the shared `goto yes` exit match, 64 bytes short; the
-  original saves r8 for `x234` and the `0x100` mask and reloads `c->b.mb` where both `topl + 1` fallbacks join, ours
-  reuses `n`; `-fno-gcse` and the cse flags don't keep the reload), `nv_h264_ctx_mode16.cc` (`FUN_081e2120`: `b = 0` hoisted above the call), `nv_h264_ctx_skip_mv.cc` (`FUN_081e2880`:
+  `nv_h264_ctx_set_pic.cc` (`FUN_081e0780`),
+  `nv_h264_ctx_nbr_ctl.cc` (0x81e1c40, top-left, 10 of 240 halfwords: the `c->b.mb` reloads at the fallbacks come
+  from `-fno-cse-skip-blocks` with the pair's neighbour in its own `t`/`l`; the blk 2 arm's `0x100` is a local `k`
+  so that 10 outranks it for r4. Left: sched2 hoists `k`'s load to the top of that block, where the original loads
+  it into r8 after the flag load renamed into r8; `k` set after the load or in the test takes r4 again),
+  `nv_h264_ctx_mode16.cc` (`FUN_081e2120`: `b = 0` hoisted above the call), `nv_h264_ctx_skip_mv.cc` (`FUN_081e2880`:
   out-of-line success branches), `nv_h264_mv_field.cc` (`FUN_081e5740`: the original re-tests `field` after the
   `field || intra` test from `c+0x22c` and `a+48` without jump threading; ours threads it, even with a volatile load,
   and keeps `dst` in r8). The top-right test 0x81e1e20 (`nv_h264_ctx_nbr_cr.cc`) needed the availability test written
-  out per branch with its own locals, so cross-jumping merges only the `sts macl` tail. Seven untried functions
-  are left in asm.
+  out per branch with its own locals, so cross-jumping merges only the `sts macl` tail; so did its luma twin
+  0x81e1620 (`nv_h264_ctx_nbr_tr.cc`, with the `blk <= 4` sibcall expected true). Seven untried functions are left in asm.
 - `nv_h264_dpb_init_pic.cc` (0x81de180) and `nv_h264_dpb_fill_gap.cc` (0x81ded80, the frame_num gap fill) are SjLj
   with a `std::vector<int>` and the same free frame-store search: the frame-store fields stored after the
   slice-header loads are `long`, the ones stored before are `int`; a different alias set is what let sched2 hoist
@@ -1988,10 +1995,11 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
 
 - The 8-byte queue element only matched as `long long`. The `hc_Queue<T>` ctor/dtor linkonce copies need a distinct
   element type per object, or the linker keeps only one.
+- `nv_file_cache_thread.cc` (ThreadFunc 0x824aca0): the pointer-to-member call reads the index through a reference
+  to the message (`c.cmd`, `NvNetFileCacheCmdBlock &c = m`) and passes `&m`. Plain `m.cmd` lets gcse's PRE drop the
+  index reload after the virtual-call join; `&c` as the argument keeps the reference in r5 from before the join.
 - Parked in `park/`: `nv_crc_init.cc` (0x824b800: inner `mov #8; dt` count kept in the loop),
-  `nv_file_cache_thread.cc` (0x824aca0: pointer-to-member dispatch, `&m` set early:
-  the original reloads `m.cmd` through r15 and sets r5 just before the call; a direct `(c->*c->handlers[m.cmd])(&m)`
-  is 55, `*const` and member typedefs stay at 24, and neither strict aliasing nor the flags move it), `nv_h264dec_buf_release.cc` (0x824ce60: `i`/`this` in r8/r9). The file
+  `nv_h264dec_buf_release.cc` (0x824ce60: `i`/`this` in r8/r9). The file
   cache destructor (D2, D1, D0 at 0x824a520) is `nv_file_cache_dtor.cc`; its SjLj ctors (0x8249fe0, 0x824a280) are
   left in asm.
 - Parked `park/nv_h264dec_pool_alloc.cc` (`hc_Pool` slot 2 at 0x824c7c0, 451 of 688 halfwords): one arm per pool
@@ -2157,9 +2165,9 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
 
 - `-fno-strict-aliasing` fixes stack-store and field-load order in xfer, fetch and call. Testing the first `send()`
   result directly instead of assigning it put `r` in r8.
-- Parked in `park/`: `nv_net_read.cc` (0x8248040: connect address kept in r10, five saved registers;
-  function-pointer locals, `*const` parameters and the flags don't add r12). The message
-  round-trips with inline request vtable stores (0x82c202c) are left in asm.
+- The message round-trips with inline request vtable stores (0x82c202c) are left in asm.
+- `nv_conn_read_data.cc` (ReadData 0x8248040): the `long long` size takes a register pair whose unused half
+  regrename hands to the connect address (r10); the `bool f` failure test gives the layout and the allocation.
 - `nv_conn_flush.cc` (0x82476c0): the network file's Flush round-trip with a stack `CNvNetFileFlushCommand` (inline
   ctor/dtor around the basic command's C2/D2) and `CNvNetFileResponse`; the failing `hf_conn_call` test is
   `__builtin_expect(e < 0, 1)`, which keeps the failure path inline and the success path out of line.
