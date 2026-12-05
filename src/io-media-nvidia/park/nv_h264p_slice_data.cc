@@ -62,8 +62,8 @@ void fs_cabac_init(fs_parser *p, int first, int type, int qp, int idc) __asm__("
 void fs_cavlc_init(fs_parser *p, int first) __asm__("FUN_081d5a00");
 int fs_ev_slice(fs_parser *p, const fs_slice *slice) __asm__("FUN_081d40a0");
 int fs_ev_pair(fs_parser *p, int a, int b) __asm__("FUN_081d4100");
-void fs_mb_nbrs(fs_parser *p) __asm__("FUN_081d0e40");
-void fs_cabac_mb(fs_parser *p, int mb) __asm__("FUN_081d7840");
+int fs_mb_nbrs(fs_parser *p) __asm__("FUN_081d0e40");
+int fs_cabac_mb(fs_parser *p, int mb) __asm__("FUN_081d7840");
 void fs_mb_init(fs_parser *p) __asm__("FUN_081d1b80");
 int fs_next_mb(fs_parser *p, int mb) __asm__("FUN_081d3340");
 int fs_more_rbsp(fs_parser *p) __asm__("FUN_081d3360");
