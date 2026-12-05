@@ -1689,7 +1689,13 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   `nv_h264_decode_c_alloc.cc` (`FUN_081e6ac0`: three-register loop permutation; the loop body's
   `#15`, `stride >> 1` and product take r6/r2/r7 for the original's r7/r6/r2, and the `Reset`/`SetSize` vtable
   chains after the loop are off too, so the original's ticks differ before the loop; local copies of `stride >>
-  1`, `f->cb`, operand orders and the `f` pointer's place don't help), `nv_h264_decode_c_wait.cc` (0x81e8240)
+  1`, `f->cb`, operand orders and the `f` pointer's place don't help. Replaying the `.rnreg` dump, the loop body
+  matches only with r6 out of reach for the `#15`, `cr` sum and product chains (the last three) yet free for the
+  `stride >> 1` chain, as if something lived in r6 from the second `mul.l` to the loop test. The `SetSize` vtable
+  chain takes r11 where the original has r6, which needs the `d->h` store (r10) after the vtable load and r11-r13
+  busy. Ruled out as well: all 60 orders of the five loop stores with `f` before or after them, `int`/`void`
+  returns of `Reset`, `SetSize` and `gd_reset_refs`, an `ops` local, and one `__builtin_expect` per condition,
+  `*const`/`const` parameters and the single `-fno-*` flags), `nv_h264_decode_c_wait.cc` (0x81e8240)
   computes the mask inside the inline (`busy(idx)` shifting after the two loads), which gives it r1,
   `nv_h264_decode_c_refcopy.cc` (`FUN_081e7ea0`: the original copies the argument to r2 at entry; ours keeps it in r4,
   cond/store order variants do not help). The 21 large decode functions are left in asm.
