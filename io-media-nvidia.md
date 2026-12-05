@@ -2249,7 +2249,12 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   the original duplicates `bytes_read += desc->size` and the test into the default case where ours crossjumps it;
   `-fno-crossjumping` is 63, `while`/`for` loops 125).
 - 0x823a000..0x8242000 is mostly large SjLj functions with inlined refcounted-string and locale code (global mutex
-  `d_083806c8`); only the stream copy 0x8240500 is in C so far.
+  `d_083806c8`); only the stream copy 0x8240500 is in C so far. 0x8239080 (file info: `d_082c17a8`/`d_082c17c4`,
+  response `FUN_08278340`, two strings and four words copied out, `PrependServerAddressToPath` on the name),
+  0x823b4c0 (two resolved paths, generic response plus `FUN_082785e0`) and 0x823e500 (`d_082c1690`/`d_082c16ac`,
+  `FUN_082788c0`/`FUN_08278ae0`) are more `nv_conn_req.h` requests. Late in each, g++ has used up its inlining
+  budget and calls the out-of-line `__gthread_mutex_lock`/`unlock` copies (0x8244960/0x82449a0, the TU's static
+  copies) instead of inlining them, so a draft needs those calls to reach the copies in `nv_vb_refcount.cc`.
 
 ## AVSync clock and Minirm device (0x8226000 on)
 
@@ -2355,12 +2360,17 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   `ret` (g++ expands the cleanup before the result move, the original has `ret` first), the `return 0` block
   crossjumps into that exit's store (the original keeps its own `mov #0`), and the catch block's frame base is
   renamed to r9 and hoisted above `__cxa_begin_catch`. A `ret` variable with `goto out` drops a frame slot;
-  `catch (int &)`, `int d[7]` in the bits object and every pair of 27 knobs don't move it.
+  `catch (int &)`, `int d[7]` in the bits object, every pair of 27 knobs and 600 random restarts don't move it.
+  The original's `return 0` keeps its zero in r10: `register int z __asm__("r10") = 0; __asm__("" : "+r"(z));
+  return z;` stops the crossjump and fixes the exit's store order (21), leaving the vptr load in r0 against r7 and
+  the exit's call register.
 - Parked `park/nv_vobu_scan.cc` (`FUN_0820b280`, sector scan feeding the 0x1e0/0x1bd packs to the decoder, SjLj):
   246 of 784 halfwords, 32 short. Layout, frame and slots match up to the pack dispatch; the rest is register
   renames and the `0x1b9` exit, where the original stores the bits dtor before loading `ret` into r0 and crossjumps
   that tail with the `return 0` one. A real base class for the player at +4 (not a member) gives virtual calls;
-  `goto` out of the bits scope, ternaries and the `-f` sweep don't move the exit.
+  `goto` out of the bits scope, ternaries and the `-f` sweep don't move the exit. `off = i * 0x800` is 243 (16
+  short); returning 0 first on `0x1b9` keeps the original's return-`ret` registers (r7/r0) but moves the catch
+  block; a register-asm zero on the in-loop `return 0` is 221 at the same size.
 - Parked `park/nv_vplay_feed.cc` (`FUN_08209760`, the video player's command loop: queue get under the 0x58
   mutex, then a five-way switch on the item type feeding the decoder slots 20 and 29-35): 454 of 816 halfwords and
   32 short. Block layout and the jump table match up to case 4; the original keeps `this+4` in one register
