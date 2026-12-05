@@ -2007,6 +2007,7 @@
 0824da60 src/io-media-nvidia/nv_vp1_dxva2_ctor.cc .gcc_except_table=0837ef94
 0824dd40 src/io-media-nvidia/nv_vp1_dxva2_pred.cc
 0824df00 src/io-media-nvidia/nv_vp1_dxva2_lock.cc
+0824e820 src/io-media-nvidia/nv_vp1_dxva2_slice.cc
 0824f320 src/io-media-nvidia/nv_vp1_dxva2_seq.cc
 0824f3a0 src/io-media-nvidia/nv_vp1_dxva2_resid16.cc
 0824f5e0 src/io-media-nvidia/nv_vp1_dxva2_resid.cc
@@ -2019,10 +2020,13 @@
 08252a00 src/io-media-nvidia/nv_ddsp_c_dtor.cc .gcc_except_table=0837efca
 08252ca0 src/io-media-nvidia/nv_gdc_queue.cc
 08252e60 src/io-media-nvidia/nv_gdc_intra.cc
+082555a0 src/io-media-nvidia/nv_ddsp_resid.cc
 08256840 src/io-media-nvidia/nv_ddsp_flush.cc
 08256a00 src/io-media-nvidia/nv_sei_vui_dtor.cc
 08256b80 src/io-media-nvidia/nv_sei_message.cc
+08257140 src/io-media-nvidia/nv_sei_pic_timing.cc
 082573c0 src/io-media-nvidia/nv_sei_payloads.cc
+08257660 src/io-media-nvidia/nv_sei_spare_pic.cc
 082578e0 src/io-media-nvidia/nv_sei_subseq.cc
 08257d00 src/io-media-nvidia/nv_sei_film_grain.cc
 08257f40 src/io-media-nvidia/nv_sei_stereo.cc
