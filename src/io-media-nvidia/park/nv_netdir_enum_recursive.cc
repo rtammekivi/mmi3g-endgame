@@ -7,6 +7,18 @@ static inline int ne_gthr_() { return &pthread_create != 0; }
 #include <string>
 #include <vector>
 
+namespace std {
+template<> inline bool char_traits<unsigned short>::eq(const unsigned short &a, const unsigned short &b) { return a == b; }
+template<> inline bool char_traits<unsigned short>::lt(const unsigned short &a, const unsigned short &b) { return a < b; }
+template<> inline int char_traits<unsigned short>::compare(const unsigned short *a, const unsigned short *b, size_t n)
+{
+    for (size_t i = 0; i < n; ++i)
+        if (!eq(a[i], b[i]))
+            return lt(a[i], b[i]) ? -1 : 1;
+    return 0;
+}
+}
+
 typedef std::basic_string<unsigned short> ne_ustr;
 template<> void ne_ustr::_Rep::_M_destroy(const std::allocator<unsigned short> &) throw();
 template<> ne_ustr &ne_ustr::append(const ne_ustr &s);
@@ -105,9 +117,10 @@ __asm__(".set _ZN15CNvNetDirectory13EnumDirectoryERK10CNvUnicodeR13NvEnumRequest
 int CNvNetDirectory::EnumRecursive(const CNvUnicode &path, NvEnumRequest &req, std::vector<NvEnumResult> &results)
 {
     int r = 0;
+    unsigned i;
     std::vector<NvEnumResult> list;
     r = EnumDirectory(path, req, list);
-    unsigned i = 0;
+    i = 0;
     if (__builtin_expect(r < 0, 1))
         return r;
     for (; i < list.size(); i++) {
@@ -116,7 +129,7 @@ int CNvNetDirectory::EnumRecursive(const CNvUnicode &path, NvEnumRequest &req, s
             break;
         }
         NvEnumResult e = list[i];
-        if (req.r0 && e.isDir && e.name.compare(path) != 0) {
+        if (req.r0 && e.isDir && path != e.name) {
             r = EnumRecursive(e.name, req, results);
             if (r < 0)
                 break;
@@ -125,4 +138,5 @@ int CNvNetDirectory::EnumRecursive(const CNvUnicode &path, NvEnumRequest &req, s
     }
     return r;
 }
+
 

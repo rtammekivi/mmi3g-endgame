@@ -2218,6 +2218,12 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   `entries[i]` puts `begin` in r0 and loads `i` through `r15+64` (original: `i` loaded and shifted in r0 as the
   index), after which the rename ticks drift through the rest. Index and iterator spellings, `int`/`unsigned i`,
   loop and `more` forms and the `-f` sweep don't help.
+- Parked `park/nv_netdir_enum_recursive.cc` (0x8238200, the recursive `EnumDirectory` that 0x8238aa0 calls; 5 of
+  1104 halfwords, same size). Found: the `char_traits<unsigned short>` inline specializations (the original inlines
+  the compare loop), `path != e.name` (operand order sets the length loads), `unsigned i;` declared after `int r = 0`
+  and set to 0 after the call, and `__builtin_expect(r < 0, 1)` on the early return (both destroy loops and the
+  error path first). Left: the frame base and zero after the first call are r11/r12 against r10/r11. `int i`,
+  `NV_SUCCEEDED`, `NvEnumResult e(list[i])`, explicit `!= 0` tests and `-fno-gcse` don't help.
 - The net-directory requests (`nv_conn_req.h`, 0x82330c0..0x8236840) keep the command and the response as two locals
   in an inner block: one object would nest the response's destructor inside the command's cleanup and duplicate
   the landing pads. The command's vptr is a one-member union (alias set 0) except in the interface base's
