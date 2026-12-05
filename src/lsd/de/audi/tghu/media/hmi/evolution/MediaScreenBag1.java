@@ -1569,7 +1569,7 @@ public class MediaScreenBag1 {
         CursorBarWidgetEvolution cursorBarWidgetEvolution = new CursorBarWidgetEvolution(61, 79, 115, 321);
         cursorBarWidgetEvolution.setBitmaps(new int[]{8073, 8074, -1});
         MultilineLabelWidget multilineLabelWidget = new MultilineLabelWidget();
-        multilineLabelWidget.setTextId(27193);
+        multilineLabelWidget.setModelID(20126);
         multilineLabelWidget.setFixedNumberOfRows(6);
         MenuWidget menuWidget = new MenuWidget(59, 92, 594, 321);
         menuWidget.setVisibleRows(6);

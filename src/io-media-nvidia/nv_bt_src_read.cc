@@ -156,10 +156,10 @@ bool nv_bt_src_read(NvBtSrc *s)
         ret = true;
         goto out;
     }
-    s->ptr->t0 = 0;
     s->ptr->t1 = 0;
     s->ptr->len = 0;
     r = s->file.read(s->ptr->data, 0x10000, &s->ptr->len);
+    fprintf(NV_STDERR, "a2dp_dbg bt read r=%x len=%u\n", r, s->ptr->len);
     if (__builtin_expect(NV_FAILED(r), 1)) {
         nv_trace_print(nv_trace_get(), 1, s_bt_read_failed);
         s->ptr.release();

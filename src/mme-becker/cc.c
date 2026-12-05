@@ -174,7 +174,7 @@ int handle_iom_ev_metadata(struct cc *cc)
     char md[0x1870];
     struct iom_track_info *ti;
 
-    if ((cc->trk.flags & 0x100) || cc->trk.md_synced != 1) {
+    if ((cc->trk.flags & 0x100) || cc->trk.md_synced != 1 || bt_track(&cc->trk)) {
         if ((ti = iom_get_track_info(cc->graph, 0, 0)) == 0) {
             MME_LOG(2, "handle_iom_ev_metadata", 449, 0, "Failed iom_get_track_info");
             return -1;
@@ -1781,6 +1781,13 @@ void _msgnext(struct cc *cc, int rcvid, unsigned flags, void *msg)
         MsgError(rcvid, EINVAL);
         return;
     }
+    if (cc->graph != -1 && bt_track(&cc->trk)) {
+        if (iom_send_command(cc->graph, 0) == -1)
+            MsgError(rcvid, errno);
+        else
+            MsgReply(rcvid, 0, 0, 0);
+        return;
+    }
     r = trk_fid_next(cc, &fid);
     if (fid == 0 || r == -1) {
         if (errno == ENODATA) {
@@ -1828,6 +1835,13 @@ void _msgprev(struct cc *cc, int rcvid, unsigned flags, void *msg)
     if (cc->trksid == 0) {
         MME_LOG(2, "_msgprev", 2539, 0, "No trksession set!");
         MsgError(rcvid, EINVAL);
+        return;
+    }
+    if (cc->graph != -1 && bt_track(&cc->trk)) {
+        if (iom_send_command(cc->graph, 1) == -1)
+            MsgError(rcvid, errno);
+        else
+            MsgReply(rcvid, 0, 0, 0);
         return;
     }
     r = trk_fid_prev(cc, &fid);
@@ -2238,7 +2252,7 @@ int _attachinput(struct cc *cc, struct cc_track *t, char retry)
     }
     if (option_debug > 3 && clock_gettime(CLOCK_REALTIME, &t0) == -1)
         fprintf(stderr, "clock gettime error %d\n", errno);
-    if (cc->x25d8 != t->msid && t->state == 5) {
+    if ((cc->x25d8 != t->msid && t->state == 5) || bt_track(t)) {
         cc->x25d8 = t->msid;
         r = iom_set_device(cc->graph, t->mountpath);
         if (r == -1) {
@@ -3238,6 +3252,10 @@ int _restoreinput(struct cc *cc)
     struct iom_time time;
     char *url;
 
+    if (bt_track(&cc->trk)) {
+        cc->x25d0 = 0;
+        return 0;
+    }
     if (VERBOSE > 2)
         MME_LOG(5, "graph_input_restore", 4749, 3, "Attempting to restore playing track %llu to input queue.", cc->trk.fid);
     if (iom_set_play_speed(cc->graph, 0) == -1) {

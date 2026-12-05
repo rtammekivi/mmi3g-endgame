@@ -422,7 +422,7 @@ void CPMMETracksessionManager::setPlaymode()
     if (isIPod()) {
         trace.info(msgPlaymodeIPod, m_64 == 3 ? playmodeIs : playmodeChangedTo);
         m_64 = 3;
-    } else if (isCDC()) {
+    } else if (isCDC() || m_medium.m_deviceType == 9) {
         trace.info(msgPlaymodeDevice, m_64 == 2 ? playmodeIs : playmodeChangedTo);
         m_64 = 2;
     } else {

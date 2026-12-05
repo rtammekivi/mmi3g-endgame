@@ -1,6 +1,9 @@
 /* asmtree-cflags: -gcc=q3.3 -O2 -fomit-frame-pointer -frename-registers */
-/* asmtree-syms: puts=0x080452ac strcmp=0x08045a50 */
+/* asmtree-syms: puts=0x080452ac strcmp=0x08045a50 time=0x080459d8 sprintf=0x08045aec */
 extern "C" int puts(const char *s);
+extern "C" long time(long *t);
+extern "C" int sprintf(char *buf, const char *fmt, ...);
+extern "C" void iom_dbg_line(const char *line, int len);
 extern "C" int strcmp(const char *a, const char *b);
 
 struct DspMsg {
@@ -85,7 +88,11 @@ int dsp_codec_cmd(DspWatch *w, DspCodec *c, unsigned short cmd, unsigned short f
     m->cmd = flags | (cmd | c->type) | 0x8000;
     m->a = a;
     m->b = b;
-    return dsp_msg_send(w, c->id, m, 0);
+    int r = dsp_msg_send(w, c->id, m, 0);
+    char line[160];
+    iom_dbg_line(line, sprintf(line, "t=%ld ccmd type=%x cmd=%x a=%d b=%d r=%d ra=%d rb=%d\n", time(0), c->type,
+                               flags | cmd, a, b, r, m->a, m->b));
+    return r;
 }
 
 void dsp_codec_reset(DspCodec *c) __asm__("FUN_08146a00");

@@ -34,6 +34,8 @@ static inline bool NV_FAILED(int r) { return r < 0; }
 int media_e_base_data(NvMedia *m, NvDataReq *r) __asm__("FUN_0818f560");
 int media_e_sink_time(NvSink *s, unsigned char *buf, unsigned int len, int valid, int t) __asm__("FUN_08143a60");
 
+extern "C" void iom_dbg_line(const char *line, int len);
+
 int media_e_data(NvMedia *m, NvDataReq *r) __asm__("FUN_080dc3a0");
 int media_e_data(NvMedia *m, NvDataReq *r)
 {
@@ -44,5 +46,7 @@ int media_e_data(NvMedia *m, NvDataReq *r)
         return err;
     if (p->sink)
         media_e_sink_time(p->sink, r->buf, r->len, 0, 0);
+    else
+        iom_dbg_line("nosink sbc\n", 11);
     return 0;
 }

@@ -170,14 +170,14 @@ int nv_track_prepare(struct nv_track *t, int x)
     conf.b = 0;
     conf.uid = t->pos.uid;
     if (t->src->state == 2) {
-        retries = 5;
+        retries = 15;
         while (--retries != -1 && (rate = wms_bt_rate(t->a.next_path, &mode)) <= 0)
             sleep(1);
         if (rate <= 0)
             return 0x40001;
         free(t->a.bt_path);
         t->a.bt_path = strdup(t->a.next_path);
-        url = (char *)alloca(__builtin_strlen(t->a.next_path) + 16);
+        url = (char *)alloca(__builtin_strlen(t->a.next_path) + 20);
         sprintf(url, fmt_bt_url, rate, bt_codecs[mode], t->a.next_path);
         t->b.format = 40;
         TRACE(0, fmt_s, url);

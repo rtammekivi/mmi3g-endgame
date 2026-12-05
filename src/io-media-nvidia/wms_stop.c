@@ -48,21 +48,12 @@ int wms_stop(struct wms *h)
         pthread_mutex_unlock(&h->priv->mutex);
         return 0xfcc;
     }
-    if (wms_dcmd(h->priv, 0x4004051f, &h->priv->mode, 4) != 0) {
-        pthread_mutex_unlock(&h->priv->mutex);
-        return -1;
-    }
-    if (h->priv->mode == 3) {
-        if (wms_dcmd(h->priv, 0x50a, 0, 0) != 0) {
-            pthread_mutex_unlock(&h->priv->mutex);
-            return -1;
-        }
-    } else {
-        if (wms_dcmd(h->priv, 0x50d, 0, 0) != 0) {
-            pthread_mutex_unlock(&h->priv->mutex);
-            return -1;
-        }
-    }
+    if (wms_dcmd(h->priv, 0x4004051f, &h->priv->mode, 4) != 0)
+        h->priv->mode = 0;
+    if (h->priv->mode != 4)
+        wms_dcmd(h->priv, 0x50a, 0, 0);
+    else
+        wms_dcmd(h->priv, 0x50d, 0, 0);
     h->priv->state = 1;
     h->priv->flags = 0x100;
     pthread_mutex_unlock(&h->priv->mutex);

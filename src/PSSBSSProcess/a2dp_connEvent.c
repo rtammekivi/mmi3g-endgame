@@ -107,6 +107,7 @@ void a2dp_connNotify(struct a2dp_ep_conn *c, void *ev) __asm__("FUN_081da354");
 int btaudio_encodeHex(const void *data, int len, char **out) __asm__("FUN_0820522c");
 char a2dp_mapReason(unsigned char reason) __asm__("FUN_081da374");
 
+void a2dp_dbg_conn(const char *tag, int a, int b, int c);
 void a2dp_connEvent(struct a2dp_bt_ev *ev, struct a2dp_ep_conn *ctx) __asm__("FUN_081da514");
 
 #define STATUS(ev, evt) \
@@ -133,6 +134,7 @@ void a2dp_connEvent(struct a2dp_bt_ev *ev, struct a2dp_ep_conn *ctx)
 
     if (ctx == 0)
         return;
+    a2dp_dbg_conn("connev", ev->type, ev->status, ctx->state);
     switch (ev->type) {
     case 48:
         if (ctx->type == 1) {
@@ -148,6 +150,7 @@ void a2dp_connEvent(struct a2dp_bt_ev *ev, struct a2dp_ep_conn *ctx)
             break;
         for (i = 0; arr[i].active != 0 && i < count; i++)
             ;
+        a2dp_dbg_conn("conn48", i, arr[i].active != 0, count);
         if (arr[i].active != 0) {
             a2dp_connDiscover(ctx->conn);
             break;

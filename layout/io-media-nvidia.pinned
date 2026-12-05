@@ -1,0 +1,35 @@
+08051294 src/io-media-nvidia/a2dp_set_device.c
+0805eaf8 src/io-media-nvidia/nvaudio_track_prepare.cc
+#: patch FUN_08051294
+#: inplace 0805eaf8
+080549a0 src/io-media-nvidia/nvaudio_on_ptm.c
+#: patch FUN_080549a0
+08050cf4 src/io-media-nvidia/a2dp_status_thread.c
+#: patch FUN_08050cf4
+08058400 src/io-media-nvidia/nvaudio_track_free.cc
+#: patch FUN_080585cc
+08089480 src/io-media-nvidia/wms_stop.c
+#: patch FUN_08089480
+08088ee0 src/io-media-nvidia/wms_device.c
+#: patch FUN_080890e0
+080f5d20 src/io-media-nvidia/nv_bt_src_read.cc
+#: patch FUN_080f5d20
+081461e0 src/io-media-nvidia/dsp_ti_ring_write.cc
+#: patch FUN_081461e0
+080d83a0 src/io-media-nvidia/lpcmdec_data.cc
+#: patch FUN_080d83a0
+080dc3a0 src/io-media-nvidia/media_e_data.cc
+#: patch FUN_080dc3a0
+080cda00 src/io-media-nvidia/nv_file_audio_set_speed.cc
+#: patch FUN_080cda00
+08059164 src/io-media-nvidia/nvaudio_track_open.cc
+#: patch FUN_08059164
+08146320 src/io-media-nvidia/dsp_ti_send.cc
+#: patch FUN_08146320
+081469a0 src/io-media-nvidia/dsp_ti_cmd.cc
+#: patch FUN_081469a0
+08226840 src/io-media-nvidia/avsync_ti.cc
+#: patch FUN_08226a40
+#: patch FUN_08226c40
+080ccee0 src/io-media-nvidia/nv_file_audio_configure.cc
+#: patch FUN_080ccee0

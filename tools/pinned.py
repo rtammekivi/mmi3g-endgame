@@ -118,13 +118,13 @@ def main():
                 defined.add(name)
         for s in secs:
             name, typ, flags, size = s[0], s[2], s[3], s[6]
-            if not flags & 2 or not size or name in (".eh_frame", ".gcc_except_table"):
+            if not flags & 2 or not size or name == ".eh_frame":
                 continue
             if name in given:
                 fixed.append((path, name, given[name], typ == 1))
             elif flags & 4 and addr in inplace:
                 fixed.append((path, name, addr, True))
-            elif flags & 4 or not flags & 1:
+            elif flags & 4 or not flags & 1 or name == ".gcc_except_table":
                 body.append((path, name))
             else:
                 sys.exit("%s: writable section %s needs its stock address" % (path, name))

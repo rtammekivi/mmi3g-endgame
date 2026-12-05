@@ -4,6 +4,7 @@
 struct a2dp_buf *a2dp_q1Get(struct a2dp_conn *c, int wait) __asm__("FUN_08206edc");
 struct a2dp_buf *a2dp_q4Get(struct a2dp_conn *c, int wait) __asm__("FUN_08207958");
 void a2dp_q0Put(struct a2dp_conn *c, struct a2dp_buf *buf) __asm__("FUN_08206de4");
+void a2dp_q4Put(struct a2dp_conn *c, struct a2dp_buf *buf) __asm__("FUN_08207030");
 void a2dp_q5Put(struct a2dp_conn *c, struct a2dp_buf *buf) __asm__("FUN_08207ab4");
 void a2dp_q5Recycle(void *c, void *on) __asm__("FUN_0820726c");
 int a2dp_bufCopy(struct a2dp_buf *src, struct a2dp_buf *dst) __asm__("FUN_082036b0");
@@ -37,6 +38,9 @@ int a2dp_encThread(struct a2dp_conn *c)
                     a2dp_q0Put(c, in);
                     a2dp_q5Put(c, out);
                     MediaRm_RingPush(c->encoder->ring, out->data, out->len, a2dp_q5Recycle, c);
+                } else {
+                    a2dp_q0Put(c, in);
+                    a2dp_q4Put(c, out);
                 }
                 in = 0;
                 out = 0;
@@ -44,5 +48,9 @@ int a2dp_encThread(struct a2dp_conn *c)
                 StarRec_PAL_msleep(10);
         }
     }
+    if (in != 0)
+        a2dp_q0Put(c, in);
+    if (out != 0)
+        a2dp_q4Put(c, out);
     return 0;
 }
