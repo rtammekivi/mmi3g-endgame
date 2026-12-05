@@ -511,6 +511,12 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   (never its own); chains live across a block edge stay put. The first renamed chain of a function takes r0, and
   `-da` `.rnreg` lists every chain and its pick. A register that differs only there comes from an earlier block's
   chains or the reload registers, not from the statement itself.
+  Chains close in insn order, so a store moved after another use flips which of two chains renames first:
+  `int pw = d->w * h; int ws = d->w << 4; d->pwh = pw;` (nv_h264_decode_c_start).
+- **Index computed after the base load**: an array index (`add #-1; and #3`) the original computes after the
+  base pointer's multiply and load, where ours computes it first, is evaluated inside the subscript, not passed in
+  as an inline parameter (parameters are set up before the body): `p->map[y][(xl = x - 1) & 3]`, with `xl`
+  reused later (nv_h264_dblk_mv_left.cc).
 - **Infinite loop at `-O0`**: `while (1)` emits a `nop` after its label, `for (;;)` does not (dp_shutdown,
   discplayer_shutdown.cc).
 - **Large field offset in r0**: `mov.w #off,r0; mov.l @(r0,rP),rN` repeated per use, where ours splits the offset
