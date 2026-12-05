@@ -88,8 +88,8 @@ int NvAsfIndex:: build(const NvAsfIdxData *d, unsigned id, unsigned size)
         }
     if (k == d->nstreams)
         return 1;
-    count = 0;
     interval = (unsigned long long)d->ms * 10000;
+    count = 0;
     for (unsigned j = 0; j < d->nsegs; j++)
         count += d->segs[j].n;
     unsigned *p = new (std::nothrow) unsigned[count];
@@ -110,10 +110,12 @@ int NvAsfIndex:: build(const NvAsfIdxData *d, unsigned id, unsigned size)
             unsigned off;
             const unsigned char *po = d->segs[j].offs[i] + k * 4;
             memcpy(&off, po, 4);
-            if (off == 0xffffffff)
+            if (off != 0xffffffff) {
+                unsigned long long v = bv + off;
+                entries[m] = v / size;
+            } else {
                 entries[m] = 0;
-            else
-                entries[m] = (bv + off) / size;
+            }
             m++;
         }
     }
