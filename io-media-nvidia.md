@@ -276,11 +276,6 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   before the base and 0x22c later, the r9 pop and the pool split. Plain `self->dirty = 1` (moves the loads before
   the pop but keeps the r0 index), a `rf_cap *` copy, `int *` to `dirty`, `b` read after the store, `int`/`!= 0`
   `neg`, `b < 0` in the temporary and a statement expression don't fix it.
-- `FUN_080a2c80` (NEDL video config ctor, `src/io-media-nvidia/park/nv_video_cfg.cc`): 8 normalized lines. An inline
-  `nv_rect::set()` and `src.set(z, z, nw, nh)` repeated in both branches give the c+12/c+32 bases and the
-  cross-jumped tail; the zero register is r5 after the mode store in the original, r3 in ours. No `z`, `z` set
-  after the mode store, a hard-register `z`, all 24 orders of the `set` stores and 5040 orders of the head stores
-  don't move it.
 - SjLj, not tried: `FUN_080a0920`, `FUN_080a29e0`, `FUN_080a3b40`, `FUN_080a4d20`.
   The mixer get/set pairs (`nv_obj_mixer_set.cc`) store the guard's pointer as an `int` (see the CDDA scope).
 - "Copy q before `add #N`" (`mov r4,rX; add #N,rX`) comes from converting `this` to a base class at offset N inside a
@@ -330,11 +325,8 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   `int c` with `c = id = c & ~7` drops the `exts.b` but the `and` lands in r1 where the original has r0 (6), and
   `-fno-expensive-optimizations` gives 5; nothing reaches below 3. A hard-register `id` zero (`register char z
   __asm__("r1") = 0; char id = z;`) and an `int m = c & -8` temporary don't move it either.
-- `FUN_080dd780` (video stop and restart, `src/io-media-nvidia/park/nv_video_restart.cc`): `-fno-regmove` fixes
-  this/priv in r9/r8; left are the result held in r1 (`mov r0,r1`/`mov r1,r0`) and the priv base built as `mov.w
-  ...,r8; add r4,r8` (ours `mov r4,r8; add r0,r8`). `int r = 0` forms, declaration order, inlining, NV_FAILED and
-  cse/gcse/schedule/reorder flags don't help. Under q3.3 an `if (p->obj)` priv test matches either with `int r = 0;`
-  before `NvVidPriv *p` or as the plain return form, depending on the function.
+- Under q3.3 an `if (p->obj)` priv test matches either with `int r = 0;` before `NvVidPriv *p` or as the plain
+  return form, depending on the function.
 - `FUN_080ddc00` (video configure, `src/io-media-nvidia/park/nv_video_configure.cc`): flow decoded, ~400 lines off.
   The original copies 0x8c bytes through `__movstr_i4_even` (0x0804506c) where a q3.3 struct assignment gives
   `__movstr_i4_odd`; probably a memcpy-like call. The original tests `mode()` with `cmp/pz`, `f11()` with its own
@@ -994,7 +986,7 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   once into r6 for both `r5` and `&r = &m + 0x414`, ours twice; a struct or array holding both messages,
   `&m + 1`, a pointer local for `&r` and an asm-opaque `&m` before the call or inside a statement expression in the
   argument (56) did not change it), `FUN_08147c20` (`nvma_yuv_surf.cc`: `pitch` kept in memory, frame 12 vs
-  8), `FUN_081482e0` (`nvma_yuv_surf_fill.cc`: r4/r5 swap in the first blit setup).
+  8).
 
 ## NVMA layer (0x8148e80 on)
 
@@ -2069,8 +2061,7 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   `c2, c3, c1`, put `c` in r7 like the original (local-alloc then has a fourth register live and `c` loses r3);
   left are the header's address registers and the ring updates after it; `long` ring fields, `c = p`
   placement, an `hd_hdr` overlay, the `ring[3]` order and every order of the `c1`/`c2`/`c3` declarations and
-  stores don't help), `nv_vp1_flush.cc` (0x82514a0/0x8251540: ring copy schedule),
-  `nv_vp1_get.cc` (0x82515e0: one extra saved register). Eight large spill-heavy functions are left in asm.
+  stores don't help), `nv_vp1_get.cc` (0x82515e0: one extra saved register). Eight large spill-heavy functions are left in asm.
 - `nv_vp1_dxva2_slice.cc` (0x824e820): the 0x360-byte slice record is a packed struct written through a
   `put16(unsigned char *, unsigned short)` helper, except the first `top` store, which is a plain packed field
   assignment; `o--; o->cnt++` for the repeat path and a separate `int i` per loop.
