@@ -972,6 +972,7 @@
 08136160 src/io-media-nvidia/mp4_decoder_config_desc.cc
 08136540 src/io-media-nvidia/mp4_base_atom.cc
 081365c0 src/io-media-nvidia/mp4_full_atom.cc
+08136660 src/io-media-nvidia/mp4_create_atom.cc
 08137060 src/io-media-nvidia/mp4_parse_atom.cc
 081375e0 src/io-media-nvidia/mp4_full_read.c
 08137660 src/io-media-nvidia/mp4_j2k_sig_atom.cc
