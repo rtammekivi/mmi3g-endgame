@@ -19,6 +19,7 @@ extern char nv_trace_guard __asm__("d_0838079c");
 void nv_trace_tcf(void) __asm__("FUN_080a0d20");
 void nv_trace_print(nv_trace *t, int level, const char *fmt, ...) __asm__("FUN_080a2960");
 
+extern const long long nv_time_invalid __asm__("d_082a6a18");
 extern const char s_menu_cb_null[] __asm__("s_082a58d8");
 extern const char s_spu_update_failed[] __asm__("s_082a5904");
 
@@ -114,7 +115,7 @@ struct rf_cap {
     int on;
     long long last;
     int pad508_[2];
-    unsigned int count;
+    unsigned long count;
     void *obj;
     void *(*get_data)(void *obj, long long t);
     void (*done)(void *obj);
@@ -126,6 +127,7 @@ struct rf_cap {
     char pad534[0x53c - 0x534];
     unsigned int late;
     rf_notify *ntf;
+    void set_dirty() { dirty = 1; }
 };
 
 static inline int NV_FAILED(int r) { return r < 0; }
@@ -163,10 +165,10 @@ int nv_render_frame(rf_cap *self, long long ts, int d)
         if (self->clock) {
           if (!show) {
             long long now = self->clock->vt->time(self->clock);
-            if (d != -1 && self->queue.last_d == d)
-                self->late++;
-            else
+            if (d == -1 || self->queue.last_d != d)
                 self->late = 0;
+            else
+                self->late++;
             if (self->late > 25) {
                 if (now - m.x36 > 315000)
                     show = 1;
@@ -184,9 +186,13 @@ int nv_render_frame(rf_cap *self, long long ts, int d)
             unsigned int k;
             self->late = 0;
             self->queue.drop();
-            if (__builtin_expect(!self->queue.active, 0)) {
+            if (self->queue.active) {
+                self->on = 0;
+            } else {
                 k = 1;
-                while (self->queue.get(&n)) {
+                for (;;) {
+                    if (!self->queue.get(&n))
+                        break;
                     if (n.t > ts && n.t > m.t)
                         break;
                     if (ts == 0xffffffffLL)
@@ -200,9 +206,10 @@ int nv_render_frame(rf_cap *self, long long ts, int d)
                 }
                 self->surf = m.surf;
                 self->last = m.x24;
-                self->on = m.x24 != 128;
-            } else {
-                self->on = 0;
+                if (m.x24 != nv_time_invalid)
+                    self->on = 1;
+                else
+                    self->on = 0;
             }
             if (self->obj && self->get_data)
                 data = self->get_data(self->obj, m.t);
@@ -211,8 +218,9 @@ int nv_render_frame(rf_cap *self, long long ts, int d)
                 if (self->spu) {
                     int r = nv_surf_fill(self->fill_surf, 0, nv_surf_pitch(self, self->surf), data,
                                          self->lines * nv_surf_lines(self, self->surf));
-                    self->dirty = 1;
-                    bool neg = NV_FAILED(b);
+                    int t = b;
+                    self->set_dirty();
+                    bool neg = NV_FAILED(t);
                     if (neg) {
                         if (self->ntf)
                             self->ntf->vt->notify(self->ntf);
