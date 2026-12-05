@@ -264,10 +264,21 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   rematerialises 0; `ce60` stores `running` (0x528) through base `self + 0x4fc` with `@(44)`, ours r0-indexed.
   vt/function-pointer locals, real virtuals, store orders, zero locals, sub-struct pointers and `volatile` don't help.
 - `FUN_0809c4e0`: SjLj. Not tried.
-- `FUN_0809d4c0` (capture frame done, `src/io-media-nvidia/park/nv_frame_done.cc`): 704 halfwords against 688, flow
-  and blocks right. The original spills `f` to @28 and keeps `fill` in r14 (its `fill = self->fill_surf` inline);
-  ours spills `fill` and moves its store out of line. The sub rect is a scoped temp copied with `memcpy(&sub, &t, 8)`
-  (inlined as two `mov.l`). Ternary/if/nested `fill`, `bool` or `int f`, `f ? 1 : 2`, unsigned `idx` don't move it.
+- `FUN_0809d4c0` (capture frame done, `src/io-media-nvidia/park/nv_frame_done.cc`): 105 of 688 halfwords, same size.
+  `fill = 0` declared before the sub rect (its zero stores the rect's `p0`), set under `__builtin_expect(..., 1)`, the
+  sub rect stores in `p0.x, p1.x, p0.y, p1.y` order, and the std test is `!x0 || (!x8 && x30c)`. Left: in the first
+  block the original loads `mixer` into r14 before `fill`'s `mov #0,r14`, ours sets the zero first; the rest is
+  regrename picks (call-address registers r8/r9, test temporaries) and the `nedl_aspect_fit` argument copies. Flags,
+  the `fill` position, a mixer local and the 24 rect store orders don't move it.
+- `FUN_0809da20` (capture render frame, `nv_render_frame` in `park/nv_capture.cc`): SjLj, 1548 bytes, every local
+  spilled. Not drafted. Arguments `(self, long long ts, int d)`; an auto-lock on `self + 0x508` (`FUN_08165640`,
+  unlock `FUN_08165740`) spans the body; a callback block at `self + 0x4fc` (flag, last time at +4, a count reset
+  above 15 at +20, an object at +24 and function pointers at +28..+40); `FUN_080a3120`/`FUN_080a2080` on
+  `self + 0x4bc`, the fill path through `nv_surf_pitch`/`nv_surf_lines`/`nv_surf_fill`, two trace prints, and
+  90 kHz late-frame limits 315000/8100000 picked by the count at 0x53c (> 25).
+- `FUN_080ae3e0` (path walk in the `NvStr3List` unit, beside `nv_dir_create_tree.cc`): SjLj, 1834 bytes with two
+  `CNvUnicode` locals, `'/'`/`'\\'` separator tests, `substr` (`FUN_080ba5c0`), `operator=` (`FUN_080ba480`),
+  `_M_leak_hard` (`FUN_080afe00`), `FUN_080b9a60` and `FUN_080afbc0`. Not drafted.
 - `FUN_080a2c80` (NEDL video config ctor, `src/io-media-nvidia/park/nv_video_cfg.cc`): 8 normalized lines. An inline
   `nv_rect::set()` and `src.set(z, z, nw, nh)` repeated in both branches give the c+12/c+32 bases and the
   cross-jumped tail; the zero register is r5 after the mode store in the original, r3 in ours. No `z`, `z` set
@@ -733,6 +744,11 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   alternating zero stores; queue instances want `q->buf[q->wr] = *v; q->wr++;`. `FUN_0812ad20` (SetParam,
   `src/io-media-nvidia/park/nv_h264dec_set_param.cc`): the original shares one out-of-line 0x8000000a return; ours
   hoists the constant before each `bt`. Untried: `-fno-if-conversion` in its own object.
+- `FUN_080d5ac0` (NvMedia set codec name, `src/io-media-nvidia/park/media_set_codec.cc`, LSDA 0x837b63c matches):
+  5 halfwords off, all in the cold trace-init block: the original loads the `_Znaj` address before `mov.w 0x2000`
+  and stores x4, x0, level, size; ours stores size second. `throw()` on the nop trace callee drops its call-site
+  store, and the print paths want the guard without `__builtin_expect`. Store orders, `new char[]`, guard forms, a
+  size local or hard register, a placement-new ctor and flag sweeps don't help.
 - DVD IFO attribute accessors (`dvd_attr.cc`): an `add #1` base before an `i*3` index needs a real array member
   (`p->e[i].b`). MP4 (libisomediafile) track helpers (`mp4_track_*.cc`): an unused stack slot is reproduced with an
   unused local and `__asm__("" : : "m"(x))` after the call.
@@ -825,11 +841,10 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   lines; `&` and other status tests don't help. A `_Bool NV_FAILED` inline on `load()` in the retry loop gives the
   `mov #-31,r9` / `shld` test and the 96-byte frame, and `__builtin_expect(..., 1)` on the timeout test brings it to
   217 halfwords; left: the original keeps `clock_gettime` in r14 for the whole function where ours keeps `usleep`.
-- `FUN_080ab280`-`FUN_080abec0` (CAM sense decode `cpt_sense` and three small `cd_drive` setters/0xEA command,
-  `src/io-media-nvidia/park/cd_sense.c`, its own unit at 0x80ab280): same size and block order, 211 halfwords off.
-  Left: register names in the trace-guard init blocks and the case-0 print (r8 vs r0), and the SK_ILLEGAL case loads
-  the `"command"` pool word before `pt.cdb[0]`. Evaluating the retry count (`SKS`) inside the trace call put the
-  guard test first and took it from 813.
+- `FUN_080abec0` (CD CAM 0xEA command, asm after `cd_sense.c`): a 52-byte `pt` memset then `cdb_len`, flags 0xc0
+  and two cdb bytes. The original stores all zero words from one register first, then the rest, then `[48]`, with
+  the flags store right after the zeros; ours interleaves and stores flags last (30 halfwords). Statement orders,
+  `__builtin_memset`, struct-copy zeroing, char-pointer and `long long` fills don't help.
 - `FUN_080b8820` (UTF-16 to UTF-8 `std::string`, `src/io-media-nvidia/park/ustr_to_utf8.cc`, C++ with real
   `erase`/`reserve`/`push_back` like `ustr_to_latin1.cc`): 19 lines, the hoisted loop constants of the counting
   loop (`n = 0`, `-1`, `127`, `0x7ff`) and the data load are scheduled in another order, so the iterator takes r2
