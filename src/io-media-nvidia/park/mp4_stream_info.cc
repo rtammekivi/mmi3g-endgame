@@ -77,7 +77,6 @@ int mp4_fn_46c0(int x) __asm__("FUN_081346c0");
 int mp4_rd_1f40(void *r, void *a, u32 *b) __asm__("FUN_0812e820");
 int mp4_rd_1c80(void *r, void *a, u32 *b) __asm__("FUN_0812e860");
 int mp4_rd_entry(void *r, Mp4Entry **e) __asm__("FUN_0812e8a0");
-int mp4_movie_iod(void *m, void *sl, void **h) __asm__("FUN_0812fcc0");
 
 int mp4_rd_avc(void *r, void *a) __asm__("FUN_08130960");
 int mp4_rd_avc(void *r, void *a)
@@ -182,10 +181,4 @@ int mp4_rd_audio_info(void *r, Mp4AudioInfo *out)
     }
 bail:
     return err;
-}
-
-int mp4_movie_iod_default(void *m, void **h) __asm__("FUN_08130de0");
-int mp4_movie_iod_default(void *m, void **h)
-{
-    return mp4_movie_iod(m, 0, h);
 }
