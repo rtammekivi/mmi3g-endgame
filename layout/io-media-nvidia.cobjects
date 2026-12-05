@@ -2015,6 +2015,7 @@
 082482c0 src/io-media-nvidia/nv_net_fetch.cc
 08248800 src/io-media-nvidia/nv_conn_xfer.cc
 08248a20 src/io-media-nvidia/nv_conn_version.cc .gcc_except_table=0837ee7b
+08248c60 src/io-media-nvidia/nv_conn_validate.cc .gcc_except_table=0837ee84
 082495c0 src/io-media-nvidia/nv_conn_file_open.cc .gcc_except_table=0837eea4
 08249ca0 src/io-media-nvidia/nv_conn_file_close.cc .gcc_except_table=0837eebd
 08249ec0 src/io-media-nvidia/nv_conn_buf.cc
@@ -2172,6 +2173,7 @@
 082734a0 src/io-media-nvidia/txt_parser_events_dtor.cc
 082734e0 src/io-media-nvidia/parser_str_vec_erase.cc
 082736c0 src/io-media-nvidia/nv_locked_set.cc
+08273720 src/io-media-nvidia/txt_parser_file.cc .gcc_except_table=0837f8d8
 08273d80 src/io-media-nvidia/conn_cache_static_init.cc
 08273f20 src/io-media-nvidia/nv_conn_cache.cc .gcc_except_table=0837f8e4
 08274740 src/io-media-nvidia/conn_cache_stale.cc
@@ -2185,6 +2187,7 @@
 08275480 src/io-media-nvidia/vec16_vec12_ops.cc
 08275ca0 src/io-media-nvidia/conn_cache_dtor.cc
 08276560 src/io-media-nvidia/nv_netdir_cmd.cc
+08276aa0 src/io-media-nvidia/nv_netdir_enum_dir.cc .gcc_except_table=0837fae8
 08277b40 src/io-media-nvidia/nv_netdir_shared_folder.cc .gcc_except_table=0837fb14
 08278240 src/io-media-nvidia/nv_netdir_file_info.cc
 08278440 src/io-media-nvidia/nv_netdir_file_size.cc
@@ -2252,6 +2255,7 @@
 08292340 src/io-media-nvidia/nv_enum_drives.cc .gcc_except_table=0837fe48
 08293aa0 src/io-media-nvidia/isv_ent_insert_aux.cc
 08294b00 src/io-media-nvidia/isv_ent_ucopy.cc
+08294fa0 $GCC_3_3_QNX_SRC/gcc/config/sh/lib1funcs.asm .data=0837a6b4 -gcc=q3.3 -libgcc -DL_set_fpscr
 08294fc0 $GCC_3_3_QNX_SRC/gcc/libgcc2.c -gcc=q3.3 -libgcc -DL_lshrdi3
 08295020 $GCC_3_3_QNX_SRC/gcc/libgcc2.c -gcc=q3.3 -libgcc -DL_ashldi3
 08295080 $GCC_3_3_QNX_SRC/gcc/libgcc2.c -gcc=q3.3 -libgcc -DL_floatdisf

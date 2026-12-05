@@ -28,7 +28,7 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   `__do_global_dtors_aux` in `.text`, `__dso_handle` and `p.0` at the start of `.data`, `__FRAME_END__` as the
   only `.eh_frame` word.
 - Link line: `crti crt1 crtbegin A libasound B libsocket B2 libaoi libmmedia C libstdc++ libm D libc E crtend crtn`.
-  D is libgcc: `__set_fpscr` (0x8294fa0, asm), `__lshrdi3`, `__ashldi3`, `__floatdisf` and the SjLj unwinder from
+  D is libgcc: `__set_fpscr` (0x8294fa0, lib1funcs.asm), `__lshrdi3`, `__ashldi3`, `__floatdisf` and the SjLj unwinder from
   `$GCC_3_3_QNX_SRC` (`-libgcc` in the cobjects line, shim headers in `src/io-media-nvidia/libgcc`). E is QNX libc's
   static slog (0x8295c20, `$QNX_SLOG/slog.c`, `-nopad`: `/dev/slog` ends `.rodata` unpadded). The `.dynstr` blocks only bound the other splits; the unit boundaries
   are guesses inside them: A/B in (0x804a314, 0x804b654), now 0x804a978; B/B2 in (0x808cc78, 0x80924e0], now
@@ -1973,17 +1973,13 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   inline destructor (`mov.l r15,@(60,r10)`, a dead store ours drops), and its temporaries sit above the main path's.
   Tried: the failure test first as an early return, last, as an `else`, a result variable, `(int)` on the
   constant, a struct wrapping the `std::string`.
-- Parked `park/txt_parser_file.cc` (`FUN_08273720`, the share list parser's file read: open, BOM check, trimmed
-  lines to the events): right size, frame 112 where the original has 120, so the slots from the line loop on are
-  off by 8. The original keeps `ReadLine(...) >= 0` as a flag in its own slot (0x64, reused later as a known zero)
-  and has one more slot. What got it there: the `NvPtr` assert copies `m_pT` to an `int` first (a `T *` copy moves
-  the assert blocks out of line, without a copy there is no slot), the `ReadAt` count is a `long long`. Ruled out
-  for the flag: `while`/`for`/`do` forms with a `bool`/`int` flag, an `hr` variable, an inline `NV_SUCCEEDED`.
+- `txt_parser_file.cc` (`FUN_08273720`, the share list parser's file read: open, BOM check, trimmed lines to
+  the events): the read loop tests an inline `bool ok(int r) { return r >= 0; }` (the `not; shld #-31` flag in
+  its own slot), the trim is `for (char *e = p + n; e--, n != 0 && ws(*e); n--)`, the `NvPtr` is released by
+  a `Reset()` after the loop and the `End()` test is an inline `failed()` under `__builtin_expect(..., 0)`.
 
 ## Entry lists (0x8273260 on)
 
-  The flag is `not r0,r1; mov #-31,r8; shld r8,r1` (`r >= 0` with the `-31` in r8); a `bool ok = NV_SUCCEEDED()`
-  loop or `!NV_FAILED()` doesn't give it, `__builtin_expect` on the `Line()` test brings it from 400 to ~300.
 - `strw_vec_ucopy.cc` and `parser_str_vec_erase.cc` are template copies between the parsers and the next unit; the
   D1/D0 pair between them (vtable 0x82c134c, `CNvTxtParserEvents`) stays in asm; its other D1 at 0x8272bc0 is
   `txt_parser_events_d1.cc`. 0x8273720..0x8275480 is a class with a lock at +16
@@ -2178,7 +2174,8 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   (`(p + clamp(t) + 1) >> 1`); the two-filter averages (`nv_qpel_tap.cc` `qpel_avg_hv`,
   `nv_qpel_hv_right.cc`, `_down`, `_diag`) clamp each sum into its own variable and share the common pel.
 - Parked `park/nv_qpel_hv_center.cc` (`FUN_0828aa60`, the 6x6 centre filter returning the two middle row sums;
-  0x828ad60 is its twin): the edge loop reads each pel through an inline `nv_edge(s, stride, w, h, x, y, i - 2,
+  0x828ad60 is its twin with the taps transposed; the same draft transposed differs throughout from the same
+  register symptom): the edge loop reads each pel through an inline `nv_edge(s, stride, w, h, x, y, i - 2,
   j - 2)` that clamps `x + dx` first and adds `y` to the passed `j - 2` (so `y + j - 2` is not folded or
   strength-reduced); that saves five registers like the original and gives its edge loop. Left: the original moves
   `h` to r3 at entry and keeps `y` in r6 (ours: `h` stays in r6, `y` in r8), and the tap sums are scheduled
@@ -2235,13 +2232,18 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   returns `int`.
   `nv_conn_version.cc` (0x8248a20, version handshake): the request's `m_version` sits in an anonymous union, or
   the `0x200` load is scheduled after the `Serialize` address; the trace print, `_Znaj` and `atexit` are nothrow.
+  `nv_conn_validate.cc` (0x8248c60, ValidateConnectionAndFileHandle): polls and drops a dead socket, reconnects
+  and reopens the file; one `bool f` for the connect and call results under `__builtin_expect(f, 1)`, the reply
+  tested through an inline `ok()`, and the trace's debug print `throw()`.
 - Parked `park/nv_conn_write.cc` (Write 0x82484a0, reconnect and resend on a failed send): size, flow, frame and the
   `shld` flag tests match (one `bool f` for every result, the `m_size` in an anonymous union, strict aliasing, the
   device's send at vtable slot 27). Left from the reconnect-failure cleanup on: register renames (the `D1` address
   in r14 where ours has r6). `__builtin_expect` on the resend test is closest; a shared `fail:` label for the two
   close-and-invalidate paths and expects on the other tests are worse. The original's last result test is
   `not; shld #-31` (ours `cmp/pz`); `hw_failed` on the recv test and `f`/`?:`/`if` spellings of it don't change it.
-  `throw()` on any callee (send, recv, close, connect, `Send`, `invalidate`) does not help.
+  `throw()` on any callee (send, recv, close, connect, `Send`, `invalidate`) does not help. An inline
+  `ok()` with `*written = ok(s) ? size : 0` brings it from 107 to 104 lines; the original loads 0x8000004f after
+  the destructor calls, and a shared `goto fail` block for it is worse.
 - Parked `park/nv_file_handle_net_ctor.cc` (`CNvFileHandleNet` C2/C1 0x8246240/0x8246640, class in
   `nv_file_handle_net.h`): size, flow and registers match; only the inline `std::string` member's first
   `__gthread_active_p` test is scheduled later (the `pthread_create` literal load comes after the zero stores, the
@@ -2591,7 +2593,7 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   the empty-rep unlock, ours the other way round. In sched2 both reloads have priority 48 and six dependents, so
   ours falls to insn order (the `m_path` store comes first); the original had one tie-breaker more for `this`. `m_create` as mem-initializer (also `const`), `m_path()`, a
   `const` path and `-fno-*` flags don't help.
-- Netdir `.text` in C: 0x8276560..0x8276aa0 and 0x8277b40..0x82797a0. Packets with vectors use the real
+- Netdir `.text` in C: 0x8276560..0x82797a0. Packets with vectors use the real
   `std::vector`/`std::basic_string<unsigned short>` (`nv_netdir_shared_folder.cc`, `nv_netdir_find_first.cc`): the
   out-of-line `_M_fill_insert`/`erase` (and `_Rep::_M_destroy`, `throw()`) are declared explicit specializations
   bound by `.set`, so no template code or LSDA is emitted. `INvBuffer` derives from an empty virtual base, which
@@ -2599,11 +2601,9 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   The deserializers declare `off` right after `p` (frame slot order) and the result word sits in an anonymous union.
   `CNvNetDirectoryFindEntry`'s temporary in `resize()` destroys its string out of line (the -O0 linkonce copy at
   0x8062e24); a declared `~basic_string()` specialization gives the call.
-- Parked `park/nv_netdir_enum_dir.cc` (EnumDirectory request/response, 0x8276aa0..0x8277b40): the original adds each
-  offset as `(n + K) + p` with `n` the path length in bytes; written as `p + (n + K)` CSE turns it into `p + n`
-  plus running constants. An inline put taking `(p, n + K)` gives the right adds; left are `this` copied to r4 ahead
-  of the value load into r5 at every put, the `SetSize(n + 28)` sum done in place on `n` (original: into r2, then
-  r5), and the PutUString address in r3 (r7). `const n`, a named size, a free helper and argument orders don't help.
+- `nv_netdir_enum_dir.cc` (EnumDirectory request/response, 0x8276aa0..0x8277b40): the offsets are one running
+  `off += 4` per field (CSE folds them into `(n + K) + p`), with the path length read before `PutUString` and
+  added after it; `INvNetDirectoryPacket` needs an empty virtual base so the field stores keep their place.
 - `mp4_od_update.c` and `mp4_od_default_desc.cc` (0x8270820..0x8270ec0) are libisomediafile's `ODUpdateCommand.c`
   and a second `DefaultDescriptor.c` copy (the upstream source is MPEGGroup/isobmff).
 
