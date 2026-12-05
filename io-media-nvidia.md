@@ -1328,10 +1328,16 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   the two `end`/`total` arms each written out (`n = end >= pos ? end - pos : 0`); `lba` and `cnt` are locals set
   before the device call, `cnt` rounded up with `if (n % 0x930) cnt++` (`movt`/`xor #1`; a `!= 0` term gives `negc`);
   the device is a real class with virtuals (object checked before the buffer).
-- Parked in `park/`: `nv_dvd_file_data.cc` (GetData 0x8196b40 and ReadSector 0x81971a0: trace guard and
-  object swap r12/r13; Open 0x8196e40: constant 1 in r4 vs r12; Read 0x8196fe0: `cmp/pz` vs `shld`),
-  `nv_cdda_demux_play.cc`
-  (0x81a3840: constant 1 kept in r14 vs reloaded per cold block), `nv_cdda_demux_speed.cc` (0x81a3d20: `m_speed`
+- `nv_dvd_file_*.cc` trace getters test the guard without `__builtin_expect` (with it, the guard and trace object
+  addresses swap callee-saved registers). `FQ_FAILED` is a `bool` inline, so a test whose `-31` shift constant
+  loop.c hoists stays `shld; tst`: the read retry's second `FQ_FAILED(r) && !CanRetry()` test sits inside the
+  `while (1)` as the `else` arm before its `break` (after the loop combine folds it to `cmp/pz`). The device open's
+  two failure arms each call `Release()` (a shared `goto fail` changes rename choices).
+- `nv_cdda_demux_cont.cc` (0x81a3840): `upper_bound(...) - 1` passes the 1 by `const &` to the iterator's
+  `operator-`, and cse reuses that pseudo for the trace-init 1s, kept in a callee-saved register; `--upper_bound(...)`
+  has no such constant. It also needs `-fno-strict-aliasing`, an `if`/`else` with one `return 0`, and the guard test
+  without `__builtin_expect`.
+- Parked in `park/`: `nv_cdda_demux_speed.cc` (0x81a3d20: `m_speed`
   reloaded after the `mult = 22` store in the original), `nv_cmdq_open.cc` (SjLj 0x81a1440: flow and blocks match
   with `__builtin_expect` on the two cold tests, ~210 lines of register choices and function-context scheduling left;
   `*const` parameters, a free function, `insert(end(), it)`, case order and the usual `-fno-*` flags don't help),
