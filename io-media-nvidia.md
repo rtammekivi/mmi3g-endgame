@@ -898,6 +898,15 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   `ch` and on `end`/`src`), `nvma_vmix_render.cc` to 7, `ustr_assign_buf.c` to 8 and `nvma_vip_next.cc` to 9.
   Compiler flags (-O1/-O3/-Os and 29 `-fno-*`) move none of them.
 
+## DSP health monitor (0x81409e0 on)
+
+- Parked in `park/`: `dsp_health_monitor_thread_proc.cc` (`FUN_08141b80`, `CNvDspHealthMonitorThread::ThreadProc`:
+  queue wait with a 0x1400 timeout, member-pointer dispatch, DSP crash recovery that reruns `NvElfLoader` and
+  `devg-NVTS`; 134 halfwords left with `-fno-strict-aliasing` (149 without). Blocks, frame and cold trace-init
+  blocks match; left are rename-register choices for call addresses and sched order (the `strcat` literal loads
+  after `s_codecs`, `fp_dsp_boot` loads before the trace call). Store orders, `done` type and loop form, the
+  recovery as an inline function, QNX headers for the libc calls and a 36-flag sweep don't fix it).
+
 ## NVIDIA DSP decoder and mixer classes (0x81439c0 on)
 
 - q3.3 C++. Members called by address from other objects keep their `FUN_` label via `__asm__` on the declaration.
@@ -2206,6 +2215,12 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   `mp4_mdhd_read.cc` (0x82215a0: version-0 high-word store order),
   `mp4_mdat_atom.cc` (0x82219a0/0x8221a60: function-pointer store order, `err` on the stack), `nv_path_info.cc`
   (0x822af00: argument loads vs call-site store, high words from r0).
+- `CreateTree` 0x81747c0, `DeleteTree` 0x81751e0 and `CleanPath` 0x8175900 (`nv_dir_*_tree.cc`,
+  `nv_dir_clean_path.cc`) and `INvNetFile::ParseRemotePath` 0x8183080 (`nv_netfile_parse_path.cc`) are NvSpy's too.
+  `NvEnumRequest` has a constructor zeroing `hidden`, `r20`, `fileCount` and `cancel` (the field-store schedule shows
+  which zeros share a register); the `rfind` the tree code calls is nothrow (no call-site store before it); the
+  ParseRemotePath failures share one `return 0` after nested `if`s, and its literals and the inline `substr`
+  message are extern `s_` strings (a literal section would add a second copy).
 - The CNvDirectory members from 0x822c6c0 on match NvSpy's: `ExpandPath` 0x822c6c0, `FileCopy` 0x822d3a0,
   `GetFirstEntry` 0x822e5a0, `GetNextEntry` 0x822ea60, the static `ExtractEntry(dirent*, std::string&,
   NvDirectoryEntry&)` 0x822f220. `nv_dir_expand_path.cc` (`ExpandPath`): the `ExtractUTF8` test is an inline
