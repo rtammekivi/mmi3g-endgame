@@ -14,10 +14,10 @@ struct nvma_rm_dev {
 
 struct nvma_heap_obj {
     char pad0[0x320];
-    int offset;
-    int size;
-    int x328;
-    int mapped;
+    volatile int offset;
+    volatile int size;
+    volatile int x328;
+    volatile int mapped;
 };
 
 int nvma_next_seq(nvma_rm_dev *d) __asm__("FUN_08152020");
@@ -53,7 +53,7 @@ int nvma_rm_heap_create(nvma_rm_dev *d, int size, int *h, nvma_heap_obj **out, u
     q[2] = *h;
     q[3] = 0x1774;
     q[4] = 1;
-    q[5] = kind == 0;
+    q[5] = m == 0;
     if (nvma_send(12, q, sizeof(q))) {
         nvma_error = 3;
         memset(m, 0, sizeof(m));
