@@ -954,6 +954,7 @@
 08128520 src/io-media-nvidia/nv_ps_stream_tcf.cc
 08128560 src/io-media-nvidia/nv_ps_stream_find.cc
 08128720 src/io-media-nvidia/nv_ps_stream_pack.cc
+08128c40 src/io-media-nvidia/nv_ps_stream_sys_header.cc
 081297e0 src/io-media-nvidia/nv_ps_stream_pts.cc
 08129bc0 src/io-media-nvidia/nv_ps_stream_mpeg2_header.cc
 08129d80 src/io-media-nvidia/nv_h264dec_ctor.cc .gcc_except_table=0837c36a
@@ -991,6 +992,7 @@
 08131240 src/io-media-nvidia/mp4_media_api.cc
 08131760 src/io-media-nvidia/mp4_new_sample_desc.cc
 08131ae0 src/io-media-nvidia/mp4_media_desc.cc
+08131c80 src/io-media-nvidia/mp4_media_avc_config.cc
 08131e20 src/io-media-nvidia/mp4_media_dcd.cc
 08132100 src/io-media-nvidia/mp4_media_decoder_info.cc
 081322c0 src/io-media-nvidia/mp4_media_dref.cc
@@ -1865,9 +1867,11 @@
 08211ae0 src/io-media-nvidia/nv_nav_seek_ptt.cc
 08211ca0 src/io-media-nvidia/nv_nav_seek_pg.cc
 08212180 src/io-media-nvidia/nv_ats_continue.cc
+08212760 src/io-media-nvidia/nv_ats_seek.cc
 08212920 src/io-media-nvidia/nv_ats_range.cc
 08212a80 src/io-media-nvidia/nv_ats_time.cc
 08212f60 src/io-media-nvidia/nv_ats_locate2.cc
+082146a0 src/io-media-nvidia/nv_ats_audio.cc
 08214860 src/io-media-nvidia/nv_ats_set_audio.cc
 08214a80 src/io-media-nvidia/nv_ats_stop.cc
 08214ee0 src/io-media-nvidia/nv_ats_resume.cc
