@@ -1642,10 +1642,7 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   the flag is read into its own local. A plain `k` set there takes r4; set before the load, sched2 hoists it.
 - Parked in `park/`: `nv_h264_dpb_store.cc` (`FUN_081de5e0`: d+0x15fc base kept in r12),
   `nv_h264_ctx_set_pic.cc` (`FUN_081e0780`),
-  `nv_h264_ctx_mode16.cc` (`FUN_081e2120`: `b = 0` hoisted above the call), `nv_h264_ctx_skip_mv.cc` (`FUN_081e2880`:
-  out-of-line success branches), `nv_h264_mv_field.cc` (`FUN_081e5740`: the original re-tests `field` after the
-  `field || intra` test from `c+0x22c` and `a+48` without jump threading; ours threads it, even with a volatile load,
-  and keeps `dst` in r8). The top-right test 0x81e1e20 (`nv_h264_ctx_nbr_cr.cc`) needed the availability test written
+  `nv_h264_ctx_skip_mv.cc` (`FUN_081e2880`: out-of-line success branches). The top-right test 0x81e1e20 (`nv_h264_ctx_nbr_cr.cc`) needed the availability test written
   out per branch with its own locals, so cross-jumping merges only the `sts macl` tail; so did its luma twin
   0x81e1620 (`nv_h264_ctx_nbr_tr.cc`, with the `blk <= 4` sibcall expected true). Seven untried functions are left in asm.
 - `nv_h264_dpb_init_pic.cc` (0x81de180) and `nv_h264_dpb_fill_gap.cc` (0x81ded80, the frame_num gap fill) are SjLj
@@ -1666,13 +1663,6 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   caller's variable (an inline function's return value got its own register). The DC fallback's `movt; xor` and `movt;
   tst; movt` come from `!inline_bool()` and `inline_bool() == 0`. In 0x81e1720 the order of two independent
   assignments in an arm (`ba = i + 1;` before `na = ...;`) set the rename ticks for the rest of the loop.
-- Parked `park/nv_h264_intra4x4_mode_mbaff.cc` (`FUN_081e0e80`, the MBAFF form of 0x81e0a00 with the table 6-4
-  left/top pair rules): 310 of 784 halfwords, 32 bytes short. The tail matches 0x81e0a00. Left: the original keeps
-  `c` in r14 and `c + 0x23c` in r10, reloads `cur` for `nb = cur - 1` and re-adds `bblk` into its stack slot in the
-  top 4x4 lookup; ours keeps `c` in r11 and reuses the loaded `cur`. Pointer `a` against `c->a` per access doesn't
-  fix it. The loop's locals declared at function scope give the original's frame slots (`bblk` first at 12, then
-  `frame`, `top` and the hoisted table addresses); `frame`/`top` inside the loop or at their uses, the
-  `gj_a_bot[i] != 0` forms (the original's `movt; xor #1` against our `negc`) don't move the rest.
 
 ## H.264 decode_c (0x81e2fe0 on)
 
@@ -1688,7 +1678,7 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   `#15`, `stride >> 1` and product take r6/r2/r7 for the original's r7/r6/r2, and the `Reset`/`SetSize` vtable
   chains after the loop are off too, so the original's ticks differ before the loop; local copies of `stride >>
   1`, `f->cb`, operand orders and the `f` pointer's place don't help), `nv_h264_decode_c_wait.cc` (0x81e8240)
-  computes the mask inside the inline (`busy(idx)` shifting after the two loads), which gives it r1, `nv_h264_decode_c_dbk.cc` (`FUN_081e8360`),
+  computes the mask inside the inline (`busy(idx)` shifting after the two loads), which gives it r1,
   `nv_h264_decode_c_refcopy.cc` (`FUN_081e7ea0`: the original copies the argument to r2 at entry; ours keeps it in r4,
   cond/store order variants do not help). The 21 large decode functions are left in asm.
 - Parked `park/nv_h264_decode_c_mb.cc` (`FUN_081e6c40`, per-macroblock setup called from `nv_h264_decode_c_mbs.cc`:
