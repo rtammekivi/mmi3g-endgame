@@ -1663,6 +1663,7 @@
 081e1720 src/io-media-nvidia/nv_h264_intra8_modes.cc
 081e1ae0 src/io-media-nvidia/nv_h264_ctx_nbr_cleft.cc
 081e1ba0 src/io-media-nvidia/nv_h264_ctx_nbr_c.cc
+081e1c40 src/io-media-nvidia/nv_h264_ctx_nbr_ctl.cc
 081e1e20 src/io-media-nvidia/nv_h264_ctx_nbr_cr.cc
 081e1f00 src/io-media-nvidia/nv_h264_ctx_mb_left.cc
 081e2080 src/io-media-nvidia/nv_h264_ctx_mbtop.cc
