@@ -1698,10 +1698,11 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   `nv_h264_decode_c_sps.cc`
   (`FUN_081e6240`: SetInfo setup registers, the original has the vtable in r5, x34 r2, x38 r7 and the base r6;
   info-store and k/x34/x38 orders and long fields don't help), `nv_h264_decode_c_endpic.cc` (`FUN_081e6800`: used-mask scratch registers),
-  `nv_h264_decode_c_alloc.cc` (`FUN_081e6ac0`: three-register loop permutation), `nv_h264_decode_c_wait.cc`
-  (`FUN_081e8240`, 8 halfwords: `busy(1 << idx)` in the loop test gives the preheader copy `mov r1,r9`; the
-  mask is global and gets r3 after local-alloc gives the field loads r1/r2, where the original has it in r1;
-  `busy` operand orders and types, loop shapes and `-fno-regmove` don't move it), `nv_h264_decode_c_dbk.cc` (`FUN_081e8360`),
+  `nv_h264_decode_c_alloc.cc` (`FUN_081e6ac0`: three-register loop permutation; the loop body's
+  `#15`, `stride >> 1` and product take r6/r2/r7 for the original's r7/r6/r2, and the `Reset`/`SetSize` vtable
+  chains after the loop are off too, so the original's ticks differ before the loop; local copies of `stride >>
+  1`, `f->cb`, operand orders and the `f` pointer's place don't help), `nv_h264_decode_c_wait.cc` (0x81e8240)
+  computes the mask inside the inline (`busy(idx)` shifting after the two loads), which gives it r1, `nv_h264_decode_c_dbk.cc` (`FUN_081e8360`),
   `nv_h264_decode_c_refcopy.cc` (`FUN_081e7ea0`: the original copies the argument to r2 at entry; ours keeps it in r4,
   cond/store order variants do not help). The 21 large decode functions are left in asm.
 - Parked `park/nv_h264_decode_c_mb.cc` (`FUN_081e6c40`, per-macroblock setup called from `nv_h264_decode_c_mbs.cc`:
@@ -2176,12 +2177,9 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   `dc = 128` variable gives the `mov.w` 128. `nv_pred16_plane.cc` clamps straight into `d[y][x]` through the
   `nv_clamp` helper and uses `x` for the gradient loop too (the pixel loop's `x` and row accumulator swap r3/r6
   with a separate `i`).
-- `nv_weighted_pred.cc` is the one-reference weighted prediction (0x8288f80, 8-byte rows from `y0`). Parked
-  `park/nv_weighted_pred_bi.cc` (the two-reference one, 0x8289080): left are the `logwd + 1` add scheduled ahead
-  of the row count and `o0` loaded into r3 (r1), and the average branch's registers. Ruled out: `o0`/`o1` and
-  shift spellings, a shift variable, `logwd++`, term orders in `p`, `o` hoisted
-  before or after `r`, a `y` count from 0, `"+r"` asm on `logwd` or a hidden zero with `ht` as input, and the
-  average written as `/ 2`, `unsigned`, operand orders or through temporaries.
+- `nv_weighted_pred.cc` is the one-reference weighted prediction (0x8288f80, 8-byte rows from `y0`). Its two-reference
+  form (0x8289080, and the 16-byte twin at 0x828b160 in `nv_weighted_pred16.cc`) tests `logwd < 0` with the
+  average arm first.
 - `nv_qpel_avg.cc`, `nv_qpel_avg_h2.cc` and `nv_qpel_avg_v2.cc` are the `ops` members that call the 6-tap
   filters at 0x828aa60/0x828ad60 (still in asm) with two `int` out-parameters and average the result with one of
   them clamped. The callee's result is kept `unsigned` (logical `shlr`); the rounded value goes in a variable
@@ -2217,9 +2215,7 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   the four coefficients and `o` in slots, and computes `i << 3` per row where ours strength-reduces it), so
   registers and spills differ throughout. Untried: the coefficient terms' orders per path.
 - `nv_pred_chroma_plane.cc` (chroma plane, 0x8286fc0) also runs its gradient loop on `x`.
-- `nv_weighted_pred16.cc` (0x828b060) is `nv_weighted_pred.cc` with 16-byte rows; its two-reference twin at 0x828b160
-  has the same differences as the parked 8-byte one (14 halfwords with the draft's row size changed): greg puts
-  `o0`/`o1` in r2/r1 and regrename moves them to r3/r0 (original r1/r0), so `logwd + 1` schedules first. Parked `park/nv_hmsf_bcd.cc` (0x828b260, a BCD time word to
+- `nv_weighted_pred16.cc` (0x828b060) is `nv_weighted_pred.cc` with 16-byte rows; Parked `park/nv_hmsf_bcd.cc` (0x828b260, a BCD time word to
   `NvHmsf::Set` with 25/30 fps frames): left is the frame-rate test, where the original hoists the `-6` shift count
   and masks with `and #3` in r0, ours hoists the mask 3. Ruled out: mask and shift spellings, `switch`, the rate in
   a variable at each place, `int`/`unsigned` frames, one call versus two, a BCD helper. The original copies `v`
