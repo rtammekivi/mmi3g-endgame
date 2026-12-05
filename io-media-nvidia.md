@@ -618,9 +618,6 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   `src/io-media-nvidia/park/`: `FUN_08117580` (Process, `nv_asf_parser_process.cc`): the result lives in r2 and
   returns with `mov r2,r0`, default block placed last; `FUN_081176c0` (Seek, `nv_asf_parser_seek.cc`): registers of
   the hoisted 64-bit pairs, the `< start` path doesn't cross-jump into the shared seek call.
-  `FUN_08118b40` (Data, `nv_asf_parser_data.cc`): end-of-data compare loads `pos` hi first in the original (`end ==
-  pos`, a `pos` local, signed or union/`may_alias` fields, `__builtin_expect` on either compare, `pos > end` and
-  the sum's operand order don't help);
   `FUN_08119640` (ReadStream, `nv_asf_parser_stream.cc`, 11 halfwords): `NvRead(sizeof(T), cur, v)` and `*const o`
   fixed the flags read and `&o->ecc_data`; left is the time-offset loop, `&o->time_offset` in r13 and the counter in
   r12 where the original has them the other way (by `-dg` the counter outranks the pointer on loop frequency).
@@ -802,11 +799,8 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   co64 addOffset needs a `u64 offset` parameter. mp4a/samr use the QuickTime-extended layout (version @88, v1/v2
   fields from 112, samr `damr` @148), and their reads scan for "esds"/"damr" by sliding an 8-byte `char` buffer with
   memmove. Values packed or converted before a bounds check (avcC packed bytes, elst `media_time`/`media_rate`) are
-  computed into locals first. Parked: `FUN_0813b160` (elst calcSize, `park/mp4_edit_list_size.c`: every register one
-  higher, from the `self + 64` base on; strict aliasing on and the rename/regmove/schedule flags don't help, and the
-  upstream shape with `err = MP4NoErr`, `entrySize += 4` and an inline entry count is worse). The `self + 64` base
-  lands in r2 because local-alloc gives the `size += 4` temporary r1 in the same block; an inline `get_count`,
-  `*const`, `if`/`else` for the entry size and a `long` entry size don't change that).
+  computed into locals first. elst calcSize (`mp4_edit_list_size.c`) takes the entry count's zero from a
+  hard-register local, which leaves r1 to the `self + 64` base.
   Upstream is github.com/MPEGGroup/isobmff `IsoLib/libisomediafile/src` (history starts 2012; the firmware base is
   older, with unsigned `u64`). Starting from the upstream function verbatim (statement order, locals like
   `val`/`sval`, per-branch checks, `BAIL` placement) matched elst getTimeAndRate/read, ctts getOffsetForSampleNumber,
@@ -2433,10 +2427,8 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
 - The MP4 atom code (0x8217c80 on) is C. The asm splits at 0x8218322/362/442/702/922/9c2/f84, 0x82190c2 and
   0x8219782 are 2 bytes late. An unrotated top-test loop needs a goto loop; `not; cmp/pz` comes from an inline
   `return r >= 0;`; virtual `Release()` must return `int`.
-- Parked in `park/`: `nv_ats_speed.cc` (0x8216160: block order from the prologue on), `nv_ats_look.cc` (0x82163c0:
-  r10/r12 swap in the last block: in the rename dump the `this+64` base chain takes r12 at tick 0, so the
-  original's had r12 before renaming; a base pointer taken before the call, `x108 = x104`, `long`/`may_alias`
-  fields and a `long` callee don't help). The file-stream parser 0x8217700 is left in asm.
+- Parked in `park/`: `nv_ats_speed.cc` (0x8216160: block order from the prologue on). The file-stream parser
+  0x8217700 is left in asm.
 - `nv_ats_obj_dtor.cc`: the inline D1/D0 and their thunks (0x8216bc0..0x8216e80) of a four-base class whose last
   base has an out-of-line destructor. Its vtable group fixes the base layout: primary slots 36, the second base 33
   (pad with dummy virtuals, inline in the class so its vtable and destructors are still emitted). Its C2/C1
