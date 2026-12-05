@@ -1213,9 +1213,15 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   `nv_file_stream.cc` (rd_u24/u64 0x81732e0/0x8173400: `long long` count stored high word first, which rd_u16
   and rd_u32 (`nv_file_stream_rd_u32.cc`, with an inline `sw32()` for the swap) get from a
   `union { long long v; int w[2]; }` set low word first under strict aliasing; rd_u24 with a buffer below the count
-  stores the union through `&n` and `long long n` high word after the vtable load; rd_f32, rd_line (rename ticks; rd_str's `while` with the call in the condition is worse), wr_u32
-  (vtable load before the swap), wr_u64 (r14 vs r13)). Try strict aliasing first on the rest: wr_u16 and wr_line
-  only needed that.
+  stores the union through `&n` and `long long n` high word after the vtable load; hard-register constants, inline
+  read helpers and the flag sweep don't reorder the two count stores), rd_line (18 lines: rename ticks and the
+  `-1` seek arguments loaded early; the vbase call reads `off` first and the vptr through `@(r0,rN)`; rd_str's
+  `while` with the call in the condition is worse), wr_u64 and rd_u64 (~100 lines: the original keeps each
+  64-bit mask constant in one register for both of its uses and saves r14; the masked terms in source order
+  `(x & 0xffULL) << 56 | ... | (x >> 56)` are closest). Try strict aliasing first on the rest: wr_u16 and wr_line
+  only needed that, wr_u32 (`nv_file_stream_wr_u32.cc`) that and the `sw32()` inline. rd_f32
+  (`nv_file_stream_rd_f32.cc`) copies the bytes through `*d++` and needs `__builtin_expect(r < 0, 1)` on the
+  plain read's test for the original's branch sense.
 - CNvFileHandleLinux, CNvFileHandleQnx and CNvFileHandleCommon ctors/dtors (`nv_file_handle_*.cc`, classes in
   `nv_file_handle.h`; the Qnx Open at `FUN_081700a0` has the same access switch as the parked Linux one).
   Parked in `park/`: `nv_fs_open.cc` (`FUN_081719e0`, the fopen-based Open; 11 lines left): in the access switch
@@ -1240,8 +1246,11 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   declared before the destructor keeps the vtable, VTT and the `INvRefCountImpl` linkonce dtors (and their LSDAs)
   out. Parked in `park/`: `nvti_atapi_command.cc` (`FUN_0817ca80`, devctlv CAM pass-through:
   the original shares sp+64 for the iov array and `sense[12]`), `nvti_atapi_wakeup.cc` (`FUN_0817d260`, same shape),
-  `nvti_atapi_disable.cc` (`FUN_0817cf20`: `retry` at sp+16 and 0 held in r13),
-  `nvti_put_ustr.cc` (`FUN_0817e3e0`: one register too many). `FUN_0817d440` (sense analysis, 818 lines) is untried.
+  `nvti_atapi_disable.cc` (`FUN_0817cf20`: `retry` at sp+16 and 0 held in r13). `FUN_0817d440` (sense analysis,
+  818 lines) is untried.
+- `nvti_put_ustr.cc` (`CNvBinarySerializer::PutNvUnicode`) indexes both buffers by the loop counter (`d[i]`, `out
+  + 4 + i * 2`) and needs `-fno-force-mem`: with it loop.c reduces both to pointers set up in the preheader, which
+  frees `out`'s register for the string.
 
 ## Device forwarders and DVD video info (0x8187e00 on)
 
@@ -1928,7 +1937,7 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   offset is its first word), with `INvConnectionCache` as a virtual primary base (vbase offset at -44, C2 takes the
   VTT). `nv_conn_cache.cc` is its C2/C1 and out-of-line D2/D1/D0 (0x8273f20..0x8274740): the constructor assigns
   `port` and `timeout` in the body (both parameters `const`) and clears the vector through a `throw()` `erase`, which
-  keeps `&v` out of the frame. Then come three lookups by key (0x8274740..0x8274880). The unit's static init
+  keeps `&v` out of the frame. Then come the three stale-flag lookups (`conn_cache_stale.cc`; the by-socket setter is `hr = 0; break;`). The unit's static init
   (0x8273d80) builds a global vector of 12-byte entries (0x8383448) and a lock (0x8383454):
   `conn_cache_static_init.cc` (with the entry's inline methods after it), `conn_cache_registry.cc` (get-or-create
   and remove by port on that vector) and `conn_cache_thunks.cc` (`_GLOBAL__I`/`_GLOBAL__D` and the class's virtual
