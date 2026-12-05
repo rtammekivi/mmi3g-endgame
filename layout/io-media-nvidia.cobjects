@@ -1759,6 +1759,7 @@
 08207340 src/io-media-nvidia/nv_vplay_dev.cc
 082075e0 src/io-media-nvidia/nv_vplay_ctl.cc
 08207a60 src/io-media-nvidia/nv_vplay_pos.cc
+08207b00 src/io-media-nvidia/nv_vplay_play.cc
 082080c0 src/io-media-nvidia/nv_vplay_run.cc
 08208160 src/io-media-nvidia/nv_vplay_play_b.cc
 08208520 src/io-media-nvidia/nv_vplay_ctl2.cc
