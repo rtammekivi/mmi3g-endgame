@@ -1811,6 +1811,14 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   virtual base, a by-value struct for the stack arguments and every single `-f` flag leave it), `nv_vp1_dxva2_build.cc` (0x824f7e0: `o + n` not folded),
   `nv_vp1_dec_i.cc` (0x8250400: r3 vs r7), `nv_vp1_flush.cc` (0x82514a0/0x8251540: ring copy schedule),
   `nv_vp1_get.cc` (0x82515e0: one extra saved register). Nine large spill-heavy functions are left in asm.
+- Parked `park/nv_vp1_dec_x.cc` (`dec_x`, 0x82517a0, packs the 28/36-byte luma and chroma descriptors and the
+  residual blocks; 316 of 1360 halfwords): the 216-byte frame and spill slots match. Levers: `memset` as a plain
+  call (`hx_memset` bound by `__asm__`), the entry pointer in two steps (`e = slc + k * 104; e = e + 0x5c0`, so
+  regmove walks it with `add #88` etc.; one set carries a REG_EQUAL and blocks it), one `int k` declared at the top
+  for both descriptor loops (a `k = 0` first set doubles a per-loop counter's live length and sinks its priority),
+  `d0`/`q0` kept and `d++`, `if (ac)` with `memset` in the `else`. Left: sched2 orders around the calls of the
+  residual loops and the `k` compare in the first loop. Ruled out: the tail through a byte pointer, locals or
+  `&slc->ent[k]`, `e` as a reference, `const`, a helper or `"+r"`, `"+r"` on `k`.
 - Parked `park/nv_vp1_dxva2_open.cc` (vtable slot 0 at 0x824e180, fills a packed `DXVA_PicParams_H264`, 9 of 640
   halfwords): flow, frame and all but three blocks match. Shape levers that got it there: `r < 0 ||
   __builtin_expect(size < 0x410, 1)`, `hp_ctx *const ctx`, nested `?:` for the `cur.flag`/`mbaff` bits, the entry
