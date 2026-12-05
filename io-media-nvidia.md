@@ -270,6 +270,15 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   block the original loads `mixer` into r14 before `fill`'s `mov #0,r14`, ours sets the zero first; the rest is
   regrename picks (call-address registers r8/r9, test temporaries) and the `nedl_aspect_fit` argument copies. Flags,
   the `fill` position, a mixer local and the 24 rect store orders don't move it.
+- `FUN_0809da20` (capture render frame, `nv_render_frame` in `park/nv_capture.cc`): SjLj, 1548 bytes, every local
+  spilled. Not drafted. Arguments `(self, long long ts, int d)`; an auto-lock on `self + 0x508` (`FUN_08165640`,
+  unlock `FUN_08165740`) spans the body; a callback block at `self + 0x4fc` (flag, last time at +4, a count reset
+  above 15 at +20, an object at +24 and function pointers at +28..+40); `FUN_080a3120`/`FUN_080a2080` on
+  `self + 0x4bc`, the fill path through `nv_surf_pitch`/`nv_surf_lines`/`nv_surf_fill`, two trace prints, and
+  90 kHz late-frame limits 315000/8100000 picked by the count at 0x53c (> 25).
+- `FUN_080ae3e0` (path walk in the `NvStr3List` unit, beside `nv_dir_create_tree.cc`): SjLj, 1834 bytes with two
+  `CNvUnicode` locals, `'/'`/`'\\'` separator tests, `substr` (`FUN_080ba5c0`), `operator=` (`FUN_080ba480`),
+  `_M_leak_hard` (`FUN_080afe00`), `FUN_080b9a60` and `FUN_080afbc0`. Not drafted.
 - `FUN_080a2c80` (NEDL video config ctor, `src/io-media-nvidia/park/nv_video_cfg.cc`): 8 normalized lines. An inline
   `nv_rect::set()` and `src.set(z, z, nw, nh)` repeated in both branches give the c+12/c+32 bases and the
   cross-jumped tail; the zero register is r5 after the mode store in the original, r3 in ours. No `z`, `z` set
@@ -2502,15 +2511,22 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
 - Parked in `park/`: `nv_spu_render_pal.cc` (0x81eff60: original keeps `3*i` indexing, ours strength-reduces;
   an `int k += 3` gets the `dt` counter and the per-iteration dest but keeps post-increment sources; narrow types,
   struct copies (memcpy) and `-fno-strength-reduce` (loses `dt`) don't help),
-  `nv_spu_pes_header.cc` (0x81f00e0: `&pos` kept in
-  r8), `nv_spu_render_open.cc` (0x81ef460: hoisted loop limit and store order;
+  `nv_spu_pes_header.cc` (0x81f00e0, 143 of 192 halfwords: size, flow and the 18-entry `braf` table match with
+  the switch written as `case 0, 1, 2, 3, 17` (all but 1 empty), the pos increments as `data[pos++]`, `== 0` bit
+  tests and `f = flags & 0xc0` in its own local. Left: the original keeps `data` in r7 and `&pos` in r3, ANDs the
+  flag byte with `0xc0` from a register (pool order `0xb2, 0xc0, 0x80`) and adds the `+= 3` to the third pos value;
+  ours folds it into the first (`p + 5`) and uses `and #192,r0`; `char`/`int` flag and byte types, `+=` instead of
+  `|=` and one-expression forms don't help), `nv_spu_render_open.cc` (0x81ef460: hoisted loop limit and store order;
   the original stores x344dc first and keeps 7 and the malloc address unhoisted; moving each store and all 720
   orders of the non-lock stores don't help), `nv_spu_render_reset.cc`
   (0x81ef560/0x81ef660: register renames;
   in `560` the unlock address is loaded before the `cur` base, which flips the pool; store moves and direct
-  `r->cur`/`r->sub` members don't change it), `nv_spu_render_info.cc` (0x81ef8e0: the entry loop spills a second copy of
-  the `this+0x343fc` base and swaps r9/r10). The large deblock
+  `r->cur`/`r->sub` members don't change it). The large deblock
   functions and the RLE decoder are left in asm.
+- `nv_spu_render_info.cc` (0x81ef8e0): `r + 0x344dc` is a pointer whose `+0x3d8` is the hold flag (the
+  `r + 0x343fc` stack slot is only the address anchor); both entry loops share one function-scope `k`, `busy` and the
+  state's `on` are `long` (so the lock call and the flags load schedule ahead of the stores), `on == st->on`, and
+  `-fforce-addr`.
 - Parked `park/nv_h264_dblk_mv_left.cc` (0x81eaae0, left-edge motion-vector boundary test; 0x81eae40 is its top
   twin with `(y - 1) & 3`): 118 of 432 halfwords. The 44-byte frame comes from the refs and mvs as scalars (an array
   or a `&` helper adds slots), `d->sub.mbs[m]` indexed each time, the sub-block lookup as an inline helper with a
