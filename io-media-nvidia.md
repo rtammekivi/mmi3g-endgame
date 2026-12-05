@@ -697,6 +697,7 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   of the first test gets r7 where the original has r3. `x0f0[slot]` with `int slot = 1` (the form that gives
   `en[1]` its `r0` index in the private-stream dispatch) puts `this+0xf4` in a register instead. The format test needs the body inside
   `if (fmt == 9 || fmt == 2 || fmt == 5) { ... } return Skip();` (then `movt; or`), `x16` read through `int &fmt`.
+  No single `-f` flag (cse, gcse, regmove, scheduling, `-fforce-addr`) moves the 44.
   The `mov #-31; shld` tests come from a bool inline (`NV_FAILED(r) { return r < 0; }`, `NV_SUCCEEDED` adds the
   `not`) inside a loop: loop.c hoists the `-31` into a register before combine, which then can't fold it to
   `cmp/pz`; the same inline outside the loop gives `cmp/pz` (`park/nv_ps_stream_seq_header.cc`, its loop matches).
@@ -769,7 +770,9 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   that takes r14 swapped with it). The copy loops read each length once into a `u16` local (`v = sps_len[j]; p[0] =
   v >> 8; p[1] = v;`); hard-register `stsd` or an `entries` local, and asm uses of the locals don't help. A typed copy of
   `e` in the avc1 branch stops the `e` reloads after the `e->x20` stores, and `total = 0; err = 0;` as statements
-  gives the original's two zero registers.
+  gives the original's two zero registers. By `-dg` the swap is global-alloc order: the `stsd+64` pseudo
+  outranks the avc1 branch's reloaded `avcc+64` pseudo and takes r13 first; `a->avcc`/`e->avcc` in place of the
+  local, `Mp4AvcC *const`, a `while` loop and the count test inside the loop are all further off.
   Audio info (`mp4_track_audio_info.cc`) needs `-fno-force-mem` (with `-fforce-mem` `err` and both stack parameters
   take other registers). Under it `x->f & m` expands with the register first (`tst r3,r0`); a block-local `u32 s =
   x->f;` inside the loop gives `tst r0,r3`. A pointer that should lose global allocation to a later byte value is
