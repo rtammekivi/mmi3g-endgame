@@ -827,6 +827,11 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   lines; `&` and other status tests don't help. A `_Bool NV_FAILED` inline on `load()` in the retry loop gives the
   `mov #-31,r9` / `shld` test and the 96-byte frame, and `__builtin_expect(..., 1)` on the timeout test brings it to
   217 halfwords; left: the original keeps `clock_gettime` in r14 for the whole function where ours keeps `usleep`.
+- `FUN_080ab280`-`FUN_080abec0` (CAM sense decode `cpt_sense` and three small `cd_drive` setters/0xEA command,
+  `src/io-media-nvidia/park/cd_sense.c`, its own unit at 0x80ab280): same size and block order, 211 halfwords off.
+  Left: register names in the trace-guard init blocks and the case-0 print (r8 vs r0), and the SK_ILLEGAL case loads
+  the `"command"` pool word before `pt.cdb[0]`. Evaluating the retry count (`SKS`) inside the trace call put the
+  guard test first and took it from 813.
 - `FUN_080b8820` (UTF-16 to UTF-8 `std::string`, `src/io-media-nvidia/park/ustr_to_utf8.cc`, C++ with real
   `erase`/`reserve`/`push_back` like `ustr_to_latin1.cc`): 19 lines, the hoisted loop constants of the counting
   loop (`n = 0`, `-1`, `127`, `0x7ff`) and the data load are scheduled in another order, so the iterator takes r2
