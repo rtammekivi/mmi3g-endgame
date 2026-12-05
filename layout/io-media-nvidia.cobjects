@@ -313,6 +313,7 @@
 0809a600 src/io-media-nvidia/nedl_msgs.c
 0809a700 src/io-media-nvidia/nedl_set_params.cc
 0809a760 src/io-media-nvidia/nedl_cmds.c
+0809abc0 src/io-media-nvidia/nedl_nvma_init.c
 0809ae00 src/io-media-nvidia/nedl_nvma_term.c
 0809ae40 src/io-media-nvidia/nedl_output_create.c
 0809af20 src/io-media-nvidia/nedl_nvma_objects.c

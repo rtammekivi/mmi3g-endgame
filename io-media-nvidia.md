@@ -252,15 +252,9 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   `(*p).`, an inline `release(T *)`, a base-class `Release`, a cast or condition-declared copy for
   the call, asm uses of `p`, `m_sink` as `INvmSink *`/`void *`/`long`, a local copy of `out`,
   `out` as `T **const` and `-fno-strict-aliasing` (worse) don't help.
-- `FUN_0809abc0` (NVMA init, `src/io-media-nvidia/park/nedl_nvma_init.c`): registers in two inline trace-init
-  blocks. The trace init storing `size` before `level` fixes the r6 for 3 after the resource manager version
-  check (7 halfwords left); after the NVMA version check the original still stores `x4` from r0 (the call result
-  known 0) with the guard in r4, ours from the guard byte in r1. Guard types (`char`, `unsigned char`, `int`,
-  `short`), `!` spellings, the other 119 init store orders, return types, dropping
-  `__builtin_expect`, inverted/nested returns, direct `self->nvma`, local order and assignment in the if
-  don't help, nor per-block inline copies with `"+r"` asm on 3 or 0x2000,
-  the return value passed for `x4`, or `register` pins on the level and guard (renamed away by regrename; a pin with a
-  `"+r"` asm sticks but moves the `mov #3` after `mov #1`).
+- `nedl_nvma_init.c` (0x809abc0, NVMA init): the trace init stores `size` before `level`, and both version
+  results go through one `ok` variable (`ok = nvma_version(...); if (ok == 0) ...; ok = nvma_rm_version(&rm);`):
+  its longer life makes it cse's class head, so the first trace init stores `x4` from it (r0), not the guard byte.
 - `FUN_0809cb60`-`FUN_0809ce60` (NvRender capture interface, `src/io-media-nvidia/park/nv_capture.cc`): `cb60`
   hoists the `@(44,r0)` vtable load above the md stores (4 lines); `cbc0` should build `s = p + 4` in r5 before the
   first `force` test, one block differs; `cc60` keeps 0 in r13 and 1 in r11 across `nv_stop_all`, ours
