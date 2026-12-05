@@ -577,6 +577,15 @@ Before rewriting control flow or shuffling locals, verify every callee and param
 - **64-bit value in a pair the global allocator wouldn't pick**: a `long long` compared twice across blocks that
   the original keeps in r5:r6 (loads reordered around it) where global gives r1:r2 is a hard-register local:
   `register unsigned long long p __asm__("r5") = pos; if (p == end) ...; if (p > end)` (nv_asf_parser_data.cc).
+- **Two block-local values with swapped call-saved registers**: when a value set in one block keeps its own
+  register but its partner's swaps, try declaring the partner at its first use instead of at the top of a nested
+  block, and dropping single-use temporaries (`buf += *len + 4; u32 k = ...;` rather than `{ u32 s = ...; u32 k =
+  ...; buf += s + 4; }`): pseudo order sets local-alloc's tie order (mp4_media_avc_config.cc).
+- **Two flag tests ORed into `movt`/`or`**: `if (a != 0 && b != 0)` whose arms both return folds into a store-flag
+  `or` the original doesn't have; nested `if (a != 0) { if (b != 0) { ... } } return 0;` keeps two branches
+  (nv_ats_audio.cc). A tail call the original doesn't make goes away with `r = f(); return r;` after a
+  `mode = 3; if (...) mode = 2;` select, and an empty asm use of a base-class cast of `this` after a call swaps
+  `this` and a cached field between two call-saved registers (nv_ats_seek.cc).
 
 ## 5. Sweep small hypotheses instead of guessing one by one
 
