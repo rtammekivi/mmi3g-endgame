@@ -1000,7 +1000,7 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   written as inline asm with `.short 0x0163`/`.short 0x0173` because build.sh assembles for plain SH-4. Ops pointers
   whose result is ignored return `void`; `b | (a << 16)` operand order matters. Left in asm: `FUN_0814cbc0` (jump
   table with case code in the .S data).
-- Parked in `park/`: `FUN_0814c000`/`FUN_0814c160` (`nvma_rgb_surf.cc`: zero hoisted to r13; register choice),
+- Parked in `park/`: `FUN_0814c000` (`nvma_rgb_surf.cc`: zero hoisted to r13),
   `FUN_0814c280`/`FUN_0814c4e0` (`nvma_rgb_surf_io.cc`: one stack slot more), `FUN_0814c720`/`FUN_0814c820`
   (`nvma_rgb_surf_map.cc`: error-address registers), `FUN_0814c980` (`nvma_layer_create.cc`: `fmt` vs `h` spill),
   `FUN_0814cd80` (`nvma_layer_flush.cc`: 64-bit timestamp build), `FUN_0814cec0` (`nvma_layer_surf_stamp.cc`: `l` copy
@@ -1078,7 +1078,7 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
 ## NvThreadingQnx (0x8162ec0 on)
 - 0x816a020-0x816d9e0: CNvSpy debug server (proxy, server-thread command handlers, socket I/O, message queue) and
   `std::vector<void*>` members matched by explicit instantiation from the SDK headers. `bool ok = hr >= 0; if (!ok)`
-  gives `not; cmp/pz`; `this+124` bases are just displacement limits. Parked: `FUN_0816c460`/`FUN_0816c4e0`
+  gives `not; cmp/pz`; `this+124` bases are just displacement limits. Parked: `FUN_0816c460`
   (`park/nv_spy_io.cc`: rename-register choices) and `FUN_0816c220` (`park/nv_spy_run.cc`: inverted block layout, ~300
   lines). `CNvSpyServerThread` (`nv_spy_server_thread.cc`): the serializer member derives virtually from its
   interface, which takes the alias set from every `this->` access, and the interface's inline destructor is virtual.
@@ -2339,7 +2339,7 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
 - `nv_ats_locate2.cc` starts at 0x8212f60 inside `FUN_08212ce0.S`. A scoped `int r` per switch case matched Open;
   sign tests as `(unsigned)s >> 31`.
 - Parked in `park/`: `nv_ats_seek.cc` (0x8212760: `this+8`/`this+64` r11/r12 swap and tail block order),
-  `nv_ats_locate.cc` (0x8212ce0: stack-arg registers), `nv_ats_audio.cc` (0x82146a0/0x8214860: play-flag test via
+  `nv_ats_locate.cc` (0x8212ce0: stack-arg registers), `nv_ats_audio.cc` (0x82146a0: play-flag test via
   `movt`), `nv_ats_save.cc` (0x8214ce0: resume bitfields and 24-byte copy), `nv_ats_error.cc` (0x8214f20: retry loop
   and jump table, register allocation).
 
