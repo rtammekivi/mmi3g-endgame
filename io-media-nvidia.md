@@ -1129,13 +1129,11 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
 - Parked: `FUN_08168ba0`/`FUN_08168de0` (`park/nv_spy_listener_ctor.cc`, CNvSpyRequestListenerThread
   constructors: the member-struct init stores are scheduled differently; plain body assignments were worse),
   `FUN_081608c0` (`park/nvma_ring_term.cc`: unused 4-byte frame,
-  fill and busy loops left unrotated). `FUN_08169800` (`park/nv_spy_listener_run.cc`, CNvSpyRequestListenerThread
-  ThreadProc, SjLj, LSDA d_0837c5c0; 5 halfwords): in the lost-connection path the trace init stores `size` second
-  where the original loads `_Znaj` first and stores it last (the connected path's identical init matches). The rest
-  needed `erase` behind an inline helper (compiled before ThreadProc, so nothrow: no call-site store), the client
-  test as `if (client) {...} else` (no label, no store), `void *t = new ...` before `push_back`, and an enum `type`
-  with an `int` thread field for the packet's zero-store order. Store-order permutations of a second getter, `new
-  char[]`, `t->size` as the size and the usual flags don't move it.
+  fill and busy loops left unrotated). `nv_spy_listener_run.cc` (CNvSpyRequestListenerThread ThreadProc
+  0x8169800, LSDA 0x837c5c0) needed `erase` behind an inline helper (compiled before ThreadProc, so nothrow: no
+  call-site store), the client test as `if (client) {...} else`, `void *t = new ...` before `push_back`, an enum
+  `type` with an `int` thread field for the packet's zero-store order, and the trace object built by placement-new
+  `NvTraceInit` like `nv_spy_thread_info.cc`: field stores order the lost-connection path's init differently.
 
 ## BT demux (0x80f5400)
 

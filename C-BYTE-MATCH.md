@@ -624,6 +624,9 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   address ahead of the `addc`; a 64-bit local for the sum, `unsigned long long v = bv + off; entries[m] = v /
   size;`, gives the original's order. The `-1` test there wanted the arms flipped (`if (off != -1) ... else
   entries[m] = 0;`) for the zero's register, and `interval = ...; count = 0;` in that order (nv_asf_index_build.cc).
+- **One inlined copy of a lazy init storing in another order**: field stores of an inlined singleton init that match
+  in one caller's copy but not another's (a call-site store or another call nearby) come from a constructor, not
+  member assignments: `new (&obj, place()) Init;` with an init list and a `const` field (`nv_spy_listener_run.cc`).
 
 ## 5. Sweep small hypotheses instead of guessing one by one
 
