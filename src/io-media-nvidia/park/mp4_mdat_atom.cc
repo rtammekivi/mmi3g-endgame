@@ -100,15 +100,17 @@ int gr_mdat_open(Mp4MdatAtom *self, const char *filename)
     int err;
     void *fp;
     err = 0;
+    char *b = (char *)self + 64;
     strcpy(self->filename, filename);
+    __asm__ ("" : : "r" (b));
     fp = mp4_fopen(filename, s_082bc278);
-    self->fp = fp;
+    *(void **)(b + 24) = fp;
     if (__builtin_expect(fp == 0, 1)) {
         err = -2;
     } else {
         mp4_fwrite(gr_mdat_hdr, 1, fp, 24);
-        gr_put32(self->data_size + 8, self->fp);
-        gr_put32(self->type, self->fp);
+        gr_put32(*(u64 *)(b + 16) + 8, *(void **)(b + 24));
+        gr_put32(self->type, *(void **)(b + 24));
     }
     return err;
 }

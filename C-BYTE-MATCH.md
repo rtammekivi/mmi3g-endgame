@@ -593,6 +593,12 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   (nv_asf_parser_skip.cc).
 - **Two-byte big-endian store of a halfword field**: `p[0] = a[j] >> 8; p[1] = a[j];` loads the halfword twice;
   an original with one load and `extu.w` wants `u16 v = a[j]; p[0] = v >> 8; p[1] = v;` (mp4_track_dec_config.cc).
+- **Switch whose range check jumps straight to the return with the error code preloaded**: the original's
+  `mov.l K,r0` sits before the range `bt` and the return block comes right after the jump table. That is an explicit
+  range test ahead of the switch whose arm ce3 speculates into the test block, with the shared return as a label
+  inside the switch so it is laid out first: `if ((unsigned)state > 5) { r = K; goto out; } switch (state) { case 0:
+  default: return K; out: return r; case 1: ... }`. Exits through `goto out` also keep the result in r0
+  (nv_asf_parser_process.cc).
 
 ## 5. Sweep small hypotheses instead of guessing one by one
 
