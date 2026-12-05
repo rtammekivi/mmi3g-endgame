@@ -1733,6 +1733,7 @@
 08203920 src/io-media-nvidia/nv_dec_ctx_seg.cc
 08204060 src/io-media-nvidia/nv_dec_ctx_vts_load.cc .gcc_except_table=0837e3e8
 082043a0 src/io-media-nvidia/nv_dec_ctx_angle.cc
+082044a0 src/io-media-nvidia/nv_dec_ctx_stream_pick.cc
 082054e0 src/io-media-nvidia/nv_dec_err.cc
 08205520 src/io-media-nvidia/nv_timer_outer_ctor.cc .gcc_except_table=0837e404
 082059a0 src/io-media-nvidia/nv_vid_cfg_init.cc
@@ -1753,6 +1754,7 @@
 082075e0 src/io-media-nvidia/nv_vplay_ctl.cc
 08207a60 src/io-media-nvidia/nv_vplay_pos.cc
 082080c0 src/io-media-nvidia/nv_vplay_run.cc
+08208160 src/io-media-nvidia/nv_vplay_play_b.cc
 08208520 src/io-media-nvidia/nv_vplay_ctl2.cc
 08208560 src/io-media-nvidia/nv_vplay_seek.cc
 082085c0 src/io-media-nvidia/nv_vplay_halt.cc
