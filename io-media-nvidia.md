@@ -388,17 +388,17 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
 - `FUN_080e6980` (video queue reconfigure, `src/io-media-nvidia/park/nv_vqueue_reconfigure.cc`): `__builtin_expect(i->width
   == w, 1) && __builtin_expect(i->height == h, 0)` gives the block order; the probe callee's address lands in r8, so
   `&rate` spills (8-byte frame vs 4) and aspect/rate swap fr12/fr13. Load order and flags don't help.
-- `FUN_080e70a0` (`nv_vq_probe(NvVq *q, const char *name, int type)`, 3776 bytes, SjLj with LSDA 0x837bb9f, frame
-  0x928): decoded but no draft yet. Types other than 12 and 38 return 0x8000000f. Both paths build a `FqEv` on the
-  stack (ctor 0x819ab40, dtor 0x819b1a0), then `nv_ev_init(&ev, 0)` and `nv_ev_start(&ev, name, 0, 0)`; a failure
-  returns its result. Type 38 first allocates a 0x40000-byte buffer with `new (std::nothrow) unsigned char[]`
-  (0x80000010 if that fails) held in a `delete[]` holder at sp+0x818. It reads 0x40000 bytes with `nv_ev_read`,
-  clears `q+0x2bc`, `ev_reset(q+0x2e4)`, and stores `FUN_08129d80()` into the holder-like pointer at `q+0x2e0`. It then
-  calls that object's vtable slots 0 (`q+0x84`), 2 and 9 (buffer, length read) behind three `NvPtr` asserts. A
-  negative result calls slot 15 and returns 0x8000000a. `nv_sync_wait(q+0x2e4, 1500)` follows, then fields are copied
-  to `q+0x2b4..0x2d4` and `q+0x27c+48/52`; 0x8000000f is returned when a flag is clear. Type 12 reads 0x800 bytes
-  and walks a header loop (byte compares 0xb3/0xb5, 64-bit position compares, `switch` through a `braf` table at
-  0x80e7bf0 storing floats at `q+0x2b4/0x2b8`), with `q+0x2d8 = ...` on exit.- NV TS/PS sources (`nv_ts_src*.cc`, `nv_ps_src*.cc`): `mov.l @(0,rN)` on a DImode field comes from direct
+- `FUN_080e70a0` (`nv_vq_probe`, `src/io-media-nvidia/park/nv_vqueue_probe.cc`, SjLj, LSDA 0x837bb9f): full draft,
+  1226 of 1888 halfwords off, same size. The block layout needs `switch (__builtin_expect(type, 38))` with cases 12,
+  default, 38 in that order (12 first also gives the original's frame slots: `ev`, the 0x800 header, then the
+  holder at 0x818), `__builtin_expect` on the `new (nothrow)` null test, `int r;` ahead of an `NvByteArray(p)`
+  constructor (the spill order of `r` and `&holder`), an `if (!q->st.dec)` through `operator T *()` after the
+  factory call (it folds the first `operator->` assert) and `-fno-cse-skip-blocks`. Left: the frame is 0x930 (one
+  more 8-byte slot, so the slots above 0x8f8 sit 8 higher), the literal pools fall elsewhere, reload addresses the
+  `&holder` spill with base+disp where the original uses `@(r0,r15)`, the type-12 header-mismatch return crossjumps
+  into a type-38 tail, and registers differ throughout. Single flags other than `-fno-cse-skip-blocks` make it
+  worse.
+- NV TS/PS sources (`nv_ts_src*.cc`, `nv_ps_src*.cc`): `mov.l @(0,rN)` on a DImode field comes from direct
   `this->field` (a pointer local gives `@rN`); a base like `this + 0x1bc` is SH large-offset splitting, not a
   sub-struct; an r0-indexed field sharing one offset constant for load and store was reached through an inline taking
   `T **`; `if (t != A) { if (__builtin_expect(t != B, 0)) return err; v = ...; } else v = ...;` gives an out-of-line
