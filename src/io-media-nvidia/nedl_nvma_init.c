@@ -116,7 +116,7 @@ int nedl_nvma_init(struct nedl *self) __asm__("FUN_0809abc0");
 int nedl_nvma_init(struct nedl *self)
 {
     struct nvma_state *s = &self->nvma;
-    int major, minor, rm;
+    int major, minor, rm, ok;
     if (__builtin_expect(s->dev != 0, 0)) {
         nv_trace_print(nv_trace_get(), 1, s_nvma_exists);
         return 0x8000000a;
@@ -126,11 +126,13 @@ int nedl_nvma_init(struct nedl *self)
         nv_trace_print(nv_trace_get(), 1, s_create_nvma_failed, nv_error_str(nv_get_error()));
         return 0x8000000a;
     }
-    if (__builtin_expect(nvma_version(&major, &minor) == 0, 0)) {
+    ok = nvma_version(&major, &minor);
+    if (__builtin_expect(ok == 0, 0)) {
         nv_trace_print(nv_trace_get(), 1, s_version_failed);
         return 0x8000000a;
     }
-    if (__builtin_expect(nvma_rm_version(&rm) == 0, 0)) {
+    ok = nvma_rm_version(&rm);
+    if (__builtin_expect(ok == 0, 0)) {
         nv_trace_print(nv_trace_get(), 1, s_rm_version_failed);
         return 0x8000000a;
     }
