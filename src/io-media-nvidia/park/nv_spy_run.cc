@@ -1,4 +1,4 @@
-/* asmtree-cflags: -gcc=q3.3 -O2 -fomit-frame-pointer -frename-registers */
+/* asmtree-cflags: -gcc=q3.3 -O2 -fomit-frame-pointer -frename-registers -fno-loop-optimize */
 /* asmtree-syms: memcpy=0x0804524c _Znaj=0x08044fdc atexit=0x08045b1c */
 extern "C" void *memcpy(void *d, const void *s, unsigned n);
 extern "C" int atexit(void (*f)(void));
