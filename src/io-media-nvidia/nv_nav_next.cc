@@ -135,17 +135,7 @@ int gn_cmd_f5c0(char *p)
         return 0;
     int x = gn_cur_pg(p);
     unsigned ptt = gn_pg_ptt(gn_pg(p), x);
-    if (gn_pg_aae0(gn_pg(p))) {
-        {
-            int *m = (int *)(p + 64);
-            if (m[12] == 0)
-                goto check;
-        }
-    next:
-        gn_stop(p);
-        return gn_next_pg(p);
-    }
-    {
+    if (!gn_pg_aae0(gn_pg(p))) {
         unsigned n = ptt + 1;
         if (!gn_pg_cnt(gn_pg(p)))
             return 0;
@@ -153,7 +143,16 @@ int gn_cmd_f5c0(char *p)
             gn_stop(p);
             return gn_seek_ptt2(p, n);
         }
+        goto check;
     }
+    {
+        int *m = (int *)(p + 64);
+        if (m[12] == 0)
+            goto check;
+    }
+next:
+    gn_stop(p);
+    return gn_next_pg(p);
 check:
     if (gn_pg_aa60(gn_pg(p)))
         goto next;

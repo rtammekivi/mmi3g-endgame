@@ -1015,7 +1015,8 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   order from a permutation sweep gives the original's registers; left is the `type = 3` store, which the original
   issues before the width/height stores; `long`/`unsigned`/union `type` and moving it earlier don't help; a full 5040-order store sweep keeps the base
   order best, and `type` ahead of width/height gives the right schedule but regrename then swaps registers, even
-  with an r0 pin),
+  with an r0 pin; the diagnostic compiler shows the base order's renames are the original's: the `3` chain is
+  renamed first of the three, so its store closes last in insn order and only sched2 lifts it in the original),
   `FUN_08149f40` (`nvma_subpic_upload.cc`: stack-arg pitch kept in r14), `FUN_0814a2e0` (`nvma_surface_blit.cc`: first
   draft, frame 68 vs 52), `FUN_0814a980` (`nvma_surface_clear.cc`: byte at +94 via r0-indexed vs `add #94`),
   `FUN_0814aac0`/`FUN_0814ada0` (`nvma_dma_upload.cc`, `nvma_dma_download.cc`: register and stack allocation),
@@ -1802,11 +1803,7 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   the `a == 0` arm first fixed register swaps. One error local `e` reused across calls and stored back to `p+88`
   reproduces the r10/r11 allocation. The asm splits at 0x820f2e2, f902, 10142, 10222, 10262, 10f42 are 2 bytes late.
 - Parked in `park/`: `nv_nav_spu.cc` (`FUN_0820e280`),
-  `nv_nav_ptt.cc` (`FUN_0820f4e0`: compare order vs block order), `nv_nav_next.cc` (0x820f5c0/0x820f7c0, 6 off, all in
-  `f5c0`: the `m[12]` test takes r2/r0 where the original has r4/r2, and the stop call in the `n <= count` block
-  takes r7 where the original has r0; `f7c0` matched once the `alt:` block tests `aa80` first and returns `f13()` before the
-  stop-and-seek. Test forms, block orders, a `switch` on the state and `asm` barriers at every statement
-  don't help). An early sibcall return whose address lands in r2 where ours takes r0 (regrename's first chain) is a
+  `nv_nav_ptt.cc` (`FUN_0820f4e0`: compare order vs block order). An early sibcall return whose address lands in r2 where ours takes r0 (regrename's first chain) is a
   `goto` to the tail call placed inside the `switch` after `default:` (`nv_nav_seek_ptt.cc`): regrename walks
   blocks in source order, and placed after the switch's renames r0 is no longer the oldest free register.
   Bookmark resume 0x820fb60, 0x8210f60 and the trace-macro functions 0x8210b60/0x8211dc0 are left in asm.
@@ -1825,9 +1822,9 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   `FUN_08258b60 + 0xe0/0x120/0x1e0/0x240/0x280`. The hidden setter at 0x8256820 is inside `FUN_08255960.S`.
 - Parked in `park/`: `nv_sei_buffering_period.cc` (0x8257040: loop strength reduction), `nv_sei_mcts.cc`
   (0x8257c40: one extra saved register), `nv_h264_reflist_b_field.cc` (0x82588a0: hoisted pointer-to-member
-  zeros), `nv_h264_reflist_pick.cc` (0x8258a60, 0x8258e40, 0x8258f20: prologue copy and scratch renames; `a60` is 2
-  off, the original copies `k` to r2 and `c` straight from r7 where ours copies `c` from r2: declaration orders,
-  `const k`, a pointer form, the parameter as counter, `asm` barriers and a flag sweep don't help),
+  zeros), `nv_h264_reflist_add.cc` (0x8258e40, 0x8258f20, 19 each: the
+  `&dpb_size` address takes r1 where the original has r3, and the `best`/`bi` constants r6/r3 for r7/r6; the
+  `best`/`bi` order doesn't help),
   `nv_h264_reflist_reorder_list.cc` (0x82590a0: `cur_pic_num` stored per branch;
   pred and i swap r11/r13: global-alloc ranks pred (7 refs/55 insns) above i (5/128) where the original needs i,
   max, pred; declaration orders, loop shapes and the flags don't help), `nv_spu_blit2_16.cc` (0x8259fe0,
@@ -2318,42 +2315,27 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   (the original stores the size first, but that order is 253). Left: register and schedule choices in the two
   destructor sequences (the original loads `q.str` before the vtable constants, and the success path references
   `cr_base_vt` before the gthread test). The response declared before the request, a two-store ctor, an `if
-  (size)` guard and `r = v.result` are worse.
-- Parked `park/nv_conn_req_info.cc` (0x8239080, the file-info request: `CNvDirectory::GetFileInfo` 0x822af00 as
-  the local fallback, `PrependServerAddressToPath` on the name, then the name, date and four words copied out):
-  every call matches up to the response's EH cleanups, 64 bytes over. The out-of-line `__gthread_mutex_lock`/
-  `unlock` calls reach 0x8244960/0x82449a0 through non-static inline wrappers with those asm names, defined after
-  `<bits/gthr.h>` and before `nv_conn_req.h` (`CR_GTHR` skips its own prologue) and dropped with `-linkonce=`.
-  Which calls go out of line is g++ 3.3's inline throttle (`tree-inline.c`: callees over `min-inline-insns`, 130,
-  are refused once the statements inlined under the current top-level call pass 600; the gthread wrappers count
-  about 14). A polymorphic response with an `NvFileInfo` member and `CNvUnicode() {}` written out puts the date
-  string's lock, unlock and allocator destructor out of line as in the original; its serializer is a `cr_sub`
-  subclass with an out-of-line destructor bound to 0x817e680 (`cr_sub` itself is always inlined). Left: in the
-  name's cleanup (call site 31) the original inlines the lock but not the unlock, which needs 4-14 more statements
-  under the response constructor: `(void)0;` padding there gives 115 of 3392 halfwords at the original size,
-  leaving the subclass's `C2` constructor as a second pool literal and the copy-out loads interleaved with the
-  stores. Explicit or out-of-class constructors and destructors, mem-initializers and a real
-  `CNvBinarySerializer` don't move the budget; an intermediate response base overshoots (the lock goes out of
-  line too) and separate response members undershoot. 0x823b4c0 and 0x823e500 show the same out-of-line calls in
-  their response constructors and cleanups.
-
-## Object descriptors and MP4 handlers (0x8222000 on)
-
-- A Harman-modified older libisomediafile. `mp4_stdio.c` `fseek` only matched with a local
-  `register int w __asm__("r6")`.
-- The d263 and btrt create-from readers (in `mp4_d263_atom.c`, `mp4_btrt_atom.c`) set `err = 0` inside `GET32`,
-  between the stream update and `bytes_read += 4`: regrename runs before sched2, so that statement order picks the
-  r0/r4 choices of the byte copies.
+  (size)` guard and `r = v.result` are worse. With the real packet classes of `nv_conn_req_info.cc` the response
+  serializer must inline its implicit constructor while the request's is called (0x8245f40): the request's comes at
+  `sum` 380 under the request constructor and needs about 525 to be refused, so the original's request constructor
+  walks some 150 more statements before its serializer (619 with it inline). A copy of the size through a local or
+  a reference is 249.
+- `nv_conn_req_info.cc` (0x8239080, the file-info request): the out-of-line `__gthread_mutex_lock`/`unlock`
+  calls reach 0x8244960/0x82449a0 through non-static inline wrappers with those asm names, defined after
+  `<bits/gthr.h>` and before `nv_conn_req.h` (`CR_GTHR` skips its stand-in), and dropped with `-linkonce=`. The
+  header's `__gthread_active_p` is renamed away and redefined with a local instead of its static: the same 6
+  statements, no `.rodata` (the asm keeps the static at 0x82beea8; `.rodata=` can't place it after `@SOCKET`). The request and response are the real
+  packet classes; their serializer is `CNvBinarySerializer : virtual INvSerializer` (typeinfo 0x82b8058 names the
+  virtual base) with an extern `throw()` constructor bound to its out-of-line copy 0x8245f40 and an implicit
+  destructor that the throttle inlines in the request and calls (0x817e680) in the response. The copy-out reads
+  the response's file info through a reference with `unsigned long` words.
 - Parked in `park/`: `mp4_object_desc_read.c` (0x8223e80: loop-test registers, same shape as the iod read;
   the original duplicates `bytes_read += desc->size` and the test into the default case where ours crossjumps it;
   `-fno-crossjumping` is 63, `while`/`for` loops 125).
-- 0x823a000..0x8242000 is mostly large SjLj functions with inlined refcounted-string and locale code (global mutex
-  `d_083806c8`); only the stream copy 0x8240500 is in C so far. 0x8239080 (file info: `d_082c17a8`/`d_082c17c4`,
-  response `FUN_08278340`, two strings and four words copied out, `PrependServerAddressToPath` on the name),
-  0x823b4c0 (two resolved paths, generic response plus `FUN_082785e0`) and 0x823e500 (`d_082c1690`/`d_082c16ac`,
-  `FUN_082788c0`/`FUN_08278ae0`) are more `nv_conn_req.h` requests. Late in each, g++ has used up its inlining
-  budget and calls the out-of-line `__gthread_mutex_lock`/`unlock` copies (0x8244960/0x82449a0, the TU's static
-  copies) instead of inlining them, so a draft needs those calls to reach the copies in `nv_vb_refcount.cc`.
+- `nv_conn_req_mtime.cc` (0x823b4c0) and `nv_conn_req_expand.cc` (0x823e500) follow `nv_conn_req_info.cc`. The
+  file-time request copies the caller's file info in through a reference with `unsigned long` words; its response
+  derives from the generic response (out-of-line C2/D2/`Deserialize`), and the out-of-line file-info destructor
+  0x8245c40 leaves its LSDA behind, so the unit binds its own with `-lsda=`.
 
 ## AVSync clock and Minirm device (0x8226000 on)
 
