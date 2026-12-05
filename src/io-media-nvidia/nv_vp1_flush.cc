@@ -1,6 +1,10 @@
-/* asmtree-cflags: -gcc=q3.3 -O2 -fomit-frame-pointer -frename-registers -fno-strict-aliasing */
+/* asmtree-cflags: -gcc=q3.3 -O2 -fomit-frame-pointer -frename-registers */
 struct hd_cmdbuf {
-    int idx, cnt, base, id, wr, f20, f24, len;
+    int idx, cnt;
+    void *base;
+    int id, wr;
+    void *f20;
+    int f24, len;
     int pad[10];
 };
 
@@ -17,7 +21,10 @@ struct hd_out {
 };
 
 struct hd_ring {
-    int base, id, wr, avail, cnt, f20, f24, pos, size;
+    void *base;
+    int id, wr, avail, cnt;
+    void *f20;
+    int f24, pos, size;
 };
 
 struct CNvH264PredVP1 {
@@ -40,13 +47,13 @@ int CNvH264PredVP1::flush()
     for (int i = 0; i <= 3; i++) {
         hd_ring *r = &ring[i];
         if (r->avail && r->cnt) {
+            b.base = r->base;
+            b.f20 = r->f20;
             b.cnt = r->cnt;
             b.idx = i;
             b.id = r->id;
-            b.base = r->base;
             b.wr = r->wr;
             b.f24 = r->f24;
-            b.f20 = r->f20;
             b.len = r->pos * 2;
             m172->submit(&b);
             m172->release(r->id);
@@ -63,13 +70,13 @@ int CNvH264PredVP1::flush2()
         hd_ring *r = &ring[i];
         if (r->avail && r->cnt) {
             hd_cmdbuf b;
+            b.base = r->base;
+            b.f20 = r->f20;
             b.cnt = r->cnt;
             b.idx = i;
             b.id = r->id;
-            b.base = r->base;
             b.wr = r->wr;
             b.f24 = r->f24;
-            b.f20 = r->f20;
             b.len = r->pos * 2;
             m172->submit(&b);
             m172->release(r->id);
