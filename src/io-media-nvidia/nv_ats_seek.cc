@@ -130,11 +130,16 @@ int go_ats::Seek(int lbn)
     }
     void *s = dvd()->stream();
     int r = go_stream_play(s, lbn, lbn, x88 == 0 ? Flag() : 0);
+    __asm__ ("" : : "r" ((go_base *)this));
     if (r != 0) {
         if (__builtin_expect(x92 != 0, 0))
             return 0x8000000a;
         return Started(r);
     }
     x96 = lbn;
-    return dvd()->stop(0, go_disc_type(dvd()->disc()) != 3 ? 2 : 3);
+    int mode = 3;
+    if (go_disc_type(dvd()->disc()) != 3)
+        mode = 2;
+    r = dvd()->stop(0, mode);
+    return r;
 }

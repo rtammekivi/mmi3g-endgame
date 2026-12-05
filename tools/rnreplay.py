@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# Replay regrename picks of a diagnostic-compiler .rnreg dump: rnreplay.py dump N [ban|force|add:BB:INSN:rX] [order:BB,...]
+# Replay regrename picks of a diagnostic-compiler .rnreg dump: rnreplay.py dump N [ban|force|add:BB:INSN:rX] [order:BB,...] [last:BB:INSN]
 import re, sys
 dump, fi = sys.argv[1], int(sys.argv[2])
 ops = sys.argv[3:]
@@ -23,8 +23,12 @@ for l in open(dump):
         cur[1].append((int(m.group(3)), m.group(2), cands, m.group(4)))
 ban, force, add = set(), {}, set()
 order = None
+last = []
 for o in ops:
     k, v = o.split(':', 1)
+    if k == 'last':
+        last.append(tuple(int(x) for x in v.split(':')))
+        continue
     if k == 'order':
         order = [int(x) for x in v.split(',')]
     else:
@@ -37,12 +41,17 @@ bl = blocks
 if order:
     d = {b: c for b, c in blocks}
     bl = [(b, d[b]) for b in order] + [(b, c) for b, c in blocks if b not in order]
+for lb, li in last:
+    for b, chains in bl:
+        if b == lb:
+            c = [x for x in chains if x[0] == li]
+            chains[:] = [x for x in chains if x[0] != li] + c
 tick = {}
 this_tick = 0
 for b, chains in bl:
     taken = {}
     for insn, old, cands, ours in chains:
-        cs = set(cands)
+        cs = set(cands) - {old}
         cs |= {r for (bb, ii, r) in add if bb == b and ii == insn}
         for o_ch, s_ch in taken.items():
             if o_ch != s_ch and o_ch not in cands:
