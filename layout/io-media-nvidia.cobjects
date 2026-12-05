@@ -1729,6 +1729,7 @@
 081e6140 src/io-media-nvidia/nv_h264_decode_c_close.cc
 081e66a0 src/io-media-nvidia/nv_h264_decode_c_slice.cc
 081e6700 src/io-media-nvidia/nv_h264_decode_c_mbs.cc
+081e6800 src/io-media-nvidia/nv_h264_decode_c_endpic.cc
 081e6a00 src/io-media-nvidia/nv_h264_decode_c_pics.cc
 081e6bc0 src/io-media-nvidia/nv_h264_decode_c_refs.cc
 081e7d60 src/io-media-nvidia/nv_h264_decode_c_refsel.cc
