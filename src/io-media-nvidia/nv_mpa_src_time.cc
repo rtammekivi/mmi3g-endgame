@@ -2,15 +2,19 @@
 /* asmtree-syms: __fpscr_values=0x0837a6b4 __divdi3_i4=0x08045630 __udivdi3_i4=0x08045bac __udivsi3_i4=0x0804548c */
 static inline bool NV_FAILED(int r) { return r < 0; }
 
-struct NvMpaHdr {
-    int x0;
-    unsigned w;
+struct NvMpaFmt {
     int x8;
     int xc;
     unsigned x10;
     int x14;
     int x18;
     int pad1c[2];
+};
+
+struct NvMpaHdr {
+    int x0;
+    unsigned w;
+    NvMpaFmt f;
 };
 
 struct NvMpaTime {
@@ -62,13 +66,13 @@ struct NvMpaSrc {
     int x1ec;
     char pad1f0[0x6c];
     int x25c;
-    long long frames_time(int v)
-    {
-        unsigned k = 90000;
-        unsigned m = v * hdr.x18;
-        return (long long)((unsigned long long)m * k) / hdr.x10;
-    }
 };
+
+static inline long long nv_frames_time(NvMpaFmt *h, int v)
+{
+    unsigned m = v * h->x18;
+    return (long long)((unsigned long long)m * 90000) / h->x10;
+}
 
 int nv_ev_init(void *e, int x) __asm__("FUN_0819b8e0");
 int nv_ev_destroy(void *e) __asm__("FUN_0819bba0");
@@ -94,9 +98,9 @@ int nv_mpa_src_get_time(NvMpaSrc *s, NvMpaTime *t)
 {
     long long pos;
     if (s->x1e0)
-        pos = s->frames_time(s->x1d0);
+        pos = nv_frames_time(&s->hdr.f, s->x1d0);
     else if (s->x25c && (s->flags & 1))
-        pos = s->frames_time(s->x1ec);
+        pos = nv_frames_time(&s->hdr.f, s->x1ec);
     else
         pos = (s->end - s->start) * 720000 / s->rate;
     t->pos = pos;

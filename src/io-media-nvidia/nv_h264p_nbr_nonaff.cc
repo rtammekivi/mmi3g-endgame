@@ -30,23 +30,26 @@ void fy_nonaff_nbr(fy_parser *p, int xn, int yn, int maxw, int *mb, int *x, int 
 void fy_nonaff_nbr(fy_parser *const p, int xn, int yn, int maxw, int *mb, int *x, int *y)
 {
     int m = maxw - 1;
-    int addr = -1;
+    int k = 37;
+    int addr;
 
     if (yn <= m) {
         if (xn < 0) {
             if (yn < 0)
-                addr = p->ctx.mbd->addr_d;
+                addr = ((fy_mbd **)p)[k]->addr_d;
             else
-                addr = p->ctx.mbd->addr_a;
+                addr = ((fy_mbd **)p)[k]->addr_a;
         } else if (xn <= m) {
             if (yn < 0)
-                addr = p->ctx.mbd->addr_b;
+                addr = ((fy_mbd **)p)[k]->addr_b;
             else
                 addr = p->ctx.mb;
         } else if (yn < 0) {
-            addr = p->ctx.mbd->addr_c;
-        }
-    }
+            addr = ((fy_mbd **)p)[k]->addr_c;
+        } else
+            addr = -1;
+    } else
+        addr = -1;
     *mb = addr;
     *x = (xn + maxw) % maxw;
     *y = (yn + maxw) % maxw;

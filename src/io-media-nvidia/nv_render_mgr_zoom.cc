@@ -95,9 +95,13 @@ int CNvmRenderManagerIpc:: f14(bool full, int ax, int ay, int bx, int by, NvRect
         m.by = by;
         m.ax = ax;
         m.ay = ay;
-        m.r = r;
+        int *d = &m.r.x0;
+        const int *s = &r.x0;
+        d[0] = s[0];
+        d[1] = s[1];
+        d[2] = s[2];
+        d[3] = s[3];
     }
     o->send(&m);
-__asm__ volatile ("" : : "r" (ax));
     return 0;
 }
