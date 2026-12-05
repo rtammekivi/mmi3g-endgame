@@ -787,6 +787,7 @@
 080feac0 src/io-media-nvidia/nv_src_g_b.cc
 080ff660 src/io-media-nvidia/nv_asf_src_bitrate.cc
 08100240 src/io-media-nvidia/nv_asf_src_metadata.cc
+08100920 src/io-media-nvidia/nv_asf_src_stream_groups.cc
 081011e0 src/io-media-nvidia/nv_asf_src_eos.cc
 081015e0 src/io-media-nvidia/nv_asf_src_index.cc
 08101640 src/io-media-nvidia/nv_asf_src_build_index.cc
@@ -903,6 +904,7 @@
 08120ea0 src/io-media-nvidia/nv_es_demux_open.cc
 081211a0 src/io-media-nvidia/nv_es_demux_read.cc
 08121260 src/io-media-nvidia/nv_es_demux_reset.cc
+081219a0 src/io-media-nvidia/nv_es_read_video.cc
 08121da0 src/io-media-nvidia/nv_es_seek.cc
 08121e80 src/io-media-nvidia/nv_es_demux.cc
 08122080 src/io-media-nvidia/mp4_select_tracks.cc
@@ -1427,6 +1429,8 @@
 081a2f20 src/io-media-nvidia/nv_fsr_open.cc .gcc_except_table=0837d434
 081a37a0 src/io-media-nvidia/nv_fsr_state.cc
 081a3840 src/io-media-nvidia/nv_cdda_demux_cont.cc
+081a3ae0 src/io-media-nvidia/nv_cdda_demux_set_pos.cc
+081a3d20 src/io-media-nvidia/nv_cdda_demux_set_speed.cc
 081a3e80 src/io-media-nvidia/nv_cdda_demux_fmt.cc
 081a3f80 src/io-media-nvidia/nv_cdda_demux_read.cc
 081a4640 src/io-media-nvidia/nv_fsr_ops.cc

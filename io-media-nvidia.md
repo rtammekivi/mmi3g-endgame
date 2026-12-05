@@ -1144,6 +1144,10 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   and crossjumps the `off` store into the shared tail; store orders, `e = &n->ext`, an `off` variable and the
   field types don't fix it), `nv_fs_bits_get_b.cc` (0x8181a20: after the refill `b`/`avail` in r1/r11 instead of r11/r1;
   block order, `__builtin_expect`, temporaries and `*const` don't move them).
+- Parked in `park/`: `nv_fs_file_seek.cc` (0x8182c00, `FsFile::Seek`: frame 96 vs 104; the original computes
+  `t / bs * bs` into one 8-byte slot (sp+76) and copies it to another (sp+84) used by the read, `last` and `pos`;
+  ours computes straight into one. Copy variables, an inline align helper, an inline refill, a reference to or the
+  address of `a` and direct size conversions all lose the copy in cse/gcse).
 - `FsFile::Advance` (`nv_fs_file_advance.cc`) needs the read count as `unsigned long`: as `unsigned` its zero store
   schedules after the `&pos` spill's offset load.
 
@@ -1350,12 +1354,14 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   `operator-`, and cse reuses that pseudo for the trace-init 1s, kept in a callee-saved register; `--upper_bound(...)`
   has no such constant. It also needs `-fno-strict-aliasing`, an `if`/`else` with one `return 0`, and the guard test
   without `__builtin_expect`.
-- Parked in `park/`: `nv_cdda_demux_speed.cc` (0x81a3d20: `m_speed`
-  reloaded after the `mult = 22` store in the original), `nv_cmdq_open.cc` (SjLj 0x81a1440: flow and blocks match
+- `nv_cdda_demux_set_speed.cc` (0x81a3d20): the speed reload after `mult = 22` comes from a `cdx_play *pl = &play`
+  pointer for that store and the step products (`pl->mult * ...`), with the tail through `play.` again.
+  `nv_cdda_demux_set_pos.cc` (0x81a3ae0): `this` stays in r14 and `seek` is spilled once the test is
+  `__builtin_expect(seek, 1) && end` (block frequencies weigh global allocation); `p = (unsigned)(s * 4)` keeps the
+  64-bit copy of `s`, and `flush` returns `int`.
+- Parked in `park/`: `nv_cmdq_open.cc` (SjLj 0x81a1440: flow and blocks match
   with `__builtin_expect` on the two cold tests, ~210 lines of register choices and function-context scheduling left;
-  `*const` parameters, a free function, `insert(end(), it)`, case order and the usual `-fno-*` flags don't help),
-  `nv_cdda_demux_seek.cc` (SetPosition 0x81a3ae0: the original keeps `this` in r14 and spills the seek flag; ours
-  does the reverse).
+  `*const` parameters, a free function, `insert(end(), it)`, case order and the usual `-fno-*` flags don't help).
 
 ## DVB descriptor parser handlers (0x81b20a0 on)
 
@@ -1365,7 +1371,8 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
 - Recurring SjLj blocker: struct-item `push_back` loops and OnX handlers with a vector local get the function-context
   setup scheduled differently and the call-site `#1` store one or two slots early before `_M_insert_aux`; scalar
   `push_back` parses match. `*const` on the pointer parameters fixed it; try every combination. Parked:
-  `nv_desc_language.cc` (0x81b20a0: spill slots, `*const` does not help).
+  `nv_desc_language.cc` (0x81b20a0: frame 112 vs our 108, original slots p 84, len 88, k 92, n 96, item copy 100,
+  exc 104, q 108; `*const`, loop-invariant hoisting of the bounds and item constructor variants don't add the slot).
 - Parses whose descriptor has an LSDA with a type table follow an unaligned LSDA: put each in its own object starting
   at that LSDA, or the in-object alignment shifts it. Items with a string field use `NvDescLStr` (a `gx_ustr` wrapper
   whose copy constructor `(const &, int = -1)` binds to `FUN_080b7040`); the 3-byte language code is a union with
