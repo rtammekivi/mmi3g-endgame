@@ -858,6 +858,15 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   `ch` and on `end`/`src`), `nvma_vmix_render.cc` to 7, `ustr_assign_buf.c` to 8 and `nvma_vip_next.cc` to 9.
   Compiler flags (-O1/-O3/-Os and 29 `-fno-*`) move none of them.
 
+## DSP health monitor (0x81409e0 on)
+
+- Parked in `park/`: `dsp_health_monitor_thread_proc.cc` (`FUN_08141b80`, `CNvDspHealthMonitorThread::ThreadProc`:
+  queue wait with a 0x1400 timeout, member-pointer dispatch, DSP crash recovery that reruns `NvElfLoader` and
+  `devg-NVTS`; 134 halfwords left with `-fno-strict-aliasing` (149 without). Blocks, frame and cold trace-init
+  blocks match; left are rename-register choices for call addresses and sched order (the `strcat` literal loads
+  after `s_codecs`, `fp_dsp_boot` loads before the trace call). Store orders, `done` type and loop form, the
+  recovery as an inline function, QNX headers for the libc calls and a 36-flag sweep don't fix it).
+
 ## NVIDIA DSP decoder and mixer classes (0x81439c0 on)
 
 - q3.3 C++. Members called by address from other objects keep their `FUN_` label via `__asm__` on the declaration.
