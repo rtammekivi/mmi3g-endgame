@@ -427,7 +427,8 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   `-fno-strict-aliasing` fixes that but breaks the NvPtr release order. The late demux load follows from the
   original's `i.err = 0` zero in r11 (ours r5), which pins `this+124` behind the store; a direct `demux->parse`,
   rp/rlen locals, `int n` and `!rlen` don't move it, nor does a hard-register zero (`register int z
-  __asm__("rN") = 0; i.err = z;` for r1-r3, r7, r11).
+  __asm__("rN") = 0; i.err = z;` for r1-r3, r7, r11). A void/int sweep over `release`, `done`, `fail` and
+  `nv_src_notify` gives 27 at best (`fail` void).
 - `FUN_080ebb60` (PS trick-play process, `src/io-media-nvidia/park/nv_ps_src_process.cc`): blocks match; the original
   keeps `r` in r0 into the shared fail block and returns through r1, ours copies to r2 and returns in r0. Member form,
   per-site Fail blocks and flags don't help.
@@ -630,7 +631,8 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   `FUN_0811be40` (1076 lines) not tried.
   Reader helpers parked: `FUN_0811fe60`, `FUN_081201e0`
   (`nv_asf_parser_wchars.cc`, `nv_asf_parser_wstr.cc`): `mov #2,r0`/`mov r15,r4` order in the inlined u16 read;
-  `FUN_08120020` (`nv_asf_parser_qwords.cc`): renamed registers. `NvAStr::p` must be `const char *` so it doesn't alias
+  `FUN_08120020` (`nv_asf_parser_qwords.cc`, 16): renamed registers; rename chain 149 takes r7 where the original
+  has r2, and forcing r2 in `rnreplay.py` still leaves chain 504 in r8; loop body and outer loop forms don't help. `NvAStr::p` must be `const char *` so it doesn't alias
   `cur`.
 - NV ES demux (`NvEsDmx`, `nv_es_*.cc`): `NvEsInfo` (88 bytes) at 0, name 0x58, need_hdr 0x70, mode 0x84, per-stream
   obj 0x90, rate 0xa0 (float), type 0xa8 (5 = closed), eos 0xc0, pos 0xd0. `Reset()` needs `throw()` or the ctor gets
@@ -695,6 +697,7 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   of the first test gets r7 where the original has r3. `x0f0[slot]` with `int slot = 1` (the form that gives
   `en[1]` its `r0` index in the private-stream dispatch) puts `this+0xf4` in a register instead. The format test needs the body inside
   `if (fmt == 9 || fmt == 2 || fmt == 5) { ... } return Skip();` (then `movt; or`), `x16` read through `int &fmt`.
+  No single `-f` flag (cse, gcse, regmove, scheduling, `-fforce-addr`) moves the 44.
   The `mov #-31; shld` tests come from a bool inline (`NV_FAILED(r) { return r < 0; }`, `NV_SUCCEEDED` adds the
   `not`) inside a loop: loop.c hoists the `-31` into a register before combine, which then can't fold it to
   `cmp/pz`; the same inline outside the loop gives `cmp/pz` (`park/nv_ps_stream_seq_header.cc`, its loop matches).
@@ -767,7 +770,9 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   that takes r14 swapped with it). The copy loops read each length once into a `u16` local (`v = sps_len[j]; p[0] =
   v >> 8; p[1] = v;`); hard-register `stsd` or an `entries` local, and asm uses of the locals don't help. A typed copy of
   `e` in the avc1 branch stops the `e` reloads after the `e->x20` stores, and `total = 0; err = 0;` as statements
-  gives the original's two zero registers.
+  gives the original's two zero registers. By `-dg` the swap is global-alloc order: the `stsd+64` pseudo
+  outranks the avc1 branch's reloaded `avcc+64` pseudo and takes r13 first; `a->avcc`/`e->avcc` in place of the
+  local, `Mp4AvcC *const`, a `while` loop and the count test inside the loop are all further off.
   Audio info (`mp4_track_audio_info.cc`) needs `-fno-force-mem` (with `-fforce-mem` `err` and both stack parameters
   take other registers). Under it `x->f & m` expands with the register first (`tst r3,r0`); a block-local `u32 s =
   x->f;` inside the loop gives `tst r0,r3`. A pointer that should lose global allocation to a later byte value is
@@ -2367,8 +2372,10 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   order. The path helpers have no exception spec: `throw()` adds 4 bytes of frame and an extra call site.
 - Parked in `park/`: `mp4_sl_config_read.cc` (0x821dfa0: `is->ptr` loaded before the stack adjust),
   `mp4_mdhd_read.cc` (0x82215a0: version-0 high-word store order),
-  `mp4_mdat_atom.cc` (0x82219a0/0x8221a60, 27 of 224: the create's function-pointer stores, where the original
-  issues the `add_data` store at +64 ahead of `data`, which no single statement move gives; open takes `this+64`
+  `mp4_mdat_atom.cc` (0x82219a0/0x8221a60, 27 of 224: the create's stores come out in source order in the
+  original, with all six pool loads (destroy first) hoisted ahead of them; ours loads `create_from` first and
+  sinks the `destroy` store through `self+64` behind `serialize`. The layout is right (checked against the pool
+  words), `-fschedule-insns` and statement permutations (best 21) don't give it; open takes `this+64`
   before `strcpy` with an asm use of it after the call, but the original builds it from the `self` copy after
   the `strcpy` argument), `nv_path_info.cc`
   (0x822af00: argument loads vs call-site store, high words from r0).
