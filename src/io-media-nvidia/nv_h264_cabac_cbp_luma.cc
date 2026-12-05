@@ -106,24 +106,26 @@ int ga_cbp_luma_ctx(ga_parser *p, int blk, int *bits)
         }
         blkB = blk ^ 2;
     } else {
-        mbA = x ? c->nb.top : c->nb.a;
+        mbA = !x ? c->nb.a : c->nb.top;
         blkA = blk ^ 1;
-        mbB = y ? c->nb.top : c->nb.b;
+        mbB = !y ? c->nb.b : c->nb.top;
         blkB = blk ^ 2;
     }
     int a, b;
-    if (mbA == c->nb.top)
+    if (mbA != c->nb.top) {
+        if (mbA < 0 || c->infos[c->nb.mbs[mbA].blk].type == 25 || (!(c->blks[c->nb.mbs[mbA].blk].flags & 8) && ((c->nb.mbs[mbA].cbp >> blkA) & 1)))
+            a = 0;
+        else
+            a = 1;
+    } else
         a = !bits[blkA];
-    else if (mbA < 0 || c->infos[c->nb.mbs[mbA].blk].type == 25 || (!(c->blks[c->nb.mbs[mbA].blk].flags & 8) && ((c->nb.mbs[mbA].cbp >> blkA) & 1)))
-        a = 0;
-    else
-        a = 1;
-    if (mbB == c->nb.top)
+    if (mbB != c->nb.top) {
+        if (mbB < 0 || c->infos[c->nb.mbs[mbB].blk].type == 25 || (!(c->blks[c->nb.mbs[mbB].blk].flags & 8) && ((c->nb.mbs[mbB].cbp >> blkB) & 1)))
+            b = 0;
+        else
+            b = 1;
+    } else
         b = !bits[blkB];
-    else if (mbB < 0 || c->infos[c->nb.mbs[mbB].blk].type == 25 || (!(c->blks[c->nb.mbs[mbB].blk].flags & 8) && ((c->nb.mbs[mbB].cbp >> blkB) & 1)))
-        b = 0;
-    else
-        b = 1;
     return a + b * 2;
 }
 
