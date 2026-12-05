@@ -1,4 +1,4 @@
-/* asmtree-cflags: -gcc=q3.3 -O2 -fomit-frame-pointer -frename-registers -fno-if-conversion */
+/* asmtree-cflags: -gcc=q3.3 -O2 -fomit-frame-pointer -frename-registers */
 struct nvma_mixer;
 struct nvma_surf {
     char pad0[88];
@@ -23,14 +23,14 @@ struct nvma_src {
 };
 
 struct nvma_mixer {
-    char pad0[88];
+    char pad0[0x51];
+    char luts_set;
+    char pad52[88 - 0x52];
     nvma_dev *dev;
     char pad5c[4];
     unsigned short w60;
     unsigned short h62;
-    char pad64[0x81 - 0x64];
-    char luts_set;
-    char pad82[0x4ac - 0x82];
+    char pad64[0x4ac - 0x64];
     nvma_surf *surf[3];
     unsigned char b4b8;
     char pad4b9[3];

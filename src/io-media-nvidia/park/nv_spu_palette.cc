@@ -1,4 +1,4 @@
-/* asmtree-cflags: -gcc=q3.3 -O2 -fomit-frame-pointer -frename-registers -fno-loop-optimize */
+/* asmtree-cflags: -gcc=q3.3 -O2 -fomit-frame-pointer -frename-registers */
 struct FpRgb {
     unsigned char r;
     unsigned char g;
@@ -52,10 +52,12 @@ int fp_spu_palette(FpPalSpu *s, FpRgb *pal)
     FpRgb p[16];
     if (s->out)
         s->out->Palette(s->id, pal);
-    for (unsigned int i = 0; i < 16; i++) {
-        p[i].r = pal[i].r;
-        p[i].g = pal[i].g;
-        p[i].b = pal[i].b;
+    unsigned char *s0 = &pal->r, *s1 = &pal->g, *s2 = &pal->b;
+    unsigned char *d = (unsigned char *)p;
+    for (unsigned int i = 0, k = 0; i < 16; i++, k += 3) {
+        *d++ = s0[k];
+        *d++ = s1[k];
+        *d++ = s2[k];
     }
     fp_pal_lock(&s->lock);
     fp_pal_render_set(s->render, p);
