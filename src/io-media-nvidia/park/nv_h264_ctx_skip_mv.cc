@@ -1,4 +1,4 @@
-/* asmtree-cflags: -gcc=q3.3 -O2 -fomit-frame-pointer -frename-registers -fno-crossjumping */
+/* asmtree-cflags: -gcc=q3.3 -O2 -fomit-frame-pointer -frename-registers */
 struct gc_ctx {
     char pad0[0x23c];
     int x23c;
@@ -35,20 +35,21 @@ void gc_ctx_skip_mv(gc_ctx *c, int *mv, int *ref)
     gc_nb a;
     gc_nb b;
 
+    int r = 0;
     gc_ctx_nb_a(c, 0, 0, -1, 0, &a.ref, &a.a, &a.b, &a.mv, &a.c);
     if (a.ref < 0 || (!a.c && !a.mv.x && !a.mv.y)) {
         mv[0] = 0;
         mv[1] = 0;
-        *ref = 0;
+        *ref = r;
         return;
     }
     gc_ctx_nb_b(c, 0, 0, -1, 0, &b.ref, &b.a, &b.b, &b.mv, &b.c);
     if (b.ref < 0 || (!b.c && !b.mv.x && !b.mv.y)) {
         mv[0] = 0;
         mv[1] = 0;
-        *ref = 0;
+        *ref = r;
         return;
     }
-    gc_ctx_pred_mv(c, 0, 0, -1, 0, 0, mv);
-    *ref = 0;
+    gc_ctx_pred_mv(c, 0, 0, -1, r, r, mv);
+    *ref = r;
 }
