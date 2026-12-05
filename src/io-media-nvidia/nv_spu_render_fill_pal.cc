@@ -18,8 +18,8 @@ struct gf_out {
     unsigned d3[4];
 };
 
-unsigned gf_rgb444(unsigned char y, unsigned char cb, unsigned char cr) __asm__("FUN_081f10e0");
-unsigned gf_rgb888(unsigned char y, unsigned char cb, unsigned char cr) __asm__("FUN_081f1200");
+__attribute__((const)) unsigned gf_rgb444(unsigned char y, unsigned char cb, unsigned char cr) __asm__("FUN_081f10e0");
+__attribute__((const)) unsigned gf_rgb888(unsigned char y, unsigned char cb, unsigned char cr) __asm__("FUN_081f1200");
 
 void gf_fill_c3(gf_out *o, gf_pal *p, unsigned char c0, unsigned char a0, unsigned char c1, unsigned char a1,
                 unsigned char c2, unsigned char a2, unsigned char c3, unsigned char a3) __asm__("FUN_081f18a0");
