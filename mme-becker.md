@@ -164,6 +164,17 @@ cobjects. "N/M off" counts differing halfwords of the function's M.
   (hoisted `#0` in `r7`, `p + 65` copied to `r13`); our in-loop `b = p + 65` costs two insns, which is what shifts
   literal pool 1 by 4 bytes. The plain shape gives `p` a register (624 off, frame 32). With the Artist statements
   swapped (98 off), a `do { } while (0);` inserted at any line found nothing below 96.
+  The store-first order (`t->cur[64] = 0; b = p + 34;`, as in the other blocks) is the original's: the char store
+  has alias set 0, so sched2 cannot lift the spilled `p`'s reload above it, and ours only gets the load first from
+  the source order. With it `b` (37 refs over 198 insns, allocated before `i` with 50 over 476) no longer overlaps
+  the Artist zero in `r2` and takes `r2` itself; without the trim casts `i` gets `r2` but `b` lands in `r1`
+  (`unsigned char *b`: `r7`, 76 off). In `.lreg`/`.greg`, the Album copy of `p + 65` (gcse's copy of `b`, 3 refs
+  over 122 insns in the plain shape) loses to `p`; it needs 4 weighted refs, which the in-loop `b = p + 65` gives
+  through a depth-2 use. Also ruled out: an inline trim helper (`p` gets a register), `p[K + i]` and `(p + K)[i]`
+  loops, `unsigned char *` for `p` and/or `b`, `void` prototypes for `memcpy`/`itoa` (58, 60), separate `i`/`b`
+  per loop in every 2- and 4-way split, `do { } while (0)` around one to three statements of the plain-Album
+  draft (108 best), the Album loop shapes (`(p + 65)[i]`, `p[65 + i]`, `b` in the test or the `for` init) with
+  and without the Artist swap, and `b` pinned to `r3` with `register ... __asm__` (557).
 
 ### Libraries
 
