@@ -28,7 +28,7 @@ struct gb_sps2 {
     int num_ref_cycle;
     int offset_ref[255];
     int gaps;
-    int crop;
+    long crop;
     int crop_left;
     int crop_right;
     int crop_top;
@@ -143,7 +143,7 @@ struct gb_crop {
     int x8;
     int x12;
     int x16;
-    int crop;
+    long crop;
     int left;
     int right;
     int top;
@@ -353,11 +353,12 @@ void gb_bsp::Slice(gb_tm *t)
             seq.gaps = c->active_sps2->gaps;
             c->out->vt->SetSeq(c->out, &seq);
         }
+        int mbaff;
         x0 = 1;
         c->w = c->active_sps->width + 1;
-        int fh = (2 - c->active_sps->frame_mbs_only) * (c->active_sps->height + 1);
+        mbaff = 0;
+        int fh = (c->active_sps->height + 1) * (2 - c->active_sps->frame_mbs_only);
         c->h = fh / (c->sh->field + 1);
-        int mbaff = 0;
         if (c->active_sps->mbaff && !c->sh->field)
             mbaff = 1;
         memset(&pic, 0, sizeof(pic));
