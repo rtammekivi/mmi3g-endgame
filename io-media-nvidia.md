@@ -2027,7 +2027,7 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   first and loads the stack arguments behind the member stores; all store orders, field types, unions, an empty
   virtual base, a by-value struct for the stack arguments and every single `-f` flag leave it), `nv_vp1_dxva2_build.cc` (0x824f7e0: `o + n` not folded),
   `nv_vp1_dec_i.cc` (0x8250400: r3 vs r7), `nv_vp1_flush.cc` (0x82514a0/0x8251540: ring copy schedule),
-  `nv_vp1_get.cc` (0x82515e0: one extra saved register). Nine large spill-heavy functions are left in asm.
+  `nv_vp1_get.cc` (0x82515e0: one extra saved register). Eight large spill-heavy functions are left in asm.
 - `nv_vp1_dxva2_slice.cc` (0x824e820): the 0x360-byte slice record is a packed struct written through a
   `put16(unsigned char *, unsigned short)` helper, except the first `top` store, which is a plain packed field
   assignment; `o--; o->cnt++` for the repeat path and a separate `int i` per loop.
@@ -2047,6 +2047,14 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   original keeps `this + 124` in r11, `b` in r14, `j` in r13, the coefficient giv in r12, x in r10 and y in r8,
   and spills luma `i`, `this + 0x23c` and `i * 4` (frame 112). Ours puts `this + 124` in r10 (frame 108 with a
   shared `i`), and the scheduling cascades from there.
+- Parked `park/nv_vp1_dec_b8.cc` (`CNvH264PredVP1::dec_b8`, 0x8250fe0, the 8x8 form of `dec_b`; 140 of 608
+  halfwords). Levers from `dec_b`: `c = p` right after `get()`, `long` ring fields, the chroma header pointer taken
+  before the ring updates, and the chroma `put` offset as its own `int o` statement. Here the ignored `get()` result
+  needs `if (get(...) < 0) {}` to flush the argument pop, and `dequant8` runs on both paths (`memset` otherwise).
+  Left: the luma header issues the `c[1]` chain before `y`; the second header's `0` is set before the second `get()`
+  in r12; the chroma `i` (r11 in the original) and the `dc` giv (r12) are swapped, the giv outranking `i` (7 uses
+  over 186 insns). Ruled out: a shared `k`, `"+r"` on `i`, x/y order and types, statement and ring orders, `z = 0`
+  locals, `unsigned k`.
 - Parked `park/nv_vp1_dec_x.cc` (`dec_x`, 0x82517a0, packs the 28/36-byte luma and chroma descriptors and the
   residual blocks; 316 of 1360 halfwords): the 216-byte frame and spill slots match. Levers: `memset` as a plain
   call (`hx_memset` bound by `__asm__`), the entry pointer in two steps (`e = slc + k * 104; e = e + 0x5c0`, so
@@ -2089,6 +2097,14 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   second base's, `ops` wrapped in a struct, stores through a `pmf *` local (538), clearing `ops[15]` first, the
   `.f`/`.a` words written through a `he_op` view with the `.a` store moved later (326-570, the struct stores change
   every alias set), and a 480-variant hill-climb over the body's statement order). Six large decode functions are left in asm.
+- Parked `park/nv_gdc_frame_i16.cc` (`hd_frame_i16`, 0x8252f20, 625 of 720 halfwords) and
+  `park/nv_gdc_frame_i4.cc` (`hd_frame_i4`, 0x8253500, 343 of 928). The clamp needs `int m = 255` inside the
+  inline (the constant is loaded before the `>= 0` test), and the 4x4 add is an inline helper taking `d`, `stride`,
+  `p`, `b` with sixteen explicit stores (written in the loop body, `&b[1]` is hoisted into r14). The intra mode
+  call is `(g->*g->ops[16 + mode])(...)`. Left in i4: the frame is 4 bytes larger, the chroma keeps a `k * 2` giv
+  for `dc[c][k]` the original indexes directly, so `k` and the row counter take other slots. Left in i16: the
+  original's frame is 0x1c0 against 0x1b8, it spills `j`, `k`, `y`, three `g->q` copies and `i * 4`, and does not
+  strength-reduce `k * 32`.
 - Parked `park/nv_gdc_frame_d.cc` (`he_gdc_frame_d`, 0x82541c0, first draft): the 0x68-byte entry loop runs luma
   and chroma MC per entry type with weighted prediction when the log weight is `>= 0`, then the 4x4 or 8x8 luma
   residual (the 8x8 add is inline, eight clamped pels per row) and the chroma residual. Block layout and calls
