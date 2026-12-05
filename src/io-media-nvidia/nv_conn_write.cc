@@ -1,4 +1,4 @@
-/* asmtree-cflags: -gcc=q3.3 -O2 -fomit-frame-pointer -frename-registers -nopad -fno-crossjumping */
+/* asmtree-cflags: -gcc=q3.3 -O2 -fomit-frame-pointer -frename-registers -nopad */
 /* asmtree-syms: __gxx_personality_sj0=0x08045c24 _Unwind_SjLj_Register=0x08295200 _Unwind_SjLj_Unregister=0x082952a0 _Unwind_SjLj_Resume=0x082958a0 _ZN18CNvNetFileResponseC1Ev=0x082848e0 _ZN18CNvNetFileResponseD1Ev=0x08284940 _ZN18CNvNetFileResponse11DeserializeEP9INvBuffer=0x08284a20 _ZN22CNvNetFileWriteCommandC1Ev=0x08283fc0 _ZN22CNvNetFileWriteCommandD1Ev=0x08284000 _ZN22CNvNetFileWriteCommand9SerializeEP9INvBuffer=0x08284040 */
 
 struct INvBuffer;
@@ -7,7 +7,10 @@ struct INvSerializer {
     virtual void s0() = 0;
 };
 
-struct CNvBinarySerializer : INvSerializer {
+struct ho_sb {
+};
+
+struct CNvBinarySerializer : INvSerializer, virtual ho_sb {
     virtual void s0();
 };
 
@@ -96,11 +99,13 @@ struct hw_conn {
 int hw_conn_send(hw_conn *c) __asm__("FUN_08248800");
 int hw_conn_recv(hw_conn *c) __asm__("FUN_082488a0");
 int hw_conn_close(hw_conn *c) __asm__("FUN_082489a0");
-int hw_conn_connect(hw_conn *c) __asm__("FUN_08248c60");
+int hw_conn_validate(hw_conn *c) __asm__("FUN_08248c60");
 
-static inline bool hw_ok(int r)
+static inline int hw_ok(int r)
 {
-    return r >= 0;
+    int t = (unsigned)~r >> 31;
+    __asm__ ("" : "+r" (t));
+    return t;
 }
 
 static inline bool hw_failed(int r)
@@ -113,7 +118,7 @@ int hw_conn_write(hw_conn *const c, unsigned long long size, const void *data, u
 int hw_conn_write(hw_conn *const c, unsigned long long size, const void *data, unsigned long long *const written)
 {
     *written = 0;
-    int r = hw_conn_connect(c);
+    int r = hw_conn_validate(c);
     bool f = hw_failed(r);
     if (__builtin_expect(f, 1))
         return r;
@@ -124,7 +129,7 @@ int hw_conn_write(hw_conn *const c, unsigned long long size, const void *data, u
     cmd.Serialize(c->buf);
     f = hw_failed(hw_conn_send(c));
     if (f) {
-        r = hw_conn_connect(c);
+        r = hw_conn_validate(c);
         f = hw_failed(r);
         if (f)
             return r;
@@ -142,7 +147,6 @@ int hw_conn_write(hw_conn *const c, unsigned long long size, const void *data, u
         return 0x8000004f;
     }
     resp.Deserialize(c->buf);
-    int s = resp.m_result;
-    *written = hw_ok(s) ? size : 0;
-    return s;
+    *written = hw_ok(resp.m_result) ? size : 0;
+    return resp.m_result;
 }

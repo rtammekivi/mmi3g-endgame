@@ -2236,15 +2236,10 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   `nv_conn_validate.cc` (0x8248c60, ValidateConnectionAndFileHandle): polls and drops a dead socket, reconnects
   and reopens the file; one `bool f` for the connect and call results under `__builtin_expect(f, 1)`, the reply
   tested through an inline `ok()`, and the trace's debug print `throw()`.
-- Parked `park/nv_conn_write.cc` (Write 0x82484a0, reconnect and resend on a failed send): size, flow, frame and the
-  `shld` flag tests match (one `bool f` for every result, the `m_size` in an anonymous union, strict aliasing, the
-  device's send at vtable slot 27). Left from the reconnect-failure cleanup on: register renames (the `D1` address
-  in r14 where ours has r6). `__builtin_expect` on the resend test is closest; a shared `fail:` label for the two
-  close-and-invalidate paths and expects on the other tests are worse. The original's last result test is
-  `not; shld #-31` (ours `cmp/pz`); `hw_failed` on the recv test and `f`/`?:`/`if` spellings of it don't change it.
-  `throw()` on any callee (send, recv, close, connect, `Send`, `invalidate`) does not help. An inline
-  `ok()` with `*written = ok(s) ? size : 0` brings it from 107 to 104 lines; the original loads 0x8000004f after
-  the destructor calls, and a shared `goto fail` block for it is worse.
+- `nv_conn_write.cc` (Write 0x82484a0, reconnect and resend on a failed send): crossjumping stays on (the
+  `return r` and final `return resp.m_result` share one store), the result read twice from `resp` behind the
+  `*written` store (virtual-base serializer), and the last test an `int` `(unsigned)~r >> 31` behind a `"+r"` asm,
+  which keeps combine from folding the `shld` into `cmp/pz`.
 - `nv_file_handle_net_ctor.cc` (`CNvFileHandleNet` C2/C1 0x8246240/0x8246640) matched with the virtual-base
   serializer member; `nv_netdir_packets.h`'s flat `INvSerializer`/`CNvBinarySerializer` are renamed away by macro
   around its include. It binds its LSDAs with `-lsda=` because the destructors bind theirs to asm labels right after.

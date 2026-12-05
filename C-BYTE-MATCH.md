@@ -649,6 +649,13 @@ Before rewriting control flow or shuffling locals, verify every callee and param
 - **One inlined copy of a lazy init storing in another order**: field stores of an inlined singleton init that match
   in one caller's copy but not another's (a call-site store or another call nearby) come from a constructor, not
   member assignments: `new (&obj, place()) Init;` with an init list and a `const` field (`nv_spy_listener_run.cc`).
+- **Sign flag kept as a value**: `mov #-31; not; shld; tst` before a branch, where every spelling of `r >= 0` gives
+  `cmp/pz` (combine folds the constant, the shift and the test, three insns), is the shift result behind an empty
+  asm: `int t = (unsigned)~r >> 31; __asm__ ("" : "+r" (t)); return t;` in the inline test (`nv_conn_write.cc`).
+- **`bra` into the middle of another path's tail**: a return path that loads its value and jumps to another
+  path's store of the return slot is crossjumping, so a `-fno-crossjumping` in a parked file's flags is suspect
+  even when it keeps other tails apart; with it dropped, those other tails needed source fixes elsewhere
+  (`nv_conn_write.cc`).
 
 ## 5. Sweep small hypotheses instead of guessing one by one
 
