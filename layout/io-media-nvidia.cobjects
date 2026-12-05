@@ -913,6 +913,7 @@
 0811e6a0 src/io-media-nvidia/nv_asf_read_payload.cc
 0811e9c0 src/io-media-nvidia/nv_asf_index_obj.cc
 0811fa20 src/io-media-nvidia/nv_asf_parser_io.cc
+0811fc20 src/io-media-nvidia/nv_asf_parser_skip.cc
 0811fce0 src/io-media-nvidia/nv_asf_parser_readvar.cc
 0811fd80 src/io-media-nvidia/nv_asf_parser_bytes.cc
 0811ff40 src/io-media-nvidia/nv_asf_parser_dwords.cc
