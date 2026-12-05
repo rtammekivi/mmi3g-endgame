@@ -95,10 +95,10 @@ int ge_pes_header(ge_render *r, unsigned pts)
     case 17:
         break;
     }
-    unsigned char flags = ge_byte(r);
+    char flags = ge_byte(r);
     unsigned char len = ge_byte(r);
-    int f = flags & 0xc0;
-    if (f == 0x80) {
+    switch (flags & 0xc0) {
+    case 0x80: {
         if ((ge_byte(r) & 0xf1) != 0x21)
             return 1;
         r->sub.pos++;
@@ -113,7 +113,9 @@ int ge_pes_header(ge_render *r, unsigned pts)
         r->pts = pts / 90;
         if (s->state == 4)
             s->state = 0;
-    } else if (f == 0xc0) {
+        break;
+    }
+    case 0xc0:
         return 1;
     }
     r->sub.pos += len + 1;
