@@ -646,6 +646,9 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   after storing that parameter (`mov.l r5,@r4; mov #0,r5`) is the parameter reused as the zero: `c->mode = mode;
   mode = 0;` with `mode` in every later zero use. A separate `z`, `z` set after the store or a hard-register `z`
   lands elsewhere (nv_video_cfg.cc, which also needed `const int h` for its stack argument's load).
+- **One inlined copy of a lazy init storing in another order**: field stores of an inlined singleton init that match
+  in one caller's copy but not another's (a call-site store or another call nearby) come from a constructor, not
+  member assignments: `new (&obj, place()) Init;` with an init list and a `const` field (`nv_spy_listener_run.cc`).
 
 ## 5. Sweep small hypotheses instead of guessing one by one
 
