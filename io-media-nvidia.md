@@ -1007,8 +1007,7 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   `if (s->no_sync) sync = 0;` gives the movt/neg/and sequence. The mixer render at 0x8148a40
   (`nvma_mixer_render.cc`) needs its `ret = 0` failure as an `else` after the whole body (its rename tick comes
   last), and a flag set after the test it guards, or jump threading skips the next test of the same pointer.
-- Left in asm: `FUN_081490a0`, `FUN_0814a5e0` (large). Parked in `park/`: `FUN_08149a20` (`nvma_mixer_submit.cc`:
-  byte load at +81 via `add #81` vs r0-indexed),
+- Left in asm: `FUN_081490a0`, `FUN_0814a5e0` (large). Parked in `park/`:
   `FUN_08149f40` (`nvma_subpic_upload.cc`: stack-arg pitch kept in r14), `FUN_0814a2e0` (`nvma_surface_blit.cc`: first
   draft, frame 68 vs 52), `FUN_0814a980` (`nvma_surface_clear.cc`: byte at +94 via r0-indexed vs `add #94`),
   `FUN_0814aac0`/`FUN_0814ada0` (`nvma_dma_upload.cc`, `nvma_dma_download.cc`: register and stack allocation),
@@ -1353,7 +1352,9 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
 - `out/fp_lsda.py SRC.cc ADDR` compares an object's LSDA with the firmware. A SjLj lock ctor/dtor without `throw()`
   gets the call-site -1 stores; a notify-scope `Notify` must return `int`. Parked in `park/`: `nvdec_base2_close.cc` (`FUN_08192280` tail
   materialises `err >> 31` with `shld` + `tst`; `FUN_081923c0` sink load order), `nv_spu_palette.cc`
-  (`FUN_08193aa0`: `@(r0,src)` indexing with r0 += 3 vs post-increment), `nv_spu_clear.cc` (SjLj `FUN_08193d40`, one
+  (`FUN_08193aa0`, 9 halfwords: the loop matches with hoisted `s0/s1/s2` bases and loop optimisation on; the original
+  schedules the `d = p` init last and renames the `fp_pal_lock`/`render_set` addresses to r2/r9 where ours picks r5/r3;
+  declaration order, loop forms and a `render` local don't move it), `nv_spu_clear.cc` (SjLj `FUN_08193d40`, one
   try), `nv_spu_set_rect.cc` (SjLj `FUN_08193b60`, rect and colour nibbles under the `fpm_lock`: the original copies
   the last stack argument `col` to a frame slot next to `x` at entry and reloads it per nibble, ours keeps it in a
   register (frame 88 vs 92); `*const` on `s`/`col`, a reference `col`, store orders and `-fno-rename-registers`
@@ -1791,8 +1792,7 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
 - `-frename-registers` follows source block order, not final layout: reordering `case` labels (8, 7, 6) or putting
   the `a == 0` arm first fixed register swaps. One error local `e` reused across calls and stored back to `p+88`
   reproduces the r10/r11 allocation. The asm splits at 0x820f2e2, f902, 10142, 10222, 10262, 10f42 are 2 bytes late.
-- Parked in `park/`: `nv_nav_spu.cc` (`FUN_0820e280`),
-  `nv_nav_ptt.cc` (`FUN_0820f4e0`: compare order vs block order). An early sibcall return whose address lands in r2 where ours takes r0 (regrename's first chain) is a
+- Parked in `park/`: `nv_nav_spu.cc` (`FUN_0820e280`). An early sibcall return whose address lands in r2 where ours takes r0 (regrename's first chain) is a
   `goto` to the tail call placed inside the `switch` after `default:` (`nv_nav_seek_ptt.cc`): regrename walks
   blocks in source order, and placed after the switch's renames r0 is no longer the oldest free register.
   Bookmark resume 0x820fb60, 0x8210f60 and the trace-macro functions 0x8210b60/0x8211dc0 are left in asm.
@@ -1820,9 +1820,7 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   `best`/`bi` order doesn't help),
   `nv_h264_reflist_reorder_list.cc` (0x82590a0: `cur_pic_num` stored per branch;
   pred and i swap r11/r13: global-alloc ranks pred (7 refs/55 insns) above i (5/128) where the original needs i,
-  max, pred; declaration orders, loop shapes and the flags don't help), `nv_spu_blit2_16.cc` (0x8259fe0,
-  2-bit blit to 16-bit pixels, 34 off; the `n -= k` before a separate `c = src[sp]` load that matched the 8-bit
-  blit does not carry over),
+  max, pred; declaration orders, loop shapes and the flags don't help),
   `nv_sei_film_grain_get.cc` (0x8258460, film grain export into a bitfield/byte struct: the original zero-extends
   the `a74 && bac` flag (`extu.b`) before the bit-7 insert and reads 0xa38 as a byte, with an 8-byte frame; ours
   drops the `extu.b` and spills once more (12). An `unsigned char`/`bool` temporary, `bool`/`unsigned char`
@@ -2421,8 +2419,11 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   `FN=`/`ADDR=`.
 - Parked in `park/`: `nv_vplay_sel.cc` (`FUN_08206160`), `nv_vplay_find.cc`
   (`FUN_08207440`) and `nv_vplay_span.cc` (`FUN_08209340`) (path loop register allocation),
-  `nv_vplay_load.cc` (`FUN_08209080`: `this+0x33c` kept live), `nv_vplay_spans.cc` (0x8209500/0x8209680: hoisted
-  `s - base`). SjLj ctors and seven large functions are left in asm.
+  `nv_vplay_load.cc` (`FUN_08209080`: `this+0x33c` kept live), `nv_vplay_spans.cc` (0x8209500/0x8209680, 17 halfwords
+  each: `*start` stored in each arm keeps `s - base` behind its branch; left, sched2 moves `e -= base` above the
+  `e > last` branch and lays the clamp block out as the fallthrough, where the original has `bt` to it and the
+  `sub` after; arm shapes, `__builtin_expect` either way, `-fno-sched-interblock`/`-spec` and the if-conversion
+  flags don't move it). SjLj ctors and seven large functions are left in asm.
 - `nv_vobu_pack_read.cc` (`FUN_08209dc0`, pack reader over a `pr_bits` stream, SjLj): every arm stores `type`
   before `sub`, the 0x1c0/0x1d0 tests are two branches (`goto` into the second arm), `q` is `pr_req *const`, and
   `return 0` comes after the `try`/`catch`. Inside the `try` g++ expands the cleanup before the result move and the
