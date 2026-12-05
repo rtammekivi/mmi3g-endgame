@@ -15,6 +15,8 @@ struct trim_item {
 
 extern unsigned max_folder_items;
 
+#define S_STAT_DIR ((const char *)0x08200f30)
+
 int folder_has_changed(struct sync_ctx *c, uint64_t folderid, const char *path, uint64_t *nfiles, uint64_t *ndirs, uint64_t *size, char *sig);
 int populate_dirent_block(const char *dirpath, DIR *dir, struct dirent_entry *entries, unsigned max, char **buf, int *bufsize, int *count, int *nread);
 uint64_t sync_get_prioritized_folderid(uint64_t msid, unsigned depth);
@@ -114,9 +116,9 @@ int folder_trim(struct sync_ctx *c, uint64_t folderid, char *path, int depth)
         }
         if ((flags = dircntl(dir, D_GETFLAG)) == -1) {
             if (verbose > 0)
-                mme_log(3, "folder_trim", 750, 1, "Could not request stat information in dirent %s. %s", path, strerror(errno));
+                mme_log(3, "folder_trim", 750, 1, "Could not request stat information in dirent %s.  %s", path, strerror(errno));
         } else if (dircntl(dir, D_SETFLAG, flags | D_FLAG_STAT) == -1 && verbose > 0)
-            mme_log(3, "folder_trim", 753, 1, "Could not request stat information for dir %s. (%s)", path, strerror(errno));
+            mme_log(3, "folder_trim", 753, 1, S_STAT_DIR, path, strerror(errno));
         max = max_folder_items;
         if (max > 512)
             max = 512;
@@ -198,7 +200,7 @@ int folder_trim(struct sync_ctx *c, uint64_t folderid, char *path, int depth)
                 args[2].type = 1;
                 args[2].len = 8;
                 args[2].data = &off_pl;
-                if (sql_exec(c->db, 278, "SELECT plid,filename FROM playlists WHERE folderid=?1 LIMIT ?2 OFFSET ?3", args, 3, &res_pl) == -1) {
+                if (sql_exec(c->db, 278, "SELECT plid,filename  FROM playlists WHERE folderid=?1 LIMIT ?2 OFFSET ?3", args, 3, &res_pl) == -1) {
                     rc = 6;
                     goto out;
                 }
@@ -209,7 +211,7 @@ int folder_trim(struct sync_ctx *c, uint64_t folderid, char *path, int depth)
                 args[2].type = 1;
                 args[2].len = 8;
                 args[2].data = &off_dirs;
-                if (sql_exec(c->db, 279, "SELECT folderid,foldername FROM folders WHERE parentid=?1 LIMIT ?2 OFFSET ?3", args, 3, &res_dirs) == -1) {
+                if (sql_exec(c->db, 279, "SELECT folderid,foldername  FROM folders WHERE parentid=?1 LIMIT ?2 OFFSET ?3", args, 3, &res_dirs) == -1) {
                     rc = 6;
                     goto out;
                 }
@@ -225,9 +227,9 @@ int folder_trim(struct sync_ctx *c, uint64_t folderid, char *path, int depth)
             }
             if ((flags = dircntl(dir, D_GETFLAG)) == -1) {
                 if (verbose > 0)
-                    mme_log(3, "folder_trim", 912, 1, "Could not request stat information in dirent %s. %s", path, strerror(errno));
+                    mme_log(3, "folder_trim", 912, 1, "Could not request stat information in dirent %s.  %s", path, strerror(errno));
             } else if (dircntl(dir, D_SETFLAG, flags | D_FLAG_STAT) == -1 && verbose > 0)
-                mme_log(3, "folder_trim", 915, 1, "Could not request stat information for dir %s. (%s)", path, strerror(errno));
+                mme_log(3, "folder_trim", 915, 1, S_STAT_DIR, path, strerror(errno));
             r = populate_dirent_block(path, dir, ents, max, &namebuf, &namesize, &count, &nread);
             if (r == 1)
                 eof = 1;
@@ -465,12 +467,11 @@ int folder_trim(struct sync_ctx *c, uint64_t folderid, char *path, int depth)
         pathend = path + strlen(c->mountpath);
         off = 0;
         do {
-            __asm__("");
             args[2].idx = 3;
             args[2].type = 1;
             args[2].len = 8;
             args[2].data = &off;
-            if (sql_exec(c->db, 280, "SELECT folderid,basepath FROM folders WHERE parentid=?1 LIMIT ?2 OFFSET ?3;", args, 3, &res) == -1) {
+            if (sql_exec(c->db, 280, "SELECT folderid,basepath  FROM folders WHERE parentid=?1 LIMIT ?2 OFFSET ?3;", args, 3, &res) == -1) {
                 rc = 6;
                 break;
             }
@@ -484,7 +485,7 @@ int folder_trim(struct sync_ctx *c, uint64_t folderid, char *path, int depth)
             qdb_freeresult(res);
             res = NULL;
             if (rc & 0x80)
-                break;
+                return rc;
             off += n;
         } while (n == 256);
     }
