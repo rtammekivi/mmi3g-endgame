@@ -42,6 +42,7 @@
 08056620 src/io-media-nvidia/nvaudio_track_copy.cc
 080575f0 src/io-media-nvidia/nvaudio_create.cc .gcc_except_table=0837a774
 08057bc0 src/io-media-nvidia/nvaudio_noop.cc
+08057bc4 src/io-media-nvidia/nvaudio_render_init.cc .gcc_except_table=0837a77a
 08058104 src/io-media-nvidia/nvaudio_drv_new.cc .gcc_except_table=0837a780
 08058400 src/io-media-nvidia/nvaudio_track_free.cc
 08058e10 src/io-media-nvidia/nvaudio_track_rip.cc .gcc_except_table=0837a786
@@ -77,7 +78,9 @@
 080646fc src/io-media-nvidia/discplayer_encoder.cc
 08064e98 src/io-media-nvidia/discplayer_parental.cc
 0806576c src/io-media-nvidia/discplayer_stream_events.cc
+08065d48 src/io-media-nvidia/discplayer_stop_thread.cc .gcc_except_table=0837a7dc
 080660e4 src/io-media-nvidia/discplayer_async_play.cc
+080663f4 src/io-media-nvidia/discplayer_ipod_rewind.cc .gcc_except_table=0837a7e2
 080668bc src/io-media-nvidia/discplayer_cmd_events.cc
 08066c94 src/io-media-nvidia/discplayer_nav_events.cc
 080674c8 src/io-media-nvidia/discplayer_title_events.cc
@@ -91,9 +94,12 @@
 0806d8f8 src/io-media-nvidia/discplayer_shutdown.cc .gcc_except_table=0837a82e
 0806e60c src/io-media-nvidia/discplayer_stopit.cc
 0806efac src/io-media-nvidia/discplayer_control.cc
+0806f260 src/io-media-nvidia/discplayer_set_play_speed.cc .gcc_except_table=0837a834
 0806f954 src/io-media-nvidia/discplayer_command.cc
 0806fa08 src/io-media-nvidia/discplayer_button.cc .gcc_except_table=0837a83a
 080711d8 src/io-media-nvidia/discplayer_output.cc
+08071e54 src/io-media-nvidia/discplayer_seek_title.cc .gcc_except_table=0837a840
+08072288 src/io-media-nvidia/discplayer_play_chapter.cc .gcc_except_table=0837a846
 080726a8 src/io-media-nvidia/discplayer_chapter.cc
 08072cc4 src/io-media-nvidia/discplayer_stream_info.cc
 08073524 src/io-media-nvidia/discplayer_set_stream.cc .gcc_except_table=0837a84c
