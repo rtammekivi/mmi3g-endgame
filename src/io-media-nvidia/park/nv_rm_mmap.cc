@@ -29,8 +29,8 @@ extern const char s_dup_handle[] __asm__("s_082b52c8");
 extern const char s_shm_fmt[] __asm__("s_082b52fc");
 
 struct nv_map {
-    unsigned int start;
-    unsigned int end;
+    long start;
+    long end;
     int region;
     unsigned int len;
     int handle;
@@ -86,30 +86,6 @@ void nv_clidev_close_fds(nv_clidev *c, int fd) __asm__("FUN_0815c7e0");
 void nv_clidev_destroy(nv_clidev *c) __asm__("FUN_0815c860");
 
 
-nv_map *nv_map_add(nv_clidev *c, nv_map **list, int region, void *p, unsigned int len, int unmapped, int handle, int id)
-{
-    if (handle) {
-        nv_map *m;
-        for (m = c->maps; m; m = m->next)
-            if (m->handle == handle)
-                break;
-        if (m)
-            fprintf(_Stderr, s_dup_handle, handle);
-    }
-    nv_map *n = (nv_map *)malloc(sizeof(nv_map));
-    if (n) {
-        n->start = (unsigned int)p;
-        n->end = (unsigned int)p + len;
-        n->region = region;
-        n->len = len;
-        n->handle = handle;
-        n->unmapped = unmapped;
-        n->next = *list;
-        n->id = id;
-        *list = n;
-    }
-    return n;
-}
 
 void *nv_mmap(int fd, unsigned int region, unsigned long long off, unsigned int len, int x, unsigned int flags, int id) __asm__("FUN_0815cac0");
 void *nv_mmap(int fd, unsigned int region, unsigned long long off, unsigned int len, int x, unsigned int flags, int id)
