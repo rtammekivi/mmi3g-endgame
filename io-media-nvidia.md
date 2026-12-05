@@ -1612,9 +1612,11 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   `gc_nt(c) == 0` over `!avail()` inlines, as in 0x81e1720.
 - Parked in `park/`: `nv_h264_dpb_store.cc` (`FUN_081de5e0`: d+0x15fc base kept in r12),
   `nv_h264_ctx_set_pic.cc` (`FUN_081e0780`),
-  `nv_h264_ctx_nbr_ctl.cc` (0x81e1c40, top-left: blocks and the shared `goto yes` exit match, 64 bytes short; the
-  original saves r8 for `x234` and the `0x100` mask and reloads `c->b.mb` where both `topl + 1` fallbacks join, ours
-  reuses `n`; `-fno-gcse` and the cse flags don't keep the reload), `nv_h264_ctx_mode16.cc` (`FUN_081e2120`: `b = 0` hoisted above the call), `nv_h264_ctx_skip_mv.cc` (`FUN_081e2880`:
+  `nv_h264_ctx_nbr_ctl.cc` (0x81e1c40, top-left, 10 of 240 halfwords: the `c->b.mb` reloads at the fallbacks come
+  from `-fno-cse-skip-blocks` with the pair's neighbour in its own `t`/`l`; the blk 2 arm's `0x100` is a local `k`
+  so that 10 outranks it for r4. Left: sched2 hoists `k`'s load to the top of that block, where the original loads
+  it into r8 after the flag load renamed into r8; `k` set after the load or in the test takes r4 again),
+  `nv_h264_ctx_mode16.cc` (`FUN_081e2120`: `b = 0` hoisted above the call), `nv_h264_ctx_skip_mv.cc` (`FUN_081e2880`:
   out-of-line success branches), `nv_h264_mv_field.cc` (`FUN_081e5740`: the original re-tests `field` after the
   `field || intra` test from `c+0x22c` and `a+48` without jump threading; ours threads it, even with a volatile load,
   and keeps `dst` in r8). The top-right test 0x81e1e20 (`nv_h264_ctx_nbr_cr.cc`) needed the availability test written
