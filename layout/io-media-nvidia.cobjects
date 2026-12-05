@@ -536,6 +536,7 @@
 080ca3e0 src/io-media-nvidia/dvd_atapi_reset.cc
 080ca460 src/io-media-nvidia/dvd_tcf.c
 080ca600 src/io-media-nvidia/dvd_css_disc_key.cc
+080ca6e0 src/io-media-nvidia/dvd_css_descramble.cc
 080ca820 src/io-media-nvidia/dvd_css_crypt.cc
 080cada0 src/io-media-nvidia/nv_file_audio_ctor.cc .gcc_except_table=0837b3bc
 080cba60 src/io-media-nvidia/nv_file_audio_dtor.cc .gcc_except_table=0837b3f1
@@ -885,6 +886,7 @@
 081168a0 src/io-media-nvidia/nv_dmx_ctl_query.cc
 08116e80 src/io-media-nvidia/nv_dmx_read.cc
 08117200 src/io-media-nvidia/nv_asf_parser.cc
+08117580 src/io-media-nvidia/nv_asf_parser_process.cc
 081176a0 src/io-media-nvidia/nv_asf_parser_cb.cc
 08117860 src/io-media-nvidia/nv_asf_parser_hdr.cc
 08118b40 src/io-media-nvidia/nv_asf_parser_data.cc
@@ -1145,6 +1147,7 @@
 08149c60 src/io-media-nvidia/nvma_subpic_create.cc
 08149d40 src/io-media-nvidia/nvma_subpic_palette.cc
 0814a200 src/io-media-nvidia/nvma_subpic_destroy.cc
+0814a980 src/io-media-nvidia/nvma_surface_clear.cc
 0814b0c0 src/io-media-nvidia/nvma_fifo_fence.cc
 0814b420 src/io-media-nvidia/nvma_dev_init.cc
 0814b960 src/io-media-nvidia/nvma_fifo_gr.cc
@@ -1160,6 +1163,7 @@
 0814d9e0 src/io-media-nvidia/nvma_layer_set_pos.cc
 0814da20 src/io-media-nvidia/nvma_layer_key.cc
 0814db60 src/io-media-nvidia/nvma_vmix.cc
+0814dc40 src/io-media-nvidia/nvma_vmix_render.cc
 0814dd80 src/io-media-nvidia/nvma_vmix_set_mode.cc
 0814dde0 src/io-media-nvidia/nvma_vmix_ops.cc
 0814dfa0 src/io-media-nvidia/nvma_chan_request.cc
@@ -1169,6 +1173,7 @@
 0814ec40 src/io-media-nvidia/nvma_mem_alloc.cc
 0814f2a0 src/io-media-nvidia/nvma_heap_free.cc
 0814f880 src/io-media-nvidia/nvma_rm_ctl.cc
+0814fa60 src/io-media-nvidia/nvma_rm_heap_create.cc
 0814fbc0 src/io-media-nvidia/nvma_rm_heap.cc
 0814fca0 src/io-media-nvidia/nvma_dec_regs.cc
 08150160 src/io-media-nvidia/nvma_hw.c
@@ -1694,6 +1699,7 @@
 081e2120 src/io-media-nvidia/nv_h264_ctx_mode16.cc
 081e2300 src/io-media-nvidia/nv_h264_ctx_mb16_left.cc
 081e2440 src/io-media-nvidia/nv_h264_ctx_mbtop16.cc
+081e2880 src/io-media-nvidia/nv_h264_ctx_skip_mv.cc
 081e29a0 src/io-media-nvidia/nv_h264_ctx_mc.cc
 081e29e0 src/io-media-nvidia/nv_h264_colocated.cc
 081e2fe0 src/io-media-nvidia/nv_h264_direct_spatial.cc

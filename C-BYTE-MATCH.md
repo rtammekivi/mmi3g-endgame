@@ -24,8 +24,9 @@ Under GCC 3.3 `-O2 -frename-registers` or `-O`, a single early mismatch cascades
 
 Before rewriting control flow or shuffling locals, verify every callee and parameter type against sibling units in the codebase. Type mismatches are the most common cause of "mysterious" `-frename-registers` and scheduling diffs:
 
-- **`void` vs `int` return type**: declaring a `void` callee as returning `int` marks `r0` live/defined after the call, shifting register allocation and `-frename-registers` across the whole block (e.g. `CNvAudioNVTI::Tick` dropped from 40/192 diffs to 0 by changing `virtual int Notify(...)` to `virtual void Notify(...)`). On SH-4 an `int` callee whose result is unused gets its address loaded into `r0` early (sched2 hoists it); `void` loads it late into `r1` (obex_serverEvent, with obex_sendData a `void` wrapper around a tail call).
+- **`void` vs `int` return type**: declaring a `void` callee as returning `int` marks `r0` live/defined after the call, shifting register allocation and `-frename-registers` across the whole block (e.g. `CNvAudioNVTI::Tick` dropped from 40/192 diffs to 0 by changing `virtual int Notify(...)` to `virtual void Notify(...)`). On SH-4 an `int` callee whose result is unused gets its address loaded into `r0` early (sched2 hoists it); `void` loads it late into `r1` (obex_serverEvent, with obex_sendData a `void` wrapper around a tail call). Sweep it per callee: `nv_h264_ctx_skip_mv.cc` went from 59 to 11 with one callee `void`.
 - **`long long` vs two `int`s**: on SH-4, 64-bit arguments change register/stack splitting and live ranges (e.g. `CNvAudioNVTI::a5` dropped from 25/192 diffs to 0 once its `(int, int)` pair became the real `long long` used by its sibling `Submit`).
+- **Argument order of a pointer call**: when a register-allocation diff ends at an indirect call, map each argument register and stack slot back to its value before trusting the draft's prototype: a forwarding call with its arguments permuted gives the same flow and only different registers (`nvma_vmix_render.cc`).
 - **Signed vs unsigned**: `cmp/hi` vs `cmp/gt` in a `switch` (`switch (d->flags & 7u)`) or loop bound, `shlr` vs `shar`, `extu` vs `exts`.
 - **`static` linkage in the same TU**: GCC 3.3's `mark_constant_function()` automatically infers `pure`/`const` on already-defined `static` functions. Without `static`, `calls.c` assumes a nested call can clobber addressable stack locals (`&x, &y`) and hoists them into callee-saved registers before the call (e.g. making `HWGDrawable_getFadeWidth` `static` eliminated an extra `r13` save and matched `HWGDrawable_drawShadow` byte for byte).
 
@@ -48,7 +49,7 @@ Before rewriting control flow or shuffling locals, verify every callee and param
 - **`tst; subc rX,rX; not; and`**: ce1's store-flag mask on `if (test) x = 0;` (x keeps its old value otherwise), `x &= -(!test)`; `and #1` when x is known to be 1 (`ret = 1; ... if (memcmp(...) == 0) ret = 0;`, sdap_uuidCmp; `if (i == 2) l = 0;`, btlink_infoOpen). No `!= 0` or `?:` spelling gives it (those expand to `negc` with a `-1` register). The THEN block must belong to one test: a `default: return ret;` in the same switch shares the join with the other cases' `ret = 0` blocks and ce1 converts none of them (`0 IF blocks converted` in the `-da` `.ce1` dump).
 - **`break` block inline vs after the loop**: loop.c (`find_and_verify_loops`, the `.loop` dump) moves a loop's `x = 5; break;` block to a barrier at the depth of the exit label, e.g. the one after a later `return`. The original keeping it inline before the increment means no such barrier: nest the rest under `if (ret == 0) { ... }` instead of `if (ret != 0) return ret;` (bths_deinit, hsp_deinit, sppcrd_deinit). `-fno-loop-optimize` confirms the pass.
 - **Flag updates on a copied flags byte**: `mov rF,r0; or #4,r0; mov.b r0,@rP` (the original) after an earlier `f = l->flags;` is `l->flags |= 4;`: cse reuses `f` for the load and the result gets its own pseudo. `l->flags = f | 4;` ties the result to `f`'s register (`mov #4,r1; or r1,rF`, obex_linkConnect, obex_linkEvent).
-- **Volatile globals**: a byte the original stores early and whose `bra` delay slot gets the next block's load instead (dbr skips a volatile store) is a `volatile` object: obex_connected's `*(volatile unsigned char *)&obex_btState = ev;`.
+- **Volatile globals**: a byte the original stores early and whose `bra` delay slot gets the next block's load instead (dbr skips a volatile store) is a `volatile` object: obex_connected's `*(volatile unsigned char *)&obex_btState = ev;`. A dead store the original keeps (`o->mapped = 0;` before `o->mapped = 1;`) with the other field stores between them in source order is a struct of `volatile` fields (`nvma_rm_heap_create.cc`).
 - **Struct assignment vs `memcpy`**: a call to `__movstr_i4_odd` or `__movstr_i4_even` with `r6 = bytes / 8 - 1` (plus 4 for `_odd`) is `*(Struct *)dst = src;`, not `memcpy`.
 - **Constant argument set before a branch**: a call argument the original loads into its argument register before an `if`/`else` (and reuses as the value of a store in one arm) is a local assigned that constant before the branch (`code = 1; if (...) { state = 1; fail = 0; } else ...; cb(code, fail);`, btvnd_cmdDone). A parameter tested `ev == 1` gets substituted for that constant and kept in a callee-saved register; `(ev ^ 1) == 0` hides the equality.
 - **Constant load hoisted above a branch**: ours `mov.l X,r1; bf L` where the original branches first and loads X in its own block is ce3 (`-fif-conversion2`, IF-CASE-1 in the `-da` dump) moving a one-insn THEN block, left after crossjumping, into the test. A `-fno-if-conversion2` build confirms it; in the source the failure path does something: `if (a == 0 || f(a) > 18) { ret = -1; break; }`, not two plain `break`s (bt_ctl).
@@ -304,6 +305,8 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   `int open = 0; ... c->state = open == 1;`. Stores to consecutive table slots through `add #60` steps are a pointer
   stepped between them (`c = tab; c->state = z; c++; c->state = z;`); storing the live T of the branch instead turns
   the same pointer form into `@(60,r1)` (btlink_init).
+  A local array's address compared with 0 (`q[5] = m == 0;`) also folds only after reload, to `clrt; movt` with no
+  register read (`nvma_rm_heap_create.cc`).
 - **Loop entry tested against a fresh zero**: a loop whose entry test compares a fresh `mov #0,r1` with the bound
   while the counter already holds 0 in a callee-saved register, and whose back edge jumps to the shared `bt` with the
   counter's compare in the `bra` slot, is a guarded `do`/`while` testing a hard-register zero: `register int z
@@ -602,6 +605,12 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   (nv_asf_parser_skip.cc).
 - **Two-byte big-endian store of a halfword field**: `p[0] = a[j] >> 8; p[1] = a[j];` loads the halfword twice;
   an original with one load and `extu.w` wants `u16 v = a[j]; p[0] = v >> 8; p[1] = v;` (mp4_track_dec_config.cc).
+- **Switch whose range check jumps straight to the return with the error code preloaded**: the original's
+  `mov.l K,r0` sits before the range `bt` and the return block comes right after the jump table. That is an explicit
+  range test ahead of the switch whose arm ce3 speculates into the test block, with the shared return as a label
+  inside the switch so it is laid out first: `if ((unsigned)state > 5) { r = K; goto out; } switch (state) { case 0:
+  default: return K; out: return r; case 1: ... }`. Exits through `goto out` also keep the result in r0
+  (nv_asf_parser_process.cc).
 
 ## 5. Sweep small hypotheses instead of guessing one by one
 
