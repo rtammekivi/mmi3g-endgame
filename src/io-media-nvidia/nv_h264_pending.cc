@@ -22,7 +22,7 @@ struct fz_psink {
     virtual void f1();
     virtual void f2();
     virtual void f3();
-    virtual int notify(int what);
+    virtual int notify(int what, int v);
 };
 
 struct fz_pout {
@@ -78,7 +78,6 @@ struct fz_pparser {
 };
 
 int fz_pqueue_put(void *q, fz_pev *ev, int timeout) __asm__("FUN_081d4ae0");
-void fz_pqueue_v(void *q, fz_pev *ev, int timeout) __asm__("FUN_081d4ae0");
 
 int fz_flush_pending(fz_pparser *p) __asm__("FUN_081d4660");
 
@@ -91,15 +90,15 @@ int fz_flush_pending(fz_pparser *p)
     fz_pctx *c = &p->ctx;
     c->out->end();
     if (c->st.pend0) {
-        c->st.sink->notify(0);
+        c->st.sink->notify(0, c->st.pend0);
         c->st.pend0 = 0;
     }
     if (c->st.pend1) {
-        c->st.sink->notify(1);
+        c->st.sink->notify(1, c->st.pend1);
         c->st.pend1 = 0;
     }
     if (c->st.pend2) {
-        c->st.sink->notify(2);
+        c->st.sink->notify(2, c->st.pend2);
         c->st.pend2 = 0;
     }
     return 0;

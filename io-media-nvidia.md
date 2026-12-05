@@ -1595,12 +1595,12 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
 
 - `nv_h264_fmo.cc` starts at 0x81d4f80, inside the data tail of `FUN_081d4f22.S`; `nv_h264_cavlc_tables.cc` needs
   `-O3 -fno-gcse`. `FUN_081d9f60` is declared taking only `this`.
-- Parked in `park/`: `nv_h264_pending.cc` (`FUN_081d4660`: event type register and first scheduled store;
-  the pend tests use r6 as if the pend0 test began a block; a pinned `register int t asm("r3")` gives 22, ctor
-  forms, void put, `*const`, queue-first, an inline pending helper and the flags don't help),
-  `nv_h264_cavlc_vlc.cc` (0x81d5b60..0x81d6020: loop counter r2 vs r3; with the tables' `-O3 -fno-gcse` 0x81d5ec0
-  is closer, a 12-byte frame against 8), `nv_h264_slice_mbinit.cc` (`FUN_081d7780`: extra `mov r3,r7`
-  before the mbaff test, r7 used in that loop; inline helpers, bound forms, long types, expect and the flags don't help), `nv_h264_cabac_coef.cc` (`FUN_081d6fc0`:
+- `nv_h264_pending.cc` (0x81d4660): the sink's `notify(what, v)` takes the tested pend flag as its third
+  argument, so the flag tests load straight into r6.
+- `nv_h264_slice_mbinit.cc` (0x81d7780): the `mov r3,r7` before the mbaff test is a `dm = &x->dim` local
+  assigned after the flag load and used only by the MBAFF loop, with `-fno-gcse` (cprop would merge the copy).
+- Parked in `park/`: `nv_h264_cavlc_vlc.cc` (0x81d5b60..0x81d6020: loop counter r2 vs r3; with the tables' `-O3 -fno-gcse` 0x81d5ec0
+  is closer, a 12-byte frame against 8), `nv_h264_cabac_coef.cc` (`FUN_081d6fc0`:
   `lvl` kept on the stack in the original), `nv_h264_mb_nbr_frame.cc` (`FUN_081d78e0`: register allocation).
   `nv_h264_cabac_residual.cc` (`FUN_081d6740`, CABAC residual dispatch, 275 of 480 with `-fno-gcse`: prologue
   and branches match; every loop sits one register off, the 4x4 path's `1 << b8` goes to a callee-saved register
