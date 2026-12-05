@@ -91,15 +91,16 @@ int nvma_rgb_surf_map(nvma_surf *s, int a, int b, unsigned int size)
         hw->mapped = 1;
         if (nvma_ops_obj.map(dev, a, b, &hw->parent) &&
             nvma_ops_obj.ctx_alloc(dev, hw->parent, 0, 0x1000, 1, &hw->h0) &&
-            nvma_ops_obj.ctx_alloc(dev, hw->parent, 0, 0x1000, 0, &hw->h1)) {
-            hw->id = size >> 4;
-            s->bound = 1;
-            return 1;
-        }
+            nvma_ops_obj.ctx_alloc(dev, hw->parent, 0, 0x1000, 0, &hw->h1))
+            goto ok;
         err = 3;
     }
     nvma_error = err;
     return 0;
+ok:
+    hw->id = size >> 4;
+    s->bound = 1;
+    return 1;
 }
 
 int nvma_rgb_surf_unmap(nvma_surf *s) __asm__("FUN_0814c820");
@@ -112,16 +113,17 @@ int nvma_rgb_surf_unmap(nvma_surf *s)
         err = 0xc9;
     } else {
         nvma_dev_unref(dev->fifo);
-        if (nvma_ops_obj.ctx_free(dev, hw->h0) && nvma_ops_obj.ctx_free(dev, hw->h1)) {
-            hw->mapped = 0;
-            hw->id = nvma_dev_id_alloc(dev);
-            s->bound = 0;
-            s->hw.h0 = 4;
-            s->hw.h1 = 5;
-            return 1;
-        }
+        if (nvma_ops_obj.ctx_free(dev, hw->h0) && nvma_ops_obj.ctx_free(dev, hw->h1))
+            goto ok;
         err = 3;
     }
     nvma_error = err;
     return 0;
+ok:
+    hw->mapped = 0;
+    hw->id = nvma_dev_id_alloc(dev);
+    s->bound = 0;
+    s->hw.h0 = 4;
+    s->hw.h1 = 5;
+    return 1;
 }
