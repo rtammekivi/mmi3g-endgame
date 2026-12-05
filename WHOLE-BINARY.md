@@ -4728,6 +4728,10 @@ and its choices say what the source was.
   replay with that register removed from the chain's candidates, and if every later pick then matches, look for
   a source order that changes local-alloc there. Storing `cbp % 16` before `cbp / 16` was it for
   `nv_h264p_mb_cavlc.cc`.
+- Two chains that both end at one insn (the operands of a `mul.l`) are renamed in operand order: the second
+  operand's chain first. Local-alloc gives the operand computed later r1 and the earlier one r2. When neither
+  `a * b` nor `b * a` gets both the operand order and the registers, compute one operand into a local first and
+  write the product in the other order (`int hp = h + 1; fh = (2 - fmo) * hp;`, `nv_h264_bsp_slice.cc`).
 - A chain never keeps its own register, so the register reload picked matters too: reload gives its spill registers
   (r0-r3 on SH) out round-robin over the whole function (`allocate_reload_reg`, `last_spill_reg`), and one reload
   more or less earlier in source order turns the rotation. An `fprintf` before `return set_reload_reg (i, r)` in

@@ -527,7 +527,11 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   folds `r == 1` to `clrt` in the original, and the ctl path jumps to the shared `bt` with T still set by the
   inline's own compare (early-return inlines, a `bool` need with `int &r`, and expect on either test don't help); `FUN_08114280` (`nv_dmx_idx_seek.cc`): d/s swap r8/r9 and an extra r12
   for the 0x8fc base; `FUN_081144a0` (`nv_dmx_idx_merge.cc`): ~110 lines, loop counter register and copy scheduling.
-  `FUN_081148e0` (3526 lines) not tried.
+  `FUN_081148e0` (3526 lines) not tried. `FUN_081163a0` (chunk, `nv_dmx_parse_chunk.cc`, 248/640): the same `clrt`
+  (no inline or caller form of the need test gives it: the original's join block has no compare, T comes from each
+  path), then d in r10 and the 0x43c base in r9 against ours r9/r8, and the counter `x92c` reloaded for its
+  `> lim` test (only a volatile read gives the reload). The stream clocks are an inline `nv_dmx_ts(d, i)` over
+  `cnt[i] * rate[i]`: its unfolded `d + 4` index matches.
 - NEDL IPC capture server (`NvIpcCap`, `nv_ipc_capture*.cc`): plain `if (nv_trace_guard == 0)` (no expect) on the
   trace guard; `long` fields where the original hoists their loads above `int` stores. Parked in
   `src/io-media-nvidia/park/nv_ipc_capture_init.cc`: `FUN_081109c0` (Init): the original stores all three 0x1e4
@@ -1450,16 +1454,6 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   inline helper and a `ret` variable don't help),
   `nv_h264_bsp_sps.cc` (`FUN_081dc4a0`: 20 vs 16 byte frame, `negc` vs `tst/movt`).
   Decode and PPS are left in asm.
-- Parked `park/nv_h264_bsp_slice.cc` (`FUN_081dcc80`, the slice header and new-picture setup): 10 of 1264
-  halfwords, flow, calls, pool and frame match. What placed it: `RefPicMarking(c->sh)` taking the header (its r5
-  load is shared with the `nal_ref_idc` test), the slice-group size as `prod = (w + 1) * (h + 1); rate = rate_m1 + 1;
-  len = (rate - 1 + prod) / rate;`, the reference flags as one `?:` store, `x0` (`this+16`) a `long`, the crop flag
-  field a `long` (its store waits behind the left/right stores), the crop entries indexed `c->crops[cur].f` (a
-  pointer local adds 20 to the base), and `int mbaff;` declared before `x0 = 1` with `mbaff = 0` after `c->w`.
-  Left: regrename in the frame-height product: the original has `fmo` in r14, `h + 1` in r11 and `2 - fmo` in r2
-  (`mul.l r11,r2`); `(2 - fmo) * (h + 1)` gets the multiply order but renames `2 - fmo` to r1, `(h + 1) * (2 - fmo)`
-  swaps the operands. Temporaries, hard-register and asm pins, statement permutations of that block and of the
-  sequence-header fill, and the `-f` flag sweep don't fix it.
 - `nv_h264_bsp_feed.cc` (the NAL feed loop): the `t.flags`/`t.e` stores land after the copied loop test only with
   those fields `long`, and the put after the emulation-prevention test stores the raw `buf[i]` byte only when written
   out through a `gb_bits *p = &bits` local; `bits.put(buf[i])` keeps the zero-extended copy.
