@@ -4728,6 +4728,9 @@ and its choices say what the source was.
   replay with that register removed from the chain's candidates, and if every later pick then matches, look for
   a source order that changes local-alloc there. Storing `cbp % 16` before `cbp / 16` was it for
   `nv_h264p_mb_cavlc.cc`.
+  A candidate missing because a short value inside the chain's range holds it before renaming (renamed later, so
+  it still blocks) comes back when that value is pinned elsewhere: `register int id __asm__("r3") = c->id;`
+  (`nvma_chan_request.cc`; sweep the pin register).
 - Two chains that both end at one insn (the operands of a `mul.l`) are renamed in operand order: the second
   operand's chain first. Local-alloc gives the operand computed later r1 and the earlier one r2. When neither
   `a * b` nor `b * a` gets both the operand order and the registers, compute one operand into a local first and
