@@ -2222,6 +2222,11 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   halfwords and 32 halfwords short. Crossjumping merges the 0x80 and 0x88 subpicture arms and the `pes()` calls
   on the 0x1e0 and 0x1c0 paths, which the original keeps apart; `-fno-crossjumping` gives the right length and 209.
   Mask tests as separate `else if`s and the `-f` sweep don't keep them apart.
+- Parked `park/nv_vobu_scan.cc` (`FUN_0820b280`, sector scan feeding the 0x1e0/0x1bd packs to the decoder, SjLj):
+  246 of 784 halfwords, 32 short. Layout, frame and slots match up to the pack dispatch; the rest is register
+  renames and the `0x1b9` exit, where the original stores the bits dtor before loading `ret` into r0 and crossjumps
+  that tail with the `return 0` one. A real base class for the player at +4 (not a member) gives virtual calls;
+  `goto` out of the bits scope, ternaries and the `-f` sweep don't move the exit.
 
 ## Decoder context and video config (0x8202000 on)
 
