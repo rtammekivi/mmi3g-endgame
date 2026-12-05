@@ -190,8 +190,8 @@ nvma_vip *nvma_vip_create(nvma_dev *dev, unsigned int sel, unsigned int fourcc, 
     v->dev = dev;
     v->w = w;
     v->h = h;
-    v->fourcc = fourcc;
     v->x28 = 19;
+    v->fourcc = fourcc;
     v->waited = 0;
     v->misses = 0;
     v->mask = dev->mask & mask;

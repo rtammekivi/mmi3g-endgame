@@ -31,7 +31,6 @@ struct CBuffers {
     virtual ~CBuffers();
     virtual void notify();
     virtual void free(CBuffer *b);
-    int get(CBuffer **out);
     unsigned esize;
     unsigned count;
     char *buf;
@@ -49,19 +48,19 @@ extern const long long nv_time_invalid __asm__("d_082a6a18");
 
 int q_get(CNvQueue *q, CBuffer **b, int t) __asm__("FUN_08107ae0");
 
-inline int CBuffers::get(CBuffer **out)
+static inline int cbuffers_get(CBuffers *p, CBuffer **out)
 {
     CBuffer *e;
-    if (!q_get(&q, &e, 0))
+    if (!q_get(&p->q, &e, 0))
         return 0x80000012;
     e->vt->add_ref(e);
-    e->size = esize;
     e->pos = e->data;
-    e->len = esize;
+    e->size = p->esize;
+    e->len = p->esize;
     e->time = nv_time_invalid;
     e->t2 = 0;
     e->x36 = 0;
-    e->ref = 0;
+    *(char **)&e->ref = 0;
     *out = e;
     return 0;
 }
@@ -69,7 +68,7 @@ inline int CBuffers::get(CBuffer **out)
 int cbuffers_reference_get(CBuffersReference *p, CBuffer **out, CBuffer *ref) __asm__("FUN_08107240");
 int cbuffers_reference_get(CBuffersReference *p, CBuffer **out, CBuffer *ref)
 {
-    int r = p->get(out);
+    int r = cbuffers_get(p, out);
     if (__builtin_expect(r >= 0, 0)) {
         (*out)->ref = ref;
         ref->vt->add_ref(ref);
