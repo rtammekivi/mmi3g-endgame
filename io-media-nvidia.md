@@ -2519,6 +2519,16 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   `&p` out-parameter, and both pairings in one `||`. Left: the helper masks `x & 3` for both blocks, but the
   original masks only the left neighbour's `x - 1`, so the first block's registers differ; a caller-side mask, a
   mask parameter, the first block written out and `% 4` are worse.
+- Parked `park/nv_h264_dblk_frame.cc` (0x81e9140, the per-picture deblock driver called from
+  `nv_h264_dblk_cmd.cc`): a first draft, 693 halfwords differ and ours ends at 0x81e9720 against 0x81e9780. With
+  `sub.sw` set it filters in software (plane pointers in a stack array, each written twice: `p[1] = stride * h16`
+  then `p[1] += p[0]`, chroma height `(mbh << 4) >> 1`; bottom fields start one line down; MBAFF filters pairs and
+  tests the 0x20 field flag of the luma strengths); otherwise it hands the strengths to the queue at `sub.q`
+  (vtable 10 begin, 11 get buffer, 13 put a 60-byte job at sp0, 14 end), 136 bytes per macroblock (72 luma + 64
+  chroma) or 200 per MBAFF pair (96 + 104, the row count rounded down to even above 2). The original frame is 132
+  bytes with every loop bound and pointer in a fixed slot (job sp0-56, get outputs sp60-68, `pic` sp72, row step
+  sp76, bytes per row sp80/84, planes sp88-96, pair row sp100, MBAFF strength pointers sp104/108, row sp112,
+  strength pointers sp116/120, row ends sp124/128); ours is 128 and keeps more in registers.
 - Parked `park/nv_h264_dblk_bs.cc` (0x81e9ca0, boundary strengths and alpha/beta/tc0 of one macroblock): flow and
   constants are right but 1888 halfwords against 1824 and a 120-byte frame against 108. The original keeps `d` in
   r13 and `d + 0xb8` in r14, spilling `mb` (sp32), `lh` (sp36) and `&d->sub` (sp40); ours spills `d` too. A
