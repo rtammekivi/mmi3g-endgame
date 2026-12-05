@@ -647,6 +647,10 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   ... int pre = 1; if (v >= one) { pre = v; ... }`); `ga_clip(1, ...)` or `v >= pre` share one register. An address
   sum built in the index's register (`add rC,rI` after `add rI,rI`) is the index written first, `(T *)(ctx * 2 +
   (long)c)`, with a `const` index parameter for the copy (nv_h264_cabac_init_one.cc).
+- **One base copied into two loop pointers**: a parameter copied into two callee-saved registers that a loop steps
+  by the same amount (`add #8,r11; add #8,r12`, each plus its own field offset inside the body), where ours keeps one
+  induction offset, is `-freduce-all-givs` in the file's flags: loop.c reduces each giv on its own instead of
+  deriving one from the other (nv_h264_flush_pending.cc).
 - **Zero in a parameter's register after its store**: a zero the original builds in a parameter's register right
   after storing that parameter (`mov.l r5,@r4; mov #0,r5`) is the parameter reused as the zero: `c->mode = mode;
   mode = 0;` with `mode` in every later zero use. A separate `z`, `z` set after the store or a hard-register `z`
