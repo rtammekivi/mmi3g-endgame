@@ -1477,6 +1477,13 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
 - Parked in `park/`: `nv_cmdq_open.cc` (SjLj 0x81a1440: flow and blocks match
   with `__builtin_expect` on the two cold tests, ~210 lines of register choices and function-context scheduling left;
   `*const` parameters, a free function, `insert(end(), it)`, case order and the usual `-fno-*` flags don't help).
+- Parked `park/nv_cmdq_play.cc` (SjLj 0x81a1980, LSDA 0x837d3a0, the play step `fsq_next` and `fsq_advance` call):
+  4 halfwords, two frame slots swapped. Every pseudo there lives across the SjLj dispatch, so slots follow pseudo
+  numbers. For the second `buf->` (the `pos` argument of the slot-13 `Read`) the original puts the returned `m_pT`
+  at sp+104 and the inline's `this` (`this + 0x1e8`) at sp+108; ours numbers the inline's `this` variable first
+  (236, retvar 238) and swaps them. The other three `buf->` inlines keep `this` first. Ruled out: `const`
+  operator->, `(*buf).pos`/`buf.operator->()`, a `NvPtr &` local, `Pos()` accessors, a reader local, signed
+  `pos`/`got`, `got` declaration points, `--param max-inline-insns`/`min-inline-insns` sweeps and the `-fno-*` set.
 
 ## DVB descriptor parser handlers (0x81b20a0 on)
 
@@ -2526,7 +2533,7 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
 - Parked in `park/`: `nv_spu_render_pal.cc` (0x81eff60: original keeps `3*i` indexing, ours strength-reduces;
   an `int k += 3` gets the `dt` counter and the per-iteration dest but keeps post-increment sources; narrow types,
   struct copies (memcpy) and `-fno-strength-reduce` (loses `dt`) don't help),
-  `nv_spu_pes_header.cc` (0x81f00e0, 143 of 192 halfwords: size, flow and the 18-entry `braf` table match with
+  `nv_spu_pes_header.cc` (0x81f00e0, 138 of 192 halfwords, the flag test as `switch (flags & 0xc0)` on a `char`: size, flow and the 18-entry `braf` table match with
   the switch written as `case 0, 1, 2, 3, 17` (all but 1 empty), the pos increments as `data[pos++]`, `== 0` bit
   tests and `f = flags & 0xc0` in its own local. Left: the original keeps `data` in r7 and `&pos` in r3, ANDs the
   flag byte with `0xc0` from a register (pool order `0xb2, 0xc0, 0x80`) and adds the `+= 3` to the third pos value;
@@ -2556,11 +2563,16 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   sp76, bytes per row sp80/84, planes sp88-96, pair row sp100, MBAFF strength pointers sp104/108, row sp112,
   strength pointers sp116/120, row ends sp124/128); ours is 128 and keeps more in registers.
 - Parked `park/nv_h264_dblk_bs.cc` (0x81e9ca0, boundary strengths and alpha/beta/tc0 of one macroblock): flow and
-  constants are right but 1888 halfwords against 1824 and a 120-byte frame against 108. The original keeps `d` in
-  r13 and `d + 0xb8` in r14, spilling `mb` (sp32), `lh` (sp36) and `&d->sub` (sp40); ours spills `d` too. A
-  `ge_sub *s` local brings back the sp40 slot, but GCSE then inserts the `s->mbt` load at the loop heads and
-  loop.c drops the edge loops for multiple entries, so `left * 10` and `mb * 10` are not hoisted as in the
-  original. Intra tests first and `if ((flags & 0x10) && (e & 1)) n += 4; else` give the original's block layout.
+  constants are right, 1872 halfwords against 1824 and a 112-byte frame against 108 (1762 differ; with registers
+  masked 1276 of 1838 instructions line up, against 895 before). The original keeps `d` in r13 and `d + 0xb8` (the
+  left-edge flags) in r14 and spills `mb` sp32, `lh` sp36, `&d->sub` sp40, `field` sp44, `left` sp48, `top` sp52,
+  `aoff` sp56, `boff` sp60, `mvlim` sp64, `slice` sp68, `slice >= 0` sp72, the `ia` clip result sp88 and the
+  `d + 124` anchor for the flag word sp100. What placed it: `d` and `lv` pinned to r13/r14 with an `"+r"` asm on
+  `d` (unpinned, global allocation keeps `mb` in r14 and spills `d`), all `d->sub.` accesses through `s`, assigned
+  after the two memsets. Left: ours slots `mvlim`/`slice` before `aoff`/`boff` (declaration orders don't move
+  it), keeps the clip results in registers where the original spills `ia`, and the memset address takes r11 (r10).
+  `-fno-gcse` and `-fno-loop-optimize` lower the size but break the loop hoisting; the clip as an if-chain folds
+  to the same code as the ternary.
 - Parked `park/nv_spu_render_rle.cc` (0x81f0260, 2-bit SPU RLE decoder into the interlaced bitmap): 298 of 432
   halfwords, flow, frame and slot order match (`pos` is `int`, the rest of the counters `unsigned short`). Left: the
   original gives the colour `c` r11 and keeps the byte index `o` in r7 with a caller-save around the `memset`; ours
@@ -2578,6 +2590,8 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   slots match, but j still outranks i and the frame is 184 bytes, not 232 (2227 of 2464 halfwords). Ruled out:
   per-section `i`/alpha/beta, `register`, `*const` parameters, the type of alpha/beta/stride, `-fno-function-cse`,
   `-fno-rerun-loop-opt`, `-fno-loop-optimize`, `-fno-caller-saves`, the cse flags.
+  Pinning k, off, m, i, beta, alpha to r8-r13 (the original's registers) grows the frame to 252 and adds
+  spill slots before `stride`: the spill set then differs, not just the ranking.
 - 0x81eb1a0 (7488 bytes) is the MBAFF twin of the parked 0x81e9ca0: it clears the 96-byte luma and 104-byte chroma
   edge structs at d+316 and d+412 and calls the motion-vector edge tests (0x81eae40 and others). Left in asm.
 
