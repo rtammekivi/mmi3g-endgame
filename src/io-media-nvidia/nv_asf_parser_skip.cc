@@ -128,14 +128,15 @@ int CNvAsfParser::Skip(unsigned n, unsigned *got)
         return 0;
     int r;
     if (seekable && (flags & 1) == 0) {
-        r = io->vt->seek(io, pos + n);
+        register int s __asm__("r7") = io->vt->seek(io, pos + n);
+        r = s;
         if (NV_SUCCEEDED(r)) {
             *got = n;
             pos += n;
             return r;
         }
-        if (r != (int)0x8000000c)
-            return r;
+        if (s != (int)0x8000000c)
+            return s;
     }
     r = io->vt->read(io, 0, n, got);
     if (r >= 0)

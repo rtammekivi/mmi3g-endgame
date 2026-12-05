@@ -109,12 +109,12 @@ int gn_cmd_f4e0(char *p) __asm__("FUN_0820f4e0");
 int gn_cmd_f4e0(char *p)
 {
     int st = gn_cfg_state(gn_f(p)->f10());
-    if (st == 7)
-        return 0;
-    if (st == 6) {
+    if (st == 7) {
         gn_stop(p);
         return gn_seek_pg(p, 1);
     }
+    if (st == 6)
+        return 0;
     gn_stop(p);
     int x = gn_cur_pg(p);
     return gn_seek_ptt(p, gn_pg_ptt(gn_pg(p), x));
