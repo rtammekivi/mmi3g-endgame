@@ -31,7 +31,7 @@ struct NvMpaAInfo {
 struct NvMpaSrc {
     void *vt;
     char pad4[0x44];
-    volatile float speed;
+    float speed;
     char pad4c[0x38];
     void *ctl;
     char demux[0x20];
@@ -43,11 +43,11 @@ struct NvMpaSrc {
     char pade4[8];
     int res;
     unsigned rate;
-    int xf4;
-    int xf8;
-    int xfc;
-    int x100;
-    int x104;
+    volatile int xf4;
+    volatile int xf8;
+    volatile int xfc;
+    volatile int x100;
+    volatile int x104;
     int pad108;
     char queue[0x68];
     NvMpaHdr hdr;
