@@ -619,8 +619,7 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
 - CNvAsfParser (`nv_asf_parser*.cc`, `nv_asf_type_data.cc`): stream +0, state +4, pos +8, callback +16/+20, buf/size
   +24/+28, cur +36, data start +64, packet flags/min/max 0x108-0x110. GUIDs are `d_082b1ea3 + 1 + 16 * i`; two compares
   against neighbouring GUIDs need separate `.set` symbols or GCC shares one base. Parked in
-  `src/io-media-nvidia/park/`: `FUN_08117580` (Process, `nv_asf_parser_process.cc`): the result lives in r2 and
-  returns with `mov r2,r0`, default block placed last; `FUN_081176c0` (Seek, `nv_asf_parser_seek.cc`): registers of
+  `src/io-media-nvidia/park/`: `FUN_081176c0` (Seek, `nv_asf_parser_seek.cc`): registers of
   the hoisted 64-bit pairs, the `< start` path doesn't cross-jump into the shared seek call.
   `FUN_08119640` (ReadStream, `nv_asf_parser_stream.cc`, 11 halfwords): `NvRead(sizeof(T), cur, v)` and `*const o`
   fixed the flags read and `&o->ecc_data`; left is the time-offset loop, `&o->time_offset` in r13 and the counter in
@@ -722,7 +721,8 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   `park/nv_ps_stream_parse.cc`): 20 lines, register choice only (r0 vs r3/r5/r6 around the jump table, r4/r5 vs r5/r6
   for `cur++`); `(unsigned char)`, int/unsigned code, one exit and `goto` forms don't move them. Nor do
   `NV_FAILED`, `||` exits, a second result variable, `*const p`, `__builtin_expect` on any one or two tests
-  or any single `-f` flag; the first difference is sched2 putting the hoisted `sync` address before `sts.l pr`.
+  or any single `-f` flag, nor hard-register copies of the `sync` result or of `~r`; the first difference is sched2
+  putting the hoisted `sync` address before `sts.l pr`.
   `FUN_08126220` (Flush, `park/nv_ps_stream_flush.cc`): 108 of 224 halfwords, 45 lines. The `x148` switch
   matches with `case 0: default:` (the `x148 == 2 ? 9 : 7` inline in its own arm). The original computes `this+64`
   into r9 between the trace call's argument loads and keeps it for the `x64`/`state` stores; a reference to `x64`
@@ -2376,7 +2376,10 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   order. The path helpers have no exception spec: `throw()` adds 4 bytes of frame and an extra call site.
 - Parked in `park/`: `mp4_sl_config_read.cc` (0x821dfa0: `is->ptr` loaded before the stack adjust),
   `mp4_mdhd_read.cc` (0x82215a0: version-0 high-word store order),
-  `mp4_mdat_atom.cc` (0x82219a0/0x8221a60: function-pointer store order, `err` on the stack), `nv_path_info.cc`
+  `mp4_mdat_atom.cc` (0x82219a0/0x8221a60, 27 of 224: the create's function-pointer stores, where the original
+  issues the `add_data` store at +64 ahead of `data`, which no single statement move gives; open takes `this+64`
+  before `strcpy` with an asm use of it after the call, but the original builds it from the `self` copy after
+  the `strcpy` argument), `nv_path_info.cc`
   (0x822af00: argument loads vs call-site store, high words from r0).
 - `CreateTree` 0x81747c0, `DeleteTree` 0x81751e0 and `CleanPath` 0x8175900 (`nv_dir_*_tree.cc`,
   `nv_dir_clean_path.cc`) and `INvNetFile::ParseRemotePath` 0x8183080 (`nv_netfile_parse_path.cc`) are NvSpy's too.

@@ -886,6 +886,7 @@
 081168a0 src/io-media-nvidia/nv_dmx_ctl_query.cc
 08116e80 src/io-media-nvidia/nv_dmx_read.cc
 08117200 src/io-media-nvidia/nv_asf_parser.cc
+08117580 src/io-media-nvidia/nv_asf_parser_process.cc
 081176a0 src/io-media-nvidia/nv_asf_parser_cb.cc
 08117860 src/io-media-nvidia/nv_asf_parser_hdr.cc
 08118b40 src/io-media-nvidia/nv_asf_parser_data.cc
