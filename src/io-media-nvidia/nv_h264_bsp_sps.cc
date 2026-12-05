@@ -66,7 +66,7 @@ struct gb_sub {
     gb_sps *sps[32];
     char pad1064[0x1e04 - 0x1064];
     unsigned char profile;
-    int cs[4];
+    long cs[4];
     unsigned char level;
 };
 
@@ -99,23 +99,31 @@ void gb_bsp::Sps()
     c->level = gb_u8(&bits);
     unsigned int id = gb_ue(&bits);
     gb_sps *s = c->sps[id];
-    if (!s) {
-        s = c->sps[id] = (gb_sps *)operator new(sizeof(gb_sps));
-        if (!s)
+    if (__builtin_expect(!s, 1)) {
+        gb_sps *n = (gb_sps *)operator new(sizeof(gb_sps));
+        c->sps[id] = n;
+        if (!n)
             return;
+        s = n;
     }
     memset(s, 0, sizeof(gb_sps));
     s->profile = profile;
-    s->cs[0] = c->cs[0] != 0;
-    s->cs[1] = c->cs[1] != 0;
-    s->cs[2] = c->cs[2] != 0;
-    s->cs[3] = c->cs[3] != 0;
+    bool z0 = !c->cs[0];
+    s->cs[0] = z0 == 0;
+    bool z1 = !c->cs[1];
+    s->cs[1] = z1 == 0;
+    bool z2 = !c->cs[2];
+    s->cs[2] = z2 == 0;
+    bool z3 = !c->cs[3];
+    s->cs[3] = z3 == 0;
     s->level = c->level;
     gb_sps2 *v = c->sps2[id];
-    if (!v) {
-        v = c->sps2[id] = (gb_sps2 *)operator new(sizeof(gb_sps2));
-        if (!v)
+    if (__builtin_expect(!v, 1)) {
+        gb_sps2 *n = (gb_sps2 *)operator new(sizeof(gb_sps2));
+        c->sps2[id] = n;
+        if (!n)
             return;
+        v = n;
     }
     memset(v, 0, sizeof(gb_sps2));
     s->chroma_format = 1;
