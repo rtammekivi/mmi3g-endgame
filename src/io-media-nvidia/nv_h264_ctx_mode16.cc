@@ -55,10 +55,11 @@ int gc_ctx_mode16_fix(gc_ctx *c, int mode) __asm__("FUN_081e2120");
 int gc_ctx_mode16_fix(gc_ctx *c, int mode)
 {
     if (mode == 0) {
-        int a = gc_ctx_mb16_left_avail(c, 0) && gc_ctx_mb16_left_avail(c, 3);
-        int b = gc_ctx_mb16_left_avail(c, 4) && gc_ctx_mb16_left_avail(c, 7);
-        bool t = gc_ctx_mb16_top_avail(c);
-        switch ((t << 2) | (a << 1) | b) {
+        int a = gc_ctx_mb16_left_avail(c, 0) && gc_ctx_mb16_left_avail(c, 3) ? 1 : 0;
+        int b = gc_ctx_mb16_left_avail(c, 4) && gc_ctx_mb16_left_avail(c, 7) ? 1 : 0;
+        bool t = !gc_ctx_mb16_top_avail(c);
+        switch ((!t << 2) | (a << 1) | b) {
+        default:
         case 0:
             return 4;
         case 1:
@@ -75,8 +76,6 @@ int gc_ctx_mode16_fix(gc_ctx *c, int mode)
             return 9;
         case 7:
             return 0;
-        default:
-            return 4;
         }
     }
     return mode;

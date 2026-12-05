@@ -1,4 +1,4 @@
-/* asmtree-cflags: -gcc=q3.3 -O2 -fomit-frame-pointer -frename-registers */
+/* asmtree-cflags: -gcc=q3.3 -O2 -fomit-frame-pointer -frename-registers -fno-cse-skip-blocks */
 struct gj_mbf {
     unsigned short flags;
     char pad[8];
@@ -95,13 +95,12 @@ void gj_intra4x4_modes_mbaff(gj_ctx *c, int *modes, char *prev, unsigned char *r
             ablk = 0;
             int h = c->b.cur >> 1;
             int q = h / c->a.w;
-            na = -2;
             if (h != q * c->a.w) {
                 na = (c->b.cur - 2) & ~1;
                 ablk = gj_a_blk[i];
                 int nfr = !c->b.mbs[na].field;
                 if (frame) {
-                    if (__builtin_expect(top, 0)) {
+                    if (top) {
                         if (!nfr)
                             ablk = gj_a_blk_tf[i];
                     } else if (nfr)
@@ -110,19 +109,22 @@ void gj_intra4x4_modes_mbaff(gj_ctx *c, int *modes, char *prev, unsigned char *r
                         ablk = gj_a_blk_bf[i];
                 } else if (top) {
                     if (nfr) {
+                        bool zero = gj_a_bot[i] == 0;
+                        na += !zero;
                         ablk = gj_a_blk_fr[i];
-                        na += gj_a_bot[i] != 0;
                     }
                 } else if (nfr) {
+                    bool zero = gj_a_bot[i] == 0;
+                    na += !zero;
                     ablk = gj_a_blk_fr[i];
-                    na += gj_a_bot[i] != 0;
                 } else
                     na++;
                 if (__builtin_expect(!(c->b.flags[na].flags & 1) || c->b.mbs[na].slice != c->a.x238, 0)) {
                     na = -2;
                     ablk = 0;
                 }
-            }
+            } else
+                na = -2;
         }
         if (gj_b_in[i]) {
             nb = c->b.cur;
