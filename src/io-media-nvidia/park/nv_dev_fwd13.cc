@@ -25,19 +25,6 @@ int fo_attr_kind(const unsigned char *p) __asm__("FUN_0812cb20");
 int fo_attr_bits(const unsigned char *p) __asm__("FUN_0812cb40");
 int fo_attr_rate(const unsigned char *p) __asm__("FUN_0812cb80");
 
-int fo_dev_8980(fo_dev *const d, int a, int b) __asm__("FUN_08188980");
-int fo_dev_8980(fo_dev *const d, int a, int b)
-{
-    fo_scope s(d->trace.tracer, d->trace.ctx, 12);
-    if (!a || !b)
-        return 0;
-    fo_conf c;
-    c.type = 35;
-    if (d->x18)
-        fo_b_close(d->b);
-    return fo_b_start(d->b, &c);
-}
-
 int fo_dev_8ba0(fo_dev *const d, const unsigned char *a) __asm__("FUN_08188ba0");
 int fo_dev_8ba0(fo_dev *const d, const unsigned char *a)
 {
