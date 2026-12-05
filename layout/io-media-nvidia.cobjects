@@ -1432,6 +1432,7 @@
 08196fa0 src/io-media-nvidia/nv_dvd_file_start.cc
 08196fe0 src/io-media-nvidia/nv_dvd_file_read.cc
 081971a0 src/io-media-nvidia/nv_dvd_file_read_sector.cc
+08197380 src/io-media-nvidia/nv_dvd_file_locate.cc .gcc_except_table=0837d0d5
 08197c60 src/io-media-nvidia/nv_dvd_file_stop.cc
 08197da0 src/io-media-nvidia/nv_str_map_erase.cc .gcc_except_table=0837d0fd
 08197f40 src/io-media-nvidia/nv_str_map.cc .gcc_except_table=0837d104
