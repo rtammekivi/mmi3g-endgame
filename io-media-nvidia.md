@@ -264,6 +264,10 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   rematerialises 0; `ce60` stores `running` (0x528) through base `self + 0x4fc` with `@(44)`, ours r0-indexed.
   vt/function-pointer locals, real virtuals, store orders, zero locals, sub-struct pointers and `volatile` don't help.
 - `FUN_0809c4e0`: SjLj. Not tried.
+- `FUN_0809d4c0` (capture frame done, `src/io-media-nvidia/park/nv_frame_done.cc`): 704 halfwords against 688, flow
+  and blocks right. The original spills `f` to @28 and keeps `fill` in r14 (its `fill = self->fill_surf` inline);
+  ours spills `fill` and moves its store out of line. The sub rect is a scoped temp copied with `memcpy(&sub, &t, 8)`
+  (inlined as two `mov.l`). Ternary/if/nested `fill`, `bool` or `int f`, `f ? 1 : 2`, unsigned `idx` don't move it.
 - `FUN_080a2c80` (NEDL video config ctor, `src/io-media-nvidia/park/nv_video_cfg.cc`): 8 normalized lines. An inline
   `nv_rect::set()` and `src.set(z, z, nw, nh)` repeated in both branches give the c+12/c+32 bases and the
   cross-jumped tail; the zero register is r5 after the mode store in the original, r3 in ours. No `z`, `z` set
@@ -823,6 +827,11 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   lines; `&` and other status tests don't help. A `_Bool NV_FAILED` inline on `load()` in the retry loop gives the
   `mov #-31,r9` / `shld` test and the 96-byte frame, and `__builtin_expect(..., 1)` on the timeout test brings it to
   217 halfwords; left: the original keeps `clock_gettime` in r14 for the whole function where ours keeps `usleep`.
+- `FUN_080ab280`-`FUN_080abec0` (CAM sense decode `cpt_sense` and three small `cd_drive` setters/0xEA command,
+  `src/io-media-nvidia/park/cd_sense.c`, its own unit at 0x80ab280): same size and block order, 211 halfwords off.
+  Left: register names in the trace-guard init blocks and the case-0 print (r8 vs r0), and the SK_ILLEGAL case loads
+  the `"command"` pool word before `pt.cdb[0]`. Evaluating the retry count (`SKS`) inside the trace call put the
+  guard test first and took it from 813.
 - `FUN_080b8820` (UTF-16 to UTF-8 `std::string`, `src/io-media-nvidia/park/ustr_to_utf8.cc`, C++ with real
   `erase`/`reserve`/`push_back` like `ustr_to_latin1.cc`): 19 lines, the hoisted loop constants of the counting
   loop (`n = 0`, `-1`, `127`, `0x7ff`) and the data load are scheduled in another order, so the iterator takes r2
@@ -1592,7 +1601,7 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   the head (61). `-fno-gcse-lm`, `max-gcse-passes`, `for`/`do`/`goto` loops, a size local, `b` for `b2`, an
   inline helper and a `ret` variable don't help),
   `nv_h264_bsp_sps.cc` (`FUN_081dc4a0`: 20 vs 16 byte frame, `negc` vs `tst/movt`).
-  Decode and PPS are left in asm.
+  Decode is left in asm.
 - `nv_h264_bsp_feed.cc` (the NAL feed loop): the `t.flags`/`t.e` stores land after the copied loop test only with
   those fields `long`, and the put after the emulation-prevention test stores the raw `buf[i]` byte only when written
   out through a `gb_bits *p = &bits` local; `bits.put(buf[i])` keeps the zero-extended copy.
@@ -1604,17 +1613,24 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
 
 - Neighbour-available checks match only when every `return 1` path shares one exit: an early `return 1`, then
   `goto yes; ... return 0; yes: return 1;` or `if (x != 1) { yes: return 1; }`.
+- `nv_h264_ctx_mb_left.cc` (0x81e1f00/0x81e1f80): the MBAFF left test matched without `-fno-gcse`, with every
+  access through `c->b.` (the original recomputes `c + 0x23c` after the joins) and the final flag test inside each
+  arm, the `x234 == 0` arm ending in its own `return 0` so it crossjumps into the other arm's tail. The left
+  tests 0x81e14a0/0x81e1ae0 (`nv_h264_ctx_nbr_left.cc`, `nv_h264_ctx_nbr_cleft.cc`) take the same shape with the
+  pair's second flag index in its own `int m = n + 1;`. The DC fallback in 0x81e1f00 is `!gc_nl(c)` and
+  `gc_nt(c) == 0` over `!avail()` inlines, as in 0x81e1720.
 - Parked in `park/`: `nv_h264_dpb_store.cc` (`FUN_081de5e0`: d+0x15fc base kept in r12),
-  `nv_h264_ctx_set_pic.cc` (`FUN_081e0780`), `nv_h264_ctx_nbr_lt.cc`
-  (0x81e14a0/0x81e1ae0/0x81e1620: merged flag tests), `nv_h264_ctx_mb_left.cc` (0x81e1f00/0x81e1f80),
-  `nv_h264_ctx_nbr_ctl.cc` (0x81e1c40, top-left: blocks and the shared `goto yes` exit match, 64 bytes short; the
-  original saves r8 for `x234` and the `0x100` mask and reloads `c->b.mb` where both `topl + 1` fallbacks join, ours
-  reuses `n`; `-fno-gcse` and the cse flags don't keep the reload), `nv_h264_ctx_mode16.cc` (`FUN_081e2120`: `b = 0` hoisted above the call), `nv_h264_ctx_skip_mv.cc` (`FUN_081e2880`:
+  `nv_h264_ctx_set_pic.cc` (`FUN_081e0780`),
+  `nv_h264_ctx_nbr_ctl.cc` (0x81e1c40, top-left, 10 of 240 halfwords: the `c->b.mb` reloads at the fallbacks come
+  from `-fno-cse-skip-blocks` with the pair's neighbour in its own `t`/`l`; the blk 2 arm's `0x100` is a local `k`
+  so that 10 outranks it for r4. Left: sched2 hoists `k`'s load to the top of that block, where the original loads
+  it into r8 after the flag load renamed into r8; `k` set after the load or in the test takes r4 again),
+  `nv_h264_ctx_mode16.cc` (`FUN_081e2120`: `b = 0` hoisted above the call), `nv_h264_ctx_skip_mv.cc` (`FUN_081e2880`:
   out-of-line success branches), `nv_h264_mv_field.cc` (`FUN_081e5740`: the original re-tests `field` after the
   `field || intra` test from `c+0x22c` and `a+48` without jump threading; ours threads it, even with a volatile load,
   and keeps `dst` in r8). The top-right test 0x81e1e20 (`nv_h264_ctx_nbr_cr.cc`) needed the availability test written
-  out per branch with its own locals, so cross-jumping merges only the `sts macl` tail. Seven untried functions
-  are left in asm.
+  out per branch with its own locals, so cross-jumping merges only the `sts macl` tail; so did its luma twin
+  0x81e1620 (`nv_h264_ctx_nbr_tr.cc`, with the `blk <= 4` sibcall expected true). Seven untried functions are left in asm.
 - `nv_h264_dpb_init_pic.cc` (0x81de180) and `nv_h264_dpb_fill_gap.cc` (0x81ded80, the frame_num gap fill) are SjLj
   with a `std::vector<int>` and the same free frame-store search: the frame-store fields stored after the
   slice-header loads are `long`, the ones stored before are `int`; a different alias set is what let sched2 hoist
@@ -2010,7 +2026,7 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   first and loads the stack arguments behind the member stores; all store orders, field types, unions, an empty
   virtual base, a by-value struct for the stack arguments and every single `-f` flag leave it), `nv_vp1_dxva2_build.cc` (0x824f7e0: `o + n` not folded),
   `nv_vp1_dec_i.cc` (0x8250400: r3 vs r7), `nv_vp1_flush.cc` (0x82514a0/0x8251540: ring copy schedule),
-  `nv_vp1_get.cc` (0x82515e0: one extra saved register). Nine large spill-heavy functions are left in asm.
+  `nv_vp1_get.cc` (0x82515e0: one extra saved register). Eight large spill-heavy functions are left in asm.
 - `nv_vp1_dxva2_slice.cc` (0x824e820): the 0x360-byte slice record is a packed struct written through a
   `put16(unsigned char *, unsigned short)` helper, except the first `top` store, which is a plain packed field
   assignment; `o--; o->cnt++` for the repeat path and a separate `int i` per loop.
@@ -2030,6 +2046,14 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   original keeps `this + 124` in r11, `b` in r14, `j` in r13, the coefficient giv in r12, x in r10 and y in r8,
   and spills luma `i`, `this + 0x23c` and `i * 4` (frame 112). Ours puts `this + 124` in r10 (frame 108 with a
   shared `i`), and the scheduling cascades from there.
+- Parked `park/nv_vp1_dec_b8.cc` (`CNvH264PredVP1::dec_b8`, 0x8250fe0, the 8x8 form of `dec_b`; 140 of 608
+  halfwords). Levers from `dec_b`: `c = p` right after `get()`, `long` ring fields, the chroma header pointer taken
+  before the ring updates, and the chroma `put` offset as its own `int o` statement. Here the ignored `get()` result
+  needs `if (get(...) < 0) {}` to flush the argument pop, and `dequant8` runs on both paths (`memset` otherwise).
+  Left: the luma header issues the `c[1]` chain before `y`; the second header's `0` is set before the second `get()`
+  in r12; the chroma `i` (r11 in the original) and the `dc` giv (r12) are swapped, the giv outranking `i` (7 uses
+  over 186 insns). Ruled out: a shared `k`, `"+r"` on `i`, x/y order and types, statement and ring orders, `z = 0`
+  locals, `unsigned k`.
 - Parked `park/nv_vp1_dec_x.cc` (`dec_x`, 0x82517a0, packs the 28/36-byte luma and chroma descriptors and the
   residual blocks; 316 of 1360 halfwords): the 216-byte frame and spill slots match. Levers: `memset` as a plain
   call (`hx_memset` bound by `__asm__`), the entry pointer in two steps (`e = slc + k * 104; e = e + 0x5c0`, so
@@ -2072,6 +2096,14 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   second base's, `ops` wrapped in a struct, stores through a `pmf *` local (538), clearing `ops[15]` first, the
   `.f`/`.a` words written through a `he_op` view with the `.a` store moved later (326-570, the struct stores change
   every alias set), and a 480-variant hill-climb over the body's statement order). Six large decode functions are left in asm.
+- Parked `park/nv_gdc_frame_i16.cc` (`hd_frame_i16`, 0x8252f20, 625 of 720 halfwords) and
+  `park/nv_gdc_frame_i4.cc` (`hd_frame_i4`, 0x8253500, 343 of 928). The clamp needs `int m = 255` inside the
+  inline (the constant is loaded before the `>= 0` test), and the 4x4 add is an inline helper taking `d`, `stride`,
+  `p`, `b` with sixteen explicit stores (written in the loop body, `&b[1]` is hoisted into r14). The intra mode
+  call is `(g->*g->ops[16 + mode])(...)`. Left in i4: the frame is 4 bytes larger, the chroma keeps a `k * 2` giv
+  for `dc[c][k]` the original indexes directly, so `k` and the row counter take other slots. Left in i16: the
+  original's frame is 0x1c0 against 0x1b8, it spills `j`, `k`, `y`, three `g->q` copies and `i * 4`, and does not
+  strength-reduce `k * 32`.
 - Parked `park/nv_gdc_frame_d.cc` (`he_gdc_frame_d`, 0x82541c0, first draft): the 0x68-byte entry loop runs luma
   and chroma MC per entry type with weighted prediction when the log weight is `>= 0`, then the 4x4 or 8x8 luma
   residual (the 8x8 add is inline, eight clamped pels per row) and the chroma residual. Block layout and calls

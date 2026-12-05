@@ -1,0 +1,182 @@
+/* asmtree-cflags: -gcc=q3.3 -O2 -fomit-frame-pointer -frename-registers */
+/* asmtree-syms: memset=0x08045954 */
+void *hx_memset(void *d, int c, unsigned n) __asm__("memset");
+
+struct hd_mb {
+    unsigned short f0;
+    unsigned short cbp4;
+    unsigned char cbp8;
+    unsigned char dc16;
+    unsigned char ac[2];
+    unsigned char dc[2];
+};
+
+struct hd_pps {
+    char pad[6];
+    unsigned char f6;
+    char pad7[0x138 - 7];
+    int qp[3];
+};
+
+union hd_s {
+    short s;
+};
+
+struct hd_slice {
+    char coef4[16][32];
+    char coef_dc[32];
+    char coef[8][32];
+    short dc[8];
+    char coef8[4][128];
+    char pad530[0xc80 - 0x530];
+    unsigned char scale4[3][16];
+    unsigned char scale8[64];
+    char padcf0[0xcf4 - 0xcf0];
+    unsigned flags;
+    char padcf8[0xed0 - 0xcf8];
+    int lossless;
+    int bqp[16];
+    int bqp8[4];
+    int qpy;
+    int qpc;
+    char padf2c[0xf38 - 0xf2c];
+    int w;
+    short h;
+};
+
+struct hd_ring {
+    long base, id, wr, avail, cnt, f20, f24, pos, size;
+};
+
+class hd_xform {
+public:
+    virtual void scan4(char *c, short *b, int ll);
+    virtual void dequant4(short *b, int qp, unsigned char *s);
+    virtual void idct4(short *b);
+    virtual void scan8(char *c, short *b, int ll);
+    virtual void dequant8(short *b, int qp, unsigned char *s);
+    virtual void idct8(short *b);
+    virtual void dequant_dc16(short *d, int qp, int s);
+    virtual void idct_dc16(short *d);
+    virtual void dequant_dc(short *d, int qp, int s);
+    virtual void idct_dc(short *d);
+};
+
+struct hd_cmd {
+    virtual void put4(short *b, short *o, int stride);
+    virtual void put8(short *b, short *o, int stride);
+    virtual void v2();
+    virtual void v3();
+    virtual void put(short *b, short *o, int stride);
+};
+
+struct ddsp_i {
+    virtual void key();
+    virtual ~ddsp_i() {}
+};
+
+struct CNvH264PredVP1 : ddsp_i {
+    virtual void key2();
+    unsigned m4, m8;
+    hd_ring ring[4];
+    hd_mb *mb;
+    hd_pps *pps;
+    hd_slice *slc;
+    hd_xform *xf;
+    void *m172;
+    int m176, m180, m184;
+    char pad188[0x25c - 188];
+    int hist[5];
+    hd_cmd *m270;
+
+    int get(int f, int a, int idx, unsigned char **p, int *n) __asm__("FUN_082515e0");
+    void dec_b8() __asm__("FUN_08250fe0");
+};
+
+void CNvH264PredVP1::dec_b8()
+{
+    unsigned char *p;
+    int n;
+    int fl;
+    int k;
+    short b[64];
+    if (get(m184 ? ((slc->flags ^ 1) & 1) : 0, 4, 2, &p, &n) < 0) {
+    }
+    unsigned char *c = p;
+    fl = 0;
+    if (hist[0])
+        fl = 8;
+    if (m184) {
+        if (slc->flags & 1) {
+            fl |= 32;
+            if (hist[1] && hist[2])
+                fl |= 64;
+        } else if (hist[0] && hist[1])
+            fl |= 64;
+        if (pps->f6)
+            fl |= 16;
+        if (hist[4])
+            fl |= 0x80;
+    }
+    for (k = 0; k < 4; k++) {
+        int x = (k & 1) * 8;
+        unsigned char y = ((k >> 1) << 3) << 4;
+        c[0] = fl;
+        c[1] = ((3 - k) << 4) | 3;
+        c[2] = y | x;
+        c[3] = slc->bqp8[k] + 1;
+        *(short *)(c + 4) = slc->w;
+        *(short *)(c + 6) = slc->h;
+        if ((mb->cbp8 >> k) & 1) {
+            xf->scan8(slc->coef8[k], b, slc->lossless != 0);
+        } else {
+            hx_memset(b, 0, sizeof b);
+        }
+        xf->dequant8(b, pps->qp[0], slc->scale8);
+        xf->idct8(b);
+        m270->put8(b, &((short *)n)[y + x], 16);
+        c += 8;
+    }
+    ring[2].cnt += 4;
+    ring[2].wr += 0x20;
+    ring[2].pos += 0x100;
+    get(m184 ? ((slc->flags ^ 1) & 1) : 0, 1, 3, &p, &n);
+    unsigned char *d = p;
+    ring[3].cnt++;
+    ring[3].wr += 8;
+    ring[3].pos += 0x80;
+    *d++ = fl | 2;
+    *d++ = 3;
+    *d++ = 0;
+    *d++ = slc->qpc + 1;
+    *(short *)d = slc->w;
+    d += 2;
+    *(short *)d = slc->h;
+    short b4[16];
+    for (int c = 0; c < 2; c++) {
+        if (mb->dc[c]) {
+            xf->idct_dc(&slc->dc[c * 4]);
+            xf->dequant_dc(&slc->dc[c * 4], pps->qp[1 + c], slc->scale4[1 + c][0]);
+        } else {
+            hd_s *z = (hd_s *)&slc->dc[c * 4];
+            z[0].s = 0;
+            z[1].s = 0;
+            z[2].s = 0;
+            z[3].s = 0;
+        }
+        for (int i = 0; i < 4; i++) {
+            int x = (i & 1) * 4;
+            int y = (i >> 1) * 4;
+            if ((mb->ac[c] >> i) & 1) {
+                xf->scan4(slc->coef[c * 4 + i], b4, slc->lossless != 0);
+                xf->dequant4(b4, pps->qp[1 + c], slc->scale4[1 + c]);
+            } else {
+                hx_memset(b4, 0, 32);
+            }
+            b4[0] = slc->dc[c * 4 + i];
+            xf->idct4(b4);
+            int o = (y * 8 + x) * 2 + c;
+            m270->put(b4, (short *)n + o, 16);
+        }
+    }
+}

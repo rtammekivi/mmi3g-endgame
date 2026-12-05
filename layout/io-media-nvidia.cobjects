@@ -334,7 +334,9 @@
 0809d280 src/io-media-nvidia/nv_capture_cb_loop.cc .gcc_except_table=0837a928
 0809d420 src/io-media-nvidia/nv_stop_all.cc
 0809e240 src/io-media-nvidia/nv_surf_fourcc.cc
+0809e420 src/io-media-nvidia/nedl_aspect_fit.c
 0809e8e0 src/io-media-nvidia/nedl_render_black_bar.cc
+0809e9a0 src/io-media-nvidia/nedl_worker_ctor.cc
 0809f0a0 src/io-media-nvidia/nedl_worker_dtor.cc
 0809f660 src/io-media-nvidia/nedl_worker_loop.cc
 0809f7c0 src/io-media-nvidia/nedl_worker_send.cc .gcc_except_table=0837a97a
@@ -1630,6 +1632,7 @@
 081dbb00 src/io-media-nvidia/nv_h264_bsp_feed.cc
 081dc0e0 src/io-media-nvidia/nv_h264_bsp_vfn.cc
 081dc8a0 src/io-media-nvidia/nv_h264_bsp_scaling.cc
+081dc960 src/io-media-nvidia/nv_h264_bsp_pps.cc
 081dcc80 src/io-media-nvidia/nv_h264_bsp_slice.cc
 081dd660 src/io-media-nvidia/nv_h264_bsp_reorder.cc
 081dd800 src/io-media-nvidia/nv_h264_bsp_pwt.cc
@@ -1651,10 +1654,14 @@
 081e0560 src/io-media-nvidia/nv_h264_ctx_pic.cc
 081e08e0 src/io-media-nvidia/nv_h264_ctx_mb.cc
 081e0a00 src/io-media-nvidia/nv_h264_intra4x4_mode.cc
+081e14a0 src/io-media-nvidia/nv_h264_ctx_nbr_left.cc
 081e1580 src/io-media-nvidia/nv_h264_ctx_nbr.cc
+081e1620 src/io-media-nvidia/nv_h264_ctx_nbr_tr.cc
 081e1720 src/io-media-nvidia/nv_h264_intra8_modes.cc
+081e1ae0 src/io-media-nvidia/nv_h264_ctx_nbr_cleft.cc
 081e1ba0 src/io-media-nvidia/nv_h264_ctx_nbr_c.cc
 081e1e20 src/io-media-nvidia/nv_h264_ctx_nbr_cr.cc
+081e1f00 src/io-media-nvidia/nv_h264_ctx_mb_left.cc
 081e2080 src/io-media-nvidia/nv_h264_ctx_mbtop.cc
 081e2300 src/io-media-nvidia/nv_h264_ctx_mb16_left.cc
 081e2440 src/io-media-nvidia/nv_h264_ctx_mbtop16.cc
@@ -2030,6 +2037,7 @@
 0824fd40 src/io-media-nvidia/nv_vp1_dxva2_stubs.cc
 0824fe40 src/io-media-nvidia/nv_vp1_ctor.cc .gcc_except_table=0837efa6
 08250160 src/io-media-nvidia/nv_vp1_dtor.cc
+08250b80 src/io-media-nvidia/nv_vp1_dec_b.cc
 08252240 src/io-media-nvidia/nv_vp1_set.cc
 082523e0 src/io-media-nvidia/nv_gdc_new.cc .gcc_except_table=0837efb8
 08252a00 src/io-media-nvidia/nv_ddsp_c_dtor.cc .gcc_except_table=0837efca
