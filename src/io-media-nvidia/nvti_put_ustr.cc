@@ -1,4 +1,4 @@
-/* asmtree-cflags: -gcc=q3.3 -O2 -fomit-frame-pointer -frename-registers -fno-reorder-blocks */
+/* asmtree-cflags: -gcc=q3.3 -O2 -fomit-frame-pointer -frename-registers -fno-force-mem */
 
 struct NvtiWriter;
 struct NvtiWriterVt {
@@ -56,9 +56,6 @@ void nvti_put_ustr(NvtiWriter *w, const NvtiUstr &s, unsigned char *out)
     unsigned len = s.length();
     w->vt->put_u32(w, len, out);
     const unsigned short *d = s.c_str();
-    unsigned char *o = out + 4;
-    for (unsigned i = 0; i < len; i++) {
-        w->vt->put_u16(w, *d++, o);
-        o += 2;
-    }
+    for (unsigned i = 0; i < len; i++)
+        w->vt->put_u16(w, d[i], out + 4 + i * 2);
 }
