@@ -516,6 +516,12 @@ Before rewriting control flow or shuffling locals, verify every callee and param
 - **Large field offset in r0**: `mov.w #off,r0; mov.l @(r0,rP),rN` repeated per use, where ours splits the offset
   into `add #K; mov.l @(d,rN)`, is an index the front end could not fold: `int k = 37; ((T **)p)[k]`. The address
   stays reg+reg and reload rematerialises the constant at each use (nv_h264p_nbr_nonaff.cc).
+- **Library inline called out of line in one place only**: GCC 3.3's tree inliner counts the statements inlined
+  under one top-level call (`inlined_stmts`, reset when it returns to the caller) and past `max-inline-insns` (600)
+  refuses callees above `min-inline-insns`. A second `basic_string` member whose lock/unlock and `~allocator` are
+  calls while the first's are inline is one inlined constructor of a struct holding both, each string in a wrapper
+  class (`struct S { S() {} std::string s; };`) for the extra nesting; `--param max-inline-slope` sweeps confirm the
+  mechanism (io-media-nvidia `nv_desc_service_on.cc`).
 - **Arms joining one insn later**: two arms calling one inline where the original keeps a base address set-up in
   each arm before the `bra` into the shared tail (ours cross-jumps it) compute that base before the arm's own load:
   pass the base as an inline parameter ahead of the loaded value, `f(&s->hdr.f, s->x1d0)`, not a member function
