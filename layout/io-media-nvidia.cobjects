@@ -954,6 +954,7 @@
 0812ec60 src/io-media-nvidia/mp4_reader.cc
 0812f2e0 src/io-media-nvidia/mp4_reader_frame.cc
 0812f480 src/io-media-nvidia/mp4_file.cc
+0812f840 src/io-media-nvidia/mp4_make_esd.cc
 0812fc00 src/io-media-nvidia/mp4_movie_api.cc
 08130680 src/io-media-nvidia/mp4_movie_od.cc
 081309e0 src/io-media-nvidia/mp4_video_info.cc
@@ -962,6 +963,7 @@
 08130ea0 src/io-media-nvidia/mp4_movie_parse.cc
 08130fc0 src/io-media-nvidia/mp4_mem_stream.cc
 08131240 src/io-media-nvidia/mp4_media_api.cc
+08131760 src/io-media-nvidia/mp4_new_sample_desc.cc
 08131ae0 src/io-media-nvidia/mp4_media_desc.cc
 08131e20 src/io-media-nvidia/mp4_media_dcd.cc
 08132100 src/io-media-nvidia/mp4_media_decoder_info.cc
@@ -974,12 +976,14 @@
 08133540 src/io-media-nvidia/mp4_media_wrap.cc
 08133700 src/io-media-nvidia/mp4_list.cc
 081339a0 src/io-media-nvidia/mp4_iod.cc
+08133d60 src/io-media-nvidia/mp4_iod_serialize.cc
 081343c0 src/io-media-nvidia/mp4_od_destroy.cc
 081346c0 src/io-media-nvidia/mp4_handle.cc
 08134960 src/io-media-nvidia/mp4_handle_stream.cc
 08134bc0 src/io-media-nvidia/mp4_es_id_inc.cc
 08134da0 src/io-media-nvidia/mp4_es_desc.cc
 08135060 src/io-media-nvidia/mp4_es_desc_size.cc
+08135320 src/io-media-nvidia/mp4_es_desc_serialize.cc
 08135a20 src/io-media-nvidia/mp4_iod_destroy.cc
 08135d20 src/io-media-nvidia/mp4_parse_desc.cc
 08135f40 src/io-media-nvidia/mp4_default_desc.cc
