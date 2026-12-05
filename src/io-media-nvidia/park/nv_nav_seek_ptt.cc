@@ -183,11 +183,11 @@ int gn_seek_ptt2(char *p, int n)
         break;
     case 1:
         *(int *)(p + 112) = gn_pg_aac0(gn_pg(p)) - 1;
-        n = gn_ptt_72c0(p + 144, gn_pg_cnt(gn_pg(p)));
+        { int k = gn_pg_cnt(gn_pg(p)); n = gn_ptt_72c0(p + 144, k); }
         break;
     case 2:
         *(int *)(p + 112) = gn_pg_aac0(gn_pg(p)) - 1;
-        gn_ptt_7320(p + 144, gn_pg_cnt(gn_pg(p)));
+        { int k = gn_pg_cnt(gn_pg(p)); gn_ptt_7320(p + 144, k); }
         n = gn_ptt_7340(p + 144);
         break;
     default:
