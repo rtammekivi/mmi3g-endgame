@@ -83,6 +83,7 @@ typedef struct gs_Btrt {
     } \
     is->ptr += 4; \
     is->available -= 4; \
+    err = 0; \
     self->bytes_read += 4
 
 extern const char s_082bc330[] __asm__("s_082bc330");
@@ -154,6 +155,21 @@ int gs_btrt_calc_size(gs_Atom *s)
     if (err)
         goto bail;
     self->size += 8;
+bail:
+    return err;
+}
+
+int gs_btrt_read(gs_Atom *s, gs_Atom *proto, gs_Stream *is)
+{
+    int err;
+    gs_Btrt *self = (gs_Btrt *)s;
+    if (self == 0) {
+        err = -2;
+        goto bail;
+    }
+    self->super->create_from(s, proto, is);
+    GET32(avg_bitrate);
+    GET32(max_bitrate);
 bail:
     return err;
 }

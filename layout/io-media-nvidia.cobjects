@@ -720,6 +720,7 @@
 080ee880 src/io-media-nvidia/demux_mp4_dtor.cc
 080eeec0 src/io-media-nvidia/demux_mp3_ctor.cc .gcc_except_table=0837bcf0
 080ef2e0 src/io-media-nvidia/nv_mpa_src.cc
+080ef540 src/io-media-nvidia/nv_mpa_src_time.cc
 080ef620 src/io-media-nvidia/nv_mpa_src_ainfo.cc
 080ef660 src/io-media-nvidia/nv_mpa_src_seek.cc
 080f0140 src/io-media-nvidia/nv_mpa_src_release.cc
@@ -833,6 +834,7 @@
 0810e420 src/io-media-nvidia/nv_map_tree.cc
 0810ec60 src/io-media-nvidia/nv_render_mgr.cc
 0810f140 src/io-media-nvidia/nv_render_mgr_ipc.cc
+0810f300 src/io-media-nvidia/nv_render_mgr_zoom.cc
 08110060 src/io-media-nvidia/nv_video_ipc_thread_dtor.cc
 08110be0 src/io-media-nvidia/nv_ipc_capture.cc
 08111640 src/io-media-nvidia/nv_ipc_capture_ops.cc
@@ -1171,6 +1173,7 @@
 081638e0 src/io-media-nvidia/nv_threading_qnx.cc
 08163d40 src/io-media-nvidia/nv_sem_create.cc
 08163de0 src/io-media-nvidia/nv_threading_sem.cc
+08163fc0 src/io-media-nvidia/nv_timer_thread.cc
 081640e0 src/io-media-nvidia/nv_timer_create.cc
 081641c0 src/io-media-nvidia/nv_threading_thread.cc
 081644a0 src/io-media-nvidia/nv_thread_set_prio.cc
@@ -1530,6 +1533,7 @@
 081d3300 src/io-media-nvidia/nv_h264p_util.cc
 081d35c0 src/io-media-nvidia/nv_h264p_blk_nbr.cc
 081d39e0 src/io-media-nvidia/nv_h264p_getnbr_wrap.cc
+081d3a60 src/io-media-nvidia/nv_h264p_nbr_nonaff.cc
 081d3e80 src/io-media-nvidia/nv_h264p_newpic.cc
 081d3f80 src/io-media-nvidia/nv_h264p_events.cc
 081d40a0 src/io-media-nvidia/nv_h264p_ev_misc.cc
@@ -1631,6 +1635,7 @@
 081efe60 src/io-media-nvidia/nv_spu_render_api.cc
 081f0000 src/io-media-nvidia/nv_spu_render_set.cc
 081f00a0 src/io-media-nvidia/nv_spu_render_mode.cc
+081f05c0 src/io-media-nvidia/nv_spu_dcsq.cc
 081f0fc0 src/io-media-nvidia/nv_spu_render_time.cc
 081f1040 src/io-media-nvidia/nv_spu_render_yuv.cc
 081f1500 src/io-media-nvidia/nv_spu_render_fill.cc

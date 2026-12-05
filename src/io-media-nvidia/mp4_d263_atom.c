@@ -86,6 +86,7 @@ typedef struct gs_D263 {
     } \
     is->ptr += 4; \
     is->available -= 4; \
+    err = 0; \
     self->bytes_read += 4
 
 extern const char s_082bc2ec[] __asm__("s_082bc2ec");
@@ -174,6 +175,29 @@ int gs_d263_calc_size(gs_Atom *s)
         if (err)
             goto bail;
         self->size += self->bitrate->size;
+    }
+bail:
+    return err;
+}
+
+int gs_d263_read(gs_Atom *s, gs_Atom *proto, gs_Stream *is)
+{
+    int err;
+    gs_D263 *self = (gs_D263 *)s;
+    if (self == 0) {
+        err = -2;
+        goto bail;
+    }
+    err = self->super->create_from(s, proto, is);
+    GET32(vendor);
+    GET8(decoder_version);
+    GET8(h263_level);
+    GET8(h263_profile);
+    if (self->size > 15) {
+        err = mp4_parse_atom(is, &self->bitrate);
+        if (err)
+            goto bail;
+        self->bytes_read += self->bitrate->size;
     }
 bail:
     return err;
