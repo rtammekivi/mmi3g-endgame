@@ -2003,6 +2003,25 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   virtual base, a by-value struct for the stack arguments and every single `-f` flag leave it), `nv_vp1_dxva2_build.cc` (0x824f7e0: `o + n` not folded),
   `nv_vp1_dec_i.cc` (0x8250400: r3 vs r7), `nv_vp1_flush.cc` (0x82514a0/0x8251540: ring copy schedule),
   `nv_vp1_get.cc` (0x82515e0: one extra saved register). Nine large spill-heavy functions are left in asm.
+- `nv_vp1_dxva2_slice.cc` (0x824e820): the 0x360-byte slice record is a packed struct written through a
+  `put16(unsigned char *, unsigned short)` helper, except the first `top` store, which is a plain packed field
+  assignment; `o--; o->cnt++` for the repeat path and a separate `int i` per loop.
+- Parked `park/nv_vp1_dxva2_mbctrl.cc` (0x824ecc0, the 32-byte macroblock control record; 133 of 816
+  halfwords). Levers: the mb type tests and the switch read `pps->type` directly (a `short` local drops the
+  `extu.w`/`exts.w`), and the byte-1 bitfields are `unsigned short` (an `unsigned char` `type` narrows the load to
+  `mov.b`). Left: in the B_8x8 sub loop the original stores `c->p.ref` before loading `sp->shape` into r2, so
+  ifcvt hoists the `mov #1,r1`. Reading the shape first gets the hoist but schedules the load above the store.
+  Reading it after the store puts it in r1 and blocks the hoist. The loop constants also take other global
+  registers. The switch's empty default block lands after `case 0`, not after `case 34`; source label order and
+  explicit `case 1..31` don't move it. The `ri` byte copy renames differently. Ruled out: a switch for the
+  sub-shapes (it gives a decision tree), `int`/`~0xffff` masks, a `sh = j * 2` local, `v` declared earlier,
+  byte-pointer stores.
+- Parked `park/nv_vp1_dec_p.cc` (`CNvH264PredVP1::dec_p`, 0x8250600; 489 of 704 halfwords, shape 193). The
+  structure matches: header via `get()`, `w` and `qpy`/`qpc` as `int` fields read narrowed, luma DC16 path, 16
+  blocks with `hx_memset` and `m270->put`, then the chroma header. Left: global allocation of the luma pass. The
+  original keeps `this + 124` in r11, `b` in r14, `j` in r13, the coefficient giv in r12, x in r10 and y in r8,
+  and spills luma `i`, `this + 0x23c` and `i * 4` (frame 112). Ours puts `this + 124` in r10 (frame 108 with a
+  shared `i`), and the scheduling cascades from there.
 - Parked `park/nv_vp1_dec_x.cc` (`dec_x`, 0x82517a0, packs the 28/36-byte luma and chroma descriptors and the
   residual blocks; 316 of 1360 halfwords): the 216-byte frame and spill slots match. Levers: `memset` as a plain
   call (`hx_memset` bound by `__asm__`), the entry pointer in two steps (`e = slc + k * 104; e = e + 0x5c0`, so
