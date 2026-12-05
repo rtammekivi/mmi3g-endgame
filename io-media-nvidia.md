@@ -632,9 +632,7 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   Reader helpers parked: `FUN_0811fc20` (skip, `nv_asf_parser_skip.cc`): seek result copied to r7 in the original, which also
   loads the read vtable into r6 (block-scoped or separate seek/read results, `goto` for the 0x8000000c retry, `long r`,
   a `pos + n` local and the single `-f` flags don't help);
-  `FUN_0811fce0` (`nv_asf_parser_readvar.cc`): Need argument scheduling, the original sets r6 before r4 (`this->`,
-  `r` declared up front, an assignment in the `if`, the size-first reader, an inline
-  `Need0(n)` wrapper, a default argument, `!n` as the flag and `const` parameters don't help); `FUN_0811fe60`, `FUN_081201e0`
+  `FUN_0811fe60`, `FUN_081201e0`
   (`nv_asf_parser_wchars.cc`, `nv_asf_parser_wstr.cc`): `mov #2,r0`/`mov r15,r4` order in the inlined u16 read;
   `FUN_08120020` (`nv_asf_parser_qwords.cc`): renamed registers. `NvAStr::p` must be `const char *` so it doesn't alias
   `cur`.
@@ -908,11 +906,9 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   the original loads 0xad into r8 before the call, shifts `agid << 6` after it and zeroes the cdb @8, @0, @4; ours
   shifts first and loads 0xad after. cdb store orders, `= {0}`/`{0xad}`, builtin and library memset, an `op` local,
   declaration order, `agid` types and C don't help.
-- `FUN_080ca600` (CSS DecryptDiscKey, `src/io-media-nvidia/park/dvd_css_disc_key.cc`): only the `0x8000000a`
-  return value load, before the loop's `bf` in the original and after it in ours. A result variable, `continue`,
-  `__builtin_expect`, do-while and counter types don't help.
-- `FUN_080ca6e0` (CSS sector descramble, same park file): the loop matches; the prologue has `sec + 85` in r12 and
-  `key` in r13 where ours swaps them. Statement orders, byte temporaries and casts don't help.
+- `FUN_080ca6e0` (CSS sector descramble, `src/io-media-nvidia/park/dvd_css_descramble.cc`): the loop matches;
+  the prologue has `sec + 85` in r12 and `key` in r13 where ours swaps them. Statement orders, byte temporaries and
+  casts don't help.
 - More CNvCss idioms: test errors as `(unsigned)r >> 31`; declare callees `int` when the result is ignored; put key
   pointers in a local right before the call; `NvAtapi::Command` as a real virtual (slot 6) rather than a
   function-pointer wrapper; results as `bool ok = ... >= 0`; unrolled byte copies; helpers returning `void`
@@ -1261,11 +1257,11 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   `.set`, not asmtree-syms.
 - Parked in `park/`: `nv_file_stdio_read.cc` (`FUN_08172780` read loop, `FUN_08172880` write, hidden getter 0x8172940:
   the original copies stack arg `got` to a new slot and doesn't jump-thread the inlined set_mode result),
-  `nv_file_stream.cc` (rd_u24/u64 0x81732e0/0x8173400: `long long` count stored high word first, which rd_u16
+  `nv_file_stream.cc` (rd_u64 0x8173400: `long long` count stored high word first, which rd_u16
   and rd_u32 (`nv_file_stream_rd_u32.cc`, with an inline `sw32()` for the swap) get from a
-  `union { long long v; int w[2]; }` set low word first under strict aliasing; rd_u24 with a buffer below the count
-  stores the union through `&n` and `long long n` high word after the vtable load; hard-register constants, inline
-  read helpers and the flag sweep don't reorder the two count stores), rd_line (18 lines: rename ticks and the
+  `union { long long v; int w[2]; }` set low word first under strict aliasing; rd_u24
+  (`nv_file_stream_rd_u24.cc`) keeps buffer and count in one frame struct, so the stores address `r15` directly, and
+  needs the high word in alias set 0 (`union { int v; char c; } hi`) so it conflicts with the vtable load), rd_line (18 lines: rename ticks and the
   `-1` seek arguments loaded early; the vbase call reads `off` first and the vptr through `@(r0,rN)`; rd_str's
   `while` with the call in the condition is worse), wr_u64 and rd_u64 (~100 lines: the original keeps each
   64-bit mask constant in one register for both of its uses and saves r14; the masked terms in source order
@@ -1787,10 +1783,9 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   reproduces the r10/r11 allocation. The asm splits at 0x820f2e2, f902, 10142, 10222, 10262, 10f42 are 2 bytes late.
 - Parked in `park/`: `nv_nav_spu.cc` (`FUN_0820e280`),
   `nv_nav_ptt.cc` (`FUN_0820f4e0`: compare order vs block order), `nv_nav_next.cc` (0x820f5c0/0x820f7c0: scratch
-  renames), `nv_nav_seek_ptt.cc` (`FUN_08211ae0`, 2 halfwords: the
-  counts go in temporaries before the `p + 144` calls; left is the early `gn_resume` sibcall address in r0 where
-  the original has r2: it is the function's first renamed chain, so regrename takes r0; expect forms, a `goto`
-  to a tail call and a count local don't change it).
+  renames). An early sibcall return whose address lands in r2 where ours takes r0 (regrename's first chain) is a
+  `goto` to the tail call placed inside the `switch` after `default:` (`nv_nav_seek_ptt.cc`): regrename walks
+  blocks in source order, and placed after the switch's renames r0 is no longer the oldest free register.
   Bookmark resume 0x820fb60, 0x8210f60 and the trace-macro functions 0x8210b60/0x8211dc0 are left in asm.
 
 ## Navigation lists, queue and control (0x820a000 on)
