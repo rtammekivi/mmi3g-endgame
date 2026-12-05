@@ -125,7 +125,8 @@ int gi_ctx::time_seek(const NvHmsf &t, int *cell, int *lbn)
             return r;
         NvHmsf sum = acc + cell_time;
         while (sum > t) {
-            int s = cells.step(-1, (sum - t).Seconds() * 2);
+            unsigned int n2 = (sum - t).Seconds() * 2;
+            int s = cells.step(-1, n2);
             if (s == 0 && (s = cells.at(21)) == 0)
                 break;
             *lbn += s;
@@ -140,7 +141,8 @@ int gi_ctx::time_seek(const NvHmsf &t, int *cell, int *lbn)
             return r;
         NvHmsf sum = acc + cell_time;
         while (sum <= t) {
-            int s = cells.step(1, (t - sum).Seconds() * 2);
+            unsigned int n2 = (t - sum).Seconds() * 2;
+            int s = cells.step(1, n2);
             if (s == 0 && (s = cells.at(20)) == 0)
                 goto done;
             *lbn += s;
