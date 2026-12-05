@@ -66,8 +66,10 @@ int gc_ctx_ctopl_avail(gc_ctx *c, int blk)
         if (c->a.x228 != 1)
             goto yes;
         if (c->a.x234) {
-            int k = 0x100;
-            if (!(c->b.flags[c->b.mb->x52[blk] + n].flags & k))
+            register int k asm("r8");
+            unsigned f = c->b.flags[c->b.mb->x52[blk] + n].flags;
+            k = 0x100;
+            if (!(f & k))
                 return 0;
             if (c->b.mb->intra || !c->b.mbs[n].intra)
                 goto yes;

@@ -1619,12 +1619,12 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   tests 0x81e14a0/0x81e1ae0 (`nv_h264_ctx_nbr_left.cc`, `nv_h264_ctx_nbr_cleft.cc`) take the same shape with the
   pair's second flag index in its own `int m = n + 1;`. The DC fallback in 0x81e1f00 is `!gc_nl(c)` and
   `gc_nt(c) == 0` over `!avail()` inlines, as in 0x81e1720.
+- `nv_h264_ctx_nbr_ctl.cc` (0x81e1c40, top-left): the `c->b.mb` reloads at the fallbacks come from
+  `-fno-cse-skip-blocks` with the pair's neighbour in its own `t`/`l`. The blk 2 arm's `0x100` sits in r8, loaded
+  after the flag load that regrename also put in r8, so sched2 can't hoist it: `register int k asm("r8")` set after
+  the flag is read into its own local. A plain `k` set there takes r4; set before the load, sched2 hoists it.
 - Parked in `park/`: `nv_h264_dpb_store.cc` (`FUN_081de5e0`: d+0x15fc base kept in r12),
   `nv_h264_ctx_set_pic.cc` (`FUN_081e0780`),
-  `nv_h264_ctx_nbr_ctl.cc` (0x81e1c40, top-left, 10 of 240 halfwords: the `c->b.mb` reloads at the fallbacks come
-  from `-fno-cse-skip-blocks` with the pair's neighbour in its own `t`/`l`; the blk 2 arm's `0x100` is a local `k`
-  so that 10 outranks it for r4. Left: sched2 hoists `k`'s load to the top of that block, where the original loads
-  it into r8 after the flag load renamed into r8; `k` set after the load or in the test takes r4 again),
   `nv_h264_ctx_mode16.cc` (`FUN_081e2120`: `b = 0` hoisted above the call), `nv_h264_ctx_skip_mv.cc` (`FUN_081e2880`:
   out-of-line success branches), `nv_h264_mv_field.cc` (`FUN_081e5740`: the original re-tests `field` after the
   `field || intra` test from `c+0x22c` and `a+48` without jump threading; ours threads it, even with a volatile load,
