@@ -96,21 +96,7 @@ struct CNvDescriptorParser {
     CNvDescriptorListener *listener;
 };
 
-int CNvDescriptorParser::ParseRegistration(CNvDescriptor *d, NvDescRegistration *i)
-{
-    unsigned char *p = d->getData();
-    unsigned len = d->getLength();
-
-    if (len <= 5)
-        return (int)0x8000000a;
-    CNvBitReader br(p + 2, len - 2);
-    i->format = br.Read(32);
-    for (unsigned k = 6; k < len; k++)
-        i->info.push_back(p[k]);
-    return 0;
-}
-
-int CNvDescriptorParser::OnRegistration(CNvDescriptor *d)
+int CNvDescriptorParser::OnRegistration(CNvDescriptor *const d)
 {
     NvDescRegistration info;
     info.format = 0;
@@ -121,7 +107,4 @@ int CNvDescriptorParser::OnRegistration(CNvDescriptor *d)
     return r;
 }
 
-__asm__(".set _ZN12CNvBitReaderC1EPKhj, FUN_08231840\n"
-        ".set _ZN12CNvBitReaderD1Ev, FUN_08231880\n"
-        ".set _ZNSt6vectorIhSaIhEE13_M_insert_auxEN9__gnu_cxx17__normal_iteratorIPhS1_EERKh, FUN_081c11c0\n"
-        ".global FUN_081b1620\n.set FUN_081b1620, _ZN19CNvDescriptorParser17ParseRegistrationEP13CNvDescriptorP18NvDescRegistration");
+__asm__(".set _ZN19CNvDescriptorParser17ParseRegistrationEP13CNvDescriptorP18NvDescRegistration, FUN_081b1620");
