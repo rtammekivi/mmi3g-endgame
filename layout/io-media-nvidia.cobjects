@@ -515,6 +515,7 @@
 080c6e20 src/io-media-nvidia/str_vec_alloc_copy.cc .gcc_except_table=0837b330
 080c6f60 src/io-media-nvidia/nv_dvd_obj_get.cc
 080c6fc0 src/io-media-nvidia/nv_css_obj.cc .gcc_except_table=0837b340
+080c7640 src/io-media-nvidia/dvd_open_path.cc .gcc_except_table=0837b36c
 080c7b00 src/io-media-nvidia/dvd_close.cc
 080c7d20 src/io-media-nvidia/dvd_drive_ops.cc
 080c81c0 src/io-media-nvidia/dvd_decrypt.cc

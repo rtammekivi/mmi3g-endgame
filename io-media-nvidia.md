@@ -264,10 +264,12 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   rematerialises 0; `ce60` stores `running` (0x528) through base `self + 0x4fc` with `@(44)`, ours r0-indexed.
   vt/function-pointer locals, real virtuals, store orders, zero locals, sub-struct pointers and `volatile` don't help.
 - `FUN_0809c4e0`: SjLj. Not tried.
-- `FUN_0809d4c0` (capture frame done, `src/io-media-nvidia/park/nv_frame_done.cc`): 704 halfwords against 688, flow
-  and blocks right. The original spills `f` to @28 and keeps `fill` in r14 (its `fill = self->fill_surf` inline);
-  ours spills `fill` and moves its store out of line. The sub rect is a scoped temp copied with `memcpy(&sub, &t, 8)`
-  (inlined as two `mov.l`). Ternary/if/nested `fill`, `bool` or `int f`, `f ? 1 : 2`, unsigned `idx` don't move it.
+- `FUN_0809d4c0` (capture frame done, `src/io-media-nvidia/park/nv_frame_done.cc`): 105 of 688 halfwords, same size.
+  `fill = 0` declared before the sub rect (its zero stores the rect's `p0`), set under `__builtin_expect(..., 1)`, the
+  sub rect stores in `p0.x, p1.x, p0.y, p1.y` order, and the std test is `!x0 || (!x8 && x30c)`. Left: in the first
+  block the original loads `mixer` into r14 before `fill`'s `mov #0,r14`, ours sets the zero first; the rest is
+  regrename picks (call-address registers r8/r9, test temporaries) and the `nedl_aspect_fit` argument copies. Flags,
+  the `fill` position, a mixer local and the 24 rect store orders don't move it.
 - `FUN_080a2c80` (NEDL video config ctor, `src/io-media-nvidia/park/nv_video_cfg.cc`): 8 normalized lines. An inline
   `nv_rect::set()` and `src.set(z, z, nw, nh)` repeated in both branches give the c+12/c+32 bases and the
   cross-jumped tail; the zero register is r5 after the mode store in the original, r3 in ours. No `z`, `z` set
