@@ -726,14 +726,11 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   belongs in `mp4_rd_wrap.cc`): 68 lines, `i` in r13 vs r12 and the copy loops' `>> 8` order. A typed copy of
   `e` in the avc1 branch stops the `e` reloads after the `e->x20` stores, and `total = 0; err = 0;` as statements
   gives the original's two zero registers.
-  `FUN_0812e1a0` (sawb/samr/mp4a audio info, `park/mp4_track_audio_info.cc`): 4 of 800 halfwords, the two
-  mode-search `tst r0,r3` that ours emits as `tst r3,r0`. The draft needs `-fno-force-mem`: with it `err` takes r13
-  after the `__movstr` copy, `sampleRate` r14 and `channels` stays in memory; with the default `-fforce-mem` (every
-  other unit) `err` takes r5 and both stack parameters get registers (150 halfwords, no asm position or single
-  flag helps). `-fno-force-mem` swaps the `and` operands (expand_binop puts the register first); a `set` local for
-  `mode_set` gives the right `tst` but moves `damr` from r3 to r2. The frame chains are `if (fps <= 4) { == 1 ...
-  == 4 } else fps * N` (gives the sawb store crossjump), `== 2` and `== 3` as separate tests, `damr` in a local;
-  the `__asm__ volatile ("")` after `d = dsi->data` lengthens `d` so the `d[1]` byte takes r3 first.
+  Audio info (`mp4_track_audio_info.cc`) needs `-fno-force-mem` (with `-fforce-mem` `err` and both stack parameters
+  take other registers). Under it `x->f & m` expands with the register first (`tst r3,r0`); a block-local `u32 s =
+  x->f;` inside the loop gives `tst r0,r3`. A pointer that should lose global allocation to a later byte value is
+  lengthened by an `__asm__ volatile ("")` where only it is live: in an empty `default:` of the switch before it
+  (right before its use, the asm also delays the post-increment copy behind a constant load).
   Hidden 0x8130de0 is a sibcall and needs its own object.
   From 0x8133700 on (lists, handles, descriptors) the library does sibcall: no `-fno-optimize-sibling-calls`; a
   tag range checked with `if` before a switch keeps a sibcall a GNU case range would merge. `FUN_08134180` (IOD
