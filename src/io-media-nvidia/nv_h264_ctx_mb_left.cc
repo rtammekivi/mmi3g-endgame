@@ -1,4 +1,4 @@
-/* asmtree-cflags: -gcc=q3.3 -O2 -fomit-frame-pointer -frename-registers -fno-gcse */
+/* asmtree-cflags: -gcc=q3.3 -O2 -fomit-frame-pointer -frename-registers */
 struct gc_mbf {
     unsigned short flags;
     char pad[8];
@@ -52,11 +52,21 @@ int gc_ctx_mode_fix(gc_ctx *c, int mode) __asm__("FUN_081e1f00");
 int gc_ctx_mb_left_avail(gc_ctx *c) __asm__("FUN_081e1f80");
 int gc_ctx_mb_top_avail(gc_ctx *c) __asm__("FUN_081e2080");
 
+static inline bool gc_nl(gc_ctx *c)
+{
+    return !gc_ctx_mb_left_avail(c);
+}
+
+static inline bool gc_nt(gc_ctx *c)
+{
+    return !gc_ctx_mb_top_avail(c);
+}
+
 int gc_ctx_mode_fix(gc_ctx *c, int mode)
 {
     if (mode == 2) {
-        int l = gc_ctx_mb_left_avail(c);
-        int t = gc_ctx_mb_top_avail(c);
+        int l = !gc_nl(c);
+        int t = gc_nt(c) == 0;
         if (l && t)
             return 2;
         if (l)
@@ -70,30 +80,29 @@ int gc_ctx_mode_fix(gc_ctx *c, int mode)
 
 int gc_ctx_mb_left_avail(gc_ctx *c)
 {
-    gc_pb *b = &c->b;
-    gc_mbi *mb = b->mb;
-    int n = mb->left;
+    int n = c->b.mb->left;
     if (n < 0)
         return 0;
-    gc_pa *a = &c->a;
-    if (a->x228 != 1) {
+    if (c->a.x228 != 1) {
     yes:
         return 1;
     }
     int m;
-    if (a->x234) {
-        if (!(b->flags[mb->x52[0] + n].flags & 0x100))
+    if (c->a.x234) {
+        if (!(c->b.flags[c->b.mb->x52[0] + n].flags & 0x100))
             return 0;
-        int ni = !b->mbs[n].intra;
         m = n + 1;
-        if (mb->intra && !((b->cur & 1) | ni))
+        int ni = !c->b.mbs[n].intra;
+        if (c->b.mb->intra && !((c->b.cur & 1) | ni))
             m = n;
-        if (!b->mb->intra && (~b->cur & 1 & ni))
-            m = b->mb->left;
+        if (!c->b.mb->intra && ((c->b.cur & 1) == 0 && ni))
+            m = c->b.mb->left;
+        if (c->b.flags[m].flags & 0x100)
+            goto yes;
     } else {
-        m = n;
+        if (c->b.flags[n].flags & 0x100)
+            goto yes;
+        return 0;
     }
-    if (b->flags[m].flags & 0x100)
-        goto yes;
     return 0;
 }
