@@ -1643,6 +1643,14 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   not the 4-bit value. Ruled out for cases 4-6: one shared `k`, `k` declared apart, the read inline in the call.
   The `-dn` dump shows ours picking r3 (last renamed in case 3) over r5 for case 5's call-site constant: the
   original renamed a chain to r3 somewhere after case 4's first block, likely a tail crossjumped later in ours.
+- Parked `park/nv_sprm_proxy_link.cc` (`FUN_08263a60`, the second link executor: set domain, SPRM reset and the
+  navigator's virtuals 13..31 with arguments): same size and frame (108, slots `a, s, y, x, p, q, n` from 56, then
+  the this+4/vtable temporaries of cases 2, 3 and 5), LSDA 0x837f230, 348 of 912 halfwords off, all renamed
+  registers (ours one register lower from case 1 on: `this` reload in r3 against the original's r12, Unregister
+  address in r6 against r9). The frame only matched with the last reads of case 6's `v27` and case 10's `v31` as
+  block-locals; case 6's `s == 3` read as a block-local, an inner `default` in case 8's switch only, and case 10
+  last in the switch each took off a few lines. Ruled out: `z` function-scope, a default in case 6's switch,
+  case 5's last read and case 9's read as block-locals, other case orders, and the usual flag sweep.
 - A stack `CSprmProxy` (`nv_sprm_proxy_run.cc`, `nv_hli_btn_cmd.cc`) is a class named `sp_proxy` with an
   out-of-line `sp_proxy(sr_title *)`, so the C1 binds to `nv_sprm_proxy.cc`'s symbol (a `FUN_082622c0` `.set`
   fails the link: it is not in a unit). Its destructor is `throw()`: out of line (`.set` to 0x8266d00) in the
