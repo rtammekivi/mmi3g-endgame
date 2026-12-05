@@ -4703,6 +4703,10 @@ and its choices say what the source was.
   came after the older register was overwritten in insn order: the argument loaded into r4 earlier because it was
   computed into a local first (`dev = self->nvma.dev;` before the call, `nedl_output_create.c`), or a field store
   moved after a store whose constant took r0 (`nvma_vip_create.cc`).
+  The reverse, a copy the original reads from the parameter register (`mov r7,r11`) where ours reads it from the
+  parameter's own copy (`mov r2,r11`), was made before the zero that reuses the parameter register: the initialized
+  copies come ahead of the zeroed counters (`int par = bottom; int c = k; int j = 0;`). Sweep all orders of the
+  initialized declarations; only one of 24 matched (`nv_h264_reflist_pick.cc`).
 - A parameter whose address is taken is stored to its slot at entry; the original storing it after the next
   parameter's copy passed a local copy instead (`int key = tid; find(key)`, `nv_thread_set_prio.cc`).
 - regrename sees the insns before sched2 reorders them: a later call argument assigned before a copy in the source
