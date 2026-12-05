@@ -1413,6 +1413,7 @@
 081a6400 src/io-media-nvidia/nv_ts_parser_ctor.cc .gcc_except_table=0837d468
 081a8400 src/io-media-nvidia/nv_ts_parser_reset.cc
 081a84c0 src/io-media-nvidia/nv_ts_parser_start.cc .gcc_except_table=0837d4c2
+081a8840 src/io-media-nvidia/nv_ts_parser_dtor.cc .gcc_except_table=0837d4cc
 081ac660 src/io-media-nvidia/nv_ts_parser_sync.cc
 081ac760 src/io-media-nvidia/nv_ts_parser_pat.cc .gcc_except_table=0837d58c
 081adc40 src/io-media-nvidia/nv_ts_parser_cat.cc
@@ -1444,12 +1445,15 @@
 081b4360 src/io-media-nvidia/nv_desc_region_list.cc .gcc_except_table=0837d6d5
 081b4700 src/io-media-nvidia/nv_desc_bouquet_name.cc .gcc_except_table=0837d6e4
 081b4aa0 src/io-media-nvidia/nv_desc_name_pair.cc
+081b4b20 src/io-media-nvidia/nv_desc_service_on.cc .gcc_except_table=0837d6f8
 081b52a0 src/io-media-nvidia/nv_desc_country_avail.cc .gcc_except_table=0837d71d
 081b55e0 src/io-media-nvidia/nv_desc_linkage_on.cc
 081b5600 src/io-media-nvidia/nv_desc_nvod_ref.cc .gcc_except_table=0837d729
 081b5960 src/io-media-nvidia/nv_desc_time_shifted.cc .gcc_except_table=0837d735
 081b5b00 src/io-media-nvidia/nv_desc_convert_string.cc
 081b5ba0 src/io-media-nvidia/nv_desc_short_event.cc
+081b5c40 src/io-media-nvidia/nv_desc_short_event_on.cc .gcc_except_table=0837d73c
+081b63c0 src/io-media-nvidia/nv_desc_ext_event.cc .gcc_except_table=0837d764
 081b7e20 src/io-media-nvidia/nv_desc_time_shifted_event.cc .gcc_except_table=0837d7c5
 081b7fe0 src/io-media-nvidia/nv_desc_component.cc .gcc_except_table=0837d7cc
 081b83e0 src/io-media-nvidia/nv_desc_trace81.cc
@@ -1461,6 +1465,7 @@
 081b99e0 src/io-media-nvidia/nv_desc_subtitling.cc .gcc_except_table=0837d823
 081b9d60 src/io-media-nvidia/nv_desc_terrestrial.cc .gcc_except_table=0837d82f
 081b9fc0 src/io-media-nvidia/nv_desc_ml_name.cc .gcc_except_table=0837d838
+081ba780 src/io-media-nvidia/nv_desc_ml_service.cc .gcc_except_table=0837d858
 081bb140 src/io-media-nvidia/nv_desc_ml_service_on.cc .gcc_except_table=0837d881
 081bb7e0 src/io-media-nvidia/nv_desc_ml_component.cc .gcc_except_table=0837d894
 081bbf80 src/io-media-nvidia/nv_desc_private_spec.cc .gcc_except_table=0837d8b3
