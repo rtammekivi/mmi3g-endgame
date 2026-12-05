@@ -635,6 +635,17 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   for `cur++`); `(unsigned char)`, int/unsigned code, one exit and `goto` forms don't move them. Nor do
   `NV_FAILED`, `||` exits, a second result variable, `*const p`, `__builtin_expect` on any one or two tests
   or any single `-f` flag; the first difference is sched2 putting the hoisted `sync` address before `sts.l pr`.
+  `FUN_08126220` (Flush, `park/nv_ps_stream_flush.cc`): 108 of 224 halfwords, 45 lines. The `x148` switch
+  matches with `case 0: default:` (the `x148 == 2 ? 9 : 7` inline in its own arm). The original computes `this+64`
+  into r9 between the trace call's argument loads and keeps it for the `x64`/`state` stores; a reference to `x64`
+  taken before the call moves the add there but into r11 with an extra r12 save. References to `remain` or
+  `state` and store-order permutations of the zeroing block were no closer.
+  `FUN_08126560` (ParseBuffered state machine, `park/nv_ps_stream_parse_buffered.cc`): 520 of 1264 halfwords, 63
+  lines, same size. Case order 2 (falling into 1), 1 (local-buffer copy and the start-code loop, `0xba` first),
+  3, 4, 5-7, 8-10 gives the original's block layout. Left: the DImode `Time()` product of cases 8-10 is live from
+  entry and takes r12:r13, so `r` goes to r14 against r12, and the `q`/`id` spill slots land at @12/@16 against
+  @4/@8. No single `-f` flag, other case orders, a `tloc` temporary for `Time()` (gives `r` r12 but shifts the
+  rest) or an `unsigned long long` product help.
 - CNvH264dec (`nv_h264dec_*.cc`, vtable d_082b29cc; bases at 0, thread +4, interface +68): owner 72, decoder 76,
   event 80, free queue 88, message queue 92, params[11] 0x8c, flushing 184. `__builtin_memset` on params gives the
   alternating zero stores; queue instances want `q->buf[q->wr] = *v; q->wr++;`. `FUN_0812ad20` (SetParam,
