@@ -2463,7 +2463,8 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   `__uninitialized_copy_aux` (0x8294b00) are `isv_ent_*.cc`. The inliner's budget runs out inside it, so
   `__gthread_mutex_lock`/`unlock` and `~allocator` stay calls. Its `not; cmp/pz` test with the success path falling
   through is `int ok = NV_SUCCEEDED(r); if (__builtin_expect(ok, 1))`; `NV_FAILED`-style early returns grow the code.
-- Parked `park/nv_media_dir.cc` (`FUN_08292200`, resolves `./media` symlinks and builds the vendor path): stock
-  flags CSE the `lstat` result's zero into `link[n] = 0`, which takes a call-saved register and pushes `vendor` to
-  the frame. `-fno-cse-follow-jumps` fixes that; left are the `readlink`/`strcpy` addresses in r11/r10 (original
-  r10/r11). Tried `for`/`while`, `n` types and placement, a `readlink` function pointer, a shared error label.
+- `nv_media_dir.cc` (`CNvSpecialFolders::GetApplicationDataFolder`, resolves `./media` symlinks and builds the
+  vendor path): stock flags CSE the `lstat` result's zero into `link[n] = 0`, which takes a call-saved register;
+  `-fno-cse-follow-jumps` fixes that. The `readlink`/`strcpy` addresses swap r10/r11 under every source order,
+  function-pointer local and asm use (priority ties with `lstat`'s r12 follow); calling `readlink` through a
+  `register ... __asm__("r10")` pointer declared in the loop gives the original's allocation.
