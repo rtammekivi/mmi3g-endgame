@@ -49,10 +49,19 @@ struct CNvAsfParser {
 
 int CNvAsfParser::Process()
 {
+    int r;
     for (;;) {
-        int r;
         cur = buf;
+        if ((unsigned)state > 5) {
+            r = 0x8000000a;
+            goto out;
+        }
         switch (state) {
+        case 0:
+        default:
+            return 0x8000000a;
+        out:
+            return r;
         case 1:
             r = Header(&state);
             break;
@@ -68,14 +77,11 @@ int CNvAsfParser::Process()
         case 5:
             r = Payload(&state);
             break;
-        case 0:
-        default:
-            return 0x8000000a;
         }
         if (NV_FAILED(r))
-            return r;
+            goto out;
         if (r == 1)
-            return r;
+            goto out;
         x32 = 0;
         cur = buf;
         if (r == 3)

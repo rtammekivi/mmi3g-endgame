@@ -604,6 +604,12 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   and a normal call makes every pending read depend on it. A `const`/`pure` callee only flushes writes, so the
   reload loses that dependence and the constant goes first (`__attribute__((const))` on a colour converter,
   nv_spu_render_fill_pal.cc). `-fsched-verbose=5` with `-dR` shows each insn's priority and dependents.
+- **Switch whose range check jumps straight to the return with the error code preloaded**: the original's
+  `mov.l K,r0` sits before the range `bt` and the return block comes right after the jump table. That is an explicit
+  range test ahead of the switch whose arm ce3 speculates into the test block, with the shared return as a label
+  inside the switch so it is laid out first: `if ((unsigned)state > 5) { r = K; goto out; } switch (state) { case 0:
+  default: return K; out: return r; case 1: ... }`. Exits through `goto out` also keep the result in r0
+  (nv_asf_parser_process.cc).
 
 ## 5. Sweep small hypotheses instead of guessing one by one
 
