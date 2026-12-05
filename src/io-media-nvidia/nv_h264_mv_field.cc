@@ -1,4 +1,4 @@
-/* asmtree-cflags: -gcc=q3.3 -O2 -fomit-frame-pointer -frename-registers -fno-expensive-optimizations -fno-schedule-insns2 -fno-rerun-cse-after-loop */
+/* asmtree-cflags: -gcc=q3.3 -O2 -fomit-frame-pointer -frename-registers -fno-expensive-optimizations -fno-cse-skip-blocks */
 struct gf_ref {
     int a;
     int bottom;
@@ -40,14 +40,9 @@ struct gf_ctx {
     gf_pb b;
 };
 
-struct gf_mv {
-    int x;
-    int y;
-};
+void gf_mv_field(gf_ctx *c, int *src, int idx, int list, int *dst) __asm__("FUN_081e5740");
 
-void gf_mv_field(gf_ctx *c, gf_mv *src, int idx, int list, gf_mv *dst) __asm__("FUN_081e5740");
-
-void gf_mv_field(gf_ctx *c, gf_mv *src, int idx, int list, gf_mv *dst)
+void gf_mv_field(gf_ctx *c, int *src, int idx, int list, int *dst)
 {
     int cur;
     int ref;
@@ -65,16 +60,16 @@ void gf_mv_field(gf_ctx *c, gf_mv *src, int idx, int list, gf_mv *dst)
                 ref = !cur;
         }
         if (!ref && cur) {
-            dst->x = src->x;
-            dst->y = src->y + 2;
+            dst[0] = src[0];
+            dst[1] = src[1] + 2;
             return;
         }
         if (ref && !cur) {
-            dst->x = src->x;
-            dst->y = src->y - 2;
+            dst[0] = src[0];
+            dst[1] = src[1] - 2;
             return;
         }
     }
-    dst->x = src->x;
-    dst->y = src->y;
+    dst[0] = src[0];
+    dst[1] = src[1];
 }
