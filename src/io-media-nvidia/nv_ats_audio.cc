@@ -294,10 +294,14 @@ int go_ats::SelAudio(unsigned int n, int play)
     int r = go_audio_select(go_info_audio(dvd()->info()), 0, x100, &ok);
     if (r < 0)
         return Err(r);
-    if (ok == 0 || play == 0)
-        return 0;
-    dvd()->out()->set_audio(n);
+    if (ok != 0) {
+        if (play != 0) {
+                dvd()->out()->set_audio(n);
     if (Flag() != 0x10000)
         return Err(0x8000002c);
     return SetAudio(go_audio_get(go_disc_id(dvd()->disc())), 0);
+        }
+    }
+    return 0;
+
 }
