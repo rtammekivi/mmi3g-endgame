@@ -32,10 +32,10 @@ struct ge_ent {
 
 struct ge_cur {
     int x0;
-    int x4;
-    int x8;
+    long x4;
+    long x8;
     int x12;
-    int pts;
+    long pts;
 };
 
 struct ge_render {
