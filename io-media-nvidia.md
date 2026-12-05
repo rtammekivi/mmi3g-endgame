@@ -2494,15 +2494,22 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
 - Parked in `park/`: `nv_spu_render_pal.cc` (0x81eff60: original keeps `3*i` indexing, ours strength-reduces;
   an `int k += 3` gets the `dt` counter and the per-iteration dest but keeps post-increment sources; narrow types,
   struct copies (memcpy) and `-fno-strength-reduce` (loses `dt`) don't help),
-  `nv_spu_pes_header.cc` (0x81f00e0: `&pos` kept in
-  r8), `nv_spu_render_open.cc` (0x81ef460: hoisted loop limit and store order;
+  `nv_spu_pes_header.cc` (0x81f00e0, 143 of 192 halfwords: size, flow and the 18-entry `braf` table match with
+  the switch written as `case 0, 1, 2, 3, 17` (all but 1 empty), the pos increments as `data[pos++]`, `== 0` bit
+  tests and `f = flags & 0xc0` in its own local. Left: the original keeps `data` in r7 and `&pos` in r3, ANDs the
+  flag byte with `0xc0` from a register (pool order `0xb2, 0xc0, 0x80`) and adds the `+= 3` to the third pos value;
+  ours folds it into the first (`p + 5`) and uses `and #192,r0`; `char`/`int` flag and byte types, `+=` instead of
+  `|=` and one-expression forms don't help), `nv_spu_render_open.cc` (0x81ef460: hoisted loop limit and store order;
   the original stores x344dc first and keeps 7 and the malloc address unhoisted; moving each store and all 720
   orders of the non-lock stores don't help), `nv_spu_render_reset.cc`
   (0x81ef560/0x81ef660: register renames;
   in `560` the unlock address is loaded before the `cur` base, which flips the pool; store moves and direct
-  `r->cur`/`r->sub` members don't change it), `nv_spu_render_info.cc` (0x81ef8e0: the entry loop spills a second copy of
-  the `this+0x343fc` base and swaps r9/r10). The large deblock
+  `r->cur`/`r->sub` members don't change it). The large deblock
   functions and the RLE decoder are left in asm.
+- `nv_spu_render_info.cc` (0x81ef8e0): `r + 0x344dc` is a pointer whose `+0x3d8` is the hold flag (the
+  `r + 0x343fc` stack slot is only the address anchor); both entry loops share one function-scope `k`, `busy` and the
+  state's `on` are `long` (so the lock call and the flags load schedule ahead of the stores), `on == st->on`, and
+  `-fforce-addr`.
 - Parked `park/nv_h264_dblk_mv_left.cc` (0x81eaae0, left-edge motion-vector boundary test; 0x81eae40 is its top
   twin with `(y - 1) & 3`): 118 of 432 halfwords. The 44-byte frame comes from the refs and mvs as scalars (an array
   or a `&` helper adds slots), `d->sub.mbs[m]` indexed each time, the sub-block lookup as an inline helper with a
