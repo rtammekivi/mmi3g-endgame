@@ -1557,7 +1557,10 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   corner non-AFF arms, reload gives ours different registers there so they stay apart and sched2 hoists the
   `blkb` loads; `x`/`y` locals with table rereads in the AFF call arguments and a `ctx` pointer per arm, declared
   after the first store, fixed the rest of the shape),
-  `nv_h264p_mbpart.cc` (`FUN_081d11e0`: original recomputes `c+64` and keeps an `exts.w`),
+  `nv_h264p_mbpart.cc` (`FUN_081d11e0`, 15 of 80: `#define c`, every test reading `mb->type`, one `m` local
+  for the four sub stores and `-fno-force-mem` give the HImode `t` in r7 with `exts.w` per use; left: the `== -2`
+  test expands as `sign_extend (mem)` and reloads the field where the original extends r7 again, which keeps
+  `mb + 4` live and shifts the arm registers; a local `t`, casts, `switch` forms and `?:` don't help),
   `nv_h264_cabac_decision.cc` (`FUN_081d99c0`: one more
   saved register), `nv_h264_cabac_cbf_cac.cc`
   (`FUN_081da840`, chroma AC coded_block_flag: size and flow match; `k` and the `0x100` flag sit one register
@@ -1676,10 +1679,14 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   `nv_ps_demux_close.cc`; `nv_h264_decode_c_pics.cc` starts with a thunk (`FN=thunk_FUN_081e6a60`).
 - `nv_h264_decode_c_ctor.cc` (0x81e5de0, Ghidra's `FUN_081e5de2`) is a real constructor, so it emits both copies;
   its five 8-byte zeroes are `{int, int}` struct copies, which order the scheduler like the original.
-- Parked in `park/`: `nv_h264_flush_pending.cc` (`FUN_081e5b40`: two row pointers vs one induction variable),
-  `nv_h264_decode_c_sps.cc`
+- `nv_h264_flush_pending.cc` (0x81e5b40): the two row pointers (`s` copied twice, each `+= 8`) are
+  `-freduce-all-givs`, and the sink's `post(ev, v)` takes the tested flag, so every test loads into r6.
+- `nv_h264_decode_c_endpic.cc` (0x81e6800): the hot path is the `if` arm (`pic != 0 && skip == 0` expected
+  true, `Output(-1)` in the `else`) and the MBAFF arm comes before the frame arm, so regrename reaches the
+  cold `Output` block and the used-mask arm after the others.
+- Parked in `park/`: `nv_h264_decode_c_sps.cc`
   (`FUN_081e6240`: SetInfo setup registers, the original has the vtable in r5, x34 r2, x38 r7 and the base r6;
-  info-store and k/x34/x38 orders and long fields don't help), `nv_h264_decode_c_endpic.cc` (`FUN_081e6800`: used-mask scratch registers),
+  info-store and k/x34/x38 orders and long fields don't help),
   `nv_h264_decode_c_alloc.cc` (`FUN_081e6ac0`: three-register loop permutation; the loop body's
   `#15`, `stride >> 1` and product take r6/r2/r7 for the original's r7/r6/r2, and the `Reset`/`SetSize` vtable
   chains after the loop are off too, so the original's ticks differ before the loop; local copies of `stride >>

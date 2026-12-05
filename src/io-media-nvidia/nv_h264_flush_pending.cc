@@ -1,9 +1,9 @@
-/* asmtree-cflags: -gcc=q3.3 -O2 -fomit-frame-pointer -frename-registers */
+/* asmtree-cflags: -gcc=q3.3 -O2 -fomit-frame-pointer -frename-registers -freduce-all-givs */
 struct gd_sink;
 
 struct gd_sink_vt {
     void *f[4];
-    int (*post)(gd_sink *s, int ev);
+    int (*post)(gd_sink *s, int ev, int v);
 };
 
 struct gd_sink {
@@ -38,19 +38,19 @@ void gd_flush_pending(gd_slice *s)
         for (int j = 0; j < 2; j++) {
             int *a = &s->sub.pa[i][j];
             int *b = &s->sub.pb[i][j];
-            if (__builtin_expect(*a, 0)) {
-                s->sink->vt->post(s->sink, 0);
+            if (*a) {
+                s->sink->vt->post(s->sink, 0, *a);
                 *a = 0;
             }
             if (*b) {
-                s->sink->vt->post(s->sink, 1);
+                s->sink->vt->post(s->sink, 1, *b);
                 *b = 0;
             }
         }
     }
     gd_sub *c = &s->sub;
     if (c->pend) {
-        s->sink->vt->post(s->sink, 2);
+        s->sink->vt->post(s->sink, 2, c->pend);
         c->pend = 0;
     }
 }
