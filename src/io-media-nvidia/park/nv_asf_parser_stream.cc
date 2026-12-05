@@ -24,11 +24,11 @@ struct NvAsfStreamObj {
     unsigned char *ecc_data;
 };
 
-template <class T> static inline void Get(unsigned char *&p, T *v, unsigned n)
+template <class T> static inline void NvRead(unsigned n, unsigned char *&p, T &v)
 {
-    *v = 0;
-    for (unsigned i = 0; i < n; i++)
-        *v |= (T)*p++ << (i * 8);
+    v = 0;
+    for (unsigned i = 0, s = 0; i < n; i++, s += 8)
+        v |= (T)*p++ << s;
 }
 
 struct CNvAsfParser {
@@ -48,12 +48,12 @@ struct CNvAsfParser {
         int r = Need(sizeof(T), 0);
         if (NV_FAILED(r) || r == 1)
             return r;
-        Get(cur, v, sizeof(T));
+        NvRead(sizeof(T), cur, *v);
         return 0;
     }
 };
 
-int CNvAsfParser:: ReadStream(NvAsfStreamObj *o)
+int CNvAsfParser:: ReadStream(NvAsfStreamObj *const o)
 {
     int r = ReadGuid(&o->type);
     if (NV_FAILED(r) || r == 1)
