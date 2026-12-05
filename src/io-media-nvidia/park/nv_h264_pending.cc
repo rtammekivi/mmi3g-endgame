@@ -81,7 +81,6 @@ int fz_pqueue_put(void *q, fz_pev *ev, int timeout) __asm__("FUN_081d4ae0");
 void fz_pqueue_v(void *q, fz_pev *ev, int timeout) __asm__("FUN_081d4ae0");
 
 int fz_flush_pending(fz_pparser *p) __asm__("FUN_081d4660");
-void fz_check_qp(fz_pparser *p) __asm__("FUN_081d4720");
 
 int fz_flush_pending(fz_pparser *p)
 {
@@ -104,14 +103,4 @@ int fz_flush_pending(fz_pparser *p)
         c->st.pend2 = 0;
     }
     return 0;
-}
-
-void fz_check_qp(fz_pparser *p)
-{
-    fz_pctx *c = &p->ctx;
-    short *qp = &c->st.mb->qp;
-    if (*qp >= 0 && *qp <= 25)
-        *c->st.flags |= 0x100;
-    if (c->st.mb->qp < 0)
-        *c->st.flags |= 8;
 }

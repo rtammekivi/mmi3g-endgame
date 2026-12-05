@@ -55,85 +55,8 @@ struct ud_udf {
     int x0;
     int x4;
     ud_file file;
-    int next(ud_file *f, ud_node *n, unsigned *len) __asm__("FUN_08180840");
     int open(unsigned len, unsigned lba, ud_node *n) __asm__("FUN_08180a80");
-    int walk(ud_node *d, unsigned n, ud_node *o) __asm__("FUN_081804c0");
-    int list(ud_node *d, unsigned n, unsigned skip, ud_node *arr) __asm__("FUN_08180640");
 };
-
-int ud_udf::walk(ud_node *d, unsigned n, ud_node *o)
-{
-    try {
-        ud_ext *e = &d->ext;
-        if (__builtin_expect(e->x18 == 0, 0))
-            return 0x80000046;
-        o->ext.lba = e->lba;
-        file.seek(0, (e->lba + e->len) << 11);
-        file.skip(e->off, 0);
-        for (unsigned i = 0; i <= n; i++)
-            if (__builtin_expect(next(&file, o, &o->ext.len) == 0, 0))
-                return 0x80000046;
-        return open(o->ext.len, o->ext.lba, o);
-    } catch (int e) {
-        return e;
-    }
-}
-
-int ud_udf::list(ud_node *d, unsigned n, unsigned skip, ud_node *arr)
-{
-    try {
-        ud_ext *e = &d->ext;
-        if (__builtin_expect(e->x18 == 0, 0))
-            return 0x80000046;
-        file.seek(0, (e->lba + e->len) << 11);
-        file.skip(e->off, 0);
-        for (unsigned i = 0; i < skip + n; i++) {
-            unsigned k = 0;
-            if (i >= skip)
-                k = i - skip;
-            if (__builtin_expect(next(&file, &arr[k], &arr[k].ext.len) == 0, 0))
-                return 0x80000046;
-        }
-        for (unsigned j = 0; j < n; j++) {
-            int r = open(arr[j].ext.len, arr[j].ext.lba = d->ext.lba, &arr[j]);
-            if (r)
-                return r;
-        }
-        return 0;
-    } catch (int e) {
-        return e;
-    }
-}
-
-int ud_udf::next(ud_file *f, ud_node *n, unsigned *len)
-{
-    try {
-        if (f->get16() != 0x101)
-            return 0;
-        f->skip(17);
-        int l = f->get8();
-        f->skip(4);
-        *len = f->get32();
-        f->skip(8);
-        int iu = f->get16();
-        f->skip(iu);
-        n->ext.x8 = l - 1;
-        if (l) {
-            f->skip(1);
-            f->read(n->name, l - 1);
-            n->name[l - 1] = 0;
-        } else {
-            n->name[0] = 0;
-        }
-        int pad;
-        int t = l + iu;
-        pad = (38 + t + 3) / 4 * 4 - 38 - t;
-        f->skip(pad);
-        return t + pad + 38;
-    } catch (int e) {
-        return e;
-    }
-}
 
 int ud_udf::open(unsigned len, unsigned lba, ud_node *n)
 {

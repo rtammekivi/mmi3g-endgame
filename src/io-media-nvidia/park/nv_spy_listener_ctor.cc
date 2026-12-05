@@ -150,9 +150,6 @@ __asm__(".set _ZN8hc_QueueI26NvSpyRequestListenerPacketED1Ev, FUN_0816cd40");
 __asm__(".set _ZTV15CNvWorkerThreadI26NvSpyRequestListenerPacketLi32EE, 0x082b5eb0");
 __asm__(".set _ZTV27CNvSpyRequestListenerThread, 0x082b5adc");
 __asm__(".global FUN_08168de0\n.set FUN_08168de0, _ZN27CNvSpyRequestListenerThreadC1Ev");
-__asm__(".global FUN_08169020\n.set FUN_08169020, _ZN27CNvSpyRequestListenerThreadD2Ev");
-__asm__(".global FUN_081692c0\n.set FUN_081692c0, _ZN27CNvSpyRequestListenerThreadD1Ev");
-__asm__(".global FUN_08169560\n.set FUN_08169560, _ZN27CNvSpyRequestListenerThreadD0Ev");
 
 CNvSpyRequestListenerThread::CNvSpyRequestListenerThread()
     : CNvWorkerThread<NvSpyRequestListenerPacket, 32>(s_thread_name, NvThreadPriority(45)), x112(0), m_bQuit(0)
@@ -161,20 +158,3 @@ CNvSpyRequestListenerThread::CNvSpyRequestListenerThread()
     Begin();
 }
 
-CNvSpyRequestListenerThread::~CNvSpyRequestListenerThread()
-{
-    m_bQuit = 1;
-    INvSocket *s;
-    nv_socket_create_instance(&s);
-    if (s) {
-        s->Create(1, 2, 0);
-        s->SetNoDelay(1);
-        unsigned addr = 0;
-        nv_socket_inet_addr(&addr, s_localhost);
-        s->Connect(0x8110, addr, 2);
-        s->Close();
-        s->Release();
-    }
-    StopWait();
-    m_pSocket->Release();
-}

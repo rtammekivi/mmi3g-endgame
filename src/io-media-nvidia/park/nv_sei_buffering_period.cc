@@ -6,7 +6,6 @@ unsigned int hf_bs_un(hf_bits *b, unsigned char n) __asm__("FUN_081dafa0");
 int hf_bs_put(hf_bits *b, unsigned char n, unsigned int v) __asm__("FUN_081db000");
 unsigned int hf_bs_ue(hf_bits *b) __asm__("FUN_081db060");
 int hf_bs_aligned(hf_bits *b) __asm__("FUN_081db240");
-extern "C" void *memset(void *, int, unsigned) throw();
 
 struct CImplSeiVui;
 
@@ -67,26 +66,6 @@ struct CImplSeiVui {
     int payload(int type, int size);
 };
 
-int CImplSeiVui::message(int a)
-{
-    int type = 0;
-    unsigned int b;
-
-    arg = a;
-    while ((b = hf_bs_peek8(bs)) == 0xff) {
-        hf_bs_put(bs, 8, b);
-        type += b;
-    }
-    type += hf_bs_read8(bs);
-    int size = 0;
-    while ((b = hf_bs_peek8(bs)) == 0xff) {
-        hf_bs_put(bs, 8, b);
-        size += b;
-    }
-    size += hf_bs_read8(bs);
-    return payload(type, size);
-}
-
 int CImplSeiVui::payload(int type, int size)
 {
     switch (type) {
@@ -122,13 +101,6 @@ int CImplSeiVui::payload(int type, int size)
     return type;
 }
 
-extern "C" void hf_sei_init(CImplSeiVui *t, hf_bits *bs)
-{
-    memset((char *)t + 0xbcc, 0, 0x21c);
-    memset((char *)t + 12, 0, 0xbc0);
-    t->bs = bs;
-}
-
 extern "C" void hf_sei0(CImplSeiVui *t, int size)
 {
     t->sps_id = hf_bs_ue(t->bs);
@@ -149,5 +121,3 @@ extern "C" void hf_sei0(CImplSeiVui *t, int size)
     }
 }
 
-extern "C" void FUN_08257000(void) __attribute__((alias("hf_sei_init")));
-extern "C" void FUN_08256b80(void) __attribute__((alias("_ZN11CImplSeiVui7messageEi")));

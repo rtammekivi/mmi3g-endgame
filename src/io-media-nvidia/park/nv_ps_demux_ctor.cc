@@ -152,17 +152,5 @@ psdc_demux::psdc_demux() : CNvThread(psdc_name, 0, 0)
     Create(0);
 }
 
-psdc_demux::~psdc_demux()
-{
-    Stop();
-    Close();
-    if (ref.obj)
-        ref.obj->Release();
-    ref.obj = 0;
-}
-
 __asm__(".global FUN_081cd4a0\n.set FUN_081cd4a0, _ZN10psdc_demuxC2Ev\n"
-        ".global FUN_081cd8c0\n.set FUN_081cd8c0, _ZN10psdc_demuxC1Ev\n"
-        ".global FUN_081cdce0\n.set FUN_081cdce0, _ZN10psdc_demuxD2Ev\n"
-        ".global FUN_081ce0a0\n.set FUN_081ce0a0, _ZN10psdc_demuxD1Ev\n"
-        ".global FUN_081ce460\n.set FUN_081ce460, _ZN10psdc_demuxD0Ev");
+        ".global FUN_081cd8c0\n.set FUN_081cd8c0, _ZN10psdc_demuxC1Ev");
