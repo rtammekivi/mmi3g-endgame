@@ -506,8 +506,20 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   fail_x;` does not: the label after the `bf`/`bra` resets the call-site store and adds extra `mov #-1` stores
   (nVAudio_create, nvaudio_create.cc).
 - **`delete` at `-O0`**: `delete p` already tests for null; an explicit `if (p) delete p;` gives a second test.
+- **`-frename-registers` choices**: regrename (before sched2) walks blocks in index order and, per block, the
+  chains in reverse order of their last use, giving each the lowest-numbered free register with the oldest tick
+  (never its own); chains live across a block edge stay put. The first renamed chain of a function takes r0, and
+  `-da` `.rnreg` lists every chain and its pick. A register that differs only there comes from an earlier block's
+  chains or the reload registers, not from the statement itself.
 - **Infinite loop at `-O0`**: `while (1)` emits a `nop` after its label, `for (;;)` does not (dp_shutdown,
   discplayer_shutdown.cc).
+- **Large field offset in r0**: `mov.w #off,r0; mov.l @(r0,rP),rN` repeated per use, where ours splits the offset
+  into `add #K; mov.l @(d,rN)`, is an index the front end could not fold: `int k = 37; ((T **)p)[k]`. The address
+  stays reg+reg and reload rematerialises the constant at each use (nv_h264p_nbr_nonaff.cc).
+- **Arms joining one insn later**: two arms calling one inline where the original keeps a base address set-up in
+  each arm before the `bra` into the shared tail (ours cross-jumps it) compute that base before the arm's own load:
+  pass the base as an inline parameter ahead of the loaded value, `f(&s->hdr.f, s->x1d0)`, not a member function
+  that takes only the value (nv_mpa_src_time.cc).
 
 ## 5. Sweep small hypotheses instead of guessing one by one
 

@@ -40,6 +40,12 @@ Working notes for the iofs-pfs.so whole link (`PLAN.md`); the `linkso.py` proced
   and `-f*` flags were ruled out, also as flags for the function alone (`ccsplice.py`): `-O2` (with and without
   scheduling), `-fschedule-insns2`, `-fregmove`, `-frerun-cse-after-loop`, `-fexpensive-optimizations`,
   `-fforce-mem`/`-fforce-addr`, `-fcse-follow-jumps`/`-skip-blocks` and `-g` leave Connect as far or farther off.
+  In ours the `d + 124` is a pseudo from `LEGITIMIZE_ADDRESS` at expand time, which local-alloc ties to the dying
+  `dev->d` pseudo (`addsi3`'s matching operand), hence `r1`; these loads have no reloads at all (gdb trace). The
+  original's `mov r1,r4; add #124,r4; mov.l @(48,r4),r4` is the shape reload emits for an out-of-range
+  displacement (`LEGITIMIZE_RELOAD_ADDRESS`, reload register = the destination), so in the original `d + 172`
+  probably reached reload unsplit or its `d + 124` pseudo got no hard register. Also ruled out: the offset through
+  a variable, the `0x2000` as a variable or as the unused `mtp_limits[0]` (that one is loaded from memory).
 
 ## pfs_mtp.c
 
