@@ -53,18 +53,19 @@ int NvMpegPsStreamParser:: SystemHeader()
 {
     if (__builtin_expect(code == 0x1bb, 1)) {
         unsigned char *p = (unsigned char *)cur;
-        if (p + 6 <= (unsigned char *)end) {
-            unsigned char *n = p + p[5] + 6;
-            if (n <= (unsigned char *)end) {
-                x84 = p[10] >> 1 & 1;
-                cur = (char *)n;
-                return 0;
-            }
-            need = (char *)n - end + HeaderSize();
+        unsigned char *e = (unsigned char *)end;
+        if (__builtin_expect(p + 6 > e, 0)) {
+            need = (char *)p - (char *)e + HeaderSize() + 6;
             return 0x80000013;
         }
-        need = (char *)p - end + HeaderSize() + 6;
-        return 0x80000013;
+        unsigned char *n = p + p[5] + 6;
+        if (__builtin_expect(n > e, 0)) {
+            need = (char *)n - (char *)e + HeaderSize();
+            return 0x80000013;
+        }
+        x84 = p[10] >> 1 & 1;
+        cur = (char *)n;
+        return 0;
     }
     return 0x8000000a;
 }
