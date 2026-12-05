@@ -84,8 +84,12 @@ int nv_asf_src_build_index(NvAsfSrc *s, const NvAsfIdxData *d)
         return 0;
     if (s->indexed)
         return 0;
-    unsigned id = s->vid ? s->vid : s->aid;
-    if (!id)
+    unsigned id;
+    if (s->vid)
+        id = s->vid;
+    else if (s->aid)
+        id = s->aid;
+    else
         return 0;
     int r = s->index.build(d, id, s->size);
     if (r < 0)

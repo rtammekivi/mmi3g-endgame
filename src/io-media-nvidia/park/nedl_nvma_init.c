@@ -102,8 +102,8 @@ static __inline__ struct nv_trace *nv_trace_get(void)
         struct nv_trace *t = NV_TRACE;
         t->x0 = 1;
         t->x4 = 0;
-        t->level = 3;
         t->size = 0x2000;
+        t->level = 3;
         t->buf = _Znaj(0x2000);
         *NV_TRACE_GUARD = 1;
         atexit(nv_trace_tcf);
