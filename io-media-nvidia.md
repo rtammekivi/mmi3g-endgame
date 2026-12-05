@@ -470,7 +470,7 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   return-value elision into r2 and by-reference iterator arguments; build with `-fpcc-struct-return`.
 - NV ASF source (`CDemuxAsf`, vtable 0x82b02ac, `nv_asf_*.cc`): ctl 0x8c, queue 0x2a4, NvPtr bufs 0x30c-0x318, start
   0x338, stream ids 0x340/0x344, packet size 0x350, `NvAsfIndex {ull interval; unsigned count; unsigned *entries}` at
-  0x578. No `-fno-strict-aliasing`; `ctl->done` returns `void`; `.set __lshrdi3, FUN_08294fc0`. `nv_asf_src_build_index.cc` picks the stream id with `if (vid) id = vid; else if
+  0x578. No `-fno-strict-aliasing`; `ctl->done` returns `void`; `.set __lshrdi3, FUN_08294fc0`. In `NvAvConf` the audio codec is an enum (its own alias set lets the wave-format loads pass its store), the stream object's stream id and encrypted flag are bitfields, and the byte-array holder reads its pointer through an inline conversion (`nv_asf_src_stream_props.cc`). `nv_asf_src_build_index.cc` picks the stream id with `if (vid) id = vid; else if
   (aid) id = aid; else return 0;`: a ternary or `if (!id) id = aid;` puts `id` in the argument register. Parked in
   `src/io-media-nvidia/park/`: `FUN_08101320` (put, `nv_asf_src_put.cc`): the original copies stack arg `out` to its
   own frame slot and uses `movt` for the release zero (`NvPtr<NvBuf> *const out` and `__builtin_expect(..., 1)` on
@@ -485,6 +485,14 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   spill slot (0xb30), allocates the copied item before the `memcpy` temporary and hoists more loop-invariant
   addresses into slots 0xb14-0xb2c. `memcpy` stays a call only through an `NvAvItem(const NvGuid &, ...)` constructor
   (or `-fno-builtin`). Item declared outside the loop, `int` counter and `insert(end(), it)` change nothing.
+  `FUN_080fddc0` (read: deliver the held video/audio buffers, trick-play seek loops, then `Process`,
+  `nv_asf_src_read.cc`): same control flow, locals (`r`, `t`, `more` declared in that order give the original's
+  a94/a98/aa0 slots) and calls, 1384 of 1616 halfwords differ from the frame (0xb64 against 0xb6c). The original
+  keeps two more pseudos alive in the video branch: a second copy of `&m_vb` (aa8, used only by the failure path's
+  release) and a copy of the SjLj context pointer (b44) instead of the prologue's (b5c); every later region shifts,
+  and the audio failure path then no longer crossjumps into the video one. A local buffer pointer, field access,
+  `int` flag or return, a `q` temporary for the trick step, inline `Fail()`/`Done()` helpers, an owner struct at
+  0x7c with inline calls and the flag sweep (`-fno-gcse` is a no-op here) don't produce the copies.
 - CBuffers pool (`cbuffers*.cc`, RTTI at 0x82b0cb4): 56-byte element; field +40 needs its own pointer type so strict
   aliasing lets its load pass the stack store; ctor stores vtable, owner, refs, then the rest in member order; C1
   ctors via `__attribute__((alias))` to the second label.
