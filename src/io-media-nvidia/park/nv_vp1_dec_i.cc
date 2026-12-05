@@ -133,8 +133,8 @@ void CNvH264PredVP1::dec_i()
     c[0] = 0;
     if (hist[0])
         c[0] = 8;
-    c[2] = 0;
     c[1] = 1;
+    c[2] = 0;
     c[3] = 0;
     *(short *)(c + 4) = m164->w;
     *(short *)(c + 6) = m164->h;
