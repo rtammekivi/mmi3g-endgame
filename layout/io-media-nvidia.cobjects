@@ -2009,7 +2009,10 @@
 08236840 src/io-media-nvidia/nv_conn_req_f.cc .gcc_except_table=0837e9d4
 08237200 src/io-media-nvidia/nv_ustr_vcall11.cc .gcc_except_table=0837ea00
 08238200 src/io-media-nvidia/nv_netdir_enum_recursive.cc .gcc_except_table=0837ea3d
+08239080 src/io-media-nvidia/nv_conn_req_info.cc .gcc_except_table=0837ea6c
+0823b4c0 src/io-media-nvidia/nv_conn_req_mtime.cc
 0823d040 src/io-media-nvidia/nv_conn_req_g.cc .gcc_except_table=0837eb60
+0823e500 src/io-media-nvidia/nv_conn_req_expand.cc .gcc_except_table=0837ebb8
 0823faa0 src/io-media-nvidia/nv_conn_req_j.cc .gcc_except_table=0837ec0c
 08240500 src/io-media-nvidia/nv_stream_copy.cc
 08244960 src/io-media-nvidia/nv_vb_refcount.cc
