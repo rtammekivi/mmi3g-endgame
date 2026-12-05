@@ -1,4 +1,4 @@
-/* asmtree-cflags: -gcc=q3.3 -O2 -fomit-frame-pointer -frename-registers -fno-regmove */
+/* asmtree-cflags: -gcc=q3.3 -O2 -fomit-frame-pointer -frename-registers */
 struct NvVidObj;
 struct NvVidObjVt {
     int (*open)(NvVidObj *o, int *id, void *a, int b, void *c);
@@ -70,7 +70,7 @@ int nv_vid_base_close(void *b) __asm__("FUN_080e1180");
 int nv_vid_base_stop(void *b) __asm__("FUN_080e11c0");
 int nv_vid_update_time(NvVid *v, int r, long long t) __asm__("FUN_080de0e0");
 
-static inline int nv_vid_stop_impl(NvVid *v)
+static inline int nv_vid_stop_impl(NvVid *const v)
 {
     NvVidPriv *p = &v->priv;
     p->x48 = 1;
@@ -80,9 +80,9 @@ static inline int nv_vid_stop_impl(NvVid *v)
 }
 
 int nv_vid_restart(NvVid *v) __asm__("FUN_080dd780");
-int nv_vid_restart(NvVid *v)
+int nv_vid_restart(NvVid *const v)
 {
-    int r = nv_vid_stop_impl(v);
+    register int r __asm__("r1") = nv_vid_stop_impl(v);
     NvVidPriv *p = &v->priv;
     if (r >= 0 && p->obj)
         r = p->obj->vt->start(p->obj, p->id);
