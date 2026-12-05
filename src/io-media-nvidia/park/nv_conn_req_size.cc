@@ -5,7 +5,7 @@
 extern char cr_bser_vt[] __asm__("d_082b7f4c");
 
 struct cr_bser {
-    union { void *vt; };
+    void *vt;
     cr_bser() { vt = cr_bser_vt; }
     ~cr_bser() { vt = cr_sub_vt; }
 };
@@ -43,8 +43,9 @@ int cr_req_size(cr_link *const l, const char *const n, unsigned long long *const
         if (__builtin_expect(r < 0, 1))
             return r;
         v.get(l->buf);
+        int res = v.result;
         *size = v.size;
-        return v.result;
+        return res;
     }
 }
 

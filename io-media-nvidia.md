@@ -2230,6 +2230,13 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   destructor.
 - `nv_conn_link_version.cc` (0x8232e20, the link's version handshake): request and response locals with inline
   destructors, `lv_link *const l`, and the version test written `if (v.version != 0x200) return 0x8000000a;`.
+- Parked `park/nv_conn_req_size.cc` (0x823ab00, the file-size request through `nv_conn_req.h`; 174 of 1248
+  halfwords, same size). The response is `CNvNetDirectoryFileSizeResponse` with an inline serializer member whose
+  vptr is a plain `void *` (a one-member union is 180), and `int res = v.result;` read before `*size = v.size`
+  (the original stores the size first, but that order is 253). Left: register and schedule choices in the two
+  destructor sequences (the original loads `q.str` before the vtable constants, and the success path references
+  `cr_base_vt` before the gthread test). The response declared before the request, a two-store ctor, an `if
+  (size)` guard and `r = v.result` are worse.
 
 ## Object descriptors and MP4 handlers (0x8222000 on)
 
