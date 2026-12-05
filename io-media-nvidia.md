@@ -678,6 +678,14 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   belongs in `mp4_rd_wrap.cc`): 68 lines, `i` in r13 vs r12 and the copy loops' `>> 8` order. A typed copy of
   `e` in the avc1 branch stops the `e` reloads after the `e->x20` stores, and `total = 0; err = 0;` as statements
   gives the original's two zero registers.
+  `FUN_0812e1a0` (sawb/samr/mp4a audio info, `park/mp4_track_audio_info.cc`): 4 of 800 halfwords, the two
+  mode-search `tst r0,r3` that ours emits as `tst r3,r0`. The draft needs `-fno-force-mem`: with it `err` takes r13
+  after the `__movstr` copy, `sampleRate` r14 and `channels` stays in memory; with the default `-fforce-mem` (every
+  other unit) `err` takes r5 and both stack parameters get registers (150 halfwords, no asm position or single
+  flag helps). `-fno-force-mem` swaps the `and` operands (expand_binop puts the register first); a `set` local for
+  `mode_set` gives the right `tst` but moves `damr` from r3 to r2. The frame chains are `if (fps <= 4) { == 1 ...
+  == 4 } else fps * N` (gives the sawb store crossjump), `== 2` and `== 3` as separate tests, `damr` in a local;
+  the `__asm__ volatile ("")` after `d = dsi->data` lengthens `d` so the `d[1]` byte takes r3 first.
   Hidden 0x8130de0 is a sibcall and needs its own object.
   From 0x8133700 on (lists, handles, descriptors) the library does sibcall: no `-fno-optimize-sibling-calls`; a
   tag range checked with `if` before a switch keeps a sibcall a GNU case range would merge. `FUN_08134180` (IOD
@@ -1390,6 +1398,18 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   each arm (`mov.l @(r0,rP)`) where a plain `p->ctx.mbd` splits it into `add #124`/`@(24)` is an index kept in a
   local, `int k = 37; ((fy_mbd **)p)[k]`: reload rematerialises the constant per use. The `mov #-1` reloaded in
   front of one branch is `addr` set in every `else` arm, with no initialiser.
+- `nv_h264p_mb_nbrs.cc` (0x81d0e40, mbAddrA..D): `c+64` recomputed after every join while the `__sdivsi3_i4`
+  address stays in one register is `#define c (&p->ctx)` with gcse on (a `c` pointer lets PRE hoist `c+64`).
+  The neighbour fields are chained assignments (`b = nb = nc = nd = -2`); their order sets the store order and
+  lets crossjumping merge the column-0 and other arms.
+- Parked `park/nv_h264p_slice_data.cc` (`FUN_081d0980`, slice_data loop with skip runs, 184 of 608): flow, calls,
+  pool and frame slots match; registers differ from the prologue on. The original keeps `p` in r4 for the
+  `&p->bits` add and the CAVLC init call (cprop_hardreg after regrename) because regrename gives `pps` r6 and `sh`
+  r7; ours renames `pps` to r4 and reloads `p` from r11. Without `-frename-registers` ours also keeps r4.
+  Prologue statement and `qp` operand permutations, a `pps` local, `*const p`, `#define c` and the `-f` sweep
+  don't move it. What placed the rest: a `qp` local passed to the CABAC init, `for (;;) { if (aligned) break; }`
+  for the alignment loop (both callee addresses hoisted), `for (int i = 0; i < run; i++)` for the skip run (`dt`
+  down-counter), `(mb & 1) == 0` (not `!`), `skip = 0` before `field = 0`, and `prev = 0; start = ...; pend = 0`.
 - Parked in `park/`: `nv_h264p_pps.cc`
   (`FUN_081cf4a0`, 5 halfwords: one function-scope `i` shared by the slice-group-id and scaling-list loops fixes
   the second loop's pair; in the run-length loop `i` and the hoisted `0x7e0c` still swap r9/r10, `i` wins global
