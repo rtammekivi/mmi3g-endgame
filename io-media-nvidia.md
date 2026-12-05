@@ -258,7 +258,9 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
 - `FUN_0809c4e0`: SjLj. Not tried.
 - `FUN_080a2c80` (NEDL video config ctor, `src/io-media-nvidia/park/nv_video_cfg.cc`): 8 normalized lines. An inline
   `nv_rect::set()` and `src.set(z, z, nw, nh)` repeated in both branches give the c+12/c+32 bases and the
-  cross-jumped tail; the zero register is r5 after the mode store in the original, r3 in ours.
+  cross-jumped tail; the zero register is r5 after the mode store in the original, r3 in ours. No `z`, `z` set
+  after the mode store, a hard-register `z`, all 24 orders of the `set` stores and 5040 orders of the head stores
+  don't move it.
 - SjLj, not tried: `FUN_080a0920`, `FUN_080a29e0`, `FUN_080a3b40`, `FUN_080a4d20`.
   The mixer get/set pairs (`nv_obj_mixer_set.cc`) store the guard's pointer as an `int` (see the CDDA scope).
 - "Copy q before `add #N`" (`mov r4,rX; add #N,rX`) comes from converting `this` to a base class at offset N inside a
@@ -614,7 +616,9 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   the loop read by reference and the second read by value were no closer.
   `FUN_081263e0` (Parse loop: Sync, the 0x1ba/0x1b9 exits, the stream-id switch into the PES parser,
   `park/nv_ps_stream_parse.cc`): 20 lines, register choice only (r0 vs r3/r5/r6 around the jump table, r4/r5 vs r5/r6
-  for `cur++`); `(unsigned char)`, int/unsigned code, one exit and `goto` forms don't move them.
+  for `cur++`); `(unsigned char)`, int/unsigned code, one exit and `goto` forms don't move them. Nor do
+  `NV_FAILED`, `||` exits, a second result variable, `*const p`, `__builtin_expect` on any one or two tests
+  or any single `-f` flag; the first difference is sched2 putting the hoisted `sync` address before `sts.l pr`.
 - CNvH264dec (`nv_h264dec_*.cc`, vtable d_082b29cc; bases at 0, thread +4, interface +68): owner 72, decoder 76,
   event 80, free queue 88, message queue 92, params[11] 0x8c, flushing 184. `__builtin_memset` on params gives the
   alternating zero stores; queue instances want `q->buf[q->wr] = *v; q->wr++;`. `FUN_0812ad20` (SetParam,
@@ -706,7 +710,8 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   `erase`/`reserve`/`push_back` like `ustr_to_latin1.cc`): 19 lines, the hoisted loop constants of the counting
   loop (`n = 0`, `-1`, `127`, `0x7ff`) and the data load are scheduled in another order, so the iterator takes r2
   for r8. Declaration order, `int`/`size_type` counters, `it++`, `<`, a precomputed end, `data()` pointers and an
-  inline counting helper don't help (the C version was 70 lines).
+  inline counting helper don't help (the C version was 70 lines). Nor do reversed or `<` tests in the counting
+  loop, a `c` temporary (18), `n++` steps, `size_type n` or a `long r` return like `ustr_to_latin1.cc`.
 - Format table (`nv_tab.h`, the object at 0x08380fc0: 32 28-byte slots from +8, lock at 0x39c, `T12` list at 0x388
   with its lock at 0x394).
 - `FUN_0810efa0` (creates the `CNvVideoIpcThread`, `park/nv_video_ipc_create.cc`): 86 lines, 32 bytes short; block
@@ -925,7 +930,10 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   same shape but dispatch through `braf` tables with case code in the .S data; they and `FUN_08159c00`,
   `FUN_0815a4a0`, `FUN_0815b060` (large) stay in asm.
 - Parked: `FUN_0815bda0` (`park/nvrm_open.cc`: the zeroed 20-byte version struct is stored @4, @0, @12, @8 from two
-  zero registers with a separate zero for devctl's 5th argument; one extra literal).
+  zero registers with a separate zero for devctl's 5th argument; one extra literal). The original stores the
+  `c` word from r9, the first devctl's kept zero argument, and gives the second devctl a fresh `mov #0`; ours
+  passes r9. `memset`, member assignments in any order, `v.a = v.b = 0` and an `unsigned long long z` don't
+  change it; dropping `-fno-if-conversion` costs 62.
 
 ## minirm client, NVMA ring and overlay pushbuffer (0x815c0a0 on)
 
@@ -1387,7 +1395,10 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   vtable members only match with real multiple inheritance, and `gb_sub *c = this;` gives the `this+16` anchor. Zero
   stores in register pairs are struct clears done as 64-bit pieces.
 - Parked in `park/`: `nv_h264_bsp_more_data.cc`
-  (`FUN_081dddc0`: extra `mov r1,r2`),
+  (`FUN_081dddc0`: extra `mov r1,r2`: the original's size test loads into r1 and loop.c's hoisted bottom-test
+  load becomes a copy, where gcse's load PRE reuses one pseudo in ours; `-fno-gcse` gives the copy but changes
+  the head (61). `-fno-gcse-lm`, `max-gcse-passes`, `for`/`do`/`goto` loops, a size local, `b` for `b2`, an
+  inline helper and a `ret` variable don't help),
   `nv_h264_bsp_sps.cc` (`FUN_081dc4a0`: 20 vs 16 byte frame, `negc` vs `tst/movt`).
   Decode, PPS and slice header are left in asm.
 - `nv_h264_bsp_feed.cc` (the NAL feed loop): the `t.flags`/`t.e` stores land after the copied loop test only with
@@ -1660,7 +1671,9 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   ours after, and the registers after it. Tried: a copy of `off` or `start`, `o += start`, result and `off` types,
   `const`/`*const` parameters, `__builtin_expect` on each loop test. `nv_pgc_angle_index.cc`
   (`FUN_0826b6a0`): the original keeps the result and loop counter apart (`mov r7,r1` at the loop exit); ours
-  coalesces them. `nv_pci_sector.cc` (`FUN_0826c6a0`): the 0x7fffffff mask is loaded first in the original,
+  coalesces them (the original's 0x826b700 exit block `i = j` is missing in ours). A pointer walk, `for`, `do`,
+  a search loop with `break`, `i` set in an `else`, an early `return 1` and other return spellings don't help.
+  `nv_pci_sector.cc` (`FUN_0826c6a0`): the 0x7fffffff mask is loaded first in the original,
   after the array load in ours.
 - The `CHli` unit (0x826c740..0x826d500) is in C except its C2/C1. Parked `park/nv_hli_ctor.cc` (C2/C1, vtable 0x82c1000): the original stores the
   two words at 0x308/0x30c first, ahead of the vptr and the owner; ours stores them after the six 8-byte
@@ -1770,7 +1783,9 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   undefined `virtual void key()` keeps the vtables and the inline `ddsp_i` dtor from being emitted. Cross-jumping a
   shared call site needed `ref = 0;` before the call.
 - Parked in `park/`: `nv_vp1_dxva2_end.cc` (0x824e0c0: 72-byte stack struct load/store interleave),
-  `nv_vp1_dxva2_decode.cc` (0x824e680), `nv_vp1_dxva2_build.cc` (0x824f7e0: `o + n` not folded),
+  `nv_vp1_dxva2_decode.cc` (0x824e680, 18 halfwords, the prologue's member stores: the original stores `f8`
+  first and loads the stack arguments behind the member stores; all store orders, field types, unions, an empty
+  virtual base, a by-value struct for the stack arguments and every single `-f` flag leave it), `nv_vp1_dxva2_build.cc` (0x824f7e0: `o + n` not folded),
   `nv_vp1_dec_i.cc` (0x8250400: r3 vs r7), `nv_vp1_flush.cc` (0x82514a0/0x8251540: ring copy schedule),
   `nv_vp1_get.cc` (0x82515e0: one extra saved register). Nine large spill-heavy functions are left in asm.
 - Parked `park/nv_vp1_dxva2_open.cc` (vtable slot 0 at 0x824e180, fills a packed `DXVA_PicParams_H264`, 9 of 640
@@ -1872,7 +1887,9 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   `o0`/`o1` in r2/r1 and regrename moves them to r3/r0 (original r1/r0), so `logwd + 1` schedules first. Parked `park/nv_hmsf_bcd.cc` (0x828b260, a BCD time word to
   `NvHmsf::Set` with 25/30 fps frames): left is the frame-rate test, where the original hoists the `-6` shift count
   and masks with `and #3` in r0, ours hoists the mask 3. Ruled out: mask and shift spellings, `switch`, the rate in
-  a variable at each place, `int`/`unsigned` frames, one call versus two, a BCD helper.
+  a variable at each place, `int`/`unsigned` frames, one call versus two, a BCD helper. The original copies `v`
+  to r0 for the shift (v stays live), ours shifts `v` in place; computing the rate first, the frame byte as an
+  `unsigned char`, bitfields, `const v` and any `-f` flag don't keep it live.
 
 ## Connection transfer and network fetch (0x8246000 on)
 
