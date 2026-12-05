@@ -357,7 +357,8 @@ void gb_bsp::Slice(gb_tm *t)
         x0 = 1;
         c->w = c->active_sps->width + 1;
         mbaff = 0;
-        int fh = (c->active_sps->height + 1) * (2 - c->active_sps->frame_mbs_only);
+        int hp = c->active_sps->height + 1;
+        int fh = (2 - c->active_sps->frame_mbs_only) * hp;
         c->h = fh / (c->sh->field + 1);
         if (c->active_sps->mbaff && !c->sh->field)
             mbaff = 1;
