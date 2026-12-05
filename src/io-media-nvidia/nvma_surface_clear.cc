@@ -1,4 +1,4 @@
-/* asmtree-cflags: -gcc=q3.3 -O2 -fomit-frame-pointer -frename-registers -fno-if-conversion */
+/* asmtree-cflags: -gcc=q3.3 -O2 -fomit-frame-pointer -frename-registers */
 /* asmtree-syms: memcpy=0x0804524c */
 extern "C" void *memcpy(void *d, const void *s, unsigned int n);
 
@@ -14,7 +14,7 @@ struct nvma_dev {
     char pad0[88];
     void *hw;
     char pad5c[116 - 92];
-    int (*clear)(nvma_surface *s, nvma_rect *r, int a, int b, int c, int d);
+    void (*clear)(nvma_surface *s, nvma_rect *r, int a, int b, int c, int d);
     char pad78[0x304 - 120];
     void (*wait)(void *hw, void *h, int fence);
     int (*fence)(void *hw, void *h);
@@ -26,12 +26,12 @@ struct nvma_surface {
     nvma_dev *dev;
     unsigned short width;
     unsigned short height;
-    char pad28[94 - 40];
-    unsigned char no_sync;
-    char pad5f[124 - 95];
+    char pad28[124 - 40];
     unsigned char sync;
     char pad7d[3];
     char h[4];
+    char pad84[0x94 - 0x84];
+    unsigned char no_sync;
 };
 
 int nvma_surface_check(nvma_surface *s) __asm__("FUN_0814a260");
@@ -59,7 +59,7 @@ int nvma_surface_clear(nvma_surface *s, const nvma_rect *rect, int a, int b, int
             sync = 1;
         else if (s->sync)
             sync = 1;
-        if (__builtin_expect(s->no_sync, 1))
+        if (s->no_sync)
             sync = 0;
         if (sync)
             fence = dev->fence(hw, s->h);

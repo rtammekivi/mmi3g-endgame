@@ -536,6 +536,7 @@
 080ca3e0 src/io-media-nvidia/dvd_atapi_reset.cc
 080ca460 src/io-media-nvidia/dvd_tcf.c
 080ca600 src/io-media-nvidia/dvd_css_disc_key.cc
+080ca6e0 src/io-media-nvidia/dvd_css_descramble.cc
 080ca820 src/io-media-nvidia/dvd_css_crypt.cc
 080cada0 src/io-media-nvidia/nv_file_audio_ctor.cc .gcc_except_table=0837b3bc
 080cba60 src/io-media-nvidia/nv_file_audio_dtor.cc .gcc_except_table=0837b3f1
@@ -1145,6 +1146,7 @@
 08149c60 src/io-media-nvidia/nvma_subpic_create.cc
 08149d40 src/io-media-nvidia/nvma_subpic_palette.cc
 0814a200 src/io-media-nvidia/nvma_subpic_destroy.cc
+0814a980 src/io-media-nvidia/nvma_surface_clear.cc
 0814b0c0 src/io-media-nvidia/nvma_fifo_fence.cc
 0814b420 src/io-media-nvidia/nvma_dev_init.cc
 0814b960 src/io-media-nvidia/nvma_fifo_gr.cc
@@ -1169,6 +1171,7 @@
 0814ec40 src/io-media-nvidia/nvma_mem_alloc.cc
 0814f2a0 src/io-media-nvidia/nvma_heap_free.cc
 0814f880 src/io-media-nvidia/nvma_rm_ctl.cc
+0814fa60 src/io-media-nvidia/nvma_rm_heap_create.cc
 0814fbc0 src/io-media-nvidia/nvma_rm_heap.cc
 0814fca0 src/io-media-nvidia/nvma_dec_regs.cc
 08150160 src/io-media-nvidia/nvma_hw.c

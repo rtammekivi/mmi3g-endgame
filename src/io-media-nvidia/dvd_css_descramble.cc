@@ -14,10 +14,10 @@ int dvd_descramble(CNvCss *self, unsigned char *p_sec, const unsigned char *p_ke
     unsigned char o_lfsr0, o_lfsr1;
     unsigned char *p_end = p_sec + 0x800;
 
-    i_lfsr1_lo = (p_sec[0x54] ^ p_key[0]) | 0x100;
-    i_lfsr1_hi = p_sec[0x55] ^ p_key[1];
-    i_lfsr0 = (((unsigned char)(p_sec[0x58] ^ p_key[4]) << 17) | ((unsigned char)(p_sec[0x57] ^ p_key[3]) << 9)
-               | ((unsigned char)(p_sec[0x56] ^ p_key[2]) << 1)) + 8 - ((unsigned char)(p_sec[0x56] ^ p_key[2]) & 7);
+    i_lfsr1_lo = (p_key[0] ^ p_sec[0x54]) | 0x100;
+    i_lfsr1_hi = p_key[1] ^ p_sec[0x55];
+    i_lfsr0 = ((p_key[4] ^ p_sec[0x58]) << 17) | ((p_key[3] ^ p_sec[0x57]) << 9) | ((p_key[2] ^ p_sec[0x56]) << 1);
+    i_lfsr0 = i_lfsr0 + 8 - ((p_key[2] ^ p_sec[0x56]) & 7);
     i_lfsr0 = (css_tab4[i_lfsr0 & 0xff] << 24) | (css_tab4[(i_lfsr0 >> 8) & 0xff] << 16)
               | (css_tab4[(i_lfsr0 >> 16) & 0xff] << 8) | css_tab4[(i_lfsr0 >> 24) & 0xff];
 
