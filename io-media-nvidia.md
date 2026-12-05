@@ -1476,6 +1476,13 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
 - Parked in `park/`: `nv_cmdq_open.cc` (SjLj 0x81a1440: flow and blocks match
   with `__builtin_expect` on the two cold tests, ~210 lines of register choices and function-context scheduling left;
   `*const` parameters, a free function, `insert(end(), it)`, case order and the usual `-fno-*` flags don't help).
+- Parked `park/nv_cmdq_play.cc` (SjLj 0x81a1980, LSDA 0x837d3a0, the play step `fsq_next` and `fsq_advance` call):
+  4 halfwords, two frame slots swapped. Every pseudo there lives across the SjLj dispatch, so slots follow pseudo
+  numbers. For the second `buf->` (the `pos` argument of the slot-13 `Read`) the original puts the returned `m_pT`
+  at sp+104 and the inline's `this` (`this + 0x1e8`) at sp+108; ours numbers the inline's `this` variable first
+  (236, retvar 238) and swaps them. The other three `buf->` inlines keep `this` first. Ruled out: `const`
+  operator->, `(*buf).pos`/`buf.operator->()`, a `NvPtr &` local, `Pos()` accessors, a reader local, signed
+  `pos`/`got`, `got` declaration points, `--param max-inline-insns`/`min-inline-insns` sweeps and the `-fno-*` set.
 
 ## DVB descriptor parser handlers (0x81b20a0 on)
 
