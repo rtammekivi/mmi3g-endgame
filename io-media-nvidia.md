@@ -1144,6 +1144,10 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   and crossjumps the `off` store into the shared tail; store orders, `e = &n->ext`, an `off` variable and the
   field types don't fix it), `nv_fs_bits_get_b.cc` (0x8181a20: after the refill `b`/`avail` in r1/r11 instead of r11/r1;
   block order, `__builtin_expect`, temporaries and `*const` don't move them).
+- Parked in `park/`: `nv_fs_file_seek.cc` (0x8182c00, `FsFile::Seek`: frame 96 vs 104; the original computes
+  `t / bs * bs` into one 8-byte slot (sp+76) and copies it to another (sp+84) used by the read, `last` and `pos`;
+  ours computes straight into one. Copy variables, an inline align helper, an inline refill, a reference to or the
+  address of `a` and direct size conversions all lose the copy in cse/gcse).
 - `FsFile::Advance` (`nv_fs_file_advance.cc`) needs the read count as `unsigned long`: as `unsigned` its zero store
   schedules after the `&pos` spill's offset load.
 
@@ -1367,7 +1371,8 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
 - Recurring SjLj blocker: struct-item `push_back` loops and OnX handlers with a vector local get the function-context
   setup scheduled differently and the call-site `#1` store one or two slots early before `_M_insert_aux`; scalar
   `push_back` parses match. `*const` on the pointer parameters fixed it; try every combination. Parked:
-  `nv_desc_language.cc` (0x81b20a0: spill slots, `*const` does not help).
+  `nv_desc_language.cc` (0x81b20a0: frame 112 vs our 108, original slots p 84, len 88, k 92, n 96, item copy 100,
+  exc 104, q 108; `*const`, loop-invariant hoisting of the bounds and item constructor variants don't add the slot).
 - Parses whose descriptor has an LSDA with a type table follow an unaligned LSDA: put each in its own object starting
   at that LSDA, or the in-object alignment shifts it. Items with a string field use `NvDescLStr` (a `gx_ustr` wrapper
   whose copy constructor `(const &, int = -1)` binds to `FUN_080b7040`); the 3-byte language code is a union with
