@@ -1552,7 +1552,9 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
 - Parked `park/nv_h264p_slice_data.cc` (`FUN_081d0980`, slice_data loop with skip runs, 184 of 608): flow, calls,
   pool and frame slots match; registers differ from the prologue on. The original keeps `p` in r4 for the
   `&p->bits` add and the CAVLC init call (cprop_hardreg after regrename) because regrename gives `pps` r6 and `sh`
-  r7; ours renames `pps` to r4 and reloads `p` from r11. Without `-frename-registers` ours also keeps r4.
+  r7; ours renames `pps` to r4 and reloads `p` from r11. Without `-frename-registers` ours also keeps r4. Replaying
+  the `.rnreg` dump with r4 unavailable in block 0 gives the original's `pps` r6 and `sh` r7: the incoming r4
+  stays live through the prologue block in the original (ours copies it to r11 at entry and frees it).
   Prologue statement and `qp` operand permutations, a `pps` local, `*const p`, `#define c` and the `-f` sweep
   don't move it. What placed the rest: a `qp` local passed to the CABAC init, `for (;;) { if (aligned) break; }`
   for the alignment loop (both callee addresses hoisted), `for (int i = 0; i < run; i++)` for the skip run (`dt`
@@ -1727,7 +1729,10 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   d->lstride;`. Left: regrename gives the division's address r8 where the original has r7 (the first differing
   chain, `.rnreg` insn of the `sdivsi3_i4` load), then the wait loop's reload and the stores after the wait
   (the original keeps `d + 0x1c3c` and `d + 0x19bc` in r8, ours r9/r8). Orders of the `h`/`ph*` statements don't
-  move it.
+  move it. The diagnostic compiler shows the address chain as the last renamed of its block with r8 the oldest
+  free register (tick 15); the original's r7 (tick 26) needs r2, r3, r6, r8 and r9 all unavailable, and no
+  block walk order replays that, so the original's address load overlaps more of the block (computing `h`
+  before the `mbaff` store or from `slice->field` breaks the rest, 225+).
 - Parked `park/nv_h264_nbr_a.cc` (`FUN_081e4540`, MBAFF left-neighbour lookup; `FUN_081e4760` is its top twin): 512
   of 544 bytes, the flow matches. Global gives `&c->s` r8 and `c` r9 where the original has `c` in r8 and `&c->s` in
   r4, and the cold `a != 0` path's sub-block load is not crossjumped into the hot one (the original ends it with
@@ -2079,7 +2084,10 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   `nv_vp1_dxva2_decode.cc` (0x824e680, 18 halfwords, the prologue's member stores: the original stores `f8`
   first and loads the stack arguments behind the member stores; all store orders, field types, unions, an empty
   virtual base, a by-value struct for the stack arguments and every single `-f` flag leave it), `nv_vp1_dxva2_build.cc` (0x824f7e0: `o + n` not folded),
-  `nv_vp1_dec_i.cc` (0x8250400, 100: `c` in r3, the original's in r7; `long` ring fields, `c = p` placement and the `ring[3]` order don't move it), `nv_vp1_flush.cc` (0x82514a0/0x8251540: ring copy schedule),
+  `nv_vp1_dec_i.cc` (0x8250400, 75: the header bytes through `c1`/`c2`/`c3` pointer locals, stored
+  `c2, c3, c1`, put `c` in r7 like the original (local-alloc then has a fourth register live and `c` loses r3);
+  left are the header's address registers and the ring updates after it; `long` ring fields, `c = p`
+  placement, an `hd_hdr` overlay and the `ring[3]` order don't help), `nv_vp1_flush.cc` (0x82514a0/0x8251540: ring copy schedule),
   `nv_vp1_get.cc` (0x82515e0: one extra saved register). Eight large spill-heavy functions are left in asm.
 - `nv_vp1_dxva2_slice.cc` (0x824e820): the 0x360-byte slice record is a packed struct written through a
   `put16(unsigned char *, unsigned short)` helper, except the first `top` store, which is a plain packed field

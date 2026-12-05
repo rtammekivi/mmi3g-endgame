@@ -133,9 +133,10 @@ void CNvH264PredVP1::dec_i()
     c[0] = 0;
     if (hist[0])
         c[0] = 8;
-    c[1] = 1;
-    c[2] = 0;
-    c[3] = 0;
+    unsigned char *c1 = c + 1, *c2 = c + 2, *c3 = c + 3;
+    *c2 = 0;
+    *c3 = 0;
+    *c1 = 1;
     *(short *)(c + 4) = m164->w;
     *(short *)(c + 6) = m164->h;
     if (m184) {
