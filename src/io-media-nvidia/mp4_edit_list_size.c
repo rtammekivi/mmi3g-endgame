@@ -63,7 +63,7 @@ int mp4_list_entry(void *list, u32 index, void **out) __asm__("FUN_081338a0");
 int mp4_list_create(void **out) __asm__("FUN_08133900");
 int mp4_list_count(void *list, u32 *out) __asm__("FUN_08133960");
 
-#define ENTRY_COUNT(self) ({ u32 c_ = 0; u32 r_; if (mp4_list_count((self)->entry_list, &c_)) r_ = 0; else r_ = c_; r_; })
+#define ENTRY_COUNT(self) ({ register u32 z_ __asm__("r3") = 0; u32 c_ = z_; u32 r_; if (mp4_list_count((self)->entry_list, &c_)) r_ = 0; else r_ = c_; r_; })
 
 int elst_insert_segment(Mp4Elst *self, s32 track_start, u32 media_start, u64 duration, u32 rate) __asm__("FUN_0813a620");
 u32 elst_get_entry_count(Mp4Elst *self) __asm__("FUN_0813a7a0");
