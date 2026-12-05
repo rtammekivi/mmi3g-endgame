@@ -2224,6 +2224,10 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   (`FUN_08207440`) and `nv_vplay_span.cc` (`FUN_08209340`) (path loop register allocation),
   `nv_vplay_load.cc` (`FUN_08209080`: `this+0x33c` kept live), `nv_vplay_spans.cc` (0x8209500/0x8209680: hoisted
   `s - base`). SjLj ctors and seven large functions are left in asm.
+- Parked `park/nv_vobu_pack_read.cc` (`FUN_08209dc0`, pack reader over a `pr_bits` stream, SjLj): 295 of 512
+  halfwords and 32 halfwords short. Crossjumping merges the 0x80 and 0x88 subpicture arms and the `pes()` calls
+  on the 0x1e0 and 0x1c0 paths, which the original keeps apart; `-fno-crossjumping` gives the right length and 209.
+  Mask tests as separate `else if`s and the `-f` sweep don't keep them apart.
 
 ## Decoder context and video config (0x8202000 on)
 
