@@ -1302,6 +1302,11 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   call-saved reload register across `_Znaj` (the original reloads it, as at the other two sites), and the DI zero
   for `pts`/`dts` that loop.c hoists here (the original shares one pair). A `for` loop with the step in the
   header, and `__builtin_expect` sweeps over the other conditions, were worse.
+  `park/nv_ts_parser_eit.cc` (`ParseEIT`, `FUN_081af060`, 815 of 1184 halfwords differ, first at +0x18): frame,
+  literal pool and float code match. Left: the original stores `f` before `s` in the prologue, and reload and
+  rename registers differ throughout, the BCD time decode included. `*const` parameters, the order of the
+  `len`/`br` locals, `int` vs `unsigned` for `len` and `k`, a 16-flag sweep and a shift-based BCD decode (876) don't
+  help.
 
 ## PTS tracking, DVD file, stream device, command queue and file-source reader (0x81942c0 on)
 
@@ -1336,10 +1341,13 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   at that LSDA, or the in-object alignment shifts it. Items with a string field use `NvDescLStr` (a `gx_ustr` wrapper
   whose copy constructor `(const &, int = -1)` binds to `FUN_080b7040`); the 3-byte language code is a union with
   `unsigned char[4]` so its zero store schedules first.
-- Left in asm: 0x81b4b20, 0x81b5c40 (short event), 0x81b63c0, 0x81b6de0 and 0x81ba780 (multilingual service name).
-  They exceed the inline budget of the one-file original, so some `gx_ustr()` and `__gthread_mutex_lock/unlock` calls
-  are out of line (`FUN_08063a36`, `FUN_081c01a0`, `FUN_081c01e0`) while others stay inline; a split object cannot
-  reproduce the mix.
+- Handlers whose locals hold two strings call some `gx_ustr()` pieces out of line (`~allocator` `FUN_08063a36`,
+  `__gthread_mutex_lock/unlock` `FUN_081c01a0`/`FUN_081c01e0`, `_M_dispose` `FUN_08062fa0`) and inline others. That is
+  the 3.3 tree inliner's budget, counted per top-level inlined call: the strings sit in an `NvDescLStr` wrapper inside
+  a struct with an inline constructor, and the budget runs out in the second member. The out-of-line copies bind
+  through `#define __gthread_mutex_lock gx_mutex_lock` to an extern `inline` with the same body and an
+  `__asm__("FUN_081c01a0")` name (after `<bits/gthr.h>`, before `<string>`) plus `-linkonce=`
+  (`nv_desc_service_on.cc`, `nv_desc_ext_event.cc`).
 
 ## Descriptor vectors, H.264 decoder create, PS demux close (0x81c6120 on)
 
