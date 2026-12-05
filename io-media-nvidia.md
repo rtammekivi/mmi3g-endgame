@@ -403,6 +403,12 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
 - `FUN_080ebb60` (PS trick-play process, `src/io-media-nvidia/park/nv_ps_src_process.cc`): blocks match; the original
   keeps `r` in r0 into the shared fail block and returns through r1, ours copies to r2 and returns in r0. Member form,
   per-site Fail blocks and flags don't help.
+- `FUN_080ec280` (PS put packet: SCR drift offset, PTS scaling, trick-play I-frame scan for `00 00 01 b3`/picture
+  type, `src/io-media-nvidia/park/nv_ps_src_put.cc`): flow and block order match, ~410 halfwords of register choices.
+  The original keeps `s` in r13 and the packet in r14 and spills `s + 0xd3c` (4-byte frame); ours has no frame. In
+  the scan loop the original loads `len` and `data` before the GOP test and keeps the counter `i` next to the
+  pointer; a hoisted `len` local turns the loop into a `dt` countdown, `d[i]` indexing isn't strength-reduced,
+  and `long` fields, `volatile` speed and `unsigned i` don't help.
 - `FUN_080ea5e0` (TS reopen, `park/nv_ts_restart.cc`: `NvPtr` handle, `nv_fs_get()->Open(arg, 0, 0, &h, x != 0)`,
   then `FUN_0819bbe0(s + 0x94, h)`): the original frame is 80 bytes (result 48, `r` 64, `r < 0` flag 68, ? 72,
   `x != 0` 76, computed before the `nv_fs_get` call) and 416 bytes long with two release-and-return exits, the
@@ -441,6 +447,11 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   original has r3/r7, and the stack slots of `found` and `s + 0xbc` swapped (declaration orders, `found` in the
   loop block or `bool`, `shift` declared late, `while` for `if`+`do`, six forms of the first compare don't help).
   `FUN_080efa20` (890 lines) not tried.
+  `FUN_080f0460` (first-frame probe and VBRI/Xing detect, `nv_mpa_src_probe.cc`, SjLj with a `new[]` holder): the
+  flow and the 160-byte frame match, 437 of 608 halfwords are stack-slot and register choices. The original keeps
+  `s + 0xbc` in a slot set right after the register call and builds `end` in registers before storing it; ours
+  builds `end` in its slot. `end` before `pos` fixes the frame size; a `len` local, a data local, `const`, and
+  `*const` pointers don't help.
   `FUN_080f01c0` (ID3 header size, `nv_mpa_src_id3.cc`): 28 lines of renames. The original stores the 0 of
   `return 0` and the caught `e` through one shared `mov.l r1,@(48,r15)`; ours keeps 0 in r14 so the catch path
   gets its own store (`r` set in both arms, `int &e`, a local `r = 0`, an `int` length don't help).
@@ -518,7 +529,12 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   trace guard; `long` fields where the original hoists their loads above `int` stores. Parked in
   `src/io-media-nvidia/park/nv_ipc_capture_init.cc`: `FUN_081109c0` (Init): the original stores all three 0x1e4
   handler entries before the six at 0x1fc; `FUN_08110ac0` (Close): zero-store registers and order. `FUN_08110fe0`
-  (LayerAcquire, ~700 lines) not tried.
+  (LayerAcquire, ~700 lines) not tried. `FUN_08110ce0` (AcquireCaptureUnit, `park/nv_ipc_capture_acquire.cc`, 168 of
+  384 halfwords off): 180-byte frame, a 24-byte local at r15+8 and a 72-byte config. The original stores the config's
+  +32/+52 fields as `@(32,r5)`/`@(52,r5)` off the second call's `&c`; ours folds them into an r15+64 base because the
+  ctor's `this` pseudo spans the first call and is replaced by its REG_EQUIV. Ruled out: inline or sub-object ctor,
+  an inline helper taking the pointer, cse/gcse/strict-aliasing flags; an asm-laundered pointer gives `@(32,r5)` but
+  loads the zero twice. Suspect a temporary or distinct object for the second call's argument.
   `FUN_08111f20` (SwitchSource, `park/nv_ipc_switch_source.cc`): the original reloads `busy` (0xe0) after the
   `c.pal` block and keeps a dead `c.x0` store; `FUN_081121c0` (Zoom, `park/nv_ipc_zoom.cc`): call-saved registers
   permuted. The unit's linkonce tail (0x81126c0-0x8112d80: render manager tcf, inline dtors, `-4` thunks, the
@@ -619,6 +635,17 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   for `cur++`); `(unsigned char)`, int/unsigned code, one exit and `goto` forms don't move them. Nor do
   `NV_FAILED`, `||` exits, a second result variable, `*const p`, `__builtin_expect` on any one or two tests
   or any single `-f` flag; the first difference is sched2 putting the hoisted `sync` address before `sts.l pr`.
+  `FUN_08126220` (Flush, `park/nv_ps_stream_flush.cc`): 108 of 224 halfwords, 45 lines. The `x148` switch
+  matches with `case 0: default:` (the `x148 == 2 ? 9 : 7` inline in its own arm). The original computes `this+64`
+  into r9 between the trace call's argument loads and keeps it for the `x64`/`state` stores; a reference to `x64`
+  taken before the call moves the add there but into r11 with an extra r12 save. References to `remain` or
+  `state` and store-order permutations of the zeroing block were no closer.
+  `FUN_08126560` (ParseBuffered state machine, `park/nv_ps_stream_parse_buffered.cc`): 520 of 1264 halfwords, 63
+  lines, same size. Case order 2 (falling into 1), 1 (local-buffer copy and the start-code loop, `0xba` first),
+  3, 4, 5-7, 8-10 gives the original's block layout. Left: the DImode `Time()` product of cases 8-10 is live from
+  entry and takes r12:r13, so `r` goes to r14 against r12, and the `q`/`id` spill slots land at @12/@16 against
+  @4/@8. No single `-f` flag, other case orders, a `tloc` temporary for `Time()` (gives `r` r12 but shifts the
+  rest) or an `unsigned long long` product help.
 - CNvH264dec (`nv_h264dec_*.cc`, vtable d_082b29cc; bases at 0, thread +4, interface +68): owner 72, decoder 76,
   event 80, free queue 88, message queue 92, params[11] 0x8c, flushing 184. `__builtin_memset` on params gives the
   alternating zero stores; queue instances want `q->buf[q->wr] = *v; q->wr++;`. `FUN_0812ad20` (SetParam,
@@ -676,7 +703,12 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   swaps, getEntryCount returns 0 on a list error, atom class prototypes are statics, bpcc create frees on failure,
   ftyp returns early under 4 bytes, the URN bail tests `if (err && self)`.
 - NV AC3 source (`nv_ac3_src*.cc`): division magic constants can hide a large divisor (0x057619f1 >> 47 is
-  `/ 1536000`); set_speed takes `volatile` only on the fields stored twice (0xb0, 0xb8).
+  `/ 1536000`); set_speed takes `volatile` only on the fields stored twice (0xb0, 0xb8). In read the frame time is
+  written inline (a `blk` member helper schedules the header loads early). Parked `FUN_08104e60` (BSI parse,
+  `park/nv_ac3_hdr_parse.cc`, SjLj `nv_parse`, tables after the `try`): 30 of 592 halfwords off; the original issues
+  `and r10,r14` (fscod) ahead of the `mov.l r10,@(12,r13)` bitfield-word store, ours stores first. Assignment
+  orders, table and field types, a `short` raw array, a separate bitfield struct, the lookups inside the `try` and
+  flag sweeps don't help.
 - NV source G (vtable 0x82b02ac, `nv_src_g*.cc`, `nv_dmx_src_c.cc`): a `__attribute__((may_alias))` int field keeps a
   load outside a split 64-bit store where file-wide `-fno-strict-aliasing` breaks the NvPtr releases. `FUN_080fd3e0`
   (seek to time, `src/io-media-nvidia/park/nv_src_g_seek.cc`): ~430 normalized lines; `this` in r14 with all pushes
@@ -1270,6 +1302,11 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   call-saved reload register across `_Znaj` (the original reloads it, as at the other two sites), and the DI zero
   for `pts`/`dts` that loop.c hoists here (the original shares one pair). A `for` loop with the step in the
   header, and `__builtin_expect` sweeps over the other conditions, were worse.
+  `park/nv_ts_parser_eit.cc` (`ParseEIT`, `FUN_081af060`, 815 of 1184 halfwords differ, first at +0x18): frame,
+  literal pool and float code match. Left: the original stores `f` before `s` in the prologue, and reload and
+  rename registers differ throughout, the BCD time decode included. `*const` parameters, the order of the
+  `len`/`br` locals, `int` vs `unsigned` for `len` and `k`, a 16-flag sweep and a shift-based BCD decode (876) don't
+  help.
 
 ## PTS tracking, DVD file, stream device, command queue and file-source reader (0x81942c0 on)
 
@@ -1304,10 +1341,13 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   at that LSDA, or the in-object alignment shifts it. Items with a string field use `NvDescLStr` (a `gx_ustr` wrapper
   whose copy constructor `(const &, int = -1)` binds to `FUN_080b7040`); the 3-byte language code is a union with
   `unsigned char[4]` so its zero store schedules first.
-- Left in asm: 0x81b4b20, 0x81b5c40 (short event), 0x81b63c0, 0x81b6de0 and 0x81ba780 (multilingual service name).
-  They exceed the inline budget of the one-file original, so some `gx_ustr()` and `__gthread_mutex_lock/unlock` calls
-  are out of line (`FUN_08063a36`, `FUN_081c01a0`, `FUN_081c01e0`) while others stay inline; a split object cannot
-  reproduce the mix.
+- Handlers whose locals hold two strings call some `gx_ustr()` pieces out of line (`~allocator` `FUN_08063a36`,
+  `__gthread_mutex_lock/unlock` `FUN_081c01a0`/`FUN_081c01e0`, `_M_dispose` `FUN_08062fa0`) and inline others. That is
+  the 3.3 tree inliner's budget, counted per top-level inlined call: the strings sit in an `NvDescLStr` wrapper inside
+  a struct with an inline constructor, and the budget runs out in the second member. The out-of-line copies bind
+  through `#define __gthread_mutex_lock gx_mutex_lock` to an extern `inline` with the same body and an
+  `__asm__("FUN_081c01a0")` name (after `<bits/gthr.h>`, before `<string>`) plus `-linkonce=`
+  (`nv_desc_service_on.cc`, `nv_desc_ext_event.cc`).
 
 ## Descriptor vectors, H.264 decoder create, PS demux close (0x81c6120 on)
 
@@ -1400,11 +1440,14 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   the head (61). `-fno-gcse-lm`, `max-gcse-passes`, `for`/`do`/`goto` loops, a size local, `b` for `b2`, an
   inline helper and a `ret` variable don't help),
   `nv_h264_bsp_sps.cc` (`FUN_081dc4a0`: 20 vs 16 byte frame, `negc` vs `tst/movt`).
-  Decode, PPS and slice header are left in asm.
-- The slice header (0x81dcc80) builds the header in a 0x1044-byte local (`this` at sp+0x1038, `{arg, prev}` at
-  sp+0x103c), makes it the current header at `this+16+0x103c+44`, clears its first 0xc1c bytes and reloads it through
-  that pointer after every call (bit readers, Reorder, PredWeight, Mmco). It then fills 16 7-word entries from
-  decoder vtable slots 0x40..0x68.
+  Decode and PPS are left in asm.
+- Parked `park/nv_h264_bsp_slice.cc` (`FUN_081dcc80`, the slice header and new-picture setup): 33 of 1264
+  halfwords, flow, calls, pool and frame match. What placed it: `RefPicMarking(c->sh)` taking the header (its r5
+  load is shared with the `nal_ref_idc` test), the slice-group size as `prod = (w + 1) * (h + 1); rate = rate_m1 + 1;
+  len = (rate - 1 + prod) / rate;`, the reference flags as one `?:` store, `x0` (`this+16`) a `long`, and the
+  crop entries indexed `c->crops[cur].f` (a pointer local adds 20 to the base). Left: regrename picks in the
+  new-picture block (the `x0 = 1` constant, `this` and the 0x13c anchor take r8/r10/r13 against the original's
+  r3/r8/r10, so the `mbaff = 0` load moves up) and the crop flag store issued before the left/right stores.
 - `nv_h264_bsp_feed.cc` (the NAL feed loop): the `t.flags`/`t.e` stores land after the copied loop test only with
   those fields `long`, and the put after the emulation-prevention test stores the raw `buf[i]` byte only when written
   out through a `gb_bits *p = &bits` local; `bits.put(buf[i])` keeps the zero-extended copy.
@@ -1610,7 +1653,13 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
 - The proxy's command handlers are objects of their own (`nv_sprm_proxy_go.cc`, `_cmp_go`, `_cmp_jump`, `_set`,
   `_cond`, `_gprm_op`, `_cmp`, `_gprm`), each SjLj with `throw(int)`; the command bit reader is `cur` at +12
   (slot 9 reads bits, 13 skips, 15 seeks), and `compare` (0x8266100) is `throw()`. Left in asm: 0x8262540,
-  0x8262ee0, 0x8263a60, 0x8264460, 0x8266240 (the large executors).
+  0x8263a60, 0x8264460, 0x8266240 (the large executors).
+- `nv_sprm_proxy_jump.cc` (0x8262ee0, the link commands calling the navigator's virtuals): each read value goes
+  into a block-local before the virtual call (inline, the vtable load comes first and spills), except cases 7
+  and 15, which share one function-scope `n` (global allocation keeps it out of r0, so their tails crossjump),
+  and the inner switch ends in its own `default: return 0x80000044;`. Both change reload's spill-register
+  rotation and the rename ticks for the rest of the function; `-fno-expensive-optimizations` got closer
+  without them.
 - Parked `park/nv_sprm_proxy_cmd.cc` (`FUN_08262540`, the command executor: a switch on the 3-bit type calling
   the handlers above): same size and frame, 38 lines off, all renamed registers from case 5 on (its first block
   takes r6/r3/r5 where the original has r7/r5/r6, as in case 4) and in the Unregister call. What got it there:
@@ -1620,6 +1669,14 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   not the 4-bit value. Ruled out for cases 4-6: one shared `k`, `k` declared apart, the read inline in the call.
   The `-dn` dump shows ours picking r3 (last renamed in case 3) over r5 for case 5's call-site constant: the
   original renamed a chain to r3 somewhere after case 4's first block, likely a tail crossjumped later in ours.
+- Parked `park/nv_sprm_proxy_link.cc` (`FUN_08263a60`, the second link executor: set domain, SPRM reset and the
+  navigator's virtuals 13..31 with arguments): same size and frame (108, slots `a, s, y, x, p, q, n` from 56, then
+  the this+4/vtable temporaries of cases 2, 3 and 5), LSDA 0x837f230, 348 of 912 halfwords off, all renamed
+  registers (ours one register lower from case 1 on: `this` reload in r3 against the original's r12, Unregister
+  address in r6 against r9). The frame only matched with the last reads of case 6's `v27` and case 10's `v31` as
+  block-locals; case 6's `s == 3` read as a block-local, an inner `default` in case 8's switch only, and case 10
+  last in the switch each took off a few lines. Ruled out: `z` function-scope, a default in case 6's switch,
+  case 5's last read and case 9's read as block-locals, other case orders, and the usual flag sweep.
 - A stack `CSprmProxy` (`nv_sprm_proxy_run.cc`, `nv_hli_btn_cmd.cc`) is a class named `sp_proxy` with an
   out-of-line `sp_proxy(sr_title *)`, so the C1 binds to `nv_sprm_proxy.cc`'s symbol (a `FUN_082622c0` `.set`
   fails the link: it is not in a unit). Its destructor is `throw()`: out of line (`.set` to 0x8266d00) in the
