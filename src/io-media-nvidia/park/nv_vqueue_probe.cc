@@ -1,4 +1,4 @@
-/* asmtree-cflags: -gcc=q3.3 -O2 -fomit-frame-pointer -frename-registers */
+/* asmtree-cflags: -gcc=q3.3 -O2 -fomit-frame-pointer -frename-registers -fno-cse-skip-blocks */
 /* asmtree-syms: fprintf=0x0804557c _Stderr=0x08380678 _ZnajRKSt9nothrow_t=0x08045e1c _ZSt7nothrow=0x083806d0 _ZdaPv=0x08045984 __gxx_personality_sj0=0x08045c24 _Unwind_SjLj_Register=0x08295200 _Unwind_SjLj_Unregister=0x082952a0 _Unwind_SjLj_Resume=0x082958a0 */
 namespace std {
 struct nothrow_t {
@@ -32,6 +32,7 @@ template <class T> struct NvPtr {
         delete m_pT;
         m_pT = 0;
     }
+    operator T *() { return m_pT; }
     T *operator->()
     {
         NV_ASSERT(m_pT, nv_ptr_expr, 0xa1);
@@ -41,6 +42,7 @@ template <class T> struct NvPtr {
 
 struct NvByteArray {
     unsigned char *p;
+    NvByteArray(unsigned char *x) : p(x) {}
     ~NvByteArray()
     {
         if (p)
@@ -159,7 +161,8 @@ struct NvVq {
 int nv_vq_probe(NvVq *q, const char *name, int type) __asm__("FUN_080e70a0");
 int nv_vq_probe(NvVq *q, const char *name, int type)
 {
-    if (type == 12) {
+    switch (__builtin_expect(type, 38)) {
+    case 12: {
         FqEv ev;
         nv_ev_init(&ev, 0);
         int r = nv_ev_start(&ev, name, 0, 0);
@@ -226,53 +229,58 @@ int nv_vq_probe(NvVq *q, const char *name, int type)
         q->st.clock = (ext << 18 | bitrate) * 400;
         return 0;
     }
-    if (__builtin_expect(type != 38, 0))
+    default:
         return 0x8000000f;
-    NvByteArray buf;
-    buf.p = new (std::nothrow) unsigned char[0x40000];
-    if (!buf.p)
-        return 0x80000010;
-    FqEv ev;
-    nv_ev_init(&ev, 0);
-    int r = nv_ev_start(&ev, name, 0, 0);
-    if (NV_FAILED(r))
-        return r;
-    unsigned long long got;
-    r = nv_ev_read(&ev, 0x40000, buf.p, &got);
-    if (NV_FAILED(r))
-        return r;
-    q->st.started = 0;
-    ev_reset(&q->st.ev);
-    q->st.dec = nv_h264dec_new();
-    if (NV_FAILED(q->st.dec->Init(&q->host.cb))) {
-        q->st.dec.Reset();
-        return 0x8000000a;
-    }
-    if (NV_FAILED(q->st.dec->Start(0))) {
-        q->st.dec.Reset();
-        return 0x8000000a;
-    }
-    if (NV_FAILED(q->st.dec->Parse(got, buf.p))) {
-        q->st.dec.Reset();
-        return 0x8000000a;
-    }
-    if (nv_sync_wait(&q->st.ev, 1500) != 1 || !q->st.started) {
-        NvVqDecInfo info;
-        if (NV_SUCCEEDED(q->st.dec->Flush()) && NV_SUCCEEDED(q->st.dec->GetInfo(0, &info))) {
-            q->st.started = 1;
-            q->st.profile = info.profile;
-            q->st.f8 = info.f20;
-            q->st.f12 = info.f24;
-            q->st.f16 = info.f28;
-            q->st.f20 = info.f32;
-            q->st.level = info.level;
-            q->info.width = info.width;
-            q->info.height = info.height;
-            q->info.aspect = info.aspect;
-            q->info.rate = info.rate;
+    case 38: {
+        int r;
+        NvByteArray buf(new (std::nothrow) unsigned char[0x40000]);
+        if (__builtin_expect(!buf.p, 0))
+            return 0x80000010;
+        FqEv ev;
+        nv_ev_init(&ev, 0);
+        r = nv_ev_start(&ev, name, 0, 0);
+        if (NV_FAILED(r))
+            return r;
+        unsigned long long got;
+        r = nv_ev_read(&ev, 0x40000, buf.p, &got);
+        if (NV_FAILED(r))
+            return r;
+        q->st.started = 0;
+        ev_reset(&q->st.ev);
+        q->st.dec = nv_h264dec_new();
+        if (!q->st.dec)
+            return 0x80000010;
+        if (NV_FAILED(q->st.dec->Init(&q->host.cb))) {
+            q->st.dec.Reset();
+            return 0x8000000a;
         }
+        if (NV_FAILED(q->st.dec->Start(0))) {
+            q->st.dec.Reset();
+            return 0x8000000a;
+        }
+        if (NV_FAILED(q->st.dec->Parse(got, buf.p))) {
+            q->st.dec.Reset();
+            return 0x8000000a;
+        }
+        if (nv_sync_wait(&q->st.ev, 1500) != 1 || !q->st.started) {
+            NvVqDecInfo info;
+            if (NV_SUCCEEDED(q->st.dec->Flush()) && NV_SUCCEEDED(q->st.dec->GetInfo(0, &info))) {
+                q->st.started = 1;
+                q->st.profile = info.profile;
+                q->st.f8 = info.f20;
+                q->st.f12 = info.f24;
+                q->st.f16 = info.f28;
+                q->st.f20 = info.f32;
+                q->st.level = info.level;
+                q->info.width = info.width;
+                q->info.height = info.height;
+                q->info.aspect = info.aspect;
+                q->info.rate = info.rate;
+            }
+        }
+        q->st.dec->Stop();
+        q->st.dec.Reset();
+        return q->st.started ? 0 : 0x8000000f;
     }
-    q->st.dec->Stop();
-    q->st.dec.Reset();
-    return q->st.started ? 0 : 0x8000000f;
+    }
 }
