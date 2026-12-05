@@ -1559,8 +1559,7 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   `blkb` loads; `x`/`y` locals with table rereads in the AFF call arguments and a `ctx` pointer per arm, declared
   after the first store, fixed the rest of the shape),
   `nv_h264p_mbpart.cc` (`FUN_081d11e0`: original recomputes `c+64` and keeps an `exts.w`),
-  `nv_h264_cabac_init_one.cc`
-  (`FUN_081d98e0`: clip constant 1 shares the result register), `nv_h264_cabac_decision.cc` (`FUN_081d99c0`: one more
+  `nv_h264_cabac_decision.cc` (`FUN_081d99c0`: one more
   saved register), `nv_h264_cabac_cbf_cac.cc`
   (`FUN_081da840`, chroma AC coded_block_flag: size and flow match; `k` and the `0x100` flag sit one register
   lower, the MBAFF `cur & -2` is computed after the field load, and the B neighbour's `ac` address is formed in
@@ -1576,6 +1575,9 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
 - `nv_h264_cabac_cbp_luma.cc` (0x81d9b60): the non-MBAFF neighbours are `!x ? a : top` (the original loads `a`'s
   offset first), and each neighbour test puts the current-macroblock `!bits[blk]` arm last (`if (mb != top) {
   ... } else`), so regrename reaches that block after the other arms' ticks.
+- `nv_h264_cabac_init_one.cc` (0x81d98e0): the 1..126 clip compares against a local `one = 1` declared first
+  while `pre = 1` is set after the sum, so the compare constant and the result are two registers; each arm takes
+  its own `&p->c` and forms `ctx * 2 + c` first (`const int ctx`, `*const p`), so the sum lands in the index's copy.
 - `nv_h264p_mb_pred.cc`, `nv_h264p_sub_mb_pred.cc`: a pointer `c` keeps `p+68` in a register; `#define c (&p->ctx)` gives the original's
   `p+68` spill and `c+64` recomputed per loop. `x == 0 ? (unsigned char)a : (unsigned char)(a + 4)` keeps fold from
   swapping the arms (it moves a plain variable second), so `a` is the unconditional move. A loop tested at the top

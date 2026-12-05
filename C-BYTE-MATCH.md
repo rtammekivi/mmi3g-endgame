@@ -642,6 +642,11 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   address ahead of the `addc`; a 64-bit local for the sum, `unsigned long long v = bv + off; entries[m] = v /
   size;`, gives the original's order. The `-1` test there wanted the arms flipped (`if (off != -1) ... else
   entries[m] = 0;`) for the zero's register, and `interval = ...; count = 0;` in that order (nv_asf_index_build.cc).
+- **Clamp constant in its own register**: a clip whose `cmp/ge` reads a `1` loaded into another register than the
+  result's `r = 1` (both loads present) compares against a local declared ahead of the computation (`int one = 1;
+  ... int pre = 1; if (v >= one) { pre = v; ... }`); `ga_clip(1, ...)` or `v >= pre` share one register. An address
+  sum built in the index's register (`add rC,rI` after `add rI,rI`) is the index written first, `(T *)(ctx * 2 +
+  (long)c)`, with a `const` index parameter for the copy (nv_h264_cabac_init_one.cc).
 - **One inlined copy of a lazy init storing in another order**: field stores of an inlined singleton init that match
   in one caller's copy but not another's (a call-site store or another call nearby) come from a constructor, not
   member assignments: `new (&obj, place()) Init;` with an init list and a `const` field (`nv_spy_listener_run.cc`).
