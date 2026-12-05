@@ -1544,7 +1544,9 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
 - Parked `park/nv_h264p_slice_data.cc` (`FUN_081d0980`, slice_data loop with skip runs, 184 of 608): flow, calls,
   pool and frame slots match; registers differ from the prologue on. The original keeps `p` in r4 for the
   `&p->bits` add and the CAVLC init call (cprop_hardreg after regrename) because regrename gives `pps` r6 and `sh`
-  r7; ours renames `pps` to r4 and reloads `p` from r11. Without `-frename-registers` ours also keeps r4.
+  r7; ours renames `pps` to r4 and reloads `p` from r11. Without `-frename-registers` ours also keeps r4. Replaying
+  the `.rnreg` dump with r4 unavailable in block 0 gives the original's `pps` r6 and `sh` r7: the incoming r4
+  stays live through the prologue block in the original (ours copies it to r11 at entry and frees it).
   Prologue statement and `qp` operand permutations, a `pps` local, `*const p`, `#define c` and the `-f` sweep
   don't move it. What placed the rest: a `qp` local passed to the CABAC init, `for (;;) { if (aligned) break; }`
   for the alignment loop (both callee addresses hoisted), `for (int i = 0; i < run; i++)` for the skip run (`dt`
@@ -1696,10 +1698,11 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   `nv_h264_decode_c_sps.cc`
   (`FUN_081e6240`: SetInfo setup registers, the original has the vtable in r5, x34 r2, x38 r7 and the base r6;
   info-store and k/x34/x38 orders and long fields don't help), `nv_h264_decode_c_endpic.cc` (`FUN_081e6800`: used-mask scratch registers),
-  `nv_h264_decode_c_alloc.cc` (`FUN_081e6ac0`: three-register loop permutation), `nv_h264_decode_c_wait.cc`
-  (`FUN_081e8240`, 8 halfwords: `busy(1 << idx)` in the loop test gives the preheader copy `mov r1,r9`; the
-  mask is global and gets r3 after local-alloc gives the field loads r1/r2, where the original has it in r1;
-  `busy` operand orders and types, loop shapes and `-fno-regmove` don't move it), `nv_h264_decode_c_dbk.cc` (`FUN_081e8360`),
+  `nv_h264_decode_c_alloc.cc` (`FUN_081e6ac0`: three-register loop permutation; the loop body's
+  `#15`, `stride >> 1` and product take r6/r2/r7 for the original's r7/r6/r2, and the `Reset`/`SetSize` vtable
+  chains after the loop are off too, so the original's ticks differ before the loop; local copies of `stride >>
+  1`, `f->cb`, operand orders and the `f` pointer's place don't help), `nv_h264_decode_c_wait.cc` (0x81e8240)
+  computes the mask inside the inline (`busy(idx)` shifting after the two loads), which gives it r1, `nv_h264_decode_c_dbk.cc` (`FUN_081e8360`),
   `nv_h264_decode_c_refcopy.cc` (`FUN_081e7ea0`: the original copies the argument to r2 at entry; ours keeps it in r4,
   cond/store order variants do not help). The 21 large decode functions are left in asm.
 - Parked `park/nv_h264_decode_c_mb.cc` (`FUN_081e6c40`, per-macroblock setup called from `nv_h264_decode_c_mbs.cc`:
@@ -1719,7 +1722,10 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   d->lstride;`. Left: regrename gives the division's address r8 where the original has r7 (the first differing
   chain, `.rnreg` insn of the `sdivsi3_i4` load), then the wait loop's reload and the stores after the wait
   (the original keeps `d + 0x1c3c` and `d + 0x19bc` in r8, ours r9/r8). Orders of the `h`/`ph*` statements don't
-  move it.
+  move it. The diagnostic compiler shows the address chain as the last renamed of its block with r8 the oldest
+  free register (tick 15); the original's r7 (tick 26) needs r2, r3, r6, r8 and r9 all unavailable, and no
+  block walk order replays that, so the original's address load overlaps more of the block (computing `h`
+  before the `mbaff` store or from `slice->field` breaks the rest, 225+).
 - Parked `park/nv_h264_nbr_a.cc` (`FUN_081e4540`, MBAFF left-neighbour lookup; `FUN_081e4760` is its top twin): 512
   of 544 bytes, the flow matches. Global gives `&c->s` r8 and `c` r9 where the original has `c` in r8 and `&c->s` in
   r4, and the cold `a != 0` path's sub-block load is not crossjumped into the hot one (the original ends it with
@@ -2071,7 +2077,10 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   `nv_vp1_dxva2_decode.cc` (0x824e680, 18 halfwords, the prologue's member stores: the original stores `f8`
   first and loads the stack arguments behind the member stores; all store orders, field types, unions, an empty
   virtual base, a by-value struct for the stack arguments and every single `-f` flag leave it), `nv_vp1_dxva2_build.cc` (0x824f7e0: `o + n` not folded),
-  `nv_vp1_dec_i.cc` (0x8250400, 100: `c` in r3, the original's in r7; `long` ring fields, `c = p` placement and the `ring[3]` order don't move it), `nv_vp1_flush.cc` (0x82514a0/0x8251540: ring copy schedule),
+  `nv_vp1_dec_i.cc` (0x8250400, 75: the header bytes through `c1`/`c2`/`c3` pointer locals, stored
+  `c2, c3, c1`, put `c` in r7 like the original (local-alloc then has a fourth register live and `c` loses r3);
+  left are the header's address registers and the ring updates after it; `long` ring fields, `c = p`
+  placement, an `hd_hdr` overlay and the `ring[3]` order don't help), `nv_vp1_flush.cc` (0x82514a0/0x8251540: ring copy schedule),
   `nv_vp1_get.cc` (0x82515e0: one extra saved register). Eight large spill-heavy functions are left in asm.
 - `nv_vp1_dxva2_slice.cc` (0x824e820): the 0x360-byte slice record is a packed struct written through a
   `put16(unsigned char *, unsigned short)` helper, except the first `top` store, which is a plain packed field
@@ -2174,12 +2183,9 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   `dc = 128` variable gives the `mov.w` 128. `nv_pred16_plane.cc` clamps straight into `d[y][x]` through the
   `nv_clamp` helper and uses `x` for the gradient loop too (the pixel loop's `x` and row accumulator swap r3/r6
   with a separate `i`).
-- `nv_weighted_pred.cc` is the one-reference weighted prediction (0x8288f80, 8-byte rows from `y0`). Parked
-  `park/nv_weighted_pred_bi.cc` (the two-reference one, 0x8289080): left are the `logwd + 1` add scheduled ahead
-  of the row count and `o0` loaded into r3 (r1), and the average branch's registers. Ruled out: `o0`/`o1` and
-  shift spellings, a shift variable, `logwd++`, term orders in `p`, `o` hoisted
-  before or after `r`, a `y` count from 0, `"+r"` asm on `logwd` or a hidden zero with `ht` as input, and the
-  average written as `/ 2`, `unsigned`, operand orders or through temporaries.
+- `nv_weighted_pred.cc` is the one-reference weighted prediction (0x8288f80, 8-byte rows from `y0`). Its two-reference
+  form (0x8289080, and the 16-byte twin at 0x828b160 in `nv_weighted_pred16.cc`) tests `logwd < 0` with the
+  average arm first.
 - `nv_qpel_avg.cc`, `nv_qpel_avg_h2.cc` and `nv_qpel_avg_v2.cc` are the `ops` members that call the 6-tap
   filters at 0x828aa60/0x828ad60 (still in asm) with two `int` out-parameters and average the result with one of
   them clamped. The callee's result is kept `unsigned` (logical `shlr`); the rounded value goes in a variable
@@ -2215,9 +2221,7 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   the four coefficients and `o` in slots, and computes `i << 3` per row where ours strength-reduces it), so
   registers and spills differ throughout. Untried: the coefficient terms' orders per path.
 - `nv_pred_chroma_plane.cc` (chroma plane, 0x8286fc0) also runs its gradient loop on `x`.
-- `nv_weighted_pred16.cc` (0x828b060) is `nv_weighted_pred.cc` with 16-byte rows; its two-reference twin at 0x828b160
-  has the same differences as the parked 8-byte one (14 halfwords with the draft's row size changed): greg puts
-  `o0`/`o1` in r2/r1 and regrename moves them to r3/r0 (original r1/r0), so `logwd + 1` schedules first. Parked `park/nv_hmsf_bcd.cc` (0x828b260, a BCD time word to
+- `nv_weighted_pred16.cc` (0x828b060) is `nv_weighted_pred.cc` with 16-byte rows; Parked `park/nv_hmsf_bcd.cc` (0x828b260, a BCD time word to
   `NvHmsf::Set` with 25/30 fps frames): left is the frame-rate test, where the original hoists the `-6` shift count
   and masks with `and #3` in r0, ours hoists the mask 3. Ruled out: mask and shift spellings, `switch`, the rate in
   a variable at each place, `int`/`unsigned` frames, one call versus two, a BCD helper. The original copies `v`

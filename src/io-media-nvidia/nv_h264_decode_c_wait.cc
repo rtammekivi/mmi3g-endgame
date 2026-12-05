@@ -27,9 +27,9 @@ struct gd_st {
     int nref;
     int cur;
     int prev;
-    int busy(int m)
+    int busy(int i)
     {
-        return (used0 | used1) & m;
+        return (used0 | used1) & (1 << i);
     }
 };
 
@@ -55,8 +55,7 @@ int gd_msleep(int ms) __asm__("FUN_0824ba40");
 
 int gd_wait_free(gd_dec *d, int idx)
 {
-
-    while (d->st.busy(1 << idx))
+    while (d->st.busy(idx))
         gd_msleep(1);
     return 0;
 }

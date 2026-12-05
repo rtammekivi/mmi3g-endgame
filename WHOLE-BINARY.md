@@ -4792,6 +4792,9 @@ and its choices say what the source was.
   pseudos count as hard registers in global's conflict list (`-dg` top: `;; N conflicts: ... 0 1 4`). An `int` callee
   whose address local-alloc put in r0 while a value is live keeps that value out of r0. Making the callee `void`
   fixed it (`FUN_080f5d20`).
+  The converse: a pointer that global gives r3 where the original has r7 lost r3 to a local-alloc pseudo in the
+  original. Header byte stores through pointer locals (`unsigned char *c1 = c + 1, *c2 = c + 2, *c3 = c + 3;`)
+  keep three addresses live at once and moved it (`park/nv_vp1_dec_i.cc`).
 - SH runs no first scheduling pass, and sched2 breaks ties by the original insn order. A store to a field past
   offset 60 gets its `add #64` base when the address is expanded, before the stored value: `p->b = val != 0;` gives
   `add #64` ahead of `mov #-1` (negc). The original's `mov #-1` first means the value was computed into a
@@ -4984,6 +4987,9 @@ and its choices say what the source was.
   after the whole profile chain; with it inside the baseline arm the ticks were off by two renames. A cold `else`
   arm whose register (`jsr @r0`) shows it renamed before the `then` arm's chains is the inverted test with the arms
   swapped: `if (!mode) fini(r); else { ... }` (`nv_spu_render_reset.cc`).
+  A cheap test: replay the dump with the `else` arm's blocks walked first (`tools/rnreplay.py order:`). The
+  weighted prediction's average arm renamed into r3/r10 first in the original, which kept the hoisted `o0` load out
+  of r3 in the other arm's preheader; `if (logwd < 0) { average } else { weighted }` matched (`nv_weighted_pred.cc`).
 - An `inline` library template the original calls out of line with no SjLj call-site store in front (`make_heap` in
   the `priority_queue` constructor) was past the inline budget there and already known not to throw. A copy of the
   container that calls an undefined template declared `throw()`, bound to the firmware function with `.set`, gives
