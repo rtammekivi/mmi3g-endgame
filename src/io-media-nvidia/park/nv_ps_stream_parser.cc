@@ -113,14 +113,8 @@ struct NvMpegPsStreamParser {
     long long x17c;
     long long x184;
 
-    int Open(NvPsOwner *s) __asm__("FUN_08125080");
-    int Nop() __asm__("FUN_081250a0");
-    int Enable(int idx, int on) __asm__("FUN_081250c0");
-    int GetNeed(unsigned *out) __asm__("FUN_08125180");
     int Feed(char *b, unsigned n, unsigned *used, int a4, int a5, int a6, int a7) __asm__("FUN_08125200");
     int Init() __asm__("FUN_081252e0");
-    void ResetTimes() __asm__("FUN_08125420");
-    int SetPosition(long long t) __asm__("FUN_08125480");
     int Sync() __asm__("FUN_081255c0");
     int Parse() __asm__("FUN_08125820");
     int ParseBuffered() __asm__("FUN_08126560");
@@ -135,39 +129,6 @@ struct NvMpegPsStreamParser {
         cur = end;
     }
 };
-
-int NvMpegPsStreamParser:: Open(NvPsOwner *s)
-{
-    owner = s;
-    return Init();
-}
-
-int NvMpegPsStreamParser:: Nop()
-{
-    return 0;
-}
-
-int NvMpegPsStreamParser:: Enable(int idx, int on)
-{
-    if ((unsigned char)idx > 2)
-        return 0x8000000a;
-    en[idx] = on;
-    nv_trace_nop(nv_trace_get(), 4, s_enable_fmt, on ? s_enable : s_disabled, idx);
-    return 0;
-}
-
-int NvMpegPsStreamParser:: GetNeed(unsigned *out)
-{
-    if (x144 != 1) {
-        *out = 0x800;
-        return 0;
-    }
-    if (need == 0 && remain == 0 && state == 1 && cur + HeaderSize() >= end)
-        *out = HeaderSize();
-    else
-        *out = need;
-    return 0;
-}
 
 int NvMpegPsStreamParser:: Feed(char *b, unsigned n, unsigned *used, int a4, int a5, int a6, int a7)
 {
@@ -247,27 +208,6 @@ int NvMpegPsStreamParser:: Init()
     x16 = 9;
     x20 = 13;
     return 0;
-}
-
-void NvMpegPsStreamParser:: ResetTimes()
-{
-    x14c = 1;
-    x154 = 0;
-    x15c = 0;
-    x174 = 1;
-    x128 = 0;
-    x12c = NV_TIME_INVALID;
-    x17c = 0;
-    x184 = 0;
-}
-
-int NvMpegPsStreamParser:: SetPosition(long long t)
-{
-    if (t <= pos && pos != NV_TIME_INVALID)
-        return 0;
-    pos = t;
-    nv_trace_nop(nv_trace_get(), 4, s_position, (long)(t / 1000), (unsigned)(t % 1000));
-    return owner->vt->position(owner, t);
 }
 
 int NvMpegPsStreamParser:: Sync()

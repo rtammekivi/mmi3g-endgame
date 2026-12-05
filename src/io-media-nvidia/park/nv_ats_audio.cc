@@ -301,26 +301,3 @@ int go_ats::SelAudio(unsigned int n, int play)
         return Err(0x8000002c);
     return SetAudio(go_audio_get(go_disc_id(dvd()->disc())), 0);
 }
-
-int go_ats::SetAudio(unsigned int n, int quiet)
-{
-    if (__builtin_expect(go_audio_count(go_info_audio(dvd()->info())) == 0, 0))
-        return 0;
-    if (n == 0 || n > go_audio_count(go_info_audio(dvd()->info()))) {
-        if (quiet == 0)
-            return Err(0x80000035);
-        return 0;
-    }
-    go_audio_put(go_disc_id(dvd()->disc()), n);
-    int r = go_audio_select(go_info_audio(dvd()->info()), 1, x100, 0);
-    if (__builtin_expect(r < 0, 1))
-        return Err(r);
-    r = go_audio_set(go_info_audio(dvd()->info()), n);
-    if (r != 0)
-        return Err(r);
-    if (go_audio_end(go_info_audio(dvd()->info())) != 0 || go_disc_type(dvd()->disc()) == 7) {
-        Stop();
-        return NoCell();
-    }
-    return 0;
-}

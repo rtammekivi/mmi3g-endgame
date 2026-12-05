@@ -121,7 +121,7 @@ void hd_frame_i4(hd_gdc *g)
     nv_blk4 p[4];
     nv_blk8 pc[8];
     short b[16];
-    int k, i, r, c;
+    int i, r, c, k;
 
     for (k = 0; k < 16; k++) {
         int x = hd_blk_x[k];

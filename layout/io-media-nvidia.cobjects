@@ -334,7 +334,9 @@
 0809d280 src/io-media-nvidia/nv_capture_cb_loop.cc .gcc_except_table=0837a928
 0809d420 src/io-media-nvidia/nv_stop_all.cc
 0809e240 src/io-media-nvidia/nv_surf_fourcc.cc
+0809e420 src/io-media-nvidia/nedl_aspect_fit.c
 0809e8e0 src/io-media-nvidia/nedl_render_black_bar.cc
+0809e9a0 src/io-media-nvidia/nedl_worker_ctor.cc
 0809f0a0 src/io-media-nvidia/nedl_worker_dtor.cc
 0809f660 src/io-media-nvidia/nedl_worker_loop.cc
 0809f7c0 src/io-media-nvidia/nedl_worker_send.cc .gcc_except_table=0837a97a
@@ -1131,6 +1133,7 @@
 0814b0c0 src/io-media-nvidia/nvma_fifo_fence.cc
 0814b420 src/io-media-nvidia/nvma_dev_init.cc
 0814b960 src/io-media-nvidia/nvma_fifo_gr.cc
+0814c160 src/io-media-nvidia/nvma_rgb_surf_destroy.cc
 0814c900 src/io-media-nvidia/nvma_rgb_surf_info.cc
 0814cfc0 src/io-media-nvidia/nvma_layer_sync.cc
 0814d0a0 src/io-media-nvidia/nvma_layer_surf_poll.cc
@@ -1235,6 +1238,7 @@
 0816b2c0 src/io-media-nvidia/nv_spy_diag_info.cc .gcc_except_table=0837c608
 0816bfa0 src/io-media-nvidia/nv_spy_version.cc
 0816c080 src/io-media-nvidia/nv_spy_handlers.cc
+0816c4e0 src/io-media-nvidia/nv_spy_recv.cc
 0816c580 src/io-media-nvidia/nv_spy_server_ctor.cc .gcc_except_table=0837c626
 0816c900 src/io-media-nvidia/nv_spy_server.cc
 0816ce80 src/io-media-nvidia/nv_spy_queue_get.cc
@@ -1835,6 +1839,7 @@
 08212920 src/io-media-nvidia/nv_ats_range.cc
 08212a80 src/io-media-nvidia/nv_ats_time.cc
 08212f60 src/io-media-nvidia/nv_ats_locate2.cc
+08214860 src/io-media-nvidia/nv_ats_set_audio.cc
 08214a80 src/io-media-nvidia/nv_ats_stop.cc
 08214ee0 src/io-media-nvidia/nv_ats_resume.cc
 082152e0 src/io-media-nvidia/nv_ats_events.cc
@@ -2161,6 +2166,7 @@
 08274740 src/io-media-nvidia/conn_cache_stale.cc
 08274880 src/io-media-nvidia/nv_ent_list_purge.cc
 08274c40 src/io-media-nvidia/nv_ent_list_mark.cc
+08274cc0 src/io-media-nvidia/nv_ent_list_remove.cc .gcc_except_table=0837f914
 08274e40 src/io-media-nvidia/nv_ent_list_clear.cc
 08274ec0 src/io-media-nvidia/conn_cache_ent_ctor.cc
 08274f00 src/io-media-nvidia/conn_cache_registry.cc .gcc_except_table=0837f91a

@@ -35,15 +35,6 @@ struct hf_rl_ctx {
     int reorder_long(hf_ref *l, int idx, int n, int lt_pic_num);
 };
 
-int hf_rl_ctx::reorder(hf_ref *l0, hf_ref *l1)
-{
-    if (reorder_l0)
-        reorder_list(l0, override ? num_ref_l0_ovr : num_ref_l0, ops_l0);
-    if (reorder_l1)
-        reorder_list(l1, override ? num_ref_l1_ovr : num_ref_l1, ops_l1);
-    return 0;
-}
-
 void hf_rl_ctx::reorder_list(hf_ref *l, int n, hf_reorder_op *ops)
 {
     int max_frame_num = 1 << (log2_max_frame_num + 4);
@@ -93,5 +84,4 @@ void hf_rl_ctx::reorder_list(hf_ref *l, int n, hf_reorder_op *ops)
 
 __asm__(".set _ZN9hf_rl_ctx13reorder_shortEP6hf_refiii, FUN_082591c0\n\t"
         ".set _ZN9hf_rl_ctx12reorder_longEP6hf_refiii, FUN_082592e0");
-extern "C" void FUN_08259000(void) __attribute__((alias("_ZN9hf_rl_ctx7reorderEP6hf_refS1_")));
 extern "C" void FUN_082590a0(void) __attribute__((alias("_ZN9hf_rl_ctx12reorder_listEP6hf_refiP13hf_reorder_op")));
