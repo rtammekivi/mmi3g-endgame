@@ -1074,6 +1074,10 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   (`park/nv_spy_io.cc`: rename-register choices) and `FUN_0816c220` (`park/nv_spy_run.cc`: inverted block layout, ~300
   lines). `CNvSpyServerThread` (`nv_spy_server_thread.cc`): the serializer member derives virtually from its
   interface, which takes the alias set from every `this->` access, and the interface's inline destructor is virtual.
+  The SjLj thread and diag-info handlers (`nv_spy_thread_info.cc`, `nv_spy_diag_info.cc`) need the reply behind a
+  union with a char array (a plain struct gets an extra loop giv and stores `err` after the vector loads), the trace
+  object built by placement-new `NvTraceInit`, and a `*const` handler parameter: a plain one is spilled ahead of the
+  SjLj context stores and the stack adjust is scheduled before the landing-pad address loads.
 
 - platform/NvThreading/Qnx/NvThreadingQnx.cpp: CNvThreadingQnx vtable at 0x82b53d0 (mutex, event, semaphore, timer)
   and its singleton getter. Imports marked `weak` in layout/io-media-nvidia.link (`pthread_mutex_trylock`) must be
