@@ -5219,6 +5219,9 @@ and its choices say what the source was.
 - QNX's 3.3.5 `char_traits` only declares the generic members, so an inlined `basic_string<unsigned short>`
   compare needs `eq`, `lt` and `compare` as inline explicit specializations (`if (!eq) return lt ? -1 : 1`).
   `a == b` keeps a second test of the size difference (`sub; tst`) that `a.compare(b) == 0` folds into `cmp/eq`.
+  A last-character read as `p + len*2 - 2` (`add r,r; add r,p; add #-2,p; mov.w @p`) is `*(s.end() - 1)`;
+  `s[s.length() - 1]` indexes `@(r0,p)` with `(len-1)*2`. On a non-const string `end()` also gives the code around
+  it its own landing pad, one call-site index more than `operator[]` (`nv_str3_list_find_path.cc`).
 - In SjLj code a getter called as a member (`(*i)->Get(&t)`) issues the call-site store after the `*i` load; the
   same call as a free function `get(*i, &t)` hoists the store over both loads. A reference parameter in place of a
   pointer moves its prologue spill behind the context setup. A nothrow helper's return type matters: an erase that

@@ -52,7 +52,7 @@ int NvStr3List::FindPath(const CNvUnicode &path, NvStr3Item **out)
 {
     CNvUnicode name;
     CNvUnicode trimmed;
-    bool slash = path[path.length() - 1] == '/' || path[path.length() - 1] == '\\';
+    bool slash = *(path.end() - 1) == '/' || *(path.end() - 1) == '\\';
     if (slash)
         trimmed.assign(path, 0, path.length() - 1);
     else
@@ -63,7 +63,7 @@ int NvStr3List::FindPath(const CNvUnicode &path, NvStr3Item **out)
             *out = *i;
             return 0;
         }
-        if ((name[name.length() - 1] == '/' || name[name.length() - 1] == '\\')
+        if ((*(name.end() - 1) == '/' || *(name.end() - 1) == '\\')
             && name.substr(0, name.length() - 1) == trimmed) {
             *out = *i;
             return 0;

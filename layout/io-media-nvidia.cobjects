@@ -393,6 +393,7 @@
 080acb80 src/io-media-nvidia/nv_str3_list_dtor.cc .gcc_except_table=0837abb8
 080ad5c0 src/io-media-nvidia/nv_str3_list_add.cc .gcc_except_table=0837abd4
 080adb20 src/io-media-nvidia/nv_str3_list_remove.cc .gcc_except_table=0837abec
+080ae3e0 src/io-media-nvidia/nv_str3_list_find_path.cc .gcc_except_table=0837ac0c
 080af020 src/io-media-nvidia/nv_str3_list_find.cc .gcc_except_table=0837ac38
 080af4e0 src/io-media-nvidia/uvec_assign.cc
 080af580 src/io-media-nvidia/nv_str3_item_ctor.cc .gcc_except_table=0837ac50
