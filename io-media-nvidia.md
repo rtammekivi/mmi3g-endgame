@@ -120,6 +120,14 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   alloc. The three error returns sit before the walk loop, which only `goto`s give; the original then spills the
   `struct mm_resolve *` argument and keeps the component length in r13, ours spills the length. A `for (;;)` around
   the walk (loop notes) rotates the loop instead; declaration orders and `path += n + 1` don't help.
+- `FUN_08046920` (mediafs status thread, `src/io-media-nvidia/park/mediafs_status_thread.c`, `-gcc=2.95 -O1`): flow
+  decoded in full. The four error handlers (clock, wait, timed wait, arm timeout) sit 32-aligned between the lock
+  failure return and the loop; `goto`s to labels placed before the loop give that order. In the original each
+  handler keeps its own `mfs_seek` call and jumps into the shared unlock with `&m->mutex` in r10/r12 or
+  through `out`, and the arm handler shares the clock handler's `mfs_seek`. Ours cross-jumps all four into one tail
+  and its frame is 28 bytes, not 32: the original also caches `&m->st - 4`, `&ts` and `&m->xb0` in frame slots
+  12/16/20 and keeps `-d` for the notify check at 24/28. The 1e8 ns `timespec` step (`__divdi3` twice plus a
+  multiply-subtract for `%`) and the loop body after it are still out of order.
 - `FUN_0806525c`, `FUN_08065324` (discplayer DVD audio/subpicture attribute getters) and `FUN_080653ea` (language
   setter, starts 2-aligned so it shares their object), `src/io-media-nvidia/park/discplayer_dvd_attr.cc`: all but the
   title-count read in `case 5`. The original loads `d` into r7 before `d->title`, adds `0x56e` after the multiply
