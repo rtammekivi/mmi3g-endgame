@@ -654,6 +654,9 @@ Before rewriting control flow or shuffling locals, verify every callee and param
 - **One inlined copy of a lazy init storing in another order**: field stores of an inlined singleton init that match
   in one caller's copy but not another's (a call-site store or another call nearby) come from a constructor, not
   member assignments: `new (&obj, place()) Init;` with an init list and a `const` field (`nv_spy_listener_run.cc`).
+- **Out-parameter loaded ahead of the stores**: a pointer returned through `&local` that the original loads from its
+  frame slot before an unrelated `x->flags |= 1` (ours loads it at its use) is the upstream cast copy
+  `rec = (T *)movie;` written before the stores (`mp4_media_dref.cc`, MP4AddMediaDataReference's `movieRecord`).
 - **Sign flag kept as a value**: `mov #-31; not; shld; tst` before a branch, where every spelling of `r >= 0` gives
   `cmp/pz` (combine folds the constant, the shift and the test, three insns), is the shift result behind an empty
   asm: `int t = (unsigned)~r >> 31; __asm__ ("" : "+r" (t)); return t;` in the inline test (`nv_conn_write.cc`).
