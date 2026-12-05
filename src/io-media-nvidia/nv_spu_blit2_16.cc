@@ -27,6 +27,7 @@ void hf_spu_blit2_16(hf_spu_surf *s, hf_spu_fld *f, const unsigned *pal, int x, 
     int so = y * 180 + (x >> 2);
     int d0 = dy * (s->stride >> 1) + dx;
     for (int r = 0; r < rows; r++) {
+        unsigned char b;
         int sub = x & 3;
         int n = w;
         int sp = so;
@@ -35,16 +36,17 @@ void hf_spu_blit2_16(hf_spu_surf *s, hf_spu_fld *f, const unsigned *pal, int x, 
             int k = 4 - sub;
             if (k > n)
                 k = n;
-            unsigned char b = src[sp] << (sub * 2);
             n -= k;
+            unsigned char c = src[sp];
             sp++;
-            while (__builtin_expect(k--, 1)) {
+            b = c << (sub * 2);
+            while (k--) {
                 dst[dp++] = pal[b >> 6];
                 b <<= 2;
             }
         }
         while (n > 3) {
-            unsigned char b = src[sp++];
+            b = src[sp++];
             n -= 4;
             dst[dp++] = pal[b >> 6];
             dst[dp++] = pal[(b >> 4) & 3];
@@ -52,7 +54,7 @@ void hf_spu_blit2_16(hf_spu_surf *s, hf_spu_fld *f, const unsigned *pal, int x, 
             dst[dp++] = pal[b & 3];
         }
         if (n) {
-            unsigned char b = src[sp];
+            b = src[sp];
             while (n--) {
                 dst[dp++] = pal[b >> 6];
                 b <<= 2;
