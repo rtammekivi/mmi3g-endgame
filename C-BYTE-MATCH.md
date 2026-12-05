@@ -529,6 +529,9 @@ Before rewriting control flow or shuffling locals, verify every callee and param
 - **Large field offset in r0**: `mov.w #off,r0; mov.l @(r0,rP),rN` repeated per use, where ours splits the offset
   into `add #K; mov.l @(d,rN)`, is an index the front end could not fold: `int k = 37; ((T **)p)[k]`. The address
   stays reg+reg and reload rematerialises the constant at each use (nv_h264p_nbr_nonaff.cc).
+- **Field read through `add #N` where ours indexes**: objdump prints `#imm` operands in decimal and the `! N`
+  pool comments of `mov.w`/`mov.l` in hex. An original `add #81,r2; mov.b @r2,r0` against our `mov.w 0x81,r0;
+  mov.b @(r0,r4)` is the field at 0x51 misread as 0x81 (nvma_mixer_submit.cc).
 - **Library inline called out of line in one place only**: GCC 3.3's tree inliner counts the statements inlined
   under one top-level call (`inlined_stmts`, reset when it returns to the caller) and past `max-inline-insns` (600)
   refuses callees above `min-inline-insns`. A second `basic_string` member whose lock/unlock and `~allocator` are

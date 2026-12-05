@@ -1135,6 +1135,7 @@
 08148520 src/io-media-nvidia/nvma_yuv_surf_size.cc
 08148a40 src/io-media-nvidia/nvma_mixer_render.cc
 08148e80 src/io-media-nvidia/nvma_mixer_lut.cc
+08149a20 src/io-media-nvidia/nvma_mixer_submit.cc
 08149ae0 src/io-media-nvidia/nvma_mixer_push.cc
 08149d40 src/io-media-nvidia/nvma_subpic_palette.cc
 0814a200 src/io-media-nvidia/nvma_subpic_destroy.cc
