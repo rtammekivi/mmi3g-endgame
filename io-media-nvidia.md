@@ -2383,7 +2383,12 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   `park/nv_netdir_dtor.cc` (`CNvNetDirectory : virtual INvDirectory, INvRefCountImpl` D2/D1/D0 0x82323c0..0x82329e0,
   size and flow match: the function-context literals load in another order and every rename is one register off;
   `int` callee returns, member structs, base order and an empty virtual base don't fix it; nor does a code-free
-  occupy block of any of r1-r14 at the top or end of the body).
+  occupy block of any of r1-r14 at the top or end of the body). `nd_conn::Close` returns `void` (the original calls
+  it through r5; `int` forces a call-saved register), though the count rises to 246. The one-off shift starts at
+  the `shared` test: replaying block 0 (`tools/rnreplay.py ... last:0:72`) with that load-and-test chain renamed
+  after the others reproduces every other pick of the block and the next one, and the original gives the test r5,
+  so its chain was renamed later or with r2-r4 busy; the dtor body spellings (expect, locals, `goto`) don't move
+  it.
 
 ## ATS lookup, file stream and MP4 atoms (0x8216000 on)
 
