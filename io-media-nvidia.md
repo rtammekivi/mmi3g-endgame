@@ -2504,11 +2504,9 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   ours folds it into the first (`p + 5`) and uses `and #192,r0`; `char`/`int` flag and byte types, `+=` instead of
   `|=` and one-expression forms don't help), `nv_spu_render_open.cc` (0x81ef460: hoisted loop limit and store order;
   the original stores x344dc first and keeps 7 and the malloc address unhoisted; moving each store and all 720
-  orders of the non-lock stores don't help), `nv_spu_render_reset.cc`
-  (0x81ef560/0x81ef660: register renames; `long` cur `x4`/`x8`/`pts` fix the pool order in `560` (22 of 448
-  halfwords), the rest is regrename picking r5/r6 the other way round; store moves and direct
-  `r->cur`/`r->sub` members don't change it). The large deblock
-  functions and the RLE decoder are left in asm.
+  orders of the non-lock stores don't help). The large deblock functions and the RLE decoder are left in asm.
+- `nv_spu_render_reset.cc` (0x81ef560 and 0x81ef660): `long` cur `x4`/`x8`/`pts` for the pool order, the `cur`
+  stores before `x24 = 1`, and the mode setter's `if (!mode) fini(r); else { ... }` with the `fini` arm first.
 - `nv_spu_render_info.cc` (0x81ef8e0): `r + 0x344dc` is a pointer whose `+0x3d8` is the hold flag (the
   `r + 0x343fc` stack slot is only the address anchor); both entry loops share one function-scope `k`, `busy` and the
   state's `on` are `long` (so the lock call and the flags load schedule ahead of the stores), `on == st->on`, and
