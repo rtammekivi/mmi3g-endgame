@@ -73,7 +73,7 @@ struct gd_st {
     int used1;
     int busy(int m)
     {
-        return (used0 | used1) & m;
+        return (used0 | used1) & (1 << m);
     }
 };
 
@@ -157,23 +157,18 @@ void gd_dec_slice(gd_dec *d, gd_pps *pps, gd_slice *slice, void *b0, void *b1, v
     d->ph = h;
     d->ph16 = h16;
     d->ph8 = h8;
-    d->pwh = d->w * h;
+    int pw = d->w * h;
     int ws = d->w << 4;
+    d->pwh = pw;
     d->sink->SetPic(d->sl, ws);
     int idx = d->sink->Index();
-    while (d->st.busy(1 << idx))
+    while (d->st.busy(idx))
         gd_msleep(1);
     d->b0 = info.c;
     d->b2 = b2;
     d->b1 = b1;
-    int ls = d->lstride;
-    if (d->sl->field)
-        ls += ls;
-    d->ls = ls;
-    int cs = d->cstride;
-    if (d->sl->field)
-        cs += cs;
-    d->cs = cs;
+    d->ls = d->sl->field ? d->lstride * 2 : d->lstride;
+    d->cs = d->sl->field ? d->cstride * 2 : d->cstride;
     d->ops->Reset();
     d->ystride = d->lstride;
     unsigned char *y = d->frames[idx].y;
