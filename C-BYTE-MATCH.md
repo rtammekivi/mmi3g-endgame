@@ -546,6 +546,15 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   the `return K` block is ce3 (IF-CASE-1) hoisting that block, which needs it to end in a jump: the search loop's
   hit leaves with `goto found;` to a `return f(...)` written after `return K;`. `-fno-gcse` then lets the call
   there reuse the loop's hoisted callee register (dvd_css_disc_key.cc).
+- **Block-local registers shifted along r1..r7**: regrename takes the blocks in insn order and each fresh chain
+  the free register with the oldest tick, so a failure block that the original renames to the lowest register
+  (and the success block's chains one step later) comes before the success path in the insn stream: `if (a && b)
+  goto ok; err = 3; } error = err; return 0; ok: ...; return 1;` (nvma_rgb_surf_map.cc). The same holds for a
+  loop's exit block, which goes after an `if (0) { bad: ...; fail: return 0; }` placed ahead of it
+  (park/utf8_to_utf16.c).
+- **Field copies issued in another order**: three pointer fields copied into a stack struct whose loads and stores
+  sched2 issues last-first in the original take `long` fields with casts at the stores (`ev.bufs[i] =
+  (long)c->buf`), which the original's alias sets kept apart from the `void *` loads (nv_h264p_ev_picture.cc).
 
 ## 5. Sweep small hypotheses instead of guessing one by one
 

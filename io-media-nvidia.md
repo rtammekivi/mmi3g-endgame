@@ -1031,8 +1031,7 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   whose result is ignored return `void`; `b | (a << 16)` operand order matters. Left in asm: `FUN_0814cbc0` (jump
   table with case code in the .S data).
 - Parked in `park/`: `FUN_0814c000` (`nvma_rgb_surf.cc`: zero hoisted to r13),
-  `FUN_0814c280`/`FUN_0814c4e0` (`nvma_rgb_surf_io.cc`: one stack slot more), `FUN_0814c720`/`FUN_0814c820`
-  (`nvma_rgb_surf_map.cc`: error-address registers), `FUN_0814c980` (`nvma_layer_create.cc`: `fmt` vs `h` spill),
+  `FUN_0814c280`/`FUN_0814c4e0` (`nvma_rgb_surf_io.cc`: one stack slot more), `FUN_0814c980` (`nvma_layer_create.cc`: `fmt` vs `h` spill),
   `FUN_0814cd80` (`nvma_layer_flush.cc`: 64-bit timestamp build), `FUN_0814cec0` (`nvma_layer_surf_stamp.cc`: `l` copy
   to r8).
 
@@ -1043,11 +1042,11 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   `FUN_0814e580`, `FUN_0814fde0` (large), `FUN_0814f060` (same duplicated block as `FUN_0814ef40`), `FUN_0814f680`
   (same `clrt; movt` as `FUN_0814fa60`), `FUN_0814f320` (not tried).
 - Parked in `park/`: `FUN_0814dc40` (`nvma_vmix_render.cc`: register allocation),
-  `FUN_0814dfa0` (`nvma_chan_request.cc`, 9 halfwords: the original's two zeros (r2, r4) need the `long long`
-  store, as `int` pairs or a union CSE them into one; with `x10` stored first and `r.seq = *seq` last the error
-  block matches, left is the zero pair loaded in r4/r3 and stored low first where the original stores the high
-  word first; 480 store orders, `unsigned long long`, a `q` temporary, a `{0, 0}` struct, `memset` and `double`
-  don't help), `FUN_0814ef40` (`nvma_heap_alloc.cc`: heap-caps block
+  `FUN_0814dfa0` (`nvma_chan_request.cc`, 4 halfwords: the two zeros as `int` fields from hard-register locals
+  (`z2` in r4, `z1` in r1) stored high word first and low word last; left are the regrename picks for the low
+  zero (r3, original r2) and the error block's 3 (r5, original r3). Other pin registers, all 720 store orders and
+  a `long long` pin are worse; the `long long` field with 480 store orders, `unsigned long long`, a `q`
+  temporary, a `{0, 0}` struct, `memset` and `double` stayed at 9), `FUN_0814ef40` (`nvma_heap_alloc.cc`: heap-caps block
   duplicated for `id == 1`), `FUN_0814f5c0` (`nvma_surf_free.cc`:
   callee-saved permutation, the original has &m r8, h r9, d r10, o r11, fn r12 where global-alloc ranks &m
   (6 refs/132 insns) last; a shared h, pointer locals, asm uses and an r8 pin don't help), `FUN_0814fa60` (`nvma_rm_heap_create.cc`: a constant-false compare emitted as
@@ -1555,7 +1554,7 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   (`FUN_081cf4a0`, 5 halfwords: one function-scope `i` shared by the slice-group-id and scaling-list loops fixes
   the second loop's pair; in the run-length loop `i` and the hoisted `0x7e0c` still swap r9/r10, `i` wins global
   priority with 4 refs; `unsigned`, `do`/`while`, a shared `i` there, temporaries and a `fy_bs` local don't flip
-  it; nor does an empty `asm volatile` or `__asm__("" : : "r"(p))` at any statement), `nv_h264p_ev_picture.cc` (`FUN_081d3fe0`: `bufs` load order), `nv_h264p_luma_nbr.cc` (0x81d3760, 4x4 luma
+  it; nor does an empty `asm volatile` or `__asm__("" : : "r"(p))` at any statement), `nv_h264p_luma_nbr.cc` (0x81d3760, 4x4 luma
   neighbours: 640 bytes against 672; the original cross-jumps the `*blkb = blk + 10` tails of the x-only and
   corner non-AFF arms, reload gives ours different registers there so they stay apart and sched2 hoists the
   `blkb` loads; `x`/`y` locals with table rereads in the AFF call arguments and a `ctx` pointer per arm, declared
