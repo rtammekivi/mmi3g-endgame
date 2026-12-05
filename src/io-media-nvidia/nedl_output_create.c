@@ -110,10 +110,12 @@ int nedl_output_create(struct nedl *self) __asm__("FUN_0809ae40");
 
 int nedl_output_create(struct nedl *self)
 {
+    struct nv_device *dev;
     struct nv_out_cfg *o;
     if (self->no_output == 0) {
+        dev = self->nvma.dev;
         o = &self->out;
-        self->nvma.output = nvma_output_create(self->nvma.dev, self->format, 0, 0, self->aspect, o->width, o->height);
+        self->nvma.output = nvma_output_create(dev, self->format, 0, 0, self->aspect, o->width, o->height);
         if (__builtin_expect(self->nvma.output == 0, 0)) {
             nv_trace_print(nv_trace_get(), 1, s_create_output_failed, nv_error_str(nv_get_error()));
             return 0x8000000a;

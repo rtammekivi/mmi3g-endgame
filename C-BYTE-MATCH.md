@@ -506,6 +506,11 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   fail_x;` does not: the label after the `bf`/`bra` resets the call-site store and adds extra `mov #-1` stores
   (nVAudio_create, nvaudio_create.cc).
 - **`delete` at `-O0`**: `delete p` already tests for null; an explicit `if (p) delete p;` gives a second test.
+- **`-frename-registers` choices**: regrename (before sched2) walks blocks in index order and, per block, the
+  chains in reverse order of their last use, giving each the lowest-numbered free register with the oldest tick
+  (never its own); chains live across a block edge stay put. The first renamed chain of a function takes r0, and
+  `-da` `.rnreg` lists every chain and its pick. A register that differs only there comes from an earlier block's
+  chains or the reload registers, not from the statement itself.
 - **Infinite loop at `-O0`**: `while (1)` emits a `nop` after its label, `for (;;)` does not (dp_shutdown,
   discplayer_shutdown.cc).
 - **Large field offset in r0**: `mov.w #off,r0; mov.l @(r0,rP),rN` repeated per use, where ours splits the offset

@@ -73,6 +73,7 @@ void fy_parse_pps(fy_parser *p) __asm__("FUN_081cf4a0");
 void fy_parse_pps(fy_parser *p)
 {
     fy_pps tmp;
+    int i;
     fy_pps *pps = &tmp;
 
     memset(pps, 0, sizeof *pps);
@@ -100,7 +101,7 @@ void fy_parse_pps(fy_parser *p)
             int bits = 0;
             while (pps->num_slice_groups_minus1 >= (1 << bits))
                 bits++;
-            for (int i = 0; i <= pps->pic_size_in_map_units_minus1; i++)
+            for (i = 0; i <= pps->pic_size_in_map_units_minus1; i++)
                 pps->slice_group_id[i] = fy_un(fy_bs(p), bits);
         }
     }
@@ -118,7 +119,7 @@ void fy_parse_pps(fy_parser *p)
         pps->transform_8x8_mode = fy_u1(fy_bs(p));
         pps->scaling_matrix_present = fy_u1(fy_bs(p));
         if (pps->scaling_matrix_present) {
-            for (int i = 0; i < 6 + 2 * pps->transform_8x8_mode; i++) {
+            for (i = 0; i < 6 + 2 * pps->transform_8x8_mode; i++) {
                 pps->scaling_list_present[i] = fy_u1(fy_bs(p));
                 if (pps->scaling_list_present[i]) {
                     if (i < 6)

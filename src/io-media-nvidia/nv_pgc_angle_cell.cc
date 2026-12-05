@@ -1,4 +1,4 @@
-/* asmtree-cflags: -gcc=q3.3 -O2 -fomit-frame-pointer -frename-registers -fno-reorder-blocks */
+/* asmtree-cflags: -gcc=q3.3 -O2 -fomit-frame-pointer -frename-registers */
 struct pw_cell {
     unsigned cat;
     unsigned time;
@@ -18,11 +18,9 @@ struct pw_info {
 
 unsigned pw_info::angle_cell(unsigned c, int n)
 {
-    if ((cells[c - 1].cat >> 28 & 3) == 1)
-        for (;;) {
-            if ((cells[c - 1].cat >> 30 & 3) == 1)
-                return c + n - 1;
-            c--;
-        }
-    return c;
+    if ((cells[c - 1].cat >> 28 & 3) != 1)
+        return c;
+    while ((cells[c - 1].cat >> 30 & 3) != 1)
+        c--;
+    return c + n - 1;
 }

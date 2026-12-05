@@ -1,4 +1,4 @@
-/* asmtree-cflags: -gcc=q3.3 -O2 -fomit-frame-pointer -frename-registers -fno-regmove */
+/* asmtree-cflags: -gcc=q3.3 -O2 -fomit-frame-pointer -frename-registers */
 struct gd_sink {
     virtual void f0();
     virtual void f1();
@@ -55,8 +55,8 @@ int gd_msleep(int ms) __asm__("FUN_0824ba40");
 
 int gd_wait_free(gd_dec *d, int idx)
 {
-    int m = 1 << idx;
-    while (d->st.busy(m))
+
+    while (d->st.busy(1 << idx))
         gd_msleep(1);
     return 0;
 }
