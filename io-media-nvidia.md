@@ -519,8 +519,7 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   `p->key` in the first two tests bring it from 133 to 19 lines). The `movt` is a stored comparison
   (`cur->m_pT = (NvBuf *)(b == 0)` in an inline first release gives it), but then the `m_pT == 0` path is
   threaded past the following `!cur->m_pT` test, which the original re-tests; `bool` null helpers, `&&` forms and
-  release/reset orders don't give both); `FUN_08101780` (`NvAsfIndex::build`,
-  `nv_asf_index_build.cc`): call-saved registers only (base r11:r12, d r13, this r14). `FUN_08100f60` (325 lines)
+  release/reset orders don't give both). `FUN_08100f60` (325 lines)
   not tried.
   `FUN_080ffbc0` (extended stream properties, `nv_asf_src_ext_stream.cc`): 475 of 832 halfwords differ from +0xb8,
   ours 16 bytes short with frame 0xb3c (original 0xb40). The original keeps a second pseudo for `sp+0xa7c` in an extra
@@ -766,7 +765,8 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   The library (0x812c000-0x8130900) and the plain-C reader/file layer above it need `-fno-optimize-sibling-calls`
   (no sibcalls in the original except the 0x8130de0 wrapper) and often `-fno-strict-aliasing`. Parked: `FUN_08130b80` (audio info,
   `park/mp4_stream_info.cc`: fresh zero on the
-  "neither" path), `FUN_0812ea20`/`FUN_0812ebc0` (`park/mp4_rd_fill.cc`: compare operand order and 64-bit maths
+  "neither" path where ours stores the known-zero `err`; a hard-register zero is CSEd back to it, and expect or
+  nesting on the `err` test and the single `-f` flags don't help), `FUN_0812ea20`/`FUN_0812ebc0` (`park/mp4_rd_fill.cc`: compare operand order and 64-bit maths
   scheduling; `r->smp = 0` store order: 800 orders of the else-arm stores and `long`/union field types don't
   move it), `FUN_0812f080` (`park/mp4_rd_read_prev.cc`: duplicated `*flags` reload).
   `FUN_0812de80` (decoder config: mp4v DSI copy, avc1 SPS/PPS with 2-byte lengths, `park/mp4_track_dec_config.cc`,
@@ -1348,15 +1348,13 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
 
 - `out/fp_lsda.py SRC.cc ADDR` compares an object's LSDA with the firmware. A SjLj lock ctor/dtor without `throw()`
   gets the call-site -1 stores; a notify-scope `Notify` must return `int`. Parked in `park/`: `nvdec_base2_close.cc` (`FUN_08192280` tail
-  materialises `err >> 31` with `shld` + `tst`; `FUN_081923c0` sink load order), `nv_spu_palette.cc`
-  (`FUN_08193aa0`, 7 halfwords with an `int` `fp_pal_unlock`: the loop matches with hoisted `s0/s1/s2` bases, `p[i]` stores and loop optimisation
-  on; the original sets `#15` before `k = 0` and renames the `fp_pal_lock`/`render_set` addresses to r2/r9 where ours
-  picks r5/r3, which needs r5-r7 ticked in the loop, so its loop pseudos were renamed and ours keep their global-alloc
-  registers; declaration orders, counter types, loop forms and a `render` local don't move it), `nv_spu_clear.cc` (SjLj `FUN_08193d40`, one
+  materialises `err >> 31` with `shld` + `tst`; `FUN_081923c0` sink load order), `nv_spu_clear.cc` (SjLj `FUN_08193d40`, one
   try), `nv_spu_set_rect.cc` (SjLj `FUN_08193b60`, rect and colour nibbles under the `fpm_lock`: the original copies
   the last stack argument `col` to a frame slot next to `x` at entry and reloads it per nibble, ours keeps it in a
   register (frame 88 vs 92); `*const` on `s`/`col`, a reference `col`, store orders and `-fno-rename-registers`
   don't change it).
+- `nv_spu_palette.cc` (0x8193aa0): `void` unlock, `int` render set and `Palette`, and `s0[i * 3]` indexing so the
+  index is a giv set up after the hoisted `#15` bound.
 - The encoder base Open (`nv_dsp_enc_audio_base_open.cc`) is the decoder one with `Load(name, mode, 0)`; the
   sink pointer needs the same `union { FpSink *sink; int sink_i; }` or its load schedules ahead of the name.
 - `nv_spu_scope_open.cc` (SjLj open/close) matched with `FpsSpu *const s`: the scheduling swaps came from the
@@ -1772,10 +1770,8 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
 
 - `nv_spu_render_yuv.cc` needs `__fpscr_values=0x0837a6b4`. The 144-byte message item (type +0, name +136, val +140)
   at 0x81f1e20 is what the proxy wrappers send. 0x81f1aa0 is hidden inside `FUN_081f19a0.S`.
-- Parked in `park/`: `nv_spu_render_fill_pal.cc` (two fills calling the converters: pointer copy before the call,
-  load order, or one swapped `mov #12`/reload pair; 0x81f18a0/0x81f19a0 are 4 off on the `mov #12` vs `d`
-  reload after the call: `T *const d`, temporaries, direct `o->d3` stores and a flag sweep don't help), `nv_spu_render_ent.cc` (0x81f1aa0: `s->mode` loaded after the
-  stores).
+- `nv_spu_render_fill_pal.cc` (0x81f18a0/0x81f19a0) declares the converters `__attribute__((const))`.
+- Parked in `park/`: `nv_spu_render_ent.cc` (0x81f1aa0: `s->mode` loaded after the stores).
 - Parked `park/nv_spu_colcon.cc` (0x81f0ca0, the CHG_COLCON renderer `nv_spu_render_ent` calls through 0x344fc and
   0x34500): flow and call arguments match, 336 of 368 halfwords differ from +0x2. loop.c hoists `e + 20` out of the
   outer loop into a spilled pseudo, so the frame is 28 bytes against 24 and `e`, `r` and `y` sit one register off

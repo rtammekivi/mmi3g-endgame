@@ -604,12 +604,25 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   *)d)[i]`, assigned where gcse would have loaded it (`nv_h264_bsp_more_data.cc`).
 - **Two-byte big-endian store of a halfword field**: `p[0] = a[j] >> 8; p[1] = a[j];` loads the halfword twice;
   an original with one load and `extu.w` wants `u16 v = a[j]; p[0] = v >> 8; p[1] = v;` (mp4_track_dec_config.cc).
+- **Spill reload issued before a constant after a call**: two ready insns tied on priority (a spill-slot reload and
+  a rematerialised `mov #12`) where ours issues the reload first: rank_for_schedule then counts forward dependences,
+  and a normal call makes every pending read depend on it. A `const`/`pure` callee only flushes writes, so the
+  reload loses that dependence and the constant goes first (`__attribute__((const))` on a colour converter,
+  nv_spu_render_fill_pal.cc). `-fsched-verbose=5` with `-dR` shows each insn's priority and dependents.
+- **Loop bound loaded before an index's zero**: a preheader that sets the hoisted bound (`mov #15`) ahead of a second
+  counter's `mov #0`, where ours inits the counter first, is that counter as a giv of the loop variable (`s0[i * 3]`):
+  loop.c emits hoisted invariants before strength reduction's giv inits, while a counter of its own (`k += 3`) keeps its
+  source init ahead of them (nv_spu_palette.cc).
 - **Switch whose range check jumps straight to the return with the error code preloaded**: the original's
   `mov.l K,r0` sits before the range `bt` and the return block comes right after the jump table. That is an explicit
   range test ahead of the switch whose arm ce3 speculates into the test block, with the shared return as a label
   inside the switch so it is laid out first: `if ((unsigned)state > 5) { r = K; goto out; } switch (state) { case 0:
   default: return K; out: return r; case 1: ... }`. Exits through `goto out` also keep the result in r0
   (nv_asf_parser_process.cc).
+- **64-bit quotient stored through an index**: `entries[m] = (bv + off) / size;` schedules the `entries + m * 4`
+  address ahead of the `addc`; a 64-bit local for the sum, `unsigned long long v = bv + off; entries[m] = v /
+  size;`, gives the original's order. The `-1` test there wanted the arms flipped (`if (off != -1) ... else
+  entries[m] = 0;`) for the zero's register, and `interval = ...; count = 0;` in that order (nv_asf_index_build.cc).
 
 ## 5. Sweep small hypotheses instead of guessing one by one
 
