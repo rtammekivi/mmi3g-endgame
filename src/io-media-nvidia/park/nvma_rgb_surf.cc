@@ -120,27 +120,3 @@ nvma_surf *nvma_rgb_surf_create(nvma_dev *dev, unsigned short w, unsigned short 
     s->b25 = 2;
     return s;
 }
-
-int nvma_rgb_surf_destroy(nvma_surf *s) __asm__("FUN_0814c160");
-int nvma_rgb_surf_destroy(nvma_surf *s)
-{
-    nvma_dev *dev = s->dev;
-    void *fifo = dev->fifo;
-    if (s->mapped)
-        nvma_surf_unmap(s);
-    if (dev->bound || s->bound)
-        dev->unbind(fifo, &s->hw);
-    nvma_dev_unref(fifo);
-    for (int i = 0; i < 2; i++) {
-        void *p = s->planes[i].a;
-        if (!p)
-            p = s->planes[i].b;
-        if (p)
-            nvma_plane_detach(p, s);
-    }
-    nvma_object_term(s);
-    nvma_ops_obj.release(dev, &s->mem);
-    nvma_dev_id_free(dev, s->hw.id);
-    free(s);
-    return 1;
-}

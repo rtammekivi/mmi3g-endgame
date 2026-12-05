@@ -114,36 +114,3 @@ int go_ats::Locate(int n, void *cells, int *lbn, int *a, int *b)
 out:
     return Locate2(n, cells, lbn, a, b);
 }
-
-int go_ats::Locate2(int n, void *cells, int *lbn, int *a, int *b)
-{
-    int base = go_cells_base(cells);
-    int zone = go_disc_zone(go_disc_id(dvd()->disc()));
-    if (Flag() >= 0) {
-        if (Flag() == 0x10000) {
-            if (go_cell_end(go_pgc_get(this), n, base) != 0)
-                return 0;
-        }
-        if (go_cell_next(go_pgc_get(this), n, zone, a) != 0) {
-            *lbn = go_lbn_a(go_pgc_get(this), *a);
-            if (go_cell_last(go_pgc_get(this), *a) != 0) {
-                if (Flag() != 0x10000)
-                    return 0;
-                *b = go_cells_last(cells);
-            }
-        } else {
-            return 0;
-        }
-    } else {
-        if (go_cell_prev(go_pgc_get(this), n, zone, a) == 0)
-            return 0;
-        if (go_cell_last(go_pgc_get(this), *a) != 0)
-            return 0;
-        *lbn = go_lbn_b(go_pgc_get(this), *a);
-    }
-    if (x140 == 1) {
-        if (go_cell_group(go_pgc_get(this), n) != go_cell_group(go_pgc_get(this), *a))
-            return 0;
-    }
-    return 1;
-}
