@@ -1824,9 +1824,9 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   `FUN_08258b60 + 0xe0/0x120/0x1e0/0x240/0x280`. The hidden setter at 0x8256820 is inside `FUN_08255960.S`.
 - Parked in `park/`: `nv_sei_buffering_period.cc` (0x8257040: loop strength reduction), `nv_sei_mcts.cc`
   (0x8257c40: one extra saved register), `nv_h264_reflist_b_field.cc` (0x82588a0: hoisted pointer-to-member
-  zeros), `nv_h264_reflist_pick.cc` (0x8258a60, 0x8258e40, 0x8258f20: prologue copy and scratch renames; `a60` is 2
-  off, the original copies `k` to r2 and `c` straight from r7 where ours copies `c` from r2: declaration orders,
-  `const k`, a pointer form, the parameter as counter, `asm` barriers and a flag sweep don't help),
+  zeros), `nv_h264_reflist_add.cc` (0x8258e40, 0x8258f20, 19 each: the
+  `&dpb_size` address takes r1 where the original has r3, and the `best`/`bi` constants r6/r3 for r7/r6; the
+  `best`/`bi` order doesn't help),
   `nv_h264_reflist_reorder_list.cc` (0x82590a0: `cur_pic_num` stored per branch;
   pred and i swap r11/r13: global-alloc ranks pred (7 refs/55 insns) above i (5/128) where the original needs i,
   max, pred; declaration orders, loop shapes and the flags don't help), `nv_spu_blit2_16.cc` (0x8259fe0,

@@ -52,74 +52,6 @@ struct hf_rl_ctx {
     int add_asc(hf_ref *l, int n, int lim, hf_ref_key key);
 };
 
-int hf_rl_ctx::pick(hf_ref *l, int n, int k, hf_ref *out)
-{
-    int j = 0;
-    int i = 0;
-    int par = bottom;
-    int c = k;
-
-    while ((i < n || j < n) && c < 32) {
-        if (!par) {
-            while (i < n && !dpb[l[i].pic].top)
-                i++;
-            if (i < n) {
-                out[c].pic = l[i].pic;
-                out[c].parity = 0;
-                c++;
-                i++;
-            }
-        } else {
-            while (j < n && !dpb[l[j].pic].bot)
-                j++;
-            if (j < n) {
-                out[c].pic = l[j].pic;
-                out[c].parity = 1;
-                c++;
-                j++;
-            }
-        }
-        par = !par;
-    }
-    return c;
-}
-
-int hf_rl_ctx::key_pn(int i, int *v)
-{
-    *v = dpb[i].pic_num;
-    return dpb[i].top == 1 && dpb[i].bot == 1;
-}
-
-int hf_rl_ctx::key_fn(int i, int *v)
-{
-    *v = dpb[i].frame_num_wrap;
-    return dpb[i].top == 1 || dpb[i].bot == 1;
-}
-
-int hf_rl_ctx::key_poc(int i, int *v)
-{
-    *v = dpb[i].poc;
-    return (all_refs || !dpb[i].non_existing) && dpb[i].top == 1 && dpb[i].bot == 1;
-}
-
-int hf_rl_ctx::key_pocf(int i, int *v)
-{
-    *v = dpb[i].poc;
-    return (all_refs || !dpb[i].non_existing) && (dpb[i].top == 1 || dpb[i].bot == 1);
-}
-
-int hf_rl_ctx::key_lt(int i, int *v)
-{
-    *v = dpb[i].lt_pic_num;
-    return dpb[i].top == 2 && dpb[i].bot == 2;
-}
-
-int hf_rl_ctx::key_ltf(int i, int *v)
-{
-    *v = dpb[i].lt_frame_idx;
-    return dpb[i].top == 2 || dpb[i].bot == 2;
-}
-
 int hf_rl_ctx::add_desc(hf_ref *l, int n, int lim, hf_ref_key key)
 {
     while (n < 32) {
@@ -168,6 +100,5 @@ int hf_rl_ctx::add_asc(hf_ref *l, int n, int lim, hf_ref_key key)
     return n;
 }
 
-extern "C" void FUN_08258a60(void) __attribute__((alias("_ZN9hf_rl_ctx4pickEP6hf_refiiS1_")));
 extern "C" void FUN_08258e40(void) __attribute__((alias("_ZN9hf_rl_ctx8add_descEP6hf_refiiMS_FiiPiE")));
 extern "C" void FUN_08258f20(void) __attribute__((alias("_ZN9hf_rl_ctx7add_ascEP6hf_refiiMS_FiiPiE")));
