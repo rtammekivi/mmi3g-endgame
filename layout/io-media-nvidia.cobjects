@@ -2014,6 +2014,8 @@
 0823e500 src/io-media-nvidia/nv_conn_req_expand.cc .gcc_except_table=0837ebb8
 0823faa0 src/io-media-nvidia/nv_conn_req_j.cc .gcc_except_table=0837ec0c
 08240500 src/io-media-nvidia/nv_stream_copy.cc
+08240660 src/io-media-nvidia/nv_conn_req_find_first.cc .gcc_except_table=0837ec38
+082414e0 src/io-media-nvidia/nv_conn_req_find_next.cc .gcc_except_table=0837ec6d
 08244960 src/io-media-nvidia/nv_vb_refcount.cc
 08244dc0 src/io-media-nvidia/nv_vb_vec_ops.cc .gcc_except_table=0837ed2d
 082457c0 src/io-media-nvidia/nv_vb_ucopy.cc .gcc_except_table=0837ed64
