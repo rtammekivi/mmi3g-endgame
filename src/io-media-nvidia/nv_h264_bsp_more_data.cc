@@ -1,4 +1,4 @@
-/* asmtree-cflags: -gcc=q3.3 -O2 -fomit-frame-pointer -frename-registers */
+/* asmtree-cflags: -gcc=q3.3 -O2 -fomit-frame-pointer -frename-registers -fno-gcse */
 struct gb_bits {
     unsigned char *data;
     unsigned int size;
@@ -65,20 +65,22 @@ int gb_bsp::MoreData()
     gb_bits *b = &bits;
     unsigned int pos = b->pos + 1;
     unsigned int i = pos >> 3;
+    unsigned long d;
     if (i >= b->size)
         return 0;
     int sh = pos & 7;
     int n = 8 - sh;
     if (n < 8) {
-        unsigned int v = (unsigned int)bits.data[i] << 24 | bits.data[i + 1] << 16 | bits.data[i + 2] << 8 | bits.data[i + 3];
+        d = (unsigned long)bits.data;
+        unsigned int v = (unsigned int)((unsigned char *)d)[i] << 24 | ((unsigned char *)d)[i + 1] << 16 | ((unsigned char *)d)[i + 2] << 8 | ((unsigned char *)d)[i + 3];
         v = v << sh >> (32 - n);
         if (v)
             return 1;
         i++;
     }
-    gb_bits *b2 = &bits;
-    while (i < b2->size) {
-        if (bits.data[i++])
+    while (i < b->size) {
+        d = (unsigned long)bits.data;
+        if (((unsigned char *)d)[i++])
             return 1;
     }
     return 0;
