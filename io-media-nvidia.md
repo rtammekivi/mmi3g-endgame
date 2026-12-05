@@ -275,15 +275,13 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   block the original loads `mixer` into r14 before `fill`'s `mov #0,r14`, ours sets the zero first; the rest is
   regrename picks (call-address registers r8/r9, test temporaries) and the `nedl_aspect_fit` argument copies. Flags,
   the `fill` position, a mixer local and the 24 rect store orders don't move it.
-- `FUN_0809da20` (capture render frame, `nv_render_frame` in `park/nv_capture.cc`): SjLj, 1548 bytes, every local
-  spilled. Not drafted. Arguments `(self, long long ts, int d)`; an auto-lock on `self + 0x508` (`FUN_08165640`,
-  unlock `FUN_08165740`) spans the body; a callback block at `self + 0x4fc` (flag, last time at +4, a count reset
-  above 15 at +20, an object at +24 and function pointers at +28..+40); `FUN_080a3120`/`FUN_080a2080` on
-  `self + 0x4bc`, the fill path through `nv_surf_pitch`/`nv_surf_lines`/`nv_surf_fill`, two trace prints, and
-  90 kHz late-frame limits 315000/8100000 picked by the count at 0x53c (> 25).
-- `FUN_080ae3e0` (path walk in the `NvStr3List` unit, beside `nv_dir_create_tree.cc`): SjLj, 1834 bytes with two
-  `CNvUnicode` locals, `'/'`/`'\\'` separator tests, `substr` (`FUN_080ba5c0`), `operator=` (`FUN_080ba480`),
-  `_M_leak_hard` (`FUN_080afe00`), `FUN_080b9a60` and `FUN_080afbc0`. Not drafted.
+- `FUN_0809da20` (capture render frame, `src/io-media-nvidia/park/nv_render_frame.cc`): SjLj, same size, 20
+  normalized lines. Left: after `nv_surf_fill` the original loads the spilled `self + 0x1fc` base (for `dirty`)
+  and `b` before the pop of the pushed fifth argument, the base through `@(28,r2)` with `r2 = sp + 0xfc` inherited
+  from the `r` store; ours loads it after the pop r0-indexed. The rest follows: the e004 block loads `m.surf`
+  before the base and 0x22c later, the r9 pop and the pool split. Plain `self->dirty = 1` (moves the loads before
+  the pop but keeps the r0 index), a `rf_cap *` copy, `int *` to `dirty`, `b` read after the store, `int`/`!= 0`
+  `neg`, `b < 0` in the temporary and a statement expression don't fix it.
 - `FUN_080a2c80` (NEDL video config ctor, `src/io-media-nvidia/park/nv_video_cfg.cc`): 8 normalized lines. An inline
   `nv_rect::set()` and `src.set(z, z, nw, nh)` repeated in both branches give the c+12/c+32 bases and the
   cross-jumped tail; the zero register is r5 after the mode store in the original, r3 in ours. No `z`, `z` set
@@ -1704,14 +1702,16 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   the `ci`/`cm` stores. Left: the original computes `&d->m` at entry and spills it (sp+52); a `m` local at the top
   gets it r11 and is worse (682 vs 606 structural lines).
 - Parked `park/nv_h264_decode_c_start.cc` (`FUN_081e6360`, picture start: PPS copy with the slice-group ids,
-  slice header copy, field geometry, the free-picture wait, plane pointers and structure): 62 of 416 halfwords,
+  slice header copy, field geometry, the free-picture wait, plane pointers and structure): 48 of 416 halfwords,
   size, flow and pool match. What placed it: `b0` read back from the info struct (`info.c`, the original reloads it
   from sp+8), `int` returns for `SetSlice`, `SetPic`, `Reset` and `Mode`, `h << 4`/`h << 3` in their own locals,
-  `w << 4` in a local after the stores, `d->w * h`, and the frame's `y` plane in one local. Left: the original
-  creates the `w << 4` shift constant before the `h << 4` one (r1/r0, ours r1/r3), computes the wait mask from the
-  copied index (`mov r0,r12; shld r12,r1`; ours shifts `r0` first, the same mask-register shift as
-  `nv_h264_decode_c_wait.cc`), and the stores after the wait take r8/r11 where ours take r11/r4. Statement orders of
-  the stores and bufs, the ternary stride forms, a mask local and an inline wait helper don't help.
+  `int pw = d->w * h; int ws = d->w << 4; d->pwh = pw;` (the `pwh` store after the shift orders the rename chains
+  so the shift constant gets r1), the wait mask computed inside the inline `busy(idx)` after the two loads (the
+  shift then reads the copied index, `shld r12,r1`), the strides as `d->ls = d->sl->field ? d->lstride * 2 :
+  d->lstride;`. Left: regrename gives the division's address r8 where the original has r7 (the first differing
+  chain, `.rnreg` insn of the `sdivsi3_i4` load), then the wait loop's reload and the stores after the wait
+  (the original keeps `d + 0x1c3c` and `d + 0x19bc` in r8, ours r9/r8). Orders of the `h`/`ph*` statements don't
+  move it.
 - Parked `park/nv_h264_nbr_a.cc` (`FUN_081e4540`, MBAFF left-neighbour lookup; `FUN_081e4760` is its top twin): 512
   of 544 bytes, the flow matches. Global gives `&c->s` r8 and `c` r9 where the original has `c` in r8 and `&c->s` in
   r4, and the cold `a != 0` path's sub-block load is not crossjumped into the hot one (the original ends it with
@@ -2533,26 +2533,18 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   ours folds it into the first (`p + 5`) and uses `and #192,r0`; `char`/`int` flag and byte types, `+=` instead of
   `|=` and one-expression forms don't help), `nv_spu_render_open.cc` (0x81ef460: hoisted loop limit and store order;
   the original stores x344dc first and keeps 7 and the malloc address unhoisted; moving each store and all 720
-  orders of the non-lock stores don't help), `nv_spu_render_reset.cc`
-  (0x81ef560/0x81ef660: register renames; `long` cur `x4`/`x8`/`pts` fix the pool order in `560` (22 of 448
-  halfwords), the rest is regrename picking r5/r6 the other way round; store moves and direct
-  `r->cur`/`r->sub` members don't change it). The large deblock
-  functions and the RLE decoder are left in asm.
+  orders of the non-lock stores don't help). The large deblock functions and the RLE decoder are left in asm.
+- `nv_spu_render_reset.cc` (0x81ef560 and 0x81ef660): `long` cur `x4`/`x8`/`pts` for the pool order, the `cur`
+  stores before `x24 = 1`, and the mode setter's `if (!mode) fini(r); else { ... }` with the `fini` arm first.
 - `nv_spu_render_info.cc` (0x81ef8e0): `r + 0x344dc` is a pointer whose `+0x3d8` is the hold flag (the
   `r + 0x343fc` stack slot is only the address anchor); both entry loops share one function-scope `k`, `busy` and the
   state's `on` are `long` (so the lock call and the flags load schedule ahead of the stores), `on == st->on`, and
   `-fforce-addr`.
-- Parked `park/nv_h264_dblk_mv_left.cc` (0x81eaae0, left-edge motion-vector boundary test; 0x81eae40 is its top
-  twin, `park/nv_h264_dblk_mv_top.cc`): 28 of 432 halfwords. The 44-byte frame comes from the refs and mvs as
-  scalars (an array or a `&` helper adds slots), `d->sub.mbs[m]` indexed each time, the sub-block lookup as an
-  inline helper with a `&p` out-parameter and a separate column index (`x` for the block, `(x - 1) & 3` for the
-  left neighbour; only the neighbour is masked), `x * 4 != bx[p]` and `y * 4 != by[p]` in that operand order, the
-  zeros as chains `b0y = b1y = a0y = a1y = 0; b0x = b1x = a0x = a1x = 0;` after `rb0 = rb1 = ra0 = ra1 = -1;` (slot
-  order), and both pairings in one `||`. Left: the original computes `x - 1` and its mask after the `mbs[b]`
-  multiply, ours before it (an `x & k` mask parameter is worse), and regrename swaps r6/r7 in the `abs` tests.
-  The top twin (0x81eae40, 106 of 432) takes the row index the same way (`y` and `(y - 1) & 3`) with
-  `x * 4 != bx[p]`; the zero chains don't carry over there, the original interleaves the `-1`s with the zero
-  stores.
+- `nv_h264_dblk_mv_left.cc` and `nv_h264_dblk_mv_top.cc` (0x81eaae0, 0x81eae40, the motion-vector edge tests): the
+  refs and mvs as scalars (the 44-byte frame), `d->sub.mbs[m]` indexed each time, the neighbour's sub-block lookup
+  as its own inline helper that computes the shifted index inside the array index, `map[y][(xl = x - 1) & 3]`, and
+  reuses `xl` for `xl * 4 != bx[p]` (a parameter computes it before the `mbs[b]` multiply), and the zeros as chains
+  after `rb0 = rb1 = ra0 = ra1 = -1;`.
 - Parked `park/nv_h264_dblk_frame.cc` (0x81e9140, the per-picture deblock driver called from
   `nv_h264_dblk_cmd.cc`): a first draft, 693 halfwords differ and ours ends at 0x81e9720 against 0x81e9780. With
   `sub.sw` set it filters in software (plane pointers in a stack array, each written twice: `p[1] = stride * h16`
