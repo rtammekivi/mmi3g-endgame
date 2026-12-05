@@ -4912,6 +4912,19 @@ and its choices say what the source was.
   with no constructor (`nv_netdir_packets.h`, `ND_VTABLE`). A destructor that only matched under a raised
   `-finline-limit` was this. Destructors without an EH region come out after those with one, so a class with no
   SjLj destructor goes last in its object or alone.
+- Which inline calls stay calls is g++ 3.3's throttle (`inlinable_function_p` in `tree-inline.c`): a callee of
+  more than 13 statements (`DECL_NUM_STMTS`, every `add_stmt`, 10 insns each) is refused once
+  `300 - (10 * (sum + n) - 600) / 32 < 10 * n`, where `sum` is the statements already inlined under the current
+  top-level call. A callee's count joins `sum` before its body is walked, and a constructor's member cleanups are
+  walked right after each member, a destructor's member destructors in declaration order (so the last member is
+  walked last). Bigger callees are refused earlier, so `sum` is pinned between the limits of the calls that stay
+  inline and those that don't. For diagnosis, a cc1plus patched to print each expansion and refusal with `n` and
+  `sum` (not used by any build) shows the walk; a probe file gives a class's counts (`CNvBinarySerializer :
+  virtual INvSerializer` with implicit members: constructor 15, destructor 20). The real `__gthread_active_p`
+  counts 6 statements, the `&pthread_create != 0` stand-in 5. To keep 6 without its `.rodata` static, rename the
+  header's copy (`#define __gthread_active_p x` around `<bits/gthr.h>`) and redefine it with a `void *const` local
+  (`nv_conn_req_info.cc`). io-media-nvidia can't place `.rodata=` below 0x82c31d8: the library objects in
+  `link.txt` claim that address, so every earlier `.rodata` is one asm unit and the object's lands at the end.
 - `.gcc_except_table` follows assembly order, not `.text` order: linkonce functions compiled before the `.text`
   ones have their LSDAs first although their code is last. The io-media demux units have the implicit D1/D0 LSDAs
   before the constructor's, so such a destructor can't go in its own object behind the others.
@@ -5074,7 +5087,10 @@ and its choices say what the source was.
   Deriving the interface from an empty virtual base fixes the order without changing the vtable slots
   (`nv_netdir_shared_folder.cc`).
   The same holds for a `new`ed object: its pointer's frame-slot store ahead of the vptr load needs the class to
-  have a virtual base (`nv_pc_create.cc`). A constant stored to a SjLj slot after the flag it depends on is
+  have a virtual base (`nv_pc_create.cc`). Fields read through an object with a virtual-base member get alias
+  set 0 too, so their loads stay behind every store; loads that the original hoists above the copies' stores were
+  read through a reference to the member struct, with element types that differ from the destination's
+  (`unsigned long` into `unsigned`, `nv_conn_req_info.cc`). A constant stored to a SjLj slot after the flag it depends on is
   loaded, with the slot base reused for the other arm, is `if (!flag) x = a; else x = b;`, not `x = a; if (flag)`.
 - A function whose request and response objects share one landing pad, with call-site 0 (must not throw) around
   a member destructor in the pad, declared both locals in one inner block after the early returns; separate blocks
