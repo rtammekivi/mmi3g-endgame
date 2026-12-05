@@ -2003,6 +2003,7 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   into r5) and stores it before the 0; the original computes it after the call into r0 and stores the 0 (r1) first.
   Ruled out: the assert as its own statement with `&f.m_pT`, `pf`/`fs` locals, `Open` parameter types, pure
   virtual, `(*fs).Open`, the operator assert spellings.
+  `throw()` on `Open` drops it from 206 to 145 lines with the same `&f` order; on the other calls it is worse.
 
 ## File read cache, queues, CRC (0x824a000 on)
 
@@ -2222,6 +2223,7 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   in r14 where ours has r6). `__builtin_expect` on the resend test is closest; a shared `fail:` label for the two
   close-and-invalidate paths and expects on the other tests are worse. The original's last result test is
   `not; shld #-31` (ours `cmp/pz`); `hw_failed` on the recv test and `f`/`?:`/`if` spellings of it don't change it.
+  `throw()` on any callee (send, recv, close, connect, `Send`, `invalidate`) does not help.
 - Parked `park/nv_file_handle_net_ctor.cc` (`CNvFileHandleNet` C2/C1 0x8246240/0x8246640, class in
   `nv_file_handle_net.h`): size, flow and registers match; only the inline `std::string` member's first
   `__gthread_active_p` test is scheduled later (the `pthread_create` literal load comes after the zero stores, the
