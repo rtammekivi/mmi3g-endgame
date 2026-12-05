@@ -25,15 +25,14 @@ static inline int nv_sf_set_mode(NvStdFile *f, int mode)
     if (f->mode == mode)
         return 0;
     int r = f->vt->seek(f, 0, 2);
-    if (r >= 0) {
-        f->mode = mode;
-        r = 0;
-    }
-    return r;
+    if (NV_FAILED(r))
+        return r;
+    f->mode = mode;
+    return 0;
 }
 
 int nv_sf_read(NvStdFile *f, long long n, char *buf, long long *got) __asm__("FUN_08172780");
-int nv_sf_read(NvStdFile *f, long long n, char *buf, long long *got)
+int nv_sf_read(NvStdFile *f, long long n, char *buf, long long *const got)
 {
     int r = nv_sf_set_mode(f, 1);
     if (NV_FAILED(r))

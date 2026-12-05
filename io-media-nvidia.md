@@ -1249,9 +1249,9 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   byte-swap writers need two separate write calls. An inlined `__gthread_active_p` must compare `&pthread_create`
   directly: a `static void *const` copy leaves a `.rodata` section. Callers of matched C code bind mangled names with
   `.set`, not asmtree-syms.
-- Parked in `park/`: `nv_file_stdio_read.cc` (`FUN_08172780` read loop, `FUN_08172880` write, hidden getter 0x8172940:
-  the original copies stack arg `got` to a new slot and doesn't jump-thread the inlined set_mode result),
-  `nv_file_stream.cc` (rd_u64 0x8173400: `long long` count stored high word first, which rd_u16
+- `nv_file_stdio_read.cc` (read, write and the hidden getter at 0x8172940) needs `long long *const got` for the
+  stack-argument copy and set_mode as `if (r < 0) return r; f->mode = mode; return 0;`.
+- Parked in `park/`: `nv_file_stream.cc` (rd_u64 0x8173400: `long long` count stored high word first, which rd_u16
   and rd_u32 (`nv_file_stream_rd_u32.cc`, with an inline `sw32()` for the swap) get from a
   `union { long long v; int w[2]; }` set low word first under strict aliasing; rd_u24
   (`nv_file_stream_rd_u24.cc`) keeps buffer and count in one frame struct, so the stores address `r15` directly, and
@@ -2278,7 +2278,10 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   `d_083807e8` and `_Rep::_M_destroy` to `FUN_08063618` through explicit specializations plus `.set`, so no
   `.gnu.linkonce.b` copy is emitted.
 - Parked in `park/`: `nv_conn_link_call.cc` (call 0x8232c20 with
-  `-finline-functions`: `err` in r11 vs r0), `nv_ustr_lookup_vec.cc` (0x8238aa0: prologue store order).
+  `-finline-functions`: `err` in r11 vs r0), `nv_ustr_lookup_vec.cc` (0x8238aa0, 167 of 752:
+  all three parameters `T *const` fix the prologue store order; left, the inlined string destructor after the
+  `gx_fallback` return renames one step up from its first chain on (the `__gthread_active_p` flag in r6/r7/r11
+  where the original has r5/r6/r7), every earlier pick matching, and `void`/`int` callee returns don't help).
   Virtual-base ctors/dtors and ~1100-line methods are left in asm.
 - Parked `park/nv_netdir_enum.cc` (0x8237500, the network `EnumDirectory(path, NvEnumRequest &, vector<NvEnumResult>
   &)` batch loop that recursive 0x8238200 calls; 402 of 1664 halfwords, same size). Found: `NV_SUCCEEDED` as an
@@ -2340,9 +2343,9 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   `FUN_080b2d20` runs them through `FUN_080b3360`, fires the queued events and calls every listener's slot 3 with
   `Time()` every 22500 ticks. The base class is `CNvAvSyncBase` (`au_clock_class.h`, its C2/C1 in
   `au_clock_ctor.cc`, D2/D1/D0 in `au_clock_dtor.cc`); still asm: the derived ctor/dtor.
-- Parked in `park/`: `nv_rm_reg_read.cc` (0x8227b20: scratch registers; the zero for `r.value` is a reload register renamed to r2,
-  the original's r1 means it came out of reload elsewhere; callee return types, store order, an initializer list, temporaries and test forms don't help, and a
-  720-order store sweep stays at 4), `nv_minirm_gpio_set.cc` (0x82288a0:
+- `nv_rm_reg_read.cc` (0x8227b20): the zero for `r.value` is a hard-register local in r2, so regrename can move it
+  to r1 and the value read back takes r4.
+- Parked in `park/`: `nv_minirm_gpio_set.cc` (0x82288a0:
   trace-guard load before the stack struct stores). `CNvI2C` and `CNvGPIO` (`INvX : INvRefCount` plus
   `INvRefCountImpl`) have their D2/D1/D0 in `nv_i2c_dtor.cc` and `nv_gpio_dtor.cc`, their C2/C1 in `nv_i2c_ctor.cc`
   and `nv_gpio_ctor.cc`.
@@ -2392,7 +2395,12 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   `park/nv_netdir_dtor.cc` (`CNvNetDirectory : virtual INvDirectory, INvRefCountImpl` D2/D1/D0 0x82323c0..0x82329e0,
   size and flow match: the function-context literals load in another order and every rename is one register off;
   `int` callee returns, member structs, base order and an empty virtual base don't fix it; nor does a code-free
-  occupy block of any of r1-r14 at the top or end of the body).
+  occupy block of any of r1-r14 at the top or end of the body). `nd_conn::Close` returns `void` (the original calls
+  it through r5; `int` forces a call-saved register), though the count rises to 246. The one-off shift starts at
+  the `shared` test: replaying block 0 (`tools/rnreplay.py ... last:0:72`) with that load-and-test chain renamed
+  after the others reproduces every other pick of the block and the next one, and the original gives the test r5,
+  so its chain was renamed later or with r2-r4 busy; the dtor body spellings (expect, locals, `goto`) don't move
+  it.
 
 ## ATS lookup, file stream and MP4 atoms (0x8216000 on)
 
