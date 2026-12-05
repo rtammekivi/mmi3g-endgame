@@ -2270,6 +2270,12 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   renames and the `0x1b9` exit, where the original stores the bits dtor before loading `ret` into r0 and crossjumps
   that tail with the `return 0` one. A real base class for the player at +4 (not a member) gives virtual calls;
   `goto` out of the bits scope, ternaries and the `-f` sweep don't move the exit.
+- Parked `park/nv_vplay_feed.cc` (`FUN_08209760`, the video player's command loop: queue get under the 0x58
+  mutex, then a five-way switch on the item type feeding the decoder slots 20 and 29-35): 454 of 816 halfwords and
+  32 short. Block layout and the jump table match up to case 4; the original keeps `this+4` in one register
+  across the cases into the shared error block, copies each `dev()` result (`mov r0,r7; mov r7,r4`) before the
+  vtable load, and keeps a separate `f380 = 0` block (`clrt; movt`). `-fno-crossjumping` gives 364; inline
+  `dev()`/`dec()` wrappers, the case 4 arm order and the `f380` forms don't move it.
 
 ## Decoder context and video config (0x8202000 on)
 
