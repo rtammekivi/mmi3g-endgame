@@ -1157,6 +1157,7 @@
 0814db60 src/io-media-nvidia/nvma_vmix.cc
 0814dd80 src/io-media-nvidia/nvma_vmix_set_mode.cc
 0814dde0 src/io-media-nvidia/nvma_vmix_ops.cc
+0814dfa0 src/io-media-nvidia/nvma_chan_request.cc
 0814e020 src/io-media-nvidia/nvma_return_true.cc
 0814e540 src/io-media-nvidia/nvma_dev_close.cc
 0814ea00 src/io-media-nvidia/nvma_dec_rpc.cc
@@ -1181,6 +1182,7 @@
 08156500 src/io-media-nvidia/nvma_vip_free.cc
 08156740 src/io-media-nvidia/nvma_vip_start.cc
 08156a00 src/io-media-nvidia/nvma_vip_retire.cc
+08156c60 src/io-media-nvidia/nvma_obj6_create.cc
 08157060 src/io-media-nvidia/nvma_obj6_destroy.cc
 08157ae0 src/io-media-nvidia/nvdsp_rm_query.cc
 08157de0 src/io-media-nvidia/nvdsp_msg_write.cc
@@ -1726,6 +1728,7 @@
 081efaa0 src/io-media-nvidia/nv_spu_feed.cc
 081efc80 src/io-media-nvidia/nv_spu_ent_lock.cc
 081efe60 src/io-media-nvidia/nv_spu_render_api.cc
+081eff60 src/io-media-nvidia/nv_spu_render_pal.cc
 081f0000 src/io-media-nvidia/nv_spu_render_set.cc
 081f00a0 src/io-media-nvidia/nv_spu_render_mode.cc
 081f05c0 src/io-media-nvidia/nv_spu_dcsq.cc

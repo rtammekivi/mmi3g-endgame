@@ -4732,6 +4732,9 @@ and its choices say what the source was.
   replay with that register removed from the chain's candidates, and if every later pick then matches, look for
   a source order that changes local-alloc there. Storing `cbp % 16` before `cbp / 16` was it for
   `nv_h264p_mb_cavlc.cc`.
+  A candidate missing because a short value inside the chain's range holds it before renaming (renamed later, so
+  it still blocks) comes back when that value is pinned elsewhere: `register int id __asm__("r3") = c->id;`
+  (`nvma_chan_request.cc`; sweep the pin register).
   When picks differ in two blocks that no single ban explains, replay with the blocks walked in every order: in
   `nv_nav_next.cc` only orders with the `n <= count` arm before the `m[12]` test reproduced both, so the `if` was
   inverted (`if (!aae0()) { ...; goto check; }` first). `tools/rnreplay.py` replays a `-dn` dump

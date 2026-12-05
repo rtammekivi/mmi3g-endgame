@@ -25,7 +25,8 @@ int nvma_chan_request(nvma_chan *c, int a, int b, int *seq)
     *seq = nvma_next_seq(c);
     register int z2 __asm__("r4") = 0;
     register int z1 __asm__("r1") = 0;
-    r.chan = c->id;
+    register int id __asm__("r3") = c->id;
+    r.chan = id;
     r.x14 = z1;
     r.a = a;
     r.seq = *seq;
