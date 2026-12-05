@@ -133,6 +133,9 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   title-count read in `case 5`. The original loads `d` into r7 before `d->title`, adds `0x56e` after the multiply
   and the field's `+2` separately (a materialised `&titles[t]`); `titles[t].n`, `(titles + t)->n` and a
   `(char *)d + 0x56e` cast all expand the index first, the first two also merging the `+2` into `0x56c + 4`.
+  At `-O0` the original's order reads as `PLUS(d, t * 0x1b6 + 0x56e)` expanded op0 first; `&titles[t]`, `(int)`/
+  `(long)` indexes, `(unsigned)d` or `0x56e + (char *)d` bases and explicit `d + (0x56e + t * 0x1b6)` sums all
+  give the same 12 or fold the `+2` in (50 off).
 - `FUN_080654a8` (discplayer stream language setter, `src/io-media-nvidia/park/discplayer_stream_lang.cc`): address
   shapes. The original indexes the 18-byte entries index-first for the `short` and 6-byte stores
   (`(langs + i)->id` matches those) but base-first with the constant in r3 before the multiply and split `-4`/`+4`
@@ -263,6 +266,8 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   first `force` test, one block differs; `cc60` keeps 0 in r13 and 1 in r11 across `nv_stop_all`, ours
   rematerialises 0; `ce60` stores `running` (0x528) through base `self + 0x4fc` with `@(44)`, ours r0-indexed.
   vt/function-pointer locals, real virtuals, store orders, zero locals, sub-struct pointers and `volatile` don't help.
+  For `cb60`, a union-with-`char` `set_mode` field plus a function-pointer local after the md stores gives the
+  original schedule but swaps the vt/value/0x52 registers (12); fn/vt local permutations bottom out at 7.
 - `FUN_0809c4e0`: SjLj. Not tried.
 - `FUN_0809d4c0` (capture frame done, `src/io-media-nvidia/park/nv_frame_done.cc`): 105 of 688 halfwords, same size.
   `fill = 0` declared before the sub rect (its zero stores the rect's `p0`), set under `__builtin_expect(..., 1)`, the
@@ -330,6 +335,8 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   `pes_sub_skips=0x082ad4b0`. Char signedness, mask forms, loop and valid forms don't help; an `int c` drops the
   `exts.b` but masks with `0xf8` instead of `-8` (20 lines), `c &= ~7` / `(char)0xf8` forms stay at 6-12;
   the assignment chain orders (`id = c = c & 0xf8`, `c &= 0xf8; id = c`, `id &= 0xf8; c = id`) don't move it.
+  `int c` with `c = id = c & ~7` drops the `exts.b` but the `and` lands in r1 where the original has r0 (6), and
+  `-fno-expensive-optimizations` gives 5; nothing reaches below 3.
 - `FUN_080dd780` (video stop and restart, `src/io-media-nvidia/park/nv_video_restart.cc`): `-fno-regmove` fixes
   this/priv in r9/r8; left are the result held in r1 (`mov r0,r1`/`mov r1,r0`) and the priv base built as `mov.w
   ...,r8; add r4,r8` (ours `mov r4,r8; add r0,r8`). `int r = 0` forms, declaration order, inlining, NV_FAILED and
@@ -756,10 +763,9 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   form, `||` gives movt/or; `-fno-strict-aliasing` for load-before-store order. Parked: `FUN_0812d2c0`
   (`park/mp4_track_add_udta.cc`): the original's `!a && !b` is `movt; movt; and; tst`, ours folds it;
   `FUN_08130960` has the a/b parameter register swap after `init(0)` that `FUN_08130e40` (`mp4_open.cc`) lost to a
-  volatile `__asm__ ("" : : "r" (b))` after the call; `mp4_track_map_time.cc` has one on `time` before `mp4_track_media`. A hidden tail call at 0x8130de0 sits at the end
-  of `FUN_08130b80.S`.
+  volatile `__asm__ ("" : : "r" (b))` after the call; `mp4_track_map_time.cc` has one on `time` before `mp4_track_media`.
   The library (0x812c000-0x8130900) and the plain-C reader/file layer above it need `-fno-optimize-sibling-calls`
-  (no sibcalls in the original) and often `-fno-strict-aliasing`. Parked: `FUN_08130960` (avc1 check,
+  (no sibcalls in the original except the 0x8130de0 wrapper) and often `-fno-strict-aliasing`. Parked: `FUN_08130960` (avc1 check,
   `park/mp4_stream_info.cc`, argument registers swapped), `FUN_08130b80` (audio info, same file: fresh zero on the
   "neither" path), `FUN_0812ea20`/`FUN_0812ebc0` (`park/mp4_rd_fill.cc`: compare operand order and 64-bit maths
   scheduling; `r->smp = 0` store order), `FUN_0812f080` (`park/mp4_rd_read_prev.cc`: duplicated `*flags` reload).
@@ -999,7 +1005,9 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
 - Left in asm: `FUN_081490a0`, `FUN_0814a5e0` (large). Parked in `park/`: `FUN_08149a20` (`nvma_mixer_submit.cc`:
   byte load at +81 via `add #81` vs r0-indexed), `FUN_08149c60` (`nvma_subpic_create.cc`, 3 lines: the store
   order from a permutation sweep gives the original's registers; left is the `type = 3` store, which the original
-  issues before the width/height stores; `long`/`unsigned`/union `type` and moving it earlier don't help),
+  issues before the width/height stores; `long`/`unsigned`/union `type` and moving it earlier don't help; a full 5040-order store sweep keeps the base
+  order best, and `type` ahead of width/height gives the right schedule but regrename then swaps registers, even
+  with an r0 pin),
   `FUN_08149f40` (`nvma_subpic_upload.cc`: stack-arg pitch kept in r14), `FUN_0814a2e0` (`nvma_surface_blit.cc`: first
   draft, frame 68 vs 52), `FUN_0814a980` (`nvma_surface_clear.cc`: byte at +94 via r0-indexed vs `add #94`),
   `FUN_0814aac0`/`FUN_0814ada0` (`nvma_dma_upload.cc`, `nvma_dma_download.cc`: register and stack allocation),
@@ -1545,7 +1553,7 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   (`FUN_081cf4a0`, 5 halfwords: one function-scope `i` shared by the slice-group-id and scaling-list loops fixes
   the second loop's pair; in the run-length loop `i` and the hoisted `0x7e0c` still swap r9/r10, `i` wins global
   priority with 4 refs; `unsigned`, `do`/`while`, a shared `i` there, temporaries and a `fy_bs` local don't flip
-  it), `nv_h264p_ev_picture.cc` (`FUN_081d3fe0`: `bufs` load order), `nv_h264p_luma_nbr.cc` (0x81d3760, 4x4 luma
+  it; nor does an empty `asm volatile` or `__asm__("" : : "r"(p))` at any statement), `nv_h264p_ev_picture.cc` (`FUN_081d3fe0`: `bufs` load order), `nv_h264p_luma_nbr.cc` (0x81d3760, 4x4 luma
   neighbours: 640 bytes against 672; the original cross-jumps the `*blkb = blk + 10` tails of the x-only and
   corner non-AFF arms, reload gives ours different registers there so they stay apart and sched2 hoists the
   `blkb` loads; `x`/`y` locals with table rereads in the AFF call arguments and a `ctx` pointer per arm, declared
@@ -1757,7 +1765,8 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
 - `nv_spu_render_yuv.cc` needs `__fpscr_values=0x0837a6b4`. The 144-byte message item (type +0, name +136, val +140)
   at 0x81f1e20 is what the proxy wrappers send. 0x81f1aa0 is hidden inside `FUN_081f19a0.S`.
 - Parked in `park/`: `nv_spu_render_fill_pal.cc` (two fills calling the converters: pointer copy before the call,
-  load order, or one swapped `mov #12`/reload pair), `nv_spu_render_ent.cc` (0x81f1aa0: `s->mode` loaded after the
+  load order, or one swapped `mov #12`/reload pair; 0x81f18a0/0x81f19a0 are 4 off on the `mov #12` vs `d`
+  reload after the call: `T *const d`, temporaries, direct `o->d3` stores and a flag sweep don't help), `nv_spu_render_ent.cc` (0x81f1aa0: `s->mode` loaded after the
   stores).
 - Parked `park/nv_spu_colcon.cc` (0x81f0ca0, the CHG_COLCON renderer `nv_spu_render_ent` calls through 0x344fc and
   0x34500): flow and call arguments match, 336 of 368 halfwords differ from +0x2. loop.c hoists `e + 20` out of the
@@ -1782,8 +1791,11 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   the `a == 0` arm first fixed register swaps. One error local `e` reused across calls and stored back to `p+88`
   reproduces the r10/r11 allocation. The asm splits at 0x820f2e2, f902, 10142, 10222, 10262, 10f42 are 2 bytes late.
 - Parked in `park/`: `nv_nav_spu.cc` (`FUN_0820e280`),
-  `nv_nav_ptt.cc` (`FUN_0820f4e0`: compare order vs block order), `nv_nav_next.cc` (0x820f5c0/0x820f7c0: scratch
-  renames). An early sibcall return whose address lands in r2 where ours takes r0 (regrename's first chain) is a
+  `nv_nav_ptt.cc` (`FUN_0820f4e0`: compare order vs block order), `nv_nav_next.cc` (0x820f5c0/0x820f7c0, 6 off, all in
+  `f5c0`: the `m[12]` test takes r2/r0 where the original has r4/r2, and the stop call in the `n <= count` block
+  takes r7 where the original has r0; `f7c0` matched once the `alt:` block tests `aa80` first and returns `f13()` before the
+  stop-and-seek. Test forms, block orders, a `switch` on the state and `asm` barriers at every statement
+  don't help). An early sibcall return whose address lands in r2 where ours takes r0 (regrename's first chain) is a
   `goto` to the tail call placed inside the `switch` after `default:` (`nv_nav_seek_ptt.cc`): regrename walks
   blocks in source order, and placed after the switch's renames r0 is no longer the oldest free register.
   Bookmark resume 0x820fb60, 0x8210f60 and the trace-macro functions 0x8210b60/0x8211dc0 are left in asm.
@@ -1802,12 +1814,14 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   `FUN_08258b60 + 0xe0/0x120/0x1e0/0x240/0x280`. The hidden setter at 0x8256820 is inside `FUN_08255960.S`.
 - Parked in `park/`: `nv_sei_buffering_period.cc` (0x8257040: loop strength reduction), `nv_sei_mcts.cc`
   (0x8257c40: one extra saved register), `nv_h264_reflist_b_field.cc` (0x82588a0: hoisted pointer-to-member
-  zeros), `nv_h264_reflist_pick.cc` (0x8258a60, 0x8258e40, 0x8258f20: prologue copy and scratch renames),
+  zeros), `nv_h264_reflist_pick.cc` (0x8258a60, 0x8258e40, 0x8258f20: prologue copy and scratch renames; `a60` is 2
+  off, the original copies `k` to r2 and `c` straight from r7 where ours copies `c` from r2: declaration orders,
+  `const k`, a pointer form, the parameter as counter, `asm` barriers and a flag sweep don't help),
   `nv_h264_reflist_reorder_list.cc` (0x82590a0: `cur_pic_num` stored per branch;
   pred and i swap r11/r13: global-alloc ranks pred (7 refs/55 insns) above i (5/128) where the original needs i,
-  max, pred; declaration orders, loop shapes and the flags don't help), `nv_spu_blit2.cc` (0x8259e80,
-  0x8259fe0: 2-bit blits; in `9e80` regrename gives the `sub * 2` shift r4 where the original has r9, the same
-  register as the later `mov #-6`; a separate `b <<=`, `sub + sub` and an `int sh` temporary don't help),
+  max, pred; declaration orders, loop shapes and the flags don't help), `nv_spu_blit2_16.cc` (0x8259fe0,
+  2-bit blit to 16-bit pixels, 34 off; the `n -= k` before a separate `c = src[sp]` load that matched the 8-bit
+  blit does not carry over),
   `nv_sei_film_grain_get.cc` (0x8258460, film grain export into a bitfield/byte struct: the original zero-extends
   the `a74 && bac` flag (`extu.b`) before the bit-7 insert and reads 0xa38 as a byte, with an 8-byte frame; ours
   drops the `extu.b` and spills once more (12). An `unsigned char`/`bool` temporary, `bool`/`unsigned char`
@@ -2352,7 +2366,8 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   `Time()` every 22500 ticks. The base class is `CNvAvSyncBase` (`au_clock_class.h`, its C2/C1 in
   `au_clock_ctor.cc`, D2/D1/D0 in `au_clock_dtor.cc`); still asm: the derived ctor/dtor.
 - Parked in `park/`: `nv_rm_reg_read.cc` (0x8227b20: scratch registers; the zero for `r.value` is a reload register renamed to r2,
-  the original's r1 means it came out of reload elsewhere; callee return types, store order, an initializer list, temporaries and test forms don't help), `nv_minirm_gpio_set.cc` (0x82288a0:
+  the original's r1 means it came out of reload elsewhere; callee return types, store order, an initializer list, temporaries and test forms don't help, and a
+  720-order store sweep stays at 4), `nv_minirm_gpio_set.cc` (0x82288a0:
   trace-guard load before the stack struct stores). `CNvI2C` and `CNvGPIO` (`INvX : INvRefCount` plus
   `INvRefCountImpl`) have their D2/D1/D0 in `nv_i2c_dtor.cc` and `nv_gpio_dtor.cc`, their C2/C1 in `nv_i2c_ctor.cc`
   and `nv_gpio_ctor.cc`.
