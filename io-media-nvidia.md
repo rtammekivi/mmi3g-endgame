@@ -480,6 +480,11 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   release/reset orders don't give both); `FUN_08101780` (`NvAsfIndex::build`,
   `nv_asf_index_build.cc`): call-saved registers only (base r11:r12, d r13, this r14). `FUN_08100f60` (325 lines)
   not tried.
+  `FUN_080ffbc0` (extended stream properties, `nv_asf_src_ext_stream.cc`): 475 of 832 halfwords differ from +0xb8,
+  ours 16 bytes short with frame 0xb3c (original 0xb40). The original keeps a second pseudo for `sp+0xa7c` in an extra
+  spill slot (0xb30), allocates the copied item before the `memcpy` temporary and hoists more loop-invariant
+  addresses into slots 0xb14-0xb2c. `memcpy` stays a call only through an `NvAvItem(const NvGuid &, ...)` constructor
+  (or `-fno-builtin`). Item declared outside the loop, `int` counter and `insert(end(), it)` change nothing.
 - CBuffers pool (`cbuffers*.cc`, RTTI at 0x82b0cb4): 56-byte element; field +40 needs its own pointer type so strict
   aliasing lets its load pass the stack store; ctor stores vtable, owner, refs, then the rest in member order; C1
   ctors via `__attribute__((alias))` to the second label.
