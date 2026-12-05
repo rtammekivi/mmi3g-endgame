@@ -1672,8 +1672,9 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   `nv_ps_demux_close.cc`; `nv_h264_decode_c_pics.cc` starts with a thunk (`FN=thunk_FUN_081e6a60`).
 - `nv_h264_decode_c_ctor.cc` (0x81e5de0, Ghidra's `FUN_081e5de2`) is a real constructor, so it emits both copies;
   its five 8-byte zeroes are `{int, int}` struct copies, which order the scheduler like the original.
-- Parked in `park/`: `nv_h264_flush_pending.cc` (`FUN_081e5b40`: two row pointers vs one induction variable),
-  `nv_h264_decode_c_sps.cc`
+- `nv_h264_flush_pending.cc` (0x81e5b40): the two row pointers (`s` copied twice, each `+= 8`) are
+  `-freduce-all-givs`, and the sink's `post(ev, v)` takes the tested flag, so every test loads into r6.
+- Parked in `park/`: `nv_h264_decode_c_sps.cc`
   (`FUN_081e6240`: SetInfo setup registers, the original has the vtable in r5, x34 r2, x38 r7 and the base r6;
   info-store and k/x34/x38 orders and long fields don't help), `nv_h264_decode_c_endpic.cc` (`FUN_081e6800`: used-mask scratch registers),
   `nv_h264_decode_c_alloc.cc` (`FUN_081e6ac0`: three-register loop permutation; the loop body's
