@@ -264,6 +264,10 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   rematerialises 0; `ce60` stores `running` (0x528) through base `self + 0x4fc` with `@(44)`, ours r0-indexed.
   vt/function-pointer locals, real virtuals, store orders, zero locals, sub-struct pointers and `volatile` don't help.
 - `FUN_0809c4e0`: SjLj. Not tried.
+- `FUN_0809d4c0` (capture frame done, `src/io-media-nvidia/park/nv_frame_done.cc`): 704 halfwords against 688, flow
+  and blocks right. The original spills `f` to @28 and keeps `fill` in r14 (its `fill = self->fill_surf` inline);
+  ours spills `fill` and moves its store out of line. The sub rect is a scoped temp copied with `memcpy(&sub, &t, 8)`
+  (inlined as two `mov.l`). Ternary/if/nested `fill`, `bool` or `int f`, `f ? 1 : 2`, unsigned `idx` don't move it.
 - `FUN_080a2c80` (NEDL video config ctor, `src/io-media-nvidia/park/nv_video_cfg.cc`): 8 normalized lines. An inline
   `nv_rect::set()` and `src.set(z, z, nw, nh)` repeated in both branches give the c+12/c+32 bases and the
   cross-jumped tail; the zero register is r5 after the mode store in the original, r3 in ours. No `z`, `z` set
@@ -823,6 +827,11 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   lines; `&` and other status tests don't help. A `_Bool NV_FAILED` inline on `load()` in the retry loop gives the
   `mov #-31,r9` / `shld` test and the 96-byte frame, and `__builtin_expect(..., 1)` on the timeout test brings it to
   217 halfwords; left: the original keeps `clock_gettime` in r14 for the whole function where ours keeps `usleep`.
+- `FUN_080ab280`-`FUN_080abec0` (CAM sense decode `cpt_sense` and three small `cd_drive` setters/0xEA command,
+  `src/io-media-nvidia/park/cd_sense.c`, its own unit at 0x80ab280): same size and block order, 211 halfwords off.
+  Left: register names in the trace-guard init blocks and the case-0 print (r8 vs r0), and the SK_ILLEGAL case loads
+  the `"command"` pool word before `pt.cdb[0]`. Evaluating the retry count (`SKS`) inside the trace call put the
+  guard test first and took it from 813.
 - `FUN_080b8820` (UTF-16 to UTF-8 `std::string`, `src/io-media-nvidia/park/ustr_to_utf8.cc`, C++ with real
   `erase`/`reserve`/`push_back` like `ustr_to_latin1.cc`): 19 lines, the hoisted loop constants of the counting
   loop (`n = 0`, `-1`, `127`, `0x7ff`) and the data load are scheduled in another order, so the iterator takes r2
