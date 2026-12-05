@@ -527,7 +527,11 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   folds `r == 1` to `clrt` in the original, and the ctl path jumps to the shared `bt` with T still set by the
   inline's own compare (early-return inlines, a `bool` need with `int &r`, and expect on either test don't help); `FUN_08114280` (`nv_dmx_idx_seek.cc`): d/s swap r8/r9 and an extra r12
   for the 0x8fc base; `FUN_081144a0` (`nv_dmx_idx_merge.cc`): ~110 lines, loop counter register and copy scheduling.
-  `FUN_081148e0` (3526 lines) not tried.
+  `FUN_081148e0` (3526 lines) not tried. `FUN_081163a0` (chunk, `nv_dmx_parse_chunk.cc`, 248/640): the same `clrt`
+  (no inline or caller form of the need test gives it: the original's join block has no compare, T comes from each
+  path), then d in r10 and the 0x43c base in r9 against ours r9/r8, and the counter `x92c` reloaded for its
+  `> lim` test (only a volatile read gives the reload). The stream clocks are an inline `nv_dmx_ts(d, i)` over
+  `cnt[i] * rate[i]`: its unfolded `d + 4` index matches.
 - NEDL IPC capture server (`NvIpcCap`, `nv_ipc_capture*.cc`): plain `if (nv_trace_guard == 0)` (no expect) on the
   trace guard; `long` fields where the original hoists their loads above `int` stores. Parked in
   `src/io-media-nvidia/park/nv_ipc_capture_init.cc`: `FUN_081109c0` (Init): the original stores all three 0x1e4
