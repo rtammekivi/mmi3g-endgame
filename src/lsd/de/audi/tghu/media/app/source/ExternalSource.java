@@ -402,7 +402,11 @@ implements MediaChanger {
                     if (!bl2 && ExternalSource.this.isActive()) {
                         ExternalSource.this.audioMgr.demute();
                     }
+                    int n6 = ExternalSource.this.activeContent;
                     ExternalSource.this.setMedia(0);
+                    if (ExternalSource.this.source == 11 && n6 == ExternalSource.this.activeContent) {
+                        ExternalSource.this.contentTypeChanged();
+                    }
                 } else if (ExternalSource.this.startupLoadingTimer.isRunning()) {
                     bl = true;
                     ExternalSource.this.startupLoadingTimer.cancel();
@@ -473,6 +477,9 @@ implements MediaChanger {
                     ExternalSource.this.updateActiveMediaModel();
                     MediaSlot mediaSlot = (MediaSlot)ExternalSource.this.extDeviceInfoList.get(ExternalSource.this.activeExtDevice);
                     ExternalSource.this.setError(mediaSlot);
+                    if (ExternalSource.this.source == 11 && ExternalSource.this.isActive() && ExternalSource.this.getError() == 0 && ExternalSource.this.audioMgr.isMuted()) {
+                        ExternalSource.this.audioMgr.demute();
+                    }
                     if (!ExternalSource.this.changeActiveContentType(mediaSlot.getContentType()) && ExternalSource.this.srcListener != null) {
                         ExternalSource.this.srcListener.updateActiveMedia(l, l2, n);
                     }
