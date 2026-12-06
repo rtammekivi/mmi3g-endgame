@@ -270,7 +270,7 @@ extern void vgiImageDestroy(VGIImage *img);
 extern int vgiUnk371e8(int w) __asm__("FUN_000371e8");
 extern int vgiUnk2c964(void);
 extern void *vgiRasterCreate(int w, int h, void *(*realloc)(void *, unsigned)) __asm__("FUN_00040a84");
-extern void vgiRasterDestroy(void *r) __asm__("FUN_00040b6c");
+extern int vgiRasterDestroy(void *r) __asm__("FUN_00040b6c");
 extern void *vgiReallocTagged(unsigned tag, void *p, unsigned size) __asm__("FUN_00024de8");
 
 static __inline__ int vgiAddSaturate(int a, int b)
