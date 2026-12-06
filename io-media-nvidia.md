@@ -214,7 +214,8 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
 - `FUN_0809a6a0` (NEDL cmd 22, `src/io-media-nvidia/park/nedl_cmd22.c`): the original loads 0 three times (r2 for
   sync/result, r0 for arg[9], r2 again for arg[8]) and loads the last stack argument early; ours zeros from one r0.
   cmd before the zeros comes closest; store orders, a chained assignment, a `long long` zero and the stack arguments
-  as a struct don't help.
+  as a struct don't help. Without the draft's `-fforce-addr` the sync/result address is `r15+64` as in the original
+  but the rest drifts (29 lines against 14); a store-order hill climb reaches 23, an inline send helper 30.
 - `FUN_0809fba0` (NEDL worker): SjLj. Not tried.
 - `FUN_08096800`/`FUN_080970a0` (`Nedl::Nedl` C2/C1, `src/io-media-nvidia/park/nedl_ctor.cc`): flow, member
   layout, profiler block, loops, handler table, landing pads and LSDA match; 1164 of 1916 lines differ, all register
@@ -1250,7 +1251,9 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
 - CNvFileHandleLinux, CNvFileHandleQnx and CNvFileHandleCommon ctors/dtors (`nv_file_handle_*.cc`, classes in
   `nv_file_handle.h`). The Linux Open (`nv_fs_open.cc`) needs `switch (__builtin_expect(access, 1))`, so ce3
   hoists the likely arm's `strcat` arguments into the test, and `const int &err = int(*__get_errno_ptr())` for the
-  error store ahead of the guard load. The Qnx Open at `FUN_081700a0` has the same access switch; not tried.
+  error store ahead of the guard load. The Qnx Open (`nv_fs_open_qnx.cc`) adds an `open()` path for binary
+  reads: `int ro = mode == 0; int na = access != 1; if (na & ro)` gives the `negc`/`and` test, and the two arms
+  share one `return 0` after the `if`/`else`.
 - The listener notify (`if (listener && id != -1) listener->notify(id, ev)`) loads id into r2 and copies it to r0
   for `cmp/eq #-1` because `notify` returns `int`: its call address takes r0 (`nv_fk_player_src_*.cc`). The
   same holds for any `mov.l @(r0,rN),r2; mov r2,r0; cmp/eq #-1,r0` before a virtual call through r0, and a

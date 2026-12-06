@@ -66,6 +66,13 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   (`const int x`), which the greedy `*const` sweep over pointer parameters misses (io-media-nvidia
   `nv_vp1_dxva2_decode.cc`; `const unsigned addr` likewise put a SjLj call's argument load ahead of the call-site
   store in `park/conn_cache_get.cc`).
+- **Two arms' tails shared from the call on**: two cleanup paths whose different call setups (`close(fd)`,
+  `fclose(fp)`) jump into one `jsr @r0` and `return` store, with one shared `return 0` block, where ours keeps
+  each arm's tail and ce3 hoists the `return 0` store into each test: the arms end in one `return 0;` after the
+  `if`/`else` instead of a `return 0;` in each. The shared block keeps ce3 off and lets flow2 crossjump the calls
+  before regrename (io-media-nvidia `nv_fs_open_qnx.cc`). There, `(access != 1) & ro` with `int ro` folds into a
+  branch; separate `int na = access != 1;` and `if (na & ro)` give the `negc`/`and`, and an argument the
+  original computes as `cmp/pl ro; negc` from that spilled flag is the source's `mode != 0` (not `!ro`).
 - **Constant argument set before a branch**: a call argument the original loads into its argument register before an `if`/`else` (and reuses as the value of a store in one arm) is a local assigned that constant before the branch (`code = 1; if (...) { state = 1; fail = 0; } else ...; cb(code, fail);`, btvnd_cmdDone). A parameter tested `ev == 1` gets substituted for that constant and kept in a callee-saved register; `(ev ^ 1) == 0` hides the equality.
 - **Constant load hoisted above a branch**: ours `mov.l X,r1; bf L` where the original branches first and loads X in its own block is ce3 (`-fif-conversion2`, IF-CASE-1 in the `-da` dump) moving a one-insn THEN block, left after crossjumping, into the test. A `-fno-if-conversion2` build confirms it; in the source the failure path does something: `if (a == 0 || f(a) > 18) { ret = -1; break; }`, not two plain `break`s (bt_ctl).
 - **Parameter spilled late**: a parameter the original copies to another register, or stores to its stack slot, only after the early `return`s means the body after those checks is an inline helper. Its parameters are new pseudos (`if (buf == 0) return 3; ... return helper(buf, &pos, out);`, sdpp_parseAttrs). Nested `ret = 0` reloads of a value already known to be 0 also point to inline helpers that each have their own `int ret = 0;`.
