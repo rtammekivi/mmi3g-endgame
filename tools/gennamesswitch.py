@@ -4,7 +4,7 @@ D = os.environ.get("GEN_ASM", "out/build/MMI3GApplication/asm/seg0/")
 HEAD = "/* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -Isrc/MMI3GApplication/hb */\n\n"
 addr, name, outpath, cname = sys.argv[1:5]
 t = open(D + "FUN_%s.S" % addr).read()
-ins = [re.sub(r"^08[0-9a-f]+ ", "", l.split("! ", 1)[1]) for l in t.split("\n") if l.startswith("\t.short")]
+ins = [re.sub(r"^0[0-9a-f]{7} ", "", l.split("! ", 1)[1]) for l in t.split("\n") if l.startswith("\t.short")]
 r1 = None
 cases = []
 cur = None
