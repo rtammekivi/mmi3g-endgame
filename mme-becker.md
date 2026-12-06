@@ -175,6 +175,20 @@ cobjects. "N/M off" counts differing halfwords of the function's M.
   per loop in every 2- and 4-way split, `do { } while (0)` around one to three statements of the plain-Album
   draft (108 best), the Album loop shapes (`(p + 65)[i]`, `p[65 + i]`, `b` in the test or the `for` init) with
   and without the Artist swap, and `b` pinned to `r3` with `register ... __asm__` (557).
+  The Album order the original needs is `t+0x19c` (r10, 5 refs/144, pri 694), `t+0x32c` (r11, 5/156, 641), the
+  `p + 65` copy (r13), then `p` (566): the copy needs 4 refs over 125-141 insns or 5 over 156-177, where the plain
+  copy has 3/122 and the in-loop one 5/125 (the loop `b = copy` counts 2). Refs are weighted by the loop notes
+  around each insn after sched1, so code inside `do { } while (0)` counts double: in the plain-Album draft, wrapping
+  its `for` gives the
+  copy 4/122 (655) but changes the loop (the `s_album` load moves into the pre-check, the `#0` lands in r1), and
+  wrapping the Year fourcc/value too (`t+0x19c` 833, `t+0x32c` 769) gets the Album registers right at 298. Best:
+  44, the near draft with `do { } while (0)` around Artist's `b = p + 34; t->cur[64] = 0;` (the Artist block then
+  matches) and around everything from the Album fourcc store to `return 1`; only the in-loop `b` reload and the
+  pool shift are left. In that wrapping the plain Album copy (5/122, 819; 983 with the wrap from `b = p + 65`) loses
+  r13 to the Album/Year `t+0x4bc` (10/292, 1027). Also worse: block-local `_b`/`_i` trim macros (166 at best, 580 for
+  all three), an inline add-tag helper for the strdup..count++ tail (425 for Year only, 673 for all), `&p[65]`
+  (same RTL), and Album trims as `do`/`while` with an explicit first test, `goto` loops, `b = p + 65` in the
+  condition, increment or after the store (58-82).
 
 ### Libraries
 
