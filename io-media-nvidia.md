@@ -231,13 +231,12 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   reorders the loop counter update, a folded constant keeps the loop; the `new nv_grab` block before the rate call
   is scheduled differently (`self + 0x1fc` slot and the `mov #1` call-site register).
 - `FUN_080d0780` (creates a `CNvmEncodeAudio` with `new (std::nothrow)` in a `try`/`catch (int)`, then
-  `cdvd_create` in a second one, `src/io-media-nvidia/park/nvm_encode_audio_create.cc`): 3 lines. `int r` declared
-  first gives the frame, `__builtin_expect(r < 0, 1)` the layout and a `CNvmEncodeAudio *m_sink` the store order.
-  Left: the error path's `p->Release()` reloads `p` from its slot for `this` (ours copies the register the test
-  loaded), and the success path loads `out` before the `m_sink` store. A reference, a condition-scoped copy,
-  `(*p).`, an inline `release(T *)`, a base-class `Release`, a cast or condition-declared copy for
-  the call, asm uses of `p`, `m_sink` as `INvmSink *`/`void *`/`long`, a local copy of `out`,
-  `out` as `T **const` and `-fno-strict-aliasing` (worse) don't help.
+  `cdvd_create` in a second one, `src/io-media-nvidia/park/nvm_encode_audio_create.cc`): 1 instruction. `int r` declared
+  first gives the frame, `__builtin_expect(r < 0, 1)` the layout, and `m_sink` in an anonymous union with a `char`
+  (alias set 0) keeps the `out` load after its store. Left: the error path's `p->Release()` reloads `p` from its slot
+  for `this` (ours copies the register the test loaded). A reference, a condition-scoped copy, `(*p).`, an inline
+  `release(T *)`, `release(T *&)` or `release(T **)` (all three 216 lines), a base-class `Release`, a cast or
+  condition-declared copy for the call, `const T *&` temporaries and asm uses of `p` don't help.
 - `nedl_nvma_init.c` (0x809abc0, NVMA init): the trace init stores `size` before `level`, and both version
   results go through one `ok` variable (`ok = nvma_version(...); if (ok == 0) ...; ok = nvma_rm_version(&rm);`):
   its longer life makes it cse's class head, so the first trace init stores `x4` from it (r0), not the guard byte.
@@ -261,7 +260,7 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   before the base and 0x22c later, the r9 pop and the pool split. Plain `self->dirty = 1` (moves the loads before
   the pop but keeps the r0 index), a `rf_cap *` copy, `int *` to `dirty`, `b` read after the store, `int`/`!= 0`
   `neg`, `b < 0` in the temporary and a statement expression don't fix it.
-- SjLj, not tried: `FUN_080a3b40`, `FUN_080a4d20`.
+- SjLj, not tried: `FUN_080a4d20`.
   The mixer get/set pairs (`nv_obj_mixer_set.cc`) store the guard's pointer as an `int` (see the CDDA scope).
 - "Copy q before `add #N`" (`mov r4,rX; add #N,rX`) comes from converting `this` to a base class at offset N inside a
   member function (`nv_vqueue_put.cc`: `struct NvVq : NvVqBase, NvVqHost` with member `put` labelled
