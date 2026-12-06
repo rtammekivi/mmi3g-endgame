@@ -100,11 +100,37 @@ Working notes for the iofs-pfs.so whole link (`PLAN.md`); the `linkso.py` proced
 - No reload produces the original's `mov r14,r4; add #92,r4` or `mov r1,r4; add #124,r4`. `eliminate_regs`
   substitutes an unallocated pseudo's `(plus r14 92)` equivalence into the MEM, and `find_reloads_address`
   reloads the displacement into r0. Reloading a whole `(plus reg const)` emits the constant first (`mov #N,rR; add
-  reg,rR`, `gen_reload`), and sh.md's peephole folds the r0 case into `@(r0,r14)`. The same holds for
+  reg,rR`, `gen_reload`). The same holds for
   LEGITIMIZE_RELOAD_ADDRESS's `d + 124` base. So in all three functions the address is an `addsi3` pseudo that
   the allocator put in r4, and `d` stays in r1 because it is not tied to that pseudo. A `static __inline__` helper
   holding the info section with `&info`, `&format` and `&ws` as pointer parameters changes nothing in the loads
   (integrate folds the constant address back in, `mov r14,r1; add #92,r1`; 433/1008 with a larger frame).
+- The r4 comes from global-alloc, not from local-alloc or the passes after reload. Ours already has `mov r14,r1;
+  add #92,r1; mov.l @r1,r4` in the `.greg` dump: the purge-created address pseudo is local (one block, one death)
+  and local-alloc never ties a register used only inside a MEM address. `reload_combine` only forms `@(r0,rN)`
+  addresses and `reload_cse_move2add` only turns constant loads into adds; neither renames r1 to r4. global.c
+  `set_preference` strips one level from a SET source (`(mem P)` → `P`, `(plus P c)` → `P`), so `(set (reg r4)
+  (mem P))` gives a global pseudo `P` a preference for r4. A test with `pi = &info;` set in one block and `*pi`
+  loaded into an argument in the next, with no call between, gets exactly `mov r14,r4; add #80,r4; ...; mov.l
+  @r4,r4`. So the original's address pseudos were global (referenced in more than one block or dying more than
+  once) and short-lived. A pointer variable reassigned (`pi = &info;`) just before each use in the same block
+  does not get there: cse replaces `*pi` with `info` and deletes `pi` (323, unchanged). Still open: which source
+  shape keeps a per-use address pseudo global while its set stays right before the load, as in the original.
+  The same preference would put Connect's `d + 124` in r4 only for a MEM whose address is that pseudo itself, but
+  Connect's loads are `@(48,r4)`, so `(plus Q 48)` gives no preference.
+- Global address pointers made opaque to cse reproduce all eleven loads. A `**pi`, `**pw`, `**pd`, `**pe` or
+  `**pl` assigned just before each use as `pi = &info; __asm__ ("" : "+r" (pi));` and read as `*pi` gets r4 or r5,
+  the load's destination. Argument addresses go in a statement expression, `get_filename(*pi, ({ pw = &ws; __asm__
+  ...; pw; }))`, or cse ties `pw` to the argument's call-crossing pseudo. Each pointer needs its own variable per
+  destination register, and a new assignment after every call, or it crosses a call and takes r8. With these,
+  pfs_get_object_info drops from 323 to 304, and the info section differs only in pool offsets and the `&val`
+  shapes. The first half still has `cmp/hs r1,r8` and `list[i].code` loaded into r2 instead of r1. Each
+  `list[i].val.u.str` is built as `mov r1,r5; add r2,r5; mov.l @(24,r5),r5`, the same pattern one level deeper,
+  where `(plus E 24)` gives `E` no preference. The asm is a probe, not the original source; `__asm__ ("" : "=r"
+  (pi) : "0" (&info))` instead gives 448.
+- Connect with an opaque global `d` per use (`({ d = dev->d; __asm__ ("" : "+r" (d)); d; })->t`) loses the tie:
+  `mov.l @(r0,r9),r7; mov r7,r1; add #124,r1; mov.l @(48,r1),r4`. The `d + 124` pseudo stays local and takes r1
+  (109/160, 118 when the first store also uses it).
 
 ## pfs_mtp.c
 
