@@ -292,7 +292,17 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
 - `CPMMETracksessionManager::isTracksessionSet` returns `1 - T` of an `or` of two `movt` (`mov r1,r0; subc r1,r0;
   add #1`) with no `extu.b`: `bool set = a || b; return set ? 1 : 0;` inside the outer `if`. An `int set` gives
   `negc`, the `||` in the `?:` adds an `extu.b`.
-- `src/MMI3GApplication/bt/parked.cc` (not in the build) holds the near-miss C++ of four functions left in asm:
+- `CReconnectListHandler::reconnectListsRestore` (0x88110e8): `ST_UNSPECIFIED = 1`; the UUID table search compares
+  `entry->uuid != uuidOf(prof)` with `uuidOf` an inline returning `unsigned` (a plain `prof.uuid` narrows the
+  compare and drops the `extu.w` of the first test), and the `mask & ST_TELEPHONY_HANDSET` tests are
+  `bit4(mask)`, an inline `unsigned b = m >> 4; return b & 1;` (`shlr2; shlr2; tst #1`; the same in the function
+  body gives `and #1; tst`).
+- `CBthsCradle::getCounts` (0x8807a04): the `CHBTrace` sits in its own `{ }` block with `return count;` after it,
+  which flushes the deferred `add #12,r15` of the six-argument `trace.info` before the destructor call.
+- `CBthsCradle::onIoctrlResponse` (0x8808488): the firmware lays the "measurement settled" block out right after
+  the early `return 0` and before the loops; `if (0) { matched: ...; return 0; }` after the early return and a
+  `goto matched` in the loop gives that order.
+- `src/MMI3GApplication/bt/parked.cc` (not in the build) holds the near-miss C++ of two functions left in asm:
   - `~CBTCarInfoNotificationHandler` (D1 0x8808f98, D0 0x880909c): same instructions, but the firmware computes
     `this + 44` (the power management listener) and `this + 64` from the callee-saved copy of `this` after the vptr
     stores, where ours reuses the `this + 44` of the vptr store (from r4). Ruled out: listener pointers or a
@@ -300,14 +310,10 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
     -fno-cse-skip-blocks`, `-frerun-cse-after-loop`.
   - `CReconnectListHandler::addReconnectTask` (0x8810dc4): matches 324/326 insns with `if (!trusted) ... else`,
     `MAX_LIST_31 = 5`, `isNotService(...) & isNotService(...)`, and `int skip = ...;` before `if (skip) ... else`;
-    only `trace.info(msgAddAdding, ...)` reloads GCSE-hoisted `FUN_08079ddc` into `r2` instead of `r1`.
-  - `CReconnectListHandler::reconnectListsRestore` (0x88110e8): `ST_UNSPECIFIED = 1`, `unsigned short uuid`, shared
-    `int j` across both trusted-device loops; remaining diffs are `shlr2; shlr2; tst #1,r0` (ours emits `and #1,r0;
-    tst r0,r0`) and `extu.w` ordering in the UUID lookup loop.
-  - Two remaining `CBthsCradle` functions: `getCounts` (0x8807a04: deferred stack pop and argument move order)
-    and `responseMeassurement` (0x8808488: early-return block placement). The measurement flags are a plain
-    `unsigned short` tested in value context (`int unexpected = (flags & 1) == 0;`, which gives the firmware's
-    `not`/`and`); a bitfield union reads them as a 32-bit word.
+    only `trace.info(msgAddAdding, ...)` reloads GCSE-hoisted `FUN_08079ddc` into `r2` instead of `r1` (reload
+    gives the one spilled address pseudo r1 in the skip arm and r2 here). Ruled out: `bool skip`, the enum name in
+    a `const char *` local, `element.service` before `element.address`, `service` for `element.service`,
+    `-fno-gcse`, `-fno-cse-follow-jumps`, `-fno-regmove`, `-fno-sched2-use-superblocks`.
 - `qdb_setflags` (0x89f1be0, QNX qdb client, 2.95, draft in `qdb/parked.c`): the firmware keeps the handle in
   r10, the old flags and `err` in r8 and the new flags in r9. The draft shares one variable for the old flags and
   `err` (8 refs over 146 insns, 0.164, above `new` at 0.123) and copies the handle to `h` after the `fd` check, so

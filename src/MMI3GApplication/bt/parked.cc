@@ -9,29 +9,16 @@ CBTCarInfoNotificationHandler::~CBTCarInfoNotificationHandler()
     request(UPD_ID_VIN, false);
 }
 
-struct CServiceUuid {
-    int service;
-    unsigned short uuid;
-};
-
-extern const CServiceUuid serviceUuids[] __asm__("d_09651dac");
 extern const char msgAddAdding[] __asm__("s_09651688");
 extern const char msgAddAlready[] __asm__("s_096515d8");
 extern const char msgAddNotReconnectable[] __asm__("s_09651574");
 extern const char msgAddNotTrusted[] __asm__("s_09651504");
 extern const char msgAddSkipSimap[] __asm__("s_09651630");
-extern const char msgRestoreBroken[] __asm__("s_096517fc");
-extern const char msgRestoreExtra[] __asm__("s_096517a0");
-extern const char msgRestoreHistory[] __asm__("s_09651754");
-extern const char msgRestoreLooking[] __asm__("s_096516d0");
 extern const char strBthsPrefix[] __asm__("s_0965162c");
 extern const char strList1[] __asm__("s_0965154c");
 extern const char strList2[] __asm__("s_09651554");
 extern const char strList31[] __asm__("s_0965155c");
 extern const char strList32[] __asm__("s_09651568");
-extern const char strNotTrusted[] __asm__("s_09651740");
-extern const char strTrusted[] __asm__("s_09651738");
-extern const char strUnknown[] __asm__("s_09651730");
 
 static inline int isNotService(int s, int v) { return s != v; }
 
@@ -109,118 +96,4 @@ void CReconnectListHandler::addReconnectTask(const CHBString &address, const int
             }
         }
     }
-}
-
-void CReconnectListHandler::reconnectListsRestore(int mask)
-{
-    CHBTrace trace(&traceReconnectListsRestore);
-    trace.info(msgRestoreLooking, mask);
-    int j;
-    for (int i = mHistory.count() - 1; i >= 0; i--) {
-        CHBString address = mHistory[i].device.getAddress();
-        bool trusted = false;
-        const CBTProfileId &prof = mHistory[i].profile;
-        const CServiceUuid *entry = serviceUuids;
-        while (entry->service != ST_UNSPECIFIED && prof.uuid != entry->uuid)
-            entry++;
-        int service = entry->service;
-        for (j = 0; j < mTrustedDevices.count(); j++) {
-            if (address == mTrustedDevices[j].address) {
-                trusted = true;
-                break;
-            }
-        }
-        trace.info(msgRestoreHistory, i, address.c_str(), enumName(serviceTypeNames, service),
-                   trusted ? mTrustedDevices[j].m_8.c_str() : strUnknown, trusted ? strTrusted : strNotTrusted);
-        if (trusted) {
-            if (mask & service) {
-                addReconnectTask(address, service);
-            } else if ((mask & ST_TELEPHONY_HANDSET) && service == ST_SPP) {
-                if (mTrustedDevices[j].m_8.mid(3) == CHBString(strBthsPrefix)) {
-                    trace.info(msgRestoreExtra, address.c_str());
-                    addReconnectTask(address, ST_TELEPHONY_HANDSET);
-                }
-            }
-        }
-    }
-    if (mask & ST_SPP) {
-        trace.info(msgRestoreBroken);
-        for (j = 0; j < mTrustedDevices.count(); j++) {
-            if (mTrustedDevices[j].m_8.mid(3) == CHBString(strBthsPrefix)) {
-                addReconnectTask(mTrustedDevices[j].address, ST_SPP);
-                if (mask & ST_TELEPHONY_HANDSET)
-                    addReconnectTask(mTrustedDevices[j].address, ST_TELEPHONY_HANDSET);
-            }
-        }
-    }
-    logReconnectLists();
-}
-
-extern const char msgGetCounts[] __asm__("s_0964a57c");
-extern const char msgResponseUnexpected[] __asm__("s_0964abe8");
-extern const char msgResponseItem[] __asm__("s_0964ac48");
-extern const char msgResponseAd[] __asm__("s_0964ac4c");
-extern const char msgResponseAdIndex[] __asm__("s_0964ac84");
-
-int CBthsCradle::getCounts(unsigned adHuc, unsigned vBatt)
-{
-    int count = 5;
-    vBatt -= 3;
-    CHBTrace trace(&traceGetCounts);
-    unsigned vHuc = adHuc * 330000 / 255;
-    unsigned value = vHuc / vBatt;
-    if (value <= 2162) {
-        if (value > 1219)
-            count = 0;
-        if (value > 1313)
-            count = 1;
-        if (value > 1426)
-            count = 2;
-        if (value > 1582)
-            count = 3;
-        if (value > 1795)
-            count = 4;
-    }
-    trace.info(msgGetCounts, adHuc, vHuc, vBatt, value, count);
-    return count;
-}
-
-int CBthsCradle::onIoctrlResponse(int value)
-{
-    const CSPHPersistenceData &data = *(const CSPHPersistenceData *)value;
-    CHBTrace trace(&traceResponseMeassurement);
-    unsigned ad = 0;
-    int i;
-    CHBString text;
-    CHBString item;
-    int unexpected = (mIsMeassurementRunning & MEASSUREMENT_HUC) == 0;
-    if (unexpected) {
-        trace.error(msgResponseUnexpected);
-        return 0;
-    }
-    mMeassurementCount++;
-    for (i = 0; i < data.count(); i++) {
-        item.format(msgResponseItem, (unsigned char)data[i]);
-        text.append(item);
-        ad += (unsigned char)data[i];
-    }
-    trace.info(msgResponseAd, text.c_str(), ad, EPSILON);
-    for (i = 0; i < 2; i++) {
-        trace.info(msgResponseAdIndex, i, mAd[i]);
-        if (difference(ad, mAd[i]) < EPSILON && getCounts(ad, 138) == getCounts(mAd[i], 138)) {
-            mMeassurementCount = 0;
-            mIsMeassurementRunning &= ~MEASSUREMENT_HUC;
-            meassurementFsm();
-            return 0;
-        }
-    }
-    if (mMeassurementCounter++ >= 30) {
-        onIoctrlError();
-    } else {
-        mAd[mAdIndex++] = ad;
-        if (mAdIndex > 1)
-            mAdIndex = 0;
-        requestMeassurement(MEASSUREMENT_HUC);
-    }
-    return 1;
 }
