@@ -44,11 +44,6 @@ Harman's disc drive update resource manager, C++ with SjLj exceptions (`$GCC_3_4
 crtstuff, slog, the Dinkumware objects (`src/libcpp`), the C++ runtime and the Harman units are built from source; left
 in asm: the functions spliced from `layout/srv-drvflsh.park`.
 
-## devn-mlb
-
-Harman's io-net driver for MOST over the MediaLB low-level driver. All driver code is in C units (`tools/linkso.py`,
-ld 2.16.1 `-Bsymbolic`). Left: the bodies spliced from `layout/devn-mlb.park` (`mlb_tx_thread`).
-
 ## iofs-pfs
 
 The MTP "Play for Sure" io-fs driver. All code is in C units; the generated asm is only the ELF headers and dynamic

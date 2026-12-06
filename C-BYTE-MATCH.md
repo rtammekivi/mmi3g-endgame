@@ -211,11 +211,6 @@ Before rewriting control flow or shuffling locals, verify every callee and param
 - **Preheader order of a loop's pointer and counter**: `add #-8,rS` before `mov rN,rC` (or the pointer advanced in
   place) where ours interleaves them differently is the loop reading through the parameter (`ev->data[...]`) rather
   than a local copy (`data = ev->data`): loop.c's hoisted invariant changes the preheader insns (audiopp_cvc_callback).
-- **Order of spilled invariants in a preheader**: the stores follow loop.c's move order, which is the first pass's
-  moves in scan order (from the loop top, or from the condition of a rotated `while`) followed by the rerun pass's.
-  The `.loop` dump's `moved to N` lines give both lists, so an original order that puts a first-pass value behind
-  later ones tells which pass moved it; a reload base inherited by a store (`@(32,r7)` against `mov #112,r0;
-  @(r0,r15)`) shows that order survived to reload rather than coming from sched2 (mlb_tx_thread).
 - **Indexed loads from hoisted bases**: a copy loop loading `@(r0,r5)`, `@(r0,r6)`, `@(r0,r7)` with `r6 = p + 1`,
   `r7 = p + 2` set before it and `r0 += 3` is separate base pointers indexed by one counter: `p0 = p, p1 = p + 1, p2
   = p + 2; ... d[k + 1] = p1[k]; k += 3;`. `p[k + 1]` becomes a strength-reduced pointer with post-increments
@@ -395,6 +390,13 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   original are reload registers: `allocate_reload_reg` picks them round-robin from the last fresh choice in the
   function, so an earlier reload that needed a new register (not inherited, not an equivalent register) is
   missing or extra. Two stores in one block also show their source order this way (sNetAccess_UpdateThread).
+  The step can be one the original's code does not show: `__asm__ __volatile__ ("" : "=r" (v))` on a spilled
+  variable whose value is dead there (overwritten before any read) takes a reload register for the REG_UNUSED
+  output and emits no store; `"=z"` takes r0 first, which resets the round robin, then its address reload. Each
+  empty asm still counts as one insn in `sh_reorg`'s pool range, so one ahead of a split pool moves the split.
+  Insn order is also block order before bbro: a shared tail reached by `goto` from two paths goes where its
+  `if (0) { dereg: ...; break; }` is written, and that position decides which reloads come before the blocks
+  after it (mlb_tx_thread).
 - **Pointer reloaded after every narrow store**: a record pointer read from an `int` field (`(T *)ev->link`) that
   the original reloads before each `mov.w`/`mov.b` store through it, where ours keeps it in one register, means
   the stored fields are bitfields (`unsigned state : 16;`). A bitfield store takes the struct's alias set, which
