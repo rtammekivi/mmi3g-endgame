@@ -528,6 +528,7 @@
 080c6fc0 src/io-media-nvidia/nv_css_obj.cc .gcc_except_table=0837b340
 080c7640 src/io-media-nvidia/dvd_open_path.cc .gcc_except_table=0837b36c
 080c7b00 src/io-media-nvidia/dvd_close.cc
+080c7b40 src/io-media-nvidia/dvd_region.cc
 080c7d20 src/io-media-nvidia/dvd_drive_ops.cc
 080c81c0 src/io-media-nvidia/dvd_decrypt.cc
 080c8440 src/io-media-nvidia/dvd_rpc.cc
@@ -1299,6 +1300,7 @@
 081716e0 src/io-media-nvidia/nv_file_tcf.cc
 08171740 src/io-media-nvidia/nv_fs_ref.cc
 08171900 src/io-media-nvidia/nv_fs_thunks.cc
+081719e0 src/io-media-nvidia/nv_fs_open.cc .gcc_except_table=0837c70a
 08171e20 src/io-media-nvidia/nv_file_handle_linux.cc .gcc_except_table=0837c710
 081725e0 src/io-media-nvidia/nv_file_stdio.cc
 08172780 src/io-media-nvidia/nv_file_stdio_read.cc

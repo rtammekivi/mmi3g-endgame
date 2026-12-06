@@ -880,14 +880,6 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   `m_pT || (fprintf(stderr, "%s:%d: NV_ASSERT failed: %s\n", "common/include/NvPtr.h", 0x85, "m_pT") &&
   --*(volatile int *)0)`, and interface calls need a member wrapper so `this` is its result; `__builtin_expect(x,
   1)` fixes block order.
-- `FUN_080c7b40` (CNvCss region check, `src/io-media-nvidia/park/dvd_region.cc`, 12 halfwords): the final compare
-  matches with `int o; ... (o = *out) == 0 || want == o` (a `*out` operand is a `zero_extend`, which
-  `do_compare_rtx_and_jump` puts first). Left: renames from the `dvd_rpc_key` block on (`not r0,r5`, then `r0`,
-  `r1`, `r6`) and the `mov #0,r5`/`mov r9,r4` order that follows from them. A `.rnreg` replay matches every pick
-  with the `dvd_rpc_set(d, *out)` block ahead of the `dvd_rpc_key` block in insn order; writing the call in the
-  `want` arm with `set:` and `if (found) goto set;` after the loop gives those renames, but gcse's jump bypass
-  then deletes the `found` test the original keeps (`tst r13; bt; bra`). `goto` forms that keep the test send
-  the `want` arm through it too.
 - `FUN_080c7e80` (CNvCss open title, `src/io-media-nvidia/park/dvd_open_title.cc`): flow and pool match (needs `int
   k[2] = {a, c}` and NV_FAILED); renamed registers differ: the trace object in r13 (original r9) in the inline
   trace-init blocks and the sink `vt[13]` call through r1 (original r13).
@@ -1256,15 +1248,9 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   (`nv_file_stream_rd_f32.cc`) copies the bytes through `*d++` and needs `__builtin_expect(r < 0, 1)` on the
   plain read's test for the original's branch sense.
 - CNvFileHandleLinux, CNvFileHandleQnx and CNvFileHandleCommon ctors/dtors (`nv_file_handle_*.cc`, classes in
-  `nv_file_handle.h`; the Qnx Open at `FUN_081700a0` has the same access switch as the parked Linux one).
-  Parked in `park/`: `nv_fs_open.cc` (`FUN_081719e0`, the fopen-based Open; 11 lines left): in the access switch
-  the original sets `r4 = m` in both arms (only the call is cross-jumped), ours shares it; on the fopen error path
-  the original stores `err` to its frame slot before loading the trace guard. Ruled out: `if`/`?:`/variable forms of
-  the access test, `&m[0]`, a `char *` copy of `m`, `errno` read twice, `const`/`volatile` err, non-const
-  `__get_errno_ptr`, `-fno-strict-aliasing` (worse), an `__asm__ ("")` after either `strcat`
-  or swapped cases (worse); a `"+r"` asm on a copy of `m` in one arm moves the `r5` load ahead of the `bf` but not
-  `mov r15,r4` (9 lines). Needs `operator new(nothrow)` with `throw()`, a `throw()`
-  `nv_trace_nop`, the `NvTraceInit` placement-new trace getter, return statements (rc in the lowest slot).
+  `nv_file_handle.h`). The Linux Open (`nv_fs_open.cc`) needs `switch (__builtin_expect(access, 1))`, so ce3
+  hoists the likely arm's `strcat` arguments into the test, and `const int &err = int(*__get_errno_ptr())` for the
+  error store ahead of the guard load. The Qnx Open at `FUN_081700a0` has the same access switch; not tried.
 - The listener notify (`if (listener && id != -1) listener->notify(id, ev)`) loads id into r2 and copies it to r0
   for `cmp/eq #-1` because `notify` returns `int`: its call address takes r0 (`nv_fk_player_src_*.cc`). The
   same holds for any `mov.l @(r0,rN),r2; mov r2,r0; cmp/eq #-1,r0` before a virtual call through r0, and a
@@ -2000,13 +1986,15 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
 - `nv_ent_list_remove.cc` (0x8274cc0) matches once `erase` is a plain `throw()` function bound to the vector
   `erase` address: the original treats that call as nothrow, so the `-1` call-site value and the `erase` and unlock
   addresses load before it in one block. `throw()` on the explicit `erase` specialization is ignored.
-- Parked `park/conn_cache_get.cc` (0x8274920, get or open a pooled socket, SjLj, 10 lines): the same symptom
-  twice, the original schedules a load earlier: the unlock address in the found arm (ours after `mov #0`/`mov
-  #-1`), and `addr` for `Connect` ahead of the port `mov.w` (ours after the call-site store). Needs
-  `-fno-strict-aliasing` (or `open` in an anonymous union) for the `v.begin()` reload, `int hr;` at the top for
-  its frame slot below the exception pointer, `*const` on `this`, `NV_SUCCEEDED`/`NV_FAILED` inlines, and the
-  assert call takes three arguments. Ruled out: `Connect` parameter types, a port or socket temporary, the
-  store order in the found arm, an inline lock destructor over an out-of-line unlock.
+- Parked `park/conn_cache_get.cc` (0x8274920, get or open a pooled socket, SjLj, 5 instructions): `const unsigned
+  addr` puts the `Connect` address load ahead of the port and call-site stores. Left: in the found arm the original
+  issues the unlock address load second, ours last: sched2 ranks the `open = 0` zero above it because the `open`
+  store precedes the `v` begin load (alias set 0). Needs `-fno-strict-aliasing` (or `open` in an anonymous union
+  with a `char`, the same 8 lines) for the `v.begin()` reload, `int hr;` at the top for its frame slot below the
+  exception pointer, `*const` on `this`, `NV_SUCCEEDED`/`NV_FAILED` inlines, and the assert call takes three
+  arguments. Ruled out: `Connect` parameter types, a port or socket temporary, the store order in the found arm,
+  an inline lock destructor over an out-of-line unlock, a `cg_ent *`/`cg_ent &` for the entry (224), `hr = 0;
+  return hr;`, `__builtin_expect` on either found test, `long open` under strict aliasing (226) and the flag sweep.
   `throw()` on the lock, `cg_purge`, `cg_create`, `Connect` or `AddRef`/`Release` all make it worse.
 - The class is `INvConnectionCacheFactory::CNvConnectionCache` (vtable 0x82c13ec, `_ZTV` 44 bytes lower: the vbase
   offset is its first word), with `INvConnectionCache` as a virtual primary base (vbase offset at -44, C2 takes the
