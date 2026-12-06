@@ -668,3 +668,21 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   (`0849e574 0849e67c 0849e76c`): the firmware loads the vptr in the delay slot of the direct non-virtual inner call, ours hoists it.
 - `0848374c`/`08483864`/`08481558` are r2 struct returns (12-byte struct), not caller-register reads; the `084838a8` PTMF invokers match with the ternary fn expression.
 - Bluetooth `bt/` FSM round: the `0881b060`-family triggers (14), dispatchers `0881b96c`, `089734e0`, `0897553c`, `08979e18`, `transition()` copies and `staticInit` pairs are in C; `08976b64`, the larger `0881cf30`/`0881cc38` families and the `0881a91c`/`0881aa1c` constructors/destructors, the `0897xxxx` per-class bodies and the `08f8` big handlers stay in asm.
+
+## Audio, tuner and CSPH/DAB stub generators
+
+`tools/gensph*.py` emit the `*AV6.cc` sources under `audio/` and `tuner/` (CEvTime static initialisers, factories, setters,
+trace forwarders, create/destroy/handle, ctor/dtor, constant getters, post tests); each keeps only functions that match.
+
+- Constant getters need `-fno-omit-frame-pointer`; the D2-style dtors need `-fno-optimize-sibling-calls`.
+- Constructors and destructors take their address from `asmtree-syms` (`_ZN9T09071224C1Ei=...`, prefix is `len("T"+addr)`).
+- A static initialiser's C label is its asm address minus 4; grep for that label before defining one.
+- `&(x = 0)` as an argument moves the store into the jsr delay slot; a `switch` gives the `shld`/`tst` bit tests.
+
+Parked:
+- 0x8363774, 0x83634e8, 0x8363578: ctx pointer wants r0 as base of `@(r0,r1)`, ours picks r2.
+- 0x836446c: mixer pointer lands in r0 where the original has r2.
+- 0x8363ec0: static init with numeric info and name, no s_ labels.
+- 0x837d37c, 0x837d408: `cmp/hs` vs `cmp/hi` and an extra `mov.l r8,@-r15`.
+- 0x9092cc0, 0x9098b4c, 0x90b1120 (71/77/79-insn SA requests): register split p/r8 vs r9 and the 68-byte frame.
+- 0x90c5ce8 (81-insn handle family), the 374-insn switch handlers (about 45), 0x89b3794 and the other large 0x89b functions.
