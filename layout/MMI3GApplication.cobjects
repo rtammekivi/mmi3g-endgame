@@ -135,6 +135,7 @@ split src/MMI3GApplication/hb/CSPHConManClientBase.cc
 split src/MMI3GApplication/hb/CSPHDisplayManagementClientBase.cc
 split src/MMI3GApplication/hb/CSPHIconrendererClientBase.cc
 split src/MMI3GApplication/hb/CSPHIOControllerClientBase.cc
+09181874 src/MMI3GApplication/hb/CSPHIOControllerBroker.cc
 split src/MMI3GApplication/hb/CSPHOnOffClientBase.cc
 split src/MMI3GApplication/hb/CSPHPersistenceClientBase.cc
 split src/MMI3GApplication/hb/CSPHPowerManagementClientBase.cc
