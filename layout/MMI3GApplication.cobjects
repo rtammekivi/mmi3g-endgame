@@ -427,6 +427,16 @@ split src/MMI3GApplication/tuner/CTVTunerPresCtrlResult.cc
 split src/MMI3GApplication/tuner/CTVTunerPresCtrlResult2.cc
 split src/MMI3GApplication/tuner/CTVTunerPresCtrlResult3.cc
 split src/MMI3GApplication/tuner/CTVTunerPresCtrlConv.cc
+split src/MMI3GApplication/tuner/CTVTunerPresCtrlTriple.cc
+split src/MMI3GApplication/tuner/CTVTunerPresCtrlPair.cc
+split src/MMI3GApplication/tuner/CTVTunerPresCtrlMisc.cc
+split src/MMI3GApplication/tuner/CTVTunerPresCtrlAssign.cc
+split src/MMI3GApplication/tuner/CTVTunerPresCtrlLists.cc
+split src/MMI3GApplication/tuner/CTVTunerPresCtrlView.cc
+split src/MMI3GApplication/tuner/CTVTunerPresCtrlFind.cc
+split src/MMI3GApplication/audio/CAMDevCtrlFwd.cc
+split src/MMI3GApplication/audio/CDiagnoseSpeechReq.cc
+split src/MMI3GApplication/audio/CAudioMixerGet.cc
 split src/MMI3GApplication/media/CPMMEMediaRecorderPresCtrlObjSet.cc
 split src/MMI3GApplication/media/CPMMEMediaRecorderPresCtrlSet.cc
 split src/MMI3GApplication/media/CPMMEMediaRecorderPresCtrlVCallP2.cc

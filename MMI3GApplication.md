@@ -651,6 +651,19 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   declares its own local class view. Parked near-misses, schedule or register differences only: `CAmpLCStatus` (StatusMute,
   StatusMixerLevel), `CGTelAudioHandlerMic`, `CSGTextToSpeechDevice` Resp variants, `CSPHAMFMTunerSA`, `CVideoConnection` Vwd,
   `CVideoControlInterface` convert functions.
+  Round 5 (`tuner/CTVTunerPresCtrl{Triple,Pair,Misc,Assign,Lists,View,Find}.cc`, `CTVTunerPresCtrlConv.cc`,
+  `audio/CAMDevCtrlFwd.cc`, `CAudioMixerGet.cc`, `CDiagnoseSpeechReq.cc`): value converters are `int mode = 0; switch (v)
+  {...; default: mode = 0;}` (a case that maps to 255 gets its own arm; the first load needs `int value = v;` for the 7-case
+  one).
+  A sub-object at `+124` with a manager pointer at `+28` (`CAMDevCtrlFwd`): `char *base = sub().m_mgr;` first, then the
+  request temp, gives the firmware's order. Struct returns (`r2`) are `T f() { return T(a, b); }`; the constructor needs its
+  `C1` name in `asmtree-syms`. Parked: 0x89b2804 (tried earlier), 0x89b318c, 0x89b3608 (`s4(3)` / `s4(state)` arms: the state copy
+  is stored to the frame before the test in the firmware), 0x89b3cf4 (state load into `r0` before the pair copy), 0x89b4d04
+  (`m_3c4` stored twice around a `mov.l @(r0,r8)` in the firmware, ours folds the offset), 0x89b6b5c (pair
+  return compared in the frame), 0x89b5ddc (`movt` into the return value in the `bt.s` slot, ours takes r9 and pushes it),
+  0x89b2324/0x89b3794 (not tried), the `CAudioMixer` request builders 0x83641e0, 0x8364258, 0x8364418 (the context pointer
+  is copied `mov r2,r4` after the `+0x90c` address add in the firmware; ours loads straight into r4), 0x8363a3c, 0x8363a78,
+  0x8363ba8, 0x8363b78, 0x8363d74 (request struct built after the base pointer in the firmware, ours before).
   Also parked: `joinNames` 0x878c954 and 0x87b9b00 (no diff kept); the ctor 0x8787640 and 0x87b77e8 (three separate zero
   registers `r7/r2/r3` stored across fields, ours reuses one); ctor 0x878c5b8 (firmware loads both stack arguments before the
   vptr store, no store order reproduces it); `CHBList<12-byte>::remove` 0x8788a10 (firmware takes `&m_data[i]` before
