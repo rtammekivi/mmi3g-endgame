@@ -28,7 +28,7 @@ int fo_c_b60(char *p, int b, int c, int e, int f, int g, int h, fo_nibs n) __asm
 
 int fo_dev_9700(fo_dev *const d, int a, int b, int c, int e, int f, int g, int h, const unsigned int *const w)
     __asm__("FUN_08189700");
-int fo_dev_9700(fo_dev *const d, int a, int b, int c, int e, int f, int g, int h, const unsigned int *const w)
+int fo_dev_9700(fo_dev *const d, int a, int b, int c, int e, int f, int g, const int h, const unsigned int *const w)
 {
     fo_scope s(d->trace.tracer, d->trace.ctx, 18);
     fo_nibs n;

@@ -57,6 +57,22 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   `const T &g = T(...)` for a struct passed by address; io-media-nvidia `nv_obj_start.cc`), or put the field in an
   anonymous union with a `char` member so it is in alias set 0 (`nedl_frame_in.cc`).
 - **Struct assignment vs `memcpy`**: a call to `__movstr_i4_odd` or `__movstr_i4_even` with `r6 = bytes / 8 - 1` (plus 4 for `_odd`) is `*(Struct *)dst = src;`, not `memcpy`.
+- **Call arguments hoisted into a switch test**: an arm's `mov r15,r4` and `mov.l s,r5` issued before the `bf` of
+  its `case` test (the other arms setting both again and jumping to the shared call), where ours loads only `r5` in
+  the arm and crossjumps the `r4` copy into the tail, is ce3's IF-CASE-2 on the arm: it needs that edge predicted
+  taken, which `switch (__builtin_expect(access, 1))` gives (io-media-nvidia `nv_fs_open.cc`).
+- **Stack argument loads behind the prologue's stores**: incoming stack arguments the original loads after a run of
+  member stores (`f8` stored first) where ours loads them first: `const` on the scalar stack parameter
+  (`const int x`), which the greedy `*const` sweep over pointer parameters misses (io-media-nvidia
+  `nv_vp1_dxva2_decode.cc`; `const unsigned addr` likewise put a SjLj call's argument load ahead of the call-site
+  store in `park/conn_cache_get.cc`).
+- **Two arms' tails shared from the call on**: two cleanup paths whose different call setups (`close(fd)`,
+  `fclose(fp)`) jump into one `jsr @r0` and `return` store, with one shared `return 0` block, where ours keeps
+  each arm's tail and ce3 hoists the `return 0` store into each test: the arms end in one `return 0;` after the
+  `if`/`else` instead of a `return 0;` in each. The shared block keeps ce3 off and lets flow2 crossjump the calls
+  before regrename (io-media-nvidia `nv_fs_open_qnx.cc`). There, `(access != 1) & ro` with `int ro` folds into a
+  branch; separate `int na = access != 1;` and `if (na & ro)` give the `negc`/`and`, and an argument the
+  original computes as `cmp/pl ro; negc` from that spilled flag is the source's `mode != 0` (not `!ro`).
 - **Constant argument set before a branch**: a call argument the original loads into its argument register before an `if`/`else` (and reuses as the value of a store in one arm) is a local assigned that constant before the branch (`code = 1; if (...) { state = 1; fail = 0; } else ...; cb(code, fail);`, btvnd_cmdDone). A parameter tested `ev == 1` gets substituted for that constant and kept in a callee-saved register; `(ev ^ 1) == 0` hides the equality.
 - **Constant load hoisted above a branch**: ours `mov.l X,r1; bf L` where the original branches first and loads X in its own block is ce3 (`-fif-conversion2`, IF-CASE-1 in the `-da` dump) moving a one-insn THEN block, left after crossjumping, into the test. A `-fno-if-conversion2` build confirms it; in the source the failure path does something: `if (a == 0 || f(a) > 18) { ret = -1; break; }`, not two plain `break`s (bt_ctl).
 - **Parameter spilled late**: a parameter the original copies to another register, or stores to its stack slot, only after the early `return`s means the body after those checks is an inline helper. Its parameters are new pseudos (`if (buf == 0) return 3; ... return helper(buf, &pos, out);`, sdpp_parseAttrs). Nested `ret = 0` reloads of a value already known to be 0 also point to inline helpers that each have their own `int ret = 0;`.
@@ -472,6 +488,13 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   unsigned : 24;`) in a struct with no `char` members (one `char pad[]` makes the struct conflict with every load),
   and the loaded field typed unlike any member of that struct (`const unsigned char *` against its `const char *`
   fields, sml_HandleEvent).
+- **Flag test kept on one edge, folded on another**: a `found` flag test after a search loop that the original
+  keeps for the loop's `found = 1` exit while the other arm jumps straight into the shared call, where ours folds the
+  test on the loop edge too: cse follows a jump to a label used once and folds the test with the flag's constant.
+  Route a second path to the test label so it has two uses: `if (want) { *out = want; set: f(*out); } else { if
+  (key() >= 0) { for (...) if (...) { found = 1; ...; break; } } if (found) goto set; }`, where the `key()` failure
+  also reaches the test; the label also puts the call's block ahead of the loop in insn order for regrename
+  (io-media-nvidia `dvd_region.cc`).
 - **Wait loop whose head test exits into the bottom test**: `while (x == 0)` gives a loop whose test sits only at the
   head; when the original's head test jumps to a second copy of the test at the bottom (which then reloads through a
   base register), the source is `do { if (x == 0 && wait() != 0) ...; } while (x == 0);` (sRcssSwDl_Run).

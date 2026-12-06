@@ -3,7 +3,7 @@
 extern const char nv_rc_expr[] __asm__("s_082b6f14");
 extern const char nv_rc_fmt[] __asm__("s_082b6f38");
 extern const char nv_rc_file[] __asm__("s_082b6f58");
-#include "../nv_file_handle.h"
+#include "nv_file_handle.h"
 
 extern "C" {
 namespace std {
@@ -101,7 +101,7 @@ int nv_fs_open(NvFs *fs, const char *path, int access, int mode, INvFile::IHandl
         strcpy(m, "a");
         break;
     }
-    switch (access) {
+    switch (__builtin_expect(access, 1)) {
     case 0:
         strcat(m, s_b);
         break;
@@ -113,7 +113,7 @@ int nv_fs_open(NvFs *fs, const char *path, int access, int mode, INvFile::IHandl
     }
     FILE *fp = fopen(path, m);
     if (!fp) {
-        int err = *__get_errno_ptr();
+        const int &err = int(*__get_errno_ptr());
         nv_trace_print(nv_trace_get(), 1, s_open_err, path, m, err, strerror(err));
         return 0x8000000a;
     }

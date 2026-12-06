@@ -84,7 +84,7 @@ void fps_render_area(void *r, int b) __asm__("FUN_081f00a0");
 int fps_update(FpsSpu *s) __asm__("FUN_08194840");
 
 int fps_set_out(FpsSpu *s, int id, int a, int b, int c) __asm__("FUN_081937c0");
-int fps_set_out(FpsSpu *s, int id, int a, int b, int c)
+int fps_set_out(FpsSpu *s, const int id, int a, int b, int c)
 {
     FpsScope sc(s->notify, s->id, 6);
     s->out_id = id;
