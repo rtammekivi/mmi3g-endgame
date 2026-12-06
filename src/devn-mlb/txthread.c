@@ -26,7 +26,17 @@ void mlb_tx_thread(THREAD *t, void *arg)
 	unsigned left, n, type, start;
 	uint64_t ticks, rate;
 
-	TRACE_LOG(_SLOG_INFO, "devn-mlb: Tx thread started");
+	if (TRACE_DEFAULT->level >= _SLOG_INFO) {
+		if (!TRACE_DEFAULT->channel) {
+			if (slogf(_SLOG_SETCODE(TRACE_DEFAULT->major, TRACE_DEFAULT->minor), _SLOG_INFO, "devn-mlb: Tx thread started") == -1)
+				perror("trace: could not write slog event");
+		} else {
+			__asm__ __volatile__ ("" : "=r" (chid));
+			printf("%u - %08u: ", TRACE_DEFAULT->minor, traceGetTime(TRACE_DEFAULT));
+			printf("devn-mlb: Tx thread started");
+			printf("\n");
+		}
+	}
 	chid = threadCreateChannel(0);
 	coid = threadConnectToChannel(chid);
 	dev->tx_event = threadCreateEvent(coid, dev->cfg.priority);
@@ -65,16 +75,15 @@ void mlb_tx_thread(THREAD *t, void *arg)
 						if (dev->tx_iov == NULL) {
 							TRACE_LOG(_SLOG_ERROR, "devn-mlb: Can't allocate tx IOV array");
 							dev->stats.tx_failed_allocs++;
-							mlb_deregister(dev);
-							break;
+							goto dereg;
 						} else {
 							unsigned len, niov;
 
 							memset(eth, 0, sizeof(eth));
 							len = npkt->framelen - 14;
+							SETIOV(&dev->tx_iov[0], dev->tx_hdr, sizeof(dev->tx_hdr));
 							niov = 1;
 							left = 14;
-							SETIOV(&dev->tx_iov[0], dev->tx_hdr, sizeof(dev->tx_hdr));
 							for (nb = TAILQ_FIRST(&npkt->buffers); nb != NULL; nb = TAILQ_NEXT(nb, ptrs)) {
 								for (i = 0, iov = nb->net_iov; i < nb->niov; i++, iov++) {
 									if (left != 0) {
@@ -130,8 +139,7 @@ void mlb_tx_thread(THREAD *t, void *arg)
 											TRACE_LOG(_SLOG_ERROR, "devn-mlb: 'writev' error (%s)", strerror(errno));
 											dev->stats.un.estats.internal_tx_errors++;
 											npkt->flags |= _NPKT_NOT_TXED;
-											mlb_deregister(dev);
-											goto out;
+											goto dereg;
 										}
 									} else {
 										TRACE_LOG(_SLOG_DEBUG1, "devn-mlb: PM sent (len: %u, to: %02X%02X, frame: %u)", len + 16,
@@ -153,6 +161,11 @@ void mlb_tx_thread(THREAD *t, void *arg)
 					if (dev->ion->tx_done(dev->reg_hdl, npkt) == -1)
 						TRACE_LOG(_SLOG_ERROR, "devn-mlb: Can't release tx io-net packet ('%s')", strerror(errno));
 					npkt = NULL;
+					if (0) {
+				dereg:
+						mlb_deregister(dev);
+						break;
+					}
 				}
 			}
 		} else {

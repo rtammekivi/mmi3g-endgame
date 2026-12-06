@@ -391,6 +391,13 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   original are reload registers: `allocate_reload_reg` picks them round-robin from the last fresh choice in the
   function, so an earlier reload that needed a new register (not inherited, not an equivalent register) is
   missing or extra. Two stores in one block also show their source order this way (sNetAccess_UpdateThread).
+  The step can be one the original's code does not show: `__asm__ __volatile__ ("" : "=r" (v))` on a spilled
+  variable whose value is dead there (overwritten before any read) takes a reload register for the REG_UNUSED
+  output and emits no store; `"=z"` takes r0 first, which resets the round robin, then its address reload. Each
+  empty asm still counts as one insn in `sh_reorg`'s pool range, so one ahead of a split pool moves the split.
+  Insn order is also block order before bbro: a shared tail reached by `goto` from two paths goes where its
+  `if (0) { dereg: ...; break; }` is written, and that position decides which reloads come before the blocks
+  after it (mlb_tx_thread).
 - **Pointer reloaded after every narrow store**: a record pointer read from an `int` field (`(T *)ev->link`) that
   the original reloads before each `mov.w`/`mov.b` store through it, where ours keeps it in one register, means
   the stored fields are bitfields (`unsigned state : 16;`). A bitfield store takes the struct's alias set, which
