@@ -813,6 +813,23 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   `reload` assigns spill slots in pseudo-number order. In `smart->field`, the inlined `this` is numbered before the
   return value; binding the return value to a local (`T *p = smart.operator->(); ... p->field`) allocates `p`'s pseudo
   before expanding `operator->()`, putting the returned pointer at the lower stack slot (`nv_cmdq_play.cc`).
+- **Delay-slot `movt` reused as the `else` zero (`-fno-cse-follow-jumps`)**: `cmp/pl r7; bf.s L; movt r1` followed by
+  `mov.l r1,@(16,r14)` at `L` (where `r1` is known 0 on the false path, without cse jump-following) is a comma
+  expression saving the predicate before the test: `if (... || (f2 = U_FAILURE(err2), err2 > 0)) { ... } else {
+  UErrorCode err = (UErrorCode)f2; ... }` (`libthirdparty_qdb_icu` `unicode_compare`).
+- **C++ `delete[]` vs C `if (p) _ZdaPv(p)` in `bb-reorder` (GCC 3.4.4)**: C's explicit null check carries `PRED_POINTER`
+  (85% non-null -> 64.6% call), so `bb-reorder` keeps `_ZdaPv` inline; C++ `delete[]` (under `$GCC_3_4_4_SJLJ`, which
+  carries QNX SH's 32-bit `bool` patch so `bool` fields produce no `extu.b`) predicts the call at 30% and moves the
+  cleanup blocks out of line (`libthirdparty_qdb_icu` `unicode_setup`).
+- **Reordering `bb-reorder:connect_traces` equal-length `pred` ties without moving blocks before `regrename` (GCC 3.4.4)**:
+  `connect_traces` breaks equal-probability, equal-trace-length ties by taking the first edge in `dest->pred` (last
+  added). Forwarding an earlier `switch` arm and a second arm to a shared label after a later arm containing a
+  CSE-folded dead branch (`_fwd: { int _k = 0; if (_k) return; break; }`) prevents `merge_blocks` from moving the arm
+  (2 predecessors), then `try_forward_edges` after CSE prepends the arm's edge to the loop latch's `pred` list while
+  preserving `regrename` order. Individual `switch` arms can also opt out of `ce2` (`IF-CASE-2`) while another arm
+  converts by pinning the arm's value to a hard register (`SMALL_REGISTER_CLASSES`) or placing two empty `__asm__("")`
+  insns before the store (`count_bb_insns > BRANCH_COST`), paired with `-fno-if-conversion2` (`libthirdparty_qdb_icu`
+  `unicode_setup`).
 
 ## 5. Sweep small hypotheses instead of guessing one by one
 
