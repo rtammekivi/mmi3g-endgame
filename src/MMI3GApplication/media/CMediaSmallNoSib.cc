@@ -38,18 +38,3 @@ T087b04bc &T087b04bc::operator=(const T087b04bc &r)
     m_s = r.m_s;
     return *this;
 }
-
-struct T087b5aa0 {
-    void dec() __asm__("FUN_087b5aa0");
-    int m_n;
-};
-
-void T087b5aa0::dec()
-{
-    int n = m_n;
-    if (n > 0)
-        n--;
-    else
-        n = 0;
-    m_n = n;
-}

@@ -1,7 +1,5 @@
 /* asmtree-cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing */
 extern "C" {
-int F4_FUN_087b13b8(int, int, int, int) __asm__("FUN_087b13b8"); int FUN_087b186c(int a, int b, int c, int d) { int t1 = F4_FUN_087b13b8(0, 65535, c, d); return t1; }
-extern char R_d_09cf9c20[] __asm__("d_09cf9c20"); int F4_FUN_080765f8(int, int, int, int) __asm__("FUN_080765f8"); int FUN_087b18c0(int a, int b, int c, int d) { int t1 = F4_FUN_080765f8((int)R_d_09cf9c20, a, c, d); return t1; }
 int F4_FUN_087b40ac(int, int, int, int) __asm__("FUN_087b40ac"); int FUN_087b41c8(int a, int b) { int t1 = *(int *)a; int t2 = F4_FUN_087b40ac(a, t1, 1, b); return t2; }
 int F4_FUN_087d20dc(int, int, int, int) __asm__("FUN_087d20dc"); int FUN_087d21a8(int a, int b, int c, int d) { int t1 = F4_FUN_087d20dc(0, 65535, c, d); return t1; }
 void FUN_087cbc9e() {  }
