@@ -1,0 +1,175 @@
+== park/GCFMem_PutMemBlock
+@half 1559c 1560c
+.Lplt1560c:
+@half 1560c 15658
+.Lplt15658:
+@half 15658 156a0
+.Lplt156a0:
+@half 156a0 156ba
+.Lplt156ba:
+@half 156ba 156c8
+.Lplt156c8:
+@half 156c8 156d6
+.Lplt156d6:
+@half 156d6 15718
+	.long __udivsi3_i4@GOT
+	.long internStarRec_PAL_realloc@PLT-(.Lplt1560c+2-(.))
+	.long StarRec_PAL_memmove@PLT-(.Lplt15658+2-(.))
+	.long StarRec_PAL_memcpy@PLT-(.Lplt156a0+2-(.))
+	.long StarRec_PAL_memcpy@PLT-(.Lplt156ba+2-(.))
+	.long StarRec_PAL_memcpy@PLT-(.Lplt156c8+2-(.))
+	.long StarRec_PAL_memcpy@PLT-(.Lplt156d6+2-(.))
+== park/GCFMem_GetMemBlock
+@half 15734 15794
+.Lplt15794:
+@half 15794 157ac
+.Lplt157ac:
+@half 157ac 157be
+.Lplt157be:
+@half 157be 15838
+.Lplt15838:
+@half 15838 15856
+.Lplt15856:
+@half 15856 15876
+.Lplt15876:
+@half 15876 158c4
+	.long StarRec_PAL_memcpy@PLT-(.Lplt15794+2-(.))
+	.long StarRec_PAL_memcpy@PLT-(.Lplt157ac+2-(.))
+	.long StarRec_PAL_memcpy@PLT-(.Lplt157be+2-(.))
+	.long __udivsi3_i4@GOT
+	.long StarRec_PAL_memmove@PLT-(.Lplt15838+2-(.))
+	.long StarRec_PAL_memmove@PLT-(.Lplt15856+2-(.))
+	.long internStarRec_PAL_realloc@PLT-(.Lplt15876+2-(.))
+== park/TcpCom_Init
+@half 17a4c 17a7a
+.Lplt17a7a:
+@half 17a7a 17a9c
+.Lplt17a9c:
+@half 17a9c 17aa8
+.Lplt17aa8:
+@half 17aa8 17ade
+.Lplt17ade:
+@half 17ade 17af8
+.Lplt17af8:
+@half 17af8 17b18
+	.long internStarRec_PAL_malloc@PLT-(.Lplt17a7a+2-(.))
+	.long internStarRec_PAL_malloc@PLT-(.Lplt17a9c+2-(.))
+	.long internStarRec_PAL_free@PLT-(.Lplt17aa8+2-(.))
+@half 17b24 17b40
+	.long StarRec_PAL_SocketInitImplementation@PLT-(.Lplt17ade+2-(.))
+@half 17b44 17b48
+	.long StarRec_PAL_SemaInit@PLT-(.Lplt17af8+2-(.))
+== park/sTcp_Close
+@half 17be4 17c06
+.Lplt17c06:
+@half 17c06 17c1c
+.Lplt17c1c:
+@half 17c1c 17c2a
+.Lplt17c2a:
+@half 17c2a 17c32
+.Lplt17c32:
+@half 17c32 17c58
+	.long StarRec_PAL_SemaWait@PLT-(.Lplt17c06+2-(.))
+	.long StarRec_PAL_SocketClose@PLT-(.Lplt17c1c+2-(.))
+	.long StarRec_PAL_SocketClose@PLT-(.Lplt17c2a+2-(.))
+	.long StarRec_PAL_SemaSignal@PLT-(.Lplt17c32+2-(.))
+== park/MemMgr_Init
+@half 180b4 180e6
+.Lplt180e6:
+@half 180e6 1811c
+	.long internStarRec_PAL_calloc@PLT-(.Lplt180e6+2-(.))
+== park/MemMgr_Malloc
+@half 1816c 18306
+.Lplt18306:
+@half 18306 183bc
+	.long internStarRec_PAL_calloc@PLT-(.Lplt18306+2-(.))
+== park/MemMgr_Free__
+@half 1840c 1847e
+.Lplt1847e:
+@half 1847e 184b8
+.Lplt184b8:
+@half 184b8 1851a
+.Lplt1851a:
+@half 1851a 18540
+	.long StarRec_PAL_memset@PLT-(.Lplt1847e+2-(.))
+	.long StarRec_PAL_memset@PLT-(.Lplt184b8+2-(.))
+	.long internStarRec_PAL_free@PLT-(.Lplt1851a+2-(.))
+== park/MemMgr_SetGC
+@half 1854c 18576
+== park/MemMgr_GC
+@half 1858c 1866c
+.Lplt1866c:
+@half 1866c 186aa
+.Lplt186aa:
+@half 186aa 187a6
+.Lplt187a6:
+@half 187a6 187d6
+.Lplt187d6:
+@half 187d6 1881a
+.Lplt1881a:
+@half 1881a 18868
+	.long StarRec_PAL_memmove@PLT-(.Lplt1866c+2-(.))
+	.long StarRec_PAL_memmove@PLT-(.Lplt186aa+2-(.))
+	.long StarRec_PAL_memmove@PLT-(.Lplt187a6+2-(.))
+	.long StarRec_PAL_memmove@PLT-(.Lplt187d6+2-(.))
+	.long internStarRec_PAL_free@PLT-(.Lplt1881a+2-(.))
+== park/sGCFDecollator_Scan
+@half 15a10 15a46
+.Lplt15a46:
+@half 15a46 15a54
+.Lplt15a54:
+@half 15a54 15ae0
+	.long GCFMem_Seek@PLT-(.Lplt15a46+2-(.))
+	.long GCFMem_Peek@PLT-(.Lplt15a54+2-(.))
+@half 15ae8 15be0
+== park/GCFDecollator_Init
+@half 15be0 15c2a
+.Lplt15c2a:
+@half 15c2a 15c6a
+.Lplt15c6a:
+@half 15c6a 15c7a
+.Lplt15c7a:
+@half 15c7a 15ca0
+	.long internStarRec_PAL_calloc@PLT-(.Lplt15c2a+2-(.))
+@half 15ca4 15ca8
+	.long GCFMem_Init@PLT-(.Lplt15c6a+2-(.))
+	.long internStarRec_PAL_free@PLT-(.Lplt15c7a+2-(.))
+== park/GCFDecollator_GetGCFMsg
+@half 15ddc 15e26
+.Lplt15e26:
+@half 15e26 15e38
+.Lplt15e38:
+@half 15e38 15e66
+.Lplt15e66:
+@half 15e66 15e70
+.Lplt15e70:
+@half 15e70 15e86
+.Lplt15e86:
+@half 15e86 15e9a
+.Lplt15e9a:
+@half 15e9a 15eb8
+	.long GCFMem_GetSize@PLT-(.Lplt15e26+2-(.))
+	.long GCFMem_Peek@PLT-(.Lplt15e38+2-(.))
+@half 15ec0 15ec4
+	.long GCFMem_GetDataLen@PLT-(.Lplt15e66+2-(.))
+	.long internStarRec_PAL_calloc@PLT-(.Lplt15e70+2-(.))
+	.long GCFMem_GetMemBlock@PLT-(.Lplt15e86+2-(.))
+	.long GCFMem_Seek@PLT-(.Lplt15e9a+2-(.))
+== park/GCFDecollator_ReadGCFMsg
+@half 15ed4 15f22
+.Lplt15f22:
+@half 15f22 15f38
+.Lplt15f38:
+@half 15f38 15f66
+.Lplt15f66:
+@half 15f66 15f96
+.Lplt15f96:
+@half 15f96 15fa8
+.Lplt15fa8:
+@half 15fa8 15fc8
+	.long GCFMem_GetSize@PLT-(.Lplt15f22+2-(.))
+	.long GCFMem_Peek@PLT-(.Lplt15f38+2-(.))
+@half 15fd0 15fd4
+	.long GCFMem_GetDataLen@PLT-(.Lplt15f66+2-(.))
+	.long GCFMem_GetMemBlock@PLT-(.Lplt15f96+2-(.))
+	.long GCFMem_Seek@PLT-(.Lplt15fa8+2-(.))
