@@ -167,6 +167,17 @@ split src/MMI3GApplication/bt/CBluetoothPrioManagementImpl.cc
 split src/MMI3GApplication/bt/CBluetoothPrioListHandler.cc
 split src/MMI3GApplication/bt/CBthsCradle.cc
 split src/MMI3GApplication/bt/CBTDeviceList.cc
+split src/MMI3GApplication/bt/CBthsHmiCtrl.cc
+split src/MMI3GApplication/bt/CBthsPhonebook.cc
+split src/MMI3GApplication/bt/CBthsSMS.cc
+split src/MMI3GApplication/bt/CSGBluetoothDevice.cc
+split src/MMI3GApplication/bt/CBthsBase.cc
+split src/MMI3GApplication/bt/CBluetoothPresCtrlFwd.cc
+split src/MMI3GApplication/bt/CPBTTelephonyFactory.cc
+split src/MMI3GApplication/bt/CSGTelDevPhone.cc
+split src/MMI3GApplication/bt/CSGTelDevPhoneApi.cc
+split src/MMI3GApplication/bt/CSGBluetoothApi.cc
+split src/MMI3GApplication/bt/CGBTStartupHandler.cc
 split src/MMI3GApplication/irc/IIrcNewLogEntry.cc
 split src/MMI3GApplication/hb/CHBTrace.cc
 split src/MMI3GApplication/hb/CHBTraceCommand.cc

@@ -314,6 +314,26 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
     gives the one spilled address pseudo r1 in the skip arm and r2 here). Ruled out: `bool skip`, the enum name in
     a `const char *` local, `element.service` before `element.address`, `service` for `element.service`,
     `-fno-gcse`, `-fno-cse-follow-jumps`, `-fno-regmove`, `-fno-sched2-use-superblocks`.
+- The `CBthsHmiCtrl`/`CBthsPhonebook`/`CBthsSMS`/`CBluetoothPresCtrl` forwarders (`bt/CBthsHmiCtrl.cc` and
+  siblings) read the stub at `this + 20`: `if (m_proxy) return m_proxy->req(this, a, ...); hbAssertFailed(line,
+  file); return 0;` for `int` ones, `if (m_proxy == 0) hbAssertFailed(...); else m_proxy->req();` for `void` ones
+  (the assert is the `bf.s` fall-through, the stub call a sibcall). The line is the `mov.w` literal in hex. The
+  array copy `if ((dst == 0 || src == 0 || n < 0) != 0) { hbAssertFailed(51, file); return; } while (n-- > 0)
+  dst[n] = src[n];` is the 4-byte `hbListCopy` of each unit's list header, one file string per source.
+- `CPBTTelephonyFactory`: its objects derive from a base with `static void *operator new(unsigned) throw()`
+  (mapped to 0x807e738 in `asmtree-syms`) and a virtual destructor, so `new T(args)` null-checks before the
+  constructor and `delete` calls slot 1; the class sizes decide whether `new`'s size argument matches
+  (`m_4[N]` padding).
+- `CSGBluetoothDevice::Resp_BSS_GAP_*` pass `cb->onX(b == 0 ? a : 4)` with the ternary inside the call: the
+  vptr load then comes before the `const int &` temporary's store (`int value = ...;` first stores in both arms).
+  A call on an embedded object (`m_cb.onX()`) is direct; go through a pointer for the virtual one.
+- Parked in `bt/`: `CBthsPhonebook` 3-argument forwarders 0x88364f8 and 0x8836684 (copies `this` into r3 and the
+  arguments into r1/r2; ours uses r1, r2, r3 as the `CBthsHmiCtrl` ones do; a local for the proxy pointer and a
+  `const int &` parameter changed nothing). `CSGBluetoothApi::Call_BSS_GAP_ConnectionHistoryEntryRemove`
+  (0x84823e0) and `CSGBluetoothDevice::requestRemoveConnectionHistoryEntry` (0x847ff28): the call's `delete
+  handle` keeps its null test and `valid` stays a materialized `mov #0,r10; ...; mov #1,r10`, ours folds both
+  (`int valid = 0; if (...) valid = 1;`, `? 1 : 0` and `!= 0` tried); the request needs the `this + 20` Api
+  pointer in r8 where ours takes r12 (a local `api` pointer did not change it).
 - `qdb_setflags` (0x89f1be0, QNX qdb client, 2.95, draft in `qdb/parked.c`): the firmware keeps the handle in
   r10, the old flags and `err` in r8 and the new flags in r9. The draft shares one variable for the old flags and
   `err` (8 refs over 146 insns, 0.164, above `new` at 0.123) and copies the handle to `h` after the `fd` check, so
