@@ -142,6 +142,13 @@ split src/MMI3GApplication/mme/CPMediaPlayerDefaultCtrl.cc
 split src/MMI3GApplication/mme/CPMediaPlayerPresCtrlDefaultImpl.cc
 split src/MMI3GApplication/mme/CPMediaPlayerPresCtrlImpl.cc
 split src/MMI3GApplication/mme/CPMMEPlayerFolderCtrl.cc
+split src/MMI3GApplication/mme/CPIPodCtrl.cc
+split src/MMI3GApplication/mme/CPIPodData.cc
+split src/MMI3GApplication/mme/CPIPodAutoplay.cc
+split src/MMI3GApplication/mme/CPIPodListHandling.cc
+split src/MMI3GApplication/mme/CPIPodSkipFolder.cc
+split src/MMI3GApplication/hb/hbListCopyInst.cc
+split src/MMI3GApplication/hb/hbListResizeInst.cc
 split src/MMI3GApplication/mme/CPMMEPlayerPresCtrl.cc
 split src/MMI3GApplication/media_list_small.cc
 split src/MMI3GApplication/mme/CPMMEDirectedSyncCtrl.cc
