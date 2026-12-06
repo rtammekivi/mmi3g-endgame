@@ -4979,6 +4979,7 @@
 081e8858 src/PSSBSSProcess/sppch_enable.c
 081e8c18 src/PSSBSSProcess/sppch_find.c
 081e8c68 src/PSSBSSProcess/sppch_linkEvent.c
+081e9144 src/PSSBSSProcess/sppch_open.c
 081e925c src/PSSBSSProcess/sppch_findL2.c
 081e92ac src/PSSBSSProcess/sppch_rfEvent.c
 081e981c src/PSSBSSProcess/bt_strToAddr.c
@@ -5184,6 +5185,7 @@
 081f2194 src/PSSBSSProcess/bt_hciScoDiscStep.c
 081f2254 src/PSSBSSProcess/bt_scoLnkDown.c
 081f233c src/PSSBSSProcess/bt_scoDataEvent.c
+081f2428 src/PSSBSSProcess/bt_scoConnect.c
 081f2568 src/PSSBSSProcess/bt_scoAdd.c
 081f26dc src/PSSBSSProcess/bt_scoDisconnect.c
 081f278c src/PSSBSSProcess/bt_scoSetPktType.c
