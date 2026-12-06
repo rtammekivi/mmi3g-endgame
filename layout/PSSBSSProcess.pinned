@@ -36,3 +36,7 @@
 #: patch FUN_081b304c
 081b06e0 src/PSSBSSProcess/BssGap_CallServiceRejectCB.c
 #: patch FUN_081b06e0
+081cad14 src/PSSBSSProcess/openA2dpDevice.c
+#: patch FUN_081cad14
+081cd72c src/PSSBSSProcess/openAvrcpDevice.c
+#: patch FUN_081cd72c

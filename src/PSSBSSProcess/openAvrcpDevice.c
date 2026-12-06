@@ -45,6 +45,7 @@ void internStarRec_PAL_free(void *p) __asm__("FUN_08047b30");
 void avrcp_SendError(struct avrcp *self, const char *msg) __asm__("FUN_081cd2fc");
 void *_io_open(const char *path, struct avrcp_io_config *config) __asm__("FUN_081d8018");
 void avrcp_ioCallback(void *event) __asm__("FUN_081cfb24");
+void a2dp_dbg_conn(const char *tag, int a, int b, int c);
 
 struct avrcp_stream *openAvrcpDevice(struct avrcp *self, struct avrcp_req *req, int target) __asm__("FUN_081cd72c");
 
@@ -58,7 +59,8 @@ struct avrcp_stream *openAvrcpDevice(struct avrcp *self, struct avrcp_req *req, 
 
     for (i = 0; i < self->stream_count && self->streams[i].active == 1; i++)
         ;
-    if (self->streams[i].active == 1) {
+    a2dp_dbg_conn("avrcpopen", i, i >= self->stream_count, self->stream_count);
+    if (i >= self->stream_count) {
         CDispatcher_SendInfo2Router(self->owner, msg_no_free_instance);
         goto out;
     }
