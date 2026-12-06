@@ -4765,6 +4765,7 @@
 081debcc src/PSSBSSProcess/sdap_tick.c
 081dece0 src/PSSBSSProcess/sdap_open.c
 081ded7c src/PSSBSSProcess/sdap_close.c
+081dedc0 src/PSSBSSProcess/sdap_write.c
 081defcc src/PSSBSSProcess/sdapctrl_open.c
 081df038 src/PSSBSSProcess/sdapctrl_close.c
 081df080 src/PSSBSSProcess/sdap_nop.c

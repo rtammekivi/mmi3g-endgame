@@ -307,13 +307,20 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
     `this + 44` (the power management listener) and `this + 64` from the callee-saved copy of `this` after the vptr
     stores, where ours reuses the `this + 44` of the vptr store (from r4). Ruled out: listener pointers or a
     reference as locals, a null-checked inline conversion, `-fno-gcse`, `-fno-cse-follow-jumps
-    -fno-cse-skip-blocks`, `-frerun-cse-after-loop`.
+    -fno-cse-skip-blocks`, `-frerun-cse-after-loop`. Before reload all three bases (+28, +44, +64) are copies of
+    the `this` pseudo (r9); postreload rewrites the copies placed before the trace constructor call to read r4,
+    which still holds `this`. The original's `this + 44` reads r9, so its pseudo was set after that call.
   - `CReconnectListHandler::addReconnectTask` (0x8810dc4): matches 324/326 insns with `if (!trusted) ... else`,
     `MAX_LIST_31 = 5`, `isNotService(...) & isNotService(...)`, and `int skip = ...;` before `if (skip) ... else`;
     only `trace.info(msgAddAdding, ...)` reloads GCSE-hoisted `FUN_08079ddc` into `r2` instead of `r1` (reload
     gives the one spilled address pseudo r1 in the skip arm and r2 here). Ruled out: `bool skip`, the enum name in
     a `const char *` local, `element.service` before `element.address`, `service` for `element.service`,
     `-fno-gcse`, `-fno-cse-follow-jumps`, `-fno-regmove`, `-fno-sched2-use-superblocks`.
+    The r1/r2 is reload's round-robin over the spill registers (`allocate_reload_reg` starts after
+    `last_spill_reg`; this function spills r1 and r2 only): the `CHBString` destructor calls of the skip test take
+    r1, r2, the skip arm's `info` r1, so ours gets r2. The original has one more spill-register reload between the
+    skip arm and this call that leaves no trace in the code. Ruled out also: `element` declared before `skip`
+    (129), an `enumName` local (123), `return` after the skip or already-present `info` (103, 200).
 - `qdb_setflags` (0x89f1be0, QNX qdb client, 2.95, draft in `qdb/parked.c`): the firmware keeps the handle in
   r10, the old flags and `err` in r8 and the new flags in r9. The draft shares one variable for the old flags and
   `err` (8 refs over 146 insns, 0.164, above `new` at 0.123) and copies the handle to `h` after the `fd` check, so

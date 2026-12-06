@@ -36,9 +36,12 @@ struct sdap_conn {
     char *fc8;
     char padcc[0x400];
     int f4cc;
-    char pad4d0[8];
-    char f4d8[0x40];
-    char f518[0x40];
+    int f4d0;
+    int f4d4;
+    int f4d8;
+    int f4dc[15];
+    unsigned short f518;
+    int f51c[15];
     unsigned idx;
     struct sdap_list *list;
 };
