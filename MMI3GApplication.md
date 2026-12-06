@@ -566,3 +566,15 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   `TestDefault` sinks 0x8f8ec38, 0x8f8ec90, 0x8f8ef10 (two zero registers, `m_8` load order); 0x8f8884c and 0x8f8e3c4
   (implicit r0/r1 inputs); the DevCtrl constructor 0x8f855c4 and destructors 0x8f85688, 0x8f85740, 0x8f857f8 need
   a base-class restructure.
+- Bluetooth list templates (`bt/CBTLists.cc`, `CSGBluetoothApiLists.cc`, `CBSSEnums.cc`, `CBSSFactory.cc`,
+  `CGBluetoothDevCtrlTestSinks.cc`, `CSGBluetoothDeviceDtor.cc`, `CSGBluetoothApiBase.cc`) are matched; parked:
+  - 0x847f884 (`CSGBluetoothDevice` ctor, `new CBSSClient(...)` into the `CSGBluetoothApiBase` initializer) differs.
+  - 0x847f288, 0x847f798 (static-init wrappers): the firmware keeps `(init==1) & (prio==0xffff)` as one movt/and flag
+    in `r8` reused by four ifs; `&&`, int locals and `&` expressions do not give it.
+  - 0x84838a8, 0x848391c (PTMF invokers): target and function pointer are in swapped registers (`r3`/`r7`).
+  - 0x8f8f124, f1b0, f23c, f2c8, f354, f44c, f4d8 (TestSink payload sinks): identical except the firmware puts
+    `add #17,r4` in the `jsr` delay slot and ours the flag store; cast offset, `&p.flag + 1`, char pointer and a flag
+    local do not change it. 0x8f8f634 (901 insns) not attempted.
+  - 0x8481430, 0x8481558, 0x848374c, 0x8483864 read registers set by the caller and cannot come from C.
+  - Large and untried: 0x847ff28, 0x84823e0, 0x8480864, 0x8480c50, 0x8480f3c, 0x8481294, 0x8481aac, 0x8481c3c,
+    0x8481d70, 0x8481ff8, 0x8482114, 0x8482dc8, 0x84831fc, 0x84832fc.
