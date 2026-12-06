@@ -36,6 +36,10 @@ for f in sorted(glob.glob(d + "FUN_*.S")):
         m = re.match(r"mov\.w 0x[0-9a-f]+,r1 ! ([0-9a-f]+)$", l)
         if m and i + 1 < len(ins) and "mul.l r1," in " ".join(ins[i + 1:i + 3]):
             size = int(m.group(1), 16); break
+    if size is None:
+        shifts = [l for l in ins if re.match(r"shll[28]? r1$|shll16 r1$", l)]
+        if shifts and any(re.match(r"mov r9,r1$|mov r\d+,r1$", x) for x in ins):
+            size = {"shll r1": 2, "shll2 r1": 4, "shll8 r1": 256}.get(shifts[0]) if len(shifts) == 1 else None
     memn = None
     for l in ins:
         m = re.match(r"mov #(\d+),r6$", l)

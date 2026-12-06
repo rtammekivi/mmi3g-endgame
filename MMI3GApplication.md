@@ -604,19 +604,40 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
 
 ## CHBList instances and iPod
 
-- `hb/hbListCopyInst.cc`, `hbListResizeInst.cc`, `hbListReserveInst.cc` (`tools/genlistcopy.py`, `genlistresize.py`,
-  `genlistreserve.py`): the `hbListCopy<T>`, `CHBList<T>::resize` and `reserve` instances, one function per element type
-  read from the asm (size from the `shld`/`mul.l` scale, `operator=`, constructor and destructor addresses from the pool,
-  a file string per original source). Element copies are `operator=` (some need `void operator=`), plain scalars,
-  `__movstrSI12_i4` (12-byte POD) or `memcpy` (`struct { int m[N/4]; }`). Still in asm: ~120 copies, ~24 resizes and ~87
-  `reserve`-shaped functions with a second constructor or other layout, and the `insert`/`remove`/`squeeze` instances.
+- `hb/hbListCopyInst.cc`, `hbListResizeInst.cc`, `hbListReserveInst.cc` and the `*Inst2.cc` second rounds
+  (`tools/genlistcopy.py`, `genlistresize.py`, `genlistreserve.py`): the `hbListCopy<T>`, `CHBList<T>::resize` and
+  `reserve` instances, one function per element type read from the asm (size from the `shld`/`mul.l`/`shll2` scale,
+  `operator=`, constructor and destructor addresses from the pool, a file string per original source). Element copies
+  are `operator=` (some need `void operator=`), plain scalars, `__movstrSI12_i4` (12-byte POD) or `memcpy` (`struct {
+  int m[N/4]; }`). Run them with `GEN_ONLY` listing the addresses no source mentions yet. Still in asm: ~94 copies (a
+  second operator= taking spilled locals, memcpy copies that fold the element offset), ~24 resizes and the `reserve`
+  functions with a second constructor, and the `insert`/`remove`/`squeeze` instances.
 - `hb/hbListInsertInst.cc` (`tools/genlistinsert.py`: plain element types only; the constructor/destructor ones differ in
   the pool order), `hb/dsiDispatchInst.cc` (`genlistdispatch.py`: all 369 two-cast message dispatchers, with the
   handler-less first cast `if (a) return;`; a file literal without an `s_` symbol is `d_<addr>`) and `hb/dsiStubInst.cc`
   (`genliststub.py`: the stub senders with no payload, one word payload (`msg->word(off)` or `sub(B).m_w[k]`) or two
-  `const int &` words; ~580 still in asm: byte/short payloads, three or more words, structure copies via `operator=`).
-  These files are generated from the asm and match function by function; delete a function from them when it is
-  matched by hand elsewhere (duplicate symbol).
+  `const int &` words). `hb/dsiStubPayloadInst*.cc` (`tools/genstubpayload.py`) interpret the code after the message
+  constructor into stores (`int`/`unsigned char`/`unsigned short` payloads as `const T &` parameters, `sub(B)` base from
+  the first `add #B` or `mov.w` constant) and `operator=` assigns (`__movstrSI12_i4` for 12-byte structs) and try
+  absolute `msg->m_raw` offsets, then a sub-object base. About 100 senders are left (two objects behind a spilled
+  stack argument, `fmov`, `mov.b @rN+`, mixed `mov.w`/`mov.l` bases, byte stores before a call).
+- `hb/factoryInst.cc` (`tools/genfactory.py`): the `T *create(args) { return new T(args); }` factories (class
+  `operator new(unsigned) throw()` mapped to 0x807e738, an incoming-argument `int` constructor); about 340 candidates
+  remain, mostly factories that return a base sub-object (`mov #N,r0` null path, `add #N,r0`).
+- These files are generated from the asm and match function by function; delete a function from them when it is matched
+  by hand elsewhere (duplicate symbol).
+- `CSGObjectAccessDevice` (`media/CSGObjectAccessDeviceResp.cc`, `Req.cc`, `Empty.cc`; `tools/genobjaccessresp.py`,
+  `genobjaccessreq.py`): the callback handlers are `if (msg == 0) hbAssertFailed(line, file);
+  callbacks()->resumeRequest(msg->m_4); char *vt = *(char **)callbacks() + base; int code = err ? 5 : *val;
+  (*(Fn *)(vt + slot))(callbacks(), &code ...); if (msg) delete msg;` with a function-pointer typedef per handler; the
+  requests `new Req(callbacks()->newRequest())` then the api call at `this + 136`, which goes through `r0` (an `int`
+  callee) when it takes a fourth stack argument. Left: 0x848f76c-style slot-0 callbacks (`mov.l @(0,r4),r1`, the
+  firmware keeps the zero displacement; four spellings give `@r4`), 0x8490344 / 0x849181c / 0x8492444 (stack
+  arguments), 0x84911b4 and 0x8491ed0 (five-argument requests).
+- `CSGExternalMediaPlayerDevCtrl` (`media/CSGExternalMediaPlayerDevCtrlResult.cc`, `Signal.cc`, `Queue.cc`, `Names.cc`):
+  the `devctl` result senders compare a 12-byte key as `long long id` plus `int` (`key.m_id == x.m_id && key.m_c ==
+  x.m_c`) and deliver through `FUN_08c75724`; the event name lookup is an `if`/`else if` chain into a `name` local
+  (a `switch` gives a range tree).
 - iPod (`mme/CPIPodCtrl.cc`, `CPIPodData.cc`, `CPIPodAutoplay.cc`, `CPIPodListHandling.cc`, `CPIPodSkipFolder.cc`):
   the `CPIPodCtrl` slots use `CPMediaSubCtrl`'s order; the 44/32/52-byte list elements carry a `CPlaylistEntry`.
   Parked: `CPIPodCtrl::reset` (0x878a578: ours schedules the `entry` stack store before `mov r8,r5`, so the call address
