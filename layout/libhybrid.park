@@ -76,8 +76,6 @@
 @half 13220 13298
 == park/hgTargetManagerBind
 @half 13298 13444
-== park/HWGComposite_grow
-@half 150e4 15140
 == park/HWGContextImpl_createFont
 @half 15e98 15f48
 	.long	hwgFontMode@GOT
