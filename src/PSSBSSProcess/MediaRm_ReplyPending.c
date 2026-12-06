@@ -11,6 +11,7 @@ int time(int *t) __asm__("FUN_08048310");
 int open(const char *path, int flags, ...) __asm__("FUN_08048f50");
 int write(int fd, const void *buf, int n) __asm__("FUN_08047858");
 int close(int fd) __asm__("FUN_08049228");
+long lseek(int fd, long off, int whence) __asm__("FUN_08047484");
 
 void MediaRm_ReplyPending(struct MediaRm_dev *dev) __asm__("FUN_081fed0c");
 
@@ -76,7 +77,8 @@ void a2dp_dbg_write(const char *line, int n)
     fd = open("/fs/tmpfs/a2dp_dbg.txt", 01 | 010 | 0400, 0666);
     if (fd < 0)
         return;
-    write(fd, line, n);
+    if (lseek(fd, 0, 2) < 0x100000)
+        write(fd, line, n);
     close(fd);
 }
 
