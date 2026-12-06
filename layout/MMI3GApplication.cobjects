@@ -178,6 +178,16 @@ split src/MMI3GApplication/bt/CSGTelDevPhone.cc
 split src/MMI3GApplication/bt/CSGTelDevPhoneApi.cc
 split src/MMI3GApplication/bt/CSGBluetoothApi.cc
 split src/MMI3GApplication/bt/CGBTStartupHandler.cc
+split src/MMI3GApplication/bt/CGBluetoothDevCtrl.cc
+split src/MMI3GApplication/bt/CSGBluetoothStub.cc
+split src/MMI3GApplication/bt/CSGBluetoothStubResp.cc
+split src/MMI3GApplication/bt/CBTProxyDispatch.cc
+split src/MMI3GApplication/bt/CSPHBluetoothStubResp.cc
+split src/MMI3GApplication/bt/CSPHBluetoothStubResp2.cc
+split src/MMI3GApplication/bt/CSPHBtPresCtrlStubResp.cc
+split src/MMI3GApplication/bt/CSPHBluetoothStubSet.cc
+split src/MMI3GApplication/bt/CSPHBluetoothPrioStubSet.cc
+split src/MMI3GApplication/bt/CBTInterfaceVersion.cc
 split src/MMI3GApplication/irc/IIrcNewLogEntry.cc
 split src/MMI3GApplication/hb/CHBTrace.cc
 split src/MMI3GApplication/hb/CHBTraceCommand.cc

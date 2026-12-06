@@ -368,6 +368,23 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
 - The element getters of `CReconnectListHandler` (`getNextListElement`, the four per-stage getters,
   `getNextValidElement`) return `bool`, and the list masks go through `const unsigned &`
   (`WHOLE-BINARY.md` section 8).
+- Bluetooth stubs (`bt/CSGBluetoothStub.cc`, `CSGBluetoothStubResp.cc`, `CSPHBluetoothStubSet.cc`,
+  `CSPHBluetoothStubResp*.cc`, `CSPHBtPresCtrlStubResp.cc`) and the `CGBluetoothDevCtrl` forwarders:
+  - Property setters are `if (m_state == 2 && field == v) return; field = v; notify(code);` with a sibcall `notify`;
+    string and struct fields call `equals`/`assign` methods, and an `int`-returning `assign` (callee in `r0`) is needed.
+    A field past displacement range gives `add #124`/`#64` plus the offset: a plain member, no sub-struct.
+  - Response senders: `int client = findClient(id); if (client >= 0) { const int &address =
+    m_clients.at(client).m_address; Msg *msg = new Msg(address, 0x200, id); <payload>; post(client, msg); }`. The
+    `address` reference local fixes the `at()` result into r8 and the `new` result into r9. A payload behind `add #56`
+    is a struct pointer into the message (`(Payload *)(msg->m_data + 56)`); a direct `msg->m_data + off` store
+    does not give the `add #56`.
+  - Mangled names in `asmtree-syms` count the class name length (`_ZN10CBTStubMsgC1ERKiij`); a wrong count compiles
+    and `clscheck.py` reports every function as differing.
+  - Proxy dispatchers (`bt/CBTProxyDispatch.cc`, five `CSG*/CSPH*Proxy` and `CSPHBtPresCtrlStub`): `if (!sender.equals(m_sender))
+    { hbAssertFailed(line, file); return; } A *a = msg ? (A *)cast(msg, &tagA) : 0; if (a) { onA(a); return; } B *b =
+    msg ? (B *)cast(msg, &tagResponse) : 0; if (b == 0) { hbAssertFailed(...); return; } onB(b);`. Two `if (msg)` blocks
+    hoist the cast address into a register, the `?:` form reloads it. The same function shape (`FUN_080604b4` casts,
+    `FUN_08072604` compare) probably recurs in other `*Proxy` dispatchers.
 
 ## Upstream libraries
 
