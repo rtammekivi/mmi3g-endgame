@@ -510,3 +510,11 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   `BACK_TO_TABLES`); not attempted beyond a first compile. The 2011 upstream file under the HMI flags gives other
   sizes (its `aes_mixColumns` is inlined, the firmware's calls `rj_xtime` four times out of line at 0x89f11d8), so
   the firmware has an older revision or other flags.
+- Static initializers: C name is the asm label minus 4 when the body starts `mov.l r8; mov.l r9; cmp/eq r1,r5`, and
+  the exact address when it starts `mov.l r8; mov r4,r0` (multi-info bodies). Shape: `int k = 0xffff; int g = priority
+  == k && initialize == 1; if (int c = g) init(...); g = priority == k && initialize == 0; if (int c = g) fini(...)`.
+  Event-with-creator registrations take the creator function pointer.
+- A cast bound to a `const T &` parameter gets its stack slot after the named locals (fixes frame layout); a callee
+  declared `int` instead of `void` makes GCC call through r0.
+- `audio/parkedAttribute.cc` (not in cobjects): the `CPAudioManagementDevCtrl` `setAttribute*` family (7 functions)
+  parked; scheduling of `trace.info` around the nested calls differs. Splitting calls into locals made it worse.
