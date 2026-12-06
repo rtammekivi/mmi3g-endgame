@@ -148,10 +148,10 @@ void a2dp_connEvent(struct a2dp_bt_ev *ev, struct a2dp_ep_conn *ctx)
         }
         if (arr == 0)
             break;
-        for (i = 0; arr[i].active != 0 && i < count; i++)
+        for (i = 0; i < count && arr[i].active != 0; i++)
             ;
-        a2dp_dbg_conn("conn48", i, arr[i].active != 0, count);
-        if (arr[i].active != 0) {
+        a2dp_dbg_conn("conn48", i, i >= count, count);
+        if (i >= count) {
             a2dp_connDiscover(ctx->conn);
             break;
         }
