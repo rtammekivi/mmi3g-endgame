@@ -680,3 +680,18 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   `else` spellings give the same registers.
 - Media leftovers parked: `087ae6ac`/`087ae6d4` (base register folds the 0xc0 field), `087b77e8`/`087c2fcc` (three zero registers), `087d190e`, `087a63c8`, `087d26a0`, `087d2414`, `087d20dc`, `087d27f0`, `087d28d8`, `087d327c`, `087d3340`, `087d3430` and the `CHBList` resize/reserve shapes (`087b04ec`).
 - Media leftovers parked, round 4: `087ae884` (stores of the +0x24 sub-object come out in another order), `087d0b0c` (firmware keeps the receiver in r9 across the virtual call), `087d1b98` (`this` and `n` land in swapped callee-saved registers), `087b338c` (`this+124` is folded into `this+32`), `087cb6bc` (found flag and out pointer swap r9/r10), `087cb534`/`087d0144` (binary search, `half` copied to r10), `087b3674` (12-byte `remove`: the two `mul.l` come out swapped).
+- Generators of the USB/HDD round (all keep only matching functions; run with `GEN_ONLY`/an address file inside `nix develop`):
+  `tools/genstaticinit.py` (trace/event info static initializers `staticInit<addr>(initialize, priority)`, label = address - 4;
+  `hb/staticInitTraceAll.cc`, `staticInitEventAll.cc`), `genstaticevtime.py` (`CEvTime` static objects, 194 of 428;
+  `hb/staticInitEvTimeAll.cc`), `genifver.py` (`CInterfaceVersion getInterfaceVersion()` returns, `hb/CInterfaceVersionAll.cc`),
+  `genproxyget.py` (`get<Interface>Proxy(name)` into `hbGetProxy`, `hb/hbGetProxyAll.cc`), `genproxyreq.py` (CHBProxy request
+  methods: track call 0x8094130, message factory, payload, send 0x8093164, `hb/hbProxyReqInst.cc`), `genproxysend.py` (message
+  senders ending in a `jmp` to 0x8093164; byte/short stack parameters go through `const T &` inline setters, a `-fno-optimize-sibling-calls`
+  variant for the rest; `hb/hbProxySendInst*.cc`), `genassertfwd.py` (`if (!(p = this[n])) hbAssertFailed(line, file); else g(p, ..)`,
+  `hb/hbAssertFwdInst.cc`), `genattrset.py` (attribute setters that set a flag on success; body variants A/D/C by return shape,
+  `hb/hbAttrSetInst*.cc`). `tools/asmindex.py out/asmindex.pkl` must exist for `genfactory.py`.
+  Left in asm (whole binary): about 230 CEvTime initializers, 180 proxy request/payload senders (spilled stack payloads),
+  100 hbListCopy (80 resizes with a second constructor, 107 reserves, 280 `cdo` inserts), hbAssertFwd with a second argument shape.
+- Parked in `hdd/`: `CHddMgrIntImpl`-area setters 0x853bca0, 0x853bcdc, 0x853be30, 0x853be70 (state test `== 2`, compare, store, `notify(id)`:
+  the firmware recomputes `this + 0x1ac` after the branch, ours keeps one `mov.w` in r0 whichever way the members are spelled).
+- Parked in `usb/`: 0x89c1926 (`CUsbByteInt` equality: the firmware loads `a`, then `b`, but compares `b == a` in `cmp/eq r2,r1`; the `a == b` spellings swap the loads or the compare).
