@@ -287,6 +287,7 @@
 08090960 src/io-media-nvidia/mpa_genre.c
 08090d60 src/io-media-nvidia/mpa_parse_id3v2.c
 080918a0 src/io-media-nvidia/mpa_parse_id3v22.c
+080920a0 src/io-media-nvidia/mpa_parse_id3v1.c
 08092620 src/io-media-nvidia/mpa_parse_frames.c
 08092d00 src/io-media-nvidia/mpa_scan_tags.c
 08093240 src/io-media-nvidia/mpa_scan.c
