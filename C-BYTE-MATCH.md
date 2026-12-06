@@ -398,6 +398,21 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   Insn order is also block order before bbro: a shared tail reached by `goto` from two paths goes where its
   `if (0) { dereg: ...; break; }` is written, and that position decides which reloads come before the blocks
   after it (mlb_tx_thread).
+- **Register copy of a pointer that cse should have dropped**: `mov r1,r3` with the old register reused right after
+  is a copy `p = last;` whose source variable changes later (`last = e->next; p->next = last;`): cse keeps the
+  older register as class head and substitutes it for every use of a plain copy, then deletes the copy. When the
+  original's uses of the copy come before any such change, `__asm__ __volatile__ ("" : "=r" (last))` right after
+  the copy ends the equivalence without code (libscp_core `MsgQueue_ReceiveMsg_by_Prio`).
+- **Load not hoisted above a `void *` store**: a field load the original schedules above `*msg = e->msg` (`void
+  **msg`) where ours waits for the store is a field of another pointer type: the `void *` field shares the store's
+  alias set. A PAL handle field declared `sem_t *` instead of the `void *` typedef (`MsgQueue_ReceiveMsg`).
+- **Delay slot filled from the branch target**: `bt.s L+2` with a copy of `L`'s first insn in the slot, where ours
+  leaves the slot empty, is a branch predicted taken. Testing a pointer variable (`p != NULL`) predicts the
+  fall-through (pointer heuristic); testing the field itself (`if (q->last != NULL) { p = q->last; ...`) does not
+  (`MsgQueue_Reset`).
+- **Block-local zero in the first callee-saved register**: a call-crossing `mov #0` that local-alloc puts in r8,
+  ahead of the global pointer the original keeps there, moves out of the way with the pointer pinned:
+  `register MsgQueue *q __asm__ ("r8");` (`MsgQueue_DeInit`).
 - **Pointer reloaded after every narrow store**: a record pointer read from an `int` field (`(T *)ev->link`) that
   the original reloads before each `mov.w`/`mov.b` store through it, where ours keeps it in one register, means
   the stored fields are bitfields (`unsigned state : 16;`). A bitfield store takes the struct's alias set, which
