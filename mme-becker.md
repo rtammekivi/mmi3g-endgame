@@ -199,6 +199,12 @@ cobjects. "N/M off" counts differing halfwords of the function's M.
   and block-local trim pointers were worse. The `#0` of the Album trim wanting `r7` and the Artist scheduling the
   same way are the same register-pressure story: the original's `r13` copy frees the registers the trim's `#0` and
   the Artist's reload need.
+  Further sweeps (hoisted `b = p + 65` before the loop, `b = p + 65` both before and in the loop, separate `c`/`bb`
+  variables, `goto`-based loops, `do`/`while` with the decrement in the condition, `for`-init assignments, direct
+  `(p + 65)[i]` access, `register char *rb asm ("r13")`, empty `__asm__` with `"r"(p)`/`"r"(s)` constraints, dummy
+  `i = i`/`b = b`/`p = p`/`tag[0] = tag[0]`/`if (0) return 0`/`goto`/labels/empty statements/typedefs/enums/structs/
+  unions/arrays/pointers/function-pointers before and after the loop) all landed at 44 or worse. The 44/704 state
+  with the two `do { } while (0)` wraps is the best found.
 
 ### Libraries
 
