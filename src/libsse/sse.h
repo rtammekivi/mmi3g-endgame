@@ -3,6 +3,7 @@
 
 void *StarRec_PAL_memset(void *dst, int c, unsigned int size);
 void *StarRec_PAL_memcpy(void *dst, const void *src, unsigned int size);
+char *StarRec_PAL_strncpy(char *dst, const char *src, unsigned int size);
 void *internStarRec_PAL_malloc(unsigned int size);
 void *internStarRec_PAL_calloc(unsigned int count, unsigned int size);
 void internStarRec_PAL_free(void *ptr);

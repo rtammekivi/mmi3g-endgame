@@ -25,15 +25,18 @@
 
 ## Parked
 
-- `sseGetErrorMessage` (`0x1834`): the original keeps `buf == 0`'s `return 0x101` in its own block with a `bra`
-  and stores `*buf = 0` from an `r0` set in the `bf.s` delay slot; the `h == 0` test is if-converted and
-  `0x105` is `0x101 + 4`. Early returns, a `ret` variable, nested `else`s and a `static __inline__` handle check all
-  if-convert the first test too or move the zero to `r1`; `-fno-if-conversion` fixes the first block but breaks
-  the second.
 - `mem_create` (`0x26dac`): the original keeps `size2` (5th arg) in its stack slot and `buf2` in `r7`, `pad` in `r8`
   for both alignments and computes `cur` as `buf + 48 + pad`; ours folds `cur` to `m + 48` and moves `buf`, `m` and
   `size2` to other registers. Tried `char *` and `unsigned` buffers, `pad = 0; if (x & 7) pad = 8 - (x & 7)`, a
-  separate `avail` for `size2 - pad`.
+  separate `avail` for `size2 - pad`, a `static __inline__` pad helper, signed `pad` and sizes, `buf + pad + 48`.
+  The original keeps `pad` (`r8`) live across the `memset` call (`cur` is computed after it from `buf`, not from
+  `m`), which leaves five callee-saved registers for six values and spills `buf2` to its slot; ours drops `pad` to
+  `r0` and keeps `buf2` in `r10`.
 - `mem_array2` (`0x2702c`): the original copies the 5th argument (`count`) from its stack slot into a frame slot at
   entry (frame 24 bytes, ours 20); the rest matches. `unsigned`/`short`/`register` count, K&R definition, a
-  `static __inline__` row helper and `res[i] + j` did not make the copy.
+  `static __inline__` row helper and `res[i] + j` did not make the copy. `int cnt = count;` declared first makes the
+  copy (slot 12) and with `res = 0; tmp = 0; ret = mem_ptrs(m, n, &tmp); if (ret == 0) { res = tmp; ... }` and `i`
+  declared before `res` every slot and the whole body match; two instructions differ: the original has `mov r5,r13`
+  in the `bt/s` delay slot after `mov.l r1,@(12,r14)`, ours moves it up beside `mov r6,r11`. A lazy `int num = n;`
+  inside the `if` delays it but swaps `r11`/`r13`; declaration order (720 permutations), `for` loops and local
+  copies of `n2` did not fix it.
