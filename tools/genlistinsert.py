@@ -75,6 +75,18 @@ def emit(a, ft, kind):
         L.append("struct %s {\n    %s();\n    ~%s();\n    %s &operator=(const %s &e) __asm__(\"%s\");\n    char m_d[%d];\n};" % (E, E, E, E, E, op, size))
         syms.append("_ZN%d%sC1Ev=0x%s" % (ln, E, ctor[4:]))
         syms.append("_ZN%d%sD1Ev=0x%s" % (ln, E, dtor[4:]))
+    elif kind == "vco":
+        if len(mid) != 3:
+            return None
+        ctor, copy, op = mid
+        L.append("struct %s {\n    %s();\n    virtual ~%s();\n    %s &operator=(const %s &e) __asm__(\"%s\");\n    char m_d[%d];\n};" % (E, E, E, E, E, op, size - 4))
+        syms.append("_ZN%d%sC1Ev=0x%s" % (ln, E, ctor[4:]))
+    elif kind == "vc":
+        if len(mid) != 2:
+            return None
+        ctor, copy = mid
+        L.append("struct %s {\n    %s();\n    virtual ~%s();\n    char m_d[%d];\n};" % (E, E, E, size - 4))
+        syms.append("_ZN%d%sC1Ev=0x%s" % (ln, E, ctor[4:]))
     else:
         return None
     syms.append("_Z10hbListCopyI%d%sEvPT_PKS1_i=0x%s" % (ln, E, copy[4:]))
@@ -83,18 +95,35 @@ def emit(a, ft, kind):
     return "\n".join(L), syms
 
 
-def build(items, path):
+APPEND = {}
+for f in sorted(glob.glob(d + "FUN_*.S")):
+    t = open(f).read()
+    pool = re.findall(r"\.(?:u)?a?long (\S+)", t)
+    ins = [l for l in t.split("\n") if l.startswith("\t.short")]
+    if len(ins) == 12 and len(pool) >= 1 and pool[0] in ("FUN_" + a for a in feat) and "mov #1,r6" in t:
+        APPEND[pool[0][4:]] = os.path.basename(f)[4:12]
+
+
+def build(items, path, appends=True):
     allsyms = []
+    extra = []
     for a, t, s in items:
         allsyms += s
+        if appends and a in APPEND:
+            E = "I" + a
+            allsyms.append("_ZN7CHBListI%d%sE6appendERKS0_=0x%s" % (len(E), E, APPEND[a]))
+            extra.append("template void CHBList<%s>::append(const %s &value);" % (E, E))
     body = FLAGS + "/* asmtree-syms: _Znaj=0x0807e760 _ZdaPv=0x0807e79c memcpy=0x08049910 __movstrSI12_i4=0x0804d180 %s */\n#include \"CHBList.h\"\n\n" % " ".join(allsyms)
-    body += "\n\n".join(t for _, t, _ in items) + "\n"
+    if extra:
+        body += "template <class T> void CHBList<T>::append(const T &value)\n{\n    insert(m_count, 1, &value);\n}\n\n"
+    body += "\n\n".join(t + ("\n" + extra[[x for x in range(0)] and 0] if False else "") for _, t, _ in items) + "\n"
+    body += "\n".join(extra) + "\n"
     open(path, "w").write(body)
 
 
 remaining = dict(feat)
 matched = {}
-for kind in ("pod", "op", "opv", "cd", "cdo"):
+for kind in ("pod", "op", "opv", "cd", "cdo", "vco", "vc"):
     items = []
     for a, ft in remaining.items():
         r = emit(a, ft, kind)
@@ -117,4 +146,13 @@ for kind in ("pod", "op", "opv", "cd", "cdo"):
         matched[x[0]] = x
         del remaining[x[0]]
 print("matched", len(matched), "of", len(feat))
+build([matched[a] for a in sorted(matched)], "out/ins_try2.cc")
+buf = io.StringIO()
+with contextlib.redirect_stdout(buf):
+    clscheck.check("out/ins_try2.cc", None, True)
+bad = set(re.findall(r"differs: FUN_([0-9a-f]{8})", buf.getvalue()))
+for a, ap in list(APPEND.items()):
+    if ap in bad:
+        del APPEND[a]
+print("appends", len(APPEND), "dropped", sorted(bad))
 build([matched[a] for a in sorted(matched)], sys.argv[1])

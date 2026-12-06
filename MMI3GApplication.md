@@ -666,3 +666,6 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   `0x878fd64` (index select with trace): ours keeps `*index` in r9, the firmware loads it into r6; early `return` and
   `else` spellings give the same registers.
 - Media leftovers parked: `087ae6ac`/`087ae6d4` (base register folds the 0xc0 field), `087b77e8`/`087c2fcc` (three zero registers), `087d190e`, `087a63c8`, `087d26a0`, `087d2414`, `087d20dc`, `087d27f0`, `087d28d8`, `087d327c`, `087d3340`, `087d3430` and the `CHBList` resize/reserve shapes (`087b04ec`).
+- Bluetooth leftovers parked: `084823e0` call-with-flag family, `08836a70`, the gate-proxy forwarders, the 19/18-instruction
+  `0848374c`/`08483864` functions (read caller registers), the 37-instruction `08481430` family, the `084838a8` PTMF invokers,
+  the 107-instruction `0881b060` family, the per-class `0897xxxx` FSM functions and the `0x883` BTHS handlers not generated.
