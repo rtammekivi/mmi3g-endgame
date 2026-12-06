@@ -206,6 +206,11 @@ Before rewriting control flow or shuffling locals, verify every callee and param
 - **Preheader order of a loop's pointer and counter**: `add #-8,rS` before `mov rN,rC` (or the pointer advanced in
   place) where ours interleaves them differently is the loop reading through the parameter (`ev->data[...]`) rather
   than a local copy (`data = ev->data`): loop.c's hoisted invariant changes the preheader insns (audiopp_cvc_callback).
+- **Order of spilled invariants in a preheader**: the stores follow loop.c's move order, which is the first pass's
+  moves in scan order (from the loop top, or from the condition of a rotated `while`) followed by the rerun pass's.
+  The `.loop` dump's `moved to N` lines give both lists, so an original order that puts a first-pass value behind
+  later ones tells which pass moved it; a reload base inherited by a store (`@(32,r7)` against `mov #112,r0;
+  @(r0,r15)`) shows that order survived to reload rather than coming from sched2 (mlb_tx_thread).
 - **Indexed loads from hoisted bases**: a copy loop loading `@(r0,r5)`, `@(r0,r6)`, `@(r0,r7)` with `r6 = p + 1`,
   `r7 = p + 2` set before it and `r0 += 3` is separate base pointers indexed by one counter: `p0 = p, p1 = p + 1, p2
   = p + 2; ... d[k + 1] = p1[k]; k += 3;`. `p[k + 1]` becomes a strength-reduced pointer with post-increments

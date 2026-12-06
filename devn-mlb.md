@@ -59,15 +59,29 @@
     `@(48,r3)`). Ours stores them first (`mov #112,r0`). So before reload the original's copies come after the
     `tx_iov` invariants, while ours are loop.c's first pass-1 move (the pulse test's `tx_event` base is the first
     invariant in the loop). The base register for the wait's arguments (r0 against our r3) follows from this.
+    In the `.loop` dump the original's store order is ours with the `&tx_head` pair (ours from the first pass) moved
+    behind the first pass's `dev + 0x83c` pair and ahead of the second pass's moves (`dev + 0x2bc`, `&eth[12]`, the
+    copies), the order the second pass would give. Their savings and lifetime (4 and 34 with the matches) clear the
+    threshold in the first pass whatever comes before them, and a `for (;;)` is scanned from its top, so no shape
+    with the pulse test ahead of the processing in insn order can give it.
   - Register choice for the PLT offsets in two `printf` arms of `TRACE_LOG` (the original r2, r3, r7, r1, ours r1,
     r2, r3, r7 at 0x2494, the same at 0x2eb4), and scheduling in the header setup at 0x26be (the `niov = 1` store
     after `len`, `dev` in r7).
+    These are reload's round robin over the spill set r0, r1, r2, r3, r7 (`-dg`). The first `TRACE_LOG` agrees
+    through `slogf` (r3) and `perror` (r7), and from its `printf` arm on ours is one step behind (the arm, then
+    `threadCreateChannel` r2/r1, `threadConnectToChannel` r7/r3). Only `minor`'s load and the `r4 = TRACE_DEFAULT`
+    copy lie between `perror` and `traceGetTime` in insn order, and neither needs a reload in ours, so the original
+    has a reload there that left no code. The header setup's sp+124 base (r2/r7) and sp+164 pointer (r7/r0) are
+    the same kind of shift.
   - Constant pools one block apart (0x307e and 0x309c, 0x3198, 0x31d6), which follows from the shifts above.
   Ruled out on the current shape: `while ((ret = wait) == 0)` (loses the hoisted constant 1, so `mov #1` moves), the
   pulse test as `if (a || b) { if (npkt == NULL) { ... } if (npkt != NULL) { ... } }`, `__builtin_expect` on the
   allocate test, all locals block-local at the start of the branch, `ret != 0` tested first (swaps the sp+112
   and sp+120 slots), the packet processing at the top of the loop with the dequeue after the wait (4640 bytes), and
-  reordering `memset`, `len`, `niov` and `left`.
+  reordering `memset`, `len`, `niov` and `left`. Also ruled out (495 of 2368 halfwords off, unchanged or worse): the
+  dequeue as a `static inline` returning `npkt`, the parameter as `DEVICE *dev`, `npkt = NULL;` as a statement
+  after `threadSendEvent`, the first `TRACE_LOG` open-coded, and random orders of the declarations of the locals
+  that are not spilled.
 - `mlb_tx_thread`, flags: none of 45 flags tried on the unit (`-fno-*` for cse, gcse, crossjumping, scheduling,
   loop, rerun, aliasing, force-mem, block reordering and alignment; `-freduce-all-givs`, `-frename-registers`,
   `-Os`/`-O1`/`-O3`) brought more halfwords in line than the build's flags. That was measured on the earlier
