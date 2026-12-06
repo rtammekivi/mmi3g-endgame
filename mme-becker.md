@@ -127,86 +127,9 @@ What the build still takes from asm, by name: the WMA decoder (0808xxxx-080axxxx
 eDB in 08122000-0816c6a0 (`load_record`/`load_key`, `crypt_*`, `zip_*`, `edb_*`, `toc`/`gap`/`offset` storage,
 `*XMLTag*`, `generate_iv`, `gen_random`, `hash_data`), the DVD-IFO library, QNX's `_init`/`_start`/`_fini`, data
 tails after libgcc/libstdc++/regex objects, and the PLT stubs of imported functions (`pthread*`, libc; four-instruction
-`jmp @r1` trampolines). None of those is MME code with source. The only in-scope functions left are the ones in
-"Parked functions" below.
+`jmp @r1` trampolines). None of those is MME code with source; all in-scope MME functions are now built from C/C++.
 
-## Parked functions
-
-Near-miss C is in `src/mme-becker/near/` unless another path is given; those files are not in the
-cobjects. "N/M off" counts differing halfwords of the function's M.
-
-### Plugins and metadata
-
-
-### mss, fs, browse, explore
-
-
-### mmpl, ms, pathmonitor, sync
-
-
-### Media framework (-O2)
-
-- mpega_parse_id3v1 (0810cd20, 44/704 off pure C, `src/mme-becker/near/mpega_parse_id3v1.c`, `-O2 -fno-function-cse
-  -fno-delayed-branch`): "TAG" at 0x081f6da8, size 0x89, Name/Artist/Album/Year/Comment, the track through itoa and
-  the genre through `id3_genres` (above 147 `strdup("")` with len 1 and owned 1), fourcc `TXT0` as `FCC("TXT0")`.
-  Reading `(unsigned char)p[132]` directly (no local `g`, which had `preferences: 0 4 9` and pushed Comment's
-  `t+0x7bc` from `r9` to `r10`) matches Track, Comment, Genre and epilogue (lines 424-704) 100%, with exact frame
-  28, `t` in `r12`, and `p` spilled at `@(8, r14)`. Comparing `(unsigned char)b[i] == ' '` in the Name, Artist and
-  Comment trim loops puts `b[i]` in `r1` (local) and the hoisted `#0` in `r7` as in the original; the same cast in
-  the Album loop is worse. Left: (1) Artist schedules `b = p + 34` before `t->cur[64] = 0`; swapping the statements
-  (also with `i = 29` or `b` moved into the `for` init) swaps `i` and `b` between `r2` and `r3` everywhere;
-  (2) `p` (`18 refs / 1271 insns`, pri 566) beats `t+0x4bc` (300) and `p+65` (246) unless `b = p + 65` is inside
-  the Album loop (which shifts literal pool 1 by +4 and puts `p+65` in `r10` instead of `r13`). A separate `v` for
-  `p + 65`, `b = v` copies, block-local trim pointers and `strlen(t->value[t->count])` were all worse. The
-  io-media-nvidia copy (`FUN_080920a0`) is the same source and the same state.
-  A sweep of 22 flags and of Album/Artist loop shapes (`b = p + 65` before the loop, `while`, value and `strlen`
-  through `b`, `t->cur[64] = 0` first) found nothing below 58. The original's Album loop is the Name/Artist shape
-  (hoisted `#0` in `r7`, `p + 65` copied to `r13`); our in-loop `b = p + 65` costs two insns, which is what shifts
-  literal pool 1 by 4 bytes. The plain shape gives `p` a register (624 off, frame 32). With the Artist statements
-  swapped (98 off), a `do { } while (0);` inserted at any line found nothing below 96.
-  The store-first order (`t->cur[64] = 0; b = p + 34;`, as in the other blocks) is the original's: the char store
-  has alias set 0, so sched2 cannot lift the spilled `p`'s reload above it, and ours only gets the load first from
-  the source order. With it `b` (37 refs over 198 insns, allocated before `i` with 50 over 476) no longer overlaps
-  the Artist zero in `r2` and takes `r2` itself; without the trim casts `i` gets `r2` but `b` lands in `r1`
-  (`unsigned char *b`: `r7`, 76 off). In `.lreg`/`.greg`, the Album copy of `p + 65` (gcse's copy of `b`, 3 refs
-  over 122 insns in the plain shape) loses to `p`; it needs 4 weighted refs, which the in-loop `b = p + 65` gives
-  through a depth-2 use. Also ruled out: an inline trim helper (`p` gets a register), `p[K + i]` and `(p + K)[i]`
-  loops, `unsigned char *` for `p` and/or `b`, `void` prototypes for `memcpy`/`itoa` (58, 60), separate `i`/`b`
-  per loop in every 2- and 4-way split, `do { } while (0)` around one to three statements of the plain-Album
-  draft (108 best), the Album loop shapes (`(p + 65)[i]`, `p[65 + i]`, `b` in the test or the `for` init) with
-  and without the Artist swap, and `b` pinned to `r3` with `register ... __asm__` (557).
-  The Album order the original needs is `t+0x19c` (r10, 5 refs/144, pri 694), `t+0x32c` (r11, 5/156, 641), the
-  `p + 65` copy (r13), then `p` (566): the copy needs 4 refs over 125-141 insns or 5 over 156-177, where the plain
-  copy has 3/122 and the in-loop one 5/125 (the loop `b = copy` counts 2). Refs are weighted by the loop notes
-  around each insn after sched1, so code inside `do { } while (0)` counts double: in the plain-Album draft, wrapping
-  its `for` gives the
-  copy 4/122 (655) but changes the loop (the `s_album` load moves into the pre-check, the `#0` lands in r1), and
-  wrapping the Year fourcc/value too (`t+0x19c` 833, `t+0x32c` 769) gets the Album registers right at 298. Best:
-  44, the near draft with `do { } while (0)` around Artist's `b = p + 34; t->cur[64] = 0;` (the Artist block then
-  matches) and around everything from the Album fourcc store to `return 1`; only the in-loop `b` reload and the
-  pool shift are left. In that wrapping the plain Album copy (5/122, 819; 983 with the wrap from `b = p + 65`) loses
-  r13 to the Album/Year `t+0x4bc` (10/292, 1027). Also worse: block-local `_b`/`_i` trim macros (166 at best, 580 for
-  all three), an inline add-tag helper for the strdup..count++ tail (425 for Year only, 673 for all), `&p[65]`
-  (same RTL), and Album trims as `do`/`while` with an explicit first test, `goto` loops, `b = p + 65` in the
-  condition, increment or after the store (58-82).
-  The two leftovers trace to one thing: the original holds the Album `p + 65` copy in `r13` (the `mov r3,r13` at
-  0x0810cf0a) and reads `t->value[count]` through that same register, so the copy is live from the trim loop to
-  the Album fourcc store. In the `.mach` the fourcc store reads `(reg/v:SI 13 r13)`; giving the copy its own
-  pseudo instead makes that store read the in-loop `b`'s register, which global alloc puts in `r8`, and the
-  `t+0x4bc` pseudo then also lands in `r8` (conflict), shifting the whole Album block (`t->value[count] = b;` /
-  `strlen(b)` with `b = p + 65` in the loop: 279; `b = v;` with `v = p + 65` hoisted: 300; a separate `v` for the
-  copy with the in-loop `b`: 57, `v` in `r13` but the fourcc store through `b` in `r9`). `strlen(t->value[count])`
-  and block-local trim pointers were worse. The `#0` of the Album trim wanting `r7` and the Artist scheduling the
-  same way are the same register-pressure story: the original's `r13` copy frees the registers the trim's `#0` and
-  the Artist's reload need.
-  Further sweeps (hoisted `b = p + 65` before the loop, `b = p + 65` both before and in the loop, separate `c`/`bb`
-  variables, `goto`-based loops, `do`/`while` with the decrement in the condition, `for`-init assignments, direct
-  `(p + 65)[i]` access, `register char *rb asm ("r13")`, empty `__asm__` with `"r"(p)`/`"r"(s)` constraints, dummy
-  `i = i`/`b = b`/`p = p`/`tag[0] = tag[0]`/`if (0) return 0`/`goto`/labels/empty statements/typedefs/enums/structs/
-  unions/arrays/pointers/function-pointers before and after the loop) all landed at 44 or worse. The 44/704 state
-  with the two `do { } while (0)` wraps is the best found.
-
-### Libraries
+## Libraries
 
 - The QNX libc objects and Gracenote's libraries come from a 2.95 that neither `$GCC_2_95_3` nor
   `$GCC_2_95_3_QNX_NTO` is: it generates the branch's code (`-gcc=2.95`) but, like the nto compiler, saves no `pr`
