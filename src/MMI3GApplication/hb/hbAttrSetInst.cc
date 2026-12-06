@@ -143,26 +143,6 @@ int f0835e96c(char *self, int v)
     return r;
 }
 
-int f0836105c(char *self, int v) __asm__("FUN_0836105c");
-
-int f0836105c(char *self, int v)
-{
-    int r = attrSet(self + 424, v);
-    if (!flagTest(self + 376, 0) && r)
-        flagSet(self + 376, 0);
-    return r;
-}
-
-int f0836123c(char *self, unsigned char v) __asm__("FUN_0836123c");
-
-int f0836123c(char *self, unsigned char v)
-{
-    int r = attrSet(self + 456, v);
-    if (!flagTest(self + 332, 1) && r)
-        flagSet(self + 332, 1);
-    return r;
-}
-
 int f08382890(char *self, int v) __asm__("FUN_08382890");
 
 int f08382890(char *self, int v)

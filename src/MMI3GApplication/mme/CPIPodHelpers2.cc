@@ -127,38 +127,6 @@ void ipodTraceDefault(int x)
     ipodTrace(ipodTraceInfo, x);
 }
 
-struct CPIPodSelection {
-    CPIPodPair2 m_ab;
-    CHBString m_name;
-};
-
-extern const CHBString ipodEmptyName2 __asm__("d_09a6b4c0");
-
-struct CPIPodFolderSelect {
-    void set(const CPIPodSelection &s) __asm__("FUN_087b78e8");
-    void clear() __asm__("FUN_087b7914");
-
-    char m_pad[0x3a8];
-    int m_flag;
-    CPIPodPair2 m_ab;
-    CHBString m_name;
-};
-
-void CPIPodFolderSelect::set(const CPIPodSelection &s)
-{
-    m_flag = 1;
-    m_ab = s.m_ab;
-    m_name = s.m_name;
-}
-
-void CPIPodFolderSelect::clear()
-{
-    m_flag = 0;
-    CPIPodPair2 zero = { 0, 0 };
-    m_ab = zero;
-    m_name = ipodEmptyName2;
-}
-
 struct CPIPodKeyList {
     int find(const unsigned long long &key) __asm__("FUN_0878801a");
 
@@ -195,15 +163,4 @@ int CPIPodKeyList2::find(const unsigned long long &key)
             ;
     }
     return i;
-}
-
-struct CPIPodKeyCompare {
-    int compare(const unsigned long long &a, const unsigned long long &b) __asm__("FUN_087bd150");
-};
-
-int CPIPodKeyCompare::compare(const unsigned long long &a, const unsigned long long &b)
-{
-    if (a > b)
-        return -1;
-    return b > a;
 }
