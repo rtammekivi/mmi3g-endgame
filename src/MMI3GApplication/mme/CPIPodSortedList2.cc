@@ -1,9 +1,11 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fcheck-new -fno-strict-aliasing -fno-rerun-cse-after-loop -Isrc/MMI3GApplication/hb */
-/* asmtree-syms: _ZN14CPIPodSortBCmpC1ERKS_=0x087bd320 _ZN14CPIPodSortCCmpC1ERKS_=0x087bf24c _ZN12CPIPodInner3C1Ev=0x087b8a6c _ZN9CHBStringD1Ev=0x08077774 _ZN11CPIPodPair3C1ERKxRK12CPIPodInner3=0x087ba804 _ZN11CPIPodPair3D1Ev=0x087ba7c0 _ZN9CPIPodKeyC1ERKiRK9CPIPodBuf=0x087bce14 _ZN9CPIPodKeyD1Ev=0x087bce34 */
+/* asmtree-syms: _ZN14CPIPodSortBCmpC1ERKS_=0x087bd320 _ZN14CPIPodSortCCmpC1ERKS_=0x087bf24c _ZN12CPIPodInner3C1Ev=0x087b8a6c _ZN9CHBStringD1Ev=0x08077774 _ZN11CPIPodPair3C1ERKxRK12CPIPodInner3=0x087ba804 _ZN11CPIPodPair3D1Ev=0x087ba7c0 _ZN9CPIPodKeyC1ERKiRK9CPIPodBuf=0x087bce14 _ZN9CPIPodKeyD1Ev=0x087bce34 _ZN7CHBListI9CPIPodKeyED2Ev=0x087bce44 _ZN7CHBListI9CPIPodKeyE6removeEii=0x087bf364 _Znaj=0x0807e760 _ZdaPv=0x0807e79c memcpy=0x08049910 */
+#include "CHBList.h"
 #include "CHBString.h"
 
 struct CPIPodInner3 {
     CPIPodInner3();
+    CPIPodInner3 &operator=(const CPIPodInner3 &i) __asm__("FUN_087b8a84");
 
     long long m_a;
     long long m_b;
@@ -31,8 +33,10 @@ struct CPIPodBuf {
 struct CPIPodKey {
     CPIPodKey(const int &a, const CPIPodBuf &b);
     ~CPIPodKey();
+    CPIPodKey &operator=(const CPIPodKey &k) __asm__("FUN_087bf220");
 
-    char m_d[20];
+    int m_a;
+    CPIPodBuf m_b;
 };
 
 struct CPIPodSortBElem {
@@ -215,4 +219,42 @@ int CPIPodSortCedList::indexOfKey(const int &a)
 int CPIPodSortCedList::insertKey(const int &a, const CPIPodBuf &b)
 {
     return insert(*(CPIPodSortCElem *)&CPIPodKey(a, b));
+}
+
+CPIPodPair3 &CPIPodPair3::operator=(const CPIPodPair3 &p)
+{
+    if (this != &p) {
+        m_a = p.m_a;
+        m_inner = p.m_inner;
+    }
+    return *this;
+}
+
+template CHBList<CPIPodKey>::~CHBList();
+
+CPIPodKey &CPIPodKey::operator=(const CPIPodKey &k)
+{
+    if (this != &k) {
+        m_a = k.m_a;
+        m_b = k.m_b;
+    }
+    return *this;
+}
+
+template <> void CHBList<CPIPodKey>::remove(int first, int last)
+{
+    if (!hbListCheckRemove(this, first, last, 779))
+        return;
+    for (int i = last + 1, j = first; i < m_count; j++, i++)
+        m_data[j] = m_data[i];
+    m_count += first - last - 1;
+}
+
+int CPIPodSortBCmp::compare(const CPIPodSortBElem &a, const CPIPodSortBElem &b) const
+{
+    unsigned long long x = *(const unsigned long long *)&a;
+    unsigned long long y = *(const unsigned long long *)&b;
+    if (x > y)
+        return -1;
+    return y > x;
 }
