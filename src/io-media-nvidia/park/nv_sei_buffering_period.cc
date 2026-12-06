@@ -45,8 +45,8 @@ extern "C" void hf_sei0(CImplSeiVui *t, int size)
     t->nal_bp = h->present == 1;
     if (t->nal_bp) {
         for (int i = 0; i <= t->cpb_cnt; i++) {
-            t->init_delay[i] = hf_bs_un(t->bs, h->delay_len + 1);
-            t->init_offset[i] = hf_bs_un(t->bs, h->delay_len + 1);
+            t->init_delay[i] = hf_bs_un(t->bs, (&t->nal_hrd)->delay_len + 1);
+            t->init_offset[i] = hf_bs_un(t->bs, (&t->nal_hrd)->delay_len + 1);
         }
     }
     t->vcl_bp = t->vcl_hrd.present == 1;

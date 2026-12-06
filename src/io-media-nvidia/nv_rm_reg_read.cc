@@ -25,7 +25,8 @@ int gt_rm_reg_read(gt_rm_dev *d, int a, int b, int c, int addr, int size, unsign
 int gt_rm_reg_read(gt_rm_dev *d, int a, int b, int c, int addr, int size, unsigned int *value)
 {
     gt_rm_reg r;
-    r.value = 0;
+    register unsigned int z __asm__("r2") = 0;
+    r.value = z;
     r.a = a;
     r.b = b;
     r.addr = addr;
