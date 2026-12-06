@@ -237,7 +237,9 @@ split src/MMI3GApplication/mme/CPIPodListReset.cc
 split src/MMI3GApplication/hb/hbListCopyInst.cc
 split src/MMI3GApplication/hb/hbListResizeInst.cc
 split src/MMI3GApplication/hb/hbListReserveInst.cc
+split src/MMI3GApplication/hb/hbListReserveInst4.cc
 split src/MMI3GApplication/hb/hbListInsertInst.cc
+split src/MMI3GApplication/hb/hbListInsertInst2.cc
 split src/MMI3GApplication/hb/dsiDispatchInst.cc
 split src/MMI3GApplication/hb/dsiStubInst.cc
 split src/MMI3GApplication/hb/dsiStubPayloadInst.cc
@@ -246,6 +248,7 @@ split src/MMI3GApplication/hb/dsiStubPayloadInst3.cc
 split src/MMI3GApplication/hb/dsiStubPayloadInst4.cc
 split src/MMI3GApplication/hb/hbListCopyInst2.cc
 split src/MMI3GApplication/hb/hbListResizeInst2.cc
+split src/MMI3GApplication/hb/hbListResizeInst3.cc
 split src/MMI3GApplication/hb/factoryInst.cc
 split src/MMI3GApplication/mme/CPMMEPlayerPresCtrl.cc
 split src/MMI3GApplication/media_list_small.cc
@@ -634,3 +637,10 @@ split src/MMI3GApplication/hb/hbListCopyInst3.cc
 split src/MMI3GApplication/hb/hbListReserveInst3.cc
 split src/MMI3GApplication/hdd/CHddSmall.cc
 split src/MMI3GApplication/usb/CUsbSmall.cc
+split src/MMI3GApplication/usb/CUsbCalls.cc
+split src/MMI3GApplication/usb/CUsbAssign.cc
+split src/MMI3GApplication/usb/CUsbNew.cc
+split src/MMI3GApplication/hb/switchNameAll.cc
+split src/MMI3GApplication/hb/callNosibMore.cc
+split src/MMI3GApplication/hb/traceOnlyAll.cc
+split src/MMI3GApplication/hb/eqAll.cc
