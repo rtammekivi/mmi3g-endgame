@@ -442,6 +442,64 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   `this + 124` pointer kept in r1, value read as `add #-60`/`-4`/`-16` from it, stored through `this`: the
   sub-object-reference form read the value from the sub-object too); the 26 functions that start `mov r2,r4`
   (`FUN_08084d62(r2, a, b)`, r2 an implicit input, 0x87dc240 and others) cannot come from C.
+- Static initializers (`staticInit` of one trace info, `CAmpLC::global` and the like, `audio/staticInit.cc`,
+  `video/staticInit.cc`): the asm file starts 4 bytes late (its `mov.l ..,r1; mov r4,r0` sit in the next function's
+  island), so the C function takes the label of the real entry, `FUN_<address - 4>`; callers already refer to it.
+- `CSPH*SA` setter family (`audio/CSPHSoundSA.cc`, `tuner/CSPH*TunerSA.cc`, generated from the asm): `if (!this)
+  hbAssertFailed(line, file); op(p.m_a); if (lockStatus(&lock) == -1) { op(p.m_b); lockStatus(&lock); }`, the
+  request struct a `const T &` parameter (a pointer parameter swaps r8/r9), `-fno-optimize-sibling-calls`. A callee
+  with a constant second argument (`mov #0,r6` hoisted into the `bf.s` delay slot) is parked: 0x9091178, 0x90bea68,
+  0x911a750 (ours puts `mov r8,r4` there).
+- `CAmpLC` (`audio/CAmpLC.cc`) fields past displacement range are plain members; the mixer link is at `this + 64 + 4`.
+- `CTVTunerPresCtrl` request traces (`tuner/CTVTunerPresCtrlRequest.cc`): byte arguments are `const unsigned char &`,
+  a signed third one `const char &` (no `extu.b`), the error name is `errorName(const int &)`; `switch` bodies are
+  emitted in source order (`requestSetEPGMode` writes `case 2` before `case 1`).
+- Parked: `CTVTunerPresCtrl::requestVideoStandardInfo` (0x89b2804, the `add #-4,r15` goes into the second `bt.s` delay
+  slot and the default arm is a bare `bra`; if/else, ternary and `switch` in either order all differ),
+  `requestSwitchSource` (0x89b672c, the `info` address is reloaded in the two-call arm, ours keeps it in r9),
+  `CAudioTable::getPriority`/`getFadeFlag`/`getStaticFlag`/`getAudioGroup`/`getVolLockFlag` (0x837d1e0-0x837d520, draft
+  in `audio/parked.cc`: the firmware keeps `56` in r2 and the row in r2, ours r1 and r4), `CVideoConnection`
+  0x8433564 (starts `mov r2,r10`).
+- `CSGTelDevPhone` (`bt/CSGTelDevPhone.h`, `CSGTelDevPhoneReq/Resp/Evnt.cc`, `CSGTelDevPhoneApiCall.cc`) and the other
+  `CSGTelDev*Api::Call_*` (`CSGTelDevApiCall.cc`: trace, message object from a per-API constructor, `send(lookup(name),
+  a, &msg)`):
+  - Requests are `trace.info(msg[, args]); m_api.Call_X(args, 0)` with the api at `this + 0x1d4`; a callee in r0 means
+    an `int`-returning method. Pending ids live at `this + 0x27c` (`m_ids[n]`, `noRequestId` = `*0x9931fc8`).
+  - The callbacks object sits at `this + 20` and its vtable is read by raw offset. `Resp_*` map the result through
+    primary slot 0x1d0 and call callback slot `base + disp`: `char *vt = *(char **)callbacks() + base;` with
+    `*(Fn *)(vt + disp)` (a plain absolute offset gives separate constants and no shared `r8`). The `Evnt_*` and
+    `GetX` variants use plain `*(char **)callbacks() + off` (`add #64` plus `@(0,rN)` is the compiler's own split).
+    `(result == 0 && gcf == 0)` tests merge to `or`; a second arm calls the same slot with a local `0`.
+  - Parked: `Resp_Dial` 0x84a918c, `Resp_SelectNetworkOperator` 0x84a7a4c, `Resp_SetHandsfree` 0x84aa1cc: callback
+    slot at exactly `base` is called as `mov.l @(0,r8),r1` (the `vt + 0` form gives `@r8`). `bthsPBGet*Numbers*`
+    (0x8836a70, six of them: `this[20]` state tested twice with branches, `add #104,r5` in the first delay slot).
+    `HandleResp_*`/`HandleEvnt_*` of the `CSGTelDev*Api` (about 180, 46-349 insns: message getters `FUN_08f71190`/
+    `08f71230`/`08f711dc`, local helper structs with constructor, converter and destructor, then a virtual call) are
+    untouched.
+  sub-object-reference form read the value from the sub-object too); the functions that start `mov r2,r4`
+  are struct returns (`T f() { return T(a, b); }`, r2 the return pointer); the remaining ones with r2 as an implicit
+  input (`FUN_08084d62(r2, a, b)`, 0x87dc240 and others) cannot come from C.
+- Browser (`browser/`): `CSGBrowserImpl` forwarders call `browserImplCallXXXX(browserImplSub(m_sub), a)` (this + 996);
+  the message-post family (`FUN_0839b3e4(this + 0x3cc)` queue, `FUN_083a8860(queue, 0, msg)`, check
+  `83aa308(839c0b0(this + 0x3e4), a)`) is generated into `CSGBrowserImplMsg1.cc`. A `const int &` virtual argument
+  from an int member makes no temporary: use an unsigned member. A trace scope followed by a virtual call needs its
+  own `{}` block. `this + 124` setters need plain members, not `word(off)`. Parked: 0x8f694a4 (`@(0,r1)` store
+  with 0xc0000004), 0x913d568.
+    `HandleEvnt_` Callwaiting 0x84af7dc, Clir 0x84af904, Suppservice 0x84b0074, Ussd 0x84b0164 (only `r10`/`r12`
+    swapped) and `HandleResp_ReadSCA` 0x84a1eec (42 diff lines in every declaration order).
+  - `HandleResp_*`/`HandleEvnt_*` (`bt/CSGTelDev*ApiHandle.cc`, `CTelDevApi.h`): `CHBTrace trace(&T); trace.info(fmt,
+    gcf);` then the argument objects, a getter chain (`getInt` `FUN_08f71190`, `getArg` `FUN_08f71230`, `getString`
+    `FUN_08f711dc`) and a virtual `Resp_X(values, gcf, x)`. Pass the value getters inside the virtual call so the vptr
+    loads first. A two-fetch chain is `int ok = 0; if (c0) ok = 1; int good = ok != 0; if (!good || !c1) gcf = 1;`
+    (plain `ok` folds through gcse); with three fetches only the last test uses `good`. Events start with `int gcf =
+    0;`. The goto lifts in `CSGTelDevApiLift.cc` cover the irregular ones.
+  - Enum parse/value helpers (`CTelDevEnumParse.cc`, `CTelDevEnumValue.cc`): `unsigned i` over the `{value, name}`
+    table (`cmp/hi`), `m_4 = s; m_4.truncate(0)`. `Call_X(const T &a, int b)` with an argument: `lookup`,
+    `handle->checkInt/checkStr`, `delete handle; handle = 0`, then `send` (`CSGTelDevApiCallArg.cc`). List copies
+    `copyElems_*` (`CTelDevListCopy.cc`): 12-byte elements, assert line 51, element `operator=`.
+  - Untouched: the `CHBList<T>::resize` family (shape of 0x84b9a9c), the 12-byte-element `CHBList` destructors,
+    `CBthsSMS`/`CBthsPhonebook` 0x8830000, the `CSms*` FSMs 0x8970000-0x8990000, `CConMan`, `CBTTasks`,
+    `CBTReconnect`, `CBTPersistenceData`, `CBluetoothPres*`.
 
 ## Upstream libraries
 
@@ -510,3 +568,56 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   `BACK_TO_TABLES`); not attempted beyond a first compile. The 2011 upstream file under the HMI flags gives other
   sizes (its `aes_mixColumns` is inlined, the firmware's calls `rj_xtime` four times out of line at 0x89f11d8), so
   the firmware has an older revision or other flags.
+- Parked media functions: 0x87b9b00, 0x877499c, 0x9183a30 and 0x91848f4 (post and vcall shapes that did not match
+  after a few variants); 0x8781450 and 0x85d59a8 (81-insn pair, `new` of 0x4c6c bytes) untried.
+
+## Bluetooth DevCtrl notes
+
+- `CGBluetoothDevCtrl` request methods (`bt/CGBluetoothDevCtrl.cc`): `CGBluetoothDevListener *l = m_164; int ok = 0;
+  if (l == 0) hbAssertFailed(...); else ok = isActive(); if (ok) l->listenN(a); else { trace.error(...);
+  proxy()->notifyState(code); }`. Bodies whose `ok` is not a register need the `goto fail` / `done:` form.
+- Parked: 0x8f86624 (firmware keeps the `ok` flag materialized, ours folds it); 0x8f876bc (`fwd39`, ours loads
+  `m_16c`/mode through `add #108`, firmware through `mov.w` + `@(r0,r9)` and a different `r8`/`r9` split);
+  `TestDefault` sinks 0x8f8ec38, 0x8f8ec90, 0x8f8ef10 (two zero registers, `m_8` load order); 0x8f8884c and 0x8f8e3c4
+  (implicit r0/r1 inputs); the DevCtrl constructor 0x8f855c4 and destructors 0x8f85688, 0x8f85740, 0x8f857f8 need
+  a base-class restructure.
+- Bluetooth list templates (`bt/CBTLists.cc`, `CSGBluetoothApiLists.cc`, `CBSSEnums.cc`, `CBSSFactory.cc`,
+  `CGBluetoothDevCtrlTestSinks.cc`, `CSGBluetoothDeviceDtor.cc`, `CSGBluetoothApiBase.cc`) are matched; parked:
+  - 0x847f884 (`CSGBluetoothDevice` ctor, `new CBSSClient(...)` into the `CSGBluetoothApiBase` initializer) differs.
+  - 0x847f288, 0x847f798 (static-init wrappers): the firmware keeps `(init==1) & (prio==0xffff)` as one movt/and flag
+    in `r8` reused by four ifs; `&&`, int locals and `&` expressions do not give it.
+  - 0x84838a8, 0x848391c (PTMF invokers): target and function pointer are in swapped registers (`r3`/`r7`).
+  - 0x8f8f124, f1b0, f23c, f2c8, f354, f44c, f4d8 (TestSink payload sinks): identical except the firmware puts
+    `add #17,r4` in the `jsr` delay slot and ours the flag store; cast offset, `&p.flag + 1`, char pointer and a flag
+    local do not change it. 0x8f8f634 (901 insns) not attempted.
+  - 0x8481430, 0x8481558, 0x848374c, 0x8483864 read registers set by the caller and cannot come from C.
+  - Large and untried: 0x847ff28, 0x84823e0, 0x8480864, 0x8480c50, 0x8480f3c, 0x8481294, 0x8481aac, 0x8481c3c,
+    0x8481d70, 0x8481ff8, 0x8482114, 0x8482dc8, 0x84831fc, 0x84832fc.
+- Static initializers: C name is the asm label minus 4 when the body starts `mov.l r8; mov.l r9; cmp/eq r1,r5`, and
+  the exact address when it starts `mov.l r8; mov r4,r0` (multi-info bodies). Shape: `int k = 0xffff; int g = priority
+  == k && initialize == 1; if (int c = g) init(...); g = priority == k && initialize == 0; if (int c = g) fini(...)`.
+  Event-with-creator registrations take the creator function pointer.
+- A cast bound to a `const T &` parameter gets its stack slot after the named locals (fixes frame layout); a callee
+  declared `int` instead of `void` makes GCC call through r0.
+- `audio/parkedAttribute.cc` (not in cobjects): the `CPAudioManagementDevCtrl` `setAttribute*` family (7 functions)
+  parked; scheduling of `trace.info` around the nested calls differs. Splitting calls into locals made it worse.
+
+## CHBList instances and iPod
+
+- `hb/hbListCopyInst.cc`, `hbListResizeInst.cc`, `hbListReserveInst.cc` (`tools/genlistcopy.py`, `genlistresize.py`,
+  `genlistreserve.py`): the `hbListCopy<T>`, `CHBList<T>::resize` and `reserve` instances, one function per element type
+  read from the asm (size from the `shld`/`mul.l` scale, `operator=`, constructor and destructor addresses from the pool,
+  a file string per original source). Element copies are `operator=` (some need `void operator=`), plain scalars,
+  `__movstrSI12_i4` (12-byte POD) or `memcpy` (`struct { int m[N/4]; }`). Still in asm: ~120 copies, ~24 resizes and ~87
+  `reserve`-shaped functions with a second constructor or other layout, and the `insert`/`remove`/`squeeze` instances.
+- `hb/hbListInsertInst.cc` (`tools/genlistinsert.py`: plain element types only; the constructor/destructor ones differ in
+  the pool order), `hb/dsiDispatchInst.cc` (`genlistdispatch.py`: all 369 two-cast message dispatchers, with the
+  handler-less first cast `if (a) return;`; a file literal without an `s_` symbol is `d_<addr>`) and `hb/dsiStubInst.cc`
+  (`genliststub.py`: the stub senders with no payload, one word payload (`msg->word(off)` or `sub(B).m_w[k]`) or two
+  `const int &` words; ~580 still in asm: byte/short payloads, three or more words, structure copies via `operator=`).
+  These files are generated from the asm and match function by function; delete a function from them when it is
+  matched by hand elsewhere (duplicate symbol).
+- iPod (`mme/CPIPodCtrl.cc`, `CPIPodData.cc`, `CPIPodAutoplay.cc`, `CPIPodListHandling.cc`, `CPIPodSkipFolder.cc`):
+  the `CPIPodCtrl` slots use `CPMediaSubCtrl`'s order; the 44/32/52-byte list elements carry a `CPlaylistEntry`.
+  Parked: `CPIPodCtrl::reset` (0x878a578: ours schedules the `entry` stack store before `mov r8,r5`, so the call address
+  takes r1 where the firmware has r0; every spelling of the local gave the same).
