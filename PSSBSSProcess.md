@@ -976,6 +976,16 @@ noted. Halfword and line counts are the size of the difference.
   `&conns[slot].f98` pointer (r11) are swapped. Needed: `m = arg` after `slot`, `m` only in the poll calls (a second
   pseudo that gets spilled), `struct sdap_msg`'s `list` as `unsigned int` so the `idx = 0` store makes case 2 reload it.
   Ruled out: declaration orders, `ret = 0` placements, a block-local ret in the `f98 != 0` arm, asm-block search.
+- sdap_event (081df560, 2392 bytes, C and a sdap.h copy in out/wip/sdap_event; the SDAP search-result callback
+  `(struct sdap_msg *m, unsigned idx)`, a switch on `m->type` 1..6: 1 link setup (the btcli_chEvent link block) and
+  first search, 2 timeout/retry, 3 close and free of the `f4dc`/`f51c` UUID copies, 4 the result PDU walk per `f98`
+  state (`sdp_parse` 08210e70, a collect loop for type 1 and 9 items inlined twice, `sdp_parse2` 08210910,
+  `sdap_sendNext`/`sdap_sendRequest`), 5 error, 6 appends `m->len` bytes to `padcc` up to 0x400). The draft's
+  frame (36, `ev` a 24-byte struct), case order, call sequence and case 1 match in shape; 1000 of 1180 halfwords
+  differ, mostly register naming. The original holds `m` in r8 and `idx` in r12 and mixes `sdap_conns[idx].x`
+  recomputation (`mul.l` per access) with a `&sdap_conns[idx]` pointer in r10 plus the offset in r13 in case 4; the
+  draft writes `sdap_conns[idx]` everywhere and ends up with `m` in r11 and info/link/addr one register high.
+  Not tried: pointer locals per case, `m` copies, asm uses for allocation priority.
 - MtagPlugin_Start (080a6ac4, C in out/wip/pss-r2d-MtagPlugin_Start.c, 1 halfword): the table setup is an inline
   helper with its own `ret` (r11), called from `int ret = 0; if (state != 0) ret = 4; else { ret = helper(); if (ret
   != 0) state = 0; else state = 1; } return ret;`. The outer `ret` is the prologue's `mov #0,r0` that the helper's
