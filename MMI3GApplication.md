@@ -510,3 +510,14 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   `BACK_TO_TABLES`); not attempted beyond a first compile. The 2011 upstream file under the HMI flags gives other
   sizes (its `aes_mixColumns` is inlined, the firmware's calls `rj_xtime` four times out of line at 0x89f11d8), so
   the firmware has an older revision or other flags.
+
+## Bluetooth DevCtrl notes
+
+- `CGBluetoothDevCtrl` request methods (`bt/CGBluetoothDevCtrl.cc`): `CGBluetoothDevListener *l = m_164; int ok = 0;
+  if (l == 0) hbAssertFailed(...); else ok = isActive(); if (ok) l->listenN(a); else { trace.error(...);
+  proxy()->notifyState(code); }`. Bodies whose `ok` is not a register need the `goto fail` / `done:` form.
+- Parked: 0x8f86624 (firmware keeps the `ok` flag materialized, ours folds it); 0x8f876bc (`fwd39`, ours loads
+  `m_16c`/mode through `add #108`, firmware through `mov.w` + `@(r0,r9)` and a different `r8`/`r9` split);
+  `TestDefault` sinks 0x8f8ec38, 0x8f8ec90, 0x8f8ef10 (two zero registers, `m_8` load order); 0x8f8884c and 0x8f8e3c4
+  (implicit r0/r1 inputs); the DevCtrl constructor 0x8f855c4 and destructors 0x8f85688, 0x8f85740, 0x8f857f8 need
+  a base-class restructure.
