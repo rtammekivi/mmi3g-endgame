@@ -179,9 +179,11 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   and `== 0` tests don't rotate the registers. `do { } while (0)` wrappers (one to three deep) around any run of the
   top-level statements leave at least 46 of the 78 differing lines.
 - `FUN_080920a0` (ID3v1 tag parser, `src/io-media-nvidia/park/mpa_id3v1.c`, 2.95 `-O2 -fno-function-cse`): the
-  same source as mme-becker's `mpega_parse_id3v1` (see `mme-becker.md`), 56 of 704 halfwords off with the same two
-  leftovers: the Artist block schedules `b = p + 34` before `t->cur[64] = 0` (swapping the two statements swaps `i`
-  and `b` between r2 and r3), and the Album copy of `p + 65` loses r13 to `p`, shifting literal pool 1 by 4 bytes.
+  same source as mme-becker's `mpega_parse_id3v1` (see `mme-becker.md`), 42 of 704 halfwords off with the same two
+  do { } while (0) wraps (Artist's `b = p + 34; t->cur[64] = 0;` and the Album fourcc store to `return 1`) and the
+  same two leftovers: the Artist block schedules `b = p + 34` before `t->cur[64] = 0` (swapping the two statements
+  swaps `i` and `b` between r2 and r3), and the Album copy of `p + 65` loses r13 to `p`, shifting literal pool 1 by
+  4 bytes.
 - `MmSetInputPosition` (`src/io-media-nvidia/park/mm_set_input_position.c`): identical but for the `a` argument
   (r11 in the original) and the found `MediaSetInputPosition` interface (r13) swapping registers. Declaration order,
   assignments instead of initialisers, `flt = (void *)(sp = 0)` and flipping the final `sp == 0` test don't change it.
