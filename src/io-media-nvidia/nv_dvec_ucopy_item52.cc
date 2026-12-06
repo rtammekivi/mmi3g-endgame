@@ -16,17 +16,23 @@ typedef std::vector<dvpk_desc> dvpk_vdesc;
 
 template<> dvpk_desc *std::__uninitialized_copy_aux<dvpk_vdesc::const_iterator, dvpk_desc *>(dvpk_vdesc::const_iterator, dvpk_vdesc::const_iterator, dvpk_desc *, __false_type);
 
+struct dvpk_date {
+    unsigned x, y, z;
+};
+
+struct dvpk_time {
+    unsigned x, y, z;
+};
+
+struct dvpk_dur {
+    unsigned x;
+};
+
 struct dvpk_item4 {
     unsigned a;
-    struct {
-        unsigned x, y, z;
-    } s;
-    struct {
-        unsigned x, y;
-    } t;
-    struct {
-        unsigned x, y;
-    } u;
+    dvpk_date s;
+    dvpk_time t;
+    dvpk_dur d;
     unsigned i, j;
     dvpk_vdesc descs;
 };
