@@ -248,7 +248,6 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   vt/function-pointer locals, real virtuals, store orders, zero locals, sub-struct pointers and `volatile` don't help.
   For `cb60`, a union-with-`char` `set_mode` field plus a function-pointer local after the md stores gives the
   original schedule but swaps the vt/value/0x52 registers (12); fn/vt local permutations bottom out at 7.
-- `FUN_0809c4e0`: SjLj. Not tried.
 - `FUN_0809d4c0` (capture frame done, `src/io-media-nvidia/park/nv_frame_done.cc`): 105 of 688 halfwords, same size.
   `fill = 0` declared before the sub rect (its zero stores the rect's `p0`), set under `__builtin_expect(..., 1)`, the
   sub rect stores in `p0.x, p1.x, p0.y, p1.y` order, and the std test is `!x0 || (!x8 && x30c)`. Left: in the first
@@ -262,7 +261,7 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   before the base and 0x22c later, the r9 pop and the pool split. Plain `self->dirty = 1` (moves the loads before
   the pop but keeps the r0 index), a `rf_cap *` copy, `int *` to `dirty`, `b` read after the store, `int`/`!= 0`
   `neg`, `b < 0` in the temporary and a statement expression don't fix it.
-- SjLj, not tried: `FUN_080a0920`, `FUN_080a29e0`, `FUN_080a3b40`, `FUN_080a4d20`.
+- SjLj, not tried: `FUN_080a3b40`, `FUN_080a4d20`.
   The mixer get/set pairs (`nv_obj_mixer_set.cc`) store the guard's pointer as an `int` (see the CDDA scope).
 - "Copy q before `add #N`" (`mov r4,rX; add #N,rX`) comes from converting `this` to a base class at offset N inside a
   member function (`nv_vqueue_put.cc`: `struct NvVq : NvVqBase, NvVqHost` with member `put` labelled

@@ -330,6 +330,7 @@
 0809c0e0 src/io-media-nvidia/nedl_video_mode.c
 0809c360 src/io-media-nvidia/nedl_osd_size.cc
 0809c460 src/io-media-nvidia/nedl_palette.cc
+0809c4e0 src/io-media-nvidia/nedl_frame_in.cc .gcc_except_table=0837a922
 0809c700 src/io-media-nvidia/nedl_surface_cmds.c
 0809c7a0 src/io-media-nvidia/nedl_surf_info.cc
 0809c860 src/io-media-nvidia/nedl_surf_cmds.cc
