@@ -442,6 +442,24 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   `this + 124` pointer kept in r1, value read as `add #-60`/`-4`/`-16` from it, stored through `this`: the
   sub-object-reference form read the value from the sub-object too); the 26 functions that start `mov r2,r4`
   (`FUN_08084d62(r2, a, b)`, r2 an implicit input, 0x87dc240 and others) cannot come from C.
+- Static initializers (`staticInit` of one trace info, `CAmpLC::global` and the like, `audio/staticInit.cc`,
+  `video/staticInit.cc`): the asm file starts 4 bytes late (its `mov.l ..,r1; mov r4,r0` sit in the next function's
+  island), so the C function takes the label of the real entry, `FUN_<address - 4>`; callers already refer to it.
+- `CSPH*SA` setter family (`audio/CSPHSoundSA.cc`, `tuner/CSPH*TunerSA.cc`, generated from the asm): `if (!this)
+  hbAssertFailed(line, file); op(p.m_a); if (lockStatus(&lock) == -1) { op(p.m_b); lockStatus(&lock); }`, the
+  request struct a `const T &` parameter (a pointer parameter swaps r8/r9), `-fno-optimize-sibling-calls`. A callee
+  with a constant second argument (`mov #0,r6` hoisted into the `bf.s` delay slot) is parked: 0x9091178, 0x90bea68,
+  0x911a750 (ours puts `mov r8,r4` there).
+- `CAmpLC` (`audio/CAmpLC.cc`) fields past displacement range are plain members; the mixer link is at `this + 64 + 4`.
+- `CTVTunerPresCtrl` request traces (`tuner/CTVTunerPresCtrlRequest.cc`): byte arguments are `const unsigned char &`,
+  a signed third one `const char &` (no `extu.b`), the error name is `errorName(const int &)`; `switch` bodies are
+  emitted in source order (`requestSetEPGMode` writes `case 2` before `case 1`).
+- Parked: `CTVTunerPresCtrl::requestVideoStandardInfo` (0x89b2804, the `add #-4,r15` goes into the second `bt.s` delay
+  slot and the default arm is a bare `bra`; if/else, ternary and `switch` in either order all differ),
+  `requestSwitchSource` (0x89b672c, the `info` address is reloaded in the two-call arm, ours keeps it in r9),
+  `CAudioTable::getPriority`/`getFadeFlag`/`getStaticFlag`/`getAudioGroup`/`getVolLockFlag` (0x837d1e0-0x837d520, draft
+  in `audio/parked.cc`: the firmware keeps `56` in r2 and the row in r2, ours r1 and r4), `CVideoConnection`
+  0x8433564 (starts `mov r2,r10`).
 
 ## Upstream libraries
 
