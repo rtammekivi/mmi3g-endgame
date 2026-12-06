@@ -4180,6 +4180,7 @@
 081b15ec src/PSSBSSProcess/BssGap_TimeoutSendHCICommand.c
 081b1628 src/PSSBSSProcess/BssGap_ExecSendHCICommand.c
 081b16dc src/PSSBSSProcess/BssGap_BusySendHCICommand.c
+081b1760 src/PSSBSSProcess/BssGap_CallSendHCICommandCB.c
 081b1b78 src/PSSBSSProcess/BssGap_FindName.c
 081b1bbc src/PSSBSSProcess/BssGap_NextEntry.c
 081b1c2c src/PSSBSSProcess/BssGap_AddRequest.c
