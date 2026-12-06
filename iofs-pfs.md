@@ -85,6 +85,18 @@ Working notes for the iofs-pfs.so whole link (`PLAN.md`); the `linkso.py` proced
   functions; matched callers of `dev->d->t->fn(dev->d->t, ...)` (GetObject, mtp_execute) all use the tied shape.
   In pfs_get_object_info our `fp + N` address pseudos are created late by `purge_addressof` and carry no
   `REG_EQUIV`, so reload cannot rematerialize them into the argument register as the original appears to.
+- Ruled out for all three: values computed once into a variable that lives across the calls and is left without a
+  hard register because the call-saved registers are taken. Disconnect saves only r8 and r9 (with r12, r14), so
+  r10, r11 and r13 are free and nothing in it is short of a call-saved register. In Connect all five are taken (`hr`
+  r8, `dev` r9, `arg` r10, `a` r11, `b` r13, `opened` already on the stack); `struct mtp_transport **tp =
+  &dev->d->t;` at the top takes r11 and spills `b` (107/128), a top-level `d = dev->d` gives 100/128. In
+  pfs_get_object_info `struct mtp_objinfo **pinfo = &info;` at the top stays unallocated but has no `REG_EQUIV`
+  (cse writes a `REG_EQUAL` only when the source is already in its table), so it gets a stack slot (466).
+  `pinfo = &info;` right after the `OP_GET_OBJECT_INFO` call copies the argument pseudo and gets `REG_EQUIV (plus
+  r14 92)`, but global-alloc gives it r11 (433): r11 and r13 are unused in the original's info section too. Forced
+  unallocated (`-ffixed-r11 -ffixed-r13`, diagnosis only), reload substitutes the equivalence and loads it as `mov
+  #92,r0; mov.l @(r0,r14),r4`, not the original's `mov r14,r4; add #92,r4; mov.l @r4,r4`, so an unallocated
+  `fp + N` pseudo with a `REG_EQUIV` is not what the original had either.
 
 ## pfs_mtp.c
 
