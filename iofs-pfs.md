@@ -151,6 +151,21 @@ Working notes for the iofs-pfs.so whole link (`PLAN.md`); the `linkso.py` proced
   `&format` in r8, not the per-use rebuild. On SH, locals' frame offsets are final at expand time (no
   outgoing-argument area), so an SImode stack local above 60 would also be split by LEGITIMIZE_ADDRESS into
   `fp + 64` and `@(d - 64)`.
+- Without asm, a pointer to the `d + 124` block reassigned at each use gives Connect's and Disconnect's load shape:
+  `struct mtp_tsub { char pad[48]; struct mtp_transport *t; int xb0; } *l;` and `l = (struct mtp_tsub *)((char
+  *)dev->d + 124); t = l->t; t->close(t);` with one `l` and one `t` for all sites. `l` sets and dies several
+  times, so it is global, and cse cannot fold it as it folds `pi = &info`. Its preferences are the dying local
+  `d`'s r1 (`set_preference` sees `d` already allocated) and `t`'s r4 (merged on the death in `t`'s set).
+  `find_reg` takes the lowest-numbered preferred register, so `l` lands in r4 only when it also conflicts with r1.
+  In Disconnect that happens when `l` also serves `l->t = NULL`, where the zero takes r1 (57 to 12 off).
+  What remains: the original's store uses another pseudo (r2), and the tail's `dev + 0xfc` is in r4 with the zero
+  in r3. That is the `B` of MtpDevice_ResetSession (`5d00`, the same three stores with `dev` in r4), which looks
+  global: `dev`'s r4 copy preference merged on its last use. A 192-way sweep (each site's `dev->d`, `d + 124`
+  and `t` direct or through `d`/`l`/`l2`/`t`) found nothing below 12, and the tail as a `static __inline__`
+  helper changes nothing. Connect with the same `l`/`t` and `unsigned size = 0x2000` is 46 off (from 89): `l`
+  takes r3 (preferences 3 and 4), and the original's end store has both `dev->d` and `d + 124` in r4.
+- `-ftest-coverage`, `-fgcse`, `-fpic`, `-f[no-]strength-reduce`, `-f[no-]thread-jumps`, `-fno-cse-skip-blocks`,
+  `-fstrict-aliasing`, `-fno-peephole` and `-fschedule-insns` leave all three functions as far or farther off.
 
 ## pfs_mtp.c
 

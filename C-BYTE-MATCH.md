@@ -107,6 +107,12 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   `REG_EQUAL` on its set, which it
   does only if the address is already in cse's table in the same block (a copy of a call-argument temp); the first
   `p = &local` of a block gets none and, unallocated, goes to a stack slot (iofs-pfs pfs_get_object_info).
+- **Address sum kept apart from its dying base (2.95)**: `mov r1,r4; add #124,r4; mov.l @(48,r4),r4` where ours
+  ties the sum to the base (`add #124,r1`) is a pointer variable set to the sum before each use (`l = (T *)((char
+  *)p->d + 124); x = l->f;`): set and dead several times, it is global, so local-alloc cannot tie it. global.c
+  `find_reg` then takes the lowest-numbered preferred register (copy preferences first), not `REG_ALLOC_ORDER`: with
+  the base's r1 and the loaded value's r4 among its preferences it gets r1 unless it conflicts with r1 somewhere
+  (iofs-pfs MtpDevice_Disconnect, parked).
 - **Frame block that is spill slots**: words after all locals, reached through one base below the first slot
   (`mov.w #0xbc,r0; add r14,r0; mov.l r5,@(16,r0)`), and reloaded right after a store (`i++`), are reload's spill
   slots in pseudo order, not a struct or volatile locals (those are allocated at their declaration, and cse keeps a
