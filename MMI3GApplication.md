@@ -455,9 +455,21 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   - Parked: `Resp_Dial` 0x84a918c, `Resp_SelectNetworkOperator` 0x84a7a4c, `Resp_SetHandsfree` 0x84aa1cc: callback
     slot at exactly `base` is called as `mov.l @(0,r8),r1` (the `vt + 0` form gives `@r8`). `bthsPBGet*Numbers*`
     (0x8836a70, six of them: `this[20]` state tested twice with branches, `add #104,r5` in the first delay slot).
-    `HandleResp_*`/`HandleEvnt_*` of the `CSGTelDev*Api` (about 180, 46-349 insns: message getters `FUN_08f71190`/
-    `08f71230`/`08f711dc`, local helper structs with constructor, converter and destructor, then a virtual call) are
-    untouched.
+    `HandleEvnt_` Callwaiting 0x84af7dc, Clir 0x84af904, Suppservice 0x84b0074, Ussd 0x84b0164 (only `r10`/`r12`
+    swapped) and `HandleResp_ReadSCA` 0x84a1eec (42 diff lines in every declaration order).
+  - `HandleResp_*`/`HandleEvnt_*` (`bt/CSGTelDev*ApiHandle.cc`, `CTelDevApi.h`): `CHBTrace trace(&T); trace.info(fmt,
+    gcf);` then the argument objects, a getter chain (`getInt` `FUN_08f71190`, `getArg` `FUN_08f71230`, `getString`
+    `FUN_08f711dc`) and a virtual `Resp_X(values, gcf, x)`. Pass the value getters inside the virtual call so the vptr
+    loads first. A two-fetch chain is `int ok = 0; if (c0) ok = 1; int good = ok != 0; if (!good || !c1) gcf = 1;`
+    (plain `ok` folds through gcse); with three fetches only the last test uses `good`. Events start with `int gcf =
+    0;`. The goto lifts in `CSGTelDevApiLift.cc` cover the irregular ones.
+  - Enum parse/value helpers (`CTelDevEnumParse.cc`, `CTelDevEnumValue.cc`): `unsigned i` over the `{value, name}`
+    table (`cmp/hi`), `m_4 = s; m_4.truncate(0)`. `Call_X(const T &a, int b)` with an argument: `lookup`,
+    `handle->checkInt/checkStr`, `delete handle; handle = 0`, then `send` (`CSGTelDevApiCallArg.cc`). List copies
+    `copyElems_*` (`CTelDevListCopy.cc`): 12-byte elements, assert line 51, element `operator=`.
+  - Untouched: the `CHBList<T>::resize` family (shape of 0x84b9a9c), the 12-byte-element `CHBList` destructors,
+    `CBthsSMS`/`CBthsPhonebook` 0x8830000, the `CSms*` FSMs 0x8970000-0x8990000, `CConMan`, `CBTTasks`,
+    `CBTReconnect`, `CBTPersistenceData`, `CBluetoothPres*`.
 
 ## Upstream libraries
 
