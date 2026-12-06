@@ -586,3 +586,23 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   declared `int` instead of `void` makes GCC call through r0.
 - `audio/parkedAttribute.cc` (not in cobjects): the `CPAudioManagementDevCtrl` `setAttribute*` family (7 functions)
   parked; scheduling of `trace.info` around the nested calls differs. Splitting calls into locals made it worse.
+
+## CHBList instances and iPod
+
+- `hb/hbListCopyInst.cc`, `hbListResizeInst.cc`, `hbListReserveInst.cc` (`tools/genlistcopy.py`, `genlistresize.py`,
+  `genlistreserve.py`): the `hbListCopy<T>`, `CHBList<T>::resize` and `reserve` instances, one function per element type
+  read from the asm (size from the `shld`/`mul.l` scale, `operator=`, constructor and destructor addresses from the pool,
+  a file string per original source). Element copies are `operator=` (some need `void operator=`), plain scalars,
+  `__movstrSI12_i4` (12-byte POD) or `memcpy` (`struct { int m[N/4]; }`). Still in asm: ~120 copies, ~24 resizes and ~87
+  `reserve`-shaped functions with a second constructor or other layout, and the `insert`/`remove`/`squeeze` instances.
+- `hb/hbListInsertInst.cc` (`tools/genlistinsert.py`: plain element types only; the constructor/destructor ones differ in
+  the pool order), `hb/dsiDispatchInst.cc` (`genlistdispatch.py`: all 369 two-cast message dispatchers, with the
+  handler-less first cast `if (a) return;`; a file literal without an `s_` symbol is `d_<addr>`) and `hb/dsiStubInst.cc`
+  (`genliststub.py`: the stub senders with no payload, one word payload (`msg->word(off)` or `sub(B).m_w[k]`) or two
+  `const int &` words; ~580 still in asm: byte/short payloads, three or more words, structure copies via `operator=`).
+  These files are generated from the asm and match function by function; delete a function from them when it is
+  matched by hand elsewhere (duplicate symbol).
+- iPod (`mme/CPIPodCtrl.cc`, `CPIPodData.cc`, `CPIPodAutoplay.cc`, `CPIPodListHandling.cc`, `CPIPodSkipFolder.cc`):
+  the `CPIPodCtrl` slots use `CPMediaSubCtrl`'s order; the 44/32/52-byte list elements carry a `CPlaylistEntry`.
+  Parked: `CPIPodCtrl::reset` (0x878a578: ours schedules the `entry` stack store before `mov r8,r5`, so the call address
+  takes r1 where the firmware has r0; every spelling of the local gave the same).

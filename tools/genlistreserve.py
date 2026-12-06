@@ -1,0 +1,85 @@
+"""Generate hb/hbListReserveInst.cc from the asm tree (out/build/MMI3GApplication/asm/seg0): every CHBList reserve instance whose element type (size, operator=, constructor/destructor addresses) is read from the asm; keeps only functions that match. Run from the repo root inside nix develop: tools/genlistreserve.py <out.cc>"""
+import glob, re, os, sys, io, contextlib
+sys.path.insert(0, "tools")
+import clscheck
+
+d = "out/build/MMI3GApplication/asm/seg0/"
+FLAGS = "/* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fcheck-new -fno-strict-aliasing -fno-rerun-cse-after-loop -Isrc/MMI3GApplication/hb */\n"
+EXCL = set(sys.argv[2].split()) if len(sys.argv) > 2 else set()
+feat = {}
+for f in sorted(glob.glob(d + "FUN_*.S")):
+    t = open(f).read()
+    if "FUN_0807e760" not in t or "FUN_0807e79c" not in t or "mov.l @(4,r4),r1" not in t:
+        continue
+    addr = os.path.basename(f)[4:12]
+    if addr in EXCL:
+        continue
+    pool = re.findall(r"\.(?:u)?a?long (FUN_[0-9a-f]+)", t)
+    if pool[:1] != ["FUN_0807e760"] or pool[-1:] != ["FUN_0807e79c"]:
+        continue
+    ins = [re.sub(r"^.*?! [0-9a-f]+ ", "", l) for l in t.split("\n") if l.startswith("\t.short")]
+    size = None
+    for i, l in enumerate(ins):
+        m = re.match(r"mov #(-?\d+),r(?:0|1)$", l)
+        if m and i + 1 < len(ins):
+            nxt = " ".join(ins[i + 1:i + 4])
+            if "shld r" in nxt:
+                size = 1 << int(m.group(1)); break
+            if "mul.l r1," in nxt:
+                size = int(m.group(1)); break
+        m = re.match(r"mov\.w 0x[0-9a-f]+,r1 ! ([0-9a-f]+)$", l)
+        if m and i + 1 < len(ins) and "mul.l r1," in " ".join(ins[i + 1:i + 3]):
+            size = int(m.group(1), 16); break
+    if size is None:
+        continue
+    feat[addr] = dict(size=size, pool=pool, n=len(ins))
+
+
+def emit(a, ft, kind):
+    E = "R" + a
+    p = ft["pool"]
+    L = []
+    syms = []
+    ln = len(E)
+    if len(p) == 3:
+        copy = p[1]
+        L.append("struct %s { char m_d[%d]; };" % (E, ft["size"]))
+        if kind == "int4" and ft["size"] == 4:
+            L[-1] = "struct %s { int v; };" % E
+    elif len(p) == 5:
+        ctor, copy, dtor = p[1], p[2], p[3]
+        L.append("struct %s {\n    %s();\n    ~%s();\n    char m_d[%d];\n};" % (E, E, E, ft["size"]))
+        syms.append("_ZN%d%sC1Ev=0x%s" % (ln, E, ctor[4:]))
+        syms.append("_ZN%d%sD1Ev=0x%s" % (ln, E, dtor[4:]))
+    else:
+        return None, None
+    syms.append("_Z10hbListCopyI%d%sEvPT_PKS1_i=0x%s" % (ln, E, copy[4:]))
+    syms.append("_ZN7CHBListI%d%sE7reserveEi=0x%s" % (ln, E, a))
+    L.append("template void CHBList<%s>::reserve(int n);" % E)
+    return "\n".join(L), syms
+
+
+def build(items, path):
+    allsyms = []
+    for a, t, s in items:
+        allsyms += s
+    body = FLAGS + "/* asmtree-syms: _Znaj=0x0807e760 _ZdaPv=0x0807e79c %s */\n#include \"CHBList.h\"\n\n" % " ".join(allsyms)
+    body += "\n\n".join(t for _, t, _ in items) + "\n"
+    open(path, "w").write(body)
+
+
+items = []
+for a, ft in feat.items():
+    t, s = emit(a, ft, "x")
+    if t:
+        items.append((a, t, s))
+build(items, "out/rv_try.cc")
+buf = io.StringIO()
+with contextlib.redirect_stdout(buf):
+    clscheck.check("out/rv_try.cc", None, True)
+out = buf.getvalue()
+bad = set(re.findall(r"differs: FUN_([0-9a-f]{8})", out))
+print(len(items), "tried", len(items) - len(bad), "ok", out[:300] if "error" in out else "")
+good = [x for x in items if x[0] not in bad]
+build(good, sys.argv[1])
+open("out/rv_bad.txt", "w").write(" ".join(sorted(bad)))
