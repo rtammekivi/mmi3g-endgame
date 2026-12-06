@@ -541,15 +541,6 @@ noted. Halfword and line counts are the size of the difference.
 - sppch_sdpParse (081e88c8): the 0x111e/0x111f retry reproduces the stack copy of the first result, but the original
   keeps `ret = 1` live in r13 and loads the stack copy into r2, so both paths cross-jump at the length compare; ours
   loads it into r0 and merges only after the first store.
-- sppch_open (081e9144): code and stack frame match; only the callee-saved registers are permuted (original r9
-  `&ch[0].f1a8`, r10 `sppch`, r11 ret, r12 the 0x288 stride; ours r11, r9, r12, r10). Empty asm uses of `ret`, `idx`,
-  `dev` or `param` at any statement don't fix the permutation. `ret` pinned to r11 (86 off, 2 bytes shorter) and a
-  plain or r10-pinned `&sppch` base pointer (74-112) are worse.
-  Retry: `--param max-cse-path-length=2` puts `ret` in r11 and the stride in r12 as in the original (60 of 142,
-  first diff at the f1a8 base); left are `&sppch`/the `f1a8` base in r9/r10 (original r10/r9) and `&f1a4`, which the
-  original derives as `f1a8` base - 4 where ours loads a literal. `(char *)&f1a4 + 4`, `f1a8 - 4` and store orders
-  don't change it.
-  Asm-block search (greedy, r0-r13 pins): one r10 occupy block cuts the diff from 39 to 17 lines, no match.
 - bt_hciEventIn (081ea838, C in out/wip/rp2-btcore with its btstack.h diff naming `aclMtu`/`scoMtu`/`bufCmd`/`f241e`,
   86 of 386 aligned lines): HCI event dispatch. Case order 19, 3/44, 5, 15 (`q++`, falling into) 14, 16/26, 0xff; the
   completed-packets loop as `for (j = 0; j < n; j++)` over `q + j * 4` (loop.c makes the `dt` counter and pointer);
@@ -571,24 +562,6 @@ noted. Halfword and line counts are the size of the difference.
   saves r10 for case 8; ours shares one zero and reuses it for later byte stores. Cases 2-4 share one `mov #0,r5`
   tail, and case 8's `cur` base differs. A separate initialised local and `a = b = 0` did not help.
   Asm-block search: a `step` use and a bare `0` use take 41 to 28, 4 rounds to 27 lines, no match: the shape is off.
-- bt_scoConnect (081f2428, C in out/wip/pss-bt2, 9 halfwords): the loop reads `s = *ps` once before it (`s->st`,
-  `s->custom`) and `__asm__ volatile ("" : : "r" (s));` before the `bt_scoAlloc` call gets the rest of the layout.
-  Left: the original loads `*ps` through the callee-saved copy (`@r10`, ours `@r4`) and keeps `s` in r2 with
-  `&s->st` in r3 (ours swapped). A separate pointer for the loop, `-fno-cse-*` flags and a second asm sweep
-  (every statement, every local, use and `+r`) did not change it.
-  Retry: `l == bt_scos[j].lnk` fixes the `cmp/eq` operand order (9 halfwords). Separate/`||`/negated forms of the
-  entry test, `s = *ps` inside the loop, a `"+r"` asm on `ps` before the load (loads through r9 but swaps `l`/`ps`),
-  the cse path lengths and single `-fno-*` flags don't fix the `@r4` load or the r2/r3 swap.
-  Retry 2: `-fno-cprop-registers` (16) shows the `@r4` is cprop_hardreg following the single-predecessor chain from
-  the entry; the original's load block was not chained. An asm clobber of r4 around the load, `T *const`
-  parameters, a separate loop pointer with the asm use on either (83+) and `-fno-rerun-*` are no closer.
-  Retry 3: a hard-register loop pointer (`register struct bt_sco *t __asm__("r1"/"r2"/"r3") = *ps;`) is 84-89.
-  Retry 4: `struct bt_sco *t = &bt_scos[i]; s = *ps; if (s == t)` inside the loop gives the `@r10` load (loop
-  hoists the 68 ahead of the load, which ends r4's copy of `ps`; still 9, only the s/&s->st r3/r2 swap left).
-  A separate loop pointer `u` (bt_scoConnect-u.c) puts `u`/`&u->st` in r2/r3 like the original, but the later `s`
-  takes the call's r0 and moves the return value to r1; `__asm__ volatile ("" : : : "r0");` after the null test
-  fixes that (23). Left there: `i`/the bt_scos base in r6/r5 (original r5/r6) and same/other in r3/r7 (r7/r6).
-  Padding asms, asm uses on `u`/`s` and clobbers of r0-r3 elsewhere don't flip them.
 - bt_muxTxNext (081f76a4, C in out/wip/pss-bt2, 84 of 198 halfwords): round-robin over the mux DLC list. The loop
   matches with the empty-queue test written in the `while` condition (`while (txq empty || !ready(m))`, threaded
   straight to the advance) and the rest of the readiness test as a static inline that returns a materialised flag
