@@ -25,11 +25,15 @@ struct NvDescIaTripleB {
     unsigned z;
 };
 
+struct NvDescIaDur {
+    unsigned x;
+};
+
 struct NvDescIaEvent {
     unsigned a;
     NvDescIaTriple b;
     NvDescIaTripleB c;
-    unsigned d;
+    NvDescIaDur d;
     void *e;
     unsigned f;
     std::vector<CNvDescriptor> descs;
@@ -41,12 +45,9 @@ extern template std::vector<CNvDescriptor> &std::vector<CNvDescriptor>::operator
 extern template ft_ie_iter std::__uninitialized_copy_aux<ft_ie_iter, ft_ie_iter>(ft_ie_iter, ft_ie_iter, ft_ie_iter, __false_type);
 extern template CNvDescriptor *std::__uninitialized_copy_aux<__gnu_cxx::__normal_iterator<const CNvDescriptor *, std::vector<CNvDescriptor> >, CNvDescriptor *>(__gnu_cxx::__normal_iterator<const CNvDescriptor *, std::vector<CNvDescriptor> >, __gnu_cxx::__normal_iterator<const CNvDescriptor *, std::vector<CNvDescriptor> >, CNvDescriptor *, __false_type);
 
-template ft_ie_iter std::vector<NvDescIaEvent>::erase(ft_ie_iter, ft_ie_iter);
 template void std::vector<NvDescIaEvent>::_M_insert_aux(ft_ie_iter, const NvDescIaEvent &);
 
 __asm__(".set _ZNSt6vectorI13CNvDescriptorSaIS0_EEaSERKS2_, FUN_081ccb20\n"
-        ".global FUN_081c0f60\n"
-        ".set FUN_081c0f60, _ZNSt6vectorI13NvDescIaEventSaIS0_EE5eraseEN9__gnu_cxx17__normal_iteratorIPS0_S2_EES6_\n"
         ".set _ZSt24__uninitialized_copy_auxIN9__gnu_cxx17__normal_iteratorIP13NvDescIaEventSt6vectorIS2_SaIS2_EEEES7_ET0_T_S9_S8_12__false_type, FUN_081cb0c0\n"
         ".set _ZSt24__uninitialized_copy_auxIN9__gnu_cxx17__normal_iteratorIPK13CNvDescriptorSt6vectorIS2_SaIS2_EEEEPS2_ET0_T_SB_SA_12__false_type, FUN_081c3aa0\n"
         ".global FUN_081c56c0\n"

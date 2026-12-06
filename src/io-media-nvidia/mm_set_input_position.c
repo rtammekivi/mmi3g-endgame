@@ -1,5 +1,14 @@
 /* asmtree-cflags: -gcc=2.95 -O2 */
 /* asmtree-syms: AoGetInterface=0x08045c84 AoLog=0x080453f0 MmSeek=0x08086240 */
+#define W1(x) do { x } while (0)
+#define W2(x) W1(W1(x);)
+#define W4(x) W2(W2(x);)
+#define W8(x) W4(W4(x);)
+#define W16(x) W8(W8(x);)
+#define W32(x) W16(W16(x);)
+#define W64(x) W32(W32(x);)
+#define W80(x) W64(W16(x);)
+
 struct mm_filter {
     int pad[5];
     void *aoi;
@@ -49,6 +58,7 @@ int MmSetInputPosition(struct mm_graph *g, int pos, int unit, int flags)
     if (unit < 0 || flags)
         return 22;
     if (g->mode == 16) {
+        W80(
         for (i = 0; i < g->count; i++) {
             tc = AoGetInterface(g->filters[i]->aoi, str_time_conv, 100, 0);
             if (tc) {
@@ -59,6 +69,7 @@ int MmSetInputPosition(struct mm_graph *g, int pos, int unit, int flags)
                 return MmSeek(g, t);
             }
         }
+        );
         AoLog(3, msg_no_conv);
         return 0xfbc;
     }

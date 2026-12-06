@@ -138,7 +138,8 @@ int fsq_obj::play()
         return 0x80000042;
     buf->pos = (unsigned long long)x154 * esize;
     unsigned long long got = 0;
-    r = ctl.reader->Read(name, buf->pos, buf->size, buf->data, &got);
+    fsq_buf *p = buf.operator->();
+    r = ctl.reader->Read(name, p->pos, buf->size, buf->data, &got);
     if (NV_FAILED(r) || got < esize) {
         if (x158 == 0 && items.front().x104 != (unsigned)-1) {
             buf.release();

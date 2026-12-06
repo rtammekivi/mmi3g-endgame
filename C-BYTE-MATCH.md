@@ -749,6 +749,18 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   where the source stores the constant 0 is an inlined `if (r < 0) return r; f->mode = 0; return 0;`. cse reuses
   the known-zero sign value for the 0, which keeps combine from folding to `cmp/pz`; the single-exit form
   `if (r >= 0) { f->mode = mode; r = 0; } return r;` gets jump-threaded instead (`nv_file_stdio_read.cc`).
+- **Live-length crossover via nested `do { } while (0)` (GCC 2.95 `-O2`)**: when two variables both appear in a block
+  and the one with fewer refs (`r_a < r_b`) has a shorter live length (`L_a < L_b`), wrapping that block in deeply
+  nested `do { } while (0)` blocks adds the same `+K` to both ref counts until `(r_a + K)/L_a > (r_b + K)/L_b`,
+  swapping their `global_alloc` priority without adding scheduling barriers inside the block (`MmSetInputPosition`).
+- **Ignored callee return type affects `r0` scheduling (GCC 2.95 `-O2`)**: declaring a callee whose return value is
+  discarded as `int` instead of `void` emits `(set (reg r0) (call ...))` instead of `(call ...)`, adding an output
+  dependence on `r0` that can delay moving an earlier call's `r0` result into an argument register
+  (`cdda_streamer_read.c`).
+- **SjLj spilled slot order of an inlined `operator->()` (GCC 3.3)**: when every pseudo lives across SjLj dispatch,
+  `reload` assigns spill slots in pseudo-number order. In `smart->field`, the inlined `this` is numbered before the
+  return value; binding the return value to a local (`T *p = smart.operator->(); ... p->field`) allocates `p`'s pseudo
+  before expanding `operator->()`, putting the returned pointer at the lower stack slot (`nv_cmdq_play.cc`).
 
 ## 5. Sweep small hypotheses instead of guessing one by one
 

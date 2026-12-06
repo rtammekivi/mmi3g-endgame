@@ -108,9 +108,6 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
 
 ## Parked
 
-- `MmSetInputPosition` (0x8086440, `src/io-media-nvidia/park/mm_set_input_position.c`, `-gcc=2.95 -O2`): 9 lines,
-  `pos` and `found` swap r11/r13. Declaration order, a late `found = 0`, `void *found`, an `else` around the
-  second loop and moving the `f` store don't help.
 - `FUN_0804a080` (mediafs set parameter, `src/io-media-nvidia/park/mediafs_set_param.c`): register allocation. The
   original spills `name`, the counter `i` and `&p->count` to the stack and keeps `value` in r13; ours keeps `i` in a
   register and spills `value`. A `volatile` counter lands at the wrong slot; declaration order does not help.
@@ -178,13 +175,6 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   A shared `nomem:` return (also for the `alloca` check), `||` for the two allocations or the two `continue` tests,
   and `== 0` tests don't rotate the registers. `do { } while (0)` wrappers (one to three deep) around any run of the
   top-level statements leave at least 46 of the 78 differing lines.
-- `MmSetInputPosition` (`src/io-media-nvidia/park/mm_set_input_position.c`): identical but for the `a` argument
-  (r11 in the original) and the found `MediaSetInputPosition` interface (r13) swapping registers. Declaration order,
-  assignments instead of initialisers, `flt = (void *)(sp = 0)` and flipping the final `sp == 0` test don't change it.
-  Ours has `sp` at 7 references (loop-weighted) against `a` at 4, so `sp` wins; `if (sp)` around the final call,
-  `continue`, a copy of `a` or of `sp` don't change the counts enough. Neither do block-local temps for the call
-  results, `goto out`, testing `sp` before the `flt` store, `register` on `a` or `sp`, or an early `return 0`.
-  An `if (r) { AoLog(...); return r; } return 0;` tail and a filter local in either loop don't either.
 - `FUN_08085500` (format negotiation between two channels' ops, two 0x460-byte format structs on the frame,
   `src/io-media-nvidia/park/mm_format_negotiate.c`): register allocation. The original keeps the inner iterator's
   frame offset `0x8c0` in r12 and adds r14 at each call, and spills `sops` (frame 0x8dc). A plain `&diter` gives
@@ -208,11 +198,6 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   before it reallocate everything, and `goto` loops (no loop notes) stop the hoisting.
   A `strrchr` function-pointer local (set before the loop or in its condition, with or without a second copy),
   `for (p = strrchr(...); ...; p = strrchr(...))` and `!p[1]` don't add the copy.
-- `FUN_0808b920` (CDDA read loop with retries, `src/io-media-nvidia/park/cdda_streamer_read.c`): the original keeps
-  `lba` in r13 and spills `nsectors` to @16; ours spills `lba` and keeps `nsectors` in r12, a 48 vs 44 byte frame.
-  `mtx`/`cam` locals, `register`, declaration order and forms of the min don't help. By `-dl`, `nsectors` (15 refs
-  over 391 insns) outranks `trk` (6/110) and `lba` (5/114); splitting the range test, an early `count == 0` return
-  and other spellings of the halving and the min don't change that.
 - NEDL/NV q3.3 C++ that matched (`nedl_thread.cc`, `nedl_capture_*.cc`, `nv_capture_stats.cc`): the notifier test
   as a local `nedl_notifier *n = &self->ntf; if (n->obj && n->id != -1) n->obj->vt->notify(n->obj, n->id, 4);`;
   vtable calls through C function-pointer vtables, not `virtual`; callees declared `int` even when the result is
@@ -1463,13 +1448,6 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
 - Parked in `park/`: `nv_cmdq_open.cc` (SjLj 0x81a1440: flow and blocks match
   with `__builtin_expect` on the two cold tests, ~210 lines of register choices and function-context scheduling left;
   `*const` parameters, a free function, `insert(end(), it)`, case order and the usual `-fno-*` flags don't help).
-- Parked `park/nv_cmdq_play.cc` (SjLj 0x81a1980, LSDA 0x837d3a0, the play step `fsq_next` and `fsq_advance` call):
-  4 halfwords, two frame slots swapped. Every pseudo there lives across the SjLj dispatch, so slots follow pseudo
-  numbers. For the second `buf->` (the `pos` argument of the slot-13 `Read`) the original puts the returned `m_pT`
-  at sp+104 and the inline's `this` (`this + 0x1e8`) at sp+108; ours numbers the inline's `this` variable first
-  (236, retvar 238) and swaps them. The other three `buf->` inlines keep `this` first. Ruled out: `const`
-  operator->, `(*buf).pos`/`buf.operator->()`, a `NvPtr &` local, `Pos()` accessors, a reader local, signed
-  `pos`/`got`, `got` declaration points, `--param max-inline-insns`/`min-inline-insns` sweeps and the `-fno-*` set.
 
 ## DVB descriptor parser handlers (0x81b20a0 on)
 
@@ -1499,8 +1477,7 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   per-file element type names, explicitly instantiated and bound to `FUN_` labels. Nothrow callees (POD element copies)
   are explicit specializations with `__attribute__((nothrow))`, or extra SjLj regions appear. With `-nopad`, build.sh
   appends `.p2align 5` to each `.gnu.linkonce.t.*` section so the gaps between template functions are nop-filled.
-- Parked in `park/`: `nv_dvec_ucopy_item52.cc` (`FUN_081cb0c0`, 52-byte element copy: member-wise copy scheduling),
-  `nv_ps_demux_open.cc` (SjLj `FUN_081ce820`: store order, a 4-byte smaller frame, reader creation),
+- Parked in `park/`: `nv_ps_demux_open.cc` (SjLj `FUN_081ce820`: store order, a 4-byte smaller frame, reader creation),
   `nv_ps_demux_ctor.cc` (C2/C1 0x81cd4a0/0x81cd8c0; its D2/D1/D0 are `nv_ps_demux_dtor.cc`: the first loop stores
   `this+0x84` (state `obj`) every iteration from its own zero register; only a cast access to `bufs` keeps that store
   in the loop, and then `obj`'s address is still `this+68+64` instead of `this+0x84`).
@@ -1590,9 +1567,7 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
 ## Descriptor erase and insert templates (0x81be860 on)
 
 - `vector<...>::erase`/`_M_insert_aux`/`__uninitialized_copy_aux` instantiations for the descriptor element types, in
-  original order; out-of-range targets bind with `extern template` + `.set`. Parked in `park/`:
-  `nv_desc_insert_event.cc` (erase `FUN_081c0f60` and `_M_insert_aux` `FUN_081c56c0` for a 52-byte element: copy
-  scheduling follows alias sets). The `this-4` thunks
+  original order; out-of-range targets bind with `extern template` + `.set`. The `this-4` thunks
   at 0x81c0280..0x81c03e0 can only come from the unit defining their targets.
 
 ## H.264 NAL dispatch, FMO and CAVLC (0x81d4660 on)
