@@ -27,6 +27,7 @@ split src/MMI3GApplication/leaf/return_arg.cc
 split src/MMI3GApplication/leaf/return_const.cc
 split src/MMI3GApplication/leaf/set_field.cc
 split src/MMI3GApplication/leaf/set_field_const.cc
+split src/MMI3GApplication/leaf/media.cc
 split src/MMI3GApplication/leaf/calls.cc
 split src/MMI3GApplication/leaf/fields.cc
 split src/MMI3GApplication/leaf/calls_nosib.cc
@@ -211,6 +212,8 @@ split src/MMI3GApplication/mme/CPlaylist.cc
 split src/MMI3GApplication/lmgr/GLayermanagerClientQNX.c
 split src/MMI3GApplication/lmgr/GLayermanagerClientResourcemanagerClient.c
 split src/MMI3GApplication/video/CVideoWatchdogWorker.cc
+split src/MMI3GApplication/video/CSGVideoManagement.cc
+split src/MMI3GApplication/video/CVideoManagementDevCtrl.cc
 split src/MMI3GApplication/display/CDisplayManagementDevCtrl.cc
 split src/MMI3GApplication/display/CDisplayable.cc
 split src/MMI3GApplication/md5/md5.c
