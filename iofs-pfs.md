@@ -131,6 +131,16 @@ Working notes for the iofs-pfs.so whole link (`PLAN.md`); the `linkso.py` proced
 - Connect with an opaque global `d` per use (`({ d = dev->d; __asm__ ("" : "+r" (d)); d; })->t`) loses the tie:
   `mov.l @(r0,r9),r7; mov r7,r1; add #124,r1; mov.l @(48,r1),r4`. The `d + 124` pseudo stays local and takes r1
   (109/160, 118 when the first store also uses it).
+- At none of the 11 sites does the original have a label or branch between `mov r14,rN; add #N,rN` and the load:
+  the only branch targets there are the first instructions (`11346`, `11400`, `11550`, `1156c`). The info section
+  has no backward branch either, so no loop and no block boundary at the site makes those pseudos global. Wrapping
+  the info section in `do { } while (0)` or `for (;;) { ...; break; }` gives 323. A reassigned pointer read as
+  `pi ? *pi : 0` gets folded by cse (412).
+- global.c (`global_alloc`, the `REG_DEAD` loop after `set_preference`) also merges preferences between two global
+  pseudos when one dies in any insn that sets the other, not only in copies. An address pseudo `E` dying in `(set
+  X (mem (plus E 24)))` therefore takes the r5 or r4 preference of a global `X` copied into that argument
+  register. That route covers the `(plus E 24)` loads of `list[i].val.u.str` and Connect's `(plus Q 48)`, but
+  only if both the address and the loaded value are global pseudos.
 
 ## pfs_mtp.c
 
