@@ -85,6 +85,72 @@ Working notes for the iofs-pfs.so whole link (`PLAN.md`); the `linkso.py` proced
   functions; matched callers of `dev->d->t->fn(dev->d->t, ...)` (GetObject, mtp_execute) all use the tied shape.
   In pfs_get_object_info our `fp + N` address pseudos are created late by `purge_addressof` and carry no
   `REG_EQUIV`, so reload cannot rematerialize them into the argument register as the original appears to.
+- Ruled out for all three: values computed once into a variable that lives across the calls and is left without a
+  hard register because the call-saved registers are taken. Disconnect saves only r8 and r9 (with r12, r14), so
+  r10, r11 and r13 are free and nothing in it is short of a call-saved register. In Connect all five are taken (`hr`
+  r8, `dev` r9, `arg` r10, `a` r11, `b` r13, `opened` already on the stack); `struct mtp_transport **tp =
+  &dev->d->t;` at the top takes r11 and spills `b` (107/128), a top-level `d = dev->d` gives 100/128. In
+  pfs_get_object_info `struct mtp_objinfo **pinfo = &info;` at the top stays unallocated but has no `REG_EQUIV`
+  (cse writes a `REG_EQUAL` only when the source is already in its table), so it gets a stack slot (466).
+  `pinfo = &info;` right after the `OP_GET_OBJECT_INFO` call copies the argument pseudo and gets `REG_EQUIV (plus
+  r14 92)`, but global-alloc gives it r11 (433): r11 and r13 are unused in the original's info section too. Forced
+  unallocated (`-ffixed-r11 -ffixed-r13`, diagnosis only), reload substitutes the equivalence and loads it as `mov
+  #92,r0; mov.l @(r0,r14),r4`, not the original's `mov r14,r4; add #92,r4; mov.l @r4,r4`, so an unallocated
+  `fp + N` pseudo with a `REG_EQUIV` is not what the original had either.
+- No reload produces the original's `mov r14,r4; add #92,r4` or `mov r1,r4; add #124,r4`. `eliminate_regs`
+  substitutes an unallocated pseudo's `(plus r14 92)` equivalence into the MEM, and `find_reloads_address`
+  reloads the displacement into r0. Reloading a whole `(plus reg const)` emits the constant first (`mov #N,rR; add
+  reg,rR`, `gen_reload`). The same holds for
+  LEGITIMIZE_RELOAD_ADDRESS's `d + 124` base. So in all three functions the address is an `addsi3` pseudo that
+  the allocator put in r4, and `d` stays in r1 because it is not tied to that pseudo. A `static __inline__` helper
+  holding the info section with `&info`, `&format` and `&ws` as pointer parameters changes nothing in the loads
+  (integrate folds the constant address back in, `mov r14,r1; add #92,r1`; 433/1008 with a larger frame).
+- The r4 comes from global-alloc, not from local-alloc or the passes after reload. Ours already has `mov r14,r1;
+  add #92,r1; mov.l @r1,r4` in the `.greg` dump: the purge-created address pseudo is local (one block, one death)
+  and local-alloc never ties a register used only inside a MEM address. `reload_combine` only forms `@(r0,rN)`
+  addresses and `reload_cse_move2add` only turns constant loads into adds; neither renames r1 to r4. global.c
+  `set_preference` strips one level from a SET source (`(mem P)` → `P`, `(plus P c)` → `P`), so `(set (reg r4)
+  (mem P))` gives a global pseudo `P` a preference for r4. A test with `pi = &info;` set in one block and `*pi`
+  loaded into an argument in the next, with no call between, gets exactly `mov r14,r4; add #80,r4; ...; mov.l
+  @r4,r4`. So the original's address pseudos were global (referenced in more than one block or dying more than
+  once) and short-lived. A pointer variable reassigned (`pi = &info;`) just before each use in the same block
+  does not get there: cse replaces `*pi` with `info` and deletes `pi` (323, unchanged). Still open: which source
+  shape keeps a per-use address pseudo global while its set stays right before the load, as in the original.
+  The same preference would put Connect's `d + 124` in r4 only for a MEM whose address is that pseudo itself, but
+  Connect's loads are `@(48,r4)`, so `(plus Q 48)` gives no preference.
+- Global address pointers made opaque to cse reproduce all eleven loads. A `**pi`, `**pw`, `**pd`, `**pe` or
+  `**pl` assigned just before each use as `pi = &info; __asm__ ("" : "+r" (pi));` and read as `*pi` gets r4 or r5,
+  the load's destination. Argument addresses go in a statement expression, `get_filename(*pi, ({ pw = &ws; __asm__
+  ...; pw; }))`, or cse ties `pw` to the argument's call-crossing pseudo. Each pointer needs its own variable per
+  destination register, and a new assignment after every call, or it crosses a call and takes r8. With these,
+  pfs_get_object_info drops from 323 to 304, and the info section differs only in pool offsets and the `&val`
+  shapes. The first half still has `cmp/hs r1,r8` and `list[i].code` loaded into r2 instead of r1. Each
+  `list[i].val.u.str` is built as `mov r1,r5; add r2,r5; mov.l @(24,r5),r5`, the same pattern one level deeper,
+  where `(plus E 24)` gives `E` no preference. The asm is a probe, not the original source; `__asm__ ("" : "=r"
+  (pi) : "0" (&info))` instead gives 448.
+- Connect with an opaque global `d` per use (`({ d = dev->d; __asm__ ("" : "+r" (d)); d; })->t`) loses the tie:
+  `mov.l @(r0,r9),r7; mov r7,r1; add #124,r1; mov.l @(48,r1),r4`. The `d + 124` pseudo stays local and takes r1
+  (109/160, 118 when the first store also uses it).
+- At none of the 11 sites does the original have a label or branch between `mov r14,rN; add #N,rN` and the load:
+  the only branch targets there are the first instructions (`11346`, `11400`, `11550`, `1156c`). The info section
+  has no backward branch either, so no loop and no block boundary at the site makes those pseudos global. Wrapping
+  the info section in `do { } while (0)` or `for (;;) { ...; break; }` gives 323. A reassigned pointer read as
+  `pi ? *pi : 0` gets folded by cse (412).
+- global.c (`global_alloc`, the `REG_DEAD` loop after `set_preference`) also merges preferences between two global
+  pseudos when one dies in any insn that sets the other, not only in copies. An address pseudo `E` dying in `(set
+  X (mem (plus E 24)))` therefore takes the r5 or r4 preference of a global `X` copied into that argument
+  register. That route covers the `(plus E 24)` loads of `list[i].val.u.str` and Connect's `(plus Q 48)`, but
+  only if both the address and the loaded value are global pseudos.
+- local-alloc leaves a single-block pseudo to global-alloc when it dies more than once, or when its preferred class
+  is likely spilled (size 1, e.g. R0_REGS) and it has an alternate class. Neither applies to our address pseudos:
+  the `-dl` dump lists each `fp + 92` pseudo as `used 2 times ... in block N; set 1 time; GENERAL_REGS or none`.
+  purge_addressof runs after cse and creates a fresh pseudo per use with `force_operand`, so nothing reuses or
+  re-sets one within a block. A local that never goes through ADDRESSOF (a promoted `short`, so stack from the
+  start) is in cse's view from expand on. cse then keeps its address in one pseudo across every call in the block:
+  `mov r14,r8; add #80,r8` once, then `mov r8,r4` and `mov.w @r8,r4` around two calls. That is the original's
+  `&format` in r8, not the per-use rebuild. On SH, locals' frame offsets are final at expand time (no
+  outgoing-argument area), so an SImode stack local above 60 would also be split by LEGITIMIZE_ADDRESS into
+  `fp + 64` and `@(d - 64)`.
 
 ## pfs_mtp.c
 
