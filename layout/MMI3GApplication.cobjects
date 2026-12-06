@@ -154,6 +154,8 @@ split src/MMI3GApplication/mme/CGMmeEventNames.cc
 split src/MMI3GApplication/mme/CPMediaPlaybackStateNames.cc
 split src/MMI3GApplication/mme/CAudioManagementPresCtrl.cc
 split src/MMI3GApplication/audio/CAudioMixer.cc
+split src/MMI3GApplication/audio/CGAudioManagerBase.cc
+split src/MMI3GApplication/audio/CSGAudioManagement.cc
 split src/MMI3GApplication/mme/CGMmeTableNames.cc
 split src/MMI3GApplication/mme/CPAudiMMEQueryCatalog.cc
 split src/MMI3GApplication/bt/CBTPersistenceData.cc
