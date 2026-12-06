@@ -665,3 +665,4 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   keeps the key before the temporaries it takes in its constructor.
   `0x878fd64` (index select with trace): ours keeps `*index` in r9, the firmware loads it into r6; early `return` and
   `else` spellings give the same registers.
+- Media leftovers parked: `087ae6ac`/`087ae6d4` (base register folds the 0xc0 field), `087b77e8`/`087c2fcc` (three zero registers), `087d190e`, `087a63c8`, `087d26a0`, `087d2414`, `087d20dc`, `087d27f0`, `087d28d8`, `087d327c`, `087d3340`, `087d3430` and the `CHBList` resize/reserve shapes (`087b04ec`).
