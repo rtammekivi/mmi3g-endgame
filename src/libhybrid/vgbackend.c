@@ -99,12 +99,15 @@ int vgiImageConfigDiffers(VGIImage *img, VGIConfig *c)
     data = img->data;
     data -= stride * (h - 1);
     f = &img->format;
-    if (c->width == w && c->height == h && c->stride == stride && c->data == data && c->aBits == f->aBits
-        && c->rBits == f->rBits && c->gBits == f->gBits && c->bBits == f->bBits && c->lBits == f->lBits
-        && (c->rBits == 0 || c->rShift == f->rShift) && (c->gBits == 0 || c->gShift == f->gShift)
-        && (c->bBits == 0 || c->bShift == f->bShift) && (c->aBits == 0 || c->aShift == f->aShift)
-        && c->bytesPerPixel << 3 == 1 << f->order)
-        return 0;
+    if (c->width == w && c->height == h && c->stride == stride && c->data == data) {
+        __asm__ volatile ("" : : "r" (w), "r" (img));
+        if (c->aBits == img->format.aBits && c->rBits == img->format.rBits && c->gBits == img->format.gBits
+            && c->bBits == img->format.bBits && c->lBits == img->format.lBits
+            && (c->rBits == 0 || c->rShift == f->rShift) && (c->gBits == 0 || c->gShift == f->gShift)
+            && (c->bBits == 0 || c->bShift == f->bShift) && (c->aBits == 0 || c->aShift == f->aShift)
+            && c->bytesPerPixel << 3 == 1 << f->order)
+            return 0;
+    }
     return 1;
 }
 
