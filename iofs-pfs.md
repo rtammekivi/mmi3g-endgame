@@ -64,6 +64,23 @@ Working notes for the iofs-pfs.so whole link (`PLAN.md`); the `linkso.py` proced
   `*&dev->d->t` in any combination of statements (indexed `@(r0,r10)` with `172` in a callee-saved register),
   `T *const`, volatile casts or member, `char *` arithmetic, `t` as an array or union member, inline getters,
   `-Os`/`-O3`/`-fcaller-saves`/`-fomit-frame-pointer`/`-fvolatile`/`-fexceptions`/`-fno-defer-pop`.
+  Local-alloc cannot give the address register r4: it ties only through `p` operands, not a MEM's address, and
+  r4 is seventh in SH's `REG_ALLOC_ORDER` (r1 r2 r3 r7 r6 r5 r4), so r4 is reload's pick of the output register
+  for an input-address reload. Keeping `d` live with `__asm__ __volatile__ ("" : : "r" (d))` in a statement
+  expression right after the `d->t` load gives `d` r2 and `d + 124` r1 (93); a dead-output asm on `d` before the
+  `open` call, `$GCC_2_95_3_QNX_NTO` (ties the same way), a `d` reassigned before each use (a global pseudo: no
+  tie, but both land in r1), `t` cached from `malloc` or for `open`/`close`, a `const` `d` member (2.95 marks only
+  static readonly MEMs unchanging, so cse still reloads `dev->d` after calls), `t` in a nested struct or
+  one-element array at 124 (same RTL: `get_inner_reference` flattens constant offsets) and `-ffixed-r1`/`-r2 -r3`
+  were also ruled out. The original fits `d` being an inner reload register (pseudo unallocated, `REG_EQUIV`
+  `dev->d`): no `REG_DEAD` for r1, and Disconnect's `mov r1,r2; add #124,r2; mov #0,r1` is inpaddr r1, address
+  r2 and the `0` input reload reusing r1. But `validate_equiv_mem` drops a MEM equivalence at any call, and no
+  source leaves a `d` pseudo unallocated (a local `d` across Connect's calls gets r9 and spills `b` instead).
+  Disconnect's per-use `dev->d` pseudos already carry `REG_EQUIV (mem (plus dev+0xfc 4))` (`-dl`) and local-alloc
+  still gives them r1; Connect's get none because the `256` index register dies in the load. 2.95 leaves a pseudo
+  unallocated only under register pressure, across `setjmp` (`REG_LIVE_LENGTH` -1) or with nonlocal labels, so
+  block-scoped `T *d = dev->d;` per use or a statement-expression getter changes nothing (57). Even unallocated,
+  the expand-time split would reload as `mov.l @(4,r8),rP; add #124,rP`, not the original's `mov r1,r4`.
 - The `mov rA,r4/r5; add X,same; mov.l @(d,same),same` shape appears in the whole binary only in these three
   functions; matched callers of `dev->d->t->fn(dev->d->t, ...)` (GetObject, mtp_execute) all use the tied shape.
   In pfs_get_object_info our `fp + N` address pseudos are created late by `purge_addressof` and carry no
