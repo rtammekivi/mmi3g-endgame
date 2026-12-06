@@ -369,6 +369,30 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   `getNextValidElement`) return `bool`, and the list masks go through `const unsigned &`
   (`WHOLE-BINARY.md` section 8).
 
+- DSI stub senders (`FUN_0806ee48` client lookup, `FUN_0806f404` send; tuner, audio, USB, media recorder stubs):
+  `int client = findClient(id); if (client >= 0) { const int &address = m_clients.at(client).m_address; Msg *msg = new
+  Msg(address, 0x200, id); <stores>; send(client, msg); }`, clients at `this + 16`, one message class per
+  constructor (all mapped to one address in `asmtree-syms`). The `address` reference local decides which of r8/r9 holds
+  the message; without it they swap. A second view of the message at `+56` (`msg->bytes()`) is a cast accessor declared
+  before the `body` reference. Nested sub-object stores use a `Sub &s = msg->sub(off)` local, a payload `operator=`
+  call a `*(P *)(msg->m_raw + off) = v` (declare the field type's `operator=` with its `__asm__` label).
+- DSI message dispatchers of the stubs and proxies (67 instructions, two message types: `FUN_08073cb0(msg + 28, this + 52)`
+  or `FUN_08072604(msg + 20, this + 20)` for proxies, then two `FUN_080604b4(msg, type)` casts) are `if (!matches(&msg->key,
+  &m_key)) { hbAssertFailed(l1, file); return; } void *a = as1(msg); if (a) { h1(a); return; } void *b = as2(msg); if (!b) {
+  hbAssertFailed(l2, file); return; } h2(b);` with `as_N` static inlines `m ? castTo(m, type) : 0` (a single `castTo`
+  call hoisted into r10 with plain `if (msg)` blocks, and `if (b) h2(b); else assert` puts the handler before the assert).
+  The same shape exists in about 190 functions of the binary, all lifted from the pool order: line numbers (`mov.w`),
+  file string, then type and handler addresses.
+- Change-notifying setters (`if (state == 2 && value == v) return; value = v; notify(id)`) of the tuner and audio
+  presentation controllers read state and value through inline `int &word(int off)` accessors; objects compared with
+  `eq`/`assign` calls go through `objT(off)` accessors evaluated twice (a `T &cur` local is shared, the firmware
+  recomputes `this + off`).
+- Parked: `CGAudioManagementDevCtrl` 0x838fbf0 (the byte at msg + 56 + 128 is computed from `r9 + 56` in the firmware,
+  folded to one add here); the `CAudioManagementPresCtrl` setters 0x9128d90, 0x9128dcc, 0x9128e84 (state read through a
+  `this + 124` pointer kept in r1, value read as `add #-60`/`-4`/`-16` from it, stored through `this`: the
+  sub-object-reference form read the value from the sub-object too); the 26 functions that start `mov r2,r4`
+  (`FUN_08084d62(r2, a, b)`, r2 an implicit input, 0x87dc240 and others) cannot come from C.
+
 ## Upstream libraries
 
 - zlib 1.2.3 (fetched into `.cache`, sha256-checked) links in C at 0x8f4c7e4 with `-Os -fdelayed-branch
