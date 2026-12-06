@@ -14,7 +14,6 @@ char *newMsg0919727c(CHBProxy *self, int kind) __asm__("FUN_0919722c");
 int assign0919727c_80641d0(void *dst, const void *src) __asm__("FUN_080641d0");
 int assign0919727c_80641d0(void *dst, const void *src) __asm__("FUN_080641d0");
 int assign0919727c_80641d0(void *dst, const void *src) __asm__("FUN_080641d0");
-void send0919727c(CHBProxy *self, const void * p1, const void * p2, const void * p3) __asm__("FUN_0919727c");
 
 void send0919727c(CHBProxy *self, const void * p1, const void * p2, const void * p3)
 {
@@ -27,7 +26,6 @@ void send0919727c(CHBProxy *self, const void * p1, const void * p2, const void *
 
 char *newMsg091ad8c4(CHBProxy *self, int kind) __asm__("FUN_091acf04");
 int assign091ad8c4_80641d0(void *dst, const void *src) __asm__("FUN_080641d0");
-void send091ad8c4(CHBProxy *self, const void * p1, short p2) __asm__("FUN_091ad8c4");
 
 void send091ad8c4(CHBProxy *self, const void * p1, short p2)
 {
@@ -40,7 +38,6 @@ void send091ad8c4(CHBProxy *self, const void * p1, short p2)
 
 char *newMsg091ad918(CHBProxy *self, int kind) __asm__("FUN_091acf04");
 int assign091ad918_80641d0(void *dst, const void *src) __asm__("FUN_080641d0");
-void send091ad918(CHBProxy *self, const void * p1, short p2) __asm__("FUN_091ad918");
 
 void send091ad918(CHBProxy *self, const void * p1, short p2)
 {

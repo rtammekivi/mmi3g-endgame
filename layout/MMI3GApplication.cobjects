@@ -402,7 +402,6 @@ split src/MMI3GApplication/bt/CBTForward.cc
 split src/MMI3GApplication/bt/CBTStaticInitPair.cc
 split src/MMI3GApplication/bt/CBTAssertFwd2.cc
 split src/MMI3GApplication/bt/CBTBufRelease.cc
-split src/MMI3GApplication/bt/CBTStringGetters.cc
 split src/MMI3GApplication/bt/CBTEntry.cc
 split src/MMI3GApplication/bt/CBTSetOnce.cc
 split src/MMI3GApplication/bt/CBTStateConv.cc

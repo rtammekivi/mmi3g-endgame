@@ -3,7 +3,6 @@ void hbAssertFailed(int line, const char *file) __asm__("FUN_08084cfc");
 
 extern const char f089842f4[] __asm__("d_096f8d7c");
 void g089842f4(char *p) __asm__("FUN_087320e0");
-void fwd089842f4(char *self) __asm__("FUN_089842f4");
 
 void fwd089842f4(char *self)
 {
@@ -16,7 +15,6 @@ void fwd089842f4(char *self)
 
 extern const char f08984328[] __asm__("d_096f8d7c");
 void g08984328(char *p) __asm__("FUN_0919a714");
-void fwd08984328(char *self) __asm__("FUN_08984328");
 
 void fwd08984328(char *self)
 {
@@ -29,7 +27,6 @@ void fwd08984328(char *self)
 
 extern const char f0898435c[] __asm__("d_096f8d7c");
 void g0898435c(char *p) __asm__("FUN_0919a73c");
-void fwd0898435c(char *self) __asm__("FUN_0898435c");
 
 void fwd0898435c(char *self)
 {
@@ -42,7 +39,6 @@ void fwd0898435c(char *self)
 
 extern const char f089843c4[] __asm__("d_096f8d7c");
 void g089843c4(char *p) __asm__("FUN_0919a798");
-void fwd089843c4(char *self) __asm__("FUN_089843c4");
 
 void fwd089843c4(char *self)
 {

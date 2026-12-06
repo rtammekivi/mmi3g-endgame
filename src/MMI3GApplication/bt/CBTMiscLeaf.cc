@@ -19,14 +19,6 @@ void C08484914(int *) __asm__("FUN_08484914");
 int Q08484e4c(int, int *) __asm__("FUN_08484e4c");
 void D0848492a(int *) __asm__("FUN_0848492a");
 
-int FUN_08484ec0(int a)
-{
-    int fr[2];
-    C08484914(fr);
-    int r = Q08484e4c(a, fr);
-    D0848492a(fr);
-    return r;
-}
 
 void C3_08484914(int *, int, int *) __asm__("FUN_08484914");
 int Q08484bb0(int, int *) __asm__("FUN_08484bb0");
@@ -46,10 +38,4 @@ struct Str {
 };
 void K08078b38(Str *, int) __asm__("FUN_08078b38");
 
-Str FUN_08481558(int a)
-{
-    Str r;
-    K08078b38(&r, a + 4);
-    return r;
-}
 }

@@ -7,12 +7,6 @@ struct T090705cc {
     char m_[36];
 };
 
-T090705cc *create090705cc() __asm__("FUN_090705cc");
-
-T090705cc *create090705cc()
-{
-    return new T090705cc();
-}
 
 struct T09071224 {
     T09071224(int a0);
@@ -20,12 +14,6 @@ struct T09071224 {
     char m_[260];
 };
 
-T09071224 *create09071224(int a0) __asm__("FUN_09071224");
-
-T09071224 *create09071224(int a0)
-{
-    return new T09071224(a0);
-}
 
 struct T090716e0 {
     T090716e0(int a0);
@@ -33,12 +21,6 @@ struct T090716e0 {
     char m_[112];
 };
 
-T090716e0 *create090716e0(int a0) __asm__("FUN_090716e0");
-
-T090716e0 *create090716e0(int a0)
-{
-    return new T090716e0(a0);
-}
 
 struct T09071f50 {
     T09071f50();
@@ -46,12 +28,6 @@ struct T09071f50 {
     char m_[36];
 };
 
-T09071f50 *create09071f50() __asm__("FUN_09071f50");
-
-T09071f50 *create09071f50()
-{
-    return new T09071f50();
-}
 
 struct T09072a7c {
     T09072a7c(int a0);
@@ -59,12 +35,6 @@ struct T09072a7c {
     char m_[268];
 };
 
-T09072a7c *create09072a7c(int a0) __asm__("FUN_09072a7c");
-
-T09072a7c *create09072a7c(int a0)
-{
-    return new T09072a7c(a0);
-}
 
 struct T09072eb4 {
     T09072eb4(int a0);
@@ -72,12 +42,6 @@ struct T09072eb4 {
     char m_[84];
 };
 
-T09072eb4 *create09072eb4(int a0) __asm__("FUN_09072eb4");
-
-T09072eb4 *create09072eb4(int a0)
-{
-    return new T09072eb4(a0);
-}
 
 struct T0907fefc {
     T0907fefc(int a0);
@@ -85,12 +49,6 @@ struct T0907fefc {
     char m_[60];
 };
 
-T0907fefc *create0907fefc(int a0) __asm__("FUN_0907fefc");
-
-T0907fefc *create0907fefc(int a0)
-{
-    return new T0907fefc(a0);
-}
 
 struct T09080130 {
     T09080130(int a0);
@@ -98,12 +56,6 @@ struct T09080130 {
     char m_[60];
 };
 
-T09080130 *create09080130(int a0) __asm__("FUN_09080130");
-
-T09080130 *create09080130(int a0)
-{
-    return new T09080130(a0);
-}
 
 struct T090802a0 {
     T090802a0();
@@ -111,12 +63,6 @@ struct T090802a0 {
     char m_[36];
 };
 
-T090802a0 *create090802a0() __asm__("FUN_090802a0");
-
-T090802a0 *create090802a0()
-{
-    return new T090802a0();
-}
 
 struct T09080c78 {
     T09080c78();
@@ -124,12 +70,6 @@ struct T09080c78 {
     char m_[36];
 };
 
-T09080c78 *create09080c78() __asm__("FUN_09080c78");
-
-T09080c78 *create09080c78()
-{
-    return new T09080c78();
-}
 
 struct T09081c5c {
     T09081c5c();
@@ -137,12 +77,6 @@ struct T09081c5c {
     char m_[36];
 };
 
-T09081c5c *create09081c5c() __asm__("FUN_09081c5c");
-
-T09081c5c *create09081c5c()
-{
-    return new T09081c5c();
-}
 
 struct T09082718 {
     T09082718();
@@ -150,12 +84,6 @@ struct T09082718 {
     char m_[36];
 };
 
-T09082718 *create09082718() __asm__("FUN_09082718");
-
-T09082718 *create09082718()
-{
-    return new T09082718();
-}
 
 struct T09084fd8 {
     T09084fd8();
@@ -163,12 +91,6 @@ struct T09084fd8 {
     char m_[36];
 };
 
-T09084fd8 *create09084fd8() __asm__("FUN_09084fd8");
-
-T09084fd8 *create09084fd8()
-{
-    return new T09084fd8();
-}
 
 struct T090878f4 {
     T090878f4();
@@ -176,12 +98,6 @@ struct T090878f4 {
     char m_[36];
 };
 
-T090878f4 *create090878f4() __asm__("FUN_090878f4");
-
-T090878f4 *create090878f4()
-{
-    return new T090878f4();
-}
 
 struct T090889ec {
     T090889ec(int a0);
@@ -189,12 +105,6 @@ struct T090889ec {
     char m_[76];
 };
 
-T090889ec *create090889ec(int a0) __asm__("FUN_090889ec");
-
-T090889ec *create090889ec(int a0)
-{
-    return new T090889ec(a0);
-}
 
 struct T09088c50 {
     T09088c50();
@@ -202,12 +112,6 @@ struct T09088c50 {
     char m_[36];
 };
 
-T09088c50 *create09088c50() __asm__("FUN_09088c50");
-
-T09088c50 *create09088c50()
-{
-    return new T09088c50();
-}
 
 struct T09089670 {
     T09089670(int a0);
@@ -215,12 +119,6 @@ struct T09089670 {
     char m_[64];
 };
 
-T09089670 *create09089670(int a0) __asm__("FUN_09089670");
-
-T09089670 *create09089670(int a0)
-{
-    return new T09089670(a0);
-}
 
 struct T090899c0 {
     T090899c0(int a0);
@@ -228,12 +126,6 @@ struct T090899c0 {
     char m_[60];
 };
 
-T090899c0 *create090899c0(int a0) __asm__("FUN_090899c0");
-
-T090899c0 *create090899c0(int a0)
-{
-    return new T090899c0(a0);
-}
 
 struct T09089b0c {
     T09089b0c();
@@ -241,12 +133,6 @@ struct T09089b0c {
     char m_[36];
 };
 
-T09089b0c *create09089b0c() __asm__("FUN_09089b0c");
-
-T09089b0c *create09089b0c()
-{
-    return new T09089b0c();
-}
 
 struct T09121f64 {
     T09121f64(int a0);
@@ -254,12 +140,6 @@ struct T09121f64 {
     char m_[64];
 };
 
-T09121f64 *create09121f64(int a0) __asm__("FUN_09121f64");
-
-T09121f64 *create09121f64(int a0)
-{
-    return new T09121f64(a0);
-}
 
 struct T09122294 {
     T09122294(int a0);
@@ -267,12 +147,6 @@ struct T09122294 {
     char m_[64];
 };
 
-T09122294 *create09122294(int a0) __asm__("FUN_09122294");
-
-T09122294 *create09122294(int a0)
-{
-    return new T09122294(a0);
-}
 
 struct T09125838 {
     T09125838();
@@ -280,12 +154,6 @@ struct T09125838 {
     char m_[36];
 };
 
-T09125838 *create09125838() __asm__("FUN_09125838");
-
-T09125838 *create09125838()
-{
-    return new T09125838();
-}
 
 struct T09127984 {
     T09127984(int a0);
@@ -293,12 +161,6 @@ struct T09127984 {
     char m_[916];
 };
 
-T09127984 *create09127984(int a0) __asm__("FUN_09127984");
-
-T09127984 *create09127984(int a0)
-{
-    return new T09127984(a0);
-}
 
 struct T0912823c {
     T0912823c(int a0);
@@ -306,12 +168,6 @@ struct T0912823c {
     char m_[496];
 };
 
-T0912823c *create0912823c(int a0) __asm__("FUN_0912823c");
-
-T0912823c *create0912823c(int a0)
-{
-    return new T0912823c(a0);
-}
 
 struct T091293e8 {
     T091293e8();
@@ -319,12 +175,6 @@ struct T091293e8 {
     char m_[36];
 };
 
-T091293e8 *create091293e8() __asm__("FUN_091293e8");
-
-T091293e8 *create091293e8()
-{
-    return new T091293e8();
-}
 
 struct T0912a0c0 {
     T0912a0c0(int a0);
@@ -332,12 +182,6 @@ struct T0912a0c0 {
     char m_[92];
 };
 
-T0912a0c0 *create0912a0c0(int a0) __asm__("FUN_0912a0c0");
-
-T0912a0c0 *create0912a0c0(int a0)
-{
-    return new T0912a0c0(a0);
-}
 
 struct T0912a3d8 {
     T0912a3d8(int a0);
@@ -345,12 +189,6 @@ struct T0912a3d8 {
     char m_[64];
 };
 
-T0912a3d8 *create0912a3d8(int a0) __asm__("FUN_0912a3d8");
-
-T0912a3d8 *create0912a3d8(int a0)
-{
-    return new T0912a3d8(a0);
-}
 
 struct T0912bc98 {
     T0912bc98();
@@ -358,12 +196,6 @@ struct T0912bc98 {
     char m_[36];
 };
 
-T0912bc98 *create0912bc98() __asm__("FUN_0912bc98");
-
-T0912bc98 *create0912bc98()
-{
-    return new T0912bc98();
-}
 
 struct T0912d944 {
     T0912d944(int a0);
@@ -371,12 +203,6 @@ struct T0912d944 {
     char m_[104];
 };
 
-T0912d944 *create0912d944(int a0) __asm__("FUN_0912d944");
-
-T0912d944 *create0912d944(int a0)
-{
-    return new T0912d944(a0);
-}
 
 struct T0912f408 {
     T0912f408();
@@ -384,12 +210,6 @@ struct T0912f408 {
     char m_[36];
 };
 
-T0912f408 *create0912f408() __asm__("FUN_0912f408");
-
-T0912f408 *create0912f408()
-{
-    return new T0912f408();
-}
 
 struct T09130e14 {
     T09130e14(int a0);
@@ -397,12 +217,6 @@ struct T09130e14 {
     char m_[368];
 };
 
-T09130e14 *create09130e14(int a0) __asm__("FUN_09130e14");
-
-T09130e14 *create09130e14(int a0)
-{
-    return new T09130e14(a0);
-}
 
 struct T09131274 {
     T09131274(int a0);
@@ -410,12 +224,6 @@ struct T09131274 {
     char m_[120];
 };
 
-T09131274 *create09131274(int a0) __asm__("FUN_09131274");
-
-T09131274 *create09131274(int a0)
-{
-    return new T09131274(a0);
-}
 
 struct T09131d98 {
     T09131d98();
@@ -423,12 +231,6 @@ struct T09131d98 {
     char m_[36];
 };
 
-T09131d98 *create09131d98() __asm__("FUN_09131d98");
-
-T09131d98 *create09131d98()
-{
-    return new T09131d98();
-}
 
 struct T09132a20 {
     T09132a20(int a0);
@@ -436,12 +238,6 @@ struct T09132a20 {
     char m_[72];
 };
 
-T09132a20 *create09132a20(int a0) __asm__("FUN_09132a20");
-
-T09132a20 *create09132a20(int a0)
-{
-    return new T09132a20(a0);
-}
 
 struct T09132d38 {
     T09132d38(int a0);
@@ -449,12 +245,6 @@ struct T09132d38 {
     char m_[64];
 };
 
-T09132d38 *create09132d38(int a0) __asm__("FUN_09132d38");
-
-T09132d38 *create09132d38(int a0)
-{
-    return new T09132d38(a0);
-}
 
 struct T09135e04 {
     T09135e04();
@@ -462,12 +252,6 @@ struct T09135e04 {
     char m_[36];
 };
 
-T09135e04 *create09135e04() __asm__("FUN_09135e04");
-
-T09135e04 *create09135e04()
-{
-    return new T09135e04();
-}
 
 struct T091379e8 {
     T091379e8(int a0);
@@ -475,12 +259,6 @@ struct T091379e8 {
     char m_[264];
 };
 
-T091379e8 *create091379e8(int a0) __asm__("FUN_091379e8");
-
-T091379e8 *create091379e8(int a0)
-{
-    return new T091379e8(a0);
-}
 
 struct T0913815c {
     T0913815c(int a0);
@@ -488,12 +266,6 @@ struct T0913815c {
     char m_[108];
 };
 
-T0913815c *create0913815c(int a0) __asm__("FUN_0913815c");
-
-T0913815c *create0913815c(int a0)
-{
-    return new T0913815c(a0);
-}
 
 struct T091397fc {
     T091397fc();
@@ -501,12 +273,6 @@ struct T091397fc {
     char m_[36];
 };
 
-T091397fc *create091397fc() __asm__("FUN_091397fc");
-
-T091397fc *create091397fc()
-{
-    return new T091397fc();
-}
 
 struct T0913a8d8 {
     T0913a8d8(int a0);
@@ -514,12 +280,6 @@ struct T0913a8d8 {
     char m_[104];
 };
 
-T0913a8d8 *create0913a8d8(int a0) __asm__("FUN_0913a8d8");
-
-T0913a8d8 *create0913a8d8(int a0)
-{
-    return new T0913a8d8(a0);
-}
 
 struct T0913ac94 {
     T0913ac94(int a0);
@@ -527,12 +287,6 @@ struct T0913ac94 {
     char m_[80];
 };
 
-T0913ac94 *create0913ac94(int a0) __asm__("FUN_0913ac94");
-
-T0913ac94 *create0913ac94(int a0)
-{
-    return new T0913ac94(a0);
-}
 
 struct T0913bce8 {
     T0913bce8();
@@ -540,12 +294,6 @@ struct T0913bce8 {
     char m_[36];
 };
 
-T0913bce8 *create0913bce8() __asm__("FUN_0913bce8");
-
-T0913bce8 *create0913bce8()
-{
-    return new T0913bce8();
-}
 
 struct T0913ca64 {
     T0913ca64(int a0);
@@ -553,12 +301,6 @@ struct T0913ca64 {
     char m_[88];
 };
 
-T0913ca64 *create0913ca64(int a0) __asm__("FUN_0913ca64");
-
-T0913ca64 *create0913ca64(int a0)
-{
-    return new T0913ca64(a0);
-}
 
 struct T0913cd90 {
     T0913cd90(int a0);
@@ -566,12 +308,6 @@ struct T0913cd90 {
     char m_[68];
 };
 
-T0913cd90 *create0913cd90(int a0) __asm__("FUN_0913cd90");
-
-T0913cd90 *create0913cd90(int a0)
-{
-    return new T0913cd90(a0);
-}
 
 struct T0913dfa8 {
     T0913dfa8();
@@ -579,12 +315,6 @@ struct T0913dfa8 {
     char m_[36];
 };
 
-T0913dfa8 *create0913dfa8() __asm__("FUN_0913dfa8");
-
-T0913dfa8 *create0913dfa8()
-{
-    return new T0913dfa8();
-}
 
 struct T0913f31c {
     T0913f31c(int a0);
@@ -592,12 +322,6 @@ struct T0913f31c {
     char m_[136];
 };
 
-T0913f31c *create0913f31c(int a0) __asm__("FUN_0913f31c");
-
-T0913f31c *create0913f31c(int a0)
-{
-    return new T0913f31c(a0);
-}
 
 struct T0913f88c {
     T0913f88c(int a0);
@@ -605,12 +329,6 @@ struct T0913f88c {
     char m_[96];
 };
 
-T0913f88c *create0913f88c(int a0) __asm__("FUN_0913f88c");
-
-T0913f88c *create0913f88c(int a0)
-{
-    return new T0913f88c(a0);
-}
 
 struct T091406e0 {
     T091406e0();
@@ -618,12 +336,6 @@ struct T091406e0 {
     char m_[36];
 };
 
-T091406e0 *create091406e0() __asm__("FUN_091406e0");
-
-T091406e0 *create091406e0()
-{
-    return new T091406e0();
-}
 
 struct T0914138c {
     T0914138c(int a0);
@@ -631,12 +343,6 @@ struct T0914138c {
     char m_[100];
 };
 
-T0914138c *create0914138c(int a0) __asm__("FUN_0914138c");
-
-T0914138c *create0914138c(int a0)
-{
-    return new T0914138c(a0);
-}
 
 struct T091416e0 {
     T091416e0(int a0);
@@ -644,12 +350,6 @@ struct T091416e0 {
     char m_[64];
 };
 
-T091416e0 *create091416e0(int a0) __asm__("FUN_091416e0");
-
-T091416e0 *create091416e0(int a0)
-{
-    return new T091416e0(a0);
-}
 
 struct T09142bf8 {
     T09142bf8();
@@ -657,12 +357,6 @@ struct T09142bf8 {
     char m_[36];
 };
 
-T09142bf8 *create09142bf8() __asm__("FUN_09142bf8");
-
-T09142bf8 *create09142bf8()
-{
-    return new T09142bf8();
-}
 
 struct T09143af4 {
     T09143af4(int a0);
@@ -670,12 +364,6 @@ struct T09143af4 {
     char m_[284];
 };
 
-T09143af4 *create09143af4(int a0) __asm__("FUN_09143af4");
-
-T09143af4 *create09143af4(int a0)
-{
-    return new T09143af4(a0);
-}
 
 struct T09143f6c {
     T09143f6c(int a0);
@@ -683,12 +371,6 @@ struct T09143f6c {
     char m_[72];
 };
 
-T09143f6c *create09143f6c(int a0) __asm__("FUN_09143f6c");
-
-T09143f6c *create09143f6c(int a0)
-{
-    return new T09143f6c(a0);
-}
 
 struct T0914817c {
     T0914817c();
@@ -696,12 +378,6 @@ struct T0914817c {
     char m_[36];
 };
 
-T0914817c *create0914817c() __asm__("FUN_0914817c");
-
-T0914817c *create0914817c()
-{
-    return new T0914817c();
-}
 
 struct T0914a920 {
     T0914a920(int a0);
@@ -709,12 +385,6 @@ struct T0914a920 {
     char m_[548];
 };
 
-T0914a920 *create0914a920(int a0) __asm__("FUN_0914a920");
-
-T0914a920 *create0914a920(int a0)
-{
-    return new T0914a920(a0);
-}
 
 struct T0914ae34 {
     T0914ae34(int a0);
@@ -722,12 +392,6 @@ struct T0914ae34 {
     char m_[156];
 };
 
-T0914ae34 *create0914ae34(int a0) __asm__("FUN_0914ae34");
-
-T0914ae34 *create0914ae34(int a0)
-{
-    return new T0914ae34(a0);
-}
 
 struct T0914ea78 {
     T0914ea78();
@@ -735,12 +399,6 @@ struct T0914ea78 {
     char m_[36];
 };
 
-T0914ea78 *create0914ea78() __asm__("FUN_0914ea78");
-
-T0914ea78 *create0914ea78()
-{
-    return new T0914ea78();
-}
 
 struct T0915093c {
     T0915093c(int a0);
@@ -748,12 +406,6 @@ struct T0915093c {
     char m_[476];
 };
 
-T0915093c *create0915093c(int a0) __asm__("FUN_0915093c");
-
-T0915093c *create0915093c(int a0)
-{
-    return new T0915093c(a0);
-}
 
 struct T09150de4 {
     T09150de4(int a0);
@@ -761,12 +413,6 @@ struct T09150de4 {
     char m_[124];
 };
 
-T09150de4 *create09150de4(int a0) __asm__("FUN_09150de4");
-
-T09150de4 *create09150de4(int a0)
-{
-    return new T09150de4(a0);
-}
 
 struct T09152640 {
     T09152640();
@@ -774,12 +420,6 @@ struct T09152640 {
     char m_[36];
 };
 
-T09152640 *create09152640() __asm__("FUN_09152640");
-
-T09152640 *create09152640()
-{
-    return new T09152640();
-}
 
 struct T09153c8c {
     T09153c8c(int a0);
@@ -787,12 +427,6 @@ struct T09153c8c {
     char m_[184];
 };
 
-T09153c8c *create09153c8c(int a0) __asm__("FUN_09153c8c");
-
-T09153c8c *create09153c8c(int a0)
-{
-    return new T09153c8c(a0);
-}
 
 struct T091540d4 {
     T091540d4(int a0);
@@ -800,12 +434,6 @@ struct T091540d4 {
     char m_[108];
 };
 
-T091540d4 *create091540d4(int a0) __asm__("FUN_091540d4");
-
-T091540d4 *create091540d4(int a0)
-{
-    return new T091540d4(a0);
-}
 
 struct T09157974 {
     T09157974();
@@ -813,12 +441,6 @@ struct T09157974 {
     char m_[36];
 };
 
-T09157974 *create09157974() __asm__("FUN_09157974");
-
-T09157974 *create09157974()
-{
-    return new T09157974();
-}
 
 struct T09159544 {
     T09159544(int a0);
@@ -826,12 +448,6 @@ struct T09159544 {
     char m_[412];
 };
 
-T09159544 *create09159544(int a0) __asm__("FUN_09159544");
-
-T09159544 *create09159544(int a0)
-{
-    return new T09159544(a0);
-}
 
 struct T09159be0 {
     T09159be0(int a0);
@@ -839,12 +455,6 @@ struct T09159be0 {
     char m_[256];
 };
 
-T09159be0 *create09159be0(int a0) __asm__("FUN_09159be0");
-
-T09159be0 *create09159be0(int a0)
-{
-    return new T09159be0(a0);
-}
 
 struct T0915b278 {
     T0915b278();
@@ -852,12 +462,6 @@ struct T0915b278 {
     char m_[36];
 };
 
-T0915b278 *create0915b278() __asm__("FUN_0915b278");
-
-T0915b278 *create0915b278()
-{
-    return new T0915b278();
-}
 
 struct T0915c37c {
     T0915c37c(int a0);
@@ -865,12 +469,6 @@ struct T0915c37c {
     char m_[168];
 };
 
-T0915c37c *create0915c37c(int a0) __asm__("FUN_0915c37c");
-
-T0915c37c *create0915c37c(int a0)
-{
-    return new T0915c37c(a0);
-}
 
 struct T0915c6e4 {
     T0915c6e4(int a0);
@@ -878,12 +476,6 @@ struct T0915c6e4 {
     char m_[76];
 };
 
-T0915c6e4 *create0915c6e4(int a0) __asm__("FUN_0915c6e4");
-
-T0915c6e4 *create0915c6e4(int a0)
-{
-    return new T0915c6e4(a0);
-}
 
 struct T0915e280 {
     T0915e280();
@@ -891,12 +483,6 @@ struct T0915e280 {
     char m_[36];
 };
 
-T0915e280 *create0915e280() __asm__("FUN_0915e280");
-
-T0915e280 *create0915e280()
-{
-    return new T0915e280();
-}
 
 struct T0915f688 {
     T0915f688(int a0);
@@ -904,12 +490,6 @@ struct T0915f688 {
     char m_[184];
 };
 
-T0915f688 *create0915f688(int a0) __asm__("FUN_0915f688");
-
-T0915f688 *create0915f688(int a0)
-{
-    return new T0915f688(a0);
-}
 
 struct T0915fa50 {
     T0915fa50(int a0);
@@ -917,12 +497,6 @@ struct T0915fa50 {
     char m_[92];
 };
 
-T0915fa50 *create0915fa50(int a0) __asm__("FUN_0915fa50");
-
-T0915fa50 *create0915fa50(int a0)
-{
-    return new T0915fa50(a0);
-}
 
 struct T09162330 {
     T09162330();
@@ -930,12 +504,6 @@ struct T09162330 {
     char m_[36];
 };
 
-T09162330 *create09162330() __asm__("FUN_09162330");
-
-T09162330 *create09162330()
-{
-    return new T09162330();
-}
 
 struct T091635e4 {
     T091635e4(int a0);
@@ -943,12 +511,6 @@ struct T091635e4 {
     char m_[244];
 };
 
-T091635e4 *create091635e4(int a0) __asm__("FUN_091635e4");
-
-T091635e4 *create091635e4(int a0)
-{
-    return new T091635e4(a0);
-}
 
 struct T09163894 {
     T09163894(int a0);
@@ -956,12 +518,6 @@ struct T09163894 {
     char m_[60];
 };
 
-T09163894 *create09163894(int a0) __asm__("FUN_09163894");
-
-T09163894 *create09163894(int a0)
-{
-    return new T09163894(a0);
-}
 
 struct T0916502c {
     T0916502c();
@@ -969,12 +525,6 @@ struct T0916502c {
     char m_[36];
 };
 
-T0916502c *create0916502c() __asm__("FUN_0916502c");
-
-T0916502c *create0916502c()
-{
-    return new T0916502c();
-}
 
 struct T091662f8 {
     T091662f8(int a0);
@@ -982,12 +532,6 @@ struct T091662f8 {
     char m_[240];
 };
 
-T091662f8 *create091662f8(int a0) __asm__("FUN_091662f8");
-
-T091662f8 *create091662f8(int a0)
-{
-    return new T091662f8(a0);
-}
 
 struct T09166628 {
     T09166628(int a0);
@@ -995,12 +539,6 @@ struct T09166628 {
     char m_[68];
 };
 
-T09166628 *create09166628(int a0) __asm__("FUN_09166628");
-
-T09166628 *create09166628(int a0)
-{
-    return new T09166628(a0);
-}
 
 struct T0916751c {
     T0916751c();
@@ -1008,12 +546,6 @@ struct T0916751c {
     char m_[36];
 };
 
-T0916751c *create0916751c() __asm__("FUN_0916751c");
-
-T0916751c *create0916751c()
-{
-    return new T0916751c();
-}
 
 struct T09167e04 {
     T09167e04(int a0);
@@ -1021,12 +553,6 @@ struct T09167e04 {
     char m_[60];
 };
 
-T09167e04 *create09167e04(int a0) __asm__("FUN_09167e04");
-
-T09167e04 *create09167e04(int a0)
-{
-    return new T09167e04(a0);
-}
 
 struct T0916805c {
     T0916805c(int a0);
@@ -1034,12 +560,6 @@ struct T0916805c {
     char m_[60];
 };
 
-T0916805c *create0916805c(int a0) __asm__("FUN_0916805c");
-
-T0916805c *create0916805c(int a0)
-{
-    return new T0916805c(a0);
-}
 
 struct T0916a4b4 {
     T0916a4b4();
@@ -1047,12 +567,6 @@ struct T0916a4b4 {
     char m_[36];
 };
 
-T0916a4b4 *create0916a4b4() __asm__("FUN_0916a4b4");
-
-T0916a4b4 *create0916a4b4()
-{
-    return new T0916a4b4();
-}
 
 struct T0916caec {
     T0916caec(int a0);
@@ -1060,12 +574,6 @@ struct T0916caec {
     char m_[116];
 };
 
-T0916caec *create0916caec(int a0) __asm__("FUN_0916caec");
-
-T0916caec *create0916caec(int a0)
-{
-    return new T0916caec(a0);
-}
 
 struct T0916ec10 {
     T0916ec10();
@@ -1073,12 +581,6 @@ struct T0916ec10 {
     char m_[36];
 };
 
-T0916ec10 *create0916ec10() __asm__("FUN_0916ec10");
-
-T0916ec10 *create0916ec10()
-{
-    return new T0916ec10();
-}
 
 struct T09170cac {
     T09170cac(int a0);
@@ -1086,12 +588,6 @@ struct T09170cac {
     char m_[100];
 };
 
-T09170cac *create09170cac(int a0) __asm__("FUN_09170cac");
-
-T09170cac *create09170cac(int a0)
-{
-    return new T09170cac(a0);
-}
 
 struct T091720a0 {
     T091720a0();
@@ -1099,12 +595,6 @@ struct T091720a0 {
     char m_[36];
 };
 
-T091720a0 *create091720a0() __asm__("FUN_091720a0");
-
-T091720a0 *create091720a0()
-{
-    return new T091720a0();
-}
 
 struct T09173204 {
     T09173204(int a0);
@@ -1112,12 +602,6 @@ struct T09173204 {
     char m_[124];
 };
 
-T09173204 *create09173204(int a0) __asm__("FUN_09173204");
-
-T09173204 *create09173204(int a0)
-{
-    return new T09173204(a0);
-}
 
 struct T091737fc {
     T091737fc(int a0);
@@ -1125,12 +609,6 @@ struct T091737fc {
     char m_[128];
 };
 
-T091737fc *create091737fc(int a0) __asm__("FUN_091737fc");
-
-T091737fc *create091737fc(int a0)
-{
-    return new T091737fc(a0);
-}
 
 struct T09173d94 {
     T09173d94();
@@ -1138,12 +616,6 @@ struct T09173d94 {
     char m_[36];
 };
 
-T09173d94 *create09173d94() __asm__("FUN_09173d94");
-
-T09173d94 *create09173d94()
-{
-    return new T09173d94();
-}
 
 struct T09174504 {
     T09174504(int a0);
@@ -1151,12 +623,6 @@ struct T09174504 {
     char m_[60];
 };
 
-T09174504 *create09174504(int a0) __asm__("FUN_09174504");
-
-T09174504 *create09174504(int a0)
-{
-    return new T09174504(a0);
-}
 
 struct T091747f4 {
     T091747f4(int a0);
@@ -1164,12 +630,6 @@ struct T091747f4 {
     char m_[60];
 };
 
-T091747f4 *create091747f4(int a0) __asm__("FUN_091747f4");
-
-T091747f4 *create091747f4(int a0)
-{
-    return new T091747f4(a0);
-}
 
 struct T09175600 {
     T09175600();
@@ -1177,12 +637,6 @@ struct T09175600 {
     char m_[36];
 };
 
-T09175600 *create09175600() __asm__("FUN_09175600");
-
-T09175600 *create09175600()
-{
-    return new T09175600();
-}
 
 struct T09176450 {
     T09176450(int a0);
@@ -1190,12 +644,6 @@ struct T09176450 {
     char m_[132];
 };
 
-T09176450 *create09176450(int a0) __asm__("FUN_09176450");
-
-T09176450 *create09176450(int a0)
-{
-    return new T09176450(a0);
-}
 
 struct T09176684 {
     T09176684(int a0);
@@ -1203,12 +651,6 @@ struct T09176684 {
     char m_[60];
 };
 
-T09176684 *create09176684(int a0) __asm__("FUN_09176684");
-
-T09176684 *create09176684(int a0)
-{
-    return new T09176684(a0);
-}
 
 struct T09177970 {
     T09177970();
@@ -1216,12 +658,6 @@ struct T09177970 {
     char m_[36];
 };
 
-T09177970 *create09177970() __asm__("FUN_09177970");
-
-T09177970 *create09177970()
-{
-    return new T09177970();
-}
 
 struct T09178a18 {
     T09178a18(int a0);
@@ -1229,12 +665,6 @@ struct T09178a18 {
     char m_[80];
 };
 
-T09178a18 *create09178a18(int a0) __asm__("FUN_09178a18");
-
-T09178a18 *create09178a18(int a0)
-{
-    return new T09178a18(a0);
-}
 
 struct T09178f00 {
     T09178f00(int a0);
@@ -1242,12 +672,6 @@ struct T09178f00 {
     char m_[96];
 };
 
-T09178f00 *create09178f00(int a0) __asm__("FUN_09178f00");
-
-T09178f00 *create09178f00(int a0)
-{
-    return new T09178f00(a0);
-}
 
 struct T0917985c {
     T0917985c(int a0);
@@ -1255,12 +679,6 @@ struct T0917985c {
     char m_[60];
 };
 
-T0917985c *create0917985c(int a0) __asm__("FUN_0917985c");
-
-T0917985c *create0917985c(int a0)
-{
-    return new T0917985c(a0);
-}
 
 struct T09179bac {
     T09179bac(int a0);
@@ -1268,12 +686,6 @@ struct T09179bac {
     char m_[68];
 };
 
-T09179bac *create09179bac(int a0) __asm__("FUN_09179bac");
-
-T09179bac *create09179bac(int a0)
-{
-    return new T09179bac(a0);
-}
 
 struct T0917b418 {
     T0917b418();
@@ -1281,12 +693,6 @@ struct T0917b418 {
     char m_[36];
 };
 
-T0917b418 *create0917b418() __asm__("FUN_0917b418");
-
-T0917b418 *create0917b418()
-{
-    return new T0917b418();
-}
 
 struct T0917c550 {
     T0917c550(int a0);
@@ -1294,12 +700,6 @@ struct T0917c550 {
     char m_[96];
 };
 
-T0917c550 *create0917c550(int a0) __asm__("FUN_0917c550");
-
-T0917c550 *create0917c550(int a0)
-{
-    return new T0917c550(a0);
-}
 
 struct T0917cb8c {
     T0917cb8c(int a0);
@@ -1307,12 +707,6 @@ struct T0917cb8c {
     char m_[132];
 };
 
-T0917cb8c *create0917cb8c(int a0) __asm__("FUN_0917cb8c");
-
-T0917cb8c *create0917cb8c(int a0)
-{
-    return new T0917cb8c(a0);
-}
 
 struct T0917d0e0 {
     T0917d0e0();
@@ -1320,12 +714,6 @@ struct T0917d0e0 {
     char m_[36];
 };
 
-T0917d0e0 *create0917d0e0() __asm__("FUN_0917d0e0");
-
-T0917d0e0 *create0917d0e0()
-{
-    return new T0917d0e0();
-}
 
 struct T0917d774 {
     T0917d774(int a0);
@@ -1333,12 +721,6 @@ struct T0917d774 {
     char m_[60];
 };
 
-T0917d774 *create0917d774(int a0) __asm__("FUN_0917d774");
-
-T0917d774 *create0917d774(int a0)
-{
-    return new T0917d774(a0);
-}
 
 struct T0917d9a8 {
     T0917d9a8(int a0);
@@ -1346,12 +728,6 @@ struct T0917d9a8 {
     char m_[60];
 };
 
-T0917d9a8 *create0917d9a8(int a0) __asm__("FUN_0917d9a8");
-
-T0917d9a8 *create0917d9a8(int a0)
-{
-    return new T0917d9a8(a0);
-}
 
 struct T0917e374 {
     T0917e374();
@@ -1359,12 +735,6 @@ struct T0917e374 {
     char m_[36];
 };
 
-T0917e374 *create0917e374() __asm__("FUN_0917e374");
-
-T0917e374 *create0917e374()
-{
-    return new T0917e374();
-}
 
 struct T0917f328 {
     T0917f328(int a0);
@@ -1372,12 +742,6 @@ struct T0917f328 {
     char m_[88];
 };
 
-T0917f328 *create0917f328(int a0) __asm__("FUN_0917f328");
-
-T0917f328 *create0917f328(int a0)
-{
-    return new T0917f328(a0);
-}
 
 struct T0917f848 {
     T0917f848(int a0);
@@ -1385,12 +749,6 @@ struct T0917f848 {
     char m_[132];
 };
 
-T0917f848 *create0917f848(int a0) __asm__("FUN_0917f848");
-
-T0917f848 *create0917f848(int a0)
-{
-    return new T0917f848(a0);
-}
 
 struct T0917fdbc {
     T0917fdbc();
@@ -1398,12 +756,6 @@ struct T0917fdbc {
     char m_[36];
 };
 
-T0917fdbc *create0917fdbc() __asm__("FUN_0917fdbc");
-
-T0917fdbc *create0917fdbc()
-{
-    return new T0917fdbc();
-}
 
 struct T091804d8 {
     T091804d8(int a0);
@@ -1411,12 +763,6 @@ struct T091804d8 {
     char m_[60];
 };
 
-T091804d8 *create091804d8(int a0) __asm__("FUN_091804d8");
-
-T091804d8 *create091804d8(int a0)
-{
-    return new T091804d8(a0);
-}
 
 struct T09180804 {
     T09180804(int a0);
@@ -1424,12 +770,6 @@ struct T09180804 {
     char m_[60];
 };
 
-T09180804 *create09180804(int a0) __asm__("FUN_09180804");
-
-T09180804 *create09180804(int a0)
-{
-    return new T09180804(a0);
-}
 
 struct T091813f0 {
     T091813f0();
@@ -1437,12 +777,6 @@ struct T091813f0 {
     char m_[36];
 };
 
-T091813f0 *create091813f0() __asm__("FUN_091813f0");
-
-T091813f0 *create091813f0()
-{
-    return new T091813f0();
-}
 
 struct T091820b0 {
     T091820b0(int a0);
@@ -1450,12 +784,6 @@ struct T091820b0 {
     char m_[96];
 };
 
-T091820b0 *create091820b0(int a0) __asm__("FUN_091820b0");
-
-T091820b0 *create091820b0(int a0)
-{
-    return new T091820b0(a0);
-}
 
 struct T0918241c {
     T0918241c(int a0);
@@ -1463,12 +791,6 @@ struct T0918241c {
     char m_[76];
 };
 
-T0918241c *create0918241c(int a0) __asm__("FUN_0918241c");
-
-T0918241c *create0918241c(int a0)
-{
-    return new T0918241c(a0);
-}
 
 struct T091854d8 {
     T091854d8();
@@ -1476,12 +798,6 @@ struct T091854d8 {
     char m_[36];
 };
 
-T091854d8 *create091854d8() __asm__("FUN_091854d8");
-
-T091854d8 *create091854d8()
-{
-    return new T091854d8();
-}
 
 struct T09187ae4 {
     T09187ae4(int a0);
@@ -1489,12 +805,6 @@ struct T09187ae4 {
     char m_[624];
 };
 
-T09187ae4 *create09187ae4(int a0) __asm__("FUN_09187ae4");
-
-T09187ae4 *create09187ae4(int a0)
-{
-    return new T09187ae4(a0);
-}
 
 struct T09188484 {
     T09188484(int a0);
@@ -1502,12 +812,6 @@ struct T09188484 {
     char m_[200];
 };
 
-T09188484 *create09188484(int a0) __asm__("FUN_09188484");
-
-T09188484 *create09188484(int a0)
-{
-    return new T09188484(a0);
-}
 
 struct T09188ccc {
     T09188ccc();
@@ -1515,12 +819,6 @@ struct T09188ccc {
     char m_[36];
 };
 
-T09188ccc *create09188ccc() __asm__("FUN_09188ccc");
-
-T09188ccc *create09188ccc()
-{
-    return new T09188ccc();
-}
 
 struct T09189774 {
     T09189774(int a0);
@@ -1528,12 +826,6 @@ struct T09189774 {
     char m_[68];
 };
 
-T09189774 *create09189774(int a0) __asm__("FUN_09189774");
-
-T09189774 *create09189774(int a0)
-{
-    return new T09189774(a0);
-}
 
 struct T09189a8c {
     T09189a8c(int a0);
@@ -1541,12 +833,6 @@ struct T09189a8c {
     char m_[64];
 };
 
-T09189a8c *create09189a8c(int a0) __asm__("FUN_09189a8c");
-
-T09189a8c *create09189a8c(int a0)
-{
-    return new T09189a8c(a0);
-}
 
 struct T0918a15c {
     T0918a15c();
@@ -1554,12 +840,6 @@ struct T0918a15c {
     char m_[36];
 };
 
-T0918a15c *create0918a15c() __asm__("FUN_0918a15c");
-
-T0918a15c *create0918a15c()
-{
-    return new T0918a15c();
-}
 
 struct T0918ab84 {
     T0918ab84(int a0);
@@ -1567,12 +847,6 @@ struct T0918ab84 {
     char m_[60];
 };
 
-T0918ab84 *create0918ab84(int a0) __asm__("FUN_0918ab84");
-
-T0918ab84 *create0918ab84(int a0)
-{
-    return new T0918ab84(a0);
-}
 
 struct T0918ae74 {
     T0918ae74(int a0);
@@ -1580,12 +854,6 @@ struct T0918ae74 {
     char m_[60];
 };
 
-T0918ae74 *create0918ae74(int a0) __asm__("FUN_0918ae74");
-
-T0918ae74 *create0918ae74(int a0)
-{
-    return new T0918ae74(a0);
-}
 
 struct T0918b5f4 {
     T0918b5f4();
@@ -1593,12 +861,6 @@ struct T0918b5f4 {
     char m_[36];
 };
 
-T0918b5f4 *create0918b5f4() __asm__("FUN_0918b5f4");
-
-T0918b5f4 *create0918b5f4()
-{
-    return new T0918b5f4();
-}
 
 struct T0918c034 {
     T0918c034(int a0);
@@ -1606,12 +868,6 @@ struct T0918c034 {
     char m_[64];
 };
 
-T0918c034 *create0918c034(int a0) __asm__("FUN_0918c034");
-
-T0918c034 *create0918c034(int a0)
-{
-    return new T0918c034(a0);
-}
 
 struct T0918c28c {
     T0918c28c(int a0);
@@ -1619,12 +875,6 @@ struct T0918c28c {
     char m_[60];
 };
 
-T0918c28c *create0918c28c(int a0) __asm__("FUN_0918c28c");
-
-T0918c28c *create0918c28c(int a0)
-{
-    return new T0918c28c(a0);
-}
 
 struct T0918d674 {
     T0918d674();
@@ -1632,12 +882,6 @@ struct T0918d674 {
     char m_[36];
 };
 
-T0918d674 *create0918d674() __asm__("FUN_0918d674");
-
-T0918d674 *create0918d674()
-{
-    return new T0918d674();
-}
 
 struct T0918e5c4 {
     T0918e5c4(int a0);
@@ -1645,12 +889,6 @@ struct T0918e5c4 {
     char m_[204];
 };
 
-T0918e5c4 *create0918e5c4(int a0) __asm__("FUN_0918e5c4");
-
-T0918e5c4 *create0918e5c4(int a0)
-{
-    return new T0918e5c4(a0);
-}
 
 struct T0918eac0 {
     T0918eac0(int a0);
@@ -1658,12 +896,6 @@ struct T0918eac0 {
     char m_[100];
 };
 
-T0918eac0 *create0918eac0(int a0) __asm__("FUN_0918eac0");
-
-T0918eac0 *create0918eac0(int a0)
-{
-    return new T0918eac0(a0);
-}
 
 struct T09190fe4 {
     T09190fe4();
@@ -1671,12 +903,6 @@ struct T09190fe4 {
     char m_[36];
 };
 
-T09190fe4 *create09190fe4() __asm__("FUN_09190fe4");
-
-T09190fe4 *create09190fe4()
-{
-    return new T09190fe4();
-}
 
 struct T091927c0 {
     T091927c0(int a0);
@@ -1684,12 +910,6 @@ struct T091927c0 {
     char m_[404];
 };
 
-T091927c0 *create091927c0(int a0) __asm__("FUN_091927c0");
-
-T091927c0 *create091927c0(int a0)
-{
-    return new T091927c0(a0);
-}
 
 struct T09192f24 {
     T09192f24(int a0);
@@ -1697,12 +917,6 @@ struct T09192f24 {
     char m_[152];
 };
 
-T09192f24 *create09192f24(int a0) __asm__("FUN_09192f24");
-
-T09192f24 *create09192f24(int a0)
-{
-    return new T09192f24(a0);
-}
 
 struct T09193724 {
     T09193724();
@@ -1710,12 +924,6 @@ struct T09193724 {
     char m_[36];
 };
 
-T09193724 *create09193724() __asm__("FUN_09193724");
-
-T09193724 *create09193724()
-{
-    return new T09193724();
-}
 
 struct T0919416c {
     T0919416c(int a0);
@@ -1723,12 +931,6 @@ struct T0919416c {
     char m_[68];
 };
 
-T0919416c *create0919416c(int a0) __asm__("FUN_0919416c");
-
-T0919416c *create0919416c(int a0)
-{
-    return new T0919416c(a0);
-}
 
 struct T0919445c {
     T0919445c(int a0);
@@ -1736,12 +938,6 @@ struct T0919445c {
     char m_[60];
 };
 
-T0919445c *create0919445c(int a0) __asm__("FUN_0919445c");
-
-T0919445c *create0919445c(int a0)
-{
-    return new T0919445c(a0);
-}
 
 struct T09195064 {
     T09195064();
@@ -1749,12 +945,6 @@ struct T09195064 {
     char m_[36];
 };
 
-T09195064 *create09195064() __asm__("FUN_09195064");
-
-T09195064 *create09195064()
-{
-    return new T09195064();
-}
 
 struct T09195fac {
     T09195fac(int a0);
@@ -1762,12 +952,6 @@ struct T09195fac {
     char m_[116];
 };
 
-T09195fac *create09195fac(int a0) __asm__("FUN_09195fac");
-
-T09195fac *create09195fac(int a0)
-{
-    return new T09195fac(a0);
-}
 
 struct T0919629c {
     T0919629c(int a0);
@@ -1775,12 +959,6 @@ struct T0919629c {
     char m_[68];
 };
 
-T0919629c *create0919629c(int a0) __asm__("FUN_0919629c");
-
-T0919629c *create0919629c(int a0)
-{
-    return new T0919629c(a0);
-}
 
 struct T091968a0 {
     T091968a0(int a0);
@@ -1788,12 +966,6 @@ struct T091968a0 {
     char m_[60];
 };
 
-T091968a0 *create091968a0(int a0) __asm__("FUN_091968a0");
-
-T091968a0 *create091968a0(int a0)
-{
-    return new T091968a0(a0);
-}
 
 struct T09196ad4 {
     T09196ad4(int a0);
@@ -1801,12 +973,6 @@ struct T09196ad4 {
     char m_[60];
 };
 
-T09196ad4 *create09196ad4(int a0) __asm__("FUN_09196ad4");
-
-T09196ad4 *create09196ad4(int a0)
-{
-    return new T09196ad4(a0);
-}
 
 struct T091971d4 {
     T091971d4();
@@ -1814,12 +980,6 @@ struct T091971d4 {
     char m_[36];
 };
 
-T091971d4 *create091971d4() __asm__("FUN_091971d4");
-
-T091971d4 *create091971d4()
-{
-    return new T091971d4();
-}
 
 struct T09197d08 {
     T09197d08(int a0);
@@ -1827,12 +987,6 @@ struct T09197d08 {
     char m_[72];
 };
 
-T09197d08 *create09197d08(int a0) __asm__("FUN_09197d08");
-
-T09197d08 *create09197d08(int a0)
-{
-    return new T09197d08(a0);
-}
 
 struct T091980a4 {
     T091980a4(int a0);
@@ -1840,12 +994,6 @@ struct T091980a4 {
     char m_[68];
 };
 
-T091980a4 *create091980a4(int a0) __asm__("FUN_091980a4");
-
-T091980a4 *create091980a4(int a0)
-{
-    return new T091980a4(a0);
-}
 
 struct T09198714 {
     T09198714();
@@ -1853,12 +1001,6 @@ struct T09198714 {
     char m_[36];
 };
 
-T09198714 *create09198714() __asm__("FUN_09198714");
-
-T09198714 *create09198714()
-{
-    return new T09198714();
-}
 
 struct T0919925c {
     T0919925c(int a0);
@@ -1866,12 +1008,6 @@ struct T0919925c {
     char m_[72];
 };
 
-T0919925c *create0919925c(int a0) __asm__("FUN_0919925c");
-
-T0919925c *create0919925c(int a0)
-{
-    return new T0919925c(a0);
-}
 
 struct T091995ac {
     T091995ac(int a0);
@@ -1879,12 +1015,6 @@ struct T091995ac {
     char m_[60];
 };
 
-T091995ac *create091995ac(int a0) __asm__("FUN_091995ac");
-
-T091995ac *create091995ac(int a0)
-{
-    return new T091995ac(a0);
-}
 
 struct T0919a654 {
     T0919a654();
@@ -1892,12 +1022,6 @@ struct T0919a654 {
     char m_[36];
 };
 
-T0919a654 *create0919a654() __asm__("FUN_0919a654");
-
-T0919a654 *create0919a654()
-{
-    return new T0919a654();
-}
 
 struct T0919b2c8 {
     T0919b2c8(int a0);
@@ -1905,12 +1029,6 @@ struct T0919b2c8 {
     char m_[92];
 };
 
-T0919b2c8 *create0919b2c8(int a0) __asm__("FUN_0919b2c8");
-
-T0919b2c8 *create0919b2c8(int a0)
-{
-    return new T0919b2c8(a0);
-}
 
 struct T0919b61c {
     T0919b61c(int a0);
@@ -1918,12 +1036,6 @@ struct T0919b61c {
     char m_[64];
 };
 
-T0919b61c *create0919b61c(int a0) __asm__("FUN_0919b61c");
-
-T0919b61c *create0919b61c(int a0)
-{
-    return new T0919b61c(a0);
-}
 
 struct T0919d314 {
     T0919d314();
@@ -1931,12 +1043,6 @@ struct T0919d314 {
     char m_[36];
 };
 
-T0919d314 *create0919d314() __asm__("FUN_0919d314");
-
-T0919d314 *create0919d314()
-{
-    return new T0919d314();
-}
 
 struct T0919dd30 {
     T0919dd30(int a0);
@@ -1944,12 +1050,6 @@ struct T0919dd30 {
     char m_[60];
 };
 
-T0919dd30 *create0919dd30(int a0) __asm__("FUN_0919dd30");
-
-T0919dd30 *create0919dd30(int a0)
-{
-    return new T0919dd30(a0);
-}
 
 struct T0919df88 {
     T0919df88(int a0);
@@ -1957,12 +1057,6 @@ struct T0919df88 {
     char m_[60];
 };
 
-T0919df88 *create0919df88(int a0) __asm__("FUN_0919df88");
-
-T0919df88 *create0919df88(int a0)
-{
-    return new T0919df88(a0);
-}
 
 struct T091a0208 {
     T091a0208();
@@ -1970,12 +1064,6 @@ struct T091a0208 {
     char m_[36];
 };
 
-T091a0208 *create091a0208() __asm__("FUN_091a0208");
-
-T091a0208 *create091a0208()
-{
-    return new T091a0208();
-}
 
 struct T091a1494 {
     T091a1494(int a0);
@@ -1983,12 +1071,6 @@ struct T091a1494 {
     char m_[172];
 };
 
-T091a1494 *create091a1494(int a0) __asm__("FUN_091a1494");
-
-T091a1494 *create091a1494(int a0)
-{
-    return new T091a1494(a0);
-}
 
 struct T091a19e8 {
     T091a19e8(int a0);
@@ -1996,12 +1078,6 @@ struct T091a19e8 {
     char m_[112];
 };
 
-T091a19e8 *create091a19e8(int a0) __asm__("FUN_091a19e8");
-
-T091a19e8 *create091a19e8(int a0)
-{
-    return new T091a19e8(a0);
-}
 
 struct T091a35dc {
     T091a35dc();
@@ -2009,12 +1085,6 @@ struct T091a35dc {
     char m_[36];
 };
 
-T091a35dc *create091a35dc() __asm__("FUN_091a35dc");
-
-T091a35dc *create091a35dc()
-{
-    return new T091a35dc();
-}
 
 struct T091a4724 {
     T091a4724(int a0);
@@ -2022,12 +1092,6 @@ struct T091a4724 {
     char m_[84];
 };
 
-T091a4724 *create091a4724(int a0) __asm__("FUN_091a4724");
-
-T091a4724 *create091a4724(int a0)
-{
-    return new T091a4724(a0);
-}
 
 struct T091a4e78 {
     T091a4e78();
@@ -2035,12 +1099,6 @@ struct T091a4e78 {
     char m_[36];
 };
 
-T091a4e78 *create091a4e78() __asm__("FUN_091a4e78");
-
-T091a4e78 *create091a4e78()
-{
-    return new T091a4e78();
-}
 
 struct T091a58ec {
     T091a58ec(int a0);
@@ -2048,12 +1106,6 @@ struct T091a58ec {
     char m_[64];
 };
 
-T091a58ec *create091a58ec(int a0) __asm__("FUN_091a58ec");
-
-T091a58ec *create091a58ec(int a0)
-{
-    return new T091a58ec(a0);
-}
 
 struct T091a5bdc {
     T091a5bdc(int a0);
@@ -2061,12 +1113,6 @@ struct T091a5bdc {
     char m_[60];
 };
 
-T091a5bdc *create091a5bdc(int a0) __asm__("FUN_091a5bdc");
-
-T091a5bdc *create091a5bdc(int a0)
-{
-    return new T091a5bdc(a0);
-}
 
 struct T091a8138 {
     T091a8138();
@@ -2074,12 +1120,6 @@ struct T091a8138 {
     char m_[36];
 };
 
-T091a8138 *create091a8138() __asm__("FUN_091a8138");
-
-T091a8138 *create091a8138()
-{
-    return new T091a8138();
-}
 
 struct T091a9780 {
     T091a9780(int a0);
@@ -2087,12 +1127,6 @@ struct T091a9780 {
     char m_[228];
 };
 
-T091a9780 *create091a9780(int a0) __asm__("FUN_091a9780");
-
-T091a9780 *create091a9780(int a0)
-{
-    return new T091a9780(a0);
-}
 
 struct T091a9d6c {
     T091a9d6c(int a0);
@@ -2100,12 +1134,6 @@ struct T091a9d6c {
     char m_[100];
 };
 
-T091a9d6c *create091a9d6c(int a0) __asm__("FUN_091a9d6c");
-
-T091a9d6c *create091a9d6c(int a0)
-{
-    return new T091a9d6c(a0);
-}
 
 struct T091ace94 {
     T091ace94();
@@ -2113,12 +1141,6 @@ struct T091ace94 {
     char m_[36];
 };
 
-T091ace94 *create091ace94() __asm__("FUN_091ace94");
-
-T091ace94 *create091ace94()
-{
-    return new T091ace94();
-}
 
 struct T091af350 {
     T091af350(int a0);
@@ -2126,12 +1148,6 @@ struct T091af350 {
     char m_[296];
 };
 
-T091af350 *create091af350(int a0) __asm__("FUN_091af350");
-
-T091af350 *create091af350(int a0)
-{
-    return new T091af350(a0);
-}
 
 struct T091af7a0 {
     T091af7a0(int a0);
@@ -2139,12 +1155,6 @@ struct T091af7a0 {
     char m_[92];
 };
 
-T091af7a0 *create091af7a0(int a0) __asm__("FUN_091af7a0");
-
-T091af7a0 *create091af7a0(int a0)
-{
-    return new T091af7a0(a0);
-}
 
 struct T091b025c {
     T091b025c();
@@ -2152,12 +1162,6 @@ struct T091b025c {
     char m_[36];
 };
 
-T091b025c *create091b025c() __asm__("FUN_091b025c");
-
-T091b025c *create091b025c()
-{
-    return new T091b025c();
-}
 
 struct T091b0f90 {
     T091b0f90(int a0);
@@ -2165,12 +1169,6 @@ struct T091b0f90 {
     char m_[84];
 };
 
-T091b0f90 *create091b0f90(int a0) __asm__("FUN_091b0f90");
-
-T091b0f90 *create091b0f90(int a0)
-{
-    return new T091b0f90(a0);
-}
 
 struct T091b12d4 {
     T091b12d4(int a0);
@@ -2178,12 +1176,6 @@ struct T091b12d4 {
     char m_[64];
 };
 
-T091b12d4 *create091b12d4(int a0) __asm__("FUN_091b12d4");
-
-T091b12d4 *create091b12d4(int a0)
-{
-    return new T091b12d4(a0);
-}
 
 struct T091b5bbc {
     T091b5bbc();
@@ -2191,12 +1183,6 @@ struct T091b5bbc {
     char m_[36];
 };
 
-T091b5bbc *create091b5bbc() __asm__("FUN_091b5bbc");
-
-T091b5bbc *create091b5bbc()
-{
-    return new T091b5bbc();
-}
 
 struct T091b6668 {
     T091b6668(int a0);
@@ -2204,12 +1190,6 @@ struct T091b6668 {
     char m_[72];
 };
 
-T091b6668 *create091b6668(int a0) __asm__("FUN_091b6668");
-
-T091b6668 *create091b6668(int a0)
-{
-    return new T091b6668(a0);
-}
 
 struct T091b689c {
     T091b689c(int a0);
@@ -2217,12 +1197,6 @@ struct T091b689c {
     char m_[60];
 };
 
-T091b689c *create091b689c(int a0) __asm__("FUN_091b689c");
-
-T091b689c *create091b689c(int a0)
-{
-    return new T091b689c(a0);
-}
 
 struct T091b72d4 {
     T091b72d4();
@@ -2230,12 +1204,6 @@ struct T091b72d4 {
     char m_[36];
 };
 
-T091b72d4 *create091b72d4() __asm__("FUN_091b72d4");
-
-T091b72d4 *create091b72d4()
-{
-    return new T091b72d4();
-}
 
 struct T091b7ca4 {
     T091b7ca4(int a0);
@@ -2243,12 +1211,6 @@ struct T091b7ca4 {
     char m_[64];
 };
 
-T091b7ca4 *create091b7ca4(int a0) __asm__("FUN_091b7ca4");
-
-T091b7ca4 *create091b7ca4(int a0)
-{
-    return new T091b7ca4(a0);
-}
 
 struct T091b7ed8 {
     T091b7ed8(int a0);
@@ -2256,12 +1218,6 @@ struct T091b7ed8 {
     char m_[60];
 };
 
-T091b7ed8 *create091b7ed8(int a0) __asm__("FUN_091b7ed8");
-
-T091b7ed8 *create091b7ed8(int a0)
-{
-    return new T091b7ed8(a0);
-}
 
 struct T091b8de8 {
     T091b8de8();
@@ -2269,12 +1225,6 @@ struct T091b8de8 {
     char m_[36];
 };
 
-T091b8de8 *create091b8de8() __asm__("FUN_091b8de8");
-
-T091b8de8 *create091b8de8()
-{
-    return new T091b8de8();
-}
 
 struct T091ba300 {
     T091ba300(int a0);
@@ -2282,12 +1232,6 @@ struct T091ba300 {
     char m_[76];
 };
 
-T091ba300 *create091ba300(int a0) __asm__("FUN_091ba300");
-
-T091ba300 *create091ba300(int a0)
-{
-    return new T091ba300(a0);
-}
 
 struct T091bac18 {
     T091bac18();
@@ -2295,12 +1239,6 @@ struct T091bac18 {
     char m_[36];
 };
 
-T091bac18 *create091bac18() __asm__("FUN_091bac18");
-
-T091bac18 *create091bac18()
-{
-    return new T091bac18();
-}
 
 struct T091bbb80 {
     T091bbb80(int a0);
@@ -2308,12 +1246,6 @@ struct T091bbb80 {
     char m_[72];
 };
 
-T091bbb80 *create091bbb80(int a0) __asm__("FUN_091bbb80");
-
-T091bbb80 *create091bbb80(int a0)
-{
-    return new T091bbb80(a0);
-}
 
 struct T091bdb88 {
     T091bdb88();
@@ -2321,12 +1253,6 @@ struct T091bdb88 {
     char m_[36];
 };
 
-T091bdb88 *create091bdb88() __asm__("FUN_091bdb88");
-
-T091bdb88 *create091bdb88()
-{
-    return new T091bdb88();
-}
 
 struct T091be724 {
     T091be724(int a0);
@@ -2334,12 +1260,6 @@ struct T091be724 {
     char m_[68];
 };
 
-T091be724 *create091be724(int a0) __asm__("FUN_091be724");
-
-T091be724 *create091be724(int a0)
-{
-    return new T091be724(a0);
-}
 
 struct T091bea34 {
     T091bea34(int a0);
@@ -2347,12 +1267,6 @@ struct T091bea34 {
     char m_[60];
 };
 
-T091bea34 *create091bea34(int a0) __asm__("FUN_091bea34");
-
-T091bea34 *create091bea34(int a0)
-{
-    return new T091bea34(a0);
-}
 
 struct T091c0f64 {
     T091c0f64();
@@ -2360,12 +1274,6 @@ struct T091c0f64 {
     char m_[36];
 };
 
-T091c0f64 *create091c0f64() __asm__("FUN_091c0f64");
-
-T091c0f64 *create091c0f64()
-{
-    return new T091c0f64();
-}
 
 struct T091c47b4 {
     T091c47b4();
@@ -2373,12 +1281,6 @@ struct T091c47b4 {
     char m_[36];
 };
 
-T091c47b4 *create091c47b4() __asm__("FUN_091c47b4");
-
-T091c47b4 *create091c47b4()
-{
-    return new T091c47b4();
-}
 
 struct T091c59ac {
     T091c59ac(int a0);
@@ -2386,12 +1288,6 @@ struct T091c59ac {
     char m_[172];
 };
 
-T091c59ac *create091c59ac(int a0) __asm__("FUN_091c59ac");
-
-T091c59ac *create091c59ac(int a0)
-{
-    return new T091c59ac(a0);
-}
 
 struct T091c5fe4 {
     T091c5fe4(int a0);
@@ -2399,12 +1295,6 @@ struct T091c5fe4 {
     char m_[128];
 };
 
-T091c5fe4 *create091c5fe4(int a0) __asm__("FUN_091c5fe4");
-
-T091c5fe4 *create091c5fe4(int a0)
-{
-    return new T091c5fe4(a0);
-}
 
 struct T091c688c {
     T091c688c();
@@ -2412,12 +1302,6 @@ struct T091c688c {
     char m_[36];
 };
 
-T091c688c *create091c688c() __asm__("FUN_091c688c");
-
-T091c688c *create091c688c()
-{
-    return new T091c688c();
-}
 
 struct T091c7448 {
     T091c7448(int a0);
@@ -2425,12 +1309,6 @@ struct T091c7448 {
     char m_[72];
 };
 
-T091c7448 *create091c7448(int a0) __asm__("FUN_091c7448");
-
-T091c7448 *create091c7448(int a0)
-{
-    return new T091c7448(a0);
-}
 
 struct T091c779c {
     T091c779c(int a0);
@@ -2438,12 +1316,6 @@ struct T091c779c {
     char m_[64];
 };
 
-T091c779c *create091c779c(int a0) __asm__("FUN_091c779c");
-
-T091c779c *create091c779c(int a0)
-{
-    return new T091c779c(a0);
-}
 
 struct T091c82b4 {
     T091c82b4();
@@ -2451,12 +1323,6 @@ struct T091c82b4 {
     char m_[36];
 };
 
-T091c82b4 *create091c82b4() __asm__("FUN_091c82b4");
-
-T091c82b4 *create091c82b4()
-{
-    return new T091c82b4();
-}
 
 struct T091c8d5c {
     T091c8d5c(int a0);
@@ -2464,12 +1330,6 @@ struct T091c8d5c {
     char m_[64];
 };
 
-T091c8d5c *create091c8d5c(int a0) __asm__("FUN_091c8d5c");
-
-T091c8d5c *create091c8d5c(int a0)
-{
-    return new T091c8d5c(a0);
-}
 
 struct T091c910c {
     T091c910c(int a0);
@@ -2477,12 +1337,6 @@ struct T091c910c {
     char m_[76];
 };
 
-T091c910c *create091c910c(int a0) __asm__("FUN_091c910c");
-
-T091c910c *create091c910c(int a0)
-{
-    return new T091c910c(a0);
-}
 
 struct T091c98c8 {
     T091c98c8();
@@ -2490,12 +1344,6 @@ struct T091c98c8 {
     char m_[36];
 };
 
-T091c98c8 *create091c98c8() __asm__("FUN_091c98c8");
-
-T091c98c8 *create091c98c8()
-{
-    return new T091c98c8();
-}
 
 struct T091ca2e0 {
     T091ca2e0(int a0);
@@ -2503,12 +1351,6 @@ struct T091ca2e0 {
     char m_[64];
 };
 
-T091ca2e0 *create091ca2e0(int a0) __asm__("FUN_091ca2e0");
-
-T091ca2e0 *create091ca2e0(int a0)
-{
-    return new T091ca2e0(a0);
-}
 
 struct T091ca5ac {
     T091ca5ac(int a0);
@@ -2516,12 +1358,6 @@ struct T091ca5ac {
     char m_[60];
 };
 
-T091ca5ac *create091ca5ac(int a0) __asm__("FUN_091ca5ac");
-
-T091ca5ac *create091ca5ac(int a0)
-{
-    return new T091ca5ac(a0);
-}
 
 struct T091cb614 {
     T091cb614();
@@ -2529,12 +1365,6 @@ struct T091cb614 {
     char m_[36];
 };
 
-T091cb614 *create091cb614() __asm__("FUN_091cb614");
-
-T091cb614 *create091cb614()
-{
-    return new T091cb614();
-}
 
 struct T091cc238 {
     T091cc238(int a0);
@@ -2542,12 +1372,6 @@ struct T091cc238 {
     char m_[80];
 };
 
-T091cc238 *create091cc238(int a0) __asm__("FUN_091cc238");
-
-T091cc238 *create091cc238(int a0)
-{
-    return new T091cc238(a0);
-}
 
 struct T091cc5f4 {
     T091cc5f4(int a0);
@@ -2555,12 +1379,6 @@ struct T091cc5f4 {
     char m_[72];
 };
 
-T091cc5f4 *create091cc5f4(int a0) __asm__("FUN_091cc5f4");
-
-T091cc5f4 *create091cc5f4(int a0)
-{
-    return new T091cc5f4(a0);
-}
 
 struct T091cd608 {
     T091cd608();
@@ -2568,12 +1386,6 @@ struct T091cd608 {
     char m_[36];
 };
 
-T091cd608 *create091cd608() __asm__("FUN_091cd608");
-
-T091cd608 *create091cd608()
-{
-    return new T091cd608();
-}
 
 struct T091ce400 {
     T091ce400(int a0);
@@ -2581,12 +1393,6 @@ struct T091ce400 {
     char m_[104];
 };
 
-T091ce400 *create091ce400(int a0) __asm__("FUN_091ce400");
-
-T091ce400 *create091ce400(int a0)
-{
-    return new T091ce400(a0);
-}
 
 struct T091ce85c {
     T091ce85c(int a0);
@@ -2594,12 +1400,6 @@ struct T091ce85c {
     char m_[76];
 };
 
-T091ce85c *create091ce85c(int a0) __asm__("FUN_091ce85c");
-
-T091ce85c *create091ce85c(int a0)
-{
-    return new T091ce85c(a0);
-}
 
 struct T091cfc8c {
     T091cfc8c();
@@ -2607,10 +1407,4 @@ struct T091cfc8c {
     char m_[36];
 };
 
-T091cfc8c *create091cfc8c() __asm__("FUN_091cfc8c");
-
-T091cfc8c *create091cfc8c()
-{
-    return new T091cfc8c();
-}
 

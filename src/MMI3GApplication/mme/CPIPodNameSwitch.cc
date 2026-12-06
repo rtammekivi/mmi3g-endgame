@@ -8,7 +8,6 @@ extern const char name3[] __asm__("s_095f7508");
 extern const char name4[] __asm__("s_095f7514");
 extern const char name5[] __asm__("s_095f751c");
 
-const char *ipodStateName(unsigned id) __asm__("FUN_08790838");
 
 const char *ipodStateName(unsigned id)
 {

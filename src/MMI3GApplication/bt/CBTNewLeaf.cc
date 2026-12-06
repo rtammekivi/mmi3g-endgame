@@ -24,35 +24,7 @@ int FUN_0848de48(int a, int b)
     return p;
 }
 
-int FUN_0848be6c(int a, int b)
-{
-    int p = N0807e738(0xb8);
-    if (p)
-        C0848be30(p, b, a);
-    return p;
-}
 
-int FUN_0848cc40(int a, int b)
-{
-    int p = N0807e738(0x9c);
-    if (p)
-        C0848cbd8(p, a, b);
-    return p;
-}
 
-int FUN_0848d610(int a, int b)
-{
-    int p = N0807e738(104);
-    if (p)
-        C0848d458(p, b, a);
-    return p;
-}
 
-int FUN_0848ed88(int a, int b)
-{
-    int p = N0807e738(112);
-    if (p)
-        C0848ebd0(p, b, a);
-    return p;
-}
 }

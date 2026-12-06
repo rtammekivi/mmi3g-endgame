@@ -9,8 +9,6 @@ extern const char sF[] __asm__("s_096f3354");
 extern const char sG[] __asm__("s_096f335c");
 extern const char sH[] __asm__("s_096f3364");
 
-const char *nameA(int v) __asm__("FUN_0897a574");
-const char *nameB(int v) __asm__("FUN_0897a5d0");
 
 const char *nameA(int v)
 {
