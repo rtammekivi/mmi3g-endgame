@@ -24,7 +24,7 @@ object create .text 000019ac 00001a14
 object frameinfo .text 0000232c 00002474
 object mstream .text 0001f9f4 0001fecc
 object mempool .text 00026b80 00026f34
-object memarray .text 00026f34 0002702c
+object memarray .text 00026f34 000270f4
 object libgcc .text 0003314c 00033180 .rodata 0003d950 0003d950 .data 0003eafc 0003eb04
 got 0003eafc =__fpscr_values
 textalign 2

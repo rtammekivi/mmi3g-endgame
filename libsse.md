@@ -20,16 +20,5 @@
   Shapes: a `ret` variable assigned in each arm where the original stores the error before returning; swap loops
   as `for (i = 0; i < cnt; i++)` over a pointer recomputed from `i`; header reading and magic check are
   `static __inline__` helpers of `mstream_open`.
-- `0x26b80`-`0x2702c` (`mempool.c`, `memarray.c`): the memory pool, static (caller's buffer, bump pointer) or heap
+- `0x26b80`-`0x270f4` (`mempool.c`, `memarray.c`): the memory pool, static (caller's buffer, bump pointer) or heap
   (`calloc` per block). The bump allocation is a `static __inline__` helper of `mem_alloc`.
-
-## Parked
-
-- `mem_array2` (`0x2702c`): the original copies the 5th argument (`count`) from its stack slot into a frame slot at
-  entry (frame 24 bytes, ours 20); the rest matches. `unsigned`/`short`/`register` count, K&R definition, a
-  `static __inline__` row helper and `res[i] + j` did not make the copy. `int cnt = count;` declared first makes the
-  copy (slot 12) and with `res = 0; tmp = 0; ret = mem_ptrs(m, n, &tmp); if (ret == 0) { res = tmp; ... }` and `i`
-  declared before `res` every slot and the whole body match; two instructions differ: the original has `mov r5,r13`
-  in the `bt/s` delay slot after `mov.l r1,@(12,r14)`, ours moves it up beside `mov r6,r11`. A lazy `int num = n;`
-  inside the `if` delays it but swaps `r11`/`r13`; declaration order (720 permutations), `for` loops and local
-  copies of `n2` did not fix it.
