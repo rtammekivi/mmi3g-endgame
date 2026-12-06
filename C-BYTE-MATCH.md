@@ -583,6 +583,10 @@ Before rewriting control flow or shuffling locals, verify every callee and param
 - **Large field offset in r0**: `mov.w #off,r0; mov.l @(r0,rP),rN` repeated per use, where ours splits the offset
   into `add #K; mov.l @(d,rN)`, is an index the front end could not fold: `int k = 37; ((T **)p)[k]`. The address
   stays reg+reg and reload rematerialises the constant at each use (nv_h264p_nbr_nonaff.cc).
+- **Frame address built in the load's destination**: `mov r14,r4; add #84,r4; mov.l @r4,r4` is a reload of a whole
+  `fp + 84` pseudo that got no hard register, not of `(mem (fp + 84))`, which SH's `LEGITIMIZE_RELOAD_ADDRESS`
+  splits as `add #64,rN; mov.l @(20,rN)`. A pinned `register T **pv __asm__ ("r4") = &v;` with one `*pv` load
+  gives the shape (iofs-pfs pfs_get_object_info, parked).
 - **Field read through `add #N` where ours indexes**: objdump prints `#imm` operands in decimal and the `! N`
   pool comments of `mov.w`/`mov.l` in hex. An original `add #81,r2; mov.b @r2,r0` against our `mov.w 0x81,r0;
   mov.b @(r0,r4)` is the field at 0x51 misread as 0x81 (nvma_mixer_submit.cc).

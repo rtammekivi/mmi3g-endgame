@@ -30,7 +30,17 @@ Working notes for the iofs-pfs.so whole link (`PLAN.md`); the `linkso.py` proced
   post-`&` stack-pointer loads — though not at `10e96` before `&list` is parsed, which uses `r1` — and `mov r1,r5; add
   r2/r3,r5; mov.l @(24,r5),r5` for `list[i].val.u.str`), loads `list[i].code` into `r1` vs our `r2` against the
   constant, and compares `cmp/hs r1,r8` at `10f04` where ours reuses known-zero `hr` (`r10`). Swapped compares,
-  `switch`, split `&&`, `if (hr != 0) goto`, and 14 `-f*` flags were ruled out.
+  `switch`, split `&&`, `if (hr != 0) goto`, and 14 `-f*` flags were ruled out. In the whole 3GH firmware the
+  `mov r14,rN; add #d,rN; mov.l @rN,rN` (r4-r7) shape occurs only at these 11 loads (and once in libstdc++). It is
+  not a `(mem (fp + d))` reaching reload: `LEGITIMIZE_RELOAD_ADDRESS` would split that as `add #64,rN; mov.l
+  @(d-64,rN)`, so in the original each address was a whole `fp + d` pseudo without a hard register, reloaded from a
+  `REG_EQUIV`. A pinned `register struct mtp_objinfo **pi __asm__("r4") = &info; o = *pi;` at the four `info` calls
+  reproduces those loads (323 to 314 halfwords off), but the code around them still differs in ways that look like
+  wider cse of frame addresses: the original passes `&val` as `add #4,r8` on `&format`'s r8 and reads `val.u.raw`
+  through `@(12,r8)` where ours uses `@(40,r14)`, and keeps `p + 0x43c` tied to the dying constant (`add r9,r1`).
+  Also ruled out: `count`/`list` in one local struct (498 off), one-element arrays (they get SImode and take the same
+  ADDRESSOF path, output identical), `__inline__` (deferred to the end of the unit, same shapes),
+  `$GCC_2_95_3_QNX_NTO` on the function (same `r1` shapes), volatile locals.
 - MtpDevice_Connect, MtpDevice_Disconnect (4840, 4960; 89/144 and 57/112 off): same destination-register address
   pattern — where `dev->d->t` is loaded as a call argument (except the first `if (dev->d->t != NULL)` in Disconnect)
   the original keeps `d` in r1 and builds `d + 124` in r4 (`mov r1,r4; add #124,r4; mov.l @(48,r4),r4`), uses `mov
