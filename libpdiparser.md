@@ -62,6 +62,15 @@
   as in the original; register allocation and frame layout differ throughout, so nothing lines up. As flags for this
   function alone none of 20 tried (`-O2`, `-fomit-frame-pointer`, `-fno-*` for cse, crossjumping, scheduling,
   aliasing, renaming, reordering, if-conversion, loop, rerun, caller-saves, regmove) gets much closer.
+  The original spills `ret` (slot 40, after `buf` 28, `fill` 32, `tok` 36) and keeps `room` in r10 and the copy
+  destination in r13. Ours gives `ret` r13 and leaves both unallocated, and the seven copies of the callback tail
+  (cases 31-37), whose reload registers rotate, need `ret` spilled. Shapes that move the control flow toward the
+  original without fixing that: nested `if`s for the argument checks with `tok = t` copied after them (its own
+  slot 36), the fold path first (`state1328 != -1`), `ScanFold` before `ScanQpFold`, `switch (ret)` in both
+  property branches with `dst = ctx->name + rawlen`, and `pdi_properties[i]` instead of `[37]` (the `0x250`
+  base). Ruled out for `ret`: `volatile`, taking its address, a separate callback result (flips the block layout)
+  and a separate fold-path `space`. Also left: `QpFold`'s `'\n'` case, which the original branches with
+  `lines++; cr = 0` in both arms where ours if-converts to `and`, and its `wait = 1` store before `wait = 1 - eq`.
 
 - Park files are generated from the original image (`linkso.py ... <original .so> ... --park`), not the rebuilt
   one, which has no bytes for removed asm. They lose the `.align 2` a constant pool gives the function's section; add it before the GOT word.
