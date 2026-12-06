@@ -659,6 +659,16 @@ Before rewriting control flow or shuffling locals, verify every callee and param
 - **One inlined copy of a lazy init storing in another order**: field stores of an inlined singleton init that match
   in one caller's copy but not another's (a call-site store or another call nearby) come from a constructor, not
   member assignments: `new (&obj, place()) Init;` with an init list and a `const` field (`nv_spy_listener_run.cc`).
+- **Loop blocks one frequency round off**: a `continue` gets PRED_CONTINUE, which overrides the loop-exit heuristic,
+  so bb-reorder's threshold rounds split the body differently. The same `movt`/`or`, `cmp/pl` test written without
+  `continue`, as `if ((a || npkt == NULL) && npkt == NULL) { ... }`, moved a whole allocate block inline
+  (mlb_tx_thread).
+- **Spill slots of a big loop in the wrong order**: hoisted invariants and loop copies take slots in pseudo order, so a
+  local declared in an inner block (`} else { unsigned len, niov; ...`) slots after invariants that were numbered
+  before it. A wait loop as `for (;;) { ret = f(); if (ret == 0) { ... } else { ...; break; } }` and `ret != 0`
+  tested first number the pseudos differently. `while ((ret = f()) == 0)` also changes which constants loop.c
+  hoists. An inverted `if (call == -1) { if (errno == E) ... else ... } else { ...; break; }` retry loop fixed the
+  frame size (mlb_tx_thread).
 - **Out-parameter loaded ahead of the stores**: a pointer returned through `&local` that the original loads from its
   frame slot before an unrelated `x->flags |= 1` (ours loads it at its use) is the upstream cast copy
   `rec = (T *)movie;` written before the stores (`mp4_media_dref.cc`, MP4AddMediaDataReference's `movieRecord`).
