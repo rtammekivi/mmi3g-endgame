@@ -621,3 +621,8 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   the `CPIPodCtrl` slots use `CPMediaSubCtrl`'s order; the 44/32/52-byte list elements carry a `CPlaylistEntry`.
   Parked: `CPIPodCtrl::reset` (0x878a578: ours schedules the `entry` stack store before `mov r8,r5`, so the call address
   takes r1 where the firmware has r0; every spelling of the local gave the same).
+- audio/video/tuner leftovers (`tuner/CTVTunerPresCtrl*.cc` with the `CTVTunerPresCtrlV.h` 64-slot view, `video/CVideoConnection*.cc`,
+  `CVideoManagerEvent.cc`, `audio/CAmpLC*.cc`, `CSGTextToSpeech*.cc`, `CAudioMixerMore.cc`, `CAudioChannel*.cc`): each file
+  declares its own local class view. Parked near-misses, schedule or register differences only: `CAmpLCStatus` (StatusMute,
+  StatusMixerLevel), `CGTelAudioHandlerMic`, `CSGTextToSpeechDevice` Resp variants, `CSPHAMFMTunerSA`, `CVideoConnection` Vwd,
+  `CVideoControlInterface` convert functions.
