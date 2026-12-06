@@ -141,6 +141,16 @@ Working notes for the iofs-pfs.so whole link (`PLAN.md`); the `linkso.py` proced
   X (mem (plus E 24)))` therefore takes the r5 or r4 preference of a global `X` copied into that argument
   register. That route covers the `(plus E 24)` loads of `list[i].val.u.str` and Connect's `(plus Q 48)`, but
   only if both the address and the loaded value are global pseudos.
+- local-alloc leaves a single-block pseudo to global-alloc when it dies more than once, or when its preferred class
+  is likely spilled (size 1, e.g. R0_REGS) and it has an alternate class. Neither applies to our address pseudos:
+  the `-dl` dump lists each `fp + 92` pseudo as `used 2 times ... in block N; set 1 time; GENERAL_REGS or none`.
+  purge_addressof runs after cse and creates a fresh pseudo per use with `force_operand`, so nothing reuses or
+  re-sets one within a block. A local that never goes through ADDRESSOF (a promoted `short`, so stack from the
+  start) is in cse's view from expand on. cse then keeps its address in one pseudo across every call in the block:
+  `mov r14,r8; add #80,r8` once, then `mov r8,r4` and `mov.w @r8,r4` around two calls. That is the original's
+  `&format` in r8, not the per-use rebuild. On SH, locals' frame offsets are final at expand time (no
+  outgoing-argument area), so an SImode stack local above 60 would also be split by LEGITIMIZE_ADDRESS into
+  `fp + 64` and `@(d - 64)`.
 
 ## pfs_mtp.c
 
