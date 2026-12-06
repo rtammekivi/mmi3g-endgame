@@ -88,6 +88,12 @@ split src/MMI3GApplication/browser/CSGBrowserImplFwd.cc
 split src/MMI3GApplication/browser/CSGBrowserImplSmall.cc
 split src/MMI3GApplication/browser/CSGBrowserImplTrace.cc
 split src/MMI3GApplication/browser/CSGBrowserStubPost.cc
+split src/MMI3GApplication/browser/CSGBrowserHandle.cc
+split src/MMI3GApplication/browser/CSGBrowserImplMore.cc
+split src/MMI3GApplication/media/CPMMEMediaRecorderDMSMap.cc
+split src/MMI3GApplication/media/CPMMEMediaRecorderDMSQuery.cc
+split src/MMI3GApplication/media/CPMMEMediaRecorderDMSClose.cc
+split src/MMI3GApplication/media/CPMMEFactorySettingsHandler.cc
 split src/MMI3GApplication/hb/CSGBTTelephonyClientBase.cc
 split src/MMI3GApplication/hb/CSGDeviceDataClientBase.cc
 split src/MMI3GApplication/hb/CSGDisplayManagementClientBase.cc
@@ -443,6 +449,10 @@ split src/MMI3GApplication/mme/CPMMEPlayerPresCtrlObjSet.cc
 split src/MMI3GApplication/mme/CPMMEPlayerPresCtrlSet.cc
 split src/MMI3GApplication/mme/CPMMETracksessionManagerListCopy.cc
 split src/MMI3GApplication/leaf/goto_media.cc
+split src/MMI3GApplication/leaf/goto_media3.cc
+split src/MMI3GApplication/leaf/calls_media3.cc
+split src/MMI3GApplication/leaf/lift_media3.cc
+split src/MMI3GApplication/leaf/lift_media3_nosib.cc
 split src/MMI3GApplication/media/CBrowserPresCtrlDispatch.cc
 split src/MMI3GApplication/mme/CPMMEPlayerDBLCtrlDispatch.cc
 split src/MMI3GApplication/mme/CPMMEPlayerPresCtrlDispatch.cc
