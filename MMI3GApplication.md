@@ -485,6 +485,21 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   from an int member makes no temporary: use an unsigned member. A trace scope followed by a virtual call needs its
   own `{}` block. `this + 124` setters need plain members, not `word(off)`. Parked: 0x8f694a4 (`@(0,r1)` store
   with 0xc0000004), 0x913d568.
+    `HandleEvnt_` Callwaiting 0x84af7dc, Clir 0x84af904, Suppservice 0x84b0074, Ussd 0x84b0164 (only `r10`/`r12`
+    swapped) and `HandleResp_ReadSCA` 0x84a1eec (42 diff lines in every declaration order).
+  - `HandleResp_*`/`HandleEvnt_*` (`bt/CSGTelDev*ApiHandle.cc`, `CTelDevApi.h`): `CHBTrace trace(&T); trace.info(fmt,
+    gcf);` then the argument objects, a getter chain (`getInt` `FUN_08f71190`, `getArg` `FUN_08f71230`, `getString`
+    `FUN_08f711dc`) and a virtual `Resp_X(values, gcf, x)`. Pass the value getters inside the virtual call so the vptr
+    loads first. A two-fetch chain is `int ok = 0; if (c0) ok = 1; int good = ok != 0; if (!good || !c1) gcf = 1;`
+    (plain `ok` folds through gcse); with three fetches only the last test uses `good`. Events start with `int gcf =
+    0;`. The goto lifts in `CSGTelDevApiLift.cc` cover the irregular ones.
+  - Enum parse/value helpers (`CTelDevEnumParse.cc`, `CTelDevEnumValue.cc`): `unsigned i` over the `{value, name}`
+    table (`cmp/hi`), `m_4 = s; m_4.truncate(0)`. `Call_X(const T &a, int b)` with an argument: `lookup`,
+    `handle->checkInt/checkStr`, `delete handle; handle = 0`, then `send` (`CSGTelDevApiCallArg.cc`). List copies
+    `copyElems_*` (`CTelDevListCopy.cc`): 12-byte elements, assert line 51, element `operator=`.
+  - Untouched: the `CHBList<T>::resize` family (shape of 0x84b9a9c), the 12-byte-element `CHBList` destructors,
+    `CBthsSMS`/`CBthsPhonebook` 0x8830000, the `CSms*` FSMs 0x8970000-0x8990000, `CConMan`, `CBTTasks`,
+    `CBTReconnect`, `CBTPersistenceData`, `CBluetoothPres*`.
 
 ## Upstream libraries
 
