@@ -128,27 +128,6 @@ void stub_08f8e7c4(void *self)
     trace.warning(msg_0993e3b8);
 }
 
-void stub_08f8e800(void *self) __asm__("FUN_08f8e800");
-void stub_08f8e800(void *self)
-{
-    CHBTrace trace(&trace_09d773d8);
-    trace.warning(msg_0993e3b8);
-}
-
-void stub_08f8e83c(void *self) __asm__("FUN_08f8e83c");
-void stub_08f8e83c(void *self)
-{
-    CHBTrace trace(&trace_09d773cc);
-    trace.warning(msg_0993e3b8);
-}
-
-void stub_08f8e878(void *self) __asm__("FUN_08f8e878");
-void stub_08f8e878(void *self)
-{
-    CHBTrace trace(&trace_09d773c0);
-    trace.warning(msg_0993e3b8);
-}
-
 int stub_08f8e8b4(void *self) __asm__("FUN_08f8e8b4");
 int stub_08f8e8b4(void *self)
 {
