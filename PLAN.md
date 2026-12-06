@@ -71,5 +71,3 @@ with the frame pointer, as libpal_core (`libtools.md`).
 ## Parked functions in otherwise finished binaries
 
 - `libpdiparser`: the bodies in `layout/libpdiparser.park`.
-- `libthirdparty_qdb_icu`: two collation functions in `layout/libthirdparty_qdb_icu.park` (near-miss C in
-  `collation.c`).
