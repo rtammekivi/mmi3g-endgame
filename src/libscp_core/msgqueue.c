@@ -1,3 +1,4 @@
+#include <semaphore.h>
 #include "scp.h"
 
 int StarRec_PAL_SemaTryWait(StarRec_PAL_Sema sema);
@@ -11,7 +12,7 @@ typedef struct MsgQueueEntry {
 struct MsgQueue {
     StarRec_PAL_Mutex mutex;
     StarRec_PAL_Sema msgs;
-    StarRec_PAL_Sema slots;
+    sem_t *slots;
     MsgQueueEntry *entries;
     MsgQueueEntry *last;
     MsgQueueEntry *free;
@@ -100,7 +101,7 @@ int MsgQueue_Init(MsgQueue **queue, unsigned int size)
     q->free = q->entries;
     StarRec_PAL_MutexInit(&q->mutex);
     StarRec_PAL_SemaInit(&q->msgs, 0);
-    StarRec_PAL_SemaInit(&q->slots, size);
+    StarRec_PAL_SemaInit((StarRec_PAL_Sema *)&q->slots, size);
     *queue = q;
     return 0;
 }
@@ -134,7 +135,7 @@ int MsgQueue_TrySendMsg(MsgQueue *q, void *msg, int prio)
 
 int MsgQueue_ReceiveMsg(MsgQueue *q, void **msg)
 {
-    MsgQueueEntry *e, *last;
+    MsgQueueEntry *e, *last, *p;
     int ret;
 
     if (q == NULL) {
@@ -161,10 +162,12 @@ int MsgQueue_ReceiveMsg(MsgQueue *q, void **msg)
                 ret = 6;
             } else {
                 e = last->next;
-                if (e == last)
+                p = last;
+                if (e != last) {
+                    last = e->next;
+                    p->next = last;
+                } else
                     q->last = NULL;
-                else
-                    last->next = e->next;
                 q->count--;
                 *msg = e->msg;
                 e->next = q->free;
@@ -181,7 +184,7 @@ int MsgQueue_ReceiveMsg(MsgQueue *q, void **msg)
 
 int MsgQueue_ReceiveMsg_by_Prio(MsgQueue *q, void **msg, int prio)
 {
-    MsgQueueEntry *e;
+    MsgQueueEntry *e, *last, *p;
     int done = 0;
 
     if (q == NULL)
@@ -205,16 +208,19 @@ int MsgQueue_ReceiveMsg_by_Prio(MsgQueue *q, void **msg, int prio)
     while (!done) {
         StarRec_PAL_SemaWait(q->msgs);
         StarRec_PAL_MutexWait(q->mutex);
-        if (q->last == NULL) {
+        last = q->last;
+        if (last == NULL) {
             StarRec_PAL_MutexSignal(q->mutex);
             return 6;
         }
-        e = q->last->next;
-        if (e->prio <= prio) {
-            if (e == q->last)
-                q->last = NULL;
+        e = last->next;
+        p = last;
+        __asm__ __volatile__ ("" : "=r" (last));
+        if (prio >= e->prio) {
+            if (e != p)
+                p->next = e->next;
             else
-                q->last->next = e->next;
+                q->last = NULL;
             done = 1;
             q->count--;
             *msg = e->msg;
@@ -239,9 +245,10 @@ int MsgQueue_Reset(MsgQueue *q)
         return 2;
     StarRec_PAL_MutexWait(q->mutex);
     if (q->last != NULL) {
-        e = q->last->next;
-        q->last->next = q->free;
+        p = q->last;
+        e = p->next;
         q->last = NULL;
+        p->next = q->free;
         q->free = e;
         q->count = 0;
     }
@@ -275,7 +282,7 @@ int MsgQueue_GetStatus(MsgQueue *q, MsgQueueStatus *status)
 
 int MsgQueue_DeInit(MsgQueue **queue)
 {
-    MsgQueue *q;
+    register MsgQueue *q __asm__ ("r8");
     int ret = 1;
 
     if (queue != NULL) {
@@ -286,7 +293,7 @@ int MsgQueue_DeInit(MsgQueue **queue)
             *queue = NULL;
             internStarRec_PAL_free(q->entries);
             q->entries = NULL;
-            StarRec_PAL_SemaDeInit(&q->slots);
+            StarRec_PAL_SemaDeInit((StarRec_PAL_Sema *)&q->slots);
             StarRec_PAL_SemaDeInit(&q->msgs);
             StarRec_PAL_MutexDeInit(&q->mutex);
             internStarRec_PAL_free(q);
