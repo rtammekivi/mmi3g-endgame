@@ -667,3 +667,4 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
 - Bluetooth parked, SendLeaf family (`08486fac 08487074 0848713c 084872d0 08487398 08487460 084875f4 084876bc`) and Mode family
   (`0849e574 0849e67c 0849e76c`): the firmware loads the vptr in the delay slot of the direct non-virtual inner call, ours hoists it.
 - `0848374c`/`08483864`/`08481558` are r2 struct returns (12-byte struct), not caller-register reads; the `084838a8` PTMF invokers match with the ternary fn expression.
+- Bluetooth `bt/` FSM round: the `0881b060`-family triggers (14), dispatchers `0881b96c`, `089734e0`, `0897553c`, `08979e18`, `transition()` copies and `staticInit` pairs are in C; `08976b64`, the larger `0881cf30`/`0881cc38` families and the `0881a91c`/`0881aa1c` constructors/destructors, the `0897xxxx` per-class bodies and the `08f8` big handlers stay in asm.
