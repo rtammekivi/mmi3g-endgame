@@ -37,25 +37,23 @@ typedef struct ANSDecoder {
 int StarRec_ANS_Decoder_DeInit(ANSDecoder **handle)
 {
     int ret = 0;
-    ANSDecoder *d;
-    ANSTables *t;
+    ANSDecoder *d = NULL;
 
-    if (handle == NULL || (d = *handle) == NULL) {
+    if (handle == NULL || *handle == NULL) {
         ret = 1;
     } else {
-        t = &d->t;
-
-        if (t->freq != NULL) {
-            internStarRec_PAL_free(t->freq);
-            t->freq = NULL;
+        d = *handle;
+        if (d->t.freq != NULL) {
+            internStarRec_PAL_free(d->t.freq);
+            d->t.freq = NULL;
         }
-        if (t->count != NULL) {
-            internStarRec_PAL_free(t->count);
-            t->count = NULL;
+        if (d->t.count != NULL) {
+            internStarRec_PAL_free(d->t.count);
+            d->t.count = NULL;
         }
-        if (t->mask != NULL) {
-            internStarRec_PAL_free(t->mask);
-            t->mask = NULL;
+        if (d->t.mask != NULL) {
+            internStarRec_PAL_free(d->t.mask);
+            d->t.mask = NULL;
         }
         if (d->inPos != NULL) {
             internStarRec_PAL_free(d->inPos);
@@ -92,8 +90,8 @@ int StarRec_ANS_Decoder_Init(ANSDecoder **handle)
     d->t.f16 = 0;
     d->t.f20 = 0;
     d->f52 = -1;
-    d->t.f28 = 0;
     d->reserved = 3;
+    d->t.f28 = 0;
     d->in = NULL;
     d->inPos = NULL;
     d->out = NULL;

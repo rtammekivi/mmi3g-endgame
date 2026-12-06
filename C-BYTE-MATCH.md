@@ -397,6 +397,10 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   Insn order is also block order before bbro: a shared tail reached by `goto` from two paths goes where its
   `if (0) { dereg: ...; break; }` is written, and that position decides which reloads come before the blocks
   after it (mlb_tx_thread).
+- **One load copied into a pointer and its `+64` base**: `mov.l @r4,r4; tst r4,r4; mov r4,r8; add #64,r8; mov r4,r9`
+  where ours loads straight into the callee-saved register is `T *d = NULL;`, the test on `*handle == NULL` and
+  `d = *handle;` in the else, with fields past the displacement range written `d->t.x` (the legitimized base gives
+  `@(0,r8)` for offset 0; a `t = &d->t` pointer gives `@r8`) (StarRec_ANS_Decoder_DeInit).
 - **Pointer reloaded after every narrow store**: a record pointer read from an `int` field (`(T *)ev->link`) that
   the original reloads before each `mov.w`/`mov.b` store through it, where ours keeps it in one register, means
   the stored fields are bitfields (`unsigned state : 16;`). A bitfield store takes the struct's alias set, which

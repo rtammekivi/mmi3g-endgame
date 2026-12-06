@@ -34,8 +34,3 @@ generated from the firmware file.
 ## Parked
 
 - `PDI_ParseLines` (`0x37360`-`0x39cf4`): the function parked in libpdiparser, same C and same difference.
-- `StarRec_ANS_Decoder_DeInit`: the original loads `*handle` into one register and copies it to both `d` and `d+64`;
-  the C loads it straight into `d` (one `mov` short). Tried a `t = &d->t` pointer, assigning in the condition,
-  `(*handle)->` without a local, `-funit-at-a-time`/`-fgcse`.
-- `StarRec_ANS_Decoder_Init`: the `d+64` base and the constants swap `r1`/`r2` in the field stores, everything else
-  identical. Store order in the C is set from the original's; a `t` pointer is far worse.
