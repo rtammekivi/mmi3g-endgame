@@ -625,3 +625,8 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   Parked: `CBthsPhonebook` list updates 0x8837254..0x88374e8 (vcall slot 0x1b0, r0/r1 swap); resp callbacks 0x848f76c,
   0x8490550, 0x8491334 (`@(0,r4)` slot); post forwarders 0x84910ac, 0x84911b4, 0x8491ed0 (stack/register permutation);
   `CGBluetoothDevCtrl` 0x8f8685c, 0x8f86b88, 0x8f87c60, 0x8f88080, 0x8f883b4, 0x8f88ba8; 0x8419468, 0x841874c, 0x8418710.
+- audio/video/tuner leftovers (`tuner/CTVTunerPresCtrl*.cc` with the `CTVTunerPresCtrlV.h` 64-slot view, `video/CVideoConnection*.cc`,
+  `CVideoManagerEvent.cc`, `audio/CAmpLC*.cc`, `CSGTextToSpeech*.cc`, `CAudioMixerMore.cc`, `CAudioChannel*.cc`): each file
+  declares its own local class view. Parked near-misses, schedule or register differences only: `CAmpLCStatus` (StatusMute,
+  StatusMixerLevel), `CGTelAudioHandlerMic`, `CSGTextToSpeechDevice` Resp variants, `CSPHAMFMTunerSA`, `CVideoConnection` Vwd,
+  `CVideoControlInterface` convert functions.
