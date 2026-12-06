@@ -1,0 +1,35 @@
+/* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing */
+extern "C" {
+void FUN_084926f0() {}
+void FUN_08492710() {}
+void FUN_08492730() {}
+void FUN_08492750() {}
+void FUN_08492770() {}
+void FUN_08492790() {}
+void FUN_084927b0() {}
+void FUN_084927d0() {}
+void FUN_084927f0() {}
+void FUN_08492810() {}
+void FUN_08492830() {}
+void FUN_08492850() {}
+void FUN_08492870() {}
+void FUN_08492890() {}
+void FUN_084928b0() {}
+void FUN_084928d0() {}
+void FUN_084928f0() {}
+void FUN_08492910() {}
+void FUN_08492930() {}
+void FUN_08492950() {}
+void FUN_08492970() {}
+void FUN_08492990() {}
+void FUN_084929b0() {}
+void FUN_084929d0() {}
+void FUN_084929f0() {}
+void FUN_08492a10() {}
+void FUN_08492a30() {}
+void FUN_08492a50() {}
+void FUN_08492a70() {}
+void FUN_08492a90() {}
+void FUN_08492ab0() {}
+void FUN_08492ad0() {}
+}
