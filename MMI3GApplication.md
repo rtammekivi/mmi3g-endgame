@@ -578,3 +578,11 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   - 0x8481430, 0x8481558, 0x848374c, 0x8483864 read registers set by the caller and cannot come from C.
   - Large and untried: 0x847ff28, 0x84823e0, 0x8480864, 0x8480c50, 0x8480f3c, 0x8481294, 0x8481aac, 0x8481c3c,
     0x8481d70, 0x8481ff8, 0x8482114, 0x8482dc8, 0x84831fc, 0x84832fc.
+- Static initializers: C name is the asm label minus 4 when the body starts `mov.l r8; mov.l r9; cmp/eq r1,r5`, and
+  the exact address when it starts `mov.l r8; mov r4,r0` (multi-info bodies). Shape: `int k = 0xffff; int g = priority
+  == k && initialize == 1; if (int c = g) init(...); g = priority == k && initialize == 0; if (int c = g) fini(...)`.
+  Event-with-creator registrations take the creator function pointer.
+- A cast bound to a `const T &` parameter gets its stack slot after the named locals (fixes frame layout); a callee
+  declared `int` instead of `void` makes GCC call through r0.
+- `audio/parkedAttribute.cc` (not in cobjects): the `CPAudioManagementDevCtrl` `setAttribute*` family (7 functions)
+  parked; scheduling of `trace.info` around the nested calls differs. Splitting calls into locals made it worse.
