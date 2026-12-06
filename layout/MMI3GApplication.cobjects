@@ -19,6 +19,7 @@
 093c20c0 src/MMI3GApplication/libmme/trksessionview.c
 093c25a0 src/MMI3GApplication/libmme/dvd.c
 093c29e0 src/MMI3GApplication/libcache/cache_flags.c
+093c2a80 src/MMI3GApplication/libcache/cache_init.c .rodata=09a26c0c
 093c2ca0 src/MMI3GApplication/libcache/cache_msync.c
 split src/MMI3GApplication/leaf/empty.cc
 split src/MMI3GApplication/leaf/field_addr.cc
@@ -441,7 +442,7 @@ split src/MMI3GApplication/mme/CPlaylist.cc
 089f3d20 src/MMI3GApplication/qdb/qdb_printf.c .rodata=09728758
 089f5380 src/MMI3GApplication/iom/devctl.c
 089f55a0 src/MMI3GApplication/iom/open.c .rodata=09728870
-089f5860 src/MMI3GApplication/iom/graph.c
+089f5860 src/MMI3GApplication/iom/graph.c .rodata=097288b4
 089f6940 src/MMI3GApplication/iom/graph_state.c
 089f6a60 src/MMI3GApplication/f3s/flash_probe.c .rodata=097288c4
 089f7320 src/MMI3GApplication/f3s/mem_access.c

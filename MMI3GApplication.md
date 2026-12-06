@@ -350,16 +350,6 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   `CHBList(int)` of element types with a destructor and a constructor (0x882b550, 0x882b5c0) is `hbListInit` in a
   base constructor, then `m_data(new T[m_capacity])`, then `m_default` constructed, in a `-fno-optimize-sibling-calls`
   unit (`bt/CBthsHmiLists.cc`).
-- `iom_graph_query` (0x89f66e0) shares its `""` with `iom_graph_alias` (`d_097288b4`, followed by its 3-entry
-  field table). Draft in `iom/parked.c` (with `iom_query_t`); its `grow = size + size / 4; size = grow + 64`
-  matches the firmware's sum in r1 and the pool. What still differs: the table pointer `f` (both loops) is r4 in the
-  firmware and the data pointer `p` r5, and loop 1's hoisted `&req.sizes` takes r5 too: global alloc ranks `f` (22
-  refs over 336 insns, 0.262) above `p` (11 over 173, 0.19) and the invariant, the firmware below both. A separate
-  pointer for loop 2 gets loop 2 exact, but loop 1's pointer (11 over 140) then outranks `&req.mask` and takes r7;
-  the firmware's loop 1 needs `f` kept out of r5 by `p`, i.e. one `f` ranked below `p` (`p` at 16 refs or `f` at 15).
-  Ruled out: a `goto` loop, field and bit locals, `1U <<`, a `!=` bound, a separate result, declaration orders,
-  `p = s + strlen(s) + 1`, `p += strlen(s) + 1`, `p = p + strlen(p) + 1`, `p += strlen(p); p++`, `p += strlen(s = p)
-  + 1`, `unsigned short bit`, `f->bit` without the local, `(mask >> bit) & 1`, an `int`/`unsigned long` size.
 - `CPMMEPlayerPresCtrl` (`mme/CPMMEPlayerPresCtrl.cc`, vtable 0x95ec100, 124 primary slots): the header declares every
   slot as a placeholder `sN()` with the signature known so far, so a forwarder is `void sN() { sM(); }`; unmatched
   slots keep their `FUN_` label only when a body exists. The members it reaches are sub-objects at fixed offsets
@@ -536,12 +526,9 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   With nto2.95 the argument copies (`mov r14,r5`, `mov r8,r4`) come after the callee's address load. Function and
   `257` are CSE'd across the two `confstr` calls only when their failures share one `return -1` (`||` chain,
   `goto fail`); the `CACHE_NOP` arm jumps into the write-back arm's `flags = 0x30000000` store (`goto nop`), and the
-  `dlopen` failure's `return 0` is reached by cross-jumping only when written as its own `return 0`.
-  `cache_init` (0x93c2a80) is parked (draft in `libcache/parked.c`): all but the `dll_init` failure arm matches.
-  The firmware copies the `dll_init` result to `r11` in the `bf.s` delay slot (dead afterwards) and reads `errno`
-  through a copy (`mov r0,r10; mov.l @r10,r8`), ours reads `@r0`. Ruled out: the result in a variable (`err`,
-  `len1`, a new `int`) with `== -1` or `return` of it, a block-scoped `errno` copy, an `int *` to `errno`, the
-  success path as the `if` arm with the failure as `else` or after it.
+  `dlopen` failure's `return 0` is reached by cross-jumping only when written as its own `return 0`; the `dll_init`
+  failure arm returns its saved `ret` (`return ret;`, with `if (dllname != 0) return -1;` after the `dlopen` block)
+  so `jump2` cross-jumps it into `return -1` while keeping `mov r0,r11` in `bf.s` and `@r10` untouched by `reorg`.
 - 0x89f1130-0x89f1840 (13 functions, S-box and inverse S-box at 0x9728384 and 0x9728490) is a byte-oriented
   AES-256 in the shape of Ilya Levin's `aes256.c` (`rj_xtime`, `aes_subBytes`, ..., `aes256_decrypt_ecb`, with
   `BACK_TO_TABLES`); not attempted beyond a first compile. The 2011 upstream file under the HMI flags gives other
