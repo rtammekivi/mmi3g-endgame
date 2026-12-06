@@ -26,7 +26,7 @@ How much each action was traced:
 
 | Action | State |
 |---|---|
-| 1 Connect | Traced by reading: the HMI's listener and commands, MMI3GApplication's `CBluetoothPresCtrl` and its task queue (`src/MMI3GApplication/bt/`), the stack's GAP service table and MCtrl's connect and disconnect. The second connection of a boot fails on the car and reading did not find why (card 1101). |
+| 1 Connect | Traced by reading: the HMI's listener and commands, MMI3GApplication's `CBluetoothPresCtrl` and its task queue (`src/MMI3GApplication/bt/`), the stack's GAP service table and MCtrl's connect and disconnect. The second connection of a boot fails on the car and reading did not find why (card 1098). |
 | 2 Source appears | Traced end to end |
 | 3 Select and play | Traced end to end, io-media included (`attach_input`, `nv_track_open`, `nv_track_prepare` in C) |
 | 4 Audio | Traced as far as the io-media decoder and mixer route. The DSP side is asm and was not read. |
@@ -169,14 +169,14 @@ Hops: Java `BluetoothDefaultListener.checkAudioProfile` → GCF → stack `MCtrl
 - **AVRCP (stock):** `Media1.ControllerAutoConnect = 0` (`pss.cfg:426`). Java connects the AVRCP target itself
   after A2DP, but only where the HMI drives the connection: the Bluetooth menu (`ConnectAudioSourceCommand`, then
   `ConnectAvrcpTargetCommand`, which drops A2DP when AVRCP fails) and the pairing screen (`ExternalConnectCommand`,
-  `ConnectAvrcpTarget2Command`). A phone that reconnects on its own gets AVRCP only when it opens it (card 1101
+  `ConnectAvrcpTarget2Command`). A phone that reconnects on its own gets AVRCP only when it opens it (card 1098
   adds a timer, see there). With 1, the stack's own AVRCP connection collides with the HMI's
   (`BSS_GAP_ERROR_DEFAULT`) and Java drops A2DP (car trace diag29). Keep 0.
 - **HMI:** `CBluetoothPresCtrl` in MMI3GApplication has A2DP/AVRCP connect handling. It lacks the 3G+
   `MMI3GTelephone` additions: the "lonely AVRCP" rejection with a 5 s timer, the `A2DP_UserSetting` flag and the
   `A2DP_SINK` reconnect lists. Without them, reconnect after an ignition cycle depends on the phone (see 7).
 - **History:** `history_event.c` (FUN_081d7484) records every 0x23 connect except SDAP. Not a gap.
-- The stack's side is C now and was read for card 1101: `BssGap_CallServiceConnectCB` (the HMI's connect and its
+- The stack's side is C now and was read for card 1098: `BssGap_CallServiceConnectCB` (the HMI's connect and its
   accept of an incoming service are this one call), `MCtrl_GcfMsgMgr_Event_ServiceConnectCB` (`sMCtrl_Connect`),
   `sMCtrl_Disconnect`, `a2dp_connEvent`, `a2dp_avdtpEvent`, `a2dp_ioCallback`, the `callA2dp*` helpers.
 
@@ -1088,8 +1088,7 @@ Card 1098:
   `avdt_setConfigRsp` err 0), reached through `sMCtrl_Connect` state 5, `MCtrl_BssA2dpAccept_Call`,
   `callA2dpAcceptCb` and `a2dp_writeAbortAddr`; `a2dp_connDiscover` is the reject (0x81).
   - `conn48 <i> 1 <count>`: no free sink slot, the first session's `active` was never cleared (`a2dp_streamClose`
-    or the io-close arms of `a2dp_ioCallback`). The slot loop tested `arr[i].active` before `i < count` (bounded
-    on 1101).
+    or the io-close arms of `a2dp_ioCallback`).
   - `conn48 <i> 0 ...` and no `swrite 0 ... 1`: MCtrl sent no accept. `sMCtrl_Connect` state 4 refuses while
     `a2dpHandle != -1`, which only `MCtrl_GcfMsgMgr_Event_A2dpDisconnectedCB`, `sMCtrl_Disconnect` and the reset
     clear; the first session should end with `connev 54` and `iocb 53 0 1` (an `iocb 15` ends it as the answer to
@@ -1131,7 +1130,7 @@ state of every media source, and 20102 includes the tone app's `AmplifierTLS` (s
 held only the input level slider; the tone app's Java has no AUX case, so the entries follow the active audio
 connection. Not seen on the car yet what Bluetooth on c20 gets.
 
-Card 1101 (1098 plus the items below; neither has run on the car, and the 1098 session above is the one to run):
+Card 1098, added on 2026-12-06 before it ran on the car (the session above is the one to run):
 - Reconnect, taken from the 3G+ branch: when the Bluetooth slot comes back while source 11 is active and the
   content type stays 7, `ExternalSource` activates the content again (`contentTypeChanged`), so
   `AudioStreamContent.activate()` plays and asks for the track without a source change; the active-media update
@@ -1180,7 +1179,7 @@ Card 1101 (1098 plus the items below; neither has run on the car, and the 1098 s
 - Second connection of a boot (1097: configured, 16 s of nothing, released, no open). A reject that reaches the
   phone would end it at once, so the accept came late, was lost, or went to the wrong stream. Candidates left
   after reading, none confirmed:
-  - the sink slot was still active and the scan took the memory behind the array (below; 1101 rejects instead);
+  - the sink slot was still active and the scan took the memory behind the array (below; it rejects now);
   - the accept waited in MMI3GApplication's queue behind another task (the car's HFP reconnect, or an HFP accept
     still waiting for the stack) for longer than the phone waits;
   - MCtrl got it and refused in state 4 (`a2dpHandle != -1`: the first session never ended for MCtrl), or its
@@ -1209,7 +1208,7 @@ Card 1101 (1098 plus the items below; neither has run on the car, and the 1098 s
     gets, busy 1 when none is free. An accept that reaches the A2DP component is `a2dpopen`, then `swrite 0`.
 - Second connection with these lines, after `connev 48`:
   - `conn48 1 1 1`: no free sink slot, the phone is rejected at once. The first session's `active` was never
-    cleared (card 1098's list).
+    cleared (see the list above).
   - `conn48 0 0 1`, then `gaprej 0 0 A2DP_SOURCE`: rejected above the stack. The router trace has the reason
     (`handleServiceRequest` or `CBTTaskAcceptService`).
   - `conn48 0 0 1` and neither line until the phone releases: not answered in time. A `gapconn` of another
