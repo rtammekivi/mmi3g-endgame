@@ -18,6 +18,7 @@ public:
     virtual void vf13();
     virtual void vf14();
     virtual void vf15();
+    virtual void vf16();
 };
 
 struct CSGExternalMediaPlayerDevCtrlHolder {
@@ -39,6 +40,7 @@ public:
     void call13_08f903e4() __asm__("FUN_08f903e4");
     void call14_08f90410() __asm__("FUN_08f90410");
     void call15_08f9043c() __asm__("FUN_08f9043c");
+    void call16_08f90468() __asm__("FUN_08f90468");
 
 private:
     CSGExternalMediaPlayerDevCtrlHolder &holder() { return *(CSGExternalMediaPlayerDevCtrlHolder *)((char *)this + 124); }
@@ -126,4 +128,11 @@ void CSGExternalMediaPlayerDevCtrl::call15_08f9043c()
     CSGExternalMediaPlayerDevCtrlHolder &h = holder();
     if (h.m_target)
         h.m_target->vf15();
+}
+
+void CSGExternalMediaPlayerDevCtrl::call16_08f90468()
+{
+    CSGExternalMediaPlayerDevCtrlHolder &h = holder();
+    if (h.m_target)
+        h.m_target->vf16();
 }

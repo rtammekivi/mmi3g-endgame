@@ -510,3 +510,5 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   `BACK_TO_TABLES`); not attempted beyond a first compile. The 2011 upstream file under the HMI flags gives other
   sizes (its `aes_mixColumns` is inlined, the firmware's calls `rj_xtime` four times out of line at 0x89f11d8), so
   the firmware has an older revision or other flags.
+- Parked media functions: 0x87b9b00, 0x877499c, 0x9183a30 and 0x91848f4 (post and vcall shapes that did not match
+  after a few variants); 0x8781450 and 0x85d59a8 (81-insn pair, `new` of 0x4c6c bytes) untried.
