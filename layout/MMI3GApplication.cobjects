@@ -658,3 +658,6 @@ split src/MMI3GApplication/hb/hbProxyReqInst2.cc
 split src/MMI3GApplication/hb/hbGetProxyAll2.cc
 split src/MMI3GApplication/hb/hbProxySendInstNosib2.cc
 split src/MMI3GApplication/hb/hbAssertFwdInst2.cc
+split src/MMI3GApplication/hb/tmpCallAll.cc
+split src/MMI3GApplication/hb/staticInitEvTimeAll2.cc
+split src/MMI3GApplication/hb/condCallAll.cc
