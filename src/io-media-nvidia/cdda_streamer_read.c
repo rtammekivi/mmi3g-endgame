@@ -1,4 +1,4 @@
-/* asmtree-cflags: -gcc=2.95 -O2 -fno-regmove */
+/* asmtree-cflags: -gcc=2.95 -O2 */
 /* asmtree-syms: AoLog=0x080453f0 __get_errno_ptr=0x08045684 __divdi3_i4=0x08045630 pthread_mutex_lock=0x08045c48 pthread_mutex_unlock=0x08045a5c strerror=0x080450b4 */
 struct cd_track {
     unsigned start;
@@ -56,7 +56,7 @@ extern const char s_invalid[] __asm__("s_082a2f7c");
 extern const char s_nomem[] __asm__("s_082a2f08");
 extern const char s_diskerr[] __asm__("s_082a2f14");
 
-int AoLog(int level, const char *fmt, ...);
+void AoLog(int level, const char *fmt, ...);
 int *__get_errno_ptr(void);
 int pthread_mutex_lock(void *m);
 int pthread_mutex_unlock(void *m);
@@ -118,13 +118,12 @@ long long FUN_0808b920(struct cd_dev *d, char *buf, long long num)
         } else {
             if (err == 5 || err == 6 || err == 11 || err == 4 || err == 122) {
                 if (read_retry) {
-                    r = d->st.retries;
-                    if (r > 0) {
-                        d->st.retries = --r;
-                        AoLog(3, s_retry, max_retry - r, max_retry);
+                    if (d->st.retries > 0) {
+                        d->st.retries--;
+                        AoLog(3, s_retry, max_retry - d->st.retries, max_retry);
                         return -2;
                     }
-                    AoLog(2, s_timeout_en, max_retry - r, max_retry);
+                    AoLog(2, s_timeout_en, max_retry - d->st.retries, max_retry);
                     return -1;
                 }
                 r = --d->st.retries;
@@ -137,11 +136,12 @@ long long FUN_0808b920(struct cd_dev *d, char *buf, long long num)
             if (err == 22) {
                 d->st.errstr = s_invalid;
             } else if (err == 12) {
-                nsectors >>= 1;
-                if (nsectors) {
-                    AoLog(3, s_drop, d->st.nsectors, nsectors);
+                unsigned ns = nsectors >> 1;
+                nsectors = ns;
+                if (ns) {
+                    AoLog(3, s_drop, d->st.nsectors, ns);
                     pthread_mutex_lock(d->mutex);
-                    d->st.nsectors = nsectors;
+                    d->st.nsectors = ns;
                     pthread_mutex_unlock(d->mutex);
                     continue;
                 }
@@ -155,4 +155,3 @@ long long FUN_0808b920(struct cd_dev *d, char *buf, long long num)
     }
     return total;
 }
-

@@ -228,6 +228,7 @@
 08085800 src/io-media-nvidia/mm_channel_attach.c
 08085a80 src/io-media-nvidia/mm_channel_detach.c
 08085ca0 src/io-media-nvidia/mm_control.c
+08086440 src/io-media-nvidia/mm_set_input_position.c
 08086620 src/io-media-nvidia/mm_trick_mode.c
 08086700 src/io-media-nvidia/mm_scan.c
 08086a00 src/io-media-nvidia/mm_status.c
@@ -256,6 +257,7 @@
 0808b140 src/io-media-nvidia/cdda_size.c
 0808b200 src/io-media-nvidia/cdda_read.c
 0808b780 src/io-media-nvidia/cdda_read_cd.c
+0808b920 src/io-media-nvidia/cdda_streamer_read.c
 0808bc40 src/io-media-nvidia/cdda_seek.c
 0808bfc0 src/io-media-nvidia/cdda_track_dur.c
 0808c020 src/io-media-nvidia/cdda_streamer_option.c
@@ -1480,6 +1482,7 @@
 081a11a0 src/io-media-nvidia/nv_cmdq_reset.cc .gcc_except_table=0837d38e
 081a12e0 src/io-media-nvidia/nv_cmdq_stop.cc .gcc_except_table=0837d394
 081a1820 src/io-media-nvidia/nv_cmdq_next.cc
+081a1980 src/io-media-nvidia/nv_cmdq_play.cc .gcc_except_table=0837d3a0
 081a1f80 src/io-media-nvidia/nv_cmdq_read.cc .gcc_except_table=0837d3a6
 081a21c0 src/io-media-nvidia/nv_cmdq_advance.cc
 081a25a0 src/io-media-nvidia/nv_cmdq_queue.cc
