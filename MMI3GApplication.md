@@ -365,6 +365,23 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   and the usual `-f` switches. The function is one block, so local-alloc decides: `id` (3 refs, dies at
   the `+57` store) outranks `command` (3 refs, dies two insns later); the firmware needs `command` first, e.g. a
   fourth reference to it before allocation. Draft in `src/MMI3GApplication/hb/parked.cc`.
+- `CPMMEPlayerPresCtrl` (`mme/CPMMEPlayerPresCtrl.cc`, vtable 0x95ec100, 124 primary slots): the header declares every
+  slot as a placeholder `sN()` with the signature known so far, so a forwarder is `void sN() { sM(); }`; unmatched
+  slots keep their `FUN_` label only when a body exists. The members it reaches are sub-objects at fixed offsets
+  (`m_32c` embedded listener: its virtual call needs an inline `listener()` pointer, else GCC calls it directly).
+  The sub-controllers (`+0x914`, `+0x19f8`, `+0x200c`, `+0x2618`) are `C_095fb50c_0`: `active()` picks one by
+  `m_mode`, `initSubControllers` calls `C_095fb50c_0::vf2_095fb50c_0` qualified. A virtual call with a constant
+  reference argument (`s40(0)`, `requestSetVideoFormat(5)`) stores the temporary after loading the vptr; a named local
+  stores first. A callee reached through `@r0` returns `int` (`s121`, `CPMMESessionStore::save`).
+  Parked: `setDeviceIsReadyForPlayback` (0x877e178: `mov #0,r1` for the `postRequest` zero argument and the local in
+  one register, ours uses r2 for one of them), `sync` (0x877de04: the `m_8dc` load is scheduled ahead of the `r14`
+  push in the firmware), `processEmptyGeneralData` (0x877c174: the `m_5bc` store comes before the `m_63c` address
+  add), `resetMaxDriveTemperature` (0x877bf84: device base in r6, zero in r2; ours r2/r1), `requestSetEnable`
+  (0x877c618: `1 - (enable == 0)` as a `subc`/`add #1` flag, every spelling gives `negc`).
+- `tools/liftlist.py` writes `leaf/list_index.cc` (and `_nofp`): the checked `CHBList<T>::operator[]` instances
+  (`hbListCheckIndex`, line 851 or 872), one `E<N>`/`L<N>` pair per element size.
+- `media_list_small.cc` (split): `Log` plus a few `CPMediaList` helpers. Parked: `FUN_0876e708` (`onMediumRemoved`:
+  the 64-bit id compare loads the entry halves into r7/r6, ours r4/r3; the zero stores use r2/r1/r3 in the firmware).
 - The element getters of `CReconnectListHandler` (`getNextListElement`, the four per-stage getters,
   `getNextValidElement`) return `bool`, and the list masks go through `const unsigned &`
   (`WHOLE-BINARY.md` section 8).

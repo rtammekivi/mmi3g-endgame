@@ -38,6 +38,8 @@ split src/MMI3GApplication/leaf/calls_nosib_nofp.cc
 split src/MMI3GApplication/leaf/fields_nofp.cc
 split src/MMI3GApplication/leaf/goto_nofp.cc
 split src/MMI3GApplication/leaf/goto_nosib_nofp.cc
+split src/MMI3GApplication/leaf/list_index.cc
+split src/MMI3GApplication/leaf/list_index_nofp.cc
 split src/MMI3GApplication/hb/CHBMOSTServiceBrokerClientBase.cc
 split src/MMI3GApplication/hb/CDiagnoseSpeechClientBase.cc
 split src/MMI3GApplication/hb/CDiagnoseSpeechServiceClientBase.cc
@@ -140,6 +142,8 @@ split src/MMI3GApplication/mme/CPMediaPlayerDefaultCtrl.cc
 split src/MMI3GApplication/mme/CPMediaPlayerPresCtrlDefaultImpl.cc
 split src/MMI3GApplication/mme/CPMediaPlayerPresCtrlImpl.cc
 split src/MMI3GApplication/mme/CPMMEPlayerFolderCtrl.cc
+split src/MMI3GApplication/mme/CPMMEPlayerPresCtrl.cc
+split src/MMI3GApplication/media_list_small.cc
 split src/MMI3GApplication/mme/CPMMEDirectedSyncCtrl.cc
 split src/MMI3GApplication/mme/CGMmeDevCtrl.cc
 split src/MMI3GApplication/mme/CGMmeExploreImpl.cc

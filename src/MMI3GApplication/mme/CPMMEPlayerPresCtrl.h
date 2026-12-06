@@ -1,0 +1,279 @@
+#ifndef CPMMEPLAYERPRESCTRL_H
+#define CPMMEPLAYERPRESCTRL_H
+
+#pragma interface
+
+#include "CPMediaPlayerPresCtrlDefaultImpl.h"
+
+struct CPMMEPauseState {
+    int pending() __asm__("FUN_087ae70c");
+    char m_data[0x8dc - 0x7e0];
+};
+
+struct CPMMESessionStore {
+    int save(const void *key, int *result) __asm__("FUN_084560d8");
+};
+
+struct CPMMETimer {
+    void stop() __asm__("FUN_08094a38");
+    void start(int interval, int count) __asm__("FUN_08094afc");
+    int m_data[4];
+};
+
+struct CPMMEDevice {
+    char m_0[0xac];
+    struct { int m_0; int m_4; int m_8; } m_ac;
+    int m_b8;
+    int m_bc;
+    char m_c0[0xd8 - 0xc0];
+    int m_d8;
+    int m_dc;
+};
+
+struct CPMMEQueue {
+    void post(int a, int b, int c, int d) __asm__("FUN_08588fe0");
+    void sendEvent(int a, int b, int c) __asm__("FUN_08589018");
+    void sendCommand(int a, int b, int c) __asm__("FUN_0858904c");
+    char m_0[0x20];
+};
+
+struct CPMMEListener {
+    virtual void l0();
+    virtual void l1();
+    virtual void l2();
+    virtual void l3();
+    virtual void l4(int a);
+    virtual void notifyTemperature(int value);
+    virtual void l6();
+    int m_4;
+    char m_8[100];
+    int m_6c;
+    const int &limit() const { return m_6c; }
+};
+
+struct CPMMETemp {
+    void set(int value) __asm__("FUN_08783570");
+    char m_0[24];
+    int m_value;
+};
+
+struct CPMMETempHolder {
+    CPMMETemp &get() __asm__("FUN_0877b92e");
+    int m_0;
+};
+
+struct CPMMETempRange {
+    char m_0[60];
+    int m_value;
+};
+
+struct CPMMEFlags {
+    char m_0[24];
+    int m_18;
+    char m_1c[8];
+    int m_24;
+};
+
+struct CPMMEPosKey {
+    int m_0;
+    int m_4;
+    int m_8;
+};
+
+struct CPMMEBrowseView {
+    void a(int x, const int *p, const int *q, int b) __asm__("FUN_087b2ca0");
+    void b() __asm__("FUN_087b4f84");
+    void c() __asm__("FUN_087b30a0");
+    char m_data[0x63c - 0x5c0];
+};
+
+class CPMMEPlayerPresCtrl {
+public:
+    virtual void s0();
+    virtual void s1();
+    virtual void s2();
+    virtual void s3();
+    virtual void s4();
+    virtual void s5(int a);
+    virtual void s6(const int &a);
+    virtual void s7(const int &a);
+    virtual void s8(const int &a);
+    virtual void s9();
+    virtual void s10();
+    virtual void s11();
+    virtual void s12();
+    virtual void s13();
+    virtual void s14();
+    virtual void s15(const int &a);
+    virtual void s16();
+    virtual void s17();
+    virtual void s18();
+    virtual void s19();
+    virtual void s20();
+    virtual void s21();
+    virtual void s22();
+    virtual void s23();
+    virtual void s24();
+    virtual void s25();
+    virtual void s26();
+    virtual void s27();
+    virtual void s28();
+    virtual void s29();
+    virtual void s30();
+    virtual void s31();
+    virtual void requestSetEntry(const unsigned long long &entryID, const int &timePos) __asm__("FUN_0877c770");
+    virtual void requestPlay() __asm__("FUN_0877c7e0");
+    virtual void requestResume() __asm__("FUN_0877c860");
+    virtual void requestPause() __asm__("FUN_087813b4");
+    virtual void requestStop() __asm__("FUN_0877c8e0");
+    virtual void requestSeek(const int &direction, const int &rate) __asm__("FUN_0877c960");
+    virtual void s38();
+    virtual void s39();
+    virtual void s40(const int &a);
+    virtual void s41();
+    virtual void requestSetAudioStream(const int &index) __asm__("FUN_0877d7ec");
+    virtual void requestSetSubtitle(const int &index) __asm__("FUN_0877d89c");
+    virtual void s44();
+    virtual void requestChangeFolder(const void *folder) __asm__("FUN_0877d6a4");
+    virtual void s46();
+    virtual void s47();
+    virtual void requestList(int a, int b, int c, int d) __asm__("FUN_0877d70c");
+    virtual void requestExecuteMenuCmd(const int &cmd) __asm__("FUN_0877d774");
+    virtual void s50();
+    virtual void requestSetVideoFormat(const int &format) __asm__("FUN_0877d83c");
+    virtual void s52();
+    virtual void s53();
+    virtual void requestDetailInfo(const long long &entryID) __asm__("FUN_0877dfec");
+    virtual void s55();
+    virtual void s56();
+    virtual void s57();
+    virtual void s58();
+    virtual void resetPlayer(const int &mode) __asm__("FUN_0877e42c");
+    virtual void s60();
+    virtual void s61();
+    virtual void s62();
+    virtual void s63();
+    virtual void s64();
+    virtual void s65();
+    virtual void s66(const int &a, const int &b);
+    virtual void s67();
+    virtual void s68();
+    virtual void s69();
+    virtual void s70();
+    virtual void s71();
+    virtual void s72();
+    virtual void s73();
+    virtual void s74();
+    virtual void s75();
+    virtual void s76();
+    virtual void s77();
+    virtual void s78();
+    virtual void s79();
+    virtual void s80();
+    virtual void s81(const int *e) __asm__("FUN_0877df54");
+    virtual void s82();
+    virtual void s83();
+    virtual void setDeviceIsReady(const unsigned long long &entryID, const long long &folderID, int b, int c, const long long &contentType) __asm__("FUN_0877e04c");
+    virtual void setFolderForPlayMode(const unsigned long long &entryID, const long long &folderID, int b, int c, const long long &contentType) __asm__("FUN_0877e080");
+    virtual void setPlaybackFolderPath(CPFolderPath &path, const CHBString &name, const long long &unused, const long long &entryID, int flags) __asm__("FUN_0877e0fc");
+    virtual void setDeviceIsReadyForPlayback(const unsigned long long &entryID, const long long &folderID, int b, int c, const long long &contentType) __asm__("FUN_0877e178");
+    virtual void s88();
+    virtual void s89();
+    virtual void s90();
+    virtual void s91() __asm__("FUN_0877c110");
+    virtual void s92();
+    virtual void s93();
+    virtual void s94(int a, int b) __asm__("FUN_0877bd34");
+    virtual void s95(const int *a) __asm__("FUN_0877befc");
+    virtual void s96();
+    virtual void s97(const int &a) __asm__("FUN_0877ec24");
+    virtual void s98() __asm__("FUN_0877ec68");
+    virtual void s99() __asm__("FUN_0877ec8c");
+    virtual void s100(int a) __asm__("FUN_0877ecb4");
+    virtual void s101(const int &a) __asm__("FUN_0877ecd8");
+    virtual void s102() __asm__("FUN_0877ed2c");
+    virtual void s103() __asm__("FUN_0877ed50");
+    virtual void s104() __asm__("FUN_0877ed78");
+    virtual void s105(const unsigned long long &a, const int &b) __asm__("FUN_0877ee64");
+    virtual void s106() __asm__("FUN_0877eda0");
+    virtual void s107() __asm__("FUN_0877edc8");
+    virtual void s108() __asm__("FUN_0877edf0");
+    virtual void s109() __asm__("FUN_0877ee3c");
+    virtual void s110() __asm__("FUN_0877bb14");
+    virtual void s111() __asm__("FUN_0877ee18");
+    virtual void *s112() __asm__("FUN_0877ee8c");
+    virtual void *s113() __asm__("FUN_0877eeb0");
+    virtual void *s114() __asm__("FUN_0877eed4");
+    virtual void s115();
+    virtual void *s116() __asm__("FUN_0877ef1c");
+    virtual void s117();
+    virtual void s118();
+    virtual void s119() __asm__("FUN_0877f148");
+    virtual void s120(const int *a, int b) __asm__("FUN_0877e21c");
+    virtual int s121(int a);
+    virtual void s122();
+    virtual void s123() __asm__("FUN_0877ef40");
+
+    C_095fb50c_0 &active() __asm__("FUN_0877c728");
+    void applyState(int state) __asm__("FUN_0877d8ec");
+    void sync() __asm__("FUN_0877de04");
+    void handleEvent(const int *e) __asm__("FUN_0877de4c");
+    void s121One() __asm__("FUN_0877ea5c");
+    void resetMode() __asm__("FUN_0877c2e0");
+    void pauseHandler() __asm__("FUN_08780c74");
+    void onMaxDriveTemperatureChanged() __asm__("FUN_0877c050");
+    void processEmptyGeneralData() __asm__("FUN_0877c174");
+    void setMaxDriveTemperature(int a, const int *c) __asm__("FUN_0877d990");
+    void regionImpl(int a, int b, int *c) __asm__("FUN_0877bb40");
+    void initSubControllers() __asm__("FUN_0877ea78");
+    void resetMaxDriveTemperature() __asm__("FUN_0877bf84");
+    void enableDevices() __asm__("FUN_0877c358");
+    void disableDevices() __asm__("FUN_0877c4a8");
+    void requestSetEnable(const int &enable) __asm__("FUN_0877c618");
+    void saveTracksession() __asm__("FUN_0877c228");
+    void clearBrowse() __asm__("FUN_0877e278");
+    C_095fb50c_0 &sub914() { return *(C_095fb50c_0 *)((char *)this + 0x914); }
+    C_095fb50c_0 &sub19f8() { return *(C_095fb50c_0 *)((char *)this + 0x19f8); }
+    C_095fb50c_0 &sub200c() { return *(C_095fb50c_0 *)((char *)this + 0x200c); }
+    CPMMEListener *listener() { return &m_32c; }
+    const int &playbackState() const { return m_playbackState; }
+
+    char m_4[116];
+    int m_playbackState;
+    CPMMEPosKey m_7c;
+    char m_88[0x290 - 0x88];
+    CPMMEDevice *m_290;
+    CPMMEDevice *m_294;
+    char m_298[0x29c - 0x298];
+    void *m_29c;
+    char m_2a0[0x2b4 - 0x2a0];
+    CPMMETimer m_2b4;
+    CPMMETimer m_2c4;
+    char m_2d4[0x30c - 0x2d4];
+    CPMMEQueue m_30c;
+    CPMMEListener m_32c;
+    char m_39c[0x480 - 0x39c];
+    CPMMETempHolder m_480;
+    char m_484[0x57c - 0x484];
+    CPMMETempRange m_57c;
+    int m_5bc;
+    CPMMEBrowseView m_5c0;
+    CPMMEFlags m_63c;
+    char m_664[0x7e0 - 0x664];
+    CPMMEPauseState m_7e0;
+    int m_8dc;
+    int m_8e0;
+    char m_8e4[0x8ec - 0x8e4];
+    CPMMEPlayer *m_player;
+    CPMMESessionStore *m_store;
+    int m_8f4;
+    int m_mode;
+    char m_8fc[0x910 - 0x8fc];
+    int m_seeking;
+    char m_914[0x2e28 - 0x914];
+    int m_2e28;
+    char m_2e2c[0x2e38 - 0x2e2c];
+    int m_2e38;
+};
+
+#endif
