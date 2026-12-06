@@ -95,7 +95,7 @@ static inline bool NV_SUCCEEDED(int r) { return r >= 0; }
     }
 
 int cg_get(cg_cache *c, unsigned addr, cg_sock **out) __asm__("FUN_08274920");
-int cg_get(cg_cache *const c, unsigned addr, cg_sock **out)
+int cg_get(cg_cache *const c, const unsigned addr, cg_sock **out)
 {
     int hr;
     cg_lock g(c->lock);

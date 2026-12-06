@@ -16,7 +16,7 @@ static inline int nv_tap6(int a, int b, int p, int d, int e, int f)
     return 20 * (p + d) + (a - 5 * b) - 5 * e + f;
 }
 
-unsigned char qpel_hv_c(void *c, int w, int h, int x, int y, const unsigned char *s, int stride, int *t2, int *t3)
+unsigned char qpel_hv_c(void *c, int w, int h, int x, const int y, const unsigned char *s, int stride, int *t2, int *t3)
 {
     unsigned char b[6][6];
     int i, j;

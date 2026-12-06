@@ -149,19 +149,22 @@ int dvd_region(DvdDrive *d, unsigned char want, unsigned char *out)
             int found = 0;
             if (want != 0) {
                 *out = want;
-                found = 1;
-            } else if (NV_SUCCEEDED(dvd_rpc_key(d, 0, &st[2], &st[3]))) {
-                for (unsigned int i = 0; i < 8; i++) {
-                    int m = 1 << i;
-                    if ((st[3] & m) == 0) {
-                        found = 1;
-                        *out = i + 1;
-                        break;
+            set:
+                dvd_rpc_set(d, *out);
+            } else {
+                if (NV_SUCCEEDED(dvd_rpc_key(d, 0, &st[2], &st[3]))) {
+                    for (unsigned int i = 0; i < 8; i++) {
+                        int m = 1 << i;
+                        if ((st[3] & m) == 0) {
+                            found = 1;
+                            *out = i + 1;
+                            break;
+                        }
                     }
                 }
+                if (found)
+                    goto set;
             }
-            if (found)
-                dvd_rpc_set(d, *out);
         }
     } else if (st[1] != 0) {
         for (unsigned int i = 0; i < 8; i++) {

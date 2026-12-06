@@ -36,7 +36,7 @@ public:
     void decode(int v, hd_mb *m, unsigned char *p, hd_slc *s, int x, int y, int z) __asm__("FUN_0824e680");
 };
 
-void hd_dxva2::decode(int v, hd_mb *m, unsigned char *p, hd_slc *s, int x, int y, int z)
+void hd_dxva2::decode(int v, hd_mb *m, unsigned char *p, hd_slc *s, const int x, int y, int z)
 {
     unsigned char *a;
     int b, c;
