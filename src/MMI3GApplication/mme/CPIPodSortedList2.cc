@@ -1,5 +1,39 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fcheck-new -fno-strict-aliasing -fno-rerun-cse-after-loop -Isrc/MMI3GApplication/hb */
-/* asmtree-syms: _ZN14CPIPodSortBCmpC1ERKS_=0x087bd320 _ZN14CPIPodSortCCmpC1ERKS_=0x087bf24c */
+/* asmtree-syms: _ZN14CPIPodSortBCmpC1ERKS_=0x087bd320 _ZN14CPIPodSortCCmpC1ERKS_=0x087bf24c _ZN12CPIPodInner3C1Ev=0x087b8a6c _ZN9CHBStringD1Ev=0x08077774 _ZN11CPIPodPair3C1ERKxRK12CPIPodInner3=0x087ba804 _ZN11CPIPodPair3D1Ev=0x087ba7c0 _ZN9CPIPodKeyC1ERKiRK9CPIPodBuf=0x087bce14 _ZN9CPIPodKeyD1Ev=0x087bce34 */
+#include "CHBString.h"
+
+struct CPIPodInner3 {
+    CPIPodInner3();
+
+    long long m_a;
+    long long m_b;
+    CHBString m_s;
+    long long m_xy;
+};
+
+struct CPIPodPair3 {
+    CPIPodPair3(const long long &a, const CPIPodInner3 &b);
+    ~CPIPodPair3();
+    CPIPodPair3 &operator=(const CPIPodPair3 &p) __asm__("FUN_087ba7d8");
+
+    long long m_a;
+    CPIPodInner3 m_inner;
+};
+
+void *ipodMemset(void *p, int c, unsigned n) __asm__("FUN_0804b7cc");
+
+struct CPIPodBuf {
+    CPIPodBuf() { ipodMemset(this, 0, 16); }
+
+    char m_d[16];
+};
+
+struct CPIPodKey {
+    CPIPodKey(const int &a, const CPIPodBuf &b);
+    ~CPIPodKey();
+
+    char m_d[20];
+};
 
 struct CPIPodSortBElem {
     char m_d[36];
@@ -44,6 +78,8 @@ struct CPIPodSortBedList {
     int find(const CPIPodSortBElem &value) const __asm__("FUN_087bd330");
     int indexOf(const CPIPodSortBElem &value) const __asm__("FUN_087bd384");
     int insert(const CPIPodSortBElem &value) __asm__("FUN_087bd628");
+    int indexOfId(const long long &id) __asm__("FUN_087bd3dc");
+    void set(const long long &id, const CPIPodInner3 &inner) __asm__("FUN_087bd69c");
 
     CPIPodSortBList m_list;
     int m_multi;
@@ -77,6 +113,21 @@ int CPIPodSortBedList::indexOf(const CPIPodSortBElem &value) const
     return pos;
 }
 
+
+int CPIPodSortBedList::indexOfId(const long long &id)
+{
+    return indexOf(*(CPIPodSortBElem *)&CPIPodPair3(id, CPIPodInner3()));
+}
+
+void CPIPodSortBedList::set(const long long &id, const CPIPodInner3 &inner)
+{
+    CPIPodPair3 pair(id, inner);
+    int index = indexOf(*(CPIPodSortBElem *)&pair);
+    if (index >= 0)
+        *(CPIPodPair3 *)&((const CPIPodSortBList &)m_list)[index] = pair;
+    else
+        insert(*(CPIPodSortBElem *)&pair);
+}
 
 struct CPIPodSortCElem {
     char m_d[20];
@@ -121,6 +172,8 @@ struct CPIPodSortCedList {
     int find(const CPIPodSortCElem &value) const __asm__("FUN_087bf25c");
     int indexOf(const CPIPodSortCElem &value) const __asm__("FUN_087bf2b0");
     int insert(const CPIPodSortCElem &value) __asm__("FUN_087bf670");
+    int indexOfKey(const int &a) __asm__("FUN_087bf308");
+    int insertKey(const int &a, const CPIPodBuf &b) __asm__("FUN_087bf6e4");
 
     CPIPodSortCList m_list;
     int m_multi;
@@ -152,4 +205,14 @@ int CPIPodSortCedList::indexOf(const CPIPodSortCElem &value) const
     if (pos >= m_list.m_count || m_compare.compare(m_list[pos], value) != 0)
         pos = -1;
     return pos;
+}
+
+int CPIPodSortCedList::indexOfKey(const int &a)
+{
+    return indexOf(*(CPIPodSortCElem *)&CPIPodKey(a, CPIPodBuf()));
+}
+
+int CPIPodSortCedList::insertKey(const int &a, const CPIPodBuf &b)
+{
+    return insert(*(CPIPodSortCElem *)&CPIPodKey(a, b));
 }
