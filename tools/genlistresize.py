@@ -16,7 +16,7 @@ for f in sorted(glob.glob(d + "FUN_*.S")):
     if (GEN_ONLY is not None and addr not in GEN_ONLY) or addr in GEN_SKIP:
         continue
     pool = re.findall(r"\.(?:u)?a?long (FUN_[0-9a-f]+)", t)
-    if len(pool) < 4 or pool[0] != "FUN_080849a4" or pool[1] != "FUN_08084a3c":
+    if len(pool) < 3 or pool[0] != "FUN_080849a4" or pool[1] != "FUN_08084a3c":
         continue
     if "mov.w 0x" not in t or "! 330" not in t:
         continue

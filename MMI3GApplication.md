@@ -695,3 +695,6 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
 - Parked in `hdd/`: `CHddMgrIntImpl`-area setters 0x853bca0, 0x853bcdc, 0x853be30, 0x853be70 (state test `== 2`, compare, store, `notify(id)`:
   the firmware recomputes `this + 0x1ac` after the branch, ours keeps one `mov.w` in r0 whichever way the members are spelled).
 - Parked in `usb/`: 0x89c1926 (`CUsbByteInt` equality: the firmware loads `a`, then `b`, but compares `b == a` in `cmp/eq r2,r1`; the `a == b` spellings swap the loads or the compare).
+- Bluetooth leftovers parked: `084823e0` call-with-flag family, `08836a70`, the gate-proxy forwarders, the 19/18-instruction
+  `0848374c`/`08483864` functions (read caller registers), the 37-instruction `08481430` family, the `084838a8` PTMF invokers,
+  the 107-instruction `0881b060` family, the per-class `0897xxxx` FSM functions and the `0x883` BTHS handlers not generated.
