@@ -341,6 +341,15 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   handle` keeps its null test and `valid` stays a materialized `mov #0,r10; ...; mov #1,r10`, ours folds both
   (`int valid = 0; if (...) valid = 1;`, `? 1 : 0` and `!= 0` tried); the request needs the `this + 20` Api
   pointer in r8 where ours takes r12 (a local `api` pointer did not change it).
+- `CBthsHmiCtrl` busy-gated requests (`bt/CBthsHmiCtrl.cc`, `gate*`): `if (gate->busy) { vcall; return 0; } gate->busy =
+  c; return target(...)` with `HmiGate *gate = (HmiGate *)(self + 0x57c)` keeps the base in r2; the `== 0` first
+  shape folds it into `0x588`. A string-copy variant returns early the same way (`if (busy) return 0;`). Parked:
+  0x88290fc, 0x8829160, 0x8829330 (firmware hoists `mov r7,r6` above the branch and `mov r6,r3` for the forward
+  arguments, ours leaves it in the proxy arm) and 0x8829224, 0x8829294 (stack argument in r3 and the two vtable
+  offsets 0x134/0x124 loaded as separate `mov.w` constants, ours shares one base and the argument lands in r0).
+  `CHBList(int)` of element types with a destructor and a constructor (0x882b550, 0x882b5c0) is `hbListInit` in a
+  base constructor, then `m_data(new T[m_capacity])`, then `m_default` constructed, in a `-fno-optimize-sibling-calls`
+  unit (`bt/CBthsHmiLists.cc`).
 - `qdb_setflags` (0x89f1be0, QNX qdb client, 2.95, draft in `qdb/parked.c`): the firmware keeps the handle in
   r10, the old flags and `err` in r8 and the new flags in r9. The draft shares one variable for the old flags and
   `err` (8 refs over 146 insns, 0.164, above `new` at 0.123) and copies the handle to `h` after the `fd` check, so
@@ -372,9 +381,67 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   and the usual `-f` switches. The function is one block, so local-alloc decides: `id` (3 refs, dies at
   the `+57` store) outranks `command` (3 refs, dies two insns later); the firmware needs `command` first, e.g. a
   fourth reference to it before allocation. Draft in `src/MMI3GApplication/hb/parked.cc`.
+- `CPMMEPlayerPresCtrl` (`mme/CPMMEPlayerPresCtrl.cc`, vtable 0x95ec100, 124 primary slots): the header declares every
+  slot as a placeholder `sN()` with the signature known so far, so a forwarder is `void sN() { sM(); }`; unmatched
+  slots keep their `FUN_` label only when a body exists. The members it reaches are sub-objects at fixed offsets
+  (`m_32c` embedded listener: its virtual call needs an inline `listener()` pointer, else GCC calls it directly).
+  The sub-controllers (`+0x914`, `+0x19f8`, `+0x200c`, `+0x2618`) are `C_095fb50c_0`: `active()` picks one by
+  `m_mode`, `initSubControllers` calls `C_095fb50c_0::vf2_095fb50c_0` qualified. A virtual call with a constant
+  reference argument (`s40(0)`, `requestSetVideoFormat(5)`) stores the temporary after loading the vptr; a named local
+  stores first. A callee reached through `@r0` returns `int` (`s121`, `CPMMESessionStore::save`).
+  Parked: `setDeviceIsReadyForPlayback` (0x877e178: `mov #0,r1` for the `postRequest` zero argument and the local in
+  one register, ours uses r2 for one of them), `sync` (0x877de04: the `m_8dc` load is scheduled ahead of the `r14`
+  push in the firmware), `processEmptyGeneralData` (0x877c174: the `m_5bc` store comes before the `m_63c` address
+  add), `resetMaxDriveTemperature` (0x877bf84: device base in r6, zero in r2; ours r2/r1), `requestSetEnable`
+  (0x877c618: `1 - (enable == 0)` as a `subc`/`add #1` flag, every spelling gives `negc`).
+- `tools/liftlist.py` writes `leaf/list_index.cc` (and `_nofp`): the checked `CHBList<T>::operator[]` instances
+  (`hbListCheckIndex`, line 851 or 872), one `E<N>`/`L<N>` pair per element size.
+- `media_list_small.cc` (split): `Log` plus a few `CPMediaList` helpers. Parked: `FUN_0876e708` (`onMediumRemoved`:
+  the 64-bit id compare loads the entry halves into r7/r6, ours r4/r3; the zero stores use r2/r1/r3 in the firmware).
 - The element getters of `CReconnectListHandler` (`getNextListElement`, the four per-stage getters,
   `getNextValidElement`) return `bool`, and the list masks go through `const unsigned &`
   (`WHOLE-BINARY.md` section 8).
+- Bluetooth stubs (`bt/CSGBluetoothStub.cc`, `CSGBluetoothStubResp.cc`, `CSPHBluetoothStubSet.cc`,
+  `CSPHBluetoothStubResp*.cc`, `CSPHBtPresCtrlStubResp.cc`) and the `CGBluetoothDevCtrl` forwarders:
+  - Property setters are `if (m_state == 2 && field == v) return; field = v; notify(code);` with a sibcall `notify`;
+    string and struct fields call `equals`/`assign` methods, and an `int`-returning `assign` (callee in `r0`) is needed.
+    A field past displacement range gives `add #124`/`#64` plus the offset: a plain member, no sub-struct.
+  - Response senders: `int client = findClient(id); if (client >= 0) { const int &address =
+    m_clients.at(client).m_address; Msg *msg = new Msg(address, 0x200, id); <payload>; post(client, msg); }`. The
+    `address` reference local fixes the `at()` result into r8 and the `new` result into r9. A payload behind `add #56`
+    is a struct pointer into the message (`(Payload *)(msg->m_data + 56)`); a direct `msg->m_data + off` store
+    does not give the `add #56`.
+  - Mangled names in `asmtree-syms` count the class name length (`_ZN10CBTStubMsgC1ERKiij`); a wrong count compiles
+    and `clscheck.py` reports every function as differing.
+  - Proxy dispatchers (`bt/CBTProxyDispatch.cc`, five `CSG*/CSPH*Proxy` and `CSPHBtPresCtrlStub`): `if (!sender.equals(m_sender))
+    { hbAssertFailed(line, file); return; } A *a = msg ? (A *)cast(msg, &tagA) : 0; if (a) { onA(a); return; } B *b =
+    msg ? (B *)cast(msg, &tagResponse) : 0; if (b == 0) { hbAssertFailed(...); return; } onB(b);`. Two `if (msg)` blocks
+    hoist the cast address into a register, the `?:` form reloads it. The same function shape (`FUN_080604b4` casts,
+    `FUN_08072604` compare) probably recurs in other `*Proxy` dispatchers.
+
+- DSI stub senders (`FUN_0806ee48` client lookup, `FUN_0806f404` send; tuner, audio, USB, media recorder stubs):
+  `int client = findClient(id); if (client >= 0) { const int &address = m_clients.at(client).m_address; Msg *msg = new
+  Msg(address, 0x200, id); <stores>; send(client, msg); }`, clients at `this + 16`, one message class per
+  constructor (all mapped to one address in `asmtree-syms`). The `address` reference local decides which of r8/r9 holds
+  the message; without it they swap. A second view of the message at `+56` (`msg->bytes()`) is a cast accessor declared
+  before the `body` reference. Nested sub-object stores use a `Sub &s = msg->sub(off)` local, a payload `operator=`
+  call a `*(P *)(msg->m_raw + off) = v` (declare the field type's `operator=` with its `__asm__` label).
+- DSI message dispatchers of the stubs and proxies (67 instructions, two message types: `FUN_08073cb0(msg + 28, this + 52)`
+  or `FUN_08072604(msg + 20, this + 20)` for proxies, then two `FUN_080604b4(msg, type)` casts) are `if (!matches(&msg->key,
+  &m_key)) { hbAssertFailed(l1, file); return; } void *a = as1(msg); if (a) { h1(a); return; } void *b = as2(msg); if (!b) {
+  hbAssertFailed(l2, file); return; } h2(b);` with `as_N` static inlines `m ? castTo(m, type) : 0` (a single `castTo`
+  call hoisted into r10 with plain `if (msg)` blocks, and `if (b) h2(b); else assert` puts the handler before the assert).
+  The same shape exists in about 190 functions of the binary, all lifted from the pool order: line numbers (`mov.w`),
+  file string, then type and handler addresses.
+- Change-notifying setters (`if (state == 2 && value == v) return; value = v; notify(id)`) of the tuner and audio
+  presentation controllers read state and value through inline `int &word(int off)` accessors; objects compared with
+  `eq`/`assign` calls go through `objT(off)` accessors evaluated twice (a `T &cur` local is shared, the firmware
+  recomputes `this + off`).
+- Parked: `CGAudioManagementDevCtrl` 0x838fbf0 (the byte at msg + 56 + 128 is computed from `r9 + 56` in the firmware,
+  folded to one add here); the `CAudioManagementPresCtrl` setters 0x9128d90, 0x9128dcc, 0x9128e84 (state read through a
+  `this + 124` pointer kept in r1, value read as `add #-60`/`-4`/`-16` from it, stored through `this`: the
+  sub-object-reference form read the value from the sub-object too); the 26 functions that start `mov r2,r4`
+  (`FUN_08084d62(r2, a, b)`, r2 an implicit input, 0x87dc240 and others) cannot come from C.
 
 ## Upstream libraries
 
