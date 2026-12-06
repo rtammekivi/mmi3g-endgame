@@ -28,138 +28,34 @@ typedef void (*HandleFn)(void *self, const int &value, int gcf, int x);
 extern const CHBTraceInfo t08487908 __asm__("d_09cdcf8c");
 extern const char m08487908[] __asm__("s_09522730");
 extern const char n08487908[] __asm__("s_09522778");
-void handle08487908(char *self, CBSSArgs *msg, int gcf, int x) __asm__("FUN_08487908");
-
-void handle08487908(char *self, CBSSArgs *msg, int gcf, int x)
-{
-    CHBTrace trace(&t08487908);
-    trace.info(m08487908, gcf);
-    CArg084878b0 a0;
-    if (gcf == 0) {
-        if (!msg->getArg(n08487908, &a0))
-            gcf = 1;
-    }
-    (*(HandleFn *)(*(char **)self + 0 + 20))(self, a0.value(), gcf, x);
-}
 
 extern const CHBTraceInfo t084879d4 __asm__("d_09cdcf74");
 extern const char m084879d4[] __asm__("s_0952278c");
 extern const char n084879d4[] __asm__("s_095227d8");
-void handle084879d4(char *self, CBSSArgs *msg, int gcf, int x) __asm__("FUN_084879d4");
-
-void handle084879d4(char *self, CBSSArgs *msg, int gcf, int x)
-{
-    CHBTrace trace(&t084879d4);
-    trace.info(m084879d4, gcf);
-    CArg084878b0 a0;
-    if (gcf == 0) {
-        if (!msg->getArg(n084879d4, &a0))
-            gcf = 1;
-    }
-    (*(HandleFn *)(*(char **)self + 0 + 24))(self, a0.value(), gcf, x);
-}
 
 extern const CHBTraceInfo t08487a80 __asm__("d_09cdcf5c");
 extern const char m08487a80[] __asm__("s_095227f0");
 extern const char n08487a80[] __asm__("s_0952283c");
-void handle08487a80(char *self, CBSSArgs *msg, int gcf, int x) __asm__("FUN_08487a80");
-
-void handle08487a80(char *self, CBSSArgs *msg, int gcf, int x)
-{
-    CHBTrace trace(&t08487a80);
-    trace.info(m08487a80, gcf);
-    CArg084878b0 a0;
-    if (gcf == 0) {
-        if (!msg->getArg(n08487a80, &a0))
-            gcf = 1;
-    }
-    (*(HandleFn *)(*(char **)self + 0 + 28))(self, a0.value(), gcf, x);
-}
 
 extern const CHBTraceInfo t08487c38 __asm__("d_09cdcf2c");
 extern const char m08487c38[] __asm__("s_095228c4");
 extern const char n08487c38[] __asm__("s_09522910");
-void handle08487c38(char *self, CBSSArgs *msg, int gcf, int x) __asm__("FUN_08487c38");
-
-void handle08487c38(char *self, CBSSArgs *msg, int gcf, int x)
-{
-    CHBTrace trace(&t08487c38);
-    trace.info(m08487c38, gcf);
-    CArg084878b0 a0;
-    if (gcf == 0) {
-        if (!msg->getArg(n08487c38, &a0))
-            gcf = 1;
-    }
-    (*(HandleFn *)(*(char **)self + 0 + 36))(self, a0.value(), gcf, x);
-}
 
 extern const CHBTraceInfo t08487ce4 __asm__("d_09cdcf14");
 extern const char m08487ce4[] __asm__("s_0952292c");
 extern const char n08487ce4[] __asm__("s_0952297c");
-void handle08487ce4(char *self, CBSSArgs *msg, int gcf, int x) __asm__("FUN_08487ce4");
-
-void handle08487ce4(char *self, CBSSArgs *msg, int gcf, int x)
-{
-    CHBTrace trace(&t08487ce4);
-    trace.info(m08487ce4, gcf);
-    CArg084878b0 a0;
-    if (gcf == 0) {
-        if (!msg->getArg(n08487ce4, &a0))
-            gcf = 1;
-    }
-    (*(HandleFn *)(*(char **)self + 0 + 40))(self, a0.value(), gcf, x);
-}
 
 extern const CHBTraceInfo t08487d90 __asm__("d_09cdcefc");
 extern const char m08487d90[] __asm__("s_0952299c");
 extern const char n08487d90[] __asm__("s_095229e8");
-void handle08487d90(char *self, CBSSArgs *msg, int gcf, int x) __asm__("FUN_08487d90");
-
-void handle08487d90(char *self, CBSSArgs *msg, int gcf, int x)
-{
-    CHBTrace trace(&t08487d90);
-    trace.info(m08487d90, gcf);
-    CArg084878b0 a0;
-    if (gcf == 0) {
-        if (!msg->getArg(n08487d90, &a0))
-            gcf = 1;
-    }
-    (*(HandleFn *)(*(char **)self + 0 + 44))(self, a0.value(), gcf, x);
-}
 
 extern const CHBTraceInfo t08487f18 __asm__("d_09cdcecc");
 extern const char m08487f18[] __asm__("s_09522a74");
 extern const char n08487f18[] __asm__("s_09522ac4");
-void handle08487f18(char *self, CBSSArgs *msg, int gcf, int x) __asm__("FUN_08487f18");
-
-void handle08487f18(char *self, CBSSArgs *msg, int gcf, int x)
-{
-    CHBTrace trace(&t08487f18);
-    trace.info(m08487f18, gcf);
-    CArg084878b0 a0;
-    if (gcf == 0) {
-        if (!msg->getArg(n08487f18, &a0))
-            gcf = 1;
-    }
-    (*(HandleFn *)(*(char **)self + 0 + 52))(self, a0.value(), gcf, x);
-}
 
 extern const CHBTraceInfo t08487fc4 __asm__("d_09cdceb4");
 extern const char m08487fc4[] __asm__("s_09522ae0");
 extern const char n08487fc4[] __asm__("s_09522b28");
-void handle08487fc4(char *self, CBSSArgs *msg, int gcf, int x) __asm__("FUN_08487fc4");
-
-void handle08487fc4(char *self, CBSSArgs *msg, int gcf, int x)
-{
-    CHBTrace trace(&t08487fc4);
-    trace.info(m08487fc4, gcf);
-    CArg084878b0 a0;
-    if (gcf == 0) {
-        if (!msg->getArg(n08487fc4, &a0))
-            gcf = 1;
-    }
-    (*(HandleFn *)(*(char **)self + 0 + 56))(self, a0.value(), gcf, x);
-}
 
 extern const CHBTraceInfo t08494258 __asm__("d_09cdd9b8");
 extern const char m08494258[] __asm__("s_09524d1c");
@@ -738,3 +634,4 @@ void handle08497968(char *self, CBSSArgs *msg, int gcf, int x)
     }
     (*(HandleFn *)(*(char **)self + 316 + 48))(self, a0.value(), gcf, x);
 }
+

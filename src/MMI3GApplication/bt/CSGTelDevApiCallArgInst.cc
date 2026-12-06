@@ -27,40 +27,12 @@ extern const char m08488334[] __asm__("s_09522c64");
 extern const CBSSMessageId i08488334 __asm__("d_09522c98");
 extern const char n08488334[] __asm__("s_09522ca0");
 extern const char g08488334[] __asm__("s_09522b94");
-int call08488334(void *self, const CHBString &a, int b) __asm__("FUN_08488334");
-
-int call08488334(void *self, const CHBString &a, int b)
-{
-    CHBTrace trace(&t08488334);
-    trace.info(m08488334);
-    M08488070 msg(self, i08488334);
-    CBSSHandleT *handle = lookup(self, n08488334);
-    if (handle != 0 && handle->checkStr(g08488334, a) == 0) {
-        delete handle;
-        handle = 0;
-    }
-    return send(self, handle, b, &msg);
-}
 
 extern const CHBTraceInfo t084883f0 __asm__("d_09cdcf20");
 extern const char m084883f0[] __asm__("s_09522cbc");
 extern const CBSSMessageId i084883f0 __asm__("d_09522cf8");
 extern const char n084883f0[] __asm__("s_09522d00");
 extern const char g084883f0[] __asm__("s_09522b94");
-int call084883f0(void *self, const CHBString &a, int b) __asm__("FUN_084883f0");
-
-int call084883f0(void *self, const CHBString &a, int b)
-{
-    CHBTrace trace(&t084883f0);
-    trace.info(m084883f0);
-    M08488070 msg(self, i084883f0);
-    CBSSHandleT *handle = lookup(self, n084883f0);
-    if (handle != 0 && handle->checkStr(g084883f0, a) == 0) {
-        delete handle;
-        handle = 0;
-    }
-    return send(self, handle, b, &msg);
-}
 
 extern const CHBTraceInfo t08498fc4 __asm__("d_09cdd4e4");
 extern const char m08498fc4[] __asm__("s_09526edc");
@@ -502,3 +474,4 @@ int call084a03a8(void *self, const int &a, int b)
     }
     return send(self, handle, b, &msg);
 }
+

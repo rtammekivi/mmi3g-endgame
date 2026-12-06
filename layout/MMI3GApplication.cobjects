@@ -318,11 +318,8 @@ split src/MMI3GApplication/bt/CSGTelDevDeviceDataApiHandle.cc
 split src/MMI3GApplication/bt/CSGTelDevSMSApiHandle.cc
 split src/MMI3GApplication/bt/CSGTelDevVCardApiHandle.cc
 split src/MMI3GApplication/bt/CSGTelDevPhoneApiHandle.cc
-split src/MMI3GApplication/bt/CBTEmptyHandlers.cc
 split src/MMI3GApplication/bt/CBTFactoryInst.cc
-split src/MMI3GApplication/bt/CTelDevPostInst.cc
 split src/MMI3GApplication/bt/CSGTelDevApiCallArgInst.cc
-split src/MMI3GApplication/bt/CTelDevRespCbInst.cc
 split src/MMI3GApplication/bt/CSGTelDevHandleInst.cc
 split src/MMI3GApplication/bt/CSGTelDevHandleInst2.cc
 split src/MMI3GApplication/bt/CGTelMainActionFwd.cc
