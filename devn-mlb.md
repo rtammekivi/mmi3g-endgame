@@ -46,28 +46,32 @@
   and swaps the `printf` blocks. It walks the list with `npkt` itself and tests `tx_tail != NULL` first.
 - `layout/devn-mlb.strings` lists the driver's literals in `.rodata` order; `strorder.py` sorts each parked
   function's string run by it, since GCC writes a function's literals in its own block order.
-- Parked: `mlb_tx_thread` (`txthread.c`), ours 4708 bytes, the original 4736; blocks and spill slots
-  differ. The original's frame is 188 bytes, ours 184: one more spilled loop invariant. It keeps the "Allocate new tx
-  IOV array" block inline after its test and the `left == 0` copy of the iov loop out of line, ours the reverse.
-  Matched so far: the body as an `if`/`else if` chain per packet with the `tx_done` after it (no `goto done`), the
-  wait test as `if (code == ... || npkt == NULL) { if (npkt != NULL) continue; } else continue;` (`movt`/`or`,
-  then `cmp/pl`), `(flags & NIC_FLAG_LINK_DOWN) == 0` (`xor #1`), the success path inside the `for (;;)` retry loop
-  with `break` (its strings and `&stats.octets_txed_ok` are copied to slots before the loop), a 32-bit `start`.
-  Ruled out for the allocate block: the operands of its test swapped.
-  Ruled out after init matched: `return` for `goto out`, `writev` in a statement expression, `14U` in the length
-  log. The original loads `tot_iov` before the link-down test and keeps `dev + K` bases for `tx_iov`/`tx_niov` in
-  two more stack slots (sp+128, sp+160).
-- `mlb_tx_thread`, further: the main trace matches up to the first `rts`. The original hoists only the
-  `'writev' error (%s)` and `   Header: %s)` format addresses (the two with a nested call) before the main loop;
-  ours also hoists the "PM sent" format out of the retry loop. `__builtin_expect(..., 1)` on the allocate test
-  puts that block inline as in the original, which says its frequency is too low here, not what the source was.
-  The original's pulse test reads as `if (code == ev || npkt == NULL) { if (npkt == NULL) { dequeue } if (npkt !=
-  NULL) { send } }` (`movt`/`or`, `cmp/pl`, `npkt` kept on the stack); written that way the blocks move further
-  from the original than with the `continue` form.
-- `mlb_tx_thread`, flags: `txthread.c` holds only this function, so any flag could go on the unit, but none of 45
-  tried (`-fno-*` for cse, gcse, crossjumping, scheduling, loop, rerun, aliasing, force-mem, block reordering and
-  alignment; `-freduce-all-givs`, `-frename-registers`, `-Os`/`-O1`/`-O3`) brings more halfwords in line than the
-  build's flags.
-  Also ruled out (aligned mnemonic diff no better than the current source): the iov loop as `if (left == 0)` first,
+- Parked: `mlb_tx_thread` (`txthread.c`): size (4736), the 188-byte frame, block order, call order and every spill
+  slot match; 1753 of 2062 instructions are identical. The shapes that got there are in `txthread.c`: the wait as
+  `if (ret == 0) { ... } else { if (ret != EINTR) ...; break; }`, the pulse test as `if ((code == ev || npkt ==
+  NULL) && npkt == NULL) { dequeue; if (npkt != NULL) { send } }` with no `continue`, the retry loop as `if
+  (writev(...) == -1) { if (errno == ENOMEM) { retry, timeout break } else { error, goto out } } else { sent;
+  break; }`, and `len`/`niov` declared in an `else` block after the `tx_iov == NULL` test. The `if`/`else if` chain
+  per packet, `tx_done` after it, `(flags & NIC_FLAG_LINK_DOWN) == 0` and the 32-bit `start` hold from before.
+  What still differs:
+  - The preheader before `threadWaitForEvents` (0x22d0-0x2326): the original stores the two `&dev->tx_head` copies
+    (r9 into sp+156 and sp+112) after the `tx_iov` base stores, through reload-inherited bases (`@(32,r7)`,
+    `@(48,r3)`). Ours stores them first (`mov #112,r0`). So before reload the original's copies come after the
+    `tx_iov` invariants, while ours are loop.c's first pass-1 move (the pulse test's `tx_event` base is the first
+    invariant in the loop). The base register for the wait's arguments (r0 against our r3) follows from this.
+  - Register choice for the PLT offsets in two `printf` arms of `TRACE_LOG` (the original r2, r3, r7, r1, ours r1,
+    r2, r3, r7 at 0x2494, the same at 0x2eb4), and scheduling in the header setup at 0x26be (the `niov = 1` store
+    after `len`, `dev` in r7).
+  - Constant pools one block apart (0x307e and 0x309c, 0x3198, 0x31d6), which follows from the shifts above.
+  Ruled out on the current shape: `while ((ret = wait) == 0)` (loses the hoisted constant 1, so `mov #1` moves), the
+  pulse test as `if (a || b) { if (npkt == NULL) { ... } if (npkt != NULL) { ... } }`, `__builtin_expect` on the
+  allocate test, all locals block-local at the start of the branch, `ret != 0` tested first (swaps the sp+112
+  and sp+120 slots), the packet processing at the top of the loop with the dequeue after the wait (4640 bytes), and
+  reordering `memset`, `len`, `niov` and `left`.
+- `mlb_tx_thread`, flags: none of 45 flags tried on the unit (`-fno-*` for cse, gcse, crossjumping, scheduling,
+  loop, rerun, aliasing, force-mem, block reordering and alignment; `-freduce-all-givs`, `-frename-registers`,
+  `-Os`/`-O1`/`-O3`) brought more halfwords in line than the build's flags. That was measured on the earlier
+  `continue` shape.
+  Also ruled out on the earlier shape: the iov loop as `if (left == 0)` first,
   with `continue`, or with `__builtin_expect` either way; the allocate test as `dev->tx_niov < tot_iov + 2` or
   `!(>=)`, or through `niov = npkt->tot_iov + 2` first.

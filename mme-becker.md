@@ -140,36 +140,6 @@ cobjects. "N/M off" counts differing halfwords of the function's M.
 
 ### mss, fs, browse, explore
 
-- folder_trim (FUN_08171dc0, 76/3120 halfwords off, `src/mme-becker/near/folder_trim.c`, own TU with
-  `.rodata=08201020` and a cobjects line before 08173620; `bfs_trim_folder` in `mss_bfsrecurse_folder_trim.c` calls
-  it): everything up to the "unchanged" log matches (signed `i`/`count`, `fdone = 0;` etc. one per line,
-  `nfiles != fmatched` in the file loop but `pmatched != npl` and `dmatched != ndirs`), including `size =
-  namemax + strlen(path);` with a function-level `unsigned namemax = 3999;` (the variable keeps the pseudo as the
-  first `plus` operand, and reload rematerialises the constant into the output register, `mov.w 0xf9f,r1; add
-  r0,r1`; a block-local copy, `= 4000` with `- 1`, or the constant in an asm-hidden register do not).
-  Left: from the "unchanged" log on, reload registers are one round-robin step behind (`path` in `r2` against
-  `r3`, the sql_exec `3` in `r7` against `r0`, `c` reloaded instead of kept in `r6`), and the tail is 4 bytes
-  shorter. The trace shows the step before that log is the `rc = 6; break;` store of the subfolder loop (r0 address,
-  r1 constant), which matches. Replacing any one constant assignment of the body with a constant-initialised
-  variable, or any one call with a `__typeof__` function-pointer variable, changes nothing (cse folds both back);
-  `4000` as a variable in the `sync_priority_folder` calls is 142 off.
-  Pinning the log's `path` argument to r3 and the flag test's `c` to r6 (statement-expression register
-  variables) gives those loads the original's registers (118 off), but the reloads after them still differ.
-  An empty `__asm__("");` at the top of the do-loop body after `off = 0;` (found by script) gives 76 off; the first
-  difference is then at +0x1640, the reloads around the third `args[2]` call. A second search found nothing more.
-  That `__asm__` only fixes the frame slot order (three slot offsets in the prologue); the unchanged log's `path`
-  is still `r2` against `r3`. The `last_spill_reg` trace (`WHOLE-BINARY.md`) shows spill regs `r0 r1 r2 r3 r6 r7`:
-  the `out:` frees step `r2 r3 r6 r7`, the subfolder loop's `rc = 6` block (placed before the `else`) takes `r0`
-  and `r1`, then `path` takes `r2`; the log's `folderid` arguments are not reloads (it is address-taken). One
-  invisible step is missing between the last free and `path`.
-  It has to sit between the `rc = 6` block and `path`: that block's address reload (`RELOAD_FOR_OPERAND_ADDRESS`,
-  allocated before the constant) only yields `r0`/`r1` from the rotation as it is, and the log's insns before
-  `path` have no reloads (`verbose`, the format and `&folderid` are local pseudos in `r1`/`r2`). loop.c puts a
-  second exit block of the subfolder loop after the first (the backward barrier search stops at the first moved
-  block's barrier), so a deleted second exit is the likely candidate; none found. Ruled out: the else as
-  `MME_VLOG`, `MME_LOG`, or in braces; `return rc;`, `return 6;` or `goto` a label before the final `return rc;`
-  for the `rc = 6; break;`; `__asm__("")`, `do { } while (0);`, `if (0) rc = 6;`, `rc = rc;` and `n = n;` inserted
-  at every line from `out:` to the end.
 
 ### mmpl, ms, pathmonitor, sync
 
@@ -194,6 +164,17 @@ cobjects. "N/M off" counts differing halfwords of the function's M.
   (hoisted `#0` in `r7`, `p + 65` copied to `r13`); our in-loop `b = p + 65` costs two insns, which is what shifts
   literal pool 1 by 4 bytes. The plain shape gives `p` a register (624 off, frame 32). With the Artist statements
   swapped (98 off), a `do { } while (0);` inserted at any line found nothing below 96.
+  The store-first order (`t->cur[64] = 0; b = p + 34;`, as in the other blocks) is the original's: the char store
+  has alias set 0, so sched2 cannot lift the spilled `p`'s reload above it, and ours only gets the load first from
+  the source order. With it `b` (37 refs over 198 insns, allocated before `i` with 50 over 476) no longer overlaps
+  the Artist zero in `r2` and takes `r2` itself; without the trim casts `i` gets `r2` but `b` lands in `r1`
+  (`unsigned char *b`: `r7`, 76 off). In `.lreg`/`.greg`, the Album copy of `p + 65` (gcse's copy of `b`, 3 refs
+  over 122 insns in the plain shape) loses to `p`; it needs 4 weighted refs, which the in-loop `b = p + 65` gives
+  through a depth-2 use. Also ruled out: an inline trim helper (`p` gets a register), `p[K + i]` and `(p + K)[i]`
+  loops, `unsigned char *` for `p` and/or `b`, `void` prototypes for `memcpy`/`itoa` (58, 60), separate `i`/`b`
+  per loop in every 2- and 4-way split, `do { } while (0)` around one to three statements of the plain-Album
+  draft (108 best), the Album loop shapes (`(p + 65)[i]`, `p[65 + i]`, `b` in the test or the `for` init) with
+  and without the Artist swap, and `b` pinned to `r3` with `register ... __asm__` (557).
 
 ### Libraries
 

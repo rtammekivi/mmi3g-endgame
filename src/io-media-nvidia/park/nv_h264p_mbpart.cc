@@ -1,4 +1,4 @@
-/* asmtree-cflags: -gcc=q3.3 -O2 -fomit-frame-pointer -frename-registers -fno-strict-aliasing */
+/* asmtree-cflags: -gcc=q3.3 -O2 -fomit-frame-pointer -frename-registers -fno-force-mem */
 struct fy_part {
     unsigned char n;
     unsigned char w;
@@ -46,24 +46,25 @@ extern const fy_part fy_part_8x8 __asm__("d_082bf718");
 
 void fy_mb_parts(fy_parser *p) __asm__("FUN_081d11e0");
 
+
 void fy_mb_parts(fy_parser *p)
 {
-    fy_ctx *c = &p->ctx;
+#define c (&p->ctx)
     fy_mbd *mb = c->cur.mbd;
-    short t = mb->type;
     const fy_part *part;
 
-    if (t >= 32 && t <= 36)
-        part = fy_p_types[t - 32].part;
-    else if (t >= 64 && t <= 86)
-        part = fy_b_types[t - 64].part;
-    else if (t == -2)
+    if (mb->type >= 32 && mb->type <= 36)
+        part = fy_p_types[mb->type - 32].part;
+    else if (mb->type >= 64 && mb->type <= 86)
+        part = fy_b_types[mb->type - 64].part;
+    else if (mb->type == -2)
         part = &fy_part_b_direct;
     else
         part = &fy_part_16x16;
     mb->part = part;
-    c->cur.mbd->sub[0] = &fy_part_8x8;
-    c->cur.mbd->sub[1] = &fy_part_8x8;
-    c->cur.mbd->sub[2] = &fy_part_8x8;
-    c->cur.mbd->sub[3] = &fy_part_8x8;
+    fy_mbd *m = c->cur.mbd;
+    m->sub[0] = &fy_part_8x8;
+    m->sub[1] = &fy_part_8x8;
+    m->sub[2] = &fy_part_8x8;
+    m->sub[3] = &fy_part_8x8;
 }

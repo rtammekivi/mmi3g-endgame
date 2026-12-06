@@ -1,4 +1,4 @@
-/* asmtree-cflags: -gcc=q3.3 -O2 -fomit-frame-pointer -frename-registers -fno-strict-aliasing */
+/* asmtree-cflags: -gcc=q3.3 -O2 -fomit-frame-pointer -frename-registers */
 /* asmtree-syms: _Znaj=0x08044fdc atexit=0x08045b1c strcpy=0x08044fb8 strcat=0x080455a0 system=0x080452e8 getenv=0x08045198 unlink=0x08045768 */
 extern "C" void *_Znaj(unsigned int n);
 extern "C" int atexit(void (*f)(void));
