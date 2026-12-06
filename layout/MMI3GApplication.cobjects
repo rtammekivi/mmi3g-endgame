@@ -168,6 +168,7 @@ split src/MMI3GApplication/bt/CBluetoothPrioListHandler.cc
 split src/MMI3GApplication/bt/CBthsCradle.cc
 split src/MMI3GApplication/bt/CBTDeviceList.cc
 split src/MMI3GApplication/bt/CBthsHmiCtrl.cc
+split src/MMI3GApplication/bt/CBthsHmiLists.cc
 split src/MMI3GApplication/bt/CBthsPhonebook.cc
 split src/MMI3GApplication/bt/CBthsSMS.cc
 split src/MMI3GApplication/bt/CSGBluetoothDevice.cc

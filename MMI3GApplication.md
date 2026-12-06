@@ -334,6 +334,15 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   handle` keeps its null test and `valid` stays a materialized `mov #0,r10; ...; mov #1,r10`, ours folds both
   (`int valid = 0; if (...) valid = 1;`, `? 1 : 0` and `!= 0` tried); the request needs the `this + 20` Api
   pointer in r8 where ours takes r12 (a local `api` pointer did not change it).
+- `CBthsHmiCtrl` busy-gated requests (`bt/CBthsHmiCtrl.cc`, `gate*`): `if (gate->busy) { vcall; return 0; } gate->busy =
+  c; return target(...)` with `HmiGate *gate = (HmiGate *)(self + 0x57c)` keeps the base in r2; the `== 0` first
+  shape folds it into `0x588`. A string-copy variant returns early the same way (`if (busy) return 0;`). Parked:
+  0x88290fc, 0x8829160, 0x8829330 (firmware hoists `mov r7,r6` above the branch and `mov r6,r3` for the forward
+  arguments, ours leaves it in the proxy arm) and 0x8829224, 0x8829294 (stack argument in r3 and the two vtable
+  offsets 0x134/0x124 loaded as separate `mov.w` constants, ours shares one base and the argument lands in r0).
+  `CHBList(int)` of element types with a destructor and a constructor (0x882b550, 0x882b5c0) is `hbListInit` in a
+  base constructor, then `m_data(new T[m_capacity])`, then `m_default` constructed, in a `-fno-optimize-sibling-calls`
+  unit (`bt/CBthsHmiLists.cc`).
 - `qdb_setflags` (0x89f1be0, QNX qdb client, 2.95, draft in `qdb/parked.c`): the firmware keeps the handle in
   r10, the old flags and `err` in r8 and the new flags in r9. The draft shares one variable for the old flags and
   `err` (8 refs over 146 insns, 0.164, above `new` at 0.123) and copies the handle to `h` after the `fd` check, so
