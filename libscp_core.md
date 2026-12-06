@@ -1,7 +1,7 @@
 # libscp_core
 
-`make libscp_core` is byte identical: C objects in `src/libscp_core` (and libparsercreator's `gcflexer.c`), parked
-bodies from `layout/libscp_core.park`, the rest generated from the firmware file.
+`make libscp_core` is byte identical: C objects in `src/libscp_core` (and libparsercreator's `gcflexer.c`), the rest
+generated from the firmware file.
 
 - Link: `crti crtbegin <units/objects> libpal_core.so libparsercreator.so libtools.so libm.so.2 libasound.so.2
   libsocket.so.2 libgcc.a libc.so.2 crtend crtn`, ld 2.16.1 `-z now -z nocombreloc`, version script exporting the
@@ -22,11 +22,3 @@ bodies from `layout/libscp_core.park`, the rest generated from the firmware file
   shared with the locals' `NULL`/`0` stores; declaring `ret` after them gives the separate `mov #0` (`GCFStrArray`).
   Initialised locals are stored in declaration order.
 
-## Parked
-
-- `MsgQueue_ReceiveMsg`, `MsgQueue_ReceiveMsg_by_Prio`: the original copies the tail pointer into a second register
-  after the `NULL` test (`mov r1,r3`); with the test first the function is two bytes short, with `if (last != NULL)`
-  first the blocks come out in the other order. Tried locals for `last`/`e`, `ret` variable nesting, test order.
-- `MsgQueue_Reset`: the swap of the busy list onto the free list allocates `last` to `r3` instead of `r7` (8
-  halfwords); store orders and a local for `last` did not help.
-- `MsgQueue_DeInit`: `q` and the zero constant swap `r8`/`r9`; early returns and a `ret` variable give the same.
