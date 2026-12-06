@@ -87,7 +87,7 @@ int BssGap_RespServiceConnect(const char *error) __asm__("FUN_081aadf8");
 int BssGap_GetServiceConnectionHandle(const char *device, const char *instance, const char *address, const char *service) __asm__("FUN_081b0270");
 void BssGap_TimeoutServiceConnect(struct BssGap *g) __asm__("FUN_081b0394");
 
-void a2dp_dbg_gap(int code, int handle, const char *service);
+void a2dp_dbg_gap(const char *tag, int code, int handle, const char *service);
 int BssGap_CallServiceConnectCB(struct BssGap *g, void *req) __asm__("FUN_081b304c");
 
 static int AddServiceConnection(const char *device, const char *instance, const char *address, const char *service)
@@ -199,7 +199,7 @@ int BssGap_CallServiceConnectCB(struct BssGap *g, void *req)
         CDispatcher_SendError2Router(g->owner, s_get_service);
         BssGap_RespServiceConnect(s_GAP_ERROR_DEFAULT);
     } else if ((handle = BssGap_GetServiceConnectionHandle(device, instance, address, service)) > 0) {
-        a2dp_dbg_gap(4, handle, service);
+        a2dp_dbg_gap("gapconn", 4, handle, service);
         code = -1;
         CDispatcher_SendError2Router(g->owner, s_active);
         BssGap_RespServiceConnect(s_GAP_ERROR_DEFAULT);
@@ -207,12 +207,12 @@ int BssGap_CallServiceConnectCB(struct BssGap *g, void *req)
         g->f20 = 1;
         handle = AddServiceConnection(device, instance, address, service);
         if (handle <= 0) {
-            a2dp_dbg_gap(5, handle, service);
+            a2dp_dbg_gap("gapconn", 5, handle, service);
             code = -1;
             CDispatcher_SendError2Router(bssgap.owner, s_add_failed);
             BssGap_RespServiceConnect(s_GAP_ERROR_DEFAULT);
         } else if (EvntServiceConnect(device, instance, address, service, handle) == 0) {
-            a2dp_dbg_gap(6, handle, service);
+            a2dp_dbg_gap("gapconn", 6, handle, service);
             code = -1;
             BssGap_RemoveServiceConnection(handle);
             CDispatcher_SendError2Router(bssgap.owner, s_evnt_failed);
@@ -225,7 +225,7 @@ int BssGap_CallServiceConnectCB(struct BssGap *g, void *req)
         }
     }
     if (code >= 0)
-        a2dp_dbg_gap(code, handle, service);
+        a2dp_dbg_gap("gapconn", code, handle, service);
     BSS_Unlock();
     return 0;
 }

@@ -34,3 +34,5 @@
 #: patch FUN_082004dc
 081b304c src/PSSBSSProcess/BssGap_CallServiceConnectCB.c
 #: patch FUN_081b304c
+081b06e0 src/PSSBSSProcess/BssGap_CallServiceRejectCB.c
+#: patch FUN_081b06e0

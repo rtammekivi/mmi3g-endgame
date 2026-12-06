@@ -48,6 +48,7 @@ void BssGap_BusyCommon(void *req) __asm__("FUN_081aa394");
 int BssGap_RespServiceReject(const char *error) __asm__("FUN_081ab030");
 void BssGap_TimeoutServiceReject(struct BssGap *ud) __asm__("FUN_081b069c");
 
+void a2dp_dbg_gap(const char *tag, int code, int handle, const char *service);
 int BssGap_CallServiceRejectCB(struct BssGap *g, void *req) __asm__("FUN_081b06e0");
 
 static void ExecServiceReject(const char *address, const char *service)
@@ -58,6 +59,7 @@ static void ExecServiceReject(const char *address, const char *service)
     for (i = 0; i <= 7; i++)
         if (StarRec_PAL_strcmp(bssgap_services[i].service, service) == 0)
             break;
+    a2dp_dbg_gap("gaprej", i > 7, i, service);
     if (i > 7) {
         CDispatcher_SendError2Router(bssgap.owner, s_unsupported);
         BssGap_RespServiceReject(s_GAP_ERROR_DEFAULT);
@@ -85,6 +87,7 @@ int BssGap_CallServiceRejectCB(struct BssGap *g, void *req)
     else if (req == 0)
         CDispatcher_SendError2Router(g->owner, s_inval_call);
     else if (g->rejectReq != 0) {
+        a2dp_dbg_gap("gaprej", 2, 0, 0);
         CDispatcher_SendInfo2Router(g->owner, s_busy);
         BssGap_BusyCommon(req);
     } else if (BSS_CreateResp(req, &g->rejectReq, BssGap_TimeoutServiceReject, g, 60, &g->rejectTimer) == 0)
