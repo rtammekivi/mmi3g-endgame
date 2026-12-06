@@ -65,10 +65,6 @@ extern const CEnumEntry enumTable_953988c[] __asm__("d_0953988c");
 
 class CTelDevEnum {
 public:
-    int parse_08483778(const CHBString &s) __asm__("FUN_08483778");
-    int parse_08483990(const CHBString &s) __asm__("FUN_08483990");
-    int parse_08483a80(const CHBString &s) __asm__("FUN_08483a80");
-    int parse_08483b70(const CHBString &s) __asm__("FUN_08483b70");
     int parse_0849f690(const CHBString &s) __asm__("FUN_0849f690");
     int parse_084a088c(const CHBString &s) __asm__("FUN_084a088c");
     int parse_084a097c(const CHBString &s) __asm__("FUN_084a097c");
@@ -126,62 +122,6 @@ private:
     CHBString m_4;
     int m_8;
 };
-
-int CTelDevEnum::parse_08483778(const CHBString &s)
-{
-    for (unsigned i = 0; i <= 1; i++) {
-        if (CHBString(enumTable_9520450[i].name) == s) {
-            m_8 = enumTable_9520450[i].value;
-            m_4 = s;
-            return 1;
-        }
-    }
-    m_4.truncate(0);
-    m_8 = 0;
-    return 0;
-}
-
-int CTelDevEnum::parse_08483990(const CHBString &s)
-{
-    for (unsigned i = 0; i <= 2; i++) {
-        if (CHBString(enumTable_9520438[i].name) == s) {
-            m_8 = enumTable_9520438[i].value;
-            m_4 = s;
-            return 1;
-        }
-    }
-    m_4.truncate(0);
-    m_8 = 2;
-    return 0;
-}
-
-int CTelDevEnum::parse_08483a80(const CHBString &s)
-{
-    for (unsigned i = 0; i <= 4; i++) {
-        if (CHBString(enumTable_9520460[i].name) == s) {
-            m_8 = enumTable_9520460[i].value;
-            m_4 = s;
-            return 1;
-        }
-    }
-    m_4.truncate(0);
-    m_8 = 4;
-    return 0;
-}
-
-int CTelDevEnum::parse_08483b70(const CHBString &s)
-{
-    for (unsigned i = 0; i <= 4; i++) {
-        if (CHBString(enumTable_9520488[i].name) == s) {
-            m_8 = enumTable_9520488[i].value;
-            m_4 = s;
-            return 1;
-        }
-    }
-    m_4.truncate(0);
-    m_8 = 4;
-    return 0;
-}
 
 int CTelDevEnum::parse_0849f690(const CHBString &s)
 {

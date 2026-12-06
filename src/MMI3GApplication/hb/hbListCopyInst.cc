@@ -97,14 +97,9 @@ extern const char file_0951805c[] __asm__("s_0951805c");
 extern const char file_0951a894[] __asm__("s_0951a894");
 extern const char file_0951dd90[] __asm__("s_0951dd90");
 extern const char file_0951e7c0[] __asm__("s_0951e7c0");
-extern const char file_0951fb9c[] __asm__("s_0951fb9c");
 extern const char file_09520fc0[] __asm__("s_09520fc0");
 extern const char file_0952b984[] __asm__("s_0952b984");
-extern const char file_0952d388[] __asm__("s_0952d388");
-extern const char file_0952e0d8[] __asm__("s_0952e0d8");
 extern const char file_0952ea64[] __asm__("s_0952ea64");
-extern const char file_09534234[] __asm__("s_09534234");
-extern const char file_09538ea4[] __asm__("s_09538ea4");
 extern const char file_0953bfbc[] __asm__("s_0953bfbc");
 extern const char file_0953c814[] __asm__("s_0953c814");
 extern const char file_0954bd50[] __asm__("s_0954bd50");
@@ -177,7 +172,6 @@ extern const char file_09657848[] __asm__("s_09657848");
 extern const char file_09657dd8[] __asm__("s_09657dd8");
 extern const char file_09659c44[] __asm__("s_09659c44");
 extern const char file_09661030[] __asm__("s_09661030");
-extern const char file_09663148[] __asm__("s_09663148");
 extern const char file_096808b0[] __asm__("s_096808b0");
 extern const char file_09683498[] __asm__("s_09683498");
 extern const char file_09684898[] __asm__("s_09684898");
@@ -2574,21 +2568,6 @@ void copy08481088(E08481088 *dst, const E08481088 *src, int n)
         dst[n] = src[n];
 }
 
-struct E08482f58 {
-    E08482f58 &operator=(const E08482f58 &e) __asm__("FUN_08482f30");
-    char m_d[12];
-};
-void copy08482f58(E08482f58 *dst, const E08482f58 *src, int n) __asm__("FUN_08482f58");
-void copy08482f58(E08482f58 *dst, const E08482f58 *src, int n)
-{
-    if ((dst == 0 || src == 0 || n < 0) != 0) {
-        hbAssertFailed(51, file_0951fb9c);
-        return;
-    }
-    while (n-- > 0)
-        dst[n] = src[n];
-}
-
 struct E08484c68 {
     E08484c68 &operator=(const E08484c68 &e) __asm__("FUN_08484c4c");
     char m_d[8];
@@ -2619,66 +2598,6 @@ void copy0849e888(E0849e888 *dst, const E0849e888 *src, int n)
         dst[n] = src[n];
 }
 
-struct E084a4538 {
-    E084a4538 &operator=(const E084a4538 &e) __asm__("FUN_084a4510");
-    char m_d[12];
-};
-void copy084a4538(E084a4538 *dst, const E084a4538 *src, int n) __asm__("FUN_084a4538");
-void copy084a4538(E084a4538 *dst, const E084a4538 *src, int n)
-{
-    if ((dst == 0 || src == 0 || n < 0) != 0) {
-        hbAssertFailed(51, file_0952d388);
-        return;
-    }
-    while (n-- > 0)
-        dst[n] = src[n];
-}
-
-struct E084a5b24 {
-    E084a5b24 &operator=(const E084a5b24 &e) __asm__("FUN_084a5914");
-    char m_d[12];
-};
-void copy084a5b24(E084a5b24 *dst, const E084a5b24 *src, int n) __asm__("FUN_084a5b24");
-void copy084a5b24(E084a5b24 *dst, const E084a5b24 *src, int n)
-{
-    if ((dst == 0 || src == 0 || n < 0) != 0) {
-        hbAssertFailed(51, file_0952d388);
-        return;
-    }
-    while (n-- > 0)
-        dst[n] = src[n];
-}
-
-struct E084a5f34 {
-    E084a5f34 &operator=(const E084a5f34 &e) __asm__("FUN_084a593c");
-    char m_d[12];
-};
-void copy084a5f34(E084a5f34 *dst, const E084a5f34 *src, int n) __asm__("FUN_084a5f34");
-void copy084a5f34(E084a5f34 *dst, const E084a5f34 *src, int n)
-{
-    if ((dst == 0 || src == 0 || n < 0) != 0) {
-        hbAssertFailed(51, file_0952d388);
-        return;
-    }
-    while (n-- > 0)
-        dst[n] = src[n];
-}
-
-struct E084a660c {
-    E084a660c &operator=(const E084a660c &e) __asm__("FUN_08fb9300");
-    char m_d[12];
-};
-void copy084a660c(E084a660c *dst, const E084a660c *src, int n) __asm__("FUN_084a660c");
-void copy084a660c(E084a660c *dst, const E084a660c *src, int n)
-{
-    if ((dst == 0 || src == 0 || n < 0) != 0) {
-        hbAssertFailed(51, file_0952e0d8);
-        return;
-    }
-    while (n-- > 0)
-        dst[n] = src[n];
-}
-
 struct E084ab3f4 {
     E084ab3f4 &operator=(const E084ab3f4 &e) __asm__("FUN_08f7bf68");
     char m_d[20];
@@ -2688,171 +2607,6 @@ void copy084ab3f4(E084ab3f4 *dst, const E084ab3f4 *src, int n)
 {
     if ((dst == 0 || src == 0 || n < 0) != 0) {
         hbAssertFailed(51, file_0952ea64);
-        return;
-    }
-    while (n-- > 0)
-        dst[n] = src[n];
-}
-
-struct E084b5f68 {
-    E084b5f68 &operator=(const E084b5f68 &e) __asm__("FUN_084b5f40");
-    char m_d[12];
-};
-void copy084b5f68(E084b5f68 *dst, const E084b5f68 *src, int n) __asm__("FUN_084b5f68");
-void copy084b5f68(E084b5f68 *dst, const E084b5f68 *src, int n)
-{
-    if ((dst == 0 || src == 0 || n < 0) != 0) {
-        hbAssertFailed(51, file_09534234);
-        return;
-    }
-    while (n-- > 0)
-        dst[n] = src[n];
-}
-
-struct E084b9dd4 {
-    E084b9dd4 &operator=(const E084b9dd4 &e) __asm__("FUN_084b9b58");
-    char m_d[12];
-};
-void copy084b9dd4(E084b9dd4 *dst, const E084b9dd4 *src, int n) __asm__("FUN_084b9dd4");
-void copy084b9dd4(E084b9dd4 *dst, const E084b9dd4 *src, int n)
-{
-    if ((dst == 0 || src == 0 || n < 0) != 0) {
-        hbAssertFailed(51, file_09534234);
-        return;
-    }
-    while (n-- > 0)
-        dst[n] = src[n];
-}
-
-struct E084ba1e4 {
-    E084ba1e4 &operator=(const E084ba1e4 &e) __asm__("FUN_084b9b80");
-    char m_d[12];
-};
-void copy084ba1e4(E084ba1e4 *dst, const E084ba1e4 *src, int n) __asm__("FUN_084ba1e4");
-void copy084ba1e4(E084ba1e4 *dst, const E084ba1e4 *src, int n)
-{
-    if ((dst == 0 || src == 0 || n < 0) != 0) {
-        hbAssertFailed(51, file_09534234);
-        return;
-    }
-    while (n-- > 0)
-        dst[n] = src[n];
-}
-
-struct E084ba5f4 {
-    E084ba5f4 &operator=(const E084ba5f4 &e) __asm__("FUN_084b9ba8");
-    char m_d[12];
-};
-void copy084ba5f4(E084ba5f4 *dst, const E084ba5f4 *src, int n) __asm__("FUN_084ba5f4");
-void copy084ba5f4(E084ba5f4 *dst, const E084ba5f4 *src, int n)
-{
-    if ((dst == 0 || src == 0 || n < 0) != 0) {
-        hbAssertFailed(51, file_09534234);
-        return;
-    }
-    while (n-- > 0)
-        dst[n] = src[n];
-}
-
-struct E084baa04 {
-    E084baa04 &operator=(const E084baa04 &e) __asm__("FUN_084b9bd0");
-    char m_d[12];
-};
-void copy084baa04(E084baa04 *dst, const E084baa04 *src, int n) __asm__("FUN_084baa04");
-void copy084baa04(E084baa04 *dst, const E084baa04 *src, int n)
-{
-    if ((dst == 0 || src == 0 || n < 0) != 0) {
-        hbAssertFailed(51, file_09534234);
-        return;
-    }
-    while (n-- > 0)
-        dst[n] = src[n];
-}
-
-struct E084bae14 {
-    E084bae14 &operator=(const E084bae14 &e) __asm__("FUN_084b9bf8");
-    char m_d[12];
-};
-void copy084bae14(E084bae14 *dst, const E084bae14 *src, int n) __asm__("FUN_084bae14");
-void copy084bae14(E084bae14 *dst, const E084bae14 *src, int n)
-{
-    if ((dst == 0 || src == 0 || n < 0) != 0) {
-        hbAssertFailed(51, file_09534234);
-        return;
-    }
-    while (n-- > 0)
-        dst[n] = src[n];
-}
-
-struct E084bb224 {
-    E084bb224 &operator=(const E084bb224 &e) __asm__("FUN_084b9c20");
-    char m_d[12];
-};
-void copy084bb224(E084bb224 *dst, const E084bb224 *src, int n) __asm__("FUN_084bb224");
-void copy084bb224(E084bb224 *dst, const E084bb224 *src, int n)
-{
-    if ((dst == 0 || src == 0 || n < 0) != 0) {
-        hbAssertFailed(51, file_09534234);
-        return;
-    }
-    while (n-- > 0)
-        dst[n] = src[n];
-}
-
-struct E084bb634 {
-    E084bb634 &operator=(const E084bb634 &e) __asm__("FUN_084b9c48");
-    char m_d[12];
-};
-void copy084bb634(E084bb634 *dst, const E084bb634 *src, int n) __asm__("FUN_084bb634");
-void copy084bb634(E084bb634 *dst, const E084bb634 *src, int n)
-{
-    if ((dst == 0 || src == 0 || n < 0) != 0) {
-        hbAssertFailed(51, file_09534234);
-        return;
-    }
-    while (n-- > 0)
-        dst[n] = src[n];
-}
-
-struct E084c038c {
-    E084c038c &operator=(const E084c038c &e) __asm__("FUN_084c0364");
-    char m_d[12];
-};
-void copy084c038c(E084c038c *dst, const E084c038c *src, int n) __asm__("FUN_084c038c");
-void copy084c038c(E084c038c *dst, const E084c038c *src, int n)
-{
-    if ((dst == 0 || src == 0 || n < 0) != 0) {
-        hbAssertFailed(51, file_09538ea4);
-        return;
-    }
-    while (n-- > 0)
-        dst[n] = src[n];
-}
-
-struct E084c173c {
-    E084c173c &operator=(const E084c173c &e) __asm__("FUN_084c152c");
-    char m_d[12];
-};
-void copy084c173c(E084c173c *dst, const E084c173c *src, int n) __asm__("FUN_084c173c");
-void copy084c173c(E084c173c *dst, const E084c173c *src, int n)
-{
-    if ((dst == 0 || src == 0 || n < 0) != 0) {
-        hbAssertFailed(51, file_09538ea4);
-        return;
-    }
-    while (n-- > 0)
-        dst[n] = src[n];
-}
-
-struct E084c1b4c {
-    E084c1b4c &operator=(const E084c1b4c &e) __asm__("FUN_084c1554");
-    char m_d[12];
-};
-void copy084c1b4c(E084c1b4c *dst, const E084c1b4c *src, int n) __asm__("FUN_084c1b4c");
-void copy084c1b4c(E084c1b4c *dst, const E084c1b4c *src, int n)
-{
-    if ((dst == 0 || src == 0 || n < 0) != 0) {
-        hbAssertFailed(51, file_09538ea4);
         return;
     }
     while (n-- > 0)
@@ -4782,21 +4536,6 @@ void copy08834384(long long *dst, const long long *src, int n)
 {
     if ((dst == 0 || src == 0 || n < 0) != 0) {
         hbAssertFailed(51, file_09661030);
-        return;
-    }
-    while (n-- > 0)
-        dst[n] = src[n];
-}
-
-struct E0883e418 {
-    E0883e418 &operator=(const E0883e418 &e) __asm__("FUN_0883e3e0");
-    char m_d[12];
-};
-void copy0883e418(E0883e418 *dst, const E0883e418 *src, int n) __asm__("FUN_0883e418");
-void copy0883e418(E0883e418 *dst, const E0883e418 *src, int n)
-{
-    if ((dst == 0 || src == 0 || n < 0) != 0) {
-        hbAssertFailed(51, file_09663148);
         return;
     }
     while (n-- > 0)

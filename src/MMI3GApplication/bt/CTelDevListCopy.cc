@@ -8,23 +8,6 @@ extern const char sourceFile_9534234[] __asm__("s_09534234");
 extern const char sourceFile_9538ea4[] __asm__("s_09538ea4");
 extern const char sourceFile_9663148[] __asm__("s_09663148");
 
-struct CElem_08482f58 {
-    CElem_08482f58 &operator=(const CElem_08482f58 &o) __asm__("FUN_08482f30");
-    char m_0[12];
-};
-
-void copyElems_08482f58(CElem_08482f58 *dst, const CElem_08482f58 *src, int n) __asm__("FUN_08482f58");
-
-void copyElems_08482f58(CElem_08482f58 *dst, const CElem_08482f58 *src, int n)
-{
-    if ((dst == 0 || src == 0 || n < 0) != 0) {
-        hbAssertFailed(51, sourceFile_951fb9c);
-        return;
-    }
-    while (n-- > 0)
-        dst[n] = src[n];
-}
-
 struct CElem_084a4538 {
     CElem_084a4538 &operator=(const CElem_084a4538 &o) __asm__("FUN_084a4510");
     char m_0[12];

@@ -50,7 +50,6 @@ extern const CEnumEntry enumTable_953988c[] __asm__("d_0953988c");
 
 class CTelDevEnumValue {
 public:
-    int fromValue_08482bd4(const int &v) __asm__("FUN_08482bd4");
     int fromValue_0849f720(const int &v) __asm__("FUN_0849f720");
     int fromValue_084a0a0c(const int &v) __asm__("FUN_084a0a0c");
     int fromValue_084a3400(const int &v) __asm__("FUN_084a3400");
@@ -97,20 +96,6 @@ private:
     CHBString m_4;
     int m_8;
 };
-
-int CTelDevEnumValue::fromValue_08482bd4(const int &v)
-{
-    for (unsigned i = 0; i <= 1; i++) {
-        if (enumTable_9520450[i].value == v) {
-            m_4 = enumTable_9520450[i].name;
-            m_8 = v;
-            return 1;
-        }
-    }
-    m_4.truncate(0);
-    m_8 = 0;
-    return 0;
-}
 
 int CTelDevEnumValue::fromValue_0849f720(const int &v)
 {
