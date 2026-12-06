@@ -350,17 +350,6 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   `CHBList(int)` of element types with a destructor and a constructor (0x882b550, 0x882b5c0) is `hbListInit` in a
   base constructor, then `m_data(new T[m_capacity])`, then `m_default` constructed, in a `-fno-optimize-sibling-calls`
   unit (`bt/CBthsHmiLists.cc`).
-- `qdb_setflags` (0x89f1be0, QNX qdb client, 2.95, draft in `qdb/parked.c`): the firmware keeps the handle in
-  r10, the old flags and `err` in r8 and the new flags in r9. The draft shares one variable for the old flags and
-  `err` (8 refs over 146 insns, 0.164, above `new` at 0.123) and copies the handle to `h` after the `fd` check, so
-  `h` (5 refs over 98, 0.102) ranks last and gets r10: everything matches but the entry, where the handle is tested
-  in r4 and `mov r4,r10` follows the `fd` check. With one handle pseudo it ranks first (9 refs over 138, 0.196);
-  the firmware needs it at 7 refs or fewer. Ruled out also: one shared `seterror` (computes `-err` after the join),
-  `do { } while (0)` around the body, the `oflag` computation, the flags store or the errno store, a validity
-  inline, an `fd` local, the `flags` parameter reused as `new`, `unsigned` parameters, `fcntl(...) == -1` with an
-  `else`, the copy at the top (cse folds it back), separate `old` and `err`, `new` as `old & ~mask` then `|=` (or
-  the reverse), -O2 and the single `-f` switches. A `do { } while (0)` around the `new`/`oflag` lines gets r8-r10
-  right, but the loop depth moves r0/r1/r2 temporaries and, around `err = EINVAL`, loses the `-22` constant.
 - `iom_graph_query` (0x89f66e0) shares its `""` with `iom_graph_alias` (`d_097288b4`, followed by its 3-entry
   field table). Draft in `iom/parked.c` (with `iom_query_t`); its `grow = size + size / 4; size = grow + 64`
   matches the firmware's sum in r1 and the pool. What still differs: the table pointer `f` (both loops) is r4 in the
@@ -371,16 +360,6 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   Ruled out: a `goto` loop, field and bit locals, `1U <<`, a `!=` bound, a separate result, declaration orders,
   `p = s + strlen(s) + 1`, `p += strlen(s) + 1`, `p = p + strlen(p) + 1`, `p += strlen(p); p++`, `p += strlen(s = p)
   + 1`, `unsigned short bit`, `f->bit` without the local, `(mask >> bit) & 1`, an `int`/`unsigned long` size.
-- `CSPHIOControllerBroker::requestIoctrl` (0x9181874): the closest form stores a `{type, id, command}` byte key to
-  the frame, takes the request (`09181460(this, 0)`), copies `key.type` from the frame and `id`/`command` from the
-  parameters to `+56`, assigns the persistence data at `+60` (`08444368`) and posts it; the firmware has `id` in r10
-  and `command` in r9, ours the reverse. Ruled out: all orders of the key and copy stores, parameter types,
-  a field-wise copy (reloads all three), `operator=`/constructor key, a byte array, a struct copy (`memcpy`),
-  `const` on every combination of the parameters (also as `int`), local copies of `id` and/or `command` in either
-  order (also from `int` parameters), an inline setter on the request, a `const` aggregate-initialized key,
-  and the usual `-f` switches. The function is one block, so local-alloc decides: `id` (3 refs, dies at
-  the `+57` store) outranks `command` (3 refs, dies two insns later); the firmware needs `command` first, e.g. a
-  fourth reference to it before allocation. Draft in `src/MMI3GApplication/hb/parked.cc`.
 - `CPMMEPlayerPresCtrl` (`mme/CPMMEPlayerPresCtrl.cc`, vtable 0x95ec100, 124 primary slots): the header declares every
   slot as a placeholder `sN()` with the signature known so far, so a forwarder is `void sN() { sM(); }`; unmatched
   slots keep their `FUN_` label only when a body exists. The members it reaches are sub-objects at fixed offsets
@@ -651,6 +630,19 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   declares its own local class view. Parked near-misses, schedule or register differences only: `CAmpLCStatus` (StatusMute,
   StatusMixerLevel), `CGTelAudioHandlerMic`, `CSGTextToSpeechDevice` Resp variants, `CSPHAMFMTunerSA`, `CVideoConnection` Vwd,
   `CVideoControlInterface` convert functions.
+  Round 5 (`tuner/CTVTunerPresCtrl{Triple,Pair,Misc,Assign,Lists,View,Find}.cc`, `CTVTunerPresCtrlConv.cc`,
+  `audio/CAMDevCtrlFwd.cc`, `CAudioMixerGet.cc`, `CDiagnoseSpeechReq.cc`): value converters are `int mode = 0; switch (v)
+  {...; default: mode = 0;}` (a case that maps to 255 gets its own arm; the first load needs `int value = v;` for the 7-case
+  one).
+  A sub-object at `+124` with a manager pointer at `+28` (`CAMDevCtrlFwd`): `char *base = sub().m_mgr;` first, then the
+  request temp, gives the firmware's order. Struct returns (`r2`) are `T f() { return T(a, b); }`; the constructor needs its
+  `C1` name in `asmtree-syms`. Parked: 0x89b2804 (tried earlier), 0x89b318c, 0x89b3608 (`s4(3)` / `s4(state)` arms: the state copy
+  is stored to the frame before the test in the firmware), 0x89b3cf4 (state load into `r0` before the pair copy), 0x89b4d04
+  (`m_3c4` stored twice around a `mov.l @(r0,r8)` in the firmware, ours folds the offset), 0x89b6b5c (pair
+  return compared in the frame), 0x89b5ddc (`movt` into the return value in the `bt.s` slot, ours takes r9 and pushes it),
+  0x89b2324/0x89b3794 (not tried), the `CAudioMixer` request builders 0x83641e0, 0x8364258, 0x8364418 (the context pointer
+  is copied `mov r2,r4` after the `+0x90c` address add in the firmware; ours loads straight into r4), 0x8363a3c, 0x8363a78,
+  0x8363ba8, 0x8363b78, 0x8363d74 (request struct built after the base pointer in the firmware, ours before).
   Also parked: `joinNames` 0x878c954 and 0x87b9b00 (no diff kept); the ctor 0x8787640 and 0x87b77e8 (three separate zero
   registers `r7/r2/r3` stored across fields, ours reuses one); ctor 0x878c5b8 (firmware loads both stack arguments before the
   vptr store, no store order reproduces it); `CHBList<12-byte>::remove` 0x8788a10 (firmware takes `&m_data[i]` before
@@ -666,3 +658,22 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   `0x878fd64` (index select with trace): ours keeps `*index` in r9, the firmware loads it into r6; early `return` and
   `else` spellings give the same registers.
 - Media leftovers parked: `087ae6ac`/`087ae6d4` (base register folds the 0xc0 field), `087b77e8`/`087c2fcc` (three zero registers), `087d190e`, `087a63c8`, `087d26a0`, `087d2414`, `087d20dc`, `087d27f0`, `087d28d8`, `087d327c`, `087d3340`, `087d3430` and the `CHBList` resize/reserve shapes (`087b04ec`).
+- Media leftovers parked, round 4: `087ae884` (stores of the +0x24 sub-object come out in another order), `087d0b0c` (firmware keeps the receiver in r9 across the virtual call), `087d1b98` (`this` and `n` land in swapped callee-saved registers), `087b338c` (`this+124` is folded into `this+32`), `087cb6bc` (found flag and out pointer swap r9/r10), `087cb534`/`087d0144` (binary search, `half` copied to r10), `087b3674` (12-byte `remove`: the two `mul.l` come out swapped).
+- Generators of the USB/HDD round (all keep only matching functions; run with `GEN_ONLY`/an address file inside `nix develop`):
+  `tools/genstaticinit.py` (trace/event info static initializers `staticInit<addr>(initialize, priority)`, label = address - 4;
+  `hb/staticInitTraceAll.cc`, `staticInitEventAll.cc`), `genstaticevtime.py` (`CEvTime` static objects, 194 of 428;
+  `hb/staticInitEvTimeAll.cc`), `genifver.py` (`CInterfaceVersion getInterfaceVersion()` returns, `hb/CInterfaceVersionAll.cc`),
+  `genproxyget.py` (`get<Interface>Proxy(name)` into `hbGetProxy`, `hb/hbGetProxyAll.cc`), `genproxyreq.py` (CHBProxy request
+  methods: track call 0x8094130, message factory, payload, send 0x8093164, `hb/hbProxyReqInst.cc`), `genproxysend.py` (message
+  senders ending in a `jmp` to 0x8093164; byte/short stack parameters go through `const T &` inline setters, a `-fno-optimize-sibling-calls`
+  variant for the rest; `hb/hbProxySendInst*.cc`), `genassertfwd.py` (`if (!(p = this[n])) hbAssertFailed(line, file); else g(p, ..)`,
+  `hb/hbAssertFwdInst.cc`), `genattrset.py` (attribute setters that set a flag on success; body variants A/D/C by return shape,
+  `hb/hbAttrSetInst*.cc`). `tools/asmindex.py out/asmindex.pkl` must exist for `genfactory.py`.
+  Left in asm (whole binary): about 230 CEvTime initializers, 180 proxy request/payload senders (spilled stack payloads),
+  100 hbListCopy (80 resizes with a second constructor, 107 reserves, 280 `cdo` inserts), hbAssertFwd with a second argument shape.
+- Parked in `hdd/`: `CHddMgrIntImpl`-area setters 0x853bca0, 0x853bcdc, 0x853be30, 0x853be70 (state test `== 2`, compare, store, `notify(id)`:
+  the firmware recomputes `this + 0x1ac` after the branch, ours keeps one `mov.w` in r0 whichever way the members are spelled).
+- Parked in `usb/`: 0x89c1926 (`CUsbByteInt` equality: the firmware loads `a`, then `b`, but compares `b == a` in `cmp/eq r2,r1`; the `a == b` spellings swap the loads or the compare).
+- Bluetooth leftovers parked: `084823e0` call-with-flag family, `08836a70`, the gate-proxy forwarders, the 19/18-instruction
+  `0848374c`/`08483864` functions (read caller registers), the 37-instruction `08481430` family, the `084838a8` PTMF invokers,
+  the 107-instruction `0881b060` family, the per-class `0897xxxx` FSM functions and the `0x883` BTHS handlers not generated.

@@ -1,5 +1,5 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fcheck-new -fno-strict-aliasing -fno-rerun-cse-after-loop -Isrc/MMI3GApplication/hb */
-/* asmtree-syms: _ZN8CHBTraceC1EPK12CHBTraceInfo=0x08079758 _ZN8CHBTraceD1Ev=0x0807970c */
+/* asmtree-syms: _ZN8CHBTraceC1EPK12CHBTraceInfo=0x08079758 _ZN8CHBTraceD1Ev=0x0807970c _ZN14CPIPodNamePairC1ERKS_=0x085e5b88 _ZN14CPIPodNamePairD1Ev=0x085e4fc4 _ZN14CPIPodDiagBigAC1ERK14CPIPodNamePair=0x085e610c _ZN14CPIPodDiagBigAD1Ev=0x085e5bc0 _ZN14CPIPodDiagBigBC1ERK14CPIPodNamePair=0x085e5f68 _ZN14CPIPodDiagBigBD1Ev=0x085e5c5c */
 #include "CHBTrace.h"
 
 extern const CHBTraceInfo traceDiagA __asm__("d_09ce1f0c");
@@ -53,8 +53,43 @@ void ipodDiagWarn()
 }
 
 int ipodDiagInvoke(void *cb, void *arg, void *a) __asm__("FUN_080834e8");
-void ipodDiagCbA() __asm__("FUN_085e5c00");
-void ipodDiagCbB() __asm__("FUN_085e5c8c");
+
+struct CPIPodNamePair {
+    CPIPodNamePair(const CPIPodNamePair &o);
+    ~CPIPodNamePair();
+
+    char m_d[12];
+};
+
+struct CPIPodDiagBigA {
+    CPIPodDiagBigA(const CPIPodNamePair &p);
+    ~CPIPodDiagBigA();
+
+    char m_d[60];
+};
+
+struct CPIPodDiagBigB {
+    CPIPodDiagBigB(const CPIPodNamePair &p);
+    ~CPIPodDiagBigB();
+
+    char m_d[52];
+};
+
+void ipodDiagSend(void *out, const void *big) __asm__("FUN_08083618");
+void ipodDiagCbA(CPIPodNamePair **self, void *out) __asm__("FUN_085e5c00");
+void ipodDiagCbB(CPIPodNamePair **self, void *out) __asm__("FUN_085e5c8c");
+
+void ipodDiagCbA(CPIPodNamePair **self, void *out)
+{
+    CPIPodDiagBigA big((CPIPodNamePair)**self);
+    ipodDiagSend(out, &big);
+}
+
+void ipodDiagCbB(CPIPodNamePair **self, void *out)
+{
+    CPIPodDiagBigB big((CPIPodNamePair)**self);
+    ipodDiagSend(out, &big);
+}
 void ipodDiagForwardA(int a, int b) __asm__("FUN_085e5998");
 void ipodDiagForwardB(int a, int b) __asm__("FUN_085e59c0");
 
