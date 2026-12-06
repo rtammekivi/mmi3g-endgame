@@ -22,7 +22,10 @@ struct CNvmEncodeAudio {
     virtual int Release();
     int ref[2];
     fo_dev m_dev;
-    CNvmEncodeAudio *m_sink;
+    union {
+        CNvmEncodeAudio *m_sink;
+        char m_sinkc;
+    };
     CNvmEncodeAudio();
 };
 
