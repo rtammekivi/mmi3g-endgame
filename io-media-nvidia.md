@@ -1022,9 +1022,12 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
 - q3.3 C++; RM control messages go through `FUN_0815a4a0`/`FUN_0815b060`/`FUN_0815b5a0`. `d_082c5438` is
   `d_082c53f8 + 64`; declaring it so gives the original's `mov.l @(0,rN)` loads. Left in asm: `FUN_0814e040`,
   `FUN_0814e580`, `FUN_0814fde0` (large), `FUN_0814f060` (same duplicated block as `FUN_0814ef40`), `FUN_0814f680`
-  (same `clrt; movt` as `FUN_0814fa60`), `FUN_0814f320` (not tried).
+  (same `clrt; movt` as `FUN_0814fa60`).
 - Parked in `park/`: `FUN_0814ef40` (`nvma_heap_alloc.cc`: heap-caps block
-  duplicated for `id == 1`), `FUN_0814f5c0` (`nvma_surf_free.cc`:
+  duplicated for `id == 1`), `FUN_0814f320` (`nvma_chan_alloc.cc`: same size, 107 diff lines; the original keeps
+  `h` in r14 and the constant 2 in r13, and its send-15 failure path stores a fresh `#2` instead of reusing that
+  register, so it is not crossjumped into the send-13 failure; `nvma_error = 2` before `free`, a named `e`, a shared
+  `fail2` label, a `const` error and `!d->hw` for the `clrt; movt` fields don't help), `FUN_0814f5c0` (`nvma_surf_free.cc`:
   callee-saved permutation, the original has &m r8, h r9, d r10, o r11, fn r12 where global-alloc ranks &m
   (6 refs/132 insns) last; a shared h, pointer locals, asm uses and an r8 pin don't help).
 
