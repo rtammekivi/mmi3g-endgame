@@ -330,6 +330,7 @@ public:
     void req4(const int &a) __asm__("FUN_08f8743c");
     void req5(const int &a) __asm__("FUN_08f875f4");
     void req6(const CBTDevice &a) __asm__("FUN_08f878fc");
+    void req7(const unsigned char &max, const unsigned short &time) __asm__("FUN_08f86f84");
 
 private:
     int m_4[4];
@@ -337,7 +338,8 @@ private:
     char m_pad[0x80 - 20];
     int m_80;
     const int &mode() const { return m_80; }
-    char m_pad2[0x160 - 0x84];
+    char m_pad2[0x15c - 0x84];
+    void *m_15c;
     CBTCtx *m_160;
     CGBluetoothDevListener *m_164;
     CGBluetoothDevNotifier *m_168;
@@ -1025,5 +1027,39 @@ void CGBluetoothDevCtrl::fwd38(const CBTDevice &d, const CHBString &b, const int
 fail:
     trace.error(msgDevCtrl38B);
     proxy()->notifyState(0x80000002);
+done:;
+}
+
+extern const char msgReq7A[] __asm__("s_099395f8");
+extern const char msgReq7B[] __asm__("s_09939660");
+void *ctxMember7(CBTCtx *c) __asm__("FUN_08ff929e");
+int ctxApply7(void *p, short v) __asm__("FUN_08f84ce8");
+int ctxApply7b(void *p, unsigned char v) __asm__("FUN_08f84d40");
+int ctxFn7b(void *p) __asm__("FUN_08ff3028");
+void ctxStartInquiry(void *p) __asm__("FUN_08f83ce0");
+
+void CGBluetoothDevCtrl::req7(const unsigned char &max, const unsigned short &time)
+{
+    CHBTrace trace(&traceDevCtrl);
+    short secs = (short)((((int)time * 1000 >> 7) + 5) / 10);
+    trace.info(msgReq7A, max, time, secs);
+    if (m_160 == 0 || m_168 == 0 || m_15c == 0) {
+        hbAssertFailed(669, sourceFileDevCtrl);
+        goto fail;
+    }
+    if (!isActive())
+        goto fail;
+    if (m_178)
+        goto fail;
+    ctxApply7(ctxMember7(m_160), (short)(secs << 7));
+    ctxApply7b(ctxMember7(m_160), max);
+    ctxFn7b(ctxMember7(m_160));
+    ctxRelease(ctxMember7(m_160));
+    m_178 = 1;
+    ctxStartInquiry(m_15c);
+    goto done;
+fail:
+    trace.error(msgReq7B, m_178);
+    proxy()->notifyState(0x80000001);
 done:;
 }

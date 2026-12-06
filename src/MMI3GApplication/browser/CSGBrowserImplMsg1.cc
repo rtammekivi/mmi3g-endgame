@@ -73,12 +73,18 @@ extern const char text94e9774[] __asm__("s_094e9774");
 extern const char text94e9798[] __asm__("s_094e9798");
 extern const char text94e97b0[] __asm__("s_094e97b0");
 extern const char text94e97d4[] __asm__("s_094e97d4");
+extern const char text94e92cc[] __asm__("s_094e92cc");
+extern const char text94e92ec[] __asm__("s_094e92ec");
+extern const char text94e8f68[] __asm__("s_094e8f68");
 extern const char sourceFile[] __asm__("s_094e852c");
 void hbAssertFailed(int line, const char *file) __asm__("FUN_08084cfc");
 void *browserSub(void *base) __asm__("FUN_0839c0b0");
 class BrowserQueue { public: void post(int a, void *msg) __asm__("FUN_083a8860"); int busy() __asm__("FUN_083a8774"); };
 BrowserQueue *browserQueue(void *base) __asm__("FUN_0839b3e4");
 int browserCheck83aa308(void *sub, int a) __asm__("FUN_083aa308");
+void browserCall83aa2b8(void *sub, const int *a) __asm__("FUN_083aa2b8");
+int browserConv83a470c(void *p) __asm__("FUN_083a470c");
+void browserCall83aa55c(void *sub, const int *a) __asm__("FUN_083aa55c");
 int browserCheck83aa4e0(void *sub, int a) __asm__("FUN_083aa4e0");
 void *browserSub438(void *base) __asm__("FUN_0839db7c");
 int browserCall83a7988(void *sub, int a, int b, int c) __asm__("FUN_083a7988");
@@ -182,6 +188,8 @@ struct BrowserMsg83a6428 {
 class CSGBrowserImpl {
 public:
     void f0839d1f0(const int &a) __asm__("FUN_0839d1f0");
+    void f0839d148(const int &a) __asm__("FUN_0839d148");
+    void f0839c4e0(BrowserEvt *ev) __asm__("FUN_0839c4e0");
     void f0839d2c8(const int &a) __asm__("FUN_0839d2c8");
     void f0839d3a0(const int &a) __asm__("FUN_0839d3a0");
     void f0839cf8c(const int &a) __asm__("FUN_0839cf8c");
@@ -274,7 +282,7 @@ public:
     virtual void vf55() = 0;
     virtual void vf56() = 0;
     virtual void vf57() = 0;
-    virtual void vf58() = 0;
+    virtual void vf58(const int &v) = 0;
     virtual void vf59() = 0;
     virtual void vf60(const int &v) = 0;
 
@@ -292,6 +300,29 @@ private:
     char m_pad435[3];
     char m_438[1];
 };
+
+void CSGBrowserImpl::f0839c4e0(BrowserEvt *ev)
+{
+    {
+        CHBTrace trace(&traceInfo9cd97a8);
+        trace.info(text94e8f68);
+    }
+    int v = browserConv83a470c(&ev->m_20);
+    browserCall83aa55c(browserSub(m_3e4), &v);
+    vf58(v);
+}
+
+void CSGBrowserImpl::f0839d148(const int &a)
+{
+    CHBTrace trace(&traceInfo9cd97cc);
+    trace.info(text94e92cc, a);
+    if (browserCheck83aa308(browserSub(m_3e4), a)) {
+        browserCall83aa2b8(browserSub(m_3e4), &a);
+    } else {
+        hbAssertFailed(670, sourceFile);
+        trace.warning(text94e92ec, a);
+    }
+}
 
 void CSGBrowserImpl::f0839d1f0(const int &a)
 {
