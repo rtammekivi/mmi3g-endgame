@@ -27,13 +27,17 @@
   fresh zeros from the flag, and `new UChar[n + 1]`'s `add #1,r4; add r4,r4` as `({ int n = MAX(...) + 1; __asm__
   ("" : "+r" (n)); _Znaj(n * 2); })` (C folds `(n + 1) * 2` to `n * 2 + 2`). Left: the original's `err = 0` before
   the collator call is `movt r1` in the delay slot of the `U_FAILURE(err2)` branch (cse's jump-following
-  equivalence, which the flag turns off), and the alloc flags' reloads take `r4`/`r1` where ours take `r7`/`r5`.
+  equivalence, which the flag turns off), and the alloc flags' reloads take `r4`/`r1` where ours take `r1`/`r7`.
   With jump following on, cse stores the ICU branch's four zeros from the spilled `alloc2` slot instead. Ruled out
   besides: a pinned `r5` zero for those stores (merges with the call's `0` argument, also with a hiding asm after
   the stores, which is deleted as dead), an `"+r"` asm on `alloc2` (at entry it moves the prologue store; in the
   branch cse picks `alloc1`), `err = U_FAILURE(err2)` (recomputes the test), a flag variable set in the condition
   (`movt`/`tst`), inverting `if (cfg->collator != 0)`, single return, `len >= 256`, inline helpers, C++ mode, the
-  i686-hosted 3.4.4, `-fno-cse-skip-blocks`.
+  i686-hosted 3.4.4, `-fno-cse-skip-blocks`. The alloc-flag reload registers are -frename-registers' choice (`.rnreg`:
+  the chains at the two `tst`s renamed `r2`->`r1` and `r1`->`r7` by tick order), not reload's: a dead
+  `__asm__ __volatile__ ("" : "=r" (dummy))` at each of the 71 statement positions never moves them (best
+  16 halfwords, before `void *col`); also ruled out: `int alloc[2]`, and the entry zero hidden from cse behind an
+  `"=r"`/`"+r"` asm (on a shared `z` or on `alloc1`/`alloc2`), with either cse flag.
 - `unicode_setup` (`0x1444..0x19c4`, `0x580` bytes): prologue, `data`/`nbytes` checks, VLA `buf[nbytes]`, `getsubopt`
   jump table, `Locale` ctor/dtor, `init_icu` mutex inline asm, `Collator::createInstance`, and all error `slogf` cold
   blocks match with `static inline int U_FAILURE(UErrorCode)` and `static inline void del_arr(void *)`. Remaining
@@ -46,4 +50,6 @@
   permutations, `default: break`, per-case vs single `setStrength` calls, `if`/`else if` for `level`, nested
   `if (cfg) if (cfg->collator)`, inline `set_level`/`set_str`/`del_col`, moving `cfg` to top of function,
   `-fno-guess-branch-probability`, `-fno-reorder-blocks`, C++ mode (adds `extu.b` at `0x1470`), and as
-  per-function flags none of 19 `-fno-*` (cse, if-conversion, scheduling, crossjumping, rename/cprop registers).
+  per-function flags none of 19 `-fno-*` (cse, if-conversion, scheduling, crossjumping, rename/cprop registers). Insn order of `case 2`'s body
+  does not move it either: `case 2: goto level;` with `if (0) { level: ... }` after `case 3`, after the switch, or
+  `case 3` nested in `case 2`'s `if (0)` all build the same code as the baseline.
