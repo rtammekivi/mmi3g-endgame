@@ -76,7 +76,7 @@ int ga_decision(ga_parser *p, int ctx) __asm__("FUN_081d99c0");
 
 int ga_cbf_luma(ga_parser *p, int cat, int n) __asm__("FUN_081da200");
 
-int ga_cbf_luma(ga_parser *p, int cat, int n)
+int ga_cbf_luma(ga_parser *p, const int cat, int n)
 {
     ga_ctx *c = &p->c;
     int flag = (*c->x72 >> 8) & 1;
