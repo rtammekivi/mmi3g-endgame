@@ -23,13 +23,13 @@ int HWGComposite_grow(HWGComposite *c)
     void *ctx = c->base.ctx;
     int n = c->capacity + 5;
     HWGCompositeEntry *e = hgRealloc(ctx, c->entries, n * sizeof(HWGCompositeEntry));
-    int ok = 0;
-
+    int ok;
     if (e != 0) {
         c->capacity = n;
         c->entries = e;
         ok = 1;
-    }
+    } else
+        ok = 0;
     return ok;
 }
 

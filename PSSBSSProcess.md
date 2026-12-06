@@ -377,18 +377,18 @@ noted. Halfword and line counts are the size of the difference.
   closing@8 check.
 - 081294f4 (~2680 bytes): not started.
 - 0812b470 (4528 bytes), 0812c620 (~13 KB, sPhone_ProcessResponse): not started.
-- sPhone_Callback (0812f964, 2644 bytes, C in out/wip/pss-r4d, 8 halfwords; sPhone_ProcessEvent and
+- sPhone_Callback (0812f964, 2644 bytes, C in out/wip/pss-r4d, 6 halfwords; sPhone_ProcessEvent and
   sPhone_ProcessInfoEvent inlined). Both helpers take `void *handle` and the callback passes `handle` to
   ProcessInfoEvent/ProcessResponse but its copy `p = handle` (set after `if (handle == 0) return;`, the spill at 84)
   to ProcessEvent; ProcessEvent's inits are statements `err = 0; compose = 0; name2 = 0; compose2 = 0; name = 0; p =
   handle;`; `flags` is a bitfield struct (`handsfree : 1` at bit 20, which keeps the `cmp/eq #1`); the call-list tests
   are `else if` chains repeating the condition (jump threading, not cse, drops the second test); case 0x1e sets
   `name`/`compose` after the strncpy and the `pbState` store (otherwise its store is crossjumped with case 0x20's).
-  Left: (1) the call-count loop loads `n7` before `n`'s `add #1` (sched2 tie; statement forms, `+= 1`, ternaries and
-  declaration orders/types of `n`/`n7` don't move it); (2) the dial command's stores: the original stores type, id,
-  arg, pos, flags with 24 in r1, the 0 in r2 and 1 in r3, i.e. the 1 is live before the `pos` store. With the union
-  `arg` (alias set 0) the `arg` and `pos` stores keep their source order; sched2 puts the 0 before the 24 (more
-  dependents). All 120 orders with and without the union, `long pos` and chained zero assignments don't give it.
+  Left: the dial command's stores. The original loads the calloc address (`mov.l 0x81301d4,r0`) and zero (`mov #0,r2`)
+  after `mov #24,r1` and stores type, id, arg, pos, flags in that order with the 1 (`mov #1,r3`) live before the pos
+  store. Our code hoists `mov #0,r2` and the calloc load above the stores, and the pos/flags store order differs. All
+  source-order permutations (with and without the union), `long pos`, field-type variants (int/long/pointer), separate
+  zero variables, pointer-based stores, union wrappers, and temp variables for the calloc result don't change this.
 - From an interrupted wave, C drafts in out/wip with no notes yet: sPhone_GetWriteError.
 - sPhone_ReadPhonebookEntryCallback (081339e8, C in out/wip/pss-r4): the Edit callback's shape with a read arm in
   the cmd union (`type = 41`, book/first/last/entries/count). Frame and entry stores match with `respId` and the five
