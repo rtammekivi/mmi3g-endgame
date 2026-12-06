@@ -510,3 +510,16 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   `BACK_TO_TABLES`); not attempted beyond a first compile. The 2011 upstream file under the HMI flags gives other
   sizes (its `aes_mixColumns` is inlined, the firmware's calls `rj_xtime` four times out of line at 0x89f11d8), so
   the firmware has an older revision or other flags.
+
+## CHBList instances and iPod
+
+- `hb/hbListCopyInst.cc`, `hbListResizeInst.cc`, `hbListReserveInst.cc` (`tools/genlistcopy.py`, `genlistresize.py`,
+  `genlistreserve.py`): the `hbListCopy<T>`, `CHBList<T>::resize` and `reserve` instances, one function per element type
+  read from the asm (size from the `shld`/`mul.l` scale, `operator=`, constructor and destructor addresses from the pool,
+  a file string per original source). Element copies are `operator=` (some need `void operator=`), plain scalars,
+  `__movstrSI12_i4` (12-byte POD) or `memcpy` (`struct { int m[N/4]; }`). Still in asm: ~120 copies, ~24 resizes and ~87
+  `reserve`-shaped functions with a second constructor or other layout, and the `insert`/`remove`/`squeeze` instances.
+- iPod (`mme/CPIPodCtrl.cc`, `CPIPodData.cc`, `CPIPodAutoplay.cc`, `CPIPodListHandling.cc`, `CPIPodSkipFolder.cc`):
+  the `CPIPodCtrl` slots use `CPMediaSubCtrl`'s order; the 44/32/52-byte list elements carry a `CPlaylistEntry`.
+  Parked: `CPIPodCtrl::reset` (0x878a578: ours schedules the `entry` stack store before `mov r8,r5`, so the call address
+  takes r1 where the firmware has r0; every spelling of the local gave the same).
