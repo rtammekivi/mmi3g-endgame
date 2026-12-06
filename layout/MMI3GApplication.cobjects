@@ -150,6 +150,9 @@ split src/MMI3GApplication/mme/CPIPodSkipFolder.cc
 split src/MMI3GApplication/hb/hbListCopyInst.cc
 split src/MMI3GApplication/hb/hbListResizeInst.cc
 split src/MMI3GApplication/hb/hbListReserveInst.cc
+split src/MMI3GApplication/hb/hbListInsertInst.cc
+split src/MMI3GApplication/hb/dsiDispatchInst.cc
+split src/MMI3GApplication/hb/dsiStubInst.cc
 split src/MMI3GApplication/mme/CPMMEPlayerPresCtrl.cc
 split src/MMI3GApplication/media_list_small.cc
 split src/MMI3GApplication/mme/CPMMEDirectedSyncCtrl.cc
