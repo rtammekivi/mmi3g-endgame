@@ -124,6 +124,15 @@ void a2dp_dbg_conn(const char *tag, int a, int b, int c)
     a2dp_dbg_write(line, len > 0 ? len : 0);
 }
 
+void a2dp_dbg_gap(int code, int handle, const char *service)
+{
+    char line[96];
+    int len;
+
+    len = sprintf(line, "t=%d gapconn %d %d %.40s\n", time(0), code, handle, service ? service : "");
+    a2dp_dbg_write(line, len > 0 ? len : 0);
+}
+
 int a2dp_dbg_cmd(int dcmd, int pid, int tid, int start, int status, char *line)
 {
     int n;

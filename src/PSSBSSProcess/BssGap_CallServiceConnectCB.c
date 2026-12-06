@@ -87,6 +87,7 @@ int BssGap_RespServiceConnect(const char *error) __asm__("FUN_081aadf8");
 int BssGap_GetServiceConnectionHandle(const char *device, const char *instance, const char *address, const char *service) __asm__("FUN_081b0270");
 void BssGap_TimeoutServiceConnect(struct BssGap *g) __asm__("FUN_081b0394");
 
+void a2dp_dbg_gap(int code, int handle, const char *service);
 int BssGap_CallServiceConnectCB(struct BssGap *g, void *req) __asm__("FUN_081b304c");
 
 static int AddServiceConnection(const char *device, const char *instance, const char *address, const char *service)
@@ -163,7 +164,8 @@ int BssGap_CallServiceConnectCB(struct BssGap *g, void *req)
     const char *instance = 0;
     const char *address = 0;
     const char *service = 0;
-    int handle;
+    int handle = 0;
+    int code = 9;
 
     BSS_Lock();
     if (g != &bssgap)
@@ -171,14 +173,17 @@ int BssGap_CallServiceConnectCB(struct BssGap *g, void *req)
     else if (req == 0)
         CDispatcher_SendError2Router(g->owner, s_inval_call);
     else if (g->connReq != 0) {
+        code = 1;
         CDispatcher_SendInfo2Router(g->owner, s_busy);
         BssGap_BusyCommon(req);
     } else if (g->searchReq != 0) {
+        code = 2;
         CDispatcher_SendInfo2Router(g->owner, s_search_busy);
         BssGap_BusyCommon(req);
     } else if (BSS_CreateResp(req, &g->connReq, BssGap_TimeoutServiceConnect, g, 120, &g->connTimer) == 0)
         CDispatcher_SendError2Router(g->owner, s_create);
     else if (g->state == 1) {
+        code = 3;
         CDispatcher_SendError2Router(g->owner, s_hci);
         BssGap_RespServiceConnect(s_GAP_ERROR_STATE);
     } else if (GCFStruct_GetString(req, s_device, &device) != 0) {
@@ -193,25 +198,34 @@ int BssGap_CallServiceConnectCB(struct BssGap *g, void *req)
     } else if (GCFStruct_GetString(req, s_service, &service) != 0) {
         CDispatcher_SendError2Router(g->owner, s_get_service);
         BssGap_RespServiceConnect(s_GAP_ERROR_DEFAULT);
-    } else if (BssGap_GetServiceConnectionHandle(device, instance, address, service) > 0) {
+    } else if ((handle = BssGap_GetServiceConnectionHandle(device, instance, address, service)) > 0) {
+        a2dp_dbg_gap(4, handle, service);
+        code = -1;
         CDispatcher_SendError2Router(g->owner, s_active);
         BssGap_RespServiceConnect(s_GAP_ERROR_DEFAULT);
     } else {
         g->f20 = 1;
         handle = AddServiceConnection(device, instance, address, service);
         if (handle <= 0) {
+            a2dp_dbg_gap(5, handle, service);
+            code = -1;
             CDispatcher_SendError2Router(bssgap.owner, s_add_failed);
             BssGap_RespServiceConnect(s_GAP_ERROR_DEFAULT);
         } else if (EvntServiceConnect(device, instance, address, service, handle) == 0) {
+            a2dp_dbg_gap(6, handle, service);
+            code = -1;
             BssGap_RemoveServiceConnection(handle);
             CDispatcher_SendError2Router(bssgap.owner, s_evnt_failed);
             BssGap_RespServiceConnect(s_GAP_ERROR_DEFAULT);
         } else {
+            code = 0;
             bssgap.connHandle = handle;
             StarRec_PAL_strcpy(bssgap.remoteAddr, address);
             bssgap.remoteNameDone = 0;
         }
     }
+    if (code >= 0)
+        a2dp_dbg_gap(code, handle, service);
     BSS_Unlock();
     return 0;
 }

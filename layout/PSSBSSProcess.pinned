@@ -32,3 +32,5 @@
 #: patch FUN_082300b0
 082004dc src/PSSBSSProcess/sMediaRm_EvntMediaTrackChange.c
 #: patch FUN_082004dc
+081b304c src/PSSBSSProcess/BssGap_CallServiceConnectCB.c
+#: patch FUN_081b304c
