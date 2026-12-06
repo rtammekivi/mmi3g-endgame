@@ -173,6 +173,15 @@ split src/MMI3GApplication/hb/hbListRemoveInst.cc
 split src/MMI3GApplication/hb/hbListInsertCtorInst.cc
 split src/MMI3GApplication/mme/CPIPodHelpers.cc
 split src/MMI3GApplication/mme/CPIPodHelpers2.cc
+split src/MMI3GApplication/mme/CPIPodHelpers3.cc
+split src/MMI3GApplication/mme/CPIPodPres.cc
+split src/MMI3GApplication/mme/CPIPodListHandling2.cc
+split src/MMI3GApplication/mme/CPIPodListHandling3.cc
+split src/MMI3GApplication/mme/CPIPodPathEntry.cc
+split src/MMI3GApplication/mme/CPIPodMisc.cc
+split src/MMI3GApplication/mme/CPIPodDiag.cc
+split src/MMI3GApplication/mme/CPIPodDiagNosib.cc
+split src/MMI3GApplication/mme/CPIPodMiscNosib.cc
 split src/MMI3GApplication/mme/CPIPodCtrlLife.cc
 split src/MMI3GApplication/mme/CPIPodSortedList.cc
 split src/MMI3GApplication/mme/CPIPodSortedList2.cc

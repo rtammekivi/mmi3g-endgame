@@ -651,3 +651,17 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   declares its own local class view. Parked near-misses, schedule or register differences only: `CAmpLCStatus` (StatusMute,
   StatusMixerLevel), `CGTelAudioHandlerMic`, `CSGTextToSpeechDevice` Resp variants, `CSPHAMFMTunerSA`, `CVideoConnection` Vwd,
   `CVideoControlInterface` convert functions.
+  Also parked: `joinNames` 0x878c954 and 0x87b9b00 (no diff kept); the ctor 0x8787640 and 0x87b77e8 (three separate zero
+  registers `r7/r2/r3` stored across fields, ours reuses one); ctor 0x878c5b8 (firmware loads both stack arguments before the
+  vptr store, no store order reproduces it); `CHBList<12-byte>::remove` 0x8788a10 (firmware takes `&m_data[i]` before
+  `&m_data[j]`, `base + r6` in the delay slot; struct, pointer and temporary spellings all keep the `j` address first);
+  0x87b7964 (function-local `static CHBString` with `atexit`).
+- iPod notes: a pointer to a member function is `{pfn, delta}` with the virtual bit in `pfn & 1`: spell it as raw
+  `unsigned m_fn; int m_delta` and an explicit `(fn & 1) ? *(vtable + fn - 1) : fn` call (0x878f208, 0x87b7724), a
+  `pmf` member emits `xor #1` instead. A field read through a sub-object at a smaller offset (`add #116` then `@(20)`)
+  needs `Sub *s = &obj->m_sub;` as a local, else the offset folds into `124/12`. A handler that calls without a tail
+  jump (`jsr` then a shared epilogue) is built with `-fno-optimize-sibling-calls` (a second file with that flag). A
+  by-value struct returned through `r2`, a sorted-list element built as a temporary (`list.indexOf(*(Elem *)&Key(a, Buf()))`)
+  keeps the key before the temporaries it takes in its constructor.
+  `0x878fd64` (index select with trace): ours keeps `*index` in r9, the firmware loads it into r6; early `return` and
+  `else` spellings give the same registers.
