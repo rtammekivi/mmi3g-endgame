@@ -830,6 +830,21 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   converts by pinning the arm's value to a hard register (`SMALL_REGISTER_CLASSES`) or placing two empty `__asm__("")`
   insns before the store (`count_bb_insns > BRANCH_COST`), paired with `-fno-if-conversion2` (`libthirdparty_qdb_icu`
   `unicode_setup`).
+- **MMI3GApplication media shapes** (`src/MMI3GApplication/media/CMedia4*.cc`):
+  - Two stack arguments loaded back to back before their stores (`mov.l @(24,r14),r2` then `@(20,r14),r1`), or a
+    trace call skipping `r7` and pushing a pair, are one `long long` parameter or member (a `long long` is never split
+    between `r7` and the stack).
+  - A value loaded into `r6`/`r7` before its test and never reloaded in the arms is passed as a variadic argument of
+    the arms' trace calls (`trace.info(msg, err)`); `tst r7,r7; movt r1; tst r1,r1; bt` is `int err = *p; int ok = err
+    == 0; if (ok)`, and `(m_16 == a) & (a != 0)` gives `movt; negc; and` without an `extu.b`.
+  - A reverse search whose loop head tests `cmp/eq #-1` after the `add #-1` is the unrotated `for (;;) { i--; if (i ==
+    -1) break; if (eq(key, d[i])) break; }`; `while (--i != -1)` and `for (...; i >= 0; i--)` rotate it.
+  - A call whose result is unused but whose address sits in `r0` has an `int` (or pointer) callee, a call whose
+    address sits in `r1` a `void` one; a function that ends in a `&local` call (sibcalls off) keeps the result in `r0`
+    and returns it when callers use it (`return h(...)`).
+  - `if (i >= n || cmp(...) != 0) i = -1; return i;` keeps one register for `i`; two returns give a second one.
+  - Struct copies of 12 bytes are `__movstrSI12_i4` only for 4-aligned elements (`int m_d[3]`); `char m_d[12]` is a
+    `memcpy` call.
 
 ## 5. Sweep small hypotheses instead of guessing one by one
 
