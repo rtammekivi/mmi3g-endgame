@@ -122,8 +122,8 @@ noted. Halfword and line counts are the size of the difference.
   in r12 and reloads `str` as `@(r0,r14)`, ours cse's `&str` and `&slen` into callee-saved registers and spills `i`
   (frame 120, not 116). The bottom test `(ret ^ 1) & (count > i)` is computed bitwise in the original; ours splits
   it with `cmp/pl`, and `_Bool ret` with `!ret & ...` stops the rotation. `do`/`while`, `&&`, declaration orders and a
-  cast `&str` tried. Untried: `(ret != 1) & (count > i)` with an `int ret`, which kept VCardDyn_Init's identical loop
-  test bitwise.
+  cast `&str` tried. `(ret != 1) & (count > i)` with an `int ret` (VCardDyn_Init's loop test) keeps the top-tested
+  loop and the 120-byte frame in both drafts.
 - sDataAccess_Common_RespCB (08064738, C in out/wip/pss-low20, 1882 of 1906 halfwords, ~500 op lines): a strcmp
   chain over 13 system call names. Frame (`char buf[200]` at 0, the handlers' address-taken locals in chain order,
   `ret` spilled to 0x13c last) matches with the result handlers (IrmcPull, PbftpPull, the aborts, ServiceWrite,
@@ -940,6 +940,11 @@ noted. Halfword and line counts are the size of the difference.
   original's `r0` load and copy. Left: `p` takes r3 where the original has r7, so the `h` copy and the `macl`
   offset swap with it. `h` types and compare orders, `p`/`h` declaration positions, an asm use of `p`/`h`/`l` at
   every statement, the cse flags and `p` pinned to r7 (worse) don't fix it.
+  Retry: it is global-alloc order. The `i * 28` copy of `macl` (3 refs over 15 insns, live from the `l` add into
+  the `fc` block) and `p` (5 refs over 34) conflict; the original allocates the product first (r3), ours `p`. Ruled
+  out also: `ev` field store orders, `ev.p = p` before the `h` load, `p` set before the `l->next == l` test, `g->` for
+  `bt_glob.` in the `l`, `h` and `fc` lines, `unsigned short h`, `-fno-regmove`, `-fno-cprop-registers` and the cse
+  path lengths.
 - obex_l2Event (081e7508, the obex link manager's L2CAP event handler, C in out/wip/a2s/obex_l2Event.c; it needs
   `unsigned short f84` after `f7c` in `struct obex_link`): 98 lines in a text diff of 652 halfwords. Established:
   the cases are in source order 4, 6, 14, 7, 27, 5, 24, 16, 15, 19, 18, 9, 99; the list head is the constant
@@ -972,10 +977,6 @@ noted. Halfword and line counts are the size of the difference.
   spills `list`, keeps the word end as an `int` offset (`mov r14,r10; add r12,r10` per reset) and gives `p` r10,
   `q` r11. An `int` end spills the offset instead of `list`; a `char *` end spills `list` but swaps `p`/`q`. `||` vs
   separate null checks, declaration orders and `ret &=` tried.
-- sdap_write (081dedc0, C and sdap.h diff in out/wip/pss-high12): 33 of 262; only ret (r12) and the
-  `&conns[slot].f98` pointer (r11) are swapped. Needed: `m = arg` after `slot`, `m` only in the poll calls (a second
-  pseudo that gets spilled), `struct sdap_msg`'s `list` as `unsigned int` so the `idx = 0` store makes case 2 reload it.
-  Ruled out: declaration orders, `ret = 0` placements, a block-local ret in the `f98 != 0` arm, asm-block search.
 - sdap_event (081df560, 2392 bytes, C and a sdap.h copy in out/wip/sdap_event; the SDAP search-result callback
   `(struct sdap_msg *m, unsigned idx)`, a switch on `m->type` 1..6: 1 link setup (the btcli_chEvent link block) and
   first search, 2 timeout/retry, 3 close and free of the `f4dc`/`f51c` UUID copies, 4 the result PDU walk per `f98`
