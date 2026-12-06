@@ -646,6 +646,8 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   `else` spellings give the same registers.
 - Media leftovers parked: `087ae6ac`/`087ae6d4` (base register folds the 0xc0 field), `087b77e8`/`087c2fcc` (three zero registers), `087d190e`, `087a63c8`, `087d26a0`, `087d2414`, `087d20dc`, `087d27f0`, `087d28d8`, `087d327c`, `087d3340`, `087d3430` and the `CHBList` resize/reserve shapes (`087b04ec`).
 - Media leftovers parked, round 4: `087ae884` (stores of the +0x24 sub-object come out in another order), `087d0b0c` (firmware keeps the receiver in r9 across the virtual call), `087d1b98` (`this` and `n` land in swapped callee-saved registers), `087b338c` (`this+124` is folded into `this+32`), `087cb6bc` (found flag and out pointer swap r9/r10), `087cb534`/`087d0144` (binary search, `half` copied to r10), `087b3674` (12-byte `remove`: the two `mul.l` come out swapped).
+- DMS query and result-row handlers (`mme/CPMMEPlayerFolderCtrl{Done,Sel,Query,Select,SelectId,SelectFirst,SelectMode,Add,Scan}.cc`, `CPMMEPlayerDBLCtrl{Select,Row}.cc`, `CPMMEPlayerQueryArgs.cc`, `CPMMEPlayerPresCtrlModeTrace.cc`): each file declares its own `CHBVariant64` (`C1x` 0x8328da4 from a `const long long &`, `C1Ei` 0x8328d14, `C1Ejj` 0x8328e10 as `(lo, 0)`; a zero-extended `unsigned` argument is `(unsigned lo, unsigned hi)`) and a facade view whose slot 2 is `selectQuery(listener, sql, 0, -1, 0, 0, &key, -1)`. A `CHBString` built in the argument list (`selectQuery(this, CHBString(sql), ...)`) loads the receiver before the string constructor. Row handlers take the 12-byte `Row`, `Variant get(col)` (struct return in r2) and `rs->row(i, row)`; a `const int &` parameter bound to `row.get(0).toInt()` keeps the temporary `Variant` alive until after the call (destructor after the call), and an `Id` parameter taking a copy of a member (`CPMMEDblId id = m_x; f(id)`) gives the stack copy. A `long long` ID compare is `id != m_current` (parameter first).
+- iPod/DMS leftovers parked: `085e525c` (`tick`: the firmware stores `m_count` in the `bt.s` delay slot and zero-extends into r6; every `m_count` spelling gives `extu.w r2,r2` and no delay slot), `085e54f4` (same counter shape), `087ba460` (max scan: list pointer r11 and best r9/r10 in the firmware, ours r9 and r10/r11), `087c2bdc` (pmf delegate with `m_id != 0 && id == m_id && m_obj != 0`: the firmware keeps `fn` in r7 with `mov r2,r7` in the `bt.s` slot, ours r2), `08814754` (`mov #1,r6` hoisted into the `bf.s` slot above the other arguments), `087b9dc8`, `087bfe64`, `087a5de8`, `087a7108` (variant list building and `long long` arithmetic, not tried further).
 - Generators of the USB/HDD round (all keep only matching functions; run with `GEN_ONLY`/an address file inside `nix develop`):
   `tools/genstaticinit.py` (trace/event info static initializers `staticInit<addr>(initialize, priority)`, label = address - 4;
   `hb/staticInitTraceAll.cc`, `staticInitEventAll.cc`), `genstaticevtime.py` (`CEvTime` static objects, 194 of 428;
@@ -664,3 +666,25 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
 - Bluetooth leftovers parked: `084823e0` call-with-flag family, `08836a70`, the gate-proxy forwarders, the 19/18-instruction
   `0848374c`/`08483864` functions (read caller registers), the 37-instruction `08481430` family, the `084838a8` PTMF invokers,
   the 107-instruction `0881b060` family, the per-class `0897xxxx` FSM functions and the `0x883` BTHS handlers not generated.
+- Bluetooth parked, SendLeaf family (`08486fac 08487074 0848713c 084872d0 08487398 08487460 084875f4 084876bc`) and Mode family
+  (`0849e574 0849e67c 0849e76c`): the firmware loads the vptr in the delay slot of the direct non-virtual inner call, ours hoists it.
+- `0848374c`/`08483864`/`08481558` are r2 struct returns (12-byte struct), not caller-register reads; the `084838a8` PTMF invokers match with the ternary fn expression.
+- Bluetooth `bt/` FSM round: the `0881b060`-family triggers (14), dispatchers `0881b96c`, `089734e0`, `0897553c`, `08979e18`, `transition()` copies and `staticInit` pairs are in C; `08976b64`, the larger `0881cf30`/`0881cc38` families and the `0881a91c`/`0881aa1c` constructors/destructors, the `0897xxxx` per-class bodies and the `08f8` big handlers stay in asm.
+
+## Audio, tuner and CSPH/DAB stub generators
+
+`tools/gensph*.py` emit the `*AV6.cc` sources under `audio/` and `tuner/` (CEvTime static initialisers, factories, setters,
+trace forwarders, create/destroy/handle, ctor/dtor, constant getters, post tests); each keeps only functions that match.
+
+- Constant getters need `-fno-omit-frame-pointer`; the D2-style dtors need `-fno-optimize-sibling-calls`.
+- Constructors and destructors take their address from `asmtree-syms` (`_ZN9T09071224C1Ei=...`, prefix is `len("T"+addr)`).
+- A static initialiser's C label is its asm address minus 4; grep for that label before defining one.
+- `&(x = 0)` as an argument moves the store into the jsr delay slot; a `switch` gives the `shld`/`tst` bit tests.
+
+Parked:
+- 0x8363774, 0x83634e8, 0x8363578: ctx pointer wants r0 as base of `@(r0,r1)`, ours picks r2.
+- 0x836446c: mixer pointer lands in r0 where the original has r2.
+- 0x8363ec0: static init with numeric info and name, no s_ labels.
+- 0x837d37c, 0x837d408: `cmp/hs` vs `cmp/hi` and an extra `mov.l r8,@-r15`.
+- 0x9092cc0, 0x9098b4c, 0x90b1120 (71/77/79-insn SA requests): register split p/r8 vs r9 and the 68-byte frame.
+- 0x90c5ce8 (81-insn handle family), the 374-insn switch handlers (about 45), 0x89b3794 and the other large 0x89b functions.

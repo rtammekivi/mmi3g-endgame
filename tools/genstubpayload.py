@@ -11,7 +11,7 @@ FLAGS = "/* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-excepti
 
 def ins_of(a):
     t = open(D + "FUN_%s.S" % a).read()
-    return [re.sub(r"^08[0-9a-f]+ ", "", l.split("! ", 1)[1]) for l in t.split("\n") if l.startswith("\t.short")]
+    return [re.sub(r"^0[0-9a-f]{7} ", "", l.split("! ", 1)[1]) for l in t.split("\n") if l.startswith("\t.short")]
 
 
 def z(h):

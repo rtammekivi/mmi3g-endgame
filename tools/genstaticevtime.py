@@ -30,13 +30,14 @@ for a in addrs:
     ob = next((p for p in pool if val(p) is not None and val(p) >= 0x09a2acd4), None)
     ins = re.findall(r"! [0-9a-f]+ (.*)", t)
     k = next((int(m.group(1)) for m in (re.match(r"mov #(-?\d+),r6$", i) for i in ins) if m), None)
-    if ob is None or k is None:
+    k5 = next((int(m.group(1)) for m in (re.match(r"mov #(-?\d+),r5$", i) for i in ins) if m), None)
+    if ob is None or k is None or k5 is None:
         continue
     obs = ob if ob.startswith(("d_", "s_")) else "d_0" + ob[3:]
     lab = "%08x" % (int(a, 16) - 4)
     b = 'extern CEvTime time%s __asm__("%s");\n' % (a, obs)
     b += 'void staticInit%s(int initialize, int priority) __asm__("FUN_%s");\n\n' % (a, lab)
-    b += "void staticInit%s(int initialize, int priority)\n{\n    int k = 0xffff;\n    int g = priority == k && initialize == 1;\n    if (int c = g)\n        evTimeInit(&time%s, 1, %d);\n    g = priority == k && initialize == 0;\n    if (int c = g)\n        evTimeFini(&time%s);\n}\n\n" % (a, a, k, a)
+    b += "void staticInit%s(int initialize, int priority)\n{\n    int k = 0xffff;\n    int g = priority == k && initialize == 1;\n    if (int c = g)\n        evTimeInit(&time%s, %d, %d);\n    g = priority == k && initialize == 0;\n    if (int c = g)\n        evTimeFini(&time%s);\n}\n\n" % (a, a, k5, k, a)
     items.append((a, lab, b))
 import io, contextlib
 open(out, "w").write(body + "".join(b for _, _, b in items))

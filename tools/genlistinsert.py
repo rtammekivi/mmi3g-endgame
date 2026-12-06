@@ -75,6 +75,32 @@ def emit(a, ft, kind):
         L.append("struct %s {\n    %s();\n    ~%s();\n    %s &operator=(const %s &e) __asm__(\"%s\");\n    char m_d[%d];\n};" % (E, E, E, E, E, op, size))
         syms.append("_ZN%d%sC1Ev=0x%s" % (ln, E, ctor[4:]))
         syms.append("_ZN%d%sD1Ev=0x%s" % (ln, E, dtor[4:]))
+    elif kind.startswith("p:"):
+        order = kind[2:]
+        if len(mid) != len(order):
+            return None
+        role = dict(zip(order, mid))
+        ctor, copy = role.get("c"), role["k"]
+        dtor, op = role.get("d"), role.get("o")
+        head = "struct %s {\n" % E
+        if ctor:
+            head += "    %s();\n" % E
+        if dtor:
+            head += "    ~%s();\n" % E
+        if op:
+            head += "    %s &operator=(const %s &e) __asm__(\"%s\");\n" % (E, E, op)
+        L.append(head + "    char m_d[%d];\n};" % size)
+        if ctor:
+            syms.append("_ZN%d%sC1Ev=0x%s" % (ln, E, ctor[4:]))
+        if dtor:
+            syms.append("_ZN%d%sD1Ev=0x%s" % (ln, E, dtor[4:]))
+    elif kind == "cod":
+        if len(mid) != 4:
+            return None
+        ctor, copy, op, dtor = mid
+        L.append("struct %s {\n    %s();\n    ~%s();\n    %s &operator=(const %s &e) __asm__(\"%s\");\n    char m_d[%d];\n};" % (E, E, E, E, E, op, size))
+        syms.append("_ZN%d%sC1Ev=0x%s" % (ln, E, ctor[4:]))
+        syms.append("_ZN%d%sD1Ev=0x%s" % (ln, E, dtor[4:]))
     elif kind == "vco":
         if len(mid) != 3:
             return None
@@ -123,7 +149,11 @@ def build(items, path, appends=True):
 
 remaining = dict(feat)
 matched = {}
-for kind in ("pod", "op", "opv", "cd", "cdo", "vco", "vc"):
+import itertools
+KINDS = ["pod", "op", "opv", "cd", "cdo", "cod", "vco", "vc"] + ["p:" + "".join(p) for p in itertools.permutations("ckd")] + ["p:" + "".join(p) for p in itertools.permutations("ckdo")] + ["p:" + "".join(p) for p in itertools.permutations("cko")] + ["p:ck", "p:kc", "p:k"]
+if os.environ.get("GEN_KINDS"):
+    KINDS = os.environ["GEN_KINDS"].split(",")
+for kind in KINDS:
     items = []
     for a, ft in remaining.items():
         r = emit(a, ft, kind)

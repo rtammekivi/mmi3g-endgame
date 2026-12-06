@@ -29,6 +29,16 @@ public:
     CInterfaceVersion getInterfaceVersion() __asm__("FUN_08fb0174");
 };
 
+class C0897a938 {
+public:
+    CInterfaceVersion getInterfaceVersion() __asm__("FUN_0897a938");
+};
+
+CInterfaceVersion C0897a938::getInterfaceVersion()
+{
+    return CInterfaceVersion(6, 2);
+}
+
 CInterfaceVersion CSPHBluetoothStubVersion::getInterfaceVersion()
 {
     return CInterfaceVersion(0, 1);
