@@ -1,7 +1,9 @@
+#ifndef CR_GTHR
 #include <pthread.h>
 #pragma weak pthread_create
 static inline int cr_gthr_() { return &pthread_create != 0; }
 #define __gthread_active_p(x) cr_gthr_##x()
+#endif
 #include <string>
 
 extern char cr_iface_vt[] __asm__("d_082bef5c");

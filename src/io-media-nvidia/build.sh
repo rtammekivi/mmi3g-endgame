@@ -88,8 +88,12 @@ while read -r addr src rest; do
             *) cflags+=("$f") ;;
         esac
     done
-    "$cc/xgcc" -B"$cc/" -m4 -ml -fno-leading-underscore -I"$(dirname "$path")" "${cflags[@]}" \
-        -S -o "c/$name.s" "$path"
+    case $path in
+        *.asm) "$cc/xgcc" -B"$cc/" -m4 -ml -fno-leading-underscore -I"$(dirname "$path")" "${cflags[@]}" \
+                   -E -x assembler-with-cpp -o "c/$name.s" "$path" ;;
+        *) "$cc/xgcc" -B"$cc/" -m4 -ml -fno-leading-underscore -I"$(dirname "$path")" "${cflags[@]}" \
+               -S -o "c/$name.s" "$path" ;;
+    esac
     case " $flags " in *" -linkonce="*) python3 -I "$root/tools/drop_linkonce.py" "c/$name.s" "$linkonce" ;; esac
     [ -z "$lsda" ] || python3 -I "$root/tools/bind_lsda.py" "c/$name.s" "$lsda"
     if [ ${#asflags[@]} -gt 0 ] && [ "$cc" = "$GCC_3_3_QNX/gcc" ]; then

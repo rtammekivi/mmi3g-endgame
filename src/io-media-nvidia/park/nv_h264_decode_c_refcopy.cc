@@ -1,4 +1,4 @@
-/* asmtree-cflags: -gcc=q3.3 -O2 -fomit-frame-pointer -frename-registers -fno-schedule-insns2 -fno-gcse -fno-rerun-cse-after-loop */
+/* asmtree-cflags: -gcc=q3.3 -O2 -fomit-frame-pointer -frename-registers -fno-gcse -fno-rerun-cse-after-loop */
 struct gr_slice {
     char pad[6];
     unsigned char field;
@@ -40,11 +40,12 @@ void gr_copy_ref(gr_ctx *d, gr_mb *mb, int list) __asm__("FUN_081e7ea0");
 
 void gr_copy_ref(gr_ctx *d, gr_mb *const mb, const int list)
 {
+    int *rp = &mb->ref[list];
     int r;
     if (d->mbaff == 1 && d->slice->field)
-        r = mb->ref[list] >> 1;
+        r = *rp >> 1;
     else
-        r = mb->ref[list];
+        r = *rp;
     gr_pic *p = d->pic;
     int k = list * 32 + r;
     mb->a = p->a;

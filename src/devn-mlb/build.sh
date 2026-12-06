@@ -16,7 +16,6 @@ pic=(--defsym __PIC__=1)
 rm -rf "$out"
 mkdir -p "$out"
 cd "$out"
-python3 -I "$root/tools/parkgen.py" "$original" "$root/layout/devn-mlb.park" fw
 "$root/tools/fwasm.sh" "$original" devn-mlb - "$out"
 
 for name in crti crtbegin crtend; do
@@ -54,8 +53,6 @@ for name in "${objects[@]}"; do
         -D__sh__ -D__LITTLEENDIAN__ -O2 -fPIC -fno-delayed-branch -fomit-frame-pointer -fno-regmove -I"$src" \
         -S -o objs/$name.s "$src/$name.c"
     "$root/tools/mergestr.py" objs/$name.s
-    [ ! -d "$out/fw/park" ] || python3 -I "$root/tools/splicefn.py" objs/$name.s "$out/fw/park"
-    python3 -I "$root/tools/strorder.py" objs/$name.s "$root/layout/devn-mlb.strings" "$out/fw/park"
     "${as[@]}" --isa=sh4 -o objs/$name.o objs/$name.s
 done
 python3 -I "$root/tools/linkso.py" --objects objs "$image" "$root/layout/devn-mlb.link" units

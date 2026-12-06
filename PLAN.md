@@ -30,7 +30,7 @@ carries its data section addresses.
 
 ## io-media-nvidia
 
-QNX's io-media with Harman's nVidia graph and filter code, C++. libgcc's `__set_fpscr` stays asm.
+QNX's io-media with Harman's nVidia graph and filter code, C++.
 Links with ld 2.15. Graph code (`nv-audio.cc`) is GCC 3.3.5 `-O0 -fomit-frame-pointer`, `wms_control` 3.3.5 `-O2`
 (`WHOLE-BINARY.md` section 3).
 
@@ -43,11 +43,6 @@ The Harman code in C; SQLite 3.3.7 is built from its source. The Harman code is 
 Harman's disc drive update resource manager, C++ with SjLj exceptions (`$GCC_3_4_4_SJLJ`), linked with ld 2.17 `-E`.
 crtstuff, slog, the Dinkumware objects (`src/libcpp`), the C++ runtime and the Harman units are built from source; left
 in asm: the functions spliced from `layout/srv-drvflsh.park`.
-
-## devn-mlb
-
-Harman's io-net driver for MOST over the MediaLB low-level driver. All driver code is in C units (`tools/linkso.py`,
-ld 2.16.1 `-Bsymbolic`). Left: the bodies spliced from `layout/devn-mlb.park` (`mlb_tx_thread`).
 
 ## iofs-pfs
 
