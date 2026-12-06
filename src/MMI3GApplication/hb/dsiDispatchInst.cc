@@ -69,19 +69,6 @@ extern const char file_0951bd44[] __asm__("s_0951bd44");
 extern const char file_0951bd78[] __asm__("s_0951bd78");
 extern const char file_0951bfe0[] __asm__("s_0951bfe0");
 extern const char file_0951c024[] __asm__("s_0951c024");
-extern const char file_0951c194[] __asm__("s_0951c194");
-extern const char file_0951c1d8[] __asm__("s_0951c1d8");
-extern const char file_0951c3ec[] __asm__("s_0951c3ec");
-extern const char file_0951c424[] __asm__("s_0951c424");
-extern const char file_0951c630[] __asm__("s_0951c630");
-extern const char file_0951c884[] __asm__("s_0951c884");
-extern const char file_0951c8c0[] __asm__("s_0951c8c0");
-extern const char file_0951cadc[] __asm__("s_0951cadc");
-extern const char file_0951cb1c[] __asm__("s_0951cb1c");
-extern const char file_0951cd78[] __asm__("s_0951cd78");
-extern const char file_0951cdbc[] __asm__("s_0951cdbc");
-extern const char file_0951d074[] __asm__("s_0951d074");
-extern const char file_0951d0a8[] __asm__("s_0951d0a8");
 extern const char file_0951d34c[] __asm__("s_0951d34c");
 extern const char file_0951d534[] __asm__("s_0951d534");
 extern const char file_0951d640[] __asm__("s_0951d640");
@@ -223,10 +210,6 @@ extern const char file_0986d184[] __asm__("s_0986d184");
 extern const char file_0986d260[] __asm__("s_0986d260");
 extern const char file_0992ff98[] __asm__("s_0992ff98");
 extern const char file_099305c8[] __asm__("s_099305c8");
-extern const char file_09930a6c[] __asm__("s_09930a6c");
-extern const char file_09930ab8[] __asm__("s_09930ab8");
-extern const char file_09930f50[] __asm__("s_09930f50");
-extern const char file_09930f8c[] __asm__("s_09930f8c");
 extern const char file_09936dbc[] __asm__("s_09936dbc");
 extern const char file_099520c4[] __asm__("s_099520c4");
 extern const char file_09952108[] __asm__("s_09952108");
@@ -276,7 +259,6 @@ extern const char file_099d1aec[] __asm__("s_099d1aec");
 extern const char file_099d1f74[] __asm__("s_099d1f74");
 extern const char file_099d2a08[] __asm__("s_099d2a08");
 extern const char file_099d2df8[] __asm__("s_099d2df8");
-extern const char file_099d3300[] __asm__("s_099d3300");
 extern const char file_099d333c[] __asm__("s_099d333c");
 extern const char file_099d353c[] __asm__("s_099d353c");
 extern const char file_099d3580[] __asm__("s_099d3580");
@@ -314,12 +296,8 @@ extern const char file_099d677c[] __asm__("s_099d677c");
 extern const char file_099d69fc[] __asm__("s_099d69fc");
 extern const char file_099d6a64[] __asm__("s_099d6a64");
 extern const char file_099d6c6c[] __asm__("s_099d6c6c");
-extern const char file_099d6f78[] __asm__("s_099d6f78");
-extern const char file_099d7218[] __asm__("s_099d7218");
 extern const char file_099d7264[] __asm__("s_099d7264");
-extern const char file_099d73e4[] __asm__("s_099d73e4");
 extern const char file_099d742c[] __asm__("s_099d742c");
-extern const char file_099d75ac[] __asm__("s_099d75ac");
 extern const char file_099d75f4[] __asm__("s_099d75f4");
 extern const char file_099d7790[] __asm__("s_099d7790");
 extern const char file_099d77d4[] __asm__("s_099d77d4");
@@ -1710,396 +1688,6 @@ void D08452ee0::dispatch(M08452ee0 *msg)
     void *b = msg ? castTo((CMsg *)msg, tb08452ee0) : 0;
     if (!b) {
         hbAssertFailed(291, file_0951c024);
-        return;
-    }
-    h2(b);
-}
-
-struct M08454024 { char m_pad[28]; int m_key[4]; };
-struct D08454024 {
-    void dispatch(M08454024 *msg) __asm__("FUN_08454024");
-    void h1(void *m) __asm__("FUN_0845396c");
-    void h2(void *m) __asm__("FUN_08453e8c");
-    char m_pad[52];
-    int m_key;
-};
-bool match08454024(void *a, void *b) __asm__("FUN_08073cb0");
-extern const char ta08454024[] __asm__("d_09cdc554");
-extern const char tb08454024[] __asm__("d_09a6b1d8");
-void D08454024::dispatch(M08454024 *msg)
-{
-    if (!match08454024(&msg->m_key, &m_key)) {
-        hbAssertFailed(253, file_0951c194);
-        return;
-    }
-    void *a = msg ? castTo((CMsg *)msg, ta08454024) : 0;
-    if (a) {
-        h1(a);
-        return;
-    }
-    void *b = msg ? castTo((CMsg *)msg, tb08454024) : 0;
-    if (!b) {
-        hbAssertFailed(263, file_0951c194);
-        return;
-    }
-    h2(b);
-}
-
-struct M084547dc { char m_pad[20]; int m_key[4]; };
-struct D084547dc {
-    void dispatch(M084547dc *msg) __asm__("FUN_084547dc");
-    void h1(void *m) __asm__("FUN_0845467c");
-    void h2(void *m) __asm__("FUN_08093fbc");
-    char m_pad[20];
-    int m_key;
-};
-bool match084547dc(void *a, void *b) __asm__("FUN_08072604");
-extern const char ta084547dc[] __asm__("d_09cdc544");
-extern const char tb084547dc[] __asm__("d_09a6b1c8");
-void D084547dc::dispatch(M084547dc *msg)
-{
-    if (!match084547dc(&msg->m_key, &m_key)) {
-        hbAssertFailed(400, file_0951c1d8);
-        return;
-    }
-    void *a = msg ? castTo((CMsg *)msg, ta084547dc) : 0;
-    if (a) {
-        h1(a);
-        return;
-    }
-    void *b = msg ? castTo((CMsg *)msg, tb084547dc) : 0;
-    if (!b) {
-        hbAssertFailed(410, file_0951c1d8);
-        return;
-    }
-    h2(b);
-}
-
-struct M08455e0c { char m_pad[28]; int m_key[4]; };
-struct D08455e0c {
-    void dispatch(M08455e0c *msg) __asm__("FUN_08455e0c");
-    void h1(void *m) __asm__("FUN_084557e0");
-    void h2(void *m) __asm__("FUN_08455c48");
-    char m_pad[52];
-    int m_key;
-};
-bool match08455e0c(void *a, void *b) __asm__("FUN_08073cb0");
-extern const char ta08455e0c[] __asm__("d_09cdc5a4");
-extern const char tb08455e0c[] __asm__("d_09a6b1d8");
-void D08455e0c::dispatch(M08455e0c *msg)
-{
-    if (!match08455e0c(&msg->m_key, &m_key)) {
-        hbAssertFailed(264, file_0951c3ec);
-        return;
-    }
-    void *a = msg ? castTo((CMsg *)msg, ta08455e0c) : 0;
-    if (a) {
-        h1(a);
-        return;
-    }
-    void *b = msg ? castTo((CMsg *)msg, tb08455e0c) : 0;
-    if (!b) {
-        hbAssertFailed(274, file_0951c3ec);
-        return;
-    }
-    h2(b);
-}
-
-struct M084564d8 { char m_pad[20]; int m_key[4]; };
-struct D084564d8 {
-    void dispatch(M084564d8 *msg) __asm__("FUN_084564d8");
-    void h1(void *m) __asm__("FUN_08456378");
-    void h2(void *m) __asm__("FUN_08093fbc");
-    char m_pad[20];
-    int m_key;
-};
-bool match084564d8(void *a, void *b) __asm__("FUN_08072604");
-extern const char ta084564d8[] __asm__("d_09cdc594");
-extern const char tb084564d8[] __asm__("d_09a6b1c8");
-void D084564d8::dispatch(M084564d8 *msg)
-{
-    if (!match084564d8(&msg->m_key, &m_key)) {
-        hbAssertFailed(375, file_0951c424);
-        return;
-    }
-    void *a = msg ? castTo((CMsg *)msg, ta084564d8) : 0;
-    if (a) {
-        h1(a);
-        return;
-    }
-    void *b = msg ? castTo((CMsg *)msg, tb084564d8) : 0;
-    if (!b) {
-        hbAssertFailed(385, file_0951c424);
-        return;
-    }
-    h2(b);
-}
-
-struct M08458d5c { char m_pad[28]; int m_key[4]; };
-struct D08458d5c {
-    void dispatch(M08458d5c *msg) __asm__("FUN_08458d5c");
-    void h1(void *m) __asm__("FUN_08457530");
-    void h2(void *m) __asm__("FUN_0845890c");
-    char m_pad[52];
-    int m_key;
-};
-bool match08458d5c(void *a, void *b) __asm__("FUN_08073cb0");
-extern const char ta08458d5c[] __asm__("d_09cdc5f4");
-extern const char tb08458d5c[] __asm__("d_09a6b1d8");
-void D08458d5c::dispatch(M08458d5c *msg)
-{
-    if (!match08458d5c(&msg->m_key, &m_key)) {
-        hbAssertFailed(623, file_0951c630);
-        return;
-    }
-    void *a = msg ? castTo((CMsg *)msg, ta08458d5c) : 0;
-    if (a) {
-        h1(a);
-        return;
-    }
-    void *b = msg ? castTo((CMsg *)msg, tb08458d5c) : 0;
-    if (!b) {
-        hbAssertFailed(633, file_0951c630);
-        return;
-    }
-    h2(b);
-}
-
-struct M0845bc58 { char m_pad[28]; int m_key[4]; };
-struct D0845bc58 {
-    void dispatch(M0845bc58 *msg) __asm__("FUN_0845bc58");
-    void h1(void *m) __asm__("FUN_0845af5c");
-    void h2(void *m) __asm__("FUN_0845b978");
-    char m_pad[52];
-    int m_key;
-};
-bool match0845bc58(void *a, void *b) __asm__("FUN_08073cb0");
-extern const char ta0845bc58[] __asm__("d_09cdc644");
-extern const char tb0845bc58[] __asm__("d_09a6b1d8");
-void D0845bc58::dispatch(M0845bc58 *msg)
-{
-    if (!match0845bc58(&msg->m_key, &m_key)) {
-        hbAssertFailed(384, file_0951c884);
-        return;
-    }
-    void *a = msg ? castTo((CMsg *)msg, ta0845bc58) : 0;
-    if (a) {
-        h1(a);
-        return;
-    }
-    void *b = msg ? castTo((CMsg *)msg, tb0845bc58) : 0;
-    if (!b) {
-        hbAssertFailed(394, file_0951c884);
-        return;
-    }
-    h2(b);
-}
-
-struct M0845c808 { char m_pad[20]; int m_key[4]; };
-struct D0845c808 {
-    void dispatch(M0845c808 *msg) __asm__("FUN_0845c808");
-    void h1(void *m) __asm__("FUN_0845c5b8");
-    void h2(void *m) __asm__("FUN_08093fbc");
-    char m_pad[20];
-    int m_key;
-};
-bool match0845c808(void *a, void *b) __asm__("FUN_08072604");
-extern const char ta0845c808[] __asm__("d_09cdc634");
-extern const char tb0845c808[] __asm__("d_09a6b1c8");
-void D0845c808::dispatch(M0845c808 *msg)
-{
-    if (!match0845c808(&msg->m_key, &m_key)) {
-        hbAssertFailed(583, file_0951c8c0);
-        return;
-    }
-    void *a = msg ? castTo((CMsg *)msg, ta0845c808) : 0;
-    if (a) {
-        h1(a);
-        return;
-    }
-    void *b = msg ? castTo((CMsg *)msg, tb0845c808) : 0;
-    if (!b) {
-        hbAssertFailed(593, file_0951c8c0);
-        return;
-    }
-    h2(b);
-}
-
-struct M0845e9c8 { char m_pad[28]; int m_key[4]; };
-struct D0845e9c8 {
-    void dispatch(M0845e9c8 *msg) __asm__("FUN_0845e9c8");
-    void h1(void *m) __asm__("FUN_0845e218");
-    void h2(void *m) __asm__("FUN_0845e7a0");
-    char m_pad[52];
-    int m_key;
-};
-bool match0845e9c8(void *a, void *b) __asm__("FUN_08073cb0");
-extern const char ta0845e9c8[] __asm__("d_09cdc694");
-extern const char tb0845e9c8[] __asm__("d_09a6b1d8");
-void D0845e9c8::dispatch(M0845e9c8 *msg)
-{
-    if (!match0845e9c8(&msg->m_key, &m_key)) {
-        hbAssertFailed(269, file_0951cadc);
-        return;
-    }
-    void *a = msg ? castTo((CMsg *)msg, ta0845e9c8) : 0;
-    if (a) {
-        h1(a);
-        return;
-    }
-    void *b = msg ? castTo((CMsg *)msg, tb0845e9c8) : 0;
-    if (!b) {
-        hbAssertFailed(279, file_0951cadc);
-        return;
-    }
-    h2(b);
-}
-
-struct M0845ef8c { char m_pad[20]; int m_key[4]; };
-struct D0845ef8c {
-    void dispatch(M0845ef8c *msg) __asm__("FUN_0845ef8c");
-    void h1(void *m) __asm__("FUN_0845ee28");
-    void h2(void *m) __asm__("FUN_08093fbc");
-    char m_pad[20];
-    int m_key;
-};
-bool match0845ef8c(void *a, void *b) __asm__("FUN_08072604");
-extern const char ta0845ef8c[] __asm__("d_09cdc684");
-extern const char tb0845ef8c[] __asm__("d_09a6b1c8");
-void D0845ef8c::dispatch(M0845ef8c *msg)
-{
-    if (!match0845ef8c(&msg->m_key, &m_key)) {
-        hbAssertFailed(355, file_0951cb1c);
-        return;
-    }
-    void *a = msg ? castTo((CMsg *)msg, ta0845ef8c) : 0;
-    if (a) {
-        h1(a);
-        return;
-    }
-    void *b = msg ? castTo((CMsg *)msg, tb0845ef8c) : 0;
-    if (!b) {
-        hbAssertFailed(365, file_0951cb1c);
-        return;
-    }
-    h2(b);
-}
-
-struct M08461df0 { char m_pad[28]; int m_key[4]; };
-struct D08461df0 {
-    void dispatch(M08461df0 *msg) __asm__("FUN_08461df0");
-    void h1(void *m) __asm__("FUN_08460320");
-    void h2(void *m) __asm__("FUN_08461974");
-    char m_pad[52];
-    int m_key;
-};
-bool match08461df0(void *a, void *b) __asm__("FUN_08073cb0");
-extern const char ta08461df0[] __asm__("d_09cdc6e4");
-extern const char tb08461df0[] __asm__("d_09a6b1d8");
-void D08461df0::dispatch(M08461df0 *msg)
-{
-    if (!match08461df0(&msg->m_key, &m_key)) {
-        hbAssertFailed(727, file_0951cd78);
-        return;
-    }
-    void *a = msg ? castTo((CMsg *)msg, ta08461df0) : 0;
-    if (a) {
-        h1(a);
-        return;
-    }
-    void *b = msg ? castTo((CMsg *)msg, tb08461df0) : 0;
-    if (!b) {
-        hbAssertFailed(737, file_0951cd78);
-        return;
-    }
-    h2(b);
-}
-
-struct M08462f14 { char m_pad[20]; int m_key[4]; };
-struct D08462f14 {
-    void dispatch(M08462f14 *msg) __asm__("FUN_08462f14");
-    void h1(void *m) __asm__("FUN_08462b9c");
-    void h2(void *m) __asm__("FUN_08093fbc");
-    char m_pad[20];
-    int m_key;
-};
-bool match08462f14(void *a, void *b) __asm__("FUN_08072604");
-extern const char ta08462f14[] __asm__("d_09cdc6d4");
-extern const char tb08462f14[] __asm__("d_09a6b1c8");
-void D08462f14::dispatch(M08462f14 *msg)
-{
-    if (!match08462f14(&msg->m_key, &m_key)) {
-        hbAssertFailed(803, file_0951cdbc);
-        return;
-    }
-    void *a = msg ? castTo((CMsg *)msg, ta08462f14) : 0;
-    if (a) {
-        h1(a);
-        return;
-    }
-    void *b = msg ? castTo((CMsg *)msg, tb08462f14) : 0;
-    if (!b) {
-        hbAssertFailed(813, file_0951cdbc);
-        return;
-    }
-    h2(b);
-}
-
-struct M0846594c { char m_pad[28]; int m_key[4]; };
-struct D0846594c {
-    void dispatch(M0846594c *msg) __asm__("FUN_0846594c");
-    void h1(void *m) __asm__("FUN_08464944");
-    void h2(void *m) __asm__("FUN_084656b0");
-    char m_pad[52];
-    int m_key;
-};
-bool match0846594c(void *a, void *b) __asm__("FUN_08073cb0");
-extern const char ta0846594c[] __asm__("d_09cdc734");
-extern const char tb0846594c[] __asm__("d_09a6b1d8");
-void D0846594c::dispatch(M0846594c *msg)
-{
-    if (!match0846594c(&msg->m_key, &m_key)) {
-        hbAssertFailed(424, file_0951d074);
-        return;
-    }
-    void *a = msg ? castTo((CMsg *)msg, ta0846594c) : 0;
-    if (a) {
-        h1(a);
-        return;
-    }
-    void *b = msg ? castTo((CMsg *)msg, tb0846594c) : 0;
-    if (!b) {
-        hbAssertFailed(434, file_0951d074);
-        return;
-    }
-    h2(b);
-}
-
-struct M08466484 { char m_pad[20]; int m_key[4]; };
-struct D08466484 {
-    void dispatch(M08466484 *msg) __asm__("FUN_08466484");
-    void h1(void *m) __asm__("FUN_08466204");
-    void h2(void *m) __asm__("FUN_08093fbc");
-    char m_pad[20];
-    int m_key;
-};
-bool match08466484(void *a, void *b) __asm__("FUN_08072604");
-extern const char ta08466484[] __asm__("d_09cdc724");
-extern const char tb08466484[] __asm__("d_09a6b1c8");
-void D08466484::dispatch(M08466484 *msg)
-{
-    if (!match08466484(&msg->m_key, &m_key)) {
-        hbAssertFailed(517, file_0951d0a8);
-        return;
-    }
-    void *a = msg ? castTo((CMsg *)msg, ta08466484) : 0;
-    if (a) {
-        h1(a);
-        return;
-    }
-    void *b = msg ? castTo((CMsg *)msg, tb08466484) : 0;
-    if (!b) {
-        hbAssertFailed(527, file_0951d0a8);
         return;
     }
     h2(b);
@@ -6284,126 +5872,6 @@ void D08f5fe74::dispatch(M08f5fe74 *msg)
     h2(b);
 }
 
-struct M08f63e4c { char m_pad[28]; int m_key[4]; };
-struct D08f63e4c {
-    void dispatch(M08f63e4c *msg) __asm__("FUN_08f63e4c");
-    void h1(void *m) __asm__("FUN_08f632a8");
-    void h2(void *m) __asm__("FUN_08f63c9c");
-    char m_pad[52];
-    int m_key;
-};
-bool match08f63e4c(void *a, void *b) __asm__("FUN_08073cb0");
-extern const char ta08f63e4c[] __asm__("d_09d769bc");
-extern const char tb08f63e4c[] __asm__("d_09a6b1d8");
-void D08f63e4c::dispatch(M08f63e4c *msg)
-{
-    if (!match08f63e4c(&msg->m_key, &m_key)) {
-        hbAssertFailed(341, file_09930a6c);
-        return;
-    }
-    void *a = msg ? castTo((CMsg *)msg, ta08f63e4c) : 0;
-    if (a) {
-        h1(a);
-        return;
-    }
-    void *b = msg ? castTo((CMsg *)msg, tb08f63e4c) : 0;
-    if (!b) {
-        hbAssertFailed(351, file_09930a6c);
-        return;
-    }
-    h2(b);
-}
-
-struct M08f64d44 { char m_pad[20]; int m_key[4]; };
-struct D08f64d44 {
-    void dispatch(M08f64d44 *msg) __asm__("FUN_08f64d44");
-    void h1(void *m) __asm__("FUN_08f64bc0");
-    void h2(void *m) __asm__("FUN_08093fbc");
-    char m_pad[20];
-    int m_key;
-};
-bool match08f64d44(void *a, void *b) __asm__("FUN_08072604");
-extern const char ta08f64d44[] __asm__("d_09d769ac");
-extern const char tb08f64d44[] __asm__("d_09a6b1c8");
-void D08f64d44::dispatch(M08f64d44 *msg)
-{
-    if (!match08f64d44(&msg->m_key, &m_key)) {
-        hbAssertFailed(730, file_09930ab8);
-        return;
-    }
-    void *a = msg ? castTo((CMsg *)msg, ta08f64d44) : 0;
-    if (a) {
-        h1(a);
-        return;
-    }
-    void *b = msg ? castTo((CMsg *)msg, tb08f64d44) : 0;
-    if (!b) {
-        hbAssertFailed(740, file_09930ab8);
-        return;
-    }
-    h2(b);
-}
-
-struct M08f6a03c { char m_pad[28]; int m_key[4]; };
-struct D08f6a03c {
-    void dispatch(M08f6a03c *msg) __asm__("FUN_08f6a03c");
-    void h1(void *m) __asm__("FUN_08f68ae0");
-    void h2(void *m) __asm__("FUN_08f69e18");
-    char m_pad[52];
-    int m_key;
-};
-bool match08f6a03c(void *a, void *b) __asm__("FUN_08073cb0");
-extern const char ta08f6a03c[] __asm__("d_09d76a0c");
-extern const char tb08f6a03c[] __asm__("d_09a6b1d8");
-void D08f6a03c::dispatch(M08f6a03c *msg)
-{
-    if (!match08f6a03c(&msg->m_key, &m_key)) {
-        hbAssertFailed(539, file_09930f50);
-        return;
-    }
-    void *a = msg ? castTo((CMsg *)msg, ta08f6a03c) : 0;
-    if (a) {
-        h1(a);
-        return;
-    }
-    void *b = msg ? castTo((CMsg *)msg, tb08f6a03c) : 0;
-    if (!b) {
-        hbAssertFailed(549, file_09930f50);
-        return;
-    }
-    h2(b);
-}
-
-struct M08f6ac78 { char m_pad[20]; int m_key[4]; };
-struct D08f6ac78 {
-    void dispatch(M08f6ac78 *msg) __asm__("FUN_08f6ac78");
-    void h1(void *m) __asm__("FUN_08f6aa3c");
-    void h2(void *m) __asm__("FUN_08093fbc");
-    char m_pad[20];
-    int m_key;
-};
-bool match08f6ac78(void *a, void *b) __asm__("FUN_08072604");
-extern const char ta08f6ac78[] __asm__("d_09d769fc");
-extern const char tb08f6ac78[] __asm__("d_09a6b1c8");
-void D08f6ac78::dispatch(M08f6ac78 *msg)
-{
-    if (!match08f6ac78(&msg->m_key, &m_key)) {
-        hbAssertFailed(923, file_09930f8c);
-        return;
-    }
-    void *a = msg ? castTo((CMsg *)msg, ta08f6ac78) : 0;
-    if (a) {
-        h1(a);
-        return;
-    }
-    void *b = msg ? castTo((CMsg *)msg, tb08f6ac78) : 0;
-    if (!b) {
-        hbAssertFailed(933, file_09930f8c);
-        return;
-    }
-    h2(b);
-}
-
 struct M08f80a60 { char m_pad[28]; int m_key[4]; };
 struct D08f80a60 {
     void dispatch(M08f80a60 *msg) __asm__("FUN_08f80a60");
@@ -8189,36 +7657,6 @@ void D09139f8c::dispatch(M09139f8c *msg)
     h2(b);
 }
 
-struct M0913de04 { char m_pad[28]; int m_key[4]; };
-struct D0913de04 {
-    void dispatch(M0913de04 *msg) __asm__("FUN_0913de04");
-    void h1(void *m) __asm__("FUN_0913cf70");
-    void h2(void *m) __asm__("FUN_0913db44");
-    char m_pad[52];
-    int m_key;
-};
-bool match0913de04(void *a, void *b) __asm__("FUN_08073cb0");
-extern const char ta0913de04[] __asm__("d_09d804f8");
-extern const char tb0913de04[] __asm__("d_09a6b1d8");
-void D0913de04::dispatch(M0913de04 *msg)
-{
-    if (!match0913de04(&msg->m_key, &m_key)) {
-        hbAssertFailed(402, file_099d3300);
-        return;
-    }
-    void *a = msg ? castTo((CMsg *)msg, ta0913de04) : 0;
-    if (a) {
-        h1(a);
-        return;
-    }
-    void *b = msg ? castTo((CMsg *)msg, tb0913de04) : 0;
-    if (!b) {
-        hbAssertFailed(412, file_099d3300);
-        return;
-    }
-    h2(b);
-}
-
 struct M0913e8ac { char m_pad[20]; int m_key[4]; };
 struct D0913e8ac {
     void dispatch(M0913e8ac *msg) __asm__("FUN_0913e8ac");
@@ -9464,36 +8902,6 @@ void D091817c8::dispatch(M091817c8 *msg)
     h2(b);
 }
 
-struct M091852f8 { char m_pad[28]; int m_key[4]; };
-struct D091852f8 {
-    void dispatch(M091852f8 *msg) __asm__("FUN_091852f8");
-    void h1(void *m) __asm__("FUN_09182810");
-    void h2(void *m) __asm__("FUN_09184c30");
-    char m_pad[52];
-    int m_key;
-};
-bool match091852f8(void *a, void *b) __asm__("FUN_08073cb0");
-extern const char ta091852f8[] __asm__("d_09d80c50");
-extern const char tb091852f8[] __asm__("d_09a6b1d8");
-void D091852f8::dispatch(M091852f8 *msg)
-{
-    if (!match091852f8(&msg->m_key, &m_key)) {
-        hbAssertFailed(1094, file_099d6f78);
-        return;
-    }
-    void *a = msg ? castTo((CMsg *)msg, ta091852f8) : 0;
-    if (a) {
-        h1(a);
-        return;
-    }
-    void *b = msg ? castTo((CMsg *)msg, tb091852f8) : 0;
-    if (!b) {
-        hbAssertFailed(1104, file_099d6f78);
-        return;
-    }
-    h2(b);
-}
-
 struct M091866c8 { char m_pad[20]; int m_key[4]; };
 struct D091866c8 {
     void dispatch(M091866c8 *msg) __asm__("FUN_091866c8");
@@ -9519,36 +8927,6 @@ void D091866c8::dispatch(M091866c8 *msg)
     void *b = msg ? castTo((CMsg *)msg, tb091866c8) : 0;
     if (!b) {
         hbAssertFailed(720, file_099d6fb4);
-        return;
-    }
-    h2(b);
-}
-
-struct M09188b08 { char m_pad[28]; int m_key[4]; };
-struct D09188b08 {
-    void dispatch(M09188b08 *msg) __asm__("FUN_09188b08");
-    void h1(void *m) __asm__("FUN_09188658");
-    void h2(void *m) __asm__("FUN_091888e8");
-    char m_pad[52];
-    int m_key;
-};
-bool match09188b08(void *a, void *b) __asm__("FUN_08073cb0");
-extern const char ta09188b08[] __asm__("d_09d80ca0");
-extern const char tb09188b08[] __asm__("d_09a6b1d8");
-void D09188b08::dispatch(M09188b08 *msg)
-{
-    if (!match09188b08(&msg->m_key, &m_key)) {
-        hbAssertFailed(223, file_099d7218);
-        return;
-    }
-    void *a = msg ? castTo((CMsg *)msg, ta09188b08) : 0;
-    if (a) {
-        h1(a);
-        return;
-    }
-    void *b = msg ? castTo((CMsg *)msg, tb09188b08) : 0;
-    if (!b) {
-        hbAssertFailed(233, file_099d7218);
         return;
     }
     h2(b);
@@ -9584,36 +8962,6 @@ void D091890a0::dispatch(M091890a0 *msg)
     h2(b);
 }
 
-struct M09189fec { char m_pad[28]; int m_key[4]; };
-struct D09189fec {
-    void dispatch(M09189fec *msg) __asm__("FUN_09189fec");
-    void h1(void *m) __asm__("FUN_09189d00");
-    void h2(void *m) __asm__("FUN_09189e54");
-    char m_pad[52];
-    int m_key;
-};
-bool match09189fec(void *a, void *b) __asm__("FUN_08073cb0");
-extern const char ta09189fec[] __asm__("d_09d80cf0");
-extern const char tb09189fec[] __asm__("d_09a6b1d8");
-void D09189fec::dispatch(M09189fec *msg)
-{
-    if (!match09189fec(&msg->m_key, &m_key)) {
-        hbAssertFailed(144, file_099d73e4);
-        return;
-    }
-    void *a = msg ? castTo((CMsg *)msg, ta09189fec) : 0;
-    if (a) {
-        h1(a);
-        return;
-    }
-    void *b = msg ? castTo((CMsg *)msg, tb09189fec) : 0;
-    if (!b) {
-        hbAssertFailed(154, file_099d73e4);
-        return;
-    }
-    h2(b);
-}
-
 struct M0918a4bc { char m_pad[20]; int m_key[4]; };
 struct D0918a4bc {
     void dispatch(M0918a4bc *msg) __asm__("FUN_0918a4bc");
@@ -9639,36 +8987,6 @@ void D0918a4bc::dispatch(M0918a4bc *msg)
     void *b = msg ? castTo((CMsg *)msg, tb0918a4bc) : 0;
     if (!b) {
         hbAssertFailed(308, file_099d742c);
-        return;
-    }
-    h2(b);
-}
-
-struct M0918b46c { char m_pad[28]; int m_key[4]; };
-struct D0918b46c {
-    void dispatch(M0918b46c *msg) __asm__("FUN_0918b46c");
-    void h1(void *m) __asm__("FUN_0918b0e8");
-    void h2(void *m) __asm__("FUN_0918b2d4");
-    char m_pad[52];
-    int m_key;
-};
-bool match0918b46c(void *a, void *b) __asm__("FUN_08073cb0");
-extern const char ta0918b46c[] __asm__("d_09d80d40");
-extern const char tb0918b46c[] __asm__("d_09a6b1d8");
-void D0918b46c::dispatch(M0918b46c *msg)
-{
-    if (!match0918b46c(&msg->m_key, &m_key)) {
-        hbAssertFailed(163, file_099d75ac);
-        return;
-    }
-    void *a = msg ? castTo((CMsg *)msg, ta0918b46c) : 0;
-    if (a) {
-        h1(a);
-        return;
-    }
-    void *b = msg ? castTo((CMsg *)msg, tb0918b46c) : 0;
-    if (!b) {
-        hbAssertFailed(173, file_099d75ac);
         return;
     }
     h2(b);

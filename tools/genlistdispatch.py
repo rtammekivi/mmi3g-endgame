@@ -3,7 +3,9 @@ import glob, re, os, sys, io, contextlib
 sys.path.insert(0, "tools")
 import clscheck
 
-d = "out/build/MMI3GApplication/asm/seg0/"
+d = os.environ.get("GEN_ASM", "out/build/MMI3GApplication/asm/seg0/")
+GEN_ONLY = set(open(os.environ["GEN_ONLY"]).read().split()) if os.environ.get("GEN_ONLY") else None
+GEN_SKIP = set(open(os.environ["GEN_SKIP"]).read().split()) if os.environ.get("GEN_SKIP") else set()
 HEAD = "/* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -Isrc/MMI3GApplication/hb */\n\nvoid hbAssertFailed(int line, const char *file) __asm__(\"FUN_08084cfc\");\nstruct CMsg;\nvoid *castTo(CMsg *msg, const void *type) __asm__(\"FUN_080604b4\");\n\n"
 EXCL = set(open("out/disp_done.txt").read().split()) if os.path.exists("out/disp_done.txt") else set()
 feat = {}
@@ -12,6 +14,8 @@ for f in sorted(glob.glob(d + "FUN_*.S")):
     if "FUN_080604b4" not in t or ("FUN_08073cb0" not in t and "FUN_08072604" not in t):
         continue
     addr = os.path.basename(f)[4:12]
+    if (GEN_ONLY is not None and addr not in GEN_ONLY) or addr in GEN_SKIP:
+        continue
     if addr in EXCL:
         continue
     n = t.count("\t.short")

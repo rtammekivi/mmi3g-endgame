@@ -3,7 +3,9 @@ import glob, re, os, sys, io, contextlib, subprocess
 sys.path.insert(0, "tools")
 import clscheck
 
-d = "out/build/MMI3GApplication/asm/seg0/"
+d = os.environ.get("GEN_ASM", "out/build/MMI3GApplication/asm/seg0/")
+GEN_ONLY = set(open(os.environ["GEN_ONLY"]).read().split()) if os.environ.get("GEN_ONLY") else None
+GEN_SKIP = set(open(os.environ["GEN_SKIP"]).read().split()) if os.environ.get("GEN_SKIP") else set()
 HEAD = "/* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -Isrc/MMI3GApplication/hb */\n/* asmtree-syms: memcpy=0x08049910 __movstrSI12_i4=0x0804d180 */\n\nvoid hbAssertFailed(int line, const char *file) __asm__(\"FUN_08084cfc\");\n\n"
 SKIP = set(open("out/lc_done.txt").read().split()) if os.path.exists("out/lc_done.txt") else set()
 
@@ -13,6 +15,8 @@ for f in sorted(glob.glob(d + "FUN_*.S")):
     if "mov #51,r4" not in t or "FUN_08084cfc" not in t:
         continue
     addr = os.path.basename(f)[4:12]
+    if (GEN_ONLY is not None and addr not in GEN_ONLY) or addr in GEN_SKIP:
+        continue
     if addr in SKIP:
         continue
     callees = [c for c in re.findall(r"\.(?:u)?a?long (FUN_[0-9a-f]+)", t) if c != "FUN_08084cfc"]

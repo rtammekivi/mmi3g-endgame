@@ -3,7 +3,9 @@ import glob, re, os, sys, io, contextlib
 sys.path.insert(0, "tools")
 import clscheck
 
-d = "out/build/MMI3GApplication/asm/seg0/"
+d = os.environ.get("GEN_ASM", "out/build/MMI3GApplication/asm/seg0/")
+GEN_ONLY = set(open(os.environ["GEN_ONLY"]).read().split()) if os.environ.get("GEN_ONLY") else None
+GEN_SKIP = set(open(os.environ["GEN_SKIP"]).read().split()) if os.environ.get("GEN_SKIP") else set()
 FLAGS = "/* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fcheck-new -fno-strict-aliasing -fno-rerun-cse-after-loop -Isrc/MMI3GApplication/hb */\n"
 EXCL = set(open("out/ins_done.txt").read().split()) if os.path.exists("out/ins_done.txt") else set()
 feat = {}
@@ -12,6 +14,8 @@ for f in sorted(glob.glob(d + "FUN_*.S")):
     if not ("FUN_080848b8" in t and "FUN_0807e760" in t and "FUN_08084a3c" in t):
         continue
     a = os.path.basename(f)[4:12]
+    if (GEN_ONLY is not None and a not in GEN_ONLY) or a in GEN_SKIP:
+        continue
     if a in EXCL:
         continue
     pool = [p for p in re.findall(r"\.(?:u)?a?long (\S+)", t) if p.startswith("FUN_")]

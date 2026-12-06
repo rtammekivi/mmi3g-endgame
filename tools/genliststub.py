@@ -3,7 +3,9 @@ import glob, re, os, sys, io, contextlib
 sys.path.insert(0, "tools")
 import clscheck
 
-d = "out/build/MMI3GApplication/asm/seg0/"
+d = os.environ.get("GEN_ASM", "out/build/MMI3GApplication/asm/seg0/")
+GEN_ONLY = set(open(os.environ["GEN_ONLY"]).read().split()) if os.environ.get("GEN_ONLY") else None
+GEN_SKIP = set(open(os.environ["GEN_SKIP"]).read().split()) if os.environ.get("GEN_SKIP") else set()
 FLAGS = "/* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -Isrc/MMI3GApplication/hb */\n"
 EXCL = set(open("out/stub_done.txt").read().split()) if os.path.exists("out/stub_done.txt") else set()
 feat = {}
@@ -12,6 +14,8 @@ for f in sorted(glob.glob(d + "FUN_*.S")):
     if "FUN_0806ee48" not in t or "FUN_08060c80" not in t or "FUN_0807e738" not in t:
         continue
     a = os.path.basename(f)[4:12]
+    if (GEN_ONLY is not None and a not in GEN_ONLY) or a in GEN_SKIP:
+        continue
     if a in EXCL:
         continue
     ins = [re.sub(r"^.*?! [0-9a-f]+ ", "", l) for l in t.split("\n") if l.startswith("\t.short")]
