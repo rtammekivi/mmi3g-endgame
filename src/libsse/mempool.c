@@ -129,3 +129,74 @@ int mem_alloc(SseMem *m, int size, int count, void **out)
     }
     return ret;
 }
+
+int mem_create(SseMem **out, char *buf, unsigned int size, char *buf2, unsigned int size2, unsigned int reserve)
+{
+    int ret = 0;
+
+    if (out == 0) {
+        ret = 0x101;
+    } else if (buf != 0 && size != 0 && buf2 != 0 && size2 != 0) {
+        unsigned int pad;
+        pad = (unsigned int)buf & 7;
+        if (pad != 0)
+            pad = 8 - pad;
+        if (pad + ((sizeof(SseMem) + 7) & ~7) <= size) {
+            SseMem *m = (SseMem *)(buf + pad);
+            char *p;
+            StarRec_PAL_memset(m, 0, sizeof(SseMem));
+            m->base = buf;
+            p = buf + ((sizeof(SseMem) + 7) & ~7);
+            m->cur = p + pad;
+            m->end = buf + size;
+            m->used = sizeof(SseMem);
+            pad = (unsigned int)buf2 & 7;
+            if (pad != 0)
+                pad = 8 - pad;
+            if (pad <= size2) {
+                char *p2 = buf2 + pad;
+                unsigned int avail = size2 - pad;
+                m->f0c = p2;
+                m->f1c = avail;
+                if (reserve != 0) {
+                    reserve = (reserve + 7) & ~7;
+                    if (avail < reserve) {
+                        ret = 0x100;
+                    } else {
+                        m->f10 = p2;
+                        p2 += reserve;
+                        m->f20 = reserve;
+                        m->f0c = p2;
+                        m->f1c = avail - reserve;
+                    }
+                }
+                if (ret == 0)
+                    *out = m;
+            } else {
+                ret = 0x100;
+            }
+        } else {
+            ret = 0x100;
+        }
+    } else if (buf == 0 && size == 0 && buf2 == 0 && size2 == 0) {
+        SseMem *m = (SseMem *)internStarRec_PAL_calloc(1, sizeof(SseMem));
+        if (m != 0) {
+            m->used = sizeof(SseMem);
+            m->f20 = reserve;
+            m->total = (sizeof(SseMem) + 7) & ~7;
+            if (reserve != 0)
+                ret = mem_alloc(m, 1, reserve, (void **)&m->f10);
+            if (ret == 0)
+                *out = m;
+            else
+                internStarRec_PAL_free(m);
+        } else {
+            ret = 0x100;
+        }
+    } else {
+        ret = 0x10f;
+    }
+    if (ret != 0 && out != 0)
+        *out = 0;
+    return ret;
+}

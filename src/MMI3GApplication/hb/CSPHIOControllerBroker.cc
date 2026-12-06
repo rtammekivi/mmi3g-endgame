@@ -1,3 +1,5 @@
+/* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop */
+
 class CSPHPersistenceData {
 public:
     CSPHPersistenceData &operator=(const CSPHPersistenceData &other) __asm__("FUN_08444368");
@@ -29,7 +31,7 @@ void CSPHIOControllerBroker::requestIoctrl(unsigned char type, unsigned char id,
                                            const CSPHPersistenceData &data)
 {
     CIoctrlKey key;
-    key.type = type;
+    *(volatile unsigned char *)&key.type = type;
     key.id = id;
     key.command = command;
     CIoctrlRequest *request = createRequest(0);
@@ -38,4 +40,5 @@ void CSPHIOControllerBroker::requestIoctrl(unsigned char type, unsigned char id,
     request->key.command = command;
     request->data = data;
     post(request);
+    __asm__ volatile ("" : : "r" (command));
 }
