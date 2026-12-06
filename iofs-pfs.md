@@ -66,6 +66,11 @@ Working notes for the iofs-pfs.so whole link (`PLAN.md`); the `linkso.py` proced
   `dev->d`): no `REG_DEAD` for r1, and Disconnect's `mov r1,r2; add #124,r2; mov #0,r1` is inpaddr r1, address
   r2 and the `0` input reload reusing r1. But `validate_equiv_mem` drops a MEM equivalence at any call, and no
   source leaves a `d` pseudo unallocated (a local `d` across Connect's calls gets r9 and spills `b` instead).
+  Disconnect's per-use `dev->d` pseudos already carry `REG_EQUIV (mem (plus dev+0xfc 4))` (`-dl`) and local-alloc
+  still gives them r1; Connect's get none because the `256` index register dies in the load. 2.95 leaves a pseudo
+  unallocated only under register pressure, across `setjmp` (`REG_LIVE_LENGTH` -1) or with nonlocal labels, so
+  block-scoped `T *d = dev->d;` per use or a statement-expression getter changes nothing (57). Even unallocated,
+  the expand-time split would reload as `mov.l @(4,r8),rP; add #124,rP`, not the original's `mov r1,r4`.
 - The `mov rA,r4/r5; add X,same; mov.l @(d,same),same` shape appears in the whole binary only in these three
   functions; matched callers of `dev->d->t->fn(dev->d->t, ...)` (GetObject, mtp_execute) all use the tied shape.
   In pfs_get_object_info our `fp + N` address pseudos are created late by `purge_addressof` and carry no
