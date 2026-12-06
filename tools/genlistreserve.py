@@ -19,6 +19,8 @@ for f in sorted(glob.glob(d + "FUN_*.S")):
     if addr in EXCL:
         continue
     pool = re.findall(r"\.(?:u)?a?long (FUN_[0-9a-f]+)", t)
+    if "FUN_0807e79c" in pool:
+        pool = pool[:pool.index("FUN_0807e79c") + 1]
     if pool[:1] != ["FUN_0807e760"] or pool[-1:] != ["FUN_0807e79c"]:
         continue
     ins = [re.sub(r"^.*?! [0-9a-f]+ ", "", l) for l in t.split("\n") if l.startswith("\t.short")]
@@ -34,6 +36,8 @@ for f in sorted(glob.glob(d + "FUN_*.S")):
         m = re.match(r"mov\.w 0x[0-9a-f]+,r1 ! ([0-9a-f]+)$", l)
         if m and i + 1 < len(ins) and "mul.l r1," in " ".join(ins[i + 1:i + 3]):
             size = int(m.group(1), 16); break
+    if size is None and "shll2 r4" in ins and "shll r4" not in ins and "shll8 r4" not in ins and "shll16 r4" not in ins:
+        size = 4
     if size is None:
         continue
     feat[addr] = dict(size=size, pool=pool, n=len(ins))

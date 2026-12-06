@@ -42,6 +42,12 @@ public:
     void act19() __asm__("FUN_0841edec");
     void act20() __asm__("FUN_0841eca0");
     void act21() __asm__("FUN_0841da60");
+    void actA(const int &a) __asm__("FUN_0841fd34");
+    void actB(const int &a) __asm__("FUN_0841fbbc");
+    void actC(const int &a) __asm__("FUN_084206f0");
+    void actD(const int &a) __asm__("FUN_0841d280");
+    void actE(const int &a, int b, int c, int d, int e) __asm__("FUN_0841b354");
+    void actF(const int &a, int b, int c, int d) __asm__("FUN_0841ac50");
 };
 
 class CTelephonyListener {
@@ -77,6 +83,12 @@ public:
     void requestDialNumberWithName(const CHBString &number, const CHBString &name, const int &mode) __asm__("FUN_08418b54");
     void requestDialAbort() __asm__("FUN_08418c20");
     void requestSetName(const CHBString &name) __asm__("FUN_084186b8");
+    void requestK(const unsigned char &a) __asm__("FUN_084188f0");
+    void helperK(unsigned char a) __asm__("FUN_0841874c");
+    void requestG(const int &a) __asm__("FUN_0841892c");
+    void requestH(const int &a) __asm__("FUN_08418ef8");
+    void requestI(const int &a, int b, int c, int d, int e) __asm__("FUN_084192b0");
+    void requestJ(const int &a, int b, int c, int d) __asm__("FUN_08419318");
 
 private:
     char m_0[20];
@@ -331,4 +343,57 @@ void CGTelephonyDevCtrl::requestDialAbort()
         hbAssertFailed(0x118, sourceFileTelephonyDevCtrl);
         trace.warning(msgDialAbortInvalid);
     }
+}
+
+void CGTelephonyDevCtrl::requestG(const int &a)
+{
+    if (m_impl == 0) {
+        hbAssertFailed(194, sourceFileTelephonyDevCtrl);
+        m_listener.notify(0x80000000);
+    } else if (a == 1) {
+        m_impl->actA(a);
+    } else {
+        m_impl->actB(a);
+    }
+}
+
+void CGTelephonyDevCtrl::requestH(const int &a)
+{
+    if (m_impl == 0) {
+        hbAssertFailed(369, sourceFileTelephonyDevCtrl);
+        m_listener.notify(0x80000007);
+    } else if (a == 4) {
+        m_impl->actC(a);
+    } else {
+        m_impl->actD(a);
+    }
+}
+
+void CGTelephonyDevCtrl::requestI(const int &a, int b, int c, int d, int e)
+{
+    if (m_impl == 0) {
+        hbAssertFailed(496, sourceFileTelephonyDevCtrl);
+        m_listener.notify(0x8000000e);
+    } else {
+        m_impl->actE(a, b, c, d, e);
+    }
+}
+
+void CGTelephonyDevCtrl::requestJ(const int &a, int b, int c, int d)
+{
+    if (m_impl == 0) {
+        hbAssertFailed(508, sourceFileTelephonyDevCtrl);
+        m_listener.notify(0x80000010);
+    } else {
+        m_impl->actF(a, b, c, d);
+    }
+}
+
+typedef void (*TelListenerFn)(char *l, int a);
+
+void CGTelephonyDevCtrl::requestK(const unsigned char &a)
+{
+    helperK(a);
+    char *l = (char *)this + 20;
+    (*(TelListenerFn *)(*(char **)l + 64 + 56))(l, 0);
 }

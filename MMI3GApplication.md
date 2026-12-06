@@ -621,3 +621,7 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   the `CPIPodCtrl` slots use `CPMediaSubCtrl`'s order; the 44/32/52-byte list elements carry a `CPlaylistEntry`.
   Parked: `CPIPodCtrl::reset` (0x878a578: ours schedules the `entry` stack store before `mov r8,r5`, so the call address
   takes r1 where the firmware has r0; every spelling of the local gave the same).
+- Bluetooth leftovers (`bt/CBTEmptyHandlers.cc`, `CBTFactoryInst.cc`, `CTelDevPostInst.cc`, `CTelDevRespCbInst.cc`, `CSGTelDev*Inst*.cc`, `CTelDevReqFwdInst.cc`, `CTelDevResultMap.cc`, `CTelDevTriple.cc`, `CBthsSMSMisc.cc`, `hb/hbListReserveBtInst.cc`; generators `tools/gen{factory,callarg,respcb,post,handle,handle2,vfwd,reqfwd}.py`, `clsdiff.py`).
+  Parked: `CBthsPhonebook` list updates 0x8837254..0x88374e8 (vcall slot 0x1b0, r0/r1 swap); resp callbacks 0x848f76c,
+  0x8490550, 0x8491334 (`@(0,r4)` slot); post forwarders 0x84910ac, 0x84911b4, 0x8491ed0 (stack/register permutation);
+  `CGBluetoothDevCtrl` 0x8f8685c, 0x8f86b88, 0x8f87c60, 0x8f88080, 0x8f883b4, 0x8f88ba8; 0x8419468, 0x841874c, 0x8418710.
