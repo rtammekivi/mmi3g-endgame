@@ -230,6 +230,14 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   `&id` 7 over 64) take each other's callee-saved register and the ranks differ in the third digit, an empty
   `__asm__ volatile ("");` inside only the winner's range (after its first set, before the other's) adds one insn
   to its live length and flips the order without emitting code (MotHfp15_UrcClcc, Hfp10Clcc_UrcClcc).
+- **Constant argument loaded after the other operands**: a call whose constant argument (`mov.w 0x2000,r5`) is loaded
+  after the function pointer, where ours loads it first, is a local set once at the top and used once (`unsigned
+  size = 0x2000;`): update_equiv_regs replaces the use with the constant, which then lands next to the call
+  (MtpDevice_Connect, iofs-pfs).
+- **Out-of-range field load built in the destination register**: `mov rD,r4; add #124,r4; mov.l @(48,r4),r4` where
+  ours ties the sum to the dying base (`add #124,r1`) is the shape reload's `LEGITIMIZE_RELOAD_ADDRESS` gives, not
+  expand's `LEGITIMIZE_ADDRESS`. `*&p->field`, `const`/volatile pointers, `char *` arithmetic and inline getters do
+  not produce it; see the parked iofs-pfs entries before retrying one.
   Two parameters tied on refs and length (`heap`, `h`) flip when the later one's last use moves into a temporary
   computed ahead of the other's last store: `sz = s->pitch * h; s->mem.id = heap; alloc(..., sz, ...)`
   (nvma_obj6_create.cc).

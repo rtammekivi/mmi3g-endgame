@@ -45,7 +45,19 @@ Working notes for the iofs-pfs.so whole link (`PLAN.md`); the `linkso.py` proced
   original's `mov r1,r4; add #124,r4; mov.l @(48,r4),r4` is the shape reload emits for an out-of-range
   displacement (`LEGITIMIZE_RELOAD_ADDRESS`, reload register = the destination), so in the original `d + 172`
   probably reached reload unsplit or its `d + 124` pseudo got no hard register. Also ruled out: the offset through
-  a variable, the `0x2000` as a variable or as the unused `mtp_limits[0]` (that one is loaded from memory).
+  a variable, the `0x2000` as the unused `mtp_limits[0]` (that one is loaded from memory). A local `unsigned size =
+  0x2000;` set at the top of Connect and used once gives the original's alloc-before-`0x2000` order
+  (`update_equiv_regs` substitutes the constant at its use) but leaves the count at 89 until the `t` loads match. The
+  original's pool holds no `0xac`, so `d + 172` is not a constant in a register. A diagnostic cc1 that keeps `d + 172`
+  unsplit until reload gets Disconnect to 105/112 identical, but reload still reuses the dying `d` register (`add
+  #124,r1`): the original needs `d` live past the load. Also ruled out (none produce the `mov r1,r4` shape):
+  `*&dev->d->t` in any combination of statements (indexed `@(r0,r10)` with `172` in a callee-saved register),
+  `T *const`, volatile casts or member, `char *` arithmetic, `t` as an array or union member, inline getters,
+  `-Os`/`-O3`/`-fcaller-saves`/`-fomit-frame-pointer`/`-fvolatile`/`-fexceptions`/`-fno-defer-pop`.
+- The `mov rA,r4/r5; add X,same; mov.l @(d,same),same` shape appears in the whole binary only in these three
+  functions; matched callers of `dev->d->t->fn(dev->d->t, ...)` (GetObject, mtp_execute) all use the tied shape.
+  In pfs_get_object_info our `fp + N` address pseudos are created late by `purge_addressof` and carry no
+  `REG_EQUIV`, so reload cannot rematerialize them into the argument register as the original appears to.
 
 ## pfs_mtp.c
 
