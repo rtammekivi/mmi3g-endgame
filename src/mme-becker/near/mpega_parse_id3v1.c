@@ -70,8 +70,10 @@ int mpega_parse_id3v1(struct mpega_id3 *t, struct mpega_src *s)
     t->count++;
     if (s->io->read2(s->handle, t->cur + 34, 30) != 30)
         return 0;
+    do {
     b = p + 34;
     t->cur[64] = 0;
+    } while (0);
     for (i = 29; i >= 0 && (unsigned char)b[i] == ' '; i--)
         b[i] = 0;
     if ((t->name[t->count] = strdup(s_artist)) == NULL)
@@ -90,6 +92,7 @@ int mpega_parse_id3v1(struct mpega_id3 *t, struct mpega_src *s)
     }
     if ((t->name[t->count] = strdup(s_album)) == NULL)
         return 0;
+    do {
     t->fourcc[t->count] = TXT0;
     t->value[t->count] = p + 65;
     t->len[t->count] = strlen(p + 65);
@@ -145,4 +148,5 @@ int mpega_parse_id3v1(struct mpega_id3 *t, struct mpega_src *s)
     }
     t->count++;
     return 1;
+    } while (0);
 }
