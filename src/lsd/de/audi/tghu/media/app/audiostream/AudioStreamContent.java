@@ -166,6 +166,10 @@ public class AudioStreamContent extends AbstractMultiMediaContent
         }
         
         public void updatePlayPosition(final long n, final int n2, final int n3) {
+            if (AudioStreamContent.this.isBluetooth() && n != AudioStreamContent.this.currentTrackID) {
+                AudioStreamContent.this.currentTrackID = n;
+                AudioStreamContent.this.requestTrack();
+            }
         }
 
         public void responseDetailInfo(final EntryInfo entryInfo) {
