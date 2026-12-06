@@ -167,6 +167,15 @@ split src/MMI3GApplication/mme/CPIPodData.cc
 split src/MMI3GApplication/mme/CPIPodAutoplay.cc
 split src/MMI3GApplication/mme/CPIPodListHandling.cc
 split src/MMI3GApplication/mme/CPIPodSkipFolder.cc
+split src/MMI3GApplication/leaf/goto_ipod.cc
+split src/MMI3GApplication/leaf/calls_ipod.cc
+split src/MMI3GApplication/hb/hbListRemoveInst.cc
+split src/MMI3GApplication/hb/hbListInsertCtorInst.cc
+split src/MMI3GApplication/mme/CPIPodHelpers.cc
+split src/MMI3GApplication/mme/CPIPodHelpers2.cc
+split src/MMI3GApplication/mme/CPIPodCtrlLife.cc
+split src/MMI3GApplication/mme/CPIPodSortedList.cc
+split src/MMI3GApplication/mme/CPIPodSortedList2.cc
 split src/MMI3GApplication/hb/hbListCopyInst.cc
 split src/MMI3GApplication/hb/hbListResizeInst.cc
 split src/MMI3GApplication/hb/hbListReserveInst.cc
