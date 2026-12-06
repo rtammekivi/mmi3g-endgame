@@ -59,6 +59,7 @@
 080604bc src/io-media-nvidia/nvaudio_send_command.c
 08060610 src/io-media-nvidia/nvaudio_track_seek.cc
 080624a4 src/io-media-nvidia/nvaudio_runtime.cc
+08062e24 src/io-media-nvidia/nv_ustr_dtor.cc .gcc_except_table=0837a798
 08062f3c src/io-media-nvidia/nvaudio_get_allocator.cc
 08062f68 src/io-media-nvidia/nvaudio_string_inlines.cc
 0806302c src/io-media-nvidia/nvm_cdda_cb_ctor.cc
