@@ -79,6 +79,11 @@ Before rewriting control flow or shuffling locals, verify every callee and param
 - **Loop-invariant address kept inline**: `do { check } while (busy);` loops whose global address the original reloads per test where ours hoists it (loop.c; `-fno-loop-optimize` confirms) are `label: { check } if (busy) goto label;`: loop.c only sees loops with loop notes (oppserver_accept).
 - **Byte counter updated through an address register**: `mov.w #off,r2; add r8,r2; mov.b @r2,r1; ...; mov.b r1,@r2` instead of `@(r0,r8)` means `r0` is busy at the store: a byte field read (into `r0` for `cmp/eq #imm`) comes before the store in the source. `char st = o->f22c; o->f240--; ...; if (st == 3)`; a plain `char` local keeps the `mov.b` sign extension and drops the `extu.b` (obex_serverTick).
 - **Constant in a local**: a flag constant loaded into a callee-saved register before a branch and inverted with `not` for clearing (`int f = 0x200; if (has(f)) { ... clear(f); }`) comes from a local variable, not repeated literals.
+- **Out-of-range frame address rebuilt per use**: `mov r14,rX; add #N,rX; mov.l @rX,rX` (N > 60) is not an
+  unallocated pseudo with `REG_EQUIV (plus r14 N)`: reload substitutes that equivalence and gives `mov #N,r0;
+  mov.l @(r0,r14),rX`. A pseudo only gets such an equivalence when cse writes a `REG_EQUAL` on its set, which it
+  does only if the address is already in cse's table in the same block (a copy of a call-argument temp); the first
+  `p = &local` of a block gets none and, unallocated, goes to a stack slot (iofs-pfs pfs_get_object_info).
 - **Frame block that is spill slots**: words after all locals, reached through one base below the first slot
   (`mov.w #0xbc,r0; add r14,r0; mov.l r5,@(16,r0)`), and reloaded right after a store (`i++`), are reload's spill
   slots in pseudo order, not a struct or volatile locals (those are allocated at their declaration, and cse keeps a
