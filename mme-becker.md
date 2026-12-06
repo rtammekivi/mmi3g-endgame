@@ -189,6 +189,16 @@ cobjects. "N/M off" counts differing halfwords of the function's M.
   all three), an inline add-tag helper for the strdup..count++ tail (425 for Year only, 673 for all), `&p[65]`
   (same RTL), and Album trims as `do`/`while` with an explicit first test, `goto` loops, `b = p + 65` in the
   condition, increment or after the store (58-82).
+  The two leftovers trace to one thing: the original holds the Album `p + 65` copy in `r13` (the `mov r3,r13` at
+  0x0810cf0a) and reads `t->value[count]` through that same register, so the copy is live from the trim loop to
+  the Album fourcc store. In the `.mach` the fourcc store reads `(reg/v:SI 13 r13)`; giving the copy its own
+  pseudo instead makes that store read the in-loop `b`'s register, which global alloc puts in `r8`, and the
+  `t+0x4bc` pseudo then also lands in `r8` (conflict), shifting the whole Album block (`t->value[count] = b;` /
+  `strlen(b)` with `b = p + 65` in the loop: 279; `b = v;` with `v = p + 65` hoisted: 300; a separate `v` for the
+  copy with the in-loop `b`: 57, `v` in `r13` but the fourcc store through `b` in `r9`). `strlen(t->value[count])`
+  and block-local trim pointers were worse. The `#0` of the Album trim wanting `r7` and the Artist scheduling the
+  same way are the same register-pressure story: the original's `r13` copy frees the registers the trim's `#0` and
+  the Artist's reload need.
 
 ### Libraries
 
