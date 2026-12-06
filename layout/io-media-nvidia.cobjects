@@ -1587,7 +1587,9 @@
 081c0160 src/io-media-nvidia/nv_desc_release.cc
 081c0400 src/io-media-nvidia/nv_desc_erase.cc
 081c0620 src/io-media-nvidia/nv_desc_erase_es.cc .gcc_except_table=0837d9a0
+081c0f60 src/io-media-nvidia/nv_desc_erase_event.cc .gcc_except_table=0837d9c2
 081c11c0 src/io-media-nvidia/nv_desc_insert_aux.cc .gcc_except_table=0837d9c8
+081c56c0 src/io-media-nvidia/nv_desc_insert_event.cc .gcc_except_table=0837db2c
 081c6020 src/io-media-nvidia/nv_desc_ucopy_b.cc
 081c6120 src/io-media-nvidia/nv_dvec_insert_v8.cc .gcc_except_table=0837db54
 081c6760 src/io-media-nvidia/nv_dvec_ucopy_a.cc
@@ -1602,6 +1604,7 @@
 081c9f40 src/io-media-nvidia/nv_dvec_insert_u8.cc .gcc_except_table=0837dc40
 081ca560 src/io-media-nvidia/nv_dvec_ucopy_desc.cc .gcc_except_table=0837dc5c
 081ca700 src/io-media-nvidia/nv_dvec_ucopy_ddesc.cc .gcc_except_table=0837dc70
+081cb0c0 src/io-media-nvidia/nv_dvec_ucopy_item52.cc .gcc_except_table=0837dcb8
 081cb420 src/io-media-nvidia/nv_dvec_ucopy_v8.cc .gcc_except_table=0837dcd0
 081cb660 src/io-media-nvidia/nv_dvec_ucopy_str.cc .gcc_except_table=0837dce4
 081cc1e0 src/io-media-nvidia/nv_dvec_ucopy_vx.cc .gcc_except_table=0837dd30
