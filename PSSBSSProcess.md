@@ -325,7 +325,9 @@ noted. Halfword and line counts are the size of the difference.
   >> 16; t = ((w - 1) & 15) << 6; x = (cp >> 10) & 63; y = cp & 0x3ff; hi = t + x + 0xd800; lo = y + 0xdc00`, in that
   order) and an `__asm__ volatile ("" : : "r" (dst))` before `hi`, only the `tst r10,r10` of the surrogate `dst == 0`
   test sits after `shlr2`/`and #63`/`add` where the original issues it after `shlr8`. Other asm positions and
-  variables, pairs of asm uses, swapped `dst` arms and expression forms of `hi`/`lo` tried.
+  variables, pairs of asm uses, swapped `dst` arms and expression forms of `hi`/`lo` tried. A sweep of a single
+  `"r"`/`"+r"` asm use of every local at every statement of the surrogate block (without the `dst` one) gets 3
+  halfwords (`"+r" (lo)` or `"+r" (n)` after `t = ...`); a second asm use on top of that stays at 3.
 - RcssMsgReceive_PowerState (08108710, 2 halfwords, C in out/wip/pss-rcss): the original stores `old310` (frame @12)
   and then the `old308` spill (@24) before loading the first RcssEnum_ToValue table address into r4; ours loads the
   table first and stores @24 before @12. The C reads `old308` before `old310` (the other order rotates
@@ -518,7 +520,8 @@ noted. Halfword and line counts are the size of the difference.
   loop's counter (its own variable `j`, which gets the original's r8/r10 split) starts as `mov r11,r8`, a copy of the
   zero `ret`, where ours loads `mov #0`. `j = ret` and `j = state2 = 0` fold to the constant (cse knows ret is 0 from
   the `ret == 0` test), a hard-register `ret` wrecks the allocation; `i = 0` before `state3 = 0` and
-  `--param max-cse-path-length` 1-30 don't help. `j = best`, `j = state2`, `j = idx + 1` keep 3; `state3 = i = 0` or
+  `--param max-cse-path-length` 1-30 don't help; `j = l->pending` folds to the constant as well and `j = state`/`j = *out`
+  change the frame (94 halfwords). `j = best`, `j = state2`, `j = idx + 1` keep 3; `state3 = i = 0` or
   `i = 0; state3 = i;` before the loop give 23.
 - GPhoneParse_QuotedText (08163c4c, C in out/wip): n/sep swapped and `quoted`/`ret` not spilled; backtrack loop test
   order and the `**p != '"'` fail path still open.
