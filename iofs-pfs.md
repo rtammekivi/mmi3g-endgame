@@ -105,6 +105,19 @@ Working notes for the iofs-pfs.so whole link (`PLAN.md`); the `linkso.py` proced
   the allocator put in r4, and `d` stays in r1 because it is not tied to that pseudo. A `static __inline__` helper
   holding the info section with `&info`, `&format` and `&ws` as pointer parameters changes nothing in the loads
   (integrate folds the constant address back in, `mov r14,r1; add #92,r1`; 433/1008 with a larger frame).
+- The r4 comes from global-alloc, not from local-alloc or the passes after reload. Ours already has `mov r14,r1;
+  add #92,r1; mov.l @r1,r4` in the `.greg` dump: the purge-created address pseudo is local (one block, one death)
+  and local-alloc never ties a register used only inside a MEM address. `reload_combine` only forms `@(r0,rN)`
+  addresses and `reload_cse_move2add` only turns constant loads into adds; neither renames r1 to r4. global.c
+  `set_preference` strips one level from a SET source (`(mem P)` → `P`, `(plus P c)` → `P`), so `(set (reg r4)
+  (mem P))` gives a global pseudo `P` a preference for r4. A test with `pi = &info;` set in one block and `*pi`
+  loaded into an argument in the next, with no call between, gets exactly `mov r14,r4; add #80,r4; ...; mov.l
+  @r4,r4`. So the original's address pseudos were global (referenced in more than one block or dying more than
+  once) and short-lived. A pointer variable reassigned (`pi = &info;`) just before each use in the same block
+  does not get there: cse replaces `*pi` with `info` and deletes `pi` (323, unchanged). Still open: which source
+  shape keeps a per-use address pseudo global while its set stays right before the load, as in the original.
+  The same preference would put Connect's `d + 124` in r4 only for a MEM whose address is that pseudo itself, but
+  Connect's loads are `@(48,r4)`, so `(plus Q 48)` gives no preference.
 
 ## pfs_mtp.c
 

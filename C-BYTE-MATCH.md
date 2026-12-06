@@ -95,7 +95,9 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   folds `add r14,r0; mov.l @r0,rX` into `mov.l @(r0,r14),rX`. An unallocated pseudo with `REG_EQUIV (plus r14 N)`
   is substituted by `eliminate_regs` before `find_reloads_address` and gives that r0 form. So `mov r14,rX; add
   #N,rX; mov.l @rX,rX` (N > 60) is an `addsi3` pseudo allocated to `rX`, with reload only copying the tied operand
-  in; the open question is what allocated it there. A pseudo only gets such an equivalence when cse writes a `REG_EQUAL` on its set, which it
+  in. global.c `set_preference` gives a global pseudo used as `(set (reg rX) (mem P))` (or `(plus P c)`) a
+  preference for rX, so the shape is a global address pseudo (referenced in more than one block) feeding a load
+  into an argument register; a block-local one gets r1. A pseudo only gets such an equivalence when cse writes a `REG_EQUAL` on its set, which it
   does only if the address is already in cse's table in the same block (a copy of a call-argument temp); the first
   `p = &local` of a block gets none and, unallocated, goes to a stack slot (iofs-pfs pfs_get_object_info).
 - **Frame block that is spill slots**: words after all locals, reached through one base below the first slot
