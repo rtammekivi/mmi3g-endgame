@@ -906,13 +906,14 @@ static int pfs_get_object_info(struct pfs_mtp *p, unsigned handle, unsigned *mod
 		if (hr == 0) {
 			char date[20];
 
+			{ int _t = rc; if (_t < 0) count = 0; }
 			*mode = S_IFREG | 0444;
 			flags = 0;
 			for (i = 0; i < count; i++) {
 				TRACE(("PFS", 5, "HANDLE=%#x, (%#x) PROPCODE=%#x, DATATYPE=%#x, FORMATCODE=%#x", list[i].handle, handle, list[i].code,
 					list[i].datatype, format));
 				TRACE(("PFS", 5, "HANDLE=%#x, PROPCODE=%#x, DATATYPE=%#x", list[i].handle, list[i].code, list[i].datatype));
-				if (list[i].code == 0xdc07 && list[i].val.u.str != NULL) {
+				if (list[i].code == ({ unsigned _c = 0xdc07; _c; }) && (str = list[i].val.u.str) != NULL) {
 					if (name != NULL && (hr = pfs_process_filename(p, list[i].val.u.str, name)) != 0)
 						return hr;
 					flags |= 1;
@@ -920,8 +921,9 @@ static int pfs_get_object_info(struct pfs_mtp *p, unsigned handle, unsigned *mod
 					*size = *(uint64_t *)list[i].val.u.raw;
 					flags |= 2;
 				} else if (list[i].code == 0xdc02) {
-					format = *(unsigned short *)list[i].val.u.raw;
-					pfs_process_mode(p, handle, format, mode);
+					unsigned short f = *(unsigned short *)list[i].val.u.raw;
+					format = f;
+					pfs_process_mode(p, handle, f, mode);
 					p->last_handle = handle;
 					p->last_format = format;
 					flags |= 4;
@@ -1002,11 +1004,12 @@ static int pfs_get_object_info(struct pfs_mtp *p, unsigned handle, unsigned *mod
 	info->get_compressed_size(info, &csize);
 	if (csize == 0xffffffff) {
 		struct mtp_propval val;
+		struct mtp_propval *pval;
 		unsigned short rc2;
 
-		if (p->mtp.ops[OP_GET_OBJECT_PROP_VALUE](&p->mtp, handle, 0xdc04, 8, &val, &rc2) != 0)
+		if (p->mtp.ops[OP_GET_OBJECT_PROP_VALUE](&p->mtp, handle, 0xdc04, 8, (pval = &val), &rc2) != 0)
 			goto done;
-		*size = *(uint64_t *)val.u.raw;
+		*size = *(uint64_t *)pval->u.raw;
 	} else
 		*size = csize;
 	if (name != NULL) {
@@ -2807,10 +2810,6 @@ static struct iofs_size pfs_sizes[] = {
 	{ NULL, 0 }
 };
 
-struct iofs_module_hdr iofs_module = {
-	"pfs", 0x100, pfs_sizes, NULL, pfs_destroy_driver, { NULL }, &pfs_drvr, &pfs_fsys
-};
-
 static int pfs_init(struct iofs_driver *drv, void *unused, char *options)
 {
 	char *opts;
@@ -2838,3 +2837,7 @@ static int pfs_init(struct iofs_driver *drv, void *unused, char *options)
 	}
 	return err;
 }
+
+struct iofs_module_hdr iofs_module = {
+	"pfs", 0x100, pfs_sizes, NULL, pfs_destroy_driver, { NULL }, &pfs_drvr, &pfs_fsys
+};

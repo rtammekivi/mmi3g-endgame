@@ -44,11 +44,6 @@ Harman's disc drive update resource manager, C++ with SjLj exceptions (`$GCC_3_4
 crtstuff, slog, the Dinkumware objects (`src/libcpp`), the C++ runtime and the Harman units are built from source; left
 in asm: the functions spliced from `layout/srv-drvflsh.park`.
 
-## iofs-pfs
-
-The MTP "Play for Sure" io-fs driver. All code is in C units; the generated asm is only the ELF headers and dynamic
-tables. Left: the parked bodies in `layout/iofs-pfs.park`. The code is QNX GCC 2.95 `-O -fPIC -fno-delayed-branch`.
-
 ## libhybrid
 
 Hybrid Graphics' JNI library (`lsd/libhybrid.so`), about 1200 functions. The JNI wrappers are C; left are the

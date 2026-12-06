@@ -258,7 +258,8 @@ static int MtpDevice_Connect(struct mtp_device *dev, void *arg, int a, int b)
 		return 24;
 	hr = mtp_transport_type(dev, arg, &type);
 	MTP_CHK(hr);
-	do { dev->d->t = malloc(sizeof(*dev->d->t)); } while (0);
+	dev->d->t = malloc(sizeof(*dev->d->t));
+	{ int _t = (unsigned short)type; if (_t < 0) opened = 0; }
 	hr = mtp_transport_init(dev->d->t, 0);
 	MTP_CHK(hr);
 	hr = dev->d->t->open(dev->d->t, arg, a, b);
@@ -288,8 +289,12 @@ static int MtpDevice_Disconnect(struct mtp_device *dev)
 			dev->ops[32](dev);
 		dev->ops[56](dev, &state);
 		if (state == 1) {
+			int _t;
 			rc = 0x2001;
 			dev->ops[4](dev, &rc);
+			_t = rc;
+			if (_t < 0)
+				state = 0;
 		}
 		dev->d->t->close(dev->d->t);
 		mtp_transport_deinit(dev->d->t);

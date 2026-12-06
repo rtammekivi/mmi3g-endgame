@@ -281,17 +281,21 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   `&id` 7 over 64) take each other's callee-saved register and the ranks differ in the third digit, an empty
   `__asm__ volatile ("");` inside only the winner's range (after its first set, before the other's) adds one insn
   to its live length and flips the order without emitting code (MotHfp15_UrcClcc, Hfp10Clcc_UrcClcc).
-- **Constant argument loaded after the other operands**: a call whose constant argument (`mov.w 0x2000,r5`) is loaded
-  after the function pointer, where ours loads it first, is a local set once at the top and used once (`unsigned
-  size = 0x2000;`): update_equiv_regs replaces the use with the constant, which then lands next to the call
-  (MtpDevice_Connect, iofs-pfs).
-- **Out-of-range field load built in the destination register**: `mov rD,r4; add #124,r4; mov.l @(48,r4),r4` where
-  ours ties the sum to the dying base (`add #124,r1`) is the shape reload's `LEGITIMIZE_RELOAD_ADDRESS` gives, not
-  expand's `LEGITIMIZE_ADDRESS`. `*&p->field`, `const`/volatile pointers, `char *` arithmetic and inline getters do
-  not produce it; see the parked iofs-pfs entries before retrying one.
-  Two parameters tied on refs and length (`heap`, `h`) flip when the later one's last use moves into a temporary
-  computed ahead of the other's last store: `sz = s->pitch * h; s->mem.id = heap; alloc(..., sz, ...)`
-  (nvma_obj6_create.cc).
+- **GCC 2.95.3 SH4 `OPTIMIZE_MODE_SWITCHING` block shift (all later pseudos promoted to global-alloc)**: on SH4,
+  `toplev.c` runs `find_basic_blocks` + `life_analysis` both before and after `combine_instructions`, and
+  `flow.c:allocate_reg_life_data()` does not reset `REG_BASIC_BLOCK(i)`. When `combine` folds away a dead branch
+  (e.g. a zero-extended `unsigned short` tested `< 0` via `nonzero_bits`: `{ int _t = rc; if (_t < 0) count = 0; }`,
+  which folds cleanly with no `(use)` insns and no extra callee-saved register), one basic block disappears and every
+  later block number shifts by `-1`. On the second `life_analysis` pass, every pseudo after that point sees
+  `REG_BASIC_BLOCK(r) != blocknum` and is promoted to `REG_BLOCK_GLOBAL` (`-1`), routing it to `global_alloc` instead
+  of `local_alloc`. Simultaneously, `update_equiv_regs` moves single-use `REG_EQUIV` constants outside loops next to
+  their uses (`mov.w 0x2000,r5` loaded after the function pointer) and resets their `REG_BASIC_BLOCK` back to local,
+  while `global.c:set_preference` and the `REG_DEAD` preference-merge loop put short-lived address pseudos directly in
+  the load's destination register (`mov r1,r4; add #124,r4; mov.l @(48,r4),r4` and `mov r14,r4; add #84,r4; mov.l
+  @r4,r4` instead of tied `r1`) (iofs-pfs `MtpDevice_Connect`, `MtpDevice_Disconnect`, `pfs_get_object_info`).
+- **Parameter priority tie**: two parameters tied on refs and length (`heap`, `h`) flip when the later one's last use
+  moves into a temporary computed ahead of the other's last store: `sz = s->pitch * h; s->mem.id = heap; alloc(...,
+  sz, ...)` (nvma_obj6_create.cc).
 - **Field-offset constants shared across repeated blocks**: in a run of per-object init blocks (`d = &devN;
   d->name = ...; d->flags = ...;`) cse loads each large offset (0x1bc, 0x13c) once, and its live length runs from
   its first use in the first block to its last use in the last block, so the statement order of those two blocks
@@ -628,10 +632,13 @@ Before rewriting control flow or shuffling locals, verify every callee and param
 - **Large field offset in r0**: `mov.w #off,r0; mov.l @(r0,rP),rN` repeated per use, where ours splits the offset
   into `add #K; mov.l @(d,rN)`, is an index the front end could not fold: `int k = 37; ((T **)p)[k]`. The address
   stays reg+reg and reload rematerialises the constant at each use (nv_h264p_nbr_nonaff.cc).
-- **Frame address built in the load's destination**: `mov r14,r4; add #84,r4; mov.l @r4,r4` is a reload of a whole
-  `fp + 84` pseudo that got no hard register, not of `(mem (fp + 84))`, which SH's `LEGITIMIZE_RELOAD_ADDRESS`
-  splits as `add #64,rN; mov.l @(20,rN)`. A pinned `register T **pv __asm__ ("r4") = &v;` with one `*pv` load
-  gives the shape (iofs-pfs pfs_get_object_info, parked).
+- **Frame address built in the load's destination**: `mov r14,r4; add #84,r4; mov.l @r4,r4` in GCC 2.95.3 SH4 comes
+  from `global.c:set_preference` after an earlier combine-deleted branch shifts `REG_BASIC_BLOCK` (see the
+  `OPTIMIZE_MODE_SWITCHING` rule above), not from reload. To keep an `&local` pointer in a callee-saved register for a
+  subsequent read (`add #4,r8` then `@(12,r8)` instead of `@(40,r14)`), assign it in the call argument `(pval = &val)`
+  and read through `pval`. To get `mov.w @r1,r6; extu.w r6,r6` into an argument register instead of loading through a
+  temp, copy through a local `unsigned short f = *(unsigned short *)p;` (`SUBREG_PROMOTED_VAR_P`) (iofs-pfs
+  `pfs_get_object_info`).
 - **Field read through `add #N` where ours indexes**: objdump prints `#imm` operands in decimal and the `! N`
   pool comments of `mov.w`/`mov.l` in hex. An original `add #81,r2; mov.b @r2,r0` against our `mov.w 0x81,r0;
   mov.b @(r0,r4)` is the field at 0x51 misread as 0x81 (nvma_mixer_submit.cc).

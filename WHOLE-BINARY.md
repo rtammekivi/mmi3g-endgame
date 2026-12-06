@@ -3,7 +3,7 @@
 The procedure for turning a firmware binary into C sources that rebuild the file byte for byte (`make <name>`, checked by
 `make <name>-verify`). A finished binary's recipe is its `src/<dir>/build.sh` and its sources, and `src/README.md` says what each
 one does; this file holds only what helps with the next binary. The binaries still partly in asm are in `PLAN.md`;
-each has a file of its own for build facts and parked functions (`PSSBSSProcess.md`, `mme-becker.md`, `iofs-pfs.md`).
+each has a file of its own for build facts and parked functions (`PSSBSSProcess.md`, `mme-becker.md`, `libhybrid.md`).
 
 ## 1. Pick a binary
 
@@ -2197,7 +2197,7 @@ C object; those are the ones to rename. After a function moves to C, the next bu
 now built from source; `<outdir>/asm` shows what is left.
 
 PIC shared objects (ifs-root `lib/dll`) take `tools/linkso.py <image> <link.txt> <outdir>` in place of linkasm; copy
-`src/iofs-pfs/build.sh`. Bodies without Ghidra ranges can be `F`/`R` pairs from each entry to the next. Everything
+`src/libsse/build.sh`. Bodies without Ghidra ranges can be `F`/`R` pairs from each entry to the next. Everything
 links at its original address, so code stays raw halfwords and GOTOFF, GOTPC and `bsrf` offsets keep their values.
 Only the pool words ld needs to see are symbolic: `sym@PLT` calls (`mov.l L,rn; bsrf rn`, also hoisted out of a loop
 with the `bsrf` above the load; and `mova L,r0; mov.l L,rn; add r0,rn; jsr @rn` for libgcc's `__udivsi3_i4`) and
