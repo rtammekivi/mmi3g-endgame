@@ -40,3 +40,10 @@ generated from the firmware file.
   tested and stored straight from `r0`. Tried early returns, `ret` initialised, an `err` copy for each call.
 - Return values that the original sets in a branch delay slot (`mov #3,r0`) are early `return 3;`; one that ends up in
   a call-saved register (`TcpCom_DeInit`'s `ret = sTcp_Close(...)`) is the pseudo that survives the calls.
+- `MemMgr_Init`, `MemMgr_SetGC`, `MemMgr_Malloc`, `MemMgr_Free__` and `MemMgr_GC` (`src/libscp_core/memmgr.c`, bodies in
+  `layout/libscp_core.park`; the C bodies of the last three are empty stubs). `MemMgr_Init` stores `size - 28` through
+  a fresh `mov r8,r1; add #-28,r1` where ours adds in place (store order permutations of the four fields do not move
+  it). `MemMgr_SetGC` reloads `gc` for its return value in a branch delay slot: a volatile read gets the reload but not
+  the delay-slot fill.
+- A void function whose last statement is a call is tail-called through the GOT (`jmp @r1`); a dead `p = NULL;` after
+  it keeps the call (`MemMgr_Shutdown`).

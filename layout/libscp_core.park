@@ -73,3 +73,43 @@
 	.long StarRec_PAL_SocketClose@PLT-(.Lplt17c1c+2-(.))
 	.long StarRec_PAL_SocketClose@PLT-(.Lplt17c2a+2-(.))
 	.long StarRec_PAL_SemaSignal@PLT-(.Lplt17c32+2-(.))
+== park/MemMgr_Init
+@half 180b4 180e6
+.Lplt180e6:
+@half 180e6 1811c
+	.long internStarRec_PAL_calloc@PLT-(.Lplt180e6+2-(.))
+== park/MemMgr_Malloc
+@half 1816c 18306
+.Lplt18306:
+@half 18306 183bc
+	.long internStarRec_PAL_calloc@PLT-(.Lplt18306+2-(.))
+== park/MemMgr_Free__
+@half 1840c 1847e
+.Lplt1847e:
+@half 1847e 184b8
+.Lplt184b8:
+@half 184b8 1851a
+.Lplt1851a:
+@half 1851a 18540
+	.long StarRec_PAL_memset@PLT-(.Lplt1847e+2-(.))
+	.long StarRec_PAL_memset@PLT-(.Lplt184b8+2-(.))
+	.long internStarRec_PAL_free@PLT-(.Lplt1851a+2-(.))
+== park/MemMgr_SetGC
+@half 1854c 18576
+== park/MemMgr_GC
+@half 1858c 1866c
+.Lplt1866c:
+@half 1866c 186aa
+.Lplt186aa:
+@half 186aa 187a6
+.Lplt187a6:
+@half 187a6 187d6
+.Lplt187d6:
+@half 187d6 1881a
+.Lplt1881a:
+@half 1881a 18868
+	.long StarRec_PAL_memmove@PLT-(.Lplt1866c+2-(.))
+	.long StarRec_PAL_memmove@PLT-(.Lplt186aa+2-(.))
+	.long StarRec_PAL_memmove@PLT-(.Lplt187a6+2-(.))
+	.long StarRec_PAL_memmove@PLT-(.Lplt187d6+2-(.))
+	.long internStarRec_PAL_free@PLT-(.Lplt1881a+2-(.))

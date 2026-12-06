@@ -6,9 +6,12 @@
 
 void *MemMgr_Init(int size, int count);
 void MemMgr_Shutdown(void *mem);
-void *MemMgr_Malloc(void *mem, unsigned int size, int flags);
-void *MemMgr_Calloc(void *mem, unsigned int size, int flags);
+void *MemMgr_Malloc(void *mem, unsigned int size, void **ref);
+void *MemMgr_Calloc(void *mem, unsigned int size, void **ref);
 void MemMgr_Free__(void *mem, void *ptr);
+int MemMgr_SetGC(void *mem, int dec);
+int MemMgr_GetGC(void *mem);
+int MemMgr_GC(void *mem);
 
 typedef struct MsgQueue MsgQueue;
 

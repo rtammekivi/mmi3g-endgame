@@ -239,6 +239,7 @@ object gcflexer .text 0000876c 00008c70
 object gcfrouter .text 00008c70 00009034
 object gcfmem .text 00015440 00015a10
 object tcpcom .text 00017a38 000180b4
+object memmgr .text 000180b4 0001887c
 object msgqueue .text 0001fdd8 00020380
 object dynstring .text 000218c4 00021de4
 object gcfstrarray .text 00036d70 000376b8
