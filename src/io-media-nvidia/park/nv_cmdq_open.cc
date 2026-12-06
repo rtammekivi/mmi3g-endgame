@@ -84,7 +84,7 @@ static inline void fsq_release(fsq_unk *&p)
     }
 }
 
-int fsq_obj::open(const char *nm, int a, int b)
+int fsq_obj::open(const char * const nm, int a, int b)
 {
     fsq_scope sc(notify, notify_id, 6, 3);
     if (__builtin_expect(x158 != 0, 0))

@@ -61,6 +61,11 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   its `case` test (the other arms setting both again and jumping to the shared call), where ours loads only `r5` in
   the arm and crossjumps the `r4` copy into the tail, is ce3's IF-CASE-2 on the arm: it needs that edge predicted
   taken, which `switch (__builtin_expect(access, 1))` gives (io-media-nvidia `nv_fs_open.cc`).
+- **Stack argument loads behind the prologue's stores**: incoming stack arguments the original loads after a run of
+  member stores (`f8` stored first) where ours loads them first: `const` on the scalar stack parameter
+  (`const int x`), which the greedy `*const` sweep over pointer parameters misses (io-media-nvidia
+  `nv_vp1_dxva2_decode.cc`; `const unsigned addr` likewise put a SjLj call's argument load ahead of the call-site
+  store in `park/conn_cache_get.cc`).
 - **Constant argument set before a branch**: a call argument the original loads into its argument register before an `if`/`else` (and reuses as the value of a store in one arm) is a local assigned that constant before the branch (`code = 1; if (...) { state = 1; fail = 0; } else ...; cb(code, fail);`, btvnd_cmdDone). A parameter tested `ev == 1` gets substituted for that constant and kept in a callee-saved register; `(ev ^ 1) == 0` hides the equality.
 - **Constant load hoisted above a branch**: ours `mov.l X,r1; bf L` where the original branches first and loads X in its own block is ce3 (`-fif-conversion2`, IF-CASE-1 in the `-da` dump) moving a one-insn THEN block, left after crossjumping, into the test. A `-fno-if-conversion2` build confirms it; in the source the failure path does something: `if (a == 0 || f(a) > 18) { ret = -1; break; }`, not two plain `break`s (bt_ctl).
 - **Parameter spilled late**: a parameter the original copies to another register, or stores to its stack slot, only after the early `return`s means the body after those checks is an inline helper. Its parameters are new pseudos (`if (buf == 0) return 3; ... return helper(buf, &pos, out);`, sdpp_parseAttrs). Nested `ret = 0` reloads of a value already known to be 0 also point to inline helpers that each have their own `int ret = 0;`.

@@ -84,7 +84,7 @@ unsigned int gl_len_c(int m) __asm__("FUN_08267f60");
 int gl_dev_span(gl_Dev *d, int a, int b, unsigned int c, unsigned int e, unsigned int *start, unsigned int *end) __asm__("FUN_08209340");
 
 int gl_dev_span5(gl_Dev *d, int a, unsigned int i, unsigned int s, unsigned int e, unsigned int *start, unsigned int *end) __asm__("FUN_08209500");
-int gl_dev_span5(gl_Dev *d, int a, unsigned int i, unsigned int s, unsigned int e, unsigned int *start, unsigned int *end)
+int gl_dev_span5(gl_Dev *d, int a, unsigned int i, const unsigned int s, unsigned int e, unsigned int *start, unsigned int *end)
 {
     if (a == 5) {
         unsigned int base = 0;
@@ -117,7 +117,7 @@ int gl_dev_span5(gl_Dev *d, int a, unsigned int i, unsigned int s, unsigned int 
 int gl_dev_find(gl_Dev *d, int a, unsigned int i, unsigned int s, unsigned int e, unsigned int *start, unsigned int *end) __asm__("FUN_082095e0");
 
 int gl_dev_span7(gl_Dev *d, int a, unsigned int i, unsigned int s, unsigned int e, unsigned int *start, unsigned int *end) __asm__("FUN_08209680");
-int gl_dev_span7(gl_Dev *d, int a, unsigned int i, unsigned int s, unsigned int e, unsigned int *start, unsigned int *end)
+int gl_dev_span7(gl_Dev *d, int a, unsigned int i, const unsigned int s, unsigned int e, unsigned int *start, unsigned int *end)
 {
     if (a == 7) {
         unsigned int base = 0;

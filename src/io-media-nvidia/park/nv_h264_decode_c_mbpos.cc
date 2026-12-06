@@ -23,7 +23,7 @@ static inline int gp_div(int a, int b)
 
 void gp_mb_pos(gp_ctx *d, int mb, int field, unsigned char **dst, int *stride, int *x, int *y, int *w, int *f)
     __asm__("FUN_081e7bc0");
-void gp_mb_pos(gp_ctx *d, int mb, int field, unsigned char **dst, int *stride, int *x, int *y, int *w, int *f)
+void gp_mb_pos(gp_ctx * const d, int mb, int field, unsigned char **dst, int *stride, int *x, int *y, int *w, int *f)
 {
     if (!d->mbaff) {
         gp_pic *p = &d->pic;

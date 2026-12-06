@@ -2040,13 +2040,12 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
 
 - `CNvH264PredVP1DXVA2` (vtable 0x82bf908) and `CNvH264PredVP1` (0x82bf9ac) derive from `ddsp_i`. A declared but
   undefined `virtual void key()` keeps the vtables and the inline `ddsp_i` dtor from being emitted. Cross-jumping a
-  shared call site needed `ref = 0;` before the call.
+  shared call site needed `ref = 0;` before the call. `decode` (`nv_vp1_dxva2_decode.cc`) needs its first stack
+  argument `const int x`, or the stack argument loads move ahead of the member stores.
 - Parked in `park/`: `nv_vp1_dxva2_end.cc` (0x824e0c0: 72-byte stack struct load/store interleave;
   the `int` stores block the `int` field loads, all-`long` fields over-free the schedule (27) and a 1024-combination
   int/long sweep of the used fields bottoms out at 21),
-  `nv_vp1_dxva2_decode.cc` (0x824e680, 18 halfwords, the prologue's member stores: the original stores `f8`
-  first and loads the stack arguments behind the member stores; all store orders, field types, unions, an empty
-  virtual base, a by-value struct for the stack arguments and every single `-f` flag leave it), `nv_vp1_dxva2_build.cc` (0x824f7e0: `o + n` not folded),
+  `nv_vp1_dxva2_build.cc` (0x824f7e0: `o + n` not folded),
   `nv_vp1_dec_i.cc` (0x8250400, 61 with `pic` returning `int`: the header bytes through `c1`/`c2`/`c3` pointer locals, stored
   `c2, c3, c1`, put `c` in r7 like the original (local-alloc then has a fourth register live and `c` loses r3);
   left are the header's address registers and the ring updates after it; `long` ring fields, `c = p`

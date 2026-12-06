@@ -26,7 +26,7 @@ int nv_vsprintf(char *buf, const char *fmt, __builtin_va_list ap) throw() __asm_
 void nv_trace_emit(nv_trace *t, char *buf, int n) __asm__("FUN_08162ec0");
 
 void nv_trace_vprint(nv_trace *t, int level, const char *fmt, __builtin_va_list ap) __asm__("FUN_080a29e0");
-void nv_trace_vprint(nv_trace *t, int level, const char *fmt, __builtin_va_list ap)
+void nv_trace_vprint(nv_trace * const t, int level, const char *fmt, __builtin_va_list ap)
 {
     if (fmt && level <= t->level) {
         if (!nv_trace_mutex_guard) {
