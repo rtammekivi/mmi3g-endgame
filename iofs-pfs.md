@@ -97,6 +97,14 @@ Working notes for the iofs-pfs.so whole link (`PLAN.md`); the `linkso.py` proced
   unallocated (`-ffixed-r11 -ffixed-r13`, diagnosis only), reload substitutes the equivalence and loads it as `mov
   #92,r0; mov.l @(r0,r14),r4`, not the original's `mov r14,r4; add #92,r4; mov.l @r4,r4`, so an unallocated
   `fp + N` pseudo with a `REG_EQUIV` is not what the original had either.
+- No reload produces the original's `mov r14,r4; add #92,r4` or `mov r1,r4; add #124,r4`. `eliminate_regs`
+  substitutes an unallocated pseudo's `(plus r14 92)` equivalence into the MEM, and `find_reloads_address`
+  reloads the displacement into r0. Reloading a whole `(plus reg const)` emits the constant first (`mov #N,rR; add
+  reg,rR`, `gen_reload`), and sh.md's peephole folds the r0 case into `@(r0,r14)`. The same holds for
+  LEGITIMIZE_RELOAD_ADDRESS's `d + 124` base. So in all three functions the address is an `addsi3` pseudo that
+  the allocator put in r4, and `d` stays in r1 because it is not tied to that pseudo. A `static __inline__` helper
+  holding the info section with `&info`, `&format` and `&ws` as pointer parameters changes nothing in the loads
+  (integrate folds the constant address back in, `mov r14,r1; add #92,r1`; 433/1008 with a larger frame).
 
 ## pfs_mtp.c
 
