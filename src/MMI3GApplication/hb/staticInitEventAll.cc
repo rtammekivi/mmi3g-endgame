@@ -2423,19 +2423,6 @@ void staticInit085df35c(int initialize, int priority)
 
 extern const CHBTraceInfo trace085e5ed0 __asm__("d_09ce1f6c");
 extern const char name085e5ed0[] __asm__("s_09594ff0");
-void staticInit085e5ed0(int initialize, int priority) __asm__("FUN_085e5ecc");
-
-void staticInit085e5ed0(int initialize, int priority)
-{
-    int k = 0xffff;
-    int g = priority == k && initialize == 1;
-    if (int c = g)
-        eventInfoInit(&trace085e5ed0, name085e5ed0);
-    g = priority == k && initialize == 0;
-    if (int c = g)
-        eventInfoFini(&trace085e5ed0);
-}
-
 extern const CHBTraceInfo trace085f3e4c __asm__("d_09ce2854");
 extern const char name085f3e4c[] __asm__("s_0959a3b4");
 void staticInit085f3e4c(int initialize, int priority) __asm__("FUN_085f3e48");

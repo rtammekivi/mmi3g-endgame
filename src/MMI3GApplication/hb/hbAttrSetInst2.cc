@@ -68,39 +68,6 @@ int f0835df98(char *self, int v)
     return r;
 }
 
-int attrSet083610b4(char *a, int v) __asm__("FUN_0809d2f4");
-int f083610b4(char *self, int v) __asm__("FUN_083610b4");
-
-int f083610b4(char *self, int v)
-{
-    int r = attrSet083610b4(self + 448, v);
-    if (!flagTest(self + 376, 0) && r)
-        flagSet(self + 376, 0);
-    return r;
-}
-
-int attrSet0836110c(char *a, int v) __asm__("FUN_0809d558");
-int f0836110c(char *self, int v) __asm__("FUN_0836110c");
-
-int f0836110c(char *self, int v)
-{
-    int r = attrSet0836110c(self + 448, v);
-    if (!flagTest(self + 376, 0) && r)
-        flagSet(self + 376, 0);
-    return r;
-}
-
-int attrSet083611e4(char *a, int v) __asm__("FUN_0809d558");
-int f083611e4(char *self, int v) __asm__("FUN_083611e4");
-
-int f083611e4(char *self, int v)
-{
-    int r = attrSet083611e4(self + 432, v);
-    if (!flagTest(self + 332, 0) && r)
-        flagSet(self + 332, 0);
-    return r;
-}
-
 int attrSet08388c34(char *a, int v) __asm__("FUN_0809d2f4");
 int f08388c34(char *self, int v) __asm__("FUN_08388c34");
 

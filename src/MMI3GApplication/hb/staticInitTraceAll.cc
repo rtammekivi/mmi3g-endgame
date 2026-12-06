@@ -1703,19 +1703,6 @@ void staticInit085e4d00(int initialize, int priority)
 
 extern const CHBTraceInfo trace085e603c __asm__("d_09ce1f70");
 extern const char name085e603c[] __asm__("s_09595080");
-void staticInit085e603c(int initialize, int priority) __asm__("FUN_085e6038");
-
-void staticInit085e603c(int initialize, int priority)
-{
-    int k = 0xffff;
-    int g = priority == k && initialize == 1;
-    if (int c = g)
-        traceInfoInit(&trace085e603c, name085e603c);
-    g = priority == k && initialize == 0;
-    if (int c = g)
-        traceInfoFini(&trace085e603c);
-}
-
 extern const CHBTraceInfo trace085f12ec __asm__("d_09ce27cc");
 extern const char name085f12ec[] __asm__("s_0959a080");
 void staticInit085f12ec(int initialize, int priority) __asm__("FUN_085f12e8");
@@ -2063,19 +2050,6 @@ void staticInit087438b4(int initialize, int priority)
 
 extern const CHBTraceInfo trace0878f524 __asm__("d_09cf8ba4");
 extern const char name0878f524[] __asm__("s_095f6af0");
-void staticInit0878f524(int initialize, int priority) __asm__("FUN_0878f520");
-
-void staticInit0878f524(int initialize, int priority)
-{
-    int k = 0xffff;
-    int g = priority == k && initialize == 1;
-    if (int c = g)
-        traceInfoInit(&trace0878f524, name0878f524);
-    g = priority == k && initialize == 0;
-    if (int c = g)
-        traceInfoFini(&trace0878f524);
-}
-
 extern const CHBTraceInfo trace08797410 __asm__("d_09cf8fa4");
 extern const char name08797410[] __asm__("s_095fb4bc");
 void staticInit08797410(int initialize, int priority) __asm__("FUN_0879740c");
