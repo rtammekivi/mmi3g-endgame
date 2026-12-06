@@ -91,13 +91,14 @@ Before rewriting control flow or shuffling locals, verify every callee and param
 - **Byte counter updated through an address register**: `mov.w #off,r2; add r8,r2; mov.b @r2,r1; ...; mov.b r1,@r2` instead of `@(r0,r8)` means `r0` is busy at the store: a byte field read (into `r0` for `cmp/eq #imm`) comes before the store in the source. `char st = o->f22c; o->f240--; ...; if (st == 3)`; a plain `char` local keeps the `mov.b` sign extension and drops the `extu.b` (obex_serverTick).
 - **Constant in a local**: a flag constant loaded into a callee-saved register before a branch and inverted with `not` for clearing (`int f = 0x200; if (has(f)) { ... clear(f); }`) comes from a local variable, not repeated literals.
 - **`mov rA,rX; add #N,rX` is never a reload**: reload's `gen_reload` builds a `(plus reg const)` with the constant
-  first, `mov #N,rR; add rA,rR` (as in a prologue's `mov #64,r0; add r14,r0`), and with `rR` = r0 sh.md's peephole
-  folds `add r14,r0; mov.l @r0,rX` into `mov.l @(r0,r14),rX`. An unallocated pseudo with `REG_EQUIV (plus r14 N)`
-  is substituted by `eliminate_regs` before `find_reloads_address` and gives that r0 form. So `mov r14,rX; add
+  first, `mov #N,rR; add rA,rR` (as in a prologue's `mov #64,r0; add r14,r0`). An unallocated pseudo with
+  `REG_EQUIV (plus r14 N)` is substituted by `eliminate_regs` before `find_reloads_address`, whose
+  double-register path reloads only the displacement: `mov #N,r0; mov.l @(r0,r14),rX`. So `mov r14,rX; add
   #N,rX; mov.l @rX,rX` (N > 60) is an `addsi3` pseudo allocated to `rX`, with reload only copying the tied operand
   in. global.c `set_preference` gives a global pseudo used as `(set (reg rX) (mem P))` (or `(plus P c)`) a
   preference for rX, so the shape is a global address pseudo (referenced in more than one block) feeding a load
-  into an argument register; a block-local one gets r1. A pseudo only gets such an equivalence when cse writes a `REG_EQUAL` on its set, which it
+  into an argument register; a block-local one gets r1. A pseudo only gets such an equivalence when cse writes a
+  `REG_EQUAL` on its set, which it
   does only if the address is already in cse's table in the same block (a copy of a call-argument temp); the first
   `p = &local` of a block gets none and, unallocated, goes to a stack slot (iofs-pfs pfs_get_object_info).
 - **Frame block that is spill slots**: words after all locals, reached through one base below the first slot
