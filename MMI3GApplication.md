@@ -460,6 +460,22 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   `CAudioTable::getPriority`/`getFadeFlag`/`getStaticFlag`/`getAudioGroup`/`getVolLockFlag` (0x837d1e0-0x837d520, draft
   in `audio/parked.cc`: the firmware keeps `56` in r2 and the row in r2, ours r1 and r4), `CVideoConnection`
   0x8433564 (starts `mov r2,r10`).
+- `CSGTelDevPhone` (`bt/CSGTelDevPhone.h`, `CSGTelDevPhoneReq/Resp/Evnt.cc`, `CSGTelDevPhoneApiCall.cc`) and the other
+  `CSGTelDev*Api::Call_*` (`CSGTelDevApiCall.cc`: trace, message object from a per-API constructor, `send(lookup(name),
+  a, &msg)`):
+  - Requests are `trace.info(msg[, args]); m_api.Call_X(args, 0)` with the api at `this + 0x1d4`; a callee in r0 means
+    an `int`-returning method. Pending ids live at `this + 0x27c` (`m_ids[n]`, `noRequestId` = `*0x9931fc8`).
+  - The callbacks object sits at `this + 20` and its vtable is read by raw offset. `Resp_*` map the result through
+    primary slot 0x1d0 and call callback slot `base + disp`: `char *vt = *(char **)callbacks() + base;` with
+    `*(Fn *)(vt + disp)` (a plain absolute offset gives separate constants and no shared `r8`). The `Evnt_*` and
+    `GetX` variants use plain `*(char **)callbacks() + off` (`add #64` plus `@(0,rN)` is the compiler's own split).
+    `(result == 0 && gcf == 0)` tests merge to `or`; a second arm calls the same slot with a local `0`.
+  - Parked: `Resp_Dial` 0x84a918c, `Resp_SelectNetworkOperator` 0x84a7a4c, `Resp_SetHandsfree` 0x84aa1cc: callback
+    slot at exactly `base` is called as `mov.l @(0,r8),r1` (the `vt + 0` form gives `@r8`). `bthsPBGet*Numbers*`
+    (0x8836a70, six of them: `this[20]` state tested twice with branches, `add #104,r5` in the first delay slot).
+    `HandleResp_*`/`HandleEvnt_*` of the `CSGTelDev*Api` (about 180, 46-349 insns: message getters `FUN_08f71190`/
+    `08f71230`/`08f711dc`, local helper structs with constructor, converter and destructor, then a virtual call) are
+    untouched.
 
 ## Upstream libraries
 
