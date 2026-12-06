@@ -476,6 +476,15 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
     `HandleResp_*`/`HandleEvnt_*` of the `CSGTelDev*Api` (about 180, 46-349 insns: message getters `FUN_08f71190`/
     `08f71230`/`08f711dc`, local helper structs with constructor, converter and destructor, then a virtual call) are
     untouched.
+  sub-object-reference form read the value from the sub-object too); the functions that start `mov r2,r4`
+  are struct returns (`T f() { return T(a, b); }`, r2 the return pointer); the remaining ones with r2 as an implicit
+  input (`FUN_08084d62(r2, a, b)`, 0x87dc240 and others) cannot come from C.
+- Browser (`browser/`): `CSGBrowserImpl` forwarders call `browserImplCallXXXX(browserImplSub(m_sub), a)` (this + 996);
+  the message-post family (`FUN_0839b3e4(this + 0x3cc)` queue, `FUN_083a8860(queue, 0, msg)`, check
+  `83aa308(839c0b0(this + 0x3e4), a)`) is generated into `CSGBrowserImplMsg1.cc`. A `const int &` virtual argument
+  from an int member makes no temporary: use an unsigned member. A trace scope followed by a virtual call needs its
+  own `{}` block. `this + 124` setters need plain members, not `word(off)`. Parked: 0x8f694a4 (`@(0,r1)` store
+  with 0xc0000004), 0x913d568.
 
 ## Upstream libraries
 
