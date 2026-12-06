@@ -321,13 +321,6 @@ noted. Halfword and line counts are the size of the difference.
   it. Reading `*src` in each case instead of a `c` local and a `char *q = dst++` copy fixed the rest.
   `goto fail` to a `fail: return 4;` kept in any one of the four places (so the others merge into that block) is
   worse (59-83), and single asm uses of every variable at every statement give nothing below 25.
-- Utf8_ToUtf16 (08106758, 4 halfwords, C in out/wip/Utf8_ToUtf16-4.c): with the surrogate parts in locals (`w = (cp & 0x1f0000)
-  >> 16; t = ((w - 1) & 15) << 6; x = (cp >> 10) & 63; y = cp & 0x3ff; hi = t + x + 0xd800; lo = y + 0xdc00`, in that
-  order) and an `__asm__ volatile ("" : : "r" (dst))` before `hi`, only the `tst r10,r10` of the surrogate `dst == 0`
-  test sits after `shlr2`/`and #63`/`add` where the original issues it after `shlr8`. Other asm positions and
-  variables, pairs of asm uses, swapped `dst` arms and expression forms of `hi`/`lo` tried. A sweep of a single
-  `"r"`/`"+r"` asm use of every local at every statement of the surrogate block (without the `dst` one) gets 3
-  halfwords (`"+r" (lo)` or `"+r" (n)` after `t = ...`); a second asm use on top of that stays at 3.
 - RcssMsgReceive_PowerState (08108710, 2 halfwords, C in out/wip/pss-rcss): the original stores `old310` (frame @12)
   and then the `old308` spill (@24) before loading the first RcssEnum_ToValue table address into r4; ours loads the
   table first and stores @24 before @12. The C reads `old308` before `old310` (the other order rotates
