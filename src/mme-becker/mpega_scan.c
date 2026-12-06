@@ -44,7 +44,7 @@ extern const char s_id3[] __asm__("d_081f6be4");
 int mpega_find_header(unsigned char *buf, int len, unsigned int *offset, unsigned char *ref);
 int mpega_parse_id3v22(struct mpega_id3 *t);
 int mpega_parse_id3v2(struct mpega_id3 *t, int v4) __asm__("FUN_0810b9e0");
-int mpega_parse_id3v1(struct mpega_id3 *t, struct mpega_src *s) __asm__("FUN_0810cd20");
+int mpega_parse_id3v1(struct mpega_id3 *t, struct mpega_src *s);
 int mpega_parse_frames(struct mpega_id3 *t, int64_t remain, unsigned char *buf, int64_t len);
 
 int mpega_scan(struct mpega_src *s, struct mpega_scan *sc, int size, int flags)
