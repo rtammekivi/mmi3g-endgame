@@ -677,3 +677,4 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
 - Bluetooth leftovers parked: `084823e0` call-with-flag family, `08836a70`, the gate-proxy forwarders, the 19/18-instruction
   `0848374c`/`08483864` functions (read caller registers), the 37-instruction `08481430` family, the `084838a8` PTMF invokers,
   the 107-instruction `0881b060` family, the per-class `0897xxxx` FSM functions and the `0x883` BTHS handlers not generated.
+- Bluetooth `bt/` FSM round: the `0881b060`-family triggers (14), dispatchers `0881b96c`, `089734e0`, `0897553c`, `08979e18`, `transition()` copies and `staticInit` pairs are in C; `08976b64`, the larger `0881cf30`/`0881cc38` families and the `0881a91c`/`0881aa1c` constructors/destructors, the `0897xxxx` per-class bodies and the `08f8` big handlers stay in asm.
