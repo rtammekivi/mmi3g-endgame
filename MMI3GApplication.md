@@ -677,3 +677,21 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
 - Bluetooth leftovers parked: `084823e0` call-with-flag family, `08836a70`, the gate-proxy forwarders, the 19/18-instruction
   `0848374c`/`08483864` functions (read caller registers), the 37-instruction `08481430` family, the `084838a8` PTMF invokers,
   the 107-instruction `0881b060` family, the per-class `0897xxxx` FSM functions and the `0x883` BTHS handlers not generated.
+
+## Audio, tuner and CSPH/DAB stub generators
+
+`tools/gensph*.py` emit the `*AV6.cc` sources under `audio/` and `tuner/` (CEvTime static initialisers, factories, setters,
+trace forwarders, create/destroy/handle, ctor/dtor, constant getters, post tests); each keeps only functions that match.
+
+- Constant getters need `-fno-omit-frame-pointer`; the D2-style dtors need `-fno-optimize-sibling-calls`.
+- Constructors and destructors take their address from `asmtree-syms` (`_ZN9T09071224C1Ei=...`, prefix is `len("T"+addr)`).
+- A static initialiser's C label is its asm address minus 4; grep for that label before defining one.
+- `&(x = 0)` as an argument moves the store into the jsr delay slot; a `switch` gives the `shld`/`tst` bit tests.
+
+Parked:
+- 0x8363774, 0x83634e8, 0x8363578: ctx pointer wants r0 as base of `@(r0,r1)`, ours picks r2.
+- 0x836446c: mixer pointer lands in r0 where the original has r2.
+- 0x8363ec0: static init with numeric info and name, no s_ labels.
+- 0x837d37c, 0x837d408: `cmp/hs` vs `cmp/hi` and an extra `mov.l r8,@-r15`.
+- 0x9092cc0, 0x9098b4c, 0x90b1120 (71/77/79-insn SA requests): register split p/r8 vs r9 and the 68-byte frame.
+- 0x90c5ce8 (81-insn handle family), the 374-insn switch handlers (about 45), 0x89b3794 and the other large 0x89b functions.
