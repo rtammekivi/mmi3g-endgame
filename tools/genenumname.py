@@ -215,7 +215,7 @@ def probes(ins):
             x = s32(x) if len(m.group(1)) == 8 else x
             if 0x08000000 <= x < 0x0a000000:
                 continue
-            ps |= set(range(x - 3, x + 20))
+            ps |= set(range(x - 24, x + 28))
         m = re.match(r"(?:cmp/eq|mov) #(-?\d+),r\d+$", s)
         if m:
             x = int(m.group(1))
