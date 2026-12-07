@@ -35,4 +35,10 @@ int **FUN_0907e7c8(int **a, int **b) { if (a != b) { F_FUN_0907e630(a, 1, 0); in
 void F_FUN_08078b38(char *, char *) __asm__("FUN_08078b38");
 struct S090c049c { int a; short b; char c; int d; char e[12]; };
 void FUN_090c049c(S090c049c *a, S090c049c *b) { a->a = b->a; a->b = b->b; a->c = b->c; a->d = b->d; F_FUN_08078b38((char *)a + 12, (char *)b + 12); }
+int FUN_090736c0(int *a, int *b) { if (a[1] == b[1] && F_FUN_0806d7e8((char *)a, (char *)b) && a[2] == b[2] && a[3] == b[3]) return 1; return 0; }
+int F_FUN_08049910(char *, char *, int) __asm__("FUN_08049910");
+void F_FUN_0808aadc(char *, char *) __asm__("FUN_0808aadc");
+void FUN_0907d570(char *a, char *b) { *(int *)a = *(int *)b; F_FUN_08049910(a + 4, b + 4, 3); *(int *)(a + 8) = *(int *)(b + 8); *(int *)(a + 12) = *(int *)(b + 12); F_FUN_0808aadc(a + 16, b + 16); }
+int F_FUN_08474554(char *, char *) __asm__("FUN_08474554");
+int FUN_0907d4d0(char *a, char *b) { int r = 0; if (*(int *)a == *(int *)b && (*(int *)(a + 4) & 0xffffff) == (*(int *)(b + 4) & 0xffffff) && *(int *)(a + 8) == *(int *)(b + 8) && *(int *)(a + 12) == *(int *)(b + 12) && F_FUN_08474554(a + 16, b + 16)) r = 1; return r; }
 }
