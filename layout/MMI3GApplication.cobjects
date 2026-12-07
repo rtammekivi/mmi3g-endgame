@@ -1154,6 +1154,7 @@ split src/MMI3GApplication/bt/CBTBt22E.cc
 split src/MMI3GApplication/bt/CBTBt22F.cc
 split src/MMI3GApplication/bt/CBTBt22G.cc
 split src/MMI3GApplication/browser/CBrowserBt22A.cc
+split src/MMI3GApplication/browser/CBrowserBt24A.cc
 split src/MMI3GApplication/bt/CBTBt22J.cc
 split src/MMI3GApplication/bt/CBTBt22K.cc
 split src/MMI3GApplication/bt/CBTBt22L.cc
