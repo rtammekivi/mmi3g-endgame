@@ -1492,6 +1492,8 @@ split src/MMI3GApplication/misc27/MiscAV27D.cc
 split src/MMI3GApplication/misc27/MiscAV27E.cc
 split src/MMI3GApplication/bt/CBTR33B.cc
 split src/MMI3GApplication/bt/CBTR33C.cc
+split src/MMI3GApplication/bt/CBTR36A.cc
+split src/MMI3GApplication/bt/CBTR36B.cc
 split src/MMI3GApplication/bt/CBTR33D.cc
 split src/MMI3GApplication/bt/CSmsR33A.cc
 split src/MMI3GApplication/browser/CBrowserR33A.cc
