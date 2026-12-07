@@ -31,3 +31,25 @@ void f0842a2d8(char *self)
         g0842a2d8(*e);
     }
 }
+
+void rs0842ac5c(char *, int, int *) __asm__("FUN_080774b0");
+char *at0842ac5c(char *, int) __asm__("FUN_08429eac");
+char *g0842ac5c(char *) __asm__("FUN_08429838");
+int h0842ac5c(char *, unsigned char) __asm__("FUN_08434470");
+void ap0842ac5c(char *, char **) __asm__("FUN_0805f580");
+void f0842ac5c(char *self, unsigned char *key, char *out) __asm__("FUN_0842ac5c");
+
+void f0842ac5c(char *self, unsigned char *key, char *out)
+{
+    char *x = 0;
+    int z = 0;
+    rs0842ac5c(out, 0, &z);
+    char *l = self + 28;
+    for (int i = 0; i < *(int *)(self + 28); i++) {
+        x = g0842ac5c(at0842ac5c(l, i));
+        if (x && h0842ac5c(x, *key)) {
+            char *y = x;
+            ap0842ac5c(out, &y);
+        }
+    }
+}
