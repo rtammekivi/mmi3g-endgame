@@ -1311,8 +1311,14 @@ split src/MMI3GApplication/audio/CDiagnoseSpeechAV16B.cc
 split src/MMI3GApplication/audio/CDiagnoseSpeechAV16C.cc
 split src/MMI3GApplication/audio/saWriteAV17.cc
 split src/MMI3GApplication/audio/reqTraceAV17.cc
+split src/MMI3GApplication/audio/reqTraceAV34.cc
 split src/MMI3GApplication/audio/reqSwitchAV17.cc
 split src/MMI3GApplication/audio/respAV17.cc
+split src/MMI3GApplication/audio/respAV34.cc
+split src/MMI3GApplication/audio/respAV34B.cc
+split src/MMI3GApplication/audio/respAV34C.cc
+split src/MMI3GApplication/audio/respAV34D.cc
+split src/MMI3GApplication/audio/respAV34F.cc
 split src/MMI3GApplication/audio/enumIntAV18.cc
 split src/MMI3GApplication/audio/enumIntAV18B.cc
 split src/MMI3GApplication/audio/joinAV18.cc
