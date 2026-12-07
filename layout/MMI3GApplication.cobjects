@@ -811,6 +811,17 @@ split src/MMI3GApplication/bt/CBTIdTable.cc
 split src/MMI3GApplication/bt/CBTStaticTable.cc
 split src/MMI3GApplication/usb/CUsbCalls.cc
 split src/MMI3GApplication/usb/CUsbNew.cc
+split src/MMI3GApplication/usb/CUsbRec.cc
+split src/MMI3GApplication/usb/CUsbStatic.cc
+split src/MMI3GApplication/eng/EngSmall.cc
+split src/MMI3GApplication/eng/EngMsgCtor.cc
+split src/MMI3GApplication/eng/EngEnumName.cc
+split src/MMI3GApplication/eng/EngDtorNosib.cc
+split src/MMI3GApplication/eng/liftCalls.cc
+split src/MMI3GApplication/eng/liftCallsNosib.cc
+split src/MMI3GApplication/eng/EngDtorA.cc
+split src/MMI3GApplication/eng/EngDtorANosib.cc
+split src/MMI3GApplication/hdd/CHddSmall2.cc
 split src/MMI3GApplication/hb/switchNameAll.cc
 split src/MMI3GApplication/hb/callNosibMore.cc
 split src/MMI3GApplication/hb/traceOnlyAll.cc
