@@ -53,6 +53,7 @@ public:
     void f088374e8(const unsigned *a) __asm__("FUN_088374e8");
     void f088372f8(const unsigned *a) __asm__("FUN_088372f8");
     void f08832f00(int a) __asm__("FUN_08832f00");
+    void f08832604(int a) __asm__("FUN_08832604");
     void f08838694() __asm__("FUN_08838694");
     void f0883874c() __asm__("FUN_0883874c");
     void f08838804() __asm__("FUN_08838804");
@@ -228,6 +229,11 @@ extern const char msg08833848[] __asm__("s_096617dc");
 extern const CHBTraceInfo trace0883296c __asm__("d_09cfd2a4");
 extern const char msg0883296ca[] __asm__("s_09661278");
 extern const char msg0883296cb[] __asm__("s_0966129c");
+extern const CHBTraceInfo trace08832604 __asm__("d_09cfd2c8");
+extern const char msg08832604a[] __asm__("s_0966113c");
+extern const char msg08832604b[] __asm__("s_09661168");
+void hbSleep25A(int ms) __asm__("FUN_08080784");
+int tail88321a8(char *o, int v) __asm__("FUN_088321a8");
 extern const CHBTraceInfo trace08832f00 __asm__("d_09cfd25c");
 extern const char msg08832f00[] __asm__("s_096614ac");
 
@@ -464,5 +470,30 @@ void CBthsPhonebook25A::f0883296c(const int *a)
         HmiGate25A *gate = &m_hmi40->gate;
         gate->busy = v;
         gate->id = -1;
+    }
+}
+
+void CBthsPhonebook25A::f08832604(int a)
+{
+    CHBTrace trace(&trace08832604);
+    int id = m_hmi40->bthsId();
+    trace.info(msg08832604a, id, hmiValueName(table088328c0, a));
+    if (a != 0x205) {
+        register int k __asm__("r1") = 0x134;
+        __asm__("" : "+r"(k));
+        char *proxy = *(char **)((char *)m_hmi40 + k);
+        if (proxy) {
+            register char *vt __asm__("r0") = *(char **)proxy;
+            k -= 20;
+            register void (*fn)(char *, int, int) __asm__("r3") = (void (*)(char *, int, int))*(int *)(vt + k);
+            fn(proxy, 5, m_hmi40->gate.busy);
+        }
+        HmiGate25A *gate = &m_hmi40->gate;
+        gate->busy = 0;
+        gate->id = -1;
+    } else {
+        hbSleep25A(1000);
+        trace.info(msg08832604b, m_hmi40->bthsId(), *(int *)((char *)this + 140));
+        tail88321a8((char *)this + 20, *(int *)((char *)this + 140));
     }
 }
