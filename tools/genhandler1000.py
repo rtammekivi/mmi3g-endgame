@@ -4,6 +4,7 @@ sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ""))
 import clscheck
 
 D = os.environ.get("GEN_ASM", "out/build/MMI3GApplication/asm/seg0/")
+OPT = {"reread": "2", "pin": "", "nolive": "", "slocal": "", "pinp": "", "sfirst": "", "pins": ""}
 HEAD = """/* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -Isrc/MMI3GApplication/hb */
 /* asmtree-syms: _ZN8CHBTraceC1EPK12CHBTraceInfo=0x08079758 _ZN8CHBTraceD1Ev=0x0807970c */
 #include "CHBTrace.h"
@@ -229,6 +230,9 @@ def step(r, s):
     x = re.match(r"add #(-?\d+),r(\d+)$", s)
     if x:
         v = r.get(int(x.group(2)))
+        if isinstance(v, tuple) and v[0] == "C":
+            r[int(x.group(2))] = ("C", v[1] + int(x.group(1)))
+            return True
         if A(v):
             if v == ("A", "p", 0) and int(x.group(1)) == 20 and "q" in r:
                 r[int(x.group(2))] = ("A", "q", 0)
@@ -243,6 +247,12 @@ def step(r, s):
         if isinstance(a1, tuple) and a1[0] == "C" and A(v):
             r[int(x.group(2))] = ("A", v[1], v[2] + a1[1])
             return True
+        if isinstance(v, tuple) and v[0] == "C" and A(a1):
+            r[int(x.group(2))] = ("A", a1[1], a1[2] + v[1])
+            return True
+        if isinstance(v, tuple) and v[0] == "C" and isinstance(a1, tuple) and a1[0] == "C":
+            r[int(x.group(2))] = ("C", v[1] + a1[1])
+            return True
         return False
     x = re.match(r"mov\.l @(?:\((\d+),)?r(\d+)\)?,r(\d+)$", s)
     if x:
@@ -255,6 +265,14 @@ def step(r, s):
         else:
             return False
         return True
+    x = re.match(r"mov\.([lwb]) @\(r0,r(\d+)\),r(\d+)$", s)
+    if x:
+        v = r.get(int(x.group(2)))
+        c0 = r.get(0)
+        if A(v) and isinstance(c0, tuple) and c0[0] == "C":
+            r[int(x.group(3))] = ("L", {"l": "int", "w": "short", "b": "char"}[x.group(1)], v[1], v[2] + c0[1])
+            return True
+        return False
     x = re.match(r"mov\.([wb]) @r(\d+),r(\d+)$", s)
     if x:
         v = r.get(int(x.group(2)))
@@ -304,7 +322,7 @@ def gen(a, idx):
                 es.append(str(v[1]))
             else:
                 break
-        c["proto"] = "void g%s_%d(char *o%s) __asm__(\"FUN_%08x\");" % (a, ci, "".join(", %s" % t for t in ps), callee)
+        c["proto"] = ("int" if c["jsr"] == "jsr @r0" else "void") + " g%s_%d(char *o%s) __asm__(\"FUN_%08x\");" % (a, ci, "".join(", %s" % t for t in ps), callee)
         c["callx"] = "g%s_%d(s->m_56%s);" % (a, ci, "".join(", %s" % e for e in es))
         c["n"] = ci
     t = []
@@ -319,30 +337,42 @@ def gen(a, idx):
         t.append(c["proto"])
     t.append("")
     t.append("void f%s(char *self, char *p) __asm__(\"FUN_%s\");" % (a, a))
-    t.append("void f%s(char *self, char *p)" % a)
-    t.append("{")
+    pr = next((kk for kk, v in b["regs0"].items() if v == ("A", "p", 0)), None)
+    if OPT["pinp"] and pr is not None:
+        t.append("void f%s(char *self, char *p0)" % a)
+        t.append("{")
+        t.append("    register char *p __asm__(\"r%d\") = p0;" % pr)
+    else:
+        t.append("void f%s(char *self, char *p)" % a)
+        t.append("{")
     t.append("    CHBTrace trace(&t%s);" % a)
+    if not OPT["slocal"] and OPT["sfirst"] and not OPT["pins"]:
+        t.append("    SubH *s;")
     hasq = any(v == ("A", "q", 0) for v in b["regs0"].values())
     if hasq:
         t.append("    char *q = p + 20;")
     t.append("    if (chkH(self, %s))" % ("q" if hasq else "p + 20"))
     t.append("        return;")
-    if os.environ.get("GEN_PIN"):
+    if OPT["pin"]:
         t.append("    register int code __asm__(\"r5\") = *(short *)(p + 22);")
         t.append("    __asm__(\"\" : \"+r\"(code));")
-    elif not os.environ.get("GEN_REREAD"):
+    elif not OPT["reread"]:
         t.append("    short code = *(short *)(p + 22);")
-    t.append("    SubH *s;")
+    if OPT["pins"]:
+        sr = re.search(r"add #124,r(\d+)", " ".join(b["cases"][0]["call"])).group(1)
+        t.append("    register SubH *s __asm__(\"r%s\");" % sr)
+    elif not OPT["slocal"] and not OPT["sfirst"]:
+        t.append("    SubH *s;")
     for ci, c in enumerate(b["cases"]):
-        t.append("    %sif (%s == %d) {" % ("" if ci == 0 else "} else ", ("*(short *)(p + 22)" if (ci == 0 or os.environ.get("GEN_REREAD") != "2" or not hasq) else "*(short *)(q + 2)") if os.environ.get("GEN_REREAD") else "code", c["code"]))
+        t.append("    %sif (%s == %d) {" % ("" if ci == 0 else "} else ", ("*(short *)(p + 22)" if (ci == 0 or OPT["reread"] != "2" or not hasq) else "*(short *)(q + 2)") if OPT["reread"] else "code", c["code"]))
         t.append("        int n = nameH(self);")
-        t.append("        s = (SubH *)(self + 124);")
+        t.append("        %ss = (SubH *)(self + 124);" % ("SubH *" if OPT["slocal"] else ""))
         t.append("        trace.info(fmt%s_%d, n);" % (a, c["n"]))
         t.append("        if (!s->m_56)")
         t.append("            hbAssertFailed(%d, file%s);" % (c["line"], a))
         t.append("        " + c["callx"])
     t.append("    }")
-    if not os.environ.get("GEN_NOLIVE"):
+    if not OPT["nolive"]:
         t.append("    __asm__ volatile(\"\" : : \"r\"(p));")
     t.append("}")
     t.append("")
@@ -355,22 +385,33 @@ if __name__ == "__main__":
     kept = []
     for a in addrs:
         a = a.lstrip("0") if False else a
-        try:
-            g = gen(a if len(a) == 7 else a, 0)
-        except Exception as e:
-            print(a, "error", e)
-            continue
+        g = None
+        r = False
+        for rr in ("2", "1", ""):
+            for sl, pn in (("", ""), ("1", ""), ("", "1"), ("1", "1"), ("", "f"), ("", "s")):
+                OPT.update(reread=rr, slocal=sl, pinp="" if pn in "fs" else pn, sfirst="1" if pn == "f" else "", pins="1" if pn == "s" else "")
+                try:
+                    g = gen(a, 0)
+                except Exception as e:
+                    print(a, "error", e)
+                    g = None
+                if not g:
+                    continue
+                tmp = out + ".tmp.cc"
+                open(tmp, "w").write(HEAD + g)
+                buf = io.StringIO()
+                with contextlib.redirect_stdout(buf):
+                    r = clscheck.check(tmp, None, True)
+                if not r:
+                    open("/tmp/av32_f_%s_%s_%s%s.cc" % (a, rr or "0", sl or "0", pn or "0"), "w").write(HEAD + g)
+                if r:
+                    break
+            if r or not g:
+                break
         if not g:
             print(a, "unsupported")
             continue
-        tmp = out + ".tmp.cc"
-        open(tmp, "w").write(HEAD + g)
-        buf = io.StringIO()
-        with contextlib.redirect_stdout(buf):
-            r = clscheck.check(tmp, None, True)
         print(a, "OK" if r else "FAIL")
-        if not r:
-            open("/tmp/av32_f_%s.cc" % a, "w").write(HEAD + g)
         if r:
             kept.append(g)
     if kept:
