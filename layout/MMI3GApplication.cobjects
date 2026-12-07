@@ -1382,3 +1382,7 @@ split src/MMI3GApplication/bt/CBTBt29D.cc
 split src/MMI3GApplication/bt/CBTBt29E.cc
 split src/MMI3GApplication/bt/CBTBt29F.cc
 split src/MMI3GApplication/browser/CBrowserBt29B.cc
+split src/MMI3GApplication/bt/CBTBt29G.cc
+split src/MMI3GApplication/bt/CBTBt29H.cc
+split src/MMI3GApplication/bt/CBTBt29I.cc
+split src/MMI3GApplication/bt/CBTBt29J.cc
