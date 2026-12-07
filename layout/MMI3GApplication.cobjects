@@ -974,3 +974,16 @@ split src/MMI3GApplication/media/CMed8A.cc
 split src/MMI3GApplication/media/CMed8C.cc
 split src/MMI3GApplication/media/CMed8DNosib.cc
 split src/MMI3GApplication/media/CMed8H.cc
+split src/MMI3GApplication/media/CMed9Nosib.cc
+split src/MMI3GApplication/media/CMed9NoPop.cc
+split src/MMI3GApplication/media/CMed9Trace.cc
+split src/MMI3GApplication/media/CMed9Dtor.cc
+split src/MMI3GApplication/media/CMed9Lift.cc
+split src/MMI3GApplication/media/CMed9LiftNosib.cc
+split src/MMI3GApplication/media/CMed9Trace2.cc
+split src/MMI3GApplication/media/CMed9Misc.cc
+split src/MMI3GApplication/media/CMed9Dtor2Nosib.cc
+split src/MMI3GApplication/media/CMed9Proxy.cc
+split src/MMI3GApplication/media/CMed9Str.cc
+split src/MMI3GApplication/media/CMed9Ctor3.cc
+split src/MMI3GApplication/media/CMed9Sel.cc
