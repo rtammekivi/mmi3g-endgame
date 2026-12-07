@@ -41,6 +41,7 @@ public:
     void f0883846c() __asm__("FUN_0883846c");
     void f08832fac() __asm__("FUN_08832fac");
     void f088328c0(int a) __asm__("FUN_088328c0");
+    void f0883296c(const int *a) __asm__("FUN_0883296c");
     void f08833848(int a) __asm__("FUN_08833848");
     void f08833988(int a) __asm__("FUN_08833988");
     void f08838214() __asm__("FUN_08838214");
@@ -224,6 +225,9 @@ void CBthsPhonebook25A::f088328c0(int a)
 
 extern const CHBTraceInfo trace08833848 __asm__("d_09cfd184");
 extern const char msg08833848[] __asm__("s_096617dc");
+extern const CHBTraceInfo trace0883296c __asm__("d_09cfd2a4");
+extern const char msg0883296ca[] __asm__("s_09661278");
+extern const char msg0883296cb[] __asm__("s_0966129c");
 extern const CHBTraceInfo trace08832f00 __asm__("d_09cfd25c");
 extern const char msg08832f00[] __asm__("s_096614ac");
 
@@ -436,4 +440,29 @@ void CBthsPhonebook25A::f08833848(int a)
     HmiGate25A *gate = &m_hmi40->gate;
     gate->busy = 0;
     gate->id = -1;
+}
+
+void CBthsPhonebook25A::f0883296c(const int *a)
+{
+    CHBTrace trace(&trace0883296c);
+    if (trace.isEnabled(64))
+        trace.debug(msg0883296ca, m_hmi40->bthsId());
+    int v = *a;
+    if (v) {
+        if (trace.isEnabled(64))
+            trace.debug(msg0883296cb, m_hmi40->bthsId());
+    } else {
+        register int k __asm__("r1") = 0x134;
+        __asm__("" : "+r"(k));
+        char *proxy = *(char **)((char *)m_hmi40 + k);
+        if (proxy) {
+            register char *vt __asm__("r0") = *(char **)proxy;
+            k -= 20;
+            register void (*fn)(char *, int, int) __asm__("r3") = (void (*)(char *, int, int))*(int *)(vt + k);
+            fn(proxy, 1, m_hmi40->gate.busy);
+        }
+        HmiGate25A *gate = &m_hmi40->gate;
+        gate->busy = v;
+        gate->id = -1;
+    }
 }
