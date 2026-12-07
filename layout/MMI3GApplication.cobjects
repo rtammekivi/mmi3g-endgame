@@ -1054,6 +1054,17 @@ split src/MMI3GApplication/mme/CMed11DvdMask.cc
 split src/MMI3GApplication/media/CMed11L.cc
 split src/MMI3GApplication/media/CMed11M.cc
 split src/MMI3GApplication/media/CMed11N.cc
+split src/MMI3GApplication/media/CMed12A.cc
+split src/MMI3GApplication/browser/CBrowserMed12A.cc
+split src/MMI3GApplication/browser/CBrowserMed12B.cc
+split src/MMI3GApplication/browser/CBrowserMed12C.cc
+split src/MMI3GApplication/browser/CBrowserMed12D.cc
+split src/MMI3GApplication/media/CMed12D.cc
+split src/MMI3GApplication/media/CMed12F.cc
+split src/MMI3GApplication/media/CMed12G.cc
+split src/MMI3GApplication/media/CMed12H.cc
+split src/MMI3GApplication/media/CMed12I.cc
+split src/MMI3GApplication/media/CMed12J.cc
 split src/MMI3GApplication/bt/CBTBt17A.cc
 split src/MMI3GApplication/bt/CBTBt17B.cc
 split src/MMI3GApplication/bt/CBTBt17C.cc
