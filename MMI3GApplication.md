@@ -729,3 +729,9 @@ Parked:
 - Left: HDD 188, engineering access 379, USB 64, mount job 5, SGX 7 untried or parked in asm. They are the per-class bodies of the
   CIOC/CEngineeringAccess classes (about 65 vtables: `classdb.py` shows the slots), the 100+-instruction trace handlers, the
   hbListCopy/insert/setter families listed above and the `CHddMgrIntImpl` setters.
+
+## Browser and external media round
+
+- Matched under `browser/CBrowserMed5*.cc`, `browser/CSGBrowserImplMsg5.cc`, `media/CExtMed5*.cc` (factories, trace forwarders, message posts, D0/D1 dtors).
+- Parked: 083af00c (global test loads `*d_09a37738` once in the firmware; pointer and int spellings both differ in pool order).
+- Left untried: 0x839e000-0x83a3000 and 0x83a5000-0x83af000 large handlers and message families, 0x85d2000-0x85df000 error-name chain handlers, 0x87b8000-0x87c4000 DMS/CHBList functions.
