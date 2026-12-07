@@ -1241,3 +1241,11 @@ split src/MMI3GApplication/audio/saWriteAV17.cc
 split src/MMI3GApplication/audio/reqTraceAV17.cc
 split src/MMI3GApplication/audio/reqSwitchAV17.cc
 split src/MMI3GApplication/audio/respAV17.cc
+split src/MMI3GApplication/audio/FsmAV19A.cc
+split src/MMI3GApplication/audio/sortListAV19A.cc
+split src/MMI3GApplication/audio/traceAV19A.cc
+split src/MMI3GApplication/audio/traceAV19B.cc
+split src/MMI3GApplication/audio/traceAV19C.cc
+split src/MMI3GApplication/audio/traceAV19D.cc
+split src/MMI3GApplication/audio/traceAV19E.cc
+split src/MMI3GApplication/audio/traceAV19F.cc
