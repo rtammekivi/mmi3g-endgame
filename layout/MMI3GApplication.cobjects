@@ -1019,6 +1019,8 @@ split src/MMI3GApplication/usb/CUsbU11B.cc
 split src/MMI3GApplication/usb/CUsbBt24B.cc
 split src/MMI3GApplication/usb/CUsbBt24C.cc
 split src/MMI3GApplication/usb/CUsbBt24D.cc
+split src/MMI3GApplication/usb/CUsbBt25A.cc
+split src/MMI3GApplication/usb/CUsbBt25B.cc
 split src/MMI3GApplication/eng/EngLoopU11.cc
 split src/MMI3GApplication/eng/EngCtorU11.cc
 split src/MMI3GApplication/eng/EngMaskU11.cc
