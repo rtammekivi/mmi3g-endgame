@@ -1453,3 +1453,4 @@ split src/MMI3GApplication/bt/CBTR32D.cc
 split src/MMI3GApplication/bt/CBTR32E.cc
 split src/MMI3GApplication/bt/CBTR32F.cc
 split src/MMI3GApplication/bt/CBTR32G.cc
+split src/MMI3GApplication/bt/CBTR32H.cc
