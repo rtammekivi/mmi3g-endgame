@@ -270,3 +270,46 @@ void S084382b0::f()
         t.info(fmtD084382b0, i, a, b, *l2()->get(i)->p);
     }
 }
+
+extern const CHBTraceInfo ti08602a68 __asm__("d_09ce2ed8");
+extern const char fmtE08602a68[] __asm__("s_095a0408");
+extern const char fmtA08602a68[] __asm__("s_095a0448");
+extern const char fmtB08602a68[] __asm__("s_095a0484");
+extern const char fmtC08602a68[] __asm__("s_095a04c0");
+extern const char fmtD08602a68[] __asm__("s_095a04fc");
+
+int f08602a68(char *self, char *obj) __asm__("FUN_08602a68");
+int f08602a68(char *self, char *obj)
+{
+    int r = 0;
+    CHBTrace t(&ti08602a68);
+    if (!obj) {
+        t.error(fmtE08602a68);
+        return 0;
+    }
+    char *b = self + 124;
+    if (*(int *)(b + 60) == 1) {
+        *(int *)(b + 60) = r;
+        unsigned short *c = (unsigned short *)(self + 0xae);
+        if (*c)
+            *c = *c - 1;
+        t.info(fmtA08602a68, *c);
+        r = (*(int (**)(char *, unsigned short))(*(char **)obj + 40))(obj, *c);
+    } else if (*(int *)(b + 56) == 1) {
+        *(int *)(b + 56) = r;
+        unsigned short *c = (unsigned short *)(self + 0xac);
+        if (*c)
+            *c = *c - 1;
+        t.info(fmtB08602a68, *c);
+        r = (*(int (**)(char *, unsigned short))(*(char **)obj + 44))(obj, *c);
+    } else if (*(int *)(self + 0xbc) == 1) {
+        *(int *)(self + 0xbc) = r;
+        unsigned short *c = (unsigned short *)(self + 0xb0);
+        if (*c)
+            *c = *c - 1;
+        t.info(fmtC08602a68, *c);
+        r = (*(int (**)(char *, unsigned short))(*(char **)obj + 48))(obj, *c);
+    } else
+        t.info(fmtD08602a68);
+    return r;
+}
