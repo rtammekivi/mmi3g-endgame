@@ -1080,6 +1080,10 @@ split src/MMI3GApplication/media/CMed14A.cc
 split src/MMI3GApplication/media/CMed14B.cc
 split src/MMI3GApplication/media/CMed14C.cc
 split src/MMI3GApplication/media/CMed14D.cc
+split src/MMI3GApplication/media/CMed14E.cc
+split src/MMI3GApplication/media/CMed14F.cc
+split src/MMI3GApplication/media/CMed14G.cc
+split src/MMI3GApplication/media/CMed14H.cc
 split src/MMI3GApplication/bt/CBTBt17A.cc
 split src/MMI3GApplication/bt/CBTBt17B.cc
 split src/MMI3GApplication/bt/CBTBt17C.cc
