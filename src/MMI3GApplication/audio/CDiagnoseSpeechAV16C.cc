@@ -46,3 +46,35 @@ void d08424bb4(char *self)
     body08424bb4(self);
 }
 
+
+extern char vta08369314[] __asm__("d_0949665c");
+extern char vtb08369314[] __asm__("d_094966c4");
+extern char vtc08369314[] __asm__("d_09496730");
+void a083692d4(char *o) __asm__("FUN_083692d4");
+void b08523fc4(char *o) __asm__("FUN_08523fc4");
+void c08077774(char *o) __asm__("FUN_08077774");
+void d0836bb24(char *o) __asm__("FUN_0836bb24");
+void e08368a80(char *o) __asm__("FUN_08368a80");
+void d083693d8(char *self) __asm__("FUN_083693d8");
+
+void d083693d8(char *self)
+{
+    unsigned i = 0;
+    *(char **)self = vta08369314;
+    *(char **)(self + 20) = vtb08369314;
+    *(char **)(self + 24) = vtc08369314;
+    char **p = (char **)(self + 0x3dc);
+    do {
+        char *e = *p++;
+        if (e) {
+            a083692d4(e);
+            del0807e414(e);
+        }
+        i++;
+    } while (i <= 35);
+    b08523fc4(self + 0x368);
+    c08077774(self + 0x364);
+    d0836bb24(self + 24);
+    e08368a80(self + 20);
+    g080753b4(self);
+}
