@@ -1,0 +1,33 @@
+/* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -Isrc/MMI3GApplication/hb */
+/* asmtree-syms: _ZN8CHBTraceC1EPK12CHBTraceInfo=0x08079758 _ZN8CHBTraceD1Ev=0x0807970c */
+#include "CHBTrace.h"
+
+extern const CHBTraceInfo ti0842a2d8 __asm__("d_09cdbecc");
+extern const char s0_0842a2d8[] __asm__("s_09511ca8");
+extern const char s1_0842a2d8[] __asm__("s_09511ccc");
+extern const char s2_0842a2d8[] __asm__("s_09511cd4");
+extern const char s3_0842a2d8[] __asm__("s_09511d00");
+extern const char s4_0842a2d8[] __asm__("s_09511d08");
+extern const char s5_0842a2d8[] __asm__("s_09511d0c");
+extern const char s6_0842a2d8[] __asm__("s_09511d14");
+extern const char s7_0842a2d8[] __asm__("s_09511d18");
+extern const char s8_0842a2d8[] __asm__("s_09511d1c");
+extern const char s9_0842a2d8[] __asm__("s_09511d24");
+extern const char s10_0842a2d8[] __asm__("s_09511d2c");
+extern const char s11_0842a2d8[] __asm__("s_09511d38");
+int *at0842a2d8(char *, int) __asm__("FUN_0807193c");
+void g0842a2d8(int) __asm__("FUN_08434de4");
+void f0842a2d8(char *self) __asm__("FUN_0842a2d8");
+
+void f0842a2d8(char *self)
+{
+    CHBTrace t(&ti0842a2d8);
+    t.info(s0_0842a2d8);
+    t.info(s2_0842a2d8, s4_0842a2d8, s6_0842a2d8, s1_0842a2d8, s3_0842a2d8, s5_0842a2d8, s7_0842a2d8, s8_0842a2d8, s9_0842a2d8, s10_0842a2d8, s11_0842a2d8);
+    char *l = self + 68;
+    int i = 0;
+    while (i < *(int *)l) {
+        int *e = at0842a2d8(l, i++);
+        g0842a2d8(*e);
+    }
+}
