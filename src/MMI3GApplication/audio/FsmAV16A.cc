@@ -332,3 +332,47 @@ void f08362ce8(char *self, int *p)
     h08445fb0(sub7f4(self) + 0x9c, &w);
     wdtor(&w);
 }
+
+struct S0835fd04 {
+    char m_pad[0x9fc];
+    unsigned m_9fc;
+};
+char *x084ec22c(char *a) __asm__("FUN_084ec22c");
+int a0835e8bc(char *a, int v) __asm__("FUN_0835e8bc");
+int a0835e96c(char *a, int v) __asm__("FUN_0835e96c");
+int a0835e914(char *a, int v) __asm__("FUN_0835e914");
+void err0807eea8(int line, const char *file, const char *msg) __asm__("FUN_0807eea8");
+extern const char file0835fd04[] __asm__("s_09493694");
+extern const char msg0835fd04[] __asm__("s_0949375c");
+void f0835fd04(char *self) __asm__("FUN_0835fd04");
+
+void f0835fd04(char *self)
+{
+    switch ((*(S0835fd04 **)(self + 4))->m_9fc) {
+    case 0:
+        a0835e8bc(x084ec22c(*(char **)(self + 12)), 1);
+        break;
+    case 1:
+        a0835e8bc(x084ec22c(*(char **)(self + 12)), 2);
+        a0835e96c(x084ec22c(*(char **)(self + 12)), 5);
+        a0835e914(x084ec22c(*(char **)(self + 12)), 1);
+        break;
+    case 2:
+        a0835e8bc(x084ec22c(*(char **)(self + 12)), 2);
+        a0835e96c(x084ec22c(*(char **)(self + 12)), 3);
+        a0835e914(x084ec22c(*(char **)(self + 12)), 1);
+        break;
+    case 3:
+        a0835e8bc(x084ec22c(*(char **)(self + 12)), 2);
+        a0835e96c(x084ec22c(*(char **)(self + 12)), 1);
+        a0835e914(x084ec22c(*(char **)(self + 12)), 1);
+        break;
+    case 4:
+        a0835e8bc(x084ec22c(*(char **)(self + 12)), 4);
+        break;
+    default:
+        err0807eea8(640, file0835fd04, msg0835fd04);
+        break;
+    }
+    z08c6d43a(x084ec22c(*(char **)(self + 12)));
+}
