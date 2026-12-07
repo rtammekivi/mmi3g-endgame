@@ -1088,3 +1088,17 @@ split src/MMI3GApplication/audio/factoryAV11.cc
 split src/MMI3GApplication/audio/factory2AV11.cc
 split src/MMI3GApplication/audio/sendAV11.cc
 split src/MMI3GApplication/audio/diagAV11.cc
+split src/MMI3GApplication/bt/CBTBt20A.cc
+split src/MMI3GApplication/bt/CBTBt20B.cc
+split src/MMI3GApplication/bt/CBTBt20C.cc
+split src/MMI3GApplication/bt/CBTBt20D.cc
+split src/MMI3GApplication/bt/CBTBt20E.cc
+split src/MMI3GApplication/bt/CBTBt20F.cc
+split src/MMI3GApplication/bt/CBTBt20H.cc
+split src/MMI3GApplication/bt/CBTBt20I.cc
+split src/MMI3GApplication/bt/CBTBt20J.cc
+split src/MMI3GApplication/bt/CBTBt20K.cc
+split src/MMI3GApplication/bt/CBTBt20L.cc
+split src/MMI3GApplication/bt/CBTBt20M.cc
+split src/MMI3GApplication/bt/CBTBt20N.cc
+split src/MMI3GApplication/bt/CBTBt20O.cc
