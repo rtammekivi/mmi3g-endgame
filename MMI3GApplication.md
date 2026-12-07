@@ -688,3 +688,11 @@ Parked:
 - 0x837d37c, 0x837d408: `cmp/hs` vs `cmp/hi` and an extra `mov.l r8,@-r15`.
 - 0x9092cc0, 0x9098b4c, 0x90b1120 (71/77/79-insn SA requests): register split p/r8 vs r9 and the 68-byte frame.
 - 0x90c5ce8 (81-insn handle family), the 374-insn switch handlers (about 45), 0x89b3794 and the other large 0x89b functions.
+- Generators of the 2,6k-function round (match-only; `hb/*All*.cc`, `hb/*Inst2..5.cc`, `leaf/*_2.cc`, `leaf/*_4.cc`): `genlistinsert.py`, `genswitchname.py`
+  (jump-table string switches), `gentraceonly.py`, `geneq.py` (pair equality with `movt`), `genassignswap.py` (copy-swap `operator=`),
+  `gengetstring.py`, `gentmpcall.py`, `gencondcall.py`, `genfactory.py`, `genstaticevtime.py`, `genleaf2.py`, `liftstraight.py`/`liftgoto.py`.
+  A pruned asm file that starts 4 bytes late is a static-init leftover already covered by a matched function: regenerating it gives a
+  duplicate-`FUN` link error. Scan new files for `.section .text.FUN_*` names defined twice before registering.
+- Parked in `usb/`, round 2: 0x89c23d8, 0x89c247c (equality, r6 against r2), 0x89c2aa8.
+- Parked: the ~330 setters (state check, compare, store, notify) where the firmware recomputes `this + off` or a `mov.w` constant that GCC CSEs;
+  about 95 hbListCopy and 200 insert instances with inline-constructor vptr elements.
