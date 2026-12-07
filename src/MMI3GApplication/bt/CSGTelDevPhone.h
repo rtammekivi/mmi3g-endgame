@@ -176,6 +176,7 @@ public:
     void Evnt_PhoneEvCallforward(const int &a, const int &b, const int &c, const int &d, const int &e, const int &f, int gcf) __asm__("FUN_084aa718");
     void Evnt_PhoneEvNameVersion(const CHBString &name, const CHBString &version, int gcf) __asm__("FUN_084aa428");
     void Evnt_PhoneEvDump(const CHBString &dump, int gcf) __asm__("FUN_084aac98");
+    void Evnt_PhoneEvUssd(const CHBString &data, const int &b, const int &c, int gcf) __asm__("FUN_084aaaa4");
 
 private:
     char *callbacks() { return (char *)this + 20; }
@@ -192,5 +193,6 @@ typedef void (*CbFn1)(void *, const int *);
 typedef void (*CbFn)(void *, const int *, const int *);
 typedef void (*CbFnI)(void *, const int *, const CHBString *);
 typedef void (*CbFnS)(void *, const CHBString *, const int *);
+typedef void (*CbFnS3)(void *, const CHBString *, const int *, const int *);
 
 #endif

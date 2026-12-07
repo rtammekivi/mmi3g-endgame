@@ -18,6 +18,7 @@ public:
     int checkObj(const char *name, const void *a) __asm__("FUN_08f7161c");
     int checkInt(const char *name, const int &a) __asm__("FUN_08f716c8");
     int checkObjB(const char *name, const void *a) __asm__("FUN_08f71568");
+    int checkObjC(const char *name, const void *a) __asm__("FUN_08f71888");
 };
 
 class CBSSMessage {
@@ -38,6 +39,7 @@ public:
     int Call_BSS_GAP_Open(int a) __asm__("FUN_084827ac");
     int Call_BSS_GAP_SendHCICommand(const CHBString &a, int b) __asm__("FUN_08482298");
     int Call_BSS_GAP_ServiceListGet(const CHBString &a, int b) __asm__("FUN_084825d8");
+    int Call_BSS_GAP_EnabledServicesSet(const int &a, const int &b, int c) __asm__("FUN_084831fc");
 
 private:
     CBSSHandle *lookup(const char *name) __asm__("FUN_08f71c00");

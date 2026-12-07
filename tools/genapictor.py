@@ -30,7 +30,7 @@ def parse(a):
 
 
 def build(a, loads):
-    if loads[0] != 0x8f72544:
+    if 0x8f72544 not in loads[:3]:
         return None
     rest = [v for v in loads if v not in (0x8f72544, 0x8078040, 0x8f72de4, 0x8077774)]
     if len(rest) < 4:

@@ -1119,6 +1119,9 @@ split src/MMI3GApplication/bt/CBTBt20M.cc
 split src/MMI3GApplication/bt/CBTBt20N.cc
 split src/MMI3GApplication/bt/CBTBt20O.cc
 split src/MMI3GApplication/bt/CBTBt21A.cc
+split src/MMI3GApplication/bt/CBTBt21B.cc
+split src/MMI3GApplication/bt/CBTApiCtor21.cc
+split src/MMI3GApplication/bt/CBTBt21C.cc
 split src/MMI3GApplication/hb/staticInitAV12.cc
 split src/MMI3GApplication/audio/smallAV12.cc
 split src/MMI3GApplication/audio/CDiagnoseSpeechAV12.cc
