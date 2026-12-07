@@ -767,5 +767,19 @@ Parked:
   `listEqInst.cc`, `listCopyCtorInst.cc`, `dsiStubNotifyInst.cc` (functions that compile identical; the rest are skipped).
 - Parked: 0x917d230 family (a load is placed differently), the 45-instruction trace-plus-vcall family at 0x8426408 (delay slot),
   58-instruction array equality, FSM single-arm variants of 120/151+ instructions, 0x902-0x906 local-static leftovers.
-- Untried: 38-instruction proxy request senders 0x91489d4, 0x9148a28, 0x9148a7c, 0x9148ad0 (`newMsg(self, 33)`, four int stores at
-  +120+8..+20, sibcall `FUN_08093164`); other DSI stub senders; small 0x842 families; CDiagnoseSpeech and CTVTunerPresCtrl.
+
+## Audio/tuner small families (mmi-av9)
+
+- Matched with `tools/genretctor.py`, `genvdtor.py`, `genstatictab.py`, `genstatecheck.py`, `gensetnotify.py`, `genmixreq.py`,
+  `gentraceonly2.py` (`hb/retCtorAV9.cc`, `vdtorAV9.cc`, `staticTabAV9.cc`, `stateCheckAV9.cc`, `setNotifyAV9.cc`,
+  `audio/CAudioMixerReqAV9.cc`, `hb/traceOnlyAV9.cc`) and by hand (`hbProxySendAV9.cc`, `factory*AV9.cc`, `owner*AV9.cc`,
+  `sortedFindAV9.cc`, `audio/CAudioBufAV9.cc`, `CAudioChainAV9.cc`, `CDiagnoseSpeechCmpAV9.cc`, `tuner/CTVTunerTinyAV9.cc`).
+- Shapes: a call through `(*(Sink **)sub)->m_72(sub, &zero)` is a virtual call on an embedded sub-object, and the zero local is
+  `&(zero = 0)` (`CTVTunerTinyAV9.cc`); `*p == 2 && check()` setters are `if (state == 2 && check(sub)) return;`; a
+  `T *create() { T *o = 0; if (!holder) assert; else { int v = ...; o = new T(v, a); } return o; }` factory needs the field copied to a
+  local inside the `else` block; `operator==`/`!=` against a temporary wrapper is `W w; return *s == w.get();`.
+- Parked: 0x8350e54 family (6; registers `r8/r9/r10/r11` assigned a/c/self/b in the firmware, self comes first in ours), 0x86f3010
+  family (`lower` with a 4-byte comparator local: `mov r10,r6` sits in the `jsr` delay slot in the firmware, `mov r14,r7` in ours),
+  0x870cbd8 family (union equality, `r6` where ours picks `r2`), 0x842f0b0 (`short` stores to a rect: store order and base copy),
+  0x8609c98/0x8609df0 (struct-return `CHBString` temporaries), 0x8609c34, 0x8425e0c (trace plus vcall, delay slot like 0x8426408),
+  the 0x9092cc0/0x9098b4c request families.
