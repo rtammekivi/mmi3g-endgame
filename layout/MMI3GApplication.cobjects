@@ -157,11 +157,16 @@ split src/MMI3GApplication/browser/CBrowserMed7G.cc
 split src/MMI3GApplication/browser/CBrowserMed7H.cc
 split src/MMI3GApplication/browser/CBrowserMed7I.cc
 split src/MMI3GApplication/browser/CBrowserMed7J.cc
+split src/MMI3GApplication/browser/CBrowserMed7K.cc
+split src/MMI3GApplication/browser/CBrowserMed7L.cc
 split src/MMI3GApplication/media/CExtMed7A.cc
 split src/MMI3GApplication/media/CExtMed7B.cc
 split src/MMI3GApplication/media/CExtMed7C.cc
 split src/MMI3GApplication/media/CExtMed7D.cc
 split src/MMI3GApplication/media/CExtMed7E.cc
+split src/MMI3GApplication/media/CExtMed7F.cc
+split src/MMI3GApplication/media/CExtMed7G.cc
+split src/MMI3GApplication/media/CExtMed7H.cc
 split src/MMI3GApplication/media/CExtMed5A.cc
 split src/MMI3GApplication/media/CExtMed5Leaf.cc
 split src/MMI3GApplication/media/CExtMed5LeafNosib.cc
