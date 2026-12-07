@@ -1101,6 +1101,7 @@ split src/MMI3GApplication/media/CMed17C.cc
 split src/MMI3GApplication/media/CMed19B.cc
 split src/MMI3GApplication/media/CMed19C.cc
 split src/MMI3GApplication/media/CMed19D.cc
+split src/MMI3GApplication/media/CMed19E.cc
 split src/MMI3GApplication/media/CMed17D.cc
 split src/MMI3GApplication/media/CExtMed17A.cc
 split src/MMI3GApplication/media/CExtMed17C.cc
