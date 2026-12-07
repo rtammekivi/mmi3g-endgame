@@ -1320,3 +1320,12 @@ split src/MMI3GApplication/misc23/ListDtorAV23A.cc
 split src/MMI3GApplication/misc23/TraceAV23A.cc
 split src/MMI3GApplication/misc23/TraceAV23B.cc
 split src/MMI3GApplication/misc23/TraceAV23C.cc
+split src/MMI3GApplication/misc23/ClearAV23A.cc
+split src/MMI3GApplication/misc23/DtorAV23B.cc
+split src/MMI3GApplication/misc23/DtorAV23C.cc
+split src/MMI3GApplication/misc23/MsgAV23A.cc
+split src/MMI3GApplication/misc23/DtorAV23D.cc
+split src/MMI3GApplication/misc23/RemoveAV23A.cc
+split src/MMI3GApplication/misc23/RemoveAV23B.cc
+split src/MMI3GApplication/misc23/RemoveAV23C.cc
+split src/MMI3GApplication/misc23/RemoveAV23D.cc
