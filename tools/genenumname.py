@@ -152,7 +152,7 @@ def probes(ins):
             x = s32(x) if len(m.group(1)) == 8 else x
             if 0x08000000 <= x < 0x0a000000:
                 continue
-            ps |= {x, x - 1, x + 1}
+            ps |= {x, x - 1, x + 1, x - 2, x - 3, x + 2, x + 3}
         m = re.match(r"(?:cmp/eq|mov) #(-?\d+),r\d+$", s)
         if m:
             x = int(m.group(1))
