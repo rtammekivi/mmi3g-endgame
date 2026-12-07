@@ -51,3 +51,35 @@ void f0842a924(char *self)
     dl0842a924(&l);
     de0842a924(&e);
 }
+
+
+struct L08435340 {
+    int count;
+    int cap;
+    int *d;
+    int dflt[3];
+};
+extern const CHBTraceInfo ti08435340 __asm__("d_09cdbf9c");
+extern const char fmt1_08435340[] __asm__("s_09516ee8");
+extern const char fmt2_08435340[] __asm__("s_09516f14");
+L08435340 get08435340(char *) __asm__("FUN_08434560");
+void rs08435340(char *, int, unsigned char *) __asm__("FUN_08066840");
+int *at08435340(L08435340 *, int) __asm__("FUN_0843184c");
+void ap08435340(char *, int *) __asm__("FUN_08066ae0");
+void dtor08435340(L08435340 *) __asm__("FUN_08431658");
+void f08435340(char *self) __asm__("FUN_08435340");
+
+void f08435340(char *self)
+{
+    CHBTrace t(&ti08435340);
+    t.info(fmt1_08435340);
+    L08435340 l = get08435340(self);
+    if (l.count) {
+        unsigned char z = 0;
+        rs08435340(self + 28, 0, &z);
+        for (int i = 0; i < l.count;)
+            ap08435340(self + 28, at08435340(&l, i++));
+    } else
+        t.info(fmt2_08435340);
+    dtor08435340(&l);
+}
