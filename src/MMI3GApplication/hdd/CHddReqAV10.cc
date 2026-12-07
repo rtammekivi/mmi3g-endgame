@@ -144,47 +144,5 @@ void f08531aa8(char *self)
     }
 }
 
-void f08531b44(char *self, int a) __asm__("FUN_08531b44");
-void f08531b44(char *self, int a)
-{
-    int s = *(int *)(self + 0x224);
-    if (s == 0) {
-        char *vt = *(char **)self + 124;
-        Key0853 err;
-        err.m_a = s;
-        err.m_b = 5;
-        (*(void (**)(char *, int *, int *))(vt + 52))(self, &err.m_a, &err.m_b);
-    } else {
-        Key0853 key;
-        int v = f06fb00();
-        int mode = 2;
-        keyctor0853(&key, &mode, v);
-        Msg0853 *m = (Msg0853 *)operator new(84);
-        if (m)
-            msgctor0853(m, &key, 13, 0, *b, 0);
-        send0853(*(char **)(self + 0x250), m);
-    }
-}
 
-void f08531c28(char *self, int a) __asm__("FUN_08531c28");
-void f08531c28(char *self, int a)
-{
-    int s = *(int *)(self + 0x224);
-    if (s == 0) {
-        char *vt = *(char **)self + 124;
-        Key0853 err;
-        err.m_a = s;
-        err.m_b = 5;
-        (*(void (**)(char *, int *, int *))(vt + 56))(self, &err.m_a, &err.m_b);
-    } else {
-        Key0853 key;
-        int v = f06fb00();
-        int mode = 2;
-        keyctor0853(&key, &mode, v);
-        Msg0853 *m = (Msg0853 *)operator new(84);
-        if (m)
-            msgctor0853(m, &key, 15, 0, *b, 0);
-        send0853(*(char **)(self + 0x250), m);
-    }
-}
 
