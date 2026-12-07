@@ -150,5 +150,7 @@ if "rror" in res and not bad:
     print(res[:1500])
     sys.exit(1)
 good = [x for x in items if x[0] not in bad]
+if os.environ.get("KEEP_ALL"):
+    open(out[:-3] + "_all.cc", "w").write(build(items))
 open(out, "w").write(build(good))
 print("matched", len(good), "of", len(items), "bad", sorted(bad))

@@ -1225,3 +1225,4 @@ split src/MMI3GApplication/audio/FsmAV14E.cc
 split src/MMI3GApplication/audio/FsmAV14F.cc
 split src/MMI3GApplication/audio/saWriteAV17.cc
 split src/MMI3GApplication/audio/reqTraceAV17.cc
+split src/MMI3GApplication/audio/reqSwitchAV17.cc
