@@ -1271,6 +1271,8 @@ split src/MMI3GApplication/eng/CEngBt28G.cc
 split src/MMI3GApplication/eng/CEngBt28H.cc
 split src/MMI3GApplication/eng/CEngBt28I.cc
 split src/MMI3GApplication/eng/CEngBt28J.cc
+split src/MMI3GApplication/eng/CEngBt28K.cc
+split src/MMI3GApplication/bt/CSmsBt28A.cc
 split src/MMI3GApplication/audio/FsmAV14A.cc
 split src/MMI3GApplication/audio/FsmAV14B.cc
 split src/MMI3GApplication/audio/CDiagnoseSpeechAV14A.cc
