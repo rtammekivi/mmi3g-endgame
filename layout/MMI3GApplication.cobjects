@@ -1136,3 +1136,10 @@ split src/MMI3GApplication/hb/staticTabAV12.cc
 split src/MMI3GApplication/audio/liftAV12.cc
 split src/MMI3GApplication/audio/liftAV12Nosib.cc
 split src/MMI3GApplication/hb/copyFieldsAV12.cc
+split src/MMI3GApplication/audio/CDiagnoseSpeechAV13A.cc
+split src/MMI3GApplication/audio/CDiagnoseSpeechAV13B.cc
+split src/MMI3GApplication/audio/CDiagnoseSpeechAV13C.cc
+split src/MMI3GApplication/audio/CDiagnoseSpeechAV13D.cc
+split src/MMI3GApplication/audio/CDiagnoseSpeechAV13E.cc
+split src/MMI3GApplication/audio/CDiagnoseSpeechAV13F.cc
+split src/MMI3GApplication/audio/CDiagnoseSpeechAV13G.cc
