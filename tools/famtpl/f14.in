@@ -1,0 +1,21 @@
+//@family 0852bd70
+//@syms _ZN3TmpD1Ev=0x0806b194
+//@msyms _ZN@@len("M" + A)@@M@@A@@C1ERK3Tmpi=0x@@P2[4:]@@
+//@shared-begin
+struct Tmp {
+    int m[4];
+    ~Tmp();
+};
+Tmp mkTmp(void *self) __asm__("FUN_0809313c");
+//@shared-end
+struct M@@A@@ {
+    char m[@@I12@@];
+    static void *operator new(unsigned) throw() __asm__("FUN_0807e738");
+    M@@A@@(const Tmp &t, int kind);
+};
+M@@A@@ *f@@A@@(void *self, int kind) __asm__("FUN_@@A@@");
+M@@A@@ *f@@A@@(void *self, int kind)
+{
+    Tmp t = mkTmp(self);
+    return new M@@A@@(t, kind);
+}

@@ -1,4 +1,5 @@
 """Generate a source with CHBList<T>::~CHBList instances whose element has a plain out-of-line destructor (element destructor loop, delete[], destructor on m_default). Element size and destructor come from the asm tree; keeps only functions that match. Run from the repo root inside nix develop: tools/genlistdtor.py <out.cc>"""
+"""Generate a source with CHBList<T>::~CHBList instances whose element has a virtual destructor (delete[] loop calling slot 0, then the element destructor on m_default). Element size and destructor come from the asm tree; keeps only functions that match. Run from the repo root inside nix develop: tools/genlistdtor.py <out.cc>"""
 import glob, re, os, sys, io, contextlib
 sys.path.insert(0, "tools")
 import clscheck
@@ -13,6 +14,7 @@ for f in sorted(glob.glob(d + "FUN_*.S")):
         continue
     t = open(f).read()
     pool = re.findall(r"\.(?:u)?a?long (\w+)", t)
+    pool = pool[:2]
     if len(pool) != 2 or pool[1] != "FUN_0807e79c" or not pool[0].startswith("FUN_"):
         continue
     ins = [re.sub(r"^.*?! [0-9a-f]+ ", "", l) for l in t.split("\n") if l.startswith("\t.short")]
@@ -34,6 +36,7 @@ def build(items, path):
     for a in items:
         size, dt = feat[a]
         E = "E" + a
+        E = "E" + dt
         syms.append("_ZN%d%sD1Ev=0x%s" % (len(E), E, dt))
         syms.append("_ZN7CHBListI%d%sED1Ev=0x%s" % (len(E), E, a))
         body += "struct %s {\n    ~%s();\n    int m[%d];\n};\n\ntemplate CHBList<%s>::~CHBList();\n\n" % (E, E, size // 4, E)

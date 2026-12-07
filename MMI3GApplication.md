@@ -708,3 +708,24 @@ Parked:
   Parked: 0x88363b4, 0x8836438 (3-argument `CBthsPhonebook` forwarders, as 0x88364f8), 0x8838214 and the 0x8838694/0x883874c/0x8838804, 0x8839130/0x883929c
   families (`m_300->m_134` proxy load keeps `r0` and `m_300` in r8/r2 where ours reloads), 0x8833b48 (`r0` chain), 0x88393cc, 0x89847e0 (`mov.w 0x8c` + `@(r0,r1)` field load folds to `add #124`),
   0x8970b60 (`get(...)->m_118` folds into `add r8,r0`), 0x8972b3c, 0x898fa08 (`@(0,r8)` slot call), 0x89850b0, 0x898ff98 (`mov.l @(44,r9),r9` in the `CHBString` constructor delay slot), 0x8971268 (the `0x81`/`+16` code keeps `r0+24` in r9 from the load). The `08973a60`-style `staticInit` leftovers are covered by `hb/staticInitEventAll.cc`.
+
+## Engineering access, HDD and USB round
+
+`eng/` (generated from the asm, each file keeps only functions that match; sources `eng/*.cc`):
+- `tools/genstaticmulti.py`: multi-call static initializers (`priority == 0xffff && initialize == 1/0`, guard recomputed where the
+  firmware emits a `movt`; label = address, or address - 4 unless the body starts `mov r4,r0`). 49 of 50.
+- `tools/gentypeswitch.py`: engineering request handlers `trace; switch (msg->type)` with arms 11, 12, 1 (that arm order) and a
+  default warning; self/msg registers read from the prologue.
+- `tools/genfieldreset.py`: `trace; one log call; constant stores into self (+K)`.
+- `tools/genfamily.py <template.in> <out.cc>` (templates in `tools/famtpl/`; `tools/genlistdtor2.py` is the plain-element list destructor variant): every asm function with the same mnemonic sequence as the template's `//@family`
+  address gets the template body (`@@expr@@` over `A`, `I<k>` first integer of instruction k, `P<k>` pool entry k); `//@shared-begin`
+  blocks, `//@syms` and per-member `//@msyms` feed the asmtree-syms. Used for the CIOC `requestWrite*` families (trace, key
+  `const unsigned long long &`, vcall with `const int &` temporaries), `CHBList` stream in/out, `CHBList(int)` with an element ctor
+  and dtor (the dtor makes `new[]` store a cookie), `new Msg(tmp, kind)` factories, sub-object forwarders.
+- Parked (still asm, tried): 0x8905970 family (`unsigned long long` -1 at +60 and an int at +68: the firmware keeps two registers for
+  -1 and orders the stores around `mov #0`; five spellings), the D0 deleting destructors of the CIOC classes (0x89202d0, 0x890521c,
+  0x8905ce4: need the class skeletons), the `0852ee0c` four (`add r1,r4` with no `r1`: tails of functions that start earlier),
+  0x852c11c-style message senders with a spilled stack payload, 0x853a590 and 0x89c2074 (`new M(..)` then a store and a sibcall: the firmware hoists both argument moves above the store, ours keeps them behind it).
+- Left: HDD 188, engineering access 379, USB 64, mount job 5, SGX 7 untried or parked in asm. They are the per-class bodies of the
+  CIOC/CEngineeringAccess classes (about 65 vtables: `classdb.py` shows the slots), the 100+-instruction trace handlers, the
+  hbListCopy/insert/setter families listed above and the `CHddMgrIntImpl` setters.

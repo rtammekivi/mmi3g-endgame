@@ -1,0 +1,18 @@
+//@family 08903b6c
+//@shared-begin
+#include "CHBTrace.h"
+//@shared-end
+extern const CHBTraceInfo i@@A@@ __asm__("@@P1@@");
+extern const char s@@A@@[] __asm__("@@P4@@");
+char *g@@A@@(char *x) __asm__("@@P2@@");
+int x@@A@@(char *x) __asm__("@@P5@@");
+void h@@A@@(char *x, char *y) __asm__("@@P6@@");
+void f@@A@@(char *self) __asm__("FUN_@@A@@");
+void f@@A@@(char *self)
+{
+    CHBTrace trace(&i@@A@@);
+    trace.info(s@@A@@);
+    x@@A@@(g@@A@@(*(char **)(self + 40)));
+    h@@A@@(g@@A@@(*(char **)(self + 40)), self + 20);
+    *(int *)(self + 44) = 1;
+}
