@@ -1257,3 +1257,5 @@ split src/MMI3GApplication/audio/traceAV19F.cc
 split src/MMI3GApplication/audio/traceAV19G.cc
 split src/MMI3GApplication/audio/smallAV19A.cc
 split src/MMI3GApplication/audio/FsmAV19B.cc
+split src/MMI3GApplication/media/CMed16A.cc
+split src/MMI3GApplication/media/CExtMed16A.cc
