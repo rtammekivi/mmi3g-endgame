@@ -696,3 +696,10 @@ Parked:
 - Parked in `usb/`, round 2: 0x89c23d8, 0x89c247c (equality, r6 against r2), 0x89c2aa8.
 - Parked: the ~330 setters (state check, compare, store, notify) where the firmware recomputes `this + off` or a `mov.w` constant that GCC CSEs;
   about 95 hbListCopy and 200 insert instances with inline-constructor vptr elements.
+- Generators of the static-init and instance round (`tools/genstaticpair2.py`, `genfactaddr.py`, `genstreamlist.py`, `genstaticmulti.py`,
+  `genlistdtor2.py`, `genassignlw.py`, `gencopyctor.py`, `gendefctor.py`, `genlocalstatic.py`, `genassignplain.py`, `genlockedser.py`,
+  `genproxyctor.py`): each keeps only functions clscheck matches. A CHBProxy ctor needs a derived class with an out-of-line virtual over the
+  base ctor, with `_ZTV` mapped to vptr-8 in `asmtree-syms`.
+- Parked: 0x838deb4 message-post family (about 80), 0x9077e78 `r6` equality family (about 20), 0x8344798 array equality (10; original folds the
+  call with `subc/not/and` and tests `a!=0, b!=0` with `tst`), about 20 local-static leftovers (string pointer register swap), 10 locked-serialize
+  variants with a 3-arg op, 4 proxy ctors.
