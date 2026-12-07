@@ -55,3 +55,101 @@ void f089b3608(char *self)
         }
     }
 }
+
+extern const CHBTraceInfo t3794 __asm__("d_09d08688");
+extern const char s3794a[] __asm__("s_097168d4");
+extern const char s3794b[] __asm__("s_097168f8");
+int convG3794(char *self, int v) __asm__("FUN_089b2438");
+void f3794(char *self, const int &v) __asm__("FUN_089b2324");
+
+void f089b3794(char *self) __asm__("FUN_089b3794");
+void f089b3794(char *self)
+{
+    CHBTrace trace(&t3794);
+    char *q = *(char **)(self + 0x36c);
+    int mode = *(int *)(q + 0x218);
+    unsigned char b = *(unsigned char *)(q + 0xdc);
+    int out = 3;
+    if (mode == 2) {
+        switch (b) {
+        case 0:
+            if (*(int *)(self + 0x1f0) == 2) {
+                const int &g = *(int *)(self + 0x98);
+                int v = convG3794(self, g);
+                f3794(self, v);
+            }
+            out = b;
+            break;
+        case 1:
+            out = b;
+            break;
+        case 2:
+            out = b;
+            break;
+        }
+        if (out != 3) {
+            trace.info(s3794a, out);
+            (*(void (**)(char *, int *))(*(char **)self + 28))(self, &out);
+        } else {
+            trace.warning(s3794b, (int)b);
+        }
+    }
+}
+
+extern const CHBTraceInfo t6be4 __asm__("d_09d087d8");
+extern const char s6be4_1[] __asm__("s_09718550");
+extern const char s6be4_2[] __asm__("s_0971857c");
+extern const char s6be4_3[] __asm__("s_097185a8");
+extern const char s6be4_4[] __asm__("s_097185d4");
+extern const char s6be4_5[] __asm__("s_09718608");
+extern const char s6be4_6[] __asm__("s_09718630");
+extern const char s6be4_7[] __asm__("s_0971865c");
+extern const char s6be4_8[] __asm__("s_09718688");
+extern const char s6be4_9[] __asm__("s_097186bc");
+void send6be4(char *o, const int *p) __asm__("FUN_08478290");
+
+void f089b6be4(char *self, const int *b, const int *c) __asm__("FUN_089b6be4");
+void f089b6be4(char *self, const int *b, const int *c)
+{
+    CHBTrace trace(&t6be4);
+    int a = 255;
+    switch (*c) {
+    case 1:
+        trace.info(s6be4_1);
+        a = 0;
+        break;
+    case 2:
+        trace.info(s6be4_2);
+        a = 1;
+        break;
+    case 3:
+        trace.info(s6be4_3);
+        a = 2;
+        break;
+    default:
+        trace.info(s6be4_4);
+        break;
+    }
+    switch (*b) {
+    case 0:
+        trace.info(s6be4_5);
+        break;
+    case 1:
+        trace.info(s6be4_6);
+        break;
+    case 2:
+        trace.info(s6be4_7);
+        break;
+    default:
+        trace.info(s6be4_8);
+        a = 255;
+        break;
+    }
+    if (*b == *(int *)(self + 0xdc)) {
+        if (a != 255) {
+            trace.info(s6be4_9, a);
+            send6be4(*(char **)(self + 0x36c), &a);
+            f3794(self, *c);
+        }
+    }
+}
