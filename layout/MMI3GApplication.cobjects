@@ -1213,3 +1213,13 @@ split src/MMI3GApplication/bt/CBTBt23H.cc
 split src/MMI3GApplication/bt/CBTBt23J.cc
 split src/MMI3GApplication/eng/EngListV23.cc
 split src/MMI3GApplication/bt/CBTBt23K.cc
+split src/MMI3GApplication/audio/FsmAV14A.cc
+split src/MMI3GApplication/audio/FsmAV14B.cc
+split src/MMI3GApplication/audio/CDiagnoseSpeechAV14A.cc
+split src/MMI3GApplication/tuner/CTVTunerPresCtrlAV14A.cc
+split src/MMI3GApplication/tuner/CTVTunerPresCtrlAV14B.cc
+split src/MMI3GApplication/audio/AudioListAV14A.cc
+split src/MMI3GApplication/audio/FsmAV14C.cc
+split src/MMI3GApplication/audio/FsmAV14D.cc
+split src/MMI3GApplication/audio/FsmAV14E.cc
+split src/MMI3GApplication/audio/FsmAV14F.cc
