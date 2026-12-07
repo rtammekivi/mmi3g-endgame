@@ -939,3 +939,17 @@ split src/MMI3GApplication/hdd/CHddSmall3Trace.cc
 split src/MMI3GApplication/hdd/CHddSmall3Nosib2.cc
 split src/MMI3GApplication/eng/EngSmall3.cc
 split src/MMI3GApplication/eng/EngDtorB.cc
+split src/MMI3GApplication/hb/staticMultiMed6A.cc
+split src/MMI3GApplication/hb/staticMultiMed6B.cc
+split src/MMI3GApplication/hb/staticPairMed6.cc
+split src/MMI3GApplication/media/CMed6Post.cc
+split src/MMI3GApplication/media/CMed6LocalStatic.cc
+split src/MMI3GApplication/media/CMed6StreamList.cc
+split src/MMI3GApplication/media/CMed6Trace.cc
+split src/MMI3GApplication/media/CMed6ListDtors.cc
+split src/MMI3GApplication/media/CMed6ListRemove.cc
+split src/MMI3GApplication/media/CMed6Small.cc
+split src/MMI3GApplication/media/CMed6Trace2.cc
+split src/MMI3GApplication/media/CMed6SendNosib.cc
+split src/MMI3GApplication/media/CMed6Setting.cc
+split src/MMI3GApplication/media/CMed6Switch.cc

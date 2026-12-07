@@ -766,6 +766,24 @@ Parked:
 - Left (untried or parked in asm): engineering access about 320, HDD about 145, USB 53, SGX 6 (mostly bodies of more than 25 instructions; the
   remaining shorter ones are the parked families above)
 
+## Media leftovers, round 6 (mmi-med6)
+
+- Matched under `hb/staticMultiMed6*.cc`, `staticPairMed6.cc`, `media/CMed6*.cc`: static-init and stream generators rerun on the
+  0x8770000-0x87d4000 asm, the `CHBList<T>::remove` and element-destructor list instances, and trace wrappers. Source shapes:
+  - `CHBList` destructor with a non-trivial element: `struct R { char m_pad[N]; ~R(); }; template CHBList<R>::~CHBList();` with `_ZN..D1Ev`/`D2Ev`
+    of the element mapped in `asmtree-syms`.
+  - A `switch (m_16) { case 0: ..; break; case 1: ..; break; }` around two `trace.info` arms keeps the default falling into the code after.
+  - A computed `self + K` pointer argument in a call with stack arguments goes into a local declared before the call.
+  - A three-case `switch` on an event id before tail calls needs the cases in the right source order (`0xc000000a`, `0x80000001`, `0xc0000003`
+    in `0x8791b90`); the layout of the return path follows it.
+  - A pair copy `*(Pair *)&self->m_20 = *p` loads both words before the stores; `short f = m; if ((f >> 1) & 1) m |= 4; else m = 4;` gives `shlr; and #1` with no `extu`.
+- Parked: 08f646d0 (`self` and the third argument land in r10/r11 swapped), 08f65898/08f65b14 (the firmware advances one `r2` pointer through the
+  sub-object stores, ours folds to `r4` offsets), 087971cc (firmware branches `==1` first into a shared tail), 08771d8c/087cb930/087d0434
+  (the early-exit branches target the `found` return differently), 087c354c/087c31ac (64-bit variant constants), 087c0c28/087c0e40
+  (large destructors with 20+ sub-object calls), 0877ca90/0879e504 (name switch with a default pointer in r0), 08f6a7fc (static-init getter, stores differ).
+- Left in asm in this area: about 570 functions (0x8770000-0x87d4000 about 500, mostly 60-400 instruction class bodies, constructors and
+  destructors; 0x8f63000-0x8f6b000 about 25; 0x87b8000-0x87c4000 about 55 of them large).
+
 ## Audio/tuner/speech generated families (mmi-av8)
 
 - `tools/gensatrace.py`, `genstubspill.py`, `genfsm834.py`, `genstaticmulti2.py`, `genlisteq.py`, `genlistcopyctor.py`,
