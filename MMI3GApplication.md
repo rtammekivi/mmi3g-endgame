@@ -769,3 +769,9 @@ Parked:
   58-instruction array equality, FSM single-arm variants of 120/151+ instructions, 0x902-0x906 local-static leftovers.
 - Untried: 38-instruction proxy request senders 0x91489d4, 0x9148a28, 0x9148a7c, 0x9148ad0 (`newMsg(self, 33)`, four int stores at
   +120+8..+20, sibcall `FUN_08093164`); other DSI stub senders; small 0x842 families; CDiagnoseSpeech and CTVTunerPresCtrl.
+
+## Bluetooth browser/post/sorted-list families (mmi-bt15)
+
+- Parked: 0x88168d8 and 0x8811e44 (browser state, register allocation), the `CHBList` copy ctors from 0x84ab90c, 0x8f82714 and
+  0x8f8298c (conditional-call variants), ctor 0x8972cd4 (zero-displacement `@(0,rN)` store).
+- Untried: 0x8f8a608, 0x8f8b218, 0x8f84348, 0x8f8add4, 0x8f80194, 0x8f8318c handlers; 0x8830000-0x8840000 SMS/phonebook bodies.

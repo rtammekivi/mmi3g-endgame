@@ -83,6 +83,7 @@ split src/MMI3GApplication/browser/CBrowserPresCtrlReq2.cc
 split src/MMI3GApplication/browser/CBrowserPresCtrlDebug.cc
 split src/MMI3GApplication/browser/CBrowserPresCtrlDebug2.cc
 split src/MMI3GApplication/browser/CBrowserPresCtrlDebug3.cc
+split src/MMI3GApplication/browser/CBrowserPresCtrlState.cc
 split src/MMI3GApplication/browser/CBrowserPresCtrlFwd.cc
 split src/MMI3GApplication/browser/CBrowserPresCtrlTrace.cc
 split src/MMI3GApplication/browser/CSGBrowserImplCall.cc
@@ -458,6 +459,13 @@ split src/MMI3GApplication/bt/CBTRecOps.cc
 split src/MMI3GApplication/bt/CBTFwdSelf.cc
 split src/MMI3GApplication/bt/CBTHandleChain.cc
 split src/MMI3GApplication/bt/CBTDevReq.cc
+split src/MMI3GApplication/bt/CBTDevCb.cc
+split src/MMI3GApplication/bt/CBTPostMsg.cc
+split src/MMI3GApplication/bt/CGBTCondCall.cc
+split src/MMI3GApplication/bt/CGBTCondCall2.cc
+split src/MMI3GApplication/bt/CGBTCondCall3.cc
+split src/MMI3GApplication/bt/CBTSortedList.cc
+split src/MMI3GApplication/bt/CSmsFSMCheck.cc
 split src/MMI3GApplication/bt/CTelDevEnumParse2.cc
 split src/MMI3GApplication/bt/CBTTraceLeft.cc
 split src/MMI3GApplication/bt/CBTSmallNosibLeft.cc
