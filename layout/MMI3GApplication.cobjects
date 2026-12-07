@@ -1545,3 +1545,4 @@ split src/MMI3GApplication/av29/AV29D.cc
 split src/MMI3GApplication/av29/AV29E.cc
 split src/MMI3GApplication/av29/AV29H.cc
 split src/MMI3GApplication/audio/AV32A.cc
+split src/MMI3GApplication/audio/enumIntAV32.cc
