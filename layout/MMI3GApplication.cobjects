@@ -1273,3 +1273,4 @@ split src/MMI3GApplication/audio/eqAV20A.cc
 split src/MMI3GApplication/audio/listAV20A.cc
 split src/MMI3GApplication/audio/enumIntAV20A.cc
 split src/MMI3GApplication/audio/enumNameAV20A.cc
+split src/MMI3GApplication/audio/ctorAV20A.cc
