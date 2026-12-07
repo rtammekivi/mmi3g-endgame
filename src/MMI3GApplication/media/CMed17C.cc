@@ -28,6 +28,12 @@ extern "C" int sprintf(char *buf, const char *fmt, ...);
 extern "C" int TraceEvent0879b394(int code, ...) __asm__("FUN_0804b9c4");
 
 
+extern const CHBTraceInfo t0879acd8 __asm__("d_09cf92ec");
+extern const char m0879acd8a[] __asm__("s_095fe504");
+extern const char m0879acd8b[] __asm__("s_095fe52c");
+const char *skipModeName(const int &mode) __asm__("FUN_0879e4ac");
+void skipFolder0879acd8(char *sub, CPFolderPath *path, char *position, int direction) __asm__("FUN_08794164");
+
 class C0879bbe0;
 void sf0879bbe0(char *sub, int *mode, const long long &folderID, const unsigned long long &entryID, int b, int c,
                 const long long &contentType, const CHBString &query) __asm__("FUN_08793cec");
@@ -37,6 +43,7 @@ public:
     void setFolderForPlayMode(const unsigned long long &entryID, const long long &folderID, int b, int c,
                               const long long &contentType) __asm__("FUN_0879bbe0");
     void setPlaybackMode(const CPlaybackMode &mode) __asm__("FUN_0879b260");
+    void requestSkip(const int &mode) __asm__("FUN_0879acd8");
     int mmePlayState() __asm__("FUN_0879b394");
     char m_pad[0x5bc - 0x20];
     int m_playmode[16];
@@ -126,4 +133,31 @@ int C0879bbe0::mmePlayState()
     sprintf(text, m0879b394d, sessionStateName(state));
     TraceEvent0879b394(0x30000020, 501, text);
     return state;
+}
+
+void C0879bbe0::requestSkip(const int &mode)
+{
+    CHBTrace trace(&t0879acd8);
+    if (trace.isEnabled(64))
+        trace.debug(m0879acd8a, mode, skipModeName(mode));
+    switch (mode) {
+    case 0:
+        m_dvd->sendKey(15);
+        break;
+    case 1:
+        m_dvd->sendKey(16);
+        break;
+    case 2:
+        m_dvd->sendKey(16);
+        break;
+    case 3:
+        skipFolder0879acd8((char *)this + 48, &m_model->m_folderPath, (char *)this + 0x5cc, 0);
+        break;
+    case 4:
+        skipFolder0879acd8((char *)this + 48, &m_model->m_folderPath, (char *)this + 0x5cc, 1);
+        break;
+    default:
+        trace.warning(m0879acd8b);
+        break;
+    }
 }
