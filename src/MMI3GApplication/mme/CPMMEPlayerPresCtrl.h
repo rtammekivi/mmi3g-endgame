@@ -236,6 +236,7 @@ public:
     void saveTracksession() __asm__("FUN_0877c228");
     void clearBrowse() __asm__("FUN_0877e278");
     int syncMode(int mode) __asm__("FUN_0877eadc");
+    int applyMode() __asm__("FUN_0877e6a4");
     C_095fb50c_0 &sub914() { return *(C_095fb50c_0 *)((char *)this + 0x914); }
     C_095fb50c_0 &sub19f8() { return *(C_095fb50c_0 *)((char *)this + 0x19f8); }
     C_095fb50c_0 &sub200c() { return *(C_095fb50c_0 *)((char *)this + 0x200c); }
