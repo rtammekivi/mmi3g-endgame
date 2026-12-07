@@ -1071,6 +1071,15 @@ split src/MMI3GApplication/bt/CBTBt17S.cc
 split src/MMI3GApplication/bt/CBTBt17T.cc
 split src/MMI3GApplication/bt/CBTBt17U.cc
 split src/MMI3GApplication/bt/CBTBt17V.cc
+split src/MMI3GApplication/bt/CBTBt19A.cc
+split src/MMI3GApplication/bt/CBTBt19B.cc
+split src/MMI3GApplication/bt/CBTBt19C.cc
+split src/MMI3GApplication/bt/CBTBt19D.cc
+split src/MMI3GApplication/bt/CBTBt19E.cc
+split src/MMI3GApplication/bt/CBTBt19F.cc
+split src/MMI3GApplication/bt/CBTBt19G.cc
+split src/MMI3GApplication/bt/CBTBt19H.cc
+split src/MMI3GApplication/bt/CBTBt19I.cc
 split src/MMI3GApplication/audio/setterAV11.cc
 split src/MMI3GApplication/audio/enumNameAV11.cc
 split src/MMI3GApplication/audio/liftAV11.cc

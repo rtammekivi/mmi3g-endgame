@@ -439,8 +439,7 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
     `*(Fn *)(vt + disp)` (a plain absolute offset gives separate constants and no shared `r8`). The `Evnt_*` and
     `GetX` variants use plain `*(char **)callbacks() + off` (`add #64` plus `@(0,rN)` is the compiler's own split).
     `(result == 0 && gcf == 0)` tests merge to `or`; a second arm calls the same slot with a local `0`.
-  - Parked: `Resp_Dial` 0x84a918c, `Resp_SelectNetworkOperator` 0x84a7a4c, `Resp_SetHandsfree` 0x84aa1cc: callback
-    slot at exactly `base` is called as `mov.l @(0,r8),r1` (the `vt + 0` form gives `@r8`). `bthsPBGet*Numbers*`
+  - `bthsPBGet*Numbers*`
     (0x8836a70, six of them: `this[20]` state tested twice with branches, `add #104,r5` in the first delay slot).
     `HandleResp_*`/`HandleEvnt_*` of the `CSGTelDev*Api` (about 180, 46-349 insns: message getters `FUN_08f71190`/
     `08f71230`/`08f711dc`, local helper structs with constructor, converter and destructor, then a virtual call) are
@@ -599,9 +598,7 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   callbacks()->resumeRequest(msg->m_4); char *vt = *(char **)callbacks() + base; int code = err ? 5 : *val;
   (*(Fn *)(vt + slot))(callbacks(), &code ...); if (msg) delete msg;` with a function-pointer typedef per handler; the
   requests `new Req(callbacks()->newRequest())` then the api call at `this + 136`, which goes through `r0` (an `int`
-  callee) when it takes a fourth stack argument. Left: 0x848f76c-style slot-0 callbacks (`mov.l @(0,r4),r1`, the
-  firmware keeps the zero displacement; four spellings give `@r4`), 0x8490344 / 0x849181c / 0x8492444 (stack
-  arguments), 0x84911b4 and 0x8491ed0 (five-argument requests).
+  callee) when it takes a fourth stack argument.
 - `CSGExternalMediaPlayerDevCtrl` (`media/CSGExternalMediaPlayerDevCtrlResult.cc`, `Signal.cc`, `Queue.cc`, `Names.cc`):
   the `devctl` result senders compare a 12-byte key as `long long id` plus `int` (`key.m_id == x.m_id && key.m_c ==
   x.m_c`) and deliver through `FUN_08c75724`; the event name lookup is an `if`/`else if` chain into a `name` local
@@ -611,8 +608,7 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   Parked: `CPIPodCtrl::reset` (0x878a578: ours schedules the `entry` stack store before `mov r8,r5`, so the call address
   takes r1 where the firmware has r0; every spelling of the local gave the same).
 - Bluetooth leftovers (`bt/CBTEmptyHandlers.cc`, `CBTFactoryInst.cc`, `CTelDevPostInst.cc`, `CTelDevRespCbInst.cc`, `CSGTelDev*Inst*.cc`, `CTelDevReqFwdInst.cc`, `CTelDevResultMap.cc`, `CTelDevTriple.cc`, `CBthsSMSMisc.cc`, `hb/hbListReserveBtInst.cc`; generators `tools/gen{factory,callarg,respcb,post,handle,handle2,vfwd,reqfwd}.py`, `clsdiff.py`).
-  Parked: `CBthsPhonebook` list updates 0x8837254..0x88374e8 (vcall slot 0x1b0, r0/r1 swap); resp callbacks 0x848f76c,
-  0x8490550, 0x8491334 (`@(0,r4)` slot); post forwarders 0x84910ac, 0x84911b4, 0x8491ed0 (stack/register permutation);
+  Parked: `CBthsPhonebook` list updates 0x8837254..0x88374e8 (vcall slot 0x1b0, r0/r1 swap); post forwarder 0x84910ac (stack/register permutation);
   `CGBluetoothDevCtrl` 0x8f8685c, 0x8f86b88, 0x8f87c60, 0x8f88080, 0x8f883b4, 0x8f88ba8; 0x8419468, 0x841874c, 0x8418710.
 - audio/video/tuner leftovers (`tuner/CTVTunerPresCtrl*.cc` with the `CTVTunerPresCtrlV.h` 64-slot view, `video/CVideoConnection*.cc`,
   `CVideoManagerEvent.cc`, `audio/CAmpLC*.cc`, `CSGTextToSpeech*.cc`, `CAudioMixerMore.cc`, `CAudioChannel*.cc`): each file
@@ -827,8 +823,7 @@ Parked:
   stack argument object (`ApiCall2.cc`: `checkObj` of `CArg_*` locals built inside `if (handle != 0)`), `CSSSPresCtrl::send` (`CBTSssSend.cc`, the
   field read through an inline `const int &` getter and an early `return` after the error path), `CGBluetoothDevListenerCtx` (`bt/CGBluetoothDevListenerCtx.cc`).
   A slot-0 callback with a class-typed vtable pointer (`CbBlockFc *vt = *(CbBlockFc **)callbacks(); vt->m_fc(...)`) is the `@(0,rN)` form.
-- Parked: `CallSS_CLIR` 0x84b2ca8 and `CallSS_Unlock` 0x84b3168 (two-argument checks: the original shares `tst r8,r8` in both delay slots and keeps
-  `ok` in the dead argument register; ours drops the null test and swaps `r9`/`r11`), `Evnt_PhoneEvSuppservice` 0x84aa9d8, `Resp_Dial` 0x84a918c.
+- Parked: `CallSS_Unlock` 0x84b3168 (two-argument check, same shape as the matched `CallSS_CLIR`; not retried).
 - Parked: the `CBthsSMS`/`CBthsPhonebook` `request*Failed` family (0x88328c0, 0x8833848, 0x8833988, 0x8832604, 0x8832f00, 0x883321c, 0x883333c,
   0x8833478, 0x8833e54, 0x8834230, 0x8838214, 0x883846c, 0x883852c, 0x88385e0, 0x8838694, 0x883874c, 0x8838804): the listener call is a real virtual
   call (`mov.w 0x134,r1; mov r2,r0; mov.l @(r0,r1),r4`, slot offset derived from the same r1 with `add #-20`), ours puts the offset in r0.
@@ -884,10 +879,13 @@ Parked:
 
 - Matched under `bt/CBTBt17*.cc` (A-V, 42 functions): request forwarders (`trace; vcall(a + 20, ...)` with raw `int a`), `HandleEvnt_*` with one `CHBString`, the Api constructors that register descriptors (`tools/genapictor.py`, GEN_ASM/GEN_ONLY like the other generators: base ctor, vptr store, per entry a descriptor local from an init pair, `CHBString(name)`, `add`), `new Msg(...)` request builders, config readers (`trace; getInt/getString into locals; switch`), the Api/Req D1 and D0 destructors.
 - Shapes: a member at an offset above 60 read or stored through a plain `int a` base gives `mov r8,r0; mov.w K,r1; @(r0,r1)`, the firmware has `mov.w K,r0; @(r0,r8)`: declare the parameter as a pointer to a struct that has the field (`struct Dv { char m_pad[0x278 - 24]; int *m_278; }`) and access `a->m_278`. A `char *vt = *(char **)(a + 20);` read before the value store (`e = 6; (*(VFn2 *)(vt + 40))(a + 20, &e)`) puts the vtable load first. `f(...), r = 1;` fills the delay slot of the call with `mov #1,rN` (the returned flag stays in a callee-saved register); a callee called through `r0` returns `int`. A `CHBString` local declared after `trace.info(..)` has its ctor store in the next call's delay slot. A global holding a table pointer is `extern char *gTab` (one load), not a pointer to pointer.
-- Parked: `08491ccc` (a/c registers swap; the call is unconditional with `x = c==0 ? *b : 5`), `084af5c4` (`flag` lives in memory at +12; struct and local spellings differ), `084aa344`/`084a7388` (spilled stack payloads), `0849dde4`/`0849deb4` (`regTab[n] = 0` index in r0 instead of r2), `084bbf44`, `084bc13c`, `084bbca0`, `084bc20c`, `084c2150`, `08492b4c`/`0849dfa8` (local-static init with loop), `084a7f60`, `084a85d4`/`084a8a94` (handle-checked Resp bodies), `08499dd4` family (check Call_*), the Call_N-check, SendLeaf and Mode families listed above.
+- Parked: `084af5c4` (`flag` lives in memory at +12; struct and local spellings differ), `084aa344`/`084a7388` (spilled stack payloads), `0849dde4`/`0849deb4` (`regTab[n] = 0` index in r0 instead of r2), `084bbf44`, `084bc13c`, `084bbca0`, `084bc20c`, `084c2150`, `08492b4c`/`0849dfa8` (local-static init with loop), `084a7f60`, `084a85d4`/`084a8a94` (handle-checked Resp bodies), SendLeaf and Mode families listed above.
 ## Audio/tuner/speech round 11 (mmi-av11)
 
 - Generators: `tools/gensetter2.py` (`state != 2 || cur != v` setters of int/short/byte fields and the eq/assign object form, `at<T>(off)` flat or `sub<T, base, disp>().m_v` through a sub-object base: the two forms give different address arithmetic, the generator tries both), `tools/genenumname.py` (`const char *name(int v, bool flag)`: two `switch`es, `enumFail(obj, line)` then a default string; the case table is read by executing the asm), `tools/genfamily.py` templates `famtpl/f24..f27.in`, `tools/fndiff.py` (first instruction that differs after `clscheck.py -s`).
 - Candidate lists must also drop addresses named in `asmtree-syms` (`=0x0xxxxxxx`, constructors and destructors of `hb/*Inst*.cc`): a `FUN_` grep misses them and the link reports a multiple definition (liftauto output and copy-and-tail-call functions hit this).
 - Matched under `audio/*AV11.cc` (84): `setter` (35), `enumName` (16), `lift` (`liftauto.py`, 20), `factory` (3) and `factory2` (4) (`new M(arg->m_8, kind, arg->m_0)`, a stored field, a registration call), `send` (4), `diag` (2 CDiagnoseSpeech trace handlers).
 - Parked: float setters 0x9064060/0x90643dc (`__fpscr_values` is not a defined symbol of the tree), the 56-insn SA requests 0x90be8fc/0x90dd674/0x90dd708 family (`mov #0,r6` ahead of `mov r8,r4` in the firmware, ours the other way round), 0x8350d44/0x835269c (`self + 16` stored through an in-place `add` in ours, `mov`+`add` in the firmware), 26 larger enum-name switches (0x908a724...: the firmware keeps the literal pool at the end of a 1100-byte function, ours splits it), 0x8425d1c-family trace + vcall handlers (as 0x8425e0c), the 0x8422f20/0x8423048 three-vtable class (ctor, D0).
+
+- Round bt19 (`bt/CBTBt19A..I.cc`, 31 functions): the Check-Call family (`0849...` Call_N with a `lookup`/`send` pair and per-argument `checkInt`/`checkStr`) is `int okK = 0; if (okK-1 && chk(...)) okK = 1;` per argument, then `if (!okN) { delete handle; handle = 0; }` inside `if (handle != 0)` and `return send(self, handle, e, &msg)`. Slot-0 callbacks match when the vtable load is inlined in the call: `(*(Fn *)(*(char **)callbacks() + base))(callbacks(), &(code = err ? 5 : *val), ...)` (gives `@(0,rN)` and fixes stack-argument Resps). Req forwarders: `newRequestHandle(self+20)`, `new CReq(handle[, *p])` with a class `operator new(unsigned) throw()` and the constructor in `asmtree-syms`, locals `L[0]=200; L[1]=0;`, the check Call returns `int` (goes through `r0`). A `const short &` parameter puts its temp above the address-taken int. A `CHBString` the firmware destroys early needs its own `{}`.
+  Parked: TTS Resp 0x8487204 / 0x8487528 (vptr load stays hoisted instead of the delay slot); not attempted (220-440 insns): 0x84a681c 0x84ab5d0 0x84aaaa4 0x84a6fe4 0x8492c30 0x8493888 0x8485130 0x84abd18 0x84b0584 0x84b45c4 0x84b5434 0x84b5750 0x8484044. Untried check-Call variants (other checkers `08f71888`/`08f71568`/`08f7161c`, other message constructors, TTS `08488070`): 0x8498de8 0x8498ee4 0x84992fc 0x849913c 0x849921c 0x8499510 0x849960c 0x84996ec 0x84997cc 0x8499a80 0x8499c38 0x8499ee8 0x849a1b0 0x849a494 0x849a918 0x849aa18 0x849aafc 0x849afc8 0x849b0c8 0x849b4f4, 0x8488254..0x8488a20, 0x84a2630..0x84a498c, 0x84b1a80..0x84b653c.

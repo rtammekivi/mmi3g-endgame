@@ -155,6 +155,10 @@ public:
     void Resp_MPY_Replace(const int &result, const int &reason, int gcf) __asm__("FUN_084a9eb4");
     void Resp_MPY_Select(const int &result, const int &reason, int gcf) __asm__("FUN_084a9fc0");
     void Resp_MPY_CallTransfer(const int &result, const int &reason, int gcf) __asm__("FUN_084aa0c0");
+    void Resp_SetHandsfree(const int &result, int gcf) __asm__("FUN_084aa1cc");
+    void Resp_Dial(const int &a, const int &b, const int &c, int gcf) __asm__("FUN_084a918c");
+    void Resp_SelectNetworkOperator(const int &a, const int &b, int gcf) __asm__("FUN_084a7a4c");
+    void Evnt_PhoneEvSuppservice(const int &a, const int &b, int gcf) __asm__("FUN_084aa9d8");
     void Evnt_NetAccessEvNadStatus(const int &value, int gcf) __asm__("FUN_084aa25c");
     void Evnt_PhoneEvTempstate(const int &value, int gcf) __asm__("FUN_084aa2d0");
     void Evnt_PhoneEvCallRelease(const int &value, int gcf) __asm__("FUN_084aa4dc");
