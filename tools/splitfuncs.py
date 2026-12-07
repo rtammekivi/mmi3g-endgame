@@ -32,6 +32,7 @@ def main():
     text = open(src).read()
     if syms:
         text = re.sub(r"(?<![\w$])(" + "|".join(map(re.escape, syms)) + r")\b", lambda r: syms[r.group(1)], text)
+        text = re.sub(r"^\t\.(?:local|comm)\t(?:" + "|".join(sorted(set(syms.values()))) + r")\b.*\n", "", text, flags=re.M)
     alias = dict(re.findall(r"^\t\.set\t(\.LTHUNK\d+),(\S+)$", text, re.M))
     if alias:
         text = re.sub(r"^\t\.set\t\.LTHUNK\d+,\S+\n", "", text, flags=re.M)
@@ -60,6 +61,8 @@ def main():
         path = os.path.join(outdir, "c_%s.s" % addr)
         with open(path, "w") as f:
             f.write("\n".join(head + body) + "\n")
+            if not any(l.strip() == ".global\t" + name for l in body):
+                f.write("\t.global %s\n" % name)
             if name not in exported:
                 f.write("\t.hidden %s\n" % name)
         print("c_%s %s.o %s" % (addr, path[:-2], addr))
