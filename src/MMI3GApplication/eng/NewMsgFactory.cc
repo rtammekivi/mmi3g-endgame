@@ -46,9 +46,3 @@ struct M089bdcf0 {
     static void *operator new(unsigned) throw() __asm__("FUN_0807e738");
     M089bdcf0(const Tmp &t, int kind);
 };
-M089bdcf0 *f089bdcf0(void *self, int kind) __asm__("FUN_089bdcf0");
-M089bdcf0 *f089bdcf0(void *self, int kind)
-{
-    Tmp t = mkTmp(self);
-    return new M089bdcf0(t, kind);
-}

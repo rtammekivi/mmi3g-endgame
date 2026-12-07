@@ -40,31 +40,9 @@ struct L089beffc { int m_count; int m_capacity; E089beffc *m_data; E089beffc m_d
 Strm *rint089beffc(Strm *s, int &v) __asm__("FUN_08062310");
 void rel089beffc(Strm *s, E089beffc &e) __asm__("FUN_089c194c");
 void rsz089beffc(L089beffc *l, int n) __asm__("FUN_089bef30");
-Strm *f089beffc(L089beffc *l, Strm *s) __asm__("FUN_089beffc");
-Strm *f089beffc(L089beffc *l, Strm *s)
-{
-    int n = 0;
-    rel089beffc(rint089beffc(s, n), l->m_default);
-    rsz089beffc(l, n);
-    for (int i = 0; i < n; i++)
-        rel089beffc(s, l->m_data[i]);
-    l->m_count = n;
-    return s;
-}
 
 struct E089bf140 { int m[15]; };
 struct L089bf140 { int m_count; int m_capacity; E089bf140 *m_data; E089bf140 m_default; };
 Strm *rint089bf140(Strm *s, int &v) __asm__("FUN_08062310");
 void rel089bf140(Strm *s, E089bf140 &e) __asm__("FUN_089c1cbc");
 void rsz089bf140(L089bf140 *l, int n) __asm__("FUN_089bf070");
-Strm *f089bf140(L089bf140 *l, Strm *s) __asm__("FUN_089bf140");
-Strm *f089bf140(L089bf140 *l, Strm *s)
-{
-    int n = 0;
-    rel089bf140(rint089bf140(s, n), l->m_default);
-    rsz089bf140(l, n);
-    for (int i = 0; i < n; i++)
-        rel089bf140(s, l->m_data[i]);
-    l->m_count = n;
-    return s;
-}

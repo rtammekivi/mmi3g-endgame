@@ -33,26 +33,8 @@ struct E089bed2c { int m[2]; };
 struct L089bed2c { int m_count; int m_capacity; E089bed2c *m_data; E089bed2c m_default; };
 Strm *wint089bed2c(Strm *s, const int &v) __asm__("FUN_0806232e");
 void wel089bed2c(Strm *s, const E089bed2c &e) __asm__("FUN_089c1980");
-Strm *f089bed2c(L089bed2c *l, Strm *s) __asm__("FUN_089bed2c");
-Strm *f089bed2c(L089bed2c *l, Strm *s)
-{
-    int n = l->m_count;
-    wel089bed2c(wint089bed2c(s, n), l->m_default);
-    for (int i = 0; i < l->m_count; i++)
-        wel089bed2c(s, l->m_data[i]);
-    return s;
-}
 
 struct E089bed94 { int m[15]; };
 struct L089bed94 { int m_count; int m_capacity; E089bed94 *m_data; E089bed94 m_default; };
 Strm *wint089bed94(Strm *s, const int &v) __asm__("FUN_0806232e");
 void wel089bed94(Strm *s, const E089bed94 &e) __asm__("FUN_089c1d9c");
-Strm *f089bed94(L089bed94 *l, Strm *s) __asm__("FUN_089bed94");
-Strm *f089bed94(L089bed94 *l, Strm *s)
-{
-    int n = l->m_count;
-    wel089bed94(wint089bed94(s, n), l->m_default);
-    for (int i = 0; i < l->m_count; i++)
-        wel089bed94(s, l->m_data[i]);
-    return s;
-}
