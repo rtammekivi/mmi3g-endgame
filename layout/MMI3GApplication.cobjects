@@ -1191,3 +1191,6 @@ split src/MMI3GApplication/audio/FsmAV14A.cc
 split src/MMI3GApplication/audio/FsmAV14B.cc
 split src/MMI3GApplication/audio/CDiagnoseSpeechAV14A.cc
 split src/MMI3GApplication/tuner/CTVTunerPresCtrlAV14A.cc
+split src/MMI3GApplication/tuner/CTVTunerPresCtrlAV14B.cc
+split src/MMI3GApplication/audio/AudioListAV14A.cc
+split src/MMI3GApplication/audio/FsmAV14C.cc
