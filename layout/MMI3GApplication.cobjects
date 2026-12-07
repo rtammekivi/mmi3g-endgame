@@ -428,6 +428,12 @@ split src/MMI3GApplication/bt/CSGTelDevPhoneResp.cc
 split src/MMI3GApplication/bt/CSGTelDevPhoneEvnt.cc
 split src/MMI3GApplication/bt/CSGTelDevPhoneApi.cc
 split src/MMI3GApplication/bt/CSGTelDevPhoneApiCall.cc
+split src/MMI3GApplication/bt/CSGTelDevPhoneReq2.cc
+split src/MMI3GApplication/bt/CSGTelDevPhoneResp2.cc
+split src/MMI3GApplication/bt/CSGTelDevPhoneEvnt2.cc
+split src/MMI3GApplication/bt/CSGTelDevPhoneApiCall2.cc
+split src/MMI3GApplication/bt/CBTSssSend.cc
+split src/MMI3GApplication/bt/CGBluetoothDevListenerCtx.cc
 split src/MMI3GApplication/bt/CSGTelDevApiCopy.cc
 split src/MMI3GApplication/bt/CSGTelDevApiCall.cc
 split src/MMI3GApplication/bt/CSGBluetoothApi.cc

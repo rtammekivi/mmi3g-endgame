@@ -15,6 +15,7 @@ class CBSSHandle {
 public:
     virtual ~CBSSHandle();
     int check(const char *name, const CHBString &a) __asm__("FUN_08f71680");
+    int checkObj(const char *name, const void *a) __asm__("FUN_08f7161c");
 };
 
 class CBSSMessage {

@@ -34,6 +34,8 @@ public:
     int CallSelectNetworkOperator(const int &a, const int &b, int c) __asm__("FUN_084b2e58");
     int CallReadOperatorList(const int &a, int b) __asm__("FUN_084b1d04");
     int abort(int id) __asm__("FUN_08f73058");
+    void setName(const CHBString &s) __asm__("FUN_08f71bc4");
+    void clearName() __asm__("FUN_08f71be0");
 
 private:
     CBSSHandle *lookup(const char *name) __asm__("FUN_08f71c00");
@@ -65,6 +67,9 @@ public:
     int CallHangup(const int &a, int b) __asm__("FUN_084b1448");
     int CallMemoryDial(const int &a, int b) __asm__("FUN_084b11e8");
     int CallMPY_Select(const int &a, int b) __asm__("FUN_084b0c40");
+    int CallSetMuteState(const int &a, int b) __asm__("FUN_084b2960");
+    int CallSS_CallForward(const int &a, const int &b, const int &c, const int &d, const int &e, const int &f, int g) __asm__("FUN_084b620c");
+    int CallSS_CallBarring(const int &a, const int &b, const int &c, const int &d, int e) __asm__("FUN_084b63c4");
     int CallSetHandsfree(const int &a, int b) __asm__("FUN_084b27ec");
     int CallSS_CallWaiting(const int &a, const int &b, int c) __asm__("FUN_084b653c");
     int CallSS_CLIR(const int &a, const int &b, int c) __asm__("FUN_084b2ca8");
@@ -108,6 +113,11 @@ public:
     void requestSetHandsfree(const int &v) __asm__("FUN_084aa15c");
     void requestSS_CallWaiting(const int &a, const int &b) __asm__("FUN_084a8240");
     void requestSS_CLIR(const int &a, const int &b) __asm__("FUN_084a8340");
+    void requestSS_CallBarring_Abort() __asm__("FUN_084a8528");
+    void requestSetMuteState(const int &v) __asm__("FUN_084a8a04");
+    void requestRestoreFactorySettings() __asm__("FUN_084a7cac");
+    void requestSS_CallForward(const int &a, const int &b, const int &c, const int &d, const int &e, const int &f) __asm__("FUN_084a86f0");
+    void requestSS_CallBarring(const int &a, const int &b, const int &c, const int &d) __asm__("FUN_084a8458");
     void requestSS_Unlock(const int &a, const int &b) __asm__("FUN_084a8904");
     void Resp_SetRingtone(const int &result, int gcf) __asm__("FUN_084a809c");
     void Resp_SetDriverMode(const int &result, int gcf) __asm__("FUN_084a8bf4");
@@ -116,6 +126,9 @@ public:
     void Resp_SS_CLIR(const int &result, int gcf) __asm__("FUN_084a83b4");
     void Resp_SS_CallForward(const int &result, int gcf) __asm__("FUN_084a8780");
     void Resp_Unlock(const int &result, int gcf) __asm__("FUN_084a8978");
+    void Resp_ReadEmergencyNumbers(const int &a, const int &b, const int &result, int gcf) __asm__("FUN_084a819c");
+    void Resp_RestoreFactorySettings(const int &result, int gcf) __asm__("FUN_084a7d48");
+    void Resp_GetDriverInfo(const CHBString &name, const CHBString &version, const int &result, int gcf) __asm__("FUN_084a78f8");
     void Resp_GetTemperature(const int &value, const int &result, int gcf) __asm__("FUN_084a7e60");
     void Resp_GetHFPVersion(const int &value, const int &result, int gcf) __asm__("FUN_084a77f8");
     void Resp_DiagAntenna(const int &value, const int &result, int gcf) __asm__("FUN_084a76f8");
@@ -155,6 +168,9 @@ public:
     void Evnt_PhoneEvCallwaiting(const int &a, const int &b, int gcf) __asm__("FUN_084aa550");
     void Evnt_PhoneEvClir(const int &a, const int &b, int gcf) __asm__("FUN_084aa5e0");
     void Evnt_PhoneEvHandsfree(const int &value, int gcf) __asm__("FUN_084aad84");
+    void Evnt_PhoneEvFacilityLock(const int &a, const int &b, const int &c, int gcf) __asm__("FUN_084aa670");
+    void Evnt_PhoneEvCallforward(const int &a, const int &b, const int &c, const int &d, const int &e, const int &f, int gcf) __asm__("FUN_084aa718");
+    void Evnt_PhoneEvNameVersion(const CHBString &name, const CHBString &version, int gcf) __asm__("FUN_084aa428");
     void Evnt_PhoneEvDump(const CHBString &dump, int gcf) __asm__("FUN_084aac98");
 
 private:
@@ -163,7 +179,7 @@ private:
     char m_0[0x1d4];
     CSGTelDevPhoneApi m_api;
     char m_1d5[0x27c - 0x1d5];
-    int m_ids[4];
+    int m_ids[6];
 };
 
 typedef int (*MapFn)(CSGTelDevPhone *, int, int);

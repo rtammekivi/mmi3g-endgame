@@ -815,3 +815,15 @@ Parked:
   0x870cbd8 family (union equality, `r6` where ours picks `r2`), 0x842f0b0 (`short` stores to a rect: store order and base copy),
   0x8609c98/0x8609df0 (struct-return `CHBString` temporaries), 0x8609c34, 0x8425e0c (trace plus vcall, delay slot like 0x8426408),
   the 0x9092cc0/0x9098b4c request families.
+
+## Bluetooth telephony and listener leftovers (mmi-bt16)
+
+- Matched: `CSGTelDevPhone` Resp/Evnt/request bodies (`bt/CSGTelDevPhoneResp2.cc`, `Req2.cc`, `Evnt2.cc`), three `CSGTelDevPhoneApi` calls with a
+  stack argument object (`ApiCall2.cc`: `checkObj` of `CArg_*` locals built inside `if (handle != 0)`), `CSSSPresCtrl::send` (`CBTSssSend.cc`, the
+  field read through an inline `const int &` getter and an early `return` after the error path), `CGBluetoothDevListenerCtx` (`bt/CGBluetoothDevListenerCtx.cc`).
+  A slot-0 callback with a class-typed vtable pointer (`CbBlockFc *vt = *(CbBlockFc **)callbacks(); vt->m_fc(...)`) is the `@(0,rN)` form.
+- Parked: `CallSS_CLIR` 0x84b2ca8 and `CallSS_Unlock` 0x84b3168 (two-argument checks: the original shares `tst r8,r8` in both delay slots and keeps
+  `ok` in the dead argument register; ours drops the null test and swaps `r9`/`r11`), `Evnt_PhoneEvSuppservice` 0x84aa9d8, `Resp_Dial` 0x84a918c.
+- Parked: the `CBthsSMS`/`CBthsPhonebook` `request*Failed` family (0x88328c0, 0x8833848, 0x8833988, 0x8832604, 0x8832f00, 0x883321c, 0x883333c,
+  0x8833478, 0x8833e54, 0x8834230, 0x8838214, 0x883846c, 0x883852c, 0x88385e0, 0x8838694, 0x883874c, 0x8838804): the listener call is a real virtual
+  call (`mov.w 0x134,r1; mov r2,r0; mov.l @(r0,r1),r4`, slot offset derived from the same r1 with `add #-20`), ours puts the offset in r0.
