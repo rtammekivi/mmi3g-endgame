@@ -135,3 +135,43 @@ void f08814310(char *self)
     (*(Fn2 *)(*(int *)self + 0x140))(self, o);
     post088141c0(self + 0x1c8, 3);
 }
+
+extern const CHBTraceInfo trace08813218 __asm__("d_09cfc620");
+extern const char fmt08813218a[] __asm__("s_09652cf8");
+extern const char fmt08813218b[] __asm__("s_09652d10");
+extern const char fmt08813218c[] __asm__("s_09652d2c");
+extern const char fmt08813218d[] __asm__("s_09652d40");
+void apply08813218(void *self) __asm__("FUN_088127bc");
+void keep08813218(void *self, int *v) __asm__("FUN_0913d568");
+
+void f08813218(char *self) __asm__("FUN_08813218");
+
+void f08813218(char *self)
+{
+    CHBTrace trace(&trace08813218);
+    if (trace.isEnabled(64)) {
+        const char *n = name088168d8(self + 0x438);
+        trace.debug(fmt08813218a, n);
+    }
+    CHBString *old = (CHBString *)(self + 0x340);
+    int ne;
+    {
+        CHBString s(lit088168d8c);
+        ne = *old != s;
+    }
+    if (ne) {
+        CHBString *cur = (CHBString *)(self + 0x444);
+        *cur = *old;
+        if (trace.isEnabled(64))
+            trace.debug(fmt08813218b, cur->c_str());
+        if (trace.isEnabled(64)) {
+            const char *n = name088168d8(self + 0x438);
+            trace.debug(fmt08813218c, n);
+        }
+        apply08813218(self);
+    } else {
+        trace.info(fmt08813218d);
+        int v = ne;
+        keep08813218(self, &v);
+    }
+}
