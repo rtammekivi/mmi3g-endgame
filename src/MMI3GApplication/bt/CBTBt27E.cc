@@ -12,7 +12,6 @@ public:
     int f08837ab8(unsigned a, unsigned b) __asm__("FUN_08837ab8");
     void g08837ab8() __asm__("FUN_088377e0");
     void f08836990() __asm__("FUN_08836990");
-    void f08833a34(const int *a) __asm__("FUN_08833a34");
 
 private:
     char m_0[0x300];
@@ -75,50 +74,5 @@ void CBthsPhonebook27E::f08836990()
                 (*(void (**)(CBthsPhonebook27E *, char *, int *))(vt + 0xf4))(this, k, &w);
             }
         }
-    }
-}
-
-struct Host27E {
-    char m_0[64];
-    int m_64[3];
-    CBthsHmiCtrl27E *m_hmi;
-    int m_80[3];
-    int m_92;
-    int m_96;
-};
-
-extern const CHBTraceInfo trace08833a34 __asm__("d_09cfd214");
-extern const char m1_08833a34[] __asm__("s_09661850");
-extern const char m2_08833a34[] __asm__("s_096617bc");
-
-void CBthsPhonebook27E::f08833a34(const int *a)
-{
-    CHBTrace trace(&trace08833a34);
-    int *p = (int *)((char *)this + 64);
-    if (trace.isEnabled(64))
-        trace.debug(m1_08833a34, ((CBthsHmiCtrl27E *)p[3])->bthsId());
-    int x = *a;
-    if (x != 0) {
-        if (trace.isEnabled(64))
-            trace.debug(m2_08833a34, ((CBthsHmiCtrl27E *)p[3])->bthsId(), *a);
-        char *h = (char *)p[3];
-        char *proxy = *(char **)(h + 0x134);
-        if (proxy)
-            (*(void (**)(char *, int, int, int))(*(char **)proxy + 0x134 + 24))(proxy, 0, 4, *(int *)(h + 0x588));
-        int *g = (int *)(p[3] + 0x57c);
-        g[3] = 0;
-        g[4] = -1;
-    } else {
-        if (p[7] != 0) {
-            char *h = (char *)p[3];
-            char *proxy = *(char **)(h + 0x134);
-            if (proxy)
-                (*(void (**)(char *, int, int, int))(*(char **)proxy + 0x134 + 24))(proxy, 0, 1, *(int *)(h + 0x588));
-            int *g = (int *)(p[3] + 0x57c);
-            g[3] = x;
-            g[4] = -1;
-            p[7] = x;
-        }
-        p[8] = 1;
     }
 }
