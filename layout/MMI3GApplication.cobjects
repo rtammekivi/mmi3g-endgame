@@ -1128,6 +1128,8 @@ split src/MMI3GApplication/bt/CBTBt22G.cc
 split src/MMI3GApplication/browser/CBrowserBt22A.cc
 split src/MMI3GApplication/bt/CBTBt22J.cc
 split src/MMI3GApplication/bt/CBTBt22K.cc
+split src/MMI3GApplication/bt/CBTBt22L.cc
+split src/MMI3GApplication/bt/CBTBt22M.cc
 split src/MMI3GApplication/hb/staticInitAV12.cc
 split src/MMI3GApplication/audio/smallAV12.cc
 split src/MMI3GApplication/audio/CDiagnoseSpeechAV12.cc
