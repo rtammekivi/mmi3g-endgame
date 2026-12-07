@@ -1544,3 +1544,4 @@ split src/MMI3GApplication/av29/AV29B.cc
 split src/MMI3GApplication/av29/AV29D.cc
 split src/MMI3GApplication/av29/AV29E.cc
 split src/MMI3GApplication/av29/AV29H.cc
+split src/MMI3GApplication/av31/AV31A.cc
