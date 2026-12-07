@@ -115,6 +115,8 @@ split src/MMI3GApplication/media/CMedia4Loop.cc
 split src/MMI3GApplication/media/CMedia4Trace4.cc
 split src/MMI3GApplication/media/CMedia4Reset.cc
 split src/MMI3GApplication/media/CMedia5A.cc
+split src/MMI3GApplication/media/CMedia5Trace.cc
+split src/MMI3GApplication/media/CMedia5Assign.cc
 split src/MMI3GApplication/media/CMedia5Msg.cc
 split src/MMI3GApplication/media/CMedia5Tmp.cc
 split src/MMI3GApplication/media/CMedia5ProxyReq.cc
