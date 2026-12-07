@@ -732,3 +732,9 @@ Parked:
 - Parked (Bluetooth/SMS FSM, tried): 08988890, the 089701f8 family (six functions), 08811ff0, 0881f21c, 08815f2c. Untried: the large
   SMS FSM bodies at 0x8970000-0x8990000 and the browser trace families at 0x8811c10-0x8817478.
 - Parked media 0x8770000-0x87d4000 and 0x8f63000-0x8f6b000 (tried, asm): 087857ac 087846bc 08775aec 08775b2c 0879a700 0879a6d0 087d1a14 087a4bac 08793b60 (offset fold, register swaps, extra callee-saved register, prologue and store scheduling); 0879e794 (`n` in r2 not r6); 087935d4 0879e9e4 (three zero registers); 08f6455c 08f6a528 08f64b64 08f6a9e0 (assign call scheduling, stack argument load order, a/d swap); 08771f78 087722bc (call 08771e3c, itself unmatched); 08794328 (null-test register order); 08f630ec (tail jmp vs rts), 0879da68 08770a28 (not matched).
+
+## Browser and external media round
+
+- Matched under `browser/CBrowserMed5*.cc`, `browser/CSGBrowserImplMsg5.cc`, `media/CExtMed5*.cc` (factories, trace forwarders, message posts, D0/D1 dtors).
+- Parked: 083af00c (global test loads `*d_09a37738` once in the firmware; pointer and int spellings both differ in pool order).
+- Left untried: 0x839e000-0x83a3000 and 0x83a5000-0x83af000 large handlers and message families, 0x85d2000-0x85df000 error-name chain handlers, 0x87b8000-0x87c4000 DMS/CHBList functions.
