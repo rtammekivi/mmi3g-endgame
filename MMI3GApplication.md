@@ -1136,3 +1136,9 @@ Parked:
 - Shapes: SA reader family is `lockStatus 086fb6d4` on `d_09cf5e04` plus readers `086ffbb4 086ffaec 086ffcc0 086fffa8` and assert `08084cfc`; the `register int k __asm__("r0") = 308` pin stops base CSE of a slot call; a callee taking only `v` is a method of the `V` type; a struct with a non-trivial destructor is returned sret in r2; the list accessor is `(L *)((char *)this + 0x144)`.
 - Parked: `0843146c` (sret; the `and #15` pattern differs), `090fec18 090e8a40 09105210 09107318` (siblings of `090e9efc`, not tried).
 - Untried: about 150 in 0x8420000-0x8439fff, 0x8600000-0x8610000, 0x89b0000-0x89c0000 (large traced handlers) and about 170 in 0x9080000-0x9110000 (SA writers with locals, `086fb7b4` enum switches).
+## CBths, browser and SMS FSM, round 33 (mmi-bt33)
+
+- Matched (9): `bt/CBTR33B-E.cc`, `CSmsR33A.cc`, `CSmsR33C-E.cc`, `browser/CBrowserR33A.cc`: `08834f10 088336ec 08834230 08971c34 08819034 08839d50 0897e0ac 0897e200 0898f648`.
+- Shapes: a callee reached through `jsr @r1` is declared `void`; `register Fn fn __asm__("r0")` for a loop callee; a flag-to-mask `if` ladder re-calls `(*l)[i]` per test; bit-test switch groups `{0,1,5} {4} {2,3,6,7}` need each arm stored separately; a duplicated `*a != 0` arm is written twice.
+- Parked: `08832c98 08833040` (gcse folds the re-test of the state value; not defeated), `089875c8`, `0881456c`, `08839ee4` (struct offsets and tail scheduling differ), `0897da64` (jump table and registers match, one delay-slot differs), `0897d8b4` (157 insns, not tried).
+- Untried: about 35 CBths 0x8830000-0x8840000 (incl. SQL builders `0883a0ac 0883a44c 0883a6f8 0883aa98 0883ad44 0883b428`), about 11 browser, about 70 SMS FSM.
