@@ -46,9 +46,43 @@ def s32(x):
     return x - (1 << 32) if x >> 31 else x
 
 
+WORDS = {}
+BYTES = {}
+
+
 def parse(path):
     t = open(path).read()
     ins = []
+    WORDS.clear()
+    BYTES.clear()
+    pos = None
+    for line in t.split("\n"):
+        m = re.match(r"\t\.section \.r([0-9a-f]{8})", line)
+        if m:
+            pos = int(m.group(1), 16)
+            continue
+        m = re.match(r"\t\.(short|long) 0x([0-9a-f]+)\t! ([0-9a-f]{8})", line)
+        if m:
+            pos = int(m.group(3), 16)
+            n = 2 if m.group(1) == "short" else 4
+            for i in range(n):
+                BYTES[pos + i] = (int(m.group(2), 16) >> (8 * i)) & 0xff
+            pos += n
+            continue
+        m = re.match(r'\t\.ascii "(.*)"$', line)
+        if m and pos is not None:
+            import codecs
+            for c in codecs.decode(m.group(1), "unicode_escape").encode("latin1"):
+                BYTES[pos] = c
+                pos += 1
+            continue
+        m = re.match(r"\t\.byte ([0-9a-fx,]+)(?:\t! ([0-9a-f]{8}))?$", line)
+        if m:
+            if m.group(2):
+                pos = int(m.group(2), 16)
+            for b in m.group(1).split(","):
+                BYTES[pos] = int(b, 0)
+                pos += 1
     for m in re.finditer(r"\.short 0x[0-9a-f]+\t! ([0-9a-f]{8}) (.*)", t):
         ins.append((int(m.group(1), 16), m.group(2).strip()))
     return ins
@@ -103,6 +137,30 @@ def run(ins, v, flag):
         if m:
             regs[m.group(2)] = s32(val(m.group(2)) + int(m.group(1)))
             return
+        m = re.match(r"mova 0x([0-9a-f]+),r0$", s)
+        if m:
+            regs["r0"] = int(m.group(1), 16)
+            return
+        m = re.match(r"mov\.([bw]) @\(r0,(r\d+)\),(r\d+)$", s)
+        if m:
+            ad = (regs["r0"] + val(m.group(2))) & 0xffffffff
+            if m.group(1) == "b":
+                x = BYTES[ad]
+                x = x - 256 if x >> 7 else x
+            else:
+                x = BYTES[ad] | (BYTES[ad + 1] << 8)
+                x = x - 65536 if x >> 15 else x
+            regs[m.group(3)] = x
+            return
+        m = re.match(r"extu\.([bw]) (r\d+),(r\d+)$", s)
+        if m:
+            regs[m.group(3)] = val(m.group(2)) & (0xff if m.group(1) == "b" else 0xffff)
+            return
+        m = re.match(r"(add|sub) (r\d+),(r\d+)$", s)
+        if m:
+            d = val(m.group(2)) if m.group(1) == "add" else -val(m.group(2))
+            regs[m.group(3)] = s32(val(m.group(3)) + d)
+            return
         if s.startswith(("mov.l r14,@-r15", "sts.l pr", "nop", "lds.l", "mov.l @r15+")):
             return
         if s.startswith("mov r14,r15"):
@@ -129,6 +187,11 @@ def run(ins, v, flag):
             step(ins[k + 1][1])
             k = pc[tgt]
             continue
+        if s.startswith("braf "):
+            tgt = a + 4 + val(s.split()[1])
+            step(ins[k + 1][1])
+            k = pc[tgt]
+            continue
         if s.startswith("jsr @r1"):
             if regs["r1"] != 0x86fb7b4:
                 raise ValueError("call")
@@ -152,7 +215,7 @@ def probes(ins):
             x = s32(x) if len(m.group(1)) == 8 else x
             if 0x08000000 <= x < 0x0a000000:
                 continue
-            ps |= {x, x - 1, x + 1, x - 2, x - 3, x + 2, x + 3}
+            ps |= set(range(x - 3, x + 20))
         m = re.match(r"(?:cmp/eq|mov) #(-?\d+),r\d+$", s)
         if m:
             x = int(m.group(1))

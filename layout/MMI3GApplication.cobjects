@@ -1266,3 +1266,10 @@ split src/MMI3GApplication/audio/smallAV19A.cc
 split src/MMI3GApplication/audio/FsmAV19B.cc
 split src/MMI3GApplication/media/CMed16A.cc
 split src/MMI3GApplication/media/CExtMed16A.cc
+split src/MMI3GApplication/audio/traceAV20A.cc
+split src/MMI3GApplication/audio/smallAV20A.cc
+split src/MMI3GApplication/audio/reqAV20A.cc
+split src/MMI3GApplication/audio/eqAV20A.cc
+split src/MMI3GApplication/audio/listAV20A.cc
+split src/MMI3GApplication/audio/enumIntAV20A.cc
+split src/MMI3GApplication/audio/enumNameAV20A.cc
