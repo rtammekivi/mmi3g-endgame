@@ -1242,3 +1242,4 @@ split src/MMI3GApplication/audio/reqTraceAV17.cc
 split src/MMI3GApplication/audio/reqSwitchAV17.cc
 split src/MMI3GApplication/audio/respAV17.cc
 split src/MMI3GApplication/media/CMed16A.cc
+split src/MMI3GApplication/media/CExtMed16A.cc
