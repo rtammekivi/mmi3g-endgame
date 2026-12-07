@@ -1471,3 +1471,11 @@ split src/MMI3GApplication/misc27/MiscAV27B.cc
 split src/MMI3GApplication/misc27/MiscAV27C.cc
 split src/MMI3GApplication/misc27/MiscAV27D.cc
 split src/MMI3GApplication/misc27/MiscAV27E.cc
+split src/MMI3GApplication/av28/AV28A.cc
+split src/MMI3GApplication/av28/AV28B.cc
+split src/MMI3GApplication/av28/AV28C.cc
+split src/MMI3GApplication/av28/AV28D.cc
+split src/MMI3GApplication/av28/AV28E.cc
+split src/MMI3GApplication/av28/AV28F.cc
+split src/MMI3GApplication/av28/AV28G.cc
+split src/MMI3GApplication/av28/AV28J.cc
