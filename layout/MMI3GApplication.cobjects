@@ -1037,3 +1037,15 @@ split src/MMI3GApplication/media/CMed9Proxy.cc
 split src/MMI3GApplication/media/CMed9Str.cc
 split src/MMI3GApplication/media/CMed9Ctor3.cc
 split src/MMI3GApplication/media/CMed9Sel.cc
+split src/MMI3GApplication/media/CMed11A.cc
+split src/MMI3GApplication/media/CMed11C.cc
+split src/MMI3GApplication/media/CMed11D.cc
+split src/MMI3GApplication/media/CMed11G.cc
+split src/MMI3GApplication/media/CMed11H.cc
+split src/MMI3GApplication/media/CMed11I.cc
+split src/MMI3GApplication/media/CMed11J.cc
+split src/MMI3GApplication/mme/CMed11DvdLang.cc
+split src/MMI3GApplication/mme/CMed11DvdMask.cc
+split src/MMI3GApplication/media/CMed11L.cc
+split src/MMI3GApplication/media/CMed11M.cc
+split src/MMI3GApplication/media/CMed11N.cc
