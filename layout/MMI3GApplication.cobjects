@@ -1289,6 +1289,9 @@ split src/MMI3GApplication/eng/CEngBt34F.cc
 split src/MMI3GApplication/eng/CEngBt34G.cc
 split src/MMI3GApplication/eng/CEngBt34H.cc
 split src/MMI3GApplication/eng/CEngBt34I.cc
+split src/MMI3GApplication/eng/CEngBt35A.cc
+split src/MMI3GApplication/eng/CEngBt35B.cc
+split src/MMI3GApplication/eng/CEngBt35D.cc
 split src/MMI3GApplication/bt/CSmsBt28A.cc
 split src/MMI3GApplication/audio/FsmAV14A.cc
 split src/MMI3GApplication/audio/FsmAV14B.cc
