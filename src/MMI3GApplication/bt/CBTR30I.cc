@@ -13,6 +13,8 @@ public:
     int f08838c90() __asm__("FUN_08838c90");
     int f08834cec(int a, int u1, int u2, int s0) __asm__("FUN_08834cec");
     int f08836db8(int a) __asm__("FUN_08836db8");
+    int f08838e7c(int a) __asm__("FUN_08838e7c");
+    int f0883d15c(int a) __asm__("FUN_0883d15c");
 
 private:
     char m_0[56];
@@ -114,4 +116,63 @@ int CBthsR30I::f08836db8(int a)
         ((int (*)(char *, char *, int, int, int))*(int *)((vt = *(char **)proxy) + k))(proxy, buf, 6, 1, a);
     }
     return 1;
+}
+
+extern const CHBTraceInfo trace08838e7c __asm__("d_09cfd4a8");
+extern const char msgA08838e7c[] __asm__("s_09663ee0");
+extern const char msgB08838e7c[] __asm__("s_09663f10");
+int sub08838e7c(char *o) __asm__("FUN_088367cc");
+
+int CBthsR30I::f08838e7c(int a)
+{
+    CHBTrace trace(&trace08838e7c);
+    if (trace.isEnabled(64))
+        trace.debug(msgA08838e7c, m_hmi->bthsId());
+    if (a == 0) {
+        sub08838e7c((char *)this + 84);
+    } else {
+        if (trace.isEnabled(64))
+            trace.debug(msgB08838e7c, m_hmi->bthsId());
+        char *b = (char *)this + 0x2fc;
+        char *hmi = *(char **)(b + 4);
+        register int g1 __asm__("r1") = 0x134;
+        register char *h1 __asm__("r0") = hmi;
+        char *proxy = *(char **)(h1 + g1);
+        if (proxy)
+            ((int (*)(char *, int, int))*(int *)(*(char **)proxy + 0x268))(proxy, 4, *(int *)(hmi + 0x588));
+        int *g = (int *)(*(char **)(b + 4) + 0x57c);
+        g[3] = 0;
+        g[4] = -1;
+    }
+    return 1;
+}
+
+extern const CHBTraceInfo trace0883d15c __asm__("d_09cfd688");
+extern const char msgA0883d15c[] __asm__("s_096649c8");
+extern const char msgB0883d15c[] __asm__("s_096649f4");
+void sub0883d15cA(char *o, int z, int *p) __asm__("FUN_0814b1e0");
+void sub0883d15cB(char *o, int *p) __asm__("FUN_0806bec8");
+void sub0883d15cC(CBthsR30I *o) __asm__("FUN_0883c318");
+
+int CBthsR30I::f0883d15c(int a)
+{
+    CHBTrace trace(&trace0883d15c);
+    if (trace.isEnabled(64))
+        trace.debug(msgA0883d15c, m_hmi->bthsId());
+    int *b = m_13c;
+    int ok = 1;
+    int st = b[10];
+    if (st == 0) {
+        int tmp = st;
+        sub0883d15cA((char *)this + 0x168, 0, &tmp);
+        b[15] = st;
+        sub0883d15cB((char *)this + 0x168, &a);
+        if (trace.isEnabled(64))
+            trace.debug(msgB0883d15c, m_hmi->bthsId(), a);
+        b[10] = 3;
+        sub0883d15cC(this);
+    } else {
+        ok = 0;
+    }
+    return ok;
 }
