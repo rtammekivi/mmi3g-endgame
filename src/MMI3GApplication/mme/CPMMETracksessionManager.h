@@ -14,6 +14,7 @@ const char *sessionStateName(int state) __asm__("FUN_0879e3fc");
 class CTracksessionTimer {
 public:
     void start(int interval, int count) __asm__("FUN_08094afc");
+    void stop() __asm__("FUN_08094a38");
 
 private:
     int m_0[4];
@@ -374,6 +375,7 @@ public:
     const CHBString &lastModeQuery(const unsigned long long &id) __asm__("FUN_087afabc");
     void play() __asm__("FUN_087af4c0");
     void pruneMappings() __asm__("FUN_087b0564");
+    void onTimeout(const struct CTimeoutEvent *event) __asm__("FUN_087afd48");
     void resume() __asm__("FUN_087af330");
     void pause() __asm__("FUN_087aecc8");
     void stop() __asm__("FUN_087aed78");
