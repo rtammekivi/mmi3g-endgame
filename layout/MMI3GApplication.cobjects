@@ -903,6 +903,17 @@ split src/MMI3GApplication/audio/CAudioChainAV9.cc
 split src/MMI3GApplication/hb/setNotifyAV9.cc
 split src/MMI3GApplication/hb/sortedFindAV9.cc
 split src/MMI3GApplication/audio/CDiagnoseSpeechCmpAV9.cc
+split src/MMI3GApplication/hb/smallAV10.cc
+split src/MMI3GApplication/hb/smallAV10b.cc
+split src/MMI3GApplication/audio/chain3AV10.cc
+split src/MMI3GApplication/audio/chain2AV10.cc
+split src/MMI3GApplication/tuner/ctorAV10.cc
+split src/MMI3GApplication/tuner/traceAV10.cc
+split src/MMI3GApplication/hdd/CHddAV10.cc
+split src/MMI3GApplication/hdd/CHddReqAV10.cc
+split src/MMI3GApplication/audio/CDiagnoseSpeechAV10.cc
+split src/MMI3GApplication/audio/fsmTrigAV10.cc
+split src/MMI3GApplication/audio/fsmTrig836AV10.cc
 split src/MMI3GApplication/audio/CAudioSmallAV9.cc
 split src/MMI3GApplication/hb/hbAssertFwdInst2.cc
 split src/MMI3GApplication/hb/tmpCallAll.cc

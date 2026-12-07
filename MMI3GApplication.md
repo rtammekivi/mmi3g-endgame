@@ -827,3 +827,10 @@ Parked:
 - Parked: the `CBthsSMS`/`CBthsPhonebook` `request*Failed` family (0x88328c0, 0x8833848, 0x8833988, 0x8832604, 0x8832f00, 0x883321c, 0x883333c,
   0x8833478, 0x8833e54, 0x8834230, 0x8838214, 0x883846c, 0x883852c, 0x88385e0, 0x8838694, 0x883874c, 0x8838804): the listener call is a real virtual
   call (`mov.w 0x134,r1; mov r2,r0; mov.l @(r0,r1),r4`, slot offset derived from the same r1 with `add #-20`), ours puts the offset in r0.
+## Audio/tuner, HDD request builders (mmi-av10)
+
+- Generators: `tools/genfsm835.py`, `genfsm836.py`, `genchain3.py`, `genreq0853.py` (FSM triggers, three-call DSI chains, 0x8531xxx
+  request builders); the rest by hand (`hb/smallAV10*.cc`, `audio/chain2AV10.cc`, `tuner/ctorAV10.cc`, `hdd/CHddAV10.cc`,
+  `audio/CDiagnoseSpeechAV10.cc`). Ctors with `if (!p) hbAssertFailed` need `-fno-optimize-sibling-calls`.
+- Parked: 0x837e258/0x837e378, 0x837dc20, 0x8354dd4 check family, 0x835ecbc, 0x8361c60, 0x890652c/0x8908804/0x890a908 ctors,
+  0x86017fc/0x86018d0 dtor pair (store order of the vptrs and the `mov #0` placement after the null check).
