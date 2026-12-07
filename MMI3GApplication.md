@@ -544,6 +544,11 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   `TestDefault` sinks 0x8f8ec38, 0x8f8ec90, 0x8f8ef10 (two zero registers, `m_8` load order); 0x8f8884c and 0x8f8e3c4
   (implicit r0/r1 inputs); the DevCtrl constructor 0x8f855c4 and destructors 0x8f85688, 0x8f85740, 0x8f857f8 need
   a base-class restructure.
+- Round bt18 (`CSmsFSM*18.cc`, `CBths*18/19/20.cc`, `CBTCallback18.cc`, `CGBtDev18/19.cc`): shapes that matched: `const int &` getter for
+  `@(r0,r1)` loads, `int w = v;` to pin a callee-saved copy, separate `char`/`int` zero locals, `memset` declared through
+  `__asm__("FUN_..")` so it is not inlined, raw vptr slot calls. Parked: `request*Failed` 0x8833584, 0x8832fac, 0x883903c
+  (r2/r3 swap of `this`/code); 0x8970620 (getObj address cse'd); 0x8839ca4 (store order); 0x88373a0, 0x8837444 (constant
+  sharing); 0x898edcc (case-2 store); 0x883080c, 0x8834070, 0x881e8d4, 0x881ea38 (class ctors/dtors).
 - Bluetooth list templates (`bt/CBTLists.cc`, `CSGBluetoothApiLists.cc`, `CBSSEnums.cc`, `CBSSFactory.cc`,
   `CGBluetoothDevCtrlTestSinks.cc`, `CSGBluetoothDeviceDtor.cc`, `CSGBluetoothApiBase.cc`) are matched; parked:
   - 0x847f884 (`CSGBluetoothDevice` ctor, `new CBSSClient(...)` into the `CSGBluetoothApiBase` initializer) differs.
