@@ -1219,6 +1219,7 @@ split src/MMI3GApplication/bt/CBTBt23J.cc
 split src/MMI3GApplication/eng/EngListV23.cc
 split src/MMI3GApplication/bt/CBTBt23K.cc
 split src/MMI3GApplication/bt/CBTBt24A.cc
+split src/MMI3GApplication/bt/CBTBt24B.cc
 split src/MMI3GApplication/audio/FsmAV14A.cc
 split src/MMI3GApplication/audio/FsmAV14B.cc
 split src/MMI3GApplication/audio/CDiagnoseSpeechAV14A.cc
