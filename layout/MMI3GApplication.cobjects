@@ -1193,3 +1193,6 @@ split src/MMI3GApplication/eng/EngMaskV23.cc
 split src/MMI3GApplication/bt/CBTBt23F.cc
 split src/MMI3GApplication/bt/CBTBt23G.cc
 split src/MMI3GApplication/bt/CBTBt23H.cc
+split src/MMI3GApplication/bt/CBTBt23J.cc
+split src/MMI3GApplication/eng/EngListV23.cc
+split src/MMI3GApplication/bt/CBTBt23K.cc
