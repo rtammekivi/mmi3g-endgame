@@ -26,6 +26,13 @@ struct Count25A {
     int flag;
 };
 
+template <int N> struct CountN25A {
+    int m_0[N];
+    int count;
+    unsigned limit;
+    int flag;
+};
+
 class CBthsPhonebook25A {
 public:
     void f08833584() __asm__("FUN_08833584");
@@ -34,6 +41,10 @@ public:
     void f0883846c() __asm__("FUN_0883846c");
     void f08832fac() __asm__("FUN_08832fac");
     void f088328c0(int a) __asm__("FUN_088328c0");
+    void f08833988(int a) __asm__("FUN_08833988");
+    void f08838214() __asm__("FUN_08838214");
+    void f08837254(const unsigned *a) __asm__("FUN_08837254");
+    void f088374e8(const unsigned *a) __asm__("FUN_088374e8");
     void f08832f00(int a) __asm__("FUN_08832f00");
     void f08838694() __asm__("FUN_08838694");
     void f0883874c() __asm__("FUN_0883874c");
@@ -226,3 +237,72 @@ void CBthsPhonebook25A::f08832f00(int a)
     gate->busy = 0;
     gate->id = -1;
 }
+
+extern const CHBTraceInfo trace08833988 __asm__("d_09cfd220");
+extern const char msg08833988[] __asm__("s_09661824");
+extern const CHBTraceInfo trace08838214 __asm__("d_09cfd52c");
+extern const char msg08838214[] __asm__("s_09663a20");
+extern const CHBTraceInfo trace08837254 __asm__("d_09cfd628");
+extern const char msg08837254[] __asm__("s_09663434");
+extern const CHBTraceInfo trace088374e8 __asm__("d_09cfd5f8");
+extern const char msg088374e8[] __asm__("s_09663500");
+
+void CBthsPhonebook25A::f08833988(int a)
+{
+    CHBTrace trace(&trace08833988);
+    int id = m_hmi40->bthsId();
+    trace.info(msg08833988, id, hmiValueName(table088328c0, a));
+    register int k __asm__("r1") = 0x134;
+    __asm__("" : "+r"(k));
+    char *proxy = *(char **)((char *)m_hmi40 + k);
+    if (proxy) {
+        register char *vt __asm__("r0") = *(char **)proxy;
+        k += 24;
+        register void (*fn)(char *, int, int, int) __asm__("r3") = (void (*)(char *, int, int, int))*(int *)(vt + k);
+        fn(proxy, 99, 5, m_hmi40->gate.busy);
+    }
+    HmiGate25A *gate = &m_hmi40->gate;
+    gate->busy = 0;
+    gate->id = -1;
+}
+
+void CBthsPhonebook25A::f08838214()
+{
+    CHBTrace trace(&trace08838214);
+    if (trace.isEnabled(64))
+        trace.debug(msg08838214, m_hmi->bthsId());
+    char *proxy = ((char **)m_hmi)[0x134 / 4];
+    if (proxy) {
+        register char *vt __asm__("r0") = *(char **)proxy;
+        register void (*fn)(char *, int, int) __asm__("r3") = (void (*)(char *, int, int))*(int *)(vt + 0x254);
+        fn(proxy, 4, m_hmi->gate.busy);
+    }
+    m_164 = 0;
+    HmiGate25A *gate = &m_hmi->gate;
+    gate->busy = 0;
+    gate->id = -1;
+}
+
+#define COUNT25A(TR, MSG, OFF, ID)                                                                           \
+    CHBTrace trace(&TR);                                                                                     \
+    if (trace.isEnabled(64))                                                                                 \
+        trace.debug(MSG, m_hmi->bthsId());                                                                   \
+    CountN25A<OFF> *c = (CountN25A<OFF> *)((char *)this + 0xbc);                                             \
+    c->count++;                                                                                              \
+    unsigned v = *a;                                                                                         \
+    c->limit = v;                                                                                            \
+    if (v > 20)                                                                                              \
+        c->limit = 20;                                                                                       \
+    c->flag = 1;                                                                                             \
+    register int k __asm__("r1") = 0x134;                                                                    \
+    __asm__("" : "+r"(k));                                                                                   \
+    char *proxy = *(char **)((char *)m_hmi + k);                                                             \
+    if (proxy) {                                                                                             \
+        register char *vt __asm__("r0") = *(char **)proxy;                                                   \
+        k += 124;                                                                                            \
+        register Fn25A fn __asm__("r0") = (Fn25A)*(int *)(vt + k);                                           \
+        fn(proxy, ID, c->count, 1);                                                                          \
+    }
+
+void CBthsPhonebook25A::f08837254(const unsigned *a) { COUNT25A(trace08837254, msg08837254, 6, 8) }
+void CBthsPhonebook25A::f088374e8(const unsigned *a) { COUNT25A(trace088374e8, msg088374e8, 12, 9) }
