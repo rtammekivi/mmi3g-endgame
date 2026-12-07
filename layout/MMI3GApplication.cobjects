@@ -1265,9 +1265,6 @@ split src/MMI3GApplication/eng/CEngBt27E.cc
 split src/MMI3GApplication/eng/CEngBt27F.cc
 split src/MMI3GApplication/eng/CEngBt28B.cc
 split src/MMI3GApplication/eng/CEngBt28C.cc
-split src/MMI3GApplication/eng/CEngBt28E.cc
-split src/MMI3GApplication/eng/CEngBt28F.cc
-split src/MMI3GApplication/eng/CEngBt28G.cc
 split src/MMI3GApplication/eng/CEngBt28H.cc
 split src/MMI3GApplication/eng/CEngBt28I.cc
 split src/MMI3GApplication/eng/CEngBt28J.cc
