@@ -1485,3 +1485,10 @@ split src/MMI3GApplication/av28/AV28N.cc
 split src/MMI3GApplication/av28/AV28O.cc
 split src/MMI3GApplication/av28/AV28P.cc
 split src/MMI3GApplication/av28/AV28Q.cc
+split src/MMI3GApplication/av28/AV28R.cc
+split src/MMI3GApplication/av28/AV28S.cc
+split src/MMI3GApplication/av28/AV28T.cc
+split src/MMI3GApplication/av28/AV28U.cc
+split src/MMI3GApplication/av28/AV28V.cc
+split src/MMI3GApplication/av28/AV28W.cc
+split src/MMI3GApplication/av28/AV28X.cc
