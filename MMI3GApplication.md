@@ -726,6 +726,24 @@ Parked:
   -1 and orders the stores around `mov #0`; five spellings), the D0 deleting destructors of the CIOC classes (0x89202d0, 0x890521c,
   0x8905ce4: need the class skeletons), the `0852ee0c` four (`add r1,r4` with no `r1`: tails of functions that start earlier),
   0x852c11c-style message senders with a spilled stack payload, 0x853a590 and 0x89c2074 (`new M(..)` then a store and a sibcall: the firmware hoists both argument moves above the store, ours keeps them behind it).
-- Left: HDD 188, engineering access 379, USB 64, mount job 5, SGX 7 untried or parked in asm. They are the per-class bodies of the
-  CIOC/CEngineeringAccess classes (about 65 vtables: `classdb.py` shows the slots), the 100+-instruction trace handlers, the
-  hbListCopy/insert/setter families listed above and the `CHddMgrIntImpl` setters.
+- Round mmi-usb7 (`eng/EngSmall.cc`, `EngDtor*.cc`, `EngMsgCtor.cc`, `EngEnumName.cc`, `liftCalls*.cc`, `hdd/CHddSmall2.cc`,
+  `usb/CUsbRec.cc`, `CUsbStatic.cc`): `tools/liftauto.py <asm> <outdir> <names>` lifts branch-free functions like `liftstraight.py` with
+  `-fno-rerun-cse-after-loop`, trailing entry registers dropped from calls and repeated `a+K` as locals. By hand:
+  - CIOC D0/D1 destructors and the 3-vptr CIOC family are `*(char **)self = vt; *(char **)(self+20) = vt+K;` then the calls on
+    `self`/`self+K` and `operator delete(self)` (D0, sibcall) or `-fno-optimize-sibling-calls` without the delete (D1); a callee used
+    twice needs a function-pointer local declared first (`char *(*f)(char *) = g1;`), one whose result is dropped is `int` (call
+    through `r0`), a `self+K` that the firmware computes after the first call is declared after it.
+  - `int c = (p != 0) & (b != 0); if (c)` keeps `tst r1,r2` where `&&` adds `extu.b`; a local-static getter keeps the guard store last
+    (`guard = 1` before `return`) and, when the firmware loads the first string into `r7`, `obj[3]` before `obj[6]`.
+  - `CHBString` enum names are `CHBString N::name(const int &v) { switch (v) { case 0: return CHBString(s); ... } }`; a
+    `long long` argument on the stack is two loads (`@(32)` then `@(28)`) before the stores (`*(long long *)(self+44) = k`).
+  - A pointer to a nested struct (`E *e; S *p = &e->s; p->f4 = ..`) gives the shared `add #56,r2` base.
+  - Parked: 0x8917f38/0x8905970 family (the two registers for -1 again), 0x853bca0/0x853bcdc/0x853be30/0x853be70/0x89c2aa8 (`state == 2`
+    setters: the firmware recomputes the field address and the `*r5` load after the compare; volatile and the cse flags did not give
+    it), 0x89c3e78 (three adjacent `char` copies come out as `mov.b @r8+`), 0x891caa4/0x891cb68 (`b` and the function-pointer local swap
+    registers), 0x891d4e8/0x891e710 (zero loaded before `add #44,r2`), 0x8921ac0 (argument moves one slot off), 0x8532ce4 (`add #64,r2`
+    copy of `self`), 0x853bc40 (see setters), the 0x852b140/0x852b48c/0x89bea68 families (tails of functions that start earlier).
+- Left (untried or parked in asm): engineering access about 288, HDD about 115, USB about 36, SGX 7 (0x8f90674-0x8f93334; D0/D1 with
+  interface releases), mount job not located. They are the per-class bodies of the CIOC/CEngineeringAccess classes (`classdb.py`),
+  the 50+-instruction trace handlers and request senders (0x88ff25c, 0x8907f6c pairs), the 0x853a9c4/0x852ec10 event switches and
+  the `CHddMgrIntImpl` setters.
