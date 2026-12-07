@@ -41,4 +41,6 @@ void F_FUN_0808aadc(char *, char *) __asm__("FUN_0808aadc");
 void FUN_0907d570(char *a, char *b) { *(int *)a = *(int *)b; F_FUN_08049910(a + 4, b + 4, 3); *(int *)(a + 8) = *(int *)(b + 8); *(int *)(a + 12) = *(int *)(b + 12); F_FUN_0808aadc(a + 16, b + 16); }
 int F_FUN_08474554(char *, char *) __asm__("FUN_08474554");
 int FUN_0907d4d0(char *a, char *b) { int r = 0; if (*(int *)a == *(int *)b && (*(int *)(a + 4) & 0xffffff) == (*(int *)(b + 4) & 0xffffff) && *(int *)(a + 8) == *(int *)(b + 8) && *(int *)(a + 12) == *(int *)(b + 12) && F_FUN_08474554(a + 16, b + 16)) r = 1; return r; }
+int F_FUN_085cc4c4(char *, char *) __asm__("FUN_085cc4c4");
+int FUN_09061a20(char *a, char *b) { int r = 0; if (F_FUN_085cc4c4(a, b) && *(int *)(a + 16) == *(int *)(b + 16) && *(int *)(a + 20) == *(int *)(b + 20)) r = 1; return r; }
 }

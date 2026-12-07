@@ -1194,3 +1194,4 @@ split src/MMI3GApplication/audio/smallNosibAV15.cc
 split src/MMI3GApplication/audio/staticTabAV15.cc
 split src/MMI3GApplication/audio/ctorPairAV15.cc
 split src/MMI3GApplication/audio/saWriteAV15.cc
+split src/MMI3GApplication/audio/copyCtorAV15.cc
