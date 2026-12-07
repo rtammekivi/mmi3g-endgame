@@ -45,6 +45,8 @@ public:
     void f08838214() __asm__("FUN_08838214");
     void f0883903c() __asm__("FUN_0883903c");
     void f0883813c(const int *a) __asm__("FUN_0883813c");
+    void f088391d4(const int *a) __asm__("FUN_088391d4");
+    void h08837e18() __asm__("FUN_08837e18");
     void f08837254(const unsigned *a) __asm__("FUN_08837254");
     void f088374e8(const unsigned *a) __asm__("FUN_088374e8");
     void f08832f00(int a) __asm__("FUN_08832f00");
@@ -348,4 +350,40 @@ void CBthsPhonebook25A::f0883813c(const int *a)
     HmiGate25A *gate = &m_hmi->gate;
     gate->busy = 0;
     gate->id = -1;
+}
+
+extern const CHBTraceInfo trace088391d4 __asm__("d_09cfd3dc");
+extern const char msg088391d4[] __asm__("s_09663fe8");
+
+void CBthsPhonebook25A::f088391d4(const int *a)
+{
+    CHBTrace trace(&trace088391d4);
+    if (trace.isEnabled(64))
+        trace.debug(msg088391d4, m_hmi->bthsId());
+    h08837e18();
+    if (*a == 1) {
+        register int k __asm__("r1") = 0x134;
+        __asm__("" : "+r"(k));
+        char *proxy = *(char **)((char *)m_hmi + k);
+        if (proxy) {
+            register char *vt __asm__("r0") = *(char **)proxy;
+            register void (*fn)(char *, int, int) __asm__("r2") = (void (*)(char *, int, int))*(int *)(vt + 0x290);
+            register int k2 __asm__("r1") = 0x134;
+            __asm__("" : "+r"(k2));
+            register char *t __asm__("r0") = (char *)this;
+            fn(proxy, *(int *)(t + k2), 1);
+        }
+    } else {
+        register int k __asm__("r1") = 0x134;
+        __asm__("" : "+r"(k));
+        char *proxy = *(char **)((char *)m_hmi + k);
+        if (proxy) {
+            register char *vt __asm__("r0") = *(char **)proxy;
+            register void (*fn)(char *, int, int) __asm__("r2") = (void (*)(char *, int, int))*(int *)(vt + 0x290);
+            register int k2 __asm__("r1") = 0x134;
+            __asm__("" : "+r"(k2));
+            register char *t __asm__("r0") = (char *)this;
+            fn(proxy, *(int *)(t + k2), 0);
+        }
+    }
 }
