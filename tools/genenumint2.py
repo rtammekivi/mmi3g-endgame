@@ -80,7 +80,7 @@ def main():
         if not spec:
             continue
         best = None
-        for form in ("rr", "gr"):
+        for form in ("rr", "gr", "rg", "gg"):
             oa = orders(spec[0][1])
             ob = orders(spec[0][0])
             base_a, base_b = oa[0], ob[0]
