@@ -68,3 +68,26 @@ void f089b7d90(char *self)
         break;
     }
 }
+
+extern const CHBTraceInfo ti7910 __asm__("d_09d088b0");
+extern const char sinfo7910[] __asm__("s_09719238");
+extern const char swarn7910[] __asm__("s_09719254");
+extern const short lim7910 __asm__("d_09d0885e");
+int a089b766e(char *p) __asm__("FUN_089b766e");
+char *b089b7834(char *p) __asm__("FUN_089b7834");
+
+void f089b7910(char *self) __asm__("FUN_089b7910");
+void f089b7910(char *self)
+{
+    CHBTrace trace(&ti7910);
+    if (a089b766e(self + 0xcc) == 1) {
+        short v = *(short *)(b089b7834(self + 0xe0) + 24);
+        trace.info(sinfo7910, v);
+        if (v >= 0 && v <= lim7910) {
+            (*(void (**)(char *, int))(*(char **)(self + 20) + 16))(self + 20, v);
+        } else {
+            trace.warning(swarn7910, v);
+            (*(void (**)(char *, int))(*(char **)(self + 20) + 16))(self + 20, 0);
+        }
+    }
+}
