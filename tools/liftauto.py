@@ -81,7 +81,7 @@ for seg in sorted(os.listdir(ASM)):
                     saved = dict(lf.callinfo)
                     for k, (sym, target, cargs) in saved.items():
                         cargs = list(cargs)
-                        while len(cargs) > 1 and cargs[-1] == 'abcd'[len(cargs) - 1]:
+                        while 1 < len(cargs) <= 4 and cargs[-1] == 'abcd'[len(cargs) - 1]:
                             cargs.pop()
                         lf.callinfo[k] = (sym, target, cargs)
                 for ret in ([r0] if r0 is not None else []) + [None]:

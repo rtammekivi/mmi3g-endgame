@@ -953,3 +953,11 @@ split src/MMI3GApplication/media/CMed6Trace2.cc
 split src/MMI3GApplication/media/CMed6SendNosib.cc
 split src/MMI3GApplication/media/CMed6Setting.cc
 split src/MMI3GApplication/media/CMed6Switch.cc
+split src/MMI3GApplication/media/CMed9Nosib.cc
+split src/MMI3GApplication/media/CMed9NoPop.cc
+split src/MMI3GApplication/media/CMed9Trace.cc
+split src/MMI3GApplication/media/CMed9Dtor.cc
+split src/MMI3GApplication/media/CMed9Lift.cc
+split src/MMI3GApplication/media/CMed9LiftNosib.cc
+split src/MMI3GApplication/media/CMed9Trace2.cc
+split src/MMI3GApplication/media/CMed9Misc.cc
