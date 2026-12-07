@@ -13,6 +13,7 @@ for f in sorted(glob.glob(d + "FUN_*.S")):
         continue
     t = open(f).read()
     pool = re.findall(r"\.(?:u)?a?long (\w+)", t)
+    pool = pool[:2]
     if len(pool) != 2 or pool[1] != "FUN_0807e79c" or not pool[0].startswith("FUN_"):
         continue
     ins = [re.sub(r"^.*?! [0-9a-f]+ ", "", l) for l in t.split("\n") if l.startswith("\t.short")]
