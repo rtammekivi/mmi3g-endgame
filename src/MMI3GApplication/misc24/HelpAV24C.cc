@@ -53,3 +53,30 @@ void f0842ac5c(char *self, unsigned char *key, char *out)
         }
     }
 }
+struct L0842acf4 {
+    int count;
+    int cap;
+    int *d;
+    int dflt;
+};
+extern const CHBTraceInfo ti0842acf4 __asm__("d_09cdbed8");
+extern const char fmt0842acf4[] __asm__("s_09511e48");
+int h0842acf4(char *) __asm__("FUN_08429758");
+void ctor0842acf4(L0842acf4 *) __asm__("FUN_08429bd8");
+void dtor0842acf4(L0842acf4 *) __asm__("FUN_0805f374");
+void flt0842acf4(char *, unsigned char *, L0842acf4 *) __asm__("FUN_0842ac5c");
+int *at0842acf4(L0842acf4 *, int) __asm__("FUN_0805f3e4");
+void g0842acf4(int, unsigned char, char *) __asm__("FUN_08433a90");
+void f0842acf4(char *self, unsigned char c, char *p) __asm__("FUN_0842acf4");
+
+void f0842acf4(char *self, unsigned char c, char *p)
+{
+    CHBTrace t(&ti0842acf4);
+    t.info(fmt0842acf4, c, h0842acf4(p), *(unsigned char *)(p + 4), *(unsigned char *)(p + 5));
+    L0842acf4 l;
+    ctor0842acf4(&l);
+    flt0842acf4(self, &c, &l);
+    for (int i = 0; i < l.count;)
+        g0842acf4(*at0842acf4(&l, i++), c, p);
+    dtor0842acf4(&l);
+}
