@@ -815,3 +815,10 @@ Parked:
   0x870cbd8 family (union equality, `r6` where ours picks `r2`), 0x842f0b0 (`short` stores to a rect: store order and base copy),
   0x8609c98/0x8609df0 (struct-return `CHBString` temporaries), 0x8609c34, 0x8425e0c (trace plus vcall, delay slot like 0x8426408),
   the 0x9092cc0/0x9098b4c request families.
+
+## Browser and external media round 10 (mmi-med10)
+
+- Matched under `browser/CBrowserMed10*.cc`, `media/CExtMed10*.cc`: enum-name switches (`CHBString` local assigned per case), trace-handler pairs, the `CHBList` `remove` and copy-ctor instances, and the player request switches (`switch` with a `trace.info(str)`/value arm per case, arms in table order).
+- Source shapes: an unused vararg value is live in `r6` when the firmware loads the field into `r6` (`trace.warning(text, v)` keeps `int v = o->m_284; if (v > 0)`); two asserts sharing one return are `if (!a) { assert; goto fail; } if (!b) { assert; fail: return; }`; `trace.error(text, *req)` in a switch default keeps the switch value in `r6`.
+- Parked: `085d2274` (`p ? p + 12 : 0` argument lands in r5, the firmware keeps it in r0 and moves it in the delay slot), `085d26d0`/`085d27d4` (`mov #2,r1` comes after the `this + 64` base in ours), `085d39d8` (`this + 88` base is hoisted before the first call, `this` lands in r8), `085d7988` (`this` and the key pointer take r9/r10 swapped).
+- Untried (large or odd): 0839e4e8..0839f594 and 083a05a4/083a12f4 handlers, 083a2520/083a2c84, 083ab770 (jump table), 083ad690/083ad78c/083ad980/083ae360/083ae478 (trace plus helper calls), 085d3f40, 085d4d6c..085d54d8 (list indexing loops), 085d56fc, 085d5a80..085d9f44, 085dd458..085debc8.
