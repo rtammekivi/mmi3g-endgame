@@ -729,3 +729,13 @@ Parked:
 - Left: HDD 188, engineering access 379, USB 64, mount job 5, SGX 7 untried or parked in asm. They are the per-class bodies of the
   CIOC/CEngineeringAccess classes (about 65 vtables: `classdb.py` shows the slots), the 100+-instruction trace handlers, the
   hbListCopy/insert/setter families listed above and the `CHddMgrIntImpl` setters.
+
+## Audio/tuner/speech generated families (mmi-av8)
+
+- `tools/gensatrace.py`, `genstubspill.py`, `genfsm834.py`, `genstaticmulti2.py`, `genlisteq.py`, `genlistcopyctor.py`,
+  `genstubnotify.py` emit `hb/saTraceSwitchInst.cc`, `dsiStubSpillInst.cc`, `fsmSingleArmInst.cc`, `staticInitMultiInst.cc`,
+  `listEqInst.cc`, `listCopyCtorInst.cc`, `dsiStubNotifyInst.cc` (functions that compile identical; the rest are skipped).
+- Parked: 0x917d230 family (a load is placed differently), the 45-instruction trace-plus-vcall family at 0x8426408 (delay slot),
+  58-instruction array equality, FSM single-arm variants of 120/151+ instructions, 0x902-0x906 local-static leftovers.
+- Untried: 38-instruction proxy request senders 0x91489d4, 0x9148a28, 0x9148a7c, 0x9148ad0 (`newMsg(self, 33)`, four int stores at
+  +120+8..+20, sibcall `FUN_08093164`); other DSI stub senders; small 0x842 families; CDiagnoseSpeech and CTVTunerPresCtrl.
