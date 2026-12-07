@@ -1187,3 +1187,7 @@ split src/MMI3GApplication/audio/FsmAV13A.cc
 split src/MMI3GApplication/audio/FsmAV13B.cc
 split src/MMI3GApplication/audio/FsmAV13C.cc
 split src/MMI3GApplication/audio/FsmAV13D.cc
+split src/MMI3GApplication/audio/hbListCtorCapAV15.cc
+split src/MMI3GApplication/audio/smallAV15.cc
+split src/MMI3GApplication/audio/hbListCtorMemAV15.cc
+split src/MMI3GApplication/audio/smallNosibAV15.cc
