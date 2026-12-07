@@ -1249,3 +1249,6 @@ split src/MMI3GApplication/audio/traceAV19C.cc
 split src/MMI3GApplication/audio/traceAV19D.cc
 split src/MMI3GApplication/audio/traceAV19E.cc
 split src/MMI3GApplication/audio/traceAV19F.cc
+split src/MMI3GApplication/audio/traceAV19G.cc
+split src/MMI3GApplication/audio/smallAV19A.cc
+split src/MMI3GApplication/audio/FsmAV19B.cc
