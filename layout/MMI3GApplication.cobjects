@@ -1524,3 +1524,7 @@ split src/MMI3GApplication/av28/AV28Y.cc
 split src/MMI3GApplication/av28/AV28Z.cc
 split src/MMI3GApplication/av28/AV28AA.cc
 split src/MMI3GApplication/av28/AV28AB.cc
+split src/MMI3GApplication/av29/AV29A.cc
+split src/MMI3GApplication/av29/AV29B.cc
+split src/MMI3GApplication/av29/AV29D.cc
+split src/MMI3GApplication/av29/AV29E.cc
