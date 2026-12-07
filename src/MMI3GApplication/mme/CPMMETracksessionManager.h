@@ -174,6 +174,8 @@ public:
 };
 
 class CPMediaManager : public CPMediaManagerBase, public CPMediumStore {
+public:
+    int hasMedium(const unsigned long long &id) __asm__("FUN_0877e278");
 };
 
 class CPMMETracksessionManager;
@@ -293,6 +295,7 @@ public:
     void updatePlaymode() __asm__("FUN_08462690");
     void play() __asm__("FUN_084620ac");
     void selectMedium(const long long &medium) __asm__("FUN_084624c8");
+    void unselectMedium(const unsigned long long &id) __asm__("FUN_0846248c");
     void setPlaymode(const int *mode) __asm__("FUN_08462078");
     void restoreTracksession(const unsigned long long &id) __asm__("FUN_08462450");
     int startTracksession(CPMMETracksessionManager *owner, const CHBString &query, int seamless) __asm__("FUN_084623b4");
@@ -370,6 +373,7 @@ public:
     void restoreTracksession(const CHBString &query, unsigned long long id) __asm__("FUN_087aeeb4");
     const CHBString &lastModeQuery(const unsigned long long &id) __asm__("FUN_087afabc");
     void play() __asm__("FUN_087af4c0");
+    void pruneMappings() __asm__("FUN_087b0564");
     void resume() __asm__("FUN_087af330");
     void pause() __asm__("FUN_087aecc8");
     void stop() __asm__("FUN_087aed78");
