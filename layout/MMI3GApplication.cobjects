@@ -1329,3 +1329,10 @@ split src/MMI3GApplication/misc23/RemoveAV23A.cc
 split src/MMI3GApplication/misc23/RemoveAV23B.cc
 split src/MMI3GApplication/misc23/RemoveAV23C.cc
 split src/MMI3GApplication/misc23/RemoveAV23D.cc
+split src/MMI3GApplication/misc23/RemoveAV23E.cc
+split src/MMI3GApplication/misc23/TraceAV23D.cc
+split src/MMI3GApplication/misc23/TraceAV23E.cc
+split src/MMI3GApplication/misc23/TraceAV23F.cc
+split src/MMI3GApplication/misc23/TraceAV23G.cc
+split src/MMI3GApplication/misc23/TraceAV23H.cc
+split src/MMI3GApplication/misc23/FsmAV23A.cc
