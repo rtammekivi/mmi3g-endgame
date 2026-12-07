@@ -101,3 +101,44 @@ void f08830dc0(char *self, int a, int b)
         e08830dc0(self, p[2]);
     }
 }
+
+extern const CHBTraceInfo i088301f0 __asm__("d_09cfcfbc");
+extern const char m1_088301f0[] __asm__("s_0965f9a4");
+extern const char m2_088301f0[] __asm__("s_0965f9e4");
+extern const char m3_088301f0[] __asm__("s_0965fa3c");
+extern const char m4_088301f0[] __asm__("s_0965fa84");
+void a088301f0(char *) __asm__("FUN_086b1b40");
+void b088301f0(int, int, int) __asm__("FUN_08094afc");
+void c088301f0(char *, const int *) __asm__("FUN_08fbb8d4");
+
+void f088301f0(char *self, const int *a) __asm__("FUN_088301f0");
+void f088301f0(char *self, const int *a)
+{
+    CHBTrace t(&i088301f0);
+    int *p = (int *)(self + 64);
+    if (a[5] == p[11]) {
+        if (p[13] != 1) {
+            t.error(m1_088301f0);
+            char *o = *(char **)(p + 9);
+            p[13] = 0;
+            (*(void (**)(char *, int))(*(char **)o + 124 + 36))(o, 0x80);
+        } else {
+            unsigned *c = (unsigned *)(self + 112);
+            __asm__("" : "+r"(c));
+            unsigned k = (*c)++;
+            if (k > 20) {
+                t.error(m2_088301f0);
+                char *o = *(char **)(p + 9);
+                p[13] = 0;
+                (*(void (**)(char *, int))(*(char **)o + 124 + 36))(o, 0x80);
+            } else {
+                t.info(m3_088301f0);
+                a088301f0(*(char **)(p + 9));
+                b088301f0(p[11], 0x1388, 1);
+            }
+        }
+    } else {
+        t.info(m4_088301f0);
+        c088301f0(self, a);
+    }
+}
