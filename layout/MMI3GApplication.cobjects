@@ -1147,3 +1147,4 @@ split src/MMI3GApplication/audio/CDiagnoseSpeechAV13H.cc
 split src/MMI3GApplication/audio/CDiagnoseSpeechAV13I.cc
 split src/MMI3GApplication/audio/CDiagnoseSpeechAV13J.cc
 split src/MMI3GApplication/audio/CDiagnoseSpeechAV13K.cc
+split src/MMI3GApplication/audio/CDiagnoseSpeechAV13L.cc
