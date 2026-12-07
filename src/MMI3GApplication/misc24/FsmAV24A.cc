@@ -15,12 +15,12 @@ extern const char msgNotProc08420c38[] __asm__("s_0950cac4");
 extern const char msgFmt08420c38[] __asm__("s_0950ca54");
 extern const char *const stateNames08420c38[] __asm__("d_0950d61c");
 extern const char msgAct08420c38[] __asm__("s_0950ca2c");
+extern const char s0a08420c38[] __asm__("s_0950c8f0");
+extern const char s0b08420c38[] __asm__("s_0950c918");
+extern const char s0c08420c38[] __asm__("s_0950c900");
 extern const char s1a08420c38[] __asm__("s_0950c8f0");
-extern const char s1b08420c38[] __asm__("s_0950c918");
+extern const char s1b08420c38[] __asm__("s_0950c978");
 extern const char s1c08420c38[] __asm__("s_0950c900");
-extern const char s2a08420c38[] __asm__("s_0950c8f0");
-extern const char s2b08420c38[] __asm__("s_0950c978");
-extern const char s2c08420c38[] __asm__("s_0950c900");
 
 struct Sub08420c38 {
     char m_p[12];
@@ -30,11 +30,11 @@ struct Sub08420c38 {
 
 class T08420c38 {
 public:
-    char m_0[4];
+    char m_p0[4];
     char *m_owner;
-    char m_1[24];
+    char m_p8[24];
     int m_st;
-    char m_2[28];
+    char m_p36[28];
     Sub08420c38 m_sub;
     int check(int s) __asm__("FUN_0841a240");
     void leave(int s) __asm__("FUN_0841a27c");
@@ -57,13 +57,13 @@ void T08420c38::trigger()
             m_sub.m_busy = 1;
             bool processed = true;
             if (check(8)) {
-                trace.info(msgAct08420c38, s1b08420c38, s1c08420c38, s1a08420c38);
+                trace.info(msgAct08420c38, s0b08420c38, s0c08420c38, s0a08420c38);
                 leave(8);
                 (*(void (**)(char *))(*(char **)m_owner + 60))(m_owner);
                 enter(7);
                 m_st = 7;
             } else if (check(13)) {
-                trace.info(msgAct08420c38, s2b08420c38, s2c08420c38, s2a08420c38);
+                trace.info(msgAct08420c38, s1b08420c38, s1c08420c38, s1a08420c38);
                 leave(13);
                 (*(void (**)(char *))(*(char **)m_owner + 60))(m_owner);
                 enter(7);
@@ -88,12 +88,12 @@ extern const char msgNotProc08420ddc[] __asm__("s_0950cac4");
 extern const char msgFmt08420ddc[] __asm__("s_0950ca54");
 extern const char *const stateNames08420ddc[] __asm__("d_0950d61c");
 extern const char msgAct08420ddc[] __asm__("s_0950ca2c");
+extern const char s0a08420ddc[] __asm__("s_0950c8f0");
+extern const char s0b08420ddc[] __asm__("s_0950c900");
+extern const char s0c08420ddc[] __asm__("s_0950c918");
 extern const char s1a08420ddc[] __asm__("s_0950c8f0");
-extern const char s1b08420ddc[] __asm__("s_0950c900");
+extern const char s1b08420ddc[] __asm__("s_0950c978");
 extern const char s1c08420ddc[] __asm__("s_0950c918");
-extern const char s2a08420ddc[] __asm__("s_0950c8f0");
-extern const char s2b08420ddc[] __asm__("s_0950c978");
-extern const char s2c08420ddc[] __asm__("s_0950c918");
 
 struct Sub08420ddc {
     char m_p[12];
@@ -103,11 +103,11 @@ struct Sub08420ddc {
 
 class T08420ddc {
 public:
-    char m_0[4];
+    char m_p0[4];
     char *m_owner;
-    char m_1[24];
+    char m_p8[24];
     int m_st;
-    char m_2[28];
+    char m_p36[28];
     Sub08420ddc m_sub;
     int check(int s) __asm__("FUN_0841a240");
     void leave(int s) __asm__("FUN_0841a27c");
@@ -130,13 +130,13 @@ void T08420ddc::trigger()
             m_sub.m_busy = 1;
             bool processed = true;
             if (check(7)) {
-                trace.info(msgAct08420ddc, s1b08420ddc, s1c08420ddc, s1a08420ddc);
+                trace.info(msgAct08420ddc, s0b08420ddc, s0c08420ddc, s0a08420ddc);
                 leave(7);
                 (*(void (**)(char *))(*(char **)m_owner + 56))(m_owner);
                 enter(8);
                 m_st = 8;
             } else if (check(13)) {
-                trace.info(msgAct08420ddc, s2b08420ddc, s2c08420ddc, s2a08420ddc);
+                trace.info(msgAct08420ddc, s1b08420ddc, s1c08420ddc, s1a08420ddc);
                 leave(13);
                 (*(void (**)(char *))(*(char **)m_owner + 56))(m_owner);
                 enter(8);
@@ -161,12 +161,12 @@ extern const char msgNotProc08420f80[] __asm__("s_0950cac4");
 extern const char msgFmt08420f80[] __asm__("s_0950ca54");
 extern const char *const stateNames08420f80[] __asm__("d_0950d61c");
 extern const char msgAct08420f80[] __asm__("s_0950ca2c");
+extern const char s0a08420f80[] __asm__("s_0950c8f0");
+extern const char s0b08420f80[] __asm__("s_0950c918");
+extern const char s0c08420f80[] __asm__("s_0950c978");
 extern const char s1a08420f80[] __asm__("s_0950c8f0");
-extern const char s1b08420f80[] __asm__("s_0950c918");
+extern const char s1b08420f80[] __asm__("s_0950c900");
 extern const char s1c08420f80[] __asm__("s_0950c978");
-extern const char s2a08420f80[] __asm__("s_0950c8f0");
-extern const char s2b08420f80[] __asm__("s_0950c900");
-extern const char s2c08420f80[] __asm__("s_0950c978");
 
 struct Sub08420f80 {
     char m_p[12];
@@ -176,11 +176,11 @@ struct Sub08420f80 {
 
 class T08420f80 {
 public:
-    char m_0[4];
+    char m_p0[4];
     char *m_owner;
-    char m_1[24];
+    char m_p8[24];
     int m_st;
-    char m_2[28];
+    char m_p36[28];
     Sub08420f80 m_sub;
     int check(int s) __asm__("FUN_0841a240");
     void leave(int s) __asm__("FUN_0841a27c");
@@ -203,13 +203,13 @@ void T08420f80::trigger()
             m_sub.m_busy = 1;
             bool processed = true;
             if (check(8)) {
-                trace.info(msgAct08420f80, s1b08420f80, s1c08420f80, s1a08420f80);
+                trace.info(msgAct08420f80, s0b08420f80, s0c08420f80, s0a08420f80);
                 leave(8);
                 (*(void (**)(char *))(*(char **)m_owner + 52))(m_owner);
                 enter(13);
                 m_st = 13;
             } else if (check(7)) {
-                trace.info(msgAct08420f80, s2b08420f80, s2c08420f80, s2a08420f80);
+                trace.info(msgAct08420f80, s1b08420f80, s1c08420f80, s1a08420f80);
                 leave(7);
                 (*(void (**)(char *))(*(char **)m_owner + 52))(m_owner);
                 enter(13);
@@ -234,12 +234,12 @@ extern const char msgNotProc0842178c[] __asm__("s_0950cac4");
 extern const char msgFmt0842178c[] __asm__("s_0950ca54");
 extern const char *const stateNames0842178c[] __asm__("d_0950d61c");
 extern const char msgAct0842178c[] __asm__("s_0950ca2c");
+extern const char s0a0842178c[] __asm__("s_0950c884");
+extern const char s0b0842178c[] __asm__("s_0950c8a8");
+extern const char s0c0842178c[] __asm__("s_0950c894");
 extern const char s1a0842178c[] __asm__("s_0950c884");
-extern const char s1b0842178c[] __asm__("s_0950c8a8");
+extern const char s1b0842178c[] __asm__("s_0950c8bc");
 extern const char s1c0842178c[] __asm__("s_0950c894");
-extern const char s2a0842178c[] __asm__("s_0950c884");
-extern const char s2b0842178c[] __asm__("s_0950c8bc");
-extern const char s2c0842178c[] __asm__("s_0950c894");
 
 struct Sub0842178c {
     char m_p[12];
@@ -249,11 +249,11 @@ struct Sub0842178c {
 
 class T0842178c {
 public:
-    char m_0[4];
+    char m_p0[4];
     char *m_owner;
-    char m_1[4];
+    char m_p8[4];
     int m_st;
-    char m_2[48];
+    char m_p16[48];
     Sub0842178c m_sub;
     int check(int s) __asm__("FUN_0841a240");
     void leave(int s) __asm__("FUN_0841a27c");
@@ -276,13 +276,13 @@ void T0842178c::trigger()
             m_sub.m_busy = 1;
             bool processed = true;
             if (check(3)) {
-                trace.info(msgAct0842178c, s1b0842178c, s1c0842178c, s1a0842178c);
+                trace.info(msgAct0842178c, s0b0842178c, s0c0842178c, s0a0842178c);
                 leave(3);
                 (*(void (**)(char *))(*(char **)m_owner + 24))(m_owner);
                 enter(2);
                 m_st = 2;
             } else if (check(4)) {
-                trace.info(msgAct0842178c, s2b0842178c, s2c0842178c, s2a0842178c);
+                trace.info(msgAct0842178c, s1b0842178c, s1c0842178c, s1a0842178c);
                 leave(4);
                 (*(void (**)(char *))(*(char **)m_owner + 24))(m_owner);
                 enter(2);
