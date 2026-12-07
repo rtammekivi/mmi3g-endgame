@@ -737,6 +737,10 @@ Parked:
 
 - Matched under `browser/CBrowserMed5*.cc`, `browser/CSGBrowserImplMsg5.cc`, `media/CExtMed5*.cc` (factories, trace forwarders, message posts, D0/D1 dtors).
 - Parked: 083af00c (global test loads `*d_09a37738` once in the firmware; pointer and int spellings both differ in pool order).
+- Round mmi-med7 (`browser/CBrowserMed7*.cc`, `media/CExtMed7*.cc`): trace-handler shapes as in Med5; `f(self, KeyA(key, KeyB()))` temporaries
+  sit higher in the frame than named locals, `unsigned short buf[c+1]` gives the `(2c+8)&~3` alloca. Parked: 083acf30, 083ae0a4, 085d3948,
+  085d57c8, 085d453c, 085d4810, 085dd458, 085d8ef8, 083add30/083ade00 (sibling of 083adc84; `this+64`, the argument and the field
+  pointer take r8/r10/r9 in the firmware, r10/r9/r8 here).
 - Left untried: 0x839e000-0x83a3000 and 0x83a5000-0x83af000 large handlers and message families, 0x85d2000-0x85df000 error-name chain handlers, 0x87b8000-0x87c4000 DMS/CHBList functions.
 - Round mmi-usb7 (`eng/EngSmall.cc`, `EngDtor*.cc`, `EngMsgCtor.cc`, `EngEnumName.cc`, `liftCalls*.cc`, `hdd/CHddSmall2.cc`,
   `usb/CUsbRec.cc`, `CUsbStatic.cc`): `tools/liftauto.py <asm> <outdir> <names>` lifts branch-free functions like `liftstraight.py` with
