@@ -749,3 +749,8 @@ split src/MMI3GApplication/hb/hbAssertFwdInst2.cc
 split src/MMI3GApplication/hb/tmpCallAll.cc
 split src/MMI3GApplication/hb/staticInitEvTimeAll2.cc
 split src/MMI3GApplication/hb/condCallAll.cc
+split src/MMI3GApplication/leaf/calls_4.cc
+split src/MMI3GApplication/leaf/fields_4.cc
+split src/MMI3GApplication/leaf/goto_4.cc
+split src/MMI3GApplication/leaf/goto_4_nofp.cc
+split src/MMI3GApplication/leaf/goto_4_nosib.cc
