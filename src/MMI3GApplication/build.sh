@@ -136,11 +136,9 @@ done
 png1=(png pngerror pngget pngmem pngpread pngread pngrio pngrtran pngrutil pngset pngtrans)
 png2=(pngwio pngwrite pngwtran pngwutil)
 mkdir -p png
-python3 -I "$root/tools/parkgen.py" "$ifs/mnt/ifs-root/usr/apps/MMI3GApplication" "$root/layout/MMI3GApplication.park" \
-    png/fw
 for name in "${png1[@]}" "${png2[@]}"; do
-    "$GCC_3_4_4/gcc/xgcc" -B"$GCC_3_4_4/gcc/" -m4a -ml -fno-leading-underscore -nostdinc -I"$inc" "${qnxdefs[@]}" \
-        -I"$psrc" -I"$zsrc" "${pngdefs[@]}" '-DNULL=((void*)0)' -Os -fno-regmove -fno-omit-frame-pointer \
+    "$GCC_3_4_4_SJLJ/gcc/xgcc" -B"$GCC_3_4_4_SJLJ/gcc/" -m4a -ml -fno-leading-underscore -nostdinc -I"$inc" "${qnxdefs[@]}" \
+        -I"$psrc" -I"$zsrc" "${pngdefs[@]}" '-DNULL=((void*)0)' -Os -fexceptions -fno-regmove -fno-omit-frame-pointer \
         -fno-delayed-branch -fno-strict-aliasing -ffunction-sections -fdata-sections $jpegsyms -S \
         -o "png/$name.s" "$psrc/$name.c"
     python3 -I "$root/tools/mergestr.py" "png/$name.s"
@@ -148,7 +146,6 @@ for name in "${png1[@]}" "${png2[@]}"; do
         png) python3 -I "$root/tools/extstr.py" "png/$name.s" 1.2.5 d_09779134 ;;
         pngread|pngwutil) python3 -I "$root/tools/extstr.py" "png/$name.s" 1.2.3 d_0977e46c ;;
     esac
-    python3 -I "$root/tools/splicefn.py" "png/$name.s" png/fw/park
     "${as[@]}" --isa=sh4 -o "png/$name.o" "png/$name.s"
     sh4-unknown-linux-gnu-objcopy $pngz "png/$name.o"
     ln -sf "$out/png/$name.o" objs/
