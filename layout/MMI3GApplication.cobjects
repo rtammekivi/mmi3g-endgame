@@ -1320,3 +1320,10 @@ split src/MMI3GApplication/audio/AV22B.cc
 split src/MMI3GApplication/audio/AV22C.cc
 split src/MMI3GApplication/audio/AV22D.cc
 split src/MMI3GApplication/audio/AV22E.cc
+split src/MMI3GApplication/audio/AV22F.cc
+split src/MMI3GApplication/audio/AV22G.cc
+split src/MMI3GApplication/audio/AV22H.cc
+split src/MMI3GApplication/audio/AV22I.cc
+split src/MMI3GApplication/audio/AV22J.cc
+split src/MMI3GApplication/audio/AV22K.cc
+split src/MMI3GApplication/audio/AV22L.cc
