@@ -44,28 +44,6 @@ void C08789c9c::setPath(CPFolderPath &path, int tag)
     }
 }
 
-void *c087954a8(void *out, const void *in) __asm__("FUN_087740e0");
-
-int f087954a8(CPFolderPath *self, CPFolderPathEntry *key, void *out, int flag) __asm__("FUN_087954a8");
-
-int f087954a8(CPFolderPath *self, CPFolderPathEntry *key, void *out, int flag)
-{
-    for (int i = 0; i < self->m_count; i++) {
-        if (key->m_id == (*self)[i].m_id) {
-            if (flag) {
-                if ((*self)[i].m_contentType == 4) {
-                    c087954a8(out, &(*self)[i]);
-                    return 1;
-                }
-            } else if ((*self)[i].m_contentType != 4) {
-                c087954a8(out, &(*self)[i]);
-                return 1;
-            }
-        }
-    }
-    return 0;
-}
-
 extern const char s087972b8a[] __asm__("s_095fb49c");
 extern const char s087972b8b[] __asm__("s_095fb498");
 void f087972b8(CPFolderPath *p, CHBString *out) __asm__("FUN_087972b8");
