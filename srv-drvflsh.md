@@ -79,14 +79,6 @@ procedure is in `WHOLE-BINARY.md`.
 
 Bodies spliced from `layout/srv-drvflsh.park`:
 
-- `CFlashIt::pickOptsAndFlash` (0x0804d6fc): 1256 bytes, 514 halfwords, register allocation: the firmware keeps the
-  device name in `r14` and the `-d` flag in `r13`, spills the address, size, file name, file handle and verbose flag
-  to frame slots (0x184-byte frame) and rematerializes the `0` for each `length = 0`; ours keeps `0` and the size in
-  registers and spills the device name. Tried nested `if`s for the option tests (needed: `&&` becomes the `negc`
-  form), random orders of the locals, `bool` flags, a `length` per option block and a `const char *` device. The
-  firmware's zero stores for size, file name, verbose flag and the first `length` all come from the `-d` flag's
-  `r13` (CSE made it the zero register); `char *const string`, `eraseFirst` declared first and the 24 orders of the
-  zero assignments after uninitialized declarations stay at 493 to 524.
 - `CHBMediaDrivePanaYGFD13290::updateWithNewMechanism` (0x08056140): 5164 bytes against 5152 (`mUpdateResult` before
   `ret`, `const pageSize`), first differs at `command = 0; option = 0;`: ours takes the zero from `ret`'s slot, the
   firmware loads `#0`; moving them up, `option = command`, a chained assignment, one declarator list, `'\0'`,
