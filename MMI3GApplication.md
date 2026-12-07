@@ -755,10 +755,12 @@ Parked:
     it), 0x89c3e78 (three adjacent `char` copies come out as `mov.b @r8+`), 0x891caa4/0x891cb68 (`b` and the function-pointer local swap
     registers), 0x891d4e8/0x891e710 (zero loaded before `add #44,r2`), 0x8921ac0 (argument moves one slot off), 0x8532ce4 (`add #64,r2`
     copy of `self`), 0x853bc40 (see setters), the 0x852b140/0x852b48c/0x89bea68 families (tails of functions that start earlier).
-- Left (untried or parked in asm): engineering access about 288, HDD about 115, USB about 36, SGX 7 (0x8f90674-0x8f93334; D0/D1 with
-  interface releases), mount job not located. They are the per-class bodies of the CIOC/CEngineeringAccess classes (`classdb.py`),
-  the 50+-instruction trace handlers and request senders (0x88ff25c, 0x8907f6c pairs), the 0x853a9c4/0x852ec10 event switches and
-  the `CHddMgrIntImpl` setters.
+- Round mmi-usb8 (`hdd/CHddSmall3*.cc`, `eng/EngSmall3.cc`, `eng/EngDtorB.cc`): small copies, ctors, trace handlers and D0 deleting destructors by hand
+  (`void (*h)(..)` locals, `-fno-defer-pop` for 0x8538284, `-fno-optimize-sibling-calls` for 0x8530910/0x853fee0). Parked: 0x853e410 (`this`/function-pointer
+  registers swap r8/r9), 0x891c794 (`mov r8,r9` copy of the sub-object base), 0x8921950/0x8921bec (function address loaded into r3 first), 0x8921bc8 (two zero
+  registers), 0x89bde98 (`a` lands in r11, not r8), 0x8926644 family and 0x8925220/0x8925270 (hidden r2 input).
+- Left (untried or parked in asm): engineering access about 320, HDD about 145, USB 53, SGX 6 (mostly bodies of more than 25 instructions; the
+  remaining shorter ones are the parked families above)
 
 ## Audio/tuner/speech generated families (mmi-av8)
 
