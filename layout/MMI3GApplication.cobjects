@@ -827,3 +827,15 @@ split src/MMI3GApplication/hb/localStaticInst.cc
 split src/MMI3GApplication/hb/assignPlainInst.cc
 split src/MMI3GApplication/tuner/lockedSerInst.cc
 split src/MMI3GApplication/tuner/ctorProxyInst.cc
+split src/MMI3GApplication/bt/CBTLeft14.cc
+split src/MMI3GApplication/bt/CBTLeft14Str.cc
+split src/MMI3GApplication/browser/CBrowserPresCtrlPost14.cc
+split src/MMI3GApplication/bt/CSmsFSMPost14.cc
+split src/MMI3GApplication/bt/CSmsFSMTrace14.cc
+split src/MMI3GApplication/bt/CSmsFSMRec14.cc
+split src/MMI3GApplication/bt/CSmsFSMNosib14.cc
+split src/MMI3GApplication/bt/CBTCtor14.cc
+split src/MMI3GApplication/bt/CBTListRemove14.cc
+split src/MMI3GApplication/bt/CBTListDtor14.cc
+split src/MMI3GApplication/bt/CBTDtor14.cc
+split src/MMI3GApplication/bt/CBTSmall14.cc
