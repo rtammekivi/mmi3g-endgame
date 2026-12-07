@@ -1371,3 +1371,7 @@ split src/MMI3GApplication/misc23/TraceAV23H.cc
 split src/MMI3GApplication/misc23/FsmAV23A.cc
 split src/MMI3GApplication/browser/CBrowserMed18A.cc
 split src/MMI3GApplication/media/CMed18C.cc
+split src/MMI3GApplication/misc24/FsmAV24A.cc
+split src/MMI3GApplication/misc24/FsmAV24B.cc
+split src/MMI3GApplication/misc24/FwdAV24A.cc
+split src/MMI3GApplication/misc24/FwdAV24B.cc
