@@ -39,6 +39,7 @@ def check(src, keep=None, verbose=True):
         s = open(tmp + "/c.s").read().replace(".gnu.linkonce.t.", ".text.")
         if syms:
             s = re.sub(r"(?<![\w$])(" + "|".join(map(re.escape, syms)) + r")\b", lambda r: syms[r.group(1)], s)
+            s = re.sub(r"^\t\.(?:local|comm)\t(?:" + "|".join(sorted(set(syms.values()))) + r")\b.*\n", "", s, flags=re.M)
         open(tmp + "/r.s", "w").write(s)
         if keep:
             open(keep, "w").write(s)
