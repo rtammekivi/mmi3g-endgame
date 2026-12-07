@@ -1375,3 +1375,5 @@ split src/MMI3GApplication/misc24/FsmAV24A.cc
 split src/MMI3GApplication/misc24/FsmAV24B.cc
 split src/MMI3GApplication/misc24/FwdAV24A.cc
 split src/MMI3GApplication/misc24/FwdAV24B.cc
+split src/MMI3GApplication/misc24/TraceAV24A.cc
+split src/MMI3GApplication/misc24/DevctlAV24A.cc
