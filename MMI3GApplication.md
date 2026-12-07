@@ -670,6 +670,7 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   (`0849e574 0849e67c 0849e76c`): the firmware loads the vptr in the delay slot of the direct non-virtual inner call, ours hoists it.
 - `0848374c`/`08483864`/`08481558` are r2 struct returns (12-byte struct), not caller-register reads; the `084838a8` PTMF invokers match with the ternary fn expression.
 - Bluetooth `bt/` FSM round: the `0881b060`-family triggers (14), dispatchers `0881b96c`, `089734e0`, `0897553c`, `08979e18`, `transition()` copies and `staticInit` pairs are in C; `08976b64`, the larger `0881cf30`/`0881cc38` families and the `0881a91c`/`0881aa1c` constructors/destructors, the `0897xxxx` per-class bodies and the `08f8` big handlers stay in asm.
+- Bluetooth `bt/` handle/dev-request round (`CBTHandleChain.cc`, `CTelDevEnumParse2.cc`, `CBTDevReq.cc`; generators `tools/genbthandle.py`, `tools/genenumparse.py`): parked `084bd028 084bd12c 084bd3d8 084bd86c` (trace `d_09cde298`, `info` takes the three ref args, save-register assignment differs), the Call_N-check family, `084a1eec 084af7dc 084af904 084afba4 084b0074 084a1430 084bd2b4` and the new-Req Call family (`0849305c 0849314c 08493248 0849333c 08493608 084936e4`).
 
 ## Audio, tuner and CSPH/DAB stub generators
 

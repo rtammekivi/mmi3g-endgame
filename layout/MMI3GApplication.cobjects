@@ -408,6 +408,9 @@ split src/MMI3GApplication/bt/CBTStateConv.cc
 split src/MMI3GApplication/bt/CBthsPhonebookState.cc
 split src/MMI3GApplication/bt/CBTRecOps.cc
 split src/MMI3GApplication/bt/CBTFwdSelf.cc
+split src/MMI3GApplication/bt/CBTHandleChain.cc
+split src/MMI3GApplication/bt/CBTDevReq.cc
+split src/MMI3GApplication/bt/CTelDevEnumParse2.cc
 split src/MMI3GApplication/bt/CBTSmallFwd.cc
 split src/MMI3GApplication/bt/CBTSingletonFwd.cc
 split src/MMI3GApplication/bt/CBTNameSwitch.cc
