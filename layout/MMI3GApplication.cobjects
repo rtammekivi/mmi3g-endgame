@@ -931,6 +931,7 @@ split src/MMI3GApplication/hb/sortedFindAV9.cc
 split src/MMI3GApplication/audio/CDiagnoseSpeechCmpAV9.cc
 split src/MMI3GApplication/hb/smallAV10.cc
 split src/MMI3GApplication/hb/smallAV10b.cc
+split src/MMI3GApplication/hb/CHBBt24B.cc
 split src/MMI3GApplication/audio/chain3AV10.cc
 split src/MMI3GApplication/audio/chain2AV10.cc
 split src/MMI3GApplication/tuner/ctorAV10.cc
@@ -1015,6 +1016,9 @@ split src/MMI3GApplication/eng/EngU11A.cc
 split src/MMI3GApplication/eng/EngU11ANosib.cc
 split src/MMI3GApplication/usb/CUsbU11A.cc
 split src/MMI3GApplication/usb/CUsbU11B.cc
+split src/MMI3GApplication/usb/CUsbBt24B.cc
+split src/MMI3GApplication/usb/CUsbBt24C.cc
+split src/MMI3GApplication/usb/CUsbBt24D.cc
 split src/MMI3GApplication/eng/EngLoopU11.cc
 split src/MMI3GApplication/eng/EngCtorU11.cc
 split src/MMI3GApplication/eng/EngMaskU11.cc
@@ -1213,6 +1217,7 @@ split src/MMI3GApplication/bt/CBTBt23H.cc
 split src/MMI3GApplication/bt/CBTBt23J.cc
 split src/MMI3GApplication/eng/EngListV23.cc
 split src/MMI3GApplication/bt/CBTBt23K.cc
+split src/MMI3GApplication/bt/CBTBt24A.cc
 split src/MMI3GApplication/audio/FsmAV14A.cc
 split src/MMI3GApplication/audio/FsmAV14B.cc
 split src/MMI3GApplication/audio/CDiagnoseSpeechAV14A.cc
