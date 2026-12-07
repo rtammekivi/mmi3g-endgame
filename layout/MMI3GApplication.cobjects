@@ -1286,6 +1286,7 @@ split src/MMI3GApplication/audio/enumIntAV18B.cc
 split src/MMI3GApplication/audio/joinAV18.cc
 split src/MMI3GApplication/audio/reqSwitchAV18.cc
 split src/MMI3GApplication/audio/serChainAV18.cc
+split src/MMI3GApplication/audio/saMsgAV25.cc
 split src/MMI3GApplication/audio/FsmAV19A.cc
 split src/MMI3GApplication/audio/sortListAV19A.cc
 split src/MMI3GApplication/audio/traceAV19A.cc
