@@ -49,6 +49,7 @@ public:
     void h08837e18() __asm__("FUN_08837e18");
     void f08837254(const unsigned *a) __asm__("FUN_08837254");
     void f088374e8(const unsigned *a) __asm__("FUN_088374e8");
+    void f088372f8(const unsigned *a) __asm__("FUN_088372f8");
     void f08832f00(int a) __asm__("FUN_08832f00");
     void f08838694() __asm__("FUN_08838694");
     void f0883874c() __asm__("FUN_0883874c");
@@ -248,6 +249,8 @@ extern const CHBTraceInfo trace08838214 __asm__("d_09cfd52c");
 extern const char msg08838214[] __asm__("s_09663a20");
 extern const CHBTraceInfo trace08837254 __asm__("d_09cfd628");
 extern const char msg08837254[] __asm__("s_09663434");
+extern const CHBTraceInfo trace088372f8 __asm__("d_09cfd61c");
+extern const char msg088372f8[] __asm__("s_09663468");
 extern const CHBTraceInfo trace088374e8 __asm__("d_09cfd5f8");
 extern const char msg088374e8[] __asm__("s_09663500");
 
@@ -385,5 +388,27 @@ void CBthsPhonebook25A::f088391d4(const int *a)
             register char *t __asm__("r0") = (char *)this;
             fn(proxy, *(int *)(t + k2), 0);
         }
+    }
+}
+void CBthsPhonebook25A::f088372f8(const unsigned *a)
+{
+    CHBTrace trace(&trace088372f8);
+    if (trace.isEnabled(64))
+        trace.debug(msg088372f8, m_hmi->bthsId());
+    CountN25A<15> *c = (CountN25A<15> *)((char *)this + 0xbc);
+    c->count++;
+    unsigned v = *a;
+    m_fc.m_0[0] = v;
+    if (v > 20)
+        m_fc.m_0[0] = 20;
+    m_fc.m_0[1] = 1;
+    register int k __asm__("r1") = 0x134;
+    __asm__("" : "+r"(k));
+    char *proxy = *(char **)((char *)m_hmi + k);
+    if (proxy) {
+        register char *vt __asm__("r0") = *(char **)proxy;
+        k += 124;
+        register Fn25A fn __asm__("r0") = (Fn25A)*(int *)(vt + k);
+        fn(proxy, 1, c->count, 1);
     }
 }
