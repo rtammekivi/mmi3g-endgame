@@ -1,0 +1,25 @@
+//@family 086060a0
+//@shared-begin
+#include "CHBTrace.h"
+//@shared-end
+extern const CHBTraceInfo trace@@A@@ __asm__("@@P1@@");
+extern const char dbg@@A@@[] __asm__("@@P3@@");
+extern const char err@@A@@[] __asm__("@@P8@@");
+void lock@@A@@(char *) __asm__("@@P5@@");
+void done@@A@@(char *) __asm__("@@P6@@");
+void f@@A@@(char *self, char **req, const int &msg) __asm__("FUN_@@A@@");
+void f@@A@@(char *self, char **req, const int &msg)
+{
+    CHBTrace trace(&trace@@A@@);
+    if (msg == 2) {
+        if (trace.isEnabled(64))
+            trace.debug(dbg@@A@@, *(int *)(*req + 12));
+        char *m = self + @@H30@@;
+        lock@@A@@(m);
+        char *p = *req;
+        (*(int (**)(char *, char *, int))(*(char **)(m + 4) + 20))(m + 4, p + 17, *(int *)(p + 12));
+        done@@A@@(m);
+    } else {
+        trace.error(err@@A@@, (int)msg);
+    }
+}

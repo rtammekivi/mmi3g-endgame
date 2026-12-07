@@ -998,3 +998,11 @@ split src/MMI3GApplication/media/CMed9Proxy.cc
 split src/MMI3GApplication/media/CMed9Str.cc
 split src/MMI3GApplication/media/CMed9Ctor3.cc
 split src/MMI3GApplication/media/CMed9Sel.cc
+split src/MMI3GApplication/audio/setterAV11.cc
+split src/MMI3GApplication/audio/enumNameAV11.cc
+split src/MMI3GApplication/audio/liftAV11.cc
+split src/MMI3GApplication/audio/liftAV11Nosib.cc
+split src/MMI3GApplication/audio/factoryAV11.cc
+split src/MMI3GApplication/audio/factory2AV11.cc
+split src/MMI3GApplication/audio/sendAV11.cc
+split src/MMI3GApplication/audio/diagAV11.cc

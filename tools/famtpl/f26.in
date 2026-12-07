@@ -1,0 +1,22 @@
+//@family 09061e3c
+//@shared-begin
+//@shared-end
+struct X@@A@@ { char m_pad[4]; int m_f; };
+struct C@@A@@ {
+    int has(int id) __asm__("@@P0@@");
+    void create(X@@A@@ *ctx) __asm__("@@P1@@");
+    void fallback(X@@A@@ *ctx, int val, int id) __asm__("@@P2@@");
+};
+int f@@A@@(C@@A@@ *self, X@@A@@ *ctx, int id, int val) __asm__("FUN_@@A@@");
+int f@@A@@(C@@A@@ *self, X@@A@@ *ctx, int id, int val)
+{
+    int result = 0;
+    if (self->has(id)) {
+        ctx->m_f = val;
+        self->create(ctx);
+    } else {
+        self->fallback(ctx, val, id);
+        result = 1;
+    }
+    return result;
+}
