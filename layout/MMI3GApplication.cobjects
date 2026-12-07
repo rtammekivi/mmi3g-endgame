@@ -1275,6 +1275,11 @@ split src/MMI3GApplication/eng/CEngBt28H.cc
 split src/MMI3GApplication/eng/CEngBt28I.cc
 split src/MMI3GApplication/eng/CEngBt28J.cc
 split src/MMI3GApplication/eng/CEngBt28K.cc
+split src/MMI3GApplication/eng/CEngBt31A.cc
+split src/MMI3GApplication/eng/CEngBt31B.cc
+split src/MMI3GApplication/eng/CEngBt31C.cc
+split src/MMI3GApplication/eng/CEngBt31D.cc
+split src/MMI3GApplication/eng/CEngBt31E.cc
 split src/MMI3GApplication/bt/CSmsBt28A.cc
 split src/MMI3GApplication/audio/FsmAV14A.cc
 split src/MMI3GApplication/audio/FsmAV14B.cc
@@ -1435,6 +1440,7 @@ split src/MMI3GApplication/usb/CUsbBt29C.cc
 split src/MMI3GApplication/usb/CUsbBt29D.cc
 split src/MMI3GApplication/usb/CUsbBt29E.cc
 split src/MMI3GApplication/usb/CUsbBt29F.cc
+split src/MMI3GApplication/usb/CUsbBt31A.cc
 split src/MMI3GApplication/bt/CBTR30A.cc
 split src/MMI3GApplication/bt/CBTR30C.cc
 split src/MMI3GApplication/bt/CBTR30D.cc
