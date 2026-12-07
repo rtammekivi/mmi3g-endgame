@@ -757,3 +757,16 @@ split src/MMI3GApplication/leaf/fields_4.cc
 split src/MMI3GApplication/leaf/goto_4.cc
 split src/MMI3GApplication/leaf/goto_4_nofp.cc
 split src/MMI3GApplication/leaf/goto_4_nosib.cc
+split src/MMI3GApplication/audio/staticInitMore.cc
+split src/MMI3GApplication/tuner/staticInitEventPair.cc
+split src/MMI3GApplication/hb/factoryAddrInst.cc
+split src/MMI3GApplication/hb/streamListInst.cc
+split src/MMI3GApplication/audio/staticInitMulti.cc
+split src/MMI3GApplication/hb/hbListDtorPlainInst.cc
+split src/MMI3GApplication/hb/assignLWInst.cc
+split src/MMI3GApplication/hb/copyCtorInst.cc
+split src/MMI3GApplication/hb/defCtorInst.cc
+split src/MMI3GApplication/hb/localStaticInst.cc
+split src/MMI3GApplication/hb/assignPlainInst.cc
+split src/MMI3GApplication/tuner/lockedSerInst.cc
+split src/MMI3GApplication/tuner/ctorProxyInst.cc
