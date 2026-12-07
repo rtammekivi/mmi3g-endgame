@@ -46,7 +46,7 @@ def arms(cs, grouped, form=""):
     items = sorted(cs.items())
     for i, (v, r) in enumerate(items):
         nxt = grouped and i + 1 < len(items) and items[i + 1][1] == r
-        if form == "goto":
+        if form == "g":
             tail = "" if nxt else " { r = %d; goto out; }" % g.s32(r)
         else:
             tail = "" if nxt else " return %d;" % g.s32(r)
@@ -57,13 +57,15 @@ def arms(cs, grouped, form=""):
 def emit(a, spec, lab, grouped=False, form=""):
     cases, dflt, obj, line = spec
     on, ooff = g.symfor(lab, obj)
-    body = ["    int r;\n    if (flag) {\n        switch (v) {"] if form == "goto" else ["    if (flag) {\n        switch (v) {"]
-    body += arms(cases[1], grouped, form)
+    form = {"goto": "gg", "": "rr"}.get(form, form)
+    anyg = "g" in form
+    body = ["    int r;\n    if (flag) {\n        switch (v) {"] if anyg else ["    if (flag) {\n        switch (v) {"]
+    body += arms(cases[1], grouped, form[0])
     body.append("        }\n    } else {\n        switch (v) {")
-    body += arms(cases[0], grouped, form)
+    body += arms(cases[0], grouped, form[1])
     body.append("        }\n    }")
     body.append("    enumFail(o%s%s, %d);" % (on[2:], "" if not ooff else " + %d" % ooff, line))
-    if form == "goto":
+    if anyg:
         body.append("    r = %d;\nout:\n    return r;" % g.s32(dflt))
     else:
         body.append("    return %d;" % g.s32(dflt))
@@ -78,7 +80,7 @@ def main():
     if os.environ.get("GEN_CANDS"):
         only |= {l.split()[0] for l in open(os.environ["GEN_CANDS"])}
     lab = g.labels()
-    srcs = {}
+    specs = {}
     for f in sorted(os.listdir(g.D)):
         m = re.match(r"FUN_([0-9a-f]{8})\.S$", f)
         if not m:
@@ -91,35 +93,52 @@ def main():
             continue
         spec = build(a, lab)
         if spec:
-            srcs[a] = emit(a, spec, lab, bool(os.environ.get("GEN_GROUP")), os.environ.get("GEN_FORM", ""))
-    print(len(srcs), "candidates")
-    good = dict(srcs)
-    nround = 1 if os.environ.get("GEN_ALL") else 3
-    for rnd in range(nround):
-        text = g.HEAD + 'void enumFail(void *obj, int line) __asm__("FUN_086fb7b4");\n'
-        decls = sorted({d for a in good for d in good[a][0]})
-        text += "\n".join(decls) + "\n\n"
-        for a in sorted(good):
-            text += 'class CN%s {\npublic:\n    int name(int v, bool flag) __asm__("FUN_%s");\n};\n\n' % (a, a)
-        text += "\n".join(good[a][1] for a in sorted(good))
-        open("out/to_try.cc", "w").write(text)
-        buf = io.StringIO()
-        with contextlib.redirect_stdout(buf):
-            clscheck.check("out/to_try.cc", None, True)
-        t = buf.getvalue()
-        if "error" in t and "differs" not in t:
-            print(t[:3000])
-            sys.exit(1)
-        bad = set(re.findall(r"differs: FUN_([0-9a-f]{8})", t))
-        badn = [a for a in good if a in bad]
-        if not badn or nround == 1:
-            break
-        for a in badn:
-            del good[a]
+            specs[a] = spec
+    print(len(specs), "candidates")
+    allgood = {}
+    for form in os.environ.get("GEN_FORM", "rr,gr,rg,gg").split(","):
+        good = {a: emit(a, specs[a], lab, bool(os.environ.get("GEN_GROUP")), form) for a in specs if a not in allgood}
+        for rnd in range(3):
+            if not good:
+                break
+            if os.environ.get("GEN_DUMP") and rnd == 0:
+                dt = g.HEAD + 'void enumFail(void *obj, int line) __asm__("FUN_086fb7b4");\n'
+                dt += "\n".join(sorted({d for a in good for d in good[a][0]})) + "\n\n"
+                for a in sorted(good):
+                    dt += 'class CN%s {\npublic:\n    int name(int v, bool flag) __asm__("FUN_%s");\n};\n\n' % (a, a)
+                dt += "\n".join(good[a][1] for a in sorted(good))
+                open("out/dump_%s.cc" % form, "w").write(dt)
+            text = g.HEAD + 'void enumFail(void *obj, int line) __asm__("FUN_086fb7b4");\n'
+            decls = sorted({d for a in good for d in good[a][0]})
+            text += "\n".join(decls) + "\n\n"
+            for a in sorted(good):
+                text += 'class CN%s {\npublic:\n    int name(int v, bool flag) __asm__("FUN_%s");\n};\n\n' % (a, a)
+            text += "\n".join(good[a][1] for a in sorted(good))
+            open("out/to_try.cc", "w").write(text)
+            buf = io.StringIO()
+            with contextlib.redirect_stdout(buf):
+                clscheck.check("out/to_try.cc", None, True)
+            t = buf.getvalue()
+            if "error" in t and "differs" not in t:
+                print(t[:3000])
+                sys.exit(1)
+            bad = set(re.findall(r"differs: FUN_([0-9a-f]{8})", t))
+            badn = [a for a in good if a in bad]
+            if not badn:
+                break
+            for a in badn:
+                del good[a]
+        allgood.update(good)
+        print(form, "kept", len(good))
+    text = g.HEAD + 'void enumFail(void *obj, int line) __asm__("FUN_086fb7b4");\n'
+    text += "\n".join(sorted({d for a in allgood for d in allgood[a][0]})) + "\n\n"
+    for a in sorted(allgood):
+        text += 'class CN%s {\npublic:\n    int name(int v, bool flag) __asm__("FUN_%s");\n};\n\n' % (a, a)
+    text += "\n".join(allgood[a][1] for a in sorted(allgood))
     open(out, "w").write(text)
-    print("kept", len(good), "of", len(srcs))
-    print(" ".join(sorted(good)))
-    print("failed", " ".join(sorted(set(srcs) - set(good))))
+    print("kept", len(allgood), "of", len(specs))
+    print(" ".join(sorted(allgood)))
+    print("failed", " ".join(sorted(set(specs) - set(allgood))))
 
 
 if __name__ == "__main__":

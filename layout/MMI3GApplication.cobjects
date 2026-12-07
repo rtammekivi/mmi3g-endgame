@@ -1553,3 +1553,7 @@ split src/MMI3GApplication/av30/AV30H.cc
 split src/MMI3GApplication/av30/AV30J.cc
 split src/MMI3GApplication/av30/AV30K.cc
 split src/MMI3GApplication/av31/AV31A.cc
+split src/MMI3GApplication/audio/AV32A.cc
+split src/MMI3GApplication/audio/enumIntAV32.cc
+split src/MMI3GApplication/audio/enumNameAV32.cc
+split src/MMI3GApplication/audio/enumIntAV32B.cc
