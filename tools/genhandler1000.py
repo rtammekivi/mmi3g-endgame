@@ -4,7 +4,7 @@ sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ""))
 import clscheck
 
 D = os.environ.get("GEN_ASM", "out/build/MMI3GApplication/asm/seg0/")
-OPT = {"reread": "2", "pin": "", "nolive": "", "slocal": "", "pinp": "", "sfirst": "", "pins": ""}
+OPT = {"reread": "2", "pin": "", "nolive": "", "slocal": "", "pinp": "", "sfirst": "", "pins": "", "xs": (0, 0, 0)}
 HEAD = """/* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -Isrc/MMI3GApplication/hb */
 /* asmtree-syms: _ZN8CHBTraceC1EPK12CHBTraceInfo=0x08079758 _ZN8CHBTraceD1Ev=0x0807970c */
 #include "CHBTrace.h"
@@ -137,8 +137,10 @@ def build(a):
                 mm = re.match(r"mov #(\d+),r4$", t2)
                 if mm:
                     line = int(mm.group(1))
+                if re.match(r"mov r\d+,r4$", t2) and code is not None:
+                    line = code
             if line is None:
-                return why()
+                return why(txt[q:q + 4])
             fl = None
             for t2 in txt[q:q + 4]:
                 x = lit(t2)
@@ -353,6 +355,11 @@ def gen(a, idx):
         t.append("    char *q = p + 20;")
     t.append("    if (chkH(self, %s))" % ("q" if hasq else "p + 20"))
     t.append("        return;")
+    for nm, k in zip(("self", "p", "q"), OPT["xs"]):
+        if nm == "q" and not hasq:
+            continue
+        for _ in range(k):
+            t.append("    __asm__ volatile(\"\" : : \"r\"(%s));" % nm)
     if OPT["pin"]:
         t.append("    register int code __asm__(\"r5\") = *(short *)(p + 22);")
         t.append("    __asm__(\"\" : \"+r\"(code));")
@@ -387,6 +394,30 @@ if __name__ == "__main__":
         a = a.lstrip("0") if False else a
         g = None
         r = False
+        if os.environ.get("GEN_XSEARCH"):
+            import itertools
+            for xs, sl in itertools.product(itertools.product(range(4), repeat=3), ("", "1")):
+                OPT.update(reread="2", slocal=sl, pinp="", sfirst="", pins="", xs=xs)
+                try:
+                    g = gen(a, 0)
+                except Exception:
+                    g = None
+                if not g:
+                    break
+                tmp = out + ".tmp.cc"
+                open(tmp, "w").write(HEAD + g)
+                buf = io.StringIO()
+                with contextlib.redirect_stdout(buf):
+                    r = clscheck.check(tmp, None, True)
+                if r:
+                    print(a, "xs", xs)
+                    break
+            if r:
+                print(a, "OK")
+                kept.append(g)
+            else:
+                print(a, "FAIL")
+            continue
         for rr in ("2", "1", ""):
             for sl, pn in (("", ""), ("1", ""), ("", "1"), ("1", "1"), ("", "f"), ("", "s")):
                 OPT.update(reread=rr, slocal=sl, pinp="" if pn in "fs" else pn, sfirst="1" if pn == "f" else "", pins="1" if pn == "s" else "")
