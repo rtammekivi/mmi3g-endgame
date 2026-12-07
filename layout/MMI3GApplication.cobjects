@@ -912,3 +912,10 @@ split src/MMI3GApplication/bt/CBTListRemove14.cc
 split src/MMI3GApplication/bt/CBTListDtor14.cc
 split src/MMI3GApplication/bt/CBTDtor14.cc
 split src/MMI3GApplication/bt/CBTSmall14.cc
+split src/MMI3GApplication/hdd/CHddSmall3.cc
+split src/MMI3GApplication/hdd/CHddSmall3Dp.cc
+split src/MMI3GApplication/hdd/CHddSmall3Nosib.cc
+split src/MMI3GApplication/hdd/CHddSmall3Trace.cc
+split src/MMI3GApplication/hdd/CHddSmall3Nosib2.cc
+split src/MMI3GApplication/eng/EngSmall3.cc
+split src/MMI3GApplication/eng/EngDtorB.cc
