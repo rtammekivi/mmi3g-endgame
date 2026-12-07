@@ -1227,3 +1227,7 @@ split src/MMI3GApplication/audio/FsmAV16A.cc
 split src/MMI3GApplication/audio/CDiagnoseSpeechAV16A.cc
 split src/MMI3GApplication/audio/CDiagnoseSpeechAV16B.cc
 split src/MMI3GApplication/audio/CDiagnoseSpeechAV16C.cc
+split src/MMI3GApplication/audio/saWriteAV17.cc
+split src/MMI3GApplication/audio/reqTraceAV17.cc
+split src/MMI3GApplication/audio/reqSwitchAV17.cc
+split src/MMI3GApplication/audio/respAV17.cc
