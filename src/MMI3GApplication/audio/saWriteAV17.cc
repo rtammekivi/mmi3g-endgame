@@ -9,6 +9,248 @@ struct P2 {
     int a, b;
 };
 
+extern char lock0908b818 __asm__("d_09cf5e04");
+extern const char file0908b818[] __asm__("d_0998f4a8");
+struct Q0908b818 {
+    char c;
+};
+struct A0908b818 {
+    char m_pad0[4];
+    CHBString m_4;
+    CHBString m_8;
+    CHBString m_12;
+    CHBString m_16;
+    CHBString m_20;
+    CHBString m_24;
+};
+struct C0908b818 {
+    CHBString opG086fffa8_0() __asm__("FUN_086fffa8");
+    void opStr(const CHBString &) __asm__("FUN_08700698");
+    void f(A0908b818 &p) __asm__("FUN_0908b818");
+};
+
+void C0908b818::f(A0908b818 &p)
+{
+    if (!this)
+        hbAssertFailed(1144, file0908b818);
+    {
+        CHBString s;
+        s = opG086fffa8_0();
+        if (lockStatus(&lock0908b818) != -1)
+            return;
+        p.m_4 = s;
+    }
+    {
+        CHBString s;
+        s = opG086fffa8_0();
+        if (lockStatus(&lock0908b818) != -1)
+            return;
+        p.m_8 = s;
+    }
+    {
+        CHBString s;
+        s = opG086fffa8_0();
+        if (lockStatus(&lock0908b818) != -1)
+            return;
+        p.m_12 = s;
+    }
+    {
+        CHBString s;
+        s = opG086fffa8_0();
+        if (lockStatus(&lock0908b818) != -1)
+            return;
+        p.m_16 = s;
+    }
+    {
+        CHBString s;
+        s = opG086fffa8_0();
+        if (lockStatus(&lock0908b818) != -1)
+            return;
+        p.m_20 = s;
+    }
+    {
+        CHBString s;
+        s = opG086fffa8_0();
+        if (lockStatus(&lock0908b818) != -1)
+            return;
+        p.m_24 = s;
+    }
+}
+
+extern char lock0908b9b8 __asm__("d_09cf5e04");
+extern const char file0908b9b8[] __asm__("d_0998f4a8");
+struct Q0908b9b8 {
+    char c;
+};
+struct A0908b9b8 {
+    char m_pad0[4];
+    long long m_4;
+    CHBString m_12;
+    int m_16;
+};
+struct C0908b9b8 {
+    long long op086ffaec_0() __asm__("FUN_086ffaec");
+    CHBString opG086fffa8_1() __asm__("FUN_086fffa8");
+    void opStr(const CHBString &) __asm__("FUN_08700698");
+    void f(A0908b9b8 &p) __asm__("FUN_0908b9b8");
+};
+
+void C0908b9b8::f(A0908b9b8 &p)
+{
+    if (!this)
+        hbAssertFailed(1256, file0908b9b8);
+    long long r0 = op086ffaec_0();
+    if (lockStatus(&lock0908b9b8) == -1) {
+        p.m_4 = r0;
+        {
+            CHBString s;
+            s = opG086fffa8_1();
+            if (lockStatus(&lock0908b9b8) != -1)
+                return;
+            p.m_12 = s;
+        }
+        int r2 = (int)op086ffaec_0();
+        if (lockStatus(&lock0908b9b8) == -1) {
+            p.m_16 = r2;
+        }
+    }
+}
+
+extern char lock0908ba80 __asm__("d_09cf5e04");
+extern const char file0908ba80[] __asm__("d_0998f4a8");
+struct Q0908ba80 {
+    char c;
+};
+struct A0908ba80 {
+    char m_pad0[4];
+    long long m_4;
+    int m_12;
+    CHBString m_16;
+    CHBString m_20;
+    CHBString m_24;
+    CHBString m_28;
+    char m_pad32[4];
+    CHBString m_36;
+    CHBString m_40;
+    CHBString m_44;
+};
+struct C0908ba80 {
+    long long op086ffaec_0() __asm__("FUN_086ffaec");
+    CHBString opG086fffa8_1() __asm__("FUN_086fffa8");
+    void opStr(const CHBString &) __asm__("FUN_08700698");
+    void f(A0908ba80 &p) __asm__("FUN_0908ba80");
+};
+
+void C0908ba80::f(A0908ba80 &p)
+{
+    if (!this)
+        hbAssertFailed(1323, file0908ba80);
+    long long r0 = op086ffaec_0();
+    if (lockStatus(&lock0908ba80) == -1) {
+        p.m_4 = r0;
+        int r1 = (int)op086ffaec_0();
+        if (lockStatus(&lock0908ba80) == -1) {
+            p.m_12 = r1;
+            {
+                CHBString s;
+                s = opG086fffa8_1();
+                if (lockStatus(&lock0908ba80) != -1)
+                    return;
+                p.m_16 = s;
+            }
+            {
+                CHBString s;
+                s = opG086fffa8_1();
+                if (lockStatus(&lock0908ba80) != -1)
+                    return;
+                p.m_20 = s;
+            }
+            {
+                CHBString s;
+                s = opG086fffa8_1();
+                if (lockStatus(&lock0908ba80) != -1)
+                    return;
+                p.m_24 = s;
+            }
+            {
+                CHBString s;
+                s = opG086fffa8_1();
+                if (lockStatus(&lock0908ba80) != -1)
+                    return;
+                p.m_28 = s;
+            }
+            {
+                CHBString s;
+                s = opG086fffa8_1();
+                if (lockStatus(&lock0908ba80) != -1)
+                    return;
+                p.m_36 = s;
+            }
+            {
+                CHBString s;
+                s = opG086fffa8_1();
+                if (lockStatus(&lock0908ba80) != -1)
+                    return;
+                p.m_40 = s;
+            }
+            {
+                CHBString s;
+                s = opG086fffa8_1();
+                if (lockStatus(&lock0908ba80) != -1)
+                    return;
+                p.m_44 = s;
+            }
+        }
+    }
+}
+
+extern char lock0908bc8c __asm__("d_09cf5e04");
+extern const char file0908bc8c[] __asm__("d_0998f4a8");
+struct Q0908bc8c {
+    char c;
+};
+struct A0908bc8c {
+    char m_pad0[4];
+    long long m_4;
+    int m_12;
+    CHBString m_16;
+    CHBString m_20;
+};
+struct C0908bc8c {
+    long long op086ffaec_0() __asm__("FUN_086ffaec");
+    CHBString opG086fffa8_1() __asm__("FUN_086fffa8");
+    void opStr(const CHBString &) __asm__("FUN_08700698");
+    void f(A0908bc8c &p) __asm__("FUN_0908bc8c");
+};
+
+void C0908bc8c::f(A0908bc8c &p)
+{
+    if (!this)
+        hbAssertFailed(1619, file0908bc8c);
+    long long r0 = op086ffaec_0();
+    if (lockStatus(&lock0908bc8c) == -1) {
+        p.m_4 = r0;
+        int r1 = (int)op086ffaec_0();
+        if (lockStatus(&lock0908bc8c) == -1) {
+            p.m_12 = r1;
+            {
+                CHBString s;
+                s = opG086fffa8_1();
+                if (lockStatus(&lock0908bc8c) != -1)
+                    return;
+                p.m_16 = s;
+            }
+            {
+                CHBString s;
+                s = opG086fffa8_1();
+                if (lockStatus(&lock0908bc8c) != -1)
+                    return;
+                p.m_20 = s;
+            }
+        }
+    }
+}
+
 extern char lock0908bd88 __asm__("d_09cf5e04");
 extern const char file0908bd88[] __asm__("d_0998f4a8");
 struct Q0908bd88 {
@@ -1206,6 +1448,41 @@ void C090aeccc::f(A090aeccc &p)
     }
 }
 
+extern char lock090aeddc __asm__("d_09cf5e04");
+extern const char file090aeddc[] __asm__("d_0999f574");
+struct Q090aeddc {
+    char c;
+};
+struct A090aeddc {
+    int m_0;
+    int m_4;
+    char m_8;
+};
+struct C090aeddc {
+    int op086ffcc0_0() __asm__("FUN_086ffcc0");
+    int op086ffbb4_1() __asm__("FUN_086ffbb4");
+    char op086ffc0c_2() __asm__("FUN_086ffc0c");
+    void opStr(const CHBString &) __asm__("FUN_08700698");
+    void f(A090aeddc &p) __asm__("FUN_090aeddc");
+};
+
+void C090aeddc::f(A090aeddc &p)
+{
+    if (!this)
+        hbAssertFailed(1601, file090aeddc);
+    int r0 = op086ffcc0_0();
+    if (lockStatus(&lock090aeddc) == -1) {
+        p.m_0 = r0;
+        p.m_4 = op086ffbb4_1();
+        if (lockStatus(&lock090aeddc) == -1) {
+            char r2 = op086ffc0c_2();
+            if (lockStatus(&lock090aeddc) == -1) {
+                p.m_8 = r2;
+            }
+        }
+    }
+}
+
 extern char lock090aee64 __asm__("d_09cf5e04");
 extern const char file090aee64[] __asm__("d_0999f574");
 struct Q090aee64 {
@@ -1947,6 +2224,62 @@ void C090ce858::f(const A090ce858 &p)
     }
 }
 
+extern char lock090cea74 __asm__("d_09cf5e04");
+extern const char file090cea74[] __asm__("d_099adcf4");
+struct Q090cea74 {
+    char c;
+};
+struct A090cea74 {
+    long long m_0;
+    CHBString m_8;
+    CHBString m_12;
+    int m_16;
+    int m_20;
+    int m_24;
+};
+struct C090cea74 {
+    long long op086ffaec_0() __asm__("FUN_086ffaec");
+    CHBString opG086fffa8_1() __asm__("FUN_086fffa8");
+    int op086ffbb4_2() __asm__("FUN_086ffbb4");
+    void opStr(const CHBString &) __asm__("FUN_08700698");
+    void f(A090cea74 &p) __asm__("FUN_090cea74");
+};
+
+void C090cea74::f(A090cea74 &p)
+{
+    if (!this)
+        hbAssertFailed(1735, file090cea74);
+    long long r0 = op086ffaec_0();
+    if (lockStatus(&lock090cea74) == -1) {
+        p.m_0 = r0;
+        {
+            CHBString s;
+            s = opG086fffa8_1();
+            if (lockStatus(&lock090cea74) != -1)
+                return;
+            p.m_8 = s;
+        }
+        {
+            CHBString s;
+            s = opG086fffa8_1();
+            if (lockStatus(&lock090cea74) != -1)
+                return;
+            p.m_12 = s;
+        }
+        p.m_16 = op086ffbb4_2();
+        if (lockStatus(&lock090cea74) == -1) {
+            int r4 = op086ffbb4_2();
+            if (lockStatus(&lock090cea74) == -1) {
+                p.m_20 = r4;
+                int r5 = op086ffbb4_2();
+                if (lockStatus(&lock090cea74) == -1) {
+                    p.m_24 = r5;
+                }
+            }
+        }
+    }
+}
+
 extern char lock090ceb94 __asm__("d_09cf5e04");
 extern const char file090ceb94[] __asm__("d_099adcf4");
 struct Q090ceb94 {
@@ -2071,6 +2404,62 @@ void C090d31f4::f(const A090d31f4 &p)
                 }
                 op0870018c_1(p.m_28);
                 lockStatus(&lock090d31f4);
+            }
+        }
+    }
+}
+
+extern char lock090d32f0 __asm__("d_09cf5e04");
+extern const char file090d32f0[] __asm__("d_099afe88");
+struct Q090d32f0 {
+    char c;
+};
+struct A090d32f0 {
+    long long m_0;
+    CHBString m_8;
+    CHBString m_12;
+    int m_16;
+    int m_20;
+    int m_24;
+};
+struct C090d32f0 {
+    long long op086ffaec_0() __asm__("FUN_086ffaec");
+    CHBString opG086fffa8_1() __asm__("FUN_086fffa8");
+    int op086ffbb4_2() __asm__("FUN_086ffbb4");
+    void opStr(const CHBString &) __asm__("FUN_08700698");
+    void f(A090d32f0 &p) __asm__("FUN_090d32f0");
+};
+
+void C090d32f0::f(A090d32f0 &p)
+{
+    if (!this)
+        hbAssertFailed(782, file090d32f0);
+    long long r0 = op086ffaec_0();
+    if (lockStatus(&lock090d32f0) == -1) {
+        p.m_0 = r0;
+        {
+            CHBString s;
+            s = opG086fffa8_1();
+            if (lockStatus(&lock090d32f0) != -1)
+                return;
+            p.m_8 = s;
+        }
+        {
+            CHBString s;
+            s = opG086fffa8_1();
+            if (lockStatus(&lock090d32f0) != -1)
+                return;
+            p.m_12 = s;
+        }
+        p.m_16 = op086ffbb4_2();
+        if (lockStatus(&lock090d32f0) == -1) {
+            int r4 = op086ffbb4_2();
+            if (lockStatus(&lock090d32f0) == -1) {
+                p.m_20 = r4;
+                int r5 = op086ffbb4_2();
+                if (lockStatus(&lock090d32f0) == -1) {
+                    p.m_24 = r5;
+                }
             }
         }
     }
@@ -2246,6 +2635,52 @@ void C090dcd58::f(const A090dcd58 &p)
                             }
                         }
                     }
+                }
+            }
+        }
+    }
+}
+
+extern char lock090dcecc __asm__("d_09cf5e04");
+extern const char file090dcecc[] __asm__("d_099b22c8");
+struct Q090dcecc {
+    char c;
+};
+struct A090dcecc {
+    int m_0;
+    int m_4;
+    CHBString m_8;
+    int m_12;
+    int m_16;
+};
+struct C090dcecc {
+    int op086ffbb4_0() __asm__("FUN_086ffbb4");
+    CHBString opG086fffa8_1() __asm__("FUN_086fffa8");
+    void opStr(const CHBString &) __asm__("FUN_08700698");
+    void f(A090dcecc &p) __asm__("FUN_090dcecc");
+};
+
+void C090dcecc::f(A090dcecc &p)
+{
+    if (!this)
+        hbAssertFailed(3131, file090dcecc);
+    p.m_0 = op086ffbb4_0();
+    if (lockStatus(&lock090dcecc) == -1) {
+        p.m_4 = op086ffbb4_0();
+        if (lockStatus(&lock090dcecc) == -1) {
+            {
+                CHBString s;
+                s = opG086fffa8_1();
+                if (lockStatus(&lock090dcecc) != -1)
+                    return;
+                p.m_8 = s;
+            }
+            int r3 = op086ffbb4_0();
+            if (lockStatus(&lock090dcecc) == -1) {
+                p.m_12 = r3;
+                int r4 = op086ffbb4_0();
+                if (lockStatus(&lock090dcecc) == -1) {
+                    p.m_16 = r4;
                 }
             }
         }
@@ -3257,6 +3692,100 @@ void C0910eaa4::f(const A0910eaa4 &p)
     }
 }
 
+extern char lock0910ec24 __asm__("d_09cf5e04");
+extern const char file0910ec24[] __asm__("d_099c8f24");
+struct Q0910ec24 {
+    char c;
+};
+struct A0910ec24 {
+    int m_0;
+    int m_4;
+    CHBString m_8;
+    char m_12;
+    char m_13;
+    char m_14;
+};
+struct C0910ec24 {
+    int op086ffbb4_0() __asm__("FUN_086ffbb4");
+    CHBString opG086fffa8_1() __asm__("FUN_086fffa8");
+    char op086ffc0c_2() __asm__("FUN_086ffc0c");
+    void opStr(const CHBString &) __asm__("FUN_08700698");
+    void f(A0910ec24 &p) __asm__("FUN_0910ec24");
+};
+
+void C0910ec24::f(A0910ec24 &p)
+{
+    if (!this)
+        hbAssertFailed(1627, file0910ec24);
+    p.m_0 = op086ffbb4_0();
+    if (lockStatus(&lock0910ec24) == -1) {
+        p.m_4 = op086ffbb4_0();
+        if (lockStatus(&lock0910ec24) == -1) {
+            {
+                CHBString s;
+                s = opG086fffa8_1();
+                if (lockStatus(&lock0910ec24) != -1)
+                    return;
+                p.m_8 = s;
+            }
+            char r3 = op086ffc0c_2();
+            if (lockStatus(&lock0910ec24) == -1) {
+                p.m_12 = r3;
+                char r4 = op086ffc0c_2();
+                if (lockStatus(&lock0910ec24) == -1) {
+                    p.m_13 = r4;
+                    char r5 = op086ffc0c_2();
+                    if (lockStatus(&lock0910ec24) == -1) {
+                        p.m_14 = r5;
+                    }
+                }
+            }
+        }
+    }
+}
+
+extern char lock0910ed24 __asm__("d_09cf5e04");
+extern const char file0910ed24[] __asm__("d_099c8f24");
+struct Q0910ed24 {
+    char c;
+};
+struct A0910ed24 {
+    int m_0;
+    int m_4;
+    CHBString m_8;
+    char m_12;
+};
+struct C0910ed24 {
+    int op086ffbb4_0() __asm__("FUN_086ffbb4");
+    CHBString opG086fffa8_1() __asm__("FUN_086fffa8");
+    char op086ffc0c_2() __asm__("FUN_086ffc0c");
+    void opStr(const CHBString &) __asm__("FUN_08700698");
+    void f(A0910ed24 &p) __asm__("FUN_0910ed24");
+};
+
+void C0910ed24::f(A0910ed24 &p)
+{
+    if (!this)
+        hbAssertFailed(1823, file0910ed24);
+    p.m_0 = op086ffbb4_0();
+    if (lockStatus(&lock0910ed24) == -1) {
+        p.m_4 = op086ffbb4_0();
+        if (lockStatus(&lock0910ed24) == -1) {
+            {
+                CHBString s;
+                s = opG086fffa8_1();
+                if (lockStatus(&lock0910ed24) != -1)
+                    return;
+                p.m_8 = s;
+            }
+            char r3 = op086ffc0c_2();
+            if (lockStatus(&lock0910ed24) == -1) {
+                p.m_12 = r3;
+            }
+        }
+    }
+}
+
 extern char lock0910edfc __asm__("d_09cf5e04");
 extern const char file0910edfc[] __asm__("d_099c8f24");
 struct Q0910edfc {
@@ -3464,6 +3993,578 @@ void C0911a470::f(const A0911a470 &p)
     if (lockStatus(&lock0911a470) == -1) {
         op0911a144_0(p.m_6);
         lockStatus(&lock0911a470);
+    }
+}
+
+extern char lock090ae52c __asm__("d_09cf5e04");
+extern const char file090ae52c[] __asm__("d_0999f574");
+struct Q090ae52c {
+    char c;
+};
+struct A090ae52c {
+    int m_0;
+    int m_4;
+    int m_8;
+    int m_12;
+    int m_16;
+};
+struct C090ae52c {
+    void op0870018c_0(int) __asm__("FUN_0870018c");
+    void op087000d4_1(P2) __asm__("FUN_087000d4");
+    void op087000d4_2(int, int) __asm__("FUN_087000d4");
+    void opStr(const CHBString &) __asm__("FUN_08700698");
+    void f(const A090ae52c &p) __asm__("FUN_090ae52c");
+};
+
+void C090ae52c::f(const A090ae52c &p)
+{
+    if (!this)
+        hbAssertFailed(656, file090ae52c);
+    op0870018c_0(p.m_0);
+    if (lockStatus(&lock090ae52c) == -1) {
+        op0870018c_0(p.m_4);
+        if (lockStatus(&lock090ae52c) == -1) {
+            P2 t2 = { p.m_8, 0 };
+            op087000d4_1(t2);
+            if (lockStatus(&lock090ae52c) == -1) {
+                op0870018c_0(p.m_12);
+                if (lockStatus(&lock090ae52c) == -1) {
+                    op087000d4_2(p.m_16, 0);
+                    lockStatus(&lock090ae52c);
+                }
+            }
+        }
+    }
+}
+
+extern char lock090be5fc __asm__("d_09cf5e04");
+extern const char file090be5fc[] __asm__("d_099a72dc");
+struct Q090be5fc {
+    char c;
+};
+struct A090be5fc {
+    unsigned short m_0;
+    unsigned char m_2;
+    char m_pad3[1];
+    unsigned short m_4;
+    char m_pad6[2];
+    CHBString m_8;
+    CHBString m_12;
+    int m_16;
+    unsigned short m_20;
+    char m_pad22[2];
+    int m_24;
+};
+struct C090be5fc {
+    void op0870018c_0(int) __asm__("FUN_0870018c");
+    void op08700200_1(int) __asm__("FUN_08700200");
+    void op087000d4_2(P2) __asm__("FUN_087000d4");
+    void op08700344_3(int) __asm__("FUN_08700344");
+    void opStr(const CHBString &) __asm__("FUN_08700698");
+    void f(const A090be5fc &p) __asm__("FUN_090be5fc");
+};
+
+void C090be5fc::f(const A090be5fc &p)
+{
+    if (!this)
+        hbAssertFailed(923, file090be5fc);
+    op0870018c_0(p.m_0);
+    if (lockStatus(&lock090be5fc) == -1) {
+        op08700200_1(p.m_2);
+        if (lockStatus(&lock090be5fc) == -1) {
+            P2 t2 = { p.m_16, 0 };
+            op087000d4_2(t2);
+            if (lockStatus(&lock090be5fc) == -1) {
+                op0870018c_0(p.m_20);
+                if (lockStatus(&lock090be5fc) == -1) {
+                    op0870018c_0(p.m_4);
+                    if (lockStatus(&lock090be5fc) == -1) {
+                        {
+                            CHBString s(p.m_8);
+                            opStr(s);
+                            if (lockStatus(&lock090be5fc) != -1)
+                                return;
+                        }
+                        {
+                            CHBString s(p.m_12);
+                            opStr(s);
+                            if (lockStatus(&lock090be5fc) != -1)
+                                return;
+                        }
+                        op08700344_3(p.m_24);
+                        lockStatus(&lock090be5fc);
+                    }
+                }
+            }
+        }
+    }
+}
+
+extern char lock090be734 __asm__("d_09cf5e04");
+extern const char file090be734[] __asm__("d_099a72dc");
+struct Q090be734 {
+    char c;
+};
+struct A090be734 {
+    unsigned short m_0;
+    unsigned char m_2;
+    char m_pad3[1];
+    unsigned short m_4;
+    char m_pad6[2];
+    CHBString m_8;
+    CHBString m_12;
+    int m_16;
+    unsigned short m_20;
+    char m_pad22[2];
+    int m_24;
+    unsigned short m_28;
+    char m_pad30[2];
+    CHBString m_32;
+    CHBString m_36;
+    CHBString m_40;
+};
+struct C090be734 {
+    void op0870018c_0(int) __asm__("FUN_0870018c");
+    void op08700200_1(int) __asm__("FUN_08700200");
+    void op087000d4_2(P2) __asm__("FUN_087000d4");
+    void opStr(const CHBString &) __asm__("FUN_08700698");
+    void f(const A090be734 &p) __asm__("FUN_090be734");
+};
+
+void C090be734::f(const A090be734 &p)
+{
+    if (!this)
+        hbAssertFailed(1093, file090be734);
+    op0870018c_0(p.m_0);
+    if (lockStatus(&lock090be734) == -1) {
+        op08700200_1(p.m_2);
+        if (lockStatus(&lock090be734) == -1) {
+            P2 t2 = { p.m_16, 0 };
+            op087000d4_2(t2);
+            if (lockStatus(&lock090be734) == -1) {
+                op0870018c_0(p.m_20);
+                if (lockStatus(&lock090be734) == -1) {
+                    op0870018c_0(p.m_24);
+                    if (lockStatus(&lock090be734) == -1) {
+                        op0870018c_0(p.m_4);
+                        if (lockStatus(&lock090be734) == -1) {
+                            {
+                                CHBString s(p.m_8);
+                                opStr(s);
+                                if (lockStatus(&lock090be734) != -1)
+                                    return;
+                            }
+                            {
+                                CHBString s(p.m_12);
+                                opStr(s);
+                                if (lockStatus(&lock090be734) != -1)
+                                    return;
+                            }
+                            op0870018c_0(p.m_28);
+                            if (lockStatus(&lock090be734) == -1) {
+                                {
+                                    CHBString s(p.m_32);
+                                    opStr(s);
+                                    if (lockStatus(&lock090be734) != -1)
+                                        return;
+                                }
+                                {
+                                    CHBString s(p.m_36);
+                                    opStr(s);
+                                    if (lockStatus(&lock090be734) != -1)
+                                        return;
+                                }
+                                {
+                                    CHBString s(p.m_40);
+                                    opStr(s);
+                                    if (lockStatus(&lock090be734) != -1)
+                                        return;
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+extern char lock090be8fc __asm__("d_09cf5e04");
+extern const char file090be8fc[] __asm__("d_099a72dc");
+struct Q090be8fc {
+    char c;
+};
+struct A090be8fc {
+    int m_0;
+    CHBString m_4;
+};
+struct C090be8fc {
+    void op087000d4_0(P2) __asm__("FUN_087000d4");
+    void opStr(const CHBString &) __asm__("FUN_08700698");
+    void f(const A090be8fc &p) __asm__("FUN_090be8fc");
+};
+
+void C090be8fc::f(const A090be8fc &p)
+{
+    if (!this)
+        hbAssertFailed(1212, file090be8fc);
+    P2 t0 = { p.m_0, 0 };
+    op087000d4_0(t0);
+    if (lockStatus(&lock090be8fc) == -1) {
+        {
+            CHBString s(p.m_4);
+            opStr(s);
+            if (lockStatus(&lock090be8fc) != -1)
+                return;
+        }
+    }
+}
+
+extern char lock090dcc54 __asm__("d_09cf5e04");
+extern const char file090dcc54[] __asm__("d_099b22c8");
+struct Q090dcc54 {
+    char c;
+};
+struct A090dcc54 {
+    int m_0;
+    int m_4;
+};
+struct C090dcc54 {
+    void op087000d4_0(P2) __asm__("FUN_087000d4");
+    void op087000d4_1(int, int) __asm__("FUN_087000d4");
+    void opStr(const CHBString &) __asm__("FUN_08700698");
+    void f(const A090dcc54 &p) __asm__("FUN_090dcc54");
+};
+
+void C090dcc54::f(const A090dcc54 &p)
+{
+    if (!this)
+        hbAssertFailed(2486, file090dcc54);
+    P2 t0 = { p.m_0, 0 };
+    op087000d4_0(t0);
+    if (lockStatus(&lock090dcc54) == -1) {
+        op087000d4_1(p.m_4, 0);
+        lockStatus(&lock090dcc54);
+    }
+}
+
+extern char lock090dd674 __asm__("d_09cf5e04");
+extern const char file090dd674[] __asm__("d_099b22c8");
+struct Q090dd674 {
+    char c;
+};
+struct A090dd674 {
+    int m_0;
+    CHBString m_4;
+};
+struct C090dd674 {
+    void op087000d4_0(P2) __asm__("FUN_087000d4");
+    void opStr(const CHBString &) __asm__("FUN_08700698");
+    void f(const A090dd674 &p) __asm__("FUN_090dd674");
+};
+
+void C090dd674::f(const A090dd674 &p)
+{
+    if (!this)
+        hbAssertFailed(4154, file090dd674);
+    P2 t0 = { p.m_0, 0 };
+    op087000d4_0(t0);
+    if (lockStatus(&lock090dd674) == -1) {
+        {
+            CHBString s(p.m_4);
+            opStr(s);
+            if (lockStatus(&lock090dd674) != -1)
+                return;
+        }
+    }
+}
+
+extern char lock090dd708 __asm__("d_09cf5e04");
+extern const char file090dd708[] __asm__("d_099b22c8");
+struct Q090dd708 {
+    char c;
+};
+struct A090dd708 {
+    int m_0;
+    CHBString m_4;
+};
+struct C090dd708 {
+    void op087000d4_0(P2) __asm__("FUN_087000d4");
+    void opStr(const CHBString &) __asm__("FUN_08700698");
+    void f(const A090dd708 &p) __asm__("FUN_090dd708");
+};
+
+void C090dd708::f(const A090dd708 &p)
+{
+    if (!this)
+        hbAssertFailed(4206, file090dd708);
+    P2 t0 = { p.m_0, 0 };
+    op087000d4_0(t0);
+    if (lockStatus(&lock090dd708) == -1) {
+        {
+            CHBString s(p.m_4);
+            opStr(s);
+            if (lockStatus(&lock090dd708) != -1)
+                return;
+        }
+    }
+}
+
+extern char lock090f59a8 __asm__("d_09cf5e04");
+extern const char file090f59a8[] __asm__("d_099be644");
+struct Q090f59a8 {
+    char c;
+};
+struct A090f59a8 {
+    int m_0;
+    int m_4;
+    CHBString m_8;
+    CHBString m_12;
+    int m_16;
+    int m_20;
+    Q090f59a8 m_24;
+    char m_pad25[7];
+    unsigned char m_32;
+    unsigned char m_33;
+    unsigned char m_34;
+};
+struct C090f59a8 {
+    void op087000d4_0(P2) __asm__("FUN_087000d4");
+    void op0870018c_1(int) __asm__("FUN_0870018c");
+    void op090f58e4_2(const Q090f59a8 &) __asm__("FUN_090f58e4");
+    void op08700200_3(int) __asm__("FUN_08700200");
+    void opStr(const CHBString &) __asm__("FUN_08700698");
+    void f(const A090f59a8 &p) __asm__("FUN_090f59a8");
+};
+
+void C090f59a8::f(const A090f59a8 &p)
+{
+    if (!this)
+        hbAssertFailed(656, file090f59a8);
+    P2 t0 = { p.m_0, 0 };
+    op087000d4_0(t0);
+    if (lockStatus(&lock090f59a8) == -1) {
+        op0870018c_1(p.m_4);
+        if (lockStatus(&lock090f59a8) == -1) {
+            {
+                CHBString s(p.m_8);
+                opStr(s);
+                if (lockStatus(&lock090f59a8) != -1)
+                    return;
+            }
+            {
+                CHBString s(p.m_12);
+                opStr(s);
+                if (lockStatus(&lock090f59a8) != -1)
+                    return;
+            }
+            op0870018c_1(p.m_16);
+            if (lockStatus(&lock090f59a8) == -1) {
+                op0870018c_1(p.m_20);
+                if (lockStatus(&lock090f59a8) == -1) {
+                    op090f58e4_2(p.m_24);
+                    if (lockStatus(&lock090f59a8) == -1) {
+                        op08700200_3(p.m_32);
+                        if (lockStatus(&lock090f59a8) == -1) {
+                            op08700200_3(p.m_33);
+                            if (lockStatus(&lock090f59a8) == -1) {
+                                op08700200_3(p.m_34);
+                                lockStatus(&lock090f59a8);
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+extern char lock0911a1b4 __asm__("d_09cf5e04");
+extern const char file0911a1b4[] __asm__("d_099cdd18");
+struct Q0911a1b4 {
+    char c;
+};
+struct A0911a1b4 {
+    CHBString m_0;
+    int m_4;
+    int m_8;
+    int m_12;
+};
+struct C0911a1b4 {
+    void op087000d4_0(P2) __asm__("FUN_087000d4");
+    void op0870018c_1(int) __asm__("FUN_0870018c");
+    void opStr(const CHBString &) __asm__("FUN_08700698");
+    void f(const A0911a1b4 &p) __asm__("FUN_0911a1b4");
+};
+
+void C0911a1b4::f(const A0911a1b4 &p)
+{
+    if (!this)
+        hbAssertFailed(784, file0911a1b4);
+    {
+        CHBString s(p.m_0);
+        opStr(s);
+        if (lockStatus(&lock0911a1b4) != -1)
+            return;
+    }
+    P2 t1 = { p.m_4, 0 };
+    op087000d4_0(t1);
+    if (lockStatus(&lock0911a1b4) == -1) {
+        op0870018c_1(p.m_8);
+        if (lockStatus(&lock0911a1b4) == -1) {
+            op0870018c_1(p.m_12);
+            lockStatus(&lock0911a1b4);
+        }
+    }
+}
+
+extern char lock0911a514 __asm__("d_09cf5e04");
+extern const char file0911a514[] __asm__("d_099cdd18");
+struct Q0911a514 {
+    char c;
+};
+struct A0911a514 {
+    int m_0;
+    int m_4;
+    CHBString m_8;
+    Q0911a514 m_12;
+    char m_pad13[7];
+    Q0911a514 m_20;
+};
+struct C0911a514 {
+    void op087000d4_0(P2) __asm__("FUN_087000d4");
+    void op0870018c_1(int) __asm__("FUN_0870018c");
+    void op0911a470_2(const Q0911a514 &) __asm__("FUN_0911a470");
+    void opStr(const CHBString &) __asm__("FUN_08700698");
+    void f(const A0911a514 &p) __asm__("FUN_0911a514");
+};
+
+void C0911a514::f(const A0911a514 &p)
+{
+    if (!this)
+        hbAssertFailed(1146, file0911a514);
+    P2 t0 = { p.m_0, 0 };
+    op087000d4_0(t0);
+    if (lockStatus(&lock0911a514) == -1) {
+        op0870018c_1(p.m_4);
+        if (lockStatus(&lock0911a514) == -1) {
+            {
+                CHBString s(p.m_8);
+                opStr(s);
+                if (lockStatus(&lock0911a514) != -1)
+                    return;
+            }
+            op0911a470_2(p.m_12);
+            if (lockStatus(&lock0911a514) == -1) {
+                op0911a470_2(p.m_20);
+                lockStatus(&lock0911a514);
+            }
+        }
+    }
+}
+
+extern char lock0911a750 __asm__("d_09cf5e04");
+extern const char file0911a750[] __asm__("d_099cdd18");
+struct Q0911a750 {
+    char c;
+};
+struct A0911a750 {
+    int m_0;
+    int m_4;
+    Q0911a750 m_8;
+    char m_pad9[35];
+    Q0911a750 m_44;
+};
+struct C0911a750 {
+    void op087000d4_0(P2) __asm__("FUN_087000d4");
+    void op0870018c_1(int) __asm__("FUN_0870018c");
+    void op0911a5e8_2(const Q0911a750 &) __asm__("FUN_0911a5e8");
+    void opStr(const CHBString &) __asm__("FUN_08700698");
+    void f(const A0911a750 &p) __asm__("FUN_0911a750");
+};
+
+void C0911a750::f(const A0911a750 &p)
+{
+    if (!this)
+        hbAssertFailed(1362, file0911a750);
+    P2 t0 = { p.m_0, 0 };
+    op087000d4_0(t0);
+    if (lockStatus(&lock0911a750) == -1) {
+        op0870018c_1(p.m_4);
+        if (lockStatus(&lock0911a750) == -1) {
+            op0911a5e8_2(p.m_8);
+            if (lockStatus(&lock0911a750) == -1) {
+                op0911a5e8_2(p.m_44);
+                lockStatus(&lock0911a750);
+            }
+        }
+    }
+}
+
+extern char lock0909c558 __asm__("d_09cf5e04");
+extern const char file0909c558[] __asm__("d_09996ca4");
+struct Q0909c558 {
+    char c;
+};
+struct A0909c558 {
+    int m_0;
+    CHBString m_4;
+    CHBString m_8;
+    int m_12;
+    short m_16;
+    unsigned char m_18;
+    unsigned char m_19;
+    unsigned char m_20;
+    unsigned char m_21;
+    unsigned char m_22;
+};
+struct C0909c558 {
+    void op087000d4_0(P2) __asm__("FUN_087000d4");
+    void op08700200_1(int) __asm__("FUN_08700200");
+    void opStr(const CHBString &) __asm__("FUN_08700698");
+    void f(const A0909c558 &p) __asm__("FUN_0909c558");
+};
+
+void C0909c558::f(const A0909c558 &p)
+{
+    if (!this)
+        hbAssertFailed(484, file0909c558);
+    P2 t0 = { p.m_0, 0 };
+    op087000d4_0(t0);
+    if (lockStatus(&lock0909c558) == -1) {
+        {
+            CHBString s(p.m_4);
+            opStr(s);
+            if (lockStatus(&lock0909c558) != -1)
+                return;
+        }
+        {
+            CHBString s(p.m_8);
+            opStr(s);
+            if (lockStatus(&lock0909c558) != -1)
+                return;
+        }
+        P2 t3 = { p.m_12, 0 };
+        op087000d4_0(t3);
+        if (lockStatus(&lock0909c558) == -1) {
+            op08700200_1(p.m_16);
+            if (lockStatus(&lock0909c558) == -1) {
+                op08700200_1(p.m_18);
+                if (lockStatus(&lock0909c558) == -1) {
+                    op08700200_1(p.m_19);
+                    if (lockStatus(&lock0909c558) == -1) {
+                        op08700200_1(p.m_20);
+                        if (lockStatus(&lock0909c558) == -1) {
+                            op08700200_1(p.m_21);
+                            if (lockStatus(&lock0909c558) == -1) {
+                                op08700200_1(p.m_22);
+                                lockStatus(&lock0909c558);
+                            }
+                        }
+                    }
+                }
+            }
+        }
     }
 }
 
