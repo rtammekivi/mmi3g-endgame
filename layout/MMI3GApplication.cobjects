@@ -970,3 +970,7 @@ split src/MMI3GApplication/media/CMed6Trace2.cc
 split src/MMI3GApplication/media/CMed6SendNosib.cc
 split src/MMI3GApplication/media/CMed6Setting.cc
 split src/MMI3GApplication/media/CMed6Switch.cc
+split src/MMI3GApplication/media/CMed8A.cc
+split src/MMI3GApplication/media/CMed8C.cc
+split src/MMI3GApplication/media/CMed8DNosib.cc
+split src/MMI3GApplication/media/CMed8H.cc
