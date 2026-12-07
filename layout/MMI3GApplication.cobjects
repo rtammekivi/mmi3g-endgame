@@ -1204,3 +1204,12 @@ split src/MMI3GApplication/audio/staticTabAV15.cc
 split src/MMI3GApplication/audio/ctorPairAV15.cc
 split src/MMI3GApplication/audio/saWriteAV15.cc
 split src/MMI3GApplication/audio/copyCtorAV15.cc
+split src/MMI3GApplication/bt/CBTBt23C.cc
+split src/MMI3GApplication/bt/CBTBt23E.cc
+split src/MMI3GApplication/eng/EngMaskV23.cc
+split src/MMI3GApplication/bt/CBTBt23F.cc
+split src/MMI3GApplication/bt/CBTBt23G.cc
+split src/MMI3GApplication/bt/CBTBt23H.cc
+split src/MMI3GApplication/bt/CBTBt23J.cc
+split src/MMI3GApplication/eng/EngListV23.cc
+split src/MMI3GApplication/bt/CBTBt23K.cc
