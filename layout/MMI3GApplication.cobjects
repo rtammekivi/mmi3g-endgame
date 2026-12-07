@@ -998,6 +998,11 @@ split src/MMI3GApplication/eng/EngTrace12B.cc
 split src/MMI3GApplication/eng/EngTrace12C.cc
 split src/MMI3GApplication/eng/EngTrace12D.cc
 split src/MMI3GApplication/eng/EngTrace12E.cc
+split src/MMI3GApplication/hdd/CHdd13A.cc
+split src/MMI3GApplication/eng/EngTrace13B.cc
+split src/MMI3GApplication/eng/EngTrace13C.cc
+split src/MMI3GApplication/eng/EngTrace13D.cc
+split src/MMI3GApplication/eng/EngTrace13E.cc
 split src/MMI3GApplication/eng/EngTrace12G.cc
 split src/MMI3GApplication/eng/EngTrace12H.cc
 split src/MMI3GApplication/eng/EngRemove12.cc
