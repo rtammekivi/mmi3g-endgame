@@ -30,7 +30,7 @@ void f@A@(char *self@PARAMS@)
 {
     L@A@ l;
     l.t.info(fmt@A@@TARGS@);
-    register char *b __asm__("r5") = (char *)&l;
+    register char *rb __asm__("r5") = (char *)&l;
     char *p = *(char **)(self + @K@);
     if (p)
         (*(void (**)(char *@PTYPES@))(*(char **)p + @S@))(p@ARGS@);
@@ -38,10 +38,10 @@ void f@A@(char *self@PARAMS@)
         char *vt = *(char **)self;
         register int k __asm__("r1") = @V@;
         __asm__ volatile("" : "+r"(k));
-        b += 4;
-        __asm__ volatile("" : "+r"(b));
+        rb += 4;
+        __asm__ volatile("" : "+r"(rb));
         l.p = p;
-        (*(void (**)(char *, char **))(vt + k))(self, (char **)b);
+        (*(void (**)(char *, char **))(vt + k))(self, (char **)rb);
     }
 }
 
@@ -82,7 +82,7 @@ def build(a, ntr):
 def main():
     out = sys.argv[1]
     items = []
-    for a in sys.argv[2:]:
+    for a in dict.fromkeys(sys.argv[2:]):
         for ntr in range(4):
             try:
                 items.append((a, ntr, build(a, ntr)))
