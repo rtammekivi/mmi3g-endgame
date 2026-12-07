@@ -815,3 +815,21 @@ Parked:
   0x870cbd8 family (union equality, `r6` where ours picks `r2`), 0x842f0b0 (`short` stores to a rect: store order and base copy),
   0x8609c98/0x8609df0 (struct-return `CHBString` temporaries), 0x8609c34, 0x8425e0c (trace plus vcall, delay slot like 0x8426408),
   the 0x9092cc0/0x9098b4c request families.
+
+## Media 0x877-0x879, round 8 (mmi-med8)
+
+- Matched under `media/CMed8A.cc`, `CMed8C.cc`, `CMed8DNosib.cc`, `CMed8H.cc`: trace handlers, list-index finders, a static-guard factory switch, request senders
+  with a `long long` id argument (`long long id = c; int one = 1;` before the call keeps the id load ahead of the `&one` store; stack arguments
+  push as `h(o, key, id, &one, b, a)`), `switch` handlers with one `h(o, &v[k])` per case (`v[k] = k;` inside each case), a `CHBTrace`
+  `info` followed by a sub-object virtual call (`((Sink *)(self + 20))->v7(..)`); a `switch` writing one local per case then `h(o, &l)` needs separate
+  `int l0, l1, l2` locals (an array folds the offsets), a jump-table switch assigning one int per case (`0878fe94`) is a plain `switch` with the default
+  left out.
+- Parked: 0877f038 (constant offsets 0xac/0xbc/0x2e7c held in registers, ours folds them), 0878b3ac (56-byte copy is inline word moves in the
+  firmware, a struct copy of 48 bytes calls memcpy), 087755a4 (12-byte copy inline in the firmware, `__movstrSI12` here), 08771f78/087722bc
+  (stack-argument order around a `CHBString` temporary and a `long long`), 087846bc (`self`/`p` swap r8/r9), 08784b88/08787640
+  (frame and store order), 08778644 (`remove` copy loop with a 12-byte element: the two multiplies swap), 08784848, 0878fd64 (branch layout),
+  0877f1c8 (a second function starts at the end of the symbol), 08774a70 (r8/r9 swap of the two base pointers), 08785130 (self re-read
+  after the first call), 0877f3fc (case 0 reuses the zero the switch proved, the firmware stores a fresh one).
+- Left in asm in 0x8770000-0x8790000: 185 functions with code (most of more than 60 instructions or with shared tails, 132 of them untried,
+  50 to 700 instructions, mostly 0x8770284-0x8772fb8, 0x8774be0-0x8777d48, 0x877d10c-0x877e800, 0x8780000-0x8790000), plus about 400 tiny leaf
+  forwarders and 4-byte-late static-init leftovers already covered by the generators.
