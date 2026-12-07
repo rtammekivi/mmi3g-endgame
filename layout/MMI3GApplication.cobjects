@@ -1386,3 +1386,7 @@ split src/MMI3GApplication/bt/CBTBt29G.cc
 split src/MMI3GApplication/bt/CBTBt29H.cc
 split src/MMI3GApplication/bt/CBTBt29I.cc
 split src/MMI3GApplication/bt/CBTBt29J.cc
+split src/MMI3GApplication/usb/CUsbBt29C.cc
+split src/MMI3GApplication/usb/CUsbBt29D.cc
+split src/MMI3GApplication/usb/CUsbBt29E.cc
+split src/MMI3GApplication/usb/CUsbBt29F.cc
