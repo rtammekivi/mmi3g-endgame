@@ -116,6 +116,7 @@ split src/MMI3GApplication/media/CMedia4Trace4.cc
 split src/MMI3GApplication/media/CMedia4Reset.cc
 split src/MMI3GApplication/media/CMedia5A.cc
 split src/MMI3GApplication/media/CMedia5ListCtors.cc
+split src/MMI3GApplication/media/CMedia5Misc.cc
 split src/MMI3GApplication/media/CMedia5Small2.cc
 split src/MMI3GApplication/media/CMedia5Nosib.cc
 split src/MMI3GApplication/media/CMedia5Trace.cc
