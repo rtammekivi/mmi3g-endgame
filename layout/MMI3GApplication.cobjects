@@ -1491,6 +1491,10 @@ split src/MMI3GApplication/media/CMed21F.cc
 split src/MMI3GApplication/media/CMed21G.cc
 split src/MMI3GApplication/media/CMed21H.cc
 split src/MMI3GApplication/media/CMed21I.cc
+split src/MMI3GApplication/media/CMed22A.cc
+split src/MMI3GApplication/media/CMed22B.cc
+split src/MMI3GApplication/media/CMed22C.cc
+split src/MMI3GApplication/media/CMed22D.cc
 split src/MMI3GApplication/misc27/MiscAV27A.cc
 split src/MMI3GApplication/misc27/MiscAV27B.cc
 split src/MMI3GApplication/misc27/MiscAV27C.cc
