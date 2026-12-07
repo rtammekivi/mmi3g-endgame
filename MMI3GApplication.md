@@ -775,3 +775,19 @@ Parked:
 - Parked: 0x88168d8 and 0x8811e44 (browser state, register allocation), the `CHBList` copy ctors from 0x84ab90c, 0x8f82714 and
   0x8f8298c (conditional-call variants), ctor 0x8972cd4 (zero-displacement `@(0,rN)` store).
 - Untried: 0x8f8a608, 0x8f8b218, 0x8f84348, 0x8f8add4, 0x8f80194, 0x8f8318c handlers; 0x8830000-0x8840000 SMS/phonebook bodies.
+
+## Audio/tuner small families (mmi-av9)
+
+- Matched with `tools/genretctor.py`, `genvdtor.py`, `genstatictab.py`, `genstatecheck.py`, `gensetnotify.py`, `genmixreq.py`,
+  `gentraceonly2.py` (`hb/retCtorAV9.cc`, `vdtorAV9.cc`, `staticTabAV9.cc`, `stateCheckAV9.cc`, `setNotifyAV9.cc`,
+  `audio/CAudioMixerReqAV9.cc`, `hb/traceOnlyAV9.cc`) and by hand (`hbProxySendAV9.cc`, `factory*AV9.cc`, `owner*AV9.cc`,
+  `sortedFindAV9.cc`, `audio/CAudioBufAV9.cc`, `CAudioChainAV9.cc`, `CDiagnoseSpeechCmpAV9.cc`, `tuner/CTVTunerTinyAV9.cc`).
+- Shapes: a call through `(*(Sink **)sub)->m_72(sub, &zero)` is a virtual call on an embedded sub-object, and the zero local is
+  `&(zero = 0)` (`CTVTunerTinyAV9.cc`); `*p == 2 && check()` setters are `if (state == 2 && check(sub)) return;`; a
+  `T *create() { T *o = 0; if (!holder) assert; else { int v = ...; o = new T(v, a); } return o; }` factory needs the field copied to a
+  local inside the `else` block; `operator==`/`!=` against a temporary wrapper is `W w; return *s == w.get();`.
+- Parked: 0x8350e54 family (6; registers `r8/r9/r10/r11` assigned a/c/self/b in the firmware, self comes first in ours), 0x86f3010
+  family (`lower` with a 4-byte comparator local: `mov r10,r6` sits in the `jsr` delay slot in the firmware, `mov r14,r7` in ours),
+  0x870cbd8 family (union equality, `r6` where ours picks `r2`), 0x842f0b0 (`short` stores to a rect: store order and base copy),
+  0x8609c98/0x8609df0 (struct-return `CHBString` temporaries), 0x8609c34, 0x8425e0c (trace plus vcall, delay slot like 0x8426408),
+  the 0x9092cc0/0x9098b4c request families.
