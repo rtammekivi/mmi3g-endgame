@@ -1071,3 +1071,11 @@ split src/MMI3GApplication/bt/CBTBt17S.cc
 split src/MMI3GApplication/bt/CBTBt17T.cc
 split src/MMI3GApplication/bt/CBTBt17U.cc
 split src/MMI3GApplication/bt/CBTBt17V.cc
+split src/MMI3GApplication/audio/setterAV11.cc
+split src/MMI3GApplication/audio/enumNameAV11.cc
+split src/MMI3GApplication/audio/liftAV11.cc
+split src/MMI3GApplication/audio/liftAV11Nosib.cc
+split src/MMI3GApplication/audio/factoryAV11.cc
+split src/MMI3GApplication/audio/factory2AV11.cc
+split src/MMI3GApplication/audio/sendAV11.cc
+split src/MMI3GApplication/audio/diagAV11.cc

@@ -1,0 +1,14 @@
+//@family 09062458
+//@msyms _ZN@@len("M" + A)@@M@@A@@C1ERKiij=0x@@P2[4:]@@
+//@shared-begin
+//@shared-end
+struct M@@A@@ {
+    char m[@@H6@@];
+    static void *operator new(unsigned) throw() __asm__("FUN_0807e738");
+    M@@A@@(const int &a, int kind, unsigned id);
+};
+M@@A@@ *f@@A@@(int unused, char *ctx) __asm__("FUN_@@A@@");
+M@@A@@ *f@@A@@(int unused, char *ctx)
+{
+    return new M@@A@@(*(int *)(ctx + 8), @@H16@@, *(unsigned *)ctx);
+}
