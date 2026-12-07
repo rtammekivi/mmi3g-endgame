@@ -158,3 +158,15 @@ short f085d0d00(int a)
     }
     return r;
 }
+
+int f085d46f4(int a) __asm__("FUN_085d46f4");
+
+int f085d46f4(int a)
+{
+    if (g09a37c78) {
+        if (a < 0)
+            a = 0;
+        (*(void (**)(VObj *, int *))(*(char **)g09a37c78 + 32))(g09a37c78, &a);
+    }
+    return 0;
+}

@@ -134,6 +134,9 @@ split src/MMI3GApplication/media/CMediaRecANosib.cc
 split src/MMI3GApplication/media/CMediaRecB.cc
 split src/MMI3GApplication/media/CMediaRecBNosib.cc
 split src/MMI3GApplication/media/CMediaOpenUseB.cc
+split src/MMI3GApplication/media/CMediaMiscC.cc
+split src/MMI3GApplication/media/CMediaExtE.cc
+split src/MMI3GApplication/media/CMediaExtENosib.cc
 split src/MMI3GApplication/mme/CMlDeviceInfoFind.cc
 split src/MMI3GApplication/hb/CSGBTTelephonyClientBase.cc
 split src/MMI3GApplication/hb/CSGDeviceDataClientBase.cc
