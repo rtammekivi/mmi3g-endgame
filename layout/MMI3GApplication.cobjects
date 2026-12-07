@@ -903,6 +903,8 @@ split src/MMI3GApplication/audio/chain3AV10.cc
 split src/MMI3GApplication/audio/chain2AV10.cc
 split src/MMI3GApplication/tuner/ctorAV10.cc
 split src/MMI3GApplication/tuner/traceAV10.cc
+split src/MMI3GApplication/hdd/CHddAV10.cc
+split src/MMI3GApplication/hdd/CHddReqAV10.cc
 split src/MMI3GApplication/audio/fsmTrigAV10.cc
 split src/MMI3GApplication/audio/fsmTrig836AV10.cc
 split src/MMI3GApplication/audio/CAudioSmallAV9.cc
