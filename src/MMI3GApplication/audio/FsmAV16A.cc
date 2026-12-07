@@ -144,7 +144,7 @@ void f0836045c(char *self)
     pdtor(&r);
 }
 
-void z08c6d43a(char *a) __asm__("FUN_08c6d43a");
+int z08c6d43a(char *a) __asm__("FUN_08c6d43a");
 int a0835e0f8(char *a, int m) __asm__("FUN_0835e0f8");
 void b0835e0a0(char *a, int m) __asm__("FUN_0835e0a0");
 void f0835e3fc(char *self, int *p) __asm__("FUN_0835e3fc");
@@ -229,4 +229,106 @@ void f0836020c(char *self)
     char *o = *(char **)(self + 8);
     (*(VF2b *)(*(char **)o + 64 + 28))(o, (int *)&t);
     udtor(&t);
+}
+
+struct S08362350 {
+    char m_pad[0x12c];
+    int m_12c;
+};
+char *x084ec344(char *a) __asm__("FUN_084ec344");
+char *x084ec27c(char *a) __asm__("FUN_084ec27c");
+int a08361164(char *a, int v) __asm__("FUN_08361164");
+int a083611a4(char *a, int v) __asm__("FUN_083611a4");
+int a0836110c(char *a, int v) __asm__("FUN_0836110c");
+void f08362350(char *self, int *p) __asm__("FUN_08362350");
+
+void f08362350(char *self, int *p)
+{
+    if ((*(S08362350 **)(self + 8))->m_12c) {
+        a08361164(x084ec344(*(char **)(self + 16)), 0);
+        a083611a4(x084ec344(*(char **)(self + 16)), *p);
+        z08c6d43a(x084ec344(*(char **)(self + 16)));
+    } else {
+        a0836110c(x084ec27c(*(char **)(self + 16)), *p);
+        z08c6d43a(x084ec27c(*(char **)(self + 16)));
+    }
+}
+
+struct Q0836223c {
+    int m_pad[10];
+    int m_28;
+    int m_2c;
+};
+struct S0836223c {
+    char m_pad[0x100];
+    Q0836223c m_100;
+};
+char *x084ec2a4(char *a) __asm__("FUN_084ec2a4");
+char *x084ec268(char *a) __asm__("FUN_084ec268");
+int y0809e6ec(char *a) __asm__("FUN_0809e6ec");
+int a083610b4(char *a, unsigned short v) __asm__("FUN_083610b4");
+void f0836223c(char *self, int *p) __asm__("FUN_0836223c");
+
+void f0836223c(char *self, int *p)
+{
+    Q0836223c *q = &(*(S0836223c **)(self + 8))->m_100;
+    if (q->m_2c) {
+        if (q->m_28 == 0 && y0809e6ec(x084ec2a4(*(char **)(self + 16)) + 0x1a8) == 0)
+            a08361164(x084ec344(*(char **)(self + 16)), 0);
+        else
+            a08361164(x084ec344(*(char **)(self + 16)), (unsigned short)p[1]);
+        a083611a4(x084ec344(*(char **)(self + 16)), *p);
+        z08c6d43a(x084ec344(*(char **)(self + 16)));
+    } else {
+        if (p[1] == 0 || (q->m_28 == 0 && y0809e6ec(x084ec2a4(*(char **)(self + 16)) + 0x1a8) == 0)) {
+            a0836110c(x084ec27c(*(char **)(self + 16)), *p);
+            z08c6d43a(x084ec27c(*(char **)(self + 16)));
+        } else {
+            a083610b4(x084ec268(*(char **)(self + 16)), (unsigned short)p[1]);
+            z08c6d43a(x084ec268(*(char **)(self + 16)));
+        }
+    }
+}
+
+char *x084ec254(char *a) __asm__("FUN_084ec254");
+int a0836105c(char *a, int v) __asm__("FUN_0836105c");
+void f08362b94(char *self) __asm__("FUN_08362b94");
+
+void f08362b94(char *self)
+{
+    if ((*(S0835e710 **)(self + 8))->m_14c) {
+        int a = y0809d514(x084ec240(*(char **)(self + 16)) + 0x1f4);
+        a0836110c(x084ec27c(*(char **)(self + 16)), a);
+        z08c6d43a(x084ec27c(*(char **)(self + 16)));
+    } else {
+        a0836105c(x084ec254(*(char **)(self + 16)), 0);
+        z08c6d43a(x084ec254(*(char **)(self + 16)));
+    }
+}
+
+struct W8 {
+    int m_a;
+    int m_b;
+};
+void wctor(W8 *w) __asm__("FUN_08445f9c");
+void wdtor(W8 *w) __asm__("FUN_08445fcc");
+void h08445fb0(char *o, const void *p) __asm__("FUN_08445fb0");
+void f08362ce8(char *self, int *p) __asm__("FUN_08362ce8");
+
+static inline char *sub7f4(char *self)
+{
+    return *(char **)(self + 8) + 0x7f4;
+}
+
+void f08362ce8(char *self, int *p)
+{
+    h08445fb0(sub7f4(self) + 0x94, p);
+    a083610b4(x084ec268(*(char **)(self + 16)), (unsigned short)p[1]);
+    z08c6d43a(x084ec268(*(char **)(self + 16)));
+    W8 w;
+    wctor(&w);
+    w.m_a = 0;
+    w.m_b = 0;
+    h08445fb0(sub7f4(self) + 0x9c, &w);
+    wdtor(&w);
 }
