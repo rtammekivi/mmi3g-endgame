@@ -1315,3 +1315,8 @@ split src/MMI3GApplication/misc21/TraceAV21B.cc
 split src/MMI3GApplication/misc21/TraceAV21C.cc
 split src/MMI3GApplication/misc21/ListCopyAV21A.cc
 split src/MMI3GApplication/misc21/ListCopyAV21B.cc
+split src/MMI3GApplication/misc23/DtorAV23A.cc
+split src/MMI3GApplication/misc23/ListDtorAV23A.cc
+split src/MMI3GApplication/misc23/TraceAV23A.cc
+split src/MMI3GApplication/misc23/TraceAV23B.cc
+split src/MMI3GApplication/misc23/TraceAV23C.cc
