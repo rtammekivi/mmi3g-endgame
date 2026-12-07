@@ -92,7 +92,9 @@ def src(r, variant):
         base = "m"
         end = "    char *pm = m;\n    *(short *)pm = op0();\n    send%s(pm);\n}\n" % a
     K = "    int k = b == 0;\n"
-    if kind == "s":
+    if kind in ("pd", "ps"):
+        K = '    register int k __asm__("r1") = b == 0;\n'
+    if kind in ("s", "ps"):
         B = "    short s = 0x9000 + k;\n"
         D = "    *(short *)(%s + 2) = s;\n" % base
     else:
@@ -127,8 +129,8 @@ for a in addrs:
     variants = []
     if "ctor" not in r and r["frame"] == 12:
         variants.append("struct")
-    for kind in ("d", "s"):
-        for order in range(0, 4 if kind == "s" else 3):
+    for kind in ("d", "s", "pd", "ps"):
+        for order in range(0, 4 if kind in ("s", "ps") else 3):
             variants.append((kind, order))
     done = None
     for v in variants:
