@@ -1246,3 +1246,14 @@ split src/MMI3GApplication/audio/enumIntAV18B.cc
 split src/MMI3GApplication/audio/joinAV18.cc
 split src/MMI3GApplication/audio/reqSwitchAV18.cc
 split src/MMI3GApplication/audio/serChainAV18.cc
+split src/MMI3GApplication/audio/FsmAV19A.cc
+split src/MMI3GApplication/audio/sortListAV19A.cc
+split src/MMI3GApplication/audio/traceAV19A.cc
+split src/MMI3GApplication/audio/traceAV19B.cc
+split src/MMI3GApplication/audio/traceAV19C.cc
+split src/MMI3GApplication/audio/traceAV19D.cc
+split src/MMI3GApplication/audio/traceAV19E.cc
+split src/MMI3GApplication/audio/traceAV19F.cc
+split src/MMI3GApplication/audio/traceAV19G.cc
+split src/MMI3GApplication/audio/smallAV19A.cc
+split src/MMI3GApplication/audio/FsmAV19B.cc
