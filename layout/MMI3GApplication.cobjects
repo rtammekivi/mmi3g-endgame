@@ -1446,3 +1446,7 @@ split src/MMI3GApplication/bt/CBTR30H.cc
 split src/MMI3GApplication/hb/staticMultiBt30A.cc
 split src/MMI3GApplication/bt/CBTR30I.cc
 split src/MMI3GApplication/hb/staticMultiBt30B.cc
+split src/MMI3GApplication/bt/CBTR32A.cc
+split src/MMI3GApplication/bt/CBTR32B.cc
+split src/MMI3GApplication/bt/CBTR32C.cc
+split src/MMI3GApplication/bt/CBTR32D.cc
