@@ -1066,6 +1066,8 @@ split src/MMI3GApplication/media/CMed12H.cc
 split src/MMI3GApplication/media/CMed12I.cc
 split src/MMI3GApplication/media/CMed12J.cc
 split src/MMI3GApplication/media/CMed13A.cc
+split src/MMI3GApplication/media/CMed13B.cc
+split src/MMI3GApplication/media/CMed13C.cc
 split src/MMI3GApplication/bt/CBTBt17A.cc
 split src/MMI3GApplication/bt/CBTBt17B.cc
 split src/MMI3GApplication/bt/CBTBt17C.cc

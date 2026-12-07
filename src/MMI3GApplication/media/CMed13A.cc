@@ -1,5 +1,5 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -Isrc/MMI3GApplication/hb */
-/* asmtree-syms: _ZN8CHBTraceC1EPK12CHBTraceInfo=0x08079758 _ZN8CHBTraceD1Ev=0x0807970c _ZN9CHBStringC1EPKc=0x08078040 _ZN9CHBStringD1Ev=0x08077774 */
+/* asmtree-syms: _ZN12Item0879fa2cC1ERKS_=0x0879ecf8 _ZN12Item0879fa2cD1Ev=0x0879ea1c _ZN8CHBTraceC1EPK12CHBTraceInfo=0x08079758 _ZN8CHBTraceD1Ev=0x0807970c _ZN9CHBStringC1EPKc=0x08078040 _ZN9CHBStringD1Ev=0x08077774 */
 #include "CHBTrace.h"
 #include "CHBString.h"
 
@@ -363,5 +363,51 @@ void Cls0879d344::f0879d344(Src0879d344 *src)
         }
         if (find0879d344(src->m_20, m_100))
             trace.info(s2_0879d344);
+    }
+}
+
+extern const CHBTraceInfo trace0879fa2c __asm__("d_09cf9428");
+extern const char s0_0879fa2c[] __asm__("s_09601414");
+extern const char s1_0879fa2c[] __asm__("s_09601458");
+extern const char s2_0879fa2c[] __asm__("s_09601494");
+
+struct Item0879fa2c {
+    Item0879fa2c(const Item0879fa2c &o) __asm__("FUN_0879ecf8");
+    ~Item0879fa2c() __asm__("FUN_0879ea1c");
+    char m_0[48];
+};
+
+class Cls0879fa2c {
+public:
+    int a0879fa2c() __asm__("FUN_0879ea54");
+    void b0879fa2c(const Item0879fa2c &it) __asm__("FUN_0879f468");
+    void f0879fa2c() __asm__("FUN_0879fa2c");
+    char m_0[24];
+    int m_24;
+    char m_28[48];
+    int m_76;
+};
+
+struct Lst0879fa2c {
+    int m_n;
+    Item0879fa2c &at(int i) __asm__("FUN_0879ee64");
+    void drop() __asm__("FUN_0879ed4c");
+};
+
+void Cls0879fa2c::f0879fa2c()
+{
+    CHBTrace trace(&trace0879fa2c);
+    if (m_24) {
+        trace.error(s0_0879fa2c, a0879fa2c());
+        return;
+    }
+    Lst0879fa2c *l = (Lst0879fa2c *)&m_76;
+    if (l->m_n > 0) {
+        Item0879fa2c it(l->at(l->m_n - 1));
+        l->drop();
+        trace.info(s1_0879fa2c, l->m_n);
+        b0879fa2c(it);
+    } else {
+        trace.info(s2_0879fa2c);
     }
 }
