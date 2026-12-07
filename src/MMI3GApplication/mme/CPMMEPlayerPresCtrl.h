@@ -7,6 +7,7 @@
 
 struct CPMMEPauseState {
     int pending() __asm__("FUN_087ae70c");
+    void set(int value) __asm__("FUN_087ae884");
     char m_data[0x8dc - 0x7e0];
 };
 
@@ -84,6 +85,8 @@ struct CPMMEBrowseView {
     void a(int x, const int *p, const int *q, int b) __asm__("FUN_087b2ca0");
     void b() __asm__("FUN_087b4f84");
     void c() __asm__("FUN_087b30a0");
+    void setMode(int mode) __asm__("FUN_087b50ec");
+    int flag() { return *(int *)((char *)this + 124 + 24); }
     char m_data[0x63c - 0x5c0];
 };
 
@@ -232,6 +235,8 @@ public:
     void requestSetEnable(const int &enable) __asm__("FUN_0877c618");
     void saveTracksession() __asm__("FUN_0877c228");
     void clearBrowse() __asm__("FUN_0877e278");
+    int syncMode(int mode) __asm__("FUN_0877eadc");
+    int applyMode() __asm__("FUN_0877e6a4");
     C_095fb50c_0 &sub914() { return *(C_095fb50c_0 *)((char *)this + 0x914); }
     C_095fb50c_0 &sub19f8() { return *(C_095fb50c_0 *)((char *)this + 0x19f8); }
     C_095fb50c_0 &sub200c() { return *(C_095fb50c_0 *)((char *)this + 0x200c); }
@@ -263,7 +268,8 @@ public:
     CPMMEPauseState m_7e0;
     int m_8dc;
     int m_8e0;
-    char m_8e4[0x8ec - 0x8e4];
+    int m_8e4;
+    char m_8e8[0x8ec - 0x8e8];
     CPMMEPlayer *m_player;
     CPMMESessionStore *m_store;
     int m_8f4;
