@@ -80,29 +80,33 @@ int CFlashIt::pickOptsAndFlash(char *string)
     char fileBuffer[128];
     char deviceBuffer[128];
     int length;
+    int eraseFirst = 0;
     unsigned int address = 0x35ffffff;
     unsigned int size = 0;
     char *fileName = 0;
     int file = -1;
     int verbose = 0;
-    int eraseFirst = 0;
     char *device = "/dev/fs0";
     char *arg;
 
+    arg = 0;
     length = 0;
     arg = findOptsAndArgsInString(string, 'a', &length);
     if (length != 0)
         if (arg != 0)
             address = atoh(arg);
+    arg = 0;
     length = 0;
-    findOptsAndArgsInString(string, 'd', &length);
+    arg = findOptsAndArgsInString(string, 'd', &length);
     if (length != 0)
         eraseFirst = 1;
+    arg = 0;
     length = 0;
     arg = findOptsAndArgsInString(string, 'e', &length);
     if (length != 0)
         if (arg != 0)
             size = atoh(arg);
+    arg = 0;
     length = 0;
     arg = findOptsAndArgsInString(string, 'f', &length);
     if (length != 0)
@@ -111,6 +115,7 @@ int CFlashIt::pickOptsAndFlash(char *string)
             fileBuffer[length] = '\0';
             fileName = fileBuffer;
         }
+    arg = 0;
     length = 0;
     arg = findOptsAndArgsInString(string, 'p', &length);
     if (length != 0)
@@ -119,8 +124,9 @@ int CFlashIt::pickOptsAndFlash(char *string)
             fileBuffer[length] = '\0';
             device = deviceBuffer;
         }
+    arg = 0;
     length = 0;
-    findOptsAndArgsInString(string, 'v', &length);
+    arg = findOptsAndArgsInString(string, 'v', &length);
     if (length != 0)
         verbose = 1;
 
@@ -138,7 +144,9 @@ int CFlashIt::pickOptsAndFlash(char *string)
     if (flash < 0)
         return 1;
     int error = devctl(flash, DCMD_F3S_ARRAYINFO, &info, sizeof(info), 0);
-    if (error != EOK || info.unitSize == 0)
+    if (error != EOK)
+        return 1;
+    if (info.unitSize == 0)
         return 1;
     unsigned int end = address + size;
     if (end > info.totalSize) {
@@ -160,10 +168,11 @@ int CFlashIt::pickOptsAndFlash(char *string)
             printf("%s/pOpt&Flsh: *** erasing:", "srv-drvflash");
             printf("     0x%08X .. 0x%08X [%08X] ", start, end - 1, (end + unit - 1) / unit * unit - 1);
         }
-        erase.mode = error;
+        erase.mode = 0;
         erase.size = unit;
         for (erase.offset = start; erase.offset < end; erase.offset += unit) {
-            if (devctl(flash, DCMD_F3S_ERASE, &erase, sizeof(erase), 0) != EOK)
+            error = devctl(flash, DCMD_F3S_ERASE, &erase, sizeof(erase), 0);
+            if (error != EOK)
                 return 1;
             if (verbose)
                 printf(".");

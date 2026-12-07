@@ -1,0 +1,28 @@
+//@family 0891a948
+//@shared-begin
+#include "CHBTrace.h"
+//@shared-end
+struct M@@A@@ { char pad[@@I12@@]; int type; };
+extern const CHBTraceInfo i@@A@@ __asm__("@@P1@@");
+void c@@A@@(char *self, M@@A@@ *m, int mode) __asm__("@@P5@@");
+void f@@A@@(char *self, M@@A@@ *m) __asm__("FUN_@@A@@");
+void f@@A@@(char *self, M@@A@@ *m)
+{
+    CHBTrace trace(&i@@A@@);
+    int mode = 5;
+    switch (m->type) {
+    case 4:
+    case 14:
+        mode = 4;
+        break;
+    case 8:
+    case 9:
+    case 10:
+        mode = 8;
+        break;
+    default:
+        mode = 5;
+        break;
+    }
+    c@@A@@(self, m, mode);
+}

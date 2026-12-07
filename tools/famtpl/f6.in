@@ -1,0 +1,10 @@
+//@family 089202a8
+//@shared-begin
+//@shared-end
+void callee@@A@@(char *a, char *b) __asm__("@@P0@@");
+void fwd@@A@@(char *self) __asm__("FUN_@@A@@");
+void fwd@@A@@(char *self)
+{
+    char *s = self + @@I3@@;
+    callee@@A@@(*(char **)(s + @@I5@@), s + @@I6@@);
+}

@@ -1,0 +1,24 @@
+//@family 08903998
+//@syms _ZN9CHBStringC1EPKc=0x08078040 _ZN9CHBStringD1Ev=0x08077774
+//@shared-begin
+#include "CHBTrace.h"
+#include "CHBString.h"
+//@shared-end
+struct T@@A@@ {
+    @@''.join('virtual void p%d(); ' % k for k in range((I43 + 64) // 4))@@
+    virtual void call(const int &a, const unsigned long long *k, const CHBString &s, const int &b);
+};
+struct H@@A@@ { char pad[@@I29@@]; T@@A@@ *t; };
+extern const CHBTraceInfo i@@A@@ __asm__("@@P1@@");
+extern const char s@@A@@a[] __asm__("@@P3@@");
+extern const char s@@A@@b[] __asm__("@@P5@@");
+extern const char s@@A@@c[] __asm__("@@P6@@");
+void f@@A@@(H@@A@@ *h, const unsigned long long &key) __asm__("FUN_@@A@@");
+void f@@A@@(H@@A@@ *h, const unsigned long long &key)
+{
+    CHBTrace trace(&i@@A@@);
+    trace.info(s@@A@@a, key);
+    CHBString name(s@@A@@b);
+    trace.info(s@@A@@c);
+    h->t->call(3, &key, name, 2);
+}

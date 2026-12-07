@@ -667,6 +667,7 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   (`0849e574 0849e67c 0849e76c`): the firmware loads the vptr in the delay slot of the direct non-virtual inner call, ours hoists it.
 - `0848374c`/`08483864`/`08481558` are r2 struct returns (12-byte struct), not caller-register reads; the `084838a8` PTMF invokers match with the ternary fn expression.
 - Bluetooth `bt/` FSM round: the `0881b060`-family triggers (14), dispatchers `0881b96c`, `089734e0`, `0897553c`, `08979e18`, `transition()` copies and `staticInit` pairs are in C; `08976b64`, the larger `0881cf30`/`0881cc38` families and the `0881a91c`/`0881aa1c` constructors/destructors, the `0897xxxx` per-class bodies and the `08f8` big handlers stay in asm.
+- Bluetooth `bt/` handle/dev-request round (`CBTHandleChain.cc`, `CTelDevEnumParse2.cc`, `CBTDevReq.cc`; generators `tools/genbthandle.py`, `tools/genenumparse.py`): parked `084bd028 084bd12c 084bd3d8 084bd86c` (trace `d_09cde298`, `info` takes the three ref args, save-register assignment differs), the Call_N-check family, `084a1eec 084af7dc 084af904 084afba4 084b0074 084a1430 084bd2b4` and the new-Req Call family (`0849305c 0849314c 08493248 0849333c 08493608 084936e4`).
 
 ## Audio, tuner and CSPH/DAB stub generators
 
@@ -693,3 +694,38 @@ Parked:
 - Parked in `usb/`, round 2: 0x89c23d8, 0x89c247c (equality, r6 against r2), 0x89c2aa8.
 - Parked: the ~330 setters (state check, compare, store, notify) where the firmware recomputes `this + off` or a `mov.w` constant that GCC CSEs;
   about 95 hbListCopy and 200 insert instances with inline-constructor vptr elements.
+- Generators of the static-init and instance round (`tools/genstaticpair2.py`, `genfactaddr.py`, `genstreamlist.py`, `genstaticmulti.py`,
+  `genlistdtor2.py`, `genassignlw.py`, `gencopyctor.py`, `gendefctor.py`, `genlocalstatic.py`, `genassignplain.py`, `genlockedser.py`,
+  `genproxyctor.py`): each keeps only functions clscheck matches. A CHBProxy ctor needs a derived class with an out-of-line virtual over the
+  base ctor, with `_ZTV` mapped to vptr-8 in `asmtree-syms`.
+- Parked: 0x838deb4 message-post family (about 80), 0x9077e78 `r6` equality family (about 20), 0x8344798 array equality (10; original folds the
+  call with `subc/not/and` and tests `a!=0, b!=0` with `tst`), about 20 local-static leftovers (string pointer register swap), 10 locked-serialize
+  variants with a 3-arg op, 4 proxy ctors.
+- Media/browser/DVD/external-media round (mmi-med3) parked: `085d0020` (`n`, the equality count, lands in r6 where ours has r2; the `n`-local and `m`-local spellings did not change it), `085d101c`/`085d10bc` (D1/D0, sub-object bases at `+0x194`/`+0x198` take r10/r9/r8 in the firmware, ours r9/r10/r8 with this in r9/r8), `085d1a3c`/`085d1b28` (vptr stores at `+128`/`+132` are `mov.w #128,r0` indexed, ours fold to `add #124`), `085ded54` (7-trace static init), `087b9b00` (sibling call with `this + 0x468`/`this + 0x418`: the firmware loads `0x418` first then `add #80`), `0877499c` (stores `x[3] = *p; x[4] = 0` through `self + 0x19fc`: zero and address registers swap), `0877dfd0` (`n <= 0x2458` as `cmp/hi` + branch, ours `subc`), `087cdc5c` (constructor with `[24]=0` before the vptr store: separate zero registers), `087c3990` (same pmf delegate with a trace as `087c2bdc`).
+- Bluetooth round 13 (`bt/CBTTraceLeft.cc`, `CBTSmallLeft.cc`, `CBTSmallNosibLeft.cc`, `CBTSmallTraceNosibLeft.cc`, `CBTCountLeft.cc`, `CBTListTraceLeft.cc`, `CBTSyncCopyLeft.cc`, `CBthsSMSProxyLeft.cc`, `CGBluetoothDevCtrlLookup.cc`): a callee declared `int` instead of `void` calls through `r0`
+  (the `FUN_08737d6c` copies); the `CGBluetoothDevCtrl` lookup handlers are `trace; getArg(cmd, arg, local)...; findDev(key)` with `info`/`warning` arms
+  (`const int t = a` for a `const int &` argument, `v != 0` into `negc`, `unsigned char` parameters for `extu.b`).
+  Parked: 0x88363b4, 0x8836438 (3-argument `CBthsPhonebook` forwarders, as 0x88364f8), 0x8838214 and the 0x8838694/0x883874c/0x8838804, 0x8839130/0x883929c
+  families (`m_300->m_134` proxy load keeps `r0` and `m_300` in r8/r2 where ours reloads), 0x8833b48 (`r0` chain), 0x88393cc, 0x89847e0 (`mov.w 0x8c` + `@(r0,r1)` field load folds to `add #124`),
+  0x8970b60 (`get(...)->m_118` folds into `add r8,r0`), 0x8972b3c, 0x898fa08 (`@(0,r8)` slot call), 0x89850b0, 0x898ff98 (`mov.l @(44,r9),r9` in the `CHBString` constructor delay slot), 0x8971268 (the `0x81`/`+16` code keeps `r0+24` in r9 from the load). The `08973a60`-style `staticInit` leftovers are covered by `hb/staticInitEventAll.cc`.
+
+## Engineering access, HDD and USB round
+
+`eng/` (generated from the asm, each file keeps only functions that match; sources `eng/*.cc`):
+- `tools/genstaticmulti.py`: multi-call static initializers (`priority == 0xffff && initialize == 1/0`, guard recomputed where the
+  firmware emits a `movt`; label = address, or address - 4 unless the body starts `mov r4,r0`). 49 of 50.
+- `tools/gentypeswitch.py`: engineering request handlers `trace; switch (msg->type)` with arms 11, 12, 1 (that arm order) and a
+  default warning; self/msg registers read from the prologue.
+- `tools/genfieldreset.py`: `trace; one log call; constant stores into self (+K)`.
+- `tools/genfamily.py <template.in> <out.cc>` (templates in `tools/famtpl/`; `tools/genlistdtor2.py` is the plain-element list destructor variant): every asm function with the same mnemonic sequence as the template's `//@family`
+  address gets the template body (`@@expr@@` over `A`, `I<k>` first integer of instruction k, `P<k>` pool entry k); `//@shared-begin`
+  blocks, `//@syms` and per-member `//@msyms` feed the asmtree-syms. Used for the CIOC `requestWrite*` families (trace, key
+  `const unsigned long long &`, vcall with `const int &` temporaries), `CHBList` stream in/out, `CHBList(int)` with an element ctor
+  and dtor (the dtor makes `new[]` store a cookie), `new Msg(tmp, kind)` factories, sub-object forwarders.
+- Parked (still asm, tried): 0x8905970 family (`unsigned long long` -1 at +60 and an int at +68: the firmware keeps two registers for
+  -1 and orders the stores around `mov #0`; five spellings), the D0 deleting destructors of the CIOC classes (0x89202d0, 0x890521c,
+  0x8905ce4: need the class skeletons), the `0852ee0c` four (`add r1,r4` with no `r1`: tails of functions that start earlier),
+  0x852c11c-style message senders with a spilled stack payload, 0x853a590 and 0x89c2074 (`new M(..)` then a store and a sibcall: the firmware hoists both argument moves above the store, ours keeps them behind it).
+- Left: HDD 188, engineering access 379, USB 64, mount job 5, SGX 7 untried or parked in asm. They are the per-class bodies of the
+  CIOC/CEngineeringAccess classes (about 65 vtables: `classdb.py` shows the slots), the 100+-instruction trace handlers, the
+  hbListCopy/insert/setter families listed above and the `CHddMgrIntImpl` setters.

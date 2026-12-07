@@ -15,11 +15,12 @@ for addr in sorted(GEN_ONLY):
     t = open(f).read()
     pool = re.findall(r"\.u?a?long (\S+)", t)
     if len(pool) != 13 or pool[0] != "FUN_08079758" or pool[2] != "FUN_08079ddc" or pool[6] != "FUN_08f71c00" \
-            or pool[11] != "FUN_08f735c8" or not pool[8].startswith("FUN_") or not pool[9].startswith("s_") or not pool[10].startswith("s_"):
+            or pool[11] != "FUN_08f735c8" or not pool[8].startswith("FUN_") or not pool[9].startswith(("s_", "0x")) or not pool[10].startswith(("s_", "0x")):
         continue
     nm = lambda s: s if not s.startswith("0x") else "d_" + s[2:]
+    snm = lambda s: s if not s.startswith("0x") else "s_" + s[2:]
     feat[addr] = dict(trace="d_" + pool[1][2:].zfill(8), msg=pool[3], id=nm(pool[4]), ctor=pool[5][4:], name=pool[7],
-                      chk=pool[8], arg=pool[9], arg2=pool[10])
+                      chk=pool[8], arg=snm(pool[9]), arg2=snm(pool[10]))
 
 BODIES = {
     "ok": """    int ok = 0;
@@ -46,6 +47,17 @@ BODIES = {
         if ({c1}g{a}, a))
             ok = 1;
         if (!ok || {c2}g2{a}, b) == 0) {{
+            delete handle;
+            handle = 0;
+        }}
+    }}
+""",
+    "ok4": """    if (handle != 0) {{
+        int ok = 0;
+        if ({c1}g{a}, a))
+            ok = 1;
+        int good = ok != 0;
+        if (!good || {c2}g2{a}, b) == 0) {{
             delete handle;
             handle = 0;
         }}
@@ -101,7 +113,7 @@ def build(items, path):
 
 remaining = set(feat)
 matched = {}
-for v in BODIES:
+for v in (os.environ.get("BODY_ONLY", "").split() or BODIES):
     if not remaining:
         break
     build({a: v for a in remaining}, "out/c2_try.cc")
