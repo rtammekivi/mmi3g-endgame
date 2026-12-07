@@ -965,6 +965,7 @@ split src/MMI3GApplication/hdd/CHddSmall3Dp.cc
 split src/MMI3GApplication/hdd/CHddSmall3Nosib.cc
 split src/MMI3GApplication/hdd/CHddSmall3Trace.cc
 split src/MMI3GApplication/hdd/CHddSmall3Nosib2.cc
+split src/MMI3GApplication/hdd/CHddReqAV12.cc
 split src/MMI3GApplication/eng/EngSmall3.cc
 split src/MMI3GApplication/eng/EngDtorB.cc
 split src/MMI3GApplication/hb/staticMultiMed6A.cc
