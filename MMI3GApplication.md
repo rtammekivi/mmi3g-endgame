@@ -815,3 +815,11 @@ Parked:
   0x870cbd8 family (union equality, `r6` where ours picks `r2`), 0x842f0b0 (`short` stores to a rect: store order and base copy),
   0x8609c98/0x8609df0 (struct-return `CHBString` temporaries), 0x8609c34, 0x8425e0c (trace plus vcall, delay slot like 0x8426408),
   the 0x9092cc0/0x9098b4c request families.
+
+## Audio/tuner, HDD request builders (mmi-av10)
+
+- Generators: `tools/genfsm835.py`, `genfsm836.py`, `genchain3.py`, `genreq0853.py` (FSM triggers, three-call DSI chains, 0x8531xxx
+  request builders); the rest by hand (`hb/smallAV10*.cc`, `audio/chain2AV10.cc`, `tuner/ctorAV10.cc`, `hdd/CHddAV10.cc`,
+  `audio/CDiagnoseSpeechAV10.cc`). Ctors with `if (!p) hbAssertFailed` need `-fno-optimize-sibling-calls`.
+- Parked: 0x837e258/0x837e378, 0x837dc20, 0x8354dd4 check family, 0x835ecbc, 0x8361c60, 0x890652c/0x8908804/0x890a908 ctors,
+  0x86017fc/0x86018d0 dtor pair (store order of the vptrs and the `mov #0` placement after the null check).
