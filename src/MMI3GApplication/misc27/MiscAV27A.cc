@@ -1,5 +1,5 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -Isrc/MMI3GApplication/hb */
-/* asmtree-syms: _ZN8CHBTraceC1EPK12CHBTraceInfo=0x08079758 _ZN8CHBTraceD1Ev=0x0807970c */
+/* asmtree-syms: _ZN8CHBTraceC1EPK12CHBTraceInfo=0x08079758 _ZN8CHBTraceD1Ev=0x0807970c _ZN9X089b5fd4C1Ev=0x08424b64 */
 #include "CHBTrace.h"
 
 struct V08436990 {
@@ -173,4 +173,100 @@ int f08431084(char *self, const int *p)
     }
     }
     return r;
+}
+
+extern const CHBTraceInfo ti089b5fd4 __asm__("d_09d08748");
+
+struct X089b5fd4 {
+    int a;
+    int b;
+    X089b5fd4();
+};
+
+struct S089b5fd4 {
+    X089b5fd4 f(const int *pa, const int *pb) __asm__("FUN_089b5fd4");
+};
+
+X089b5fd4 S089b5fd4::f(const int *pa, const int *pb)
+{
+    CHBTrace t(&ti089b5fd4);
+    X089b5fd4 x;
+    switch (*pb) {
+    case 1: x.b = 0; break;
+    case 2: x.b = 1; break;
+    case 3: x.b = 2; break;
+    case 4: x.b = 3; break;
+    case 5: x.b = 4; break;
+    case 6: x.b = 5; break;
+    case 7: x.b = 6; break;
+    case 8: x.b = 7; break;
+    case 9: x.b = 8; break;
+    case 10: x.b = 9; break;
+    case 11: x.b = 10; break;
+    case 12: x.b = 10; break;
+    default: x.b = 255; break;
+    }
+    switch (*pa) {
+    case 1: x.a = 0; break;
+    case 2: x.a = 1; break;
+    case 3: x.a = 2; break;
+    case 4: x.a = 3; break;
+    case 5: x.a = 4; break;
+    case 6: x.a = 5; break;
+    case 7: x.a = 6; break;
+    default: x.a = 255; break;
+    }
+    return x;
+}
+
+extern const CHBTraceInfo ti084382b0 __asm__("d_09cdc23c");
+extern const char fmtA084382b0[] __asm__("s_09518660");
+extern const char fmtB084382b0[] __asm__("s_095186a0");
+extern const char fmtC084382b0[] __asm__("s_095186e4");
+extern const char fmtD084382b0[] __asm__("s_0951871c");
+
+struct E1084382b0 {
+    unsigned short a;
+    unsigned short b;
+};
+
+struct L1084382b0 {
+    int count;
+    E1084382b0 *get(int i) __asm__("FUN_08437f84");
+};
+
+struct E2084382b0 {
+    unsigned short a;
+    unsigned short b;
+    int *p;
+};
+
+struct L2084382b0 {
+    int count;
+    E2084382b0 *get(int i) __asm__("FUN_084381c0");
+};
+
+struct S084382b0 {
+    L1084382b0 *l1() { return (L1084382b0 *)((char *)this + 0x144); }
+    L2084382b0 *l2() { return (L2084382b0 *)((char *)this + 0x188); }
+    void f() __asm__("FUN_084382b0");
+};
+
+void S084382b0::f()
+{
+    int i = 0;
+    CHBTrace t(&ti084382b0);
+    t.info(fmtA084382b0, l1()->count);
+    for (; i < l1()->count; i++) {
+        unsigned short b = l1()->get(i)->b;
+        unsigned short a = l1()->get(i)->a;
+        t.info(fmtB084382b0, i, b, a);
+    }
+    i = 0;
+    t.info(fmtC084382b0, l2()->count);
+    for (; i < l2()->count; i++) {
+        unsigned short a = l2()->get(i)->a;
+        unsigned short b = l2()->get(i)->b;
+        t.info(fmtD084382b0, i, a, b, *l2()->get(i)->p);
+    }
 }
