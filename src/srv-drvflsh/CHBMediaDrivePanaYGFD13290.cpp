@@ -265,7 +265,7 @@ bool CHBMediaDrivePanaYGFD13290::updateWithOldMechanism(const CHBMediaDriveAtapi
                     unsigned char ascq = senseData.getAdditionalSenseCodeQualifier();
                     ret = key == 0 && asc == 0 && ascq == 0;
                     if (ret == true) {
-                        setUpdateProgress(100);
+                        mUpdateProgress = 100;
                         HBVERBOSE("Old update procedure finished successfully!!!");
                     } else {
                         HBVERBOSE("Old update procedure failed!!! (sense: 0x%02X; asc: 0x%02X; ascq: 0x%02X",
@@ -579,8 +579,8 @@ int CHBMediaDrivePanaYGFD13290::getMediaBCAcode(short &code, unsigned char *data
     return ret;
 }
 
-int CHBMediaDrivePanaYGFD13290::getMechanicalStatus(unsigned char *status1, unsigned char *status2,
-                                                    unsigned char *status3, unsigned char *status4)
+int CHBMediaDrivePanaYGFD13290::getMechanicalStatus(unsigned char *const status1, unsigned char *const status2,
+                                                    unsigned char *const status3, unsigned char *const status4)
 {
     static const unsigned short statusSize = 4;
     int ret = 0;
@@ -613,7 +613,8 @@ int CHBMediaDrivePanaYGFD13290::getMechanicalStatus(unsigned char *status1, unsi
                     *status4 = passThrough.getData()[3];
                 retry = false;
                 ret = 1;
-            } else if (key != 6 || asc != 0x28 || ascq != 0) {
+            } else if (key == 6 && asc == 0x28 && ascq == 0) {
+            } else {
                 HBVERBOSE("Error: Unable to get the mechanical status! SC: %02X; ASC: %02X; ASCQ: %02X", key, asc,
                           ascq);
                 retry = false;
