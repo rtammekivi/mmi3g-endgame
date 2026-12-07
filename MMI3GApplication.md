@@ -677,3 +677,11 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
 - Bluetooth leftovers parked: `084823e0` call-with-flag family, `08836a70`, the gate-proxy forwarders, the 19/18-instruction
   `0848374c`/`08483864` functions (read caller registers), the 37-instruction `08481430` family, the `084838a8` PTMF invokers,
   the 107-instruction `0881b060` family, the per-class `0897xxxx` FSM functions and the `0x883` BTHS handlers not generated.
+- Generators of the 2,6k-function round (match-only; `hb/*All*.cc`, `hb/*Inst2..5.cc`, `leaf/*_2.cc`, `leaf/*_4.cc`): `genlistinsert.py`, `genswitchname.py`
+  (jump-table string switches), `gentraceonly.py`, `geneq.py` (pair equality with `movt`), `genassignswap.py` (copy-swap `operator=`),
+  `gengetstring.py`, `gentmpcall.py`, `gencondcall.py`, `genfactory.py`, `genstaticevtime.py`, `genleaf2.py`, `liftstraight.py`/`liftgoto.py`.
+  A pruned asm file that starts 4 bytes late is a static-init leftover already covered by a matched function: regenerating it gives a
+  duplicate-`FUN` link error. Scan new files for `.section .text.FUN_*` names defined twice before registering.
+- Parked in `usb/`, round 2: 0x89c23d8, 0x89c247c (equality, r6 against r2), 0x89c2aa8.
+- Parked: the ~330 setters (state check, compare, store, notify) where the firmware recomputes `this + off` or a `mov.w` constant that GCC CSEs;
+  about 95 hbListCopy and 200 insert instances with inline-constructor vptr elements.
