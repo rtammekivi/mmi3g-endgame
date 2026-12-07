@@ -43,6 +43,8 @@ public:
     void f088328c0(int a) __asm__("FUN_088328c0");
     void f08833988(int a) __asm__("FUN_08833988");
     void f08838214() __asm__("FUN_08838214");
+    void f0883903c() __asm__("FUN_0883903c");
+    void f0883813c(const int *a) __asm__("FUN_0883813c");
     void f08837254(const unsigned *a) __asm__("FUN_08837254");
     void f088374e8(const unsigned *a) __asm__("FUN_088374e8");
     void f08832f00(int a) __asm__("FUN_08832f00");
@@ -306,3 +308,44 @@ void CBthsPhonebook25A::f08838214()
 
 void CBthsPhonebook25A::f08837254(const unsigned *a) { COUNT25A(trace08837254, msg08837254, 6, 8) }
 void CBthsPhonebook25A::f088374e8(const unsigned *a) { COUNT25A(trace088374e8, msg088374e8, 12, 9) }
+
+extern const CHBTraceInfo trace0883903c __asm__("d_09cfd3e8");
+extern const char msg0883903c[] __asm__("s_09663f78");
+
+void CBthsPhonebook25A::f0883903c()
+{
+    CHBTrace trace(&trace0883903c);
+    trace.error(msg0883903c);
+    char *proxy = ((char **)m_hmi)[0x134 / 4];
+    if (proxy) {
+        register char *vt __asm__("r0") = *(char **)proxy;
+        register void (*fn)(char *, int, int) __asm__("r3") = (void (*)(char *, int, int))*(int *)(vt + 0x268);
+        fn(proxy, 14, m_hmi->gate.busy);
+    }
+    HmiGate25A *gate = &m_hmi->gate;
+    gate->busy = 0;
+    gate->id = -1;
+}
+
+extern const CHBTraceInfo trace0883813c __asm__("d_09cfd538");
+extern const char msg0883813ca[] __asm__("s_096639b0");
+extern const char msg0883813cb[] __asm__("s_096639e0");
+
+void CBthsPhonebook25A::f0883813c(const int *a)
+{
+    CHBTrace trace(&trace0883813c);
+    if (trace.isEnabled(64))
+        trace.debug(msg0883813ca, m_hmi->bthsId());
+    if (*a)
+        trace.error(msg0883813cb, m_hmi->bthsId(), *a);
+    char *proxy = ((char **)m_hmi)[0x134 / 4];
+    if (proxy) {
+        register char *vt __asm__("r0") = *(char **)proxy;
+        register void (*fn)(char *, int, int) __asm__("r3") = (void (*)(char *, int, int))*(int *)(vt + 0x254);
+        fn(proxy, 1, m_hmi->gate.busy);
+    }
+    m_164 = 0;
+    HmiGate25A *gate = &m_hmi->gate;
+    gate->busy = 0;
+    gate->id = -1;
+}
