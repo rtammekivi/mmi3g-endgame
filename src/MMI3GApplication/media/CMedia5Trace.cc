@@ -277,3 +277,186 @@ int f08784450(char *self, const int *a, const int *c)
     int r = h87ad808(self, a, c);
     return r;
 }
+
+extern const CHBTraceInfo t087848e8 __asm__("d_09cf877c");
+int a80641d0(void *dst, const void *src) __asm__("FUN_080641d0");
+
+void f087848e8(char *self, char *p) __asm__("FUN_087848e8");
+void f087848e8(char *self, char *p)
+{
+    CHBTrace trace(&t087848e8);
+    char *f = self + 0x43c;
+    if (*(long long *)p == *(long long *)(f + 44))
+        a80641d0(self + 0x4a4, p + 16);
+}
+
+extern const CHBTraceInfo t08790714 __asm__("d_09cf8bf8");
+extern const char m08790714a[] __asm__("s_095f742c");
+extern const char m08790714b[] __asm__("s_095f7458");
+void h84590a8(int a, unsigned b, void *c) __asm__("FUN_084590a8");
+
+void f08790714(char *self, const unsigned *p) __asm__("FUN_08790714");
+void f08790714(char *self, const unsigned *p)
+{
+    CHBTrace trace(&t08790714);
+    if (*p <= 8) {
+        trace.info(m08790714a, *p);
+        h84590a8(*(int *)(self + 16), *p, self + 0x80c);
+    } else
+        trace.warning(m08790714b);
+}
+
+struct O19 {
+    virtual void v0();
+    virtual void v1();
+    virtual void v2();
+    virtual void v3();
+    virtual void v4();
+    virtual void v5();
+    virtual void v6();
+    virtual void v7();
+    virtual void v8();
+    virtual void v9();
+    virtual void v10();
+    virtual void v11();
+    virtual void v12();
+    virtual void v13();
+    virtual void v14();
+    virtual void v15();
+    virtual void v16();
+    virtual void v17();
+    virtual void v18();
+    virtual void v19(int a);
+};
+
+extern const CHBTraceInfo t08790a58 __asm__("d_09cf8c64");
+extern const char m08790a58a[] __asm__("s_095f7660");
+extern const char m08790a58b[] __asm__("s_095f7688");
+void h91832a8(void *o, unsigned code) __asm__("FUN_091832a8");
+
+void f08790a58(char *self) __asm__("FUN_08790a58");
+void f08790a58(char *self)
+{
+    CHBTrace trace(&t08790a58);
+    char *s = *(char **)(self + 16);
+    int state = *(int *)(s + 0x11c);
+    int val = *(int *)(s + 0xe8);
+    if (state == 2) {
+        trace.info(m08790a58a, val);
+        (*(O19 **)(self + 8))->v19(val);
+    } else {
+        trace.info(m08790a58b);
+        h91832a8(*(void **)(self + 8), 0xc0000013);
+    }
+}
+
+void c879078c(int *a, const int *s) __asm__("FUN_0879078c");
+void h84590a8(int a, unsigned b, void *c) __asm__("FUN_084590a8");
+void h91832a8(void *o, unsigned code) __asm__("FUN_091832a8");
+
+extern const CHBTraceInfo t087907a8 __asm__("d_09cf8bbc");
+extern const char m087907a8a[] __asm__("s_095f748c");
+extern const char m087907a8b[] __asm__("s_095f74b8");
+
+void f087907a8(char *self) __asm__("FUN_087907a8");
+void f087907a8(char *self)
+{
+    CHBTrace trace(&t087907a8);
+    char *o = *(char **)(self + 16);
+    int state = *(int *)(o + 0x124);
+    int tmp[2];
+    c879078c(tmp, (int *)(o + 0xf0));
+    if (state == 2) {
+        trace.info(m087907a8a, tmp[0]);
+        h84590a8(*(int *)(self + 16), tmp[0], self + 0x80c);
+    } else
+        trace.warning(m087907a8b);
+}
+
+struct O28 {
+    virtual void v0();
+    virtual void v1();
+    virtual void v2();
+    virtual void v3();
+    virtual void v4();
+    virtual void v5();
+    virtual void v6();
+    virtual void v7();
+    virtual void v8();
+    virtual void v9();
+    virtual void v10();
+    virtual void v11();
+    virtual void v12();
+    virtual void v13();
+    virtual void v14();
+    virtual void v15();
+    virtual void v16();
+    virtual void v17();
+    virtual void v18();
+    virtual void v19();
+    virtual void v20();
+    virtual void v21();
+    virtual void v22();
+    virtual void v23();
+    virtual void v24();
+    virtual void v25();
+    virtual void v26();
+    virtual void v27();
+    virtual void v28(int a);
+};
+
+extern const CHBTraceInfo t08790adc __asm__("d_09cf8c58");
+extern const char m08790adca[] __asm__("s_095f76b8");
+extern const char m08790adcb[] __asm__("s_095f76dc");
+
+void f08790adc(char *self) __asm__("FUN_08790adc");
+void f08790adc(char *self)
+{
+    CHBTrace trace(&t08790adc);
+    char *o = *(char **)(self + 16);
+    int state = *(int *)(o + 0x124);
+    int tmp[2];
+    c879078c(tmp, (int *)(o + 0xf0));
+    if (state == 2) {
+        trace.info(m08790adca, tmp[0]);
+        (*(O28 **)(self + 8))->v28(tmp[0]);
+    } else {
+        trace.info(m08790adcb);
+        h91832a8(*(void **)(self + 8), 0xc0000018);
+    }
+}
+
+struct O14 {
+    virtual void v0();
+    virtual void v1();
+    virtual void v2();
+    virtual void v3();
+    virtual void v4();
+    virtual void v5();
+    virtual void v6();
+    virtual void v7();
+    virtual void v8();
+    virtual void v9();
+    virtual void v10();
+    virtual void v11();
+    virtual void v12();
+    virtual void v13();
+    virtual void v14(int a);
+};
+
+struct St { char p[116]; int st; const int &state() const { return st; } };
+void notice(CHBTrace &t, const char *fmt, ...) __asm__("FUN_08079ae4");
+
+extern const CHBTraceInfo t08791484 __asm__("d_09cf8cac");
+extern const char m08791484[] __asm__("s_095f7fb4");
+
+void f08791484(char *self, int a) __asm__("FUN_08791484");
+void f08791484(char *self, int a)
+{
+    CHBTrace trace(&t08791484);
+    O14 *o = *(O14 **)(self + 8);
+    if (((St *)o)->state() == 2)
+        o->v14(a);
+    else if (trace.isEnabled(32))
+        notice(trace, m08791484, ((St *)*(char **)(self + 8))->state());
+}
