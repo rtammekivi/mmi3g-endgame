@@ -1011,6 +1011,14 @@ split src/MMI3GApplication/eng/EngPair12C.cc
 split src/MMI3GApplication/eng/EngSwitch12.cc
 split src/MMI3GApplication/eng/EngSwitch12B.cc
 split src/MMI3GApplication/usb/CUsb12.cc
+split src/MMI3GApplication/eng/EngU11A.cc
+split src/MMI3GApplication/eng/EngU11ANosib.cc
+split src/MMI3GApplication/usb/CUsbU11A.cc
+split src/MMI3GApplication/usb/CUsbU11B.cc
+split src/MMI3GApplication/eng/EngLoopU11.cc
+split src/MMI3GApplication/eng/EngCtorU11.cc
+split src/MMI3GApplication/eng/EngMaskU11.cc
+split src/MMI3GApplication/eng/EngCtorU11B.cc
 split src/MMI3GApplication/hb/staticMultiMed6A.cc
 split src/MMI3GApplication/hb/staticMultiMed6B.cc
 split src/MMI3GApplication/hb/staticPairMed6.cc
