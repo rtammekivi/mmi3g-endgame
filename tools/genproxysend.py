@@ -70,6 +70,20 @@ def interp(a):
             if b and b[0] == "msg":
                 ops.append(("store", m.group(1), b[1], int(m.group(3)), regs.get(int(m.group(2)))))
             return
+        m = re.match(r"add r(\d+),r(\d+)$", l)
+        if m:
+            va, vb = regs.get(int(m.group(1))), regs.get(int(m.group(2)))
+            if va and vb and va[0] == "msg" and vb[0] == "c":
+                regs[int(m.group(2))] = ("msg", va[1] + vb[1])
+            elif va and vb and va[0] == "c" and vb[0] == "msg":
+                regs[int(m.group(2))] = ("msg", va[1] + vb[1])
+            return
+        m = re.match(r"mov\.([bwl]) r(\d+),@\(r0,r(\d+)\)$", l)
+        if m:
+            b, k = regs.get(0), regs.get(int(m.group(3)))
+            if b and b[0] == "msg" and k and k[0] == "c":
+                ops.append(("store", m.group(1), b[1], k[1], regs.get(int(m.group(2)))))
+            return
         m = re.match(r"mov\.([bwl]) r(\d+),@r(\d+)$", l)
         if m:
             b = regs.get(int(m.group(3)))
