@@ -1158,3 +1158,4 @@ split src/MMI3GApplication/audio/ProxySendAV13A.cc
 split src/MMI3GApplication/audio/ProxySendAV13B.cc
 split src/MMI3GApplication/audio/CDiagnoseSpeechAV13R.cc
 split src/MMI3GApplication/audio/FsmAV13A.cc
+split src/MMI3GApplication/audio/FsmAV13B.cc
