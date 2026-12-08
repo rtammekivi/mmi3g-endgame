@@ -1821,3 +1821,5 @@ split src/MMI3GApplication/fam8/fam8_fam4_l.cc
 split src/MMI3GApplication/fam8/fam8_fam4_r.cc
 split src/MMI3GApplication/fam8/fam8_fam4_s.cc
 split src/MMI3GApplication/fam8/fam8_stub.cc
+split src/MMI3GApplication/fam8/fam8_a.cc
+split src/MMI3GApplication/fam8/fam8_b.cc
