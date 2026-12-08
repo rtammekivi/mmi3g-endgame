@@ -472,9 +472,12 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   for FUN_0819cd00.
 - `FUN_080e9d40`, `FUN_080ea0a0` (TS put video/audio, `src/io-media-nvidia/park/nv_ts_put_video.cc`,
   `nv_ts_put_audio.cc`): video spills `&oa` into a second slot across the assert fprintf (12-byte frame vs 8); audio
-  as a member with `NvTsObj *o = i.ob.m_pT` is 77 raw lines off, the first `ob` test r0-indexed off `this` in the
-  original and `@(12,r8)` off the 0x1bc base in ours (a cast pointer, `i.ob.get()`, nested ifs and the field read
-  in the test don't help).
+  as a member with `NvTsObj *o = i.ob.m_pT` takes its first `ob` test r0-indexed off `this` (as the original) from
+  an r0 dummy set by a volatile asm after `i.type = id` and used after the second test (any of r0, r3-r7), 4 of 448
+  halfwords; a cast pointer, `i.ob.get()`, nested ifs and the field read in the test don't do it. Left: the
+  prologue's `data` spill store issues after `add r4,r8` (the original has it first) and the last assert block's
+  `fprintf` address takes r11 where the original keeps r0. Further dummies, asm runs and asm uses of the
+  parameters at every statement don't move either.
 - Base-class member form (`nv_aud_src_get_time.cc`, `nv_aud_src_seek.cc`, `nv_src_d_seek.cc`): use inherited fields
   directly; where the original adds the base offset only inside a branch, take a base pointer local there.
   `step = X; if (rate > N) { step = Y; ... }` defaults fix literal-pool order (`nv_ps_src_set_speed.cc`).
@@ -499,8 +502,11 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   priority 1 and the speed store is data-dependent on the `fmov` load, so `x104` wins the class test. Swept: each
   field plain, volatile, cast or cast-volatile (4^5) with a plain or volatile speed at positions 0-5, and
   `may_alias`/`volatile may_alias` casts for every field with the speed at 2-5; making `x104` depend on the speed
-  store raises the `fmov` load's priority above the `xf8`/`xfc` stores (5-7). Earlier: 720 store orders, a union
-  or sub-struct speed, base locals, zero locals;
+  store raises the `fmov` load's priority above the `xf8`/`xfc` stores (5-7). An empty `asm volatile` right before
+  the `x104` store puts the speed store first, but then `xf8 = 0` issues ahead of `x100` (2; all 720 orders with
+  one or two barriers), or in the original order the `0xbc` base and the `1` swap r2/r0 (7; field forms, pins of
+  either and the greedy pin/asm sweep don't swap them). Earlier: 720 store orders, a union or sub-struct speed, base
+  locals, zero locals;
   `FUN_080ef880` (set speed, `nv_mpa_src_speed.cc`): `this + 72` in r6 and `s + 0xfc` in r8, x104 store before
   the speed read; `FUN_080f0920` (find end, `nv_mpa_src_end.cc`): `s + 0xbc` and `s + 0x17c` in r7/r3 where the
   original has r3/r7, and the stack slots of `found` and `s + 0xbc` swapped (declaration orders, `found` in the
