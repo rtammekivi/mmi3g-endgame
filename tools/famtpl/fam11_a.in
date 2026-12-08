@@ -1,0 +1,21 @@
+//@family 08665118
+//@shared-begin
+#include "CHBTrace.h"
+struct G {
+    char b[8];
+    G(const void *, ...);
+    ~G();
+};
+//@shared-end
+//@syms _ZN1GC1EPKvz=0x086eb0e4 _ZN1GD1Ev=0x086eb108
+extern const CHBTraceInfo ti@@A@@ __asm__("@@P2@@");
+extern const char s@@A@@[] __asm__("@@P5@@");
+void c@@A@@(char *, const int &, const int &) __asm__("@@P6@@");
+void f@@A@@(char *self, int a, int b) __asm__("FUN_@@A@@");
+void f@@A@@(char *self, int a, int b)
+{
+    CHBTrace t(&ti@@A@@);
+    G g(*(const void **)(self + 1616));
+    t.info(s@@A@@, a, b);
+    c@@A@@(self + @@int(P0[2:], 16) >> 16@@, a, b);
+}
