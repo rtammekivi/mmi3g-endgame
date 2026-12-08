@@ -335,6 +335,9 @@ noted. Halfword and line counts are the size of the difference.
   instead of before. `"r"(root)`/`"+r"` inputs, a memory clobber, asm before the load and `&& s != 0` on the call
   (660 off) and the crossjump/ifcvt/thread/reorder/aliasing/sched2 flags don't fix it. Barriers and pinned zeros in
   a rewritten draft reach 2 at best; the original's target label likely has a second predecessor that stops dbr.
+  The 2 left are at +0xaa, the `id_clState` call (`r4, r5, r6` in the original; the first call and the Info calls
+  are `r4, r6, r5` in both). Also ruled out there: `p = &stateL` in a statement expression, with or without a
+  barrier, and barriers or `"+r"` asm on `root`/`id` (they cost a stray instruction at +0x36).
 - WBXML decoder (080da84c, the input feed after wbxml_InExt in wbxml_out.c's object, no gap: append it there; draft
   out/wip/pss-r3d/wbxml_InFeed.c, 673 of 776 halfwords, control flow first pass only): the loop over
   `wbxml_g.sub->type` (7, 8, 9 tested first, then a 1..6 `braf` table). The original's loop base is `0x83d4550 + 0x87c`
@@ -534,7 +537,8 @@ noted. Halfword and line counts are the size of the difference.
   change the frame (94 halfwords). `j = best`, `j = state2`, `j = idx + 1` keep 3; `state3 = i = 0` or
   `i = 0; state3 = i;` before the loop give 23. `__asm__ ("" : "+r" (ret)); for (j = ret; ...` (anywhere between
   `best = 0` and the loop) gives the `mov r11,r8` copy but schedules it after the `cmp/ge` (4); `"+r"` on `i` before
-  `state3 = i` or on a `j = ret` copy gives 47-95.
+  `state3 = i` or on a `j = ret` copy gives 47-95. `state3 = 0` moved after `*out`, before `ret = 0` or after the
+  deadline call gives 3-71, and a `notify == 0` if/else gives 58.
 - btlink_devctl (081d5550, C in out/wip/btlink_devctl.c): reshaped. Case 0 and case 1 are inline helpers whose
   results go to `ret` through one shared `mov r0,r9` (write(c, ptr, arg) with `ret = -1; if (r == 2) ret = n; else if
   (r == 11) ret = 0;`, pair(c, ptr) owning `a` with nested `if (c->f4 == 0)`, `if (e) {...} else {...; return ret;}`),
