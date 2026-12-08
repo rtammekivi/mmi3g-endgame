@@ -1024,6 +1024,7 @@ AbProfileGetInfo and GPhoneSrv_SyncLines.
   In the RTL the original's context address is `(plus C s)` with the 0xfc constant as the base: regclass then gives
   the constant no r0 preference (r1) and reload copies `s` into r0. Ours is `(plus s C)`, the constant in r0, and
   postreload makes its load `add #4`. Cast, array and `s->mode`-indexed forms of the context read tried.
+  Rescored (unpark-pss-b7): the out/wip draft is 139 of 288 halfwords against the current headers.
 - DataAccess_Call_PhoneBookCancelCB (080b8120, C in out/wip/pss-mid14): the original keeps the final `if (ctx != 0)`
   before the free; ours loses it to `-fdelete-null-pointer-checks` (a diagnostic build without it keeps the test).
   Also `m` and the `m + 0xbc` base swap r3/r7. An early return, `ctx != 0 && ctx->m != 0`, nesting, `ctx = 0` after
@@ -1082,6 +1083,7 @@ AbProfileGetInfo and GPhoneSrv_SyncLines.
   `case 0x1c`/`case 0x21` bodies with constant kinds (cross-jumped, kind stored from r0), case 0x23 first in the
   size switch and a `data` local for the 0x1c case are needed. Store orders, a meta pointer local, `while` loop,
   `void *`/`const` field types and `-fno-strict-aliasing` tried.
+  Rescored (unpark-pss-b7): the out/wip draft is 167 of 338 halfwords against the current headers.
 - SMS_GcfMsgMgr_Call_GetPropertiesCB (08092614, C in out/wip/pss-mid20, sSMS_ReadTEStorages inlined, 27 ops): needs
   `if (ctx->m != 0) { m = ctx->m;` (avail test and GetControlMode on `m`, the rest on `ctx->m`), the storage test as
   `!= 3` with the TE arm second, `phoneResult != 1` before the success arm and `i++, p++` in the loop. Left: `ctx`
@@ -1153,6 +1155,7 @@ AbProfileGetInfo and GPhoneSrv_SyncLines.
   in r0 (`or #1,r0`) where the original shifts in place in r8 with `mov #1,r0; or r0,r8`, and every exit of the
   original goes through `ret` in r10 to one `mov r10,r0`. Nesting the returns under one `return ret`
   (bt_chConnect_nested.c) gets the exits but loses the frame-pointer copies (`&m` in r13, `&j` in r12) and is at 277.
+  Rescored (unpark-pss-b7): the draft no longer compiles against the current headers (no `pad10a` member).
 - obex_chInput (081e4298, C in out/wip/r6b with its obex.h diff `pad10[4]` -> `f10`, `f12`): 482 vs 484
   halfwords, 15 lines differ, all in case 1's `switch (f22 & 0x7f)` (case 0, case 5 with `flags & 2`, default
   `f12 = 3; goto hdr`). The original fills the `op == 0` branch's delay slot from the target (`mov r9,r2`) and the
