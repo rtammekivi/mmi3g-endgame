@@ -193,10 +193,13 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   as a struct don't help. Without the draft's `-fforce-addr` the sync/result address is `r15+64` as in the original
   but the rest drifts (29 lines against 14); a store-order hill climb reaches 23, an inline send helper 30.
   `long long` pairs for sync/result and for `arg[8..9]` (27) don't help either.
-- `FUN_0809fba0` (NEDL worker): SjLj, about 1 KB (to 0x80a0132) with the notifier scope, a float compare
-  against a pool constant and the trace guard. Not tried; decoded: a 0x1e0 frame, `au_lock` (`FUN_08165640`/
-  `FUN_08165740`), `nv_sem_get` (`FUN_080a1fa0`), calls to `FUN_08156420`, `FUN_08165a80`, `FUN_080a2540`,
-  `FUN_080a0400`, `FUN_080a1f60`, `FUN_080a2160`, `FUN_080984c0`, trace strings 0x82a59e8 and 0x82a5a14.
+- `FUN_0809fba0` (NEDL worker capture step, `src/io-media-nvidia/park/nedl_worker_idle.cc`, SjLj, LSDA 0x837a986,
+  to 0x80a01c0): full draft, same size and block layout, 551 of 784 halfwords off (registers and scheduling from the
+  `memset` of the 40-byte id on). The frame needs the second lock as a separate class with the same `.set` ctor/dtor
+  (a `vip_lock` there shares the first lock's slot), one `return r;` at the end (early returns add a return-value
+  slot), `int ok;` declared before `r` (slot order 0xac/0xb0) and `__builtin_expect` on the `nv_sem_get` failure.
+  Left: the original reloads `self` twice around the zeroing (r11 for the id, r1 for `&sched`) with r10/r9 zeros,
+  ours once with r7/r3, and the register choices after it. `-fno-rerun-cse-after-loop` is slightly better (547).
 - `FUN_08096800`/`FUN_080970a0` (`Nedl::Nedl` C2/C1, `src/io-media-nvidia/park/nedl_ctor.cc`): flow, member
   layout, profiler block, loops, handler table, landing pads and LSDA match; 1164 of 1916 lines differ, all register
   and schedule cascade. The first 144 lines match: the member stores before `m310` need `long` for `m220`, `m224`,
