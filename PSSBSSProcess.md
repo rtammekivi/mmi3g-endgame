@@ -799,7 +799,9 @@ AbProfileGetInfo and GPhoneSrv_SyncLines.
   `process` load, plus an r0 dummy pair on `f` after it, gives the s/b constants r1 like the original; left is `k` in r3
   (original r1) and the 0x92f0/0x93ec load order. `k` pinned to r1 or defined after the load (also inside the argument
   as a statement expression) moves the s/b adds after it and their constants back to r3 (6); the flag sweep and a
-  hard-register dummy sweep don't move it.
+  hard-register dummy sweep don't move it. Cause: reload copies operand 0 of a `(plus reg reg)` address into r0, so the
+  original had `(plus rc p)` with the 0x92ec pseudo `p` allocated to r1, not r0 (ours gives `p` r0 whenever it is
+  operand 1, or folds the constant); `"+r"` asms on `s`/`b` in any order with `k` and the `process` load stay at 11+.
 - sppch_init (081e81ac, C in out/wip/pss-high10 with its sppch.h diff): 166/266, structure right (`ret = 11; goto
   out`, a shared `fail: ret = 1`, `dl_init` inline, an `rf` pointer for the two zeroed words). Left is the channel
   loop's allocation: ours keeps `&sppch` in a callee-saved register that cse shares with the code after the loop,
