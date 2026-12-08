@@ -593,7 +593,12 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   trace guard; `long` fields where the original hoists their loads above `int` stores. Parked in
   `src/io-media-nvidia/park/nv_ipc_capture_init.cc`: `FUN_081109c0` (Init): the original stores all three 0x1e4
   handler entries before the six at 0x1fc; `FUN_08110ac0` (Close): zero-store registers and order. `FUN_08110fe0`
-  (LayerAcquire, ~700 lines) not tried. `FUN_08110ce0` (AcquireCaptureUnit, `park/nv_ipc_capture_acquire.cc`, 168 of
+  (LayerAcquire, `park/nv_ipc_layer_acquire.cc`, 378 normalized lines of 816): `st.h1`/`h2`/`ps.id` from the
+  request, a `{-1, -1, -1, 0}` surface config passed by value to display slot 2, `shm_attach`, the per-buffer
+  layer queries (40-byte records at 0x13c), `shm_get` and one `shm_cmd` per buffer. Members through `this` (no
+  `blk`/`st`/`ps` pointer locals) give the original's `this` r9, request r10; left: the original keeps the
+  `nv_trace_print` address in r13 from the first print into both early error prints (one shared tail) and its
+  frame is 28 bytes against 32. The placement-new `NvTraceInit` gives the same code. `FUN_08110ce0` (AcquireCaptureUnit, `park/nv_ipc_capture_acquire.cc`, 168 of
   384 halfwords off): 180-byte frame, a 24-byte local at r15+8 and a 72-byte config. The original stores the config's
   +32/+52 fields as `@(32,r5)`/`@(52,r5)` off the second call's `&c`; ours folds them into an r15+64 base because the
   ctor's `this` pseudo spans the first call and is replaced by its REG_EQUIV. Ruled out: inline or sub-object ctor,
