@@ -741,13 +741,6 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   the block boundary (`nv_fsr_open.cc`, whose earlier test folds to `cmp/pz` while the later one keeps `shld`;
   `nv_ps_stream_mpeg2_header.cc`, `nv_ps_stream_find.cc` with `!NV_FAILED` in its loop condition); the
   `mov #-31` can still sit right before the `shld`.
-  `FUN_08128ce0` (MPEG video sequence header, `park/nv_ps_stream_seq_header.cc`): 46 halfwords. The
-  third value stays in r12 like the original's (no spill) once the second and third reads go through a
-  `Read32(off, unsigned &v, int *rc)` that leaves `w` alone on a short read, with `width, height, ar, fr`
-  computed in that order. Left: `w`'s many `or` sets give it a higher global-alloc priority than the loop's `-31`
-  and `0x1b3`, so it takes r10 against r12; `v = (p[0] << 24 | p[1] << 16) | (p[2] << 8 | p[3])` fixes that
-  allocation but not the `or` order. A temporary, an inline `Get32`, casts, a pointer instead of the reference,
-  the loop read by reference and the second read by value were no closer.
   `FUN_081263e0` (Parse loop: Sync, the 0x1ba/0x1b9 exits, the stream-id switch into the PES parser,
   `park/nv_ps_stream_parse.cc`): 18 lines with an `asm volatile` ahead of the loop (it keeps the `sync` address
   after `sts.l pr`), register choice only (r0 vs r3/r5/r6 around the jump table, r4/r5 vs r5/r6
