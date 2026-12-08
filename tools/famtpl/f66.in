@@ -1,0 +1,11 @@
+//@family 086cdc48
+char *g@@A@@(char *, unsigned char) __asm__("@@P1@@");
+void h@@A@@(char *, int) __asm__("@@P2@@");
+char *f@@A@@(char *self, int v) __asm__("FUN_@@A@@");
+char *f@@A@@(char *self, int v)
+{
+    char *r = g@@A@@(self + @@H7@@, v);
+    if (r)
+        h@@A@@(self + @@H14@@, @@I19@@);
+    return r;
+}

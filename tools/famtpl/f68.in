@@ -1,0 +1,16 @@
+//@family 08699350
+//@head -fno-optimize-sibling-calls
+void a@@A@@(char *, unsigned char) __asm__("@@P1@@");
+void b@@A@@(char *, int) __asm__("@@P2@@");
+void c@@A@@(char *, int) __asm__("@@P3@@");
+int d@@A@@(char *) __asm__("@@P4@@");
+int f@@A@@(char *self, int a, int b, int c) __asm__("FUN_@@A@@");
+int f@@A@@(char *self, int a, int b, int c)
+{
+    char *s = self + @@I4@@;
+    a@@A@@(*(char **)(s + @@I14@@) + @@H12@@, b);
+    b@@A@@(*(char **)(s + @@I14@@) + @@H12@@, c);
+    c@@A@@(*(char **)(s + @@I14@@) + @@H12@@, a);
+    d@@A@@(*(char **)(s + @@I14@@) + @@H12@@);
+    return 1;
+}

@@ -1,0 +1,12 @@
+//@family 0868d9b0
+void d@@A@@(char *) __asm__("@@P0@@");
+void fr@@A@@(char *) __asm__("@@P1@@");
+void f@@A@@(char **p) __asm__("FUN_@@A@@");
+void f@@A@@(char **p)
+{
+    char *x = *p;
+    if (x) {
+        d@@A@@(x);
+        fr@@A@@(x);
+    }
+}
