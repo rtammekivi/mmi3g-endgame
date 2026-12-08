@@ -511,7 +511,7 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   the `x104` store puts the speed store first, but then `xf8 = 0` issues ahead of `x100` (2; all 720 orders with
   one or two barriers), or in the original order the `0xbc` base and the `1` swap r2/r0 (7; field forms, pins of
   either and the greedy pin/asm sweep don't swap them). Earlier: 720 store orders, a union or sub-struct speed, base
-  locals, zero locals;
+  locals, zero locals, and a `may_alias` sweep over every field;
   `FUN_080ef880` (set speed, `nv_mpa_src_speed.cc`): `this + 72` in r6 and `s + 0xfc` in r8, x104 store before
   the speed read; `FUN_080f0920` (find end, `nv_mpa_src_end.cc`): `s + 0xbc` and `s + 0x17c` in r7/r3 where the
   original has r3/r7, and the stack slots of `found` and `s + 0xbc` swapped (declaration orders, `found` in the
@@ -646,7 +646,10 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   +32/+52 fields as `@(32,r5)`/`@(52,r5)` off the second call's `&c`; ours folds them into an r15+64 base because the
   ctor's `this` pseudo spans the first call and is replaced by its REG_EQUIV. Ruled out: inline or sub-object ctor,
   an inline helper taking the pointer, cse/gcse/strict-aliasing flags; an asm-laundered pointer gives `@(32,r5)` but
-  loads the zero twice. Suspect a temporary or distinct object for the second call's argument.
+  loads the zero twice. Suspect a temporary or distinct object for the second call's argument. The draft now carries
+  two r0 dummies (set after the first print and after `b->open`, used after `b->open` and `has_a = 1`), 29 of 384:
+  left is the order of the config stores around the first `open`. A `may_alias` sweep over every field and a third
+  greedy pin/asm step don't move it.
   `FUN_08111f20` (SwitchSource, `park/nv_ipc_switch_source.cc`): the original reloads `busy` (0xe0) after the
   `c.pal` block and keeps a dead `c.x0` store. The unit's linkonce tail (0x81126c0-0x8112d80: render manager tcf, inline dtors, `-4` thunks, the
   `CNvQueue<NvVideoIpcPacket>` ctor/dtor and `CNvWorkerThread<NvVideoIpcPacket, 32>` D1/D0) matches as plain C
@@ -871,7 +874,11 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   format tag 0xee8, audio 0xeec-0xef8, time 0xefc, valid 0xf04. Needs `-fno-strict-aliasing`. `FUN_080f8ba0` (set
   speed, `src/io-media-nvidia/park/nv_dmx_src_set_speed.cc`): `this` in r8, `this + 72` in r9 and the `this + 0xa7c`
   step base in r10 before the `f < 0` branch in the original; ours computes the base late. A `long long *` step local
-  fixes the prologue but loses the split base. `FUN_080f8d20` (process, ~500 lines) is a sibling of `FUN_080e3b40`.
+  fixes the prologue but loses the split base. `FUN_080f8d20` (process, `park/nv_dmx_src_process.cc`, 364 of 560 halfwords): a sibling of `FUN_080e3b40`;
+  the flow is decoded (put the held `pa`/`pb` buffers, the trick-play `step` from `len * 90 / (rate / 8000)` and the
+  speed, the `skip` countdown, the backward/forward `find` loops against `t * 9 / 100`, then the demux). The NvPtrs
+  need `get()` (the original keeps `&pa`/`&pb` in r9) and the ctl calls go through host inlines. Left: the original
+  spills `seek` and the host pointer to the stack (48-byte frame) and keeps `this` in r14; ours holds both in registers.
 - libstdc++ 3.3 shapes in q3.3 C++ (`vec36_erase.cc`, `nv_event_adjust_heap*.cc`, `au_event_flush.cc`): give the
   element a user-declared empty destructor to keep the `_Destroy` loop; the iterator `operator+` takes `const int &`
   (the extra `secondChild` copy); a virtual whose result is ignored returns `void`. Export through a free function
@@ -897,7 +904,10 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   flags store and used after the cdb bytes gives all of that; left: the volatile asm keeps `mov r4,r6` (the cdb[0]
   address) behind the flags store, where the original issues it first. A non-volatile set, other set/use slots and
   registers, all 24 orders of the four stores, the flags value pinned to r3, the zeroing forms (`memset`,
-  `__builtin_memset` with 52 or `sizeof`, struct copies) and 11 single `-f` flags are no closer.
+  `__builtin_memset` with 52 or `sizeof`, struct copies) and 11 single `-f` flags are no closer. The original has no
+  barrier there: `mov r4,r6; flags store; add #96,r6` is one split `add` with the store in its latency slot, so the
+  0xc0 in r3 comes from allocation. A `cdb` pointer local set before the flags store (8), non-volatile dummies with
+  `m`/`r`/`0` inputs (14-27), a volatile flags store and a `may_alias` sweep over every field are further off.
 - Format table (`nv_tab.h`, the object at 0x08380fc0: 32 28-byte slots from +8, lock at 0x39c, `T12` list at 0x388
   with its lock at 0x394).
 - `FUN_0810efa0` (creates the `CNvVideoIpcThread`, `park/nv_video_ipc_create.cc`): same size now, 84 of 208
