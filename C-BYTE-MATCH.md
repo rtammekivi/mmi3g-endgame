@@ -373,7 +373,8 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   `-31` flipped at 9-11 asms and flipped back past ~19 (`nv_asf_parser_object.cc`, 13 before a vtable call).
   GCC 3.4.4 (PSSBSSProcess) ranks the same way: 9 asms at the top of an `else` arm where `src` and `dst` are live
   and the 64-bit product is not put `src` between them (DA_vcExport_Encode_strcatFold). A scripted sweep of k asms
-  after every statement (k in 1..16) is a cheap first pass over a parked draft whose diff is register choice.
+  after every statement (k in 1..16) is a cheap first pass over a parked draft whose diff is register choice:
+  three at the top of a loop body swapped PB_GcfMsgMgr_FinishBgDlCB's `ctx` and array base into place.
 - **Renamed constants swapped across a call (regrename)**: constants set after a call that come out in r8/r10, one
   hoisted before the `jsr` by sched2, get their registers from `-frename-registers`, which renames chains in
   reverse closing order (the chain whose last use is latest picks first and takes the least recently used

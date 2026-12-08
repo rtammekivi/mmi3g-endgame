@@ -223,13 +223,6 @@ noted. Halfword and line counts are the size of the difference.
   orders swept); `while` over `nServices > i` or a `&m->services[i]` pointer local keep 13, `for` forms, `do`/`while`,
   `&&` and an explicit `ret = 0` in each error branch are far worse. Left: the loop-entry `cmp/hi` still uses `ret`'s
   zero (r9) where the original compares `i`'s own, and `mov #1,r1` is hoisted above `bf.s` in the Acquire tail.
-- PB_GcfMsgMgr_FinishBgDlCB (08055ab8, C in out/wip/pss-low7, with sPhonebook_BackgroundDownloadFinished inlined): 11
-  halfwords; `ctx` and the `&pb->a[i]` base swap r11/r12 (priorities 0.159 against 0.156 in `-dl`). Block forms, a
-  `pb` local, pointer parameters for the inline, a `const` parameter and empty `asm` uses tried. Two blocks from a
-  scripted search of occupy and asm-use blocks at every statement get 6 halfwords (out/wip/pss-low-b). A
-  function-pointer local for the two PB_Availability_EventV2 calls gives the original's `jsr @r8` pair without the
-  blocks (out/wip/pss-low-c); left is the original r11/r12 swap, and a full block search on that base finds nothing.
-  A local copy of `ctx`, a pinned base and a pinned `ctx` tried; pinning `ctx` loses the loop hoisting (168 halfwords).
 - VCard_GcfMsgMgr_Call_RecvAcceptCB (0804e000, C in out/wip/pss-low7, sVCard_Action_RecvAccept inlined): the original
   tests `state & 1` as `mov r8,r0; mov.l @(r0,r1),r1; and r2,r1` with `mov #1,r2` where ours uses `and #1,r0`, and
   sets the accept bit from `mov r11,r0; cmp/eq #1,r0; subc r11,r0; and #1,r0` (ours `movt`). Bit fields, a
