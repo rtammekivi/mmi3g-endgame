@@ -64,17 +64,18 @@ def parse(a):
     if len(cs) < 9 or cs[0] != "08079758" or cs[1] != "08084cfc" or cs[3] != "086fcf76":
         return NO(a)
     ctor = cs[2]
-    if cs[-7:-4] != ["086fcfd8", "08079c54", cs[-5]] or cs[-4] != "0807970c" or cs[-2] != cs[-5] or cs[-1] != "0807970c":
+    if not os.environ.get("FORCE") and (cs[-7:-4] != ["086fcfd8", "08079c54", cs[-5]] or cs[-4] != "0807970c" or cs[-2] != cs[-5] or cs[-1] != "0807970c"):
         return NO(a)
-    dtor = cs[-5]
+    dtor = cs[-2]
     send = cs[-3]
     body = calls[4:-7]
-    if len(body) % 4:
-        return NO(a)
-    for k in range(0, len(body), 4):
-        g, l, d, e = body[k:k + 4]
-        if g[0] in KNOWN or l[0] != "086fb6d4" or d[0] != dtor or e[0] != "0807970c":
+    if not os.environ.get("FORCE"):
+        if len(body) % 4:
             return NO(a)
+        for k in range(0, len(body), 4):
+            g, l, d, e = body[k:k + 4]
+            if g[0] in KNOWN or l[0] != "086fb6d4" or d[0] != dtor or e[0] != "0807970c":
+                return NO(a)
     pl = [x.zfill(8) for x in re.findall(r"mov\.l 0x[0-9a-f]+,r\d+ ! ([0-9a-f]+)", txt)]
     r5s = []
     cur5 = None
@@ -112,7 +113,8 @@ def parse(a):
     r5base = 0
     jsr_get = False
     start = calls[3][1] + 1
-    for i in range(start, calls[-7][1]):
+    endl = [ln for c, ln in calls if c == "086fcfd8"][-1]
+    for i in range(start, endl):
         l = raw[i]
         if i == clear_at:
             regs = {k: v for k, v in regs.items() if int(k[1:]) > 7}
@@ -146,7 +148,7 @@ def parse(a):
             arms.append(cur)
             regs = {msgreg: ("a", 4), "r14": ("a", 0)}
             continue
-        if cur is None:
+        if cur is None or cur.get("special"):
             continue
         m = re.match(r"jsr @r(\d+)$", l)
         if m:
@@ -181,6 +183,12 @@ def parse(a):
                                 kk = int(mq.group(1), 16)
                                 break
                         break
+            if kk is None and os.environ.get("FORCE"):
+                cur["special"] = True
+                if os.environ.get("DBG"):
+                    print("special", cur["c"], raw[max(0, i - 8):i + 3])
+                cur["ops"] = []
+                continue
             if kk is None:
                 if os.environ.get("DBG"):
                     print(raw[max(0, i - 8):i + 3])
@@ -298,6 +306,9 @@ def build(its):
             s += "    %s x%d;\n" % (r["srcs"][K], K)
         s += "    m.m_0 = op0();\n    m.m_2 = v;\n"
         for ar in r["arms"]:
+            if ar.get("special"):
+                s += "    if (v == %d) {\n        SPECIAL\n        goto ok;\n    }\n" % ar["c"]
+                continue
             if not ar["ops"]:
                 s += "    if (v == %d)\n        goto ok;\n" % ar["c"]
                 continue
