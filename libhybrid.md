@@ -214,9 +214,6 @@ generated from the firmware file.
 - `vgiStateRelease` (`0x2a8ac`, 65 of 104): the original copies the read surface into `r3` and decrements through a
   copy of the count, and recomputes the binding base per block; pointer locals, `--`/`-1` forms and a binding
   pointer don't give it.
-- `vgiPixelFill` (`0x2caa4`, 65 of 92, a two-instruction shift): the 32- and 16-bit loops store through a copy of
-  the pointer (`mov r4,r1`), ours through the pointer itself. A typed pointer local in the case or at function
-  scope and indexed loops don't keep the copy.
 - `vgiQueueAdd` (`0x2adf4`, 35 of 54): the original tests `kind` before copying it to `r0` and loads the table as
   `mov.l @(r0,r1)` with the queue in `r0`; the `switch` that matches its find and remove siblings, and `if`/`else`,
   don't.

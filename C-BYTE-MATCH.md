@@ -919,6 +919,10 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   first) where ours subtracts in place takes a laundered copy, `int s = start; __asm__ ("" : "+r" (s));
   ... (x - s)`. Fix the leftover registers with pins and an asm use swept over the function
   (HWGDrawable_fadeAlpha: `len` in `r3`, `x` used before the first test).
+- **Loop pointer copied before its loop**: a typed pointer the original copies out of the parameter (`mov r4,r1`)
+  ahead of a store loop, where ours coalesces it with the parameter, unmoved by local scope or indexed loops,
+  takes the copy's register pinned: `register unsigned *q32 __asm__("r1");` (vgiPixelFill, both loop pointers in
+  `r1`).
 
 ## 5. Sweep small hypotheses instead of guessing one by one
 
