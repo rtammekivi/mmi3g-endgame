@@ -377,14 +377,14 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   error(r); return 0; } return 1;`; the `||` forms go branch-free or re-store the call site. The data `int r` is
   declared at the top (its slot then sits below the exception pointer's), the command branch keeps its own.
 - `FUN_080e3b40` (source process, `src/io-media-nvidia/park/nv_src_process.cc`): a member of `NvSrcN : NvSrcBaseN,
-  NvSrcHostN` with `Poll`/`Eos`/`Error` inlines and `NvPtr::get()` gives the `this + 0xc0` in r8 (212 normalized
-  lines); the final `r >= 0 || r == 0x8000001c` becomes branch-free `movt`/`or` where the original branches twice.
-  Two `if`s with the same body, the inverted `r < 0 && r != ...` error block (with or without
-  `__builtin_expect`) and an if/else with one `return` all make it worse; `NV_SUCCEEDED(r)` in it (209) and
-  `__builtin_expect` on either half alone don't bring the branches back; `NV_FAILED` and nested forms with
-  expects stay at 210 or more. Its bigger sibling `FUN_080e52e0` shares the block and stays in asm.
-  Dropping the `ptr.get()` expect (now in the draft) gives 172 of 496 halfwords from 210; dropping the other or
-  both is worse.
+  NvSrcHostN` with `Poll`/`Eos`/`Error` inlines, 21 of 496 halfwords. `poll` takes the buffer (`Poll(ptr.get())`,
+  r5 at the call), `eos` returns `int`, `nv_src_stop` is `void`, the EOS block jumps (`goto stop`) into the error
+  block's stop/release tail, and the final test is `if (NV_FAILED(r) && r != 0x8000001c) { error }` without
+  `__builtin_expect`. Left: regrename picks in the error block (owner base in r10 and the error address in r8 in
+  the original), the `len` store, and the `rd.more`/`rd.len` loads (the original loads both before the first
+  test). Test spellings (`!`, reversed, nested, `!(a || b)`), field and result types, `r`/`rd` order and the
+  slot sweeps (asm runs, asm uses of `r`/`this`, r0-r10 pins) stay at 19-21. Its bigger sibling `FUN_080e52e0`
+  shares the block and stays in asm.
 - NV video queue (`nv_vqueue_*.cc`): the real `<string>` with `-nostdinc` turns `if (NV_FAILED(r)) return r;` into
   `cmp/pz`, so use the hand-written string struct (`nv_stream_src.cc`); write large-offset fields flat (`q->st.x`) so
   GCC splits the bases itself; a separate store per switch case keeps cross-jumped r0-indexed tails; write a struct
