@@ -175,6 +175,9 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   pseudos, and later handlers follow in source order. One whose guard jump got threaded (`if (err) {...}
   continue;`) stays in the loop. `goto`s to labels before the loop give the layout but not the registers
   (io-media-nvidia `mediafs_status_thread.c`).
+- **Loop-invariant address computed after the counter's `mov #0` (2.95)**: a loop.c movable, hoisted to the
+  preheader behind `i = 0`. Write the field in the loop (`d->mask >> i`, `d->mask &= ...`) rather than through a
+  pointer local set before the `for`, which is computed ahead of the counter (io-media-nvidia `graph_md_get.c`).
 - **Signed vs unsigned 64-bit division looks identical per function**: the code is the same and the compare tools
   show the libcall literal as an unrelocated 0, so `__divdi3_i4` for `__udivdi3_i4` only shows up in the full
   link (a moved PLT slot and `.dynstr` entry). Check which helper the original's literal points at and bind it in
