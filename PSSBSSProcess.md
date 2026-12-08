@@ -1186,16 +1186,6 @@ pool loads and `braf` far jumps constant; `gh3c.py` turns that output into compi
   original goes through `ret` in r10 to one `mov r10,r0`. Nesting the returns under one `return ret`
   (bt_chConnect_nested.c) gets the exits but loses the frame-pointer copies (`&m` in r13, `&j` in r12) and is at 277.
   Rescored (unpark-pss-b7): the draft no longer compiles against the current headers (no `pad10a` member).
-- obex_chInput (081e4298, C in out/wip/r6b with its obex.h diff `pad10[4]` -> `f10`, `f12`): 482 vs 484
-  halfwords, 15 lines differ, all in case 1's `switch (f22 & 0x7f)` (case 0, case 5 with `flags & 2`, default
-  `f12 = 3; goto hdr`). The original fills the `op == 0` branch's delay slot from the target (`mov r9,r2`) and the
-  case 5 branch's from its target (`mov r9,r1`); ours fills both from the fall-through, so the branch is predicted
-  the other way. `-fno-guess-branch-probability` fixes that spot but moves four others. If chains, nested ifs,
-  case orders, `break` with a test after the switch, `goto dflt`, inlined hdr/next tails and other `op` types tried.
-  Swapping case 5's `f12 = op` before `f25 = 2` gives the right size (24 lines).
-  Every `goto` puts a PRED_GOTO NOT_TAKEN note on the edge from its block's nearest non-post-dominated dominator,
-  so `goto next` in case 0 makes the `op == 0` jump not taken; only `continue` (PRED_CONTINUE) predicts taken.
-  `__builtin_expect(op == 0, 1)` in an if chain inverts the test instead (`bf.s`, case 0 as the fall-through).
 - sppch_chEvent (081e8d88, C in out/wip/r6b): about 241
   lines. Cases 7, 45 and 51/52 are close. In case 50, on the `sdpParse == 0` path, cse reuses the result as the
   zero for `evt.f14 = 0` and the f8 value for `type = 1`, which spills it and `st` (frame 8). The original uses

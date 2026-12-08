@@ -1075,6 +1075,10 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   so bb-reorder's threshold rounds split the body differently. The same `movt`/`or`, `cmp/pl` test written without
   `continue`, as `if ((a || npkt == NULL) && npkt == NULL) { ... }`, moved a whole allocate block inline
   (mlb_tx_thread).
+- **A switch-case branch whose slot dbr fills from the target**: the branch was predicted taken. A `goto` out of
+  the case puts PRED_GOTO (not taken) on it; `continue` puts PRED_CONTINUE (taken). When the goto target is not a
+  loop's continue point, wrap the statements up to that label in `do { ... } while (0);` and `continue` there
+  (obex_chInput: case 0's `goto next`, `next:` right after the `while (0)`).
 - **Spill slots of a big loop in the wrong order**: hoisted invariants and loop copies take slots in pseudo order, so a
   local declared in an inner block (`} else { unsigned len, niov; ...`) slots after invariants that were numbered
   before it. A wait loop as `for (;;) { ret = f(); if (ret == 0) { ... } else { ...; break; } }` and `ret != 0`
