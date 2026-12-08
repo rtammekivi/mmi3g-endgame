@@ -508,7 +508,9 @@ void hgListScan(HGList *l, const char *path, int mode, const char *suffix)
     HGNode *last = 0;
     DIR *d;
     struct dirent *e;
+    int z;
 
+    __asm__ ("" : : "r" (path));
     hgListClear(l);
     dir = hgStrDup(path, l->ctx);
     if (dir == 0)
@@ -536,13 +538,14 @@ void hgListScan(HGList *l, const char *path, int mode, const char *suffix)
         name = e->d_name;
         if (!hgStrEndsWith(name, suffix))
             continue;
-        n = hgAlloc(l->ctx, sizeof(HGNode), 0, 0, 0);
+        n = hgAlloc(l->ctx, sizeof(HGNode), 0, 0, z = 0);
+        __asm__ ("" : "+r" (z));
         if (n == 0)
             break;
         if (hgStrLen(name) > 0x103)
             continue;
         hgStrCpy(n->unk00, name);
-        n->next = 0;
+        n->next = (HGNode *)z;
         if (last != 0)
             last->next = n;
         else

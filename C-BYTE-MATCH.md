@@ -1045,3 +1045,8 @@ When a function is within a few dozen halfwords and 5–10 plausible C shapes ex
 - **`movt`/`or` of two compares, then a third `cmp/eq` with its own store**: `if (c == '\n' || c == '\f' || c == '\r')`
   with one body; the first two fold to `movt`/`or` and the third keeps a branch. Written as `else if (c == '\r')`
   with the same body, cse reuses the `or` result as the stored zero (`sGCFDecollator_Scan`).
+- **A zero in a callee-saved register shared by a stack argument and a later store**: `n = f(a, b, 0, 0, z = 0);`
+  then `__asm__ ("" : "+r" (z));` and `n->next = (T *)z;`. The assignment inside the argument list puts the
+  `mov #0` after the stack adjust and the precomputed register arguments; a separate `z = 0;` hoists it. The zero's
+  pseudo then outranked a parameter's; an empty `__asm__ ("" : : "r" (path));` at the top gave the parameter back
+  its register and pushed the next one into `fr13` as in the original (`hgListScan`).
