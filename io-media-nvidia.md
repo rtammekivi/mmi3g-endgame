@@ -637,20 +637,6 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   `int e`; the padding test as `v = 4` else-arm aligns the pool); left are registers: `sub`/`x188` in r2/r1 against
   r1/r3, the `last` compare's `x188` reload in r0 against r13, and the 64-bit modulo and Skip paths. The offset as
   `t - s` temp, `t -= s`, `!off`, swapped `first`/`last` and an `end` local are no closer.
-  `FUN_08117980` (Object, `nv_asf_parser_object.cc`, 12): size, layout and every body match; left is only `this`
-  in r10 and the hoisted `-31` in r11, swapped from the original (global-alloc priority: `this` sorts first), plus
-  the data-object tail's `#3`/`#1` registers. Needs `__builtin_expect` on GUIDs 0-32 only (not 33/34, 35), one
-  `if`/`else if` chain into a single `return r`, `NV_SUCCEEDED(r) && r != 1` (the `not`/`shld` and `cmp/pz` forms)
-  and every object declared at function scope (block-scope locals share slots, frame 0x3c8 against 0x80c).
-  Expect on the entry test or on GUIDs 33-35, the `(unsigned)r >> 31` forms and an inline handler taking `h`
-  are further off.
-  Hard-register dummies in r8 and r10 live only before `ReadObject` (`register int d8 __asm__("r8")`, an
-  output-only asm and a use asm, in the draft) make `this` take r11 and the `-31` r10: 12 raw lines. Left: the
-  asm barrier keeps the `-31` load out of the prologue (no other placement works: the dummies must die before
-  the `-31` set after the call, and at the tail they also block the `memcmp` address), and the data-object tail
-  hoists `mov #1,r8` before the call where the original hoists `mov #3,r8`. A `long x120` set first (`x120 = 1;
-  *st = 3; x1b8 = 0;`) gives the original's constants but stores `x120` before `x1b8`; `*st` from a local and
-  the other store orders don't.
   The LE field reader `Get(p, v, n)` needs `n` as a parameter (`cmp/hs`) and `__attribute__((always_inline))` on a
   separate declaration once used three or more times. libgcc helpers are called by their own names.
   Object parsers whose original copies the object pointer before the last field `add` take it as `T *const o`
@@ -671,16 +657,15 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   and other `Alloc` size/store orders are no closer.
   Reader helpers parked: `FUN_0811fe60`, `FUN_081201e0`
   (`nv_asf_parser_wchars.cc`, `nv_asf_parser_wstr.cc`): `mov #2,r0`/`mov r15,r4` order in the inlined u16 read;
-  `FUN_08120020` (`nv_asf_parser_qwords.cc`, 10): renamed registers; rename chain 149 takes r7 where the original
-  has r2, and forcing r2 in `rnreplay.py` still leaves chain 504 in r8; loop body and outer loop forms don't help.
-  With r2 picked, r7-r10 and r13 must be busy or ticked there, but they are free in ours; eight more outer-loop
-  shapes (`for`, `do`, `goto`, pointer end) are further off. With `i < n` the `#8` lands in r0 (local-alloc,
-  after the `or`), so sched2 keeps it last; `i * 8` shifts, `+=`, a `do`/`while (++i < n)` and a test hoisted
-  above the `or` don't move it.
-  The byte loop's `i != n` (draft) is 10 but tests `cmp/eq #8`; the original's `i < n` loads `mov #8,r7` right after
-  the `__ashldi3` call, ahead of the `cur` store, where ours (16) loads it last into r8. A shift local, `p[i]`, an
-  `int` counter, a `do`/`while`, a temporary for the byte or the value and a local `p` copy are no closer. `NvAStr::p` must be `const char *` so it doesn't alias
-  `cur`.
+  `FUN_08120020` (`nv_asf_parser_qwords.cc`, 10): the byte loop is `i < n`, and the loop's `Need` takes an r7
+  hard-register dummy as a third argument (an `asm volatile` output; plain `asm` is hoisted out of the loop), which
+  keeps the `__ashldi3` address chain out of r7 so the `#8` renames to r7 like the original. Left: that `Need`
+  call's address (rename chain 149) takes r8 where the original has r2. r2 has tick 1 there; r7-r10 and r13 are
+  still unticked because blocks 8-10 (byte loop, swap) rename into exactly those registers later, so the
+  original renamed the `Need` block after them (a different pre-bbro block order). `goto` loops with the `Need`
+  at the bottom (65-77) and dummies in r8-r10/r13 across the call (93, they move `n`) are further off. Earlier:
+  `i * 8` shifts, `+=`, `do`/`while` forms, a shift local, `p[i]`, an `int` counter and eight outer-loop shapes.
+  `NvAStr::p` must be `const char *` so it doesn't alias `cur`.
 - NV ES demux (`NvEsDmx`, `nv_es_*.cc`): `NvEsInfo` (88 bytes) at 0, name 0x58, need_hdr 0x70, mode 0x84, per-stream
   obj 0x90, rate 0xa0 (float), type 0xa8 (5 = closed), eos 0xc0, pos 0xd0. `Reset()` needs `throw()` or the ctor gets
   SjLj. Read (`nv_es_demux_read.cc`) needs `__builtin_expect(need_hdr != 0, 1)` on both flags, or `p` and
@@ -706,7 +691,8 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   `const t1`, no `t1`, and `time - t1` written twice are further off; a hard-register `ps` (`r6`) copy of `pos`
   inside the `> t1 + 200000` test (draft) gives 12: only the `this + 0x9bc` base in r5 against r8 is left; it is global-alloc's pick (not regrename), the
   pseudo crosses no call and r5 is free there; a `p0` local, a `time` local, `e` before `d` and r4/r5 dummy
-  hard-register asms are no closer); its .S also holds the NvPsFlags C2 ctor at 0x8125000, so `nv_ps_flags.cc` defines only C1 as
+  hard-register asms are no closer; one `long long *b = &pos` for that block and the `last = -1` block, so both
+  bases share a pseudo, gives 88, or 160 without the hard registers); its .S also holds the NvPsFlags C2 ctor at 0x8125000, so `nv_ps_flags.cc` defines only C1 as
   `extern "C"` until SetTime matches); `FUN_08124ac0` (AddAudio: separate `p+8`/`p+12` float loads vs `fmov @r8+`);
   `FUN_08124240` (Seek), `FUN_081244a0` (GetBuffer), `FUN_08124600` (Put) not iterated.
   `FUN_081229c0` (Process: sink seek/size, the state switch 2-8 with inlined Restart, GetNeed/read/Feed loop,
@@ -932,15 +918,6 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
 - `FUN_080c7e80` (CNvCss open title, `src/io-media-nvidia/park/dvd_open_title.cc`): flow and pool match (needs `int
   k[2] = {a, c}` and NV_FAILED); renamed registers differ: the trace object in r13 (original r9) in the inline
   trace-init blocks and the sink `vt[13]` call through r1 (original r13).
-- `FUN_080c8300` (CNvCss open, `src/io-media-nvidia/park/dvd_open.cc`, 4 halfwords): the original reloads `m_pT`
-  only on the assert path of `operator->` (`mov.l @r9,r8` before the `bra` back); the draft's `T *t = m_pT; if (!t)
-  { assert; t = m_pT; } return t;` does that (39). An `__asm__ volatile ("" : : : "r10")` after the `create` call
-  then puts `dev` in r11 like the original; left are the cold blocks' call addresses (`atexit` in r11 against r10,
-  `fprintf` renamed to r10 where the original keeps r0), because r10 is free there once `dev` leaves it. The clobber
-  at entry or with r8/r9 added is further off, a hard-register `dev` copy gives 44, and gcse (without `-fno-gcse`)
-  merges the two `m_pT` loads the original keeps. The `-dn` rename dump shows r10 as the only candidate for the
-  `fprintf` chain, so the original had r10 live or ticked there; banning it in `rnreplay.py` gives all of the
-  original's picks, but an r10 clobber inside the assert block is further off (6).
 - `FUN_080c93a0` (DVD READ(10) of one sector, `src/io-media-nvidia/park/dvd_read_sector.cc`): the original stores in
   source order (zero words 4, 0, 8, then cdb[0], [8], [2], [3], [4], [5], [7]); ours hoists cdb[2] and cdb[7].
   The lba shifts are logical (`shlr16`/`shlr8`), so `lba` is unsigned. Byte stores through a `volatile unsigned char *`

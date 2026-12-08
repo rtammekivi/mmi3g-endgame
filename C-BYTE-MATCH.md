@@ -75,7 +75,7 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   folded into each displacement are `it->second.f` at every use; a `T &c = it->second;` local gives `node + 20`.
 - **Disjoint frame slots per branch (GCC 3.3 C++)**: locals of sibling `if` arms that each get their own slot in the
   original (the frame is the sum of them) are declared at function scope in arm order; declared inside the arms,
-  some share slots and the frame shrinks (`park/nv_asf_parser_object.cc`).
+  some share slots and the frame shrinks (`nv_asf_parser_object.cc`).
 - **Counting pass into a temporary record**: a two-pass parser whose first pass reads into stack slots laid out like
   the stored record (GUID, then fields at the record's offsets) reads into a local of the record type
   (`NvAsfGuidRec rec;`), not into separate locals. A product used both for the allocation size and the offset of the
@@ -362,6 +362,16 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   `&id` 7 over 64) take each other's callee-saved register and the ranks differ in the third digit, an empty
   `__asm__ volatile ("");` inside only the winner's range (after its first set, before the other's) adds one insn
   to its live length and flips the order without emitting code (MotHfp15_UrcClcc, Hfp10Clcc_UrcClcc).
+  Larger gaps take a run of them: GCC 3.3's `allocno_compare` ranks `floor_log2(refs) * REG_FREQ / live_length`,
+  and live length counts insns unweighted, so empty asms in a cold arm where the winner is live and the loser
+  dead (after the loser's last use on that path) lower only the winner. Sweep the count: `this` over a hoisted
+  `-31` flipped at 9-11 asms and flipped back past ~19 (`nv_asf_parser_object.cc`, 13 before a vtable call).
+- **Renamed constants swapped across a call (regrename)**: constants set after a call that come out in r8/r10, one
+  hoisted before the `jsr` by sched2, get their registers from `-frename-registers`, which renames chains in
+  reverse closing order (the chain whose last use is latest picks first and takes the least recently used
+  register). The original's register for the earlier store's constant means that store came last in the RTL:
+  put it last in the source and give it a type of its own alias set (`long *st` among `int` fields) so sched2
+  still issues it first (`nv_asf_parser_object.cc`: `x1b8 = 0; x120 = 1; *st = 3;`).
 - **GCC 2.95.3 SH4 `OPTIMIZE_MODE_SWITCHING` block shift (all later pseudos promoted to global-alloc)**: on SH4,
   `toplev.c` runs `find_basic_blocks` + `life_analysis` both before and after `combine_instructions`, and
   `flow.c:allocate_reg_life_data()` does not reset `REG_BASIC_BLOCK(i)`. When `combine` folds away a dead branch
@@ -387,6 +397,10 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   callee-saved register and no rank change flips them, a hard-register dummy live only where the earlier one starts
   (`register int x __asm__("r10"); __asm__ ("" : "=r" (x)); __asm__ ("" : : "r" (x));` at the head of the block,
   before the later pseudo's first set) makes r10 conflict with the first and leaves it to the second (supervise).
+  The same dummy steers `-frename-registers`, which renames into the least recently ticked free register: set it
+  after the last call the original's r10 is free across and use it at the head of the cold block, and r10 is live
+  through the inlined assert block between, so its `fprintf` chain stays in r0, r10 keeps a low tick for a later
+  block's `atexit` address, and the live dummy also moves a parameter into r11 (`dvd_open.cc`).
 - **Fresh address loads where gcse shares one pseudo**: classic gcse (`-Os`) replaces `&global` by the one reaching
   computation, so every later `cfg[K]` reads one long-lived pseudo that ends up spilled or in a callee-saved
   register. A block where the original loads the address fresh (into its own callee-saved register, or into the
