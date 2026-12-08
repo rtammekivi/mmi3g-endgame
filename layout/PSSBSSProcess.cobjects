@@ -792,6 +792,7 @@
 08093084 src/PSSBSSProcess/SMS_GcfMsgMgr_Event_PhoneSMSDeliverCB.c
 080937c8 src/PSSBSSProcess/SMS_GcfMsgMgr_Call_SendCB.c
 08093b20 src/PSSBSSProcess/SMS_GcfMsgMgr_Call_WriteCB.c
+08093e7c src/PSSBSSProcess/sSMS_SwitchTEStatus.c
 08094060 src/PSSBSSProcess/sSMS_Read.c
 08094414 src/PSSBSSProcess/SMS_GcfMsgMgr_Call_ReadCB.c
 080945ac src/PSSBSSProcess/SMS_GcfMsgMgr_Call_SwitchStatusCB.c
@@ -1358,6 +1359,7 @@
 080d9734 src/PSSBSSProcess/smlc_SendStatus.c
 080d9970 src/PSSBSSProcess/smlc_SyncHdr.c
 080d9c1c src/PSSBSSProcess/smlc_HdrStatus.c
+080d9ce8 src/PSSBSSProcess/smlc_LoadItems.c
 080d9ef4 src/PSSBSSProcess/smlc_AuthStatus.c
 080da144 src/PSSBSSProcess/wbxml_str.c
 080da264 src/PSSBSSProcess/wbxml_out.c
@@ -1394,6 +1396,7 @@
 080ffc0c src/PSSBSSProcess/sRemoteCtrl_EvntSwdl.c
 080ffc9c src/PSSBSSProcess/sRemoteCtrl_CallTestReadLoop.c
 080ffcdc src/PSSBSSProcess/RemoteCtrl_EvntTestPasskeyReq.c
+080ffe40 src/PSSBSSProcess/RemoteCtrl_EvntTestServiceReq.c
 080fffd0 src/PSSBSSProcess/RemoteCtrl_EvntTestDeviceListReq.c
 08100044 src/PSSBSSProcess/RcssSwDl_Done.c
 08100178 src/PSSBSSProcess/RcssSwDl_Init.c
@@ -5661,6 +5664,7 @@
 0821019c src/PSSBSSProcess/oppsrv_put.c
 08210478 src/PSSBSSProcess/btraw_create.c
 08210594 src/PSSBSSProcess/btraw_destroy.c
+08210620 src/PSSBSSProcess/btraw_event.c
 082107d4 src/PSSBSSProcess/btraw_connect.c
 08210ab8 src/PSSBSSProcess/btraw_free.c
 08210b38 src/PSSBSSProcess/sdpp_deSize.c

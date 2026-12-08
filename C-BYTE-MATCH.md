@@ -185,6 +185,11 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   cast at the use, sharing the `int` store's alias set) becomes a true dependence (PCtrl_SimServiceOpen_Call).
 - **Exit with its own epilogue jump**: one failure test of a chain that returns through its own `add #4,r14; bra` into the epilogue instead of the shared `return` block is a `return` placed inline between `goto`s: `if (a > 667) goto bad; if (a > 22) goto ok; bad: return 18; ok:` (bt_chConnectReq; a switch with the `return` under `default:` gives the same).
 - **Constant kept in a register**: a local constant the original loads in the prologue (`mov #20,r12`) and adds late after an if-then (`add r8,r12; add #33`) where ours folds the sum is cse following the path through the skipped block: `-fno-cse-skip-blocks` in the file's flags (sdps_rxPdu).
+- **Byte loaded straight into the result register**: `mov.b @r1+,r8; ...; extu.b r8,r8` where ours loads into a
+  scratch and extends into r8 is a signed load assigned first and narrowed at the use: `n = (signed char)*p++; n =
+  (t | (unsigned char)n) << 2;`. Post-increment reads (`p = f->resp + 2; t = *p++ << 8;`) instead of `p[2]`, `p[3]`
+  give the original's cursor register; the event code store that then took the wrong scratch register is pinned,
+  `register int k __asm__("r2") = 6;` (btraw_event).
 - **Shift built in place**: a value shifted and or-ed in its own register (`shll2 r3; or r2,r3`) where ours copies it to r0 for `or #3,r0` is a `unsigned char` local, not `unsigned int`; the type also dropped an asm hack on the call result (bt_dlcSendFrame).
 - **Count copied out of a caller-saved register**: a loop count the original keeps in r6 and copies to the return register after the loop is an inline helper's own counter (`static inline int collect(T **const list)`, `n = collect(list);`); a zero stored before it from that return register is the caller's `int n = 0;` (btmgr_devList).
 - **Conditional increment vs `+=`**: `n += (x == 7);` schedules the load of `x` before the increment of `n`, but `if (x == 7) n++;` schedules it after (sPhone_Callback's call-count loop).
@@ -487,6 +492,14 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   older register as class head and substitutes it for every use of a plain copy, then deletes the copy. When the
   original's uses of the copy come before any such change, `__asm__ __volatile__ ("" : "=r" (last))` right after
   the copy ends the equivalence without code (libscp_core `MsgQueue_ReceiveMsg_by_Prio`).
+- **Call result stored from a second copy**: `mov r0,r9; mov r0,r2` after a call, with the global store taking r2
+  and the long-lived pointer r9, is a value tested and stored under its own name while a copy goes on: `q = f(n);
+  p = q; if (q == 0) return 12; __asm__ ("" : "+r" (p)); g.head = q;`. Without the asm, cse makes `p` (the copy
+  that lives longer) the class head and stores from it; the asm above the test instead lets ce3 hoist the `return`
+  constant (smlc_LoadItems).
+- **Load kept behind a store of another field type**: a `mov.w` load the original issues after a `char *` store
+  into another struct, where ours lifts it, reads a bitfield: `unsigned short len : 16;` gives the access the
+  containing struct's alias set, which conflicts with every member type (smlc_LoadItems, `smlc_sess.len`).
 - **Load not hoisted above a `void *` store**: a field load the original schedules above `*msg = e->msg` (`void
   **msg`) where ours waits for the store is a field of another pointer type: the `void *` field shares the store's
   alias set. A PAL handle field declared `sem_t *` instead of the `void *` typedef (`MsgQueue_ReceiveMsg`).
@@ -611,6 +624,10 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   mov.l r1,@(r0,r8)`) where ours sends one to the other's store: in the original something followed the store in that
   arm, e.g. the `name = ...; compose = ...;` assignments written after the store and scheduled above it
   (sPhone_Callback case 0x1e).
+- **An error call the original keeps out of a crossjump**: a failure arm with its own `jsr` (status `mov #5,rS` in
+  front of it) where ours branches into the call other arms share sets the status after the call: `error(m); ret =
+  5;`. sched2 still hoists the status store above the call, but crossjumping sees a different last insn
+  (sSMS_SwitchTEStatus).
 - **Status from a call result**: `tst r0,r0; bt.s; mov r0,rN` then `mov.w K,rN`, with no `mov #0` for the status
   anywhere earlier, is `ret = f(); if (ret != 0) ret = K;` with `ret` first assigned there (Psc_Create).
 - **Stack argument stored right after a field load**: the outgoing-argument store issued directly after the `r4` load
@@ -890,6 +907,7 @@ When a function is within a few dozen halfwords and 5–10 plausible C shapes ex
 - **`add #-N,r0` between two `@(r0,rB)` loads** is postreload move2add of the second constant: both are plain `int k` locals in one scope, the second access just `*(char *)(y + 137)`.
 - **`tst r,r; subc r6,r6; add #1,r6` for a `bool` argument** is `int t = -(x == 0); f(.., t + 1)`; `x != 0` gives `mov #-1,r6; negc`.
 - **A zero the firmware keeps in r2 while ours uses r1** can be pinned: `register int k __asm__("r2") = 0; store = k;` in the one arm that needs it.
+- **Callee-saved pairs swapped after a declaration-order sweep**: pin one value of each swapped pair to its hard register and let the rest follow. A parameter is pinned through a copy, `f(void *handle, void *msg0) { register void *msg __asm__("r9") = msg0;`; RemoteCtrl_EvntTestServiceReq needed that plus `register void *gcf __asm__("r11");` after all 720 orders had failed. Pinning the wrong member of a pair, or a value that shares its register with another later, makes things worse: try each member alone first.
 - **Constants held in callee-saved registers across a call chain** (`mov rN,r5` for some ids, a fresh `mov.l` for the others) follow the call count of each constant; when a hoisted set differs, recount the calls per block before pinning (a missing call in the second block moved the set).
 - **A second operand written as `(char *)this + K` in every call** (no local) keeps `this + K` from being cached in a callee-saved register; the local `char *b` made the base registers swap.
 - **A tail struct reached through an inline accessor, not a pointer local**: `T &tail() { return *(T *)((char *)this + K); }` shares one base register inside the first extended block and recomputes `mov.w K,r1; add` in a later arm, as the firmware does; a `T *tail = ...` local is a pseudo that every arm reuses (`mov r10,r5`), and an asm-opaque copy of `this` fixes that but changes the scheduling of the temp addresses (`087918e8`).
