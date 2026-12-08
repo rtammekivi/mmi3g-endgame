@@ -120,7 +120,7 @@ A sweep of k empty `__asm__ volatile ("")` (k 1-16) after every statement, two g
 DmlMgr_GcfMsgMgr_SysCallRegisterDmlServiceCB to GPhoneTask_Process. Gains (raw halfwords) are noted per entry, with
 the drafts in out/wip/unpark-a4; no change for DmlMgr_..._SysCallRegisterDmlServiceCB, sDmlMgr_IdentifyDevice,
 sNetAccess_UpdateThread, PCtrl_BssHfpRemoteFeaturesGet_Call, PB_GcfMsgMgr_Call_GetStorageTypesCB,
-RcssMsgReceive_SmsReadStorages, sPhone_Callback, GPhoneTask_Process, SIMClient_callback and Sermux_Receive, and at
+RcssMsgReceive_SmsReadStorages, sPhone_Callback, SIMClient_callback and Sermux_Receive, and at
 most 1-4 for AT_strtoul, PB_GcfMsgMgr_Call_GetPhonebookCB, sNetAccess_RecvSermuxPorts, sPhonebook_BckGrndDwnldStorage,
 AbProfileGetInfo and GPhoneSrv_SyncLines.
 
@@ -526,21 +526,6 @@ AbProfileGetInfo and GPhoneSrv_SyncLines.
 - GPhoneLoader_Poll (08162d2c, 1148 bytes, C in out/wip): first drafts; the original frame (0x128) holds two
   128-byte trace buffers and address-taken `line`/`code` from an inlined ReadLine. Flat C gives 0x118, static inline
   helpers 0x144 with extra spills.
-- GPhoneTask_Process (0816364c, C in out/wip/pss-r5, 3 halfwords; the 2-halfword draft is lost): `state3 = 0` before
-  the third loop is stored from i's fresh zero register (r10) in the original, from ret's (r11) in ours; and the second
-  loop's counter (its own variable `j`, which gets the original's r8/r10 split) starts as `mov r11,r8`, a copy of the
-  zero `ret`, where ours loads `mov #0`. `j = ret` and `j = state2 = 0` fold to the constant (cse knows ret is 0 from
-  the `ret == 0` test), a hard-register `ret` wrecks the allocation; `i = 0` before `state3 = 0` and
-  `--param max-cse-path-length` 1-30 don't help; `j = l->pending` folds to the constant as well and `j = state`/`j = *out`
-  change the frame (94 halfwords). `j = best`, `j = state2`, `j = idx + 1` keep 3; `state3 = i = 0` or
-  `i = 0; state3 = i;` before the loop give 23. `__asm__ ("" : "+r" (ret)); for (j = ret; ...` (anywhere between
-  `best = 0` and the loop) gives the `mov r11,r8` copy but schedules it after the `cmp/ge` (4); `"+r"` on `i` before
-  `state3 = i` or on a `j = ret` copy gives 47-95. `state3 = 0` moved after `*out`, before `ret = 0` or after the
-  deadline call gives 3-71, and a `notify == 0` if/else gives 58.
-  Retry: `state2 = ret` with `j = ret`, `l->pending != ret`, `j = l->pending` before the pending test (120), each
-  with `-fno-cse-skip-blocks`, and runs of empty asms after every statement (1-16) don't give the copy. cse folds a
-  user variable's `j = ret` to the constant whenever ret's qty has a known 0; a store (state2) takes ret's register
-  because a constant store source is not valid on SH.
 - btlink_devctl (081d5550, C in out/wip/btlink_devctl.c): reshaped. Case 0 and case 1 are inline helpers whose
   results go to `ret` through one shared `mov r0,r9` (write(c, ptr, arg) with `ret = -1; if (r == 2) ret = n; else if
   (r == 11) ret = 0;`, pair(c, ptr) owning `a` with nested `if (c->f4 == 0)`, `if (e) {...} else {...; return ret;}`),

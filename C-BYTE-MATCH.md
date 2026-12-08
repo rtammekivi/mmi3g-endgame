@@ -1222,6 +1222,11 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   the callee-saved `hi` in place is the shifted operand pinned: `register int v __asm__("r0") = hi; buf[n] = lo |
   v << 4;`; `lo` kept apart from the call's `r0` (`mov r0,r3` before the sign tests) is `register int lo
   __asm__("r3")` (SmsPdu_InitString).
+- **Loop counter copied from a status known to be 0**: `mov r11,r8` for `j = 0` (r11 the `ret` tested `== 0` just
+  before) is `j = ret` with `ret` laundered right after the test, `if (ret == 0) { __asm__ ("" : "+r" (ret));`:
+  without the asm cse folds the copy to `mov #0`. A frame store the original issues before a `*out` store where ours
+  keeps source order is a local of another alias set (`long state3`, passed as `(int *)&state3`), and its zero from
+  the next loop's counter register is `i = 0; state3 = i; ret = 0; for (; ...)` (GPhoneTask_Process).
 
 ## 5. Sweep small hypotheses instead of guessing one by one
 
