@@ -266,7 +266,8 @@ noted. Halfword and line counts are the size of the difference.
   pseudo number). An asm use of `src` before `len = ...` gets 3 but src then takes r9 ahead of the 64-bit product
   (needs a priority between the two). Pair searches of asm uses on src/dst/ret/n at every statement of the else block
   (out/wip/pair.py) find nothing below 3; `q = src` earlier or later, a function-pointer local for strlen and a
-  `while (len--)` loop are worse.
+  `while (len--)` loop are worse. global allocates 164, 160 (src), 176 (the DImode product), 159; src needs a priority
+  between the product and dst.
 - DA_vcExport_Key_ORG (080bef64, C in out/wip/pss-mid6): 2-5 values (`num < 2` errors but still emits the line,
   each Get past the second guarded by `num > i`, each later value appended only when non-empty). The original sets
   `ret = 1` again in the parser test's slot and the GetNum arm and loads a fresh `mov #1` for the `num` compare, so
@@ -291,7 +292,8 @@ noted. Halfword and line counts are the size of the difference.
   original sets `ret = 4` in a delay slot, then branches over an out-of-line `return 3` block that the failing close
   call jumps back to. Early returns, a single `ret`, nested ifs and a `for (;;)` with breaks all lay it out straight.
   `for (;;)`, `while (1)`, `do while (1)`, `while (state != 99)`, `do while (0)`, a goto layout and the call inside a
-  `while` condition do not give the out-of-line `return 3` block after the `bra`.
+  `while` condition do not give the out-of-line `return 3` block after the `bra`. Neither do a `fail: return 3;`
+  label placed before the body (`goto start; fail: ...; start:`) nor a `switch (0)` case holding it (31-41).
 - fbusl2cTransport_Deinit (080c25cc, 34 halfwords): with a `void *` parameter copied into a zero-initialised local
   after the null test (fbusTransport_Deinit's form) it still reorders its w[16..23] stores. Store orders, an unsigned
   -1 and storing through the parameter tried. One block from a scripted search of occupy and asm-use blocks at every
@@ -331,7 +333,8 @@ noted. Halfword and line counts are the size of the difference.
   2 halfwords (out/wip/pss-r3d): `{ struct RcssNode *root = msg->root; __asm__ volatile (""); if (GetNextFV4Name(root,
   ...) }` keeps the `@(24,r9),r4` load first; left is `add #16`'s `mov r14,r6` issued after the `r5` literal load
   instead of before. `"r"(root)`/`"+r"` inputs, a memory clobber, asm before the load and `&& s != 0` on the call
-  (660 off) and the crossjump/ifcvt/thread/reorder/aliasing/sched2 flags don't fix it.
+  (660 off) and the crossjump/ifcvt/thread/reorder/aliasing/sched2 flags don't fix it. Barriers and pinned zeros in
+  a rewritten draft reach 2 at best; the original's target label likely has a second predecessor that stops dbr.
 - WBXML decoder (080da84c, the input feed after wbxml_InExt in wbxml_out.c's object, no gap: append it there; draft
   out/wip/pss-r3d/wbxml_InFeed.c, 673 of 776 halfwords, control flow first pass only): the loop over
   `wbxml_g.sub->type` (7, 8, 9 tested first, then a 1..6 `braf` table). The original's loop base is `0x83d4550 + 0x87c`
@@ -345,17 +348,20 @@ noted. Halfword and line counts are the size of the difference.
   `totalL = totalL->next`, `i++` (`(usedL != 0) & (i < 3)` as the while test, unsigned `i`, `storage` and `flag`
   declared first). Error block shapes (`ok = 0` before/after, `if (s != 0)` in any block), `do {} while (0)` around
   any block, exit forms (`return 0` vs `goto out`, tails), `-fno-cse-*` and the reference asm don't change it.
+  Neither does a function-pointer local for GetNextFV4Name.
 - RcssMsgReceive_AbProfileGetInfo (0810cff8, C in out/wip/pss-rcss): 270 of 646 halfwords off, the body matches
   and only registers differ: the original gives the cse'd `&imeiL` frame address r11, `s` r12 and `ok` r13; ours has
   `s` r11, `ok` r12, `&imeiL` r13. The diagnostic reference asm on `&imeiL`, `&profileL`, `s` and `ok` at every
   statement (pairs too) and `ok` declared first don't change it; a pointer loop is worse.
-- AT_Process (08114d48, C in out/wip): control flow matches, 118/140 halfwords off in registers: the original has
+- AT_Process (08114d48, C in out/wip/unpark-a): control flow matches, 113/140 off in registers: the original has
   `at` r8, `len` r9, `line` r10 and builds `line+1` in a temporary on the `len <= 2` path, so `line` stays live; ours
   increments `line` in place. An if/else chain instead of the switch, a single return, goto vs nesting, line/len
-  types, `*(line+1)`, a `line` copy and a hand-inlined helper don't change it.
+  types, `*(line+1)`, a `line` copy and a hand-inlined helper don't change it. In the rewrite `len`, `ret` and `&cmd`
+  share r9 and `&args` is r11 in the original.
 - AT_strtoul (08117080, draft C in out/wip): unfinished, 180 of 222 halfwords differ; not yet worked on properly.
-- RcCtrl_GcfMsgMgr_Ctrl_ResetCB (0811c670, C in out/wip; sRcCtrl_CtrlResetCallback.c calls it sRcCtrl_ResetEvent):
-  the original copies the parameter to r2 in the prologue for the first `rc->nRcData` test in the closing==1 loop.
+- RcCtrl_GcfMsgMgr_Ctrl_ResetCB (0811c670, C in out/wip/unpark-a; sRcCtrl_CtrlResetCallback.c calls it
+  sRcCtrl_ResetEvent): the original copies the parameter to r2 in the prologue for the first `rc->nRcData` test in the
+  closing==1 loop. The rewrite also places the -1 stores differently.
 - RcCtrl_GcfMsgMgr_Event_ServiceConnectCB (0811c974): not started, 0x69c bytes, a 17-state jump table after the
   closing@8 check.
 - 081294f4 (~2680 bytes): not started.
@@ -372,6 +378,7 @@ noted. Halfword and line counts are the size of the difference.
   store. Our code hoists `mov #0,r2` and the calloc load above the stores, and the pos/flags store order differs. All
   source-order permutations (with and without the union), `long pos`, field-type variants (int/long/pointer), separate
   zero variables, pointer-based stores, union wrappers, and temp variables for the calloc result don't change this.
+  Zero and one pinned to r2/r3 without a barrier still leave the 0/24 and add/store order (8).
 - From an interrupted wave, C drafts in out/wip with no notes yet: sPhone_GetWriteError.
 - sPhone_ReadPhonebookEntryCallback (081339e8, C in out/wip/pss-r4): the Edit callback's shape with a read arm in
   the cmd union (`type = 41`, book/first/last/entries/count). Frame and entry stores match with `respId` and the five
