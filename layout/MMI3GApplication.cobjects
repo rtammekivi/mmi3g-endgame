@@ -1644,3 +1644,4 @@ split src/MMI3GApplication/bt/CSmsBt44B.cc
 split src/MMI3GApplication/bt/CSmsBt44C.cc
 split src/MMI3GApplication/bt/CSmsBt44D.cc
 split src/MMI3GApplication/bt/CSmsBt44E.cc
+split src/MMI3GApplication/bt/CSmsBt44F.cc
