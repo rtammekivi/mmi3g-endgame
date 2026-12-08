@@ -1,24 +1,3 @@
-== park/GCFMem_GetMemBlock
-@half 15734 15794
-.Lplt15794:
-@half 15794 157ac
-.Lplt157ac:
-@half 157ac 157be
-.Lplt157be:
-@half 157be 15838
-.Lplt15838:
-@half 15838 15856
-.Lplt15856:
-@half 15856 15876
-.Lplt15876:
-@half 15876 158c4
-	.long StarRec_PAL_memcpy@PLT-(.Lplt15794+2-(.))
-	.long StarRec_PAL_memcpy@PLT-(.Lplt157ac+2-(.))
-	.long StarRec_PAL_memcpy@PLT-(.Lplt157be+2-(.))
-	.long __udivsi3_i4@GOT
-	.long StarRec_PAL_memmove@PLT-(.Lplt15838+2-(.))
-	.long StarRec_PAL_memmove@PLT-(.Lplt15856+2-(.))
-	.long internStarRec_PAL_realloc@PLT-(.Lplt15876+2-(.))
 == park/MemMgr_Malloc
 @half 1816c 18306
 .Lplt18306:

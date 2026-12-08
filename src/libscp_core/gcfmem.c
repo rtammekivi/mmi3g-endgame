@@ -167,7 +167,7 @@ int GCFMem_PutMemBlock(GCFMem *m, const unsigned char *data, unsigned int len)
 static inline int sGCFMem_Shrink(GCFMem *m)
 {
     int ret = 0;
-    unsigned int thr, cap, newCap, n, t;
+    unsigned int thr, cap, n;
     unsigned char *p;
 
     if (m == NULL) {
@@ -176,31 +176,29 @@ static inline int sGCFMem_Shrink(GCFMem *m)
         thr = (m->block >> 1) + m->block;
         if (m->avail > thr && m->cap >= m->block * 2) {
             cap = m->cap;
-            newCap = (thr + (cap - m->avail)) / m->block * m->block;
-            if (newCap != cap) {
+            thr = (thr + (cap - m->avail)) / m->block * m->block;
+            if (thr != cap) {
                 if (m->wr < m->rd) {
                     n = cap - m->rd;
-                    StarRec_PAL_memmove(m->buf + newCap - n, m->buf + m->rd, n);
-                    m->rd = newCap - n;
+                    StarRec_PAL_memmove(m->buf + thr - n, m->buf + m->rd, n);
+                    m->rd = thr - n;
                 }
-                if (m->wr > m->rd && m->wr >= newCap) {
+                if (m->wr > m->rd && m->wr >= thr) {
                     StarRec_PAL_memmove(m->buf, m->buf + m->rd, m->wr - m->rd);
-                    t = m->rd;
+                    m->wr -= m->rd;
                     m->rd = 0;
-                    m->wr -= t;
                 }
                 if (m->wr == m->rd) {
                     m->wr = 0;
                     m->rd = 0;
                 }
-                p = internStarRec_PAL_realloc(m->buf, newCap);
+                p = internStarRec_PAL_realloc(m->buf, thr);
                 if (p == NULL) {
                     ret = 0;
                 } else {
-                    cap = m->cap;
                     m->buf = p;
-                    m->cap = newCap;
-                    m->avail = newCap - (cap - m->avail);
+                    m->avail = thr - (m->cap - m->avail);
+                    m->cap = thr;
                 }
             }
         }
@@ -218,7 +216,7 @@ static inline unsigned int sMin(unsigned int a, unsigned int b)
 int GCFMem_GetMemBlock(GCFMem *m, unsigned char *buf, unsigned int *len)
 {
     int ret = 0;
-    unsigned int n, tail, rd, cap, t;
+    unsigned int n, tail, rd, cap;
 
     if (m == NULL || buf == NULL || len == NULL) {
         ret = 3;
@@ -234,7 +232,7 @@ int GCFMem_GetMemBlock(GCFMem *m, unsigned char *buf, unsigned int *len)
                 StarRec_PAL_memcpy(buf, m->buf + rd, n);
                 rd = m->rd;
                 cap = m->cap;
-                t = rd + cap + *len;
+                m->rd = (rd + cap + *len) % cap;
             } else {
                 StarRec_PAL_memcpy(buf, m->buf + rd, tail);
                 n = *len;
@@ -244,14 +242,12 @@ int GCFMem_GetMemBlock(GCFMem *m, unsigned char *buf, unsigned int *len)
                 StarRec_PAL_memcpy(buf, m->buf, tail);
                 rd = m->rd;
                 cap = m->cap;
-                t = rd + cap + tail;
+                m->rd = (rd + cap + tail) % cap;
             }
-            m->rd = t % cap;
             m->avail += *len;
             ret = sGCFMem_Shrink(m);
-            cap = m->cap;
-            m->low = cap < m->low ? cap : m->low;
-            m->high = m->high < cap ? cap : m->high;
+            m->low = m->cap < m->low ? m->cap : m->low;
+            m->high = m->high >= m->cap ? m->high : m->cap;
         }
     }
     return ret;

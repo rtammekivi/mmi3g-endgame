@@ -49,6 +49,18 @@ Before rewriting control flow or shuffling locals, verify every callee and param
 - **Bitwise `|` / `&` vs `||` / `&&`**: `tst; movt; tst; negc; or; tst; bt` is a non-short-circuit `(a == 0) | (b != 0)`, not `||`. fold decides which `||`/`|` survive: `x || y > 0` with a comparison on the left and a plain local on the right becomes one `|` (fold_truthop, BRANCH_COST 2), `(x == 0 | v)` becomes `x == 0 ? v | 1 : v` and branches per operand, and `x == 0 || v || y > 0` keeps `movt; or; tst; bf` before a separate `cmp/pl` but tests `v != 0` with `negc`. `(z | v) || y > 0` with `z = x == 0` in a local evaluates both sides (fold_truthop, both operands simple); a non-simple right operand keeps the `||` branch: `(0, y) > 0` (bt_lnkRelease).
   `tst; movt r1; and r8,r1; tst r1,r1` on a 0/1 flag is `(ref == 0) & (flag != 0)`: a bare `(ref == 0) & flag`
   becomes `ref == 0 ? flag & 1 : 0` and branches first (io-media-nvidia spatial direct).
+- **`extu.b` before testing an or of chars**: `or; or; extu.b; tst` on `unsigned char` locals is
+  `a == 0 && b == 0 && c == 0`: fold_truthop merges it into an or in the char type. `(a | b | c) == 0` is an `int`
+  or and needs no extension (PanaYGFD `updateWithNewMechanism`).
+- **A narrow constant taken from a variable's slot**: a `mov.b @(r0,r15)` from a spilled `int` local known to be 0
+  where the original has `mov #0` is cse using the local as the zero class's canonical register (a pseudo that
+  outlives the cse block wins). Taking the local's address (`(void)&ret;`) keeps it out of the class during cse, but
+  the purged ADDRESSOF pseudo spills to a slot without MEM_EXPR, which changes sched2 dependences on that slot.
+- **A GOT or field reload after a join**: when the original reloads a `__udivsi3_i4@GOT` address or a field that
+  ours takes from an earlier register, the earlier computation sat in both arms of an `if`/`else` and crossjumping
+  merged the copies back at the join: the join label then starts a new cse block (`GCFMem_GetMemBlock`'s
+  `m->rd = (rd + cap + len) % cap;` in each arm). Reusing one local for a later value (`thr = (thr + ...) / b * b`)
+  gives both values the original's register.
 - **Two identical functions back to back** (same size, same pool, one maybe unreferenced) are a C++ constructor's
   base and complete copies: write a real constructor and `.set` both `FUN_`s to its `C2`/`C1` symbols. Zeroing
   64-bit fields with `r2:r3` pairs scheduled like the original came from `{int, int}` struct copies of a local
