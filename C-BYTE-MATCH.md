@@ -907,6 +907,11 @@ Before rewriting control flow or shuffling locals, verify every callee and param
 - **Out-parameter reloaded after an `alloca`**: a count the original reads from its stack slot again after the
   `alloca` it sized, where ours reuses the register it computed the size from, is a volatile read:
   `i = *(volatile int *)&n;` (hgTargetManagerChooseConfig).
+- **Two stores to one field kept**: `&= ~0x80` then `|= 8` the original stores twice, the second from a copy of
+  the first result, where flow drops our first store as dead, takes a volatile first store:
+  `*(volatile unsigned *)&u->flags = m & f; u->flags |= 8;`. Its registers then needed the pointer and the mask
+  pinned, the mask set after the field load (`register HGTarget *u __asm__("r2") = t; unsigned f = u->flags;
+  register unsigned m __asm__("r1") = ~0x80;`, hgTargetManagerRelease).
 
 ## 5. Sweep small hypotheses instead of guessing one by one
 
