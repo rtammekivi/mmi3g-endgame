@@ -796,14 +796,6 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   nesting on the `err` test and the single `-f` flags don't help), `FUN_0812ea20`/`FUN_0812ebc0` (`park/mp4_rd_fill.cc`: compare operand order and 64-bit maths
   scheduling; `r->smp = 0` store order: 800 orders of the else-arm stores and `long`/union field types don't
   move it), `FUN_0812f080` (`park/mp4_rd_read_prev.cc`: duplicated `*flags` reload).
-  `FUN_0812de80` (decoder config: mp4v DSI copy, avc1 SPS/PPS with 2-byte lengths, `park/mp4_track_dec_config.cc`,
-  belongs in `mp4_rd_wrap.cc`): 31 halfwords, the `stsd+64` base in r13 against the original's r14 (and the local
-  that takes r14 swapped with it). The copy loops read each length once into a `u16` local (`v = sps_len[j]; p[0] =
-  v >> 8; p[1] = v;`); hard-register `stsd` or an `entries` local, and asm uses of the locals don't help. A typed copy of
-  `e` in the avc1 branch stops the `e` reloads after the `e->x20` stores, and `total = 0; err = 0;` as statements
-  gives the original's two zero registers. By `-dg` the swap is global-alloc order: the `stsd+64` pseudo
-  outranks the avc1 branch's reloaded `avcc+64` pseudo and takes r13 first; `a->avcc`/`e->avcc` in place of the
-  local, `Mp4AvcC *const`, a `while` loop and the count test inside the loop are all further off.
   Audio info (`mp4_track_audio_info.cc`) needs `-fno-force-mem` (with `-fforce-mem` `err` and both stack parameters
   take other registers). Under it `x->f & m` expands with the register first (`tst r3,r0`); a block-local `u32 s =
   x->f;` inside the loop gives `tst r0,r3`. A pointer that should lose global allocation to a later byte value is

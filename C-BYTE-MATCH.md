@@ -356,7 +356,9 @@ Before rewriting control flow or shuffling locals, verify every callee and param
 - **Expect on an inline's lazy-init guard sinks its pointer**: under `-O2` a pseudo's rank weighs its refs by block
   frequency, so a `__builtin_expect(guard == 0, 0)` on an inlined init block (refs of the gcse'd object address in
   cold blocks) ranks that address last and permutes every callee-saved register after it. The plain `if` gave the
-  original's order at once (io-media-nvidia `nv_ipc_zoom.cc`, 29 lines to 0).
+  original's order at once (io-media-nvidia `nv_ipc_zoom.cc`, 29 lines to 0); an expect on an error test inside a loop
+  did the same to `mp4_track_dec_config.cc`, 31 to 0). Try dropping every `__builtin_expect` before parking a
+  global-allocation order.
 - **Constant-initialised local losing its register to a short pseudo**: a long-lived `char *cmd = 0;` whose
   callee-saved register the original keeps while a short-lived flag (`line == 0` across one call) takes the next
   one: update_equiv_regs doubles `cmd`'s live length for the constant first set, and no ref count makes up for it.
