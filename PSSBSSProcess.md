@@ -722,14 +722,6 @@ noted. Halfword and line counts are the size of the difference.
   score 82-125, worse than the draft.
 - Hfp15_InitSeqDone (0818b5c4, C in out/wip): the `type == 1` call's `add #-8,r15` placement, same as
   SieHfp_InitSeqDone and SieHfp_UrcCpin.
-- Hfp10Clcc_Poll (08196ac0, C in out/wip/pss-high-r6): 8 halfwords: the `ret`/`flag` frame stores (and `mov #100`)
-  come after the `h->pollCpas = 1` store in the original, before it in ours, in three branches. The `.sched2` dump
-  shows ours dual-issues the spill-slot store with the `or #4`; in the original the frame stores wait for the
-  `h` store, i.e. depend on it, which neither spill slots nor fixed scalars do (`(void)&ret`, flags in a union
-  don't change it; a local struct for the frame counters moves the whole layout). Needed so far: unsigned
-  counters, separate `in`/`out` flags zeroed before the GetState call, `void` FUN_081a2554/FUN_081a289c,
-  `SetLine(.., empty, 0, empty)`, `(unsigned int)c5 > 1`, `(state != 0) & !checked` and `calls = 0; lines = 0;`. Retry:
-  the flag bitfields in an anonymous union (alias set 0) and a `volatile` pollCpas don't order the frame stores either.
 - MD5Transform (08231760, C in out/wip): Colin Plumb's MD5 (byteReverse/Init/Update/Final match), same size and
   instructions but other registers and spill slots; the original keeps `-21` in r7 from the top and c/d in r11/r12.
   `register` or not, declaration order, MD5STEP operand order and an RFC-style ROTATE_LEFT don't move it.

@@ -61,7 +61,7 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   it first, means the pointer is a local copy of the parameter: `int f(struct X *d, ...) { struct X *h = d;`. The
   copy is emitted after `NOTE_INSN_FUNCTION_BEG`, where alias analysis no longer gives the argument register its
   base value, so `base_alias_check` cannot tell the store from the frame and sched2 keeps the order. It costs no
-  code (MotHfp15_Poll).
+  code (MotHfp15_Poll, Hfp10Clcc_Poll).
 - **Stack stores issued before a call's argument load**: sched2 gives a literal argument load (`mov.l t,r4`) a
   higher priority than stores ahead of the call, whose dependence on it costs nothing. The original storing first
   had a block boundary there: `__asm__ volatile ("");` after the stored values' assignments. The barrier also holds
