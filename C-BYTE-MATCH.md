@@ -915,6 +915,10 @@ Before rewriting control flow or shuffling locals, verify every callee and param
 - **Parameter copied into a scratch register for an inline**: a leaf's `mov r4,r3` with the inlined setter's
   stores through `r3` (and the rest of the code shifted one instruction) is the argument pinned:
   `register HWGDrawable *e __asm__("r3") = d; hwgSetOpacity(e, a);` (HWGDrawable_setOpacity).
+- **Difference into a fresh register**: `mov r2,r1; mov r5,r2; sub r1,r2` (`x - start` with `start` copied out
+  first) where ours subtracts in place takes a laundered copy, `int s = start; __asm__ ("" : "+r" (s));
+  ... (x - s)`. Fix the leftover registers with pins and an asm use swept over the function
+  (HWGDrawable_fadeAlpha: `len` in `r3`, `x` used before the first test).
 
 ## 5. Sweep small hypotheses instead of guessing one by one
 

@@ -374,16 +374,21 @@ float HWGDrawable_fadeAlpha(HWGDrawable *d, int x)
     int end = start + d->fadeLength;
     float r;
 
+    __asm__ ("" : : "r" (x));
     if (start > x)
         r = 1.0f;
     else if (end <= x)
         r = 0.0f;
     else {
-        int len;
+        register int len __asm__("r3");
 
         r = 1.0f;
-        if ((len = d->fadeLength) != 0)
-            r = 1.0f - (float)(x - start) / (float)len;
+        if ((len = d->fadeLength) != 0) {
+            int s = start;
+
+            __asm__ ("" : "+r" (s));
+            r = 1.0f - (float)(x - s) / (float)len;
+        }
     }
     return r;
 }
