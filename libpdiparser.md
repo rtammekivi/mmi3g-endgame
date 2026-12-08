@@ -75,6 +75,10 @@
   and used by one before the final `return ret`) spills `ret` to slot 40. With every argument check a nested `if`
   (`tok = t` inside them) it also gives the original's `bt`/`bt.s` chain, but the frame is `0x16c` against `0x150`
   and ours spills far more (`@(36,r14)` 102 uses against 43): still 4850 halfwords differ, nothing lines up.
+  The extra spills are the stack arguments `pos` and `len`: ours copies each into a new frame slot and reloads it
+  about 75 times. Their pseudos are set once with a `REG_EQUIV` to the incoming argument slot, cross 187 calls and
+  get no hard register, yet reload still gives them fresh slots. `const` on `pos`/`len` in every inline helper and
+  in `PDI_ParseLines` shrinks ours to 9824 bytes (4638 halfwords differ) but keeps the two slots.
 
 - Park files are generated from the original image (`linkso.py ... <original .so> ... --park`), not the rebuilt
   one, which has no bytes for removed asm. They lose the `.align 2` a constant pool gives the function's section; add it before the GOT word.

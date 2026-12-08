@@ -165,13 +165,5 @@ generated from the firmware file.
   `0x2d1f8`-`0x2d610` and the matrix code from `0x2d64c`. `0x2d958` (matrix times vector) gets within 45 of 78
   with every operand in a local: the original keeps `z` in `fr6` and `m[2]` in `fr4`, and computes `&out[1]` before
   loading the second row.
-
-## Parked
-
-- `hglMeshCreate` (460 of 586, 129 of 552 lines aligned): `parts` declared first and `i, j, k, nparts, ok` and the
-  zeroed buffers after the pointers give the original's frame slots (`parts` 32, `buf` 36, `k` 52, `ok` 56). Left:
-  the original sets the buffers' `type` zero in `r0` before `k = 0` (so `ctx` goes back to `r4` from `fpul`) and
-  the register choice in the quad loop. `{0, 0, z}` with `register unsigned z __asm__("r0") = 0;` gets the `r0`
-  but cse then stores `k`'s zero into the other fields (516); `{0, 0}` and `{0}` change nothing.
 - The OpenVG implementation (from `0x27480`) has no strings or structure of a published one (Khronos RI, AmanithVG):
   the only paths are Hybrid's own `libs/hgjava/src/c/core/*.c`, so it is Hybrid's in-house engine, decompiled by hand.

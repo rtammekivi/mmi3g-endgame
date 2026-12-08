@@ -167,7 +167,7 @@ int GCFMem_PutMemBlock(GCFMem *m, const unsigned char *data, unsigned int len)
 static inline int sGCFMem_Shrink(GCFMem *m)
 {
     int ret = 0;
-    unsigned int thr, cap, newCap, n, wr, rd, t;
+    unsigned int thr, cap, newCap, n, t;
     unsigned char *p;
 
     if (m == NULL) {
@@ -183,10 +183,8 @@ static inline int sGCFMem_Shrink(GCFMem *m)
                     StarRec_PAL_memmove(m->buf + newCap - n, m->buf + m->rd, n);
                     m->rd = newCap - n;
                 }
-                wr = m->wr;
-                rd = m->rd;
-                if (wr > rd && wr >= newCap) {
-                    StarRec_PAL_memmove(m->buf, m->buf + rd, wr - rd);
+                if (m->wr > m->rd && m->wr >= newCap) {
+                    StarRec_PAL_memmove(m->buf, m->buf + m->rd, m->wr - m->rd);
                     t = m->rd;
                     m->rd = 0;
                     m->wr -= t;
@@ -210,6 +208,13 @@ static inline int sGCFMem_Shrink(GCFMem *m)
     return ret;
 }
 
+static inline unsigned int sMin(unsigned int a, unsigned int b)
+{
+    if (a > b)
+        a = b;
+    return a;
+}
+
 int GCFMem_GetMemBlock(GCFMem *m, unsigned char *buf, unsigned int *len)
 {
     int ret = 0;
@@ -219,8 +224,7 @@ int GCFMem_GetMemBlock(GCFMem *m, unsigned char *buf, unsigned int *len)
         ret = 3;
     } else {
         n = m->cap - m->avail;
-        if (n > *len)
-            n = *len;
+        n = sMin(n, *len);
         *len = n;
         if (n != 0) {
             tail = m->cap;
@@ -242,7 +246,6 @@ int GCFMem_GetMemBlock(GCFMem *m, unsigned char *buf, unsigned int *len)
                 cap = m->cap;
                 t = rd + cap + tail;
             }
-            ret = 0;
             m->rd = t % cap;
             m->avail += *len;
             ret = sGCFMem_Shrink(m);

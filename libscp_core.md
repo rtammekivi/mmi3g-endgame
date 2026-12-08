@@ -43,6 +43,13 @@ generated from the firmware file.
   after the clamp keeps `r6` live over `n`, and the `*len` read then goes through `r6` as in the original; `n`
   lands in `r2` (the original's `cap` load register is `r1`), and pinning `n` to `r1` on top of it spills again.
   `rd = m->rd; cap = m->cap; t = rd + cap + ...;` in both arms loads `rd` before `cap` as the original (130).
+  The clamp as an inline `sMin(a, b)` (`if (a > b) a = b; return a;`, called `n = sMin(n, *len);` after `n = m->cap
+  - m->avail;`) matches everything up to the wrap path, `n` in `r1` and `*len` read through `r6` included, and with
+  the shrink's field tests and no `ret = 0;` before `m->rd = t % cap` the draft has 156 of 196 lines (181
+  ignoring registers). Left: in the wrap path the original loads the `memcpy` address into `r2` before `m->rd = 0`
+  and copies `n - tail` to `r6` in the delay slot (ours: `r6` first, address in `r1`; no order of `n = *len`,
+  `buf += tail`, `tail = n - tail`, `m->rd = 0` or a barrier moves it), and the shrink's copy of `m` (`mov r9,r11`)
+  with its `ret` in `r13`.
 - A `switch` whose bodies sit in the original's order puts the case bodies in source order and the compares in value
   order (`GCFMem_Seek`: `case 2` written first); a failure block that sits ahead of the success block needs a `goto`
   to the later one.
@@ -74,6 +81,14 @@ generated from the firmware file.
   `found != 1`, `found ^ 1`, `1 - found`, `!((p == NULL) | (found == 1))`: at best 113 differ (`found` pinned to
   `r13` or behind a `+r` asm, `found != 1`), which still computes both operands at the entry where the original
   branches on the `mem == 0` flag first and `and`s the rest with `go`'s `1`.
+  Counted with `difflib` over the `objmatch --dis` lines (exact / registers ignored): the `MemMgr_Free__` draft now
+  pins only `ref` (`r11`), sets `pb = b;` in both arms of the first `next == 0` test and writes that else
+  `c = (char *)(b->next + (unsigned int)p + 12);` (132 of 152, from 124). Left: the `movt` pair, the `cmp/pl`
+  entry, the test's polarity (ours falls through into the else) and the original reloading `b->next` in the else.
+  `MemMgr_GC` with `q` pinned to `r13` and `b = (MemBlock *)(p->first + (unsigned int)p);` gets 185/269 of 360
+  (from 174/255); the original computes that `b` in `r1` and copies it to `r2`, and loads `go` before `b->next`
+  (`go & c` changes nothing). `MemMgr_Malloc`: all 120 orders of its five initialised locals give at most 209/261
+  of 291 (206/260 as is).
 - A derived value computed into a fresh register (`mov r8,r1; add #-28,r1`) while the source is stored later is
   computed before that store in the source (`p->room = size - 28; p->size = size;`, `MemMgr_Init`).
 - A field read after a join is reloaded without `volatile`: cse does not carry the stored value over the label,

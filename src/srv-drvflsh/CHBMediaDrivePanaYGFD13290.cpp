@@ -305,6 +305,7 @@ CHBMediaDriveSpecificImplBase::EHBDriveFirmwareUpdateResult CHBMediaDrivePanaYGF
         getUpdateCommandAndOptionCode(inquiryInfo, command, option);
         if (command != 0) {
             HBVERBOSE("Command ID used for the update: 0x%02X, option code: 0x%02X", command, option);
+            unsigned int pageCount;
             unsigned int pageBytes = pageSize << 10;
             CHBMediaDriveCRC crc1(CHBMediaDriveCRC::eSum);
             CHBMediaDriveCRC crc2(CHBMediaDriveCRC::eSum);
@@ -316,7 +317,7 @@ CHBMediaDriveSpecificImplBase::EHBDriveFirmwareUpdateResult CHBMediaDrivePanaYGF
             SHBFirmwareUpdatePage pages[7] = {{pageBytes, &crc1}, {pageBytes, &crc2}, {pageBytes, &crc3},
                                               {pageBytes, &crc4}, {pageBytes, &crc5}, {pageBytes, &crc6},
                                               {pageBytes, &crc7}};
-            unsigned int pageCount = pageSize == 64 ? 3 : 7;
+            pageCount = pageSize == 64 ? 3 : 7;
             unsigned int bufferSize = pageCount * pageBytes;
             HBVERBOSE("PageSize: %d, PageNumbers: %d, Buffersize: %d", pageBytes, pageCount, bufferSize);
             unsigned char *buffer = (unsigned char *)malloc(bufferSize);
@@ -326,13 +327,14 @@ CHBMediaDriveSpecificImplBase::EHBDriveFirmwareUpdateResult CHBMediaDrivePanaYGF
                         unsigned int progressStep = (pageCount + 99) / pageCount;
                         unsigned char page = 0;
                         unsigned int retries = 0;
-                        while (ret == eUpdateRunning && page < pageCount) {
+                        while (ret == eUpdateRunning && pageCount > page) {
                             CHBMediaDriveSenseData senseData;
                             CHBMediaDrivePassThrough passThrough(senseData.getSize(), pageBytes);
                             passThrough.setCommand(command);
                             passThrough.setDirection(CHBMediaDrivePassThrough::eDirOut);
-                            if (passThrough.getData() != 0) {
-                                memcpy(passThrough.getData(), buffer + page * pageBytes, pageBytes);
+                            unsigned char *data = passThrough.getData();
+                            if (data != 0) {
+                                memcpy(data, buffer + page * pageBytes, pageBytes);
                                 unsigned short crc = pages[page].pCRC->getCRC();
                                 passThrough.setCdbValue(1, crc >> 8);
                                 passThrough.setCdbValue(2, crc);
@@ -394,7 +396,7 @@ CHBMediaDriveSpecificImplBase::EHBDriveFirmwareUpdateResult CHBMediaDrivePanaYGF
                                             mUpdateResult = eUpdateError16;
                                             ret = eUpdateError16;
                                         }
-                                    } else if (key == 0 && asc == 0 && ascq == 0) {
+                                    } else if ((key | asc | ascq) == 0) {
                                         page++;
                                         setUpdateProgress(page * progressStep);
                                     } else {

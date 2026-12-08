@@ -91,5 +91,13 @@ Bodies spliced from `layout/srv-drvflsh.park`:
   The `+r` asm on `ret` and the `r7` zero together are worse (681 of 2338 lines differ in the aligned listing, against
   652 now; the `r7` zero alone 683). The original also has one more spill slot below `pageBytes` (its spills at
   `0x27c+32` and up are ours at `+28`), so a pseudo that ours keeps in a register is spilled there.
+  That slot is `pageCount` (`mov #3`/`mov #7` stored to `@(28,r1)`): spill slots follow pseudo creation, so the
+  draft declares `pageCount` before `pageBytes` and assigns it later. With that, the loop test `pageCount > page`
+  (`cmp/hi`), `unsigned char *data = passThrough.getData();` tested and passed to `memcpy` (the firmware computes
+  it once, into `r4`) and `(key | asc | ascq) == 0` for the success test, the draft is 5152 bytes like the
+  firmware, 2132 of 2328 lines aligned (1905 before). Left: the `command`/`option` zero above, the
+  `extu.b` the firmware applies after that three-way `or` (no operand order, cast or `int` locals give it), and
+  `page * progressStep` with `progressStep` loaded before the increment (`++page`, `page += 1` and the swapped
+  product change nothing).
 - `CHBMediaDrivePanaYGFD63790::updateWithNewMechanism` (0x0805a154): the same as `PanaYGFD13290`'s with the same
-  difference.
+  difference and the same draft changes (2132 of 2328).

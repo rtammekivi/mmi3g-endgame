@@ -1415,6 +1415,14 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   separate statement for the inner call moves the stack adjust after it. Declaring the inner callee
   `__attribute__((pure))` (after the `__asm__` label) makes the copy REG_EQUIV to its frame slot, so it is reloaded
   in the delay slot instead (sPhone_ProcessResponseNOK, nested `sPhone_ReasonToString`).
+- **A third address computed inside a pair store**: `v+4`, `v+8`, `v+12` built before the load for `v[1] = v[3] =
+  y`, with `v+8` reused by the next statement's `v[2]`, is the far index through a local constant: `int two = 2;
+  v[1] = v[two + 1] = y;`. The tree folds `v[3]` to one offset; RTL builds `v + 8` first and cse folds the `+ 4`
+  but keeps `v + 8` for the later use. The constant has to be set in the same extended block (an `else` arm
+  declares its own). A pointer set in both arms that the original keeps in `r3` is a block-scope local per arm,
+  not one shared local: the shared one lands in `r6` and the reloads take `r3` (hglMeshCreate).
+- **`movt; tst; movt; neg` then `tst r1,rOk`**: `if (ok) { m = f(); if (m == 0) ok = 0; } if (!ok) ...` with `m`
+  still in `r0` on the success path; `ok = m != 0;` gives `negc` and a store (hglMeshCreate).
 
 ## 5. Sweep small hypotheses instead of guessing one by one
 
