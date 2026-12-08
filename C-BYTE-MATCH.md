@@ -541,6 +541,9 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   `and #1,r0; tst r0,r0` and a fresh zero in the else arm, where `if (d->flags & 1)` keeps the `and` result in a
   callee-saved register for a later zero store (btio_devWrite). Pin only that value: a pinned `ret` there stopped
   cse from using it as the known zero of a loop's entry test.
+  A zero set in `r0` before an unrelated load and stored after it (`mov #0,r0; ...; mov.l @(56,r1),r2; mov.l
+  r0,@r14` for an address-taken `g`) is the same local with the load between: `{ register T *z __asm__("r0") = 0;
+  len = t->length; g = z; }` (HWGTextElement_updateDrawList).
 - **Diamond kept where ours hoists one arm**: an if/else choosing a call argument that the original keeps as two arms
   (`bf.s`, one load per arm, the next test duplicated into the `bra` slot) while another `?:` in the function is
   hoisted above its test: ce2 skips IF-CASE-1 when the arm sets a hard register (SMALL_REGISTER_CLASSES), so assign
@@ -1196,6 +1199,15 @@ Before rewriting control flow or shuffling locals, verify every callee and param
 - **Call's stack pop inside a multiply**: `mul.l; add #20,r15; sts macl` where ours pops after `sts macl` is a
   `?:` in the product: `size = w * h * (fmt != 3 ? 4 : 1);` flushes the pop before the result copy, which combine
   then merges (hglTextureCreate).
+- **Address-taken local cached across a call**: `mov.l @r14,r8` for an address-taken `g` kept in a register across
+  helper calls and reloaded only after a later one, means the helpers in between are `const`: declare them
+  `__attribute__((const))` (HWGTextElement_updateDrawList: `hgFrac`, `hgFloor`). The same `const` lets cse share a
+  float's bits (`sts fpul,r9; sts fpul,r4`) between two calls when both read one union, `ux.f = x; hgFrac(ux.i)` and
+  later `hgFloor(ux.i)`.
+- **Float test through `negc`**: `fcmp/eq; mov #-1,r1; negc r1,r1; tst r1,r1; bt` is a float `!= 0` returned by an
+  inline, `static __inline__ int nz(float x) { return x != 0; }`; a plain `if (f != 0)` branches on T directly. A
+  store between `tst` and `bt` is the short arm of `if (!nz(f)) p = x; else ...` moved there by if-conversion
+  (HWGTextElement_updateDrawList).
 - **Call's stack pop right after the call**: an `add #4,r15` the original emits straight after the `bsrf` where ours
   holds it until after the next statements (a later label flushes it) is the call wrapped in a `static __inline__`
   function: the inline's return label flushes the pending pop (HWGDrawable_render).
