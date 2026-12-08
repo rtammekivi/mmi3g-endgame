@@ -185,10 +185,6 @@ generated from the firmware file.
   (`0x17dc4`) are large float functions, their C is a stub keeping the two kernel tables; `drawSelf` and `fadeStops`
   are drafts (structure differs). Their park entries start with `.p2align 2`: the C function before
   (`intersect`) ends at `2 mod 4` and the original pads it.
-- `hgAppendCmds` (24 of 154): the original keeps the result in `r1` and enters the chunk loop through its test at
-  the bottom, with `&c->cmdEnd` and `c + 124` hoisted; ours copies the test to the top and returns through `r0`.
-  An inline capacity helper (with or without a local), the loop in an inline returning the result, and a `do`/`while`
-  entered by `goto` (keeps the shape but loses the hoisting) don't give it.
 - The OpenVG implementation (from `0x27480`) has no strings or structure of a published one (Khronos RI, AmanithVG):
   the only paths are Hybrid's own `libs/hgjava/src/c/core/*.c`, so it is Hybrid's in-house engine, decompiled by hand.
 - `eglChooseConfig` (`0x1ecac`), `eglCreatePbufferSurface` (`0x1f194`), `eglCreateContext` (`0x1fd6c`),

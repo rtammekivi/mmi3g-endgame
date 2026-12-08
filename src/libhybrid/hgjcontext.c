@@ -344,6 +344,13 @@ int hgCmdSize(int op)
     return sizes[op & 15];
 }
 
+static __inline__ int hgCmdFull(HGJContext *c, int n)
+{
+    if (n + c->cmdEnd > c->numCmds << 12)
+        return 1;
+    return 0;
+}
+
 int hgAppendCmds(HGJContext *c, const int *data)
 {
     int n = hgCmdSize(*data);
@@ -356,10 +363,12 @@ int hgAppendCmds(HGJContext *c, const int *data)
 
     if (c->callbacks != 0)
         return 0;
-    while (n + c->cmdEnd > c->numCmds << 12) {
-        if (c->numCmds == 32)
+    while (hgCmdFull(c, n)) {
+        unsigned i = c->numCmds;
+
+        if (i == 32)
             return 0;
-        if ((c->cmds[c->numCmds] = hgAlloc(c, 16384, 0, 0, 0)) == 0)
+        if ((c->cmds[i] = hgAlloc(c, 16384, 0, 0, 0)) == 0)
             return 0;
         c->numCmds++;
     }

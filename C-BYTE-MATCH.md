@@ -1061,3 +1061,8 @@ When a function is within a few dozen halfwords and 5–10 plausible C shapes ex
   An empty `__asm__ ("" : : "r" (ok), "r" (ok));` raises a flag's priority into a callee-saved register; put it
   inside the `if (ok)` it guards, since between two tests it stops jump threading past the second (the
   `bt` displacement changes while an aligned diff that normalises targets still shows a match).
+- **A `while` entered through its test at the bottom** (`bra` to the test, loop-invariant addresses still hoisted):
+  the condition is an inline helper with `if (...) return 1; return 0;`. The inlined `return` leaves a label in the
+  exit test, so jump does not copy the test to the top; a plain condition, a statement expression or `?:` is copied
+  (`hgAppendCmds`). A field read for a `cmp/eq #imm,r0` and reused (`mov r0,r8`) is a local (`unsigned i =
+  c->numCmds;`); re-reading the field lets the return value take `r0` there.

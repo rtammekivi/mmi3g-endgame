@@ -42,9 +42,6 @@
 @half 1b504 1b8e4
 	.long	fprintf@PLT-(HWGTextElement_updateDrawList+0xa2-(.))
 @half 1b8e8 1b934
-== park/hgAppendCmds
-@half 1cf6c 1d08c
-	.long	memcpy@PLT-(hgAppendCmds+0xc0-(.))
 == park/FUN_0001ecac
 	.p2align 2
 @half 1ecac 1f194
