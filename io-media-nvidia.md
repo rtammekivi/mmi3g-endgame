@@ -1023,6 +1023,14 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   (26, since 11) or GetBuffer (111); for Parse every case-group order and both `0x80000013`/success test orders were tried.
 - Duplicating each plain store once, twice or three times (cse's 1000-insn flush, C-BYTE-MATCH.md) leaves
   AcquireCaptureUnit, the dmx process, the MPA process, LayerAcquire and SetOutput at their counts.
+- Tried and not kept: mpa start (2) loses because sched2 ranks the `speed` store (class 1, data-dependent on the
+  float constant load) behind the x104 store (class 3); TS put audio (2) with a `void` release gives 53; qwords (10)
+  with a counter copy 100, without its dummy 16; READ CD with raw cdb byte stores in the order 0, 1, 9, 2-8 gets the
+  original store order but puts `d` in r4 instead of r8 (118-126); the member form with the `ldf` head order 95;
+  disc key (44) as unsigned, op-local or pinned op gives 46-103 (the original keeps 0xad in r8 across the memset call
+  and shifts agid after it); Deliver offset locals and add_udta `&`-of-flags forms are worse or unchanged; demux seek
+  with `NV_SUCCEEDED` tests gives 250-251. Pair-move sweeps from the new bests left Flush 82, READ CD 92, MPA header
+  parse 199 and demux seek 251 unchanged.
 
 ## DSP health monitor (0x81409e0 on)
 
