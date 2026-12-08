@@ -963,6 +963,12 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   `asm volatile` at each statement (audio, ID3, idx seek, open title). Only
   `mp4_track_dec_config.cc`, `nv_ps_stream_seq_header.cc` and `nv_ipc_zoom.cc` moved (all matched); the others
   keep their counts.
+- Swept again over every draft from `FUN_080e9260` on (all but the AVI parser): runs of 1-8 empty `asm volatile`
+  at each statement and an r0-r14 hard-register dummy (volatile-asm set, asm use) over statement pairs up to 4-8
+  apart, then greedily stacked. Matched `nv_asf_src_put.cc`; brought `FUN_080ea0a0` to 4 and `FUN_080abec0` to 4
+  (both noted above). Stacked dummies take AcquireCaptureUnit from 168 to 29 (two r0 dummies chained across the
+  two `open` calls; left is scheduling around the config stores), and halve the IOD read (145 to 92), the MPA
+  header parse (395 to 199) and the AVI chunk (248 to 94); everything else moves by a few halfwords at most.
 
 ## DSP health monitor (0x81409e0 on)
 
