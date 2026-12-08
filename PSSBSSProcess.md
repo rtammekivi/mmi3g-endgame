@@ -463,11 +463,6 @@ of big switches"): sPhone_ProcessResponseNOK matched, sNetAccess_ProcessThread w
   `void *const` parameter) and the `max-cse-path-length`/`-fno-cse-*` flags don't keep it (cse merges the copy;
   path length 3 keeps it but breaks the rest). `{ result; ret; char end[]; }` after `req` puts `req` at 48.
   Round a5: flag, expect, asm-run and asm-use (1-6 per parameter, with and without a barrier) sweeps stay at 8.
-- sNetAccess_GetStatCallback (0814e734, C in out/wip/pss-r4): `if (n->powerState) str = ToString(&n->status); else
-  switch (n->status)` with cases 0-7 (1 and 7 ToString, the others the `NAD_STATUS_UNDEFINED` literal) gives the
-  8-entry byte table, but flow2's crossjumping merges the three ToString blocks the original keeps (and ce3 hoists the
-  literal above the range check); `-fno-crossjumping` keeps them but then the error-call tails the original shares
-  stay apart. `case 0: case 2: ... default:` labels drop the table.
 - sNetAccess_UpdateThread (0814c194, 7 halfwords, C in out/wip/pss-r4b): everything matches but the stores after
   the `msleep(1000)`: the original loads `remain`'s 32 into r0 with the spill base in r2 (state's 1 in r3), ours
   takes base r1 and values r2/r3, and sched2 then hoists the strlen address into r0. These are reload registers,

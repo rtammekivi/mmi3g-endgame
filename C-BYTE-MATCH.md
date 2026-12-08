@@ -1415,6 +1415,9 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   separate statement for the inner call moves the stack adjust after it. Declaring the inner callee
   `__attribute__((pure))` (after the `__asm__` label) makes the copy REG_EQUIV to its frame slot, so it is reloaded
   in the delay slot instead (sPhone_ProcessResponseNOK, nested `sPhone_ReasonToString`).
+  `pure` also keeps identical call blocks in different switch arms apart where flow2 would crossjump them
+  (sNetAccess_GetStatCallback's three `ToString(&n->status)` arms, with `-fno-if-conversion` against ce hoisting
+  the literal of the other arms above the range check).
 - **A third address computed inside a pair store**: `v+4`, `v+8`, `v+12` built before the load for `v[1] = v[3] =
   y`, with `v+8` reused by the next statement's `v[2]`, is the far index through a local constant: `int two = 2;
   v[1] = v[two + 1] = y;`. The tree folds `v[3]` to one offset; RTL builds `v + 8` first and cse folds the `+ 4`

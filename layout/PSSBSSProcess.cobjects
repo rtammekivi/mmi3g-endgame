@@ -2332,6 +2332,7 @@
 0814df3c src/PSSBSSProcess/sNetAccess_SetEvDstCallback.c
 0814e1dc src/PSSBSSProcess/sNetAccess_RegEventCallback.c
 0814e548 src/PSSBSSProcess/sNetAccess_DeRegEvntCallbck.c
+0814e734 src/PSSBSSProcess/sNetAccess_GetStatCallback.c
 0814e84c src/PSSBSSProcess/sNetAccess_RestFactCallback.c
 0814e9c0 src/PSSBSSProcess/sNetAccess_GetIODumpCback.c
 0814ec28 src/PSSBSSProcess/sNetAccess_SendVersionResponse.c
