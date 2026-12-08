@@ -795,6 +795,14 @@ with list.txt): apart from those noted per entry, all are where their notes put 
   Retry (unpark-pss-b9): the remaining difference is the case set: balance_case_nodes counts ranges twice and picks
   the pivot by count, so the original has one more case node below 0x110 or one fewer above. Reading the original's
   compare constants per tree node gives the missing or extra label.
+  Retry (unpark-pss-b10, out/wip/unpark-pss-b10/Psc_HandleFrame.c, 312 to 44 aligned lines): the tree matches with
+  `case 0x158: ret = 4; break;` as its own arm before 0x159's (also `ret = 4`), and two own arms `case 0x402: ret =
+  6; break;` and `case 0x403:` (any value above 0x401 works) that behave like `default` but are not stripped; `info`
+  declared after `p`. Left: crossjump/layout of the `ret = 0` tails (the original's case 9 and 0x117 branch into a
+  `mov #0,r11` block placed between the 0x219 and 0x400 arms; moving the `ret = 0` group there is worse), 0x127's
+  `f[7] == 1` with an `extu.b` the original keeps, 0x219's `f[10 - j]` loop that ours strength-reduces (int/char `j`
+  and index forms don't change it), and 0x400's zero bytes stored from the type register (r2) where ours uses `state`
+  (r9).
 - Psc_FrameReadAck (08186d7c, C in out/wip/pss-r5, 11 halfwords): the ack-frame arms after the checksum compare
   only. The original issues `mov #4,r1` before the `r14+6` address of `ack[2] = 4` (so dbr takes it from both arms
   into the `bf.s` slot) and `r14+7` for `ack[3]` before the `f[0x209]` store; ours computes each address first.
@@ -849,13 +857,6 @@ with list.txt): apart from those noted per entry, all are where their notes put 
   The out/wip/pss-high10 draft is gone.
 - DA_vcExport_Encode_strcat (080be534, C in out/wip): the original spills `ret` and `max` to frame slots and saves
   r12/r13 without using them. `volatile` ret/max gives the frame but not the r12/r13 saves, and swaps dst/src.
-- GPhoneCpin_Start (081a30a0, C in out/wip/pss-high, 71 halfwords): the prologue zero for `c->cmd[0]` is the hidden
-  zero (`int z = 0; __asm__ ("" : "+r" (z));`) pinned to r10, with `mode` pinned to r11 (GPhoneDtmf_Send, in C, needed
-  only the hidden zero, a `goto` to put the status-4 dispatch before the send path and a `union { char *arg; int i; }`
-  request field so the `arg` load stays behind the `idx` store). Left: the `req->arg` load is scheduled before the
-  frame setup, and the original keeps `c + 88` in r9 for the sprintf argument; a `cmd` pointer local gets r9 but drops
-  the `mov r8,r5` in the mode-1 `bf.s` slot (90).
-  Retry (unpark-pss-b5): a local copy of `req` leaves the `req->arg` load ahead of the frame setup (62 lines).
 - sDA_BssOppWrite_callDataComposeFunc (080bbde8, C in out/wip/pssl3, 57 halfwords): register allocation only; the
   `ret`, first-list and second-list locals rotate through r9/r10/r11 against the original. Retry (out/wip/unpark-pss-b):
   without the draft's `asm ("" : "+r" (da))` it is 32 aligned lines: ours then keeps `da + 64` in r13 and spills
@@ -944,6 +945,10 @@ with list.txt): apart from those noted per entry, all are where their notes put 
   after `result = 0; pErr = &err;`, plus `__asm__ ("" : : "m" (ncol));` at the head of the `r != 0` arm, gives the
   original's slots and all four registers. Left: the prologue computes `&ncol` (r8) before `pErr` (r10) and stores
   `nrow` before `err`; all 720 orders of the init statements and `"=m"`/`"m"` uses of `err` don't change it.
+  Retry (unpark-pss-b10): the address loads come out in the order of each local's first use, and the `"=m"
+  (ncol)` asm is the first use of `ncol` (ours: ncol, result, err, nrow; original: nrow, err, result, ncol). A
+  pair-move sweep (every two of the 12 top statements, window 8) stays at 8; `"=V"`/`"+m"`/`"=g"` constraints, an
+  asm on `ncol` and `err` together, the asm after `nrow = 0`, and no `pErr` (`&err` twice) are 8 to 73.
 - SMS_GcfMsgMgr_Call_DeleteEntryCB (08094920, early draft in out/wip/pss-r2, 452 halfwords differ, 606 against 610):
   sSMS_DeleteEntry and sSMS_CheckObject inlined (strings name both), frame 80: obj 0, storage 36 (`unsigned`), count
   40, items 44, index 48, result 52, value 56, str 60, spills objectId/mode 64/68 and CheckObject's ret/ok 72/76.

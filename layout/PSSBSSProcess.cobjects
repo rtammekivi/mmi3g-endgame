@@ -3999,6 +3999,7 @@
 081a301c src/PSSBSSProcess/GPhoneCpin_DeInit.c
 081a3048 src/PSSBSSProcess/GPhoneCpin_Query.c
 081a3070 src/PSSBSSProcess/GPhoneCpin_At.c
+081a30a0 src/PSSBSSProcess/GPhoneCpin_Start.c
 081a31b0 src/PSSBSSProcess/GPhoneCpin_Parse.c
 081a3294 src/PSSBSSProcess/GPhoneCpin_AtCheck.c
 081a3338 src/PSSBSSProcess/GPhoneCpin_Run.c
