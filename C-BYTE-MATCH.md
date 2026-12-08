@@ -923,6 +923,12 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   ahead of a store loop, where ours coalesces it with the parameter, unmoved by local scope or indexed loops,
   takes the copy's register pinned: `register unsigned *q32 __asm__("r1");` (vgiPixelFill, both loop pointers in
   `r1`).
+- **Indexed load with the base in `r0`**: `mov.l off,r1; mov r4,r0; mov.l @(r0,r1),r4` where ours loads the
+  offset into `r0` is an inline helper with both pinned, the offset first: `register int o __asm__("r1") =
+  (int)&((VGIQueue *)0)->tables[i]; register VGIQueue *r __asm__("r0") = q; return *(void **)((char *)r + o);`.
+  A switch whose index the original tests in its incoming register (`tst r6,r6`) before copying it to `r0` for
+  `cmp/eq #1`, where ours copies first, switches on the index pinned to that register:
+  `register int k __asm__("r6") = kind; switch (k)` (vgiQueueAdd).
 
 ## 5. Sweep small hypotheses instead of guessing one by one
 

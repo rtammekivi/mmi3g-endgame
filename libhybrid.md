@@ -214,6 +214,3 @@ generated from the firmware file.
 - `vgiStateRelease` (`0x2a8ac`, 65 of 104): the original copies the read surface into `r3` and decrements through a
   copy of the count, and recomputes the binding base per block; pointer locals, `--`/`-1` forms and a binding
   pointer don't give it.
-- `vgiQueueAdd` (`0x2adf4`, 35 of 54): the original tests `kind` before copying it to `r0` and loads the table as
-  `mov.l @(r0,r1)` with the queue in `r0`; the `switch` that matches its find and remove siblings, and `if`/`else`,
-  don't.

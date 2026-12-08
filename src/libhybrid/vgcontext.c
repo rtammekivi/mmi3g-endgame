@@ -196,15 +196,25 @@ int vgiQueueRemove(VGIQueue *q, void *h, int kind)
     }
 }
 
+static __inline__ void *vgiQueueTable(VGIQueue *q, int i)
+{
+    register int o __asm__("r1") = (int)&((VGIQueue *)0)->tables[i];
+    register VGIQueue *r __asm__("r0") = q;
+
+    return *(void **)((char *)r + o);
+}
+
 int vgiQueueAdd(VGIQueue *q, void *h, int kind)
 {
-    switch (kind) {
+    register int k __asm__("r6") = kind;
+
+    switch (k) {
     case 0:
-        return vgiTableAdd(q->tables[0], h);
+        return vgiTableAdd(vgiQueueTable(q, 0), h);
     case 1:
-        return vgiTableAdd(q->tables[1], h);
+        return vgiTableAdd(vgiQueueTable(q, 1), h);
     default:
-        return vgiTableAdd(q->tables[2], h);
+        return vgiTableAdd(vgiQueueTable(q, 2), h);
     }
 }
 
