@@ -30,6 +30,7 @@ struct S36A {
     void f3(unsigned p) __asm__("FUN_090e859c");
     void f5(unsigned p) __asm__("FUN_090ca150");
     void f6(unsigned p) __asm__("FUN_090fe7a0");
+    void f7(unsigned p) __asm__("FUN_090940a0");
     struct Sub { char m_pad[56]; char *m_y; };
     Sub &sub() { return *(Sub *)((char *)this + 124); }
 };
@@ -388,6 +389,142 @@ ok:
 fail:
     if (lockStatus(&lock36A) == -1)
         hbAssertFailed(595, file090fe7a0);
+done:
+    if (m)
+        m->v1();
+}
+
+extern const CHBTraceInfo trace090940a0 __asm__("d_09d7e720");
+extern const char file090940a0[] __asm__("s_09992d0c");
+extern const char msg0090940a0[] __asm__("s_099935fc");
+extern const char msg1090940a0[] __asm__("s_09993634");
+extern const char msg2090940a0[] __asm__("s_09993670");
+extern const char msg3090940a0[] __asm__("s_099936ac");
+extern const char msg4090940a0[] __asm__("s_099936e8");
+extern const char msg5090940a0[] __asm__("s_0999371c");
+extern const char msg6090940a0[] __asm__("s_09993760");
+extern const char msg7090940a0[] __asm__("s_099937b0");
+extern const char msg8090940a0[] __asm__("s_099937e8");
+
+void S36A::f7(unsigned p)
+{
+    CHBTrace trace(&trace090940a0);
+    register Sub *sbp __asm__("r12") = &sub();
+    __asm__("" : "+r"(sbp));
+    Sub &sb = *sbp;
+    if (!sb.m_y)
+        hbAssertFailed(628, file090940a0);
+    char *vt = *(char **)this;
+    int v = (*(Vf *)(vt + 72))(this, p);
+    register int n0 __asm__("r13") = op0();
+    int cnt = counter();
+    M36A *m = new M36A(4, n0, 0, 0, cnt, v);
+    if (!m)
+        hbAssertFailed(637, file090940a0);
+    if (p == 0x80000002) {
+        trace.info(msg0090940a0, name(), 2000);
+        m->m_32 = 4;
+        m->m_36 = 2000;
+        const int &r = *(int *)(sb.m_y + 120);
+        m->put(r);
+        if (lockStatus(&lock36A) == -1)
+            goto ok;
+        goto fail;
+    } else if (p == 0x80000004) {
+        trace.info(msg1090940a0, name(), 2001);
+        m->m_32 = 4;
+        m->m_36 = 2001;
+        const int &r = *(int *)(sb.m_y + 120);
+        m->put(r);
+        if (lockStatus(&lock36A) == -1)
+            goto ok;
+        goto fail;
+    } else if (p == 0x80000003) {
+        trace.info(msg2090940a0, name(), 2002);
+        m->m_32 = 4;
+        m->m_36 = 2002;
+        const int &r = *(int *)(sb.m_y + 120);
+        m->put(r);
+        if (lockStatus(&lock36A) == -1)
+            goto ok;
+        goto fail;
+    } else if (p == 0x80000006) {
+        trace.info(msg3090940a0, name(), 2003);
+        m->m_32 = 4;
+        m->m_36 = 2003;
+        const int &r = *(int *)(sb.m_y + 120);
+        m->put(r);
+        if (lockStatus(&lock36A) != -1)
+            goto fail;
+        const int &r2 = *(int *)(sb.m_y + 124);
+        m->put(r2);
+        if (lockStatus(&lock36A) == -1)
+            goto ok;
+        goto fail;
+    } else if (p == 0x80000000) {
+        trace.info(msg4090940a0, name(), 2004);
+        m->m_32 = 4;
+        m->m_36 = 2004;
+        const int &r = *(int *)(sb.m_y + 120);
+        m->put(r);
+        if (lockStatus(&lock36A) == -1)
+            goto ok;
+        goto fail;
+    } else if (p == 0x80000001) {
+        trace.info(msg5090940a0, name(), 2005);
+        m->m_32 = 4;
+        m->m_36 = 2005;
+        const int &r = *(int *)(sb.m_y + 120);
+        m->put(r);
+        if (lockStatus(&lock36A) != -1)
+            goto fail;
+        register int k __asm__("r0") = 128;
+        __asm__("" : "+r"(k));
+        m->put(*(int *)(sb.m_y + k));
+        if (lockStatus(&lock36A) == -1)
+            goto ok;
+        goto fail;
+    } else if (p == 0x80000005) {
+        trace.info(msg6090940a0, name(), 2006);
+        m->m_32 = 4;
+        m->m_36 = 2006;
+        const int &r = *(int *)(sb.m_y + 120);
+        m->put(r);
+        if (lockStatus(&lock36A) != -1)
+            goto fail;
+        register int k __asm__("r0") = 128;
+        __asm__("" : "+r"(k));
+        m->put(*(int *)(sb.m_y + k));
+        if (lockStatus(&lock36A) == -1)
+            goto ok;
+        goto fail;
+    } else if (p == 0xc0000000) {
+        m->m_32 = 2;
+        m->m_36 = 1;
+        char *y = sb.m_y;
+        int t = *(int *)(y + 104);
+        const int &r = *(int *)(y + 100);
+        putv(m, r);
+        if (lockStatus(&lock36A) != -1)
+            goto fail;
+        m->put(conv(t));
+        if (lockStatus(&lock36A) != -1)
+            goto fail;
+        trace.info(msg7090940a0, name(), 1, conv(t));
+        goto ok;
+    } else {
+        trace.error(msg8090940a0, name(), p);
+        goto done;
+    }
+ok:
+    if (!m)
+        hbAssertFailed(771, file090940a0);
+    if (!send(m))
+        hbAssertFailed(773, file090940a0);
+    return;
+fail:
+    if (lockStatus(&lock36A) == -1)
+        hbAssertFailed(780, file090940a0);
 done:
     if (m)
         m->v1();
