@@ -193,6 +193,8 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   as a struct don't help. Without the draft's `-fforce-addr` the sync/result address is `r15+64` as in the original
   but the rest drifts (29 lines against 14); a store-order hill climb reaches 23, an inline send helper 30.
   `long long` pairs for sync/result and for `arg[8..9]` (27) don't help either.
+  A `nedl_msg_init(&m, 22)` inline (either store order, with or without `-fforce-addr`) and `arg[7..8]` as an
+  `unsigned long long` holding `(unsigned)h` don't separate the zeros either (15-35).
 - `FUN_0809fba0` (NEDL worker capture step, `src/io-media-nvidia/park/nedl_worker_idle.cc`, SjLj, LSDA 0x837a986,
   to 0x80a01c0): full draft, same size and block layout, 551 of 784 halfwords off (registers and scheduling from the
   `memset` of the 40-byte id on). The frame needs the second lock as a separate class with the same `.set` ctor/dtor
@@ -291,6 +293,10 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   `int c` with an `int t = c & -8; id = t; c = t;` block gives the original's `mov r0,r4` copy and no `exts.b`,
   but regrename moves the temporary from r0 (greg) to r1 (6 lines); the top `id` zero has the same rename problem
   (r1 before rename, r2 after). Initialising `*pos`/`id` before the `for` is much worse (67).
+  `c = id = (char)((unsigned char)c & 0xf8)` keeps the 3-line state with the masked value in r0; `c & (char)-8`
+  drops the `exts.b` but moves the `and` to r1 (6). In `b00` the loaded `*pos`/`*len` copies sit in r7/r3 where the
+  original has r3/r7; `*len > *pos + 6`, `6 + *pos`, a `while` loop and `switch ((unsigned char)(id = h[3]))` don't
+  swap them.
 - Under q3.3 an `if (p->obj)` priv test matches either with `int r = 0;` before `NvVidPriv *p` or as the plain
   return form, depending on the function.
 - `FUN_080ddc00` (video configure, `src/io-media-nvidia/park/nv_video_configure.cc`): 38 lines, all in the two
@@ -379,6 +385,8 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   but 32 more bytes, and `-fno-strict-aliasing`, `__builtin_expect` on the type test and the local order don't help.
   The draft's `c_str` as `n = size(); data()[n] = terminal; return data();` gives the reload at the same size, and
   the `out` stores in `t, valid, x` order bring it to 87 lines; the rest is register picks.
+  All six orders of the `out` stores in both paths stay at or above the draft; the early path's zeros come from
+  r9/r6 (the `long long`) and r2 (both `int`s) with `out` in r8, ours r10/r9, r8 and r7.
 - `FUN_080e6980` (video queue reconfigure, `src/io-media-nvidia/park/nv_vqueue_reconfigure.cc`): `__builtin_expect(i->width
   == w, 1) && __builtin_expect(i->height == h, 0)` gives the block order; the probe callee's address lands in r8, so
   `&rate` spills (8-byte frame vs 4) and aspect/rate swap fr12/fr13. Load order and flags don't help.
