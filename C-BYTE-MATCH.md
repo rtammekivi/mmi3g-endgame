@@ -1569,6 +1569,11 @@ When a function is within a few dozen halfwords and 5–10 plausible C shapes ex
   pass; raw byte stores (`((unsigned char *)d)[96] = v`) have none and stay behind it. With the order fixed by
   dependences, a non-volatile hard-register dummy (`__asm__ ("" : "=r" (z))` after the store, used after the bytes)
   steers the allocation without the scheduling barrier a volatile one adds (io-media-nvidia `cd_cmd_ea.c`).
+- **One group of stores all ahead of another, each group free inside** (three member-pointer entries of a
+  sub-struct before six of the outer object): write the first group through a pointer to the sub-struct
+  (`NvIpcNtf *n = &ntf; n->t1[i] = ...`). Its MEM_EXPRs then start from a different base, so sched2 can't tell
+  them from the outer `t2[i]` stores, while the offsets inside each group still prove them disjoint
+  (io-media-nvidia `nv_ipc_capture_init.cc`).
 - **`not r0,rN; mov #0,r0; cmp/pz rN; bt` with the error return out of line** is the success test first:
   `if (__builtin_expect(NV_SUCCEEDED(r), 1)) return 0; return err;` (`NV_SUCCEEDED` a `bool` inline `r >= 0`);
   the failure test first with any expect puts the wrong constant in line (io-media-nvidia `dvd_read_sector.cc`,

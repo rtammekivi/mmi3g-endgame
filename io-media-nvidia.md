@@ -662,9 +662,10 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   and `__asm__ volatile ("")` positions don't swap them. The `r >= 0` after the ctl seek is `~(unsigned)r >> 31`
   (`not; cmp/pz`, 349 off); the success block still lands after the branch instead of falling through.
 - NEDL IPC capture server (`NvIpcCap`, `nv_ipc_capture*.cc`): plain `if (nv_trace_guard == 0)` (no expect) on the
-  trace guard; `long` fields where the original hoists their loads above `int` stores. Parked in
-  `src/io-media-nvidia/park/nv_ipc_capture_init.cc`: `FUN_081109c0` (Init): the original stores all three 0x1e4
-  handler entries before the six at 0x1fc; `FUN_08110ac0` (Close): zero-store registers and order. `FUN_08110fe0`
+  trace guard; `long` fields where the original hoists their loads above `int` stores. Init and Close
+  (`nv_ipc_capture_init.cc`) set the 0x1e4 handlers through an `NvIpcNtf *` local (all of them land before the
+  0x1fc ones) and zero the IPC messages with `__builtin_memset` after `int h = 0`, the message's last word `long`.
+  Parked in `src/io-media-nvidia/park/`: `FUN_08110fe0`
   (LayerAcquire, `park/nv_ipc_layer_acquire.cc`, 378 normalized lines of 816): `st.h1`/`h2`/`ps.id` from the
   request, a `{-1, -1, -1, 0}` surface config passed by value to display slot 2, `shm_attach`, the per-buffer
   layer queries (40-byte records at 0x13c), `shm_get` and one `shm_cmd` per buffer. Members through `this` (no
