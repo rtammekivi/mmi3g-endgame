@@ -85,6 +85,8 @@ Bodies spliced from `layout/srv-drvflsh.park`:
   declaring `option` first, swapping `mUpdateProgress`/`ret` or `ret = mUpdateResult` and dropping `opened` do not
   change it. `register unsigned char z __asm__ ("r7") = 0;` for both initializers gives the firmware's `mov #0,r7`
   and the `&option` argument from r1 (5156 bytes), but the next reload (`mov.l @(r0,r15),r0` for the firmware's `r2`,
-  at the first `fileName` test) and about 200 later hunks still differ.
+  at the first `fileName` test) and about 200 later hunks still differ. `__asm__ ("" : "+r" (ret));` right after
+  `ret`'s initialisation hides its zero from cse: `command`/`option` then get a fresh `mov #0`, but in `r0` and
+  issued before the `fileName` reload instead of after it.
 - `CHBMediaDrivePanaYGFD63790::updateWithNewMechanism` (0x0805a154): the same as `PanaYGFD13290`'s with the same
   difference.

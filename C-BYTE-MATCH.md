@@ -1284,6 +1284,16 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   register. So a short-lived temporary in r2 where the original has r1 usually means the chain started in r1 before
   renaming, and the fix is upstream (reload/local-alloc order, which chain closes last), not in the statement
   using it.
+- **Which register a reload takes (GCC 3.3/3.4)**: reload1.c `find_reg` gives each reload (a call's address
+  scratch, the general register a constant goes through into `fpul`) the register with the lowest spill cost,
+  the summed frequency of pseudos allocated there and live across or set by the insn; hard registers live there
+  are excluded and ties go by `REG_ALLOC_ORDER` (SH: `r1`, `r2`, `r3`, `r7`, `r6`, `r5`, `r4`, `r0`). A reload in
+  `r0` where ours takes `r1` means every one of `r1`-`r7` was live or occupied at that insn in the original; check
+  the `.greg` dump's "Using reg N for reload" lines (hgeglContextCreateNative, parked).
+- **Incoming argument register read late**: a load through the incoming register (`mov.l @r6,r2`) after a value
+  ours allocates to that register is postreload reusing the parameter's copy; an uninitialised `register int *l6
+  __asm__("r6")` as an input of an asm on that value (`__asm__ ("" : "+r" (n) : "r" (l6));`) keeps `r6` live
+  over it (GCFMem_GetMemBlock, parked).
 - **Loads grouped ahead of stores in a field copy**: an original that loads three fields, stores them, then loads
   the next three, where plain `d.a = s.x;` statements interleave load/store pairs, is a block of temporaries
   loaded first; whether the next group's loads wait for the stores is alias analysis, so try it under

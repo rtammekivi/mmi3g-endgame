@@ -39,6 +39,9 @@ generated from the firmware file.
   test from the stored `t % cap` where the original reloads it (174 of 214).
   The original reads `*len` through the incoming `r6` after computing `n`, which keeps `n` out of `r6`; `want =
   *len;` read first goes through `r6` but `n` still takes it, read after `n` goes through `r11` (131 either way).
+  An uninitialised `register unsigned *l6 __asm__("r6")` as an input of `__asm__ ("" : "+r" (n) : "r" (l6));`
+  after the clamp keeps `r6` live over `n`, and the `*len` read then goes through `r6` as in the original; `n`
+  lands in `r2` (the original's `cap` load register is `r1`), and pinning `n` to `r1` on top of it spills again.
 - A `switch` whose bodies sit in the original's order puts the case bodies in source order and the compares in value
   order (`GCFMem_Seek`: `case 2` written first); a failure block that sits ahead of the success block needs a `goto`
   to the later one.
@@ -60,6 +63,10 @@ generated from the firmware file.
   `while ((p != NULL) & !found)` give the entry's `movt` order and `cmp/pl r2`, but fold the entry's `& 1` (the
   original's `and r3,r1` with `go`'s 1), keep `mem` in `r13` instead of `@r14` (118 of 148); the condition as a
   flag computed at both ends (`w = ...; for (;;) { if (!w) break; ... }`) is worse (133 of 150).
+  Swept without pins over five declaration orders and the loop test as `(p != NULL) & !found`, `&&`, `found == 0`,
+  `found != 1`, `found ^ 1`, `1 - found`, `!((p == NULL) | (found == 1))`: at best 113 differ (`found` pinned to
+  `r13` or behind a `+r` asm, `found != 1`), which still computes both operands at the entry where the original
+  branches on the `mem == 0` flag first and `and`s the rest with `go`'s `1`.
 - A derived value computed into a fresh register (`mov r8,r1; add #-28,r1`) while the source is stored later is
   computed before that store in the source (`p->room = size - 28; p->size = size;`, `MemMgr_Init`).
 - A field read after a join is reloaded without `volatile`: cse does not carry the stored value over the label,
