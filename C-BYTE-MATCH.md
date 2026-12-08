@@ -1569,6 +1569,10 @@ When a function is within a few dozen halfwords and 5–10 plausible C shapes ex
   pass; raw byte stores (`((unsigned char *)d)[96] = v`) have none and stay behind it. With the order fixed by
   dependences, a non-volatile hard-register dummy (`__asm__ ("" : "=r" (z))` after the store, used after the bytes)
   steers the allocation without the scheduling barrier a volatile one adds (io-media-nvidia `cd_cmd_ea.c`).
+- **`not r0,rN; mov #0,r0; cmp/pz rN; bt` with the error return out of line** is the success test first:
+  `if (__builtin_expect(NV_SUCCEEDED(r), 1)) return 0; return err;` (`NV_SUCCEEDED` a `bool` inline `r >= 0`);
+  the failure test first with any expect puts the wrong constant in line (io-media-nvidia `dvd_read_sector.cc`,
+  which also needed its `lba` `unsigned` before the cdb stores fell into source order).
 - **Two fields loaded before the first of two tests**: `int l = rd.len; if (rd.more == 0) if (l == 0)` loads both
   ahead of the first branch; `&&` on two plain locals folds to one `or` test.
 - **`mov.l @(n,rP),r5; mov #0,r6` before a call is a 64-bit argument**: an `unsigned` field passed to an `unsigned long long` parameter (an `unsigned long long` member gives two loads), not a `P2 {a, 0}` struct (whose `mov #0,r6` is scheduled first and then fills the delay slot of a preceding `bf`).

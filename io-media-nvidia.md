@@ -959,11 +959,6 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
 - `FUN_080c7e80` (CNvCss open title, `src/io-media-nvidia/park/dvd_open_title.cc`): flow and pool match (needs `int
   k[2] = {a, c}` and NV_FAILED); renamed registers differ: the trace object in r13 (original r9) in the inline
   trace-init blocks and the sink `vt[13]` call through r1 (original r13).
-- `FUN_080c93a0` (DVD READ(10) of one sector, `src/io-media-nvidia/park/dvd_read_sector.cc`): the original stores in
-  source order (zero words 4, 0, 8, then cdb[0], [8], [2], [3], [4], [5], [7]); ours hoists cdb[2] and cdb[7].
-  The lba shifts are logical (`shlr16`/`shlr8`), so `lba` is unsigned. Byte stores through a `volatile unsigned char *`
-  give the original's cdb order but not the zero-word order (56). `= {0x28}`, `__builtin_memset`, a pointer alias,
-  casts, `-fno-schedule-insns`, no `-frename-registers` and stock 3.3 don't help.
 - CSS authentication (`dvd_auth_title.cc`) takes `DvdDrive *const d`.
 - `FUN_080c9000` (DVD READ DISC KEY, `src/io-media-nvidia/park/dvd_disc_key.cc`): around `memset(buf, 0, 0x804)`
   the original loads 0xad into r8 before the call, shifts `agid << 6` after it and zeroes the cdb @8, @0, @4; ours
@@ -1015,7 +1010,7 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   `-fno-strict-aliasing` helps only the ES probe (437 to 394) and the dmx process (364 to 348), now in their drafts.
 - A pair-move sweep (two statements at a time, every pair of positions within 6-10 lines, `out/t2/pairsw.py` in the
   unpark-iom-b10 wip) over every draft from `FUN_080e9260` on matched Init and Seek and moved these drafts (now in
-  `park/`): Flush 108 to 82, Feed 14 to 13, READ CD 126 to 92, READ(10) sector 53 to 31, disc key 46 to 44, demux
+  `park/`): Flush 108 to 82, Feed 14 to 13, READ CD 126 to 92, READ(10) sector 53 to 31 (since matched), disc key 46 to 44, demux
   open 84 to 80, demux seek 349 to 251, MPA header parse 394 to 199, SPU output select 78 to 69 (its `out_id` store
   now follows the `Set` call; check that `Set` doesn't read it). A greedy `throw()` add/drop sweep over the SjLj drafts
   only moved the MPA probe (437 to 431). No pair move, switch-arm order, `enum` field or expect placement moved
