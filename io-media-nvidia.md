@@ -165,24 +165,20 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   `-fno-regmove` in the cflags fixed `FUN_0809c7a0` (`nedl_surf_info.cc`); one shared loop counter for two loops
   fixed `FUN_0809d420`.
 - `FUN_0809fba0` (NEDL worker capture step, `src/io-media-nvidia/park/nedl_worker_idle.cc`, SjLj, LSDA 0x837a986,
-  to 0x80a01c0): full draft, same size and block layout, 551 of 784 halfwords off (registers and scheduling from the
-  `memset` of the 40-byte id on). The frame needs the second lock as a separate class with the same `.set` ctor/dtor
-  (a `vip_lock` there shares the first lock's slot), one `return r;` at the end (early returns add a return-value
-  slot), `int ok;` declared before `r` (slot order 0xac/0xb0) and `__builtin_expect` on the `nv_sem_get` failure.
-  Left: the original reloads `self` twice around the zeroing (r11 for the id, r1 for `&sched`) with r10/r9 zeros,
-  ours once with r7/r3, and the register choices after it. `-fno-rerun-cse-after-loop` is slightly better (547).
-  `-fno-defer-pop` (now in the draft) matches everything before the zeroing, pool order included (498); moving
-  `s = &self->sched` or `dst` around the `memset` is worse.
-  Greedy empty asms over 56 slots (485), asm uses of `self` (463) and an `int`/`void` sweep of every callee
-  (489) leave the cascade in place. `throw()` on the `vip_lock` constructor and on `nv_sem_count` (the draft)
-  bring it to 408 of 784, with the same cascade from the zeroing on; on any other callee it doesn't help.
-  On top of that, empty-asm runs at 56 slots (404), asm uses of `self`/`s`/`v`/`ok`/`r` (398) and r0-r14 pins
-  over slot pairs six apart (388, r14) leave the cascade; so do `memset(dst, 0, len)` through the locals in any
-  order (490 or worse).
-  The original reads `self` from its frame slot twice (`@(r0,r15)` into r11 for the id base, `@(44,r4)` into r1
-  for `&sched`), as for two spilled pseudos sharing the slot; the zeroing as `long long`, `{long, long}`,
-  `{void *, void *}` or ten `int` stores, the clear and the clock marks as inline helpers taking `self`/`&sched`,
-  and the `memset` before, between or after `dst`/`len` stay at 408 or worse.
+  to 0x80a01c0): full draft, same size and block layout, 234 of 784 halfwords off. The frame needs the second lock
+  as a separate class with the same `.set` ctor/dtor, one `return r;` at the end, `int ok;` declared before `r`.
+  The main path is the fall-through of `if (nv_sem_get(...)) { ... } else { trace }` (no call-site store before the
+  `set(1)` mark, as in the original; the `else`-label form adds one), the `vip_lock` constructor throws, and the
+  default `-fdefer-pop` (the original addresses frame slots off the unpopped `sp` after `nvma_vip_read`); that gives
+  the double `self` read and the r10/r9 zeroing. Left: in the zeroing block the second `self` load and the `len`
+  store are scheduled after the zero stores (the original hoists them), the `&a`/`&b` spill slots in the
+  `nv_parse_id` failure block reloaded r0-indexed (the original off an `sp + 0xbc` base, so its pool has no
+  0xd8/0xdc words), and the trace-block registers. In the original the trailing `nv_sem_count` in the trace arm
+  throws (a store before it); dropping `throw()` there gives that store but 267 overall.
+  Tried this round: `memset` alternatives (`long long`/int/pair stores, a 40-byte struct value-initialised or
+  as a member type: 449-705), `memset` against `dst`/`len`/`s` orders, `&self` taken or escaped (507-677), the
+  marks as inline helpers (no change), `a`/`b`/`c` declaration places and orders, `ok` at nine places, and the
+  33-flag sweep (none below 234).
 - `FUN_08096800`/`FUN_080970a0` (`Nedl::Nedl` C2/C1, `src/io-media-nvidia/park/nedl_ctor.cc`): flow, member
   layout, profiler block, loops, handler table, landing pads and LSDA match; 1164 of 1916 lines differ, all register
   and schedule cascade. The first 144 lines match: the member stores before `m310` need `long` for `m220`, `m224`,

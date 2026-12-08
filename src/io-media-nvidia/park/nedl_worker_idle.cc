@@ -1,4 +1,4 @@
-/* asmtree-cflags: -gcc=q3.3 -O2 -fomit-frame-pointer -frename-registers -fno-defer-pop -nopad */
+/* asmtree-cflags: -gcc=q3.3 -O2 -fomit-frame-pointer -frename-registers -nopad */
 /* asmtree-syms: _Znaj=0x08044fdc atexit=0x08045b1c memcpy=0x0804524c __gxx_personality_sj0=0x08045c24 _Unwind_SjLj_Register=0x08295200 _Unwind_SjLj_Unregister=0x082952a0 _Unwind_SjLj_Resume=0x082958a0 */
 namespace std {
 extern "C" void *memcpy(void *d, const void *s, unsigned int n);
@@ -50,7 +50,7 @@ struct nedl_msg {
 
 struct vip_lock {
     int d[2];
-    vip_lock(void *m) throw() ;
+    vip_lock(void *m);
     ~vip_lock();
 };
 __asm__(".set _ZN8vip_lockC1EPv, FUN_08165640");
@@ -139,9 +139,7 @@ int nedl_worker_idle(nedl_worker *self)
     nedl_sched *s = &self->sched;
     if (s->clk && s->clk_id != -1)
         s->clk->vt->set(s->clk, s->clk_id, 2);
-    if (__builtin_expect(!nv_sem_get(self->sem, &v, 10), 0)) {
-        nv_trace_print(nv_trace_get(), 1, s_no_buffer, nv_sem_count(self->queue));
-    } else {
+    if (nv_sem_get(self->sem, &v, 10)) {
         memset(self->id, 0, sizeof self->id);
         void *dst = self->id;
         unsigned len = sizeof self->id;
@@ -198,6 +196,8 @@ int nedl_worker_idle(nedl_worker *self)
             }
             self->sched.sink->vt->frame(self->sched.sink, self->frames, self->sched.sent);
         }
+    } else {
+        nv_trace_print(nv_trace_get(), 1, s_no_buffer, nv_sem_count(self->queue));
     }
     return r;
 }
