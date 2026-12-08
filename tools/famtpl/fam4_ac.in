@@ -1,0 +1,14 @@
+//@family 086c9dd4
+//@head -fno-omit-frame-pointer
+//@shared-begin
+int hbListCheckIndex(const void *, int, int) __asm__("FUN_080849dc");
+//@shared-end
+struct E@@A@@ { char d[@@1<<I15@@]; };
+struct L@@A@@ { int c; int cap; E@@A@@ *d; E@@A@@ dflt; };
+E@@A@@ *f@@A@@(L@@A@@ *l, int i) __asm__("FUN_@@A@@");
+E@@A@@ *f@@A@@(L@@A@@ *l, int i)
+{
+    if (hbListCheckIndex(l, i, @@H7@@))
+        return &l->d[i];
+    return &l->dflt;
+}
