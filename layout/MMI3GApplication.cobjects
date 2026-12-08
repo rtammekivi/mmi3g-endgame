@@ -1561,3 +1561,5 @@ split src/MMI3GApplication/usb/CUsbR37A.cc
 split src/MMI3GApplication/usb/CUsbR37B.cc
 split src/MMI3GApplication/browser/CBrowserR37B.cc
 split src/MMI3GApplication/media/CMedR38C.cc
+split src/MMI3GApplication/av33/AV33A.cc
+split src/MMI3GApplication/av33/AV33B.cc
