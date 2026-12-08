@@ -1,0 +1,13 @@
+//@family 0840d148
+int h@@A@@(char *) __asm__("@@P1@@");
+int k@@A@@(char *, int) __asm__("@@P2@@");
+void m@@A@@(char *, int) __asm__("@@P3@@");
+int f@@A@@(char *self) __asm__("FUN_@@A@@");
+int f@@A@@(char *self)
+{
+    int r = h@@A@@(self + @@H7@@);
+    char *s = self + @@H9@@;
+    if (!k@@A@@(s, 0) && r)
+        m@@A@@(s, 0);
+    return r;
+}

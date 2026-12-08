@@ -1,0 +1,14 @@
+//@family 0844ba9c
+//@head -fno-optimize-sibling-calls
+int eq@@A@@(int, int, int) __asm__("@@P0@@");
+int f@@A@@(int *a, int *b) __asm__("FUN_@@A@@");
+int f@@A@@(int *a, int *b)
+{
+    int x = a[0];
+    if (x == b[0]) {
+        if (x == 0)
+            return 1;
+        return eq@@A@@(a[@@I12@@ / 4], b[@@I14@@ / 4], x);
+    }
+    return 0;
+}

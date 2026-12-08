@@ -1,0 +1,12 @@
+//@family 08543958
+int lbf@@A@@(char *, int *) __asm__("@@P0@@");
+char *at@@A@@(char *, int) __asm__("@@P1@@");
+int cmp@@A@@(char *, char *, int *) __asm__("@@P2@@");
+int f@@A@@(char *self, int *key) __asm__("FUN_@@A@@");
+int f@@A@@(char *self, int *key)
+{
+    int i = lbf@@A@@(self, key);
+    if (i >= *(int *)self || cmp@@A@@(self + @@I20@@, at@@A@@(self, i), key))
+        i = -1;
+    return i;
+}

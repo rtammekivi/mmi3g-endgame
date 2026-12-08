@@ -1,0 +1,18 @@
+//@family 0865f2fc
+//@shared-begin
+struct G {
+    char b[8];
+    G(const void *, ...);
+    ~G();
+};
+//@shared-end
+//@syms _ZN1GC1EPKvz=0x086eb0e4 _ZN1GD1Ev=0x086eb108
+int find@@A@@(char *, const int &) __asm__("@@P2@@");
+int *at@@A@@(char *, int) __asm__("@@P3@@");
+int f@@A@@(char *self, int key) __asm__("FUN_@@A@@");
+int f@@A@@(char *self, int key)
+{
+    G g(*(const void **)(self + @@H7@@));
+    char *s = self + @@H13@@;
+    return *at@@A@@(s, find@@A@@(s, key));
+}

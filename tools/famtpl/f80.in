@@ -1,0 +1,16 @@
+//@family 0861bc60
+int lbf@@A@@(char *, int *) __asm__("@@P0@@");
+char *at@@A@@(char *, int) __asm__("@@P1@@");
+int cmp@@A@@(char *, char *, int *) __asm__("@@P2@@");
+void ins@@A@@(char *, int, int, int *) __asm__("@@P3@@");
+int f@@A@@(char *self, int *key) __asm__("FUN_@@A@@");
+int f@@A@@(char *self, int *key)
+{
+    int r = 0;
+    int i = lbf@@A@@(self, key);
+    if (*(int *)(self + @@I13@@) || i >= *(int *)self || cmp@@A@@(self + @@I25@@, at@@A@@(self, i), key)) {
+        ins@@A@@(self, i, @@I36@@, key);
+        r = 1;
+    }
+    return r;
+}
