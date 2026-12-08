@@ -1745,3 +1745,4 @@ split src/MMI3GApplication/fam3/Fl.cc
 split src/MMI3GApplication/fam3/H1.cc
 split src/MMI3GApplication/fam3/H2.cc
 split src/MMI3GApplication/fam3/Fr.cc
+split src/MMI3GApplication/fam3/H3.cc
