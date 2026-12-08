@@ -29,7 +29,9 @@ int fmt_negotiate(void *src, struct mm_src_ops *sops, void *dst, struct mm_dst_o
     int n;
     int r;
 
-    if (src == 0 || sops == 0 || dst == 0 || dops == 0 || out == 0)
+    if (src == 0 || sops == 0)
+        return 22;
+    if (dst == 0 || dops == 0 || out == 0)
         return 22;
     siter = 0;
     while (sops->enumerate(src, &ref, &siter) > 0) {
