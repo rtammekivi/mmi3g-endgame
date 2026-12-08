@@ -236,31 +236,6 @@ int CNvMpegPsParser::GetCount(long long *out)
     return 0;
 }
 
-int CNvMpegPsParser::AddAudio(int i, int x, int y, const NvPsAInfo *const p)
-{
-    if (i != 0)
-        return 0x8000000a;
-    int r = 0;
-    adone = 1;
-    if (state == 6 && vdone) {
-        state = 3;
-        r = 3;
-    }
-    if (state != 5)
-        flags.Set(0, 0);
-    has_audio = 1;
-    as[i].valid = 1;
-    as[i].type = y ? 2 : 1;
-    as[i].x12 = p->x0;
-    as[i].x16 = p->x4;
-    as[i].x20 = p->x8;
-    as[i].x24 = p->x12;
-    int t = sink->vt->audio(sink, &as[i]);
-    if (t)
-        r = t;
-    return r;
-}
-
 int CNvMpegPsParser::X5()
 {
     return 0;

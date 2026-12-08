@@ -733,10 +733,7 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   sums and `(p[2] & 0x80) != 0` for the first SPS flag.
 - CNvMpegPsParser (vtable 0x82b2378, `nv_mpeg_ps_parser_*.cc`, `nv_ps_parser_*.cc`): sink at 0x190, state 0x198, input
   buffer 0x1a0 (0x800), 64-bit times 0x9bc-0xa04, video streams 0xae8 (8 x 32), audio 0xbe8 (28 each). Parked in
-  `park/nv_ps_parser.cc` (score each by copying it alone after the header): `FUN_08124ac0` (AddAudio, 16 of 128):
-  `const NvPsAInfo *const p` gives the separate `p+8`/`p+12` float loads; left: `i` and the `this+0x17c` base swap
-  r9/r11 and `p->x0` loads after the type store (all 5040 store orders, `may_alias` and the pin/asm greedy sweep
-  don't move it). `FUN_08124240` (Seek, 58 of 272): the original's
+  `park/nv_ps_parser.cc` (score each by copying it alone after the header): `FUN_08124240` (Seek, 58 of 272): the original's
   regrename puts `inbuf` in r9, so sched2 hoists its `0x1a0` above `flags.Reset()`, and `&time` in r11 above the
   last `Set`; ours renames the `Reset` address to r9 instead (no flag, `may_alias` or greedy step below 53).
   `FUN_081244a0` (GetBuffer, 116 of 160): the original saves r14 and allocates b r8, n r12, ok r13 with r9 free for

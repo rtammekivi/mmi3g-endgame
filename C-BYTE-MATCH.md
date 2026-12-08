@@ -230,6 +230,8 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   and diff the lists; the first offset where they part is the missing pseudo's slot, and the instruction using it
   names the value (`nv_conn_req_file_copy.cc`: a call's result reused `r` where the original has a second `int`).
 - **Store issued too late**: a store sched2 places later than the original (an independent compare goes first) gains priority from an output dependence: give it the alias set of a later store in the block (`void *arg` stored before a `void *` global field, bt_secModeSet). A global's address loaded in the compare block, before the branch, is a block-local `g = &glob` with a store in every arm. The reverse, a frame store issued before a constant load the original puts first, drops that priority with a type unlike the later stores (`void *type` among `int` fields, obsrv_putStart).
+- **A field load hoisted above an `int` store in the original only**: the loaded field is an `enum` (its own alias
+  set in C++), not `int` or `unsigned`; `may_alias` and `volatile` go the other way (nv_ps_parser_add_audio.cc).
 - **Global's address loaded after the value stored into it**: `mov.l @(4,rA),r2; mov.l pool,r1; mov.l r2,@(4,r1)`
   where ours loads the pool word first is the field's pointer type: two `char *` fields where ours had `void *`
   and `char *` (sdap_write's `sdap_iter`).
