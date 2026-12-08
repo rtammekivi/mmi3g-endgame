@@ -1358,6 +1358,7 @@
 080d9734 src/PSSBSSProcess/smlc_SendStatus.c
 080d9970 src/PSSBSSProcess/smlc_SyncHdr.c
 080d9c1c src/PSSBSSProcess/smlc_HdrStatus.c
+080d9ce8 src/PSSBSSProcess/smlc_LoadItems.c
 080d9ef4 src/PSSBSSProcess/smlc_AuthStatus.c
 080da144 src/PSSBSSProcess/wbxml_str.c
 080da264 src/PSSBSSProcess/wbxml_out.c

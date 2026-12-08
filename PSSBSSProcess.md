@@ -1002,13 +1002,6 @@ noted. Halfword and line counts are the size of the difference.
   Left: the type 4 app-parameter loop (the original computes `i + 1` and `i + 2` up front and addresses the local
   through `&s`), the type 10 sub 1 branch order and its tails, which the original crossjumps into type 11's
   `state = 3; obsrv_close(p)`, and the scheduling in type 3. Not yet swept.
-- smlc_LoadItems (080d9ce8, C in out/wip/pss-mid16 with its `smlc.h`, 2 halfwords): needs `sess` at 0x38 as the
-  item list type (a union with another pointer type there blocks hoisting the list loads) and the inline node list at
-  `op + 0x18`. The two loops never advance (the original's bug); the link loop matches only as
-  `if (smlc.sess->next->next) for (p++; smlc.sess->next; p = p->next) p->next = p + 1;`. Left: the original copies the
-  malloc result into r2 for the `node.next` store and keeps `p` in r9, and in the default arm addresses `p->len` from
-  `p` (`mov r9,r2; add #32`), not from the `&p->type` register. A separate malloc local, `p = q` copies, `if`/`else`
-  for the switch and casts on the `len` store tried.
 - sml_TransportEvent (080b3794, C in out/wip/pss-mid16, ~200 halfwords): a `void *p` parameter with `s = p` declared
   after the event local gives the prologue's two copies of `s` (r8, r11). Left: case 4 indexes the target table with
   a zero register (`mov #0,r3`, then `shld` by 4) for `targets[0]` and keeps that block before the case. A loop over

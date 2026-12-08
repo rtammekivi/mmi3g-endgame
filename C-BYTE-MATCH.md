@@ -472,6 +472,14 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   older register as class head and substitutes it for every use of a plain copy, then deletes the copy. When the
   original's uses of the copy come before any such change, `__asm__ __volatile__ ("" : "=r" (last))` right after
   the copy ends the equivalence without code (libscp_core `MsgQueue_ReceiveMsg_by_Prio`).
+- **Call result stored from a second copy**: `mov r0,r9; mov r0,r2` after a call, with the global store taking r2
+  and the long-lived pointer r9, is a value tested and stored under its own name while a copy goes on: `q = f(n);
+  p = q; if (q == 0) return 12; __asm__ ("" : "+r" (p)); g.head = q;`. Without the asm, cse makes `p` (the copy
+  that lives longer) the class head and stores from it; the asm above the test instead lets ce3 hoist the `return`
+  constant (smlc_LoadItems).
+- **Load kept behind a store of another field type**: a `mov.w` load the original issues after a `char *` store
+  into another struct, where ours lifts it, reads a bitfield: `unsigned short len : 16;` gives the access the
+  containing struct's alias set, which conflicts with every member type (smlc_LoadItems, `smlc_sess.len`).
 - **Load not hoisted above a `void *` store**: a field load the original schedules above `*msg = e->msg` (`void
   **msg`) where ours waits for the store is a field of another pointer type: the `void *` field shares the store's
   alias set. A PAL handle field declared `sem_t *` instead of the `void *` typedef (`MsgQueue_ReceiveMsg`).

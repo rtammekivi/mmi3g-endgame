@@ -27,7 +27,7 @@ struct smlc_sess {
     unsigned char type;
     char pad05[0x0c - 0x05];
     char *data;
-    unsigned short len;
+    unsigned short len : 16;
     char pad12[0x1c - 0x12];
     struct smlc_metInf *meta;
     struct smlc_uri *src;
@@ -51,9 +51,28 @@ struct smlc_chal {
     unsigned short noncelen;
 };
 
+struct smlc_node {
+    struct smlc_node *next;
+    unsigned char type;
+    char pad05[0x08 - 0x05];
+    char *src;
+    char *tgt;
+    void *format;
+    void *mtype;
+    char pad18[0x1c - 0x18];
+    char *data;
+    unsigned short len;
+};
+
 struct smlc_op {
-    char pad00[0x18];
-    struct smlc_chal *chal;
+    char pad00[0x08];
+    char area[0x10 - 0x08];
+    unsigned char kind;
+    char pad11[0x18 - 0x11];
+    union {
+        struct smlc_chal *chal;
+        struct smlc_node node;
+    };
 };
 
 struct smlc_dev {
