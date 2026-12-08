@@ -64,8 +64,11 @@ struct nv_vcfg {
     int idx;
 };
 
+typedef int __attribute__((may_alias)) ia;
+typedef void *vp;
+typedef char ca;
 struct nv_mode {
-    int a;
+    ia a;
     int b;
     int c;
     int d;

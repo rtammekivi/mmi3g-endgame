@@ -120,6 +120,11 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   Separate local arrays for the `md` members (header, `wstr`, `iov`, `lens`, `strs`) put them at other frame
   offsets under 2.95 (278 lines).
   Greedy empty asms over 97 slots and an `int`/`void` callee sweep stay at 217 halfwords.
+  The mask is no local: `d->mask` written in the loop makes `&d->mask` a loop.c movable hoisted after `i = 0`,
+  like the original (212); the strings/lengths bases are the same kind of movable, but `md.strs[i]` expands
+  through the legitimized `fp + 0x1fc + 36` and no spelling found gives the original's plain `fp + 0x220`:
+  pointer-arithmetic forms of each access (`*(md.strs + i)`, casts off `&md`), pointer locals at three places
+  and a split `s` store stay at 212 or worse. `register unsigned n __asm__("r12")` (the draft) gives 198.
 - `FUN_08083f20` (event route build, called from `MmFinalizeGraph`, `src/io-media-nvidia/park/event_routes.c`, 2.95
   `-O2`): same instructions, but call-saved registers rotated (graph r10, event r12, inner index r13, buffer cursor
   r11 in the original; ours r11, r13, r10, r12) and the spilled `i * 28` offset and `first` flag swap their slots
@@ -188,6 +193,8 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   Greedy empty asms over 56 slots (485), asm uses of `self` (463) and an `int`/`void` sweep of every callee
   (489) leave the cascade in place. `throw()` on the `vip_lock` constructor and on `nv_sem_count` (the draft)
   bring it to 408 of 784, with the same cascade from the zeroing on; on any other callee it doesn't help.
+  On top of that, empty-asm runs at 56 slots (404), asm uses of `self`/`s`/`v`/`ok`/`r` (398) and r0-r14 pins
+  over slot pairs six apart (388, r14) leave the cascade.
 - `FUN_08096800`/`FUN_080970a0` (`Nedl::Nedl` C2/C1, `src/io-media-nvidia/park/nedl_ctor.cc`): flow, member
   layout, profiler block, loops, handler table, landing pads and LSDA match; 1164 of 1916 lines differ, all register
   and schedule cascade. The first 144 lines match: the member stores before `m310` need `long` for `m220`, `m224`,
@@ -209,6 +216,8 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   Empty-asm runs, asm uses of `self`/`i`, r0-r13 pins over every slot pair and an `int`/`void` callee sweep
   stay at 110-114 of 448. `throw()` on `nv_stop_all` (the draft) gives 111; on any other callee it is worse, and
   so is `-fno-if-conversion`.
+  On top of the `throw()`, an asm use of `self` gives 107 and stacked pins (greedy, `nv_port_alloc.cc.greedy`)
+  87, mostly in the `new nv_grab` block; the colour and loop tail stay as they are.
 - `nedl_nvma_init.c` (0x809abc0, NVMA init): the trace init stores `size` before `level`, and both version
   results go through one `ok` variable (`ok = nvma_version(...); if (ok == 0) ...; ok = nvma_rm_version(&rm);`):
   its longer life makes it cse's class head, so the first trace init stores `x4` from it (r0), not the guard byte.
@@ -223,7 +232,11 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   With `-ffunction-sections` the four count 4, 48, 60 and 47 halfwords. For `cb60`, empty-asm runs, r0-r8
   dummies and asm uses of `self`/`d`/`v` at each slot stay at 4; dropping either expect changes none of the four.
   The `set_mode` load as a function-pointer local at each of five positions in all 24 orders of the four `md`
-  stores, with and without `may_alias` on `nv_disp_vt`, bottoms out at the draft.
+  stores, with and without `may_alias` on `nv_disp_vt`, bottoms out at 4.
+  `may_alias` on `nv_mode::a` (the draft; also a union of `int` with a pointer) puts the `set_mode` load after the
+  md stores (3), but then the `vt` load waits for the `md.a` store too; the original's `vt` load conflicts with
+  neither. Every `int`/`may_alias`/pointer-union mix over the five fields and a `vt` local at five places stay at
+  3 or worse.
 - `FUN_0809d4c0` (capture frame done, `src/io-media-nvidia/park/nv_frame_done.cc`): 105 of 688 halfwords, same size.
   `fill = 0` declared before the sub rect (its zero stores the rect's `p0`), set under `__builtin_expect(..., 1)`, the
   sub rect stores in `p0.x, p1.x, p0.y, p1.y` order, and the std test is `!x0 || (!x8 && x30c)`. Left: in the first

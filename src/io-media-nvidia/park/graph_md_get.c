@@ -113,13 +113,12 @@ int graph_md_get(struct dev_ctp *ctp, struct dev_msg *msg, unsigned len, struct 
     unsigned char *buf;
     unsigned k;
     unsigned total;
-    unsigned short *mask;
     const struct md_part *t;
     unsigned char *out;
     const unsigned char *s;
     unsigned sum;
     unsigned c;
-    unsigned n;
+    register unsigned n __asm__("r12");
     unsigned i;
     void *v;
     int r;
@@ -163,10 +162,9 @@ int graph_md_get(struct dev_ctp *ctp, struct dev_msg *msg, unsigned len, struct 
     }
     memset(md.lens, 0, sizeof md.lens);
     total = 0;
-    mask = &d->mask;
     for (i = 0; i < 16; i++) {
         n = 0;
-        if ((unsigned)*mask >> i & 1) {
+        if ((unsigned)d->mask >> i & 1) {
             s = md.strs[i] = md.h.str[i];
             if (s) {
                 r = utf8_decode(s, 4, &c);
@@ -197,7 +195,7 @@ int graph_md_get(struct dev_ctp *ctp, struct dev_msg *msg, unsigned len, struct 
                 }
             }
             if (n == 0)
-                *mask &= ~(1 << i);
+                d->mask &= ~(1 << i);
         }
         md.lens[i] = n;
     }
