@@ -191,12 +191,6 @@ generated from the firmware file.
   with only `GL_NEAREST` inline get no closer.
 - `hglMeshCreate` (465 of 586): a first pass. The zeroed buffers as initializers and the counters declared before
   them got the prologue close; the frame slots of `buf` and its views still differ.
-- `hgfDisplayCreate` (2 of 172): the original copies `r5` before `r4`, as in `hgfTargetCreate` below. Its
-  zeroing is `memset`.
-- `hgfTargetCreate` (2 of 120): the original copies the last parameter into its
-  callee-saved register first (`mov r5,r10; mov r4,r9`), ours in order. A
-  `p = d->p` local, assigning the allocation as a statement, local order, `&`/`|` conditions, a local copy of the
-  parameter and a K&R definition with the declarations reordered don't move it.
 - `hgListScan` (202 of 250, most of it a shift): the original keeps a `0` in `r13` for both the allocator's stack
   argument and `n->next`, which pushes `suffix` into `fr13`. Ours loads `0` twice. A zero local in the loop or at
   function scope is propagated away.

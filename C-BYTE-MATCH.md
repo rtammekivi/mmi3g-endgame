@@ -873,6 +873,9 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   last real use, it also stretches the live length and lands between: `name` beat a stacked `size` copy for `r13`
   without overtaking the context, with the asm right before the `memset` that follows the call taking `name`
   (HWGFont_create). Sweep the position over every block from the last use to the end.
+- **Parameters copied last first**: callee-saved copies of the parameters in reverse order (`mov r5,r10; mov r4,r9`)
+  are locals initialised from renamed parameters, last one first: `void *src = src0; HGFDisplay *d = d0;`. A copy of
+  only one parameter, local order or a K&R definition don't give it (hgfTargetCreate, hgfDisplayCreate).
 
 ## 5. Sweep small hypotheses instead of guessing one by one
 

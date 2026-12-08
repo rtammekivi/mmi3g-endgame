@@ -270,8 +270,10 @@ static EGLint hgfConfigAttribs[] = {
 
 void hgfDisplayDestroy(HGFDisplay *d);
 
-HGFDisplay *hgfDisplayCreate(HGFPlatform *p, int idx)
+HGFDisplay *hgfDisplayCreate(HGFPlatform *p0, int idx0)
 {
+    int idx = idx0;
+    HGFPlatform *p = p0;
     gf_display_info_t info;
     EGLint n;
     HGFDisplay *d = hgAlloc(p->ctx, sizeof(HGFDisplay), 0, 0, 0);
@@ -356,8 +358,10 @@ void hgfContextDestroy(HGFDisplay *d, HGFContext *c)
     hgFree(d->p->ctx, c);
 }
 
-HGFTarget *hgfTargetCreate(HGFDisplay *d, void *src)
+HGFTarget *hgfTargetCreate(HGFDisplay *d0, void *src0)
 {
+    void *src = src0;
+    HGFDisplay *d = d0;
     HGFTarget *t = hgAlloc(d->p->ctx, sizeof(HGFTarget), 0, 0, 0);
     int flags, i, r;
 
