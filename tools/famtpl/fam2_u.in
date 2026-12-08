@@ -1,0 +1,12 @@
+//@family 0852c624
+//@head -fcheck-new -fno-optimize-sibling-calls
+//@syms _Znaj=0x0807e760 _ZdaPv=0x0807e79c
+//@msyms _ZN7CHBListI9E@@A@@EC1ERKS1_=0x@@A@@ _Z10hbListCopyI9E@@A@@EvPT_PKS1_i=0x@@P3[4:]@@ _ZN9E@@A@@C1Ev=0x@@P1[4:]@@ _ZN9E@@A@@C1ERKS_=0x@@P2[4:]@@
+#include "CHBList.h"
+struct E@@A@@ {
+    E@@A@@();
+    E@@A@@(const E@@A@@ &o);
+    ~E@@A@@();
+    char m_d[@@I18@@];
+};
+template CHBList<E@@A@@>::CHBList(const CHBList &other);

@@ -1,0 +1,10 @@
+//@family 08562b34
+//@head -fno-omit-frame-pointer -fno-optimize-sibling-calls
+extern char vt@@A@@[] __asm__("d_@@'%08x' % H0@@");
+void base@@A@@(char *) __asm__("FUN_@@'%08x' % H3@@");
+void f@@A@@(char **self) __asm__("FUN_@@A@@");
+void f@@A@@(char **self)
+{
+    *self = vt@@A@@;
+    base@@A@@((char *)self);
+}

@@ -1,0 +1,9 @@
+//@family 085436d8
+//@head -fcheck-new
+//@msyms _ZN7CHBListI9R@@A@@E6removeEii=0x@@A@@
+#include "CHBList.h"
+struct R@@A@@ {
+    R@@A@@ &operator=(const R@@A@@ &e) __asm__("@@P2@@");
+    char m_d[@@I22@@];
+};
+template void CHBList<R@@A@@>::remove(int first, int last);

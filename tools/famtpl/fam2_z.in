@@ -1,0 +1,24 @@
+//@family 0856e900
+//@head -fno-omit-frame-pointer
+//@syms _ZN1SC1EPKc=0x08078040 _ZN1SD1Ev=0x08077774
+//@shared-begin
+struct S {
+    char b[4];
+    S(const char *);
+    ~S();
+};
+//@shared-end
+extern const char str@@A@@[] __asm__("@@P2@@");
+void *alloc@@A@@(int) __asm__("@@P3@@");
+void ctor@@A@@(void *, const S &, int, const S &, int, int, const int &) __asm__("@@P4@@");
+void *f@@A@@(int, int b, int c) __asm__("FUN_@@A@@");
+void *f@@A@@(int, int b, int c)
+{
+    S x(str@@A@@);
+    S y(str@@A@@);
+    int k = @@I21@@;
+    void *p = alloc@@A@@(@@H22@@);
+    if (p)
+        ctor@@A@@(p, x, b, y, c, @@I29@@, k);
+    return p;
+}

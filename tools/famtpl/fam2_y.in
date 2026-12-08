@@ -1,0 +1,15 @@
+//@family 08548b3c
+//@head -fcheck-new
+//@syms _Znaj=0x0807e760 _ZdaPv=0x0807e79c
+//@msyms _ZN9E@@A@@C1Ev=0x@@P2[4:]@@ _ZN7CHBListI9E@@A@@EC1Ei=0x@@A@@
+#define CHBLIST_CTOR_OUT_OF_LINE
+#include "CHBList.h"
+struct E@@A@@ {
+    int m[@@(1 << I11) // 4@@];
+    E@@A@@();
+    ~E@@A@@();
+};
+template <> CHBList<E@@A@@>::CHBList(int capacity)
+    : m_data((hbListInit(this, capacity), new E@@A@@[m_capacity])), m_default()
+{
+}
