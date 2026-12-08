@@ -427,13 +427,6 @@ AbProfileGetInfo and GPhoneSrv_SyncLines.
   8-entry byte table, but flow2's crossjumping merges the three ToString blocks the original keeps (and ce3 hoists the
   literal above the range check); `-fno-crossjumping` keeps them but then the error-call tails the original shares
   stay apart. `case 0: case 2: ... default:` labels drop the table.
-- sNetAccess_SendVersionResponse (0814ec28, C in out/wip/pss-r4): the code matches but for a rotation of r9-r12:
-  `err` gets r12 where the original has r9, and the cse'd function addresses sit one register lower. That needs
-  `void *handle` with `n = handle` after the first test, hw/sw declared before the lists, and a separate Append call
-  per arm of both version choices (crossjumped into one `jsr`). `register int err __asm__("r9")` gives everything
-  but the shared zero (stores use r1/r0, 15 aligned ops); unsigned/long `err`, declaring it last or zeroing it late
-  don't move it.
-  Asm-run sweep: 67 to 59.
 - sNetAccess_UpdateThread (0814c194, 7 halfwords, C in out/wip/pss-r4b): everything matches but the stores after
   the `msleep(1000)`: the original loads `remain`'s 32 into r0 with the spill base in r2 (state's 1 in r3), ours
   takes base r1 and values r2/r3, and sched2 then hoists the strlen address into r0. These are reload registers,

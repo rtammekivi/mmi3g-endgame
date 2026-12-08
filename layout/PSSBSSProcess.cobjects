@@ -2331,6 +2331,7 @@
 0814e548 src/PSSBSSProcess/sNetAccess_DeRegEvntCallbck.c
 0814e84c src/PSSBSSProcess/sNetAccess_RestFactCallback.c
 0814e9c0 src/PSSBSSProcess/sNetAccess_GetIODumpCback.c
+0814ec28 src/PSSBSSProcess/sNetAccess_SendVersionResponse.c
 0814efbc src/PSSBSSProcess/sNetAccess_GetVerCallback.c
 0814f120 src/PSSBSSProcess/sNetAccess_ResetSermuxPorts.c
 0814f17c src/PSSBSSProcess/sNetAccess_CloseSermuxPorts.c

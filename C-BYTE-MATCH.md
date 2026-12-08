@@ -1227,6 +1227,10 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   without the asm cse folds the copy to `mov #0`. A frame store the original issues before a `*out` store where ours
   keeps source order is a local of another alias set (`long state3`, passed as `(int *)&state3`), and its zero from
   the next loop's counter register is `i = 0; state3 = i; ret = 0; for (; ...)` (GPhoneTask_Process).
+- **A constant loaded after a call where ours loads it before**: `jsr; <slot>; mov.l X,r12` for `f(); v = K;` is an
+  empty `__asm__ volatile ("");` between the call and the assignment. If the barrier then swaps callee-saved
+  registers, separate `__asm__ ("" : : "r" (err));` statements after the assignment rank the other pseudo back:
+  1-2 too few, 3-5 right, 8 too many (sNetAccess_SendVersionResponse).
 
 ## 5. Sweep small hypotheses instead of guessing one by one
 
