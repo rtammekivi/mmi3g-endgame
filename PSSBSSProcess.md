@@ -970,10 +970,6 @@ noted. Halfword and line counts are the size of the difference.
   bt_os_strcmp(...) == 0` macros; `ret` has to outrank `s` for r8 (ours 9 refs over 46 insns, 0.59, against `s` 0.81)
   and the original loads the state byte once and zero-extends it at each use. An initialised `ret`, `ret = 1`
   inside the failing `if`s, `if (ret == 0) return ret;` at the end and `return 0` on success tried.
-- sSMS_SwitchTEStatus (08093e7c, C in out/wip/pss-mid13, 4 bytes short): only crossjumping differs. The original
-  keeps the GetDeviceID failure's own SendError2Router call; ours merges it into the call the sprintf, GetObjects and
-  `count == 0` failures share. `ret` before or after the call, a `nothrow` prototype, `goto` after the first failure
-  and the failure in a trailing `else` tried.
 - _dss_io_write (080bd1a8, C in out/wip/pss-mid14): two instructions. The arms are `s->mode == N && (fbusCmd = buf)
   != 0` (the assignment keeps fold from making `&&` bitwise) and `busy = 1` is the jump-equivalence register. The
   original loads the fbus callback's context from `s + 0xfc` with its own `mov.w` (ours `add #4` from the callback's

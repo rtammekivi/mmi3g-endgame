@@ -792,6 +792,7 @@
 08093084 src/PSSBSSProcess/SMS_GcfMsgMgr_Event_PhoneSMSDeliverCB.c
 080937c8 src/PSSBSSProcess/SMS_GcfMsgMgr_Call_SendCB.c
 08093b20 src/PSSBSSProcess/SMS_GcfMsgMgr_Call_WriteCB.c
+08093e7c src/PSSBSSProcess/sSMS_SwitchTEStatus.c
 08094060 src/PSSBSSProcess/sSMS_Read.c
 08094414 src/PSSBSSProcess/SMS_GcfMsgMgr_Call_ReadCB.c
 080945ac src/PSSBSSProcess/SMS_GcfMsgMgr_Call_SwitchStatusCB.c

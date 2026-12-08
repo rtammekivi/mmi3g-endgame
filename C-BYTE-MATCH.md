@@ -604,6 +604,10 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   mov.l r1,@(r0,r8)`) where ours sends one to the other's store: in the original something followed the store in that
   arm, e.g. the `name = ...; compose = ...;` assignments written after the store and scheduled above it
   (sPhone_Callback case 0x1e).
+- **An error call the original keeps out of a crossjump**: a failure arm with its own `jsr` (status `mov #5,rS` in
+  front of it) where ours branches into the call other arms share sets the status after the call: `error(m); ret =
+  5;`. sched2 still hoists the status store above the call, but crossjumping sees a different last insn
+  (sSMS_SwitchTEStatus).
 - **Status from a call result**: `tst r0,r0; bt.s; mov r0,rN` then `mov.w K,rN`, with no `mov #0` for the status
   anywhere earlier, is `ret = f(); if (ret != 0) ret = K;` with `ret` first assigned there (Psc_Create).
 - **Stack argument stored right after a field load**: the outgoing-argument store issued directly after the `r4` load
