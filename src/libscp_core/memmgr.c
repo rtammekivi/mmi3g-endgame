@@ -54,9 +54,176 @@ void MemMgr_Shutdown(void *mem)
     }
 }
 
-void *MemMgr_Malloc(void *p, unsigned int size, void **ref)
+typedef struct MemBlock {
+    unsigned int next;
+    unsigned int size;
+    void **ref;
+} MemBlock;
+
+static inline char *sMemMgr_Find(MemPool *p, unsigned int need, unsigned int *gap, unsigned int *off)
 {
-    return NULL;
+    char *cand = NULL;
+    char *ret = NULL;
+    int go = 1;
+    unsigned int best = 0x7fffffff;
+    unsigned int cur, end, g, n;
+    MemBlock *b;
+
+    if (p == NULL)
+        return (char *)p;
+    if (p->first == 0) {
+        if (p->room >= need) {
+            *gap = p->room;
+            ret = p->base;
+        }
+    } else {
+        *gap = (unsigned int)-1;
+        cur = p->first;
+        end = p->room + *off;
+        b = (MemBlock *)((char *)p + cur);
+        g = cur - *off;
+        if (g >= need) {
+            *gap = g;
+            cand = p->base;
+            if (g == need)
+                go = 0;
+            else
+                best = g - need;
+        }
+        while (go == 1) {
+            n = b->next;
+            if (n == 0) {
+                g = end;
+                go = 0;
+            } else {
+                g = n;
+            }
+            g = g - (cur + b->size) - 12;
+            if (g == need || (g > need && best > g - need)) {
+                cur = cur + b->size + 12;
+                *off = cur;
+                *gap = g;
+                cand = (char *)b + b->size + 12;
+                if (g == need)
+                    go = 0;
+                else
+                    best = g - need;
+            }
+            if (go == 1) {
+                cur = b->next;
+                b = (MemBlock *)((char *)p + cur);
+            }
+        }
+        ret = cand;
+    }
+    return ret;
+}
+
+static inline void sMemMgr_Link(MemPool *p, unsigned int *off, MemBlock *b)
+{
+    int go = 1;
+    unsigned int n;
+    MemBlock *c;
+
+    if (p == NULL || b == NULL)
+        return;
+    n = p->first;
+    if (n == 0) {
+        p->first = *off;
+    } else {
+        c = (MemBlock *)((char *)p + n);
+        if (c != NULL) {
+            if (n > *off) {
+                b->next = n;
+                p->first = *off;
+            } else {
+                do {
+                    n = c->next;
+                    if (n > *off) {
+                        b->next = n;
+                        c->next = *off;
+                        go = 0;
+                    } else if (n == 0) {
+                        c->next = *off;
+                        go = 0;
+                    } else {
+                        c = (MemBlock *)((char *)p + n);
+                    }
+                } while (go == 1);
+            }
+        }
+    }
+}
+
+void *MemMgr_Malloc(void *mem, unsigned int size, void **ref)
+{
+    int searching = 1;
+    int bestd = 0x7fffffff;
+    unsigned int gap = 0;
+    unsigned int off = 0;
+    unsigned int boff = 0;
+    MemPool *bp = NULL;
+    MemBlock *blk = NULL;
+    unsigned int need, n;
+    MemPool *q;
+    MemPool *nx;
+    char *c;
+
+    if (mem == NULL)
+        return NULL;
+    need = (size + 11) / 4 * 4 + 4;
+    off = 28;
+    q = mem;
+    do {
+        c = sMemMgr_Find(q, need, &gap, &off);
+        if (c != NULL && bestd > (int)(gap - need)) {
+            bestd = gap - need;
+            if (bestd == 0)
+                searching = 0;
+            bp = q;
+            boff = off;
+            ((MemBlock *)c)->next = 0;
+            ((MemBlock *)c)->size = need - 12;
+            blk = (MemBlock *)c;
+            if (ref != NULL)
+                *ref = c + 12;
+            blk->ref = ref;
+        }
+        nx = q->next;
+        if (nx != NULL && searching == 1) {
+            q = nx;
+            off = 16;
+        } else {
+            searching = 0;
+        }
+    } while (q != NULL && searching == 1);
+    if (blk == NULL) {
+        if (((MemPool *)mem)->grow != 0) {
+            n = need + 16;
+            if (n <= (unsigned int)((MemPool *)mem)->grow)
+                n = ((MemPool *)mem)->grow;
+            bp = internStarRec_PAL_calloc(n, 1);
+            if (bp != NULL) {
+                bp->room = n - 16;
+                if (q != NULL) {
+                    bp->first = 0;
+                    bp->base = (char *)bp + 16;
+                    bp->next = NULL;
+                    blk = (MemBlock *)bp->base;
+                    blk->size = need - 12;
+                    if (ref != NULL)
+                        *ref = (char *)blk + 12;
+                    blk->ref = ref;
+                    q->next = bp;
+                    boff = 16;
+                }
+            }
+        }
+        if (blk == NULL)
+            return NULL;
+    }
+    sMemMgr_Link(bp, &boff, blk);
+    return (char *)blk + 12;
 }
 
 void *MemMgr_Calloc(void *mem, unsigned int size, void **ref)
@@ -71,8 +238,75 @@ void *MemMgr_Calloc(void *mem, unsigned int size, void **ref)
     return p;
 }
 
-void MemMgr_Free__(void *p, void *ref)
+void MemMgr_Free__(void *mem, void *ptr)
 {
+    register void **ref __asm__ ("r11") = ptr;
+    register MemPool *p __asm__ ("r9");
+    MemPool *prev = NULL;
+    register int found __asm__ ("r13") = 0;
+    int go = 1;
+    MemBlock *pb;
+    MemBlock *b;
+    char *c;
+
+    if (mem == NULL || ref == NULL)
+        return;
+    if (*ref == NULL)
+        return;
+    p = mem;
+    __asm__ ("" : : "r" (found));
+    while (p != NULL && !found) {
+        if (p->first != 0) {
+            b = (MemBlock *)((char *)p + p->first);
+            c = (char *)b + 12;
+            if (c == *ref) {
+                p->first = b->next;
+                found = 1;
+                StarRec_PAL_memset(b, 0, b->size + 12);
+                go = 0;
+            } else {
+                c = (char *)b;
+                pb = b;
+                if (b->next == 0) {
+                    c += 12;
+                    go = 0;
+                } else {
+                    c = (char *)p + b->next + 12;
+                }
+                while (go == 1) {
+                    if (c == *ref) {
+                        c = (char *)p + pb->next;
+                        found = 1;
+                        pb->next = ((MemBlock *)c)->next;
+                        StarRec_PAL_memset(c, 0, ((MemBlock *)c)->size + 12);
+                        go = 0;
+                    } else {
+                        c = (char *)p + pb->next;
+                        pb = (MemBlock *)c;
+                        if (pb->next == 0) {
+                            go = 0;
+                            found = 0;
+                        } else {
+                            c = (char *)p + pb->next + 12;
+                        }
+                    }
+                }
+            }
+        }
+        if (!found) {
+            prev = p;
+            go = 1;
+            p = p->next;
+        }
+    }
+    if (p != NULL && prev != NULL) {
+        if (p->first == 0 && p != mem) {
+            prev->next = p->next;
+            internStarRec_PAL_free(p);
+        }
+    }
+    if (found == 1)
+        *ref = NULL;
 }
 
 int MemMgr_SetGC(void *mem, int dec)
@@ -102,7 +336,171 @@ int MemMgr_GetGC(void *mem)
     return ret;
 }
 
-int MemMgr_GC(void *p)
+static inline int sMemMgr_Compact(MemPool *p, unsigned int hdr)
 {
-    return 0;
+    int go = 1;
+    unsigned int off;
+    unsigned int gap;
+    MemBlock *b;
+    MemBlock *nb;
+
+    if (p == NULL)
+        return 0;
+    if (p->first != 0) {
+        off = p->first;
+        if (off != hdr) {
+            b = (MemBlock *)((char *)p + p->first);
+            p->first = hdr;
+            StarRec_PAL_memmove((char *)p + hdr, b, b->size + 12);
+            off = hdr;
+            b = (MemBlock *)((char *)p + p->first);
+            *b->ref = (char *)b + 12;
+        }
+        b = (MemBlock *)((char *)p + p->first);
+        do {
+            if (b->next == 0) {
+                go = 0;
+            } else {
+                off += b->size;
+                gap = b->next - off - 12;
+                if (gap == 0) {
+                    off = b->next;
+                } else {
+                    nb = (MemBlock *)((char *)p + b->next);
+                    b->next -= gap;
+                    off = b->next;
+                    StarRec_PAL_memmove((char *)b + b->size + 12, nb, nb->size + 12);
+                    nb = (MemBlock *)((char *)p + b->next);
+                    *nb->ref = (char *)nb + 12;
+                }
+            }
+            b = (MemBlock *)((char *)p + off);
+        } while (go == 1);
+    }
+    return 1;
+}
+
+static inline void sMemMgr_Merge(MemPool *p, MemPool *q, unsigned int hdr)
+{
+    MemBlock *last = NULL;
+    char *nb = NULL;
+    char *dst = NULL;
+    unsigned int off = 0;
+    MemBlock *src = NULL;
+    int go = 1;
+    unsigned int room;
+    unsigned int end;
+
+    if (p == NULL || q == NULL)
+        return;
+    end = hdr + p->room;
+    room = end - hdr;
+    if (p->first != 0) {
+        off = p->first;
+        for (;;) {
+            last = (MemBlock *)((char *)p + off);
+            dst = (char *)last + last->size + 12;
+            if (last->next == 0)
+                break;
+            off = last->next;
+        }
+        room = end - (off + last->size) - 12;
+    }
+    while (go == 1) {
+        if (q->first == 0)
+            go = 0;
+        else
+            src = (MemBlock *)((char *)q + q->first);
+        if (src != NULL && last != NULL) {
+            if (room >= src->size + 12 && go) {
+                if (p->first == 0) {
+                    q->first = src->next;
+                    room = end - (hdr + src->size) - 12;
+                    StarRec_PAL_memmove(dst, src, src->size + 12);
+                    nb = (char *)p + hdr;
+                    p->first = hdr;
+                } else {
+                    q->first = src->next;
+                    src->next = 0;
+                    room = end - (last->size + off + src->size) - 24;
+                    StarRec_PAL_memmove(dst, src, src->size + 12);
+                    last->next = last->size + off + 12;
+                }
+                if (nb != NULL && last != NULL) {
+                    off = last->next;
+                    last = (MemBlock *)nb;
+                    nb += 12;
+                    *last->ref = nb;
+                    nb += last->size;
+                    dst = nb;
+                }
+            } else {
+                go = 0;
+            }
+        }
+    }
+}
+
+int MemMgr_GC(void *mem)
+{
+    MemPool *p;
+    MemPool *q;
+    MemPool *cur;
+    MemBlock *b;
+    int go = 1;
+    int go2 = 1;
+    int ret = 0;
+    unsigned int hdr;
+
+    if (mem != NULL && ((MemPool *)mem)->gc == 0) {
+        p = mem;
+        do {
+            if (p->first != 0) {
+                b = (MemBlock *)((char *)p + p->first);
+                while (b->next != 0 && go) {
+                    if (b->ref == NULL) {
+                        ret = -1;
+                        go = 0;
+                    } else {
+                        b = (MemBlock *)((char *)p + b->next);
+                    }
+                }
+                if (b->ref == NULL) {
+                    go = 0;
+                    ret = -1;
+                }
+            }
+            if (go == 1)
+                p = p->next;
+        } while (p != NULL && go);
+        if (ret != -1) {
+            go = 1;
+            hdr = 28;
+            p = mem;
+            while (p != NULL && go) {
+                cur = p;
+                q = p->next;
+                if (!sMemMgr_Compact(p, hdr)) {
+                    go = 0;
+                } else if (q == NULL) {
+                    go = 0;
+                } else {
+                    while (q != NULL && go2) {
+                        sMemMgr_Merge(p, q, hdr);
+                        if (q->first == 0) {
+                            cur->next = q->next;
+                            internStarRec_PAL_free(q);
+                            q = cur->next;
+                        } else {
+                            go2 = 0;
+                        }
+                    }
+                    p = p->next;
+                    hdr = 16;
+                }
+            }
+            ret = 1;
+        }
+    }
+    return ret > 0;
 }
