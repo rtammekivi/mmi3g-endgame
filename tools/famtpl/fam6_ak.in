@@ -1,0 +1,12 @@
+//@family 08893d5c
+int alloc@@A@@(int) __asm__("@@P0@@");
+void ctor@@A@@(int, char *) __asm__("@@P1@@");
+void reg@@A@@(char *, int) __asm__("@@P2@@");
+void f@@A@@(char *self) __asm__("FUN_@@A@@");
+void f@@A@@(char *self)
+{
+    int p = alloc@@A@@(@@I4@@);
+    if (p)
+        ctor@@A@@(p, self);
+    reg@@A@@(self + @@H16@@, p);
+}

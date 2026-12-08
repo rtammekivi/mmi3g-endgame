@@ -1,0 +1,14 @@
+//@family 08953252
+//@head -fno-omit-frame-pointer
+struct H@@A@@ { char pad[@@I3@@]; int **t; };
+typedef void (*F@@A@@)(int **, int *, int, int *);
+void f@@A@@(H@@A@@ *h, int x) __asm__("FUN_@@A@@");
+void f@@A@@(H@@A@@ *h, int x)
+{
+    int **t = h->t;
+    int *vt = *t;
+    int k[2];
+    k[0] = @@I1@@;
+    k[1] = @@I10@@;
+    ((F@@A@@)vt[(@@I11@@ + @@I13@@) / 4])(t, &k[0], x, &k[1]);
+}

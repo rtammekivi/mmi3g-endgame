@@ -1877,3 +1877,12 @@ split src/MMI3GApplication/fam6/fam6_fam6_x.cc
 split src/MMI3GApplication/fam6/fam6_fam6_y.cc
 split src/MMI3GApplication/fam6/fam6_fam6_z.cc
 split src/MMI3GApplication/fam6/fam6_fam6_aa.cc
+split src/MMI3GApplication/fam6/fam6_fam6_ab.cc
+split src/MMI3GApplication/fam6/fam6_fam6_ad.cc
+split src/MMI3GApplication/fam6/fam6_fam6_ae.cc
+split src/MMI3GApplication/fam6/fam6_fam6_ag.cc
+split src/MMI3GApplication/fam6/fam6_fam6_ak.cc
+split src/MMI3GApplication/fam6/fam6_fam6_al.cc
+split src/MMI3GApplication/fam6/fam6_fam6_am.cc
+split src/MMI3GApplication/fam6/fam6_fam6_an.cc
+split src/MMI3GApplication/fam6/fam6_fam6_an2.cc
