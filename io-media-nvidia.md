@@ -166,21 +166,14 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
 - The `int`-callee idiom isn't universal: `FUN_0809bf00` needs `void` callees and `FUN_0809c040` a mix, so try both.
   `-fno-regmove` in the cflags fixed `FUN_0809c7a0` (`nedl_surf_info.cc`); one shared loop counter for two loops
   fixed `FUN_0809d420`.
-- `FUN_0809a6a0` (NEDL cmd 22, `src/io-media-nvidia/park/nedl_cmd22.c`): the original loads 0 three times (r2 for
-  sync/result, r0 for arg[9], r2 again for arg[8]) and loads the last stack argument early; ours zeros from one r0.
-  cmd before the zeros comes closest; store orders, a chained assignment, a `long long` zero and the stack arguments
-  as a struct don't help. Without the draft's `-fforce-addr` the sync/result address is `r15+64` as in the original
-  but the rest drifts (29 lines against 14); a store-order hill climb reaches 23, an inline send helper 30.
-  `long long` pairs for sync/result and for `arg[8..9]` (27) don't help either.
-  A `nedl_msg_init(&m, 22)` inline (either store order, with or without `-fforce-addr`) and `arg[7..8]` as an
-  `unsigned long long` holding `(unsigned)h` don't separate the zeros either (15-35).
-  The three zeros (r2 for sync/result, r0 for `arg[9]`, r2 again for `arg[8]`, r1 never used) look like reload
-  rematerialising a spilled constant-equivalent pseudo per use; a shared `int z = 0` local, `long` stack
-  parameters, arguments-first store order and `-fno-gcse`/`-fno-regmove`/`-fno-expensive-optimizations` without
-  `-fforce-addr` stay at 29-35.
-  Empty-asm runs and hard-register dummies (r0-r7) at every statement slot, with and without `-fforce-addr`,
-  don't separate the zeros (24 at best without the flag): the original's three `mov #0` look like reload
-  rematerialising an unallocated constant pseudo, which no allocation-order change produces here.
+- `FUN_0809a6a0` (NEDL cmd 22, `src/io-media-nvidia/park/nedl_cmd22.c`, 10 of 48 halfwords): the three zeros
+  (r2 for sync/result, r0 for `arg[9]`, r2 for `arg[8]`) are `*(long long *)&m.arg[8] = 0` (the DImode move splits
+  after reload into its own `mov #0` per word), without `-fforce-addr`; a store-order sweep then gives every
+  register. Left: the original stores `cmd` first (`mov #22,r0` ahead of the `h` load into r0); in the draft's order
+  `cmd = 22` comes late, and every order with `cmd` before `h` (sweep, 12 at best), an inline
+  `nedl_post(self, 22, ...)` with `cmd` as a parameter, asm runs and r0-r7 pins stay at 10 or above.
+  Earlier, without the `long long` zero: store orders, chained assignments, `long long` sync/result, `nedl_msg_init`
+  inlines, `arg[7..8]` as `(unsigned long long)(unsigned)h`, float or `short` fields and the `-fno-*` flags.
 - `FUN_0809fba0` (NEDL worker capture step, `src/io-media-nvidia/park/nedl_worker_idle.cc`, SjLj, LSDA 0x837a986,
   to 0x80a01c0): full draft, same size and block layout, 551 of 784 halfwords off (registers and scheduling from the
   `memset` of the 40-byte id on). The frame needs the second lock as a separate class with the same `.set` ctor/dtor
