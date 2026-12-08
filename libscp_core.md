@@ -40,12 +40,6 @@ generated from the firmware file.
 - A `switch` whose bodies sit in the original's order puts the case bodies in source order and the compares in value
   order (`GCFMem_Seek`: `case 2` written first); a failure block that sits ahead of the success block needs a `goto`
   to the later one.
-- `TcpCom_Init` (`src/libscp_core/tcpcom.c`, body in `layout/libscp_core.park`): loads `mov r5,r9` into the delay
-  slot of the `cfg->port <= 0` branch where ours hoists it into the prologue (store order, a local copy of `cfg` and
-  `ret = 0` first all give the same six lines). The tail after the checks as an inline helper (with `TcpIf **const
-  out`, with or without the port test inside it) or a `sTcp_New(cfg)` helper still copies at entry: cse merges the
-  copy into the parameter. A laundered copy (`__asm__ ("" : "=r" (c) : "0" (cfg))` at the top of the `else`) gets
-  the late `mov r5,r9`, but the asm keeps dbr from moving it into the slot.
 - Field stores of a known zero that the original issues from a call result proven zero (`mov.l r0,@(24,r8)`) with
   `ret = 0` in `r1` come before the `ret = 0;` (`sTcp_Close`).
 - Return values that the original sets in a branch delay slot (`mov #3,r0`) are early `return 3;`; one that ends up in

@@ -1009,6 +1009,13 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   later access through `r3` is a laundered copy whose first read uses the uncopied pointer, `t = r; __asm__ (""
   : "+r" (t)); if ((t->refs = r->refs - 1) == 0)`. `r` in `r1` where other blocks' pointer sits in `r2` is its own
   block-only local, not the variable the other blocks share (vgiStateRelease).
+- **Parameter copy in a test's delay slot** (`bf.s out; mov r5,r9` after the last argument check, where ours copies
+  in the prologue): a local copy declared in the `else` before that test (`TcpCfg *c = cfg; if (c->port <= 0)`)
+  and used after it, kept apart from the parameter by an empty `__asm__ ("" : : "r" (c));` placed past cse's path
+  (in a later block of the success path). cse only makes the copy the canonical register if it lives beyond the
+  path; otherwise it folds it into the parameter. The copy must sit before the branch: dbr moves it back into the
+  slot, while one taken from the fall-through into a branch to the epilogue is annulled (`bf` and the copy after
+  it), since `mark_target_live_regs` counts the registers the epilogue restores as needed (TcpCom_Init).
 - **Loop pointer copied before its loop**: a typed pointer the original copies out of the parameter (`mov r4,r1`)
   ahead of a store loop, where ours coalesces it with the parameter, unmoved by local scope or indexed loops,
   takes the copy's register pinned: `register unsigned *q32 __asm__("r1");` (vgiPixelFill, both loop pointers in
