@@ -99,12 +99,6 @@
 @half 17dc4 183d4
 == park/HWGDrawable_setFadeOutRamp
 @half 1853e 185a2
-== park/HWGFont_create
-@half 185e4 18848
-	.long	HWGFont_destroy@GOT
-@half 1884c 18890
-	.long	memset@PLT-(HWGFont_create+0x1c2-(.))
-@half 18894 188b4
 == park/HWGPlatform_deinitDisplays
 @half 1a614 1a684
 == park/HWGTextElement_setStringFromString

@@ -52,7 +52,7 @@ HWGFont *HWGFont_create(HWGContextImpl *c, const jchar *name, int n, int style, 
     c->refs++;
     f->context = c;
     f->face = 0;
-    f->size = size0;
+    f->size = size;
     f->cache = 0;
     f->pages.slots = 0;
     if (name == 0) {
@@ -88,6 +88,7 @@ HWGFont *HWGFont_create(HWGContextImpl *c, const jchar *name, int n, int style, 
             return 0;
         }
     }
+    __asm__ ("" : : "r" (name));
     memset(f->pages.slots, 0, f->pages.n * 4);
     hgFontSetSize(f->face, size);
     hgFontGetMetrics(f->face, &f->ascent);

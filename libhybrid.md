@@ -206,9 +206,6 @@ generated from the firmware file.
   `fr12`/`fr13`; ours reads `h` from its stack slot and needs one float register fewer.
 - `HWGContextImpl_createFont` (2 of 108): the original zeroes `end` through `r0`, ours through `r1`. Declaring it
   later or casting don't move it. Its park entry carries `hwgFontMode@GOT` and `_Stderr@GOT` by hand.
-- `HWGFont_create` (1 of 360): the original copies the stacked `size` into a frame slot and keeps `name` in `r13`;
-  as a parameter ours stores `f->size` from the incoming slot, and a local copy takes `r13` from `name` (copy at
-  the top, after the locals, name copied too).
 - `HWGPlatform_deinitDisplays` (3 of 56): the original keeps `p + i * 4` in `r8` built as `i * 4` plus `p`;
   `&p->displays[i]` recomputes it after the call, an `int *` or a shifted `HWGPlatform *` keeps it but adds in the
   other order, an inline slot helper loses it.

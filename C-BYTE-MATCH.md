@@ -868,6 +868,11 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   it to a parameter, with the priorities apart by about two, takes the refs from `__asm__ ("" : "+r" (ret));` at the
   top of the `else` that does the work. Right after `int ret = 0;` the asm is a barrier that pulls the zero ahead of
   the frame stores; sweep its position (GCFDecollator_GetGCFMsg, GCFDecollator_ReadGCFMsg).
+- **An input-only asm in a later block to rank one pseudo**: GCC 3.3's `allocno_compare` weighs refs by block
+  frequency, so `__asm__ ("" : : "r" (x));` in the hot path can push `x` past too many pseudos. Placed after `x`'s
+  last real use, it also stretches the live length and lands between: `name` beat a stacked `size` copy for `r13`
+  without overtaking the context, with the asm right before the `memset` that follows the call taking `name`
+  (HWGFont_create). Sweep the position over every block from the last use to the end.
 
 ## 5. Sweep small hypotheses instead of guessing one by one
 
