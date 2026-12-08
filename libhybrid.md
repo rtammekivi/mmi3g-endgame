@@ -181,8 +181,7 @@ generated from the firmware file.
   the original's left stop spills the inline's copy of `color` for `>> 24` and returns `color` itself, ours the
   reverse; the premultiply result sits in `r0` where ours has `r5`, and `hgFloor`'s result in `fr2`, ours `fr1`.
 - Drawable, parked at first sight or after a try or two: `HWGDrawable_render` (`0x17dc4`) is a large float
-  function, its C is a stub (`render`'s
-  keeps the `2.25` kernel table); `drawSelf` is a draft (the original keeps `x` in `r11` through `fpul` and does
+  function, its C is a stub keeping the `2.25` kernel table; `drawSelf` is a draft (the original keeps `x` in `r11` through `fpul` and does
   not fold `-1 >> 24` in the colour helper). An in-place alpha helper on `unsigned *` keeps the shift unfolded and
   the body shape (175 of 190), but `x` stays in `fr15`; copying it through `HGFloat` (as float or as int bits) does
   not move it to `r11` and only reshuffles `d` and `opacity`. The park entry of `drawSelf` starts with `.p2align 2`: the C function
