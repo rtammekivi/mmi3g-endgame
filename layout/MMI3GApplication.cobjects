@@ -1639,3 +1639,6 @@ split src/MMI3GApplication/bt/CSmsBt42G.cc
 split src/MMI3GApplication/bt/CSmsBt42H.cc
 split src/MMI3GApplication/eng/CEngBt43C.cc
 split src/MMI3GApplication/usb/CUsb43A.cc
+split src/MMI3GApplication/bt/CSmsBt44A.cc
+split src/MMI3GApplication/bt/CSmsBt44B.cc
+split src/MMI3GApplication/bt/CSmsBt44C.cc
