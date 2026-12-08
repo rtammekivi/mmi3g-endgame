@@ -432,6 +432,7 @@ AbProfileGetInfo and GPhoneSrv_SyncLines.
   REG_EQUIV: a typed local copy (`int *pHfpResult = pResult;`), a wrapper around a `static inline` body (also with a
   `void *const` parameter) and the `max-cse-path-length`/`-fno-cse-*` flags don't keep it (cse merges the copy;
   path length 3 keeps it but breaks the rest). `{ result; ret; char end[]; }` after `req` puts `req` at 48.
+  Round a5: flag, expect, asm-run and asm-use (1-6 per parameter, with and without a barrier) sweeps stay at 8.
 - sNetAccess_GetStatCallback (0814e734, C in out/wip/pss-r4): `if (n->powerState) str = ToString(&n->status); else
   switch (n->status)` with cases 0-7 (1 and 7 ToString, the others the `NAD_STATUS_UNDEFINED` literal) gives the
   8-entry byte table, but flow2's crossjumping merges the three ToString blocks the original keeps (and ce3 hoists the
@@ -448,6 +449,11 @@ AbProfileGetInfo and GPhoneSrv_SyncLines.
   `end` merged into `ret`, the `K\r` TryWait result in `left`, a `switch (state)`, `if (n->updDone == 0) if
   (timeout > 0)` nested, `Info(...); err = 1;` order and the final loop as `if ((sema = n->updSema) != 0) for (;;)
   { if (TryWait(sema) != 0) break; ...; sema = n->updSema; }`.
+  Round a5: `state = 1; remain = 32;` in that order with one `__asm__ ("" : : "r" (n));` at the top of the MutexWait
+  failure block gives the stores (2 aligned lines, out/a5/ut/UpdateThread.best.c), but that block then schedules the
+  pool load of the message before `mov.l @r8,r4`, which dbr moves into the `bra` slot (the original keeps the r4
+  load first and a `nop`). A use of the spilled `result` there instead costs a reload insn (3-6); typed `owner`
+  copies, a pinned r4 and barriers bring back the 7.
 - AT parser (C in out/wip): AT_ParamString (08158330) copies its stack argument `outlen` into a frame slot (try an
   address-taken local struct, WHOLE-BINARY.md section 8). AT_Parse (08157908) has a `negc id; cmp/eq #1` loop test.
   AT_ParseParam (08157a40) is a first draft (frame 16 vs 12). 08156f60 (2084 bytes) not started.
