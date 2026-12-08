@@ -1417,6 +1417,7 @@ split src/MMI3GApplication/misc23/RemoveAV23B.cc
 split src/MMI3GApplication/misc23/RemoveAV23C.cc
 split src/MMI3GApplication/misc23/RemoveAV23D.cc
 split src/MMI3GApplication/misc23/RemoveAV23E.cc
+split src/MMI3GApplication/misc23/AddAV23A.cc
 split src/MMI3GApplication/misc23/TraceAV23D.cc
 split src/MMI3GApplication/misc23/TraceAV23E.cc
 split src/MMI3GApplication/misc23/TraceAV23F.cc
