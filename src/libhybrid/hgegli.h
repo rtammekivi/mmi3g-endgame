@@ -20,6 +20,29 @@
 #define EGL_MIN_SWAP_INTERVAL 0x303b
 #define EGL_MAX_SWAP_INTERVAL 0x303c
 #define EGL_OPENGL_ES_API 0x30a0
+#define EGL_DONT_CARE (-1)
+#define EGL_CONFIG_ID 0x3028
+#define EGL_MATCH_NATIVE_PIXMAP 0x3041
+#define EGL_SLOW_CONFIG 0x3050
+#define EGL_NON_CONFORMANT_CONFIG 0x3051
+#define EGL_TRANSPARENT_RGB 0x3052
+#define EGL_BAD_MATCH 0x3009
+#define EGL_OPENGL_ES_BIT 1
+#define EGL_OPENGL_ES2_BIT 4
+#define EGL_CONTEXT_CLIENT_VERSION 0x3098
+#define EGL_LARGEST_PBUFFER 0x3058
+#define EGL_NO_TEXTURE 0x305c
+#define EGL_TEXTURE_RGBA 0x305e
+#define EGL_TEXTURE_2D 0x305f
+#define EGL_TEXTURE_FORMAT 0x3080
+#define EGL_TEXTURE_TARGET 0x3081
+#define EGL_MIPMAP_TEXTURE 0x3082
+#define EGL_VG_COLORSPACE 0x3087
+#define EGL_VG_COLORSPACE_sRGB 0x3089
+#define EGL_VG_COLORSPACE_LINEAR 0x308a
+#define EGL_VG_COLORSPACE_LINEAR_BIT 0x20
+#define EGL_VG_ALPHA_FORMAT_PRE_BIT 0x40
+#define EGL_IMAGE_UNK_HG 0x4104
 
 typedef struct HGEGLRef {
     short count;
@@ -71,13 +94,17 @@ typedef struct HGEGLFuncs {
     void (*release)(int what, void *image);
     void *unk28;
     void (*unbind)(void *handle, void *a, void *b);
+    void *unk30;
+    void (*format)(int *fmt);
 } HGEGLFuncs;
 
 struct HGEGLSurface {
-    int unk00[2];
+    EGLConfig config;
+    int stride;
     int unk08;
     int unk0c;
-    int unk10[2];
+    int colorSpace;
+    int alphaFormat;
     HGEGLSurface *prev;
     HGEGLSurface *next;
     HGEGLDisplay *display;
@@ -91,21 +118,26 @@ struct HGEGLSurface {
     int type;
     HGEGLRef ref;
     int unk48;
-    void *pixmap;
-    int unk50;
+    union {
+        void *pixmap;
+        int texFormat;
+    } u4c;
+    int texTarget;
     void *window;
     HGEGLImage *image;
     int unk5c;
     void *vgImage;
     void *unk64;
     struct {
-        unsigned unk:8;
+        unsigned largest:4;
+        unsigned mipmap:4;
         unsigned owner:4;
+        unsigned unk12:4;
     } flags;
 };
 
 struct HGEGLContext {
-    int unk00;
+    EGLConfig config;
     HGEGLDisplay *display;
     HGEGLContext *prev;
     HGEGLContext *next;
@@ -182,6 +214,7 @@ extern int hgeglValidAPI(int api) __asm__("FUN_000230e6");
 extern int hgeglValidVersion(int api, int version) __asm__("FUN_00023104");
 extern int hgeglHasAPI(int which, HGEGLState *s) __asm__("FUN_0002313a");
 extern HGEGLContext *hgeglFindContext(HGEGLDisplay *d, EGLContext ctx) __asm__("FUN_00022a0c");
+extern void hgeglContextUninit(HGEGLContext *c, HGEGLState *s) __asm__("FUN_00024124");
 extern void hgeglContextRemove(HGEGLContext *c, HGEGLState *s) __asm__("FUN_00024178");
 extern void hgeglContextDestroy(HGEGLContext *c, HGEGLDisplay *d) __asm__("FUN_000241d8");
 extern EGLDisplay hgeglDisplayFor(void *native, HGEGLState *s) __asm__("FUN_0002481c");
@@ -201,7 +234,7 @@ extern int hgeglSurfacePost(HGEGLSurface *sf, int swap, HGEGLThread *t) __asm__(
 extern void hgeglSurfaceResolve(HGEGLSurface *sf) __asm__("FUN_00025088");
 extern void hgeglStateInit(HGEGLState *s) __asm__("FUN_000251c2");
 extern HGEGLDisplay *hgeglGetDisplay(EGLDisplay dpy, HGEGLState *s) __asm__("FUN_000228e0");
-extern void hgeglContextInit(HGEGLContext *c, void *native, int api, short kind) __asm__("FUN_00023274");
+extern void hgeglContextInit(HGEGLContext *c, void *native, int api, int kind) __asm__("FUN_00023274");
 extern void *hgeglContextCreateNative(HGEGLContext *share, HGEGLContext *first, int api, HGEGLState *s,
     int version) __asm__("FUN_00023170");
 extern int hgeglConfigMaxSize(EGLConfig config, HGEGLState *s) __asm__("FUN_000232a8");
@@ -211,6 +244,12 @@ extern int hgeglContextMatches(void *a, HGEGLContext *c, int api, int version) _
 extern int hgeglConfigCount(void) __asm__("FUN_00023610");
 extern int hgeglAttribIndex(int attribute) __asm__("FUN_00023620");
 extern int hgeglIsBoolean(unsigned v) __asm__("FUN_00023714");
+extern void hgeglSurfaceFormat(int *fmt, HGEGLSurface *sf, const int *attrs, HGEGLState *s) __asm__("FUN_00023d04");
+extern int hgeglConfigMatches(const int *config, const int *wanted) __asm__("FUN_00023726");
+extern int hgeglPixmapMatches(EGLConfig config, void *pixmap) __asm__("FUN_00024fb8");
+extern void hgeglConfigSort(EGLConfig *list, int count, const int *wanted, HGEGLState *s) __asm__("FUN_00024cfc");
+extern EGLConfig hgeglConfigPick(const int *wanted, EGLConfig *configs, int count, void *pixmap, HGEGLState *s,
+    int n) __asm__("FUN_00024be8");
 extern int hgeglDisplayInit(HGEGLDisplay *d) __asm__("FUN_00022d5c");
 
 extern int vgiMutexInit(void *m) __asm__("FUN_00024f58");

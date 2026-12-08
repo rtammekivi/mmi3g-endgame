@@ -2,34 +2,17 @@
 @half d840 dca4
 	.long	memset@PLT-(hglMeshCreate+0x278-(.))
 @half dca8 dcd4
-== park/HWGDrawable_drawSelf
-	.p2align 2
-@half 16c44 16dc8
 == park/HWGDrawable_updateShadow
 @half 16f3c 1758c
-== park/HWGDrawable_updateFade
-@half 1758c 17918
 == park/HWGDrawable_render
 @half 17dc4 183d4
 == park/HWGTextElement_updateDrawList
 @half 1b504 1b8e4
 	.long	fprintf@PLT-(HWGTextElement_updateDrawList+0xa2-(.))
 @half 1b8e8 1b934
-== park/FUN_0001ecac
-	.p2align 2
-@half 1ecac 1f194
-== park/FUN_0001f194
-	.p2align 2
-@half 1f194 1fb20
-== park/FUN_0001fd6c
-	.p2align 2
-@half 1fd6c 202e0
 == park/FUN_000207ec
 	.p2align 2
 @half 207ec 21464
-== park/FUN_00021b50
-	.p2align 2
-@half 21b50 222e0
 == park/FUN_00023170
 	.p2align 2
 @half 23170 23274

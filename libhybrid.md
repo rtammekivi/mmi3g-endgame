@@ -119,7 +119,8 @@ generated from the firmware file.
   difference is folded only in RTL, where the register is cheaper); a test whose value is branched on with `cmp/hs`
   and `bf` is such an inline, not a written comparison. The decode loops are `for (;;)` with a declaration and the
   `break` first, so they are not rotated.
-- `hgegl.c` (from `0x1e774`) is the library's own EGL (`hgegl.h`, internals in `hgegli.h`): every entry point
+- `hgegl.c` (from `0x1e774`, `.rodata` `0x48ac8`-`0x48b3c`, `eglChooseConfig`'s default attribute list) is the
+  library's own EGL (`hgegl.h`, internals in `hgegli.h`): every entry point
   gets the state (`0x218bc`), clears the error through the thread (`0x21a78`), then looks up the display. Its
   `.data` (`0x4ba34`-`0x4bae8`, the static first thread, display and the state) is still asm, reached through the
   GOT. A guard written `a && b` gives `negc`/`movt` into `tst`; an inline helper `&` gives `and #1`. Locks are
@@ -172,18 +173,28 @@ generated from the firmware file.
   fields through `r0`, passes `ctx` back from `fpul` (`sts fpul,r4`) and keeps `k` at `@(52)` and `ok` at `@(56)`.
 - `HWGTextElement_updateDrawList` (`0x1b504`) is a large float function parked at first sight; its C is a
   stub keeping the warning string.
-- Drawable, parked at first sight or after a try or two: `HWGDrawable_updateShadow` (`0x16f3c`),
-  `updateFade` (`0x1758c`) and `render` (`0x17dc4`) are large float functions, their C is a stub (`render`'s
-  keeps the `2.25` kernel table); `drawSelf` is a draft (the original keeps `x` in `r11` through `fpul` and does
-  not fold `-1 >> 24` in the colour helper). An in-place alpha helper on `unsigned *` keeps the shift unfolded and
-  the body shape (175 of 190), but `x` stays in `fr15`; copying it through `HGFloat` (as float or as int bits) does
-  not move it to `r11` and only reshuffles `d` and `opacity`. The park entry of `drawSelf` starts with `.p2align 2`: the C function
-  before (`intersect`) ends at `2 mod 4` and the original pads it.
+- `HWGDrawable_updateShadow` (`0x16f3c`, 698 of 726) is `void (d, mesh, unsigned *cache, unsigned color, int
+  premultiply)`: the fade stops' colours (`fadeAlpha` of each `hgFloor`ed stop, alpha scaled, premultiplied,
+  red and blue swapped through `hgByteToFloat`/`hgUnitToByte`) set with `meshSetColors`, else `setColor`. The
+  draft's shapes: `(int)hwgFloor(s[i * 2])` with a `float` helper (an `int` one moves `fr2` to `fr1`); the left
+  stop `hwgFadeColor(color, a)` (`return a < 1.0f ? hwgColorAlpha(c, a) : c;`); the right one written out (`c =
+  color;` before the `fadeAlpha` call, then `f = hgByteToFloat(color >> 24); c &= 0xffffff; t = hwgUnitToByte(f *
+  a); t = (t << 24) | c;` else `t = color;`, `c = t;`); `colors[i * 4] = colors[i * 4 + 2] = swap(c)`. Left: the
+  original's left stop spills the inline's copy of `color` for `>> 24` and returns `color` itself, ours the
+  reverse; the premultiply result sits in `r0` where ours has `r5` (a single-exit premultiply or an asm on `c`
+  after it changes nothing).
+- `HWGDrawable_render` (`0x17dc4`) is a large float function parked at first sight; its C is a stub keeping the
+  `2.25` kernel table.
 - The OpenVG implementation (from `0x27480`) has no strings or structure of a published one (Khronos RI, AmanithVG):
   the only paths are Hybrid's own `libs/hgjava/src/c/core/*.c`, so it is Hybrid's in-house engine, decompiled by hand.
-- `eglChooseConfig` (`0x1ecac`), `eglCreatePbufferSurface` (`0x1f194`), `eglCreateContext` (`0x1fd6c`),
-  `eglMakeCurrent` (`0x207ec`) and `eglCreateImageSurfaceHG` (`0x21b50`): large attribute parsers and state
-  switches, parked at first sight; their C is a stub.
+- `eglMakeCurrent` (`0x207ec`, 1009 of 1386): every instruction matches but the reload registers. The original's
+  reloads rotate through `r0`-`r3`, `r7`, ours through `r1`-`r3`, `r7`: `find_reg` never picks `r0` in ours, so it
+  is not a spill register. The draft needs the HGEGLThread (`context2`, `read2` at 4, `draw`, `context`, `read`,
+  `display` at 28), HGEGLContext (`owner` at 28, `viewportSet` at 42) and HGEGLSurface (`unk5c`, `vgImage`, `unk64`)
+  fields. Its shapes: `none = (draw | read | ctx) == 0`; `if (draw != read) sfr = Find(); else sfr = sfd;`;
+  the flush tests written as two full `if (none) {...} else {...}` arms that crossjumping merges; the surface image
+  check written out twice in place (`HGEGLSurface *sf = sfd;`, a call per kind arm, crossjumped); the release
+  conditions `none && t->api == ...`; `l->ref.count--; if (l->ref.count == 0)`.
 - `hgeglContextCreateNative` (`0x23170`, 6 of 120): its C is a `switch` on `api` with `default: return r;`,
   `version` read through `*(volatile int *)&version` at each test and the tail `if (r == 0) return 0; return r;`.
   Left: the two early `return 0`s zero through `r1` where the original uses `r0`, and `hgeglLoadVG`'s address

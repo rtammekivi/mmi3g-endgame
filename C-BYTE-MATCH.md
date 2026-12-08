@@ -95,7 +95,7 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   (`NvAsfGuidRec rec;`), not into separate locals. A product used both for the allocation size and the offset of the
   next array, computed once across the `Alloc` call, is a local (`sz = count * 36`) written after the cursor
   rewind (`nv_asf_guid_recs.cc`).
-- **Struct assignment vs `memcpy`**: a call to `__movstr_i4_odd` or `__movstr_i4_even` with `r6 = bytes / 8 - 1` (plus 4 for `_odd`) is `*(Struct *)dst = src;`, not `memcpy`.
+- **Struct assignment vs `memcpy`**: a call to `__movstr_i4_odd` or `__movstr_i4_even` with `r6 = bytes / 8 - 1` (`_odd` copies one more word: 116 bytes give 13) is `*(Struct *)dst = src;`, not `memcpy`.
 - **Call arguments hoisted into a switch test**: an arm's `mov r15,r4` and `mov.l s,r5` issued before the `bf` of
   its `case` test (the other arms setting both again and jumping to the shared call), where ours loads only `r5` in
   the arm and crossjumps the `r4` copy into the tail, is ce3's IF-CASE-2 on the arm: it needs that edge predicted
@@ -229,6 +229,18 @@ Before rewriting control flow or shuffling locals, verify every callee and param
 - **Reload register alternating r1/r2 between call sites**: a call through a spilled `REG_EQUIV` address pseudo
   takes the next spill register after the last reload (`last_spill_reg`), so one more or one fewer reload
   anywhere before it flips the register (addReconnectTask in `MMI3GApplication.md`).
+  The rotation runs over the spill registers in register order, and a register joins them only when `find_reg`
+  picks it for some insn (`-dg`: `Using reg N`). If the original's reloads cycle through one register more (`r0`
+  among `r1`-`r3`, `r7`), some insn in it had the cheaper registers taken (eglMakeCurrent, parked).
+- **Shared tail of two arms at `-O`**: GCC 3.3 crossjumps at `-O` too. Code jumping from one arm straight into the
+  middle of the other's test (the `none` arm into `t->context != 0`, skipping `c->vgContext`), or one call reached
+  from two arms that each loaded its function pointer, is the full test or call written in both arms
+  (eglMakeCurrent).
+- **Copy between the compare and its branch**: `cmp/eq; mov.l @a,r1; mov.l r1,@b; bt` is if-conversion on
+  `if (x != y) v = f(); else v = w;`; `v = w; if (x != y) v = f();` copies before the compare.
+- **Two store-flags compared**: `negc` for `a != 0`, `movt` for `b == 0`, then `cmp/eq; bt` is `(a != 0) == (b
+  == 0)` passed through an inline `same(int x, int y) { return x == y; }`; written in place, fold flips both
+  tests and the branch (HWGDrawable_updateFade).
 - **Stores in the reverse order of their addresses**: two zero stores to address-taken locals where the original computes `&value` before `&len` but stores `len` first: sched1 follows the source order of the stores, and each address is computed just before its store. Taking the first address into a pointer before the other store gives both orders: `{ const char **pv = &value; len = 0; *pv = 0; }` (VCardDyn_Init); `value = (len = 0)` evaluates `len` first.
 - **`sett; movt` for a constant argument**: a 1 built with `sett; movt` is a store-flag whose compare cse folded to true, e.g. `!err` with `err` known to be 0 there (DataBase_Init's `Config_GetInt(..., 0, 0, !err, 0, &val)`). A plain `1` is `mov #1`, and other zero arguments then pick up a `movt` of an earlier test.
 - **Byte store issued ahead of an address add**: a `mov.b` field store sched2 issues one slot early, with a later
@@ -477,6 +489,15 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   pair on `n` after the first size check. Its `goto err` block comes last in the code but its string first in
   `.rodata`, where GCC 2.95 emits literals in first-use order: that string is an `extern ... __asm__("s_<address>")`
   left in the asm data and the object's `.rodata=` starts at the other string.
+- **Float in a general register, an FP register saved but unused**: a `float` parameter copied to a callee-saved
+  general register (`flds fr4,fpul; sts fpul,r11`) while the prologue saves `fr15` that the body never touches is
+  reload kicking the float out of `fr15` and global alloc retrying it in a general register. A dummy holding
+  `fr15` over the whole function (`register float z __asm__("fr15"); __asm__ ("" : "=f" (z));` first, `__asm__ (""
+  : : "f" (z));` last) leaves the other FP pseudos `fr12`-`fr14` and the lowest-ranked one a general register
+  (HWGDrawable_drawSelf, with a run of 16 empty asms after the colour to swap `opacity` and the renderer).
+- **Constant kept unfolded in shifts**: `mov #-1,r8; ...; mov r8,r4; shlr16 r4; shlr8 r4` is a variable whose
+  constant cse never saw: `color = -1; __asm__ ("" : "+r" (color));`. A second such asm raises its ref count when
+  it loses its callee-saved register by a little (HWGDrawable_drawSelf).
 - **Fresh address loads where gcse shares one pseudo**: classic gcse (`-Os`) replaces `&global` by the one reaching
   computation, so every later `cfg[K]` reads one long-lived pseudo that ends up spilled or in a callee-saved
   register. A block where the original loads the address fresh (into its own callee-saved register, or into the
@@ -1101,6 +1122,27 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   variable each make the caller's pseudo cse's class head. One variable reused for the caller's temporary, the
   helper's parameter, its product and its later count (`room` in r8) gives that pseudo the refs to outrank the
   parameter that the original puts in the next register (GCFMem_PutMemBlock).
+- **Minimum compared the other way round**: `mov rS,r1` (the bound) then `cmp/ge r1,rC; bt` with `mov rC,r1` on the
+  fall-through, where every `?:` spelling gives MIN_EXPR's `cmp/gt rC,r1; bf`, is an `if` into a fresh local:
+  `int m = size; if (count < size) m = count; count = m;` (eglChooseConfig).
+- **A short-lived index sharing a loop counter's variable**: one `i` used for a call result inside one loop
+  (`i = hgeglAttribIndex(attr)`) and as another loop's counter is one long pseudo that conflicts with everything
+  between and takes a callee-saved register from a value the original keeps there; a block-local `int k` for the
+  first use frees it (eglChooseConfig: 538 of 548 aligned from 368).
+- **Spill slot order of a cse'd address**: a spilled frame address (`&attrs[16]`, made at expansion) slotted before
+  a spilled counter means the counter is declared after the code that uses the address (a block opened after the
+  loop), since spill slots follow pseudo order (eglChooseConfig).
+- **Range check by an added negative constant**: `mov.w -lo,r1; add r1,r2; mov #k,r1; cmp/hi r1,r2; bf` is the
+  comparison written out, `(unsigned)(v - lo) <= hi - lo` (fold makes `v + -lo`); an inline helper taking `lo`
+  and `hi` gives `sub` and `cmp/hs`, and `v >= lo && v <= hi` after another `&&` operand is merged into it with
+  `movt`/`and` (eglCreatePbufferSurface).
+- **A value allocated and then used through a second register**: a fresh allocation stored to a frame slot and
+  tested there, then reloaded into a callee-saved register for every later access, while the failure paths free
+  the frame copy, is two variables: `mem = alloc(); if (mem == 0) ...; sf = mem;` with `free(mem)` in the
+  cleanups (eglCreatePbufferSurface).
+- **A bit test branched, the comparisons after it or-ed**: `and #1; tst; bt next` then `negc`/`negc`/`or` of two
+  equality tests is `(r & 1) && (api == A && v == 1)` with the parentheses: written flat, fold first merges the bit
+  test with `api == A` into `movt`/`and` and branches on `v` (eglCreateContext).
 - **MIN/MAX operand order**: `x = a >= b ? a : b` expands as `x = a; if (a >= b) skip; x = b` (`cmp/hs b,a; bt`);
   `b < a ? a : b` tests `cmp/hs a,b; bf` and `a < b ? b : a` starts from `b`. For the minimum, `b < a ? b : a` gives
   `x = a; cmp/hi b,a; bf` (GCFMem_PutMemBlock's `low`/`high`).
