@@ -67,6 +67,26 @@ def parse(a):
         m = re.match(r"\t\.short 0x[0-9a-f]+\t! ([0-9a-f]+) (.*)", l)
         if m:
             ins.append((int(m.group(1), 16), m.group(2)))
+    for k in range(len(ins)):
+        m = re.match(r"braf r(\d+)$", ins[k][1])
+        if not m:
+            continue
+        r = m.group(1)
+        j = k - 1
+        while j >= 0 and not re.match(r"mov\.w 0x[0-9a-f]+,r%s !" % r, ins[j][1]):
+            j -= 1
+        if j < k - 3:
+            continue
+        v = int(ins[j][1].split("! ")[1], 16)
+        if v >= 0x8000:
+            v -= 0x10000
+        tgt = "bra 0x%x" % (ins[k][0] + 4 + v)
+        if ins[k + 1][1].startswith("mov.l @r15+"):
+            ins[j] = (ins[j][0], "nop")
+            ins[k] = (ins[k][0], tgt)
+        else:
+            ins[j] = (ins[j][0], tgt)
+            ins[k] = (ins[k][0], "nop")
     names = {}
     for l in t.split("\n"):
         m = re.match(r"\t\.(?:ualong|long) (\S+)\t! ([0-9a-f]+)", l)
@@ -232,6 +252,8 @@ class Sim:
             self.stk[self.sp + n] = v
         elif b == ("fp",):
             self.frame[n] = v
+        elif b[0] == "add" and b[1] == ("fp",):
+            pass
         else:
             raise Stop("store %r" % (b,))
 
@@ -269,7 +291,7 @@ class Sim:
                     cmpv = self.cmp
                     self.cmp = None
                     tgt = int(arg, 16)
-                    if cmpv and cmpv.startswith("ge ") and op == "bt" and tgt > a:
+                    if cmpv and cmpv.startswith("ge ") and op == "bt" and (tgt > a or tgt in self.idx and self.ins[self.idx[tgt]][1].startswith("bra")):
                         mm = re.match(r"ge r(\d+),r(\d+)", cmpv)
                         self.loops.append((self.ins[i + 1][0], tgt, len(self.ev), int(mm.group(1))))
                         self.r[int(mm.group(2))] = ("i",)
@@ -296,6 +318,13 @@ class Sim:
                     isl = self.cmp and self.cmp.startswith("#-1")
                     self.cmp = None
                     tgt = int(arg, 16)
+                    if self.loops and op == "bf.s" and tgt == self.loops[-1][0]:
+                        start, after, evi, rn = self.loops.pop()
+                        body = self.ev[evi:]
+                        del self.ev[evi:]
+                        self.ev.append(("loop", body, self.g(rn), evi, rn))
+                        i = self.idx[after]
+                        continue
                     if op == "bt.s" and self.loops and isl and tgt in self.idx and tgt > a and self.ins[self.idx[tgt]][1].startswith("cmp/ge"):
                         self.ev.append(("chk", "bf"))
                         self.exec1(i + 1)
@@ -494,7 +523,12 @@ def parse_ev(ev, base, A, ops):
         elif tgt == 0x8700aa8:
             ops.append(("putp", g, e[2][1]))
         elif tgt is not None and e[2][0] == ("m",):
-            ops.append(("help", g, tgt, e[2][1]))
+            a1, a2 = e[2][1], e[2][2]
+            if a2 == ("c", 0):
+                a1 = ("ll", a1)
+            elif a1[0] == "ldy" and a2[0] == "ldy" and a1[2] == 4 and a2[2] == 4 and a2[1] == a1[1] + 4:
+                a1 = ("q", a1)
+            ops.append(("help", g, tgt, a1))
         elif tgt is not None and e[2][0][0] == "y" and (e[2][1] == ("c", 0) or e[2][1] == ("i",)):
             A.at[g] = (tgt, e[2][0], e[2][1])
             ops.append(("at", g))
@@ -620,6 +654,29 @@ def gen_func(info, S, ch, hel):
             if v[0] == "ldr" and v[1] in A.at:
                 ty = ("unsigned " if "u" in v[3:] else "") + tname(v[2])
                 return ty, "*(%s *)%s" % (ty, atx(v[1], inloop))
+            if v[0] == "q":
+                ty, ex = argex(v[1], inloop, i)
+                ex = ex.replace("*(int *)", "*(long long *)", 1)
+                qf = o.get("qform", 0)
+                if qf == 1:
+                    c("const long long &q%d = %s;" % (i, ex))
+                    c("long long v%d = q%d;" % (i, i))
+                    ex = "v%d" % i
+                elif qf == 2:
+                    c("long long v%d = %s;" % (i, ex))
+                    ex = "v%d" % i
+                elif qf == 0:
+                    c("const long long &q%d = %s;" % (i, ex))
+                    ex = "q%d" % i
+                return "long long", ex
+            if v[0] == "ll":
+                ty, ex = argex(v[1], inloop, i)
+                if ex is None:
+                    return None, None
+                return "unsigned long long", "(unsigned)" + ex
+            if v[0] == "ext" and v[1][0] == "ldr" and v[1][1] in A.at and v[1][2] == 1 and "u" in v[1][3:]:
+                c("const short &r%d = *(unsigned char *)%s;" % (i, atx(v[1][1], inloop)))
+                return "short", "r%d" % i
             if v[0] == "y":
                 return "int *", "(int *)(%s)" % addr(v)
             if v[0] == "ldy":
@@ -675,18 +732,22 @@ def gen_func(info, S, ch, hel):
             c("char *y2 = sub().m_y + 124;")
         elif use_y0:
             c("char *y0 = sub().m_y;")
+        TT = "int"
+        if o.get("tpin"):
+            TT = 'register int'
+        TPN = ' __asm__("r13")' if o.get("tpin") else ""
         if tload is not None:
             if tload[0] != "ldy" or tload[2] != 4:
                 return why("tload")
             via = tload[3]
             if "idx" in tload[4:]:
                 c("int k = %d;" % tload[1])
-                c("int t = *(int *)(%s + k);" % (Y if (use_y0 or yform) else "sub().m_y"))
+                c("%s t%s = *(int *)(%s + k);" % (TT, TPN, Y if (use_y0 or yform) else "sub().m_y"))
             elif yform and via is True:
                 rel = tload[1] - 124
                 c("int t = *(int *)(y2 + %d);" % rel)
             else:
-                c("int t = *(int *)(%s + %d);" % ((Y if use_y0 else "sub().m_y"), tload[1]))
+                c("%s t%s = *(int *)(%s + %d);" % (TT, TPN, (Y if use_y0 else "sub().m_y"), tload[1]))
         pend = None
         calls = 0
         i = 0
@@ -722,7 +783,14 @@ def gen_func(info, S, ch, hel):
                 continue
             if op[0] == "loop":
                 body, cnt = op[1], op[2]
-                c("for (int i = 0; i < %s; i++) {" % listvar[1])
+                ipk = "ipin" if lcount[0] <= 1 else "ipin%d" % lcount[0]
+                ipv = o.get(ipk) or (o.get("ipin") if ipk != "ipin" and o.get(ipk) is None and False else None) or (ch.get("ipin") if ipk == "ipin" or not o.get("ipin") else None)
+                if ipk != "ipin" and o.get(ipk) is None:
+                    ipv = o.get("ipin") or ch.get("ipin")
+                if ipv:
+                    c("for (register int i __asm__(\"r%d\") = 0; i < %s; i++) {" % (ipv, listvar[1]))
+                else:
+                    c("for (int i = 0; i < %s; i++) {" % listvar[1])
                 save = B[:]
                 del B[:]
                 if emit_ops(body, True, 1000) is None:
@@ -760,7 +828,7 @@ def gen_func(info, S, ch, hel):
                 c("    goto fail;")
                 i += 3
                 continue
-            if op[0] in ("put", "putp", "help") and op[-1][0] in ("ret", "ldr"):
+            if op[0] in ("put", "putp", "help") and op[-1][0] in ("ret", "ldr", "ll", "ext", "q"):
                 ty, ex = argex(op[-1], False, i)
                 if ex is None:
                     return why("at arg")
@@ -828,13 +896,21 @@ def gen_func(info, S, ch, hel):
                     elif v[0] == "ldy":
                         ty = ("unsigned " if "u" in v[4:] else "") + tname(v[2])
                         ex = "*(%s *)(%s)" % (ty, addr(v))
-                        if "idx" in v[4:] and v[1] > 60 and v[2] == 4:
+                        if "idx" in v[4:] and v[1] > 60 and v[2] == 4 and o.get("hrd"):
+                            ex = "rd(%s, %d)" % (Y if (use_y0 and not first_call_done[0]) else "sub().m_y", v[1])
+                        elif "idx" in v[4:] and v[1] > 60 and v[2] == 4 and o.get("hsw"):
+                            c("int k%d = %d;" % (i, v[1]))
+                            ex = "*(%s *)(k%d + %s)" % (ty, i, Y if (use_y0 and not first_call_done[0]) else "sub().m_y")
+                        elif "idx" in v[4:] and v[1] > 60 and v[2] == 4:
                             c("int k%d = %d;" % (i, v[1]))
                             ex = "*(%s *)(%s + k%d)" % (ty, Y if (use_y0 and not first_call_done[0]) else "sub().m_y", i)
                     else:
                         return why("help arg")
                     key = (op[2], ty)
                     hel.setdefault(key, "h%08x%s" % (op[2], re.sub(r"\W", "", ty)))
+                    if o.get("href") and v[0] == "ldy" and ty == "int":
+                        c("const int &hr%d = %s;" % (i, ex))
+                        ex = "hr%d" % i
                     c("%s(m, %s);" % (hel[key], ex))
                 else:
                     return why("put arg %r" % (v,))
@@ -957,7 +1033,7 @@ def render(info, S, ch):
 
 
 def tune(info, S, path, a):
-    ch = {}
+    ch = eval(os.environ.get("GEN_SEED", "{}"))
     best = None
 
     def ev(ch):
@@ -987,7 +1063,7 @@ def tune(info, S, path, a):
         if r and (r[0] or r[2] > cur[2] or (r[2] == cur[2] and r[1] < cur[1])):
             ch, cur = c2, r
     for ai in range(nar):
-        for k, vals in (("two", (1,)), ("yform", (0, 1)), ("ref", (0,)), ("y0", (0, 1)), ("ref2", (1,)), ("pinn", (1,))):
+        for k, vals in (("two", (1,)), ("yform", (0, 1)), ("ref", (0,)), ("y0", (0, 1)), ("ref2", (1,)), ("pinn", (1,)), ("tpin", (1,)), ("hrd", (1,)), ("href", (1,)), ("qform", (1, 2, 3)), ("hsw", (1,)), ("ipin", (8, 9, 10, 11, 12, 13)), ("ipin2", (8, 9, 10, 11, 12, 13))):
             for v in vals:
                 c2 = {kk: (dict(vv) if isinstance(vv, dict) else vv) for kk, vv in ch.items()}
                 d = c2.setdefault(("arm", ai), {})
@@ -1013,8 +1089,8 @@ def main():
         if not info:
             print(a, "analysis failed")
             continue
-        S = "38" + chr(letter)
-        tmp = "out/gen_tmp.cc"
+        S = "39" + chr(letter)
+        tmp = os.environ.get("GEN_TMP", "out/gen_tmp.cc")
         r = tune(info, S, tmp, a)
         if not r:
             print(a, "render failed")
