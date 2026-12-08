@@ -131,6 +131,7 @@
 08079040 src/io-media-nvidia/graph_devctl.c
 08079320 src/io-media-nvidia/graph_devctl_get.c
 08079560 src/io-media-nvidia/utf8_codec.c
+08079780 src/io-media-nvidia/graph_md_get.c
 08079c80 src/io-media-nvidia/graph_devctl_misc.c
 0807a080 src/io-media-nvidia/mm_devctl_ops.c
 0807a580 src/io-media-nvidia/mm_devctl.c

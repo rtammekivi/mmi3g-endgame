@@ -77,8 +77,6 @@ struct md_get {
     struct md_h h;
     const unsigned *wstr[16];
     struct md_iov iov[49];
-    unsigned lens[16];
-    const unsigned char *strs[16];
 };
 
 struct md_part {
@@ -106,6 +104,8 @@ int utf8_decode(const unsigned char *s, unsigned n, unsigned *out) __asm__("FUN_
 int graph_md_get(struct dev_ctp *ctp, struct dev_msg *msg, unsigned len, struct dev_obj *o, struct dev_ops *ops)
 {
     struct md_get md;
+    unsigned lens[16];
+    const unsigned char *strs[16];
     struct dev_ops *f = ops;
     struct md_info *d = &msg->u.g;
     char *name = msg->u.g.name;
@@ -160,27 +160,31 @@ int graph_md_get(struct dev_ctp *ctp, struct dev_msg *msg, unsigned len, struct 
         d->mask = 0;
         goto reply;
     }
-    memset(md.lens, 0, sizeof md.lens);
+    memset(lens, 0, sizeof lens);
     total = 0;
     for (i = 0; i < 16; i++) {
         n = 0;
         if ((unsigned)d->mask >> i & 1) {
-            s = md.strs[i] = md.h.str[i];
+            const unsigned char **p = md.h.str;
+            p += i;
+            s = *p;
+            strs[i] = s;
             if (s) {
                 r = utf8_decode(s, 4, &c);
                 if (r > 0) {
                     s += r;
                     if (c == 0xfeff)
-                        md.strs[i] = s;
+                        strs[i] = s;
                     while ((r = utf8_decode(s, 4, 0)) > 0)
                         s += r;
                 }
                 if (r == 0)
-                    n = s - md.strs[i] + 1;
+                    n = s - strs[i] + 1;
                 else
                     io_log(0, 3, msg_bad_utf8, i);
             } else {
-                const unsigned *u = md.wstr[i];
+                const unsigned **w = md.wstr;
+                const unsigned *u = w[i];
 
                 if (u) {
                     while ((r = utf8_encode(&u, 0)) > 0)
@@ -197,7 +201,7 @@ int graph_md_get(struct dev_ctp *ctp, struct dev_msg *msg, unsigned len, struct 
             if (n == 0)
                 d->mask &= ~(1 << i);
         }
-        md.lens[i] = n;
+        lens[i] = n;
     }
     if (total) {
         buf = malloc(total);
@@ -210,9 +214,9 @@ int graph_md_get(struct dev_ctp *ctp, struct dev_msg *msg, unsigned len, struct 
         out = buf;
     }
     for (i = 0; i < 16; i++) {
-        n = md.lens[i];
+        n = lens[i];
         if (n) {
-            s = md.strs[i];
+            s = strs[i];
             if (s == 0) {
                 const unsigned *u = md.wstr[i];
 
@@ -221,15 +225,18 @@ int graph_md_get(struct dev_ctp *ctp, struct dev_msg *msg, unsigned len, struct 
                     out += r;
                 out++;
             }
-            md.iov[k].base = s;
-            md.iov[k].len = n;
+            {
+                struct md_iov *io = (struct md_iov *)((char *)&md + k * sizeof *io + 88);
+                io->base = s;
+                io->len = n;
+            }
             k++;
         }
     }
 reply:
     sum = 0;
     for (i = 1; i < k; i++)
-        sum += md.iov[i].len;
+        sum += ((struct md_iov *)((char *)&md + i * sizeof(struct md_iov) + 88))->len;
     if (sum > d->limit)
         k = 1;
     d->limit = sum;

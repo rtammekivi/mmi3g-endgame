@@ -178,6 +178,12 @@ Before rewriting control flow or shuffling locals, verify every callee and param
 - **Loop-invariant address computed after the counter's `mov #0` (2.95)**: a loop.c movable, hoisted to the
   preheader behind `i = 0`. Write the field in the loop (`d->mask >> i`, `d->mask &= ...`) rather than through a
   pointer local set before the `for`, which is computed ahead of the counter (io-media-nvidia `graph_md_get.c`).
+- **Large frame offset as a split base (`fp + 0x1fc`, `+ 36`) vs `mov.w 0x220; add r14` (2.95)**: a variably
+  indexed array that is a member of a local struct gets its field offset added in `expand_assignment`/
+  `expand_expr` and legitimized (SH splits offsets over 60); a separate local array keeps its `virtual-stack-vars`
+  offset until instantiation, which builds the whole constant. Split such arrays out of the struct, declared right
+  after it so the frame layout stays. For `@(r0,rB)` the second address operand goes into r0: `p = base; p += i;
+  s = *p;` puts the base there, `p[i]` the scaled index (io-media-nvidia `graph_md_get.c`).
 - **Signed vs unsigned 64-bit division looks identical per function**: the code is the same and the compare tools
   show the libcall literal as an unrelocated 0, so `__divdi3_i4` for `__udivdi3_i4` only shows up in the full
   link (a moved PLT slot and `.dynstr` entry). Check which helper the original's literal points at and bind it in
