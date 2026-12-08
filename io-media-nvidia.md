@@ -465,14 +465,15 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   `nv_mpa_src_time.cc` (get time, 0x80ef540): the frame-time helper is a free inline taking the header's format
   part (`hdr + 8`, the `0x17c` anchor) before the frame count, so the anchor is set up ahead of the count load in
   both arms and only the arms' loads stay out of the cross-jump.
-  Parked in `src/io-media-nvidia/park/`: `FUN_080ef3e0` (start, `nv_mpa_src_start.cc`, 4 halfwords): `volatile`
-  `xf4`-`x104` with a plain `float speed` order the reset stores; left are `add r8,r5` one slot early and the speed
-  store before the `x104` one. All six fields volatile in output order (speed between `xfc` and `x104`) gives the
-  store order but swaps the `1` and `0xbc` base between r0/r2 (7); every volatile mask over the six speed
-  positions, `int`/`long`/`unsigned` field types, a union speed and 720 store orders don't do better (30 orders of
-  the reset stores, the speed in an `NvSpd` sub-struct with a `set` inline, a `volatile float *` local, and a zero
-  local or hard-register zero for the reset stores don't help either, nor do a `float *` or `volatile int *`
-  base local for the stores);
+  Parked in `src/io-media-nvidia/park/`: `FUN_080ef3e0` (start, `nv_mpa_src_start.cc`, 2 halfwords): sched2
+  ties. Only `xfc` and `x104` volatile, with `x100` and `x104` stored through cast `this + off` pointers (no
+  MEM_EXPR), give the `add r8,r5` slot: the `xf4` store then has fewer dependents than the `0xfc` base add. Left:
+  the speed store (`fmov fr0,@r7`) issues after `x104` where the original has it before; at that cycle both have
+  priority 1 and the speed store is data-dependent on the `fmov` load, so `x104` wins the class test. Swept: each
+  field plain, volatile, cast or cast-volatile (4^5) with a plain or volatile speed at positions 0-5, and
+  `may_alias`/`volatile may_alias` casts for every field with the speed at 2-5; making `x104` depend on the speed
+  store raises the `fmov` load's priority above the `xf8`/`xfc` stores (5-7). Earlier: 720 store orders, a union
+  or sub-struct speed, base locals, zero locals;
   `FUN_080ef880` (set speed, `nv_mpa_src_speed.cc`): `this + 72` in r6 and `s + 0xfc` in r8, x104 store before
   the speed read; `FUN_080f0920` (find end, `nv_mpa_src_end.cc`): `s + 0xbc` and `s + 0x17c` in r7/r3 where the
   original has r3/r7, and the stack slots of `found` and `s + 0xbc` swapped (declaration orders, `found` in the
@@ -642,12 +643,14 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   into a stack local comes after `&v` (`nv_asf_priorities.cc`, `nv_asf_bitrate.cc`; the matched object parsers give
   the same code either way); the object after the bitrate one also takes `*const o`. `-fno-regmove` fixes objects whose original computes a field address afresh for the last call
   (`nv_asf_obj_bytes.cc`).
-  `FUN_0811be40` (extended stream properties, `nv_asf_ext_stream.cc`, 60): size and flow match. The flags go
+  `FUN_0811be40` (extended stream properties, `nv_asf_ext_stream.cc`, 52): size and flow match. The flags go
   through a whole `NvAsfStreamFlags` copy (`fl = o->flags; fl.x = ...; o->flags = fl;`), which stores after the `o`
-  reload like the original. Left: the `&ext_count` pointer (7 refs over 285 insns) and the name loop's offset giv
-  (7 over 224) swap r10/r11, and the name count loads after the `names`/`exts` stores (the original loads it
-  first). A `unsigned short &` or a `name_count` local, an `ext_count` size temporary, `!=` loop tests and
-  pointers to `stream` or `flags` are no closer. The tail
+  reload like the original. One `unsigned i` for both loops gives the original's r12 counter and r11 offset givs;
+  left: the `&ext_count` pointer (pseudo 662, 7 refs over 285 insns, last in global's order) takes r12 and `i` (10
+  over 454) r10, the original the other way round, and the name count loads after the `names`/`exts` stores (the
+  original loads it first). Runs of 1-240 empty asms in the name loop, an `ec` pointer local (plain or pinned to
+  r10) and `i` pinned to r12 (breaks strength reduction) are no closer; earlier a `unsigned short &` or a
+  `name_count` local, an `ext_count` size temporary, `!=` loop tests and pointers to `stream` or `flags`. The tail
   needs `rem` recomputed after the stream-properties block and the parser's position as `unsigned long` (its own
   alias set, so the `has_props` store doesn't order it). Bitfields as direct members, plain `f >> n` assignments
   and other `Alloc` size/store orders are no closer.

@@ -43,10 +43,10 @@ struct NvMpaSrc {
     char pade4[8];
     int res;
     unsigned rate;
-    volatile int xf4;
-    volatile int xf8;
+    int xf4;
+    int xf8;
     volatile int xfc;
-    volatile int x100;
+    int x100;
     volatile int x104;
     int pad108;
     char queue[0x68];
@@ -71,11 +71,11 @@ struct NvMpaSrc {
     void reset_speed()
     {
         xf4 = 0;
-        x100 = 1;
+        *(int *)((char *)this + 0x100) = 1;
         speed = 1.0f;
         xf8 = 0;
         xfc = 0;
-        x104 = 0;
+        *(volatile int *)((char *)this + 0x104) = 0;
     }
 };
 

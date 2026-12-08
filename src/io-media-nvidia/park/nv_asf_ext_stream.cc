@@ -165,7 +165,8 @@ int CNvAsfParser::ExtStream(NvAsfExtStream *o)
         return r;
     o->names = (NvAsfStreamName *)alloc;
     o->exts = (NvAsfPayloadExt *)((char *)alloc + sz);
-    for (unsigned i = 0; i < o->name_count; i++) {
+    unsigned i;
+    for (i = 0; i < o->name_count; i++) {
         r = Read(o->names[i].lang);
         if (NV_FAILED(r) || r == 1)
             return r;
@@ -176,7 +177,7 @@ int CNvAsfParser::ExtStream(NvAsfExtStream *o)
         if (NV_FAILED(r) || r == 1)
             return r;
     }
-    for (unsigned i = 0; i < o->ext_count; i++) {
+    for (i = 0; i < o->ext_count; i++) {
         r = ReadGuid(&o->exts[i].guid);
         if (NV_FAILED(r) || r == 1)
             return r;
