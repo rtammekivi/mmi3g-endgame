@@ -450,7 +450,7 @@ AbProfileGetInfo and GPhoneSrv_SyncLines.
   (timeout > 0)` nested, `Info(...); err = 1;` order and the final loop as `if ((sema = n->updSema) != 0) for (;;)
   { if (TryWait(sema) != 0) break; ...; sema = n->updSema; }`.
   Round a5: `state = 1; remain = 32;` in that order with one `__asm__ ("" : : "r" (n));` at the top of the MutexWait
-  failure block gives the stores (2 aligned lines, out/a5/ut/UpdateThread.best.c), but that block then schedules the
+  failure block gives the stores (2 aligned lines, out/wip/unpark-pss-a5/ut/UpdateThread.best.c), but that block then schedules the
   pool load of the message before `mov.l @r8,r4`, which dbr moves into the `bra` slot (the original keeps the r4
   load first and a `nop`). A use of the spilled `result` there instead costs a reload insn (3-6); typed `owner`
   copies, a pinned r4 and barriers bring back the 7.
@@ -633,7 +633,7 @@ AbProfileGetInfo and GPhoneSrv_SyncLines.
   and pair flips of which accesses use `grc` or `g`, the read and the timers as inline helpers, and the retry
   timer's `t = f28; if (t > 0 && (f28 = t - 1) == 0)` with `cfg.f24 = t` are in that draft.
   Round a5: `void` Poll/Step and `two = 2;` before the else arm's SendError2Router give 24 aligned lines
-  (out/a5/grc4.c). All 512 `grc`/`g` combinations compile alike (cse merges them); an inline read helper and flag,
+  (out/wip/unpark-pss-a5/grc4.c). All 512 `grc`/`g` combinations compile alike (cse merges them); an inline read helper and flag,
   expect and asm-run sweeps don't move the 0x8ee8 held across the read call.
 - bt_l2chCfg (0822891c, C in out/wip/btcore, 51 of 340 halfwords): the configuration events (4 request, 5 response,
   18 done, 23 retry). Case 4 and 5 bodies are static helpers (their parameter copies are the original's spilled `c`
