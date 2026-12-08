@@ -178,8 +178,6 @@ generated from the firmware file.
   with only `GL_NEAREST` inline get no closer.
 - `hglMeshCreate` (465 of 586): a first pass. The zeroed buffers as initializers and the counters declared before
   them got the prologue close; the frame slots of `buf` and its views still differ.
-- `A2DGGradientPaint_setStopList` (230 of 298): the original spills both array parameters and keeps `max`, `k`
-  and the buffer in `r8`-`r10`; ours keeps the arrays in registers and spills the counters.
 - `HWGTextElement_updateDrawList` (`0x1b504`) is a large float function parked at first sight; its C is a
   stub keeping the warning string.
 - Drawable, parked at first sight or after a try or two: `HWGDrawable_updateShadow` (`0x16f3c`),

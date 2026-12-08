@@ -39,14 +39,20 @@ static float *gradientGetStops(A2DGGradientPaint *p, int n, void *ctx)
 void A2DGGradientPaint_setStopList(A2DGGradientPaint *p, HGJArray *offsets, HGJArray *colors)
 {
     void *ctx = p->ctx;
-    float *off = 0;
-    int *col = 0;
-    int k = 0;
-    int ok = 1;
-    int max = vgGeti(VG_MAX_COLOR_RAMP_STOPS);
-    int n, m, i;
-    float *buf;
+    register int k __asm__("r9");
+    int ok;
+    register int max __asm__("r8");
+    register int n __asm__("r11");
+    int m, i;
+    float *off;
+    int *col;
+    register float *buf __asm__("r10");
 
+    off = 0;
+    col = 0;
+    k = 0;
+    ok = 1;
+    max = vgGeti(VG_MAX_COLOR_RAMP_STOPS);
     if ((offsets == 0) | (colors == 0)) {
         hgError(ctx, 1, 0);
         return;
@@ -64,6 +70,7 @@ void A2DGGradientPaint_setStopList(A2DGGradientPaint *p, HGJArray *offsets, HGJA
         ok &= -(off != 0);
     }
     if (ok) {
+        __asm__ ("" : : "r" (ok), "r" (ok));
         col = hgjArrayInts(colors, 0, m);
         ok &= -(col != 0);
     }
@@ -75,7 +82,6 @@ void A2DGGradientPaint_setStopList(A2DGGradientPaint *p, HGJArray *offsets, HGJA
         if (col != 0)
             hgjArrayRelease(colors);
         hgError(ctx, 3, 0);
-        return;
     }
     for (i = 0; i < n; i++) {
         buf[k++] = off[i];

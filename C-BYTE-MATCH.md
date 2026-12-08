@@ -1054,3 +1054,10 @@ When a function is within a few dozen halfwords and 5–10 plausible C shapes ex
   mov.l @(n,rG),r1; sub rY,r1; mov r1,rY` is `y += h; y = g->height - y;`. Written as one expression
   `y = g->height - (y + h)` the sum goes to a temporary, `h` stays in its stack slot and the float spill set shrinks
   (`A2DGGraphics2D_clearRect`).
+- **An error block that falls into the loop after it** (`hgError` straight before `mov #0,rI; cmp/ge`) has no
+  `return`: the original runs on after the cleanup (`A2DGGradientPaint_setStopList`).
+- **Frame slots of spilled locals follow declaration order**, lowest address first. To move a slot without moving
+  its zero store, declare the locals in slot order without initialisers and assign them in the original's order.
+  An empty `__asm__ ("" : : "r" (ok), "r" (ok));` raises a flag's priority into a callee-saved register; put it
+  inside the `if (ok)` it guards, since between two tests it stops jump threading past the second (the
+  `bt` displacement changes while an aligned diff that normalises targets still shows a match).
