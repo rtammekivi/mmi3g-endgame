@@ -371,6 +371,9 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   and live length counts insns unweighted, so empty asms in a cold arm where the winner is live and the loser
   dead (after the loser's last use on that path) lower only the winner. Sweep the count: `this` over a hoisted
   `-31` flipped at 9-11 asms and flipped back past ~19 (`nv_asf_parser_object.cc`, 13 before a vtable call).
+  GCC 3.4.4 (PSSBSSProcess) ranks the same way: 9 asms at the top of an `else` arm where `src` and `dst` are live
+  and the 64-bit product is not put `src` between them (DA_vcExport_Encode_strcatFold). A scripted sweep of k asms
+  after every statement (k in 1..16) is a cheap first pass over a parked draft whose diff is register choice.
 - **Renamed constants swapped across a call (regrename)**: constants set after a call that come out in r8/r10, one
   hoisted before the `jsr` by sched2, get their registers from `-frename-registers`, which renames chains in
   reverse closing order (the chain whose last use is latest picks first and takes the least recently used

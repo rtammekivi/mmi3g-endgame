@@ -259,15 +259,6 @@ noted. Halfword and line counts are the size of the difference.
   if` chains, all local orders and `= {0}` tried. Repeated rounds of the scripted draft with every cse/ifcvt/crossjump
   flag and path lengths 1-11 gives 106 at best (`-fno-cse-follow-jumps`), and a greedy asm-block search on
   `o`/`kind` (two rounds) 76: the shape is still wrong, not the allocation.
-- DA_vcExport_Encode_strcatFold (080be48c, 3 halfwords, C in out/wip/sc7.c): `ret` and `n` need no volatile; plain
-  locals already get the frame slots, and r9/r10 are pushed for the 64-bit `n % 75` product. A `const char *q = src`
-  copy for the loop's `*q++`, set after `p = dst + strlen(dst)`, and `__asm__ volatile ("" : : "r" (p))` after
-  `len = strlen(src)` bring it to 5 (src and dst swapped in r11/r12: src and dst tie in priority and dst has the lower
-  pseudo number). An asm use of `src` before `len = ...` gets 3 but src then takes r9 ahead of the 64-bit product
-  (needs a priority between the two). Pair searches of asm uses on src/dst/ret/n at every statement of the else block
-  (out/wip/pair.py) find nothing below 3; `q = src` earlier or later, a function-pointer local for strlen and a
-  `while (len--)` loop are worse. global allocates 164, 160 (src), 176 (the DImode product), 159; src needs a priority
-  between the product and dst.
 - DA_vcExport_Key_ORG (080bef64, C in out/wip/pss-mid6): 2-5 values (`num < 2` errors but still emits the line,
   each Get past the second guarded by `num > i`, each later value appended only when non-empty). The original sets
   `ret = 1` again in the parser test's slot and the GetNum arm and loads a fresh `mov #1` for the `num` compare, so
