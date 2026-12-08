@@ -171,6 +171,12 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   the copy and the post-loop call but ends before the third call (r97 canonical there), and the third call on
   r286, i.e. not sharing cse1's r97. Two `break`s out of a `for (;;)`, a `while` with an inner `break`, the
   post-loop call inside its `if`, and a flipped third-call `if`/`else` (330+, block order) don't change the paths.
+  A second declaration `char *strrchr_a(...) __asm__("strrchr")` is a distinct SYMBOL_REF to 2.95's cse (its
+  name string is a fresh `*strrchr`), so it keeps any one call off cse1's pseudo: on the third call alone the
+  count rises to 63/66 (it gets its own address load, not the preheader register), on the post-loop call 60;
+  every mix over the three calls with and without the flag is worse than the draft. A nested `if` for the
+  third call, a ternary, a block-local result, a `goto` into an `if (0)` block and a comma-reset `p` stay at 27/40
+  or reach 330+.
 - NEDL/NV q3.3 C++ that matched (`nedl_thread.cc`, `nedl_capture_*.cc`, `nv_capture_stats.cc`): the notifier test
   as a local `nedl_notifier *n = &self->ntf; if (n->obj && n->id != -1) n->obj->vt->notify(n->obj, n->id, 4);`;
   vtable calls through C function-pointer vtables, not `virtual`; callees declared `int` even when the result is
