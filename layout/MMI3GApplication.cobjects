@@ -1604,3 +1604,7 @@ split src/MMI3GApplication/eng/CEngBt39C.cc
 split src/MMI3GApplication/eng/CEngBt39D.cc
 split src/MMI3GApplication/eng/CEngBt39E.cc
 split src/MMI3GApplication/eng/CEngBt39F.cc
+split src/MMI3GApplication/eng/CEngBt41C.cc
+split src/MMI3GApplication/eng/CEngBt41D.cc
+split src/MMI3GApplication/eng/CEngBt41E.cc
+split src/MMI3GApplication/eng/CEngBt41G.cc
