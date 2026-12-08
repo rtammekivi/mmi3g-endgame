@@ -738,6 +738,9 @@ noted. Halfword and line counts are the size of the difference.
   call does evaluate the test after the push (`add #-8; cmp/eq #1`), but nothing threads it (draft
   `SieHfp_InitSeqDone_tern.c` in out/wip/unpark-pss-b4); `cmds` locals, an early `return` and `== 1` order
   don't either, and `-ftracer`/`-fsched2-use-superblocks` only move other blocks.
+  Retry (unpark-pss-b5): the ternary with the Cnmi loop as an inline returning `CnmiCmds` (153), `do { if (t == 1) {
+  sms; break; } ... } while (0)`, `for (;;)` with breaks, gotos in both directions and `switch (t)`/`switch (t == 1)`
+  (98-162, out/wip/unpark-pss-b5) don't split the sms1 call.
 - Hfp15_InitSeqDone (0818b5c4, C in out/wip): the `type == 1` call's `add #-8,r15` placement, same as
   SieHfp_InitSeqDone and SieHfp_UrcCpin.
 - MD5Transform (08231760, C in out/wip): Colin Plumb's MD5 (byteReverse/Init/Update/Final match), same size and
@@ -748,6 +751,10 @@ noted. Halfword and line counts are the size of the difference.
   Retry: the F and G rounds are Plumb's xor forms (`((c ^ d) & b) ^ d`, `c ^ (d & (b ^ c))`), not RFC 1321's
   `(x & y) | (~x & z)`, so the RSA md5c.c is not the source. `unsigned long` types, a non-const `in`, `a`-`d`
   declaration orders and the MD5STEP spacing stay at 950.
+  Retry (unpark-pss-b5): the function is one basic block, so the original's `mov #-21,r7` at the top is sched2
+  hoisting the load of the round-3 `-21` pseudo, which got r7 there (and r7 again for round 4's `-11`); ours leaves
+  that pseudo unallocated and reload rematerializes it. The original's frame is 44 against 40 (one more spill), so it
+  is global-alloc order, not source.
 - RcssSwDl_Read (08100530, C in out/wip): 2 halfwords longer, only the `process` callback's arguments differ. The
   original loads `rxLen` as `mov r8,r0; mov.l @(r0,r1),r6` with 0x92ec in r1 (constant kept in a pseudo); ours folds
   it to `@(r0,r8)`. A local function pointer, a `struct RcssSwDl *` local, casts and a nested rx struct don't move it.
@@ -757,6 +764,9 @@ noted. Halfword and line counts are the size of the difference.
   then copies `k` into r0 instead of `rc` (it reloads the first operand of the sum as the index); `(char *)rc + k`
   orders the sum right but the constant folds into r0 again, and `k` behind a `"+r"` asm is 12 or worse wherever the asm
   goes.
+  Retry (unpark-pss-b5): `register char *k __asm__("r1")` (any of the sum forms, or in a statement expression in the
+  argument) gets `mov r8,r0; @(r0,r1)` but holds r1 from the earlier constants (11 lines); `rc` copied into a `r0`
+  local fails in reload.
 - sppch_init (081e81ac, C in out/wip/pss-high10 with its sppch.h diff): 166/266, structure right (`ret = 11; goto
   out`, a shared `fail: ret = 1`, `dl_init` inline, an `rf` pointer for the two zeroed words). Left is the channel
   loop's allocation: ours keeps `&sppch` in a callee-saved register that cse shares with the code after the loop,
@@ -772,6 +782,7 @@ noted. Halfword and line counts are the size of the difference.
   request field so the `arg` load stays behind the `idx` store). Left: the `req->arg` load is scheduled before the
   frame setup, and the original keeps `c + 88` in r9 for the sprintf argument; a `cmd` pointer local gets r9 but drops
   the `mov r8,r5` in the mode-1 `bf.s` slot (90).
+  Retry (unpark-pss-b5): a local copy of `req` leaves the `req->arg` load ahead of the frame setup (62 lines).
 - Unidb_GetTable (080b4738, C in out/wip/pssl3/Unidb_GetTable.c, 4 halfwords): the original fills the last `bf.s` with
   the `sql` argument move; ours puts `add #-8,r15` first and leaves the slot empty. Parameter types, an `rc` temporary
   and cast arguments don't change it. `sql` pinned to r5 (before the tests or at the call) and a `"+r"` on it tried
@@ -783,6 +794,8 @@ noted. Halfword and line counts are the size of the difference.
   without the draft's `asm ("" : "+r" (da))` it is 32 aligned lines: ours then keeps `da + 64` in r13 and spills
   `srcLen`, the original recomputes `da + 64` per use, keeps `srcLen` in r13 and tests the length as `0x1001 >= len`
   (`cmp/hs`). With the asm, `ret` pinned to r9 is 42; pinning `da` or `parser` is worse, and the asm at other statements
+  changes nothing.
+  Retry (unpark-pss-b5): an uninitialised hard-register dummy (r9-r11) on `ret`/`da`/`parser`/`len` at every statement
   changes nothing.
 - sDA_Expand_PDIProperty_ParamList (080bc568, C in out/wip/pssl3): the `@(12,r5)` null check loads into r0 and the
   error branch gets the `-1` constant early; the original loads into r1 and sets `ret = 1` in the slot.
@@ -858,6 +871,8 @@ noted. Halfword and line counts are the size of the difference.
   `-fno-strict-aliasing`, `-fno-if-conversion*` don't change it. The base is reload's register: allocate_reload_reg
   picks round-robin after the last spill register used (r1, busyOpt's reload in case 6), so ours takes r3 where
   the original wraps to r0. A scripted occupy (r0-r7)/constant-use search over the whole body moves nothing.
+  Retry (unpark-pss-b5): hard-register dummies (r1-r3) around the call, `*pv` through a pointer and a `v2` copy (153)
+  don't move the base.
 - SMS_GcfMsgMgr_Call_DeleteEntryCB (08094920, early draft in out/wip/pss-r2, 452 halfwords differ, 606 against 610):
   sSMS_DeleteEntry and sSMS_CheckObject inlined (strings name both), frame 80: obj 0, storage 36 (`unsigned`), count
   40, items 44, index 48, result 52, value 56, str 60, spills objectId/mode 64/68 and CheckObject's ret/ok 72/76.
@@ -953,6 +968,7 @@ noted. Halfword and line counts are the size of the difference.
   (`int i = 0` gives the entry zero reused for `*serviceType = 0`, single `goto out` exit, indexed count loop);
   `serviceType` and the case 0/2/3 `m->background` load swap r10/r11, which renumbers everything after. Declaration
   orders and a `bg` local tried.
+  Retry (unpark-pss-b5): hard-register dummies on r10/r11 (uninitialised or as a def/use pair) are 71 at best.
 - sSMS_CreateDevice (0809148c, C in out/wip/pss-mid12, 115 halfwords): control flow matches (`storage <= 3` with the
   unknown-storage error in the `else` at the end, `storage == 1 || storage == 2` range test); the original spills
   `storage` and keeps the SmsStorage_toStr result `e` in r13 for `dev.name[63] = 0`, ours the reverse. In `.lreg`
@@ -963,6 +979,8 @@ noted. Halfword and line counts are the size of the difference.
   `__asm__ volatile ("" : : "X" (storage));` as the first statement of the last `if (ret == 1)` block flips the
   allocation with no register reload; left is the address reload of its stack operand (`mov #100,r0`, 2 halfwords).
   `"r"` there costs a load, two uses or `"+X"` overshoot, uses inside the tests are worse and `e` pinned to r13 is 73.
+  Retry (unpark-pss-b5): natural extra uses (`ret == 1 && storage <= 3`, `!= 4`, `(int)storage >= 0` on the last
+  block) are not folded (109-133), and hard-register dummies on `ret`/`e`/`swStr` from r8-r13 stay at 114 or worse.
 - _dss_io_write (080bd1a8, C in out/wip/pss-mid14): two instructions. The arms are `s->mode == N && (fbusCmd = buf)
   != 0` (the assignment keeps fold from making `&&` bitwise) and `busy = 1` is the jump-equivalence register. The
   original loads the fbus callback's context from `s + 0xfc` with its own `mov.w` (ours `add #4` from the callback's
@@ -975,6 +993,8 @@ noted. Halfword and line counts are the size of the difference.
   before the free; ours loses it to `-fdelete-null-pointer-checks` (a diagnostic build without it keeps the test).
   Also `m` and the `m + 0xbc` base swap r3/r7. An early return, `ctx != 0 && ctx->m != 0`, nesting, `ctx = 0` after
   the free and testing `arg` instead tried.
+  Retry (unpark-pss-b5): a file flag `-fno-delete-null-pointer-checks` keeps the final `ctx != 0` test (allowed, not a
+  compiler patch), then the r3/r7 swap is left (114 lines); a hard-register dummy pair on r3/r7 doesn't fix it.
 - sppcrd_write (081e0088, C in out/wip/pss-high13): 252 halfwords. The original keeps more separate `ret = -1` tails:
   the switch range check and the case 9/case 1 `f12 > 1` arms each load -1 and branch to their own store, and the crdser
   call arms don't share one `jsr` tail. The counters are also rotated (`found` r9, `i` r10, offset r11; ours r10, r9,
@@ -1025,6 +1045,10 @@ noted. Halfword and line counts are the size of the difference.
   above the pointer's) still leave it in r9. A `type` local, `return` of the inline call, a struct by value for
   pbType/device and `if`/`else` orders tried. Repeated rounds of the scripted occupy/asm-use/constant-use search get
   16 halfwords (out/wip/pss-low-c). `dd` pinned to r8 through a copy is 110.
+  Retry (unpark-pss-b5, out/wip/unpark-pss-b5): the r9 dummy at the top of the outer function plus an r2 def/use pair
+  after `dd->entries++` (`"+r" (ret)`) gives the `dd + 0x3fc` base r3 (12 halfwords). Left: `notifyStep` takes r9 and
+  the incremented count r7 where the original has r7/r2; six spellings of the modulo test and a second dummy
+  (r6/r7/r9) don't move them.
 - smlc_ItemCreate (080d8f44, C in out/wip/pss-mid18): 3 delay-slot spots. The 0x1c/0x21 case fills its `bt.s`
   with the `format.len` store where ours puts `pkt->meta` there, the 0x23 case keeps its last `len` store in its
   `bra` slot where ours retargets the branch onto the 0x19 case's identical store, and the item loop keeps
@@ -1071,6 +1095,7 @@ noted. Halfword and line counts are the size of the difference.
   for the C/R mask (`not r1,r3; mov #1,r1; and r1,r3`) and keeps the buf copy in r4; ours holds the 1 in r4 and the
   copy in r3, which also loses the delay-slot fill at `cmp/eq #99`. cr/pf types, declaration orders, `int cr = 1`,
   if/else and ternary forms of cr and the orders of the address/control statements tried.
+  Retry (unpark-pss-b5): the out/wip draft is 92 lines against src headers, not the 13 noted.
 - sVCardDyn_PDIParser_PropertyCallback (0809dde0, not yet written; asm, string labels and a generator for the
   declarations and the 38-case id switch in out/wip/pss-low-g/: FUN_0809dde0.s, genpc.py, labs.txt). Shape read
   from the asm: `(VCardDyn *vc, PDIEvent *ev)`, ev = {int, char *name, id, int *params (-1 ended), charset (0..8),
