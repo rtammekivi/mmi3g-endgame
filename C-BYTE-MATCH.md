@@ -853,6 +853,10 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   counter's `mov #0`, where ours inits the counter first, is that counter as a giv of the loop variable (`s0[i * 3]`):
   loop.c emits hoisted invariants before strength reduction's giv inits, while a counter of its own (`k += 3`) keeps its
   source init ahead of them (nv_spu_palette.cc).
+- **Pinned loop bound set right before the loop**: a `mov #9,r6` the original issues after the counter's `mov #0`
+  with no entry test is a hard-register bound (`register int n __asm__("r6")`) assigned next to a `do { } while
+  (i <= n);`: initialised at its declaration the `mov` stays there, and in a `for` init cse does not fold the
+  hard register, so the entry test stays (hgTargetManagerBind).
 - **Loop result copied out at the exit**: an exit block `mov r7,r1; bra` (`i = j`) that ours drops by coalescing
   the two is the walk variable initialised before the test that guards the loop (`int j = c, i;`), so both live
   at once. A result the original builds in the parameter's register (`mov r5,r2` at entry, `sub r1,r2; add #1,r2;
