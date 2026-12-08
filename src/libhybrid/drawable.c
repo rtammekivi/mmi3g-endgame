@@ -23,6 +23,7 @@ typedef struct HWGCompositeBase {
 
 extern int hgFloatClean(int x) __asm__("FUN_00042ea8");
 extern int hgUnitToByte(int x) __asm__("FUN_0004229c");
+extern int hgFloor(int x) __asm__("FUN_0004306c");
 extern int *hgjArrayIntsRW(HGJArray *a, int i, int n);
 extern float *hgjArrayFloatsRW(HGJArray *a, int i, int n);
 extern void HWGComposite_render(HWGDrawable *c, HWGRenderState *s);
@@ -447,9 +448,103 @@ float HWGDrawable_fadeAlpha(HWGDrawable *d, int x)
     return r;
 }
 
-int HWGDrawable_updateShadow(HWGDrawable *d)
+static __inline__ float hwgFloor(float x)
 {
-    return d->flags;
+    HGFloat u;
+    float f;
+
+    u.f = x;
+    u.i = hgFloor(u.i);
+    f = u.f;
+    return f;
+}
+
+static __inline__ unsigned hwgColorAlpha(unsigned c, float a)
+{
+    return hwgUnitToByte(hgByteToFloat(c >> 24) * a) << 24 | (c & 0xffffff);
+}
+
+static __inline__ unsigned hwgFadeColor(unsigned c, float a)
+{
+    if (!(a < 1.0f))
+        return c;
+    return hwgColorAlpha(c, a);
+}
+
+static __inline__ unsigned hwgPremultiply(unsigned c)
+{
+    float a = hgByteToFloat(c >> 24);
+    float r, g, b;
+
+    if (a == 0.0f)
+        return 0;
+    if (a == 1.0f)
+        return c;
+    r = a * hgByteToFloat((c >> 16) & 0xff);
+    g = a * hgByteToFloat((c >> 8) & 0xff);
+    b = a * hgByteToFloat(c & 0xff);
+    return (c & 0xff000000) | hwgUnitToByte(r) << 16 | hwgUnitToByte(g) << 8 | hwgUnitToByte(b);
+}
+
+static __inline__ unsigned hwgSwapRB(unsigned c)
+{
+    float r = hgByteToFloat((c >> 16) & 0xff);
+    float b = hgByteToFloat(c & 0xff);
+
+    c &= 0xff00ff00;
+    c |= hwgUnitToByte(r);
+    c |= hwgUnitToByte(b) << 16;
+    return c;
+}
+
+void HWGDrawable_updateShadow(HWGDrawable *d, void *mesh, unsigned *cache, unsigned color, int premultiply)
+{
+    void *r = HWGContextImpl_getRenderer(d->context);
+    int start = d->fadeStart;
+    int end = start + d->fadeLength;
+    float s[4];
+    unsigned colors[8];
+    int n, i;
+    unsigned c, t;
+    float a, f;
+
+    if (hwgHasFlag(d->flags, 0x1000) && end > 0 && start < d->width) {
+        if (*cache == color)
+            return;
+        HWGDrawable_fadeStops(d, s, &n);
+        for (i = 0; i < n; i++) {
+            a = HWGDrawable_fadeAlpha(d, (int)hwgFloor(s[i * 2]));
+            c = hwgFadeColor(color, a);
+            if (premultiply)
+                c = hwgPremultiply(c);
+            colors[i * 4] = colors[i * 4 + 2] = hwgSwapRB(c);
+            c = color;
+            a = HWGDrawable_fadeAlpha(d, (int)hwgFloor(s[i * 2 + 1]));
+            if (!(a < 1.0f))
+                t = color;
+            else {
+                f = hgByteToFloat(color >> 24);
+                c &= 0xffffff;
+                t = hwgUnitToByte(f * a);
+                t = (t << 24) | c;
+            }
+            c = t;
+            if (premultiply)
+                c = hwgPremultiply(c);
+            colors[i * 4 + 1] = colors[i * 4 + 3] = hwgSwapRB(c);
+        }
+        d->context->funcs->meshSetColors(r, mesh, colors);
+        *cache = color;
+        return;
+    }
+    if (mesh != 0)
+        d->context->funcs->meshSetColors(r, mesh, 0);
+    if (hwgHasFlag(d->flags, 0x1000) && end <= 0)
+        d->context->funcs->setColor(r, 0);
+    else {
+        d->context->funcs->setColor(r, premultiply ? hwgPremultiply(color) : color);
+    }
+    *cache = 0;
 }
 
 static __inline__ int hwgSame(int a, int b)
