@@ -749,6 +749,16 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   `reload` assigns spill slots in pseudo-number order. In `smart->field`, the inlined `this` is numbered before the
   return value; binding the return value to a local (`T *p = smart.operator->(); ... p->field`) allocates `p`'s pseudo
   before expanding `operator->()`, putting the returned pointer at the lower stack slot (`nv_cmdq_play.cc`).
+- **Balanced `regrename` conflict steering (GCC 3.3 `-frename-registers`)**: an empty `__asm__ volatile ("" : : : "rX")`
+  inside a chain's live range forbids `regrename` from picking `rX` for that chain without emitting instructions. If
+  `rX` is callee-saved, clobbering `rX` alone sets `regs_ever_live[rX] = 1` before `global_alloc` and biases its
+  allocation; clobber all callee-saved registers already saved in the prologue (`"r8"`..`"r14"`) at a point where they
+  are all dead (e.g., right before a cold `return`) to keep `global_alloc` invariant (`utf8_to_utf16.c`).
+- **Breaking `reload` inheritance across a vtable call (GCC 3.3)**: when `if (p) p->Release();` reloads `p` from its
+  stack slot into `r4` (`mov.l @(r0,r15),r4`) in the original where ours inherits the test's `r2` (`mov r2,r4`), the
+  original's vtable function-pointer load clobbered `r2` while keeping `r0` (the frame offset) live. Pinning the
+  function-pointer load to `r2` (`register int (*rel)(T *) __asm__("r2") = ...; rel(p);`) breaks inheritance on `r2`
+  and inherits `r0` for the reload (`nvm_encode_audio_create.cc`).
 
 ## 5. Sweep small hypotheses instead of guessing one by one
 

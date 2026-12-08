@@ -8,6 +8,7 @@ extern const nothrow_t nothrow;
 void *operator new(unsigned int n, const std::nothrow_t &) throw();
 void operator delete(void *p, const std::nothrow_t &) throw();
 
+__asm__(".set _ZTIi, d_082a9f28");
 __asm__(".set _ZN15CNvmEncodeAudioC1Ev, FUN_080cffa0");
 
 struct INvmSink;
@@ -22,7 +23,9 @@ struct CNvmEncodeAudio {
     virtual int Release();
     int ref[2];
     fo_dev m_dev;
-    CNvmEncodeAudio *m_sink;
+    union {
+        CNvmEncodeAudio *p;
+    } m_sink;
     CNvmEncodeAudio();
 };
 
@@ -47,11 +50,14 @@ int nvm_encode_audio_create(void *a, CNvmEncodeAudio **out)
         r = e;
     }
     if (__builtin_expect(r < 0, 1)) {
-        if (p)
-            p->Release();
+        if (p) {
+            void **vt = *(void ***)p;
+            register int (*rel)(CNvmEncodeAudio *) __asm__("r2") = (int (*)(CNvmEncodeAudio *))vt[3];
+            rel(p);
+        }
         return r;
     }
-    p->m_sink = (CNvmEncodeAudio *)sink;
+    p->m_sink.p = (CNvmEncodeAudio *)sink;
     *out = p;
     return 0;
 }
