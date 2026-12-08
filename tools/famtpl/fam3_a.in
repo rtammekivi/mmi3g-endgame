@@ -1,0 +1,12 @@
+//@family 086744f4
+//@msyms _ZN@@len("R" + A)@@R@@A@@C1EPKv=0x@@P0[4:]@@
+struct R@@A@@ {
+    R@@A@@(const void *);
+    ~R@@A@@();
+    int m_;
+};
+R@@A@@ f@@A@@(char *self) __asm__("FUN_@@A@@");
+R@@A@@ f@@A@@(char *self)
+{
+    return R@@A@@(self + @@I5@@);
+}

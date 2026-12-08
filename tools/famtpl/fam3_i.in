@@ -1,0 +1,25 @@
+//@family 0867da28
+//@shared-begin
+#include "CHBTrace.h"
+struct G {
+    char b[8];
+    G(const void *, ...);
+    ~G();
+};
+//@shared-end
+//@syms _ZN1GC1EPKvz=0x086eb0e4 _ZN1GD1Ev=0x086eb108
+//@msyms _ZN@@len("R" + A)@@R@@A@@C1EPKv=0x@@[x for x in S if x.startswith("FUN_")][2][4:]@@
+struct R@@A@@ {
+    R@@A@@(const void *);
+    ~R@@A@@();
+    int m_;
+};
+extern const CHBTraceInfo ti@@A@@ __asm__("@@[x for x in S if x.startswith("d_09")][0]@@");
+extern const char info@@A@@[] __asm__("@@[x for x in S if x.startswith("d_09")][1]@@");
+R@@A@@ f@@A@@(char *self) __asm__("FUN_@@A@@");
+R@@A@@ f@@A@@(char *self)
+{
+    CHBTrace t(&ti@@A@@);
+    G g(info@@A@@);
+    return R@@A@@(self + @@H19@@);
+}
