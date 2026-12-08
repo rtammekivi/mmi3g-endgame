@@ -28,7 +28,11 @@ struct btraw_frame {
     void *data;
     unsigned short len;
     void (*event)(void *ev);
-    char pad1c[0x74 - 0x1c];
+    unsigned char *cur;
+    unsigned char cnt;
+    char pad21[3];
+    unsigned char *resp;
+    char pad28[0x74 - 0x28];
     struct btraw *owner;
 };
 

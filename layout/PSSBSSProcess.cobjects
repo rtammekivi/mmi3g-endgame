@@ -5663,6 +5663,7 @@
 0821019c src/PSSBSSProcess/oppsrv_put.c
 08210478 src/PSSBSSProcess/btraw_create.c
 08210594 src/PSSBSSProcess/btraw_destroy.c
+08210620 src/PSSBSSProcess/btraw_event.c
 082107d4 src/PSSBSSProcess/btraw_connect.c
 08210ab8 src/PSSBSSProcess/btraw_free.c
 08210b38 src/PSSBSSProcess/sdpp_deSize.c
