@@ -1571,3 +1571,9 @@ split src/MMI3GApplication/av33/AV33A.cc
 split src/MMI3GApplication/av33/AV33B.cc
 split src/MMI3GApplication/audio/hmsgAV36A.cc
 split src/MMI3GApplication/media/CMedAV36A.cc
+split src/MMI3GApplication/bt/CSmsBt39A.cc
+split src/MMI3GApplication/bt/CSmsBt39B.cc
+split src/MMI3GApplication/bt/CSmsBt39C.cc
+split src/MMI3GApplication/bt/CBthsBt39A.cc
+split src/MMI3GApplication/eng/CEngBt39B.cc
+split src/MMI3GApplication/eng/CEngBt39C.cc
