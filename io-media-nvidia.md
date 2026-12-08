@@ -578,7 +578,10 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   inline's own compare (early-return inlines, a `bool` need with `int &r` or `bool &one`, expect on either test and
   the single `-f` flags don't help); `FUN_08114280` (`nv_dmx_idx_seek.cc`): d/s swap r8/r9 and an extra r12
   for the 0x8fc base; `FUN_081144a0` (`nv_dmx_idx_merge.cc`): ~110 lines, loop counter register and copy scheduling.
-  `FUN_081148e0` (3526 lines) not tried. `FUN_081163a0` (chunk, `nv_dmx_parse_chunk.cc`, 248/640): the same `clrt`
+  `FUN_081148e0` (6848 bytes, still no draft): the AVI header parser, chunk by chunk through `RIFF`, `LIST`, `avih`,
+  `strh` (`vids`/`auds`), `strf`, `dmlh`, `JUNK`, `movi`, `idx1`, `indx` and `ix00`/`ix01`, reading through
+  `nv_dmx_read32` (56 calls), `read16`, `read8` and `read`, with `0x8000000a` for malformed input. `FUN_081163a0`
+  (chunk, `nv_dmx_parse_chunk.cc`, 248/640): the same `clrt`
   (no inline or caller form of the need test gives it: the original's join block has no compare, T comes from each
   path), then d in r10 and the 0x43c base in r9 against ours r9/r8, and the counter `x92c` reloaded for its
   `> lim` test (only a volatile read gives the reload). The stream clocks are an inline `nv_dmx_ts(d, i)` over
