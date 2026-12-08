@@ -200,9 +200,9 @@ def parse(a):
         m = re.match(r"mov r(\d+),r(5|8)$", l)
         if m and m.group(1) in ("14", msgreg[1:]):
             r5base = 4 if m.group(1) != "14" else 0
-        m = re.match(r"mov r14,r(\d+)$", l)
-        if m:
-            regs["r" + m.group(1)] = ("a", 0)
+        m = re.match(r"mov r(\d+),r(\d+)$", l)
+        if m and regs.get("r" + m.group(1), ("",))[0] == "a":
+            regs["r" + m.group(2)] = regs["r" + m.group(1)]
             continue
         m = re.match(r"add #(-?\d+),r(\d+)$", l)
         if m and ("r" + m.group(2)) in regs and regs["r" + m.group(2)][0] == "a":
