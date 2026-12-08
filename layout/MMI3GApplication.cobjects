@@ -664,6 +664,7 @@ split src/MMI3GApplication/tuner/CTVTunerPresCtrlResult3.cc
 split src/MMI3GApplication/tuner/CTVTunerPresCtrlConv.cc
 split src/MMI3GApplication/tuner/CTVTunerPresCtrlTriple.cc
 split src/MMI3GApplication/tuner/CTVTunerPresCtrlPair.cc
+split src/MMI3GApplication/tuner/CTVTunerPresCtrlSync.cc
 split src/MMI3GApplication/tuner/CTVTunerPresCtrlMisc.cc
 split src/MMI3GApplication/tuner/CTVTunerPresCtrlAssign.cc
 split src/MMI3GApplication/tuner/CTVTunerPresCtrlLists.cc
@@ -1416,6 +1417,7 @@ split src/MMI3GApplication/misc23/RemoveAV23B.cc
 split src/MMI3GApplication/misc23/RemoveAV23C.cc
 split src/MMI3GApplication/misc23/RemoveAV23D.cc
 split src/MMI3GApplication/misc23/RemoveAV23E.cc
+split src/MMI3GApplication/misc23/AddAV23A.cc
 split src/MMI3GApplication/misc23/TraceAV23D.cc
 split src/MMI3GApplication/misc23/TraceAV23E.cc
 split src/MMI3GApplication/misc23/TraceAV23F.cc
@@ -1593,6 +1595,8 @@ split src/MMI3GApplication/av30/AV30F.cc
 split src/MMI3GApplication/av30/AV30H.cc
 split src/MMI3GApplication/av30/AV30J.cc
 split src/MMI3GApplication/av30/AV30K.cc
+split src/MMI3GApplication/av30/AV30L.cc
+split src/MMI3GApplication/av30/AV30M.cc
 split src/MMI3GApplication/av31/AV31A.cc
 split src/MMI3GApplication/audio/AV32A.cc
 split src/MMI3GApplication/audio/enumIntAV32.cc
@@ -1607,16 +1611,19 @@ split src/MMI3GApplication/av33/AV33B.cc
 split src/MMI3GApplication/audio/hmsgAV36A.cc
 split src/MMI3GApplication/media/CMedAV36A.cc
 split src/MMI3GApplication/video/CVideoConnectionRes.cc
+split src/MMI3GApplication/video/CVideoConnectionSet.cc
 split src/MMI3GApplication/av37/AV37A.cc
 split src/MMI3GApplication/av37/AV37B.cc
 split src/MMI3GApplication/av37/AV37C.cc
 split src/MMI3GApplication/av37/AV37E.cc
 split src/MMI3GApplication/av37/AV37F.cc
 split src/MMI3GApplication/av37/AV37G.cc
+split src/MMI3GApplication/av37/AV37H.cc
 split src/MMI3GApplication/av42/AV42A.cc
 split src/MMI3GApplication/av42/AV42C.cc
 split src/MMI3GApplication/av42/AV42D.cc
 split src/MMI3GApplication/av42/AV42E.cc
+split src/MMI3GApplication/av42/AV42F.cc
 split src/MMI3GApplication/audio/hmsgAV38A.cc
 split src/MMI3GApplication/audio/hmsgAV38B.cc
 split src/MMI3GApplication/audio/hmsgAV38C.cc
