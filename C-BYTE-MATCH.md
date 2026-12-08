@@ -230,8 +230,10 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   takes the next spill register after the last reload (`last_spill_reg`), so one more or one fewer reload
   anywhere before it flips the register (addReconnectTask in `MMI3GApplication.md`).
   The rotation runs over the spill registers in register order, and a register joins them only when `find_reg`
-  picks it for some insn (`-dg`: `Using reg N`). If the original's reloads cycle through one register more (`r0`
-  among `r1`-`r3`, `r7`), some insn in it had the cheaper registers taken (eglMakeCurrent, parked).
+  picks it for some insn (`-dg`: `Using reg N`). If the original's reloads cycle through `r0` as well as `r1`-`r3`,
+  `r7`, an output reload of class `R0_REGS` puts it there: `{ register int z __asm__("r1"); __asm__ volatile (""
+  : "=z" (z)); }` before the final `return` reloads through `r0`, and flow2 deletes the dead copy into `r1`, so
+  it emits nothing (eglMakeCurrent).
 - **Shared tail of two arms at `-O`**: GCC 3.3 crossjumps at `-O` too. Code jumping from one arm straight into the
   middle of the other's test (the `none` arm into `t->context != 0`, skipping `c->vgContext`), or one call reached
   from two arms that each loaded its function pointer, is the full test or call written in both arms

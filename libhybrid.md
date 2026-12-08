@@ -187,15 +187,6 @@ generated from the firmware file.
   `2.25` kernel table.
 - The OpenVG implementation (from `0x27480`) has no strings or structure of a published one (Khronos RI, AmanithVG):
   the only paths are Hybrid's own `libs/hgjava/src/c/core/*.c`, so it is Hybrid's in-house engine, decompiled by hand.
-- `eglMakeCurrent` (`0x207ec`, 1009 of 1386): every instruction matches but the reload registers. The original's
-  reloads rotate through `r0`-`r3`, `r7`, ours through `r1`-`r3`, `r7`: `find_reg` never picks `r0` in ours, so it
-  is not a spill register. The draft needs the HGEGLThread (`context2`, `read2` at 4, `draw`, `context`, `read`,
-  `display` at 28), HGEGLContext (`owner` at 28, `viewportSet` at 42) and HGEGLSurface (`unk5c`, `vgImage`, `unk64`)
-  fields. Its shapes: `none = (draw | read | ctx) == 0`; `if (draw != read) sfr = Find(); else sfr = sfd;`;
-  the flush tests written as two full `if (none) {...} else {...}` arms that crossjumping merges; the surface image
-  check written out twice in place (`HGEGLSurface *sf = sfd;`, a call per kind arm, crossjumped); the release
-  conditions `none && t->api == ...`; `l->ref.count--; if (l->ref.count == 0)`. The draft itself was not saved
-  (`hgegl.c` has a stub returning 0), so a retry starts from the asm.
 - `hgeglContextCreateNative` (`0x23170`, 6 of 120): its C is a `switch` on `api` with `default: return r;`,
   `version` read through `*(volatile int *)&version` at each test and the tail `if (r == 0) return 0; return r;`.
   Left: the two early `return 0`s zero through `r1` where the original uses `r0`, and `hgeglLoadVG`'s address

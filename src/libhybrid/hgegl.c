@@ -894,7 +894,343 @@ int hgeglSurfaceCheckNative(HGEGLSurface *sf)
 
 int eglMakeCurrent(EGLDisplay dpy, EGLSurface draw, EGLSurface read, EGLContext ctx)
 {
-    return 0;
+    HGEGLLock *l0, *l1, *l2;
+    HGEGLThread *t, *cur;
+    HGEGLState *s;
+    HGEGLDisplay *d;
+    HGEGLSurface *sfd, *sfr;
+    int flushGL, flushVG;
+    HGEGLFuncs *glf, *cglf;
+    int all;
+    HGEGLContext *c;
+    int none;
+
+    s = hgeglGetState();
+    if (s == 0)
+        return 0;
+    t = hgeglCurrentThread();
+    if (t == 0) {
+        hgeglSetError(EGL_BAD_ALLOC, hgeglGetThread());
+        return 0;
+    }
+    cur = t;
+    hgeglSetError(EGL_SUCCESS, cur);
+    d = hgeglGetDisplay(dpy, s);
+    sfd = hgeglFindSurface(d, draw);
+    c = hgeglFindContext(d, ctx);
+    flushGL = 0;
+    flushVG = 0;
+    glf = 0;
+    cglf = 0;
+    l0 = 0;
+    l1 = 0;
+    l2 = 0;
+    if (draw != read)
+        sfr = hgeglFindSurface(d, read);
+    else
+        sfr = sfd;
+    all = 0;
+    if (draw != 0 && read != 0 && ctx != 0)
+        all = 1;
+    none = ((int)draw | (int)read | (int)ctx) == 0;
+    if (d == 0 && !none) {
+        hgeglSetError(EGL_BAD_DISPLAY, hgeglGetThread());
+        hgeglUnlockAll(c, sfd, sfr);
+        return 0;
+    }
+    if (ctx != 0 && c == 0) {
+        hgeglSetError(EGL_BAD_CONTEXT, hgeglGetThread());
+        hgeglUnlockAll(c, sfd, sfr);
+        return 0;
+    }
+    if (read != 0 && sfr == 0) {
+        hgeglSetError(EGL_BAD_SURFACE, hgeglGetThread());
+        hgeglUnlockAll(c, sfd, sfr);
+        return 0;
+    }
+    if (draw != 0 && sfd == 0) {
+        hgeglSetError(EGL_BAD_SURFACE, hgeglGetThread());
+        hgeglUnlockAll(c, sfd, sfr);
+        return 0;
+    }
+    if (d != 0 && !none && d->initialized == 0) {
+        hgeglSetError(EGL_NOT_INITIALIZED, hgeglGetThread());
+        hgeglUnlockAll(c, sfd, sfr);
+        return 0;
+    }
+    if (!all && !none) {
+        hgeglUnlockAll(c, sfd, sfr);
+        hgeglSetError(EGL_BAD_MATCH, hgeglGetThread());
+        return 0;
+    }
+    if (none) {
+        if (cur->context2 != 0 && cur->context2->native != 0)
+            flushGL = 1;
+        if (cur->context != 0 && cur->context->vgContext != 0)
+            flushVG = 1;
+    } else {
+        if (c->native != 0 && cur->context2 != 0 && cur->context2->native != 0)
+            flushGL = 1;
+        if (c->vgContext != 0 && cur->context != 0 && cur->context->vgContext != 0)
+            flushVG = 1;
+    }
+    if (cur->context2 != 0) {
+        if (cur->context2->kind == 1)
+            glf = s->gles1;
+        else if (cur->context2->kind == 2)
+            glf = s->gles2;
+    }
+    if (c != 0 && c->native != 0) {
+        if (c->kind == 1)
+            cglf = s->gles1;
+        else if (c->kind == 2)
+            cglf = s->gles2;
+    }
+    if (flushGL) {
+        glf->finish();
+        ((void (*)(void))glf->unk18[0])();
+    }
+    if (flushVG) {
+        if (c == 0 || c->lock != cur->context->lock)
+            ((void (*)(void))s->vg->unk38)();
+        else
+            s->vg->flush(cur->context->vgContext);
+    }
+    if (all) {
+        if (draw != read && (c == 0 || c->native == 0)) {
+            hgeglSetError(EGL_BAD_MATCH, hgeglGetThread());
+            hgeglUnlockAll(c, sfd, sfr);
+            return 0;
+        }
+        if (c == 0) {
+            hgeglSetError(EGL_BAD_CONTEXT, hgeglGetThread());
+            hgeglUnlockAll(c, sfd, sfr);
+            return 0;
+        }
+        if (sfd == 0 || sfr == 0) {
+            hgeglSetError(EGL_BAD_SURFACE, hgeglGetThread());
+            hgeglUnlockAll(c, sfd, sfr);
+            return 0;
+        }
+        if (c->config != sfr->config || c->config != sfd->config) {
+            hgeglSetError(EGL_BAD_MATCH, hgeglGetThread());
+            hgeglUnlockAll(c, sfd, sfr);
+            return 0;
+        }
+        if (c->owner != 0 && c->owner != t->id) {
+            hgeglSetError(EGL_BAD_ACCESS, hgeglGetThread());
+            hgeglUnlockAll(c, sfd, sfr);
+            return 0;
+        }
+        if (c->native != 0) {
+            if (sfd == cur->read || sfr == cur->read) {
+                hgeglSetError(EGL_BAD_ACCESS, hgeglGetThread());
+                hgeglUnlockAll(c, sfd, sfr);
+                return 0;
+            }
+        } else {
+            if (sfd == cur->draw || sfd == cur->read2) {
+                hgeglSetError(EGL_BAD_ACCESS, hgeglGetThread());
+                hgeglUnlockAll(c, sfd, sfr);
+                return 0;
+            }
+        }
+        if (sfd->type == 1) {
+            HGEGLSurface *sf = sfd;
+
+            if (sf->image != 0) {
+                if (sf->image->kind == 1) {
+                    if (((int (*)(void *, void *))s->gles1->unk30)(sf->image->handle, sf->unk64))
+                        sf->image = 0;
+                } else if (sf->image->kind == 2) {
+                    if (((int (*)(void *, void *))s->gles2->unk30)(sf->image->handle, sf->unk64))
+                        sf->image = 0;
+                }
+            }
+            if (sf->image != 0) {
+                hgeglSetError(EGL_BAD_SURFACE, hgeglGetThread());
+                hgeglUnlockAll(c, sfd, sfr);
+                return 0;
+            }
+        }
+        if (sfr->type == 1) {
+            HGEGLSurface *sf = sfr;
+
+            if (sf->image != 0) {
+                if (sf->image->kind == 1) {
+                    if (((int (*)(void *, void *))s->gles1->unk30)(sf->image->handle, sf->unk64))
+                        sf->image = 0;
+                } else if (sf->image->kind == 2) {
+                    if (((int (*)(void *, void *))s->gles2->unk30)(sf->image->handle, sf->unk64))
+                        sf->image = 0;
+                }
+            }
+            if (sf->image != 0) {
+                hgeglSetError(EGL_BAD_SURFACE, hgeglGetThread());
+                hgeglUnlockAll(c, sfd, sfr);
+                return 0;
+            }
+        }
+        if (!hgeglSurfaceCheckNative(sfd) || !hgeglSurfaceCheckNative(sfr)) {
+            hgeglUnlockAll(c, sfd, sfr);
+            return 0;
+        }
+        if (sfd->owner != 0 && sfd->owner != t->id) {
+            hgeglSetError(EGL_BAD_ACCESS, hgeglGetThread());
+            hgeglUnlockAll(c, sfd, sfr);
+            return 0;
+        }
+        if (sfr->owner != 0 && sfr->owner != t->id) {
+            hgeglSetError(EGL_BAD_ACCESS, hgeglGetThread());
+            hgeglUnlockAll(c, sfd, sfr);
+            return 0;
+        }
+        if (c->native != 0) {
+            if (!hgeglBindGL(c->native, sfd, sfr, 1, cur, cglf)) {
+                hgeglSetError(EGL_BAD_ALLOC, hgeglGetThread());
+                hgeglUnlockAll(c, sfd, sfr);
+                return 0;
+            }
+            hgeglRefInc(&sfd->ref);
+            hgeglRefInc(&sfr->ref);
+            sfd->owner = t->id;
+            sfr->owner = t->id;
+        }
+        if (c->vgContext != 0) {
+            if (sfd->type == 1) {
+                HGEGLSurface *sf = sfd;
+
+                if (sf->vgImage != 0 && ((int (*)(int, void *))s->vg->unbind)(sf->unk5c, sf->vgImage)) {
+                    hgeglSetError(EGL_BAD_ACCESS, hgeglGetThread());
+                    hgeglUnlockAll(c, sfd, sfr);
+                    return 0;
+                }
+                sf->unk5c = (int)c->vgContext;
+            }
+            if (!hgeglBindVG(c->vgContext, sfd, 1, cur)) {
+                hgeglSetError(EGL_BAD_ALLOC, hgeglGetThread());
+                hgeglUnlockAll(c, sfd, sfr);
+                return 0;
+            }
+            hgeglRefInc(&sfd->ref);
+            sfd->owner = t->id;
+        }
+        hgeglRefInc(&c->ref);
+        c->owner = t->id;
+    }
+    if (cur->context2 != 0 && ((none && cur->api == EGL_OPENGL_ES_API) || (c != 0 && c->native != 0))) {
+        if (cur->draw != sfd && cur->draw != sfr) {
+            l0 = cur->draw->lock;
+            vgiMutexLock(l0);
+            hgeglRefInc(&l0->ref);
+        }
+        if (cur->read2 != sfr && cur->read2 != sfd && cur->draw != cur->read2) {
+            l1 = cur->read2->lock;
+            vgiMutexLock(l1);
+            hgeglRefInc(&l1->ref);
+        }
+        if ((cur->context2 != c && c != 0 && cur->context2->lock != c->lock) || (c == 0 && cur->context2 != 0)) {
+            l2 = cur->context2->lock;
+            vgiMutexLock(l2);
+            hgeglRefInc(&l2->ref);
+        }
+        if (cur->context2 != c || none)
+            cur->context2->owner = 0;
+        if (cur->read2 != sfr || none)
+            cur->read2->owner = 0;
+        if (cur->draw != sfd || none)
+            cur->draw->owner = 0;
+        if (cur->context2 != 0 && cur->context2->ref.count == 1 && cur->context2->ref.dead == 1) {
+            if (l2 != 0) {
+                l2->ref.count--;
+                if (l2->ref.count == 0)
+                    l2 = 0;
+            } else
+                cur->context2->lock->ref.count--;
+        }
+        hgeglSurfaceRelease(cur->draw);
+        hgeglSurfaceRelease(cur->read2);
+        hgeglContextDestroy(cur->context2, cur->display);
+        if (l2 != 0)
+            hgeglLockUnlock(l2);
+        if (l1 != 0)
+            hgeglLockUnlock(l1);
+        if (l0 != 0)
+            hgeglLockUnlock(l0);
+    }
+    if (c != 0 && c->native != 0) {
+        cur->context2 = c;
+        cur->draw = sfd;
+        cur->read2 = sfr;
+    }
+    if (cur->context != 0 && ((none && cur->api == EGL_OPENVG_API) || (c != 0 && c->vgContext != 0))) {
+        if (cur->read != sfd) {
+            l0 = cur->read->lock;
+            vgiMutexLock(l0);
+            hgeglRefInc(&l0->ref);
+        }
+        if ((cur->context != c && c != 0 && cur->context->lock != c->lock) || (c == 0 && cur->context != 0)) {
+            l1 = cur->context->lock;
+            vgiMutexLock(l1);
+            hgeglRefInc(&l1->ref);
+        }
+        if (cur->context != c || none)
+            cur->context->owner = 0;
+        if (cur->read != sfd || none)
+            cur->read->owner = 0;
+        if (cur->context != 0 && cur->context->ref.count == 1 && cur->context->ref.dead == 1) {
+            if (l1 != 0) {
+                l1->ref.count--;
+                if (l1->ref.count == 0)
+                    l1 = 0;
+            } else
+                cur->context->lock->ref.count--;
+        }
+        hgeglContextDestroy(cur->context, cur->display);
+        hgeglSurfaceRelease(cur->read);
+        if (l1 != 0)
+            hgeglLockUnlock(l1);
+        if (l0 != 0)
+            hgeglLockUnlock(l0);
+    }
+    if (c != 0 && c->vgContext != 0) {
+        cur->context = c;
+        cur->read = sfd;
+    }
+    if (none) {
+        if (cur->api == EGL_OPENVG_API) {
+            cur->context = 0;
+            cur->read = 0;
+        } else if (cur->api == EGL_OPENGL_ES_API) {
+            cur->context2 = 0;
+            cur->draw = 0;
+            cur->read2 = 0;
+        }
+    }
+    if (none && cur->context2 == 0 && cur->context == 0) {
+        if (cur->display != 0 && hgeglRefDec(&cur->display->ref))
+            hgeglDisplayDestroy(cur->display, s);
+        cur->display = 0;
+    } else if (!none) {
+        if (cur->display != d) {
+            if (cur->display != 0 && hgeglRefDec(&cur->display->ref))
+                hgeglDisplayDestroy(cur->display, s);
+            hgeglRefInc(&d->ref);
+        }
+        cur->display = d;
+    }
+    if (all && c->viewportSet == 0 && c->native != 0 && cglf != 0) {
+        c->viewportSet = 1;
+        ((void (*)(int, int, int, int))cglf->release)(0, 0, sfd->unk08, sfd->unk0c);
+        ((void (*)(int, int, int, int))cglf->unk18[2])(0, 0, sfd->unk08, sfd->unk0c);
+    }
+    hgeglUnlockAll(c, sfd, sfr);
+    {
+        register int z __asm__("r1");
+
+        __asm__ volatile ("" : "=z" (z));
+    }
+    return 1;
 }
 
 int eglWaitNative(int engine)

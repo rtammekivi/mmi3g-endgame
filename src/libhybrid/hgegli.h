@@ -27,6 +27,7 @@
 #define EGL_NON_CONFORMANT_CONFIG 0x3051
 #define EGL_TRANSPARENT_RGB 0x3052
 #define EGL_BAD_MATCH 0x3009
+#define EGL_BAD_ACCESS 0x3002
 #define EGL_OPENGL_ES_BIT 1
 #define EGL_OPENGL_ES2_BIT 4
 #define EGL_CONTEXT_CLIENT_VERSION 0x3098
@@ -58,24 +59,23 @@ typedef struct HGEGLLock {
 typedef struct HGEGLState HGEGLState;
 typedef struct HGEGLSurface HGEGLSurface;
 typedef struct HGEGLContext HGEGLContext;
+typedef struct HGEGLDisplay HGEGLDisplay;
 
 typedef struct HGEGLThread {
     int error;
     int api;
     HGEGLContext *context2;
-    int unk0c;
+    HGEGLSurface *read2;
     HGEGLSurface *draw;
     HGEGLContext *context;
     HGEGLSurface *read;
-    int unk1c;
+    HGEGLDisplay *display;
     HGEGLState *state;
     struct HGEGLThread *prev;
     struct HGEGLThread *next;
     int id;
     HGEGLRef ref;
 } HGEGLThread;
-
-typedef struct HGEGLDisplay HGEGLDisplay;
 
 typedef struct HGEGLImage {
     int unk00[4];
@@ -96,6 +96,7 @@ typedef struct HGEGLFuncs {
     void (*unbind)(void *handle, void *a, void *b);
     void *unk30;
     void (*format)(int *fmt);
+    void *unk38;
 } HGEGLFuncs;
 
 struct HGEGLSurface {
@@ -114,7 +115,7 @@ struct HGEGLSurface {
     void *unk30;
     void *unk34;
     EGLSurface handle;
-    int unk3c;
+    int owner;
     int type;
     HGEGLRef ref;
     int unk48;
@@ -144,10 +145,11 @@ struct HGEGLContext {
     void *native;
     void *vgContext;
     HGEGLLock *lock;
-    int unk1c;
+    int owner;
     EGLContext handle;
     HGEGLRef ref;
     unsigned short kind;
+    short viewportSet;
 };
 
 struct HGEGLDisplay {
@@ -251,6 +253,9 @@ extern void hgeglConfigSort(EGLConfig *list, int count, const int *wanted, HGEGL
 extern EGLConfig hgeglConfigPick(const int *wanted, EGLConfig *configs, int count, void *pixmap, HGEGLState *s,
     int n) __asm__("FUN_00024be8");
 extern int hgeglDisplayInit(HGEGLDisplay *d) __asm__("FUN_00022d5c");
+extern int hgeglBindGL(void *native, HGEGLSurface *draw, HGEGLSurface *read, int on, HGEGLThread *t,
+    HGEGLFuncs *f) __asm__("FUN_00023e30");
+extern int hgeglBindVG(void *vg, HGEGLSurface *sf, int on, HGEGLThread *t) __asm__("FUN_00023f74");
 
 extern int vgiMutexInit(void *m) __asm__("FUN_00024f58");
 extern void vgiMutexDestroy(void *m) __asm__("FUN_00024f70");
