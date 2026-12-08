@@ -270,6 +270,12 @@ Before rewriting control flow or shuffling locals, verify every callee and param
 - **Bitwise loop test on an error flag**: a rotated loop whose bottom test is `mov rE,r0; xor #1,r0; cmp/hi; movt; and; tst` is `(err != 1) & (count > i)` (or `!err & ...`); `(err ^ 1) & (count > i)` on an `int err` that is only set to 0 or 1 splits into two branches with a `cmp/pl rE` (VCardDyn_Init's PropertyFilter loop).
 - **Raw flag in a non-short-circuit test**: `tst; negc` on one operand and an `and` with the other operand unnormalised is `x != 0 && flag == 1`, a flag only ever set to 0 or 1; `&& flag` and `& flag` normalise it or branch (fbus_handleBtRx).
 - **Error block placed last**: a failure branch that loads its message in its own block next to the crossjumped error call, where ours hoists the load above the compare (ce3) and puts the shared call elsewhere, is the last `else` of the chain: `else if (n < max) { ... } else error(m, full);` instead of testing `n >= max` first (fbus_handleBtRx).
+- **Wrong path shares a `flag = 1` tail**: when the original's `mov #1,r0; mov.l r0,@(4,r14)` is entered by a
+  different `flag = 1` arm than ours (one falls into it, one jumps there with `mov #1,r0` in the delay slot), swap the
+  outer `if`/`else` so the short arm comes first: `if (*q != sep) quoted = 1; else { ... }` (GPhoneParse_QuotedText).
+- **Scan loop entered at its increment**: `q++; *q` test blocks with the last test placed above the loop head, the
+  entry jumping to the `add #1`, are `for (q++; *q != sep && *q != 0 && (...); q++) ;`; `do q++; while (...)` and
+  `while (*++q ...)` put the last test after the head (GPhoneParse_QuotedText).
 - **Out-parameter cleared before the helper's copies**: `*out = 0` stored ahead of an inline helper's parameter copies (`mov r12,r6`) and of its loop counter, with the `m == 0` test after them, is a wrapper `{ *out = 0; return find(m, out); }` whose inner helper starts `int i = 0; ... if (m == 0) return 0;` (OPPCLIENT_callConnectCb, AUDIOPP_Init).
 - **Zero taken from the wrong register**: a reloaded field tested `== 0` becomes the class head for 0 and its register stores the following zeros; the original stores them from an older known-zero (a helper's `fail`). Reading the field through `*(void *volatile *)&inst->io` keeps the reload out of the class (OPPCLIENT_callConnectCb). The reverse, a zero stored from a local's register (`mov #0,r9` into the pointer local, then `mov.l r9,@(48,r8)`), is the local cleared first: `call = 0; inst->calls[6] = 0;` (callFbusReadAbortCb).
 - **Redundant null test kept**: an inline helper's `if (m == 0) return 0;` the original still tests after `m` was dereferenced is `-fno-delete-null-pointer-checks` in the file's flags (AUDIOPP_Init; the other audiopp files match with it too).
@@ -418,7 +424,9 @@ Before rewriting control flow or shuffling locals, verify every callee and param
 - **Zero kept alive past its last use**: a known-zero register the original frees right after one store (the next
   address computation reuses it) where ours keeps it for a later `= 0` across calls is cse carrying the zero too
   far; an asm use that ends it also flushes cse's table (call addresses get reloaded). Sweep
-  `--param max-cse-path-length` first (bt_scoAdd matched with 4).
+  `--param max-cse-path-length` first (bt_scoAdd matched with 4). The same goes for a tested value (`l->started & 1`)
+  that ours keeps in a callee-saved register as the zero for stores after a run of `if (f() != 0) ret = -N;` blocks,
+  spilling `ret` (GPhoneLoader_Start, 4 to 7).
 - **Early return sharing the final constant load**: an early `return K` that branches to the function's last
   `mov.l =K,r0` block where ours returns from a register cse knows holds K (`mov r1,r0` after a `cmp/eq r1,r0`
   against K) is the rest nested under the inverted test with one `return K` at the end: `if (find(h) == K) { for
@@ -475,6 +483,15 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   callee-saved register, where ours derives everything from that register, is two extern symbols: the register's
   struct declared at its interior address (`extern struct obapp_lsnc obapp_lsnConn __asm__("d_083d662c")`) and the
   other accesses through the enclosing object. cse relates constant offsets of one symbol only (obapp_lsnEvent).
+- **Argument kept out of its argument register**: a length the original holds in r3 and copies with `mov r3,r6` for a
+  call where ours computes it straight into r6 is a variable that also takes the call's result (`n = Read(r, p, n);
+  p += n;`); a callee-saved copy of a parameter used by one later call only is a local assigned at the top of the
+  block (`f = out;`, MuxChan_BuildUIHFrame).
+- **Running index kept in steps instead of folded offsets**: `mov r3,r2; add #1,r3; mov.l r2,@(...)` chains, with a
+  saved copy added after a length (`k = len + old + 2`), are post-increment stores with each byte read first: `b =
+  buf[k]; p->oa = k++; k += (b + 1u) / 2 + 1; p->idx[8] = k++;`. `p->oa = k; k += 2 + (buf[k] + 1) / 2;` lets cse
+  fold every later index into `base + K`. An index the original keeps in a call-clobbered register after the calls
+  is a block-local, not the function's running variable (SmsPdu_EncodeDeliver).
 - **Parameter kept twice**: the original copies a parameter into a callee-saved register and also spills a second
   copy (stored late, after other spills) read by one block only. That block reads a local copy (`m = arg;` after the
   early returns, `m` used only there); without gcse the copy stays a separate pseudo (sdap_write).

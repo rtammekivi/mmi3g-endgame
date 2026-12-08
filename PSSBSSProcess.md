@@ -358,7 +358,14 @@ noted. Halfword and line counts are the size of the difference.
   increments `line` in place. An if/else chain instead of the switch, a single return, goto vs nesting, line/len
   types, `*(line+1)`, a `line` copy and a hand-inlined helper don't change it. In the rewrite `len`, `ret` and `&cmd`
   share r9 and `&args` is r11 in the original.
-- AT_strtoul (08117080, draft C in out/wip): unfinished, 180 of 222 halfwords differ; not yet worked on properly.
+- AT_strtoul (08117080, C in out/wip/unpark-a2/AT_strtoul.c, 131 of 222 halfwords, all from one register choice): a
+  24-bit BSD strtoul with `flags` (1 unsigned, 2 neg, 4 overflow, 8 any), `unsigned base`, a `switch` AT_isblank,
+  `(base == 1) | (base > 36)`, nested `if`s for the `0x` skip and `(char)x - 55` for letters; everything up to the
+  loop matches. The original keeps 25 in r12 and the `& ~0x40` mask in r3 (both hoisted by loop.c), reloading the
+  in-loop `__udivsi3_i4` address into r7; ours hoists the udiv address too and gives it r3 (2 refs over 90 insns
+  against the mask's 2 over 94), so the mask is rematerialised and every register after it shifts. 25 needs a local
+  `lim = 25` set after `cutoff` (a plain constant is not hoisted); a `mask` local, an asm use of it (too strong:
+  it outranks `acc`/`flags`), `%` for the limit, inline is*/toupper helpers and the loop/cse flags don't fix the mask.
 - RcCtrl_GcfMsgMgr_Ctrl_ResetCB (0811c670, C in out/wip/unpark-a; sRcCtrl_CtrlResetCallback.c calls it
   sRcCtrl_ResetEvent): the original copies the parameter to r2 in the prologue for the first `rc->nRcData` test in the
   closing==1 loop. The rewrite also places the -1 stores differently.
@@ -464,14 +471,18 @@ noted. Halfword and line counts are the size of the difference.
   16-byte table at 083b1934 with `name + "_" + msg` built by calloc/strcpy/strcat, then RespMsgListenerSrc
   08156f60 and EvntMsgListener 08156d80) inlined; then ThreadCreate of the timer and process threads.
 - GPhoneSrv_SyncLines (0815bbd8, ~1512 bytes): not started.
-- SmsPdu_EncodeDeliver (08159848) and SmsPdu_InitString (08159bcc, first draft), C in out/wip: the original keeps
-  copies of the PDU index (`mov r3,r2`) before storing `idx[4]`/`addrIdx` and adds `(len + 1) >> 1` to the saved
-  index; GCC folds ours into constant offsets on one pseudo.
+- SmsPdu_InitString (08159bcc, C in out/wip/unpark-a2/SmsPdu_InitString.c, ~48 instructions): the index block is
+  SmsPdu_EncodeDeliver's (`b = buf[k]; x = k++;` forms, VP length `if (fo & 8) b = 7; else if (fo & 0x10) b = 1;
+  else b = 0;`, `(unsigned)(b & 3)` switch). Left: the hex loop's `str`/`hi` swap r10/r11 and the original shifts a
+  copy of `hi` (`register int hi __asm__("r11")` fixes the swap only); case 3 computes `idx[11]` into r1 with
+  `pdu + 124` in r2 early (ours r7, base late; `k + ... + 2` orders and `pdu->oa + ...` tried); cases 1 and 6 put
+  the `& 4` constant in r0/r1 where ours uses r3/r0.
 - SmsPdu_DecodeAddress (0815a568, C in out/wip/smsat/SmsPdu_DecodeAddress.c, ~115 halfwords): the BCD digit loop; the
   original keeps the nibbles in frame slots (16-byte frame: pointer 4, loop counter 8, low nibble 12, high nibble 1),
   stores the low one into slot 0 only after the loop, reloads the converter address each iteration and indexes `out`
   with the separate `idx` (`out[idx]`, `out[idx + 1]`, `idx += 2`). The `toa` switch needs `int t` (signed `cmp/gt`).
-  volatile `lo`/`hi` and a `nib[2]` array tried.
+  volatile `lo`/`hi`, a `nib[2]` array, and separate arrays for the low (slot 12) and high nibble (slot 1) with
+  `d[0] = e[0]` after the loop tried.
 - SIMClient_callback (0815ebe8, C in out/wip/pss-r5b/SIMClient_callback.c, 13 halfwords): two
   `__asm__ volatile ("" : : "r" (c));` (before `if (ev == 0)` and before the `switch`) give the original's ev r9 /
   c r8 (c needs 8 refs to outrank ev's 7 over a shorter range). Left: copyprop (`-fcprop-registers`) rewrites the ev
@@ -482,10 +493,6 @@ noted. Halfword and line counts are the size of the difference.
 - Sermux_Receive (0815cf18, 612 bytes, C in out/wip): the GSM 07.10 frame state machine; the original spills both
   `len` and `step` to frame slots (frame 200), ours keeps `step` in r13 (frame 196). Buffer sizes, volatile and
   address-taken `step` don't reproduce it.
-- MuxChan_BuildUIHFrame (0815d3cc, C in out/wip, ring names swapped vs muxchan.h): frame length in r6 instead of r3,
-  which moves the `extu.b` delay-slot fill and drops the original's `mov r3,r6` before MuxRing_Read.
-- Sermux_HandleCtrl, Sermux_HandleResponse,
-  Sermux_SetLinkState: drafts in out/wip from an interrupted agent, no notes.
 - DialUp_GetGPRSContext (08161f20, C in out/wip/pss-r5c, 323 of 440 halfwords, 12 bytes short): `AT+CGDCONT?`
   over `/dev/<device>`, then two passes per `+CGDCONT: ` line (pass 1 sizes and reallocs the 24-byte entry array
   with its strings behind it, pass 2 fills it). Control flow and the two `switch (field)` (jump table for the field
@@ -497,9 +504,6 @@ noted. Halfword and line counts are the size of the difference.
 - GPhoneLoader_Poll (08162d2c, 1148 bytes, C in out/wip): first drafts; the original frame (0x128) holds two
   128-byte trace buffers and address-taken `line`/`code` from an inlined ReadLine. Flat C gives 0x118, static inline
   helpers 0x144 with extra spills.
-- GPhoneLoader_Start (0816265c, C in out/wip): partial; the `started` bitfield test (`and #1; tst` vs `cmp/eq #1`)
-  and a `clrt; movt` zero.
-- 08161f20 (AT+CGDCONT? parser, ~890 bytes): not started.
 - GPhoneTask_Process (0816364c, C in out/wip/pss-r5, 3 halfwords; the 2-halfword draft is lost): `state3 = 0` before
   the third loop is stored from i's fresh zero register (r10) in the original, from ret's (r11) in ours; and the second
   loop's counter (its own variable `j`, which gets the original's r8/r10 split) starts as `mov r11,r8`, a copy of the
@@ -507,9 +511,9 @@ noted. Halfword and line counts are the size of the difference.
   the `ret == 0` test), a hard-register `ret` wrecks the allocation; `i = 0` before `state3 = 0` and
   `--param max-cse-path-length` 1-30 don't help; `j = l->pending` folds to the constant as well and `j = state`/`j = *out`
   change the frame (94 halfwords). `j = best`, `j = state2`, `j = idx + 1` keep 3; `state3 = i = 0` or
-  `i = 0; state3 = i;` before the loop give 23.
-- GPhoneParse_QuotedText (08163c4c, C in out/wip): n/sep swapped and `quoted`/`ret` not spilled; backtrack loop test
-  order and the `**p != '"'` fail path still open.
+  `i = 0; state3 = i;` before the loop give 23. `__asm__ ("" : "+r" (ret)); for (j = ret; ...` (anywhere between
+  `best = 0` and the loop) gives the `mov r11,r8` copy but schedules it after the `cmp/ge` (4); `"+r"` on `i` before
+  `state3 = i` or on a `j = ret` copy gives 47-95.
 - btlink_devctl (081d5550, C in out/wip/btlink_devctl.c): reshaped. Case 0 and case 1 are inline helpers whose
   results go to `ret` through one shared `mov r0,r9` (write(c, ptr, arg) with `ret = -1; if (r == 2) ret = n; else if
   (r == 11) ret = 0;`, pair(c, ptr) owning `a` with nested `if (c->f4 == 0)`, `if (e) {...} else {...; return ret;}`),

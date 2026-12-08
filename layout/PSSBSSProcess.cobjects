@@ -2389,6 +2389,7 @@
 081596cc src/PSSBSSProcess/MsgQ_Remove.c
 081597f4 src/PSSBSSProcess/SmsPdu_PutOctet.c
 08159808 src/PSSBSSProcess/SmsPdu_EncodeBcd.c
+08159848 src/PSSBSSProcess/SmsPdu_EncodeDeliver.c
 08159b88 src/PSSBSSProcess/SmsPdu_HexDigit.c
 0815a028 src/PSSBSSProcess/SmsPdu_ToHex.c
 0815a0b4 src/PSSBSSProcess/SmsPdu_GetAddress.c
@@ -2474,6 +2475,7 @@
 0815d1ac src/PSSBSSProcess/DPool.c
 0815d318 src/PSSBSSProcess/MuxPool_Free.c
 0815d338 src/PSSBSSProcess/MuxChan_Init.c
+0815d3cc src/PSSBSSProcess/MuxChan_BuildUIHFrame.c
 0815d490 src/PSSBSSProcess/MuxChan_CheckFlowCtrl.c
 0815d530 src/PSSBSSProcess/MuxChan_SetRemoteMSC.c
 0815d562 src/PSSBSSProcess/MuxChan_GetState.c
@@ -2589,6 +2591,7 @@
 0816229c src/PSSBSSProcess/GPhoneSrv_OperDbOpen.c
 081622f8 src/PSSBSSProcess/GPhoneSrv_OperDbClose.c
 0816233c src/PSSBSSProcess/GPhoneSrv_LookupOperName.c
+0816265c src/PSSBSSProcess/GPhoneLoader_Start.c
 08162854 src/PSSBSSProcess/GPhoneLoader_GetInfo.c
 08162874 src/PSSBSSProcess/GPhoneLoader_FlagString.c
 081628f0 src/PSSBSSProcess/GPhoneLoader_Stop.c
@@ -2613,6 +2616,7 @@
 08163a84 src/PSSBSSProcess/GPhoneParse_UInt.c
 08163af8 src/PSSBSSProcess/GPhoneParse_Int.c
 08163b5c src/PSSBSSProcess/GPhoneParse_QuotedString.c
+08163c4c src/PSSBSSProcess/GPhoneParse_QuotedText.c
 08163e90 src/PSSBSSProcess/GPhoneParse_Number.c
 08163f38 src/PSSBSSProcess/GPhoneParse_String.c
 08163fa0 src/PSSBSSProcess/Ucs2Hex_IsAsciiHex.c
