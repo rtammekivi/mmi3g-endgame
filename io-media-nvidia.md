@@ -464,7 +464,8 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   store order but swaps the `1` and `0xbc` base between r0/r2 (7); every volatile mask over the six speed
   positions, `int`/`long`/`unsigned` field types, a union speed and 720 store orders don't do better (30 orders of
   the reset stores, the speed in an `NvSpd` sub-struct with a `set` inline, a `volatile float *` local, and a zero
-  local or hard-register zero for the reset stores don't help either);
+  local or hard-register zero for the reset stores don't help either, nor do a `float *` or `volatile int *`
+  base local for the stores);
   `FUN_080ef880` (set speed, `nv_mpa_src_speed.cc`): `this + 72` in r6 and `s + 0xfc` in r8, x104 store before
   the speed read; `FUN_080f0920` (find end, `nv_mpa_src_end.cc`): `s + 0xbc` and `s + 0x17c` in r7/r3 where the
   original has r3/r7, and the stack slots of `found` and `s + 0xbc` swapped (declaration orders, `found` in the
