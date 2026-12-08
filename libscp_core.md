@@ -49,7 +49,8 @@ generated from the firmware file.
 - `MemMgr_Malloc`, `MemMgr_Free__` and `MemMgr_GC` (`src/libscp_core/memmgr.c`, bodies in
   `layout/libscp_core.park`): semantic drafts, aligned against the asm. `MemMgr_Malloc` matches 209 of 292
   instructions; the rest is the best-fit search inline's NULL/empty paths (the original returns through `r3`, `mov
-  r10,r3` for the pool) and the prologue store order. `MemMgr_Free__` matches 120 of 152 with `ref`, `p` and `found`
+  r10,r3` for the pool) and the prologue store order. Declaring `bestd` before `searching` gives the original's first store (`0x7fffffff` to
+  `@(24,r14)`) but not the `mov #1`/`mov #0` interleave after it. `MemMgr_Free__` matches 120 of 152 with `ref`, `p` and `found`
   pinned to `r11`, `r9` and `r13`: the entry's `movt` pair is swapped, the original reuses the `mem == 0` T bit for the
   loop entry (`cmp/pl`, `negc`, `and`), the block pointer sits in `r2` (ours `r4`) and the loop's bottom test is `xor
   #1` on `found` (ours `tst`/`movt`). `MemMgr_GC` matches 170 of 366: a validation pass, then per pool an inlined
