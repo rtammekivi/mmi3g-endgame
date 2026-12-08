@@ -383,6 +383,7 @@
 080a3b40 src/io-media-nvidia/nv_obj_start.cc .gcc_except_table=0837aa34
 080a3f20 src/io-media-nvidia/nv_obj_stop.cc .gcc_except_table=0837aa3c
 080a40a0 src/io-media-nvidia/nv_obj_mixer_set.cc .gcc_except_table=0837aa42
+080a4d20 src/io-media-nvidia/nv_obj_routes_set.cc .gcc_except_table=0837aa66
 080a53a0 src/io-media-nvidia/nv_mixer_map.c
 080a5580 src/io-media-nvidia/nv_mixer_set_insert.cc
 080a5880 src/io-media-nvidia/nv_mixer_set.c

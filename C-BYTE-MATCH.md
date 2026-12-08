@@ -1110,6 +1110,9 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   nested `if (x == K) { if (p != 0) ... }`; the `&&` form is if-converted into one test. A "far from the siblings"
   function is still worth starting from the closest matched sibling: AppleIphone_UrcClcc matched in three drafts
   from Hfp10Clcc_UrcClcc's source (its `pn = name; *pn = empty[0];` buffer init included).
+  `-dR -fsched-verbose=5`; function-pointer locals and argument forms don't keep it early. In io-media-nvidia's
+  trace init the original's early `_Znaj` load comes from a placement-new of a struct whose constructor initializes
+  `buf(new char[0x2000])` after a `const int size` member (`NvTraceInit` in `nv_obj_start.cc`, `nv_obj_routes_set.cc`).
 
 ## 5. Sweep small hypotheses instead of guessing one by one
 
