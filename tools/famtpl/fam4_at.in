@@ -1,0 +1,16 @@
+//@family 08699350
+//@head -fno-omit-frame-pointer
+void g1@@A@@(char *, unsigned char) __asm__("@@P1@@");
+void g2@@A@@(char *, int) __asm__("@@P2@@");
+void g3@@A@@(char *, int) __asm__("@@P3@@");
+int g4@@A@@(char *) __asm__("@@P4@@");
+int f@@A@@(char *self, int a, int b, int c) __asm__("FUN_@@A@@");
+int f@@A@@(char *self, int a, int b, int c)
+{
+    char *p = self + 64;
+    g1@@A@@(*(char **)(p + 28) + @@H12@@, b);
+    g2@@A@@(*(char **)(p + 28) + @@H12@@, c);
+    g3@@A@@(*(char **)(p + 28) + @@H12@@, a);
+    g4@@A@@(*(char **)(p + 28) + @@H12@@);
+    return 1;
+}

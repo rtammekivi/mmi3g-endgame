@@ -1,0 +1,14 @@
+//@family 086882ec
+//@head -fcheck-new -fno-omit-frame-pointer
+//@syms _ZdaPv=0x0807e79c
+//@msyms _ZN9E@@A@@D1Ev=0x@@P0[4:]@@ _ZN7CHBListI9E@@A@@ED1Ev=0x@@A@@
+//@shared-begin
+#define CHBLIST_CTOR_OUT_OF_LINE
+#include "CHBList.h"
+//@shared-end
+struct E@@A@@ {
+    ~E@@A@@();
+    int m[1];
+};
+
+template CHBList<E@@A@@>::~CHBList();
