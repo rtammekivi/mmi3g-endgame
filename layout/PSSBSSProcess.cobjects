@@ -52,6 +52,7 @@
 0804d3bc src/PSSBSSProcess/sVCard_OppObject_Trigger.c
 0804d42c src/PSSBSSProcess/sVCard_Action_PullComplete.c
 0804d518 src/PSSBSSProcess/sVCard_Action_PullStart.c
+0804e000 src/PSSBSSProcess/VCard_GcfMsgMgr_Call_RecvAcceptCB.c
 0804e1c8 src/PSSBSSProcess/VCard_DASetEventDestination_Call.c
 0804e30c src/PSSBSSProcess/sVCard_DASetEventDest_callDataCompFunc.c
 0804e368 src/PSSBSSProcess/sVCard_DASetEventDest_respDataDecompFunc.c

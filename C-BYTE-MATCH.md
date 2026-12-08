@@ -369,6 +369,11 @@ Before rewriting control flow or shuffling locals, verify every callee and param
 - **Shift built in place**: a value shifted and or-ed in its own register (`shll2 r3; or r2,r3`) where ours copies it to r0 for `or #3,r0` is a `unsigned char` local, not `unsigned int`; the type also dropped an asm hack on the call result (bt_dlcSendFrame).
 - **Count copied out of a caller-saved register**: a loop count the original keeps in r6 and copies to the return register after the loop is an inline helper's own counter (`static inline int collect(T **const list)`, `n = collect(list);`); a zero stored before it from that return register is the caller's `int n = 0;` (btmgr_devList).
 - **Conditional increment vs `+=`**: `n += (x == 7);` schedules the load of `x` before the increment of `n`, but `if (x == 7) n++;` schedules it after (sPhone_Callback's call-count loop).
+- **Field offset in a register other than r0**: `mov.w 0xf0,r1; mov r8,r0; mov #1,r2; mov.l @(r0,r1),r1` (the base
+  copied into r0, the offset in r1) is `register int k __asm__ ("r1") = 0xf0; if (*(unsigned *)((char *)m + k) & 1)`.
+  An `__asm__ ("" : "=r" (k) : "0" (0xf0) : "r0")` gives the same registers, but the asm sits between the offset load
+  and the `mov r8,r0` reload (its r0 clobber orders them), so sched2 issues the `& 1` constant first
+  (VCard_GcfMsgMgr_Call_RecvAcceptCB).
 - **Register taken by a later pseudo**: when ours gives a long-lived pointer the register of a parameter that died earlier and the original gives it the next one, a short-lived local that conflicts with the pointer must take that register first: an asm use of the local raises it (`reg` in btmgr_disconnect). Then check case order: a shared `ret = 5` block falls in after a case only when that case's label comes first in the switch.
 - **Where an asm use goes**: an `__asm__` use added for register allocation is an insn sched2 sees, and it ends its
   cycle, so placed inside a block it can reorder the block's independent insns. The use counts the same anywhere in
