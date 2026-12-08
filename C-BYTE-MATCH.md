@@ -1566,6 +1566,10 @@ When a function is within a few dozen halfwords and 5–10 plausible C shapes ex
   (io-media-nvidia `nedl_msgs.c` cmd 22).
 - **Two fields loaded before the first of two tests**: `int l = rd.len; if (rd.more == 0) if (l == 0)` loads both
   ahead of the first branch; `&&` on two plain locals folds to one `or` test.
+- **Early-out before a destructible local (SjLj)**: when the block layout matches but the short path's registers
+  don't (zero stores from other registers), write it as `if (ok) { T obj; ... } else { short path }` instead of
+  `if (!ok) { short path; return 0; } T obj; ...` (io-media-nvidia `nv_vqueue_duration.cc`, 84 halfwords to 0);
+  the `else`-first order is worse.
 - **`mov.l @(n,rP),r5; mov #0,r6` before a call is a 64-bit argument**: an `unsigned` field passed to an `unsigned long long` parameter (an `unsigned long long` member gives two loads), not a `P2 {a, 0}` struct (whose `mov #0,r6` is scheduled first and then fills the delay slot of a preceding `bf`).
 - **A dead `mov.w r5,@r14` before a by-value argument call** is a reference bound to a temporary of another type: `const short &r = (unsigned char)x; op(r);` (`const signed char &r = <char &>`); a same-type reference binds the object and leaves no slot.
 - **`mov.w K,r0; mov.l @(r0,rB),r5` for an int field past displacement 60**: write `int k = K; f(*(int *)(base + k));` with a plain local. A constant offset folds into `base + (K & ~60)` with a shared high part, and a pinned `register int k __asm__("r0")` plus empty asm keeps the index but stops sched2 hoisting the call-address pool loads and the `mov rM,r4` delay-slot filler. The asm form is only right for a second and later put in an arm (`mov.l @(56,rY),r1; mov.w K,r0` after the call).

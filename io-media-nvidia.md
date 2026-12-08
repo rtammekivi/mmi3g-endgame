@@ -420,19 +420,6 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   `cmp/pz`, so use the hand-written string struct (`nv_stream_src.cc`); write large-offset fields flat (`q->st.x`) so
   GCC splits the bases itself; a separate store per switch case keeps cross-jumped r0-indexed tails; write a struct
   out-parameter as ints through a cast to stop TBAA reordering.
-- `FUN_080e6740` (video queue duration, `src/io-media-nvidia/park/nv_vqueue_duration.cc`, SjLj, odd LSDA 0x837bb99):
-  `FqEv` length of `name.c_str()` (the 3.3 `c_str` that stores the terminal), `v * 8 / rate * 90000` into a
-  `{long long, int, int}`. The original stores `out` before `q` in the prologue, zeroes the struct from three
-  registers and reloads `name.p` after the terminal store; returning `p` instead of the local gives the reload
-  but 32 more bytes, and `-fno-strict-aliasing`, `__builtin_expect` on the type test and the local order don't help.
-  The draft's `c_str` as `n = size(); data()[n] = terminal; return data();` gives the reload at the same size, and
-  the `out` stores in `t, valid, x` order bring it to 87 lines; the rest is register picks.
-  All six orders of the `out` stores in both paths stay at or above the draft; the early path's zeros come from
-  r9/r6 (the `long long`) and r2 (both `int`s) with `out` in r8, ours r10/r9, r8 and r7.
-  Those zero registers are regrename picks (`-dn`: out r7, ints r8, the `long long` r10/r9 in ours), so they
-  follow from the renames of the entry block, which give the same final registers either way.
-  Empty-asm runs at each statement slot (83 at best) and r0-r14 dummies over every slot pair (79) stay far off.
-  `throw()` added to or dropped from each callee and `-fno-if-conversion`/`-fno-if-conversion2` stay at 84.
 - `FUN_080e70a0` (`nv_vq_probe`, `src/io-media-nvidia/park/nv_vqueue_probe.cc`, SjLj, LSDA 0x837bb9f): full draft,
   1226 of 1888 halfwords off, same size. The block layout needs `switch (__builtin_expect(type, 38))` with cases 12,
   default, 38 in that order (12 first also gives the original's frame slots: `ev`, the 0x800 header, then the
