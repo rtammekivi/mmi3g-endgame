@@ -318,3 +318,96 @@ void Cls087b84e8::f(Qry087d24d8 *rs)
     } else
         trace.error(s087b84e8c);
 }
+
+class Obj087a1418 {
+public:
+    virtual void v0();
+    virtual void v1();
+    virtual void v2();
+    virtual void v3();
+    virtual void v4();
+    virtual void v5();
+    virtual void v6();
+    virtual void v7(int a);
+    virtual void v8();
+    virtual void v9();
+    virtual void v10();
+    virtual void v11();
+    virtual void v12();
+    virtual void v13();
+    virtual void v14();
+    virtual void v15();
+    virtual void v16();
+    virtual void v17();
+    virtual void v18(unsigned a);
+    virtual void v19();
+    virtual void v20();
+    virtual void v21();
+    virtual void v22();
+    virtual void v23();
+    virtual void v24();
+    virtual void v25();
+    virtual void v26(void *p);
+    virtual void v27();
+    virtual void v28();
+    virtual void v29();
+    virtual void v30();
+    virtual void v31();
+    virtual void v32();
+    virtual void v33();
+    virtual int *v34();
+};
+
+extern const CHBTraceInfo trace087a1418 __asm__("d_09cf9560");
+extern const char s087a1418a[] __asm__("s_09602190");
+extern const char s087a1418b[] __asm__("s_096021c4");
+extern const char s087a1418c[] __asm__("s_096021f8");
+
+struct Sub087a1418 {
+    char m_pad0[24];
+    int m_24;
+    char m_pad28[4];
+    int m_32;
+};
+
+struct Cls087a1418 {
+    void f(ResultSet *rs) __asm__("FUN_087a1418");
+    void g(void *p) __asm__("FUN_0879cea0");
+
+    char m_pad0[52];
+    Obj087a1418 *m_obj;
+    char m_pad56[0xf0 - 56];
+    int m_f0;
+    char m_pad_f4[0x18c - 0xf4];
+    char m_18c[0x1bc - 0x18c];
+    Sub087a1418 m_sub;
+};
+
+void Cls087a1418::f(ResultSet *rs)
+{
+    CHBTrace trace(&trace087a1418);
+    Sub087a1418 *sub = &m_sub;
+    sub->m_24 = 0;
+    if (rs->count()) {
+        Row row;
+        rs->row(0, row);
+        unsigned long long a = row.get(0).toUInt64();
+        unsigned long long b = row.get(1).toUInt64();
+        trace.info(s087a1418a, a, b);
+        if (a > 0) {
+            if (a == b)
+                sub->m_24 = 1;
+        } else
+            trace.warning(s087a1418b);
+    } else
+        trace.warning(s087a1418c);
+    g(m_18c);
+    if (m_f0 == 1) {
+        char *q = (char *)&m_sub;
+        __asm__("" : "+r"(q));
+        *(int *)(q + 32) = *(int *)(q + 24);
+        m_obj->v18(0xc0000005);
+        m_obj->v7(*m_obj->v34());
+    }
+    m_obj->v26(&m_sub.m_24);
+}
