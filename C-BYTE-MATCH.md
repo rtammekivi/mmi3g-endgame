@@ -1343,6 +1343,24 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   or a loaded count is a local initialised to 0 and never changed (`int pos = 0;` with `f(buf + pos, 115 - pos)` and
   `len = nread + pos`): without a hard register its REG_EQUIV constant is rematerialised at each use after combine
   has run, so the arithmetic stays (sNetAccess_ProcessThread draft).
+- **`mov #1,rX; and rX,rY` in a loop's entry test** is `while (rc != 0 && err == 0)` with `err` known 0: fold turns
+  the `&&` of two cheap operands into `&` (BRANCH_COST 2), and the rotated entry copy keeps the 1 in a register; the
+  bottom test computes `err == 0` as `xor #1` (sNetAccess_ESCSequenceThread, ProcessThread).
+- **A call made before an `||` test that does not need it** (`jsr GetTickCount` before `used > 15`, the result used
+  by the second operand) is a local assigned before the `if`: `now = f(); if (x > 15 || now - t > 99)`.
+- **Ghidra drafts of big switches**: lay the case bodies out in the original's block order (read the jump table:
+  target = `braf` address + 4 + entry, group the case values per target) for every switch, nested ones too;
+  invert Ghidra's `if (f() == 0 && g() == 0) { ok } else { error }` into the source's `if (f() != 0 || g() != 0)
+  { error } else { ok }` (the error block falls through after the tests); give every callee its real prototype
+  (a `void` free, the argument counts Ghidra got wrong); and write the sends as `if (Send(...) != 0)` without a
+  result temporary: `r = Send(); if (r != 0)` swapped the registers of a `""`/0 constant pair among the stack
+  arguments. Ghidra's per-case copies of a load after the first switch (`uVar2 = resp->type` in each arm) are one
+  `switch (resp->type)`. sPhone_ProcessResponseNOK went from 1843 to 25 halfwords with these alone.
+- **A register argument loaded in the `jsr` delay slot after a nested call** (`add #-20,r15`, stack arguments
+  stored, `jsr inner`, its result stored, then `mov.l @(36,r14),r7` in the outer call's slot): nested in the
+  argument list, GCC copies a register argument whose value is a frame MEM (cost over one insn) into a pseudo
+  before the inner call (`precompute_register_parameters`), which then lives in a callee-saved register; a
+  separate statement for the inner call moves the stack adjust after it. Open in sPhone_ProcessResponseNOK.
 
 ## 5. Sweep small hypotheses instead of guessing one by one
 
