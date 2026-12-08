@@ -174,10 +174,10 @@ generated from the firmware file.
 - `HWGTextElement_updateDrawList` (`0x1b504`) is a large float function parked at first sight; its C is a
   stub keeping the warning string.
 - Drawable, parked at first sight or after a try or two: `HWGDrawable_updateShadow` (`0x16f3c`),
-  `updateFade` (`0x1758c`), `blurShadow` (`0x17a44`) and `render`
-  (`0x17dc4`) are large float functions, their C is a stub keeping the two kernel tables; `drawSelf` is a draft
-  (the original keeps `x` in `r11` through `fpul` and does not fold `-1 >> 24` in the colour helper). Their park entries start with `.p2align 2`: the C function before
-  (`intersect`) ends at `2 mod 4` and the original pads it.
+  `updateFade` (`0x1758c`) and `render` (`0x17dc4`) are large float functions, their C is a stub (`render`'s
+  keeps the `2.25` kernel table); `drawSelf` is a draft (the original keeps `x` in `r11` through `fpul` and does
+  not fold `-1 >> 24` in the colour helper). The park entry of `drawSelf` starts with `.p2align 2`: the C function
+  before (`intersect`) ends at `2 mod 4` and the original pads it.
 - The OpenVG implementation (from `0x27480`) has no strings or structure of a published one (Khronos RI, AmanithVG):
   the only paths are Hybrid's own `libs/hgjava/src/c/core/*.c`, so it is Hybrid's in-house engine, decompiled by hand.
 - `eglChooseConfig` (`0x1ecac`), `eglCreatePbufferSurface` (`0x1f194`), `eglCreateContext` (`0x1fd6c`),

@@ -861,6 +861,10 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   (`k = i * sizeof *p;` with `(T *)(k + (int)m->parts)`, the integer sum adding into `k`'s register) plus a
   pointer local for the third (`p = &m->parts[i];`), with the counter pinned (`register int i __asm__("r11")`) so
   cse does not reuse `k` there (hglDrawMesh).
+- **Constant loop bound kept in a register**: `mov #9,r9` with the loop's entry test `cmp/ge r9,r8` left in and the
+  count converted with `lds r9,fpul; float` (not a `9.0f` literal), after the `fpscr` switch, is `n = 9;
+  __asm__ ("" : "+r" (n));`: a pinned `n` gives the same code but its `lds` lands ahead of the `fpscr` switch
+  (HWGDrawable_blurShadow).
 - **Comparisons kept as separate branches (GCC 3.3 `-O`)**: `cmp/pl; bf; cmp/ge r0,r8; bt` for `end > 0 && start
   < w` where ours ands them with `movt` is the second test as an inline helper's result (fold_truthop only merges
   plain comparisons); the helper's own comparison picks the branch: `!hwgNotLess(start, w)` with `return a >= b;`

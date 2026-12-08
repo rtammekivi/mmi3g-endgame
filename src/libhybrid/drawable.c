@@ -449,11 +449,32 @@ void HWGDrawable_drawShadow(HWGDrawable *d)
     c->funcs->endCopy(r, tex);
 }
 
-int HWGDrawable_blurShadow(HWGDrawable *d)
+void HWGDrawable_blurShadow(HWGDrawable *d)
 {
     static const float k[18] = {-1.5f, -1.5f, 0.0f, -1.5f, 1.5f, -1.5f, -1.5f, 0.0f, 0.0f, 0.0f, 1.5f, 0.0f, -1.5f, 1.5f, 0.0f, 1.5f, 1.5f, 1.5f};
+    HWGContextImpl *c = d->context;
+    void *r = HWGContextImpl_getRenderer(c);
+    int w = (int)(HWGDrawable_getFadeWidth(d) * 0.5f + 4.0f);
+    int h = (int)(d->height * 0.5f + 4.0f);
+    int x, y;
+    int n, i;
+    float a;
 
-    return (int)k;
+    if (d->shadowImage == 0) {
+        d->shadowImage = hgPoolAlloc(c->pool, 3, w, h);
+        if (d->shadowImage == 0) {
+            hgOutOfMemory(d->ctx);
+            return;
+        }
+    }
+    hgPoolOffset(d->shadowImage, &x, &y);
+    c->funcs->beginCopy(r, hgPoolTexture(d->shadowImage), x, y, w, h, 0.5f);
+    n = 9;
+    __asm__ ("" : "+r" (n));
+    a = d->shadowIntensity / n;
+    for (i = 0; i < n; i++)
+        HWGDrawable_drawSelf(d, a, k[i * 2] + 4.0f, k[i * 2 + 1] + 4.0f);
+    c->funcs->endCopy(r, hgPoolTexture(d->shadowImage));
 }
 
 extern int HWGComposite_validate(HWGDrawable *d);
