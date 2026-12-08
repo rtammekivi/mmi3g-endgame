@@ -524,29 +524,51 @@ static __inline__ int hgTargetLock(HGTarget *t)
     return 0;
 }
 
-int hgTargetManagerBind(HGTargetManager *tm, HGTarget *t)
+static __inline__ int hgTargetLock2(HGTarget *t)
 {
-    HGSurface **surfaces = tm->surfaces;
-    int err = 0;
+    if (hgTargetHasFlag(t, 0x40)) {
+        unsigned lk = 0x80;
+
+        if (!hgTargetHasFlag(t, lk)) {
+            t->flags |= lk;
+            return 1;
+        }
+    }
+    return 0;
+}
+
+static __inline__ __attribute__((always_inline)) int hgTargetManagerSlot(HGTargetManager *m, HGTarget *u)
+{
+    void *buffer;
+    int width;
+    int height;
     int best;
-    unsigned oldest;
+    register unsigned oldest __asm__("r7");
+    register int nine __asm__("r6") = 9;
+    HGSurface **sl;
+    unsigned *stamps;
+    unsigned clock;
     int i;
 
-    if (!hgTargetLock(t))
-        return -1;
+    buffer = u->buffer;
+    width = u->width;
+    height = u->height;
     best = -1;
     oldest = 0;
-    for (i = 0; i < 10; i++) {
-        HGSurface *s = surfaces[i];
+    sl = m->surfaces;
+    stamps = m->stamps;
+    clock = m->clock;
+    for (i = 0; i <= nine; i++) {
+        HGSurface *s = sl[i];
 
         if (s != 0) {
-            if (s->target == t && s->buffer == t->buffer && s->width == t->width && s->height == t->height) {
+            if (s->target == u && s->buffer == buffer && s->width == width && s->height == height) {
                 best = i;
                 oldest = 0;
                 break;
             }
-            if (tm->clock - tm->stamps[i] > oldest) {
-                oldest = tm->clock - tm->stamps[i];
+            if (clock - stamps[i] > oldest) {
+                oldest = clock - stamps[i];
                 best = i;
             }
         } else {
@@ -555,13 +577,25 @@ int hgTargetManagerBind(HGTargetManager *tm, HGTarget *t)
         }
     }
     if (oldest != 0) {
-        if (surfaces[best] == tm->current)
-            hgTargetManagerMakeCurrent(tm, tm->pbuffer);
-        hgTargetManagerDestroySurface(tm, surfaces[best]);
-        surfaces[best] = 0;
-        tm->stamps[best] = tm->clock;
-        tm->clock++;
+        if (sl[best] == m->current)
+            hgTargetManagerMakeCurrent(m, m->pbuffer);
+        hgTargetManagerDestroySurface(m, sl[best]);
+        sl[best] = 0;
+        stamps[best] = clock;
     }
+    m->clock++;
+    return best;
+}
+
+int hgTargetManagerBind(HGTargetManager *tm, HGTarget *t)
+{
+    HGSurface **surfaces = tm->surfaces;
+    int err = 0;
+    int best = -1;
+
+    if (!hgTargetLock2(t))
+        return -1;
+    best = hgTargetManagerSlot(tm, t);
     if (surfaces[best] == 0) {
         surfaces[best] = hgTargetManagerCreateSurface(tm, t);
         if (surfaces[best] == 0)
@@ -573,8 +607,12 @@ int hgTargetManagerBind(HGTargetManager *tm, HGTarget *t)
             tm->flags |= 1;
     }
     if (!(tm->flags & 1)) {
-        t->flags &= ~0x80;
-        t->flags |= 8;
+        register unsigned f __asm__("r3") = t->flags;
+        register unsigned m __asm__("r1") = ~0x80;
+
+        m &= f;
+        *(volatile unsigned *)&t->flags = m;
+        t->flags = m | 8;
     }
     return err;
 }

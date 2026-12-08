@@ -266,7 +266,10 @@ void HWGDrawable_getSize(HWGDrawable *d, float *w, float *h)
 
 static __inline__ int hwgIsNegative(int x)
 {
-    return x < 0;
+    int z = 0;
+
+    __asm__ ("" : "+r" (z));
+    return z > x;
 }
 
 static __inline__ int hwgPositiveMask(int x)
@@ -281,26 +284,30 @@ void HWGDrawable_intersect(int *a, const int *b)
     int e = a[2];
     int bw;
     int s;
+    int x;
 
     if (e >= 0 && (bw = b[2]) >= 0 && a[3] >= 0 && b[3] >= 0) {
         e += a[0];
         if (b[0] + bw < e)
             e = b[0] + bw;
-        s = a[0];
-        if (b[0] > s)
-            s = b[0];
-        a[0] = s;
-        e -= s;
-        a[2] = e & hwgPositiveMask(e);
-        e = a[1] + a[3];
-        if (b[1] + b[3] < e)
-            e = b[1] + b[3];
-        s = a[1];
-        if (b[1] > s)
-            s = b[1];
-        a[1] = s;
-        e -= s;
-        a[3] = e & hwgPositiveMask(e);
+        x = a[0];
+        if (b[0] > x)
+            x = b[0];
+        a[0] = x;
+        e -= x;
+        e &= hwgPositiveMask(e);
+        a[2] = e;
+        s = a[1] + a[3];
+        if (b[1] + b[3] < s)
+            s = b[1] + b[3];
+        e = a[1];
+        if (b[1] > e)
+            e = b[1];
+        a[1] = e;
+        s -= e;
+        e = s;
+        e &= hwgPositiveMask(e);
+        a[3] = e;
     } else {
         a[0] = 0;
         a[1] = 0;
@@ -550,11 +557,18 @@ void HWGDrawable_enableShadow(HWGDrawable *d, int on)
 void HWGDrawable_setFadeOutRamp(HWGDrawable *d, int start, int len)
 {
     if (d->fadeStart != start || d->fadeLength != (len & hwgPositiveMask(len))) {
+        int l;
+
         d->fadeStart = start;
-        d->fadeLength = len & hwgPositiveMask(len);
+        l = len;
+        __asm__ ("" : "+r" (l));
+        l &= hwgPositiveMask(len);
+        d->fadeLength = l;
         if (hwgHasFlag(d->flags, 0x1000)) {
-            hwgSetFlag(d, 0x200, 1);
-            hwgSetFlag(d, 0x100, 1);
+            int f = d->flags | 0x200;
+
+            *(volatile int *)&d->flags = f;
+            d->flags = f | 0x100;
         }
     }
 }

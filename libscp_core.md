@@ -30,23 +30,30 @@ generated from the firmware file.
   and `buf += tail` reuses `buf`'s r10 (sched2 lifts the add above the first `memcpy`). Ours spills `ret` (lowest
   global priority, live over the whole function) or `len`. Tried the shrink written out in a block with `ret` for its
   result, `ret` pinned to r13 (other pseudos then take r13 where `ret` is dead), `__asm__ ("" : "+r" (ret))`, and
-  `buf += tail` with the low/high forms of `GCFMem_PutMemBlock`.
+  `buf += tail` with the low/high forms of `GCFMem_PutMemBlock`. The wrap path as `n = *len; buf += tail; tail =
+  n - tail; m->rd = 0;` drops the frame and matches the prologue (131 of 214, the draft). Left: `n` takes `r6`
+  (the `memcpy` argument) where the original keeps it in `r1` and reads `*len` through the incoming `r6`; pinning
+  `n` to `r1` spills again. In the shrink the original tests `m->wr > m->rd && m->wr >= newCap` on the fields
+  (two branches, no `movt`/`and`), so cse loses `m` there and the later accesses go through the inline's copy in
+  `r11`; written that way ours matches that part but spills `ret` again, and still takes `m->rd` in the first
+  test from the stored `t % cap` where the original reloads it (174 of 214).
 - A `switch` whose bodies sit in the original's order puts the case bodies in source order and the compares in value
   order (`GCFMem_Seek`: `case 2` written first); a failure block that sits ahead of the success block needs a `goto`
   to the later one.
-- `TcpCom_Init` (`src/libscp_core/tcpcom.c`, body in `layout/libscp_core.park`): loads `mov r5,r9` into the delay
-  slot of the `cfg->port <= 0` branch where ours hoists it into the prologue (store order, a local copy of `cfg` and
-  `ret = 0` first all give the same six lines). The tail after the checks as an inline helper (with `TcpIf **const
-  out`, with or without the port test inside it) or a `sTcp_New(cfg)` helper still copies at entry: cse merges the
-  copy into the parameter. A laundered copy (`__asm__ ("" : "=r" (c) : "0" (cfg))` at the top of the `else`) gets
-  the late `mov r5,r9`, but the asm keeps dbr from moving it into the slot.
 - Field stores of a known zero that the original issues from a call result proven zero (`mov.l r0,@(24,r8)`) with
   `ret = 0` in `r1` come before the `ret = 0;` (`sTcp_Close`).
 - Return values that the original sets in a branch delay slot (`mov #3,r0`) are early `return 3;`; one that ends up in
   a call-saved register (`TcpCom_DeInit`'s `ret = sTcp_Close(...)`) is the pseudo that survives the calls.
 - `MemMgr_Malloc`, `MemMgr_Free__` and `MemMgr_GC` (`src/libscp_core/memmgr.c`, bodies in
-  `layout/libscp_core.park`): parked at first sight, their C bodies are empty stubs. They walk the pool's blocks with
-  flag-driven loops (`negc`/`and` tests on a frame word) and address-taken locals.
+  `layout/libscp_core.park`): semantic drafts, aligned against the asm. `MemMgr_Malloc` matches 209 of 292
+  instructions; the rest is the best-fit search inline's NULL/empty paths (the original returns through `r3`, `mov
+  r10,r3` for the pool) and the prologue store order. `MemMgr_Free__` matches 120 of 152 with `ref`, `p` and `found`
+  pinned to `r11`, `r9` and `r13`: the entry's `movt` pair is swapped, the original reuses the `mem == 0` T bit for the
+  loop entry (`cmp/pl`, `negc`, `and`), the block pointer sits in `r2` (ours `r4`) and the loop's bottom test is `xor
+  #1` on `found` (ours `tst`/`movt`). `MemMgr_GC` matches 170 of 366: a validation pass, then per pool an inlined
+  compaction and a merge of the next pool's blocks (header 28 for the first pool, 16 after). The original keeps both
+  loop flags in frame slots (`@r14`, `@(4,r14)`) and tests them with `negc`/`and r6,r1; tst r1,r1`, where ours keeps
+  them at `@(8,r14)`/`@(12,r14)` and folds the `and` into `tst r1,r3`; its frame is 56 bytes to our 48.
 - A derived value computed into a fresh register (`mov r8,r1; add #-28,r1`) while the source is stored later is
   computed before that store in the source (`p->room = size - 28; p->size = size;`, `MemMgr_Init`).
 - A field read after a join is reloaded without `volatile`: cse does not carry the stored value over the label,
@@ -54,8 +61,6 @@ generated from the firmware file.
   (`MemMgr_SetGC`'s `ret = p->gc`).
 - A void function whose last statement is a call is tail-called through the GOT (`jmp @r1`); a dead `p = NULL;` after
   it keeps the call (`MemMgr_Shutdown`).
-- The GCF comment/string scanner at `0x15a10` (`src/libscp_core/gcfdecollator.c`, body in `layout/libscp_core.park`)
-  is an empty static stub, parked at first sight.
 - Two field stores sched2 swapped against the source (`cb` and `state` of `GCFDecollator_Init`) settle when the
   field's type gets its own alias set (`long state`); no store order moves them.
 - A `ret` that loses its callee-saved register to a parameter by a factor of two in priority gets the refs from

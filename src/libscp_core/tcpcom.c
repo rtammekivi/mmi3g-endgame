@@ -64,42 +64,47 @@ int TcpCom_Init(TcpIf **out, TcpCfg *cfg)
         ret = 3;
     } else if (cfg == NULL) {
         ret = 4;
-    } else if (cfg->port <= 0) {
-        ret = 4;
     } else {
-        t = internStarRec_PAL_malloc(32);
-        if (t == NULL) {
-            ret = 6;
+        TcpCfg *c = cfg;
+
+        if (c->port <= 0) {
+            ret = 4;
         } else {
-            t->started = 0;
-            t->connected = 0;
-            t->host = cfg->host;
-            t->server = NULL;
-            t->client = NULL;
-            t->port = cfg->port;
-            t->err = 0;
-            h = internStarRec_PAL_malloc(32);
-            *out = h;
-            if (h == NULL) {
-                internStarRec_PAL_free(t);
+            t = internStarRec_PAL_malloc(32);
+            if (t == NULL) {
                 ret = 6;
             } else {
-                h->data = t;
-                h->start = sTcp_Start;
-                h->close = sTcp_Close;
-                h->connect = sTcp_Connect;
-                h->read = sTcp_Read;
-                h->write = sTcp_Write;
-                h->accept = sTcp_Accept;
-                h->getError = sTcp_GetError;
-                err = StarRec_PAL_SocketInitImplementation();
-                if (err != 0) {
-                    sTcp_SetError(t, err);
-                    ret = 5;
-                } else if (StarRec_PAL_SemaInit(&t->sema, 1) != 0) {
-                    ret = 5;
+                t->started = 0;
+                t->connected = 0;
+                t->host = c->host;
+                t->server = NULL;
+                t->client = NULL;
+                t->port = c->port;
+                t->err = 0;
+                h = internStarRec_PAL_malloc(32);
+                *out = h;
+                if (h == NULL) {
+                    internStarRec_PAL_free(t);
+                    ret = 6;
                 } else {
-                    ret = 0;
+                    h->data = t;
+                    h->start = sTcp_Start;
+                    h->close = sTcp_Close;
+                    h->connect = sTcp_Connect;
+                    h->read = sTcp_Read;
+                    h->write = sTcp_Write;
+                    h->accept = sTcp_Accept;
+                    h->getError = sTcp_GetError;
+                    __asm__ ("" : : "r" (c));
+                    err = StarRec_PAL_SocketInitImplementation();
+                    if (err != 0) {
+                        sTcp_SetError(t, err);
+                        ret = 5;
+                    } else if (StarRec_PAL_SemaInit(&t->sema, 1) != 0) {
+                        ret = 5;
+                    } else {
+                        ret = 0;
+                    }
                 }
             }
         }

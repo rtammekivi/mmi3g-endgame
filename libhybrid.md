@@ -169,50 +169,42 @@ generated from the firmware file.
 
 - `A2DGPath_appendData` (96 of 350): parked at first sight for its switch table (`9`-`12` swapped in pairs).
   Its C keeps the strings in order.
-- `hgTargetManagerBind` (174 of 202): the original tests the lock bits with `negc` into `r9`/`r3` and hoists
-  `t->buffer`, the size, the stamps and the clock out of the slot loop; locals for them made it longer. Its
-  double flag store takes the volatile first store that matched `hgTargetManagerRelease`.
+- `hgTargetManagerBind` (one instruction off): the slot search and eviction are an `always_inline` helper taking
+  `tm` and `t` (the spilled `tm` copy, the `mov r13,r5` copy of `t`) that reads `t`'s buffer and size, the stamps
+  and the clock into locals first and bumps `clock` outside the eviction `if`. The caller's `best = -1` initialiser
+  is the `-1` in `r9` the lock's `negc`s use; the lock mask is a local set inside the first test, the release a
+  volatile store of `~0x80 & flags` (pinned `r1`, flags pinned `r3`) then `| 8`, `oldest` pinned to `r7`. Left: the
+  loop bound `9` lands in `r5` and the `t` copy in `r6` (the original swaps them). A pinned `r6` bound set at its
+  declaration matches everything but places its `mov #9` before the loads; set next to the loop it keeps the
+  loop's entry test. Pinning the copy, swapping the helper's parameters or extending the copy's life break more.
 - `hglDrawMesh` (122 of 252): the original keeps the part index in `r11` and two spilled copies of `&r->texTarget`,
   one for the bind and `GL_LINEAR` calls, one for `GL_NEAREST`; the wrap calls recompute it. Ours spills the index.
   The bind inline, a nested filter inline, a select inline around bind and `GL_LINEAR`, and the bind written out
   with only `GL_NEAREST` inline get no closer.
 - `hglMeshCreate` (465 of 586): a first pass. The zeroed buffers as initializers and the counters declared before
   them got the prologue close; the frame slots of `buf` and its views still differ.
-- `hgListScan` (202 of 250, most of it a shift): the original keeps a `0` in `r13` for both the allocator's stack
-  argument and `n->next`, which pushes `suffix` into `fr13`. Ours loads `0` twice. A zero local in the loop or at
-  function scope is propagated away.
-- `A2DGGradientPaint_setStopList` (230 of 298): the original spills both array parameters and keeps `max`, `k`
-  and the buffer in `r8`-`r10`; ours keeps the arrays in registers and spills the counters.
-- `A2DGGraphics2D_clearRect` (107 of 140): the original loads the stacked `h` into `r13` and keeps `x` and `w` in
-  `fr12`/`fr13`; ours reads `h` from its stack slot and needs one float register fewer.
 - `HWGTextElement_updateDrawList` (`0x1b504`) is a large float function parked at first sight; its C is a
   stub keeping the warning string.
 - Drawable, parked at first sight or after a try or two: `HWGDrawable_updateShadow` (`0x16f3c`),
   `updateFade` (`0x1758c`), `blurShadow` (`0x17a44`) and `render`
   (`0x17dc4`) are large float functions, their C is a stub keeping the two kernel tables; `drawSelf` and `fadeStops`
-  are drafts (structure differs). `intersect` (55 of 65) and `setFadeOutRamp` (39 of 43): the original
-  clamps with `mov #0; cmp/gt; movt; tst; movt; neg; and` (`x & -!(0 > x)` unfolded); every `max`, mask and
-  ternary form tried folds to `cmp/pz` or a branch. A laundered zero in `hwgIsNegative` (`int z = 0;
-  __asm__ ("" : "+r" (z)); return z > x;`) gives the sequence (39 of 71, 35 of 49); then `intersect` keeps `e`
-  and `bw` in `r3`/`r2` against the original's `r2`/`r3`, and the clamp forms (`e & m`, `m & e`, `e &= m`,
-  inline wrappers) don't move it. `setFadeOutRamp` also copies `d` twice and merges the two flag stores.
-- `hgAppendCmds` (24 of 154): the original keeps the result in `r1` and enters the chunk loop through its test at
-  the bottom, with `&c->cmdEnd` and `c + 124` hoisted; ours copies the test to the top and returns through `r0`.
-  An inline capacity helper (with or without a local), the loop in an inline returning the result, and a `do`/`while`
-  entered by `goto` (keeps the shape but loses the hoisting) don't give it.
+  are drafts (structure differs). Their park entries start with `.p2align 2`: the C function before
+  (`intersect`) ends at `2 mod 4` and the original pads it.
 - The OpenVG implementation (from `0x27480`) has no strings or structure of a published one (Khronos RI, AmanithVG):
   the only paths are Hybrid's own `libs/hgjava/src/c/core/*.c`, so it is Hybrid's in-house engine, decompiled by hand.
 - `eglChooseConfig` (`0x1ecac`), `eglCreatePbufferSurface` (`0x1f194`), `eglCreateContext` (`0x1fd6c`),
   `eglMakeCurrent` (`0x207ec`) and `eglCreateImageSurfaceHG` (`0x21b50`): large attribute parsers and state
   switches, parked at first sight; their C is a stub.
-- `hgeglSurfaceRemove` (`0x22bd8`, 154 of 186): the original keeps the `0` it stores into `image` in `r11` across
-  the release call for `buffer`, and addresses the fields past 60 through a copy of `sf`; ours rematerialises
-  both. A draft.
+- `hgeglSurfaceRemove` (`0x22bd8`, 6 instructions off): the unbind and the VG release are inline helpers taking
+  `sf` (the `mov r8,r9` copies), the unbind's `s` a `HGEGLState *const` like the caller's, so it is substituted
+  instead of copied; the shared zero in `r11` then follows. Left: the VG release loads `vgImage` into `r2` and the
+  function into `r1` where the original uses `r1` and `r0`. A local for the image, nested tests, a local for the
+  function and a zero local for the first argument don't move them.
 - `hgeglContextCreateNative` (`0x23170`, 6 of 120): its C is a `switch` on `api` with `default: return r;`,
   `version` read through `*(volatile int *)&version` at each test and the tail `if (r == 0) return 0; return r;`.
   Left: the two early `return 0`s zero through `r1` where the original uses `r0`, and `hgeglLoadVG`'s address
   goes in `r1` against the original's `r0`; a pinned `r0` zero, `return r` or `return f` there and a local for
-  `s->vg` don't move them.
-- `vgiStateRelease` (`0x2a8ac`, 65 of 104): the original copies the read surface into `r3` and decrements through a
-  copy of the count, and recomputes the binding base per block; pointer locals, `--`/`-1` forms and a binding
-  pointer don't give it. Pinning the surface to `r3` and the count to `r2` loses the per-block base (70 of 104).
+  `s->vg` don't move them. All three are reload registers (the zeros are the secondary reload of `const 0` into
+  `fpul`, the address the call's scratch): `find_reg` takes `r1` first by `REG_ALLOC_ORDER`, so in the original
+  `r1` was live or set at those insns. Inline helpers for either case, `goto` to a shared `return 0`, and
+  `r = 0; break;` exits all move the prologue (67 to 103 of 122).

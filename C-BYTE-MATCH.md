@@ -1036,6 +1036,25 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   first) where ours subtracts in place takes a laundered copy, `int s = start; __asm__ ("" : "+r" (s));
   ... (x - s)`. Fix the leftover registers with pins and an asm use swept over the function
   (HWGDrawable_fadeAlpha: `len` in `r3`, `x` used before the first test).
+- **`mov #0; cmp/gt; movt; tst; movt; neg; and`** is `x & -!(0 > x)` with a laundered zero (`int z = 0;
+  __asm__ ("" : "+r" (z)); return z > x;`); every plain form folds to `cmp/pz`. The `and` writing into a copy of
+  the value (`mov r3,r2` first) is `e = s; e &= mask(e);` with `e` a variable set elsewhere; a parameter copied
+  that way needs the copy laundered, `l = len; __asm__ ("" : "+r" (l)); l &= mask(len);`.
+- **Register sets of two similar halves**: when one half of a function matches and the other swaps registers,
+  map each register to the half's values: the original reused one variable for an unrelated value of the other
+  half (`e` as the second half's maximum, `s` as its end) and a fresh local for the first half's maximum
+  (HWGDrawable_intersect).
+- **Pointer copied after its test, first field read through the original**: `mov r1,r3; mov.l @r1,r1` then every
+  later access through `r3` is a laundered copy whose first read uses the uncopied pointer, `t = r; __asm__ (""
+  : "+r" (t)); if ((t->refs = r->refs - 1) == 0)`. `r` in `r1` where other blocks' pointer sits in `r2` is its own
+  block-only local, not the variable the other blocks share (vgiStateRelease).
+- **Parameter copy in a test's delay slot** (`bf.s out; mov r5,r9` after the last argument check, where ours copies
+  in the prologue): a local copy declared in the `else` before that test (`TcpCfg *c = cfg; if (c->port <= 0)`)
+  and used after it, kept apart from the parameter by an empty `__asm__ ("" : : "r" (c));` placed past cse's path
+  (in a later block of the success path). cse only makes the copy the canonical register if it lives beyond the
+  path; otherwise it folds it into the parameter. The copy must sit before the branch: dbr moves it back into the
+  slot, while one taken from the fall-through into a branch to the epilogue is annulled (`bf` and the copy after
+  it), since `mark_target_live_regs` counts the registers the epilogue restores as needed (TcpCom_Init).
 - **Loop pointer copied before its loop**: a typed pointer the original copies out of the parameter (`mov r4,r1`)
   ahead of a store loop, where ours coalesces it with the parameter, unmoved by local scope or indexed loops,
   takes the copy's register pinned: `register unsigned *q32 __asm__("r1");` (vgiPixelFill, both loop pointers in
@@ -1107,3 +1126,35 @@ When a function is within a few dozen halfwords and 5–10 plausible C shapes ex
 - **A second operand written as `(char *)this + K` in every call** (no local) keeps `this + K` from being cached in a callee-saved register; the local `char *b` made the base registers swap.
 - **A tail struct reached through an inline accessor, not a pointer local**: `T &tail() { return *(T *)((char *)this + K); }` shares one base register inside the first extended block and recomputes `mov.w K,r1; add` in a later arm, as the firmware does; a `T *tail = ...` local is a pseudo that every arm reuses (`mov r10,r5`), and an asm-opaque copy of `this` fixes that but changes the scheduling of the temp addresses (`087918e8`).
 - **`@(0,rN)` for a 64-bit field at a big offset**: `((long long *)((char *)this + K))[0] = v` and the matching `[0]` read give the explicit zero displacement; `member.m_id = v` through a helper reference gives `@rN` (`08791624`).
+- **`movt`/`or` of two compares, then a third `cmp/eq` with its own store**: `if (c == '\n' || c == '\f' || c == '\r')`
+  with one body; the first two fold to `movt`/`or` and the third keeps a branch. Written as `else if (c == '\r')`
+  with the same body, cse reuses the `or` result as the stored zero (`sGCFDecollator_Scan`).
+- **A zero in a callee-saved register shared by a stack argument and a later store**: `n = f(a, b, 0, 0, z = 0);`
+  then `__asm__ ("" : "+r" (z));` and `n->next = (T *)z;`. The assignment inside the argument list puts the
+  `mov #0` after the stack adjust and the precomputed register arguments; a separate `z = 0;` hoists it. The zero's
+  pseudo then outranked a parameter's; an empty `__asm__ ("" : : "r" (path));` at the top gave the parameter back
+  its register and pushed the next one into `fr13` as in the original (`hgListScan`).
+- **A stacked parameter held in a register, its sum computed into another parameter's register**: `add rH,rY;
+  mov.l @(n,rG),r1; sub rY,r1; mov r1,rY` is `y += h; y = g->height - y;`. Written as one expression
+  `y = g->height - (y + h)` the sum goes to a temporary, `h` stays in its stack slot and the float spill set shrinks
+  (`A2DGGraphics2D_clearRect`).
+- **An error block that falls into the loop after it** (`hgError` straight before `mov #0,rI; cmp/ge`) has no
+  `return`: the original runs on after the cleanup (`A2DGGradientPaint_setStopList`).
+- **Frame slots of spilled locals follow declaration order**, lowest address first. To move a slot without moving
+  its zero store, declare the locals in slot order without initialisers and assign them in the original's order.
+  An empty `__asm__ ("" : : "r" (ok), "r" (ok));` raises a flag's priority into a callee-saved register; put it
+  inside the `if (ok)` it guards, since between two tests it stops jump threading past the second (the
+  `bt` displacement changes while an aligned diff that normalises targets still shows a match).
+- **A `while` entered through its test at the bottom** (`bra` to the test, loop-invariant addresses still hoisted):
+  the condition is an inline helper with `if (...) return 1; return 0;`. The inlined `return` leaves a label in the
+  exit test, so jump does not copy the test to the top; a plain condition, a statement expression or `?:` is copied
+  (`hgAppendCmds`). A field read for a `cmp/eq #imm,r0` and reused (`mov r0,r8`) is a local (`unsigned i =
+  c->numCmds;`); re-reading the field lets the return value take `r0` there.
+- **A parameter an inline helper uses without a register copy**: declare it `T *const p` in both the helper and the
+  caller. GCC 3.3's inliner substitutes an argument that is a read-only declaration instead of making a new
+  variable; a plain parameter gets a `mov rA,rB` copy that the code after a join then uses (`hgeglSurfaceRemove`).
+- **A `-1` kept in a callee-saved register for early `negc` tests** is a local initialised to `-1` at the top that
+  is assigned again later (`int best = -1;`): cse uses its register for the store-flag constant (`hgTargetManagerBind`).
+- **Loop-invariant loads hoisted ahead of a loop whose body reads them conditionally** come from locals read before
+  the loop; when the copies of the parameters (`mov rT,r5`, a spilled `tm`) also show, the loop and what follows
+  it are an inline helper, forced with `__attribute__((always_inline))` when it is too big for GCC 3.3's limit.

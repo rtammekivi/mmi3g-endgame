@@ -19,27 +19,14 @@
 @half d840 dca4
 	.long	memset@PLT-(hglMeshCreate+0x278-(.))
 @half dca8 dcd4
-== park/hgListScan
-@half f0e4 f2a4
-	.long	opendir@PLT-(hgListScan+0x7e-(.))
-@half f2a8 f2b0
-	.long	lstat@PLT-(hgListScan+0xba-(.))
-@half f2b4 f2d4
-	.long	readdir@PLT-(hgListScan+0x174-(.))
-	.long	closedir@PLT-(hgListScan+0x184-(.))
-== park/A2DGGradientPaint_setStopList
-@half f8bc faf8
-== park/A2DGGraphics2D_clearRect
-@half 105cc 106f0
 == park/A2DGPath_appendData
 @half 115f4 117b4
 	.long	memcpy@PLT-(A2DGPath_appendData+0x11a-(.))
 @half 117b8 118b0
 == park/hgTargetManagerBind
 @half 13298 13444
-== park/HWGDrawable_intersect
-@half 16bb0 16c44
 == park/HWGDrawable_drawSelf
+	.p2align 2
 @half 16c44 16dc8
 == park/HWGDrawable_fadeStops
 @half 16dc8 16ecc
@@ -51,15 +38,10 @@
 @half 17a44 17bfc
 == park/HWGDrawable_render
 @half 17dc4 183d4
-== park/HWGDrawable_setFadeOutRamp
-@half 1853e 185a2
 == park/HWGTextElement_updateDrawList
 @half 1b504 1b8e4
 	.long	fprintf@PLT-(HWGTextElement_updateDrawList+0xa2-(.))
 @half 1b8e8 1b934
-== park/hgAppendCmds
-@half 1cf6c 1d08c
-	.long	memcpy@PLT-(hgAppendCmds+0xc0-(.))
 == park/FUN_0001ecac
 	.p2align 2
 @half 1ecac 1f194
@@ -81,6 +63,3 @@
 == park/FUN_00023170
 	.p2align 2
 @half 23170 23274
-== park/FUN_0002a8ac
-	.p2align 2
-@half 2a8ac 2a97c

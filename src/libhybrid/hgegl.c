@@ -896,7 +896,27 @@ void hgeglContextUnlink(HGEGLDisplay *d, HGEGLContext *c)
     hgeglRefDec(&d->contextLock->ref);
 }
 
-void hgeglSurfaceRemove(HGEGLSurface *sf, HGEGLState *s)
+static __inline__ void hgeglSurfaceUnbind(HGEGLSurface *sf, HGEGLState *const s)
+{
+    if (sf->image != 0) {
+        if (sf->image->kind == 1)
+            s->gles1->unbind(sf->image->handle, sf->unk64, sf->window);
+        if (sf->image->kind == 2)
+            s->gles2->unbind(sf->image->handle, sf->unk64, sf->window);
+    }
+    sf->image = 0;
+}
+
+static __inline__ void hgeglSurfaceReleaseVG(HGEGLSurface *sf, HGEGLState *s)
+{
+    if (sf->vgImage != 0 && s->vg != 0) {
+        s->vg->release(0, sf->vgImage);
+        sf->buffer = 0;
+    }
+    sf->unk5c = 0;
+}
+
+void hgeglSurfaceRemove(HGEGLSurface *sf, HGEGLState *const s)
 {
     hgeglSurfaceUnlink(sf->display, sf);
     switch (sf->type) {
@@ -907,18 +927,8 @@ void hgeglSurfaceRemove(HGEGLSurface *sf, HGEGLState *s)
         hgeglPixmapRelease(sf);
         break;
     default:
-        if (sf->image != 0) {
-            if (sf->image->kind == 1)
-                s->gles1->unbind(sf->image->handle, sf->unk64, sf->window);
-            if (sf->image->kind == 2)
-                s->gles2->unbind(sf->image->handle, sf->unk64, sf->window);
-        }
-        sf->image = 0;
-        if (sf->vgImage != 0 && s->vg != 0) {
-            s->vg->release(0, sf->vgImage);
-            sf->buffer = 0;
-        }
-        sf->unk5c = 0;
+        hgeglSurfaceUnbind(sf, s);
+        hgeglSurfaceReleaseVG(sf, s);
         if (sf->flags.owner != 0)
             sf->buffer = 0;
         if (sf->buffer != 0)

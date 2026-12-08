@@ -28,7 +28,95 @@ typedef struct GCFDecollator {
 
 static int sGCFDecollator_Scan(GCFDecollator *d)
 {
-    return 0;
+    unsigned char c = 0;
+    int st = 0;
+    int ret = 0;
+    int go = 1;
+    int word;
+
+    if (d == NULL) {
+        ret = 3;
+    } else do {
+        if (GCFMem_Seek(d->mem, &d->pos, 1) == 3 || GCFMem_Peek(d->mem, d->pos, &c) == 1) {
+            ret = 1;
+            go = 0;
+            continue;
+        }
+        word = 0;
+        if ((unsigned char)(c - 'A') <= 25 || (unsigned char)(c - 'a') <= 25 || (unsigned char)(c - '0') <= 9) {
+            word = 1;
+        } else if ((unsigned char)d->prev == '/') {
+            if (c == '*')
+                st = 5;
+            else if (c == '/')
+                st = 2;
+            d->prev = 0;
+        } else if ((unsigned char)d->prev == '*') {
+            if (c == '/') {
+                d->prev = 0;
+                st = 6;
+            }
+        }
+        switch (d->state) {
+        case 0:
+            if (word == 1)
+                break;
+            if (st == 5) {
+                st = 0;
+                d->state = 1;
+                d->depth++;
+            } else if (st == 2) {
+                st = 0;
+                d->state = 2;
+            } else {
+                if (c == ';') {
+                    ret = 0;
+                    go = 0;
+                } else if (c == '\'') {
+                    d->state = 3;
+                    break;
+                } else if (c == '/') {
+                    d->prev = c;
+                    break;
+                }
+                d->prev = 0;
+            }
+            break;
+        case 1:
+            if (word == 1)
+                break;
+            if (st == 6) {
+                st = 0;
+                if (--d->depth == 0)
+                    d->state = 0;
+            } else if (st == 5) {
+                st = 0;
+                d->depth++;
+            } else if (c == '*') {
+                d->prev = c;
+            } else {
+                d->prev = 0;
+            }
+            break;
+        case 2:
+            if (word == 1)
+                break;
+            if (c == '\n' || c == '\f' || c == '\r')
+                d->state = 0;
+            break;
+        case 3:
+            if (c == '\'' && d->prev != '\\') {
+                d->prev = 0;
+                d->state = 0;
+            } else if (c == '\\' && d->prev != '\\') {
+                d->prev = c;
+            } else {
+                d->prev = 0;
+            }
+            break;
+        }
+    } while (go == 1);
+    return ret;
 }
 
 int GCFDecollator_Init(GCFDecollator **pd, void (*cb)(GCFDecollator *, void *), void *arg, unsigned int *block,
