@@ -1318,6 +1318,10 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   empty `__asm__ volatile ("");` between the call and the assignment. If the barrier then swaps callee-saved
   registers, separate `__asm__ ("" : : "r" (err));` statements after the assignment rank the other pseudo back:
   1-2 too few, 3-5 right, 8 too many (sNetAccess_SendVersionResponse).
+- **Arithmetic on a constant zero**: `mov #0,r1; neg r1,r6; add #115,r6` for a length and `add #0,r5` on an address
+  or a loaded count is a local initialised to 0 and never changed (`int pos = 0;` with `f(buf + pos, 115 - pos)` and
+  `len = nread + pos`): without a hard register its REG_EQUIV constant is rematerialised at each use after combine
+  has run, so the arithmetic stays (sNetAccess_ProcessThread draft).
 
 ## 5. Sweep small hypotheses instead of guessing one by one
 
