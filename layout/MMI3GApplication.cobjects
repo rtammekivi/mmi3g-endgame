@@ -1885,7 +1885,6 @@ split src/MMI3GApplication/fam6/fam6_fam6_ak.cc
 split src/MMI3GApplication/fam6/fam6_fam6_al.cc
 split src/MMI3GApplication/fam6/fam6_fam6_am.cc
 split src/MMI3GApplication/fam6/fam6_fam6_an.cc
-split src/MMI3GApplication/fam6/fam6_fam6_an2.cc
 split src/MMI3GApplication/fam6/fam6_fam6_ap.cc
 split src/MMI3GApplication/fam6/fam6_fam6_aq.cc
 split src/MMI3GApplication/fam6/fam6_fam6_as.cc
