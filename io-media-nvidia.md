@@ -345,19 +345,6 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   `void *`) and the type of `m_signal` don't swap r4/r5 either.
   Asm runs, hard-register dummies and an asm-laundered result inside a statement expression in the
   `m_signal` initializer, `m_signal` set in the body, and an `int`/`void` callee sweep stay at 32-34.
-- `FUN_080ded40`/`FUN_080df160` (`CMediaAudioBase` C2/C1, `src/io-media-nvidia/park/media_audio_base_ctor.cc`): same
-  instructions up to the parameter table (`m_ent[114]` at 0x174, defaults then `cur = def`), with the zeroed block at
-  0x15c as a member with an inline ctor and the table stores in the original's final order (index order is worse).
-  Left: reload reaches some `this + K` stores through `@(r0,rN)` where the original reloads `this` again and uses
-  `@(d,base)`, and the register choices that follow; C2 also differs in the VTT vptr loads. `-fno-*` flags don't help.
-  In C2 the original reloads the VTT into r3 and keeps it for `vtt[3]`, ours reloads it into r0 and again into r1;
-  `m_get_info`/`m_put_data` or `m_static` moved between initializers and body, an out-of-line destructor and
-  `public virtual` don't change it.
-  Five empty asms between the `m_ent[58]` and `m_ent[54]` default stores (in the draft; 5-9 work) give both copies
-  the original size and 26 of 1040 halfwords, from 769 with each copy 16 bytes short. Left: inside the
-  default-store block the original issues the `m_ent` stores at +40/+52 of one base and the `mov #113` loop bound
-  later; permutations of the seven stores after the asms and of the eight before them stay at 25-32, more asm runs
-  and asm uses of `this` at any slot don't help.
 - Mangled names the C++ calls or emits (base ctors like `_ZN7CThreadC2EPKcii`, vtables) don't resolve through
   `asmtree-syms` in build.sh: alias them to layout names with `__asm__(".set _ZN7CThreadC2EPKcii, FUN_08166c80")`
   (`enc_audio_source_queue.cc`). Constructors that only match as real C++ are written out of class, `X::X() :

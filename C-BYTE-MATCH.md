@@ -1350,6 +1350,15 @@ When a function is within a few dozen halfwords and 5–10 plausible C shapes ex
   function takes a minute; `mm_format_negotiate.c` (two asms at the outer loop head) and `mm_text_swap.c` (a dummy
   over the whole body) matched at slots nobody would have guessed. Under 2.95 C the asms must follow the
   declarations.
+- **An asm run that only works from N copies on**: cse flushes its hash table after every 1000 insns of a block
+  (`cse_basic_block`), so in a long straight run of stores the count of RTL insns before a point decides where the
+  constants and base addresses are rebuilt. When N empty asms help only for N at or above some k, the original has
+  that many more insns earlier that die later: a store repeated in the source (flow deletes the first one). One
+  duplicated default store in place of five asms matched `CMediaAudioBase`'s constructor (io-media-nvidia
+  `media_audio_base_ctor.cc`, `m_ent[91].def = 1;` twice); sweep "duplicate one store statement" over the body
+  and then fix the store order the scheduler leaves.
+- **Two fields loaded before the first of two tests**: `int l = rd.len; if (rd.more == 0) if (l == 0)` loads both
+  ahead of the first branch; `&&` on two plain locals folds to one `or` test.
 - **`mov.l @(n,rP),r5; mov #0,r6` before a call is a 64-bit argument**: an `unsigned` field passed to an `unsigned long long` parameter (an `unsigned long long` member gives two loads), not a `P2 {a, 0}` struct (whose `mov #0,r6` is scheduled first and then fills the delay slot of a preceding `bf`).
 - **A dead `mov.w r5,@r14` before a by-value argument call** is a reference bound to a temporary of another type: `const short &r = (unsigned char)x; op(r);` (`const signed char &r = <char &>`); a same-type reference binds the object and leaves no slot.
 - **`mov.w K,r0; mov.l @(r0,rB),r5` for an int field past displacement 60**: write `int k = K; f(*(int *)(base + k));` with a plain local. A constant offset folds into `base + (K & ~60)` with a shared high part, and a pinned `register int k __asm__("r0")` plus empty asm keeps the index but stops sched2 hoisting the call-address pool loads and the `mov rM,r4` delay-slot filler. The asm form is only right for a second and later put in an arm (`mov.l @(56,rY),r1; mov.w K,r0` after the call).
