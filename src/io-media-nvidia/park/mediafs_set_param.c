@@ -231,10 +231,19 @@ int mfs_set_param(struct mfs *m, const char *name, const char *value, int len)
 
     p = mfs_find_param(name);
     if (p && len && value[len - 1] == 0) {
+        const unsigned char *c = &p->count;
         v = p->values;
         i = 0;
-        while (memcmp(value, v, len) != 0 && ++i != p->count)
-            v += strlen(v) + 1;
+        goto test;
+next:
+        v += strlen(v) + 1;
+test:
+        {
+        int t;
+        do { t = memcmp(value, v, len); } while (0);
+        if (t != 0 && ++i != *c)
+            goto next;
+        }
         if (i != p->count) {
             unsigned short off = p->off;
 

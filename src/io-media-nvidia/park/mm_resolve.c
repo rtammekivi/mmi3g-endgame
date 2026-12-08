@@ -1,4 +1,4 @@
-/* asmtree-cflags: -gcc=2.95 -O1 */
+/* asmtree-cflags: -gcc=2.95 -O1 -fcse-follow-jumps */
 /* asmtree-syms: iofunc_client_info=0x08045e40 iofunc_check_access=0x08045180 iofunc_attr_lock=0x080455c4 iofunc_attr_unlock=0x080456d8 memchr=0x0804566c */
 struct mm_object {
     char p0[0x4c];
@@ -69,10 +69,10 @@ check:
     e = iofunc_check_access(r->ctp, dir, 64, &r->info);
     if (e)
         goto denied;
-    p = memchr(path, '/', len);
+    do { do { p = memchr(path, '/', len); } while (0); } while (0);
     if (p) {
         n = p - path;
-        o = obj_lookup(dir, path, n);
+        do { o = obj_lookup(dir, path, n); } while (0);
         if (!o)
             goto noent;
         iofunc_attr_lock(o);
@@ -81,7 +81,7 @@ check:
             goto notdir;
         dir = o;
         path = p + 1;
-        len = len - 1 - n;
+        len -= 1; len -= n;
         goto check;
     }
     o = obj_lookup(dir, path, len);

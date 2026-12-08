@@ -88,6 +88,16 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   interblock motion; if GCSE PRE hoists a `SYMBOL_REF` string literal (`extern const char s[]`) into a wrapped
   pre-loop block where the extra weight makes `regclass` allocate a register instead of rematerialising it, spelling
   the literal as `((const char *)0x...)` keeps GCSE from creating a pseudo for it (mme-becker `mpega_parse_id3v1`).
+  It works at `-O1` too (no sched1; the `.lreg` "used N times" counts show the weights). To raise one value without
+  its neighbours, wrap only the statement that sets it: a call result moved into a temporary inside the wrapper
+  (`do { t = memcmp(value, v, len); } while (0);` lifts the arguments, not the counter tested next to it). The
+  `.lreg` counts and lengths give each pseudo's priority, so the needed ref count can be computed before trying
+  (io-media-nvidia `mediafs_set_param.c`, `mm_resolve.c`).
+- **Function address register shared into an out-of-line error block (2.95 `-O1`)**: a `goto` handler placed
+  before the loop that calls through a register the loop loaded (`jsr @r11` with no `mov.l`) where ours reloads
+  the address: `-O1` has no `-fcse-follow-jumps`; adding it as a unit flag lets cse carry the address along the
+  branch (io-media-nvidia `mm_resolve.c`). A loop whose callee addresses the original reloads per call and whose
+  counter stays unweighted is a `goto` loop (`goto test; next: ...; test: if (...) goto next;`).
 - **Blocking `R0_REGS` so `b`/`i` take `r3`/`r2` and a hoisted constant takes `r7` (2.95 SH-4)**: in indexed byte
   loops (`mov.b @(r0, rN)`), both base `b` and index `i` get `pref R0_REGS`; when the loaded byte is narrowed to
   `GENERAL_REGS` (`(unsigned char)b[i] == ' '`, local-allocated to `r1`), whichever of `b`/`i` allocates first takes
