@@ -411,3 +411,43 @@ void Cls087a1418::f(ResultSet *rs)
     }
     m_obj->v26(&m_sub.m_24);
 }
+
+extern const CHBTraceInfo trace087a4130 __asm__("d_09cf956c");
+extern const char s087a4130a[] __asm__("s_0960318c");
+extern const char s087a4130b[] __asm__("s_096031f4");
+
+struct Sub087a4130 {
+    char m_pad0[20];
+    unsigned long long m_20;
+    unsigned long long m_28;
+    unsigned long long m_36;
+    unsigned long long m_44;
+    unsigned long long m_52;
+};
+
+struct Cls087a4130 {
+    void f(ResultSet *rs) __asm__("FUN_087a4130");
+    void g(void *p) __asm__("FUN_0879cea0");
+    void h() __asm__("FUN_087a3a90");
+
+    char m_pad0[0x17c];
+    Sub087a4130 m_sub;
+};
+
+void Cls087a4130::f(ResultSet *rs)
+{
+    CHBTrace trace(&trace087a4130);
+    if (rs->count()) {
+        Row row;
+        rs->row(0, row);
+        m_sub.m_20 = row.get(0).toUInt64();
+        m_sub.m_28 = row.get(1).toUInt64();
+        m_sub.m_36 = row.get(2).toUInt64();
+        m_sub.m_44 = row.get(3).toUInt64();
+        m_sub.m_52 = row.get(4).toUInt64();
+        trace.info(s087a4130a, m_sub.m_20, m_sub.m_28, m_sub.m_36, m_sub.m_44, m_sub.m_52);
+    } else
+        trace.warning(s087a4130b);
+    g((char *)this + 0x188);
+    h();
+}
