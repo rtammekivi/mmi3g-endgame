@@ -333,6 +333,9 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   Asm runs, asm uses (`"r"`, `"+r"`, `"f"`, `"+f"`) of every local at 58 slots and pins in the two copy blocks
   reach 19 at best; `long` for any local or `NvVidSize`/`NvVidInfo` int field (with and without
   `-fno-strict-aliasing`) and an `int`/`void` callee sweep stay at 20.
+  Strict aliasing with `may_alias` on `NvVid::vt`, `NvVidInfo::x4`/`f8` and `NvVidSize::x12`/`f20` (greedy sweep,
+  the draft) gives 17; all 1296 load/store orders of either block's triples and the 720/5040 orders of plain
+  one-statement copies stay at 17 or above.
 - `FUN_080dcca0`/`FUN_080dcee0` (`CMediaVideoBase` C2/C1, `src/io-media-nvidia/park/media_video_base_ctor.cc`; its
   D2/D1/D0 match in `media_video_base_dtor.cc`): LSDA identical, 23 lines each. After the `NvVReq` ctor the
   original holds `0x93c` in r4 and `this + 0x93c` in r5 around `nv_render_signal()`, ours the other way round, and
@@ -408,6 +411,11 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   test). Test spellings (`!`, reversed, nested, `!(a || b)`), field and result types, `r`/`rd` order and the
   slot sweeps (asm runs, asm uses of `r`/`this`, r0-r10 pins) stay at 19-21. Its bigger sibling `FUN_080e52e0`
   shares the block and stays in asm.
+  `int l = rd.len; if (rd.more == 0) if (l == 0)` inside `if (r == 0x8000001c)` gives the original's two loads
+  before the first test (`&&` on two locals folds to an `or`); alone 32, plus an r7 dummy set after `nv_ev_read` and
+  used in the error block (the draft) 13. Left: the EOS block's renames (`this + 124`, vt, `eos` in r0/r2/r8, the
+  original r7/r0/r2), the `error` address (r7, original r8) and the `len` store register. Greedy asm runs and pins
+  on top, asm uses of `this`/`r`, a `may_alias` sweep and a function-scope `l` stay at 13 or worse.
 - NV video queue (`nv_vqueue_*.cc`): the real `<string>` with `-nostdinc` turns `if (NV_FAILED(r)) return r;` into
   `cmp/pz`, so use the hand-written string struct (`nv_stream_src.cc`); write large-offset fields flat (`q->st.x`) so
   GCC splits the bases itself; a separate store per switch case keeps cross-jumped r0-indexed tails; write a struct

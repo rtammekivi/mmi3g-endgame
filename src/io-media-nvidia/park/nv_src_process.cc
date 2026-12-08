@@ -9,7 +9,6 @@ extern const char s_not_m_pt[] __asm__("s_082adf1c");
 extern const char s_assert[] __asm__("s_082adeb8");
 extern const char s_nvptr_h[] __asm__("s_082adf04");
 #define NV_STDERR ((void *)0x08380678)
-
 struct NvStr {
     struct Rep {
         static const char terminal __asm__("_ZNSs4_Rep11_S_terminalE");
@@ -30,10 +29,8 @@ struct NvStr {
         return data();
     }
 };
-
 static inline bool NV_FAILED(int r) { return r < 0; }
 static inline bool NV_SUCCEEDED(int r) { return r >= 0; }
-
 struct NvSrcInfo {
     int size;
     int x4;
@@ -44,19 +41,16 @@ struct NvSrcInfo {
     int pad[8];
     int valid;
 };
-
 struct NvSrcCfg {
     char pad0[16];
     int a;
     int b;
     int c;
 };
-
 struct NvSrcOwner {
     char pad0[8];
     void *owner;
 };
-
 struct NvSrc {
     void *vt;
     char pad4[0x78];
@@ -65,7 +59,6 @@ struct NvSrc {
     char ev[0x14];
     NvSrcCfg cfg;
 };
-
 struct NvBuf;
 struct NvBufVt {
     void *v0;
@@ -79,7 +72,6 @@ struct NvBuf {
     long long pts;
     long long dur;
 };
-
 template <class T> struct NvPtr {
     T *m_pT;
     T *operator->()
@@ -102,7 +94,6 @@ template <class T> struct NvPtr {
         }
     }
 };
-
 struct NvOwner;
 struct NvOwnerVt {
     void *v[3];
@@ -114,30 +105,25 @@ struct NvOwnerVt {
 struct NvOwner {
     NvOwnerVt *vt;
 };
-
 struct NvSrcOwnerN {
     char pad0[8];
     NvOwner *owner;
 };
-
 struct NvRead {
     int a;
     int b;
     int len;
     int more;
 };
-
 struct NvSrcN;
 struct NvSrcNVt {
     void *v[17];
     int (*f17)(NvSrcN *s);
 };
-
 struct NvSrcBaseN {
     NvSrcNVt *vt;
     char pad4[0x78];
 };
-
 struct NvSrcHostN {
     char pad0[8];
     NvOwner *owner;
@@ -145,7 +131,6 @@ struct NvSrcHostN {
     void Eos() { owner->vt->eos(owner); }
     void Error(int r) { owner->vt->error(owner, r); }
 };
-
 struct NvSrcN : NvSrcBaseN, NvSrcHostN {
     char dev[0x20];
     char ev[0x18];
@@ -156,7 +141,6 @@ struct NvSrcN : NvSrcBaseN, NvSrcHostN {
     char queue[4];
     int process() __asm__("FUN_080e3b40");
 };
-
 int nv_ev_init(void *e, int x) __asm__("FUN_0819b8e0");
 int nv_ev_destroy(void *e) __asm__("FUN_0819bba0");
 int nv_ev_set(void *e, int a, int b) __asm__("FUN_0819bca0");
@@ -169,12 +153,11 @@ int nv_queue_get(void *q, NvBuf **b) __asm__("FUN_08106bc0");
 int nv_ev_wait(void *e, NvRead *r) __asm__("FUN_0819be40");
 int nv_ev_read(void *e, int size, int x, int id, int *len) __asm__("FUN_0819cb20");
 void nv_src_stop(NvSrcN *s, int x) __asm__("FUN_080f77a0");
-
 int NvSrcN:: process()
 {
+    register int pin_d0 __asm__("r7");
     NvRead rd;
     int r;
-
     if (ptr.get() != 0) {
         r = Poll(ptr.get());
         if (r == (int)0x80000012)
@@ -205,11 +188,16 @@ int NvSrcN:: process()
     ptr->pts = 0;
     ptr->dur = 0;
     r = nv_ev_read(ev, 0x800, 0, ptr->id, &rd.len);
-    if (r == (int)0x8000001c && rd.more == 0 && rd.len == 0) {
-        Eos();
-        goto stop;
+    __asm__ volatile ("" : "=r" (pin_d0));
+    if (r == (int)0x8000001c) {
+        int l = rd.len;
+        if (rd.more == 0) if (l == 0) {
+            Eos();
+            goto stop;
+        }
     }
     if (NV_FAILED(r) && r != (int)0x8000001c) {
+        __asm__ ("" : : "r" (pin_d0));
         Error(r);
     stop:
         nv_src_stop(this, 0);
