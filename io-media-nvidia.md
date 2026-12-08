@@ -137,12 +137,6 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   and its frame is 28 bytes, not 32: the original also caches `&m->st - 4`, `&ts` and `&m->xb0` in frame slots
   12/16/20 and keeps `-d` for the notify check at 24/28. The 1e8 ns `timespec` step (`__divdi3` twice plus a
   multiply-subtract for `%`) and the loop body after it are still out of order.
-- `FUN_08071da0` (discplayer set volume, takes `FUN_08071e20` get volume with it since they share an object):
-  `if (g->vol.level != v->level) g->volume = v->level;` with the byte at `0x19c`. The original loads and `extu`s
-  `g`'s byte before it loads `v`; every plain compare computes both addresses first (flat `unsigned char`,
-  `unsigned char[4]`, bitfields, `volatile`, casts on either side, `-`, `!(==)`, `(&g->vol)->`, comma). `^` and a
-  `({ (int)g->vol.level; })` statement expression give the load order, but they turn the jump into `xor` or a
-  `negc`/`tst` value. `get_volume` is `memcpy(v, g + 0x19c, 4); return 0;`.
 - `FUN_08079260` and `FUN_080792c0` (io-media graph devctl set-string handlers, `src/io-media-nvidia/park/graph_devctl_set.c`):
   register allocation. The original keeps `p = &msg->h` in r0, the data pointer in r8 and `data + p->b` straight in
   r5, and sums `(a + 8) + b`; every order of the `p`/`data`/`value` locals, `(char *)(p + 1)` and `sizeof + p->a +

@@ -665,6 +665,9 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   with the array at `C + sizeof elt` (fold turns `(i - 1) * K + C'` into `i * K + C`). Check the array offset in a
   draft whose offsets look shifted by one element; `(a + i - 1)->f` gives the index-first `macl + base; add #C`
   shape on the same field (io-media-nvidia `discplayer_dvd_attr.cc`, `discplayer_title_attr.cc`).
+- **Byte compare operand finished first at `-O0`**: `a->x != b->y` on two bytes where the original loads and
+  `extu`s `a`'s byte before it loads `b` (a plain compare loads both pointers first) has `b` pointing to
+  `volatile`: a `volatile T *b` parameter, with `a`'s field plain (io-media-nvidia `discplayer_volume.cc`).
 - **Infinite loop at `-O0`**: `while (1)` emits a `nop` after its label, `for (;;)` does not (dp_shutdown,
   discplayer_shutdown.cc).
 - **Large field offset in r0**: `mov.w #off,r0; mov.l @(r0,rP),rN` repeated per use, where ours splits the offset
