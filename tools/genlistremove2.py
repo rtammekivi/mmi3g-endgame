@@ -16,13 +16,18 @@ for f in sorted(glob.glob(d + "FUN_*.S")):
     if len(pool) != 3 or pool[0] != "0x0009030b" or pool[1] != "FUN_08084924" or not pool[2].startswith("FUN_"):
         continue
     ins = [re.sub(r"^.*?! [0-9a-f]+ ", "", l) for l in t.split("\n") if l.startswith("\t.short")]
-    if len(ins) != 54:
+    if len(ins) not in (54, 56):
         continue
     size = None
     for i, l in enumerate(ins):
         m = re.match(r"mov #(\d+),r1$", l)
         if m and any("shld r1," in x for x in ins[i + 1:i + 4]):
             size = 1 << int(m.group(1))
+        elif m and any("mul.l r1," in x for x in ins[i + 1:i + 3]):
+            size = int(m.group(1))
+        m = re.match(r"mov\.w 0x[0-9a-f]+,r1 ! ([0-9a-f]+)$", l)
+        if m and any("mul.l r1," in x for x in ins[i + 1:i + 3]):
+            size = int(m.group(1), 16)
     if size is None:
         continue
     feat[addr] = (size, pool[2][4:])

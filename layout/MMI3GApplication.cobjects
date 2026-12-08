@@ -2056,3 +2056,7 @@ split src/MMI3GApplication/fam11/fam11_listremove_p2.cc
 split src/MMI3GApplication/fam11/fam11_staticmulti.cc
 split src/MMI3GApplication/fam11/fam11_ctorconst.cc
 split src/MMI3GApplication/fam11/fam11_listcopyctor.cc
+split src/MMI3GApplication/fam11/fam11_assigncall.cc
+split src/MMI3GApplication/fam11/fam11_copyint.cc
+split src/MMI3GApplication/fam11/fam11_listremove_mul.cc
+split src/MMI3GApplication/fam11/fam11_pairlookup.cc
