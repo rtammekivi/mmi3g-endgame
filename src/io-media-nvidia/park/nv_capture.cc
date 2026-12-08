@@ -240,6 +240,7 @@ int nv_set_video_cfg(nv_cap *self, nv_vcfg *p)
 
 int nv_capture_start(nv_cap *self, nedl_msg *m)
 {
+    int zero = 0;
     self->running = 1;
     nv_stop_all(self);
     self->u.st.start = 0;
@@ -249,8 +250,9 @@ int nv_capture_start(nv_cap *self, nedl_msg *m)
     self->u.st.vip_frames = 0;
     self->u.st.x28 = 0;
     self->u.st.x30 = 0;
-    self->u.st.pending = 0;
-    self->x538 = 0;
+    __asm__ ("" : "+r" (zero));
+    self->u.st.pending = zero;
+    self->x538 = zero;
     if (__builtin_expect(self->sink != 0, 0)) {
         self->sink->vt->release(self->sink);
         self->released = 1;

@@ -730,6 +730,7 @@
 080e59c0 src/io-media-nvidia/demux_wav_dtor.cc
 080e5de0 src/io-media-nvidia/demux_raw_ctor.cc .gcc_except_table=0837bb64
 080e6580 src/io-media-nvidia/nv_vqueue_open.cc
+080e6740 src/io-media-nvidia/nv_vqueue_duration.cc .gcc_except_table=0837bb99
 080e68e0 src/io-media-nvidia/nv_vqueue_start.cc
 080e6980 src/io-media-nvidia/nv_vqueue_reconfigure.cc
 080e6bc0 src/io-media-nvidia/nv_vqueue_ops.cc
