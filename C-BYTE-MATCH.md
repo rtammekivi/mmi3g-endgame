@@ -854,6 +854,16 @@ Before rewriting control flow or shuffling locals, verify every callee and param
     `CHBString` local needs its own `{ }` scope for the `goto` to compile.
   - Static initializers with mixed registration calls (trace infos, `0807c028`/`0807b720` pairs, `08078040`/`08077774`
     strings) are `tools/genstaticmixed.py` (groups from the `tst`/`bt` targets, a `bf` + `bra` pair for far ones).
+- **Inline helper's result tested where it lives**: a helper result the original keeps in a callee-saved register,
+  compares there (`mov r13,r0; cmp/eq #2,r0`) and copies to the caller's `ret` in the test's delay slot, where ours
+  spills it and tests a copy, is the helper body written out in a block with its own result variable pinned to that
+  register (`register int r __asm__("r13") = 0; ... ret = r; if (ret == 2)`). The inliner's retvar and the caller's
+  variable each make the caller's pseudo cse's class head. One variable reused for the caller's temporary, the
+  helper's parameter, its product and its later count (`room` in r8) gives that pseudo the refs to outrank the
+  parameter that the original puts in the next register (GCFMem_PutMemBlock).
+- **MIN/MAX operand order**: `x = a >= b ? a : b` expands as `x = a; if (a >= b) skip; x = b` (`cmp/hs b,a; bt`);
+  `b < a ? a : b` tests `cmp/hs a,b; bf` and `a < b ? b : a` starts from `b`. For the minimum, `b < a ? b : a` gives
+  `x = a; cmp/hi b,a; bf` (GCFMem_PutMemBlock's `low`/`high`).
 
 ## 5. Sweep small hypotheses instead of guessing one by one
 

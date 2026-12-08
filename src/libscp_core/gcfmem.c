@@ -97,69 +97,64 @@ int GCFMem_Clear(GCFMem *m)
     return ret;
 }
 
-static inline int sGCFMem_Grow(GCFMem *m, unsigned int need)
-{
-    int ret = 0;
-    unsigned int add, oldCap, oldAvail, n;
-    unsigned char *p;
-
-    if (m != NULL) {
-        add = ((need - 1) / m->block + 1) * m->block;
-        if (m->cap + add > m->max || (p = internStarRec_PAL_realloc(m->buf, m->cap + add)) == NULL) {
-            ret = 2;
-        } else {
-            oldCap = m->cap;
-            oldAvail = m->avail;
-            m->cap = oldCap + add;
-            m->avail = oldAvail + add;
-            m->buf = p;
-            if (oldCap + add != oldAvail + add && m->wr <= m->rd) {
-                if (m->wr == m->rd && m->wr == 0) {
-                    m->wr = oldCap;
-                } else {
-                    n = oldCap - m->rd;
-                    StarRec_PAL_memmove(p + m->cap - n, p + m->rd, n);
-                    m->rd = m->cap - n;
-                }
-            } else {
-                ret = 0;
-            }
-        }
-    } else {
-        ret = 3;
-    }
-    return ret;
-}
-
 int GCFMem_PutMemBlock(GCFMem *m, const unsigned char *data, unsigned int len)
 {
     int ret = 0;
-    int g;
     unsigned int room;
 
     if (m == NULL || data == NULL) {
         ret = 3;
     } else {
         if (m->avail < len) {
-            g = sGCFMem_Grow(m, len - m->avail);
-            if (g == 2) {
+            room = len - m->avail;
+            {
+                GCFMem *g = m;
+                register int r __asm__("r13") = 0;
+                unsigned int oldCap, oldAvail;
+                unsigned char *p;
+
+                if (g == NULL) {
+                    r = 3;
+                } else {
+                    room = ((room - 1) / g->block + 1) * g->block;
+                    if (g->cap + room > g->max || (p = internStarRec_PAL_realloc(g->buf, g->cap + room)) == NULL) {
+                        r = 2;
+                    } else {
+                        oldCap = g->cap;
+                        oldAvail = g->avail;
+                        g->cap = oldCap + room;
+                        g->avail = oldAvail + room;
+                        g->buf = p;
+                        if (oldCap + room == oldAvail + room || g->wr > g->rd) {
+                            r = 0;
+                        } else if (g->wr == g->rd && g->wr == 0) {
+                            g->wr = oldCap;
+                        } else {
+                            room = oldCap - g->rd;
+                            StarRec_PAL_memmove(p + g->cap - room, p + g->rd, room);
+                            g->rd = g->cap - room;
+                        }
+                    }
+                }
+                ret = r;
+            }
+            if (ret == 2) {
                 m->fail = m->cap + len - m->avail;
             } else {
                 m->low = m->cap < m->low ? m->cap : m->low;
-                m->high = m->high < m->cap ? m->cap : m->high;
+                m->high = m->high >= m->cap ? m->high : m->cap;
             }
-            ret = g;
         }
         if (ret == 0) {
             if (m->wr < m->rd) {
                 StarRec_PAL_memcpy(m->buf + m->wr, data, len);
             } else {
                 room = m->cap - m->wr;
-                if (room < len) {
+                if (room >= len) {
+                    StarRec_PAL_memcpy(m->buf + m->wr, data, len);
+                } else {
                     StarRec_PAL_memcpy(m->buf + m->wr, data, room);
                     StarRec_PAL_memcpy(m->buf, data + room, len - room);
-                } else {
-                    StarRec_PAL_memcpy(m->buf + m->wr, data, len);
                 }
             }
             m->wr = (m->wr + m->cap + len) % m->cap;

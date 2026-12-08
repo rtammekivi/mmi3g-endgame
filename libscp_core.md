@@ -25,11 +25,12 @@ generated from the firmware file.
 
 ## Parked
 
-- `GCFMem_PutMemBlock` and `GCFMem_GetMemBlock` (`src/libscp_core/gcfmem.c`, bodies in `layout/libscp_core.park`): the
-  grow and shrink helpers are inlined static functions whose parameters keep their own pseudos (`mov r9,r11`). The
-  original keeps the helper's result in a call-saved register and spills `data` (Put) while every variant tried here
-  spills the result instead. Tried: `ret` variable or direct returns in the helper, a separate `g = grow(); ret = g`,
-  `avail < len` against `len > avail` (the first picks the original's `cmp/hs; bt`).
+- `GCFMem_GetMemBlock` (`src/libscp_core/gcfmem.c`, body in `layout/libscp_core.park`): the original has no frame;
+  `ret` stays in r13 through the shrink helper (its zero feeds `m->rd = 0`), `tail` and `n - tail` share r8
+  and `buf += tail` reuses `buf`'s r10 (sched2 lifts the add above the first `memcpy`). Ours spills `ret` (lowest
+  global priority, live over the whole function) or `len`. Tried the shrink written out in a block with `ret` for its
+  result, `ret` pinned to r13 (other pseudos then take r13 where `ret` is dead), `__asm__ ("" : "+r" (ret))`, and
+  `buf += tail` with the low/high forms of `GCFMem_PutMemBlock`.
 - A `switch` whose bodies sit in the original's order puts the case bodies in source order and the compares in value
   order (`GCFMem_Seek`: `case 2` written first); a failure block that sits ahead of the success block needs a `goto`
   to the later one.
