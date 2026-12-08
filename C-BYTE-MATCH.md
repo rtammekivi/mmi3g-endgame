@@ -78,6 +78,10 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   before the call: `MutexWait((q = &vc->opp)->mutex)` with `q->list` for the later calls. The original rebuilding
   that base mid-loop is a second `q = &vc->opp;` there. Comparing the sets of `mov.w` pool constants of both sides
   finds such spots.
+- **A switch index in a later caller-saved register**: when the original keeps the index in r6 and ours takes r2
+  (the first free one in the SH order r1,r2,r3,r7,r6), copy it to a local and clobber the skipped registers right
+  before the switch: `unsigned int c = entry->category; __asm__ ("" : "+r" (c) : : "r2", "r3", "r7"); switch (c)`
+  (DataAccess_Phonebook_PBEntryEvent). A `register ... __asm__ ("r6")` local does not stick.
 - **Volatile globals**: a byte the original stores early and whose `bra` delay slot gets the next block's load instead (dbr skips a volatile store) is a `volatile` object: obex_connected's `*(volatile unsigned char *)&obex_btState = ev;`. A dead store the original keeps (`o->mapped = 0;` before `o->mapped = 1;`) with the other field stores between them in source order is a struct of `volatile` fields (`nvma_rm_heap_create.cc`).
 - **Byte stores sunk below independent insns**: a header byte store (`f[1] = len + 2`) the original issues late,
   after the next field's address and the following test, where ours issues it right away, is a store through a

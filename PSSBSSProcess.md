@@ -233,11 +233,6 @@ VCard_ProcessThread (163 to 155), PB_GcfMsgMgr_Call_GetPhonebookCB (102 to 95) a
 - sPhonebook_DAPhonebookEntry_EvntCB (0805e5b8, C in out/wip/pss-low8): crossjump goes the other way; the original
   keeps the `m == 0` `ret = 1` block inline and the status==2 path jumps into it, ours the reverse. `goto`, nesting
   under `status != 2`, wrapping in `if (m != 0)` and `return 1` tried.
-- DataAccess_Phonebook_PBEntryEvent (08062c1c, C in out/wip/unpark-pss-a9): the number field is at 0x101
-  (`char name[0x101]`, the pool word reads 0x0101). Left: `status` and `entry` swap r10/r11 (the original gives
-  `entry` r10); `__asm__ volatile ("" : : "r" (entry));` after the FreeGCFStruct of the class error block fixes them
-  but leaves the `entry->category` switch index in r2 where the original has r6 (`int`/`unsigned` category, a local
-  copy and an inverted test don't move it).
 - sDataAccess_Handle_OppPullEvnt (08067c50, C in out/wip/pss-low8): ev/e/evName get r9/r11/r10 (original
   r10/r9/r11) and the object fill stores in another order. Declaration permutations, an `int` `e` and one shared
   result check tried.
