@@ -102,5 +102,12 @@ Bodies spliced from `layout/srv-drvflsh.park`:
   `=r`/`"0"(0)` as the initialiser and `+X` after the member stores move the top block; `*(volatile ...)&ret` at
   the loop test, final test or return (1710 halfwords); `ret = eUpdateRunning` moved into the block or before the
   loop (drops the top store of `ret`, frame shrinks); `setUpdateProgress(0)` for `mUpdateProgress = 0`.
+  The swap needs sched2 to put the `ret` load before the `progressStep` store (dbr never moves a store past a
+  load), so `ret`'s slot needs its MEM_EXPR. A zero local that outlives `ret` would become the canonical reg and
+  reload would rematerialise it, but nothing in the source outlives `ret`: its last use is the copy after `file`'s
+  destructor (the epilogue reloads `0x288`), so `int z = 0` used by an `asm` (`"g"`/`"X"`) before the return
+  changes nothing. Also no change: `int`/`unsigned int ret` with a cast at the return; the zero for `command`/`option`
+  laundered through `__asm__ ("" : "=r" (z) : "0" (0))` (cse feeds the asm `ret`'s value, loaded from its slot);
+  `-fno-cse-follow-jumps`, `-fno-cse-skip-blocks`, `--param max-cse-path-length` break the rest of the unit.
 - `CHBMediaDrivePanaYGFD63790::updateWithNewMechanism` (0x0805a154): the same function, the same draft and the same
   swap left.
