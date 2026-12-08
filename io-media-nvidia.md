@@ -650,7 +650,12 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   into a stack local comes after `&v` (`nv_asf_priorities.cc`, `nv_asf_bitrate.cc`; the matched object parsers give
   the same code either way); the object after the bitrate one also takes `*const o`. `-fno-regmove` fixes objects whose original computes a field address afresh for the last call
   (`nv_asf_obj_bytes.cc`).
-  `FUN_0811be40` (1076 lines) not tried.
+  `FUN_0811be40` (extended stream properties, `nv_asf_ext_stream.cc`, 64): size and flow match. Left: the
+  `&ext_count` pointer and the name loop's byte offset swap r10/r11, the name count loads after the `names`/`exts`
+  stores (the original loads it first), and the flags read-modify-write stores before the `o` reload. The tail
+  needs `rem` recomputed after the stream-properties block and the parser's position as `unsigned long` (its own
+  alias set, so the `has_props` store doesn't order it). Bitfields as direct members, plain `f >> n` assignments
+  and other `Alloc` size/store orders are no closer.
   Reader helpers parked: `FUN_0811fe60`, `FUN_081201e0`
   (`nv_asf_parser_wchars.cc`, `nv_asf_parser_wstr.cc`): `mov #2,r0`/`mov r15,r4` order in the inlined u16 read;
   `FUN_08120020` (`nv_asf_parser_qwords.cc`, 10): renamed registers; rename chain 149 takes r7 where the original
