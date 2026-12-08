@@ -861,6 +861,11 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   (`k = i * sizeof *p;` with `(T *)(k + (int)m->parts)`, the integer sum adding into `k`'s register) plus a
   pointer local for the third (`p = &m->parts[i];`), with the counter pinned (`register int i __asm__("r11")`) so
   cse does not reuse `k` there (hglDrawMesh).
+- **Comparisons kept as separate branches (GCC 3.3 `-O`)**: `cmp/pl; bf; cmp/ge r0,r8; bt` for `end > 0 && start
+  < w` where ours ands them with `movt` is the second test as an inline helper's result (fold_truthop only merges
+  plain comparisons); the helper's own comparison picks the branch: `!hwgNotLess(start, w)` with `return a >= b;`
+  gives `cmp/ge; bt`, `hwgLess` gives `cmp/gt; bf`. `movt; neg rK,r1; mov r1,rK; add #2,rK` with the flag in the
+  result's register is `k = !flag; k = 2 - k;` (one expression folds to `negc`), HWGDrawable_fadeStops.
 - **Indirect call through `r0`**: `mov.l @(36,r5),r0; ...; jsr @r0` with the argument in `r1`, where ours
   local-allocates the function to `r1` and pushes the argument to `r2`, is a function-pointer local pinned to `r0`
   (`register void (*f)(int, void *) __asm__("r0") = s->vg->release;`, hgeglSurfaceRemove).

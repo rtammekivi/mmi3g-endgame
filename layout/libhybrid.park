@@ -9,8 +9,6 @@
 == park/HWGDrawable_drawSelf
 	.p2align 2
 @half 16c44 16dc8
-== park/HWGDrawable_fadeStops
-@half 16dc8 16ecc
 == park/HWGDrawable_updateShadow
 @half 16f3c 1758c
 == park/HWGDrawable_updateFade

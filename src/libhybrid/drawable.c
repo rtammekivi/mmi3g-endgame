@@ -351,6 +351,23 @@ void HWGDrawable_drawSelf(HWGDrawable *d, float opacity, float x, float y)
     }
 }
 
+static __inline__ int hwgMin(int a, int b)
+{
+    if (b < a)
+        a = b;
+    return a;
+}
+
+static __inline__ int hwgLess(int a, int b)
+{
+    return a < b;
+}
+
+static __inline__ int hwgNotLess(int a, int b)
+{
+    return a >= b;
+}
+
 void HWGDrawable_fadeStops(HWGDrawable *d, float *s, int *n)
 {
     int start = d->fadeStart;
@@ -358,14 +375,15 @@ void HWGDrawable_fadeStops(HWGDrawable *d, float *s, int *n)
     int w = HWGDrawable_getFadeWidth(d);
     int k;
 
-    if (hwgHasFlag(d->flags, 0x1000) && end > 0 && start < w) {
-        k = 2 - (start <= 0);
+    if (hwgHasFlag(d->flags, 0x1000) && end > 0 && !hwgNotLess(start, w)) {
+        k = !hwgLess(0, start);
+        k = 2 - k;
         s[0] = 0.0f;
         if (k == 1)
-            s[1] = end < w ? end : w;
+            s[1] = hwgMin(w, end);
         else {
             s[1] = s[2] = d->fadeStart;
-            s[3] = end < w ? end : w;
+            s[3] = hwgMin(w, end);
         }
     } else {
         k = 1;

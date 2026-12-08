@@ -175,8 +175,8 @@ generated from the firmware file.
   stub keeping the warning string.
 - Drawable, parked at first sight or after a try or two: `HWGDrawable_updateShadow` (`0x16f3c`),
   `updateFade` (`0x1758c`), `blurShadow` (`0x17a44`) and `render`
-  (`0x17dc4`) are large float functions, their C is a stub keeping the two kernel tables; `drawSelf` and `fadeStops`
-  are drafts (structure differs). Their park entries start with `.p2align 2`: the C function before
+  (`0x17dc4`) are large float functions, their C is a stub keeping the two kernel tables; `drawSelf` is a draft
+  (the original keeps `x` in `r11` through `fpul` and does not fold `-1 >> 24` in the colour helper). Their park entries start with `.p2align 2`: the C function before
   (`intersect`) ends at `2 mod 4` and the original pads it.
 - The OpenVG implementation (from `0x27480`) has no strings or structure of a published one (Khronos RI, AmanithVG):
   the only paths are Hybrid's own `libs/hgjava/src/c/core/*.c`, so it is Hybrid's in-house engine, decompiled by hand.
