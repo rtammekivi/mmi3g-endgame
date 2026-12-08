@@ -493,8 +493,6 @@ noted. Halfword and line counts are the size of the difference.
 - Sermux_Receive (0815cf18, 612 bytes, C in out/wip): the GSM 07.10 frame state machine; the original spills both
   `len` and `step` to frame slots (frame 200), ours keeps `step` in r13 (frame 196). Buffer sizes, volatile and
   address-taken `step` don't reproduce it.
-- Sermux_HandleCtrl, Sermux_HandleResponse,
-  Sermux_SetLinkState: drafts in out/wip from an interrupted agent, no notes.
 - DialUp_GetGPRSContext (08161f20, C in out/wip/pss-r5c, 323 of 440 halfwords, 12 bytes short): `AT+CGDCONT?`
   over `/dev/<device>`, then two passes per `+CGDCONT: ` line (pass 1 sizes and reallocs the 24-byte entry array
   with its strings behind it, pass 2 fills it). Control flow and the two `switch (field)` (jump table for the field
