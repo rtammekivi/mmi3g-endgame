@@ -333,6 +333,9 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   Asm runs, asm uses (`"r"`, `"+r"`, `"f"`, `"+f"`) of every local at 58 slots and pins in the two copy blocks
   reach 19 at best; `long` for any local or `NvVidSize`/`NvVidInfo` int field (with and without
   `-fno-strict-aliasing`) and an `int`/`void` callee sweep stay at 20.
+  Strict aliasing with `may_alias` on `NvVid::vt`, `NvVidInfo::x4`/`f8` and `NvVidSize::x12`/`f20` (greedy sweep,
+  the draft) gives 17; all 1296 load/store orders of either block's triples and the 720/5040 orders of plain
+  one-statement copies stay at 17 or above.
 - `FUN_080dcca0`/`FUN_080dcee0` (`CMediaVideoBase` C2/C1, `src/io-media-nvidia/park/media_video_base_ctor.cc`; its
   D2/D1/D0 match in `media_video_base_dtor.cc`): LSDA identical, 23 lines each. After the `NvVReq` ctor the
   original holds `0x93c` in r4 and `this + 0x93c` in r5 around `nv_render_signal()`, ours the other way round, and
@@ -342,19 +345,6 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   `void *`) and the type of `m_signal` don't swap r4/r5 either.
   Asm runs, hard-register dummies and an asm-laundered result inside a statement expression in the
   `m_signal` initializer, `m_signal` set in the body, and an `int`/`void` callee sweep stay at 32-34.
-- `FUN_080ded40`/`FUN_080df160` (`CMediaAudioBase` C2/C1, `src/io-media-nvidia/park/media_audio_base_ctor.cc`): same
-  instructions up to the parameter table (`m_ent[114]` at 0x174, defaults then `cur = def`), with the zeroed block at
-  0x15c as a member with an inline ctor and the table stores in the original's final order (index order is worse).
-  Left: reload reaches some `this + K` stores through `@(r0,rN)` where the original reloads `this` again and uses
-  `@(d,base)`, and the register choices that follow; C2 also differs in the VTT vptr loads. `-fno-*` flags don't help.
-  In C2 the original reloads the VTT into r3 and keeps it for `vtt[3]`, ours reloads it into r0 and again into r1;
-  `m_get_info`/`m_put_data` or `m_static` moved between initializers and body, an out-of-line destructor and
-  `public virtual` don't change it.
-  Five empty asms between the `m_ent[58]` and `m_ent[54]` default stores (in the draft; 5-9 work) give both copies
-  the original size and 26 of 1040 halfwords, from 769 with each copy 16 bytes short. Left: inside the
-  default-store block the original issues the `m_ent` stores at +40/+52 of one base and the `mov #113` loop bound
-  later; permutations of the seven stores after the asms and of the eight before them stay at 25-32, more asm runs
-  and asm uses of `this` at any slot don't help.
 - Mangled names the C++ calls or emits (base ctors like `_ZN7CThreadC2EPKcii`, vtables) don't resolve through
   `asmtree-syms` in build.sh: alias them to layout names with `__asm__(".set _ZN7CThreadC2EPKcii, FUN_08166c80")`
   (`enc_audio_source_queue.cc`). Constructors that only match as real C++ are written out of class, `X::X() :
@@ -408,6 +398,11 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   test). Test spellings (`!`, reversed, nested, `!(a || b)`), field and result types, `r`/`rd` order and the
   slot sweeps (asm runs, asm uses of `r`/`this`, r0-r10 pins) stay at 19-21. Its bigger sibling `FUN_080e52e0`
   shares the block and stays in asm.
+  `int l = rd.len; if (rd.more == 0) if (l == 0)` inside `if (r == 0x8000001c)` gives the original's two loads
+  before the first test (`&&` on two locals folds to an `or`); alone 32, plus an r7 dummy set after `nv_ev_read` and
+  used in the error block (the draft) 13. Left: the EOS block's renames (`this + 124`, vt, `eos` in r0/r2/r8, the
+  original r7/r0/r2), the `error` address (r7, original r8) and the `len` store register. Greedy asm runs and pins
+  on top, asm uses of `this`/`r`, a `may_alias` sweep and a function-scope `l` stay at 13 or worse.
 - NV video queue (`nv_vqueue_*.cc`): the real `<string>` with `-nostdinc` turns `if (NV_FAILED(r)) return r;` into
   `cmp/pz`, so use the hand-written string struct (`nv_stream_src.cc`); write large-offset fields flat (`q->st.x`) so
   GCC splits the bases itself; a separate store per switch case keeps cross-jumped r0-indexed tails; write a struct
@@ -447,6 +442,13 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   sub-struct; an r0-indexed field sharing one offset constant for load and store was reached through an inline taking
   `T **`; `if (t != A) { if (__builtin_expect(t != B, 0)) return err; v = ...; } else v = ...;` gives an out-of-line
   block plus shared store; merging conditions into one `||` gives a shared `mov #0,r0` exit.
+- Swept over the q3.3 drafts from `FUN_0809a6a0` to `FUN_080e6740` (not the NEDL ctor or the probe): a greedy
+  `may_alias` sweep (one field at a time, stacked) moved only video configure (above) and by one halfword the
+  capture interface (`nv_mode::a`), frame done (`x218`) and port alloc (`grab`), not kept. Duplicating one store
+  statement in place (count shift for cse's 1000-insn flush, which matched `CMediaAudioBase`) over the ctors, frame
+  done, render frame, worker idle, the probe, cdda open and the metadata get changes nothing. `-f[no-]strict-aliasing`
+  leaves the 2.95 drafts as they are. For capture `cbc0` a `nv_vport *s = &p->port` local or an inline taking `p`
+  stay at the same count.
 - `FUN_080e9260` (TS open/probe, `src/io-media-nvidia/park/nv_ts_open.cc`): flow decoded, ~490 lines off; the original
   puts the first `open()` success path out of line and hoists `-31` into r9. `NV_FAILED` on every test gives exactly
   that and the `shld` tests (279 of 400 halfwords); left: a frame 4 bytes smaller (0x24c, the original spills one

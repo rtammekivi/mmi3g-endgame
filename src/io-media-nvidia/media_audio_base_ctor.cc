@@ -1,4 +1,4 @@
-/* asmtree-cflags: -gcc=q3.3 -O2 -fomit-frame-pointer -frename-registers -linkonce= */
+/* asmtree-cflags: -gcc=q3.3 -O2 -fomit-frame-pointer -frename-registers -linkonce= -nopad */
 /* asmtree-syms: fprintf=0x0804557c _Stderr=0x08380678 __gxx_personality_sj0=0x08045c24 _Unwind_SjLj_Register=0x08295200 _Unwind_SjLj_Unregister=0x082952a0 _Unwind_SjLj_Resume=0x082958a0 */
 extern const char nv_rc_expr[] __asm__("s_082ad920");
 extern const char nv_rc_fmt[] __asm__("s_082ad944");
@@ -163,6 +163,7 @@ CMediaAudioBase::CMediaAudioBase()
     m_ent[21].def = 0;
     m_ent[20].def = 2;
     m_ent[23].def = 10000;
+    m_ent[91].def = 1;
     m_ent[25].def = 3;
     m_ent[22].def = 0;
     m_ent[26].def = 0;
@@ -180,8 +181,8 @@ CMediaAudioBase::CMediaAudioBase()
     m_ent[70].def = 1;
     m_ent[71].def = 2;
     m_ent[72].def = 2;
-    m_ent[74].def = 20;
     m_ent[73].def = 0;
+    m_ent[74].def = 20;
     m_ent[75].def = 80;
     m_ent[77].def = 1;
     m_ent[91].def = 1;
@@ -194,10 +195,9 @@ CMediaAudioBase::CMediaAudioBase()
     m_ent[2].def = 2;
     m_ent[34].def = 0;
     m_ent[40].def = 5;
+    m_ent[54].def = 0;
     m_ent[57].def = 20;
     m_ent[58].def = 20;
-    __asm__ volatile ("");__asm__ volatile ("");__asm__ volatile ("");__asm__ volatile ("");__asm__ volatile ("");
-    m_ent[54].def = 0;
     m_ent[59].def = 20;
     m_ent[60].def = 20;
     m_ent[61].def = 20;

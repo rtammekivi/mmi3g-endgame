@@ -684,6 +684,7 @@
 080ddec0 src/io-media-nvidia/nv_video_base_d.cc
 080de080 src/io-media-nvidia/media_video_base.cc
 080deb20 src/io-media-nvidia/nv_dev_holder.cc
+080ded40 src/io-media-nvidia/media_audio_base_ctor.cc .gcc_except_table=0837b9ae
 080df560 src/io-media-nvidia/nv_adec_ops.cc
 080df5a0 src/io-media-nvidia/nv_adec_open.cc
 080df620 src/io-media-nvidia/nv_adec_close.cc

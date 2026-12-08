@@ -1,9 +1,9 @@
-/* asmtree-cflags: -gcc=q3.3 -O2 -fomit-frame-pointer -frename-registers -fno-strict-aliasing */
+/* asmtree-cflags: -gcc=q3.3 -O2 -fomit-frame-pointer -frename-registers */
 /* asmtree-syms: __movstr_i4_even=0x0804506c */
 struct NvVidInfo {
     int x0;
-    int x4;
-    float f8;
+    int x4 __attribute__((may_alias));
+    float f8 __attribute__((may_alias));
     float f12;
     int mode;
     int x20;
@@ -62,9 +62,9 @@ struct NvVidReqA {
 
 struct NvVidSize {
     int pad[3];
-    int x12;
+    int x12 __attribute__((may_alias));
     int x16;
-    float f20;
+    float f20 __attribute__((may_alias));
     float f24;
     int x28;
     int x32;
@@ -88,7 +88,7 @@ struct NvVidVt {
 };
 
 struct NvVid {
-    NvVidVt *vt;
+    NvVidVt *vt __attribute__((may_alias));
     char pad4[0x4e0 - 4];
     NvVidMode mode;
     int x4e8, x4ec;
