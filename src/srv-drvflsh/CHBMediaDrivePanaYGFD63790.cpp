@@ -313,6 +313,7 @@ CHBMediaDriveSpecificImplBase::EHBDriveFirmwareUpdateResult CHBMediaDrivePanaYGF
     static const unsigned int maxRetries = 2;
     mUpdateResult = eUpdateRunning;
     EHBDriveFirmwareUpdateResult ret = eUpdateRunning;
+    (void)&ret;
     mUpdateProgress = 0;
     CHBMediaDriveFile file;
     bool opened = file.open(fileName.c_str(), CHBMediaDriveFile::eRead);
@@ -408,14 +409,14 @@ CHBMediaDriveSpecificImplBase::EHBDriveFirmwareUpdateResult CHBMediaDrivePanaYGF
                                             retries++;
                                         } else {
                                             HBVERBOSE("Error during drive update: Even after %d retries the update "
-                                                      "command failed! Stop trying!",
-                                                      retries);
+                                                      "command failed! Stop trying!");
                                             mUpdateResult = eUpdateError16;
                                             ret = eUpdateError16;
                                         }
-                                    } else if ((key | asc | ascq) == 0) {
+                                    } else if (key == 0 && asc == 0 && ascq == 0) {
                                         page++;
                                         setUpdateProgress(page * progressStep);
+                                        retries = 0;
                                     } else {
                                         HBVERBOSE("Error during drive update: Sense code received is error or "
                                                   "unknown! Sense 0x%02X, ASC 0x%02X, ASCQ 0x%02X",

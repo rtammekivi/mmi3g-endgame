@@ -79,25 +79,18 @@ procedure is in `WHOLE-BINARY.md`.
 
 Bodies spliced from `layout/srv-drvflsh.park`:
 
-- `CHBMediaDrivePanaYGFD13290::updateWithNewMechanism` (0x08056140): 5164 bytes against 5152 (`mUpdateResult` before
-  `ret`, `const pageSize`), first differs at `command = 0; option = 0;`: ours takes the zero from `ret`'s slot, the
-  firmware loads `#0`; moving them up, `option = command`, a chained assignment, one declarator list, `'\0'`,
-  declaring `option` first, swapping `mUpdateProgress`/`ret` or `ret = mUpdateResult` and dropping `opened` do not
-  change it. `register unsigned char z __asm__ ("r7") = 0;` for both initializers gives the firmware's `mov #0,r7`
-  and the `&option` argument from r1 (5156 bytes), but the next reload (`mov.l @(r0,r15),r0` for the firmware's `r2`,
-  at the first `fileName` test) and about 200 later hunks still differ. `__asm__ ("" : "+r" (ret));` right after
-  `ret`'s initialisation hides its zero from cse: `command`/`option` then get a fresh `mov #0`, but in `r0` and
-  issued before the `fileName` reload instead of after it.
-  The `+r` asm on `ret` and the `r7` zero together are worse (681 of 2338 lines differ in the aligned listing, against
-  652 now; the `r7` zero alone 683). The original also has one more spill slot below `pageBytes` (its spills at
-  `0x27c+32` and up are ours at `+28`), so a pseudo that ours keeps in a register is spilled there.
-  That slot is `pageCount` (`mov #3`/`mov #7` stored to `@(28,r1)`): spill slots follow pseudo creation, so the
-  draft declares `pageCount` before `pageBytes` and assigns it later. With that, the loop test `pageCount > page`
-  (`cmp/hi`), `unsigned char *data = passThrough.getData();` tested and passed to `memcpy` (the firmware computes
-  it once, into `r4`) and `(key | asc | ascq) == 0` for the success test, the draft is 5152 bytes like the
-  firmware, 2132 of 2328 lines aligned (1905 before). Left: the `command`/`option` zero above, the
-  `extu.b` the firmware applies after that three-way `or` (no operand order, cast or `int` locals give it), and
-  `page * progressStep` with `progressStep` loaded before the increment (`++page`, `page += 1` and the swapped
-  product change nothing).
-- `CHBMediaDrivePanaYGFD63790::updateWithNewMechanism` (0x0805a154): the same as `PanaYGFD13290`'s with the same
-  difference and the same draft changes (2132 of 2328).
+- `CHBMediaDrivePanaYGFD13290::updateWithNewMechanism` (0x08056140): the draft is 5152 bytes like the firmware and
+  differs in one swap: after `progressStep = (pageCount + 99) / pageCount` ours issues `sts fpul,r7` and the
+  `progressStep` spill store before `ret`'s loop-test load, the firmware after it (store in the `bf.s` slot). Fixed
+  this round: `key == 0 && asc == 0 && ascq == 0` (fold_truthop makes it an `unsigned char` or, hence the `extu.b`),
+  `retries = 0;` after `setUpdateProgress` on a good page, and no argument to the "Even after %d retries" message.
+  The `command`/`option` zero: cse takes it from `ret` (canonical pseudo of the zero class, it outlives the block),
+  the firmware makes a fresh `mov #0,r7`. `(void)&ret;` (ADDRESSOF during cse) gives the firmware's zero, but the
+  purged `ret` spills to a slot with no MEM_EXPR, so sched2 cannot separate its load from the `progressStep` store:
+  that is the swap left. Without it (plain `ret`) the swap is gone and the zero and 8 bytes of pool shift come back.
+  `__asm__ ("" : "+X" (ret))` before `if (opened == true)` also gives the zero, but blocks the `bt.s` slot fill
+  (16 lines); at the top of the block it blocks scheduling (18). `volatile ret`, `ret = mUpdateResult`,
+  `mUpdateResult = ret = ...`, `ret` declared before or after the member stores, `progressStep` as `const`, `int`, a
+  reference temporary or assigned after `page`/`retries` do not fix either.
+- `CHBMediaDrivePanaYGFD63790::updateWithNewMechanism` (0x0805a154): the same function, the same draft and the same
+  swap left.
