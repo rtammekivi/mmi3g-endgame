@@ -498,6 +498,11 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   pair on `n` after the first size check. Its `goto err` block comes last in the code but its string first in
   `.rodata`, where GCC 2.95 emits literals in first-use order: that string is an `extern ... __asm__("s_<address>")`
   left in the asm data and the object's `.rodata=` starts at the other string.
+  A greedy search (one dummy per round, every statement, variable and candidate register) roughly halves a
+  register-permutation draft in two or three rounds and then stops improving. At that plateau the shape is wrong, not
+  the allocation, and more dummies only bury it. Before sweeping, rule out the causes that look like a swap: an
+  operand type (signedness picks the division helper and its clobbers) and a missing struct (field stores that alias
+  analysis cannot separate).
 - **Float in a general register, an FP register saved but unused**: a `float` parameter copied to a callee-saved
   general register (`flds fr4,fpul; sts fpul,r11`) while the prologue saves `fr15` that the body never touches is
   reload kicking the float out of `fr15` and global alloc retrying it in a general register. A dummy holding

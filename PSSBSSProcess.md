@@ -700,6 +700,9 @@ AbProfileGetInfo and GPhoneSrv_SyncLines.
   decode/calloc chain shapes and all 128 before/after placements of `ret = 1` around the SendError calls don't.
   Retry: ours groups decode1 with busy/getError and calloc with decode2 (reload picks r3 for one tail, r7 for the
   other), not fixed.
+  Retry (unpark-pss-b6, out/wip/unpark-pss-b6/g_modem.c): a greedy search of barrier-free hard-register dummies
+  (an uninitialised input or a def/use pair per statement, variable and register; r1/r3/r7; `sweep.py`/`greedy.py`
+  there): 110 to 51 halfwords (an r3 `in` dummy on `len` before `rx->len = len`, an r1 pair on `buf`), then flat.
 - SapDrv_Response (081643bc, C in out/wip): 184/358 off and 6 bytes short; control flow, switch and strstr chains
   match. The two number-parse loops differ: the original keeps an extra copy of the found pointer, loads s[7] before
   s[8] and adds a redundant `exts.b`; its sap_role block does `mov r0,r2; add #9,r2`. A static inline parse helper
@@ -776,6 +779,9 @@ AbProfileGetInfo and GPhoneSrv_SyncLines.
   hoisting the load of the round-3 `-21` pseudo, which got r7 there (and r7 again for round 4's `-11`); ours leaves
   that pseudo unallocated and reload rematerializes it. The original's frame is 44 against 40 (one more spill), so it
   is global-alloc order, not source.
+  Retry (unpark-pss-b6, out/wip/unpark-pss-b6/g_md5.c): a greedy search of barrier-free hard-register dummies
+  (an uninitialised input or a def/use pair per statement, variable and register; r7/r11/r12 on a-d; `sweep.py`/`greedy.py`
+  there): 950 to 673 (r7/r12 pairs on `a` in rounds 3/4), then flat.
 - RcssSwDl_Read (08100530, C in out/wip): 2 halfwords longer, only the `process` callback's arguments differ. The
   original loads `rxLen` as `mov r8,r0; mov.l @(r0,r1),r6` with 0x92ec in r1 (constant kept in a pseudo); ours folds
   it to `@(r0,r8)`. A local function pointer, a `struct RcssSwDl *` local, casts and a nested rx struct don't move it.
@@ -873,6 +879,9 @@ AbProfileGetInfo and GPhoneSrv_SyncLines.
   to the frame and sets `ret = 2` in the prologue, where the original keeps `prefix` in r13 and sets `ret` (r8) in
   the null-test delay slot, reusing r11 (`events`) for `&resp`. A `||` null test gives movt/or; split tests, a
   switch on the Send result, a `void *` first parameter, an early `return 2` and other `ret` placements tried.
+  Retry (unpark-pss-b6, out/wip/unpark-pss-b6/g_ddreg.c): a greedy search of barrier-free hard-register dummies
+  (an uninitialised input or a def/use pair per statement, variable and register; r8/r11-r13; `sweep.py`/`greedy.py`
+  there): 116 to 50 (r8 on `prefix` and `m`, r12 on `ret`, r13 on `events`), then flat.
 - smlp_Init (080b1c30, C in out/wip/pss-mid; smlp_Open and smltObex_Send are in C with a late block-local copy):
   the same late copy as smlp_Deinit; the original copies `h` to r8 (r10) in the first call's delay slot or after
   the first field test, ours at entry. It also shares one zero register for all its clears. `void *` parameters with
@@ -917,6 +926,9 @@ AbProfileGetInfo and GPhoneSrv_SyncLines.
   124`), `m` is copied at entry instead of in the `call == 0` test's delay slot, and the event choice stays
   if-converted. `call` pinned to r9, `switch`/inverted/preset forms of the choice and the body as an inline helper don't
   fix that.
+  Retry (unpark-pss-b6, out/wip/unpark-pss-b6/g_sdec.c): a greedy search of barrier-free hard-register dummies
+  (an uninitialised input or a def/use pair per statement, variable and register; r9-r11; `sweep.py`/`greedy.py`
+  there): 170 to 89 from the pss-low5 draft, then flat.
 - SermuxLink_RecvCtrl (0815df0c, C in out/wip/pss-high6, 76 halfwords): the control-frame handler (`type` 0x63, 0x0f
   and 0xef switch, a `switch (ctrl)` for 0x2f/0x43 inside 0x63). Same instructions; cross-jumping keeps the first
   `SermuxLink_SetState` sibcall (after `Sermux_SendVersion`) and redirects case 0x0f's into it, where the original
@@ -988,6 +1000,9 @@ AbProfileGetInfo and GPhoneSrv_SyncLines.
 - DataAccess_GetPhonebookInfo (080bd3e8, C in out/wip/pss-mid11, 86 halfwords): the table match with the struct
   argument. The original spills `args.model` (frame 116) and the `i * 11` giv and keeps `v`/`found` in r12/r4; ours
   spills `v` and `found`. Indexed loop (needed for the `bra` entry), declaration orders and `found` types tried.
+  Retry (unpark-pss-b6, out/wip/unpark-pss-b6/g_gpi.c): a greedy search of barrier-free hard-register dummies
+  (an uninitialised input or a def/use pair per statement, variable and register; r4/r12/r13; `sweep.py`/`greedy.py`
+  there): 86 to 56 (r4 pairs on `d` and `v`), then flat.
 - smlp_Write (080b1e44, C in out/wip/pss-mid11, ~150 halfwords): GCC copies `ev` into r3 at entry and uses it for
   the switch, where the original keeps r5 and reuses it for `&ev->f` (`add #4,r5`). Separate null checks and
   per-case `smlp_SetMode` calls (for the crossjumped tails) are right; a `void *` handle, an asm use of `ev` and a
@@ -997,6 +1012,9 @@ AbProfileGetInfo and GPhoneSrv_SyncLines.
   `serviceType` and the case 0/2/3 `m->background` load swap r10/r11, which renumbers everything after. Declaration
   orders and a `bg` local tried.
   Retry (unpark-pss-b5): hard-register dummies on r10/r11 (uninitialised or as a def/use pair) are 71 at best.
+  Retry (unpark-pss-b6, out/wip/unpark-pss-b6/g_calc.c): a greedy search of barrier-free hard-register dummies
+  (an uninitialised input or a def/use pair per statement, variable and register; r10/r11; `sweep.py`/`greedy.py`
+  there): 87 to 44 (r10 on `ret` before the exit, on `serviceType` after the first test), then flat.
 - sSMS_CreateDevice (0809148c, C in out/wip/pss-mid12, 115 halfwords): control flow matches (`storage <= 3` with the
   unknown-storage error in the `else` at the end, `storage == 1 || storage == 2` range test); the original spills
   `storage` and keeps the SmsStorage_toStr result `e` in r13 for `dev.name[63] = 0`, ours the reverse. In `.lreg`
@@ -1027,6 +1045,9 @@ AbProfileGetInfo and GPhoneSrv_SyncLines.
   the free and testing `arg` instead tried.
   Retry (unpark-pss-b5): a file flag `-fno-delete-null-pointer-checks` keeps the final `ctx != 0` test (allowed, not a
   compiler patch), then the r3/r7 swap is left (114 lines); a hard-register dummy pair on r3/r7 doesn't fix it.
+  Retry (unpark-pss-b6, out/wip/unpark-pss-b6/g_cancel.c): a greedy search of barrier-free hard-register dummies
+  (an uninitialised input or a def/use pair per statement, variable and register; r1-r3/r7, `-fno-delete-null-pointer-checks`; `sweep.py`/`greedy.py`
+  there): 237 to 83 from the pss-mid14 draft (an r1 pair on `ctx` in the mode-1 arm); `m + 0xbc` is still recomputed where the original reuses r7, and r11/r12 swap.
 - sppcrd_write (081e0088, C in out/wip/pss-high13): 252 halfwords. The original keeps more separate `ret = -1` tails:
   the switch range check and the case 9/case 1 `f12 > 1` arms each load -1 and branch to their own store, and the crdser
   call arms don't share one `jsr` tail. The counters are also rotated (`found` r9, `i` r10, offset r11; ours r10, r9,
