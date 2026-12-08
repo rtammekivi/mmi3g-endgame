@@ -162,6 +162,15 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   third call as `strrchr(buf, '\0')`, through a local, or after a `for (;;)` strip loop stay at 27/40. Without the
   flag ours lacks only the `mov r11,r9`: the original's third call uses the preheader register and the loop and
   post-loop calls the copy; with the flag ours gives the third call the loop's register.
+  From the dumps (no flag): cse1 loads `strrchr` once into r97 in the loop and all three calls share it; gcse PRE
+  puts the load in the preheader (r286) and leaves `r97 = r286` in the loop. cse2's first path from the loop block
+  follows the `p == 0` exit into the post-loop block and on to the third call (ends at the `*p = 0` label), so
+  `make_regs_eqv` keeps r286 canonical (r97's last use is inside the path) and both later calls switch to r286;
+  the shorter paths (to the back edge, to the exit label) end before r97's last use, make r97 canonical and put
+  the loop call back on r97, and combine then folds the single-use copy away. The original needs a path that holds
+  the copy and the post-loop call but ends before the third call (r97 canonical there), and the third call on
+  r286, i.e. not sharing cse1's r97. Two `break`s out of a `for (;;)`, a `while` with an inner `break`, the
+  post-loop call inside its `if`, and a flipped third-call `if`/`else` (330+, block order) don't change the paths.
 - NEDL/NV q3.3 C++ that matched (`nedl_thread.cc`, `nedl_capture_*.cc`, `nv_capture_stats.cc`): the notifier test
   as a local `nedl_notifier *n = &self->ntf; if (n->obj && n->id != -1) n->obj->vt->notify(n->obj, n->id, 4);`;
   vtable calls through C function-pointer vtables, not `virtual`; callees declared `int` even when the result is
@@ -178,6 +187,14 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   `nedl_post(self, 22, ...)` with `cmd` as a parameter, asm runs and r0-r7 pins stay at 10 or above.
   Earlier, without the `long long` zero: store orders, chained assignments, `long long` sync/result, `nedl_msg_init`
   inlines, `arg[7..8]` as `(unsigned long long)(unsigned)h`, float or `short` fields and the `-fno-*` flags.
+  From the dumps: `mov #22` and the `h` load share r0 only after regrename (greg has every value in r1), so the
+  pre-sched2 order already had `cmd` before `h`. Regrename takes chains by last use, latest first, and gives each the
+  free register with the oldest tick; a model of that (checked against the draft and the cmd-first orders) gives the
+  original's registers with `cmd` before `h` only when `g` and `h` load together and store together after `d`-`f`
+  (`gl hl gs hs`, a DImode pair copy), with sync/result first as in `nedl_cmd20`. `park/nedl_cmd22_pair.c` (an
+  8-byte `struct nedl_pair` by value) gives `mov #22,r0` first, but the DI pair pseudo gets r1:r2, which overlaps the
+  r2 address reload of `d`-`f`, so reload builds a second `r15+64` base (33). `long long gh`, `&g` as a `long long`
+  or pair, a 5-int struct for `d`-`h`, member copies of the pair and other placements of it or the zero stay at 24+.
 - `FUN_0809fba0` (NEDL worker capture step, `src/io-media-nvidia/park/nedl_worker_idle.cc`, SjLj, LSDA 0x837a986,
   to 0x80a01c0): full draft, same size and block layout, 551 of 784 halfwords off (registers and scheduling from the
   `memset` of the 40-byte id on). The frame needs the second lock as a separate class with the same `.set` ctor/dtor
@@ -411,6 +428,15 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   test's compare and jump were in different blocks before bbro (a value in T joined from both paths), where ours
   threads the jump. `bool z` forms (`z = rd.more == 0 && l == 0`, `z = false; if (rd.more == 0) z = l == 0`),
   ternaries, `goto`s and a duplicated-store sweep don't give it (13 or 205).
+  From the dumps: in ours bbro has `tst r6; bf ELSE` and `tst r2; bf ELSE`, and the mach pass (`split_branches`)
+  turns both far branches into one `bt` over a shared `bra ELSE` with the near label after the `bt`, which is
+  where the first `bf` lands. A label between `tst r1` and `bt EOS` (the original) is a T join made by flow2's
+  crossjumping: `flow_find_cross_jump` counts a conditional jump as a matched insn, so two blocks ending in the
+  same `bt EOS` with the same successors merge on the jump alone. The original's `more != 0` path therefore once
+  ended in its own `bt EOS` on the T of `tst r6` (a second `more == 0` test whose compare was gone by flow2, and
+  which jump threading before reload didn't remove). `bool z = rd.more == 0 && l == 0; if (z)` (also via an
+  inline, `(void)&l`, comma operands, `const int &`) folds to `or; tst` (205) or threads to the draft (13);
+  `rd.more == 0 && rd.len == 0` as a value is 21.
 - NV video queue (`nv_vqueue_*.cc`): the real `<string>` with `-nostdinc` turns `if (NV_FAILED(r)) return r;` into
   `cmp/pz`, so use the hand-written string struct (`nv_stream_src.cc`); write large-offset fields flat (`q->st.x`) so
   GCC splits the bases itself; a separate store per switch case keeps cross-jumped r0-indexed tails; write a struct

@@ -914,6 +914,20 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   Two arms renamed in each other's registers while tests and layout match: write them in the other source order
   with the tests unchanged, `switch (t) { case 1: A; case 0: B; default: C; }` or `if (t != 0) { if (t == 1) A;
   else C; } else B;` for `if (t == 0) B; else if (t == 1) A; else C;` (nv_ps_parser_put.cc).
+  For a small block the rule is easy to model: list each chain's def/uses and the incoming-argument live ranges
+  and replay it over candidate insn orders. Two values that share a register in the original but come in the
+  other order in ours cannot be fixed by sched2 (the anti-dependence holds), so the model tells which pre-rename
+  order gives every register; a load and store pair interleaved with its neighbour's (`gl hl gs hs`) is a DImode
+  or 8-byte struct copy (io-media-nvidia `nedl_cmd22`).
+- **Conditional branch onto another `bt`/`bf`**: a `bf` whose target is the second test's `bt` (a label between a
+  compare and its jump, T coming from two paths) is a crossjump: `flow_find_cross_jump` counts a matching
+  conditional jump as an insn, so two blocks ending in the same jump with the same successors merge on the jump
+  alone after reload, where no threading pass runs. A `bf` onto a `bra` after an inverted `bt` is the usual SH
+  far-branch split (`split_branches`) instead (io-media-nvidia `nv_src_process.cc`).
+- **Register copy that cse keeps (2.95)**: cse's `make_regs_eqv` makes a newer pseudo the canonical one only when
+  it lives past the end of the current cse path and longer than the old one, and a later path over the same insns
+  undoes an earlier one's replacement. Which uses keep a gcse copy (`mov r11,r9`) therefore follows from where the
+  `-fcse-follow-jumps` paths (`;; Processing block from A to B` in the `.cse2` dump) start and end.
 - **Index computed after the base load**: an array index (`add #-1; and #3`) the original computes after the
   base pointer's multiply and load, where ours computes it first, is evaluated inside the subscript, not passed in
   as an inline parameter (parameters are set up before the body): `p->map[y][(xl = x - 1) & 3]`, with `xl`
