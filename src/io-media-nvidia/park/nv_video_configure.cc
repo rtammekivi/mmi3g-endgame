@@ -130,23 +130,23 @@ int nv_vid_configure(NvVid *v, NvVidReq *req)
     NvVidSink *sink;
     nv_vid_get_sink(&sink);
     if (sink) {
-        NvVidSinkVt *svt = sink->vt;
         NvVidInfo2 i2;
         {
-            int a = req->size.x12;
-            float b = req->size.f24;
-            int c = req->size.x28;
-            i2.x0 = a;
-            i2.f8 = b;
-            i2.x16 = c;
+        float b1 = req->size.f24;
+        int a1 = req->size.x12;
+        int c1 = req->size.x28;
+        i2.x0 = a1;
+        i2.x16 = c1;
+        i2.f8 = b1;
         }
+        NvVidSinkVt *svt = sink->vt;
         {
-            int a = req->size.x16;
-            float b = req->size.f20;
-            int c = req->size.x32;
-            i2.x4 = a;
-            i2.f12 = b;
-            i2.x20 = c;
+        float b2 = req->size.f20;
+        int a2 = req->size.x16;
+        int c2 = req->size.x32;
+        i2.f12 = b2;
+        i2.x4 = a2;
+        i2.x20 = c2;
         }
         svt->info(sink, &i2);
     }

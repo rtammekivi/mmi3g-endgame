@@ -197,8 +197,17 @@ int nv_vq_reconfigure(NvVq *q, const char *name, int type)
     nv_trace_print(nv_trace_get(), 1, s_size_differs);
     nv_trace_print(nv_trace_get(), 1, s_size_playing, q->info.name.c_str(), w, h);
     nv_trace_print(nv_trace_get(), 1, s_size_rejected, name, i->height, i->height);
+    __asm__ volatile ("");
+    __asm__ volatile ("");
+    __asm__ volatile ("");
+    __asm__ volatile ("");
+    __asm__ volatile ("");
+    __asm__ volatile ("");
+    __asm__ volatile ("");
+    __asm__ volatile ("");
     i->width = w;
     i->height = h;
+    __asm__ ("" : "+f" (rate));
     *pa = aspect;
     *pr = rate;
     return 0x8000000f;

@@ -393,6 +393,18 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   and the 64-bit product is not put `src` between them (DA_vcExport_Encode_strcatFold). A scripted sweep of k asms
   after every statement (k in 1..16) is a cheap first pass over a parked draft whose diff is register choice:
   three at the top of a loop body swapped PB_GcfMsgMgr_FinishBgDlCB's `ctx` and array base into place.
+  The `.lreg` dump's "used N times across M insns" gives refs and length; with `__builtin_expect` the cold-block
+  refs weigh little, so a parameter used mostly in trace prints ranks below two locals with fewer refs. In
+  `nv_vqueue_reconfigure.cc` 8-15 asms after the last trace print (where `w`/`h` live on and `name` is dead) gave
+  `name`, `w`, `h` the original's r12/r13/r14.
+  The same works under 2.95 `-O2`: a large frame offset (`&diter` at 0x8c0) the original keeps in a callee-saved
+  register and adds the frame pointer to at each call, while ours rematerialises it and keeps a parameter instead,
+  took two asms at the head of the outer loop body, before the offset's first use (`mm_format_negotiate.c`; one or
+  three are 145 lines off). A `dp = &diter` local that holds the whole address is the wrong lead there.
+- **Two float pseudos tied on rank**: two floats loaded together and stored together (`rate`, `aspect` in
+  fr12/fr13 swapped) differ by a couple of insns of length; reordering the stores flips them but also the store
+  order. `__asm__ ("" : "+f" (rate));` before the stores adds a ref (and a set) to the one that must rank first
+  without moving any code (`nv_vqueue_reconfigure.cc`).
 - **Renamed constants swapped across a call (regrename)**: constants set after a call that come out in r8/r10, one
   hoisted before the `jsr` by sched2, get their registers from `-frename-registers`, which renames chains in
   reverse closing order (the chain whose last use is latest picks first and takes the least recently used
@@ -445,6 +457,11 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   (`long first, last;`) drop the dependence. Read it off the `REG_DEP_OUTPUT` links of the store in the `.sched2`
   dump. A value pair whose registers swap around a cross-jumped load (`t`/`s` set in both arms) takes one
   hard-register local (`register unsigned t __asm__("r3");`) (`nv_asf_parser_payload.cc`).
+- **Callee-saved register saved but never used**: an original that pushes and pops r13 with no other use of it
+  (likely a reload spill register from an earlier pass) takes a dummy live through the whole body: `register int
+  keep __asm__("r13");`, set by `__asm__ volatile ("" : "=r" (keep));` after the declarations and used by `__asm__
+  ("" : : "r" (keep));` before the closing brace. A bare `"r13"` clobber also adds the save but shifts the
+  allocation (2.95 `-O1`, `mm_text_swap.c`).
 - **Fresh address loads where gcse shares one pseudo**: classic gcse (`-Os`) replaces `&global` by the one reaching
   computation, so every later `cfg[K]` reads one long-lived pseudo that ends up spilled or in a callee-saved
   register. A block where the original loads the address fresh (into its own callee-saved register, or into the
@@ -1219,6 +1236,12 @@ Before rewriting control flow or shuffling locals, verify every callee and param
 
 When a function is within a few dozen halfwords and 5–10 plausible C shapes exist (return/argument types, signedness, inline boundary, local scope), script a quick sweep in `out/` that compiles all variants and prints each variant's diff count from `objmatch.py`. Sweep the file flags too (`-fno-cse-skip-blocks`, `-fno-cse-follow-jumps`, `--param max-cse-path-length=1..30`, `-fno-crossjumping`, `-fno-if-conversion2`, `-fno-strict-aliasing`, `-fno-rerun-cse-after-loop`, `-fno-defer-pop` for SjLj frames with stack arguments): a tail the original keeps separate where ours is crossjumped matched with `-fno-crossjumping` (callOppCloseCb). Sweep far-off drafts too: `--param max-cse-path-length=4` took avrcpdev_write from 1296 to 288 of 2148. Run the flag sweep before a statement-order sweep, and redo the order sweep under any flag that moves the count: AC75_SetAudioParam sat at 6 over all 5040 local orders, `-fno-strict-aliasing` took it to 3, and with the flag the plain `a, b, c, d, e` order of the argument loads matched (the field loads may then pass the spill stores). One 3-second sweep tells you immediately which lever moves the compiler in the right direction—and when none does, park the function with a concise note of what differs and what was ruled out (`CLAUDE.md`) and move on.
 
+- **Slot sweeps for allocation-order misses**: put a marker after every statement and try, per slot, a run of N
+  empty `__asm__ volatile ("")` (N in 1..19), a hard-register dummy set at one slot and used at a later one (every
+  pair, each register), and an asm use or `"+r"` of each local. Each variant compiles in a tenth of a second, so a
+  function takes a minute; `mm_format_negotiate.c` (two asms at the outer loop head) and `mm_text_swap.c` (a dummy
+  over the whole body) matched at slots nobody would have guessed. Under 2.95 C the asms must follow the
+  declarations.
 - **`mov.l @(n,rP),r5; mov #0,r6` before a call is a 64-bit argument**: an `unsigned` field passed to an `unsigned long long` parameter (an `unsigned long long` member gives two loads), not a `P2 {a, 0}` struct (whose `mov #0,r6` is scheduled first and then fills the delay slot of a preceding `bf`).
 - **A dead `mov.w r5,@r14` before a by-value argument call** is a reference bound to a temporary of another type: `const short &r = (unsigned char)x; op(r);` (`const signed char &r = <char &>`); a same-type reference binds the object and leaves no slot.
 - **`mov.w K,r0; mov.l @(r0,rB),r5` for an int field past displacement 60**: write `int k = K; f(*(int *)(base + k));` with a plain local. A constant offset folds into `base + (K & ~60)` with a shared high part, and a pinned `register int k __asm__("r0")` plus empty asm keeps the index but stops sched2 hoisting the call-address pool loads and the `mov rM,r4` delay-slot filler. The asm form is only right for a second and later put in an arm (`mov.l @(56,rY),r1; mov.w K,r0` after the call).
