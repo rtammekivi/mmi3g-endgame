@@ -132,6 +132,14 @@ sNetAccess_UpdateThread (lines up to the msleep) only refinds the stored 2-halfw
 lines, none a match: AT_strtoul 14 to 10 (uses of `base` and `nptr`, but 224 halfwords), SIMClient_callback 11 to 10,
 PB_PhoneRegisterEvents_Call 31 to 25 (raw 61 to 75), GRemoteCtrl_Process raw 96 to 25 at the same 24 aligned.
 
+Round a7 checked the close drafts for a signedness-swapped division and alias-set orders: of
+sNetAccess_UpdateThread, GRemoteCtrl_Process, SIMClient_callback, Sermux_Receive, AT_strtoul and
+PB_PhoneRegisterEvents_Call only AT_strtoul divides, and its `jsr` target is the `__udivsi3_i4` import (0804760c)
+in both; the others' remaining differences are reload registers, delay-slot fills and allocation, with no store/load
+pair in the wrong order for a struct-field or `may_alias` change. The five unstarted functions below have
+Ghidra-derived C drafts in out/wip/unpark-pss-a7 (decompiled with `DecompileOptions.grabFromProgram`, which makes the
+pool loads and `braf` far jumps constant; `gh3c.py` turns that output into compilable C with the callee names).
+
 - DataAccess_Init (08061e24, C in out/wip/pss-low11, sDataAccess_CheckDefValues inlined): the field stores, the
   `cfg == 0` flag spill and the config reads match; the PropertyFilter part is a `switch (r)` with `case 9` first and
   a `filter = m->filter` pointer local (r8 with `add #1`/`add #37` stores). The loop is left: the original keeps `i`
@@ -382,10 +390,10 @@ PB_PhoneRegisterEvents_Call 31 to 25 (raw 61 to 75), GRemoteCtrl_Process raw 96 
 - sPhone_OpenCallback (081294f4, 2680 bytes, first draft out/wip/unpark-pss-a6/sPhone_OpenCallback.c, 1324 vs 1340 halfwords,
   683 aligned lines): sPhone_RegisterNADEvents and sPhone_GetNADPower inlined; the event registrations fall through
   to the GPhone_Open part on error, the early GetString/GetInteger failures return 0 without freeing `resp`.
-- sPhone_ProcessResponseNOK (0812b470, 4528 bytes) and sPhone_ProcessResponseOK (0812c620, ~13 KB): no C yet.
-  NOK is a 101-case switch on the response type (54 blocks, `b470.cases` maps cases to blocks), each sending its
-  `Send*Resp` with the result string. Annotated asm (`*.an`, pool loads resolved to names and strings) and
-  pool-resolved Ghidra output (`r_*.c`) for both are in out/wip/unpark-pss-a6.
+- sPhone_ProcessResponseNOK (0812b470, 2264 halfwords; Ghidra-derived draft out/wip/unpark-pss-a7, 2284) and
+  sPhone_ProcessResponseOK (0812c620, 6562 halfwords; draft 6696): NOK is a 101-case switch on the response type
+  (54 blocks, out/wip/unpark-pss-a6/b470.cases maps cases to blocks), each sending its `Send*Resp` with the result
+  string. Annotated asm (`*.an`) is in out/wip/unpark-pss-a6. The drafts keep Ghidra's types and locals.
 - sPhone_Callback (0812f964, 2644 bytes, C in out/wip/pss-r4d, 6 halfwords; sPhone_ProcessEvent and
   sPhone_ProcessInfoEvent inlined). Both helpers take `void *handle` and the callback passes `handle` to
   ProcessInfoEvent/ProcessResponse but its copy `p = handle` (set after `if (handle == 0) return;`, the spill at 84)
@@ -430,7 +438,8 @@ PB_PhoneRegisterEvents_Call 31 to 25 (raw 61 to 75), GRemoteCtrl_Process raw 96 
   error, `bra` to the shared `tst r13`), which shifts every block after it; the CHECK arm's `nadPower = 1` store is
   crossjumped with ON's (`-fno-crossjumping` splits it but breaks the error tails). Inverting the test, swapping
   `err = 1` with the call and a goto to the dump test are worse. FUN_0804855c named Timer_Stop is a guess.
-- sPhone_ResponseCallback (0813ce14, ~5.3 KB): no C yet; annotated asm and Ghidra output in out/wip/unpark-pss-a6.
+- sPhone_ResponseCallback (0813ce14, 2678 halfwords to the next entry; Ghidra-derived draft out/wip/unpark-pss-a7,
+  2408): annotated asm in out/wip/unpark-pss-a6.
 - sPCtrl_Connect (08141828, 3612 bytes, first draft out/wip/unpark-pss-a6/sPCtrl_Connect.c, 1902 vs 1806 halfwords): a 27-state
   machine re-entered through the mode check under the mutex each round; sPCtrl_GetServiceByName inlined. The
   errors of states 1-4 share one Error + PCtrlDump tail, the others one Error tail; ours is 96 halfwords long.
@@ -483,13 +492,20 @@ PB_PhoneRegisterEvents_Call 31 to 25 (raw 61 to 75), GRemoteCtrl_Process raw 96 
   original, swapped here) and the `rb` pointer (r10) differently; declaration orders of the pointers don't change it.
 - sNetAccess_WriteCallback (08150bb0, 1248 bytes, C in out/wip): partial; frame-init zeros and `ret = 1` tails split
   between r0 and r1 where the original uses r0 throughout, which also stops its crossjumping.
-- sNetAccess_ProcessThread (08151344, 1768 bytes, first draft out/wip/unpark-pss-a6/sNetAccess_ProcessThread.c, right size, 393
-  aligned lines): returns `arg`; the read length is `115 - pos` with an `int pos = 0` never changed (its REG_EQUIV
-  constant is rematerialised as `mov #0; neg; add #115` and `add #0`). The loop test is `(running != 0) & (err ^ 1)`
-  computed at both ends; ours folds the entry copy.
-- NetAccess_Init (0814f688, 4956 bytes, sNetAccess_CheckDefValues and sNetAccess_RegistrCallbacks inlined) and
-  sNetAccess_NADPowerThread (08151cb4, ~10 KB, RunIOPort, writeCustomerID, CheckNADRecovery and StartSermux
-  inlined): no C yet; annotated asm and Ghidra output in out/wip/unpark-pss-a6.
+- sNetAccess_ProcessThread (08151344, 1768 bytes, draft out/wip/unpark-pss-a7/sNetAccess_ProcessThread.c, 311
+  aligned lines, 882 of 884 halfwords): returns `arg`; the read length is `115 - pos` with an `int pos = 0` never
+  changed (its REG_EQUIV constant is rematerialised as `mov #0; neg; add #115` and `add #0`). The ring log is a
+  `goto` loop (top test, `bra` back, `k` not reduced) over a `{ pos; buf[256]; } *rg` set before the label; the
+  received data goes `if (running != 0) { Sermux or memcpy } else Info` (the Info block out of line), the memcpy
+  through `rx = n->rx`, and Sermux_Receive is `void` here (address in r1). Left: `err`, `running` and `i` live in
+  frame slots and most differences are reload's index (`mov.w K,r0; @(r0,r14)`) against base (`mov #124; add r14`)
+  forms; the entry test keeps `and` with a 1 register where ours folds it (`!err`, `err == 0`, `err != 1`, operand
+  orders and where `err = 0` is set change nothing); crossjumping shares the first Encode failure with the generic
+  error tail where ours shares the calloc failure.
+- NetAccess_Init (0814f688, 2478 halfwords, sNetAccess_CheckDefValues and sNetAccess_RegistrCallbacks inlined;
+  draft 2414) and sNetAccess_NADPowerThread (08151cb4, 5200 halfwords, RunIOPort, writeCustomerID,
+  CheckNADRecovery and StartSermux inlined; draft 5984): Ghidra-derived drafts in out/wip/unpark-pss-a7, annotated
+  asm in out/wip/unpark-pss-a6.
 - SimService_Init (08154834, 1KB, C in out/wip/unpark-a3, 568 vs 572 halfwords, ~40 op lines off, all strings
   and callees named): control flow and the field-init stores follow; the helpers' errors are `Err(...); fail = 1;`.
   Left: registers. The original keeps `owner` r13, `info` r12, CheckDef's `fail` r10, `s + 124` r9 and the

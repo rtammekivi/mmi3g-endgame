@@ -1,4 +1,5 @@
 import ghidra.app.decompiler.DecompInterface;
+import ghidra.app.decompiler.DecompileOptions;
 import ghidra.app.decompiler.DecompileResults;
 import ghidra.app.script.GhidraScript;
 import ghidra.program.model.address.Address;
@@ -8,6 +9,9 @@ public class DecompileAt extends GhidraScript {
     @Override
     protected void run() throws Exception {
         DecompInterface ifc = new DecompInterface();
+        DecompileOptions opts = new DecompileOptions();
+        opts.grabFromProgram(currentProgram);
+        ifc.setOptions(opts);
         ifc.openProgram(currentProgram);
         for (String arg : getScriptArgs()) {
             Address a = toAddr(Long.decode(arg));
