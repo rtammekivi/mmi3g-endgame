@@ -216,9 +216,6 @@ generated from the firmware file.
 - `hgeglContextCreateNative` (`0x23170`, 88 of 122): the original reads the stacked `version` at each test and
   sets the result to `0` before the switch; ours loads `version` once ahead of it. `switch` and `if`/`else` both
   hoist it.
-- `hgeglConfigMaxSize` (`0x232a8`, 6 of 58): the original keeps the result in `r9` and the `2048` bound in `r8`,
-  ours the other way round; declaration order and the clamp's operand order don't swap them, one bound variable or
-  a clamp inline fold the clamp away.
 - `vgiColorPack` (`0x2a6ec`, 11 of 182): the original keeps `c` in `r9` and `f` in `r8`, ours the other way round;
   locals at function or block scope, a copied `c`, a luminance inline and a quantize macro don't swap them.
 - `vgiStateRelease` (`0x2a8ac`, 65 of 104): the original copies the read surface into `r3` and decrements through a

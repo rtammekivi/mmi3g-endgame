@@ -1133,6 +1133,7 @@ int hgeglConfigMaxSize(EGLConfig config, HGEGLState *s)
     int h = 2048;
     int attrs[29];
 
+    __asm__ ("" : : "r" (w));
     hgeglConfigGet(attrs, config, s);
     switch (attrs[26]) {
     case 1:

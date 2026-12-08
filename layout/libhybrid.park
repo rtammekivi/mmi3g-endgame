@@ -91,9 +91,6 @@
 == park/FUN_00023170
 	.p2align 2
 @half 23170 23274
-== park/FUN_000232a8
-	.p2align 2
-@half 232a8 2331c
 == park/FUN_0002a6ec
 	.p2align 2
 @half 2a6ec 2a858

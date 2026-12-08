@@ -887,7 +887,9 @@ Before rewriting control flow or shuffling locals, verify every callee and param
 - **Two pseudos with their registers swapped**: when the original gives a local (`ctx`) the lower callee-saved
   register and a parameter the next one, and ours the reverse, with local order, temporaries and block scope not
   moving it, `__asm__ ("" : : "r" (ctx));` anywhere in its range adds the ref that ranks it first
-  (GradientPaint_setStopList, Path_appendData, Path_getPointAndTangentOnPath).
+  (GradientPaint_setStopList, Path_appendData, Path_getPointAndTangentOnPath). For a clamp bound against the
+  result only some positions work; sweep variable, input or `+r`, and each statement boundary (hgeglConfigMaxSize:
+  `w` before the first call).
 - **Constant argument loaded once per use**: a `0` the original loads again for each stacked call argument
   (`mov #0,r1` twice) where ours CSEs one register is a local set once at the top, `const void *pixels = 0;`: it
   spills, and reload puts its constant back at each use (hglTextureCreate).
