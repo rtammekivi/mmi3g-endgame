@@ -182,9 +182,8 @@ generated from the firmware file.
   before (`intersect`) ends at `2 mod 4` and the original pads it.
 - The OpenVG implementation (from `0x27480`) has no strings or structure of a published one (Khronos RI, AmanithVG):
   the only paths are Hybrid's own `libs/hgjava/src/c/core/*.c`, so it is Hybrid's in-house engine, decompiled by hand.
-- `eglCreatePbufferSurface` (`0x1f194`), `eglCreateContext` (`0x1fd6c`), `eglMakeCurrent` (`0x207ec`) and
-  `eglCreateImageSurfaceHG` (`0x21b50`): large attribute parsers and state switches, parked at first sight; their C
-  is a stub.
+- `eglCreateContext` (`0x1fd6c`), `eglMakeCurrent` (`0x207ec`) and `eglCreateImageSurfaceHG` (`0x21b50`): large
+  attribute parsers and state switches, parked at first sight; their C is a stub.
 - `hgeglContextCreateNative` (`0x23170`, 6 of 120): its C is a `switch` on `api` with `default: return r;`,
   `version` read through `*(volatile int *)&version` at each test and the tail `if (r == 0) return 0; return r;`.
   Left: the two early `return 0`s zero through `r1` where the original uses `r0`, and `hgeglLoadVG`'s address

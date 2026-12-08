@@ -349,7 +349,7 @@ static HGSurface *hgTargetManagerCreateSurface(HGTargetManager *tm, HGTarget *t)
     }
     p = attribs;
     *p++ = EGL_VG_ALPHA_FORMAT;
-    *p++ = EGL_VG_ALPHA_FORMAT_PRE;
+    *p++ = EGL_VG_ALPHA_FORMAT_NONPRE;
     *p++ = EGL_WIDTH;
     *p++ = t->width;
     *p++ = EGL_HEIGHT;

@@ -1031,6 +1031,14 @@ Before rewriting control flow or shuffling locals, verify every callee and param
 - **Spill slot order of a cse'd address**: a spilled frame address (`&attrs[16]`, made at expansion) slotted before
   a spilled counter means the counter is declared after the code that uses the address (a block opened after the
   loop), since spill slots follow pseudo order (eglChooseConfig).
+- **Range check by an added negative constant**: `mov.w -lo,r1; add r1,r2; mov #k,r1; cmp/hi r1,r2; bf` is the
+  comparison written out, `(unsigned)(v - lo) <= hi - lo` (fold makes `v + -lo`); an inline helper taking `lo`
+  and `hi` gives `sub` and `cmp/hs`, and `v >= lo && v <= hi` after another `&&` operand is merged into it with
+  `movt`/`and` (eglCreatePbufferSurface).
+- **A value allocated and then used through a second register**: a fresh allocation stored to a frame slot and
+  tested there, then reloaded into a callee-saved register for every later access, while the failure paths free
+  the frame copy, is two variables: `mem = alloc(); if (mem == 0) ...; sf = mem;` with `free(mem)` in the
+  cleanups (eglCreatePbufferSurface).
 - **MIN/MAX operand order**: `x = a >= b ? a : b` expands as `x = a; if (a >= b) skip; x = b` (`cmp/hs b,a; bt`);
   `b < a ? a : b` tests `cmp/hs a,b; bf` and `a < b ? b : a` starts from `b`. For the minimum, `b < a ? b : a` gives
   `x = a; cmp/hi b,a; bf` (GCFMem_PutMemBlock's `low`/`high`).

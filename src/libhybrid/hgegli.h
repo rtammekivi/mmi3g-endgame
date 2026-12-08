@@ -26,6 +26,19 @@
 #define EGL_SLOW_CONFIG 0x3050
 #define EGL_NON_CONFORMANT_CONFIG 0x3051
 #define EGL_TRANSPARENT_RGB 0x3052
+#define EGL_BAD_MATCH 0x3009
+#define EGL_LARGEST_PBUFFER 0x3058
+#define EGL_NO_TEXTURE 0x305c
+#define EGL_TEXTURE_RGBA 0x305e
+#define EGL_TEXTURE_2D 0x305f
+#define EGL_TEXTURE_FORMAT 0x3080
+#define EGL_TEXTURE_TARGET 0x3081
+#define EGL_MIPMAP_TEXTURE 0x3082
+#define EGL_VG_COLORSPACE 0x3087
+#define EGL_VG_COLORSPACE_sRGB 0x3089
+#define EGL_VG_COLORSPACE_LINEAR 0x308a
+#define EGL_VG_COLORSPACE_LINEAR_BIT 0x20
+#define EGL_VG_ALPHA_FORMAT_PRE_BIT 0x40
 
 typedef struct HGEGLRef {
     short count;
@@ -80,10 +93,12 @@ typedef struct HGEGLFuncs {
 } HGEGLFuncs;
 
 struct HGEGLSurface {
-    int unk00[2];
+    EGLConfig config;
+    int stride;
     int unk08;
     int unk0c;
-    int unk10[2];
+    int colorSpace;
+    int alphaFormat;
     HGEGLSurface *prev;
     HGEGLSurface *next;
     HGEGLDisplay *display;
@@ -97,15 +112,19 @@ struct HGEGLSurface {
     int type;
     HGEGLRef ref;
     int unk48;
-    void *pixmap;
-    int unk50;
+    union {
+        void *pixmap;
+        int texFormat;
+    } u4c;
+    int texTarget;
     void *window;
     HGEGLImage *image;
     int unk5c;
     void *vgImage;
     void *unk64;
     struct {
-        unsigned unk:8;
+        unsigned largest:4;
+        unsigned mipmap:4;
         unsigned owner:4;
     } flags;
 };
@@ -217,6 +236,7 @@ extern int hgeglContextMatches(void *a, HGEGLContext *c, int api, int version) _
 extern int hgeglConfigCount(void) __asm__("FUN_00023610");
 extern int hgeglAttribIndex(int attribute) __asm__("FUN_00023620");
 extern int hgeglIsBoolean(unsigned v) __asm__("FUN_00023714");
+extern void hgeglSurfaceFormat(int *fmt, HGEGLSurface *sf, const int *attrs, HGEGLState *s) __asm__("FUN_00023d04");
 extern int hgeglConfigMatches(const int *config, const int *wanted) __asm__("FUN_00023726");
 extern int hgeglPixmapMatches(EGLConfig config, void *pixmap) __asm__("FUN_00024fb8");
 extern void hgeglConfigSort(EGLConfig *list, int count, const int *wanted, HGEGLState *s) __asm__("FUN_00024cfc");
