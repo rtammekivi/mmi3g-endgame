@@ -1098,7 +1098,196 @@ int hgeglStateFree(void)
 
 EGLSurface eglCreateImageSurfaceHG(EGLDisplay dpy, void *buffer, EGLConfig config, const int *attribs)
 {
-    return 0;
+    int attrs[29];
+    int fmt[24];
+    int renderable, surfaceType;
+    HGEGLState *s;
+    HGEGLDisplay *d;
+    void *mem;
+    int width, height, stride, shiftR, shiftG, shiftB, shiftA, colorSpace, alphaFormat;
+    HGEGLSurface *sf;
+    int max;
+
+    s = hgeglGetState();
+    if (s == 0)
+        return 0;
+    hgeglSetError(EGL_SUCCESS, hgeglGetThread());
+    d = hgeglGetDisplay(dpy, s);
+    width = 0;
+    height = 0;
+    stride = 0;
+    shiftR = -1;
+    shiftG = -1;
+    shiftB = -1;
+    shiftA = -1;
+    colorSpace = EGL_VG_COLORSPACE_sRGB;
+    alphaFormat = EGL_VG_ALPHA_FORMAT_NONPRE;
+    if (d == 0) {
+        hgeglSetError(EGL_BAD_DISPLAY, hgeglGetThread());
+        return 0;
+    }
+    if (d->initialized == 0) {
+        hgeglSetError(EGL_NOT_INITIALIZED, hgeglGetThread());
+        return 0;
+    }
+    if (!hgeglConfigValid(config, s)) {
+        hgeglSetError(EGL_BAD_CONFIG, hgeglGetThread());
+        return 0;
+    }
+    if (buffer == 0) {
+        hgeglSetError(EGL_BAD_PARAMETER, hgeglGetThread());
+        return 0;
+    }
+    eglGetConfigAttrib(dpy, config, EGL_RENDERABLE_TYPE, &renderable);
+    while (attribs != 0 && *attribs != EGL_NONE) {
+        int attr = *attribs++;
+        int value = *attribs++;
+
+        switch (attr) {
+        case EGL_WIDTH:
+            width = value;
+            if (value >= 0)
+                break;
+            hgeglSetError(EGL_BAD_ATTRIBUTE, hgeglGetThread());
+            return 0;
+        case EGL_HEIGHT:
+            height = value;
+            if (value >= 0)
+                break;
+            hgeglSetError(EGL_BAD_ATTRIBUTE, hgeglGetThread());
+            return 0;
+        case EGL_IMAGE_STRIDE_HG:
+            stride = value;
+            break;
+        case EGL_IMAGE_SHIFT_R_HG:
+            shiftR = value;
+            if (value >= 0)
+                break;
+            hgeglSetError(EGL_BAD_ATTRIBUTE, hgeglGetThread());
+            return 0;
+        case EGL_IMAGE_SHIFT_G_HG:
+            shiftG = value;
+            if (value >= 0)
+                break;
+            hgeglSetError(EGL_BAD_ATTRIBUTE, hgeglGetThread());
+            return 0;
+        case EGL_IMAGE_SHIFT_B_HG:
+            shiftB = value;
+            if (value >= 0)
+                break;
+            hgeglSetError(EGL_BAD_ATTRIBUTE, hgeglGetThread());
+            return 0;
+        case EGL_IMAGE_SHIFT_A_HG:
+            shiftA = value;
+            if (value >= 0)
+                break;
+            hgeglSetError(EGL_BAD_ATTRIBUTE, hgeglGetThread());
+            return 0;
+        case EGL_IMAGE_UNK_HG:
+            if (value >= 0)
+                break;
+            hgeglSetError(EGL_BAD_ATTRIBUTE, hgeglGetThread());
+            return 0;
+        case EGL_VG_COLORSPACE:
+            colorSpace = value;
+            if ((renderable & EGL_OPENVG_BIT)
+                && (unsigned)(value - EGL_VG_COLORSPACE_sRGB) <= EGL_VG_COLORSPACE_LINEAR - EGL_VG_COLORSPACE_sRGB)
+                break;
+            hgeglSetError(EGL_BAD_ATTRIBUTE, hgeglGetThread());
+            return 0;
+        case EGL_VG_ALPHA_FORMAT:
+            alphaFormat = value;
+            if ((renderable & EGL_OPENVG_BIT)
+                && (unsigned)(value - EGL_VG_ALPHA_FORMAT_NONPRE) <= EGL_VG_ALPHA_FORMAT_PRE - EGL_VG_ALPHA_FORMAT_NONPRE)
+                break;
+            hgeglSetError(EGL_BAD_ATTRIBUTE, hgeglGetThread());
+            return 0;
+        default:
+            hgeglSetError(EGL_BAD_ATTRIBUTE, hgeglGetThread());
+            return 0;
+        }
+    }
+    max = hgeglConfigMaxSize(config, s);
+    if (width > max || height > max) {
+        hgeglSetError(EGL_BAD_ALLOC, hgeglGetThread());
+        return 0;
+    }
+    eglGetConfigAttrib(dpy, config, EGL_SURFACE_TYPE, &surfaceType);
+    if (!(surfaceType & EGL_PBUFFER_BIT)) {
+        hgeglSetError(EGL_BAD_MATCH, hgeglGetThread());
+        return 0;
+    }
+    mem = vgiAllocTagged(hgeglTag(), sizeof(HGEGLSurface));
+    if (mem == 0) {
+        hgeglSetError(EGL_BAD_ALLOC, hgeglGetThread());
+        return 0;
+    }
+    sf = mem;
+    memset(sf, 0, sizeof *sf);
+    sf->flags.largest = 0;
+    sf->flags.mipmap = 0;
+    sf->u4c.texFormat = EGL_NO_TEXTURE;
+    sf->texTarget = EGL_NO_TEXTURE;
+    sf->window = 0;
+    sf->vgImage = 0;
+    sf->flags.owner = 1;
+    sf->flags.unk12 = shiftG == 0;
+    sf->colorSpace = colorSpace;
+    sf->alphaFormat = alphaFormat;
+    sf->type = 1;
+    sf->config = config;
+    sf->unk2c = 0;
+    sf->unk30 = 0;
+    sf->unk34 = 0;
+    sf->buffer = buffer;
+    sf->stride = stride;
+    sf->unk08 = width;
+    sf->unk0c = height;
+    hgeglConfigGet(attrs, config, s);
+    hgeglSurfaceFormat(fmt, sf, attrs, s);
+    if (s->vg != 0 && (attrs[26] & EGL_OPENVG_BIT))
+        s->vg->format(fmt);
+    if (shiftR != -1 && fmt[10] != shiftR) {
+        hgeglSetError(EGL_BAD_MATCH, hgeglGetThread());
+        vgiFreeTagged(hgeglTag(), mem);
+        return 0;
+    }
+    if (shiftA != -1 && fmt[7] != shiftA) {
+        hgeglSetError(EGL_BAD_MATCH, hgeglGetThread());
+        vgiFreeTagged(hgeglTag(), mem);
+        return 0;
+    }
+    if (shiftB != -1 && fmt[8] != shiftB) {
+        hgeglSetError(EGL_BAD_MATCH, hgeglGetThread());
+        vgiFreeTagged(hgeglTag(), mem);
+        return 0;
+    }
+    if (shiftG != -1 && fmt[9] != shiftG) {
+        hgeglSetError(EGL_BAD_MATCH, hgeglGetThread());
+        vgiFreeTagged(hgeglTag(), mem);
+        return 0;
+    }
+    sf->colorSpace = fmt[16];
+    sf->alphaFormat = fmt[15];
+    sf->lock = vgiAllocTagged(hgeglTag(), sizeof *sf->lock);
+    if (sf->lock == 0) {
+        vgiFreeTagged(hgeglTag(), mem);
+        hgeglSetError(EGL_BAD_ALLOC, hgeglGetThread());
+        return 0;
+    }
+    memset(sf->lock, 0, sizeof *sf->lock);
+    hgeglRefInit(&sf->lock->ref);
+    if (!vgiMutexInit(sf->lock)) {
+        vgiFreeTagged(hgeglTag(), sf->lock);
+        vgiFreeTagged(hgeglTag(), mem);
+        hgeglSetError(EGL_BAD_ALLOC, hgeglGetThread());
+        return 0;
+    }
+    hgeglRefInit(&sf->ref);
+    vgiMutexLock(d->surfaceLock);
+    hgeglSurfaceAdd(d, sf);
+    vgiMutexUnlock(d->surfaceLock);
+    return sf->handle;
 }
 
 void hgeglSetError(int error, HGEGLThread *t)

@@ -190,7 +190,6 @@ generated from the firmware file.
   the flush tests written as two full `if (none) {...} else {...}` arms that crossjumping merges; the surface image
   check written out twice in place (`HGEGLSurface *sf = sfd;`, a call per kind arm, crossjumped); the release
   conditions `none && t->api == ...`; `l->ref.count--; if (l->ref.count == 0)`.
-- `eglCreateImageSurfaceHG` (`0x21b50`): an attribute parser, parked at first sight; its C is a stub.
 - `hgeglContextCreateNative` (`0x23170`, 6 of 120): its C is a `switch` on `api` with `default: return r;`,
   `version` read through `*(volatile int *)&version` at each test and the tail `if (r == 0) return 0; return r;`.
   Left: the two early `return 0`s zero through `r1` where the original uses `r0`, and `hgeglLoadVG`'s address

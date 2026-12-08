@@ -42,6 +42,7 @@
 #define EGL_VG_COLORSPACE_LINEAR 0x308a
 #define EGL_VG_COLORSPACE_LINEAR_BIT 0x20
 #define EGL_VG_ALPHA_FORMAT_PRE_BIT 0x40
+#define EGL_IMAGE_UNK_HG 0x4104
 
 typedef struct HGEGLRef {
     short count;
@@ -93,6 +94,8 @@ typedef struct HGEGLFuncs {
     void (*release)(int what, void *image);
     void *unk28;
     void (*unbind)(void *handle, void *a, void *b);
+    void *unk30;
+    void (*format)(int *fmt);
 } HGEGLFuncs;
 
 struct HGEGLSurface {
@@ -129,6 +132,7 @@ struct HGEGLSurface {
         unsigned largest:4;
         unsigned mipmap:4;
         unsigned owner:4;
+        unsigned unk12:4;
     } flags;
 };
 
