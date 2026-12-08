@@ -268,7 +268,7 @@ def emit(a, spec, lab):
     for v, r in sorted(cases[1].items()):
         body.append("        case %d: return %s;" % (v, sym(r)))
     body.append("        }\n    } else {\n        switch (v) {")
-    for v, r in sorted(cases[0].items()):
+    for v, r in sorted(cases[0].items(), key=lambda kv: kv[0] & 0xffffffff):
         body.append("        case %d: return %s;" % (v, sym(r)))
     body.append("        }\n    }")
     body.append("    enumFail(o%s%s, %d);" % (on[2:], "" if not ooff else " + %d" % ooff, line))
