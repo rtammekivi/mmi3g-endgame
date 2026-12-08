@@ -762,6 +762,10 @@ AbProfileGetInfo and GPhoneSrv_SyncLines.
   Retry (unpark-pss-b5): the ternary with the Cnmi loop as an inline returning `CnmiCmds` (153), `do { if (t == 1) {
   sms; break; } ... } while (0)`, `for (;;)` with breaks, gotos in both directions and `switch (t)`/`switch (t == 1)`
   (98-162, out/wip/unpark-pss-b5) don't split the sms1 call.
+  Retry (unpark-pss-b7): the stub is dbr output: before dbr the sms1 arm is `add #-8,r15; bra X` with X (`mov r11,r4`,
+  the rest of its arguments) laid out after the Cnmi call's arguments, falling into the shared `jsr` tail, and dbr
+  steals `mov r11,r4` into the `bra` slot and retargets it. So the sms1 block was split at the push before dbr, which
+  ours never does; `-freorder-blocks`, `-fno-crossjumping` and both together are 117-183.
 - Hfp15_InitSeqDone (0818b5c4, C in out/wip): the `type == 1` call's `add #-8,r15` placement, same as
   SieHfp_InitSeqDone and SieHfp_UrcCpin.
 - MD5Transform (08231760, C in out/wip): Colin Plumb's MD5 (byteReverse/Init/Update/Final match), same size and
@@ -882,6 +886,10 @@ AbProfileGetInfo and GPhoneSrv_SyncLines.
   the original wraps to r0. A scripted occupy (r0-r7)/constant-use search over the whole body moves nothing.
   Retry (unpark-pss-b5): hard-register dummies (r1-r3) around the call, `*pv` through a pointer and a `v2` copy (153)
   don't move the base.
+  Retry (unpark-pss-b7, out/wip/unpark-pss-b7/ObjectAccessCore_Open.c, 4): `register const struct OAVersion *pv
+  __asm__("r0") = &ver;` passed as `*pv` gives r0 and the order; left is the base, `r14 + 0x330` with offsets 0..8
+  where reload's split gives `0x2fc` and 52..60. `&ver - 52` with `pv + 52` folds back; a `"+r"` on `pv` changes
+  the frame (87-164).
 - SMS_GcfMsgMgr_Call_DeleteEntryCB (08094920, early draft in out/wip/pss-r2, 452 halfwords differ, 606 against 610):
   sSMS_DeleteEntry and sSMS_CheckObject inlined (strings name both), frame 80: obj 0, storage 36 (`unsigned`), count
   40, items 44, index 48, result 52, value 56, str 60, spills objectId/mode 64/68 and CheckObject's ret/ok 72/76.
