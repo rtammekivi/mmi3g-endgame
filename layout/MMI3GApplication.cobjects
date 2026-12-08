@@ -1810,3 +1810,14 @@ split src/MMI3GApplication/fam3/H8.cc
 split src/MMI3GApplication/fam3/H9.cc
 split src/MMI3GApplication/fam3/H10.cc
 split src/MMI3GApplication/fam3/H11.cc
+split src/MMI3GApplication/fam8/fam8_fam2_g.cc
+split src/MMI3GApplication/fam8/fam8_fam2_v.cc
+split src/MMI3GApplication/fam8/fam8_fam3_l.cc
+split src/MMI3GApplication/fam8/fam8_fam3_r.cc
+split src/MMI3GApplication/fam8/fam8_fam4_aa.cc
+split src/MMI3GApplication/fam8/fam8_fam4_ae.cc
+split src/MMI3GApplication/fam8/fam8_fam4_ag.cc
+split src/MMI3GApplication/fam8/fam8_fam4_l.cc
+split src/MMI3GApplication/fam8/fam8_fam4_r.cc
+split src/MMI3GApplication/fam8/fam8_fam4_s.cc
+split src/MMI3GApplication/fam8/fam8_stub.cc
