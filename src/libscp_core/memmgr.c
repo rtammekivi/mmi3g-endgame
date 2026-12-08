@@ -246,12 +246,16 @@ void MemMgr_Free__(void *mem, void *ptr)
     MemPool *prev = NULL;
     int go = 1;
     int found = 0;
-    MemBlock *pb;
-    MemBlock *b;
+    register MemBlock *pb __asm__ ("r10");
+    register MemBlock *b __asm__ ("r2");
     char *c;
     int w;
+    register int e1 __asm__ ("r2");
+    register int e2 __asm__ ("r1");
 
-    if (mem == NULL || ref == NULL)
+    e1 = mem == NULL;
+    e2 = ref == NULL;
+    if (e2 | e1)
         return;
     p = mem;
     if (*ref == NULL)
@@ -268,12 +272,12 @@ void MemMgr_Free__(void *mem, void *ptr)
                 go = 0;
             } else {
                 c = (char *)b;
+                __asm__ ("" : "+r" (p));
+                pb = b;
                 if (b->next == 0) {
-                    pb = b;
                     c += 12;
                     go = 0;
                 } else {
-                    pb = b;
                     c = (char *)(b->next + (unsigned int)p + 12);
                 }
                 while (go == 1) {

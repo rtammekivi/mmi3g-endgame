@@ -99,6 +99,20 @@ generated from the firmware file.
   `found` declared after `go`, `p = mem;` before the `*ref` test and `found = 1;` after the first memset
   (`MemMgr_Free__` 131/141). No semantically valid pair moves `MemMgr_GC`. The best-fit inline's NULL/empty paths,
   the prologue's `mov #1`/`0x7fffffff` stores and `Free__`'s entry are still as described above.
+  Hard-register pin and empty-asm sweeps (every local of the function and its inlines pinned to `r1`-`r11`/`r13`,
+  `__asm__ ("" : "+r" (v))` after every statement, greedy rounds, same counting): `MemMgr_Free__` with `b` in `r2`,
+  `pb` in `r10`, `__asm__ ("" : "+r" (p))` before the `b->next == 0` test and `pb = b;` hoisted above it, and the
+  entry test as `e1 = mem == NULL; e2 = ref == NULL; if (e2 | e1)` with `e1` in `r2` and `e2` in `r1` (the
+  original's `movt r2`/`movt r1`/`or r2,r1`), is 144/145 of 160 at the original's length, in the draft. Left is
+  only the loop entry: the original branches on the mem flag (`cmp/pl r2; bt.s`), then computes the test with
+  `negc` from that `T` and `and`s `go`'s `1` (`r3`); ours tests `p` (`tst r4,r4`) and loads a fresh `mov #1`.
+  `if (!e1) do {...} while (...)`, `while (p != NULL && ...)`, `!e1 &&`, the test as `w & go` (equivalent, `go`
+  is `!found` there) and dropping or moving the `found` asm are all worse (110-143). `MemMgr_GC` gets 242/284 of
+  376 with nine `+r` asms on `go`, `go2`, `nb`, `dst` and `hdr`, but at 392 lines (draft
+  `out/wip/unpark-libs12/memmgr-gc-asmruns.c`); `MemMgr_Malloc` moves by at most 3 and loses its length (230/267
+  at 296 lines: a `go` asm after the best-fit store, the link inline's `n` in `r1`, the search inline's `g` in `r2`). The search inline written `if (p == NULL) { ret = (char *)p; } else
+  if (p->first == 0)` gives the original's `bra; mov r10,rN` with `rN` `r2` (223/273); pins on top of it do not
+  move `ret` to `r3`.
 - A derived value computed into a fresh register (`mov r8,r1; add #-28,r1`) while the source is stored later is
   computed before that store in the source (`p->room = size - 28; p->size = size;`, `MemMgr_Init`).
 - A field read after a join is reloaded without `volatile`: cse does not carry the stored value over the label,
