@@ -412,6 +412,12 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   ours takes a free scratch register and the loop constants shift along r1-r7, is one variable shared with a later
   loop past a call: declare it once and reuse it (`ustr::const_iterator it; for (it = u.begin(); ...)` twice), so
   its pseudo crosses the call and global gives it the first callee-saved register (`ustr_to_utf8.cc`).
+- **Out-parameter zero stored ahead of field stores**: the `got = 0` store of an address-taken stack local that the
+  original issues before some field stores ahead of the call, where ours issues it after them, has an output
+  dependence on fields of its own alias set (`int`/`unsigned`; the slot has no MEM_EXPR). Fields of another type
+  (`long first, last;`) drop the dependence. Read it off the `REG_DEP_OUTPUT` links of the store in the `.sched2`
+  dump. A value pair whose registers swap around a cross-jumped load (`t`/`s` set in both arms) takes one
+  hard-register local (`register unsigned t __asm__("r3");`) (`nv_asf_parser_payload.cc`).
 - **Fresh address loads where gcse shares one pseudo**: classic gcse (`-Os`) replaces `&global` by the one reaching
   computation, so every later `cfg[K]` reads one long-lived pseudo that ends up spilled or in a callee-saved
   register. A block where the original loads the address fresh (into its own callee-saved register, or into the

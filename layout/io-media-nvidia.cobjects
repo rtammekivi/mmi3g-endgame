@@ -917,6 +917,7 @@
 08117980 src/io-media-nvidia/nv_asf_parser_object.cc
 08118b40 src/io-media-nvidia/nv_asf_parser_data.cc
 08118c20 src/io-media-nvidia/nv_asf_parser_packet.cc
+08118cc0 src/io-media-nvidia/nv_asf_parser_payload.cc
 08119060 src/io-media-nvidia/nv_asf_parser_read.cc
 08119640 src/io-media-nvidia/nv_asf_parser_stream.cc
 081198c0 src/io-media-nvidia/nv_asf_audio_fmt.cc

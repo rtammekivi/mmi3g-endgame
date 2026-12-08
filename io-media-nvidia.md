@@ -633,10 +633,6 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   against neighbouring GUIDs need separate `.set` symbols or GCC shares one base. Parked in
   `src/io-media-nvidia/park/`: `FUN_081176c0` (Seek, `nv_asf_parser_seek.cc`): registers of
   the hoisted 64-bit pairs, the `< start` path doesn't cross-jump into the shared seek call.
-  `FUN_08118cc0` (Payload, `nv_asf_parser_payload.cc`, 58): size and flow match (the `sub` read needs its own
-  `int e`; the padding test as `v = 4` else-arm aligns the pool); left are registers: `sub`/`x188` in r2/r1 against
-  r1/r3, the `last` compare's `x188` reload in r0 against r13, and the 64-bit modulo and Skip paths. The offset as
-  `t - s` temp, `t -= s`, `!off`, swapped `first`/`last` and an `end` local are no closer.
   The LE field reader `Get(p, v, n)` needs `n` as a parameter (`cmp/hs`) and `__attribute__((always_inline))` on a
   separate declaration once used three or more times. libgcc helpers are called by their own names.
   Object parsers whose original copies the object pointer before the last field `add` take it as `T *const o`

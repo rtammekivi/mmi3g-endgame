@@ -47,8 +47,8 @@ struct CNvAsfParser {
     unsigned pl_off;
     unsigned x1a8;
     unsigned x1ac;
-    int first;
-    int last;
+    long first;
+    long last;
     char pad1b8[4];
     unsigned npl;
     unsigned rem;
@@ -84,7 +84,8 @@ int CNvAsfParser::Payload(int *st)
         unsigned n = rem;
         if (multi && n > sub)
             n = sub;
-        unsigned s, t;
+        unsigned s;
+        register unsigned t __asm__("r3");
         if (multi) {
             t = x188;
             s = sub;
