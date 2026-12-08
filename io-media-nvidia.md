@@ -127,15 +127,6 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   add a third slot; `*(strs + i)`, a separate `s` store, `int i` and moving the `memset` don't help.
   Separate local arrays for the `md` members (header, `wstr`, `iov`, `lens`, `strs`) put them at other frame
   offsets under 2.95 (278 lines).
-- `FUN_08081ae0` (UTF-16/32 text byte swap, `src/io-media-nvidia/park/mm_text_swap.c`): identical but for the
-  original also saving r13, which nothing uses. The unused 8-byte frame is the `tmp[8]` array. Moving `d`/`p` to
-  function scope, a `tmp[4]` plus an unused `int`, and the swap flag in `fcc` itself (that makes it `movt`) don't
-  add r13.
-  A union endian probe (`u.i = 1; native = u.c[0] == 1`) drops the frame; `*(int *)tmp = 1` and `n = len / 4`
-  temps don't add r13 either.
-  The `-dg` dump shows reload spilling r3 (`Spilling reg 3`) and r12 as the highest call-saved register used; the
-  original's r13 is likely a reload spill register from an earlier reload iteration (`finish_spills` sets
-  `regs_ever_live`). No `-O2` sub-flag adds it.
 - `FUN_08083f20` (event route build, called from `MmFinalizeGraph`, `src/io-media-nvidia/park/event_routes.c`, 2.95
   `-O2`): same instructions, but call-saved registers rotated (graph r10, event r12, inner index r13, buffer cursor
   r11 in the original; ours r11, r13, r10, r12) and the spilled `i * 28` offset and `first` flag swap their slots

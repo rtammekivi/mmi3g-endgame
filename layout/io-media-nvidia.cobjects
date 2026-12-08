@@ -198,6 +198,7 @@
 080813a0 src/io-media-nvidia/mmf_resources.c
 080816c0 src/io-media-nvidia/mmf_stream_info.c
 08081960 src/io-media-nvidia/cp1252_utf8.c
+08081ae0 src/io-media-nvidia/mm_text_swap.c
 08081de0 src/io-media-nvidia/mm_text_int.c
 08082060 src/io-media-nvidia/mm_text_norm.c
 080822a0 src/io-media-nvidia/mm_value_convert.c

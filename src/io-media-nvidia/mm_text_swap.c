@@ -12,11 +12,13 @@ void mm_text_swap(const unsigned char *src, void *dst, int len, unsigned fcc) __
 
 void mm_text_swap(const unsigned char *src, void *dst, int len, unsigned fcc)
 {
+    register int keep __asm__("r13");
     int native = 1;
     unsigned char tmp[8];
     int i;
     int swap;
 
+    __asm__ volatile ("" : "=r" (keep));
     if (fcc == FCC("TX2T") || fcc == FCC("TXT2") || fcc == FCC("2TXT")) {
         unsigned short *d = dst;
         const volatile unsigned char *p = src;
@@ -71,4 +73,5 @@ void mm_text_swap(const unsigned char *src, void *dst, int len, unsigned fcc)
             memcpy(dst, src, len);
     } else
         memcpy(dst, src, len);
+    __asm__ ("" : : "r" (keep));
 }

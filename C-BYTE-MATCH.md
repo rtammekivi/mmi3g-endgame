@@ -413,6 +413,11 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   after the last call the original's r10 is free across and use it at the head of the cold block, and r10 is live
   through the inlined assert block between, so its `fprintf` chain stays in r0, r10 keeps a low tick for a later
   block's `atexit` address, and the live dummy also moves a parameter into r11 (`dvd_open.cc`).
+- **Callee-saved register saved but never used**: an original that pushes and pops r13 with no other use of it
+  (likely a reload spill register from an earlier pass) takes a dummy live through the whole body: `register int
+  keep __asm__("r13");`, set by `__asm__ volatile ("" : "=r" (keep));` after the declarations and used by `__asm__
+  ("" : : "r" (keep));` before the closing brace. A bare `"r13"` clobber also adds the save but shifts the
+  allocation (2.95 `-O1`, `mm_text_swap.c`).
 - **Fresh address loads where gcse shares one pseudo**: classic gcse (`-Os`) replaces `&global` by the one reaching
   computation, so every later `cfg[K]` reads one long-lived pseudo that ends up spilled or in a callee-saved
   register. A block where the original loads the address fresh (into its own callee-saved register, or into the
