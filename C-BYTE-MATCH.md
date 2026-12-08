@@ -1433,6 +1433,16 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   separate statement for the inner call moves the stack adjust after it. Declaring the inner callee
   `__attribute__((pure))` (after the `__asm__` label) makes the copy REG_EQUIV to its frame slot, so it is reloaded
   in the delay slot instead (sPhone_ProcessResponseNOK, nested `sPhone_ReasonToString`).
+  `pure` also keeps identical call blocks in different switch arms apart where flow2 would crossjump them
+  (sNetAccess_GetStatCallback's three `ToString(&n->status)` arms, with `-fno-if-conversion` against ce hoisting
+  the literal of the other arms above the range check).
+- **Redo error-block shape and cse path sweeps under `-fno-if-conversion`**: it changes the block count cse's
+  path following walks, so which `if (s != 0)` tests get threaded and which call address cse carries in a saved
+  register moves with it. RcssMsgReceive_SmsReadStorages matched with the flag and `if (s != 0) Error(); ok = 0;`
+  in the second of three GetNextFV4Name blocks (`ok = 0` first in the others).
+- **Read `mov.w` pool constants from the firmware file**: objmatch's `!` comment can show a masked value; a
+  `mov.w` of an offset that `add #imm` could encode means the constant is over 127. An `entry + 101` that was
+  really `+ 0x101` kept DataAccess_DeviceData_PBEntryEvent parked for rounds.
 - **A third address computed inside a pair store**: `v+4`, `v+8`, `v+12` built before the load for `v[1] = v[3] =
   y`, with `v+8` reused by the next statement's `v[2]`, is the far index through a local constant: `int two = 2;
   v[1] = v[two + 1] = y;`. The tree folds `v[3]` to one offset; RTL builds `v + 8` first and cse folds the `+ 4`

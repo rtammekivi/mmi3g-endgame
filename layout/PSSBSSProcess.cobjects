@@ -320,6 +320,7 @@
 08068cf4 src/PSSBSSProcess/DataAccess_VCardParser_DeviceData.c
 08069660 src/PSSBSSProcess/DataAccess_HandleVCardParser.c
 080696b8 src/PSSBSSProcess/DA_Append_PBCategory_ParamList.c
+080697ec src/PSSBSSProcess/DataAccess_DeviceData_PBEntryEvent.c
 08069a7c src/PSSBSSProcess/DataAccess_Handle_PBEntryEvent.c
 08069c78 src/PSSBSSProcess/DataAccess_DeviceData_OppEvntPullCB.c
 08069e48 src/PSSBSSProcess/DataAccess_PDIParser_Init.c
@@ -1507,6 +1508,7 @@
 08109348 src/PSSBSSProcess/RcssMsgReceive_NetworkOperatorList.c
 081096bc src/PSSBSSProcess/RcssMsgReceive_SmsGetStorageProp.c
 08109830 src/PSSBSSProcess/RcssMsgReceive_SmsBufferState.c
+081098f8 src/PSSBSSProcess/RcssMsgReceive_SmsReadStorages.c
 08109b58 src/PSSBSSProcess/RcssMsgReceive_GetPduSmsFromGcf.c
 08109fd8 src/PSSBSSProcess/RcssMsgReceive_GetTextSmsFromGcf.c
 0810a518 src/PSSBSSProcess/RcssMsgReceive_SmsGetDetails.c
@@ -2333,6 +2335,7 @@
 0814df3c src/PSSBSSProcess/sNetAccess_SetEvDstCallback.c
 0814e1dc src/PSSBSSProcess/sNetAccess_RegEventCallback.c
 0814e548 src/PSSBSSProcess/sNetAccess_DeRegEvntCallbck.c
+0814e734 src/PSSBSSProcess/sNetAccess_GetStatCallback.c
 0814e84c src/PSSBSSProcess/sNetAccess_RestFactCallback.c
 0814e9c0 src/PSSBSSProcess/sNetAccess_GetIODumpCback.c
 0814ec28 src/PSSBSSProcess/sNetAccess_SendVersionResponse.c

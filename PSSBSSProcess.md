@@ -143,6 +143,13 @@ pool loads and `braf` far jumps constant; `gh3c.py` turns that output into compi
 Round a8 shaped the large Ghidra drafts into house-style C (out/wip/unpark-pss-a8; C-BYTE-MATCH.md "Ghidra drafts
 of big switches"): sPhone_ProcessResponseNOK matched, sNetAccess_ProcessThread went from 311 to 229 aligned lines.
 
+Round a9 tried `__attribute__((pure))` and `const` on every non-void callee of each draft (one at a time, then
+greedily combined, with and without `-fno-if-conversion`) and a two-flag sweep over the drafts under 120
+halfwords. Besides the matches, only RcssMsgReceive_AbProfileGetInfo moved (below); a `pure` that helps by deleting
+an unused call does not count. `-fno-if-conversion` alone lowers fbusTransport_Process (210 to 144 aligned),
+VCard_ProcessThread (163 to 155), PB_GcfMsgMgr_Call_GetPhonebookCB (102 to 95) and AT_Process (56 to 50, 36 with
+`-fno-regmove`).
+
 - DataAccess_Init (08061e24, C in out/wip/pss-low11, sDataAccess_CheckDefValues inlined): the field stores, the
   `cfg == 0` flag spill and the config reads match; the PropertyFilter part is a `switch (r)` with `case 9` first and
   a `filter = m->filter` pointer local (r8 with `add #1`/`add #37` stores). The loop is left: the original keeps `i`
@@ -226,12 +233,11 @@ of big switches"): sPhone_ProcessResponseNOK matched, sNetAccess_ProcessThread w
 - sPhonebook_DAPhonebookEntry_EvntCB (0805e5b8, C in out/wip/pss-low8): crossjump goes the other way; the original
   keeps the `m == 0` `ret = 1` block inline and the status==2 path jumps into it, ours the reverse. `goto`, nesting
   under `status != 2`, wrapping in `if (m != 0)` and `return 1` tried.
-- DataAccess_Phonebook_PBEntryEvent (08062c1c) and DataAccess_DeviceData_PBEntryEvent (080697ec), C for both in
-  out/wip/pss-low8: only `entry + 101` (the number after the 101-byte name) differs. The original loads 101 with
-  `mov.w` into r1 and adds the base register to it (`add r10,r1`; in 080697ec `add r1,r5`); ours emits
-  `add #101`. This looks like a pseudo equivalent to 101 that reload rematerialised. A struct field, `&name[101]`,
-  casts to int and unsigned, `str += 101`, a `char (*)[101]` index, a local `off = 101` and an expression that cse
-  folds from the case value tried.
+- DataAccess_Phonebook_PBEntryEvent (08062c1c, C in out/wip/unpark-pss-a9): the number field is at 0x101
+  (`char name[0x101]`, the pool word reads 0x0101). Left: `status` and `entry` swap r10/r11 (the original gives
+  `entry` r10); `__asm__ volatile ("" : : "r" (entry));` after the FreeGCFStruct of the class error block fixes them
+  but leaves the `entry->category` switch index in r2 where the original has r6 (`int`/`unsigned` category, a local
+  copy and an inverted test don't move it).
 - sDataAccess_Handle_OppPullEvnt (08067c50, C in out/wip/pss-low8): ev/e/evName get r9/r11/r10 (original
   r10/r9/r11) and the object fill stores in another order. Declaration permutations, an `int` `e` and one shared
   result check tried.
@@ -351,18 +357,12 @@ of big switches"): sPhone_ProcessResponseNOK matched, sNetAccess_ProcessThread w
   built in registers, which `wbxml_g` declared as a member at 0x87c of an object at `d_083d4550` (smlc) reproduces;
   other paths load the 0x83d4dcc literal. The frame pointer (`mov r15,r14`) comes out of GCC unasked. Tags table rows
   are `{page, tag, pad[2], const char *name}`.
-- RcssMsgReceive_SmsReadStorages (081098f8, C in out/wip/pss-rcss): 22 of 304 halfwords off, only the third
-  GetNextFV4Name block: the original loads the call address into r0 for total_list (cse did not carry r11 past the
-  second error block, and its `if (s != 0)` check survives) and the early exit is `bf; bra; mov #0,r0` instead of a
-  filled delay slot. The loop body matches with the order storage, used, `next = usedL->next`, `usedL = next`, total,
-  `totalL = totalL->next`, `i++` (`(usedL != 0) & (i < 3)` as the while test, unsigned `i`, `storage` and `flag`
-  declared first). Error block shapes (`ok = 0` before/after, `if (s != 0)` in any block), `do {} while (0)` around
-  any block, exit forms (`return 0` vs `goto out`, tails), `-fno-cse-*` and the reference asm don't change it.
-  Neither does a function-pointer local for GetNextFV4Name.
-- RcssMsgReceive_AbProfileGetInfo (0810cff8, C in out/wip/pss-rcss): 270 of 646 halfwords off, the body matches
-  and only registers differ: the original gives the cse'd `&imeiL` frame address r11, `s` r12 and `ok` r13; ours has
-  `s` r11, `ok` r12, `&imeiL` r13. The diagnostic reference asm on `&imeiL`, `&profileL`, `s` and `ok` at every
-  statement (pairs too) and `ok` declared first don't change it; a pointer loop is worse.
+- RcssMsgReceive_AbProfileGetInfo (0810cff8, C in out/wip/unpark-pss-a9, 167 of 648 halfwords, 76 aligned lines):
+  `RcssEnum_ToValue` `pure`, `-fno-if-conversion` and `if (msg->type == 4) { ok = 0; Error } else { Info; return
+  3; }` fix the registers (`&imeiL` r11, `s` r12, `ok` r13) and the first 394 lines. Left: the list loop. The
+  original keeps the cse'd list addresses (`&profileL` in r3, two in r11/r10, two spilled at 0x378/0x37c) for the
+  `L = L->value` updates, tests `profileL` at the top, and walks `info.entry` from a base register advanced by the
+  entry size each iteration (fields at +12, +13, +63, +103, +0x90, +0x94).
 - AT_Process (08114d48, C in out/wip/unpark-a): control flow matches, 113/140 off in registers: the original has
   `at` r8, `len` r9, `line` r10 and builds `line+1` in a temporary on the `len <= 2` path, so `line` stays live; ours
   increments `line` in place. An if/else chain instead of the switch, a single return, goto vs nesting, line/len
@@ -415,7 +415,7 @@ of big switches"): sPhone_ProcessResponseNOK matched, sNetAccess_ProcessThread w
   Zero and one pinned to r2/r3 without a barrier still leave the 0/24 and add/store order (8).
   Round a5: asm runs and asm uses of `p`/`err` (1-6, with and without a barrier) around the dial stores don't move
   them (8).
-- From an interrupted wave, C drafts in out/wip with no notes yet: sPhone_GetWriteError.
+- sPhone_GetWriteError: named by an interrupted wave, but no draft exists in out/wip.
 - sPhone_ReadPhonebookEntryCallback (081339e8, C in out/wip/pss-r4): the Edit callback's shape with a read arm in
   the cmd union (`type = 41`, book/first/last/entries/count). Frame and entry stores match with `respId` and the five
   lists declared first. Left: crossjumping keeps the InitList failure's `Err; err = 1` tail and sends the msg==0 and
@@ -463,11 +463,6 @@ of big switches"): sPhone_ProcessResponseNOK matched, sNetAccess_ProcessThread w
   `void *const` parameter) and the `max-cse-path-length`/`-fno-cse-*` flags don't keep it (cse merges the copy;
   path length 3 keeps it but breaks the rest). `{ result; ret; char end[]; }` after `req` puts `req` at 48.
   Round a5: flag, expect, asm-run and asm-use (1-6 per parameter, with and without a barrier) sweeps stay at 8.
-- sNetAccess_GetStatCallback (0814e734, C in out/wip/pss-r4): `if (n->powerState) str = ToString(&n->status); else
-  switch (n->status)` with cases 0-7 (1 and 7 ToString, the others the `NAD_STATUS_UNDEFINED` literal) gives the
-  8-entry byte table, but flow2's crossjumping merges the three ToString blocks the original keeps (and ce3 hoists the
-  literal above the range check); `-fno-crossjumping` keeps them but then the error-call tails the original shares
-  stay apart. `case 0: case 2: ... default:` labels drop the table.
 - sNetAccess_UpdateThread (0814c194, 7 halfwords, C in out/wip/pss-r4b): everything matches but the stores after
   the `msleep(1000)`: the original loads `remain`'s 32 into r0 with the spill base in r2 (state's 1 in r3), ours
   takes base r1 and values r2/r3, and sched2 then hoists the strlen address into r0. These are reload registers,
@@ -498,20 +493,20 @@ of big switches"): sPhone_ProcessResponseNOK matched, sNetAccess_ProcessThread w
   original, swapped here) and the `rb` pointer (r10) differently; declaration orders of the pointers don't change it.
 - sNetAccess_WriteCallback (08150bb0, 1248 bytes, C in out/wip): partial; frame-init zeros and `ret = 1` tails split
   between r0 and r1 where the original uses r0 throughout, which also stops its crossjumping.
-- sNetAccess_ProcessThread (08151344, 1768 bytes, draft out/wip/unpark-pss-a8/sNetAccess_ProcessThread.c, 229
-  aligned lines, 886 of 884 halfwords; round a8 took it from 311): the loop is the house `while (running != 0 &&
-  err == 0)` (ESCSequenceThread's shape gives the `mov #1; and` entry test), the rx check calls GetTickCount
-  before `if (rx->used > 15 || now - rx->tick > 99)`, the locals are declared without initialisers and zeroed as
-  `err = 0; nread = 0; msg = 0; encLen = 0; n = 0; running = 0; enc = 0;` (the prologue's three zero registers),
-  the memcpy goes through a block-local `b = n->rx`, and `k = 0` sits before `len = nread + pos` (k gets r6).
-  Left: the ring copy reads `buf[k]` as `mov r14,r0; @(r0,r6)` where the original adds `mov r6,r1; add r14,r1`, and
-  the reload index/base forms after it (round-robin reload registers; crossjumping of the error tails follows
-  them: the original shares the first Encode failure with the generic tail, ours the calloc failure). A
-  duplicated-store sweep (cse flush) changes nothing; an inline ring helper, a `p = buf` pointer and an unsigned `k`
-  keep `k` in r0. Returns `arg`; the read length is `115 - pos` with an `int pos = 0` never changed (its REG_EQUIV
-  constant is rematerialised as `mov #0; neg; add #115` and `add #0`). The ring log is a `goto` loop (top test,
-  `bra` back, `k` not reduced) over a `{ pos; buf[256]; } *rg` set before the label; the received data goes `if
-  (running != 0) { Sermux or memcpy } else Info`, and Sermux_Receive is `void` here (address in r1).
+- sNetAccess_ProcessThread (08151344, 1768 bytes, draft out/wip/unpark-pss-a9/sNetAccess_ProcessThread.c, 222
+  aligned lines, 654 of 886 halfwords): the loop is the house `while (running != 0 && err == 0)`, the rx check
+  calls GetTickCount before `if (rx->used > 15 || now - rx->tick > 99)`, the locals are declared without
+  initialisers and zeroed as `err = 0; nread = 0; msg = 0; n = 0; running = 0; enc = 0; encLen = 0;` (`encLen`
+  last gives the index-form store at 0x88), the memcpy goes through a block-local `b = n->rx`, and `k = 0` sits
+  before `len = nread + pos`. Returns `arg`; the read length is `115 - pos` with an `int pos = 0` never changed
+  (its REG_EQUIV constant is rematerialised as `mov #0; neg; add #115` and `add #0`). The ring log is a `goto`
+  loop over a `{ pos; buf[256]; } *rg` reading `buf[k + pos]` (the address is reloaded as a sum, `mov r6,r1; add
+  r14,r1`, like the original); the received data goes `if (running != 0) { Sermux or memcpy } else Info`, and
+  Sermux_Receive is `void` here. Left: the original's reload registers rotate over r0-r3 (`err = 1` stores `mov
+  #1,r3` through `@(r0,r14)`, `i++` uses base r3 and value r0), ours never spills into r3 (`-dg`: only `Using reg
+  0/1/2`), so every round-robin choice after the first differs, and the crossjumped error tails follow. 600 random
+  declaration and zero-statement orders, ring-body temporaries and multi-output asms on dead spilled locals don't
+  add r3.
 - NetAccess_Init (0814f688, 2478 halfwords, sNetAccess_CheckDefValues and sNetAccess_RegistrCallbacks inlined;
   draft 2414) and sNetAccess_NADPowerThread (08151cb4, 5200 halfwords, RunIOPort, writeCustomerID,
   CheckNADRecovery and StartSermux inlined; draft 5984): Ghidra-derived drafts in out/wip/unpark-pss-a7, annotated
