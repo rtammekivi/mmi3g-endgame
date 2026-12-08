@@ -1389,6 +1389,18 @@ Before rewriting control flow or shuffling locals, verify every callee and param
 
 When a function is within a few dozen halfwords and 5–10 plausible C shapes exist (return/argument types, signedness, inline boundary, local scope), script a quick sweep in `out/` that compiles all variants and prints each variant's diff count from `objmatch.py`. Sweep the file flags too (`-fno-cse-skip-blocks`, `-fno-cse-follow-jumps`, `--param max-cse-path-length=1..30`, `-fno-crossjumping`, `-fno-if-conversion2`, `-fno-strict-aliasing`, `-fno-rerun-cse-after-loop`, `-fno-defer-pop` for SjLj frames with stack arguments): a tail the original keeps separate where ours is crossjumped matched with `-fno-crossjumping` (callOppCloseCb). Sweep far-off drafts too: `--param max-cse-path-length=4` took avrcpdev_write from 1296 to 288 of 2148. Run the flag sweep before a statement-order sweep, and redo the order sweep under any flag that moves the count: AC75_SetAudioParam sat at 6 over all 5040 local orders, `-fno-strict-aliasing` took it to 3, and with the flag the plain `a, b, c, d, e` order of the argument loads matched (the field loads may then pass the spill stores). One 3-second sweep tells you immediately which lever moves the compiler in the right direction—and when none does, park the function with a concise note of what differs and what was ruled out (`CLAUDE.md`) and move on.
 
+- **A `bf` whose slot ours leaves to an annulled fall-through insn** (`bf; add #-8,r15` against the original's `bf.s;
+  mov r10,r5`) can be ce1 hoisting the `return 1` arm's constant: `-fno-if-conversion` keeps that block apart and dbr
+  then fills the slot like the original (Unidb_GetTable). Annul-true fills show as a plain `bf` with the insn after it.
+- **Address-taken locals in the wrong slots (GCC 3.4)**: a local gets its slot when its address first escapes into a
+  pseudo (`pErr = &err`), the rest at purge_addressof in declaration order. `__asm__ ("" : "=m" (x));` ahead of
+  that statement makes `x` addressable first and moves it to the lowest slot without emitting code
+  (prvObjectAccessCore_IntegrityCheck).
+- **`mov rB,r0; mov.l @(r0,r1),r6` with a big offset constant in r1**: reload copies operand 0 of a `(plus reg reg)`
+  address into r0, so the source has `(plus base k)` with the constant's pseudo `k` kept out of r0. A laundered
+  `__asm__ ("" : "=r" (k) : "0" (0x92ec))` followed by an r0 dummy pair on `k`, read as `*(T *)((char *)base + k)`,
+  gives it; arguments computed before it go in `register ... __asm__("r4")`/`("r5")` locals so their own constant
+  reloads come before `k` is born and keep r1 (RcssSwDl_Read).
 - **Slot sweeps for allocation-order misses**: put a marker after every statement and try, per slot, a run of N
   empty `__asm__ volatile ("")` (N in 1..19), a hard-register dummy set at one slot and used at a later one (every
   pair, each register), and an asm use or `"+r"` of each local. Each variant compiles in a tenth of a second, so a

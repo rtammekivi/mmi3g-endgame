@@ -1406,6 +1406,7 @@
 08100178 src/PSSBSSProcess/RcssSwDl_Init.c
 081003dc src/PSSBSSProcess/RcssSwDl_CheckActivate.c
 08100480 src/PSSBSSProcess/RcssSwDl_CheckTimeout.c
+08100530 src/PSSBSSProcess/RcssSwDl_Read.c
 08100640 src/PSSBSSProcess/RcssSwDl_CbProgress.c
 08100684 src/PSSBSSProcess/RcssSwdl_GetFile.c
 08100720 src/PSSBSSProcess/RcssSwDl_ReqFileData.c

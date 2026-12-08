@@ -802,6 +802,10 @@ pool loads and `braf` far jumps constant; `gh3c.py` turns that output into compi
   Retry (unpark-pss-b5): the ternary with the Cnmi loop as an inline returning `CnmiCmds` (153), `do { if (t == 1) {
   sms; break; } ... } while (0)`, `for (;;)` with breaks, gotos in both directions and `switch (t)`/`switch (t == 1)`
   (98-162, out/wip/unpark-pss-b5) don't split the sms1 call.
+  Retry (unpark-pss-b7): the stub is dbr output: before dbr the sms1 arm is `add #-8,r15; bra X` with X (`mov r11,r4`,
+  the rest of its arguments) laid out after the Cnmi call's arguments, falling into the shared `jsr` tail, and dbr
+  steals `mov r11,r4` into the `bra` slot and retargets it. So the sms1 block was split at the push before dbr, which
+  ours never does; `-freorder-blocks`, `-fno-crossjumping` and both together are 117-183.
 - Hfp15_InitSeqDone (0818b5c4, C in out/wip): the `type == 1` call's `add #-8,r15` placement, same as
   SieHfp_InitSeqDone and SieHfp_UrcCpin.
 - MD5Transform (08231760, C in out/wip): Colin Plumb's MD5 (byteReverse/Init/Update/Final match), same size and
@@ -819,22 +823,6 @@ pool loads and `braf` far jumps constant; `gh3c.py` turns that output into compi
   Retry (unpark-pss-b6, out/wip/unpark-pss-b6/g_md5.c): a greedy search of barrier-free hard-register dummies
   (an uninitialised input or a def/use pair per statement, variable and register; r7/r11/r12 on a-d; `sweep.py`/`greedy.py`
   there): 950 to 673 (r7/r12 pairs on `a` in rounds 3/4), then flat.
-- RcssSwDl_Read (08100530, C in out/wip): 2 halfwords longer, only the `process` callback's arguments differ. The
-  original loads `rxLen` as `mov r8,r0; mov.l @(r0,r1),r6` with 0x92ec in r1 (constant kept in a pseudo); ours folds
-  it to `@(r0,r8)`. A local function pointer, a `struct RcssSwDl *` local, casts and a nested rx struct don't move it.
-  A `&rc->rxLen` pointer, the 0x92ec offset or the swdl pointer behind a `"+r"` asm, an asm-used `len` local and a
-  hidden function pointer tried (12 halfwords at best). Retry (out/wip/unpark-pss-b): `char *k = (char *)0x92ec;` read
-  as `*(unsigned int *)(k + (unsigned long)rc)` gets the constant into its own register (r1, 2 halfwords), but reload
-  then copies `k` into r0 instead of `rc` (it reloads the first operand of the sum as the index); `(char *)rc + k`
-  orders the sum right but the constant folds into r0 again, and `k` behind a `"+r"` asm is 12 or worse wherever the asm
-  goes.
-  Retry (unpark-pss-b5): `register char *k __asm__("r1")` (any of the sum forms, or in a statement expression in the
-  argument) gets `mov r8,r0; @(r0,r1)` but holds r1 from the earlier constants (11 lines); `rc` copied into a `r0`
-  local fails in reload.
-  Retry (unpark-pss-b6, out/wip/unpark-pss-b6): a laundered offset, `register unsigned long k __asm__("r1");
-  __asm__ ("" : "=r" (k) : "0" (0x92ec));` read as `*(unsigned int *)((char *)rc + k)`, with `&rc->swdl`, `rxBuf` and
-  `process` (pinned to r2) in locals first, is 9 halfwords: only the reload registers of the 0x92f0/0x8ee8 constants
-  (original r1, ours r3) and the order of the 0x93ec/0x92f0 literal loads differ.
 - sppch_init (081e81ac, C in out/wip/pss-high10 with its sppch.h diff): 166/266, structure right (`ret = 11; goto
   out`, a shared `fail: ret = 1`, `dl_init` inline, an `rf` pointer for the two zeroed words). Left is the channel
   loop's allocation: ours keeps `&sppch` in a callee-saved register that cse shares with the code after the loop,
@@ -851,14 +839,6 @@ pool loads and `braf` far jumps constant; `gh3c.py` turns that output into compi
   frame setup, and the original keeps `c + 88` in r9 for the sprintf argument; a `cmd` pointer local gets r9 but drops
   the `mov r8,r5` in the mode-1 `bf.s` slot (90).
   Retry (unpark-pss-b5): a local copy of `req` leaves the `req->arg` load ahead of the frame setup (62 lines).
-- Unidb_GetTable (080b4738, C in out/wip/pssl3/Unidb_GetTable.c, 4 halfwords): the original fills the last `bf.s` with
-  the `sql` argument move; ours puts `add #-8,r15` first and leaves the slot empty. Parameter types, an `rc` temporary
-  and cast arguments don't change it. `sql` pinned to r5 (before the tests or at the call) and a `"+r"` on it tried
-  (4-11). sched2 ranks the function address load (38) and `add #-8` (36) above `mov r10,r5` (35), and reorg only takes
-  a slot insn ahead of the stack stores, so the original's move was probably set before the `ncol`/`err` test; an r5
-  pin between the two tests gets 10.
-  Retry (unpark-pss-b6): hard-register dummies (in/pair on sql, result, nrow, ncol, err over r1-r3/r5/r7), `"+r"` and
-  volatile uses at every statement stay at 4.
 - sDA_BssOppWrite_callDataComposeFunc (080bbde8, C in out/wip/pssl3, 57 halfwords): register allocation only; the
   `ret`, first-list and second-list locals rotate through r9/r10/r11 against the original. Retry (out/wip/unpark-pss-b):
   without the draft's `asm ("" : "+r" (da))` it is 32 aligned lines: ours then keeps `da + 64` in r13 and spills
@@ -934,6 +914,12 @@ pool loads and `braf` far jumps constant; `gh3c.py` turns that output into compi
   then `err` and `ncol` swap frame slots (0x200/0x204) and r10/r11. All orders of the five declarations and
   initialisations tried. Retry: all 120 orders of the four zero initialisations with every `pErr = &err` position, and
   `pErr` set in the `else` arm or inside the call, stay at 10 or worse.
+  Retry (unpark-pss-b7, out/wip/unpark-pss-b7/prvObjectAccessCore_IntegrityCheck.c, 21): the slots follow the order
+  the locals become addressable; `pErr = &err` makes `err` first (0x200), the original has `ncol` 0x200 and `err` 0x204,
+  i.e. declaration order. `__asm__ ("" : "=m" (ncol));` before `pErr = &err` gives the original slots, but the four
+  address registers then rotate (ncol r11, result r9, nrow r8; original r8, r11, r9); all 24 declaration orders times
+  the statement orders of the asm, `pErr` and the four clears stay at 12 or worse. A `pNcol = &ncol` pointer gives the
+  slots too but keeps a copy.
 - 0807a04c (ObjectAccessCore database open, 0x274 bytes): one function; 0807a0a8 in `bodies` is its `braf` jump
   table (10 entries from 0807a0a2), and its code runs 0807a04c-0807a0a2, 0807a0bc-0807a1f8 and 0807a238-0807a2a8.
   C in out/wip/pss-r1/ObjectAccessCore_Open.c (by-value `struct OAVersion` parameter, case order 1, 2, 3, 4, 6, 7,
@@ -946,6 +932,10 @@ pool loads and `braf` far jumps constant; `gh3c.py` turns that output into compi
   the original wraps to r0. A scripted occupy (r0-r7)/constant-use search over the whole body moves nothing.
   Retry (unpark-pss-b5): hard-register dummies (r1-r3) around the call, `*pv` through a pointer and a `v2` copy (153)
   don't move the base.
+  Retry (unpark-pss-b7, out/wip/unpark-pss-b7/ObjectAccessCore_Open.c, 4): `register const struct OAVersion *pv
+  __asm__("r0") = &ver;` passed as `*pv` gives r0 and the order; left is the base, `r14 + 0x330` with offsets 0..8
+  where reload's split gives `0x2fc` and 52..60. `&ver - 52` with `pv + 52` folds back; a `"+r"` on `pv` changes
+  the frame (87-164).
 - SMS_GcfMsgMgr_Call_DeleteEntryCB (08094920, early draft in out/wip/pss-r2, 452 halfwords differ, 606 against 610):
   sSMS_DeleteEntry and sSMS_CheckObject inlined (strings name both), frame 80: obj 0, storage 36 (`unsigned`), count
   40, items 44, index 48, result 52, value 56, str 60, spills objectId/mode 64/68 and CheckObject's ret/ok 72/76.
@@ -1034,6 +1024,10 @@ pool loads and `braf` far jumps constant; `gh3c.py` turns that output into compi
   also schedules the target's call-address load before `mov #1,r6`. The
   base plugin's Start (080acafc) opens the same way; not started.
   Retry (unpark-pss-b6): r6 dummies (in/pair/occupy on `ret`/`began`) at every statement of the helper stay at 1.
+  Retry (unpark-pss-b7): the `bt` is a conditional branch to the near label, so dbr fills it from the fall-through
+  thread unless that thread has a label (`own_thread_p`) or r6 is live at the label (`mark_target_live_regs`); a named
+  C label before the BEGIN Exec becomes a NOTE_INSN_DELETED_LABEL (also with `&&label` in an asm), early-return and
+  `ret = 0`/`began = 0` arms of the `== 103` test are 240+, and a 45-flag file sweep finds nothing under 14.
 - DataAccess_GetPhonebookInfo (080bd3e8, C in out/wip/pss-mid11, 86 halfwords): the table match with the struct
   argument. The original spills `args.model` (frame 116) and the `i * 11` giv and keeps `v`/`found` in r12/r4; ours
   spills `v` and `found`. Indexed loop (needed for the `bra` entry), declaration orders and `found` types tried.
@@ -1076,6 +1070,7 @@ pool loads and `braf` far jumps constant; `gh3c.py` turns that output into compi
   In the RTL the original's context address is `(plus C s)` with the 0xfc constant as the base: regclass then gives
   the constant no r0 preference (r1) and reload copies `s` into r0. Ours is `(plus s C)`, the constant in r0, and
   postreload makes its load `add #4`. Cast, array and `s->mode`-indexed forms of the context read tried.
+  Rescored (unpark-pss-b7): the out/wip draft is 139 of 288 halfwords against the current headers.
 - DataAccess_Call_PhoneBookCancelCB (080b8120, C in out/wip/pss-mid14): the original keeps the final `if (ctx != 0)`
   before the free; ours loses it to `-fdelete-null-pointer-checks` (a diagnostic build without it keeps the test).
   Also `m` and the `m + 0xbc` base swap r3/r7. An early return, `ctx != 0 && ctx->m != 0`, nesting, `ctx = 0` after
@@ -1134,6 +1129,7 @@ pool loads and `braf` far jumps constant; `gh3c.py` turns that output into compi
   `case 0x1c`/`case 0x21` bodies with constant kinds (cross-jumped, kind stored from r0), case 0x23 first in the
   size switch and a `data` local for the 0x1c case are needed. Store orders, a meta pointer local, `while` loop,
   `void *`/`const` field types and `-fno-strict-aliasing` tried.
+  Rescored (unpark-pss-b7): the out/wip draft is 167 of 338 halfwords against the current headers.
 - SMS_GcfMsgMgr_Call_GetPropertiesCB (08092614, C in out/wip/pss-mid20, sSMS_ReadTEStorages inlined, 27 ops): needs
   `if (ctx->m != 0) { m = ctx->m;` (avail test and GetControlMode on `m`, the rest on `ctx->m`), the storage test as
   `!= 3` with the TE arm second, `phoneResult != 1` before the success arm and `i++, p++` in the loop. Left: `ctx`
@@ -1205,6 +1201,7 @@ pool loads and `braf` far jumps constant; `gh3c.py` turns that output into compi
   in r0 (`or #1,r0`) where the original shifts in place in r8 with `mov #1,r0; or r0,r8`, and every exit of the
   original goes through `ret` in r10 to one `mov r10,r0`. Nesting the returns under one `return ret`
   (bt_chConnect_nested.c) gets the exits but loses the frame-pointer copies (`&m` in r13, `&j` in r12) and is at 277.
+  Rescored (unpark-pss-b7): the draft no longer compiles against the current headers (no `pad10a` member).
 - obex_chInput (081e4298, C in out/wip/r6b with its obex.h diff `pad10[4]` -> `f10`, `f12`): 482 vs 484
   halfwords, 15 lines differ, all in case 1's `switch (f22 & 0x7f)` (case 0, case 5 with `flags & 2`, default
   `f12 = 3; goto hdr`). The original fills the `op == 0` branch's delay slot from the target (`mov r9,r2`) and the
