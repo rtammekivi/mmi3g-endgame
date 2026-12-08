@@ -576,7 +576,13 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
 - CNvmRenderManager (vtable 0x82b143c, `nv_render_mgr*.cc`): IPC ctors/dtors store literal vptrs (d_082b13f8,
   d_082b1cd4). `nv_render_mgr_zoom.cc` (0x810f300, IPC custom zoom): the by-value rect is copied word by word
   through `int` pointers, so each load waits for the store before it; a struct assignment (or `memcpy`) batches the
-  loads, field-wise copies through `NvRect` pointers keep the registers but still hoist two loads. `FUN_0810e620` (slot 2, 784 lines) not tried.
+  loads, field-wise copies through `NvRect` pointers keep the registers but still hoist two loads. `FUN_0810e620`
+  (SetOutput: checks, trace prints of the output config, `create` with the `NvRenderCb` base and the rect size by
+  value, then `set_mode` with a 56-byte mode struct; `park/nv_render_mgr_output.cc`, first draft, 1536 of 1600
+  bytes): the original returns through one epilogue after the `set_mode` call (`0x8000000f` loaded before the
+  `bt`), spills `&c->aspect`/`&c->refresh` (frame 104 against 100) and keeps `this`/`c` in r14/r10 (ours r10/r9);
+  ours duplicates the epilogue for the first return. One combined `if` for the four checks is no closer. The
+  mode struct is zeroed from +12 and then assigned (`= {1, w, h}`), the monitor maps 0-3 to 1, 2, 3, 0.
 - NvHmsf time (`nv_hmsf_time.cc`, 150 frames/s): `operator+`/`-` inline the default ctor while it is also emitted out
   of line, reproduced with a tag ctor `NvHmsf(Zero) { Set(0,0,0,0); }`; `==`/`!=` share a `bool r = false; if (...)
   r = true;` helper. Files whose functions are all mangled members define the layout names with global `.set`, and are
