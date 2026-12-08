@@ -67,7 +67,9 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   load the original keeps behind such a store (a `char` guard byte after a spilled result, a field after a spill
   slot written twice) means the slot had no name: bind the value to a reference temporary (`const int &a = f();`,
   `const T &g = T(...)` for a struct passed by address; io-media-nvidia `nv_obj_start.cc`), or put the field in an
-  anonymous union with a `char` member so it is in alias set 0 (`nedl_frame_in.cc`).
+  anonymous union with a `char` member so it is in alias set 0 (`nedl_frame_in.cc`); `__attribute__((may_alias))` on
+  the field does the same. A parameter's spill store issued before an independent `add` where ours issues it after
+  is the same case: the store only wins the sched2 tie when a later field load depends on it (`nv_ts_put_audio.cc`).
 - **Frame access ordered behind a store through the parameter**: a frame slot load or store the original keeps
   after a store through the incoming pointer (`h->pollCpas = 0;` then the spilled counters), where ours schedules
   it first, means the pointer is a local copy of the parameter: `int f(struct X *d, ...) { struct X *h = d;`. The

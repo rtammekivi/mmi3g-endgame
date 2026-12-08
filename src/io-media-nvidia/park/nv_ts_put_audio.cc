@@ -67,7 +67,7 @@ struct NvTsInfo {
     NvPtr<NvTsObj> oa;
     NvPtr<NvTsObj> ob;
     unsigned long long rate;
-    int pcr_valid;
+    int pcr_valid __attribute__((may_alias));
     long long pcr;
     int type;
     int eof;
