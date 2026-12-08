@@ -9,6 +9,7 @@ struct Variant {
     ~Variant() __asm__("FUN_08305d40");
     Variant &operator=(const Variant &v) __asm__("FUN_0832900c");
     long long toInt64() const __asm__("FUN_083290cc");
+    unsigned long long toUInt64() const __asm__("FUN_0832914c");
     unsigned toUInt() const __asm__("FUN_083290aa");
     CHBString toString() const __asm__("FUN_08329238");
 };
@@ -233,4 +234,87 @@ void Cls087d24d8::f()
     } else
         trace.warning(s087d24d8c);
     m_52->done(key, name);
+}
+
+extern const CHBTraceInfo trace087b87cc __asm__("d_09cf9f34");
+extern const char s087b87cca[] __asm__("s_096102d8");
+extern const char s087b87ccb[] __asm__("s_096102f0");
+extern const char s087b87ccc[] __asm__("s_09610308");
+
+struct Cls087b87cc {
+    void f(ResultSet *rs) __asm__("FUN_087b87cc");
+    void g(void *p) __asm__("FUN_0879cea0");
+
+    char m_pad0[0x4a8];
+    ResultSet *m_4a8;
+};
+
+void Cls087b87cc::f(ResultSet *rs)
+{
+    CHBTrace trace(&trace087b87cc);
+    if ((rs == m_4a8) & (rs != 0)) {
+        unsigned n = rs->count();
+        if (n) {
+            Row row;
+            Variant v;
+            for (unsigned i = 0; i < n; i++) {
+                rs->row(i, row);
+                v = row.get(0);
+                if (trace.isEnabled(64))
+                    trace.debug(s087b87cca, v.toUInt64());
+                rs->row(i, row);
+                v = row.get(1);
+                if (trace.isEnabled(64))
+                    trace.debug(s087b87ccb, v.toUInt64());
+            }
+        } else
+            trace.info(s087b87ccc);
+        g(&m_4a8);
+    }
+}
+
+extern const CHBTraceInfo trace087b84e8 __asm__("d_09cf9fc4");
+extern const char s087b84e8a[] __asm__("s_0960fe54");
+extern const char s087b84e8b[] __asm__("s_096101b8");
+extern const char s087b84e8c[] __asm__("s_096101e0");
+
+struct Sub087b84e8 {
+    char m_pad0[32];
+    Qry087d24d8 *m_32;
+};
+
+struct Cls087b84e8 {
+    void f(Qry087d24d8 *rs) __asm__("FUN_087b84e8");
+    void g(void *p) __asm__("FUN_0879cea0");
+
+    char m_pad0[0x3a0];
+    int m_3a0;
+    char m_pad3a4[0x40c - 0x3a4];
+    Qry087d24d8 *m_40c;
+    char m_pad410[0x47c - 0x410];
+    Sub087b84e8 m_sub;
+};
+
+void Cls087b84e8::f(Qry087d24d8 *rs)
+{
+    CHBTrace trace(&trace087b84e8);
+    if ((rs == m_sub.m_32) & (rs != 0)) {
+        unsigned n = m_sub.m_32->count();
+        long long key = 0;
+        CHBString name(s087b84e8a);
+        if (n) {
+            Row row;
+            Variant v;
+            m_sub.m_32->row(0, row);
+            v = row.get(0);
+            key = v.toInt64();
+            v = row.get(1);
+            name = v.toString();
+        } else
+            trace.warning(s087b84e8b);
+        m_40c->done(key, name);
+        m_3a0 = 0;
+        g(&m_sub.m_32);
+    } else
+        trace.error(s087b84e8c);
 }
