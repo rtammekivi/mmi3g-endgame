@@ -1855,3 +1855,16 @@ split src/MMI3GApplication/fam5/fam5_l.cc
 split src/MMI3GApplication/fam5/fam5_m.cc
 split src/MMI3GApplication/fam5/fam5_viewctor.cc
 split src/MMI3GApplication/fam5/fam5_viewctor2.cc
+split src/MMI3GApplication/fam7/fam7_a.cc
+split src/MMI3GApplication/fam7/fam7_c.cc
+split src/MMI3GApplication/fam7/fam7_lstat.cc
+split src/MMI3GApplication/fam7/fam7_d.cc
+split src/MMI3GApplication/fam7/fam7_e.cc
+split src/MMI3GApplication/fam7/fam7_f.cc
+split src/MMI3GApplication/fam7/fam7_h.cc
+split src/MMI3GApplication/fam7/fam7_i.cc
+split src/MMI3GApplication/fam7/fam7_j.cc
+split src/MMI3GApplication/fam7/fam7_k.cc
+split src/MMI3GApplication/fam7/fam7_l.cc
+split src/MMI3GApplication/fam7/fam7_m.cc
+split src/MMI3GApplication/fam7/fam7_n.cc
