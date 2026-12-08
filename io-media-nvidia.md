@@ -492,7 +492,10 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   form there keeps r0 but drops the `&&` result reload; pinned `fprintf` pointers, r11/r12-r14 dummies inside the
   assert, `__builtin_expect` on either test, seven assert forms at each of the five `i.ob->` sites (alone or in
   pairs), other `len`/`memcpy` spellings, a pin/asm greedy sweep and a
-  `may_alias` sweep over every field don't.
+  `may_alias` sweep over every field don't. Mechanism: each assert's `fprintf` pseudo is set once and used once, so
+  local-alloc's `update_equiv_regs` moves its load next to the call (new insn uids 994-999) and ties it to the
+  call's r0 output; regrename can't keep a chain in its own register, so it picks r11. For the original's r0 the
+  chain must start in another register (a pseudo used twice or a reload), with r0 the oldest tick.
 - Base-class member form (`nv_aud_src_get_time.cc`, `nv_aud_src_seek.cc`, `nv_src_d_seek.cc`): use inherited fields
   directly; where the original adds the base offset only inside a branch, take a base pointer local there.
   `step = X; if (rate > N) { step = Y; ... }` defaults fix literal-pool order (`nv_ps_src_set_speed.cc`).
@@ -727,10 +730,20 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   the zero stores; `__builtin_expect` on both `ntracks == 0` returns shares the epilogue; `dur + dts` in both
   sums and `(p[2] & 0x80) != 0` for the first SPS flag.
 - CNvMpegPsParser (vtable 0x82b2378, `nv_mpeg_ps_parser_*.cc`, `nv_ps_parser_*.cc`): sink at 0x190, state 0x198, input
-  buffer 0x1a0 (0x800), 64-bit times 0x9bc-0xa04, video streams 0xae8 (8 x 32), audio 0xbe8 (28 each). Parked, best
-  drafts in `src/io-media-nvidia/park/nv_mpeg_ps_parser.cc` and `park/nv_ps_parser.cc`: `FUN_08122780` (Init: `cur_off`
-  is a folded `clrt; movt` store, untried: an inlined helper); `FUN_08124ac0` (AddAudio: separate `p+8`/`p+12` float loads vs `fmov @r8+`);
-  `FUN_08124240` (Seek), `FUN_081244a0` (GetBuffer), `FUN_08124600` (Put) not iterated.
+  buffer 0x1a0 (0x800), 64-bit times 0x9bc-0xa04, video streams 0xae8 (8 x 32), audio 0xbe8 (28 each). Parked in
+  `park/nv_ps_parser.cc` (score each by copying it alone after the header): `FUN_08124ac0` (AddAudio, 16 of 128):
+  `const NvPsAInfo *const p` gives the separate `p+8`/`p+12` float loads; left: `i` and the `this+0x17c` base swap
+  r9/r11 and `p->x0` loads after the type store (all 5040 store orders, `may_alias` and the pin/asm greedy sweep
+  don't move it). `FUN_08124600` (Put, 7 of 240): `int r = 0` first, `if (x) goto copy; if (p != b) goto copy; if
+  (src != b->data + b->used) copy: memcpy(...)`, `b->size == b->used`, the stream stored per arm under
+  `__builtin_expect(type == 0, 0)`, `__builtin_expect(!NV_SUCCEEDED(r), 0)` on the deliver result and an r10 dummy in
+  that failure arm (type in r10, idx in r9); left: the two stream-address arms rename r5/r10/r7 where ours has
+  r10/r7/r5 (the original renamed the `type == 0` block first). `FUN_08124240` (Seek, 58 of 272): the original's
+  regrename puts `inbuf` in r9, so sched2 hoists its `0x1a0` above `flags.Reset()`, and `&time` in r11 above the
+  last `Set`; ours renames the `Reset` address to r9 instead (no flag, `may_alias` or greedy step below 53).
+  `FUN_081244a0` (GetBuffer, 116 of 160): the original saves r14 and allocates b r8, n r12, ok r13 with r9 free for
+  renamed temps; ours n r8, b r9, ok r12. `!NV_SUCCEEDED` on the deliver test gets that allocation (93) but turns
+  the test into `not; cmp/pz`; the original's test is `shld` with its zero reused for the stores.
   `FUN_081229c0` (Process: sink seek/size, the state switch 2-8 with inlined Restart, GetNeed/read/Feed loop,
   `park/nv_mpeg_ps_parser_process.cc`): first draft, ~80% normalized; frame 52 against 60, and the first seek's
   failure test is a `shld` in the original (`NV_FAILED` as `(unsigned)r >> 31` folds to `cmp/pz` there).

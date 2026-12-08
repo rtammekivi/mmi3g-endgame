@@ -587,7 +587,9 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   stepped between them (`c = tab; c->state = z; c++; c->state = z;`); storing the live T of the branch instead turns
   the same pointer form into `@(60,r1)` (btlink_init).
   A local array's address compared with 0 (`q[5] = m == 0;`) also folds only after reload, to `clrt; movt` with no
-  register read (`nvma_rm_heap_create.cc`).
+  register read (`nvma_rm_heap_create.cc`). A field compared after the same function stored a constant to it folds
+  the same way (`as.valid = 0; ... cur_off = as.valid == 1;`, `nv_mpeg_ps_parser_init.cc`); sweep `f == 1`/`f == 0`
+  over the fields set just before.
 - **Loop entry tested against a fresh zero**: a loop whose entry test compares a fresh `mov #0,r1` with the bound
   while the counter already holds 0 in a callee-saved register, and whose back edge jumps to the shared `bt` with the
   counter's compare in the `bra` slot, is a guarded `do`/`while` testing a hard-register zero: `register int z
