@@ -119,6 +119,11 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   `path = p; path++;` gives the original's `mov; add`. A local-alloc tie inside one block (the loaded `mode` and its
   `and` result in r2, the mask in r1, ours the other way round) takes a block-scoped
   `register unsigned m __asm__("r2") = o->mode;` (io-media-nvidia `mm_resolve.c`).
+- **Partial sum kept apart (2.95)**: `mov r3,r2; add #8,r2; add r2,r1` (`(a + 8)` in a new register, then added
+  into `b`'s) where every one-expression form reassociates to `(b + 8) + a` is a local `unsigned s = a + 8;`
+  declared after the other locals and tested as `b + s`. A struct pointer the original keeps in r0 for
+  `@(4,r0)` loads, where ours folds the field into the parent's offset, is a hard-register local
+  `register struct dev_hdr *p __asm__("r0") = &msg->h;` (io-media-nvidia `graph_devctl.c` set handlers).
 - **Blocking `R0_REGS` so `b`/`i` take `r3`/`r2` and a hoisted constant takes `r7` (2.95 SH-4)**: in indexed byte
   loops (`mov.b @(r0, rN)`), both base `b` and index `i` get `pref R0_REGS`; when the loaded byte is narrowed to
   `GENERAL_REGS` (`(unsigned char)b[i] == ' '`, local-allocated to `r1`), whichever of `b`/`i` allocates first takes

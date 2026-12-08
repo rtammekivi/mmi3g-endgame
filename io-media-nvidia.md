@@ -116,18 +116,6 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   and its frame is 28 bytes, not 32: the original also caches `&m->st - 4`, `&ts` and `&m->xb0` in frame slots
   12/16/20 and keeps `-d` for the notify check at 24/28. The 1e8 ns `timespec` step (`__divdi3` twice plus a
   multiply-subtract for `%`) and the loop body after it are still out of order.
-- `FUN_08079260` and `FUN_080792c0` (io-media graph devctl set-string handlers, `src/io-media-nvidia/park/graph_devctl_set.c`):
-  register allocation. The original keeps `p = &msg->h` in r0, the data pointer in r8 and `data + p->b` straight in
-  r5, and sums `(a + 8) + b`; every order of the `p`/`data`/`value` locals, `(char *)(p + 1)` and `sizeof + p->a +
-  p->b` against `p->b + (a + 8)` gives the data pointer r0 and the sum `(b + 8) + a`. The `ops` stack argument is
-  loaded at entry into r9, which `struct dev_ops *f = ops;` reproduces. A local for `p->a` or for `p->a + sizeof *p`, the sum built
-  in two statements and `(len -= ...) != p->b` don't change the sum order.
-  Also tried: `msg->h.a` loads for the length and `a < 2` test (the original reads `a` off `msg`, `b` off `p`),
-  `(unsigned)` casts against reassociation, the length as `value + a + 8 - data` (22 lines, closest), `char *`
-  differences over `p`, and the 2.95 `-O2` sub-flags; `-fcse-follow-jumps` makes it worse.
-  Hard-register locals (`data` r8, `f` r9, `p` r0, `value` r5) with `a` read off `msg` and `(a + 8) + p->b`
-  reach 10 lines: `p` and `data` are set up in the other order and `a` lands in r2 (the original r3); a hard
-  `value` makes the function copy `msg` out of r5 first.
 - `FUN_08079780` (graph devctl metadata get, `src/io-media-nvidia/park/graph_md_get.c`, goes at the start of
   `graph_devctl_misc.c`): matches up to the string-length loop. The frame is one struct (header, wide strings,
   `iov[49]`, lengths, UTF-8 pointers) and the spill slots follow the declaration order `f, d, name, h, buf, k, total,

@@ -52,6 +52,8 @@ int graph_dcmd_b(struct dev_ctp *ctp, struct dev_msg *msg, unsigned len, struct 
 int graph_dcmd_c(struct dev_ctp *ctp, struct dev_msg *msg, unsigned len, struct dev_obj *o, struct dev_ops *ops) __asm__("FUN_080791e0");
 int graph_dcmd_d(struct dev_ctp *ctp, struct dev_msg *msg, unsigned len, struct dev_obj *o, struct dev_ops *ops) __asm__("FUN_08079200");
 int graph_dcmd_e(struct dev_ctp *ctp, struct dev_msg *msg, unsigned len, struct dev_obj *o, struct dev_ops *ops) __asm__("FUN_08079220");
+int graph_dcmd_3(struct dev_ctp *ctp, struct dev_msg *msg, unsigned len, struct dev_obj *o, struct dev_ops *ops) __asm__("FUN_08079260");
+int graph_dcmd_3b(struct dev_ctp *ctp, struct dev_msg *msg, unsigned len, struct dev_obj *o, struct dev_ops *ops) __asm__("FUN_080792c0");
 
 int graph_dcmd_0(struct dev_ctp *ctp, struct dev_msg *msg, unsigned len, struct dev_obj *o)
 {
@@ -138,4 +140,33 @@ int graph_dcmd_e(struct dev_ctp *ctp, struct dev_msg *msg, unsigned len, struct 
     } *q = (struct dev_qmsg *)msg;
 
     return ops->fn[15](o->h, q->b, q->a);
+}
+
+int graph_dcmd_3(struct dev_ctp *ctp, struct dev_msg *msg, unsigned len, struct dev_obj *o, struct dev_ops *ops)
+{
+    struct dev_ops *f = ops;
+    register struct dev_hdr *p __asm__("r0") = &msg->h;
+    char *data = msg->data;
+    unsigned b = p->b;
+    unsigned a = msg->h.a;
+    char *value = data + b;
+    unsigned s = a + 8;
+
+    if (len != b + s || a < 2)
+        return 22;
+    return f->fn[2](o->h, value, data, p->b);
+}
+
+int graph_dcmd_3b(struct dev_ctp *ctp, struct dev_msg *msg, unsigned len, struct dev_obj *o, struct dev_ops *ops)
+{
+    register struct dev_hdr *p __asm__("r0") = &msg->h;
+    char *data = msg->data;
+    unsigned b = p->b;
+    unsigned a = msg->h.a;
+    char *value = data + b;
+    unsigned s = a + 8;
+
+    if (len != b + s || a < 2)
+        return 22;
+    return ops->fn[3](o->h2, value, data, p->b);
 }
