@@ -1564,6 +1564,11 @@ When a function is within a few dozen halfwords and 5–10 plausible C shapes ex
   load from another base (a pair copy off the incoming-argument pointer), as a struct of `int`s on every `int`
   load; a `struct { long a, b; }` (or `void *`/`float` pair) conflicts with neither and schedules freely
   (io-media-nvidia `nedl_msgs.c` cmd 22).
+- **A field store that sinks below later byte stores in ours** (an `int` flags store issued after the cdb bytes):
+  member stores (`d->pt.cdb[0] = v`) carry a MEM_EXPR, so sched2 proves them disjoint from the field and lets it
+  pass; raw byte stores (`((unsigned char *)d)[96] = v`) have none and stay behind it. With the order fixed by
+  dependences, a non-volatile hard-register dummy (`__asm__ ("" : "=r" (z))` after the store, used after the bytes)
+  steers the allocation without the scheduling barrier a volatile one adds (io-media-nvidia `cd_cmd_ea.c`).
 - **Two fields loaded before the first of two tests**: `int l = rd.len; if (rd.more == 0) if (l == 0)` loads both
   ahead of the first branch; `&&` on two plain locals folds to one `or` test.
 - **`mov.l @(n,rP),r5; mov #0,r6` before a call is a 64-bit argument**: an `unsigned` field passed to an `unsigned long long` parameter (an `unsigned long long` member gives two loads), not a `P2 {a, 0}` struct (whose `mov #0,r6` is scheduled first and then fills the delay slot of a preceding `bf`).

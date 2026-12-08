@@ -933,16 +933,6 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   lines; `&` and other status tests don't help. A `_Bool NV_FAILED` inline on `load()` in the retry loop gives the
   `mov #-31,r9` / `shld` test and the 96-byte frame, and `__builtin_expect(..., 1)` on the timeout test brings it to
   217 halfwords; left: the original keeps `clock_gettime` in r14 for the whole function where ours keeps `usleep`.
-- `FUN_080abec0` (CD CAM 0xEA command, `park/cd_cmd_ea.c`, 4 of 48): a 52-byte `pt` memset then `cdb_len`, flags
-  0xc0 and two cdb bytes. The memset clears in DImode pairs; the original stores every high word (r3) first, then
-  the low words (r7), then `[48]`, and reuses r3 for the 0xc0. An r3 dummy set by a volatile asm right after the
-  flags store and used after the cdb bytes gives all of that; left: the volatile asm keeps `mov r4,r6` (the cdb[0]
-  address) behind the flags store, where the original issues it first. A non-volatile set, other set/use slots and
-  registers, all 24 orders of the four stores, the flags value pinned to r3, the zeroing forms (`memset`, a 48-byte memset and a separate `x48` store,
-  `__builtin_memset` with 52 or `sizeof`, struct copies) and 11 single `-f` flags are no closer. The original has no
-  barrier there: `mov r4,r6; flags store; add #96,r6` is one split `add` with the store in its latency slot, so the
-  0xc0 in r3 comes from allocation. A `cdb` pointer local set before the flags store (8), non-volatile dummies with
-  `m`/`r`/`0` inputs (14-27), a volatile flags store and a `may_alias` sweep over every field are further off.
 - Format table (`nv_tab.h`, the object at 0x08380fc0: 32 28-byte slots from +8, lock at 0x39c, `T12` list at 0x388
   with its lock at 0x394).
 - `FUN_0810efa0` (creates the `CNvVideoIpcThread`, `park/nv_video_ipc_create.cc`): same size now, 84 of 208
@@ -1015,8 +1005,8 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   keep their counts.
 - Swept again over every draft from `FUN_080e9260` on (all but the AVI parser): runs of 1-8 empty `asm volatile`
   at each statement and an r0-r14 hard-register dummy (volatile-asm set, asm use) over statement pairs up to 4-8
-  apart, then greedily stacked. Matched `nv_asf_src_put.cc`; brought `FUN_080ea0a0` to 4 and `FUN_080abec0` to 4
-  (both noted above). Stacked dummies take AcquireCaptureUnit from 168 to 29 (two r0 dummies chained across the
+  apart, then greedily stacked. Matched `nv_asf_src_put.cc`; brought `FUN_080ea0a0` to 4
+  (noted above) and the CD 0xEA command to 4. Stacked dummies take AcquireCaptureUnit from 168 to 29 (two r0 dummies chained across the
   two `open` calls; left is scheduling around the config stores), and halve the IOD read (145 to 92), the MPA
   header parse (395 to 199) and the AVI chunk (248 to 94); everything else moves by a few halfwords at most.
 - A greedy `__attribute__((may_alias))` sweep (one struct field at a time, stacked) over the drafts from
@@ -1029,7 +1019,7 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   open 84 to 80, demux seek 349 to 251, MPA header parse 394 to 199, SPU output select 78 to 69 (its `out_id` store
   now follows the `Set` call; check that `Set` doesn't read it). A greedy `throw()` add/drop sweep over the SjLj drafts
   only moved the MPA probe (437 to 431). No pair move, switch-arm order, `enum` field or expect placement moved
-  `nv_mpa_src_start.cc` (2), `nv_ts_put_audio.cc` (2), `cd_cmd_ea.c` (4), qwords (10), Parse (18), AcquireCaptureUnit
+  `nv_mpa_src_start.cc` (2), `nv_ts_put_audio.cc` (2), qwords (10), Parse (18), AcquireCaptureUnit
   (26) or GetBuffer (111); for Parse every case-group order and both `0x80000013`/success test orders were tried.
 - Duplicating each plain store once, twice or three times (cse's 1000-insn flush, C-BYTE-MATCH.md) leaves
   AcquireCaptureUnit, the dmx process, the MPA process, LayerAcquire and SetOutput at their counts.
