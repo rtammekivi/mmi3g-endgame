@@ -158,6 +158,10 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   loses the `calloc` copy; without it `calloc` matches (40 lines). `do { } while (0)` around the loop, the post-loop
   call or the third call change nothing, and no other `-fno-*` helps.
   Empty-asm runs at each of 82 slots stay at 26; an asm use of `p` or `buf` after the strip loop gives 23.
+  Flag pairs from 22 2.95 options (cse, gcse, loop, regmove, scheduling, `-O1`/`-O3`) on either flag set, and the
+  third call as `strrchr(buf, '\0')`, through a local, or after a `for (;;)` strip loop stay at 27/40. Without the
+  flag ours lacks only the `mov r11,r9`: the original's third call uses the preheader register and the loop and
+  post-loop calls the copy; with the flag ours gives the third call the loop's register.
 - NEDL/NV q3.3 C++ that matched (`nedl_thread.cc`, `nedl_capture_*.cc`, `nv_capture_stats.cc`): the notifier test
   as a local `nedl_notifier *n = &self->ntf; if (n->obj && n->id != -1) n->obj->vt->notify(n->obj, n->id, 4);`;
   vtable calls through C function-pointer vtables, not `virtual`; callees declared `int` even when the result is
@@ -166,21 +170,14 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
 - The `int`-callee idiom isn't universal: `FUN_0809bf00` needs `void` callees and `FUN_0809c040` a mix, so try both.
   `-fno-regmove` in the cflags fixed `FUN_0809c7a0` (`nedl_surf_info.cc`); one shared loop counter for two loops
   fixed `FUN_0809d420`.
-- `FUN_0809a6a0` (NEDL cmd 22, `src/io-media-nvidia/park/nedl_cmd22.c`): the original loads 0 three times (r2 for
-  sync/result, r0 for arg[9], r2 again for arg[8]) and loads the last stack argument early; ours zeros from one r0.
-  cmd before the zeros comes closest; store orders, a chained assignment, a `long long` zero and the stack arguments
-  as a struct don't help. Without the draft's `-fforce-addr` the sync/result address is `r15+64` as in the original
-  but the rest drifts (29 lines against 14); a store-order hill climb reaches 23, an inline send helper 30.
-  `long long` pairs for sync/result and for `arg[8..9]` (27) don't help either.
-  A `nedl_msg_init(&m, 22)` inline (either store order, with or without `-fforce-addr`) and `arg[7..8]` as an
-  `unsigned long long` holding `(unsigned)h` don't separate the zeros either (15-35).
-  The three zeros (r2 for sync/result, r0 for `arg[9]`, r2 again for `arg[8]`, r1 never used) look like reload
-  rematerialising a spilled constant-equivalent pseudo per use; a shared `int z = 0` local, `long` stack
-  parameters, arguments-first store order and `-fno-gcse`/`-fno-regmove`/`-fno-expensive-optimizations` without
-  `-fforce-addr` stay at 29-35.
-  Empty-asm runs and hard-register dummies (r0-r7) at every statement slot, with and without `-fforce-addr`,
-  don't separate the zeros (24 at best without the flag): the original's three `mov #0` look like reload
-  rematerialising an unallocated constant pseudo, which no allocation-order change produces here.
+- `FUN_0809a6a0` (NEDL cmd 22, `src/io-media-nvidia/park/nedl_cmd22.c`, 10 of 48 halfwords): the three zeros
+  (r2 for sync/result, r0 for `arg[9]`, r2 for `arg[8]`) are `*(long long *)&m.arg[8] = 0` (the DImode move splits
+  after reload into its own `mov #0` per word), without `-fforce-addr`; a store-order sweep then gives every
+  register. Left: the original stores `cmd` first (`mov #22,r0` ahead of the `h` load into r0); in the draft's order
+  `cmd = 22` comes late, and every order with `cmd` before `h` (sweep, 12 at best), an inline
+  `nedl_post(self, 22, ...)` with `cmd` as a parameter, asm runs and r0-r7 pins stay at 10 or above.
+  Earlier, without the `long long` zero: store orders, chained assignments, `long long` sync/result, `nedl_msg_init`
+  inlines, `arg[7..8]` as `(unsigned long long)(unsigned)h`, float or `short` fields and the `-fno-*` flags.
 - `FUN_0809fba0` (NEDL worker capture step, `src/io-media-nvidia/park/nedl_worker_idle.cc`, SjLj, LSDA 0x837a986,
   to 0x80a01c0): full draft, same size and block layout, 551 of 784 halfwords off (registers and scheduling from the
   `memset` of the 40-byte id on). The frame needs the second lock as a separate class with the same `.set` ctor/dtor
@@ -306,6 +303,8 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   order of the entry stores wrong (26-29).
   For `9a0`, empty asms at 20 slots, r0-r7 pins over every slot pair and an `int`/`void` callee sweep stay at 25
   halfwords.
+  In `b00`, `(e[n] & 0xf8) != pes_sub_id(type)` (for the `cmp/eq` operand order) and `*len > *pos + 6` loop tests
+  are worse (28-54).
 - Under q3.3 an `if (p->obj)` priv test matches either with `int r = 0;` before `NvVidPriv *p` or as the plain
   return form, depending on the function.
 - `FUN_080ddc00` (video configure, `src/io-media-nvidia/park/nv_video_configure.cc`): 38 lines, all in the two
@@ -345,6 +344,11 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   `void *`) and the type of `m_signal` don't swap r4/r5 either.
   Asm runs, hard-register dummies and an asm-laundered result inside a statement expression in the
   `m_signal` initializer, `m_signal` set in the body, and an `int`/`void` callee sweep stay at 32-34.
+  Duplicated body and initializer stores, loop shapes (pointer, reference, `int i`, `<= 86`) and moving the
+  0x964-0x96c stores to the body stay at 32 or above. The rename dump explains the swap: the chain reloaded after
+  `nv_render_signal()` can't keep its own r1 and takes the oldest tick, r4 (ticked in block 1 by the `this + 200`
+  vptr chain, which closes after the `this + 76` one that gets r5); the original needs r4 unavailable or ticked
+  after r5 there.
 - Mangled names the C++ calls or emits (base ctors like `_ZN7CThreadC2EPKcii`, vtables) don't resolve through
   `asmtree-syms` in build.sh: alias them to layout names with `__asm__(".set _ZN7CThreadC2EPKcii, FUN_08166c80")`
   (`enc_audio_source_queue.cc`). Constructors that only match as real C++ are written out of class, `X::X() :
@@ -403,6 +407,10 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   used in the error block (the draft) 13. Left: the EOS block's renames (`this + 124`, vt, `eos` in r0/r2/r8, the
   original r7/r0/r2), the `error` address (r7, original r8) and the `len` store register. Greedy asm runs and pins
   on top, asm uses of `this`/`r`, a `may_alias` sweep and a function-scope `l` stay at 13 or worse.
+  The original's first branch (`tst r6,r6; bf`) targets the second test's `bt`, not the `bra` after it: the second
+  test's compare and jump were in different blocks before bbro (a value in T joined from both paths), where ours
+  threads the jump. `bool z` forms (`z = rd.more == 0 && l == 0`, `z = false; if (rd.more == 0) z = l == 0`),
+  ternaries, `goto`s and a duplicated-store sweep don't give it (13 or 205).
 - NV video queue (`nv_vqueue_*.cc`): the real `<string>` with `-nostdinc` turns `if (NV_FAILED(r)) return r;` into
   `cmp/pz`, so use the hand-written string struct (`nv_stream_src.cc`); write large-offset fields flat (`q->st.x`) so
   GCC splits the bases itself; a separate store per switch case keeps cross-jumped r0-indexed tails; write a struct
