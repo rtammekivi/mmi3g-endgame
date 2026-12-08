@@ -187,11 +187,6 @@ generated from the firmware file.
 - `eglChooseConfig` (`0x1ecac`), `eglCreatePbufferSurface` (`0x1f194`), `eglCreateContext` (`0x1fd6c`),
   `eglMakeCurrent` (`0x207ec`) and `eglCreateImageSurfaceHG` (`0x21b50`): large attribute parsers and state
   switches, parked at first sight; their C is a stub.
-- `hgeglSurfaceRemove` (`0x22bd8`, 6 instructions off): the unbind and the VG release are inline helpers taking
-  `sf` (the `mov r8,r9` copies), the unbind's `s` a `HGEGLState *const` like the caller's, so it is substituted
-  instead of copied; the shared zero in `r11` then follows. Left: the VG release loads `vgImage` into `r2` and the
-  function into `r1` where the original uses `r1` and `r0`. A local for the image, nested tests, a local for the
-  function and a zero local for the first argument don't move them.
 - `hgeglContextCreateNative` (`0x23170`, 6 of 120): its C is a `switch` on `api` with `default: return r;`,
   `version` read through `*(volatile int *)&version` at each test and the tail `if (r == 0) return 0; return r;`.
   Left: the two early `return 0`s zero through `r1` where the original uses `r0`, and `hgeglLoadVG`'s address

@@ -853,6 +853,9 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   counter's `mov #0`, where ours inits the counter first, is that counter as a giv of the loop variable (`s0[i * 3]`):
   loop.c emits hoisted invariants before strength reduction's giv inits, while a counter of its own (`k += 3`) keeps its
   source init ahead of them (nv_spu_palette.cc).
+- **Indirect call through `r0`**: `mov.l @(36,r5),r0; ...; jsr @r0` with the argument in `r1`, where ours
+  local-allocates the function to `r1` and pushes the argument to `r2`, is a function-pointer local pinned to `r0`
+  (`register void (*f)(int, void *) __asm__("r0") = s->vg->release;`, hgeglSurfaceRemove).
 - **Pinned loop bound set right before the loop**: a `mov #9,r6` the original issues after the counter's `mov #0`
   with no entry test is a hard-register bound (`register int n __asm__("r6")`) assigned next to a `do { } while
   (i <= n);`: initialised at its declaration the `mov` stays there, and in a `for` init cse does not fold the
