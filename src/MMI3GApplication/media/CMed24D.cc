@@ -676,3 +676,83 @@ void fn087a60d0(Cls087a60d0 *self, ResultSet *rs)
     self->m_16->release();
     self->m_16 = 0;
 }
+
+extern const CHBTraceInfo trace087b30f0 __asm__("d_09cf9c3c");
+extern const char s087b30f0a[] __asm__("s_0960c680");
+extern const char s087b30f0b[] __asm__("s_0960c6e0");
+extern const char s087b30f0c[] __asm__("s_0960c71c");
+
+struct E12087b30f0 {
+    long long m_0 __attribute__((aligned(4)));
+    int m_8;
+};
+
+struct L12087b30f0 {
+    int m_count;
+    int m_cap;
+    E12087b30f0 *m_d;
+    E12087b30f0 m_dflt;
+    E12087b30f0 *at(int i) __asm__("FUN_08777c78");
+};
+
+struct El087b30f0 {
+    long long m_0 __attribute__((aligned(4)));
+    char m_pad8[16];
+    long long m_24 __attribute__((aligned(4)));
+    long long m_32 __attribute__((aligned(4)));
+    char m_pad40[24];
+    L12087b30f0 m_64;
+};
+
+struct Lst087b30f0 {
+    int m_count;
+    El087b30f0 *at(int i) __asm__("FUN_087b2c68");
+};
+
+struct Cls087b30f0 {
+    void f(int *p, ResultSet *rs) __asm__("FUN_087b30f0");
+
+    char m_pad0[32];
+    Lst087b30f0 m_lst;
+    char m_pad36[124 - 36];
+    char m_124[24];
+    int m_148;
+    char m_pad152[0xdc - 152];
+};
+
+void fn087b30f0(char *self0, int *p, ResultSet *rs) __asm__("FUN_087b30f0");
+void use087b30f0(void *p) __asm__("FUN_0877ea5c");
+
+static inline int cnt087b30f0(L12087b30f0 *l) { return l->m_count; }
+
+void fn087b30f0(char *self0, int *p, ResultSet *rs)
+{
+    register char *self __asm__("r12") = self0;
+    __asm__("" : "+r"(self));
+    CHBTrace trace(&trace087b30f0);
+    trace.warning(s087b30f0a);
+    long long key = 0;
+    int bad = *p != 0;
+    __asm__("" : "+r"(bad));
+    if (bad)
+        trace.error(s087b30f0b);
+    else if (rs->count()) {
+        Row row;
+        rs->row(0, row);
+        key = row.get(0).toInt64();
+    }
+    Lst087b30f0 *l;
+    for (int i = 0; l = (Lst087b30f0 *)(self + 32), i < *(int *)(self + 32); i++) {
+        if (l->at(i)->m_0 == key) {
+            trace.info(s087b30f0c, l->at(i)->m_0);
+            l->at(i)->m_32 = 0;
+        } else {
+            l->at(i)->m_24 = 0;
+            l->at(i)->m_32 = 0;
+            for (int j = 0; j < cnt087b30f0(&((Lst087b30f0 *)(self + 32))->at(i)->m_64);)
+                ((Lst087b30f0 *)(self + 32))->at(i)->m_64.at(j++)->m_0 = 0;
+        }
+    }
+    *(int *)(self + 124 + 24) = 1;
+    use087b30f0(*(void **)(self + 0xdc));
+}
