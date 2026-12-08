@@ -73,3 +73,59 @@ void f08777974(char *self)
         }
     }
 }
+
+char *e08777848(void *l, int i) __asm__("FUN_08777728");
+int g08777848(int v) __asm__("FUN_09077aa4");
+extern const CHBTraceInfo t08777848 __asm__("d_09cf7e64");
+extern const char s08777848[] __asm__("s_095e97ac");
+
+void f08777848(char *self) __asm__("FUN_08777848");
+void f08777848(char *self)
+{
+    CHBTrace trace(&t08777848);
+    char *l = self + 0xa4;
+    for (int i = 0; i < *(int *)l; i++) {
+        if (trace.isEnabled(64)) {
+            const int &k = *(int *)e08777848(l, i);
+            const int &a = *(int *)(e08777848(l, i) + 8);
+            int g = g08777848(*(int *)(e08777848(l, i) + 16));
+            const char *c = *(char **)(e08777848(l, i) + 24) + 17;
+            const int &d = *(int *)(e08777848(l, i) + 28);
+            trace.debug(s08777848, i, k, a, g, c, d);
+        }
+    }
+}
+
+char *a08789f10(void *key) __asm__("FUN_087851a8");
+char *b08789f10(void *l) __asm__("FUN_08784ff8");
+void c08789f10(void *s, void *l, int *key, void *o) __asm__("FUN_08789b74");
+int d08789f10(void *l, int *key) __asm__("FUN_08780c34");
+void e08789f10(int *key, CHBString *s) __asm__("FUN_087882e4");
+extern const CHBTraceInfo t08789f10 __asm__("d_09cf892c");
+extern const char s08789f10a[] __asm__("s_095f3f7c");
+extern const char s08789f10b[] __asm__("s_095f3fc0");
+
+void f08789f10(char *self, int *key) __asm__("FUN_08789f10");
+void f08789f10(char *self, int *key)
+{
+    CHBTrace trace(&t08789f10);
+    if (*key <= 0) {
+        trace.error(s08789f10a);
+        return;
+    }
+    char *l = self + 200;
+    if (*(int *)l > 0) {
+        char *p = a08789f10(key);
+        if (*(long long *)p == *(long long *)b08789f10(l) && *key == *(int *)l)
+            goto end;
+    }
+    {
+        CHBString s;
+        e08789f10(key, &s);
+        if (trace.isEnabled(64))
+            trace.debug(s08789f10b, (const char *)*(char **)&s + 17);
+        c08789f10(self, self + 200, key, self + 96);
+        d08789f10(self + 200, key);
+    }
+end:;
+}
