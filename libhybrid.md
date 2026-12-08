@@ -168,8 +168,10 @@ generated from the firmware file.
 
 ## Parked
 
-- `hglMeshCreate` (465 of 586): a first pass. The zeroed buffers as initializers and the counters declared before
-  them got the prologue close; the frame slots of `buf` and its views still differ. The original zeroes the type
-  fields through `r0`, passes `ctx` back from `fpul` (`sts fpul,r4`) and keeps `k` at `@(52)` and `ok` at `@(56)`.
+- `hglMeshCreate` (460 of 586, 129 of 552 lines aligned): `parts` declared first and `i, j, k, nparts, ok` and the
+  zeroed buffers after the pointers give the original's frame slots (`parts` 32, `buf` 36, `k` 52, `ok` 56). Left:
+  the original sets the buffers' `type` zero in `r0` before `k = 0` (so `ctx` goes back to `r4` from `fpul`) and
+  the register choice in the quad loop. `{0, 0, z}` with `register unsigned z __asm__("r0") = 0;` gets the `r0`
+  but cse then stores `k`'s zero into the other fields (516); `{0, 0}` and `{0}` change nothing.
 - The OpenVG implementation (from `0x27480`) has no strings or structure of a published one (Khronos RI, AmanithVG):
   the only paths are Hybrid's own `libs/hgjava/src/c/core/*.c`, so it is Hybrid's in-house engine, decompiled by hand.
