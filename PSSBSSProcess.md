@@ -781,6 +781,7 @@ reached.
   reloads `st`'s 0 from its slot, so level lands in r10 instead of r13 and the sprintf address is cse'd into r13.
   A `zero`/`lvl = 0` local (before or after `st`), `st` assigned later, volatile `st`, the 28 check after the
   join and the file-flag sweep don't give it.
+  Retry (unpark-pss-b10, out/wip/unpark-pss-b10/Mds_Dial_pb.c): the pair-move sweep gets 272.
 - Mds_PbDecodeUcs2 (08179590, C in out/wip/unpark-pss-b4, ~200 of 232 halfwords): `"80"` (strstr `"FFFF"` then
   FUN_08046bc4, else gsm0_To_utf8), `"81"`/`"82"` (malloc `len / 2`, hex decode, Mds_PbDecodeUcs2Ext with base
   `buf[2] << 7` or the u16 at `buf + 2`) and a gsm0_To_utf8 fallback, each a `static __inline__` helper; strncmp's
@@ -812,6 +813,14 @@ reached.
   Retry (unpark-pss-b9): the remaining difference is the case set: balance_case_nodes counts ranges twice and picks
   the pivot by count, so the original has one more case node below 0x110 or one fewer above. Reading the original's
   compare constants per tree node gives the missing or extra label.
+  Retry (unpark-pss-b10, out/wip/unpark-pss-b10/Psc_HandleFrame.c, 312 to 44 aligned lines): the tree matches with
+  `case 0x158: ret = 4; break;` as its own arm before 0x159's (also `ret = 4`), and two own arms `case 0x402: ret =
+  6; break;` and `case 0x403:` (any value above 0x401 works) that behave like `default` but are not stripped; `info`
+  declared after `p`. Left: crossjump/layout of the `ret = 0` tails (the original's case 9 and 0x117 branch into a
+  `mov #0,r11` block placed between the 0x219 and 0x400 arms; moving the `ret = 0` group there is worse), 0x127's
+  `f[7] == 1` with an `extu.b` the original keeps, 0x219's `f[10 - j]` loop that ours strength-reduces (int/char `j`
+  and index forms don't change it), and 0x400's zero bytes stored from the type register (r2) where ours uses `state`
+  (r9).
 - Psc_FrameReadAck (08186d7c, C in out/wip/pss-r5, 11 halfwords): the ack-frame arms after the checksum compare
   only. The original issues `mov #4,r1` before the `r14+6` address of `ack[2] = 4` (so dbr takes it from both arms
   into the `bf.s` slot) and `r14+7` for `ack[3]` before the `f[0x209]` store; ours computes each address first.
@@ -866,13 +875,6 @@ reached.
   The out/wip/pss-high10 draft is gone.
 - DA_vcExport_Encode_strcat (080be534, C in out/wip): the original spills `ret` and `max` to frame slots and saves
   r12/r13 without using them. `volatile` ret/max gives the frame but not the r12/r13 saves, and swaps dst/src.
-- GPhoneCpin_Start (081a30a0, C in out/wip/pss-high, 71 halfwords): the prologue zero for `c->cmd[0]` is the hidden
-  zero (`int z = 0; __asm__ ("" : "+r" (z));`) pinned to r10, with `mode` pinned to r11 (GPhoneDtmf_Send, in C, needed
-  only the hidden zero, a `goto` to put the status-4 dispatch before the send path and a `union { char *arg; int i; }`
-  request field so the `arg` load stays behind the `idx` store). Left: the `req->arg` load is scheduled before the
-  frame setup, and the original keeps `c + 88` in r9 for the sprintf argument; a `cmd` pointer local gets r9 but drops
-  the `mov r8,r5` in the mode-1 `bf.s` slot (90).
-  Retry (unpark-pss-b5): a local copy of `req` leaves the `req->arg` load ahead of the frame setup (62 lines).
 - sDA_BssOppWrite_callDataComposeFunc (080bbde8, C in out/wip/pssl3, 57 halfwords): register allocation only; the
   `ret`, first-list and second-list locals rotate through r9/r10/r11 against the original. Retry (out/wip/unpark-pss-b):
   without the draft's `asm ("" : "+r" (da))` it is 32 aligned lines: ours then keeps `da + 64` in r13 and spills
@@ -937,6 +939,10 @@ reached.
   the same late copy as smlp_Deinit; the original copies `h` to r8 (r10) in the first call's delay slot or after
   the first field test, ours at entry. It also shares one zero register for all its clears. `void *` parameters with
   typed locals, initialised locals, chained clears, nested and single-exit shapes and operand swaps tried.
+  Retry (unpark-pss-b10, out/wip/unpark-pss-b10): the pair-move sweep gets 45 of 66 (`f64 = 0` after `mode = 2`,
+  `state = 1` after `pending = 0`; smlp_Init_pb.c). A block-local `register struct smlp *s __asm__("r8") = h` after
+  the `h == 0` test, all stores through `s` (si1.c), gives the prologue and the delay-slot copy; left: the original
+  sets `mov #1,r2` before the f64 clears and stores `state` through r1, and the 0x14fc-based store order.
 - SMS_PhoneSMSPeekDetail_Call (080956cc) and SMS_PhoneSMSReadDetail_Call (08095990), PeekDetail's C in
   out/wip/pss-mid4: with `int *const pResult` and `struct SMSEntry *const pSMSEntry` the entry copy and registers
   match; 55 halfwords from the resp stores on: the original stores `resp.entry` through `r12 = r14 + 96` (`mov
@@ -961,6 +967,10 @@ reached.
   after `result = 0; pErr = &err;`, plus `__asm__ ("" : : "m" (ncol));` at the head of the `r != 0` arm, gives the
   original's slots and all four registers. Left: the prologue computes `&ncol` (r8) before `pErr` (r10) and stores
   `nrow` before `err`; all 720 orders of the init statements and `"=m"`/`"m"` uses of `err` don't change it.
+  Retry (unpark-pss-b10): the address loads come out in the order of each local's first use, and the `"=m"
+  (ncol)` asm is the first use of `ncol` (ours: ncol, result, err, nrow; original: nrow, err, result, ncol). A
+  pair-move sweep (every two of the 12 top statements, window 8) stays at 8; `"=V"`/`"+m"`/`"=g"` constraints, an
+  asm on `ncol` and `err` together, the asm after `nrow = 0`, and no `pErr` (`&err` twice) are 8 to 73.
 - SMS_GcfMsgMgr_Call_DeleteEntryCB (08094920, early draft in out/wip/pss-r2, 452 halfwords differ, 606 against 610):
   sSMS_DeleteEntry and sSMS_CheckObject inlined (strings name both), frame 80: obj 0, storage 36 (`unsigned`), count
   40, items 44, index 48, result 52, value 56, str 60, spills objectId/mode 64/68 and CheckObject's ret/ok 72/76.
@@ -981,6 +991,8 @@ reached.
   Retry (unpark-pss-b6, out/wip/unpark-pss-b6/g_sdec.c): a greedy search of barrier-free hard-register dummies
   (an uninitialised input or a def/use pair per statement, variable and register; r9-r11; `sweep.py`/`greedy.py`
   there): 170 to 89 from the pss-low5 draft, then flat.
+  Retry (unpark-pss-b10, out/wip/unpark-pss-b10/sdec_pb.c): the pair-move sweep on the pss-low5 draft gets 99
+  (`int ret = 0;` declared after `dest`); `call` pinned to r9 on top of that doesn't fix the rest.
 - SermuxLink_RecvCtrl (0815df0c, C in out/wip/pss-high6, 76 halfwords): the control-frame handler (`type` 0x63, 0x0f
   and 0xef switch, a `switch (ctrl)` for 0x2f/0x43 inside 0x63). Same instructions; cross-jumping keeps the first
   `SermuxLink_SetState` sibcall (after `Sermux_SendVersion`) and redirects case 0x0f's into it, where the original
@@ -1015,7 +1027,10 @@ reached.
   char` argument then leaves the call usage HImode) keeps the timerStart sibcall epilogue apart: 40. A greedy search
   of empty asm uses then gets 17 (`f` at the top and after case 7, `next` after case 5's linkEvent: an uninitialised
   use makes `next` live from the entry, so it conflicts with `f` and takes r11); the case 5 use also turns two
-  sibcalls into calls, so the real source has some other reason for `next` to conflict with `f`. Uses of `f` after
+  sibcalls into calls, so the real source has some other reason for `next` to conflict with `f`.
+  Retry (unpark-pss-b10, out/wip/unpark-pss-b10/l2h.c): case 9's `obex_linkSetup(...) == 2` leaves the loop (`if (r
+  == 2) break;`, the original's `bt` goes to the epilogue), which the address-normalising diff hid; it changes no
+  allocation (still 40 without the asm uses, 17 with them). Uses of `f` after
   the case 4/6/27 loops are 39-49, passing `f` to their callbacks 77.
 - sDD_AnalyzeKeyPhoto (0808ee20, C in out/wip/pss-mid10, 4 halfwords): only sched2 placing the
   ObjectAccessCore_Blob_Add (080c0ddc) address load after the stack-argument stores instead of before `add #16`.
@@ -1145,6 +1160,12 @@ reached.
   original's `ret` in r1 and the shared exit. Left: the original keeps `&in.len` (r14+8) and `&in.size` (r14+12) in
   r9/r10 and sml_b64Encode in r11 (n's register) across the three encode calls; ours stores `in.len` through
   `mov #8,r0; @(r0,r14)`. Inline helpers for either arm are worse (105-114).
+  Retry (unpark-pss-b10): every HImode field store gets its own address pseudo at expand and cse shares them, so
+  `&in.len` is a pseudo (4 refs over 56 insns) that loses global allocation: ours gives sml_b64Encode's address r10
+  and `n` r11 apart, the original shares r11 between `n` (dead after the first stores) and the encode address and so
+  has a register left for `&in.len`. A function-pointer local for the encode calls (set at each point before the
+  first call), an asm use of `&in.len`, `in.len = in.size = n` chains and a pair-move sweep of the arm's 22
+  statements (window 4) don't give it.
 - smltObex_Event (080b4154, C in out/wip/pss-mid16, 51 halfwords): the OBEX client callback (`ev->obex - 52` is the
   transport). Matching shape: case order 1, 7, 6, 2 (`down:`), 5, 3, 4, 8, an `r` variable with `if (r != 2)
   smlt_Next(t)` after the switch, and case 4's else arm as `if (ev->rsp != 0x80) smlt_Next(t)`. Left: ours cross-jumps

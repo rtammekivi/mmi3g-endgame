@@ -1576,6 +1576,13 @@ When a function is within a few dozen halfwords and 5–10 plausible C shapes ex
   function takes a minute; `mm_format_negotiate.c` (two asms at the outer loop head) and `mm_text_swap.c` (a dummy
   over the whole body) matched at slots nobody would have guessed. Under 2.95 C the asms must follow the
   declarations.
+- **A compare tree that splits at another pivot (GCC 3.4)**: `balance_case_nodes` counts nodes (ranges twice) after
+  `group_case_nodes` merges consecutive values whose labels reach the same first insn and `strip_default_case_nodes`
+  drops those reaching the default's. Run both trees over every value (a small simulator of `cmp`/`bt`/`bf`/`add #`
+  on the switch register) and compare which arm each value reaches; then sweep one extra own arm (`case K: ret = 6;
+  break;` that behaves like `default` but is a separate insn, so it is not stripped) over all K and score by the
+  sequence of the tree's `mov.w` constants. Two arms with the same body (`ret = 4;`) stay separate nodes, where two
+  labels on one arm form a range (Psc_HandleFrame: 0x158 its own `ret = 4` arm, plus own arms at 0x402 and 0x403).
 - **An asm run that only works from N copies on**: cse flushes its hash table after every 1000 insns of a block
   (`cse_basic_block`), so in a long straight run of stores the count of RTL insns before a point decides where the
   constants and base addresses are rebuilt. When N empty asms help only for N at or above some k, the original has
@@ -1611,6 +1618,11 @@ When a function is within a few dozen halfwords and 5–10 plausible C shapes ex
   between the early-return stores, so crossjumping could no longer merge the tails. One exit
   (`if (n != 0) { ... } else { ...stores... } return 0;`) puts the `mov #0,r0` in a join block of its own
   (`nv_asf_parser_wstr.cc`).
+- **A field load ours hoists into the prologue, ahead of a frame-slot store** (`mov.l @(8,r5),r1` before `add #-36,r15`
+  where the original loads it after the spill `mov.l r7,@(32,r14)`): sched2 lets a load pass a store of another
+  alias set. `__attribute__((may_alias))` on the loaded struct (alias set 0) keeps it behind the store
+  (GPhoneCpin_Start). A pointer to a struct member reused at a join (`mov r9,r4` for both `sprintf` targets where
+  ours recomputes `c + 88`) is a local set after the early return and used for every access up to the join.
 - **Two fields loaded before the first of two tests**: `int l = rd.len; if (rd.more == 0) if (l == 0)` loads both
   ahead of the first branch; `&&` on two plain locals folds to one `or` test.
 - **Early-out before a destructible local (SjLj)**: when the block layout matches but the short path's registers
