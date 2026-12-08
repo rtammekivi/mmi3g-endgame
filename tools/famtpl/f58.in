@@ -1,0 +1,9 @@
+//@family 0846eac8
+void g@@A@@(char *, int) __asm__("@@P1@@");
+void f@@A@@(char *self, int *a) __asm__("FUN_@@A@@");
+void f@@A@@(char *self, int *a)
+{
+    char *s = self + @@I4@@;
+    *(int *)(s + @@I7@@) = *a;
+    g@@A@@(self, 0x@@P0[2:]@@);
+}

@@ -1,0 +1,13 @@
+//@family 084421e0
+void *opnew@@A@@(unsigned) __asm__("@@P0@@");
+void ctor@@A@@(void *, char *, int, int) __asm__("@@P1@@");
+void tail@@A@@(char *, void *) __asm__("@@P2@@");
+void f@@A@@(char *self, int *a) __asm__("FUN_@@A@@");
+void f@@A@@(char *self, int *a)
+{
+    char *p = (char *)opnew@@A@@(@@I6@@);
+    if (p)
+        ctor@@A@@(p, (char *)a + @@I17@@, @@H18@@, a[0]);
+    *(int *)(p + @@I24@@) = a[@@I21@@ / 4];
+    tail@@A@@(self, p);
+}

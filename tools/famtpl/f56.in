@@ -1,0 +1,10 @@
+//@family 084089fc
+extern const char s@@A@@[] __asm__("@@P1@@");
+void a@@A@@(char *, const char *) __asm__("@@P0@@");
+void b@@A@@(char *) __asm__("@@P2@@");
+void f@@A@@(char *self) __asm__("FUN_@@A@@");
+void f@@A@@(char *self)
+{
+    a@@A@@(self, s@@A@@);
+    b@@A@@(self);
+}

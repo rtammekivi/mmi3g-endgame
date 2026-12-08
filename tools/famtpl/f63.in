@@ -1,0 +1,17 @@
+//@family 08442230
+int find@@A@@(char *, int) __asm__("@@P0@@");
+void upd@@A@@(char *, int *) __asm__("@@P1@@");
+void ins@@A@@(char *, int *, int, int) __asm__("@@P2@@");
+int f@@A@@(char *self, int *x, int a, int b) __asm__("FUN_@@A@@");
+int f@@A@@(char *self, int *x, int a, int b)
+{
+    int r = 0;
+    if (find@@A@@(self, a)) {
+        x[@@I20@@ / 4] = b;
+        upd@@A@@(self, x);
+    } else {
+        ins@@A@@(self, x, b, a);
+        r = 1;
+    }
+    return r;
+}
