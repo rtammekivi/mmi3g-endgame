@@ -3871,6 +3871,7 @@
 0819d7ec src/PSSBSSProcess/AppleIphone_UrcChld.c
 0819d808 src/PSSBSSProcess/AppleIphone_UrcCiev.c
 0819d824 src/PSSBSSProcess/AppleIphone_UrcCind.c
+0819d840 src/PSSBSSProcess/AppleIphone_UrcClcc.c
 0819dbdc src/PSSBSSProcess/AppleIphone_UrcClip.c
 0819dc6c src/PSSBSSProcess/AppleIphone_UrcCnum.c
 0819dd08 src/PSSBSSProcess/AppleIphone_UrcCops.c

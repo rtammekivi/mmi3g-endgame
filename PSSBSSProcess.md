@@ -748,7 +748,6 @@ noted. Halfword and line counts are the size of the difference.
   The out/wip/pss-high10 draft is gone.
 - DA_vcExport_Encode_strcat (080be534, C in out/wip): the original spills `ret` and `max` to frame slots and saves
   r12/r13 without using them. `volatile` ret/max gives the frame but not the r12/r13 saves, and swaps dst/src.
-- AppleIphone_UrcClcc (0819d840, 924 bytes) is far from the sibling drivers' C.
 - GPhoneCpin_Start (081a30a0, C in out/wip/pss-high, 71 halfwords): the prologue zero for `c->cmd[0]` is the hidden
   zero (`int z = 0; __asm__ ("" : "+r" (z));`) pinned to r10, with `mode` pinned to r11 (GPhoneDtmf_Send, in C, needed
   only the hidden zero, a `goto` to put the status-4 dispatch before the send path and a `union { char *arg; int i; }`

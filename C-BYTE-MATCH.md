@@ -1033,6 +1033,10 @@ Before rewriting control flow or shuffling locals, verify every callee and param
 - **A constant set in a callee-saved register long before its first use** (`mov #12,r12` ahead of a run of calls
   that never read it) is a local assigned at that point: `int n; ... n = 12;` before the calls, and every later use
   (`SetNumber(.., n)`, `h->fc94 = n;`) reads `n`; a literal at the uses loads it fresh each time (GsmSia_Create).
+- **Two branches for `x == K && p != 0`** (`cmp/eq; bf.s; tst; bt.s`) where ours does `movt`/`negc`/`and` is a
+  nested `if (x == K) { if (p != 0) ... }`; the `&&` form is if-converted into one test. A "far from the siblings"
+  function is still worth starting from the closest matched sibling: AppleIphone_UrcClcc matched in three drafts
+  from Hfp10Clcc_UrcClcc's source (its `pn = name; *pn = empty[0];` buffer init included).
 
 ## 5. Sweep small hypotheses instead of guessing one by one
 
