@@ -120,7 +120,7 @@ A sweep of k empty `__asm__ volatile ("")` (k 1-16) after every statement, two g
 DmlMgr_GcfMsgMgr_SysCallRegisterDmlServiceCB to GPhoneTask_Process. Gains (raw halfwords) are noted per entry, with
 the drafts in out/wip/unpark-a4; no change for DmlMgr_..._SysCallRegisterDmlServiceCB, sDmlMgr_IdentifyDevice,
 sNetAccess_UpdateThread, PCtrl_BssHfpRemoteFeaturesGet_Call, PB_GcfMsgMgr_Call_GetStorageTypesCB,
-RcssMsgReceive_SmsReadStorages, sPhone_Callback, GPhoneTask_Process, SIMClient_callback and Sermux_Receive, and at
+RcssMsgReceive_SmsReadStorages, sPhone_Callback, SIMClient_callback and Sermux_Receive, and at
 most 1-4 for AT_strtoul, PB_GcfMsgMgr_Call_GetPhonebookCB, sNetAccess_RecvSermuxPorts, sPhonebook_BckGrndDwnldStorage,
 AbProfileGetInfo and GPhoneSrv_SyncLines.
 
@@ -217,6 +217,7 @@ AbProfileGetInfo and GPhoneSrv_SyncLines.
   r10/r9/r11) and the object fill stores in another order. Declaration permutations, an `int` `e` and one shared
   result check tried.
   Asm-run sweep: 154 to 106.
+  Flag/expect sweep: no change.
 - VCard_GcfMsgMgr_Call_RecvGetDataCB (0804dc58, C in out/wip/pss-low8, sVCard_Action_RecvGetData inlined): the
   structure matches. Still different: the `state & 1` test (the original indexes with the base in r0 and ands
   with 1 in r2), `count` in r1 instead of r7, the second RingBuf_GetCount address hoisted into r7, and the
@@ -254,6 +255,8 @@ AbProfileGetInfo and GPhoneSrv_SyncLines.
   cse makes a register canonical for a constant when its last use lies beyond the path). Switch, `cmd` variable
   forms and `max-cse-path-length` tried.
   Asm-run sweep: 466 to 438.
+  Flag/expect sweep: `max-cse-path-length=5` with an expect on the MutexWait test gives 151 aligned lines but 466
+  raw.
 - PB_PhoneRegisterEvents_Call (0805c124, C in out/wip/pss-low7, an older 113-halfword draft in out/wip/pss2): the
   DD_PhoneRegisterEvents_Call shape. The original gives `ret` r8, shared with the memset address of the prologue,
   so `ret` is born after the memsets and `m` lands in r9. With `ret = 2` in the `m == 0` arm if-conversion hoists it
@@ -263,6 +266,7 @@ AbProfileGetInfo and GPhoneSrv_SyncLines.
   flag and path lengths 1-11 gives 106 at best (`-fno-cse-follow-jumps`), and a greedy asm-block search on
   `o`/`kind` (two rounds) 76: the shape is still wrong, not the allocation.
   Asm-run sweep: 61 to 58.
+  Flag/expect sweep: no change.
 - DA_vcExport_Key_ORG (080bef64, C in out/wip/pss-mid6): 2-5 values (`num < 2` errors but still emits the line,
   each Get past the second guarded by `num > i`, each later value appended only when non-empty). The original sets
   `ret = 1` again in the parser test's slot and the GetNum arm and loads a fresh `mov #1` for the `num` compare, so
@@ -281,6 +285,7 @@ AbProfileGetInfo and GPhoneSrv_SyncLines.
   original has r2 (and `m` r3). A pinned `err` in r2 (23), occupying r1 around the error load and every a/b/type store
   order with `m = ctx->m` inside or before the test tried.
   Asm-run sweep: 17 to 14.
+  Round a5: store orders and asm positions stay at 14.
 - DataAccess_Call_ExportVCardCB (080b8900, C in out/wip/pss-mid9): 166 halfwords; ours keeps a cse'd 0xfc base and a
   zero in r9/r11/r12 across the CheckSendVCardBuf call, the original recomputes 0x130 as 0x154-36 with fresh `mov #0`.
   Unsigned kind, a local opp, a switch on response, -fno-cse-follow-jumps and reordering tried.
@@ -311,6 +316,7 @@ AbProfileGetInfo and GPhoneSrv_SyncLines.
   taken branch) where the original reloads them, and keeps `in` in r5 where the original copies it to r4; single asm
   uses of every variable at every statement change nothing more.
   Asm-run sweep: 61 to 58.
+  Flag/expect sweep: no change.
 - Base64_Encode (08104fc4, C in out/wip): 25/164 halfwords, block layout only: the original places the shared
   `return
   4` block of the main and pad loops inside the pad loop and the pad loop's `dst++` in a delay slot before its
@@ -344,6 +350,7 @@ AbProfileGetInfo and GPhoneSrv_SyncLines.
   types, `*(line+1)`, a `line` copy and a hand-inlined helper don't change it. In the rewrite `len`, `ret` and `&cmd`
   share r9 and `&args` is r11 in the original.
   Asm-run sweep: 113 to 94.
+  Flag/expect sweep: `-fno-regmove` gives fewer aligned lines (46) but more raw halfwords.
 - AT_strtoul (08117080, C in out/wip/unpark-a2/AT_strtoul.c, 131 of 222 halfwords, all from one register choice): a
   24-bit BSD strtoul with `flags` (1 unsigned, 2 neg, 4 overflow, 8 any), `unsigned base`, a `switch` AT_isblank,
   `(base == 1) | (base > 36)`, nested `if`s for the `0x` skip and `(char)x - 55` for letters; everything up to the
@@ -363,6 +370,7 @@ AbProfileGetInfo and GPhoneSrv_SyncLines.
   `_Bool` (`!renamed` is `xor #1`) spilled to frame 92. Left: e/cmd swapped (r9/r10), the zero stores take a fresh
   r2 instead of `failed`'s r12, and the state bodies' delay slots and shared tails differ.
   Asm-run sweep: 692 to 581.
+  Flag/expect sweep: `max-cse-path-length=2` gives 216 aligned lines but 686 raw.
 - 081294f4 (~2680 bytes): not started.
 - 0812b470 (4528 bytes), 0812c620 (~13 KB, sPhone_ProcessResponse): not started.
 - sPhone_Callback (0812f964, 2644 bytes, C in out/wip/pss-r4d, 6 halfwords; sPhone_ProcessEvent and
@@ -378,6 +386,8 @@ AbProfileGetInfo and GPhoneSrv_SyncLines.
   source-order permutations (with and without the union), `long pos`, field-type variants (int/long/pointer), separate
   zero variables, pointer-based stores, union wrappers, and temp variables for the calloc result don't change this.
   Zero and one pinned to r2/r3 without a barrier still leave the 0/24 and add/store order (8).
+  Round a5: asm runs and asm uses of `p`/`err` (1-6, with and without a barrier) around the dial stores don't move
+  them (8).
 - From an interrupted wave, C drafts in out/wip with no notes yet: sPhone_GetWriteError.
 - sPhone_ReadPhonebookEntryCallback (081339e8, C in out/wip/pss-r4): the Edit callback's shape with a read arm in
   the cmd union (`type = 41`, book/first/last/entries/count). Frame and entry stores match with `respId` and the five
@@ -422,18 +432,12 @@ AbProfileGetInfo and GPhoneSrv_SyncLines.
   REG_EQUIV: a typed local copy (`int *pHfpResult = pResult;`), a wrapper around a `static inline` body (also with a
   `void *const` parameter) and the `max-cse-path-length`/`-fno-cse-*` flags don't keep it (cse merges the copy;
   path length 3 keeps it but breaks the rest). `{ result; ret; char end[]; }` after `req` puts `req` at 48.
+  Round a5: flag, expect, asm-run and asm-use (1-6 per parameter, with and without a barrier) sweeps stay at 8.
 - sNetAccess_GetStatCallback (0814e734, C in out/wip/pss-r4): `if (n->powerState) str = ToString(&n->status); else
   switch (n->status)` with cases 0-7 (1 and 7 ToString, the others the `NAD_STATUS_UNDEFINED` literal) gives the
   8-entry byte table, but flow2's crossjumping merges the three ToString blocks the original keeps (and ce3 hoists the
   literal above the range check); `-fno-crossjumping` keeps them but then the error-call tails the original shares
   stay apart. `case 0: case 2: ... default:` labels drop the table.
-- sNetAccess_SendVersionResponse (0814ec28, C in out/wip/pss-r4): the code matches but for a rotation of r9-r12:
-  `err` gets r12 where the original has r9, and the cse'd function addresses sit one register lower. That needs
-  `void *handle` with `n = handle` after the first test, hw/sw declared before the lists, and a separate Append call
-  per arm of both version choices (crossjumped into one `jsr`). `register int err __asm__("r9")` gives everything
-  but the shared zero (stores use r1/r0, 15 aligned ops); unsigned/long `err`, declaring it last or zeroing it late
-  don't move it.
-  Asm-run sweep: 67 to 59.
 - sNetAccess_UpdateThread (0814c194, 7 halfwords, C in out/wip/pss-r4b): everything matches but the stores after
   the `msleep(1000)`: the original loads `remain`'s 32 into r0 with the spill base in r2 (state's 1 in r3), ours
   takes base r1 and values r2/r3, and sched2 then hoists the strlen address into r0. These are reload registers,
@@ -445,6 +449,11 @@ AbProfileGetInfo and GPhoneSrv_SyncLines.
   `end` merged into `ret`, the `K\r` TryWait result in `left`, a `switch (state)`, `if (n->updDone == 0) if
   (timeout > 0)` nested, `Info(...); err = 1;` order and the final loop as `if ((sema = n->updSema) != 0) for (;;)
   { if (TryWait(sema) != 0) break; ...; sema = n->updSema; }`.
+  Round a5: `state = 1; remain = 32;` in that order with one `__asm__ ("" : : "r" (n));` at the top of the MutexWait
+  failure block gives the stores (2 aligned lines, out/a5/ut/UpdateThread.best.c), but that block then schedules the
+  pool load of the message before `mov.l @r8,r4`, which dbr moves into the `bra` slot (the original keeps the r4
+  load first and a `nop`). A use of the spilled `result` there instead costs a reload insn (3-6); typed `owner`
+  copies, a pinned r4 and barriers bring back the 7.
 - AT parser (C in out/wip): AT_ParamString (08158330) copies its stack argument `outlen` into a frame slot (try an
   address-taken local struct, WHOLE-BINARY.md section 8). AT_Parse (08157908) has a `negc id; cmp/eq #1` loop test.
   AT_ParseParam (08157a40) is a first draft (frame 16 vs 12). 08156f60 (2084 bytes) not started.
@@ -470,6 +479,7 @@ AbProfileGetInfo and GPhoneSrv_SyncLines.
   16-byte table at 083b1934 with `name + "_" + msg` built by calloc/strcpy/strcat, then RespMsgListenerSrc
   08156f60 and EvntMsgListener 08156d80) inlined; then ThreadCreate of the timer and process threads.
   Asm-run sweep: 428 to 357.
+  Flag/expect sweep: no change.
 - GPhoneSrv_SyncLines (0815bbd8, 1508 bytes, C in out/wip/unpark-a3, 756 vs 754 halfwords, ~50 op lines off,
   registers right): compares `lines[7]` (0x3684) with `prev[7]` (0x2c90) into a per-line `changed` mask, counts
   lines per `used` state into `cnt[10]`, copies lines to prev, updates `active`, sends one 0x174-byte message per
@@ -481,13 +491,6 @@ AbProfileGetInfo and GPhoneSrv_SyncLines.
   `? 1 : 0`, `!(== 0)`, `1 - (== 0)`, `> 0` give `negc`), the message fill order and the bitfield masks' order.
   Retry: `{ int t = changed == 0; n += 1 - t; }` gives `movt; sub` (fewer diffs, 276 raw) but not the original's
   `tst; subc; add #1`; `-(changed == 0) + 1` in a temporary gets the `subc` but moves `i` to r13.
-- SmsPdu_InitString (08159bcc, C in out/wip/unpark-a2/SmsPdu_InitString.c, ~48 instructions): the index block is
-  SmsPdu_EncodeDeliver's (`b = buf[k]; x = k++;` forms, VP length `if (fo & 8) b = 7; else if (fo & 0x10) b = 1;
-  else b = 0;`, `(unsigned)(b & 3)` switch). Left: the hex loop's `str`/`hi` swap r10/r11 and the original shifts a
-  copy of `hi` (`register int hi __asm__("r11")` fixes the swap only); case 3 computes `idx[11]` into r1 with
-  `pdu + 124` in r2 early (ours r7, base late; `k + ... + 2` orders and `pdu->oa + ...` tried); cases 1 and 6 put
-  the `& 4` constant in r0/r1 where ours uses r3/r0.
-  Asm-run sweep: 305 to 43 (the draft as stored was 305).
 - SmsPdu_DecodeAddress (0815a568, C in out/wip/smsat/SmsPdu_DecodeAddress.c, ~115 halfwords): the BCD digit loop; the
   original keeps the nibbles in frame slots (16-byte frame: pointer 4, loop counter 8, low nibble 12, high nibble 1),
   stores the low one into slot 0 only after the loop, reloads the converter address each iteration and indexes `out`
@@ -505,6 +508,8 @@ AbProfileGetInfo and GPhoneSrv_SyncLines.
   prologue and ev's reads to r4). Two uses over 11 positions (cases, default, end) are no better, and a `self = c`
   copy for the callback, with or without `-fno-cprop-registers`, is 59-60. Runs of empty asms after every statement
   don't move it.
+  Round a5: a laundered or copied `self`, `k` pinned to r5, `const` parameters, a copy of `e`, asm uses of `ev` and
+  `-fno-cprop-registers` with each: none below the stored 13.
 - Sermux_Receive (0815cf18, 612 bytes, C in out/wip/unpark-a3, 19 of 306 halfwords, right size, all registers
   right): one `n` for the case 3/4 length, the FCS header length (`n = f->len > 127 ? 4 : 3`) and the frame length
   (computed before the FCS compare) gives the spilled `len`/`step` (frame 200 with `out[0xc0]`); `*f->wp = c;
@@ -521,6 +526,8 @@ AbProfileGetInfo and GPhoneSrv_SyncLines.
   epilogue's return set is redundant. sched2 orders the loop top the same in both. A return value pinned to r0
   behind a volatile asm puts `mov #1,r0` in the `bra` slot (19), `return step` with `step = 1` before the exit test
   (296), `char`/`unsigned` returns and barriers at the loop top/bottom don't help.
+  Round a5: `__builtin_expect` on the loop, switch, FCS, error and `left` tests, do-while and goto exits,
+  `ret`/`one` variables and `return step` forms leave the `bf.s` slot on `mov #6,r1`.
 - DialUp_GetGPRSContext (08161f20, C in out/wip/pss-r5c, 323 of 440 halfwords, 12 bytes short): `AT+CGDCONT?`
   over `/dev/<device>`, then two passes per `+CGDCONT: ` line (pass 1 sizes and reallocs the 24-byte entry array
   with its strings behind it, pass 2 fills it). Control flow and the two `switch (field)` (jump table for the field
@@ -530,24 +537,10 @@ AbProfileGetInfo and GPhoneSrv_SyncLines.
   `strl`, `stop` on the stack. Ours gives `field` and `p` callee-saved registers and spills `strs`. Flag sweep moved
   nothing.
   Asm-run sweep: 323 to 260.
+  Flag/expect sweep: `-fno-crossjumping` gives 211 aligned lines, raw no better.
 - GPhoneLoader_Poll (08162d2c, 1148 bytes, C in out/wip): first drafts; the original frame (0x128) holds two
   128-byte trace buffers and address-taken `line`/`code` from an inlined ReadLine. Flat C gives 0x118, static inline
   helpers 0x144 with extra spills.
-- GPhoneTask_Process (0816364c, C in out/wip/pss-r5, 3 halfwords; the 2-halfword draft is lost): `state3 = 0` before
-  the third loop is stored from i's fresh zero register (r10) in the original, from ret's (r11) in ours; and the second
-  loop's counter (its own variable `j`, which gets the original's r8/r10 split) starts as `mov r11,r8`, a copy of the
-  zero `ret`, where ours loads `mov #0`. `j = ret` and `j = state2 = 0` fold to the constant (cse knows ret is 0 from
-  the `ret == 0` test), a hard-register `ret` wrecks the allocation; `i = 0` before `state3 = 0` and
-  `--param max-cse-path-length` 1-30 don't help; `j = l->pending` folds to the constant as well and `j = state`/`j = *out`
-  change the frame (94 halfwords). `j = best`, `j = state2`, `j = idx + 1` keep 3; `state3 = i = 0` or
-  `i = 0; state3 = i;` before the loop give 23. `__asm__ ("" : "+r" (ret)); for (j = ret; ...` (anywhere between
-  `best = 0` and the loop) gives the `mov r11,r8` copy but schedules it after the `cmp/ge` (4); `"+r"` on `i` before
-  `state3 = i` or on a `j = ret` copy gives 47-95. `state3 = 0` moved after `*out`, before `ret = 0` or after the
-  deadline call gives 3-71, and a `notify == 0` if/else gives 58.
-  Retry: `state2 = ret` with `j = ret`, `l->pending != ret`, `j = l->pending` before the pending test (120), each
-  with `-fno-cse-skip-blocks`, and runs of empty asms after every statement (1-16) don't give the copy. cse folds a
-  user variable's `j = ret` to the constant whenever ret's qty has a known 0; a store (state2) takes ret's register
-  because a constant store source is not valid on SH.
 - btlink_devctl (081d5550, C in out/wip/btlink_devctl.c): reshaped. Case 0 and case 1 are inline helpers whose
   results go to `ret` through one shared `mov r0,r9` (write(c, ptr, arg) with `ret = -1; if (r == 2) ret = n; else if
   (r == 11) ret = 0;`, pair(c, ptr) owning `a` with nested `if (c->f4 == 0)`, `if (e) {...} else {...; return ret;}`),
@@ -569,6 +562,7 @@ AbProfileGetInfo and GPhoneSrv_SyncLines.
   (`--param max-cse-path-length=3` stops it, 93) and folds the helper's `r + 4` into `q + 7` where the original keeps
   `r = q + 3` in r13 and computes `&bt_glob.aclMtu` before the call (a `g = &bt_glob` pointer, `T *const` and a
   `(q, r)` helper don't change it). The flag sweep is no closer.
+  Round a5: flag and `__builtin_expect` sweeps with the header diff applied stay above the stored draft.
 - bt_hciReqFind (081ec3c4): the inlined request compare keeps its result in r0 and loads both type bytes before
   extending them; ours keeps the result in r2, if-converts `a->f28 == b->f28` to `movt` and orders the cases
   differently.
@@ -638,6 +632,9 @@ AbProfileGetInfo and GPhoneSrv_SyncLines.
   `rx[0]` test and the terminating store), ours keeps 0x8ee8 in r10 across the read call and the copy in r9. Single
   and pair flips of which accesses use `grc` or `g`, the read and the timers as inline helpers, and the retry
   timer's `t = f28; if (t > 0 && (f28 = t - 1) == 0)` with `cfg.f24 = t` are in that draft.
+  Round a5: `void` Poll/Step and `two = 2;` before the else arm's SendError2Router give 24 aligned lines
+  (out/a5/grc4.c). All 512 `grc`/`g` combinations compile alike (cse merges them); an inline read helper and flag,
+  expect and asm-run sweeps don't move the 0x8ee8 held across the read call.
 - bt_l2chCfg (0822891c, C in out/wip/btcore, 51 of 340 halfwords): the configuration events (4 request, 5 response,
   18 done, 23 retry). Case 4 and 5 bodies are static helpers (their parameter copies are the original's spilled `c`
   and the `mov r4,r12` copy for bt_l2discReq), the option writes go through `o = c->opt` (alias set 0, so `c->reg` is

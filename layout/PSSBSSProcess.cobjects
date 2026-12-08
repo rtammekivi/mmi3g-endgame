@@ -2331,6 +2331,7 @@
 0814e548 src/PSSBSSProcess/sNetAccess_DeRegEvntCallbck.c
 0814e84c src/PSSBSSProcess/sNetAccess_RestFactCallback.c
 0814e9c0 src/PSSBSSProcess/sNetAccess_GetIODumpCback.c
+0814ec28 src/PSSBSSProcess/sNetAccess_SendVersionResponse.c
 0814efbc src/PSSBSSProcess/sNetAccess_GetVerCallback.c
 0814f120 src/PSSBSSProcess/sNetAccess_ResetSermuxPorts.c
 0814f17c src/PSSBSSProcess/sNetAccess_CloseSermuxPorts.c
@@ -2394,6 +2395,7 @@
 08159808 src/PSSBSSProcess/SmsPdu_EncodeBcd.c
 08159848 src/PSSBSSProcess/SmsPdu_EncodeDeliver.c
 08159b88 src/PSSBSSProcess/SmsPdu_HexDigit.c
+08159bcc src/PSSBSSProcess/SmsPdu_InitString.c
 0815a028 src/PSSBSSProcess/SmsPdu_ToHex.c
 0815a0b4 src/PSSBSSProcess/SmsPdu_GetAddress.c
 0815a16e src/PSSBSSProcess/SmsPdu_DcsAlphabet.c
@@ -2609,6 +2611,7 @@
 08163438 src/PSSBSSProcess/GPhoneTask_Add.c
 08163518 src/PSSBSSProcess/GPhoneTask_Remove.c
 081635b0 src/PSSBSSProcess/GPhoneTask_Restart.c
+0816364c src/PSSBSSProcess/GPhoneTask_Process.c
 08163820 src/PSSBSSProcess/GPhoneTask_GetCurrent.c
 08163862 src/PSSBSSProcess/GPhoneTask_Trigger.c
 081638e0 src/PSSBSSProcess/GPhoneTask_Delay.c
