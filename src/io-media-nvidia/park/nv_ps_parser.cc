@@ -194,7 +194,7 @@ int CNvMpegPsParser::GetBuffer(int i, unsigned n, int *ok)
 {
     NvPsBuf *b = &bufs[i];
     *ok = 0;
-    if (b->data && b->used + n > b->size) {
+    if (b->data && b->size < b->used + n) {
         int r = sink->vt->deliver(sink, b);
         if (b->used == 0)
             b->busy = 0;
@@ -222,9 +222,10 @@ int CNvMpegPsParser::GetBuffer(int i, unsigned n, int *ok)
         b->idx = i;
         b->busy = 0;
         b->seq = seq++;
-        cur = &bufs[i];
-        cur_data = bufs[i].mem;
-        cur_end = bufs[i].mem + bufs[i].size;
+        NvPsBuf *c = &bufs[i];
+        cur = c;
+        cur_data = c->mem;
+        cur_end = c->mem + c->size;
     }
     *ok = b->data != 0;
     return 0;
@@ -234,87 +235,6 @@ int CNvMpegPsParser::GetCount(long long *out)
 {
     *out = 1;
     return 0;
-}
-
-int CNvMpegPsParser::Put(int type, int idx, const void *src, unsigned n, int has_pts, long long pts, long long dts,
-                         int x, void *p)
-{
-    register int pin_d0 __asm__("r10");
-
-    NvPsBuf *b = &bufs[type];
-    int r = 0;
-    b->busy = 1;
-    if (b->used + n > b->size)
-        return 0x8000000a;
-    if (has_pts)
-        b->pts = pts;
-    else if (b->used == 0)
-        b->pts = NV_TIME_INVALID;
-    b->dts = dts;
-    if (x)
-        goto copy;
-    if (p != b)
-        goto copy;
-    if (src != b->data + b->used)
-    copy:
-        memcpy(b->data + b->used, src, n);
-    b->used += n;
-    b->sub = idx;
-    if (__builtin_expect(type == 0, 0))
-        b->stream = &as[idx];
-    else if (type == 1)
-        b->stream = &vs[idx];
-    else
-        b->stream = 0;
-    if (b->size == b->used) {
-        r = sink->vt->deliver(sink, b);
-        if (__builtin_expect(!NV_SUCCEEDED(r), 0)) {
-__asm__ volatile ("" : "=r" (pin_d0));
-            b->used -= n;
-__asm__ ("" : : "r" (pin_d0));
-            return r;
-        }
-        b->mem = 0;
-        b->data = 0;
-        b->busy = 0;
-        b->size = 0;
-        b->used = 0;
-        if (cur == b) {
-            cur = 0;
-            cur_data = 0;
-            cur_end = 0;
-            cur_off = 0;
-        }
-    } else if (cur == b) {
-        cur_data = b->data + b->used;
-        cur_off = 0;
-    }
-    return r;
-}
-
-int CNvMpegPsParser::AddAudio(int i, int x, int y, const NvPsAInfo *const p)
-{
-    if (i != 0)
-        return 0x8000000a;
-    int r = 0;
-    adone = 1;
-    if (state == 6 && vdone) {
-        state = 3;
-        r = 3;
-    }
-    if (state != 5)
-        flags.Set(0, 0);
-    has_audio = 1;
-    as[i].valid = 1;
-    as[i].type = y ? 2 : 1;
-    as[i].x12 = p->x0;
-    as[i].x16 = p->x4;
-    as[i].x20 = p->x8;
-    as[i].x24 = p->x12;
-    int t = sink->vt->audio(sink, &as[i]);
-    if (t)
-        r = t;
-    return r;
 }
 
 int CNvMpegPsParser::X5()

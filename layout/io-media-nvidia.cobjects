@@ -974,9 +974,11 @@
 081228c0 src/io-media-nvidia/nv_mpeg_ps_parser_get_size.cc
 08122940 src/io-media-nvidia/nv_mpeg_ps_parser_restart.cc
 08124460 src/io-media-nvidia/nv_ps_parser_get_pos.cc
+08124600 src/io-media-nvidia/nv_ps_parser_put.cc
 081247e0 src/io-media-nvidia/nv_ps_parser_remove_video.cc
 081248e0 src/io-media-nvidia/nv_ps_parser_add_video.cc
 081249e0 src/io-media-nvidia/nv_ps_parser_remove_audio.cc
+08124ac0 src/io-media-nvidia/nv_ps_parser_add_audio.cc
 08124c00 src/io-media-nvidia/nv_ps_parser_set_info.cc
 08124d60 src/io-media-nvidia/nv_ps_parser_set_time.cc
 08125000 src/io-media-nvidia/nv_ps_flags.cc
