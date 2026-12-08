@@ -248,6 +248,7 @@
 08088320 src/io-media-nvidia/mm_media_allocator.c
 080887a0 src/io-media-nvidia/mm_media_buf_ref.c
 08088920 src/io-media-nvidia/aoi_vlog.c
+08088960 src/io-media-nvidia/aoi_load.c
 08088b60 src/io-media-nvidia/wms_dcmd.c
 08088be0 src/io-media-nvidia/meta_tag_add.c
 08088d20 src/io-media-nvidia/wms_wait_event.c

@@ -106,9 +106,9 @@ template <class T> struct NvPtr {
 struct NvOwner;
 struct NvOwnerVt {
     void *v[3];
-    int (*poll)(NvOwner *o);
+    int (*poll)(NvOwner *o, NvBuf *b);
     void *v4;
-    void (*eos)(NvOwner *o);
+    int (*eos)(NvOwner *o);
     void (*error)(NvOwner *o, int r);
 };
 struct NvOwner {
@@ -141,7 +141,7 @@ struct NvSrcBaseN {
 struct NvSrcHostN {
     char pad0[8];
     NvOwner *owner;
-    int Poll() { return owner->vt->poll(owner); }
+    int Poll(NvBuf *b) { return owner->vt->poll(owner, b); }
     void Eos() { owner->vt->eos(owner); }
     void Error(int r) { owner->vt->error(owner, r); }
 };
@@ -168,7 +168,7 @@ int nv_queue_destroy(void *q) __asm__("FUN_08106ba0");
 int nv_queue_get(void *q, NvBuf **b) __asm__("FUN_08106bc0");
 int nv_ev_wait(void *e, NvRead *r) __asm__("FUN_0819be40");
 int nv_ev_read(void *e, int size, int x, int id, int *len) __asm__("FUN_0819cb20");
-int nv_src_stop(NvSrcN *s, int x) __asm__("FUN_080f77a0");
+void nv_src_stop(NvSrcN *s, int x) __asm__("FUN_080f77a0");
 
 int NvSrcN:: process()
 {
@@ -176,7 +176,7 @@ int NvSrcN:: process()
     int r;
 
     if (ptr.get() != 0) {
-        r = Poll();
+        r = Poll(ptr.get());
         if (r == (int)0x80000012)
             return 0;
         if (NV_FAILED(r)) {
@@ -207,16 +207,15 @@ int NvSrcN:: process()
     r = nv_ev_read(ev, 0x800, 0, ptr->id, &rd.len);
     if (r == (int)0x8000001c && rd.more == 0 && rd.len == 0) {
         Eos();
+        goto stop;
+    }
+    if (NV_FAILED(r) && r != (int)0x8000001c) {
+        Error(r);
+    stop:
         nv_src_stop(this, 0);
         ptr.release();
         return 1;
     }
-    if (__builtin_expect(r >= 0 || r == (int)0x8000001c, 0)) {
-        ptr->len = rd.len;
-        return 1;
-    }
-    Error(r);
-    nv_src_stop(this, 0);
-    ptr.release();
+    ptr->len = rd.len;
     return 1;
 }

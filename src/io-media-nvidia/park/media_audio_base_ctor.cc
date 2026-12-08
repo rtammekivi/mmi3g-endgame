@@ -196,6 +196,7 @@ CMediaAudioBase::CMediaAudioBase()
     m_ent[40].def = 5;
     m_ent[57].def = 20;
     m_ent[58].def = 20;
+    __asm__ volatile ("");__asm__ volatile ("");__asm__ volatile ("");__asm__ volatile ("");__asm__ volatile ("");
     m_ent[54].def = 0;
     m_ent[59].def = 20;
     m_ent[60].def = 20;
