@@ -34,6 +34,14 @@ How much each action was traced:
 | 6 Track info | Traced end to end |
 | 7 Interruptions | Only what falls out of 3 and 5. HFP preemption was not traced. |
 
+## Logs without a PC
+
+`python3 tools/copie_scr.py tools/a2dp_logs.sh <card>/copie_scr.sh` puts a script on the SD card that the MMI runs on
+every insert: `proc_scriptlauncher` XORs the file with `rand()` after `srand(0x1be3ac)` into
+`/HBpersistence/copie_scr.sh` and runs `ksh` on it with the card's mount path. Each insert copies `/fs/tmpfs/*.txt`,
+`sloginfo`, `pidin`, the version and an `ls` of `/HBpersistence` into `logs/<n>/` on the card, `done.txt` last. The
+script needs the HMI up (section "If it does not boot" in `FLASHING.md`).
+
 ## Build a2dp_1 (2026-11-26, not yet run on the car)
 
 `HNav_EU_K0257_6_D1_a2dp_1`, ifs-root and efs-system 1090, on branch `a2dp`. It holds only the fixes the car logs
