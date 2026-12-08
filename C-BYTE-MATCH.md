@@ -64,6 +64,11 @@ Before rewriting control flow or shuffling locals, verify every callee and param
 - **Disjoint frame slots per branch (GCC 3.3 C++)**: locals of sibling `if` arms that each get their own slot in the
   original (the frame is the sum of them) are declared at function scope in arm order; declared inside the arms,
   some share slots and the frame shrinks (`park/nv_asf_parser_object.cc`).
+- **Counting pass into a temporary record**: a two-pass parser whose first pass reads into stack slots laid out like
+  the stored record (GUID, then fields at the record's offsets) reads into a local of the record type
+  (`NvAsfGuidRec rec;`), not into separate locals. A product used both for the allocation size and the offset of the
+  next array, computed once across the `Alloc` call, is a local (`sz = count * 36`) written after the cursor
+  rewind (`nv_asf_guid_recs.cc`).
 - **Struct assignment vs `memcpy`**: a call to `__movstr_i4_odd` or `__movstr_i4_even` with `r6 = bytes / 8 - 1` (plus 4 for `_odd`) is `*(Struct *)dst = src;`, not `memcpy`.
 - **Call arguments hoisted into a switch test**: an arm's `mov r15,r4` and `mov.l s,r5` issued before the `bf` of
   its `case` test (the other arms setting both again and jumping to the shared call), where ours loads only `r5` in

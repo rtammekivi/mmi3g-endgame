@@ -927,6 +927,7 @@
 0811cca0 src/io-media-nvidia/nv_asf_metadata.cc
 0811d180 src/io-media-nvidia/nv_asf_metadata_lib.cc
 0811d6a0 src/io-media-nvidia/nv_asf_obj_lists.cc
+0811dc40 src/io-media-nvidia/nv_asf_guid_recs.cc
 0811e200 src/io-media-nvidia/nv_asf_data_obj.cc
 0811e320 src/io-media-nvidia/nv_asf_read_packet.cc
 0811e6a0 src/io-media-nvidia/nv_asf_read_payload.cc

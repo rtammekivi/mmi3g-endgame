@@ -641,7 +641,6 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   and every object declared at function scope (block-scope locals share slots, frame 0x3c8 against 0x80c).
   Expect on the entry test or on GUIDs 33-35, the `(unsigned)r >> 31` forms and an inline handler taking `h`
   are further off.
-  `FUN_0811dc40` not tried.
   The LE field reader `Get(p, v, n)` needs `n` as a parameter (`cmp/hs`) and `__attribute__((always_inline))` on a
   separate declaration once used three or more times. libgcc helpers are called by their own names.
   Object parsers whose original copies the object pointer before the last field `add` take it as `T *const o`
