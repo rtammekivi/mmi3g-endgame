@@ -177,9 +177,9 @@ static int sTcp_Close(TcpIf *h)
             if (StarRec_PAL_SemaSignal(t->sema) != 0) {
                 ret = 5;
             } else {
-                ret = 0;
                 t->connected = 0;
                 t->started = 0;
+                ret = 0;
             }
         }
     }

@@ -38,20 +38,6 @@
 	.long StarRec_PAL_SocketInitImplementation@PLT-(.Lplt17ade+2-(.))
 @half 17b44 17b48
 	.long StarRec_PAL_SemaInit@PLT-(.Lplt17af8+2-(.))
-== park/sTcp_Close
-@half 17be4 17c06
-.Lplt17c06:
-@half 17c06 17c1c
-.Lplt17c1c:
-@half 17c1c 17c2a
-.Lplt17c2a:
-@half 17c2a 17c32
-.Lplt17c32:
-@half 17c32 17c58
-	.long StarRec_PAL_SemaWait@PLT-(.Lplt17c06+2-(.))
-	.long StarRec_PAL_SocketClose@PLT-(.Lplt17c1c+2-(.))
-	.long StarRec_PAL_SocketClose@PLT-(.Lplt17c2a+2-(.))
-	.long StarRec_PAL_SemaSignal@PLT-(.Lplt17c32+2-(.))
 == park/MemMgr_Init
 @half 180b4 180e6
 .Lplt180e6:

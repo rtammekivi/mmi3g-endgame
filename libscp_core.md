@@ -34,11 +34,14 @@ generated from the firmware file.
 - A `switch` whose bodies sit in the original's order puts the case bodies in source order and the compares in value
   order (`GCFMem_Seek`: `case 2` written first); a failure block that sits ahead of the success block needs a `goto`
   to the later one.
-- `TcpCom_Init` and `sTcp_Close` (`src/libscp_core/tcpcom.c`, bodies in `layout/libscp_core.park`): `TcpCom_Init` loads
-  `mov r5,r9` into the delay slot of the `cfg->port <= 0` branch where ours hoists it into the prologue (store order,
-  a local copy of `cfg` and `ret = 0` first all give the same six lines). `sTcp_Close` keeps `ret` in `r1` and the
-  `SemaWait` argument in `r0` (`mov.l @(12,r0),r4`) where ours puts both in `r0`/`r8`; the second call's result is
-  tested and stored straight from `r0`. Tried early returns, `ret` initialised, an `err` copy for each call.
+- `TcpCom_Init` (`src/libscp_core/tcpcom.c`, body in `layout/libscp_core.park`): loads `mov r5,r9` into the delay
+  slot of the `cfg->port <= 0` branch where ours hoists it into the prologue (store order, a local copy of `cfg` and
+  `ret = 0` first all give the same six lines). The tail after the checks as an inline helper (with `TcpIf **const
+  out`, with or without the port test inside it) or a `sTcp_New(cfg)` helper still copies at entry: cse merges the
+  copy into the parameter. A laundered copy (`__asm__ ("" : "=r" (c) : "0" (cfg))` at the top of the `else`) gets
+  the late `mov r5,r9`, but the asm keeps dbr from moving it into the slot.
+- Field stores of a known zero that the original issues from a call result proven zero (`mov.l r0,@(24,r8)`) with
+  `ret = 0` in `r1` come before the `ret = 0;` (`sTcp_Close`).
 - Return values that the original sets in a branch delay slot (`mov #3,r0`) are early `return 3;`; one that ends up in
   a call-saved register (`TcpCom_DeInit`'s `ret = sTcp_Close(...)`) is the pseudo that survives the calls.
 - `MemMgr_Init`, `MemMgr_SetGC`, `MemMgr_Malloc`, `MemMgr_Free__` and `MemMgr_GC` (`src/libscp_core/memmgr.c`, bodies in
