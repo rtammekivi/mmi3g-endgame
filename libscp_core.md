@@ -64,6 +64,12 @@ generated from the firmware file.
   (from 174/255); the original computes that `b` in `r1` and copies it to `r2`, and loads `go` before `b->next`
   (`go & c` changes nothing). `MemMgr_Malloc`: all 120 orders of its five initialised locals give at most 209/261
   of 291 (206/260 as is).
+  The `MemMgr_Free__` entry's `cmp/pl r2; bt.s` is cse replacing the loop's `p == NULL` test by the `movt` flag of
+  the earlier `mem == NULL` (a 0/1 register copied to T is `cmp/pl`) and jumping straight to the final `found == 1`
+  test; ours retests `r4`. Also tried: `(void)&go; (void)&go2;` and `volatile` flags in `MemMgr_GC` (the frame
+  slots stay 48 bytes; 188 of 366 at best, as is), and in `MemMgr_Free__` without the pin and the `found` asm the
+  tests `(p != NULL) & !found`, `& (found ^ 1)`, `& (found == 0)` with `go` declared first or not (98 of 154 at best
+  against 132 as is).
 - A derived value computed into a fresh register (`mov r8,r1; add #-28,r1`) while the source is stored later is
   computed before that store in the source (`p->room = size - 28; p->size = size;`, `MemMgr_Init`).
 - A field read after a join is reloaded without `volatile`: cse does not carry the stored value over the label,
