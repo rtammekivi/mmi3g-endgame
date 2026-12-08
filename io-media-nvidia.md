@@ -137,21 +137,6 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   and its frame is 28 bytes, not 32: the original also caches `&m->st - 4`, `&ts` and `&m->xb0` in frame slots
   12/16/20 and keeps `-d` for the notify check at 24/28. The 1e8 ns `timespec` step (`__divdi3` twice plus a
   multiply-subtract for `%`) and the loop body after it are still out of order.
-- `FUN_0806525c`, `FUN_08065324` (discplayer DVD audio/subpicture attribute getters) and `FUN_080653ea` (language
-  setter, starts 2-aligned so it shares their object), `src/io-media-nvidia/park/discplayer_dvd_attr.cc`: all but the
-  title-count read in `case 5`. The original loads `d` into r7 before `d->title`, adds `0x56e` after the multiply
-  and the field's `+2` separately (a materialised `&titles[t]`); `titles[t].n`, `(titles + t)->n` and a
-  `(char *)d + 0x56e` cast all expand the index first, the first two also merging the `+2` into `0x56c + 4`.
-  At `-O0` the original's order reads as `PLUS(d, t * 0x1b6 + 0x56e)` expanded op0 first; `&titles[t]`, `(int)`/
-  `(long)` indexes, `(unsigned)d` or `0x56e + (char *)d` bases and explicit `d + (0x56e + t * 0x1b6)` sums all
-  give the same 12 or fold the `+2` in (50 off).
-- `FUN_080654a8` (discplayer stream language setter, `src/io-media-nvidia/park/discplayer_stream_lang.cc`): address
-  shapes. The original indexes the 18-byte entries index-first for the `short` and 6-byte stores
-  (`(langs + i)->id` matches those) but base-first with the constant in r3 before the multiply and split `-4`/`+4`
-  for the byte stores; `langs[i].x`, `(langs + i)->x` and `langs[i - 1].x` each give one shape for every field.
-- `FUN_080655a0` (discplayer title attribute setter, `src/io-media-nvidia/park/discplayer_title_attr.cc`): the same
-  split as `FUN_080654a8` on the 438-byte title entries at `0x58e`: `short` store index-first at `+0x58e`, byte stores
-  base-first (r7) with `0x58e` in r3 before the multiply and the field offset added after.
 - `FUN_08071da0` (discplayer set volume, takes `FUN_08071e20` get volume with it since they share an object):
   `if (g->vol.level != v->level) g->volume = v->level;` with the byte at `0x19c`. The original loads and `extu`s
   `g`'s byte before it loads `v`; every plain compare computes both addresses first (flat `unsigned char`,

@@ -660,6 +660,11 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   base pointer's multiply and load, where ours computes it first, is evaluated inside the subscript, not passed in
   as an inline parameter (parameters are set up before the body): `p->map[y][(xl = x - 1) & 3]`, with `xl`
   reused later (nv_h264_dblk_mv_left.cc).
+- **1-based array index at `-O0`**: an element address built as base load (`mov.l @r15,r7`), index, the field
+  offset `C` into its own register before the multiply, then `macl + base + C` and a small `add #k`, is `a[i - 1].f`
+  with the array at `C + sizeof elt` (fold turns `(i - 1) * K + C'` into `i * K + C`). Check the array offset in a
+  draft whose offsets look shifted by one element; `(a + i - 1)->f` gives the index-first `macl + base; add #C`
+  shape on the same field (io-media-nvidia `discplayer_dvd_attr.cc`, `discplayer_title_attr.cc`).
 - **Infinite loop at `-O0`**: `while (1)` emits a `nop` after its label, `for (;;)` does not (dp_shutdown,
   discplayer_shutdown.cc).
 - **Large field offset in r0**: `mov.w #off,r0; mov.l @(r0,rP),rN` repeated per use, where ours splits the offset

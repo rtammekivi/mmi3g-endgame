@@ -19,9 +19,9 @@ struct iom_graph {
 };
 
 struct dp_nav {
-    char pad[42];
+    char pad[78];
     struct stream_lang langs[8];
-    char pad2[0xb0a8 - 42 - 8 * 18];
+    char pad2[0xb0a8 - 78 - 8 * 18];
     struct iom_graph *graph;
 };
 
@@ -36,7 +36,7 @@ void dp_set_stream_lang(struct dp_nav *n, unsigned i, short *id, unsigned char a
 void dp_set_stream_lang(struct dp_nav *n, unsigned i, short *id, unsigned char ac, struct lang6 *a, unsigned char sc, struct lang6 *s)
 {
     dp_mutex_lock(n->graph->gr_mutex, msg_gr_mutex, src_file, 643);
-    n->langs[i - 1].id = *id;
+    (n->langs + i - 1)->id = *id;
     n->langs[i - 1].audio_code = ac;
     n->langs[i - 1].audio = *a;
     n->langs[i - 1].sub_code = sc;

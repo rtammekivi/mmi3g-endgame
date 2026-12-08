@@ -79,6 +79,9 @@
 08064470 src/io-media-nvidia/discplayer_send_error.cc
 080646fc src/io-media-nvidia/discplayer_encoder.cc
 08064e98 src/io-media-nvidia/discplayer_parental.cc
+0806525c src/io-media-nvidia/discplayer_dvd_attr.cc
+080654a8 src/io-media-nvidia/discplayer_stream_lang.cc
+080655a0 src/io-media-nvidia/discplayer_title_attr.cc
 0806576c src/io-media-nvidia/discplayer_stream_events.cc
 08065d48 src/io-media-nvidia/discplayer_stop_thread.cc .gcc_except_table=0837a7dc
 080660e4 src/io-media-nvidia/discplayer_async_play.cc
