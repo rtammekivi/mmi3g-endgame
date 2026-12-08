@@ -44,11 +44,14 @@ generated from the firmware file.
   `ret = 0` in `r1` come before the `ret = 0;` (`sTcp_Close`).
 - Return values that the original sets in a branch delay slot (`mov #3,r0`) are early `return 3;`; one that ends up in
   a call-saved register (`TcpCom_DeInit`'s `ret = sTcp_Close(...)`) is the pseudo that survives the calls.
-- `MemMgr_Init`, `MemMgr_SetGC`, `MemMgr_Malloc`, `MemMgr_Free__` and `MemMgr_GC` (`src/libscp_core/memmgr.c`, bodies in
-  `layout/libscp_core.park`; the C bodies of the last three are empty stubs). `MemMgr_Init` stores `size - 28` through
-  a fresh `mov r8,r1; add #-28,r1` where ours adds in place (store order permutations of the four fields do not move
-  it). `MemMgr_SetGC` reloads `gc` for its return value in a branch delay slot: a volatile read gets the reload but not
-  the delay-slot fill.
+- `MemMgr_Malloc`, `MemMgr_Free__` and `MemMgr_GC` (`src/libscp_core/memmgr.c`, bodies in
+  `layout/libscp_core.park`): parked at first sight, their C bodies are empty stubs. They walk the pool's blocks with
+  flag-driven loops (`negc`/`and` tests on a frame word) and address-taken locals.
+- A derived value computed into a fresh register (`mov r8,r1; add #-28,r1`) while the source is stored later is
+  computed before that store in the source (`p->room = size - 28; p->size = size;`, `MemMgr_Init`).
+- A field read after a join is reloaded without `volatile`: cse does not carry the stored value over the label,
+  and dbr copies the reload into a `bra` slot that jumps to it, which it does not do for a volatile load
+  (`MemMgr_SetGC`'s `ret = p->gc`).
 - A void function whose last statement is a call is tail-called through the GOT (`jmp @r1`); a dead `p = NULL;` after
   it keeps the call (`MemMgr_Shutdown`).
 - `GCFDecollator_Init`, `GCFDecollator_GetGCFMsg`, `GCFDecollator_ReadGCFMsg` and the GCF comment/string scanner at

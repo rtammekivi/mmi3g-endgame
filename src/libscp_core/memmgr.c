@@ -23,8 +23,8 @@ void *MemMgr_Init(int size, int grow)
         p = internStarRec_PAL_calloc(size, 1);
         if (p != NULL) {
             p->base = (char *)p + 28;
-            p->size = size;
             p->room = size - 28;
+            p->size = size;
             p->grow = grow;
             p->first = 0;
             p->next = NULL;
@@ -78,18 +78,16 @@ void MemMgr_Free__(void *p, void *ref)
 int MemMgr_SetGC(void *mem, int dec)
 {
     MemPool *p = mem;
-    volatile MemPool *v = mem;
     int ret = -1;
 
     if (p != NULL) {
         if (dec != 0) {
-            if (p->gc <= 0)
-                return v->gc;
-            p->gc = p->gc - 1;
+            if (p->gc > 0)
+                p->gc = p->gc - 1;
         } else {
             p->gc = p->gc + 1;
         }
-        ret = v->gc;
+        ret = p->gc;
     }
     return ret;
 }
