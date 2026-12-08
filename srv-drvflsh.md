@@ -88,5 +88,8 @@ Bodies spliced from `layout/srv-drvflsh.park`:
   at the first `fileName` test) and about 200 later hunks still differ. `__asm__ ("" : "+r" (ret));` right after
   `ret`'s initialisation hides its zero from cse: `command`/`option` then get a fresh `mov #0`, but in `r0` and
   issued before the `fileName` reload instead of after it.
+  The `+r` asm on `ret` and the `r7` zero together are worse (681 of 2338 lines differ in the aligned listing, against
+  652 now; the `r7` zero alone 683). The original also has one more spill slot below `pageBytes` (its spills at
+  `0x27c+32` and up are ours at `+28`), so a pseudo that ours keeps in a register is spilled there.
 - `CHBMediaDrivePanaYGFD63790::updateWithNewMechanism` (0x0805a154): the same as `PanaYGFD13290`'s with the same
   difference.
