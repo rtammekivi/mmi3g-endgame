@@ -867,6 +867,35 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   counter's `mov #0`, where ours inits the counter first, is that counter as a giv of the loop variable (`s0[i * 3]`):
   loop.c emits hoisted invariants before strength reduction's giv inits, while a counter of its own (`k += 3`) keeps its
   source init ahead of them (nv_spu_palette.cc).
+- **Loop invariant copies spilled per use site (GCC 3.3 `-O`)**: two stack copies of one address (`r + 64`, one
+  for some calls and one for others) and a third recomputed in the loop (`mov r10,r8` before an `if`, `add #64,r8`
+  after it) are loop.c hoisting the computations cse left apart, and an inline helper whose parameter copy is set
+  each pass (`hglTextureSetup(r, smooth)` around the `if (smooth)` calls and the ones after it). An element offset
+  shared by two calls but recomputed for a third (`i << 4` kept in `r8`, then `mov r11,r2; shld`) is a local
+  (`k = i * sizeof *p;` with `(T *)(k + (int)m->parts)`, the integer sum adding into `k`'s register) plus a
+  pointer local for the third (`p = &m->parts[i];`), with the counter pinned (`register int i __asm__("r11")`) so
+  cse does not reuse `k` there (hglDrawMesh).
+- **Byte range test before a `switch`**: `add #-9; extu.b; cmp/hi` then the switch's own `cmp/hi` on the full
+  value is an `unsigned char` variable tested `c >= 9 && c <= 12` before `switch (c)`. A failure test `cmp/ge;
+  movt; neg; tst rM,rOk; bf` is `ok &= mask(a >= b); if (!ok)` with `mask` an inline `return -c;`; in one
+  expression fold turns it back into `!ok | (a < b)`, and inside `!(...)` the `and` stays separate
+  (A2DGPath_appendData).
+- **Constant loop bound kept in a register**: `mov #9,r9` with the loop's entry test `cmp/ge r9,r8` left in and the
+  count converted with `lds r9,fpul; float` (not a `9.0f` literal), after the `fpscr` switch, is `n = 9;
+  __asm__ ("" : "+r" (n));`: a pinned `n` gives the same code but its `lds` lands ahead of the `fpscr` switch
+  (HWGDrawable_blurShadow).
+- **Comparisons kept as separate branches (GCC 3.3 `-O`)**: `cmp/pl; bf; cmp/ge r0,r8; bt` for `end > 0 && start
+  < w` where ours ands them with `movt` is the second test as an inline helper's result (fold_truthop only merges
+  plain comparisons); the helper's own comparison picks the branch: `!hwgNotLess(start, w)` with `return a >= b;`
+  gives `cmp/ge; bt`, `hwgLess` gives `cmp/gt; bf`. `movt; neg rK,r1; mov r1,rK; add #2,rK` with the flag in the
+  result's register is `k = !flag; k = 2 - k;` (one expression folds to `negc`), HWGDrawable_fadeStops.
+- **Indirect call through `r0`**: `mov.l @(36,r5),r0; ...; jsr @r0` with the argument in `r1`, where ours
+  local-allocates the function to `r1` and pushes the argument to `r2`, is a function-pointer local pinned to `r0`
+  (`register void (*f)(int, void *) __asm__("r0") = s->vg->release;`, hgeglSurfaceRemove).
+- **Pinned loop bound set right before the loop**: a `mov #9,r6` the original issues after the counter's `mov #0`
+  with no entry test is a hard-register bound (`register int n __asm__("r6")`) assigned next to a `do { } while
+  (i <= n);`: initialised at its declaration the `mov` stays there, and in a `for` init cse does not fold the
+  hard register, so the entry test stays (hgTargetManagerBind).
 - **Loop result copied out at the exit**: an exit block `mov r7,r1; bra` (`i = j`) that ours drops by coalescing
   the two is the walk variable initialised before the test that guards the loop (`int j = c, i;`), so both live
   at once. A result the original builds in the parameter's register (`mov r5,r2` at entry, `sub r1,r2; add #1,r2;

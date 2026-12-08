@@ -544,7 +544,7 @@ static __inline__ __attribute__((always_inline)) int hgTargetManagerSlot(HGTarge
     int height;
     int best;
     register unsigned oldest __asm__("r7");
-    register int nine __asm__("r6") = 9;
+    register int nine __asm__("r6");
     HGSurface **sl;
     unsigned *stamps;
     unsigned clock;
@@ -558,7 +558,9 @@ static __inline__ __attribute__((always_inline)) int hgTargetManagerSlot(HGTarge
     sl = m->surfaces;
     stamps = m->stamps;
     clock = m->clock;
-    for (i = 0; i <= nine; i++) {
+    i = 0;
+    nine = 9;
+    do {
         HGSurface *s = sl[i];
 
         if (s != 0) {
@@ -575,7 +577,8 @@ static __inline__ __attribute__((always_inline)) int hgTargetManagerSlot(HGTarge
             best = i;
             oldest = -1;
         }
-    }
+        i++;
+    } while (i <= nine);
     if (oldest != 0) {
         if (sl[best] == m->current)
             hgTargetManagerMakeCurrent(m, m->pbuffer);

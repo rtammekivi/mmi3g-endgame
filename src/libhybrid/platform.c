@@ -344,9 +344,20 @@ void hglSetTransform(HGLRenderer *r, float tx, float ty, float sx, float sy, flo
     glScalef(sx, sy, 1.0f);
 }
 
+static __inline__ void hglTextureSetup(HGLRenderer *r, int smooth)
+{
+    if (smooth) {
+        glTexParameterx(r->texTarget, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
+        glTexParameterx(r->texTarget, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
+    }
+    glTexParameterx(r->texTarget, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
+    glTexParameterx(r->texTarget, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
+}
+
 void hglDrawMesh(HGLRenderer *r, HGLMesh *m, int colored, int smooth)
 {
-    int i;
+    register int i __asm__("r11");
+    int k;
 
     if (m->nparts == 0)
         return;
@@ -361,16 +372,15 @@ void hglDrawMesh(HGLRenderer *r, HGLMesh *m, int colored, int smooth)
     hglBufferBind(r, &m->vertices);
     hglBufferBind(r, &m->texcoords);
     for (i = 0; i < m->nparts; i++) {
+        HGLMeshPart *p;
+
         hglTextureBind(r, m->parts[i].texture);
-        if (smooth) {
-            glTexParameterx(r->texTarget, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
-            glTexParameterx(r->texTarget, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
-        }
-        glTexParameterx(r->texTarget, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
-        glTexParameterx(r->texTarget, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
-        hglBufferBind(r, &m->parts[i].indices);
-        hglCombinerSetup(r, colored == 0, m->parts[i].texture->format == 3);
-        glDrawElements(GL_TRIANGLES, m->parts[i].indices.count, GL_UNSIGNED_SHORT, m->parts[i].indices.data);
+        hglTextureSetup(r, smooth);
+        k = i * sizeof(HGLMeshPart);
+        hglBufferBind(r, &((HGLMeshPart *)(k + (int)m->parts))->indices);
+        hglCombinerSetup(r, colored == 0, ((HGLMeshPart *)(k + (int)m->parts))->texture->format == 3);
+        p = &m->parts[i];
+        glDrawElements(GL_TRIANGLES, p->indices.count, GL_UNSIGNED_SHORT, p->indices.data);
     }
 }
 

@@ -910,7 +910,9 @@ static __inline__ void hgeglSurfaceUnbind(HGEGLSurface *sf, HGEGLState *const s)
 static __inline__ void hgeglSurfaceReleaseVG(HGEGLSurface *sf, HGEGLState *s)
 {
     if (sf->vgImage != 0 && s->vg != 0) {
-        s->vg->release(0, sf->vgImage);
+        register void (*f)(int, void *) __asm__("r0") = s->vg->release;
+
+        f(0, sf->vgImage);
         sf->buffer = 0;
     }
     sf->unk5c = 0;
