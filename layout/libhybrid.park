@@ -37,8 +37,6 @@
 @half 117b8 118b0
 == park/hgTargetManagerBind
 @half 13298 13444
-== park/HWGDrawable_setOpacity
-@half 16a64 16ac0
 == park/HWGDrawable_intersect
 @half 16bb0 16c44
 == park/HWGDrawable_drawSelf

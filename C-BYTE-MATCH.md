@@ -912,6 +912,9 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   `*(volatile unsigned *)&u->flags = m & f; u->flags |= 8;`. Its registers then needed the pointer and the mask
   pinned, the mask set after the field load (`register HGTarget *u __asm__("r2") = t; unsigned f = u->flags;
   register unsigned m __asm__("r1") = ~0x80;`, hgTargetManagerRelease).
+- **Parameter copied into a scratch register for an inline**: a leaf's `mov r4,r3` with the inlined setter's
+  stores through `r3` (and the rest of the code shifted one instruction) is the argument pinned:
+  `register HWGDrawable *e __asm__("r3") = d; hwgSetOpacity(e, a);` (HWGDrawable_setOpacity).
 
 ## 5. Sweep small hypotheses instead of guessing one by one
 

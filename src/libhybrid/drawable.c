@@ -229,7 +229,9 @@ static __inline__ void hwgSetOpacity(HWGDrawable *d, float a)
 
 void HWGDrawable_setOpacity(HWGDrawable *d, float a)
 {
-    hwgSetOpacity(d, a);
+    register HWGDrawable *e __asm__("r3") = d;
+
+    hwgSetOpacity(e, a);
 }
 
 float HWGDrawable_getOpacity(HWGDrawable *d)
