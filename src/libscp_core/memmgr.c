@@ -199,8 +199,9 @@ void *MemMgr_Malloc(void *mem, unsigned int size, void **ref)
     } while (q != NULL && searching == 1);
     if (blk == NULL) {
         if (((MemPool *)mem)->grow != 0) {
-            n = need + 16;
-            if (n <= (unsigned int)((MemPool *)mem)->grow)
+            if (need + 16 > (unsigned int)((MemPool *)mem)->grow)
+                n = need + 16;
+            else
                 n = ((MemPool *)mem)->grow;
             bp = internStarRec_PAL_calloc(n, 1);
             if (bp != NULL) {
@@ -360,9 +361,7 @@ static inline int sMemMgr_Compact(MemPool *p, unsigned int hdr)
         }
         b = (MemBlock *)((char *)p + p->first);
         do {
-            if (b->next == 0) {
-                go = 0;
-            } else {
+            if (b->next != 0) {
                 off += b->size;
                 gap = b->next - off - 12;
                 if (gap == 0) {
@@ -372,9 +371,11 @@ static inline int sMemMgr_Compact(MemPool *p, unsigned int hdr)
                     b->next -= gap;
                     off = b->next;
                     StarRec_PAL_memmove((char *)b + b->size + 12, nb, nb->size + 12);
-                    nb = (MemBlock *)((char *)p + b->next);
-                    *nb->ref = (char *)nb + 12;
+                    b = (MemBlock *)((char *)p + b->next);
+                    *b->ref = (char *)b + 12;
                 }
+            } else {
+                go = 0;
             }
             b = (MemBlock *)((char *)p + off);
         } while (go == 1);
@@ -453,7 +454,7 @@ int MemMgr_GC(void *mem)
     MemBlock *b;
     int ret = 0;
     unsigned int hdr;
-    int c;
+    int c, c2, c3;
 
     if (mem != NULL && ((MemPool *)mem)->gc == 0) {
         p = mem;
@@ -475,12 +476,12 @@ int MemMgr_GC(void *mem)
             }
             if (go == 1)
                 p = p->next;
-        } while (c = p != NULL, c & go);
+        } while (c2 = p != NULL, c2 & go);
         if (ret != -1) {
             go = 1;
             hdr = 28;
             p = mem;
-            while (c = p != NULL, c & go) {
+            while (c3 = p != NULL, c3 & go) {
                 cur = p;
                 q = p->next;
                 if (!sMemMgr_Compact(p, hdr)) {

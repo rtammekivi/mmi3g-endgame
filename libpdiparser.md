@@ -88,6 +88,8 @@
   shrink the frame to `0x108`; the plain draft's frame is the original's `0x150`, so the original has the copies
   too and was not written with `const`, a struct or varargs for them: what differs is the allocation of `ret`,
   `room` and the copy destination above. Declaring `ret` last or `room` as `register` changes no byte.
+  The original stores `stop`, `add`, `first` (`@(44..52,r14)`) before `charset`, `encoding` and `ret` (`@(40)`);
+  those six declared in that order (or `ret` first or last) move the count by 3 halfwords.
 
 - Park files are generated from the original image (`linkso.py ... <original .so> ... --park`), not the rebuilt
   one, which has no bytes for removed asm. They lose the `.align 2` a constant pool gives the function's section; add it before the GOT word.
