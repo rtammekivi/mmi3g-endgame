@@ -1041,18 +1041,6 @@ AbProfileGetInfo and GPhoneSrv_SyncLines.
   older pseudo canonical unless the copy outlives it), so ev crosses case 7's calls. A dead `ev = 0`/`p = 0` at the
   end of the put helper, `p0`/`ev0` parameters copied into locals, a separate `p` copy in the connect helper and
   `*const p` all compile identically; case 7 moved last in the switch is 266, and with `-fno-cse-follow-jumps` 244.
-- DeviceData_InsertExtendedData (0808fe34, C in out/wip/pss-mid17, sDD_AnalyzeTypeVCard inlined): right size, 48
-  halfwords, register-insensitive 2 opcodes: `dd` and `pRecData->type` swap r8/r9. Every parameter `const` on both the
-  outer function and the inline (dd, pRecData, pbType, device, pObjectID) is what gives the original's frame
-  (pbType/device spilled at 48/52, pObjectID kept in r13); without it the inline's copies take the registers. Ours
-  ranks the type pointer (4 refs over 16 insns) above `dd` (29 over 281); three `asm` uses of `dd` (35 refs, priority
-  above the pointer's) still leave it in r9. A `type` local, `return` of the inline call, a struct by value for
-  pbType/device and `if`/`else` orders tried. Repeated rounds of the scripted occupy/asm-use/constant-use search get
-  16 halfwords (out/wip/pss-low-c). `dd` pinned to r8 through a copy is 110.
-  Retry (unpark-pss-b5, out/wip/unpark-pss-b5): the r9 dummy at the top of the outer function plus an r2 def/use pair
-  after `dd->entries++` (`"+r" (ret)`) gives the `dd + 0x3fc` base r3 (12 halfwords). Left: `notifyStep` takes r9 and
-  the incremented count r7 where the original has r7/r2; six spellings of the modulo test and a second dummy
-  (r6/r7/r9) don't move them.
 - smlc_ItemCreate (080d8f44, C in out/wip/pss-mid18): 3 delay-slot spots. The 0x1c/0x21 case fills its `bt.s`
   with the `format.len` store where ours puts `pkt->meta` there, the 0x23 case keeps its last `len` store in its
   `bra` slot where ours retargets the branch onto the 0x19 case's identical store, and the item loop keeps

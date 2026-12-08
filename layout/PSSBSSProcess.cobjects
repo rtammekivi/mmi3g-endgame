@@ -751,6 +751,7 @@
 0808e914 src/PSSBSSProcess/sDD_AnalyzeKeyAdr.c
 0808eb9c src/PSSBSSProcess/sDD_AnalyzeKeyClass.c
 0808f144 src/PSSBSSProcess/sDD_AnalyzeKeyDateTime.c
+0808fe34 src/PSSBSSProcess/DeviceData_InsertExtendedData.c
 08090180 src/PSSBSSProcess/dsdk_ListAdd.c
 080901ec src/PSSBSSProcess/dsdk_GetAt.c
 08090298 src/PSSBSSProcess/DeviceData_ListSize.c
