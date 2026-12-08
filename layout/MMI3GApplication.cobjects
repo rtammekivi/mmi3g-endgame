@@ -1820,3 +1820,6 @@ split src/MMI3GApplication/fam7/fam7_h.cc
 split src/MMI3GApplication/fam7/fam7_i.cc
 split src/MMI3GApplication/fam7/fam7_j.cc
 split src/MMI3GApplication/fam7/fam7_k.cc
+split src/MMI3GApplication/fam7/fam7_l.cc
+split src/MMI3GApplication/fam7/fam7_m.cc
+split src/MMI3GApplication/fam7/fam7_n.cc

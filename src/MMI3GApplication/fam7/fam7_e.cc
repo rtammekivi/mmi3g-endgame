@@ -5,24 +5,57 @@ int fmt080786c8(Str *, const char *, int) __asm__("FUN_080786c8");
 void put084085bc(int, Str *) __asm__("FUN_084085bc");
 void fin08077774(Str *) __asm__("FUN_08077774");
 
-#define S1(addr, callee, lit, expr) \
-    extern const char lit_##addr[] __asm__(lit); \
-    void g_##callee(int, int *) __asm__("FUN_" #callee); \
-    void f##addr(int self, int *a) __asm__("FUN_" #addr); \
-    void f##addr(int self, int *a) \
-    { \
-        Str s; \
-        s.p = vt9a31390; \
-        fmt080786c8(&s, lit_##addr, expr); \
-        put084085bc(self, &s); \
-        g_##callee(self, a); \
-        fin08077774(&s); \
-    }
+extern const char lit_0840868c[] __asm__("s_09506edc");
+void g_0841914c(int, int *) __asm__("FUN_0841914c");
+void f0840868c(int self, int *a) __asm__("FUN_0840868c");
+void f0840868c(int self, int *a)
+{
+    Str s;
+    s.p = vt9a31390;
+    fmt080786c8(&s, lit_0840868c, *a + 17);
+    put084085bc(self, &s);
+    g_0841914c(self, a);
+    fin08077774(&s);
+}
 
-S1(0840868c, 0841914c, "s_09506edc", *a + 17)
-S1(0840875c, 08418cac, "s_09506f0c", *a + 17)
-S1(08408848, 08418aa4, "s_09506f4c", *a + 17)
-S1(084088b0, 08418a00, "s_09506f60", *a + 17)
+extern const char lit_0840875c[] __asm__("s_09506f0c");
+void g_08418cac(int, int *) __asm__("FUN_08418cac");
+void f0840875c(int self, int *a) __asm__("FUN_0840875c");
+void f0840875c(int self, int *a)
+{
+    Str s;
+    s.p = vt9a31390;
+    fmt080786c8(&s, lit_0840875c, *a + 17);
+    put084085bc(self, &s);
+    g_08418cac(self, a);
+    fin08077774(&s);
+}
+
+extern const char lit_08408848[] __asm__("s_09506f4c");
+void g_08418aa4(int, int *) __asm__("FUN_08418aa4");
+void f08408848(int self, int *a) __asm__("FUN_08408848");
+void f08408848(int self, int *a)
+{
+    Str s;
+    s.p = vt9a31390;
+    fmt080786c8(&s, lit_08408848, *a + 17);
+    put084085bc(self, &s);
+    g_08418aa4(self, a);
+    fin08077774(&s);
+}
+
+extern const char lit_084088b0[] __asm__("s_09506f60");
+void g_08418a00(int, int *) __asm__("FUN_08418a00");
+void f084088b0(int self, int *a) __asm__("FUN_084088b0");
+void f084088b0(int self, int *a)
+{
+    Str s;
+    s.p = vt9a31390;
+    fmt080786c8(&s, lit_084088b0, *a + 17);
+    put084085bc(self, &s);
+    g_08418a00(self, a);
+    fin08077774(&s);
+}
 
 extern const char lit_084086f4[] __asm__("s_09506ef4");
 void g_08418d50(int, unsigned short *) __asm__("FUN_08418d50");
