@@ -864,6 +864,10 @@ Before rewriting control flow or shuffling locals, verify every callee and param
 - **MIN/MAX operand order**: `x = a >= b ? a : b` expands as `x = a; if (a >= b) skip; x = b` (`cmp/hs b,a; bt`);
   `b < a ? a : b` tests `cmp/hs a,b; bf` and `a < b ? b : a` starts from `b`. For the minimum, `b < a ? b : a` gives
   `x = a; cmp/hi b,a; bf` (GCFMem_PutMemBlock's `low`/`high`).
+- **Refs for a `ret` that lost its register**: a `ret` the original keeps in a callee-saved register where ours gives
+  it to a parameter, with the priorities apart by about two, takes the refs from `__asm__ ("" : "+r" (ret));` at the
+  top of the `else` that does the work. Right after `int ret = 0;` the asm is a barrier that pulls the zero ahead of
+  the frame stores; sweep its position (GCFDecollator_GetGCFMsg, GCFDecollator_ReadGCFMsg).
 
 ## 5. Sweep small hypotheses instead of guessing one by one
 

@@ -54,9 +54,10 @@ generated from the firmware file.
   (`MemMgr_SetGC`'s `ret = p->gc`).
 - A void function whose last statement is a call is tail-called through the GOT (`jmp @r1`); a dead `p = NULL;` after
   it keeps the call (`MemMgr_Shutdown`).
-- `GCFDecollator_Init`, `GCFDecollator_GetGCFMsg`, `GCFDecollator_ReadGCFMsg` and the GCF comment/string scanner at
-  `0x15a10` (`src/libscp_core/gcfdecollator.c`, bodies in `layout/libscp_core.park`; the scanner is an empty static
-  stub). `Init` differs by the order of two field stores that the scheduler picks (`0` and `12` swapped, source order of
-  the stores does not move it). `GetGCFMsg` and `ReadGCFMsg` give the same instructions but the original keeps `ret`
-  in `r9` and the `msg` pointer in `r10`; declaring `ret` first gets the registers but hoists `mov #0,r9` above the
-  stack-zero stores, and all 24 declaration orders of the four locals leave one of the two wrong.
+- The GCF comment/string scanner at `0x15a10` (`src/libscp_core/gcfdecollator.c`, body in `layout/libscp_core.park`)
+  is an empty static stub, parked at first sight.
+- Two field stores sched2 swapped against the source (`cb` and `state` of `GCFDecollator_Init`) settle when the
+  field's type gets its own alias set (`long state`); no store order moves them.
+- A `ret` that loses its callee-saved register to a parameter by a factor of two in priority gets the refs from
+  `__asm__ ("" : "+r" (ret));` at the top of the branch that does the work (`GCFDecollator_GetGCFMsg`,
+  `GCFDecollator_ReadGCFMsg`); at the function's top it is a barrier that moves `ret = 0` ahead of the stack stores.

@@ -19,7 +19,7 @@ typedef struct GCFDecollator {
     void (*cb)(struct GCFDecollator *d, void *arg);
     void *arg;
     GCFMem *mem;
-    int state;
+    long state;
     int depth;
     char prev;
     unsigned int pos;
@@ -124,6 +124,7 @@ int GCFDecollator_GetGCFMsg(GCFDecollator *d, char **msg)
     if (d == NULL || msg == NULL || d->magic != DECOLLATOR_MAGIC) {
         ret = 3;
     } else {
+        __asm__ ("" : "+r" (ret));
         GCFMem_GetSize(d->mem, &len, &avail);
         if (len == avail || GCFMem_Peek(d->mem, d->pos, &c) == 1) {
             ret = 1;
@@ -160,6 +161,7 @@ int GCFDecollator_ReadGCFMsg(GCFDecollator *d, char *buf, unsigned int *size)
     if (d == NULL || size == NULL || d->magic != DECOLLATOR_MAGIC) {
         ret = 3;
     } else if (GCFMem_GetSize(d->mem, &len, &avail) == 0) {
+        __asm__ ("" : "+r" (ret));
         if (len == avail || GCFMem_Peek(d->mem, d->pos, &c) == 1) {
             ret = 1;
         } else {
