@@ -146,14 +146,13 @@ int nv_ps_src_process(NvPs *s)
                     r = nv_ps_seek(s->demux, s, d, &p);
                     if (NV_FAILED(r))
                         goto fail;
-                    if (p < s->cur) {
-                        s->cur = p;
-                        s->mode = 0;
-                        s->limit = 0x8000000000000000LL;
+                    if (p < s->cur)
                         break;
-                    }
                     s->cur -= s->step;
                 }
+                s->cur = p;
+                s->mode = 0;
+                s->limit = 0x8000000000000000LL;
             }
         }
         if (s->speed > 0.0 && s->mode == 2) {
@@ -176,10 +175,15 @@ int nv_ps_src_process(NvPs *s)
         }
     }
     r = nv_ps_process(s->demux, s);
+    int ret;
     if (r == (int)0x80000012)
-        return 0;
-    if (r >= 0)
-        return 1;
+        ret = 0;
+    else {
+        ret = 1;
+        if (r < 0)
+            goto fail;
+    }
+    return ret;
 fail:
     s->ctl->vt->fail(s->ctl, r);
 out:
