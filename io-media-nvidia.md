@@ -469,7 +469,15 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   the speed read; `FUN_080f0920` (find end, `nv_mpa_src_end.cc`): `s + 0xbc` and `s + 0x17c` in r7/r3 where the
   original has r3/r7, and the stack slots of `found` and `s + 0xbc` swapped (declaration orders, `found` in the
   loop block or `bool`, `shift` declared late, `while` for `if`+`do`, six forms of the first compare don't help).
-  `FUN_080efa20` (890 lines) not tried.
+  `FUN_080efa20` (process: deliver the held buffer, the `xf4` trick-play sync loop with forward/back sync, step
+  and frame skip, the running bitrate average, then read one frame, `park/nv_mpa_src_process.cc`): frame, block
+  layout and the loop match, 176 normalized lines left. Needs per-site `{ ...; ret = true; goto out; }` blocks,
+  `NV_FAILED(r) && r != 0x80000018` (a plain `<` folds to `|`/`negc`), `NV_FAILED` on the hdr-path test (two more
+  loop insns, so the pass-2 loop no longer hoists `0x8000001c` into r14 over `s + 0x17c`), a `volatile` `x104`
+  (its increment before the speed load) and `int rate = s->rate` before `res++` (r13 across the division). Left:
+  the original copies the `ev_read` result to r8 for its fail block where ours uses r0 (a shared fail label gives
+  the copy but moves everything else), the `0x80000012` test constant hoisted into r9 ahead of `queue_get`, the
+  `synced = 1` offset in r0 before the division and the 64-bit timestamp maths scheduling.
   `FUN_080f0460` (first-frame probe and VBRI/Xing detect, `nv_mpa_src_probe.cc`, SjLj with a `new[]` holder): the
   flow and the 160-byte frame match, 437 of 608 halfwords are stack-slot and register choices. The original keeps
   `s + 0xbc` in a slot set right after the register call and builds `end` in registers before storing it; ours
