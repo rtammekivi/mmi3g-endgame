@@ -464,7 +464,13 @@ noted. Halfword and line counts are the size of the difference.
 - sNetAccess_WriteCallback (08150bb0, 1248 bytes, C in out/wip): partial; frame-init zeros and `ret = 1` tails split
   between r0 and r1 where the original uses r0 throughout, which also stops its crossjumping.
 - Not started: 0814f688 (4956 bytes), sNetAccess_ProcessThread (08151344, 1768 bytes), 08151cb4 (~10 KB).
-- SimService_Init (08154834, 1KB): decoded, no C yet. MediaRm_Init's shape (`ret` r11, `calloc(1, 0x704)`, field
+- SimService_Init (08154834, 1KB, C in out/wip/unpark-a3, 568 vs 572 halfwords, ~40 op lines off, all strings
+  and callees named): control flow and the field-init stores follow; the helpers' errors are `Err(...); fail = 1;`.
+  Left: registers. The original keeps `owner` r13, `info` r12, CheckDef's `fail` r10, `s + 124` r9 and the
+  CheckDef copy of `s` in r8, and spills the calloc result to frame 28 (reloaded only for the strcpy error) besides
+  the address-taken `s` at 12; ours has one pseudo for the calloc result and the helper's `s` (cse knows `s` in
+  memory equals it), keeps it in r12 and spills `owner` (frame 36 instead of 40). `const`/`void *` helper
+  parameters and a separate `m` register local (worse, 317) don't split them. MediaRm_Init's shape (`ret` r11, `calloc(1, 0x704)`, field
   inits, `SimService_DeInit(&s)` on a local `s` at frame+12, `*pp = s` at the end) with sSimService_CheckDefValues
   (fail r10; `cfg == 0` kept as a spilled `movt` flag reused by the helper, else-if chain StringListSize/Name/calloc
   `buf88`/strcpy) and sSimService_RegCallbacks (fail at frame+32, Phonebook_RegisterCallbacks' loop over the
