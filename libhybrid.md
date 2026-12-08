@@ -169,9 +169,14 @@ generated from the firmware file.
 
 - `A2DGPath_appendData` (96 of 350): parked at first sight for its switch table (`9`-`12` swapped in pairs).
   Its C keeps the strings in order.
-- `hgTargetManagerBind` (174 of 202): the original tests the lock bits with `negc` into `r9`/`r3` and hoists
-  `t->buffer`, the size, the stamps and the clock out of the slot loop; locals for them made it longer. Its
-  double flag store takes the volatile first store that matched `hgTargetManagerRelease`.
+- `hgTargetManagerBind` (one instruction off): the slot search and eviction are an `always_inline` helper taking
+  `tm` and `t` (the spilled `tm` copy, the `mov r13,r5` copy of `t`) that reads `t`'s buffer and size, the stamps
+  and the clock into locals first and bumps `clock` outside the eviction `if`. The caller's `best = -1` initialiser
+  is the `-1` in `r9` the lock's `negc`s use; the lock mask is a local set inside the first test, the release a
+  volatile store of `~0x80 & flags` (pinned `r1`, flags pinned `r3`) then `| 8`, `oldest` pinned to `r7`. Left: the
+  loop bound `9` lands in `r5` and the `t` copy in `r6` (the original swaps them). A pinned `r6` bound set at its
+  declaration matches everything but places its `mov #9` before the loads; set next to the loop it keeps the
+  loop's entry test. Pinning the copy, swapping the helper's parameters or extending the copy's life break more.
 - `hglDrawMesh` (122 of 252): the original keeps the part index in `r11` and two spilled copies of `&r->texTarget`,
   one for the bind and `GL_LINEAR` calls, one for `GL_NEAREST`; the wrap calls recompute it. Ours spills the index.
   The bind inline, a nested filter inline, a select inline around bind and `GL_LINEAR`, and the bind written out

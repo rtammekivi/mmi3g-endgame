@@ -1069,3 +1069,8 @@ When a function is within a few dozen halfwords and 5–10 plausible C shapes ex
 - **A parameter an inline helper uses without a register copy**: declare it `T *const p` in both the helper and the
   caller. GCC 3.3's inliner substitutes an argument that is a read-only declaration instead of making a new
   variable; a plain parameter gets a `mov rA,rB` copy that the code after a join then uses (`hgeglSurfaceRemove`).
+- **A `-1` kept in a callee-saved register for early `negc` tests** is a local initialised to `-1` at the top that
+  is assigned again later (`int best = -1;`): cse uses its register for the store-flag constant (`hgTargetManagerBind`).
+- **Loop-invariant loads hoisted ahead of a loop whose body reads them conditionally** come from locals read before
+  the loop; when the copies of the parameters (`mov rT,r5`, a spilled `tm`) also show, the loop and what follows
+  it are an inline helper, forced with `__attribute__((always_inline))` when it is too big for GCC 3.3's limit.
