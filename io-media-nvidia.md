@@ -536,18 +536,10 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
 - NV ASF source (`CDemuxAsf`, vtable 0x82b02ac, `nv_asf_*.cc`): ctl 0x8c, queue 0x2a4, NvPtr bufs 0x30c-0x318, start
   0x338, stream ids 0x340/0x344, packet size 0x350, `NvAsfIndex {ull interval; unsigned count; unsigned *entries}` at
   0x578. No `-fno-strict-aliasing`; `ctl->done` returns `void`; `.set __lshrdi3, FUN_08294fc0`. In `NvAvConf` the audio codec is an enum (its own alias set lets the wave-format loads pass its store), the stream object's stream id and encrypted flag are bitfields, and the byte-array holder reads its pointer through an inline conversion (`nv_asf_src_stream_props.cc`). `nv_asf_src_build_index.cc` picks the stream id with `if (vid) id = vid; else if
-  (aid) id = aid; else return 0;`: a ternary or `if (!id) id = aid;` puts `id` in the argument register. Parked in
-  `src/io-media-nvidia/park/`: `FUN_08101320` (put, `nv_asf_src_put.cc`): the original copies stack arg `out` to its
-  own frame slot and uses `movt` for the release zero (`NvPtr<NvBuf> *const out` and `__builtin_expect(..., 1)` on
-  `p->key` in the first two tests bring it from 133 to 19 lines). The `movt` is a stored comparison
-  (`cur->m_pT = (NvBuf *)(b == 0)` in an inline first release gives it), but then the `m_pT == 0` path is
-  threaded past the following `!cur->m_pT` test, which the original re-tests; `bool` null helpers, `&&` forms and
-  release/reset orders don't give both). `-fno-thread-jumps` keeps the re-test (13 lines, the `movt` left). With the
-  stored comparison on top the whole start matches, but regrename's first pick that differs moves to the assert
-  `fprintf` block (stack argument chain r4 against the original's r6: there r4 is unavailable or older-ticked), 53
-  lines; seven spellings of the first release (bool/int temporaries, `!p`, `m_pT == 0`, open-coded, `&&`) all give
-  that, and hard-register dummies in r1-r7 around the pts/info statements don't move the cascade (it starts in
-  block 2, r1 against r3 ticks).
+  (aid) id = aid; else return 0;`: a ternary or `if (!id) id = aid;` puts `id` in the argument register. Put
+  (`nv_asf_src_put.cc`) stores its first release's zero as `m_pT = (T *)(p == 0)` (`movt`) under
+  `-fno-thread-jumps`, with an r0 hard-register dummy set after that release and used after `nv_queue_get`. Parked in
+  `src/io-media-nvidia/park/`:
   `FUN_080ffbc0` (extended stream properties, `nv_asf_src_ext_stream.cc`): 475 of 832 halfwords differ from +0xb8,
   ours 16 bytes short with frame 0xb3c (original 0xb40). The original keeps a second pseudo for `sp+0xa7c` in an extra
   spill slot (0xb30), allocates the copied item before the `memcpy` temporary and hoists more loop-invariant

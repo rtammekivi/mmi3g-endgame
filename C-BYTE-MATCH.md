@@ -428,6 +428,9 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   after the last call the original's r10 is free across and use it at the head of the cold block, and r10 is live
   through the inlined assert block between, so its `fprintf` chain stays in r0, r10 keeps a low tick for a later
   block's `atexit` address, and the live dummy also moves a parameter into r11 (`dvd_open.cc`).
+  A cascade that starts in a block where no dummy in the competing registers helps can still yield to an r0 dummy
+  spanning the earlier blocks: sweep the dummy over every register and statement pair (`nv_asf_src_put.cc`, where
+  r1-r7 did nothing and r0 from the first release to the `nv_queue_get` call matched all 352 halfwords).
   A pseudo that crosses no call but sits in r8 where ours takes a free scratch register (global's order is r1, r2,
   r3, r7, r6, r5, r4, r0, r8) takes a dummy in that scratch register. Three rules for its use: not after a call
   (the call clobbers it, flow deletes the `=r` def and nothing changes); not a volatile asm in the middle of the

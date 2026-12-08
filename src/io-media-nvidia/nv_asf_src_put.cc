@@ -45,6 +45,14 @@ template <class T> struct NvPtr {
         m_pT = o.m_pT;
         return *this;
     }
+    void release_first()
+    {
+        T *p = m_pT;
+        if (p) {
+            m_pT = (T *)(p == 0);
+            p->vt->release(p);
+        }
+    }
     void release()
     {
         T *p = m_pT;
@@ -94,12 +102,15 @@ int nv_asf_src_parse(NvAsfSrc *s, NvAsfPkt *p, unsigned char *d) __asm__("FUN_08
 int nv_asf_src_put(NvAsfSrc *s, NvAsfPkt *p, int x, NvPtr<NvBuf> *cur, NvPtr<NvBuf> *out) __asm__("FUN_08101320");
 int nv_asf_src_put(NvAsfSrc *s, NvAsfPkt *p, int x, NvPtr<NvBuf> *cur, NvPtr<NvBuf> *const out)
 {
+    register int z __asm__("r0");
     if (p->key)
-        cur->release();
+        cur->release_first();
+    __asm__ volatile ("" : "=r" (z));
     if (__builtin_expect(!cur->m_pT, 1)) {
         if (__builtin_expect(!p->key, 1))
             return 0;
         int r = nv_queue_get(s->queue, &cur->m_pT, p->st->size);
+        __asm__ ("" : : "r" (z));
         if (r < 0)
             return r;
         (*cur)->pts = ((unsigned long long)p->t - s->start) * 90;
