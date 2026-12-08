@@ -54,8 +54,6 @@ generated from the firmware file.
   (`MemMgr_SetGC`'s `ret = p->gc`).
 - A void function whose last statement is a call is tail-called through the GOT (`jmp @r1`); a dead `p = NULL;` after
   it keeps the call (`MemMgr_Shutdown`).
-- The GCF comment/string scanner at `0x15a10` (`src/libscp_core/gcfdecollator.c`, body in `layout/libscp_core.park`)
-  is an empty static stub, parked at first sight.
 - Two field stores sched2 swapped against the source (`cb` and `state` of `GCFDecollator_Init`) settle when the
   field's type gets its own alias set (`long state`); no store order moves them.
 - A `ret` that loses its callee-saved register to a parameter by a factor of two in priority gets the refs from

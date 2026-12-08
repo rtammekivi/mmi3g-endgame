@@ -52,12 +52,3 @@
 	.long StarRec_PAL_memmove@PLT-(.Lplt187a6+2-(.))
 	.long StarRec_PAL_memmove@PLT-(.Lplt187d6+2-(.))
 	.long internStarRec_PAL_free@PLT-(.Lplt1881a+2-(.))
-== park/sGCFDecollator_Scan
-@half 15a10 15a46
-.Lplt15a46:
-@half 15a46 15a54
-.Lplt15a54:
-@half 15a54 15ae0
-	.long GCFMem_Seek@PLT-(.Lplt15a46+2-(.))
-	.long GCFMem_Peek@PLT-(.Lplt15a54+2-(.))
-@half 15ae8 15be0

@@ -1042,3 +1042,6 @@ When a function is within a few dozen halfwords and 5–10 plausible C shapes ex
 - **A second operand written as `(char *)this + K` in every call** (no local) keeps `this + K` from being cached in a callee-saved register; the local `char *b` made the base registers swap.
 - **A tail struct reached through an inline accessor, not a pointer local**: `T &tail() { return *(T *)((char *)this + K); }` shares one base register inside the first extended block and recomputes `mov.w K,r1; add` in a later arm, as the firmware does; a `T *tail = ...` local is a pseudo that every arm reuses (`mov r10,r5`), and an asm-opaque copy of `this` fixes that but changes the scheduling of the temp addresses (`087918e8`).
 - **`@(0,rN)` for a 64-bit field at a big offset**: `((long long *)((char *)this + K))[0] = v` and the matching `[0]` read give the explicit zero displacement; `member.m_id = v` through a helper reference gives `@rN` (`08791624`).
+- **`movt`/`or` of two compares, then a third `cmp/eq` with its own store**: `if (c == '\n' || c == '\f' || c == '\r')`
+  with one body; the first two fold to `movt`/`or` and the third keeps a branch. Written as `else if (c == '\r')`
+  with the same body, cse reuses the `or` result as the stored zero (`sGCFDecollator_Scan`).
