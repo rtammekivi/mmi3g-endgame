@@ -423,9 +423,72 @@ int HWGDrawable_updateShadow(HWGDrawable *d)
     return d->flags;
 }
 
-int HWGDrawable_updateFade(HWGDrawable *d)
+static __inline__ int hwgSame(int a, int b)
 {
-    return d->flags;
+    return a == b;
+}
+
+void HWGDrawable_updateFade(HWGDrawable *d)
+{
+    HGLQuad q[2];
+    float s[4];
+    int n;
+    int ox, oy, sx, sy;
+    void *r;
+    int i;
+
+    r = HWGContextImpl_getRenderer(d->context);
+    if (d->fadeMesh != 0 && d->fadeImage == 0) {
+        d->context->funcs->meshDestroy(r, d->fadeMesh);
+        d->fadeMesh = 0;
+    }
+    if (d->shadowMesh != 0 && d->shadowImage == 0) {
+        d->context->funcs->meshDestroy(r, d->shadowMesh);
+        d->shadowMesh = 0;
+    }
+    if (hwgSame(d->fadeImage != 0, d->fadeMesh == 0) || hwgSame(d->shadowImage != 0, d->shadowMesh == 0)) {
+        int k;
+
+        HWGDrawable_fadeStops(d, s, &n);
+        for (k = 0; k < n; k++) {
+            q[k].x = s[k * 2];
+            q[k].y = 0.0f;
+            q[k].w = s[k * 2 + 1] - s[k * 2];
+            q[k].h = d->height;
+        }
+        if (d->fadeMesh == 0 && d->fadeImage != 0) {
+            hgPoolOffset(d->fadeImage, &ox, &oy);
+            for (i = 0; i < n; i++) {
+                q[i].texture = hgPoolTexture(d->fadeImage);
+                q[i].sx = (int)q[i].x + ox;
+                q[i].sy = (int)q[i].y + oy;
+                q[i].sw = (int)q[i].w;
+                q[i].sh = (int)q[i].h;
+            }
+            d->fadeMesh = d->context->funcs->meshCreate(r, q, n);
+            d->unk70 = 0;
+        }
+        if (d->shadowMesh == 0 && d->shadowImage != 0) {
+            for (i = 0; i < n; i++) {
+                hgPoolOffset(d->shadowImage, &sx, &sy);
+                q[i].texture = hgPoolTexture(d->shadowImage);
+                q[i].sx = (int)(q[i].x * 0.5f) + sx;
+                q[i].sy = (int)(q[i].y * 0.5f) + sy;
+                q[i].sw = (int)(q[i].w * 0.5f);
+                q[i].sh = (int)(q[i].h * 0.5f);
+            }
+            for (i = 0; i < n; i++) {
+                q[i].x -= 4.0f;
+                q[i].y -= 4.0f;
+                q[i].h += 8.0f;
+                q[i].sh += 4;
+            }
+            q[n - 1].w += 8.0f;
+            q[n - 1].sw += 4;
+            d->shadowMesh = d->context->funcs->meshCreate(r, q, n);
+            d->unk64 = 0;
+        }
+    }
 }
 
 void HWGDrawable_drawShadow(HWGDrawable *d)

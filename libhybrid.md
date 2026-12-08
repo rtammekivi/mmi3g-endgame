@@ -173,8 +173,8 @@ generated from the firmware file.
   fields through `r0`, passes `ctx` back from `fpul` (`sts fpul,r4`) and keeps `k` at `@(52)` and `ok` at `@(56)`.
 - `HWGTextElement_updateDrawList` (`0x1b504`) is a large float function parked at first sight; its C is a
   stub keeping the warning string.
-- Drawable, parked at first sight or after a try or two: `HWGDrawable_updateShadow` (`0x16f3c`),
-  `updateFade` (`0x1758c`) and `render` (`0x17dc4`) are large float functions, their C is a stub (`render`'s
+- Drawable, parked at first sight or after a try or two: `HWGDrawable_updateShadow` (`0x16f3c`) and `render`
+  (`0x17dc4`) are large float functions, their C is a stub (`render`'s
   keeps the `2.25` kernel table); `drawSelf` is a draft (the original keeps `x` in `r11` through `fpul` and does
   not fold `-1 >> 24` in the colour helper). An in-place alpha helper on `unsigned *` keeps the shift unfolded and
   the body shape (175 of 190), but `x` stays in `fr15`; copying it through `HGFloat` (as float or as int bits) does

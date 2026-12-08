@@ -7,8 +7,6 @@
 @half 16c44 16dc8
 == park/HWGDrawable_updateShadow
 @half 16f3c 1758c
-== park/HWGDrawable_updateFade
-@half 1758c 17918
 == park/HWGDrawable_render
 @half 17dc4 183d4
 == park/HWGTextElement_updateDrawList

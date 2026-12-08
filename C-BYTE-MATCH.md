@@ -219,6 +219,9 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   (eglMakeCurrent).
 - **Copy between the compare and its branch**: `cmp/eq; mov.l @a,r1; mov.l r1,@b; bt` is if-conversion on
   `if (x != y) v = f(); else v = w;`; `v = w; if (x != y) v = f();` copies before the compare.
+- **Two store-flags compared**: `negc` for `a != 0`, `movt` for `b == 0`, then `cmp/eq; bt` is `(a != 0) == (b
+  == 0)` passed through an inline `same(int x, int y) { return x == y; }`; written in place, fold flips both
+  tests and the branch (HWGDrawable_updateFade).
 - **Stores in the reverse order of their addresses**: two zero stores to address-taken locals where the original computes `&value` before `&len` but stores `len` first: sched1 follows the source order of the stores, and each address is computed just before its store. Taking the first address into a pointer before the other store gives both orders: `{ const char **pv = &value; len = 0; *pv = 0; }` (VCardDyn_Init); `value = (len = 0)` evaluates `len` first.
 - **`sett; movt` for a constant argument**: a 1 built with `sett; movt` is a store-flag whose compare cse folded to true, e.g. `!err` with `err` known to be 0 there (DataBase_Init's `Config_GetInt(..., 0, 0, !err, 0, &val)`). A plain `1` is `mov #1`, and other zero arguments then pick up a `movt` of an earlier test.
 - **Byte store issued ahead of an address add**: a `mov.b` field store sched2 issues one slot early, with a later
