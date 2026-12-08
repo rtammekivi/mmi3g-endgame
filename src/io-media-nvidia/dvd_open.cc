@@ -145,11 +145,12 @@ int dvd_open(DvdDrive *d, int dev)
     NvPtr<NvAtapi> *p = &d->atapi;
     if (__builtin_expect(p->m_pT == 0, 0))
         nvptr_create(p);
-    __asm__ volatile ("" : : : "r10");
+    register int z __asm__("r10");
+    __asm__ volatile ("" : "=r" (z));
     if (__builtin_expect(NV_FAILED((*p)->Open(dev)), 0)) {
+        __asm__ volatile ("" : : "r" (z));
         dvd_trace_print(nv_trace_get(), 1, s_open_failed);
         return 0x8000000b;
     }
     return 0;
 }
-

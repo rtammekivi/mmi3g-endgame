@@ -906,15 +906,6 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
 - `FUN_080c7e80` (CNvCss open title, `src/io-media-nvidia/park/dvd_open_title.cc`): flow and pool match (needs `int
   k[2] = {a, c}` and NV_FAILED); renamed registers differ: the trace object in r13 (original r9) in the inline
   trace-init blocks and the sink `vt[13]` call through r1 (original r13).
-- `FUN_080c8300` (CNvCss open, `src/io-media-nvidia/park/dvd_open.cc`, 4 halfwords): the original reloads `m_pT`
-  only on the assert path of `operator->` (`mov.l @r9,r8` before the `bra` back); the draft's `T *t = m_pT; if (!t)
-  { assert; t = m_pT; } return t;` does that (39). An `__asm__ volatile ("" : : : "r10")` after the `create` call
-  then puts `dev` in r11 like the original; left are the cold blocks' call addresses (`atexit` in r11 against r10,
-  `fprintf` renamed to r10 where the original keeps r0), because r10 is free there once `dev` leaves it. The clobber
-  at entry or with r8/r9 added is further off, a hard-register `dev` copy gives 44, and gcse (without `-fno-gcse`)
-  merges the two `m_pT` loads the original keeps. The `-dn` rename dump shows r10 as the only candidate for the
-  `fprintf` chain, so the original had r10 live or ticked there; banning it in `rnreplay.py` gives all of the
-  original's picks, but an r10 clobber inside the assert block is further off (6).
 - `FUN_080c93a0` (DVD READ(10) of one sector, `src/io-media-nvidia/park/dvd_read_sector.cc`): the original stores in
   source order (zero words 4, 0, 8, then cdb[0], [8], [2], [3], [4], [5], [7]); ours hoists cdb[2] and cdb[7].
   The lba shifts are logical (`shlr16`/`shlr8`), so `lba` is unsigned. Byte stores through a `volatile unsigned char *`

@@ -397,6 +397,10 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   callee-saved register and no rank change flips them, a hard-register dummy live only where the earlier one starts
   (`register int x __asm__("r10"); __asm__ ("" : "=r" (x)); __asm__ ("" : : "r" (x));` at the head of the block,
   before the later pseudo's first set) makes r10 conflict with the first and leaves it to the second (supervise).
+  The same dummy steers `-frename-registers`, which renames into the least recently ticked free register: set it
+  after the last call the original's r10 is free across and use it at the head of the cold block, and r10 is live
+  through the inlined assert block between, so its `fprintf` chain stays in r0, r10 keeps a low tick for a later
+  block's `atexit` address, and the live dummy also moves a parameter into r11 (`dvd_open.cc`).
 - **Fresh address loads where gcse shares one pseudo**: classic gcse (`-Os`) replaces `&global` by the one reaching
   computation, so every later `cfg[K]` reads one long-lived pseudo that ends up spilled or in a callee-saved
   register. A block where the original loads the address fresh (into its own callee-saved register, or into the
