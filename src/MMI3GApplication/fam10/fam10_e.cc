@@ -291,3 +291,80 @@ void f085615ec(char *self, int *a)
     t.info(s085615ec, *a);
     g085615ec(self + 0x290, *a, 15, 0, -1);
 }
+extern const CHBTraceInfo ti08560e7c __asm__("d_09ce06f8");
+extern const char s08560e7c[] __asm__("s_0955dfb4");
+void g08560e7c(char *, unsigned char, int) __asm__("FUN_085602e0");
+void f08560e7c(char *self, unsigned char *a, int *b) __asm__("FUN_08560e7c");
+void f08560e7c(char *self, unsigned char *a, int *b)
+{
+    CHBTrace t(&ti08560e7c);
+    t.info(s08560e7c, *a, *b);
+    g08560e7c(self + 0x290, *a, *b);
+}
+extern const CHBTraceInfo ti08561a98 __asm__("d_09ce0590");
+extern const char s08561a98[] __asm__("s_0955e6f4");
+void g08561a98(char *, int *) __asm__("FUN_08560978");
+void f08561a98(char *self, int *a) __asm__("FUN_08561a98");
+void f08561a98(char *self, int *a)
+{
+    CHBTrace t(&ti08561a98);
+    if (t.isEnabled(64))
+        t.debug(s08561a98, *a + 17);
+    g08561a98(self + 0x290, a);
+}
+extern const CHBTraceInfo ti085241c4 __asm__("d_09cdf5f0");
+extern const char s085241c4[] __asm__("s_0954eeec");
+void f085241c4(char *self) __asm__("FUN_085241c4");
+void f085241c4(char *self)
+{
+    CHBTrace t(&ti085241c4);
+    char *r = self + 112;
+    t.info(s085241c4, *(int *)r + 17);
+    char *p = *(char **)(self + 64 + 44);
+    (*(void (**)(char *))(*(char **)p + 24))(p);
+    (*(void (**)(char *, char *))(*(char **)self + 32))(self, r);
+}
+extern const char s0852422c[] __asm__("s_0954ef10");
+void f0852422c(char *self) __asm__("FUN_0852422c");
+void f0852422c(char *self)
+{
+    CHBTrace t(&ti085241c4);
+    char *r = self + 112;
+    t.info(s0852422c, *(int *)r + 17);
+    char *p = *(char **)(self + 64 + 44);
+    (*(void (**)(char *))(*(char **)p + 20))(p);
+    (*(void (**)(char *, char *))(*(char **)self + 36))(self, r);
+}
+extern const CHBTraceInfo ti0859d030 __asm__("d_09ce1408");
+extern const char s0859d030[] __asm__("s_09576ba0");
+int g0859d030(int, int, int) __asm__("FUN_08dcc6e0");
+void f0859d030(char *self, int *b, int *c) __asm__("FUN_0859d030");
+void f0859d030(char *self, int *b, int *c)
+{
+    CHBTrace t(&ti0859d030);
+    if (t.isEnabled(64))
+        t.debug(s0859d030, *c);
+    g0859d030(*b, *(int *)(self + 4), *c);
+}
+extern const char s0859d0a0[] __asm__("s_09576bd0");
+int g0859d0a0(int, int, int) __asm__("FUN_08dcc77c");
+void f0859d0a0(char *self, int *b, int *c) __asm__("FUN_0859d0a0");
+void f0859d0a0(char *self, int *b, int *c)
+{
+    CHBTrace t(&ti0859d030);
+    if (t.isEnabled(64))
+        t.debug(s0859d0a0, *c);
+    g0859d0a0(*b, *(int *)(self + 4), *c);
+}
+extern const CHBTraceInfo ti08591b48 __asm__("d_09ce1244");
+extern const char s08591b48[] __asm__("s_095736fc");
+void g08591b48(char *) __asm__("FUN_085ab528");
+void f08591b48(char *self, int *a) __asm__("FUN_08591b48");
+void f08591b48(char *self, int *a)
+{
+    CHBTrace t(&ti08591b48);
+    if (t.isEnabled(64))
+        t.debug(s08591b48);
+    *(int *)(*(char **)(self + 44) + 64 + 12) = *a;
+    g08591b48(*(char **)(self + 44));
+}
