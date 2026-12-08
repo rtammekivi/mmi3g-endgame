@@ -154,7 +154,7 @@ nv_disp *nv_display_get(nv_cap *self) __asm__("FUN_0816cae0");
 int nv_cfg_set(void *p) __asm__("FUN_080a2d20");
 int nedl_reset_a(void *p, int v) __asm__("FUN_080a0b20");
 int nv_stop_all(nv_cap *self) __asm__("FUN_0809d420");
-int nedl_free_bufs(nv_cap *self) __asm__("FUN_0809bf80");
+void nedl_free_bufs(nv_cap *self) __asm__("FUN_0809bf80");
 int nv_vip_start(void *dev, int a, void *b) __asm__("FUN_0809f900");
 int nv_vip_stop(void *dev) __asm__("FUN_0809f940");
 int nv_surf_pitch(nv_cap *self, int a) __asm__("FUN_0809e240");
@@ -274,7 +274,9 @@ int nv_capture_start(nv_cap *self, nedl_msg *m)
 
 int nv_capture_stop(nv_cap *self, nedl_msg *m)
 {
-    self->running = 0;
+    register char *b __asm__("r2") = (char *)self + 0x4fc;
+    __asm__ ("" : "+r" (b));
+    *(int *)(b + 44) = 0;
     nedl_notifier *n = &self->u.n.ntf;
     if (n->obj && n->id != -1)
         n->obj->vt->notify(n->obj, n->id, 7);

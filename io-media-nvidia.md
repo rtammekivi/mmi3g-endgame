@@ -239,6 +239,13 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   the renames after it. In `ce60` combine folds the single-use `self + 0x4fc` base into a `0x528` r0 index (the
   original's base must have had a second use in that block); a `volatile running` gives 46. In `cbc0` global alloc
   puts `s` in r2 (no preference for r5), and pinned `register` locals for `s` are ignored (56-57).
+  The draft now counts 3, 48, 51 and 2. `ce60`: the base laundered through an empty asm and pinned to r2
+  (`register char *b __asm__("r2") = (char *)self + 0x4fc; __asm__ ("" : "+r" (b));`) gives the `@(44)` store;
+  left is the `running` zero in r0 where the original has r1 (regrename renames the only renamable entry chain to
+  r0; pinning or laundering the zero fixes it but shifts later renames, 10; a `"z"(0)` input 2). `cc60`: `void
+  nedl_free_bufs` gives 51; a distinct pointer type for the notifier's `obj` (so the union no longer aliases the
+  `sink` load) and `int` notifier padding change nothing. `cbc0`: an `en` local, `cur` set late, nested tests,
+  an `s` local at 56, a late index and constant parameters stay at 48.
 - `FUN_0809d4c0` (capture frame done, `src/io-media-nvidia/park/nv_frame_done.cc`): 105 of 688 halfwords, same size.
   `fill = 0` declared before the sub rect (its zero stores the rect's `p0`), set under `__builtin_expect(..., 1)`, the
   sub rect stores in `p0.x, p1.x, p0.y, p1.y` order, and the std test is `!x0 || (!x8 && x30c)`. Left: in the first
