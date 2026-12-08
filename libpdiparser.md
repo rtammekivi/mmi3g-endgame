@@ -79,6 +79,15 @@
   about 75 times. Their pseudos are set once with a `REG_EQUIV` to the incoming argument slot, cross 187 calls and
   get no hard register, yet reload still gives them fresh slots. `const` on `pos`/`len` in every inline helper and
   in `PDI_ParseLines` shrinks ours to 9824 bytes (4638 halfwords differ) but keeps the two slots.
+  Checked against the dumps: in the plain draft `pos` and `len` themselves keep their `REG_EQUIV` and are read
+  from the incoming slots (`0x174`/`0x178` off `r14`, as in the original); the extra slots belong to the
+  inlined helpers' parameter copies (one pseudo per inline instance, never propagated with `-fno-gcse`). The
+  inliner drops a copy only for a `const` helper parameter whose argument is a `const` decl; a `const` parameter
+  gets a `/u` incoming MEM (`maybe_set_unchanging`), which reload refuses as an equivalence, so `pos`/`len` then
+  get slots of their own. A `const` local copy (`char **const pos = pos_;`) gives the same 9828 bytes. All these
+  shrink the frame to `0x108`; the plain draft's frame is the original's `0x150`, so the original has the copies
+  too and was not written with `const`, a struct or varargs for them: what differs is the allocation of `ret`,
+  `room` and the copy destination above.
 
 - Park files are generated from the original image (`linkso.py ... <original .so> ... --park`), not the rebuilt
   one, which has no bytes for removed asm. They lose the `.align 2` a constant pool gives the function's section; add it before the GOT word.
