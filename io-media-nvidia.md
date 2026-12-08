@@ -634,7 +634,14 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   `int e`; the padding test as `v = 4` else-arm aligns the pool); left are registers: `sub`/`x188` in r2/r1 against
   r1/r3, the `last` compare's `x188` reload in r0 against r13, and the 64-bit modulo and Skip paths. The offset as
   `t - s` temp, `t -= s`, `!off`, swapped `first`/`last` and an `end` local are no closer.
-  `FUN_08117980` (Object, 2282 lines), `FUN_0811dc40` not tried.
+  `FUN_08117980` (Object, `nv_asf_parser_object.cc`, 241): size, layout and every body match; left is only `this`
+  in r10 and the hoisted `-31` in r11, swapped from the original (global-alloc priority: `this` sorts first), plus
+  the data-object tail's `#3`/`#1` registers. Needs `__builtin_expect` on GUIDs 0-32 only (not 33/34, 35), one
+  `if`/`else if` chain into a single `return r`, `NV_SUCCEEDED(r) && r != 1` (the `not`/`shld` and `cmp/pz` forms)
+  and every object declared at function scope (block-scope locals share slots, frame 0x3c8 against 0x80c).
+  Expect on the entry test or on GUIDs 33-35, the `(unsigned)r >> 31` forms and an inline handler taking `h`
+  are further off.
+  `FUN_0811dc40` not tried.
   The LE field reader `Get(p, v, n)` needs `n` as a parameter (`cmp/hs`) and `__attribute__((always_inline))` on a
   separate declaration once used three or more times. libgcc helpers are called by their own names.
   Object parsers whose original copies the object pointer before the last field `add` take it as `T *const o`
