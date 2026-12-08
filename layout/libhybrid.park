@@ -37,9 +37,8 @@
 @half 117b8 118b0
 == park/hgTargetManagerBind
 @half 13298 13444
-== park/HWGDrawable_intersect
-@half 16bb0 16c44
 == park/HWGDrawable_drawSelf
+	.p2align 2
 @half 16c44 16dc8
 == park/HWGDrawable_fadeStops
 @half 16dc8 16ecc
@@ -51,8 +50,6 @@
 @half 17a44 17bfc
 == park/HWGDrawable_render
 @half 17dc4 183d4
-== park/HWGDrawable_setFadeOutRamp
-@half 1853e 185a2
 == park/HWGTextElement_updateDrawList
 @half 1b504 1b8e4
 	.long	fprintf@PLT-(HWGTextElement_updateDrawList+0xa2-(.))

@@ -997,6 +997,14 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   first) where ours subtracts in place takes a laundered copy, `int s = start; __asm__ ("" : "+r" (s));
   ... (x - s)`. Fix the leftover registers with pins and an asm use swept over the function
   (HWGDrawable_fadeAlpha: `len` in `r3`, `x` used before the first test).
+- **`mov #0; cmp/gt; movt; tst; movt; neg; and`** is `x & -!(0 > x)` with a laundered zero (`int z = 0;
+  __asm__ ("" : "+r" (z)); return z > x;`); every plain form folds to `cmp/pz`. The `and` writing into a copy of
+  the value (`mov r3,r2` first) is `e = s; e &= mask(e);` with `e` a variable set elsewhere; a parameter copied
+  that way needs the copy laundered, `l = len; __asm__ ("" : "+r" (l)); l &= mask(len);`.
+- **Register sets of two similar halves**: when one half of a function matches and the other swaps registers,
+  map each register to the half's values: the original reused one variable for an unrelated value of the other
+  half (`e` as the second half's maximum, `s` as its end) and a fresh local for the first half's maximum
+  (HWGDrawable_intersect).
 - **Loop pointer copied before its loop**: a typed pointer the original copies out of the parameter (`mov r4,r1`)
   ahead of a store loop, where ours coalesces it with the parameter, unmoved by local scope or indexed loops,
   takes the copy's register pinned: `register unsigned *q32 __asm__("r1");` (vgiPixelFill, both loop pointers in
