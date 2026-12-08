@@ -1895,3 +1895,4 @@ split src/MMI3GApplication/fam6/fam6_m295b.cc
 split src/MMI3GApplication/fam6/fam6_m295c.cc
 split src/MMI3GApplication/fam6/fam6_m295d.cc
 split src/MMI3GApplication/fam6/fam6_m295e.cc
+split src/MMI3GApplication/fam6/fam6_fam6_an2.cc
