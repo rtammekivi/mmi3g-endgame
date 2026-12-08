@@ -629,13 +629,20 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   `int e`; the padding test as `v = 4` else-arm aligns the pool); left are registers: `sub`/`x188` in r2/r1 against
   r1/r3, the `last` compare's `x188` reload in r0 against r13, and the 64-bit modulo and Skip paths. The offset as
   `t - s` temp, `t -= s`, `!off`, swapped `first`/`last` and an `end` local are no closer.
-  `FUN_08117980` (Object, `nv_asf_parser_object.cc`, 241): size, layout and every body match; left is only `this`
+  `FUN_08117980` (Object, `nv_asf_parser_object.cc`, 12): size, layout and every body match; left is only `this`
   in r10 and the hoisted `-31` in r11, swapped from the original (global-alloc priority: `this` sorts first), plus
   the data-object tail's `#3`/`#1` registers. Needs `__builtin_expect` on GUIDs 0-32 only (not 33/34, 35), one
   `if`/`else if` chain into a single `return r`, `NV_SUCCEEDED(r) && r != 1` (the `not`/`shld` and `cmp/pz` forms)
   and every object declared at function scope (block-scope locals share slots, frame 0x3c8 against 0x80c).
   Expect on the entry test or on GUIDs 33-35, the `(unsigned)r >> 31` forms and an inline handler taking `h`
   are further off.
+  Hard-register dummies in r8 and r10 live only before `ReadObject` (`register int d8 __asm__("r8")`, an
+  output-only asm and a use asm, in the draft) make `this` take r11 and the `-31` r10: 12 raw lines. Left: the
+  asm barrier keeps the `-31` load out of the prologue (no other placement works: the dummies must die before
+  the `-31` set after the call, and at the tail they also block the `memcmp` address), and the data-object tail
+  hoists `mov #1,r8` before the call where the original hoists `mov #3,r8`. A `long x120` set first (`x120 = 1;
+  *st = 3; x1b8 = 0;`) gives the original's constants but stores `x120` before `x1b8`; `*st` from a local and
+  the other store orders don't.
   The LE field reader `Get(p, v, n)` needs `n` as a parameter (`cmp/hs`) and `__attribute__((always_inline))` on a
   separate declaration once used three or more times. libgcc helpers are called by their own names.
   Object parsers whose original copies the object pointer before the last field `add` take it as `T *const o`
