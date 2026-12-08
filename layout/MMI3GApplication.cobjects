@@ -2065,3 +2065,4 @@ split src/MMI3GApplication/fam9/fam9_o.cc
 split src/MMI3GApplication/fam9/fam9_p.cc
 split src/MMI3GApplication/fam9/fam9_wb.cc
 split src/MMI3GApplication/fam9/fam9_q.cc
+split src/MMI3GApplication/fam9/fam9_ev.cc
