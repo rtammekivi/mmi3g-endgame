@@ -476,7 +476,15 @@ noted. Halfword and line counts are the size of the difference.
   `buf88`/strcpy) and sSimService_RegCallbacks (fail at frame+32, Phonebook_RegisterCallbacks' loop over the
   16-byte table at 083b1934 with `name + "_" + msg` built by calloc/strcpy/strcat, then RespMsgListenerSrc
   08156f60 and EvntMsgListener 08156d80) inlined; then ThreadCreate of the timer and process threads.
-- GPhoneSrv_SyncLines (0815bbd8, ~1512 bytes): not started.
+- GPhoneSrv_SyncLines (0815bbd8, 1508 bytes, C in out/wip/unpark-a3, 756 vs 754 halfwords, ~50 op lines off,
+  registers right): compares `lines[7]` (0x3684) with `prev[7]` (0x2c90) into a per-line `changed` mask, counts
+  lines per `used` state into `cnt[10]`, copies lines to prev, updates `active`, sends one 0x174-byte message per
+  changed line (`GPhone_SendBlob` type 6, `more = --n != 0`), packs `cnt` into the bitfield word at 0x40a0 (with an
+  empty `for (i = 0; i < 10; i++);` before NotifyParam(2)) and notifies the current line and `lineUsed[i]`. The
+  lines are `d->lines[i].x` throughout (a line pointer local adds `+124` bases); `f4078`/`f164` need a type other
+  than `int` so the `f4078` load hoists over the field stores. Left: scheduling in the prologue (`active`'s `and #1`),
+  the first loop's `i++`/`cnt[]++` interleave, the changed-count loop (`tst; subc; add #1` in the original; `!= 0`,
+  `? 1 : 0`, `!(== 0)`, `1 - (== 0)`, `> 0` give `negc`), the message fill order and the bitfield masks' order.
 - SmsPdu_InitString (08159bcc, C in out/wip/unpark-a2/SmsPdu_InitString.c, ~48 instructions): the index block is
   SmsPdu_EncodeDeliver's (`b = buf[k]; x = k++;` forms, VP length `if (fo & 8) b = 7; else if (fo & 0x10) b = 1;
   else b = 0;`, `(unsigned)(b & 3)` switch). Left: the hex loop's `str`/`hi` swap r10/r11 and the original shifts a
