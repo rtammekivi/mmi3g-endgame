@@ -874,6 +874,12 @@ AbProfileGetInfo and GPhoneSrv_SyncLines.
   then `err` and `ncol` swap frame slots (0x200/0x204) and r10/r11. All orders of the five declarations and
   initialisations tried. Retry: all 120 orders of the four zero initialisations with every `pErr = &err` position, and
   `pErr` set in the `else` arm or inside the call, stay at 10 or worse.
+  Retry (unpark-pss-b7, out/wip/unpark-pss-b7/prvObjectAccessCore_IntegrityCheck.c, 21): the slots follow the order
+  the locals become addressable; `pErr = &err` makes `err` first (0x200), the original has `ncol` 0x200 and `err` 0x204,
+  i.e. declaration order. `__asm__ ("" : "=m" (ncol));` before `pErr = &err` gives the original slots, but the four
+  address registers then rotate (ncol r11, result r9, nrow r8; original r8, r11, r9); all 24 declaration orders times
+  the statement orders of the asm, `pErr` and the four clears stay at 12 or worse. A `pNcol = &ncol` pointer gives the
+  slots too but keeps a copy.
 - 0807a04c (ObjectAccessCore database open, 0x274 bytes): one function; 0807a0a8 in `bodies` is its `braf` jump
   table (10 entries from 0807a0a2), and its code runs 0807a04c-0807a0a2, 0807a0bc-0807a1f8 and 0807a238-0807a2a8.
   C in out/wip/pss-r1/ObjectAccessCore_Open.c (by-value `struct OAVersion` parameter, case order 1, 2, 3, 4, 6, 7,
