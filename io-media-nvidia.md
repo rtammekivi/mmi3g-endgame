@@ -984,6 +984,10 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   (both noted above). Stacked dummies take AcquireCaptureUnit from 168 to 29 (two r0 dummies chained across the
   two `open` calls; left is scheduling around the config stores), and halve the IOD read (145 to 92), the MPA
   header parse (395 to 199) and the AVI chunk (248 to 94); everything else moves by a few halfwords at most.
+- A greedy `__attribute__((may_alias))` sweep (one struct field at a time, stacked) over the drafts from
+  `FUN_080e9260` on with counts up to ~85, plus qwords, Feed and Parse: only TS put audio moved (4 to 2, kept);
+  Parse went 258 to 252 with `state`, `x0e8` and `x144` (not kept), SPU output select 78 to 76. File-wide
+  `-fno-strict-aliasing` is no better on any of them.
 
 ## DSP health monitor (0x81409e0 on)
 
