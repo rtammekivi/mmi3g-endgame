@@ -132,9 +132,8 @@ struct CNvMpegPsParser {
     NvPsVStream vs[8];
     NvPsAStream as[2];
 
-    int Reset() __asm__("FUN_08122680");
+    void Reset() __asm__("FUN_08122680");
     int Process(void *a) __asm__("FUN_081229c0");
-    int Seek(void *a, long long pos, long long *out) __asm__("FUN_08124240");
     int GetBuffer(int i, unsigned n, int *ok) __asm__("FUN_081244a0");
     int GetCount(long long *out);
     int Put(int type, int idx, const void *src, unsigned n, int has_pts, long long pts, long long dts, int x,
@@ -145,50 +144,6 @@ struct CNvMpegPsParser {
     int Eos();
     int SetX(int v);
 };
-
-int CNvMpegPsParser:: Seek(void *a, long long p, long long *out)
-{
-    long long b = ((long long)info.rate + 7) / 8;
-    start = p;
-    end = p + b;
-    if (end > size) {
-        if (size > b)
-            start = size - b;
-        else
-            start = 0;
-    }
-    if (end > size)
-        end = size;
-    int r = sink->vt->seek(sink, a, start);
-    if (NV_FAILED(r))
-        return r;
-    flags.Reset();
-    x194 = 0;
-    xa10 = 0;
-    time = NV_TIME_INVALID;
-    Reset();
-    cur = inbuf;
-    cur_data = inbuf;
-    cur_end = inbuf + sizeof(inbuf);
-    cur_off = 0;
-    state = 7;
-    pos = start;
-    time = NV_TIME_INVALID;
-    flags.Set(0, 0);
-    flags.Set(1, 0);
-    do {
-        r = Process(a);
-        if (!NV_SUCCEEDED(r) && r != (int)0x80000013)
-            break;
-        if (time >= 0)
-            break;
-    } while (pos < end);
-    state = 5;
-    flags.Set(0, 1);
-    flags.Set(1, 1);
-    *out = time;
-    return 0;
-}
 
 int CNvMpegPsParser::GetBuffer(int i, unsigned n, int *ok)
 {

@@ -973,6 +973,7 @@
 08122780 src/io-media-nvidia/nv_mpeg_ps_parser_init.cc
 081228c0 src/io-media-nvidia/nv_mpeg_ps_parser_get_size.cc
 08122940 src/io-media-nvidia/nv_mpeg_ps_parser_restart.cc
+08124240 src/io-media-nvidia/nv_ps_parser_seek.cc
 08124460 src/io-media-nvidia/nv_ps_parser_get_pos.cc
 08124600 src/io-media-nvidia/nv_ps_parser_put.cc
 081247e0 src/io-media-nvidia/nv_ps_parser_remove_video.cc
