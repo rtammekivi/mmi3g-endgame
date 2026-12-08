@@ -207,6 +207,13 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   The original passes the created surface to the fill straight from r0 (`mov r0,r4`; ours reloads `bufs[i]`): a
   `void *b` local (`self->bufs[i] = b = ...`, test and fill on `b`) gives that and the original's `@(52)` loop
   tail with the `cmp/hi` on the incremented copy, but 153 (158 on the greedy draft); the colour locals on it 179.
+  The call-site stores say `nv_stop_all` throws (the original stores -1 before it and none before `new`; the
+  `throw()` moved the store to `new`), and the rate's ternary goes into a `float f` local before the call (the
+  original loads `self->grab` after the branch). On that, `0xff108000 | v` with `unsigned v = 0x80;` in the loop
+  (the draft; `int`/`unsigned char` `v`, a `volatile` byte and other placements the same) gives 101: the `or`
+  matches but `v` takes r11 and the fill address r3 (the original r2 and r11), and the loop tail then reloads `i`
+  into r0 and the `bufs` cursor r0-indexed. Laundered `v`/`c` (188), `c << 8 | 0x80` (178), `b` with the colour
+  (178) and the 33-flag sweep don't beat it.
 - `nedl_nvma_init.c` (0x809abc0, NVMA init): the trace init stores `size` before `level`, and both version
   results go through one `ok` variable (`ok = nvma_version(...); if (ok == 0) ...; ok = nvma_rm_version(&rm);`):
   its longer life makes it cse's class head, so the first trace init stores `x4` from it (r0), not the guard byte.
