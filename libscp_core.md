@@ -30,7 +30,13 @@ generated from the firmware file.
   and `buf += tail` reuses `buf`'s r10 (sched2 lifts the add above the first `memcpy`). Ours spills `ret` (lowest
   global priority, live over the whole function) or `len`. Tried the shrink written out in a block with `ret` for its
   result, `ret` pinned to r13 (other pseudos then take r13 where `ret` is dead), `__asm__ ("" : "+r" (ret))`, and
-  `buf += tail` with the low/high forms of `GCFMem_PutMemBlock`.
+  `buf += tail` with the low/high forms of `GCFMem_PutMemBlock`. The wrap path as `n = *len; buf += tail; tail =
+  n - tail; m->rd = 0;` drops the frame and matches the prologue (131 of 214, the draft). Left: `n` takes `r6`
+  (the `memcpy` argument) where the original keeps it in `r1` and reads `*len` through the incoming `r6`; pinning
+  `n` to `r1` spills again. In the shrink the original tests `m->wr > m->rd && m->wr >= newCap` on the fields
+  (two branches, no `movt`/`and`), so cse loses `m` there and the later accesses go through the inline's copy in
+  `r11`; written that way ours matches that part but spills `ret` again, and still takes `m->rd` in the first
+  test from the stored `t % cap` where the original reloads it (174 of 214).
 - A `switch` whose bodies sit in the original's order puts the case bodies in source order and the compares in value
   order (`GCFMem_Seek`: `case 2` written first); a failure block that sits ahead of the success block needs a `goto`
   to the later one.
