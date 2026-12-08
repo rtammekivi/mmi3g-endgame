@@ -632,10 +632,6 @@ noted. Halfword and line counts are the size of the difference.
   r5 or don't change it). Callee return types (void/int/char), if/else and `?:` forms of `ev.n` don't fix them.
   Retry: the asm-block search on `c`/`ev`/`r`/`why` gets 179, but its best block (an asm after case 5's
   `bt_l2chCfg(c, 4)`) turns the original's sibcall into a call, so it only points at the case 5/6 region.
-- sModem_OpenDC_SysCallCB (08165fb8, C in out/wip/unpark-pss-b2, 55 of 412 halfwords): frame, prologue and body
-  match with the tail order `resp, fmt, dial, mode, ln, num = number, fail`. Left: the original keeps `fmt` in r13
-  and spills `fail` to 40; ours keeps `fail` in r13 and spills `fmt`. Asm uses of `fmt`/`num`/`fail` at five
-  points and the tail-order sweep (480 orders) don't swap them.
 - The SAP driver event state machine (08164984, 615 insns, 180-byte frame, jump table) and sChat_Run (0816584c, 517
   insns) are not started. sChat_Run is a chat-script interpreter: a strcmp chain over keywords from
   sChat_GetToken (081657c8) and an inlined GCF request block shaped like send_driver_rx_request, frame 116.

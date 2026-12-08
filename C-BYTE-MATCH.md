@@ -1021,6 +1021,12 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   `m == 0` test) while the rest of the function uses a callee-saved copy, where ours copies first and moves the
   second parameter out of `r5`, is the flag read through the parameter and everything else, the null test included,
   through a copy: `struct Modem *p = m; if (m->a[0] && m->b[0]) open = 1; if (p == 0) ...` (sModem_Start_SysCallCB).
+- **Null test branching into another path's flag store**: a `buf == 0` test whose `bt.s` lands on the free path's
+  `fail = 1` (one store, one reload for the test) is `if (buf == 0) goto err; if (...) { free(buf); err: fail = 1; }`;
+  an `else` arm of its own stores from another register and is not cross-jumped. Once the blocks match, a callee-saved
+  pair still swapped takes a pin on the member the playbook's sweeps leave wrong (`fmt` to r13, then the parameter copy
+  `p` to r10), and a load the original issues first in its block is that assignment moved above the store before it
+  (`num = number;` before `p->resp = resp;`, sModem_OpenDC_SysCallCB).
 
 ## 5. Sweep small hypotheses instead of guessing one by one
 

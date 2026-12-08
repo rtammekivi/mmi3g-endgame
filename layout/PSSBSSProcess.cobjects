@@ -2646,6 +2646,7 @@
 08165d00 src/PSSBSSProcess/sModem_ChatThread.c
 08165de4 src/PSSBSSProcess/sModem_ChatStart.c
 08165e78 src/PSSBSSProcess/sModem_EndDC_SysCallCB.c
+08165fb8 src/PSSBSSProcess/sModem_OpenDC_SysCallCB.c
 081662f4 src/PSSBSSProcess/sModem_Sys_AbortCB.c
 08166510 src/PSSBSSProcess/sModem_RxTimeoutCB.c
 08166534 src/PSSBSSProcess/ModemEnum_FromString.c
