@@ -120,5 +120,13 @@ Bodies spliced from `layout/srv-drvflsh.park`:
   same slot. `__asm__ ("" : : "m" (ret))` (no ADDRESSOF, a real stack variable with MEM_EXPR) puts `ret` at `0x278`
   among the locals and shifts the frame layout (3900 halfwords). What is needed is a zero reg that outlives `ret`,
   whose last use is the epilogue's `0x288` load.
+  Tried after that, without `(void)&ret` and with `int z = 0;` declared first (the unit at 9 halfwords with the
+  draft): `return (EHBDriveFirmwareUpdateResult)(ret + z);` (4307), the same after `__asm__ ("" : "+r" (z))` (4490),
+  `__asm__ ("" : "+X" (ret) : "X" (z)); return ret;` (4398) and `__asm__ ("" : "=r" (z) : "0" (z), "X" (ret))` before
+  `ret + z` (4490). The `ret + z` forms put the result in a new pseudo that crosses `_Unwind_SjLj_Unregister`
+  (frame `0x31c`); the `+X` asm keeps the frame but `command`'s zero is still a byte load from `0x288`.
+  `make_regs_eqv` makes `z` canonical only when its last use is strictly later than `ret`'s, which nothing in the
+  body can be: `ret` is read after the unregister call. A destructor of an
+  object declared first runs before that call too, and its member would sit in memory.
 - `CHBMediaDrivePanaYGFD63790::updateWithNewMechanism` (0x0805a154): the same function, the same draft and the same
   swap left.

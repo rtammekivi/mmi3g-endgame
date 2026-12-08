@@ -97,6 +97,15 @@
   frame traffic: the original has 129 more `mov #imm` (`#104`, `#108`, `#112`, `#116`: `@(r0,r14)` slots past 60,
   about 70 more of them) and 34 more frame stores. So the gap is register allocation, not an inlined helper, an
   unrolled loop or a doubled macro.
+  Cases 31-37 are identical in the original but for the hook offset; cases 0-30 jump into their tails (crossjumped
+  there too). Each tail is `tst r0,r0; mov #0,rN; mov.l rN,@(40); bt.s; mov.l rN,@(44); mov #3; mov #1; store;
+  store; mov #0; bra; mov.l @(52)`, with `rN` rotating `r7 r3 r0 r4 r1 r6 r2`: reload's spill-register rotation, so
+  the tails stay apart because `ret`, `stop` and `first` are spilled, not because the source or flags differ. The
+  source shape is `ret = 0; stop = 0; if (r != 0) { ret = 3; stop = 1; }` (ours `stop = r != 0` gives `negc`);
+  with the `r13` dummy that gives the tails exactly, rotation included (draft `out/wip/unpark-libs12/
+  pdiparser-tails.c`, 1634 of 5322 lines aligned by `difflib` against 1577 as is, frame `0x168`), but the frame
+  stays too large. Flags for the unit: `-O1` 724 aligned (6222 lines), `-fno-crossjumping` 1340 (6002 lines); the
+  neighbouring functions all match with the unit's `-Os`, so the flags are not the cause.
 
 - Park files are generated from the original image (`linkso.py ... <original .so> ... --park`), not the rebuilt
   one, which has no bytes for removed asm. They lose the `.align 2` a constant pool gives the function's section; add it before the GOT word.
