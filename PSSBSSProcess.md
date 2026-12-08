@@ -667,9 +667,28 @@ AbProfileGetInfo and GPhoneSrv_SyncLines.
   r5 or don't change it). Callee return types (void/int/char), if/else and `?:` forms of `ev.n` don't fix them.
   Retry: the asm-block search on `c`/`ev`/`r`/`why` gets 179, but its best block (an asm after case 5's
   `bt_l2chCfg(c, 4)`) turns the original's sibcall into a call, so it only points at the case 5/6 region.
-- The SAP driver event state machine (08164984, 615 insns, 180-byte frame, jump table) and sChat_Run (0816584c, 517
-  insns) are not started. sChat_Run is a chat-script interpreter: a strcmp chain over keywords from
-  sChat_GetToken (081657c8) and an inlined GCF request block shaped like send_driver_rx_request, frame 116.
+- The SAP driver event state machine (08164984, 640 halfwords with pools, frame 180; C in
+  out/wip/unpark-pss-b6/SapDrv_Process.c, 600 halfwords, 556 differ): `d == 0`, then `open = d->open` (kept in r12 for
+  the `link.cause == 30` store) `!= 1` return 0; MsgQ_Get(`d->q`, &msg) with `n < 0` and `n > 0` tested apart; the
+  message handling is an inline taking `d` and `&msg` (the original copies both): `result != 6` goes through a byte
+  jump table (0: codes 22/23 with SendDisconnect/SendConnect and `f28 = 2`, 2/3: SetLinkState by `code == 23`, the
+  rest SetLinkState 3), `result == 6` with `simapResult == 16` takes the `link` bit-fields (role, conState, cause)
+  and a byte table on `d->state` 2..6. Then a halfword table on `d->state` 2..6 (Receive while idle, the
+  discPending/discImmediate timers at `sub + 0xc`/`0x10`, the retry count `f28`, callbacks with a `{3, 0}` event).
+  The frame is event 0, msg 16 (144 bytes), a second event 160, the Receive length 176, as in the draft. Left: the
+  register naming (`d` r10 with its copy r9 in the original, the reverse in ours) and the arm layout after the
+  first table.
+- sChat_Run (0816584c, 562 halfwords, C in out/wip/unpark-pss-b6, 552 of them, 468 differ): the chat-script
+  interpreter. Decoded: `m->rxBuf`/`rxLen` (0x100/0x108) cleared, `timeout = 10000`, the line buffer is a 50-byte
+  local whose address and size go into `m` (0x10c/0x110), GCFStrArray_Init of the ABORT list and TimerInit(`&c->timer`,
+  1000) (`ret = 1` on failure), `c->state = 1`, a SemaTryWait drain loop (`rc != 1` fails, the original builds it with
+  `negc`), then the token loop: TIMEOUT (`atoi * 1000`), ABORT (list add), WAIT (FUN_08049180, a sleep), ESCAPE
+  (PutItem without CR), `""` and a matched expect send the next token with PutItem(…, 1). The expect is TimerStart
+  with sModem_RxTimeoutCB, a read-line loop (CR ends the line, a byte comes from the rx buffer or after an inlined
+  modem copy of send_driver_rx_request plus SemaWait), ABORT strings and the expect string matched by strstr,
+  TimerStop. The end is `if (ret == 0) c->state = 1; else if (c->state == 1) c->state = 5; return c->state;`. Left:
+  the frame (original 116, ours 108: the original spills more of the expect's values) and register allocation; the
+  original uses one register for `tok` and the 0/1 result and its zero for the entry clears.
 - sModem_Common_RespCB (0816635c, C in out/wip/unpark-pss-b2, 110 of 222 halfwords): register allocation. The
   original keeps the spilled `ret` in r7 for the data/len zero stores and decode's 5th argument, and its `m == 0`
   path branches into the shared `ret = 1` tail. It has two error tails storing `ret = 1`, one from r1 (busy,
@@ -678,6 +697,9 @@ AbProfileGetInfo and GPhoneSrv_SyncLines.
   decode/calloc chain shapes and all 128 before/after placements of `ret = 1` around the SendError calls don't.
   Retry: ours groups decode1 with busy/getError and calloc with decode2 (reload picks r3 for one tail, r7 for the
   other), not fixed.
+  Retry (unpark-pss-b6, out/wip/unpark-pss-b6/g_modem.c): a greedy search of barrier-free hard-register dummies
+  (an uninitialised input or a def/use pair per statement, variable and register; r1/r3/r7; `sweep.py`/`greedy.py`
+  there): 110 to 51 halfwords (an r3 `in` dummy on `len` before `rx->len = len`, an r1 pair on `buf`), then flat.
 - SapDrv_Response (081643bc, C in out/wip): 184/358 off and 6 bytes short; control flow, switch and strstr chains
   match. The two number-parse loops differ: the original keeps an extra copy of the found pointer, loads s[7] before
   s[8] and adds a redundant `exts.b`; its sap_role block does `mov r0,r2; add #9,r2`. A static inline parse helper
@@ -715,17 +737,15 @@ AbProfileGetInfo and GPhoneSrv_SyncLines.
   `slot` assignment at every position before the `(` parse (plain or through a block-local) is 16 or worse (after
   `pcs[0] = ...` `slot` takes r10 and `pcs` spills), a `__typeof__(memset) *` local changes nothing, and one
   occupy/asm-use block search (r0-r2, r8-r10) gets 14 (`Psc_UrcPpbl_occ.c`).
-- Psc_SendMsg (08186a24, C in out/wip/pss-high-r5): 5 halfwords, the scheduling of the mux-path header stores only:
-  the original computes `q = f + 2` before `len + 2` and stores `f[1]` after `tst len`; ours stores `f[1]` first.
-  Needed so far: a separate `send = 1; break;` per case, one `q` for `f + 2` (mux path) and `f + 4` (the sequence
-  byte) pinned to r8. All six orders of the three stores, `q` set first or through `q++`/`q[-1]`, `2 + len`, an
-  `int len`, a `+r` asm on `f` and the occupy/asm-use block search (f, q, len, d over r1-r3, r8) leave it at 5 or worse.
+  Retry (unpark-pss-b6): no `slot` local (`d->slot.code` twice, 202) and `slot` from a `static __inline__` getter
+  (205 or 16) don't give the late spill.
 - Psc frame dispatcher 08185ec8 (2.2 KB): not attempted.
 - Psc_FrameReadAck (08186d7c, C in out/wip/pss-r5, 11 halfwords): the ack-frame arms after the checksum compare
   only. The original issues `mov #4,r1` before the `r14+6` address of `ack[2] = 4` (so dbr takes it from both arms
   into the `bf.s` slot) and `r14+7` for `ack[3]` before the `f[0x209]` store; ours computes each address first.
   Statement orders of the three stores (36 tried, best 8), a value local, a hard-register value and the
   cse/crossjump/sched flag sweep don't give it.
+  Retry (unpark-pss-b6): `d->frame[0x209]`/`[0x207]` instead of `f[...]` (84-88).
 - SieHfp_InitSeqDone (081883c8, C in out/wip): the `type == 1` call's `add #-8,r15` placement, same as
   SieHfp_UrcCpin. Needed so far: `while (cmds[i] && strncmp(cmds[i], s_cnmi, 7) != 0) i++;`, an int-declared
   GPhoneInd_QueryCIND and an unsigned `type`. Best draft (out/wip/unpark-pss-b3, 98 halfwords, mostly a 2-byte
@@ -756,6 +776,9 @@ AbProfileGetInfo and GPhoneSrv_SyncLines.
   hoisting the load of the round-3 `-21` pseudo, which got r7 there (and r7 again for round 4's `-11`); ours leaves
   that pseudo unallocated and reload rematerializes it. The original's frame is 44 against 40 (one more spill), so it
   is global-alloc order, not source.
+  Retry (unpark-pss-b6, out/wip/unpark-pss-b6/g_md5.c): a greedy search of barrier-free hard-register dummies
+  (an uninitialised input or a def/use pair per statement, variable and register; r7/r11/r12 on a-d; `sweep.py`/`greedy.py`
+  there): 950 to 673 (r7/r12 pairs on `a` in rounds 3/4), then flat.
 - RcssSwDl_Read (08100530, C in out/wip): 2 halfwords longer, only the `process` callback's arguments differ. The
   original loads `rxLen` as `mov r8,r0; mov.l @(r0,r1),r6` with 0x92ec in r1 (constant kept in a pseudo); ours folds
   it to `@(r0,r8)`. A local function pointer, a `struct RcssSwDl *` local, casts and a nested rx struct don't move it.
@@ -768,6 +791,10 @@ AbProfileGetInfo and GPhoneSrv_SyncLines.
   Retry (unpark-pss-b5): `register char *k __asm__("r1")` (any of the sum forms, or in a statement expression in the
   argument) gets `mov r8,r0; @(r0,r1)` but holds r1 from the earlier constants (11 lines); `rc` copied into a `r0`
   local fails in reload.
+  Retry (unpark-pss-b6, out/wip/unpark-pss-b6): a laundered offset, `register unsigned long k __asm__("r1");
+  __asm__ ("" : "=r" (k) : "0" (0x92ec));` read as `*(unsigned int *)((char *)rc + k)`, with `&rc->swdl`, `rxBuf` and
+  `process` (pinned to r2) in locals first, is 9 halfwords: only the reload registers of the 0x92f0/0x8ee8 constants
+  (original r1, ours r3) and the order of the 0x93ec/0x92f0 literal loads differ.
 - sppch_init (081e81ac, C in out/wip/pss-high10 with its sppch.h diff): 166/266, structure right (`ret = 11; goto
   out`, a shared `fail: ret = 1`, `dl_init` inline, an `rf` pointer for the two zeroed words). Left is the channel
   loop's allocation: ours keeps `&sppch` in a callee-saved register that cse shares with the code after the loop,
@@ -790,6 +817,8 @@ AbProfileGetInfo and GPhoneSrv_SyncLines.
   (4-11). sched2 ranks the function address load (38) and `add #-8` (36) above `mov r10,r5` (35), and reorg only takes
   a slot insn ahead of the stack stores, so the original's move was probably set before the `ncol`/`err` test; an r5
   pin between the two tests gets 10.
+  Retry (unpark-pss-b6): hard-register dummies (in/pair on sql, result, nrow, ncol, err over r1-r3/r5/r7), `"+r"` and
+  volatile uses at every statement stay at 4.
 - sDA_BssOppWrite_callDataComposeFunc (080bbde8, C in out/wip/pssl3, 57 halfwords): register allocation only; the
   `ret`, first-list and second-list locals rotate through r9/r10/r11 against the original. Retry (out/wip/unpark-pss-b):
   without the draft's `asm ("" : "+r" (da))` it is 32 aligned lines: ours then keeps `da + 64` in r13 and spills
@@ -847,6 +876,9 @@ AbProfileGetInfo and GPhoneSrv_SyncLines.
   to the frame and sets `ret = 2` in the prologue, where the original keeps `prefix` in r13 and sets `ret` (r8) in
   the null-test delay slot, reusing r11 (`events`) for `&resp`. A `||` null test gives movt/or; split tests, a
   switch on the Send result, a `void *` first parameter, an early `return 2` and other `ret` placements tried.
+  Retry (unpark-pss-b6, out/wip/unpark-pss-b6/g_ddreg.c): a greedy search of barrier-free hard-register dummies
+  (an uninitialised input or a def/use pair per statement, variable and register; r8/r11-r13; `sweep.py`/`greedy.py`
+  there): 116 to 50 (r8 on `prefix` and `m`, r12 on `ret`, r13 on `events`), then flat.
 - smlp_Init (080b1c30, C in out/wip/pss-mid; smlp_Open and smltObex_Send are in C with a late block-local copy):
   the same late copy as smlp_Deinit; the original copies `h` to r8 (r10) in the first call's delay slot or after
   the first field test, ours at entry. It also shares one zero register for all its clears. `void *` parameters with
@@ -891,6 +923,9 @@ AbProfileGetInfo and GPhoneSrv_SyncLines.
   124`), `m` is copied at entry instead of in the `call == 0` test's delay slot, and the event choice stays
   if-converted. `call` pinned to r9, `switch`/inverted/preset forms of the choice and the body as an inline helper don't
   fix that.
+  Retry (unpark-pss-b6, out/wip/unpark-pss-b6/g_sdec.c): a greedy search of barrier-free hard-register dummies
+  (an uninitialised input or a def/use pair per statement, variable and register; r9-r11; `sweep.py`/`greedy.py`
+  there): 170 to 89 from the pss-low5 draft, then flat.
 - SermuxLink_RecvCtrl (0815df0c, C in out/wip/pss-high6, 76 halfwords): the control-frame handler (`type` 0x63, 0x0f
   and 0xef switch, a `switch (ctrl)` for 0x2f/0x43 inside 0x63). Same instructions; cross-jumping keeps the first
   `SermuxLink_SetState` sibcall (after `Sermux_SendVersion`) and redirects case 0x0f's into it, where the original
@@ -958,9 +993,13 @@ AbProfileGetInfo and GPhoneSrv_SyncLines.
   predicted taken (REG_BR_PROB below 5000; ours is exactly 5000, so it fills from the target first). The original
   also schedules the target's call-address load before `mov #1,r6`. The
   base plugin's Start (080acafc) opens the same way; not started.
+  Retry (unpark-pss-b6): r6 dummies (in/pair/occupy on `ret`/`began`) at every statement of the helper stay at 1.
 - DataAccess_GetPhonebookInfo (080bd3e8, C in out/wip/pss-mid11, 86 halfwords): the table match with the struct
   argument. The original spills `args.model` (frame 116) and the `i * 11` giv and keeps `v`/`found` in r12/r4; ours
   spills `v` and `found`. Indexed loop (needed for the `bra` entry), declaration orders and `found` types tried.
+  Retry (unpark-pss-b6, out/wip/unpark-pss-b6/g_gpi.c): a greedy search of barrier-free hard-register dummies
+  (an uninitialised input or a def/use pair per statement, variable and register; r4/r12/r13; `sweep.py`/`greedy.py`
+  there): 86 to 56 (r4 pairs on `d` and `v`), then flat.
 - smlp_Write (080b1e44, C in out/wip/pss-mid11, ~150 halfwords): GCC copies `ev` into r3 at entry and uses it for
   the switch, where the original keeps r5 and reuses it for `&ev->f` (`add #4,r5`). Separate null checks and
   per-case `smlp_SetMode` calls (for the crossjumped tails) are right; a `void *` handle, an asm use of `ev` and a
@@ -970,6 +1009,9 @@ AbProfileGetInfo and GPhoneSrv_SyncLines.
   `serviceType` and the case 0/2/3 `m->background` load swap r10/r11, which renumbers everything after. Declaration
   orders and a `bg` local tried.
   Retry (unpark-pss-b5): hard-register dummies on r10/r11 (uninitialised or as a def/use pair) are 71 at best.
+  Retry (unpark-pss-b6, out/wip/unpark-pss-b6/g_calc.c): a greedy search of barrier-free hard-register dummies
+  (an uninitialised input or a def/use pair per statement, variable and register; r10/r11; `sweep.py`/`greedy.py`
+  there): 87 to 44 (r10 on `ret` before the exit, on `serviceType` after the first test), then flat.
 - sSMS_CreateDevice (0809148c, C in out/wip/pss-mid12, 115 halfwords): control flow matches (`storage <= 3` with the
   unknown-storage error in the `else` at the end, `storage == 1 || storage == 2` range test); the original spills
   `storage` and keeps the SmsStorage_toStr result `e` in r13 for `dev.name[63] = 0`, ours the reverse. In `.lreg`
@@ -982,6 +1024,10 @@ AbProfileGetInfo and GPhoneSrv_SyncLines.
   `"r"` there costs a load, two uses or `"+X"` overshoot, uses inside the tests are worse and `e` pinned to r13 is 73.
   Retry (unpark-pss-b5): natural extra uses (`ret == 1 && storage <= 3`, `!= 4`, `(int)storage >= 0` on the last
   block) are not folded (109-133), and hard-register dummies on `ret`/`e`/`swStr` from r8-r13 stay at 114 or worse.
+  Retry (unpark-pss-b6): with the current headers the `"X"` use is 80, not 2; before `if (ret == 1)` (after the
+  btaddr/imei block) it is 32 (out/wip/unpark-pss-b6): left are the `mov #100,r0` address reload of the asm operand and
+  the dbr fill of the `ret == 1 && (storage == 1 || storage == 2)` test it disturbs. `"g"` is the same, `"+X"` and
+  `"r"`/`"+r"` uses anywhere don't flip it.
 - _dss_io_write (080bd1a8, C in out/wip/pss-mid14): two instructions. The arms are `s->mode == N && (fbusCmd = buf)
   != 0` (the assignment keeps fold from making `&&` bitwise) and `busy = 1` is the jump-equivalence register. The
   original loads the fbus callback's context from `s + 0xfc` with its own `mov.w` (ours `add #4` from the callback's
@@ -996,6 +1042,9 @@ AbProfileGetInfo and GPhoneSrv_SyncLines.
   the free and testing `arg` instead tried.
   Retry (unpark-pss-b5): a file flag `-fno-delete-null-pointer-checks` keeps the final `ctx != 0` test (allowed, not a
   compiler patch), then the r3/r7 swap is left (114 lines); a hard-register dummy pair on r3/r7 doesn't fix it.
+  Retry (unpark-pss-b6, out/wip/unpark-pss-b6/g_cancel.c): a greedy search of barrier-free hard-register dummies
+  (an uninitialised input or a def/use pair per statement, variable and register; r1-r3/r7, `-fno-delete-null-pointer-checks`; `sweep.py`/`greedy.py`
+  there): 237 to 83 from the pss-mid14 draft (an r1 pair on `ctx` in the mode-1 arm); `m + 0xbc` is still recomputed where the original reuses r7, and r11/r12 swap.
 - sppcrd_write (081e0088, C in out/wip/pss-high13): 252 halfwords. The original keeps more separate `ret = -1` tails:
   the switch range check and the case 9/case 1 `f12 > 1` arms each load -1 and branch to their own store, and the crdser
   call arms don't share one `jsr` tail. The counters are also rotated (`found` r9, `i` r10, offset r11; ours r10, r9,
@@ -1038,18 +1087,6 @@ AbProfileGetInfo and GPhoneSrv_SyncLines.
   older pseudo canonical unless the copy outlives it), so ev crosses case 7's calls. A dead `ev = 0`/`p = 0` at the
   end of the put helper, `p0`/`ev0` parameters copied into locals, a separate `p` copy in the connect helper and
   `*const p` all compile identically; case 7 moved last in the switch is 266, and with `-fno-cse-follow-jumps` 244.
-- DeviceData_InsertExtendedData (0808fe34, C in out/wip/pss-mid17, sDD_AnalyzeTypeVCard inlined): right size, 48
-  halfwords, register-insensitive 2 opcodes: `dd` and `pRecData->type` swap r8/r9. Every parameter `const` on both the
-  outer function and the inline (dd, pRecData, pbType, device, pObjectID) is what gives the original's frame
-  (pbType/device spilled at 48/52, pObjectID kept in r13); without it the inline's copies take the registers. Ours
-  ranks the type pointer (4 refs over 16 insns) above `dd` (29 over 281); three `asm` uses of `dd` (35 refs, priority
-  above the pointer's) still leave it in r9. A `type` local, `return` of the inline call, a struct by value for
-  pbType/device and `if`/`else` orders tried. Repeated rounds of the scripted occupy/asm-use/constant-use search get
-  16 halfwords (out/wip/pss-low-c). `dd` pinned to r8 through a copy is 110.
-  Retry (unpark-pss-b5, out/wip/unpark-pss-b5): the r9 dummy at the top of the outer function plus an r2 def/use pair
-  after `dd->entries++` (`"+r" (ret)`) gives the `dd + 0x3fc` base r3 (12 halfwords). Left: `notifyStep` takes r9 and
-  the incremented count r7 where the original has r7/r2; six spellings of the modulo test and a second dummy
-  (r6/r7/r9) don't move them.
 - smlc_ItemCreate (080d8f44, C in out/wip/pss-mid18): 3 delay-slot spots. The 0x1c/0x21 case fills its `bt.s`
   with the `format.len` store where ours puts `pkt->meta` there, the 0x23 case keeps its last `len` store in its
   `bra` slot where ours retargets the branch onto the 0x19 case's identical store, and the item loop keeps
