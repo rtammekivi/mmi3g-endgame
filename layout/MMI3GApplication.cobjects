@@ -1906,6 +1906,7 @@ split src/MMI3GApplication/fam10/fam10_b.cc
 split src/MMI3GApplication/fam10/fam10_c.cc
 split src/MMI3GApplication/fam10/fam10_d.cc
 split src/MMI3GApplication/fam10/fam10_nosib.cc
+split src/MMI3GApplication/fam10/fam10_e.cc
 split src/MMI3GApplication/fam3/Fm.cc
 split src/MMI3GApplication/fam3/Fn.cc
 split src/MMI3GApplication/fam3/Fo.cc
