@@ -239,7 +239,10 @@ int CNvMpegPsParser::GetCount(long long *out)
 int CNvMpegPsParser::Put(int type, int idx, const void *src, unsigned n, int has_pts, long long pts, long long dts,
                          int x, void *p)
 {
+    register int pin_d0 __asm__("r10");
+
     NvPsBuf *b = &bufs[type];
+    int r = 0;
     b->busy = 1;
     if (b->used + n > b->size)
         return 0x8000000a;
@@ -248,21 +251,27 @@ int CNvMpegPsParser::Put(int type, int idx, const void *src, unsigned n, int has
     else if (b->used == 0)
         b->pts = NV_TIME_INVALID;
     b->dts = dts;
-    if (x || p != b || b->data + b->used != src)
+    if (x)
+        goto copy;
+    if (p != b)
+        goto copy;
+    if (src != b->data + b->used)
+    copy:
         memcpy(b->data + b->used, src, n);
     b->used += n;
     b->sub = idx;
-    void *s = 0;
-    if (type == 0)
-        s = &as[idx];
+    if (__builtin_expect(type == 0, 0))
+        b->stream = &as[idx];
     else if (type == 1)
-        s = &vs[idx];
-    b->stream = s;
-    int r = 0;
-    if (b->used == b->size) {
+        b->stream = &vs[idx];
+    else
+        b->stream = 0;
+    if (b->size == b->used) {
         r = sink->vt->deliver(sink, b);
-        if (NV_FAILED(r)) {
+        if (__builtin_expect(!NV_SUCCEEDED(r), 0)) {
+__asm__ volatile ("" : "=r" (pin_d0));
             b->used -= n;
+__asm__ ("" : : "r" (pin_d0));
             return r;
         }
         b->mem = 0;
@@ -283,7 +292,7 @@ int CNvMpegPsParser::Put(int type, int idx, const void *src, unsigned n, int has
     return r;
 }
 
-int CNvMpegPsParser::AddAudio(int i, int x, int y, const NvPsAInfo *p)
+int CNvMpegPsParser::AddAudio(int i, int x, int y, const NvPsAInfo *const p)
 {
     if (i != 0)
         return 0x8000000a;
