@@ -311,7 +311,7 @@ void HWGContextImpl_draw(HWGContextImpl *c, HWGDrawable *d)
     s.tx = 0.0f;
     s.ty = 0.0f;
     s.opacity = 1.0f;
-    s.mask = 0;
+    s.flags = 0;
     HWGDrawable_render(d, &s);
     HWGDrawable_commit(d);
     if (c->funcs->hasError(r))

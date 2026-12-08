@@ -2,8 +2,6 @@
 @half d840 dca4
 	.long	memset@PLT-(hglMeshCreate+0x278-(.))
 @half dca8 dcd4
-== park/HWGDrawable_render
-@half 17dc4 183d4
 == park/HWGTextElement_updateDrawList
 @half 1b504 1b8e4
 	.long	fprintf@PLT-(HWGTextElement_updateDrawList+0xa2-(.))

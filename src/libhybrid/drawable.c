@@ -372,7 +372,7 @@ void HWGDrawable_drawSelf(HWGDrawable *d, float opacity, float x, float y)
         s.y = 0;
         s.w = w;
         s.h = h;
-        s.mask = 0;
+        s.flags = 0;
         s.tx = x;
         s.ty = y;
         s.opacity = opacity;
@@ -721,11 +721,129 @@ int HWGDrawable_validate(HWGDrawable *d)
     return hwgHasFlag(d->flags, 0x100) || dirty;
 }
 
+static __inline__ void hwgUpdateFade(HWGDrawable *d, unsigned col, int stencil)
+{
+    HWGDrawable_updateShadow(d, d->fadeMesh, (unsigned *)&d->unk70, col, stencil);
+}
+
 void HWGDrawable_render(HWGDrawable *d, HWGRenderState *s)
 {
     static const float k[18] = {-2.25f, -2.25f, 0.0f, -2.25f, 2.25f, -2.25f, -2.25f, 0.0f, 0.0f, 0.0f, 2.25f, 0.0f, -2.25f, 2.25f, 0.0f, 2.25f, 2.25f, 2.25f};
+    HWGContextImpl *c = d->context;
+    void *r = HWGContextImpl_getRenderer(c);
+    HWGRenderState st;
+    int b[4];
+    float ox, oy;
+    HWGDrawable *m;
+    HWGRenderState *p;
+    unsigned col;
+    register unsigned t __asm__("r7");
+    float o, f, sx, sy, cx, cy;
+    int i, n;
 
-    s->mask = (void *)k;
+    st = *s;
+    p = &st;
+    if (d->flags & 1)
+        m = ((HWGCompositeBase *)d)->mask;
+    else
+        m = 0;
+    p->tx += d->x;
+    p->ty += d->y;
+    p->opacity *= d->opacity;
+    if (p->opacity == 0.0f || p->w <= 0 || p->h <= 0)
+        return;
+    HWGDrawable_getSize(d, &ox, &oy);
+    if (m != 0) {
+        if (!(p->flags & 1)) {
+            c->funcs->setScissor(r, p->x, p->y, p->w, p->h);
+            p->flags |= 1;
+        }
+        c->funcs->beginStencil(r);
+        c->funcs->setColor(r, -1);
+        c->funcs->setTransform(r, p->tx + m->x, p->ty + m->y, 1.0f, 1.0f, 0.0f, 0.0f, 0.0f);
+        c->funcs->clear(r, 0);
+        c->funcs->drawMesh(r, m->mesh, 0, 0);
+        c->funcs->resetStencil(r);
+        c->funcs->setStencilTest(r, 1);
+    }
+    if (d->shadowMesh != 0) {
+        col = d->shadowColor;
+        o = p->opacity;
+        if (!(o < 1.0f))
+            t = col;
+        else {
+            f = hgByteToFloat(col >> 24);
+            col &= 0xffffff;
+            t = hwgUnitToByte(f * o);
+            t = t << 24 | col;
+        }
+        col = t;
+        sx = p->tx + ox + d->shadowDx;
+        sy = p->ty + oy + d->shadowDy;
+        if (d->flags & 4)
+            sy -= ((HWGTextElementBase *)d)->font->ascent;
+        if (!(p->flags & 1)) {
+            c->funcs->setScissor(r, p->x, p->y, p->w, p->h);
+            p->flags |= 1;
+        }
+        HWGDrawable_updateShadow(d, d->shadowMesh, (unsigned *)&d->unk64, col, 0);
+        n = 9;
+        i = 0;
+        __asm__ ("" : "+r" (i));
+        for (; i < n; i++) {
+            float cx = d->rotX, cy = d->rotY;
+
+            c->funcs->setTransform(r, sx + k[i * 2], sy + k[i * 2 + 1], d->scaleX, d->scaleY, d->rotation, cx, cy);
+            c->funcs->drawMesh(r, d->shadowMesh, 0, 1);
+        }
+    }
+    if (d->fadeMesh != 0 || d->mesh != 0) {
+        void *mesh;
+        int stencil, smooth;
+
+        mesh = d->fadeMesh;
+        if (mesh == 0)
+            mesh = d->mesh;
+        stencil = 0;
+        if (d->fadeMesh != 0 && HWGDrawable_isVisible(d) == 1)
+            stencil = 1;
+        col = d->color;
+        o = p->opacity;
+        if (!(o < 1.0f))
+            t = col;
+        else {
+            f = hgByteToFloat(col >> 24);
+            col &= 0xffffff;
+            t = hwgUnitToByte(f * o);
+            t = t << 24 | col;
+        }
+        col = t;
+        if ((d->flags & 4) && d->fadeMesh != 0)
+            oy -= ((HWGTextElementBase *)d)->font->ascent;
+        if (!(p->flags & 1)) {
+            c->funcs->setScissor(r, p->x, p->y, p->w, p->h);
+            p->flags |= 1;
+        }
+        hwgUpdateFade(d, col, stencil);
+        cx = d->rotX;
+        cy = d->rotY;
+        c->funcs->setTransform(r, p->tx + ox, p->ty + oy, d->scaleX, d->scaleY, d->rotation, cx, cy);
+        smooth = 0;
+        if (d->scaleX != 1.0f || d->scaleY != 1.0f || d->rotation != 0.0f)
+            smooth = 1;
+        c->funcs->drawMesh(r, mesh, stencil, smooth);
+    } else if (d->flags & 1) {
+        b[0] = (int)p->tx;
+        b[1] = (int)p->ty;
+        b[2] = d->width;
+        b[3] = d->height;
+        HWGDrawable_intersect(&p->x, b);
+        p->flags &= ~1;
+        HWGComposite_render(d, p);
+        s->flags &= ~1;
+    }
+    if (m != 0)
+        c->funcs->setStencilTest(r, 0);
 }
 
 void HWGDrawable_setShadowColor(HWGDrawable *d, unsigned c)

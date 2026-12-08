@@ -70,7 +70,7 @@ typedef struct HWGRenderState {
     float tx;
     float ty;
     float opacity;
-    void *mask;
+    int flags;
 } HWGRenderState;
 
 extern void *hgSysMalloc(int size);

@@ -1196,6 +1196,13 @@ Before rewriting control flow or shuffling locals, verify every callee and param
 - **Call's stack pop inside a multiply**: `mul.l; add #20,r15; sts macl` where ours pops after `sts macl` is a
   `?:` in the product: `size = w * h * (fmt != 3 ? 4 : 1);` flushes the pop before the result copy, which combine
   then merges (hglTextureCreate).
+- **Call's stack pop right after the call**: an `add #4,r15` the original emits straight after the `bsrf` where ours
+  holds it until after the next statements (a later label flushes it) is the call wrapped in a `static __inline__`
+  function: the inline's return label flushes the pending pop (HWGDrawable_render).
+- **Merge value built in `r0`, copied out**: a `?:`-shaped merge `t` the original computes in its own register (`mov
+  r0,r7; shld r2,r7; or r8,r7` after the call) where ours shifts in `r0` and copies at the end is `register unsigned
+  t __asm__("r7");` with the call result assigned first and shifted in a second statement, `t = f(x); t = t << 24 |
+  c;` (HWGDrawable_render).
 - **Array slot built as index plus base**: a loop pointer the original builds as `mov r1,r8; add r10,r8` (`i * 4`
   copied, then the base added) with the field offset left in the load, where `&p->a[i]` or a `char *` sum adds the
   base first, is integer arithmetic on a shifted struct pointer: `q = (T *)(i * 4 + (int)p); q->a[0]`
