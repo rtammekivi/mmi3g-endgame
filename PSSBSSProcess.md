@@ -1178,14 +1178,6 @@ pool loads and `braf` far jumps constant; `gh3c.py` turns that output into compi
   SetValues and SendKey switch body order. Retry 3: `--param max-cse-path-length=4` takes the draft from 1296 to 288
   of 2148 (the size matches; 1-3 and 5+ are worse), and Connect's locals ordered items, streams, found, typeOk, dev to
   284. Left first: Connect's zero stores (the original stores `dev` from r0 and its slots are swapped).
-- bt_chConnect (081f3950, RFCOMM DLC connect: `bt_muxFind`, else `bt_l2Connect` on `chPsm` and `bt_muxAlloc`; then
-  `bt_dlcAlloc`, the `ch->mtu` clamp against `bt_linkMtu(cid) - 5` written as a double-evaluating MIN, `bt_chSendPn`;
-  C in out/wip/pss-r6/bt_chConnect.c, 101 of 336 halfwords). The direction bit needs an `int d` set in an if/else and
-  `dlci = d` (one `extu.b` after the join); `?:` forms convert in each arm. Left: `a`/`dlci` swap r8/r9, `d` is built
-  in r0 (`or #1,r0`) where the original shifts in place in r8 with `mov #1,r0; or r0,r8`, and every exit of the
-  original goes through `ret` in r10 to one `mov r10,r0`. Nesting the returns under one `return ret`
-  (bt_chConnect_nested.c) gets the exits but loses the frame-pointer copies (`&m` in r13, `&j` in r12) and is at 277.
-  Rescored (unpark-pss-b7): the draft no longer compiles against the current headers (no `pad10a` member).
 - sppch_chEvent (081e8d88, C in out/wip/r6b): about 241
   lines. Cases 7, 45 and 51/52 are close. In case 50, on the `sdpParse == 0` path, cse reuses the result as the
   zero for `evt.f14 = 0` and the f8 value for `type = 1`, which spills it and `st` (frame 8). The original uses
