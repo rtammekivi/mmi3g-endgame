@@ -1743,3 +1743,6 @@ split src/MMI3GApplication/fam1/H1.cc
 split src/MMI3GApplication/fam1/H2.cc
 split src/MMI3GApplication/fam1/H3.cc
 split src/MMI3GApplication/fam1/N1.cc
+split src/MMI3GApplication/fam1/H4.cc
+split src/MMI3GApplication/fam1/G12.cc
+split src/MMI3GApplication/fam1/G13.cc
