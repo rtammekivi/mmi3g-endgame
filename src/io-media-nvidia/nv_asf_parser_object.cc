@@ -163,10 +163,10 @@ struct CNvAsfParser {
     int Obj33(void *o) __asm__("FUN_0811db80");
     int Obj35(void *o) __asm__("FUN_0811dc40");
     int Objd(void *o) __asm__("FUN_0811fa20");
-    int Object(int *st) __asm__("FUN_08117980");
+    int Object(long *st) __asm__("FUN_08117980");
 };
 
-int CNvAsfParser::Object(int *st)
+int CNvAsfParser::Object(long *st)
 {
     NvAsfObjHdr h;
     NvAsfObjN<72> o2;
@@ -202,10 +202,6 @@ int CNvAsfParser::Object(int *st)
     NvAsfObjN<40> o33;
     NvAsfObjN<44> o35;
     NvAsfObjN<40> od;
-    register int d8 __asm__("r8");
-    register int d10 __asm__("r10");
-    __asm__ ("" : "=r" (d8), "=r" (d10));
-    __asm__ ("" : : "r" (d8), "r" (d10));
     int r = ReadObject(&h);
     if (NV_FAILED(r) || r == 1)
         return r;
@@ -215,10 +211,23 @@ int CNvAsfParser::Object(int *st)
         data.h = h;
         r = DataObj(&data);
         if (NV_SUCCEEDED(r) && r != 1) {
+            __asm__ volatile ("");
+            __asm__ volatile ("");
+            __asm__ volatile ("");
+            __asm__ volatile ("");
+            __asm__ volatile ("");
+            __asm__ volatile ("");
+            __asm__ volatile ("");
+            __asm__ volatile ("");
+            __asm__ volatile ("");
+            __asm__ volatile ("");
+            __asm__ volatile ("");
+            __asm__ volatile ("");
+            __asm__ volatile ("");
             r = io->vt->f[34](io, &data);
-            *st = 3;
             x1b8 = 0;
             x120 = 1;
+            *st = 3;
         }
     }
     else if (__builtin_expect(NvIsGuid(h.guid, asf_guid_2), 0)) {
