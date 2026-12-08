@@ -1125,6 +1125,8 @@ split src/MMI3GApplication/media/CMed17E.cc
 split src/MMI3GApplication/media/CExtMed17D.cc
 split src/MMI3GApplication/media/CExtMed17E.cc
 split src/MMI3GApplication/media/CExtMed17F.cc
+split src/MMI3GApplication/media/CExtMed46C.cc
+split src/MMI3GApplication/media/CExtMed46D.cc
 split src/MMI3GApplication/bt/CBTBt17A.cc
 split src/MMI3GApplication/bt/CBTBt17B.cc
 split src/MMI3GApplication/bt/CBTBt17C.cc
