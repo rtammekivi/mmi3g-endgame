@@ -738,9 +738,6 @@ noted. Halfword and line counts are the size of the difference.
   it to `@(r0,r8)`. A local function pointer, a `struct RcssSwDl *` local, casts and a nested rx struct don't move it.
   A `&rc->rxLen` pointer, the 0x92ec offset or the swdl pointer behind a `"+r"` asm, an asm-used `len` local and a
   hidden function pointer tried (12 halfwords at best).
-- RemoteCtrl_EvntTestServiceReq (080ffe40, C in out/wip): 47/200 off, only registers: the original has `c` in r8,
-  `msg` in r9, `failed` in r10 and the GCFStruct_GetString address/`gcf` in r11; ours swaps both pairs. All 720
-  declaration orders and the cse path-following flags leave it.
 - sppch_init (081e81ac, C in out/wip/pss-high10 with its sppch.h diff): 166/266, structure right (`ret = 11; goto
   out`, a shared `fail: ret = 1`, `dl_init` inline, an `rf` pointer for the two zeroed words). Left is the channel
   loop's allocation: ours keeps `&sppch` in a callee-saved register that cse shares with the code after the loop,

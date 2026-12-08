@@ -1396,6 +1396,7 @@
 080ffc0c src/PSSBSSProcess/sRemoteCtrl_EvntSwdl.c
 080ffc9c src/PSSBSSProcess/sRemoteCtrl_CallTestReadLoop.c
 080ffcdc src/PSSBSSProcess/RemoteCtrl_EvntTestPasskeyReq.c
+080ffe40 src/PSSBSSProcess/RemoteCtrl_EvntTestServiceReq.c
 080fffd0 src/PSSBSSProcess/RemoteCtrl_EvntTestDeviceListReq.c
 08100044 src/PSSBSSProcess/RcssSwDl_Done.c
 08100178 src/PSSBSSProcess/RcssSwDl_Init.c
