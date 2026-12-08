@@ -89,3 +89,34 @@ int qdb_disconnect(qdb_hdl_t *hdl)
     errno = ENOTCONN;
     return -1;
 }
+
+int qdb_setflags(qdb_hdl_t *hdl, int mask, int flags)
+{
+    unsigned new;
+    int oflag, err;
+
+    if (hdl != NULL && hdl->fd != -1) {
+        if (!(mask & ~(QDB_CONN_NONBLOCKING | QDB_CONN_TXN_SYNC))) {
+            err = hdl->flags;
+            new = flags;
+            new = (err & ~mask) | (new & mask);
+            __asm__ volatile ("" : : "r" (err), "r" (err), "r" (err), "r" (new), "r" (new), "r" (new));
+            oflag = (new & QDB_CONN_NONBLOCKING) ? O_NONBLOCK : 0;
+            if (!(new & QDB_CONN_TXN_SYNC))
+                oflag |= O_SYNC;
+            if (fcntl(hdl->fd, F_SETFL, oflag) != -1) {
+                hdl->flags = new;
+                return qdb_seterror(hdl, 0, err);
+            }
+            err = errno;
+            qdb_seterror(hdl, -err, -1);
+        } else {
+            err = EINVAL;
+            qdb_seterror(hdl, -err, -1);
+        }
+    } else {
+        err = ENOTCONN;
+    }
+    errno = err;
+    return -1;
+}

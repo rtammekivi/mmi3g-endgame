@@ -1,0 +1,6 @@
+//@family 089f86a0
+//@head -fno-omit-frame-pointer -fno-delayed-branch
+void f@@A@@() __asm__("FUN_@@A@@");
+void f@@A@@()
+{
+}

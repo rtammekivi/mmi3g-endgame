@@ -22,3 +22,34 @@ generated from the firmware file.
   shared with the locals' `NULL`/`0` stores; declaring `ret` after them gives the separate `mov #0` (`GCFStrArray`).
   Initialised locals are stored in declaration order.
 
+
+## Parked
+
+- `GCFMem_PutMemBlock` and `GCFMem_GetMemBlock` (`src/libscp_core/gcfmem.c`, bodies in `layout/libscp_core.park`): the
+  grow and shrink helpers are inlined static functions whose parameters keep their own pseudos (`mov r9,r11`). The
+  original keeps the helper's result in a call-saved register and spills `data` (Put) while every variant tried here
+  spills the result instead. Tried: `ret` variable or direct returns in the helper, a separate `g = grow(); ret = g`,
+  `avail < len` against `len > avail` (the first picks the original's `cmp/hs; bt`).
+- A `switch` whose bodies sit in the original's order puts the case bodies in source order and the compares in value
+  order (`GCFMem_Seek`: `case 2` written first); a failure block that sits ahead of the success block needs a `goto`
+  to the later one.
+- `TcpCom_Init` and `sTcp_Close` (`src/libscp_core/tcpcom.c`, bodies in `layout/libscp_core.park`): `TcpCom_Init` loads
+  `mov r5,r9` into the delay slot of the `cfg->port <= 0` branch where ours hoists it into the prologue (store order,
+  a local copy of `cfg` and `ret = 0` first all give the same six lines). `sTcp_Close` keeps `ret` in `r1` and the
+  `SemaWait` argument in `r0` (`mov.l @(12,r0),r4`) where ours puts both in `r0`/`r8`; the second call's result is
+  tested and stored straight from `r0`. Tried early returns, `ret` initialised, an `err` copy for each call.
+- Return values that the original sets in a branch delay slot (`mov #3,r0`) are early `return 3;`; one that ends up in
+  a call-saved register (`TcpCom_DeInit`'s `ret = sTcp_Close(...)`) is the pseudo that survives the calls.
+- `MemMgr_Init`, `MemMgr_SetGC`, `MemMgr_Malloc`, `MemMgr_Free__` and `MemMgr_GC` (`src/libscp_core/memmgr.c`, bodies in
+  `layout/libscp_core.park`; the C bodies of the last three are empty stubs). `MemMgr_Init` stores `size - 28` through
+  a fresh `mov r8,r1; add #-28,r1` where ours adds in place (store order permutations of the four fields do not move
+  it). `MemMgr_SetGC` reloads `gc` for its return value in a branch delay slot: a volatile read gets the reload but not
+  the delay-slot fill.
+- A void function whose last statement is a call is tail-called through the GOT (`jmp @r1`); a dead `p = NULL;` after
+  it keeps the call (`MemMgr_Shutdown`).
+- `GCFDecollator_Init`, `GCFDecollator_GetGCFMsg`, `GCFDecollator_ReadGCFMsg` and the GCF comment/string scanner at
+  `0x15a10` (`src/libscp_core/gcfdecollator.c`, bodies in `layout/libscp_core.park`; the scanner is an empty static
+  stub). `Init` differs by the order of two field stores that the scheduler picks (`0` and `12` swapped, source order of
+  the stores does not move it). `GetGCFMsg` and `ReadGCFMsg` give the same instructions but the original keeps `ret`
+  in `r9` and the `msg` pointer in `r10`; declaring `ret` first gets the registers but hoists `mov #0,r9` above the
+  stack-zero stores, and all 24 declaration orders of the four locals leave one of the two wrong.

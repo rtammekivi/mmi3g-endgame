@@ -10,6 +10,7 @@ enum { MEASSUREMENT_HUC = 1, MEASSUREMENT_BATT = 2 };
 enum { AUTOPAIRING_IDLE = 0, AUTOPAIRING_MEASSUREMENT = 1, AUTOPAIRING_RUNNING = 2 };
 enum { IOCTRL_HUC = 3, IOCTRL_ON_PULSE = 4, IOCTRL_START = 5, IOCTRL_DATAGRAM = 6 };
 enum { DATAGRAM_SIZE = 18 };
+enum { EPSILON = 4 };
 
 extern const CHBTraceInfo traceRequestBthsAutopairing __asm__("d_09cfbd64");
 extern const CHBTraceInfo traceStartAutopairing __asm__("d_09cfbd58");
@@ -32,6 +33,11 @@ extern const char sourceFileCradle[] __asm__("s_0964a44c");
 extern const char strEmpty[] __asm__("d_0964a4e8");
 extern const char strPersistencePresCtrl[] __asm__("s_0964a5c4");
 extern const char msgPasskeyReq[] __asm__("s_0964a45c");
+extern const char msgGetCounts[] __asm__("s_0964a57c");
+extern const char msgResponseUnexpected[] __asm__("s_0964abe8");
+extern const char msgResponseItem[] __asm__("s_0964ac48");
+extern const char msgResponseAd[] __asm__("s_0964ac4c");
+extern const char msgResponseAdIndex[] __asm__("s_0964ac84");
 extern const char msgPasskeyReqNotRunning[] __asm__("s_0964a4a8");
 extern const char msgSwitchOn[] __asm__("s_0964a5d8");
 extern const char msgMeassurementTimer[] __asm__("s_0964a608");
@@ -423,6 +429,31 @@ int CBthsCradle::parseHex(const char *text, int count, unsigned char *out)
     return ret;
 }
 
+int CBthsCradle::getCounts(unsigned adHuc, unsigned vBatt)
+{
+    int count = 5;
+    vBatt -= 3;
+    {
+        CHBTrace trace(&traceGetCounts);
+        unsigned vHuc = adHuc * 330000 / 255;
+        unsigned value = vHuc / vBatt;
+        if (value <= 2162) {
+            if (value > 1219)
+                count = 0;
+            if (value > 1313)
+                count = 1;
+            if (value > 1426)
+                count = 2;
+            if (value > 1582)
+                count = 3;
+            if (value > 1795)
+                count = 4;
+        }
+        trace.info(msgGetCounts, adHuc, vHuc, vBatt, value, count);
+    }
+    return count;
+}
+
 const CBTPasskeyRequest *CBthsCradle::onPasskeyResp(const CHBString &address)
 {
     CHBTrace trace(&traceOnPasskeyResp);
@@ -547,6 +578,49 @@ void CBthsCradle::responseCradleCount(const unsigned value)
         }
         meassurementFsm();
     }
+}
+
+int CBthsCradle::onIoctrlResponse(int value)
+{
+    const CSPHPersistenceData &data = *(const CSPHPersistenceData *)value;
+    CHBTrace trace(&traceResponseMeassurement);
+    unsigned ad = 0;
+    int i;
+    CHBString text;
+    CHBString item;
+    int unexpected = (mIsMeassurementRunning & MEASSUREMENT_HUC) == 0;
+    if (unexpected) {
+        trace.error(msgResponseUnexpected);
+        return 0;
+    }
+    if (0) {
+    matched:
+        mMeassurementCount = 0;
+        mIsMeassurementRunning &= ~MEASSUREMENT_HUC;
+        meassurementFsm();
+        return 0;
+    }
+    mMeassurementCount++;
+    for (i = 0; i < data.count(); i++) {
+        item.format(msgResponseItem, (unsigned char)data[i]);
+        text.append(item);
+        ad += (unsigned char)data[i];
+    }
+    trace.info(msgResponseAd, text.c_str(), ad, EPSILON);
+    for (i = 0; i < 2; i++) {
+        trace.info(msgResponseAdIndex, i, mAd[i]);
+        if (difference(ad, mAd[i]) < EPSILON && getCounts(ad, 138) == getCounts(mAd[i], 138))
+            goto matched;
+    }
+    if (mMeassurementCounter++ >= 30) {
+        onIoctrlError();
+    } else {
+        mAd[mAdIndex++] = ad;
+        if (mAdIndex > 1)
+            mAdIndex = 0;
+        requestMeassurement(MEASSUREMENT_HUC);
+    }
+    return 1;
 }
 
 int CBthsCradle::startAutopairing()

@@ -1,0 +1,18 @@
+//@family 08662d64
+struct E@@A@@ { int a, b; };
+int chk@@A@@(char *, int, int, int) __asm__("@@[x for x in S if x.startswith("FUN_")][0]@@");
+int cp@@A@@(E@@A@@ *, E@@A@@ *) __asm__("@@[x for x in S if x.startswith("FUN_")][1]@@");
+void f@@A@@(char *self, int a, int b) __asm__("FUN_@@A@@");
+void f@@A@@(char *self, int a, int b)
+{
+    if (chk@@A@@(self, a, b, @@H12@@)) {
+        int j = b + 1;
+        int d = a;
+        while (j < *(int *)self) {
+            cp@@A@@(*(E@@A@@ **)(self + 8) + d, *(E@@A@@ **)(self + 8) + j);
+            d++;
+            j++;
+        }
+        *(int *)self += a - b - 1;
+    }
+}

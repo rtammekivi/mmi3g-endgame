@@ -1,18 +1,16 @@
 #!/usr/bin/env bash
 set -euo pipefail
 root=$(cd "$(dirname "$0")/../.." && pwd)
-ifs=$root/firmware/3gh-k0257/0257_6---5th_3_MU9308_ifs-root_41
-original=$ifs/mnt/ifs-root/usr/lib/libthirdparty_qdb_icu_3_5.so
 src=$root/src/libthirdparty_qdb_icu
 sdk=$("$root/tools/qnxsdk.sh")
 out=${1:?usage: build.sh <outdir>}
 bu=$BINUTILS_2_16_1
-gcc=$GCC_3_4_4/gcc
+gcc=$GCC_3_4_4_SJLJ/gcc
 as=("$bu/gas/as-new" -little)
 ld=$bu/ld/ld-new
 variant=(--defsym VARIANT_a=1 --defsym VARIANT_le=1 --defsym VARIANT_startup=1)
 pic=(--defsym __PIC__=1)
-cc=("$gcc/xgcc" -B"$gcc/" -x c -std=gnu99 -m4 -ml -fno-leading-underscore -nostdinc
+common=(-m4 -ml -fno-leading-underscore -nostdinc
     -I"$QNX_INCLUDE"
     -D__QNX__ -D__QNXNTO__ -D__unix__ -D__unix -D__ELF__ -D__SH__ -D__SH4__ -D__sh__ -D__LITTLEENDIAN__
     -D__EXT_QNX -D__EXT_POSIX1_198808 -D__EXT_POSIX1_199009 -D__EXT_POSIX1_199309
@@ -20,11 +18,12 @@ cc=("$gcc/xgcc" -B"$gcc/" -x c -std=gnu99 -m4 -ml -fno-leading-underscore -nostd
     -O2 -fPIC -fno-omit-frame-pointer -fno-builtin-strlen -fno-unit-at-a-time
     -falign-functions=1 -falign-jumps=1 -falign-loops=1 -falign-labels=1
     -fno-regmove -frename-registers -fno-gcse -fno-rerun-cse-after-loop -fno-strict-aliasing)
+cc=("$gcc/xgcc" -B"$gcc/" -x c -std=gnu99 "${common[@]}")
+cxx=("$gcc/xgcc" -B"$gcc/" -x c++ -fno-exceptions -fno-rtti "${common[@]}")
 
 rm -rf "$out"
 mkdir -p "$out"
 cd "$out"
-python3 -I "$root/tools/parkgen.py" "$original" "$root/layout/libthirdparty_qdb_icu.park" fw
 
 for name in crti crtn crtbegin crtend; do
     sed '/__set_fpscr/d' "$sdk/$name.s" > $name.s
@@ -43,12 +42,15 @@ stub "$root/layout/so/libc.so.2"
 
 "${as[@]}" --isa=sh3e -o slog.o "$QNX_SLOG/slog-mux.s"
 
-for name in collation convert; do
-    "${cc[@]}" $([ $name = collation ] && echo -fno-cse-follow-jumps) -S -o $name.s "$src/$name.c"
-    sed -i 's/^\t\.section\t\.data\.rel.*/\t.data/' $name.s
-    python3 -I "$root/tools/splicefn.py" $name.s "$out/fw/asm"
-    "${as[@]}" --isa=sh3e -o $name.o $name.s
-done
+"${cxx[@]}" -fno-if-conversion2 -S -o collation.s "$src/collation.cpp"
+"${cxx[@]}" -fno-if-conversion2 -fno-cse-follow-jumps -S -o collation_alt.s "$src/collation.cpp"
+python3 -I "$root/tools/ccsplice.py" collation.s collation_alt.s _Z15unicode_comparePviPKviS1_
+sed -i 's/^\t\.section\t\.data\.rel.*/\t.data/' collation.s
+"${as[@]}" --isa=sh3e -o collation.o collation.s
+
+"${cc[@]}" -S -o convert.s "$src/convert.c"
+sed -i 's/^\t\.section\t\.data\.rel.*/\t.data/' convert.s
+"${as[@]}" --isa=sh3e -o convert.o convert.s
 
 "$ld" -EL -m shlelf_nto -shared -soname libthirdparty_qdb_icu_3_5.so -z now -z nocombreloc \
     -o libthirdparty_qdb_icu_3_5.elf \

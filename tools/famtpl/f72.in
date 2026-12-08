@@ -1,0 +1,11 @@
+//@family 0855c274
+//@head -fno-optimize-sibling-calls
+extern char vt@@A@@[] __asm__("@@P0@@");
+void base@@A@@(char *) __asm__("@@P1@@");
+void f@@A@@(char *self) __asm__("FUN_@@A@@");
+void f@@A@@(char *self)
+{
+    *(char **)self = vt@@A@@;
+    *(char **)(self + @@I4@@) = vt@@A@@ + @@I3@@;
+    base@@A@@(self);
+}

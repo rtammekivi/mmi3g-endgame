@@ -1,0 +1,21 @@
+//@family 0855cc7c
+//@head -fno-omit-frame-pointer -fno-optimize-sibling-calls
+void edtor@@A@@(char *) __asm__("@@P0@@");
+void del@@A@@(char *) __asm__("@@P1@@");
+void f@@A@@(char *self) __asm__("FUN_@@A@@");
+void f@@A@@(char *self)
+{
+    char *p = *(char **)(self + @@I5@@);
+    if (p) {
+        char *e = p + @@I12@@ * ((int *)(p + @@I10@@))[@@I11 // 4@@];
+        for (;;) {
+            if (*(char **)(self + @@I5@@) == e)
+                break;
+            e -= @@-I19@@;
+            edtor@@A@@(e + @@I23@@);
+        }
+        del@@A@@(*(char **)(self + @@I5@@) @@I28@@);
+    }
+    *(int *)(self + @@I5@@) = 0;
+    edtor@@A@@(self + @@I34@@);
+}

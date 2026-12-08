@@ -1464,6 +1464,7 @@
 081061e8 src/PSSBSSProcess/Utf8_ToShiftJIS.c
 08106648 src/PSSBSSProcess/shiftJIS_To_utf8.c
 081066cc src/PSSBSSProcess/utf8_To_shiftJIS.c
+08106758 src/PSSBSSProcess/Utf8_ToUtf16.c
 08106834 src/PSSBSSProcess/Utf16_ToUtf8.c
 08106934 src/PSSBSSProcess/UTF8_To_UTF16.c
 08106a3c src/PSSBSSProcess/StarRec_UTF8_strlen.c
@@ -4180,6 +4181,7 @@
 081b15ec src/PSSBSSProcess/BssGap_TimeoutSendHCICommand.c
 081b1628 src/PSSBSSProcess/BssGap_ExecSendHCICommand.c
 081b16dc src/PSSBSSProcess/BssGap_BusySendHCICommand.c
+081b1760 src/PSSBSSProcess/BssGap_CallSendHCICommandCB.c
 081b1b78 src/PSSBSSProcess/BssGap_FindName.c
 081b1bbc src/PSSBSSProcess/BssGap_NextEntry.c
 081b1c2c src/PSSBSSProcess/BssGap_AddRequest.c
@@ -4765,6 +4767,7 @@
 081debcc src/PSSBSSProcess/sdap_tick.c
 081dece0 src/PSSBSSProcess/sdap_open.c
 081ded7c src/PSSBSSProcess/sdap_close.c
+081dedc0 src/PSSBSSProcess/sdap_write.c
 081defcc src/PSSBSSProcess/sdapctrl_open.c
 081df038 src/PSSBSSProcess/sdapctrl_close.c
 081df080 src/PSSBSSProcess/sdap_nop.c
@@ -4977,6 +4980,7 @@
 081e8858 src/PSSBSSProcess/sppch_enable.c
 081e8c18 src/PSSBSSProcess/sppch_find.c
 081e8c68 src/PSSBSSProcess/sppch_linkEvent.c
+081e9144 src/PSSBSSProcess/sppch_open.c
 081e925c src/PSSBSSProcess/sppch_findL2.c
 081e92ac src/PSSBSSProcess/sppch_rfEvent.c
 081e981c src/PSSBSSProcess/bt_strToAddr.c
@@ -5182,6 +5186,7 @@
 081f2194 src/PSSBSSProcess/bt_hciScoDiscStep.c
 081f2254 src/PSSBSSProcess/bt_scoLnkDown.c
 081f233c src/PSSBSSProcess/bt_scoDataEvent.c
+081f2428 src/PSSBSSProcess/bt_scoConnect.c
 081f2568 src/PSSBSSProcess/bt_scoAdd.c
 081f26dc src/PSSBSSProcess/bt_scoDisconnect.c
 081f278c src/PSSBSSProcess/bt_scoSetPktType.c

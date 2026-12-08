@@ -1,0 +1,17 @@
+//@family 085be7a4
+//@head -fno-omit-frame-pointer
+struct St;
+St *rd@@A@@(St *, int *) __asm__("@@P0@@");
+void g@@A@@(St *, char *) __asm__("@@P1@@");
+void h@@A@@(char *, int) __asm__("@@P2@@");
+St *f@@A@@(char *o, St *s) __asm__("FUN_@@A@@");
+St *f@@A@@(char *o, St *s)
+{
+    int n = 0;
+    g@@A@@(rd@@A@@(s, &n), o + @@I22@@);
+    h@@A@@(o, n);
+    for (int i = 0; i < n; i++)
+        g@@A@@(s, *(char **)(o + @@I30@@) + i * @@I38@@);
+    *(int *)o = n;
+    return s;
+}

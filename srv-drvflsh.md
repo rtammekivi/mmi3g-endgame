@@ -79,35 +79,12 @@ procedure is in `WHOLE-BINARY.md`.
 
 Bodies spliced from `layout/srv-drvflsh.park`:
 
-- `CFlashIt::pickOptsAndFlash` (0x0804d6fc): 1256 bytes, 514 halfwords, register allocation: the firmware keeps the
-  device name in `r14` and the `-d` flag in `r13`, spills the address, size, file name, file handle and verbose flag
-  to frame slots (0x184-byte frame) and rematerializes the `0` for each `length = 0`; ours keeps `0` and the size in
-  registers and spills the device name. Tried nested `if`s for the option tests (needed: `&&` becomes the `negc`
-  form), random orders of the locals, `bool` flags, a `length` per option block and a `const char *` device. The
-  firmware's zero stores for size, file name, verbose flag and the first `length` all come from the `-d` flag's
-  `r13` (CSE made it the zero register); `char *const string`, `eraseFirst` declared first and the 24 orders of the
-  zero assignments after uninitialized declarations stay at 493 to 524.
-- `CHBMediaDrivePanaYGFD13290::updateWithOldMechanism` (0x08055a18), `updateWithNewMechanism` (0x08056140) and
-  `getMechanicalStatus` (0x08058380): 1808/5160/1056 bytes against 1832/5152/1060, first drafts from the decompile
-  with the firmware's strings and sense-code tests. The firmware's sjlj frames are 4 to 16 bytes larger;
-  `updateWithOldMechanism` (`mUpdateProgress = 0` first, `ret = key == 0 && ...; if (ret == true)`) differs only
-  after the sense-code test: the firmware spills the `movt` result to an extra slot, reloads it as the call-site
-  `1` and guard byte in the second `HBVERBOSE` and drops the first call-site store. Tried a separate `bool`,
-  `int` or `unsigned` `success`, `(key | asc | ascq) == 0`, `ret = true` in the branch, `== 1`, `!= false`,
-  a second `bool` copied into `ret` and tested, and `int`/`unsigned int` sense locals. The firmware's test is
-  `or`/`or`/`extu.b`/`tst`/`movt` stored to both slots; `(unsigned char)(key | asc | ascq) == 0` gives that sequence
-  (340) but still one slot and the `mov #1` call-site stores;
-  `getMechanicalStatus` copies its stack argument `status4` into a frame slot, as `checkFileCRCAndCalcDriveCRC`
-  does (a local copy of `status4`, or assigning it, does not give it). `const` pointer parameters give the copy
-  (all four `*const`: 1060 bytes, 416 halfwords, the constants `1`/`0` in `r0`/`r7` against `r1`/`r0`): ours
-  stores `status3` first and uses `r7` as scratch in the `retries % 10` test, the firmware stores `r5`-`r7` in order and never touches `r7`; the order of `ret`/`retries`/`retry`, `ret = 1` before `retry = false`
-  and `while (retry)` do not change that. `updateWithNewMechanism` (`mUpdateResult` before `ret`, `const pageSize`,
-  5164 bytes) first differs at `command = 0; option = 0;`: ours takes the zero from `ret`'s slot, the firmware
-  loads `#0`; moving them up, `option = command`, a chained assignment, one declarator list, `'\0'`, declaring
-  `option` first, swapping `mUpdateProgress`/`ret` or `ret = mUpdateResult` and dropping `opened` do not change it. `register unsigned char z __asm__ ("r7") = 0;` for both
-  initializers gives the firmware's `mov #0,r7` and the `&option` argument from r1 (5156 bytes), but the next
-  reload (`mov.l @(r0,r15),r0` for the firmware's `r2`, at the first `fileName` test) and about 200 later hunks
-  still differ.
-- `CHBMediaDrivePanaYGFD63790`: the same three as `PanaYGFD13290` with the same differences, from
-  `updateWithOldMechanism` (0x08059a2c) to `getMechanicalStatus` (0x0805c394); its source is
-  `PanaYGFD13290`'s but for the temperature functions and the one id string.
+- `CHBMediaDrivePanaYGFD13290::updateWithNewMechanism` (0x08056140): 5164 bytes against 5152 (`mUpdateResult` before
+  `ret`, `const pageSize`), first differs at `command = 0; option = 0;`: ours takes the zero from `ret`'s slot, the
+  firmware loads `#0`; moving them up, `option = command`, a chained assignment, one declarator list, `'\0'`,
+  declaring `option` first, swapping `mUpdateProgress`/`ret` or `ret = mUpdateResult` and dropping `opened` do not
+  change it. `register unsigned char z __asm__ ("r7") = 0;` for both initializers gives the firmware's `mov #0,r7`
+  and the `&option` argument from r1 (5156 bytes), but the next reload (`mov.l @(r0,r15),r0` for the firmware's `r2`,
+  at the first `fileName` test) and about 200 later hunks still differ.
+- `CHBMediaDrivePanaYGFD63790::updateWithNewMechanism` (0x0805a154): the same as `PanaYGFD13290`'s with the same
+  difference.

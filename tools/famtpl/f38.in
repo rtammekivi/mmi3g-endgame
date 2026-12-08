@@ -1,0 +1,11 @@
+//@family 084442a8
+void *opnew@@A@@(unsigned) __asm__("@@P1@@");
+void ctor@@A@@(void *, char *, int, int) __asm__("@@P2@@");
+void *f@@A@@(char *, char *) __asm__("FUN_@@A@@");
+void *f@@A@@(char *, char *a)
+{
+    void *p = opnew@@A@@(@@H6@@);
+    if (p)
+        ctor@@A@@(p, a + @@I15@@, @@H16@@, *(int *)a);
+    return p;
+}

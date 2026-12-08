@@ -19,8 +19,8 @@ void sdap_sendNext(unsigned idx)
     if (r->rec == 0) {
         sdap_conns[idx].info = 1;
         sdap_conns[idx].fc0 = sdap_conns[idx].fa0;
-        sdap_conns[idx].fc4 = sdap_conns[idx].f4d8;
-        sdap_conns[idx].fc8 = sdap_conns[idx].f518;
+        sdap_conns[idx].fc4 = (char *)&sdap_conns[idx].f4d8;
+        sdap_conns[idx].fc8 = (char *)&sdap_conns[idx].f518;
         sdap_cancel(sdap_conns[idx].handle);
     } else if (sdap_search(sdap_conns[idx].handle, 6, r->rec, r->len) != 0) {
         sdap_conns[idx].info = 2;

@@ -1,0 +1,23 @@
+//@family 08903ca8
+//@syms _ZN9CHdlListXC1Ev=0x08099b5c _ZN9CHdlListXD1Ev=0x080728e0
+#include "CHBTrace.h"
+//@shared-begin
+class CHdlListX { public: CHdlListX(); ~CHdlListX(); private: int a[4]; };
+//@shared-end
+struct T@@A@@ {
+    @@''.join('virtual void p%d(); ' % k for k in range((I41 + 64) // 4))@@
+    virtual void call(const int &a, const unsigned long long *k, CHdlListX &l, const int &b);
+};
+struct H@@A@@ { char pad[@@I27@@]; T@@A@@ *t; };
+extern const CHBTraceInfo i@@A@@ __asm__("@@P1@@");
+extern const char s@@A@@a[] __asm__("@@P3@@");
+extern const char s@@A@@b[] __asm__("@@P4@@");
+void f@@A@@(H@@A@@ *h, const unsigned long long &key) __asm__("FUN_@@A@@");
+void f@@A@@(H@@A@@ *h, const unsigned long long &key)
+{
+    CHBTrace trace(&i@@A@@);
+    trace.info(s@@A@@a, key);
+    trace.info(s@@A@@b);
+    CHdlListX list;
+    h->t->call(3, &key, list, 2);
+}

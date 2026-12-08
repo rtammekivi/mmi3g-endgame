@@ -1,0 +1,21 @@
+//@family 08543880
+struct C@@A@@ { int x; };
+int cmpf@@A@@(C@@A@@ *, char *, int *) __asm__("@@P0@@");
+int f@@A@@(char *base, int n, int *key, C@@A@@ *cmp) __asm__("FUN_@@A@@");
+int f@@A@@(char *base, int n, int *key, C@@A@@ *cmp)
+{
+    int lo = 0;
+    char *const &b = base;
+    while (n > 0) {
+        int half = n / 2;
+        int m = half;
+        if (cmpf@@A@@(cmp, b + (lo + half) * @@1 << I28@@, key) > 0) {
+            m = half + 1;
+            n -= m;
+            lo += m;
+            m = n;
+        }
+        n = m;
+    }
+    return lo;
+}

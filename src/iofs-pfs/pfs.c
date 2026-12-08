@@ -6,6 +6,8 @@
 #include <sys/slog.h>
 #include "pfs.h"
 
+__SRCVERSION("pfs.c $Rev$");
+
 typedef struct mtp_buffer buffer_t;
 
 static void *buffer_data(buffer_t *b);

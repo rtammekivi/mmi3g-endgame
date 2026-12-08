@@ -1,0 +1,19 @@
+//@family 09061de8
+//@msyms _ZN@@len("M" + A)@@M@@A@@C1ERKiij=0x@@P2[4:]@@
+//@shared-begin
+//@shared-end
+struct M@@A@@ {
+    char m_pad[@@I24@@];
+    int m_f;
+    char m_tail[@@H8 - I24 - 4@@];
+    static void *operator new(unsigned) throw() __asm__("FUN_0807e738");
+    M@@A@@(const int &a, int kind, unsigned id);
+};
+void r@@A@@(char *self, M@@A@@ *o) __asm__("@@P3@@");
+void f@@A@@(char *self, char *ctx) __asm__("FUN_@@A@@");
+void f@@A@@(char *self, char *ctx)
+{
+    M@@A@@ *o = new M@@A@@(*(int *)(ctx + 8), @@H18@@, *(unsigned *)ctx);
+    o->m_f = *(int *)(ctx + 4);
+    r@@A@@(self, o);
+}

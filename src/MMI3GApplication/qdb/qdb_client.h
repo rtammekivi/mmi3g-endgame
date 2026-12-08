@@ -109,6 +109,7 @@ int qdb_resinit(qdb_result_t *res, int size) __asm__("FUN_089f1fa0");
 qdb_result_t *qdb_getresult(qdb_hdl_t *hdl) __asm__("FUN_089f2000");
 qdb_hdl_t *qdb_connect(const char *name, int flags) __asm__("FUN_089f19e0");
 int qdb_disconnect(qdb_hdl_t *hdl) __asm__("FUN_089f1b60");
+int qdb_setflags(qdb_hdl_t *hdl, int mask, int flags) __asm__("FUN_089f1be0");
 const char *qdb_geterrmsg(qdb_hdl_t *hdl) __asm__("FUN_089f1ce0");
 int qdb_geterrcode(qdb_hdl_t *hdl) __asm__("FUN_089f1d20");
 int qdb_register(qdb_hdl_t *hdl, int type, int flags, const void *data, int size) __asm__("FUN_089f1d40");

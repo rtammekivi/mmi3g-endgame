@@ -1,0 +1,7 @@
+//@family 0840d0a0
+void f@@A@@(int *p) __asm__("FUN_@@A@@");
+void f@@A@@(int *p)
+{
+    int x = *p;
+    *p = x > 0 ? x - 1 : 0;
+}

@@ -1,0 +1,25 @@
+//@family 08990eb0
+//@shared-begin
+#include "CHBTrace.h"
+//@shared-end
+//@msyms _ZN@@len("T" + A)@@T@@A@@C1Ev=0x@@P2[4:]@@ _ZN@@len("T" + A)@@T@@A@@C1ERKS_=0x@@P4[4:]@@ _ZN@@len("T" + A)@@T@@A@@D1Ev=0x@@P7[4:]@@
+struct T@@A@@ {
+    char b[16];
+    T@@A@@();
+    T@@A@@(const T@@A@@ &);
+    ~T@@A@@();
+    void set(int *) __asm__("@@P3@@");
+};
+extern const CHBTraceInfo i@@A@@ __asm__("@@P1@@");
+int g@@A@@(char *, int, int) __asm__("@@P5@@");
+void h@@A@@(char *, T@@A@@ *, int) __asm__("@@P6@@");
+void f@@A@@(char *self, int a, int b) __asm__("FUN_@@A@@");
+void f@@A@@(char *self, int a, int b)
+{
+    CHBTrace trace(&i@@A@@);
+    T@@A@@ x;
+    int k = @@I23@@;
+    x.set(&k);
+    T@@A@@ y(x);
+    h@@A@@(self, &y, g@@A@@(self, a, b));
+}

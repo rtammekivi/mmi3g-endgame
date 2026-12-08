@@ -1,0 +1,29 @@
+//@family 0865f8f0
+//@shared-begin
+struct G {
+    char b[8];
+    G(const void *, ...);
+    ~G();
+};
+//@shared-end
+//@syms _ZN1GC1EPKvz=0x086eb0e4 _ZN1GD1Ev=0x086eb108
+//@msyms _ZN@@len("R" + A)@@R@@A@@C1Ei=0x@@[x for x in S if x.startswith("FUN_")][4][4:]@@ _ZN@@len("R" + A)@@R@@A@@C1EPKc=0x@@[x for x in S if x.startswith("FUN_")][5][4:]@@
+struct R@@A@@ {
+    R@@A@@(int);
+    R@@A@@(const char *);
+    ~R@@A@@();
+    int m_[3];
+};
+int s1@@A@@(char *, int *) __asm__("@@[x for x in S if x.startswith("FUN_")][1]@@");
+int s2@@A@@(char *, int) __asm__("@@[x for x in S if x.startswith("FUN_")][3]@@");
+extern const char str@@A@@[] __asm__("@@[x for x in S if x.startswith("s_09") or x.startswith("d_09")][0]@@");
+R@@A@@ f@@A@@(char *self, int a) __asm__("FUN_@@A@@");
+R@@A@@ f@@A@@(char *self, int a)
+{
+    G g(*(const void **)(self + @@H9@@));
+    char *s = self + @@H15@@;
+    int i = s1@@A@@(s, &a);
+    if (i != -1)
+        return R@@A@@(s2@@A@@(s, i));
+    return R@@A@@(str@@A@@);
+}

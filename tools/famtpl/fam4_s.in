@@ -1,0 +1,11 @@
+//@family 086b1700
+//@head -fno-omit-frame-pointer
+//@shared-begin
+#include "CHBTrace.h"
+//@shared-end
+extern const CHBTraceInfo ti@@A@@ __asm__("@@P1@@");
+void f@@A@@() __asm__("FUN_@@A@@");
+void f@@A@@()
+{
+    CHBTrace t(&ti@@A@@);
+}

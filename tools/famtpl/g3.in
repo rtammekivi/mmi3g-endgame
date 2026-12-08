@@ -1,0 +1,14 @@
+//@family 0845c060
+struct S@@A@@ { int x, y; };
+struct T@@A@@ { char pad[@@I14@@]; S@@A@@ s; };
+int g@@A@@(int, int) __asm__("@@P0@@");
+int h@@A@@(int, int) __asm__("@@P1@@");
+int F@@A@@(int self, S@@A@@ *a) __asm__("FUN_@@A@@");
+int F@@A@@(int self, S@@A@@ *a)
+{
+    int p = g@@A@@(self, @@I5@@);
+    T@@A@@ *t = (T@@A@@ *)(p + @@I12@@);
+    __asm__("" : "+r"(t));
+    t->s = *a;
+    return h@@A@@(self, p);
+}

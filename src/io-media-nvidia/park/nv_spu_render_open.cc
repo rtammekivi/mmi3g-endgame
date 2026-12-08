@@ -103,7 +103,7 @@ void ge_fill_e3(void) __asm__("FUN_081f1700");
 __asm__(".set ge_fill_e1, FUN_081f1200 + 0x120\n\t.set ge_fill_a1, FUN_081f1200 + 0x160\n\t.set ge_fill_b1, FUN_081f1200 + 0x1a0");
 
 ge_render *ge_render_open(int a, int b, int lock1, int lock2, int x36, int x344dc) __asm__("FUN_081ef460");
-ge_render *ge_render_open(int a, int b, int lock1, int lock2, int x36, int x344dc)
+ge_render *ge_render_open(int a, int b, int lock1, int lock2, int x36, const int x344dc)
 {
     ge_render *r = (ge_render *)ge_malloc(sizeof(ge_render));
     if (!r)

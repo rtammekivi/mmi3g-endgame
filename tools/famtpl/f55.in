@@ -1,0 +1,16 @@
+//@family 0867b7b8
+//@shared-begin
+struct G {
+    char b[8];
+    G(const void *, ...);
+    ~G();
+};
+//@shared-end
+//@syms _ZN1GC1EPKvz=0x086eb0e4 _ZN1GD1Ev=0x086eb108
+extern const char info@@A@@[] __asm__("@@P2@@");
+void f@@A@@(char *self, int v) __asm__("FUN_@@A@@");
+void f@@A@@(char *self, int v)
+{
+    G g(info@@A@@);
+    *(char *)(self + @@H14@@) = v;
+}

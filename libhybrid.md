@@ -193,8 +193,8 @@ generated from the firmware file.
   them got the prologue close; the frame slots of `buf` and its views still differ.
 - `hgfDisplayCreate` (2 of 172): the original copies `r5` before `r4`, as in `hgfTargetCreate` below. Its
   zeroing is `memset`.
-- `hgfTargetCreate` (2 of 120), `hgfMakeCurrent` (3 of 100): the original copies the last parameter into its
-  callee-saved register first (`mov r5,r10; mov r4,r9`, `mov r6,r9` ahead of `r4`, `r5`), ours in order. A
+- `hgfTargetCreate` (2 of 120): the original copies the last parameter into its
+  callee-saved register first (`mov r5,r10; mov r4,r9`), ours in order. A
   `p = d->p` local, assigning the allocation as a statement, local order, `&`/`|` conditions, a local copy of the
   parameter and a K&R definition with the declarations reordered don't move it.
 - `hgListScan` (202 of 250, most of it a shift): the original keeps a `0` in `r13` for both the allocator's stack
@@ -204,9 +204,6 @@ generated from the firmware file.
   and the buffer in `r8`-`r10`; ours keeps the arrays in registers and spills the counters.
 - `A2DGGraphics2D_clearRect` (107 of 140): the original loads the stacked `h` into `r13` and keeps `x` and `w` in
   `fr12`/`fr13`; ours reads `h` from its stack slot and needs one float register fewer.
-- `HWGComposite_grow` (2 of 46): the original tests the result before loading the `0` for its `ok` flag, ours
-  after. `ok` declared first, assigned after the call, `if`/`else`, `e ? 1 : 0` and early returns (which lose the
-  hoisted field addresses) don't give it.
 - `HWGContextImpl_createFont` (2 of 108): the original zeroes `end` through `r0`, ours through `r1`. Declaring it
   later or casting don't move it. Its park entry carries `hwgFontMode@GOT` and `_Stderr@GOT` by hand.
 - `HWGFont_create` (1 of 360): the original copies the stacked `size` into a frame slot and keeps `name` in `r13`;
@@ -252,11 +249,6 @@ generated from the firmware file.
 - `vgiStateRelease` (`0x2a8ac`, 65 of 104): the original copies the read surface into `r3` and decrements through a
   copy of the count, and recomputes the binding base per block; pointer locals, `--`/`-1` forms and a binding
   pointer don't give it.
-- `vgiContextSetTarget` (`0x2b648`, 9 of 240): only the call-address registers of the `t == 0` branch differ
-  (`r1`/`r0` swapped). A `fence` local there or at function scope and a shared scratch-free inline don't move them.
-- `vgiImageConfigDiffers` (`0x2c198`, 5 of 121): the original keeps the width in `r3` and the data pointer in `r2`,
-  ours the other way round. Every declaration order of the locals, the data computed in one statement or inside
-  the condition don't swap them.
 - `vgiPixelFill` (`0x2caa4`, 65 of 92, a two-instruction shift): the 32- and 16-bit loops store through a copy of
   the pointer (`mov r4,r1`), ours through the pointer itself. A typed pointer local in the case or at function
   scope and indexed loops don't keep the copy.

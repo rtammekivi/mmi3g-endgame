@@ -59,6 +59,7 @@
 080604bc src/io-media-nvidia/nvaudio_send_command.c
 08060610 src/io-media-nvidia/nvaudio_track_seek.cc
 080624a4 src/io-media-nvidia/nvaudio_runtime.cc
+08062e24 src/io-media-nvidia/nv_ustr_dtor.cc .gcc_except_table=0837a798
 08062f3c src/io-media-nvidia/nvaudio_get_allocator.cc
 08062f68 src/io-media-nvidia/nvaudio_string_inlines.cc
 0806302c src/io-media-nvidia/nvm_cdda_cb_ctor.cc
@@ -329,6 +330,7 @@
 0809c0e0 src/io-media-nvidia/nedl_video_mode.c
 0809c360 src/io-media-nvidia/nedl_osd_size.cc
 0809c460 src/io-media-nvidia/nedl_palette.cc
+0809c4e0 src/io-media-nvidia/nedl_frame_in.cc .gcc_except_table=0837a922
 0809c700 src/io-media-nvidia/nedl_surface_cmds.c
 0809c7a0 src/io-media-nvidia/nedl_surf_info.cc
 0809c860 src/io-media-nvidia/nedl_surf_cmds.cc
@@ -372,6 +374,7 @@
 080a3400 src/io-media-nvidia/nv_static_get.c
 080a3460 src/io-media-nvidia/nv_obj_ctor.cc .gcc_except_table=0837aa16
 080a38a0 src/io-media-nvidia/nv_obj_dtor.cc .gcc_except_table=0837aa22
+080a3b40 src/io-media-nvidia/nv_obj_start.cc .gcc_except_table=0837aa34
 080a3f20 src/io-media-nvidia/nv_obj_stop.cc .gcc_except_table=0837aa3c
 080a40a0 src/io-media-nvidia/nv_obj_mixer_set.cc .gcc_except_table=0837aa42
 080a53a0 src/io-media-nvidia/nv_mixer_map.c
@@ -527,6 +530,7 @@
 080c6fc0 src/io-media-nvidia/nv_css_obj.cc .gcc_except_table=0837b340
 080c7640 src/io-media-nvidia/dvd_open_path.cc .gcc_except_table=0837b36c
 080c7b00 src/io-media-nvidia/dvd_close.cc
+080c7b40 src/io-media-nvidia/dvd_region.cc
 080c7d20 src/io-media-nvidia/dvd_drive_ops.cc
 080c81c0 src/io-media-nvidia/dvd_decrypt.cc
 080c8440 src/io-media-nvidia/dvd_rpc.cc
@@ -1294,6 +1298,7 @@
 0816f260 src/io-media-nvidia/nv_socket_wait.cc
 0816fe80 src/io-media-nvidia/nv_alloc.cc
 08170040 src/io-media-nvidia/nv_fs_get.cc
+081700a0 src/io-media-nvidia/nv_fs_open_qnx.cc .gcc_except_table=0837c6b0
 08170720 src/io-media-nvidia/nv_file_handle_qnx.cc .gcc_except_table=0837c6b8
 08171340 src/io-media-nvidia/nv_file_read_buf.cc
 08171540 src/io-media-nvidia/nv_file_read.cc
@@ -1301,6 +1306,7 @@
 081716e0 src/io-media-nvidia/nv_file_tcf.cc
 08171740 src/io-media-nvidia/nv_fs_ref.cc
 08171900 src/io-media-nvidia/nv_fs_thunks.cc
+081719e0 src/io-media-nvidia/nv_fs_open.cc .gcc_except_table=0837c70a
 08171e20 src/io-media-nvidia/nv_file_handle_linux.cc .gcc_except_table=0837c710
 081725e0 src/io-media-nvidia/nv_file_stdio.cc
 08172780 src/io-media-nvidia/nv_file_stdio_read.cc

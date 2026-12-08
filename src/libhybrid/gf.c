@@ -395,7 +395,8 @@ void hgfTargetDestroy(HGFDisplay *d, HGFTarget *t)
     hgFree(d->p->ctx, t);
 }
 
-int hgfMakeCurrent(HGFDisplay *d, HGFTarget *t, HGFContext *c)
+static __inline__ __attribute__((always_inline)) int
+hgfMakeCurrentImpl(HGFContext *c, HGFDisplay *d, HGFTarget *t)
 {
     if (c == 0 && t == 0) {
         if (d->p->mode == 1)
@@ -420,6 +421,11 @@ int hgfMakeCurrent(HGFDisplay *d, HGFTarget *t, HGFContext *c)
     }
     t->context = c;
     return 1;
+}
+
+int hgfMakeCurrent(HGFDisplay *d, HGFTarget *t, HGFContext *c)
+{
+    return hgfMakeCurrentImpl(c, d, t);
 }
 
 int hgfSwap(HGFDisplay *d, HGFTarget *t)

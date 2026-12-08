@@ -48,12 +48,6 @@
 @half ec44 ec48
 == park/hgfTargetCreate
 @half eda8 ee98
-== park/hgfMakeCurrent
-@half eec4 ef7c
-	.long	eglMakeCurrent@PLT-(hgfMakeCurrent+0x3e-(.))
-	.long	eglMakeCurrent@PLT-(hgfMakeCurrent+0x74-(.))
-	.long	eglGetError@PLT-(hgfMakeCurrent+0x7a-(.))
-	.long	gf_context_set_surface@PLT-(hgfMakeCurrent+0x9c-(.))
 == park/hgListScan
 @half f0e4 f2a4
 	.long	opendir@PLT-(hgListScan+0x7e-(.))
@@ -76,8 +70,6 @@
 @half 13220 13298
 == park/hgTargetManagerBind
 @half 13298 13444
-== park/HWGComposite_grow
-@half 150e4 15140
 == park/HWGContextImpl_createFont
 @half 15e98 15f48
 	.long	hwgFontMode@GOT
@@ -158,9 +150,5 @@
 @half 2a8ac 2a97c
 == park/vgiQueueAdd
 @half 2adf4 2ae64
-== park/vgiContextSetTarget
-@half 2b648 2b828
-== park/vgiImageConfigDiffers
-@half 2c198 2c28a
 == park/vgiPixelFill
 @half 2caa4 2cb60

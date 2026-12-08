@@ -12,6 +12,7 @@ enum {
 };
 enum { RECONNECT_CATEGORY_1 = 0, RECONNECT_CATEGORY_2 = 1, RECONNECT_CATEGORY_3_1 = 2, RECONNECT_CATEGORY_3_2 = 3 };
 enum {
+    ST_UNSPECIFIED = 1,
     ST_TELEPHONY_HFP = 2,
     ST_TELEPHONY_SIMAP = 4,
     ST_TELEPHONY_HEADSET = 8,
@@ -69,6 +70,23 @@ extern const char strNo[] __asm__("s_09651294");
 extern const char strMoreThanOne[] __asm__("s_09651298");
 extern const char strOnlyThis[] __asm__("s_096512a8");
 extern const char msgLRUFound[] __asm__("s_096512b4");
+struct CServiceUuid {
+    int service;
+    unsigned short uuid;
+};
+
+extern const CServiceUuid serviceUuids[] __asm__("d_09651dac");
+extern const char msgRestoreBroken[] __asm__("s_096517fc");
+extern const char msgRestoreExtra[] __asm__("s_096517a0");
+extern const char msgRestoreHistory[] __asm__("s_09651754");
+extern const char msgRestoreLooking[] __asm__("s_096516d0");
+extern const char strBthsPrefix[] __asm__("s_0965162c");
+extern const char strNotTrusted[] __asm__("s_09651740");
+extern const char strTrusted[] __asm__("s_09651738");
+extern const char strUnknown[] __asm__("s_09651730");
+
+static inline int bit4(unsigned m) { unsigned b = m >> 4; return b & 1; }
+static inline unsigned uuidOf(const CBTProfileId &p) { return p.uuid; }
 
 template <class T> void hbListCopy(T *dst, const T *src, int n)
 {
@@ -496,6 +514,51 @@ void CReconnectListHandler::removeFromReconnectLists(const CHBString &address, c
     default:
         trace.info(msgRemoveUnspecified);
         break;
+    }
+    logReconnectLists();
+}
+
+void CReconnectListHandler::reconnectListsRestore(int mask)
+{
+    CHBTrace trace(&traceReconnectListsRestore);
+    trace.info(msgRestoreLooking, mask);
+    int j;
+    for (int i = mHistory.count() - 1; i >= 0; i--) {
+        CHBString address = mHistory[i].device.getAddress();
+        bool trusted = false;
+        const CBTProfileId &prof = mHistory[i].profile;
+        const CServiceUuid *entry = serviceUuids;
+        while (entry->service != ST_UNSPECIFIED && entry->uuid != uuidOf(prof))
+            entry++;
+        int service = entry->service;
+        for (j = 0; j < mTrustedDevices.count(); j++) {
+            if (address == mTrustedDevices[j].address) {
+                trusted = true;
+                break;
+            }
+        }
+        trace.info(msgRestoreHistory, i, address.c_str(), enumName(serviceTypeNames, service),
+                   trusted ? mTrustedDevices[j].m_8.c_str() : strUnknown, trusted ? strTrusted : strNotTrusted);
+        if (trusted) {
+            if (mask & service) {
+                addReconnectTask(address, service);
+            } else if (bit4(mask) && service == ST_SPP) {
+                if (mTrustedDevices[j].m_8.mid(3) == CHBString(strBthsPrefix)) {
+                    trace.info(msgRestoreExtra, address.c_str());
+                    addReconnectTask(address, ST_TELEPHONY_HANDSET);
+                }
+            }
+        }
+    }
+    if (mask & ST_SPP) {
+        trace.info(msgRestoreBroken);
+        for (j = 0; j < mTrustedDevices.count(); j++) {
+            if (mTrustedDevices[j].m_8.mid(3) == CHBString(strBthsPrefix)) {
+                addReconnectTask(mTrustedDevices[j].address, ST_SPP);
+                if (bit4(mask))
+                    addReconnectTask(mTrustedDevices[j].address, ST_TELEPHONY_HANDSET);
+            }
+        }
     }
     logReconnectLists();
 }

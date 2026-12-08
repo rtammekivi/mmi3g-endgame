@@ -1,0 +1,15 @@
+//@family 085439b0
+struct K@@A@@ { char b[@@-I5-4@@]; };
+void kc@@A@@(K@@A@@ *, int, int *) __asm__("@@P0@@");
+int find@@A@@(char *, K@@A@@ *) __asm__("@@P1@@");
+void kd@@A@@(K@@A@@ *) __asm__("@@P2@@");
+int f@@A@@(char *self, int key) __asm__("FUN_@@A@@");
+int f@@A@@(char *self, int key)
+{
+    int z = 0;
+    K@@A@@ t;
+    kc@@A@@(&t, key, &z);
+    int r = find@@A@@(self, &t);
+    kd@@A@@(&t);
+    return r;
+}

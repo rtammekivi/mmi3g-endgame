@@ -1,0 +1,20 @@
+//@family 0852d87c
+//@shared-begin
+struct Strm;
+//@shared-end
+struct E@@A@@ { int m[@@I38 // 4@@]; };
+struct L@@A@@ { int m_count; int m_capacity; E@@A@@ *m_data; E@@A@@ m_default; };
+Strm *rint@@A@@(Strm *s, int &v) __asm__("@@P0@@");
+void rel@@A@@(Strm *s, E@@A@@ &e) __asm__("@@P1@@");
+void rsz@@A@@(L@@A@@ *l, int n) __asm__("@@P2@@");
+Strm *f@@A@@(L@@A@@ *l, Strm *s) __asm__("FUN_@@A@@");
+Strm *f@@A@@(L@@A@@ *l, Strm *s)
+{
+    int n = 0;
+    rel@@A@@(rint@@A@@(s, n), l->m_default);
+    rsz@@A@@(l, n);
+    for (int i = 0; i < n; i++)
+        rel@@A@@(s, l->m_data[i]);
+    l->m_count = n;
+    return s;
+}

@@ -1,0 +1,17 @@
+//@family 0852d4f0
+//@shared-begin
+struct Strm;
+//@shared-end
+struct E@@A@@ { int m[@@I35 // 4@@]; };
+struct L@@A@@ { int m_count; int m_capacity; E@@A@@ *m_data; E@@A@@ m_default; };
+Strm *wint@@A@@(Strm *s, const int &v) __asm__("@@P0@@");
+void wel@@A@@(Strm *s, const E@@A@@ &e) __asm__("@@P1@@");
+Strm *f@@A@@(L@@A@@ *l, Strm *s) __asm__("FUN_@@A@@");
+Strm *f@@A@@(L@@A@@ *l, Strm *s)
+{
+    int n = l->m_count;
+    wel@@A@@(wint@@A@@(s, n), l->m_default);
+    for (int i = 0; i < l->m_count; i++)
+        wel@@A@@(s, l->m_data[i]);
+    return s;
+}

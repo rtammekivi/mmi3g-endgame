@@ -1,0 +1,12 @@
+//@family 08417360
+void hbAssertFailed(int, const char *) __asm__("FUN_08084cfc");
+extern const char file@@A@@[] __asm__("@@[x for x in S if x.startswith('s_')][0]@@");
+void f@@A@@(char *self, int a, int b, int c, int d, int e) __asm__("FUN_@@A@@");
+void f@@A@@(char *self, int a, int b, int c, int d, int e)
+{
+    char *p = *(char **)(self + @@I2@@);
+    if (!p)
+        hbAssertFailed(@@H8@@, file@@A@@);
+    else
+        (*(void (**)(char *, int, int, int, int, int))(*(char **)p + @@I19+I20@@))(p, a, b, c, d, e);
+}

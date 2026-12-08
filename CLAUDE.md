@@ -34,7 +34,7 @@ and add anything general a function teaches to it. Build mechanics, layouts and 
 - The QNX 6.3.2 SDK is not publicly downloadable: no build reads it and the repo does not reference it.
 - Park a function after a few tries instead of grinding on it, and record what differs and what was ruled out.
 - Notes on a binary that is still partly in asm (build facts, gotchas, parked functions) go in a root-level
-  `<binary>.md` (`PSSBSSProcess.md`, `mme-becker.md`, `iofs-pfs.md`), not under `src/<dir>/`,
+  `<binary>.md` (`PSSBSSProcess.md`, `mme-becker.md`, `libhybrid.md`), not under `src/<dir>/`,
   where any file retriggers that component's build. Drop an entry when its function is in C.
 - `PLAN.md` is open work only: goal and method per binary. No finished binaries and no progress or parked lists; the
   asm a build generates from the firmware file (`out/<name>/asm`) shows what is left.

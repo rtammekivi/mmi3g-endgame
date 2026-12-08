@@ -1,0 +1,15 @@
+//@family 08551190
+//@shared-begin
+#include "CHBTrace.h"
+//@shared-end
+extern const CHBTraceInfo ti@@A@@ __asm__("@@P1@@");
+extern const char m@@A@@[] __asm__("@@P5.replace('d_', 's_')@@");
+int g1@@A@@(char *) __asm__("@@P2@@");
+int g2@@A@@(char *, int) __asm__("@@P3@@");
+void f@@A@@(char *self) __asm__("FUN_@@A@@");
+void f@@A@@(char *self)
+{
+    CHBTrace t(&ti@@A@@);
+    char *o = *(char **)(self + @@I14@@);
+    t.@@{'FUN_08079c54': 'error', 'FUN_08079d18': 'warning', 'FUN_08079ddc': 'info', 'FUN_08079b9c': 'debug'}[P4]@@(m@@A@@, g2@@A@@(o, g1@@A@@(self)));
+}

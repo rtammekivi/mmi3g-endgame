@@ -1,0 +1,14 @@
+//@family 086b3b94
+//@head -fno-omit-frame-pointer
+void hbAssertFailed(int, const char *) __asm__("FUN_08084cfc");
+extern const char file@@A@@[] __asm__("@@P3@@");
+int g@@A@@(char *, char *, int, int) __asm__("@@P1@@");
+int f@@A@@(char *self, int a, int b) __asm__("FUN_@@A@@");
+int f@@A@@(char *self, int a, int b)
+{
+    char *p = *(char **)(self + @@I3@@);
+    if (p)
+        return g@@A@@(p, self, a, b);
+    hbAssertFailed(@@H17@@, file@@A@@);
+    return 0;
+}

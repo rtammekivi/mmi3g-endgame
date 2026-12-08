@@ -1,0 +1,23 @@
+//@family 08888afc
+//@head -fno-omit-frame-pointer
+struct V@@A@@ {
+    @@''.join('virtual void p%d(); ' % k for k in range(I11 // 4))@@
+    virtual void call();
+};
+struct O@@A@@ { const void *vp; char pad[@@I6 - 4@@]; V@@A@@ *p; };
+extern const char vt@@A@@[] __asm__("@@P0@@");
+void sub@@A@@(char *) __asm__("@@P1@@");
+void base@@A@@(O@@A@@ *) __asm__("@@P2@@");
+void del@@A@@(O@@A@@ *) __asm__("@@P3@@");
+void f@@A@@(O@@A@@ *s) __asm__("FUN_@@A@@");
+void f@@A@@(O@@A@@ *s)
+{
+    s->vp = vt@@A@@;
+    if (s->p) {
+        s->p->call();
+        s->p = 0;
+    }
+    sub@@A@@((char *)s + @@I19@@);
+    base@@A@@(s);
+    del@@A@@(s);
+}
