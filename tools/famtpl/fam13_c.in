@@ -1,0 +1,19 @@
+//@family 08711134
+//@head -fno-omit-frame-pointer
+//@shared-begin
+struct S { char b[16]; };
+//@shared-end
+S get@@A@@(char *) __asm__("@@P0@@");
+void *alloc@@A@@(int) __asm__("@@P1@@");
+void ctor@@A@@(void *, const S *, int) __asm__("@@P2@@");
+void dtor@@A@@(S *) __asm__("@@P3@@");
+void *f@@A@@(char *a, int b) __asm__("FUN_@@A@@");
+void *f@@A@@(char *a, int b)
+{
+    S t = get@@A@@(a);
+    void *p = alloc@@A@@(@@H11@@);
+    if (p)
+        ctor@@A@@(p, &t, b);
+    dtor@@A@@(&t);
+    return p;
+}
