@@ -884,6 +884,10 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   where ours uses `r1`/`r2`, unmoved by temporaries, pointer copies or setter shapes, takes both pinned:
   `register int v __asm__("r2") = d->flags; register int k __asm__("r3") = 0x100; d->flags = v | k;`. Keep the
   inline's other parameters as locals (`int f = 0x10;`) or the `~f` folds (Composite_setGroupOpacityModeEnabled).
+- **Two pseudos with their registers swapped**: when the original gives a local (`ctx`) the lower callee-saved
+  register and a parameter the next one, and ours the reverse, with local order, temporaries and block scope not
+  moving it, `__asm__ ("" : : "r" (ctx));` anywhere in its range adds the ref that ranks it first
+  (GradientPaint_setStopList, Path_appendData, Path_getPointAndTangentOnPath).
 
 ## 5. Sweep small hypotheses instead of guessing one by one
 
