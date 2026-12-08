@@ -2744,6 +2744,7 @@
 081693c8 src/PSSBSSProcess/AC75_ShutdownDone.c
 0816947c src/PSSBSSProcess/AC75_JobReqDone.c
 0816957c src/PSSBSSProcess/AC75_ReqCancel.c
+081695ac src/PSSBSSProcess/AC75_AbortReq.c
 081697a4 src/PSSBSSProcess/AC75_StartCallReq.c
 081697d8 src/PSSBSSProcess/AC75_SendAt.c
 08169864 src/PSSBSSProcess/AC75_QueryCeer.c
@@ -3090,6 +3091,7 @@
 08179200 src/PSSBSSProcess/Mds_DialReqDone.c
 08179364 src/PSSBSSProcess/Mds_CallReqDone.c
 08179498 src/PSSBSSProcess/Mds_UssdAbortDone.c
+081794c8 src/PSSBSSProcess/Mds_PbDecodeUcs2Ext.c
 08179758 src/PSSBSSProcess/Mds_PbEncodeUcs2.c
 081797d0 src/PSSBSSProcess/Mds_AbortReq.c
 08179924 src/PSSBSSProcess/Mds_StartCallReq.c
@@ -3662,6 +3664,7 @@
 08193330 src/PSSBSSProcess/MotHfp15_SlcDone.c
 081933a4 src/PSSBSSProcess/MotHfp15_CscsDone.c
 081933bc src/PSSBSSProcess/MotHfp15_AtReqDone.c
+08193400 src/PSSBSSProcess/MotHfp15_Poll.c
 081939cc src/PSSBSSProcess/MotHfp15_GetPollDelay.c
 08193ab0 src/PSSBSSProcess/MotHfp15_OwnNumberDone.c
 08193af4 src/PSSBSSProcess/MotHfp15_CallReqDone.c
@@ -3729,6 +3732,7 @@
 081969e0 src/PSSBSSProcess/Hfp10Clcc_SlcDone.c
 08196a64 src/PSSBSSProcess/Hfp10Clcc_CscsDone.c
 08196a7c src/PSSBSSProcess/Hfp10Clcc_AtDone.c
+08196ac0 src/PSSBSSProcess/Hfp10Clcc_Poll.c
 08196fe0 src/PSSBSSProcess/Hfp10Clcc_GetPollDelay.c
 081970c4 src/PSSBSSProcess/Hfp10Clcc_CallReqDone.c
 081971f8 src/PSSBSSProcess/Hfp10Clcc_AbortReq.c

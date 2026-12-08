@@ -56,6 +56,12 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   slot written twice) means the slot had no name: bind the value to a reference temporary (`const int &a = f();`,
   `const T &g = T(...)` for a struct passed by address; io-media-nvidia `nv_obj_start.cc`), or put the field in an
   anonymous union with a `char` member so it is in alias set 0 (`nedl_frame_in.cc`).
+- **Frame access ordered behind a store through the parameter**: a frame slot load or store the original keeps
+  after a store through the incoming pointer (`h->pollCpas = 0;` then the spilled counters), where ours schedules
+  it first, means the pointer is a local copy of the parameter: `int f(struct X *d, ...) { struct X *h = d;`. The
+  copy is emitted after `NOTE_INSN_FUNCTION_BEG`, where alias analysis no longer gives the argument register its
+  base value, so `base_alias_check` cannot tell the store from the frame and sched2 keeps the order. It costs no
+  code (MotHfp15_Poll, Hfp10Clcc_Poll).
 - **Stack stores issued before a call's argument load**: sched2 gives a literal argument load (`mov.l t,r4`) a
   higher priority than stores ahead of the call, whose dependence on it costs nothing. The original storing first
   had a block boundary there: `__asm__ volatile ("");` after the stored values' assignments. The barrier also holds
@@ -122,6 +128,11 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   `struct { unsigned char v; } i;` (QImode, never promoted). With it the plain `while` loop matched, where
   the word-slot draft needed `goto` loops and wrappers to get close (io-media-nvidia `mfs_set_param` in
   `mediafs_2wire_input.c`).
+- **Raw byte reused after a redundant `exts.b`**: `mov.b @(r0,r8),r1; exts.b r1,r0; cmp/pz r0`, then `extu.b r1`
+  and a `mov.b r1` store from the raw load (ours: both from r0), is the same one-member struct in a register:
+  `struct { char c; } s; s.c = in[i];` with `s.c < 0`, `(unsigned char)s.c` and `buf[0] = s.c` (a promoted
+  `char` local feeds every use from the sign-extended copy). A mask that stays `mov #127,r4; and r1,r4` after the
+  `extu.b` instead of folding into `and #127,r0` is a local `int mask = 0x7f;` (Mds_PbDecodeUcs2Ext, 3.4 `-Os`).
 - **Function address register shared into an out-of-line error block (2.95 `-O1`)**: a `goto` handler placed
   before the loop that calls through a register the loop loaded (`jsr @r11` with no `mov.l`) where ours reloads
   the address: `-O1` has no `-fcse-follow-jumps`; adding it as a unit flag lets cse carry the address along the
@@ -709,6 +720,10 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   front of it) where ours branches into the call other arms share sets the status after the call: `error(m); ret =
   5;`. sched2 still hoists the status store above the call, but crossjumping sees a different last insn
   (sSMS_SwitchTEStatus).
+- **Branch into a neighbour's `jsr` delay slot**: a `bt.s` whose target is the delay-slot load of the next block's
+  call (`mov.l @(28,r8),r6` before the shared tail), where ours targets the tail itself, comes from an empty asm use
+  (`__asm__ volatile ("" : : "r" (fl))`) placed inside the arm's braces with its call, not after the `if`: `if (f()
+  != 0) { g(); __asm__ ...; }` matched, the same statement one line later was 1 halfword off (AC75_AbortReq).
 - **Status from a call result**: `tst r0,r0; bt.s; mov r0,rN` then `mov.w K,rN`, with no `mov #0` for the status
   anywhere earlier, is `ret = f(); if (ret != 0) ret = K;` with `ret` first assigned there (Psc_Create).
 - **Stack argument stored right after a field load**: the outgoing-argument store issued directly after the `r4` load
