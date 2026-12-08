@@ -706,7 +706,8 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   Seek (`nv_es_seek.cc`) takes `NvEsDemux *const d`; MP4 track select (`mp4_select_tracks.cc`) has
   `__builtin_expect(mp4_track_count(f, &n) != 0, 0)`.
   `FUN_081212c0` (probe: open, per-track type/scale/duration/fps, `NvEsInfo` fill, SPS flags,
-  `park/nv_es_probe.cc`): block layout and the case order match, 437 of 880 halfwords from register allocation.
+  `park/nv_es_probe.cc`): block layout and the case order match, 394 of 880 halfwords from register allocation (437 before
+  `-fno-strict-aliasing`).
   The original keeps `&dts` in r8 across `__udivdi3_i4` and the second sample count and spills `&rate[slot]`
   (frame 124); ours leaves the `&dts` pseudo (3 refs) unallocated and gives r8 to `&rate[slot]` (4 refs), frame
   120, and every spill slot from `&rate` on is 4 lower. No `__asm__ volatile ("")` position changes the frame; a
@@ -874,7 +875,8 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   format tag 0xee8, audio 0xeec-0xef8, time 0xefc, valid 0xf04. Needs `-fno-strict-aliasing`. `FUN_080f8ba0` (set
   speed, `src/io-media-nvidia/park/nv_dmx_src_set_speed.cc`): `this` in r8, `this + 72` in r9 and the `this + 0xa7c`
   step base in r10 before the `f < 0` branch in the original; ours computes the base late. A `long long *` step local
-  fixes the prologue but loses the split base. `FUN_080f8d20` (process, `park/nv_dmx_src_process.cc`, 364 of 560 halfwords): a sibling of `FUN_080e3b40`;
+  fixes the prologue but loses the split base. `FUN_080f8d20` (process, `park/nv_dmx_src_process.cc`, 348 of 560 halfwords with the source's
+  `-fno-strict-aliasing`): a sibling of `FUN_080e3b40`;
   the flow is decoded (put the held `pa`/`pb` buffers, the trick-play `step` from `len * 90 / (rate / 8000)` and the
   speed, the `skip` countdown, the backward/forward `find` loops against `t * 9 / 100`, then the demux). The NvPtrs
   need `get()` (the original keeps `&pa`/`&pb` in r9) and the ctl calls go through host inlines. Left: the original
@@ -987,7 +989,7 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
 - A greedy `__attribute__((may_alias))` sweep (one struct field at a time, stacked) over the drafts from
   `FUN_080e9260` on with counts up to ~85, plus qwords, Feed and Parse: only TS put audio moved (4 to 2, kept);
   Parse went 258 to 252 with `state`, `x0e8` and `x144` (not kept), SPU output select 78 to 76. File-wide
-  `-fno-strict-aliasing` is no better on any of them.
+  `-fno-strict-aliasing` helps only the ES probe (437 to 394) and the dmx process (364 to 348), now in their drafts.
 
 ## DSP health monitor (0x81409e0 on)
 
