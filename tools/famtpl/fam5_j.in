@@ -1,0 +1,21 @@
+//@family 08711e2c
+//@head -fno-optimize-sibling-calls
+//@shared-begin
+static inline void putL(char *p, const int &v) { *(int *)p = v; }
+//@shared-end
+struct P@@A@@ {
+    char m_0[16];
+    int m_16;
+};
+char *n@@A@@(P@@A@@ *, int) __asm__("@@P1@@");
+int a@@A@@(char *, const void *) __asm__("@@P2@@");
+void s@@A@@(P@@A@@ *, char *) __asm__("@@P3@@");
+void f@@A@@(P@@A@@ *self, const void *b, int c) __asm__("FUN_@@A@@");
+void f@@A@@(P@@A@@ *self, const void *b, int c)
+{
+    char *m = n@@A@@(self, @@I5@@);
+    char *body = m + 56;
+    a@@A@@(body + @@H18@@, b);
+    putL(body + @@H25@@, c);
+    s@@A@@(self, m);
+}

@@ -1848,3 +1848,10 @@ split src/MMI3GApplication/fam5/fam5_setter2.cc
 split src/MMI3GApplication/fam5/fam5_st_fam2staticpair3.cc
 split src/MMI3GApplication/fam5/fam5_st_fam2staticmixed.cc
 split src/MMI3GApplication/fam5/fam5_st_genlocalstatic.cc
+split src/MMI3GApplication/fam5/fam5_listCopyCtor.cc
+split src/MMI3GApplication/fam5/fam5_proxySend.cc
+split src/MMI3GApplication/fam5/fam5_j.cc
+split src/MMI3GApplication/fam5/fam5_l.cc
+split src/MMI3GApplication/fam5/fam5_m.cc
+split src/MMI3GApplication/fam5/fam5_viewctor.cc
+split src/MMI3GApplication/fam5/fam5_viewctor2.cc

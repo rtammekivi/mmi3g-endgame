@@ -1,0 +1,32 @@
+//@family 08757084
+//@head -fno-optimize-sibling-calls
+extern char R_@@P5@@[] __asm__("@@P5@@");
+extern char G_@@P6@@[] __asm__("@@P6@@");
+void V0_@@A@@(int) __asm__("@@P4@@");
+void V1_@@A@@(int, int, char *) __asm__("@@P7@@");
+void V2e_@@A@@(int, int) __asm__("@@P8@@");
+void V2f_@@A@@(int, int) __asm__("@@P9@@");
+void V3_@@A@@(int, int, int) __asm__("@@P11@@");
+void F_@@A@@(int a) __asm__("FUN_@@A@@");
+void F_@@A@@(int a)
+{
+    V0_@@A@@(a);
+    *(int *)a = (int)R_@@P5@@;
+    V1_@@A@@((@@H9@@ + a), @@I21@@, G_@@P6@@);
+    *(int *)(a + 4) = 1;
+    *(int *)((@@H22@@ + a) + 4) = 1;
+    *(int *)(a + 8) = 0;
+    *(int *)((@@H22@@ + a) + 12) = 1;
+    *(int *)(a + 12) = 1;
+    *(short *)(a + 16) = @@H36@@;
+    *(int *)((@@H22@@ + a) + 8) = 0;
+    *(int *)((@@H22@@ + a) + 16) = 0;
+    *(int *)(a + 20) = @@int(P10[2:],16)@@;
+    V2e_@@A@@((@@H19@@ + a), 1);
+    V2f_@@A@@((@@H19@@ + a), (@@H9@@ + a));
+    V2e_@@A@@((a + @@H47@@), 1);
+    V2f_@@A@@((a + @@H47@@), (@@H9@@ + a));
+    V2e_@@A@@((a + @@H55@@), 0);
+    V2e_@@A@@((a + @@H60@@), 1);
+    V3_@@A@@((a + @@H65@@), @@I67@@, 0);
+}
