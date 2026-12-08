@@ -109,5 +109,16 @@ Bodies spliced from `layout/srv-drvflsh.park`:
   changes nothing. Also no change: `int`/`unsigned int ret` with a cast at the return; the zero for `command`/`option`
   laundered through `__asm__ ("" : "=r" (z) : "0" (0))` (cse feeds the asm `ret`'s value, loaded from its slot);
   `-fno-cse-follow-jumps`, `-fno-cse-skip-blocks`, `--param max-cse-path-length` break the rest of the unit.
+  Type tricks on the `progressStep` store cannot help: with `-fno-strict-aliasing` every MEM is alias set 0, so
+  only a MEM_EXPR on `ret`'s slot separates it. In the `(void)&ret` draft cse takes the zero from the
+  `mUpdateResult = eUpdateRunning` temporary (canonical, set once, so reload rematerialises `mov #0,r7`); plain
+  `ret` joins that class and outlives it. Tried this round without `(void)&ret`: an `int z = 0;` declared first
+  with its last use after `ret`'s (`r = ret; __asm__ ("" : : "X" (z)); return r;`) keeps `z` canonical and gives
+  both the `mov #0,r7` and the firmware's `progressStep` order, but `r` crosses `_Unwind_SjLj_Unregister` (the
+  firmware loads `0x288` after it) and takes a slot (frame `0x31c` against `0x318`); `{ ... }` around `file` does
+  not move the copy past that call. `return (EHBDriveFirmwareUpdateResult)(ret | z);` keeps an `or #0,r0` and the
+  same slot. `__asm__ ("" : : "m" (ret))` (no ADDRESSOF, a real stack variable with MEM_EXPR) puts `ret` at `0x278`
+  among the locals and shifts the frame layout (3900 halfwords). What is needed is a zero reg that outlives `ret`,
+  whose last use is the epilogue's `0x288` load.
 - `CHBMediaDrivePanaYGFD63790::updateWithNewMechanism` (0x0805a154): the same function, the same draft and the same
   swap left.

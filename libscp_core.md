@@ -92,6 +92,13 @@ generated from the firmware file.
   `unsigned int`/pointer local, `(unsigned int)p + off` and `(char *)p + off` change no byte. Frame 56 against 52.
   `MemMgr_Free__` with `ref == NULL || mem == NULL` gives the `movt r2`/`movt r1` registers but computes `ref`'s
   first (129 against 132 of 160).
+  Pair-move sweeps (two statements moved together, every brace block, three greedy rounds; exact/registers ignored
+  over `objdump` lines without pool words, which reads the previous drafts as 214/266, 127/137 and 208/281): the
+  draft now has `bestd` declared after `gap`, `bp->first = 0;` after `bp->next = NULL;` in the grow block and `go =
+  0;` before `c->next = *off;` in the link inline (`MemMgr_Malloc` 227/267, at the original's 298 lines), and
+  `found` declared after `go`, `p = mem;` before the `*ref` test and `found = 1;` after the first memset
+  (`MemMgr_Free__` 131/141). No semantically valid pair moves `MemMgr_GC`. The best-fit inline's NULL/empty paths,
+  the prologue's `mov #1`/`0x7fffffff` stores and `Free__`'s entry are still as described above.
 - A derived value computed into a fresh register (`mov r8,r1; add #-28,r1`) while the source is stored later is
   computed before that store in the source (`p->room = size - 28; p->size = size;`, `MemMgr_Init`).
 - A field read after a join is reloaded without `volatile`: cse does not carry the stored value over the label,

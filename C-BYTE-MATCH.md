@@ -290,6 +290,15 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   The same holds for loads: an interface with an empty virtual base (`struct INvSocket : virtual INvSocketBase`)
   gives its vptr loads alias set 0, so a store the original issues before a virtual call's vptr load stays there
   (`nv_conn_req_find_next.cc`, `nv_conn_req_file_copy.cc`).
+- **Narrow zero taken from a variable**: a byte store of `0` that the original makes with a fresh `mov #0` while
+  ours loads a spilled variable's slot (`mov.b @(r0,r15),r7`) is cse's wider-mode lookup: the `SImode` zero's
+  class is replaced by its canonical reg, which is the register that lives longest among those set to that zero. A
+  user `int z = 0;` declared first whose last use comes after every other zero's keeps the canonical; it is set once,
+  so reload rematerialises `mov #0`. Under `-fno-strict-aliasing` types never separate a spill-slot load from a
+  frame store: only MEM_EXPRs do, and a spill slot has one only for a decl's own pseudo (srv-drvflsh.md).
+- **Size gap**: count mnemonics, `mov #imm` values and `jsr`/`bsrf` sites on both sides before looking for missing
+  source. Extra `mov #104,r0`-style immediates are `@(r0,r14)` frame accesses past 60 (allocation); fewer call
+  sites with the same callees are crossjumped tails (libpdiparser.md, `PDI_ParseLines`).
 - **Frame 4 bytes short**: list every r15-relative offset each side touches (resolve `mov #n,rX; add r15,rX` bases)
   and diff the lists; the first offset where they part is the missing pseudo's slot, and the instruction using it
   names the value (`nv_conn_req_file_copy.cc`: a call's result reused `r` where the original has a second `int`).

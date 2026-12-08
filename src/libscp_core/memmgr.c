@@ -141,8 +141,8 @@ static inline void sMemMgr_Link(MemPool *p, unsigned int *off, MemBlock *b)
                     n = c->next;
                     if (n > *off) {
                         b->next = n;
-                        c->next = *off;
                         go = 0;
+                        c->next = *off;
                     } else if (n == 0) {
                         c->next = *off;
                         go = 0;
@@ -158,8 +158,8 @@ static inline void sMemMgr_Link(MemPool *p, unsigned int *off, MemBlock *b)
 void *MemMgr_Malloc(void *mem, unsigned int size, void **ref)
 {
     int searching = 1;
-    int bestd = 0x7fffffff;
     unsigned int gap = 0;
+    int bestd = 0x7fffffff;
     unsigned int off = 0;
     unsigned int boff = 0;
     MemPool *bp = NULL;
@@ -207,9 +207,9 @@ void *MemMgr_Malloc(void *mem, unsigned int size, void **ref)
             if (bp != NULL) {
                 bp->room = n - 16;
                 if (q != NULL) {
-                    bp->first = 0;
                     bp->base = (char *)bp + 16;
                     bp->next = NULL;
+                    bp->first = 0;
                     blk = (MemBlock *)bp->base;
                     blk->size = need - 12;
                     if (ref != NULL)
@@ -244,8 +244,8 @@ void MemMgr_Free__(void *mem, void *ptr)
     register void **ref __asm__ ("r11") = ptr;
     MemPool *p;
     MemPool *prev = NULL;
-    int found = 0;
     int go = 1;
+    int found = 0;
     MemBlock *pb;
     MemBlock *b;
     char *c;
@@ -253,9 +253,9 @@ void MemMgr_Free__(void *mem, void *ptr)
 
     if (mem == NULL || ref == NULL)
         return;
+    p = mem;
     if (*ref == NULL)
         return;
-    p = mem;
     __asm__ ("" : : "r" (found));
     while (w = p != NULL, w & (found ^ 1)) {
         if (p->first != 0) {
@@ -279,10 +279,10 @@ void MemMgr_Free__(void *mem, void *ptr)
                 while (go == 1) {
                     if (c == *ref) {
                         c = (char *)p + pb->next;
-                        found = 1;
                         pb->next = ((MemBlock *)c)->next;
                         StarRec_PAL_memset(c, 0, ((MemBlock *)c)->size + 12);
                         go = 0;
+                        found = 1;
                     } else {
                         c = (char *)p + pb->next;
                         pb = (MemBlock *)c;

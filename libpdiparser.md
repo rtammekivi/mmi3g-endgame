@@ -90,6 +90,13 @@
   `room` and the copy destination above. Declaring `ret` last or `room` as `register` changes no byte.
   The original stores `stop`, `add`, `first` (`@(44..52,r14)`) before `charset`, `encoding` and `ret` (`@(40)`);
   those six declared in that order (or `ret` first or last) move the count by 3 halfwords.
+  The 516 missing bytes are not missing source: a per-mnemonic count of the two bodies (`objdump`, 5322 lines against
+  5064) puts them in two places. The original has 21 `jsr @rN` to our 15: cases 31-33 each keep their own hook and
+  callback calls (property hooks at `0x1fc`, `0x20c`, `0x21c`), where ours loads the hook offset and `bra`s into an
+  earlier case's identical tail (crossjumped, because our registers there coincide; about 80 lines). The rest is
+  frame traffic: the original has 129 more `mov #imm` (`#104`, `#108`, `#112`, `#116`: `@(r0,r14)` slots past 60,
+  about 70 more of them) and 34 more frame stores. So the gap is register allocation, not an inlined helper, an
+  unrolled loop or a doubled macro.
 
 - Park files are generated from the original image (`linkso.py ... <original .so> ... --park`), not the rebuilt
   one, which has no bytes for removed asm. They lose the `.align 2` a constant pool gives the function's section; add it before the GOT word.
