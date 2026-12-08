@@ -652,7 +652,6 @@ noted. Halfword and line counts are the size of the difference.
 - sModem_Common_RespCB (0816635c, C in out/wip): ~80 diff lines of register allocation. The original keeps the spilled
   `ret` in r7 for the data/len zero stores and decode's 5th argument, and its `m == 0` path branches into the shared
   `ret = 1` tail. `SendError; ret = 1` order helps; declaration orders and the decode/calloc chain shapes don't.
-- put_data (08166fe8), C in out/wip: send_driver_rx_request's shape (in C) behind the encode chain.
 - SapDrv_Response (081643bc, C in out/wip): 184/358 off and 6 bytes short; control flow, switch and strstr chains
   match. The two number-parse loops differ: the original keeps an extra copy of the found pointer, loads s[7] before
   s[8] and adds a redundant `exts.b`; its sap_role block does `mov r0,r2; add #9,r2`. A static inline parse helper
