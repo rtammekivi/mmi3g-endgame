@@ -175,7 +175,7 @@ int NvSrcN:: process()
     NvRead rd;
     int r;
 
-    if (__builtin_expect(ptr.get() != 0, 1)) {
+    if (ptr.get() != 0) {
         r = Poll();
         if (r == (int)0x80000012)
             return 0;
