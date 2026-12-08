@@ -2,9 +2,6 @@
 @half d840 dca4
 	.long	memset@PLT-(hglMeshCreate+0x278-(.))
 @half dca8 dcd4
-== park/HWGDrawable_drawSelf
-	.p2align 2
-@half 16c44 16dc8
 == park/HWGDrawable_updateShadow
 @half 16f3c 1758c
 == park/HWGDrawable_render

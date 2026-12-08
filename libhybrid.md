@@ -180,12 +180,8 @@ generated from the firmware file.
   one written out (`c = color;` before the `fadeAlpha` call), `colors[i * 4] = colors[i * 4 + 2] = swap(c)`. Left:
   the original's left stop spills the inline's copy of `color` for `>> 24` and returns `color` itself, ours the
   reverse; the premultiply result sits in `r0` where ours has `r5`, and `hgFloor`'s result in `fr2`, ours `fr1`.
-- Drawable, parked at first sight or after a try or two: `HWGDrawable_render` (`0x17dc4`) is a large float
-  function, its C is a stub keeping the `2.25` kernel table; `drawSelf` is a draft (the original keeps `x` in `r11` through `fpul` and does
-  not fold `-1 >> 24` in the colour helper). An in-place alpha helper on `unsigned *` keeps the shift unfolded and
-  the body shape (175 of 190), but `x` stays in `fr15`; copying it through `HGFloat` (as float or as int bits) does
-  not move it to `r11` and only reshuffles `d` and `opacity`. The park entry of `drawSelf` starts with `.p2align 2`: the C function
-  before (`intersect`) ends at `2 mod 4` and the original pads it.
+- `HWGDrawable_render` (`0x17dc4`) is a large float function parked at first sight; its C is a stub keeping the
+  `2.25` kernel table.
 - The OpenVG implementation (from `0x27480`) has no strings or structure of a published one (Khronos RI, AmanithVG):
   the only paths are Hybrid's own `libs/hgjava/src/c/core/*.c`, so it is Hybrid's in-house engine, decompiled by hand.
 - `eglMakeCurrent` (`0x207ec`, 1009 of 1386): every instruction matches but the reload registers. The original's

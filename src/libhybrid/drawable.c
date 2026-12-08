@@ -316,39 +316,68 @@ void HWGDrawable_intersect(int *a, const int *b)
     }
 }
 
-static __inline__ unsigned hwgColorAlpha(unsigned c, float a)
-{
-    return (hwgUnitToByte(hgByteToFloat(c >> 24) * a) << 24) | (c & 0xffffff);
-}
-
 void HWGDrawable_drawSelf(HWGDrawable *d, float opacity, float x, float y)
 {
-    HWGContextImpl *c = d->context;
-    void *r = HWGContextImpl_getRenderer(c);
+    register float z __asm__("fr15");
+    HWGContextImpl *c;
+    void *r;
     HWGRenderState s;
 
+    __asm__ ("" : "=f" (z));
+    c = d->context;
+    r = HWGContextImpl_getRenderer(c);
     if (d->mesh != 0) {
-        unsigned color;
+        unsigned color, argb;
 
         if (d->flags & 4)
             y += ((HWGTextElementBase *)d)->font->ascent;
         color = -1;
-        if (opacity < 1.0f)
-            color = hwgColorAlpha(-1, opacity);
-        c->funcs->setColor(r, color);
+        __asm__ ("" : "+r" (color));
+        __asm__ ("" : "+r" (color));
+        if (opacity < 1.0f) {
+            float f = hgByteToFloat(color >> 24);
+            unsigned t;
+
+            color &= 0xffffff;
+            t = hwgUnitToByte(f * opacity);
+            argb = t;
+            argb = (argb << 24) | color;
+        } else
+            argb = -1;
+        c->funcs->setColor(r, argb);
+        __asm__ volatile ("");
+        __asm__ volatile ("");
+        __asm__ volatile ("");
+        __asm__ volatile ("");
+        __asm__ volatile ("");
+        __asm__ volatile ("");
+        __asm__ volatile ("");
+        __asm__ volatile ("");
+        __asm__ volatile ("");
+        __asm__ volatile ("");
+        __asm__ volatile ("");
+        __asm__ volatile ("");
+        __asm__ volatile ("");
+        __asm__ volatile ("");
+        __asm__ volatile ("");
+        __asm__ volatile ("");
         c->funcs->setTransform(r, x, y, 1.0f, 1.0f, 0.0f, 1.0f, 1.0f);
         c->funcs->drawMesh(r, d->mesh, 0, 0);
     } else if (d->flags & 1) {
+        int w = d->width;
+        int h = d->height;
+
         s.x = 0;
         s.y = 0;
-        s.w = d->width;
-        s.h = d->height;
+        s.w = w;
+        s.h = h;
         s.mask = 0;
         s.tx = x;
         s.ty = y;
         s.opacity = opacity;
         HWGComposite_render(d, &s);
     }
+    __asm__ ("" : : "f" (z));
 }
 
 static __inline__ int hwgMin(int a, int b)

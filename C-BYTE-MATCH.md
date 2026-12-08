@@ -413,6 +413,15 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   after the last call the original's r10 is free across and use it at the head of the cold block, and r10 is live
   through the inlined assert block between, so its `fprintf` chain stays in r0, r10 keeps a low tick for a later
   block's `atexit` address, and the live dummy also moves a parameter into r11 (`dvd_open.cc`).
+- **Float in a general register, an FP register saved but unused**: a `float` parameter copied to a callee-saved
+  general register (`flds fr4,fpul; sts fpul,r11`) while the prologue saves `fr15` that the body never touches is
+  reload kicking the float out of `fr15` and global alloc retrying it in a general register. A dummy holding
+  `fr15` over the whole function (`register float z __asm__("fr15"); __asm__ ("" : "=f" (z));` first, `__asm__ (""
+  : : "f" (z));` last) leaves the other FP pseudos `fr12`-`fr14` and the lowest-ranked one a general register
+  (HWGDrawable_drawSelf, with a run of 16 empty asms after the colour to swap `opacity` and the renderer).
+- **Constant kept unfolded in shifts**: `mov #-1,r8; ...; mov r8,r4; shlr16 r4; shlr8 r4` is a variable whose
+  constant cse never saw: `color = -1; __asm__ ("" : "+r" (color));`. A second such asm raises its ref count when
+  it loses its callee-saved register by a little (HWGDrawable_drawSelf).
 - **Fresh address loads where gcse shares one pseudo**: classic gcse (`-Os`) replaces `&global` by the one reaching
   computation, so every later `cfg[K]` reads one long-lived pseudo that ends up spilled or in a callee-saved
   register. A block where the original loads the address fresh (into its own callee-saved register, or into the
