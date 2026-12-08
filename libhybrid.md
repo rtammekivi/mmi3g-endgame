@@ -173,13 +173,16 @@ generated from the firmware file.
   fields through `r0`, passes `ctx` back from `fpul` (`sts fpul,r4`) and keeps `k` at `@(52)` and `ok` at `@(56)`.
 - `HWGTextElement_updateDrawList` (`0x1b504`) is a large float function parked at first sight; its C is a
   stub keeping the warning string.
-- `HWGDrawable_updateShadow` (`0x16f3c`, 689 of 720) is `void (d, mesh, unsigned *cache, unsigned color, int
+- `HWGDrawable_updateShadow` (`0x16f3c`, 698 of 726) is `void (d, mesh, unsigned *cache, unsigned color, int
   premultiply)`: the fade stops' colours (`fadeAlpha` of each `hgFloor`ed stop, alpha scaled, premultiplied,
   red and blue swapped through `hgByteToFloat`/`hgUnitToByte`) set with `meshSetColors`, else `setColor`. The
-  draft's shapes: the left stop `hwgFadeColor(color, a)` (`return a < 1.0f ? hwgColorAlpha(c, a) : c;`), the right
-  one written out (`c = color;` before the `fadeAlpha` call), `colors[i * 4] = colors[i * 4 + 2] = swap(c)`. Left:
-  the original's left stop spills the inline's copy of `color` for `>> 24` and returns `color` itself, ours the
-  reverse; the premultiply result sits in `r0` where ours has `r5`, and `hgFloor`'s result in `fr2`, ours `fr1`.
+  draft's shapes: `(int)hwgFloor(s[i * 2])` with a `float` helper (an `int` one moves `fr2` to `fr1`); the left
+  stop `hwgFadeColor(color, a)` (`return a < 1.0f ? hwgColorAlpha(c, a) : c;`); the right one written out (`c =
+  color;` before the `fadeAlpha` call, then `f = hgByteToFloat(color >> 24); c &= 0xffffff; t = hwgUnitToByte(f *
+  a); t = (t << 24) | c;` else `t = color;`, `c = t;`); `colors[i * 4] = colors[i * 4 + 2] = swap(c)`. Left: the
+  original's left stop spills the inline's copy of `color` for `>> 24` and returns `color` itself, ours the
+  reverse; the premultiply result sits in `r0` where ours has `r5` (a single-exit premultiply or an asm on `c`
+  after it changes nothing).
 - `HWGDrawable_render` (`0x17dc4`) is a large float function parked at first sight; its C is a stub keeping the
   `2.25` kernel table.
 - The OpenVG implementation (from `0x27480`) has no strings or structure of a published one (Khronos RI, AmanithVG):
