@@ -93,3 +93,37 @@ void CPMMEPlayerPresCtrl::requestSetEnable(const int &enable)
     }
     s121(enable);
 }
+
+extern const CHBTraceInfo t0877de4c __asm__("d_09cf857c");
+extern const char ma0877de4c[] __asm__("s_095ed688");
+extern const char mb0877de4c[] __asm__("s_095ed690");
+extern const char mc0877de4c[] __asm__("s_095ed698");
+extern const char md0877de4c[] __asm__("s_095ed6c4");
+void ev0877de4c(void *o, const int &code, int a, int b, int c) __asm__("FUN_08390948");
+void ev0877de4cb(void *o, const int &code, int t, int b, int c) __asm__("FUN_083909fc");
+int now0877de4c() __asm__("FUN_09206f84");
+
+void CPMMEPlayerPresCtrl::handleEvent(const int *e)
+{
+    CHBTrace trace(&t0877de4c);
+    char *obj = *(char **)((char *)this + 0x474);
+    int *flag = (int *)(obj + 100);
+    if (*(int *)(obj + 0xec) == 2) {
+        trace.info(mc0877de4c, *flag ? ma0877de4c : mb0877de4c);
+        if (*flag == 1) {
+            trace.info(md0877de4c);
+            char *base = (char *)this + 0x43c;
+            ev0877de4c(*(void **)(base + 56), 19, 49, 1, 1);
+            {
+                unsigned char b = *(*(char **)(base + 60) + 64);
+                void *o = *(void **)(base + 56);
+                ev0877de4cb(o, 9, now0877de4c(), b, 1);
+            }
+            {
+                unsigned char b = *(*(char **)(base + 60) + 64);
+                void *o = *(void **)(base + 56);
+                ev0877de4cb(o, 11, now0877de4c(), b, 3);
+            }
+        }
+    }
+}
