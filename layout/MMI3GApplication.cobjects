@@ -54,6 +54,9 @@ split src/MMI3GApplication/av41/AV41C.cc
 split src/MMI3GApplication/av41/AV41D.cc
 split src/MMI3GApplication/av41/AV41E.cc
 split src/MMI3GApplication/av41/AV41F.cc
+split src/MMI3GApplication/av44/AV44A.cc
+split src/MMI3GApplication/av44/AV44C.cc
+split src/MMI3GApplication/av44/AV44D.cc
 split src/MMI3GApplication/hb/CGDTCPClientBase.cc
 split src/MMI3GApplication/hb/CGMap2DClientBase.cc
 split src/MMI3GApplication/hb/CGMapWindowManagerClientBase.cc
