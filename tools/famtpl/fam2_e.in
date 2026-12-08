@@ -1,0 +1,12 @@
+//@family 08545b08
+//@head -fno-omit-frame-pointer
+int g@@A@@(int *, int *) __asm__("@@P0@@");
+int *f@@A@@(int *a, int *b) __asm__("FUN_@@A@@");
+int *f@@A@@(int *a, int *b)
+{
+    if (a != b) {
+        g@@A@@(a, b);
+        a[@@I13 // 4@@] = b[@@I13 // 4@@];
+    }
+    return a;
+}

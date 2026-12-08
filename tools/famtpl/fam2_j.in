@@ -1,0 +1,16 @@
+//@family 085ee6e0
+//@head -fno-omit-frame-pointer
+#include "CHBTrace.h"
+extern const CHBTraceInfo ti@@A@@ __asm__("@@P1@@");
+int find@@A@@(char *, const int *) __asm__("@@P2@@");
+char *at@@A@@(char *, int) __asm__("@@P3@@");
+void f@@A@@(char *self, int *b, int *c) __asm__("FUN_@@A@@");
+void f@@A@@(char *self, int *b, int *c)
+{
+    CHBTrace trace(&ti@@A@@);
+    char *a = self + @@I7@@;
+    int k = *b;
+    int i = find@@A@@(a, &k);
+    if (i != -1)
+        *(int *)(at@@A@@(a, i) + @@I29@@) = *c;
+}
