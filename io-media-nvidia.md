@@ -311,6 +311,9 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   0x15c as a member with an inline ctor and the table stores in the original's final order (index order is worse).
   Left: reload reaches some `this + K` stores through `@(r0,rN)` where the original reloads `this` again and uses
   `@(d,base)`, and the register choices that follow; C2 also differs in the VTT vptr loads. `-fno-*` flags don't help.
+  In C2 the original reloads the VTT into r3 and keeps it for `vtt[3]`, ours reloads it into r0 and again into r1;
+  `m_get_info`/`m_put_data` or `m_static` moved between initializers and body, an out-of-line destructor and
+  `public virtual` don't change it.
 - Mangled names the C++ calls or emits (base ctors like `_ZN7CThreadC2EPKcii`, vtables) don't resolve through
   `asmtree-syms` in build.sh: alias them to layout names with `__asm__(".set _ZN7CThreadC2EPKcii, FUN_08166c80")`
   (`enc_audio_source_queue.cc`). Constructors that only match as real C++ are written out of class, `X::X() :
@@ -388,7 +391,9 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   more 8-byte slot, so the slots above 0x8f8 sit 8 higher), the literal pools fall elsewhere, reload addresses the
   `&holder` spill with base+disp where the original uses `@(r0,r15)`, the type-12 header-mismatch return crossjumps
   into a type-38 tail, and registers differ throughout. Single flags other than `-fno-cse-skip-blocks` make it
-  worse.
+  worse. One `unsigned long long got` at function scope for both cases gives the 0x928 frame (not yet in the draft);
+  the original then still spills the `NV_FAILED` bit of `nv_ev_start`'s result (`shld` into r7, stored at 44 next to
+  `r` at 36) and keeps `&holder` at an `@(r0,r15)` slot.
 - NV TS/PS sources (`nv_ts_src*.cc`, `nv_ps_src*.cc`): `mov.l @(0,rN)` on a DImode field comes from direct
   `this->field` (a pointer local gives `@rN`); a base like `this + 0x1bc` is SH large-offset splitting, not a
   sub-struct; an r0-indexed field sharing one offset constant for load and store was reached through an inline taking
