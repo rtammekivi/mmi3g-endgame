@@ -68,6 +68,16 @@ Before rewriting control flow or shuffling locals, verify every callee and param
 - **`tst; subc rX,rX; not; and`**: ce1's store-flag mask on `if (test) x = 0;` (x keeps its old value otherwise), `x &= -(!test)`; `and #1` when x is known to be 1 (`ret = 1; ... if (memcmp(...) == 0) ret = 0;`, sdap_uuidCmp; `if (i == 2) l = 0;`, btlink_infoOpen). No `!= 0` or `?:` spelling gives it (those expand to `negc` with a `-1` register). The THEN block must belong to one test: a `default: return ret;` in the same switch shares the join with the other cases' `ret = 0` blocks and ce1 converts none of them (`0 IF blocks converted` in the `-da` `.ce1` dump).
 - **`break` block inline vs after the loop**: loop.c (`find_and_verify_loops`, the `.loop` dump) moves a loop's `x = 5; break;` block to a barrier at the depth of the exit label, e.g. the one after a later `return`. The original keeping it inline before the increment means no such barrier: nest the rest under `if (ret == 0) { ... }` instead of `if (ret != 0) return ret;` (bths_deinit, hsp_deinit, sppcrd_deinit). `-fno-loop-optimize` confirms the pass.
 - **Flag updates on a copied flags byte**: `mov rF,r0; or #4,r0; mov.b r0,@rP` (the original) after an earlier `f = l->flags;` is `l->flags |= 4;`: cse reuses `f` for the load and the result gets its own pseudo. `l->flags = f | 4;` ties the result to `f`'s register (`mov #4,r1; or r1,rF`, obex_linkConnect, obex_linkEvent).
+- **A tested value loaded again for its use**: `mov.l @r14,r1; tst r1,r1; bt.s out; mov.l @r14,r4` (the use's
+  load in the slot) where ours tests and uses one load is a volatile read in the test only: `if (*(struct T *volatile
+  *)&obj == 0) break;`, the other accesses plain. cse records no equivalence for a volatile MEM, and unlike a
+  barrier asm nothing stops dbr from filling the slot (sVCard_OppObject_ClearAll; `in->len <= in->pos` in
+  sml_b64Encode reloads both fields the same way).
+- **A sub-struct base built before a call**: a `mov.w` constant below the field's offset (`vc + 0xfc` into r8, then
+  `@(32,r8)` for the field at 0x11c) where ours loads `@(r0,vc)` with the full offset is a pointer local taken
+  before the call: `MutexWait((q = &vc->opp)->mutex)` with `q->list` for the later calls. The original rebuilding
+  that base mid-loop is a second `q = &vc->opp;` there. Comparing the sets of `mov.w` pool constants of both sides
+  finds such spots.
 - **Volatile globals**: a byte the original stores early and whose `bra` delay slot gets the next block's load instead (dbr skips a volatile store) is a `volatile` object: obex_connected's `*(volatile unsigned char *)&obex_btState = ev;`. A dead store the original keeps (`o->mapped = 0;` before `o->mapped = 1;`) with the other field stores between them in source order is a struct of `volatile` fields (`nvma_rm_heap_create.cc`).
 - **Byte stores sunk below independent insns**: a header byte store (`f[1] = len + 2`) the original issues late,
   after the next field's address and the following test, where ours issues it right away, is a store through a

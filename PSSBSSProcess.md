@@ -262,16 +262,6 @@ VCard_ProcessThread (163 to 155), PB_GcfMsgMgr_Call_GetPhonebookCB (102 to 95) a
   tests `state & 1` as `mov r8,r0; mov.l @(r0,r1),r1; and r2,r1` with `mov #1,r2` where ours uses `and #1,r0`, and
   sets the accept bit from `mov r11,r0; cmp/eq #1,r0; subc r11,r0; and #1,r0` (ours `movt`). Bit fields, a
   helper inline for the state test, the test inside the action inline and boolean spellings tried.
-- sVCard_OppObject_ClearAll (0804d084, C in out/wip/pss-low7, an older 38-halfword draft in out/wip/pss2;
-  StarRec_LL_getLast/removeLast are the 080488dc/08047d98 PLT stubs): all but the loop's null test match; the
-  original loads `obj` twice (`mov.l @r14,r1; tst r1,r1; bt.s` with `mov.l @r14,r4` in the slot), ours once. It
-  keeps the MutexWait result (0) in r9 across the loop, stores it as the `obj = 0` of a failed getLast and reloads
-  r9 with 0 at the loop end; that zero only comes from reusing the MutexWait result (`obj = (void *)r`, `r = 0` in
-  the body). A volatile or `void *` obj, int-typed tests, a temp, do/while forms and a list/mutex sub-struct tried; a
-  memory clobber gives the reload but moves the store. Testing `obj` through another type (`*(int *)&obj`,
-  `*(char **)&obj`), the getLast call in a `while` condition (rotated, still one load) and a label before the body
-  don't give the second load either. Repeated rounds of the scripted occupy/asm-use/constant-use search get 31
-  halfwords (out/wip/pss-low-c).
 - VCard_ProcessThread (0804d7cc, C in out/wip/pss-low9, sVCard_OppObject_ReadData and _DeleteLast inlined with
   `const` parameters): about 120 of 483 lines, all register allocation. The original holds the `0xfc` of `vc + 0xfc`
   in r11 from the loop top to ReadData's MutexWait (`add r9,r11`) and spills `del` to the frame (44 bytes, ours

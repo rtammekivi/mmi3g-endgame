@@ -46,6 +46,7 @@
 0804c854 src/PSSBSSProcess/VCard_Init.c
 0804cc18 src/PSSBSSProcess/VCard_GcfMsgMgr_Call_OpenCB.c
 0804cf68 src/PSSBSSProcess/VCard_GcfMsgMgr_Call_RecvAbortCB.c
+0804d084 src/PSSBSSProcess/sVCard_OppObject_ClearAll.c
 0804d14c src/PSSBSSProcess/VCard_GcfMsgMgr_Call_CloseCB.c
 0804d33c src/PSSBSSProcess/VCard_GcfMsgMgr_Event_RecvPhoneBookEntryCB.c
 0804d3bc src/PSSBSSProcess/sVCard_OppObject_Trigger.c
