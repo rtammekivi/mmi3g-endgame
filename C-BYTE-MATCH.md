@@ -82,6 +82,12 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   (the first free one in the SH order r1,r2,r3,r7,r6), copy it to a local and clobber the skipped registers right
   before the switch: `unsigned int c = entry->category; __asm__ ("" : "+r" (c) : : "r2", "r3", "r7"); switch (c)`
   (DataAccess_Phonebook_PBEntryEvent). A `register ... __asm__ ("r6")` local does not stick.
+- **A status set again where cse knows it**: a `mov #1` for `ret` the original repeats in an error arm (a branch
+  delay slot, or a fresh `mov #1` for a later `num > 1` compare) although `ret = 1;` came before the tests is
+  `__asm__ ("" : "+r" (ret)); ret = 1;` in that arm, and a bare `__asm__ ("" : "+r" (ret));` at the head of the
+  block whose compare loads its own 1 (DA_vcExport_Key_SOUND, DA_vcExport_Key_ORG, VCExportEvent). The opaque
+  belongs in the arm: one on the first `ret = 1` stops dbr's backward scan, so the store before the first test
+  stays out of the `bt` slot.
 - **Volatile globals**: a byte the original stores early and whose `bra` delay slot gets the next block's load instead (dbr skips a volatile store) is a `volatile` object: obex_connected's `*(volatile unsigned char *)&obex_btState = ev;`. A dead store the original keeps (`o->mapped = 0;` before `o->mapped = 1;`) with the other field stores between them in source order is a struct of `volatile` fields (`nvma_rm_heap_create.cc`).
 - **Byte stores sunk below independent insns**: a header byte store (`f[1] = len + 2`) the original issues late,
   after the next field's address and the following test, where ours issues it right away, is a store through a

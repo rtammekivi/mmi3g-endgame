@@ -277,11 +277,6 @@ VCard_ProcessThread (163 to 155), PB_GcfMsgMgr_Call_GetPhonebookCB (102 to 95) a
   `o`/`kind` (two rounds) 76: the shape is still wrong, not the allocation.
   Asm-run sweep: 61 to 58.
   Flag/expect sweep: no change.
-- DA_vcExport_Key_ORG (080bef64, C in out/wip/pss-mid6): 2-5 values (`num < 2` errors but still emits the line,
-  each Get past the second guarded by `num > i`, each later value appended only when non-empty). The original sets
-  `ret = 1` again in the parser test's slot and the GetNum arm and loads a fresh `mov #1` for the `num` compare, so
-  its CSE does not know `ret` is 1 there; with `ret = 1;` before the tests ours reuses it, without it the head
-  changes.
 - DA_vcExport_Key_SOUND (080bfa88, C in out/wip/pss-mid7): the rest matches; only the parser test's `bt.s` lacks the
   original's `mov #1,r10` slot, the same lost `ret = 1` as ORG and VCExportEvent. The `.cse` dump shows cse deleting
   the parser arm's `ret = 1` on the first path from the entry; `--param max-cse-path-length=1` keeps it but changes

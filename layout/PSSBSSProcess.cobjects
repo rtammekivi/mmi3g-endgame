@@ -1262,6 +1262,7 @@
 080beb4c src/PSSBSSProcess/DA_vcExport_Key_LOGO.c
 080becb4 src/PSSBSSProcess/DA_vcExport_Key_ROLE.c
 080bee0c src/PSSBSSProcess/DA_vcExport_Key_TITLE.c
+080bef64 src/PSSBSSProcess/DA_vcExport_Key_ORG.c
 080bf26c src/PSSBSSProcess/DA_vcExport_Key_URL.c
 080bf3c4 src/PSSBSSProcess/DA_vcExport_Key_EMAIL.c
 080bf51c src/PSSBSSProcess/DA_vcExport_Key_LABEL.c
