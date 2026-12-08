@@ -729,9 +729,7 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   don't move it. Our `start` load waits on the x60 store only through an r0 anti-dependence (the value stored there
   got r0; the original's r0 value is the next one). All 5040 orders of the seven head stores give 13 at best, and
   hard-register pins of the stored values are renamed away;
-  `FUN_081252e0` (Init+ResetTimes): ~40 stores in another order; the functions
-  from 0x8125cc0 (really before the `FUN_08125cc4` label) on. 0x8125cc0 is the out-of-line copy of the inline
-  `PayloadPkt(id, a, b)` (`nv_ps_stream_video.cc`). `FUN_08126160` (Deliver, `park/nv_ps_stream_deliver.cc`):
+  `FUN_081252e0` (Init+ResetTimes): ~40 stores in another order. `FUN_08126160` (Deliver, `park/nv_ps_stream_deliver.cc`):
   ~65 lines, the original keeps `p` in r8 and computes `p - this` once for the test and the new length; ours folds
   `p + n` and drops r8 (160 bytes vs 192). Three spellings of the local-buffer test don't help. Six spellings of the
   new length (`n += (p - local) - cnt`, `(p + n - local) - cnt`, ...) are no closer.
