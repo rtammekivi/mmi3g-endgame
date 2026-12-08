@@ -129,6 +129,7 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   add a third slot; `*(strs + i)`, a separate `s` store, `int i` and moving the `memset` don't help.
   Separate local arrays for the `md` members (header, `wstr`, `iov`, `lens`, `strs`) put them at other frame
   offsets under 2.95 (278 lines).
+  Greedy empty asms over 97 slots and an `int`/`void` callee sweep stay at 217 halfwords.
 - `FUN_08083f20` (event route build, called from `MmFinalizeGraph`, `src/io-media-nvidia/park/event_routes.c`, 2.95
   `-O2`): same instructions, but call-saved registers rotated (graph r10, event r12, inner index r13, buffer cursor
   r11 in the original; ours r11, r13, r10, r12) and the spilled `i * 28` offset and `first` flag swap their slots
@@ -303,6 +304,8 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   alloc then puts it in r2 and rename moves it to r1). A separate `char z = 0` with `id = z` after `*pos = 0`
   (in or before the `for`) is merged by cse into one zero (89); laundering it (`"+r"`/`"=r" : "0"`) keeps the
   order of the entry stores wrong (26-29).
+  For `9a0`, empty asms at 20 slots, r0-r7 pins over every slot pair and an `int`/`void` callee sweep stay at 25
+  halfwords.
 - Under q3.3 an `if (p->obj)` priv test matches either with `int r = 0;` before `NvVidPriv *p` or as the plain
   return form, depending on the function.
 - `FUN_080ddc00` (video configure, `src/io-media-nvidia/park/nv_video_configure.cc`): 38 lines, all in the two
