@@ -1,10 +1,3 @@
-== park/hglTextureCreate
-@half cde0 cf24
-	.long	glGenTextures@PLT-(hglTextureCreate+0x9a-(.))
-	.long	glBindTexture@PLT-(hglTextureCreate+0xb2-(.))
-	.long	glTexParameterx@PLT-(hglTextureCreate+0xc6-(.))
-	.long	glTexParameterx@PLT-(hglTextureCreate+0xd2-(.))
-	.long	glTexImage2D@PLT-(hglTextureCreate+0xfa-(.))
 == park/hglDrawMesh
 @half d35c d508
 	.long	glShadeModel@PLT-(hglDrawMesh+0x40-(.))

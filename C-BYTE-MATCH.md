@@ -888,6 +888,12 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   register and a parameter the next one, and ours the reverse, with local order, temporaries and block scope not
   moving it, `__asm__ ("" : : "r" (ctx));` anywhere in its range adds the ref that ranks it first
   (GradientPaint_setStopList, Path_appendData, Path_getPointAndTangentOnPath).
+- **Constant argument loaded once per use**: a `0` the original loads again for each stacked call argument
+  (`mov #0,r1` twice) where ours CSEs one register is a local set once at the top, `const void *pixels = 0;`: it
+  spills, and reload puts its constant back at each use (hglTextureCreate).
+- **Call's stack pop inside a multiply**: `mul.l; add #20,r15; sts macl` where ours pops after `sts macl` is a
+  `?:` in the product: `size = w * h * (fmt != 3 ? 4 : 1);` flushes the pop before the result copy, which combine
+  then merges (hglTextureCreate).
 
 ## 5. Sweep small hypotheses instead of guessing one by one
 

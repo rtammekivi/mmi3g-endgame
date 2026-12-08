@@ -176,9 +176,6 @@ generated from the firmware file.
   twice (`&= ~0x80`, then `|= 8`), ours merges them into one store; plain fields, bitfields, a pointer to the
   field and an inline helper all merge. Bind also tests the lock bits with `negc` into `r9`/`r3` and hoists
   `t->buffer`, the size, the stamps and the clock out of the slot loop; locals for them made it longer.
-- `hglTextureCreate` (2 of 172): the original loads `0` into `r1` for both the border and pixels arguments of
-  `glTexImage2D`, ours keeps one `r2` for both. `GL_NONE`, a cast null pointer, an `int` format, a split
-  `nextTexture++`, an `if (t != 0)` block and an inline size helper don't change it.
 - `hglDrawMesh` (122 of 252): the original keeps the part index in `r11` and two spilled copies of `&r->texTarget`,
   one for the bind and `GL_LINEAR` calls, one for `GL_NEAREST`; the wrap calls recompute it. Ours spills the index.
   The bind inline, a nested filter inline, a select inline around bind and `GL_LINEAR`, and the bind written out

@@ -256,6 +256,7 @@ HGLTexture *hglTextureCreate(HGLRenderer *r, int w, int h, int format)
     void *ctx = r->ctx;
     HGLTexture *t = hgAlloc(ctx, sizeof(HGLTexture), 0, 0, 0);
     GLenum fmt = format != 3 ? GL_BGRA : GL_ALPHA;
+    const void *pixels = 0;
     int size;
 
     if (t == 0)
@@ -271,10 +272,8 @@ HGLTexture *hglTextureCreate(HGLRenderer *r, int w, int h, int format)
     t->id = r->nextTexture++;
     glGenTextures(1, &t->name);
     hglTextureBind(r, t);
-    glTexImage2D(r->texTarget, 0, fmt, t->width, t->height, GL_NONE, fmt, GL_UNSIGNED_BYTE, 0);
-    size = t->width * t->height;
-    if (t->format != 3)
-        size <<= 2;
+    glTexImage2D(r->texTarget, 0, fmt, t->width, t->height, GL_NONE, fmt, GL_UNSIGNED_BYTE, pixels);
+    size = t->width * t->height * (t->format != 3 ? 4 : 1);
     r->texMemory += size;
     return t;
 }
