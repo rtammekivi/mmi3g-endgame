@@ -1,5 +1,5 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -Isrc/MMI3GApplication/hb */
-/* asmtree-syms: _ZN8CHBTraceC1EPK12CHBTraceInfo=0x08079758 _ZN8CHBTraceD1Ev=0x0807970c _ZN3RowC1Ev=0x08f5b518 _ZN3RowD1Ev=0x08f5b550 _ZN7VariantC1Ev=0x08328cc4 _ZN7VariantD1Ev=0x08305d40 _ZN9CHBStringD1Ev=0x08077774 */
+/* asmtree-syms: _ZN8CHBTraceC1EPK12CHBTraceInfo=0x08079758 _ZN8CHBTraceD1Ev=0x0807970c _ZN3RowC1Ev=0x08f5b518 _ZN3RowD1Ev=0x08f5b550 _ZN7VariantC1Ev=0x08328cc4 _ZN7VariantD1Ev=0x08305d40 _ZN9CHBStringC1EPKc=0x08078040 _ZN9CHBStringD1Ev=0x08077774 */
 #include "CHBString.h"
 #include "CHBTrace.h"
 
@@ -8,6 +8,7 @@ struct Variant {
     Variant() __asm__("FUN_08328cc4");
     ~Variant() __asm__("FUN_08305d40");
     Variant &operator=(const Variant &v) __asm__("FUN_0832900c");
+    long long toInt64() const __asm__("FUN_083290cc");
     unsigned toUInt() const __asm__("FUN_083290aa");
     CHBString toString() const __asm__("FUN_08329238");
 };
@@ -170,4 +171,66 @@ void Cls087a15a4::f(ResultSet *rs)
     m_obj->v6(m_1e0);
     if (trace.isEnabled(64))
         trace.debug(s087a15a4c, row.get(0).toUInt());
+}
+
+class Qry087d24d8 {
+public:
+    virtual void v0();
+    virtual void v1();
+    virtual void v2();
+    virtual void v3();
+    virtual void v4();
+    virtual void v5();
+    virtual void v6();
+    virtual void v7();
+    virtual unsigned count();
+    virtual void v9();
+    virtual void v10();
+    virtual void v11();
+    virtual Status row(unsigned i, Row &r);
+    virtual void v13();
+    virtual void v14();
+    virtual void v15();
+    virtual void done(const long long &key, const CHBString &name);
+};
+
+extern const CHBTraceInfo trace087d24d8 __asm__("d_09cfa510");
+extern const char s087d24d8a[] __asm__("s_09628098");
+extern const char s087d24d8b[] __asm__("s_09627fa4");
+extern const char s087d24d8c[] __asm__("s_096280b4");
+
+struct Sub087d24d8 {
+    char m_pad0[52];
+    Qry087d24d8 *m_q;
+};
+
+struct Cls087d24d8 {
+    void f() __asm__("FUN_087d24d8");
+
+    char m_pad0[52];
+    Qry087d24d8 *m_52;
+};
+
+void Cls087d24d8::f()
+{
+    CHBTrace trace(&trace087d24d8);
+    Sub087d24d8 *sub = (Sub087d24d8 *)((char *)this + 0x13c);
+    if (!sub->m_q) {
+        trace.error(s087d24d8a);
+        return;
+    }
+    unsigned n = sub->m_q->count();
+    long long key = 0;
+    CHBString name(s087d24d8b);
+    if (n) {
+        Row row;
+        Variant v;
+        sub->m_q->row(0, row);
+        v = row.get(0);
+        key = v.toInt64();
+        v = row.get(1);
+        name = v.toString();
+    } else
+        trace.warning(s087d24d8c);
+    m_52->done(key, name);
 }
