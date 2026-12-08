@@ -523,6 +523,7 @@
 08079f1c src/PSSBSSProcess/ObjectAccessCore_Commit.c
 08079f9c src/PSSBSSProcess/ObjectAccessCore_Rollback.c
 0807a01c src/PSSBSSProcess/ObjectAccessCore_GetError.c
+0807a04c src/PSSBSSProcess/prvObjectAccessCore_Open.c
 0807a2c0 src/PSSBSSProcess/ObjectAccessCore_AddCallback.c
 0807a330 src/PSSBSSProcess/ObjectAccessCore_GetStatus.c
 0807a354 src/PSSBSSProcess/ObjectAccessCore_GetTable.c

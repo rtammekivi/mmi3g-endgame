@@ -1401,6 +1401,12 @@ When a function is within a few dozen halfwords and 5–10 plausible C shapes ex
   `__asm__ ("" : "=r" (k) : "0" (0x92ec))` followed by an r0 dummy pair on `k`, read as `*(T *)((char *)base + k)`,
   gives it; arguments computed before it go in `register ... __asm__("r4")`/`("r5")` locals so their own constant
   reloads come before `k` is born and keep r1 (RcssSwDl_Read).
+- **A reload register one step off (r3 where the original has r0)**: reload hands out spill registers round-robin
+  (`allocate_reload_reg` from `last_spill_reg`) over the set `find_reg` ever chose in the function. An insn with
+  two reloads where a local's pseudo holds the preferred register (r2) adds another one (r3) to that set, and every
+  later round-robin pick shifts. Initialise such a local after the insn (`int retry = 2; int state = 1;`, so `state`
+  is not live at the `retry` spill store) and the set shrinks back; the `.greg` dump's `Using reg N` lines show the
+  set (prvObjectAccessCore_Open, a by-value struct argument read from the incoming stack slots).
 - **Slot sweeps for allocation-order misses**: put a marker after every statement and try, per slot, a run of N
   empty `__asm__ volatile ("")` (N in 1..19), a hard-register dummy set at one slot and used at a later one (every
   pair, each register), and an asm use or `"+r"` of each local. Each variant compiles in a tenth of a second, so a

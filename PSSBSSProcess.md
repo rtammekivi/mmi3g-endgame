@@ -920,22 +920,6 @@ pool loads and `braf` far jumps constant; `gh3c.py` turns that output into compi
   address registers then rotate (ncol r11, result r9, nrow r8; original r8, r11, r9); all 24 declaration orders times
   the statement orders of the asm, `pErr` and the four clears stay at 12 or worse. A `pNcol = &ncol` pointer gives the
   slots too but keeps a copy.
-- 0807a04c (ObjectAccessCore database open, 0x274 bytes): one function; 0807a0a8 in `bodies` is its `braf` jump
-  table (10 entries from 0807a0a2), and its code runs 0807a04c-0807a0a2, 0807a0bc-0807a1f8 and 0807a238-0807a2a8.
-  C in out/wip/pss-r1/ObjectAccessCore_Open.c (by-value `struct OAVersion` parameter, case order 1, 2, 3, 4, 6, 7,
-  10, 8, 9, 5): 7 of 314 halfwords. In the InsertVersion call the original loads `ver` from the incoming stack
-  slots through r0 (`r14 + 0x2fc`), then the callee address into r0, then `mov r9,r4`; ours uses r3 as the base and
-  loads the address and r4 first. An int-args callee, a 7-int signature, a const struct parameter, a K&R prototype
-  and `-fno-function-cse`, `-fno-regmove`, `-fno-force-mem`, `-fno-cse-*`, `-fno-crossjumping`,
-  `-fno-strict-aliasing`, `-fno-if-conversion*` don't change it. The base is reload's register: allocate_reload_reg
-  picks round-robin after the last spill register used (r1, busyOpt's reload in case 6), so ours takes r3 where
-  the original wraps to r0. A scripted occupy (r0-r7)/constant-use search over the whole body moves nothing.
-  Retry (unpark-pss-b5): hard-register dummies (r1-r3) around the call, `*pv` through a pointer and a `v2` copy (153)
-  don't move the base.
-  Retry (unpark-pss-b7, out/wip/unpark-pss-b7/ObjectAccessCore_Open.c, 4): `register const struct OAVersion *pv
-  __asm__("r0") = &ver;` passed as `*pv` gives r0 and the order; left is the base, `r14 + 0x330` with offsets 0..8
-  where reload's split gives `0x2fc` and 52..60. `&ver - 52` with `pv + 52` folds back; a `"+r"` on `pv` changes
-  the frame (87-164).
 - SMS_GcfMsgMgr_Call_DeleteEntryCB (08094920, early draft in out/wip/pss-r2, 452 halfwords differ, 606 against 610):
   sSMS_DeleteEntry and sSMS_CheckObject inlined (strings name both), frame 80: obj 0, storage 36 (`unsigned`), count
   40, items 44, index 48, result 52, value 56, str 60, spills objectId/mode 64/68 and CheckObject's ret/ok 72/76.
