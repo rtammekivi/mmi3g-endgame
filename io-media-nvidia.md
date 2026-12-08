@@ -199,11 +199,6 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
 - The `int`-callee idiom isn't universal: `FUN_0809bf00` needs `void` callees and `FUN_0809c040` a mix, so try both.
   `-fno-regmove` in the cflags fixed `FUN_0809c7a0` (`nedl_surf_info.cc`); one shared loop counter for two loops
   fixed `FUN_0809d420`.
-- `FUN_080a29e0` (trace vprint, `src/io-media-nvidia/park/nv_trace_vprint.cc`): 77 of 288 halfwords differ, flow and
-  frame match (guard byte at 0x83807a4, `nv_mutex_init` on first use plus `atexit`, an `au_lock`, `vsprintf`-like call
-  `FUN_08045048`, then the `x4` callback or `FUN_08162ec0`). The original loads the `va_list` words (`@(16..32,r5)`)
-  in a different order and keeps the lock helper in r11 where ours uses r10. A `throw()` on the callee, `long n`, `n`
-  declared first, a one-element array or struct for the result, and `volatile`/asm uses of `n` don't change it.
 - `FUN_0809a6a0` (NEDL cmd 22, `src/io-media-nvidia/park/nedl_cmd22.c`): the original loads 0 three times (r2 for
   sync/result, r0 for arg[9], r2 again for arg[8]) and loads the last stack argument early; ours zeros from one r0.
   cmd before the zeros comes closest; store orders, a chained assignment, a `long long` zero and the stack arguments

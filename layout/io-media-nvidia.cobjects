@@ -371,6 +371,7 @@
 080a2360 src/io-media-nvidia/nv_cmd_queue.c
 080a2600 src/io-media-nvidia/nedl_queue_ctors.cc
 080a2900 src/io-media-nvidia/nv_id_map.c
+080a29e0 src/io-media-nvidia/nv_trace_vprint.cc .gcc_except_table=0837a9f8
 080a2c80 src/io-media-nvidia/nv_video_cfg.cc
 080a2d20 src/io-media-nvidia/nv_video_upd.c
 080a2e60 src/io-media-nvidia/nedl_ev_thread_dtor.cc

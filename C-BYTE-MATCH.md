@@ -932,6 +932,13 @@ Before rewriting control flow or shuffling locals, verify every callee and param
     `CHBString` local needs its own `{ }` scope for the `goto` to compile.
   - Static initializers with mixed registration calls (trace infos, `0807c028`/`0807b720` pairs, `08078040`/`08077774`
     strings) are `tools/genstaticmixed.py` (groups from the `tst`/`bt` targets, a `bf` + `bra` pair for far ones).
+- **SjLj call result in a frame slot**: a result the original spills (frame 4 bytes larger, reloaded for a second
+  use) where ours keeps it in a register is live across a later throwing call. A callback that branches back to the
+  next test (`bra` to the `x0` load) is `if (a) f(n); if (b) g(n);`, not `else if` (io-media-nvidia
+  `nv_trace_vprint.cc`).
+- **Nothrow libc import under its own name**: a hand `extern "C" int vsprintf(...) throw();` still gets a call-site
+  store (the builtin's declaration wins); `int nv_vsprintf(...) throw() __asm__("vsprintf");` keeps it nothrow and
+  links to the import (io-media-nvidia `nv_trace_vprint.cc`).
 
 ## 5. Sweep small hypotheses instead of guessing one by one
 
