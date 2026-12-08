@@ -861,6 +861,11 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   (`k = i * sizeof *p;` with `(T *)(k + (int)m->parts)`, the integer sum adding into `k`'s register) plus a
   pointer local for the third (`p = &m->parts[i];`), with the counter pinned (`register int i __asm__("r11")`) so
   cse does not reuse `k` there (hglDrawMesh).
+- **Byte range test before a `switch`**: `add #-9; extu.b; cmp/hi` then the switch's own `cmp/hi` on the full
+  value is an `unsigned char` variable tested `c >= 9 && c <= 12` before `switch (c)`. A failure test `cmp/ge;
+  movt; neg; tst rM,rOk; bf` is `ok &= mask(a >= b); if (!ok)` with `mask` an inline `return -c;`; in one
+  expression fold turns it back into `!ok | (a < b)`, and inside `!(...)` the `and` stays separate
+  (A2DGPath_appendData).
 - **Constant loop bound kept in a register**: `mov #9,r9` with the loop's entry test `cmp/ge r9,r8` left in and the
   count converted with `lds r9,fpul; float` (not a `9.0f` literal), after the `fpscr` switch, is `n = 9;
   __asm__ ("" : "+r" (n));`: a pinned `n` gives the same code but its `lds` lands ahead of the `fpscr` switch

@@ -111,6 +111,11 @@ void A2DGPath_modifyData(A2DGPathObject *p, int start, int n, HGJArray *a, int o
     hgjArrayRelease(a);
 }
 
+static __inline__ int a2dgMask(int c)
+{
+    return -c;
+}
+
 void A2DGPath_appendData(A2DGPathObject *p, HGJArray *cmds, HGJArray *coords)
 {
     void *ctx = p->ctx;
@@ -163,7 +168,7 @@ void A2DGPath_appendData(A2DGPathObject *p, HGJArray *cmds, HGJArray *coords)
     memcpy(segs, src, n);
     hgjArrayRelease(cmds);
     for (i = 0, k = p->numSegments + 1; i < n; i++, k++) {
-        unsigned c = segs[i] >> 1;
+        unsigned char c = segs[i] >> 1;
 
         if (c > 12) {
             ok = 0;
@@ -190,7 +195,8 @@ void A2DGPath_appendData(A2DGPathObject *p, HGJArray *cmds, HGJArray *coords)
             segs[i] = (c << 1) | (segs[i] & 1);
         }
     }
-    if (!ok || ncoords < total) {
+    ok &= a2dgMask(ncoords >= total);
+    if (!ok) {
         hgTempFree(ctx, segs);
         hgError(ctx, 2, "Invalid path data");
         return;
