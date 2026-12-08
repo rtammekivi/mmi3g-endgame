@@ -50,7 +50,7 @@ struct nedl_msg {
 
 struct vip_lock {
     int d[2];
-    vip_lock(void *m);
+    vip_lock(void *m) throw() ;
     ~vip_lock();
 };
 __asm__(".set _ZN8vip_lockC1EPv, FUN_08165640");
@@ -112,7 +112,7 @@ struct nedl_worker {
 };
 
 int nv_sem_get(void *p, int *v, int t) __asm__("FUN_080a1fa0");
-int nv_sem_count(void *p) __asm__("FUN_080a1f60");
+int nv_sem_count(void *p)  throw() __asm__("FUN_080a1f60");
 int nv_sem_unget(void *p, int *v, int t) __asm__("FUN_080a2540");
 int nv_queue_put(void *q, int *v, int t) __asm__("FUN_080a2160");
 int nvma_vip_read(void *vip, int surf, unsigned long long timeout, unsigned long long *ts, void *dst,
