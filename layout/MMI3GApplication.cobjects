@@ -1667,3 +1667,5 @@ split src/MMI3GApplication/media/CMed27D.cc
 split src/MMI3GApplication/media/CMed27E.cc
 split src/MMI3GApplication/media/CMed28A.cc
 split src/MMI3GApplication/media/CMed28B.cc
+split src/MMI3GApplication/mme/CPIPodAutoplayStep.cc
+split src/MMI3GApplication/media/CMed33A.cc
