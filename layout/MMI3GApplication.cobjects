@@ -1649,3 +1649,8 @@ split src/MMI3GApplication/bt/CSmsBt44D.cc
 split src/MMI3GApplication/bt/CSmsBt44E.cc
 split src/MMI3GApplication/bt/CSmsBt44F.cc
 split src/MMI3GApplication/bt/CSmsBt44G.cc
+split src/MMI3GApplication/media/CMed27A.cc
+split src/MMI3GApplication/media/CMed27B.cc
+split src/MMI3GApplication/media/CMed27C.cc
+split src/MMI3GApplication/media/CMed27D.cc
+split src/MMI3GApplication/media/CMed27E.cc
