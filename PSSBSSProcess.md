@@ -738,12 +738,6 @@ noted. Halfword and line counts are the size of the difference.
   call does evaluate the test after the push (`add #-8; cmp/eq #1`), but nothing threads it (draft
   `SieHfp_InitSeqDone_tern.c` in out/wip/unpark-pss-b4); `cmds` locals, an early `return` and `== 1` order
   don't either, and `-ftracer`/`-fsched2-use-superblocks` only move other blocks.
-- SieHfp_AbortReq (08188bac, C in out/wip/unpark-pss-b4, 21 of 134 halfwords): GsmSia_AbortReq's `void` shape
-  written out twice (callId with job 0x2d0, callId2 with job 0x354, then `Dispatch(.., 2, 0)`), the first
-  GPhoneJob_Start passing a hidden `void *z = 0; __asm__ ("" : "+r" (z));` and the second plain zeros, gives the
-  whole layout (shared Start call, Finish and Dispatch sibcalls). Left: d and the job/ind pointer swap r8/r9 (the
-  job pseudo's priority 5 refs over 20 insns just beats d's 14 over 85). A `j` local per branch or for both,
-  `d = d0`, `"r" (d)` uses and r8/r9 pins break the sharing or don't move it.
 - Hfp15_InitSeqDone (0818b5c4, C in out/wip): the `type == 1` call's `add #-8,r15` placement, same as
   SieHfp_InitSeqDone and SieHfp_UrcCpin.
 - MD5Transform (08231760, C in out/wip): Colin Plumb's MD5 (byteReverse/Init/Update/Final match), same size and

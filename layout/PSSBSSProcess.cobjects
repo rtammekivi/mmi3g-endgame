@@ -3402,6 +3402,7 @@
 08188838 src/PSSBSSProcess/SieHfp_GetPollDelay.c
 08188944 src/PSSBSSProcess/SieHfp_CallReqDone.c
 08188a68 src/PSSBSSProcess/SieHfp_SdbrDone.c
+08188bac src/PSSBSSProcess/SieHfp_AbortReq.c
 08188cb8 src/PSSBSSProcess/SieHfp_StartCallReq.c
 08188cec src/PSSBSSProcess/SieHfp_SendAt.c
 08188d78 src/PSSBSSProcess/SieHfp_Dial.c

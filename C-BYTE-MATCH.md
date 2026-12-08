@@ -412,6 +412,11 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   after the last call the original's r10 is free across and use it at the head of the cold block, and r10 is live
   through the inlined assert block between, so its `fprintf` chain stays in r0, r10 keeps a low tick for a later
   block's `atexit` address, and the live dummy also moves a parameter into r11 (`dvd_open.cc`).
+  The separate `"=r"` and use asms are a scheduling barrier (the use has no output, so it is volatile) and dbr's
+  slot search stops at them. Without a barrier: an uninitialised hard-register local as an input of an asm that
+  already has a live output, `register int x __asm__("r9"); __asm__ ("" : "+r" (z) : "r" (x));`. `x` is live from
+  the function entry to the asm and blocks r9 for every pseudo live there (SieHfp_AbortReq: `d` r9 to r8, the job
+  pointer r8 to r9, with the hidden zero `z` as the output).
 - **Fresh address loads where gcse shares one pseudo**: classic gcse (`-Os`) replaces `&global` by the one reaching
   computation, so every later `cfg[K]` reads one long-lived pseudo that ends up spilled or in a callee-saved
   register. A block where the original loads the address fresh (into its own callee-saved register, or into the
