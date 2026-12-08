@@ -41,8 +41,6 @@
 @half 13220 13298
 == park/hgTargetManagerBind
 @half 13298 13444
-== park/HWGDrawable_getScale
-@half 168e0 16974
 == park/HWGDrawable_setOpacity
 @half 16a64 16ac0
 == park/HWGDrawable_intersect

@@ -171,7 +171,7 @@ void HWGDrawable_setScale(HWGDrawable *d, float sx, float sy)
 void HWGDrawable_getScale(HWGDrawable *d, HGJArray *a)
 {
     void *ctx = d->ctx;
-    float *p;
+    register float *p __asm__("r10");
 
     if (a == 0) {
         hgError(ctx, 1, 0);

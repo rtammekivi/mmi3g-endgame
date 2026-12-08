@@ -194,8 +194,7 @@ generated from the firmware file.
 - Drawable, parked at first sight or after a try or two: `HWGDrawable_updateShadow` (`0x16f3c`),
   `updateFade` (`0x1758c`), `blurShadow` (`0x17a44`) and `render`
   (`0x17dc4`) are large float functions, their C is a stub keeping the two kernel tables; `drawSelf` and `fadeStops`
-  are drafts (structure differs). `getScale` (9 of 74): `d`, the array and the pointer sit in `r8`-`r10` in the
-  other order; local order doesn't move them. `setOpacity` (32 of 46): the original copies `d` into `r3` for an
+  are drafts (structure differs). `setOpacity` (32 of 46): the original copies `d` into `r3` for an
   inlined setter and loads both clamp bounds first; an inline setter, a clamp inline (`if` or `?:`), a pointer
   clamp and bound locals don't give it. `fadeAlpha` (33 of 54): the original computes `x - start` into a fresh
   register and keeps `fadeLength` in `r3`. `intersect` (55 of 65) and `setFadeOutRamp` (39 of 43): the original

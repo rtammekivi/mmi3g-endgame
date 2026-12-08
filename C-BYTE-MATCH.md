@@ -901,6 +901,9 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   copied, then the base added) with the field offset left in the load, where `&p->a[i]` or a `char *` sum adds the
   base first, is integer arithmetic on a shifted struct pointer: `q = (T *)(i * 4 + (int)p); q->a[0]`
   (HWGPlatform_deinitDisplays).
+- **Three callee-saved registers rotated**: when the parameters and a pointer local sit in `r8`-`r10` in a rotated
+  order and no single asm use moves all three, pin the local to the register it has in the original
+  (`register float *p __asm__("r10");`): the parameters then fill the rest in order (HWGDrawable_getScale).
 
 ## 5. Sweep small hypotheses instead of guessing one by one
 
