@@ -1578,3 +1578,13 @@ split src/MMI3GApplication/av37/AV37C.cc
 split src/MMI3GApplication/av37/AV37E.cc
 split src/MMI3GApplication/av37/AV37F.cc
 split src/MMI3GApplication/av37/AV37G.cc
+split src/MMI3GApplication/audio/hmsgAV38A.cc
+split src/MMI3GApplication/audio/hmsgAV38B.cc
+split src/MMI3GApplication/audio/hmsgAV38C.cc
+split src/MMI3GApplication/audio/hmsgAV38D.cc
+split src/MMI3GApplication/audio/hmsgAV38E.cc
+split src/MMI3GApplication/audio/hmsgAV38F.cc
+split src/MMI3GApplication/audio/hmsgAV38G.cc
+split src/MMI3GApplication/audio/hmsgAV38H.cc
+split src/MMI3GApplication/audio/hmsgAV38I.cc
+split src/MMI3GApplication/audio/hmsgAV38J.cc
