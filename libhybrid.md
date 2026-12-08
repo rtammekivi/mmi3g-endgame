@@ -169,10 +169,6 @@ generated from the firmware file.
 
 - `A2DGPath_appendData` (96 of 350): parked at first sight for its switch table (`9`-`12` swapped in pairs).
   Its C keeps the strings in order.
-- `hglDrawMesh` (122 of 252): the original keeps the part index in `r11` and two spilled copies of `&r->texTarget`,
-  one for the bind and `GL_LINEAR` calls, one for `GL_NEAREST`; the wrap calls recompute it. Ours spills the index.
-  The bind inline, a nested filter inline, a select inline around bind and `GL_LINEAR`, and the bind written out
-  with only `GL_NEAREST` inline get no closer.
 - `hglMeshCreate` (465 of 586): a first pass. The zeroed buffers as initializers and the counters declared before
   them got the prologue close; the frame slots of `buf` and its views still differ.
 - `HWGTextElement_updateDrawList` (`0x1b504`) is a large float function parked at first sight; its C is a

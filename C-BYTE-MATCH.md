@@ -853,6 +853,14 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   counter's `mov #0`, where ours inits the counter first, is that counter as a giv of the loop variable (`s0[i * 3]`):
   loop.c emits hoisted invariants before strength reduction's giv inits, while a counter of its own (`k += 3`) keeps its
   source init ahead of them (nv_spu_palette.cc).
+- **Loop invariant copies spilled per use site (GCC 3.3 `-O`)**: two stack copies of one address (`r + 64`, one
+  for some calls and one for others) and a third recomputed in the loop (`mov r10,r8` before an `if`, `add #64,r8`
+  after it) are loop.c hoisting the computations cse left apart, and an inline helper whose parameter copy is set
+  each pass (`hglTextureSetup(r, smooth)` around the `if (smooth)` calls and the ones after it). An element offset
+  shared by two calls but recomputed for a third (`i << 4` kept in `r8`, then `mov r11,r2; shld`) is a local
+  (`k = i * sizeof *p;` with `(T *)(k + (int)m->parts)`, the integer sum adding into `k`'s register) plus a
+  pointer local for the third (`p = &m->parts[i];`), with the counter pinned (`register int i __asm__("r11")`) so
+  cse does not reuse `k` there (hglDrawMesh).
 - **Indirect call through `r0`**: `mov.l @(36,r5),r0; ...; jsr @r0` with the argument in `r1`, where ours
   local-allocates the function to `r1` and pushes the argument to `r2`, is a function-pointer local pinned to `r0`
   (`register void (*f)(int, void *) __asm__("r0") = s->vg->release;`, hgeglSurfaceRemove).
