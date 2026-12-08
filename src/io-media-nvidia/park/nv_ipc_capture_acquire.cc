@@ -128,7 +128,7 @@ struct NvIpcSt {
 struct NvCapCfg {
     int x0;
     int x4;
-    int x8;
+    long x8;
     int busy;
     int x16;
     int x20;
@@ -140,7 +140,6 @@ struct NvCapCfg {
     int x56[4];
     NvCapCfg(int b)
     {
-        x52 = 0;
         x0 = 0;
         x8 = 1;
         busy = b;
@@ -149,6 +148,7 @@ struct NvCapCfg {
         x24 = 0;
         x28 = 1;
         x32 = 0;
+        x52 = 0;
     }
 };
 
@@ -178,12 +178,10 @@ struct NvIpcCap {
 
 int NvIpcCap:: AcquireCaptureUnit(void *in, int *res)
 {
-    register int z0 __asm__("r0");
     register int z1 __asm__("r0");
     Notify(3);
     *res = 0;
     nv_trace_print(nv_trace_get(), 3, s_fmt_s, s_acquiring);
-    __asm__ volatile ("" : "=r" (z0));
     NvDisp *d = nv_display_get();
     d->vt->v5(d, st.busy);
     NvIpcBlk *b = &blk;
@@ -192,9 +190,8 @@ int NvIpcCap:: AcquireCaptureUnit(void *in, int *res)
         NvIpcCfg cc;
         NvCapCfg c(st.busy);
         b->b->vt->open(b->b, &c);
-        __asm__ ("" : : "r" (z0));
         __asm__ volatile ("" : "=r" (z1));
-        b->a->vt->open(b->a, s_dot, 0, 1, ipc, blk.x0, &c);
+        b->a->vt->open(b->a, s_dot, 0, 1, ipc, blk.x0, &cc);
         NvSink *k = st.sink.operator->();
         k->vt->set(k, 6, st.busy != 0);
         b->has_a = 1;

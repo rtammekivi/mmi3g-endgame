@@ -671,7 +671,11 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   layer queries (40-byte records at 0x13c), `shm_get` and one `shm_cmd` per buffer. Members through `this` (no
   `blk`/`st`/`ps` pointer locals) give the original's `this` r9, request r10; left: the original keeps the
   `nv_trace_print` address in r13 from the first print into both early error prints (one shared tail) and its
-  frame is 28 bytes against 32. The placement-new `NvTraceInit` gives the same code. `FUN_08110ce0` (AcquireCaptureUnit, `park/nv_ipc_capture_acquire.cc`, 168 of
+  frame is 28 bytes against 32. The placement-new `NvTraceInit` gives the same code. `FUN_08110ce0` (AcquireCaptureUnit, `park/nv_ipc_capture_acquire.cc`, now 11 of 384 with
+  `long x8`, `x52 = 0` last in the `NvCapCfg` ctor, the second `open` taking `&cc` and one r0 dummy from before the
+  second `open` to after `has_a = 1`; left are the `mov #1,r7` placement before the second `open` and the `has_a`
+  store's base, which the original rebuilds from `this` at r15+0x94 + 124 and ours from the spilled `b`; writing
+  `blk.has_a` gives 88, and an r1-r14 dummy over every statement pair up to 6 apart leaves 11. Earlier notes, 168 of
   384 halfwords off): 180-byte frame, a 24-byte local at r15+8 and a 72-byte config. The original stores the config's
   +32/+52 fields as `@(32,r5)`/`@(52,r5)` off the second call's `&c`; ours folds them into an r15+64 base because the
   ctor's `this` pseudo spans the first call and is replaced by its REG_EQUIV. Ruled out: inline or sub-object ctor,
@@ -1016,7 +1020,7 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   now follows the `Set` call; check that `Set` doesn't read it). A greedy `throw()` add/drop sweep over the SjLj drafts
   only moved the MPA probe (437 to 431). No pair move, switch-arm order, `enum` field or expect placement moved
   `nv_mpa_src_start.cc` (2), `nv_ts_put_audio.cc` (2), qwords (10), Parse (18), AcquireCaptureUnit
-  (26) or GetBuffer (111); for Parse every case-group order and both `0x80000013`/success test orders were tried.
+  (26, since 11) or GetBuffer (111); for Parse every case-group order and both `0x80000013`/success test orders were tried.
 - Duplicating each plain store once, twice or three times (cse's 1000-insn flush, C-BYTE-MATCH.md) leaves
   AcquireCaptureUnit, the dmx process, the MPA process, LayerAcquire and SetOutput at their counts.
 
