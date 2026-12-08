@@ -492,14 +492,15 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   `nv_mpa_src_time.cc` (get time, 0x80ef540): the frame-time helper is a free inline taking the header's format
   part (`hdr + 8`, the `0x17c` anchor) before the frame count, so the anchor is set up ahead of the count load in
   both arms and only the arms' loads stay out of the cross-jump.
-  Parked in `src/io-media-nvidia/park/`: `FUN_080ef3e0` (start, `nv_mpa_src_start.cc`, 4 halfwords): `volatile`
-  `xf4`-`x104` with a plain `float speed` order the reset stores; left are `add r8,r5` one slot early and the speed
-  store before the `x104` one. All six fields volatile in output order (speed between `xfc` and `x104`) gives the
-  store order but swaps the `1` and `0xbc` base between r0/r2 (7); every volatile mask over the six speed
-  positions, `int`/`long`/`unsigned` field types, a union speed and 720 store orders don't do better (30 orders of
-  the reset stores, the speed in an `NvSpd` sub-struct with a `set` inline, a `volatile float *` local, and a zero
-  local or hard-register zero for the reset stores don't help either, nor do a `float *` or `volatile int *`
-  base local for the stores);
+  Parked in `src/io-media-nvidia/park/`: `FUN_080ef3e0` (start, `nv_mpa_src_start.cc`, 2 halfwords): sched2
+  ties. Only `xfc` and `x104` volatile, with `x100` and `x104` stored through cast `this + off` pointers (no
+  MEM_EXPR), give the `add r8,r5` slot: the `xf4` store then has fewer dependents than the `0xfc` base add. Left:
+  the speed store (`fmov fr0,@r7`) issues after `x104` where the original has it before; at that cycle both have
+  priority 1 and the speed store is data-dependent on the `fmov` load, so `x104` wins the class test. Swept: each
+  field plain, volatile, cast or cast-volatile (4^5) with a plain or volatile speed at positions 0-5, and
+  `may_alias`/`volatile may_alias` casts for every field with the speed at 2-5; making `x104` depend on the speed
+  store raises the `fmov` load's priority above the `xf8`/`xfc` stores (5-7). Earlier: 720 store orders, a union
+  or sub-struct speed, base locals, zero locals;
   `FUN_080ef880` (set speed, `nv_mpa_src_speed.cc`): `this + 72` in r6 and `s + 0xfc` in r8, x104 store before
   the speed read; `FUN_080f0920` (find end, `nv_mpa_src_end.cc`): `s + 0xbc` and `s + 0x17c` in r7/r3 where the
   original has r3/r7, and the stack slots of `found` and `s + 0xbc` swapped (declaration orders, `found` in the
@@ -545,7 +546,8 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   stored comparison on top the whole start matches, but regrename's first pick that differs moves to the assert
   `fprintf` block (stack argument chain r4 against the original's r6: there r4 is unavailable or older-ticked), 53
   lines; seven spellings of the first release (bool/int temporaries, `!p`, `m_pT == 0`, open-coded, `&&`) all give
-  that.
+  that, and hard-register dummies in r1-r7 around the pts/info statements don't move the cascade (it starts in
+  block 2, r1 against r3 ticks).
   `FUN_080ffbc0` (extended stream properties, `nv_asf_src_ext_stream.cc`): 475 of 832 halfwords differ from +0xb8,
   ours 16 bytes short with frame 0xb3c (original 0xb40). The original keeps a second pseudo for `sp+0xa7c` in an extra
   spill slot (0xb30), allocates the copied item before the `memcpy` temporary and hoists more loop-invariant
@@ -643,9 +645,7 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   an inline helper taking the pointer, cse/gcse/strict-aliasing flags; an asm-laundered pointer gives `@(32,r5)` but
   loads the zero twice. Suspect a temporary or distinct object for the second call's argument.
   `FUN_08111f20` (SwitchSource, `park/nv_ipc_switch_source.cc`): the original reloads `busy` (0xe0) after the
-  `c.pal` block and keeps a dead `c.x0` store; `FUN_081121c0` (Zoom, `park/nv_ipc_zoom.cc`): call-saved registers
-  permuted (`this` r14, guard r10, trace object r11, `option` r12, trace call r13; ours r13/r11/r14/r10/r12). The
-  trace arguments read inline, either local alone, the locals swapped, `*const z` and a `*const self` don't help. The unit's linkonce tail (0x81126c0-0x8112d80: render manager tcf, inline dtors, `-4` thunks, the
+  `c.pal` block and keeps a dead `c.x0` store. The unit's linkonce tail (0x81126c0-0x8112d80: render manager tcf, inline dtors, `-4` thunks, the
   `CNvQueue<NvVideoIpcPacket>` ctor/dtor and `CNvWorkerThread<NvVideoIpcPacket, 32>` D1/D0) matches as plain C
   functions plus templates (`nv_render_mgr_thunks.cc`, `nv_video_ipc_queue.cc`, `nv_video_ipc_dtors.cc`). Still
   asm: `CNvVideoIpcThread` (`CNvWorkerThread` at +4, private) C2/C1 0x810f420/0x810fa40; its D2/D1/D0
@@ -660,10 +660,6 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   against neighbouring GUIDs need separate `.set` symbols or GCC shares one base. Parked in
   `src/io-media-nvidia/park/`: `FUN_081176c0` (Seek, `nv_asf_parser_seek.cc`): registers of
   the hoisted 64-bit pairs, the `< start` path doesn't cross-jump into the shared seek call.
-  `FUN_08118cc0` (Payload, `nv_asf_parser_payload.cc`, 58): size and flow match (the `sub` read needs its own
-  `int e`; the padding test as `v = 4` else-arm aligns the pool); left are registers: `sub`/`x188` in r2/r1 against
-  r1/r3, the `last` compare's `x188` reload in r0 against r13, and the 64-bit modulo and Skip paths. The offset as
-  `t - s` temp, `t -= s`, `!off`, swapped `first`/`last` and an `end` local are no closer.
   The LE field reader `Get(p, v, n)` needs `n` as a parameter (`cmp/hs`) and `__attribute__((always_inline))` on a
   separate declaration once used three or more times. libgcc helpers are called by their own names.
   Object parsers whose original copies the object pointer before the last field `add` take it as `T *const o`
@@ -673,12 +669,14 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   into a stack local comes after `&v` (`nv_asf_priorities.cc`, `nv_asf_bitrate.cc`; the matched object parsers give
   the same code either way); the object after the bitrate one also takes `*const o`. `-fno-regmove` fixes objects whose original computes a field address afresh for the last call
   (`nv_asf_obj_bytes.cc`).
-  `FUN_0811be40` (extended stream properties, `nv_asf_ext_stream.cc`, 60): size and flow match. The flags go
+  `FUN_0811be40` (extended stream properties, `nv_asf_ext_stream.cc`, 52): size and flow match. The flags go
   through a whole `NvAsfStreamFlags` copy (`fl = o->flags; fl.x = ...; o->flags = fl;`), which stores after the `o`
-  reload like the original. Left: the `&ext_count` pointer (7 refs over 285 insns) and the name loop's offset giv
-  (7 over 224) swap r10/r11, and the name count loads after the `names`/`exts` stores (the original loads it
-  first). A `unsigned short &` or a `name_count` local, an `ext_count` size temporary, `!=` loop tests and
-  pointers to `stream` or `flags` are no closer. The tail
+  reload like the original. One `unsigned i` for both loops gives the original's r12 counter and r11 offset givs;
+  left: the `&ext_count` pointer (pseudo 662, 7 refs over 285 insns, last in global's order) takes r12 and `i` (10
+  over 454) r10, the original the other way round, and the name count loads after the `names`/`exts` stores (the
+  original loads it first). Runs of 1-240 empty asms in the name loop, an `ec` pointer local (plain or pinned to
+  r10) and `i` pinned to r12 (breaks strength reduction) are no closer; earlier a `unsigned short &` or a
+  `name_count` local, an `ext_count` size temporary, `!=` loop tests and pointers to `stream` or `flags`. The tail
   needs `rem` recomputed after the stream-properties block and the parser's position as `unsigned long` (its own
   alias set, so the `has_props` store doesn't order it). Bitfields as direct members, plain `f >> n` assignments
   and other `Alloc` size/store orders are no closer.
@@ -690,7 +688,9 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   call's address (rename chain 149) takes r8 where the original has r2. r2 has tick 1 there; r7-r10 and r13 are
   still unticked because blocks 8-10 (byte loop, swap) rename into exactly those registers later, so the
   original renamed the `Need` block after them (a different pre-bbro block order). `goto` loops with the `Need`
-  at the bottom (65-77) and dummies in r8-r10/r13 across the call (93, they move `n`) are further off. Earlier:
+  at the bottom (65-77) and dummies in r8-r10/r13 across the call (93, they move `n`) are further off, and so are a
+  function-pointer local pinned to r2 and asm clobbers of r8-r10/r13 (the address load is emitted after reload,
+  right before the call, so no clobber spans it). Earlier:
   `i * 8` shifts, `+=`, `do`/`while` forms, a shift local, `p[i]`, an `int` counter and eight outer-loop shapes.
   `NvAStr::p` must be `const char *` so it doesn't alias `cur`.
 - NV ES demux (`NvEsDmx`, `nv_es_*.cc`): `NvEsInfo` (88 bytes) at 0, name 0x58, need_hdr 0x70, mode 0x84, per-stream
@@ -712,15 +712,7 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
 - CNvMpegPsParser (vtable 0x82b2378, `nv_mpeg_ps_parser_*.cc`, `nv_ps_parser_*.cc`): sink at 0x190, state 0x198, input
   buffer 0x1a0 (0x800), 64-bit times 0x9bc-0xa04, video streams 0xae8 (8 x 32), audio 0xbe8 (28 each). Parked, best
   drafts in `src/io-media-nvidia/park/nv_mpeg_ps_parser.cc` and `park/nv_ps_parser.cc`: `FUN_08122780` (Init: `cur_off`
-  is a folded `clrt; movt` store, untried: an inlined helper); `FUN_08124d60` (SetTime, register-normalized identical,
-  `&time` in r12 vs r10; the draft's hard-register `t1` (`__asm__("r10")`) gives the original's r10:r11 pair and
-  r12 for `&time` but moves the `this + 0x9bc` base from r8 to r7 (17 halfwords; `r11`, extra `r7` clobbers,
-  `const t1`, no `t1`, and `time - t1` written twice are further off; a hard-register `ps` (`r6`) copy of `pos`
-  inside the `> t1 + 200000` test (draft) gives 12: only the `this + 0x9bc` base in r5 against r8 is left; it is global-alloc's pick (not regrename), the
-  pseudo crosses no call and r5 is free there; a `p0` local, a `time` local, `e` before `d` and r4/r5 dummy
-  hard-register asms are no closer; one `long long *b = &pos` for that block and the `last = -1` block, so both
-  bases share a pseudo, gives 88, or 160 without the hard registers); its .S also holds the NvPsFlags C2 ctor at 0x8125000, so `nv_ps_flags.cc` defines only C1 as
-  `extern "C"` until SetTime matches); `FUN_08124ac0` (AddAudio: separate `p+8`/`p+12` float loads vs `fmov @r8+`);
+  is a folded `clrt; movt` store, untried: an inlined helper); `FUN_08124ac0` (AddAudio: separate `p+8`/`p+12` float loads vs `fmov @r8+`);
   `FUN_08124240` (Seek), `FUN_081244a0` (GetBuffer), `FUN_08124600` (Put) not iterated.
   `FUN_081229c0` (Process: sink seek/size, the state switch 2-8 with inlined Restart, GetNeed/read/Feed loop,
   `park/nv_mpeg_ps_parser_process.cc`): first draft, ~80% normalized; frame 52 against 60, and the first seek's
@@ -734,7 +726,9 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   `src/io-media-nvidia/park/nv_ps_stream_parser.cc`): `FUN_08125200` (Feed, 14 of 112): prologue store/stack-load order; the original loads `start` for the
   `start != local` test before the `buf` and `size` stores, ours after `buf`. `buf` as `void *`/`unsigned char *`/
   `const char *`, `start` read into a local at each of the eight statement positions, or a `bool` of the test
-  don't move it;
+  don't move it. Our `start` load waits on the x60 store only through an r0 anti-dependence (the value stored there
+  got r0; the original's r0 value is the next one). All 5040 orders of the seven head stores give 13 at best, and
+  hard-register pins of the stored values are renamed away;
   `FUN_081252e0` (Init+ResetTimes): ~40 stores in another order; the functions
   from 0x8125cc0 (really before the `FUN_08125cc4` label) on. 0x8125cc0 is the out-of-line copy of the inline
   `PayloadPkt(id, a, b)` (`nv_ps_stream_video.cc`). `FUN_08126160` (Deliver, `park/nv_ps_stream_deliver.cc`):
@@ -769,24 +763,17 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   No single `-f` flag (cse, gcse, regmove, scheduling, `-fforce-addr`) moves the 44.
   The `mov #-31; shld` tests come from a bool inline (`NV_FAILED(r) { return r < 0; }`, `NV_SUCCEEDED` adds the
   `not`) inside a loop: loop.c hoists the `-31` into a register before combine, which then can't fold it to
-  `cmp/pz`; the same inline outside the loop gives `cmp/pz` (`park/nv_ps_stream_seq_header.cc`, its loop matches).
+  `cmp/pz`; the same inline outside the loop gives `cmp/pz` (`nv_ps_stream_seq_header.cc`).
   Without a loop, an `NV_FAILED` on the test before it does the same: CSE reuses that test's `-31` register across
   the block boundary (`nv_fsr_open.cc`, whose earlier test folds to `cmp/pz` while the later one keeps `shld`;
   `nv_ps_stream_mpeg2_header.cc`, `nv_ps_stream_find.cc` with `!NV_FAILED` in its loop condition); the
   `mov #-31` can still sit right before the `shld`.
-  `FUN_08128ce0` (MPEG video sequence header, `park/nv_ps_stream_seq_header.cc`): 46 halfwords. The
-  third value stays in r12 like the original's (no spill) once the second and third reads go through a
-  `Read32(off, unsigned &v, int *rc)` that leaves `w` alone on a short read, with `width, height, ar, fr`
-  computed in that order. Left: `w`'s many `or` sets give it a higher global-alloc priority than the loop's `-31`
-  and `0x1b3`, so it takes r10 against r12; `v = (p[0] << 24 | p[1] << 16) | (p[2] << 8 | p[3])` fixes that
-  allocation but not the `or` order. A temporary, an inline `Get32`, casts, a pointer instead of the reference,
-  the loop read by reference and the second read by value were no closer.
   `FUN_081263e0` (Parse loop: Sync, the 0x1ba/0x1b9 exits, the stream-id switch into the PES parser,
-  `park/nv_ps_stream_parse.cc`): 20 lines, register choice only (r0 vs r3/r5/r6 around the jump table, r4/r5 vs r5/r6
+  `park/nv_ps_stream_parse.cc`): 18 lines with an `asm volatile` ahead of the loop (it keeps the `sync` address
+  after `sts.l pr`), register choice only (r0 vs r3/r5/r6 around the jump table, r4/r5 vs r5/r6
   for `cur++`); `(unsigned char)`, int/unsigned code, one exit and `goto` forms don't move them. Nor do
   `NV_FAILED`, `||` exits, a second result variable, `*const p`, `__builtin_expect` on any one or two tests
-  or any single `-f` flag, nor hard-register copies of the `sync` result or of `~r`; the first difference is sched2
-  putting the hoisted `sync` address before `sts.l pr`.
+  or any single `-f` flag, nor hard-register copies of the `sync` result or of `~r`.
   `FUN_08126220` (Flush, `park/nv_ps_stream_flush.cc`): 108 of 224 halfwords, 45 lines. The `x148` switch
   matches with `case 0: default:` (the `x148 == 2 ? 9 : 7` inline in its own arm). The original computes `this+64`
   into r9 between the trace call's argument loads and keeps it for the `x64`/`state` stores; a reference to `x64`
@@ -829,14 +816,6 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   nesting on the `err` test and the single `-f` flags don't help), `FUN_0812ea20`/`FUN_0812ebc0` (`park/mp4_rd_fill.cc`: compare operand order and 64-bit maths
   scheduling; `r->smp = 0` store order: 800 orders of the else-arm stores and `long`/union field types don't
   move it), `FUN_0812f080` (`park/mp4_rd_read_prev.cc`: duplicated `*flags` reload).
-  `FUN_0812de80` (decoder config: mp4v DSI copy, avc1 SPS/PPS with 2-byte lengths, `park/mp4_track_dec_config.cc`,
-  belongs in `mp4_rd_wrap.cc`): 31 halfwords, the `stsd+64` base in r13 against the original's r14 (and the local
-  that takes r14 swapped with it). The copy loops read each length once into a `u16` local (`v = sps_len[j]; p[0] =
-  v >> 8; p[1] = v;`); hard-register `stsd` or an `entries` local, and asm uses of the locals don't help. A typed copy of
-  `e` in the avc1 branch stops the `e` reloads after the `e->x20` stores, and `total = 0; err = 0;` as statements
-  gives the original's two zero registers. By `-dg` the swap is global-alloc order: the `stsd+64` pseudo
-  outranks the avc1 branch's reloaded `avcc+64` pseudo and takes r13 first; `a->avcc`/`e->avcc` in place of the
-  local, `Mp4AvcC *const`, a `while` loop and the count test inside the loop are all further off.
   Audio info (`mp4_track_audio_info.cc`) needs `-fno-force-mem` (with `-fforce-mem` `err` and both stack parameters
   take other registers). Under it `x->f & m` expands with the register first (`tst r3,r0`); a block-local `u32 s =
   x->f;` inside the loop gives `tst r0,r3`. A pointer that should lose global allocation to a later byte value is
@@ -913,12 +892,6 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   and two cdb bytes. The original stores all zero words from one register first, then the rest, then `[48]`, with
   the flags store right after the zeros; ours interleaves and stores flags last (30 halfwords). Statement orders,
   `__builtin_memset`, struct-copy zeroing, char-pointer and `long long` fills don't help.
-- `FUN_080b8820` (UTF-16 to UTF-8 `std::string`, `src/io-media-nvidia/park/ustr_to_utf8.cc`, C++ with real
-  `erase`/`reserve`/`push_back` like `ustr_to_latin1.cc`): 19 lines, the hoisted loop constants of the counting
-  loop (`n = 0`, `-1`, `127`, `0x7ff`) and the data load are scheduled in another order, so the iterator takes r2
-  for r8. Declaration order, `int`/`size_type` counters, `it++`, `<`, a precomputed end, `data()` pointers and an
-  inline counting helper don't help (the C version was 70 lines). Nor do reversed or `<` tests in the counting
-  loop, a `c` temporary (18), `n++` steps, `size_type n` or a `long r` return like `ustr_to_latin1.cc`.
 - Format table (`nv_tab.h`, the object at 0x08380fc0: 32 28-byte slots from +8, lock at 0x39c, `T12` list at 0x388
   with its lock at 0x394).
 - `FUN_0810efa0` (creates the `CNvVideoIpcThread`, `park/nv_video_ipc_create.cc`): same size now, 84 of 208
@@ -982,10 +955,13 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   don't give that, nor does a member function `FpsSpu::set_out`.
 - A volatile `__asm__ ("" : : "r" (x))` adds a reference and is a scheduling barrier; swept over every statement
   boundary and the commonest locals (greedy, up to five insertions) it matched `mp4_open.cc`, `mp4_track_map_time.cc`,
-  `nv_h264_mb_start.cc`, `nvma_layer_surf_poll.cc`, `nv_timer_create.cc` and the ftyp/bpcc reads. It brought
-  `utf8_to_utf16.c` to 2 differing lines (the `mov #1` against the `*dst = 0` store before the return; two asms on
-  `ch` and on `end`/`src`), `nvma_vmix_render.cc` to 7, `ustr_assign_buf.c` to 8 and `nvma_vip_next.cc` to 9.
-  Compiler flags (-O1/-O3/-Os and 29 `-fno-*`) move none of them.
+  `nv_h264_mb_start.cc`, `nvma_layer_surf_poll.cc`, `nv_timer_create.cc` and the ftyp/bpcc reads, and brought
+  `nvma_vip_next.cc` to 9. Compiler flags (-O1/-O3/-Os and 29 `-fno-*`) don't move it.
+- Swept over the drafts from `FUN_080e9260` on: dropping each `__builtin_expect` (alone, all, all but one),
+  adding one with 0 or 1 to each `if`/`while` (start, qwords, Parse, header, ID3, TS process), and runs of empty
+  `asm volatile` at each statement (audio, ID3, idx seek, open title). Only
+  `mp4_track_dec_config.cc`, `nv_ps_stream_seq_header.cc` and `nv_ipc_zoom.cc` moved (all matched); the others
+  keep their counts.
 
 ## DSP health monitor (0x81409e0 on)
 

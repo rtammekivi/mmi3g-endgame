@@ -474,6 +474,7 @@
 080b82e0 src/io-media-nvidia/nv_uni_append_wide_swap.cc .gcc_except_table=0837aee0
 080b85c0 src/io-media-nvidia/ustr_from_num.c
 080b86c0 src/io-media-nvidia/ustr_to_latin1.cc
+080b8820 src/io-media-nvidia/ustr_to_utf8.cc
 080b8a60 src/io-media-nvidia/nv_uni_parse_num.cc .gcc_except_table=0837aef4
 080b99e0 src/io-media-nvidia/ustr_copy_ops.c
 080b9aa0 src/io-media-nvidia/nv_uni_assign_utf8_n.cc .gcc_except_table=0837af57
@@ -893,6 +894,7 @@
 08110060 src/io-media-nvidia/nv_video_ipc_thread_dtor.cc
 08110be0 src/io-media-nvidia/nv_ipc_capture.cc
 08111640 src/io-media-nvidia/nv_ipc_capture_ops.cc
+081121c0 src/io-media-nvidia/nv_ipc_zoom.cc
 08112300 src/io-media-nvidia/nv_ipc_capture_cb.cc
 081126c0 src/io-media-nvidia/nv_render_mgr_thunks.cc
 08112820 src/io-media-nvidia/nv_video_ipc_queue.cc
@@ -916,6 +918,7 @@
 08117980 src/io-media-nvidia/nv_asf_parser_object.cc
 08118b40 src/io-media-nvidia/nv_asf_parser_data.cc
 08118c20 src/io-media-nvidia/nv_asf_parser_packet.cc
+08118cc0 src/io-media-nvidia/nv_asf_parser_payload.cc
 08119060 src/io-media-nvidia/nv_asf_parser_read.cc
 08119640 src/io-media-nvidia/nv_asf_parser_stream.cc
 081198c0 src/io-media-nvidia/nv_asf_audio_fmt.cc
@@ -968,7 +971,8 @@
 081248e0 src/io-media-nvidia/nv_ps_parser_add_video.cc
 081249e0 src/io-media-nvidia/nv_ps_parser_remove_audio.cc
 08124c00 src/io-media-nvidia/nv_ps_parser_set_info.cc
-08125020 src/io-media-nvidia/nv_ps_flags.cc
+08124d60 src/io-media-nvidia/nv_ps_parser_set_time.cc
+08125000 src/io-media-nvidia/nv_ps_flags.cc
 08125080 src/io-media-nvidia/nv_ps_stream_open.cc
 081250a0 src/io-media-nvidia/nv_ps_stream_nop.cc
 081250c0 src/io-media-nvidia/nv_ps_stream_enable.cc
@@ -986,6 +990,7 @@
 08128560 src/io-media-nvidia/nv_ps_stream_find.cc
 08128720 src/io-media-nvidia/nv_ps_stream_pack.cc
 08128c40 src/io-media-nvidia/nv_ps_stream_sys_header.cc
+08128ce0 src/io-media-nvidia/nv_ps_stream_seq_header.cc
 081297e0 src/io-media-nvidia/nv_ps_stream_pts.cc
 08129bc0 src/io-media-nvidia/nv_ps_stream_mpeg2_header.cc
 08129d80 src/io-media-nvidia/nv_h264dec_ctor.cc .gcc_except_table=0837c36a
@@ -1005,6 +1010,7 @@
 0812d700 src/io-media-nvidia/mp4_track_ops.cc
 0812d8a0 src/io-media-nvidia/mp4_rd_sync.cc
 0812dac0 src/io-media-nvidia/mp4_rd_wrap.cc
+0812de80 src/io-media-nvidia/mp4_track_dec_config.cc
 0812e1a0 src/io-media-nvidia/mp4_track_audio_info.cc
 0812e7e0 src/io-media-nvidia/mp4_reader_api.cc
 0812ec60 src/io-media-nvidia/mp4_reader.cc

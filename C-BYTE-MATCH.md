@@ -369,6 +369,13 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   source change can swap two callee-saved registers before sweeping (fbus_handleBtRx). Asm uses kept from an
   earlier greedy search add refs and live length too: dropping two of them in supervise (mmelauncher) put `mlog`,
   `fd` and `timeout` in the original's r11/r12/r13 at once, where every new block had been compensating.
+- **Expect on an inline's lazy-init guard sinks its pointer**: under `-O2` a pseudo's rank weighs its refs by block
+  frequency, so a `__builtin_expect(guard == 0, 0)` on an inlined init block (refs of the gcse'd object address in
+  cold blocks) ranks that address last and permutes every callee-saved register after it. The plain `if` gave the
+  original's order at once (io-media-nvidia `nv_ipc_zoom.cc`, 29 lines to 0); an expect on an error test inside a loop
+  did the same to `mp4_track_dec_config.cc`, 31 to 0). Try dropping every `__builtin_expect` before parking a
+  global-allocation order or a store order (`nv_ps_stream_seq_header.cc`: an expect on a by-reference read inline's
+  bounds test, 46 to 11; a `long` result code, off the `unsigned` fields' alias set, then let sched2 sink its store).
 - **Constant-initialised local losing its register to a short pseudo**: a long-lived `char *cmd = 0;` whose
   callee-saved register the original keeps while a short-lived flag (`line == 0` across one call) takes the next
   one: update_equiv_regs doubles `cmd`'s live length for the constant first set, and no ref count makes up for it.
@@ -421,6 +428,23 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   after the last call the original's r10 is free across and use it at the head of the cold block, and r10 is live
   through the inlined assert block between, so its `fprintf` chain stays in r0, r10 keeps a low tick for a later
   block's `atexit` address, and the live dummy also moves a parameter into r11 (`dvd_open.cc`).
+  A pseudo that crosses no call but sits in r8 where ours takes a free scratch register (global's order is r1, r2,
+  r3, r7, r6, r5, r4, r0, r8) takes a dummy in that scratch register. Three rules for its use: not after a call
+  (the call clobbers it, flow deletes the `=r` def and nothing changes); not a volatile asm in the middle of the
+  code (cse flushes its memory table there and sched2 can't cross it, so fields are reloaded); and not live in a
+  later arm whose renamed chains the original puts in that register. An asm that ties it to a real value right
+  after that value is computed, `__asm__ ("" : "+r" (e) : "r" (z));`, emits nothing and ends `z` there
+  (`nv_ps_parser_set_time.cc`: the `this + 0x9bc` base from r5 to r8).
+- **Loop pointer in r8 in a call-free loop**: an iterator the original keeps in r8 in a loop with no call, where
+  ours takes a free scratch register and the loop constants shift along r1-r7, is one variable shared with a later
+  loop past a call: declare it once and reuse it (`ustr::const_iterator it; for (it = u.begin(); ...)` twice), so
+  its pseudo crosses the call and global gives it the first callee-saved register (`ustr_to_utf8.cc`).
+- **Out-parameter zero stored ahead of field stores**: the `got = 0` store of an address-taken stack local that the
+  original issues before some field stores ahead of the call, where ours issues it after them, has an output
+  dependence on fields of its own alias set (`int`/`unsigned`; the slot has no MEM_EXPR). Fields of another type
+  (`long first, last;`) drop the dependence. Read it off the `REG_DEP_OUTPUT` links of the store in the `.sched2`
+  dump. A value pair whose registers swap around a cross-jumped load (`t`/`s` set in both arms) takes one
+  hard-register local (`register unsigned t __asm__("r3");`) (`nv_asf_parser_payload.cc`).
 - **Fresh address loads where gcse shares one pseudo**: classic gcse (`-Os`) replaces `&global` by the one reaching
   computation, so every later `cfg[K]` reads one long-lived pseudo that ends up spilled or in a callee-saved
   register. A block where the original loads the address fresh (into its own callee-saved register, or into the

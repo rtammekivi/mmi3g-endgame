@@ -131,7 +131,7 @@ int mp4_track_dec_config(Mp4Trk *t, unsigned char **out, u32 *len)
     }
     for (i = 0; i < stsd->entries->count; i++) {
         err = mp4_list_entry(stsd->entries, i, &e);
-        if (__builtin_expect(err, 0)) {
+        if (err) {
             *len = 0;
             goto bail;
         }

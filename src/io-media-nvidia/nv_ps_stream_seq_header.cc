@@ -48,7 +48,7 @@ struct NvMpegPsStreamParser {
     unsigned short len;
     unsigned char hdrlen;
 
-    unsigned Read32(unsigned off, int *rc)
+    unsigned Read32(unsigned off, long *rc)
     {
         unsigned v;
         int r;
@@ -63,11 +63,11 @@ struct NvMpegPsStreamParser {
         *rc = NV_FAILED(*rc) ? *rc : r;
         return v;
     }
-    void Read32(unsigned off, unsigned &v, int *rc)
+    void Read32(unsigned off, unsigned &v, long *rc)
     {
         int r;
         unsigned char *p = (unsigned char *)cur + off;
-        if (__builtin_expect(p + 4 <= (unsigned char *)end, 1)) {
+        if ((p + 4 <= (unsigned char *)end)) {
             v = p[0] << 24 | p[1] << 16 | p[2] << 8 | p[3];
             r = 0;
         } else {
@@ -81,7 +81,7 @@ struct NvMpegPsStreamParser {
 
 int NvMpegPsStreamParser::SeqHeader(unsigned off, unsigned limit, NvVideoSeqInfo *o)
 {
-    int rc = 0;
+    long rc = 0;
     for (;;) {
         if (off + 4 >= limit)
             return 1;

@@ -19,7 +19,7 @@ void nv_trace_nop(nv_trace *t, int level, const char *fmt, ...) __asm__("FUN_080
 
 static inline nv_trace *nv_trace_get(void)
 {
-    if (__builtin_expect(nv_trace_guard == 0, 0)) {
+    if (nv_trace_guard == 0) {
         nv_trace *t = &nv_trace_obj;
         t->x0 = 1;
         t->x4 = 0;

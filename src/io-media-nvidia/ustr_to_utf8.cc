@@ -10,7 +10,8 @@ long ustr_to_utf8(const ustr &u, std::string &s)
 {
     s.erase(s.begin(), s.end());
     unsigned n = 0;
-    for (ustr::const_iterator it = u.begin(); it != u.end(); ++it) {
+    ustr::const_iterator it;
+    for (it = u.begin(); it != u.end(); ++it) {
         if (*it > 0x7ff)
             n += 3;
         else if (*it > 0x7f)
@@ -19,7 +20,7 @@ long ustr_to_utf8(const ustr &u, std::string &s)
             n += 1;
     }
     s.reserve(n);
-    for (ustr::const_iterator it = u.begin(); it != u.end(); ++it) {
+    for (it = u.begin(); it != u.end(); ++it) {
         if (*it > 0x7ff) {
             s.push_back((char)(*it >> 12 | 0xe0));
             s.push_back((char)((*it >> 6 & 0x3f) | 0x80));
