@@ -38,7 +38,7 @@ def parse(a):
         pool[hexv(tok)] = name(tok)
     ins = [re.sub(r"^.*?! [0-9a-f]+ ", "", l) for l in t.split("\n") if l.startswith("\t.short")]
     first = re.search(r"\.short 0x[0-9a-f]{4}\t! ([0-9a-f]{8}) (.*)", t)
-    lab = a if first.group(2).startswith("mov.l r8,@-r15") else "%08x" % (int(a, 16) - 4)
+    lab = a if first.group(2).startswith("mov.l r8,@-r15") and not os.environ.get("LABSHIFT") else "%08x" % (int(a, 16) - 4)
     calls = []
     marks = []
     tg = []
