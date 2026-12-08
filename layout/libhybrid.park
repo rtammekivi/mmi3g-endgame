@@ -1,4 +1,0 @@
-== park/hglMeshCreate
-@half d840 dca4
-	.long	memset@PLT-(hglMeshCreate+0x278-(.))
-@half dca8 dcd4

@@ -449,7 +449,7 @@ HGLMesh *hglMeshCreate(HGLRenderer *r, HGLQuad *q, int n)
     float *verts, *tcs;
     HGLTexture **textures;
     int *counts;
-    HGLMesh *mesh;
+    HGLMesh *mesh = 0;
     int i, j;
     int k = 0;
     int nparts = 0;
@@ -464,26 +464,31 @@ HGLMesh *hglMeshCreate(HGLRenderer *r, HGLQuad *q, int n)
     textures = (HGLTexture **)(buf + n * 64);
     counts = (int *)(textures + n);
     for (i = 0; i < n; i++) {
-        HGLTexture *t = q[i].texture;
+        HGLQuad *p = &q[i];
+        HGLTexture *t = p->texture;
         int isNew = 1;
         float *v = verts + k * 2;
-        float *c;
+        int two = 2;
 
-        v[0] = v[4] = q[i].x;
-        v[1] = v[3] = q[i].y;
-        v[2] = v[6] = q[i].x + q[i].w;
-        v[5] = v[7] = q[i].y + q[i].h;
-        c = tcs + k * 2;
+        v[0] = v[4] = p->x;
+        v[1] = v[two + 1] = p->y;
+        v[2] = v[6] = p->x + p->w;
+        v[5] = v[7] = p->y + p->h;
         if (r->texTarget == GL_TEXTURE_2D) {
-            c[0] = c[4] = (float)q[i].sx / t->width;
-            c[1] = c[3] = (float)q[i].sy / t->height;
-            c[2] = c[6] = (float)(q[i].sx + q[i].sw) / t->width;
-            c[5] = c[7] = (float)(q[i].sy + q[i].sh) / t->height;
+            float *c = (float *)(k * 8 + (int)tcs);
+
+            c[0] = c[4] = (float)p->sx / t->width;
+            c[1] = c[two + 1] = (float)p->sy / t->height;
+            c[2] = c[6] = (float)(p->sx + p->sw) / t->width;
+            c[5] = c[7] = (float)(p->sy + p->sh) / t->height;
         } else {
-            c[0] = c[4] = q[i].sx;
-            c[1] = c[3] = q[i].sy;
-            c[2] = c[6] = q[i].sx + q[i].sw;
-            c[5] = c[7] = q[i].sy + q[i].sh;
+            float *c = (float *)(k * 8 + (int)tcs);
+            int two = 2;
+
+            c[0] = c[4] = p->sx;
+            c[1] = c[two + 1] = p->sy;
+            c[2] = c[6] = p->sx + p->sw;
+            c[5] = c[7] = p->sy + p->sh;
         }
         k += 4;
         for (j = 0; j < nparts; j++) {
@@ -538,7 +543,8 @@ HGLMesh *hglMeshCreate(HGLRenderer *r, HGLQuad *q, int n)
     hgTempFree(ctx, buf);
     if (ok) {
         mesh = hgAlloc(ctx, sizeof(HGLMesh), 0, 0, 0);
-        ok = mesh != 0;
+        if (mesh == 0)
+            ok = 0;
     }
     if (!ok) {
         for (i = 0; i < nparts; i++)

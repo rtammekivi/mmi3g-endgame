@@ -16,7 +16,6 @@ pic=(--defsym __PIC__=1)
 rm -rf "$out"
 mkdir -p "$out"
 cd "$out"
-python3 -I "$root/tools/parkgen.py" "$original" "$root/layout/libhybrid.park" fw
 "$root/tools/fwasm.sh" "$original" libhybrid - "$out"
 
 for name in crti crtn crtbegin crtend; do
@@ -44,7 +43,6 @@ for name in "${objects[@]}"; do
     "$gcc/xgcc" -B"$gcc/" -m4 -ml -fno-leading-underscore -nostdinc -I"$QNX_INCLUDE" -I"$root/src/libsysutil/include" \
         -D__LANGUAGE_C -D_LANGUAGE_C -D__QNX__ -D__QNXNTO__ -D__unix__ -D__unix -D__ELF__ -D__SH__ -D__SH4__ \
         -D__sh__ -D__LITTLEENDIAN__ -O -fno-delayed-branch -fno-merge-constants -fno-zero-initialized-in-bss -fPIC -ffunction-sections -fno-ident -I"$src" -S -o objs/$name.s "$src/$name.c"
-    python3 -I "$root/tools/splicefn.py" objs/$name.s fw/park
     "${as[@]}" -o objs/$name.o objs/$name.s
 done
 
