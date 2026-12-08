@@ -889,7 +889,8 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   moving it, `__asm__ ("" : : "r" (ctx));` anywhere in its range adds the ref that ranks it first
   (GradientPaint_setStopList, Path_appendData, Path_getPointAndTangentOnPath). For a clamp bound against the
   result only some positions work; sweep variable, input or `+r`, and each statement boundary (hgeglConfigMaxSize:
-  `w` before the first call).
+  `w` before the first call). Two parameters swapped the same way take it on the one the original ranks first
+  (vgiColorPack: `f`, while a use of `c` doesn't move them).
 - **Constant argument loaded once per use**: a `0` the original loads again for each stacked call argument
   (`mov #0,r1` twice) where ours CSEs one register is a local set once at the top, `const void *pixels = 0;`: it
   spills, and reload puts its constant back at each use (hglTextureCreate).

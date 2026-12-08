@@ -8,6 +8,7 @@ static __inline__ unsigned vgiQuantize(unsigned x, int bits)
 
 unsigned vgiColorPack(const unsigned short *c, const VGIFormat *f)
 {
+    __asm__ ("" : : "r" (f));
     if (f->lBits) {
         unsigned short r, g, b, l;
         r = c[0];
