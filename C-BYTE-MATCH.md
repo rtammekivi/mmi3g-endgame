@@ -903,6 +903,9 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   chains or the reload registers, not from the statement itself.
   Chains close in insn order, so a store moved after another use flips which of two chains renames first:
   `int pw = d->w * h; int ws = d->w << 4; d->pwh = pw;` (nv_h264_decode_c_start).
+  Two arms renamed in each other's registers while tests and layout match: write them in the other source order
+  with the tests unchanged, `switch (t) { case 1: A; case 0: B; default: C; }` or `if (t != 0) { if (t == 1) A;
+  else C; } else B;` for `if (t == 0) B; else if (t == 1) A; else C;` (nv_ps_parser_put.cc).
 - **Index computed after the base load**: an array index (`add #-1; and #3`) the original computes after the
   base pointer's multiply and load, where ours computes it first, is evaluated inside the subscript, not passed in
   as an inline parameter (parameters are set up before the body): `p->map[y][(xl = x - 1) & 3]`, with `xl`

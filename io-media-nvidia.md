@@ -736,11 +736,7 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   `park/nv_ps_parser.cc` (score each by copying it alone after the header): `FUN_08124ac0` (AddAudio, 16 of 128):
   `const NvPsAInfo *const p` gives the separate `p+8`/`p+12` float loads; left: `i` and the `this+0x17c` base swap
   r9/r11 and `p->x0` loads after the type store (all 5040 store orders, `may_alias` and the pin/asm greedy sweep
-  don't move it). `FUN_08124600` (Put, 7 of 240): `int r = 0` first, `if (x) goto copy; if (p != b) goto copy; if
-  (src != b->data + b->used) copy: memcpy(...)`, `b->size == b->used`, the stream stored per arm under
-  `__builtin_expect(type == 0, 0)`, `__builtin_expect(!NV_SUCCEEDED(r), 0)` on the deliver result and an r10 dummy in
-  that failure arm (type in r10, idx in r9); left: the two stream-address arms rename r5/r10/r7 where ours has
-  r10/r7/r5 (the original renamed the `type == 0` block first). `FUN_08124240` (Seek, 58 of 272): the original's
+  don't move it). `FUN_08124240` (Seek, 58 of 272): the original's
   regrename puts `inbuf` in r9, so sched2 hoists its `0x1a0` above `flags.Reset()`, and `&time` in r11 above the
   last `Set`; ours renames the `Reset` address to r9 instead (no flag, `may_alias` or greedy step below 53).
   `FUN_081244a0` (GetBuffer, 116 of 160): the original saves r14 and allocates b r8, n r12, ok r13 with r9 free for
