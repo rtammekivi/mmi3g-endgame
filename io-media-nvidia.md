@@ -158,6 +158,10 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   loses the `calloc` copy; without it `calloc` matches (40 lines). `do { } while (0)` around the loop, the post-loop
   call or the third call change nothing, and no other `-fno-*` helps.
   Empty-asm runs at each of 82 slots stay at 26; an asm use of `p` or `buf` after the strip loop gives 23.
+  Flag pairs from 22 2.95 options (cse, gcse, loop, regmove, scheduling, `-O1`/`-O3`) on either flag set, and the
+  third call as `strrchr(buf, '\0')`, through a local, or after a `for (;;)` strip loop stay at 27/40. Without the
+  flag ours lacks only the `mov r11,r9`: the original's third call uses the preheader register and the loop and
+  post-loop calls the copy; with the flag ours gives the third call the loop's register.
 - NEDL/NV q3.3 C++ that matched (`nedl_thread.cc`, `nedl_capture_*.cc`, `nv_capture_stats.cc`): the notifier test
   as a local `nedl_notifier *n = &self->ntf; if (n->obj && n->id != -1) n->obj->vt->notify(n->obj, n->id, 4);`;
   vtable calls through C function-pointer vtables, not `virtual`; callees declared `int` even when the result is
@@ -299,6 +303,8 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   order of the entry stores wrong (26-29).
   For `9a0`, empty asms at 20 slots, r0-r7 pins over every slot pair and an `int`/`void` callee sweep stay at 25
   halfwords.
+  In `b00`, `(e[n] & 0xf8) != pes_sub_id(type)` (for the `cmp/eq` operand order) and `*len > *pos + 6` loop tests
+  are worse (28-54).
 - Under q3.3 an `if (p->obj)` priv test matches either with `int r = 0;` before `NvVidPriv *p` or as the plain
   return form, depending on the function.
 - `FUN_080ddc00` (video configure, `src/io-media-nvidia/park/nv_video_configure.cc`): 38 lines, all in the two
@@ -338,6 +344,11 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   `void *`) and the type of `m_signal` don't swap r4/r5 either.
   Asm runs, hard-register dummies and an asm-laundered result inside a statement expression in the
   `m_signal` initializer, `m_signal` set in the body, and an `int`/`void` callee sweep stay at 32-34.
+  Duplicated body and initializer stores, loop shapes (pointer, reference, `int i`, `<= 86`) and moving the
+  0x964-0x96c stores to the body stay at 32 or above. The rename dump explains the swap: the chain reloaded after
+  `nv_render_signal()` can't keep its own r1 and takes the oldest tick, r4 (ticked in block 1 by the `this + 200`
+  vptr chain, which closes after the `this + 76` one that gets r5); the original needs r4 unavailable or ticked
+  after r5 there.
 - Mangled names the C++ calls or emits (base ctors like `_ZN7CThreadC2EPKcii`, vtables) don't resolve through
   `asmtree-syms` in build.sh: alias them to layout names with `__asm__(".set _ZN7CThreadC2EPKcii, FUN_08166c80")`
   (`enc_audio_source_queue.cc`). Constructors that only match as real C++ are written out of class, `X::X() :
@@ -396,6 +407,10 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   used in the error block (the draft) 13. Left: the EOS block's renames (`this + 124`, vt, `eos` in r0/r2/r8, the
   original r7/r0/r2), the `error` address (r7, original r8) and the `len` store register. Greedy asm runs and pins
   on top, asm uses of `this`/`r`, a `may_alias` sweep and a function-scope `l` stay at 13 or worse.
+  The original's first branch (`tst r6,r6; bf`) targets the second test's `bt`, not the `bra` after it: the second
+  test's compare and jump were in different blocks before bbro (a value in T joined from both paths), where ours
+  threads the jump. `bool z` forms (`z = rd.more == 0 && l == 0`, `z = false; if (rd.more == 0) z = l == 0`),
+  ternaries, `goto`s and a duplicated-store sweep don't give it (13 or 205).
 - NV video queue (`nv_vqueue_*.cc`): the real `<string>` with `-nostdinc` turns `if (NV_FAILED(r)) return r;` into
   `cmp/pz`, so use the hand-written string struct (`nv_stream_src.cc`); write large-offset fields flat (`q->st.x`) so
   GCC splits the bases itself; a separate store per switch case keeps cross-jumped r0-indexed tails; write a struct
