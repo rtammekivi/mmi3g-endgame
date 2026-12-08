@@ -1,4 +1,4 @@
-/* asmtree-cflags: -gcc=q3.3 -O2 -fomit-frame-pointer -frename-registers */
+/* asmtree-cflags: -gcc=q3.3 -O2 -fomit-frame-pointer -frename-registers -nopad */
 /* asmtree-syms: __gxx_personality_sj0=0x08045c24 _Unwind_SjLj_Register=0x08295200 _Unwind_SjLj_Unregister=0x082952a0 _Unwind_SjLj_Resume=0x082958a0 atexit=0x08045b1c */
 struct au_lock {
     int d[2];
@@ -22,7 +22,7 @@ extern char nv_mutex_obj __asm__("d_08380ee0");
 extern "C" int atexit(void (*f)(void));
 void nv_mutex_init(void *m) __asm__("FUN_08165320");
 void nv_mutex_tcf(void) __asm__("FUN_080a0d60");
-int nv_vsprintf(char *buf, const char *fmt, __builtin_va_list ap) throw() __asm__("FUN_08045048");
+int nv_vsprintf(char *buf, const char *fmt, __builtin_va_list ap) throw() __asm__("vsprintf");
 void nv_trace_emit(nv_trace *t, char *buf, int n) __asm__("FUN_08162ec0");
 
 void nv_trace_vprint(nv_trace *t, int level, const char *fmt, __builtin_va_list ap) __asm__("FUN_080a29e0");
@@ -39,7 +39,7 @@ void nv_trace_vprint(nv_trace * const t, int level, const char *fmt, __builtin_v
         if (n >= 0) {
             if (t->x4)
                 t->x4(t->buf, n);
-            else if (t->x0)
+            if (t->x0)
                 nv_trace_emit(t, t->buf, n);
         }
     }

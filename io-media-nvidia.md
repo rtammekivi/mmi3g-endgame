@@ -116,18 +116,6 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   and its frame is 28 bytes, not 32: the original also caches `&m->st - 4`, `&ts` and `&m->xb0` in frame slots
   12/16/20 and keeps `-d` for the notify check at 24/28. The 1e8 ns `timespec` step (`__divdi3` twice plus a
   multiply-subtract for `%`) and the loop body after it are still out of order.
-- `FUN_08079260` and `FUN_080792c0` (io-media graph devctl set-string handlers, `src/io-media-nvidia/park/graph_devctl_set.c`):
-  register allocation. The original keeps `p = &msg->h` in r0, the data pointer in r8 and `data + p->b` straight in
-  r5, and sums `(a + 8) + b`; every order of the `p`/`data`/`value` locals, `(char *)(p + 1)` and `sizeof + p->a +
-  p->b` against `p->b + (a + 8)` gives the data pointer r0 and the sum `(b + 8) + a`. The `ops` stack argument is
-  loaded at entry into r9, which `struct dev_ops *f = ops;` reproduces. A local for `p->a` or for `p->a + sizeof *p`, the sum built
-  in two statements and `(len -= ...) != p->b` don't change the sum order.
-  Also tried: `msg->h.a` loads for the length and `a < 2` test (the original reads `a` off `msg`, `b` off `p`),
-  `(unsigned)` casts against reassociation, the length as `value + a + 8 - data` (22 lines, closest), `char *`
-  differences over `p`, and the 2.95 `-O2` sub-flags; `-fcse-follow-jumps` makes it worse.
-  Hard-register locals (`data` r8, `f` r9, `p` r0, `value` r5) with `a` read off `msg` and `(a + 8) + p->b`
-  reach 10 lines: `p` and `data` are set up in the other order and `a` lands in r2 (the original r3); a hard
-  `value` makes the function copy `msg` out of r5 first.
 - `FUN_08079780` (graph devctl metadata get, `src/io-media-nvidia/park/graph_md_get.c`, goes at the start of
   `graph_devctl_misc.c`): matches up to the string-length loop. The frame is one struct (header, wide strings,
   `iov[49]`, lengths, UTF-8 pointers) and the spill slots follow the declaration order `f, d, name, h, buf, k, total,
@@ -199,11 +187,6 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
 - The `int`-callee idiom isn't universal: `FUN_0809bf00` needs `void` callees and `FUN_0809c040` a mix, so try both.
   `-fno-regmove` in the cflags fixed `FUN_0809c7a0` (`nedl_surf_info.cc`); one shared loop counter for two loops
   fixed `FUN_0809d420`.
-- `FUN_080a29e0` (trace vprint, `src/io-media-nvidia/park/nv_trace_vprint.cc`): 77 of 288 halfwords differ, flow and
-  frame match (guard byte at 0x83807a4, `nv_mutex_init` on first use plus `atexit`, an `au_lock`, `vsprintf`-like call
-  `FUN_08045048`, then the `x4` callback or `FUN_08162ec0`). The original loads the `va_list` words (`@(16..32,r5)`)
-  in a different order and keeps the lock helper in r11 where ours uses r10. A `throw()` on the callee, `long n`, `n`
-  declared first, a one-element array or struct for the result, and `volatile`/asm uses of `n` don't change it.
 - `FUN_0809a6a0` (NEDL cmd 22, `src/io-media-nvidia/park/nedl_cmd22.c`): the original loads 0 three times (r2 for
   sync/result, r0 for arg[9], r2 again for arg[8]) and loads the last stack argument early; ours zeros from one r0.
   cmd before the zeros comes closest; store orders, a chained assignment, a `long long` zero and the stack arguments
@@ -211,7 +194,9 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   but the rest drifts (29 lines against 14); a store-order hill climb reaches 23, an inline send helper 30.
   `long long` pairs for sync/result and for `arg[8..9]` (27) don't help either.
 - `FUN_0809fba0` (NEDL worker): SjLj, about 1 KB (to 0x80a0132) with the notifier scope, a float compare
-  against a pool constant and the trace guard. Not tried.
+  against a pool constant and the trace guard. Not tried; decoded: a 0x1e0 frame, `au_lock` (`FUN_08165640`/
+  `FUN_08165740`), `nv_sem_get` (`FUN_080a1fa0`), calls to `FUN_08156420`, `FUN_08165a80`, `FUN_080a2540`,
+  `FUN_080a0400`, `FUN_080a1f60`, `FUN_080a2160`, `FUN_080984c0`, trace strings 0x82a59e8 and 0x82a5a14.
 - `FUN_08096800`/`FUN_080970a0` (`Nedl::Nedl` C2/C1, `src/io-media-nvidia/park/nedl_ctor.cc`): flow, member
   layout, profiler block, loops, handler table, landing pads and LSDA match; 1164 of 1916 lines differ, all register
   and schedule cascade. The first 144 lines match: the member stores before `m310` need `long` for `m220`, `m224`,
@@ -220,11 +205,13 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   anchor constant in r0 (the original's ends in r0 by renaming, so it started elsewhere). Tried: the ctor as a
   void/int inline wrapper, with and without `throw()`, types of `m370`..`m380`, the 0x20c members in a sub-struct
   (wrong base register), `memset` for the 0x3b0 zeros (a library call; seven `long long` stores match), the profiler
-  pair as a struct at 0x3bc, and a 700-step type sweep over all scalar members.
+  pair as a struct at 0x3bc or as a sub-object at 0x3ec with an inline ctor, and a 700-step type sweep over all
+  scalar members.
 - `FUN_0809b4a0` (NEDL capture port alloc, `src/io-media-nvidia/park/nv_port_alloc.cc`, SjLj): flow, slots and the
   `negc` mode argument (an inline `bool nv_pal()` in `nv_pal(std) ? 2 : 1`) match. Left: the surface fill colour is
   built as `0xff108000 | 0x80` in the original (a `mov.w 0x80; or`); a local for `0x80` gives the `or` but
-  reorders the loop counter update, a folded constant keeps the loop; the `new nv_grab` block before the rate call
+  reorders the loop counter update (`c | 0x80` with `c = 0xff108000` in eight forms: the `or` comes back but the
+  loop tail reloads `i` into r0, 99 lines), a folded constant or a hard-register r2 `0x80` keeps the loop; the `new nv_grab` block before the rate call
   is scheduled differently (`self + 0x1fc` slot and the `mov #1` call-site register).
 - `nedl_nvma_init.c` (0x809abc0, NVMA init): the trace init stores `size` before `level`, and both version
   results go through one `ok` variable (`ok = nvma_version(...); if (ok == 0) ...; ok = nvma_rm_version(&rm);`):
@@ -235,24 +222,30 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   rematerialises 0; `ce60` stores `running` (0x528) through base `self + 0x4fc` with `@(44)`, ours r0-indexed.
   vt/function-pointer locals, real virtuals, store orders, zero locals, sub-struct pointers and `volatile` don't help.
   For `cb60`, a union-with-`char` `set_mode` field plus a function-pointer local after the md stores gives the
-  original schedule but swaps the vt/value/0x52 registers (12); fn/vt local permutations bottom out at 7.
+  original schedule but swaps the vt/value/0x52 registers (12); fn/vt local permutations bottom out at 7, and an
+  `int`/`long`/`unsigned` sweep over the md fields with and without the union stays at 4.
 - `FUN_0809d4c0` (capture frame done, `src/io-media-nvidia/park/nv_frame_done.cc`): 105 of 688 halfwords, same size.
   `fill = 0` declared before the sub rect (its zero stores the rect's `p0`), set under `__builtin_expect(..., 1)`, the
   sub rect stores in `p0.x, p1.x, p0.y, p1.y` order, and the std test is `!x0 || (!x8 && x30c)`. Left: in the first
   block the original loads `mixer` into r14 before `fill`'s `mov #0,r14`, ours sets the zero first; the rest is
   regrename picks (call-address registers r8/r9, test temporaries) and the `nedl_aspect_fit` argument copies. Flags,
-  the `fill` position, a mixer local and the 24 rect store orders don't move it.
+  the `fill` position, a mixer local (also as a hard-register r14) and the 24 rect store orders don't move it.
 - `FUN_0809da20` (capture render frame, `src/io-media-nvidia/park/nv_render_frame.cc`): SjLj, same size, 20
   normalized lines. Left: after `nv_surf_fill` the original loads the spilled `self + 0x1fc` base (for `dirty`)
   and `b` before the pop of the pushed fifth argument, the base through `@(28,r2)` with `r2 = sp + 0xfc` inherited
   from the `r` store; ours loads it after the pop r0-indexed. The rest follows: the e004 block loads `m.surf`
   before the base and 0x22c later, the r9 pop and the pool split. Plain `self->dirty = 1` (moves the loads before
   the pop but keeps the r0 index), a `rf_cap *` copy, `int *` to `dirty`, `b` read after the store, `int`/`!= 0`
-  `neg`, `b < 0` in the temporary and a statement expression don't fix it.
-- `FUN_080a4d20` (SjLj, `nv_obj` member next to the mixer setters in `nv_obj_mixer_set.cc`, to 0x80a5264): not
-  tried. Decoded: `nv_guard g(owner, h, 8)`, `!x8`, null list and `n > 5` early returns, `n == 0` returns 1;
-  then a local `std::set<unsigned>` (20-byte header, `new`/insert calls) over the 12-byte entries, with a
-  trace-and-fail path for a channel outside 1-5 and for a duplicate.
+  `neg`, `b < 0` in the temporary and a statement expression don't fix it; neither do `dirty` before `t`, `t` or
+  `neg` before the fill, or `r` declared apart.
+- `FUN_080a4d20` (route set, `src/io-media-nvidia/park/nv_obj_routes_set.cc`, SjLj, LSDA 0x837aa66, to 0x80a53a0):
+  6 normalized lines plus the LSDA literal. The 3.3.5 headers have no `<set>`, so the draft wraps `std::_Rb_tree`
+  from `<map>` and aliases its instantiations to `FUN_080a54a0`/`FUN_080a5500`/`FUN_080a5580`; entries are reached
+  as `(nv_route *)(i * 12 + (unsigned)list)` for the `macl + base` order. Left: in both trace inits the original
+  loads `_Znaj`'s address before `0x2000`; ours after, because `update_equiv_regs` moves the single-use address load
+  next to the call, and with equal sched2 priority the later luid loses. A pointer guard as in
+  `dsp_iface_crash.cc`, a function-pointer local, `t->size` or a size local as the argument, `new char[]`, a
+  function-local static object and the 24 store orders don't move it; `__builtin_expect` on the guard is far worse.
   The mixer get/set pairs (`nv_obj_mixer_set.cc`) store the guard's pointer as an `int` (see the CDDA scope).
 - "Copy q before `add #N`" (`mov r4,rX; add #N,rX`) comes from converting `this` to a base class at offset N inside a
   member function (`nv_vqueue_put.cc`: `struct NvVq : NvVqBase, NvVqHost` with member `put` labelled
@@ -371,7 +364,8 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   lines); the final `r >= 0 || r == 0x8000001c` becomes branch-free `movt`/`or` where the original branches twice.
   Two `if`s with the same body, the inverted `r < 0 && r != ...` error block (with or without
   `__builtin_expect`) and an if/else with one `return` all make it worse; `NV_SUCCEEDED(r)` in it (209) and
-  `__builtin_expect` on either half alone don't bring the branches back. Its bigger sibling `FUN_080e52e0` shares the block and stays in asm.
+  `__builtin_expect` on either half alone don't bring the branches back; `NV_FAILED` and nested forms with
+  expects stay at 210 or more. Its bigger sibling `FUN_080e52e0` shares the block and stays in asm.
 - NV video queue (`nv_vqueue_*.cc`): the real `<string>` with `-nostdinc` turns `if (NV_FAILED(r)) return r;` into
   `cmp/pz`, so use the hand-written string struct (`nv_stream_src.cc`); write large-offset fields flat (`q->st.x`) so
   GCC splits the bases itself; a separate store per switch case keeps cross-jumped r0-indexed tails; write a struct
@@ -381,6 +375,8 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   `{long long, int, int}`. The original stores `out` before `q` in the prologue, zeroes the struct from three
   registers and reloads `name.p` after the terminal store; returning `p` instead of the local gives the reload
   but 32 more bytes, and `-fno-strict-aliasing`, `__builtin_expect` on the type test and the local order don't help.
+  The draft's `c_str` as `n = size(); data()[n] = terminal; return data();` gives the reload at the same size, and
+  the `out` stores in `t, valid, x` order bring it to 87 lines; the rest is register picks.
 - `FUN_080e6980` (video queue reconfigure, `src/io-media-nvidia/park/nv_vqueue_reconfigure.cc`): `__builtin_expect(i->width
   == w, 1) && __builtin_expect(i->height == h, 0)` gives the block order; the probe callee's address lands in r8, so
   `&rate` spills (8-byte frame vs 4) and aspect/rate swap fr12/fr13. Load order and flags don't help.

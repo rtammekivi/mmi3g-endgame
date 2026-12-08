@@ -132,6 +132,11 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   `path = p; path++;` gives the original's `mov; add`. A local-alloc tie inside one block (the loaded `mode` and its
   `and` result in r2, the mask in r1, ours the other way round) takes a block-scoped
   `register unsigned m __asm__("r2") = o->mode;` (io-media-nvidia `mm_resolve.c`).
+- **Partial sum kept apart (2.95)**: `mov r3,r2; add #8,r2; add r2,r1` (`(a + 8)` in a new register, then added
+  into `b`'s) where every one-expression form reassociates to `(b + 8) + a` is a local `unsigned s = a + 8;`
+  declared after the other locals and tested as `b + s`. A struct pointer the original keeps in r0 for
+  `@(4,r0)` loads, where ours folds the field into the parent's offset, is a hard-register local
+  `register struct dev_hdr *p __asm__("r0") = &msg->h;` (io-media-nvidia `graph_devctl.c` set handlers).
 - **Blocking `R0_REGS` so `b`/`i` take `r3`/`r2` and a hoisted constant takes `r7` (2.95 SH-4)**: in indexed byte
   loops (`mov.b @(r0, rN)`), both base `b` and index `i` get `pref R0_REGS`; when the loaded byte is narrowed to
   `GENERAL_REGS` (`(unsigned char)b[i] == ' '`, local-allocated to `r1`), whichever of `b`/`i` allocates first takes
@@ -1034,6 +1039,21 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   `m == 0` test) while the rest of the function uses a callee-saved copy, where ours copies first and moves the
   second parameter out of `r5`, is the flag read through the parameter and everything else, the null test included,
   through a copy: `struct Modem *p = m; if (m->a[0] && m->b[0]) open = 1; if (p == 0) ...` (sModem_Start_SysCallCB).
+- **SjLj call result in a frame slot**: a result the original spills (frame 4 bytes larger, reloaded for a second
+  use) where ours keeps it in a register is live across a later throwing call. A callback that branches back to the
+  next test (`bra` to the `x0` load) is `if (a) f(n); if (b) g(n);`, not `else if` (io-media-nvidia
+  `nv_trace_vprint.cc`).
+- **Nothrow libc import under its own name**: a hand `extern "C" int vsprintf(...) throw();` still gets a call-site
+  store (the builtin's declaration wins); `int nv_vsprintf(...) throw() __asm__("vsprintf");` keeps it nothrow and
+  links to the import (io-media-nvidia `nv_trace_vprint.cc`).
+- **No `<set>` in the 3.3.5 headers**: wrap `std::_Rb_tree` from `<map>` with `std::_Identity` and `std::less`,
+  and alias the emitted instantiations to the firmware's copies with `.set` plus `-linkonce=` (io-media-nvidia
+  `park/nv_obj_routes_set.cc`).
+- **Index arithmetic order**: `mul.l; sts macl; add base` (base added last) is `(T *)(i * sizeof(T) + (unsigned)p)`;
+  `&p[i]` puts the base first.
+- **Late call-address load (q3.3)**: a single-use symbol load for a call is moved next to the call by
+  `update_equiv_regs`, so it takes a late luid and loses equal-priority sched2 ties to earlier constants. Check with
+  `-dR -fsched-verbose=5`; function-pointer locals and argument forms don't keep it early.
 
 ## 5. Sweep small hypotheses instead of guessing one by one
 
