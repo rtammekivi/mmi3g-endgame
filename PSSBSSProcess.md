@@ -321,13 +321,6 @@ noted. Halfword and line counts are the size of the difference.
   it. Reading `*src` in each case instead of a `c` local and a `char *q = dst++` copy fixed the rest.
   `goto fail` to a `fail: return 4;` kept in any one of the four places (so the others merge into that block) is
   worse (59-83), and single asm uses of every variable at every statement give nothing below 25.
-- RcssMsgReceive_PowerState (08108710, 2 halfwords, C in out/wip/pss-rcss): the original stores `old310` (frame @12)
-  and then the `old308` spill (@24) before loading the first RcssEnum_ToValue table address into r4; ours loads the
-  table first and stores @24 before @12. The C reads `old308` before `old310` (the other order rotates
-  r8/r9/r10 for 20 diffs), declares `ok` first (frame @16), `flag` (@20) after the pointers, and needs `goto out` for the
-  early `ok == 0` exit. Permutations of the five read/assign statements, declaration orders, a memory-clobber asm
-  and the diagnostic reference asm (s, msg, ok, flag, old, power, `&s->grc->data` and its fields) at every statement,
-  singly and in pairs, don't change it.
 - RcssMsgReceive_CallList (08108b54, 4 halfwords, C in out/wip/pss-r3c with its gremotectrl.h diff, needs
   `-fno-cse-follow-jumps` and an r2-pinned zero for `fd40 = 0`): the numberL error block. The original leaves both
   the `bt` past it and its `bra` to the shared SendError tail unfilled (`bt; mov.l @r10,r4; mov.l msg,r5; bra; nop`).

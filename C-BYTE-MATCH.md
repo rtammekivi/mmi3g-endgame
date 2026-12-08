@@ -56,6 +56,12 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   slot written twice) means the slot had no name: bind the value to a reference temporary (`const int &a = f();`,
   `const T &g = T(...)` for a struct passed by address; io-media-nvidia `nv_obj_start.cc`), or put the field in an
   anonymous union with a `char` member so it is in alias set 0 (`nedl_frame_in.cc`).
+- **Stack stores issued before a call's argument load**: sched2 gives a literal argument load (`mov.l t,r4`) a
+  higher priority than stores ahead of the call, whose dependence on it costs nothing. The original storing first
+  had a block boundary there: `__asm__ volatile ("");` after the stored values' assignments. The barrier also holds
+  back the call-address load the original issues before the stores; load it into a function-pointer local pinned
+  to the original's call register before the barrier (`register int (*tv)(...) __asm__ ("r9"); tv = f;`, the
+  calls through `tv`; unpinned it swapped registers with a base pointer). RcssMsgReceive_PowerState.
 - **Struct assignment vs `memcpy`**: a call to `__movstr_i4_odd` or `__movstr_i4_even` with `r6 = bytes / 8 - 1` (plus 4 for `_odd`) is `*(Struct *)dst = src;`, not `memcpy`.
 - **Call arguments hoisted into a switch test**: an arm's `mov r15,r4` and `mov.l s,r5` issued before the `bf` of
   its `case` test (the other arms setting both again and jumping to the shared call), where ours loads only `r5` in
