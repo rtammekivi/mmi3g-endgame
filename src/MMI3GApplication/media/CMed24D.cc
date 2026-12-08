@@ -1,0 +1,173 @@
+/* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -Isrc/MMI3GApplication/hb */
+/* asmtree-syms: _ZN8CHBTraceC1EPK12CHBTraceInfo=0x08079758 _ZN8CHBTraceD1Ev=0x0807970c _ZN3RowC1Ev=0x08f5b518 _ZN3RowD1Ev=0x08f5b550 _ZN7VariantC1Ev=0x08328cc4 _ZN7VariantD1Ev=0x08305d40 _ZN9CHBStringD1Ev=0x08077774 */
+#include "CHBString.h"
+#include "CHBTrace.h"
+
+struct Variant {
+    char v[8];
+    Variant() __asm__("FUN_08328cc4");
+    ~Variant() __asm__("FUN_08305d40");
+    Variant &operator=(const Variant &v) __asm__("FUN_0832900c");
+    unsigned toUInt() const __asm__("FUN_083290aa");
+    CHBString toString() const __asm__("FUN_08329238");
+};
+
+struct Row {
+    char r[12];
+    Row() __asm__("FUN_08f5b518");
+    ~Row() __asm__("FUN_08f5b550");
+    Variant get(int col) const __asm__("FUN_08f5b5a8");
+};
+
+struct Status {
+    char s[4];
+    Status(const Status &);
+};
+
+struct ResultSet {
+    virtual void v0();
+    virtual void v1();
+    virtual void v2();
+    virtual void v3();
+    virtual void v4();
+    virtual void v5();
+    virtual void v6();
+    virtual void v7();
+    virtual unsigned count();
+    virtual void v9();
+    virtual void v10();
+    virtual void v11();
+    virtual Status row(unsigned i, Row &r);
+};
+
+extern const CHBTraceInfo trace087cd8fc __asm__("d_09cfa384");
+extern const char s087cd8fca[] __asm__("s_09625d70");
+extern const char s087cd8fcb[] __asm__("s_09625d9c");
+extern const char s087cd8fcc[] __asm__("s_09625e14");
+extern const char s087cd8fcd[] __asm__("s_09625b8c");
+
+struct Cls087cd8fc {
+    void f(int *p, ResultSet *rs) __asm__("FUN_087cd8fc");
+
+    char m_pad0[16];
+    ResultSet *m_16;
+    char m_pad20[44];
+    int m_64;
+    int m_68;
+};
+
+void Cls087cd8fc::f(int *p, ResultSet *rs)
+{
+    CHBTrace trace(&trace087cd8fc);
+    char *self = (char *)this;
+    if ((rs == m_16) & (rs != 0)) {
+        if (*p == 0) {
+            if (rs->count()) {
+                Row row;
+                Variant v;
+                rs->row(0, row);
+                v = row.get(0);
+                m_68 = v.toUInt();
+                trace.info(s087cd8fca, m_68);
+                (*(void (**)(void *, int))(*(char **)self + 80))(self, 1);
+            } else {
+                trace.error(s087cd8fcb);
+                (*(void (**)(void *, int))(*(char **)self + 80))(self, 2);
+            }
+        } else {
+            trace.error(s087cd8fcc, *p);
+            (*(void (**)(void *, int))(*(char **)self + 80))(self, 2);
+        }
+    } else
+        trace.error(s087cd8fcd);
+}
+
+extern const CHBTraceInfo trace087cd298 __asm__("d_09cfa3f0");
+extern const char s087cd298a[] __asm__("s_09625ae8");
+extern const char s087cd298b[] __asm__("s_09625b20");
+extern const char s087cd298c[] __asm__("s_09625b4c");
+extern const char s087cd298d[] __asm__("s_09625b8c");
+
+struct Cls087cd298 {
+    void f(int *p, ResultSet *rs) __asm__("FUN_087cd298");
+
+    char m_pad0[16];
+    ResultSet *m_16;
+    int m_20;
+    int m_24;
+    CHBString m_28;
+};
+
+void Cls087cd298::f(int *p, ResultSet *rs)
+{
+    CHBTrace trace(&trace087cd298);
+    char *self = (char *)this;
+    if ((rs == m_16) & (rs != 0)) {
+        if (*p == 0) {
+            if (rs->count()) {
+                Row row;
+                Variant v;
+                rs->row(0, row);
+                v = row.get(1);
+                m_28 = v.toString();
+                if (trace.isEnabled(64))
+                    trace.debug(s087cd298a, m_20, m_24, m_28.c_str());
+            } else
+                trace.warning(s087cd298b, m_20, m_24);
+            (*(void (**)(void *, int))(*(char **)self + 80))(self, 1);
+        } else {
+            trace.error(s087cd298c, *p);
+            (*(void (**)(void *, int))(*(char **)self + 80))(self, 2);
+        }
+    } else
+        trace.error(s087cd298d);
+}
+
+class Obj087a15a4 {
+public:
+    virtual void v0();
+    virtual void v1();
+    virtual void v2();
+    virtual void v3();
+    virtual void v4();
+    virtual void v5();
+    virtual void v6(void *p);
+    virtual void v7(unsigned v);
+};
+
+extern const CHBTraceInfo trace087a15a4 __asm__("d_09cf9554");
+extern const char s087a15a4a[] __asm__("s_0960221c");
+extern const char s087a15a4b[] __asm__("s_09602240");
+extern const char s087a15a4c[] __asm__("s_09602264");
+
+struct Cls087a15a4 {
+    void f(ResultSet *rs) __asm__("FUN_087a15a4");
+
+    char m_pad0[52];
+    Obj087a15a4 *m_obj;
+    char m_pad56[0x1dc - 56];
+    int m_1dc;
+    char m_1e0[4];
+};
+
+void Cls087a15a4::f(ResultSet *rs)
+{
+    CHBTrace trace(&trace087a15a4);
+    Row row;
+    rs->row(0, row);
+    unsigned a = row.get(0).toUInt();
+    m_obj->v7(a);
+    unsigned b = row.get(1).toUInt();
+    unsigned c = row.get(2).toUInt();
+    unsigned ok = (b == 1) & (c == 1);
+    if (ok) {
+        trace.info(s087a15a4a);
+        m_1dc = 1;
+    } else {
+        trace.info(s087a15a4b);
+        m_1dc = 0;
+    }
+    m_obj->v6(m_1e0);
+    if (trace.isEnabled(64))
+        trace.debug(s087a15a4c, row.get(0).toUInt());
+}
