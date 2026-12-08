@@ -233,7 +233,10 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   picks it for some insn (`-dg`: `Using reg N`). If the original's reloads cycle through `r0` as well as `r1`-`r3`,
   `r7`, an output reload of class `R0_REGS` puts it there: `{ register int z __asm__("r1"); __asm__ volatile (""
   : "=z" (z)); }` before the final `return` reloads through `r0`, and flow2 deletes the dead copy into `r1`, so
-  it emits nothing (eglMakeCurrent).
+  it emits nothing (eglMakeCurrent). A stack parameter tested with `cmp/eq #imm,r0` gives such a reload by
+  itself when read plainly: it stays in its incoming slot and each test reloads it into `r0`. Read through
+  `*(volatile int *)&p` the load is a pseudo that local-alloc puts in `r0`, and `r0` leaves the spill set
+  (hgeglContextCreateNative).
 - **Shared tail of two arms at `-O`**: GCC 3.3 crossjumps at `-O` too. Code jumping from one arm straight into the
   middle of the other's test (the `none` arm into `t->context != 0`, skipping `c->vgContext`), or one call reached
   from two arms that each loaded its function pointer, is the full test or call written in both arms
@@ -1292,9 +1295,11 @@ Before rewriting control flow or shuffling locals, verify every callee and param
 - **Which register a reload takes (GCC 3.3/3.4)**: reload1.c `find_reg` gives each reload (a call's address
   scratch, the general register a constant goes through into `fpul`) the register with the lowest spill cost,
   the summed frequency of pseudos allocated there and live across or set by the insn; hard registers live there
-  are excluded and ties go by `REG_ALLOC_ORDER` (SH: `r1`, `r2`, `r3`, `r7`, `r6`, `r5`, `r4`, `r0`). A reload in
-  `r0` where ours takes `r1` means every one of `r1`-`r7` was live or occupied at that insn in the original; check
-  the `.greg` dump's "Using reg N for reload" lines (hgeglContextCreateNative, parked).
+  are excluded and ties go by `REG_ALLOC_ORDER` (SH: `r1`, `r2`, `r3`, `r7`, `r6`, `r5`, `r4`, `r0`). That only
+  picks the spill set: `choose_reload_regs` then hands the registers out in turn, starting after the last one
+  used. So a reload in `r0` where ours takes `r1` usually means some insn needed an `R0_REGS` reload (a
+  `cmp/eq #imm` on a stack value), which put `r0` in the set; check the `.greg` dump's "Using reg N for reload"
+  lines (hgeglContextCreateNative).
 - **Incoming argument register read late**: a load through the incoming register (`mov.l @r6,r2`) after a value
   ours allocates to that register is postreload reusing the parameter's copy; an uninitialised `register int *l6
   __asm__("r6")` as an input of an asm on that value (`__asm__ ("" : "+r" (n) : "r" (l6));`) keeps `r6` live

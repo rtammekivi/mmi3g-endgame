@@ -2127,11 +2127,11 @@ void *hgeglContextCreateNative(HGEGLContext *share, HGEGLContext *first, int api
     switch (api) {
     case EGL_OPENGL_ES_API:
         f = 0;
-        if (*(volatile int *)&version == 1) {
+        if (version == 1) {
             if (s->gles1 == 0)
                 hgeglLoadGLES(s, 0);
             f = s->gles1;
-        } else if (*(volatile int *)&version == 2) {
+        } else if (version == 2) {
             if (s->gles2 == 0)
                 hgeglLoadGLES(s, 2);
             f = s->gles2;
