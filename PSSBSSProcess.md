@@ -372,8 +372,13 @@ noted. Halfword and line counts are the size of the difference.
 - RcCtrl_GcfMsgMgr_Ctrl_ResetCB (0811c670, C in out/wip/unpark-a; sRcCtrl_CtrlResetCallback.c calls it
   sRcCtrl_ResetEvent): the original copies the parameter to r2 in the prologue for the first `rc->nRcData` test in the
   closing==1 loop. The rewrite also places the -1 stores differently.
-- RcCtrl_GcfMsgMgr_Event_ServiceConnectCB (0811c974): not started, 0x69c bytes, a 17-state jump table after the
-  closing@8 check.
+- RcCtrl_GcfMsgMgr_Event_ServiceConnectCB (0811c974, first draft in out/wip/unpark-a3, 6 halfwords short, 48
+  opcode blocks off): a `do { mutex; switch (closing); switch (state) } while (state)` loop over 17 states, with
+  sRcCtrl_GetServiceDataPtrByName and RcCtrl_CopyRcModel inlined. The local RcModel is copied from an all-zero
+  68-byte constant at 08309530 (an initializer GCC doesn't count as zero, likely `{""}`), and the zero stores to
+  the other locals come before that memcpy, so the draft assigns it after the declarations. `renamed` is a
+  `_Bool` (`!renamed` is `xor #1`) spilled to frame 92. Left: e/cmd swapped (r9/r10), the zero stores take a fresh
+  r2 instead of `failed`'s r12, and the state bodies' delay slots and shared tails differ.
 - 081294f4 (~2680 bytes): not started.
 - 0812b470 (4528 bytes), 0812c620 (~13 KB, sPhone_ProcessResponse): not started.
 - sPhone_Callback (0812f964, 2644 bytes, C in out/wip/pss-r4d, 6 halfwords; sPhone_ProcessEvent and
