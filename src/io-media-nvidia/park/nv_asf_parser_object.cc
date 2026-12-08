@@ -202,6 +202,10 @@ int CNvAsfParser::Object(int *st)
     NvAsfObjN<40> o33;
     NvAsfObjN<44> o35;
     NvAsfObjN<40> od;
+    register int d8 __asm__("r8");
+    register int d10 __asm__("r10");
+    __asm__ ("" : "=r" (d8), "=r" (d10));
+    __asm__ ("" : : "r" (d8), "r" (d10));
     int r = ReadObject(&h);
     if (NV_FAILED(r) || r == 1)
         return r;
