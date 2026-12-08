@@ -238,15 +238,6 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   the pop but keeps the r0 index), a `rf_cap *` copy, `int *` to `dirty`, `b` read after the store, `int`/`!= 0`
   `neg`, `b < 0` in the temporary and a statement expression don't fix it; neither do `dirty` before `t`, `t` or
   `neg` before the fill, or `r` declared apart.
-- `FUN_080a4d20` (route set, `src/io-media-nvidia/park/nv_obj_routes_set.cc`, SjLj, LSDA 0x837aa66, to 0x80a53a0):
-  6 normalized lines plus the LSDA literal. The 3.3.5 headers have no `<set>`, so the draft wraps `std::_Rb_tree`
-  from `<map>` and aliases its instantiations to `FUN_080a54a0`/`FUN_080a5500`/`FUN_080a5580`; entries are reached
-  as `(nv_route *)(i * 12 + (unsigned)list)` for the `macl + base` order. Left: in both trace inits the original
-  loads `_Znaj`'s address before `0x2000`; ours after, because `update_equiv_regs` moves the single-use address load
-  next to the call, and with equal sched2 priority the later luid loses. A pointer guard as in
-  `dsp_iface_crash.cc`, a function-pointer local, `t->size` or a size local as the argument, `new char[]`, a
-  function-local static object and the 24 store orders don't move it; `__builtin_expect` on the guard is far worse.
-  The mixer get/set pairs (`nv_obj_mixer_set.cc`) store the guard's pointer as an `int` (see the CDDA scope).
 - "Copy q before `add #N`" (`mov r4,rX; add #N,rX`) comes from converting `this` to a base class at offset N inside a
   member function (`nv_vqueue_put.cc`: `struct NvVq : NvVqBase, NvVqHost` with member `put` labelled
   `__asm__("FUN_080e6de0")`); a free function with `static_cast` emits a null check instead. Try it on TS/PS

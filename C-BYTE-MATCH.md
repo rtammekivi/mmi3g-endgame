@@ -1053,7 +1053,9 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   `&p[i]` puts the base first.
 - **Late call-address load (q3.3)**: a single-use symbol load for a call is moved next to the call by
   `update_equiv_regs`, so it takes a late luid and loses equal-priority sched2 ties to earlier constants. Check with
-  `-dR -fsched-verbose=5`; function-pointer locals and argument forms don't keep it early.
+  `-dR -fsched-verbose=5`; function-pointer locals and argument forms don't keep it early. In io-media-nvidia's
+  trace init the original's early `_Znaj` load comes from a placement-new of a struct whose constructor initializes
+  `buf(new char[0x2000])` after a `const int size` member (`NvTraceInit` in `nv_obj_start.cc`, `nv_obj_routes_set.cc`).
 
 ## 5. Sweep small hypotheses instead of guessing one by one
 
