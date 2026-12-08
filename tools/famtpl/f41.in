@@ -1,0 +1,12 @@
+//@family 08558874
+//@shared-begin
+#include "CHBTrace.h"
+//@shared-end
+extern const CHBTraceInfo ti@@A@@ __asm__("@@P1@@");
+extern const char m@@A@@[] __asm__("@@P3.replace('d_', 's_')@@");
+void f@@A@@() __asm__("FUN_@@A@@");
+void f@@A@@()
+{
+    CHBTrace t(&ti@@A@@);
+    t.info(m@@A@@);
+}
