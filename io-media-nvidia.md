@@ -645,16 +645,15 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   and other `Alloc` size/store orders are no closer.
   Reader helpers parked: `FUN_0811fe60`, `FUN_081201e0`
   (`nv_asf_parser_wchars.cc`, `nv_asf_parser_wstr.cc`): `mov #2,r0`/`mov r15,r4` order in the inlined u16 read;
-  `FUN_08120020` (`nv_asf_parser_qwords.cc`, 10): renamed registers; rename chain 149 takes r7 where the original
-  has r2, and forcing r2 in `rnreplay.py` still leaves chain 504 in r8; loop body and outer loop forms don't help.
-  With r2 picked, r7-r10 and r13 must be busy or ticked there, but they are free in ours; eight more outer-loop
-  shapes (`for`, `do`, `goto`, pointer end) are further off. With `i < n` the `#8` lands in r0 (local-alloc,
-  after the `or`), so sched2 keeps it last; `i * 8` shifts, `+=`, a `do`/`while (++i < n)` and a test hoisted
-  above the `or` don't move it.
-  The byte loop's `i != n` (draft) is 10 but tests `cmp/eq #8`; the original's `i < n` loads `mov #8,r7` right after
-  the `__ashldi3` call, ahead of the `cur` store, where ours (16) loads it last into r8. A shift local, `p[i]`, an
-  `int` counter, a `do`/`while`, a temporary for the byte or the value and a local `p` copy are no closer. `NvAStr::p` must be `const char *` so it doesn't alias
-  `cur`.
+  `FUN_08120020` (`nv_asf_parser_qwords.cc`, 10): the byte loop is `i < n`, and the loop's `Need` takes an r7
+  hard-register dummy as a third argument (an `asm volatile` output; plain `asm` is hoisted out of the loop), which
+  keeps the `__ashldi3` address chain out of r7 so the `#8` renames to r7 like the original. Left: that `Need`
+  call's address (rename chain 149) takes r8 where the original has r2. r2 has tick 1 there; r7-r10 and r13 are
+  still unticked because blocks 8-10 (byte loop, swap) rename into exactly those registers later, so the
+  original renamed the `Need` block after them (a different pre-bbro block order). `goto` loops with the `Need`
+  at the bottom (65-77) and dummies in r8-r10/r13 across the call (93, they move `n`) are further off. Earlier:
+  `i * 8` shifts, `+=`, `do`/`while` forms, a shift local, `p[i]`, an `int` counter and eight outer-loop shapes.
+  `NvAStr::p` must be `const char *` so it doesn't alias `cur`.
 - NV ES demux (`NvEsDmx`, `nv_es_*.cc`): `NvEsInfo` (88 bytes) at 0, name 0x58, need_hdr 0x70, mode 0x84, per-stream
   obj 0x90, rate 0xa0 (float), type 0xa8 (5 = closed), eos 0xc0, pos 0xd0. `Reset()` needs `throw()` or the ctor gets
   SjLj. Read (`nv_es_demux_read.cc`) needs `__builtin_expect(need_hdr != 0, 1)` on both flags, or `p` and
