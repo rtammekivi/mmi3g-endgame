@@ -5,25 +5,21 @@ struct nedl_msg {
     void *sync;
     int *result;
 };
-
 int nedl_send_wait(void *self, struct nedl_msg *m) __asm__("FUN_080984c0");
-
 int nedl_cmd22(void *self, int a, int b, int c, int d, int e, int f, int g, int h) __asm__("FUN_0809a6a0");
-
 int nedl_cmd22(void *self, int a, int b, int c, int d, int e, int f, int g, int h)
 {
     struct nedl_msg m;
     m.sync = 0;
     m.result = 0;
+    m.cmd = 22;
     m.arg[0] = a;
-    m.arg[7] = h;
     m.arg[1] = b;
     m.arg[2] = c;
-    m.arg[3] = d;
-    m.arg[4] = e;
+    *(long long *)&m.arg[3] = *(long long *)&d;
     m.arg[5] = f;
     m.arg[6] = g;
-    m.cmd = 22;
+    m.arg[7] = h;
     *(long long *)&m.arg[8] = 0;
     return nedl_send_wait(self, &m);
 }

@@ -179,22 +179,16 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
 - The `int`-callee idiom isn't universal: `FUN_0809bf00` needs `void` callees and `FUN_0809c040` a mix, so try both.
   `-fno-regmove` in the cflags fixed `FUN_0809c7a0` (`nedl_surf_info.cc`); one shared loop counter for two loops
   fixed `FUN_0809d420`.
-- `FUN_0809a6a0` (NEDL cmd 22, `src/io-media-nvidia/park/nedl_cmd22.c`, 10 of 48 halfwords): the three zeros
+- `FUN_0809a6a0` (NEDL cmd 22, `src/io-media-nvidia/park/nedl_cmd22.c`, 7 of 48 halfwords): the three zeros
   (r2 for sync/result, r0 for `arg[9]`, r2 for `arg[8]`) are `*(long long *)&m.arg[8] = 0` (the DImode move splits
-  after reload into its own `mov #0` per word), without `-fforce-addr`; a store-order sweep then gives every
-  register. Left: the original stores `cmd` first (`mov #22,r0` ahead of the `h` load into r0); in the draft's order
-  `cmd = 22` comes late, and every order with `cmd` before `h` (sweep, 12 at best), an inline
-  `nedl_post(self, 22, ...)` with `cmd` as a parameter, asm runs and r0-r7 pins stay at 10 or above.
-  Earlier, without the `long long` zero: store orders, chained assignments, `long long` sync/result, `nedl_msg_init`
-  inlines, `arg[7..8]` as `(unsigned long long)(unsigned)h`, float or `short` fields and the `-fno-*` flags.
-  From the dumps: `mov #22` and the `h` load share r0 only after regrename (greg has every value in r1), so the
-  pre-sched2 order already had `cmd` before `h`. Regrename takes chains by last use, latest first, and gives each the
-  free register with the oldest tick; a model of that (checked against the draft and the cmd-first orders) gives the
-  original's registers with `cmd` before `h` only when `g` and `h` load together and store together after `d`-`f`
-  (`gl hl gs hs`, a DImode pair copy), with sync/result first as in `nedl_cmd20`. `park/nedl_cmd22_pair.c` (an
-  8-byte `struct nedl_pair` by value) gives `mov #22,r0` first, but the DI pair pseudo gets r1:r2, which overlaps the
-  r2 address reload of `d`-`f`, so reload builds a second `r15+64` base (33). `long long gh`, `&g` as a `long long`
-  or pair, a 5-int struct for `d`-`h`, member copies of the pair and other placements of it or the zero stay at 24+.
+  after reload into its own `mov #0` per word), without `-fforce-addr`. The paired copy is `d`/`e`, not `g`/`h`:
+  `*(long long *)&m.arg[3] = *(long long *)&d;` (or a `long long de` parameter) after `sync, result, cmd, a, b, c`
+  and before `f, g, h` and the zero gives `mov #22,r0` first and every register, and matches the first 16
+  instructions. Left: the original stores `c` (r7) after the call-address load, the `g` load and the `b` store, and
+  loads `e` into r7 after them; ours stores `c` and loads `e` right after the `d` load. All interleavings of `a`-`c`
+  with the other statements, `cmd` and zero positions, the pair on `e`/`f`, `f`/`g` or `g`/`h`, `long long`
+  parameters for every grouping of `b`-`h`, struct/`memcpy`/`double` pair copies, `long`/`void *`/`unsigned` stores
+  for `b`/`c` and 20 `-f` flags stay at 7 or above (`-fno-strict-aliasing` 25).
 - `FUN_0809fba0` (NEDL worker capture step, `src/io-media-nvidia/park/nedl_worker_idle.cc`, SjLj, LSDA 0x837a986,
   to 0x80a01c0): full draft, same size and block layout, 551 of 784 halfwords off (registers and scheduling from the
   `memset` of the 40-byte id on). The frame needs the second lock as a separate class with the same `.set` ctor/dtor
@@ -437,6 +431,12 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   which jump threading before reload didn't remove). `bool z = rd.more == 0 && l == 0; if (z)` (also via an
   inline, `(void)&l`, comma operands, `const int &`) folds to `or; tst` (205) or threads to the draft (13);
   `rd.more == 0 && rd.len == 0` as a value is 21.
+  A duplicate EOS test in the `more != 0` arm (`else if (rd.more == 0) goto eos;`, also via an `m` local, `m != 0`
+  first, `&& l == 0`, the EOS block before or after the tail) is folded by cse1's jump equivalence (13, or 220
+  with `&&`); `-fno-thread-jumps`/`-fno-cse-follow-jumps` don't keep it (300+). `z = more ? more : len` forms give
+  a T join but on the far-branch `bra` (21). By the passes the removed compare has to sit in the `more != 0`
+  fallthrough block (postreload's cselib clears at labels) and test a pseudo cse doesn't know equals `more` but
+  that ends up in `more`'s register.
 - NV video queue (`nv_vqueue_*.cc`): the real `<string>` with `-nostdinc` turns `if (NV_FAILED(r)) return r;` into
   `cmp/pz`, so use the hand-written string struct (`nv_stream_src.cc`); write large-offset fields flat (`q->st.x`) so
   GCC splits the bases itself; a separate store per switch case keeps cross-jumped r0-indexed tails; write a struct
