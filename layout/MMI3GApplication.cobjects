@@ -2068,3 +2068,13 @@ split src/MMI3GApplication/fam9/fam9_q.cc
 split src/MMI3GApplication/fam9/fam9_ev.cc
 split src/MMI3GApplication/fam9/fam9_es.cc
 split src/MMI3GApplication/fam9/fam9_ep.cc
+split src/MMI3GApplication/fam9/fam9_sl1.cc
+split src/MMI3GApplication/fam9/fam9_sl2.cc
+split src/MMI3GApplication/fam9/fam9_g_gencopyfields.cc
+split src/MMI3GApplication/fam9/fam9_g_genctorconst.cc
+split src/MMI3GApplication/fam9/fam9_g_gendefctor.cc
+split src/MMI3GApplication/fam9/fam9_g_genfactaddr.cc
+split src/MMI3GApplication/fam9/fam9_g_genlocalstatic.cc
+split src/MMI3GApplication/fam9/fam9_g_genproxyctor.cc
+split src/MMI3GApplication/fam9/fam9_g_gensphsetter2.cc
+split src/MMI3GApplication/fam9/fam9_g_gensphsetterobj.cc
