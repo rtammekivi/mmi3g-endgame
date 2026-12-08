@@ -150,6 +150,24 @@ an unused call does not count. `-fno-if-conversion` alone lowers fbusTransport_P
 VCard_ProcessThread (163 to 155), PB_GcfMsgMgr_Call_GetPhonebookCB (102 to 95) and AT_Process (56 to 50, 36 with
 `-fno-regmove`).
 
+Round a10 rescored every draft from the start of this list to bt_l2chEvent with `-fno-if-conversion` (aligned lines)
+and re-ran the flag/expect/asm sweeps under it (drafts and `.best.flags` in out/wip/unpark-pss-a10). Gains, flag
+alone then with the sweep: AT_Process 50, 28 (`-fno-regmove` and asm runs); bt_lnkReqDrop 82 to 68, 46; sdp_reqValid
+105 to 79, 64 (`-fno-cprop-registers`); bt_hciReqFind raw 69 to 47; bt_scoConnRequest raw 261 to 156;
+fbusTransport_Process 199 to 137, 133 (`max-cse-path-length=3`); PB_GcfMsgMgr_Call_GetPhonebookCB 102 to 95, 88
+(`-fno-rerun-cse-after-loop`); VCard_ProcessThread 168 to 164, 145 (path length 5);
+RcCtrl_GcfMsgMgr_Event_ServiceConnectCB 247 to 242, 221 (path length 2); sPhone_OpenCallback 683 to 654; small aligned
+gains for NetAccess_Init, sPhone_ResponseCallback and sPhone_ProcessResponseOK. No change for btlink_devctl and
+fbusl2cTransport_Close. Every `mov.w` pool constant of the drafts was checked against the firmware words: none is
+misread (the apparent differences are pool shifts and computed constants), except sVCard_OppObject_ClearAll's 0xfc
+base, which led to its match. Per-function tries: sml_b64Encode to 21 aligned / 35 raw with volatile reads of
+`in->len`/`in->pos` in the test only and `int d = in->len - in->pos; ... if (d > l) d = l;` (left: the prologue `tst
+r5,r5` schedule and the cnt/pos address registers); bt_hciReqFind to 15 aligned / 51 raw with the compare inlined in
+the loop (`int m`, `goto next`); sNetAccess_UpdateThread asm-output forms on `n`, `arg`, `err` and `result` stay at 2
+halfwords; btlink_devctl with `return` in case 0 fixes its tail but breaks the `c == 0` crossjump; AT_Process
+`len - 2`/`line + 2` placements do not help; DataAccess_SCResponse_BssServiceWriteCB with an r1 clobber on the
+`ctx->error` load gets r2 but moves the stores.
+
 - DataAccess_Init (08061e24, C in out/wip/pss-low11, sDataAccess_CheckDefValues inlined): the field stores, the
   `cfg == 0` flag spill and the config reads match; the PropertyFilter part is a `switch (r)` with `case 9` first and
   a `filter = m->filter` pointer local (r8 with `add #1`/`add #37` stores). The loop is left: the original keeps `i`
