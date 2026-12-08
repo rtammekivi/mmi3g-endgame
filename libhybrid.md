@@ -119,7 +119,8 @@ generated from the firmware file.
   difference is folded only in RTL, where the register is cheaper); a test whose value is branched on with `cmp/hs`
   and `bf` is such an inline, not a written comparison. The decode loops are `for (;;)` with a declaration and the
   `break` first, so they are not rotated.
-- `hgegl.c` (from `0x1e774`) is the library's own EGL (`hgegl.h`, internals in `hgegli.h`): every entry point
+- `hgegl.c` (from `0x1e774`, `.rodata` `0x48ac8`-`0x48b3c`, `eglChooseConfig`'s default attribute list) is the
+  library's own EGL (`hgegl.h`, internals in `hgegli.h`): every entry point
   gets the state (`0x218bc`), clears the error through the thread (`0x21a78`), then looks up the display. Its
   `.data` (`0x4ba34`-`0x4bae8`, the static first thread, display and the state) is still asm, reached through the
   GOT. A guard written `a && b` gives `negc`/`movt` into `tst`; an inline helper `&` gives `and #1`. Locks are
@@ -181,9 +182,9 @@ generated from the firmware file.
   before (`intersect`) ends at `2 mod 4` and the original pads it.
 - The OpenVG implementation (from `0x27480`) has no strings or structure of a published one (Khronos RI, AmanithVG):
   the only paths are Hybrid's own `libs/hgjava/src/c/core/*.c`, so it is Hybrid's in-house engine, decompiled by hand.
-- `eglChooseConfig` (`0x1ecac`), `eglCreatePbufferSurface` (`0x1f194`), `eglCreateContext` (`0x1fd6c`),
-  `eglMakeCurrent` (`0x207ec`) and `eglCreateImageSurfaceHG` (`0x21b50`): large attribute parsers and state
-  switches, parked at first sight; their C is a stub.
+- `eglCreatePbufferSurface` (`0x1f194`), `eglCreateContext` (`0x1fd6c`), `eglMakeCurrent` (`0x207ec`) and
+  `eglCreateImageSurfaceHG` (`0x21b50`): large attribute parsers and state switches, parked at first sight; their C
+  is a stub.
 - `hgeglContextCreateNative` (`0x23170`, 6 of 120): its C is a `switch` on `api` with `default: return r;`,
   `version` read through `*(volatile int *)&version` at each test and the tail `if (r == 0) return 0; return r;`.
   Left: the two early `return 0`s zero through `r1` where the original uses `r0`, and `hgeglLoadVG`'s address

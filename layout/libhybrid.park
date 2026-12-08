@@ -15,9 +15,6 @@
 @half 1b504 1b8e4
 	.long	fprintf@PLT-(HWGTextElement_updateDrawList+0xa2-(.))
 @half 1b8e8 1b934
-== park/FUN_0001ecac
-	.p2align 2
-@half 1ecac 1f194
 == park/FUN_0001f194
 	.p2align 2
 @half 1f194 1fb20

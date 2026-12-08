@@ -81,7 +81,7 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   (`NvAsfGuidRec rec;`), not into separate locals. A product used both for the allocation size and the offset of the
   next array, computed once across the `Alloc` call, is a local (`sz = count * 36`) written after the cursor
   rewind (`nv_asf_guid_recs.cc`).
-- **Struct assignment vs `memcpy`**: a call to `__movstr_i4_odd` or `__movstr_i4_even` with `r6 = bytes / 8 - 1` (plus 4 for `_odd`) is `*(Struct *)dst = src;`, not `memcpy`.
+- **Struct assignment vs `memcpy`**: a call to `__movstr_i4_odd` or `__movstr_i4_even` with `r6 = bytes / 8 - 1` (`_odd` copies one more word: 116 bytes give 13) is `*(Struct *)dst = src;`, not `memcpy`.
 - **Call arguments hoisted into a switch test**: an arm's `mov r15,r4` and `mov.l s,r5` issued before the `bf` of
   its `case` test (the other arms setting both again and jumping to the shared call), where ours loads only `r5` in
   the arm and crossjumps the `r4` copy into the tail, is ce3's IF-CASE-2 on the arm: it needs that edge predicted
@@ -1021,6 +1021,16 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   variable each make the caller's pseudo cse's class head. One variable reused for the caller's temporary, the
   helper's parameter, its product and its later count (`room` in r8) gives that pseudo the refs to outrank the
   parameter that the original puts in the next register (GCFMem_PutMemBlock).
+- **Minimum compared the other way round**: `mov rS,r1` (the bound) then `cmp/ge r1,rC; bt` with `mov rC,r1` on the
+  fall-through, where every `?:` spelling gives MIN_EXPR's `cmp/gt rC,r1; bf`, is an `if` into a fresh local:
+  `int m = size; if (count < size) m = count; count = m;` (eglChooseConfig).
+- **A short-lived index sharing a loop counter's variable**: one `i` used for a call result inside one loop
+  (`i = hgeglAttribIndex(attr)`) and as another loop's counter is one long pseudo that conflicts with everything
+  between and takes a callee-saved register from a value the original keeps there; a block-local `int k` for the
+  first use frees it (eglChooseConfig: 538 of 548 aligned from 368).
+- **Spill slot order of a cse'd address**: a spilled frame address (`&attrs[16]`, made at expansion) slotted before
+  a spilled counter means the counter is declared after the code that uses the address (a block opened after the
+  loop), since spill slots follow pseudo order (eglChooseConfig).
 - **MIN/MAX operand order**: `x = a >= b ? a : b` expands as `x = a; if (a >= b) skip; x = b` (`cmp/hs b,a; bt`);
   `b < a ? a : b` tests `cmp/hs a,b; bf` and `a < b ? b : a` starts from `b`. For the minimum, `b < a ? b : a` gives
   `x = a; cmp/hi b,a; bf` (GCFMem_PutMemBlock's `low`/`high`).

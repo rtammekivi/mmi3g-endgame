@@ -20,6 +20,12 @@
 #define EGL_MIN_SWAP_INTERVAL 0x303b
 #define EGL_MAX_SWAP_INTERVAL 0x303c
 #define EGL_OPENGL_ES_API 0x30a0
+#define EGL_DONT_CARE (-1)
+#define EGL_CONFIG_ID 0x3028
+#define EGL_MATCH_NATIVE_PIXMAP 0x3041
+#define EGL_SLOW_CONFIG 0x3050
+#define EGL_NON_CONFORMANT_CONFIG 0x3051
+#define EGL_TRANSPARENT_RGB 0x3052
 
 typedef struct HGEGLRef {
     short count;
@@ -211,6 +217,11 @@ extern int hgeglContextMatches(void *a, HGEGLContext *c, int api, int version) _
 extern int hgeglConfigCount(void) __asm__("FUN_00023610");
 extern int hgeglAttribIndex(int attribute) __asm__("FUN_00023620");
 extern int hgeglIsBoolean(unsigned v) __asm__("FUN_00023714");
+extern int hgeglConfigMatches(const int *config, const int *wanted) __asm__("FUN_00023726");
+extern int hgeglPixmapMatches(EGLConfig config, void *pixmap) __asm__("FUN_00024fb8");
+extern void hgeglConfigSort(EGLConfig *list, int count, const int *wanted, HGEGLState *s) __asm__("FUN_00024cfc");
+extern EGLConfig hgeglConfigPick(const int *wanted, EGLConfig *configs, int count, void *pixmap, HGEGLState *s,
+    int n) __asm__("FUN_00024be8");
 extern int hgeglDisplayInit(HGEGLDisplay *d) __asm__("FUN_00022d5c");
 
 extern int vgiMutexInit(void *m) __asm__("FUN_00024f58");
