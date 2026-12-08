@@ -672,12 +672,7 @@ noted. Halfword and line counts are the size of the difference.
   reloads `st`'s 0 from its slot, so level lands in r10 instead of r13 and the sprintf address is cse'd into r13.
   A `zero`/`lvl = 0` local (before or after `st`), `st` assigned later, volatile `st`, the 28 check after the
   join and the file-flag sweep don't give it.
-- Mds_PbDecodeUcs2Ext (081794c8, C in out/wip/unpark-pss-b2) and Mds_PbDecodeUcs2 (08179590): control flow right,
-  registers off. The Ext decoder (out/wip/unpark-pss-b3) is at 7 of 100 halfwords with out r9, ret r10, n r11,
-  max r12 pinned, a `char c` laundered through `__asm__ ("" : "=r" (c) : "0" (in[i]))` and `base + ((unsigned
-  char)c & ~0x80)`. Left: the original's `extu.b r1,r1; mov #127,r4; and r1,r4` (the 127 mask not folded into
-  the extension) and `buf[0]` stored from the raw r1. A volatile `in`, `% 128` and other mask/extension forms
-  don't give it. The UCS2 decoder uses three
+- Mds_PbDecodeUcs2 (08179590, C in out/wip/unpark-pss-b2): control flow right, registers off. It uses three
   inline helpers for the parameter copies, but in/out/len/max sit in other registers and the "80" null check is
   laid out inverted.
 - SieHfp_UrcCpin (08189f54, C in out/wip): the `add #-8,r15` of the SMS-type-1 call sits at the branch site in the

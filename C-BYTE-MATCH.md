@@ -122,6 +122,11 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   `struct { unsigned char v; } i;` (QImode, never promoted). With it the plain `while` loop matched, where
   the word-slot draft needed `goto` loops and wrappers to get close (io-media-nvidia `mfs_set_param` in
   `mediafs_2wire_input.c`).
+- **Raw byte reused after a redundant `exts.b`**: `mov.b @(r0,r8),r1; exts.b r1,r0; cmp/pz r0`, then `extu.b r1`
+  and a `mov.b r1` store from the raw load (ours: both from r0), is the same one-member struct in a register:
+  `struct { char c; } s; s.c = in[i];` with `s.c < 0`, `(unsigned char)s.c` and `buf[0] = s.c` (a promoted
+  `char` local feeds every use from the sign-extended copy). A mask that stays `mov #127,r4; and r1,r4` after the
+  `extu.b` instead of folding into `and #127,r0` is a local `int mask = 0x7f;` (Mds_PbDecodeUcs2Ext, 3.4 `-Os`).
 - **Function address register shared into an out-of-line error block (2.95 `-O1`)**: a `goto` handler placed
   before the loop that calls through a register the loop loaded (`jsr @r11` with no `mov.l`) where ours reloads
   the address: `-O1` has no `-fcse-follow-jumps`; adding it as a unit flag lets cse carry the address along the

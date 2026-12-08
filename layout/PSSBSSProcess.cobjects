@@ -3090,6 +3090,7 @@
 08179200 src/PSSBSSProcess/Mds_DialReqDone.c
 08179364 src/PSSBSSProcess/Mds_CallReqDone.c
 08179498 src/PSSBSSProcess/Mds_UssdAbortDone.c
+081794c8 src/PSSBSSProcess/Mds_PbDecodeUcs2Ext.c
 08179758 src/PSSBSSProcess/Mds_PbEncodeUcs2.c
 081797d0 src/PSSBSSProcess/Mds_AbortReq.c
 08179924 src/PSSBSSProcess/Mds_StartCallReq.c
