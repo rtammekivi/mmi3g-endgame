@@ -1,0 +1,28 @@
+//@family 0867e6b4
+//@shared-begin
+#include "CHBTrace.h"
+struct G {
+    char b[8];
+    G(const void *, ...);
+    ~G();
+};
+//@shared-end
+//@syms _ZN1GC1EPKvz=0x086eb0e4 _ZN1GD1Ev=0x086eb108
+extern const CHBTraceInfo ti@@A@@ __asm__("@@P2@@");
+extern const char info@@A@@[] __asm__("@@P4@@");
+char *c@@A@@(int, unsigned char) __asm__("@@P5@@");
+int d@@A@@(char *) __asm__("@@P6@@");
+char *e@@A@@(char *, unsigned char) __asm__("@@P9@@");
+int f@@A@@(char *self) __asm__("FUN_@@A@@");
+int f@@A@@(char *self)
+{
+    CHBTrace t(&ti@@A@@);
+    G g(info@@A@@);
+    unsigned char *pa = (unsigned char *)(self + @@H19@@);
+    int *pc = (int *)(self + @@H22@@);
+    unsigned char *pb = (unsigned char *)(self + @@H24@@);
+    unsigned char a = *pa;
+    if (a >= d@@A@@(c@@A@@(pc[12], *pb) + 76))
+        return @@I47@@;
+    return *(int *)(e@@A@@(c@@A@@(pc[12], *pb) + 76, *pa) + @@I61@@);
+}

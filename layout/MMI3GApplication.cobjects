@@ -2063,3 +2063,8 @@ split src/MMI3GApplication/fam11/fam11_pairlookup.cc
 split src/MMI3GApplication/fam11/fam11_a.cc
 split src/MMI3GApplication/fam11/fam11_listctorcap.cc
 split src/MMI3GApplication/fam11/fam11_listctorcap2.cc
+split src/MMI3GApplication/fam11/fam11_static.cc
+split src/MMI3GApplication/fam11/fam11_static2.cc
+split src/MMI3GApplication/fam11/fam11_b.cc
+split src/MMI3GApplication/fam11/fam11_c.cc
+split src/MMI3GApplication/fam11/fam11_hand1.cc
