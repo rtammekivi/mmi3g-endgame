@@ -108,28 +108,6 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
 
 ## Parked
 
-- `FUN_08046920` (mediafs status thread, `src/io-media-nvidia/park/mediafs_status_thread.c`, `-gcc=2.95 -O1`): flow
-  decoded in full. The four error handlers (clock, wait, timed wait, arm timeout) sit 32-aligned between the lock
-  failure return and the loop; `goto`s to labels placed before the loop give that order. In the original each
-  handler keeps its own `mfs_seek` call and jumps into the shared unlock with `&m->mutex` in r10/r12 or
-  through `out`, and the arm handler shares the clock handler's `mfs_seek`. Ours cross-jumps all four into one tail
-  and its frame is 28 bytes, not 32: the original also caches `&m->st - 4`, `&ts` and `&m->xb0` in frame slots
-  12/16/20 and keeps `-d` for the notify check at 24/28. The 1e8 ns `timespec` step (`__divdi3` twice plus a
-  multiply-subtract for `%`) and the loop body after it are still out of order.
-  Empty-asm runs (greedy over 87 slots), asm uses of `m` and an `int`/`void` sweep of every callee stay at
-  647-654 of 816.
-- `FUN_08079780` (graph devctl metadata get, `src/io-media-nvidia/park/graph_md_get.c`, goes at the start of
-  `graph_devctl_misc.c`): matches up to the string-length loop. The frame is one struct (header, wide strings,
-  `iov[49]`, lengths, UTF-8 pointers) and the spill slots follow the declaration order `f, d, name, h, buf, k, total,
-  mask`; `t->max` is read once into a local, the iov slot is `(char *)&md + k * sizeof *io + 88` (`&md.iov[k]` and
-  `md.iov + k` build `k * 8 + 88` and index off fp) and the mask test shifts `(unsigned)*mask`. Left: the original
-  hoists `&strs` (slot 0x290, read for `s - strs[i]`) and `&lens` (0x294, for the `lens[i]` store) and rebuilds `fp
-  + 0x220` in r11 for the `strs[i]` stores; ours hoists the split base `fp + 0x1fc` (stores at `+ 36`) and `&strs`,
-  builds `&lens` in place, and swaps `n` and the store base (r12/r11). Pointer locals for `strs`/`lens` after `mask`
-  add a third slot; `*(strs + i)`, a separate `s` store, `int i` and moving the `memset` don't help.
-  Separate local arrays for the `md` members (header, `wstr`, `iov`, `lens`, `strs`) put them at other frame
-  offsets under 2.95 (278 lines).
-  Greedy empty asms over 97 slots and an `int`/`void` callee sweep stay at 217 halfwords.
 - `FUN_08083f20` (event route build, called from `MmFinalizeGraph`, `src/io-media-nvidia/park/event_routes.c`, 2.95
   `-O2`): same instructions, but call-saved registers rotated (graph r10, event r12, inner index r13, buffer cursor
   r11 in the original; ours r11, r13, r10, r12) and the spilled `i * 28` offset and `first` flag swap their slots
@@ -186,24 +164,6 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
 - The `int`-callee idiom isn't universal: `FUN_0809bf00` needs `void` callees and `FUN_0809c040` a mix, so try both.
   `-fno-regmove` in the cflags fixed `FUN_0809c7a0` (`nedl_surf_info.cc`); one shared loop counter for two loops
   fixed `FUN_0809d420`.
-- `FUN_0809a6a0` (NEDL cmd 22, `src/io-media-nvidia/park/nedl_cmd22.c`, 7 of 48 halfwords): the three zeros
-  (r2 for sync/result, r0 for `arg[9]`, r2 for `arg[8]`) are `*(long long *)&m.arg[8] = 0` (the DImode move splits
-  after reload into its own `mov #0` per word), without `-fforce-addr`. The paired copy is `d`/`e`, not `g`/`h`:
-  `*(long long *)&m.arg[3] = *(long long *)&d;` (or a `long long de` parameter) after `sync, result, cmd, a, b, c`
-  and before `f, g, h` and the zero gives `mov #22,r0` first and every register, and matches the first 16
-  instructions. Left: the original stores `c` (r7) after the call-address load, the `g` load and the `b` store, and
-  loads `e` into r7 after them; ours stores `c` and loads `e` right after the `d` load. All interleavings of `a`-`c`
-  with the other statements, `cmd` and zero positions, the pair on `e`/`f`, `f`/`g` or `g`/`h`, `long long`
-  parameters for every grouping of `b`-`h`, struct/`memcpy`/`double` pair copies, `long`/`void *`/`unsigned` stores
-  for `b`/`c` and 20 `-f` flags stay at 7 or above (`-fno-strict-aliasing` 25).
-  The order comes from sched2 alone (SH runs no sched1 here). The `arg[9]` zero store depends on the pair's `e`
-  load (an r5 = sp + 64 load sched2 can't tell from an r15 store, both `long long` alias set) and the call-address
-  load waits on that store for r0, so ours is the fixed chain `c` store (r7) -> `e` load (r7) -> zero -> call
-  address, with the `c` store at priority 26 winning the LUID tie. The original puts the zero and the call address
-  before the `c` store and the `e`/`f`/`g` loads but after the `d` and `h` loads: in its insn stream the zero
-  sat between the `d` and `e` loads, which one `long long` copy can't give. The zero at each position for each
-  pair choice (best 7, the draft), `double`/two-`int` zeros or a `double` pair (34-40), and `may_alias`, enum,
-  `volatile` or duplicated stores on each field (sp-based stores are told apart by offset anyway) stay at 7 or above.
 - `FUN_0809fba0` (NEDL worker capture step, `src/io-media-nvidia/park/nedl_worker_idle.cc`, SjLj, LSDA 0x837a986,
   to 0x80a01c0): full draft, same size and block layout, 551 of 784 halfwords off (registers and scheduling from the
   `memset` of the 40-byte id on). The frame needs the second lock as a separate class with the same `.set` ctor/dtor
@@ -216,6 +176,9 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   Greedy empty asms over 56 slots (485), asm uses of `self` (463) and an `int`/`void` sweep of every callee
   (489) leave the cascade in place. `throw()` on the `vip_lock` constructor and on `nv_sem_count` (the draft)
   bring it to 408 of 784, with the same cascade from the zeroing on; on any other callee it doesn't help.
+  On top of that, empty-asm runs at 56 slots (404), asm uses of `self`/`s`/`v`/`ok`/`r` (398) and r0-r14 pins
+  over slot pairs six apart (388, r14) leave the cascade; so do `memset(dst, 0, len)` through the locals in any
+  order (490 or worse).
 - `FUN_08096800`/`FUN_080970a0` (`Nedl::Nedl` C2/C1, `src/io-media-nvidia/park/nedl_ctor.cc`): flow, member
   layout, profiler block, loops, handler table, landing pads and LSDA match; 1164 of 1916 lines differ, all register
   and schedule cascade. The first 144 lines match: the member stores before `m310` need `long` for `m220`, `m224`,
@@ -227,7 +190,7 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   pair as a struct at 0x3bc or as a sub-object at 0x3ec with an inline ctor, and a 700-step type sweep over all
   scalar members.
   Greedy empty asms (one each at six of 72 body slots) reach 1042 halfwords and `int SetCount` 1156; asm uses of
-  `this` stay above 1140.
+  `this` stay above 1140. Adding or dropping `throw()` on any one callee (greedy) gives no same-size gain.
 - `FUN_0809b4a0` (NEDL capture port alloc, `src/io-media-nvidia/park/nv_port_alloc.cc`, SjLj): flow, slots and the
   `negc` mode argument (an inline `bool nv_pal()` in `nv_pal(std) ? 2 : 1`) match. Left: the surface fill colour is
   built as `0xff108000 | 0x80` in the original (a `mov.w 0x80; or`); a local for `0x80` gives the `or` but
@@ -237,6 +200,8 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   Empty-asm runs, asm uses of `self`/`i`, r0-r13 pins over every slot pair and an `int`/`void` callee sweep
   stay at 110-114 of 448. `throw()` on `nv_stop_all` (the draft) gives 111; on any other callee it is worse, and
   so is `-fno-if-conversion`.
+  On top of the `throw()`, an asm use of `self` gives 107 and stacked pins (greedy, `nv_port_alloc.cc.greedy`)
+  87, mostly in the `new nv_grab` block; the colour and loop tail stay as they are.
 - `nedl_nvma_init.c` (0x809abc0, NVMA init): the trace init stores `size` before `level`, and both version
   results go through one `ok` variable (`ok = nvma_version(...); if (ok == 0) ...; ok = nvma_rm_version(&rm);`):
   its longer life makes it cse's class head, so the first trace init stores `x4` from it (r0), not the guard byte.
@@ -251,7 +216,11 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   With `-ffunction-sections` the four count 4, 48, 60 and 47 halfwords. For `cb60`, empty-asm runs, r0-r8
   dummies and asm uses of `self`/`d`/`v` at each slot stay at 4; dropping either expect changes none of the four.
   The `set_mode` load as a function-pointer local at each of five positions in all 24 orders of the four `md`
-  stores, with and without `may_alias` on `nv_disp_vt`, bottoms out at the draft.
+  stores, with and without `may_alias` on `nv_disp_vt`, bottoms out at 4.
+  `may_alias` on `nv_mode::a` (the draft; also a union of `int` with a pointer) puts the `set_mode` load after the
+  md stores (3), but then the `vt` load waits for the `md.a` store too; the original's `vt` load conflicts with
+  neither. Every `int`/`may_alias`/pointer-union mix over the five fields and a `vt` local at five places stay at
+  3 or worse.
 - `FUN_0809d4c0` (capture frame done, `src/io-media-nvidia/park/nv_frame_done.cc`): 105 of 688 halfwords, same size.
   `fill = 0` declared before the sub rect (its zero stores the rect's `p0`), set under `__builtin_expect(..., 1)`, the
   sub rect stores in `p0.x, p1.x, p0.y, p1.y` order, and the std test is `!x0 || (!x8 && x30c)`. Left: in the first

@@ -1,6 +1,7 @@
 08045fe0 src/io-media-nvidia/main.c
 08046000 src/io-media-nvidia/mediafs/mediafs_tick.c
 08046300 src/io-media-nvidia/mediafs/mediafs_2wire.c
+08046920 src/io-media-nvidia/mediafs/mediafs_status_thread.c
 08046fc0 src/io-media-nvidia/mediafs/mediafs_2wire_graph.c
 08049240 src/io-media-nvidia/mediafs/mediafs_2wire_input.c
 0804a380 src/io-media-nvidia/mediafs/mediafs_2wire_param.c
@@ -130,6 +131,7 @@
 08079040 src/io-media-nvidia/graph_devctl.c
 08079320 src/io-media-nvidia/graph_devctl_get.c
 08079560 src/io-media-nvidia/utf8_codec.c
+08079780 src/io-media-nvidia/graph_md_get.c
 08079c80 src/io-media-nvidia/graph_devctl_misc.c
 0807a080 src/io-media-nvidia/mm_devctl_ops.c
 0807a580 src/io-media-nvidia/mm_devctl.c

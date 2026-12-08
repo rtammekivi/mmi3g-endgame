@@ -188,6 +188,26 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   before the loop that calls through a register the loop loaded (`jsr @r11` with no `mov.l`) where ours reloads
   the address: `-O1` has no `-fcse-follow-jumps`; adding it as a unit flag lets cse carry the address along the
   branch (io-media-nvidia `mm_resolve.c`).
+- **Error handlers between an early return and a loop, using the loop's registers (2.95)**: they are written
+  inline in the loop (`if (err) { log; cleanup; return 0; }`). 2.95's `find_and_verify_loops` moves a block that
+  ends in a jump out of the loop and sits under a conditional jump around it to the last barrier before the jump's
+  target at the outer depth, which is the earlier `return`'s; cse saw it inside the loop, so it keeps the loop's
+  pseudos, and later handlers follow in source order. One whose guard jump got threaded (`if (err) {...}
+  continue;`) stays in the loop. `goto`s to labels before the loop give the layout but not the registers
+  (io-media-nvidia `mediafs_status_thread.c`).
+- **Loop-invariant address computed after the counter's `mov #0` (2.95)**: a loop.c movable, hoisted to the
+  preheader behind `i = 0`. Write the field in the loop (`d->mask >> i`, `d->mask &= ...`) rather than through a
+  pointer local set before the `for`, which is computed ahead of the counter (io-media-nvidia `graph_md_get.c`).
+- **Large frame offset as a split base (`fp + 0x1fc`, `+ 36`) vs `mov.w 0x220; add r14` (2.95)**: a variably
+  indexed array that is a member of a local struct gets its field offset added in `expand_assignment`/
+  `expand_expr` and legitimized (SH splits offsets over 60); a separate local array keeps its `virtual-stack-vars`
+  offset until instantiation, which builds the whole constant. Split such arrays out of the struct, declared right
+  after it so the frame layout stays. For `@(r0,rB)` the second address operand goes into r0: `p = base; p += i;
+  s = *p;` puts the base there, `p[i]` the scaled index (io-media-nvidia `graph_md_get.c`).
+- **Signed vs unsigned 64-bit division looks identical per function**: the code is the same and the compare tools
+  show the libcall literal as an unrelocated 0, so `__divdi3_i4` for `__udivdi3_i4` only shows up in the full
+  link (a moved PLT slot and `.dynstr` entry). Check which helper the original's literal points at and bind it in
+  `asmtree-syms` (io-media-nvidia `mediafs_status_thread.c`: `unsigned long long ns`).
 - **Hard-register locals for a 2.95 priority swap**: when two call-saved values swap registers and no weight or
   order change moves them, `register const char *p __asm__("r9");` on each settles it, since the rest allocate
   around them. A copy-plus-add into another hard-register local then comes out as `add` on the source and a `mov`:
@@ -1534,8 +1554,11 @@ When a function is within a few dozen halfwords and 5–10 plausible C shapes ex
   `media_audio_base_ctor.cc`, `m_ent[91].def = 1;` twice); sweep "duplicate one store statement" over the body
   and then fix the store order the scheduler leaves.
 - **Two adjacent zero words each with its own `mov #0`** (in different registers, while other zeros share one):
-  a DImode zero, `*(long long *)&m.arg[8] = 0;`. cse shares one SImode zero pseudo among the int stores, but the
-  `long long` move splits after reload into one `mov #0` per word (io-media-nvidia `nedl_cmd22.c`).
+  a DImode zero. cse shares one SImode zero pseudo among the int stores, but a DImode move splits after reload
+  into one `mov #0` per word. Its type sets sched2's dependences: as `long long` it waits on every `long long`
+  load from another base (a pair copy off the incoming-argument pointer), as a struct of `int`s on every `int`
+  load; a `struct { long a, b; }` (or `void *`/`float` pair) conflicts with neither and schedules freely
+  (io-media-nvidia `nedl_msgs.c` cmd 22).
 - **Two fields loaded before the first of two tests**: `int l = rd.len; if (rd.more == 0) if (l == 0)` loads both
   ahead of the first branch; `&&` on two plain locals folds to one `or` test.
 - **`mov.l @(n,rP),r5; mov #0,r6` before a call is a 64-bit argument**: an `unsigned` field passed to an `unsigned long long` parameter (an `unsigned long long` member gives two loads), not a `P2 {a, 0}` struct (whose `mov #0,r6` is scheduled first and then fills the delay slot of a preceding `bf`).
