@@ -65,6 +65,9 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   A spilled loop counter stored before the limit reload, with an unfilled `bt` at the bottom test, is the same
   barrier in the increment: `for (; i < e->last; ({ i++; __asm__ volatile (""); }))` (ATResp_CPBRSet, whose
   `buf[0] = 0` before it also needed its zero pinned to `r0`).
+- **Plain `bf` where ours fills the slot from the target-less side**: dbr steals the fall-through block's first insn
+  into the branch's delay slot. A barrier opening that block (`__asm__ volatile ("");` right after the `if`) keeps
+  the slot empty (GPhoneSrv_LookupOperName).
 - **Struct assignment vs `memcpy`**: a call to `__movstr_i4_odd` or `__movstr_i4_even` with `r6 = bytes / 8 - 1` (plus 4 for `_odd`) is `*(Struct *)dst = src;`, not `memcpy`.
 - **Call arguments hoisted into a switch test**: an arm's `mov r15,r4` and `mov.l s,r5` issued before the `bf` of
   its `case` test (the other arms setting both again and jumping to the shared call), where ours loads only `r5` in

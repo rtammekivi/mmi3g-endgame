@@ -493,8 +493,6 @@ noted. Halfword and line counts are the size of the difference.
 - GPhoneLoader_Poll (08162d2c, 1148 bytes, C in out/wip): first drafts; the original frame (0x128) holds two
   128-byte trace buffers and address-taken `line`/`code` from an inlined ReadLine. Flat C gives 0x118, static inline
   helpers 0x144 with extra spills.
-- GPhoneSrv_LookupOperName (0816233c, C in out/wip): one delay slot; ours fills the `bf.s` after the fread test with
-  `mov r14,r1`, the original uses plain `bf`.
 - GPhoneLoader_Start (0816265c, C in out/wip): partial; the `started` bitfield test (`and #1; tst` vs `cmp/eq #1`)
   and a `clrt; movt` zero.
 - 08161f20 (AT+CGDCONT? parser, ~890 bytes): not started.
