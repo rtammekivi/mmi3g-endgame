@@ -407,15 +407,6 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   r9/r6 (the `long long`) and r2 (both `int`s) with `out` in r8, ours r10/r9, r8 and r7.
   Those zero registers are regrename picks (`-dn`: out r7, ints r8, the `long long` r10/r9 in ours), so they
   follow from the renames of the entry block, which give the same final registers either way.
-- `FUN_080e6980` (video queue reconfigure, `src/io-media-nvidia/park/nv_vqueue_reconfigure.cc`): `__builtin_expect(i->width
-  == w, 1) && __builtin_expect(i->height == h, 0)` gives the block order; the probe callee's address lands in r8, so
-  `&rate` spills (8-byte frame vs 4) and aspect/rate swap fr12/fr13. Load order and flags don't help.
-  The draft now differs in a register rotation (31 lines): `name` r12, `w`/`h` r13/r14 and `aspect`/`rate`
-  fr13/fr12 in the original, ours r14, r12/r13, fr12/fr13. `*const` on `q` or `name`, a `name` copy and the
-  declaration and store orders of the saved fields don't move it.
-  The rotation is global-alloc order: `name` (6 refs, 139 insns) sorts after `w`/`h` (4 refs, 117) by
-  `floor_log2(refs) * freq / live_length`. All `__builtin_expect` combinations on the test, the inverted
-  early-fail form and `assign` spellings (`i->name` moves the base to `&i->name`) don't reorder them.
 - `FUN_080e70a0` (`nv_vq_probe`, `src/io-media-nvidia/park/nv_vqueue_probe.cc`, SjLj, LSDA 0x837bb9f): full draft,
   1226 of 1888 halfwords off, same size. The block layout needs `switch (__builtin_expect(type, 38))` with cases 12,
   default, 38 in that order (12 first also gives the original's frame slots: `ev`, the 0x800 header, then the

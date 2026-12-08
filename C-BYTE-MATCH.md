@@ -366,6 +366,14 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   and live length counts insns unweighted, so empty asms in a cold arm where the winner is live and the loser
   dead (after the loser's last use on that path) lower only the winner. Sweep the count: `this` over a hoisted
   `-31` flipped at 9-11 asms and flipped back past ~19 (`nv_asf_parser_object.cc`, 13 before a vtable call).
+  The `.lreg` dump's "used N times across M insns" gives refs and length; with `__builtin_expect` the cold-block
+  refs weigh little, so a parameter used mostly in trace prints ranks below two locals with fewer refs. In
+  `nv_vqueue_reconfigure.cc` 8-15 asms after the last trace print (where `w`/`h` live on and `name` is dead) gave
+  `name`, `w`, `h` the original's r12/r13/r14.
+- **Two float pseudos tied on rank**: two floats loaded together and stored together (`rate`, `aspect` in
+  fr12/fr13 swapped) differ by a couple of insns of length; reordering the stores flips them but also the store
+  order. `__asm__ ("" : "+f" (rate));` before the stores adds a ref (and a set) to the one that must rank first
+  without moving any code (`nv_vqueue_reconfigure.cc`).
 - **Renamed constants swapped across a call (regrename)**: constants set after a call that come out in r8/r10, one
   hoisted before the `jsr` by sched2, get their registers from `-frename-registers`, which renames chains in
   reverse closing order (the chain whose last use is latest picks first and takes the least recently used
