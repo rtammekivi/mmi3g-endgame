@@ -61,6 +61,9 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   written: `m_pos = p->pos; ... m_end = m_pos + p->size;` (io-media-nvidia `nv_asf_src_data.cc`).
 - **Map element base**: fields of a `std::map` element addressed off `node + 16` (the pair) with the `second` offset
   folded into each displacement are `it->second.f` at every use; a `T &c = it->second;` local gives `node + 20`.
+- **Disjoint frame slots per branch (GCC 3.3 C++)**: locals of sibling `if` arms that each get their own slot in the
+  original (the frame is the sum of them) are declared at function scope in arm order; declared inside the arms,
+  some share slots and the frame shrinks (`park/nv_asf_parser_object.cc`).
 - **Struct assignment vs `memcpy`**: a call to `__movstr_i4_odd` or `__movstr_i4_even` with `r6 = bytes / 8 - 1` (plus 4 for `_odd`) is `*(Struct *)dst = src;`, not `memcpy`.
 - **Call arguments hoisted into a switch test**: an arm's `mov r15,r4` and `mov.l s,r5` issued before the `bf` of
   its `case` test (the other arms setting both again and jumping to the shared call), where ours loads only `r5` in
