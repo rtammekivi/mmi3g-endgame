@@ -16,8 +16,14 @@ HEAD = """/* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-except
 
 void traceInfoInit(const CHBTraceInfo *info, const char *name) __asm__("FUN_080795a8");
 void traceInfoFini(const CHBTraceInfo *info) __asm__("FUN_08079644");
+void strInit(const CHBTraceInfo *obj, const char *s) __asm__("FUN_08078040");
+void strFini(const CHBTraceInfo *obj) __asm__("FUN_08077774");
 
 """
+
+
+INITS = {0x80795a8, 0x8078040}
+FINIS = {0x8079644, 0x8077774}
 
 
 def parse(a):
@@ -49,11 +55,11 @@ def parse(a):
             continue
         if l in ("jsr @r1", "jmp @r1"):
             fn = r.get("1")
-            if fn not in (0x80795a8, 0x8079644):
+            if fn not in INITS | FINIS:
                 return None
             info = r.get("4")
-            st = r.get("5") if fn == 0x80795a8 else None
-            if info is None or (fn == 0x80795a8 and st is None):
+            st = r.get("5") if fn in INITS else None
+            if info is None or (fn in INITS and st is None):
                 return None
             nm = lambda v: ("s_%08x" if v < 0x09a00000 else "d_%08x") % v
             calls.append((fn, nm(info), nm(st) if st is not None else None))
@@ -91,13 +97,13 @@ for a in addrs:
     pos = 0
     for sz in sizes:
         kd = calls[pos][0]
-        s += "    g = priority == k && initialize == %s;\n" % ("1" if kd == 0x80795a8 else "0")
+        s += "    g = priority == k && initialize == %s;\n" % ("1" if kd in INITS else "0")
         for j in range(sz):
             fn, info, st = calls[pos]
-            if fn == 0x80795a8:
-                s += "    if (int c = g)\n        traceInfoInit(&%s, %s);\n" % (infos[info], strs[st])
+            if fn in INITS:
+                s += "    if (int c = g)\n        %s(&%s, %s);\n" % ("traceInfoInit" if fn == 0x80795a8 else "strInit", infos[info], strs[st])
             else:
-                s += "    if (int c = g)\n        traceInfoFini(&%s);\n" % infos[info]
+                s += "    if (int c = g)\n        %s(&%s);\n" % ("traceInfoFini" if fn == 0x8079644 else "strFini", infos[info])
             pos += 1
     s += "}\n\n"
     items.append((a, lab, s))

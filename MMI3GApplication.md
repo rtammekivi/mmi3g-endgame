@@ -1453,3 +1453,9 @@ Parked:
 - That module is GCC 2.95: `-gcc=2.95 -O1 -fno-function-cse -fno-delayed-branch -fno-exceptions -fno-rtti -fno-strict-aliasing -Isrc/MMI3GApplication/hb`. The tiny functions from about 0x089f8340 match GCC 3.4 with `-fno-omit-frame-pointer -fno-delayed-branch`.
 - Parked (families, templates kept in no tree): a copy of 11 members of one release shape differing in register order, 6 members with register-order differences after the vcall, 4 + 4 members of two further shapes.
 - Untried: about 120 functions of 46 or more instructions in 0x089f7000-0x08a00000 (GCC 2.95 hand batches), one-off shapes elsewhere in 0x087a-0x089f.
+
+## Round mmi-fam11 (0x8600000-0x8680000, `fam11/`, `tools/fam11*.py`, `tools/famtpl/fam11_*.in`)
+
+- Matched: about 146 functions: CHBList destructors and `remove(int,int)` families, static initializers with many trace infos (including the CHBString statics `0862c988 08673508`), trace + G wrappers, copy ctors, assigns, getters, string format helpers, vcall stubs.
+- Parked: `0867e6b4 0867ede4 0867eeb8`, `0861cbe4`, `08608a6c`, `0861c974`, `0860e960 08631604`, `0864c48c`, template `fam11_d.in`.
+- Untried: `0861e2e4 0861e374 0861e404`, `086321b0 08632438 086337d0`, other trace + G wrappers (`0867f0e0 08669760 0864c50c 0867f2e0`) and singletons.
