@@ -408,6 +408,10 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   later arm whose renamed chains the original puts in that register. An asm that ties it to a real value right
   after that value is computed, `__asm__ ("" : "+r" (e) : "r" (z));`, emits nothing and ends `z` there
   (`nv_ps_parser_set_time.cc`: the `this + 0x9bc` base from r5 to r8).
+- **Loop pointer in r8 in a call-free loop**: an iterator the original keeps in r8 in a loop with no call, where
+  ours takes a free scratch register and the loop constants shift along r1-r7, is one variable shared with a later
+  loop past a call: declare it once and reuse it (`ustr::const_iterator it; for (it = u.begin(); ...)` twice), so
+  its pseudo crosses the call and global gives it the first callee-saved register (`ustr_to_utf8.cc`).
 - **Fresh address loads where gcse shares one pseudo**: classic gcse (`-Os`) replaces `&global` by the one reaching
   computation, so every later `cfg[K]` reads one long-lived pseudo that ends up spilled or in a callee-saved
   register. A block where the original loads the address fresh (into its own callee-saved register, or into the

@@ -878,12 +878,6 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   and two cdb bytes. The original stores all zero words from one register first, then the rest, then `[48]`, with
   the flags store right after the zeros; ours interleaves and stores flags last (30 halfwords). Statement orders,
   `__builtin_memset`, struct-copy zeroing, char-pointer and `long long` fills don't help.
-- `FUN_080b8820` (UTF-16 to UTF-8 `std::string`, `src/io-media-nvidia/park/ustr_to_utf8.cc`, C++ with real
-  `erase`/`reserve`/`push_back` like `ustr_to_latin1.cc`): 19 lines, the hoisted loop constants of the counting
-  loop (`n = 0`, `-1`, `127`, `0x7ff`) and the data load are scheduled in another order, so the iterator takes r2
-  for r8. Declaration order, `int`/`size_type` counters, `it++`, `<`, a precomputed end, `data()` pointers and an
-  inline counting helper don't help (the C version was 70 lines). Nor do reversed or `<` tests in the counting
-  loop, a `c` temporary (18), `n++` steps, `size_type n` or a `long r` return like `ustr_to_latin1.cc`.
 - Format table (`nv_tab.h`, the object at 0x08380fc0: 32 28-byte slots from +8, lock at 0x39c, `T12` list at 0x388
   with its lock at 0x394).
 - `FUN_0810efa0` (creates the `CNvVideoIpcThread`, `park/nv_video_ipc_create.cc`): same size now, 84 of 208
