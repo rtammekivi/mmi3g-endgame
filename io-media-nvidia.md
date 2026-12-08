@@ -481,7 +481,8 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   `fprintf` address where the original keeps r0. That chain is r0 before regrename, which picks the register with
   the oldest tick; ours renamed the `len +=` chain to r0 just before. The `if (!p) { if (fprintf(...)) --*0; }`
   form there keeps r0 but drops the `&&` result reload; pinned `fprintf` pointers, r11/r12-r14 dummies inside the
-  assert, `__builtin_expect` on either test, other `len`/`memcpy` spellings, a pin/asm greedy sweep and a
+  assert, `__builtin_expect` on either test, seven assert forms at each of the five `i.ob->` sites (alone or in
+  pairs), other `len`/`memcpy` spellings, a pin/asm greedy sweep and a
   `may_alias` sweep over every field don't.
 - Base-class member form (`nv_aud_src_get_time.cc`, `nv_aud_src_seek.cc`, `nv_src_d_seek.cc`): use inherited fields
   directly; where the original adds the base offset only inside a branch, take a base pointer local there.
@@ -905,7 +906,7 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   the low words (r7), then `[48]`, and reuses r3 for the 0xc0. An r3 dummy set by a volatile asm right after the
   flags store and used after the cdb bytes gives all of that; left: the volatile asm keeps `mov r4,r6` (the cdb[0]
   address) behind the flags store, where the original issues it first. A non-volatile set, other set/use slots and
-  registers, all 24 orders of the four stores, the flags value pinned to r3, the zeroing forms (`memset`,
+  registers, all 24 orders of the four stores, the flags value pinned to r3, the zeroing forms (`memset`, a 48-byte memset and a separate `x48` store,
   `__builtin_memset` with 52 or `sizeof`, struct copies) and 11 single `-f` flags are no closer. The original has no
   barrier there: `mov r4,r6; flags store; add #96,r6` is one split `add` with the store in its latency slot, so the
   0xc0 in r3 comes from allocation. A `cdb` pointer local set before the flags store (8), non-volatile dummies with
