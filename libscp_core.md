@@ -37,6 +37,8 @@ generated from the firmware file.
   (two branches, no `movt`/`and`), so cse loses `m` there and the later accesses go through the inline's copy in
   `r11`; written that way ours matches that part but spills `ret` again, and still takes `m->rd` in the first
   test from the stored `t % cap` where the original reloads it (174 of 214).
+  The original reads `*len` through the incoming `r6` after computing `n`, which keeps `n` out of `r6`; `want =
+  *len;` read first goes through `r6` but `n` still takes it, read after `n` goes through `r11` (131 either way).
 - A `switch` whose bodies sit in the original's order puts the case bodies in source order and the compares in value
   order (`GCFMem_Seek`: `case 2` written first); a failure block that sits ahead of the success block needs a `goto`
   to the later one.
@@ -53,7 +55,10 @@ generated from the firmware file.
   #1` on `found` (ours `tst`/`movt`). `MemMgr_GC` matches 170 of 366: a validation pass, then per pool an inlined
   compaction and a merge of the next pool's blocks (header 28 for the first pool, 16 after). The original keeps both
   loop flags in frame slots (`@r14`, `@(4,r14)`) and tests them with `negc`/`and r6,r1; tst r1,r1`, where ours keeps
-  them at `@(8,r14)`/`@(12,r14)` and folds the `and` into `tst r1,r3`; its frame is 56 bytes to our 48.
+  them at `@(8,r14)`/`@(12,r14)` and folds the `and` into `tst r1,r3`; its frame is 56 bytes to our 48. For `MemMgr_Free__`, `found`, `ref` and `p` unpinned with
+  `while ((p != NULL) & !found)` give the entry's `movt` order and `cmp/pl r2`, but fold the entry's `& 1` (the
+  original's `and r3,r1` with `go`'s 1), keep `mem` in `r13` instead of `@r14` (118 of 148); the condition as a
+  flag computed at both ends (`w = ...; for (;;) { if (!w) break; ... }`) is worse (133 of 150).
 - A derived value computed into a fresh register (`mov r8,r1; add #-28,r1`) while the source is stored later is
   computed before that store in the source (`p->room = size - 28; p->size = size;`, `MemMgr_Init`).
 - A field read after a join is reloaded without `volatile`: cse does not carry the stored value over the label,

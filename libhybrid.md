@@ -195,3 +195,4 @@ generated from the firmware file.
   `fpul`, the address the call's scratch): `find_reg` takes `r1` first by `REG_ALLOC_ORDER`, so in the original
   `r1` was live or set at those insns. Inline helpers for either case, `goto` to a shared `return 0`, and
   `r = 0; break;` exits all move the prologue (67 to 103 of 122).
+  `r` pinned to `fr1` (`register void *r __asm__("fr1")`) moves the zero through `fpul` at the top (98 of 122).
