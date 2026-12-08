@@ -1,0 +1,7 @@
+//@family 089fb380
+//@head -fno-omit-frame-pointer -fno-delayed-branch
+int f@@A@@(char *self) __asm__("FUN_@@A@@");
+int f@@A@@(char *self)
+{
+    return *(int *)(self + @@H2@@);
+}

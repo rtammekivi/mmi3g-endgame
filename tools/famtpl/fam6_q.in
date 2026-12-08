@@ -1,0 +1,33 @@
+//@family 088dd93c
+//@shared-begin
+#include "CHBTrace.h"
+//@shared-end
+void lock@@A@@(const void *) __asm__("@@P4@@");
+void unlock@@A@@(const void *) __asm__("@@P9@@");
+struct Lk@@A@@ {
+    const void *m;
+    Lk@@A@@(const void *m_) : m(m_) { lock@@A@@(m_); }
+    ~Lk@@A@@() { unlock@@A@@(m); }
+};
+struct T@@A@@;
+extern const CHBTraceInfo i@@A@@ __asm__("@@P1@@");
+extern int g@@A@@ __asm__("@@P2@@");
+extern char mtx@@A@@ __asm__("@@P3@@");
+int alloc@@A@@(int) __asm__("@@P5@@");
+void ctor@@A@@(int) __asm__("@@P6@@");
+void cl@@A@@() __asm__("@@P8@@");
+int reg@@A@@(void (*)()) __asm__("@@P7@@");
+int f@@A@@() __asm__("FUN_@@A@@");
+int f@@A@@()
+{
+    CHBTrace trace(&i@@A@@);
+    Lk@@A@@ lk(&mtx@@A@@);
+    if (!g@@A@@) {
+        int p = alloc@@A@@(@@I22@@);
+        if (p)
+            ctor@@A@@(p);
+        g@@A@@ = p;
+        reg@@A@@(cl@@A@@);
+    }
+    return g@@A@@;
+}
