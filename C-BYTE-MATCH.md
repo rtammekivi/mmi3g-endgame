@@ -1347,6 +1347,11 @@ When a function is within a few dozen halfwords and 5–10 plausible C shapes ex
 - **A `bf` whose slot ours leaves to an annulled fall-through insn** (`bf; add #-8,r15` against the original's `bf.s;
   mov r10,r5`) can be ce1 hoisting the `return 1` arm's constant: `-fno-if-conversion` keeps that block apart and dbr
   then fills the slot like the original (Unidb_GetTable). Annul-true fills show as a plain `bf` with the insn after it.
+- **`mov rB,r0; mov.l @(r0,r1),r6` with a big offset constant in r1**: reload copies operand 0 of a `(plus reg reg)`
+  address into r0, so the source has `(plus base k)` with the constant's pseudo `k` kept out of r0. A laundered
+  `__asm__ ("" : "=r" (k) : "0" (0x92ec))` followed by an r0 dummy pair on `k`, read as `*(T *)((char *)base + k)`,
+  gives it; arguments computed before it go in `register ... __asm__("r4")`/`("r5")` locals so their own constant
+  reloads come before `k` is born and keep r1 (RcssSwDl_Read).
 - **Slot sweeps for allocation-order misses**: put a marker after every statement and try, per slot, a run of N
   empty `__asm__ volatile ("")` (N in 1..19), a hard-register dummy set at one slot and used at a later one (every
   pair, each register), and an asm use or `"+r"` of each local. Each variant compiles in a tenth of a second, so a

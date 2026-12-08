@@ -779,29 +779,6 @@ AbProfileGetInfo and GPhoneSrv_SyncLines.
   Retry (unpark-pss-b6, out/wip/unpark-pss-b6/g_md5.c): a greedy search of barrier-free hard-register dummies
   (an uninitialised input or a def/use pair per statement, variable and register; r7/r11/r12 on a-d; `sweep.py`/`greedy.py`
   there): 950 to 673 (r7/r12 pairs on `a` in rounds 3/4), then flat.
-- RcssSwDl_Read (08100530, C in out/wip): 2 halfwords longer, only the `process` callback's arguments differ. The
-  original loads `rxLen` as `mov r8,r0; mov.l @(r0,r1),r6` with 0x92ec in r1 (constant kept in a pseudo); ours folds
-  it to `@(r0,r8)`. A local function pointer, a `struct RcssSwDl *` local, casts and a nested rx struct don't move it.
-  A `&rc->rxLen` pointer, the 0x92ec offset or the swdl pointer behind a `"+r"` asm, an asm-used `len` local and a
-  hidden function pointer tried (12 halfwords at best). Retry (out/wip/unpark-pss-b): `char *k = (char *)0x92ec;` read
-  as `*(unsigned int *)(k + (unsigned long)rc)` gets the constant into its own register (r1, 2 halfwords), but reload
-  then copies `k` into r0 instead of `rc` (it reloads the first operand of the sum as the index); `(char *)rc + k`
-  orders the sum right but the constant folds into r0 again, and `k` behind a `"+r"` asm is 12 or worse wherever the asm
-  goes.
-  Retry (unpark-pss-b5): `register char *k __asm__("r1")` (any of the sum forms, or in a statement expression in the
-  argument) gets `mov r8,r0; @(r0,r1)` but holds r1 from the earlier constants (11 lines); `rc` copied into a `r0`
-  local fails in reload.
-  Retry (unpark-pss-b6, out/wip/unpark-pss-b6): a laundered offset, `register unsigned long k __asm__("r1");
-  __asm__ ("" : "=r" (k) : "0" (0x92ec));` read as `*(unsigned int *)((char *)rc + k)`, with `&rc->swdl`, `rxBuf` and
-  `process` (pinned to r2) in locals first, is 9 halfwords: only the reload registers of the 0x92f0/0x8ee8 constants
-  (original r1, ours r3) and the order of the 0x93ec/0x92f0 literal loads differ.
-  Retry (unpark-pss-b7, out/wip/unpark-pss-b7/RcssSwDl_Read.c, 4): `k` unpinned (`"=r"`/`"0"`) defined before the
-  `process` load, plus an r0 dummy pair on `f` after it, gives the s/b constants r1 like the original; left is `k` in r3
-  (original r1) and the 0x92f0/0x93ec load order. `k` pinned to r1 or defined after the load (also inside the argument
-  as a statement expression) moves the s/b adds after it and their constants back to r3 (6); the flag sweep and a
-  hard-register dummy sweep don't move it. Cause: reload copies operand 0 of a `(plus reg reg)` address into r0, so the
-  original had `(plus rc p)` with the 0x92ec pseudo `p` allocated to r1, not r0 (ours gives `p` r0 whenever it is
-  operand 1, or folds the constant); `"+r"` asms on `s`/`b` in any order with `k` and the `process` load stay at 11+.
 - sppch_init (081e81ac, C in out/wip/pss-high10 with its sppch.h diff): 166/266, structure right (`ret = 11; goto
   out`, a shared `fail: ret = 1`, `dl_init` inline, an `rf` pointer for the two zeroed words). Left is the channel
   loop's allocation: ours keeps `&sppch` in a callee-saved register that cse shares with the code after the loop,
