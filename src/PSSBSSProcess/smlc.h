@@ -152,6 +152,15 @@ struct smlc_hdrEv {
     char *verProto;
 };
 
+struct smlc_doneEv {
+    char pad00[8];
+    void *item;
+    void *uri;
+    void *cred;
+    const char *str;
+    unsigned int result;
+};
+
 struct smlc_auth {
     char pad00[0x88];
     void *nonce;
@@ -202,6 +211,7 @@ struct smlc {
         struct smlc_ev ev;
         struct smlc_op op;
         struct smlc_hdrEv hdrEv;
+        struct smlc_doneEv done;
     };
     struct smlc_msg msg;
     char buf[0x60c - 0x20c];
