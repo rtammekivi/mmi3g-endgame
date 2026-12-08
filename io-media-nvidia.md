@@ -726,7 +726,8 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   `const char *`, `start` read into a local at each of the eight statement positions, or a `bool` of the test
   don't move it. Our `start` load waits on the x60 store only through an r0 anti-dependence (the value stored there
   got r0; the original's r0 value is the next one). All 5040 orders of the seven head stores give 13 at best, and
-  hard-register pins of the stored values are renamed away;
+  hard-register pins of the stored values are renamed away; a greedy sweep of r0-r14 dummies over statement pairs and
+  asm runs on Feed alone leaves it at 14;
   `FUN_081252e0` (Init+ResetTimes): ~40 stores in another order. `FUN_08126160` (Deliver, `park/nv_ps_stream_deliver.cc`):
   ~65 lines, the original keeps `p` in r8 and computes `p - this` once for the test and the new length; ours folds
   `p + n` and drops r8 (160 bytes vs 192). Three spellings of the local-buffer test don't help. Six spellings of the
@@ -769,7 +770,8 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   after `sts.l pr`), register choice only (r0 vs r3/r5/r6 around the jump table, r4/r5 vs r5/r6
   for `cur++`); `(unsigned char)`, int/unsigned code, one exit and `goto` forms don't move them. Nor do
   `NV_FAILED`, `||` exits, a second result variable, `*const p`, `__builtin_expect` on any one or two tests
-  or any single `-f` flag, nor hard-register copies of the `sync` result or of `~r`.
+  or any single `-f` flag, nor hard-register copies of the `sync` result or of `~r`, nor r0-r14 dummies over any
+  statement pair or asm runs at any statement.
   `FUN_08126220` (Flush, `park/nv_ps_stream_flush.cc`): 108 of 224 halfwords, 45 lines. The `x148` switch
   matches with `case 0: default:` (the `x148 == 2 ? 9 : 7` inline in its own arm). The original computes `this+64`
   into r9 between the trace call's argument loads and keeps it for the `x64`/`state` stores; a reference to `x64`
