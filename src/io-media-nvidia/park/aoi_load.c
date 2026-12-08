@@ -58,7 +58,7 @@ int aoi_load(void *unused, struct aoi_cfg *cfg)
             continue;
         }
         dll = node_get_attr(n, str_dll);
-        if (__builtin_expect(!dll, 0)) {
+        if (!dll) {
             io_log(str_aoi, 3, msg_missing, i, str_dll);
             continue;
         }

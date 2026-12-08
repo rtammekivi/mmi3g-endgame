@@ -108,15 +108,27 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
 
 ## Parked
 
-- `FUN_0804a080` (mediafs set parameter, `src/io-media-nvidia/park/mediafs_set_param.c`): register allocation. The
+- `FUN_0804a080` (mediafs set parameter, `src/io-media-nvidia/park/mediafs_set_param.c`, 93 lines): register allocation. The
   original spills `name`, the counter `i` and `&p->count` to the stack and keeps `value` in r13; ours keeps `i` in a
   register and spills `value`. A `volatile` counter lands at the wrong slot; declaration order does not help.
   The original also reloads the `memcmp`/`strlen` addresses per call and keeps `i` in a frame byte (`mov.b
   @(r0,r14)` with r0 = 4), so seven values compete for six call-saved registers there.
-- `FUN_0807cb80` (resource manager path resolve, `src/io-media-nvidia/park/mm_resolve.c`, `-gcc=2.95 -O1`): global
+  The draft now has the search loop as `goto` (`goto test; next: v += ...; test: if (...) goto next;`), which gives
+  the per-call address reloads and spills the `&p->count` pointer (a `const unsigned char *c` local for the loop
+  test) to frame slot 8, and `memcmp` into an `int t` inside `do { } while (0)`, which puts `value` in r13. Left: `i`
+  is spilled as a word (`mov.l @(4,r14)`) where the original keeps a QImode slot (`mov.b`, `add`, `mov.b`, `extu.b`).
+  Wrapping other statements (or the whole test) in `do { } while (0)` and `-O2` sub-flags don't help.
+- `FUN_0807cb80` (resource manager path resolve, `src/io-media-nvidia/park/mm_resolve.c`, `-gcc=2.95 -O1
+  -fcse-follow-jumps`, 20 lines): global
   alloc. The three error returns sit before the walk loop, which only `goto`s give; the original then spills the
   `struct mm_resolve *` argument and keeps the component length in r13, ours spills the length. A `for (;;)` around
   the walk (loop notes) rotates the loop instead; declaration orders and `path += n + 1` don't help.
+  The draft now spills `r` like the original: `len -= 1; len -= n;` (the original's `add #-1; sub`), the
+  `memchr` call in two `do { } while (0)` and the inner `obj_lookup` in one (2.95 loop weights). `-fcse-follow-jumps`
+  (unit flag; check `obj_lookup.c` still matches) gives the `notdir` handler the loop's `iofunc_attr_unlock`
+  address register (`jsr @r11`). Left: `p` and `path` swap r9/r12 (by the `.lreg` counts `path` outranks `len` and
+  `dir`, `p` ranks below them); pairwise wrapper sweeps, a `for (;;)`/`while`/`do` loop, temporaries for the
+  `memchr` result and a hard-register `p` don't fix it.
 - `FUN_08046920` (mediafs status thread, `src/io-media-nvidia/park/mediafs_status_thread.c`, `-gcc=2.95 -O1`): flow
   decoded in full. The four error handlers (clock, wait, timed wait, arm timeout) sit 32-aligned between the lock
   failure return and the loop; `goto`s to labels placed before the loop give that order. In the original each
@@ -152,6 +164,9 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   p->b` against `p->b + (a + 8)` gives the data pointer r0 and the sum `(b + 8) + a`. The `ops` stack argument is
   loaded at entry into r9, which `struct dev_ops *f = ops;` reproduces. A local for `p->a` or for `p->a + sizeof *p`, the sum built
   in two statements and `(len -= ...) != p->b` don't change the sum order.
+  Also tried: `msg->h.a` loads for the length and `a < 2` test (the original reads `a` off `msg`, `b` off `p`),
+  `(unsigned)` casts against reassociation, the length as `value + a + 8 - data` (22 lines, closest), `char *`
+  differences over `p`, and the 2.95 `-O2` sub-flags; `-fcse-follow-jumps` makes it worse.
 - `FUN_08079780` (graph devctl metadata get, `src/io-media-nvidia/park/graph_md_get.c`, goes at the start of
   `graph_devctl_misc.c`): matches up to the string-length loop. The frame is one struct (header, wide strings,
   `iov[49]`, lengths, UTF-8 pointers) and the spill slots follow the declaration order `f, d, name, h, buf, k, total,
@@ -167,6 +182,9 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   add r13.
   A union endian probe (`u.i = 1; native = u.c[0] == 1`) drops the frame; `*(int *)tmp = 1` and `n = len / 4`
   temps don't add r13 either.
+  The `-dg` dump shows reload spilling r3 (`Spilling reg 3`) and r12 as the highest call-saved register used; the
+  original's r13 is likely a reload spill register from an earlier reload iteration (`finish_spills` sets
+  `regs_ever_live`). No `-O2` sub-flag adds it.
 - `FUN_08083f20` (event route build, called from `MmFinalizeGraph`, `src/io-media-nvidia/park/event_routes.c`, 2.95
   `-O2`): same instructions, but call-saved registers rotated (graph r10, event r12, inner index r13, buffer cursor
   r11 in the original; ours r11, r13, r10, r12) and the spilled `i * 28` offset and `first` flag swap their slots
@@ -181,11 +199,15 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   `sops` the register and a 0x8d8 frame. `int *dp = &diter` in the outer loop gets the frame and spills right but
   holds the full address. Assignment and declaration order, loop forms, `memcpy` and a one-element array don't help.
   `ref`, `fmt` and `diter` in one frame struct (with `siter` inside or apart) don't keep the bare `0x8c0` either.
+  2.95 loop weights (`do { } while (0)` around the inner `enumerate`, the `match` call or the `dp` set) don't
+  give the bare offset either (75 at best, the `enumerate` wrapper 176).
 - `FUN_08088960` (AOI config loader, `src/io-media-nvidia/park/aoi_load.c`, 2.95 `-O1`; `-O2` turns the first loop
   into a pointer walk): the original indexes the static table with the spilled `ret` slot (`mov.l @(4,r14),r0;
   mov.l @(r0,r1),r4`) where ours folds it to `@r1`, and reloads `strcmp` at each call where ours keeps it in a
   register, shifting r8/r9/r12/r13. Loop shapes, a `p` local, `ret = i = 0`, `i = ret` and declaration order don't
   help.
+  The draft had a `__builtin_expect` from the q3.3 sweep, which 2.95 doesn't know (it linked as a call); removed.
+  Of the 2.95 `-O2` sub-flags only `-fgcse` lowers it (165 to 135).
 - WMS (2.95 `-O2`): a shared `goto fail` vs an inline `return <err>;` per error block changes loop-invariant and CSE
   register choices, not only block layout; error-first blocks with their own unlock let cross-jumping merge arms the
   way the original does (`wms_stop.c`, `wms_set_resource.c`, `wms_poller.c`, `wms_wait_event.c`).
@@ -198,6 +220,10 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   before it reallocate everything, and `goto` loops (no loop notes) stop the hoisting.
   A `strrchr` function-pointer local (set before the loop or in its condition, with or without a second copy),
   `for (p = strrchr(...); ...; p = strrchr(...))` and `!p[1]` don't add the copy.
+  The copies are gcse PRE (a copy after the first occurrence for `calloc`, a reaching register before the loop for
+  `strrchr`). `-fno-rerun-cse-after-loop` (the draft) gives the `strrchr` copy but with the registers swapped and
+  loses the `calloc` copy; without it `calloc` matches (40 lines). `do { } while (0)` around the loop, the post-loop
+  call or the third call change nothing, and no other `-fno-*` helps.
 - NEDL/NV q3.3 C++ that matched (`nedl_thread.cc`, `nedl_capture_*.cc`, `nv_capture_stats.cc`): the notifier test
   as a local `nedl_notifier *n = &self->ntf; if (n->obj && n->id != -1) n->obj->vt->notify(n->obj, n->id, 4);`;
   vtable calls through C function-pointer vtables, not `virtual`; callees declared `int` even when the result is
@@ -216,6 +242,7 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   cmd before the zeros comes closest; store orders, a chained assignment, a `long long` zero and the stack arguments
   as a struct don't help. Without the draft's `-fforce-addr` the sync/result address is `r15+64` as in the original
   but the rest drifts (29 lines against 14); a store-order hill climb reaches 23, an inline send helper 30.
+  `long long` pairs for sync/result and for `arg[8..9]` (27) don't help either.
 - `FUN_0809fba0` (NEDL worker): SjLj. Not tried.
 - `FUN_08096800`/`FUN_080970a0` (`Nedl::Nedl` C2/C1, `src/io-media-nvidia/park/nedl_ctor.cc`): flow, member
   layout, profiler block, loops, handler table, landing pads and LSDA match; 1164 of 1916 lines differ, all register
@@ -303,6 +330,9 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   `int c` with `c = id = c & ~7` drops the `exts.b` but the `and` lands in r1 where the original has r0 (6), and
   `-fno-expensive-optimizations` gives 5; nothing reaches below 3. A hard-register `id` zero (`register char z
   __asm__("r1") = 0; char id = z;`) and an `int m = c & -8` temporary don't move it either.
+  `int c` with an `int t = c & -8; id = t; c = t;` block gives the original's `mov r0,r4` copy and no `exts.b`,
+  but regrename moves the temporary from r0 (greg) to r1 (6 lines); the top `id` zero has the same rename problem
+  (r1 before rename, r2 after). Initialising `*pos`/`id` before the `for` is much worse (67).
 - Under q3.3 an `if (p->obj)` priv test matches either with `int r = 0;` before `NvVidPriv *p` or as the plain
   return form, depending on the function.
 - `FUN_080ddc00` (video configure, `src/io-media-nvidia/park/nv_video_configure.cc`): flow decoded, ~400 lines off.
@@ -381,6 +411,9 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
 - `FUN_080e6980` (video queue reconfigure, `src/io-media-nvidia/park/nv_vqueue_reconfigure.cc`): `__builtin_expect(i->width
   == w, 1) && __builtin_expect(i->height == h, 0)` gives the block order; the probe callee's address lands in r8, so
   `&rate` spills (8-byte frame vs 4) and aspect/rate swap fr12/fr13. Load order and flags don't help.
+  The draft now differs in a register rotation (31 lines): `name` r12, `w`/`h` r13/r14 and `aspect`/`rate`
+  fr13/fr12 in the original, ours r14, r12/r13, fr12/fr13. `*const` on `q` or `name`, a `name` copy and the
+  declaration and store orders of the saved fields don't move it.
 - `FUN_080e70a0` (`nv_vq_probe`, `src/io-media-nvidia/park/nv_vqueue_probe.cc`, SjLj, LSDA 0x837bb9f): full draft,
   1226 of 1888 halfwords off, same size. The block layout needs `switch (__builtin_expect(type, 38))` with cases 12,
   default, 38 in that order (12 first also gives the original's frame slots: `ev`, the 0x800 header, then the
