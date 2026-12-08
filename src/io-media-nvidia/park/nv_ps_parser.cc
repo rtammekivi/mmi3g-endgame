@@ -194,7 +194,7 @@ int CNvMpegPsParser::GetBuffer(int i, unsigned n, int *ok)
 {
     NvPsBuf *b = &bufs[i];
     *ok = 0;
-    if (b->data && b->used + n > b->size) {
+    if (b->data && b->size < b->used + n) {
         int r = sink->vt->deliver(sink, b);
         if (b->used == 0)
             b->busy = 0;
@@ -222,9 +222,10 @@ int CNvMpegPsParser::GetBuffer(int i, unsigned n, int *ok)
         b->idx = i;
         b->busy = 0;
         b->seq = seq++;
-        cur = &bufs[i];
-        cur_data = bufs[i].mem;
-        cur_end = bufs[i].mem + bufs[i].size;
+        NvPsBuf *c = &bufs[i];
+        cur = c;
+        cur_data = c->mem;
+        cur_end = c->mem + c->size;
     }
     *ok = b->data != 0;
     return 0;

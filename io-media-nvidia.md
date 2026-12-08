@@ -664,7 +664,8 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   loads the zero twice. Suspect a temporary or distinct object for the second call's argument. The draft now carries
   two r0 dummies (set after the first print and after `b->open`, used after `b->open` and `has_a = 1`), 29 of 384:
   left is the order of the config stores around the first `open`. A `may_alias` sweep over every field and a third
-  greedy pin/asm step don't move it.
+  greedy pin/asm step don't move it. The `NvCapCfg` ctor as body assignments with `x52 = 0` first (a greedy move sweep) gives 26;
+  duplicated stores (cse flush count) in the ctor or the function are no closer.
   `FUN_08111f20` (SwitchSource, `park/nv_ipc_switch_source.cc`): the original reloads `busy` (0xe0) after the
   `c.pal` block and keeps a dead `c.x0` store. The unit's linkonce tail (0x81126c0-0x8112d80: render manager tcf, inline dtors, `-4` thunks, the
   `CNvQueue<NvVideoIpcPacket>` ctor/dtor and `CNvWorkerThread<NvVideoIpcPacket, 32>` D1/D0) matches as plain C
@@ -735,10 +736,14 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   buffer 0x1a0 (0x800), 64-bit times 0x9bc-0xa04, video streams 0xae8 (8 x 32), audio 0xbe8 (28 each). Parked in
   `park/nv_ps_parser.cc` (score each by copying it alone after the header): `FUN_08124240` (Seek, 58 of 272): the original's
   regrename puts `inbuf` in r9, so sched2 hoists its `0x1a0` above `flags.Reset()`, and `&time` in r11 above the
-  last `Set`; ours renames the `Reset` address to r9 instead (no flag, `may_alias` or greedy step below 53).
+  last `Set`; ours renames the `Reset` address to r9 instead (no flag, `may_alias` or greedy step below 53;
+  `__builtin_expect` 0/1 on each of the seven tests, greedy, stays at 58).
   `FUN_081244a0` (GetBuffer, 116 of 160): the original saves r14 and allocates b r8, n r12, ok r13 with r9 free for
   renamed temps; ours n r8, b r9, ok r12. `!NV_SUCCEEDED` on the deliver test gets that allocation (93) but turns
-  the test into `not; cmp/pz`; the original's test is `shld` with its zero reused for the stores.
+  the test into `not; cmp/pz`; the original's test is `shld` with its zero reused for the stores. The draft (111)
+  tests `b->size < b->used + n` (`cmp/hs`) and sets `cur` from a `NvPsBuf *c = &bufs[i]` local whose `mem` it reloads, as
+  the original; left is the allocation above (the original also keeps `this + 0x17c` in r14 across the `alloc` call
+  and a separate one in r9 across `deliver`). Expect 0/1 on all five tests changes nothing.
   `FUN_081229c0` (Process: sink seek/size, the state switch 2-8 with inlined Restart, GetNeed/read/Feed loop,
   `park/nv_mpeg_ps_parser_process.cc`): first draft, ~80% normalized; frame 52 against 60, and the first seek's
   failure test is a `shld` in the original (`NV_FAILED` as `(unsigned)r >> 31` folds to `cmp/pz` there).
@@ -1013,6 +1018,8 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   `FUN_080e9260` on with counts up to ~85, plus qwords, Feed and Parse: only TS put audio moved (4 to 2, kept);
   Parse went 258 to 252 with `state`, `x0e8` and `x144` (not kept), SPU output select 78 to 76. File-wide
   `-fno-strict-aliasing` helps only the ES probe (437 to 394) and the dmx process (364 to 348), now in their drafts.
+- Duplicating each plain store once, twice or three times (cse's 1000-insn flush, C-BYTE-MATCH.md) leaves
+  AcquireCaptureUnit, the dmx process, the MPA process, LayerAcquire and SetOutput at their counts.
 
 ## DSP health monitor (0x81409e0 on)
 

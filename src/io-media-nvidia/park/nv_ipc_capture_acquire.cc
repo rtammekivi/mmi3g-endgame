@@ -138,7 +138,18 @@ struct NvCapCfg {
     int x36[4];
     int x52;
     int x56[4];
-    NvCapCfg(int b) : x0(0), x8(1), busy(b), x16(0), x20(1), x24(0), x28(1), x32(0), x52(0) {}
+    NvCapCfg(int b)
+    {
+        x52 = 0;
+        x0 = 0;
+        x8 = 1;
+        busy = b;
+        x16 = 0;
+        x20 = 1;
+        x24 = 0;
+        x28 = 1;
+        x32 = 0;
+    }
 };
 
 struct NvIpcNtf {
