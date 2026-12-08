@@ -736,7 +736,7 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   No single `-f` flag (cse, gcse, regmove, scheduling, `-fforce-addr`) moves the 44.
   The `mov #-31; shld` tests come from a bool inline (`NV_FAILED(r) { return r < 0; }`, `NV_SUCCEEDED` adds the
   `not`) inside a loop: loop.c hoists the `-31` into a register before combine, which then can't fold it to
-  `cmp/pz`; the same inline outside the loop gives `cmp/pz` (`park/nv_ps_stream_seq_header.cc`, its loop matches).
+  `cmp/pz`; the same inline outside the loop gives `cmp/pz` (`nv_ps_stream_seq_header.cc`).
   Without a loop, an `NV_FAILED` on the test before it does the same: CSE reuses that test's `-31` register across
   the block boundary (`nv_fsr_open.cc`, whose earlier test folds to `cmp/pz` while the later one keeps `shld`;
   `nv_ps_stream_mpeg2_header.cc`, `nv_ps_stream_find.cc` with `!NV_FAILED` in its loop condition); the
@@ -928,10 +928,13 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   don't give that, nor does a member function `FpsSpu::set_out`.
 - A volatile `__asm__ ("" : : "r" (x))` adds a reference and is a scheduling barrier; swept over every statement
   boundary and the commonest locals (greedy, up to five insertions) it matched `mp4_open.cc`, `mp4_track_map_time.cc`,
-  `nv_h264_mb_start.cc`, `nvma_layer_surf_poll.cc`, `nv_timer_create.cc` and the ftyp/bpcc reads. It brought
-  `utf8_to_utf16.c` to 2 differing lines (the `mov #1` against the `*dst = 0` store before the return; two asms on
-  `ch` and on `end`/`src`), `nvma_vmix_render.cc` to 7, `ustr_assign_buf.c` to 8 and `nvma_vip_next.cc` to 9.
-  Compiler flags (-O1/-O3/-Os and 29 `-fno-*`) move none of them.
+  `nv_h264_mb_start.cc`, `nvma_layer_surf_poll.cc`, `nv_timer_create.cc` and the ftyp/bpcc reads, and brought
+  `nvma_vip_next.cc` to 9. Compiler flags (-O1/-O3/-Os and 29 `-fno-*`) don't move it.
+- Swept over the drafts from `FUN_080e9260` on: dropping each `__builtin_expect` (alone, all, all but one),
+  adding one with 0 or 1 to each `if`/`while` (start, qwords, Parse, header, ID3, TS process), and runs of empty
+  `asm volatile` at each statement (audio, ID3, idx seek, open title). Only
+  `mp4_track_dec_config.cc`, `nv_ps_stream_seq_header.cc` and `nv_ipc_zoom.cc` moved (all matched); the others
+  keep their counts.
 
 ## DSP health monitor (0x81409e0 on)
 
