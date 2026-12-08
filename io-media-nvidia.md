@@ -442,6 +442,13 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   sub-struct; an r0-indexed field sharing one offset constant for load and store was reached through an inline taking
   `T **`; `if (t != A) { if (__builtin_expect(t != B, 0)) return err; v = ...; } else v = ...;` gives an out-of-line
   block plus shared store; merging conditions into one `||` gives a shared `mov #0,r0` exit.
+- Swept over the q3.3 drafts from `FUN_0809a6a0` to `FUN_080e6740` (not the NEDL ctor or the probe): a greedy
+  `may_alias` sweep (one field at a time, stacked) moved only video configure (above) and by one halfword the
+  capture interface (`nv_mode::a`), frame done (`x218`) and port alloc (`grab`), not kept. Duplicating one store
+  statement in place (count shift for cse's 1000-insn flush, which matched `CMediaAudioBase`) over the ctors, frame
+  done, render frame, worker idle, the probe, cdda open and the metadata get changes nothing. `-f[no-]strict-aliasing`
+  leaves the 2.95 drafts as they are. For capture `cbc0` a `nv_vport *s = &p->port` local or an inline taking `p`
+  stay at the same count.
 - `FUN_080e9260` (TS open/probe, `src/io-media-nvidia/park/nv_ts_open.cc`): flow decoded, ~490 lines off; the original
   puts the first `open()` success path out of line and hoists `-31` into r9. `NV_FAILED` on every test gives exactly
   that and the `shld` tests (279 of 400 halfwords); left: a frame 4 bytes smaller (0x24c, the original spills one
