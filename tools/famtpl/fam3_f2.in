@@ -1,0 +1,10 @@
+//@family 0867010c
+int s1@@A@@(char *) __asm__("@@P0@@");
+void s2@@A@@(int, int, int, int) __asm__("@@P1@@");
+int s3@@A@@(char *, int, int, int) __asm__("@@P2@@");
+int f@@A@@(char *self, int a, int b, int c) __asm__("FUN_@@A@@");
+int f@@A@@(char *self, int a, int b, int c)
+{
+    s2@@A@@(s1@@A@@(self), c, -1, b);
+    return s3@@A@@(self, a, b, c);
+}

@@ -1730,3 +1730,15 @@ split src/MMI3GApplication/av47/F80.cc
 split src/MMI3GApplication/av47/F81.cc
 split src/MMI3GApplication/av47/F82.cc
 split src/MMI3GApplication/av47/F83.cc
+split src/MMI3GApplication/fam3/Fa.cc
+split src/MMI3GApplication/fam3/Fb.cc
+split src/MMI3GApplication/fam3/Fc.cc
+split src/MMI3GApplication/fam3/Fd.cc
+split src/MMI3GApplication/fam3/Fe.cc
+split src/MMI3GApplication/fam3/Ff2.cc
+split src/MMI3GApplication/fam3/Ff.cc
+split src/MMI3GApplication/fam3/Fg.cc
+split src/MMI3GApplication/fam3/Fh.cc
+split src/MMI3GApplication/fam3/Fi.cc
+split src/MMI3GApplication/fam3/Fk.cc
+split src/MMI3GApplication/fam3/Fl.cc

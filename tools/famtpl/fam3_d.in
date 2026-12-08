@@ -1,0 +1,14 @@
+//@family 0862328c
+void hbAssertFailed(int, const char *) __asm__("FUN_08084cfc");
+extern const char file@@A@@[] __asm__("@@P3@@");
+void sub@@A@@(char *, int) __asm__("@@P1@@");
+void f@@A@@(char *self, int a) __asm__("FUN_@@A@@");
+void f@@A@@(char *self, int a)
+{
+    sub@@A@@(self + @@I3@@, a);
+    char *s = self + @@I7@@;
+    if (!*(char **)(s + @@I11@@))
+        hbAssertFailed(@@H15@@, file@@A@@);
+    char *p = *(char **)(s + @@I19@@);
+    (*(void (**)(char *, int))(*(char **)p + @@I21@@))(p, a);
+}
