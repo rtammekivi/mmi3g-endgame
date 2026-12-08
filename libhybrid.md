@@ -215,4 +215,4 @@ generated from the firmware file.
   `s->vg` don't move them.
 - `vgiStateRelease` (`0x2a8ac`, 65 of 104): the original copies the read surface into `r3` and decrements through a
   copy of the count, and recomputes the binding base per block; pointer locals, `--`/`-1` forms and a binding
-  pointer don't give it.
+  pointer don't give it. Pinning the surface to `r3` and the count to `r2` loses the per-block base (70 of 104).
