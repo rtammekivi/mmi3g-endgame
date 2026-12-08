@@ -1747,6 +1747,7 @@
 08117ed0 src/PSSBSSProcess/RcssAddrBookSend_Entry.c
 08117fd4 src/PSSBSSProcess/RcssAddrBookSend_EntryWithPos.c
 081180ec src/PSSBSSProcess/RcssAddrBookParse_ReadDetails.c
+08118194 src/PSSBSSProcess/RcssAddrBookSend_Details.c
 08118338 src/PSSBSSProcess/RcssAddrBookParse_SearchSpeller.c
 08118464 src/PSSBSSProcess/RcssAddrBookSend_Speller.c
 081184e8 src/PSSBSSProcess/RcssAddrBookParse_ResolveNumber.c

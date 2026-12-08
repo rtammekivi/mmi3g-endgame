@@ -556,6 +556,13 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   ok;` or an inline helper's return value put loop.c's moved blocks or the stub elsewhere (mmelauncher's supervise).
 - **`cmp/ge a,b; bt` against our `cmp/gt b,a; bf`** is the comparison written the other way round: `exp < v`, not
   `v > exp`; same for `!=` operand order (supervise).
+- **Loop bound kept as `cmp/ge` against a register holding it**: an inner loop's top test left in (`mov #0,rJ;
+  cmp/ge rN,rJ` before the body) and an outer bottom test `mov #13,r1; cmp/ge r1,rK` where ours folds to `cmp/gt`
+  against 12: the bound is a variable set in the enclosing body (`n = 13;`), the outer test `k < (char)n`. An
+  invariant load hoisted to that inner loop's preheader in the wrong register was assigned inside the test to a
+  local pinned to the original's register (`if ((ty = *t) == tab[j])`, `register int ty __asm__ ("r5")`); a
+  `k = 0;` statement of its own after the other per-iteration resets gave the counter its register
+  (RcssAddrBookSend_Details).
 - **A VLA's `r15` save after a call** means that call is outside the VLA's block: the save is emitted at the start of
   the enclosing `{` (supervise's "Starting QDB").
 - **`x == 1` kept as `cmp/eq #1; movt`** where ours folds it to `and` (combine's nonzero_bits sees `x` only ever 0 or
