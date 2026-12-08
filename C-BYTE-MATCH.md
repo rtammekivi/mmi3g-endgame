@@ -1347,6 +1347,10 @@ When a function is within a few dozen halfwords and 5–10 plausible C shapes ex
 - **A `bf` whose slot ours leaves to an annulled fall-through insn** (`bf; add #-8,r15` against the original's `bf.s;
   mov r10,r5`) can be ce1 hoisting the `return 1` arm's constant: `-fno-if-conversion` keeps that block apart and dbr
   then fills the slot like the original (Unidb_GetTable). Annul-true fills show as a plain `bf` with the insn after it.
+- **Address-taken locals in the wrong slots (GCC 3.4)**: a local gets its slot when its address first escapes into a
+  pseudo (`pErr = &err`), the rest at purge_addressof in declaration order. `__asm__ ("" : "=m" (x));` ahead of
+  that statement makes `x` addressable first and moves it to the lowest slot without emitting code
+  (prvObjectAccessCore_IntegrityCheck).
 - **`mov rB,r0; mov.l @(r0,r1),r6` with a big offset constant in r1**: reload copies operand 0 of a `(plus reg reg)`
   address into r0, so the source has `(plus base k)` with the constant's pseudo `k` kept out of r0. A laundered
   `__asm__ ("" : "=r" (k) : "0" (0x92ec))` followed by an r0 dummy pair on `k`, read as `*(T *)((char *)base + k)`,
