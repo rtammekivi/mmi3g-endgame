@@ -24,6 +24,8 @@ for a in addrs:
     except OSError:
         continue
     pool = re.findall(r"\.u?a?long (\S+)", t)
+    if "FUN_08079758" in pool:
+        pool = pool[pool.index("FUN_08079758"):]
     ins = re.findall(r"! [0-9a-f]{8} (.*)", t)
     m = [re.search(r"mov\.w 0x[0-9a-f]+,r1 ! ([0-9a-f]+)", i) for i in ins]
     m = [x for x in m if x]
@@ -36,6 +38,8 @@ for a in addrs:
         proto, params, call, info = "(char *, char **, int)", "char *self, char **a", "self + %d, a, 0", ", *a + 17"
     elif "mov r4,r8" in ins and "mov r10,r6" in ins and "mov r9,r5" in ins:
         proto, params, call, info = "(char *, int, int, int)", "char *self, int a, int b", "self + %d, a, b, 0", ""
+    elif "mov r5,r8" in ins and "mov r4,r9" in ins and "mov.l @r8,r6" in ins and "mov r9,r4" in ins and "mov #0,r6" in ins:
+        proto, params, call, info = "(char *, int *, int)", "char *self, int *a", "self + %d, a, 0", ", *a"
     elif "mov r5,r8" in ins and "mov.l @r8,r6" in ins:
         proto, params, call, info = "(char *, int *, int *, int)", "char *self, int *a, int *b", "self + %d, a, b, 0", ", *a, *b"
     elif "mov r4,r8" in ins and "mov r9,r5" not in ins:

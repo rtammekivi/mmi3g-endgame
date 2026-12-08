@@ -2056,3 +2056,5 @@ split src/MMI3GApplication/fam9/fam9_ss.cc
 split src/MMI3GApplication/fam9/fam9_sc.cc
 split src/MMI3GApplication/fam9/fam9_tel.cc
 split src/MMI3GApplication/fam9/fam9_wrap.cc
+split src/MMI3GApplication/fam9/fam9_wrap2.cc
+split src/MMI3GApplication/fam9/fam9_k.cc
