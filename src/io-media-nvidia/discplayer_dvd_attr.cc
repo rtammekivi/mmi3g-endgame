@@ -23,7 +23,7 @@ struct dvd_info {
     unsigned title;
     char pad[24];
     struct vob_attr attrs[75];
-    char pad2[8];
+    char pad2[446];
     struct title_attr titles[99];
 };
 
@@ -67,9 +67,9 @@ char *dvd_audio_attr(struct dvd_info *d, unsigned i)
     case 5:
         if (d->title == 0)
             return 0;
-        if (i >= ((struct title_attr *)((char *)d + 0x56e))[d->title].n_audio)
+        if (i >= d->titles[d->title - 1].n_audio)
             return 0;
-        return d->titles[d->title].audio[i].b;
+        return d->titles[d->title - 1].audio[i].b;
     }
     return 0;
 }
@@ -86,9 +86,9 @@ char *dvd_sub_attr(struct dvd_info *d, unsigned i)
     case 5:
         if (d->title == 0)
             return 0;
-        if (i >= ((struct title_attr *)((char *)d + 0x56e))[d->title].n_sub)
+        if (i >= d->titles[d->title - 1].n_sub)
             return 0;
-        return d->titles[d->title].sub[i].b;
+        return d->titles[d->title - 1].sub[i].b;
     }
     return 0;
 }

@@ -108,27 +108,6 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
 
 ## Parked
 
-- `FUN_0804a080` (mediafs set parameter, `src/io-media-nvidia/park/mediafs_set_param.c`, 93 lines): register allocation. The
-  original spills `name`, the counter `i` and `&p->count` to the stack and keeps `value` in r13; ours keeps `i` in a
-  register and spills `value`. A `volatile` counter lands at the wrong slot; declaration order does not help.
-  The original also reloads the `memcmp`/`strlen` addresses per call and keeps `i` in a frame byte (`mov.b
-  @(r0,r14)` with r0 = 4), so seven values compete for six call-saved registers there.
-  The draft now has the search loop as `goto` (`goto test; next: v += ...; test: if (...) goto next;`), which gives
-  the per-call address reloads and spills the `&p->count` pointer (a `const unsigned char *c` local for the loop
-  test) to frame slot 8, and `memcmp` into an `int t` inside `do { } while (0)`, which puts `value` in r13. Left: `i`
-  is spilled as a word (`mov.l @(4,r14)`) where the original keeps a QImode slot (`mov.b`, `add`, `mov.b`, `extu.b`).
-  Wrapping other statements (or the whole test) in `do { } while (0)` and `-O2` sub-flags don't help.
-- `FUN_0807cb80` (resource manager path resolve, `src/io-media-nvidia/park/mm_resolve.c`, `-gcc=2.95 -O1
-  -fcse-follow-jumps`, 20 lines): global
-  alloc. The three error returns sit before the walk loop, which only `goto`s give; the original then spills the
-  `struct mm_resolve *` argument and keeps the component length in r13, ours spills the length. A `for (;;)` around
-  the walk (loop notes) rotates the loop instead; declaration orders and `path += n + 1` don't help.
-  The draft now spills `r` like the original: `len -= 1; len -= n;` (the original's `add #-1; sub`), the
-  `memchr` call in two `do { } while (0)` and the inner `obj_lookup` in one (2.95 loop weights). `-fcse-follow-jumps`
-  (unit flag; check `obj_lookup.c` still matches) gives the `notdir` handler the loop's `iofunc_attr_unlock`
-  address register (`jsr @r11`). Left: `p` and `path` swap r9/r12 (by the `.lreg` counts `path` outranks `len` and
-  `dir`, `p` ranks below them); pairwise wrapper sweeps, a `for (;;)`/`while`/`do` loop, temporaries for the
-  `memchr` result and a hard-register `p` don't fix it.
 - `FUN_08046920` (mediafs status thread, `src/io-media-nvidia/park/mediafs_status_thread.c`, `-gcc=2.95 -O1`): flow
   decoded in full. The four error handlers (clock, wait, timed wait, arm timeout) sit 32-aligned between the lock
   failure return and the loop; `goto`s to labels placed before the loop give that order. In the original each
@@ -137,27 +116,6 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   and its frame is 28 bytes, not 32: the original also caches `&m->st - 4`, `&ts` and `&m->xb0` in frame slots
   12/16/20 and keeps `-d` for the notify check at 24/28. The 1e8 ns `timespec` step (`__divdi3` twice plus a
   multiply-subtract for `%`) and the loop body after it are still out of order.
-- `FUN_0806525c`, `FUN_08065324` (discplayer DVD audio/subpicture attribute getters) and `FUN_080653ea` (language
-  setter, starts 2-aligned so it shares their object), `src/io-media-nvidia/park/discplayer_dvd_attr.cc`: all but the
-  title-count read in `case 5`. The original loads `d` into r7 before `d->title`, adds `0x56e` after the multiply
-  and the field's `+2` separately (a materialised `&titles[t]`); `titles[t].n`, `(titles + t)->n` and a
-  `(char *)d + 0x56e` cast all expand the index first, the first two also merging the `+2` into `0x56c + 4`.
-  At `-O0` the original's order reads as `PLUS(d, t * 0x1b6 + 0x56e)` expanded op0 first; `&titles[t]`, `(int)`/
-  `(long)` indexes, `(unsigned)d` or `0x56e + (char *)d` bases and explicit `d + (0x56e + t * 0x1b6)` sums all
-  give the same 12 or fold the `+2` in (50 off).
-- `FUN_080654a8` (discplayer stream language setter, `src/io-media-nvidia/park/discplayer_stream_lang.cc`): address
-  shapes. The original indexes the 18-byte entries index-first for the `short` and 6-byte stores
-  (`(langs + i)->id` matches those) but base-first with the constant in r3 before the multiply and split `-4`/`+4`
-  for the byte stores; `langs[i].x`, `(langs + i)->x` and `langs[i - 1].x` each give one shape for every field.
-- `FUN_080655a0` (discplayer title attribute setter, `src/io-media-nvidia/park/discplayer_title_attr.cc`): the same
-  split as `FUN_080654a8` on the 438-byte title entries at `0x58e`: `short` store index-first at `+0x58e`, byte stores
-  base-first (r7) with `0x58e` in r3 before the multiply and the field offset added after.
-- `FUN_08071da0` (discplayer set volume, takes `FUN_08071e20` get volume with it since they share an object):
-  `if (g->vol.level != v->level) g->volume = v->level;` with the byte at `0x19c`. The original loads and `extu`s
-  `g`'s byte before it loads `v`; every plain compare computes both addresses first (flat `unsigned char`,
-  `unsigned char[4]`, bitfields, `volatile`, casts on either side, `-`, `!(==)`, `(&g->vol)->`, comma). `^` and a
-  `({ (int)g->vol.level; })` statement expression give the load order, but they turn the jump into `xor` or a
-  `negc`/`tst` value. `get_volume` is `memcpy(v, g + 0x19c, 4); return 0;`.
 - `FUN_08079260` and `FUN_080792c0` (io-media graph devctl set-string handlers, `src/io-media-nvidia/park/graph_devctl_set.c`):
   register allocation. The original keeps `p = &msg->h` in r0, the data pointer in r8 and `data + p->b` straight in
   r5, and sums `(a + 8) + b`; every order of the `p`/`data`/`value` locals, `(char *)(p + 1)` and `sizeof + p->a +
@@ -167,6 +125,9 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   Also tried: `msg->h.a` loads for the length and `a < 2` test (the original reads `a` off `msg`, `b` off `p`),
   `(unsigned)` casts against reassociation, the length as `value + a + 8 - data` (22 lines, closest), `char *`
   differences over `p`, and the 2.95 `-O2` sub-flags; `-fcse-follow-jumps` makes it worse.
+  Hard-register locals (`data` r8, `f` r9, `p` r0, `value` r5) with `a` read off `msg` and `(a + 8) + p->b`
+  reach 10 lines: `p` and `data` are set up in the other order and `a` lands in r2 (the original r3); a hard
+  `value` makes the function copy `msg` out of r5 first.
 - `FUN_08079780` (graph devctl metadata get, `src/io-media-nvidia/park/graph_md_get.c`, goes at the start of
   `graph_devctl_misc.c`): matches up to the string-length loop. The frame is one struct (header, wide strings,
   `iov[49]`, lengths, UTF-8 pointers) and the spill slots follow the declaration order `f, d, name, h, buf, k, total,
@@ -176,6 +137,8 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   + 0x220` in r11 for the `strs[i]` stores; ours hoists the split base `fp + 0x1fc` (stores at `+ 36`) and `&strs`,
   builds `&lens` in place, and swaps `n` and the store base (r12/r11). Pointer locals for `strs`/`lens` after `mask`
   add a third slot; `*(strs + i)`, a separate `s` store, `int i` and moving the `memset` don't help.
+  Separate local arrays for the `md` members (header, `wstr`, `iov`, `lens`, `strs`) put them at other frame
+  offsets under 2.95 (278 lines).
 - `FUN_08081ae0` (UTF-16/32 text byte swap, `src/io-media-nvidia/park/mm_text_swap.c`): identical but for the
   original also saving r13, which nothing uses. The unused 8-byte frame is the `tmp[8]` array. Moving `d`/`p` to
   function scope, a `tmp[4]` plus an unused `int`, and the swap flag in `fcc` itself (that makes it `movt`) don't
@@ -193,6 +156,7 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   A shared `nomem:` return (also for the `alloca` check), `||` for the two allocations or the two `continue` tests,
   and `== 0` tests don't rotate the registers. `do { } while (0)` wrappers (one to three deep) around any run of the
   top-level statements leave at least 46 of the 78 differing lines.
+  Hard-register locals for `g` (r10) and `k` (r13) change the frame (32 bytes) and the spills (309 lines).
 - `FUN_08085500` (format negotiation between two channels' ops, two 0x460-byte format structs on the frame,
   `src/io-media-nvidia/park/mm_format_negotiate.c`): register allocation. The original keeps the inner iterator's
   frame offset `0x8c0` in r12 and adds r14 at each call, and spills `sops` (frame 0x8dc). A plain `&diter` gives
@@ -208,6 +172,9 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   help.
   The draft had a `__builtin_expect` from the q3.3 sweep, which 2.95 doesn't know (it linked as a call); removed.
   Of the 2.95 `-O2` sub-flags only `-fgcse` lowers it (165 to 135).
+  First-loop forms (`for`/`while`, `i++` in the subscript or the body), `ret = 0` before or after the first loop and
+  a separate counter for the second loop stay at 162-168 lines: the second loop's register set (the original
+  hoists `io_log` but reloads `strcmp`, ours hoists both) is the real difference.
 - WMS (2.95 `-O2`): a shared `goto fail` vs an inline `return <err>;` per error block changes loop-invariant and CSE
   register choices, not only block layout; error-first blocks with their own unlock let cross-jumping merge arms the
   way the original does (`wms_stop.c`, `wms_set_resource.c`, `wms_poller.c`, `wms_wait_event.c`).
@@ -243,7 +210,8 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   as a struct don't help. Without the draft's `-fforce-addr` the sync/result address is `r15+64` as in the original
   but the rest drifts (29 lines against 14); a store-order hill climb reaches 23, an inline send helper 30.
   `long long` pairs for sync/result and for `arg[8..9]` (27) don't help either.
-- `FUN_0809fba0` (NEDL worker): SjLj. Not tried.
+- `FUN_0809fba0` (NEDL worker): SjLj, about 1 KB (to 0x80a0132) with the notifier scope, a float compare
+  against a pool constant and the trace guard. Not tried.
 - `FUN_08096800`/`FUN_080970a0` (`Nedl::Nedl` C2/C1, `src/io-media-nvidia/park/nedl_ctor.cc`): flow, member
   layout, profiler block, loops, handler table, landing pads and LSDA match; 1164 of 1916 lines differ, all register
   and schedule cascade. The first 144 lines match: the member stores before `m310` need `long` for `m220`, `m224`,
@@ -281,7 +249,10 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   before the base and 0x22c later, the r9 pop and the pool split. Plain `self->dirty = 1` (moves the loads before
   the pop but keeps the r0 index), a `rf_cap *` copy, `int *` to `dirty`, `b` read after the store, `int`/`!= 0`
   `neg`, `b < 0` in the temporary and a statement expression don't fix it.
-- SjLj, not tried: `FUN_080a4d20`.
+- `FUN_080a4d20` (SjLj, `nv_obj` member next to the mixer setters in `nv_obj_mixer_set.cc`, to 0x80a5264): not
+  tried. Decoded: `nv_guard g(owner, h, 8)`, `!x8`, null list and `n > 5` early returns, `n == 0` returns 1;
+  then a local `std::set<unsigned>` (20-byte header, `new`/insert calls) over the 12-byte entries, with a
+  trace-and-fail path for a channel outside 1-5 and for a duplicate.
   The mixer get/set pairs (`nv_obj_mixer_set.cc`) store the guard's pointer as an `int` (see the CDDA scope).
 - "Copy q before `add #N`" (`mov r4,rX; add #N,rX`) comes from converting `this` to a base class at offset N inside a
   member function (`nv_vqueue_put.cc`: `struct NvVq : NvVqBase, NvVqHost` with member `put` labelled
@@ -344,6 +315,8 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   original holds `0x93c` in r4 and `this + 0x93c` in r5 around `nv_render_signal()`, ours the other way round, and
   the assert strings in the landing pad follow. Body or initializer stores, a struct with an inline ctor for
   0x960-0x96c, `void *` types and the usual `-fno-*` flags don't help.
+  `nv_render_signal` as `const`/`pure`/`extern "C"`/an inline wrapper, its return type (`unsigned`, `long`,
+  `void *`) and the type of `m_signal` don't swap r4/r5 either.
 - `FUN_080ded40`/`FUN_080df160` (`CMediaAudioBase` C2/C1, `src/io-media-nvidia/park/media_audio_base_ctor.cc`): same
   instructions up to the parameter table (`m_ent[114]` at 0x174, defaults then `cur = def`), with the zeroed block at
   0x15c as a member with an inline ctor and the table stores in the original's final order (index order is worse).

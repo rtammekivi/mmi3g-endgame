@@ -79,6 +79,9 @@
 08064470 src/io-media-nvidia/discplayer_send_error.cc
 080646fc src/io-media-nvidia/discplayer_encoder.cc
 08064e98 src/io-media-nvidia/discplayer_parental.cc
+0806525c src/io-media-nvidia/discplayer_dvd_attr.cc
+080654a8 src/io-media-nvidia/discplayer_stream_lang.cc
+080655a0 src/io-media-nvidia/discplayer_title_attr.cc
 0806576c src/io-media-nvidia/discplayer_stream_events.cc
 08065d48 src/io-media-nvidia/discplayer_stop_thread.cc .gcc_except_table=0837a7dc
 080660e4 src/io-media-nvidia/discplayer_async_play.cc
@@ -100,6 +103,7 @@
 0806f954 src/io-media-nvidia/discplayer_command.cc
 0806fa08 src/io-media-nvidia/discplayer_button.cc .gcc_except_table=0837a83a
 080711d8 src/io-media-nvidia/discplayer_output.cc
+08071da0 src/io-media-nvidia/discplayer_volume.cc
 08071e54 src/io-media-nvidia/discplayer_seek_title.cc .gcc_except_table=0837a840
 08072288 src/io-media-nvidia/discplayer_play_chapter.cc .gcc_except_table=0837a846
 080726a8 src/io-media-nvidia/discplayer_chapter.cc
@@ -138,6 +142,7 @@
 0807c660 src/io-media-nvidia/config_parse.c
 0807c980 src/io-media-nvidia/config_load.c
 0807cb00 src/io-media-nvidia/obj_lookup.c
+0807cb80 src/io-media-nvidia/mm_resolve.c
 0807cd40 src/io-media-nvidia/mm_ocb.c
 0807ce20 src/io-media-nvidia/mm_open.c
 0807d100 src/io-media-nvidia/mm_unlink.c

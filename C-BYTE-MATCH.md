@@ -102,14 +102,23 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   the literal as `((const char *)0x...)` keeps GCSE from creating a pseudo for it (mme-becker `mpega_parse_id3v1`).
   It works at `-O1` too (no sched1; the `.lreg` "used N times" counts show the weights). To raise one value without
   its neighbours, wrap only the statement that sets it: a call result moved into a temporary inside the wrapper
-  (`do { t = memcmp(value, v, len); } while (0);` lifts the arguments, not the counter tested next to it). The
-  `.lreg` counts and lengths give each pseudo's priority, so the needed ref count can be computed before trying
-  (io-media-nvidia `mediafs_set_param.c`, `mm_resolve.c`).
+  (`do { p = memchr(path, '/', len); } while (0);`). The `.lreg` counts and lengths give each pseudo's priority, so
+  the needed ref count can be computed before trying (io-media-nvidia `mm_resolve.c`).
+- **Byte spill slot (2.95)**: a counter spilled to a frame byte (`mov.b @(r0,r14)`, `add #1`, `mov.b`, `extu.b`)
+  is not an `unsigned char` local, which SH promotes to SImode (a word slot), but a one-member struct
+  `struct { unsigned char v; } i;` (QImode, never promoted). With it the plain `while` loop matched, where
+  the word-slot draft needed `goto` loops and wrappers to get close (io-media-nvidia `mfs_set_param` in
+  `mediafs_2wire_input.c`).
 - **Function address register shared into an out-of-line error block (2.95 `-O1`)**: a `goto` handler placed
   before the loop that calls through a register the loop loaded (`jsr @r11` with no `mov.l`) where ours reloads
   the address: `-O1` has no `-fcse-follow-jumps`; adding it as a unit flag lets cse carry the address along the
-  branch (io-media-nvidia `mm_resolve.c`). A loop whose callee addresses the original reloads per call and whose
-  counter stays unweighted is a `goto` loop (`goto test; next: ...; test: if (...) goto next;`).
+  branch (io-media-nvidia `mm_resolve.c`).
+- **Hard-register locals for a 2.95 priority swap**: when two call-saved values swap registers and no weight or
+  order change moves them, `register const char *p __asm__("r9");` on each settles it, since the rest allocate
+  around them. A copy-plus-add into another hard-register local then comes out as `add` on the source and a `mov`:
+  `path = p; path++;` gives the original's `mov; add`. A local-alloc tie inside one block (the loaded `mode` and its
+  `and` result in r2, the mask in r1, ours the other way round) takes a block-scoped
+  `register unsigned m __asm__("r2") = o->mode;` (io-media-nvidia `mm_resolve.c`).
 - **Blocking `R0_REGS` so `b`/`i` take `r3`/`r2` and a hoisted constant takes `r7` (2.95 SH-4)**: in indexed byte
   loops (`mov.b @(r0, rN)`), both base `b` and index `i` get `pref R0_REGS`; when the loaded byte is narrowed to
   `GENERAL_REGS` (`(unsigned char)b[i] == ' '`, local-allocated to `r1`), whichever of `b`/`i` allocates first takes
@@ -701,6 +710,14 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   base pointer's multiply and load, where ours computes it first, is evaluated inside the subscript, not passed in
   as an inline parameter (parameters are set up before the body): `p->map[y][(xl = x - 1) & 3]`, with `xl`
   reused later (nv_h264_dblk_mv_left.cc).
+- **1-based array index at `-O0`**: an element address built as base load (`mov.l @r15,r7`), index, the field
+  offset `C` into its own register before the multiply, then `macl + base + C` and a small `add #k`, is `a[i - 1].f`
+  with the array at `C + sizeof elt` (fold turns `(i - 1) * K + C'` into `i * K + C`). Check the array offset in a
+  draft whose offsets look shifted by one element; `(a + i - 1)->f` gives the index-first `macl + base; add #C`
+  shape on the same field (io-media-nvidia `discplayer_dvd_attr.cc`, `discplayer_title_attr.cc`).
+- **Byte compare operand finished first at `-O0`**: `a->x != b->y` on two bytes where the original loads and
+  `extu`s `a`'s byte before it loads `b` (a plain compare loads both pointers first) has `b` pointing to
+  `volatile`: a `volatile T *b` parameter, with `a`'s field plain (io-media-nvidia `discplayer_volume.cc`).
 - **Infinite loop at `-O0`**: `while (1)` emits a `nop` after its label, `for (;;)` does not (dp_shutdown,
   discplayer_shutdown.cc).
 - **Large field offset in r0**: `mov.w #off,r0; mov.l @(r0,rP),rN` repeated per use, where ours splits the offset

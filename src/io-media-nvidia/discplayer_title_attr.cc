@@ -24,9 +24,9 @@ struct iom_graph {
 };
 
 struct dp_nav {
-    char pad[0x58e];
+    char pad[0x744];
     struct title_attr titles[99];
-    char pad2[0xb0a8 - 0x58e - 99 * 438];
+    char pad2[0xb0a8 - 0x744 - 99 * 438];
     struct iom_graph *graph;
 };
 
@@ -43,14 +43,14 @@ void dp_set_title_attr(struct dp_nav *n, unsigned t, short *id, unsigned char na
     unsigned i;
 
     dp_mutex_lock(n->graph->gr_mutex, msg_gr_mutex, src_file, 661);
-    n->titles[t].id = *id;
-    n->titles[t].n_audio = na;
+    (n->titles + t - 1)->id = *id;
+    n->titles[t - 1].n_audio = na;
     for (i = 0; i < 8; i++)
-        n->titles[t].audio[i] = audio[i];
+        n->titles[t - 1].audio[i] = audio[i];
     for (i = 0; i < 8; i++)
-        n->titles[t].audio_ext[i] = ext[i];
-    n->titles[t].n_sub = ns;
+        n->titles[t - 1].audio_ext[i] = ext[i];
+    n->titles[t - 1].n_sub = ns;
     for (i = 0; i < 32; i++)
-        n->titles[t].sub[i] = sub[i];
+        n->titles[t - 1].sub[i] = sub[i];
     dp_mutex_unlock(n->graph->gr_mutex, msg_gr_mutex);
 }
