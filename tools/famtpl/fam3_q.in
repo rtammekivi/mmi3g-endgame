@@ -1,0 +1,21 @@
+//@family 0865f358
+//@shared-begin
+struct G {
+    char b[8];
+    G(const void *, ...);
+    ~G();
+};
+//@shared-end
+//@syms _ZN1GC1EPKvz=0x086eb0e4 _ZN1GD1Ev=0x086eb108
+int s1@@A@@(char *, int *) __asm__("@@[x for x in S if x.startswith("FUN_")][1]@@");
+int *s2@@A@@(char *, int) __asm__("@@[x for x in S if x.startswith("FUN_")][3]@@");
+int f@@A@@(char *self, int a) __asm__("FUN_@@A@@");
+int f@@A@@(char *self, int a)
+{
+    G g(*(const void **)(self + @@H8@@));
+    char *s = self + @@H14@@;
+    int i = s1@@A@@(s, &a);
+    if (i != -1)
+        return *s2@@A@@(s, i);
+    return 0;
+}

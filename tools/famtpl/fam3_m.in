@@ -1,0 +1,17 @@
+//@family 08669b9c
+//@msyms _ZN@@len("R" + A)@@R@@A@@C1EPKc=0x@@[x for x in S if x.startswith("FUN_")][1][4:]@@ _ZN@@len("R" + A)@@R@@A@@D1Ev=0x@@[x for x in S if x.startswith("FUN_")][2][4:]@@
+struct R@@A@@ {
+    R@@A@@(const char *);
+    ~R@@A@@();
+    int m_[3];
+};
+struct O@@A@@ {
+@@"".join("    virtual void v%d();\n" % i for i in range((I17 + I21) // 4))@@    virtual void vf(int, int, const R@@A@@ &, int);
+};
+extern const char str@@A@@[] __asm__("@@[x for x in S if x.startswith("d_09")][0]@@");
+O@@A@@ *s1@@A@@(int) __asm__("@@[x for x in S if x.startswith("FUN_")][0]@@");
+void f@@A@@(char *self) __asm__("FUN_@@A@@");
+void f@@A@@(char *self)
+{
+    s1@@A@@(*(int *)(self + @@I1@@ + @@I8@@))->vf(@@I25@@, 0xffff, R@@A@@(str@@A@@), 0);
+}
