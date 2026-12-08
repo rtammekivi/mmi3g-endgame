@@ -137,11 +137,13 @@ int CNvAsfParser::ExtStream(NvAsfExtStream *o)
     r = Read(f);
     if (NV_FAILED(r) || r == 1)
         return r;
-    o->flags.reliable = f & 1;
-    o->flags.seekable = (f >> 1) & 1;
-    o->flags.no_cleanpoints = (f >> 2) & 1;
-    o->flags.resend = (f >> 3) & 1;
-    o->flags.reserved = f >> 4;
+    NvAsfStreamFlags fl = o->flags;
+    fl.reliable = f & 1;
+    fl.seekable = (f >> 1) & 1;
+    fl.no_cleanpoints = (f >> 2) & 1;
+    fl.resend = (f >> 3) & 1;
+    fl.reserved = f >> 4;
+    o->flags = fl;
     r = Read(o->stream);
     if (NV_FAILED(r) || r == 1)
         return r;

@@ -554,6 +554,10 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   unsigned : 24;`) in a struct with no `char` members (one `char pad[]` makes the struct conflict with every load),
   and the loaded field typed unlike any member of that struct (`const unsigned char *` against its `const char *`
   fields, sml_HandleEvent).
+- **Bitfield word stored before a spill reload**: a run of bitfield assignments whose final word store the original
+  issues after a following stack reload, where ours stores first, goes through a whole-struct copy:
+  `F fl = o->flags; fl.a = ...; fl.b = ...; o->flags = fl;` keeps the same and/or sequence but moves the store
+  (CNvAsfParser extended stream properties).
 - **Flag test kept on one edge, folded on another**: a `found` flag test after a search loop that the original
   keeps for the loop's `found = 1` exit while the other arm jumps straight into the shared call, where ours folds the
   test on the loop edge too: cse follows a jump to a label used once and folds the test with the flag's constant.

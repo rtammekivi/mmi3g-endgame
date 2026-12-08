@@ -652,9 +652,12 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   into a stack local comes after `&v` (`nv_asf_priorities.cc`, `nv_asf_bitrate.cc`; the matched object parsers give
   the same code either way); the object after the bitrate one also takes `*const o`. `-fno-regmove` fixes objects whose original computes a field address afresh for the last call
   (`nv_asf_obj_bytes.cc`).
-  `FUN_0811be40` (extended stream properties, `nv_asf_ext_stream.cc`, 64): size and flow match. Left: the
-  `&ext_count` pointer and the name loop's byte offset swap r10/r11, the name count loads after the `names`/`exts`
-  stores (the original loads it first), and the flags read-modify-write stores before the `o` reload. The tail
+  `FUN_0811be40` (extended stream properties, `nv_asf_ext_stream.cc`, 60): size and flow match. The flags go
+  through a whole `NvAsfStreamFlags` copy (`fl = o->flags; fl.x = ...; o->flags = fl;`), which stores after the `o`
+  reload like the original. Left: the `&ext_count` pointer (7 refs over 285 insns) and the name loop's offset giv
+  (7 over 224) swap r10/r11, and the name count loads after the `names`/`exts` stores (the original loads it
+  first). A `unsigned short &` or a `name_count` local, an `ext_count` size temporary, `!=` loop tests and
+  pointers to `stream` or `flags` are no closer. The tail
   needs `rem` recomputed after the stream-properties block and the parser's position as `unsigned long` (its own
   alias set, so the `has_props` store doesn't order it). Bitfields as direct members, plain `f >> n` assignments
   and other `Alloc` size/store orders are no closer.
@@ -663,7 +666,9 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   `FUN_08120020` (`nv_asf_parser_qwords.cc`, 10): renamed registers; rename chain 149 takes r7 where the original
   has r2, and forcing r2 in `rnreplay.py` still leaves chain 504 in r8; loop body and outer loop forms don't help.
   With r2 picked, r7-r10 and r13 must be busy or ticked there, but they are free in ours; eight more outer-loop
-  shapes (`for`, `do`, `goto`, pointer end) are further off.
+  shapes (`for`, `do`, `goto`, pointer end) are further off. With `i < n` the `#8` lands in r0 (local-alloc,
+  after the `or`), so sched2 keeps it last; `i * 8` shifts, `+=`, a `do`/`while (++i < n)` and a test hoisted
+  above the `or` don't move it.
   The byte loop's `i != n` (draft) is 10 but tests `cmp/eq #8`; the original's `i < n` loads `mov #8,r7` right after
   the `__ashldi3` call, ahead of the `cur` store, where ours (16) loads it last into r8. A shift local, `p[i]`, an
   `int` counter, a `do`/`while`, a temporary for the byte or the value and a local `p` copy are no closer. `NvAStr::p` must be `const char *` so it doesn't alias
@@ -691,7 +696,9 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   `&time` in r12 vs r10; the draft's hard-register `t1` (`__asm__("r10")`) gives the original's r10:r11 pair and
   r12 for `&time` but moves the `this + 0x9bc` base from r8 to r7 (17 halfwords; `r11`, extra `r7` clobbers,
   `const t1`, no `t1`, and `time - t1` written twice are further off; a hard-register `ps` (`r6`) copy of `pos`
-  inside the `> t1 + 200000` test (draft) gives 12: only the `this + 0x9bc` base in r5 against r8 is left); its .S also holds the NvPsFlags C2 ctor at 0x8125000, so `nv_ps_flags.cc` defines only C1 as
+  inside the `> t1 + 200000` test (draft) gives 12: only the `this + 0x9bc` base in r5 against r8 is left; it is global-alloc's pick (not regrename), the
+  pseudo crosses no call and r5 is free there; a `p0` local, a `time` local, `e` before `d` and r4/r5 dummy
+  hard-register asms are no closer); its .S also holds the NvPsFlags C2 ctor at 0x8125000, so `nv_ps_flags.cc` defines only C1 as
   `extern "C"` until SetTime matches); `FUN_08124ac0` (AddAudio: separate `p+8`/`p+12` float loads vs `fmov @r8+`);
   `FUN_08124240` (Seek), `FUN_081244a0` (GetBuffer), `FUN_08124600` (Put) not iterated.
   `FUN_081229c0` (Process: sink seek/size, the state switch 2-8 with inlined Restart, GetNeed/read/Feed loop,
