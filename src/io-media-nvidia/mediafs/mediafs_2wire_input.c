@@ -433,3 +433,53 @@ int mfs_get_chapter_info(struct mfs *m, int title, int chapter, struct mfs_blk24
     pthread_mutex_unlock(&m->mutex);
     return rc;
 }
+
+extern const char s_shuffle[] __asm__("s_08296cd8");
+extern const char s_repeat[] __asm__("s_08296ce0");
+
+struct mfs_param {
+    char pad[4];
+    unsigned short off;
+    char name[8];
+    unsigned char count;
+    char values[37];
+};
+
+const struct mfs_param *mfs_find_param(const char *name) __asm__("FUN_08046120");
+int memcmp(const void *a, const void *b, unsigned n);
+unsigned strlen(const char *s);
+int strcmp(const char *a, const char *b);
+int FUN_0807d780(int h, int v);
+int FUN_0807d700(int h, int v);
+
+int mfs_set_param(struct mfs *m, const char *name, const char *value, int len) __asm__("FUN_0804a080");
+
+int mfs_set_param(struct mfs *m, const char *name, const char *value, int len)
+{
+    int r = 22;
+    struct {
+        unsigned char v;
+    } i;
+    const char *v;
+    const struct mfs_param *p;
+
+    p = mfs_find_param(name);
+    if (p && len && value[len - 1] == 0) {
+        v = p->values;
+        i.v = 0;
+        while (memcmp(value, v, len) != 0 && ++i.v != p->count)
+            v += strlen(v) + 1;
+        if (i.v != p->count) {
+            unsigned short off = p->off;
+
+            pthread_mutex_lock(&m->mutex);
+            ((unsigned char *)m)[off] = i.v;
+            if (strcmp(name, s_shuffle) == 0)
+                r = FUN_0807d780(m->x34, m->x100);
+            else if (strcmp(name, s_repeat) == 0)
+                r = FUN_0807d700(m->x34, m->x101);
+            pthread_mutex_unlock(&m->mutex);
+        }
+    }
+    return mfs_errno(m, r);
+}

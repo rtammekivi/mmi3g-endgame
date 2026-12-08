@@ -90,14 +90,17 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   the literal as `((const char *)0x...)` keeps GCSE from creating a pseudo for it (mme-becker `mpega_parse_id3v1`).
   It works at `-O1` too (no sched1; the `.lreg` "used N times" counts show the weights). To raise one value without
   its neighbours, wrap only the statement that sets it: a call result moved into a temporary inside the wrapper
-  (`do { t = memcmp(value, v, len); } while (0);` lifts the arguments, not the counter tested next to it). The
-  `.lreg` counts and lengths give each pseudo's priority, so the needed ref count can be computed before trying
-  (io-media-nvidia `mediafs_set_param.c`, `mm_resolve.c`).
+  (`do { p = memchr(path, '/', len); } while (0);`). The `.lreg` counts and lengths give each pseudo's priority, so
+  the needed ref count can be computed before trying (io-media-nvidia `mm_resolve.c`).
+- **Byte spill slot (2.95)**: a counter spilled to a frame byte (`mov.b @(r0,r14)`, `add #1`, `mov.b`, `extu.b`)
+  is not an `unsigned char` local, which SH promotes to SImode (a word slot), but a one-member struct
+  `struct { unsigned char v; } i;` (QImode, never promoted). With it the plain `while` loop matched, where
+  the word-slot draft needed `goto` loops and wrappers to get close (io-media-nvidia `mfs_set_param` in
+  `mediafs_2wire_input.c`).
 - **Function address register shared into an out-of-line error block (2.95 `-O1`)**: a `goto` handler placed
   before the loop that calls through a register the loop loaded (`jsr @r11` with no `mov.l`) where ours reloads
   the address: `-O1` has no `-fcse-follow-jumps`; adding it as a unit flag lets cse carry the address along the
-  branch (io-media-nvidia `mm_resolve.c`). A loop whose callee addresses the original reloads per call and whose
-  counter stays unweighted is a `goto` loop (`goto test; next: ...; test: if (...) goto next;`).
+  branch (io-media-nvidia `mm_resolve.c`).
 - **Hard-register locals for a 2.95 priority swap**: when two call-saved values swap registers and no weight or
   order change moves them, `register const char *p __asm__("r9");` on each settles it, since the rest allocate
   around them. A copy-plus-add into another hard-register local then comes out as `add` on the source and a `mov`:

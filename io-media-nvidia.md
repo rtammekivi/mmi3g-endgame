@@ -108,16 +108,6 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
 
 ## Parked
 
-- `FUN_0804a080` (mediafs set parameter, `src/io-media-nvidia/park/mediafs_set_param.c`, 93 lines): register allocation. The
-  original spills `name`, the counter `i` and `&p->count` to the stack and keeps `value` in r13; ours keeps `i` in a
-  register and spills `value`. A `volatile` counter lands at the wrong slot; declaration order does not help.
-  The original also reloads the `memcmp`/`strlen` addresses per call and keeps `i` in a frame byte (`mov.b
-  @(r0,r14)` with r0 = 4), so seven values compete for six call-saved registers there.
-  The draft now has the search loop as `goto` (`goto test; next: v += ...; test: if (...) goto next;`), which gives
-  the per-call address reloads and spills the `&p->count` pointer (a `const unsigned char *c` local for the loop
-  test) to frame slot 8, and `memcmp` into an `int t` inside `do { } while (0)`, which puts `value` in r13. Left: `i`
-  is spilled as a word (`mov.l @(4,r14)`) where the original keeps a QImode slot (`mov.b`, `add`, `mov.b`, `extu.b`).
-  Wrapping other statements (or the whole test) in `do { } while (0)` and `-O2` sub-flags don't help.
 - `FUN_08046920` (mediafs status thread, `src/io-media-nvidia/park/mediafs_status_thread.c`, `-gcc=2.95 -O1`): flow
   decoded in full. The four error handlers (clock, wait, timed wait, arm timeout) sit 32-aligned between the lock
   failure return and the loop; `goto`s to labels placed before the loop give that order. In the original each
