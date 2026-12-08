@@ -679,7 +679,8 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   `const t1`, no `t1`, and `time - t1` written twice are further off; a hard-register `ps` (`r6`) copy of `pos`
   inside the `> t1 + 200000` test (draft) gives 12: only the `this + 0x9bc` base in r5 against r8 is left; it is global-alloc's pick (not regrename), the
   pseudo crosses no call and r5 is free there; a `p0` local, a `time` local, `e` before `d` and r4/r5 dummy
-  hard-register asms are no closer); its .S also holds the NvPsFlags C2 ctor at 0x8125000, so `nv_ps_flags.cc` defines only C1 as
+  hard-register asms are no closer; one `long long *b = &pos` for that block and the `last = -1` block, so both
+  bases share a pseudo, gives 88, or 160 without the hard registers); its .S also holds the NvPsFlags C2 ctor at 0x8125000, so `nv_ps_flags.cc` defines only C1 as
   `extern "C"` until SetTime matches); `FUN_08124ac0` (AddAudio: separate `p+8`/`p+12` float loads vs `fmov @r8+`);
   `FUN_08124240` (Seek), `FUN_081244a0` (GetBuffer), `FUN_08124600` (Put) not iterated.
   `FUN_081229c0` (Process: sink seek/size, the state switch 2-8 with inlined Restart, GetNeed/read/Feed loop,
