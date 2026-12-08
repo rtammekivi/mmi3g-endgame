@@ -320,6 +320,7 @@
 08068cf4 src/PSSBSSProcess/DataAccess_VCardParser_DeviceData.c
 08069660 src/PSSBSSProcess/DataAccess_HandleVCardParser.c
 080696b8 src/PSSBSSProcess/DA_Append_PBCategory_ParamList.c
+080697ec src/PSSBSSProcess/DataAccess_DeviceData_PBEntryEvent.c
 08069a7c src/PSSBSSProcess/DataAccess_Handle_PBEntryEvent.c
 08069c78 src/PSSBSSProcess/DataAccess_DeviceData_OppEvntPullCB.c
 08069e48 src/PSSBSSProcess/DataAccess_PDIParser_Init.c

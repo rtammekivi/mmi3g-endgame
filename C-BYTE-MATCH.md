@@ -1422,6 +1422,9 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   path following walks, so which `if (s != 0)` tests get threaded and which call address cse carries in a saved
   register moves with it. RcssMsgReceive_SmsReadStorages matched with the flag and `if (s != 0) Error(); ok = 0;`
   in the second of three GetNextFV4Name blocks (`ok = 0` first in the others).
+- **Read `mov.w` pool constants from the firmware file**: objmatch's `!` comment can show a masked value; a
+  `mov.w` of an offset that `add #imm` could encode means the constant is over 127. An `entry + 101` that was
+  really `+ 0x101` kept DataAccess_DeviceData_PBEntryEvent parked for rounds.
 - **A third address computed inside a pair store**: `v+4`, `v+8`, `v+12` built before the load for `v[1] = v[3] =
   y`, with `v+8` reused by the next statement's `v[2]`, is the far index through a local constant: `int two = 2;
   v[1] = v[two + 1] = y;`. The tree folds `v[3]` to one offset; RTL builds `v + 8` first and cse folds the `+ 4`

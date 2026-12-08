@@ -226,12 +226,11 @@ of big switches"): sPhone_ProcessResponseNOK matched, sNetAccess_ProcessThread w
 - sPhonebook_DAPhonebookEntry_EvntCB (0805e5b8, C in out/wip/pss-low8): crossjump goes the other way; the original
   keeps the `m == 0` `ret = 1` block inline and the status==2 path jumps into it, ours the reverse. `goto`, nesting
   under `status != 2`, wrapping in `if (m != 0)` and `return 1` tried.
-- DataAccess_Phonebook_PBEntryEvent (08062c1c) and DataAccess_DeviceData_PBEntryEvent (080697ec), C for both in
-  out/wip/pss-low8: only `entry + 101` (the number after the 101-byte name) differs. The original loads 101 with
-  `mov.w` into r1 and adds the base register to it (`add r10,r1`; in 080697ec `add r1,r5`); ours emits
-  `add #101`. This looks like a pseudo equivalent to 101 that reload rematerialised. A struct field, `&name[101]`,
-  casts to int and unsigned, `str += 101`, a `char (*)[101]` index, a local `off = 101` and an expression that cse
-  folds from the case value tried.
+- DataAccess_Phonebook_PBEntryEvent (08062c1c, C in out/wip/unpark-pss-a9): the number field is at 0x101
+  (`char name[0x101]`, the pool word reads 0x0101). Left: `status` and `entry` swap r10/r11 (the original gives
+  `entry` r10); `__asm__ volatile ("" : : "r" (entry));` after the FreeGCFStruct of the class error block fixes them
+  but leaves the `entry->category` switch index in r2 where the original has r6 (`int`/`unsigned` category, a local
+  copy and an inverted test don't move it).
 - sDataAccess_Handle_OppPullEvnt (08067c50, C in out/wip/pss-low8): ev/e/evName get r9/r11/r10 (original
   r10/r9/r11) and the object fill stores in another order. Declaration permutations, an `int` `e` and one shared
   result check tried.
