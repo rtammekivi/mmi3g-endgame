@@ -1,5 +1,5 @@
 /* asmtree-cflags: -gcc=q3.3 -O2 -fomit-frame-pointer -frename-registers */
-/* asmtree-syms: __movstr_i4_even=0x0804506c __movstr_i4_odd=0x0804527c */
+/* asmtree-syms: __movstr_i4_even=0x0804506c */
 struct NvVidInfo {
     int x0;
     int x4;
@@ -46,48 +46,9 @@ struct NvVidSink {
     NvVidSinkVt *vt;
 };
 
-struct NvVidPriv {
-    int x0[7];
-    int x28;
-    int x32;
-    NvVidObj *obj;
-    int x40;
-    int id;
-    int x48;
-    int x52;
-    int x56;
-    int x60;
-};
-
 struct NvVidMode {
     int x0;
     int x4;
-};
-
-struct NvVidCfg {
-    int x0;
-    int mode;
-    char rest[0x84];
-};
-
-struct NvVid;
-struct NvVidVt {
-    void *v[10];
-    int (*set_mode)(NvVid *v, NvVidMode *m);
-    void *v11[10];
-    int (*f21)(NvVid *v);
-};
-
-struct NvVid {
-    NvVidVt *vt;
-    char pad4[0x168 - 4];
-    int x168;
-    char pad16c[0x4e0 - 0x16c];
-    NvVidMode mode;
-    char x4e8[8];
-    NvVidCfg cfg;
-    char pad[0x93c - 0x57c];
-    NvVidPriv priv;
 };
 
 struct NvVidReqA {
@@ -110,10 +71,35 @@ struct NvVidSize {
 };
 
 struct NvVidReq {
-    NvVidCfg cfg;
-    char pad[0x3fc - 0x8c];
+    int x0;
+    int mode;
+    char pad[0x3fc - 8];
     NvVidReqA a;
     NvVidSize size;
+    int x460, x464;
+};
+
+struct NvVid;
+struct NvVidVt {
+    void *v[10];
+    int (*set_mode)(NvVid *v, NvVidMode *m);
+    void *v11[10];
+    int (*f21)(NvVid *v);
+};
+
+struct NvVid {
+    NvVidVt *vt;
+    char pad4[0x4e0 - 4];
+    NvVidMode mode;
+    int x4e8, x4ec;
+    NvVidReq cfg;
+    int x958, x95c;
+    NvVidObj *obj;
+    int x964;
+    int id;
+    int x96c;
+    int x970;
+    long long x974;
 };
 
 static inline bool NV_FAILED(int r) { return r < 0; }
@@ -123,39 +109,41 @@ int nv_vid_get_sink(NvVidSink **s) __asm__("FUN_081124c0");
 int nv_vid_configure(NvVid *v, NvVidReq *req) __asm__("FUN_080ddc00");
 int nv_vid_configure(NvVid *v, NvVidReq *req)
 {
-    NvVidSize *s = &req->size;
     NvVidInfo info;
-    info.x0 = s->x12;
-    info.x4 = s->x16;
-    info.f8 = s->f20;
-    info.f12 = s->f24;
-    info.x20 = s->x28;
-    info.x24 = s->x32;
+    info.x0 = req->size.x12;
+    info.x4 = req->size.x16;
+    info.f8 = req->size.f20;
+    info.f12 = req->size.f24;
+    info.x20 = req->size.x28;
+    info.x24 = req->size.x32;
     info.x28 = v->vt->f21(v);
     NvVidSink *sink;
     nv_vid_get_sink(&sink);
     if (sink) {
         NvVidInfo2 i2;
-        i2.x0 = s->x12;
-        i2.x4 = s->x16;
-        i2.f8 = s->f20;
-        i2.f12 = s->f24;
-        i2.x16 = s->x28;
-        i2.x20 = s->x32;
+        i2.x0 = req->size.x12;
+        i2.x4 = req->size.x16;
+        i2.f8 = req->size.f24;
+        i2.f12 = req->size.f20;
+        i2.x16 = req->size.x28;
+        i2.x20 = req->size.x32;
         sink->vt->info(sink, &i2);
     }
-    switch (req->cfg.mode) {
+    switch (req->mode) {
     case 0:
+        info.mode = req->mode;
+        break;
     case 1:
+        info.mode = req->mode;
+        break;
     case 2:
+        info.mode = req->mode;
         break;
     default:
         return 0x8000000f;
     }
-    info.mode = req->cfg.mode;
-    NvVidPriv *p = &v->priv;
-    if (p->obj) {
-        int r = p->obj->vt->info(p->obj, p->id, &info);
+    if (v->obj) {
+        int r = v->obj->vt->info(v->obj, v->id, &info);
         if (r)
             return r;
     }
@@ -186,25 +174,22 @@ int nv_vid_configure(NvVid *v, NvVidReq *req)
     default:
         return 0x80000024;
     }
-    if (p->obj) {
-        int r = p->obj->vt->mode(p->obj, p->id, a, b);
-        if (r < 0)
+    if (v->obj) {
+        int r = v->obj->vt->mode(v->obj, v->id, a, b);
+        if (__builtin_expect(NV_FAILED(r), 1))
             return r;
         NvVidReqA *ra = &req->a;
         if (ra->x36) {
-            r = p->obj->vt->f11(p->obj, p->id, ra->x40);
+            r = v->obj->vt->f11(v->obj, v->id, ra->x40);
             if (NV_FAILED(r))
                 return r;
         }
         r = v->vt->set_mode(v, &v->mode);
-        if (r < 0)
+        if (NV_FAILED(r))
             return r;
     }
-    v->cfg = req->cfg;
-    NvVidPriv *q = &v->priv;
-    q->x56 = 0;
-    q->x60 = 0;
-    q->x52 = 0;
+    v->cfg = *req;
+    v->x970 = 0;
+    v->x974 = 0;
     return 0;
 }
-

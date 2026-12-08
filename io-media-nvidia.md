@@ -290,10 +290,15 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   (r1 before rename, r2 after). Initialising `*pos`/`id` before the `for` is much worse (67).
 - Under q3.3 an `if (p->obj)` priv test matches either with `int r = 0;` before `NvVidPriv *p` or as the plain
   return form, depending on the function.
-- `FUN_080ddc00` (video configure, `src/io-media-nvidia/park/nv_video_configure.cc`): flow decoded, ~400 lines off.
-  The original copies 0x8c bytes through `__movstr_i4_even` (0x0804506c) where a q3.3 struct assignment gives
-  `__movstr_i4_odd`; probably a memcpy-like call. The original tests `mode()` with `cmp/pz`, `f11()` with its own
-  `mov #-31; shld` and `set_mode()` with `cmp/pz`; `NV_FAILED` on the middle test still gives `cmp/pz` here.
+- `FUN_080ddc00` (video configure, `src/io-media-nvidia/park/nv_video_configure.cc`): 38 lines, all in the two
+  field-copy blocks (entry `info` and the sink's `i2`). The real layout fixed the rest: the request is the 0x468-byte
+  `NvVReq` copied whole (`v->cfg = *req`, `__movstr_i4_even` with r6 = 0x8c), the fields after it are plain members
+  (the `this + 0x93c` base is SH's address legitimization), `long long` at 0x974 stored after the `int` at 0x970,
+  float addresses through `req->size.f20` (no `s` pointer), one `info.mode = req->mode;` per case so the cases stay
+  a tree, `__builtin_expect(NV_FAILED(r), 1)` on `mode()` and plain `NV_FAILED` after, and the sink's floats swapped
+  (`i2.f8 = f24`). Left: the original copies in triples (load x12, f20, x28; three stores; load x16, f24, x32; three
+  stores) and loads the vtable after them; ours loads in source order. Statement orders of both blocks, the triple
+  order, the 30-flag sweep and `-fno-strict-aliasing` don't change it.
 - `FUN_080dcca0`/`FUN_080dcee0` (`CMediaVideoBase` C2/C1, `src/io-media-nvidia/park/media_video_base_ctor.cc`; its
   D2/D1/D0 match in `media_video_base_dtor.cc`): LSDA identical, 23 lines each. After the `NvVReq` ctor the
   original holds `0x93c` in r4 and `this + 0x93c` in r5 around `nv_render_signal()`, ours the other way round, and
