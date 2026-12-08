@@ -1614,6 +1614,11 @@ When a function is within a few dozen halfwords and 5–10 plausible C shapes ex
   completely when the copies are no bigger than the loop (`(insns - 2) * n - 1 <= insns`), which a byte-copy loop
   never meets at `-O2`; an unrolled 2-byte case is a written-out specialization (io-media-nvidia
   `nv_asf_parser_wchars.cc`, `NvPutSwapped<unsigned short>` beside the generic loop the dword reader keeps).
+- **A late store through a base rebuilt from a reloaded `this`** (`mov.l @(r0,r15),rN; add #124,rN; mov.l r8,@(40,rN)`
+  where ours reloads a spilled sub-object pointer): write that one store as `((T *)((char *)this + K))->f = v`, with
+  no pointer local and no MEM_EXPR path to share. Then drop the hard-register dummies that got the draft close: an r0
+  dummy live across the store keeps reload off the `@(r0,r15)` slot load (io-media-nvidia `nv_ipc_capture_acquire.cc`,
+  11 to 0 with both dummies gone).
 - **A `return 0` block shared through a jump while ours repeats `mov #0,r0`**: sched2 slid our `mov #0,r0`
   between the early-return stores, so crossjumping could no longer merge the tails. One exit
   (`if (n != 0) { ... } else { ...stores... } return 0;`) puts the `mov #0,r0` in a join block of its own

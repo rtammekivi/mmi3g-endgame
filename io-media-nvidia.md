@@ -679,26 +679,15 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   trace guard; `long` fields where the original hoists their loads above `int` stores. Init and Close
   (`nv_ipc_capture_init.cc`) set the 0x1e4 handlers through an `NvIpcNtf *` local (all of them land before the
   0x1fc ones) and zero the IPC messages with `__builtin_memset` after `int h = 0`, the message's last word `long`.
+  AcquireCaptureUnit (`nv_ipc_capture_acquire.cc`) writes `has_a` through `((NvIpcBlk *)((char *)this + 124))`, which
+  reloads `this` from its slot as the original does, where a `blk` pointer local is spilled and reloaded.
   Parked in `src/io-media-nvidia/park/`: `FUN_08110fe0`
   (LayerAcquire, `park/nv_ipc_layer_acquire.cc`, 378 normalized lines of 816): `st.h1`/`h2`/`ps.id` from the
   request, a `{-1, -1, -1, 0}` surface config passed by value to display slot 2, `shm_attach`, the per-buffer
   layer queries (40-byte records at 0x13c), `shm_get` and one `shm_cmd` per buffer. Members through `this` (no
   `blk`/`st`/`ps` pointer locals) give the original's `this` r9, request r10; left: the original keeps the
   `nv_trace_print` address in r13 from the first print into both early error prints (one shared tail) and its
-  frame is 28 bytes against 32. The placement-new `NvTraceInit` gives the same code. `FUN_08110ce0` (AcquireCaptureUnit, `park/nv_ipc_capture_acquire.cc`, now 11 of 384 with
-  `long x8`, `x52 = 0` last in the `NvCapCfg` ctor, the second `open` taking `&cc` and one r0 dummy from before the
-  second `open` to after `has_a = 1`; left are the `mov #1,r7` placement before the second `open` and the `has_a`
-  store's base, which the original rebuilds from `this` at r15+0x94 + 124 and ours from the spilled `b`; writing
-  `blk.has_a` gives 88, and an r1-r14 dummy over every statement pair up to 6 apart leaves 11. Earlier notes, 168 of
-  384 halfwords off): 180-byte frame, a 24-byte local at r15+8 and a 72-byte config. The original stores the config's
-  +32/+52 fields as `@(32,r5)`/`@(52,r5)` off the second call's `&c`; ours folds them into an r15+64 base because the
-  ctor's `this` pseudo spans the first call and is replaced by its REG_EQUIV. Ruled out: inline or sub-object ctor,
-  an inline helper taking the pointer, cse/gcse/strict-aliasing flags; an asm-laundered pointer gives `@(32,r5)` but
-  loads the zero twice. Suspect a temporary or distinct object for the second call's argument. The draft now carries
-  two r0 dummies (set after the first print and after `b->open`, used after `b->open` and `has_a = 1`), 29 of 384:
-  left is the order of the config stores around the first `open`. A `may_alias` sweep over every field and a third
-  greedy pin/asm step don't move it. The `NvCapCfg` ctor as body assignments with `x52 = 0` first (a greedy move sweep) gives 26;
-  duplicated stores (cse flush count) in the ctor or the function are no closer.
+  frame is 28 bytes against 32. The placement-new `NvTraceInit` gives the same code.
   `FUN_08111f20` (SwitchSource, `park/nv_ipc_switch_source.cc`): the original reloads `busy` (0xe0) after the
   `c.pal` block and keeps a dead `c.x0` store. The unit's linkonce tail (0x81126c0-0x8112d80: render manager tcf, inline dtors, `-4` thunks, the
   `CNvQueue<NvVideoIpcPacket>` ctor/dtor and `CNvWorkerThread<NvVideoIpcPacket, 32>` D1/D0) matches as plain C
@@ -1020,8 +1009,7 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
 - Swept again over every draft from `FUN_080e9260` on (all but the AVI parser): runs of 1-8 empty `asm volatile`
   at each statement and an r0-r14 hard-register dummy (volatile-asm set, asm use) over statement pairs up to 4-8
   apart, then greedily stacked. Matched `nv_asf_src_put.cc`; brought `FUN_080ea0a0` to 4
-  (noted above) and the CD 0xEA command to 4. Stacked dummies take AcquireCaptureUnit from 168 to 29 (two r0 dummies chained across the
-  two `open` calls; left is scheduling around the config stores), and halve the IOD read (145 to 92), the MPA
+  (noted above) and the CD 0xEA command to 4. Stacked dummies halve the IOD read (145 to 92), the MPA
   header parse (395 to 199) and the AVI chunk (248 to 94); everything else moves by a few halfwords at most.
 - A greedy `__attribute__((may_alias))` sweep (one struct field at a time, stacked) over the drafts from
   `FUN_080e9260` on with counts up to ~85, plus qwords, Feed and Parse: only TS put audio moved (4 to 2, kept);
@@ -1033,10 +1021,9 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   open 84 to 80, demux seek 349 to 251, MPA header parse 394 to 199, SPU output select 78 to 69 (its `out_id` store
   now follows the `Set` call; check that `Set` doesn't read it). A greedy `throw()` add/drop sweep over the SjLj drafts
   only moved the MPA probe (437 to 431). No pair move, switch-arm order, `enum` field or expect placement moved
-  `nv_mpa_src_start.cc` (2), `nv_ts_put_audio.cc` (2), qwords (10), Parse (18), AcquireCaptureUnit
-  (26, since 11) or GetBuffer (111); for Parse every case-group order and both `0x80000013`/success test orders were tried.
+  `nv_mpa_src_start.cc` (2), `nv_ts_put_audio.cc` (2), qwords (10), Parse (18) or GetBuffer (111); for Parse every case-group order and both `0x80000013`/success test orders were tried.
 - Duplicating each plain store once, twice or three times (cse's 1000-insn flush, C-BYTE-MATCH.md) leaves
-  AcquireCaptureUnit, the dmx process, the MPA process, LayerAcquire and SetOutput at their counts.
+  the dmx process, the MPA process, LayerAcquire and SetOutput at their counts.
 - Tried and not kept: mpa start (2) loses because sched2 ranks the `speed` store (class 1, data-dependent on the
   float constant load) behind the x104 store (class 3); TS put audio (2) with a `void` release gives 53; qwords (10)
   with a counter copy 100, without its dummy 16; READ CD with raw cdb byte stores in the order 0, 1, 9, 2-8 gets the
