@@ -641,14 +641,19 @@ noted. Halfword and line counts are the size of the difference.
   r5 or don't change it). Callee return types (void/int/char), if/else and `?:` forms of `ev.n` don't fix them.
   Retry: the asm-block search on `c`/`ev`/`r`/`why` gets 179, but its best block (an asm after case 5's
   `bt_l2chCfg(c, 4)`) turns the original's sibcall into a call, so it only points at the case 5/6 region.
-- sModem_OpenDC_SysCallCB (08165fb8, C in out/wip): matches up to the dial-script tail, where the original keeps `fmt`
-  and `number` in r13/r12, spills `dial`, `mode` and `fail` to 32/36/40 and builds `line != 0` as `subc/not/and #1`;
-  ours spills `fmt` and uses `negc`. A `num` copy, reusing `ret`, five `line != 0` spellings and dropping `fmt` don't.
+- sModem_OpenDC_SysCallCB (08165fb8, C in out/wip/unpark-pss-b2, 55 of 412 halfwords): frame, prologue and body
+  match with the tail order `resp, fmt, dial, mode, ln, num = number, fail`. Left: the original keeps `fmt` in r13
+  and spills `fail` to 40; ours keeps `fail` in r13 and spills `fmt`. Asm uses of `fmt`/`num`/`fail` at five
+  points and the tail-order sweep (480 orders) don't swap them.
 - The SAP driver event state machine (08164984, 615 insns, 180-byte frame, jump table) and sChat_Run (0816584c, 517
-  insns) are not started.
-- sModem_Common_RespCB (0816635c, C in out/wip): ~80 diff lines of register allocation. The original keeps the spilled
-  `ret` in r7 for the data/len zero stores and decode's 5th argument, and its `m == 0` path branches into the shared
-  `ret = 1` tail. `SendError; ret = 1` order helps; declaration orders and the decode/calloc chain shapes don't.
+  insns) are not started. sChat_Run is a chat-script interpreter: a strcmp chain over keywords from
+  sChat_GetToken (081657c8) and an inlined GCF request block shaped like send_driver_rx_request, frame 116.
+- sModem_Common_RespCB (0816635c, C in out/wip/unpark-pss-b2, 110 of 222 halfwords): register allocation. The
+  original keeps the spilled `ret` in r7 for the data/len zero stores and decode's 5th argument, and its `m == 0`
+  path branches into the shared `ret = 1` tail. It has two error tails storing `ret = 1`, one from r1 (busy,
+  getError, calloc, `m == 0`) and one from r7 (getData, error, both decodes). `SendError; ret = 1` order,
+  `error = 0` set before `ret = 0` and reusing `buf = rx->buf` give the best. Declaration orders, the
+  decode/calloc chain shapes and all 128 before/after placements of `ret = 1` around the SendError calls don't.
 - SapDrv_Response (081643bc, C in out/wip): 184/358 off and 6 bytes short; control flow, switch and strstr chains
   match. The two number-parse loops differ: the original keeps an extra copy of the found pointer, loads s[7] before
   s[8] and adds a redundant `exts.b`; its sap_role block does `mov r0,r2; add #9,r2`. A static inline parse helper
@@ -676,10 +681,12 @@ noted. Halfword and line counts are the size of the difference.
   `this` parameter was copied into a local (`struct X *h = d;`); here that alone isn't enough.
 - Mds_Dial (0817bc08): the original keeps a separate zero in r10 for the `h->f588`/`dbg.a` stores, ours reloads
   `st`'s 0 from its slot; not retried with the matched Dial template (`Iphone_Dial.c`).
-- Mds_PbDecodeUcs2Ext (081794c8) and Mds_PbDecodeUcs2 (08179590), C in out/wip: control flow right, registers off.
-  The Ext decoder keeps the byte in a QI register (`exts.b` for `< 0`/`== 27`, separate `extu.b` before `& 0x7f`);
-  ours folds the extu (4 bytes short). The UCS2 decoder uses three inline helpers for the parameter copies, but
-  in/out/len/max sit in other registers and the "80" null check is laid out inverted.
+- Mds_PbDecodeUcs2Ext (081794c8, C in out/wip/unpark-pss-b2) and Mds_PbDecodeUcs2 (08179590): control flow right,
+  registers off. The Ext decoder has the right size (38 of 100 halfwords off) but a register permutation: the
+  original has i r8, out r9, ret r10, n r11, max r12; ours ret r8, i r9, out r10, max r11, n r12 (priorities .22,
+  .218, .175, .143, .14). Byte-expression forms and a `char c` local don't change it. The UCS2 decoder uses three
+  inline helpers for the parameter copies, but in/out/len/max sit in other registers and the "80" null check is
+  laid out inverted.
 - SieHfp_UrcCpin (08189f54, C in out/wip): the `add #-8,r15` of the SMS-type-1 call sits at the branch site in the
   original (`bf L; add #-8,r15; bra X`), ours schedules it into the call block. `==`/`!=` swaps, a goto to a shared
   call and a `cmds` variable don't move it.
@@ -890,6 +897,9 @@ noted. Halfword and line counts are the size of the difference.
   out also: `ev` field store orders, `ev.p = p` before the `h` load, `p` set before the `l->next == l` test, `g->` for
   `bt_glob.` in the `l`, `h` and `fc` lines, `unsigned short h`, `-fno-regmove`, `-fno-cprop-registers` and the cse
   path lengths. Also ruled out: register pins on `p` and `h` (best 7 halfwords with `h` in r3) and fewer `p` refs.
+  The product pseudo has 3 refs over 15 insns (priority 0.2), `p` 5 refs over 34 (0.29). An `off` variable for
+  the product with asm uses at every statement, `g->`/`bt_glob.` sweeps over `fc`/`f10`/`handle`,
+  `-fno-rerun-cse-after-loop` and `-fno-strength-reduce` stay at 8 or worse.
 - obex_l2Event (081e7508, the obex link manager's L2CAP event handler, C in out/wip/a2s/obex_l2Event.c; it needs
   `unsigned short f84` after `f7c` in `struct obex_link`): 98 lines in a text diff of 652 halfwords. Established:
   the cases are in source order 4, 6, 14, 7, 27, 5, 24, 16, 15, 19, 18, 9, 99; the list head is the constant
