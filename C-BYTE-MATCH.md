@@ -894,6 +894,10 @@ Before rewriting control flow or shuffling locals, verify every callee and param
 - **Call's stack pop inside a multiply**: `mul.l; add #20,r15; sts macl` where ours pops after `sts macl` is a
   `?:` in the product: `size = w * h * (fmt != 3 ? 4 : 1);` flushes the pop before the result copy, which combine
   then merges (hglTextureCreate).
+- **Array slot built as index plus base**: a loop pointer the original builds as `mov r1,r8; add r10,r8` (`i * 4`
+  copied, then the base added) with the field offset left in the load, where `&p->a[i]` or a `char *` sum adds the
+  base first, is integer arithmetic on a shifted struct pointer: `q = (T *)(i * 4 + (int)p); q->a[0]`
+  (HWGPlatform_deinitDisplays).
 
 ## 5. Sweep small hypotheses instead of guessing one by one
 

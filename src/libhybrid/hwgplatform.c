@@ -206,11 +206,12 @@ void HWGPlatform_deinitDisplays(HWGPlatform *p)
     int i;
 
     for (i = 0; i < 2; i++) {
-        HWGDisplay **d = &p->displays[i];
+        HWGPlatform *q = (HWGPlatform *)(i * 4 + (int)p);
 
-        if (*d != 0)
-            hgObjectAbort(*d);
-        *d = 0;
+        if (q->displays[0] != 0) {
+            hgObjectAbort(q->displays[0]);
+            q->displays[0] = 0;
+        }
     }
     if (p->queue != 0) {
         hgObjectAbort(p->queue);

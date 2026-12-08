@@ -63,8 +63,6 @@
 @half 17dc4 183d4
 == park/HWGDrawable_setFadeOutRamp
 @half 1853e 185a2
-== park/HWGPlatform_deinitDisplays
-@half 1a614 1a684
 == park/HWGTextElement_updateDrawList
 @half 1b504 1b8e4
 	.long	fprintf@PLT-(HWGTextElement_updateDrawList+0xa2-(.))
