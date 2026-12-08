@@ -56,6 +56,11 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   slot written twice) means the slot had no name: bind the value to a reference temporary (`const int &a = f();`,
   `const T &g = T(...)` for a struct passed by address; io-media-nvidia `nv_obj_start.cc`), or put the field in an
   anonymous union with a `char` member so it is in alias set 0 (`nedl_frame_in.cc`).
+- **Stored field reused without a reload**: a 64-bit sum whose operand is still in the registers it was just stored
+  from, where ours reloads it from the source object (same type, so the store may alias), adds the member just
+  written: `m_pos = p->pos; ... m_end = m_pos + p->size;` (io-media-nvidia `nv_asf_src_data.cc`).
+- **Map element base**: fields of a `std::map` element addressed off `node + 16` (the pair) with the `second` offset
+  folded into each displacement are `it->second.f` at every use; a `T &c = it->second;` local gives `node + 20`.
 - **Struct assignment vs `memcpy`**: a call to `__movstr_i4_odd` or `__movstr_i4_even` with `r6 = bytes / 8 - 1` (plus 4 for `_odd`) is `*(Struct *)dst = src;`, not `memcpy`.
 - **Call arguments hoisted into a switch test**: an arm's `mov r15,r4` and `mov.l s,r5` issued before the `bf` of
   its `case` test (the other arms setting both again and jumping to the shared call), where ours loads only `r5` in

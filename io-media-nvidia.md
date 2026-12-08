@@ -529,8 +529,7 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   stored comparison on top the whole start matches, but regrename's first pick that differs moves to the assert
   `fprintf` block (stack argument chain r4 against the original's r6: there r4 is unavailable or older-ticked), 53
   lines; seven spellings of the first release (bool/int temporaries, `!p`, `m_pT == 0`, open-coded, `&&`) all give
-  that. `FUN_08100f60` (325 lines)
-  not tried.
+  that.
   `FUN_080ffbc0` (extended stream properties, `nv_asf_src_ext_stream.cc`): 475 of 832 halfwords differ from +0xb8,
   ours 16 bytes short with frame 0xb3c (original 0xb40). The original keeps a second pseudo for `sp+0xa7c` in an extra
   spill slot (0xb30), allocates the copied item before the `memcpy` temporary and hoists more loop-invariant
