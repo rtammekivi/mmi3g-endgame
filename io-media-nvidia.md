@@ -669,7 +669,8 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   from 0x8125cc0 (really before the `FUN_08125cc4` label) on. 0x8125cc0 is the out-of-line copy of the inline
   `PayloadPkt(id, a, b)` (`nv_ps_stream_video.cc`). `FUN_08126160` (Deliver, `park/nv_ps_stream_deliver.cc`):
   ~65 lines, the original keeps `p` in r8 and computes `p - this` once for the test and the new length; ours folds
-  `p + n` and drops r8 (160 bytes vs 192). Three spellings of the local-buffer test don't help.
+  `p + n` and drops r8 (160 bytes vs 192). Three spellings of the local-buffer test don't help. Six spellings of the
+  new length (`n += (p - local) - cnt`, `(p + n - local) - cnt`, ...) are no closer.
   Layout: start 88, end 92, cur 96, need 40, code 0x120, hdrlen 0x126, PTS 0x128/0x12c, DTS 0x134/0x138. Parked:
   `FUN_08129900` (MPEG-1 header, ~290 lines: `b == 0xff` becomes a signed compare). ReadPts
   (`nv_ps_stream_pts.cc`) has `__builtin_expect(..., 0)` on the first marker-bit test.
