@@ -641,6 +641,8 @@ noted. Halfword and line counts are the size of the difference.
   getError, calloc, `m == 0`) and one from r7 (getData, error, both decodes). `SendError; ret = 1` order,
   `error = 0` set before `ret = 0` and reusing `buf = rx->buf` give the best. Declaration orders, the
   decode/calloc chain shapes and all 128 before/after placements of `ret = 1` around the SendError calls don't.
+  Retry: ours groups decode1 with busy/getError and calloc with decode2 (reload picks r3 for one tail, r7 for the
+  other), not fixed.
 - SapDrv_Response (081643bc, C in out/wip): 184/358 off and 6 bytes short; control flow, switch and strstr chains
   match. The two number-parse loops differ: the original keeps an extra copy of the found pointer, loads s[7] before
   s[8] and adds a redundant `exts.b`; its sap_role block does `mov r0,r2; add #9,r2`. A static inline parse helper
@@ -657,12 +659,21 @@ noted. Halfword and line counts are the size of the difference.
 - AC75_HandleLine (0816e034, draft lost): structure right; a `static __inline__` response helper taking `ctx = {&p,
   &status}` by value gives the original frame (p@0x368 ... ctx@0x37c, `d` spilled) but registers and the else block
   order are off. `req->code` must be unsigned.
-- Mds_Dial (0817bc08): the original keeps a separate zero in r10 for the `h->f588`/`dbg.a` stores, ours reloads
-  `st`'s 0 from its slot; not retried with the matched Dial template (`Iphone_Dial.c`).
+- Mds_Dial (0817bc08, C in out/wip/unpark-pss-b3, 283 of 782 halfwords): `IsCode == 0` dials, else
+  `GPhoneSrv_GetType`, `flags &= ~8`, `if (t->f8 != 0 && level == 0) ss.code = 0; else { sprintf; GPhoneSs_Parse;
+  if (ss.code == 28) { ss.code = 1; st = 3; dbg(...); } }`, `if (ss.code == 0) st = 2;`, `Mds_SendParam(d, 26)`,
+  then `switch (st)`. The debug block is a `static __inline__` helper with `if (p == 0) return; if (code == 0)
+  return;` (an `||` merges them), which also gives `st`/`req` frame slots and the `level == 0` reuse in r12.
+  Left: the original keeps a separate prologue zero in r10 for the two `dialing` stores and `ss.code = 0`, ours
+  reloads `st`'s 0 from its slot, so level lands in r10 instead of r13 and the sprintf address is cse'd into r13.
+  A `zero`/`lvl = 0` local (before or after `st`), `st` assigned later, volatile `st`, the 28 check after the
+  join and the file-flag sweep don't give it.
 - Mds_PbDecodeUcs2Ext (081794c8, C in out/wip/unpark-pss-b2) and Mds_PbDecodeUcs2 (08179590): control flow right,
-  registers off. The Ext decoder has the right size (38 of 100 halfwords off) but a register permutation: the
-  original has i r8, out r9, ret r10, n r11, max r12; ours ret r8, i r9, out r10, max r11, n r12 (priorities .22,
-  .218, .175, .143, .14). Byte-expression forms and a `char c` local don't change it. The UCS2 decoder uses three
+  registers off. The Ext decoder (out/wip/unpark-pss-b3) is at 7 of 100 halfwords with out r9, ret r10, n r11,
+  max r12 pinned, a `char c` laundered through `__asm__ ("" : "=r" (c) : "0" (in[i]))` and `base + ((unsigned
+  char)c & ~0x80)`. Left: the original's `extu.b r1,r1; mov #127,r4; and r1,r4` (the 127 mask not folded into
+  the extension) and `buf[0]` stored from the raw r1. A volatile `in`, `% 128` and other mask/extension forms
+  don't give it. The UCS2 decoder uses three
   inline helpers for the parameter copies, but in/out/len/max sit in other registers and the "80" null check is
   laid out inverted.
 - SieHfp_UrcCpin (08189f54, C in out/wip): the `add #-8,r15` of the SMS-type-1 call sits at the branch site in the
@@ -689,11 +700,17 @@ noted. Halfword and line counts are the size of the difference.
   cse/crossjump/sched flag sweep don't give it.
 - SieHfp_InitSeqDone (081883c8, C in out/wip): the `type == 1` call's `add #-8,r15` placement, same as
   SieHfp_UrcCpin. Needed so far: `while (cmds[i] && strncmp(cmds[i], s_cnmi, 7) != 0) i++;`, an int-declared
-  GPhoneInd_QueryCIND and an unsigned `type`.
+  GPhoneInd_QueryCIND and an unsigned `type`. Best draft (out/wip/unpark-pss-b3, 98 halfwords, mostly a 2-byte
+  shift): `struct SieHfp *p = h;`, `if (type != 1) { loop; Cnmi call } else Sms1 call`, a case 2/0/3 switch. The
+  original's `bf loop; add #-8,r15; bra X; mov r11,r4` against our `bt.s X; mov r11,r4` looks like a far-branch
+  stub; inline helpers, goto/ternary forms and the flag sweep don't give it.
 - SieHfp_AbortReq (08188bac, C in out/wip/pss-fam1): 75/134 off. A `static __inline__` helper taken twice (job
   0x2d0 and 0x354) gets the prologue and registers; the hidden zero (r10) feeds only the first copy's
   GPhoneJob_Start, the second's zeros come from r0. The original shares that GPhoneJob_Start call between
-  the copies (the first branches into the second after its stack stores), ours keeps two.
+  the copies (the first branches into the second after its stack stores), ours keeps two. The original returns
+  GetState's result directly and Start's when 0, with Finish and Dispatch as sibcalls; helpers returning `ret`
+  (`ret = GetState; if (ret == 0) { ret = Start; if (ret != 0) ret = Dispatch; } return ret;` and two variants)
+  score 82-125, worse than the draft.
 - Hfp15_InitSeqDone (0818b5c4, C in out/wip): the `type == 1` call's `add #-8,r15` placement, same as
   SieHfp_InitSeqDone and SieHfp_UrcCpin.
 - MotHfp15_Poll (08193400, 1.5 KB): not attempted.
