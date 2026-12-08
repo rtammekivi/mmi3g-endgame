@@ -497,8 +497,6 @@ noted. Halfword and line counts are the size of the difference.
 - GPhoneLoader_Poll (08162d2c, 1148 bytes, C in out/wip): first drafts; the original frame (0x128) holds two
   128-byte trace buffers and address-taken `line`/`code` from an inlined ReadLine. Flat C gives 0x118, static inline
   helpers 0x144 with extra spills.
-- GPhoneLoader_Start (0816265c, C in out/wip): partial; the `started` bitfield test (`and #1; tst` vs `cmp/eq #1`)
-  and a `clrt; movt` zero.
 - 08161f20 (AT+CGDCONT? parser, ~890 bytes): not started.
 - GPhoneTask_Process (0816364c, C in out/wip/pss-r5, 3 halfwords; the 2-halfword draft is lost): `state3 = 0` before
   the third loop is stored from i's fresh zero register (r10) in the original, from ret's (r11) in ours; and the second

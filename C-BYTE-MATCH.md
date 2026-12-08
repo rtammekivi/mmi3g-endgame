@@ -391,7 +391,9 @@ Before rewriting control flow or shuffling locals, verify every callee and param
 - **Zero kept alive past its last use**: a known-zero register the original frees right after one store (the next
   address computation reuses it) where ours keeps it for a later `= 0` across calls is cse carrying the zero too
   far; an asm use that ends it also flushes cse's table (call addresses get reloaded). Sweep
-  `--param max-cse-path-length` first (bt_scoAdd matched with 4).
+  `--param max-cse-path-length` first (bt_scoAdd matched with 4). The same goes for a tested value (`l->started & 1`)
+  that ours keeps in a callee-saved register as the zero for stores after a run of `if (f() != 0) ret = -N;` blocks,
+  spilling `ret` (GPhoneLoader_Start, 4 to 7).
 - **Early return sharing the final constant load**: an early `return K` that branches to the function's last
   `mov.l =K,r0` block where ours returns from a register cse knows holds K (`mov r1,r0` after a `cmp/eq r1,r0`
   against K) is the rest nested under the inverted test with one `return K` at the end: `if (find(h) == K) { for

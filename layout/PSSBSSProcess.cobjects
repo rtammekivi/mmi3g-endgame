@@ -2588,6 +2588,7 @@
 0816229c src/PSSBSSProcess/GPhoneSrv_OperDbOpen.c
 081622f8 src/PSSBSSProcess/GPhoneSrv_OperDbClose.c
 0816233c src/PSSBSSProcess/GPhoneSrv_LookupOperName.c
+0816265c src/PSSBSSProcess/GPhoneLoader_Start.c
 08162854 src/PSSBSSProcess/GPhoneLoader_GetInfo.c
 08162874 src/PSSBSSProcess/GPhoneLoader_FlagString.c
 081628f0 src/PSSBSSProcess/GPhoneLoader_Stop.c
