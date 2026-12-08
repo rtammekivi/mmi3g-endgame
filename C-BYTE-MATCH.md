@@ -1214,6 +1214,14 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   the next three, where plain `d.a = s.x;` statements interleave load/store pairs, is a block of temporaries
   loaded first; whether the next group's loads wait for the stores is alias analysis, so try it under
   `-fno-strict-aliasing` too (io-media-nvidia video configure, still parked).
+- **Index sum built in a copy of the index**: `mov r6,r1; add r7,r1; add #2,r1` (the running index copied, then the
+  length added) where ours adds into the dying index or the dying length is a post-increment just before it:
+  `p->oa = k++; p->idx[11] = k + (b + 1u) / 2 + 1;` rather than `p->oa = k; ... = k + (b + 1u) / 2 + 2;`
+  (SmsPdu_InitString).
+- **Packed nibbles built in `r0` from a copy**: `mov r11,r0; shld r7,r0; or r3,r0; mov.b r0,@r1` where ours shifts
+  the callee-saved `hi` in place is the shifted operand pinned: `register int v __asm__("r0") = hi; buf[n] = lo |
+  v << 4;`; `lo` kept apart from the call's `r0` (`mov r0,r3` before the sign tests) is `register int lo
+  __asm__("r3")` (SmsPdu_InitString).
 
 ## 5. Sweep small hypotheses instead of guessing one by one
 

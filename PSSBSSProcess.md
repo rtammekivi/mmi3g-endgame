@@ -481,13 +481,6 @@ AbProfileGetInfo and GPhoneSrv_SyncLines.
   `? 1 : 0`, `!(== 0)`, `1 - (== 0)`, `> 0` give `negc`), the message fill order and the bitfield masks' order.
   Retry: `{ int t = changed == 0; n += 1 - t; }` gives `movt; sub` (fewer diffs, 276 raw) but not the original's
   `tst; subc; add #1`; `-(changed == 0) + 1` in a temporary gets the `subc` but moves `i` to r13.
-- SmsPdu_InitString (08159bcc, C in out/wip/unpark-a2/SmsPdu_InitString.c, ~48 instructions): the index block is
-  SmsPdu_EncodeDeliver's (`b = buf[k]; x = k++;` forms, VP length `if (fo & 8) b = 7; else if (fo & 0x10) b = 1;
-  else b = 0;`, `(unsigned)(b & 3)` switch). Left: the hex loop's `str`/`hi` swap r10/r11 and the original shifts a
-  copy of `hi` (`register int hi __asm__("r11")` fixes the swap only); case 3 computes `idx[11]` into r1 with
-  `pdu + 124` in r2 early (ours r7, base late; `k + ... + 2` orders and `pdu->oa + ...` tried); cases 1 and 6 put
-  the `& 4` constant in r0/r1 where ours uses r3/r0.
-  Asm-run sweep: 305 to 43 (the draft as stored was 305).
 - SmsPdu_DecodeAddress (0815a568, C in out/wip/smsat/SmsPdu_DecodeAddress.c, ~115 halfwords): the BCD digit loop; the
   original keeps the nibbles in frame slots (16-byte frame: pointer 4, loop counter 8, low nibble 12, high nibble 1),
   stores the low one into slot 0 only after the loop, reloads the converter address each iteration and indexes `out`
