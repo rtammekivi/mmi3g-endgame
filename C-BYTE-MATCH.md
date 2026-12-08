@@ -241,12 +241,26 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   takes the next spill register after the last reload (`last_spill_reg`), so one more or one fewer reload
   anywhere before it flips the register (addReconnectTask in `MMI3GApplication.md`).
   The rotation runs over the spill registers in register order, and a register joins them only when `find_reg`
-  picks it for some insn (`-dg`: `Using reg N`). If the original's reloads cycle through one register more (`r0`
-  among `r1`-`r3`, `r7`), some insn in it had the cheaper registers taken (eglMakeCurrent, parked).
+  picks it for some insn (`-dg`: `Using reg N`). If the original's reloads cycle through `r0` as well as `r1`-`r3`,
+  `r7`, an output reload of class `R0_REGS` puts it there: `{ register int z __asm__("r1"); __asm__ volatile (""
+  : "=z" (z)); }` before the final `return` reloads through `r0`, and flow2 deletes the dead copy into `r1`, so
+  it emits nothing (eglMakeCurrent). A stack parameter tested with `cmp/eq #imm,r0` gives such a reload by
+  itself when read plainly: it stays in its incoming slot and each test reloads it into `r0`. Read through
+  `*(volatile int *)&p` the load is a pseudo that local-alloc puts in `r0`, and `r0` leaves the spill set
+  (hgeglContextCreateNative).
 - **Shared tail of two arms at `-O`**: GCC 3.3 crossjumps at `-O` too. Code jumping from one arm straight into the
   middle of the other's test (the `none` arm into `t->context != 0`, skipping `c->vgContext`), or one call reached
   from two arms that each loaded its function pointer, is the full test or call written in both arms
   (eglMakeCurrent).
+- **Copy kept in one arm, the original in the other**: cse (no `-fcse-follow-jumps` at `-O`) substitutes a copy
+  only in the block that falls through from it. An inline parameter copy the original reads in the arm after the
+  branch (`mov.l @(60,r14),r4` for `c >> 24`) while the one-insn other arm uses the outer variable (`mov r11,r0`
+  between the compare and `bf`) means the arm with the work was the jump target in RTL: `if (!(a < 1.0f)) return
+  c; return hwgColorAlpha(c, a);`. if-conversion moves the short arm into the test, so the layout is the same as
+  `a < 1.0f ? ... : c`. The same goes for an outer `c = color;` kept as a `mov` before a call and masked later
+  (HWGDrawable_updateShadow). There, an inline result passed straight to a call is a `?:` in the argument
+  (`setColor(r, p ? hwgPremultiply(color) : color)`): through a shared local, its register moved the loop's
+  results from `r0` to `r5`.
 - **Copy between the compare and its branch**: `cmp/eq; mov.l @a,r1; mov.l r1,@b; bt` is if-conversion on
   `if (x != y) v = f(); else v = w;`; `v = w; if (x != y) v = f();` copies before the compare.
 - **Two store-flags compared**: `negc` for `a != 0`, `movt` for `b == 0`, then `cmp/eq; bt` is `(a != 0) == (b
@@ -548,6 +562,9 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   `and #1,r0; tst r0,r0` and a fresh zero in the else arm, where `if (d->flags & 1)` keeps the `and` result in a
   callee-saved register for a later zero store (btio_devWrite). Pin only that value: a pinned `ret` there stopped
   cse from using it as the known zero of a loop's entry test.
+  A zero set in `r0` before an unrelated load and stored after it (`mov #0,r0; ...; mov.l @(56,r1),r2; mov.l
+  r0,@r14` for an address-taken `g`) is the same local with the load between: `{ register T *z __asm__("r0") = 0;
+  len = t->length; g = z; }` (HWGTextElement_updateDrawList).
 - **Diamond kept where ours hoists one arm**: an if/else choosing a call argument that the original keeps as two arms
   (`bf.s`, one load per arm, the next test duplicated into the `bra` slot) while another `?:` in the function is
   hoisted above its test: ce2 skips IF-CASE-1 when the arm sets a hard register (SMALL_REGISTER_CLASSES), so assign
@@ -1203,6 +1220,26 @@ Before rewriting control flow or shuffling locals, verify every callee and param
 - **Call's stack pop inside a multiply**: `mul.l; add #20,r15; sts macl` where ours pops after `sts macl` is a
   `?:` in the product: `size = w * h * (fmt != 3 ? 4 : 1);` flushes the pop before the result copy, which combine
   then merges (hglTextureCreate).
+- **Address-taken local cached across a call**: `mov.l @r14,r8` for an address-taken `g` kept in a register across
+  helper calls and reloaded only after a later one, means the helpers in between are `const`: declare them
+  `__attribute__((const))` (HWGTextElement_updateDrawList: `hgFrac`, `hgFloor`). The same `const` lets cse share a
+  float's bits (`sts fpul,r9; sts fpul,r4`) between two calls when both read one union, `ux.f = x; hgFrac(ux.i)` and
+  later `hgFloor(ux.i)`.
+- **Loop test `negc` then `and` with a flag**: `tst; negc r3,r1; and r6,r1; tst r1,r1` (`r6` the loaded flag, not
+  turned into `!= 0`) is `c = x != 0, c & go` with an `int c`. Written `x != 0 && go`, fold makes it `(x != 0) &
+  (go != 0)` (two `negc`, `tst r1,r3`); written `(x != 0) & go`, the jump expander branches on `x` and tests `go &
+  1` (MemMgr_GC, MemMgr_Free__).
+- **Float test through `negc`**: `fcmp/eq; mov #-1,r1; negc r1,r1; tst r1,r1; bt` is a float `!= 0` returned by an
+  inline, `static __inline__ int nz(float x) { return x != 0; }`; a plain `if (f != 0)` branches on T directly. A
+  store between `tst` and `bt` is the short arm of `if (!nz(f)) p = x; else ...` moved there by if-conversion
+  (HWGTextElement_updateDrawList).
+- **Call's stack pop right after the call**: an `add #4,r15` the original emits straight after the `bsrf` where ours
+  holds it until after the next statements (a later label flushes it) is the call wrapped in a `static __inline__`
+  function: the inline's return label flushes the pending pop (HWGDrawable_render).
+- **Merge value built in `r0`, copied out**: a `?:`-shaped merge `t` the original computes in its own register (`mov
+  r0,r7; shld r2,r7; or r8,r7` after the call) where ours shifts in `r0` and copies at the end is `register unsigned
+  t __asm__("r7");` with the call result assigned first and shifted in a second statement, `t = f(x); t = t << 24 |
+  c;` (HWGDrawable_render).
 - **Array slot built as index plus base**: a loop pointer the original builds as `mov r1,r8; add r10,r8` (`i * 4`
   copied, then the base added) with the field offset left in the load, where `&p->a[i]` or a `char *` sum adds the
   base first, is integer arithmetic on a shifted struct pointer: `q = (T *)(i * 4 + (int)p); q->a[0]`
@@ -1311,9 +1348,11 @@ Before rewriting control flow or shuffling locals, verify every callee and param
 - **Which register a reload takes (GCC 3.3/3.4)**: reload1.c `find_reg` gives each reload (a call's address
   scratch, the general register a constant goes through into `fpul`) the register with the lowest spill cost,
   the summed frequency of pseudos allocated there and live across or set by the insn; hard registers live there
-  are excluded and ties go by `REG_ALLOC_ORDER` (SH: `r1`, `r2`, `r3`, `r7`, `r6`, `r5`, `r4`, `r0`). A reload in
-  `r0` where ours takes `r1` means every one of `r1`-`r7` was live or occupied at that insn in the original; check
-  the `.greg` dump's "Using reg N for reload" lines (hgeglContextCreateNative, parked).
+  are excluded and ties go by `REG_ALLOC_ORDER` (SH: `r1`, `r2`, `r3`, `r7`, `r6`, `r5`, `r4`, `r0`). That only
+  picks the spill set: `choose_reload_regs` then hands the registers out in turn, starting after the last one
+  used. So a reload in `r0` where ours takes `r1` usually means some insn needed an `R0_REGS` reload (a
+  `cmp/eq #imm` on a stack value), which put `r0` in the set; check the `.greg` dump's "Using reg N for reload"
+  lines (hgeglContextCreateNative).
 - **Incoming argument register read late**: a load through the incoming register (`mov.l @r6,r2`) after a value
   ours allocates to that register is postreload reusing the parameter's copy; an uninitialised `register int *l6
   __asm__("r6")` as an input of an asm on that value (`__asm__ ("" : "+r" (n) : "r" (l6));`) keeps `r6` live

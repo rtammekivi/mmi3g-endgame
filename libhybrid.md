@@ -168,45 +168,10 @@ generated from the firmware file.
 
 ## Parked
 
-- `hglMeshCreate` (465 of 586): a first pass. The zeroed buffers as initializers and the counters declared before
-  them got the prologue close; the frame slots of `buf` and its views still differ. The original zeroes the type
-  fields through `r0`, passes `ctx` back from `fpul` (`sts fpul,r4`) and keeps `k` at `@(52)` and `ok` at `@(56)`.
-- `HWGTextElement_updateDrawList` (`0x1b504`) is a large float function parked at first sight; its C is a
-  stub keeping the warning string.
-- `HWGDrawable_updateShadow` (`0x16f3c`, 698 of 726) is `void (d, mesh, unsigned *cache, unsigned color, int
-  premultiply)`: the fade stops' colours (`fadeAlpha` of each `hgFloor`ed stop, alpha scaled, premultiplied,
-  red and blue swapped through `hgByteToFloat`/`hgUnitToByte`) set with `meshSetColors`, else `setColor`. The
-  draft's shapes: `(int)hwgFloor(s[i * 2])` with a `float` helper (an `int` one moves `fr2` to `fr1`); the left
-  stop `hwgFadeColor(color, a)` (`return a < 1.0f ? hwgColorAlpha(c, a) : c;`); the right one written out (`c =
-  color;` before the `fadeAlpha` call, then `f = hgByteToFloat(color >> 24); c &= 0xffffff; t = hwgUnitToByte(f *
-  a); t = (t << 24) | c;` else `t = color;`, `c = t;`); `colors[i * 4] = colors[i * 4 + 2] = swap(c)`. Left: the
-  original's left stop spills the inline's copy of `color` for `>> 24` and returns `color` itself, ours the
-  reverse; the premultiply result sits in `r0` where ours has `r5` (a single-exit premultiply or an asm on `c`
-  after it changes nothing). That draft was never saved: `drawable.c` has only a stub, so a retry starts from the asm.
-- `HWGDrawable_render` (`0x17dc4`) is a large float function parked at first sight; its C is a stub keeping the
-  `2.25` kernel table.
+- `hglMeshCreate` (460 of 586, 129 of 552 lines aligned): `parts` declared first and `i, j, k, nparts, ok` and the
+  zeroed buffers after the pointers give the original's frame slots (`parts` 32, `buf` 36, `k` 52, `ok` 56). Left:
+  the original sets the buffers' `type` zero in `r0` before `k = 0` (so `ctx` goes back to `r4` from `fpul`) and
+  the register choice in the quad loop. `{0, 0, z}` with `register unsigned z __asm__("r0") = 0;` gets the `r0`
+  but cse then stores `k`'s zero into the other fields (516); `{0, 0}` and `{0}` change nothing.
 - The OpenVG implementation (from `0x27480`) has no strings or structure of a published one (Khronos RI, AmanithVG):
   the only paths are Hybrid's own `libs/hgjava/src/c/core/*.c`, so it is Hybrid's in-house engine, decompiled by hand.
-- `eglMakeCurrent` (`0x207ec`, 1009 of 1386): every instruction matches but the reload registers. The original's
-  reloads rotate through `r0`-`r3`, `r7`, ours through `r1`-`r3`, `r7`: `find_reg` never picks `r0` in ours, so it
-  is not a spill register. The draft needs the HGEGLThread (`context2`, `read2` at 4, `draw`, `context`, `read`,
-  `display` at 28), HGEGLContext (`owner` at 28, `viewportSet` at 42) and HGEGLSurface (`unk5c`, `vgImage`, `unk64`)
-  fields. Its shapes: `none = (draw | read | ctx) == 0`; `if (draw != read) sfr = Find(); else sfr = sfd;`;
-  the flush tests written as two full `if (none) {...} else {...}` arms that crossjumping merges; the surface image
-  check written out twice in place (`HGEGLSurface *sf = sfd;`, a call per kind arm, crossjumped); the release
-  conditions `none && t->api == ...`; `l->ref.count--; if (l->ref.count == 0)`. The draft itself was not saved
-  (`hgegl.c` has a stub returning 0), so a retry starts from the asm.
-- `hgeglContextCreateNative` (`0x23170`, 6 of 120): its C is a `switch` on `api` with `default: return r;`,
-  `version` read through `*(volatile int *)&version` at each test and the tail `if (r == 0) return 0; return r;`.
-  Left: the two early `return 0`s zero through `r1` where the original uses `r0`, and `hgeglLoadVG`'s address
-  goes in `r1` against the original's `r0`; a pinned `r0` zero, `return r` or `return f` there and a local for
-  `s->vg` don't move them. All three are reload registers (the zeros are the secondary reload of `const 0` into
-  `fpul`, the address the call's scratch): `find_reg` takes `r1` first by `REG_ALLOC_ORDER`, so in the original
-  `r1` was live or set at those insns. Inline helpers for either case, `goto` to a shared `return 0`, and
-  `r = 0; break;` exits all move the prologue (67 to 103 of 122).
-  `r` pinned to `fr1` (`register void *r __asm__("fr1")`) moves the zero through `fpul` at the top (98 of 122).
-  Also no help: `hgeglLoadVG` declared `int`, `return r` for the early exits (74 differ), each API arm as an
-  inline helper with its own `return 0` (103 differ). In ours `r` (the entry zero) holds `r0` and the result is
-  `fr1`; reload's `find_reg` takes the cheapest register, ties in `REG_ALLOC_ORDER` (`r1` first, `r0` last), so the
-  original's `r0` means `r1`-`r7` were all live or held pseudos at those three insns (both zero stores and the
-  `hgeglLoadVG` call's address scratch).

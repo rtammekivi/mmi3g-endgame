@@ -444,17 +444,17 @@ void hglClear(HGLRenderer *r, unsigned int argb)
 HGLMesh *hglMeshCreate(HGLRenderer *r, HGLQuad *q, int n)
 {
     void *ctx = r->ctx;
-    int k = 0;
-    int nparts = 0;
-    int ok = 1;
-    HGLBuffer vb = {0, 0, 0}, tb = {0, 0, 0};
-    int i, j;
+    HGLMeshPart *parts;
     char *buf;
     float *verts, *tcs;
     HGLTexture **textures;
     int *counts;
-    HGLMeshPart *parts;
     HGLMesh *mesh;
+    int i, j;
+    int k = 0;
+    int nparts = 0;
+    int ok = 1;
+    HGLBuffer vb = {0, 0, 0}, tb = {0, 0, 0};
 
     buf = hgTempAlloc(ctx, n * 72);
     if (buf == 0)

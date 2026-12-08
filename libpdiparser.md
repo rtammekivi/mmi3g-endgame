@@ -71,10 +71,10 @@
   base). Ruled out for `ret`: `volatile`, taking its address, a separate callback result (flips the block layout)
   and a separate fold-path `space`. Also left: `QpFold`'s `'\n'` case, which the original branches with
   `lines++; cr = 0` in both arms where ours if-converts to `and`, and its `wait = 1` store before `wait = 1 - eq`.
-  Lead for the next try: `r13` held over the whole function by a dummy (`register int z13 __asm__("r13");`,
-  `__asm__ ("" : "=r" (z13));` after the declarations, `__asm__ ("" : : "r" (z13));` before the final `return
-  ret;`) spills `ret` to slot 40 and grows the function to 10444 of 10644 bytes; the frame is then 0x168
-  against 0x150 and the argument checks still come out flat, so combine it with the nested-`if` shapes above.
+  An `r13` dummy held over the whole body (`register int k __asm__("r13")`, set by an empty `asm` before the checks
+  and used by one before the final `return ret`) spills `ret` to slot 40. With every argument check a nested `if`
+  (`tok = t` inside them) it also gives the original's `bt`/`bt.s` chain, but the frame is `0x16c` against `0x150`
+  and ours spills far more (`@(36,r14)` 102 uses against 43): still 4850 halfwords differ, nothing lines up.
 
 - Park files are generated from the original image (`linkso.py ... <original .so> ... --park`), not the rebuilt
   one, which has no bytes for removed asm. They lose the `.align 2` a constant pool gives the function's section; add it before the GOT word.

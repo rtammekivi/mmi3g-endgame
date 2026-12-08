@@ -228,8 +228,9 @@ int GCFMem_GetMemBlock(GCFMem *m, unsigned char *buf, unsigned int *len)
             tail -= rd;
             if (tail > n) {
                 StarRec_PAL_memcpy(buf, m->buf + rd, n);
+                rd = m->rd;
                 cap = m->cap;
-                t = m->rd + cap + *len;
+                t = rd + cap + *len;
             } else {
                 StarRec_PAL_memcpy(buf, m->buf + rd, tail);
                 n = *len;
@@ -237,8 +238,9 @@ int GCFMem_GetMemBlock(GCFMem *m, unsigned char *buf, unsigned int *len)
                 tail = n - tail;
                 m->rd = 0;
                 StarRec_PAL_memcpy(buf, m->buf, tail);
+                rd = m->rd;
                 cap = m->cap;
-                t = m->rd + cap + tail;
+                t = rd + cap + tail;
             }
             ret = 0;
             m->rd = t % cap;

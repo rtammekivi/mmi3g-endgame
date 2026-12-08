@@ -11,8 +11,9 @@ typedef struct HWGTextElement {
     HWGFont *font;
 } HWGTextElement;
 
-extern int hgFontKerning(void *face, short a, short b, float *k, int flags) __asm__("FUN_00007124");
-extern int hgFloor(int x) __asm__("FUN_0004306c");
+extern int hgFontKerning(void *face, short a, short b, float *kx, float *ky) __asm__("FUN_00007124");
+extern int hgFrac(int x) __asm__("FUN_00042f20") __attribute__((const));
+extern int hgFloor(int x) __asm__("FUN_0004306c") __attribute__((const));
 extern int hgFloatToInt(int x) __asm__("FUN_00042440");
 extern int hgObjectReplace(void *owner, void *old, void *obj);
 extern int hgjArrayLength(HGJArray *a);
@@ -27,6 +28,33 @@ static __inline__ int hwgCeil(float x)
 
     u.f = x;
     return hgFloatToInt(hgFloor(u.i ^ 0x80000000) ^ 0x80000000);
+}
+
+static __inline__ float hwgFrac(float x)
+{
+    HGFloat u;
+    float f;
+
+    u.f = x;
+    u.i = hgFrac(u.i);
+    f = u.f;
+    return f;
+}
+
+static __inline__ float hwgFloor(float x)
+{
+    HGFloat u;
+    float f;
+
+    u.f = x;
+    u.i = hgFloor(u.i);
+    f = u.f;
+    return f;
+}
+
+static __inline__ int hwgNonZero(float x)
+{
+    return x != 0;
 }
 
 static __inline__ void hwgTextAcquire(HWGFont *f, const jchar *s, int n)
@@ -46,6 +74,7 @@ static __inline__ void hwgTextRelease(HWGFont *f, const jchar *s, int n)
 }
 
 void HWGTextElement_destroy(HWGTextElement *t);
+void HWGDrawable_releaseEffects(HWGDrawable *d);
 
 void HWGTextElement_updateDimensions(HWGTextElement *t)
 {
@@ -264,17 +293,101 @@ int HWGTextElement_getWidth(HWGTextElement *t)
 
 int HWGTextElement_updateDrawList(HWGTextElement *t)
 {
-    HWGGlyphEntry *g = 0;
-    int i;
+    void *ctx = t->base.ctx;
+    HWGContextImpl *c = t->base.context;
+    void *r = HWGContextImpl_getRenderer(c);
+    HWGGlyphEntry *g;
+    HGLQuad *buf, *q;
+    float x, y, kx, ky;
+    int ox, oy, i, n, len;
 
-    for (i = 0; i < t->length; i++) {
+    if (t->base.mesh != 0) {
+        c->funcs->meshDestroy(r, t->base.mesh);
+        t->base.mesh = 0;
+    }
+    {
+        register HWGGlyphEntry *z __asm__("r0") = 0;
+
+        len = t->length;
+        g = z;
+    }
+    x = 0;
+    y = 0;
+    i = 0;
+    n = 0;
+    buf = hgTempAlloc(ctx, len * sizeof(HGLQuad));
+    if (buf == 0) {
+        hgOutOfMemory(ctx);
+        return 0;
+    }
+    q = buf;
+    hgFontSetSize(t->font->face, t->font->size);
+    while (i < t->length) {
+        g = 0;
         hwgGlyphCacheGet(t->font->cache, t->chars[i], &g);
         if (g == 0) {
             fprintf(stderr, "[hwg]: Warning - glyph not found in cache (updateDrawList) - content: %d\n",
                     t->chars[i]);
+            break;
+        }
+        if (hgHasError(ctx)) {
+            hgTempFree(ctx, buf);
+            return 0;
+        }
+        if (g != 0 && g->glyph.w != 0) {
+            HGFloat ux, uf;
+            float fx, px, fy, py;
+
+            ux.f = x;
+            uf.i = hgFrac(ux.i);
+            fx = uf.f;
+            fy = hwgFrac(y);
+            hgPoolOffset(t->font->pages.slots[g->page], &ox, &oy);
+            if (!hwgNonZero(fx))
+                px = x;
+            else {
+                float f;
+
+                uf.i = hgFloor(ux.i);
+                f = uf.f;
+                px = f + hwgFloor(fx + 0.5f);
+            }
+            if (!hwgNonZero(fy))
+                py = y;
+            else
+                py = hwgFloor(y) + hwgFloor(fy + 0.5f);
+            q->x = g->glyph.left + px;
+            q->y = py - g->glyph.top;
+            q->w = g->glyph.w;
+            q->h = g->glyph.h;
+            q->texture = hgPoolTexture(t->font->pages.slots[g->page]);
+            q->sx = g->x + ox;
+            q->sy = g->y + oy;
+            q->sw = g->glyph.w;
+            q->sh = g->glyph.h;
+            n++;
+            q++;
+        }
+        i++;
+        if (i < t->length) {
+            x += g->glyph.advance;
+            y += g->glyph.advanceY;
+            if (hgFontKerning(t->font->face, t->chars[i - 1], t->chars[i], &kx, &ky)) {
+                x += kx;
+                y += ky;
+            }
+        }
+    }
+    if (n > 0) {
+        t->base.mesh = c->funcs->meshCreate(r, buf, n);
+        if (t->base.mesh == 0) {
+            hgTempFree(ctx, buf);
+            hgOutOfMemory(ctx);
             return 0;
         }
     }
+    hgTempFree(ctx, buf);
+    HWGDrawable_releaseEffects(&t->base);
     return 1;
 }
 

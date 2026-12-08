@@ -42,6 +42,7 @@ generated from the firmware file.
   An uninitialised `register unsigned *l6 __asm__("r6")` as an input of `__asm__ ("" : "+r" (n) : "r" (l6));`
   after the clamp keeps `r6` live over `n`, and the `*len` read then goes through `r6` as in the original; `n`
   lands in `r2` (the original's `cap` load register is `r1`), and pinning `n` to `r1` on top of it spills again.
+  `rd = m->rd; cap = m->cap; t = rd + cap + ...;` in both arms loads `rd` before `cap` as the original (130).
 - A `switch` whose bodies sit in the original's order puts the case bodies in source order and the compares in value
   order (`GCFMem_Seek`: `case 2` written first); a failure block that sits ahead of the success block needs a `goto`
   to the later one.
@@ -63,6 +64,12 @@ generated from the firmware file.
   `while ((p != NULL) & !found)` give the entry's `movt` order and `cmp/pl r2`, but fold the entry's `& 1` (the
   original's `and r3,r1` with `go`'s 1), keep `mem` in `r13` instead of `@r14` (118 of 148); the condition as a
   flag computed at both ends (`w = ...; for (;;) { if (!w) break; ... }`) is worse (133 of 150).
+  The loop test as `w = p != NULL, w & (found ^ 1)` (an `int w`, pins kept) gives the entry's `negc`/`and` with a
+  `1` register (118 of 154); left are the swapped `movt` pair and the `cmp/pl` on the `mem == 0` flag.
+  `MemMgr_GC` with `go` and `go2` declared first (slots `@r14` and `@(4,r14)`) and every loop test written `c =
+  cond, c & go` gets the validation pass nearly right (266 of 366 lines aligned against 280). Left: the original
+  keeps the pool's `q` in `r13` and the compaction's own `go` at `@(16,r14)`, where ours spills `q` and keeps that
+  flag in `r13`. A separate flag for the second pass is worse. The same test shape in `MemMgr_Malloc` is worse.
   Swept without pins over five declaration orders and the loop test as `(p != NULL) & !found`, `&&`, `found == 0`,
   `found != 1`, `found ^ 1`, `1 - found`, `!((p == NULL) | (found == 1))`: at best 113 differ (`found` pinned to
   `r13` or behind a `+r` asm, `found != 1`), which still computes both operands at the entry where the original

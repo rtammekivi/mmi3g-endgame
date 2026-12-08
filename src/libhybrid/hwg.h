@@ -70,7 +70,7 @@ typedef struct HWGRenderState {
     float tx;
     float ty;
     float opacity;
-    void *mask;
+    int flags;
 } HWGRenderState;
 
 extern void *hgSysMalloc(int size);
@@ -112,7 +112,9 @@ typedef struct HWGGlyph {
     short w;
     short h;
     float advance;
-    int unk08[2];
+    float advanceY;
+    short left;
+    short top;
 } HWGGlyph;
 
 typedef struct HWGGlyphEntry {

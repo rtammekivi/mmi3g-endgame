@@ -248,6 +248,7 @@ void MemMgr_Free__(void *mem, void *ptr)
     MemBlock *pb;
     MemBlock *b;
     char *c;
+    int w;
 
     if (mem == NULL || ref == NULL)
         return;
@@ -255,7 +256,7 @@ void MemMgr_Free__(void *mem, void *ptr)
         return;
     p = mem;
     __asm__ ("" : : "r" (found));
-    while (p != NULL && !found) {
+    while (w = p != NULL, w & (found ^ 1)) {
         if (p->first != 0) {
             b = (MemBlock *)((char *)p + p->first);
             c = (char *)b + 12;
@@ -443,21 +444,22 @@ static inline void sMemMgr_Merge(MemPool *p, MemPool *q, unsigned int hdr)
 
 int MemMgr_GC(void *mem)
 {
+    int go = 1;
+    int go2 = 1;
     MemPool *p;
     MemPool *q;
     MemPool *cur;
     MemBlock *b;
-    int go = 1;
-    int go2 = 1;
     int ret = 0;
     unsigned int hdr;
+    int c;
 
     if (mem != NULL && ((MemPool *)mem)->gc == 0) {
         p = mem;
         do {
             if (p->first != 0) {
                 b = (MemBlock *)((char *)p + p->first);
-                while (b->next != 0 && go) {
+                while (c = b->next != 0, c & go) {
                     if (b->ref == NULL) {
                         ret = -1;
                         go = 0;
@@ -472,12 +474,12 @@ int MemMgr_GC(void *mem)
             }
             if (go == 1)
                 p = p->next;
-        } while (p != NULL && go);
+        } while (c = p != NULL, c & go);
         if (ret != -1) {
             go = 1;
             hdr = 28;
             p = mem;
-            while (p != NULL && go) {
+            while (c = p != NULL, c & go) {
                 cur = p;
                 q = p->next;
                 if (!sMemMgr_Compact(p, hdr)) {
