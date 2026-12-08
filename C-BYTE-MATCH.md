@@ -1573,6 +1573,14 @@ When a function is within a few dozen halfwords and 5–10 plausible C shapes ex
   `if (__builtin_expect(NV_SUCCEEDED(r), 1)) return 0; return err;` (`NV_SUCCEEDED` a `bool` inline `r >= 0`);
   the failure test first with any expect puts the wrong constant in line (io-media-nvidia `dvd_read_sector.cc`,
   which also needed its `lba` `unsigned` before the cdb stores fell into source order).
+- **A short loop unrolled in one instance of a template and kept in another**: GCC 3.3's loop pass only unrolls
+  completely when the copies are no bigger than the loop (`(insns - 2) * n - 1 <= insns`), which a byte-copy loop
+  never meets at `-O2`; an unrolled 2-byte case is a written-out specialization (io-media-nvidia
+  `nv_asf_parser_wchars.cc`, `NvPutSwapped<unsigned short>` beside the generic loop the dword reader keeps).
+- **A `return 0` block shared through a jump while ours repeats `mov #0,r0`**: sched2 slid our `mov #0,r0`
+  between the early-return stores, so crossjumping could no longer merge the tails. One exit
+  (`if (n != 0) { ... } else { ...stores... } return 0;`) puts the `mov #0,r0` in a join block of its own
+  (`nv_asf_parser_wstr.cc`).
 - **Two fields loaded before the first of two tests**: `int l = rd.len; if (rd.more == 0) if (l == 0)` loads both
   ahead of the first branch; `&&` on two plain locals folds to one `or` test.
 - **`mov.l @(n,rP),r5; mov #0,r6` before a call is a 64-bit argument**: an `unsigned` field passed to an `unsigned long long` parameter (an `unsigned long long` member gives two loads), not a `P2 {a, 0}` struct (whose `mov #0,r6` is scheduled first and then fills the delay slot of a preceding `bf`).

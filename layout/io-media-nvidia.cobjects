@@ -959,8 +959,10 @@
 0811fc20 src/io-media-nvidia/nv_asf_parser_skip.cc
 0811fce0 src/io-media-nvidia/nv_asf_parser_readvar.cc
 0811fd80 src/io-media-nvidia/nv_asf_parser_bytes.cc
+0811fe60 src/io-media-nvidia/nv_asf_parser_wchars.cc
 0811ff40 src/io-media-nvidia/nv_asf_parser_dwords.cc
 08120120 src/io-media-nvidia/nv_asf_parser_astr.cc
+081201e0 src/io-media-nvidia/nv_asf_parser_wstr.cc
 081202c0 src/io-media-nvidia/nv_asf_parser_guid.cc
 08120420 src/io-media-nvidia/nv_asf_parser_sink.cc
 08120aa0 src/io-media-nvidia/nv_es_info.cc .gcc_except_table=0837c346

@@ -12,11 +12,11 @@ extern "C" void *memcpy(void *d, const void *s, unsigned int n);
 static inline bool NV_FAILED(int r) { return r < 0; }
 static inline bool NV_SUCCEEDED(int r) { return r >= 0; }
 
-template <class T> static inline void NvRead(unsigned char *&p, T &v, unsigned n = sizeof(T))
+template <class T> static inline void NvRead(unsigned n, unsigned char *&p, T &v)
 {
     v = 0;
-    for (unsigned i = 0; i < n; i++)
-        v |= (T)*p++ << (i * 8);
+    for (unsigned i = 0, s = 0; i < n; i++, s += 8)
+        v |= *p++ << s;
 }
 
 template <class T> static inline unsigned char *NvPutSwapped(unsigned char *q, T v)
@@ -25,6 +25,14 @@ template <class T> static inline unsigned char *NvPutSwapped(unsigned char *q, T
     for (int i = 0; i < (int)sizeof(T); i++)
         q[i] = b[sizeof(T) - 1 - i];
     return q + sizeof(T);
+}
+
+template <> inline unsigned char *NvPutSwapped(unsigned char *q, unsigned short v)
+{
+    const unsigned char *b = (const unsigned char *)&v;
+    q[0] = b[1];
+    q[1] = b[0];
+    return q + 2;
 }
 
 struct NvGuid {
@@ -99,7 +107,7 @@ struct CNvAsfParser {
         int r = Need(sizeof(T), 0);
         if (NV_FAILED(r) || r == 1)
             return r;
-        NvRead(cur, v);
+        NvRead(sizeof(T), cur, v);
         return 0;
     }
     template <class T> __attribute__((always_inline)) int ReadSwapped(unsigned n, T **p)
@@ -108,12 +116,13 @@ struct CNvAsfParser {
             *p = 0;
             return 0;
         }
+        unsigned c = n;
         int r = Need(n * sizeof(T), 0);
         if (NV_FAILED(r) || r == 1)
             return r;
         *p = (T *)cur;
         unsigned char *q = (unsigned char *)*p;
-        while (n--) {
+        while (c--) {
             T v;
             Read(v);
             q = NvPutSwapped(q, v);
