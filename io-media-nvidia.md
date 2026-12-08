@@ -748,11 +748,7 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   sums and `(p[2] & 0x80) != 0` for the first SPS flag.
 - CNvMpegPsParser (vtable 0x82b2378, `nv_mpeg_ps_parser_*.cc`, `nv_ps_parser_*.cc`): sink at 0x190, state 0x198, input
   buffer 0x1a0 (0x800), 64-bit times 0x9bc-0xa04, video streams 0xae8 (8 x 32), audio 0xbe8 (28 each). Parked in
-  `park/nv_ps_parser.cc` (score each by copying it alone after the header): `FUN_08124240` (Seek, 58 of 272): the original's
-  regrename puts `inbuf` in r9, so sched2 hoists its `0x1a0` above `flags.Reset()`, and `&time` in r11 above the
-  last `Set`; ours renames the `Reset` address to r9 instead (no flag, `may_alias` or greedy step below 53;
-  `__builtin_expect` 0/1 on each of the seven tests, greedy, stays at 58).
-  `FUN_081244a0` (GetBuffer, 116 of 160): the original saves r14 and allocates b r8, n r12, ok r13 with r9 free for
+  `park/nv_ps_parser.cc` (score each by copying it alone after the header): `FUN_081244a0` (GetBuffer, 116 of 160): the original saves r14 and allocates b r8, n r12, ok r13 with r9 free for
   renamed temps; ours n r8, b r9, ok r12. `!NV_SUCCEEDED` on the deliver test gets that allocation (93) but turns
   the test into `not; cmp/pz`; the original's test is `shld` with its zero reused for the stores. The draft (111)
   tests `b->size < b->used + n` (`cmp/hs`) and sets `cur` from a `NvPsBuf *c = &bufs[i]` local whose `mem` it reloads, as
@@ -767,19 +763,14 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   (144 bytes) and returns early. Expected-false entry checks move the two error returns out of line as in the
   original.
 - NvMpegPsStreamParser (inner parser at +4 of CNvMpegPsParser, `nv_ps_stream_*.cc`, drafts in
-  `src/io-media-nvidia/park/nv_ps_stream_parser.cc`): `FUN_08125200` (Feed, 14 of 112): prologue store/stack-load order; the original loads `start` for the
+  `src/io-media-nvidia/park/nv_ps_stream_parser.cc`): `FUN_08125200` (Feed, 13 of 112): prologue store/stack-load order; the original loads `start` for the
   `start != local` test before the `buf` and `size` stores, ours after `buf`. `buf` as `void *`/`unsigned char *`/
   `const char *`, `start` read into a local at each of the eight statement positions, or a `bool` of the test
   don't move it. Our `start` load waits on the x60 store only through an r0 anti-dependence (the value stored there
   got r0; the original's r0 value is the next one). All 5040 orders of the seven head stores give 13 at best, and
   hard-register pins of the stored values are renamed away; a greedy sweep of r0-r14 dummies over statement pairs and
   asm runs on Feed alone leaves it at 14;
-  `FUN_081252e0` (Init, 8 of 160): the pool does hold 0x80000000 (`pos = NV_TIME_INVALID` is right; objmatch masks
-  the firmware word where ours has a relocation). The loop stores `x0f0[i] = 1` (`movt` after the `negc` of
-  `en[i] = i != 2`), `x0fc` before `id2`, and the draft's statement order is a greedy move sweep's. Left: after the
-  `memset` the `x138` base and the `need` 6 take r6/r3 where the original has r3/r6 (regrename takes the `need`
-  chain first because the `x138` stores close before it). `need` before `x138` closes them the other way but renames
-  the zeros (36); duplicated stores, single moves, the pin/asm greedy and pinning `&x138` or the 6 don't fix it. `FUN_08126160` (Deliver, `park/nv_ps_stream_deliver.cc`):
+  `FUN_08126160` (Deliver, `park/nv_ps_stream_deliver.cc`):
   ~65 lines, the original keeps `p` in r8 and computes `p - this` once for the test and the new length; ours folds
   `p + n` and drops r8 (160 bytes vs 192). Three spellings of the local-buffer test don't help. Six spellings of the
   new length (`n += (p - local) - cnt`, `(p + n - local) - cnt`, ...) are no closer.
@@ -823,7 +814,7 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   `NV_FAILED`, `||` exits, a second result variable, `*const p`, `__builtin_expect` on any one or two tests
   or any single `-f` flag, nor hard-register copies of the `sync` result or of `~r`, nor r0-r14 dummies over any
   statement pair or asm runs at any statement.
-  `FUN_08126220` (Flush, `park/nv_ps_stream_flush.cc`): 108 of 224 halfwords, 45 lines. The `x148` switch
+  `FUN_08126220` (Flush, `park/nv_ps_stream_flush.cc`): 82 of 224 halfwords. The `x148` switch
   matches with `case 0: default:` (the `x148 == 2 ? 9 : 7` inline in its own arm). The original computes `this+64`
   into r9 between the trace call's argument loads and keeps it for the `x64`/`state` stores; a reference to `x64`
   taken before the call moves the add there but into r11 with an extra r12 save. References to `remain` or
@@ -1032,6 +1023,14 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   `FUN_080e9260` on with counts up to ~85, plus qwords, Feed and Parse: only TS put audio moved (4 to 2, kept);
   Parse went 258 to 252 with `state`, `x0e8` and `x144` (not kept), SPU output select 78 to 76. File-wide
   `-fno-strict-aliasing` helps only the ES probe (437 to 394) and the dmx process (364 to 348), now in their drafts.
+- A pair-move sweep (two statements at a time, every pair of positions within 6-10 lines, `out/t2/pairsw.py` in the
+  unpark-iom-b10 wip) over every draft from `FUN_080e9260` on matched Init and Seek and moved these drafts (now in
+  `park/`): Flush 108 to 82, Feed 14 to 13, READ CD 126 to 92, READ(10) sector 53 to 31, disc key 46 to 44, demux
+  open 84 to 80, demux seek 349 to 251, MPA header parse 394 to 199, SPU output select 78 to 69 (its `out_id` store
+  now follows the `Set` call; check that `Set` doesn't read it). A greedy `throw()` add/drop sweep over the SjLj drafts
+  only moved the MPA probe (437 to 431). No pair move, switch-arm order, `enum` field or expect placement moved
+  `nv_mpa_src_start.cc` (2), `nv_ts_put_audio.cc` (2), `cd_cmd_ea.c` (4), qwords (10), Parse (18), AcquireCaptureUnit
+  (26) or GetBuffer (111); for Parse every case-group order and both `0x80000013`/success test orders were tried.
 - Duplicating each plain store once, twice or three times (cse's 1000-insn flush, C-BYTE-MATCH.md) leaves
   AcquireCaptureUnit, the dmx process, the MPA process, LayerAcquire and SetOutput at their counts.
 

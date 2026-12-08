@@ -86,12 +86,12 @@ int nv_mpa_hdr_parse(NvMpaHdr *const h, unsigned char *buf)
     }
     int lsf = h->version != 3;
     int l = 3 - h->layer;
-    h->layer_n = 4 - h->layer;
-    h->channels = h->mode == 3 ? 1 : 2;
     h->samplerate = nv_mpa_srate[h->version][h->srate];
+    h->channels = h->mode == 3 ? 1 : 2;
     h->bps = nv_mpa_brate[lsf][l][h->bitrate] * 1000;
-    h->samples = nv_mpa_samples[lsf][l];
+    h->layer_n = 4 - h->layer;
     h->size = (nv_mpa_coef[lsf][l] * h->bps / h->samplerate + h->pad) * nv_mpa_slot[l];
     h->side = nv_mpa_side[lsf][h->channels == 1];
+    h->samples = nv_mpa_samples[lsf][l];
     return 1;
 }
