@@ -911,6 +911,9 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   chains or the reload registers, not from the statement itself.
   Chains close in insn order, so a store moved after another use flips which of two chains renames first:
   `int pw = d->w * h; int ws = d->w << 4; d->pwh = pw;` (nv_h264_decode_c_start).
+  When moving either statement alone flips the order but also changes global/local allocation, sweep both
+  statements over every pair of positions: putting another store between them can keep the allocation
+  (`need = 6; len = 0; x138 = 0;` in nv_ps_stream_init.cc, where single moves and a greedy move sweep stayed at 8).
   Two arms renamed in each other's registers while tests and layout match: write them in the other source order
   with the tests unchanged, `switch (t) { case 1: A; case 0: B; default: C; }` or `if (t != 0) { if (t == 1) A;
   else C; } else B;` for `if (t == 0) B; else if (t == 1) A; else C;` (nv_ps_parser_put.cc).

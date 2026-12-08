@@ -114,7 +114,6 @@ struct NvMpegPsStreamParser {
     long long x184;
 
     int Feed(char *b, unsigned n, unsigned *used, int a4, int a5, int a6, int a7) __asm__("FUN_08125200");
-    int Init() __asm__("FUN_081252e0");
     int Sync() __asm__("FUN_081255c0");
     int Parse() __asm__("FUN_08125820");
     int ParseBuffered() __asm__("FUN_08126560");
@@ -152,60 +151,4 @@ int NvMpegPsStreamParser:: Feed(char *b, unsigned n, unsigned *used, int a4, int
     else
         *used = cur - start;
     return r;
-}
-
-int NvMpegPsStreamParser:: Init()
-{
-    mode = 0;
-    state = 1;
-    x84 = 0;
-    remain = 0;
-    x76 = 0;
-    cur = 0;
-    end = 0;
-    start = 0;
-    buf = 0;
-    x64 = 0;
-    size = 0;
-    x0e8 = 0;
-    pkt = 0;
-    cnt = 0;
-    x140 = 0;
-    memset(local, 0, sizeof(local));
-    len = 0;
-    hdrlen = 0;
-    x138 = 0;
-    need = 6;
-    pos = NV_TIME_INVALID;
-    x12c = 0;
-    x14c = 0;
-    x154 = 0;
-    x160 = 0;
-    x0 = 0;
-    x174 = 0;
-    x17c = 0;
-    code = 0;
-    x184 = 0;
-    x128 = 0;
-    x134 = 0;
-    x0ec = 0;
-    misses = 0;
-    x118 = 0;
-    x144 = 0;
-    x148 = 0;
-    x15c = 0;
-    x168 = 0;
-    limit = 0;
-    for (unsigned char i = 0; i < 3; i++) {
-        en[i] = i != 2;
-        x0f0[i] = 1;
-        id0[i] = 0xff;
-        id1[i] = 0xff;
-        x0fc[i] = 0;
-        id2[i] = 0xff;
-    }
-    x12 = 12;
-    x16 = 9;
-    x20 = 13;
-    return 0;
 }
