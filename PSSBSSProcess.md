@@ -490,9 +490,16 @@ noted. Halfword and line counts are the size of the difference.
   are still `mov r5,r4`; `-fno-cprop-registers` fixes ev but turns those into `mov r8,r4`. The asm before the test also
   hoists `mov r5,r8` into the prologue (the original copies c in the range test's delay slot). A `self = c` copy for
   the callback, pins, `void *` parameters, local copies, `default` first, an unsigned switch and wrapper shapes tried.
-- Sermux_Receive (0815cf18, 612 bytes, C in out/wip): the GSM 07.10 frame state machine; the original spills both
-  `len` and `step` to frame slots (frame 200), ours keeps `step` in r13 (frame 196). Buffer sizes, volatile and
-  address-taken `step` don't reproduce it.
+- Sermux_Receive (0815cf18, 612 bytes, C in out/wip/unpark-a3, 19 of 306 halfwords, right size, all registers
+  right): one `n` for the case 3/4 length, the FCS header length (`n = f->len > 127 ? 4 : 3`) and the frame length
+  (computed before the FCS compare) gives the spilled `len`/`step` (frame 200 with `out[0xc0]`); `*f->wp = c;
+  f->wp++;` as two statements, case 1's `d` block-local with the good path first, cases 3/4 as nested `if (n != 0)
+  { if (n > 180) err else 5 } else 6`, `step = len >= left ? left : len`, and `unsigned long errors` (alias set
+  apart from `state`, which schedules the `mov #5` first). Left: the loop-exit `bf.s` takes `mov #6,r1` in its slot
+  where the original takes the step's `mov #1,r0` (also the return value, so the epilogue's own `mov #1,r0` goes).
+  sched2 orders the epilogue `add #100` before `r0 = 1` by fixed priority; the original's return set probably sits
+  in a block of its own (a second jump to the return label). `for`/`do`/`goto out`/`for (;;) if (len == 0) return
+  1`, `int ret`, `step = 1` initialisers and the file-flag sweep don't give it.
 - DialUp_GetGPRSContext (08161f20, C in out/wip/pss-r5c, 323 of 440 halfwords, 12 bytes short): `AT+CGDCONT?`
   over `/dev/<device>`, then two passes per `+CGDCONT: ` line (pass 1 sizes and reallocs the 24-byte entry array
   with its strings behind it, pass 2 fills it). Control flow and the two `switch (field)` (jump table for the field
