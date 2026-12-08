@@ -17,8 +17,7 @@ head, vars_ = parts[0], parts[1:]
 done = {}
 out = [head]
 for i, v in enumerate(vars_):
-    sym = re.search(r'__asm__\("(FUN_[0-9a-f]{8})"\)', v)
-    sym = sym.group(1) if sym else "?"
+    sym = (re.findall(r'__asm__\("(FUN_[0-9a-f]{8})"\)', v) or ["?"])[-1]
     if sym in done:
         continue
     open("out/famtry.cc", "w").write(head + v)
@@ -32,6 +31,6 @@ for i, v in enumerate(vars_):
         out.append(v)
     elif "error" in t:
         print("ERR", sym, "variant", i, t.strip().split("\n")[0][:200])
-print("passed", len(done), "of", len(set(re.findall(r'__asm__\("(FUN_[0-9a-f]{8})"\)', "".join(vars_)))))
+print("passed", len(done), "of", len(vars_))
 if len(sys.argv) > 2:
     open(sys.argv[2], "w").write("".join(out))
