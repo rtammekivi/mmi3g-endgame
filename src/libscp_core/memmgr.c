@@ -241,9 +241,9 @@ void *MemMgr_Calloc(void *mem, unsigned int size, void **ref)
 void MemMgr_Free__(void *mem, void *ptr)
 {
     register void **ref __asm__ ("r11") = ptr;
-    register MemPool *p __asm__ ("r9");
+    MemPool *p;
     MemPool *prev = NULL;
-    register int found __asm__ ("r13") = 0;
+    int found = 0;
     int go = 1;
     MemBlock *pb;
     MemBlock *b;
@@ -267,12 +267,13 @@ void MemMgr_Free__(void *mem, void *ptr)
                 go = 0;
             } else {
                 c = (char *)b;
-                pb = b;
                 if (b->next == 0) {
+                    pb = b;
                     c += 12;
                     go = 0;
                 } else {
-                    c = (char *)p + b->next + 12;
+                    pb = b;
+                    c = (char *)(b->next + (unsigned int)p + 12);
                 }
                 while (go == 1) {
                     if (c == *ref) {
@@ -447,7 +448,7 @@ int MemMgr_GC(void *mem)
     int go = 1;
     int go2 = 1;
     MemPool *p;
-    MemPool *q;
+    register MemPool *q __asm__ ("r13");
     MemPool *cur;
     MemBlock *b;
     int ret = 0;
@@ -458,7 +459,7 @@ int MemMgr_GC(void *mem)
         p = mem;
         do {
             if (p->first != 0) {
-                b = (MemBlock *)((char *)p + p->first);
+                b = (MemBlock *)(p->first + (unsigned int)p);
                 while (c = b->next != 0, c & go) {
                     if (b->ref == NULL) {
                         ret = -1;
