@@ -1,0 +1,20 @@
+//@family 08857d08
+//@shared-begin
+#include "CHBTrace.h"
+//@shared-end
+struct T@@A@@ {
+    @@''.join('virtual void p%d(); ' % k for k in range(I24 // 4))@@
+    virtual void call(int);
+};
+struct H@@A@@ { char pad[@@H20 + I22@@]; T@@A@@ *a; T@@A@@ *b; };
+extern const CHBTraceInfo i@@A@@ __asm__("@@P2@@");
+extern const char s@@A@@[] __asm__("@@P5@@");
+int g@@A@@(int) __asm__("@@P3@@");
+void f@@A@@(H@@A@@ *h, const int *x) __asm__("FUN_@@A@@");
+void f@@A@@(H@@A@@ *h, const int *x)
+{
+    CHBTrace trace(&i@@A@@);
+    trace.info(s@@A@@, g@@A@@(*x));
+    h->a->call(*x);
+    h->b->call(*x);
+}
