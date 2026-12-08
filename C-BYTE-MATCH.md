@@ -904,6 +904,9 @@ Before rewriting control flow or shuffling locals, verify every callee and param
 - **Three callee-saved registers rotated**: when the parameters and a pointer local sit in `r8`-`r10` in a rotated
   order and no single asm use moves all three, pin the local to the register it has in the original
   (`register float *p __asm__("r10");`): the parameters then fill the rest in order (HWGDrawable_getScale).
+- **Out-parameter reloaded after an `alloca`**: a count the original reads from its stack slot again after the
+  `alloca` it sized, where ours reuses the register it computed the size from, is a volatile read:
+  `i = *(volatile int *)&n;` (hgTargetManagerChooseConfig).
 
 ## 5. Sweep small hypotheses instead of guessing one by one
 

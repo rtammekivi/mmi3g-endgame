@@ -169,9 +169,6 @@ generated from the firmware file.
 
 - `A2DGPath_appendData` (96 of 350): parked at first sight for its switch table (`9`-`12` swapped in pairs).
   Its C keeps the strings in order.
-- `hgTargetManagerChooseConfig` (6 of 112): the original reloads `n` from its slot after the `alloca` for the
-  count argument (`r11`, shared with the loop index); ours reuses the register it computed the size from. A VLA
-  (block or function scope) saves `sp`; `i = n` after the alloca gets this close.
 - `hgTargetManagerRelease` (26 of 58), `hgTargetManagerBind` (174 of 202): the original stores the image flags
   twice (`&= ~0x80`, then `|= 8`), ours merges them into one store; plain fields, bitfields, a pointer to the
   field and an inline helper all merge. Bind also tests the lock bits with `negc` into `r9`/`r3` and hoists

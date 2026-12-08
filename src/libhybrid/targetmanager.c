@@ -141,7 +141,7 @@ static int hgTargetManagerChooseConfig(const int *attribs, EGLConfig *out, EGLDi
     if (eglGetError() != EGL_SUCCESS || n <= 0)
         return 0;
     configs = __builtin_alloca(n * sizeof(EGLConfig));
-    i = n;
+    i = *(volatile int *)&n;
     eglChooseConfig(dpy, attribs, configs, i, &n);
     if (eglGetError() != EGL_SUCCESS || n <= 0)
         return 0;
