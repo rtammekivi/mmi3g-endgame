@@ -1497,6 +1497,7 @@
 081085e4 src/PSSBSSProcess/RcssMsgReceive_RegisterState.c
 08108710 src/PSSBSSProcess/RcssMsgReceive_PowerState.c
 081089f0 src/PSSBSSProcess/RcssMsgReceive_LockState.c
+08108b54 src/PSSBSSProcess/RcssMsgReceive_CallList.c
 081091e0 src/PSSBSSProcess/RcssMsgReceive_NetworkOperator.c
 08109348 src/PSSBSSProcess/RcssMsgReceive_NetworkOperatorList.c
 081096bc src/PSSBSSProcess/RcssMsgReceive_SmsGetStorageProp.c

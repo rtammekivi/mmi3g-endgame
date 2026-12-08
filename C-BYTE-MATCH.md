@@ -68,6 +68,11 @@ Before rewriting control flow or shuffling locals, verify every callee and param
 - **Plain `bf` where ours fills the slot from the target-less side**: dbr steals the fall-through block's first insn
   into the branch's delay slot. A barrier opening that block (`__asm__ volatile ("");` right after the `if`) keeps
   the slot empty (GPhoneSrv_LookupOperName).
+- **Plain `bt` where ours steals a target insn into the slot** (`bt.s` with the target's `mov r14,r6`): make that
+  register live on the fall-through path, which dbr's `opposite_needed` then protects: `register int z
+  __asm__("r6"); __asm__ volatile ("" : : "r" (z));` in the fall-through block (after its first load, so the
+  block keeps its load order). It emits nothing. A volatile asm in the target block also stops the steal, but sched2
+  then issues the insns with no register input (literal loads) first after it (RcssMsgReceive_CallList).
 - **Stored field reused without a reload**: a 64-bit sum whose operand is still in the registers it was just stored
   from, where ours reloads it from the source object (same type, so the store may alias), adds the member just
   written: `m_pos = p->pos; ... m_end = m_pos + p->size;` (io-media-nvidia `nv_asf_src_data.cc`).

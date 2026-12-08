@@ -130,7 +130,9 @@ struct GRemoteCtrl_Call {
     int dir;
     int mode;
     int mpty;
-    char pad164[0x170 - 0x164];
+    int callType;
+    int cause;
+    char pad16c[0x170 - 0x16c];
     int prio;
 };
 

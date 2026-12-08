@@ -323,21 +323,6 @@ noted. Halfword and line counts are the size of the difference.
   it. Reading `*src` in each case instead of a `c` local and a `char *q = dst++` copy fixed the rest.
   `goto fail` to a `fail: return 4;` kept in any one of the four places (so the others merge into that block) is
   worse (59-83), and single asm uses of every variable at every statement give nothing below 25.
-- RcssMsgReceive_CallList (08108b54, 4 halfwords, C in out/wip/pss-r3c with its gremotectrl.h diff, needs
-  `-fno-cse-follow-jumps` and an r2-pinned zero for `fd40 = 0`): the numberL error block. The original leaves both
-  the `bt` past it and its `bra` to the shared SendError tail unfilled (`bt; mov.l @r10,r4; mov.l msg,r5; bra; nop`).
-  A plain C gets `bt.s` with the target's `mov r14,r6` and `mov.l @r10,r4` in the `bra` slot (5 diffs). An
-  `__asm__ volatile ("")` at the head of the numberType block fixes both slots but makes sched2 issue that block's
-  r5/r6 loads before `mov.l @(24,r9),r4`. Ruled out: `goto end`, `ok = 0` first, an `s != 0` guard, an inverted test,
-  `s != 0` on the type and numType Info calls, asm with inputs or a memory clobber there, and asm in the error block.
-  2 halfwords (out/wip/pss-r3d): `{ struct RcssNode *root = msg->root; __asm__ volatile (""); if (GetNextFV4Name(root,
-  ...) }` keeps the `@(24,r9),r4` load first; left is `add #16`'s `mov r14,r6` issued after the `r5` literal load
-  instead of before. `"r"(root)`/`"+r"` inputs, a memory clobber, asm before the load and `&& s != 0` on the call
-  (660 off) and the crossjump/ifcvt/thread/reorder/aliasing/sched2 flags don't fix it. Barriers and pinned zeros in
-  a rewritten draft reach 2 at best; the original's target label likely has a second predecessor that stops dbr.
-  The 2 left are at +0xaa, the `id_clState` call (`r4, r5, r6` in the original; the first call and the Info calls
-  are `r4, r6, r5` in both). Also ruled out there: `p = &stateL` in a statement expression, with or without a
-  barrier, and barriers or `"+r"` asm on `root`/`id` (they cost a stray instruction at +0x36).
 - WBXML decoder (080da84c, the input feed after wbxml_InExt in wbxml_out.c's object, no gap: append it there; draft
   out/wip/pss-r3d/wbxml_InFeed.c, 673 of 776 halfwords, control flow first pass only): the loop over
   `wbxml_g.sub->type` (7, 8, 9 tested first, then a 1..6 `braf` table). The original's loop base is `0x83d4550 + 0x87c`
