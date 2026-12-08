@@ -1,0 +1,19 @@
+//@family 0887b060
+#include "CHBTrace.h"
+extern const CHBTraceInfo i@@A@@ __asm__("@@P1@@");
+extern const char s@@A@@[] __asm__("@@P4@@");
+int alloc@@A@@(int) __asm__("@@P5@@");
+void ctor@@A@@(int, char *, int *) __asm__("@@P6@@");
+void reg@@A@@(char *, int) __asm__("@@P7@@");
+void f@@A@@(char *self, int *a) __asm__("FUN_@@A@@");
+void f@@A@@(char *self, int *a)
+{
+    CHBTrace trace(&i@@A@@);
+    if (trace.isEnabled(@@I17@@))
+        trace.debug(s@@A@@, *a + @@I25@@);
+    char *q = self + @@H27@@;
+    int p = alloc@@A@@(@@I29@@);
+    if (p)
+        ctor@@A@@(p, self, a);
+    reg@@A@@(q, p);
+}
