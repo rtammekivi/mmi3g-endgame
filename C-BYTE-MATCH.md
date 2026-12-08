@@ -906,6 +906,10 @@ Before rewriting control flow or shuffling locals, verify every callee and param
 - **One early return with its own constant load**: a chain of null tests whose last one keeps `mov #18,r0` in its
   `bf.s` slot (the others branching to the `bra` with r0 already set in the prologue) is separate `if (...) return
   18;` statements; one `||` test shares a single return block (sml_Reset).
+- **Flag read through the incoming register**: a flag computed at the top through `r4` (`mov.b @(r0,r4)`, before the
+  `m == 0` test) while the rest of the function uses a callee-saved copy, where ours copies first and moves the
+  second parameter out of `r5`, is the flag read through the parameter and everything else, the null test included,
+  through a copy: `struct Modem *p = m; if (m->a[0] && m->b[0]) open = 1; if (p == 0) ...` (sModem_Start_SysCallCB).
 
 ## 5. Sweep small hypotheses instead of guessing one by one
 
