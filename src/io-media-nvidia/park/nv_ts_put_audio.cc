@@ -130,12 +130,15 @@ int nv_ts_check_hdr(NvTsSrc *s, const unsigned char *p) __asm__("FUN_080e9b40");
 
 int NvTsSrc:: put_audio(const unsigned char *data, unsigned len, int id, int has_pts, long long pts, long long dts, int x, int flush)
 {
+    register int z __asm__("r0");
     if (!i.pcr_valid || nv_ts_ready(this) != 1)
         return nv_ts_done(this, 0);
     if (i.type == 0xff)
         i.type = id;
+    __asm__ volatile ("" : "=r" (z));
     if (id != i.type || !i.pcr_valid)
         return nv_ts_done(this, 0);
+    __asm__ ("" : : "r" (z));
     int r;
     NvTsObj *o = i.ob.m_pT;
     if (o && (flush || o->len + len > 0xfff)) {
