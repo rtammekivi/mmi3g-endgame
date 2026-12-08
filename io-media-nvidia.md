@@ -878,10 +878,13 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   lines; `&` and other status tests don't help. A `_Bool NV_FAILED` inline on `load()` in the retry loop gives the
   `mov #-31,r9` / `shld` test and the 96-byte frame, and `__builtin_expect(..., 1)` on the timeout test brings it to
   217 halfwords; left: the original keeps `clock_gettime` in r14 for the whole function where ours keeps `usleep`.
-- `FUN_080abec0` (CD CAM 0xEA command, asm after `cd_sense.c`): a 52-byte `pt` memset then `cdb_len`, flags 0xc0
-  and two cdb bytes. The original stores all zero words from one register first, then the rest, then `[48]`, with
-  the flags store right after the zeros; ours interleaves and stores flags last (30 halfwords). Statement orders,
-  `__builtin_memset`, struct-copy zeroing, char-pointer and `long long` fills don't help.
+- `FUN_080abec0` (CD CAM 0xEA command, `park/cd_cmd_ea.c`, 4 of 48): a 52-byte `pt` memset then `cdb_len`, flags
+  0xc0 and two cdb bytes. The memset clears in DImode pairs; the original stores every high word (r3) first, then
+  the low words (r7), then `[48]`, and reuses r3 for the 0xc0. An r3 dummy set by a volatile asm right after the
+  flags store and used after the cdb bytes gives all of that; left: the volatile asm keeps `mov r4,r6` (the cdb[0]
+  address) behind the flags store, where the original issues it first. A non-volatile set, other set/use slots and
+  registers, all 24 orders of the four stores, the flags value pinned to r3, the zeroing forms (`memset`,
+  `__builtin_memset` with 52 or `sizeof`, struct copies) and 11 single `-f` flags are no closer.
 - Format table (`nv_tab.h`, the object at 0x08380fc0: 32 28-byte slots from +8, lock at 0x39c, `T12` list at 0x388
   with its lock at 0x394).
 - `FUN_0810efa0` (creates the `CNvVideoIpcThread`, `park/nv_video_ipc_create.cc`): same size now, 84 of 208
