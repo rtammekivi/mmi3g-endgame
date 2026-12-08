@@ -811,12 +811,6 @@ noted. Halfword and line counts are the size of the difference.
   all 9 kick calls like the original, jump2 leaves 5; `-gcc=nto2.95` and -fno-function-cse merge them too, and the
   insns compared (`mov r10,r4`, the address load, the call) are the same in every tail, so a different argument
   expression would show in the output.
-- pstore_save_state (08239a80, io-char, C in out/wip/h3c): 24 of 160 halfwords, a register permutation only (the
-  original has dev r10, the `dev + 0x1fc` base r9, n r8; ours dev r9, base r8, n r10). Getting there took nested
-  `if ((ps = ...) != NULL && ...) { ... }` tests (an `||` early return puts a label in the way, so CSE cannot share
-  the base and the first load goes through `@(r0,rN)`), a block-local `pd` for psdev, `goto out` with `return 0`
-  last, and the incoming r4 passed to pstore_get as `dev`. Declaration order, `register`, unsigned/size_t n and an
-  extra dev copy do not change the permutation.
 - obex_srvAddHeader (08223d24, C in out/wip/h3c, 48 of 118): `ret = 0` before `if (p != 0)` (no barrier there for
   loop.c), `len > obex_room(e)` and a `for` search loop with `break` and `if (i < 3)` stores give the original's
   registers, header tests and loop body. Left: the original re-sets `ret = 0` in the (len&1) and room-check delay

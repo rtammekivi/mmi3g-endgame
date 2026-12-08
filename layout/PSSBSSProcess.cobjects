@@ -6026,6 +6026,7 @@
 08239700 src/PSSBSSProcess/io-char/io_unblock.c .rodata=0839cc14
 08239940 src/PSSBSSProcess/io-char/pstore_create.c
 08239a00 src/PSSBSSProcess/io-char/pstore_delete.c
+08239a80 src/PSSBSSProcess/io-char/pstore_save_state.c .rodata=0839ccd8
 08239bc0 src/PSSBSSProcess/io-char/pstore_restore_state.c .rodata=0839cd14
 08239e20 src/PSSBSSProcess/io-char/pstore.c .rodata=0839ce28
 0823a040 src/PSSBSSProcess/io-char/tto_echo.c

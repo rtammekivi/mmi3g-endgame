@@ -423,6 +423,10 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   For a span inside the body, a non-volatile pair: `__asm__ ("" : "=r" (r3)); __asm__ ("" : "+r" (p) : "r" (r3));`
   right after `p`'s set blocks r3 for `p` only, leaving it to a product that dies just before (bt_coreRxTask: `p`
   r3 to r7). An uninitialised dummy there would also block r3 for the product. Sweep the def and use lines.
+  The pair works under GCC 2.95 too: a cyclic dev/base/n permutation in pstore_save_state went away with an r9
+  pair on `n` after the first size check. Its `goto err` block comes last in the code but its string first in
+  `.rodata`, where GCC 2.95 emits literals in first-use order: that string is an `extern ... __asm__("s_<address>")`
+  left in the asm data and the object's `.rodata=` starts at the other string.
 - **Fresh address loads where gcse shares one pseudo**: classic gcse (`-Os`) replaces `&global` by the one reaching
   computation, so every later `cfg[K]` reads one long-lived pseudo that ends up spilled or in a callee-saved
   register. A block where the original loads the address fresh (into its own callee-saved register, or into the
