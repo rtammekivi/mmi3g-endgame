@@ -115,8 +115,8 @@ int NvMpegPsStreamParser:: Flush()
     nv_trace *t = nv_trace_get();
     int &z = x64;
     nv_trace_nop(t, 4, s_flush);
-    remain = 0;
     x0ec = 0;
+    remain = 0;
     x76 = 0;
     switch (x148) {
     case 1:
@@ -130,10 +130,10 @@ int NvMpegPsStreamParser:: Flush()
         need = HeaderSize();
         break;
     }
+    cur = 0;
     cnt = 0;
     len = 0;
     z = 0;
-    cur = 0;
     end = 0;
     start = 0;
     pkt = 0;
@@ -141,11 +141,11 @@ int NvMpegPsStreamParser:: Flush()
     size = 0;
     code = 0;
     x128 = 0;
-    x134 = 0;
     pos = NV_TIME_INVALID;
-    x14c = 0;
-    x12c = 0;
     x138 = 0;
+    x14c = 0;
+    x134 = 0;
+    x12c = 0;
     for (unsigned i = 0; i < 3; i++)
         x0fc[i] = 1;
     if (x144 == 3) {

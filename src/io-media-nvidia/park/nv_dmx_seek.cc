@@ -111,9 +111,9 @@ int nv_dmx_seek(NvDemux *d, long long t, long long e, long long *out)
     long long apos;
     unsigned ai;
     unsigned vi;
-    int back;
     unsigned i;
     int found;
+    int back;
     unsigned vframe;
     long long vpos;
     unsigned prev;
@@ -129,13 +129,13 @@ int nv_dmx_seek(NvDemux *d, long long t, long long e, long long *out)
         frame[i] = (unsigned)((double)t / d->rate[i]);
     found = 0;
     vframe = 0;
-    vpos = 0;
     aframe = 0;
+    vpos = 0;
     apos = 0;
-    ai = 0;
     vi = 0;
     back = 0;
     prev = 0;
+    ai = 0;
     if (d->seekable) {
         if (t > e)
             back = 1;

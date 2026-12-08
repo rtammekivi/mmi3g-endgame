@@ -132,12 +132,12 @@ struct NvMpegPsStreamParser {
 int NvMpegPsStreamParser:: Feed(char *b, unsigned n, unsigned *used, int a4, int a5, int a6, int a7)
 {
     need = 0;
+    size = n;
     x64 = a6;
     x52 = a7;
     x56 = a4;
     x60 = a5;
     buf = b;
-    size = n;
     if (start != local || cur >= end) {
         start = b;
         cur = b;

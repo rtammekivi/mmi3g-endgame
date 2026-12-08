@@ -87,13 +87,13 @@ int fps_set_out(FpsSpu *s, int id, int a, int b, int c) __asm__("FUN_081937c0");
 int fps_set_out(FpsSpu *s, const int id, int a, int b, int c)
 {
     FpsScope sc(s->notify, s->id, 6);
-    s->out_id = id;
-    FpsBc *bc = &s->bc;
     FpsCur *cur = &s->cur;
     FpsArea area = { a, b };
     cur->x2c = 0;
+    FpsBc *bc = &s->bc;
     if (bc->out)
         bc->out->Set(id, &area);
+    s->out_id = id;
     fps_render_area(bc->render, b);
     cur->c = c;
     return fps_update(s);

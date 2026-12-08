@@ -757,7 +757,7 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   (144 bytes) and returns early. Expected-false entry checks move the two error returns out of line as in the
   original.
 - NvMpegPsStreamParser (inner parser at +4 of CNvMpegPsParser, `nv_ps_stream_*.cc`, drafts in
-  `src/io-media-nvidia/park/nv_ps_stream_parser.cc`): `FUN_08125200` (Feed, 14 of 112): prologue store/stack-load order; the original loads `start` for the
+  `src/io-media-nvidia/park/nv_ps_stream_parser.cc`): `FUN_08125200` (Feed, 13 of 112): prologue store/stack-load order; the original loads `start` for the
   `start != local` test before the `buf` and `size` stores, ours after `buf`. `buf` as `void *`/`unsigned char *`/
   `const char *`, `start` read into a local at each of the eight statement positions, or a `bool` of the test
   don't move it. Our `start` load waits on the x60 store only through an r0 anti-dependence (the value stored there
@@ -808,7 +808,7 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   `NV_FAILED`, `||` exits, a second result variable, `*const p`, `__builtin_expect` on any one or two tests
   or any single `-f` flag, nor hard-register copies of the `sync` result or of `~r`, nor r0-r14 dummies over any
   statement pair or asm runs at any statement.
-  `FUN_08126220` (Flush, `park/nv_ps_stream_flush.cc`): 108 of 224 halfwords, 45 lines. The `x148` switch
+  `FUN_08126220` (Flush, `park/nv_ps_stream_flush.cc`): 82 of 224 halfwords. The `x148` switch
   matches with `case 0: default:` (the `x148 == 2 ? 9 : 7` inline in its own arm). The original computes `this+64`
   into r9 between the trace call's argument loads and keeps it for the `x64`/`state` stores; a reference to `x64`
   taken before the call moves the add there but into r11 with an extra r12 save. References to `remain` or
@@ -1017,6 +1017,14 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   `FUN_080e9260` on with counts up to ~85, plus qwords, Feed and Parse: only TS put audio moved (4 to 2, kept);
   Parse went 258 to 252 with `state`, `x0e8` and `x144` (not kept), SPU output select 78 to 76. File-wide
   `-fno-strict-aliasing` helps only the ES probe (437 to 394) and the dmx process (364 to 348), now in their drafts.
+- A pair-move sweep (two statements at a time, every pair of positions within 6-10 lines, `out/t2/pairsw.py` in the
+  unpark-iom-b10 wip) over every draft from `FUN_080e9260` on matched Init and Seek and moved these drafts (now in
+  `park/`): Flush 108 to 82, Feed 14 to 13, READ CD 126 to 92, READ(10) sector 53 to 31, disc key 46 to 44, demux
+  open 84 to 80, demux seek 349 to 251, MPA header parse 394 to 199, SPU output select 78 to 69 (its `out_id` store
+  now follows the `Set` call; check that `Set` doesn't read it). A greedy `throw()` add/drop sweep over the SjLj drafts
+  only moved the MPA probe (437 to 431). No pair move, switch-arm order, `enum` field or expect placement moved
+  `nv_mpa_src_start.cc` (2), `nv_ts_put_audio.cc` (2), `cd_cmd_ea.c` (4), qwords (10), Parse (18), AcquireCaptureUnit
+  (26) or GetBuffer (111); for Parse every case-group order and both `0x80000013`/success test orders were tried.
 - Duplicating each plain store once, twice or three times (cse's 1000-insn flush, C-BYTE-MATCH.md) leaves
   AcquireCaptureUnit, the dmx process, the MPA process, LayerAcquire and SetOutput at their counts.
 

@@ -5,7 +5,7 @@ struct nothrow_t {
 };
 extern const nothrow_t nothrow;
 }
-void *operator new[](unsigned n, const std::nothrow_t &) throw();
+void *operator new[](unsigned n, const std::nothrow_t &);
 
 static inline bool NV_FAILED(int r) { return r < 0; }
 
@@ -62,7 +62,7 @@ int nv_ev_seek(void *e, unsigned long long pos) __asm__("FUN_0819bca0");
 int nv_ev_tell(void *e, unsigned long long *pos) __asm__("FUN_0819be40");
 int nv_mpa_sync(NvMpaSrc *s, int n, NvMpaHdr *h) __asm__("FUN_080f0d40");
 int nv_mpa_hdr_same(NvMpaHdr *a, NvMpaHdr *b) __asm__("FUN_080f1560");
-int nv_mpa_vbri(void *v, NvMpaHdr *h, unsigned char *buf) __asm__("FUN_080f15e0");
+int nv_mpa_vbri(void *v, NvMpaHdr *h, unsigned char *buf)  throw() __asm__("FUN_080f15e0");
 int nv_mpa_xing(void *x, NvMpaHdr *h, unsigned char *buf) __asm__("FUN_080f1bc0");
 
 int nv_mpa_src_probe(NvMpaSrc *s) __asm__("FUN_080f0460");
