@@ -37,7 +37,7 @@ int f089fb128(char *self, int *p)
     gms(self + 0x36c, (int)(p + 22), 40);
     return (*(F334 **)(self + 0x334))[15](self, p);
 }
-int h8808(int *, int, int) __asm__("FUN_08b29dfc");
+int h8808(int *, int) __asm__("FUN_08b29dfc");
 int f089faa34(int, int a) __asm__("FUN_089faa34");
 int f089faa34(int, int a)
 {
