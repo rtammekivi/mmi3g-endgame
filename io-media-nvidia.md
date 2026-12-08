@@ -116,6 +116,8 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   and its frame is 28 bytes, not 32: the original also caches `&m->st - 4`, `&ts` and `&m->xb0` in frame slots
   12/16/20 and keeps `-d` for the notify check at 24/28. The 1e8 ns `timespec` step (`__divdi3` twice plus a
   multiply-subtract for `%`) and the loop body after it are still out of order.
+  Empty-asm runs (greedy over 87 slots), asm uses of `m` and an `int`/`void` sweep of every callee stay at
+  647-654 of 816.
 - `FUN_08079780` (graph devctl metadata get, `src/io-media-nvidia/park/graph_md_get.c`, goes at the start of
   `graph_devctl_misc.c`): matches up to the string-length loop. The frame is one struct (header, wide strings,
   `iov[49]`, lengths, UTF-8 pointers) and the spill slots follow the declaration order `f, d, name, h, buf, k, total,
@@ -187,6 +189,8 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   ours once with r7/r3, and the register choices after it. `-fno-rerun-cse-after-loop` is slightly better (547).
   `-fno-defer-pop` (now in the draft) matches everything before the zeroing, pool order included (498); moving
   `s = &self->sched` or `dst` around the `memset` is worse.
+  Greedy empty asms over 56 slots (485), asm uses of `self` (463) and an `int`/`void` sweep of every callee
+  (489) leave the cascade in place.
 - `FUN_08096800`/`FUN_080970a0` (`Nedl::Nedl` C2/C1, `src/io-media-nvidia/park/nedl_ctor.cc`): flow, member
   layout, profiler block, loops, handler table, landing pads and LSDA match; 1164 of 1916 lines differ, all register
   and schedule cascade. The first 144 lines match: the member stores before `m310` need `long` for `m220`, `m224`,
@@ -197,12 +201,16 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   (wrong base register), `memset` for the 0x3b0 zeros (a library call; seven `long long` stores match), the profiler
   pair as a struct at 0x3bc or as a sub-object at 0x3ec with an inline ctor, and a 700-step type sweep over all
   scalar members.
+  Greedy empty asms (one each at six of 72 body slots) reach 1042 halfwords and `int SetCount` 1156; asm uses of
+  `this` stay above 1140.
 - `FUN_0809b4a0` (NEDL capture port alloc, `src/io-media-nvidia/park/nv_port_alloc.cc`, SjLj): flow, slots and the
   `negc` mode argument (an inline `bool nv_pal()` in `nv_pal(std) ? 2 : 1`) match. Left: the surface fill colour is
   built as `0xff108000 | 0x80` in the original (a `mov.w 0x80; or`); a local for `0x80` gives the `or` but
   reorders the loop counter update (`c | 0x80` with `c = 0xff108000` in eight forms: the `or` comes back but the
   loop tail reloads `i` into r0, 99 lines), a folded constant or a hard-register r2 `0x80` keeps the loop; the `new nv_grab` block before the rate call
   is scheduled differently (`self + 0x1fc` slot and the `mov #1` call-site register).
+  Empty-asm runs, asm uses of `self`/`i`, r0-r13 pins over every slot pair and an `int`/`void` callee sweep
+  stay at 110-114 of 448.
 - `nedl_nvma_init.c` (0x809abc0, NVMA init): the trace init stores `size` before `level`, and both version
   results go through one `ok` variable (`ok = nvma_version(...); if (ok == 0) ...; ok = nvma_rm_version(&rm);`):
   its longer life makes it cse's class head, so the first trace init stores `x4` from it (r0), not the guard byte.
@@ -222,6 +230,8 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   block the original loads `mixer` into r14 before `fill`'s `mov #0,r14`, ours sets the zero first; the rest is
   regrename picks (call-address registers r8/r9, test temporaries) and the `nedl_aspect_fit` argument copies. Flags,
   the `fill` position, a mixer local (also as a hard-register r14) and the 24 rect store orders don't move it.
+  One empty asm at the best of 49 slots gives 97; asm uses of the locals, pins in the first block and an
+  `int`/`void` callee sweep don't move it.
 - `FUN_0809da20` (capture render frame, `src/io-media-nvidia/park/nv_render_frame.cc`): SjLj, same size, 20
   normalized lines. Left: after `nv_surf_fill` the original loads the spilled `self + 0x1fc` base (for `dirty`)
   and `b` before the pop of the pushed fifth argument, the base through `@(28,r2)` with `r2 = sp + 0xfc` inherited
@@ -317,6 +327,9 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   (lowest tick 0); the original's r6 needs r2, r3 and r5 all busy there. Empty-asm runs (they lengthen `x32` and
   flip local-alloc to `x16` r2, which then renames to r3), hard-register dummies in the entry block (80+, they
   move the base-register cse), loads-before-stores across both triples (33) and dropping the expect don't help.
+  Asm runs, asm uses (`"r"`, `"+r"`, `"f"`, `"+f"`) of every local at 58 slots and pins in the two copy blocks
+  reach 19 at best; `long` for any local or `NvVidSize`/`NvVidInfo` int field (with and without
+  `-fno-strict-aliasing`) and an `int`/`void` callee sweep stay at 20.
 - `FUN_080dcca0`/`FUN_080dcee0` (`CMediaVideoBase` C2/C1, `src/io-media-nvidia/park/media_video_base_ctor.cc`; its
   D2/D1/D0 match in `media_video_base_dtor.cc`): LSDA identical, 23 lines each. After the `NvVReq` ctor the
   original holds `0x93c` in r4 and `this + 0x93c` in r5 around `nv_render_signal()`, ours the other way round, and
@@ -324,6 +337,8 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   0x960-0x96c, `void *` types and the usual `-fno-*` flags don't help.
   `nv_render_signal` as `const`/`pure`/`extern "C"`/an inline wrapper, its return type (`unsigned`, `long`,
   `void *`) and the type of `m_signal` don't swap r4/r5 either.
+  Asm runs, hard-register dummies and an asm-laundered result inside a statement expression in the
+  `m_signal` initializer, `m_signal` set in the body, and an `int`/`void` callee sweep stay at 32-34.
 - `FUN_080ded40`/`FUN_080df160` (`CMediaAudioBase` C2/C1, `src/io-media-nvidia/park/media_audio_base_ctor.cc`): same
   instructions up to the parameter table (`m_ent[114]` at 0x174, defaults then `cur = def`), with the zeroed block at
   0x15c as a member with an inline ctor and the table stores in the original's final order (index order is worse).
@@ -422,6 +437,8 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   crossjumping into the start-failure one. Without `-fno-cse-skip-blocks` ours gets the `shld` too, but the `new`
   null-test block moves up (3712 bytes); the null-test spellings and `-fno-crossjumping`/`-fno-reorder-blocks`
   don't move it back.
+  Greedy empty asms over 64 slots (1223), asm uses of `q`/`type` (1206) and an `int`/`void` callee sweep
+  leave it as is.
 - NV TS/PS sources (`nv_ts_src*.cc`, `nv_ps_src*.cc`): `mov.l @(0,rN)` on a DImode field comes from direct
   `this->field` (a pointer local gives `@rN`); a base like `this + 0x1bc` is SH large-offset splitting, not a
   sub-struct; an r0-indexed field sharing one offset constant for load and store was reached through an inline taking
