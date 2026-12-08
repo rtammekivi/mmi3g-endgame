@@ -1,0 +1,14 @@
+//@family 08688c40
+//@head -fno-omit-frame-pointer
+struct B@@A@@ { char b[-(@@I6@@)]; };
+void c@@A@@(B@@A@@ *, int) __asm__("@@P0@@");
+void g@@A@@(char *, int, B@@A@@ *) __asm__("@@P1@@");
+void d@@A@@(B@@A@@ *) __asm__("@@P2@@");
+void f@@A@@(char *self) __asm__("FUN_@@A@@");
+void f@@A@@(char *self)
+{
+    B@@A@@ b;
+    c@@A@@(&b, 0);
+    g@@A@@(self, 0, &b);
+    d@@A@@(&b);
+}

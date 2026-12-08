@@ -1,0 +1,30 @@
+//@family 086b5b24
+//@head -fno-omit-frame-pointer
+struct B@@A@@ { char b[44]; };
+struct S@@A@@ { char b[-(@@I9@@) - 48]; };
+int g1@@A@@(char *) __asm__("@@P0@@");
+void h1@@A@@(B@@A@@ *, int, int) __asm__("@@P1@@");
+int h2@@A@@(char *, char *) __asm__("@@P2@@");
+int h3@@A@@(char *, const unsigned &) __asm__("@@P3@@");
+void h7@@A@@(S@@A@@ *, int) __asm__("@@P5@@");
+int h8@@A@@(S@@A@@ *, int) __asm__("@@P6@@");
+void h9@@A@@(S@@A@@ *) __asm__("@@P7@@");
+void h5@@A@@(B@@A@@ *, int) __asm__("@@P8@@");
+void h6@@A@@(B@@A@@ *) __asm__("@@P9@@");
+void f@@A@@(char *self, int a) __asm__("FUN_@@A@@");
+void f@@A@@(char *self, int a)
+{
+    int x = g1@@A@@(self + @@I4@@);
+    if (x) {
+        B@@A@@ buf;
+        h1@@A@@(&buf, x, @@I14@@);
+        h2@@A@@(buf.b + 4, self + @@I25@@);
+        int r = h3@@A@@(buf.b + 4, 0x@@P4[2:]@@);
+        S@@A@@ s;
+        h7@@A@@(&s, a);
+        h8@@A@@(&s, r);
+        h9@@A@@(&s);
+        h5@@A@@(&buf, @@I49@@);
+        h6@@A@@(&buf);
+    }
+}

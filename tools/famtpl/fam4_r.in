@@ -1,0 +1,12 @@
+//@family 086bec20
+//@head -fno-omit-frame-pointer
+//@msyms _ZN9R@@A@@C1Eii=0x@@P0[4:]@@
+struct R@@A@@ {
+    int a[4];
+    R@@A@@(int, int);
+};
+R@@A@@ f@@A@@() __asm__("FUN_@@A@@");
+R@@A@@ f@@A@@()
+{
+    return R@@A@@(@@I5@@, @@I7@@);
+}
