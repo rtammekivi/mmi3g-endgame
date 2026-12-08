@@ -1,0 +1,14 @@
+//@family 087592f4
+//@head -fno-omit-frame-pointer
+extern char a@@A@@[] __asm__("@@P0@@");
+extern char b@@A@@[] __asm__("@@P1@@");
+void d@@A@@(char *) __asm__("@@P2@@");
+void e@@A@@(char *) __asm__("@@P3@@");
+void f@@A@@(char *self) __asm__("FUN_@@A@@");
+void f@@A@@(char *self)
+{
+    *(char **)self = a@@A@@;
+    *(char **)(self + 140) = b@@A@@;
+    d@@A@@(self);
+    e@@A@@(self);
+}
