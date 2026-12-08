@@ -21,8 +21,6 @@
 @half dca8 dcd4
 == park/A2DGGradientPaint_setStopList
 @half f8bc faf8
-== park/A2DGGraphics2D_clearRect
-@half 105cc 106f0
 == park/A2DGPath_appendData
 @half 115f4 117b4
 	.long	memcpy@PLT-(A2DGPath_appendData+0x11a-(.))

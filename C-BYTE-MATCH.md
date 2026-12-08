@@ -1050,3 +1050,7 @@ When a function is within a few dozen halfwords and 5–10 plausible C shapes ex
   `mov #0` after the stack adjust and the precomputed register arguments; a separate `z = 0;` hoists it. The zero's
   pseudo then outranked a parameter's; an empty `__asm__ ("" : : "r" (path));` at the top gave the parameter back
   its register and pushed the next one into `fr13` as in the original (`hgListScan`).
+- **A stacked parameter held in a register, its sum computed into another parameter's register**: `add rH,rY;
+  mov.l @(n,rG),r1; sub rY,r1; mov r1,rY` is `y += h; y = g->height - y;`. Written as one expression
+  `y = g->height - (y + h)` the sum goes to a temporary, `h` stays in its stack slot and the float spill set shrinks
+  (`A2DGGraphics2D_clearRect`).

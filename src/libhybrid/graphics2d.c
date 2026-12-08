@@ -218,7 +218,8 @@ void A2DGGraphics2D_clearRect(A2DGGraphics2D *g, int x, int y, int w, int h, int
     void *ctx = g->ctx;
     int err;
 
-    y = g->height - (y + h);
+    y += h;
+    y = g->height - y;
     rgba[0] = hgByteToUnit((color >> 16) & 0xff);
     rgba[1] = hgByteToUnit((color >> 8) & 0xff);
     rgba[2] = hgByteToUnit(color & 0xff);
