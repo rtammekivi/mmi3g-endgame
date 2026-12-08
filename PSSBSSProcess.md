@@ -168,6 +168,23 @@ halfwords; btlink_devctl with `return` in case 0 fixes its tail but breaks the `
 `len - 2`/`line + 2` placements do not help; DataAccess_SCResponse_BssServiceWriteCB with an r1 clobber on the
 `ctx->error` load gets r2 but moves the stores.
 
+Round a11 (drafts in out/wip/unpark-pss-a11): RcssMsgReceive_AbProfileGetInfo 76 to 20 aligned (98 halfwords) with an
+index loop `info.entry[i]` over the list instead of an entry pointer and `int r = 3; if (ok == 0) r = 0;` at the
+tail; left are the loop's constant registers (the original makes 0x35c in r9 early, `add #16` for 0x36c, r8+8 for
+0x360), a `mov r14,r6` slot and a pool nop; flags, asm runs, asm uses of the `&xxxL` locals and volatile accessL do
+not help, dropping `pure` costs 144. sPhone_Callback 8 to 4 halfwords with a laundered zero shared by the dial stores
+(`int z = 0; __asm__ ("" : "+r" (z));`); left the pos/arg store order and the count loop's `add #1,r4`.
+VCard_GcfMsgMgr_Call_RecvAcceptCB 159 to 4 halfwords with the `(plus base k)` state test and `obj->accepted =
+-(accept == 1);`; left two sched2 swaps (`mov r8,r0` behind `mov #1,r2`, `mov r8,r4` behind `mov #1,r13`), ret,
+answered and accepted orders and a hoisted k ruled out. VCard_GcfMsgMgr_Call_RecvGetDataCB 48 to 40 aligned with
+the same state test. btlink_devctl: two 13-aligned halves, case0.c (no `return ret` in the pair connect arm, an
+`__asm__ ("" : : "r" (ret))` before the final return: case 0 right, the loop's `return -1` block misplaced) and
+case1.c (the connect arm keeps `__asm__ ("" : : "r" (ret)); return ret;`: case 1 right, but case 0's join no longer
+crossjumps into case 2's `mov r0,r9` tail); no form found that has both. No gain for sNetAccess_UpdateThread
+(`o`/`m` copies, asm placements on `n`), sDmlMgr_IdentifyDevice (`acquired = 1` forms) and bt_hciReqFind (type byte
+locals: raw 41 but aligned 29). NetAccess_Init, sPhone_ResponseCallback and sNetAccess_NADPowerThread were not
+reached.
+
 - DataAccess_Init (08061e24, C in out/wip/pss-low11, sDataAccess_CheckDefValues inlined): the field stores, the
   `cfg == 0` flag spill and the config reads match; the PropertyFilter part is a `switch (r)` with `case 9` first and
   a `filter = m->filter` pointer local (r8 with `add #1`/`add #37` stores). The loop is left: the original keeps `i`
