@@ -652,7 +652,7 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   original.
 - NvMpegPsStreamParser (inner parser at +4 of CNvMpegPsParser, `nv_ps_stream_*.cc`, drafts in
   `src/io-media-nvidia/park/nv_ps_stream_parser.cc`): `FUN_08125200` (Feed): prologue store/stack-load order;
-  `FUN_081252e0` (Init+ResetTimes): ~40 stores in another order; `FUN_081255c0` (Sync, 89 lines) and the functions
+  `FUN_081252e0` (Init+ResetTimes): ~40 stores in another order; the functions
   from 0x8125cc0 (really before the `FUN_08125cc4` label) on. 0x8125cc0 is the out-of-line copy of the inline
   `PayloadPkt(id, a, b)` (`nv_ps_stream_video.cc`). `FUN_08126160` (Deliver, `park/nv_ps_stream_deliver.cc`):
   ~65 lines, the original keeps `p` in r8 and computes `p - this` once for the test and the new length; ours folds

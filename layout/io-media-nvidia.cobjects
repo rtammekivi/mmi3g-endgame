@@ -959,6 +959,7 @@
 08125180 src/io-media-nvidia/nv_ps_stream_get_need.cc
 08125420 src/io-media-nvidia/nv_ps_stream_reset_times.cc
 08125480 src/io-media-nvidia/nv_ps_stream_set_position.cc
+081255c0 src/io-media-nvidia/nv_ps_stream_sync.cc
 08125d00 src/io-media-nvidia/nv_ps_stream_payload.cc
 081260a0 src/io-media-nvidia/nv_ps_stream_skip.cc
 08127360 src/io-media-nvidia/nv_ps_stream_lpcm.cc
