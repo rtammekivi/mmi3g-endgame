@@ -322,6 +322,9 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   halfwords.
   In `b00`, `(e[n] & 0xf8) != pes_sub_id(type)` (for the `cmp/eq` operand order) and `*len > *pos + 6` loop tests
   are worse (28-54).
+  A `volatile char id` (in place of the address-taken one) with `char`/`signed char`/`short`/`int` `c`, six
+  mask-and-assign spellings, both test forms and the `*pos`/`id` zero orders (`*pos = id = 0`, a separate
+  `*pos = 0` first, comma inits) stays at 4 for `9a0` alone (the draft 3), or 36-66.
 - Under q3.3 an `if (p->obj)` priv test matches either with `int r = 0;` before `NvVidPriv *p` or as the plain
   return form, depending on the function.
 - `FUN_080ddc00` (video configure, `src/io-media-nvidia/park/nv_video_configure.cc`): 38 lines, all in the two
