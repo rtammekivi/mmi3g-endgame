@@ -2,6 +2,8 @@
 
 #include "CDiagnoseSpeechClientBase.h"
 
+class CHBString;
+
 class C_093d5154 {
 public:
     C_093d5154();
@@ -50,7 +52,7 @@ public:
     virtual void vf5_0954edf8() __asm__("FUN_0852413c");
     virtual void vf6_0954edf8() __asm__("FUN_085241c4");
     virtual void vf7_0954edf8() __asm__("FUN_0852422c");
-    virtual void vf8_0954edf8() __asm__("FUN_08527458");
+    virtual void vf8_0954edf8(CHBString &s) __asm__("FUN_08527458");
     virtual void vf9_0954edf8() __asm__("FUN_085273bc");
     virtual void vf10_0954edf8() __asm__("FUN_08158a90");
     virtual void vf11_0954edf8() __asm__("FUN_08158a9e");
