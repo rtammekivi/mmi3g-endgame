@@ -150,6 +150,24 @@ an unused call does not count. `-fno-if-conversion` alone lowers fbusTransport_P
 VCard_ProcessThread (163 to 155), PB_GcfMsgMgr_Call_GetPhonebookCB (102 to 95) and AT_Process (56 to 50, 36 with
 `-fno-regmove`).
 
+Round a10 rescored every draft from the start of this list to bt_l2chEvent with `-fno-if-conversion` (aligned lines)
+and re-ran the flag/expect/asm sweeps under it (drafts and `.best.flags` in out/wip/unpark-pss-a10). Gains, flag
+alone then with the sweep: AT_Process 50, 28 (`-fno-regmove` and asm runs); bt_lnkReqDrop 82 to 68, 46; sdp_reqValid
+105 to 79, 64 (`-fno-cprop-registers`); bt_hciReqFind raw 69 to 47; bt_scoConnRequest raw 261 to 156;
+fbusTransport_Process 199 to 137, 133 (`max-cse-path-length=3`); PB_GcfMsgMgr_Call_GetPhonebookCB 102 to 95, 88
+(`-fno-rerun-cse-after-loop`); VCard_ProcessThread 168 to 164, 145 (path length 5);
+RcCtrl_GcfMsgMgr_Event_ServiceConnectCB 247 to 242, 221 (path length 2); sPhone_OpenCallback 683 to 654; small aligned
+gains for NetAccess_Init, sPhone_ResponseCallback and sPhone_ProcessResponseOK. No change for btlink_devctl and
+fbusl2cTransport_Close. Every `mov.w` pool constant of the drafts was checked against the firmware words: none is
+misread (the apparent differences are pool shifts and computed constants), except sVCard_OppObject_ClearAll's 0xfc
+base, which led to its match. Per-function tries: sml_b64Encode to 21 aligned / 35 raw with volatile reads of
+`in->len`/`in->pos` in the test only and `int d = in->len - in->pos; ... if (d > l) d = l;` (left: the prologue `tst
+r5,r5` schedule and the cnt/pos address registers); bt_hciReqFind to 15 aligned / 51 raw with the compare inlined in
+the loop (`int m`, `goto next`); sNetAccess_UpdateThread asm-output forms on `n`, `arg`, `err` and `result` stay at 2
+halfwords; btlink_devctl with `return` in case 0 fixes its tail but breaks the `c == 0` crossjump; AT_Process
+`len - 2`/`line + 2` placements do not help; DataAccess_SCResponse_BssServiceWriteCB with an r1 clobber on the
+`ctx->error` load gets r2 but moves the stores.
+
 - DataAccess_Init (08061e24, C in out/wip/pss-low11, sDataAccess_CheckDefValues inlined): the field stores, the
   `cfg == 0` flag spill and the config reads match; the PropertyFilter part is a `switch (r)` with `case 9` first and
   a `filter = m->filter` pointer local (r8 with `add #1`/`add #37` stores). The loop is left: the original keeps `i`
@@ -233,11 +251,6 @@ VCard_ProcessThread (163 to 155), PB_GcfMsgMgr_Call_GetPhonebookCB (102 to 95) a
 - sPhonebook_DAPhonebookEntry_EvntCB (0805e5b8, C in out/wip/pss-low8): crossjump goes the other way; the original
   keeps the `m == 0` `ret = 1` block inline and the status==2 path jumps into it, ours the reverse. `goto`, nesting
   under `status != 2`, wrapping in `if (m != 0)` and `return 1` tried.
-- DataAccess_Phonebook_PBEntryEvent (08062c1c, C in out/wip/unpark-pss-a9): the number field is at 0x101
-  (`char name[0x101]`, the pool word reads 0x0101). Left: `status` and `entry` swap r10/r11 (the original gives
-  `entry` r10); `__asm__ volatile ("" : : "r" (entry));` after the FreeGCFStruct of the class error block fixes them
-  but leaves the `entry->category` switch index in r2 where the original has r6 (`int`/`unsigned` category, a local
-  copy and an inverted test don't move it).
 - sDataAccess_Handle_OppPullEvnt (08067c50, C in out/wip/pss-low8): ev/e/evName get r9/r11/r10 (original
   r10/r9/r11) and the object fill stores in another order. Declaration permutations, an `int` `e` and one shared
   result check tried.
@@ -262,16 +275,6 @@ VCard_ProcessThread (163 to 155), PB_GcfMsgMgr_Call_GetPhonebookCB (102 to 95) a
   tests `state & 1` as `mov r8,r0; mov.l @(r0,r1),r1; and r2,r1` with `mov #1,r2` where ours uses `and #1,r0`, and
   sets the accept bit from `mov r11,r0; cmp/eq #1,r0; subc r11,r0; and #1,r0` (ours `movt`). Bit fields, a
   helper inline for the state test, the test inside the action inline and boolean spellings tried.
-- sVCard_OppObject_ClearAll (0804d084, C in out/wip/pss-low7, an older 38-halfword draft in out/wip/pss2;
-  StarRec_LL_getLast/removeLast are the 080488dc/08047d98 PLT stubs): all but the loop's null test match; the
-  original loads `obj` twice (`mov.l @r14,r1; tst r1,r1; bt.s` with `mov.l @r14,r4` in the slot), ours once. It
-  keeps the MutexWait result (0) in r9 across the loop, stores it as the `obj = 0` of a failed getLast and reloads
-  r9 with 0 at the loop end; that zero only comes from reusing the MutexWait result (`obj = (void *)r`, `r = 0` in
-  the body). A volatile or `void *` obj, int-typed tests, a temp, do/while forms and a list/mutex sub-struct tried; a
-  memory clobber gives the reload but moves the store. Testing `obj` through another type (`*(int *)&obj`,
-  `*(char **)&obj`), the getLast call in a `while` condition (rotated, still one load) and a label before the body
-  don't give the second load either. Repeated rounds of the scripted occupy/asm-use/constant-use search get 31
-  halfwords (out/wip/pss-low-c).
 - VCard_ProcessThread (0804d7cc, C in out/wip/pss-low9, sVCard_OppObject_ReadData and _DeleteLast inlined with
   `const` parameters): about 120 of 483 lines, all register allocation. The original holds the `0xfc` of `vc + 0xfc`
   in r11 from the loop top to ReadData's MutexWait (`add r9,r11`) and spills `del` to the frame (44 bytes, ours
@@ -292,16 +295,6 @@ VCard_ProcessThread (163 to 155), PB_GcfMsgMgr_Call_GetPhonebookCB (102 to 95) a
   `o`/`kind` (two rounds) 76: the shape is still wrong, not the allocation.
   Asm-run sweep: 61 to 58.
   Flag/expect sweep: no change.
-- DA_vcExport_Key_ORG (080bef64, C in out/wip/pss-mid6): 2-5 values (`num < 2` errors but still emits the line,
-  each Get past the second guarded by `num > i`, each later value appended only when non-empty). The original sets
-  `ret = 1` again in the parser test's slot and the GetNum arm and loads a fresh `mov #1` for the `num` compare, so
-  its CSE does not know `ret` is 1 there; with `ret = 1;` before the tests ours reuses it, without it the head
-  changes.
-- DA_vcExport_Key_SOUND (080bfa88, C in out/wip/pss-mid7): the rest matches; only the parser test's `bt.s` lacks the
-  original's `mov #1,r10` slot, the same lost `ret = 1` as ORG and VCExportEvent. The `.cse` dump shows cse deleting
-  the parser arm's `ret = 1` on the first path from the entry; `--param max-cse-path-length=1` keeps it but changes
-  the frame. A run-once `do { } while (!done)` around the chain, no `ret = 1` in the pData arm, the VCARD-style
-  `if (self == 0 || ...) ret = 1; else` head and a nested `if (pData != 0)` don't bring it back.
 - DataAccess_SCResponse_BssServiceWriteCB (080b9f7c, C in out/wip/pss-mid9): 19 halfwords in the fbus/fbl2c ok arms; the
   original stores the error-zero r2 before the cb load and loads the fbl2c cb into r0. Event-store orders, an `err`
   local, sub-struct params, block-scoped events and `m = ctx->m` placement tried. Repeated rounds of the scripted
