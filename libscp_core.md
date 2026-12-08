@@ -76,6 +76,22 @@ generated from the firmware file.
   it to `c` in the `bt.s` slot (210/266 of 291 against 211/262). `MemMgr_Free__`'s `found` asm is what keeps the
   entry's `negc`/`and`: without it (with or without the `ref` pin) cse folds the first test (97 of 151), and
   `p != NULL && (w = ..., w & (found ^ 1))` does not give the entry's `cmp/pl` branch (119, 99 without the asm).
+  Counted with `difflib` over `objdump` lines of the whole range, pool words included (exact / registers ignored):
+  `MemMgr_Malloc`'s grow block as `if (need + 16 > grow) n = need + 16; else n = grow;` gives the original's `cmp/hi;
+  bt.s; mov r1,r8` and a fresh `mov #0` for `bp->first`/`bp->next` (where `if (n <= grow)` reused `blk`'s known
+  zero): 216/270 of 298 from 211/265, in the draft. The best-fit inline computing `g` in each arm (`if (b->next ==
+  0) { g = end - (cur + b->size) - 12; go = 0; } else g = b->next - (cur + b->size) - 12;`) gives the original's
+  two copies of that tail and `cur` in `r3`, but `best` leaves its slot `@(40,r14)` for `r4` and the frame shrinks
+  to 40 (190/271); its 24x24x2 declaration orders change nothing, an `r3` dummy at best 216/282. A hard-register
+  dummy/asm-run sweep over the draft gives at most 220/273. `ret` pinned to `r3` drops the `bra; mov r10,r3`.
+  `MemMgr_GC` with one test flag per loop (`c`, `c2`, `c3`) and the compaction's `if (b->next != 0) {...} else go
+  = 0;` (the original puts `go = 0` after the moving block) with `b` reassigned for the `ref` fix-up: 214/286 of 376
+  from 191/275, in the draft; a dummy/asm-run sweep at best 224/289. Left: the original computes each block pointer
+  into a temporary and copies it (`add r10,r1; mov r1,r2`, `add r11,r2; mov r2,r8`, the `+ 12` from the temporary),
+  ours straight into the variable; an inline `sBlk(p, off)` at any subset of the ten sites, an intermediate
+  `unsigned int`/pointer local, `(unsigned int)p + off` and `(char *)p + off` change no byte. Frame 56 against 52.
+  `MemMgr_Free__` with `ref == NULL || mem == NULL` gives the `movt r2`/`movt r1` registers but computes `ref`'s
+  first (129 against 132 of 160).
 - A derived value computed into a fresh register (`mov r8,r1; add #-28,r1`) while the source is stored later is
   computed before that store in the source (`p->room = size - 28; p->size = size;`, `MemMgr_Init`).
 - A field read after a join is reloaded without `volatile`: cse does not carry the stored value over the label,
