@@ -44,6 +44,10 @@ split src/MMI3GApplication/leaf/list_index_nofp.cc
 split src/MMI3GApplication/hb/CHBMOSTServiceBrokerClientBase.cc
 split src/MMI3GApplication/hb/CDiagnoseSpeechClientBase.cc
 split src/MMI3GApplication/hb/CDiagnoseSpeechServiceClientBase.cc
+split src/MMI3GApplication/hb/CDiagnoseSpeechServiceImpl.cc
+split src/MMI3GApplication/av40/AV40A.cc
+split src/MMI3GApplication/av40/AV40B.cc
+split src/MMI3GApplication/av40/AV40D.cc
 split src/MMI3GApplication/hb/CGDTCPClientBase.cc
 split src/MMI3GApplication/hb/CGMap2DClientBase.cc
 split src/MMI3GApplication/hb/CGMapWindowManagerClientBase.cc
