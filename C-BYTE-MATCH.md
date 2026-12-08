@@ -57,6 +57,11 @@ Before rewriting control flow or shuffling locals, verify every callee and param
 - **`break` block inline vs after the loop**: loop.c (`find_and_verify_loops`, the `.loop` dump) moves a loop's `x = 5; break;` block to a barrier at the depth of the exit label, e.g. the one after a later `return`. The original keeping it inline before the increment means no such barrier: nest the rest under `if (ret == 0) { ... }` instead of `if (ret != 0) return ret;` (bths_deinit, hsp_deinit, sppcrd_deinit). `-fno-loop-optimize` confirms the pass.
 - **Flag updates on a copied flags byte**: `mov rF,r0; or #4,r0; mov.b r0,@rP` (the original) after an earlier `f = l->flags;` is `l->flags |= 4;`: cse reuses `f` for the load and the result gets its own pseudo. `l->flags = f | 4;` ties the result to `f`'s register (`mov #4,r1; or r1,rF`, obex_linkConnect, obex_linkEvent).
 - **Volatile globals**: a byte the original stores early and whose `bra` delay slot gets the next block's load instead (dbr skips a volatile store) is a `volatile` object: obex_connected's `*(volatile unsigned char *)&obex_btState = ev;`. A dead store the original keeps (`o->mapped = 0;` before `o->mapped = 1;`) with the other field stores between them in source order is a struct of `volatile` fields (`nvma_rm_heap_create.cc`).
+- **Byte stores sunk below independent insns**: a header byte store (`f[1] = len + 2`) the original issues late,
+  after the next field's address and the following test, where ours issues it right away, is a store through a
+  struct field (`h->len`, `h->type` with `h = (struct Hdr *)f`). `f[1]` and `*q` are both `char` stores with no
+  MEM_EXPR, so sched2 keeps an output dependence between them that raises the first store's priority; two fields of
+  one struct are proven apart (`nonoverlapping_component_refs_p`) and the store drops to the end (Psc_SendMsg).
 - **Memory access ordered against a stack store**: a stack slot of a named local (also its reload spill) carries the
   variable as its MEM_EXPR, so sched2 proves it apart from fields and globals and hoists a load above its store. A
   load the original keeps behind such a store (a `char` guard byte after a spilled result, a field after a spill
