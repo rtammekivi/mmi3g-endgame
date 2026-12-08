@@ -208,9 +208,11 @@ generated from the firmware file.
 - `hgeglSurfaceRemove` (`0x22bd8`, 154 of 186): the original keeps the `0` it stores into `image` in `r11` across
   the release call for `buffer`, and addresses the fields past 60 through a copy of `sf`; ours rematerialises
   both. A draft.
-- `hgeglContextCreateNative` (`0x23170`, 88 of 122): the original reads the stacked `version` at each test and
-  sets the result to `0` before the switch; ours loads `version` once ahead of it. `switch` and `if`/`else` both
-  hoist it.
+- `hgeglContextCreateNative` (`0x23170`, 6 of 120): its C is a `switch` on `api` with `default: return r;`,
+  `version` read through `*(volatile int *)&version` at each test and the tail `if (r == 0) return 0; return r;`.
+  Left: the two early `return 0`s zero through `r1` where the original uses `r0`, and `hgeglLoadVG`'s address
+  goes in `r1` against the original's `r0`; a pinned `r0` zero, `return r` or `return f` there and a local for
+  `s->vg` don't move them.
 - `vgiStateRelease` (`0x2a8ac`, 65 of 104): the original copies the read surface into `r3` and decrements through a
   copy of the count, and recomputes the binding base per block; pointer locals, `--`/`-1` forms and a binding
   pointer don't give it.

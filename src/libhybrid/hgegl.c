@@ -1080,15 +1080,15 @@ void *hgeglContextCreateNative(HGEGLContext *share, HGEGLContext *first, int api
 {
     HGEGLFuncs *f;
     void *r = 0;
-    void *ret;
 
-    if (api == EGL_OPENGL_ES_API) {
+    switch (api) {
+    case EGL_OPENGL_ES_API:
         f = 0;
-        if (version == 1) {
+        if (*(volatile int *)&version == 1) {
             if (s->gles1 == 0)
                 hgeglLoadGLES(s, 0);
             f = s->gles1;
-        } else if (version == 2) {
+        } else if (*(volatile int *)&version == 2) {
             if (s->gles2 == 0)
                 hgeglLoadGLES(s, 2);
             f = s->gles2;
@@ -1096,19 +1096,21 @@ void *hgeglContextCreateNative(HGEGLContext *share, HGEGLContext *first, int api
         if (f == 0)
             return 0;
         r = f->create(share != 0 ? share->native : 0, first != 0 ? first->native : 0, hgeglTag());
-    } else if (api == EGL_OPENVG_API) {
+        break;
+    case EGL_OPENVG_API:
         if (s->vg == 0) {
             hgeglLoadVG(s, 0);
             if (s->vg == 0)
                 return 0;
         }
         r = s->vg->create(share != 0 ? share->vgContext : 0);
+        break;
+    default:
+        return r;
     }
     if (r == 0)
-        ret = 0;
-    else
-        ret = r;
-    return ret;
+        return 0;
+    return r;
 }
 
 void hgeglContextInit(HGEGLContext *c, void *native, int api, short kind)
