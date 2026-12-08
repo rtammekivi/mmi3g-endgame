@@ -156,8 +156,8 @@ int NvMpegPsStreamParser:: Feed(char *b, unsigned n, unsigned *used, int a4, int
 
 int NvMpegPsStreamParser:: Init()
 {
-    state = 1;
     mode = 0;
+    state = 1;
     x84 = 0;
     remain = 0;
     x76 = 0;
@@ -175,6 +175,7 @@ int NvMpegPsStreamParser:: Init()
     len = 0;
     hdrlen = 0;
     x138 = 0;
+    need = 6;
     pos = NV_TIME_INVALID;
     x12c = 0;
     x14c = 0;
@@ -183,9 +184,8 @@ int NvMpegPsStreamParser:: Init()
     x0 = 0;
     x174 = 0;
     x17c = 0;
-    x184 = 0;
-    need = 6;
     code = 0;
+    x184 = 0;
     x128 = 0;
     x134 = 0;
     x0ec = 0;
@@ -198,11 +198,11 @@ int NvMpegPsStreamParser:: Init()
     limit = 0;
     for (unsigned char i = 0; i < 3; i++) {
         en[i] = i != 2;
-        x0f0[i] = i == 2;
+        x0f0[i] = 1;
         id0[i] = 0xff;
         id1[i] = 0xff;
-        id2[i] = 0xff;
         x0fc[i] = 0;
+        id2[i] = 0xff;
     }
     x12 = 12;
     x16 = 9;

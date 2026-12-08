@@ -232,6 +232,12 @@ Before rewriting control flow or shuffling locals, verify every callee and param
 - **Store issued too late**: a store sched2 places later than the original (an independent compare goes first) gains priority from an output dependence: give it the alias set of a later store in the block (`void *arg` stored before a `void *` global field, bt_secModeSet). A global's address loaded in the compare block, before the branch, is a block-local `g = &glob` with a store in every arm. The reverse, a frame store issued before a constant load the original puts first, drops that priority with a type unlike the later stores (`void *type` among `int` fields, obsrv_putStart).
 - **A field load hoisted above an `int` store in the original only**: the loaded field is an `enum` (its own alias
   set in C++), not `int` or `unsigned`; `may_alias` and `volatile` go the other way (nv_ps_parser_add_audio.cc).
+- **`movt` stored where a constant 1 belongs**: after a `negc` store-flag (`x != k`) the T bit is known to be 1, so
+  `a = x != 2; b = 1;` stores `b` with `movt` (io-media-nvidia stream parser Init draft); `b = x == 2` costs a
+  second `cmp/eq`.
+- **A pool word that reads 0 in the firmware column**: objmatch masks the firmware word wherever our object has a
+  relocation, so when the pools are shifted the firmware's real constant shows as 0; read the bytes before chasing
+  a symbol that resolves to 0.
 - **Global's address loaded after the value stored into it**: `mov.l @(4,rA),r2; mov.l pool,r1; mov.l r2,@(4,r1)`
   where ours loads the pool word first is the field's pointer type: two `char *` fields where ours had `void *`
   and `char *` (sdap_write's `sdap_iter`).

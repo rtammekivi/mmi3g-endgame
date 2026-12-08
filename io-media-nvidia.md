@@ -755,8 +755,12 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   got r0; the original's r0 value is the next one). All 5040 orders of the seven head stores give 13 at best, and
   hard-register pins of the stored values are renamed away; a greedy sweep of r0-r14 dummies over statement pairs and
   asm runs on Feed alone leaves it at 14;
-  `FUN_081252e0` (Init+ResetTimes, 121 of 160): ~40 stores in another order, and the original's pool has no
-  0x80000000: at +0x170 it stores a pool word that links to 0 where the draft stores `NV_TIME_INVALID`'s high word. `FUN_08126160` (Deliver, `park/nv_ps_stream_deliver.cc`):
+  `FUN_081252e0` (Init, 8 of 160): the pool does hold 0x80000000 (`pos = NV_TIME_INVALID` is right; objmatch masks
+  the firmware word where ours has a relocation). The loop stores `x0f0[i] = 1` (`movt` after the `negc` of
+  `en[i] = i != 2`), `x0fc` before `id2`, and the draft's statement order is a greedy move sweep's. Left: after the
+  `memset` the `x138` base and the `need` 6 take r6/r3 where the original has r3/r6 (regrename takes the `need`
+  chain first because the `x138` stores close before it). `need` before `x138` closes them the other way but renames
+  the zeros (36); duplicated stores, single moves, the pin/asm greedy and pinning `&x138` or the 6 don't fix it. `FUN_08126160` (Deliver, `park/nv_ps_stream_deliver.cc`):
   ~65 lines, the original keeps `p` in r8 and computes `p - this` once for the test and the new length; ours folds
   `p + n` and drops r8 (160 bytes vs 192). Three spellings of the local-buffer test don't help. Six spellings of the
   new length (`n += (p - local) - cnt`, `(p + n - local) - cnt`, ...) are no closer.
