@@ -351,14 +351,6 @@ of big switches"): sPhone_ProcessResponseNOK matched, sNetAccess_ProcessThread w
   built in registers, which `wbxml_g` declared as a member at 0x87c of an object at `d_083d4550` (smlc) reproduces;
   other paths load the 0x83d4dcc literal. The frame pointer (`mov r15,r14`) comes out of GCC unasked. Tags table rows
   are `{page, tag, pad[2], const char *name}`.
-- RcssMsgReceive_SmsReadStorages (081098f8, C in out/wip/pss-rcss): 22 of 304 halfwords off, only the third
-  GetNextFV4Name block: the original loads the call address into r0 for total_list (cse did not carry r11 past the
-  second error block, and its `if (s != 0)` check survives) and the early exit is `bf; bra; mov #0,r0` instead of a
-  filled delay slot. The loop body matches with the order storage, used, `next = usedL->next`, `usedL = next`, total,
-  `totalL = totalL->next`, `i++` (`(usedL != 0) & (i < 3)` as the while test, unsigned `i`, `storage` and `flag`
-  declared first). Error block shapes (`ok = 0` before/after, `if (s != 0)` in any block), `do {} while (0)` around
-  any block, exit forms (`return 0` vs `goto out`, tails), `-fno-cse-*` and the reference asm don't change it.
-  Neither does a function-pointer local for GetNextFV4Name.
 - RcssMsgReceive_AbProfileGetInfo (0810cff8, C in out/wip/pss-rcss): 270 of 646 halfwords off, the body matches
   and only registers differ: the original gives the cse'd `&imeiL` frame address r11, `s` r12 and `ok` r13; ours has
   `s` r11, `ok` r12, `&imeiL` r13. The diagnostic reference asm on `&imeiL`, `&profileL`, `s` and `ok` at every

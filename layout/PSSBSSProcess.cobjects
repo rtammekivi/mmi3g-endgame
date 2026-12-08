@@ -1506,6 +1506,7 @@
 08109348 src/PSSBSSProcess/RcssMsgReceive_NetworkOperatorList.c
 081096bc src/PSSBSSProcess/RcssMsgReceive_SmsGetStorageProp.c
 08109830 src/PSSBSSProcess/RcssMsgReceive_SmsBufferState.c
+081098f8 src/PSSBSSProcess/RcssMsgReceive_SmsReadStorages.c
 08109b58 src/PSSBSSProcess/RcssMsgReceive_GetPduSmsFromGcf.c
 08109fd8 src/PSSBSSProcess/RcssMsgReceive_GetTextSmsFromGcf.c
 0810a518 src/PSSBSSProcess/RcssMsgReceive_SmsGetDetails.c
