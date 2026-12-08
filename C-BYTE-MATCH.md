@@ -1007,6 +1007,20 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   A switch whose index the original tests in its incoming register (`tst r6,r6`) before copying it to `r0` for
   `cmp/eq #1`, where ours copies first, switches on the index pinned to that register:
   `register int k __asm__("r6") = kind; switch (k)` (vgiQueueAdd).
+- **Field address built in place in two steps**: `add #20,rA; mov.l rA,@(..); add #16,rA; mov.w @rA,r1` on a
+  parameter's register (where ours copies it, `mov rA,r1; add #20,r1`, and adds `#36` later) is postreload's
+  move2add reusing `&p->u` for the reload of `p->f36`: it needs `p` dead once `&p->u` is formed, so every other
+  read of `p` in that block comes first in the source (`d->f12 = p->f16; d->u = &p->u; d->n = p->f36;`, sml_Reset).
+- **Byte field loaded into `r0` and extended at each use**: `mov.b @rS,r0; mov r0,r1; add #-1; extu.b; cmp/hi` then
+  `extu.b r0,r0; cmp/eq #2,r0` is the field read twice (`s->state >= 1 && s->state <= 3`, later `s->state != 2`)
+  with cse sharing the QImode load; a `char`/`unsigned char` local promotes to SImode and extends once (sml_Reset).
+- **One early return with its own constant load**: a chain of null tests whose last one keeps `mov #18,r0` in its
+  `bf.s` slot (the others branching to the `bra` with r0 already set in the prologue) is separate `if (...) return
+  18;` statements; one `||` test shares a single return block (sml_Reset).
+- **Flag read through the incoming register**: a flag computed at the top through `r4` (`mov.b @(r0,r4)`, before the
+  `m == 0` test) while the rest of the function uses a callee-saved copy, where ours copies first and moves the
+  second parameter out of `r5`, is the flag read through the parameter and everything else, the null test included,
+  through a copy: `struct Modem *p = m; if (m->a[0] && m->b[0]) open = 1; if (p == 0) ...` (sModem_Start_SysCallCB).
 
 ## 5. Sweep small hypotheses instead of guessing one by one
 

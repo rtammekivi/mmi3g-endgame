@@ -1099,6 +1099,7 @@
 080b2084 src/PSSBSSProcess/smlp_ConvertValue.c
 080b2174 src/PSSBSSProcess/smlp_GetField.c
 080b29f8 src/PSSBSSProcess/sml_Init.c
+080b2b84 src/PSSBSSProcess/sml_Reset.c
 080b2d94 src/PSSBSSProcess/sml_UIntToStr.c
 080b2df8 src/PSSBSSProcess/sml_Start.c
 080b3078 src/PSSBSSProcess/sml_Abort.c
@@ -2635,6 +2636,7 @@
 08164f00 src/PSSBSSProcess/Modem_RegisterCallbacks.c
 08165070 src/PSSBSSProcess/sModem_Common_AbortCB.c
 081650b8 src/PSSBSSProcess/Modem_Common_SysCallResp.c
+08165154 src/PSSBSSProcess/sModem_Start_SysCallCB.c
 081652dc src/PSSBSSProcess/sModem_Close_SysCallCB.c
 081653a0 src/PSSBSSProcess/sModem_Open_SysCallCB.c
 0816557c src/PSSBSSProcess/sModem_Modem_SysCallCB.c
@@ -2656,7 +2658,9 @@
 081669a8 src/PSSBSSProcess/sDun_Dun_SysCallCB.c
 081669f0 src/PSSBSSProcess/check_write_answer.c
 08166ab0 src/PSSBSSProcess/get_resp_data.c
+08166c34 src/PSSBSSProcess/send_driver_rx_request.c
 08166d3c src/PSSBSSProcess/sDun_Open_SysCallCB.c
+08166fe8 src/PSSBSSProcess/put_data.c
 081671bc src/PSSBSSProcess/sDun_Common_RespCB.c
 081672c0 src/PSSBSSProcess/GPhoneJob_Init.c
 081672d2 src/PSSBSSProcess/GPhoneJob_DeInit.c
