@@ -75,34 +75,3 @@ void f0847e140(char *self, const char *p1, const char *p2)
     e[61] = *p2;
     post0847e140(self, e);
 }
-
-char *mk0845ebd0(char *, int) __asm__("FUN_0845eb80");
-void post0845ebd0(char *, char *) __asm__("FUN_08093164");
-void f0845ebd0(char *self, const long long *p1) __asm__("FUN_0845ebd0");
-void f0845ebd0(char *self, const long long *p1)
-{
-    char *e = mk0845ebd0(self, 0);
-    *(long long *)(e + 56) = *(const long long *)((const char *)p1 + 0);
-    post0845ebd0(self, e);
-}
-
-char *mk08465bd4(char *, int) __asm__("FUN_08465b80");
-void post08465bd4(char *, char *) __asm__("FUN_08093164");
-void f08465bd4(char *self, const long long *p1) __asm__("FUN_08465bd4");
-void f08465bd4(char *self, const long long *p1)
-{
-    char *e = mk08465bd4(self, 0);
-    *(long long *)(e + 56) = *(const long long *)((const char *)p1 + 0);
-    post08465bd4(self, e);
-}
-
-char *mk084781e8(char *, int) __asm__("FUN_08478014");
-void post084781e8(char *, char *) __asm__("FUN_08093164");
-void f084781e8(char *self, const char *p1) __asm__("FUN_084781e8");
-void f084781e8(char *self, const char *p1)
-{
-    char *e = mk084781e8(self, 6);
-    e[104] = *p1;
-    post084781e8(self, e);
-}
-

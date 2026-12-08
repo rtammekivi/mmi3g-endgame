@@ -2054,16 +2054,12 @@ split src/MMI3GApplication/fam9/fam9_smix.cc
 split src/MMI3GApplication/fam9/fam9_smul.cc
 split src/MMI3GApplication/fam9/fam9_ss.cc
 split src/MMI3GApplication/fam9/fam9_sc.cc
-split src/MMI3GApplication/fam9/fam9_tel.cc
-split src/MMI3GApplication/fam9/fam9_wrap.cc
-split src/MMI3GApplication/fam9/fam9_wrap2.cc
 split src/MMI3GApplication/fam9/fam9_k.cc
 split src/MMI3GApplication/fam9/fam9_d1.cc
 split src/MMI3GApplication/fam9/fam9_d2.cc
 split src/MMI3GApplication/fam9/fam9_r.cc
 split src/MMI3GApplication/fam9/fam9_o.cc
 split src/MMI3GApplication/fam9/fam9_p.cc
-split src/MMI3GApplication/fam9/fam9_wb.cc
 split src/MMI3GApplication/fam9/fam9_q.cc
 split src/MMI3GApplication/fam9/fam9_ev.cc
 split src/MMI3GApplication/fam9/fam9_es.cc
@@ -2072,7 +2068,6 @@ split src/MMI3GApplication/fam9/fam9_sl1.cc
 split src/MMI3GApplication/fam9/fam9_sl2.cc
 split src/MMI3GApplication/fam9/fam9_g_gencopyfields.cc
 split src/MMI3GApplication/fam9/fam9_g_genctorconst.cc
-split src/MMI3GApplication/fam9/fam9_g_gendefctor.cc
 split src/MMI3GApplication/fam9/fam9_g_genfactaddr.cc
 split src/MMI3GApplication/fam9/fam9_g_genlocalstatic.cc
 split src/MMI3GApplication/fam9/fam9_g_genproxyctor.cc
