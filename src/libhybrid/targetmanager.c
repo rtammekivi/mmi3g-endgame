@@ -141,7 +141,7 @@ static int hgTargetManagerChooseConfig(const int *attribs, EGLConfig *out, EGLDi
     if (eglGetError() != EGL_SUCCESS || n <= 0)
         return 0;
     configs = __builtin_alloca(n * sizeof(EGLConfig));
-    i = n;
+    i = *(volatile int *)&n;
     eglChooseConfig(dpy, attribs, configs, i, &n);
     if (eglGetError() != EGL_SUCCESS || n <= 0)
         return 0;
@@ -497,8 +497,14 @@ int hgTargetManagerRelease(HGTargetManager *tm)
     eglSwapBuffers(tm->display, tm->current->surface);
     tm->flags &= ~1;
     t = tm->current->target;
-    t->flags &= ~0x80;
-    t->flags |= 8;
+    {
+        register HGTarget *u __asm__("r2") = t;
+        unsigned f = u->flags;
+        register unsigned m __asm__("r1") = ~0x80;
+
+        *(volatile unsigned *)&u->flags = m & f;
+        u->flags |= 8;
+    }
     if (vgGetError() == VG_OUT_OF_MEMORY_ERROR)
         return -3;
     return 0;

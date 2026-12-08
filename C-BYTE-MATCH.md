@@ -932,6 +932,81 @@ Before rewriting control flow or shuffling locals, verify every callee and param
     `CHBString` local needs its own `{ }` scope for the `goto` to compile.
   - Static initializers with mixed registration calls (trace infos, `0807c028`/`0807b720` pairs, `08078040`/`08077774`
     strings) are `tools/genstaticmixed.py` (groups from the `tst`/`bt` targets, a `bf` + `bra` pair for far ones).
+- **Inline helper's result tested where it lives**: a helper result the original keeps in a callee-saved register,
+  compares there (`mov r13,r0; cmp/eq #2,r0`) and copies to the caller's `ret` in the test's delay slot, where ours
+  spills it and tests a copy, is the helper body written out in a block with its own result variable pinned to that
+  register (`register int r __asm__("r13") = 0; ... ret = r; if (ret == 2)`). The inliner's retvar and the caller's
+  variable each make the caller's pseudo cse's class head. One variable reused for the caller's temporary, the
+  helper's parameter, its product and its later count (`room` in r8) gives that pseudo the refs to outrank the
+  parameter that the original puts in the next register (GCFMem_PutMemBlock).
+- **MIN/MAX operand order**: `x = a >= b ? a : b` expands as `x = a; if (a >= b) skip; x = b` (`cmp/hs b,a; bt`);
+  `b < a ? a : b` tests `cmp/hs a,b; bf` and `a < b ? b : a` starts from `b`. For the minimum, `b < a ? b : a` gives
+  `x = a; cmp/hi b,a; bf` (GCFMem_PutMemBlock's `low`/`high`).
+- **Refs for a `ret` that lost its register**: a `ret` the original keeps in a callee-saved register where ours gives
+  it to a parameter, with the priorities apart by about two, takes the refs from `__asm__ ("" : "+r" (ret));` at the
+  top of the `else` that does the work. Right after `int ret = 0;` the asm is a barrier that pulls the zero ahead of
+  the frame stores; sweep its position (GCFDecollator_GetGCFMsg, GCFDecollator_ReadGCFMsg).
+- **An input-only asm in a later block to rank one pseudo**: GCC 3.3's `allocno_compare` weighs refs by block
+  frequency, so `__asm__ ("" : : "r" (x));` in the hot path can push `x` past too many pseudos. Placed after `x`'s
+  last real use, it also stretches the live length and lands between: `name` beat a stacked `size` copy for `r13`
+  without overtaking the context, with the asm right before the `memset` that follows the call taking `name`
+  (HWGFont_create). Sweep the position over every block from the last use to the end.
+- **Parameters copied last first**: callee-saved copies of the parameters in reverse order (`mov r5,r10; mov r4,r9`)
+  are locals initialised from renamed parameters, last one first: `void *src = src0; HGFDisplay *d = d0;`. A copy of
+  only one parameter, local order or a K&R definition don't give it (hgfTargetCreate, hgfDisplayCreate).
+- **Zero stored through `r0`**: a local's `= 0` the original stores with `mov #0,r0; mov.l r0,@r14` where ours
+  takes `r1`, with no other shape moving it (`== 0` tests, later assignment, an inline), takes a pinned zero:
+  `{ register const jchar *z __asm__("r0") = 0; end = z; }` (HWGContextImpl_createFont,
+  HWGTextElement_setStringFromString).
+- **Temporaries one register up**: an inlined read-modify-write whose temporaries the original puts in `r2`/`r3`
+  where ours uses `r1`/`r2`, unmoved by temporaries, pointer copies or setter shapes, takes both pinned:
+  `register int v __asm__("r2") = d->flags; register int k __asm__("r3") = 0x100; d->flags = v | k;`. Keep the
+  inline's other parameters as locals (`int f = 0x10;`) or the `~f` folds (Composite_setGroupOpacityModeEnabled).
+- **Two pseudos with their registers swapped**: when the original gives a local (`ctx`) the lower callee-saved
+  register and a parameter the next one, and ours the reverse, with local order, temporaries and block scope not
+  moving it, `__asm__ ("" : : "r" (ctx));` anywhere in its range adds the ref that ranks it first
+  (GradientPaint_setStopList, Path_appendData, Path_getPointAndTangentOnPath). For a clamp bound against the
+  result only some positions work; sweep variable, input or `+r`, and each statement boundary (hgeglConfigMaxSize:
+  `w` before the first call). Two parameters swapped the same way take it on the one the original ranks first
+  (vgiColorPack: `f`, while a use of `c` doesn't move them).
+- **Constant argument loaded once per use**: a `0` the original loads again for each stacked call argument
+  (`mov #0,r1` twice) where ours CSEs one register is a local set once at the top, `const void *pixels = 0;`: it
+  spills, and reload puts its constant back at each use (hglTextureCreate).
+- **Call's stack pop inside a multiply**: `mul.l; add #20,r15; sts macl` where ours pops after `sts macl` is a
+  `?:` in the product: `size = w * h * (fmt != 3 ? 4 : 1);` flushes the pop before the result copy, which combine
+  then merges (hglTextureCreate).
+- **Array slot built as index plus base**: a loop pointer the original builds as `mov r1,r8; add r10,r8` (`i * 4`
+  copied, then the base added) with the field offset left in the load, where `&p->a[i]` or a `char *` sum adds the
+  base first, is integer arithmetic on a shifted struct pointer: `q = (T *)(i * 4 + (int)p); q->a[0]`
+  (HWGPlatform_deinitDisplays).
+- **Three callee-saved registers rotated**: when the parameters and a pointer local sit in `r8`-`r10` in a rotated
+  order and no single asm use moves all three, pin the local to the register it has in the original
+  (`register float *p __asm__("r10");`): the parameters then fill the rest in order (HWGDrawable_getScale).
+- **Out-parameter reloaded after an `alloca`**: a count the original reads from its stack slot again after the
+  `alloca` it sized, where ours reuses the register it computed the size from, is a volatile read:
+  `i = *(volatile int *)&n;` (hgTargetManagerChooseConfig).
+- **Two stores to one field kept**: `&= ~0x80` then `|= 8` the original stores twice, the second from a copy of
+  the first result, where flow drops our first store as dead, takes a volatile first store:
+  `*(volatile unsigned *)&u->flags = m & f; u->flags |= 8;`. Its registers then needed the pointer and the mask
+  pinned, the mask set after the field load (`register HGTarget *u __asm__("r2") = t; unsigned f = u->flags;
+  register unsigned m __asm__("r1") = ~0x80;`, hgTargetManagerRelease).
+- **Parameter copied into a scratch register for an inline**: a leaf's `mov r4,r3` with the inlined setter's
+  stores through `r3` (and the rest of the code shifted one instruction) is the argument pinned:
+  `register HWGDrawable *e __asm__("r3") = d; hwgSetOpacity(e, a);` (HWGDrawable_setOpacity).
+- **Difference into a fresh register**: `mov r2,r1; mov r5,r2; sub r1,r2` (`x - start` with `start` copied out
+  first) where ours subtracts in place takes a laundered copy, `int s = start; __asm__ ("" : "+r" (s));
+  ... (x - s)`. Fix the leftover registers with pins and an asm use swept over the function
+  (HWGDrawable_fadeAlpha: `len` in `r3`, `x` used before the first test).
+- **Loop pointer copied before its loop**: a typed pointer the original copies out of the parameter (`mov r4,r1`)
+  ahead of a store loop, where ours coalesces it with the parameter, unmoved by local scope or indexed loops,
+  takes the copy's register pinned: `register unsigned *q32 __asm__("r1");` (vgiPixelFill, both loop pointers in
+  `r1`).
+- **Indexed load with the base in `r0`**: `mov.l off,r1; mov r4,r0; mov.l @(r0,r1),r4` where ours loads the
+  offset into `r0` is an inline helper with both pinned, the offset first: `register int o __asm__("r1") =
+  (int)&((VGIQueue *)0)->tables[i]; register VGIQueue *r __asm__("r0") = q; return *(void **)((char *)r + o);`.
+  A switch whose index the original tests in its incoming register (`tst r6,r6`) before copying it to `r0` for
+  `cmp/eq #1`, where ours copies first, switches on the index pinned to that register:
+  `register int k __asm__("r6") = kind; switch (k)` (vgiQueueAdd).
 
 ## 5. Sweep small hypotheses instead of guessing one by one
 

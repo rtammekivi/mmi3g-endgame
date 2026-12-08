@@ -97,6 +97,7 @@ JNIEXPORT void JNICALL Java_fi_hybrid_a2dg_GradientPaint_setStopList(JNIEnv *env
     a2.env = env;
     a2.array = p2;
     a2.data = 0;
+    __asm__ ("" : : "r" (ctx));
     hgjLock(ctx);
     A2DGGradientPaint_setStopList((void *)p0, p1 ? &a1 : 0, p2 ? &a2 : 0);
     hgjUnlock(ctx);
@@ -767,6 +768,7 @@ JNIEXPORT void JNICALL Java_fi_hybrid_a2dg_Path_appendData(JNIEnv *env, jclass c
     a2.env = env;
     a2.array = p2;
     a2.data = 0;
+    __asm__ ("" : : "r" (ctx));
     hgjLock(ctx);
     A2DGPath_appendData((void *)p0, p1 ? &a1 : 0, p2 ? &a2 : 0);
     hgjUnlock(ctx);
@@ -846,6 +848,7 @@ JNIEXPORT void JNICALL Java_fi_hybrid_a2dg_Path_getPointAndTangentOnPath(JNIEnv 
     a3.env = env;
     a3.array = p3;
     a3.data = 0;
+    __asm__ ("" : : "r" (ctx));
     hgjLock(ctx);
     A2DGPath_getPointAndTangentOnPath((void *)p0, p1, p2 ? &a2 : 0, p3 ? &a3 : 0);
     hgjUnlock(ctx);
@@ -1499,7 +1502,21 @@ JNIEXPORT void JNICALL Java_fi_hybrid_hwg_Composite_setGroupOpacityModeEnabled(J
         return;
     ctx = *(void **)p0;
     hgjLock(ctx);
-    hwgDrawableSetFlag((HWGDrawable *)p0, 0x10, p1);
+    {
+        HWGDrawable *d = (HWGDrawable *)p0;
+        int f = 0x10;
+
+        if (p1)
+            d->flags |= f;
+        else
+            d->flags &= ~f;
+        {
+            register int v __asm__("r2") = d->flags;
+            register int k __asm__("r3") = 0x100;
+
+            d->flags = v | k;
+        }
+    }
     hgjUnlock(ctx);
 }
 

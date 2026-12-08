@@ -128,10 +128,15 @@ void *HWGContextImpl_getRenderer(HWGContextImpl *c)
 
 void *HWGContextImpl_createFont(HWGContextImpl *c, HGJString *name, int size, int style)
 {
-    const jchar *end = 0;
+    const jchar *end;
     const jchar *s;
     void *f;
 
+    {
+        register const jchar *z __asm__("r0") = 0;
+
+        end = z;
+    }
     hwgFontMode = style;
     if (!HWGContextImpl_checkIsCurrent(c))
         return 0;

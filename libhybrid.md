@@ -169,34 +169,15 @@ generated from the firmware file.
 
 - `A2DGPath_appendData` (96 of 350): parked at first sight for its switch table (`9`-`12` swapped in pairs).
   Its C keeps the strings in order.
-- `hgTargetManagerChooseConfig` (6 of 112): the original reloads `n` from its slot after the `alloca` for the
-  count argument (`r11`, shared with the loop index); ours reuses the register it computed the size from. A VLA
-  (block or function scope) saves `sp`; `i = n` after the alloca gets this close.
-- `hgTargetManagerRelease` (26 of 58), `hgTargetManagerBind` (174 of 202): the original stores the image flags
-  twice (`&= ~0x80`, then `|= 8`), ours merges them into one store; plain fields, bitfields, a pointer to the
-  field and an inline helper all merge. Bind also tests the lock bits with `negc` into `r9`/`r3` and hoists
-  `t->buffer`, the size, the stamps and the clock out of the slot loop; locals for them made it longer.
-- `GradientPaint_setStopList`, `Path_appendData`, `Path_getPointAndTangentOnPath` (7 of 70-74): the two-array
-  wrappers. The original keeps `ctx` in `r8` and the handle in `r9`, ours the other way round. Declaring `ctx`
-  first, an array of descriptors, temporaries, a pointer local, an inline init and block scope don't change it.
-- `Composite_setGroupOpacityModeEnabled` (4 of 58): the inlined invalidate uses `r2`/`r3` where ours uses
-  `r1`/`r2`. Writing the `|= 0x100` through a pointer, a temporary, a setter helper or a copied pointer doesn't
-  move it.
-- `hglTextureCreate` (2 of 172): the original loads `0` into `r1` for both the border and pixels arguments of
-  `glTexImage2D`, ours keeps one `r2` for both. `GL_NONE`, a cast null pointer, an `int` format, a split
-  `nextTexture++`, an `if (t != 0)` block and an inline size helper don't change it.
+- `hgTargetManagerBind` (174 of 202): the original tests the lock bits with `negc` into `r9`/`r3` and hoists
+  `t->buffer`, the size, the stamps and the clock out of the slot loop; locals for them made it longer. Its
+  double flag store takes the volatile first store that matched `hgTargetManagerRelease`.
 - `hglDrawMesh` (122 of 252): the original keeps the part index in `r11` and two spilled copies of `&r->texTarget`,
   one for the bind and `GL_LINEAR` calls, one for `GL_NEAREST`; the wrap calls recompute it. Ours spills the index.
   The bind inline, a nested filter inline, a select inline around bind and `GL_LINEAR`, and the bind written out
   with only `GL_NEAREST` inline get no closer.
 - `hglMeshCreate` (465 of 586): a first pass. The zeroed buffers as initializers and the counters declared before
   them got the prologue close; the frame slots of `buf` and its views still differ.
-- `hgfDisplayCreate` (2 of 172): the original copies `r5` before `r4`, as in `hgfTargetCreate` below. Its
-  zeroing is `memset`.
-- `hgfTargetCreate` (2 of 120): the original copies the last parameter into its
-  callee-saved register first (`mov r5,r10; mov r4,r9`), ours in order. A
-  `p = d->p` local, assigning the allocation as a statement, local order, `&`/`|` conditions, a local copy of the
-  parameter and a K&R definition with the declarations reordered don't move it.
 - `hgListScan` (202 of 250, most of it a shift): the original keeps a `0` in `r13` for both the allocator's stack
   argument and `n->next`, which pushes `suffix` into `fr13`. Ours loads `0` twice. A zero local in the loop or at
   function scope is propagated away.
@@ -204,28 +185,17 @@ generated from the firmware file.
   and the buffer in `r8`-`r10`; ours keeps the arrays in registers and spills the counters.
 - `A2DGGraphics2D_clearRect` (107 of 140): the original loads the stacked `h` into `r13` and keeps `x` and `w` in
   `fr12`/`fr13`; ours reads `h` from its stack slot and needs one float register fewer.
-- `HWGContextImpl_createFont` (2 of 108): the original zeroes `end` through `r0`, ours through `r1`. Declaring it
-  later or casting don't move it. Its park entry carries `hwgFontMode@GOT` and `_Stderr@GOT` by hand.
-- `HWGFont_create` (1 of 360): the original copies the stacked `size` into a frame slot and keeps `name` in `r13`;
-  as a parameter ours stores `f->size` from the incoming slot, and a local copy takes `r13` from `name` (copy at
-  the top, after the locals, name copied too).
-- `HWGPlatform_deinitDisplays` (3 of 56): the original keeps `p + i * 4` in `r8` built as `i * 4` plus `p`;
-  `&p->displays[i]` recomputes it after the call, an `int *` or a shifted `HWGPlatform *` keeps it but adds in the
-  other order, an inline slot helper loses it.
-- `HWGTextElement_setStringFromString` (2 of 202): the original zeroes `end` through `r0`, ours through `r1`
-  (like `HWGContextImpl_createFont`); `== 0` tests, assigning it after the declarations or from an inline don't move
-  it. `HWGTextElement_updateDrawList` (`0x1b504`) is a large float function parked at first sight; its C is a
+- `HWGTextElement_updateDrawList` (`0x1b504`) is a large float function parked at first sight; its C is a
   stub keeping the warning string.
 - Drawable, parked at first sight or after a try or two: `HWGDrawable_updateShadow` (`0x16f3c`),
   `updateFade` (`0x1758c`), `blurShadow` (`0x17a44`) and `render`
   (`0x17dc4`) are large float functions, their C is a stub keeping the two kernel tables; `drawSelf` and `fadeStops`
-  are drafts (structure differs). `getScale` (9 of 74): `d`, the array and the pointer sit in `r8`-`r10` in the
-  other order; local order doesn't move them. `setOpacity` (32 of 46): the original copies `d` into `r3` for an
-  inlined setter and loads both clamp bounds first; an inline setter, a clamp inline (`if` or `?:`), a pointer
-  clamp and bound locals don't give it. `fadeAlpha` (33 of 54): the original computes `x - start` into a fresh
-  register and keeps `fadeLength` in `r3`. `intersect` (55 of 65) and `setFadeOutRamp` (39 of 43): the original
+  are drafts (structure differs). `intersect` (55 of 65) and `setFadeOutRamp` (39 of 43): the original
   clamps with `mov #0; cmp/gt; movt; tst; movt; neg; and` (`x & -!(0 > x)` unfolded); every `max`, mask and
-  ternary form tried folds to `cmp/pz` or a branch.
+  ternary form tried folds to `cmp/pz` or a branch. A laundered zero in `hwgIsNegative` (`int z = 0;
+  __asm__ ("" : "+r" (z)); return z > x;`) gives the sequence (39 of 71, 35 of 49); then `intersect` keeps `e`
+  and `bw` in `r3`/`r2` against the original's `r2`/`r3`, and the clamp forms (`e & m`, `m & e`, `e &= m`,
+  inline wrappers) don't move it. `setFadeOutRamp` also copies `d` twice and merges the two flag stores.
 - `hgAppendCmds` (24 of 154): the original keeps the result in `r1` and enters the chunk loop through its test at
   the bottom, with `&c->cmdEnd` and `c + 124` hoisted; ours copies the test to the top and returns through `r0`.
   An inline capacity helper (with or without a local), the loop in an inline returning the result, and a `do`/`while`
@@ -238,20 +208,11 @@ generated from the firmware file.
 - `hgeglSurfaceRemove` (`0x22bd8`, 154 of 186): the original keeps the `0` it stores into `image` in `r11` across
   the release call for `buffer`, and addresses the fields past 60 through a copy of `sf`; ours rematerialises
   both. A draft.
-- `hgeglContextCreateNative` (`0x23170`, 88 of 122): the original reads the stacked `version` at each test and
-  sets the result to `0` before the switch; ours loads `version` once ahead of it. `switch` and `if`/`else` both
-  hoist it.
-- `hgeglConfigMaxSize` (`0x232a8`, 6 of 58): the original keeps the result in `r9` and the `2048` bound in `r8`,
-  ours the other way round; declaration order and the clamp's operand order don't swap them, one bound variable or
-  a clamp inline fold the clamp away.
-- `vgiColorPack` (`0x2a6ec`, 11 of 182): the original keeps `c` in `r9` and `f` in `r8`, ours the other way round;
-  locals at function or block scope, a copied `c`, a luminance inline and a quantize macro don't swap them.
+- `hgeglContextCreateNative` (`0x23170`, 6 of 120): its C is a `switch` on `api` with `default: return r;`,
+  `version` read through `*(volatile int *)&version` at each test and the tail `if (r == 0) return 0; return r;`.
+  Left: the two early `return 0`s zero through `r1` where the original uses `r0`, and `hgeglLoadVG`'s address
+  goes in `r1` against the original's `r0`; a pinned `r0` zero, `return r` or `return f` there and a local for
+  `s->vg` don't move them.
 - `vgiStateRelease` (`0x2a8ac`, 65 of 104): the original copies the read surface into `r3` and decrements through a
   copy of the count, and recomputes the binding base per block; pointer locals, `--`/`-1` forms and a binding
-  pointer don't give it.
-- `vgiPixelFill` (`0x2caa4`, 65 of 92, a two-instruction shift): the 32- and 16-bit loops store through a copy of
-  the pointer (`mov r4,r1`), ours through the pointer itself. A typed pointer local in the case or at function
-  scope and indexed loops don't keep the copy.
-- `vgiQueueAdd` (`0x2adf4`, 35 of 54): the original tests `kind` before copying it to `r0` and loads the table as
-  `mov.l @(r0,r1)` with the queue in `r0`; the `switch` that matches its find and remove siblings, and `if`/`else`,
-  don't.
+  pointer don't give it. Pinning the surface to `r3` and the count to `r2` loses the per-block base (70 of 104).
