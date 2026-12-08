@@ -764,6 +764,7 @@ with list.txt): apart from those noted per entry, all are where their notes put 
   reloads `st`'s 0 from its slot, so level lands in r10 instead of r13 and the sprintf address is cse'd into r13.
   A `zero`/`lvl = 0` local (before or after `st`), `st` assigned later, volatile `st`, the 28 check after the
   join and the file-flag sweep don't give it.
+  Retry (unpark-pss-b10, out/wip/unpark-pss-b10/Mds_Dial_pb.c): the pair-move sweep gets 272.
 - Mds_PbDecodeUcs2 (08179590, C in out/wip/unpark-pss-b4, ~200 of 232 halfwords): `"80"` (strstr `"FFFF"` then
   FUN_08046bc4, else gsm0_To_utf8), `"81"`/`"82"` (malloc `len / 2`, hex decode, Mds_PbDecodeUcs2Ext with base
   `buf[2] << 7` or the u16 at `buf + 2`) and a gsm0_To_utf8 fallback, each a `static __inline__` helper; strncmp's
@@ -921,6 +922,10 @@ with list.txt): apart from those noted per entry, all are where their notes put 
   the same late copy as smlp_Deinit; the original copies `h` to r8 (r10) in the first call's delay slot or after
   the first field test, ours at entry. It also shares one zero register for all its clears. `void *` parameters with
   typed locals, initialised locals, chained clears, nested and single-exit shapes and operand swaps tried.
+  Retry (unpark-pss-b10, out/wip/unpark-pss-b10): the pair-move sweep gets 45 of 66 (`f64 = 0` after `mode = 2`,
+  `state = 1` after `pending = 0`; smlp_Init_pb.c). A block-local `register struct smlp *s __asm__("r8") = h` after
+  the `h == 0` test, all stores through `s` (si1.c), gives the prologue and the delay-slot copy; left: the original
+  sets `mov #1,r2` before the f64 clears and stores `state` through r1, and the 0x14fc-based store order.
 - SMS_PhoneSMSPeekDetail_Call (080956cc) and SMS_PhoneSMSReadDetail_Call (08095990), PeekDetail's C in
   out/wip/pss-mid4: with `int *const pResult` and `struct SMSEntry *const pSMSEntry` the entry copy and registers
   match; 55 halfwords from the resp stores on: the original stores `resp.entry` through `r12 = r14 + 96` (`mov
@@ -969,6 +974,8 @@ with list.txt): apart from those noted per entry, all are where their notes put 
   Retry (unpark-pss-b6, out/wip/unpark-pss-b6/g_sdec.c): a greedy search of barrier-free hard-register dummies
   (an uninitialised input or a def/use pair per statement, variable and register; r9-r11; `sweep.py`/`greedy.py`
   there): 170 to 89 from the pss-low5 draft, then flat.
+  Retry (unpark-pss-b10, out/wip/unpark-pss-b10/sdec_pb.c): the pair-move sweep on the pss-low5 draft gets 99
+  (`int ret = 0;` declared after `dest`); `call` pinned to r9 on top of that doesn't fix the rest.
 - SermuxLink_RecvCtrl (0815df0c, C in out/wip/pss-high6, 76 halfwords): the control-frame handler (`type` 0x63, 0x0f
   and 0xef switch, a `switch (ctrl)` for 0x2f/0x43 inside 0x63). Same instructions; cross-jumping keeps the first
   `SermuxLink_SetState` sibcall (after `Sermux_SendVersion`) and redirects case 0x0f's into it, where the original
