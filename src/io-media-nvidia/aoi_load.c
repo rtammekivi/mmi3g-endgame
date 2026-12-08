@@ -18,7 +18,7 @@ extern const char msg_no_dll[] __asm__("s_082a270c");
 #define str_dll ((const char *)0x082a2678)
 #define str_yes ((const char *)0x082a26c0)
 #define str_no ((const char *)0x082a26c4)
-#define aoi_statics ((void **)0x08296098)
+extern void *aoi_statics[] __asm__("d_08296098");
 
 void AoSetLogger(void *fn);
 int AoAddStatic(void *ctrl);
@@ -47,7 +47,8 @@ int aoi_load(void *unused, struct aoi_cfg *cfg)
     void *p;
 
     AoSetLogger(aoi_logger);
-    for (i = 0; (p = aoi_statics[i]) != 0; i++)
+    i = 0;
+    while ((p = aoi_statics[i++]) != 0)
         AoAddStatic(p);
     i = 0;
     while ((n = node_child_at(cfg->root, i++)) != 0) {

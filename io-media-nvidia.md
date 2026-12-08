@@ -139,25 +139,9 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   Runs of 1-25 empty asms at each of 37 statement slots and an asm use (`"r"`, `"+r"`) of each local at each
   slot stay at 70 or more: by the `.lreg` counts `g` (41 refs over 799 insns) needs ~1700 insns more than `k`
   (36 over 498) to rank first, and the in-place `add #64,r10; ...; add #-64,r10` around the node load is not rank.
-- `FUN_08088960` (AOI config loader, `src/io-media-nvidia/park/aoi_load.c`, 2.95 `-O1`; `-O2` turns the first loop
-  into a pointer walk): the original indexes the static table with the spilled `ret` slot (`mov.l @(4,r14),r0;
-  mov.l @(r0,r1),r4`) where ours folds it to `@r1`, and reloads `strcmp` at each call where ours keeps it in a
-  register, shifting r8/r9/r12/r13. Loop shapes, a `p` local, `ret = i = 0`, `i = ret` and declaration order don't
-  help.
-  The draft had a `__builtin_expect` from the q3.3 sweep, which 2.95 doesn't know (it linked as a call); removed.
-  Of the 2.95 `-O2` sub-flags only `-fgcse` lowers it (165 to 135).
-  First-loop forms (`for`/`while`, `i++` in the subscript or the body), `ret = 0` before or after the first loop and
-  a separate counter for the second loop stay at 162-168 lines: the second loop's register set (the original
-  hoists `io_log` but reloads `strcmp`, ours hoists both) is the real difference.
-  Five empty asms at the head of the second loop body (5-8 work; in the draft) fix that loop: `strcmp` reloaded,
-  r8/r9/r12/r13 as in the original, 139 to 22 halfwords; a `for` first loop gives 20. Left: the first loop's
-  first read through `ret`'s slot (`mov.l @(4,r14),r0; mov.l @(r0,r1),r4`; the original also stores `ret`'s zero
-  and -1 from r0, ours r1). `i = ret`, `ret = i = 0`, `for (i = ret; ...)` and `ret` assigned after its
-  declaration don't bring it back.
 - WMS (2.95 `-O2`): a shared `goto fail` vs an inline `return <err>;` per error block changes loop-invariant and CSE
   register choices, not only block layout; error-first blocks with their own unlock let cross-jumping merge arms the
   way the original does (`wms_stop.c`, `wms_set_resource.c`, `wms_poller.c`, `wms_wait_event.c`).
-  The first table read uses `ret`'s slot because CSE found `ret`'s pseudo holding the same 0 as the index.
 - `FUN_0808ace0` (cdda open, `src/io-media-nvidia/park/cdda_open.c`): identical but for the trailing-`/` strip loop.
   The original copies the hoisted `strrchr` address with `mov r11,r9` at the loop top and calls `jsr @r9` in the
   loop and after it; ours calls `jsr @r11`. `for (;;)`/`break`, if/else in the loop, a scoped loop variable, a
