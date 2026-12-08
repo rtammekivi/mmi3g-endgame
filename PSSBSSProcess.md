@@ -1003,7 +1003,10 @@ with list.txt): apart from those noted per entry, all are where their notes put 
   char` argument then leaves the call usage HImode) keeps the timerStart sibcall epilogue apart: 40. A greedy search
   of empty asm uses then gets 17 (`f` at the top and after case 7, `next` after case 5's linkEvent: an uninitialised
   use makes `next` live from the entry, so it conflicts with `f` and takes r11); the case 5 use also turns two
-  sibcalls into calls, so the real source has some other reason for `next` to conflict with `f`. Uses of `f` after
+  sibcalls into calls, so the real source has some other reason for `next` to conflict with `f`.
+  Retry (unpark-pss-b10, out/wip/unpark-pss-b10/l2h.c): case 9's `obex_linkSetup(...) == 2` leaves the loop (`if (r
+  == 2) break;`, the original's `bt` goes to the epilogue), which the address-normalising diff hid; it changes no
+  allocation (still 40 without the asm uses, 17 with them). Uses of `f` after
   the case 4/6/27 loops are 39-49, passing `f` to their callbacks 77.
 - sDD_AnalyzeKeyPhoto (0808ee20, C in out/wip/pss-mid10, 4 halfwords): only sched2 placing the
   ObjectAccessCore_Blob_Add (080c0ddc) address load after the stack-argument stores instead of before `add #16`.
@@ -1133,6 +1136,12 @@ with list.txt): apart from those noted per entry, all are where their notes put 
   original's `ret` in r1 and the shared exit. Left: the original keeps `&in.len` (r14+8) and `&in.size` (r14+12) in
   r9/r10 and sml_b64Encode in r11 (n's register) across the three encode calls; ours stores `in.len` through
   `mov #8,r0; @(r0,r14)`. Inline helpers for either arm are worse (105-114).
+  Retry (unpark-pss-b10): every HImode field store gets its own address pseudo at expand and cse shares them, so
+  `&in.len` is a pseudo (4 refs over 56 insns) that loses global allocation: ours gives sml_b64Encode's address r10
+  and `n` r11 apart, the original shares r11 between `n` (dead after the first stores) and the encode address and so
+  has a register left for `&in.len`. A function-pointer local for the encode calls (set at each point before the
+  first call), an asm use of `&in.len`, `in.len = in.size = n` chains and a pair-move sweep of the arm's 22
+  statements (window 4) don't give it.
 - smltObex_Event (080b4154, C in out/wip/pss-mid16, 51 halfwords): the OBEX client callback (`ev->obex - 52` is the
   transport). Matching shape: case order 1, 7, 6, 2 (`down:`), 5, 3, 4, 8, an `r` variable with `if (r != 2)
   smlt_Next(t)` after the switch, and case 4's else arm as `if (ev->rsp != 0x80) smlt_Next(t)`. Left: ours cross-jumps
