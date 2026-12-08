@@ -48,6 +48,9 @@ split src/MMI3GApplication/hb/CDiagnoseSpeechServiceImpl.cc
 split src/MMI3GApplication/av40/AV40A.cc
 split src/MMI3GApplication/av40/AV40B.cc
 split src/MMI3GApplication/av40/AV40D.cc
+split src/MMI3GApplication/av41/AV41A.cc
+split src/MMI3GApplication/av41/AV41B.cc
+split src/MMI3GApplication/av41/AV41C.cc
 split src/MMI3GApplication/hb/CGDTCPClientBase.cc
 split src/MMI3GApplication/hb/CGMap2DClientBase.cc
 split src/MMI3GApplication/hb/CGMapWindowManagerClientBase.cc
