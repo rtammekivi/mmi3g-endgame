@@ -335,6 +335,9 @@ noted. Halfword and line counts are the size of the difference.
   instead of before. `"r"(root)`/`"+r"` inputs, a memory clobber, asm before the load and `&& s != 0` on the call
   (660 off) and the crossjump/ifcvt/thread/reorder/aliasing/sched2 flags don't fix it. Barriers and pinned zeros in
   a rewritten draft reach 2 at best; the original's target label likely has a second predecessor that stops dbr.
+  The 2 left are at +0xaa, the `id_clState` call (`r4, r5, r6` in the original; the first call and the Info calls
+  are `r4, r6, r5` in both). Also ruled out there: `p = &stateL` in a statement expression, with or without a
+  barrier, and barriers or `"+r"` asm on `root`/`id` (they cost a stray instruction at +0x36).
 - WBXML decoder (080da84c, the input feed after wbxml_InExt in wbxml_out.c's object, no gap: append it there; draft
   out/wip/pss-r3d/wbxml_InFeed.c, 673 of 776 halfwords, control flow first pass only): the loop over
   `wbxml_g.sub->type` (7, 8, 9 tested first, then a 1..6 `braf` table). The original's loop base is `0x83d4550 + 0x87c`
@@ -369,8 +372,13 @@ noted. Halfword and line counts are the size of the difference.
 - RcCtrl_GcfMsgMgr_Ctrl_ResetCB (0811c670, C in out/wip/unpark-a; sRcCtrl_CtrlResetCallback.c calls it
   sRcCtrl_ResetEvent): the original copies the parameter to r2 in the prologue for the first `rc->nRcData` test in the
   closing==1 loop. The rewrite also places the -1 stores differently.
-- RcCtrl_GcfMsgMgr_Event_ServiceConnectCB (0811c974): not started, 0x69c bytes, a 17-state jump table after the
-  closing@8 check.
+- RcCtrl_GcfMsgMgr_Event_ServiceConnectCB (0811c974, first draft in out/wip/unpark-a3, 6 halfwords short, 48
+  opcode blocks off): a `do { mutex; switch (closing); switch (state) } while (state)` loop over 17 states, with
+  sRcCtrl_GetServiceDataPtrByName and RcCtrl_CopyRcModel inlined. The local RcModel is copied from an all-zero
+  68-byte constant at 08309530 (an initializer GCC doesn't count as zero, likely `{""}`), and the zero stores to
+  the other locals come before that memcpy, so the draft assigns it after the declarations. `renamed` is a
+  `_Bool` (`!renamed` is `xor #1`) spilled to frame 92. Left: e/cmd swapped (r9/r10), the zero stores take a fresh
+  r2 instead of `failed`'s r12, and the state bodies' delay slots and shared tails differ.
 - 081294f4 (~2680 bytes): not started.
 - 0812b470 (4528 bytes), 0812c620 (~13 KB, sPhone_ProcessResponse): not started.
 - sPhone_Callback (0812f964, 2644 bytes, C in out/wip/pss-r4d, 6 halfwords; sPhone_ProcessEvent and
@@ -464,13 +472,27 @@ noted. Halfword and line counts are the size of the difference.
 - sNetAccess_WriteCallback (08150bb0, 1248 bytes, C in out/wip): partial; frame-init zeros and `ret = 1` tails split
   between r0 and r1 where the original uses r0 throughout, which also stops its crossjumping.
 - Not started: 0814f688 (4956 bytes), sNetAccess_ProcessThread (08151344, 1768 bytes), 08151cb4 (~10 KB).
-- SimService_Init (08154834, 1KB): decoded, no C yet. MediaRm_Init's shape (`ret` r11, `calloc(1, 0x704)`, field
+- SimService_Init (08154834, 1KB, C in out/wip/unpark-a3, 568 vs 572 halfwords, ~40 op lines off, all strings
+  and callees named): control flow and the field-init stores follow; the helpers' errors are `Err(...); fail = 1;`.
+  Left: registers. The original keeps `owner` r13, `info` r12, CheckDef's `fail` r10, `s + 124` r9 and the
+  CheckDef copy of `s` in r8, and spills the calloc result to frame 28 (reloaded only for the strcpy error) besides
+  the address-taken `s` at 12; ours has one pseudo for the calloc result and the helper's `s` (cse knows `s` in
+  memory equals it), keeps it in r12 and spills `owner` (frame 36 instead of 40). `const`/`void *` helper
+  parameters and a separate `m` register local (worse, 317) don't split them. MediaRm_Init's shape (`ret` r11, `calloc(1, 0x704)`, field
   inits, `SimService_DeInit(&s)` on a local `s` at frame+12, `*pp = s` at the end) with sSimService_CheckDefValues
   (fail r10; `cfg == 0` kept as a spilled `movt` flag reused by the helper, else-if chain StringListSize/Name/calloc
   `buf88`/strcpy) and sSimService_RegCallbacks (fail at frame+32, Phonebook_RegisterCallbacks' loop over the
   16-byte table at 083b1934 with `name + "_" + msg` built by calloc/strcpy/strcat, then RespMsgListenerSrc
   08156f60 and EvntMsgListener 08156d80) inlined; then ThreadCreate of the timer and process threads.
-- GPhoneSrv_SyncLines (0815bbd8, ~1512 bytes): not started.
+- GPhoneSrv_SyncLines (0815bbd8, 1508 bytes, C in out/wip/unpark-a3, 756 vs 754 halfwords, ~50 op lines off,
+  registers right): compares `lines[7]` (0x3684) with `prev[7]` (0x2c90) into a per-line `changed` mask, counts
+  lines per `used` state into `cnt[10]`, copies lines to prev, updates `active`, sends one 0x174-byte message per
+  changed line (`GPhone_SendBlob` type 6, `more = --n != 0`), packs `cnt` into the bitfield word at 0x40a0 (with an
+  empty `for (i = 0; i < 10; i++);` before NotifyParam(2)) and notifies the current line and `lineUsed[i]`. The
+  lines are `d->lines[i].x` throughout (a line pointer local adds `+124` bases); `f4078`/`f164` need a type other
+  than `int` so the `f4078` load hoists over the field stores. Left: scheduling in the prologue (`active`'s `and #1`),
+  the first loop's `i++`/`cnt[]++` interleave, the changed-count loop (`tst; subc; add #1` in the original; `!= 0`,
+  `? 1 : 0`, `!(== 0)`, `1 - (== 0)`, `> 0` give `negc`), the message fill order and the bitfield masks' order.
 - SmsPdu_InitString (08159bcc, C in out/wip/unpark-a2/SmsPdu_InitString.c, ~48 instructions): the index block is
   SmsPdu_EncodeDeliver's (`b = buf[k]; x = k++;` forms, VP length `if (fo & 8) b = 7; else if (fo & 0x10) b = 1;
   else b = 0;`, `(unsigned)(b & 3)` switch). Left: the hex loop's `str`/`hi` swap r10/r11 and the original shifts a
@@ -490,9 +512,16 @@ noted. Halfword and line counts are the size of the difference.
   are still `mov r5,r4`; `-fno-cprop-registers` fixes ev but turns those into `mov r8,r4`. The asm before the test also
   hoists `mov r5,r8` into the prologue (the original copies c in the range test's delay slot). A `self = c` copy for
   the callback, pins, `void *` parameters, local copies, `default` first, an unsigned switch and wrapper shapes tried.
-- Sermux_Receive (0815cf18, 612 bytes, C in out/wip): the GSM 07.10 frame state machine; the original spills both
-  `len` and `step` to frame slots (frame 200), ours keeps `step` in r13 (frame 196). Buffer sizes, volatile and
-  address-taken `step` don't reproduce it.
+- Sermux_Receive (0815cf18, 612 bytes, C in out/wip/unpark-a3, 19 of 306 halfwords, right size, all registers
+  right): one `n` for the case 3/4 length, the FCS header length (`n = f->len > 127 ? 4 : 3`) and the frame length
+  (computed before the FCS compare) gives the spilled `len`/`step` (frame 200 with `out[0xc0]`); `*f->wp = c;
+  f->wp++;` as two statements, case 1's `d` block-local with the good path first, cases 3/4 as nested `if (n != 0)
+  { if (n > 180) err else 5 } else 6`, `step = len >= left ? left : len`, and `unsigned long errors` (alias set
+  apart from `state`, which schedules the `mov #5` first). Left: the loop-exit `bf.s` takes `mov #6,r1` in its slot
+  where the original takes the step's `mov #1,r0` (also the return value, so the epilogue's own `mov #1,r0` goes).
+  sched2 orders the epilogue `add #100` before `r0 = 1` by fixed priority; the original's return set probably sits
+  in a block of its own (a second jump to the return label). `for`/`do`/`goto out`/`for (;;) if (len == 0) return
+  1`, `int ret`, `step = 1` initialisers and the file-flag sweep don't give it.
 - DialUp_GetGPRSContext (08161f20, C in out/wip/pss-r5c, 323 of 440 halfwords, 12 bytes short): `AT+CGDCONT?`
   over `/dev/<device>`, then two passes per `+CGDCONT: ` line (pass 1 sizes and reallocs the 24-byte entry array
   with its strings behind it, pass 2 fills it). Control flow and the two `switch (field)` (jump table for the field
@@ -513,7 +542,8 @@ noted. Halfword and line counts are the size of the difference.
   change the frame (94 halfwords). `j = best`, `j = state2`, `j = idx + 1` keep 3; `state3 = i = 0` or
   `i = 0; state3 = i;` before the loop give 23. `__asm__ ("" : "+r" (ret)); for (j = ret; ...` (anywhere between
   `best = 0` and the loop) gives the `mov r11,r8` copy but schedules it after the `cmp/ge` (4); `"+r"` on `i` before
-  `state3 = i` or on a `j = ret` copy gives 47-95.
+  `state3 = i` or on a `j = ret` copy gives 47-95. `state3 = 0` moved after `*out`, before `ret = 0` or after the
+  deadline call gives 3-71, and a `notify == 0` if/else gives 58.
 - btlink_devctl (081d5550, C in out/wip/btlink_devctl.c): reshaped. Case 0 and case 1 are inline helpers whose
   results go to `ret` through one shared `mov r0,r9` (write(c, ptr, arg) with `ret = -1; if (r == 2) ret = n; else if
   (r == 11) ret = 0;`, pair(c, ptr) owning `a` with nested `if (c->f4 == 0)`, `if (e) {...} else {...; return ret;}`),
