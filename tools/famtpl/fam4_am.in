@@ -1,0 +1,20 @@
+//@family 086990e0
+//@head -fno-omit-frame-pointer
+//@shared-begin
+#include "CHBTrace.h"
+void eventInfoInit(const CHBTraceInfo *info, const char *name) __asm__("FUN_08084e20");
+void eventInfoFini(const CHBTraceInfo *info) __asm__("FUN_08084e30");
+//@shared-end
+extern const CHBTraceInfo trace@@A@@ __asm__("@@P2@@");
+extern const char name@@A@@[] __asm__("@@P3@@");
+void f@@A@@(int initialize, int priority) __asm__("FUN_@@A@@");
+void f@@A@@(int initialize, int priority)
+{
+    int k = 0xffff;
+    int g = priority == k && initialize == 1;
+    if (int c = g)
+        eventInfoInit(&trace@@A@@, name@@A@@);
+    g = priority == k && initialize == 0;
+    if (int c = g)
+        eventInfoFini(&trace@@A@@);
+}
