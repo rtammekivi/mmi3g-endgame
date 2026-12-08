@@ -173,8 +173,15 @@ generated from the firmware file.
   fields through `r0`, passes `ctx` back from `fpul` (`sts fpul,r4`) and keeps `k` at `@(52)` and `ok` at `@(56)`.
 - `HWGTextElement_updateDrawList` (`0x1b504`) is a large float function parked at first sight; its C is a
   stub keeping the warning string.
-- Drawable, parked at first sight or after a try or two: `HWGDrawable_updateShadow` (`0x16f3c`) and `render`
-  (`0x17dc4`) are large float functions, their C is a stub (`render`'s
+- `HWGDrawable_updateShadow` (`0x16f3c`, 689 of 720) is `void (d, mesh, unsigned *cache, unsigned color, int
+  premultiply)`: the fade stops' colours (`fadeAlpha` of each `hgFloor`ed stop, alpha scaled, premultiplied,
+  red and blue swapped through `hgByteToFloat`/`hgUnitToByte`) set with `meshSetColors`, else `setColor`. The
+  draft's shapes: the left stop `hwgFadeColor(color, a)` (`return a < 1.0f ? hwgColorAlpha(c, a) : c;`), the right
+  one written out (`c = color;` before the `fadeAlpha` call), `colors[i * 4] = colors[i * 4 + 2] = swap(c)`. Left:
+  the original's left stop spills the inline's copy of `color` for `>> 24` and returns `color` itself, ours the
+  reverse; the premultiply result sits in `r0` where ours has `r5`, and `hgFloor`'s result in `fr2`, ours `fr1`.
+- Drawable, parked at first sight or after a try or two: `HWGDrawable_render` (`0x17dc4`) is a large float
+  function, its C is a stub (`render`'s
   keeps the `2.25` kernel table); `drawSelf` is a draft (the original keeps `x` in `r11` through `fpul` and does
   not fold `-1 >> 24` in the colour helper). An in-place alpha helper on `unsigned *` keeps the shift unfolded and
   the body shape (175 of 190), but `x` stays in `fr15`; copying it through `HGFloat` (as float or as int bits) does
