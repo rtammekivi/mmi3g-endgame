@@ -149,6 +149,11 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   First-loop forms (`for`/`while`, `i++` in the subscript or the body), `ret = 0` before or after the first loop and
   a separate counter for the second loop stay at 162-168 lines: the second loop's register set (the original
   hoists `io_log` but reloads `strcmp`, ours hoists both) is the real difference.
+  Five empty asms at the head of the second loop body (5-8 work; in the draft) fix that loop: `strcmp` reloaded,
+  r8/r9/r12/r13 as in the original, 139 to 22 halfwords; a `for` first loop gives 20. Left: the first loop's
+  first read through `ret`'s slot (`mov.l @(4,r14),r0; mov.l @(r0,r1),r4`; the original also stores `ret`'s zero
+  and -1 from r0, ours r1). `i = ret`, `ret = i = 0`, `for (i = ret; ...)` and `ret` assigned after its
+  declaration don't bring it back.
 - WMS (2.95 `-O2`): a shared `goto fail` vs an inline `return <err>;` per error block changes loop-invariant and CSE
   register choices, not only block layout; error-first blocks with their own unlock let cross-jumping merge arms the
   way the original does (`wms_stop.c`, `wms_set_resource.c`, `wms_poller.c`, `wms_wait_event.c`).

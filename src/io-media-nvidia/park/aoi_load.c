@@ -47,11 +47,15 @@ int aoi_load(void *unused, struct aoi_cfg *cfg)
     void *p;
 
     AoSetLogger(aoi_logger);
-    i = 0;
-    while ((p = aoi_statics[i++]) != 0)
+    for (i = 0; (p = aoi_statics[i]) != 0; i++)
         AoAddStatic(p);
     i = 0;
     while ((n = node_child_at(cfg->root, i++)) != 0) {
+        __asm__ volatile ("");
+        __asm__ volatile ("");
+        __asm__ volatile ("");
+        __asm__ volatile ("");
+        __asm__ volatile ("");
         name = node_name(n);
         if (strcmp(name, str_load)) {
             io_log(str_aoi, 3, msg_unexpected, name);
