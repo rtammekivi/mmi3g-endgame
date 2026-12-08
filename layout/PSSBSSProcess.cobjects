@@ -2614,6 +2614,7 @@
 08163a84 src/PSSBSSProcess/GPhoneParse_UInt.c
 08163af8 src/PSSBSSProcess/GPhoneParse_Int.c
 08163b5c src/PSSBSSProcess/GPhoneParse_QuotedString.c
+08163c4c src/PSSBSSProcess/GPhoneParse_QuotedText.c
 08163e90 src/PSSBSSProcess/GPhoneParse_Number.c
 08163f38 src/PSSBSSProcess/GPhoneParse_String.c
 08163fa0 src/PSSBSSProcess/Ucs2Hex_IsAsciiHex.c

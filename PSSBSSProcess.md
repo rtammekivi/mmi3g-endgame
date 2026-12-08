@@ -478,7 +478,8 @@ noted. Halfword and line counts are the size of the difference.
   original keeps the nibbles in frame slots (16-byte frame: pointer 4, loop counter 8, low nibble 12, high nibble 1),
   stores the low one into slot 0 only after the loop, reloads the converter address each iteration and indexes `out`
   with the separate `idx` (`out[idx]`, `out[idx + 1]`, `idx += 2`). The `toa` switch needs `int t` (signed `cmp/gt`).
-  volatile `lo`/`hi` and a `nib[2]` array tried.
+  volatile `lo`/`hi`, a `nib[2]` array, and separate arrays for the low (slot 12) and high nibble (slot 1) with
+  `d[0] = e[0]` after the loop tried.
 - SIMClient_callback (0815ebe8, C in out/wip/pss-r5b/SIMClient_callback.c, 13 halfwords): two
   `__asm__ volatile ("" : : "r" (c));` (before `if (ev == 0)` and before the `switch`) give the original's ev r9 /
   c r8 (c needs 8 refs to outrank ev's 7 over a shorter range). Left: copyprop (`-fcprop-registers`) rewrites the ev
@@ -511,8 +512,6 @@ noted. Halfword and line counts are the size of the difference.
   `--param max-cse-path-length` 1-30 don't help; `j = l->pending` folds to the constant as well and `j = state`/`j = *out`
   change the frame (94 halfwords). `j = best`, `j = state2`, `j = idx + 1` keep 3; `state3 = i = 0` or
   `i = 0; state3 = i;` before the loop give 23.
-- GPhoneParse_QuotedText (08163c4c, C in out/wip): n/sep swapped and `quoted`/`ret` not spilled; backtrack loop test
-  order and the `**p != '"'` fail path still open.
 - btlink_devctl (081d5550, C in out/wip/btlink_devctl.c): reshaped. Case 0 and case 1 are inline helpers whose
   results go to `ret` through one shared `mov r0,r9` (write(c, ptr, arg) with `ret = -1; if (r == 2) ret = n; else if
   (r == 11) ret = 0;`, pair(c, ptr) owning `a` with nested `if (c->f4 == 0)`, `if (e) {...} else {...; return ret;}`),
