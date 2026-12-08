@@ -474,11 +474,15 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
 - `FUN_080e9d40`, `FUN_080ea0a0` (TS put video/audio, `src/io-media-nvidia/park/nv_ts_put_video.cc`,
   `nv_ts_put_audio.cc`): video spills `&oa` into a second slot across the assert fprintf (12-byte frame vs 8); audio
   as a member with `NvTsObj *o = i.ob.m_pT` takes its first `ob` test r0-indexed off `this` (as the original) from
-  an r0 dummy set by a volatile asm after `i.type = id` and used after the second test (any of r0, r3-r7), 4 of 448
-  halfwords; a cast pointer, `i.ob.get()`, nested ifs and the field read in the test don't do it. Left: the
-  prologue's `data` spill store issues after `add r4,r8` (the original has it first) and the last assert block's
-  `fprintf` address takes r11 where the original keeps r0. Further dummies, asm runs and asm uses of the
-  parameters at every statement don't move either.
+  an r0 dummy set by a volatile asm after `i.type = id` and used after the second test (any of r0, r3-r7); a cast
+  pointer, `i.ob.get()`, nested ifs and the field read in the test don't do it. `pcr_valid` is
+  `__attribute__((may_alias))`: in alias set 0 its load conflicts with the `data` spill slot, so sched2 issues the
+  spill store first as the original does (2 of 448). Left: the assert block after `nv_bq_get` takes r11 for the
+  `fprintf` address where the original keeps r0. That chain is r0 before regrename, which picks the register with
+  the oldest tick; ours renamed the `len +=` chain to r0 just before. The `if (!p) { if (fprintf(...)) --*0; }`
+  form there keeps r0 but drops the `&&` result reload; pinned `fprintf` pointers, r11/r12-r14 dummies inside the
+  assert, `__builtin_expect` on either test, other `len`/`memcpy` spellings, a pin/asm greedy sweep and a
+  `may_alias` sweep over every field don't.
 - Base-class member form (`nv_aud_src_get_time.cc`, `nv_aud_src_seek.cc`, `nv_src_d_seek.cc`): use inherited fields
   directly; where the original adds the base offset only inside a branch, take a base pointer local there.
   `step = X; if (rate > N) { step = Y; ... }` defaults fix literal-pool order (`nv_ps_src_set_speed.cc`).
