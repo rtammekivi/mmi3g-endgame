@@ -88,6 +88,18 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   block whose compare loads its own 1 (DA_vcExport_Key_SOUND, DA_vcExport_Key_ORG, VCExportEvent). The opaque
   belongs in the arm: one on the first `ret = 1` stops dbr's backward scan, so the store before the first test
   stays out of the `bt` slot.
+- **A bit test through `@(r0,rK)`**: `mov.w K,r1; mov rB,r0; mov #1,r2; mov.l @(r0,r1),r1; and r2,r1` (constant
+  in rK, base copied to r0) where ours folds the offset is `(plus base k)` with k a pseudo: `int k; __asm__ ("" :
+  "=r" (k) : "0" (0xf0) : "r0"); if (*(unsigned int *)((char *)m + k) & 1)` (VCard_GcfMsgMgr_Call_RecvAcceptCB).
+- **A store-flag into a 1-bit field**: `cmp/eq #1; subc rX,r0; and #1` is `o->flag = -(x == 1);`.
+- **One zero for several stores**: zero stores whose register and order the original fixes (one `mov #0` reused
+  across stores of different fields) are a laundered local `int z = 0; __asm__ ("" : "+r" (z));` used by all of them
+  (sPhone_Callback).
+- **An error call with an empty slot**: `mov.l @rX,r4; mov.l msg,r5; bra; nop` in the original where ours fills the
+  slot with the r4 load means the plain argument order: an asm before the call reorders the loads so the r4 load
+  joins the crossjumped tail and dbr steals it.
+- **A loop's return block**: loop.c moves a loop exit's `return` block to the last barrier before the target label,
+  so for it to land after an arm, that arm must end in a jump (an early `return ret`, btlink_devctl).
 - **Volatile globals**: a byte the original stores early and whose `bra` delay slot gets the next block's load instead (dbr skips a volatile store) is a `volatile` object: obex_connected's `*(volatile unsigned char *)&obex_btState = ev;`. A dead store the original keeps (`o->mapped = 0;` before `o->mapped = 1;`) with the other field stores between them in source order is a struct of `volatile` fields (`nvma_rm_heap_create.cc`).
 - **Byte stores sunk below independent insns**: a header byte store (`f[1] = len + 2`) the original issues late,
   after the next field's address and the following test, where ours issues it right away, is a store through a
