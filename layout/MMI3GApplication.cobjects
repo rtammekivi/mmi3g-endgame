@@ -1634,6 +1634,7 @@ split src/MMI3GApplication/eng/CEngBt41C.cc
 split src/MMI3GApplication/eng/CEngBt41D.cc
 split src/MMI3GApplication/eng/CEngBt41E.cc
 split src/MMI3GApplication/eng/CEngBt41G.cc
+split src/MMI3GApplication/eng/CEngBt45A.cc
 split src/MMI3GApplication/bt/CSmsBt42A.cc
 split src/MMI3GApplication/bt/CSmsBt42B.cc
 split src/MMI3GApplication/bt/CSmsBt42C.cc
