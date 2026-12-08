@@ -894,6 +894,7 @@
 08110060 src/io-media-nvidia/nv_video_ipc_thread_dtor.cc
 08110be0 src/io-media-nvidia/nv_ipc_capture.cc
 08111640 src/io-media-nvidia/nv_ipc_capture_ops.cc
+081121c0 src/io-media-nvidia/nv_ipc_zoom.cc
 08112300 src/io-media-nvidia/nv_ipc_capture_cb.cc
 081126c0 src/io-media-nvidia/nv_render_mgr_thunks.cc
 08112820 src/io-media-nvidia/nv_video_ipc_queue.cc

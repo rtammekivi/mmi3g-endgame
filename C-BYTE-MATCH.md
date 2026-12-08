@@ -353,6 +353,10 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   source change can swap two callee-saved registers before sweeping (fbus_handleBtRx). Asm uses kept from an
   earlier greedy search add refs and live length too: dropping two of them in supervise (mmelauncher) put `mlog`,
   `fd` and `timeout` in the original's r11/r12/r13 at once, where every new block had been compensating.
+- **Expect on an inline's lazy-init guard sinks its pointer**: under `-O2` a pseudo's rank weighs its refs by block
+  frequency, so a `__builtin_expect(guard == 0, 0)` on an inlined init block (refs of the gcse'd object address in
+  cold blocks) ranks that address last and permutes every callee-saved register after it. The plain `if` gave the
+  original's order at once (io-media-nvidia `nv_ipc_zoom.cc`, 29 lines to 0).
 - **Constant-initialised local losing its register to a short pseudo**: a long-lived `char *cmd = 0;` whose
   callee-saved register the original keeps while a short-lived flag (`line == 0` across one call) takes the next
   one: update_equiv_regs doubles `cmd`'s live length for the constant first set, and no ref count makes up for it.

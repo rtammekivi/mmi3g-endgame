@@ -618,9 +618,7 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   an inline helper taking the pointer, cse/gcse/strict-aliasing flags; an asm-laundered pointer gives `@(32,r5)` but
   loads the zero twice. Suspect a temporary or distinct object for the second call's argument.
   `FUN_08111f20` (SwitchSource, `park/nv_ipc_switch_source.cc`): the original reloads `busy` (0xe0) after the
-  `c.pal` block and keeps a dead `c.x0` store; `FUN_081121c0` (Zoom, `park/nv_ipc_zoom.cc`): call-saved registers
-  permuted (`this` r14, guard r10, trace object r11, `option` r12, trace call r13; ours r13/r11/r14/r10/r12). The
-  trace arguments read inline, either local alone, the locals swapped, `*const z` and a `*const self` don't help. The unit's linkonce tail (0x81126c0-0x8112d80: render manager tcf, inline dtors, `-4` thunks, the
+  `c.pal` block and keeps a dead `c.x0` store. The unit's linkonce tail (0x81126c0-0x8112d80: render manager tcf, inline dtors, `-4` thunks, the
   `CNvQueue<NvVideoIpcPacket>` ctor/dtor and `CNvWorkerThread<NvVideoIpcPacket, 32>` D1/D0) matches as plain C
   functions plus templates (`nv_render_mgr_thunks.cc`, `nv_video_ipc_queue.cc`, `nv_video_ipc_dtors.cc`). Still
   asm: `CNvVideoIpcThread` (`CNvWorkerThread` at +4, private) C2/C1 0x810f420/0x810fa40; its D2/D1/D0
