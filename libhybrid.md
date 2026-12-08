@@ -208,7 +208,7 @@ generated from the firmware file.
   `version` read through `*(volatile int *)&version` at each test and the tail `if (r == 0) return 0; return r;`.
   Left: the two early `return 0`s zero through `r1` where the original uses `r0`, and `hgeglLoadVG`'s address
   goes in `r1` against the original's `r0`; a pinned `r0` zero, `return r` or `return f` there and a local for
-  `s->vg` don't move them.
-- `vgiStateRelease` (`0x2a8ac`, 65 of 104): the original copies the read surface into `r3` and decrements through a
-  copy of the count, and recomputes the binding base per block; pointer locals, `--`/`-1` forms and a binding
-  pointer don't give it. Pinning the surface to `r3` and the count to `r2` loses the per-block base (70 of 104).
+  `s->vg` don't move them. All three are reload registers (the zeros are the secondary reload of `const 0` into
+  `fpul`, the address the call's scratch): `find_reg` takes `r1` first by `REG_ALLOC_ORDER`, so in the original
+  `r1` was live or set at those insns. Inline helpers for either case, `goto` to a shared `return 0`, and
+  `r = 0; break;` exits all move the prologue (67 to 103 of 122).

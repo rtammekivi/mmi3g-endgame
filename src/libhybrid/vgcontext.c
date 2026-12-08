@@ -51,15 +51,19 @@ void vgiStateSetSurfaces(VGIState *st, void *fence, VGISurface *draw, VGISurface
 void vgiStateRelease(VGIState *st)
 {
     VGISurface *s;
+    VGISurface *r;
     if ((s = st->bind.draw) != 0) {
         s->refs--;
         vgiImageRelease(s->image, 0);
         st->bind.draw = 0;
     }
-    if ((s = st->bind.read) != 0) {
-        if (--s->refs == 0)
+    if ((r = st->bind.read) != 0) {
+        VGISurface *t = r;
+
+        __asm__ ("" : "+r" (t));
+        if ((t->refs = r->refs - 1) == 0)
             st->bind.read->bound = 0;
-        vgiImageRelease(s->image, 2);
+        vgiImageRelease(t->image, 2);
         st->bind.read = 0;
     }
     if ((s = st->bind.mask) != 0) {

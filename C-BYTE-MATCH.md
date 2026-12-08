@@ -1005,6 +1005,10 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   map each register to the half's values: the original reused one variable for an unrelated value of the other
   half (`e` as the second half's maximum, `s` as its end) and a fresh local for the first half's maximum
   (HWGDrawable_intersect).
+- **Pointer copied after its test, first field read through the original**: `mov r1,r3; mov.l @r1,r1` then every
+  later access through `r3` is a laundered copy whose first read uses the uncopied pointer, `t = r; __asm__ (""
+  : "+r" (t)); if ((t->refs = r->refs - 1) == 0)`. `r` in `r1` where other blocks' pointer sits in `r2` is its own
+  block-only local, not the variable the other blocks share (vgiStateRelease).
 - **Loop pointer copied before its loop**: a typed pointer the original copies out of the parameter (`mov r4,r1`)
   ahead of a store loop, where ours coalesces it with the parameter, unmoved by local scope or indexed loops,
   takes the copy's register pinned: `register unsigned *q32 __asm__("r1");` (vgiPixelFill, both loop pointers in
