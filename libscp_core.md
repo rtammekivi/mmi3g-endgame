@@ -43,6 +43,13 @@ generated from the firmware file.
   after the clamp keeps `r6` live over `n`, and the `*len` read then goes through `r6` as in the original; `n`
   lands in `r2` (the original's `cap` load register is `r1`), and pinning `n` to `r1` on top of it spills again.
   `rd = m->rd; cap = m->cap; t = rd + cap + ...;` in both arms loads `rd` before `cap` as the original (130).
+  The clamp as an inline `sMin(a, b)` (`if (a > b) a = b; return a;`, called `n = sMin(n, *len);` after `n = m->cap
+  - m->avail;`) matches everything up to the wrap path, `n` in `r1` and `*len` read through `r6` included, and with
+  the shrink's field tests and no `ret = 0;` before `m->rd = t % cap` the draft has 156 of 196 lines (181
+  ignoring registers). Left: in the wrap path the original loads the `memcpy` address into `r2` before `m->rd = 0`
+  and copies `n - tail` to `r6` in the delay slot (ours: `r6` first, address in `r1`; no order of `n = *len`,
+  `buf += tail`, `tail = n - tail`, `m->rd = 0` or a barrier moves it), and the shrink's copy of `m` (`mov r9,r11`)
+  with its `ret` in `r13`.
 - A `switch` whose bodies sit in the original's order puts the case bodies in source order and the compares in value
   order (`GCFMem_Seek`: `case 2` written first); a failure block that sits ahead of the success block needs a `goto`
   to the later one.
