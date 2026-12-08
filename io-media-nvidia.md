@@ -416,7 +416,11 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   `nv_src_notify` gives 27 at best (`fail` void).
 - `FUN_080ebb60` (PS trick-play process, `src/io-media-nvidia/park/nv_ps_src_process.cc`): blocks match; the original
   keeps `r` in r0 into the shared fail block and returns through r1, ours copies to r2 and returns in r0. Member form,
-  per-site Fail blocks and flags don't help.
+  per-site Fail blocks and flags don't help. The draft (77 of 272) returns through `int ret` (`ret = 0` for
+  0x80000012, else `ret = 1` and the fail test), which gives the `mov #0,r1`/`mov #1,r1`/`mov r1,r0` tail, and
+  stores `cur`/`mode`/`limit` after the backward loop's `break`; left: the seek result copied to r2 before
+  its `shld` test and the limit constants in scratch registers where the original hoists them into r11/r12.
+  `do`/`while` and a per-site fail call don't help.
 - `FUN_080ec280` (PS put packet: SCR drift offset, PTS scaling, trick-play I-frame scan for `00 00 01 b3`/picture
   type, `src/io-media-nvidia/park/nv_ps_src_put.cc`): flow and block order match, ~410 halfwords of register choices.
   The original keeps `s` in r13 and the packet in r14 and spills `s + 0xd3c` (4-byte frame); ours has no frame. In
