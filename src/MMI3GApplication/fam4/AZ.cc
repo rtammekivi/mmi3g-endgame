@@ -5,23 +5,3 @@ struct G {
     G(const void *, ...);
     ~G();
 };
-void f08689f8c(char *self, int a) __asm__("FUN_08689f8c");
-void f08689f8c(char *self, int a)
-{
-    G g(*(const void **)(self + 24));
-    *(int *)(self + 4) = a;
-}
-
-void f08689fec(char *self, int a) __asm__("FUN_08689fec");
-void f08689fec(char *self, int a)
-{
-    G g(*(const void **)(self + 24));
-    *(int *)(self + 16) = a;
-}
-
-void f0868a04c(char *self, int a) __asm__("FUN_0868a04c");
-void f0868a04c(char *self, int a)
-{
-    G g(*(const void **)(self + 24));
-    *(int *)(self + 20) = a;
-}

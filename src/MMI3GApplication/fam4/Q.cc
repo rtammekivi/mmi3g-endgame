@@ -5,14 +5,3 @@ struct G {
     G(const void *, ...);
     ~G();
 };
-void f08689fc4(char *self) __asm__("FUN_08689fc4");
-void f08689fc4(char *self)
-{
-    G g(*(const void **)(self + 24));
-}
-
-void f0868a024(char *self) __asm__("FUN_0868a024");
-void f0868a024(char *self)
-{
-    G g(*(const void **)(self + 24));
-}

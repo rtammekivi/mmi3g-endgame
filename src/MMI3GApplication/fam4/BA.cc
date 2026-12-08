@@ -6,15 +6,6 @@ struct G {
     ~G();
 };
 int h086865d4(char *, int) __asm__("FUN_08609dd0");
-void f086865d4(char *self, int a) __asm__("FUN_086865d4");
-void f086865d4(char *self, int a)
-{
-    char *q = self + 124;
-    __asm__("" : "+r"(q));
-    G g(*(const void **)(q + 8));
-    h086865d4(self + 88, a);
-}
-
 int h086d7f14(char *, int) __asm__("FUN_08609dd0");
 void f086d7f14(char *self, int a) __asm__("FUN_086d7f14");
 void f086d7f14(char *self, int a)
