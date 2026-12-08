@@ -1039,6 +1039,9 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   tested there, then reloaded into a callee-saved register for every later access, while the failure paths free
   the frame copy, is two variables: `mem = alloc(); if (mem == 0) ...; sf = mem;` with `free(mem)` in the
   cleanups (eglCreatePbufferSurface).
+- **A bit test branched, the comparisons after it or-ed**: `and #1; tst; bt next` then `negc`/`negc`/`or` of two
+  equality tests is `(r & 1) && (api == A && v == 1)` with the parentheses: written flat, fold first merges the bit
+  test with `api == A` into `movt`/`and` and branches on `v` (eglCreateContext).
 - **MIN/MAX operand order**: `x = a >= b ? a : b` expands as `x = a; if (a >= b) skip; x = b` (`cmp/hs b,a; bt`);
   `b < a ? a : b` tests `cmp/hs a,b; bf` and `a < b ? b : a` starts from `b`. For the minimum, `b < a ? b : a` gives
   `x = a; cmp/hi b,a; bf` (GCFMem_PutMemBlock's `low`/`high`).

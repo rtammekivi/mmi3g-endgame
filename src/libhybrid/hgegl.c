@@ -626,7 +626,129 @@ int eglBindAPI(int api)
 
 EGLContext eglCreateContext(EGLDisplay dpy, EGLConfig config, EGLContext share, const int *attribs)
 {
-    return 0;
+    int renderable;
+    HGEGLState *s;
+    HGEGLThread *t;
+    HGEGLDisplay *d;
+    HGEGLContext *sh, *c;
+    HGEGLContext *first;
+    void *native;
+    int api, version;
+
+    t = hgeglGetThread();
+    s = t != 0 ? t->state : 0;
+    if (s == 0 || t == 0)
+        return 0;
+    hgeglSetError(EGL_SUCCESS, t);
+    if (t->api == EGL_NONE) {
+        hgeglSetError(EGL_BAD_MATCH, hgeglGetThread());
+        return 0;
+    }
+    d = hgeglGetDisplay(dpy, s);
+    api = t->api;
+    version = 1;
+    if (d == 0) {
+        hgeglSetError(EGL_BAD_DISPLAY, hgeglGetThread());
+        return 0;
+    }
+    if (d->initialized == 0) {
+        hgeglSetError(EGL_NOT_INITIALIZED, hgeglGetThread());
+        return 0;
+    }
+    sh = hgeglFindContext(d, share);
+    while (attribs != 0 && *attribs != EGL_NONE) {
+        int attr = *attribs++;
+        int value = *attribs++;
+
+        if (attr == EGL_CONTEXT_CLIENT_VERSION) {
+            version = value;
+            if (api != EGL_OPENGL_ES_API) {
+                hgeglSetError(EGL_BAD_ATTRIBUTE, hgeglGetThread());
+                hgeglUnlockAll(sh, 0, 0);
+                return 0;
+            }
+        } else {
+            hgeglUnlockAll(sh, 0, 0);
+            hgeglSetError(EGL_BAD_ATTRIBUTE, hgeglGetThread());
+            return 0;
+        }
+    }
+    if (!hgeglValidVersion(api, version)) {
+        hgeglSetError(EGL_BAD_ATTRIBUTE, hgeglGetThread());
+        hgeglUnlockAll(sh, 0, 0);
+        return 0;
+    }
+    if (!hgeglContextMatches(share, sh, api, version)) {
+        hgeglSetError(EGL_BAD_CONTEXT, hgeglGetThread());
+        hgeglUnlockAll(sh, 0, 0);
+        return 0;
+    }
+    if (!hgeglConfigValid(config, s)) {
+        hgeglSetError(EGL_BAD_CONFIG, hgeglGetThread());
+        hgeglUnlockAll(sh, 0, 0);
+        return 0;
+    }
+    eglGetConfigAttrib(dpy, config, EGL_RENDERABLE_TYPE, &renderable);
+    if (!((renderable & EGL_OPENGL_ES_BIT) && (api == EGL_OPENGL_ES_API && version == 1)
+        || (renderable & EGL_OPENGL_ES2_BIT) && (api == EGL_OPENGL_ES_API && version == 2)
+        || (renderable & EGL_OPENVG_BIT) && api == EGL_OPENVG_API)) {
+        hgeglSetError(EGL_BAD_CONFIG, hgeglGetThread());
+        hgeglUnlockAll(sh, 0, 0);
+        return 0;
+    }
+    first = d->contexts;
+    c = vgiAllocTagged(hgeglTag(), sizeof *c);
+    if (c == 0) {
+        if (sh != 0)
+            hgeglLockUnlock(sh->lock);
+        hgeglSetError(EGL_BAD_ALLOC, hgeglGetThread());
+        return 0;
+    }
+    memset(c, 0, sizeof *c);
+    native = hgeglContextCreateNative(sh, first, api, s, version);
+    if (native == 0) {
+        vgiFreeTagged(hgeglTag(), c);
+        if (sh != 0)
+            hgeglLockUnlock(sh->lock);
+        hgeglSetError(EGL_BAD_ALLOC, hgeglGetThread());
+        return 0;
+    }
+    if (sh != 0) {
+        c->lock = sh->lock;
+        hgeglRefInc(&c->lock->ref);
+    } else {
+        c->lock = vgiAllocTagged(hgeglTag(), sizeof *c->lock);
+        if (c->lock == 0) {
+            hgeglContextInit(c, native, api, version);
+            hgeglContextUninit(c, s);
+            vgiFreeTagged(hgeglTag(), c);
+            hgeglSetError(EGL_BAD_ALLOC, hgeglGetThread());
+            return 0;
+        }
+        memset(c->lock, 0, sizeof *c->lock);
+        if (!vgiMutexInit(c->lock)) {
+            vgiFreeTagged(hgeglTag(), c->lock);
+            hgeglContextInit(c, native, api, version);
+            hgeglContextUninit(c, s);
+            vgiFreeTagged(hgeglTag(), c);
+            hgeglSetError(EGL_BAD_ALLOC, hgeglGetThread());
+            return 0;
+        }
+    }
+    hgeglContextInit(c, native, api, version);
+    c->config = config;
+    hgeglRefInit(&c->ref);
+    vgiMutexLock(d->contextLock);
+    hgeglContextAdd(d, c);
+    vgiMutexUnlock(d->contextLock);
+    if (sh != 0) {
+        EGLContext h = c->handle;
+
+        hgeglRefDec(&sh->lock->ref);
+        vgiMutexUnlock(sh->lock);
+        return h;
+    }
+    return c->handle;
 }
 
 EGLDisplay eglGetDisplay(void *native)
@@ -1509,7 +1631,7 @@ void *hgeglContextCreateNative(HGEGLContext *share, HGEGLContext *first, int api
     return r;
 }
 
-void hgeglContextInit(HGEGLContext *c, void *native, int api, short kind)
+void hgeglContextInit(HGEGLContext *c, void *native, int api, int kind)
 {
     c->native = 0;
     c->vgContext = 0;

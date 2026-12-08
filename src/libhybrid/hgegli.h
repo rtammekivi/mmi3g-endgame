@@ -27,6 +27,9 @@
 #define EGL_NON_CONFORMANT_CONFIG 0x3051
 #define EGL_TRANSPARENT_RGB 0x3052
 #define EGL_BAD_MATCH 0x3009
+#define EGL_OPENGL_ES_BIT 1
+#define EGL_OPENGL_ES2_BIT 4
+#define EGL_CONTEXT_CLIENT_VERSION 0x3098
 #define EGL_LARGEST_PBUFFER 0x3058
 #define EGL_NO_TEXTURE 0x305c
 #define EGL_TEXTURE_RGBA 0x305e
@@ -130,7 +133,7 @@ struct HGEGLSurface {
 };
 
 struct HGEGLContext {
-    int unk00;
+    EGLConfig config;
     HGEGLDisplay *display;
     HGEGLContext *prev;
     HGEGLContext *next;
@@ -207,6 +210,7 @@ extern int hgeglValidAPI(int api) __asm__("FUN_000230e6");
 extern int hgeglValidVersion(int api, int version) __asm__("FUN_00023104");
 extern int hgeglHasAPI(int which, HGEGLState *s) __asm__("FUN_0002313a");
 extern HGEGLContext *hgeglFindContext(HGEGLDisplay *d, EGLContext ctx) __asm__("FUN_00022a0c");
+extern void hgeglContextUninit(HGEGLContext *c, HGEGLState *s) __asm__("FUN_00024124");
 extern void hgeglContextRemove(HGEGLContext *c, HGEGLState *s) __asm__("FUN_00024178");
 extern void hgeglContextDestroy(HGEGLContext *c, HGEGLDisplay *d) __asm__("FUN_000241d8");
 extern EGLDisplay hgeglDisplayFor(void *native, HGEGLState *s) __asm__("FUN_0002481c");
@@ -226,7 +230,7 @@ extern int hgeglSurfacePost(HGEGLSurface *sf, int swap, HGEGLThread *t) __asm__(
 extern void hgeglSurfaceResolve(HGEGLSurface *sf) __asm__("FUN_00025088");
 extern void hgeglStateInit(HGEGLState *s) __asm__("FUN_000251c2");
 extern HGEGLDisplay *hgeglGetDisplay(EGLDisplay dpy, HGEGLState *s) __asm__("FUN_000228e0");
-extern void hgeglContextInit(HGEGLContext *c, void *native, int api, short kind) __asm__("FUN_00023274");
+extern void hgeglContextInit(HGEGLContext *c, void *native, int api, int kind) __asm__("FUN_00023274");
 extern void *hgeglContextCreateNative(HGEGLContext *share, HGEGLContext *first, int api, HGEGLState *s,
     int version) __asm__("FUN_00023170");
 extern int hgeglConfigMaxSize(EGLConfig config, HGEGLState *s) __asm__("FUN_000232a8");
