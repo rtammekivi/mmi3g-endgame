@@ -1504,8 +1504,11 @@ When a function is within a few dozen halfwords and 5–10 plausible C shapes ex
   `media_audio_base_ctor.cc`, `m_ent[91].def = 1;` twice); sweep "duplicate one store statement" over the body
   and then fix the store order the scheduler leaves.
 - **Two adjacent zero words each with its own `mov #0`** (in different registers, while other zeros share one):
-  a DImode zero, `*(long long *)&m.arg[8] = 0;`. cse shares one SImode zero pseudo among the int stores, but the
-  `long long` move splits after reload into one `mov #0` per word (io-media-nvidia `nedl_cmd22.c`).
+  a DImode zero. cse shares one SImode zero pseudo among the int stores, but a DImode move splits after reload
+  into one `mov #0` per word. Its type sets sched2's dependences: as `long long` it waits on every `long long`
+  load from another base (a pair copy off the incoming-argument pointer), as a struct of `int`s on every `int`
+  load; a `struct { long a, b; }` (or `void *`/`float` pair) conflicts with neither and schedules freely
+  (io-media-nvidia `nedl_msgs.c` cmd 22).
 - **Two fields loaded before the first of two tests**: `int l = rd.len; if (rd.more == 0) if (l == 0)` loads both
   ahead of the first branch; `&&` on two plain locals folds to one `or` test.
 - **`mov.l @(n,rP),r5; mov #0,r6` before a call is a 64-bit argument**: an `unsigned` field passed to an `unsigned long long` parameter (an `unsigned long long` member gives two loads), not a `P2 {a, 0}` struct (whose `mov #0,r6` is scheduled first and then fills the delay slot of a preceding `bf`).

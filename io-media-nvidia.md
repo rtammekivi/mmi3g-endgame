@@ -186,24 +186,6 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
 - The `int`-callee idiom isn't universal: `FUN_0809bf00` needs `void` callees and `FUN_0809c040` a mix, so try both.
   `-fno-regmove` in the cflags fixed `FUN_0809c7a0` (`nedl_surf_info.cc`); one shared loop counter for two loops
   fixed `FUN_0809d420`.
-- `FUN_0809a6a0` (NEDL cmd 22, `src/io-media-nvidia/park/nedl_cmd22.c`, 7 of 48 halfwords): the three zeros
-  (r2 for sync/result, r0 for `arg[9]`, r2 for `arg[8]`) are `*(long long *)&m.arg[8] = 0` (the DImode move splits
-  after reload into its own `mov #0` per word), without `-fforce-addr`. The paired copy is `d`/`e`, not `g`/`h`:
-  `*(long long *)&m.arg[3] = *(long long *)&d;` (or a `long long de` parameter) after `sync, result, cmd, a, b, c`
-  and before `f, g, h` and the zero gives `mov #22,r0` first and every register, and matches the first 16
-  instructions. Left: the original stores `c` (r7) after the call-address load, the `g` load and the `b` store, and
-  loads `e` into r7 after them; ours stores `c` and loads `e` right after the `d` load. All interleavings of `a`-`c`
-  with the other statements, `cmd` and zero positions, the pair on `e`/`f`, `f`/`g` or `g`/`h`, `long long`
-  parameters for every grouping of `b`-`h`, struct/`memcpy`/`double` pair copies, `long`/`void *`/`unsigned` stores
-  for `b`/`c` and 20 `-f` flags stay at 7 or above (`-fno-strict-aliasing` 25).
-  The order comes from sched2 alone (SH runs no sched1 here). The `arg[9]` zero store depends on the pair's `e`
-  load (an r5 = sp + 64 load sched2 can't tell from an r15 store, both `long long` alias set) and the call-address
-  load waits on that store for r0, so ours is the fixed chain `c` store (r7) -> `e` load (r7) -> zero -> call
-  address, with the `c` store at priority 26 winning the LUID tie. The original puts the zero and the call address
-  before the `c` store and the `e`/`f`/`g` loads but after the `d` and `h` loads: in its insn stream the zero
-  sat between the `d` and `e` loads, which one `long long` copy can't give. The zero at each position for each
-  pair choice (best 7, the draft), `double`/two-`int` zeros or a `double` pair (34-40), and `may_alias`, enum,
-  `volatile` or duplicated stores on each field (sp-based stores are told apart by offset anyway) stay at 7 or above.
 - `FUN_0809fba0` (NEDL worker capture step, `src/io-media-nvidia/park/nedl_worker_idle.cc`, SjLj, LSDA 0x837a986,
   to 0x80a01c0): full draft, same size and block layout, 551 of 784 halfwords off (registers and scheduling from the
   `memset` of the 40-byte id on). The frame needs the second lock as a separate class with the same `.set` ctor/dtor
