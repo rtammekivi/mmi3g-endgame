@@ -944,6 +944,14 @@ Before rewriting control flow or shuffling locals, verify every callee and param
 - **Nothrow libc import under its own name**: a hand `extern "C" int vsprintf(...) throw();` still gets a call-site
   store (the builtin's declaration wins); `int nv_vsprintf(...) throw() __asm__("vsprintf");` keeps it nothrow and
   links to the import (io-media-nvidia `nv_trace_vprint.cc`).
+- **No `<set>` in the 3.3.5 headers**: wrap `std::_Rb_tree` from `<map>` with `std::_Identity` and `std::less`,
+  and alias the emitted instantiations to the firmware's copies with `.set` plus `-linkonce=` (io-media-nvidia
+  `park/nv_obj_routes_set.cc`).
+- **Index arithmetic order**: `mul.l; sts macl; add base` (base added last) is `(T *)(i * sizeof(T) + (unsigned)p)`;
+  `&p[i]` puts the base first.
+- **Late call-address load (q3.3)**: a single-use symbol load for a call is moved next to the call by
+  `update_equiv_regs`, so it takes a late luid and loses equal-priority sched2 ties to earlier constants. Check with
+  `-dR -fsched-verbose=5`; function-pointer locals and argument forms don't keep it early.
 
 ## 5. Sweep small hypotheses instead of guessing one by one
 

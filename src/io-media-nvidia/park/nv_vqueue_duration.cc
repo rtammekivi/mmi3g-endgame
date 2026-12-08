@@ -13,9 +13,9 @@ struct NvStr {
     unsigned size() const { return rep()->len; }
     const char *c_str() const
     {
-        char *d = data();
-        d[size()] = Rep::terminal;
-        return d;
+        unsigned n = size();
+        data()[n] = Rep::terminal;
+        return data();
     }
 };
 
@@ -55,8 +55,8 @@ int nv_vq_duration(NvVq *const q, NvVqDur *out)
     long long v;
     ev.length(q->name.c_str(), &v);
     long long t = v * 8 / q->rate * 90000;
-    out->x = 0;
     out->t = t;
     out->valid = 1;
+    out->x = 0;
     return 0;
 }
