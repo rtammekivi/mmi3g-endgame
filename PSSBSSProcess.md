@@ -657,8 +657,6 @@ noted. Halfword and line counts are the size of the difference.
 - AC75_HandleLine (0816e034, draft lost): structure right; a `static __inline__` response helper taking `ctx = {&p,
   &status}` by value gives the original frame (p@0x368 ... ctx@0x37c, `d` spilled) but registers and the else block
   order are off. `req->code` must be unsigned.
-- GsmSia_Create (0817fca4, C in out/wip): keeps the constant 12 in r12. The other drivers' Create matched once the
-  `this` parameter was copied into a local (`struct X *h = d;`); here that alone isn't enough.
 - Mds_Dial (0817bc08): the original keeps a separate zero in r10 for the `h->f588`/`dbg.a` stores, ours reloads
   `st`'s 0 from its slot; not retried with the matched Dial template (`Iphone_Dial.c`).
 - Mds_PbDecodeUcs2Ext (081794c8, C in out/wip/unpark-pss-b2) and Mds_PbDecodeUcs2 (08179590): control flow right,

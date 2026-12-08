@@ -1030,6 +1030,9 @@ Before rewriting control flow or shuffling locals, verify every callee and param
 - **Retry a parked draft with its experimental asm removed**: empty `__asm__` statements left from an earlier round
   (a laundered zero, a volatile use of a pointer) can be what keeps a draft off; Ecall_Dial matched once
   `__asm__ ("" : "=r" (st) : "0" (0))` became `st = 0;` and the `__asm__ volatile ("" : : "r" (req))` was dropped.
+- **A constant set in a callee-saved register long before its first use** (`mov #12,r12` ahead of a run of calls
+  that never read it) is a local assigned at that point: `int n; ... n = 12;` before the calls, and every later use
+  (`SetNumber(.., n)`, `h->fc94 = n;`) reads `n`; a literal at the uses loads it fresh each time (GsmSia_Create).
 
 ## 5. Sweep small hypotheses instead of guessing one by one
 
