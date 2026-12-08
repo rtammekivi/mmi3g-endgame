@@ -1360,7 +1360,9 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   stored, `jsr inner`, its result stored, then `mov.l @(36,r14),r7` in the outer call's slot): nested in the
   argument list, GCC copies a register argument whose value is a frame MEM (cost over one insn) into a pseudo
   before the inner call (`precompute_register_parameters`), which then lives in a callee-saved register; a
-  separate statement for the inner call moves the stack adjust after it. Open in sPhone_ProcessResponseNOK.
+  separate statement for the inner call moves the stack adjust after it. Declaring the inner callee
+  `__attribute__((pure))` (after the `__asm__` label) makes the copy REG_EQUIV to its frame slot, so it is reloaded
+  in the delay slot instead (sPhone_ProcessResponseNOK, nested `sPhone_ReasonToString`).
 
 ## 5. Sweep small hypotheses instead of guessing one by one
 

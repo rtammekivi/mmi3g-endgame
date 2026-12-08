@@ -141,8 +141,7 @@ Ghidra-derived C drafts in out/wip/unpark-pss-a7 (decompiled with `DecompileOpti
 pool loads and `braf` far jumps constant; `gh3c.py` turns that output into compilable C with the callee names).
 
 Round a8 shaped the large Ghidra drafts into house-style C (out/wip/unpark-pss-a8; C-BYTE-MATCH.md "Ghidra drafts
-of big switches"): sPhone_ProcessResponseNOK went from 1843 to 25 halfwords, sNetAccess_ProcessThread from 311 to
-229 aligned lines.
+of big switches"): sPhone_ProcessResponseNOK matched, sNetAccess_ProcessThread went from 311 to 229 aligned lines.
 
 - DataAccess_Init (08061e24, C in out/wip/pss-low11, sDataAccess_CheckDefValues inlined): the field stores, the
   `cfg == 0` flag spill and the config reads match; the PropertyFilter part is a `switch (r)` with `case 9` first and
@@ -394,20 +393,6 @@ of big switches"): sPhone_ProcessResponseNOK went from 1843 to 25 halfwords, sNe
 - sPhone_OpenCallback (081294f4, 2680 bytes, first draft out/wip/unpark-pss-a6/sPhone_OpenCallback.c, 1324 vs 1340 halfwords,
   683 aligned lines): sPhone_RegisterNADEvents and sPhone_GetNADPower inlined; the event registrations fall through
   to the GPhone_Open part on error, the early GetString/GetInteger failures return 0 without freeing `resp`.
-- sPhone_ProcessResponseNOK (0812b470, 2264 halfwords; draft out/wip/unpark-pss-a8, 25 halfwords differ, all in one
-  case): `int ret = 0;` with 18 zeroed list words (frame 72), `if (p == 0) ret = 1; else if (resp == 0) { ret = 1;
-  Error(...); } else { switch (resp->reason) { case 2: case 3: case 4: case 1: } switch (resp->type) {...} }`, both
-  switches' case bodies in the original block order (jump-table read with out/wip/unpark-pss-a8/jt.py), the inner switch
-  on `resp->f4c` too, the callees' real prototypes (`void` free), `if (Send(...) != 0) { ret = 1; Error(...); }` with no
-  result temporary (a `r = Send(); if (r != 0)` keeps IdentifyCradle's `""`/0 registers swapped), Ghidra's `if (InitList
-  == 0) { ok } else { error }` inverted to `if (InitList(..) != 0 || ...) { error } else { ok }`, the dial call with
-  `sPhone_ReasonToString` nested in its arguments, case 100 setting `result =` its own string, and the SMS peek case as
-  `if (strstr) { if (PDU() != 0) { Error(); ret = 1; } } else if (Detail() != 0) { Error(); ret = 1; }` (crossjumped).
-  Left: ReadOperatorList (case 36). The original adjusts the stack and stores the three list arguments before the
-  `sPhone_ReasonToString` call and loads the first list into r7 in the `jsr` delay slot; nested in the argument list,
-  ours copies that list into r8 before the inner call (`precompute_register_parameters` copies a register argument whose
-  MEM costs over one insn), and as a separate statement the inner call comes first (25 halfwords, the best). `*&list`,
-  `reason` temporaries tried.
 - sPhone_ProcessResponseOK (0812c620, 6562 halfwords): this entry is really sPhone_ProcessResponse (its own
   `sPhone_ProcessResponse(): ...` strings: NULL checks, ResponseMgr_GetRespStruct/Remove, NOK call when
   `resp->reason != 0`) with sPhone_ProcessResponseOK inlined (`sPhone_ProcessResponseOK(): ...` strings and its
