@@ -1075,6 +1075,22 @@ Before rewriting control flow or shuffling locals, verify every callee and param
 - **Late call-address load (q3.3)**: a single-use symbol load for a call is moved next to the call by
   `update_equiv_regs`, so it takes a late luid and loses equal-priority sched2 ties to earlier constants. Check with
   `-dR -fsched-verbose=5`; function-pointer locals and argument forms don't keep it early.
+- **Null test branching into another path's flag store**: a `buf == 0` test whose `bt.s` lands on the free path's
+  `fail = 1` (one store, one reload for the test) is `if (buf == 0) goto err; if (...) { free(buf); err: fail = 1; }`;
+  an `else` arm of its own stores from another register and is not cross-jumped. Once the blocks match, a callee-saved
+  pair still swapped takes a pin on the member the playbook's sweeps leave wrong (`fmt` to r13, then the parameter copy
+  `p` to r10), and a load the original issues first in its block is that assignment moved above the store before it
+  (`num = number;` before `p->resp = resp;`, sModem_OpenDC_SysCallCB).
+- **Retry a parked draft with its experimental asm removed**: empty `__asm__` statements left from an earlier round
+  (a laundered zero, a volatile use of a pointer) can be what keeps a draft off; Ecall_Dial matched once
+  `__asm__ ("" : "=r" (st) : "0" (0))` became `st = 0;` and the `__asm__ volatile ("" : : "r" (req))` was dropped.
+- **A constant set in a callee-saved register long before its first use** (`mov #12,r12` ahead of a run of calls
+  that never read it) is a local assigned at that point: `int n; ... n = 12;` before the calls, and every later use
+  (`SetNumber(.., n)`, `h->fc94 = n;`) reads `n`; a literal at the uses loads it fresh each time (GsmSia_Create).
+- **Two branches for `x == K && p != 0`** (`cmp/eq; bf.s; tst; bt.s`) where ours does `movt`/`negc`/`and` is a
+  nested `if (x == K) { if (p != 0) ... }`; the `&&` form is if-converted into one test. A "far from the siblings"
+  function is still worth starting from the closest matched sibling: AppleIphone_UrcClcc matched in three drafts
+  from Hfp10Clcc_UrcClcc's source (its `pn = name; *pn = empty[0];` buffer init included).
 
 ## 5. Sweep small hypotheses instead of guessing one by one
 

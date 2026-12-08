@@ -636,10 +636,6 @@ noted. Halfword and line counts are the size of the difference.
   r5 or don't change it). Callee return types (void/int/char), if/else and `?:` forms of `ev.n` don't fix them.
   Retry: the asm-block search on `c`/`ev`/`r`/`why` gets 179, but its best block (an asm after case 5's
   `bt_l2chCfg(c, 4)`) turns the original's sibcall into a call, so it only points at the case 5/6 region.
-- sModem_OpenDC_SysCallCB (08165fb8, C in out/wip/unpark-pss-b2, 55 of 412 halfwords): frame, prologue and body
-  match with the tail order `resp, fmt, dial, mode, ln, num = number, fail`. Left: the original keeps `fmt` in r13
-  and spills `fail` to 40; ours keeps `fail` in r13 and spills `fmt`. Asm uses of `fmt`/`num`/`fail` at five
-  points and the tail-order sweep (480 orders) don't swap them.
 - The SAP driver event state machine (08164984, 615 insns, 180-byte frame, jump table) and sChat_Run (0816584c, 517
   insns) are not started. sChat_Run is a chat-script interpreter: a strcmp chain over keywords from
   sChat_GetToken (081657c8) and an inlined GCF request block shaped like send_driver_rx_request, frame 116.
@@ -649,6 +645,8 @@ noted. Halfword and line counts are the size of the difference.
   getError, calloc, `m == 0`) and one from r7 (getData, error, both decodes). `SendError; ret = 1` order,
   `error = 0` set before `ret = 0` and reusing `buf = rx->buf` give the best. Declaration orders, the
   decode/calloc chain shapes and all 128 before/after placements of `ret = 1` around the SendError calls don't.
+  Retry: ours groups decode1 with busy/getError and calloc with decode2 (reload picks r3 for one tail, r7 for the
+  other), not fixed.
 - SapDrv_Response (081643bc, C in out/wip): 184/358 off and 6 bytes short; control flow, switch and strstr chains
   match. The two number-parse loops differ: the original keeps an extra copy of the found pointer, loads s[7] before
   s[8] and adds a redundant `exts.b`; its sap_role block does `mov r0,r2; add #9,r2`. A static inline parse helper
@@ -658,13 +656,6 @@ noted. Halfword and line counts are the size of the difference.
   zeroes r10 in the prologue (`fl`, set to `&d->fl` on the USSD path) and passes it as callback and argument on the
   mode != 10 and `cur2` paths, which keeps them apart from the `cur3` copy (zeros from r0); ours merges `cur2` and
   `cur3`. An inline helper per request, three written-out copies and `(void *)fl` arguments are 130-189 off.
-- Ecall_Dial (0819fabc, C in out/wip/pss-r5b/Ecall_Dial.c): AppleIphone_Dial's shape without the param send, with
-  `d->dialing = st` before GPhoneSs_IsCode, `level > 1` for every debug code after the first and no `st = 1` when the
-  prefix does not match. Same size and control flow as the original; left is `st`: the original keeps it in a spill
-  slot (stores `0` before the memset and reloads it for `dialing` through `mov.w #0x2e8,r0; @(r0,r14)`, while the
-  `dialing` store goes through `d + 0x67c` + 8). `__asm__ ("" : "=r" (st) : "0" (0))` plus one asm use of `req` (st
-  then ranks below req) gives the spill, but an extra slot store and the reload through a split base
-  (`r14 + 0x2bc`, @(44)); `"+r"`, volatile, a struct with `p` and an address-taken `st` don't.
 - AC75_Dial (0816a03c, draft lost): 258/1020 off, structure decoded (0x2e4-byte frame buffer, dial-code switch,
   inlined debug helper at case 28, final status switch). The original keeps a zero variable in frame slot 0x2f0 and
   reloads it for several stores (ours folds it), branches separately on `d == 0 || code == 0`, and builds
@@ -672,14 +663,21 @@ noted. Halfword and line counts are the size of the difference.
 - AC75_HandleLine (0816e034, draft lost): structure right; a `static __inline__` response helper taking `ctx = {&p,
   &status}` by value gives the original frame (p@0x368 ... ctx@0x37c, `d` spilled) but registers and the else block
   order are off. `req->code` must be unsigned.
-- GsmSia_Create (0817fca4, C in out/wip): keeps the constant 12 in r12. The other drivers' Create matched once the
-  `this` parameter was copied into a local (`struct X *h = d;`); here that alone isn't enough.
-- Mds_Dial (0817bc08): the original keeps a separate zero in r10 for the `h->f588`/`dbg.a` stores, ours reloads
-  `st`'s 0 from its slot; not retried with the matched Dial template (`Iphone_Dial.c`).
+- Mds_Dial (0817bc08, C in out/wip/unpark-pss-b3, 283 of 782 halfwords): `IsCode == 0` dials, else
+  `GPhoneSrv_GetType`, `flags &= ~8`, `if (t->f8 != 0 && level == 0) ss.code = 0; else { sprintf; GPhoneSs_Parse;
+  if (ss.code == 28) { ss.code = 1; st = 3; dbg(...); } }`, `if (ss.code == 0) st = 2;`, `Mds_SendParam(d, 26)`,
+  then `switch (st)`. The debug block is a `static __inline__` helper with `if (p == 0) return; if (code == 0)
+  return;` (an `||` merges them), which also gives `st`/`req` frame slots and the `level == 0` reuse in r12.
+  Left: the original keeps a separate prologue zero in r10 for the two `dialing` stores and `ss.code = 0`, ours
+  reloads `st`'s 0 from its slot, so level lands in r10 instead of r13 and the sprintf address is cse'd into r13.
+  A `zero`/`lvl = 0` local (before or after `st`), `st` assigned later, volatile `st`, the 28 check after the
+  join and the file-flag sweep don't give it.
 - Mds_PbDecodeUcs2Ext (081794c8, C in out/wip/unpark-pss-b2) and Mds_PbDecodeUcs2 (08179590): control flow right,
-  registers off. The Ext decoder has the right size (38 of 100 halfwords off) but a register permutation: the
-  original has i r8, out r9, ret r10, n r11, max r12; ours ret r8, i r9, out r10, max r11, n r12 (priorities .22,
-  .218, .175, .143, .14). Byte-expression forms and a `char c` local don't change it. The UCS2 decoder uses three
+  registers off. The Ext decoder (out/wip/unpark-pss-b3) is at 7 of 100 halfwords with out r9, ret r10, n r11,
+  max r12 pinned, a `char c` laundered through `__asm__ ("" : "=r" (c) : "0" (in[i]))` and `base + ((unsigned
+  char)c & ~0x80)`. Left: the original's `extu.b r1,r1; mov #127,r4; and r1,r4` (the 127 mask not folded into
+  the extension) and `buf[0]` stored from the raw r1. A volatile `in`, `% 128` and other mask/extension forms
+  don't give it. The UCS2 decoder uses three
   inline helpers for the parameter copies, but in/out/len/max sit in other registers and the "80" null check is
   laid out inverted.
 - SieHfp_UrcCpin (08189f54, C in out/wip): the `add #-8,r15` of the SMS-type-1 call sits at the branch site in the
@@ -706,14 +704,26 @@ noted. Halfword and line counts are the size of the difference.
   cse/crossjump/sched flag sweep don't give it.
 - SieHfp_InitSeqDone (081883c8, C in out/wip): the `type == 1` call's `add #-8,r15` placement, same as
   SieHfp_UrcCpin. Needed so far: `while (cmds[i] && strncmp(cmds[i], s_cnmi, 7) != 0) i++;`, an int-declared
-  GPhoneInd_QueryCIND and an unsigned `type`.
+  GPhoneInd_QueryCIND and an unsigned `type`. Best draft (out/wip/unpark-pss-b3, 98 halfwords, mostly a 2-byte
+  shift): `struct SieHfp *p = h;`, `if (type != 1) { loop; Cnmi call } else Sms1 call`, a case 2/0/3 switch. The
+  original's `bf loop; add #-8,r15; bra X; mov r11,r4` against our `bt.s X; mov r11,r4` looks like a far-branch
+  stub; inline helpers, goto/ternary forms and the flag sweep don't give it.
 - SieHfp_AbortReq (08188bac, C in out/wip/pss-fam1): 75/134 off. A `static __inline__` helper taken twice (job
   0x2d0 and 0x354) gets the prologue and registers; the hidden zero (r10) feeds only the first copy's
   GPhoneJob_Start, the second's zeros come from r0. The original shares that GPhoneJob_Start call between
-  the copies (the first branches into the second after its stack stores), ours keeps two.
+  the copies (the first branches into the second after its stack stores), ours keeps two. The original returns
+  GetState's result directly and Start's when 0, with Finish and Dispatch as sibcalls; helpers returning `ret`
+  (`ret = GetState; if (ret == 0) { ret = Start; if (ret != 0) ret = Dispatch; } return ret;` and two variants)
+  score 82-125, worse than the draft.
 - Hfp15_InitSeqDone (0818b5c4, C in out/wip): the `type == 1` call's `add #-8,r15` placement, same as
   SieHfp_InitSeqDone and SieHfp_UrcCpin.
-- MotHfp15_Poll (08193400, 1.5 KB): not attempted.
+- MotHfp15_Poll (08193400, 1.5 KB): not written. Read from the asm: Hfp10Clcc_Poll's shape (draft in
+  out/wip/pss-high-r6) with frame 36: `lines` 0, `calls` 4, `ret` 8 (30000), `n` 12, the 1/2 count 16, unheld-5
+  count 20, the 4 count 24, `service` 28, `flag` 32; held-5 count r11, `call` r12 (-1), `force` r13, `h` r9. The
+  first loop's empty-slot arm sets `ret = 1500` when `indPending && calls[i].state == 1`, else clears the line;
+  the per-line fix-up loop (states 4/2/7, Timer_Start, the 7-state reset) appears twice, so it is probably a
+  `static __inline__` helper; `GPhoneSrv_GetType(srv)->f2c` 2/3 tests and the `h->flags & 4` (pollCpas) branch
+  pick between them.
 - Hfp10Clcc_Poll (08196ac0, C in out/wip/pss-high-r6): 8 halfwords: the `ret`/`flag` frame stores (and `mov #100`)
   come after the `h->pollCpas = 1` store in the original, before it in ours, in three branches. The `.sched2` dump
   shows ours dual-issues the spill-slot store with the `or #4`; in the original the frame stores wait for the
@@ -748,7 +758,6 @@ noted. Halfword and line counts are the size of the difference.
   The out/wip/pss-high10 draft is gone.
 - DA_vcExport_Encode_strcat (080be534, C in out/wip): the original spills `ret` and `max` to frame slots and saves
   r12/r13 without using them. `volatile` ret/max gives the frame but not the r12/r13 saves, and swaps dst/src.
-- AppleIphone_UrcClcc (0819d840, 924 bytes) is far from the sibling drivers' C.
 - GPhoneCpin_Start (081a30a0, C in out/wip/pss-high, 71 halfwords): the prologue zero for `c->cmd[0]` is the hidden
   zero (`int z = 0; __asm__ ("" : "+r" (z));`) pinned to r10, with `mode` pinned to r11 (GPhoneDtmf_Send, in C, needed
   only the hidden zero, a `goto` to put the status-4 dispatch before the send path and a `union { char *arg; int i; }`

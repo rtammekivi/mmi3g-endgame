@@ -2650,6 +2650,7 @@
 08165d00 src/PSSBSSProcess/sModem_ChatThread.c
 08165de4 src/PSSBSSProcess/sModem_ChatStart.c
 08165e78 src/PSSBSSProcess/sModem_EndDC_SysCallCB.c
+08165fb8 src/PSSBSSProcess/sModem_OpenDC_SysCallCB.c
 081662f4 src/PSSBSSProcess/sModem_Sys_AbortCB.c
 08166510 src/PSSBSSProcess/sModem_RxTimeoutCB.c
 08166534 src/PSSBSSProcess/ModemEnum_FromString.c
@@ -3242,6 +3243,7 @@
 0817fb9c src/PSSBSSProcess/GsmSia_UrcHhwv.c
 0817fbd0 src/PSSBSSProcess/GsmSia_UrcHswv.c
 0817fbfc src/PSSBSSProcess/GsmSia_UrcHmut.c
+0817fca4 src/PSSBSSProcess/GsmSia_Create.c
 08180198 src/PSSBSSProcess/GsmSia_Destroy.c
 081803c4 src/PSSBSSProcess/GsmSia_Process.c
 0818073c src/PSSBSSProcess/Psc_GetInterface.c
@@ -3873,6 +3875,7 @@
 0819d7ec src/PSSBSSProcess/AppleIphone_UrcChld.c
 0819d808 src/PSSBSSProcess/AppleIphone_UrcCiev.c
 0819d824 src/PSSBSSProcess/AppleIphone_UrcCind.c
+0819d840 src/PSSBSSProcess/AppleIphone_UrcClcc.c
 0819dbdc src/PSSBSSProcess/AppleIphone_UrcClip.c
 0819dc6c src/PSSBSSProcess/AppleIphone_UrcCnum.c
 0819dd08 src/PSSBSSProcess/AppleIphone_UrcCops.c
@@ -3913,6 +3916,7 @@
 0819f934 src/PSSBSSProcess/Ecall_AbortReq.c
 0819f9fc src/PSSBSSProcess/Ecall_StartCallReq.c
 0819fa30 src/PSSBSSProcess/Ecall_SendAt.c
+0819fabc src/PSSBSSProcess/Ecall_Dial.c
 0819fff8 src/PSSBSSProcess/Ecall_SimCmd.c
 081a00d0 src/PSSBSSProcess/Ecall_GetImei.c
 081a019c src/PSSBSSProcess/Ecall_GetImsi.c
