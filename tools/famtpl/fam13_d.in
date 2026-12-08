@@ -1,0 +1,12 @@
+//@family 087592b8
+//@head -fno-omit-frame-pointer -fno-optimize-sibling-calls
+extern char a@@A@@[] __asm__("@@P1@@");
+extern char b@@A@@[] __asm__("@@P2@@");
+void d@@A@@(char *) __asm__("@@P3@@");
+void f@@A@@(char *self) __asm__("FUN_@@A@@");
+void f@@A@@(char *self)
+{
+    *(char **)self = a@@A@@;
+    *(char **)(self + @@int(P0[2:],16) & 0xffff@@) = b@@A@@;
+    d@@A@@(self);
+}
