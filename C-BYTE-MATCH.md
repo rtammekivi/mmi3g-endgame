@@ -1066,3 +1066,6 @@ When a function is within a few dozen halfwords and 5–10 plausible C shapes ex
   exit test, so jump does not copy the test to the top; a plain condition, a statement expression or `?:` is copied
   (`hgAppendCmds`). A field read for a `cmp/eq #imm,r0` and reused (`mov r0,r8`) is a local (`unsigned i =
   c->numCmds;`); re-reading the field lets the return value take `r0` there.
+- **A parameter an inline helper uses without a register copy**: declare it `T *const p` in both the helper and the
+  caller. GCC 3.3's inliner substitutes an argument that is a read-only declaration instead of making a new
+  variable; a plain parameter gets a `mov rA,rB` copy that the code after a join then uses (`hgeglSurfaceRemove`).
