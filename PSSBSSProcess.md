@@ -143,6 +143,9 @@ pool loads and `braf` far jumps constant; `gh3c.py` turns that output into compi
 Round a8 shaped the large Ghidra drafts into house-style C (out/wip/unpark-pss-a8; C-BYTE-MATCH.md "Ghidra drafts
 of big switches"): sPhone_ProcessResponseNOK matched, sNetAccess_ProcessThread went from 311 to 229 aligned lines.
 
+Round b9 rescored the drafts from SapDrv_Process on against the current headers (out/wip/unpark-pss-b9/bscore.py
+with list.txt): apart from those noted per entry, all are where their notes put them.
+
 - DataAccess_Init (08061e24, C in out/wip/pss-low11, sDataAccess_CheckDefValues inlined): the field stores, the
   `cfg == 0` flag spill and the config reads match; the PropertyFilter part is a `switch (r)` with `case 9` first and
   a `filter = m->filter` pointer local (r8 with `add #1`/`add #37` stores). The loop is left: the original keeps `i`
@@ -751,6 +754,9 @@ of big switches"): sPhone_ProcessResponseNOK matched, sNetAccess_ProcessThread w
   Retry (unpark-pss-b6, out/wip/unpark-pss-b6/g_modem.c): a greedy search of barrier-free hard-register dummies
   (an uninitialised input or a def/use pair per statement, variable and register; r1/r3/r7; `sweep.py`/`greedy.py`
   there): 110 to 51 halfwords (an r3 `in` dummy on `len` before `rx->len = len`, an r1 pair on `buf`), then flat.
+  Retry (unpark-pss-b9): left is the `"+r" (len)` dummy writing `len` back to its slot (`mov.l r1,@(8,r14)`) where
+  the original only reloads it into r3 in the `bf.s` slot; the same dummy on a copy of `len`, `"r"` inputs and an r3
+  local holding `len` lose the allocation it buys (37-46).
 - SapDrv_Response (081643bc, C in out/wip): 184/358 off and 6 bytes short; control flow, switch and strstr chains
   match. The two number-parse loops differ: the original keeps an extra copy of the found pointer, loads s[7] before
   s[8] and adds a redundant `exts.b`; its sap_role block does `mov r0,r2; add #9,r2`. A static inline parse helper
@@ -799,6 +805,9 @@ of big switches"): sPhone_ProcessResponseNOK matched, sNetAccess_ProcessThread w
   completes (0-2), restarts (3) or re-arms the timer (4) of the current GPhoneTask job and sets `f104d = 1`. Ours
   is shorter; left is the type tree, which balances differently from 0x116 down (the original splits at 0x110, ours
   at 0x111), and the register order (original d r10, ret r11, state r9).
+  Retry (unpark-pss-b9): the remaining difference is the case set: balance_case_nodes counts ranges twice and picks
+  the pivot by count, so the original has one more case node below 0x110 or one fewer above. Reading the original's
+  compare constants per tree node gives the missing or extra label.
 - Psc_FrameReadAck (08186d7c, C in out/wip/pss-r5, 11 halfwords): the ack-frame arms after the checksum compare
   only. The original issues `mov #4,r1` before the `r14+6` address of `ack[2] = 4` (so dbr takes it from both arms
   into the `bf.s` slot) and `r14+7` for `ack[3]` before the `f[0x209]` store; ours computes each address first.
@@ -944,6 +953,10 @@ of big switches"): sPhone_ProcessResponseNOK matched, sNetAccess_ProcessThread w
   Retry (unpark-pss-b8): `nrow > 0`/`ncol == 1` test forms (nested, inverted, `<= 0 ||`) are 21-55, and a sweep of
   `__asm__ ("" : : "m" (x))` uses of each local at every statement (raising one address pseudo's priority) gets 13
   at best: the rotation of the four address registers stays.
+  Retry (unpark-pss-b9, out/wip/unpark-pss-b9/ic4a.c, 8 halfwords): `__asm__ ("" : "=m" (ncol));` both first and
+  after `result = 0; pErr = &err;`, plus `__asm__ ("" : : "m" (ncol));` at the head of the `r != 0` arm, gives the
+  original's slots and all four registers. Left: the prologue computes `&ncol` (r8) before `pErr` (r10) and stores
+  `nrow` before `err`; all 720 orders of the init statements and `"=m"`/`"m"` uses of `err` don't change it.
 - SMS_GcfMsgMgr_Call_DeleteEntryCB (08094920, early draft in out/wip/pss-r2, 452 halfwords differ, 606 against 610):
   sSMS_DeleteEntry and sSMS_CheckObject inlined (strings name both), frame 80: obj 0, storage 36 (`unsigned`), count
   40, items 44, index 48, result 52, value 56, str 60, spills objectId/mode 64/68 and CheckObject's ret/ok 72/76.
@@ -994,6 +1007,12 @@ of big switches"): sPhone_ProcessResponseNOK matched, sNetAccess_ProcessThread w
   where ours crossjumps them into two (all are `sibcalli`, result unused); `return f(...)`, int and void return
   types and the crossjump params don't split them.
   Rescored (unpark-pss-b8, out/wip/unpark-pss-b8 with its obexlink.h): 49 aligned lines of 598.
+  Retry (unpark-pss-b9, out/wip/unpark-pss-b9/l2g.c): `__attribute__((renesas))` on obex_linkEvent (its `unsigned
+  char` argument then leaves the call usage HImode) keeps the timerStart sibcall epilogue apart: 40. A greedy search
+  of empty asm uses then gets 17 (`f` at the top and after case 7, `next` after case 5's linkEvent: an uninitialised
+  use makes `next` live from the entry, so it conflicts with `f` and takes r11); the case 5 use also turns two
+  sibcalls into calls, so the real source has some other reason for `next` to conflict with `f`. Uses of `f` after
+  the case 4/6/27 loops are 39-49, passing `f` to their callbacks 77.
 - sDD_AnalyzeKeyPhoto (0808ee20, C in out/wip/pss-mid10, 4 halfwords): only sched2 placing the
   ObjectAccessCore_Blob_Add (080c0ddc) address load after the stack-argument stores instead of before `add #16`.
   Ternary vs if/else arguments, a local copy of `m->photo` or `*pObjectID`, `itemId` scope and parameter types tried.
@@ -1117,6 +1136,11 @@ of big switches"): sPhone_ProcessResponseNOK matched, sNetAccess_ProcessThread w
   through r1 (`ret` copied to r0 at one exit) while the md5 and plain arms set r0 directly, and keeps the malloc
   result in r0 for `out.data`. A `ret` variable, a static (inline) helper for the basic arm and store orders tried.
   Rescored (unpark-pss-b8): appended to the current sml_auth.c it is 63 of 268 aligned lines.
+  Retry (unpark-pss-b9, out/wip/unpark-pss-b9/scd_d.c, 59): the arms as `if (basic) {...} else if (md5 || mac)
+  {...} else {...}` with one `return ret;` at the end (the md5 and data arms keep their own `return`s) gives the
+  original's `ret` in r1 and the shared exit. Left: the original keeps `&in.len` (r14+8) and `&in.size` (r14+12) in
+  r9/r10 and sml_b64Encode in r11 (n's register) across the three encode calls; ours stores `in.len` through
+  `mov #8,r0; @(r0,r14)`. Inline helpers for either arm are worse (105-114).
 - smltObex_Event (080b4154, C in out/wip/pss-mid16, 51 halfwords): the OBEX client callback (`ev->obex - 52` is the
   transport). Matching shape: case order 1, 7, 6, 2 (`down:`), 5, 3, 4, 8, an `r` variable with `if (r != 2)
   smlt_Next(t)` after the switch, and case 4's else arm as `if (ev->rsp != 0x80) smlt_Next(t)`. Left: ours cross-jumps
