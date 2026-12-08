@@ -1171,15 +1171,6 @@ of big switches"): sPhone_ProcessResponseNOK matched, sNetAccess_ProcessThread w
   "+r" (t) : "r" (handler));` after `*handler = 0` (`t` the table pointer) loads `psc_urcs` where the original does;
   only the `bra` delay slot differs (dbr cannot take the store past the asm and fills the slot from the loop instead).
   The same asm before the store, a non-volatile one, and the `handler` use in or after the loop are worse.
-- smlc_OnEvent (080d979c, the wbxml callback smlc_Open installs, C in out/wip/pss-mid21, 15 ops; needs a
-  `struct smlc_doneEv done` member in the `smlc` union at 0x1b0: item, uri, cred, str, `unsigned int result`): a
-  `void *` parameter with a typed local gives the original's r4 uses before the first call. Left: ours cross-jumps
-  the `smlc_StartTimer(200)` tail into the `smlc_ItemFree` epilogue, the original keeps it inline; `ev` and the data
-  pointer `d` swap r8/r9 (declaration orders tried), so the state > 13 `ItemFree` tail is not shared; the
-  `d->flags &= ~0x40` store comes before the `userLen`/`userSent` loads (all 30 single moves of the six statements,
-  a bitfield flag, `int` return of `ItemFree`, `switch`/`!= 4` forms of the timer test tried).
-  Rescored (unpark-pss-b8, out/wip/unpark-pss-b8 with its smlc.h): 43 of 212 aligned lines. The original stores
-  the done item at 0x1b8, not 0x1b0, so the `done` layout in the draft is off, and keeps the `StartTimer` sibcall.
 - SermuxLink_Receive (0815e268, C in out/wip/pss-low-g/SermuxLink_Receive.c, UIH handling as a static
   `SermuxLink_RecvUIH(l, f, kick)`, EA test `(f[2] & 1) ^ 1`): 13 lines differ. The original rematerialises the `1`
   for the C/R mask (`not r1,r3; mov #1,r1; and r1,r3`) and keeps the buf copy in r4; ours holds the 1 in r4 and the
