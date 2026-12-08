@@ -1791,6 +1791,7 @@
 08119980 src/PSSBSSProcess/ATResp_CPBSTest.c
 08119a40 src/PSSBSSProcess/ATResp_CPBSRead.c
 08119acc src/PSSBSSProcess/ATResp_CPBRTest.c
+08119b28 src/PSSBSSProcess/ATResp_CPBRSet.c
 08119cfc src/PSSBSSProcess/AT_FormatCPBID.c
 08119d74 src/PSSBSSProcess/ATResp_CPBIDEntry.c
 08119de4 src/PSSBSSProcess/ATResp_CPBIDList.c

@@ -62,6 +62,9 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   back the call-address load the original issues before the stores; load it into a function-pointer local pinned
   to the original's call register before the barrier (`register int (*tv)(...) __asm__ ("r9"); tv = f;`, the
   calls through `tv`; unpinned it swapped registers with a base pointer). RcssMsgReceive_PowerState.
+  A spilled loop counter stored before the limit reload, with an unfilled `bt` at the bottom test, is the same
+  barrier in the increment: `for (; i < e->last; ({ i++; __asm__ volatile (""); }))` (ATResp_CPBRSet, whose
+  `buf[0] = 0` before it also needed its zero pinned to `r0`).
 - **Struct assignment vs `memcpy`**: a call to `__movstr_i4_odd` or `__movstr_i4_even` with `r6 = bytes / 8 - 1` (plus 4 for `_odd`) is `*(Struct *)dst = src;`, not `memcpy`.
 - **Call arguments hoisted into a switch test**: an arm's `mov r15,r4` and `mov.l s,r5` issued before the `bf` of
   its `case` test (the other arms setting both again and jumping to the shared call), where ours loads only `r5` in
