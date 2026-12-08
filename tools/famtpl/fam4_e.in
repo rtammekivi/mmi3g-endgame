@@ -1,0 +1,10 @@
+//@family 086a4190
+//@head -fno-omit-frame-pointer -fno-optimize-sibling-calls
+extern char v@@A@@[] __asm__("@@P0@@");
+void g@@A@@(char *) __asm__("@@P1@@");
+void f@@A@@(char *p) __asm__("FUN_@@A@@");
+void f@@A@@(char *p)
+{
+    *(char **)p = v@@A@@;
+    g@@A@@(p);
+}

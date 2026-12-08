@@ -1,0 +1,13 @@
+//@family 086a9ff0
+//@head -fno-omit-frame-pointer
+//@msyms _ZN9R@@A@@C1EPKc=0x@@P0[4:]@@
+struct R@@A@@ {
+    int a[4];
+    R@@A@@(const char *);
+};
+extern const char s@@A@@[] __asm__("@@P1@@");
+R@@A@@ f@@A@@() __asm__("FUN_@@A@@");
+R@@A@@ f@@A@@()
+{
+    return R@@A@@(s@@A@@);
+}

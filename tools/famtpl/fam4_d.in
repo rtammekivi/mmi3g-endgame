@@ -1,0 +1,8 @@
+//@family 0869915c
+//@head -fno-omit-frame-pointer
+void g@@A@@(int, int) __asm__("@@P1.replace('d_','FUN_')@@");
+void f@@A@@() __asm__("FUN_@@A@@");
+void f@@A@@()
+{
+    g@@A@@(@@I1@@, 0x@@P0[2:]@@);
+}
