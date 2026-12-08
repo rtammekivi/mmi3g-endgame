@@ -176,10 +176,7 @@ tail; left are the loop's constant registers (the original makes 0x35c in r9 ear
 0x360), a `mov r14,r6` slot and a pool nop; flags, asm runs, asm uses of the `&xxxL` locals and volatile accessL do
 not help, dropping `pure` costs 144. sPhone_Callback 8 to 4 halfwords with a laundered zero shared by the dial stores
 (`int z = 0; __asm__ ("" : "+r" (z));`); left the pos/arg store order and the count loop's `add #1,r4`.
-VCard_GcfMsgMgr_Call_RecvAcceptCB 159 to 4 halfwords with the `(plus base k)` state test and `obj->accepted =
--(accept == 1);`; left two sched2 swaps (`mov r8,r0` behind `mov #1,r2`, `mov r8,r4` behind `mov #1,r13`), ret,
-answered and accepted orders and a hoisted k ruled out. VCard_GcfMsgMgr_Call_RecvGetDataCB 48 to 40 aligned with
-the same state test. btlink_devctl: two 13-aligned halves, case0.c (no `return ret` in the pair connect arm, an
+VCard_GcfMsgMgr_Call_RecvGetDataCB 48 to 40 aligned with the `(plus base k)` state test. btlink_devctl: two 13-aligned halves, case0.c (no `return ret` in the pair connect arm, an
 `__asm__ ("" : : "r" (ret))` before the final return: case 0 right, the loop's `return -1` block misplaced) and
 case1.c (the connect arm keeps `__asm__ ("" : : "r" (ret)); return ret;`: case 1 right, but case 0's join no longer
 crossjumps into case 2's `mov r0,r9` tail); no form found that has both. No gain for sNetAccess_UpdateThread
@@ -290,10 +287,6 @@ reached.
   orders swept); `while` over `nServices > i` or a `&m->services[i]` pointer local keep 13, `for` forms, `do`/`while`,
   `&&` and an explicit `ret = 0` in each error branch are far worse. Left: the loop-entry `cmp/hi` still uses `ret`'s
   zero (r9) where the original compares `i`'s own, and `mov #1,r1` is hoisted above `bf.s` in the Acquire tail.
-- VCard_GcfMsgMgr_Call_RecvAcceptCB (0804e000, C in out/wip/pss-low7, sVCard_Action_RecvAccept inlined): the original
-  tests `state & 1` as `mov r8,r0; mov.l @(r0,r1),r1; and r2,r1` with `mov #1,r2` where ours uses `and #1,r0`, and
-  sets the accept bit from `mov r11,r0; cmp/eq #1,r0; subc r11,r0; and #1,r0` (ours `movt`). Bit fields, a
-  helper inline for the state test, the test inside the action inline and boolean spellings tried.
 - VCard_ProcessThread (0804d7cc, C in out/wip/pss-low9, sVCard_OppObject_ReadData and _DeleteLast inlined with
   `const` parameters): about 120 of 483 lines, all register allocation. The original holds the `0xfc` of `vc + 0xfc`
   in r11 from the loop top to ReadData's MutexWait (`add r9,r11`) and spills `del` to the frame (44 bytes, ours
