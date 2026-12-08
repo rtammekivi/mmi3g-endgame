@@ -471,9 +471,12 @@ noted. Halfword and line counts are the size of the difference.
   16-byte table at 083b1934 with `name + "_" + msg` built by calloc/strcpy/strcat, then RespMsgListenerSrc
   08156f60 and EvntMsgListener 08156d80) inlined; then ThreadCreate of the timer and process threads.
 - GPhoneSrv_SyncLines (0815bbd8, ~1512 bytes): not started.
-- SmsPdu_EncodeDeliver (08159848) and SmsPdu_InitString (08159bcc, first draft), C in out/wip: the original keeps
-  copies of the PDU index (`mov r3,r2`) before storing `idx[4]`/`addrIdx` and adds `(len + 1) >> 1` to the saved
-  index; GCC folds ours into constant offsets on one pseudo.
+- SmsPdu_InitString (08159bcc, C in out/wip/unpark-a2/SmsPdu_InitString.c, ~48 instructions): the index block is
+  SmsPdu_EncodeDeliver's (`b = buf[k]; x = k++;` forms, VP length `if (fo & 8) b = 7; else if (fo & 0x10) b = 1;
+  else b = 0;`, `(unsigned)(b & 3)` switch). Left: the hex loop's `str`/`hi` swap r10/r11 and the original shifts a
+  copy of `hi` (`register int hi __asm__("r11")` fixes the swap only); case 3 computes `idx[11]` into r1 with
+  `pdu + 124` in r2 early (ours r7, base late; `k + ... + 2` orders and `pdu->oa + ...` tried); cases 1 and 6 put
+  the `& 4` constant in r0/r1 where ours uses r3/r0.
 - SmsPdu_DecodeAddress (0815a568, C in out/wip/smsat/SmsPdu_DecodeAddress.c, ~115 halfwords): the BCD digit loop; the
   original keeps the nibbles in frame slots (16-byte frame: pointer 4, loop counter 8, low nibble 12, high nibble 1),
   stores the low one into slot 0 only after the loop, reloads the converter address each iteration and indexes `out`

@@ -460,6 +460,11 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   call where ours computes it straight into r6 is a variable that also takes the call's result (`n = Read(r, p, n);
   p += n;`); a callee-saved copy of a parameter used by one later call only is a local assigned at the top of the
   block (`f = out;`, MuxChan_BuildUIHFrame).
+- **Running index kept in steps instead of folded offsets**: `mov r3,r2; add #1,r3; mov.l r2,@(...)` chains, with a
+  saved copy added after a length (`k = len + old + 2`), are post-increment stores with each byte read first: `b =
+  buf[k]; p->oa = k++; k += (b + 1u) / 2 + 1; p->idx[8] = k++;`. `p->oa = k; k += 2 + (buf[k] + 1) / 2;` lets cse
+  fold every later index into `base + K`. An index the original keeps in a call-clobbered register after the calls
+  is a block-local, not the function's running variable (SmsPdu_EncodeDeliver).
 - **Parameter kept twice**: the original copies a parameter into a callee-saved register and also spills a second
   copy (stored late, after other spills) read by one block only. That block reads a local copy (`m = arg;` after the
   early returns, `m` used only there); without gcse the copy stays a separate pseudo (sdap_write).

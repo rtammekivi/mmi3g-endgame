@@ -2388,6 +2388,7 @@
 081596cc src/PSSBSSProcess/MsgQ_Remove.c
 081597f4 src/PSSBSSProcess/SmsPdu_PutOctet.c
 08159808 src/PSSBSSProcess/SmsPdu_EncodeBcd.c
+08159848 src/PSSBSSProcess/SmsPdu_EncodeDeliver.c
 08159b88 src/PSSBSSProcess/SmsPdu_HexDigit.c
 0815a028 src/PSSBSSProcess/SmsPdu_ToHex.c
 0815a0b4 src/PSSBSSProcess/SmsPdu_GetAddress.c
