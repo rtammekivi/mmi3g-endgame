@@ -74,6 +74,134 @@ int attach_input(void *c, const char *name, int a, int b) __asm__("FUN_0805d66c"
 int wms_bt_rate(const char *url, int *mode) __asm__("FUN_0805e828");
 void nvaudio_emit_status(void *c) __asm__("FUN_08050a24");
 
+int MmFindMetadataReader(void *o, void **filter, void **iface);
+int MmEventSubscribe(void *o, int ev, void (*fn)(void *obj, int ev, void *data, unsigned size, void *arg), void *arg);
+int pthread_mutex_lock(void *m);
+int pthread_mutex_unlock(void *m);
+char *strncpy(char *d, const char *s, size_t n);
+int sprintf(char *buf, const char *fmt, ...);
+void iom_dbg_line(const char *line, int len);
+void nv_emit(void *owner, int what, void *data, int len) __asm__("FUN_0807b580");
+
+struct meta_tags;
+
+struct meta_reader {
+    int (*read)(void *filter, struct meta_tags **out);
+    void (*free)(struct meta_tags *t);
+    int (*find)(struct meta_tags *t, const char *key, int n, void **value, unsigned *fcc, int *len);
+};
+
+struct trk_frame {
+    unsigned id;
+    char text[256];
+};
+
+struct a2dp_trk {
+    void *owner;
+    char pad4[0x10 - 4];
+    void *filter;
+    char pad14[0x1c - 0x14];
+    char file_mutex[8];
+    char pad24[0x98 - 0x24];
+    long long start;
+    char pada0[0xe4 - 0xa0];
+    char *path;
+    unsigned a_flags;
+    char padec[0x128 - 0xec];
+    unsigned b_flags;
+    char *tags[16];
+    short year;
+    short pad16e;
+    short track;
+    char pad172[0x184 - 0x172];
+    struct trk_frame frames[6];
+    char pad79c[0xef0 - 0x79c];
+    unsigned ev_flags;
+};
+
+struct a2dp_event {
+    long long pos;
+    char rest[24];
+};
+
+static int a2dp_tag(struct a2dp_trk *t, struct meta_reader *r, struct meta_tags *tags, int i, const char *key)
+{
+    void *value;
+    unsigned fcc;
+    int len;
+
+    t->frames[i].id = 0;
+    t->frames[i].text[0] = 0;
+    t->tags[i] = 0;
+    if (!key || !r->find(tags, key, 0, &value, &fcc, &len) || len <= 0)
+        return 0;
+    t->frames[i].id = 0x55544638;
+    strncpy(t->frames[i].text, value, 255);
+    t->frames[i].text[255] = 0;
+    return 1;
+}
+
+int a2dp_load_metadata(struct a2dp_trk *t, int next)
+{
+    struct meta_reader *r = 0;
+    struct meta_tags *tags = 0;
+    char line[200];
+    void *value;
+    unsigned fcc;
+    int len;
+    int n;
+
+    if (!t->filter || MmFindMetadataReader(t->filter, 0, (void **)&r) != 0 || !r) {
+        iom_dbg_line(line, sprintf(line, "meta noreader\n"));
+        return -1;
+    }
+    if (r->read(t->filter, &tags) != 0 || !tags) {
+        iom_dbg_line(line, sprintf(line, "meta readfail\n"));
+        return -1;
+    }
+    pthread_mutex_lock(t->file_mutex);
+    n = a2dp_tag(t, r, tags, 0, "Title");
+    n += a2dp_tag(t, r, tags, 1, "Artist");
+    a2dp_tag(t, r, tags, 2, 0);
+    n += a2dp_tag(t, r, tags, 3, "Album");
+    n += a2dp_tag(t, r, tags, 4, "Genre");
+    a2dp_tag(t, r, tags, 5, 0);
+    t->track = 0;
+    if (r->find(tags, "Track", 0, &value, &fcc, &len) && len == 4)
+        t->track = *(int *)value;
+    if (n) {
+        t->a_flags &= ~0x100000;
+        t->b_flags &= ~0x100000;
+        if (next || !t->path)
+            t->b_flags |= 0x4000;
+        else
+            t->a_flags |= 0x4000;
+    }
+    iom_dbg_line(line, sprintf(line, "meta load next=%d n=%d track=%d title=%.40s artist=%.40s\n", next, n, t->track,
+                               t->frames[0].text, t->frames[1].text));
+    pthread_mutex_unlock(t->file_mutex);
+    r->free(tags);
+    return n ? 0 : -1;
+}
+
+static void a2dp_track_event(void *obj, int ev, void *data, unsigned size, void *arg)
+{
+    struct a2dp_trk *t = arg;
+    struct a2dp_event e;
+    char line[96];
+    int r;
+    int emit;
+
+    r = a2dp_load_metadata(t, 0);
+    emit = r == 0 && t->path && (t->ev_flags & 2);
+    if (emit) {
+        memset(&e, 0, sizeof e);
+        e.pos = t->start;
+        nv_emit(t->owner, 14, &e, sizeof e);
+    }
+    iom_dbg_line(line, sprintf(line, "meta trackev r=%d emit=%d evflags=%x\n", r, emit, t->ev_flags));
+}
+
 int a2dp_set_device(struct a2dp *c, const char *device) __asm__("FUN_08051294");
 
 int a2dp_set_device(struct a2dp *c, const char *device)
@@ -117,6 +245,11 @@ int a2dp_set_device(struct a2dp *c, const char *device)
         err[0] = *__get_errno_ptr();
         iom_set_error(c->owner, err, msg_couldn_t_load_the_wms_control_filter);
         goto destroy;
+    }
+    {
+        char line[64];
+        int r = MmEventSubscribe(c->graph, 4, a2dp_track_event, c);
+        iom_dbg_line(line, sprintf(line, "meta subscribe r=%d\n", r));
     }
     MmFinalizeGraph(c->graph);
     TRACE(fmt_trace, msg_finalized);

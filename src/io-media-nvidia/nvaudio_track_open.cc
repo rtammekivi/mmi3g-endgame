@@ -231,6 +231,7 @@ void *nv_track_thread(void *arg) __asm__("FUN_0805c98c");
 int nv_track_prepare(struct nv_track *t, int x) __asm__("FUN_0805eaf8");
 int nv_track_route(struct nv_track *t, int x) __asm__("FUN_08058e10");
 
+extern "C" int a2dp_load_metadata(struct nv_track *t, int next);
 int nv_track_open(struct nv_track *t, int x) __asm__("FUN_08059164");
 
 int nv_track_open(struct nv_track *t, int x)
@@ -311,7 +312,10 @@ int nv_track_open(struct nv_track *t, int x)
     }
     if (t->ev_flags & 2) {
         TRACE(0, fmt_s, msg_play41);
-        if (t->b.flags & 0x10e4) {
+        if (t->mm) {
+            if (a2dp_load_metadata(t, 1) != 0)
+                t->b.flags |= 0x100000;
+        } else if (t->b.flags & 0x10e4) {
             t->b.flags |= 0x100000;
         } else if (nv_track_load_info(t, t->a.next_path, (char *)t + 0x12c, (char *)t + 0x184, (char *)t + 0x7a0) == 0) {
             TRACE(0, msg_meta, t->io.ptm, t->a.next_path);

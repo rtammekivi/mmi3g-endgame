@@ -588,8 +588,22 @@ Hops: MMI / steering wheel → DSI → native controller → MME `_msgcmd` / `_m
 Hops: AVRCP element attributes → stack devctls `0x40010564..67`, `0x40040568/69` → `wms_metadata.c` → io-media
 metadata event → MME `handle_iom_ev_metadata` → DSI → Java.
 
-- io-media `wms_metadata.c:118-128` reads all six fields. The stack switch has range cases for `0x40010564..` and
-  `0x40040568..`. Consistent.
+- io-media `wms_metadata.c` (`wms_meta_read`) reads all six fields. The stack switch has range cases for
+  `0x40010564..` and `0x40040568..`. Consistent.
+- **Nothing in io-media calls that reader (stock):**
+  - `wms_meta_read` is slot 0 of the `wms_control` filter's `MediaMetadataReader` interface (`0x082c4800`). The only
+    lookup of that interface is `MmFindMetadataReader` (`0x08087900`), and the binary has no call to it: no branch,
+    and its address is only in the dynamic symbol table.
+  - The player takes a track's tags from a file parser instead: `nv_track_open` → `nv_track_load_info` →
+    `mm_file_meta` (`AoOpenFilespec`, `AoFindMetadataParser`). For the Bluetooth track it skips even that: after
+    `MmStart` the track has flag `0x1000`, which is in the `0x10e4` mask that sets `0x100000` (no metadata).
+  - `nv_track_next` then sends event 14 with no data, `nv_track_get_info` answers 0 for a `0x100000` track, and MME's
+    `handle_iom_ev_metadata` stops at "Failed iom_get_track_info". `nowplaying` is never written.
+  - The reader's keys would not have fitted either: it stores `Title`, and `mm_get_tags` asks for `Name`.
+- **The track-change event has no listener (stock):** the poller turns the stack's track bit (16) into filter event
+  4 (`wms_notify`, the `MediaEventProducer` interface). A producer only gets `MmEventPost` attached when the graph
+  has a subscription for one of its events (`ev_routes_build`), and the only subscriptions are the graph's own for
+  2 (state) and 5 (error).
 - **Only the first track's metadata gets through (stock):**
   - `handle_iom_ev_metadata` (`cc.c:171`) runs only if `(cc->trk.flags & 0x100) || cc->trk.md_synced != 1`.
   - It also needs `ti->fid == cc->curfid`.
@@ -1081,8 +1095,7 @@ Card 1098:
 - `a2dp_set_device` asks `wms_bt_rate` before it creates the graph and fails without one when no phone is connected.
   Unverified guess at the boot-source failure: the graph created and destroyed by the failed first attempt is what
   blocks the later ones.
-- Track info: the metadata devctls answer 89 until AVRCP is connected (`handle != -1`), io-media reads them when
-  the graph starts and after a track bit (16), and on 1097 AVRCP came up after the graph with no track bit after it
+- Track info: the metadata devctls answer 89 until AVRCP is connected (`handle != -1`), and on 1097 AVRCP came up after the graph with no track bit after it
   (302 `HBWMS_STATE_CHANGE_POSITION`, no `..._TRACK`, also not on the MMI's next/previous). 1098:
   `MediaRm_GcfMsgMgr_Event_ConnectionStateCB` clears `valid` and raises bit 16 with bit 1 when the handle goes from
   -1 to a value. Whether the phone's AVRCP track-changed event reaches `sMediaRm_EvntMediaTrackChange` is not known.
@@ -1107,6 +1120,37 @@ Card 1098:
 - AUX screen: the `ListWidget` on a new list model (20012) showed nothing on 1097, neither the track rows nor the
   lines of text 27193; why was not found. 1098 goes back to the stock `MultilineLabelWidget`, bound to
   `ipodTitleLabel` (20126): text 27193 until a title arrives, then title, artist and album on three lines.
+
+Card 1099 (2026-12-08; 1098 on the car: audio and the media keys work, no track info):
+- Track info stops in io-media, see section 6: the AVRCP reader is never called and the track event is never
+  subscribed. The lines above that say io-media reads the metadata devctls were wrong; no `meta` line can have come
+  from it.
+- `a2dp_load_metadata` (`a2dp_set_device.c`) reads the control filter's `MediaMetadataReader` and fills the track's
+  tag frames (title, artist, album, genre as `UTF8`, track number), sets `0x4000` and clears `0x100000`.
+  `nv_track_open` calls it for a graph with an MMF handle instead of setting `0x100000`.
+- `a2dp_set_device` subscribes the graph to event 4 before `MmFinalizeGraph`. The handler (poller thread) loads the
+  tags again and sends event 14 when the track is current and MME asked for metadata events. The stack raises the
+  track bit on an AVRCP track change and when the AVRCP handle arrives, so both cases reach MME.
+- A metadata devctl with `valid == 0` makes the stack ask the phone (`MediaRm_BssAvrcpGetMediaInfo_Call`, up to 60 s)
+  from the resource manager's thread. Not known whether that holds up the audio reads.
+- Trace, all in the files `tools/a2dp_logs.sh` copies:
+  - `iom_dbg.txt`: `meta subscribe r=` (0 expected), `meta load next= n= track= title= artist=` (n is the number
+    of text fields), `meta trackev r= emit= evflags=`, `meta noreader`, `meta readfail`.
+  - `a2dp_dbg.txt`: `meta <devctl> <handle> <valid>` for each string devctl, `trackchg` for the phone's track event.
+  - `slog.txt`: MME's "Failed iom_get_track_info" or "Got track info for track_id ...; expected ..." when it drops
+    the event; nothing when it writes `nowplaying`.
+- Reading a run:
+  - no `meta load`: the graph did not start, or `noreader`/`readfail` says why.
+  - `meta load ... n=0` and `meta 564 -1 ...`: AVRCP was not connected yet; a `meta trackev` should follow the
+    `connstate` line with a handle.
+  - `n=0` with a handle: the phone gave no attributes (`valid` stays 0 when the call fails).
+  - no `trackchg` after a skip: the phone's track notification does not reach MediaRm, so only the first track shows.
+  - titles in `meta load`, `emit=1`, no MME error, and still only the placeholder on the screen: the HMI side (the `nowplaying` detail query of
+    `CPMediaPlayerDefaultCtrl::requestTrackInfo`, or `AudioStreamContent`), which has no trace of its own.
+
+- The AUX screen was empty on 1098, without the placeholder text: `mediaMvAuxMain` bound the label to model 20126
+  but left it out of `setViews`, and a screen only passes model updates to the widgets in that list (`ScreenWidget`
+  matches `getModelID` over `views`). The label is in the list now. The 1097 list widget had the same gap.
 
 Next/previous: the HMI's skip goes to the zone's `CGMmePlaybackImpl::skipOnPlay` (`FUN_083f793c`). With enhanced
 skip enabled (zone config) and play mode LIBRARY it runs `CGMmePlaybackSkipFSM`, which replays the one-row
