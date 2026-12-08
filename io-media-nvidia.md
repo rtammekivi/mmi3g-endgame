@@ -355,20 +355,6 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   Strict aliasing with `may_alias` on `NvVid::vt`, `NvVidInfo::x4`/`f8` and `NvVidSize::x12`/`f20` (greedy sweep,
   the draft) gives 17; all 1296 load/store orders of either block's triples and the 720/5040 orders of plain
   one-statement copies stay at 17 or above.
-- `FUN_080dcca0`/`FUN_080dcee0` (`CMediaVideoBase` C2/C1, `src/io-media-nvidia/park/media_video_base_ctor.cc`; its
-  D2/D1/D0 match in `media_video_base_dtor.cc`): LSDA identical, 23 lines each. After the `NvVReq` ctor the
-  original holds `0x93c` in r4 and `this + 0x93c` in r5 around `nv_render_signal()`, ours the other way round, and
-  the assert strings in the landing pad follow. Body or initializer stores, a struct with an inline ctor for
-  0x960-0x96c, `void *` types and the usual `-fno-*` flags don't help.
-  `nv_render_signal` as `const`/`pure`/`extern "C"`/an inline wrapper, its return type (`unsigned`, `long`,
-  `void *`) and the type of `m_signal` don't swap r4/r5 either.
-  Asm runs, hard-register dummies and an asm-laundered result inside a statement expression in the
-  `m_signal` initializer, `m_signal` set in the body, and an `int`/`void` callee sweep stay at 32-34.
-  Duplicated body and initializer stores, loop shapes (pointer, reference, `int i`, `<= 86`) and moving the
-  0x964-0x96c stores to the body stay at 32 or above. The rename dump explains the swap: the chain reloaded after
-  `nv_render_signal()` can't keep its own r1 and takes the oldest tick, r4 (ticked in block 1 by the `this + 200`
-  vptr chain, which closes after the `this + 76` one that gets r5); the original needs r4 unavailable or ticked
-  after r5 there.
 - Mangled names the C++ calls or emits (base ctors like `_ZN7CThreadC2EPKcii`, vtables) don't resolve through
   `asmtree-syms` in build.sh: alias them to layout names with `__asm__(".set _ZN7CThreadC2EPKcii, FUN_08166c80")`
   (`enc_audio_source_queue.cc`). Constructors that only match as real C++ are written out of class, `X::X() :

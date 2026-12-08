@@ -75,7 +75,7 @@ struct NvVReq {
 };
 
 int NvThreadPriority(int p) throw();
-int nv_render_signal() throw();
+int nv_render_signal();
 
 struct CMediaVideoBase : INvRefCountImpl, CMedia, INvVideo::ICallback {
     CMediaVideoBase();

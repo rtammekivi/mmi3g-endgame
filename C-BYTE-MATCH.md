@@ -1388,6 +1388,10 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   register. So a short-lived temporary in r2 where the original has r1 usually means the chain started in r1 before
   renaming, and the fix is upstream (reload/local-alloc order, which chain closes last), not in the statement
   using it.
+  In SjLj C++ a call that may throw ends its basic block, so the chains after it are renamed in a block of their
+  own: two chains swapped across a call (the one before it in r5, the one after in r4 where the original has r4/r5)
+  are a callee declared `throw()` that the original could throw from. Dropping `throw()` costs no code when the call
+  already sits under the right call-site store (`CMediaVideoBase` C2/C1, `nv_render_signal()` in an initializer).
 - **Which register a reload takes (GCC 3.3/3.4)**: reload1.c `find_reg` gives each reload (a call's address
   scratch, the general register a constant goes through into `fpul`) the register with the lowest spill cost,
   the summed frequency of pseudos allocated there and live across or set by the insn; hard registers live there
