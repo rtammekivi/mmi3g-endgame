@@ -1268,6 +1268,7 @@
 080bf51c src/PSSBSSProcess/DA_vcExport_Key_LABEL.c
 080bf674 src/PSSBSSProcess/DA_vcExport_Key_ADR.c
 080bf920 src/PSSBSSProcess/DA_vcExport_Key_PHOTO.c
+080bfa88 src/PSSBSSProcess/DA_vcExport_Key_SOUND.c
 080bfdc4 src/PSSBSSProcess/DA_vcExport_Key_TEL.c
 080bfef0 src/PSSBSSProcess/DA_vcExport_Key_FNAME.c
 080c0048 src/PSSBSSProcess/DA_vcExport_Key_NAME.c

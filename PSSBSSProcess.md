@@ -277,11 +277,6 @@ VCard_ProcessThread (163 to 155), PB_GcfMsgMgr_Call_GetPhonebookCB (102 to 95) a
   `o`/`kind` (two rounds) 76: the shape is still wrong, not the allocation.
   Asm-run sweep: 61 to 58.
   Flag/expect sweep: no change.
-- DA_vcExport_Key_SOUND (080bfa88, C in out/wip/pss-mid7): the rest matches; only the parser test's `bt.s` lacks the
-  original's `mov #1,r10` slot, the same lost `ret = 1` as ORG and VCExportEvent. The `.cse` dump shows cse deleting
-  the parser arm's `ret = 1` on the first path from the entry; `--param max-cse-path-length=1` keeps it but changes
-  the frame. A run-once `do { } while (!done)` around the chain, no `ret = 1` in the pData arm, the VCARD-style
-  `if (self == 0 || ...) ret = 1; else` head and a nested `if (pData != 0)` don't bring it back.
 - DataAccess_SCResponse_BssServiceWriteCB (080b9f7c, C in out/wip/pss-mid9): 19 halfwords in the fbus/fbl2c ok arms; the
   original stores the error-zero r2 before the cb load and loads the fbl2c cb into r0. Event-store orders, an `err`
   local, sub-struct params, block-scoped events and `m = ctx->m` placement tried. Repeated rounds of the scripted
