@@ -1680,6 +1680,7 @@ split src/MMI3GApplication/mme/CPIPodAutoplayStep.cc
 split src/MMI3GApplication/mme/CPIPodCtrlFolder.cc
 split src/MMI3GApplication/mme/CPMediaPlayerPresCtrlFolder.cc
 split src/MMI3GApplication/media/CMed33A.cc
+split src/MMI3GApplication/media/CMed33B.cc
 split src/MMI3GApplication/av47/F30.cc
 split src/MMI3GApplication/av47/F31.cc
 split src/MMI3GApplication/av47/F32.cc
