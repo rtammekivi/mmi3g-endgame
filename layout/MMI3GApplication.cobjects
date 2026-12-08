@@ -2060,3 +2060,6 @@ split src/MMI3GApplication/fam11/fam11_assigncall.cc
 split src/MMI3GApplication/fam11/fam11_copyint.cc
 split src/MMI3GApplication/fam11/fam11_listremove_mul.cc
 split src/MMI3GApplication/fam11/fam11_pairlookup.cc
+split src/MMI3GApplication/fam11/fam11_a.cc
+split src/MMI3GApplication/fam11/fam11_listctorcap.cc
+split src/MMI3GApplication/fam11/fam11_listctorcap2.cc

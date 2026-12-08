@@ -45,7 +45,7 @@ def norm(ins):
     r = []
     for t in ins:
         t = re.sub(r"\s*!.*", "", t)
-        t = re.sub(r"0x[0-9a-f]+", "X", t) if re.match(r"(mov\.l 0x|bt|bf)", t) else t
+        t = re.sub(r"0x[0-9a-f]+", "X", t) if re.match(r"(mov\.[lw] 0x|bt|bf)", t) else t
         t = re.sub(r"#(\d+),r1$", "#N,r1", t) if t.startswith("mov #") and t.endswith(",r1") and t != "mov #-1,r1" else t
         t = re.sub(r"add #\d+,r9$", "add #N,r9", t)
         r.append(t)
@@ -53,7 +53,7 @@ def norm(ins):
 
 
 def main():
-    ref, _ = load("090c79b0")
+    ref, _ = load(os.environ.get("REF", "090c79b0"))
     ref = norm(ref)
     out = sys.argv[1]
     items = []
@@ -64,7 +64,7 @@ def main():
             continue
         if norm(ins) != ref or len(lits) != 4:
             continue
-        n = next(int(m.group(1)) for t in ins for m in [re.match(r"mov #(\d+),r1$", t)] if m)
+        n = next(int(m.group(1)) if m.lastindex == 1 and not t.startswith("mov.w") else int(m.group(1), 16) for t in ins for m in [re.match(r"mov #(\d+),r1$", t) or re.match(r"mov\.w 0x[0-9a-f]+,r1 ! ([0-9a-f]+)$", t)] if m)
         if n % 4:
             continue
         items.append((a, BODY.replace("@A@", a).replace("@N@", str(n // 4)), lits))
