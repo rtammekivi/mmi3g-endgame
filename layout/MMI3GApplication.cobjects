@@ -1571,3 +1571,10 @@ split src/MMI3GApplication/av33/AV33A.cc
 split src/MMI3GApplication/av33/AV33B.cc
 split src/MMI3GApplication/audio/hmsgAV36A.cc
 split src/MMI3GApplication/media/CMedAV36A.cc
+split src/MMI3GApplication/video/CVideoConnectionRes.cc
+split src/MMI3GApplication/av37/AV37A.cc
+split src/MMI3GApplication/av37/AV37B.cc
+split src/MMI3GApplication/av37/AV37C.cc
+split src/MMI3GApplication/av37/AV37E.cc
+split src/MMI3GApplication/av37/AV37F.cc
+split src/MMI3GApplication/av37/AV37G.cc
