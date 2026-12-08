@@ -742,12 +742,9 @@ AbProfileGetInfo and GPhoneSrv_SyncLines.
   call does evaluate the test after the push (`add #-8; cmp/eq #1`), but nothing threads it (draft
   `SieHfp_InitSeqDone_tern.c` in out/wip/unpark-pss-b4); `cmds` locals, an early `return` and `== 1` order
   don't either, and `-ftracer`/`-fsched2-use-superblocks` only move other blocks.
-- SieHfp_AbortReq (08188bac, C in out/wip/unpark-pss-b4, 21 of 134 halfwords): GsmSia_AbortReq's `void` shape
-  written out twice (callId with job 0x2d0, callId2 with job 0x354, then `Dispatch(.., 2, 0)`), the first
-  GPhoneJob_Start passing a hidden `void *z = 0; __asm__ ("" : "+r" (z));` and the second plain zeros, gives the
-  whole layout (shared Start call, Finish and Dispatch sibcalls). Left: d and the job/ind pointer swap r8/r9 (the
-  job pseudo's priority 5 refs over 20 insns just beats d's 14 over 85). A `j` local per branch or for both,
-  `d = d0`, `"r" (d)` uses and r8/r9 pins break the sharing or don't move it.
+  Retry (unpark-pss-b5): the ternary with the Cnmi loop as an inline returning `CnmiCmds` (153), `do { if (t == 1) {
+  sms; break; } ... } while (0)`, `for (;;)` with breaks, gotos in both directions and `switch (t)`/`switch (t == 1)`
+  (98-162, out/wip/unpark-pss-b5) don't split the sms1 call.
 - Hfp15_InitSeqDone (0818b5c4, C in out/wip): the `type == 1` call's `add #-8,r15` placement, same as
   SieHfp_InitSeqDone and SieHfp_UrcCpin.
 - MD5Transform (08231760, C in out/wip): Colin Plumb's MD5 (byteReverse/Init/Update/Final match), same size and
@@ -758,6 +755,10 @@ AbProfileGetInfo and GPhoneSrv_SyncLines.
   Retry: the F and G rounds are Plumb's xor forms (`((c ^ d) & b) ^ d`, `c ^ (d & (b ^ c))`), not RFC 1321's
   `(x & y) | (~x & z)`, so the RSA md5c.c is not the source. `unsigned long` types, a non-const `in`, `a`-`d`
   declaration orders and the MD5STEP spacing stay at 950.
+  Retry (unpark-pss-b5): the function is one basic block, so the original's `mov #-21,r7` at the top is sched2
+  hoisting the load of the round-3 `-21` pseudo, which got r7 there (and r7 again for round 4's `-11`); ours leaves
+  that pseudo unallocated and reload rematerializes it. The original's frame is 44 against 40 (one more spill), so it
+  is global-alloc order, not source.
 - RcssSwDl_Read (08100530, C in out/wip): 2 halfwords longer, only the `process` callback's arguments differ. The
   original loads `rxLen` as `mov r8,r0; mov.l @(r0,r1),r6` with 0x92ec in r1 (constant kept in a pseudo); ours folds
   it to `@(r0,r8)`. A local function pointer, a `struct RcssSwDl *` local, casts and a nested rx struct don't move it.
@@ -767,6 +768,9 @@ AbProfileGetInfo and GPhoneSrv_SyncLines.
   then copies `k` into r0 instead of `rc` (it reloads the first operand of the sum as the index); `(char *)rc + k`
   orders the sum right but the constant folds into r0 again, and `k` behind a `"+r"` asm is 12 or worse wherever the asm
   goes.
+  Retry (unpark-pss-b5): `register char *k __asm__("r1")` (any of the sum forms, or in a statement expression in the
+  argument) gets `mov r8,r0; @(r0,r1)` but holds r1 from the earlier constants (11 lines); `rc` copied into a `r0`
+  local fails in reload.
 - sppch_init (081e81ac, C in out/wip/pss-high10 with its sppch.h diff): 166/266, structure right (`ret = 11; goto
   out`, a shared `fail: ret = 1`, `dl_init` inline, an `rf` pointer for the two zeroed words). Left is the channel
   loop's allocation: ours keeps `&sppch` in a callee-saved register that cse shares with the code after the loop,
@@ -782,6 +786,7 @@ AbProfileGetInfo and GPhoneSrv_SyncLines.
   request field so the `arg` load stays behind the `idx` store). Left: the `req->arg` load is scheduled before the
   frame setup, and the original keeps `c + 88` in r9 for the sprintf argument; a `cmd` pointer local gets r9 but drops
   the `mov r8,r5` in the mode-1 `bf.s` slot (90).
+  Retry (unpark-pss-b5): a local copy of `req` leaves the `req->arg` load ahead of the frame setup (62 lines).
 - Unidb_GetTable (080b4738, C in out/wip/pssl3/Unidb_GetTable.c, 4 halfwords): the original fills the last `bf.s` with
   the `sql` argument move; ours puts `add #-8,r15` first and leaves the slot empty. Parameter types, an `rc` temporary
   and cast arguments don't change it. `sql` pinned to r5 (before the tests or at the call) and a `"+r"` on it tried
@@ -793,6 +798,8 @@ AbProfileGetInfo and GPhoneSrv_SyncLines.
   without the draft's `asm ("" : "+r" (da))` it is 32 aligned lines: ours then keeps `da + 64` in r13 and spills
   `srcLen`, the original recomputes `da + 64` per use, keeps `srcLen` in r13 and tests the length as `0x1001 >= len`
   (`cmp/hs`). With the asm, `ret` pinned to r9 is 42; pinning `da` or `parser` is worse, and the asm at other statements
+  changes nothing.
+  Retry (unpark-pss-b5): an uninitialised hard-register dummy (r9-r11) on `ret`/`da`/`parser`/`len` at every statement
   changes nothing.
 - sDA_Expand_PDIProperty_ParamList (080bc568, C in out/wip/pssl3): the `@(12,r5)` null check loads into r0 and the
   error branch gets the `-1` constant early; the original loads into r1 and sets `ret = 1` in the slot.
@@ -821,12 +828,6 @@ AbProfileGetInfo and GPhoneSrv_SyncLines.
   all 9 kick calls like the original, jump2 leaves 5; `-gcc=nto2.95` and -fno-function-cse merge them too, and the
   insns compared (`mov r10,r4`, the address load, the call) are the same in every tail, so a different argument
   expression would show in the output.
-- pstore_save_state (08239a80, io-char, C in out/wip/h3c): 24 of 160 halfwords, a register permutation only (the
-  original has dev r10, the `dev + 0x1fc` base r9, n r8; ours dev r9, base r8, n r10). Getting there took nested
-  `if ((ps = ...) != NULL && ...) { ... }` tests (an `||` early return puts a label in the way, so CSE cannot share
-  the base and the first load goes through `@(r0,rN)`), a block-local `pd` for psdev, `goto out` with `return 0`
-  last, and the incoming r4 passed to pstore_get as `dev`. Declaration order, `register`, unsigned/size_t n and an
-  extra dev copy do not change the permutation.
 - obex_srvAddHeader (08223d24, C in out/wip/h3c, 48 of 118): `ret = 0` before `if (p != 0)` (no barrier there for
   loop.c), `len > obex_room(e)` and a `for` search loop with `break` and `if (i < 3)` stores give the original's
   registers, header tests and loop body. Left: the original re-sets `ret = 0` in the (len&1) and room-check delay
@@ -874,6 +875,8 @@ AbProfileGetInfo and GPhoneSrv_SyncLines.
   `-fno-strict-aliasing`, `-fno-if-conversion*` don't change it. The base is reload's register: allocate_reload_reg
   picks round-robin after the last spill register used (r1, busyOpt's reload in case 6), so ours takes r3 where
   the original wraps to r0. A scripted occupy (r0-r7)/constant-use search over the whole body moves nothing.
+  Retry (unpark-pss-b5): hard-register dummies (r1-r3) around the call, `*pv` through a pointer and a `v2` copy (153)
+  don't move the base.
 - SMS_GcfMsgMgr_Call_DeleteEntryCB (08094920, early draft in out/wip/pss-r2, 452 halfwords differ, 606 against 610):
   sSMS_DeleteEntry and sSMS_CheckObject inlined (strings name both), frame 80: obj 0, storage 36 (`unsigned`), count
   40, items 44, index 48, result 52, value 56, str 60, spills objectId/mode 64/68 and CheckObject's ret/ok 72/76.
@@ -907,21 +910,6 @@ AbProfileGetInfo and GPhoneSrv_SyncLines.
   slots 44..68), not a `c` pointer, while the count helper reads flags and handle through `c = &g->conn[idx]`.
   Left: ours is 64 bytes longer and keeps fewer values spilled (frame and register allocation not yet aligned,
   `handle` r11 against r13).
-- bt_coreRxTask (081eb12c, C in out/wip/a2s/bt_coreRxTask.c, 8 of 208 halfwords): the stack's rx loop (pops
-  `d_083d8eac`, offers it to `bt_coreRegs`, then credits the ACL queue or reports the command list `d_083d8ec4`).
-  The rx-list address loaded twice comes from `stopHw(); while (!empty) { ...; next: stopHw(); }` (the removeHead
-  block then has two predecessors), and one `p` for both the queue head and the `dl_removeHead` result gives the
-  original's `r0` load and copy. Left: `p` takes r3 where the original has r7, so the `h` copy and the `macl`
-  offset swap with it. `h` types and compare orders, `p`/`h` declaration positions, an asm use of `p`/`h`/`l` at
-  every statement, the cse flags and `p` pinned to r7 (worse) don't fix it.
-  Retry: it is global-alloc order. The `i * 28` copy of `macl` (3 refs over 15 insns, live from the `l` add into
-  the `fc` block) and `p` (5 refs over 34) conflict; the original allocates the product first (r3), ours `p`. Ruled
-  out also: `ev` field store orders, `ev.p = p` before the `h` load, `p` set before the `l->next == l` test, `g->` for
-  `bt_glob.` in the `l`, `h` and `fc` lines, `unsigned short h`, `-fno-regmove`, `-fno-cprop-registers` and the cse
-  path lengths. Also ruled out: register pins on `p` and `h` (best 7 halfwords with `h` in r3) and fewer `p` refs.
-  The product pseudo has 3 refs over 15 insns (priority 0.2), `p` 5 refs over 34 (0.29). An `off` variable for
-  the product with asm uses at every statement, `g->`/`bt_glob.` sweeps over `fc`/`f10`/`handle`,
-  `-fno-rerun-cse-after-loop` and `-fno-strength-reduce` stay at 8 or worse.
 - obex_l2Event (081e7508, the obex link manager's L2CAP event handler, C in out/wip/a2s/obex_l2Event.c; it needs
   `unsigned short f84` after `f7c` in `struct obex_link`): 98 lines in a text diff of 652 halfwords. Established:
   the cases are in source order 4, 6, 14, 7, 27, 5, 24, 16, 15, 19, 18, 9, 99; the list head is the constant
@@ -984,6 +972,7 @@ AbProfileGetInfo and GPhoneSrv_SyncLines.
   (`int i = 0` gives the entry zero reused for `*serviceType = 0`, single `goto out` exit, indexed count loop);
   `serviceType` and the case 0/2/3 `m->background` load swap r10/r11, which renumbers everything after. Declaration
   orders and a `bg` local tried.
+  Retry (unpark-pss-b5): hard-register dummies on r10/r11 (uninitialised or as a def/use pair) are 71 at best.
 - sSMS_CreateDevice (0809148c, C in out/wip/pss-mid12, 115 halfwords): control flow matches (`storage <= 3` with the
   unknown-storage error in the `else` at the end, `storage == 1 || storage == 2` range test); the original spills
   `storage` and keeps the SmsStorage_toStr result `e` in r13 for `dev.name[63] = 0`, ours the reverse. In `.lreg`
@@ -994,6 +983,8 @@ AbProfileGetInfo and GPhoneSrv_SyncLines.
   `__asm__ volatile ("" : : "X" (storage));` as the first statement of the last `if (ret == 1)` block flips the
   allocation with no register reload; left is the address reload of its stack operand (`mov #100,r0`, 2 halfwords).
   `"r"` there costs a load, two uses or `"+X"` overshoot, uses inside the tests are worse and `e` pinned to r13 is 73.
+  Retry (unpark-pss-b5): natural extra uses (`ret == 1 && storage <= 3`, `!= 4`, `(int)storage >= 0` on the last
+  block) are not folded (109-133), and hard-register dummies on `ret`/`e`/`swStr` from r8-r13 stay at 114 or worse.
 - _dss_io_write (080bd1a8, C in out/wip/pss-mid14): two instructions. The arms are `s->mode == N && (fbusCmd = buf)
   != 0` (the assignment keeps fold from making `&&` bitwise) and `busy = 1` is the jump-equivalence register. The
   original loads the fbus callback's context from `s + 0xfc` with its own `mov.w` (ours `add #4` from the callback's
@@ -1006,6 +997,8 @@ AbProfileGetInfo and GPhoneSrv_SyncLines.
   before the free; ours loses it to `-fdelete-null-pointer-checks` (a diagnostic build without it keeps the test).
   Also `m` and the `m + 0xbc` base swap r3/r7. An early return, `ctx != 0 && ctx->m != 0`, nesting, `ctx = 0` after
   the free and testing `arg` instead tried.
+  Retry (unpark-pss-b5): a file flag `-fno-delete-null-pointer-checks` keeps the final `ctx != 0` test (allowed, not a
+  compiler patch), then the r3/r7 swap is left (114 lines); a hard-register dummy pair on r3/r7 doesn't fix it.
 - sppcrd_write (081e0088, C in out/wip/pss-high13): 252 halfwords. The original keeps more separate `ret = -1` tails:
   the switch range check and the case 9/case 1 `f12 > 1` arms each load -1 and branch to their own store, and the crdser
   call arms don't share one `jsr` tail. The counters are also rotated (`found` r9, `i` r10, offset r11; ours r10, r9,
@@ -1056,6 +1049,10 @@ AbProfileGetInfo and GPhoneSrv_SyncLines.
   above the pointer's) still leave it in r9. A `type` local, `return` of the inline call, a struct by value for
   pbType/device and `if`/`else` orders tried. Repeated rounds of the scripted occupy/asm-use/constant-use search get
   16 halfwords (out/wip/pss-low-c). `dd` pinned to r8 through a copy is 110.
+  Retry (unpark-pss-b5, out/wip/unpark-pss-b5): the r9 dummy at the top of the outer function plus an r2 def/use pair
+  after `dd->entries++` (`"+r" (ret)`) gives the `dd + 0x3fc` base r3 (12 halfwords). Left: `notifyStep` takes r9 and
+  the incremented count r7 where the original has r7/r2; six spellings of the modulo test and a second dummy
+  (r6/r7/r9) don't move them.
 - smlc_ItemCreate (080d8f44, C in out/wip/pss-mid18): 3 delay-slot spots. The 0x1c/0x21 case fills its `bt.s`
   with the `format.len` store where ours puts `pkt->meta` there, the 0x23 case keeps its last `len` store in its
   `bra` slot where ours retargets the branch onto the 0x19 case's identical store, and the item loop keeps
@@ -1102,6 +1099,7 @@ AbProfileGetInfo and GPhoneSrv_SyncLines.
   for the C/R mask (`not r1,r3; mov #1,r1; and r1,r3`) and keeps the buf copy in r4; ours holds the 1 in r4 and the
   copy in r3, which also loses the delay-slot fill at `cmp/eq #99`. cr/pf types, declaration orders, `int cr = 1`,
   if/else and ternary forms of cr and the orders of the address/control statements tried.
+  Retry (unpark-pss-b5): the out/wip draft is 92 lines against src headers, not the 13 noted.
 - sVCardDyn_PDIParser_PropertyCallback (0809dde0, not yet written; asm, string labels and a generator for the
   declarations and the 38-case id switch in out/wip/pss-low-g/: FUN_0809dde0.s, genpc.py, labs.txt). Shape read
   from the asm: `(VCardDyn *vc, PDIEvent *ev)`, ev = {int, char *name, id, int *params (-1 ended), charset (0..8),

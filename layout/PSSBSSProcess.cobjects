@@ -3405,6 +3405,7 @@
 08188838 src/PSSBSSProcess/SieHfp_GetPollDelay.c
 08188944 src/PSSBSSProcess/SieHfp_CallReqDone.c
 08188a68 src/PSSBSSProcess/SieHfp_SdbrDone.c
+08188bac src/PSSBSSProcess/SieHfp_AbortReq.c
 08188cb8 src/PSSBSSProcess/SieHfp_StartCallReq.c
 08188cec src/PSSBSSProcess/SieHfp_SendAt.c
 08188d78 src/PSSBSSProcess/SieHfp_Dial.c
@@ -5054,6 +5055,7 @@
 081eab98 src/PSSBSSProcess/bt_coreKickLater.c
 081eabb8 src/PSSBSSProcess/bt_coreTxDone.c
 081eac08 src/PSSBSSProcess/bt_coreRxQueue.c
+081eb12c src/PSSBSSProcess/bt_coreRxTask.c
 081eb864 src/PSSBSSProcess/bt_connFind.c
 081eb8c4 src/PSSBSSProcess/bt_connNewHandle.c
 081eb924 src/PSSBSSProcess/bt_connAdd.c
@@ -6027,6 +6029,7 @@
 08239700 src/PSSBSSProcess/io-char/io_unblock.c .rodata=0839cc14
 08239940 src/PSSBSSProcess/io-char/pstore_create.c
 08239a00 src/PSSBSSProcess/io-char/pstore_delete.c
+08239a80 src/PSSBSSProcess/io-char/pstore_save_state.c .rodata=0839ccd8
 08239bc0 src/PSSBSSProcess/io-char/pstore_restore_state.c .rodata=0839cd14
 08239e20 src/PSSBSSProcess/io-char/pstore.c .rodata=0839ce28
 0823a040 src/PSSBSSProcess/io-char/tto_echo.c
