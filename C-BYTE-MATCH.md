@@ -845,6 +845,15 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   - `if (i >= n || cmp(...) != 0) i = -1; return i;` keeps one register for `i`; two returns give a second one.
   - Struct copies of 12 bytes are `__movstrSI12_i4` only for 4-aligned elements (`int m_d[3]`); `char m_d[12]` is a
     `memcpy` call.
+  - A value loaded into `r7` before a test (`mov.l @r11,r7; cmp/gt r10,r7`) is an extra variadic argument of a later
+    trace call on a path with no call in between (`trace.warning(fmt, i, n)`), not a spare register.
+  - Loads that happen after several `at(l, i)` calls (pointer spilled or kept in `r11`, `@(16,r11)` read at push time)
+    are `const T &r = *(T *)(at(l, i) + K);` locals handed to the varargs call; value locals (`+ 17` strings)
+    are computed at the call.
+  - `if (a) { if (b) { ..; goto end; } } else-block; end:;` keeps one shared epilogue where `return` duplicates it; a
+    `CHBString` local needs its own `{ }` scope for the `goto` to compile.
+  - Static initializers with mixed registration calls (trace infos, `0807c028`/`0807b720` pairs, `08078040`/`08077774`
+    strings) are `tools/genstaticmixed.py` (groups from the `tst`/`bt` targets, a `bf` + `bra` pair for far ones).
 
 ## 5. Sweep small hypotheses instead of guessing one by one
 
