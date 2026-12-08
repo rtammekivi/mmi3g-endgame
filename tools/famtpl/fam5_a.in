@@ -1,0 +1,14 @@
+//@family 0874d3b8
+void e@@A@@(int, int) __asm__("FUN_0809e120");
+void b@@A@@(int, int, int) __asm__("FUN_0809b69c");
+void F@@A@@(int self, int p) __asm__("FUN_@@A@@");
+void F@@A@@(int self, int p)
+{
+    if (p) {
+        e@@A@@(p + @@I12@@, 0);
+        e@@A@@(p + @@I16@@, 0);
+        e@@A@@(p + @@I20@@, 0);
+        e@@A@@(p + @@I24@@, 0);
+        b@@A@@(p + @@H25@@, 0, 0);
+    }
+}

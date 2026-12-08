@@ -1,0 +1,7 @@
+//@family 08749084
+void g@@A@@(int, int, int, unsigned char, long long, int, int) __asm__("@@P0@@");
+void f@@A@@(int, int, int c, int d, unsigned char e) __asm__("FUN_@@A@@");
+void f@@A@@(int, int, int c, int d, unsigned char e)
+{
+    g@@A@@(@@I15@@, c, d, e, 0LL, 0, 0);
+}

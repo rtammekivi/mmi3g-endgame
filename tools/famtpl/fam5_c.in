@@ -1,0 +1,13 @@
+//@family 08741de4
+//@shared-begin
+#include "CHBTrace.h"
+//@shared-end
+extern const CHBTraceInfo ti@@A@@ __asm__("@@P1@@");
+extern const char s@@A@@[] __asm__("@@P4@@");
+void f@@A@@(char *, char *a) __asm__("FUN_@@A@@");
+void f@@A@@(char *, char *a)
+{
+    CHBTrace trace(&ti@@A@@);
+    if (trace.isEnabled(@@I13@@))
+        trace.debug(s@@A@@, *(int *)(a + 20), *(unsigned short *)(a + 26));
+}

@@ -1,0 +1,21 @@
+//@family 0870cb60
+int c@@A@@(const char *, const char *) __asm__("@@P0@@");
+int f@@A@@(const char *a, const char *b, int n) __asm__("FUN_@@A@@");
+int f@@A@@(const char *a, const char *b, int n)
+{
+    int r = a == b;
+    if (!r) {
+        int x = a != 0, y = b != 0;
+        if (x & y) {
+            if (n >= 0) {
+                r = 1;
+                if (n-- > 0) {
+                    do {
+                        r &= -(c@@A@@(a + n * @@I28@@, b + n * @@I28@@) != 0);
+                    } while (n-- > 0 && r);
+                }
+            }
+        }
+    }
+    return r;
+}
