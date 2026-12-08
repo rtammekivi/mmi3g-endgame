@@ -3,16 +3,18 @@ struct NvPsFlags {
     int x0[9];
     int x36;
     char pad40[0x150];
+    NvPsFlags();
     ~NvPsFlags();
 };
 
-extern "C" void FUN_08125020(NvPsFlags *f)
+NvPsFlags::NvPsFlags()
 {
-    f->x36 = 0;
+    x36 = 0;
 }
 
 NvPsFlags::~NvPsFlags()
 {
 }
 
+__asm__(".global FUN_08125020\n.set FUN_08125020, _ZN9NvPsFlagsC1Ev");
 __asm__(".global FUN_08125060\n.set FUN_08125060, _ZN9NvPsFlagsD1Ev");

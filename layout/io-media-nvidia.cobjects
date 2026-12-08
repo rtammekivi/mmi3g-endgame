@@ -968,7 +968,8 @@
 081248e0 src/io-media-nvidia/nv_ps_parser_add_video.cc
 081249e0 src/io-media-nvidia/nv_ps_parser_remove_audio.cc
 08124c00 src/io-media-nvidia/nv_ps_parser_set_info.cc
-08125020 src/io-media-nvidia/nv_ps_flags.cc
+08124d60 src/io-media-nvidia/nv_ps_parser_set_time.cc
+08125000 src/io-media-nvidia/nv_ps_flags.cc
 08125080 src/io-media-nvidia/nv_ps_stream_open.cc
 081250a0 src/io-media-nvidia/nv_ps_stream_nop.cc
 081250c0 src/io-media-nvidia/nv_ps_stream_enable.cc

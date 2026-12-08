@@ -144,7 +144,6 @@ struct CNvMpegPsParser {
     int X7();
     int Eos();
     int SetX(int v);
-    int SetTime(long long t) __asm__("FUN_08124d60");
 };
 
 int CNvMpegPsParser:: Seek(void *a, long long p, long long *out)
@@ -337,56 +336,4 @@ int CNvMpegPsParser::SetX(int v)
     x194 = v;
     sink->vt->x48(sink);
     return 0;
-}
-
-int CNvMpegPsParser::SetTime(long long t)
-{
-    if (t == NV_TIME_INVALID) {
-        xa18 = 1;
-        if (__builtin_expect(state == 5, 1))
-            goto ok;
-        return 0x80000013;
-    }
-    time = t;
-    if (state == 7 || (state == 8 && x9dc >= t))
-        return 0x80000013;
-    if (state == 2 && time > 250000) {
-        t0 = time;
-        p0 = pos;
-        if (xa18 || (vdone && adone))
-            state = 3;
-        else
-            state = 6;
-        return 0;
-    }
-    if (time > last && state == 4) {
-        register long long t1 __asm__("r10") = t0;
-        last = time;
-        if (time > t1 + 200000) {
-            register long long ps __asm__("r6") = pos;
-            if (ps > p0) {
-                long long d = ps - p0;
-                long long e = time - t1;
-                if (d <= 0x10c6f7a0b5dLL)
-                    rate = d * 8000000 / e;
-                else if (time > 8000000)
-                    rate = d / (e / 8000000);
-                else
-                    rate = 0x7fffffffffffffffLL;
-            }
-        }
-        if ((long long)(info.rate + 100000) < rate) {
-            rate = info.rate;
-            xa0c = 0;
-            last = -1;
-        }
-    }
-ok:
-    return 0;
-}
-
-
-NvPsFlags::NvPsFlags()
-{
-    x36 = 0;
 }

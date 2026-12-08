@@ -401,6 +401,13 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   after the last call the original's r10 is free across and use it at the head of the cold block, and r10 is live
   through the inlined assert block between, so its `fprintf` chain stays in r0, r10 keeps a low tick for a later
   block's `atexit` address, and the live dummy also moves a parameter into r11 (`dvd_open.cc`).
+  A pseudo that crosses no call but sits in r8 where ours takes a free scratch register (global's order is r1, r2,
+  r3, r7, r6, r5, r4, r0, r8) takes a dummy in that scratch register. Three rules for its use: not after a call
+  (the call clobbers it, flow deletes the `=r` def and nothing changes); not a volatile asm in the middle of the
+  code (cse flushes its memory table there and sched2 can't cross it, so fields are reloaded); and not live in a
+  later arm whose renamed chains the original puts in that register. An asm that ties it to a real value right
+  after that value is computed, `__asm__ ("" : "+r" (e) : "r" (z));`, emits nothing and ends `z` there
+  (`nv_ps_parser_set_time.cc`: the `this + 0x9bc` base from r5 to r8).
 - **Fresh address loads where gcse shares one pseudo**: classic gcse (`-Os`) replaces `&global` by the one reaching
   computation, so every later `cfg[K]` reads one long-lived pseudo that ends up spilled or in a callee-saved
   register. A block where the original loads the address fresh (into its own callee-saved register, or into the
