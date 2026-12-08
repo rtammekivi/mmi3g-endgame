@@ -1,0 +1,17 @@
+//@family 0873a1dc
+//@head -fno-omit-frame-pointer
+#include "CHBTrace.h"
+extern const CHBTraceInfo ti@@A@@ __asm__("@@P1@@");
+extern const char s@@A@@[] __asm__("@@P4@@");
+void f@@A@@(char *self, char *a) __asm__("FUN_@@A@@");
+void f@@A@@(char *self, char *a)
+{
+    CHBTrace trace(&ti@@A@@);
+    if (trace.isEnabled(64)) {
+        unsigned x = *(unsigned *)(a + 16);
+        unsigned y = *(unsigned *)(a + 20);
+        trace.debug(s@@A@@, x > y ? x - y : 0);
+    }
+    char *p = self + 0x16c;
+    (*(void (**)(char *))(*(char **)p + @@I32@@))(p);
+}
