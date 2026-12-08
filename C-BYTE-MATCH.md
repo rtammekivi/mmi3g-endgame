@@ -1204,6 +1204,10 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   `__attribute__((const))` (HWGTextElement_updateDrawList: `hgFrac`, `hgFloor`). The same `const` lets cse share a
   float's bits (`sts fpul,r9; sts fpul,r4`) between two calls when both read one union, `ux.f = x; hgFrac(ux.i)` and
   later `hgFloor(ux.i)`.
+- **Loop test `negc` then `and` with a flag**: `tst; negc r3,r1; and r6,r1; tst r1,r1` (`r6` the loaded flag, not
+  turned into `!= 0`) is `c = x != 0, c & go` with an `int c`. Written `x != 0 && go`, fold makes it `(x != 0) &
+  (go != 0)` (two `negc`, `tst r1,r3`); written `(x != 0) & go`, the jump expander branches on `x` and tests `go &
+  1` (MemMgr_GC, MemMgr_Free__).
 - **Float test through `negc`**: `fcmp/eq; mov #-1,r1; negc r1,r1; tst r1,r1; bt` is a float `!= 0` returned by an
   inline, `static __inline__ int nz(float x) { return x != 0; }`; a plain `if (f != 0)` branches on T directly. A
   store between `tst` and `bt` is the short arm of `if (!nz(f)) p = x; else ...` moved there by if-conversion
