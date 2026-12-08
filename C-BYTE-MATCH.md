@@ -706,6 +706,10 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   front of it) where ours branches into the call other arms share sets the status after the call: `error(m); ret =
   5;`. sched2 still hoists the status store above the call, but crossjumping sees a different last insn
   (sSMS_SwitchTEStatus).
+- **Branch into a neighbour's `jsr` delay slot**: a `bt.s` whose target is the delay-slot load of the next block's
+  call (`mov.l @(28,r8),r6` before the shared tail), where ours targets the tail itself, comes from an empty asm use
+  (`__asm__ volatile ("" : : "r" (fl))`) placed inside the arm's braces with its call, not after the `if`: `if (f()
+  != 0) { g(); __asm__ ...; }` matched, the same statement one line later was 1 halfword off (AC75_AbortReq).
 - **Status from a call result**: `tst r0,r0; bt.s; mov r0,rN` then `mov.w K,rN`, with no `mov #0` for the status
   anywhere earlier, is `ret = f(); if (ret != 0) ret = K;` with `ret` first assigned there (Psc_Create).
 - **Stack argument stored right after a field load**: the outgoing-argument store issued directly after the `r4` load
