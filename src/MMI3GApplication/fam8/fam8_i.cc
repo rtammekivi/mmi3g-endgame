@@ -141,3 +141,45 @@ CHBString f08633d6c(int, int *a)
     }
     }
 }
+
+extern const char s0862f88c_0[] __asm__("s_095abb6c");
+extern const char s0862f88c_1[] __asm__("s_095abbcc");
+extern const char s0862f88c_2[] __asm__("s_095abbd0");
+extern const char s0862f88c_3[] __asm__("s_095abbe4");
+extern const char s0862f88c_4[] __asm__("s_095abbf0");
+extern const char s0862f88c_5[] __asm__("s_095abbfc");
+extern const char s0862f88c_6[] __asm__("s_095abc0c");
+extern const char s0862f88c_7[] __asm__("s_095abc18");
+extern const char s0862f88c_8[] __asm__("s_095abc28");
+extern const char s0862f88c_9[] __asm__("s_095abc44");
+extern const char s0862f88c_10[] __asm__("s_095abc54");
+extern const char s0862f88c_11[] __asm__("s_095abc68");
+CHBString f0862f88c(int, int k) __asm__("FUN_0862f88c");
+CHBString f0862f88c(int, int k)
+{
+    if (k == 0)
+        return CHBString(s0862f88c_0);
+    if (k == 1)
+        return CHBString(s0862f88c_1);
+    if (k == 2)
+        return CHBString(s0862f88c_2);
+    if (k == 3)
+        return CHBString(s0862f88c_3);
+    if (k == 4)
+        return CHBString(s0862f88c_4);
+    if (k == 5)
+        return CHBString(s0862f88c_5);
+    if (k == 6)
+        return CHBString(s0862f88c_6);
+    if (k == 7)
+        return CHBString(s0862f88c_7);
+    if (k == 8)
+        return CHBString(s0862f88c_8);
+    if (k == 9)
+        return CHBString(s0862f88c_9);
+    if (k == 10)
+        return CHBString(s0862f88c_10);
+    CHBString t;
+    t.format(s0862f88c_11, k);
+    return t;
+}
