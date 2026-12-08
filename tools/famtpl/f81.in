@@ -1,0 +1,10 @@
+//@family 084e23ac
+void g@@A@@(char *, int, int) __asm__("@@P1@@");
+void f@@A@@(char *, char *p) __asm__("FUN_@@A@@");
+void f@@A@@(char *, char *p)
+{
+    if (p) {
+        g@@A@@(p + @@H10@@, 1, 0);
+        g@@A@@(p + @@H15@@, 1, 0);
+    }
+}
