@@ -451,3 +451,71 @@ void Cls087a4130::f(ResultSet *rs)
     g((char *)this + 0x188);
     h();
 }
+
+extern const CHBTraceInfo trace087a8020 __asm__("d_09cf96cc");
+extern const char s087a8020a[] __asm__("s_096046dc");
+extern const char s087a8020b[] __asm__("s_096046f4");
+extern const char s087a8020c[] __asm__("s_0960471c");
+
+class Rs087a8020 {
+public:
+    virtual void v0();
+    virtual void v1();
+    virtual void v2();
+    virtual void v3();
+    virtual void release();
+    virtual void v5();
+    virtual void v6();
+    virtual void v7();
+    virtual unsigned count();
+    virtual void v9();
+    virtual void v10();
+    virtual void v11();
+    virtual Status row(unsigned i, Row &r);
+};
+
+struct Sub087a8020 {
+    int m_0;
+    int m_4;
+    int m_8;
+    long long m_12;
+    int m_20;
+    int m_24;
+    int m_28;
+};
+
+struct Cls087a8020 {
+    void f() __asm__("FUN_087a8020");
+    void a(void *p, void *q, const int &k) __asm__("FUN_087a7e44");
+    void b(const unsigned long long &v) __asm__("FUN_087a6b44");
+
+    char m_pad0[32];
+    Rs087a8020 *m_32;
+    char m_pad36[64 - 36];
+    Sub087a8020 m_sub;
+};
+
+void Cls087a8020::f()
+{
+    CHBTrace trace(&trace087a8020);
+    trace.info(s087a8020a);
+    if (m_32->count()) {
+        Row row;
+        m_32->row(0, row);
+        unsigned u = row.get(0).toUInt();
+        trace.info(s087a8020b, u);
+        if (m_sub.m_24 == u && m_sub.m_20 == m_sub.m_28) {
+            a(&m_sub.m_4, &m_sub.m_12, 1);
+            b(m_sub.m_12);
+        } else if (u == 0 && m_sub.m_28 == 0) {
+            a(&m_sub.m_4, &m_sub.m_12, 0);
+            b(m_sub.m_12);
+        } else {
+            a(&m_sub.m_4, &m_sub.m_12, 2);
+            b(m_sub.m_12);
+        }
+    } else
+        trace.warning(s087a8020c);
+    m_32->release();
+    m_32 = 0;
+}
