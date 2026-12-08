@@ -370,6 +370,10 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   refs weigh little, so a parameter used mostly in trace prints ranks below two locals with fewer refs. In
   `nv_vqueue_reconfigure.cc` 8-15 asms after the last trace print (where `w`/`h` live on and `name` is dead) gave
   `name`, `w`, `h` the original's r12/r13/r14.
+  The same works under 2.95 `-O2`: a large frame offset (`&diter` at 0x8c0) the original keeps in a callee-saved
+  register and adds the frame pointer to at each call, while ours rematerialises it and keeps a parameter instead,
+  took two asms at the head of the outer loop body, before the offset's first use (`mm_format_negotiate.c`; one or
+  three are 145 lines off). A `dp = &diter` local that holds the whole address is the wrong lead there.
 - **Two float pseudos tied on rank**: two floats loaded together and stored together (`rate`, `aspect` in
   fr12/fr13 swapped) differ by a couple of insns of length; reordering the stores flips them but also the store
   order. `__asm__ ("" : "+f" (rate));` before the stores adds a ref (and a set) to the one that must rank first

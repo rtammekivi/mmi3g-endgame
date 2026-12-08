@@ -35,12 +35,13 @@ int fmt_negotiate(void *src, struct mm_src_ops *sops, void *dst, struct mm_dst_o
         return 22;
     siter = 0;
     while (sops->enumerate(src, &ref, &siter) > 0) {
-        int *dp = &diter;
+        __asm__ volatile ("");
+        __asm__ volatile ("");
         first = 1;
         diter = 0;
         do {
             fmt = ref;
-            n = dops->enumerate(dst, &fmt, first, dp);
+            n = dops->enumerate(dst, &fmt, first, &diter);
             if (n > 0) {
                 if (!first && memcmp(&fmt, &ref, sizeof ref))
                     break;
@@ -57,7 +58,7 @@ int fmt_negotiate(void *src, struct mm_src_ops *sops, void *dst, struct mm_dst_o
             }
         } while (n > 0);
     }
-    if (best)
-        return 0;
-    return 0xfa4;
+    if (!best)
+        return 0xfa4;
+    return 0;
 }

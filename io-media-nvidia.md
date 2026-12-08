@@ -145,17 +145,6 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   and `== 0` tests don't rotate the registers. `do { } while (0)` wrappers (one to three deep) around any run of the
   top-level statements leave at least 46 of the 78 differing lines.
   Hard-register locals for `g` (r10) and `k` (r13) change the frame (32 bytes) and the spills (309 lines).
-- `FUN_08085500` (format negotiation between two channels' ops, two 0x460-byte format structs on the frame,
-  `src/io-media-nvidia/park/mm_format_negotiate.c`): register allocation. The original keeps the inner iterator's
-  frame offset `0x8c0` in r12 and adds r14 at each call, and spills `sops` (frame 0x8dc). A plain `&diter` gives
-  `sops` the register and a 0x8d8 frame. `int *dp = &diter` in the outer loop gets the frame and spills right but
-  holds the full address. Assignment and declaration order, loop forms, `memcpy` and a one-element array don't help.
-  `ref`, `fmt` and `diter` in one frame struct (with `siter` inside or apart) don't keep the bare `0x8c0` either.
-  2.95 loop weights (`do { } while (0)` around the inner `enumerate`, the `match` call or the `dp` set) don't
-  give the bare offset either (75 at best, the `enumerate` wrapper 176).
-  Splitting the null tests into `if (src == 0 || sops == 0) return 22; if (dst == 0 || dops == 0 || out == 0)
-  return 22;` (the draft) reads `dst` and `dops` from their stack homes as the original does (50 lines); every other
-  split, `!p` forms and `&diter` without `dp` are worse. Left: the `0x8c0` register and the entry r1/r2 copies.
 - `FUN_08088960` (AOI config loader, `src/io-media-nvidia/park/aoi_load.c`, 2.95 `-O1`; `-O2` turns the first loop
   into a pointer walk): the original indexes the static table with the spilled `ret` slot (`mov.l @(4,r14),r0;
   mov.l @(r0,r1),r4`) where ours folds it to `@r1`, and reloads `strcmp` at each call where ours keeps it in a

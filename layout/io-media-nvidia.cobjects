@@ -229,6 +229,7 @@
 08084fc0 src/io-media-nvidia/mm_channel_propagate.c
 080851c0 src/io-media-nvidia/mm_graph_sort.c
 08085340 src/io-media-nvidia/mm_graph_finalize.c
+08085500 src/io-media-nvidia/mm_format_negotiate.c
 08085640 src/io-media-nvidia/mm_format_merge.c
 08085720 src/io-media-nvidia/mm_alloc_attach.c
 08085800 src/io-media-nvidia/mm_channel_attach.c
