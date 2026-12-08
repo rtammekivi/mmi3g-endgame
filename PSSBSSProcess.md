@@ -358,7 +358,14 @@ noted. Halfword and line counts are the size of the difference.
   increments `line` in place. An if/else chain instead of the switch, a single return, goto vs nesting, line/len
   types, `*(line+1)`, a `line` copy and a hand-inlined helper don't change it. In the rewrite `len`, `ret` and `&cmd`
   share r9 and `&args` is r11 in the original.
-- AT_strtoul (08117080, draft C in out/wip): unfinished, 180 of 222 halfwords differ; not yet worked on properly.
+- AT_strtoul (08117080, C in out/wip/unpark-a2/AT_strtoul.c, 131 of 222 halfwords, all from one register choice): a
+  24-bit BSD strtoul with `flags` (1 unsigned, 2 neg, 4 overflow, 8 any), `unsigned base`, a `switch` AT_isblank,
+  `(base == 1) | (base > 36)`, nested `if`s for the `0x` skip and `(char)x - 55` for letters; everything up to the
+  loop matches. The original keeps 25 in r12 and the `& ~0x40` mask in r3 (both hoisted by loop.c), reloading the
+  in-loop `__udivsi3_i4` address into r7; ours hoists the udiv address too and gives it r3 (2 refs over 90 insns
+  against the mask's 2 over 94), so the mask is rematerialised and every register after it shifts. 25 needs a local
+  `lim = 25` set after `cutoff` (a plain constant is not hoisted); a `mask` local, an asm use of it (too strong:
+  it outranks `acc`/`flags`), `%` for the limit, inline is*/toupper helpers and the loop/cse flags don't fix the mask.
 - RcCtrl_GcfMsgMgr_Ctrl_ResetCB (0811c670, C in out/wip/unpark-a; sRcCtrl_CtrlResetCallback.c calls it
   sRcCtrl_ResetEvent): the original copies the parameter to r2 in the prologue for the first `rc->nRcData` test in the
   closing==1 loop. The rewrite also places the -1 stores differently.
