@@ -41,10 +41,10 @@ int mm_resolve(struct mm_resolve *r) __asm__("FUN_0807cb80");
 int mm_resolve(struct mm_resolve *r)
 {
     struct mm_object *dir = (struct mm_object *)(r->handle + 24);
-    const char *path = r->msg->path;
+    register const char *path __asm__("r12") = r->msg->path;
     int len = r->msg->path_len - 1;
     struct mm_object *o;
-    const char *p;
+    register const char *p __asm__("r9");
     int n;
     int e;
 
@@ -77,11 +77,15 @@ check:
             goto noent;
         iofunc_attr_lock(o);
         iofunc_attr_unlock(dir);
-        if ((o->mode & 0xf000) != 0x4000)
+        {
+        register unsigned m __asm__("r2") = o->mode;
+        if ((m & 0xf000) != 0x4000)
             goto notdir;
+        }
         dir = o;
-        path = p + 1;
-        len -= 1; len -= n;
+        path = p;
+        path++;
+        len -= n + 1;
         goto check;
     }
     o = obj_lookup(dir, path, len);

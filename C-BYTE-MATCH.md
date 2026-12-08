@@ -98,6 +98,12 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   the address: `-O1` has no `-fcse-follow-jumps`; adding it as a unit flag lets cse carry the address along the
   branch (io-media-nvidia `mm_resolve.c`). A loop whose callee addresses the original reloads per call and whose
   counter stays unweighted is a `goto` loop (`goto test; next: ...; test: if (...) goto next;`).
+- **Hard-register locals for a 2.95 priority swap**: when two call-saved values swap registers and no weight or
+  order change moves them, `register const char *p __asm__("r9");` on each settles it, since the rest allocate
+  around them. A copy-plus-add into another hard-register local then comes out as `add` on the source and a `mov`:
+  `path = p; path++;` gives the original's `mov; add`. A local-alloc tie inside one block (the loaded `mode` and its
+  `and` result in r2, the mask in r1, ours the other way round) takes a block-scoped
+  `register unsigned m __asm__("r2") = o->mode;` (io-media-nvidia `mm_resolve.c`).
 - **Blocking `R0_REGS` so `b`/`i` take `r3`/`r2` and a hoisted constant takes `r7` (2.95 SH-4)**: in indexed byte
   loops (`mov.b @(r0, rN)`), both base `b` and index `i` get `pref R0_REGS`; when the loaded byte is narrowed to
   `GENERAL_REGS` (`(unsigned char)b[i] == ' '`, local-allocated to `r1`), whichever of `b`/`i` allocates first takes

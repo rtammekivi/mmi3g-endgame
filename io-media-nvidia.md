@@ -118,17 +118,6 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   test) to frame slot 8, and `memcmp` into an `int t` inside `do { } while (0)`, which puts `value` in r13. Left: `i`
   is spilled as a word (`mov.l @(4,r14)`) where the original keeps a QImode slot (`mov.b`, `add`, `mov.b`, `extu.b`).
   Wrapping other statements (or the whole test) in `do { } while (0)` and `-O2` sub-flags don't help.
-- `FUN_0807cb80` (resource manager path resolve, `src/io-media-nvidia/park/mm_resolve.c`, `-gcc=2.95 -O1
-  -fcse-follow-jumps`, 20 lines): global
-  alloc. The three error returns sit before the walk loop, which only `goto`s give; the original then spills the
-  `struct mm_resolve *` argument and keeps the component length in r13, ours spills the length. A `for (;;)` around
-  the walk (loop notes) rotates the loop instead; declaration orders and `path += n + 1` don't help.
-  The draft now spills `r` like the original: `len -= 1; len -= n;` (the original's `add #-1; sub`), the
-  `memchr` call in two `do { } while (0)` and the inner `obj_lookup` in one (2.95 loop weights). `-fcse-follow-jumps`
-  (unit flag; check `obj_lookup.c` still matches) gives the `notdir` handler the loop's `iofunc_attr_unlock`
-  address register (`jsr @r11`). Left: `p` and `path` swap r9/r12 (by the `.lreg` counts `path` outranks `len` and
-  `dir`, `p` ranks below them); pairwise wrapper sweeps, a `for (;;)`/`while`/`do` loop, temporaries for the
-  `memchr` result and a hard-register `p` don't fix it.
 - `FUN_08046920` (mediafs status thread, `src/io-media-nvidia/park/mediafs_status_thread.c`, `-gcc=2.95 -O1`): flow
   decoded in full. The four error handlers (clock, wait, timed wait, arm timeout) sit 32-aligned between the lock
   failure return and the loop; `goto`s to labels placed before the loop give that order. In the original each
