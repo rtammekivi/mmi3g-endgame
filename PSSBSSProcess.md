@@ -482,8 +482,6 @@ noted. Halfword and line counts are the size of the difference.
 - Sermux_Receive (0815cf18, 612 bytes, C in out/wip): the GSM 07.10 frame state machine; the original spills both
   `len` and `step` to frame slots (frame 200), ours keeps `step` in r13 (frame 196). Buffer sizes, volatile and
   address-taken `step` don't reproduce it.
-- MuxChan_BuildUIHFrame (0815d3cc, C in out/wip, ring names swapped vs muxchan.h): frame length in r6 instead of r3,
-  which moves the `extu.b` delay-slot fill and drops the original's `mov r3,r6` before MuxRing_Read.
 - Sermux_HandleCtrl, Sermux_HandleResponse,
   Sermux_SetLinkState: drafts in out/wip from an interrupted agent, no notes.
 - DialUp_GetGPRSContext (08161f20, C in out/wip/pss-r5c, 323 of 440 halfwords, 12 bytes short): `AT+CGDCONT?`

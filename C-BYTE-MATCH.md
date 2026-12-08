@@ -450,6 +450,10 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   callee-saved register, where ours derives everything from that register, is two extern symbols: the register's
   struct declared at its interior address (`extern struct obapp_lsnc obapp_lsnConn __asm__("d_083d662c")`) and the
   other accesses through the enclosing object. cse relates constant offsets of one symbol only (obapp_lsnEvent).
+- **Argument kept out of its argument register**: a length the original holds in r3 and copies with `mov r3,r6` for a
+  call where ours computes it straight into r6 is a variable that also takes the call's result (`n = Read(r, p, n);
+  p += n;`); a callee-saved copy of a parameter used by one later call only is a local assigned at the top of the
+  block (`f = out;`, MuxChan_BuildUIHFrame).
 - **Parameter kept twice**: the original copies a parameter into a callee-saved register and also spills a second
   copy (stored late, after other spills) read by one block only. That block reads a local copy (`m = arg;` after the
   early returns, `m` used only there); without gcse the copy stays a separate pseudo (sdap_write).

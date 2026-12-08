@@ -2473,6 +2473,7 @@
 0815d1ac src/PSSBSSProcess/DPool.c
 0815d318 src/PSSBSSProcess/MuxPool_Free.c
 0815d338 src/PSSBSSProcess/MuxChan_Init.c
+0815d3cc src/PSSBSSProcess/MuxChan_BuildUIHFrame.c
 0815d490 src/PSSBSSProcess/MuxChan_CheckFlowCtrl.c
 0815d530 src/PSSBSSProcess/MuxChan_SetRemoteMSC.c
 0815d562 src/PSSBSSProcess/MuxChan_GetState.c
