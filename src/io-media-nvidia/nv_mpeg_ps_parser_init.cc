@@ -72,6 +72,7 @@ struct NvPsFlags {
     int Close() __asm__("FUN_081250a0");
     int Init() __asm__("FUN_081252e0");
     int Reset() __asm__("FUN_08126220");
+    void Destroy() __asm__("FUN_08125060");
 };
 
 struct CNvMpegPsParser {
@@ -114,36 +115,14 @@ struct CNvMpegPsParser {
     int Open(NvPsSink *s) __asm__("FUN_08122540");
     int Close() __asm__("FUN_08122580");
     void Reset() __asm__("FUN_08122680");
+    int Start() __asm__("FUN_08122760");
     int Init() __asm__("FUN_08122780");
+    int GetSize(void *a) __asm__("FUN_081228c0");
+    void Restart() __asm__("FUN_08122940");
     void ClearCur();
     void UseInbuf();
     void UseBuf(int i);
 };
-
-void CNvMpegPsParser:: ClearCur()
-{
-    cur = 0;
-    cur_data = 0;
-    cur_end = 0;
-    cur_off = 0;
-}
-
-void CNvMpegPsParser:: UseInbuf()
-{
-    cur = inbuf;
-    cur_data = inbuf;
-    cur_end = inbuf + sizeof(inbuf);
-    cur_off = 0;
-}
-
-void CNvMpegPsParser:: UseBuf(int i)
-{
-    NvPsBuf *b = &bufs[i];
-    cur = b;
-    cur_data = b->mem;
-    cur_off = 0;
-    cur_end = b->mem + b->size;
-}
 
 int CNvMpegPsParser:: Init()
 {
@@ -178,7 +157,7 @@ int CNvMpegPsParser:: Init()
     cur = inbuf;
     cur_data = inbuf;
     cur_end = inbuf + sizeof(inbuf);
-    cur_off = 0;
+    cur_off = as.valid == 1;
     flags.Init();
     return 0;
 }
