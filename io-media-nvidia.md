@@ -179,6 +179,10 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   On top of that, empty-asm runs at 56 slots (404), asm uses of `self`/`s`/`v`/`ok`/`r` (398) and r0-r14 pins
   over slot pairs six apart (388, r14) leave the cascade; so do `memset(dst, 0, len)` through the locals in any
   order (490 or worse).
+  The original reads `self` from its frame slot twice (`@(r0,r15)` into r11 for the id base, `@(44,r4)` into r1
+  for `&sched`), as for two spilled pseudos sharing the slot; the zeroing as `long long`, `{long, long}`,
+  `{void *, void *}` or ten `int` stores, the clear and the clock marks as inline helpers taking `self`/`&sched`,
+  and the `memset` before, between or after `dst`/`len` stay at 408 or worse.
 - `FUN_08096800`/`FUN_080970a0` (`Nedl::Nedl` C2/C1, `src/io-media-nvidia/park/nedl_ctor.cc`): flow, member
   layout, profiler block, loops, handler table, landing pads and LSDA match; 1164 of 1916 lines differ, all register
   and schedule cascade. The first 144 lines match: the member stores before `m310` need `long` for `m220`, `m224`,
@@ -191,6 +195,8 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   scalar members.
   Greedy empty asms (one each at six of 72 body slots) reach 1042 halfwords and `int SetCount` 1156; asm uses of
   `this` stay above 1140. Adding or dropping `throw()` on any one callee (greedy) gives no same-size gain.
+  The pair-move sweep's best moves (`m498`/`m3e8` past the `Init` calls, 980; then `m49c` and the `m3b0` zeros,
+  470 for C2 alone) give a 108-byte frame where the original has 104, so they are not kept.
 - `FUN_0809b4a0` (NEDL capture port alloc, `src/io-media-nvidia/park/nv_port_alloc.cc`, SjLj): flow, slots and the
   `negc` mode argument (an inline `bool nv_pal()` in `nv_pal(std) ? 2 : 1`) match. Left: the surface fill colour is
   built as `0xff108000 | 0x80` in the original (a `mov.w 0x80; or`); a local for `0x80` gives the `or` but
@@ -202,6 +208,9 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   so is `-fno-if-conversion`.
   On top of the `throw()`, an asm use of `self` gives 107 and stacked pins (greedy, `nv_port_alloc.cc.greedy`)
   87, mostly in the `new nv_grab` block; the colour and loop tail stay as they are.
+  The original passes the created surface to the fill straight from r0 (`mov r0,r4`; ours reloads `bufs[i]`): a
+  `void *b` local (`self->bufs[i] = b = ...`, test and fill on `b`) gives that and the original's `@(52)` loop
+  tail with the `cmp/hi` on the incremented copy, but 153 (158 on the greedy draft); the colour locals on it 179.
 - `nedl_nvma_init.c` (0x809abc0, NVMA init): the trace init stores `size` before `level`, and both version
   results go through one `ok` variable (`ok = nvma_version(...); if (ok == 0) ...; ok = nvma_rm_version(&rm);`):
   its longer life makes it cse's class head, so the first trace init stores `x4` from it (r0), not the guard byte.
@@ -221,6 +230,12 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   md stores (3), but then the `vt` load waits for the `md.a` store too; the original's `vt` load conflicts with
   neither. Every `int`/`may_alias`/pointer-union mix over the five fields and a `vt` local at five places stay at
   3 or worse.
+  For `cc60` a zero local laundered right before the `pending`/`x538` stores (`__asm__ ("" : "+r" (zero))`, the
+  draft) holds 0 in r13 and 1 in r11 across `nv_stop_all` with the `self + 0x4fc` base in r10, as the original
+  (60 to 55); left are the `0x3bc` base (r9, the original r8), the sink load scheduled after the zero stores and
+  the renames after it. In `ce60` combine folds the single-use `self + 0x4fc` base into a `0x528` r0 index (the
+  original's base must have had a second use in that block); a `volatile running` gives 46. In `cbc0` global alloc
+  puts `s` in r2 (no preference for r5), and pinned `register` locals for `s` are ignored (56-57).
 - `FUN_0809d4c0` (capture frame done, `src/io-media-nvidia/park/nv_frame_done.cc`): 105 of 688 halfwords, same size.
   `fill = 0` declared before the sub rect (its zero stores the rect's `p0`), set under `__builtin_expect(..., 1)`, the
   sub rect stores in `p0.x, p1.x, p0.y, p1.y` order, and the std test is `!x0 || (!x8 && x30c)`. Left: in the first
@@ -240,6 +255,8 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   Empty-asm runs, r0-r13 dummies and asm uses of `self`/`d`/`a`/`b` at each of 66 slots stay at 181 halfwords.
   Dropping `throw()` from any of the four nothrow callees adds call-site stores (227-271); adding it to the
   others and `-fno-if-conversion` change nothing.
+  The pair-move sweep's only gain moves `set_dirty()` after the notify (166), where the original stores `dirty`
+  before it; not kept.
 - "Copy q before `add #N`" (`mov r4,rX; add #N,rX`) comes from converting `this` to a base class at offset N inside a
   member function (`nv_vqueue_put.cc`: `struct NvVq : NvVqBase, NvVqHost` with member `put` labelled
   `__asm__("FUN_080e6de0")`); a free function with `static_cast` emits a null check instead. Try it on TS/PS
@@ -339,6 +356,8 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   Strict aliasing with `may_alias` on `NvVid::vt`, `NvVidInfo::x4`/`f8` and `NvVidSize::x12`/`f20` (greedy sweep,
   the draft) gives 17; all 1296 load/store orders of either block's triples and the 720/5040 orders of plain
   one-statement copies stay at 17 or above.
+  The pair-move sweep moved the sink block's `x28` load after `x12` (16, the draft); a second round on it and an
+  aggregate initializer for `i2` (a temporary and a copy, larger frame) don't help.
 - Mangled names the C++ calls or emits (base ctors like `_ZN7CThreadC2EPKcii`, vtables) don't resolve through
   `asmtree-syms` in build.sh: alias them to layout names with `__asm__(".set _ZN7CThreadC2EPKcii, FUN_08166c80")`
   (`enc_audio_source_queue.cc`). Constructors that only match as real C++ are written out of class, `X::X() :
@@ -450,6 +469,14 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   done, render frame, worker idle, the probe, cdda open and the metadata get changes nothing. `-f[no-]strict-aliasing`
   leaves the 2.95 drafts as they are. For capture `cbc0` a `nv_vport *s = &p->port` local or an inline taking `p`
   stay at the same count.
+- A pair-move sweep (every block of every draft above from `FUN_08083f20` on, window 6, the capture functions per
+  function under `-ffunction-sections`) moved only video configure and the capture `cc60` (above) by moves that keep
+  the original's order; the other gains reorder calls against the asm (render frame, worker idle 397, capture
+  `cbc0`/`cc60`/`ce60`) or the frame (NEDL ctor). Source process, cdda open, the PES parsers, port alloc, event
+  routes, frame done and the probe (1221, moves across the switch) don't move. For the 2.95 event routes `register`
+  on any local or `g` changes nothing and a plain `g` gives 78; for source process an `else` on the success tail or
+  the poll release stays at 13 and a duplicated stop/release tail in the EOS block gives 55; for frame done `fill`
+  set by an `if`/`else` or a ternary gives 425 or more.
 - `FUN_080e9260` (TS open/probe, `src/io-media-nvidia/park/nv_ts_open.cc`): flow decoded, ~490 lines off; the original
   puts the first `open()` success path out of line and hoists `-31` into r9. `NV_FAILED` on every test gives exactly
   that and the `shld` tests (279 of 400 halfwords); left: a frame 4 bytes smaller (0x24c, the original spills one

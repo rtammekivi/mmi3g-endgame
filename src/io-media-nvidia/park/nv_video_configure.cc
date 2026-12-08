@@ -134,8 +134,8 @@ int nv_vid_configure(NvVid *v, NvVidReq *req)
         {
         float b1 = req->size.f24;
         int a1 = req->size.x12;
-        int c1 = req->size.x28;
         i2.x0 = a1;
+        int c1 = req->size.x28;
         i2.x16 = c1;
         i2.f8 = b1;
         }
