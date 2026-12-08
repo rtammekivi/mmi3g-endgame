@@ -193,9 +193,10 @@ int nv_sync_post(void *s) __asm__("FUN_08165a80");
 
 int NvIpcCap:: Init()
 {
-    ntf.t1[0] = &NvIpcCap::AcquireCaptureUnit;
-    ntf.t1[1] = &NvIpcCap::ReleaseCaptureUnit;
-    ntf.t1[2] = &NvIpcCap::GetSourceCount;
+    NvIpcNtf *n = &ntf;
+    n->t1[0] = &NvIpcCap::AcquireCaptureUnit;
+    n->t1[1] = &NvIpcCap::ReleaseCaptureUnit;
+    n->t1[2] = &NvIpcCap::GetSourceCount;
     t2[0] = &NvIpcCap::CaptureEnable;
     t2[1] = &NvIpcCap::CaptureDisable;
     t2[2] = &NvIpcCap::H2c;
@@ -213,7 +214,7 @@ int NvIpcCap:: Init()
 
 struct NvIpcMsgA {
     long long a, b, c, d, e;
-    int f;
+    long f;
 };
 struct NvIpcMsgB {
     long long a;
@@ -232,14 +233,9 @@ int NvIpcCap:: Close()
         b->a->vt->start(b->a);
         b->has_a = 0;
     }
-    ipc_msg_a.a = 0;
-    ipc_msg_a.b = 0;
-    ipc_msg_a.c = 0;
-    ipc_msg_a.d = 0;
-    ipc_msg_a.e = 0;
-    ipc_msg_b.a = 0;
-    ipc_msg_a.f = 0;
     int h = 0;
+    __builtin_memset(&ipc_msg_a, 0, sizeof(ipc_msg_a));
+    __builtin_memset(&ipc_msg_b, 0, sizeof(ipc_msg_b));
     int r = ipc_connect(&h, s_ipc_name);
     if (h != 0 && r == 0) {
         ipc_send(h, -1, &ipc_msg_a, 44, &ipc_msg_b, 8);

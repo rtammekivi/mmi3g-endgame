@@ -10,6 +10,8 @@ extern const char s_nvptr_h[] __asm__("s_082a8ae4");
 
 #define NV_STDERR ((void *)0x08380678)
 
+static inline bool NV_SUCCEEDED(int r) { return r >= 0; }
+
 struct NvAtapi;
 struct NvAtapiVt {
     void *v[6];
@@ -23,8 +25,6 @@ struct NvAtapi {
     {
         return vt->command(this, cdb, cdblen, buf, len, dir);
     }
-    int FpgaKey(char *key) { return vt->fpga_key(this, key); }
-    int Select() { return vt->select(this); }
 };
 
 template <class T> struct NvPtr {
@@ -42,18 +42,18 @@ struct DvdDrive {
     NvPtr<NvAtapi> atapi;
 };
 
-int dvd_read_sector(DvdDrive *d, int lba, void *buf) __asm__("FUN_080c93a0");
-int dvd_read_sector(DvdDrive *d, int lba, void *buf)
+int dvd_read_sector(DvdDrive *d, unsigned lba, void *buf) __asm__("FUN_080c93a0");
+int dvd_read_sector(DvdDrive *d, unsigned lba, void *buf)
 {
     unsigned char cdb[10] = { 0 };
-    cdb[3] = lba >> 16;
     cdb[0] = 0x28;
     cdb[2] = lba >> 24;
+    cdb[3] = lba >> 16;
     cdb[4] = lba >> 8;
     cdb[5] = lba;
     cdb[7] = 0;
     cdb[8] = 1;
-    if (__builtin_expect(d->atapi->Command(cdb, 10, buf, 0x800, 1) < 0, 1))
-        return 0x8000000b;
-    return 0;
+    if (__builtin_expect(NV_SUCCEEDED(d->atapi->Command(cdb, 10, buf, 0x800, 1)), 1))
+        return 0;
+    return 0x8000000b;
 }

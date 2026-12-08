@@ -1589,6 +1589,28 @@ When a function is within a few dozen halfwords and 5–10 plausible C shapes ex
   load from another base (a pair copy off the incoming-argument pointer), as a struct of `int`s on every `int`
   load; a `struct { long a, b; }` (or `void *`/`float` pair) conflicts with neither and schedules freely
   (io-media-nvidia `nedl_msgs.c` cmd 22).
+- **A field store that sinks below later byte stores in ours** (an `int` flags store issued after the cdb bytes):
+  member stores (`d->pt.cdb[0] = v`) carry a MEM_EXPR, so sched2 proves them disjoint from the field and lets it
+  pass; raw byte stores (`((unsigned char *)d)[96] = v`) have none and stay behind it. With the order fixed by
+  dependences, a non-volatile hard-register dummy (`__asm__ ("" : "=r" (z))` after the store, used after the bytes)
+  steers the allocation without the scheduling barrier a volatile one adds (io-media-nvidia `cd_cmd_ea.c`).
+- **One group of stores all ahead of another, each group free inside** (three member-pointer entries of a
+  sub-struct before six of the outer object): write the first group through a pointer to the sub-struct
+  (`NvIpcNtf *n = &ntf; n->t1[i] = ...`). Its MEM_EXPRs then start from a different base, so sched2 can't tell
+  them from the outer `t2[i]` stores, while the offsets inside each group still prove them disjoint
+  (io-media-nvidia `nv_ipc_capture_init.cc`).
+- **`not r0,rN; mov #0,r0; cmp/pz rN; bt` with the error return out of line** is the success test first:
+  `if (__builtin_expect(NV_SUCCEEDED(r), 1)) return 0; return err;` (`NV_SUCCEEDED` a `bool` inline `r >= 0`);
+  the failure test first with any expect puts the wrong constant in line (io-media-nvidia `dvd_read_sector.cc`,
+  which also needed its `lba` `unsigned` before the cdb stores fell into source order).
+- **A short loop unrolled in one instance of a template and kept in another**: GCC 3.3's loop pass only unrolls
+  completely when the copies are no bigger than the loop (`(insns - 2) * n - 1 <= insns`), which a byte-copy loop
+  never meets at `-O2`; an unrolled 2-byte case is a written-out specialization (io-media-nvidia
+  `nv_asf_parser_wchars.cc`, `NvPutSwapped<unsigned short>` beside the generic loop the dword reader keeps).
+- **A `return 0` block shared through a jump while ours repeats `mov #0,r0`**: sched2 slid our `mov #0,r0`
+  between the early-return stores, so crossjumping could no longer merge the tails. One exit
+  (`if (n != 0) { ... } else { ...stores... } return 0;`) puts the `mov #0,r0` in a join block of its own
+  (`nv_asf_parser_wstr.cc`).
 - **Two fields loaded before the first of two tests**: `int l = rd.len; if (rd.more == 0) if (l == 0)` loads both
   ahead of the first branch; `&&` on two plain locals folds to one `or` test.
 - **Early-out before a destructible local (SjLj)**: when the block layout matches but the short path's registers

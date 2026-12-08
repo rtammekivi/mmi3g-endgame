@@ -71,10 +71,10 @@ struct NvMpegPsStreamParser {
     unsigned need;
     char *buf;
     unsigned size;
-    int x52;
-    int x56;
-    int x60;
-    int x64;
+    long x52;
+    long x56;
+    long x60;
+    long x64;
     int state;
     unsigned remain;
     int x76;
@@ -134,10 +134,10 @@ int NvMpegPsStreamParser:: Feed(char *b, unsigned n, unsigned *used, int a4, int
     need = 0;
     size = n;
     x64 = a6;
-    x52 = a7;
-    x56 = a4;
     x60 = a5;
     buf = b;
+    x52 = a7;
+    x56 = a4;
     if (start != local || cur >= end) {
         start = b;
         cur = b;

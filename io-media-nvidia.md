@@ -676,15 +676,20 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   and `__asm__ volatile ("")` positions don't swap them. The `r >= 0` after the ctl seek is `~(unsigned)r >> 31`
   (`not; cmp/pz`, 349 off); the success block still lands after the branch instead of falling through.
 - NEDL IPC capture server (`NvIpcCap`, `nv_ipc_capture*.cc`): plain `if (nv_trace_guard == 0)` (no expect) on the
-  trace guard; `long` fields where the original hoists their loads above `int` stores. Parked in
-  `src/io-media-nvidia/park/nv_ipc_capture_init.cc`: `FUN_081109c0` (Init): the original stores all three 0x1e4
-  handler entries before the six at 0x1fc; `FUN_08110ac0` (Close): zero-store registers and order. `FUN_08110fe0`
+  trace guard; `long` fields where the original hoists their loads above `int` stores. Init and Close
+  (`nv_ipc_capture_init.cc`) set the 0x1e4 handlers through an `NvIpcNtf *` local (all of them land before the
+  0x1fc ones) and zero the IPC messages with `__builtin_memset` after `int h = 0`, the message's last word `long`.
+  Parked in `src/io-media-nvidia/park/`: `FUN_08110fe0`
   (LayerAcquire, `park/nv_ipc_layer_acquire.cc`, 378 normalized lines of 816): `st.h1`/`h2`/`ps.id` from the
   request, a `{-1, -1, -1, 0}` surface config passed by value to display slot 2, `shm_attach`, the per-buffer
   layer queries (40-byte records at 0x13c), `shm_get` and one `shm_cmd` per buffer. Members through `this` (no
   `blk`/`st`/`ps` pointer locals) give the original's `this` r9, request r10; left: the original keeps the
   `nv_trace_print` address in r13 from the first print into both early error prints (one shared tail) and its
-  frame is 28 bytes against 32. The placement-new `NvTraceInit` gives the same code. `FUN_08110ce0` (AcquireCaptureUnit, `park/nv_ipc_capture_acquire.cc`, 168 of
+  frame is 28 bytes against 32. The placement-new `NvTraceInit` gives the same code. `FUN_08110ce0` (AcquireCaptureUnit, `park/nv_ipc_capture_acquire.cc`, now 11 of 384 with
+  `long x8`, `x52 = 0` last in the `NvCapCfg` ctor, the second `open` taking `&cc` and one r0 dummy from before the
+  second `open` to after `has_a = 1`; left are the `mov #1,r7` placement before the second `open` and the `has_a`
+  store's base, which the original rebuilds from `this` at r15+0x94 + 124 and ours from the spilled `b`; writing
+  `blk.has_a` gives 88, and an r1-r14 dummy over every statement pair up to 6 apart leaves 11. Earlier notes, 168 of
   384 halfwords off): 180-byte frame, a 24-byte local at r15+8 and a 72-byte config. The original stores the config's
   +32/+52 fields as `@(32,r5)`/`@(52,r5)` off the second call's `&c`; ours folds them into an r15+64 base because the
   ctor's `this` pseudo spans the first call and is replaced by its REG_EQUIV. Ruled out: inline or sub-object ctor,
@@ -730,9 +735,9 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   needs `rem` recomputed after the stream-properties block and the parser's position as `unsigned long` (its own
   alias set, so the `has_props` store doesn't order it). Bitfields as direct members, plain `f >> n` assignments
   and other `Alloc` size/store orders are no closer.
-  Reader helpers parked: `FUN_0811fe60`, `FUN_081201e0`
-  (`nv_asf_parser_wchars.cc`, `nv_asf_parser_wstr.cc`): `mov #2,r0`/`mov r15,r4` order in the inlined u16 read;
-  `FUN_08120020` (`nv_asf_parser_qwords.cc`, 10): the byte loop is `i < n`, and the loop's `Need` takes an r7
+  The u16 readers (`nv_asf_parser_wchars.cc`, `nv_asf_parser_wstr.cc`) take the size-first `NvRead`, a written-out
+  `unsigned short` specialization of `NvPutSwapped` (`q[0] = b[1]; q[1] = b[0];`, unrolled in the original), and
+  ReadWChars counts down a copy of `n` taken before `Need`. Parked: `FUN_08120020` (`nv_asf_parser_qwords.cc`, 10): the byte loop is `i < n`, and the loop's `Need` takes an r7
   hard-register dummy as a third argument (an `asm volatile` output; plain `asm` is hoisted out of the loop), which
   keeps the `__ashldi3` address chain out of r7 so the `#8` renames to r7 like the original. Left: that `Need`
   call's address (rename chain 149) takes r8 where the original has r2. r2 has tick 1 there; r7-r10 and r13 are
@@ -777,7 +782,7 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   (144 bytes) and returns early. Expected-false entry checks move the two error returns out of line as in the
   original.
 - NvMpegPsStreamParser (inner parser at +4 of CNvMpegPsParser, `nv_ps_stream_*.cc`, drafts in
-  `src/io-media-nvidia/park/nv_ps_stream_parser.cc`): `FUN_08125200` (Feed, 13 of 112): prologue store/stack-load order; the original loads `start` for the
+  `src/io-media-nvidia/park/nv_ps_stream_parser.cc`): `FUN_08125200` (Feed, 10 of 112): `long` x52/x56/x60/x64 fields free the stack-arg loads from the int stores and the head order `need, size, x64, x60, buf, x52, x56` gives 10. Left: prologue store/stack-load order; the original loads `start` for the
   `start != local` test before the `buf` and `size` stores, ours after `buf`. `buf` as `void *`/`unsigned char *`/
   `const char *`, `start` read into a local at each of the eight statement positions, or a `bool` of the test
   don't move it. Our `start` load waits on the x60 store only through an r0 anti-dependence (the value stored there
@@ -947,16 +952,6 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   lines; `&` and other status tests don't help. A `_Bool NV_FAILED` inline on `load()` in the retry loop gives the
   `mov #-31,r9` / `shld` test and the 96-byte frame, and `__builtin_expect(..., 1)` on the timeout test brings it to
   217 halfwords; left: the original keeps `clock_gettime` in r14 for the whole function where ours keeps `usleep`.
-- `FUN_080abec0` (CD CAM 0xEA command, `park/cd_cmd_ea.c`, 4 of 48): a 52-byte `pt` memset then `cdb_len`, flags
-  0xc0 and two cdb bytes. The memset clears in DImode pairs; the original stores every high word (r3) first, then
-  the low words (r7), then `[48]`, and reuses r3 for the 0xc0. An r3 dummy set by a volatile asm right after the
-  flags store and used after the cdb bytes gives all of that; left: the volatile asm keeps `mov r4,r6` (the cdb[0]
-  address) behind the flags store, where the original issues it first. A non-volatile set, other set/use slots and
-  registers, all 24 orders of the four stores, the flags value pinned to r3, the zeroing forms (`memset`, a 48-byte memset and a separate `x48` store,
-  `__builtin_memset` with 52 or `sizeof`, struct copies) and 11 single `-f` flags are no closer. The original has no
-  barrier there: `mov r4,r6; flags store; add #96,r6` is one split `add` with the store in its latency slot, so the
-  0xc0 in r3 comes from allocation. A `cdb` pointer local set before the flags store (8), non-volatile dummies with
-  `m`/`r`/`0` inputs (14-27), a volatile flags store and a `may_alias` sweep over every field are further off.
 - Format table (`nv_tab.h`, the object at 0x08380fc0: 32 28-byte slots from +8, lock at 0x39c, `T12` list at 0x388
   with its lock at 0x394).
 - `FUN_0810efa0` (creates the `CNvVideoIpcThread`, `park/nv_video_ipc_create.cc`): same size now, 84 of 208
@@ -983,11 +978,6 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
 - `FUN_080c7e80` (CNvCss open title, `src/io-media-nvidia/park/dvd_open_title.cc`): flow and pool match (needs `int
   k[2] = {a, c}` and NV_FAILED); renamed registers differ: the trace object in r13 (original r9) in the inline
   trace-init blocks and the sink `vt[13]` call through r1 (original r13).
-- `FUN_080c93a0` (DVD READ(10) of one sector, `src/io-media-nvidia/park/dvd_read_sector.cc`): the original stores in
-  source order (zero words 4, 0, 8, then cdb[0], [8], [2], [3], [4], [5], [7]); ours hoists cdb[2] and cdb[7].
-  The lba shifts are logical (`shlr16`/`shlr8`), so `lba` is unsigned. Byte stores through a `volatile unsigned char *`
-  give the original's cdb order but not the zero-word order (56). `= {0x28}`, `__builtin_memset`, a pointer alias,
-  casts, `-fno-schedule-insns`, no `-frename-registers` and stock 3.3 don't help.
 - CSS authentication (`dvd_auth_title.cc`) takes `DvdDrive *const d`.
 - `FUN_080c9000` (DVD READ DISC KEY, `src/io-media-nvidia/park/dvd_disc_key.cc`): around `memset(buf, 0, 0x804)`
   the original loads 0xad into r8 before the call, shifts `agid << 6` after it and zeroes the cdb @8, @0, @4; ours
@@ -1029,8 +1019,8 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   keep their counts.
 - Swept again over every draft from `FUN_080e9260` on (all but the AVI parser): runs of 1-8 empty `asm volatile`
   at each statement and an r0-r14 hard-register dummy (volatile-asm set, asm use) over statement pairs up to 4-8
-  apart, then greedily stacked. Matched `nv_asf_src_put.cc`; brought `FUN_080ea0a0` to 4 and `FUN_080abec0` to 4
-  (both noted above). Stacked dummies take AcquireCaptureUnit from 168 to 29 (two r0 dummies chained across the
+  apart, then greedily stacked. Matched `nv_asf_src_put.cc`; brought `FUN_080ea0a0` to 4
+  (noted above) and the CD 0xEA command to 4. Stacked dummies take AcquireCaptureUnit from 168 to 29 (two r0 dummies chained across the
   two `open` calls; left is scheduling around the config stores), and halve the IOD read (145 to 92), the MPA
   header parse (395 to 199) and the AVI chunk (248 to 94); everything else moves by a few halfwords at most.
 - A greedy `__attribute__((may_alias))` sweep (one struct field at a time, stacked) over the drafts from
@@ -1039,14 +1029,22 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   `-fno-strict-aliasing` helps only the ES probe (437 to 394) and the dmx process (364 to 348), now in their drafts.
 - A pair-move sweep (two statements at a time, every pair of positions within 6-10 lines, `out/t2/pairsw.py` in the
   unpark-iom-b10 wip) over every draft from `FUN_080e9260` on matched Init and Seek and moved these drafts (now in
-  `park/`): Flush 108 to 82, Feed 14 to 13, READ CD 126 to 92, READ(10) sector 53 to 31, disc key 46 to 44, demux
+  `park/`): Flush 108 to 82, Feed 14 to 13, READ CD 126 to 92, READ(10) sector 53 to 31 (since matched), disc key 46 to 44, demux
   open 84 to 80, demux seek 349 to 251, MPA header parse 394 to 199, SPU output select 78 to 69 (its `out_id` store
   now follows the `Set` call; check that `Set` doesn't read it). A greedy `throw()` add/drop sweep over the SjLj drafts
   only moved the MPA probe (437 to 431). No pair move, switch-arm order, `enum` field or expect placement moved
-  `nv_mpa_src_start.cc` (2), `nv_ts_put_audio.cc` (2), `cd_cmd_ea.c` (4), qwords (10), Parse (18), AcquireCaptureUnit
-  (26) or GetBuffer (111); for Parse every case-group order and both `0x80000013`/success test orders were tried.
+  `nv_mpa_src_start.cc` (2), `nv_ts_put_audio.cc` (2), qwords (10), Parse (18), AcquireCaptureUnit
+  (26, since 11) or GetBuffer (111); for Parse every case-group order and both `0x80000013`/success test orders were tried.
 - Duplicating each plain store once, twice or three times (cse's 1000-insn flush, C-BYTE-MATCH.md) leaves
   AcquireCaptureUnit, the dmx process, the MPA process, LayerAcquire and SetOutput at their counts.
+- Tried and not kept: mpa start (2) loses because sched2 ranks the `speed` store (class 1, data-dependent on the
+  float constant load) behind the x104 store (class 3); TS put audio (2) with a `void` release gives 53; qwords (10)
+  with a counter copy 100, without its dummy 16; READ CD with raw cdb byte stores in the order 0, 1, 9, 2-8 gets the
+  original store order but puts `d` in r4 instead of r8 (118-126); the member form with the `ldf` head order 95;
+  disc key (44) as unsigned, op-local or pinned op gives 46-103 (the original keeps 0xad in r8 across the memset call
+  and shifts agid after it); Deliver offset locals and add_udta `&`-of-flags forms are worse or unchanged; demux seek
+  with `NV_SUCCEEDED` tests gives 250-251. Pair-move sweeps from the new bests left Flush 82, READ CD 92, MPA header
+  parse 199 and demux seek 251 unchanged.
 
 ## DSP health monitor (0x81409e0 on)
 
