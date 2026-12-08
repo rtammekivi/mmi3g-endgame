@@ -1,0 +1,31 @@
+//@family 086b5bc8
+//@head -fno-omit-frame-pointer
+struct B@@A@@ { char b[44]; };
+struct S@@A@@ { char b[-(@@I11@@) - 48]; };
+int g1@@A@@(char *) __asm__("@@P0@@");
+void h1@@A@@(B@@A@@ *, int, int) __asm__("@@P1@@");
+int h2@@A@@(char *, char *) __asm__("@@P2@@");
+int h3@@A@@(char *, const unsigned &) __asm__("@@P3@@");
+int h10@@A@@(int, int) __asm__("@@P5@@");
+void h7@@A@@(S@@A@@ *, int) __asm__("@@P6@@");
+int h8@@A@@(S@@A@@ *, int) __asm__("@@P7@@");
+void h9@@A@@(S@@A@@ *) __asm__("@@P8@@");
+void h5@@A@@(B@@A@@ *, int) __asm__("@@P9@@");
+void h6@@A@@(B@@A@@ *) __asm__("@@P10@@");
+void f@@A@@(char *self, int a, int b) __asm__("FUN_@@A@@");
+void f@@A@@(char *self, int a, int b)
+{
+    int x = g1@@A@@(self + @@I4@@);
+    if (x) {
+        B@@A@@ buf;
+        h1@@A@@(&buf, x, @@I16@@);
+        h2@@A@@(buf.b + 4, self + @@I27@@);
+        int r = h10@@A@@(h3@@A@@(buf.b + 4, 0x@@P4[2:]@@), b);
+        S@@A@@ s;
+        h7@@A@@(&s, a);
+        h8@@A@@(&s, r);
+        h9@@A@@(&s);
+        h5@@A@@(&buf, @@I55@@);
+        h6@@A@@(&buf);
+    }
+}

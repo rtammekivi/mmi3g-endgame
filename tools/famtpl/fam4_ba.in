@@ -1,0 +1,19 @@
+//@family 086865d4
+//@head -fno-omit-frame-pointer
+//@shared-begin
+struct G {
+    char b[8];
+    G(const void *, ...);
+    ~G();
+};
+//@shared-end
+//@syms _ZN1GC1EPKvz=0x086eb0e4 _ZN1GD1Ev=0x086eb108
+int h@@A@@(char *, int) __asm__("@@P1@@");
+void f@@A@@(char *self, int a) __asm__("FUN_@@A@@");
+void f@@A@@(char *self, int a)
+{
+    char *q = self + @@I3@@;
+    __asm__("" : "+r"(q));
+    G g(*(const void **)(q + @@I7@@));
+    h@@A@@(self + @@I18@@, a);
+}
