@@ -897,21 +897,6 @@ noted. Halfword and line counts are the size of the difference.
   slots 44..68), not a `c` pointer, while the count helper reads flags and handle through `c = &g->conn[idx]`.
   Left: ours is 64 bytes longer and keeps fewer values spilled (frame and register allocation not yet aligned,
   `handle` r11 against r13).
-- bt_coreRxTask (081eb12c, C in out/wip/a2s/bt_coreRxTask.c, 8 of 208 halfwords): the stack's rx loop (pops
-  `d_083d8eac`, offers it to `bt_coreRegs`, then credits the ACL queue or reports the command list `d_083d8ec4`).
-  The rx-list address loaded twice comes from `stopHw(); while (!empty) { ...; next: stopHw(); }` (the removeHead
-  block then has two predecessors), and one `p` for both the queue head and the `dl_removeHead` result gives the
-  original's `r0` load and copy. Left: `p` takes r3 where the original has r7, so the `h` copy and the `macl`
-  offset swap with it. `h` types and compare orders, `p`/`h` declaration positions, an asm use of `p`/`h`/`l` at
-  every statement, the cse flags and `p` pinned to r7 (worse) don't fix it.
-  Retry: it is global-alloc order. The `i * 28` copy of `macl` (3 refs over 15 insns, live from the `l` add into
-  the `fc` block) and `p` (5 refs over 34) conflict; the original allocates the product first (r3), ours `p`. Ruled
-  out also: `ev` field store orders, `ev.p = p` before the `h` load, `p` set before the `l->next == l` test, `g->` for
-  `bt_glob.` in the `l`, `h` and `fc` lines, `unsigned short h`, `-fno-regmove`, `-fno-cprop-registers` and the cse
-  path lengths. Also ruled out: register pins on `p` and `h` (best 7 halfwords with `h` in r3) and fewer `p` refs.
-  The product pseudo has 3 refs over 15 insns (priority 0.2), `p` 5 refs over 34 (0.29). An `off` variable for
-  the product with asm uses at every statement, `g->`/`bt_glob.` sweeps over `fc`/`f10`/`handle`,
-  `-fno-rerun-cse-after-loop` and `-fno-strength-reduce` stay at 8 or worse.
 - obex_l2Event (081e7508, the obex link manager's L2CAP event handler, C in out/wip/a2s/obex_l2Event.c; it needs
   `unsigned short f84` after `f7c` in `struct obex_link`): 98 lines in a text diff of 652 halfwords. Established:
   the cases are in source order 4, 6, 14, 7, 27, 5, 24, 16, 15, 19, 18, 9, 99; the list head is the constant

@@ -5052,6 +5052,7 @@
 081eab98 src/PSSBSSProcess/bt_coreKickLater.c
 081eabb8 src/PSSBSSProcess/bt_coreTxDone.c
 081eac08 src/PSSBSSProcess/bt_coreRxQueue.c
+081eb12c src/PSSBSSProcess/bt_coreRxTask.c
 081eb864 src/PSSBSSProcess/bt_connFind.c
 081eb8c4 src/PSSBSSProcess/bt_connNewHandle.c
 081eb924 src/PSSBSSProcess/bt_connAdd.c

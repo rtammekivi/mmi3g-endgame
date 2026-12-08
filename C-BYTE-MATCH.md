@@ -28,6 +28,9 @@ Before rewriting control flow or shuffling locals, verify every callee and param
 - **`long long` vs two `int`s**: on SH-4, 64-bit arguments change register/stack splitting and live ranges (e.g. `CNvAudioNVTI::a5` dropped from 25/192 diffs to 0 once its `(int, int)` pair became the real `long long` used by its sibling `Submit`).
 - **Argument order of a pointer call**: when a register-allocation diff ends at an indirect call, map each argument register and stack slot back to its value before trusting the draft's prototype: a forwarding call with its arguments permuted gives the same flow and only different registers (`nvma_vmix_render.cc`).
 - **Signed vs unsigned**: `cmp/hi` vs `cmp/gt` in a `switch` (`switch (d->flags & 7u)`) or loop bound, `shlr` vs `shar`, `extu` vs `exts`.
+- **`cmp/eq` operand order**: fold's `tree_swap_operands_p` strips casts and moves a bare variable to the second
+  operand, so `(unsigned short)h == g.f` and `g.f == (unsigned short)h` both compare `(g.f, h)`. The original's
+  `(h, g.f)` order is a variable on the right: `unsigned short b = g.f; if ((unsigned short)h == b)` (bt_coreRxTask).
 - **`static` linkage in the same TU**: GCC 3.3's `mark_constant_function()` automatically infers `pure`/`const` on already-defined `static` functions. Without `static`, `calls.c` assumes a nested call can clobber addressable stack locals (`&x, &y`) and hoists them into callee-saved registers before the call (e.g. making `HWGDrawable_getFadeWidth` `static` eliminated an extra `r13` save and matched `HWGDrawable_drawShadow` byte for byte).
 
 ## 4. Read C idioms directly from SH-4 patterns
@@ -417,6 +420,9 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   already has a live output, `register int x __asm__("r9"); __asm__ ("" : "+r" (z) : "r" (x));`. `x` is live from
   the function entry to the asm and blocks r9 for every pseudo live there (SieHfp_AbortReq: `d` r9 to r8, the job
   pointer r8 to r9, with the hidden zero `z` as the output).
+  For a span inside the body, a non-volatile pair: `__asm__ ("" : "=r" (r3)); __asm__ ("" : "+r" (p) : "r" (r3));`
+  right after `p`'s set blocks r3 for `p` only, leaving it to a product that dies just before (bt_coreRxTask: `p`
+  r3 to r7). An uninitialised dummy there would also block r3 for the product. Sweep the def and use lines.
 - **Fresh address loads where gcse shares one pseudo**: classic gcse (`-Os`) replaces `&global` by the one reaching
   computation, so every later `cfg[K]` reads one long-lived pseudo that ends up spilled or in a callee-saved
   register. A block where the original loads the address fresh (into its own callee-saved register, or into the
