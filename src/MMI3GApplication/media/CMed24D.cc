@@ -1,5 +1,5 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -Isrc/MMI3GApplication/hb */
-/* asmtree-syms: _ZN8CHBTraceC1EPK12CHBTraceInfo=0x08079758 _ZN8CHBTraceD1Ev=0x0807970c _ZN3RowC1Ev=0x08f5b518 _ZN3RowD1Ev=0x08f5b550 _ZN7VariantC1Ev=0x08328cc4 _ZN7VariantD1Ev=0x08305d40 _ZN9CHBStringC1EPKc=0x08078040 _ZN9CHBStringD1Ev=0x08077774 */
+/* asmtree-syms: _ZN8CHBTraceC1EPK12CHBTraceInfo=0x08079758 _ZN8CHBTraceD1Ev=0x0807970c _ZN3RowC1Ev=0x08f5b518 _ZN3RowD1Ev=0x08f5b550 _ZN7VariantC1Ev=0x08328cc4 _ZN7VariantD1Ev=0x08305d40 _ZN9CHBStringC1EPKc=0x08078040 _ZN9CHBStringD1Ev=0x08077774 _ZN11Key087a60d0C1Ev=0x09077a40 _ZN11Key087a60d0D1Ev=0x087743ec */
 #include "CHBString.h"
 #include "CHBTrace.h"
 
@@ -628,4 +628,51 @@ void Cls087a7584::f()
         trace.warning(s087a7584c);
     m_24->release();
     m_24 = 0;
+}
+
+extern const CHBTraceInfo trace087a60d0 __asm__("d_09cf9684");
+extern const char s087a60d0a[] __asm__("s_096040e8");
+extern const char s087a60d0b[] __asm__("s_09604108");
+
+struct Key087a60d0 {
+    long long m_id __attribute__((aligned(4)));
+    CHBString m_s8;
+    CHBString m_s12;
+    int m_16;
+    int m_20;
+    int m_24;
+    Key087a60d0();
+    ~Key087a60d0();
+};
+
+struct Cls087a60d0 {
+    char m_pad0[4];
+    void *m_4;
+    char m_pad8[8];
+    Rs087a8020 *m_16;
+};
+
+void fn087a60d0(Cls087a60d0 *self, ResultSet *rs) __asm__("FUN_087a60d0");
+void use087a60d0(void *p, Key087a60d0 *k) __asm__("FUN_087786b4");
+
+void fn087a60d0(Cls087a60d0 *self, ResultSet *rs)
+{
+    CHBTrace trace(&trace087a60d0);
+    unsigned n = rs->count();
+    trace.info(s087a60d0a, n);
+    if (n) {
+        Row row;
+        for (unsigned i = 0; i < n; i++) {
+            rs->row(i, row);
+            Key087a60d0 key;
+            key.m_s8 = row.get(0).toString();
+            key.m_s12 = row.get(1).toString();
+            key.m_16 = row.get(2).toUInt();
+            key.m_id = row.get(3).toInt64();
+            use087a60d0(self->m_4, &key);
+        }
+    } else
+        trace.info(s087a60d0b);
+    self->m_16->release();
+    self->m_16 = 0;
 }
