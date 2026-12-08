@@ -56,6 +56,11 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   where the original has `mov #0` is cse using the local as the zero class's canonical register (a pseudo that
   outlives the cse block wins). Taking the local's address (`(void)&ret;`) keeps it out of the class during cse, but
   the purged ADDRESSOF pseudo spills to a slot without MEM_EXPR, which changes sched2 dependences on that slot.
+- **A GOT or field reload after a join**: when the original reloads a `__udivsi3_i4@GOT` address or a field that
+  ours takes from an earlier register, the earlier computation sat in both arms of an `if`/`else` and crossjumping
+  merged the copies back at the join: the join label then starts a new cse block (`GCFMem_GetMemBlock`'s
+  `m->rd = (rd + cap + len) % cap;` in each arm). Reusing one local for a later value (`thr = (thr + ...) / b * b`)
+  gives both values the original's register.
 - **Two identical functions back to back** (same size, same pool, one maybe unreferenced) are a C++ constructor's
   base and complete copies: write a real constructor and `.set` both `FUN_`s to its `C2`/`C1` symbols. Zeroing
   64-bit fields with `r2:r3` pairs scheduled like the original came from `{int, int}` struct copies of a local

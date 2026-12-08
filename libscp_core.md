@@ -25,31 +25,6 @@ generated from the firmware file.
 
 ## Parked
 
-- `GCFMem_GetMemBlock` (`src/libscp_core/gcfmem.c`, body in `layout/libscp_core.park`): the original has no frame;
-  `ret` stays in r13 through the shrink helper (its zero feeds `m->rd = 0`), `tail` and `n - tail` share r8
-  and `buf += tail` reuses `buf`'s r10 (sched2 lifts the add above the first `memcpy`). Ours spills `ret` (lowest
-  global priority, live over the whole function) or `len`. Tried the shrink written out in a block with `ret` for its
-  result, `ret` pinned to r13 (other pseudos then take r13 where `ret` is dead), `__asm__ ("" : "+r" (ret))`, and
-  `buf += tail` with the low/high forms of `GCFMem_PutMemBlock`. The wrap path as `n = *len; buf += tail; tail =
-  n - tail; m->rd = 0;` drops the frame and matches the prologue (131 of 214, the draft). Left: `n` takes `r6`
-  (the `memcpy` argument) where the original keeps it in `r1` and reads `*len` through the incoming `r6`; pinning
-  `n` to `r1` spills again. In the shrink the original tests `m->wr > m->rd && m->wr >= newCap` on the fields
-  (two branches, no `movt`/`and`), so cse loses `m` there and the later accesses go through the inline's copy in
-  `r11`; written that way ours matches that part but spills `ret` again, and still takes `m->rd` in the first
-  test from the stored `t % cap` where the original reloads it (174 of 214).
-  The original reads `*len` through the incoming `r6` after computing `n`, which keeps `n` out of `r6`; `want =
-  *len;` read first goes through `r6` but `n` still takes it, read after `n` goes through `r11` (131 either way).
-  An uninitialised `register unsigned *l6 __asm__("r6")` as an input of `__asm__ ("" : "+r" (n) : "r" (l6));`
-  after the clamp keeps `r6` live over `n`, and the `*len` read then goes through `r6` as in the original; `n`
-  lands in `r2` (the original's `cap` load register is `r1`), and pinning `n` to `r1` on top of it spills again.
-  `rd = m->rd; cap = m->cap; t = rd + cap + ...;` in both arms loads `rd` before `cap` as the original (130).
-  The clamp as an inline `sMin(a, b)` (`if (a > b) a = b; return a;`, called `n = sMin(n, *len);` after `n = m->cap
-  - m->avail;`) matches everything up to the wrap path, `n` in `r1` and `*len` read through `r6` included, and with
-  the shrink's field tests and no `ret = 0;` before `m->rd = t % cap` the draft has 156 of 196 lines (181
-  ignoring registers). Left: in the wrap path the original loads the `memcpy` address into `r2` before `m->rd = 0`
-  and copies `n - tail` to `r6` in the delay slot (ours: `r6` first, address in `r1`; no order of `n = *len`,
-  `buf += tail`, `tail = n - tail`, `m->rd = 0` or a barrier moves it), and the shrink's copy of `m` (`mov r9,r11`)
-  with its `ret` in `r13`.
 - A `switch` whose bodies sit in the original's order puts the case bodies in source order and the compares in value
   order (`GCFMem_Seek`: `case 2` written first); a failure block that sits ahead of the success block needs a `goto`
   to the later one.
