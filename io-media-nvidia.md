@@ -519,7 +519,8 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   stored comparison on top the whole start matches, but regrename's first pick that differs moves to the assert
   `fprintf` block (stack argument chain r4 against the original's r6: there r4 is unavailable or older-ticked), 53
   lines; seven spellings of the first release (bool/int temporaries, `!p`, `m_pT == 0`, open-coded, `&&`) all give
-  that.
+  that, and hard-register dummies in r1-r7 around the pts/info statements don't move the cascade (it starts in
+  block 2, r1 against r3 ticks).
   `FUN_080ffbc0` (extended stream properties, `nv_asf_src_ext_stream.cc`): 475 of 832 halfwords differ from +0xb8,
   ours 16 bytes short with frame 0xb3c (original 0xb40). The original keeps a second pseudo for `sp+0xa7c` in an extra
   spill slot (0xb30), allocates the copied item before the `memcpy` temporary and hoists more loop-invariant
@@ -662,7 +663,9 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   call's address (rename chain 149) takes r8 where the original has r2. r2 has tick 1 there; r7-r10 and r13 are
   still unticked because blocks 8-10 (byte loop, swap) rename into exactly those registers later, so the
   original renamed the `Need` block after them (a different pre-bbro block order). `goto` loops with the `Need`
-  at the bottom (65-77) and dummies in r8-r10/r13 across the call (93, they move `n`) are further off. Earlier:
+  at the bottom (65-77) and dummies in r8-r10/r13 across the call (93, they move `n`) are further off, and so are a
+  function-pointer local pinned to r2 and asm clobbers of r8-r10/r13 (the address load is emitted after reload,
+  right before the call, so no clobber spans it). Earlier:
   `i * 8` shifts, `+=`, `do`/`while` forms, a shift local, `p[i]`, an `int` counter and eight outer-loop shapes.
   `NvAStr::p` must be `const char *` so it doesn't alias `cur`.
 - NV ES demux (`NvEsDmx`, `nv_es_*.cc`): `NvEsInfo` (88 bytes) at 0, name 0x58, need_hdr 0x70, mode 0x84, per-stream
@@ -698,7 +701,9 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   `src/io-media-nvidia/park/nv_ps_stream_parser.cc`): `FUN_08125200` (Feed, 14 of 112): prologue store/stack-load order; the original loads `start` for the
   `start != local` test before the `buf` and `size` stores, ours after `buf`. `buf` as `void *`/`unsigned char *`/
   `const char *`, `start` read into a local at each of the eight statement positions, or a `bool` of the test
-  don't move it;
+  don't move it. Our `start` load waits on the x60 store only through an r0 anti-dependence (the value stored there
+  got r0; the original's r0 value is the next one). All 5040 orders of the seven head stores give 13 at best, and
+  hard-register pins of the stored values are renamed away;
   `FUN_081252e0` (Init+ResetTimes): ~40 stores in another order; the functions
   from 0x8125cc0 (really before the `FUN_08125cc4` label) on. 0x8125cc0 is the out-of-line copy of the inline
   `PayloadPkt(id, a, b)` (`nv_ps_stream_video.cc`). `FUN_08126160` (Deliver, `park/nv_ps_stream_deliver.cc`):
@@ -746,11 +751,11 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   allocation but not the `or` order. A temporary, an inline `Get32`, casts, a pointer instead of the reference,
   the loop read by reference and the second read by value were no closer.
   `FUN_081263e0` (Parse loop: Sync, the 0x1ba/0x1b9 exits, the stream-id switch into the PES parser,
-  `park/nv_ps_stream_parse.cc`): 20 lines, register choice only (r0 vs r3/r5/r6 around the jump table, r4/r5 vs r5/r6
+  `park/nv_ps_stream_parse.cc`): 18 lines with an `asm volatile` ahead of the loop (it keeps the `sync` address
+  after `sts.l pr`), register choice only (r0 vs r3/r5/r6 around the jump table, r4/r5 vs r5/r6
   for `cur++`); `(unsigned char)`, int/unsigned code, one exit and `goto` forms don't move them. Nor do
   `NV_FAILED`, `||` exits, a second result variable, `*const p`, `__builtin_expect` on any one or two tests
-  or any single `-f` flag, nor hard-register copies of the `sync` result or of `~r`; the first difference is sched2
-  putting the hoisted `sync` address before `sts.l pr`.
+  or any single `-f` flag, nor hard-register copies of the `sync` result or of `~r`.
   `FUN_08126220` (Flush, `park/nv_ps_stream_flush.cc`): 108 of 224 halfwords, 45 lines. The `x148` switch
   matches with `case 0: default:` (the `x148 == 2 ? 9 : 7` inline in its own arm). The original computes `this+64`
   into r9 between the trace call's argument loads and keeps it for the `x64`/`state` stores; a reference to `x64`

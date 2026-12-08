@@ -16,6 +16,7 @@ void nv_ps_stream_skip(NvPsParser *p) __asm__("FUN_081260a0");
 int nv_ps_parse_cur(NvPsParser *p) __asm__("FUN_081263e0");
 int nv_ps_parse_cur(NvPsParser *p)
 {
+__asm__ volatile ("");
     for (;;) {
         int r = nv_ps_stream_sync(p);
         if (!NV_SUCCEEDED(r))
