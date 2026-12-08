@@ -1582,6 +1582,8 @@ split src/MMI3GApplication/av37/AV37C.cc
 split src/MMI3GApplication/av37/AV37E.cc
 split src/MMI3GApplication/av37/AV37F.cc
 split src/MMI3GApplication/av37/AV37G.cc
+split src/MMI3GApplication/av42/AV42A.cc
+split src/MMI3GApplication/av42/AV42C.cc
 split src/MMI3GApplication/audio/hmsgAV38A.cc
 split src/MMI3GApplication/audio/hmsgAV38B.cc
 split src/MMI3GApplication/audio/hmsgAV38C.cc
