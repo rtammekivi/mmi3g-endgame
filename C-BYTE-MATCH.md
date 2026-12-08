@@ -56,6 +56,18 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   slot written twice) means the slot had no name: bind the value to a reference temporary (`const int &a = f();`,
   `const T &g = T(...)` for a struct passed by address; io-media-nvidia `nv_obj_start.cc`), or put the field in an
   anonymous union with a `char` member so it is in alias set 0 (`nedl_frame_in.cc`).
+- **Stack stores issued before a call's argument load**: sched2 gives a literal argument load (`mov.l t,r4`) a
+  higher priority than stores ahead of the call, whose dependence on it costs nothing. The original storing first
+  had a block boundary there: `__asm__ volatile ("");` after the stored values' assignments. The barrier also holds
+  back the call-address load the original issues before the stores; load it into a function-pointer local pinned
+  to the original's call register before the barrier (`register int (*tv)(...) __asm__ ("r9"); tv = f;`, the
+  calls through `tv`; unpinned it swapped registers with a base pointer). RcssMsgReceive_PowerState.
+  A spilled loop counter stored before the limit reload, with an unfilled `bt` at the bottom test, is the same
+  barrier in the increment: `for (; i < e->last; ({ i++; __asm__ volatile (""); }))` (ATResp_CPBRSet, whose
+  `buf[0] = 0` before it also needed its zero pinned to `r0`).
+- **Plain `bf` where ours fills the slot from the target-less side**: dbr steals the fall-through block's first insn
+  into the branch's delay slot. A barrier opening that block (`__asm__ volatile ("");` right after the `if`) keeps
+  the slot empty (GPhoneSrv_LookupOperName).
 - **Struct assignment vs `memcpy`**: a call to `__movstr_i4_odd` or `__movstr_i4_even` with `r6 = bytes / 8 - 1` (plus 4 for `_odd`) is `*(Struct *)dst = src;`, not `memcpy`.
 - **Call arguments hoisted into a switch test**: an arm's `mov r15,r4` and `mov.l s,r5` issued before the `bf` of
   its `case` test (the other arms setting both again and jumping to the shared call), where ours loads only `r5` in
@@ -572,6 +584,13 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   ok;` or an inline helper's return value put loop.c's moved blocks or the stub elsewhere (mmelauncher's supervise).
 - **`cmp/ge a,b; bt` against our `cmp/gt b,a; bf`** is the comparison written the other way round: `exp < v`, not
   `v > exp`; same for `!=` operand order (supervise).
+- **Loop bound kept as `cmp/ge` against a register holding it**: an inner loop's top test left in (`mov #0,rJ;
+  cmp/ge rN,rJ` before the body) and an outer bottom test `mov #13,r1; cmp/ge r1,rK` where ours folds to `cmp/gt`
+  against 12: the bound is a variable set in the enclosing body (`n = 13;`), the outer test `k < (char)n`. An
+  invariant load hoisted to that inner loop's preheader in the wrong register was assigned inside the test to a
+  local pinned to the original's register (`if ((ty = *t) == tab[j])`, `register int ty __asm__ ("r5")`); a
+  `k = 0;` statement of its own after the other per-iteration resets gave the counter its register
+  (RcssAddrBookSend_Details).
 - **A VLA's `r15` save after a call** means that call is outside the VLA's block: the save is emitted at the start of
   the enclosing `{` (supervise's "Starting QDB").
 - **`x == 1` kept as `cmp/eq #1; movt`** where ours folds it to `and` (combine's nonzero_bits sees `x` only ever 0 or

@@ -1494,6 +1494,7 @@
 081082dc src/PSSBSSProcess/RcssMsgSend_RespSetAudio.c
 0810850c src/PSSBSSProcess/RcssMsgReceive_SignalQuality.c
 081085e4 src/PSSBSSProcess/RcssMsgReceive_RegisterState.c
+08108710 src/PSSBSSProcess/RcssMsgReceive_PowerState.c
 081089f0 src/PSSBSSProcess/RcssMsgReceive_LockState.c
 081091e0 src/PSSBSSProcess/RcssMsgReceive_NetworkOperator.c
 08109348 src/PSSBSSProcess/RcssMsgReceive_NetworkOperatorList.c
@@ -1749,6 +1750,7 @@
 08117ed0 src/PSSBSSProcess/RcssAddrBookSend_Entry.c
 08117fd4 src/PSSBSSProcess/RcssAddrBookSend_EntryWithPos.c
 081180ec src/PSSBSSProcess/RcssAddrBookParse_ReadDetails.c
+08118194 src/PSSBSSProcess/RcssAddrBookSend_Details.c
 08118338 src/PSSBSSProcess/RcssAddrBookParse_SearchSpeller.c
 08118464 src/PSSBSSProcess/RcssAddrBookSend_Speller.c
 081184e8 src/PSSBSSProcess/RcssAddrBookParse_ResolveNumber.c
@@ -1793,6 +1795,7 @@
 08119980 src/PSSBSSProcess/ATResp_CPBSTest.c
 08119a40 src/PSSBSSProcess/ATResp_CPBSRead.c
 08119acc src/PSSBSSProcess/ATResp_CPBRTest.c
+08119b28 src/PSSBSSProcess/ATResp_CPBRSet.c
 08119cfc src/PSSBSSProcess/AT_FormatCPBID.c
 08119d74 src/PSSBSSProcess/ATResp_CPBIDEntry.c
 08119de4 src/PSSBSSProcess/ATResp_CPBIDList.c
@@ -2584,6 +2587,7 @@
 08161edc src/PSSBSSProcess/DialUp_Stop.c
 0816229c src/PSSBSSProcess/GPhoneSrv_OperDbOpen.c
 081622f8 src/PSSBSSProcess/GPhoneSrv_OperDbClose.c
+0816233c src/PSSBSSProcess/GPhoneSrv_LookupOperName.c
 08162854 src/PSSBSSProcess/GPhoneLoader_GetInfo.c
 08162874 src/PSSBSSProcess/GPhoneLoader_FlagString.c
 081628f0 src/PSSBSSProcess/GPhoneLoader_Stop.c
