@@ -876,6 +876,10 @@ Before rewriting control flow or shuffling locals, verify every callee and param
 - **Parameters copied last first**: callee-saved copies of the parameters in reverse order (`mov r5,r10; mov r4,r9`)
   are locals initialised from renamed parameters, last one first: `void *src = src0; HGFDisplay *d = d0;`. A copy of
   only one parameter, local order or a K&R definition don't give it (hgfTargetCreate, hgfDisplayCreate).
+- **Zero stored through `r0`**: a local's `= 0` the original stores with `mov #0,r0; mov.l r0,@r14` where ours
+  takes `r1`, with no other shape moving it (`== 0` tests, later assignment, an inline), takes a pinned zero:
+  `{ register const jchar *z __asm__("r0") = 0; end = z; }` (HWGContextImpl_createFont,
+  HWGTextElement_setStringFromString).
 
 ## 5. Sweep small hypotheses instead of guessing one by one
 

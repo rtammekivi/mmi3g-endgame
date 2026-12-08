@@ -198,14 +198,10 @@ generated from the firmware file.
   and the buffer in `r8`-`r10`; ours keeps the arrays in registers and spills the counters.
 - `A2DGGraphics2D_clearRect` (107 of 140): the original loads the stacked `h` into `r13` and keeps `x` and `w` in
   `fr12`/`fr13`; ours reads `h` from its stack slot and needs one float register fewer.
-- `HWGContextImpl_createFont` (2 of 108): the original zeroes `end` through `r0`, ours through `r1`. Declaring it
-  later or casting don't move it. Its park entry carries `hwgFontMode@GOT` and `_Stderr@GOT` by hand.
 - `HWGPlatform_deinitDisplays` (3 of 56): the original keeps `p + i * 4` in `r8` built as `i * 4` plus `p`;
   `&p->displays[i]` recomputes it after the call, an `int *` or a shifted `HWGPlatform *` keeps it but adds in the
   other order, an inline slot helper loses it.
-- `HWGTextElement_setStringFromString` (2 of 202): the original zeroes `end` through `r0`, ours through `r1`
-  (like `HWGContextImpl_createFont`); `== 0` tests, assigning it after the declarations or from an inline don't move
-  it. `HWGTextElement_updateDrawList` (`0x1b504`) is a large float function parked at first sight; its C is a
+- `HWGTextElement_updateDrawList` (`0x1b504`) is a large float function parked at first sight; its C is a
   stub keeping the warning string.
 - Drawable, parked at first sight or after a try or two: `HWGDrawable_updateShadow` (`0x16f3c`),
   `updateFade` (`0x1758c`), `blurShadow` (`0x17a44`) and `render`

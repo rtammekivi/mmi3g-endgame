@@ -113,9 +113,15 @@ void HWGTextElement_destroy(HWGTextElement *t)
 void HWGTextElement_setStringFromString(HWGTextElement *t, HGJString *str)
 {
     void *ctx = t->base.ctx;
-    const jchar *end = 0;
+    const jchar *end;
     const jchar *s;
     int n;
+
+    {
+        register const jchar *z __asm__("r0") = 0;
+
+        end = z;
+    }
 
     if (!HWGContextImpl_checkIsCurrent(t->base.context))
         return;
