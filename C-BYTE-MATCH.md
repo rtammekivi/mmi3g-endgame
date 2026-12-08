@@ -74,6 +74,11 @@ Before rewriting control flow or shuffling locals, verify every callee and param
 - **Plain `bf` where ours fills the slot from the target-less side**: dbr steals the fall-through block's first insn
   into the branch's delay slot. A barrier opening that block (`__asm__ volatile ("");` right after the `if`) keeps
   the slot empty (GPhoneSrv_LookupOperName).
+- **Plain `bt` where ours steals a target insn into the slot** (`bt.s` with the target's `mov r14,r6`): make that
+  register live on the fall-through path, which dbr's `opposite_needed` then protects: `register int z
+  __asm__("r6"); __asm__ volatile ("" : : "r" (z));` in the fall-through block (after its first load, so the
+  block keeps its load order). It emits nothing. A volatile asm in the target block also stops the steal, but sched2
+  then issues the insns with no register input (literal loads) first after it (RcssMsgReceive_CallList).
 - **Stored field reused without a reload**: a 64-bit sum whose operand is still in the registers it was just stored
   from, where ours reloads it from the source object (same type, so the store may alias), adds the member just
   written: `m_pos = p->pos; ... m_end = m_pos + p->size;` (io-media-nvidia `nv_asf_src_data.cc`).
@@ -377,6 +382,10 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   and live length counts insns unweighted, so empty asms in a cold arm where the winner is live and the loser
   dead (after the loser's last use on that path) lower only the winner. Sweep the count: `this` over a hoisted
   `-31` flipped at 9-11 asms and flipped back past ~19 (`nv_asf_parser_object.cc`, 13 before a vtable call).
+  GCC 3.4.4 (PSSBSSProcess) ranks the same way: 9 asms at the top of an `else` arm where `src` and `dst` are live
+  and the 64-bit product is not put `src` between them (DA_vcExport_Encode_strcatFold). A scripted sweep of k asms
+  after every statement (k in 1..16) is a cheap first pass over a parked draft whose diff is register choice:
+  three at the top of a loop body swapped PB_GcfMsgMgr_FinishBgDlCB's `ctx` and array base into place.
 - **Renamed constants swapped across a call (regrename)**: constants set after a call that come out in r8/r10, one
   hoisted before the `jsr` by sched2, get their registers from `-frename-registers`, which renames chains in
   reverse closing order (the chain whose last use is latest picks first and takes the least recently used

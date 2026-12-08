@@ -133,6 +133,7 @@
 08054c74 src/PSSBSSProcess/sPhonebook_ComposeStorage.c
 08054ef0 src/PSSBSSProcess/PB_GcfMsgMgr_Call_GetPropertiesCB.c
 080551dc src/PSSBSSProcess/sPhonebook_DownloadViaFBUSMultiple.c
+08055ab8 src/PSSBSSProcess/PB_GcfMsgMgr_FinishBgDlCB.c
 08056250 src/PSSBSSProcess/sPhonebook_GetATPhonebookProperties.c
 08056404 src/PSSBSSProcess/sPhonebook_DownloadViaAT.c
 080568c0 src/PSSBSSProcess/sPhonebook_DownloadViaSyncML.c
@@ -1248,6 +1249,7 @@
 080be1ac src/PSSBSSProcess/DA_vcExport_Key_LUID.c
 080be294 src/PSSBSSProcess/DA_vcExport_Key_CLASS.c
 080be390 src/PSSBSSProcess/DA_vcExport_Key_VERSION.c
+080be48c src/PSSBSSProcess/DA_vcExport_Encode_strcatFold.c
 080be5d8 src/PSSBSSProcess/DA_vcExport_Extract_PropParam.c
 080be760 src/PSSBSSProcess/DA_vcExport_Key_KEY.c
 080be8c8 src/PSSBSSProcess/DA_vcExport_Key_NICKNAME.c
@@ -1497,6 +1499,7 @@
 081085e4 src/PSSBSSProcess/RcssMsgReceive_RegisterState.c
 08108710 src/PSSBSSProcess/RcssMsgReceive_PowerState.c
 081089f0 src/PSSBSSProcess/RcssMsgReceive_LockState.c
+08108b54 src/PSSBSSProcess/RcssMsgReceive_CallList.c
 081091e0 src/PSSBSSProcess/RcssMsgReceive_NetworkOperator.c
 08109348 src/PSSBSSProcess/RcssMsgReceive_NetworkOperatorList.c
 081096bc src/PSSBSSProcess/RcssMsgReceive_SmsGetStorageProp.c
