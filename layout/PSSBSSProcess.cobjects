@@ -3663,6 +3663,7 @@
 08193330 src/PSSBSSProcess/MotHfp15_SlcDone.c
 081933a4 src/PSSBSSProcess/MotHfp15_CscsDone.c
 081933bc src/PSSBSSProcess/MotHfp15_AtReqDone.c
+08193400 src/PSSBSSProcess/MotHfp15_Poll.c
 081939cc src/PSSBSSProcess/MotHfp15_GetPollDelay.c
 08193ab0 src/PSSBSSProcess/MotHfp15_OwnNumberDone.c
 08193af4 src/PSSBSSProcess/MotHfp15_CallReqDone.c

@@ -722,13 +722,6 @@ noted. Halfword and line counts are the size of the difference.
   score 82-125, worse than the draft.
 - Hfp15_InitSeqDone (0818b5c4, C in out/wip): the `type == 1` call's `add #-8,r15` placement, same as
   SieHfp_InitSeqDone and SieHfp_UrcCpin.
-- MotHfp15_Poll (08193400, 1.5 KB): not written. Read from the asm: Hfp10Clcc_Poll's shape (draft in
-  out/wip/pss-high-r6) with frame 36: `lines` 0, `calls` 4, `ret` 8 (30000), `n` 12, the 1/2 count 16, unheld-5
-  count 20, the 4 count 24, `service` 28, `flag` 32; held-5 count r11, `call` r12 (-1), `force` r13, `h` r9. The
-  first loop's empty-slot arm sets `ret = 1500` when `indPending && calls[i].state == 1`, else clears the line;
-  the per-line fix-up loop (states 4/2/7, Timer_Start, the 7-state reset) appears twice, so it is probably a
-  `static __inline__` helper; `GPhoneSrv_GetType(srv)->f2c` 2/3 tests and the `h->flags & 4` (pollCpas) branch
-  pick between them.
 - Hfp10Clcc_Poll (08196ac0, C in out/wip/pss-high-r6): 8 halfwords: the `ret`/`flag` frame stores (and `mov #100`)
   come after the `h->pollCpas = 1` store in the original, before it in ours, in three branches. The `.sched2` dump
   shows ours dual-issues the spill-slot store with the `or #4`; in the original the frame stores wait for the
