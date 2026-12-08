@@ -153,6 +153,9 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   `ref`, `fmt` and `diter` in one frame struct (with `siter` inside or apart) don't keep the bare `0x8c0` either.
   2.95 loop weights (`do { } while (0)` around the inner `enumerate`, the `match` call or the `dp` set) don't
   give the bare offset either (75 at best, the `enumerate` wrapper 176).
+  Splitting the null tests into `if (src == 0 || sops == 0) return 22; if (dst == 0 || dops == 0 || out == 0)
+  return 22;` (the draft) reads `dst` and `dops` from their stack homes as the original does (50 lines); every other
+  split, `!p` forms and `&diter` without `dp` are worse. Left: the `0x8c0` register and the entry r1/r2 copies.
 - `FUN_08088960` (AOI config loader, `src/io-media-nvidia/park/aoi_load.c`, 2.95 `-O1`; `-O2` turns the first loop
   into a pointer walk): the original indexes the static table with the spilled `ret` slot (`mov.l @(4,r14),r0;
   mov.l @(r0,r1),r4`) where ours folds it to `@r1`, and reloads `strcmp` at each call where ours keeps it in a
@@ -195,6 +198,10 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   `long long` pairs for sync/result and for `arg[8..9]` (27) don't help either.
   A `nedl_msg_init(&m, 22)` inline (either store order, with or without `-fforce-addr`) and `arg[7..8]` as an
   `unsigned long long` holding `(unsigned)h` don't separate the zeros either (15-35).
+  The three zeros (r2 for sync/result, r0 for `arg[9]`, r2 again for `arg[8]`, r1 never used) look like reload
+  rematerialising a spilled constant-equivalent pseudo per use; a shared `int z = 0` local, `long` stack
+  parameters, arguments-first store order and `-fno-gcse`/`-fno-regmove`/`-fno-expensive-optimizations` without
+  `-fforce-addr` stay at 29-35.
 - `FUN_0809fba0` (NEDL worker capture step, `src/io-media-nvidia/park/nedl_worker_idle.cc`, SjLj, LSDA 0x837a986,
   to 0x80a01c0): full draft, same size and block layout, 551 of 784 halfwords off (registers and scheduling from the
   `memset` of the 40-byte id on). The frame needs the second lock as a separate class with the same `.set` ctor/dtor
@@ -202,6 +209,8 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   slot), `int ok;` declared before `r` (slot order 0xac/0xb0) and `__builtin_expect` on the `nv_sem_get` failure.
   Left: the original reloads `self` twice around the zeroing (r11 for the id, r1 for `&sched`) with r10/r9 zeros,
   ours once with r7/r3, and the register choices after it. `-fno-rerun-cse-after-loop` is slightly better (547).
+  `-fno-defer-pop` (now in the draft) matches everything before the zeroing, pool order included (498); moving
+  `s = &self->sched` or `dst` around the `memset` is worse.
 - `FUN_08096800`/`FUN_080970a0` (`Nedl::Nedl` C2/C1, `src/io-media-nvidia/park/nedl_ctor.cc`): flow, member
   layout, profiler block, loops, handler table, landing pads and LSDA match; 1164 of 1916 lines differ, all register
   and schedule cascade. The first 144 lines match: the member stores before `m310` need `long` for `m220`, `m224`,
@@ -297,6 +306,9 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   drops the `exts.b` but moves the `and` to r1 (6). In `b00` the loaded `*pos`/`*len` copies sit in r7/r3 where the
   original has r3/r7; `*len > *pos + 6`, `6 + *pos`, a `while` loop and `switch ((unsigned char)(id = h[3]))` don't
   swap them.
+  `-dn` shows the `id` zero chain starts in r1, so regrename can't keep r1 (a chain's own register is unavailable
+  to it) and takes the lowest tick-0 register, r2; the original's chain must start elsewhere. Ten spellings of the
+  `id`/`*pos` zero initialisation (comma, chained, `while`, a shared zero local) stay at 3 or reach 67.
 - Under q3.3 an `if (p->obj)` priv test matches either with `int r = 0;` before `NvVidPriv *p` or as the plain
   return form, depending on the function.
 - `FUN_080ddc00` (video configure, `src/io-media-nvidia/park/nv_video_configure.cc`): 38 lines, all in the two
@@ -308,6 +320,12 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   (`i2.f8 = f24`). Left: the original copies in triples (load x12, f20, x28; three stores; load x16, f24, x32; three
   stores) and loads the vtable after them; ours loads in source order. Statement orders of both blocks, the triple
   order, the 30-flag sweep and `-fno-strict-aliasing` don't change it.
+  Each triple as a block of temporaries loaded before the stores, under `-fno-strict-aliasing`, gives the original
+  load/store grouping (strict aliasing lets the float chain go first); the draft's orders (first triple loads
+  `x12, x28, f20`, stores `x0, x20, f8`; second stores `f12, x4, x24`) and `sink->vt` read into a local before the
+  `i2` block leave 23 lines, all regrename picks in both blocks. A sweep over all 1296 load/store orders of the
+  first block (both aliasing modes) stays at 7 lines there; a `put3` inline and reused function-scope temporaries
+  are worse.
 - `FUN_080dcca0`/`FUN_080dcee0` (`CMediaVideoBase` C2/C1, `src/io-media-nvidia/park/media_video_base_ctor.cc`; its
   D2/D1/D0 match in `media_video_base_dtor.cc`): LSDA identical, 23 lines each. After the `NvVReq` ctor the
   original holds `0x93c` in r4 and `this + 0x93c` in r5 around `nv_render_signal()`, ours the other way round, and
@@ -387,12 +405,17 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   the `out` stores in `t, valid, x` order bring it to 87 lines; the rest is register picks.
   All six orders of the `out` stores in both paths stay at or above the draft; the early path's zeros come from
   r9/r6 (the `long long`) and r2 (both `int`s) with `out` in r8, ours r10/r9, r8 and r7.
+  Those zero registers are regrename picks (`-dn`: out r7, ints r8, the `long long` r10/r9 in ours), so they
+  follow from the renames of the entry block, which give the same final registers either way.
 - `FUN_080e6980` (video queue reconfigure, `src/io-media-nvidia/park/nv_vqueue_reconfigure.cc`): `__builtin_expect(i->width
   == w, 1) && __builtin_expect(i->height == h, 0)` gives the block order; the probe callee's address lands in r8, so
   `&rate` spills (8-byte frame vs 4) and aspect/rate swap fr12/fr13. Load order and flags don't help.
   The draft now differs in a register rotation (31 lines): `name` r12, `w`/`h` r13/r14 and `aspect`/`rate`
   fr13/fr12 in the original, ours r14, r12/r13, fr12/fr13. `*const` on `q` or `name`, a `name` copy and the
   declaration and store orders of the saved fields don't move it.
+  The rotation is global-alloc order: `name` (6 refs, 139 insns) sorts after `w`/`h` (4 refs, 117) by
+  `floor_log2(refs) * freq / live_length`. All `__builtin_expect` combinations on the test, the inverted
+  early-fail form and `assign` spellings (`i->name` moves the base to `&i->name`) don't reorder them.
 - `FUN_080e70a0` (`nv_vq_probe`, `src/io-media-nvidia/park/nv_vqueue_probe.cc`, SjLj, LSDA 0x837bb9f): full draft,
   1226 of 1888 halfwords off, same size. The block layout needs `switch (__builtin_expect(type, 38))` with cases 12,
   default, 38 in that order (12 first also gives the original's frame slots: `ev`, the 0x800 header, then the
@@ -402,9 +425,13 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   more 8-byte slot, so the slots above 0x8f8 sit 8 higher), the literal pools fall elsewhere, reload addresses the
   `&holder` spill with base+disp where the original uses `@(r0,r15)`, the type-12 header-mismatch return crossjumps
   into a type-38 tail, and registers differ throughout. Single flags other than `-fno-cse-skip-blocks` make it
-  worse. One `unsigned long long got` at function scope for both cases gives the 0x928 frame (not yet in the draft);
-  the original then still spills the `NV_FAILED` bit of `nv_ev_start`'s result (`shld` into r7, stored at 44 next to
+  worse. The draft has the 0x928 frame (a function-scope `got` gives 0x920). The original spills the `NV_FAILED` bit of `nv_ev_start`'s result (`shld` into r7, stored at 44 next to
   `r` at 36) and keeps `&holder` at an `@(r0,r15)` slot.
+  That bit is the known-zero sign value cse stores for the `NvByteArray` destructor's `p = 0` on the `nv_ev_read`
+  failure path (C-BYTE-MATCH.md "`shld #-31` sign value stored as a zero"), which also keeps that tail from
+  crossjumping into the start-failure one. Without `-fno-cse-skip-blocks` ours gets the `shld` too, but the `new`
+  null-test block moves up (3712 bytes); the null-test spellings and `-fno-crossjumping`/`-fno-reorder-blocks`
+  don't move it back.
 - NV TS/PS sources (`nv_ts_src*.cc`, `nv_ps_src*.cc`): `mov.l @(0,rN)` on a DImode field comes from direct
   `this->field` (a pointer local gives `@rN`); a base like `this + 0x1bc` is SH large-offset splitting, not a
   sub-struct; an r0-indexed field sharing one offset constant for load and store was reached through an inline taking

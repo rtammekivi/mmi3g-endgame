@@ -1,4 +1,4 @@
-/* asmtree-cflags: -gcc=q3.3 -O2 -fomit-frame-pointer -frename-registers */
+/* asmtree-cflags: -gcc=q3.3 -O2 -fomit-frame-pointer -frename-registers -fno-strict-aliasing */
 /* asmtree-syms: __movstr_i4_even=0x0804506c */
 struct NvVidInfo {
     int x0;
@@ -110,24 +110,45 @@ int nv_vid_configure(NvVid *v, NvVidReq *req) __asm__("FUN_080ddc00");
 int nv_vid_configure(NvVid *v, NvVidReq *req)
 {
     NvVidInfo info;
-    info.x0 = req->size.x12;
-    info.x4 = req->size.x16;
-    info.f8 = req->size.f20;
-    info.f12 = req->size.f24;
-    info.x20 = req->size.x28;
-    info.x24 = req->size.x32;
+    {
+        int a = req->size.x12;
+        int c = req->size.x28;
+        float b = req->size.f20;
+        info.x0 = a;
+        info.x20 = c;
+        info.f8 = b;
+    }
+    {
+        int a = req->size.x16;
+        float b = req->size.f24;
+        int c = req->size.x32;
+        info.f12 = b;
+        info.x4 = a;
+        info.x24 = c;
+    }
     info.x28 = v->vt->f21(v);
     NvVidSink *sink;
     nv_vid_get_sink(&sink);
     if (sink) {
+        NvVidSinkVt *svt = sink->vt;
         NvVidInfo2 i2;
-        i2.x0 = req->size.x12;
-        i2.x4 = req->size.x16;
-        i2.f8 = req->size.f24;
-        i2.f12 = req->size.f20;
-        i2.x16 = req->size.x28;
-        i2.x20 = req->size.x32;
-        sink->vt->info(sink, &i2);
+        {
+            int a = req->size.x12;
+            float b = req->size.f24;
+            int c = req->size.x28;
+            i2.x0 = a;
+            i2.f8 = b;
+            i2.x16 = c;
+        }
+        {
+            int a = req->size.x16;
+            float b = req->size.f20;
+            int c = req->size.x32;
+            i2.x4 = a;
+            i2.f12 = b;
+            i2.x20 = c;
+        }
+        svt->info(sink, &i2);
     }
     switch (req->mode) {
     case 0:
