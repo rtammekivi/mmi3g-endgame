@@ -1,0 +1,15 @@
+//@family 0856e8a8
+//@head -fno-omit-frame-pointer
+//@syms _ZN1SC1EPKc=0x08078040
+//@shared-begin
+struct S {
+    char b[4];
+    S(const char *);
+};
+//@shared-end
+extern const char str@@A@@[] __asm__("@@P1@@");
+S f@@A@@() __asm__("FUN_@@A@@");
+S f@@A@@()
+{
+    return S(str@@A@@);
+}

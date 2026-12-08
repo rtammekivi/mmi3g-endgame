@@ -49,6 +49,6 @@ for f in sorted(glob.glob(D + "FUN_*.S")):
 rows = sorted(clusters.items(), key=lambda kv: (len(kv[0]), -len(kv[1])))
 for sig, ms in rows:
     if len(ms) >= int(sys.argv[3] if len(sys.argv) > 3 else 2):
-        print(len(sig), len(ms), " ".join(ms[:6]))
+        print(len(sig), len(ms), " ".join(ms[:int(os.environ.get("NSHOW", "6"))]))
 tot = sum(len(v) for v in clusters.values())
 print("total", tot, "clusters", len(clusters), file=sys.stderr)

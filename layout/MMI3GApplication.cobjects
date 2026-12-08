@@ -1756,3 +1756,16 @@ split src/MMI3GApplication/fam2/fsm_q.cc
 split src/MMI3GApplication/fam2/fsm_r.cc
 split src/MMI3GApplication/fam2/fsm_s.cc
 split src/MMI3GApplication/fam2/fsm_trans.cc
+split src/MMI3GApplication/fam2/tiny_t.cc
+split src/MMI3GApplication/fam2/tiny_u.cc
+split src/MMI3GApplication/fam2/listReserveVd.cc
+split src/MMI3GApplication/fam2/tiny_v.cc
+split src/MMI3GApplication/fam2/tiny_w.cc
+split src/MMI3GApplication/fam2/tiny_x.cc
+split src/MMI3GApplication/fam2/tiny_y.cc
+split src/MMI3GApplication/fam2/tiny_z.cc
+split src/MMI3GApplication/fam2/tiny_ab.cc
+split src/MMI3GApplication/fam2/tiny_ac.cc
+split src/MMI3GApplication/fam2/tiny_ad.cc
+split src/MMI3GApplication/fam2/tiny_ae.cc
+split src/MMI3GApplication/fam2/tiny_af.cc

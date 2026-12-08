@@ -1,0 +1,15 @@
+//@family 0851ace4
+//@head -fno-omit-frame-pointer
+//@shared-begin
+struct T {
+    int a, b, c;
+};
+//@shared-end
+void g@@A@@(T *, char *) __asm__("@@P0@@");
+T h@@A@@(char *s) __asm__("FUN_@@A@@");
+T h@@A@@(char *s)
+{
+    T t;
+    g@@A@@(&t, s + @@I5@@);
+    return t;
+}
