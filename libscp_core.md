@@ -70,6 +70,12 @@ generated from the firmware file.
   slots stay 48 bytes; 188 of 366 at best, as is), and in `MemMgr_Free__` without the pin and the `found` asm the
   tests `(p != NULL) & !found`, `& (found ^ 1)`, `& (found == 0)` with `go` declared first or not (98 of 154 at best
   against 132 as is).
+  `MemMgr_Malloc`'s `return (char *)p;` under `if (p == NULL)` is folded to `mov #0` and the caller's `c != NULL`
+  test threaded past; `if (p == NULL) { ret = (char *)p; } else if (p->first == 0) ...` with one `return ret;` keeps
+  the original's `bra; mov r10,rN`, but `ret` and `c` share `r2` where the original tests `ret` in `r3` and copies
+  it to `c` in the `bt.s` slot (210/266 of 291 against 211/262). `MemMgr_Free__`'s `found` asm is what keeps the
+  entry's `negc`/`and`: without it (with or without the `ref` pin) cse folds the first test (97 of 151), and
+  `p != NULL && (w = ..., w & (found ^ 1))` does not give the entry's `cmp/pl` branch (119, 99 without the asm).
 - A derived value computed into a fresh register (`mov r8,r1; add #-28,r1`) while the source is stored later is
   computed before that store in the source (`p->room = size - 28; p->size = size;`, `MemMgr_Init`).
 - A field read after a join is reloaded without `volatile`: cse does not carry the stored value over the label,
