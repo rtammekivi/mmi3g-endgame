@@ -523,6 +523,7 @@
 08079f1c src/PSSBSSProcess/ObjectAccessCore_Commit.c
 08079f9c src/PSSBSSProcess/ObjectAccessCore_Rollback.c
 0807a01c src/PSSBSSProcess/ObjectAccessCore_GetError.c
+0807a04c src/PSSBSSProcess/prvObjectAccessCore_Open.c
 0807a2c0 src/PSSBSSProcess/ObjectAccessCore_AddCallback.c
 0807a330 src/PSSBSSProcess/ObjectAccessCore_GetStatus.c
 0807a354 src/PSSBSSProcess/ObjectAccessCore_GetTable.c
@@ -4909,6 +4910,7 @@
 081e408c src/PSSBSSProcess/obex_nextTag.c
 081e4248 src/PSSBSSProcess/obex_chReset.c
 081e426e src/PSSBSSProcess/obex_chClose.c
+081e4298 src/PSSBSSProcess/obex_chInput.c
 081e465c src/PSSBSSProcess/obex_xfer.c
 081e48d8 src/PSSBSSProcess/obex_chPump.c
 081e4a20 src/PSSBSSProcess/obex_chSend.c
@@ -5257,6 +5259,7 @@
 081f389c src/PSSBSSProcess/bt_chOpen.c
 081f38f4 src/PSSBSSProcess/bt_srvReg.c
 081f392c src/PSSBSSProcess/bt_srvUnreg.c
+081f3950 src/PSSBSSProcess/bt_chConnect.c
 081f3bf0 src/PSSBSSProcess/bt_chConnEvent.c
 081f3ca8 src/PSSBSSProcess/bt_chConnectReq.c
 081f3dbc src/PSSBSSProcess/bt_chResume.c

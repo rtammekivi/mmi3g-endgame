@@ -22,7 +22,8 @@ struct obex_ch {
     unsigned short fa;
     unsigned short fc;
     unsigned short fe;
-    char pad10[4];
+    unsigned short f10;
+    unsigned short f12;
     unsigned short f14;
     char pad16[2];
     struct obex_lower *lower;

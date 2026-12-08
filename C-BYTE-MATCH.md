@@ -1086,6 +1086,10 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   so bb-reorder's threshold rounds split the body differently. The same `movt`/`or`, `cmp/pl` test written without
   `continue`, as `if ((a || npkt == NULL) && npkt == NULL) { ... }`, moved a whole allocate block inline
   (mlb_tx_thread).
+- **A switch-case branch whose slot dbr fills from the target**: the branch was predicted taken. A `goto` out of
+  the case puts PRED_GOTO (not taken) on it; `continue` puts PRED_CONTINUE (taken). When the goto target is not a
+  loop's continue point, wrap the statements up to that label in `do { ... } while (0);` and `continue` there
+  (obex_chInput: case 0's `goto next`, `next:` right after the `while (0)`).
 - **Spill slots of a big loop in the wrong order**: hoisted invariants and loop copies take slots in pseudo order, so a
   local declared in an inner block (`} else { unsigned len, niov; ...`) slots after invariants that were numbered
   before it. A wait loop as `for (;;) { ret = f(); if (ret == 0) { ... } else { ...; break; } }` and `ret != 0`
@@ -1440,6 +1444,12 @@ When a function is within a few dozen halfwords and 5–10 plausible C shapes ex
   `__asm__ ("" : "=r" (k) : "0" (0x92ec))` followed by an r0 dummy pair on `k`, read as `*(T *)((char *)base + k)`,
   gives it; arguments computed before it go in `register ... __asm__("r4")`/`("r5")` locals so their own constant
   reloads come before `k` is born and keep r1 (RcssSwDl_Read).
+- **A reload register one step off (r3 where the original has r0)**: reload hands out spill registers round-robin
+  (`allocate_reload_reg` from `last_spill_reg`) over the set `find_reg` ever chose in the function. An insn with
+  two reloads where a local's pseudo holds the preferred register (r2) adds another one (r3) to that set, and every
+  later round-robin pick shifts. Initialise such a local after the insn (`int retry = 2; int state = 1;`, so `state`
+  is not live at the `retry` spill store) and the set shrinks back; the `.greg` dump's `Using reg N` lines show the
+  set (prvObjectAccessCore_Open, a by-value struct argument read from the incoming stack slots).
 - **Slot sweeps for allocation-order misses**: put a marker after every statement and try, per slot, a run of N
   empty `__asm__ volatile ("")` (N in 1..19), a hard-register dummy set at one slot and used at a later one (every
   pair, each register), and an asm use or `"+r"` of each local. Each variant compiles in a tenth of a second, so a
@@ -1462,6 +1472,10 @@ When a function is within a few dozen halfwords and 5–10 plausible C shapes ex
 - **A dead `mov.w r5,@r14` before a by-value argument call** is a reference bound to a temporary of another type: `const short &r = (unsigned char)x; op(r);` (`const signed char &r = <char &>`); a same-type reference binds the object and leaves no slot.
 - **`mov.w K,r0; mov.l @(r0,rB),r5` for an int field past displacement 60**: write `int k = K; f(*(int *)(base + k));` with a plain local. A constant offset folds into `base + (K & ~60)` with a shared high part, and a pinned `register int k __asm__("r0")` plus empty asm keeps the index but stops sched2 hoisting the call-address pool loads and the `mov rM,r4` delay-slot filler. The asm form is only right for a second and later put in an arm (`mov.l @(56,rY),r1; mov.w K,r0` after the call).
 - **`add #-N,r0` between two `@(r0,rB)` loads** is postreload move2add of the second constant: both are plain `int k` locals in one scope, the second access just `*(char *)(y + 137)`.
+- **A `char` parameter shifted in place in its callee-saved copy** (`extu.b r5,r8` at entry, `add r8,r8; or r0,r8`
+  in the arms, one `extu.b r8,r8` at the join, then `mov r8,r5` into a call): the copy is an `unsigned int` local
+  (`unsigned int dlci = dlci0;`) assigned in both arms and truncated once (`dlci = (unsigned char)dlci;`), and the
+  callee's prototype in this file takes `unsigned int`, or the argument gets a second `extu.b` (bt_chConnect).
 - **`tst r,r; subc r6,r6; add #1,r6` for a `bool` argument** is `int t = -(x == 0); f(.., t + 1)`; `x != 0` gives `mov #-1,r6; negc`.
 - **A zero the firmware keeps in r2 while ours uses r1** can be pinned: `register int k __asm__("r2") = 0; store = k;` in the one arm that needs it.
 - **Callee-saved pairs swapped after a declaration-order sweep**: pin one value of each swapped pair to its hard register and let the rest follow. A parameter is pinned through a copy, `f(void *handle, void *msg0) { register void *msg __asm__("r9") = msg0;`; RemoteCtrl_EvntTestServiceReq needed that plus `register void *gcf __asm__("r11");` after all 720 orders had failed. Pinning the wrong member of a pair, or a value that shares its register with another later, makes things worse: try each member alone first.

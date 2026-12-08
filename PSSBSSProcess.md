@@ -790,7 +790,15 @@ of big switches"): sPhone_ProcessResponseNOK matched, sNetAccess_ProcessThread w
   occupy/asm-use block search (r0-r2, r8-r10) gets 14 (`Psc_UrcPpbl_occ.c`).
   Retry (unpark-pss-b6): no `slot` local (`d->slot.code` twice, 202) and `slot` from a `static __inline__` getter
   (205 or 16) don't give the late spill.
-- Psc frame dispatcher 08185ec8 (2.2 KB): not attempted.
+- Psc frame dispatcher 08185ec8 (2.2 KB, first draft out/wip/unpark-pss-b8/Psc_HandleFrame.c, 295 of 1034
+  aligned lines): `(struct Psc *d, unsigned char *f)` returning `res`. `ret = 4`, the
+  Psc_FrameType result as `unsigned int` (the tree compares unsigned), `f104c` cleared (and `f1040 = 8`) unless
+  type 0x180; with `d->state` (0x1034) set, a switch on `(unsigned int)f[2]` copies the reply bytes into
+  `d->info` (0x58) through a `p = f` copy and a running index `i`; otherwise a switch on the type sets the
+  0x104c..0x1055 flags, the SIM state, Psc_SetParam3/9 and `ret` (0 done, 1-3, 4 pending, 5/6 none); the tail
+  completes (0-2), restarts (3) or re-arms the timer (4) of the current GPhoneTask job and sets `f104d = 1`. Ours
+  is shorter; left is the type tree, which balances differently from 0x116 down (the original splits at 0x110, ours
+  at 0x111), and the register order (original d r10, ret r11, state r9).
 - Psc_FrameReadAck (08186d7c, C in out/wip/pss-r5, 11 halfwords): the ack-frame arms after the checksum compare
   only. The original issues `mov #4,r1` before the `r14+6` address of `ack[2] = 4` (so dbr takes it from both arms
   into the `bf.s` slot) and `r14+7` for `ack[3]` before the `f[0x209]` store; ours computes each address first.
@@ -819,6 +827,8 @@ of big switches"): sPhone_ProcessResponseNOK matched, sNetAccess_ProcessThread w
   ours never does; `-freorder-blocks`, `-fno-crossjumping` and both together are 117-183.
 - Hfp15_InitSeqDone (0818b5c4, C in out/wip): the `type == 1` call's `add #-8,r15` placement, same as
   SieHfp_InitSeqDone and SieHfp_UrcCpin.
+  Retry (unpark-pss-b8): the matched SieHfp_/Hfp15_ neighbours all build with plain `-Os -fno-gcse`, and ours
+  never splits the sms1 block, so there is no `bra` target for an empty asm to act on.
 - MD5Transform (08231760, C in out/wip): Colin Plumb's MD5 (byteReverse/Init/Update/Final match), same size and
   instructions but other registers and spill slots; the original keeps `-21` in r7 from the top and c/d in r11/r12.
   `register` or not, declaration order, MD5STEP operand order and an RFC-style ROTATE_LEFT don't move it.
@@ -931,22 +941,9 @@ of big switches"): sPhone_ProcessResponseNOK matched, sNetAccess_ProcessThread w
   address registers then rotate (ncol r11, result r9, nrow r8; original r8, r11, r9); all 24 declaration orders times
   the statement orders of the asm, `pErr` and the four clears stay at 12 or worse. A `pNcol = &ncol` pointer gives the
   slots too but keeps a copy.
-- 0807a04c (ObjectAccessCore database open, 0x274 bytes): one function; 0807a0a8 in `bodies` is its `braf` jump
-  table (10 entries from 0807a0a2), and its code runs 0807a04c-0807a0a2, 0807a0bc-0807a1f8 and 0807a238-0807a2a8.
-  C in out/wip/pss-r1/ObjectAccessCore_Open.c (by-value `struct OAVersion` parameter, case order 1, 2, 3, 4, 6, 7,
-  10, 8, 9, 5): 7 of 314 halfwords. In the InsertVersion call the original loads `ver` from the incoming stack
-  slots through r0 (`r14 + 0x2fc`), then the callee address into r0, then `mov r9,r4`; ours uses r3 as the base and
-  loads the address and r4 first. An int-args callee, a 7-int signature, a const struct parameter, a K&R prototype
-  and `-fno-function-cse`, `-fno-regmove`, `-fno-force-mem`, `-fno-cse-*`, `-fno-crossjumping`,
-  `-fno-strict-aliasing`, `-fno-if-conversion*` don't change it. The base is reload's register: allocate_reload_reg
-  picks round-robin after the last spill register used (r1, busyOpt's reload in case 6), so ours takes r3 where
-  the original wraps to r0. A scripted occupy (r0-r7)/constant-use search over the whole body moves nothing.
-  Retry (unpark-pss-b5): hard-register dummies (r1-r3) around the call, `*pv` through a pointer and a `v2` copy (153)
-  don't move the base.
-  Retry (unpark-pss-b7, out/wip/unpark-pss-b7/ObjectAccessCore_Open.c, 4): `register const struct OAVersion *pv
-  __asm__("r0") = &ver;` passed as `*pv` gives r0 and the order; left is the base, `r14 + 0x330` with offsets 0..8
-  where reload's split gives `0x2fc` and 52..60. `&ver - 52` with `pv + 52` folds back; a `"+r"` on `pv` changes
-  the frame (87-164).
+  Retry (unpark-pss-b8): `nrow > 0`/`ncol == 1` test forms (nested, inverted, `<= 0 ||`) are 21-55, and a sweep of
+  `__asm__ ("" : : "m" (x))` uses of each local at every statement (raising one address pseudo's priority) gets 13
+  at best: the rotation of the four address registers stays.
 - SMS_GcfMsgMgr_Call_DeleteEntryCB (08094920, early draft in out/wip/pss-r2, 452 halfwords differ, 606 against 610):
   sSMS_DeleteEntry and sSMS_CheckObject inlined (strings name both), frame 80: obj 0, storage 36 (`unsigned`), count
   40, items 44, index 48, result 52, value 56, str 60, spills objectId/mode 64/68 and CheckObject's ret/ok 72/76.
@@ -996,6 +993,7 @@ of big switches"): sPhone_ProcessResponseNOK matched, sNetAccess_ProcessThread w
   The original also has four sibcall epilogues (timerStart+bt_scoReject, linkEvent, linkRearm, devUnpark+devResume)
   where ours crossjumps them into two (all are `sibcalli`, result unused); `return f(...)`, int and void return
   types and the crossjump params don't split them.
+  Rescored (unpark-pss-b8, out/wip/unpark-pss-b8 with its obexlink.h): 49 aligned lines of 598.
 - sDD_AnalyzeKeyPhoto (0808ee20, C in out/wip/pss-mid10, 4 halfwords): only sched2 placing the
   ObjectAccessCore_Blob_Add (080c0ddc) address load after the stack-argument stores instead of before `add #16`.
   Ternary vs if/else arguments, a local copy of `m->photo` or `*pObjectID`, `itemId` scope and parameter types tried.
@@ -1039,6 +1037,10 @@ of big switches"): sPhone_ProcessResponseNOK matched, sNetAccess_ProcessThread w
   thread unless that thread has a label (`own_thread_p`) or r6 is live at the label (`mark_target_live_regs`); a named
   C label before the BEGIN Exec becomes a NOTE_INSN_DELETED_LABEL (also with `&&label` in an asm), early-return and
   `ret = 0`/`began = 0` arms of the `== 103` test are 240+, and a 45-flag file sweep finds nothing under 14.
+  Retry (unpark-pss-b8): `--param max-delay-slot-live-search=N` with N below 140 leaves this `bt` slot empty like the
+  original but also empties the three `bf end` slots the original fills (3 halfwords): the backward search from
+  `end` then finds no barrier and treats every register as live. The original's `bt` alone sees r6 live, so its
+  near label's block lookup (`find_basic_block`) fails where ours succeeds, not the search limit.
 - DataAccess_GetPhonebookInfo (080bd3e8, C in out/wip/pss-mid11, 86 halfwords): the table match with the struct
   argument. The original spills `args.model` (frame 116) and the `i * 11` giv and keeps `v`/`found` in r12/r4; ours
   spills `v` and `found`. Indexed loop (needed for the `bra` entry), declaration orders and `found` types tried.
@@ -1114,6 +1116,7 @@ of big switches"): sPhone_ProcessResponseNOK matched, sNetAccess_ProcessThread w
 - sml_SetCredData (080d84d8, C in out/wip/pss-mid16 as a tail for `sml_auth.c`, ~49 ops): the basic-auth arm returns
   through r1 (`ret` copied to r0 at one exit) while the md5 and plain arms set r0 directly, and keeps the malloc
   result in r0 for `out.data`. A `ret` variable, a static (inline) helper for the basic arm and store orders tried.
+  Rescored (unpark-pss-b8): appended to the current sml_auth.c it is 63 of 268 aligned lines.
 - smltObex_Event (080b4154, C in out/wip/pss-mid16, 51 halfwords): the OBEX client callback (`ev->obex - 52` is the
   transport). Matching shape: case order 1, 7, 6, 2 (`down:`), 5, 3, 4, 8, an `r` variable with `if (r != 2)
   smlt_Next(t)` after the switch, and case 4's else arm as `if (ev->rsp != 0x80) smlt_Next(t)`. Left: ours cross-jumps
@@ -1175,6 +1178,8 @@ of big switches"): sPhone_ProcessResponseNOK matched, sNetAccess_ProcessThread w
   pointer `d` swap r8/r9 (declaration orders tried), so the state > 13 `ItemFree` tail is not shared; the
   `d->flags &= ~0x40` store comes before the `userLen`/`userSent` loads (all 30 single moves of the six statements,
   a bitfield flag, `int` return of `ItemFree`, `switch`/`!= 4` forms of the timer test tried).
+  Rescored (unpark-pss-b8, out/wip/unpark-pss-b8 with its smlc.h): 43 of 212 aligned lines. The original stores
+  the done item at 0x1b8, not 0x1b0, so the `done` layout in the draft is off, and keeps the `StartTimer` sibcall.
 - SermuxLink_Receive (0815e268, C in out/wip/pss-low-g/SermuxLink_Receive.c, UIH handling as a static
   `SermuxLink_RecvUIH(l, f, kick)`, EA test `(f[2] & 1) ^ 1`): 13 lines differ. The original rematerialises the `1`
   for the C/R mask (`not r1,r3; mov #1,r1; and r1,r3`) and keeps the buf copy in r4; ours holds the 1 in r4 and the
@@ -1205,24 +1210,6 @@ of big switches"): sPhone_ProcessResponseNOK matched, sNetAccess_ProcessThread w
   SetValues and SendKey switch body order. Retry 3: `--param max-cse-path-length=4` takes the draft from 1296 to 288
   of 2148 (the size matches; 1-3 and 5+ are worse), and Connect's locals ordered items, streams, found, typeOk, dev to
   284. Left first: Connect's zero stores (the original stores `dev` from r0 and its slots are swapped).
-- bt_chConnect (081f3950, RFCOMM DLC connect: `bt_muxFind`, else `bt_l2Connect` on `chPsm` and `bt_muxAlloc`; then
-  `bt_dlcAlloc`, the `ch->mtu` clamp against `bt_linkMtu(cid) - 5` written as a double-evaluating MIN, `bt_chSendPn`;
-  C in out/wip/pss-r6/bt_chConnect.c, 101 of 336 halfwords). The direction bit needs an `int d` set in an if/else and
-  `dlci = d` (one `extu.b` after the join); `?:` forms convert in each arm. Left: `a`/`dlci` swap r8/r9, `d` is built
-  in r0 (`or #1,r0`) where the original shifts in place in r8 with `mov #1,r0; or r0,r8`, and every exit of the
-  original goes through `ret` in r10 to one `mov r10,r0`. Nesting the returns under one `return ret`
-  (bt_chConnect_nested.c) gets the exits but loses the frame-pointer copies (`&m` in r13, `&j` in r12) and is at 277.
-  Rescored (unpark-pss-b7): the draft no longer compiles against the current headers (no `pad10a` member).
-- obex_chInput (081e4298, C in out/wip/r6b with its obex.h diff `pad10[4]` -> `f10`, `f12`): 482 vs 484
-  halfwords, 15 lines differ, all in case 1's `switch (f22 & 0x7f)` (case 0, case 5 with `flags & 2`, default
-  `f12 = 3; goto hdr`). The original fills the `op == 0` branch's delay slot from the target (`mov r9,r2`) and the
-  case 5 branch's from its target (`mov r9,r1`); ours fills both from the fall-through, so the branch is predicted
-  the other way. `-fno-guess-branch-probability` fixes that spot but moves four others. If chains, nested ifs,
-  case orders, `break` with a test after the switch, `goto dflt`, inlined hdr/next tails and other `op` types tried.
-  Swapping case 5's `f12 = op` before `f25 = 2` gives the right size (24 lines).
-  Every `goto` puts a PRED_GOTO NOT_TAKEN note on the edge from its block's nearest non-post-dominated dominator,
-  so `goto next` in case 0 makes the `op == 0` jump not taken; only `continue` (PRED_CONTINUE) predicts taken.
-  `__builtin_expect(op == 0, 1)` in an if chain inverts the test instead (`bf.s`, case 0 as the fall-through).
 - sppch_chEvent (081e8d88, C in out/wip/r6b): about 241
   lines. Cases 7, 45 and 51/52 are close. In case 50, on the `sdpParse == 0` path, cse reuses the result as the
   zero for `evt.f14 = 0` and the f8 value for `type = 1`, which spills it and `st` (frame 8). The original uses
