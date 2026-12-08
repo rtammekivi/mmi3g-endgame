@@ -247,19 +247,6 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   the `fill` position, a mixer local (also as a hard-register r14) and the 24 rect store orders don't move it.
   One empty asm at the best of 49 slots gives 97; asm uses of the locals, pins in the first block and an
   `int`/`void` callee sweep don't move it. `-fno-if-conversion`/`-fno-if-conversion2` stay at 105.
-- `FUN_0809da20` (capture render frame, `src/io-media-nvidia/park/nv_render_frame.cc`): SjLj, same size, 20
-  normalized lines. Left: after `nv_surf_fill` the original loads the spilled `self + 0x1fc` base (for `dirty`)
-  and `b` before the pop of the pushed fifth argument, the base through `@(28,r2)` with `r2 = sp + 0xfc` inherited
-  from the `r` store; ours loads it after the pop r0-indexed. The rest follows: the e004 block loads `m.surf`
-  before the base and 0x22c later, the r9 pop and the pool split. Plain `self->dirty = 1` (moves the loads before
-  the pop but keeps the r0 index), a `rf_cap *` copy, `int *` to `dirty`, `b` read after the store, `int`/`!= 0`
-  `neg`, `b < 0` in the temporary and a statement expression don't fix it; neither do `dirty` before `t`, `t` or
-  `neg` before the fill, or `r` declared apart.
-  Empty-asm runs, r0-r13 dummies and asm uses of `self`/`d`/`a`/`b` at each of 66 slots stay at 181 halfwords.
-  Dropping `throw()` from any of the four nothrow callees adds call-site stores (227-271); adding it to the
-  others and `-fno-if-conversion` change nothing.
-  The pair-move sweep's only gain moves `set_dirty()` after the notify (166), where the original stores `dirty`
-  before it; not kept.
 - "Copy q before `add #N`" (`mov r4,rX; add #N,rX`) comes from converting `this` to a base class at offset N inside a
   member function (`nv_vqueue_put.cc`: `struct NvVq : NvVqBase, NvVqHost` with member `put` labelled
   `__asm__("FUN_080e6de0")`); a free function with `static_cast` emits a null check instead. Try it on TS/PS
