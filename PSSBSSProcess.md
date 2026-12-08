@@ -184,6 +184,18 @@ crossjumps into case 2's `mov r0,r9` tail); no form found that has both. No gain
 locals: raw 41 but aligned 29). NetAccess_Init, sPhone_ResponseCallback and sNetAccess_NADPowerThread were not
 reached.
 
+Round a12 (drafts in out/wip/unpark-pss-a12, with psweep.py: a greedy pair-move sweep over every brace block, scored
+by aligned opcode lines). Gains: RcCtrl_GcfMsgMgr_Ctrl_ResetCB 7 to 3 aligned, DmlMgr_..._SysCallRegisterDmlServiceCB
+47 to 45 (the syscall strcpy after `ret = 1`), SmsPdu_DecodeAddress 47 to 45 (`hi = b >> 4` after the first
+converter call), PCtrl_BssHfpRemoteFeaturesGet_Call 7 to 5 (`resp.pData` after `resp.pHfpResult`),
+RcssMsgReceive_AbProfileGetInfo 16 to 15 (`imsiL` advanced after the name strncpy), VCard_GcfMsgMgr_Call_RecvGetDataCB
+40 to 28 (`k` as `register int k __asm__ ("r1") = 0xf0;`, declared after `count`). PB_PhoneRegisterEvents_Call's
+only win moved the resp memset after the resp stores (wrong). No change for Base64_Encode, bt_l2chCfg, bt_hciReqFind,
+PB_GcfMsgMgr_Call_GetStorageTypesCB, sPhonebook_DAPhonebookEntry_EvntCB, fbusl2cTransport_Deinit,
+sDmlMgr_IdentifyDevice, sPhone_ProcessNADPower, sPhone_ReadPhonebookEntryCallback, SIMClient_callback, sdp_deCheck,
+AT_strtoul, Sermux_Receive, AT_Process, bt_lnkReqDrop, sdp_reqValid, sml_b64Encode, btlink_devctl (both halves), bsw
+and sNetAccess_UpdateThread.
+
 - DataAccess_Init (08061e24, C in out/wip/pss-low11, sDataAccess_CheckDefValues inlined): the field stores, the
   `cfg == 0` flag spill and the config reads match; the PropertyFilter part is a `switch (r)` with `case 9` first and
   a `filter = m->filter` pointer local (r8 with `add #1`/`add #37` stores). The loop is left: the original keeps `i`
@@ -385,7 +397,9 @@ reached.
   it outranks `acc`/`flags`), `%` for the limit, inline is*/toupper helpers and the loop/cse flags don't fix the mask.
 - RcCtrl_GcfMsgMgr_Ctrl_ResetCB (0811c670, C in out/wip/unpark-a; sRcCtrl_CtrlResetCallback.c calls it
   sRcCtrl_ResetEvent): the original copies the parameter to r2 in the prologue for the first `rc->nRcData` test in the
-  closing==1 loop. The rewrite also places the -1 stores differently.
+  closing==1 loop. The rewrite also places the -1 stores differently. Round a12 (3 aligned, `f9c.a = 0` after the
+  `f8c.b`/`f8c.a` stores): only the r2 copy is left; a `p = rc` copy for the tests holds `p` over the whole loop
+  (14), `do`/`while`, `goto` and `for (i = 0; ...)` loops are no closer.
 - RcCtrl_GcfMsgMgr_Event_ServiceConnectCB (0811c974, first draft in out/wip/unpark-a3, 6 halfwords short, 48
   opcode blocks off): a `do { mutex; switch (closing); switch (state) } while (state)` loop over 17 states, with
   sRcCtrl_GetServiceDataPtrByName and RcCtrl_CopyRcModel inlined. The local RcModel is copied from an all-zero
@@ -420,6 +434,12 @@ reached.
   Zero and one pinned to r2/r3 without a barrier still leave the 0/24 and add/store order (8).
   Round a5: asm runs and asm uses of `p`/`err` (1-6, with and without a barrier) around the dial stores don't move
   them (8).
+  Round a12 (2 halfwords, out/wip/unpark-pss-a12): the count loop as `if (state == 7) n7++;` fixes the `add #1,r4`;
+  the dial block is `int z = 0; __asm__ ("" : "+r" (z)); cmd.id = z; cmd.type = 24; p->dial.pos = z; cmd.flags =
+  1; cmd.arg.i = z;`. Left: the original stores arg `@(8,r14)` before `mov r14,r1; add #64,r1` and the pos store;
+  ours stores pos first. Pair and full 720-order sweeps of the six stores, 131 int/long/pointer store-type
+  combinations, volatile and `long` pos stores, and z/one pinned to r2/r3 (also 2, the `add #64` moves instead) don't
+  change it.
 - sPhone_GetWriteError: named by an interrupted wave, but no draft exists in out/wip.
 - sPhone_ReadPhonebookEntryCallback (081339e8, C in out/wip/pss-r4): the Edit callback's shape with a read arm in
   the cmd union (`type = 41`, book/first/last/entries/count). Frame and entry stores match with `respId` and the five
@@ -450,7 +470,13 @@ reached.
   crossjumped with ON's (`-fno-crossjumping` splits it but breaks the error tails). Inverting the test, swapping
   `err = 1` with the call and a goto to the dump test are worse. FUN_0804855c named Timer_Stop is a guess.
 - sPhone_ResponseCallback (0813ce14, 2678 halfwords to the next entry; Ghidra-derived draft out/wip/unpark-pss-a7,
-  2408): annotated asm in out/wip/unpark-pss-a6.
+  2408): annotated asm in out/wip/unpark-pss-a6. Round a12: aligned, the draft is 1740 of 2040 lines off; the frame is
+  0x2a4 (the draft's 128), with eight int locals at 0x210-0x234 and a flag at 0x238 zeroed in the prologue before the
+  `param == 0` tests. The strings name the inlined helpers: sPhone_ParsePeikerFrame (calling
+  sPhone_ProcessPSCFrame), sPhone_ParseBTPCFrame (sPhone_ProcessBTPCFrame), sPhone_SendGetHWVersionResp, and a
+  `strcmp` chain over the response names (PhoneCtrl_SetHandsfree, _SetPhonePower, NetAccess_RegisterEvents,
+  _GetPhonePower, _GetIODump, _StartUpdate/_TransferData/_FinishUpdate/_GetVersion) answering through
+  SysCallMgr_RecvResp and sPhone_SendGCFResp. It needs a rewrite in that shape, not edits to the Ghidra draft.
 - sPCtrl_Connect (08141828, 3612 bytes, first draft out/wip/unpark-pss-a6/sPCtrl_Connect.c, 1902 vs 1806 halfwords): a 27-state
   machine re-entered through the mode check under the mutex each round; sPCtrl_GetServiceByName inlined. The
   errors of states 1-4 share one Error + PCtrlDump tail, the others one Error tail; ours is 96 halfwords long.
@@ -516,7 +542,15 @@ reached.
   draft 2414) and sNetAccess_NADPowerThread (08151cb4, 5200 halfwords, RunIOPort, writeCustomerID,
   CheckNADRecovery and StartSermux inlined; draft 5984): Ghidra-derived drafts in out/wip/unpark-pss-a7, annotated
   asm in out/wip/unpark-pss-a6. NetAccess_Init's field stores after `calloc(1, 0x904)` are Phone_Init's shape
-  (`ret`, `if (pp == 0 || ...) ret = 1; else if ((n = calloc(..)) == 0) ...`); not rewritten yet.
+  (`ret`, `if (pp == 0 || ...) ret = 1; else if ((n = calloc(..)) == 0) ...`).
+  Round a12: NetAccess_Init rewritten (out/wip/unpark-pss-a12/NetAccess_Init.c, 764 of 2160 aligned lines off, the
+  Ghidra draft 1455): `struct NetAccess` 0x904 with four `struct NADLine { char name[44]; int polarity; }` at 0xa8,
+  the sermux ports and channel tables typed, `_Bool` fail flags (`xor #1`), both helpers `static inline`, the
+  NADOpen call taking the four lines by value (four 48-byte `memcpy` libcalls) and one return. Left: `ret` spilled
+  and `power` in r13 (the original the reverse), frame 0x1b4 against 0x1b8, and the main errors sharing one `Err;
+  ret = 1` tail in the original. sNetAccess_NADPowerThread was only surveyed: frame 0x434, `arg` spilled at 0x3b8
+  and three locals zeroed and one set to 1 in the prologue, 347 calls; its error strings repeat (16 MutexWait, 13
+  MutexSignal, 9 EventMgr_Send sites), so the inlined helpers are called from several places.
 - SimService_Init (08154834, 1KB, C in out/wip/unpark-a3, 568 vs 572 halfwords, ~40 op lines off, all strings
   and callees named): control flow and the field-init stores follow; the helpers' errors are `Err(...); fail = 1;`.
   Left: registers. The original keeps `owner` r13, `info` r12, CheckDef's `fail` r10, `s + 124` r9 and the
