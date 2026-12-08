@@ -10,8 +10,8 @@ extern "C" void hf_sei0(CImplSeiVui *, int) __asm__("FUN_08257040");
 struct hf_hrd {
     int a0;
     int a4;
-    unsigned char delay_len;
-    char p9[44 - 9];
+    bool delay_len;
+    char p9[32];
     long present;
 };
 
@@ -35,26 +35,25 @@ struct CImplSeiVui {
     hf_hrd vcl_hrd;
     char pddc[0xde8 - 0xddc];
     int arg;
-
 };
 
 extern "C" void hf_sei0(CImplSeiVui *t, int size)
 {
+    int i;
     t->sps_id = hf_bs_ue(t->bs);
     hf_hrd *h = &t->nal_hrd;
     t->nal_bp = h->present == 1;
     if (t->nal_bp) {
-        for (int i = 0; i <= t->cpb_cnt; i++) {
+        for (i = 0; i <= t->cpb_cnt; i++) {
             t->init_delay[i] = hf_bs_un(t->bs, (&t->nal_hrd)->delay_len + 1);
             t->init_offset[i] = hf_bs_un(t->bs, (&t->nal_hrd)->delay_len + 1);
         }
     }
     t->vcl_bp = t->vcl_hrd.present == 1;
     if (t->vcl_bp) {
-        for (int i = 0; i <= t->cpb_cnt; i++) {
+        for (i = 0; i <= t->cpb_cnt; i++) {
             t->init_delay[i] = hf_bs_un(t->bs, t->nal_hrd.delay_len + 1);
             t->init_offset[i] = hf_bs_un(t->bs, t->nal_hrd.delay_len + 1);
         }
     }
 }
-

@@ -360,7 +360,7 @@ int CNvMpegPsParser::SetTime(long long t)
         return 0;
     }
     if (time > last && state == 4) {
-        long long t1 = t0;
+        register long long t1 __asm__("r10") = t0;
         last = time;
         if (time > t1 + 200000 && pos > p0) {
             long long d = pos - p0;

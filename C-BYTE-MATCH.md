@@ -88,6 +88,16 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   interblock motion; if GCSE PRE hoists a `SYMBOL_REF` string literal (`extern const char s[]`) into a wrapped
   pre-loop block where the extra weight makes `regclass` allocate a register instead of rematerialising it, spelling
   the literal as `((const char *)0x...)` keeps GCSE from creating a pseudo for it (mme-becker `mpega_parse_id3v1`).
+  It works at `-O1` too (no sched1; the `.lreg` "used N times" counts show the weights). To raise one value without
+  its neighbours, wrap only the statement that sets it: a call result moved into a temporary inside the wrapper
+  (`do { t = memcmp(value, v, len); } while (0);` lifts the arguments, not the counter tested next to it). The
+  `.lreg` counts and lengths give each pseudo's priority, so the needed ref count can be computed before trying
+  (io-media-nvidia `mediafs_set_param.c`, `mm_resolve.c`).
+- **Function address register shared into an out-of-line error block (2.95 `-O1`)**: a `goto` handler placed
+  before the loop that calls through a register the loop loaded (`jsr @r11` with no `mov.l`) where ours reloads
+  the address: `-O1` has no `-fcse-follow-jumps`; adding it as a unit flag lets cse carry the address along the
+  branch (io-media-nvidia `mm_resolve.c`). A loop whose callee addresses the original reloads per call and whose
+  counter stays unweighted is a `goto` loop (`goto test; next: ...; test: if (...) goto next;`).
 - **Blocking `R0_REGS` so `b`/`i` take `r3`/`r2` and a hoisted constant takes `r7` (2.95 SH-4)**: in indexed byte
   loops (`mov.b @(r0, rN)`), both base `b` and index `i` get `pref R0_REGS`; when the loaded byte is narrowed to
   `GENERAL_REGS` (`(unsigned char)b[i] == ' '`, local-allocated to `r1`), whichever of `b`/`i` allocates first takes
@@ -208,6 +218,11 @@ Before rewriting control flow or shuffling locals, verify every callee and param
 - **`default:` on a case label**: a switch whose out-of-range values jump straight to case 0's block (no separate default block) is `default:` written on that case (`default: case 0: return 4;`, `nv_h264_ctx_mode16.cc`).
 - **Null test after a store, then the copy**: `tst r0,r0; mov.l r0,@slot; bt out; mov r0,rS` (the new pointer copied into the variable after the test) is a temporary: `n = new T; slot = n; if (!n) return; s = n;`. `s = slot = new T; if (!s)` copies before the test. A lookup whose allocation block falls through instead of sitting out of line is `if (__builtin_expect(!s, 1))` (`nv_h264_bsp_sps.cc`).
 - **Store kept before a load**: when the original keeps a store above a later load that ours schedules past it, the two may alias in the original: struct pointers of different types let sched2 swap them, `int *` for both keeps them in order (`nv_h264_mv_field.cc`, which also needed `-fno-cse-skip-blocks` to keep a re-test that jump threading folded).
+- **Scan loop with its test at the top and a `bra` back**: a loop that tests `p + 4 > end` at the top, calls, tests the
+  result and jumps back unrotated is the call inside the condition: `while (cur + 4 <= end && NV_FAILED(r = Find()))
+  cur++;`. A `for (;;)` with `if (...) break;` also stays unrotated but loses the copy of `cur` that gcse reuses
+  after the loop (`nv_ps_stream_sync.cc`). The same function's `mov r11,r0` placed after the last `bt` (where ours
+  hoists it above) and shared by an out-of-line `return r` is one `out: return r;` reached by `goto out`.
 - **Bitwise loop test on an error flag**: a rotated loop whose bottom test is `mov rE,r0; xor #1,r0; cmp/hi; movt; and; tst` is `(err != 1) & (count > i)` (or `!err & ...`); `(err ^ 1) & (count > i)` on an `int err` that is only set to 0 or 1 splits into two branches with a `cmp/pl rE` (VCardDyn_Init's PropertyFilter loop).
 - **Raw flag in a non-short-circuit test**: `tst; negc` on one operand and an `and` with the other operand unnormalised is `x != 0 && flag == 1`, a flag only ever set to 0 or 1; `&& flag` and `& flag` normalise it or branch (fbus_handleBtRx).
 - **Error block placed last**: a failure branch that loads its message in its own block next to the crossjumped error call, where ours hoists the load above the compare (ce3) and puts the shared call elsewhere, is the last `else` of the chain: `else if (n < max) { ... } else error(m, full);` instead of testing `n >= max` first (fbus_handleBtRx).
@@ -813,6 +828,16 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   `reload` assigns spill slots in pseudo-number order. In `smart->field`, the inlined `this` is numbered before the
   return value; binding the return value to a local (`T *p = smart.operator->(); ... p->field`) allocates `p`'s pseudo
   before expanding `operator->()`, putting the returned pointer at the lower stack slot (`nv_cmdq_play.cc`).
+- **Balanced `regrename` conflict steering (GCC 3.3 `-frename-registers`)**: an empty `__asm__ volatile ("" : : : "rX")`
+  inside a chain's live range forbids `regrename` from picking `rX` for that chain without emitting instructions. If
+  `rX` is callee-saved, clobbering `rX` alone sets `regs_ever_live[rX] = 1` before `global_alloc` and biases its
+  allocation; clobber all callee-saved registers already saved in the prologue (`"r8"`..`"r14"`) at a point where they
+  are all dead (e.g., right before a cold `return`) to keep `global_alloc` invariant (`utf8_to_utf16.c`).
+- **Breaking `reload` inheritance across a vtable call (GCC 3.3)**: when `if (p) p->Release();` reloads `p` from its
+  stack slot into `r4` (`mov.l @(r0,r15),r4`) in the original where ours inherits the test's `r2` (`mov r2,r4`), the
+  original's vtable function-pointer load clobbered `r2` while keeping `r0` (the frame offset) live. Pinning the
+  function-pointer load to `r2` (`register int (*rel)(T *) __asm__("r2") = ...; rel(p);`) breaks inheritance on `r2`
+  and inherits `r0` for the reload (`nvm_encode_audio_create.cc`).
 - **Delay-slot `movt` reused as the `else` zero (`-fno-cse-follow-jumps`)**: `cmp/pl r7; bf.s L; movt r1` followed by
   `mov.l r1,@(16,r14)` at `L` (where `r1` is known 0 on the false path, without cse jump-following) is a comma
   expression saving the predicate before the test: `if (... || (f2 = U_FAILURE(err2), err2 > 0)) { ... } else {
