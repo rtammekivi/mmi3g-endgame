@@ -764,7 +764,7 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   (144 bytes) and returns early. Expected-false entry checks move the two error returns out of line as in the
   original.
 - NvMpegPsStreamParser (inner parser at +4 of CNvMpegPsParser, `nv_ps_stream_*.cc`, drafts in
-  `src/io-media-nvidia/park/nv_ps_stream_parser.cc`): `FUN_08125200` (Feed, 13 of 112): prologue store/stack-load order; the original loads `start` for the
+  `src/io-media-nvidia/park/nv_ps_stream_parser.cc`): `FUN_08125200` (Feed, 10 of 112): `long` x52/x56/x60/x64 fields free the stack-arg loads from the int stores and the head order `need, size, x64, x60, buf, x52, x56` gives 10. Left: prologue store/stack-load order; the original loads `start` for the
   `start != local` test before the `buf` and `size` stores, ours after `buf`. `buf` as `void *`/`unsigned char *`/
   `const char *`, `start` read into a local at each of the eight statement positions, or a `bool` of the test
   don't move it. Our `start` load waits on the x60 store only through an r0 anti-dependence (the value stored there
