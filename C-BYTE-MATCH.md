@@ -68,6 +68,19 @@ Before rewriting control flow or shuffling locals, verify every callee and param
 - **Plain `bf` where ours fills the slot from the target-less side**: dbr steals the fall-through block's first insn
   into the branch's delay slot. A barrier opening that block (`__asm__ volatile ("");` right after the `if`) keeps
   the slot empty (GPhoneSrv_LookupOperName).
+- **Stored field reused without a reload**: a 64-bit sum whose operand is still in the registers it was just stored
+  from, where ours reloads it from the source object (same type, so the store may alias), adds the member just
+  written: `m_pos = p->pos; ... m_end = m_pos + p->size;` (io-media-nvidia `nv_asf_src_data.cc`).
+- **Map element base**: fields of a `std::map` element addressed off `node + 16` (the pair) with the `second` offset
+  folded into each displacement are `it->second.f` at every use; a `T &c = it->second;` local gives `node + 20`.
+- **Disjoint frame slots per branch (GCC 3.3 C++)**: locals of sibling `if` arms that each get their own slot in the
+  original (the frame is the sum of them) are declared at function scope in arm order; declared inside the arms,
+  some share slots and the frame shrinks (`park/nv_asf_parser_object.cc`).
+- **Counting pass into a temporary record**: a two-pass parser whose first pass reads into stack slots laid out like
+  the stored record (GUID, then fields at the record's offsets) reads into a local of the record type
+  (`NvAsfGuidRec rec;`), not into separate locals. A product used both for the allocation size and the offset of the
+  next array, computed once across the `Alloc` call, is a local (`sz = count * 36`) written after the cursor
+  rewind (`nv_asf_guid_recs.cc`).
 - **Struct assignment vs `memcpy`**: a call to `__movstr_i4_odd` or `__movstr_i4_even` with `r6 = bytes / 8 - 1` (plus 4 for `_odd`) is `*(Struct *)dst = src;`, not `memcpy`.
 - **Call arguments hoisted into a switch test**: an arm's `mov r15,r4` and `mov.l s,r5` issued before the `bf` of
   its `case` test (the other arms setting both again and jumping to the shared call), where ours loads only `r5` in

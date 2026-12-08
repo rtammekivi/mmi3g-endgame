@@ -362,15 +362,18 @@ int CNvMpegPsParser::SetTime(long long t)
     if (time > last && state == 4) {
         register long long t1 __asm__("r10") = t0;
         last = time;
-        if (time > t1 + 200000 && pos > p0) {
-            long long d = pos - p0;
-            long long e = time - t1;
-            if (d <= 0x10c6f7a0b5dLL)
-                rate = d * 8000000 / e;
-            else if (time > 8000000)
-                rate = d / (e / 8000000);
-            else
-                rate = 0x7fffffffffffffffLL;
+        if (time > t1 + 200000) {
+            register long long ps __asm__("r6") = pos;
+            if (ps > p0) {
+                long long d = ps - p0;
+                long long e = time - t1;
+                if (d <= 0x10c6f7a0b5dLL)
+                    rate = d * 8000000 / e;
+                else if (time > 8000000)
+                    rate = d / (e / 8000000);
+                else
+                    rate = 0x7fffffffffffffffLL;
+            }
         }
         if ((long long)(info.rate + 100000) < rate) {
             rate = info.rate;

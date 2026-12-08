@@ -502,8 +502,7 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   stored comparison on top the whole start matches, but regrename's first pick that differs moves to the assert
   `fprintf` block (stack argument chain r4 against the original's r6: there r4 is unavailable or older-ticked), 53
   lines; seven spellings of the first release (bool/int temporaries, `!p`, `m_pT == 0`, open-coded, `&&`) all give
-  that. `FUN_08100f60` (325 lines)
-  not tried.
+  that.
   `FUN_080ffbc0` (extended stream properties, `nv_asf_src_ext_stream.cc`): 475 of 832 halfwords differ from +0xb8,
   ours 16 bytes short with frame 0xb3c (original 0xb40). The original keeps a second pseudo for `sp+0xa7c` in an extra
   spill slot (0xb30), allocates the copied item before the `memcpy` temporary and hoists more loop-invariant
@@ -550,7 +549,13 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
 - CNvmRenderManager (vtable 0x82b143c, `nv_render_mgr*.cc`): IPC ctors/dtors store literal vptrs (d_082b13f8,
   d_082b1cd4). `nv_render_mgr_zoom.cc` (0x810f300, IPC custom zoom): the by-value rect is copied word by word
   through `int` pointers, so each load waits for the store before it; a struct assignment (or `memcpy`) batches the
-  loads, field-wise copies through `NvRect` pointers keep the registers but still hoist two loads. `FUN_0810e620` (slot 2, 784 lines) not tried.
+  loads, field-wise copies through `NvRect` pointers keep the registers but still hoist two loads. `FUN_0810e620`
+  (SetOutput: checks, trace prints of the output config, `create` with the `NvRenderCb` base and the rect size by
+  value, then `set_mode` with a 56-byte mode struct; `park/nv_render_mgr_output.cc`, first draft, 1536 of 1600
+  bytes): the original returns through one epilogue after the `set_mode` call (`0x8000000f` loaded before the
+  `bt`), spills `&c->aspect`/`&c->refresh` (frame 104 against 100) and keeps `this`/`c` in r14/r10 (ours r10/r9);
+  ours duplicates the epilogue for the first return. One combined `if` for the four checks is no closer. The
+  mode struct is zeroed from +12 and then assigned (`= {1, w, h}`), the monitor maps 0-3 to 1, 2, 3, 0.
 - NvHmsf time (`nv_hmsf_time.cc`, 150 frames/s): `operator+`/`-` inline the default ctor while it is also emitted out
   of line, reproduced with a tag ctor `NvHmsf(Zero) { Set(0,0,0,0); }`; `==`/`!=` share a `bool r = false; if (...)
   r = true;` helper. Files whose functions are all mangled members define the layout names with global `.set`, and are
@@ -604,7 +609,17 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   against neighbouring GUIDs need separate `.set` symbols or GCC shares one base. Parked in
   `src/io-media-nvidia/park/`: `FUN_081176c0` (Seek, `nv_asf_parser_seek.cc`): registers of
   the hoisted 64-bit pairs, the `< start` path doesn't cross-jump into the shared seek call.
-  `FUN_08117980` (Object, 2282 lines), `FUN_08118cc0` (Payload), `FUN_0811dc40` not tried.
+  `FUN_08118cc0` (Payload, `nv_asf_parser_payload.cc`, 58): size and flow match (the `sub` read needs its own
+  `int e`; the padding test as `v = 4` else-arm aligns the pool); left are registers: `sub`/`x188` in r2/r1 against
+  r1/r3, the `last` compare's `x188` reload in r0 against r13, and the 64-bit modulo and Skip paths. The offset as
+  `t - s` temp, `t -= s`, `!off`, swapped `first`/`last` and an `end` local are no closer.
+  `FUN_08117980` (Object, `nv_asf_parser_object.cc`, 241): size, layout and every body match; left is only `this`
+  in r10 and the hoisted `-31` in r11, swapped from the original (global-alloc priority: `this` sorts first), plus
+  the data-object tail's `#3`/`#1` registers. Needs `__builtin_expect` on GUIDs 0-32 only (not 33/34, 35), one
+  `if`/`else if` chain into a single `return r`, `NV_SUCCEEDED(r) && r != 1` (the `not`/`shld` and `cmp/pz` forms)
+  and every object declared at function scope (block-scope locals share slots, frame 0x3c8 against 0x80c).
+  Expect on the entry test or on GUIDs 33-35, the `(unsigned)r >> 31` forms and an inline handler taking `h`
+  are further off.
   The LE field reader `Get(p, v, n)` needs `n` as a parameter (`cmp/hs`) and `__attribute__((always_inline))` on a
   separate declaration once used three or more times. libgcc helpers are called by their own names.
   Object parsers whose original copies the object pointer before the last field `add` take it as `T *const o`
@@ -614,11 +629,18 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   into a stack local comes after `&v` (`nv_asf_priorities.cc`, `nv_asf_bitrate.cc`; the matched object parsers give
   the same code either way); the object after the bitrate one also takes `*const o`. `-fno-regmove` fixes objects whose original computes a field address afresh for the last call
   (`nv_asf_obj_bytes.cc`).
-  `FUN_0811be40` (1076 lines) not tried.
+  `FUN_0811be40` (extended stream properties, `nv_asf_ext_stream.cc`, 64): size and flow match. Left: the
+  `&ext_count` pointer and the name loop's byte offset swap r10/r11, the name count loads after the `names`/`exts`
+  stores (the original loads it first), and the flags read-modify-write stores before the `o` reload. The tail
+  needs `rem` recomputed after the stream-properties block and the parser's position as `unsigned long` (its own
+  alias set, so the `has_props` store doesn't order it). Bitfields as direct members, plain `f >> n` assignments
+  and other `Alloc` size/store orders are no closer.
   Reader helpers parked: `FUN_0811fe60`, `FUN_081201e0`
   (`nv_asf_parser_wchars.cc`, `nv_asf_parser_wstr.cc`): `mov #2,r0`/`mov r15,r4` order in the inlined u16 read;
   `FUN_08120020` (`nv_asf_parser_qwords.cc`, 10): renamed registers; rename chain 149 takes r7 where the original
   has r2, and forcing r2 in `rnreplay.py` still leaves chain 504 in r8; loop body and outer loop forms don't help.
+  With r2 picked, r7-r10 and r13 must be busy or ticked there, but they are free in ours; eight more outer-loop
+  shapes (`for`, `do`, `goto`, pointer end) are further off.
   The byte loop's `i != n` (draft) is 10 but tests `cmp/eq #8`; the original's `i < n` loads `mov #8,r7` right after
   the `__ashldi3` call, ahead of the `cur` store, where ours (16) loads it last into r8. A shift local, `p[i]`, an
   `int` counter, a `do`/`while`, a temporary for the byte or the value and a local `p` copy are no closer. `NvAStr::p` must be `const char *` so it doesn't alias
@@ -645,7 +667,8 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   is a folded `clrt; movt` store, untried: an inlined helper); `FUN_08124d60` (SetTime, register-normalized identical,
   `&time` in r12 vs r10; the draft's hard-register `t1` (`__asm__("r10")`) gives the original's r10:r11 pair and
   r12 for `&time` but moves the `this + 0x9bc` base from r8 to r7 (17 halfwords; `r11`, extra `r7` clobbers,
-  `const t1`, no `t1`, and `time - t1` written twice are further off); its .S also holds the NvPsFlags C2 ctor at 0x8125000, so `nv_ps_flags.cc` defines only C1 as
+  `const t1`, no `t1`, and `time - t1` written twice are further off; a hard-register `ps` (`r6`) copy of `pos`
+  inside the `> t1 + 200000` test (draft) gives 12: only the `this + 0x9bc` base in r5 against r8 is left); its .S also holds the NvPsFlags C2 ctor at 0x8125000, so `nv_ps_flags.cc` defines only C1 as
   `extern "C"` until SetTime matches); `FUN_08124ac0` (AddAudio: separate `p+8`/`p+12` float loads vs `fmov @r8+`);
   `FUN_08124240` (Seek), `FUN_081244a0` (GetBuffer), `FUN_08124600` (Put) not iterated.
   `FUN_081229c0` (Process: sink seek/size, the state switch 2-8 with inlined Restart, GetNeed/read/Feed loop,
@@ -877,7 +900,9 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   then puts `dev` in r11 like the original; left are the cold blocks' call addresses (`atexit` in r11 against r10,
   `fprintf` renamed to r10 where the original keeps r0), because r10 is free there once `dev` leaves it. The clobber
   at entry or with r8/r9 added is further off, a hard-register `dev` copy gives 44, and gcse (without `-fno-gcse`)
-  merges the two `m_pT` loads the original keeps.
+  merges the two `m_pT` loads the original keeps. The `-dn` rename dump shows r10 as the only candidate for the
+  `fprintf` chain, so the original had r10 live or ticked there; banning it in `rnreplay.py` gives all of the
+  original's picks, but an r10 clobber inside the assert block is further off (6).
 - `FUN_080c93a0` (DVD READ(10) of one sector, `src/io-media-nvidia/park/dvd_read_sector.cc`): the original stores in
   source order (zero words 4, 0, 8, then cdb[0], [8], [2], [3], [4], [5], [7]); ours hoists cdb[2] and cdb[7].
   The lba shifts are logical (`shlr16`/`shlr8`), so `lba` is unsigned. Byte stores through a `volatile unsigned char *`
