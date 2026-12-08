@@ -168,6 +168,17 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   before the loop that calls through a register the loop loaded (`jsr @r11` with no `mov.l`) where ours reloads
   the address: `-O1` has no `-fcse-follow-jumps`; adding it as a unit flag lets cse carry the address along the
   branch (io-media-nvidia `mm_resolve.c`).
+- **Error handlers between an early return and a loop, using the loop's registers (2.95)**: they are written
+  inline in the loop (`if (err) { log; cleanup; return 0; }`). 2.95's `find_and_verify_loops` moves a block that
+  ends in a jump out of the loop and sits under a conditional jump around it to the last barrier before the jump's
+  target at the outer depth, which is the earlier `return`'s; cse saw it inside the loop, so it keeps the loop's
+  pseudos, and later handlers follow in source order. One whose guard jump got threaded (`if (err) {...}
+  continue;`) stays in the loop. `goto`s to labels before the loop give the layout but not the registers
+  (io-media-nvidia `mediafs_status_thread.c`).
+- **Signed vs unsigned 64-bit division looks identical per function**: the code is the same and the compare tools
+  show the libcall literal as an unrelocated 0, so `__divdi3_i4` for `__udivdi3_i4` only shows up in the full
+  link (a moved PLT slot and `.dynstr` entry). Check which helper the original's literal points at and bind it in
+  `asmtree-syms` (io-media-nvidia `mediafs_status_thread.c`: `unsigned long long ns`).
 - **Hard-register locals for a 2.95 priority swap**: when two call-saved values swap registers and no weight or
   order change moves them, `register const char *p __asm__("r9");` on each settles it, since the rest allocate
   around them. A copy-plus-add into another hard-register local then comes out as `add` on the source and a `mov`:

@@ -108,16 +108,6 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
 
 ## Parked
 
-- `FUN_08046920` (mediafs status thread, `src/io-media-nvidia/park/mediafs_status_thread.c`, `-gcc=2.95 -O1`): flow
-  decoded in full. The four error handlers (clock, wait, timed wait, arm timeout) sit 32-aligned between the lock
-  failure return and the loop; `goto`s to labels placed before the loop give that order. In the original each
-  handler keeps its own `mfs_seek` call and jumps into the shared unlock with `&m->mutex` in r10/r12 or
-  through `out`, and the arm handler shares the clock handler's `mfs_seek`. Ours cross-jumps all four into one tail
-  and its frame is 28 bytes, not 32: the original also caches `&m->st - 4`, `&ts` and `&m->xb0` in frame slots
-  12/16/20 and keeps `-d` for the notify check at 24/28. The 1e8 ns `timespec` step (`__divdi3` twice plus a
-  multiply-subtract for `%`) and the loop body after it are still out of order.
-  Empty-asm runs (greedy over 87 slots), asm uses of `m` and an `int`/`void` sweep of every callee stay at
-  647-654 of 816.
 - `FUN_08079780` (graph devctl metadata get, `src/io-media-nvidia/park/graph_md_get.c`, goes at the start of
   `graph_devctl_misc.c`): matches up to the string-length loop. The frame is one struct (header, wide strings,
   `iov[49]`, lengths, UTF-8 pointers) and the spill slots follow the declaration order `f, d, name, h, buf, k, total,
