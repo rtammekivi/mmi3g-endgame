@@ -179,9 +179,6 @@ generated from the firmware file.
 - `GradientPaint_setStopList`, `Path_appendData`, `Path_getPointAndTangentOnPath` (7 of 70-74): the two-array
   wrappers. The original keeps `ctx` in `r8` and the handle in `r9`, ours the other way round. Declaring `ctx`
   first, an array of descriptors, temporaries, a pointer local, an inline init and block scope don't change it.
-- `Composite_setGroupOpacityModeEnabled` (4 of 58): the inlined invalidate uses `r2`/`r3` where ours uses
-  `r1`/`r2`. Writing the `|= 0x100` through a pointer, a temporary, a setter helper or a copied pointer doesn't
-  move it.
 - `hglTextureCreate` (2 of 172): the original loads `0` into `r1` for both the border and pixels arguments of
   `glTexImage2D`, ours keeps one `r2` for both. `GL_NONE`, a cast null pointer, an `int` format, a split
   `nextTexture++`, an `if (t != 0)` block and an inline size helper don't change it.

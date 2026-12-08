@@ -74,13 +74,4 @@ static __inline__ jboolean hwgDrawableHasFlag(HWGDrawable *d, int f)
     return (d->flags & f) ? JNI_TRUE : JNI_FALSE;
 }
 
-static __inline__ void hwgDrawableSetFlag(HWGDrawable *d, int f, int on)
-{
-    if (on)
-        d->flags |= f;
-    else
-        d->flags &= ~f;
-    hwgDrawableInvalidate(d);
-}
-
 #endif

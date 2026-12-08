@@ -880,6 +880,10 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   takes `r1`, with no other shape moving it (`== 0` tests, later assignment, an inline), takes a pinned zero:
   `{ register const jchar *z __asm__("r0") = 0; end = z; }` (HWGContextImpl_createFont,
   HWGTextElement_setStringFromString).
+- **Temporaries one register up**: an inlined read-modify-write whose temporaries the original puts in `r2`/`r3`
+  where ours uses `r1`/`r2`, unmoved by temporaries, pointer copies or setter shapes, takes both pinned:
+  `register int v __asm__("r2") = d->flags; register int k __asm__("r3") = 0x100; d->flags = v | k;`. Keep the
+  inline's other parameters as locals (`int f = 0x10;`) or the `~f` folds (Composite_setGroupOpacityModeEnabled).
 
 ## 5. Sweep small hypotheses instead of guessing one by one
 

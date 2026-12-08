@@ -1499,7 +1499,21 @@ JNIEXPORT void JNICALL Java_fi_hybrid_hwg_Composite_setGroupOpacityModeEnabled(J
         return;
     ctx = *(void **)p0;
     hgjLock(ctx);
-    hwgDrawableSetFlag((HWGDrawable *)p0, 0x10, p1);
+    {
+        HWGDrawable *d = (HWGDrawable *)p0;
+        int f = 0x10;
+
+        if (p1)
+            d->flags |= f;
+        else
+            d->flags &= ~f;
+        {
+            register int v __asm__("r2") = d->flags;
+            register int k __asm__("r3") = 0x100;
+
+            d->flags = v | k;
+        }
+    }
     hgjUnlock(ctx);
 }
 
