@@ -650,13 +650,6 @@ noted. Halfword and line counts are the size of the difference.
   zeroes r10 in the prologue (`fl`, set to `&d->fl` on the USSD path) and passes it as callback and argument on the
   mode != 10 and `cur2` paths, which keeps them apart from the `cur3` copy (zeros from r0); ours merges `cur2` and
   `cur3`. An inline helper per request, three written-out copies and `(void *)fl` arguments are 130-189 off.
-- Ecall_Dial (0819fabc, C in out/wip/pss-r5b/Ecall_Dial.c): AppleIphone_Dial's shape without the param send, with
-  `d->dialing = st` before GPhoneSs_IsCode, `level > 1` for every debug code after the first and no `st = 1` when the
-  prefix does not match. Same size and control flow as the original; left is `st`: the original keeps it in a spill
-  slot (stores `0` before the memset and reloads it for `dialing` through `mov.w #0x2e8,r0; @(r0,r14)`, while the
-  `dialing` store goes through `d + 0x67c` + 8). `__asm__ ("" : "=r" (st) : "0" (0))` plus one asm use of `req` (st
-  then ranks below req) gives the spill, but an extra slot store and the reload through a split base
-  (`r14 + 0x2bc`, @(44)); `"+r"`, volatile, a struct with `p` and an address-taken `st` don't.
 - AC75_Dial (0816a03c, draft lost): 258/1020 off, structure decoded (0x2e4-byte frame buffer, dial-code switch,
   inlined debug helper at case 28, final status switch). The original keeps a zero variable in frame slot 0x2f0 and
   reloads it for several stores (ours folds it), branches separately on `d == 0 || code == 0`, and builds

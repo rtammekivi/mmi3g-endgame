@@ -1027,6 +1027,9 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   pair still swapped takes a pin on the member the playbook's sweeps leave wrong (`fmt` to r13, then the parameter copy
   `p` to r10), and a load the original issues first in its block is that assignment moved above the store before it
   (`num = number;` before `p->resp = resp;`, sModem_OpenDC_SysCallCB).
+- **Retry a parked draft with its experimental asm removed**: empty `__asm__` statements left from an earlier round
+  (a laundered zero, a volatile use of a pointer) can be what keeps a draft off; Ecall_Dial matched once
+  `__asm__ ("" : "=r" (st) : "0" (0))` became `st = 0;` and the `__asm__ volatile ("" : : "r" (req))` was dropped.
 
 ## 5. Sweep small hypotheses instead of guessing one by one
 

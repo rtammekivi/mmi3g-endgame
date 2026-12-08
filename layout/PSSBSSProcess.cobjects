@@ -3910,6 +3910,7 @@
 0819f934 src/PSSBSSProcess/Ecall_AbortReq.c
 0819f9fc src/PSSBSSProcess/Ecall_StartCallReq.c
 0819fa30 src/PSSBSSProcess/Ecall_SendAt.c
+0819fabc src/PSSBSSProcess/Ecall_Dial.c
 0819fff8 src/PSSBSSProcess/Ecall_SimCmd.c
 081a00d0 src/PSSBSSProcess/Ecall_GetImei.c
 081a019c src/PSSBSSProcess/Ecall_GetImsi.c
