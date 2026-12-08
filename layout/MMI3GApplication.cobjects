@@ -2058,3 +2058,6 @@ split src/MMI3GApplication/fam13/fam13_c.cc
 split src/MMI3GApplication/fam13/fam13_h1.cc
 split src/MMI3GApplication/fam13/fam13_h2.cc
 split src/MMI3GApplication/fam13/fam13_h3.cc
+split src/MMI3GApplication/fam13/fam13_h4.cc
+split src/MMI3GApplication/fam13/fam13_h5.cc
+split src/MMI3GApplication/fam13/fam13_h6.cc
