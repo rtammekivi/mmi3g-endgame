@@ -1,5 +1,5 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -Isrc/MMI3GApplication/hb -fno-omit-frame-pointer */
-/* asmtree-syms:              _ZN8CHBTraceC1EPK12CHBTraceInfo=0x08079758 _ZN8CHBTraceD1Ev=0x0807970c */
+/* asmtree-syms:           _ZN8CHBTraceC1EPK12CHBTraceInfo=0x08079758 _ZN8CHBTraceD1Ev=0x0807970c */
 int hbListCheckIndex(const void *, int, int) __asm__("FUN_080849dc");
 struct E0868a868 { char d[20]; };
 struct L0868a868 { int c; int cap; E0868a868 *d; E0868a868 dflt; };
@@ -91,40 +91,10 @@ E086efffc *f086efffc(L086efffc *l, int i)
     return &l->dflt;
 }
 
-struct E086f26fc { char d[12]; };
-struct L086f26fc { int c; int cap; E086f26fc *d; E086f26fc dflt; };
-E086f26fc *f086f26fc(L086f26fc *l, int i) __asm__("FUN_086f26fc");
-E086f26fc *f086f26fc(L086f26fc *l, int i)
-{
-    if (hbListCheckIndex(l, i, 872))
-        return &l->d[i];
-    return &l->dflt;
-}
-
 struct E086f274c { char d[12]; };
 struct L086f274c { int c; int cap; E086f274c *d; E086f274c dflt; };
 E086f274c *f086f274c(L086f274c *l, int i) __asm__("FUN_086f274c");
 E086f274c *f086f274c(L086f274c *l, int i)
-{
-    if (hbListCheckIndex(l, i, 851))
-        return &l->d[i];
-    return &l->dflt;
-}
-
-struct E086fa014 { char d[24]; };
-struct L086fa014 { int c; int cap; E086fa014 *d; E086fa014 dflt; };
-E086fa014 *f086fa014(L086fa014 *l, int i) __asm__("FUN_086fa014");
-E086fa014 *f086fa014(L086fa014 *l, int i)
-{
-    if (hbListCheckIndex(l, i, 872))
-        return &l->d[i];
-    return &l->dflt;
-}
-
-struct E086fd930 { char d[24]; };
-struct L086fd930 { int c; int cap; E086fd930 *d; E086fd930 dflt; };
-E086fd930 *f086fd930(L086fd930 *l, int i) __asm__("FUN_086fd930");
-E086fd930 *f086fd930(L086fd930 *l, int i)
 {
     if (hbListCheckIndex(l, i, 851))
         return &l->d[i];

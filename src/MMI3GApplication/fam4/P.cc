@@ -1,5 +1,5 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -Isrc/MMI3GApplication/hb -fno-omit-frame-pointer */
-/* asmtree-syms: _ZN9R08692950C1EPc=0x08609b84 _ZN9R08695728C1EPc=0x08609b84 _ZN9R0869867cC1EPc=0x08609b84 _ZN9R086986b0C1EPc=0x08609b84 _ZN9R086986e4C1EPc=0x08609b84 _ZN9R08698ac0C1EPc=0x08698340 _ZN9R08698ae4C1EPc=0x08698340 _ZN9R0869ae98C1EPc=0x08609b84 _ZN9R086ed188C1EPc=0x08078b38 _ZN8CHBTraceC1EPK12CHBTraceInfo=0x08079758 _ZN8CHBTraceD1Ev=0x0807970c */
+/* asmtree-syms: _ZN9R08692950C1EPc=0x08609b84 _ZN9R08695728C1EPc=0x08609b84 _ZN9R0869867cC1EPc=0x08609b84 _ZN9R086986b0C1EPc=0x08609b84 _ZN9R086986e4C1EPc=0x08609b84 _ZN9R08698ac0C1EPc=0x08698340 _ZN9R08698ae4C1EPc=0x08698340 _ZN9R0869ae98C1EPc=0x08609b84 _ZN8CHBTraceC1EPK12CHBTraceInfo=0x08079758 _ZN8CHBTraceD1Ev=0x0807970c */
 
 struct R08692950 {
     int a[4];
@@ -79,14 +79,4 @@ R0869ae98 f0869ae98(char *self) __asm__("FUN_0869ae98");
 R0869ae98 f0869ae98(char *self)
 {
     return R0869ae98(self + 4);
-}
-
-struct R086ed188 {
-    int a[4];
-    R086ed188(char *);
-};
-R086ed188 f086ed188(char *self) __asm__("FUN_086ed188");
-R086ed188 f086ed188(char *self)
-{
-    return R086ed188(self + 12);
 }

@@ -297,6 +297,62 @@ void f086acec8(int initialize, int priority)
         traceInfoFini(&t086acec8_0);
 }
 
+extern const CHBTraceInfo t086afa44_0 __asm__("d_09ce4e10");
+extern const char n086afa44_0[] __asm__("s_095c3fd4");
+extern const CHBTraceInfo t086afa44_1 __asm__("d_09ce4e04");
+extern const char n086afa44_1[] __asm__("s_095c3ff8");
+extern const CHBTraceInfo t086afa44_2 __asm__("d_09ce4df8");
+extern const char n086afa44_2[] __asm__("s_095c402c");
+void f086afa44(int initialize, int priority) __asm__("FUN_086afa44");
+
+void f086afa44(int initialize, int priority)
+{
+    int k = 0xffff;
+    int g;
+    g = priority == k && initialize == 1;
+    if (int c = g)
+        traceInfoInit(&t086afa44_0, n086afa44_0);
+    if (int c = g)
+        traceInfoInit(&t086afa44_1, n086afa44_1);
+    if (int c = g)
+        traceInfoInit(&t086afa44_2, n086afa44_2);
+    g = priority == k && initialize == 0;
+    if (int c = g)
+        traceInfoFini(&t086afa44_2);
+    if (int c = g)
+        traceInfoFini(&t086afa44_1);
+    if (int c = g)
+        traceInfoFini(&t086afa44_0);
+}
+
+extern const CHBTraceInfo t086b1268_0 __asm__("d_09ce4e98");
+extern const char n086b1268_0[] __asm__("s_095c489c");
+extern const CHBTraceInfo t086b1268_1 __asm__("d_09ce4e8c");
+extern const char n086b1268_1[] __asm__("s_095c48cc");
+extern const CHBTraceInfo t086b1268_2 __asm__("d_09ce4e80");
+extern const char n086b1268_2[] __asm__("s_095c48f8");
+void f086b1268(int initialize, int priority) __asm__("FUN_086b1268");
+
+void f086b1268(int initialize, int priority)
+{
+    int k = 0xffff;
+    int g;
+    g = priority == k && initialize == 1;
+    if (int c = g)
+        traceInfoInit(&t086b1268_0, n086b1268_0);
+    if (int c = g)
+        traceInfoInit(&t086b1268_1, n086b1268_1);
+    if (int c = g)
+        traceInfoInit(&t086b1268_2, n086b1268_2);
+    g = priority == k && initialize == 0;
+    if (int c = g)
+        traceInfoFini(&t086b1268_2);
+    if (int c = g)
+        traceInfoFini(&t086b1268_1);
+    if (int c = g)
+        traceInfoFini(&t086b1268_0);
+}
+
 extern const CHBTraceInfo t086b5ff4_0 __asm__("d_09ce5098");
 extern const char n086b5ff4_0[] __asm__("s_095c59b4");
 extern const CHBTraceInfo t086b5ff4_1 __asm__("d_09ce508c");
