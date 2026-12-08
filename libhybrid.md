@@ -192,7 +192,10 @@ generated from the firmware file.
   (`0x17dc4`) are large float functions, their C is a stub keeping the two kernel tables; `drawSelf` and `fadeStops`
   are drafts (structure differs). `intersect` (55 of 65) and `setFadeOutRamp` (39 of 43): the original
   clamps with `mov #0; cmp/gt; movt; tst; movt; neg; and` (`x & -!(0 > x)` unfolded); every `max`, mask and
-  ternary form tried folds to `cmp/pz` or a branch.
+  ternary form tried folds to `cmp/pz` or a branch. A laundered zero in `hwgIsNegative` (`int z = 0;
+  __asm__ ("" : "+r" (z)); return z > x;`) gives the sequence (39 of 71, 35 of 49); then `intersect` keeps `e`
+  and `bw` in `r3`/`r2` against the original's `r2`/`r3`, and the clamp forms (`e & m`, `m & e`, `e &= m`,
+  inline wrappers) don't move it. `setFadeOutRamp` also copies `d` twice and merges the two flag stores.
 - `hgAppendCmds` (24 of 154): the original keeps the result in `r1` and enters the chunk loop through its test at
   the bottom, with `&c->cmdEnd` and `c + 124` hoisted; ours copies the test to the top and returns through `r0`.
   An inline capacity helper (with or without a local), the loop in an inline returning the result, and a `do`/`while`
