@@ -2049,3 +2049,10 @@ split src/MMI3GApplication/fam6/fam6_m295c.cc
 split src/MMI3GApplication/fam6/fam6_m295d.cc
 split src/MMI3GApplication/fam6/fam6_m295e.cc
 split src/MMI3GApplication/fam6/fam6_fam6_an2.cc
+split src/MMI3GApplication/fam11/fam11_listdtor_p2.cc
+split src/MMI3GApplication/fam11/fam11_listdtor_mul.cc
+split src/MMI3GApplication/fam11/fam11_listdtor_virt.cc
+split src/MMI3GApplication/fam11/fam11_listremove_p2.cc
+split src/MMI3GApplication/fam11/fam11_staticmulti.cc
+split src/MMI3GApplication/fam11/fam11_ctorconst.cc
+split src/MMI3GApplication/fam11/fam11_listcopyctor.cc
