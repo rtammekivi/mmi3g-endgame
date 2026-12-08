@@ -672,9 +672,12 @@ noted. Halfword and line counts are the size of the difference.
   reloads `st`'s 0 from its slot, so level lands in r10 instead of r13 and the sprintf address is cse'd into r13.
   A `zero`/`lvl = 0` local (before or after `st`), `st` assigned later, volatile `st`, the 28 check after the
   join and the file-flag sweep don't give it.
-- Mds_PbDecodeUcs2 (08179590, C in out/wip/unpark-pss-b2): control flow right, registers off. It uses three
-  inline helpers for the parameter copies, but in/out/len/max sit in other registers and the "80" null check is
-  laid out inverted.
+- Mds_PbDecodeUcs2 (08179590, C in out/wip/unpark-pss-b4, ~200 of 232 halfwords): `"80"` (strstr `"FFFF"` then
+  FUN_08046bc4, else gsm0_To_utf8), `"81"`/`"82"` (malloc `len / 2`, hex decode, Mds_PbDecodeUcs2Ext with base
+  `buf[2] << 7` or the u16 at `buf + 2`) and a gsm0_To_utf8 fallback, each a `static __inline__` helper; strncmp's
+  address is cse'd into r12. The original keeps in r8, out r9, len r10, max r11, copies `in` to r12 (and `out` to
+  r13 in 81/82), shares one gsm0_To_utf8 call between the `"80"` path and the fallback and computes `end - p`
+  from a `p = in + 2`. Pinning in/out/len/max (all 16 subsets) gets the prologue but not the helper copies.
 - SieHfp_UrcCpin (08189f54, C in out/wip): the `add #-8,r15` of the SMS-type-1 call sits at the branch site in the
   original (`bf L; add #-8,r15; bra X`), ours schedules it into the call block. `==`/`!=` swaps, a goto to a shared
   call and a `cmds` variable don't move it.
@@ -702,7 +705,14 @@ noted. Halfword and line counts are the size of the difference.
   GPhoneInd_QueryCIND and an unsigned `type`. Best draft (out/wip/unpark-pss-b3, 98 halfwords, mostly a 2-byte
   shift): `struct SieHfp *p = h;`, `if (type != 1) { loop; Cnmi call } else Sms1 call`, a case 2/0/3 switch. The
   original's `bf loop; add #-8,r15; bra X; mov r11,r4` against our `bt.s X; mov r11,r4` looks like a far-branch
-  stub; inline helpers, goto/ternary forms and the flag sweep don't give it.
+  stub; inline helpers, goto/ternary forms and the flag sweep don't give it. The stub occurs only in these three
+  functions, in the same inlined block (type test, Cnmi loop, the two FUN_081a588c calls), so it is one shared
+  helper or macro. It is no far branch: the sms1 call is split after its push and the `r4 = p` copy (stub `add
+  #-8; bra D; mov r11,r4`), D (the rest of its arguments) sits after the Cnmi call and falls into the call both
+  share, so the two halves were separate blocks before sched2. A `t == 1 ? SmsCmds1 : CnmiCmds` argument to one
+  call does evaluate the test after the push (`add #-8; cmp/eq #1`), but nothing threads it (draft
+  `SieHfp_InitSeqDone_tern.c` in out/wip/unpark-pss-b4); `cmds` locals, an early `return` and `== 1` order
+  don't either, and `-ftracer`/`-fsched2-use-superblocks` only move other blocks.
 - SieHfp_AbortReq (08188bac, C in out/wip/pss-fam1): 75/134 off. A `static __inline__` helper taken twice (job
   0x2d0 and 0x354) gets the prologue and registers; the hidden zero (r10) feeds only the first copy's
   GPhoneJob_Start, the second's zeros come from r0. The original shares that GPhoneJob_Start call between
