@@ -968,14 +968,6 @@ noted. Halfword and line counts are the size of the difference.
   `__asm__ volatile ("" : : "X" (storage));` as the first statement of the last `if (ret == 1)` block flips the
   allocation with no register reload; left is the address reload of its stack operand (`mov #100,r0`, 2 halfwords).
   `"r"` there costs a load, two uses or `"+X"` overshoot, uses inside the tests are worse and `e` pinned to r13 is 73.
-- sml_Reset (080b2b84, C in out/wip/pss-mid13): the layout matches with the `strcmp` tests as `type != 0 &&
-  bt_os_strcmp(...) == 0` macros; `ret` has to outrank `s` for r8 (ours 9 refs over 46 insns, 0.59, against `s` 0.81)
-  and the original loads the state byte once and zero-extends it at each use. An initialised `ret`, `ret = 1`
-  inside the failing `if`s, `if (ret == 0) return ret;` at the end and `return 0` on success tried.
-  Retry (out/wip/unpark-pss-b/sml_Reset.c, aligned diff 69 to 14 lines): three `__asm__ volatile ("" : : "X"
-  (ret))` after `smlc_Suspend()` fix the r8 choice, and `register int one __asm__("r0") = 18; return one;` the
-  early exit. Left: the early exit's `bf.s` (ours `bf` + `bra`), the state byte loaded into r0 (ours r1 with an
-  `extu.b` copy in r2; `char` and `int` state locals tried) and `&cli->u` built as `add #20` then `add #16` on r10.
 - _dss_io_write (080bd1a8, C in out/wip/pss-mid14): two instructions. The arms are `s->mode == N && (fbusCmd = buf)
   != 0` (the assignment keeps fold from making `&&` bitwise) and `busy = 1` is the jump-equivalence register. The
   original loads the fbus callback's context from `s + 0xfc` with its own `mov.w` (ours `add #4` from the callback's
