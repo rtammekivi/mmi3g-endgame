@@ -87,7 +87,7 @@
   get slots of their own. A `const` local copy (`char **const pos = pos_;`) gives the same 9828 bytes. All these
   shrink the frame to `0x108`; the plain draft's frame is the original's `0x150`, so the original has the copies
   too and was not written with `const`, a struct or varargs for them: what differs is the allocation of `ret`,
-  `room` and the copy destination above.
+  `room` and the copy destination above. Declaring `ret` last or `room` as `register` changes no byte.
 
 - Park files are generated from the original image (`linkso.py ... <original .so> ... --park`), not the rebuilt
   one, which has no bytes for removed asm. They lose the `.align 2` a constant pool gives the function's section; add it before the GOT word.

@@ -92,5 +92,15 @@ Bodies spliced from `layout/srv-drvflsh.park`:
   (16 lines); at the top of the block it blocks scheduling (18). `volatile ret`, `ret = mUpdateResult`,
   `mUpdateResult = ret = ...`, `ret` declared before or after the member stores, `progressStep` as `const`, `int`, a
   reference temporary or assigned after `page`/`retries` do not fix either.
+  Why: cse's wider-mode lookup turns every narrow `const 0` (the `unsigned char` zeros, also a separate
+  `unsigned char`/`unsigned short`/`int zero` local) into a subreg of the qty's canonical reg, and `make_regs_eqv`
+  makes `ret` canonical because it outlives the block. A purged ADDRESSOF reg is a fresh `gen_reg_rtx` without
+  `REG_EXPR`, and `alter_reg` gives a slot a MEM_EXPR only for the decl's home pseudo, so `&ret` cannot keep it.
+  Tried this round: `__asm__ ("" : "+X"(ret))` first in the `if (opened == true)` block fixes the swap but the
+  spilled `X` operand moves `mov.l @(0,r3),r5`, renumbers one slot and adds 4 bytes; between `file`'s constructor
+  and `open()` (`+X`/`+g`) it reloads the slot address into r0 (31 hunks); `+r` loads and stores `ret` around it;
+  `=r`/`"0"(0)` as the initialiser and `+X` after the member stores move the top block; `*(volatile ...)&ret` at
+  the loop test, final test or return (1710 halfwords); `ret = eUpdateRunning` moved into the block or before the
+  loop (drops the top store of `ret`, frame shrinks); `setUpdateProgress(0)` for `mUpdateProgress = 0`.
 - `CHBMediaDrivePanaYGFD63790::updateWithNewMechanism` (0x0805a154): the same function, the same draft and the same
   swap left.
