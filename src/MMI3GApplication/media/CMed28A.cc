@@ -85,28 +85,3 @@ void f087d0b0c(char *self)
             o->v0(2, b);
     }
 }
-
-class Tgt087c2bdc {
-public:
-    void v0();
-};
-
-extern const CHBTraceInfo trace087c2bdc __asm__("d_09cfa198");
-extern const char s087c2bdc[] __asm__("s_09613888");
-
-struct Cls087c2bdc {
-    void f(void *a) __asm__("FUN_087c2bdc");
-    char m_pad0[4];
-    Tgt087c2bdc *m_4;
-    void (Tgt087c2bdc::*m_8)(void *);
-    void *m_16;
-};
-
-void Cls087c2bdc::f(void *a)
-{
-    CHBTrace trace(&trace087c2bdc);
-    if (m_16 && a == m_16 && m_4)
-        ((*m_4).*m_8)(a);
-    else
-        trace.warning(s087c2bdc);
-}
