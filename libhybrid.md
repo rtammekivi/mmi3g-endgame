@@ -182,7 +182,7 @@ generated from the firmware file.
   a); t = (t << 24) | c;` else `t = color;`, `c = t;`); `colors[i * 4] = colors[i * 4 + 2] = swap(c)`. Left: the
   original's left stop spills the inline's copy of `color` for `>> 24` and returns `color` itself, ours the
   reverse; the premultiply result sits in `r0` where ours has `r5` (a single-exit premultiply or an asm on `c`
-  after it changes nothing).
+  after it changes nothing). That draft was never saved: `drawable.c` has only a stub, so a retry starts from the asm.
 - `HWGDrawable_render` (`0x17dc4`) is a large float function parked at first sight; its C is a stub keeping the
   `2.25` kernel table.
 - The OpenVG implementation (from `0x27480`) has no strings or structure of a published one (Khronos RI, AmanithVG):
@@ -194,7 +194,8 @@ generated from the firmware file.
   fields. Its shapes: `none = (draw | read | ctx) == 0`; `if (draw != read) sfr = Find(); else sfr = sfd;`;
   the flush tests written as two full `if (none) {...} else {...}` arms that crossjumping merges; the surface image
   check written out twice in place (`HGEGLSurface *sf = sfd;`, a call per kind arm, crossjumped); the release
-  conditions `none && t->api == ...`; `l->ref.count--; if (l->ref.count == 0)`.
+  conditions `none && t->api == ...`; `l->ref.count--; if (l->ref.count == 0)`. The draft itself was not saved
+  (`hgegl.c` has a stub returning 0), so a retry starts from the asm.
 - `hgeglContextCreateNative` (`0x23170`, 6 of 120): its C is a `switch` on `api` with `default: return r;`,
   `version` read through `*(volatile int *)&version` at each test and the tail `if (r == 0) return 0; return r;`.
   Left: the two early `return 0`s zero through `r1` where the original uses `r0`, and `hgeglLoadVG`'s address
@@ -204,3 +205,8 @@ generated from the firmware file.
   `r1` was live or set at those insns. Inline helpers for either case, `goto` to a shared `return 0`, and
   `r = 0; break;` exits all move the prologue (67 to 103 of 122).
   `r` pinned to `fr1` (`register void *r __asm__("fr1")`) moves the zero through `fpul` at the top (98 of 122).
+  Also no help: `hgeglLoadVG` declared `int`, `return r` for the early exits (74 differ), each API arm as an
+  inline helper with its own `return 0` (103 differ). In ours `r` (the entry zero) holds `r0` and the result is
+  `fr1`; reload's `find_reg` takes the cheapest register, ties in `REG_ALLOC_ORDER` (`r1` first, `r0` last), so the
+  original's `r0` means `r1`-`r7` were all live or held pseudos at those three insns (both zero stores and the
+  `hgeglLoadVG` call's address scratch).
