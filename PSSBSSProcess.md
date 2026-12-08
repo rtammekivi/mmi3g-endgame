@@ -795,6 +795,11 @@ AbProfileGetInfo and GPhoneSrv_SyncLines.
   __asm__ ("" : "=r" (k) : "0" (0x92ec));` read as `*(unsigned int *)((char *)rc + k)`, with `&rc->swdl`, `rxBuf` and
   `process` (pinned to r2) in locals first, is 9 halfwords: only the reload registers of the 0x92f0/0x8ee8 constants
   (original r1, ours r3) and the order of the 0x93ec/0x92f0 literal loads differ.
+  Retry (unpark-pss-b7, out/wip/unpark-pss-b7/RcssSwDl_Read.c, 4): `k` unpinned (`"=r"`/`"0"`) defined before the
+  `process` load, plus an r0 dummy pair on `f` after it, gives the s/b constants r1 like the original; left is `k` in r3
+  (original r1) and the 0x92f0/0x93ec load order. `k` pinned to r1 or defined after the load (also inside the argument
+  as a statement expression) moves the s/b adds after it and their constants back to r3 (6); the flag sweep and a
+  hard-register dummy sweep don't move it.
 - sppch_init (081e81ac, C in out/wip/pss-high10 with its sppch.h diff): 166/266, structure right (`ret = 11; goto
   out`, a shared `fail: ret = 1`, `dl_init` inline, an `rf` pointer for the two zeroed words). Left is the channel
   loop's allocation: ours keeps `&sppch` in a callee-saved register that cse shares with the code after the loop,
@@ -986,6 +991,10 @@ AbProfileGetInfo and GPhoneSrv_SyncLines.
   also schedules the target's call-address load before `mov #1,r6`. The
   base plugin's Start (080acafc) opens the same way; not started.
   Retry (unpark-pss-b6): r6 dummies (in/pair/occupy on `ret`/`began`) at every statement of the helper stay at 1.
+  Retry (unpark-pss-b7): the `bt` is a conditional branch to the near label, so dbr fills it from the fall-through
+  thread unless that thread has a label (`own_thread_p`) or r6 is live at the label (`mark_target_live_regs`); a named
+  C label before the BEGIN Exec becomes a NOTE_INSN_DELETED_LABEL (also with `&&label` in an asm), early-return and
+  `ret = 0`/`began = 0` arms of the `== 103` test are 240+, and a 45-flag file sweep finds nothing under 14.
 - DataAccess_GetPhonebookInfo (080bd3e8, C in out/wip/pss-mid11, 86 halfwords): the table match with the struct
   argument. The original spills `args.model` (frame 116) and the `i * 11` giv and keeps `v`/`found` in r12/r4; ours
   spills `v` and `found`. Indexed loop (needed for the `bra` entry), declaration orders and `found` types tried.
