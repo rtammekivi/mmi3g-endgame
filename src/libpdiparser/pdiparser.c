@@ -1378,9 +1378,9 @@ int PDI_Status(PDIContext *ctx, PDIProp *node, PDIStatus *st, int tok, int len, 
 
 static __inline__ void PDI_SkipBlankLines(char *buf, int fill, char **pos, int *len)
 {
+    int cr = 0;
     int i = 0;
     int nl = 0;
-    int cr = 0;
     int ws = 0;
     int other = 0;
     char c;
@@ -1704,10 +1704,10 @@ static __inline__ int PDI_ScanParam(char *p, int n, char **name, char **pos, int
 
 static __inline__ int PDI_ScanMimeParam(char *p, int n, PDIValue *v, char **name, int *namelen, char **text, int *textlen, char **pos, int *len)
 {
+    int cr = 0;
     int i;
     int named = 0;
     int lines = 0;
-    int cr = 0;
     int wait = 0;
     int nl;
     int r = 0;
@@ -1884,7 +1884,7 @@ static __inline__ int PDI_ScanMimeParam(char *p, int n, PDIValue *v, char **name
     return r;
 }
 
-static __inline__ int PDI_NextParam(char *p, int n, char *last)
+static __inline__ int PDI_NextParam(char *last, char *p, int n)
 {
     int lines = 0;
     int ret;
@@ -1951,7 +1951,7 @@ static __inline__ int PDI_NextParam(char *p, int n, char *last)
     return ret;
 }
 
-static __inline__ int PDI_ScanValue(char *p, int n, char **text, int *textlen, char **pos, int *len)
+static __inline__ int PDI_ScanValue(char *p, char **text, int *textlen, char **pos, int *len, int n)
 {
     int esc = 0;
     int i = 0;
@@ -2040,8 +2040,8 @@ static __inline__ int PDI_ScanValue(char *p, int n, char **text, int *textlen, c
 
 static __inline__ int PDI_ScanQpValue(int *len, char *p, int n, char **text, int *textlen, char **pos)
 {
-    int i = 0;
     int lines = 0;
+    int i = 0;
     int cr = 0;
     int soft = 0;
     int eq = 0;
@@ -2132,7 +2132,7 @@ static __inline__ int PDI_ScanQpValue(int *len, char *p, int n, char **text, int
     return -1;
 }
 
-static __inline__ int PDI_ScanFold(char **pos, int *len, int room, char *buf, int fill, char **text, int *textlen)
+static __inline__ int PDI_ScanFold(int *textlen, char **pos, int *len, int room, char *buf, int fill, char **text)
 {
     int soft = 0;
     int i = 0;
@@ -2458,7 +2458,7 @@ static __inline__ __attribute__((always_inline)) int PDI_ScanLine(char *buf, int
                 p++;
             }
             r = PDI_ScanMimeParam(p, n, *link, &(*link)->name, &(*link)->namelen, &(*link)->text, &(*link)->len, pos, len);
-            s = PDI_NextParam(*pos, *len, &sep);
+            s = PDI_NextParam(&sep, *pos, *len);
             if (s != 0) {
                 if (s == 2)
                     r = 0;
@@ -2478,7 +2478,7 @@ static __inline__ __attribute__((always_inline)) int PDI_ScanLine(char *buf, int
             link = &(*link)->next;
         }
     } else if (qp == 0) {
-        r = PDI_ScanValue(p, n, &node->text, &node->len, pos, len);
+        r = PDI_ScanValue(p, &node->text, &node->len, pos, len, n);
     } else {
         r = PDI_ScanQpValue(len, p, n, &node->text, &node->len, pos);
     }
@@ -2636,9 +2636,9 @@ static __inline__ void PDI_Decode(PDIContext *ctx, char *dst, int size, char *sr
 
 static __inline__ void PDI_Utf8Clean(char *text, int *len)
 {
+    unsigned int count = 0;
     unsigned int n = StarRec_PAL_strlen(text);
     int bad = 0;
-    unsigned int count = 0;
     unsigned int i;
 
     if (text != NULL) if (len != NULL) {
@@ -2742,7 +2742,7 @@ ok:
                     tok = last;
                 }
                 if (ctx->state1384 != 3)
-                    r = PDI_ScanFold(pos, len, room, buf, fill, &(*tok)->text, &(*tok)->len);
+                    r = PDI_ScanFold(&(*tok)->len, pos, len, room, buf, fill, &(*tok)->text);
                 else
                     r = PDI_ScanQpFold(&(*tok)->len, pos, room, buf, fill, &(*tok)->text, len);
             } else {
