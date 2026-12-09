@@ -1066,8 +1066,9 @@ Psc_FrameReadAck; gains are noted per entry.
 - SMS_GcfMsgMgr_Call_DownloadCB (080931d0-08093778, 0x5a8 bytes, frame 0x218): one function with sSMS_Download and
   the sSMS_ProcessDownload state machine inlined; `bodies` splits it at 080932fa, 08093518, 080935a0, 080936b4 and
   08093710. First draft (unpark-pss-b27, out/wip/unpark-pss-b27/SMS_GcfMsgMgr_Call_DownloadCB.c, from Ghidra and the
-  SwitchStatusCB shape): 168 aligned lines, same size; the control flow up to the download loop matches, the rest is
-  register allocation. sSMS_Download takes `(m, count, storages, &results)` (the count is loaded first).
+  SwitchStatusCB shape): 150 aligned lines, same size, with the CreateDevice test written `if (ret != 1) error; else
+  {...}`; the control flow up to the download loop matches, the rest is register allocation (the original keeps the
+  download state in r13, ours on the stack). sSMS_Download takes `(m, count, storages, &results)` (the count is loaded first).
 - SermuxLink_RecvCtrl (0815df0c, C in out/wip/pss-high6, 76 halfwords): the control-frame handler (`type` 0x63, 0x0f
   and 0xef switch, a `switch (ctrl)` for 0x2f/0x43 inside 0x63). Same instructions; cross-jumping keeps the first
   `SermuxLink_SetState` sibcall (after `Sermux_SendVersion`) and redirects case 0x0f's into it, where the original
