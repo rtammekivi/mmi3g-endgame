@@ -11,4 +11,12 @@ date > $d/date.txt
 ls -l /HBpersistence > $d/hbpersistence.txt
 sloginfo > $d/slog.txt 2>&1
 pidin > $d/pidin.txt 2>&1
+usb -vvv > $d/usb.txt 2>&1
+pidin arg > $d/pidin_arg.txt 2>&1
+{
+    ls -l /dev/io-usb /dev/umass* /dev/hd* /dev/cam* /dev/usbPowerMonitor
+    ls -l /fs /media /mnt
+    mount
+    df -k
+} > $d/usb_mounts.txt 2>&1
 echo done > $d/done.txt

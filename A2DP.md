@@ -39,7 +39,9 @@ How much each action was traced:
 `python3 tools/copie_scr.py tools/a2dp_logs.sh <card>/copie_scr.sh` puts a script on the SD card that the MMI runs on
 every insert: `proc_scriptlauncher` XORs the file with `rand()` after `srand(0x1be3ac)` into
 `/HBpersistence/copie_scr.sh` and runs `ksh` on it with the card's mount path. Each insert copies `/fs/tmpfs/*.txt`,
-`sloginfo`, `pidin`, the version and an `ls` of `/HBpersistence` into `logs/<n>/` on the card, `done.txt` last. The
+`sloginfo`, `pidin`, the version and an `ls` of `/HBpersistence` into `logs/<n>/` on the card, `done.txt` last. For
+USB it adds `usb.txt` (`usb -vvv`: every device the USB stack enumerated), `usb_mounts.txt` (the `/dev` nodes of the
+stack and its block devices, `/fs`, `mount`, `df`) and `pidin_arg.txt` (the drivers running, with arguments). The
 script needs the HMI up (section "If it does not boot" in `FLASHING.md`).
 
 ## Build a2dp_1 (2026-11-26, not yet run on the car)
