@@ -113,8 +113,9 @@ m10's sweep (`out/wip/unpark-iom-m10/`: `mut10.py`, `sw10.py`) adds a packed enu
 `-fshort-enums` in C++; `bool` is 4 bytes in this compiler, so no `_Bool` casts), a pointer view per local
 array or struct store and the reverse, a drop pass over every asm line, pin and `volatile` (singly and in pairs),
 and an `if` arm moved behind a label after the function's `return` (`goto`); it rejects a pin to a register
-another pinned local holds. Two plateau runs over the 42 closest drafts moved `nv_ps_parser.cc` 34 to 33 and
-`nv_seg_range.cc` 45 to 40.
+another pinned local holds. Two plateau runs over the 42 closest drafts moved `nv_ps_parser.cc` 34 to 33,
+`nv_seg_range.cc` 45 to 40, `mp4_stream_info.cc` 39 to 27, `nv_spu_render_ent.cc` 34 to 33 (packed enum on the
+`used` store) and `dsp_ti_read.cc` to 34/44.
 
 ## Code shared with other binaries
 

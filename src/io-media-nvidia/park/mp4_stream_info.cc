@@ -84,10 +84,10 @@ int mp4_rd_audio_info(void *r, Mp4AudioInfo *out)
     Mp4Entry *e;
     err = -2;
     if (out == 0)
-        goto bail;
+        { goto bail; }
     err = mp4_rd_entry(r, &e);
     if (err)
-        goto bail;
+        { goto bail; }
     switch (e->type) {
     case 0x6d703461: {
             Mp4Mp4vEntry *a = (Mp4Mp4vEntry *)e;
@@ -97,7 +97,7 @@ int mp4_rd_audio_info(void *r, Mp4AudioInfo *out)
             register char *p __asm__("r3");
             unsigned char idx;
             if (br == 0)
-                br = 3000;
+                { br = 3000; }
             out->bitrate = br;
             p = dsi->data;
             idx = ((p[0] & 7) << 1) | ((p[1] & 0x80) >> 7);
@@ -112,8 +112,8 @@ int mp4_rd_audio_info(void *r, Mp4AudioInfo *out)
                 }
             } else {
                 u32 ch = (p[1] & 0x78) >> 3;
-                out->rate = rates.v[idx];
                 out->channels = ch;
+                out->rate = rates.v[idx];
             }
             out->frame = 0;
         break;

@@ -1,4 +1,6 @@
-/* asmtree-cflags: -gcc=q3.3 -O2 -fomit-frame-pointer -frename-registers */
+/* asmtree-cflags: -gcc=q3.3 -O2 -fomit-frame-pointer -frename-registers -fshort-enums */
+enum E10a { E10a_m = 255 };
+
 struct gf_ent {
     char pad0[12];
     unsigned start;
@@ -72,31 +74,30 @@ void gf_render_ent(gf_r *r, gf_ent *e)
     __typeof__(r) r_h = r;
     gf_rsub *s = &r_h->sub;
     if (s->mode & 4)
-        return;
+        { return; }
     int i = 0;
     while (r->used[r->cur]) {
         if (++r->cur >= r->n)
-            r->cur = 0;
+            { r->cur = 0; }
         if (++i >= r->n)
-            gf_msleep(1);
+            { gf_msleep(1); }
     }
     r->last = r->cur;
-    { int z_; __asm__ volatile ("" : "=z" (z_)); }
     { register int k_o __asm__("r1") = (int)&((__typeof__(*r) *)0)->w;
     (*(__typeof__(r->w) *)((char *)r + k_o)) = 720;
     }
-    r->used[r->last] = 1;
+    *(enum E10a *)&(r->used[r->last]) = (enum E10a)(1);
     { register int k_o __asm__("r1") = (int)&((__typeof__(*r) *)0)->h;
     (*(__typeof__(r->h) *)((char *)r + k_o)) = 576;
     }
     r->stride = 720;
     if (s->mode & 16)
-        r->stride = 1440;
+        { r->stride = 1440; }
     else if (s->mode & 40)
-        r->stride = 2880;
+        { r->stride = 2880; }
     r->buf = r->ptrs[r->last];
     if (++r->cur >= r->n)
-        r->cur = 0;
+        { r->cur = 0; }
     if (s->mode & 4) {
         gf_render_area(r, e, &r->h);
         __asm__ volatile ("" : : "r" (e));
@@ -120,7 +121,7 @@ void gf_render_ent(gf_r *r, gf_ent *e)
         }
     }
     if (e->next)
-        gf_render_next(r, e);
+        { gf_render_next(r, e); }
 }
 
 void gf_ent_hide(gf_r *r, int id) __asm__("FUN_081f1e00");

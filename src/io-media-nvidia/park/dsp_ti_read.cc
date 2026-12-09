@@ -155,10 +155,10 @@ void dsp_ring_read(DspCodec *c, char *dst, unsigned int n) __asm__("FUN_081464a0
 void dsp_ring_read(DspCodec *c, char *dst, unsigned int n) __asm__("FUN_081464a0");
 void dsp_ring_read(DspCodec *c, char *dst, unsigned int n)
 {
+    unsigned int size = c->size;
     DspStream *s = &c->s;
     char *buf = s->buf;
     unsigned int rd = *s->rdp;
-    unsigned int size = c->size;
     char *src = buf + rd;
     __asm__ volatile ("" : : "r" (buf));
     char *end = buf + size;
@@ -207,10 +207,11 @@ int dsp_codec_read(DspWatch *w, DspCodec *c, char *dst, unsigned int *plen)
             if (remain == 0) {
                 dsp_ring_read(c, (char *)hdr, 8);
                 remain = hdr[1];
+                __asm__ volatile ("" : : "r" (hdr));
                 s->state = hdr[0];
             }
             int state = s->state;
-            if (state == 1) {
+            if (__builtin_expect(!!(state == 1), 0)) {
                 unsigned int n = remain > avail ? avail : remain;
                 unsigned int m = want - got;
                 if (m > n)
