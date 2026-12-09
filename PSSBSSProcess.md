@@ -305,6 +305,11 @@ attribute) moved none of them.
 Round b34 (scripts and drafts in out/wip/unpark-pss-b34) matched RingBuf_Write (`r->count += n` in both memcpy
 arms) and Psc_Process (`&handler` straight into r10, C-BYTE-MATCH.md). `relchk.py` compares each draft's pool words
 with the firmware's by relocation target: no draft from sChat_Run on calls a wrong same-signature callee.
+Round b35 (scripts and drafts in out/wip/unpark-pss-b35) matched Psc_FrameReadAck and Psc_UrcPpbl by working out
+from `-fsched-verbose=6` which memory dependences the original's schedule lacks (C-BYTE-MATCH.md: packed-enum and
+`_Bool` byte stores, a decl store next to a spill). relchk.py rerun over the rest of the list: io_write's and
+tti_edit's firmware pools hold more call-address words than ours (tti_edit four more of kick at 08232780 and one or
+more of 0823a040/0c0/160/1c0), so the original reloads a callee's address per call in the tails that ours merges.
 
 Round a29 (out/wip/unpark-pss-a29: lt.py, greedy.py over list.txt) swept `long`/`int` and an enum on every integer
 declaration of every draft from the start of this list to bt_scoConnRequest (fields read or stored, locals,
@@ -918,55 +923,6 @@ bt_lnkReqDrop, bt_hciEventIn, PB_GcfMsgMgr_Call_DownloadCB, SimService_Init, GPh
   identical but has no `add #-8` before it would give the stub: a 6-argument call right after another one has none
   (the deferred pop cancels the push; seen with the sms1 call written after the Cnmi call), but that leaves two
   `jsr`s.
-- Psc_UrcPpbl (081855d4, C in out/wip/pss-high-r5): 16 halfwords, prologue order only: the original loads the memset
-  address into r9 before computing and spilling `slot = d+0x94`, and stores the spill after the `cs[0]` byte. The
-  `slot` assignment at every position before the `(` parse (plain or through a block-local) is 16 or worse (after
-  `pcs[0] = ...` `slot` takes r10 and `pcs` spills), a `__typeof__(memset) *` local changes nothing, and one
-  occupy/asm-use block search (r0-r2, r8-r10) gets 14 (`Psc_UrcPpbl_occ.c`).
-  Retry (unpark-pss-b6): no `slot` local (`d->slot.code` twice, 202) and `slot` from a `static __inline__` getter
-  (205 or 16) don't give the late spill.
-  Retry (unpark-pss-b13): the sched2 dump gives the `slot` spill store an output dependence on the `cs[0]` byte
-  store with priority 52 against 51. `const` on `d`, `p`, `status` and `slot`, `char cs[10] = ""` (198) and `slot`
-  set after the cs/raw inits (191-205) don't.
-  Retry (unpark-pss-b17): the file-flag sweep with `-fno-thread-jumps` (alone and with the cse flags) changes nothing
-  (6 aligned lines).
-  Retry (unpark-pss-b21): the file-flag sweep (17 flags and `--param max-cse-path-length=1..10`, each with and
-  without `-fno-strict-aliasing`, `-fno-delete-null-pointer-checks` among them) changes nothing.
-  Retry (unpark-pss-b22): `slot = &d->slot` written inside a call argument or an assignment before the parse (each
-  argument of both memsets and of GPhoneParse_Char, the `pcs`/`praw` stores) is 6-23 aligned lines, and the
-  `cs[0]`/`raw[0]` stores inside the memset arguments (one, the other or both) stay at 6.
-  Retry (unpark-pss-b28): Mds_UrcCusd's direct `raw[0] = empty[0]; memset(raw + 1, ...)` without the `pcs`/`praw`
-  pointers is 21-58 against 6.
-  Retry (unpark-pss-b34, out/wip/unpark-pss-b34/upv): the pool order follows the schedule. `slot = &d->slot` after
-  `pcs[0]` with `register char *pcs __asm__("r10")` gives the late spill store but loads 0x94 late (8); hard-register
-  memset pointer and `s0` copies are 6-19.
-- Psc_FrameReadAck (08186d7c, C in out/wip/pss-r5, 11 halfwords): the ack-frame arms after the checksum compare
-  only. The original issues `mov #4,r1` before the `r14+6` address of `ack[2] = 4` (so dbr takes it from both arms
-  into the `bf.s` slot) and `r14+7` for `ack[3]` before the `f[0x209]` store; ours computes each address first.
-  Statement orders of the three stores (36 tried, best 8), a value local, a hard-register value and the
-  cse/crossjump/sched flag sweep don't give it.
-  Retry (unpark-pss-b6): `d->frame[0x209]`/`[0x207]` instead of `f[...]` (84-88).
-  Retry (unpark-pss-b11): pre-sched2 order already matches (`mov #4` first); sched2 ranks the `r14` copy at
-  priority 4 over the constant's 3 (the `add #6` costs 1), so a tie needs one more store in each arm's chain.
-  `ack` as a struct (`ack.len`, `ack.status`), an asm-pinned `int`/`char` value, and `ok = cmp; n = 4; if (ok)`
-  (gives the shared `mov #4` slot but keeps `movt; tst`) don't.
-  Retry (unpark-pss-b12): `ack[2] = ack[1] + 3`, a separate `fp = f` for the `f[0x209]` stores stay at 11; an
-  `a = ack` pointer for `a[2]`/`a[3]` and the checksum in a local first are 103-228.
-  Retry (unpark-pss-b13): `const` parameters change nothing; `__attribute__((malloc))` on Psc_FrameBuf gives 43.
-  Retry (unpark-pss-b17): the file-flag sweep with `-fno-thread-jumps` (alone and with the cse flags) and
-  `-fno-strict-aliasing` change nothing (5 aligned lines).
-  Retry (unpark-pss-b21): the file-flag sweep (17 flags and `--param max-cse-path-length=1..10`, each with and
-  without `-fno-strict-aliasing`, `-fno-delete-null-pointer-checks` among them) changes nothing.
-  Retry (unpark-pss-b25): the arms swapped (`!=`), `f[0x207] == d->csum`, `ack[2] = 4` before the `if` and all
-  144 orders of the arms' stores and `ret = f` are 4 aligned lines at best (the mismatch arm's `ack[3]` before
-  `f[0x209]` gives the match arm's order but breaks its own).
-  Retry (unpark-pss-b26): the arms as an inline `Psc_AckSet(ack, f, ok[, st])` (13-38), the match arm's stores through
-  `ret` (`ret = f; ret[0x209] = 1;`, 7) and `f` assigned after the declarations (5) do not reorder the arm.
-  Retry (unpark-pss-b34, out/wip/unpark-pss-b34/fav): a `v = 4` local before the `if` gives the shared `mov #4` slot
-  but other registers (15); hard-register value or address locals in the arms change nothing (5).
-  Retry (unpark-pss-b27): one-use sweeps of `c`, `d`, `done`, `f` (`"r"` and `"X"`), `ret` and `type` stay at 5.
-  sched2 gives `mov r14,r2` priority 4 and `mov #4,r1` 3 because both chains end in the same `ack[2]` store and
-  only the address chain has the `add #6`, so no extra store in the arm can tie them.
 - SieHfp_InitSeqDone (081883c8, C in out/wip): the `type == 1` call's `add #-8,r15` placement, same as
   SieHfp_UrcCpin. Needed so far: `while (cmds[i] && strncmp(cmds[i], s_cnmi, 7) != 0) i++;`, an int-declared
   GPhoneInd_QueryCIND and an unsigned `type`. Best draft (out/wip/unpark-pss-b3, 98 halfwords, mostly a 2-byte
@@ -1041,6 +997,16 @@ bt_lnkReqDrop, bt_hciEventIn, PB_GcfMsgMgr_Call_DownloadCB, SimService_Init, GPh
   move the block out (42). A goto-built loop keeps both blocks in place (`g1.c`, 32) but loses loop.c's hoisting of
   the lock address into r13, and jump merges the entry `lock; test` with the loop bottom; `do { } while (0)` wrappers
   are 25-42.
+  Retry (unpark-pss-b35, out/wip/unpark-pss-b35/tc): loop.c moves the block only when the jump before it lands on
+  the insn right after its `goto` (`next_real_insn (JUMP_LABEL (p)) == our_next`). `while (dev_lock(dev),
+  bup->cnt)` keeps the block in place (the test jumps back to the loop top) but is not rotated: at `-O`
+  duplicate_loop_exit_test refuses the inline lock's BLOCK notes (w1.c, 53). The goto loop of g1.c with the lock
+  address hoisted by hand (`lk = &ttyctrl.lock;` after the entry test, `InterruptLock(lk)`/`InterruptUnlock(lk)` in
+  the loop, h1.c) has the original's blocks and instructions (24): cse makes `lk` a copy of the entry lock's address
+  register (`mov r2,r12` where the original loads the pool word into r13), and dev/nbytes/done/cbp take
+  r9/r11/r10/r13 against r10/r9/r11/r12. A laundering asm on `lk` and an unused label before the in-loop block
+  (jump1 deletes it) change nothing; seven while/for/do forms with the lock and `continue` placed differently
+  (f/f4-f12) are 25-38, all with the block moved and merged.
 - io_write (082321a0, C in out/wip/h3c): blocks, frame slots and callee-saved registers match (dev r13, pmd r9, n
   r12, ctp/msg/ocb spilled). The copy loop needs `ctp->iov[i].iov_base`/`.iov_len` (GETIOV macros keep ctp in a
   register) and the tail needs a second copy of n (`len = n`) for head/wait_add while `cnt += n` keeps n. Left: 161 of
@@ -1125,6 +1091,15 @@ bt_lnkReqDrop, bt_hciEventIn, PB_GcfMsgMgr_Call_DownloadCB, SimService_Init, GPh
   loop with `i + 1`/`i + 2` locals at the top, `s->v = s->b = 0` inside the helper and `len2 == len` (109). Left:
   the loop swaps `i` and `data` (original r10 and r9), loads `len` before `len2` and places the `d[i] == 9` test
   after the 8 arm, r2/r3 swaps in the type 10 arms, the type 3 block and the tail pool and table order.
+  Retry (unpark-pss-b35, out/wip/unpark-pss-b35/ob9.c, 59): the type 3 block reads the event, not the server:
+  `ev->f224`, `memcpy(p->f128, ev->f124, ev->f223)`, `ev->f124[0]` and `ev->f223` (the original's `add r4,r9`
+  bases are the incoming `ev`; obsrv_evt gains f124[0xff]/f223/f224), 109 to 67. Its tail keeps `&p->code`
+  (p+0x7c) in one register across the `b`/`f88` arms, whose `f88` stores crossjump: `p->code = 15;` then a local
+  `struct obsrv_res { int code; int a; void *b; int f88; } *r = (void *)&p->code` for the rest (60; the union
+  `a` store through `p` has alias set 0 and forces a reload of the address-taken `p`), and `tmr.cb` stored before
+  `tmr.ctx` (59). Left: the app-parameter loop as before, r2/r3 swaps of `p` and `p + 64` in type 10 and in the
+  type 3 tail (the original's `r` is r3), and the case 9 `ev->sub` and type 10 sub 6 byte-table switch indexes in
+  r4 where ours uses r2.
 - sml_SetCredData (080d84d8, C in out/wip/pss-mid16 as a tail for `sml_auth.c`, ~49 ops): the basic-auth arm returns
   through r1 (`ret` copied to r0 at one exit) while the md5 and plain arms set r0 directly, and keeps the malloc
   result in r0 for `out.data`. A `ret` variable, a static (inline) helper for the basic arm and store orders tried.

@@ -80,6 +80,12 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   callee-prototype comparison after each rewrite. sppcrd_write's free-slot loop tested an uninitialised `j` for
   four rounds (83 to 53 once it was `i`), and SMS_GcfMsgMgr_Call_DownloadCB called ObjectAccessCore_Device_Delete
   with one argument where its six matched callers pass `(db, id)` (the original loads the id into `r5`).
+- **Trace each field's base register to its variable**: a block whose field offsets match the draft's struct can
+  still read another object. obsrv_event's type 3 block added its offsets to the incoming `r4` (the event, still
+  live from the dispatch) where the draft read the same offsets from the server `p` (109 to 67 aligned lines).
+  A store to a union member (alias set 0) after that forces a reload of an address-taken pointer local that the
+  original keeps in a register; a view pointer to the stored fields (`struct obsrv_res *r = (void *)&p->code`)
+  gave the original's base register (67 to 60).
 - **A local reloaded after a store through a pointer**: a store through a struct pointer never aliases an
   address-taken scalar local (`fixed_scalar_and_varying_struct_p`), a store through a plain `int *` may. An
   original that reloads the local between two such stores writes them through `int *` parameters of an inline
@@ -914,6 +920,19 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   last) before sweeping orders. There the launder had become unnecessary: once the type store went through a cast,
   plain `bt_glob.f31 = 0; bt_glob.f30 = 101;` formed the same `bt_glob + 49` base and matched. After each fix,
   retry the draft without the workarounds added for earlier differences.
+- **Byte stores that sched2 reorders past each other**: char stores (alias set 0) conflict with every store, so
+  each chain keeps source order and the priorities follow from it. When the original issues a constant or an
+  address add before a store chain that no statement order gives, compute which dependences would produce its
+  order and drop them with types: a packed enum (`enum __attribute__((packed)) E { ... }`, QImode with its own alias
+  set) or `_Bool` for each byte field that must not conflict. Psc_FrameReadAck's `ack[2] = 4` (the `mov #4` of
+  both arms in the `bf.s` slot) needed the ack length and status as two packed enums in a `struct PscAck` and the
+  frame flag as `*(_Bool *)&f[0x209]`, written first in the mismatch arm (5 aligned lines to 0, after 144 store
+  orders of the char form). A call adds only anti dependences (cost 0) on the stores before it.
+- **Spill store ordered by an indirect byte store**: a spill of a variable's home pseudo carries the variable as its
+  MEM_EXPR, so `nonoverlapping_memrefs_p` separates it from a store whose MEM_EXPR is another decl (`cs[0] = x`),
+  not from one through a pointer (`pcs[0] = x`, which conflicts and chains the spill after it). That chain raised
+  the priority of `slot`'s address load over the memset address in Psc_UrcPpbl's prologue; `pcs = cs; cs[0] =
+  empty[0]; memset(pcs + 1, ...)` matched (6 aligned lines to 0).
 - **Two independent loads issued in the wrong order**: with equal priority, rank_for_schedule prefers the insn with
   more forward dependences before falling back to insn order, and a load counts an anti dependence on every later
   store it may alias. An `int` array element loaded next to frame stores of `int` locals gains those stores and
