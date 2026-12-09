@@ -38,12 +38,6 @@ Links with ld 2.15. Graph code (`nv-audio.cc`) is GCC 3.3.5 `-O0 -fomit-frame-po
 
 The Harman code in C; SQLite 3.3.7 is built from its source. The Harman code is GCC 3.4.4 `-Os -fno-gcse`.
 
-## srv-drvflsh
-
-Harman's disc drive update resource manager, C++ with SjLj exceptions (`$GCC_3_4_4_SJLJ`), linked with ld 2.17 `-E`.
-crtstuff, slog, the Dinkumware objects (`src/libcpp`), the C++ runtime and the Harman units are built from source; left
-in asm: the functions spliced from `layout/srv-drvflsh.park`.
-
 ## libhybrid
 
 Hybrid Graphics' JNI library (`lsd/libhybrid.so`), about 1200 functions. The JNI wrappers are C; left are the

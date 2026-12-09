@@ -3571,6 +3571,23 @@ where `add #imm` would fit is past 127: `! 104` is a 0x104-byte frame, `! 88` is
   declared in that block. A non-short-circuit loop test that keeps `xor #1`/`negc`/`and` where ours branches on
   each half uses a truth value of the `bool`: `(ok == false) & (retries != 0)` or `!ok` (`ok ^ 1` branches); the
   same for `(reading > total) & (ok == true)` (srv-drvflsh `executeInitialDriveAction`, `loadFirmwareFile`).
+- C++ unit layout under unit-at-a-time (srv-drvflsh, one class per file):
+  - A namespace-scope `const` with an initializer and a `static const` data member's definition emit their `.rodata`
+    at the top of the unit, before the vtables: where the firmware has the vtables first they go at the end of the
+    file, with the member's value in the class (`InquiryInfo::msDefaultDataSize = 0x3a`).
+  - Destructor clones come `D0 D1 D2` when a function they all call is defined after the destructor, `D2 D1 D0`
+    when before; constructors with such a helper come `C1 C2` each, in reverse definition order. Otherwise `C2`
+    comes first unless a call to `C1` was built earlier in the unit (an inline `create()` in the header). A clone goes
+    where its first caller pulls it, so one constructor's `C1` and `C2` can sit on both sides of another function.
+  - An inline virtual defined in the class is a weak `.gnu.linkonce.t` copy at the end of its unit, and a static
+    object array gives the unit `.ctors`/`.dtors` slots: both need their address in the cobjects line. A unit's
+    `__tcf_0` can sit at the end of the previous unit's range.
+  - An unnamed 2- or 4-byte constant next to a function's strings is a `static const` local of that function used for
+    a size or limit. A literal used twice is emitted once, at its first expansion, so the string order fixes the
+    order of the branches (success path first, each error in the `else` of its test).
+  - `T x = {0x20000, &crc}` stores the constant and `0`, then the address; an all-constant initializer is copied
+    from `.rodata`. In a sjlj frame a constant equal to a variable already in memory is loaded from that variable.
+  - A call whose `int` result is dropped goes through `r0`; one through `r1` is a `void` function.
 - A 5-byte copy as `mov.l @r2+` plus `mov.b @r2` between aligned offsets is two scalar fields (an `int` and a
   `char`) copied one by one. A `char[5]` struct assignment calls memcpy instead (PSSBSSProcess
   BssGap_ExecSendHCICommand).
