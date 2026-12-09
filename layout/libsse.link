@@ -52,6 +52,7 @@ object mask_test .text 0001f16c 0001f194
 object mstream .text 0001f9f4 0001fecc
 object table_lookup .text 00020b7c 00020bb4 .rodata 0003b1b4 0003b1f4
 object numeric .text 00020bb4 00020c5c
+object index_get .text 0002153c 00021580
 object get_field_ptr2 .text 00023a90 00023afc
 object release_box .text 00024a28 00024ac8
 object vec_new .text 00024ac8 00024b40
