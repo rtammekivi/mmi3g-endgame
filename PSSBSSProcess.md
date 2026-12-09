@@ -392,14 +392,10 @@ sppch_chEvent 93 to 85 and bt_onStackEvent 94 to 88 (`-fno-strict-aliasing` with
   (`mov.w 0x154,r0`, `add #-36,r0`, `mov.w 0x12c,r0`) and `sysCallHdr` as `+124` then `@(28)`, which looks like
   addresses formed after expand (reload), not legitimized at expand into ours' shared 0xfc base. A block-local
   `inst`, direct `ctx->inst->opp` arguments, `may_alias`/`long` fields and a `volatile` opp don't change it.
-- fbusTransport_Process (080c2e68, draft out/wip/fbusTransport_Process.c; fbusl2cTransport_Process at 080c2008 is its
-  sibling, not started): MsgQ_Get, a switch on the message type, then a switch on `state` (3..7) with the
-  `GPhoneTimer_Pending(x6c)` timeout tail shared by three paths. The inner `switch (state)` of message 2 needs
-  `case 0: case 1: case 2: goto after;` for the original's 0-based table (plain `break` cases are dropped). The
-  original keeps a copy of `t` in r2 across the message switch, which a static inline message helper gives
-  (`-helper.c`, its `evt` as a pointer parameter, 409/492) but its evt pointer is cse'd into r4; with a local `evt`
-  in the helper the frame is 0x16a8 against 0x16bc (`-scoped.c`). Unsolved: the stack layout (msg @0, evt @12, a
-  0x1668 block @32 of which 0x988 is copied for fbusTransport_Close, req @0x1688, req @0x1698, evt @0x16a8).
+- fbusl2cTransport_Process (080c2008, 1252 bytes, not started): the l2c sibling of fbusTransport_Process; take
+  src/PSSBSSProcess/fbusTransport_Process.c (per-state inlines) as the base. Frame 0x16d0, fields shifted (`state`
+  t+0x70, `x68` t+0x80, deadline t+0x88, `phonet` t+0x368, `rx` t+0xbc, `rxlen` t+0x35c), and state 5 sends an
+  event when `x68 == 5`.
 - sml_b64Encode (080d76dc): the original re-reads `in->len`/`in->pos` after the `len <= pos` return and computes the
   copy count as an int `min(len - pos, 3 - cnt)` before narrowing; ours keeps `out` in r8 instead of r9 and does not
   rotate the copy loop. Ternary, int temporary, MIN macro, `while (n)` and `for` loops all tried.
