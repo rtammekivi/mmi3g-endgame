@@ -1031,7 +1031,7 @@ and sNetAccess_UpdateThread.
   == 2) break;`, the original's `bt` goes to the epilogue), which the address-normalising diff hid; it changes no
   allocation (still 40 without the asm uses, 17 with them). Uses of `f` after
   the case 4/6/27 loops are 39-49, passing `f` to their callbacks 77.
-- sDD_AnalyzeKeyPhoto (0808ee20, C in out/wip/pss-mid10, 4 halfwords): only sched2 placing the
+- sDD_AnalyzeKeyPhoto (0808ee20, draft lost: not in out/wip/pss-mid10, 4 halfwords): only sched2 placing the
   ObjectAccessCore_Blob_Add (080c0ddc) address load after the stack-argument stores instead of before `add #16`.
   Ternary vs if/else arguments, a local copy of `m->photo` or `*pObjectID`, `itemId` scope and parameter types tried.
 - MergePlugin_SplitWords (080a8b48, C in out/wip/pss-mid10, 78 halfwords): register allocation only. The original
