@@ -432,6 +432,10 @@
   Now 4201: a greedy sweep swapping adjacent simple statements (`out/tools/genswap.py`, unpark-libs31 tools):
   `ScanMimeParam`'s `(*name) += 3;` before `(*namelen) = 0;` and `(*text) += 3;` before `(*textlen) = 0;`,
   `ScanValue`'s `soft = 0;` before `cr = 0;`, and the MIME separator copy as `q = p; m = n;`.
+  Now 4229, eight more rounds of it: `ScanName` and `ScanGroup` count `ws++` before the `lines = 0`/`nl = 0` reset,
+  `ScanGroup` stores `*group` before `*grouplen`, `ScanMimeParam` sets `v->type = -1` before `(*name) = NULL` and
+  `lines++` before `wait = 1`, `ScanValue`'s `'\r'` case counts `(*textlen)++` before `cr = 1`, and `ParseLines`
+  restores `ctx->cur.id` before `stop = 1` and sets `add = 1` before `node = *tok` in case 1.
   Tried without gain:
   - The entry. The original stores `buf` (`mov.l r6,@(28,r14)`) in a `bra` delay slot before the moved `return -2`
     block. The `goto` forms of the NULL/size checks all compile the same as ours.

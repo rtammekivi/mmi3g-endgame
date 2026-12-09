@@ -1491,8 +1491,8 @@ static __inline__ int PDI_ScanGroup(char *p, int n, char **group, int *grouplen,
         case ' ':
         case '\t':
             if (nl == 1) {
-                nl = 0;
                 ws++;
+                nl = 0;
             }
             (*grouplen)++;
             break;
@@ -1501,8 +1501,8 @@ static __inline__ int PDI_ScanGroup(char *p, int n, char **group, int *grouplen,
             *len = n - i;
             return 0;
         case ':':
-            *grouplen = 0;
             *group = NULL;
+            *grouplen = 0;
             return 0;
         default:
             cr = 0;
@@ -1589,8 +1589,8 @@ static __inline__ int PDI_ScanName(char *p, int n, char **name, int *namelen, ch
         case ' ':
         case '\t':
             if (lines == 1) {
-                lines = 0;
                 ws++;
+                lines = 0;
             }
             (*namelen)++;
             break;
@@ -1751,8 +1751,8 @@ static __inline__ int PDI_ScanMimeParam(char *p, int n, PDIValue *v, char **name
                 lines++;
             } else {
                 cr = 0;
-                wait = 1;
                 lines++;
+                wait = 1;
             }
             break;
         case ' ':
@@ -1810,8 +1810,8 @@ static __inline__ int PDI_ScanMimeParam(char *p, int n, PDIValue *v, char **name
     }
     if (!named) {
         (*namelen) = 0;
-        (*name) = NULL;
         v->type = -1;
+        (*name) = NULL;
         (*text) = p;
         (*textlen) = 0;
         i = 0;
@@ -1990,8 +1990,8 @@ static __inline__ int PDI_ScanValue(char *p, int n, char **text, int *textlen, c
             (*textlen)++;
             break;
         case '\r':
-            cr = 1;
             (*textlen)++;
+            cr = 1;
             break;
         case '\n':
             (*textlen)++;
@@ -2812,8 +2812,8 @@ ok:
                     else
                         ret = r;
                 }
-                stop = 1;
                 ctx->cur.id = first;
+                stop = 1;
             } else {
                 (*tok)->prop = -1;
                 ret = r;
@@ -2905,8 +2905,8 @@ ctx->state12dc = rawlen;
                             break;
                         case 1:
                             ctx->state12e4 = 0;
-                            node = *tok;
                             add = 1;
+                            node = *tok;
                             if (room >= node->len) {
                                 room -= node->len;
                                 if (room < 0x50)
