@@ -293,6 +293,15 @@ type) matched sppcrd_write (C-BYTE-MATCH.md: one `ret = -1` for two tests, `case
 over the drafts from sChat_Run on shows `r0`/`r1` call-address swaps in obex_l2Event, sppch_chEvent,
 SMS_GcfMsgMgr_Call_DeleteEntryCB, DataBase_AddPhonebookEntries and sChat_Run; `rtsw.py` on each finds no return type
 that moves them (sChat_Run 222 to 221 aligned lines with a `void` StarRec_PAL_Sleep).
+Round b33 (scripts in out/wip/unpark-pss-b33: `nt2.py`/`nt3.py` put `__attribute__((nothrow))` on every subset,
+or every single and pair, of a draft's callee prototypes, `nt3.py` including the project headers it uses)
+matched smltObex_Event, SermuxLink_RecvCtrl and obex_l2Event with `nothrow` on same-file callees (the
+crossjumped sibcall tails, C-BYTE-MATCH.md; obex_l2Event then went from 25 to 0 with a greedy asm-use search,
+case 7's container pointer set before its test and case 24's use moved past the first call) and
+sDA_BssOppWrite_callDataComposeFunc with a hard-register base. `struct obex_link` can't grow by obex_l2Event's
+`f84` (other structs embed it), so the C writes it through a local `struct obex_link_ext`.
+The sweep over the other drafts from sChat_Run on (all but the io-char ones, which 2.95 builds without the
+attribute) moved none of them.
 
 Round a29 (out/wip/unpark-pss-a29: lt.py, greedy.py over list.txt) swept `long`/`int` and an enum on every integer
 declaration of every draft from the start of this list to bt_scoConnRequest (fields read or stored, locals,
@@ -1085,6 +1094,15 @@ lines for raw ones, and the byte loads find nothing outside bt_hciReqFind.
   after the first memmove. A `cnt = r->count` local before or after newSize (44-48) does not reorder the loads;
   `wrapped -= first` after the memmove (93) and `newSize -= oldSize` for `first` (108) take `ret` out of its
   frame slot.
+  Retry (unpark-pss-b33, out/wip/unpark-pss-b33/RingBuf_Write.c, 7 aligned lines): `cnt = r->count` read before
+  `newSize`, `if (cnt == 0) { r->head = 0; offset = 0; }` (the head store then takes the spilled `ret` register),
+  `wrapped = cnt - (oldSize - r->head)`, the split arm as `newSize -= oldSize; wrapped = cnt - newSize;` before the
+  two memmoves, and `register unsigned newSize __asm__("r8")`: as a plain local, global allocation ranks it below
+  the memmove address and the wrapped copy (r10 against r8), and asm uses of it, `blocks` or `cnt` don't reorder
+  them (27 at best). Left: the copy tail's split arm reloads `offset` into r1 where the original takes r3, so dbr
+  can't share the then-arm's `bf.s` slot load (reload's round robin); `r->size >= n + offset` gets r3 there but
+  swaps the compare's two loads (4, RingBuf_Write_cond.c). Split-arm statement orders, a `dst` local, a
+  hard-register `offset` copy and asm uses of `offset`, `n`, `ret`, `src` and `first` at every statement don't.
 - tti_canon (082395a0, C in out/wip/h3c): the tail is `nbytes = cbp->cnt > nbytes ? nbytes : cbp->cnt; return
   nbytes;` (the original's `mov r9,r1; mov r1,r9; mov r9,r0`). Left: the original keeps the two `*done = 1; goto
   out` blocks (cbuf non-empty, tti_edit non-zero) separate where jump2 cross-jumps them, and a register permutation
@@ -1096,6 +1114,12 @@ lines for raw ones, and the byte loads find nothing outside bt_hciReqFind.
   Retry (unpark-pss-b32): `for (;;)` with a `break`, a `do`/`while` behind an `if` (25, unchanged), a goto loop
   (34), `return` instead of `goto out` in the loop (37) and `break` with the unlock behind `if (!bup->cnt)`
   (48) still merge the two `*done = 1` blocks.
+  Retry (unpark-pss-b33): the in-loop block is not merged in place: loop.c's `find_and_verify_loops` first moves it
+  out of the loop (a block ending in a jump out of the loop behind a conditional jump around it goes to the barrier
+  before the loop, right after the first block), and jump2 then merges the two neighbours. The original keeps the
+  block inside the loop, so in its source the block fails one of that move's tests (a label at its start, a jump
+  around it that does not land right after it). A volatile asm in either block stops jump2's merge (2.95
+  `find_cross_jump` refuses volatile asms) but not the move (42).
 - io_write (082321a0, C in out/wip/h3c): blocks, frame slots and callee-saved registers match (dev r13, pmd r9, n
   r12, ctp/msg/ocb spilled). The copy loop needs `ctp->iov[i].iov_base`/`.iov_len` (GETIOV macros keep ctp in a
   register) and the tail needs a second copy of n (`len = n`) for head/wait_add while `cnt += n` keeps n. Left: 161 of
