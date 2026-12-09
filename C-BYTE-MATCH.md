@@ -2945,6 +2945,10 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   - A call result reused across later loops that the original keeps out of their callee-saved register: give it
     its own block-local (`unsigned index`), and `if (ok) { ... } else return index;` for the original's branch
     direction (img_decode_dflt_choose_format).
+  - A long-lived variable that takes r0 from a short temporary wanting it (`and #imm,r0`): global ranks by
+    `floor_log2(refs) * refs / live_length`, truncated; read the `.lreg` "used N times across M insns" lines (`-da`).
+    Insns that vanish after allocation (`s++; s--;`) lengthen the variable's range and drop it below the temporary
+    without changing the final code (img_cvt_argb1555oe_a8, 4*19/75 → 4*19/77).
 
 ## 5. Sweep small hypotheses instead of guessing one by one
 
