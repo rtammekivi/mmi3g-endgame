@@ -1010,6 +1010,9 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   name unchanged. The same holds for pointers: a field address built in a copy (`mov r5,r1; add #124,r1`) where ours
   adds into the parameter is `struct T *const p` (PCtrl_PhoneConnected_Event; it also fixed the allocation of
   PCtrl_SimServiceOpen_Call).
+  The reverse: an add in place on the parameter's register followed by another field address taken from that sum
+  (`add #52,r10; ...; mov r10,r9; add #-36,r9` for `p->id` and then `&p->sub`) is `fixup_match_1` rewriting two
+  `p + k` adds, which a `*const` parameter forbids: drop the `const` (smlc_ItemCreate).
 - **A conditional branch whose delay slot holds the target's `mov #-1,r0`** (target entered one insn later) is a
   branch predicted taken: a literal `return -1;` gets PRED_NEGATIVE_RETURN and fills from the fallthrough instead.
   Return a variable: `int ret = -1; if (ok) { ... if (p) return atol(p + 1); } return ret;` (db_version).
@@ -1795,6 +1798,15 @@ When a function is within a few dozen halfwords and 5–10 plausible C shapes ex
   distinct types to GCC's TBAA, so a field declared `long` no longer conflicts with an `int` local read through
   its address, and sched2 may move that read above the field store (`long dirty;` in `nv_render_frame.cc`, 11 to
   2 halfwords). Sweep `int`/`long`/`unsigned` per field and local.
+  The same steers delay slots: a loop's `s = s->next` the original keeps in the back-branch slot behind the last
+  field store waits for that store when the store's field is `__attribute__((may_alias))`; a store through a union
+  member conflicts with every type in the union, where a cast to a plain struct view (`((struct put *)pkt)->meta`)
+  conflicts only with its own field type, and pointer fields of different types (`void *` against `char *`) don't
+  conflict. Sweep the field types and statement orders together (smlc_ItemCreate).
+- **A shared tail store the original keeps in each case** (`bra end; mov.w r1,@r2` where ours jumps onto another
+  case's identical store): crossjumping runs before sched2, so a case that ends with another statement in the source
+  (`list = &pkt->alert.list;` after the store) does not match, and sched2 then moves that statement up again
+  (smlc_ItemCreate).
 - **Two independent loads in the other order at a join** (`mov.l @(8,r15),r4` before the `mov.w` offset constant
   of the store's address): a `volatile` read of the source field (`self->surf = *(volatile int *)&m.surf;`) moves
   it ahead.

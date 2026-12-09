@@ -1146,18 +1146,6 @@ sPhone_ResponseCallback's Ghidra draft declares `int sPhone_ResetPeikerFrame()`,
   older pseudo canonical unless the copy outlives it), so ev crosses case 7's calls. A dead `ev = 0`/`p = 0` at the
   end of the put helper, `p0`/`ev0` parameters copied into locals, a separate `p` copy in the connect helper and
   `*const p` all compile identically; case 7 moved last in the switch is 266, and with `-fno-cse-follow-jumps` 244.
-- smlc_ItemCreate (080d8f44, C in out/wip/pss-mid18): 3 delay-slot spots. The 0x1c/0x21 case fills its `bt.s`
-  with the `format.len` store where ours puts `pkt->meta` there, the 0x23 case keeps its last `len` store in its
-  `bra` slot where ours retargets the branch onto the 0x19 case's identical store, and the item loop keeps
-  `s = s->next` in the back-branch slot where ours hoists it between the `s->ref` load and store. Separate
-  `case 0x1c`/`case 0x21` bodies with constant kinds (cross-jumped, kind stored from r0), case 0x23 first in the
-  size switch and a `data` local for the 0x1c case are needed. Store orders, a meta pointer local, `while` loop,
-  `void *`/`const` field types and `-fno-strict-aliasing` tried.
-  Rescored (unpark-pss-b7): the out/wip draft is 167 of 338 halfwords against the current headers.
-  Retry (unpark-pss-b13): `struct smlc_itemSrc *const n` takes it from 167 to 50 halfwords
-  (out/wip/unpark-pss-b13/smlc_ItemCreate.c). Left: the 0x1c/0x21 `bt.s` slot order, the 0x23 store cross-jumped
-  onto the 0x19 one, and the original's in-place `add #52,r10` with `s = cmdId - 36` (`mov r10,r9; add #-36,r9`). A
-  greedy r/v asm-use search reaches 44; `-fno-crossjumping` gives 285.
 - SMS_GcfMsgMgr_Call_GetPropertiesCB (08092614, C in out/wip/pss-mid20, sSMS_ReadTEStorages inlined, 27 ops): needs
   `if (ctx->m != 0) { m = ctx->m;` (avail test and GetControlMode on `m`, the rest on `ctx->m`), the storage test as
   `!= 3` with the TE arm second, `phoneResult != 1` before the success arm and `i++, p++` in the loop. Left: `ctx`
