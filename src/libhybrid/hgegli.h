@@ -225,7 +225,7 @@ extern void hgeglDisplayDestroy(HGEGLDisplay *d, HGEGLState *s) __asm__("FUN_000
 extern void hgeglWindowRelease(HGEGLSurface *sf) __asm__("FUN_00025094");
 extern void hgeglPixmapRelease(HGEGLSurface *sf) __asm__("FUN_000250a0");
 extern int hgeglDisplayOpen(HGEGLDisplay *d) __asm__("FUN_00025198");
-extern void hgeglLoadVG(HGEGLState *s, int which) __asm__("FUN_000243c4");
+extern void hgeglLoadVG(HGEGLState *s, int which);
 extern void hgeglLoadGLES(HGEGLState *s, int which) __asm__("FUN_000243f4");
 extern int hgeglValidWindow(void *window) __asm__("FUN_00025040");
 extern int hgeglValidPixmap(void *pixmap) __asm__("FUN_0002504e");
