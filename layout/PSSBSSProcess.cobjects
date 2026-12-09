@@ -1159,6 +1159,7 @@
 080b402c src/PSSBSSProcess/smlt_Next.c
 080b40ec src/PSSBSSProcess/smlt_Kick.c
 080b4120 src/PSSBSSProcess/smlt_Continue.c
+080b4154 src/PSSBSSProcess/smltObex_Event.c
 080b43cc src/PSSBSSProcess/smlt_Append.c
 080b4404 src/PSSBSSProcess/smltObex_Read.c
 080b4488 src/PSSBSSProcess/Unidb_MapResult.c
@@ -1261,6 +1262,7 @@
 080bb9f4 src/PSSBSSProcess/DataAccess_SendEvnt_OppInfo.c
 080bbbb4 src/PSSBSSProcess/DataAccess_SendEvnt_OppData.c
 080bbce8 src/PSSBSSProcess/DataAccess_OppWrite_Call.c
+080bbde8 src/PSSBSSProcess/sDA_BssOppWrite_callDataComposeFunc.c
 080bbfe4 src/PSSBSSProcess/sDA_BssOppWrite_respDataDecompFunc.c
 080bc080 src/PSSBSSProcess/DataAccess_BssOppPush_SendCall.c
 080bc214 src/PSSBSSProcess/DataAccess_DeviceData_PDIPropertyEvent.c
@@ -2570,6 +2572,7 @@
 0815ddd8 src/PSSBSSProcess/Sermux_FlushCtrl.c
 0815de68 src/PSSBSSProcess/Sermux_QueueCtrl.c
 0815ded8 src/PSSBSSProcess/SermuxLink_SetState.c
+0815df0c src/PSSBSSProcess/SermuxLink_RecvCtrl.c
 0815e064 src/PSSBSSProcess/SermuxLink_ParseCtrl.c
 0815e268 src/PSSBSSProcess/SermuxLink_Receive.c
 0815e350 src/PSSBSSProcess/SermuxRing_ReadFrame.c
@@ -5066,6 +5069,7 @@
 081e72a8 src/PSSBSSProcess/obex_linkSetup.c
 081e73d8 src/PSSBSSProcess/obex_linkAccept.c
 081e74dc src/PSSBSSProcess/obex_linkConfigure.c
+081e7508 src/PSSBSSProcess/obex_l2Event.c
 081e7a44 src/PSSBSSProcess/obex_linkInit.c
 081e7adc src/PSSBSSProcess/obex_linkAdd.c
 081e7b60 src/PSSBSSProcess/obex_linkStopTimer.c

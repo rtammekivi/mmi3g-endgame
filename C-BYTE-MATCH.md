@@ -705,7 +705,11 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   flow2 crossjumps the epilogue and `jmp` of any two sibcalls with the same argument registers, whatever they
   call; a later iteration then merges the address loads (1 common insn) of the same callee. The `-da` `.flow2`
   dump lists each step (`Cross jumping from bb 32 to bb 34; 10 common insns`); which arm keeps a call's address
-  load follows from that order, not from the source order of the arms alone (SermuxLink_RecvCtrl).
+  load follows from that order, not from the source order of the arms alone. Arm order, `return`/`break` and
+  `goto` forms rarely change it; `nothrow` on a callee defined earlier in the original file does
+  (`WHOLE-BINARY.md`): `outgoing_edges_match` refuses two sibcall blocks whose calls differ in their
+  `REG_EH_REGION` note, so that callee's tails only merge among themselves (SermuxLink_RecvCtrl: `nothrow`
+  MuxChan_SetF64, after b25-b32 tried arm orders and gotos). Sweep every subset of the prototypes first.
   A copy whose step is one register too far (`r3` then `r1` where the cycle gives `r0`) had a register live at its
   first reload: `cb = f(); ret = 0; stop = 0; if (cb != 0) {...}` keeps the call result in `r0` across the zero
   stores. `if (cb == 0) { ret = 0; stop = 0; } else { ret = 3; stop = 1; }` tests first and still compiles to the
@@ -1336,6 +1340,18 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   `--param max-cse-path-length` first (bt_scoAdd matched with 4). The same goes for a tested value (`l->started & 1`)
   that ours keeps in a callee-saved register as the zero for stores after a run of `if (f() != 0) ret = -N;` blocks,
   spilling `ret` (GPhoneLoader_Start, 4 to 7).
+- **Base address recomputed per use, loads interleaved**: a large-offset field (`add #64,r1; mov.l @(20,r1)`) whose
+  `p + 64` base the original rebuilds at each use, where ours keeps it in a callee-saved register for later
+  fields, and where a volatile asm after the first load fixes the base but keeps sched2 from interleaving that
+  load with the next ones: read the field through a hard-register copy, `{ register struct T *q __asm__("r1") =
+  p; v = q->f; }`. cse records no expression over a hard register that a call clobbers, so the base is not
+  shared, and there is no barrier (sDA_BssOppWrite_callDataComposeFunc, 5 aligned lines to 0; any of r1-r7 works).
+- **Derived pointer copied before the test of its source**: `mov r2,r8; cmp/eq r1,r2; bf.s L; add #-36,r8`, where
+  ours copies and adjusts after the branch, is the container pointer assigned before the `if` that tests the field
+  it comes from: `l = (struct link *)((char *)ev->reg - 0x24); if (ev->reg == &mgr) { ...; break; }` (obex_l2Event).
+- **Empty dispatch slot after an asm use**: a switch dispatch `bra` whose slot the original fills with the case's
+  first load, where ours has a `nop`, can be an asm use (a barrier) at the top of that case; the use placed after
+  the case's first call keeps its effect on allocation and frees the slot (obex_l2Event case 24).
 - **Early return sharing the final constant load**: an early `return K` that branches to the function's last
   `mov.l =K,r0` block where ours returns from a register cse knows holds K (`mov r1,r0` after a `cmp/eq r1,r0`
   against K) is the rest nested under the inverted test with one `return K` at the end: `if (find(h) == K) { for
@@ -1658,8 +1674,11 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   ours crossjumps into one epilogue match in every insn and in CALL_INSN_FUNCTION_USAGE (`(use (reg:SI r4))`). A
   `short`/`char` parameter of one callee declared `__attribute__((renesas))` (no prototype promotion) makes its usage
   `(use (reg:HI r4))` and keeps the copies apart with the same code: `void f(unsigned short t) __asm__("FUN_...")
-  __attribute__((renesas));` (smlc_OnEvent's StartTimer; obex_l2Event's `unsigned char` linkEvent splits one of its
-  two missing epilogues). `pure`/`const` delete a void call, int/void returns and varargs don't split them.
+  __attribute__((renesas));` (smlc_OnEvent's StartTimer). `pure`/`const` delete a void call, int/void returns
+  and varargs don't split them. Try `nothrow` on the same-file callees first (`WHOLE-BINARY.md`): it also covers
+  pointer arguments, which can't take the `renesas` form (smltObex_Event: `nothrow` smlt_Next keeps
+  obex_srvSendDone's tail apart; obex_l2Event: `nothrow` obex_linkRearm and obex_linkEvent give all four of its
+  sibcall epilogues, where `renesas` on linkEvent gave one).
 - **Two calls of one callee sharing the sibcall**: a later `if` arm branching into another arm's sibcall block
   (`bra` to its `mov.l @(4,r8),r4`), where ours reloads the argument from the incoming register and only joins
   after it, is one call reached by `goto` from the first arm: `... goto free; } else if (ev->type == 1) { free:
