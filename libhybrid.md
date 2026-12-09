@@ -167,6 +167,11 @@ generated from the firmware file.
   loading the second row.
 - The OpenVG implementation (from `0x27480`) has no strings or structure of a published one (Khronos RI, AmanithVG):
   the only paths are Hybrid's own `libs/hgjava/src/c/core/*.c`, so it is Hybrid's in-house engine, decompiled by hand.
+- The state API from `0x272e0` is C: `vgmatrixmode.c` (current matrix by mode), `vgerror.c` (`vgGetError`), `vgset.c`,
+  `vgsetv.c`, `vgget.c`, `vggetv.c`, `vgvectorsize.c` (`vgSet*`, `vgGet*`, `vgGetVectorSize`), `vgparam.c`,
+  `vgparamset.c` (`vg(Get|Set)Parameter*`) and `vgmatrix.c`, `vgloadmatrix.c` (`vgLoadIdentity`, `vgLoadMatrix`).
+  `vgchain.c`, `vgfreeobj.c` (`0x45b58`-`0x45d40`) are the path segment chain, `vgrelease.c`, `vgpathfree.c`,
+  `vgslotnext.c`, `vgchecked.c`, `vgfont.c` and `vgpathcache.c` small queue-side helpers.
 - `vgrecip.c` (`0x2d1f8`-`0x2d2f0`) is the fixed-point reciprocal over the table at `0x49678`: the struct result is
   built in one local and copied to another, the early `return o;` of the zero branch keeps its own copy of the
   result (cross-jumping merges only the tail), and the first table load goes into the result variable
@@ -200,5 +205,31 @@ generated from the firmware file.
   `sts mach,r0` and keeps the sign in `r7` (ours `r8`). Also parked: `hgFloatSquare`, `hgFixedToBits`, `hgFontName`, `hgHeapInit`, `hgHeapFind`, `hgSetBits` (register
   allocation or `sts mach` reads differ), `hgeglConfigMatches`, `hgeglIsBoolean` (alone it ends at 2 mod 4 and shifts the
   next unit), `vguRect`, `vguPolygon`, `vgiUnk371e8`. `vgiLock`, `vgiUnlock` and `vgiGetContext` (`0x24688`-`0x2481c`)
-  match mnemonic for mnemonic but four bytes differ. Not tried: `0x3f8f0`, `0x41268`, soft-float `0x42074`, `0x420cc`,
-  `0x42190`, `0x42358`, the non-PIC tail from `0x46bbc` and most of the engine at `0x25xxx`-`0x3exxx`.
+  match mnemonic for mnemonic but four bytes differ. Parked in the fourth pass: `hgeglIsBoolean` (`0x23714`, an object ending at `2 mod 4` before an asm unit moves
+that unit by 2), `0x431d4` (`vgiHolderCreate`: the original tests the call result with `negc`, ours folds the
+`!(p == 0)` into `tst`/`bf`, with an inline helper, a local, a second helper), `0x371e8` (`n * 20 + 0x2000`: the
+original loads `20` into `r0`, ours `r1`), `0x45d40` (`vgiChainListReset`: the second zero store keeps its own
+register in the original, `mov #0,r1` then `mov #0,r2` around a reload of `l->head`; ours shares `r2`), `0x45d90`
+(`vgiChainAdd(l, x0, y0, unused, x1, y1)`: the stack arguments `x1`/`y1` are read from their slots at each use,
+ours cache them in `r9`-`r13`; as a by-value struct or through a pointer it does not change), `0x31598` and
+`0x315e4` (float min/max of a field: the original stores through `fmov fr5,fr1; fmov fr1,@r2`, ours `fmov fr5,@r2`),
+`0x3cc84` (`vgiMapPoint`: the shift gets `r6` and the flag `r3`, the original `r8` and `r0`), `0x4306c` (`hgFloor`
+over the float bits: the original works on one `r0` copy of `x` and compares before masking, ours masks first),
+`0x281b8` (`vgMultMatrix`: same nine cleaned values as `vgLoadMatrix` but the local `float[9]` changes which of them
+spill and which stay in `r10`, `r9`, `r8`). Not tried: `0x3f8f0`, `0x41268`, soft-float `0x42074`, `0x420cc`, `0x42190`,
+`0x42358`, the non-PIC tail from `0x46bbc` and most of the engine at `0x25xxx`-`0x3exxx`.
+
+Facts from the fourth pass:
+
+- An object may end at `2 mod 4` only when the next unit is a C object: `hgeglcaveat` (`0x249a4`-`0x249e2`) then
+  `hgeglconformant` (`0x249e2`-`0x249fc`). An asm unit after it moves by 2.
+- A call whose pushed argument (`add #-4,r15`) is popped by the epilogue's `add #N,r14` is the last statement of a
+  function that returns early elsewhere: `if (cond) { error; return; } call(...);`. With an `if`/`else` join the pop
+  is emitted straight after the call (`vgSetf`, `vgSetiv`, `vgGetParameterfv`).
+- Parameter checks of the OpenVG API: `if (a | b)` of two `==` tests is two inline `==` helpers (`vgiTypeIs`), a flag
+  reused later (`z <= 0 && ...`) is a local assigned once, `z = values == 0; c = count > 0; if ((z & c) || ...)`.
+  `vgGetVectorSize` is a `switch` listing every case of the byte jump table.
+- A float result chosen between `0.0f` and a stored field through `lds`/`fsts` to `fr1` is `int r; if (ctx == 0) r =
+  0; else { int e = ...; ...; r = e; } return r;` (`vgGetError`).
+- Constants loaded as a pair (`mova; fmov @r0+,fr1; fmov @r0+,fr2`) are two locals assigned right before the stores,
+  after the call that precedes them (`vgLoadIdentity`, `vgLoadMatrix`).
