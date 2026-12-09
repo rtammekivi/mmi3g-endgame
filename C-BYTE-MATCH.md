@@ -488,7 +488,9 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   its `mov` with cost 0 and loses an equal-priority tie to any independent store. Lower that store's priority
   instead: it got it from an output dependence on the store through the add, so a type with its own alias set there
   (`long flags` among `int` fields) and that store placed before it in the source give the original's order
-  (sPhone_Callback; `-fsched-verbose=6 -dR` prints each insn's priority and the ready lists per cycle).
+  (sPhone_Callback; `-fsched-verbose=6 -dR` prints each insn's priority and the ready lists per cycle). In
+  SMS_PhoneSMSPeekDetail_Call the `req` store issued before `add #96` lost its tie once `long storage` in the request
+  struct dropped its output dependence on the later `resp.result` store.
 - **Store run out of source order**: a run of independent zero stores that sched2 issues with some offsets first
   (`@(4,r2)`, `@(12,r2)` ahead of `@(0,r2)`) while the original keeps source order has an extra dependent on those
   stores: a later store at the same offset from the same register after `add #60,r2` looks like the same address,

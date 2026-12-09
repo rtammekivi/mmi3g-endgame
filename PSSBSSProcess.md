@@ -924,17 +924,6 @@ standalone and were not swept.
   block); volatile only in the two tests or the cse path flags don't get below 101. Retry 3: a non-volatile
   draft with every cse/ifcvt/crossjump flag and path lengths 1-11 gives 106 at best (`-fno-cse-follow-jumps`), and
   a greedy asm-block search on `o`/`kind` (two rounds) 76: the shape is still wrong, not the allocation.
-- SMS_PhoneSMSPeekDetail_Call (080956cc) and SMS_PhoneSMSReadDetail_Call (08095990), PeekDetail's C in
-  out/wip/pss-mid4: with `int *const pResult` and `struct SMSEntry *const pSMSEntry` the entry copy and registers
-  match; 55 halfwords from the resp stores on: the original stores `resp.entry` through `r12 = r14 + 96` (`mov
-  r14,r12; add #96,r12`), ours through the `r14 + 64` base of the req stores and sets r12 by `mov #96; add r14`.
-  Statement and declaration orders, `long` fields, a BLKmode resp and `pSMSEntry` for the clears tried. Repeated
-  rounds of the scripted occupy/asm-use/constant-use search get 53 halfwords (out/wip/pss-low-c).
-  Retry (unpark-pss-b15, out/wip/unpark-pss-b15/SMS_PhoneSMSPeekDetail_Call.c, 2 halfwords; the same C is 2 off
-  at ReadDetail's 08095990 too): the resp stores and clears are an inline `sInitResp(&resp, pSMSEntry)` (`r->entry =
-  e; r->result = 0; r->entry->name[0] = 0; ...`), which gives the `r14 + 96` base for both stores. Left: sched2 issues
-  the `req.index` store before `add #96,r12` (both priority 44; the original has the add first). Store orders,
-  helper `const`s, a `sInitReq` helper and clear orders don't change it.
 - SMS_GcfMsgMgr_Call_DeleteEntryCB (08094920, early draft in out/wip/pss-r2, 452 halfwords differ, 606 against 610):
   sSMS_DeleteEntry and sSMS_CheckObject inlined (strings name both), frame 80: obj 0, storage 36 (`unsigned`), count
   40, items 44, index 48, result 52, value 56, str 60, spills objectId/mode 64/68 and CheckObject's ret/ok 72/76.

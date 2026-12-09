@@ -817,8 +817,10 @@
 080953d0 src/PSSBSSProcess/SMS_PhoneSMSReadProperty_Call.c
 08095578 src/PSSBSSProcess/sSMS_PhoneSMSReadProperty_callDataComposeFunc.c
 080955d0 src/PSSBSSProcess/sSMS_PhoneSMSReadProperty_respDataDecompFunc.c
+080956cc src/PSSBSSProcess/SMS_PhoneSMSPeekDetail_Call.c
 08095844 src/PSSBSSProcess/sSMS_PhoneSMSPeekDetail_callDataComposeFunc.c
 080958b8 src/PSSBSSProcess/sSMS_PhoneSMSPeekDetail_respDataDecompFunc.c
+08095990 src/PSSBSSProcess/SMS_PhoneSMSReadDetail_Call.c
 08095b08 src/PSSBSSProcess/SMS_PhoneRegisterEvents_Call.c
 08095c1c src/PSSBSSProcess/sSMS_PhoneRegisterEvents_callDataComposeFunc.c
 08095ce8 src/PSSBSSProcess/sSMS_PhoneRegisterEvents_respDataDecompFunc.c
