@@ -631,47 +631,11 @@ to 195, and `long x100`, 171 to 169), and no `else` initialiser, `||` merge or `
   holder (+12, inline dtor `if (p) delete[] p; p = 0`), the queue (+16, built from `&cb` and the count), the queue
   callback (+64, `throw()` dtor) and the mutex (+72); the body of the dtor is `Destroy()`. A dummy first virtual
   keeps the vtable out.
-  Parked in `src/io-media-nvidia/park/`: `FUN_08106f00` (`CBuffersHeap::get`, `cbuffers_heap_get.cc`, 2 of 208): the
-  threading of the constant result into the fail block was gcse's jump bypass; the client file's inline get
-  (`cbuffers_ref_get.cc`) with the caller's success path inside `if (__builtin_expect(r >= 0, 1))` keeps the join
-  and its `cmp/pz` as the original. Left: `r` in r11 and the `this + 64` base in r10 (the original the other way
-  round), and the fill stores scheduled differently. An `int r` result variable in the inline with an asm launder
-  before its `return` gives 43 but the same swap; an expect sweep over all five tests, an r10-pinned `r` and
-  `__asm__ volatile ("")` forms don't help. The swap is global's priority order: `this + 64` (9 refs over 79
-  insns) narrowly outranks `r`, and five empty volatile asms at the head of the success path lengthen its range
-  enough (four with no pin don't; 46 to 18, no pins). An empty volatile asm between the length and data stores with
-  `pos` before `data` in the source gives the original's store order (17). Left: regrename only, the fill pointer
-  in r12 against r11 and the unlock tails' call registers; void/int over add_ref, release, lock and unlock (16
-  combinations) and all 24 fill-store orders don't move them. In `-dn` the fill pointer's chain (r1 before
-  renaming) takes r11 as the lowest free register with tick 0, so the original either had a rename into r11
-  earlier (a copy cprop later deleted) or the pointer's pseudo in r11 before regrename.
-  b33: the release block's call address takes r8 where the original has r13 even without the asm use of `out`
-  (8); the `r < 0` and no-memory tails as `goto` targets in either order, or the success fill inside `if (d != 0)`
-  with the no-memory tail after it, are 8-15.
-  b23: real `CBuffer` virtuals (`int`/`void` add_ref and release) are 17-21; replaying the ticks, the second
-  unlock tail must be renamed before the first and the release address still lands in r8, not r13.
-  b24 (2 of 208): asm uses of `n` and `out` after the failure arm's unlock (17 to 8 to 2). Left: the release
-  address in r8 against r13. With `n` alone that block renames unlock r11, avail r13, release r8; the original's
-  avail r14 and release r13 need r13 ticked once before block 6 (the `new` address's r8), a rename the original
-  has and ours lacks. Pinned r0-r14 dummy pairs over every statement pair up to 6 apart, a pinned r8 around the
-  release (r10), r0-pinned `add_ref`/allocator results and extra dummy chains in the inline get are 8-72.
-  b30: the avail sum (renamed before the release in that block) must see r13 busy and the release must see it
-  free; an r13 placeholder (`=r` asm after the release, use after the unlock) moves `out` off r13 in global (67),
-  and the `r < 0` tail as an early `if (0)` block or a leading `if (r < 0)` is 29-152.
-  b26 (fresh rewrites): inline `give_back`/`alloc` helpers, a `goto`-shared failure tail, an early `r < 0` return
-  and `(r = get()) >= 0` are 46-152; the clean form keeps the r10/r11 swap. b29: the `!d` arm as a `goto` to a
-  tail after the final return is 11 (fill pointer r11), `r < 0` as a `goto` to the restore tail stays 2.
-  b34: the release address as an r13-pinned function-pointer local is 70 (17 without the `n`/`out` uses); any
-  test spelling with the `r < 0` tail first in the source (`!(r >= 0)`, empty then-arm) lets gcse thread the
-  `0x80000012` result past the test (118).
-  b35 tick replay (first rename ticks 0, every rename ticks, a chain can't keep its own register): the release
-  address needs r13 older than r8 (ticked by the `new` arm, block 6) and r10 (the `nv_heap_alloc` arm), and the
-  avail sum before it in the same block needs r13 newer than r14. `out` keeps r13 busy in every block before the
-  no-memory one except the `r < 0` tail, which renames its avail sum into r13; so the original renamed that tail
-  before the allocation arms, a pre-`bbro` order no source here gives without threading the join. Ruled out: the
-  inline get with its success arm first (8, as without the `out` use), the success path as an `if (0)` or `goto`
-  target (8-118), the release call through a pinned vptr or function pointer in r0-r14 (2-3 with the `out` use),
-  and an r13 dummy over the no-memory block's avail sum (67-83: global moves every pseudo off r13).
+  `cbuffers_heap_get.cc` (`CBuffersHeap::get`, 0x8106f00): the inline get returns its `0x80000012` through an
+  asm-laundered local, so gcse can't thread it past the caller's test, and the caller tests `r < 0` first with the
+  restore tail as the then-arm. That tail block is then renamed before the allocation arms, as in the original
+  (r13 free for the release address). Two empty `asm volatile` after the tail's unlock lengthen `r`'s range so
+  global puts `n` in r9 and `r` in r10, and the release block needs no asm use of `n` or `out`.
   `CBuffersFixed::get` (`FUN_08106bc0`) and `CBuffersReference::get` (`cbuffers_ref_get.cc`) match as the client
   file's inline get: `pos` stored before `size`, and `ref` cleared as `*(char **)&e->ref` so the store keeps its
   place after `x36`.

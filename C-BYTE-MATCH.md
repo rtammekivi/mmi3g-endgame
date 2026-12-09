@@ -2808,6 +2808,14 @@ neighbouring stores matched them from 69 and 79 (`nvma_rgb_surf_create.cc`, `nvm
   the original keeps `r` in a call-saved register and returns through `cmp/pz`. The caller's success path inside
   `if (__builtin_expect(r >= 0, 1)) { ... }` with the failure after it keeps the join (io-media-nvidia
   `cbuffers_heap_get.cc`, 141 to 46; `cbuffers_ref_get.cc` matched that way).
+  When the failure arm must come first (its block renamed before the success path's, so its ticks land earlier),
+  launder the constant inside the inline instead, `int k = K; __asm__ ("" : "+r" (k)); return k;`: the bypass
+  has no constant to thread, so `if (r < 0) { tail } ...` keeps the join and puts the tail first in block order
+  (`cbuffers_heap_get.cc`, 2 to 0). A laundered `r` after the call hides the success path's 0 too (107).
+- **Two call-saved pseudos swapped by global**: empty `asm volatile ("")` lines in a cold block where only the
+  higher-ranked one is live lengthen its range and drop its priority without new refs; one asm use of the other in
+  a hot block or three in cold ones overshoot (the log2 of its ref count steps up past a third pseudo). Two
+  asms after the `r < 0` tail's unlock put `n` in r9 and `r` in r10 (`cbuffers_heap_get.cc`).
 - **An arm's one-insn update hoisted above its own branch** (`sub r5,r7; bf L` where the original branches first,
   or `sub; bf end` with the clamp block as the fallthrough): ce2's IF-CASE-1/IF-CASE-2 move a cheap arm into the
   test block when what it sets is dead on the other path. An asm use of the variable on the other path keeps it

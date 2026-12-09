@@ -74,8 +74,11 @@ char *nv_heap_alloc(unsigned n) __asm__("FUN_0816fec0");
 static inline int cbuffers_get(CBuffersHeap *p, CBuffer **out)
 {
     CBuffer *e;
-    if (!q_get(&p->q, &e, 0))
-        return 0x80000012;
+    if (!q_get(&p->q, &e, 0)) {
+        int k = 0x80000012;
+        __asm__ ("" : "+r" (k));
+        return k;
+    }
     e->vt->add_ref(e);
     e->pos = e->data;
     e->size = p->esize;
@@ -100,36 +103,31 @@ int cbuffers_heap_get(CBuffersHeap *p, CBuffer **out, unsigned n)
     p->avail -= n;
     mutex_unlock(p->lock);
     int r = cbuffers_get(p, out);
-    if (__builtin_expect(r >= 0, 1)) {
+    if (__builtin_expect(r < 0, 0)) {
+        mutex_lock(p->lock);
+        p->avail += n;
+        mutex_unlock(p->lock);
         __asm__ volatile ("");
         __asm__ volatile ("");
-        __asm__ volatile ("");
-        __asm__ volatile ("");
-        __asm__ volatile ("");
-        char *d;
-        if (__builtin_expect(p->use_new != 0, 1))
-            d = new (std::nothrow) char[n];
-        else
-            d = nv_heap_alloc(n);
-        if (__builtin_expect(!d, 0)) {
-            (*out)->vt->release(*out);
-            mutex_lock(p->lock);
-            p->avail += n;
-            mutex_unlock(p->lock);
-            __asm__ volatile ("" : : "r" (n));
-            __asm__ volatile ("" : : "r" (out));
-            return 0x80000010;
-        }
-        CBuffer *b = *out;
-        b->size = n;
-        b->len = n;
-        __asm__ volatile ("");
-        b->pos = d;
-        b->data = d;
-        return 0;
+        return r;
     }
-    mutex_lock(p->lock);
-    p->avail += n;
-    mutex_unlock(p->lock);
-    return r;
+    char *d;
+    if (__builtin_expect(p->use_new != 0, 1))
+        d = new (std::nothrow) char[n];
+    else
+        d = nv_heap_alloc(n);
+    if (__builtin_expect(!d, 0)) {
+        (*out)->vt->release(*out);
+        mutex_lock(p->lock);
+        p->avail += n;
+        mutex_unlock(p->lock);
+        return 0x80000010;
+    }
+    CBuffer *b = *out;
+    b->size = n;
+    b->len = n;
+    __asm__ volatile ("");
+    b->pos = d;
+    b->data = d;
+    return 0;
 }
