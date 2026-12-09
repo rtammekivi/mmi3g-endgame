@@ -69,7 +69,6 @@ int nv_socket_get_host_info(NvSocket *s, NvHostInfo *info) __asm__("FUN_0816e780
 int nv_socket_get_host_info(NvSocket *s, NvHostInfo *info)
 {
     char name[0x200];
-    struct in_addr a;
     struct hostent *h;
     int i;
 
@@ -82,10 +81,8 @@ int nv_socket_get_host_info(NvSocket *s, NvHostInfo *info)
     for (i = 0; h->h_aliases[i] && i < 5; i++)
         strcpy(info->aliases[i], h->h_aliases[i]);
     info->naliases = i;
-    for (i = 0; h->h_addr_list[i] && i < 5; i++) {
-        memcpy(&a, h->h_addr_list[i], 4);
-        strcpy(info->addrs[i], inet_ntoa(a));
-    }
+    for (i = 0; h->h_addr_list[i] && i < 5; i++)
+        strcpy(info->addrs[i], inet_ntoa(*(struct in_addr *)h->h_addr_list[i]));
     info->naddrs = i;
     return 0;
 }

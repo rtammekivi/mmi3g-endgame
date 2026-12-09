@@ -1500,8 +1500,7 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   send's flag from a `bool oob` as `oob ? 1 : 0`, recv's peek error through a `ret` local; left in both: the
   `send`/`recv` address load sits after the `n` test where the original has it before, and no loop form,
   `-fno-loop-optimize` or a function-pointer local moves it; recv's `fd` lands in r4 where the original loads r1
-  and copies), `FUN_0816e780` (`nv_socket_host_info.cc`:
-  address loop registers and stack temp base), `FUN_0816efc0` (`nv_socket_select_lists.cc`: constant register setup,
+  and copies), `FUN_0816efc0` (`nv_socket_select_lists.cc`: constant register setup,
   ~79 lines).
 
 ## CNvSocket wait, allocators and CNvFileHandleQnx (0x816f260 on)

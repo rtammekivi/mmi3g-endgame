@@ -619,6 +619,8 @@ Before rewriting control flow or shuffling locals, verify every callee and param
 - **Frame 4 bytes short**: list every r15-relative offset each side touches (resolve `mov #n,rX; add r15,rX` bases)
   and diff the lists; the first offset where they part is the missing pseudo's slot, and the instruction using it
   names the value (`nv_conn_req_file_copy.cc`: a call's result reused `r` where the original has a second `int`).
+  A frame 4 bytes larger in ours can be a `memcpy` into a small local passed by value: pass the dereferenced pointer
+  instead (`inet_ntoa(*(struct in_addr *)p)`, io-media-nvidia `nv_socket_host_info.cc`, 70 to 0).
 - **Store issued too late**: a store sched2 places later than the original (an independent compare goes first) gains priority from an output dependence: give it the alias set of a later store in the block (`void *arg` stored before a `void *` global field, bt_secModeSet). A global's address loaded in the compare block, before the branch, is a block-local `g = &glob` with a store in every arm. The reverse, a frame store issued before a constant load the original puts first, drops that priority with a type unlike the later stores (`void *type` among `int` fields, obsrv_putStart).
 - **A field load the original keeps after a frame store** (the load last before the `jsr`, in a crossjumped tail):
   give the field the stored local's type, so they share an alias set: `void *srv` with `void *ptr` stored first,
