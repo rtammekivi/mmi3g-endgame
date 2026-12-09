@@ -387,6 +387,7 @@ object setfield28 .text 00038c2c 00038c4c
 object sema_signal2 .text 00038c4c 00038cb4
 object pool_shutdown .text 00038d30 00038dc4
 object ptrdist .text 000390c8 000390f4
+object queue_sendclose .text 000398f0 000399ac .rodata 00055bb8 00055bcc
 object stub_ret0 .text 00039b48 00039b58
 object ipc_mqueue_init .text 0003a2c8 0003a338
 object ipc_mqueue_deinit .text 0003a338 0003a3c0
