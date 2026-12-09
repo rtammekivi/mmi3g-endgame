@@ -34,8 +34,10 @@ object vec_mac2 .text 000135f0 0001363c
 object field_ptr_8c .text 00015924 00015952
 object field_ptr_100 .text 00015952 00015980
 object copy_info2 .text 00015980 000159ec
+object release_obj8 .text 00015ab0 00015bc4
 object field_ptr_28 .text 0001602c 00016058
 object reset_limits .text 000162d8 0001632c
+object release_obj6 .text 00016674 00016788
 object field_ptr_84 .text 00017544 00017574
 object vec_cmp .text 000197d4 00019828
 object blend_complex .text 00019828 000198cc
@@ -92,6 +94,7 @@ object field_ptr_5c .text 0002a420 0002a44c
 object init_obj_b .text 0002a54c 0002a5b8
 object release_obj4 .text 0002a820 0002a8c0
 object field_ptr_21c .text 0002b408 0002b438
+object release_obj7 .text 0002bd50 0002be48
 object nearest .text 0002be48 0002bec8
 object field_ptr_2c .text 0002e4b4 0002e4e0
 object release_tree .text 0002e654 0002e6e8
