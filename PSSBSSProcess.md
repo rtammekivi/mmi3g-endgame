@@ -395,6 +395,16 @@ sNetAccess_ProcessThread 172 to 101, sDataAccess_Common_RespCB 759 to 421; none 
 7-halfword r4b draft), AT_Process, sdp_deCheck, sml_b64Encode, AT_strtoul, sNetAccess_RecvSermuxPorts,
 bt_lnkReqDrop, bt_hciEventIn, PB_GcfMsgMgr_Call_DownloadCB, SimService_Init, GPhoneLoader_Poll and DataAccess_Init.
 
+Round a40 (out/wip/unpark-pss-a40: `wdrop.py` drops each workaround of a draft, singly and in pairs: asm
+statements, an asm's `volatile`, hard-register pins, volatile casts and qualifiers, `__builtin_expect`, `*&`,
+`nothrow`, `*const` with `CONST=1`, and each file flag beyond `-Os -fno-gcse`; `g2.py` is a39's greedy with these
+drops, `RAW=1` ranking by raw halfwords; `border.py` lists the order of pool-loaded string and callback addresses
+in the firmware against ours with the size drift; `secdiff.py` diffs one address range) ran the drops over the a39
+greedy drafts and the drafts before them (map.txt), 30 functions of this list. No match and no real gain: AT_Process
+and GPhoneLoader_Poll only trade aligned for raw lines, AT_strtoul's `*&` drop is 36 to 34 aligned at 132 raw, and
+sPhonebook_BckGrndDwnldStorage's two `*const` drops cut raw lines (1761 to 615) at far more aligned ones (1707).
+sDataAccess_Common_RespCB went from 1548 to 1022 raw halfwords (its entry).
+
 - DataAccess_Init (08061e24, C in out/wip/pss-low11, sDataAccess_CheckDefValues inlined): the field stores, the
   `cfg == 0` flag spill and the config reads match; the PropertyFilter part is a `switch (r)` with `case 9` first and
   a `filter = m->filter` pointer local (r8 with `add #1`/`add #37` stores). The loop is left: the original keeps `i`
@@ -436,6 +446,17 @@ bt_lnkReqDrop, bt_hciEventIn, PB_GcfMsgMgr_Call_DownloadCB, SimService_Init, GPh
   original's `call` in r13 with `ret` spilled means one more call-crossing pseudo held r12 before them: its
   handlers keep frame addresses (`r14 + 0x100`, `+ 0x11c`) in r12 across their calls. The draft is also 122
   halfwords short, so the handler bodies come first.
+  Round a40 (out/wip/unpark-pss-a40/sDataAccess_Common_RespCB.c, 1022 of 1934 raw halfwords, from the a39 g1 draft's
+  1548): the block order was already right (`border.py`: all 85 string and callback loads in the firmware's
+  order). Three changes give the original's prologue, frame (0x140) and first 0x24e bytes: the call name read
+  into `n` for the null test and the first strcmp, copied to `name` for the rest of the chain (`else if (name = n,
+  m->scPull != 0 && ...)`: the original's `mov.l @r1,r5; tst r5,r5; ... bt.s; mov r5,r8`); `struct DA_call *const
+  call` on the function and on the four read helpers, so the inliner substitutes `call` instead of spilling a
+  copy (the same on `m` puts `ret` in r13); and a39's both-arms `malloc` in the PBFTP abort undone (1321 to 1059).
+  Left from 0x24e: the IrMC abort's `ident = 0` stores the strcmp result (ours copies r0 to r1 in the `bt.s`
+  slot) where the original stores the `m->type` register its `tst` proved zero, a `switch (m->type)` does not change
+  it; the helpers still copy `m` (r11). Greedy both-arms and workaround drops after this find only `m->fbus->f4 =
+  0` in both arms of the fbus abort.
 - DeviceData_Init (0807a6b4, 0x1160 bytes, sDeviceData_GetConfigParams inlined; unfinished draft in
   out/wip/pss-r1c/DeviceData_Init.c: struct, externs and the inline up to PreferredServiceOrder written, not yet
   compiled). Shape of the rest, from the asm: it is Phonebook_Init's pattern with `calloc(1, 0x748)` instead of
@@ -851,6 +872,11 @@ bt_lnkReqDrop, bt_hciEventIn, PB_GcfMsgMgr_Call_DownloadCB, SimService_Init, GPh
   (pre-dbr each leaf is `bt case; bra yes`; the `bra` copies `yes`'s `mov #1,r0` into its slot and the `bt` then
   steals it from that filled fall-through), so the original's `bt` must have found a label in front of its
   fall-through (own_thread_p fails on any code label there).
+  Round a40 (out/wip/unpark-pss-a40/sd3): in the original each leaf's fall-through is `mov #1,r0; bra; add #4,r14`
+  with the `mov` outside the slot, i.e. a `r0 = 1; goto return` block of its own before dbr, where ours is `bra yes`.
+  A labelled default (`dflt: return 1;` after the switch, jumped to from case 0x30's `n == 0`, from the loop exit or
+  both), plain `return 1` after the switch, `yes:` falling out of the switch and those exits as `goto yes` are
+  13-30 aligned lines. `-freorder-blocks` (bb-reorder's tail copies; off at `-Os`) is 79, `-ftracer` 44.
 - bt_lnkReqDrop (081eed44): 38-case switch. The original saves r9 but never uses it and shares one `return 0` block;
   compare cases return through `bt.s`/`bra` pairs. An `int ret = 1` returned everywhere saves r9 but keeps it live;
   plain `return 1` drops the r9 save; a `ret` set per case uses it.
