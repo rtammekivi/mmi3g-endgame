@@ -246,6 +246,7 @@ object cfg_lookup .text 0000c1d8 0000c230
 object cfg_lookup2 .text 0000c438 0000c490
 object node_free .text 0000c834 0000c888
 object cdm_throwmsg .text 0000c96c 0000c9fc
+object list3_freeall .text 0000df2c 0000df90
 object configmgr_get .text 0000f6f8 0000f938
 object configmgr_deletekey .text 0000ff98 00010008
 object configmgr_freestringarray .text 0001017c 000101e4
@@ -264,8 +265,10 @@ object gcfdecollator .text 00015a10 0001603c
 object decollator_setcb .text 000162b4 000162d8
 object cdchannel_wake .text 00016c4c 00016c98
 object hostagent_setsamhandle .text 00016dd0 00016df0
+object hashmask .text 000174d4 00017534
 object tcpcom .text 00017a38 000180b4
 object memmgr .text 000180b4 0001887c
+object sssmonitor_gcftext .text 000191dc 00019240 .rodata 00044164 0004416c
 object sssmonitor_gethandle .text 0001ef2c 0001ef68
 object sssmonitor_write .text 0001f8c0 0001f91c
 object msgqueue .text 0001fdd8 00020380
@@ -283,8 +286,13 @@ object paco_storearray .text 00025144 00025194
 object paco_releasearray .text 0002539c 000253ec
 object strcmp_ref .text 00027b1c 00027b54
 object scfservice_deinit .text 0002b194 0002b204
+object integrity_text .text 0002c9c4 0002ca2c .rodata 00050330 0005038c
 object iscore_cbctrlreset .text 0002ef28 0002ef80 .rodata 000512a0 000512d0
 object list_pushfree .text 00030dac 00030f2c
+object list2_freeall_a .text 00031070 000310cc
+object list2_freeall_b .text 000311f8 00031254
+object list2_freeall_c .text 0003139c 000313f8
+object strarray_reset .text 00031918 0003197c
 object mutex_reset .text 00031c38 00031c90
 object resource_reset .text 00032214 00032260
 object resource3_reset .text 00033330 00033384
@@ -297,6 +305,7 @@ object gcfstrarray .text 00036d70 000376b8
 object free_if_empty .text 000376b8 000376f4
 object speechapiserver_setrouter .text 00038110 00038130
 object speechapiserver_stop .text 00038358 00038400
+object pool_push .text 000384e4 00038540
 object setfield28 .text 00038c2c 00038c4c
 object ptrdist .text 000390c8 000390f4
 object stub_ret0 .text 00039b48 00039b58
