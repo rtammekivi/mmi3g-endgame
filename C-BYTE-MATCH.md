@@ -1979,6 +1979,12 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   renamed into the next free register. A direct callee whose address loop-invariant motion hoisted (spilled, then
   reloaded into r1 at the call) needs `-fno-function-cse` in the file's flags for the same r0 tie
   (`nv_h264_reflist_reorder_list.cc`).
+- **Two call-saved locals swapped by global's priority**: global ranks allocnos by `log2(refs) * freq /
+  live_length`, so a loop variable updated in place in one arm (`pred -= d;` then `pred = no_wrap;`) is dead between
+  the two and ranks above a counter live through the whole loop. `int t = pred - d;` keeps it live, lowers its
+  rank and gives the counter the lower register (`nv_h264_reflist_reorder_list.cc`, 25 to 10, with `max_pic_num`
+  set first in each arm of the field test). The `-dg` dump's `regs to allocate` line lists the allocnos in rank
+  order.
 - **Regrename ticks from an error block's place**: when every pick in a block is right but one register older or
   newer, count the blocks regrename visits before it: blocks go in insn order before bbro, so a cold failure arm
   that sits early in the source renames its chains first. A `goto fail` to a block at the end ran it last;
