@@ -663,27 +663,6 @@ copies), NetAccess_Init, PhoneCtrl_Init and the WBXML decoder compile standalone
   with the separate `idx` (`out[idx]`, `out[idx + 1]`, `idx += 2`). The `toa` switch needs `int t` (signed `cmp/gt`).
   volatile `lo`/`hi`, a `nib[2]` array, and separate arrays for the low (slot 12) and high nibble (slot 1) with
   `d[0] = e[0]` after the loop tried.
-- Sermux_Receive (0815cf18, 612 bytes, C in out/wip/unpark-a3, 19 of 306 halfwords, right size, all registers
-  right): one `n` for the case 3/4 length, the FCS header length (`n = f->len > 127 ? 4 : 3`) and the frame length
-  (computed before the FCS compare) gives the spilled `len`/`step` (frame 200 with `out[0xc0]`); `*f->wp = c;
-  f->wp++;` as two statements, case 1's `d` block-local with the good path first, cases 3/4 as nested `if (n != 0)
-  { if (n > 180) err else 5 } else 6`, `step = len >= left ? left : len`, and `unsigned long errors` (alias set
-  apart from `state`, which schedules the `mov #5` first). Left: the loop-exit `bf.s` takes `mov #6,r1` in its slot
-  where the original takes the step's `mov #1,r0` (also the return value, so the epilogue's own `mov #1,r0` goes).
-  sched2 orders the epilogue `add #100` before `r0 = 1` by fixed priority; the original's return set probably sits
-  in a block of its own (a second jump to the return label). `for`/`do`/`goto out`/`for (;;) if (len == 0) return
-  1`, `int ret`, `step = 1` initialisers and the file-flag sweep don't give it.
-  Retry: the RTL exit is one `bt` to the epilogue that SH's machine reorg splits into `bf/s top; bra epilogue`.
-  dbr fills the `bra` first (simple pass, the epilogue's leading `add #100`), then the `bf/s` from the loop top,
-  where it skips `mov #1,r0` and takes `mov #6,r1`; the original takes `mov #1,r0` there, after which the
-  epilogue's return set is redundant. sched2 orders the loop top the same in both. A return value pinned to r0
-  behind a volatile asm puts `mov #1,r0` in the `bra` slot (19), `return step` with `step = 1` before the exit test
-  (296), `char`/`unsigned` returns and barriers at the loop top/bottom don't help.
-  Round a5: `__builtin_expect` on the loop, switch, FCS, error and `left` tests, do-while and goto exits,
-  `ret`/`one` variables and `return step` forms leave the `bf.s` slot on `mov #6,r1`.
-  Round a23: the ce3 IF-CASE-1 hoist (fbusl2cTransport_Close's `return 4` last) can't fire: the `return 1`
-  block falls into the epilogue, and `for (;;)`/goto/early-return shapes that give it a jump of its own lose the
-  entry-test copy (288) or the latch-to-top crossjump (277).
 - DialUp_GetGPRSContext (08161f20, C in out/wip/pss-r5c, 323 of 440 halfwords, 12 bytes short): `AT+CGDCONT?`
   over `/dev/<device>`, then two passes per `+CGDCONT: ` line (pass 1 sizes and reallocs the 24-byte entry array
   with its strings behind it, pass 2 fills it). Control flow and the two `switch (field)` (jump table for the field

@@ -31,6 +31,9 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   reads them: give its definition the unused parameters (its code stays the same) and pass them
   (libpdiparser's `PDI_Unescape(..., encoding, charset)`).
 - **`void` vs `int` return type**: declaring a `void` callee as returning `int` marks `r0` live/defined after the call, shifting register allocation and `-frename-registers` across the whole block (e.g. `CNvAudioNVTI::Tick` dropped from 40/192 diffs to 0 by changing `virtual int Notify(...)` to `virtual void Notify(...)`). On SH-4 an `int` callee whose result is unused gets its address loaded into `r0` early (sched2 hoists it); `void` loads it late into `r1` (obex_serverEvent, with obex_sendData a `void` wrapper around a tail call). Sweep it per callee: `nv_h264_ctx_skip_mv.cc` went from 59 to 11 with one callee `void`.
+- **The function's own `void`**: a `mov #1,r0` in a loop-exit delay slot with no `mov #N,r0` in the epilogue is
+  the loop's own constant, not a return value: Sermux_Receive is `void` (as Ghidra says), and a `return 1` kept it
+  parked through 20 rounds of slot-fill shapes.
 - **A parameter copied in a later block**: `mov r5,r8` in the delay slot of a `switch` range test, with the calls
   before it passing the incoming `r5` (`mov r5,r4`), is a block-local copy (`struct SIMClient *c = arg;` inside the
   `if (ev != 0)` block), not the parameter itself; the entry block's `mov r4,r9; tst r9,r9` then follows too.
