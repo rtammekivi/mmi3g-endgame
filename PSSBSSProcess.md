@@ -222,7 +222,7 @@ from the start of this list to bt_l2chEvent, each relational compare with its op
 DmlMgr_..._SysCallRegisterDmlServiceCB 45 to 42 (the vendor-table helper `unsigned char`), sdp_reqValid raw 196 to
 180 (aligned 73 to 75); btlink_devctl's write helper as `unsigned char` is raw 101 but aligned 37 (and wrong for its
 -1). A one-flag sweep (including `--param max-crossjump-edges=5`) over bt_l2chCfg, bt_hciReqFind, sdp_deCheck,
-Sermux_Receive, SIMClient_callback, sDmlMgr_IdentifyDevice, bt_muxTxNext and
+Sermux_Receive, SIMClient_callback, sDmlMgr_IdentifyDevice and
 sPhonebook_DAPhonebookEntry_EvntCB moved none of them. No draft existed for sDataAccess_Common_RespCB, sNetAccess_WriteCallback and
 GPhoneLoader_Poll (round a20 drafted the last).
 
@@ -727,18 +727,6 @@ raw only: sPhonebook_DAPhonebookEntry_EvntCB 212 to 78, DataAccess_Call_ExportVC
   16` for the base), because `g` dies at the `g + 64` add after `p`. The original's `mov r8,r10` before `add
   #49,r8` means its `g + 64` came first. Direct field stores, `g->f31`/`g->f30`, post-decrement and `c` before or
   after `p` are 74-117; `-fno-regmove` fixes nothing else (177).
-- bt_muxTxNext (081f76a4, C in out/wip/pss-bt2, 84 of 198 halfwords): round-robin over the mux DLC list. The loop
-  matches with the empty-queue test written in the `while` condition (`while (txq empty || !ready(m))`, threaded
-  straight to the advance) and the rest of the readiness test as a static inline that returns a materialised flag
-  (`if (x) return 1; return 0;` for the credit check, `?:` for the 0x10 bit); an `__asm__ volatile ("" : : "r" (m))`
-  before the `dl_pop` puts `m` in r10. Left: after the loop the original computes `&bt_glob.mux[m].f104` once into
-  r11 before the state tests and reloads `*r11` after the calls, and its two failure tests share the `flags &= ~8`
-  tail; ours indexes `@(r0,base)` and recomputes the base after `dl_pop`. A `struct dl **cur` local, the after-loop
-  expressions without `d`/`c` and the asm elsewhere are 90-128.
-  Retry: a `struct dl **cur = &bt_glob.mux[m].f104` after the loop (the original's r11) folds into one
-  `G + 0xf1b4` constant and loses the shared `G + m * 0x760` base (r9) that f13c and the flags use after the calls;
-  the volatile asm on `m` flushes cse there. if/else, `goto out` and nested forms with `cur` are 112-175; the
-  asm-block search (two rounds, m/start/c/d/f/cur) reaches 85 from the plain draft, so the shape is still wrong.
 - bt_chCreditSend (081f74bc): over 200 lines. The original zeroes r10 in the prologue and keeps it for the frame's
   `credits = 0` store far below, holds `&c->f51`/`&c->f52` in r11/r12 and indexes the DLC flags as `@(r0 = 0xf0b8,
   &bt_glob + (m * 118 + j) * 16)`; a zero-initialised local and a single flags load did not reproduce that plan.

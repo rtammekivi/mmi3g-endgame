@@ -1131,6 +1131,10 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   after the loop body's `bra` back to the top, where ours branches over an inline `bra exit; mov #4` at the last
   test, come from the last test written as `if (i < *len) out[i++] = lo; else return 4;`: its `else` block is laid
   out after the loop body and the other `return 4`s crossjump into it (bt_utf8ToUtf16).
+- **Else arm laid out before the statement after the `if`**: `if (x == 2) {A} ...` where the original puts the
+  failure block between A and the update that follows A (`bra` from A over it) is `if (x == 2) {A} else {B;
+  return;} C;`, with C after the `if`/`else`, not inside the `== 2` arm. A volatile asm that pinned a register in
+  the wrong shape breaks the right one, so drop it when the block structure changes (bt_muxTxNext).
 - **Counter decremented at the loop head**: a loop whose `else` arm ends `bra L` with `L` an `add #-1,rI` right
   before the loop test, fallen into from `mov rN,rI` (`i = n - 1`), is `i--` written last in that arm
   (`off += len + 8; i--;`), crossjumped with the initialiser's decrement; `i--` first keeps them apart
