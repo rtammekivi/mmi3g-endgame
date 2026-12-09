@@ -387,6 +387,8 @@ Before rewriting control flow or shuffling locals, verify every callee and param
 - **Store issued too late**: a store sched2 places later than the original (an independent compare goes first) gains priority from an output dependence: give it the alias set of a later store in the block (`void *arg` stored before a `void *` global field, bt_secModeSet). A global's address loaded in the compare block, before the branch, is a block-local `g = &glob` with a store in every arm. The reverse, a frame store issued before a constant load the original puts first, drops that priority with a type unlike the later stores (`void *type` among `int` fields, obsrv_putStart).
 - **A field load hoisted above an `int` store in the original only**: the loaded field is an `enum` (its own alias
   set in C++), not `int` or `unsigned`; `may_alias` and `volatile` go the other way (nv_ps_parser_add_audio.cc).
+  The same holds in GCC 3.4 C: an `enum` field of a local struct let sched2 issue its store first, where an `int` one
+  sank below the other `int` field stores (GPhoneSrv_SyncLines' `GPhoneBlob.type`).
 - **`movt` stored where a constant 1 belongs**: after a `negc` store-flag (`x != k`) the T bit is known to be 1, so
   `a = x != 2; b = 1;` stores `b` with `movt` (io-media-nvidia stream parser Init draft); `b = x == 2` costs a
   second `cmp/eq`.
@@ -1012,7 +1014,8 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   the stepped pointer. A value passed as `i + 1` (`add #1` with no pointer step) is not an increment of the loop
   variable (main).
 - **`tst; subc r1,r1; add #1,r1`** for a 0/1 store is if-conversion of `if (x) h = 1; else h = 0; s->f = h;`; `h = 1; if
-  (!x) h = 0;` gives `subc; not; and #1`, `x != 0` / `?:` give `negc` (mmelauncher's io_devctl).
+  (!x) h = 0;` gives `subc; not; and #1`, `x != 0` / `?:` give `negc` (mmelauncher's io_devctl). A counter
+  `tst; subc r1,r1; add #1,r1; add r1,n` is `if (x != 0) n++;`; `n += x != 0` gives `negc` (GPhoneSrv_SyncLines).
 - **A two-way `if`/`else if`/`else` whose tests sit together before both bodies** is a `switch` with two cases and a
   `default` (io_devctl's `DCMD_HDD_MODE`).
 - **A `break` block that loop.c moved past the loop test** where the original keeps it inline: set the loop variable

@@ -2477,6 +2477,7 @@
 0815ba40 src/PSSBSSProcess/GPhoneSrv_SetStrings.c
 0815bae8 src/PSSBSSProcess/GPhoneSrv_SelectLine.c
 0815bb38 src/PSSBSSProcess/GPhoneSrv_SetNumber.c
+0815bbd8 src/PSSBSSProcess/GPhoneSrv_SyncLines.c
 0815c1c0 src/PSSBSSProcess/GPhoneSrv_AddLine.c
 0815c270 src/PSSBSSProcess/GPhoneSrv_SetLine.c
 0815c3e8 src/PSSBSSProcess/GPhoneSrv_SetLineId.c

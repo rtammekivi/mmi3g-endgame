@@ -121,7 +121,7 @@ from DmlMgr_GcfMsgMgr_SysCallRegisterDmlServiceCB to GPhoneTask_Process. Gains (
 with the drafts in out/wip/unpark-a4; no change for DmlMgr_..._SysCallRegisterDmlServiceCB, sDmlMgr_IdentifyDevice,
 sNetAccess_UpdateThread, PB_GcfMsgMgr_Call_GetStorageTypesCB, RcssMsgReceive_SmsReadStorages,
 SIMClient_callback and Sermux_Receive, and at most 1-4 for AT_strtoul, PB_GcfMsgMgr_Call_GetPhonebookCB,
-sNetAccess_RecvSermuxPorts, sPhonebook_BckGrndDwnldStorage and GPhoneSrv_SyncLines.
+sNetAccess_RecvSermuxPorts and sPhonebook_BckGrndDwnldStorage.
 
 Round a6 ran gen.py's `usek:` mode (k = 1-6 uses of one variable, with and without a barrier, after every
 statement, each parameter and top-level local in turn; out/wip/unpark-pss-a6/usek) over the closest drafts. No
@@ -196,6 +196,12 @@ Round a14 (out/wip/unpark-pss-a14/protochk.py) compared the callee prototypes of
 list to bt_l2chEvent with the matched definitions at the same address: apart from function pointers and
 unprototyped Ghidra declarations, only bt_hciInitSeq and GRemoteCtrl_Process differ (noted there, no gain).
 sPhone_ResponseCallback's Ghidra draft declares `int sPhone_ResetPeikerFrame()`, which is `void` (one argument).
+
+Round a16 (drafts and the sweep script cs.py in out/wip/unpark-pss-a16) swept `*const` on every pointer parameter
+(singles and all at once, helpers included) of every draft from the start of this list to bt_l2chEvent. Aligned
+lines only: AT_Process 47 to 22 (`const char *const line`, raw 113 to 121), sPCtrl_GetInstanceNames 157 to 113
+(all, raw 273 to 283). Raw only, aligned worse: PhoneCtrl_Init 1216 to 198 (all, aligned 107 to 1056) and
+sPhone_OpenCallback 1060 to 961. No other draft moves.
 
 - DataAccess_Init (08061e24, C in out/wip/pss-low11, sDataAccess_CheckDefValues inlined): the field stores, the
   `cfg == 0` flag spill and the config reads match; the PropertyFilter part is a `switch (r)` with `case 9` first and
@@ -290,6 +296,12 @@ sPhone_ResponseCallback's Ghidra draft declares `int sPhone_ResetPeikerFrame()`,
   `__asm__ volatile ("" : : "r" (e));` after `e->obj = obj;` gives e/ev their registers. Left: that asm is a
   barrier, so the fill block schedules differently (the original computes `obj + 124` before the `e->obj` store
   and loads `1` twice, ours once); the asm anywhere else, `"+r"` forms and `obj = e->obj = ...` are 32-97.
+  Round a16 (16 halfwords, 10 aligned lines): the fill written as `m->oppObject->state = 1; e->obj =
+  m->oppObject; m->oppObject->handle = ...` with `__asm__ ("" : "+r" (e));` after the memset gives e/ev their
+  registers with no barrier in the fill. Left: ours reloads `m->oppObject` after the `e->obj` store and shares one
+  `mov #1`; the original loads it once and sets 1 twice (probably a spilled constant pseudo rematerialised by
+  reload). An `obj` local, a `void *` `e->obj` and every placement of the three `e` stores among the field stores
+  (432 variants) are 84-97.
 - sDmlMgr_IdentifyDevice (0804a190, C in out/wip/pss-low8): 18 halfwords; at the first loop's entry cse takes `ret`'s
   zero in r9 for the `cmp/hi`, so `a` gets r10 and `i` r12 (original r9/r11) and the svc/found stores swap. An inline
   helper, `-fno-cse-*`, `ret`/`i` initialisers, `found ^ 1` and an `asm` `"+r"` on `i` tried. Two blocks from a
@@ -433,12 +445,17 @@ sPhone_ResponseCallback's Ghidra draft declares `int sPhone_ResetPeikerFrame()`,
   `strcmp` chain over the response names (PhoneCtrl_SetHandsfree, _SetPhonePower, NetAccess_RegisterEvents,
   _GetPhonePower, _GetIODump, _StartUpdate/_TransferData/_FinishUpdate/_GetVersion) answering through
   SysCallMgr_RecvResp and sPhone_SendGCFResp. It needs a rewrite in that shape, not edits to the Ghidra draft.
+  Round a16 started it (out/wip/unpark-pss-a16/sPhone_ResponseCallback.c, 354 halfwords compiled): `struct Phone`
+  offsets, the entry checks, the SysCallMgr branch, the data branch's GetString/GetIdentifier/error tests and an
+  inline sPhone_ParsePeikerFrame up to the header bytes; the frame body, ParseBTPCFrame, the HW-version reply and
+  the response-name chain are still to be written from the Ghidra draft.
 - sPCtrl_Connect (08141828, 3612 bytes, first draft out/wip/unpark-pss-a6/sPCtrl_Connect.c, 1902 vs 1806 halfwords): a 27-state
   machine re-entered through the mode check under the mutex each round; sPCtrl_GetServiceByName inlined. The
   errors of states 1-4 share one Error + PCtrlDump tail, the others one Error tail; ours is 96 halfwords long.
   Round a15 (out/wip/unpark-pss-a15): `StarRec_PAL_memcpy` is FUN_08048e38 (the draft had the libc `memcpy`
   slot), and `model` is `struct { char s[96]; } model = {""};`, which copies the 96 zero bytes at d_08337ad1
   with `memcpy` like the original (`char model[96] = ""` is a byte store and `memset`).
+  Round a16: `*const` parameters are 742 aligned lines (751 plain) but more raw halfwords.
 - sNetAccess_UpdateThread (0814c194, 7 halfwords, C in out/wip/pss-r4b): everything matches but the stores after
   the `msleep(1000)`: the original loads `remain`'s 32 into r0 with the spill base in r2 (state's 1 in r3), ours
   takes base r1 and values r2/r3, and sched2 then hoists the strlen address into r0. These are reload registers,
@@ -510,20 +527,6 @@ sPhone_ResponseCallback's Ghidra draft declares `int sPhone_ResetPeikerFrame()`,
   08156f60 and EvntMsgListener 08156d80) inlined; then ThreadCreate of the timer and process threads.
   Asm-run sweep: 428 to 357.
   Flag/expect sweep: no change.
-- GPhoneSrv_SyncLines (0815bbd8, 1508 bytes, C in out/wip/unpark-a3, 756 vs 754 halfwords, ~50 op lines off,
-  registers right): compares `lines[7]` (0x3684) with `prev[7]` (0x2c90) into a per-line `changed` mask, counts
-  lines per `used` state into `cnt[10]`, copies lines to prev, updates `active`, sends one 0x174-byte message per
-  changed line (`GPhone_SendBlob` type 6, `more = --n != 0`), packs `cnt` into the bitfield word at 0x40a0 (with an
-  empty `for (i = 0; i < 10; i++);` before NotifyParam(2)) and notifies the current line and `lineUsed[i]`. The
-  lines are `d->lines[i].x` throughout (a line pointer local adds `+124` bases); `f4078`/`f164` need a type other
-  than `int` so the `f4078` load hoists over the field stores. Left: scheduling in the prologue (`active`'s `and #1`),
-  the first loop's `i++`/`cnt[]++` interleave, the changed-count loop (`tst; subc; add #1` in the original; `!= 0`,
-  `? 1 : 0`, `!(== 0)`, `1 - (== 0)`, `> 0` give `negc`), the message fill order and the bitfield masks' order.
-  Retry: `{ int t = changed == 0; n += 1 - t; }` gives `movt; sub` (fewer diffs, 276 raw) but not the original's
-  `tst; subc; add #1`; `-(changed == 0) + 1` in a temporary gets the `subc` but moves `i` to r13.
-  Round a15 (out/wip/unpark-pss-a15, 201 raw halfwords from 402): the cleared line's name/text memsets are
-  `StarRec_PAL_memset` (FUN_08047174), the message line is copied with `StarRec_PAL_memcpy` (a struct assignment
-  becomes a `memcpy` libcall), and the first test is `d->lines[i].used != p->used`.
 - SmsPdu_DecodeAddress (0815a568, C in out/wip/smsat/SmsPdu_DecodeAddress.c, ~115 halfwords): the BCD digit loop; the
   original keeps the nibbles in frame slots (16-byte frame: pointer 4, loop counter 8, low nibble 12, high nibble 1),
   stores the low one into slot 0 only after the loop, reloads the converter address each iteration and indexes `out`
@@ -614,6 +617,10 @@ sPhone_ResponseCallback's Ghidra draft declares `int sPhone_ResetPeikerFrame()`,
   `long long` field (`r.fc = 0` at 12..19 is a DImode store from a register pair), the call passes
   `bt_glob.f20f4` in r4 (declare `int db_load()` unprototyped), and `bt_hciSend(op, len); return;` sits in case
   7's success block under a `send:` label that the other cases `goto` (the original's send block follows case 7).
+  Round a16 (117 halfwords, 21 aligned lines): cases 2 and 3 of the inner switch as `bt_hciSend(op, 0); return;`
+  (the others keep `goto send`) make cases 3/4 crossjump into case 2's tail like the original; all 256 mixes of
+  direct calls and `goto send` were tried. A `p = &bt_glob.f31` pointer stepped with `*--p` for f30 is 115/20,
+  laundered and volatile-copied `g` pointers 82-115 raw but 25-27 aligned.
   Left: case 8 addresses `f31`/`f30`/`cur` from a plain `bt_glob` register (`mov r8,r10; add #49,r8; add #64,r10`,
   so r10 is saved) where ours loads `bt_glob + 49` from the pool (a `g = &bt_glob` pointer at block or function
   scope folds the same; laundering it through `__asm__("" : "=r" (g) : "0" (&bt_glob))` still
