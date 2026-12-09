@@ -525,6 +525,7 @@ object @fixtypes_end .data 00081ddc 00081ddc
 object str_case .text 00023444 000235b6
 object str_edit .text 000235e0 00023810
 object str_buf .text 00023810 00023a2c
+object field_value .text 00023a2c 00023ab4
 object bitarray .text 00029268 00029400
 object dynarray .text 000294c8 0002971c
 object adler32 .text 0002e4cc 0002e5ec
