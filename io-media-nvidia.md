@@ -558,12 +558,6 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   bases come from a libstdc++-style iterator `explicit It(long long *const &i)`; `-fno-strict-aliasing` in ops/track.
 - `nv_cdda_set_conf.cc` and `nv_cdda_close.cc`: the scope stores `what` and `id` before the tracer pointer only when
   the pointer is stored as an `int` in the scope's constructor body (`*(int *)&n = (int)nn;`).
-- Parked `park/nv_cdda_get_toc.cc` (`FUN_0810b320`, id 4, copies the TOC total and both `vector<long long>`s out),
-  2 of 288: `long long *tot = &toc.total`, `if (!out) return 0x8000000e;` (a pool word our relocation masked) and
-  crossjumping on (no `-fno-crossjumping`), which shares the result slot store like the original. Left: the trace
-  init loads `_Znaj`'s address after the 0x2000 constant; sched2 ranks the constant first (two dependents, the
-  `size` store and the call). `__builtin_expect` on the guard or the total, the placement-new `NvTraceInit`, the
-  init's store orders, `new char[]`, `t` hoisted, `bool` guard and the single `-f` flags don't move it.
 - Parked `park/nv_cdda_configure.cc` (`FUN_0810ab40`, id 3: demux configure/info, track check, audio conf, queue
   start, `PlayTrack`), 285/1024 after the head matches: the `GetConf(&conf)` call loads the vtable before the `0x8c`
   spill store in the original, and the reset tail reloads `this` twice (into r4 for `&pos`, into r0 for the float
@@ -595,6 +589,8 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   `src/io-media-nvidia/park/`: `FUN_081144a0` (`nv_dmx_idx_merge.cc`, 48): the merge loop's test is `i[1] <
   d->cnt[1] && d->cnt[0] > i[0]` (59 before); left the init loop's counter (r10 against r7) and copy scheduling.
   `2 > k` init loops, `int`/`unsigned` counters, element pointer locals and init store orders don't help.
+  The original's init counter is in r10 and `j` in r11 (call-saved); one `k` for both loops (57), the init loop
+  counting with `j` (262-270) and `i[0] < d->cnt[0]` back (69) are worse.
   `FUN_081148e0` (6848 bytes, still no draft): the AVI header parser, chunk by chunk through `RIFF`, `LIST`, `avih`,
   `strh` (`vids`/`auds`), `strf`, `dmlh`, `JUNK`, `movi`, `idx1`, `indx` and `ix00`/`ix01`, reading through
   `nv_dmx_read32` (56 calls), `read16`, `read8` and `read`, with `0x8000000a` for malformed input.
@@ -733,16 +729,14 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   `sub != id2[1]` gives 324 (a one-at-a-time operand flip of every compare).
   `en[1]` takes its `mov.w #0x10c,r0; @(r0,r10)` form from `en[slot]` with `int slot = 1`; `x0f0[1]` gets the
   `r0` form without it.
-  `FUN_08126f40` (audio packet handler, `park/nv_ps_stream_audio.cc`): 22 lines apart register-normalized. The
-  original reads and clears `x0f0[1]` as `mov.w #0xf4,r0; @(r0,r11)` twice, ours CSE-shares an `r11+0xbc` base
-  (`@(56,rN)`); a `for (;;)` around the `x0f0[1]` branch gives the `r0` form but cuts the CSE path into the
-  `else` block (`this+0xfc`, the known 0), and an index variable or inline accessors don't help. The shift result
-  of the first test gets r7 where the original has r3. `x0f0[slot]` with `int slot = 1` (the form that gives
-  `en[1]` its `r0` index in the private-stream dispatch) puts `this+0xf4` in a register instead. The format test needs the body inside
-  `if (fmt == 9 || fmt == 2 || fmt == 5) { ... } return Skip();` (then `movt; or`), `x16` read through `int &fmt`.
-  No single `-f` flag (cse, gcse, regmove, scheduling, `-fforce-addr`) moves the 44. `int &pend = x0f0[1]` gives 43
-  (`this+0xf4` in a register, not the `r0` form); `long`/`unsigned` `x0f0`, `info` declared before the test, an
-  `NvAudioInfo()` value-init and an `(unsigned char)code` test don't help.
+  `FUN_08126f40` (audio packet handler, `park/nv_ps_stream_audio.cc`, 16 of 528): `x0f0[1]` read and cleared as
+  `*(int *)((char *)this + k)` with `int k = 0xf4` gives the original's `mov.w #0xf4,r0; @(r0,r11)` twice (43
+  to 17; `int &pend` and `volatile` forms keep a base register), the clear ahead of `info.bitrate = limit` 16. The
+  format test needs the body inside `if (fmt == 9 || fmt == 2 || fmt == 5) { ... } return Skip();` (then `movt;
+  or`), `x16` read through `int &fmt`. Left: regrename picks only: the `x0f0[1]` value in r2 (original r7, which
+  the `x128 || !x0fc[1]` block then reuses as its zero), the info block's memset zero and the clear's zero
+  swapped (r13/r2), and `w`/`0xffe6` swapped (r12/r6); operand flips of the `w` test and moving the clear
+  before the memset don't fix them.
   The `mov #-31; shld` tests come from a bool inline (`NV_FAILED(r) { return r < 0; }`, `NV_SUCCEEDED` adds the
   `not`) inside a loop: loop.c hoists the `-31` into a register before combine, which then can't fold it to
   `cmp/pz`; the same inline outside the loop gives `cmp/pz` (`nv_ps_stream_seq_header.cc`).
@@ -851,13 +845,7 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   first, a 20-byte frame spilling `this + 0x33c` and x350, and shared `0x8000000a` returns.
 - NV demux (ASF/AVI) source (`nv_dmx_src*.cc`): ctl 0x88, demux 0x8c, ev 0xa20, queue 0xa3c, NvPtrs 0xaa4/0xaa8, dur
   0xaac, step 0xab4, skip 0xabc, trick 0xac0, has_audio 0xac8, video info 0xacc-0xae0, blob flag 0xae4 + 1024 bytes,
-  format tag 0xee8, audio 0xeec-0xef8, time 0xefc, valid 0xf04. Needs `-fno-strict-aliasing`. `FUN_080f8ba0` (set
-  speed, `src/io-media-nvidia/park/nv_dmx_src_set_speed.cc`): `this` in r8, `this + 72` in r9 and the `this + 0xa7c`
-  step base in r10 before the `f < 0` branch in the original; ours computes the base late. A `long long *` step local
-  fixes the prologue but loses the split base. The `step` store in both arms of the expected-false `f < 0` (`-f *
-  90000.0f` / `f * 90000.0f`) gives 53 (68 before; an inline `fabs` helper 54); left `this` in r9 against r8 and the
-  base still late. A step pointer parameter or reference, `f >= 0` first and both arms reading `s->speed` are
-  further. `FUN_080f8d20` (process, `park/nv_dmx_src_process.cc`, 295 of 544 halfwords under the plain
+  format tag 0xee8, audio 0xeec-0xef8, time 0xefc, valid 0xf04. Needs `-fno-strict-aliasing`. `FUN_080f8d20` (process, `park/nv_dmx_src_process.cc`, 295 of 544 halfwords under the plain
   flags with `__builtin_expect(trick, 1)`; 348 with `-fno-strict-aliasing`): a sibling of `nv_src_process.cc`;
   the flow is decoded (put the held `pa`/`pb` buffers, the trick-play `step` from `len * 90 / (rate / 8000)` and the
   speed, the `skip` countdown, the backward/forward `find` loops against `t * 9 / 100`, then the demux). The NvPtrs
@@ -1010,7 +998,7 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   `operator->()` local for the `len` or `pts` site and an early `!has_pts` return stay at 2 (one is 69). Parse: the
   original's first `not` takes r7, so its block is renamed after the loop body; `while (NV_SUCCEEDED(r =
   sync(p)))` renames it last but moves the other picks (21), `do`/`while` 20, expects on either unchanged. mpa
-  start without `*const` is 13. CD-DA get_toc: `if (out) { ... }` 96, `__builtin_expect(!out, 0/1)` 54/117. PS
+  start without `*const` is 13. PS
   trick-play process with the `out:` tail in the second `done` arm is 145.
 - Tried with the regrename source (b17): TS put audio's tick reading above does not hold. The `fprintf` chain is in r0
   before regrename (local-alloc ties the single-use address load to the call's r0 output), so it is still open at the
@@ -1025,9 +1013,9 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   original's 0xbc and #67 constants both in r0 cannot come from tick order (the second would see r0 just ticked).
 - Tried in b18: a greedy one-at-a-time operand flip of every comparison (`a < b` to `b > a`, `==`/`!=` operands
   swapped) over every draft from `FUN_080e9260` on and the NVRM, DVD-file and video-player drafts moved the video
-  player select (47 to 6), ASF seek (98 to 86), the index merge, the PS private dispatch, the PS put packet, the MP4
+  player select (since matched), ASF seek (98 to 86), the index merge, the PS private dispatch, the PS put packet, the MP4
   fill and the two big PS parser drafts by a little, nothing else. A pool check of every draft against the
-  firmware words (masked where ours has a relocation) found the TOC getter's 0x8000000e. TS put audio, Parse and
+  firmware words (masked where ours has a relocation) found a wrong pool constant. TS put audio, Parse and
   mpa start (2, 18, 2) were not retried.
 
 ## DSP health monitor (0x81409e0 on)
@@ -1181,7 +1169,8 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   passes r9. `memset`, member assignments in any order, `v.a = v.b = 0` and an `unsigned long long z` don't
   change it; dropping `-fno-if-conversion` costs 62. Nor do a value-initialized `nvrm_version()`, the second
   devctl through an `nvrm_ioctl` inline (with or without the info argument), its result in a local, `c` stored
-  first or `b` before `a`.
+  first or `b` before `a`. In the original the pair zeros are r12/r7 and the 5th argument a third `mov #0` (r6);
+  `sizeof v`, `(int *)0` or `&nvrm_cards[0]` on either devctl and a computed zero for `c` stay at 17.
 
 ## minirm client, NVMA ring and overlay pushbuffer (0x815c0a0 on)
 
@@ -2543,10 +2532,7 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   the original base register. The asm splits around 0x8208f46..0x82095e0 are off; check those objects with
   `FN=`/`ADDR=`. The asm file `FUN_08208f46.S` holds only `FUN_08209080` (parked `nv_vplay_load.cc` below), as
   `FUN_081e32c0.S` holds only `FUN_081e3320` (temporal direct): both file names are region starts, not functions.
-- Parked in `park/`: `nv_vplay_sel.cc` (`FUN_08206160`, 6 of 304: the change tests are `arg != n || a !=
-  this->a || ...` and `c != this->c` with the parameters on the left, 47 before; left the `t.Set` address in r2
-  and `&t` in r13 where the original has them the other way round, a regrename choice that a `NvHmsf &` or
-  pointer local, the stores after `Set`, their reverse order and an empty asm don't flip), `nv_vplay_find.cc`
+- Parked in `park/`: `nv_vplay_find.cc`
   (`FUN_08207440`) and `nv_vplay_span.cc` (`FUN_08209340`) (path loop register allocation),
   `nv_vplay_load.cc` (`FUN_08209080`: `this+0x33c` kept live), `nv_vplay_spans.cc` (0x8209500/0x8209680, 17 halfwords
   each: `*start` stored in each arm keeps `s - base` behind its branch; left, sched2 moves `e -= base` above the

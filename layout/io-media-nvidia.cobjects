@@ -837,6 +837,7 @@
 080f7e20 src/io-media-nvidia/nv_frame_queue.cc
 080f8000 src/io-media-nvidia/demux_avi_ctor.cc .gcc_except_table=0837bf1c
 080f86c0 src/io-media-nvidia/nv_dmx_src.cc
+080f8ba0 src/io-media-nvidia/nv_dmx_src_set_speed.cc
 080f9180 src/io-media-nvidia/nv_dmx_src_b.cc
 080f9220 src/io-media-nvidia/nv_dmx_src_c.cc
 080f9660 src/io-media-nvidia/demux_avi_create.cc .gcc_except_table=0837bf51
@@ -900,6 +901,7 @@
 0810a1c0 src/io-media-nvidia/nv_cdda_open.cc .gcc_except_table=0837c258
 0810a820 src/io-media-nvidia/nv_cdda_uninit.cc .gcc_except_table=0837c260
 0810aa00 src/io-media-nvidia/nv_cdda_set_conf.cc .gcc_except_table=0837c266
+0810b320 src/io-media-nvidia/nv_cdda_get_toc.cc .gcc_except_table=0837c272
 0810b560 src/io-media-nvidia/nv_cdda_play.cc .gcc_except_table=0837c278
 0810b8a0 src/io-media-nvidia/nv_cdda_close.cc .gcc_except_table=0837c27e
 0810baa0 src/io-media-nvidia/nv_cdda_cmd.cc
@@ -1925,6 +1927,7 @@
 08205bc0 src/io-media-nvidia/nv_vid_cfg_set.cc
 08205f20 src/io-media-nvidia/nv_region_mask_ifo.cc
 08206040 src/io-media-nvidia/nv_vplay_a.cc
+08206160 src/io-media-nvidia/nv_vplay_sel.cc
 082063c0 src/io-media-nvidia/nv_vplay_time.cc
 08206540 src/io-media-nvidia/nv_vplay_range.cc
 08206660 src/io-media-nvidia/nv_vplay_set.cc

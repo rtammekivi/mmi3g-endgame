@@ -1349,6 +1349,9 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   stays r0 only when none is free; an address chain in r1-r7 dies at the call and can take any free register by
   tick, r0 included. A `jsr @r0` with a call-saved register free in the original therefore had another register
   before regrename (io-media-nvidia `nv_ts_put_audio.cc`, still parked).
+  The reverse, a `jsr` through a call-saved register where ours uses a scratch one (and a neighbouring chain
+  the other way round), is a callee whose result is ignored but not `void`: declare its real return type
+  (`NvHmsf &Set(...)`, io-media-nvidia `nv_vplay_sel.cc`).
   An empty then-arm, `if (err == 1002) ; else { trace; r = X; }` for `if (err != 1002) { ... }`, also reorders
   the pre-bbro blocks with the same final layout: it fixed a whole trace block's renames
   (`park/nedl_worker_idle.cc`, 220 to 192).
@@ -1749,6 +1752,12 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   `-dR -fsched-verbose=5`; function-pointer locals and argument forms don't keep it early. In io-media-nvidia's
   trace init the original's early `_Znaj` load comes from a placement-new of a struct whose constructor initializes
   `buf(new char[0x2000])` after a `const int size` member (`NvTraceInit` in `nv_obj_start.cc`, `nv_obj_routes_set.cc`).
+- **A store's far-field base set before an earlier branch** (`mov.w #0xabc; add` ahead of an `if (f < 0) f = -f;`
+  test, the store `@(0,rN)` after it): `expand_assignment` legitimizes the target address before it expands the
+  right-hand side, so the branch is inside the stored expression: `s->skip = (unsigned)(nv_fabs(s->speed) +
+  0.99);` with an inline `fabs` written as an `if`. A pointer local gets the place but gives `@rN` (io-media-nvidia
+  `nv_dmx_src_set_speed.cc`, which also needed `*(volatile int *)&` on a test and a store to keep them ordered
+  against a `volatile` field).
 - **Reading a regrename pick (GCC 3.3 `-frename-registers`)**: `-dn` lists each block's chains; they are renamed in
   reverse order of closing, each to the lowest-numbered register with the smallest tick (a register renamed into
   gets the next tick; the first rename gets tick 0, like untouched registers), and a chain can't keep its own
