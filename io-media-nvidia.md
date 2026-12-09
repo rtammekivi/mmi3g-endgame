@@ -157,6 +157,13 @@ after the copy keeps allocation only as `goto alloc` and reschedules the copy, 6
 ours) and `nv_crc_init.cc` 38 (the original copies the mask r9 to r8 and loads 0xff into r9; local mask forms
 47-50) did not move.
 
+b39 replayed regrename exactly (`out/wip/unpark-iom-b39/rnsim.py` over the `-da` `.flow2` RTL, C-BYTE-MATCH.md)
+and matched `nv_asf_parser_qwords.cc` and `nvdec_base2_data.cc` (was `nvdec_base2_close.cc`): in both, a copy
+that cprop later deletes took a rename tick the original never made. Of the rest, VP1 open, PS stream audio,
+decode_c alloc and GR init differ in rename picks, and no single or double block move fits them;
+the others differ in schedule or layout, which the replay doesn't model. A sweep toggling each callee's and virtual's return type between
+`int` and `void` moved none of the eleven left (notes per entry).
+
 ## Code shared with other binaries
 
 - `NvSpy` (efs-system `/usr/sbin`, QNX GCC 3.3.5, unstripped) has the NVIDIA common code byte for byte: about 640
@@ -824,36 +831,10 @@ ours) and `nv_crc_init.cc` 38 (the original copies the mask r9 to r8 and loads 0
   at every position, alone or paired with the pointer use (1681 pairs), and `int`/`long` counters stay at 52 or worse.
   The u16 readers (`nv_asf_parser_wchars.cc`, `nv_asf_parser_wstr.cc`) take the size-first `NvRead`, a written-out
   `unsigned short` specialization of `NvPutSwapped` (`q[0] = b[1]; q[1] = b[0];`, unrolled in the original), and
-  ReadWChars counts down a copy of `n` taken before `Need`. Parked: `FUN_08120020` (`nv_asf_parser_qwords.cc`, 10): the byte loop is `i < n`, and the loop's `Need` takes an r7
-  hard-register dummy as a third argument (an `asm volatile` output; plain `asm` is hoisted out of the loop), which
-  keeps the `__ashldi3` address chain out of r7 so the `#8` renames to r7 like the original. Left: that `Need`
-  call's address (rename chain 149) takes r8 where the original has r2. r2 has tick 1 there; r7-r10 and r13 are
-  still unticked because blocks 8-10 (byte loop, swap) rename into exactly those registers later, so the
-  original renamed the `Need` block after them (a different pre-bbro block order). `goto` loops with the `Need`
-  at the bottom (65-77) and dummies in r8-r10/r13 across the call (93, they move `n`) are further off, and so are a
-  function-pointer local pinned to r2 and asm clobbers of r8-r10/r13 (the address load is emitted after reload,
-  right before the call, so no clobber spans it).
-  b23: the address chain is r1 before renaming and picks r8 over r2 by tick; an r8-pinned function pointer to the
-  same address makes it r2 and the byte load r0 (8), but only through a second declaration that adds a pool
-  word; declared once and used by both calls, CSE folds the pin away (10). b26: the DWords sibling's `NvRead`
-  and loop as is (16), `Read` with a positive success test or `return r` (16-19), `for` counters (45-75). Earlier:
-  `i * 8` shifts, `+=`, `do`/`while` forms, a shift local, `p[i]`, an `int` counter and eight outer-loop shapes.
-  `NvAStr::p` must be `const char *` so it doesn't alias `cur`. No closer either: `v` declared outside the loop,
-  `for (; n != 0; n--)`, `q += 8` after an in-place swap, `n > i` in the byte loop or any compare operand flip.
-  b33: the outer loop as `do`/`while (--n != 0)`, tested at the bottom behind `goto test`, or `n++; while (--n !=
-  0)` is 61-98; `while (n-- != 0)` is the same 10.
-  b35 tick replay: the byte loop's byte chain (ours r2, original r0) takes r0 only if r2 was ticked after r0's
-  tick 3, i.e. by the loop `Need` address renaming into r2 before it. So the `Need` block does come before the byte
-  loop, and at that block r8 (tick 0, free since `p` is dead) must be busy, not just ticked: in the original a value
-  sat in r8 across that call. The loop rotated so the swap or the whole `Read` comes after it via `goto`
-  (`goto test`, `goto rd`, `if (0) { sw: ... }`) is 66-68.
-  The matched ReadDWords unit (`nv_asf_parser_dwords.cc`) taken verbatim with `unsigned long long` is 16 (its
-  `NvRead(p, v, n = sizeof(T))` with `i * 8`, no dummy), and a hard-register pin of any local (r0-r14) is no closer.
-  b24: real `NvAsfStream` virtuals, pointer-before-value stores and asm uses of each local after each statement stay
-  at 10. b36: an r8 `register` dummy over the loop `Need` (volatile `"=r"` def before, `"+r" (r) : "r"` tie
-  after) is no closer (10): inside the inlined `Read` the local is a pseudo (`[187]` in `-dn`), its chain closes
-  after the address chain's, so regrename renames it first (to r9) and the address takes the freed r8. An asm use
-  of `p` after the loop moves global (80-91); `Read` written out in `ReadQWords` is 83.
+  ReadWChars counts down a copy of `n` taken before `Need`. ReadQWords (`nv_asf_parser_qwords.cc`) is the
+  swap loop written out in the function, not called through an inline template: the inline's parameter copy
+  left an entry `r0 = n` copy chain whose rename took tick 0 (cprop then deleted it), so the loop `Need`
+  address took r8 over r2.
 - NV ES demux (`NvEsDmx`, `nv_es_*.cc`): `NvEsInfo` (88 bytes) at 0, name 0x58, need_hdr 0x70, mode 0x84, per-stream
   obj 0x90, rate 0xa0 (float), type 0xa8 (5 = closed), eos 0xc0, pos 0xd0. `Reset()` needs `throw()` or the ctor gets
   SjLj. Read (`nv_es_demux_read.cc`) needs `__builtin_expect(need_hdr != 0, 1)` on both flags, or `p` and
@@ -938,6 +919,8 @@ ours) and `nv_crc_init.cc` 38 (the original copies the mask r9 to r8 and loads 0
   clear's store must close before the second DI store. The memset split 8+8 or 12+4/8 around the clear (`memset
   (&info, 0, 8); l; clear; memset(+8, 0, 8)`) gives the clear r13, but the pair then comes out r5/r2 and sched2
   issues the clear before the second pair (8-10; 12+8 gets all three registers right but keeps an `@20` zero, 26).
+  b39: the replay confirms it: renaming the two memset zeros before the clear (the clear's store closing first)
+  gives all three picks; no block move or dropped chain does. Return-type toggles of every callee stay at 5.
   A `"+r" (z) : "r" (l)` tie on the clear's zero, an asm-laundered `l`, and a true hard-register `"=r"`
   r13 clear zero (72) are no closer.
   The `mov #-31; shld` tests come from a bool inline (`NV_FAILED(r) { return r < 0; }`, `NV_SUCCEEDED` adds the
@@ -1530,6 +1513,11 @@ ours) and `nv_crc_init.cc` 38 (the original copies the mask r9 to r8 and loads 0
   block is 21-46 (154 under strict aliasing); b37: 600 random store orders on devbox bottom out at 27,
   without the handle asm 30; b38: the three failure tests merged into one or two `||` tests, with or without an
   expect, lay the `return 0` out inline, 152-154).
+  b39: the original keeps the `nv_gr_load` address in r8 across the kick call (stored after it), so the kick's
+  address finds no call-saved register and stays in r0 (`jsr @r0`): before renaming that address was already
+  live over the call. `goto fail` to a label after `return 1` on any subset of the three tests (with or without
+  expects, with or without the `handle` asm) is 21-174; an `int` kick, and an address local before the kick
+  plain (30) or laundered (87-93), don't give it.
 - `FUN_08154e00` (nv_gr_bind) needs its floats set as v[4], v[0], v[1], v[5], v[2], v[3]. `FUN_081565e0`
   (`nvma_vip_alloc.cc`) reads `v->w`/`v->h` in the expressions, `v->pitch * v->h`, and frees and returns in the
   failed-allocation arm (no `goto`). Left in asm: `FUN_08155400`
@@ -1900,26 +1888,10 @@ ours) and `nv_crc_init.cc` 38 (the original copies the mask r9 to r8 and loads 0
 - `out/fp_lsda.py SRC.cc ADDR` compares an object's LSDA with the firmware. A SjLj lock ctor/dtor without `throw()`
   gets the call-site -1 stores; a notify-scope `Notify` must return `int`. The decoder assign
   (`nvdec_base2_assign.cc`) keeps the `shld` test of the sink's result from an `NV_FAILED` on the base call's
-  result before it. Parked in `park/`: `nvdec_base2_close.cc` (`FUN_081923c0`, 38: sink load order; b26: an early-return or a single error tail is 62-98;
-  b27: `NV_FAILED` on both tests is 38, the `Write` arguments inline or the `b->x16` store after the locals 57-79,
-  a `Fp2Priv *p` local is needed for the head; b28: `-fno-strict-aliasing` keeps the `p->sink` load behind the
-  `x16` store, and `int *len = &b->x16; *len = b->x8;` gives the whole `Write` setup, 30; left: registers in the
-  error tails and the `>> 31` test, which `NV_FAILED`, `>= 0` and expect forms don't change; b30: the no-sink
-  tail in an `if (0) { nosink: ... }` block at the top of the sink arm, reached by `goto`, renames that tail
-  before the write block and fixes the sink test, the `>> 31` test and the data test, 14; left: the call and vptr
-  registers of the Data, Underrun and Error tails; `if (0)` placements of those three tails (915 variants) are
-  21 or worse; b33: asm uses of `m` after the Data and Underrun calls, 9; left: the Data tail's call address
-  renames to r9 where the original reuses `m`'s r10 once it is copied to r4, and the Underrun/Error tails follow;
-  the Data and Underrun arms in either order, with `else` or as early returns, are 11-35; b35: without the Data
-  tail's asm use of `m`, its `fp2_base_err` address still takes r9 (r10 is free but older-ticked registers win)
-  and the Error tail takes r10 (16); without the Underrun one, 11; an r0 tie over the Data tail's `fp2_base_err`
-  result is 33; `nothrow` on any callee changes nothing; b36: the Data, Underrun, Error and no-sink `fp2_base_err`
-  vcalls through an r0-r14 pinned vptr, with and without the asm uses of `m`, are 9-14; b38 (3, in the draft): the
-  no-sink tail as an expected-false early return and the two error tests merged into one expected-false `||`
-  (`NV_FAILED(err) || (unsigned)(b = r->buf, ..., err = fp2_sink_write(...)) >> 31`, a comma expression for the
-  `Write` setup) with no asm uses; left: the Underrun tail's vptr and call address (r7/r6 for r6/r5), the chains
-  are renamed after the Data tail's, which ticks r5; Underrun first in the source moves it ahead in the layout
-  (12-23), `else` forms, expects on the `x16` test and asm uses of `m` are 3-6), `nv_spu_set_rect.cc` (SjLj `FUN_08193b60`, rect and colour nibbles under the `fpm_lock`, 171: the colour
+  result before it. The decoder Data handler (`nvdec_base2_data.cc`) merges its two error tests into one
+  expected-false `||` (a comma expression for the `Write` setup) and declares the error sink's `Data` `void`:
+  an `int` result tied the slot load to r0, so the `this` copy that cprop later deletes took a tick in r5 and
+  the Underrun tail renamed one register up. Parked in `park/`: `nv_spu_set_rect.cc` (SjLj `FUN_08193b60`, rect and colour nibbles under the `fpm_lock`, 171: the colour
   word is the by-value `fo_nibs` bitfield struct the device forwarder 18 draft passes, read as `col.n3` etc.; the
   original copies the last stack argument to a frame slot next to `x` at entry and reloads it per nibble, ours keeps it in a
   register (frame 88 vs 92); `*const` on `s`/`col`, a reference `col`, a `col` local, store orders and `-fno-rename-registers`
@@ -2275,6 +2247,9 @@ ours) and `nv_crc_init.cc` 38 (the original copies the mask r9 to r8 and loads 0
   before tick 3, an extra early rename into r6, so that `#15` takes r7 and `stride >> 1` r6; b38: expects on the
   `Alloc` and size tests, the failure as `goto fail` to a shared `return 0` or as an `else`, and an early
   `return 1` stay 15-23),
+  b39: in the replay one extra rename into r6 at the `Alloc` loop head (a chain cprop deleted, as in b37) fixes
+  the loop body; the `Reset`/`SetSize` block still needs r10-r13 busy over the `SetSize` vtable chain. Body in an
+  always-inline helper (whole or the realloc part), parameter copies and `w16`/`h16` order stay at 15-54.
   `nv_h264_decode_c_wait.cc` (0x81e8240)
   computes the mask inside the inline (`busy(idx)` shifting after the two loads), which gives it r1,
   `nv_h264_decode_c_refcopy.cc` (`FUN_081e7ea0`, 66 of 96: an `rp = &mb->ref[list]` pointer and dropping
@@ -2781,6 +2756,11 @@ ours) and `nv_crc_init.cc` 38 (the original copies the mask r9 to r8 and loads 0
   on the `mov`'s path or moves something else: the tie on `pp`, `this`, `src`, `&pp->cur` or as an input of those
   (8-46), `"=r" : "0"` and `"+z"` forms (2-8), the `"=z"` def merged with a `"+r"` on `src` or `pp` to issue it
   early (8-31), and a tie on the raw byte before the `& 127` (the constant then takes r0 again, 12-43).
+  b39 (replay over the tie-less `HP_VCALL` draft, 8): forcing only the `& 127` constant to r5 fixes every pick,
+  and no block order does; r0's tick 106 comes from the refs body's long-term vptr chain, renamed before the byte
+  store's chain (r5, 107) because the store closes first. The vptr and slot loaded into locals ahead of the store
+  (`hp_fn1 lt = vt[24]` before `refs[i].idx = u`) are 97-138; the vcall spelled as a function pointer local,
+  `vt` local or r0/r2 pins without the tie are 8-11.
 
 ## VP1 prediction and ddsp_c decoder (0x8252000 on)
 
