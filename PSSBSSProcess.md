@@ -885,7 +885,7 @@ entries); the other entries of this slice were not retried.
   Retry: `nothrow` on the earlier callees and the flag sweep (`-fno-if-conversion2` 146 of 198) don't change it.
   Asm-block search: no block improves it (51 lines).
   Round a27: appended to bt_lnkConnDone.c (same-file callees, implicit nothrow) it is 97 aligned lines.
-- sChat_Run (0816584c, 562 halfwords, C in out/wip/unpark-pss-b6, 552 of them, 468 differ): the chat-script
+- **Hard-parked.** Rounds b6, b17, b37. sChat_Run (0816584c, 562 halfwords, C in out/wip/unpark-pss-b6, 552 of them, 468 differ): the chat-script
   interpreter. Decoded: `m->rxBuf`/`rxLen` (0x100/0x108) cleared, `timeout = 10000`, the line buffer is a 50-byte
   local whose address and size go into `m` (0x10c/0x110), GCFStrArray_Init of the ABORT list and TimerInit(`&c->timer`,
   1000) (`ret = 1` on failure), `c->state = 1`, a SemaTryWait drain loop (`rc != 1` fails, the original builds it with
@@ -908,7 +908,7 @@ entries); the other entries of this slice were not retried.
   before the read-line body behind a `bra` from the entry, swaps `ret` and the AddGCFAddr value between r9/r10, puts
   `mov #1,r8` in TimerInit's `jsr` slot with r8 as the zero register, orders the expect's spill stores differently
   and reloads `c` from its slot through a shared `mov.l @(r0,r14),r0` on the `c < 0` return.
-- Mds_PbDecodeUcs2 (08179590, C in out/wip/unpark-pss-b22/Mds_PbDecodeUcs2.c, 33 aligned lines): `"80"` (strstr `"FFFF"` then
+- **Hard-parked.** Rounds b17, b18, b19, b20, b22, b23, b24, b27, b37. Mds_PbDecodeUcs2 (08179590, C in out/wip/unpark-pss-b22/Mds_PbDecodeUcs2.c, 33 aligned lines): `"80"` (strstr `"FFFF"` then
   FUN_08046bc4, else gsm0_To_utf8), `"81"`/`"82"` (malloc `len / 2`, hex decode, Mds_PbDecodeUcs2Ext with base
   `buf[2] << 7` or the u16 at `buf + 2`) and a gsm0_To_utf8 fallback, each a `static __inline__` helper; strncmp's
   address is cse'd into r12. The original keeps in r8, out r9, len r10, max r11, copies `in` to r12 (and `out` to
@@ -946,7 +946,7 @@ entries); the other entries of this slice were not retried.
   Mds_Dec81's last store moves it (33 to 30).
   Retry (unpark-pss-b37): greedy asm uses, adjacent non-call swaps and asm-use drops over all four functions find
   the same 30 and nothing below it.
-- SieHfp_UrcCpin (08189f54, C in out/wip/unpark-pss-b20/SieHfp_UrcCpin.c): the `add #-8,r15` of the SMS-type-1 call sits at the branch site in the
+- **Hard-parked.** Rounds b20, b23, b24. SieHfp_UrcCpin (08189f54, C in out/wip/unpark-pss-b20/SieHfp_UrcCpin.c): the `add #-8,r15` of the SMS-type-1 call sits at the branch site in the
   original (`bf L; add #-8,r15; bra X`), ours schedules it into the call block. `==`/`!=` swaps, a goto to a shared
   call and a `cmds` variable don't move it.
   Rebuilt (unpark-pss-b20): 3 aligned lines, the SieHfp_InitSeqDone Cnmi block inside `pin == 2 && pin != st`,
@@ -963,7 +963,7 @@ entries); the other entries of this slice were not retried.
   identical but has no `add #-8` before it would give the stub: a 6-argument call right after another one has none
   (the deferred pop cancels the push; seen with the sms1 call written after the Cnmi call), but that leaves two
   `jsr`s.
-- SieHfp_InitSeqDone (081883c8, C in out/wip): the `type == 1` call's `add #-8,r15` placement, same as
+- **Hard-parked.** Rounds b3, b4, b5, b7, b17, b19, b21, b23, b24. SieHfp_InitSeqDone (081883c8, C in out/wip): the `type == 1` call's `add #-8,r15` placement, same as
   SieHfp_UrcCpin. Needed so far: `while (cmds[i] && strncmp(cmds[i], s_cnmi, 7) != 0) i++;`, an int-declared
   GPhoneInd_QueryCIND and an unsigned `type`. Best draft (out/wip/unpark-pss-b3, 98 halfwords, mostly a 2-byte
   shift): `struct SieHfp *p = h;`, `if (type != 1) { loop; Cnmi call } else Sms1 call`, a case 2/0/3 switch. The
@@ -991,14 +991,14 @@ entries); the other entries of this slice were not retried.
   `void` in their C units but this caller needs them `int`: any of the 7 `void` combinations is worse (8-21 aligned
   lines against 3), as is `void` for FUN_081a588c, 081a3538, 081a3800 or GPhoneAtReq_Set (5-8).
   Retry (unpark-pss-b23, b24): see SieHfp_UrcCpin's notes (a crossjump stub like BssGap_CallServiceListGetCB's).
-- Hfp15_InitSeqDone (0818b5c4, C in out/wip/unpark-pss-b20/Hfp15_InitSeqDone.c): the `type == 1` call's `add #-8,r15` placement, same as
+- **Hard-parked.** Rounds b8, b20, b23, b24. Hfp15_InitSeqDone (0818b5c4, C in out/wip/unpark-pss-b20/Hfp15_InitSeqDone.c): the `type == 1` call's `add #-8,r15` placement, same as
   SieHfp_InitSeqDone and SieHfp_UrcCpin.
   Retry (unpark-pss-b8): the matched SieHfp_/Hfp15_ neighbours all build with plain `-Os -fno-gcse`, and ours
   never splits the sms1 block, so there is no `bra` target for an empty asm to act on.
   Rebuilt (unpark-pss-b20): the SieHfp_InitSeqDone draft with Hfp15 offsets is 3 aligned lines (the sms1 stub
   only); the `sms == 1` call first is 15.
   Retry (unpark-pss-b23, b24): see SieHfp_UrcCpin's notes (a crossjump stub like BssGap_CallServiceListGetCB's).
-- MD5Transform (08231760, C in out/wip): Colin Plumb's MD5 (byteReverse/Init/Update/Final match), same size and
+- **Hard-parked.** Rounds b5, b6, b17, b18. MD5Transform (08231760, C in out/wip): Colin Plumb's MD5 (byteReverse/Init/Update/Final match), same size and
   instructions but other registers and spill slots; the original keeps `-21` in r7 from the top and c/d in r11/r12.
   `register` or not, declaration order, MD5STEP operand order and an RFC-style ROTATE_LEFT don't move it.
   `-Os`/`-O2`/`-O1` with and without `-fno-gcse`, scheduling, regmove, rename-registers and the 3.3.5 and QNX 3.3
@@ -1015,7 +1015,7 @@ entries); the other entries of this slice were not retried.
   there): 950 to 673 (r7/r12 pairs on `a` in rounds 3/4), then flat.
   Retry (unpark-pss-b17): the file-flag sweep with `-fno-thread-jumps` (alone and with the cse flags) changes nothing.
   Retry (unpark-pss-b18): removing any one of g_md5.c's four dummies is equal or worse (618-687).
-- io_write (082321a0, C in out/wip/h3c): blocks, frame slots and callee-saved registers match (dev r13, pmd r9, n
+- **Hard-parked.** Rounds h3c, b17, b36, b37. io_write (082321a0, C in out/wip/h3c): blocks, frame slots and callee-saved registers match (dev r13, pmd r9, n
   r12, ctp/msg/ocb spilled). The copy loop needs `ctp->iov[i].iov_base`/`.iov_len` (GETIOV macros keep ctp in a
   register) and the tail needs a second copy of n (`len = n`) for head/wait_add while `cnt += n` keeps n. Left: 161 of
   688 halfwords, all reload register choices (the original loads dev via `@r6` straight from the incoming ocb and
@@ -1032,7 +1032,7 @@ entries); the other entries of this slice were not retried.
   2.95 reload choices (it picks per insn in REG_ALLOC_ORDER r1, r2, r3, r7, r6, r5, r4, r0, skipping live hard
   registers, and the original has more of them live in r1-r7 there). The forced label and later `dev` reads are
   104-107.
-- obex_srvAddHeader (08223d24, C in out/wip/h3c, 48 of 118): `ret = 0` before `if (p != 0)` (no barrier there for
+- **Hard-parked.** Rounds h3c, b17, b26, b37. obex_srvAddHeader (08223d24, C in out/wip/h3c, 48 of 118): `ret = 0` before `if (p != 0)` (no barrier there for
   loop.c), `len > obex_room(e)` and a `for` search loop with `break` and `if (i < 3)` stores give the original's
   registers, header tests and loop body. Left: the original re-sets `ret = 0` in the (len&1) and room-check delay
   slots (ours: cse drops them; with `if (p == 0) ret = 0; else` the first is kept but postreload deletes it after
@@ -1049,7 +1049,7 @@ entries); the other entries of this slice were not retried.
   room check gives the original's `jsr` slot `mov #0,r11` but loses the `len & 1` one (28, out/wip/unpark-pss-b26).
   Retry (unpark-pss-b37): `goto fail` for both the `len & 1` and room-check exits is 44 (`ret` moves to r8, the
   slots stay empty); greedy asm-use, statement-swap and label-after-return passes stay at 28.
-- SMS_GcfMsgMgr_Call_DeleteEntryCB (08094920, early draft in out/wip/pss-r2, 452 halfwords differ, 606 against 610):
+- **Hard-parked.** Rounds pss-r2, b17, b28, b37. SMS_GcfMsgMgr_Call_DeleteEntryCB (08094920, early draft in out/wip/pss-r2, 452 halfwords differ, 606 against 610):
   sSMS_DeleteEntry and sSMS_CheckObject inlined (strings name both), frame 80: obj 0, storage 36 (`unsigned`), count
   40, items 44, index 48, result 52, value 56, str 60, spills objectId/mode 64/68 and CheckObject's ret/ok 72/76.
   `struct SMS *const m` on both inlines gives the original's prologue, the m copies (r8/r10) and the frame; the
@@ -1061,7 +1061,7 @@ entries); the other entries of this slice were not retried.
   unchanged (108 aligned lines).
   Retry (unpark-pss-b37, out/wip/unpark-pss-b37/g_u8/SMS_GcfMsgMgr_Call_DeleteEntryCB.best.c): greedy asm uses and
   adjacent non-call swaps take it from 108 to 93 aligned lines.
-- bt_coreTxFill (081eac48, ACL/SCO segmenter called from 081eb2cc, C in out/wip/r6d/bt_coreTxFill.c, first
+- **Hard-parked.** Rounds r6d, b17, b38. bt_coreTxFill (081eac48, ACL/SCO segmenter called from 081eb2cc, C in out/wip/r6d/bt_coreTxFill.c, first
   draft, 576 of 628 halfwords against 564; opcode-level match ratio 0.875): counts the packets (`left / mtu`
   through `__udivsi3_i4`), clamps by `acl` and `d_083d8f58`, then fills pool buffers from `d_083d8ecc` segment by
   segment. Established: `n` is an `unsigned short` whose address goes to an inline count helper (`&n`; a promoted
@@ -1072,7 +1072,7 @@ entries); the other entries of this slice were not retried.
   Left: ours is 64 bytes longer and keeps fewer values spilled (frame and register allocation not yet aligned,
   `handle` r11 against r13).
   Retry (unpark-pss-b17): the file-flag sweep with `-fno-thread-jumps` (alone and with the cse flags) changes nothing.
-- DataAccess_GetPhonebookInfo (080bd3e8, C in out/wip/pss-mid11, 86 halfwords): the table match with the struct
+- **Hard-parked.** Rounds pss-mid11, b6, b17, b18, b27, b36, b37. DataAccess_GetPhonebookInfo (080bd3e8, C in out/wip/pss-mid11, 86 halfwords): the table match with the struct
   argument. The original spills `args.model` (frame 116) and the `i * 11` giv and keeps `v`/`found` in r12/r4; ours
   spills `v` and `found`. Indexed loop (needed for the `bra` entry), declaration orders and `found` types tried.
   Retry (unpark-pss-b6, out/wip/unpark-pss-b6/g_gpi.c): a greedy search of barrier-free hard-register dummies
@@ -1084,7 +1084,7 @@ entries); the other entries of this slice were not retried.
   Retry (unpark-pss-b36, out/wip/unpark-pss-b36/g_gpi.c): the line-71 dummy without its `r4` pin, 36 to 29.
   Retry (unpark-pss-b37): greedy asm uses, adjacent swaps and label-after-return on that draft: one more `best` use
   after line 67, 29 to 28 (out/wip/unpark-pss-b37/g_u8/gpi2.best.c).
-- sml_SetCredData (080d84d8, C in out/wip/pss-mid16 as a tail for `sml_auth.c`, ~49 ops): the basic-auth arm returns
+- **Hard-parked.** Rounds pss-mid16, b8, b9, b10. sml_SetCredData (080d84d8, C in out/wip/pss-mid16 as a tail for `sml_auth.c`, ~49 ops): the basic-auth arm returns
   through r1 (`ret` copied to r0 at one exit) while the md5 and plain arms set r0 directly, and keeps the malloc
   result in r0 for `out.data`. A `ret` variable, a static (inline) helper for the basic arm and store orders tried.
   Rescored (unpark-pss-b8): appended to the current sml_auth.c it is 63 of 268 aligned lines.
@@ -1099,7 +1099,7 @@ entries); the other entries of this slice were not retried.
   has a register left for `&in.len`. A function-pointer local for the encode calls (set at each point before the
   first call), an asm use of `&in.len`, `in.len = in.size = n` chains and a pair-move sweep of the arm's 22
   statements (window 4) don't give it.
-- avrcpdev_write (081db620, the avrcpdev write op, C in out/wip/avrcpdev_write, generated by its gen_body.py):
+- **Hard-parked.** Rounds b17, b18, b19, b26. avrcpdev_write (081db620, the avrcpdev write op, C in out/wip/avrcpdev_write, generated by its gen_body.py):
   a2dp_streamWrite's shape, 16 inline helpers each with its own 96-byte event (frame 0x5bc: 15 events, the 2-byte key
   at 0x1e0, Connect's `dev` at 0x5a4, five spill slots) calling avrcp_conn*. The frame matches; 2142 against 2148
   halfwords. Needed so far: Connect's locals in the order found, typeOk, streams, dev; ChanClose tests `ref == 0`
@@ -1120,7 +1120,7 @@ entries); the other entries of this slice were not retried.
   case 1, 14, 12, default is 54 against 57 (out/wip/unpark-pss-b26/avrcpdev_write.c); the original keeps the 12 for
   the `cmp/gt` tree in r9 and stores it for one case, case 12 from r0 and case 14's 7, three tails where ours merges
   two.
-- sppch_chEvent (081e8d88, C in out/wip/r6b): about 241
+- **Hard-parked.** Rounds r6b, b17, b23, b25, b26, b27, b37. sppch_chEvent (081e8d88, C in out/wip/r6b): about 241
   lines. Cases 7, 45 and 51/52 are close. In case 50, on the `sdpParse == 0` path, cse reuses the result as the
   zero for `evt.f14 = 0` and the f8 value for `type = 1`, which spills it and `st` (frame 8). The original uses
   fresh constants. A switch on the result, narrower return types, and each of `-fno-cse-follow-jumps`,
@@ -1139,7 +1139,7 @@ entries); the other entries of this slice were not retried.
   and `idx` at the top of the event arm, `st = sppch.ch[idx].state` and `evt.fc = 1` each one line later, 55. Left:
   the `idx` scaling and channel base kept across the arm where ours recomputes them, the `mov.l @(8,r4),r4` at
   entry, and the register of the state byte.
-- StarRec_utf8vsnprintf (080fc834, C in out/wip/pss-r3b, 152 of 588 halfwords with `--param max-cse-path-length=3`):
+- **Hard-parked.** Rounds pss-r3b, b17, b18, b26, b27, b28, b37, b38. StarRec_utf8vsnprintf (080fc834, C in out/wip/pss-r3b, 152 of 588 halfwords with `--param max-cse-path-length=3`):
   the control flow, frame (`fmt` and `size` as address-taken local copies of the parameters at @0/@4, `start` @8
   assigned after the `size == 0` test, `go` @12) and the `c`/`s` helpers match. Left: register allocation of the main
   loop's `left`/`pad` (original r6/r5, ours r5/r8) and of the inlined `%d` helper (original `val` r10, `pad` copy r8,
@@ -1162,7 +1162,11 @@ entries); the other entries of this slice were not retried.
   back to r5/r8). Left: left/pad in r5/r8, the order of `mov r6,r12`/`mov r11,r6` around the `va_arg` load, and the
   two arms' table loads, which ours crossjumps into one after the join (the original keeps one in the `bra` slot;
   `-fno-crossjumping` is 54). The 120 `sPutInt` parameter orders are 21-22 on the 22 base.
-- DataBase_AddPhonebookEntries (080ac2c0, C in out/wip/pss-r2b, 434 of 464 halfwords): the inserts loop of 7
+  Retry (unpark-pss-b38, out/wip/unpark-pss-b38/u8_p7.c, 7 aligned lines): on the 19 draft, `sPutInt(buf, val,
+  left, pad, width, size)` copies width after left/pad, so the width copy (r6) no longer conflicts with `left`, and
+  left/pad get r6/r5 like the original. Left: `add #4,r5` scheduled after the `bt.s` (the original has it before,
+  with `mov #0,r9` in the slot), and the crossjumped digit-table load.
+- **Hard-parked.** Rounds pss-r2b, b17, b18, b26, b28, b37. DataBase_AddPhonebookEntries (080ac2c0, C in out/wip/pss-r2b, 434 of 464 halfwords): the inserts loop of 7
   GCFStrArray_Get calls per entry and `INSERT INTO` per row. Control flow and the stack layout (address-taken
   `n`, `ncol`, `err`, `table`, `nrow`, then `s0`..`s6` as separate scalars, not an array) match; `ret` is spilled to the
   frame where the original keeps it in r13 and spills `q3` (the Unidb_Quote results `q0`..`q3` are in the frame,
@@ -1180,7 +1184,7 @@ entries); the other entries of this slice were not retried.
   its declaration order, separate `else if` Gets and `(ret == 0) & (count <= 9999)` give 122-123.
   Retry (unpark-pss-b37, out/wip/unpark-pss-b37/g_u8/DataBase_AddPhonebookEntries.best.c): greedy asm uses and
   adjacent non-call swaps, 123 to 112.
-- bt_onStackEvent (081d7044, C in out/wip/unpark-pss-b23/bt_onStackEvent.c): the stack event dispatcher that fills the step
+- **Hard-parked.** Rounds b17, b23, b24, b25, b27, b37. bt_onStackEvent (081d7044, C in out/wip/unpark-pss-b23/bt_onStackEvent.c): the stack event dispatcher that fills the step
   table and notifies the handlers. Case order is 1, 2-4, 5-6, 7, 15, 16, 17, 8, 11-12, 9-10, 13-14, 18-20; case
   17's reason switch stores its own constant per case (one `cmp/eq` each, root 20), the 1/2/0 mode is a `switch` into
   a local, and case 7's name request is an inline taking the event by value (two 24-byte frame copies) around
@@ -1207,7 +1211,7 @@ entries); the other entries of this slice were not retried.
   Retry (unpark-pss-b27): asm-use sweep, a use of `pin` after line 256 gets 59 to 55 aligned lines.
   Retry (unpark-pss-b37): greedy asm uses, adjacent non-call swaps, asm-use drops and label-after-return find the
   same `pin` use and nothing below 55.
-- dproto_ParseNode (080af39c, C in out/wip/pss-r2c/dproto_ParseNode.c, 944 against 942 halfwords, ~209
+- **Hard-parked.** Rounds pss-r2c, b17, b38. dproto_ParseNode (080af39c, C in out/wip/pss-r2c/dproto_ParseNode.c, 944 against 942 halfwords, ~209
   register-insensitive opcode lines): the vCard line parser called by dproto_Parse, with four inlined scanners (group,
   name, value, quoted-printable value) of the shape `(data, len, &out, &outLen, rest, restLen)`. These match the
   original's flow: one `out == 0 || outLen == 0 || rest == 0 || restLen == 0` test, the in-loop fold exit as `return
@@ -1220,7 +1224,7 @@ entries); the other entries of this slice were not retried.
   parameters and separate locals for the second half (frame 76) tried.
   Retry (unpark-pss-b17): the file-flag sweep with `-fno-thread-jumps` (alone and with the cse flags) is 181 at best
   (`max-cse-path-length=4`), no structural change.
-- MtagPlugin_Exec (080a7354, C in out/wip/pss-r2d-MtagPlugin_Exec.c, 573 of 1184 halfwords, frame 0xc7c matches):
+- **Hard-parked.** Rounds pss-r2d, b17, b26, b27. MtagPlugin_Exec (080a7354, C in out/wip/pss-r2d-MtagPlugin_Exec.c, 573 of 1184 halfwords, frame 0xc7c matches):
   the Mtag plugin's `exec(handle, cmd, params, values)`, a `switch` with the cases in the order 8 (remove all), 7
   (phonebook ids), 0 (create), 5 (remove), 3 (entries), 4 (count), 1/2 (`ret = 4`), 6/default (`ret = 1`); 0 and
   3 have inline helpers (creation type, insert phonebook, create with the temp table and trigger, select). Control

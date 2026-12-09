@@ -390,6 +390,10 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   against 754/740); the callers pass the arguments in the new order. In a large function with many inlined helpers
   this is a strong lever on its own: a greedy sweep moving one parameter (or one local declaration) of one helper
   first or last per round, keeping the best, moved PDI_ParseLines from 3153 to 3506 matched lines.
+  The copy order also decides conflicts: a copy `w' = w` emitted while the outer `left` is still live (its own copy
+  comes later) conflicts with `left`, so the two can't share a register. When the original copies into a register
+  the caller's value just vacated (`mov r6,r12; mov r5,r8; mov r11,r6`), move that parameter after the ones whose
+  register it reuses (StarRec_utf8vsnprintf, 19 to 7 aligned lines). The greg dump's `conflicts:` lines show it.
 - **Flag updates on a copied flags byte**: `mov rF,r0; or #4,r0; mov.b r0,@rP` (the original) after an earlier `f = l->flags;` is `l->flags |= 4;`: cse reuses `f` for the load and the result gets its own pseudo. `l->flags = f | 4;` ties the result to `f`'s register (`mov #4,r1; or r1,rF`, obex_linkConnect, obex_linkEvent).
 - **A tested value loaded again for its use**: `mov.l @r14,r1; tst r1,r1; bt.s out; mov.l @r14,r4` (the use's
   load in the slot) where ours tests and uses one load is a volatile read in the test only: `if (*(struct T *volatile
