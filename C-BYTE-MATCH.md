@@ -154,6 +154,8 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   The other way round, a field store the original issues ahead of an independent constant load or `add` (ours
   delays it) gains priority from a later load of an addressed local that may alias it: `may_alias` on the stored
   fields, not `-fno-strict-aliasing`, which also reorders the NvPtr release (io-media-nvidia `nv_src_d_process.cc`).
+  An inlined `memset`/`__builtin_memset` stores with alias set 0, so every later load (spill-slot reloads too, which
+  have their own alias sets) stays behind its stores; typed stores of the same zeros let them pass.
 - **Frame access ordered behind a store through the parameter**: a frame slot load or store the original keeps
   after a store through the incoming pointer (`h->pollCpas = 0;` then the spilled counters), where ours schedules
   it first, means the pointer is a local copy of the parameter: `int f(struct X *d, ...) { struct X *h = d;`. The
@@ -1577,7 +1579,8 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   `nv_src_process.cc` where every hard-register and asm trick had stopped at 10 halfwords.
   When every later pick skips one register that the original's earlier code never shows, replay the `.rnreg`
   ticks: one more rename into it is missing, from a chain a later pass removed (`cprop_hardreg_forward` runs right
-  after regrename and can leave a copy dead; bbro crossjumps after it). Moving a statement so that some chain of
+  after regrename and deletes the copies it leaves dead, through `update_life_info` with `PROP_KILL_DEAD_CODE`;
+  bbro crossjumps after it). Moving a statement so that some chain of
   that block takes the register confirms it (io-media-nvidia capture start).
 - **Which register a reload takes (GCC 3.3/3.4)**: reload1.c `find_reg` gives each reload (a call's address
   scratch, the general register a constant goes through into `fpul`) the register with the lowest spill cost,
