@@ -1867,7 +1867,13 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   ticks: one more rename into it is missing, from a chain a later pass removed (`cprop_hardreg_forward` runs right
   after regrename and deletes the copies it leaves dead, through `update_life_info` with `PROP_KILL_DEAD_CODE`;
   bbro crossjumps after it). Moving a statement so that some chain of
-  that block takes the register confirms it (io-media-nvidia capture start).
+  that block takes the register confirms it. Such a vanished copy is a call result moved out of r0 before its
+  store: `register char *b __asm__("r0") = (char *)_Znaj(0x2000); __asm__("" : "+r"(t) : "r"(b)); t->buf = b;`
+  keeps r0 busy at the asm, so reload copies the result into r1, regrename ticks that copy into the register the
+  later blocks skip, and cprop stores from r0 again (`nv_capture_start.cc`, trace init, 13 to 0). Find the block
+  with an empty-asm dummy first: `register int z __asm__("r0");` with `__asm__("" : "=r"(z))` and `__asm__("" :
+  : "r"(z))` swept over statement pairs; a `volatile` use (no outputs) is a sched2 barrier, so finish with an
+  asm that has an output.
   An incoming argument register that no chain ever takes, with every `p + N` built from it where the original
   copies `p` to r8 and builds from r8: if no pseudo got that register in greg, postreload deletes the later
   `mov r8,r4` for a call as redundant, the entry copy gets no REG_DEAD, the register is live over the whole block

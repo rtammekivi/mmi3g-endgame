@@ -185,48 +185,6 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
 - `nedl_nvma_init.c` (0x809abc0, NVMA init): the trace init stores `size` before `level`, and both version
   results go through one `ok` variable (`ok = nvma_version(...); if (ok == 0) ...; ok = nvma_rm_version(&rm);`):
   its longer life makes it cse's class head, so the first trace init stores `x4` from it (r0), not the guard byte.
-- `FUN_0809cc60` (NvRender capture start, `src/io-media-nvidia/park/nv_capture.cc`): 13 halfwords with
-  `-ffunction-sections`, placed with `--start FUN_0809cc60`.
-  The draft: `int nv_stop_all`, the zero for `pending`/`x538` as `register int zero __asm__("r9") = 0;`
-  with no asm (regrename moves it to r13 as in the original), the stats as plain members with the notifier reached
-  through `(nedl_notifier *)((char *)self + 0x3bc)` (the union made the `pending` store conflict with the `sink`
-  load), and the trace `level` 3 pinned to r7 (renamed to r0). Left are regrename picks in the later blocks: the
-  print call address (r2 in the original, ours r7, so the original had r7 ticked or busy there), the `clear` test
-  (r4, ours r2) and the clear block's `lines`/`macl` registers and `mov #0,r12` order. Pins on the print address
-  and the `clear` value (r1-r7 pairs) and `asm volatile` clobbers around the print call stay at 12-17.
-  The real prototypes (`unsigned nv_surf_fourcc(void *, int)` for the pitch, `nvma_subpic_upload(s, const
-  nvma_rect *, unsigned, const char *, int)` for the fill), `long` on any of ten `nv_cap` fields and expects on
-  any one or two conditions stay at 13; `three` pinned to another register gives 15-30, the `pending` zero in
-  r8-r14 22-54 and an `int` `nv_trace_print` 17.
-  By the `.rnreg` ticks the print call (r2) and the `clear` test (r4) skip r7 in the original, so r7 was renamed
-  into after r0 in the trace-init block, yet no r7 is left there: `nv_trace_guard = 1;` before the `_Znaj` call
-  makes its `1` take r7 and gives 14 with the print and clear blocks identical (only the init block's order
-  differs). So some chain there was renamed to r7 and later removed (a copy `cprop_hardreg_forward` made dead, or a
-  block crossjumped in bbro, both after regrename). The `NvTraceInit` placement-new init of `nv_obj_start.cc`
-  gives 15 without the r7 pin (the 3 then lands in r7 itself); a plain `int zero` gives the r13 zero without
-  the pin but 54; a function-scope `t`, a `char *b` copy of the buffer, one `int one` for both `1` stores,
-  `-fno-cprop-registers` and `int`/`void` on every callee and vtable slot stay at 13-56.
-  By the replay only r7 needs the extra tick (a chain can't keep its own register, so the `clear` test then
-  leaves r1 for r4 by itself), and it has to come from a chain closing after the `level` store, so the 3 takes
-  r0 without the pin. `copyprop_hardreg_forward` deletes the copies it makes dead (it ends with
-  `update_life_info (..., PROP_KILL_DEAD_CODE)`), so the candidate is a copy of r11's `1` (or another value)
-  renamed into r7 whose use cprop moved back to the older register. Hard-register pins (r0-r13) on the `x4`
-  zero, on the `x0` or the guard's `1`, the guard as `bool`/`signed char`/a byte of a `long long`, `t->size` as
-  the `_Znaj` argument, a size local, `return t` inside the `if`, a caller-side `t` local and `!nv_trace_guard`
-  stay at 13-27; none of them leaves such a copy.
-  The `vip` start test as a nested `if` with an `int r`, a scoped `nv_trace *t`, an expect, an empty `else` arm
-  stay at 13; passing the result as a fourth print argument gives 30, and `throw()` or `int`/`void` on any one
-  callee 13 or worse.
-  Block order: the print as a `goto fail` tail after the clear block or in an `if (0)` block ahead of the test
-  (23-29), `goto out` forms, the clear block as the `if` arm and an empty then-arm on the `vip`, `clear`, `sink`,
-  notifier or guard test stay at 13 or worse. Copies for cprop: the four init stores in all 24 orders (with and
-  without the pin, and with `x4` from a zero local or a `char` copy of the guard), the `3` through a second local
-  (either one pinned to r0-r7), `new char[0x2000]`/`new char[t->size]` and a `char *b` result local stay at 13-26.
-  r0 pins on the trace pointer, level or string (13/23/24), an r0-pinned `nv_vip_start` result, `throw()` on
-  `nv_trace_print` or `nv_vip_start` and a `ret` local stay at 13.
-  The clear block written into both arms of the print test (to be crossjumped, 144 at a 32-halfword larger size:
-  the copies differ after reload and stay apart), `if (!self->clear) return 0;` (13) and split early returns per
-  arm (203) don't help.
 - `FUN_0809d4c0` (capture frame done, `src/io-media-nvidia/park/nv_frame_done.cc`): 99 of 688 halfwords, same size.
   `fill = 0` declared before `v->mode = m` (99, its zero stores the rect's `p0`), set under
   `__builtin_expect(..., 1)`, the sub rect stores `p0.x, p0.y` then `p1` through `nv_point *q1 = &t.p1`, and the
@@ -375,8 +333,8 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   `int`/`void` on each callee stays at 1226 or worse (flag draft).
   `nv_sync_wait` is `bool nv_event_wait(CNvEvent *, unsigned)` in its unit, but the original tests its result with
   `cmp/eq #1`, so the draft's `int` and `!= 1` stay (`bool` with `!` gives 1161). The other callees of this draft,
-  cdda open, the NEDL ctor, capture `cc60`, frame done and worker idle agree with their defining units except
-  `unsigned` returns already tried above (`nv_surf_pitch` in `cc60`, `nv_sem_count` in worker idle).
+  cdda open, the NEDL ctor, capture start, frame done and worker idle agree with their defining units except
+  `unsigned` returns already tried above (`nv_surf_pitch` in capture start, `nv_sem_count` in worker idle).
   A shared `goto fail` tail for the three decoder failures (1443), one `||` test for them (1431), the read
   failure through an empty then-arm and a label (1156) and the started test as an `if` (1503) do not help.
 - NV TS/PS sources (`nv_ts_src*.cc`, `nv_ps_src*.cc`): `mov.l @(0,rN)` on a DImode field comes from direct
@@ -391,7 +349,7 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   done, render frame, worker idle, the probe, cdda open and the metadata get changes nothing. `-f[no-]strict-aliasing`
   leaves the 2.95 drafts as they are.
 - A pair-move sweep (every block of every draft above from `FUN_08083f20` on, window 6, the capture functions per
-  function under `-ffunction-sections`) moved only video configure (now in C) and the capture `cc60` (above) by moves that keep
+  function under `-ffunction-sections`) moved only video configure and capture start (both now in C) by moves that keep
   the original's order; the other gains reorder calls against the asm (render frame, worker idle 397, capture
   `cbc0`/`cc60`/`ce60`) or the frame (NEDL ctor). Cdda open, the PES parsers, port alloc (now in C), event
   routes (now in C), frame done and the probe (1221, moves across the switch) don't move. For frame done `fill`
