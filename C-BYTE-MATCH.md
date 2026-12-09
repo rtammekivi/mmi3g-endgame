@@ -148,6 +148,11 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   statement moves past another: computing a flag before the next byte load (`cr = ...; c = buf[1];` rather than
   after it) lengthens the flag's range and gives the pointer the lower register (SermuxLink_Receive). A byte the
   original tests and masks without an `extu.b` is a `char` local, stored back as `buf[1] = c & 0xef`.
+- **Every value crossing calls one callee-saved register off**: global hands r8..r14 out in priority order, so
+  the fix is the refs of each value, not its statements. A `"+r"` launder adds a use and a set: count them per
+  variable against the original's order. In `nvma_rgb_surf_io.cc` (87/78 to 67/64) the original's r9 `fifo` needed
+  two launders, and the buffer pointer, which a launder at entry ranked second, needed its one launder moved to just
+  before its `+=` in the copy arm (none at all ranked it below `st`).
 - **A struct address built in a scratch register, then copied**: `mov r14,r1; add #96,r1; mov.l r9,@r1; mov r1,r11`
   (an 8-byte ADDRESSOF struct, its first field stored through the purge temp, the rest through the copy) where ours
   keeps one register: cse2's `make_regs_eqv` makes the later address pseudo canonical only if its last use (counted
