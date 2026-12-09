@@ -595,6 +595,8 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   same label keeps loop.c from moving an in-loop `*done = 1; goto out;` block out (the backward scan stops at it),
   but loop.c then hoists the block's constant. tti_canon's remaining permutation was priority: three `"r" (nbytes)`
   uses and one of `cbp` at the exit (`.lreg` refs over length) put nbytes before dev and cbp before `lk`.
+  This is 2.95 only: 3.4's first jump pass deletes the asm and turns the label into a NOTE_INSN_DELETED_LABEL
+  before cse runs, so the block does not end there (sChat_Run, obex_srvAddHeader).
 - **Identical call tails kept apart (2.95 jump2)**: jump2 merges two jumps to one label when at least two insns
   before them match, but the backward scan of the jump being processed stops at a label. So `call(); L: return
   0;`, where L is also reached by a branch, keeps the call: each `if` arm ending in its own `return 0;` after its
@@ -662,6 +664,13 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   for the compares and a later `mov.b` reload for `*last = ...` is no local at all: `switch (p[i])` with `*last =
   p[i];` keeps the byte a QImode temporary. A `char c = p[i];` local is promoted to SImode and spills to a word
   slot that it shares with other pseudos spilled from the same hard register (PDI_ParseLines `NextParam`).
+- **Case that stores its own switch value**: `extu.b r1,r0` before the compares and a case storing `mov.b r0,@rN`
+  (no `mov #k`) is `unsigned char c = *fmt; switch (c)` with that case writing `c`, not the literal; `*fmt` there
+  reloads through the pointer (StarRec_utf8vsnprintf, `case '%': *buf++ = c;`).
+- **Sign test before a divide, two remainder copies**: `cmp/pz; bt` ahead of the `dmuls` by 0x66666667, each arm
+  computing its own remainder (`q * 10 - t` and `t - q * 10`) and the table load, is `if (t < 0) *p = d[-(t % 10)];
+  else *p = d[t % 10]; p--;`. The ternary in the index (`d[t < 0 ? -(t % 10) : t % 10]`) or around the loads
+  (`?:`, a block-local `ch`) changes the allocation of the whole helper (StarRec_utf8vsnprintf, 47 to 24).
 - **Dead register sets kept**: a variable the original sets in two arms and never reads (`mov #1,r4` in one case,
   `mov #0,r4` in another) survives a test whose arms are identical: `if (cr == 1) { lines++; cr = 0; } else {
   lines++; cr = 0; }`. Flow sees `cr` read, and flow2's crossjump merges the arms and drops the test after
