@@ -398,6 +398,11 @@ Before rewriting control flow or shuffling locals, verify every callee and param
 - **`bf.s; <arg>; mov.l a,r5; bra; nop; mov.l b,r5` before one shared call**: two calls in an `if`/`else`
   (`if (ret == 0) f(x, a); else f(x, b);`) crossjumped after if-conversion; one call with `ret == 0 ? a : b`
   is if-converted to `mov.l a,r5; bt; mov.l b,r5` (MergePlugin_Start).
+- **Callee-saved registers permuted around a call after an `if`/`else`**: a value set in both arms and used by one
+  call after the join (`&m`, computed per arm) is a global pseudo with a long range that global-alloc ranks last.
+  The call written in each arm (`nvma_rm_free(12, m);` / `nvma_rm_free(10, m);`, crossjumped back into one tail)
+  makes it block-local, and local-alloc hands it r8 before global allocation runs (io-media-nvidia
+  `nvma_rm_obj_destroy.cc`, 25 to 0).
 - **A global stored from a known-zero register in its own `bra` block** (`mov.l r11,@r1` beside the shared `mov.l
   r2,@r1` store): a store written in each arm of nested `if`s, `if (ret == 0) { ret = g(); if (ret != 0) s = 0;
   else s = 1; } else s = 0;`; `if (ret == 0) ret = g();` before one test merges them (DataBase_Start).

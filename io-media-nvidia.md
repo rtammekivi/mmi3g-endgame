@@ -1361,9 +1361,7 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   `-fno-if-conversion` dropped (40) don't help), `FUN_0814f320` (`nvma_chan_alloc.cc`: same size, 107 diff lines; the original keeps
   `h` in r14 and the constant 2 in r13, and its send-15 failure path stores a fresh `#2` instead of reusing that
   register, so it is not crossjumped into the send-13 failure; `nvma_error = 2` before `free`, a named `e`, a shared
-  `fail2` label, a `const` error and `!d->hw` for the `clrt; movt` fields don't help), `FUN_0814f5c0` (`nvma_surf_free.cc`:
-  callee-saved permutation, the original has &m r8, h r9, d r10, o r11, fn r12 where global-alloc ranks &m
-  (6 refs/132 insns) last; a shared h, pointer locals, asm uses and an r8 pin don't help).
+  `fail2` label, a `const` error and `!d->hw` for the `clrt; movt` fields don't help).
 
 ## NV graphics pushbuffer emits (0x81520c0 on)
 
