@@ -435,6 +435,14 @@ and sNetAccess_UpdateThread.
   ours stores pos first. Pair and full 720-order sweeps of the six stores, 131 int/long/pointer store-type
   combinations, volatile and `long` pos stores, and z/one pinned to r2/r3 (also 2, the `add #64` moves instead) don't
   change it.
+  Round a13 (out/wip/unpark-pss-a13): the stores carry output dependences in source order (pos is an `int` through
+  `p`, which alias analysis can't separate from `cmd`, and `arg.i` is alias set 0), so the order is the source's;
+  `id, type, arg.i, pos, flags` with z pinned to r2 and the one to r3 gets the stores right. Left: the original
+  issues `add #64,r1` before the pos store. Both have priority 19 (pos feeds the flags store by an output
+  dependence), and sched2's tie-break prefers the store, which does not depend on the `mov r14,r1` just issued; the
+  original's order needs pos not to feed the flags store. Raw `int`/`long`/pointer lvalues and sub-struct pointers
+  for pos, arg and flags, a `long` pos, `cmd` through a pointer, `&p->dial` pinned to r8, and all 120 orders of the
+  five stores over these forms stay at 2 or worse.
 - sPhone_GetWriteError: named by an interrupted wave, but no draft exists in out/wip.
 - sPhone_ReadPhonebookEntryCallback (081339e8, C in out/wip/pss-r4): the Edit callback's shape with a read arm in
   the cmd union (`type = 41`, book/first/last/entries/count). Frame and entry stores match with `respId` and the five
