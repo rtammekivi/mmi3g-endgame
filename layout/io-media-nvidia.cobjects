@@ -222,6 +222,7 @@
 08083a60 src/io-media-nvidia/intset.c
 08083c20 src/io-media-nvidia/intset_merge.c
 08083da0 src/io-media-nvidia/event_table.c
+08083f20 src/io-media-nvidia/event_routes.c
 08084220 src/io-media-nvidia/event_graph.c
 08084340 src/io-media-nvidia/mm_event.c
 08084680 src/io-media-nvidia/event_graph_filters.c

@@ -68,6 +68,13 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   original tests and masks without an `extu.b` is a `char` local, stored back as `buf[1] = c & 0xef`.
 - **Frame slot order**: spill slots are handed out in pseudo order, so an inline's parameter order (`(p, hdr, q)` for
   slots `@20 p, @24 hdr, @28 q`) and the declaration order of its locals set them.
+  A spilled variable slotted after a temporary made while expanding an earlier statement (a 2.95 `i * 28` node
+  offset) is declared in a later block (`int first;` in the second loop's body, `unsigned cnt;` in the inner loop's),
+  since a pseudo's number is taken when its block is expanded (io-media-nvidia `event_routes.c`).
+- **Callee-saved registers rotated over several loop variables**: one index reused by two loops, or one pointer
+  reused by two walks, sums their references and live ranges into one pseudo and moves it up global's priority
+  order; give each loop its own variable (`event_routes.c`: `k`/`n` and `s`/`p`, 78 to 0, with the in-place
+  `add #64` on the non-`const` parameter).
 - **A `ret` spilled where ours keeps a callee-saved register**: look for a value the original keeps in a callee-saved
   register over the same calls and give it a variable. `room = 0x200 - rawlen;` recomputed in a branch (ours
   tested `0x200 - rawlen` inline) took the register and spilled `ret` to the original's slot (PDI_ParseLines).

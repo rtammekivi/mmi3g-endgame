@@ -69,15 +69,13 @@ int ev_prio_cmp() __asm__("FUN_08083f00");
 
 int ev_routes_build(struct ev_graph *g) __asm__("FUN_08083f20");
 
-int ev_routes_build(struct ev_graph *const g)
+int ev_routes_build(struct ev_graph *g)
 {
     void **buf;
-    unsigned i, j, k, m;
+    unsigned i, j, k, m, n;
     int ev;
     struct ev_entry *e;
-    struct ev_sub *s;
-    int first;
-    unsigned cnt;
+    struct ev_sub *s, *p;
 
     buf = alloca(g->count * 4);
     if (buf == 0)
@@ -87,6 +85,7 @@ int ev_routes_build(struct ev_graph *const g)
         if (g->nodes[i].send == 0)
             continue;
         for (j = 0; j < g->nodes[i].nsubs; j++) {
+            unsigned cnt;
             ev = g->nodes[i].subs[j];
             if (!intset_has(&g->set, ev))
                 continue;
@@ -112,16 +111,17 @@ int ev_routes_build(struct ev_graph *const g)
         }
     }
     for (i = 0; i < g->count; i++) {
+        int first;
         if (g->nodes[i].recv == 0)
             continue;
         first = 1;
-        for (k = 0; k < g->nodes[i].evs.n; k++) {
-            ev = g->nodes[i].evs.v[k];
+        for (n = 0; n < g->nodes[i].evs.n; n++) {
+            ev = g->nodes[i].evs.v[n];
             e = ev_find(&g->events, ev);
             if (e == 0)
                 continue;
-            for (m = 0, s = e->v; m < e->n; m++, s++) {
-                if (s->obj == g || s->obj == g->nodes[i].obj) {
+            for (m = 0, p = e->v; m < e->n; m++, p++) {
+                if (p->obj == g || p->obj == g->nodes[i].obj) {
                     if (first) {
                         g->nodes[i].recv->attach(g->nodes[i].obj, MmEventPost);
                         first = 0;

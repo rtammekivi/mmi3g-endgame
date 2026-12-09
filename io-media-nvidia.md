@@ -108,23 +108,6 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
 
 ## Parked
 
-- `FUN_08083f20` (event route build, called from `MmFinalizeGraph`, `src/io-media-nvidia/park/event_routes.c`, 2.95
-  `-O2`): same instructions, but call-saved registers rotated (graph r10, event r12, inner index r13, buffer cursor
-  r11 in the original; ours r11, r13, r10, r12) and the spilled `i * 28` offset and `first` flag swap their slots
-  (12 and 20). Declaring `cnt`/`first` last fixes the `cnt` slot. An explicit `*p++` cursor, a combined `continue`
-  test and a local copy of `g` make it worse. The 6.5.0 `iomedia/events.h` has only event payloads, no graph layout.
-  A shared `nomem:` return (also for the `alloca` check), `||` for the two allocations or the two `continue` tests,
-  and `== 0` tests don't rotate the registers. `do { } while (0)` wrappers (one to three deep) around any run of the
-  top-level statements leave at least 46 of the 78 differing lines.
-  Hard-register locals for `g` (r10) and `k` (r13) change the frame (32 bytes) and the spills (309 lines).
-  Runs of 1-25 empty asms at each of 37 statement slots and an asm use (`"r"`, `"+r"`) of each local at each
-  slot stay at 70 or more: by the `.lreg` counts `g` (41 refs over 799 insns) needs ~1700 insns more than `k`
-  (36 over 498) to rank first, and the in-place `add #64,r10; ...; add #-64,r10` around the node load is not rank.
-  `__attribute__((const))` on any one callee is worse or unchanged (71-369).
-  The callee prototypes agree with their matched definitions (`ev_list_add` takes the list at offset 0 of the
-  entry; `MmEventPost` and `ev_prio_cmp` are only passed as addresses).
-  Each local's declaration moved to the front or the end, and the 24 orders of `i`/`j`/`k`/`m` as separate
-  declarations, leave the count as it is.
 - WMS (2.95 `-O2`): a shared `goto fail` vs an inline `return <err>;` per error block changes loop-invariant and CSE
   register choices, not only block layout; error-first blocks with their own unlock let cross-jumping merge arms the
   way the original does (`wms_stop.c`, `wms_set_resource.c`, `wms_poller.c`, `wms_wait_event.c`).
@@ -415,8 +398,7 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   function under `-ffunction-sections`) moved only video configure (now in C) and the capture `cc60` (above) by moves that keep
   the original's order; the other gains reorder calls against the asm (render frame, worker idle 397, capture
   `cbc0`/`cc60`/`ce60`) or the frame (NEDL ctor). Cdda open, the PES parsers, port alloc, event
-  routes, frame done and the probe (1221, moves across the switch) don't move. For the 2.95 event routes `register`
-  on any local or `g` changes nothing and a plain `g` gives 78; for frame done `fill`
+  routes (now in C), frame done and the probe (1221, moves across the switch) don't move. For frame done `fill`
   set by an `if`/`else` or a ternary gives 425 or more.
 - `FUN_080e9260` (TS open/probe, `src/io-media-nvidia/park/nv_ts_open.cc`): flow decoded, ~490 lines off; the original
   puts the first `open()` success path out of line and hoists `-31` into r9. `NV_FAILED` on every test gives exactly
