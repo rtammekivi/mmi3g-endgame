@@ -55,6 +55,7 @@ void nvma_ring_reserve(nvma_ring *r, unsigned int n)
     __asm__ volatile ("" : : "r" (n));
     for (;;) {
         int max = r->max;
+        __asm__ ("" : "+r" (max));
         if (r->cur >= max) {
             unsigned int left = r->end - put;
             __asm__ volatile ("" : : "r" (left));

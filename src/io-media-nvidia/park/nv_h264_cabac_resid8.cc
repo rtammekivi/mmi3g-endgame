@@ -65,6 +65,7 @@ int fz_xparser::fz_resid_luma_8x8(short *c, int blk, int frame)
             eq1 = 0;
         }
         int s = -fz_sign(this);
+        __asm__ ("" : "+m" (s));
         c[i] = (lev ^ s) + s + 1;
         do {
             if (--i < 0)

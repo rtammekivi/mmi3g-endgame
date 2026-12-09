@@ -816,6 +816,11 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   add #13,r5`, emitted right before its store) that ours issues ahead of the stored value's first copy, where the
   original starts the value first, is a pointer local set before the value: `unsigned char *p = &d[3][1]; unsigned
   v = ...; *p = v;` (io-media-nvidia `nv_pred4_vertical_left4.cc`).
+  Two loads off one pointer issued in the wrong order (`lo` before `hi` of a 64-bit time built as `t = hi; t <<= 32;
+  t |= lo;`) where reading `lo` first in the source reallocates the block: launder the later value with a
+  non-volatile asm, `unsigned lo = f->lo; __asm__ ("" : "+r" (lo)); t |= lo;`. The asm hangs the `lo` chain off one
+  more insn, so the `hi` chain issues first, and unlike an `asm volatile` it does not pin the zero constants below
+  it (io-media-nvidia `nvma_layer_flush.cc`, 7 to 0).
 - **Arms that differ in one constant, each recomputing an address**: `cmp/eq #1; bf.s L; mov r8,r9`, then `mov.l
   A,r11; bra J; add #124,r9` and `L: mov.l B,r11; add #124,r9` where ours if-converts the constant into one register
   is the following block written out in both arms with the constant inline; crossjumping merges the tails from the
@@ -2374,6 +2379,17 @@ operands 2, and the subtrahend field read into an `int` first (`int ry = r->y0; 
 scheduled before the minuend's) matched.
 Retry the shapes a draft's notes rule out once a sweep has moved it: `nv_mc_luma.cc`'s last 7 (two spilled values in
 each other's frame slots) went with `int i, j;` declared at the top, which its notes had ruled out before the swap.
+A greedy swap sweep can get stuck where two stores of an `r0`-indexed chain are in each other's places: the chain
+(`mov.w K,r0; mov.x rN,@(r0,rB)`) keeps source order through sched2, so fix the chain's statements in the original's
+order and sweep every interleaving of the other stores around it, then swap-sweep the best. A plain store order
+that costs 100 because it moves the base and zero registers can be 13 with the other stores placed elsewhere and
+0 after two swaps (io-media-nvidia `nv_spu_clear.cc`, parked at 4).
+Before sweeping a swept draft again, put each store back on the side of each call where the original has it and
+drop what an earlier sweep added to get around the misplaced store (`-fforce-addr`, a store through a
+`__typeof__` pointer local): the two NVMA surface constructors had `type` after `nvma_object_init` and the
+`fourcc2`/`w`/`h` copies before it, read back from the object where the original reads the parameters again.
+With the stores on the right side of the call, `-fno-strict-aliasing` and a permutation of three or four
+neighbouring stores matched them from 69 and 79 (`nvma_rgb_surf_create.cc`, `nvma_yuv_surf_create.cc`).
 - **A pool constant only the firmware bytes show**: where our object has a relocation in the pool, objmatch masks
   both words, so a wrong constant there (a `return 0` the original writes as `0x8000000e`) shows only as a shifted
   pool. Compare the multiset of pool words each side loads, resolving our relocations to addresses
@@ -2384,7 +2400,10 @@ each other's frame slots) went with `int i, j;` declared at the top, which its n
   trailing `continue;` in the `for (;;)` body and `__builtin_expect(n != 0, 1)` on the entry test then fixed the
   rest (io-media-nvidia `nv_socket_send_buf.cc`, 2 to 0). A sweep that calls each direct callee of a draft through such
   a local (`__typeof__(&f) pf = &f;` at the top) moved 4 of 97 io-media-nvidia drafts (`nv_dvd_vinfo.cc` 145 to
-  117). Loop invariants (a field offset, a global's address)
+  117); a second pass over the next round's drafts moved none. A sweep that launders one local after one of its
+  assignments (`__asm__ ("" : "+r" (x));` or `"+m"`, one variant per assignment) moved 12 of 92 (`nv_ts_open.cc`
+  100 to 83, `nv_h264_cabac_coef.cc` 85 to 71 over two passes) and matched `nvma_layer_flush.cc`.
+  Loop invariants (a field offset, a global's address)
   set above an early-return guard: write the loop as `while ((x = expr) < limit) body;` after the guard, not
   `for (;;) { x = expr; if (x >= limit) return; body; }` (`nvma_ring_wait_fence.cc`, 39 to 0); the operand order
   of `expr` then sets the `addc` order.

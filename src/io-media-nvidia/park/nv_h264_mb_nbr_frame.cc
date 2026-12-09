@@ -49,6 +49,7 @@ void fz_mparser::InitMbFrame(int mb)
     }
     ctx.last = mb;
     fz_mmb *m = &ctx.mbs[ctx.pos];
+    __asm__ ("" : "+r" (m));
     ctx.col = col;
     m->avail = 1;
     ctx.cur = m;

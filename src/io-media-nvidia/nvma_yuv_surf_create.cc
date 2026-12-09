@@ -1,4 +1,4 @@
-/* asmtree-cflags: -gcc=q3.3 -O2 -fomit-frame-pointer -frename-registers -fforce-addr */
+/* asmtree-cflags: -gcc=q3.3 -O2 -fomit-frame-pointer -frename-registers -fno-strict-aliasing */
 /* asmtree-syms: calloc=0x08045510 free=0x08045e64 */
 extern "C" void *calloc(unsigned int n, unsigned int size);
 extern "C" void free(void *p);
@@ -94,8 +94,8 @@ nvma_yuv_surf *nvma_yuv_surf_create(nvma_dev *dev, int fourcc, unsigned short w,
         return 0;
     }
     s->hw.id = id;
-    s->hw.fmt = 5;
     s->hw.cls = 4;
+    s->hw.fmt = 5;
     if (!nvma_ops_obj.alloc_linear(dev, 0, size, &s->mem)) {
         nvma_error = 2;
         nvma_dev_id_free(dev, s->hw.id);
@@ -106,14 +106,14 @@ nvma_yuv_surf *nvma_yuv_surf_create(nvma_dev *dev, int fourcc, unsigned short w,
     s->fourcc = fourcc;
     s->width = w;
     s->height = h;
+    s->uv = s->mem.addr + ysize;
     s->pitch = pitch;
     s->type = 2;
-    s->uv = s->mem.addr + ysize;
     s->owner = dev;
-    s->fourcc2 = fourcc;
     nvma_object_init(s);
-    s->w = s->width;
+    s->fourcc2 = fourcc;
+    s->w = w;
+    s->h = h;
     s->x20 = 3;
-    s->h = s->height;
     return s;
 }
