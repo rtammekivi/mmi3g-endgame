@@ -882,7 +882,9 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   14; the firmware predates the 2000 `streamDependenceFlag` code, and the 2012 upstream shape is worse). Left in it
   and in `mp4_object_desc_read.c`: the copied test's compare issued before the `bytes_read` store (in ours
   crossjumping leaves the block ending in a jump to the shared `bt`, so sched2 ranks the compare higher), the
-  loop-bottom test's registers and a few case-arm renames.
+  loop-bottom test's registers and a few case-arm renames. b30: the ES draft's case arms in the order 4, 6, 67, 9,
+  10, 12, 7/8, default fix its arm renames (14 to 5, best of all 576 orders that keep the `ADD`/`SET` slots or
+  swap within them); every order of the object descriptor's five arms stays at 13.
   Subclass fields loaded before the `bytes_written`/`size` store need strict aliasing and a type outside `u32`'s alias
   set (`long`); reads keep stream order under strict aliasing with the stream ptr as `u32`. A volatile `__asm__ ("" : : "r" (bytes_to_read))` before the loop's `goto again` orders the `bytes_read` store ahead of the `sub`
   (`mp4_ftyp_read.cc`, `mp4_j2k_bpcc_read.cc`); a volatile asm is a scheduling barrier and adds a reference with no code. bpcc create (`mp4_j2k_bpcc_create.cc`) has `count` in an anonymous union, which orders its
