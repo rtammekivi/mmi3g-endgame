@@ -532,6 +532,7 @@ object src_queue_info .text 00023e5c 00023ec4
 object src_queue_ctl .text 00023ec4 00023f94
 object src_setparam .text 000240e8 00024148
 object src_open .text 000244e0 00024598
+object src_queue .text 00024b94 00025124
 object bitarray .text 00029268 00029400
 object dynarray .text 000294c8 0002971c
 object adler32 .text 0002e4cc 0002e5ec
