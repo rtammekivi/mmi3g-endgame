@@ -295,6 +295,46 @@
   Global's order at `-Os` is `floor_log2(refs) * refs / live` with the `.lreg` lengths doubled once per leading
   same-constant set (C-BYTE-MATCH); for `nl` to take `r3` it must outrank `lines`, which it can only as the result
   variable's partner in `r3` (merging `nl` into `r` scores 3032-3063).
+  Now 3120, from the r-holder draft: `ScanQpFold`'s exits in the `wait == 0` block are one chain, `if (eq == 1)
+  {stores} else if (blank) {soft arms} else {...; return 0;} return 1;`. The `eq` block then ends in a jump to the
+  shared `return 1` inside the loop, which `find_and_verify_loops` never moves (it only moves a block that jumps out
+  of the loop); jump threading later points it at the return label, as in the original. That gives the original's
+  three giv pairs: loop.c never combines single-use `DEST_REG` givs (`combine_givs`), so each written `buf + i + 1`
+  / `fill - i - 1` is its own pair, and the identical arms were the fourth. An inner `for (;;)` around the `eq`
+  stores keeps it inline too (same code). Its `len` copy then lost its register to the `soft == 0` pair (`len` 736
+  against 754); `len` as `ScanQpFold`'s last parameter (its copy emitted last, live 186) gives it `r8`, frame
+  `0x14c`. Left there: the original has `pos` `r8`, `len` `r9`, `i` `r4` (ours `pos` `r5`, `len` `r8`); a dummy
+  `__asm__ ("" : "+r" (len))` after the checks (diagnostic) gives `pos` `r8` but swaps `len`/`i` (3106). The frame
+  is one slot short because `ScanName` (`0x2dac`) keeps all four giv registers where the original spills its second
+  `n - 1` to `0x130` (`i` in `r9`, `p` in `r6` against ours `r4`, `r7`).
+  Now 3151: `ScanMimeParam`'s blank-line exit moves before the second loop as in the original. The blank arm ends
+  `if ((*textlen) > 3) { (*textlen) -= 3; *pos = p + i; *len = n - i; r = 0; break; } lines = 0; continue;`: the
+  `lines = 0` after it keeps the `> 3` test's target from being a bare forwarder (cleanup_cfg would thread it to the
+  loop's continue label), so the insn after the block's jump is the test's target, which `find_and_verify_loops`
+  needs; dbr then puts `lines = 0` in the `bf.s` slot (3125). The barrier it lands on is the one after the `!named`
+  block, which needs `if (!named) {...; i = 0;} else i++;` (the original's `bf.s; add #1,r8` and `bra` around the
+  moved block); `i++;` before `if (!named)` has no barrier there, so the block went before the first loop.
+  `if (named) i++; else {...}` scores 3144. The second loop's zeros as `cr, lines, wait, nl` give the original's
+  three `mov #0` (3153), and `ScanName`'s `lines` declared after the spilled zeros (`cr, nl, ws, esc, wait, lines`)
+  3163; with `lines` after `cr, nl` only, ours stores two zero registers as the original does (`r3`, `r4`) but in
+  `r4`, `r5`, and scores 3160.
+  Now 3191: a greedy sweep moving one local declaration of a helper to the first or last place per round
+  (`ScanValue` `esc` first and `cr` last, `ScanGroup` `wait` last and `cr` first, `SkipBlankLines` `wait` last,
+  `ScanFold` `soft` first, `ScanQpValue` `lines` then `i` first, `NextParam` `lines` first), each +1 to +9.
+  Now 3506: the same greedy over the helpers' parameter orders (one parameter moved first or last per round,
+  callers reordered to match). `ScanParam` as `(p, n, name, pos, len, v, textlen, namelen, text)` alone gave +238
+  (3191 to 3429, all over the function, `jsr` 16 to 18): its parameter copies are born in that order, which moves
+  their global priorities. Also `NextParam(last, p, n)`, `ScanValue(p, text, textlen, pos, len, n)`,
+  `ScanQpValue(len, p, n, text, textlen, pos)`, `ScanFold(textlen, pos, len, room, buf, fill, text)`,
+  `ScanQpFold(textlen, pos, room, buf, fill, text, len)`, then another declaration-order round (`SkipBlankLines`
+  `cr` first, `ScanMimeParam` `cr` first, ...). Adjacent swaps of parameters and declarations find nothing more,
+  and reordering the helpers' NULL tests only +3 (against the original's test order, not taken). These orders are
+  priority levers, not the original's source; the frame is still `0x14c` (the `ScanName` slot).
+  The callback tails' `r6`: reload adds a register to the spill set only when `find_reg` picks it for some insn,
+  which in `REG_ALLOC_ORDER` (`r1 r2 r3 r7 r6 r5 r4 r0`) needs `r1`, `r2`, `r3`, `r7` all held by live pseudos or
+  other reloads of that insn while `r6` is free; ours never has such an insn (`.greg` picks only `r0`-`r4`, `r7`).
+  The `mov #0,r6` before `ScanMimeParam`'s zero stores is `lines`' own set in both (stored for `wait` by
+  inheritance), so it is not that reload.
 
 - Park files are generated from the original image (`linkso.py ... <original .so> ... --park`), not the rebuilt
   one, which has no bytes for removed asm. They lose the `.align 2` a constant pool gives the function's section; add it before the GOT word.

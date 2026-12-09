@@ -1378,13 +1378,13 @@ int PDI_Status(PDIContext *ctx, PDIProp *node, PDIStatus *st, int tok, int len, 
 
 static __inline__ void PDI_SkipBlankLines(char *buf, int fill, char **pos, int *len)
 {
+    int cr = 0;
     int i = 0;
     int nl = 0;
-    int wait = 0;
-    int cr = 0;
     int ws = 0;
     int other = 0;
     char c;
+    int wait = 0;
 
     if (pos == NULL || len == NULL) {
     } else {
@@ -1447,11 +1447,11 @@ static __inline__ void PDI_SkipBlankLines(char *buf, int fill, char **pos, int *
 
 static __inline__ int PDI_ScanGroup(char *p, int n, char **group, int *grouplen, char **pos, int *len)
 {
-    int i = 0;
     int cr = 0;
-    int wait = 0;
+    int i = 0;
     int ws = 0;
     int nl = 0;
+    int wait = 0;
 
     if (group == NULL || grouplen == NULL || pos == NULL || len == NULL)
         return -2;
@@ -1528,12 +1528,12 @@ found:
 static __inline__ int PDI_ScanName(char *p, int n, char **name, int *namelen, char **pos, int *len)
 {
     int i;
-    int lines = 0;
     int cr = 0;
     int nl = 0;
     int ws = 0;
     int esc = 0;
     int wait = 0;
+    int lines = 0;
 
     if (name == NULL || namelen == NULL || pos == NULL || len == NULL)
         return -2;
@@ -1623,7 +1623,7 @@ static __inline__ int PDI_ScanName(char *p, int n, char **name, int *namelen, ch
     return -1;
 }
 
-static __inline__ int PDI_ScanParam(char *p, int n, PDIValue *v, char **name, int *namelen, char **text, int *textlen, char **pos, int *len)
+static __inline__ int PDI_ScanParam(char *p, int n, char **name, char **pos, int *len, PDIValue *v, int *textlen, int *namelen, char **text)
 {
     int i = 0;
 
@@ -1704,13 +1704,13 @@ static __inline__ int PDI_ScanParam(char *p, int n, PDIValue *v, char **name, in
 
 static __inline__ int PDI_ScanMimeParam(char *p, int n, PDIValue *v, char **name, int *namelen, char **text, int *textlen, char **pos, int *len)
 {
+    int cr = 0;
     int i;
     int named = 0;
-    int lines;
+    int lines = 0;
     int wait = 0;
-    int cr = 0;
     int nl;
-    int r;
+    int r = 0;
     char c;
 
     if (v == NULL || name == NULL || namelen == NULL || pos == NULL)
@@ -1724,7 +1724,6 @@ static __inline__ int PDI_ScanMimeParam(char *p, int n, PDIValue *v, char **name
     v->namelen = 0;
     v->len = 0;
     v->text = NULL;
-    lines = 0;
     *pos = p;
     *len = n;
     for (i = 0; n > i; i++) {
@@ -1798,7 +1797,6 @@ static __inline__ int PDI_ScanMimeParam(char *p, int n, PDIValue *v, char **name
             }
         }
     }
-    i++;
     if (!named) {
         (*namelen) = 0;
         (*name) = NULL;
@@ -1806,7 +1804,8 @@ static __inline__ int PDI_ScanMimeParam(char *p, int n, PDIValue *v, char **name
         (*text) = p;
         (*textlen) = 0;
         i = 0;
-    }
+    } else
+        i++;
     cr = 0;
     lines = 0;
     wait = 0;
@@ -1823,8 +1822,8 @@ static __inline__ int PDI_ScanMimeParam(char *p, int n, PDIValue *v, char **name
             if (cr == 1) {
                 lines++;
                 cr = 0;
-                wait = 1;
                 nl = 0;
+                wait = 1;
             } else {
                 lines++;
                 cr = 0;
@@ -1857,18 +1856,20 @@ static __inline__ int PDI_ScanMimeParam(char *p, int n, PDIValue *v, char **name
                         (*textlen) = 0;
                         (*text) += 3;
                     }
-                    lines = 0;
-                    if ((*textlen) < 4)
-                        continue;
-                    r = 0;
-                    (*textlen) -= 3;
-                    *pos = p + i;
-                    *len = n - i;
-                } else {
-                    if (nl)
-                        (*textlen) -= 1;
-                    else
+                    if ((*textlen) > 3) {
                         (*textlen) -= 3;
+                        *pos = p + i;
+                        *len = n - i;
+                        r = 0;
+                        break;
+                    }
+                    lines = 0;
+                    continue;
+                } else {
+                    if (nl == 0)
+                        (*textlen) -= 3;
+                    else
+                        (*textlen) -= 1;
                     r = 2;
                     *pos = p + i;
                     *len = n - i;
@@ -1883,11 +1884,11 @@ static __inline__ int PDI_ScanMimeParam(char *p, int n, PDIValue *v, char **name
     return r;
 }
 
-static __inline__ int PDI_NextParam(char *p, int n, char *last)
+static __inline__ int PDI_NextParam(char *last, char *p, int n)
 {
+    int lines = 0;
     int ret;
     int i = 0;
-    int lines = 0;
     int semis = 0;
     int colons = 0;
     unsigned int esc = 0;
@@ -1950,14 +1951,14 @@ static __inline__ int PDI_NextParam(char *p, int n, char *last)
     return ret;
 }
 
-static __inline__ int PDI_ScanValue(char *p, int n, char **text, int *textlen, char **pos, int *len)
+static __inline__ int PDI_ScanValue(char *p, char **text, int *textlen, char **pos, int *len, int n)
 {
+    int esc = 0;
     int i = 0;
     int lines = 0;
     int soft = 0;
-    int esc = 0;
-    int cr = 0;
     int wait = 0;
+    int cr = 0;
 
     if (text == NULL || textlen == NULL || pos == NULL || len == NULL)
         return -2;
@@ -2037,12 +2038,12 @@ static __inline__ int PDI_ScanValue(char *p, int n, char **text, int *textlen, c
     return -1;
 }
 
-static __inline__ int PDI_ScanQpValue(char *p, int n, char **text, int *textlen, char **pos, int *len)
+static __inline__ int PDI_ScanQpValue(int *len, char *p, int n, char **text, int *textlen, char **pos)
 {
+    int lines = 0;
     int i = 0;
     int cr = 0;
     int soft = 0;
-    int lines = 0;
     int eq = 0;
     int wait = 0;
 
@@ -2131,11 +2132,11 @@ static __inline__ int PDI_ScanQpValue(char *p, int n, char **text, int *textlen,
     return -1;
 }
 
-static __inline__ int PDI_ScanFold(char **pos, int *len, int room, char *buf, int fill, char **text, int *textlen)
+static __inline__ int PDI_ScanFold(int *textlen, char **pos, int *len, int room, char *buf, int fill, char **text)
 {
+    int soft = 0;
     int i = 0;
     int lines = 0;
-    int soft = 0;
     int esc = 0;
     int wait = 0;
     int cr = 0;
@@ -2218,7 +2219,7 @@ static __inline__ int PDI_ScanFold(char **pos, int *len, int room, char *buf, in
     return -1;
 }
 
-static __inline__ int PDI_ScanQpFold(char **pos, int *len, int room, char *buf, int fill, char **text, int *textlen)
+static __inline__ int PDI_ScanQpFold(int *textlen, char **pos, int room, char *buf, int fill, char **text, int *len)
 {
     int i = 0;
     int cr = 0;
@@ -2289,18 +2290,10 @@ static __inline__ int PDI_ScanQpFold(char **pos, int *len, int room, char *buf, 
         if (lines > 0) {
             if (wait == 0) {
                 if (eq == 1) {
-                    if (buf[i] == ' ') {
-                        *pos = buf + i + 1;
-                        *textlen -= 3;
-                        *len = fill - i - 1;
-                    } else {
-                        *pos = buf + i + 1;
-                        *textlen -= 3;
-                        *len = fill - i - 1;
-                    }
-                    return 1;
-                }
-                if (buf[i] == ' ' || buf[i] == '\t') {
+                    *pos = buf + i + 1;
+                    *textlen -= 3;
+                    *len = fill - i - 1;
+                } else if (buf[i] == ' ' || buf[i] == '\t') {
                     if (soft == 0) {
                         *textlen -= 3;
                         *pos = buf + i + 1;
@@ -2310,15 +2303,16 @@ static __inline__ int PDI_ScanQpFold(char **pos, int *len, int room, char *buf, 
                         *textlen -= 2;
                         *len = fill - i - 1;
                     }
-                    return 1;
+                } else {
+                    if (soft == 0)
+                        *textlen -= 3;
+                    else
+                        *textlen -= 2;
+                    *pos = buf + i;
+                    *len = fill - i;
+                    return 0;
                 }
-                if (soft == 0)
-                    *textlen -= 3;
-                else
-                    *textlen -= 2;
-                *pos = buf + i;
-                *len = fill - i;
-                return 0;
+                return 1;
             }
             wait--;
         }
@@ -2412,7 +2406,7 @@ static __inline__ __attribute__((always_inline)) int PDI_ScanLine(char *buf, int
                 link = &node->values;
             if (PDI_NewValue(link) < 0)
                 return -2;
-            r = PDI_ScanParam(p, n, *link, &(*link)->name, &(*link)->namelen, &(*link)->text, &(*link)->len, pos, len);
+            r = PDI_ScanParam(p, n, &(*link)->name, pos, len, *link, &(*link)->len, &(*link)->namelen, &(*link)->text);
             if (r < 0)
                 return r;
             if ((*link)->type == 1 && PDI_Equal((*link)->text, (*link)->len, "QUOTED-PRINTABLE", 16) == 0)
@@ -2464,7 +2458,7 @@ static __inline__ __attribute__((always_inline)) int PDI_ScanLine(char *buf, int
                 p++;
             }
             r = PDI_ScanMimeParam(p, n, *link, &(*link)->name, &(*link)->namelen, &(*link)->text, &(*link)->len, pos, len);
-            s = PDI_NextParam(*pos, *len, &sep);
+            s = PDI_NextParam(&sep, *pos, *len);
             if (s != 0) {
                 if (s == 2)
                     r = 0;
@@ -2484,9 +2478,9 @@ static __inline__ __attribute__((always_inline)) int PDI_ScanLine(char *buf, int
             link = &(*link)->next;
         }
     } else if (qp == 0) {
-        r = PDI_ScanValue(p, n, &node->text, &node->len, pos, len);
+        r = PDI_ScanValue(p, &node->text, &node->len, pos, len, n);
     } else {
-        r = PDI_ScanQpValue(p, n, &node->text, &node->len, pos, len);
+        r = PDI_ScanQpValue(len, p, n, &node->text, &node->len, pos);
     }
     if (begin != 0 && PDI_TrimLeft(node->text, node->len, (const char **)&node->text, &node->len) < 0)
         return -2;
@@ -2642,9 +2636,9 @@ static __inline__ void PDI_Decode(PDIContext *ctx, char *dst, int size, char *sr
 
 static __inline__ void PDI_Utf8Clean(char *text, int *len)
 {
+    unsigned int count = 0;
     unsigned int n = StarRec_PAL_strlen(text);
     int bad = 0;
-    unsigned int count = 0;
     unsigned int i;
 
     if (text != NULL) if (len != NULL) {
@@ -2748,9 +2742,9 @@ ok:
                     tok = last;
                 }
                 if (ctx->state1384 != 3)
-                    r = PDI_ScanFold(pos, len, room, buf, fill, &(*tok)->text, &(*tok)->len);
+                    r = PDI_ScanFold(&(*tok)->len, pos, len, room, buf, fill, &(*tok)->text);
                 else
-                    r = PDI_ScanQpFold(pos, len, room, buf, fill, &(*tok)->text, &(*tok)->len);
+                    r = PDI_ScanQpFold(&(*tok)->len, pos, room, buf, fill, &(*tok)->text, len);
             } else {
                 r = PDI_ScanLine(buf, fill, tok, pos, len);
             }
