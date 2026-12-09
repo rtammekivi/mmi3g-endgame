@@ -362,13 +362,12 @@
   `ScanQpValue`'s `'\n'` case is `ScanQpFold`'s form in the original, with an `esc` that is only ever 0 (`tst r0,r0`
   on a `mov #0,r0` reload of its constant equivalence); that gives the original's blocks there but scores 3665 (the
   locals' slots then differ: the original's order is `cr, soft, lines, eq, wait`).
-  The missing frame slot is `ScanName`'s fourth giv (`0x130`; every slot after it is 4 lower in ours). The original
-  allocates `namelen` r7, `p` r6, `n` r5, `lines` r4 and `i` r9, ours each one register earlier (`r3`, `r7`, `r6`,
-  `r5`, `i` `r4`), so `i` leaves the givs a register. In ours none of them has a hard conflict with `r3` or a
-  conflicting pseudo preferring it (`-dg` `preferences`), and the original's loop uses `r3` only for reloads, so in
-  the original global's pass 0 must exclude `r3` for all five (a conflicting pseudo with a preference for it). An
-  `asm` clobber of `r3` at `ScanName`'s entry (diagnostic) moves the four but gives `i` `r3` (3670). Declaration
-  orders, `cr = nl = 0`, `nl = cr` and every parameter move leave `namelen` in `r3`.
+  Now 3892, frame `0x150` as the original: `ScanName`'s `'\n'` tests are `if (cr == 1 & nl == 1)` and `else if (cr
+  == 0 & nl == 1)`. `nl == 1` makes a short copy of `nl` (its `mov.l @(48,r1),r3` in the original) that global
+  allocates before `ScanName`'s variables; it takes `r3` (the old `*namelen` held `r2`), so `namelen`, `p`, `n`,
+  `lines` and `i` get `r7`, `r6`, `r5`, `r4`, `r9` and the fourth giv spills to `0x130`, which gives the original's
+  slots from there on. `cr && nl` (3848) or any `r3` clobber inside the loop (diagnostic, 3870) do the same; a
+  preference for `r3` on one of `ScanName`'s spilled locals (diagnostic) moves the five but that local keeps `r3`.
   The fold scanners' givs avoid `r5` and `r8` in pass 0 because their `room` copies prefer them (`room = 0x200 -
   rawlen` ties `room` to the constant's local `r8` and its `r5` argument copy), which is why `pos`/`len` and the
   givs there shift (`ScanFold` givs `r9`/`r10` for `r8`/`r9`). `room = 0x200; ... PDI_DataLen(ctx->name, room);

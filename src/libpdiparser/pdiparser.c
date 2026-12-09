@@ -1560,7 +1560,7 @@ static __inline__ int PDI_ScanName(char *p, int n, char **name, int *namelen, ch
             (*namelen)++;
             if (esc == 0)
                 nl = 1;
-            if (cr & nl) {
+            if (cr == 1 & nl == 1) {
                 cr = 0;
                 nl = 0;
                 *namelen -= 2;
@@ -1569,7 +1569,7 @@ static __inline__ int PDI_ScanName(char *p, int n, char **name, int *namelen, ch
                 *len = n - i - 1;
                 if (lines == 1)
                     wait = 2;
-            } else if ((cr ^ 1) & nl) {
+            } else if (cr == 0 & nl == 1) {
                 lines++;
                 cr = 0;
                 nl = 0;
