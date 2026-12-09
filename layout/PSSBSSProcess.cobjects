@@ -1416,6 +1416,7 @@
 080da144 src/PSSBSSProcess/wbxml_str.c
 080da264 src/PSSBSSProcess/wbxml_out.c
 080fc3e0 src/PSSBSSProcess/dynstring.c
+080fc834 src/PSSBSSProcess/StarRec_utf8vsnprintf.c
 080fcccc src/PSSBSSProcess/itostr.c
 080fcdcc src/PSSBSSProcess/strtoi.c
 080fcf18 src/PSSBSSProcess/RemoteCtrl_DeInit.c
