@@ -445,22 +445,6 @@ store of PB_GcfMsgMgr_Call_GetStorageTypesCB (known) and one 0x564 access of sNe
   Asm-run sweep: 466 to 438.
   Flag/expect sweep: `max-cse-path-length=5` with an expect on the MutexWait test gives 151 aligned lines but 466
   raw.
-- DataAccess_Call_ExportVCardCB (080b8900, C in out/wip/pss-mid9): 166 halfwords; ours keeps a cse'd 0xfc base and a
-  zero in r9/r11/r12 across the CheckSendVCardBuf call, the original recomputes 0x130 as 0x154-36 with fresh `mov #0`.
-  Unsigned kind, a local opp, a switch on response, -fno-cse-follow-jumps and reordering tried.
-  Round a19: the original reads `sysCall` (0x130), `sysCallId` (0x12c) and `opp` (0x154) in index form
-  (`mov.w 0x154,r0`, `add #-36,r0`, `mov.w 0x12c,r0`) and `sysCallHdr` as `+124` then `@(28)`, which looks like
-  addresses formed after expand (reload), not legitimized at expand into ours' shared 0xfc base. A block-local
-  `inst`, direct `ctx->inst->opp` arguments, `may_alias`/`long` fields and a `volatile` opp don't change it.
-  Round a32 (out/wip/unpark-pss-a32/DataAccess_Call_ExportVCardCB.c, 10 aligned lines; raw 203 from a pool shift):
-  the index forms are `int` offset locals (C-BYTE-MATCH.md section 4): `int ko = 0x154, ks = 0x130;` with `opp =
-  *(struct DA_oppObj **)((char *)ctx->inst + ko)` and the sysCall argument through `ks` (postreload then makes the
-  second `add #-36,r0`), `int ki = 0x12c` for sysCallId. `response = ret` (0 there) stops the shared zero: with
-  `response = 0` the later `abrt = 0` stores the same callee-saved zero register (`-zero.c`, 16 aligned). Left:
-  `response`'s zero comes from `ret`'s r9 instead of a fresh `mov #0,r1`, `ctx->inst` loads into r3 and is copied to
-  r4, and `parser = opp + 0xb4` is added in a `bf.s` slot instead of right after the opp load. `switch
-  (response)`, nested and reordered response tests, `abrt` declared in its block, `*&abrt = 0`, an early `opp` local
-  and the cse/regmove flags don't help.
 - sml_b64Encode (080d76dc): the original re-reads `in->len`/`in->pos` after the `len <= pos` return and computes the
   copy count as an int `min(len - pos, 3 - cnt)` before narrowing; ours keeps `out` in r8 instead of r9 and does not
   rotate the copy loop. Ternary, int temporary, MIN macro, `while (n)` and `for` loops all tried.

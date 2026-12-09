@@ -1226,6 +1226,7 @@
 080b84cc src/PSSBSSProcess/DataAccess_Call_GetSystemStatusCB.c
 080b85a4 src/PSSBSSProcess/DataAccess_DataSync_EventCB.c
 080b874c src/PSSBSSProcess/DataAccess_Call_SynchronizeCB.c
+080b8900 src/PSSBSSProcess/DataAccess_Call_ExportVCardCB.c
 080b8b30 src/PSSBSSProcess/DataAccess_Call_FlowControlCB.c
 080b8ed4 src/PSSBSSProcess/DataAccess_SCResponse_BssServiceReadCB.c
 080b9000 src/PSSBSSProcess/DataAccess_SCResponse_BssIrmcReadCB.c

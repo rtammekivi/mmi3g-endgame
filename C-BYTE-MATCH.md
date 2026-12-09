@@ -2563,6 +2563,17 @@ each other's frame slots) went with `int i, j;` declared at the top, which its n
   between). A label there (the return-0 block also reached by a `goto` from elsewhere) keeps the move, but flow2's
   crossjump then merges any other `tst; bf` whose two edges go to the same blocks, whatever register it tests
   (AT_Process, open).
+- **A loaded pointer copied right away** (`mov.l @(r0,r1),r1; add r1,r10; mov r1,r2`: the load feeds one sum and a
+  copy that lives on) is a variable assigned twice, read after the sum: `parser = &ctx->inst->opp->parser; opp =
+  ctx->inst->opp;`. With one set, cse makes the variable itself canonical and the sum moves away from the load; a
+  dead `opp = 0;` later is enough for the second set, and costs no code. Where the original's copy register comes
+  before the other pointer's, give the later uses their own variable so the twice-set one stays short and
+  outranks it in global allocation (DataAccess_Call_ExportVCardCB).
+- **`= 0` stores before and after a call each with a fresh `mov #0,r1`**, where ours shares one callee-saved zero
+  (or takes a variable a test just proved 0): the success arms jump to a label at the block (`if (ret == 0) goto
+  check;` per case, `check:` inside the `if (ret == 0)` block), which ends cse's knowledge of the tested zero, and
+  the first store goes through `register int zero __asm__ ("r1") = 0;`, a hard register the call clobbers, so the
+  second `= 0` is a new constant (DataAccess_Call_ExportVCardCB).
 - **`add #-N,r0` between two `@(r0,rB)` loads** is postreload move2add of the second constant: both are plain `int k` locals in one scope, the second access just `*(char *)(y + 137)`.
 - **A `char` parameter shifted in place in its callee-saved copy** (`extu.b r5,r8` at entry, `add r8,r8; or r0,r8`
   in the arms, one `extu.b r8,r8` at the join, then `mov r8,r5` into a call): the copy is an `unsigned int` local
