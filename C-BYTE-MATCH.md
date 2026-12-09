@@ -381,6 +381,11 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   same `__asm__` name for that call (RcssMsgReceive_AbProfileGetInfo, 15 aligned lines to 1). Its last line, a `bt.s`
   slot the original fills with the fall-through's first insn where ours steals one from the target, was dbr reading
   the branch as unlikely: `if (__builtin_expect(f(...) != 0, 1))` on that one error test.
+- **A min kept as `cmp/gt rC,rT; bf.s; mov rT,rN; mov rC,rN`** (the doubled length in a temporary, `count` in its
+  own register from the load on) is `if (maxLen * 2 <= count) n = maxLen * 2; else n = count;`. `n = 2 * maxLen; if
+  (n > count) n = count;` builds `n` in place, and `count` gets another register, which also changes the zero cse
+  takes for a store under `count == 0` and with it what crossjumps (VCard_GcfMsgMgr_Call_RecvGetDataCB, 28 aligned
+  lines to 9 halfwords).
 - **Parameter copied to a scratch register in the prologue**: `mov r4,r2` among the register saves, used once much
   later (one arm's first loop test, `@(16,r2)`) while the rest of the function reads the parameter from r4 or its
   spill slot, is a hard-register copy declared first, `register T *p __asm__ ("r2") = rc;`, used only in that test
