@@ -729,14 +729,17 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   `sub != id2[1]` gives 324 (a one-at-a-time operand flip of every compare).
   `en[1]` takes its `mov.w #0x10c,r0; @(r0,r10)` form from `en[slot]` with `int slot = 1`; `x0f0[1]` gets the
   `r0` form without it.
-  `FUN_08126f40` (audio packet handler, `park/nv_ps_stream_audio.cc`, 16 of 528): `x0f0[1]` read and cleared as
+  `FUN_08126f40` (audio packet handler, `park/nv_ps_stream_audio.cc`, 5 of 528): `x0f0[1]` read and cleared as
   `*(int *)((char *)this + k)` with `int k = 0xf4` gives the original's `mov.w #0xf4,r0; @(r0,r11)` twice (43
-  to 17; `int &pend` and `volatile` forms keep a base register), the clear ahead of `info.bitrate = limit` 16. The
+  to 17; `int &pend` and `volatile` forms keep a base register). The
   format test needs the body inside `if (fmt == 9 || fmt == 2 || fmt == 5) { ... } return Skip();` (then `movt;
-  or`), `x16` read through `int &fmt`. Left: regrename picks only: the `x0f0[1]` value in r2 (original r7, which
-  the `x128 || !x0fc[1]` block then reuses as its zero), the info block's memset zero and the clear's zero
-  swapped (r13/r2), and `w`/`0xffe6` swapped (r12/r6); operand flips of the `w` test and moving the clear
-  before the memset don't fix them.
+  or`), `x16` read through `int &fmt`. The `x0f0[1]` value is an r7-pinned local that the `x128 || !x0fc[1]` block
+  stores as its zero (`x0fc[1] = v`, 16 to 10), the mask is `int m = 0xffe6; m &= w;` (8), and the info block is
+  memset, `unsigned l = limit`, the clear, `int ff = fmt`, `info.bitrate = l` (5). Left: the memset's DImode
+  zero and the clear's zero swapped (r13/r2 against r2/r13): the clear's zero has the shortest life, so
+  local-alloc gives it r1 and `l` r2, and regrename then hands the clear r2; the original's pre-rename clear zero
+  was r2. Every order of the five statements, aggregate or value-initialised `info`, a `z` zero (laundered or
+  pinned r0-r14), pins of `l`/`ff` and clobbers before the block don't swap them.
   The `mov #-31; shld` tests come from a bool inline (`NV_FAILED(r) { return r < 0; }`, `NV_SUCCEEDED` adds the
   `not`) inside a loop: loop.c hoists the `-31` into a register before combine, which then can't fold it to
   `cmp/pz`; the same inline outside the loop gives `cmp/pz` (`nv_ps_stream_seq_header.cc`).
