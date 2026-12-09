@@ -132,7 +132,7 @@ struct DvdCss {
     virtual void m10() = 0;
     virtual void m11() = 0;
     virtual void m12() = 0;
-    virtual int CanRetry() = 0;
+    virtual int CanRetry() throw() = 0;
 };
 
 struct DvdEntry {
@@ -170,7 +170,6 @@ __asm__(".global FUN_081961c0\n.set FUN_081961c0, _ZN8CFileDvd4OpenEPKchi");
 int CFileDvd::Open(const char *path, unsigned char layer, int x)
 {
     int r;
-    int ret;
     const char *e = getenv(s_retry_timeout);
     unsigned timeout = 30;
     if (e)
@@ -178,23 +177,21 @@ int CFileDvd::Open(const char *path, unsigned char layer, int x)
     if (m_x18 == 0) {
         sv_vec *v;
         r = sv_get(&v);
-        ret = r;
         if (FQ_FAILED(r))
-            return ret;
+            return r;
         {
             gx_ustr s;
             gx_ustr *n = gx_from_utf8(&s, path);
             r = sv_open(v, *n, &m_x18);
         }
-        ret = r;
         if (__builtin_expect(r < 0, 1))
-            return ret;
+            return r;
     }
-    if (m_x14.m_pT == 0) {
-        r = m_x18->open_file((gu_fd_file **)&m_x14.m_pT);
-        ret = r;
+    NvPtr<INvRc> &f = m_x14;
+    if (f.m_pT == 0) {
+        r = m_x18->open_file((gu_fd_file **)&f.m_pT);
         if (__builtin_expect(r < 0, 1))
-            return ret;
+            return r;
     }
     m_x28 = 0;
     m_map.clear();
@@ -208,37 +205,36 @@ int CFileDvd::Open(const char *path, unsigned char layer, int x)
         if (FQ_FAILED(r))
             break;
         if (!m_css->IsProtected()) {
-            if (!m_css->CanRetry()) {
+            if (m_css->CanRetry()) {
+            } else {
                 m_css->Close();
                 break;
             }
         } else {
             r = m_css->Auth(layer, x);
-            if (!FQ_FAILED(r)) {
+            if (FQ_FAILED(r)) {
+            } else {
                 r = m_css->GetKeys();
                 if (!FQ_FAILED(r)) {
                     m_x1c = 1;
                     break;
                 }
             }
-            ret = r;
             if (!m_css->CanRetry())
-                return ret;
+                return r;
         }
         m_css->Close();
         if (clock_gettime(CLOCK_REALTIME, &t1) == -1)
             puts(s_clk_stop);
-        ret = 0x8000000a;
         if ((unsigned)(t1.tv_sec - t0.tv_sec) > timeout)
-            return ret;
+            return 0x8000000a;
         fq_trace_print(fq_trace_get(), 1, s_retrying);
     }
     m_x14->SetCss(m_x1c);
     r = m_udf.ReadVds(&m_info);
-    ret = 0;
     if (r != 0) {
         m_x14.Release();
-        ret = r;
+        return r;
     }
-    return ret;
+    return 0;
 }

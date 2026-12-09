@@ -2069,6 +2069,15 @@ flip a whole chain together once one link moves.
   call-site number again after every label, so a missing store means no label: the code is the fall-through of
   the test, `if (f()) { main } else { short }`, even when bbro later places it as a far-branch target. Check each
   call's store against `throw()` on the callees too (io-media-nvidia `nedl_worker_idle.cc`, 408 to 234 halfwords).
+  The converse, a store the original repeats before a call in the fall-through of a test, needs a label there:
+  an empty then-arm, `if (g()) { } else { f(); break; }`, puts `f` after the else label. A call reached by a jump
+  with no store in front is `throw()` (io-media-nvidia `nv_file_dvd_auth_open.cc`, 667 to 328 halfwords).
+- **A frame one slot larger in SjLj code** can be a `ret` local: SjLj keeps every pseudo on the stack, so `ret`
+  gets a slot next to the return-value slot. Return the values directly (`return r;`, `return 0x8000000a;`) and
+  the stores go to the return slot as in the original (`nv_file_dvd_auth_open.cc`, `add #-80` to `#-76`).
+- **`this + N` built in a test block and used only by a later out-of-line call** (`add #20,r5` before
+  `mov.l @(20,r0),r6; tst`) is a reference or pointer local to the member: `NvPtr<T> &f = m_x14; if (f.m_pT == 0)
+  r = open(&f.m_pT);` keeps the address pseudo while cse folds the test load back to `@(20,this)`.
 - **Frame slots addressed off the unpopped `sp` after a call with stack arguments** (`add r15,rB` before the
   `add #12,r15`, with displacements 12 higher) mean the default deferred pop; `-fno-defer-pop` pops right after
   the call. The pending pop is emitted at the next inline call, jump or scope with cleanups, so an inline member
