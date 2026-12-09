@@ -109,12 +109,6 @@ struct NvSrcOwnerN {
     char pad0[8];
     NvOwner *owner;
 };
-struct NvRead {
-    int a;
-    int b;
-    int len;
-    int more;
-};
 struct NvSrcN;
 struct NvSrcNVt {
     void *v[17];
@@ -150,13 +144,13 @@ int nv_dev_open_name(void *d, const char *s) __asm__("FUN_08198700");
 int nv_queue_init(void *q, int size) __asm__("FUN_08106b80");
 int nv_queue_destroy(void *q) __asm__("FUN_08106ba0");
 int nv_queue_get(void *q, NvBuf **b) __asm__("FUN_08106bc0");
-int nv_ev_wait(void *e, NvRead *r) __asm__("FUN_0819be40");
-int nv_ev_read(void *e, int size, int x, int id, int *len) __asm__("FUN_0819cb20");
+int nv_ev_tell(void *e, unsigned long long *pos) __asm__("FUN_0819be40");
+int nv_ev_read(void *e, unsigned long long n, void *buf, unsigned long long *got) __asm__("FUN_0819cb20");
 void nv_src_stop(NvSrcN *s, int x) __asm__("FUN_080f77a0");
 int NvSrcN:: process()
 {
-    register int pin_d0 __asm__("r7");
-    NvRead rd;
+    unsigned long long pos;
+    unsigned long long got;
     int r;
     if (ptr.get() != 0) {
         r = Poll(ptr.get());
@@ -178,7 +172,7 @@ int NvSrcN:: process()
         nv_src_stop(this, 0);
         return 1;
     }
-    r = nv_ev_wait(ev, &rd);
+    r = nv_ev_tell(ev, &pos);
     if (NV_FAILED(r)) {
         Error(r);
         nv_src_stop(this, 0);
@@ -187,14 +181,12 @@ int NvSrcN:: process()
     }
     ptr->pts = 0;
     ptr->dur = 0;
-    r = nv_ev_read(ev, 0x800, 0, ptr->id, &rd.len);
+    register int pin_d0 __asm__("r7");
+    r = nv_ev_read(ev, 0x800, (void *)ptr->id, &got);
     __asm__ volatile ("" : "=r" (pin_d0));
-    if (r == (int)0x8000001c) {
-        int l = rd.len;
-        if (rd.more == 0) if (l == 0) {
-            Eos();
-            goto stop;
-        }
+    if (r == (int)0x8000001c && got == 0) {
+        Eos();
+        goto stop;
     }
     if (NV_FAILED(r) && r != (int)0x8000001c) {
         __asm__ ("" : : "r" (pin_d0));
@@ -204,6 +196,6 @@ int NvSrcN:: process()
         ptr.release();
         return 1;
     }
-    ptr->len = rd.len;
+    ptr->len = got;
     return 1;
 }
