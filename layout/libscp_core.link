@@ -238,6 +238,7 @@ export StarRec_Rmss_Init 0003bd2c function 1748
 object gcflexer .text 0000876c 00008c70
 object gcfrouter .text 00008c70 00009034
 object memmgr_release .text 00009288 00009310
+object router_sendmsgbuf .text 00009478 00009504
 object chan_notifyall .text 00009504 00009580
 object gcfrouter_query .text 0000b008 0000b04c
 object memmgr_release_checked .text 0000b04c 0000b080
@@ -276,6 +277,7 @@ object decollator_setcb .text 000162b4 000162d8
 object cdchannel_wake .text 00016c4c 00016c98
 object hostagent_setsamhandle .text 00016dd0 00016df0
 object hashmask .text 000174d4 00017534
+object queue_pop .text 00017534 000175b4
 object locked_op .text 00017948 000179c0
 object locked_free .text 000179c0 00017a38
 object tcpcom .text 00017a38 000180b4
@@ -296,6 +298,7 @@ object ptr_free .text 00022dd0 00022e10
 object membuf_read .text 00022ed4 00022f70
 object bytes_read .text 00022f70 00022fec
 object membuf_readstr .text 00022fec 0002306c
+object scanner_seek .text 0002306c 00023174
 object holder_free .text 000230f0 00023144
 object hash_name16 .text 00023144 00023174
 object index_next .text 00024ad0 00024b04
@@ -333,6 +336,8 @@ object refcount_inc .text 00034e04 00034e28
 object syscallmgr_resp .text 00035134 00035160
 object syscallmgr_header .text 000352c0 00035318
 object syscallmgr_callid .text 000356c0 00035728
+object gcfmsgmgr_discardall .text 00035864 000358ec
+object gcfmsgmgr_abortall .text 00035d8c 00035e14
 object gcfmsgmgr_filllevel .text 00035ed8 00035f38
 object gcfstrarray .text 00036d70 000376b8
 object free_if_empty .text 000376b8 000376f4
