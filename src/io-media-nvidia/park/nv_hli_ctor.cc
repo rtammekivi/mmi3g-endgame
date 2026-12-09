@@ -35,8 +35,11 @@ struct CHli : CBase {
     virtual void k();
 };
 
-CHli::CHli(sr_title *o) : CBase(o), g(0), h(0)
+CHli::CHli(sr_title *o) : CBase(o)
 {
+    unsigned *p = &g;
+    p[0] = 0;
+    p[1] = 0;
     memset(btn, 0, sizeof btn);
 }
 
