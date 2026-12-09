@@ -405,6 +405,14 @@ and GPhoneLoader_Poll only trade aligned for raw lines, AT_strtoul's `*&` drop i
 sPhonebook_BckGrndDwnldStorage's two `*const` drops cut raw lines (1761 to 615) at far more aligned ones (1707).
 sDataAccess_Common_RespCB went from 1548 to 1022 raw halfwords (its entry).
 
+Round a41 (out/wip/unpark-pss-a41: `perm.py` permutes given lines, `flagv.py` writes one copy per flag set,
+`repfn.py` swaps one function's definition, `ss.sh` scores a directory on devbox through `dv.sh`) read the `-da`
+dumps of the close drafts to find the pass that makes each wrong choice. No match; the findings are in the entries
+of sNetAccess_UpdateThread (a sched2 luid tie), PB_GcfMsgMgr_Call_GetPhonebookCB (cse's path decides which
+`*sortId` stores keep the pointer register; 247 to 195 raw, 14 to 10 aligned), sDataAccess_Common_RespCB (cse2
+swaps the IrMC abort's zero), AT_Process and sdp_deCheck (dbr). DmlMgr_..._SysCallRegisterDmlServiceCB's a39 draft
+differs from its first loop on: the original keeps `freeSvc` (8) in r12 and spills `k`, ours the reverse.
+
 - DataAccess_Init (08061e24, C in out/wip/pss-low11, sDataAccess_CheckDefValues inlined): the field stores, the
   `cfg == 0` flag spill and the config reads match; the PropertyFilter part is a `switch (r)` with `case 9` first and
   a `filter = m->filter` pointer local (r8 with `add #1`/`add #37` stores). The loop is left: the original keeps `i`
@@ -457,6 +465,14 @@ sDataAccess_Common_RespCB went from 1548 to 1022 raw halfwords (its entry).
   slot) where the original stores the `m->type` register its `tst` proved zero, a `switch (m->type)` does not change
   it; the helpers still copy `m` (r11). Greedy both-arms and workaround drops after this find only `m->fbus->f4 =
   0` in both arms of the fbus abort.
+  Round a41 (dumps of the a40 draft): cse1 still stores the IrMC abort's `ident` from `m->type` (the original's
+  choice); cse2 (`.18.cse2`) swaps it to the strcmp result. The PBFTP abort shows why: the original stores its
+  `ident` from a fresh `mov #0,r10`, so no cse path that knew the abort strcmp's zero reached the `m->type == 6` arm,
+  while ours follows the type-0 test's jump into it (cse1 already uses the strcmp result there). With that arm off
+  the path, `m->type` lives past the path's end and becomes the class head in the IrMC arm too. Neither
+  `--param max-cse-path-length` 3-12 nor `-fno-rerun-cse-after-loop` moves it (the chain's `&&` labels have two
+  uses, so the abort's path already starts at the abort test). Untried: shapes that put a second jump on the
+  `m->type == 6` label or a barrier-less fall into it without reloading `m->type`.
 - DeviceData_Init (0807a6b4, 0x1160 bytes, sDeviceData_GetConfigParams inlined; unfinished draft in
   out/wip/pss-r1c/DeviceData_Init.c: struct, externs and the inline up to PreferredServiceOrder written, not yet
   compiled). Shape of the rest, from the asm: it is Phonebook_Init's pattern with `calloc(1, 0x748)` instead of
@@ -506,6 +522,18 @@ sDataAccess_Common_RespCB went from 1548 to 1022 raw halfwords (its entry).
   Round a21, read from the original: `ret` starts at 5, `from = start - 1; to = end - 1;` swapped when `start >
   end`, `start` spills to @16 and `end` sits in r13, EUROPE stores through `@(8,r14)` from the `to` reload, and
   there is no `sortId == 0` test. Written that way it is worse (42 with the a20 flags, 110 with the `ret = 5` start).
+  Round a41 (out/wip/unpark-pss-a41/gp): the r12 is the inline's `int *sortId` parameter pseudo. A store through it
+  keeps `mem(ptr)` when no cse path from the pointer's set reaches it, and the three stores, alike after reload,
+  crossjump into the one `mov.l r1,@r12`; the EUROPE store is on the path and folds to `@(8,r14)`. Ours folds all
+  four: cse1 where the path reaches, cse2 (`.18.cse2`) the rest, after which the pointer has one use left and its
+  set moves to it. The plain chain (`if (profile == 0) ... else if (europe) *sortId = 0; else if (japan) *sortId = 1;
+  ...`) with an `else if (sortId == 0) ret = 5;` arm after EUROPE (`s7.c`) is 195 raw / 10 aligned (from 247/14):
+  cse1 folds that test and leaves JAPAN-KOREA on `mem(ptr)` exactly like the original, but the fold shortens cse2's
+  path and cse2 folds them. With `-fno-rerun-cse-after-loop` the pointer survives (`v1/v001.c`, frame 40: `pb` then
+  spills too, and EUROPE's strcmp address is its own load where the original shares r11); the test after JAPAN
+  with that flag is 37 raw (`v1/v018.c`). So the original has a jump cse1 cannot fold and cse2 can (or that only
+  later passes remove) before the JAPAN arm. Not found: test positions before/after each arm, `||` with the profile
+  test, an early `return 5`, a shared `*sortId = id` after the chain (frame 32), path lengths 2-20.
 - sDmlMgr_IdentifyDevice (0804a190, C in out/wip/pss-low8): 18 halfwords; at the first loop's entry cse takes `ret`'s
   zero in r9 for the `cmp/hi`, so `a` gets r10 and `i` r12 (original r9/r11) and the svc/found stores swap. An inline
   helper, `-fno-cse-*`, `ret`/`i` initialisers, `found ^ 1` and an `asm` `"+r"` on `i` tried. Two blocks from a
@@ -634,6 +662,14 @@ sDataAccess_Common_RespCB went from 1548 to 1022 raw halfwords (its entry).
   return ret;`, 4-6 aligned) and the short path jumping to the AT_Ok path's `return 0` (6) don't give both slots.
   Round a37: the `ok` zero as a hard-register local with no asm (r0, r1 or r2) or a plain `return 0` all fold to
   the same 85 raw: without an insn using it, move2add drops the move whatever register it is pinned to.
+  Round a41: the original's `ok` block (`mov #0,r0; bra; nop` at e00, nothing in the final code jumps to e00
+  or e02) says three things about the RTL before dbr: a label sits before `mov #0,r0` (the short path's target,
+  which also stops move2add, as labels reset it); dbr's backward fill of the `bra` stopped, which a code label
+  between `mov #0,r0` and the `bra` does (`stop_search_p` with labels) while the forward steal from the short
+  `bt` passes labels and redirects through the `bra` to e2c; and the cmdTable `bf` (to `fail`) left the
+  fall-through's `mov #0,r0` alone, which happens when r0 counts as live at `fail` or the fall-through is not
+  owned. `ok: ret = 0; out: return ret;` with AT_Ok's path as `ret = 0; goto out;` (a path entering between the
+  zero and the jump) brings back the crossjump of the short path's test into the cmdTable one (82-88 raw).
 - AT_strtoul (08117080, C in out/wip/unpark-a2/AT_strtoul.c, 131 of 222 halfwords, all from one register choice): a
   24-bit BSD strtoul with `flags` (1 unsigned, 2 neg, 4 overflow, 8 any), `unsigned base`, a `switch` AT_isblank,
   `(base == 1) | (base > 36)`, nested `if`s for the `0x` skip and `(char)x - 55` for letters; everything up to the
@@ -749,6 +785,17 @@ sDataAccess_Common_RespCB went from 1548 to 1022 raw halfwords (its entry).
   != 0 && !err)`, the resetNAD/Wakeup/PowerState tests as one `else if` chain, out/wip/unpark-pss-a30) is 681.
   Round a34: `remain`'s 32 or `state`'s 1 from pinned `r0`/`r3` locals (with an asm use) move nothing or
   reallocate from +0x42 (76).
+  Round a41 (out/wip/unpark-pss-a41/ut, greg and `-fsched-verbose=6` dumps): the +0xca stores are reload choices.
+  Reload hands out registers round-robin from `last_spill_reg`; with `state = 1;` before `remain = 32;` the state
+  store's base and value take r2/r3 and remain's value wraps to r0 (the original) once one more pick of r1 comes
+  earlier, and `written`/`nread` declared after `count` give that pick: their zero is an input reload of the
+  spilled `result` (`r1 = 0`, insn 2097). That draft (`u2.c`, 2 halfwords) is left with the prologue order: the
+  three stores `result` @60 (the output reload of `result = 0`, from err's r13), `written` @52 and `nread` @56 all
+  have priority 17 and the same two dependents (the memcpy call and the branch), so rank_for_schedule falls to
+  luid and issues them in RTL order (60, 52, 56, the last into the `jsr` slot), where the original issues 56, 52,
+  60. That is RTL order nread, written, then result's store, but `result` must be set before them for cse to give
+  them its zero. All 720 orders of the six initialised locals on u2, `result = 0` as a statement after the
+  declarations (the zero then comes from r12 and the `mov #0,r1` is gone, 692) and repeated initialisations leave it.
 - sSimService_ResponseCallbck (08156f60, 2084 bytes, first draft out/wip/unpark-pss-a6/sSimService_ResponseCallbck.c, 1000 vs 1042
   halfwords, 402 aligned lines): a strcmp chain over the eight call names at 0x2c-0x48 with the HnWr/HnRd
   SIMSrvr/SIMClnt and HnStrt/StopSimAP handlers inlined.
@@ -877,6 +924,12 @@ sDataAccess_Common_RespCB went from 1548 to 1022 raw halfwords (its entry).
   A labelled default (`dflt: return 1;` after the switch, jumped to from case 0x30's `n == 0`, from the loop exit or
   both), plain `return 1` after the switch, `yes:` falling out of the switch and those exits as `goto yes` are
   13-30 aligned lines. `-freorder-blocks` (bb-reorder's tail copies; off at `-Os`) is 79, `-ftracer` 44.
+  Round a41: the three dispatch fall-throughs are `mov #1,r0; bra 4ec; add #4,r14` where the `bra` was filled
+  from its target (the epilogue's `add #4,r14`, redirected 2 bytes on), so dbr's backward fill found nothing: a
+  code label between `mov #1,r0` and the `bra` stops it (same as AT_Process's `ok` block). The leaves' `bra 4ea;
+  mov #1,r0` then come from jumping to the `mov #1,r0` of such a block (dbr copies it into the slot and follows
+  the `bra`), and 4dc (`bf.s; mov #0,r0; bra; mov #1,r0`) is a crossjumped return-bool tail. The unfilled `bt`s
+  mean the fall-through was not owned (a label before `mov #1,r0`) or r0 counted as live at the case targets.
 - bt_lnkReqDrop (081eed44): 38-case switch. The original saves r9 but never uses it and shares one `return 0` block;
   compare cases return through `bt.s`/`bra` pairs. An `int ret = 1` returned everywhere saves r9 but keeps it live;
   plain `return 1` drops the r9 save; a `ret` set per case uses it.
