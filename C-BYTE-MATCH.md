@@ -277,6 +277,9 @@ Before rewriting control flow or shuffling locals, verify every callee and param
 - **An error call with an empty slot**: `mov.l @rX,r4; mov.l msg,r5; bra; nop` in the original where ours fills the
   slot with the r4 load means the plain argument order: an asm before the call reorders the loads so the r4 load
   joins the crossjumped tail and dbr steals it.
+- **A `bt` to a near `bra` with an empty slot** (ours fills it from the fall-through): the order of an earlier
+  `if`/`else` sets which blocks dbr's liveness search finds. `if (state == 0) { ...; } else ret = 4;` left the slot
+  empty where `if (state != 0) ret = 4; else { ... }` filled it, with the same code otherwise (MtagPlugin_Start).
 - **A loop's return block**: loop.c moves a loop exit's `return` block to the last barrier before the target label,
   so for it to land after an arm, that arm must end in a jump (an early `return ret`, btlink_devctl).
 - **A moved exit block also moves reloads**: the block's reloads (SjLj code reloads `this` for every store) run

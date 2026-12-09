@@ -1030,6 +1030,7 @@
 080a687c src/PSSBSSProcess/MtagPlugin_GetPhonebooks.c
 080a6a4c src/PSSBSSProcess/MtagPlugin_CopyStr.c
 080a6aa0 src/PSSBSSProcess/MtagPlugin_Stop.c
+080a6ac4 src/PSSBSSProcess/MtagPlugin_Start.c
 080a6d64 src/PSSBSSProcess/MtagPlugin_PbTypeCheck.c
 080a6e6c src/PSSBSSProcess/MtagPlugin_PhonebookCheck.c
 080a6f74 src/PSSBSSProcess/MtagPlugin_RemovePhonebook.c

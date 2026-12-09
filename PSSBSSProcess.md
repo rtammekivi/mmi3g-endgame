@@ -1075,44 +1075,8 @@ sppch_chEvent 93 to 85 and bt_onStackEvent 94 to 88 (`-fno-strict-aliasing` with
   Retry (unpark-pss-b17): the file-flag sweep with `-fno-thread-jumps` (alone and with the cse flags) on l2h.c changes
   nothing (17 aligned lines).
   Retry (unpark-pss-b18): removing any one of l2g.c's/l2h.c's three asm uses is worse (34-47 aligned lines).
-- MtagPlugin_Start (080a6ac4, C in out/wip/pss-r2d-MtagPlugin_Start.c, 1 halfword): the table setup is an inline
-  helper with its own `ret` (r11), called from `int ret = 0; if (state != 0) ret = 4; else { ret = helper(); if (ret
-  != 0) state = 0; else state = 1; } return ret;`. The outer `ret` is the prologue's `mov #0,r0` that the helper's
-  `err = 0` stores, and `ret = 0; err = 0; began = 0;` in that order lets postreload store the spilled `began` from
-  r11. Left: the `bt` after `ObjectExists(..) == 103` jumps to the `db == 0` block's `bra` with an empty slot in the
-  original; dbr fills ours with the next block's `mov r8,r6`. Not branch prediction (the block is at 48.8% nested,
-  29% with the goto, `__builtin_expect` fills it too); nested `!= 103`, `goto` forms and the cse/ifcvt flags tried.
-  The `bt` target is the near label sh.c's `split_branches` puts in front of the `db == 0` block's `bra end` (with a
-  zero-length `block_branch_redirect`, not slot-eligible), so the slot stays empty only if dbr rejects the
-  fall-through's `mov r8,r6`: r6 live at that target per `mark_target_live_regs`, or the fall-through not owned (a
-  label there). The base plugin's Start (080acafc) shows it more often: each `bf` to its near `bra` leaves a
-  fall-through `mov #0,r6` out of the slot. An asm use of r6 at `end` changes nothing, `__asm__ volatile ("")`
-  before the BEGIN Exec reorders the fall-through (2 halfwords), and none of 25 `-fno-*` file flags helps.
-  MergePlugin_Start (080a7cb8, C in out/wip/pss-r2d-MergePlugin_Start.c) takes the same helper shape (161 to 90
-  halfwords, two bytes short): its `if (ret != 0) goto end;` before the delete-trigger block is `bt` over `bra end;
-  nop` in the original where dbr steals the target's `mov #1,r6` into ours, then only literal offsets differ. That
-  `bt` over `bra` is `gen_far_branch` output with a zero-length `stuff_delay_slot` after the `bt`: dbr leaves the
-  slot empty by filling it with that insn from the fall-through, which it tries first only when the jump is not
-  predicted taken (REG_BR_PROB below 5000; ours is exactly 5000, so it fills from the target first). The original
-  also schedules the target's call-address load before `mov #1,r6`. The
-  base plugin's Start (080acafc) opens the same way; not started.
-  Retry (unpark-pss-b6): r6 dummies (in/pair/occupy on `ret`/`began`) at every statement of the helper stay at 1.
-  Retry (unpark-pss-b7): the `bt` is a conditional branch to the near label, so dbr fills it from the fall-through
-  thread unless that thread has a label (`own_thread_p`) or r6 is live at the label (`mark_target_live_regs`); a named
-  C label before the BEGIN Exec becomes a NOTE_INSN_DELETED_LABEL (also with `&&label` in an asm), early-return and
-  `ret = 0`/`began = 0` arms of the `== 103` test are 240+, and a 45-flag file sweep finds nothing under 14.
-  Retry (unpark-pss-b8): `--param max-delay-slot-live-search=N` with N below 140 leaves this `bt` slot empty like the
-  original but also empties the three `bf end` slots the original fills (3 halfwords): the backward search from
-  `end` then finds no barrier and treats every register as live. The original's `bt` alone sees r6 live, so its
-  near label's block lookup (`find_basic_block`) fails where ours succeeds, not the search limit.
-  Retry (unpark-pss-b13): a `switch` on ObjectExists (with and without `default`) and a goto back to a begin label
-  stay at 1.
-  Retry (unpark-pss-b17): the file-flag sweep with `-fno-thread-jumps` (alone and with the cse flags) keeps the 1
-  halfword (`-fno-cse-follow-jumps` is 8).
-  Retry (unpark-pss-b21): the file-flag sweep (17 flags and `--param max-cse-path-length=1..10`, each with and
-  without `-fno-strict-aliasing`, `-fno-delete-null-pointer-checks` among them) changes nothing.
-  Retry (unpark-pss-b24): every Unidb_ObjectExists/Unidb_Exec result in a block-local before its test (all, each
-  alone, all but each) stays at 1 aligned line here and at 6 for MergePlugin_Start.
+- MergePlugin_Start (080a7cb8, C in out/wip/pss-r2d-MergePlugin_Start.c, 6 aligned lines): MtagPlugin_Start's shape;
+  the `if (ret != 0) goto end;` before the delete-trigger block is `bt` over `bra end; nop` in the original.
 - DataAccess_GetPhonebookInfo (080bd3e8, C in out/wip/pss-mid11, 86 halfwords): the table match with the struct
   argument. The original spills `args.model` (frame 116) and the `i * 11` giv and keeps `v`/`found` in r12/r4; ours
   spills `v` and `found`. Indexed loop (needed for the `bra` entry), declaration orders and `found` types tried.
