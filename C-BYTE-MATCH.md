@@ -2342,6 +2342,12 @@ A greedy swap sweep can get stuck where two stores of an `r0`-indexed chain are 
 order and sweep every interleaving of the other stores around it, then swap-sweep the best. A plain store order
 that costs 100 because it moves the base and zero registers can be 13 with the other stores placed elsewhere and
 0 after two swaps (io-media-nvidia `nv_spu_clear.cc`, parked at 4).
+Before sweeping a swept draft again, put each store back on the side of each call where the original has it and
+drop what an earlier sweep added to get around the misplaced store (`-fforce-addr`, a store through a
+`__typeof__` pointer local): the two NVMA surface constructors had `type` after `nvma_object_init` and the
+`fourcc2`/`w`/`h` copies before it, read back from the object where the original reads the parameters again.
+With the stores on the right side of the call, `-fno-strict-aliasing` and a permutation of three or four
+neighbouring stores matched them from 69 and 79 (`nvma_rgb_surf_create.cc`, `nvma_yuv_surf_create.cc`).
 - **A pool constant only the firmware bytes show**: where our object has a relocation in the pool, objmatch masks
   both words, so a wrong constant there (a `return 0` the original writes as `0x8000000e`) shows only as a shifted
   pool. Compare the multiset of pool words each side loads, resolving our relocations to addresses

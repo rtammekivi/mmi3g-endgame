@@ -1280,8 +1280,6 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   choices gave all three away (`WHOLE-BINARY.md`, "GCC 3.3.5 `-frename-registers`").
 - `dsp_ipc_send.cc`: `int n = len + 20;` before the memcpy and the reply size as its own local after it
   (`int rn = rlen + 20;`) give the argument setup that computes `&m` once.
-- Parked in `park/`: `FUN_08147c20` (`nvma_yuv_surf.cc`: `pitch` kept in memory, frame 12 vs
-  8).
 
 ## NVMA layer (0x8148e80 on)
 
